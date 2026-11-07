@@ -59,9 +59,10 @@ var base = { post: { band: 'city', prov: '岳湾省', city: '随云市', county:
   var rDep = rolesOf('deputy', '副局长', 'city', 5);
   console.log('  科长 board: ' + rInner.board + ' | 局长 board: ' + rChief.board + ' | 常务副: ' + rExec.board + ' | 副职: ' + rDep.board);
   check('B1 科长不进组委会', !rInner.board, String(rInner.board));
-  check('B2 正职任组委会主任', /组委会主任$/.test(rChief.board || ''), String(rChief.board));
-  check('B3 常务副职任副主任', /组委会副主任$/.test(rExec.board || ''), String(rExec.board));
-  check('B4 副职任委员', /组委会委员$/.test(rDep.board || ''), String(rDep.board));
+  /* v0.55（m23458）：组委会职务统一「书记/副书记/成员」，旧「主任/副主任/委员」写法废除 */
+  check('B2 正职任组委会书记', /组委会书记$/.test(rChief.board || ''), String(rChief.board));
+  check('B3 常务副职任副书记', /组委会副书记$/.test(rExec.board || ''), String(rExec.board));
+  check('B4 副职任成员', /组委会成员$/.test(rDep.board || ''), String(rDep.board));
 })();
 
 /* ---- C. 风土：中央不写；地方以辖区名起头（m20325） ---- */

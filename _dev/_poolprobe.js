@@ -7,20 +7,33 @@ load('L5-content/names.js'); load('L5-content/matters.js'); load('L5-content/org
 fs.readdirSync(path.join(ROOT,'L5-content/lines')).filter(function(f){return /\.js$/.test(f)&&f!=='index.js';}).sort().forEach(function(f){try{load('L5-content/lines/'+f);}catch(e){}});
 ['template','instantiate','pool','linkage','generate','project','apply','panel','perf','punish','salary','rest','family','asset','expense','worldtree','worldaxis','people','postpath','entry','offers','appoint','promote'].forEach(function(n){load('L2-services/'+n+'.js');});
 load('L3-runtime/engine.js');
-var ST=global.ST,E=ST.rt.engine,G=ST.svc.gen,PL=ST.svc.pool;
+var ST=global.ST,E=ST.rt.engine,G=ST.svc.gen,PL=ST.svc.pool,I=ST.svc.inst;
 var s=E.newRun(20261225);
-var stats={poolDrawn:0,onFly:0,months:[]};
-for(var i=0;i<12;i++){
-  var beforePool=(s.pool||[]).length;
-  var beforePushable=(s.pool||[]).filter(function(x){return PL.pushable(s,x);}).length;
+var breakdown=null;
+
+for(var mi=0;mi<12;mi++){
+  var before=s.pool.length;
+  var cnt={wasLast:0,fpInCool:0,inMonth:0,cool:0,esc:0,pushable:0,notInPool:0};
+  (s.pool||[]).forEach(function(it){
+    if(it.inMonth) cnt.inMonth++;
+    if(it.cool>0) cnt.cool++;
+    if(it.esc>0) cnt.esc++;
+    if(PL.wasLast(s,it.tplId)) cnt.wasLast++;
+    if(it.fp && PL.fpInCool(s,it.fp,G.FP_COOL)) cnt.fpInCool++;
+    if(!it.inMonth && it.cool<=0 && it.esc<=0 && PL.pushable(s,ST.content.templates).some) cnt.pushable++;
+  });
+  // 真正的可推数
+  var pseudo = (s.pool||[]).filter(function(it){
+    if(it.inMonth || it.cool>0 || it.esc>0) return false;
+    if(PL.wasLast(s,it.tplId)) return false;
+    if(it.fp && PL.fpInCool(s,it.fp,G.FP_COOL)) return false;
+    var t = ST.content.templates.find(function(x){return x.id===it.tplId;});
+    return t && (PL.pushable(s,[t])||[]).length>0;
+  }).length;
+
   E.nextMonth(s);
-  var evs=s.monthEvents && s.monthEvents.items ? s.monthEvents.items : (s.monthEvents||[]);
-  var nPool=evs.filter(function(x){return x&&!x.incident&&x.uid&&/^t/.test(x.uid);}).length;
-  var nFly=evs.filter(function(x){return x&&!x.incident&&!(x.uid&&/^t/.test(x.uid));}).length;
-  stats.poolDrawn+=nPool; stats.onFly+=nFly;
-  stats.months.push({m:i+1,poolBefore:beforePool,pushableBefore:beforePushable,poolDrawn:nPool,onFly:nFly,poolAfter:(s.pool||[]).length});
+  var evs=s.monthEvents.items||[];
+  var nPool=evs.filter(function(x){return x&&x.uid&&x.uid[0]==='t';}).length;
+  var nFly=evs.filter(function(x){return x&&x.uid&&x.uid[0]!=='t'&&!x.incident;}).length;
+  console.log('月'+(mi+1)+': 池前'+before+' 可推'+pseudo+' → 池出'+nPool+' 现生成'+nFly+' 总'+evs.length);
 }
-stats.months.forEach(function(x){
-  console.log('月'+x.m+': 池前'+x.poolBefore+' 可推'+x.pushableBefore+' → 池出'+x.poolDrawn+' 现生成'+x.onFly+' 池后'+x.poolAfter);
-});
-console.log('总计: 池出'+stats.poolDrawn+' 现生成'+stats.onFly);
