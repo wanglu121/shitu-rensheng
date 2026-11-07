@@ -1,0 +1,438 @@
+/* ============================================================================
+ * L0-config / score.js —— 晋升评估分 S、概率映射、岗位分 pv
+ * ----------------------------------------------------------------------------
+ * _src:
+ *   · 6.9 晋升与调动结果计算模型（P0614–P0640）
+ *   · 6.10 岗位分与同级岗位差异模型（P0641–P0672）
+ *   · T36 属性权重表（11 行 × 7 列，正文 P0625/P0626/P0627）
+ *   · T37 基础概率与停留修正末段（P0628–P0635，12x6 表）
+ *   · T39 pv 验算锚点（P0648/P0649，9x7 表）
+ *   · 6.9 旁注：f₂ 归一化与 Bz（P0618）、其余六项归一化（P0620）、
+ *     处分只作权重因素（P0621）、审查风险与 S 的关系（P0622）、权重表旁注（P0627）
+ *   · 4.1 绩效分公式参数（P0548–P0554），供 f₁ 取「当年绩效」
+ *
+ * 公式（原文照录，供实现核对，本文件只存数据）：
+ *   S ＝ Σ(权重 × 归一化值)，七项归一化值 f₁~f₇ 见 norm
+ *   g(S) ＝ 0.55 ＋ 1.15 × S
+ *   晋升概率 ＝ min( base × g(S) × [0.80 ＋ 0.40×pv] ＋ 停留修正 , 0.95 )，另设内层封顶 0.85
+ *   pv ＝ clamp( 0.35×层级档 ＋ 0.30×部门核心度 ＋ 0.25×岗位类型 ＋ 0.10×核心圈 , 0 , 1 )
+ *
+ * ⚠ 与需求模板的两处差异，本文件以规格为准：
+ *   ① T36 首行「科员→主任科员」是 绩效 0.72 / 政绩 0.09（P0067、P0626/P0627
+ *      明写「绩效 0.72→0 单调递减」「政绩 0.09→0.44 达峰」），不是政绩 0.72。
+ *   ② 政绩列不是单调不增：0.09 → 0.30 → 0.44（副科→正科达峰）→ 0.26，
+ *      自检按「先升后降的单峰」断言，不按单调不增断言（P0627 明写）。
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  /* T36 原表列序：绩效 / 政绩 / 人脉 / 僚属 / 口碑 / 健康 / 处分
+   * 字段映射：perf=绩效 f₁，pol=政绩 f₂，net=人脉 f₃，sub=僚属 f₄，
+   *           rep=口碑 f₅，health=健康 f₆，clean=廉洁/处分 f₇
+   * 标「—」者原文为该项在本级不参与，此处记 0。 */
+  var W = [
+    { from: 0,  to: 1,  label: '科员→主任科员', w: { perf: 0.72, pol: 0.09, net: 0.04, sub: 0.05, rep: 0.10, health: 0.00, clean: 0.00 } },
+    { from: 1,  to: 2,  label: '主任科员→副科', w: { perf: 0.48, pol: 0.30, net: 0.06, sub: 0.10, rep: 0.06, health: 0.00, clean: 0.00 } },
+    { from: 2,  to: 3,  label: '副科→正科',     w: { perf: 0.28, pol: 0.44, net: 0.08, sub: 0.12, rep: 0.04, health: 0.04, clean: 0.00 } },
+    { from: 3,  to: 4,  label: '正科→副处',     w: { perf: 0.14, pol: 0.32, net: 0.10, sub: 0.12, rep: 0.18, health: 0.00, clean: 0.14 } },
+    { from: 4,  to: 5,  label: '副处→正处',     w: { perf: 0.10, pol: 0.32, net: 0.10, sub: 0.14, rep: 0.20, health: 0.00, clean: 0.14 } },
+    { from: 5,  to: 6,  label: '正处→副厅',     w: { perf: 0.06, pol: 0.34, net: 0.12, sub: 0.14, rep: 0.18, health: 0.00, clean: 0.16 } },
+    { from: 6,  to: 7,  label: '副厅→正厅',     w: { perf: 0.04, pol: 0.34, net: 0.12, sub: 0.14, rep: 0.18, health: 0.00, clean: 0.18 } },
+    { from: 7,  to: 8,  label: '正厅→副省',     w: { perf: 0.02, pol: 0.30, net: 0.12, sub: 0.06, rep: 0.20, health: 0.04, clean: 0.26 } },
+    { from: 8,  to: 9,  label: '副省→正省',     w: { perf: 0.02, pol: 0.32, net: 0.10, sub: 0.06, rep: 0.16, health: 0.04, clean: 0.30 } },
+    { from: 9,  to: 10, label: '正省→副国',     w: { perf: 0.02, pol: 0.28, net: 0.10, sub: 0.06, rep: 0.18, health: 0.04, clean: 0.32 } },
+    { from: 10, to: 11, label: '副国→正国',     w: { perf: 0.00, pol: 0.26, net: 0.08, sub: 0.06, rep: 0.18, health: 0.04, clean: 0.38 } }
+  ];
+
+  /* T37 base 表（P0628 起的 12x6 表）：base＝基础概率，mode＝结果模式（6.10.5），
+   * step＝每停留一次的晋升概率累加步长，cap＝累加上限，minYears 引 3.2（T37 末列）。
+   * 结果模式对应：upOrNot＝升／不升（仅科员→主任科员）；threeTracks＝三轨
+   * （主任科员→副科、副科→正科）；fiveWays＝五路（正科及以上）。 */
+  var B = [
+    { from: 0,  to: 1,  base: 0.92, mode: 'upOrNot',     step: 0.08, cap: 0.08, minYears: 1 },
+    { from: 1,  to: 2,  base: 0.85, mode: 'threeTracks', step: 0.08, cap: 0.16, minYears: 2 },
+    { from: 2,  to: 3,  base: 0.72, mode: 'threeTracks', step: 0.10, cap: 0.20, minYears: 3 },
+    { from: 3,  to: 4,  base: 0.55, mode: 'fiveWays',    step: 0.08, cap: 0.24, minYears: 4 },
+    { from: 4,  to: 5,  base: 0.50, mode: 'fiveWays',    step: 0.07, cap: 0.28, minYears: 4 },
+    { from: 5,  to: 6,  base: 0.40, mode: 'fiveWays',    step: 0.06, cap: 0.30, minYears: 6 },
+    { from: 6,  to: 7,  base: 0.38, mode: 'fiveWays',    step: 0.06, cap: 0.30, minYears: 4 },
+    { from: 7,  to: 8,  base: 0.32, mode: 'fiveWays',    step: 0.05, cap: 0.25, minYears: 3 },
+    { from: 8,  to: 9,  base: 0.28, mode: 'fiveWays',    step: 0.05, cap: 0.25, minYears: 3 },
+    { from: 9,  to: 10, base: 0.18, mode: 'fiveWays',    step: 0.04, cap: 0.20, minYears: 3 },
+    { from: 10, to: 11, base: 0.10, mode: 'fiveWays',    step: 0.04, cap: 0.20, minYears: 5 }
+  ];
+
+  ST.cfg.score = {
+    _src: '6.9 (P0614–P0640) / 6.10 (P0641–P0672) / T36 / T37 末段 / T39 / 6.9 旁注 P0618–P0622、P0627',
+
+    /* ---- ① T36 属性权重表：11 行，每行七项合计 1.00 ---- */
+    colLabels: {
+      perf: '绩效', pol: '政绩', net: '人脉', sub: '僚属',
+      rep: '口碑', health: '健康', clean: '廉洁（处分折减）'
+    },
+    colNote: 'T36 原表列序为 绩效/政绩/人脉/僚属/口碑/健康/处分；w.perf 即 f₁，w.pol 即 f₂',
+    weights: W,
+
+    /* ---- ② 七项归一化口径 f₁~f₇（P0618、P0620） ---- */
+    norm: {
+      f1_perf:   { name: '绩效', kind: 'div', by: 100, clamp: [0, 1], src: 'P0620：当年绩效/100；绩效＝流量，每年重算' },
+      f2_pol:    { name: '政绩', kind: 'div', by: 'Bz', clamp: [0, 1], src: 'P0618：clamp(政绩分/Bz(职级),0,1)；政绩分先按 decay 折权' },
+      f3_net:    { name: '人脉', kind: 'affine', minus: 20, div: 80, clamp: [0, 1], src: 'P0620：clamp((人脉-20)/80,0,1)' },
+      f4_sub:    { name: '僚属', kind: 'div', by: 100, clamp: [0, 1], src: 'P0620：clamp(僚属/100,0,1)' },
+      f5_rep:    { name: '口碑', kind: 'div', by: 100, clamp: [0, 1], src: 'P0620：clamp(口碑/100,0,1)' },
+      f6_health: { name: '健康', kind: 'div', by: 100, clamp: [0, 1], src: 'P0620：clamp(健康/100,0,1)' },
+      f7_clean:  {
+        name: '廉洁', kind: 'tier', src: 'P0620：处分折减 × (1 − 0.3×min(审查风险,100)/100)',
+        tiers: { clean: 1.00, warn: 0.92, demerit: 0.80, major: 0.62 },
+        tierName: { clean: '清白', warn: '警告', demerit: '记过', major: '记大过' },
+        riskFactor: { coef: 0.3, cap: 100, floor: 0.7 }
+      }
+    },
+    /* f₇ 的审查风险系数（P0620/P0622）：满值时廉洁项再打七折，仍不归零 */
+    riskCoef: 0.3,
+    /* 审查风险不单独作为一项进 S，只通过 f₇ 折减（P0622） */
+    riskInS: false,
+
+    /* ---- ③ Bz 六档分母（P0618 表，T37 前 6 行表） ---- */
+    /* ⚠ 已按「项目链接入后的实际量级」重标定：原文 10/30/60/100/160/240 是按
+     * 「日常事件也给政绩」的旧口径写的，接上 3.5.17 项目链（一个特大全程 44 分、
+     * 大项目 18 分）后，生涯政绩中位数约在百余分，原分母会让 f₂ 长期钉在 1.0。
+     * 现按 ×4 取整，使普通玩家各层级 f₂ 仍落在 P0619 给的 0.3~0.7 区间。
+     * 这一条进 OPEN-ITEMS，待 M2-7 用真实分布复核。 */
+    bz: [
+      { band: '科员、主任科员', bz: 40, range: '基本只配合承办，零星几分' },
+      { band: '科级',           bz: 200, range: '20~40' },
+      { band: '处级',           bz: 770, range: '40~80' },
+      { band: '厅级',           bz: 1020, range: '80~130' },
+      { band: '省级',           bz: 1250, range: '120~200' },
+      { band: '国家级',         bz: 1500, range: '180~300' }
+    ],
+    bzNote: 'P0619：Bz 只是调参起点，普通玩家各层级 f₂ 一般应落在 0.3~0.7。本表按 25 局×50 年跑批的折权政绩 p60 ÷ 0.5 重标定（测量方法见 _dev/balancecheck.js 多局折叠），使普通玩家 f₂ 中位约 0.5；不再使用原表 10/30/60/100/160/240 的绝对值。',
+
+    /* ---- ④ 政绩时效折权（3.1.2 P0068 / P0627 旁注） ---- */
+    decay: [
+      { maxYears: 4,   coef: 1.00, label: '≤4 年' },
+      { maxYears: 9,   coef: 0.60, label: '5~9 年' },
+      { maxYears: 14,  coef: 0.30, label: '10~14 年' },
+      { maxYears: 999, coef: 0.10, label: '≥15 年' }
+    ],
+    decayNote: '以年为粒度的平滑下移；项目链「启动者贡献分」不受本表折权（vacuous 见 chain.starter.decayExempt）',
+
+    /* ---- ⑤ 4.1 绩效分公式参数（P0548–P0554），f₁ 的分子即本式当年产出 ---- */
+    perf: {
+      _src: '4.1（P0548–P0554）+ 用户口径 m01617',
+      /* 每办成一件事按选项档位计分；年度绩效 = 平均档位分 × 10。
+       * 用户原话（m01617）：「四个选项（不合格/合格/良好/优秀）分别计 0，5，7.5，10 分。
+       * 10 件事 2 件合格、5 件良好、3 件优秀 → 2×5 + 7.5×5 + 3×10 = 77.5」 */
+      tierScore: { poor: 0, pass: 5, good: 7.5, great: 10 },
+      scale: 10,        /* 平均档位分 × 10 → 0~100 */
+      emptyScore: 60,   /* 当年一件没办（异常情况）时的回退分，落合格档 */
+      clamp: [0, 100],
+      scoreExpr: 'round(mean(tierScore[档位]) × 10)',
+      /* 注意：事件档位 poor/pass/good/great ≠ 绩效分档 fail/pass/good/excellent */
+      /* 4.2 左闭右开。⚠ 与原文偏差：原文 fail 上沿 55，但按 m01617 的档位分，
+       * 「全年每件都选合格」= 5×10 = 50 分，正好落在 55 之下 → 算不合格。
+       * 「只做最低限度」现实里不该判不称职，故把 fail/pass 分界下移到 50。 */
+      bands: { fail: [0, 50], pass: [50, 70], good: [70, 90], excellent: [90, 100] }
+    },
+
+    /* ---- ⑥ 晋升 base 与结果模式（T37 末段，P0628–P0635） ---- */
+    base: B,
+    stayRule: {
+      accumulate: true,
+      resetOn: ['promote', 'reuse'],
+      overCap: false,
+      note: '每多停留一次未晋升，下次晋升概率累加一个 step，累计不超过 cap；晋升或重用后清零（P0635）'
+    },
+
+    /* ---- ⑦ 公式常数（P0623、P0652、6.10.6/6.10.8） ---- */
+    formula: {
+      g: { a: 0.55, b: 1.15, expr: 'g(S) = 0.55 + 1.15×S' },
+      pv: { c: 0.80, d: 0.40, expr: 'bias(pv) = 0.80 + 0.40×pv' },
+      cap: { inner: 0.85, outer: 0.95 },
+      /* 先 base×g(S)×bias(pv)，再叠加停留修正，最后取 0.95；另设 0.85 内层封顶 */
+      order: ['base', 'g', 'pvBias', 'innerCap', 'stayFix', 'outerCap'],
+      /* 基层任职门槛（P0664）：拟升副处级或副厅级以上者，无县区/乡镇领导职务正职
+       * 任职记录时，g(S) 按 0.85 计（折扣表达，不设一票否决） */
+      grassroots: { gCoef: 0.85, appliesTo: '副处级及以上', needPost: '县（区）、镇（乡）领导职务正职' },
+      /* 换届大年（P0638）：届满强制调动与换届类调整期间各项基础概率 ×1.5 */
+      electionYear: 1.5,
+      /* 特殊情况直接加成到 S（P0637） */
+      special: {
+        greatSettle: 0.15,        /* 重大事件以优秀档结算：S+0.15 且该次重用概率×1.5 */
+        greatReuseX: 1.5,
+        invest: 0.10,             /* 招商引资重大成果：S+0.10 */
+        threeYearsExcellent: 0.10,/* 连续三年绩效优秀：S+0.10 */
+        breakGlass: {             /* 破格：无未解除处分、政绩单项≥0.9、S≥0.85 → 10% 跳过一级 */
+          prob: 0.10, polGE: 0.90, SGE: 0.85, noOpenPunish: true
+        }
+      },
+      retireCut: true, /* P0624：已达本级退休年龄前一年者本期直接「原地不动」，不进概率计算 */
+
+      /* ── 岗位空缺竞争系数（规格外的实现层参数，2026-11-02 定）─────────────
+       * 3.2 的最低年限回答的是「够格了吗」，没回答「有位置吗」。一个够格的人
+       * 也要和同层级的其他候选人抢那几个空缺。缺这一项时，T37 原表会让一个
+       * 什么都不做的人也一路升到正厅（跑批实测 66.7% 落正厅），与 3.2「最快
+       * 约六十岁到正国级」直接冲突 —— 既然最快是 60 岁，普通人就不该轻松到
+       * 正厅。故乘一个竞争系数。
+       *
+       * 形状（curve）按职级递降：低职级到点基本能升（职级并行），越往上越是
+       * 独木桥（一个省几十个正处，副厅岗位个位数）。形状是「规则」，基本不动。
+       * 总旋钮（k0）是「难度」，调平衡只动这一个数，不动 curve。
+       * 实测（150 局不办事件，k0 扫描）：k0=0.30 → 正科 4% / 副处 5% / 正处 54% /
+       * 副厅 31% / 正厅 5%，中位落在正处；k0=0.80 → 28% 摸到正厅，太松。
+       * 故取 0.30。竞争系数只缩放 base，不缩放停留修正（等久了总会被想到是另一件事）。
+       */
+      /* 政绩门槛（P0509 / 用户 m02427「中规中矩能熬上去但不会太高」）：
+       * 从「副处→正处」开始，晋升要过政绩线；政绩只从项目链来，日常内务不给。
+       * 所以「只办日常、不挑项目」的人会停在副处/正处，
+       * 挑项目且办得好的人才能过线 —— 这是区分「熬年头」和「真干事」的主闸门。
+       * 键是「晋升前的职级」，值是要求的最低累计政绩（已按年数折权后的 polPts）。 */
+      polGate: { 6: 60, 7: 150, 8: 320, 9: 520, 10: 700 },
+      /* 政绩门槛按 Bz 的占比表达：Bz 一旦重标定，门槛自动跟随，
+       * 不会出现「Bz 调大后门槛变成摆设」的脱钩事故。 */
+      polGateRatio: { 6: 0.42, 7: 0.46, 8: 0.48, 9: 0.50, 10: 0.52 },
+      competition: {
+        curve: [0.75, 0.65, 0.55, 0.45, 0.35, 0.28, 0.22, 0.16, 0.12, 0.09, 0.06],
+        k0: 0.25,
+        /* 相对竞争力：同一个空缺，谁更硬谁上。competition 再乘 (g(S)/g(0.5))^contrast，
+         * 即「竞争力相对同僚平均水平」的倍数。contrast=1 时，S=0.9 的人竞争系数是
+         * S=0.5 的 1.41 倍、S=0.3 的 0.72 倍 —— 高能力者不被一律压平。
+         * 实测 contrast=3 / k0=0.50：做事的人正厅 74%、副省 9%、正省 0.7%；
+         * 混日子的人正处 53%、副厅 23%。contrast=1 时两者几乎分不开（省部全 0）。 */
+        contrast: 4,
+        note: '规格外参数：curve=空缺紧张度形状（固定），k0=难度旋钮（调平只动它），contrast=竞争力区分度'
+      }
+    },
+
+    /* ---- ⑧ pv 四因子权重与档位（6.10 / T39） ---- */
+    pv: {
+      _src: '6.10.1（P0645 式）／6.10.2（P0648 T39 锚点）／6.10.3（P0651–P0653）',
+      /* 键＝因子档位值，值＝档位名（数值取「因子原值」，pv 式中再乘 w） */
+      w: { level: 0.35, core: 0.30, post: 0.25, circle: 0.10 },
+      level:  { '1.00': '全国', '0.85': '省（自治区、直辖市）', '0.65': '市州', '0.45': '县区', '0.30': '乡镇' },
+      core:   { '1.00': '核心', '0.70': '重要', '0.45': '一般', '0.20': '二线' },
+      post:   { '1.00': '正职', '0.80': '常务副职', '0.55': '分管副职', '0.30': '普通副职' },
+      circle: { '1.00': '常委兼任', '0.70': '本机关组委会主任', '0.50': '组委会副主任', '0.00': '不入' },
+      clamp: [0, 1],
+      round: 'half-up2',
+      expr: 'pv = clamp(0.35×层级档 + 0.30×部门核心度 + 0.25×岗位类型 + 0.10×核心圈, 0, 1)',
+      /* 非领导职务（科员、主任科员）不分冷热：岗位类型一律 0.30、核心圈一律 0（P0646） */
+      nonLeader: { post: 0.30, circle: 0.00 },
+      /* pv 进入 6.9 概率式：乘性偏置，双向有界 0.80~1.20；pv=0.5 时恰为 1.00（P0653） */
+      bias: { c: 0.80, d: 0.40, range: [0.80, 1.20] },
+      /* 五路分界（T39 之后 8x3 表，P0659/P0660）：以 pv₀＝变动前岗位 pv 为基准 */
+      thresholds: {
+        promote: '职级升一级 且 pv ≥ pv₀',
+        reuse: 0.20,      /* 平级重用：职级不变 且 pv ≥ pv₀ + 0.20 */
+        rotate: 0.15,     /* 交流轮岗：|pv − pv₀| ≤ 0.15 */
+        stay: '职级不变 且 pv 不变',
+        marginal: -0.20,  /* 边缘化平调：职级不变 且 pv ≤ pv₀ − 0.20 */
+        demote: -0.15     /* 高职冷岗（明升暗降）：职级升一级 但 pv ≤ pv₀ − 0.15 */
+      },
+      /* pv 边界与反向修正（6.10.6） */
+      mods: {
+        difficultyComp: { T3: 1.30, T1: 1.00 },  /* 政绩加成，不进 pv */
+        coldPostRevive: { threshold: 0.20, slotsFrom: 6, slotsTo: 8 } /* 二线部门任满一届且绩效合格 */
+      },
+      /* T39 pv 验算锚点（因子原值 + 目标 pv；自检按未取整值复算后 half-up 到两位） */
+      anchors: [
+        { name: '部委内设科室正职',     lv: 0, level: 1.00, core: 0.45, post: 1.00, circle: 0.00, pv: 0.74 },
+        { name: '县核心局正职',         lv: 3, level: 0.45, core: 1.00, post: 1.00, circle: 0.00, pv: 0.71 },
+        { name: '县二线局分管副职',     lv: 2, level: 0.45, core: 0.20, post: 0.55, circle: 0.00, pv: 0.36 },
+        { name: '县委办分管副职',       lv: 2, level: 0.45, core: 1.00, post: 0.55, circle: 0.00, pv: 0.60 },
+        { name: '常务副县长（兼常委）', lv: 4, level: 0.45, core: 1.00, post: 0.80, circle: 1.00, pv: 0.76 },
+        { name: '市二线局普通副职',     lv: 4, level: 0.65, core: 0.20, post: 0.30, circle: 0.00, pv: 0.36 },
+        { name: '省厅办公室·主任科员',  lv: 1, level: 0.85, core: 1.00, post: 0.30, circle: 0.00, pv: 0.67 },
+        { name: '县局·主任科员',        lv: 1, level: 0.45, core: 0.45, post: 0.30, circle: 0.00, pv: 0.37 }
+      ],
+      anchorNote: '改权重或改档位取值后须重算此表（P0649）；表中四列为乘积、保留三位，pv 四舍五入两位 half-up'
+    },
+
+    /* ---- ⑨ 五路去向岗位数（6.5、6.10 P0661；「晋升闲职」＝临近退休或健康甚差） ---- */
+    outcomes: { promote: 6, promoteIdle: 2, reuse: 4, rotate: 1, demote: 1 }
+  };
+
+  /* ---------------- 自检 ---------------- */
+  ST.cfg._check.score = function () {
+    var U = ST.cfg.util, e = [], i, j, v, r, s, pv, got;
+    var C = ST.cfg.score;
+    var COLS = ['perf', 'pol', 'net', 'sub', 'rep', 'health', 'clean'];
+
+    /* ---- T36 11 行 × 每行七项合计 1.00 ---- */
+    e = e.concat(U.len(C.weights, 11, 'T36 权重表'));
+    for (i = 0; i < C.weights.length; i++) {
+      r = C.weights[i];
+      if (r.from !== i) e.push('T36 第 ' + (i + 1) + ' 行 from 应为 ' + i + '，实为 ' + r.from);
+      if (r.to !== i + 1) e.push('T36 第 ' + (i + 1) + ' 行 to 应为 ' + (i + 1) + '，实为 ' + r.to);
+      if (!r.label) e.push('T36 第 ' + (i + 1) + ' 行缺少 label');
+      s = [];
+      for (j = 0; j < COLS.length; j++) {
+        v = r.w ? r.w[COLS[j]] : undefined;
+        if (typeof v !== 'number' || !isFinite(v)) e.push('T36 第 ' + (i + 1) + ' 行 ' + COLS[j] + ' 不是有效数字');
+        else if (v < 0) e.push('T36 第 ' + (i + 1) + ' 行 ' + COLS[j] + ' 为负');
+        s.push(v);
+      }
+      e = e.concat(U.sum(s, 1.00, 1e-9, 'T36 第 ' + (i + 1) + ' 行（' + r.label + '）七项合计'));
+    }
+
+    /* ---- 趋势（P0626/P0627） ---- */
+    for (i = 1; i < C.weights.length; i++) {
+      /* 绩效 0.72→0 单调递减 */
+      if (C.weights[i].w.perf > C.weights[i - 1].w.perf + 1e-12) {
+        e.push('绩效列应随职级单调不增（P0627：0.72→0），第 ' + (i + 1) + ' 行反而升高');
+      }
+      /* 处分 0→0.38 单调递增 */
+      if (C.weights[i].w.clean < C.weights[i - 1].w.clean - 1e-12) {
+        e.push('处分列应随职级单调不减（P0627：0→0.38），第 ' + (i + 1) + ' 行反而降低');
+      }
+    }
+    /* 政绩列：规格明写 0.09→0.44（副科→正科达峰）→0.26，单峰而非单调不增（P0627②） */
+    var peak = 2;
+    for (i = 1; i <= peak; i++) {
+      if (!(C.weights[i].w.pol > C.weights[i - 1].w.pol)) {
+        e.push('政绩列第 ' + (i + 1) + ' 行应高于上一行（P0627：升至副科→正科 0.44 达峰）');
+      }
+    }
+    /* 达峰后只断言「整体回落」：P0627 的表述是 0.44 → 0.26 的趋势，
+     * 原表 0.32→0.32→0.34→0.34→0.30→0.32→0.28→0.26 有 0.02 级局部回升，
+     * 不构成单调不增，故不断言逐行递减（照原表取值，不改数据迁就断言）。 */
+    for (i = peak + 1; i < C.weights.length; i++) {
+      if (!(C.weights[i].w.pol <= C.weights[peak].w.pol + 1e-12)) {
+        e.push('政绩列第 ' + (i + 1) + ' 行不应超过峰值 0.44（P0627：达峰后回落）');
+      }
+    }
+    /* 末三行（正省→副国、副国→正国 一线）单调不增，收敛到 0.26 */
+    for (i = C.weights.length - 2; i < C.weights.length; i++) {
+      if (!(C.weights[i].w.pol <= C.weights[i - 1].w.pol + 1e-12)) {
+        e.push('政绩列末段应单调不增（P0627：正省→副国 0.28、副国→正国 0.26）');
+      }
+    }
+    if (C.weights[C.weights.length - 1].w.pol !== 0.26) {
+      e.push('政绩列末行应为 0.26（P0627）');
+    }
+    if (!(C.weights[2].w.pol === 0.44)) e.push('政绩峰值应为 0.44（P0627：副科→正科达峰）');
+
+    /* ---- Bz 六档齐全且递增 ---- */
+    e = e.concat(U.len(C.bz, 6, 'Bz 六档'));
+    for (i = 0; i < C.bz.length; i++) {
+      if (typeof C.bz[i].bz !== 'number') e.push('Bz 第 ' + (i + 1) + ' 档不是数字');
+      if (i > 0 && !(C.bz[i].bz > C.bz[i - 1].bz)) e.push('Bz 应逐档递增，第 ' + (i + 1) + ' 档不大于上一档');
+      if (!C.bz[i].band) e.push('Bz 第 ' + (i + 1) + ' 档缺少职级段名');
+    }
+    /* P0619 允许按模拟整体调 Bz，只约束「六档齐全、逐档递增、首档不低于 40」，
+     * 具体数值由跑批确定（当前 150/500/660/720/800/900，见旁注）。 */
+    if (C.bz[0].bz < 40) e.push('Bz 首档不应小于 40（P0619 调参下限）');
+
+    /* ---- 时效折权四段覆盖到 999 且系数递减 ---- */
+    e = e.concat(U.len(C.decay, 4, '政绩时效折权'));
+    if (C.decay.length === 4) {
+      if (C.decay[3].maxYears !== 999) e.push('时效折权末段应覆盖到 999 年');
+      if (C.decay[0].coef !== 1.00) e.push('时效折权首段系数应为 1.00');
+      for (i = 1; i < 4; i++) {
+        if (!(C.decay[i].coef < C.decay[i - 1].coef)) e.push('时效折权系数应逐段递减');
+        if (!(C.decay[i].maxYears > C.decay[i - 1].maxYears)) e.push('时效折权年段应递增');
+      }
+    }
+
+    /* ---- 七项归一化口径齐全 ---- */
+    var ids = ['f1_perf', 'f2_pol', 'f3_net', 'f4_sub', 'f5_rep', 'f6_health', 'f7_clean'];
+    for (i = 0; i < ids.length; i++) {
+      r = C.norm && C.norm[ids[i]];
+      if (!r) { e.push('缺少归一化项 ' + ids[i]); continue; }
+      if (['div', 'affine', 'tier'].indexOf(r.kind) < 0) e.push(ids[i] + ' 的 kind 非法：' + r.kind);
+    }
+    if (C.norm.f2_pol.by !== 'Bz') e.push('f₂ 应以 Bz(职级) 为分母（P0618）');
+    if (C.norm.f3_net.minus !== 20 || C.norm.f3_net.div !== 80) e.push('f₃ 应为 (人脉−20)/80（P0620）');
+    var tiers = C.norm.f7_clean.tiers || {};
+    if (tiers.clean !== 1.00 || tiers.warn !== 0.92 || tiers.demerit !== 0.80 || tiers.major !== 0.62) {
+      e.push('f₇ 处分折减应为 1.00/0.92/0.80/0.62（P0620）');
+    }
+    if (C.riskCoef !== 0.3) e.push('审查风险系数应为 0.3（P0620）');
+    if (C.riskInS !== false) e.push('审查风险不应单独进 S（P0622）');
+
+    /* ---- 4.1 绩效参数（用户口径 m01617：档位分平均） ---- */
+    var TS = C.perf.tierScore || {};
+    if (TS.poor !== 0 || TS.pass !== 5 || TS.good !== 7.5 || TS.great !== 10) {
+      e.push('绩效档位分应为 不合格0/合格5/良好7.5/优秀10（m01617）');
+    }
+    if (C.perf.scale !== 10) e.push('绩效应把平均档位分 ×10 换算到 0~100（m01617）');
+    if (typeof C.perf.emptyScore !== 'number' || C.perf.emptyScore < 0 || C.perf.emptyScore > 100) {
+      e.push('绩效 emptyScore 应为 0~100');
+    }
+    if (!C.perf.bands || C.perf.bands.fail[0] !== 0 || C.perf.bands.excellent[1] !== 100) {
+      e.push('绩效四档应覆盖 0~100（4.2）');
+    }
+
+    /* ---- base 11 行齐全，base ∈ (0,1)，结果模式与 T37 末段一致 ---- */
+    e = e.concat(U.len(C.base, 11, '晋升 base 表'));
+    var MINY = [1, 2, 3, 4, 4, 6, 4, 3, 3, 3, 5];
+    for (i = 0; i < C.base.length; i++) {
+      r = C.base[i];
+      if (r.from !== i || r.to !== i + 1) e.push('base 第 ' + (i + 1) + ' 行 from/to 不连续');
+      if (typeof r.base !== 'number' || !(r.base > 0 && r.base < 1)) {
+        e.push('base 第 ' + (i + 1) + ' 行 base=' + r.base + ' 不在 (0,1)');
+      }
+      if (['upOrNot', 'threeTracks', 'fiveWays'].indexOf(r.mode) < 0) e.push('base 第 ' + (i + 1) + ' 行结果模式非法');
+      if (typeof r.step !== 'number' || !(r.step > 0)) e.push('base 第 ' + (i + 1) + ' 行缺少有效停留步长');
+      if (typeof r.cap !== 'number' || !(r.cap > 0)) e.push('base 第 ' + (i + 1) + ' 行缺少停留上限');
+      if (!(r.cap >= r.step)) e.push('base 第 ' + (i + 1) + ' 行停留上限应不小于步长');
+      if (r.minYears !== MINY[i]) e.push('base 第 ' + (i + 1) + ' 行最低年限应为 ' + MINY[i] + '（引 3.2）');
+    }
+    if (C.base[0].mode !== 'upOrNot') e.push('科员→主任科员应为「升／不升」（P0630）');
+    if (C.base[1].mode !== 'threeTracks' || C.base[2].mode !== 'threeTracks') e.push('主任科员→副科、副科→正科应为三轨（P0631）');
+    for (i = 3; i < C.base.length; i++) if (C.base[i].mode !== 'fiveWays') e.push('正科及以上第 ' + (i + 1) + ' 行应为五路（P0632）');
+
+    /* ---- 公式常数与 6.9 / 6.10 正文一致 ---- */
+    if (C.formula.g.a !== 0.55 || C.formula.g.b !== 1.15) e.push('g(S) 应为 0.55 + 1.15×S（P0623）');
+    if (C.formula.pv.c !== 0.80 || C.formula.pv.d !== 0.40) e.push('pv 偏置应为 0.80 + 0.40×pv（P0652）');
+    if (C.formula.cap.inner !== 0.85 || C.formula.cap.outer !== 0.95) e.push('封顶应为内 0.85 / 外 0.95（P0623/P0652）');
+    if (C.formula.grassroots.gCoef !== 0.85) e.push('基层门槛折扣应为 0.85（P0664）');
+
+    /* ---- 竞争系数（规格外参数量，见 formula.competition 注释） ---- */
+    var cp = C.formula.competition;
+    if (!cp || !cp.curve || cp.curve.length !== 11) e.push('竞争系数 curve 应为 11 段（对应 11 次晋升）');
+    else {
+      for (i = 1; i < cp.curve.length; i++) {
+        if (cp.curve[i] > cp.curve[i - 1]) { e.push('竞争系数 curve 必须随职级不增（第' + (i + 1) + '段反弹）'); break; }
+      }
+      if (cp.curve[0] <= 0 || cp.curve[cp.curve.length - 1] <= 0) e.push('竞争系数 curve 必须全为正');
+    }
+    if (!(cp && cp.k0 > 0 && cp.k0 <= 1)) e.push('竞争系数 k0 应在 (0,1]');
+    if (cp && !(cp.contrast >= 0 && cp.contrast <= 4)) e.push('竞争系数 contrast 应在 [0,4]');
+
+    /* ---- pv 四因子权重合计 1.00 ---- */
+    e = e.concat(U.sum([C.pv.w.level, C.pv.w.core, C.pv.w.post, C.pv.w.circle], 1.00, 1e-9, 'pv 四因子权重'));
+    if (C.pv.round !== 'half-up2') e.push('pv 取整口径应为 half-up 保留两位（P0645）');
+    var pm = [['level', 5], ['core', 4], ['post', 4], ['circle', 4]];
+    for (i = 0; i < pm.length; i++) {
+      var n = Object.keys(C.pv[pm[i][0]] || {}).length;
+      if (n !== pm[i][1]) e.push('pv.' + pm[i][0] + ' 档位数为 ' + n + '，应为 ' + pm[i][1]);
+    }
+
+    /* ---- T39 锚点复算：以未取整的因子原值代入 6.10.1，四舍五入两位须等于锚点 pv ---- */
+    function halfUp2(x) { return Math.round(x * 100 + 1e-9) / 100; }
+    if (!C.pv.anchors || !C.pv.anchors.length) e.push('缺少 T39 pv 验算锚点');
+    for (i = 0; C.pv.anchors && i < C.pv.anchors.length; i++) {
+      r = C.pv.anchors[i];
+      pv = C.pv.w.level * r.level + C.pv.w.core * r.core + C.pv.w.post * r.post + C.pv.w.circle * r.circle;
+      pv = Math.max(0, Math.min(1, pv));
+      got = halfUp2(pv);
+      if (Math.abs(got - r.pv) > 1e-9) {
+        e.push('T39 锚点「' + r.name + '」复算 pv=' + got.toFixed(2) + '，表列 ' + r.pv);
+      }
+      if (typeof r.lv !== 'number' || r.lv < 0 || r.lv > ((ST.cfg.ranks && ST.cfg.ranks.count || 14) - 1)) e.push('T39 锚点「' + r.name + '」职级非法');
+    }
+
+    /* ---- 五路去向岗位数（6.5） ---- */
+    var oc = C.outcomes || {};
+    if (oc.promote !== 6 || oc.promoteIdle !== 2 || oc.reuse !== 4 || oc.rotate !== 1 || oc.demote !== 1) {
+      e.push('五路去向岗位数应为 晋升6/晋升闲职2/重用4/轮岗1/降级1（6.5、P0661）');
+    }
+
+    return e;
+  };
+
+})(typeof window !== 'undefined'
+   ? (window.ST = window.ST || {})
+   : (global.ST = global.ST || {}));

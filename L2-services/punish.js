@@ -1,0 +1,284 @@
+/* ============================================================================
+ * L2-services / punish.js —— 处分：档位施加 / 冻结 / 降级 / 期满解除
+ * ----------------------------------------------------------------------------
+ * 规格来源：5.1（五档）、5.2（定档矩阵）、5.3（处分期与解除）、5.4（降级）、5.7（可编辑参数）
+ * 配置：L0-config/powers.js
+ * ----------------------------------------------------------------------------
+ * 三条容易读错的地方（照录规格口径）：
+ *   1. 撤职 / 开除 = 本局结束，**没有处分期**，periodYears 记 null；
+ *   2. 「五年」不是开除的处分期，而是**科员无级可降**时记大过由 3 年延长至 5 年（5.4）；
+ *   3. 绩效封顶与不涨薪**只施加于处分当年**；但「处分期内不得晋升、不得评优」覆盖整个处分期。
+ * ----------------------------------------------------------------------------
+ * 状态：s.punish[] 每条形如
+ *   { key, name, i, y, m, periodYears, endY, released, demoted, fromReview, note }
+ *   endY = y + periodYears（不含当年，即 y 年起算、到 y+periodYears 年 1 月解除）
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  var P = ST.svc = ST.svc || {};
+  var PUN = P.punish = {};
+
+  function cfg() { return ST.cfg.powers; }
+
+  function levelOf(key) {
+    var L = cfg().levels;
+    for (var i = 0; i < L.length; i++) if (L[i].key === key) return L[i];
+    return null;
+  }
+
+  /* 已解除的记录也算存在（5.3 recordPermanent），但不再产生冻结与封顶 */
+  PUN.records = function (s) { return (s.punish || []); };
+  PUN.active = function (s) {
+    var y = s.date.y;
+    return (s.punish || []).filter(function (p) { return !p.released && y < p.endY; });
+  };
+
+  /* 处分期内（不得晋升 / 不得评优）*/
+  PUN.frozen = function (s) { return PUN.active(s).length > 0; };
+
+  /* 最重档（用于结局判定与 S 的 f₇）*/
+  PUN.heaviest = function (s) {
+    var all = s.punish || [], best = null;
+    for (var i = 0; i < all.length; i++) {
+      if (!best || all[i].i > best.i) best = all[i];
+    }
+    return best;
+  };
+
+  /* 晋升等待年限：max(本级剩余层级年限, 剩余处分期年限)（5.3）*/
+  PUN.waitYears = function (s) {
+    var act = PUN.active(s);
+    if (!act.length) return 0;
+    var R = ST.cfg.ranks;
+    var need = R.minYearsChain[s.lv];
+    var remainLevel = Math.max(0, (need || 0) - (s.lvYears || 0));
+    var remainPunish = 0;
+    act.forEach(function (p) { remainPunish = Math.max(remainPunish, p.endY - s.date.y); });
+    return Math.max(remainLevel, remainPunish);
+  };
+
+  /* 当年绩效封顶：'good' → 89 / 'pass' → 69（band 上沿减 1，保持左闭右开）*/
+  PUN.perfCapScore = function (s) {
+    var act = PUN.active(s), cap = null;
+    act.forEach(function (p) {
+      if (p.y !== s.date.y) return;                  /* 只封顶处分当年 */
+      var L = levelOf(p.key);
+      if (!L || !L.perfCap) return;
+      var b = ST.cfg.score.perf.bands[L.perfCap];
+      if (!b) return;
+      var v = b[1] - 1;
+      cap = (cap === null) ? v : Math.min(cap, v);
+    });
+    return cap;
+  };
+
+  /* 当年是否不涨薪（记过 / 记大过，且为处分当年）*/
+  PUN.payFrozen = function (s) {
+    var act = PUN.active(s);
+    for (var i = 0; i < act.length; i++) {
+      if (act[i].y !== s.date.y) continue;
+      var L = levelOf(act[i].key);
+      if (L && L.payFreeze) return true;
+    }
+    return false;
+  };
+
+  /* ---------------- 施加处分 ---------------- */
+  /* opts: { note, fromReview, relNote } */
+  PUN.add = function (s, key, opts) {
+    var L = levelOf(key);
+    if (!L) return null;
+    opts = opts || {};
+    var y = s.date.y, m = s.date.m;
+    var periodYears = L.periodYears;
+
+    /* 科员无级可降 → 记大过由 3 年延长至 5 年（5.4）*/
+    var clerk = cfg().demote.clerkNoLevel;
+    var noLevel = (s.lv === 0);
+    if (key === 'major' && noLevel) periodYears = clerk.demoteYears;
+
+    var rec = {
+      key: key, name: L.name, i: L.i,
+      y: y, m: m,
+      periodYears: periodYears,
+      endY: periodYears == null ? null : y + periodYears,
+      released: false,
+      demoted: false,
+      fromReview: !!opts.fromReview,
+      note: opts.note || L.note || ''
+    };
+
+    /* 降级：记大过同时降级（5.4）；科员无级可降 → 折算为 5 年不得晋升 */
+    if (L.demote) {
+      if (noLevel) {
+        rec.demoted = false;
+        rec.note = (rec.note ? rec.note + '；' : '') + '科员无级可降，处分期延长至 ' + periodYears + ' 年';
+      } else {
+        var target = Math.max(0, s.lv - (cfg().demote.steps || 1));
+        s.lv = target;
+        /* 降级 = 层级发生变化 → 层级年限与岗位年限同时归零（用户 m02945 / 5.3）*/
+        if (ST.rt && ST.rt.engine && ST.rt.engine.stampTenure) ST.rt.engine.stampTenure(s, 'rank');
+        else { s.lvYears = 0; s.postYears = 0; }
+        if (ST.cfg.ranks.byLv) s.post.title = ST.cfg.ranks.byLv(s.lv).name;
+        rec.demoted = true;
+        rec.demoteTo = target;
+      }
+    }
+
+    s.punish = s.punish || [];
+    s.punish.push(rec);
+    s.docs = s.docs || [];
+    var summ = (opts.note || '') + (rec.demoted ? '；同时降一级' : '');
+    if (opts.relNote) summ += '；' + opts.relNote;
+    s.docs.push({
+      y: y, m: m, kind: '处分',
+      title: L.name,
+      summary: summ
+    });
+    if (opts.relNote) rec.relNote = opts.relNote;
+
+    /* 撤职 / 开除 → 本局结束。
+     * 结局档位按 ending.js tiers 首命中（2.5）：
+     *   开除且移送司法（integrity/loyalty 的 expel 档带 transferJusticeOnExpel）→ 1「身陷囹圄」
+     *   其余（撤职未涉刑）→ 2「黯然去职」。
+     * 赋档对象（含 name/phrase），L4-view endingCard() 直接读 e.name/e.phrase。
+     * transfer 由 fromReview 的 tierOf 结果经 opts 传入（行级 transferJusticeOnExpel 或全局开关）。 */
+    if (L.gameOver) {
+      var tiers = (ST.cfg.ending && ST.cfg.ending.tiers) || [];
+      var tierKey = 'dismissed';
+      if (key === 'expel' && opts.transfer) tierKey = 'jailed';
+      var tier = null;
+      for (var ti = 0; ti < tiers.length; ti++) {
+        if (tiers[ti].key === tierKey) { tier = tiers[ti]; break; }
+      }
+      s.over = {
+        reason: key === 'expel' ? 'expel' : 'dismiss',
+        ending: tier
+      };
+    }
+    return rec;
+  };
+
+  /* ---------------- 风险性质记账（m17568 定档算式）----------------
+   * 每次风险增量按行为性质记入 s.riskLedger（廉政/作风/勤职），
+   * 立案定档时取「积累最多」的性质走 gradeMatrix 对应行。
+   * 各增量点调 PUN.tagRisk(s, delta, nature)；负值只减总分不动台账。 */
+  PUN.tagRisk = function (s, delta, nature) {
+    var v = Math.round(delta * 10) / 10;
+    s.reviewRisk = Math.max(0, Math.min(100, (s.reviewRisk || 0) + v));
+    if (v > 0) {
+      s.riskLedger = s.riskLedger || {};
+      var n = (s.riskLedger[nature] == null) ? 0 : s.riskLedger[nature];
+      s.riskLedger[nature] = n + v;
+    }
+    return s.reviewRisk;
+  };
+
+  /* 主导性质：台账里积累最多的一类；全是零按默认「勤职类」（duty）。 */
+  PUN.dominantNature = function (s) {
+    var L = s.riskLedger, best = 'duty', bv = 0;
+    if (L) for (var k in L) if (L[k] > bv) { bv = L[k]; best = k; }
+    return best;
+  };
+
+  /* 主导性质立案后清零（审查把线索带走了），保留其它性质的残余台账 */
+  PUN.clearNature = function (s, nature) {
+    if (!s.riskLedger || !nature) return;
+    s.riskLedger[nature] = 0;
+  };
+
+  /* 定档算式（m17568）：风险分档 × 行为性质 × 领导线上浮 × 累犯升级。
+   * 一经触发就是最终结果，无申诉复核（5.6 appeal.stopsExecution=false 口径）。 */
+  PUN.tierOf = function (s, risk) {
+    var P = cfg();
+    var L = P.lines && P.lines.leadership;
+    var isLeader = s.post && ['chief', 'exec', 'deputy'].indexOf(s.post.kind) >= 0;
+    /* 风险 → 情节档：60 较轻 / 75 一般 / 85 较重 / 95 严重（5.2 情节程度 4 档）*/
+    var band = risk >= 95 ? 3 : (risk >= 85 ? 2 : (risk >= 75 ? 1 : 0));
+    /* 领导线同一行为较非领导线上浮一档（5.2 lines.leadership.uplift）*/
+    if (isLeader) band = Math.min(3, band + (L && L.uplift ? L.uplift : 1));
+    var nature = PUN.dominantNature(s);
+    var row = null;
+    var rows = P.gradeMatrix || [];
+    for (var i = 0; i < rows.length; i++) if (rows[i].key === nature) row = rows[i];
+    if (!row) row = rows[0];
+    var key = row.grades[band] || 'warn';
+    /* 廉政/忠诚程序类落开除的一律同时移送司法（5.2 adjust.expelAutoTransferJustice）→ 结局落 1 档 */
+    var transfer = key === 'expel' && !!(row.transferJusticeOnExpel || P.adjust && P.adjust.expelAutoTransferJustice);
+    /* 累犯升级：此前已受过记大过（major），本次再落记大过 → 撤职。
+     * 只有「第二次记大过」才升级，避免一生两次处分必被开除。 */
+    if (key === 'major') {
+      var hadMajor = (s.punish || []).some(function (p) { return p.key === 'major' || p.key === 'dismiss'; });
+      if (hadMajor) key = 'dismiss';
+    }
+    return { key: key, nature: nature, band: band, isLeader: isLeader, transfer: transfer };
+  };
+
+  /* 立案门槛（分档）：
+   *   风险 < 60       不立案（低于立案线，线索自然衰减）
+   *   60 ≤ 风险 < 80 立案概率 = (风险-60)/20 × 0.6，掷骰（证据坐实层）
+   *   风险 ≥ 80      必然立案
+   * 掷骰用确定性 RNG（rng.stream 'punish' 流），可复现。 */
+  PUN.filingGate = function (s, rng) {
+    var risk = s.reviewRisk || 0;
+    if (risk < 60) return false;
+    if (risk >= 80) return true;
+    var p = (risk - 60) / 20 * 0.6;
+    return rng.next() < p;
+  };
+
+  /* 由审查风险触发（5.5）：立案（掷骰证据坐实层）→ 定档（确定性映射）→ 处分。
+   * 一经触发就是最终结果（无申诉复核，m17568 口径）。 */
+  PUN.fromReview = function (s) {
+    if ((s.reviewRisk || 0) < 60) return null;
+    /* 已在处分期内不再叠加：一次审查给出的是一个处分，不是一个「续杯」 */
+    if (PUN.active(s).length) return null;
+    var rng = ST.svc.rng.stream(s, 'punish');
+    if (!PUN.filingGate(s, rng)) return null;
+    var t = PUN.tierOf(s, s.reviewRisk);
+    var natureName = '违纪';
+    var gmap = cfg().gradeMatrix || [];
+    for (var i = 0; i < gmap.length; i++) if (gmap[i].key === t.nature) natureName = gmap[i].name;
+    var note = '审查发现' + natureName + '类问题（风险 ' + Math.round(s.reviewRisk)
+      + '，情节' + (['较轻', '一般', '较重', '特别严重'][t.band] || '一般') + (t.isLeader ? '，领导职务上浮一档' : '') + '）';
+    /* 关联关键人物：落马支线——有已落马的关系人且性质为廉政类或风险≥85，文书点名（m17593） */
+    var relNote = '';
+    var pple = s.people || [];
+    for (var j = 0; j < pple.length; j++) {
+      var pp = pple[j];
+      if (pp && pp.fallen && (t.nature === 'integrity' || s.reviewRisk >= 85)) {
+        relNote = '与你共事多年的' + pp.name + '（原' + (pp.post || pp.label || pp.label) + '）案牵涉其中';
+        break;
+      }
+    }
+    /* 累犯升级已在 tierOf 内处理（hadMajor+major→dismiss） */
+    var rec = PUN.add(s, t.key, { fromReview: true, note: note, relNote: relNote, transfer: t.transfer });
+    /* 审查把线索「带走」了：主导性质清零，风险清零，残余台账自然衰减 */
+    if (rec) {
+      s.reviewRisk = 0;
+      PUN.clearNature(s, t.nature);
+    }
+    return rec;
+  };
+
+  /* 风险的自然衰减：没有新的违纪线索时，往年的事会慢慢过去（5.x 未给数值，属实现口径） */
+  PUN.decayRisk = function (s, perYear) {
+    var d = typeof perYear === 'number' ? perYear : 5;
+    s.reviewRisk = Math.max(0, (s.reviewRisk || 0) - d);
+    return s.reviewRisk;
+  };
+
+  /* 每年 1 月检查期满解除（5.3 releaseAuto）*/
+  PUN.releaseDue = function (s) {
+    var y = s.date.y, out = [];
+    (s.punish || []).forEach(function (p) {
+      if (p.released || p.endY == null) return;
+      if (y >= p.endY) { p.released = true; p.releasedY = y; out.push(p); }
+    });
+    return out;
+  };
+
+})(typeof window !== 'undefined'
+   ? (window.ST = window.ST || {})
+   : (global.ST = global.ST || {}));

@@ -1,0 +1,213 @@
+/* ============================================================================
+ * L0-config / salary.js —— 薪酬：月薪基数 / 经济系数 / 年终补贴 / 加成
+ * _src: 4.3（表 10x4 月薪基数 + 年终补贴构成 + 加成规则）× 4.4（不合格处理对薪酬的影响）
+ * ----------------------------------------------------------------------------
+ * 实发年薪 = 当年月薪×12 + 年终补贴
+ *   当年月薪 = 入职单位层级基数（一经入职即锚定、与职级无关）× 地区经济系数
+ *   年终补贴 = 部门基数 × 层级系数 × 地区系数（固定额，不参与任何加成）
+ * 三类加成只作用于月薪基数、按百分比相加不连乘，次年 1 月执行。
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  ST.cfg.salary = {
+    _src: '4.3 表(10x4) + 加成与计时口径 / 4.4 表(5x4)',
+
+    /* ---- 4.3 月薪基数：按入职单位层级，一经入职锚定，与职级无关 ---- */
+    unitBase: {
+      town: 4000,        /* 乡镇 */
+      county: 4500,      /* 县直（区直）*/
+      city: 5500,        /* 市直 */
+      province: 6500,    /* 省直 */
+      ministry: 8000     /* 全国部委（不乘经济系数）*/
+    },
+    unitNames: {
+      town: '乡镇', county: '县直（区直）', city: '市直', province: '省直', ministry: '全国部委'
+    },
+    /** 月薪基数锚定规则 */
+    anchor: {
+      byEntryUnit: true,       /* 按入职时单位层级确定 */
+      fixedOnEntry: true,      /* 一经入职即锚定 */
+      levelIrrelevant: true,   /* 与职级无关 */
+      changeOnlyInJanuary: true,   /* 仅每年 1 月变更 */
+      ministryNoRegionCoef: true   /* 部委不乘地区经济系数 */
+    },
+
+    /* ---- 地区经济系数（salaryCoef）---- 4.3 市场系数：T1 发达 1.3 / T2 普通 1.0 / T3 欠发达 0.8 */
+    salaryCoef: { T1: 1.3, T2: 1.0, T3: 0.8 },
+    salaryCoefNames: { T1: '发达', T2: '普通', T3: '欠发达' },
+
+    /* ---- 年终补贴 = 部门基数 × 层级系数 × 地区系数 ---- */
+    yearEnd: {
+      formula: '部门基数×层级系数×地区系数',
+      fixedAmount: true,          /* 固定额，不参与任何百分比加成 */
+      recomputeAt: '次年1月',      /* 按次年 1 月所在部门／层级／地区重算 */
+      deptBase: {
+        govGeneral: 35000,        /* 政府综合 */
+        finance: 40000,           /* 财政（专项津贴）*/
+        police: 45000,            /* 公安（加班补贴）*/
+        education: 32000,         /* 教育 */
+        civilAffairs: 32000       /* 民政 */
+        /* ⚠待定：4.3 原文只给「政府综合／财政／公安／教育／民政」五项示例基数，
+           并注明「其他留待调平」，其余部门基数为空白，需在数值调平阶段补全。*/
+      },
+      deptBasePending: ['农业农村', '水利', '交通运输', '商务', '科技', '卫生', '文旅', '统计', '档案史志', '机关事务', '供销', '园林市政', '司法行政', '退役军人事务', '体育', '医保', '国资监管'],
+      /** 层级系数：按十二级职级链 lv0–lv9（4.3 原文给到正省）
+       * 按用户 m04212 规格：科员 1.0、主任科员 1.1，逐级累加至正省 1.9；
+       * 国家级干部（副国 lv10／正国 lv11）层级系统统一为 2.0 */
+      levelCoef: {
+        lv0: 1.0,    /* 科员 */
+        lv1: 1.1,    /* 主任科员 */
+        lv2: 1.2,    /* 副科 */
+        lv3: 1.3,    /* 正科 */
+        lv4: 1.4,    /* 副处 */
+        lv5: 1.5,    /* 正处 */
+        lv6: 1.6,    /* 副厅 */
+        lv7: 1.7,    /* 正厅 */
+        lv8: 1.8,    /* 副省 */
+        lv9: 1.9,    /* 正省 */
+        lv10: 2.0,   /* 副国家级 */
+        lv11: 2.0    /* 正国家级 */
+      },
+      /** 地区系数（与 salaryCoef 不同：年终补贴另一套）
+       * 4.3 规格：部委 1.6 / T1 发达 1.3 / T2 普通 1.0 / T3 欠发达 0.7 */
+      regionCoef: { ministry: 1.6, T1: 1.3, T2: 1.0, T3: 0.7 }
+    },
+
+    /* ---- 年度绩效加成：次年 1 月执行，只作用于月薪基数，不连乘 ---- */
+    perfBonus: { bad: 0, pass: 0.05, good: 0.15, great: 0.30 },
+    perfBonusNotes: {
+      badIncludesTrainingOrTransfer: true,   /* 不合格 0% 含培训／转岗当年 */
+      effectiveFrom: '次年1月',
+      applyTo: '月薪基数',
+      multiplicative: false
+    },
+
+    /* ---- 职务变动加成（与绩效加成按百分比相加，不连乘）---- */
+    postChange: {
+      promote: 0.30,           /* 晋升 */
+      reuse: 0.15,             /* 同级重用 */
+      sameYearTakeMax: true,   /* 同年多次取 max 不叠加 */
+      additiveWithPerf: true,  /* 与绩效加成百分比相加，不连乘 */
+      multiplicative: false
+    },
+
+    /* ---- 跨部门／跨层级调动：薪酬按目的地的「新月薪 = 原单位月薪 × 60%~120%」 ---- */
+    /* 用户 m18906④ + m18907：这条规则**双向通用**——部委下到乡镇、乡镇上调省直/中央都走同一系数表。
+     *   部委副科月薪 12000 → 欠发达乡镇 7200（×0.60）、发达乡镇 9600（×0.80）、
+     *   发达地区市直 10000–12000（×0.83~1.00）、经济发达省直 14400（×1.20）
+     *   反向：乡镇上调省直/中央按目的地层级系数放大（镇→省 T1 0.88/省→…），
+     *   但**不得**把基数垫到目的地单位基数，必须严格停在「原月薪×系数」的 120% 内。
+     * 系数由**目的地层级**为主、**地区经济档**为辅定，任何场合钳在 [0.60, 1.20]。 */
+    transfer: {
+      min: 0.60,
+      max: 1.20,
+      /* 目的地层级 × 目的地地区档 */
+      table: {
+        ministry: { T1: 1.18, T2: 1.05, T3: 0.96 },
+        province: { T1: 1.20, T2: 1.02, T3: 0.90 },
+        city:     { T1: 1.05, T2: 0.92, T3: 0.82 },
+        county:   { T1: 0.88, T2: 0.78, T3: 0.66 },
+        town:     { T1: 0.80, T2: 0.70, T3: 0.60 }
+      }
+    },
+
+    /* ---- 计时口径 ---- */
+    timing: {
+      firstYearByActualMonths: true,   /* 入职当年按实际在任月数 */
+      baseChangeMonth: '1月',          /* 月薪基数仅每年 1 月变更 */
+      yearEndRecomputeAt: '次年1月'
+    },
+
+    /* ---- 4.4 不合格处理对薪酬的联动 ---- */
+    badYear: {
+      noRaise: true,             /* 不合格当年一律不涨薪 */
+      deferPromotion: true       /* 暂缓晋升 */
+    }
+  };
+
+  /* ---------------- 自检 ---------------- */
+  ST.cfg._check.salary = function () {
+    var U = ST.cfg.util, e = [], i;
+    var S = ST.cfg.salary;
+
+    /* 月薪基数五档，与 4.3 表逐项一致 */
+    e = e.concat(U.has(S.unitBase, ['town', 'county', 'city', 'province', 'ministry'], '月薪基数'));
+    var want = { town: 4000, county: 4500, city: 5500, province: 6500, ministry: 8000 };
+    for (var k in want) {
+      if (!Object.prototype.hasOwnProperty.call(want, k)) continue;
+      if (S.unitBase[k] !== want[k]) e.push('月薪基数 ' + k + ' 应为 ' + want[k] + '，实为 ' + S.unitBase[k]);
+    }
+
+    /* 经济系数（月薪基数）：发达 1.3 / 普通 1.0 / 欠发达 0.8 */
+    if (S.salaryCoef.T1 !== 1.3 || S.salaryCoef.T2 !== 1.0 || S.salaryCoef.T3 !== 0.8) {
+      e.push('salaryCoef 应为 发达1.3／普通1.0／欠发达0.8');
+    }
+
+    /* 年终补贴 */
+    if (S.yearEnd.formula !== '部门基数×层级系数×地区系数') e.push('年终补贴公式应为 部门基数×层级系数×地区系数');
+    if (S.yearEnd.fixedAmount !== true) e.push('年终补贴为固定额、不参与加成');
+    var lc = S.yearEnd.levelCoef;
+    e = e.concat(U.len(Object.keys(lc), (ST.cfg.ranks && ST.cfg.ranks.count) || 14, '层级系数'));
+    for (i = 0; i <= 9; i++) {
+      var exp = 1.0 + i * 0.1;
+      if (lc['lv' + i] !== Number(exp.toFixed(1))) e.push('层级系数 lv' + i + ' 应为 ' + exp.toFixed(1) + '，实为 ' + lc['lv' + i]);
+    }
+    if (lc.lv10 !== 2.0 || lc.lv11 !== 2.0) {
+      e.push('层级系数 lv10/lv11（副国/正国）应为 2.0，实为 ' + lc.lv10 + '/' + lc.lv11);
+    }
+    var rc = S.yearEnd.regionCoef;
+    if (rc.ministry !== 1.6 || rc.T1 !== 1.3 || rc.T2 !== 1.0 || rc.T3 !== 0.7) {
+      e.push('地区系数应为 部委1.6／T1 1.3／T2 1.0／T3 0.7');
+    }
+    if (!S.yearEnd.deptBase.govGeneral || !S.yearEnd.deptBase.police) e.push('部门基数缺少示例项');
+
+    /* 绩效加成与 4.2 四档一致、且与 perf.js 同值 */
+    var pb = S.perfBonus;
+    if (pb.bad !== 0 || pb.pass !== 0.05 || pb.good !== 0.15 || pb.great !== 0.30) {
+      e.push('perfBonus 应为 0／0.05／0.15／0.30');
+    }
+    if (ST.cfg.perf) {
+      for (i = 0; i < ST.cfg.perf.tiers.length; i++) {
+        var t = ST.cfg.perf.tiers[i];
+        if (pb[t.key] !== t.payBonus) e.push('perfBonus.' + t.key + ' 与 perf.tiers 的 payBonus 不一致');
+      }
+    }
+
+    /* 职务变动加成 */
+    if (S.postChange.promote !== 0.30) e.push('晋升加成应为 0.30');
+    if (S.postChange.reuse !== 0.15) e.push('同级重用加成应为 0.15');
+    if (S.postChange.sameYearTakeMax !== true) e.push('同年多次职务变动应取 max 不叠加');
+    if (S.postChange.multiplicative !== false) e.push('职务变动加成与绩效加成应相加不连乘');
+
+    return e;
+  };
+
+  /* ---------------- 跨部门调动系数自检（用户 m18906④） ---------------- */
+  ST.cfg._check.salaryTransfer = function () {
+    var e = [], S = ST.cfg.salary, T = S.transfer;
+    if (!T || typeof T.min !== 'number' || typeof T.max !== 'number') {
+      e.push('transfer 缺少 min/max');
+      return e;
+    }
+    if (T.min !== 0.60 || T.max !== 1.20) e.push('调用系数应为 60%~120%');
+    var bands = ['town', 'county', 'city', 'province', 'ministry'];
+    var tiers = ['T1', 'T2', 'T3'];
+    for (var i = 0; i < bands.length; i++) {
+      if (!T.table[bands[i]]) { e.push('transfer.table 缺 ' + bands[i]); continue; }
+      for (var j = 0; j < tiers.length; j++) {
+        var v = T.table[bands[i]][tiers[j]];
+        if (typeof v !== 'number') { e.push('transfer.table[' + bands[i] + '][' + tiers[j] + '] 非法'); continue; }
+        if (v < T.min || v > T.max) e.push('transfer.table[' + bands[i] + '][' + tiers[j] + '] = ' + v.toFixed(2) + ' 超出 [0.60, 1.20]');
+      }
+    }
+    /* 用户给的四个基准：部委副科 12000 → 乡镇欠发达 7200 / 乡镇发达 9600 / 省发达 14400 */
+    if (Math.round(12000 * T.table.town.T3) !== 7200) e.push('部委→欠发达乡镇应为 7200，实为 ' + Math.round(12000 * T.table.town.T3));
+    if (Math.round(12000 * T.table.town.T1) !== 9600) e.push('部委→发达乡镇应为 9600，实为 ' + Math.round(12000 * T.table.town.T1));
+    if (Math.round(12000 * T.table.province.T1) !== 14400) e.push('部委→发达省直应为 14400，实为 ' + Math.round(12000 * T.table.province.T1));
+    return e;
+  };
+
+})(typeof window !== 'undefined'
+   ? (window.ST = window.ST || {})
+   : (global.ST = global.ST || {}));

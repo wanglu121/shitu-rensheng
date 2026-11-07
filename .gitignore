@@ -1,0 +1,15 @@
+# 测试输出与临时产物
+_out_*.txt
+*.log
+.cache/
+
+# 备份与截图
+index.html.bak
+_shot/
+
+# 大型转储（可由 docx 重新生成）
+youhua_full.txt
+
+# 系统文件
+Thumbs.db
+desktop.ini

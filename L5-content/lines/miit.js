@@ -1,0 +1,160 @@
+/* ============================================================================
+ * L5-content/lines/miit.js —— 工业与信息化线（3.5.7 第 6 条 / P0295）
+ * ----------------------------------------------------------------------------
+ * 依据：P0295 工业行业管理、信息化与数字经济、中小企业服务、无线电管理、
+ *       网络安全产业、数据与信息化（政府数据主管部门归口工业与信息化管理）。
+ * 主办典型：企业技改与产业扶持、专精特新培育、频率台站管理、工业互联网应用。
+ *
+ * 本线的味道：一手发钱发牌子，一手管频率管数据。技改奖补的钱永远不够分，
+ *   专精特新的牌子永远有人打招呼；台上一个对讲机、系统里一个字段，
+ *   都能把人叫来问半天。
+ *   ① 钱与牌子（技改奖补、专精特新、重复申报）
+ *   ② 台站与数据（频率许可、数据安全、政务平台验收）
+ *   ③ 平台与方向（工业互联网要不要自建）
+ *
+ * 8 张：C×3（C1/C4/C5）、D×2（D2/D5）、M×2（M3/M6）、P×1（P2）。
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  ST.content.defineLine({
+    key: 'miit',
+    name: '工业与信息化',
+    tier: '重要',
+    depts: ['工业和信息化局', '工信局'],
+    clusters: ['tech', 'commerce_soe', 'statistics'],
+    note: '钱、牌子与技术活：技改奖补的分配、专精特新的名单、频率台站的琐事、政务数据平台的空转'
+  });
+
+  ST.content.addTemplates([
+
+    /* --- C1 动议酝酿（科员：申报汇总、项目摸底）--- */
+    {
+      id: 'miit.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'tech',
+      source: 'bureau', decay: false,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '技改项目报上来，几家的设备投资额明显虚高',
+      body: '上级要汇总一批技改项目，几家企业的申报表上把厂房装修、办公家具都算进设备投资，金额一看就不对。主任让你{days}内逐家核设备清单和发票。',
+      slots: { days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '按设备名称、型号、发票逐项核，把非设备支出剔出来，形成核减说明报分管' },
+        { tier: 'good', mods: {}, text: '先核金额最大的几家，其余按企业承诺加注说明' },
+        { tier: 'pass', mods: {}, text: '按企业报的数汇总，备注一句「以现场核查为准」' },
+        { tier: 'poor', mods: {}, text: '企业说都这么报，就照抄上去，反正后面还有审计' }
+      ]
+    },
+
+    /* --- C4 审批执行（科员：窗口与许可）--- */
+    {
+      id: 'miit.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'tech',
+      source: 'people', decay: true,
+      flags: { overreach: false, corrupt: false, frontline: true },
+      title: '物流园私自架了中继台，居民投诉广播串音',
+      body: '一个{place}的物流园为了调度方便，自己架了中继台，功率开得大，周边居民说电视和广播里能听到他们的通话。人来窗口补办设台手续，问能不能先用着。',
+      slots: { place: { kind: 'place' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '先责令降低功率、停用未经许可的设备，按程序受理设台申请，指配频率并现场检测' },
+        { tier: 'good', mods: {}, text: '先让他停机整改，材料补齐后再批，检测合格才准开' },
+        { tier: 'pass', mods: {}, text: '收下材料，跟他说等批下来再用' },
+        { tier: 'poor', mods: {}, text: '让他先关几天避避风头，手续慢慢补' }
+      ]
+    },
+
+    /* --- C5 要素与资金配置（科员：项目验收与付款）--- */
+    {
+      id: 'miit.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'statistics',
+      source: 'bureau', decay: true,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '政务数据平台验收，系统上线半年没人用',
+      body: '平台建完了要验收付款，可上线半年，各部门还是照旧用表格报数，登录记录只有验收那几天。承建单位催着签字，合同上写着「验收合格后付{amount}」。',
+      slots: { amount: { kind: 'money' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '按合同逐条核功能和使用率，把未达标的列成整改清单，暂缓付款并要求限期整改后再验' },
+        { tier: 'good', mods: {}, text: '先付部分款，剩下的挂在使用率达标后付' },
+        { tier: 'pass', mods: {}, text: '按合同签了，注明「后续使用另行考核」' },
+        { tier: 'poor', mods: {}, text: '反正系统是验收过的，先把钱付了，用不用以后再说' }
+      ]
+    },
+
+    /* --- D2 方案（分管副职：奖补的评分办法）--- */
+    {
+      id: 'miit.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
+      source: 'key', decay: false,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '技改奖补的钱就一笔，几家大企业都来要',
+      body: '上级给了一笔技改奖补资金，几家规上企业都递了申请，有的要买新产线，有的想补流动资金。钱只够一半，评分办法还没定，企业已经在打听口径。 这件事的办理时限是{days}。',
+      slots: { days: { kind: 'days' },},
+      opts: [
+        { tier: 'great', mods: {}, text: '定评分办法：设备投入占比、能耗下降、产值增量各占权重，评审专家回避关联企业，结果公示' },
+        { tier: 'good', mods: {}, text: '按设备投资额排序，兼顾产业方向，先定前几家' },
+        { tier: 'pass', mods: {}, text: '把几家叫来谈一次，按谁先报先给' },
+        { tier: 'poor', mods: {}, text: '按关系远近和企业大小分，方案写得模糊些' }
+      ]
+    },
+
+    /* --- D5 监督检查（分管副职：数据与网络安全）--- */
+    {
+      id: 'miit.D5.a', phase: 5, roles: ['D'], size: 1.0, cluster: 'tech',
+      source: 'bureau', decay: true,
+      flags: { overreach: false, corrupt: false, frontline: true },
+      title: '一家规上企业被通报数据漏洞，现场不愿改',
+      body: '上级通报一家企业系统存在数据泄露风险，检查组到{place}的厂区看，发现生产数据直接挂在公网上，负责人说改要停线、影响交付，让你先出个「已整改」的结论。',
+      slots: { place: { kind: 'place' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '当场列风险清单，要求限时断网隔离并出整改方案，检查记录如实写风险等级' },
+        { tier: 'good', mods: {}, text: '责令限期整改，先把外网访问关掉，整改后再复查' },
+        { tier: 'pass', mods: {}, text: '口头提醒，让他们自己排期，记录写「已口头告知」' },
+        { tier: 'poor', mods: {}, text: '按企业说的写「已整改」，把通报消掉' }
+      ]
+    },
+
+    /* --- M3 拍板（正职：名单上会）--- */
+    {
+      id: 'miit.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
+      source: 'bureau', decay: true,
+      flags: { overreach: false, corrupt: true, frontline: false },
+      title: '专精特新名单上会，几家企业的指标差着一截',
+      body: '培育名单要定，报上来的几家研发投入占比、专利数都不够，其中两家是上面打过招呼的。业务科室说先报上去，明年再补材料。会上等你拍板。 这件事的办理时限是{days}。',
+      slots: { days: { kind: 'days' },},
+      opts: [
+        { tier: 'great', mods: {}, text: '按认定标准逐项打分，不达标的列入培育库不给牌子，名单和评分表一并公示' },
+        { tier: 'good', mods: {}, text: '按标准筛一遍，差一点的进培育库，给一年观察期' },
+        { tier: 'pass', mods: {}, text: '按科室报的名单通过，注明「动态管理」' },
+        { tier: 'poor', mods: {}, text: '先把打过招呼的几家报上去，反正认定还在上级' }
+      ]
+    },
+
+    /* --- M6 监督问责（正职：重复申报的问责）--- */
+    {
+      id: 'miit.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'statistics',
+      source: 'bureau', decay: true,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '同一家企业的奖补被两个科室各批了一次',
+      body: '审计翻出一家企业同一套设备在两项政策里各申报了一次，两边都批了钱，合计{amount}。两个科室都说名单是对方给的，谁也不认，审计要局里给问责意见。',
+      slots: { amount: { kind: 'money' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '先把资金追回或抵扣，再按岗位职责分清审核责任，处理意见与制度补漏一并报' },
+        { tier: 'good', mods: {}, text: '先把钱追回，责任按主次分档，通报批评为主' },
+        { tier: 'pass', mods: {}, text: '让两个科室各写一份检查，钱下批扣回' },
+        { tier: 'poor', mods: {}, text: '把责任落在经办人身上，说系统没做重复校验' }
+      ]
+    },
+
+    /* --- P2 前置把关（委员会正职：平台与投入方向）--- */
+    {
+      id: 'miit.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'tech',
+      source: 'key', decay: false,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '上级要求建工业互联网平台，企业并不买账',
+      body: '上级要求年内建成工业互联网平台，方案报上来是要自建机房、买一堆设备，可本地企业规模小，接入意愿低。钱不少，建成后没人用就是摆设，方向得先把住。 这件事的办理时限是{days}。',
+      slots: { days: { kind: 'days' },},
+      opts: [
+        { tier: 'great', mods: {}, text: '改成买服务、租云资源，先选两个行业做接入试点，把企业愿不愿意用作为验收条件' },
+        { tier: 'good', mods: {}, text: '先建一个轻量平台，接入几家龙头，其余按需接入' },
+        { tier: 'pass', mods: {}, text: '按上级要求建，先把架子搭起来' },
+        { tier: 'poor', mods: {}, text: '先把方案报上去要钱，用不用以后再说' }
+      ]
+    }
+
+  ], 'miit');
+})(typeof window !== 'undefined' ? (window.ST = window.ST || {}) : (global.ST = global.ST || {}));

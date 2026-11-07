@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>fitcheck</title>
+<style>body{margin:0;background:#ddd}iframe{border:0;display:block}</style></head>
+<body>
+<iframe id="f" width="390" height="1600" src="../index.html?seed=2026&entryok=1&noname=1"></iframe>
+<pre id="out">pending</pre>
+<script>
+var W = parseInt((location.search.match(/w=(\d+)/) || [])[1] || '390', 10);
+document.getElementById('f').width = W;
+document.getElementById('f').height = 1600;
+
+function run() {
+  var f = document.getElementById('f');
+  var d = null;
+  try { d = f.contentDocument; } catch (e) { document.getElementById('out').textContent = 'ERR ' + e.message; return; }
+  if (!d || !d.querySelector('.card.fold')) { setTimeout(run, 300); return; }
+
+  // 展开自身状态卡
+  var folds = d.querySelectorAll('.card.fold');
+  for (var i = 0; i < folds.length; i++) {
+    var t = folds[i].querySelector('h2');
+    if (t && t.textContent.replace(/\s/g, '').indexOf('自身状态') >= 0) folds[i].open = true;
+  }
+
+  // ?stress=1 用极端值（三位数绩效/四位数政绩）压测摘要行是否溢出
+  if (/stress=1/.test(location.search)) {
+    Array.prototype.forEach.call(d.querySelectorAll('.card.fold>summary .card-hd .aside'), function (as) {
+      if (as.textContent.indexOf('绩效') === 0) {
+        as.textContent = '';
+        var parts = ['绩效 100', '健康 88', '口碑 96', '政绩 1234'];
+        parts.forEach(function (t, k) {
+          var sp = d.createElement('span');
+          sp.className = 'seg';
+          sp.textContent = t + (k < parts.length - 1 ? ' ·' : '');
+          as.appendChild(sp);
+        });
+      }
+    });
+  }
+
+  setTimeout(function () {
+    var res = { vw: W, iframeW: f.getBoundingClientRect().width, items: [] };
+    var root = d.querySelector('.app') || d.body;
+    // 1. 折叠卡标题行（摘要是最容易溢出的）
+    Array.prototype.forEach.call(d.querySelectorAll('.card.fold>summary .card-hd'), function (hd) {
+      var card = hd.closest('.card');
+      var cr = card.getBoundingClientRect();
+      var h2 = hd.querySelector('h2'), as = hd.querySelector('.aside');
+      res.items.push({
+        what: 'summary:' + (h2 ? h2.textContent.trim() : ''),
+        cardW: Math.round(cr.width),
+        hdW: Math.round(hd.getBoundingClientRect().width),
+        hdScrollW: hd.scrollWidth,
+        hdClientW: hd.clientWidth,
+        asideW: as ? Math.round(as.getBoundingClientRect().width) : null,
+        asideScrollW: as ? as.scrollWidth : null,
+        asideClientW: as ? as.clientWidth : null,
+        asideRightGap: as ? Math.round(cr.right - as.getBoundingClientRect().right) : null,
+        asideText: as ? as.textContent : null,
+        asideH: as ? Math.round(as.getBoundingClientRect().height) : null,
+        asideLineH: as ? Math.round(parseFloat(getComputedStyle(as).lineHeight) || 0) : null,
+        asideLines: as ? Math.round(as.getBoundingClientRect().height / (parseFloat(getComputedStyle(as).lineHeight) || 1)) : null,
+        asideLineStarts: (function () {
+          if (!as) return null;
+          var segs = as.querySelectorAll('.seg');
+          var out = [], lastTop = null;
+          for (var i = 0; i < segs.length; i++) {
+            var r = segs[i].getBoundingClientRect();
+            var top = Math.round(r.top);
+            if (top !== lastTop) { out.push(segs[i].textContent.slice(0, 4)); lastTop = top; }
+          }
+          return out;
+        })(),
+        asideClipped: as ? (as.scrollWidth > as.clientWidth + 1) : null,
+        cardClipped: as ? (as.getBoundingClientRect().right > cr.right + 0.5) : null,
+        h2Left: h2 ? Math.round(h2.getBoundingClientRect().left - cr.left) : null
+      });
+    });
+    // 2. 每个指标行的数值列
+    Array.prototype.forEach.call(d.querySelectorAll('.stat'), function (st) {
+      var card = st.closest('.card');
+      var cr = card.getBoundingClientRect();
+      var hd = st.querySelector('.stat-hd');
+      if (!hd) return;
+      var nm = hd.querySelector('.nm'), vl = hd.querySelector('.vl');
+      res.items.push({
+        what: 'stat:' + (nm ? nm.textContent.trim() : ''),
+        cardW: Math.round(cr.width),
+        hdScrollW: hd.scrollWidth, hdClientW: hd.clientWidth,
+        nmW: nm ? Math.round(nm.getBoundingClientRect().width) : null,
+        vlW: vl ? Math.round(vl.getBoundingClientRect().width) : null,
+        vlRightGap: vl ? Math.round(cr.right - vl.getBoundingClientRect().right) : null,
+        vlText: vl ? vl.textContent : null,
+        rowOverflow: hd.scrollWidth > hd.clientWidth + 1,
+        vlClipped: vl ? (vl.scrollWidth > vl.clientWidth + 1) : null
+      });
+    });
+    // 3. 薪酬行
+    Array.prototype.forEach.call(d.querySelectorAll('.payrow'), function (p) {
+      var card = p.closest('.card'); var cr = card.getBoundingClientRect();
+      res.items.push({
+        what: 'payrow', cardW: Math.round(cr.width),
+        scrollW: p.scrollWidth, clientW: p.clientWidth,
+        overflow: p.scrollWidth > p.clientWidth + 1,
+        rightGap: Math.round(cr.right - p.getBoundingClientRect().right)
+      });
+    });
+    // 4. 全局横向溢出
+    res.docScrollW = d.documentElement.scrollWidth;
+    res.docClientW = d.documentElement.clientWidth;
+    res.bodyOverflow = d.documentElement.scrollWidth > d.documentElement.clientWidth + 1;
+    document.getElementById('out').textContent = 'RESULT ' + JSON.stringify(res);
+  }, 400);
+}
+setTimeout(run, 600);
+</script>
+</body></html>

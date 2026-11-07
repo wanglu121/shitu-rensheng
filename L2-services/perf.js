@@ -1,0 +1,92 @@
+/* ============================================================================
+ * L2-services / perf.js —— 年度绩效结算（4.1）
+ * ----------------------------------------------------------------------------
+ * 口径来源：用户在 m01617 直接给定（取代此前自拟的 4.1 线性公式）：
+ *
+ *   每办成一件事，按所选选项的档位计分（不合格 0 / 合格 5 / 良好 7.5 / 优秀 10），
+ *   年度绩效 = 当年所有已办事件档位分的平均值 × 10（换算到 0~100）。
+ *
+ *   例：10 件事，2 件合格、5 件良好、3 件优秀
+ *       2×5 + 5×7.5 + 3×10 = 10 + 37.5 + 30 = 77.5 → 绩效 77.5
+ *
+ * 为什么是平均而不是累加：一年办 36 件事（3 件/月），累加会把分数顶到 300 分；
+ * 平均值天然落在 0~100，与 4.2 的四个分档、6.9 的 f₁=绩效/100 直接对齐。
+ *
+ * 分档（4.2，左闭右开）：不合格 [0,55) / 合格 [55,70) / 良好 [70,90) / 优秀 [90,100]
+ *
+ * 注意：**事件档位 ≠ 绩效分档**。
+ *   - 事件档位（tier）：poor / pass / good / great —— 决定这一件事办得怎么样；
+ *   - 绩效分档（band）：fail / pass / good / excellent —— 决定这一年整体，由分数百分比切出来。
+ *   两者名字相近但含义不同，切勿混用同一个映射表。
+ *
+ * 状态侧：本年度累加器放 s.acc，每年 1 月清零：
+ *   { sum, count, byTier:{poor,pass,good,great} }
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  var P = ST.svc = ST.svc || {};
+  var PERF = P.perf = {};
+
+  function cfg() { return ST.cfg.score.perf; }
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function freshAcc() {
+    return { sum: 0, count: 0, byTier: { poor: 0, pass: 0, good: 0, great: 0 } };
+  }
+
+  /* 年度累加器：每次进入新年时调用 */
+  PERF.resetYear = function (s) {
+    s.acc = freshAcc();
+    return s.acc;
+  };
+
+  /* 记一件事的档位分。tier 为事件侧档位（poor/pass/good/great） */
+  PERF.addTier = function (s, tier) {
+    var t = cfg().tierScore;
+    if (typeof t[tier] !== 'number') return 0;
+    if (!s.acc || typeof s.acc.sum !== 'number') s.acc = freshAcc();
+    s.acc.sum += t[tier];
+    s.acc.count += 1;
+    s.acc.byTier[tier] = (s.acc.byTier[tier] || 0) + 1;
+    return t[tier];
+  };
+
+  /* 年度绩效分：平均档位分 × 10 */
+  PERF.yearScore = function (s) {
+    var C = cfg();
+    var a = (s.acc && typeof s.acc.count === 'number') ? s.acc : freshAcc();
+    var avg = a.count > 0 ? (a.sum / a.count) : (C.emptyScore / C.scale);
+    /* 年度修正：请假一周等会把当年绩效往下压（3.1.1 ④ 绩效 −3） */
+    var pen = (s.acc && typeof s.acc.penalty === 'number') ? s.acc.penalty : 0;
+    var score = clamp(Math.round(avg * C.scale) + pen, C.clamp[0], C.clamp[1]);
+    return {
+      score: score,
+      band: PERF.band(score),
+      parts: {
+        count: a.count,
+        sum: +a.sum.toFixed(2),
+        avg: +avg.toFixed(2),
+        byTier: a.byTier
+      }
+    };
+  };
+
+  /* 分档（4.2 左闭右开） */
+  PERF.band = function (score) {
+    var b = cfg().bands;
+    if (score < b.pass[0]) return 'fail';
+    if (score < b.good[0]) return 'pass';
+    if (score < b.excellent[0]) return 'good';
+    return 'excellent';
+  };
+
+  PERF.bandName = { fail: '不合格', pass: '合格', good: '良好', excellent: '优秀' };
+
+  /* 单项档位名（事件侧） */
+  PERF.tierName = { poor: '不合格', pass: '合格', good: '良好', great: '优秀' };
+
+})(typeof window !== 'undefined'
+   ? (window.ST = window.ST || {})
+   : (global.ST = global.ST || {}));

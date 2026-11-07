@@ -1,0 +1,122 @@
+'use strict';
+/* 3.6 任命文件体系校验：序列是否符合决策表、红线是否零违规、文号是否确定性 */
+var path = require('path'); var ROOT = path.resolve(__dirname, '..');
+global.window = global;
+['index','ranks','panel','settle','score','scale','slot','matrix','chain','posts','move','powers','perf','salary','doc','econ','ending']
+  .forEach(function (n) { require(path.join(ROOT, 'L0-config', n + '.js')); });
+['L1-model/state.js','L2-services/rng.js','L5-content/names.js','L5-content/orgs.js',
+ 'L2-services/postpath.js','L2-services/offers.js','L2-services/appoint.js']
+  .forEach(function (f) { require(path.join(ROOT, f)); });
+
+var ST = global.ST, PP = ST.svc.postpath, AP = ST.svc.appoint;
+var bad = 0;
+function chk(cond, msg) { if (!cond) { console.log('  !! ' + msg); bad++; } }
+
+/* 造一个岗位候选对象（只填 AP.sequence 需要的字段） */
+function cand(kind, lv, sys, title, band) {
+  return { kind: kind, lv: lv, sys: sys || 'gov', title: title || '副县长', display: title || '副县长',
+    band: band, deptName: (sys === 'gov-dept' ? '县教育局' : ''), org: { mid: '' } };
+}
+
+var cases = [
+  { lv: 0, c: cand('staff', 0, 'gov', '科员'),             want: ['E1'],               name: '科员（非领导职务·职级，本级自任 U1）' },
+  { lv: 1, c: cand('clerk', 1, 'gov', '主任科员'),          want: ['E1'],               name: '主任科员（非领导职务·职级，本级自任 U1）' },
+  { lv: 0, c: cand('deputy', 0, 'gov', '副科长'),          want: ['E1'],               name: '副科长（m15060 修复：本部门自任）' },
+  { lv: 3, c: cand('deputy', 3, 'gov', '副县长'),         want: ['A1', 'B2'],         name: '县政府副职（上级提名→常代会表决）' },
+  { lv: 4, c: cand('chief', 4, 'gov', '县长'),            want: ['A1', 'B1'],         name: '政府正职（上级提名→民代会选举，m23038）' },
+  { lv: 5, c: cand('exec', 5, 'gov', '常务副县长'),        want: ['A0','A1','B2','C'], name: '政府常务副职' },
+  { lv: 5, c: cand('chief', 5, 'gov-dept', '局长'),       want: ['A1p','B2'],         name: '组成部门正职' },
+  { lv: 5, c: cand('deputy', 5, 'gov-dept', '副局长'),     want: ['C'],                name: '组成部门副职（政府自任）' },
+  { lv: 5, c: cand('chief', 5, 'court', '法院院长'),       want: ['B1'],               name: '法院正职（本级民代会选举，m23038）' },
+  { lv: 5, c: cand('deputy', 5, 'procuratorate', '副检察长'), want: ['B2'],            name: '检察院副职' },
+  { lv: 6, c: cand('chief', 6, 'committee', '组织部长'),   want: ['A1p'],              name: '委员会部门正职（委员会任命 A₁′，m17520③）' },
+  { lv: 6, c: cand('deputy', 6, 'committee', '机关副部长'), want: ['A1p'],              name: '委员会部门副职（委员会任命 A₁′，m17520③）' },
+  { lv: 7, c: cand('deputy', 7, 'gov-dept', '副部长', 'national'), want: ['C'],        name: '中央副部长（政务院任命）' },
+  { lv: 7, c: cand('chief', 7, 'gov-dept', '部长', 'national'), want: ['P2','P2d'],   name: '中央部长（总理提名→全国民代会决定，m23038）' },
+  { lv: 2, c: cand('deputy', 2, 'gov', '办公室副主任'),    want: ['E1'],               name: '部门内设副职 E₁ 文号' },
+  { lv: 9, c: cand('chief', 9, 'gov', '国务委员', 'national'),         want: ['P2','P2d'],         name: '国务委员（全国民代会决定，m23038）' },
+  { lv: 10, c: cand('chief', 10, 'gov', '总理'),           want: ['P2', 'P2d'],       name: '国家级 lv10（P₂ 双段：会议公告＋元首令）' },
+  { lv: 11, c: cand('chief', 11, 'party', '委员会主席', 'national'), want: ['P1','P2','P2d'], name: '主席兼国家元首（两段分记 P0543①）' },
+  /* m17520③ 委员会系统专项 */
+  { lv: 9, c: cand('chief', 9, 'committee', '委员会主席', 'national'), want: ['P1'], name: '国家级委员会主席 lv9（全国委员会全体会议选举）' },
+  { lv: 9, c: cand('chief', 9, 'committee', '纪律委员会书记', 'national'), want: ['P1'], name: '纪律委员会书记 lv9（全国委员会全体会议选举）' },
+  { lv: 9, c: cand('chief', 9, 'committee', '副主席', 'national'), want: ['P1'], name: '委员会副主席 lv9（全国委员会全体会议选举）' },
+  { lv: 9, c: cand('chief', 9, 'committee', '政议员', 'national'), want: ['P1'], name: '政议局政议员 lv9（全国委员会全体会议选举）' },
+  { lv: 6, c: cand('exec', 6, 'committee', '常务副县长'), want: ['A1p','B2'], name: '委员会兼任政府职务（exec 民大常代会/全国民大任命 B₂）' },
+  { lv: 4, c: cand('inner', 4, 'committee', '办公室副主任'), want: ['E1'], name: '委员会内设科室（部务会议自任 E₁）' },
+  { lv: 7, c: cand('chief', 7, 'committee', '部长', 'national'), want: ['A1p'], name: '国家级委员会内部部门正职（委员会中央任命/批准）' }
+];
+
+console.log('=== AP.sequence 决策表 ===');
+cases.forEach(function (t) {
+  var s = ST.model.create(2026, {}); s.lv = t.lv; s.name = '张启明';
+  var rng = ST.svc.rng.at(s.seed, 't'); PP.init(s, rng); PP.refresh(s, false);
+  var r = AP.sequence(s, t.c, null);
+  var got = r.seq.join(',');
+  console.log('  ' + t.name + ' → ' + got + (got === t.want.join(',') ? '' : '  期望 ' + t.want.join(',')));
+  chk(got === t.want.join(','), t.name + ' 序列不符');
+});
+
+console.log('=== AP.build 生成完整文件 ===');
+var s = ST.model.create(2026, {}); s.lv = 5; s.name = '张启明';
+var rng = ST.svc.rng.at(s.seed, 't'); PP.init(s, rng); PP.refresh(s, false);
+var pack = AP.appointPack(s, cand('exec', 5, 'gov', '常务副县长'), 'promote');
+console.log('  title=' + pack.title + ' | note=' + pack.note);
+chk(pack.files.length === 5, '四文件＋组委会（党组）任免应为 5 份，实得 ' + pack.files.length);
+chk(!!pack.board && pack.board.type === 'GB', '常务副县长应有组委会任免文书');
+chk(pack.board && !pack.board.red, '组委会文书红线：' + (pack.board && pack.board.red));
+chk(pack.board && /研究决定/.test(pack.board.body), '组委会文书须写「经××委员会研究决定」');
+chk(pack.board && /委任〔\d{4}〕\d+号$/.test(pack.board.docNo), '组委会文书文号应为「××委任〔年〕n号」（不写「第」），实得 ' + (pack.board && pack.board.docNo));
+pack.files.forEach(function (f) {
+  console.log('  ' + f.label + ' ' + f.type + ' | ' + f.org + ' | ' + f.docNo);
+  console.log('     ' + f.docTitle);
+  console.log('     ' + f.body);
+  if (f.red) { console.log('     !! 红线: ' + f.red); bad++; }
+  chk(!!f.org && !!f.docTitle && !!f.docNo && !!f.body, '文件字段缺失');
+  chk(/〔\d+〕/.test(f.docNo), '文号缺〔年〕: ' + f.docNo);
+  chk(!/undefined|NaN|\{|\}/.test(f.body), '正文残留占位符: ' + f.body);
+  ['{姓名}','{机关}','{上级}','{本级}','{部门}','{职务}','{届}','{次}'].forEach(function (ph) {
+    chk(f.body.indexOf(ph) < 0, '占位符未替换 ' + ph);
+  });
+});
+
+console.log('=== 非领导职务（科员/主任科员）任命文件：只此一份本级机关任免通知 ===');
+var sn = ST.model.create(2026, {}); sn.lv = 1; sn.name = '赵守拙';
+sn.post = { band: 'town', county: '望江县', deptName: '澄江镇人民政府', town: '澄江镇', title: '科员', kind: 'staff', org: { band: 'town', deptName: '澄江镇人民政府' } };
+var np = AP.appointPack(sn, cand('clerk', 1, 'gov', '主任科员'), 'promote');
+console.log('  title=' + np.title + ' | note=' + np.note);
+chk(np.files.length === 1, '非领导职务应只有 1 份文件，实得 ' + np.files.length);
+chk(np.files[0] && np.files[0].type === 'E1', '非领导职务文件类型应为 E1（本级自任，U1 裁定），实为 ' + (np.files[0] && np.files[0].type));
+np.files.forEach(function (f) {
+  console.log('  ' + f.label + ' ' + f.type + ' | ' + f.org + ' | ' + f.docNo);
+  console.log('     ' + f.docTitle);
+  console.log('     ' + f.body);
+  /* 用户 m22740：政府系统内部任命统一走「经××部门组委会研究决定」——
+   * 非领导职务**不进**组委会（没有席位），但文书仍由组委会作为决策机构出具。 */
+  chk(/经.+组委会研究决定：/.test(f.body), '政府口内部任命应经本机关组委会研究决定');
+  chk(!/常务委员会/.test(f.body), '非领导职务文件不该出现「常务委员会」（不需常议会批准）');
+  chk(!/人民政府主任科员|镇人民政府科员/.test(f.body), '非领导职务不能写成「XX人民政府主任科员」');
+  chk(f.body.indexOf('主任科员') >= 0, '非领导职务文件应写明职级名');
+  chk(!/任主任科员（主任科员）/.test(f.body), '职级名不应重复出现两次');
+  chk(!/局务会议/.test(f.body), '政府口不再用「局务会议」（m22740 统一为组委会）');
+  chk(/经澄江镇人民政府组委会研究决定：/.test(f.body), '镇政府自任应为「经×镇人民政府组委会研究决定」，实为 '+f.body.slice(0,26));
+  chk(f.org === '澄江镇人民政府', '发文机关应为本级镇政府，实为 ' + f.org);
+  chk(/^澄江政/.test(f.docNo), '文号机关代字应去掉行政后缀，实为 ' + f.docNo);
+});
+
+console.log('=== 文号确定性（同 seed 同状态两次一致） ===');
+var s2 = ST.model.create(2026, {}); s2.lv = 4; s2.name = '李慕白';
+PP.init(s2, ST.svc.rng.at(s2.seed, 't')); PP.refresh(s2, false);
+var a = AP.appointPack(s2, cand('chief', 4, 'gov', '县长'), 'promote');
+var b = AP.appointPack(s2, cand('chief', 4, 'gov', '县长'), 'promote');
+chk(JSON.stringify(a) === JSON.stringify(b), '同状态两次生成不一致');
+console.log('  docNo: ' + a.files.map(function (f) { return f.docNo; }).join(' / '));
+
+console.log('=== 红线校验器自测 ===');
+chk(AP.checkRedline('A0', '经研究决定，任命张为主任') !== null, 'A₀ 出现「决定」应被拦下');
+chk(AP.checkRedline('A1', '决定任命张为县长') !== null, 'A₁ 出现「决定任命」应被拦下');
+chk(AP.checkRedline('B2', '任命张为常务副县长') !== null, 'B₂ 出现「常务」应被拦下');
+chk(AP.checkRedline('A0', '建议张同志任主任，报请审批') === null, 'A₀ 合规写法被误拦');
+
+console.log(bad ? ('\u274c ' + bad + ' 处不符') : '\u2705 3.6 任命文件体系全部符合');
+process.exit(bad ? 1 : 0);

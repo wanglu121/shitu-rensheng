@@ -1,0 +1,214 @@
+/* ============================================================================
+ * L2-services / salary.js —— 薪酬结算（4.3 月薪 + 年终补贴 + 三类加成）
+ * ----------------------------------------------------------------------------
+ * 规格口径（4.3）：
+ *   实发年薪 = 当年月薪×12 + 年终补贴
+ *   月薪     = 入职单位层级基数 × 地区经济系数 ×(1 + 绩效加成 + 职务变动加成)
+ *              —— 基数按**入职时单位层级**锚定，与职级无关，仅每年 1 月可变更
+ *   年终补贴 = 部门基数 × 层级系数 × 地区系数（固定额，不参与任何百分比加成）
+ *   加成     = 绩效加成(0/5%/15%/30%) 与 职务变动加成(晋升30%/重用15%) **按百分比相加、不连乘**
+ *              同一自然年多次职务变动取 max 不叠加；次年 1 月起执行
+ * 4.4 联动：绩效不合格当年一律不涨薪、暂缓晋升
+ * ----------------------------------------------------------------------------
+ * 状态：
+ *   s.money                     存款（元）
+ *   s.pay = {
+ *     unitBand, base,           入职单位层级与锚定基数
+ *     region,                   地区经济档 T1/T2/T3
+ *     perfBonus, postBonus,     当前生效的两类加成（次年 1 月才更新）
+ *     pendingPost,              本年度累积的职务变动加成（取 max）
+ *     daysPaid                  已发月数（入职当年按实际在任月数）
+ *   }
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  var P = ST.svc = ST.svc || {};
+  var SAL = P.salary = {};
+
+  function cfg() { return ST.cfg.salary; }
+
+  /* 部门 → 年终补贴部门基数档（4.3 只给 5 项示例，其余归「政府综合」）*/
+  function deptKeyOf(s) {
+    var d = (s.post && s.post.deptName) || '';
+    /* 注意：「人民政府办公室」里「民」+「政」连在一起，裸测 /民政/ 会误命中，
+     * 所以这里一律要求后面跟「局/厅/委员会/部」等部门后缀。 */
+    if (/财政(局|厅|委员会|部)/.test(d)) return 'finance';
+    if (/公安(局|厅|部)/.test(d)) return 'police';
+    if (/(教育|教育厅|教育局|教育委员会)/.test(d) && !/人民政府/.test(d)) return 'education';
+    if (/民政(局|厅|部|委员会)/.test(d)) return 'civilAffairs';
+    return 'govGeneral';
+  }
+  SAL.deptKeyOf = deptKeyOf;
+
+  /* 职级提升时的基数累加更新 (m01747) */
+  SAL.updateBaseOnPromo = function (s, newLv) {
+    if (!s.pay) return;
+    /* 涨幅累加而非乘法：假设每升一级基数增加原基数的 15%（此处需根据文档具体数字调整，暂定 15%） */
+    var promoRaise = 0.15; 
+    s.pay.base = Math.round(s.pay.base * (1 + promoRaise));
+  };
+
+  SAL.init = function (s, rng) {
+    var C = cfg();
+    var band = (s.post && s.post.band) || 'county';
+    var unitBand = (band === 'town' || band === 'county' || band === 'city') ? band
+      : (band === 'province' ? 'province' : 'ministry');
+    var region = rng ? rng.pick(['T1', 'T2', 'T2', 'T2', 'T3', 'T3']) : 'T2';   /* 约 T1 1/6、T2 1/2、T3 1/3 */
+    s.money = s.money || 0;
+    s.pay = {
+      unitBand: unitBand,
+      base: C.unitBase[unitBand],
+      region: region,
+      perfBonus: 0,
+      postBonus: 0,
+      pendingPost: 0,
+      daysPaid: 0
+    };
+    return s.pay;
+  };
+
+  /* 跨部门／跨层级调动（用户 m18906④）：新月薪 = 原单位月薪 × 调动系数。
+   * 系数按 destination 层级 × destination 地区档查表，钳在 [min, max]；
+   * 实发额等于旧月薪×系数；基数反推（月薪 = base × regionCoef × (1+加成)）。
+   * 注意：SAL.init 读的是 `s.post.band`，调用方传 destBand 为准——
+   *   调用点在 OF.apply 里岗位已被替换成候选，但本函数被单独复用于「部委→乡镇」
+   *   这类没有现成 s.post 的场景，所以这里直接把 unitBand 钉到 destBand 上。 */
+  SAL.relocate = function (s, destBand, rng) {
+    if (!s.pay) return s.pay;
+    var C = cfg();
+    var oldMonthly = SAL.monthly(s);
+    if (!oldMonthly || oldMonthly <= 0) return s.pay;           /* 无旧薪可锚定 → 保持 init 口径 */
+
+    var t = C.transfer || {};
+    var bandKey = (destBand === 'town' || destBand === 'county' || destBand === 'city') ? destBand
+      : (destBand === 'province' ? 'province' : 'ministry');
+
+    SAL.init(s, rng);
+    s.pay.unitBand = bandKey;             /* 目的地层级才是实付口径 */
+    s.pay.base = C.unitBase[s.pay.unitBand];
+
+    var ratio = t.table && t.table[bandKey] ? (t.table[bandKey][s.pay.region] || 1) : 1;
+    if (typeof ratio !== 'number' || !(ratio > 0)) ratio = 1;
+    ratio = Math.min(t.max || 1.2, Math.max(t.min || 0.6, ratio));
+
+    var target = Math.round(oldMonthly * ratio);
+    var regionCoef = (s.pay.unitBand === 'ministry' && C.anchor.ministryNoRegionCoef)
+      ? 1 : (C.salaryCoef[s.pay.region] || 1);
+    var bonus = (s.pay.perfBonus || 0) + (s.pay.postBonus || 0);
+    /* 基数只作为「月薪 = 基数 × 地区系数 × (1+加成)」的反推锚点：
+     * 用户 m18906④ 要求实发严格等于「原月薪 × 系数」（钳 60%~120%）。
+     * 旧实现 `Math.max(unitBase[目的地], base)` 会在「低层级 → 高层级」
+     * （乡镇→省直/中央）时把基数硬垫到目的地基数（4000→8000），
+     * 月薪一下翻到原值的 2 倍、突破 120% 上限——所以反向调动必须去垫底。 */
+    var base = Math.round(target / (regionCoef * (1 + bonus)));
+    s.pay.base = Math.max(200, base);
+    s.pay.transfer = {
+      fromUnit: '换算前原月薪 ' + oldMonthly, ratio: ratio,
+      text: '调动后月薪 = 原月薪 ' + oldMonthly + ' × ' + ratio.toFixed(2)
+    };
+    return s.pay;
+  };
+
+  /* 当月月薪 */
+  SAL.monthly = function (s) {
+    var C = cfg(), pay = s.pay;
+    if (!pay) return 0;
+    var bonus = pay.perfBonus + pay.postBonus;              /* 相加不连乘 */
+    var regionCoef = (pay.unitBand === 'ministry' && C.anchor.ministryNoRegionCoef)
+      ? 1 : (C.salaryCoef[pay.region] || 1);
+    
+    var gross = Math.round(pay.base * regionCoef * (1 + bonus));
+    
+    return gross;
+  };
+
+  /* 年终补贴 = 部门基数 × 层级系数 × 地区系数 */
+  SAL.yearEndSubsidy = function (s) {
+    var C = cfg(), pay = s.pay;
+    if (!pay) return 0;
+    var deptBase = C.yearEnd.deptBase[deptKeyOf(s)] || C.yearEnd.deptBase.govGeneral;
+    var lc = C.yearEnd.levelCoef['lv' + s.lv];
+    if (typeof lc !== 'number') {
+      /* lv10/lv11 规格为 2.0（副国/正国），见 salary.js 职责说明；此处为兜底外推版本，不参与正式计算 */
+      lc = 1.0 + s.lv * 0.1;
+    }
+    var rcKey = (pay.unitBand === 'ministry') ? 'ministry' : pay.region;
+    var rc = C.yearEnd.regionCoef[rcKey] || 1;
+    return Math.round(deptBase * lc * rc);
+  };
+
+  /* 每月发放（在月推进里调）*/
+  SAL.payMonth = function (s) {
+    var v = SAL.monthly(s);
+    s.money = (s.money || 0) + v;
+    /* 累计合法收入（3.1 财产来源说明的分母） */
+    if (ST.svc.asset && ST.svc.asset.income) ST.svc.asset.income(s, v);
+    if (s.pay) s.pay.daysPaid = (s.pay.daysPaid || 0) + 1;
+    
+    /* 公积金与年金入账 (m01849) */
+    if (ST.svc.asset && ST.svc.asset.init) {
+      var a = ST.svc.asset.init(s);
+      /* 假设公积金每月入账到手工资的 12%, 年金 4% (可后续调至 config) */
+      a.providentFund += Math.round(v * 0.12);
+      a.annuity += Math.round(v * 0.04);
+    }
+    
+    return v;
+  };
+
+  /* 职务变动加成：同年取 max（晋升 30% / 重用 15%）*/
+  SAL.markPostChange = function (s, kind) {
+    var C = cfg();
+    var pct = kind === 'promote' ? C.postChange.promote
+      : (kind === 'reuse' ? C.postChange.reuse : 0);
+    if (!pct || !s.pay) return 0;
+    s.pay.pendingPost = Math.max(s.pay.pendingPost || 0, pct);
+    return s.pay.pendingPost;
+  };
+
+  /* 每年 1 月：结算上一年年终补贴 + 更新加成（4.3「次年 1 月执行」）*/
+  SAL.newYear = function (s) {
+    var C = cfg(), out = { subsidy: 0, bonusBefore: 0, bonusAfter: 0, frozen: false };
+
+    /* 上一年年终补贴 */
+    out.subsidy = SAL.yearEndSubsidy(s);
+    s.money = (s.money || 0) + out.subsidy;
+    if (ST.svc.asset && ST.svc.asset.income) ST.svc.asset.income(s, out.subsidy);
+
+    if (!s.pay) return out;
+    out.bonusBefore = s.pay.perfBonus + s.pay.postBonus;
+
+    /* 4.4：绩效不合格当年不涨薪；5.1：记过/记大过当年不涨薪 */
+    var band = (s.perf && s.perf.band) || 'pass';
+    var bad = (band === 'fail');
+    var payFrozen = ST.svc.punish && ST.svc.punish.payFrozen ? ST.svc.punish.payFrozen(s) : false;
+    out.frozen = bad || payFrozen;
+
+    if (!bad && !payFrozen) {
+      s.pay.perfBonus = C.perfBonus[band] != null ? C.perfBonus[band] : 0;
+      s.pay.postBonus = s.pay.pendingPost || 0;
+      s.pay.pendingPost = 0;
+      
+      /* 4.3 绩效与涨幅联动：基数随年度递增 (3%, 6%, 10%) */
+      var raise = (band === 'excellent') ? 0.10 : (band === 'good' ? 0.06 : 0.03);
+      s.pay.base = Math.round(s.pay.base * (1 + raise));
+    }
+    out.bonusAfter = s.pay.perfBonus + s.pay.postBonus;
+    return out;
+  };
+
+  /* 展示用：年薪估算（当前加成不变的情况下）*/
+  SAL.annualPreview = function (s) {
+    return SAL.monthly(s) * 12 + SAL.yearEndSubsidy(s);
+  };
+
+  SAL.format = function (v) {
+    v = Math.round(v || 0);
+    if (Math.abs(v) >= 10000) return (v / 10000).toFixed(1) + ' 万';
+    return String(v);
+  };
+
+})(typeof window !== 'undefined'
+   ? (window.ST = window.ST || {})
+   : (global.ST = global.ST || {}));

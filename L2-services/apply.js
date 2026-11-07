@@ -1,0 +1,139 @@
+/* ============================================================================
+ * L2-services / apply.js —— 结算的唯一入口（属性 + 面板 + 政绩 + 审查风险 + 绩效）
+ * ----------------------------------------------------------------------------
+ * 为什么要有这个文件：
+ *   浏览器里点选项、Node 跑批自动玩、将来的审查链结算，都要「把一份 Δ 落到人身上」。
+ *   以前这段逻辑写在 L4-view/view-events.js 里，Node 跑批只能另抄一份 —— 两份迟早不一致
+ *   （事实上面板联动就只在浏览器那份里有，跑批算出的政绩与面板对不上）。
+ *
+ * 口径：
+ *   · 属性：按下 3.5.4 硬性上限裁剪（rep/sub ±5、net ±3、health −3），再夹到保护线。
+ *   · 面板：cfg.settle.panelDelta[tier]，量纲见 panelUnit —— gdp/fin/debt 是
+ *     「千分比 × 当前值」，env 是指数点。
+ *   · 政绩：不受上限约束（3.5.4 ⑥）；日常事件已在 instantiate 里按 DAILY_POL 折过。
+ *   · 绩效：一件记一次档位分（4.1，用户 m01617 口径）。
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  var AP = ST.svc.apply = {};
+
+  var ALIAS = { fin: 'budget' };   /* settle 用 fin，panel 那张表里叫 budget */
+
+  AP.delta = function (s, d, opt) {
+    d = d || {};
+    opt = opt || {};
+    var M = ST.model;
+    var cap = opt.cap || (ST.cfg.settle && ST.cfg.settle.attrCap) || {};
+    var guard = (ST.cfg.settle && ST.cfg.settle.guard) || { healthMin: 10, attrMin: 5, attrMax: 100 };
+    s._flash = s._flash || { attr: {}, panel: {} };
+
+    /* ---- 属性 ---- */
+    ['rep', 'sub', 'net'].forEach(function (k) {
+      if (typeof d[k] !== 'number') return;
+      var lim = typeof cap[k] === 'number' ? cap[k] : 5;
+      var v = Math.max(-lim, Math.min(lim, d[k]));
+      M.addAttr(s, k, v);
+      if (v) s._flash.attr[k] = v > 0 ? 1 : -1;
+    });
+    if (typeof d.health === 'number') {
+      var hlim = typeof cap.health === 'number' ? cap.health : 3;
+      M.addAttr(s, 'health', Math.max(-hlim, Math.min(0, d.health)));
+      s._flash.attr.health = -1;
+    }
+    /* 保护线兜底（属性变动原则：不能让一件事直接把人打没） */
+    ['rep', 'sub', 'net'].forEach(function (k) {
+      if (s.attrs[k] < guard.attrMin) s.attrs[k] = guard.attrMin;
+      if (s.attrs[k] > guard.attrMax) s.attrs[k] = guard.attrMax;
+    });
+    if (s.attrs.health < guard.healthMin) s.attrs.health = guard.healthMin;
+
+    /* ---- 政绩 ----
+     * 内务（scope:'internal'）不产生政绩：办公用品、值班表、会议纪要办得再好，
+     * 也不是「地方发展成果」。内务只影响绩效档位与口碑僚属。 */
+    if (d.internal) { /* 见下：面板与政绩都按内务口径处理 */ }
+    if (typeof d.pol === 'number' && d.pol && !d.internal) {
+      /* A4 难度补偿（P0672 / m16562④）：T3 欠发达地区政绩 ×1.30（mods.difficultyComp） */
+      var DC = ST.cfg.score && ST.cfg.score.mods && ST.cfg.score.mods.difficultyComp;
+      var tier = s.pay && s.pay.region;
+      var polv = d.pol;
+      if (DC && tier && typeof DC[tier] === 'number') polv = Math.round(polv * DC[tier] * 100) / 100;
+      M.addPol(s, polv, opt.polNote || '事件结算');
+      s._flash.attr.pol = polv > 0 ? 1 : -1;
+    }
+
+    /* ---- 审查风险（m17568 定档算式：按行为性质记账） ----
+     * 性质来源：instantiate.js I.optDelta 的 d.nature（涉腐→integrity、越权→style、常规→duty）。
+     * 增量走 PUN.tagRisk（台账记账）；无 PUN（测试/降级环境）时直接改分。 */
+    if (typeof d.risk === 'number') {
+      var nature = (d.nature && typeof d.nature === 'string') ? d.nature : 'duty';
+      if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, d.risk, nature);
+      else s.reviewRisk = Math.max(0, Math.min(100, (s.reviewRisk || 0) + d.risk));
+    }
+
+    /* ---- 资产（3.1）：受贿那一档留下的钱单列一栏，不与工资混在一起 ----
+     * 现金（d.cash）进 s.money；非法所得（d.illegal）进 s.asset.illegal。
+     * 年终「财产来源说明」会按身家与累计合法收入的差算审查风险（asset.yearEnd）。 */
+    if (typeof d.cash === 'number' && d.cash) {
+      s.money = Math.max(0, (s.money || 0) + d.cash);
+    }
+    if (typeof d.illegal === 'number' && d.illegal && ST.svc.asset && ST.svc.asset.addIllegal) {
+      ST.svc.asset.addIllegal(s, d.illegal, opt.polNote || '事件结算');
+      s._flash = s._flash || { attr: {}, panel: {} };
+      s._flash.asset = 1;
+    }
+
+    /* ---- 围猎挂账（m15065）：中间态当场不爆，记进台账等逐年翻 ---- */
+    if (d.ledger) {
+      s.trapLedger = s.trapLedger || [];
+      s.trapLedger.push({
+        kind: d.ledger.kind, coef: d.ledger.coef,
+        note: d.ledger.note || (opt.text || '').slice(0, 30),
+        y: s.date && s.date.y, wan: (typeof d.illegal === 'number' && d.illegal > 0) ? d.illegal : 0,
+        age: 0
+      });
+    }
+
+    /* ---- 面板 ---- */
+    var tier = opt.tier;
+    /* 联动链专属面板Δ（chainDelta.pan，千分比）优先于按档位的通用面板Δ */
+    var pd = tier && ST.cfg.settle && ST.cfg.settle.panelDelta && ST.cfg.settle.panelDelta[tier];
+    if (d.pan) {
+      pd = {};
+      var panAlias = { fin: 'budget', gdp: 'gdp', debt: 'debt', env: 'env', land: 'land', pop: 'pop', income: 'income' };
+      Object.keys(d.pan).forEach(function (k0) {
+        var kk = panAlias[k0] || k0;
+        if (typeof s.panels[kk] === 'number' && d.pan[k0]) pd[kk] = s.panels[kk] * d.pan[k0] / 1000;
+      });
+      if (!Object.keys(pd).length) pd = null;
+    }
+    if (pd) {
+      var P = (ST.cfg.panel && ST.cfg.panel.panels) || [];
+      var unitMap = (ST.cfg.settle && ST.cfg.settle.panelUnit) || {};
+      Object.keys(pd).forEach(function (k0) {
+        var k = ALIAS[k0] || k0;
+        if (typeof s.panels[k] !== 'number') return;
+        var def = null;
+        for (var i = 0; i < P.length; i++) if (P[i].key === k) { def = P[i]; break; }
+        /* 量纲按 settle 的字段名（k0，如 fin）查，不能按面板键（budget）查 */
+        var dv = unitMap[k0] === 'permille' ? s.panels[k] * pd[k0] / 1000 : pd[k0];
+        /* 内务对面板的影响只有 15%：一场会的纪要对 GDP 本就不该有国民账户级的影响 */
+        if (d.internal) dv *= 0.15;
+        var v = s.panels[k] + dv;
+        var lo = def && typeof def.min === 'number' ? def.min : 0;
+        var hi = def && typeof def.max === 'number' ? def.max : 1e9;
+        s.panels[k] = Math.max(lo, Math.min(hi, v));
+        if (pd[k0]) s._flash.panel[k] = pd[k0] > 0 ? 1 : -1;
+      });
+    }
+
+    /* ---- 绩效（一件记一次档位分） ---- */
+    if (tier && ST.svc.perf && ST.svc.perf.addTier) ST.svc.perf.addTier(s, tier);
+  };
+
+  /* 清闪标（视图渲染完调一次） */
+  AP.clearFlash = function (s) { s._flash = null; };
+
+})(typeof window !== 'undefined'
+   ? (window.ST = window.ST || {})
+   : (global.ST = global.ST || {}));

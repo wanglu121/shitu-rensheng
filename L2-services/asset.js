@@ -1,0 +1,621 @@
+/* ============================================================================
+ * L2-services / asset.js —— 资产操作：买房、买车、股票、非法所得、财产来源说明
+ * _src: 3.1（资产三部分：现金/房产汽车/非法所得；可用于购买房产、汽车、疗养治病；
+ *       来源不明收入与非法所得增长会抬高审查风险）
+ *       3.5.2 决策表（受贿/越权：非法所得↑·资产↑·审查风险↑↑）
+ * ----------------------------------------------------------------------------
+ * 口径：
+ *   · 现金沿用 s.money（salary/rest/family 都写它），本模块不另立现金字段。
+ *   · 非法所得单列 s.asset.illegal；花钱先花干净的钱，不够才动它。
+ *   · 动过的黑钱进「未申报」池（s.asset.laundered），年终按 10 万元一档加审查风险；
+ *     买股票时黑钱换成了票，卖掉就变成干净现金 —— 这就是洗，所以卖多少记多少。
+ *   · 股价是时间的确定性函数（sin 叠加），不消耗 RNG 状态，读档重绘不会漂。
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  var A = ST.svc.asset = {};
+
+  function cfg() { return (ST.cfg && ST.cfg.asset) || {}; }
+  function wan(yuan) { return Math.round((yuan || 0) / 100) / 100; }        /* 元 → 万元，两位小数 */
+  function yuan(w) { return Math.round((w || 0) * 10000); }
+
+  /* ---------------------------------------------------------------- 状态 */
+
+  A.init = function (s) {
+    var a = s.asset = s.asset || {};
+    if (typeof a.income !== 'number') a.income = 0;        /* 累计合法收入（元） */
+    if (typeof a.illegal !== 'number') a.illegal = 0;      /* 非法所得（元） */
+    if (typeof a.laundered !== 'number') a.laundered = 0;  /* 已洗白、未申报（元） */
+    if (typeof a.spent !== 'number') a.spent = 0;          /* 累计生活支出（元，与 income 配对） */
+    if (typeof a.favors !== 'number') a.favors = 0;        /* 欠下的人情（笔） */
+    if (typeof a.favorY !== 'number') a.favorY = 0;        /* 最近一次「递话」的年份 */
+    if (typeof a.line !== 'number') a.line = 0;            /* 上年度财产来源线（元） */
+    if (a.house === undefined) a.house = null;
+    if (a.car === undefined) a.car = null;
+    if (!Array.isArray(a.loans)) a.loans = [];             /* 未还清的贷款（月供从这里扣） */
+    if (typeof s.money !== 'number') s.money = 0;
+    if (!a.stocks || typeof a.stocks !== 'object') a.stocks = {};
+    if (typeof a.offY !== 'number') a.offY = 0;
+    if (!Array.isArray(s.assetLog)) s.assetLog = [];       /* 资产往来流水（面板/年终读） */
+    return a;
+  };
+
+  /* 合法收入入账（salary 发钱时调） */
+  A.income = function (s, v) {
+    var a = A.init(s);
+    if (!(v > 0)) return a.income;
+    a.income += Math.round(v);
+    return a.income;
+  };
+
+  /* 生活支出入账（expense.payMonth 扣款时调）：只累计，不写流水，避免每月一条刷屏 */
+  A.spend = function (s, v) {
+    var a = A.init(s);
+    if (!(v > 0)) return a.spent;
+    a.spent += Math.round(v);
+    return a.spent;
+  };
+
+  /* 非法所得入账（受贿/寻租事件结算时调） */
+  A.addIllegal = function (s, v, note) {
+    var a = A.init(s);
+    v = Math.round(v || 0);
+    if (!v) return a.illegal;
+    a.illegal += v;
+    if (s.assetLog) s.assetLog.push({ y: s.date.y, m: s.date.m, kind: 'illegal', amount: v, note: note || '' });
+    return a.illegal;
+  };
+
+  /* 涉案/非法所得金额（元）——3.5.13（四）bribeByRank 接线（用户 m02086：
+   * 金额要按职级分档，之前只有一张按 lv 递增的八档表， econ.bribeByRank 配了没人用）。
+   * 四职级档：lv0-3 科员至科级 / lv4-5 处级 / lv6-7 厅级 / lv8+ 更高层级；
+   * 档内按地区档 T1/T2/T3 取区间 [lo,hi]，在同一随机点 g 上取 lo+(hi-lo)*g
+   * ——同一局面重绘不漂移，且 lo、hi 都随职级档严格递增，金额必随职级升；
+   * 事件大小再乘 1.0 / 1.5 / 2.0。econ 缺席时退回旧八档表。 */
+  A.corruptWan = function (s, size) {
+    var f = (size >= 2 ? 2.0 : (size >= 1.5 ? 1.5 : 1.0));
+    var lv = Math.max(0, s.lv || 0);
+    var B = (ST.cfg.econ && ST.cfg.econ.amounts && ST.cfg.econ.amounts.bribeByRank) || null;
+    if (B) {
+      var key = lv <= 3 ? 'clerkToSection' : (lv <= 5 ? 'division' : (lv <= 7 ? 'bureau' : 'higher'));
+      var region = (s.pay && s.pay.region) || 'T2';
+      var rg = B[key] && (B[key][region] || B[key].T2);
+      if (rg && rg.length === 2) {
+        var idx = ((s.date && s.date.y) || 1) * 12 + ((s.date && s.date.m) || 1);
+        var g = ST.svc.rng.at(ST.svc.rng.hash('cw|' + (s.seed || 1) + '|' + idx + '|' + region), 'cw').next();
+        return yuan((rg[0] + (rg[1] - rg[0]) * g) * f);
+      }
+    }
+    var L = cfg().corruptWan || [1];
+    var i = Math.min(L.length - 1, lv);
+    return yuan(L[i] * f);
+  };
+
+  /* ---------------------------------------------------------------- 盘点 */
+
+  A.cash = function (s) { return Math.max(0, s.money || 0); };
+
+  function defOf(kind, key) {
+    var L = cfg()[kind] || [];
+    for (var i = 0; i < L.length; i++) if (L[i].key === key) return L[i];
+    return null;
+  }
+  A.defOf = defOf;
+
+  A.houseDef = function (s) { var a = A.init(s); return a.house ? defOf('house', a.house) : null; };
+  A.carDef = function (s) { var a = A.init(s); return a.car ? defOf('car', a.car) : null; };
+
+  /* 股价：基准价 × 两段正弦叠加，按「开局至今第几个月」推，确定性 */
+  A.priceOf = function (s, code) {
+    var C = cfg().stock || {};
+    var base = (C.base && C.base[code]) || 10;
+    var idx = ((s.date.y || 1) - 1) * 12 + ((s.date.m || 1) - 1);
+    var ph = (code.charCodeAt(0) * 7 + (code.charCodeAt(code.length - 1) || 0) * 13) % 6.283;
+    var amp = C.amp || 0.4;
+    var v = 1 + amp * Math.sin(idx * 0.9 + ph) + amp * 0.45 * Math.sin(idx * 0.31 + ph * 1.7);
+    if (v < 0.35) v = 0.35;
+    return Math.round(base * v * 100) / 100;
+  };
+
+  /* 这套房／这辆车在「你现在这个地方」值多少钱（万元，一位小数）
+   * 用户 m15064：标价是县直 T2 的口径，换到省会或乡镇不能还是那个数。
+   * 车价不乘地区系数（车是行价），房子按 层级 × 经济档 缩放。 */
+  A.priceWanOf = function (s, kind, def) {
+    if (!def) return 0;
+    var C = cfg();
+    var pc = C.priceCoef || {};
+    if (kind === 'car') return Math.round(def.priceWan * 10) / 10;
+    var band = (s.post && s.post.band) || 'county';
+    var tier = (s.pay && s.pay.region) || 'T2';
+    var k = ((pc.band && pc.band[band]) || 1) * ((pc.tier && pc.tier[tier]) || 1);
+    return Math.round(def.priceWan * k * 10) / 10;
+  };
+
+  /* 上月价（算涨跌用） */
+  A.prevPriceOf = function (s, code) {
+    var m = (s.date.m || 1) - 1, y = s.date.y || 1;
+    if (m < 1) { m = 12; y -= 1; }
+    return A.priceOf({ date: { y: y, m: m } }, code);
+  };
+
+  /* 行情表：每只票的现价、涨跌、持有股数、市值 */
+  A.market = function (s) {
+    var a = A.init(s), C = cfg().stock || {}, out = [];
+    var lot = C.lot || 1000;
+    (C.list || []).forEach(function (x) {
+      var price = A.priceOf(s, x.code);
+      var prev = A.prevPriceOf(s, x.code);
+      var h = a.stocks[x.code] || { qty: 0, cost: 0, dirty: 0 };
+      out.push({
+        code: x.code, name: x.name,
+        price: price, prev: prev,
+        chg: prev > 0 ? Math.round((price / prev - 1) * 1000) / 10 : 0,
+        qty: h.qty || 0,
+        value: Math.round((h.qty || 0) * price),
+        cost: h.cost || 0,
+        dirty: h.dirty || 0,
+        lotCost: Math.round(price * lot)
+      });
+    });
+    return out;
+  };
+
+  /* 房产/汽车/股票 的市值合计（不算现金与非法所得） */
+  A.value = function (s) {
+    var a = A.init(s), v = 0, hd = A.houseDef(s), cd = A.carDef(s);
+    if (hd) v += yuan(A.priceWanOf(s, 'house', hd));
+    if (cd) v += yuan(A.priceWanOf(s, 'car', cd));
+    A.market(s).forEach(function (m) { v += m.value; });
+    return v;
+  };
+
+  /* 全部身家（现金 + 非法所得 + 市值 － 贷款余额）*/
+  A.total = function (s) {
+    return A.cash(s) + A.init(s).illegal + A.value(s) - A.debt(s);
+  };
+
+  A.detail = function (s) {
+    var a = A.init(s), hd = A.houseDef(s), cd = A.carDef(s);
+    var stockVal = 0;
+    A.market(s).forEach(function (m) { stockVal += m.value; });
+    var debt = A.debt(s);
+    return {
+      cash: A.cash(s),
+      illegal: a.illegal,
+      house: hd, car: cd,
+      houseVal: hd ? yuan(A.priceWanOf(s, 'house', hd)) : 0,
+      carVal: cd ? yuan(A.priceWanOf(s, 'car', cd)) : 0,
+      stockVal: stockVal,
+      debt: debt,
+      loans: (a.loans || []).slice(),
+      monthlyDue: A.monthlyDue(s),
+      total: A.cash(s) + a.illegal + (hd ? yuan(A.priceWanOf(s, 'house', hd)) : 0) + (cd ? yuan(A.priceWanOf(s, 'car', cd)) : 0) + stockVal - debt,
+      income: a.income,
+      spent: a.spent,
+      line: a.line || A.lineOf(s)
+    };
+  };
+
+  /* 财产来源线（上年度核过就用核过的，没核过按累计收入先估一条） */
+  A.lineOf = function (s) {
+    var a = A.init(s), C = cfg().incomeLine || {};
+    var ratio = C.ratio || 1.6, baseWan = C.baseWan || 5;
+    return a.line > 0 ? a.line : Math.round((a.income || 0) * ratio + yuan(baseWan));
+  };
+
+  /* 提取公积金 (m01890)：允许在购买房产时优先使用公积金账户资金 */
+  A.extractProvidentFund = function (s, amount) {
+    var a = A.init(s);
+    var available = a.providentFund || 0;
+    var extracted = Math.min(available, amount);
+    a.providentFund -= extracted;
+    return extracted;
+  };
+
+  /* ---------------------------------------------------------------- 付款 */
+
+  /* 先干净钱、后黑钱；不够返回 null */
+  function pay(s, amount) {
+    var a = A.init(s);
+    var left = Math.round(amount || 0);
+    var out = { cash: 0, illegal: 0, total: left };
+    var c = A.cash(s);
+    var fromCash = Math.min(c, left);
+    s.money = c - fromCash;
+    left -= fromCash;
+    out.cash = fromCash;
+    if (left > 0) {
+      var fromBad = Math.min(a.illegal, left);
+      a.illegal -= fromBad;
+      left -= fromBad;
+      out.illegal = fromBad;
+    }
+    if (left > 0) {                       /* 钱不够：把钱退回去 */
+      s.money = c;
+      a.illegal += out.illegal;
+      return null;
+    }
+    return out;
+  }
+
+  /* 花了黑钱 → 进未申报池 */
+  function markDirty(s, amount) {
+    var a = A.init(s);
+    if (!(amount > 0)) return;
+    a.laundered += Math.round(amount);
+  }
+
+  /* ---------------------------------------------------------------- 贷款 */
+  /* 口径（用户 m13901）：买房买车不必全款，首付三成、房最长十年、车最长三年。
+   * 等额本息；月供在每月发薪后自动扣（engine 调 A.payMonth）；
+   * 扣不出来记一次逾期，连逾期 overdueLimit 次东西被收走。 */
+
+  function loanCfg(kind) {
+    var C = cfg().loan || {};
+    return C[kind] || null;
+  }
+
+  /* 可选的贷款年限（面板上直接列成按钮） */
+  A.loanYears = function (kind) {
+    var C = loanCfg(kind);
+    return (C && C.years) ? C.years.slice() : [];
+  };
+
+  /* 试算：首付、贷款额、月供、总利息 */
+  A.quote = function (s, kind, key, years) {
+    var def = defOf(kind, key);
+    var C = loanCfg(kind);
+    var nYears = Math.round(years || 0);
+    if (!def || !C || !(nYears > 0)) return null;
+    if (C.years && C.years.indexOf(nYears) < 0) return null;
+    var n = nYears * 12;
+    var price = yuan(A.priceWanOf(s, kind, def));
+    var down = Math.round(price * (C.down || 0.3));
+    var principal = price - down;
+    var i = (C.rate || 0) / 12;
+    var monthly = i > 0
+      ? Math.round(principal * i / (1 - Math.pow(1 + i, -n)))
+      : Math.round(principal / n);
+    return {
+      kind: kind, key: key, def: def, years: nYears, months: n,
+      price: price, down: down, principal: principal, rate: C.rate || 0,
+      monthly: monthly, payTotal: monthly * n,
+      interest: monthly * n - principal,
+      totalPay: monthly * n + down
+    };
+  };
+
+  /* 未还清的贷款余额合计 / 每月要还多少 */
+  A.debt = function (s) {
+    var a = A.init(s), v = 0;
+    (a.loans || []).forEach(function (l) { if (l && l.owed > 0) v += l.owed; });
+    return v;
+  };
+
+  A.monthlyDue = function (s) {
+    var a = A.init(s), v = 0;
+    (a.loans || []).forEach(function (l) { if (l && l.owed > 0) v += (l.pay || 0); });
+    return v;
+  };
+
+  /* 每月还款（在发薪之后调，扣的是刚发的钱）。
+   * 返回 { due, paid, overdue, cleared, repossessed }，日志只在异常时写。 */
+  A.payMonth = function (s, log) {
+    var a = A.init(s), C = cfg().loan || {};
+    var out = { due: 0, paid: 0, overdue: 0, cleared: 0, repossessed: 0 };
+    if (!a.loans || !a.loans.length) return out;
+    var push = function (t) { if (log && log.push) log.push(t); };
+    var keep = [];
+
+    a.loans.forEach(function (l) {
+      if (!l || !(l.owed > 0)) return;
+      var iRate = (l.rate || 0) / 12;
+      var interest = Math.round(l.owed * iRate);
+      var due = Math.min(l.pay || 0, l.owed + interest);
+      out.due += due;
+      var cash = A.cash(s);
+
+      if (cash >= due) {
+        s.money = cash - due;
+        l.owed = l.owed + interest - due;         /* 先息后本 */
+        l.paidSum = (l.paidSum || 0) + due;
+        l.interestSum = (l.interestSum || 0) + interest;
+        l.overdue = 0;
+        out.paid += due;
+        if (l.owed <= 0) {
+          l.owed = 0;
+          out.cleared++;
+          push('【家事】' + (l.kind === 'house' ? '房贷' : '车贷') + '还清了，' + l.name +
+            '彻底是自己的了。（共还息 ' + wan(l.interestSum || 0) + ' 万元）');
+          if (s.assetLog) s.assetLog.push({ y: s.date.y, m: s.date.m, kind: 'loan-done', amount: 0, note: l.name + ' 的贷款还清' });
+        } else {
+          keep.push(l);
+        }
+      } else {
+        /* 逾期：账上的钱先被划走（算利息和罚息），本金不动 */
+        s.money = 0;
+        l.overdue = (l.overdue || 0) + 1;
+        out.overdue++;
+        /* 催收上门，单位会听见：口碑掉、审查风险涨 */
+        if (C.overdueRep && ST.model && ST.model.addAttr) ST.model.addAttr(s, 'rep', -C.overdueRep);
+        if (C.overdueRisk) {
+          /* 贷款逾期被催收＝作风类（m17568 性质记账） */
+          if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, C.overdueRisk, 'style');
+          else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + C.overdueRisk);
+        }
+        if (s.assetLog) s.assetLog.push({ y: s.date.y, m: s.date.m, kind: 'loan-overdue', amount: cash, note: l.name + ' 月供逾期（第 ' + l.overdue + ' 次）' });
+        if (l.overdue >= (C.overdueLimit || 3)) {
+          /* 收走 */
+          if (l.kind === 'house') { if (a.house === l.key) a.house = null; }
+          else { if (a.car === l.key) a.car = null; }
+          out.repossessed++;
+          push('【家事】' + l.name + '连续 ' + l.overdue + ' 个月没还上月供，' +
+            (l.kind === 'house' ? '房子被银行收走了。' : '车被开走了。') + '院里已经有人在说这事。');
+          if (s.assetLog) s.assetLog.push({ y: s.date.y, m: s.date.m, kind: 'loan-seize', amount: 0, note: l.name + ' 被收走' });
+          return;                                   /* 不再 keep，贷款注销 */
+        }
+        push('【家事】' + l.name + '这个月月供没还上（第 ' + l.overdue + ' 次' +
+          ((C.overdueLimit || 3) - l.overdue > 0 ? '，再拖 ' + ((C.overdueLimit || 3) - l.overdue) + ' 次东西就保不住了' : '') + '）。');
+        keep.push(l);
+      }
+    });
+
+    a.loans = keep;
+    return out;
+  };
+
+  /* ---------------------------------------------------------------- 买房买车 */
+
+  A.canBuy = function (s, kind, key, years) {
+    var a = A.init(s);
+    var def = defOf(kind, key);
+    if (!def) return { ok: false, msg: '没有这件东西。' };
+    if (kind === 'house' && a.house) return { ok: false, msg: '已经有房了。' };
+    if (kind === 'car' && a.car) return { ok: false, msg: '已经有车了。' };
+
+    var have = A.cash(s) + a.illegal;
+    var q = years ? A.quote(s, kind, key, years) : null;
+
+    /* 贷款：只看首付够不够 */
+    if (years) {
+      if (!q) return { ok: false, msg: '这个贷款年限不合适。' };
+      if (have < q.down) {
+        return { ok: false, msg: '首付不够：' + def.name + '首付要 ' + wan(q.down) + ' 万元，账上只有 ' + wan(have) + ' 万元。' };
+      }
+      return { ok: true, def: def, need: q.down, mode: 'loan', quote: q };
+    }
+
+    var pw = A.priceWanOf(s, kind, def);
+    var need = yuan(pw);
+    if (have < need) {
+      /* 全款不够时，顺带报出首付门槛（月供压力由界面另一行说明，避免两处口径打架）*/
+      var hint = '';
+      var q5 = A.quote(s, kind, key, (A.loanYears(kind)[0] || 0));
+      if (q5) {
+        hint = have >= q5.down
+          ? '；三成首付 ' + wan(q5.down) + ' 万元就行。'
+          : '；三成首付要 ' + wan(q5.down) + ' 万元，还差 ' + wan(q5.down - have) + ' 万元。';
+      }
+      return { ok: false, msg: '全款不够：' + def.name + '要 ' + pw + ' 万元，账上只有 ' + wan(have) + ' 万元' + hint };
+    }
+    return { ok: true, def: def, need: need, mode: 'cash' };
+  };
+
+  A.buy = function (s, kind, key, years) {
+    var a = A.init(s);
+    var chk = A.canBuy(s, kind, key, years);
+    if (!chk.ok) return chk;
+    var def = chk.def, need = chk.need, q = chk.quote || null;
+    var use = pay(s, need);
+    if (!use) return { ok: false, msg: years ? '首付不够。' : '钱不够。' };
+    if (use.illegal > 0) markDirty(s, use.illegal);
+
+    if (kind === 'house') a.house = def.key; else a.car = def.key;
+
+    /* 贷款入账 */
+    if (q) {
+      a.loans.push({
+        id: kind + '-' + def.key + '-' + (s.date ? s.date.y + '' + s.date.m : '0'),
+        kind: kind, key: def.key, name: def.name,
+        principal: q.principal, owed: q.principal,
+        rate: q.rate, pay: q.monthly, months: q.months,
+        paidSum: 0, interestSum: 0, overdue: 0,
+        fromY: s.date ? s.date.y : 0, fromM: s.date ? s.date.m : 0
+      });
+      if (s.assetLog) s.assetLog.push({
+        y: s.date.y, m: s.date.m, kind: 'loan',
+        amount: q.principal,
+        note: def.name + '：首付 ' + wan(q.down) + ' 万，贷 ' + wan(q.principal) + ' 万，月供 ' + q.monthly + ' 元'
+      });
+    }
+
+    /* 口径联动：口碑、审查风险、家属感情 */
+    if (def.rep && ST.model && ST.model.addAttr) ST.model.addAttr(s, 'rep', def.rep);
+    if (def.risk) {
+      /* 豪宅好车＝作风类（m17568 性质记账） */
+      if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, def.risk, 'style');
+      else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + def.risk);
+    }
+    var fam = ST.svc.family;
+    if (fam && fam.init && def.love) {
+      var f = fam.init(s);
+      if (f.married) {
+        f.love = Math.min(100, (f.love || 0) + def.love);
+        if (s.familyLog) s.familyLog.push('【家事】' + def.name + '置办下来了，家里高兴了好几天。（感情 +' + def.love + '）');
+      }
+    }
+    return {
+      ok: true, def: def, cost: need, price: q ? q.price : need,
+      fromCash: use.cash, fromIllegal: use.illegal,
+      loan: q, monthly: q ? q.monthly : 0,
+      msg: q
+        ? ('置办了' + def.name + '（首付 ' + wan(q.down) + ' 万元，贷款 ' + wan(q.principal) +
+           ' 万元，月供 ' + q.monthly + ' 元，' + q.years + ' 年）')
+        : ('置办了' + def.name + '（' + A.priceWanOf(s, kind, def) + ' 万元）')
+    };
+  };
+
+  /* ---------------------------------------------------------------- 股票 */
+
+  A.canTrade = function (s, code) {
+    var C = cfg().stock || {};
+    var found = null;
+    (C.list || []).forEach(function (x) { if (x.code === code) found = x; });
+    if (!found) return { ok: false, msg: '没有这只票。' };
+    return { ok: true, item: found, lot: C.lot || 1000 };
+  };
+
+  A.buyStock = function (s, code, lots) {
+    var a = A.init(s);
+    lots = Math.max(1, Math.round(lots || 1));
+    var chk = A.canTrade(s, code);
+    if (!chk.ok) return chk;
+    var price = A.priceOf(s, code);
+    var qty = lots * chk.lot;
+    var cost = Math.round(price * qty);
+    if (A.cash(s) + a.illegal < cost) {
+      return { ok: false, msg: '钱不够：' + lots + ' 手要 ' + wan(cost) + ' 万元。' };
+    }
+    var use = pay(s, cost);
+    if (!use) return { ok: false, msg: '钱不够。' };
+    if (use.illegal > 0) markDirty(s, use.illegal);
+
+    var h = a.stocks[code] || { qty: 0, cost: 0, dirty: 0 };
+    h.qty = (h.qty || 0) + qty;
+    h.cost = (h.cost || 0) + cost;
+    h.dirty = (h.dirty || 0) + use.illegal;          /* 这笔持仓里有多少是黑钱买的 */
+    a.stocks[code] = h;
+    return { ok: true, code: code, qty: qty, cost: cost, price: price, fromIllegal: use.illegal,
+      msg: '买入' + chk.item.name + ' ' + qty + ' 股' };
+  };
+
+  A.sellStock = function (s, code, lots) {
+    var a = A.init(s);
+    var chk = A.canTrade(s, code);
+    if (!chk.ok) return chk;
+    var h = a.stocks[code];
+    if (!h || !h.qty) return { ok: false, msg: '手上没有这只票。' };
+    var all = (chk.lot <= 0) ? h.qty : Math.min(h.qty, (lots || 0) * chk.lot);
+    var qty = Math.max(0, Math.round(all));
+    if (!qty) return { ok: false, msg: '至少卖一手。' };
+    var price = A.priceOf(s, code);
+    var gross = Math.round(price * qty);
+    var dirtyOut = Math.round((h.dirty || 0) * (qty / h.qty));
+    var costOut = Math.round((h.cost || 0) * (qty / h.qty));
+
+    h.qty -= qty;
+    h.dirty = Math.max(0, (h.dirty || 0) - dirtyOut);
+    h.cost = Math.max(0, (h.cost || 0) - costOut);
+    if (!h.qty) { delete a.stocks[code]; }
+
+    s.money = A.cash(s) + gross;                      /* 卖票的钱是干净现金 */
+    if (dirtyOut > 0) markDirty(s, dirtyOut);         /* 黑钱换过票，仍然要说明来路 */
+    return {
+      ok: true, code: code, qty: qty, price: price, gross: gross,
+      profit: gross - costOut, dirty: dirtyOut,
+      msg: '卖出' + chk.item.name + ' ' + qty + ' 股，得款 ' + wan(gross) + ' 万元'
+    };
+  };
+
+  /* ---- 「递话」的票：市价八折、五手，只能动黑钱，一年最多一次 ---- */
+  A.offer = function (s) {
+    var a = A.init(s), C = cfg().stock || {};
+    if (!(a.illegal > 0)) return null;
+    if (a.offY === s.date.y) return null;             /* 一年只递一次话 */
+    var lot = C.lot || 1000, lots = C.favorLots || 5;
+    var list = C.list || [];
+    if (!list.length) return null;
+    var i = (s.date.y + s.date.m) % list.length;
+    var code = list[i].code;
+    var price = Math.round(A.priceOf(s, code) * (C.favorPrice || 0.8) * 100) / 100;
+    var cost = Math.round(price * lots * lot);
+    if (a.illegal < cost) return null;
+    return {
+      code: code, name: list[i].name, price: price, lots: lots, qty: lots * lot, cost: cost,
+      text: '有人递话：' + list[i].name + '这只票，可以按市价的八折转给你 ' + lots + ' 手，钱你自己想办法。'
+    };
+  };
+
+  A.takeOffer = function (s) {
+    var a = A.init(s), off = A.offer(s);
+    if (!off) return { ok: false, msg: '没有这样的事。' };
+    a.illegal -= off.cost;
+    var h = a.stocks[off.code] || { qty: 0, cost: 0, dirty: 0 };
+    h.qty = (h.qty || 0) + off.qty;
+    h.cost = (h.cost || 0) + off.cost;
+    h.dirty = (h.dirty || 0) + off.cost;               /* 全是黑钱 */
+    a.stocks[off.code] = h;
+    a.favors += 1;
+    a.offY = s.date.y;
+    /* 低价接股（人情）＝廉政类（m17568 性质记账） */
+    if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, 2, 'integrity');
+    else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + 2);
+    return { ok: true, offer: off, msg: '接了 ' + off.qty + ' 股' + off.name + '，市价八折。这个人情记下了。' };
+  };
+
+  /* ---------------------------------------------------------------- 年终 */
+
+  /* 财产来源说明：超线要写说明，动过黑钱要解释（3.1） */
+  A.yearEnd = function (s, log) {
+    var a = A.init(s), C = cfg(), out = { risk: 0, notes: [] };
+    var push = function (t) { out.notes.push(t); if (log && log.push) log.push(t); };
+
+    /* ① 洗白的部分：每 10 万元一档 */
+    var launderWan = Math.floor((a.laundered || 0) / 10);
+    if (launderWan > 0) {
+      var r1 = launderWan * (C.stock.launderRisk || 6);
+      r1 = Math.min(30, r1);
+      /* 洗白黑钱＝廉政类（m17568 性质记账） */
+      if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, r1, 'integrity');
+      else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + r1);
+      out.risk += r1;
+      push('【家事】账上多出来的钱，说是做了几笔买卖赚的。（审查风险 +' + r1 + '）');
+      a.laundered = 0;
+    }
+
+    /* ② 财产来源说明：身家超过「累计合法收入×倍数 + 基数」 */
+    var line = Math.round((a.income || 0) * (C.incomeLine.ratio || 1.6) + yuan(C.incomeLine.baseWan || 5));
+    a.line = line;
+    var tot = A.total(s);
+    out.total = tot;
+    out.line = line;
+    if (tot > line) {
+      var over = tot - line;
+      var add = Math.round(over / yuan(20) * (C.incomeLine.perWan || 3));
+      add = Math.max(C.incomeLine.riskMin || 3, Math.min(C.incomeLine.riskMax || 15, add));
+      /* 财产来源说明＝廉政类（m17568 性质记账） */
+      if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, add, 'integrity');
+      else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + add);
+      out.risk += add;
+      out.over = over;
+      push('【家事】家里置办的东西，和这些年工资对不上：合计 ' + wan(tot) + ' 万元，收入线 ' + wan(line) + ' 万元。财产来源说明得写清楚。（审查风险 +' + add + '）');
+    }
+
+    /* ③ 家里有人问起那笔钱 */
+    if (a.illegal > 0 && !out.illegalNoted) {
+      out.illegalNoted = true;
+      if (log && log.push) log.push('【家事】那笔钱还压在手里，一动就得有个说法。');
+    }
+    return out;
+  };
+
+  /* ---------------------------------------------------------------- 文案 */
+
+  A.summary = function (s) {
+    var d = A.detail(s), parts = [];
+    parts.push('现金 ' + wan(d.cash) + ' 万');
+    if (d.illegal > 0) parts.push('来路不明 ' + wan(d.illegal) + ' 万');
+    if (d.house) parts.push(d.house.name);
+    if (d.car) parts.push(d.car.name);
+    if (d.stockVal > 0) parts.push('股票 ' + wan(d.stockVal) + ' 万');
+    if (d.debt > 0) parts.push('贷款 ' + wan(d.debt) + ' 万（月供 ' + d.monthlyDue + ' 元）');
+    return parts.join(' · ');
+  };
+
+  A.wan = wan;
+  A.yuan = yuan;
+
+})(typeof window !== 'undefined'
+   ? (window.ST = window.ST || {})
+   : (global.ST = global.ST || {}));

@@ -1,0 +1,511 @@
+/* ============================================================================
+ * L2-services/instantiate.js —— 模板 → 事件实例（M2-2）
+ * ----------------------------------------------------------------------------
+ * 一张模板（语义）＋ 当前局面（state）＝ 一个具体事件实例。
+ *
+ * 三条硬规矩：
+ *   1. **确定性**：同一 (seed, uid, 模板) 必得同一实例，不落盘也能重建。
+ *      随机全部来自 ST.svc.rng.at(state.seed, 'fill:' + uid) 这一条派生流。
+ *   2. **不落盘**：调用方只存 {uid, tplId}，实例现算（DEV-PLAN §5）。
+ *   3. **数值由这里算**：模板只给档位，Δ 按「档位基线 × S × 部门核心度」合成，
+ *      再套 3.5.4 硬上限（settle.attrCap）与保护线（settle.guard）。
+ *
+ * 角色位怎么定（m01401 裁定）：role 由 **岗位类型 postKind** 唯一决定；
+ *   职级 lv 只决定「能开哪些阶段」（slot.stageGate）。
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  var I = {};
+
+  /* ---- 岗位类型 → 角色位 ---- */
+  var KIND2ROLE = { staff: 'C', clerk: 'C', deputy: 'D', exec: 'E', chief: 'M', chair: 'P' };
+  I.KIND2ROLE = KIND2ROLE;
+
+  I.roleOf = function (s) {
+    var kind = (s && s.post && s.post.kind) || 'staff';
+    return KIND2ROLE[kind] || 'C';
+  };
+
+  /* ---- 职级 → 可触及阶段（slot.stageGate）---- */
+  I.gateOf = function (lv) {
+    var g = ST.cfg.slot.stageGate || [];
+    for (var i = 0; i < g.length; i++) {
+      if (lv >= g[i].lvMin && lv <= g[i].lvMax) return g[i].stages.slice();
+    }
+    return [4];
+  };
+
+  /* ---- 当前局面能出哪些模板（角色位 ∩ 阶段闸门）---- */
+  /* 玩家所在条线：模板只推「本部门口」的事（用户 m06307 + P0325）。
+   *   gov → 地方主官/政府办公室/办公厅/政研室/乡镇一级的综合运转
+   *   edu/dev/fin/pub → 已铺内容的具名条线
+   *   dept → 具名但未铺内容的条线，以及未具名/冷门部门（通用部门事务，
+   *          部门内业务居多、跨部门次之，不含明确条线业务） */
+  I.LINE_ID = { '教育': 'edu', '发展改革': 'dev', '财政': 'fin', '公安': 'pub' };
+  /* 只依赖 deptName+band（纯字符串），缓存 —— 每月 pushable/draw 会对整池重复调用 */
+  var lineOfCache = {};
+  I.lineOf = function (s) {
+    var post = (s && s.post) || {};
+    var d = post.deptName || (post.org && post.org.top) || '';
+    var band = post.band || (post.org && post.org.band) || '';
+    var ck = band + '|' + d;
+    if (Object.prototype.hasOwnProperty.call(lineOfCache, ck)) return lineOfCache[ck];
+    var r = (function () {
+    /* 乡镇一级不区分具体业务 → 综合（用户原话） */
+    if (band === 'town') return 'gov';
+    var P = ST.cfg && ST.cfg.panel;
+    if (P && P.lineKeyOfDept) return P.lineKeyOfDept(d);
+    var canon = (P && P.lineOfDept) ? P.lineOfDept(d) : null;
+    if (canon) return I.LINE_ID[canon] || 'dept';
+    if (/发展改革|发改/.test(d)) return 'dev';
+    if (/财政/.test(d)) return 'fin';
+    if (/公安/.test(d)) return 'pub';
+    return 'dept';
+    })();
+    lineOfCache[ck] = r;
+    return r;
+  };
+
+  I.pickable = function (s, list) {
+    var role = I.roleOf(s), gate = I.gateOf(s.lv || 0);
+    var pool = list || (ST.content && ST.content.templates) || [];
+    var line = I.lineOf(s);
+    var base = pool.filter(function (t) {
+      if ((t.roles || []).indexOf(role) < 0) return false;
+      if (gate.indexOf(t.phase) < 0) return false;
+      return true;
+    });
+    /* 联动链专属卡（link 线）永不进日常池：只由 L2-services/linkage.js
+     * 按链投放（3.5.16）。G.instances 按 tplId 直建，不走这里。 */
+    pool = pool.filter(function (t) { return (t.line || '') !== 'link'; });
+    var mine = base.filter(function (t) { return (t.line || 'gov') === line; });
+    /* 本线没有可用模板时的退路（P0325：无专属档案不决定没有事件）
+     *   ① 先退 dept 通用部门事务线（部门内业务，绝不越到别条线）
+     *   ② 再退 gov（只在 dept 也空时才用，避免专业部门收到工程/审计事）
+     *   ③ 最后只允许 dept+gov 通用库——**不许退全库**（用户 m10175②）：
+     *      退全库会把财政局的预算、发改的项目塞给市场监管局。 */
+    /* 用户 m10175④：28 条薄条线各只有 8 张模板，一个月推 6 件、两个月就轮空，
+     * 只能重复（「食品腐坏连出几个月」）。故本线非空时也并入 dept 通用事务线
+     * （会务、行文、对接、督办这类部门内事务，任何部门都说得通），
+     * 可用池由 8 张扩到 30 张以上；仍然不越到别条线的专业事务。 */
+    if (mine.length) {
+      if (line === 'dept' || line === 'gov') return mine;
+      var genMine = base.filter(function (t) { return (t.line || 'gov') === 'dept'; });
+      if (!genMine.length) return mine;
+      var seenMine = {};
+      mine.forEach(function (t) { seenMine[t.id] = 1; });
+      return mine.concat(genMine.filter(function (t) { return !seenMine[t.id]; }));
+    }
+    if (line !== 'dept') {
+      var gen = base.filter(function (t) { return (t.line || 'gov') === 'dept'; });
+      if (gen.length) return gen;
+    }
+    var govOnly = base.filter(function (t) { return (t.line || 'gov') === 'gov'; });
+    if (govOnly.length) return govOnly;
+    return base.filter(function (t) {
+      var l = t.line || 'gov';
+      return l === 'dept' || l === 'gov';
+    });
+  };
+
+  /* ---- 突发事件池（3.5.1 第 2 类，与日常事务池分开）----
+   * 用户 m14452 + m02079 口径：**突发通道双轨**——
+   * ① trap 线（围猎）：考验底线，让人违纪甚至违法；
+   * ② crisis 线（危机处置）：考验应变，自然灾害/社会热点/责任事故，
+   *    必须保持「突然 + 大压力」的独特性（用户 m02079），不得回退成日常事务。
+   * 原来散在各条线里、被写成 source:'incident' 的正常业务（拨款卡手续、汛情、事故问责）
+   * 已全部改回 source:'bureau' 回归日常池。
+   *
+   * 突发不分条线（局长和科员都会遇上），但按职级分档：
+   * 科员收的是烟酒红包，厅级收的是干股代持——用 lvMin / lvMax 卡住。
+   * 角色位不参与过滤（行贿的人不看你是 C 还是 M）。 */
+  I.incidentPool = function (s) {
+    var all = (ST.content && ST.content.templates) || [];
+    var lv = s.lv || 0;
+    return all.filter(function (t) {
+      if (t.source !== 'incident') return false;
+      var l = t.line || 'gov';
+      if (l !== 'trap' && l !== 'crisis') return false;
+      if (typeof t.lvMin === 'number' && lv < t.lvMin) return false;
+      if (typeof t.lvMax === 'number' && lv > t.lvMax) return false;
+      return true;
+    });
+  };
+
+  /* 突发事件池里的本线优先项：双轨突发不绑条线，统一返回空，
+   * 让 G.dueIncident 直接走全池（保留这个函数是为了不破坏既有调用方）。 */
+  I.incidentMine = function () { return []; };
+
+  /* ---- 部门核心度系数（3.5.4：核心1.00/重要0.70/一般0.45/二线0.20）---- */
+  I.coreCoef = function (s) {
+    var c = (s && s.post && typeof s.post.core === 'number') ? s.post.core : 0.70;
+    return c > 1 ? 1 : (c < 0.2 ? 0.2 : c);
+  };
+
+  /* ---- 金额：levelBase × panelCoef × S，再按量级取整并格式化为中文量级 ---- */
+  I.money = function (s, rng, size, kindKey) {
+    var SC = ST.cfg.scale;
+    if (typeof size !== 'number' || !isFinite(size)) size = 1;   // 模板没写 size 时按「中」处理
+    var band = (s.post && s.post.band) || 'county';
+    /* m15063：中央档不再降为省档，量级走 levelBase.national */
+    /* 小事件（办公、装备、差旅）用零星支出档，别拿项目投资量级套。
+     * 判据：size≤0.5，或主题落在机关事务簇（采购/办公/接待都是小额）。 */
+    var petty = size <= 0.5 || (kindKey === 'petty');
+    var key = petty ? 'petty' : 'govInvest';
+    var range = (SC.levelBase[key] || SC.levelBase.govInvest)[band] || [1000, 30000];
+    var base = Math.round(range[0] + rng.next() * (range[1] - range[0]));
+    var coef = (SC.panelCoef && SC.panelCoef[s.pay && s.pay.region]) || SC.panelCoef.T2 || 1;
+    /* 部门口的事件不按「辖区政府投资」量级走：一个市教育局的事，钱是局里的钱，
+     * 不是全市基建盘子。政府综合线（gov）保持原量级，其余条线压到 18%。
+     * 用户 m05689 ⑥：市级单位动辄几十亿明显不合理。 */
+    var line = I.lineOf(s);
+    var deptF = (line !== 'gov' && !petty) ? 0.12 : 1;
+    var v = base * coef * size * deptF;              // 万元
+    /* 兜底封顶：政府综合线不超辖区当年财力的 1.2%；部门口不超本部门能支配的量级。
+     * 部门口按 0.4% 卡（市教育局一年预算约辖区财力 18%，单件事不该吃掉一大块）。 */
+    var budgetYi = (s.panels && typeof s.panels.budget === 'number') ? s.panels.budget : 0;
+    var capWan = budgetYi * 10000 * (line !== 'gov' ? 0.004 : 0.030);
+    if (capWan > 0 && v > capWan) v = capWan;
+    /* 小额按千元取整，大额按十万元取整——都避免 1237 万这种假精确 */
+    var unit = petty ? 0.1 : 10;
+    v = Math.round(v / unit) * unit;
+    if (!isFinite(v) || v <= 0) v = petty ? 0.05 : 100;         // 兜底：小额至少 500 元
+    return { wan: v, text: I.fmtWan(v) };
+  };
+
+  I.fmtWan = function (wan) {
+    var v = Math.abs(wan), sign = wan < 0 ? '−' : '';
+    if (v >= 10000) {
+      var yi = v / 10000;
+      var t = yi >= 100 ? Math.round(yi) : Math.round(yi * 10) / 10;
+      return sign + t + '亿元';
+    }
+    if (v >= 1000) return sign + Math.round(v / 100) * 100 + '万元';
+    if (v >= 100) return sign + Math.round(v) + '万元';
+    if (v >= 1) return sign + (Math.round(v * 10) / 10) + '万元';
+    return sign + Math.round(v * 10000) + '元';
+  };
+
+  /* ---- 工作日 ---- */
+  I.days = function (s, rng, size) {
+    var SC = ST.cfg.scale;
+    var band = (s.post && s.post.band) || 'county';
+    var r = (SC.levelBase.days || {})[band] || [5, 20];
+    var v = Math.round(r[0] + rng.next() * (r[1] - r[0]));
+    return Math.max(3, Math.round(v * Math.max(0.6, size)));
+  };
+
+  /* ---- 人名：关键人物优先，其次普通命名池 ---- */
+  I.person = function (s, rng) {
+    var ks = (s.people || []).filter(function (p) { return p && p.alive !== false; });
+    if (ks.length && rng.chance(0.55)) return rng.pick(ks).name;
+    return ST.content.personName(rng);
+  };
+
+  /* ---- 填一个槽位 ---- */
+  I.fillSlot = function (s, rng, kind, meta, size, cluster) {
+    var SL = ST.cfg.slot;
+    switch (kind) {
+      case 'word': {
+        var cl = null, arr = SL.clusters || [];
+        for (var i = 0; i < arr.length; i++) if (arr[i].key === (meta && meta.cluster)) cl = arr[i];
+        if (!cl) cl = arr[Math.floor(rng.next() * arr.length)];
+        return rng.pick(cl.words || ['专项事务']);
+      }
+      case 'external': {
+        /* 外部协作部门：真实部门名，按玩家所在层级取（同级 80% / 上级对口 20%），
+         * 排除本机关，避免「县财政局找县财政局」。
+         * ④ 用户 m08530：跨部门必须合理——事件带 cluster 时，从 PEERS 里按领域簇
+         * 筛同口部门（工程→住建/发改/交通/自然资源），抽不到才回退全池。 */
+        var pb = (s.post && s.post.band) || 'county';
+        var me = (s.post && s.post.deptName) || '';
+        if (ST.content.pickExternal) return ST.content.pickExternal(rng, pb, me, cluster).name;
+        return '上级对口部门';
+      }
+      case 'dept':
+        /* {dept} 在模板里语义是「协作/对口方」，不是本机关自己。
+         * 改为真实同级/上级部门名（排除本机关）→ 同一模板 × 16 个部门 = 16 种事务（用户 m03320 的核心）
+         * ④ 同样带 cluster 过滤（用户 m08530）。 */
+        if (ST.content.pickExternal) return ST.content.pickExternal(rng, (s.post && s.post.band) || 'county', (s.post && s.post.deptName) || '', cluster).name;
+        return ST.content.pickDept(rng, (s.post && s.post.band) || 'county');
+      case 'subunit': {
+        /* 下属企事业单位（用户 m15062）：城投、自来水、公交这类。
+         * 「下属单位来人盖章」原来只能写死「下属单位一名同志」，现在能落到具体一家。 */
+        return rng.pick(ST.content.names.subunit || ['城投公司', '自来水公司', '公交集团']);
+      }
+      case 'unit': {
+        /* 本机关内部单位（科室/中心/下属事业单位）。
+         * 用户 m12979：机关事务类事项的对象是自己单位的科室，不是外部委办局
+         * —— 「内部资产管理摸底盘」原来配出「到镇司法所实地走一趟」。 */
+        return rng.pick(ST.content.names.unit || ['办公室', '财务科', '资产管理科', '后勤服务中心',
+          '人事科', '信息中心', '督查科', '下属事业单位']);
+      }
+      case 'org':
+        return rng.pick(ST.content.names.corp) || '宏远实业';
+      case 'person':
+        return I.person(s, rng);
+      case 'cadre':
+        return I.person(s, rng);
+      case 'place': {
+        /* 地名一律是玩家自己的辖区（用户 m12812：「邻县的作用是警示自己自查自纠的，
+         * 不是用来给邻县办事的」）。玩家手上的活只能落在自己管的地方。
+         * 事件里出现别的地名只有一种合法情形：当警示参照 —— 用 refplace 槽。 */
+        var pb2 = (s.post && s.post.band) || 'county';
+        var p = s.post || {};
+        var own = pb2 === 'town' ? (p.town || '澄江镇')
+          : pb2 === 'city' ? (p.city || '临水市')
+          : (pb2 === 'province' || pb2 === 'national') ? (p.prov || '岳湾省')
+          : (p.county || '随云县');
+        if (pb2 === 'town' && rng.chance(0.45)) return own + '某村';
+        return own;
+      }
+      case 'refplace': {
+        /* 只作参照：邻县××被通报了、邻市××出了事，我们据此自查自纠。
+         * 永不等于本辖区，也永远不该出现在「你去把这个事办了」的位置上。 */
+        var pb3 = (s.post && s.post.band) || 'county';
+        var p3 = s.post || {};
+        var ownNames = [p3.town, p3.county, p3.city, p3.prov].filter(function (x) { return !!x; });
+        var pool3, prefix3;
+        if (pb3 === 'town' || pb3 === 'county') {
+          pool3 = (ST.content.names.county || []).slice();
+          prefix3 = '邻县';
+        } else if (pb3 === 'city') {
+          pool3 = (ST.content.names.city || []).slice();
+          prefix3 = '邻市';
+        } else {
+          pool3 = (ST.content.names.prov || []).slice();
+          prefix3 = '邻省';
+        }
+        pool3 = pool3.filter(function (n) { return ownNames.indexOf(n) < 0; });
+        return prefix3 + (pool3.length ? rng.pick(pool3) : '河东');
+      }
+      case 'money': {
+        /* 机关事务簇（采购/办公/接待/装备）一律按小额算 */
+        var base = (meta && meta.base) || (cluster === 'office_affairs' ? 'petty' : null);
+        return I.money(s, rng, size, base).text;
+      }
+      case 'days':
+        return I.days(s, rng, size) + '个工作日';
+      case 'date': {
+        /* 3.5.11 date 槽：落在当月或下月的某个自然日（突发与节点都要有日期感） */
+        var dm = (s.date && s.date.m) || 6;
+        var dd = rng.int ? rng.int(1, 28) : (1 + Math.floor(rng.next() * 28));
+        var md = dm + (rng.next() < 0.5 ? 0 : 1);
+        if (md > 12) md -= 12;
+        return md + '月' + dd + '日';
+      }
+      case 'project': {
+        /* 项目名要贴本部门口：教育局不能出现「装备制造项目」（用户 m05689 ②） */
+        var PRJ = {
+          edu: ['新建学校', '学校改扩建', '义务教育薄弱环节改造', '学前教育扩容',
+                '智慧校园', '校园安全提升', '产教融合实训基地'],
+          fin: ['财政专项资金', '预算绩效评价', '政府投资项目'],
+          dev: ['重点建设', '基础设施补短板', '产业园区配套'],
+          pub: ['平安建设', '智慧警务', '基层派出所建设', '道路交通安全']
+        };
+        var pl = PRJ[I.lineOf(s)];
+        if (pl) return rng.pick(pl) + '项目';
+        return (s.chains && s.chains[0] && s.chains[0].name) ||
+               (rng.pick(ST.content.names.sector) || '产业') + '项目';
+      }
+      default:
+        return '';
+    }
+  };
+
+  /* ---- 把 {key} 替换成具体值 ---- */
+  I.render = function (str, vals) {
+    return String(str || '').replace(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g, function (m0, k) {
+      return vals[k] != null ? vals[k] : m0;
+    });
+  };
+
+  /* 日常事件的政绩折算系数。
+   * 口径（用户 m01593）：日常事件主要产生「绩效」，不产生多少「政绩」；
+   * 政绩的主体来自 3.5.17 项目链的阶段性结算（tpl.polFull = true 的模板不折）。
+   * ⚠ 0.004 是 M2 阶段的调平起点（使「一直做好事」到正厅时政绩≈60，对上 Bz 厅级 100），M2-7 接上项目链后按 Bz 重标定。 */
+  /* 日常事件不再给政绩：政绩只来自 3.5.17 项目链阶段结算（用户 m01593/m04928 口径） */
+  I.DAILY_POL = 0;
+
+  /* ---- 合成一个选项的结算 Δ ----
+   * 档位基线（S=1.0）× S × 部门核心度，再套 3.5.4 单次硬上限。
+   * health 在配置里是「耗损量（正数＝扣）」，这里转成 UI 口径的负数。 */
+  I.optDelta = function (s, tier, size, mods, tpl) {
+    /* 联动链专属四档Δ（3.5.17 表逐格给出的数值）：有 chainDelta 就整体取代
+     * 通用基准（数值仍按 ×S 缩放，health 只向下，面板走 d.pan 千分比）。 */
+    var cd = tpl && tpl.chainDelta && tpl.chainDelta[tier];
+    if (cd) {
+      var kk = size;
+      var dc = {
+        rep: (cd.rep || 0) * kk, sub: (cd.sub || 0) * kk, net: (cd.net || 0) * kk,
+        health: -Math.abs((cd.health || 0) * kk),
+        pol: (cd.pol || 0) * size,          /* 链环是正事，不乘日常折算 */
+        risk: cd.risk || 0
+      };
+      if (cd.pan) dc.pan = cd.pan;
+      /* 行为性质（m17568）：链环事件同样标 nature */
+      if (mods && mods.corrupt) dc.nature = 'integrity';
+      else if (mods && mods.overreach) dc.nature = 'style';
+      else dc.nature = 'duty';
+      if (mods && mods.overreach) { dc.risk += 5; if (dc.pol > -1) dc.pol = -1; }
+      var Gc = (ST.cfg.settle && ST.cfg.settle.guard) || {};
+      var atc = s.attrs || {};
+      if (atc.health + dc.health < (Gc.healthMin || 10)) dc.health = (Gc.healthMin || 10) - atc.health;
+      ['rep', 'sub', 'net'].forEach(function (k2) {
+        if (atc[k2] + dc[k2] < (Gc.attrMin || 5)) dc[k2] = (Gc.attrMin || 5) - atc[k2];
+        dc[k2] = Math.round(dc[k2] * 10) / 10;
+      });
+      dc.pol = Math.round(dc.pol * 100) / 100;
+      dc.risk = Math.round(dc.risk * 10) / 10;
+      return dc;
+    }
+    var SE = ST.cfg.settle, A = SE.attrDelta[tier] || SE.attrDelta.pass;
+    var k = size * I.coreCoef(s), CAP = SE.attrCap || {}, d = {};
+    d.rep = A.rep * k;
+    d.sub = A.sub * k;
+    d.net = A.net * k;
+    d.health = -Math.abs(A.health * k);
+    /* 政绩不乘 panelCoef（见 b25）；日常事件再乘折算系数 */
+    d.pol = A.pol * size * (tpl && tpl.polFull ? 1 : I.DAILY_POL);
+    d.risk = A.risk * Math.max(0.6, size);
+
+    /* 行为性质标记（m17568 定档算式）：涉腐→廉政类、越权→作风类、常规事件风险→勤职类 */
+    if (mods && mods.corrupt) d.nature = 'integrity';
+    else if (mods && mods.overreach) d.nature = 'style';
+    else d.nature = 'duty';
+
+    /* 规则位覆盖（3.5.14 结算四步的第四步） */
+    if (mods && mods.overreach) { d.risk += 5; if (d.pol > -1) d.pol = -1; }
+    if (mods && mods.corrupt) {
+      d.net += 2;
+      d.risk += 12;
+      /* 3.1 / 3.5.2：接了这一档，钱就留在手里（金额按职级与事件大小给） */
+      if (ST.svc.asset && ST.svc.asset.corruptWan) d.illegal = ST.svc.asset.corruptWan(s, size);
+    }
+    /* m15065 围猎中间态（先收后退/小额多次/代收挂靠/违规请托/热点拖延）：
+     * 当时不爆——当场只留低风险，挂进 s.trapLedger，由引擎逐年扫描翻旧账。 */
+    if (mods && mods.ledger) {
+      var lg = mods.ledger;
+      if (mods.corrupt) d.risk -= 12 - (typeof lg.riskNow === 'number' ? lg.riskNow : 3);
+      else d.risk += (typeof lg.riskNow === 'number' ? lg.riskNow : 2);
+      d.ledger = { kind: lg.kind || 'hidden', coef: typeof lg.coef === 'number' ? lg.coef : 1, note: lg.note || '' };
+    }
+
+    /* 3.5.4 单次硬上限 + 保护线 */
+    var capOf = function (key, v) {
+      var lim = CAP[key];
+      if (typeof lim === 'number') v = Math.max(-lim, Math.min(lim, v));
+      return v;
+    };
+    d.rep = capOf('rep', d.rep);
+    d.sub = capOf('sub', d.sub);
+    d.net = capOf('net', d.net);
+    d.health = Math.max(-(typeof CAP.health === 'number' ? CAP.health : 3), Math.min(0, d.health));
+    var G = SE.guard || {};
+    var attrs = s.attrs || {};
+    if (attrs.health + d.health < (G.healthMin || 10)) d.health = (G.healthMin || 10) - attrs.health;
+    ['rep', 'sub', 'net'].forEach(function (kk) {
+      if (attrs[kk] + d[kk] < (G.attrMin || 5)) d[kk] = (G.attrMin || 5) - attrs[kk];
+    });
+    /* 收敛小数，避免 1.7999999 这种 */
+    ['rep', 'sub', 'net', 'health'].forEach(function (kk) {
+      d[kk] = Math.round(d[kk] * 10) / 10;
+    });
+    /* 内务事件：不产生政绩，面板也只在 apply 里按 15% 计 */
+    if (tpl && tpl.scope === 'internal') { d.pol = 0; d.internal = true; }
+    d.pol = Math.round(d.pol * 100) / 100;
+    d.risk = Math.round(d.risk * 10) / 10;
+    return d;
+  };
+
+  /* ---- 维度收敛：把模板里写的上级层级词改成本级的上级（用户 m07406②）----
+   * 乡镇的直接上级是县，不是市；模板写「市里」是模板作者按县/市级写的，
+   * 实例化时按本级改掉，避免「镇政府科员收到市里下达的事务」这种越级语料。 */
+  I.bandFix = function (text, band) {
+    if (!text) return text;
+    var rules = {
+      town: [['市里', '县里'], ['市级', '县级'], ['全市', '全县'], ['各县', '各乡'], ['市督查', '县督查'], ['市政府', '县政府'], ['市里要', '县里要']],
+      county: [['省里', '市里'], ['省级', '市级'], ['全省', '全市'], ['各省', '各县'], ['省政府', '市政府'], ['省里要', '市里要']],
+      city: [['部委', '省里'], ['国家', '省里']]
+    }[band];
+    if (!rules) return text;
+    var out = String(text);
+    rules.forEach(function (r) { if (out.indexOf(r[0]) >= 0) out = out.split(r[0]).join(r[1]); });
+    return out;
+  };
+  I.bandOf = function (s) { return (s && s.post && s.post.band) || 'county'; };
+
+  /* ---- 主函数：模板 + 局面 + uid → 实例 ----
+   * uid 由调用方给（形如 't7'），同 uid 必得同实例。 */
+  I.build = function (tpl, s, uid) {
+    var rng = ST.svc.rng.at(s.seed, 'fill:' + uid);
+    var size = tpl.size || 1.0;
+    var slots = tpl.slots || {};
+    var vals = {}, k;
+    var band = I.bandOf(s);
+
+    for (k in slots) if (Object.prototype.hasOwnProperty.call(slots, k)) {
+      var meta = slots[k] || {};
+      if (meta.kind === 'word' && !meta.cluster) meta = { kind: 'word', cluster: tpl.cluster };
+      vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster);
+    }
+
+    var inst = {
+      uid: uid,
+      tplId: tpl.id,
+      line: tpl.line,
+      role: I.roleOf(s),
+      phase: tpl.phase,
+      size: size,
+      cluster: tpl.cluster,
+      source: tpl.source || 'bureau',
+      decay: !!tpl.decay,
+      key: !!tpl.key,
+      flags: tpl.flags || {},
+      title: I.bandFix(I.render(tpl.title, vals), band),
+      body: I.bandFix(I.render(tpl.body, vals), band),
+      tags: [tpl.cluster],
+      values: vals,
+      opts: (tpl.opts || []).map(function (o) {
+        return {
+          tier: o.tier,
+          text: I.bandFix(I.render(o.text, vals), band),
+          mods: o.mods || {},
+          d: I.optDelta(s, o.tier, size, o.mods, tpl)
+        };
+      })
+    };
+    inst.bodyFull = inst.title + '｜' + inst.body;
+    return inst;
+  };
+
+  /* ---- 只填槽、不渲染文本：补池算指纹用（性能）----
+   * 与 build 同一 rng 流（'fill:'+uid）、同一 fillSlot 序列，
+   * 故返回的 vals 与 build 里 inst.values 完全一致——指纹不能有任何歧义。 */
+  I.slotVals = function (tpl, s, uid) {
+    var rng = ST.svc.rng.at(s.seed, 'fill:' + uid);
+    var size = tpl.size || 1.0;
+    var slots = tpl.slots || {};
+    var vals = {}, k;
+    for (k in slots) if (Object.prototype.hasOwnProperty.call(slots, k)) {
+      var meta = slots[k] || {};
+      if (meta.kind === 'word' && !meta.cluster) meta = { kind: 'word', cluster: tpl.cluster };
+      vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster);
+    }
+    return vals;
+  };
+
+  /* ---- 批量：给一批模板分配 uid 并实例化 ---- */
+  I.buildMany = function (tpls, s, uidPrefix) {
+    return tpls.map(function (t, i) {
+      return I.build(t, s, (uidPrefix || 'i') + i);
+    });
+  };
+
+  ST.svc = ST.svc || {};
+  ST.svc.inst = I;
+
+})(typeof window !== 'undefined'
+   ? (window.ST = window.ST || {})
+   : (global.ST = global.ST || {}));

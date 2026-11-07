@@ -1,0 +1,699 @@
+/* ============================================================================
+ * L3-runtime / engine.js —— 时钟推进（M0 最小版）
+ * ----------------------------------------------------------------------------
+ * 职责边界（DEV-PLAN §8）：本层只负责「什么时候该发生什么」，
+ * 具体算数值交给 L2-services，渲染交给 L4-view。
+ *
+ * M0 已实现：开局、月推进、年结（占位）、到龄退休结束。
+ * M1 接入：绩效结算、晋升判定；M2 接入：事件池与项目链。
+ * 每个扩展点都留了 `// [M1]` `// [M2]` 标记，避免后面改乱。
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  var R = ST.rt = ST.rt || {};
+  var E = R.engine = {};
+
+  function cfg() { return ST.cfg; }
+
+  /* ---------------- 开局 ---------------- */
+  E.newRun = function (seed, opt) {
+    opt = opt || {};
+    var M = ST.model, name;
+
+    if (!seed && seed !== 0) seed = (Date.now() & 0x7fffffff) >>> 0;
+    seed = seed >>> 0;
+
+    var s = M.create(seed, opt);
+
+    /* 联动链（M2-x）：已推进到哪一环 { nodeId: {tier, at, linkId} }，随存档走 */
+    s.linkState = s.linkState || {};
+
+    /* 随机子流：世界（人名/地名）与它绑定，保证同 seed 同名同地 */
+    s.rng = {};
+    var rw = ST.svc.rng.stream(s, 'world');
+    s.name = name = ST.content.personName(rw);
+    if (ST.svc.postpath) ST.svc.postpath.init(s, ST.svc.rng.stream(s, 'world2'));
+    /* 2.2 入职分配：四层岗位池 + 上手度加权；玩家可重摇至多 5 次 */
+    if (ST.svc.entry) {
+      ST.svc.entry.roll(s, ST.svc.rng.stream(s, 'entry'));
+    } else {
+      s.post.place = '岳湾省·随云县';
+      s.post.deptName = '县人民政府办公室';
+      s.post.title = cfg().ranks.byLv(s.lv).name;
+    }
+
+    /* 初始四项属性轻微随机（政绩从 0 起算，其余按 3.1 给出的人物属性区间） */
+    s.attrs.rep = 55 + ST.svc.rng.stream(s, 'world').int(11);   // 55~65
+    s.attrs.sub = 55 + ST.svc.rng.stream(s, 'world').int(11);
+    s.attrs.net = 25 + ST.svc.rng.stream(s, 'world').int(11);
+    s.attrs.health = 90;
+
+    /* 薪酬：入职时按单位层级锚定月薪基数、抽地区经济档（4.3）。
+     * 用户 m20265：`entry.roll` 已用 'pay' 流算过一次，这里若再算会把岗位与薪资/收支
+     * 拧成两套随机（重摇后更明显），所以只在还没算过时兜底。 */
+    if (ST.svc.salary && !(s.pay && s.pay.base)) {
+      ST.svc.salary.init(s, ST.svc.rng.stream(s, 'world'));
+    }
+
+    /* A5 两轴（3.4.6 P0175）：风味轴 + 发展档成因轴，与地名同源、同种子可复现 */
+    if (ST.svc.worldaxis) {
+      s.worldAxis = ST.svc.worldaxis.derive(seed, (s.post && s.post.band) || 'county',
+        (s.pay && s.pay.region) || 'T2');
+    }
+
+    /* 3.1.3 关键人物（P0074/P0078）：开局按种子流建 3~5 名具名关系人 */
+    if (ST.svc.people) ST.svc.people.init(s);
+
+    /* 面板初值：按层级取 initByLevel 区间内的随机点（M1 再乘 panelCoef） */
+    initPanels(s);
+    if (ST.svc.panel) ST.svc.panel.snapshot(s);
+
+    /* M1：岗位类型与年度累加器 */
+    s.post.kind = postKindFor(s, 0);
+    settleExec(s);
+    s.post.core = pickCore(s);
+    s.lvYears = 0;
+    s.stayFix = 0;
+    s.lastPromoMonth = 0;
+    s.lastMoveMonth = 0;
+    ST.svc.perf.resetYear(s);
+
+    /* 本月的 6 件事 */
+    refreshEvents(s);
+
+    return s;
+  };
+
+  /* 9 格政府面板初值。层级 → 区间；无区间时退回 init。
+   * 一致性口径（用户 m05026）：GDP 为锚 → 财政收入按 gdpShare 推得并夹到本级区间 →
+   * 债务余额按 debtToBudget 推得并夹到本级区间，避免各格独立取样出现
+   * 「GDP 100 亿、财政收入 40 亿、债务 0.5 亿」这类互相矛盾的组合。 */
+  function initPanels(s) {
+    var P = cfg().panel;
+    if (!P || !P.panels) return;
+    var band = (s.post && s.post.band) || 'county';
+    var rp = ST.svc.rng.stream(s, 'panel');
+
+    function pick(p) {
+      var r = p.initByLevel && p.initByLevel[band];
+      if (r && r.length === 2) return r[0] + rp.next() * (r[1] - r[0]);
+      return typeof p.init === 'number' ? p.init : 60;
+    }
+    function clampTo(p, v) {
+      var r = p.initByLevel && p.initByLevel[band];
+      if (r && r.length === 2) {
+        if (v < r[0]) v = r[0];
+        if (v > r[1]) v = r[1];
+      }
+      if (typeof p.max === 'number' && v > p.max) v = p.max;
+      if (typeof p.min === 'number' && v < p.min) v = p.min;
+      return Math.round(v * 100) / 100;
+    }
+    function byKey(k) {
+      for (var i = 0; i < P.panels.length; i++) if (P.panels[i].key === k) return P.panels[i];
+      return null;
+    }
+
+    var gdpP = byKey('gdp'), budgetP = byKey('budget'), debtP = byKey('debt');
+    var gdpV = (typeof s.panels.gdp === 'number') ? s.panels.gdp : pick(gdpP);
+
+    P.panels.forEach(function (p) {
+      if (typeof s.panels[p.key] === 'number') return;   // 已有值（读档/调试）不覆盖
+      var v;
+      if (p.key === 'gdp') {
+        v = gdpV;
+      } else if (p.key === 'budget' && (p.gdpShare || p.gdpShareByBand)) {
+        var sh = (p.gdpShareByBand && p.gdpShareByBand[band]) || p.gdpShare || [0.06, 0.12];
+        v = gdpV * (sh[0] + rp.next() * (sh[1] - sh[0]));
+      } else if (p.key === 'debt' && p.debtToBudget && typeof s.panels.budget === 'number') {
+        v = s.panels.budget * (p.debtToBudget[0] + rp.next() * (p.debtToBudget[1] - p.debtToBudget[0]));
+      } else {
+        v = pick(p);
+      }
+      s.panels[p.key] = clampTo(p, v);
+    });
+  }
+
+  /* 换层级/换辖区后重算面板初值（3.4.3：初值＝本级基准）。
+   * force=true 时清空旧值重取；否则沿用 initPanels 的「已有值不覆盖」。 */
+  E.reinitPanels = function (s, force) {
+    if (force && s.panels) {
+      Object.keys(s.panels).forEach(function (k) { delete s.panels[k]; });
+    }
+    initPanels(s);
+    if (ST.svc.panel && ST.svc.panel.snapshot) ST.svc.panel.snapshot(s);
+    return s.panels;
+  };
+
+  /* ---------------- 时间标签 ---------------- */
+  E.monthLabel = function (s) { return '第 ' + s.date.y + ' 年 ' + s.date.m + ' 月'; };
+  E.yearLabel = function (s) { return '第 ' + s.date.y + ' 年'; };
+
+  /* 动态计算年限：废弃 lvYears/postYears 计数器，改用总月数差值 (m01670) */
+  E.getTenure = function (s, type) {
+    var totalMonths = s.stats.months || 0;
+    if (type === 'rank') {
+      /* 级别年限：当前总月数 - 上次晋升时的总月数 */
+      var lastPromo = s.lastPromoMonth || 0;
+      return Math.floor((totalMonths - lastPromo) / 12);
+    }
+    if (type === 'post') {
+      /* 岗位年限：当前总月数 - 上次变岗时的总月数 */
+      var lastMove = s.lastMoveMonth || 0;
+      return Math.floor((totalMonths - lastMove) / 12);
+    }
+    return 0;
+  };
+
+  /* 年限锚点归零（用户 m02945 口径）：
+   *   rank = 晋升/降级（层级发生变化）→ 层级年限与岗位年限同时归零；
+   *   post = 同级重用/轮岗/换岗（层级不变）→ 只归零岗位年限，层级年限照算。
+   * 唯一的真相是 stats.months 这条总月数轴，计数器 lvYears/postYears 只是兼容旧读数。 */
+  E.stampTenure = function (s, kind) {
+    var now = s.stats.months || 0;
+    if (kind === 'rank') {
+      s.lastPromoMonth = now;
+      s.lastMoveMonth = now;
+      s.lvYears = 0;
+      s.postYears = 0;
+    } else {
+      s.lastMoveMonth = now;
+      s.postYears = 0;
+    }
+  };
+  /* 年限余月：显示「X 年 Y 月」。之前用 stats.months % 12 是总月数取模，会
+   * 出现「层级 1 年 7 月」这种把全生涯月份算进来的错读数（用户 m02945）。 */
+  E.tenureMonths = function (s, type) {
+    var total = s.stats.months || 0;
+    var base = (type === 'rank') ? (s.lastPromoMonth || 0) : (s.lastMoveMonth || 0);
+    return Math.max(0, total - base) % 12;
+  };
+
+  /* 当前职级的退休年龄 */
+  E.retireAge = function (s) {
+    var r = cfg().ranks.byLv(s.lv);
+    return r ? r.retireAge : 60;
+  };
+  E.preRetireAge = function (s) {
+    var r = cfg().ranks.byLv(s.lv);
+    return r ? r.preRetire : 59;
+  };
+
+  /* 距退休还有几年（用于简报） */
+  E.yearsToRetire = function (s) { return Math.max(0, E.retireAge(s) - s.age); };
+
+  /* ---------------- 月推进 ---------------- */
+  E.nextMonth = function (s) {
+    var log = [];
+    if (s.over) return { state: s, log: log, yearEnd: null, over: s.over };
+
+    s.date.m++;
+    s.stats.months++;
+    var newYear = false;
+    if (s.date.m > 12) { s.date.m = 1; s.date.y++; s.age++; newYear = true; }
+
+    /* 派生面板（收入/地价/人口/举债成本）按当月 GDP 与债务率重算 */
+    if (ST.svc.panel) ST.svc.panel.derive(s);
+
+    /* 在建项目的月度财政影响：建设期出钱、建成后才回流（3.5.17） */
+    if (ST.svc.project && ST.svc.project.monthFinance) ST.svc.project.monthFinance(s);
+
+    // [M2] 月初：补投放事件、插入项目链节点
+    // [M1] 月初：属性月度回归、绩效累计
+
+    /* 每月发薪（4.3）*/
+    if (ST.svc.salary && !s.over) ST.svc.salary.payMonth(s);
+
+    /* 发完薪先还月供（用户 m13901：贷款买房买车）*/
+    if (ST.svc.asset && ST.svc.asset.payMonth && !s.over) ST.svc.asset.payMonth(s, log);
+
+    /* 再扣生活开支（用户 m14808：日常、养孩子都是成本）。
+     * 放在月供之后：房贷车贷是硬约束，日子过不下去才是弹性项。 */
+    if (ST.svc.expense && ST.svc.expense.payMonth && !s.over) ST.svc.expense.payMonth(s, log);
+
+    /* 到龄退休：到达本级退休年龄仍未晋升 → 本局结束（3.2） */
+    if (s.age >= E.retireAge(s)) {
+      s.over = { y: s.date.y, m: s.date.m, reason: 'retire', ending: null };
+      s.over.ending = E.endingFor(s);
+      log.push('到达本级退休年龄 ' + E.retireAge(s) + ' 岁，本局结束。');
+    }
+
+    /* m15059 人事双窗口：7 月窗在这里跑（1 月窗随 yearEnd 的 personnelWindow） */
+    var pw7 = null;
+    if (!s.over) {
+      var WM = (cfg().move && cfg().move.windows && cfg().move.windows.months) || [1, 7];
+      if (s.date.m === WM[1]) {
+        pw7 = E.personnelWindow(s, false);   /* 7 月窗：只按当前年限发起规则，不计数 */
+        log = log.concat(pw7.log);
+      }
+    }
+
+    /* [M1] 跨年：结上一年的绩效 → 试晋升 */
+    var ye = null;
+    if (newYear && !s.over) {
+      ye = E.yearEnd(s);
+      log = log.concat(ye.log);
+    }
+
+    /* [M2] 新月份：重新投放 6 件事 */
+    if (!s.over) refreshEvents(s);
+
+    return { state: s, log: log, yearEnd: ye, over: s.over };
+  };
+
+  /* ============================ M1：年度结算 ============================ */
+
+  /* 岗位类型抽样：职级决定可能落在哪些岗位上（角色位由它决定） */
+  function postKindFor(s, lv) {
+    var rng = ST.svc.rng.stream(s, 'post');
+    var r = rng.next();
+    var k = rawKind(lv, r);
+    /* 常务副职的层级门槛（用户 m08530 补充设定）：市局/县局没有常务副局长，
+     * 乡镇政府与乡镇派出所也没有常务副职，委员会工作部门市级起设。 */
+    if (k === 'exec' && ST.svc.postpath && ST.svc.postpath.canExec) {
+      if (!ST.svc.postpath.canExec((s.post && s.post.band) || 'county', 'gov', lv)) k = 'deputy';
+    }
+    return k;
+  }
+
+  function rawKind(lv, r) {
+    if (lv <= 0) return 'staff';
+    if (lv === 1) return 'clerk';
+    if (lv <= 3) return r < 0.70 ? 'deputy' : 'clerk';
+    if (lv <= 5) {
+      if (r < 0.50) return 'chief';
+      if (r < 0.70) return 'exec';
+      if (r < 0.90) return 'deputy';
+      return 'chair';
+    }
+    if (r < 0.40) return 'chair';
+    if (r < 0.70) return 'chief';
+    if (r < 0.90) return 'exec';
+    return 'deputy';
+  }
+
+  /* 把 post.kind 的「常务」身份落到头衔上（常务副县长 / 常务副厅长），
+   * 层级不支持时由 PP.fixExec 自动退回普通副职。 */
+  function settleExec(s) {
+    if (ST.svc.postpath && ST.svc.postpath.fixExec) ST.svc.postpath.fixExec(s);
+  }
+
+  /* 部门核心度抽样（核心/重要/一般/二线） */
+  function pickCore(s) {
+    var r = ST.svc.rng.stream(s, 'post').next();
+    if (r < 0.25) return 1.00;
+    if (r < 0.60) return 0.70;
+    if (r < 0.88) return 0.45;
+    return 0.20;
+  }
+
+  /* 围猎挂账（m15065）：先收后退/小额多次/代收挂靠/违规请托这类中间态
+   * 当场只留痕；每年年末扫一次台账，年限越久越容易被翻出来，六年未爆视为平息。 */
+  E.trapScan = function (s, log) {
+    var L = s.trapLedger;
+    if (!L || !L.length) return;
+    var rng = ST.svc.rng.stream(s, 'trap');
+    var keep = [];
+    L.forEach(function (e) {
+      e.age = (e.age || 0) + 1;
+      var p = Math.min(0.55, 0.12 * (e.coef || 1) * e.age);
+      if (rng.next() < p) {
+        var rr = e.kind === 'favor' ? 8 : (e.kind === 'proxy' ? 16 : 14);
+        s.reviewRisk = Math.max(0, Math.min(100, (s.reviewRisk || 0) + rr));
+        ST.model.addAttr(s, 'rep', e.kind === 'favor' ? -6 : -5);
+        var take = 0;
+        if (e.wan > 0 && s.asset) {
+          take = Math.min(s.asset.illegal || 0, e.wan);
+          if (take > 0) ST.svc.asset.addIllegal(s, -take, '追缴（围猎旧账）');
+        }
+        log.push('围猎旧账被翻出（' + (e.note || '') + '）：审查风险 +' + rr +
+          (take ? '，违规所得被追缴' : ''));
+      } else if (e.age < 6) keep.push(e);
+    });
+    s.trapLedger = keep;
+  };
+
+  /* 年终：绩效 → 晋升判定 → 落点分配（五路） */
+  E.yearEnd = function (s) {
+    var log = [];
+
+    /* ① 处分解除（5.3）：期满自动解除，记录永久留存；风险先做自然衰减 */
+    if (ST.svc.punish) {
+      ST.svc.punish.decayRisk(s, 10);
+    if (ST.svc.family) ST.svc.family.yearEnd(s, log);
+      /* 财产来源说明（3.1）：身家与累计合法收入对不上，就得写清楚 */
+      if (ST.svc.asset) {
+        var _as = ST.svc.asset.yearEnd(s, log);
+        if (_as) s.assetYear = _as;
+      }
+      ST.svc.punish.releaseDue(s).forEach(function (p) {
+        log.push('处分期满解除：' + p.name + '（记录留存）');
+      });
+      /* ② 审查风险触发处分（5.5 定档算式：立案掷骰证据坐实 + 确定性定档）
+       * 关联关键人物：落马支线牵连（m17593） */
+      var pr0 = ST.svc.punish.fromReview(s);
+      if (pr0) {
+        log.push('受到处分：' + pr0.name + (pr0.demoted ? '，同时降一级' : '') +
+          (pr0.relNote ? '。' + pr0.relNote : ''));
+      }
+      if (s.over) { ST.svc.perf.resetYear(s); return { perf: null, promote: null, promoted: false, log: log }; }
+    }
+
+    /* ③ 绩效结算 + 处分当年封顶（5.1）*/
+    var r = ST.svc.perf.yearScore(s);
+    if (ST.svc.punish) {
+      var cap = ST.svc.punish.perfCapScore(s);
+      if (cap != null && r.score > cap) {
+        log.push('处分当年绩效封顶：' + r.score + ' → ' + cap);
+        r.score = cap; r.band = ST.svc.perf.band(cap);
+      }
+    }
+    s.perf = { year: s.date.y - 1, score: r.score, band: r.band };
+
+    /* A7（4.4）不合格分级处理：先分原因——
+     *   ① 处分所致：绩效被封顶压到不合格，处分期与降级已在处分程序（5.1/5.3）内执行，不重复降级；
+     *   ② 能力问题（当年无新处分）：一律不涨薪（salary.badYear 已覆盖）、暂缓晋升（tryPromote 已拦截）；
+     *      领导职务 → 降级一级（move.js perfDemote）；非领导职务无级可降 → 培训／转岗（换部门、岗位年限清零）。 */
+    if (r.band === 'fail') {
+      var punishedYear = (s.punish || []).some(function (p) { return p.y === s.date.y - 1; });
+      if (punishedYear) {
+        log.push('绩效不合格（处分所致）：处分措施已执行，不重复降级（4.4）');
+      } else {
+        var kindNow = (s.post && s.post.kind) || 'staff';
+        var isLeader = ['chief', 'exec', 'deputy'].indexOf(kindNow) >= 0;
+        if (isLeader && s.lv > 0) {
+          s.lv -= 1;
+          E.stampTenure(s, 'rank');
+          delete s._guizhangBoost;
+          delete s.post.guizhang;
+          if (ST.cfg.ranks.byLv) s.post.title = ST.cfg.ranks.byLv(s.lv).name;
+          if (ST.svc.postpath) ST.svc.postpath.refresh(s, false);
+          log.push('绩效不合格（能力问题）：领导职务降一级 → ' + (ST.cfg.ranks.byLv(s.lv) ? ST.cfg.ranks.byLv(s.lv).name : '') + '（4.4）');
+          pushDoc(s, { kind: '降级', title: '绩效降级', summary: '领导职务当年绩效不合格且属能力问题，降一级' });
+        } else {
+          var od2 = s.post.deptName;
+          s.post.deptName = ST.content.pickDept ? ST.content.pickDept(ST.svc.rng.stream(s, 'a7transfer'), (s.post.band || 'county'), od2) : od2;
+          /* 部门全称（m20348）：市市场监督管理局 → 随云市市场监督管理局 */
+          if (ST.svc.postpath && ST.svc.postpath.deptFull) s.post.deptName = ST.svc.postpath.deptFull(s, s.post.deptName, s.post.band);
+          s.postYears = 0;
+          if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
+          log.push('绩效不合格（能力问题）：培训／转岗 → ' + s.post.deptName + '（岗位年限清零，4.4）');
+          pushDoc(s, { kind: '平调', title: '培训转岗', summary: '当年绩效不合格，平级转岗培养（职级不变）' });
+        }
+      }
+    }
+
+    /* 围猎挂账（m15065）：先收后退/小额多次/代收挂靠/违规请托这类中间态，
+     * 当场不爆、由这里一年一扫，年限越久越容易被翻出来。 */
+    E.trapScan(s, log);
+
+    /* ④ 上级发起人事窗口（1 月窗，用户 m15059；7 月窗在 nextMonth 里跑）：
+     *    只按公式出结果、不做考察过程——晋升考察 / 平级重用 / 平级轮岗。
+     *    与玩家自主申请（app.js openPromote）并行存在；不受「一年一请」的限制。 */
+    var pw = E.personnelWindow(s);
+    var pr = pw.pr, promoted = pw.promoted;
+    log = log.concat(pw.log);
+
+    /* 3.1.3 关键人物·年度自然变动（P0078）：每年至多一次，换岗同年不重复掷 */
+    if (ST.svc.people && s.date.y !== s.lastPeopleYear) {
+      ST.svc.people.tick(s);
+      s.people.forEach(function (p) {
+        if (p.fallen && p.fallenYear === s.date.y) {
+          log.push('你共事过的' + p.name + '（' + (p.post || p.label) + '，' + p.label + '）被查，相关事宜等你表态');
+        }
+      });
+    }
+
+    /* ④ 年末薪酬：上一年年终补贴到账 + 次年加成生效（4.3「次年 1 月执行」）*/
+    if (ST.svc.salary) {
+      var sa = ST.svc.salary.newYear(s);
+      if (sa.subsidy) log.push('年终补贴 +' + sa.subsidy + ' 元');
+      if (sa.frozen) log.push('当年不涨薪（绩效不合格或处分期内）');
+    }
+
+
+    ST.svc.perf.resetYear(s);
+    return { perf: r, promote: pr, promoted: promoted, log: log };
+  };
+
+  /* ============================ 人事双窗口（用户 m15059）============================
+   * 每年两个窗口：1 月窗由 yearEnd 调这里，7 月窗由 nextMonth 调这里。
+   * 只按公式出结果、不做考察过程：
+   *   ① tryPromote（层级年限+职位年限+冻结期+政绩门槛+退休截断都在里面）→ 晋升候选池；
+   *   ② 未晋升：职位年限满足（windows.reusePostYears）且绩效良好以上 → 平级重用；
+   *   ③ 到任期：绩效合格以上 → 平级轮岗；不合格 → 边缘化平调（承接原 decideMove 口径）。
+   * 股长（m15059）：主任科员年限久未晋升且绩效合格以上 → 部门自任股长，职级不变。
+   * 口径说明：postYears/lvYears 的无条件 +1 只在 1 月窗做（countYears=true，
+   * 日历年口径，与原 yearEnd 一致）；7 月窗只按当前年限发起平级/晋升规则，不再计数。
+   * 有 pendingOffer（待择岗）时本窗不发起新调整，但 1 月窗的年限照常累加。 */
+  E.personnelWindow = function (s, countYears) {
+    var log = [];
+    if (s.pendingOffer) {
+      if (countYears) { s.postYears = (s.postYears || 0) + 1; s.lvYears = (s.lvYears || 0) + 1; }
+      return { log: ['人事窗口：待择岗未定，本轮不再发起新的调整'], promoted: false, pr: null };
+    }
+
+    /* ① 晋升考察（+1 之前判，与原 yearEnd 同口径：年中自主申请成功的那一年自然落选） */
+    var pr = ST.svc.promote.tryPromote(s);
+    var promoted = !!(pr.called && pr.ok);
+    if (!pr.called) {
+      log.push('上级发起考核：' + (pr.reason || '本年未列入考核范围'));
+    } else {
+      var _R = cfg().ranks.byLv(s.lv + 1);
+      log.push('上级发起考核：综合评价 S=' + pr.info.S.toFixed(2) + '，' +
+        _R.name + '晋升机会 p=' + (pr.info.p * 100).toFixed(0) + '%');
+      if (promoted) log.push('考核通过，予以提拔：晋升' + _R.name + '——待择岗');
+      else log.push('考核未通过（未获提拔）');
+    }
+
+    /* 无论升不升，岗位任职年数都 +1（仅 1 月窗：6.2 任期届满按同一岗位连续任职算） */
+    if (countYears) s.postYears = (s.postYears || 0) + 1;
+
+    if (promoted) {
+      /* 6.5：晋升不是直接落定，而是「推 6 岗、择 1」——这里只生成候选池，
+       * 真正生效在玩家选岗之后（ST.svc.offers.apply）。
+       * m16562③：明升暗降两个特例场景——临退休前晋升 / 健康差无力承担核心职责，
+       * 候选池改推 2 闲职（职级照升、落点闲职）；临退休仍无法晋升者由下方
+       * 晋升未成分支平调闲职。 */
+      var RP = cfg().move.retirePlacing || {};
+      var E2 = ST.rt.engine;
+      var retireAt = (E2 && E2.retireAge) ? E2.retireAge(s) : 60;
+      var nearRetire = (s.age + 1) >= (retireAt - (RP.nearRetireAgeGap != null ? RP.nearRetireAgeGap : 2));
+      var weakHealth = RP.weakHealth && (s.attrs.health || 0) < RP.weakHealth &&
+        (s.post.core || 0) > 0.4;
+      if (nearRetire || weakHealth) {
+        var why = nearRetire ? '临近退休' : '健康欠佳';
+        if (ST.svc.offers && ST.svc.offers.makePending(s, 'idle')) {
+          /* 职级照升（明升），岗位在闲职池（暗降）；真正落定在 offers.apply */
+        } else {
+          s.lv += 1; s.stayFix = 0;
+          if (E2 && E2.stampTenure) E2.stampTenure(s, 'rank');
+          else { s.lvYears = 0; s.postYears = 0; }
+          s.post.core = 0.20; s.post.circle = 0;
+          if (ST.svc.postpath) { ST.svc.postpath.reband(s, ST.svc.rng.stream(s, 'reband'), false); ST.svc.postpath.refresh(s, false); }
+          s.post.title = ST.svc.postpath ? ST.svc.postpath.titleOf(s) : cfg().ranks.byLv(s.lv).name;
+          s.post.base = s.post.title;
+          settleExec(s);
+          if (ST.svc.salary) ST.svc.salary.markPostChange(s, 'promote');
+        }
+        s._nearRetirePlacing = why;
+        log.push('晋升（' + why + '）→ 明升暗降安置，待择岗（闲职）');
+        pushDoc(s, { kind: '晋升', title: '明升暗降', summary: '职级升，落点闲职（' + why + '）' });
+        return { log: log, promoted: true, pr: pr };
+      }
+      if (ST.svc.offers) {
+        ST.svc.offers.makePending(s, 'promote');
+      } else {
+        /* 兜底：没有 offers 服务时退回直接升 */
+        s.lv += 1; s.stayFix = 0; E.stampTenure(s, 'rank');
+        s.post.kind = postKindFor(s, s.lv);
+        s.post.core = pickCore(s);
+        s.post.circle = ['staff', 'clerk'].indexOf(s.post.kind) >= 0 ? 0 : 0.50;
+        if (ST.svc.postpath) { ST.svc.postpath.reband(s, ST.svc.rng.stream(s, 'reband'), false); ST.svc.postpath.refresh(s, false); }
+        s.post.title = ST.svc.postpath ? ST.svc.postpath.titleOf(s) : cfg().ranks.byLv(s.lv).name;
+        s.post.base = s.post.title;
+        settleExec(s);
+        if (ST.svc.salary) ST.svc.salary.markPostChange(s, 'promote');
+      }
+      return { log: log, promoted: true, pr: pr };
+    }
+
+    if (countYears) { s.lvYears += 1; ST.svc.promote.bumpStay(s, false); }
+
+    /* 股长（m15059）：年限久未晋升 → 部门自任内设股长（职级不变）；换岗时随 post 清掉 */
+    var G = cfg().move.guizhang;
+    if (G && s.lv === G.lv && (s.lvYears || 0) >= G.minLvYears && !s.post.guizhang &&
+        ((s.perf && s.perf.band) || 'fail') !== 'fail' &&
+        !(ST.svc.punish && ST.svc.punish.frozen(s))) {
+      var sec = (s.post.org && s.post.org.mid) || '办公室';
+      s.post.guizhang = sec;
+      /* m16562③：股长是「虚线性质的领导」——级别仍是主任科员，但担任后
+       * 职位含量（post.core）与晋升概率小幅提升（promote.js 里乘 1.10）。 */
+      s.post.core = Math.min(0.50, +( (s.post.core || 0.30) + 0.10 ).toFixed(2));
+      s._guizhangBoost = true;
+      pushDoc(s, { kind: '任命', title: '任' + sec + '股长',
+        summary: '本部门自行任命：' + sec + '股长（虚线领导，主任科员职级不变，职位含量提升）' });
+      log.push('主任科员任职已满 ' + s.lvYears + ' 年未晋升 → 任' + sec + '股长（部门自任，职级不变，pv +10%）');
+    }
+
+    /* m16562③：临退休无法晋升者 → 平调闲职部门（职级不变、只换闲职；
+     * 必须在平级三规则之前判，否则会被 flatRules 的 reuse/rotate 抢先走掉） */
+    var RP0 = cfg().move.retirePlacing || {};
+    if (RP0.nearRetireUnpromoted && ST.svc.offers) {
+      var ret0 = E.retireAge(s);
+      if ((s.age + 1) >= (ret0 - (RP0.nearRetireAgeGap != null ? RP0.nearRetireAgeGap : 2))) {
+        s._nearRetirePlacing = '临退休未获晋升';
+        if (ST.svc.offers.makePending(s, 'idle')) {
+          log.push('距退休已近、本年未获晋升 → 平调闲职部门（职级不变）');
+          pushDoc(s, { kind: '调动', title: '临退休平调', summary: '平调至闲职部门（职级不变）' });
+          return { log: log, promoted: false, pr: pr };
+        }
+      }
+    }
+
+    /* ②③ 平级三规则（只按公式） */
+    var fw = ST.svc.promote.flatRules(s);
+    if (fw.kind === 'reuse' || fw.kind === 'rotate' || fw.kind === 'marginal') {
+      applyOutcome(s, { outcome: fw.kind, info: null, reason: fw.reason }, log);
+    }
+    return { log: log, promoted: false, pr: pr };
+  };
+
+  /* 平级四路的落点效果（M1 简化：换岗位/换单位 + 核心度调整 + 记档） */
+  function applyOutcome(s, mv, log) {
+    s.lastOutcome = { outcome: mv.outcome, score: mv.info && mv.info.score, y: s.date.y };
+    var M = ST.cfg.move;
+    var name = (M.outcomeName && M.outcomeName[mv.outcome]) || mv.outcome;
+    var rng = ST.svc.rng.stream(s, 'move');
+    var band = s.post.band || 'county';
+
+    if (mv.outcome === 'reuse') {
+      /* 6.6：平级重用推 4 岗（常务副职/常委/要害部门/更重要平台/条块互换），择 1。
+       * 年限归零放在 offers.apply（真正上任那一刻），不在这里提前动（用户 m02945）。 */
+      delete s.post.guizhang;   /* 重用换部门，原部门内设股长随岗消失（m15059） */
+      if (ST.svc.offers && ST.svc.offers.makePending(s, 'reuse')) {
+        log.push('平级重用（' + mv.reason + '）：待择岗 4 选 1');
+      } else {
+        s.post.core = Math.min(1.00, +(s.post.core + 0.25).toFixed(2));
+        E.stampTenure(s, 'post');
+        if (ST.svc.salary) ST.svc.salary.markPostChange(s, 'reuse');
+        log.push('平级重用（' + mv.reason + '）：' + (s.post.deptName || '') + '，部门核心度 → ' + s.post.core);
+        pushDoc(s, { kind: '重用', title: '平级重用', summary: '调整到' + (s.post.deptName || '重要岗位') + '，职级不变' });
+      }
+    } else if (mv.outcome === 'rotate') {
+      /* 交流轮岗：换单位，职级不变、层级年限照算。用户 m02947：上级发起的调动
+       * 优先级最高，必须先推岗位让玩家选，选定下发任命文件后岗位年限才归零。 */
+      delete s.post.guizhang;
+      if (ST.svc.offers && ST.svc.offers.makePending(s, 'rotate')) {
+        log.push('交流轮岗（' + mv.reason + '）：待择岗（上级已定，选定即任命）');
+      } else {
+        var oldDept = s.post.deptName;
+        s.post.deptName = ST.content.pickDept ? ST.content.pickDept(rng, band, oldDept) : oldDept;
+        if (ST.svc.postpath && ST.svc.postpath.deptFull) s.post.deptName = ST.svc.postpath.deptFull(s, s.post.deptName, s.post.band);
+        E.stampTenure(s, 'post');
+        if (ST.svc.postpath) ST.svc.postpath.refresh(s, true);
+        /* 3.5.12 调部门净化（用户 m10175②）：旧条线遗留事务一律清除、不再回填，
+         * 否则在市场监管局的岗位上还会推财政局的预算事务。 */
+        if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
+        log.push('交流轮岗（' + mv.reason + '）：' + oldDept + ' → ' + s.post.deptName);
+        pushDoc(s, { kind: '轮岗', title: '交流轮岗', summary: oldDept + ' → ' + s.post.deptName + '，职级不变' });
+      }
+    } else if (mv.outcome === 'marginal') {
+      /* 边缘化平调：到二线/闲职，核心度降到最低档。同样先择岗再落地（m02947）。 */
+      delete s.post.guizhang;
+      if (ST.svc.offers && ST.svc.offers.makePending(s, 'idle')) {
+        log.push('边缘化平调（' + mv.reason + '）：转任闲职，待择岗');
+      } else {
+        var od = s.post.deptName;
+        s.post.deptName = ST.content.pickDept ? ST.content.pickDept(rng, band, od) : od;
+        if (ST.svc.postpath && ST.svc.postpath.deptFull) s.post.deptName = ST.svc.postpath.deptFull(s, s.post.deptName, s.post.band);
+        s.post.core = 0.20;
+        E.stampTenure(s, 'post');
+        if (ST.svc.postpath) ST.svc.postpath.refresh(s, true);
+        /* 同上：边缘化也是换部门，池子必须按新条线净化 */
+        if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
+        log.push('边缘化平调（' + mv.reason + '）：' + od + ' → ' + s.post.deptName + '，部门核心度 0.20');
+        pushDoc(s, { kind: '平调', title: '边缘化平调', summary: od + ' → ' + s.post.deptName + '，职级不变' });
+      }
+    } else {
+      log.push('原地不动（' + mv.reason + '）');
+    }
+    return name;
+  }
+
+  /* 无界面时（Node 跑批、冒烟测试）自动把待选岗位落定；
+   * mode: best=挑 pv 最高 / worst=最低 / rand=随机 */
+  E.resolvePending = function (s, mode) {
+    if (!s.pendingOffer) return null;
+    var list = s.pendingOffer.list;
+    var idx = 0;
+    if (mode === 'rand') idx = Math.floor(ST.svc.rng.stream(s, 'pick').next() * list.length);
+    else if (mode === 'worst') idx = list.length - 1;   // 已按 pv 降序
+    var r = ST.svc.offers.apply(s, idx);
+    /* 待择岗也可能是重用时，刷新一次职务显示 */
+    if (ST.svc.postpath) ST.svc.postpath.refresh(s, false);
+    return r;
+  };
+
+  /* 记一条档案（履历/文书都从这里读） */
+  function pushDoc(s, d) {
+    s.docs = s.docs || [];
+    d.y = s.date.y; d.m = s.date.m;
+    s.docs.push(d);
+    return d;
+  }
+
+  /* 本月 6 件事。M2 起改成 3.5.5 生成引擎按 pushable 投放。 */
+  function refreshEvents(s) {
+    if (!ST.svc || !ST.svc.gen) { s.monthEvents = null; return; }
+    ST.svc.gen.monthly(s);          // M2-3：月初投放（含上月未办项的「放一放」累计）
+  }
+
+  E.refreshEvents = refreshEvents;
+
+  /* ---------------- 结局判定（M0 简化：只分到龄退休档位） ---------------- */
+  E.endingFor = function (s) {
+    var list = cfg().ending && cfg().ending.tiers, i, t;
+    var lv = s.lv;
+    var hasDemerit = false;
+
+    for (i = 0; i < (s.punish || []).length; i++) {
+      var p = s.punish[i];
+      if (p && (p.key === 'demerit' || p.key === 'major' || p.key === 'dismiss' || p.key === 'expel')) hasDemerit = true;
+    }
+
+    /* 到龄退休的档位：履薄而终 / 平安落地 / 功成身退 / 名垂一方（自上而下第一条命中） */
+    var band = lv >= 8 ? 'prov' : (lv >= 6 ? 'bureau' : (lv >= 4 ? 'div' : 'low'));
+    var key;
+    if (hasDemerit) key = 'thin';
+    else if (band === 'prov' && s.attrs.rep >= 85) key = 'renowned';
+    else if (band === 'prov' || band === 'bureau') { key = s.attrs.rep >= 70 ? 'retired' : 'safe'; }
+    else key = 'safe';
+
+    if (list) {
+      for (i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
+    }
+    return { key: key, name: '平安落地', phrase: '' };
+  };
+
+  /* 本局是否已结束 */
+  E.isOver = function (s) { return !!s.over; };
+
+  /* 简报用的进度信息 */
+  E.progress = function (s) {
+    var startAge = cfg().ranks.startAge || 22;
+    var endAge = E.retireAge(s);
+    var span = Math.max(1, endAge - startAge);
+    return {
+      age: s.age,
+      startAge: startAge,
+      endAge: endAge,
+      pct: Math.max(0, Math.min(1, (s.age - startAge) / span)),
+      yearsLeft: E.yearsToRetire(s)
+    };
+  };
+
+})(typeof window !== 'undefined'
+   ? (window.ST = window.ST || {})
+   : (global.ST = global.ST || {}));

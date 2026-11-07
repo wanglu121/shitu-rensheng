@@ -1,0 +1,870 @@
+/* ============================================================================
+ * L2-services / postpath.js —— 岗位生成器 + 职务头衔串接器
+ * ----------------------------------------------------------------------------
+ * 依据（用户 m02686「罚你再去读文档」）：
+ *   3.3    五级与阶梯：科（股）→ 处（科）→ 司（局、厅）
+ *   3.3.7  领导职务与级别总表：职级标注严格取自此表，不得臆造
+ *   3.3.8  职务头衔生成格式：①委员会 ②组委会 ③行政，段内「、」段间「，」
+ *   6.5    晋升换层级 + 岗位池；6.7 跨条块交流
+ *   3.5.5  世界树：机关与地名须在落点前物化，且同种子可复现
+ *
+ * 只做三件事：
+ *   ① 由「层级 × 职级 × 系统」生成合法岗位（单位、内设机构、职务名、kind）
+ *   ② 把岗位串成 3.3.8 规定的完整职务头衔
+ *   ③ 晋升时按 6.5 重定层级（band）与辖区，而不是终身待在一个县
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  var PP = {};
+  function CFG() { return ST.cfg.posts; }
+
+  /* ---------------- 一、层级 × 职级 → 职务名（3.3 阶梯） ---------------- */
+  PP.titleOf = function (s) {
+    return PP.titleAt((s.post && s.post.band) || 'county', s.lv || 0);
+  };
+
+  PP.titleAt = function (band, lv) {
+    var C = CFG();
+    var row = C.TITLE[band] || C.TITLE.county;
+    var NL = (ST.cfg.ranks && ST.cfg.ranks.count) || 14;
+    var t = row[Math.max(0, Math.min(NL - 1, lv))];
+    if (t) return t;
+    for (var i = lv - 1; i >= 0; i--) if (row[i]) return row[i];
+    return '科员';
+  };
+
+  /* 单位主官 / 副职 / 内设负责人 / 非领导
+   * title 可选：传入时按该职务名判，否则按 band+lv 查表（常务副职靠 title 才能认出来） */
+  PP.kindAt = function (band, lv, title) {
+    if (lv <= 1 && !/^常务/.test(title || '')) return 'staff';
+    var t = title || PP.titleAt(band, lv);
+    /* 常务副职：头衔带「常务」前缀（3.3.7 常务副职高配半级） */
+    if (/^常务/.test(t)) return 'exec';
+    /* 用户 m23556/m23734：政议局设常委四名（委员会中央主席兼国家元首 / 政务院总理 / 民大常委会主任 / 纪律委员会书记）与委员 */
+    if (/^政议局常委$/.test(t)) return 'exec';
+    if (/^民大常委会主任$/.test(t)) return 'chief';
+    if (/^民大常委会副主任$/.test(t)) return 'deputy';
+    if (/^政议局委员$/.test(t)) return 'deputy';
+    /* 单位本级正职（一级政府主官或部门主官） */
+    if (/^(局长|厅长|部长|县长|市长|省长|总理|镇长)$/.test(t)) return 'chief';
+    /* 单位本级副职（法检监/民大常委会的副职也算，见 P.EXEC_BASE） */
+    if (/^(副县长|副市长|副省长|副总理|副局长|副厅长|副部长|副镇长|副院长|副检察长|副监察长|副主任|副主席)$/.test(t)) return 'deputy';
+    /* 内设机构正职：司长/处长/科长/股长（3.3 阶梯里属「内设」，不是单位主官） */
+    return 'inner';
+  };
+
+  /* 该层级/系统能不能设常务副职，以及该层级的法定职务名是否可加「常务」
+   * （门槛表在 L0-config/posts.js 的 P.execGate，见用户 m08530 补充设定） */
+  PP.canExec = function (band, sys, lv) {
+    var C = CFG();
+    var t = PP.titleAt(band, lv);
+    return C.execGate(band, sys || 'gov', t);
+  };
+
+  /* 把 s.post 的「常务」身份落实成头衔：能设就加前缀，不能设就退回普通副职。
+   * post.base 永远保存法定职务名（副县长），post.title 才是显示名（常务副县长）。 */
+  PP.fixExec = function (s) {
+    var C = CFG();
+    var p = s.post || {};
+    var band = p.band || 'county';
+    var legal = p.base || PP.titleAt(band, s.lv || 0);
+    p.base = legal;
+    if (p.kind !== 'exec') { p.title = legal; return p.kind; }
+    if (!C.execGate(band, p.sys || 'gov', legal)) {
+      p.kind = /^副/.test(legal) ? 'deputy' : PP.kindAt(band, s.lv, legal);
+      p.title = legal;
+      return p.kind;
+    }
+    p.title = C.execName(legal);
+    p.kind = 'exec';
+    return 'exec';
+  };
+
+  /* 部门全称（用户 m20348）：「市市场监督管理局」这种「层级字 + 市场监督管理局」
+   * 拼出来的双市字样是错的，读起来像「市市监督管理局」。要写成全称
+   * 「随云市市场监督管理局」，用玩家真实的辖区名替换掉开头的层级字。 */
+  PP.deptFull = function (s, name, band, place) {
+    var str = String(name || '');
+    if (!str) return str;
+    var p = (s && s.post) || {};
+    var b = band || p.band || 'county';
+    if (b === 'national') return str;          /* 中央用部委法定全名，不加辖区 */
+    var placeName = place || (b === 'province' ? p.prov : b === 'city' ? p.city
+      : b === 'county' ? p.county : p.town) || '';
+    if (!placeName) return str;
+    /* 已经带真实辖区名的原样返回 */
+    if (str.indexOf(placeName) === 0 && str.length > placeName.length) return str;
+    var token = { province: '省', city: '市', county: '县', town: '镇' }[b] || '';
+    var base = str;
+    if (token && base.charAt(0) === token) base = base.slice(1);
+    /* 县辖区在城区也叫「区局」，另留一个兜底层级字 */
+    else if (base.charAt(0) === '区') base = base.slice(1);
+    if (!base) return str;
+    return placeName + base;
+  };
+
+  /* 单位名（isFull 缺省补全为辖区全称；3.3.8 组委会挂在「本机关」上） */
+  PP.unitFull = function (s, name, c) {
+    var band = (c && c.band) || (s.post && s.post.band) || 'county';
+    var place = c ? (band === 'province' ? c.prov : band === 'city' ? c.city
+      : band === 'county' ? c.county : c.town) : null;
+    return PP.deptFull(c ? { post: c, seed: s.seed } : s, name, band, place);
+  };
+
+  /* 3.3.8 规则二：组委会挂在「本机关」上，内设负责人挂单位、单位主官挂政府 */
+  /* 组委会（＝组委会）组成人员名单：3–7 人，副省部级以上不超过 9 人（条例十四条）。
+   * 结构按现实班子：书记（主任）＝行政正职；副书记（副主任）＝常务副职；委员＝
+   * 其余副职 + 派驻本单位的纪检监察组组长（条例十四条明列）+ 必要时重要内设机构
+   * 或下属单位成员主要负责人（少数）。用户 m22520 要求「按现实组委会设计」。 */
+  PP.boardRoster = function (s) {
+    var C = CFG();
+    var p = s.post || {};
+    var band = p.band || 'county';
+    var quota = C.boardQuota ? C.boardQuota(band) : 7;
+    var seat = C.boardSeat ? C.boardSeat({ kind: p.kind, title: p.title, band: band, sys: p.sys }) : null;
+    var org = PP.boardOrg(s);
+    var rng = ST.svc.rng.at((s.seed || 1) ^ 0x5bd1, 'board|' + band + '|' + Math.round(s.lv || 0) + '|' + (p.kind || ''));
+    var mk = function () { return ST.content.personName(rng); };
+    var seats = [{ role: '书记', name: (s.name || '该同志'), me: true }];
+    /* 一名副主任（常务副职）；书记空缺时由上级指定其主持日常工作（第二十一条） */
+    if (p.kind === 'exec' || p.kind === 'chief' || p.kind === 'deputy') {
+      seats.push({ role: '副书记', name: mk(), me: p.kind === 'exec' });
+    }
+    seats.push({ role: '成员', name: mk(), note: '派驻纪检监察组组长' });
+    var want = Math.min(quota, Math.max(3, (p.kind === 'chief' ? 4 : 3) + 1));
+    while (seats.length < want) seats.push({ role: '成员', name: mk() });
+    return {
+      org: org,
+      approver: C.boardApprover ? C.boardApprover(band, PP.nearName(s)) : '',
+      quota: quota,
+      cap: quota,
+      seat: seat,
+      seats: seats.slice(0, quota),
+      total: Math.min(seats.length, quota)
+    };
+  };
+
+  PP.boardOrg = function (s) {
+    var C = CFG();
+    var p = s.post || {};
+    var kind = p.kind || PP.kindAt(p.band, s.lv);
+    var t = p.title || '';
+    var sys = p.sys || 'gov';
+    if (C.GOV_CHIEF.test(t) || C.GOV_DEPUTY.test(t)) return PP.govName(s);
+    /* 政议局是委员会的核心机构，委员会系统不设组委会（用户 m22897），
+     * 所以政议局常委/委员没有 ②段。 */
+    /* 公安/法院/检察院：本机关就是该系统机关，不能挂到随机业务局上
+     * （用户 m20849：组委会＝现实组委会，挂的是「本机关」） */
+    if (sys === 'peoplecongress') return PP.nearName(s) + '民大常委会';
+    if (sys === 'police' || sys === 'court' || sys === 'procuratorate') {
+      var organ = (C.organInTitle && C.organInTitle(t, sys)) || (C.sysOrgan && C.sysOrgan(sys, p.band));
+      if (organ) return PP.unitFull(s, organ);
+    }
+    return PP.unitFull(s, (p.org && p.org.top) || '') || PP.govName(s);
+  };
+
+  /* ---------------- 二、岗位生成（单位 + 内设机构） ---------------- */
+  PP.genPost = function (s, band, rng, o) {
+    o = o || {};
+    var N = ST.content.names, O = ST.content.orgs;
+    var lv = s.lv || 0;
+    var C = CFG();
+    var depth = (C.DEPTH[band] || {})[lv] || 1;
+    var post = s.post || (s.post = {});
+
+    post.band = band;
+    post.kind = PP.kindAt(band, lv);
+    post.title = PP.titleAt(band, lv);
+    post.base = post.title;
+    post.sys = post.sys || 'gov';
+
+    /* 辖区链：省→市→县→乡镇。
+     * 3.5.5 世界树：地名不落盘，由「全局种子 + 世界路径」现算，
+     * 只把玩家自己的岗位节点写进存档。 */
+    if (ST.svc.worldtree && (!post.prov || o.rePlaces)) {
+      var c = ST.svc.worldtree.chain(s.seed, band, s.wtTick || 0);
+      post.prov = c.prov; post.city = c.city; post.county = c.county; post.town = c.town;
+    } else {
+      post.prov = post.prov || rng.pick(N.prov);
+      post.city = post.city || rng.pick(N.city);
+      post.county = post.county || rng.pick(N.county);
+      post.town = post.town || rng.pick(N.town);
+    }
+
+    var org = { top: '', mid: '', sec: '', sub: '' };
+    if (band === 'national') {
+      org.top = rng.pick(O.ministry);
+      org.mid = rng.pick(O.bureau);
+      if (depth >= 3) org.sec = rng.pick(O.division);
+    } else if (band === 'province') {
+      org.top = rng.pick(N.provinceDept);
+      if (depth >= 2) org.mid = rng.pick(O.provSection);
+    } else if (band === 'city') {
+      org.top = rng.pick(N.cityDept);
+      if (depth >= 2) org.mid = rng.pick(O.citySection);
+    } else if (band === 'county') {
+      org.top = rng.pick(N.countyDept);
+      if (depth >= 2) org.mid = rng.pick(O.countySection);
+    } else {
+      /* 3.3 P0103：乡镇不设业务局，由政府统一调度 */
+      org.top = post.town + '人民政府';
+      org.mid = rng.pick(O.townSection);
+    }
+    post.org = org;
+    /* 部门全称：市市场监督管理局 → 随云市市场监督管理局（用户 m20348） */
+    post.deptName = PP.deptFull(s, org.top, band);
+    post.depth = depth;
+    /* 条线随部门走：模板只推本部门口的事 */
+    if (ST.svc.entry) post.line = ST.svc.entry.lineOf(org.top || post.deptName || '');
+    /* 副职分管领域（用户 m19446）：分管从所属条线的 clusters 中取口子，
+     * 事件池后面按这个人次（clusters）对同 topic 模板加权。 */
+    post.clusters = (PP.lineClusters(post.line) || ['office_affairs']).slice();
+    return post;
+  };
+
+  /* ---------------- 三、3.3.8 头衔串接 ---------------- */
+  /* 委员会名称（用户 m23458）：地方＝××省委/市委/县委/镇委员会；中央＝委员会中央。
+   * 街道办事处一级的委员会（用户 m23734）一律简作「街道工委」。 */
+  PP.cmtOrg = function (s) {
+    var p = (s && s.post) || {}, band = p.band || 'county';
+    if (band === 'national') return '委员会中央';
+    var near = PP.nearName(s);
+    var street = '';
+    String(p.deptName || (p.org && p.org.top) || '').replace(/^(.{1,6}?街道)/, function (m, g) { street = g; });
+    if (street) return street + '工委';   /* 用户 m23734：街道一级的委员会简称「街道工委」 */
+    var bare = near.replace(/(省|市|县|区|镇|乡)$/, '');
+    var map0 = { province: '省委', city: '市委', county: '县委', town: '镇委员会' };
+    return bare + (map0[band] || '县委');
+  };
+
+  PP.nearName = function (s) {
+    var p = s.post || {}, band = p.band || 'county';
+    if (band === 'national') return '全国';
+    if (band === 'province') return p.prov || '本省';
+    if (band === 'city') return p.city || '本市';
+    if (band === 'town') return p.town || '本镇';
+    return p.county || '本县';
+  };
+
+  PP.govName = function (s) {
+    var p = s.post || {}, band = p.band || 'county';
+    var C = CFG();
+    if (band === 'town') return (p.town || '') + C.GOV_NAME.town;
+    if (band === 'county') return (p.county || '') + C.GOV_NAME.county;
+    if (band === 'city') return (p.city || '') + C.GOV_NAME.city;
+    if (band === 'province') return (p.prov || '') + C.GOV_NAME.province;
+    return C.GOV_NAME.national;
+  };
+
+  function stablePick(seed, mod) {
+    var h = 2166136261, str = String(seed);
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return ((h >>> 8) % mod) / mod;
+  }
+
+  /* ---------------- 副职分管领域（现实治理口径，用户 m19446） ----------------
+   * 现实里地方副职、部门副职都有「分管领域」，挂勾的是所在条线的业务口子：
+   *   副市长分管工业、信息化、商务、安全生产 / 分管农业农村、乡村振兴、水务；
+   *   县局副局长分管安全生产、执业文秘、财务审计、信访维稳……
+   * 游戏里因此给副职头衔后加「（分管××）」，并要求事件池的事发跟分管业务强相关。
+   * 先按该条线的 clusters 聚合出一个分管领域、最多两个口子。 */
+  var DUTY_BY_CLUSTER = {
+    agri_water: ['农业农村', '水利'],
+    supply: ['粮食保供', '供销'],
+    office_affairs: ['机关事务', '综合运转'],
+    statistics: ['统计核算', '经济运行监测'],
+    commerce_soe: ['商务流通', '市场监管'],
+    justice: ['治安政法', '依法行政'],
+    culture: ['文化旅游', '宣传思想'],
+    urban: ['城乡建设', '自然资源规划'],
+    livelihood: ['民生保障', '卫生健康'],
+    tech: ['科技创新', '产业转型升级'],
+    transport: ['交通运输', '安全生产'],
+    archive: ['档案史志', '机要']
+  };
+
+  /* 各条线的业务簇基（与各 L5-content/lines/*.js 的 clusters 同源，保证分管领域与事件池簇一致） */
+  var LINE_CLUSTERS = {
+    gov: ['office_affairs', 'statistics'], dev: ['statistics', 'commerce_soe', 'office_affairs'],
+    fin: ['statistics', 'office_affairs'], pub: ['justice', 'urban', 'livelihood'],
+    edu: ['livelihood'], dept: ['office_affairs', 'urban', 'livelihood'],
+    mca: ['livelihood', 'office_affairs'], hrss: ['livelihood', 'office_affairs'],
+    health: ['livelihood'], natres: ['urban'], housing: ['urban'],
+    mee: ['urban', 'transport'], mem: ['transport', 'urban', 'livelihood'],
+    samr: ['commerce_soe', 'livelihood'], tax: ['statistics', 'commerce_soe'],
+    tobacco: ['commerce_soe'], fsr: ['commerce_soe', 'statistics'],
+    power: ['tech', 'commerce_soe'], transport: ['transport', 'urban'],
+    commerce: ['commerce_soe', 'statistics'], agri: ['agri_water', 'supply', 'office_affairs'],
+    miit: ['tech', 'commerce_soe'], org: ['office_affairs'], prop: ['culture', 'livelihood'],
+    polaff: ['justice', 'livelihood', 'urban'], united: ['livelihood', 'commerce_soe'],
+    cyber: ['tech', 'office_affairs', 'statistics'], office: ['office_affairs', 'statistics'],
+    policy: ['office_affairs', 'statistics'], justice: ['justice'], culture: ['culture'],
+    audit: ['statistics', 'commerce_soe', 'office_affairs'], npc: ['office_affairs', 'justice'],
+    court: ['justice'], proc: ['justice'], superv: ['office_affairs'],
+    healthc: ['livelihood'], land: ['urban', 'statistics'], agri2: ['agri_water', 'supply']
+  };
+
+  /* 某条线的业务簇基（与 L5-content/lines/*.js 的 clusters 同源，共 12 个域） */
+  PP.lineClusters = function (line) {
+    return LINE_CLUSTERS[line] || null;
+  };
+
+  /* 该岗位的分管口子（候），候只用 stablePick，保证同种子可复现、且不写玩家状态 */
+  PP.dutyOf = function (s, c) {
+    var p = s.post || {};
+    var line = (c && c.line) || p.line || (s.entry && s.entry.line) || 'gov';
+    var clusters = c && c.clusters ? c.clusters.slice() : (LINE_CLUSTERS[line] || ['office_affairs']);
+    var picks = [];
+    for (var i = 0; i < clusters.length && picks.length < 2; i++) {
+      var keys = DUTY_BY_CLUSTER[clusters[i]];
+      if (!keys) continue;
+      var j = Math.floor(stablePick(String(s.seed) + ':' + line + ':' + i, keys.length) * keys.length);
+      if (picks.indexOf(keys[j]) < 0) picks.push(keys[j]);
+    }
+    return picks.length ? picks : ['机关事务'];
+  };
+
+  /* 国务院领导（副总理级）的分管表述（用户 m22031）：
+   * 现实里副总理是「协助总理分管某方面」，不写「分管经济运行监测」这种司局
+   * 粒度的小口径。取 2 个方面的组合，按种子确定性抽取。
+   * 口径参考国务院领导分工惯例：发展改革与财政金融 / 工业交通与安全生产 /
+   * 农业农村与水利 / 教育科技文化卫生 / 商贸与对外开放 / 政法与社会治理。 */
+  var NATIONAL_ASSIST = [
+    '发展改革', '财政金融', '工业交通', '安全生产', '农业农村', '水利建设',
+    '教育科技', '文化卫生', '商贸流通', '对外开放', '政法维稳', '社会治理',
+    '人力资源', '民政保障', '自然资源', '生态环境'
+  ];
+  PP.nationalAssist = function (s, c, n) {
+    var band = (c && c.band) || (s.post && s.post.band) || 'national';
+    var lvNow = (c && c.lv != null) ? c.lv : (s.lv || 0);
+    var seed = String(s.seed) + ':' + band + ':' + lvNow + ':assist';
+    var pool = NATIONAL_ASSIST.slice(), picks = [];
+    n = n || 2;
+    for (var i = 0; i < n && pool.length; i++) {
+      var j = Math.floor(stablePick(seed + ':' + i, pool.length) * pool.length);
+      picks.push(pool.splice(j, 1)[0]);
+    }
+    return picks;
+  };
+
+  /* 【用户 m20205】只有「副职（非常务）」才挂分管领域：
+   *   正职 = 主持全面工作 → 不写；常务副职 = 分管日常工作 → 不写；
+   *   的领导科员/主任科员等非领导职务只执行事务 → 更不写。
+   *   即只有 ordinary deputy（副局长/副局长等）带「（分管XX、YY）」。 */
+  PP.dutyText = function (s, c) {
+    var p = s.post || {};
+    var kind = (c && c.kind) != null ? c.kind : (p.kind || '');
+    if (kind !== 'deputy') return '';            /* 仅副职（非常务） */
+    /* 委员会系统副职（政议局委员等）：不写「协助总理分管」这种政府口分管
+     * ——委员会系统的分工是按委员会职能，不是政府业务分工 */
+    var cSys = (c && (c.sys || c.system)) || p.sys || 'gov';
+    if (/^(committee|party)$/.test(cSys)) return '';
+    /* 公安系统有固定分工（治安/刑侦/交通/法制），不从通用业务簇抽——
+     * 否则会出现「副局长（分管商务流通）」这种明显不对的分工 */
+    if ((p.sys || 'gov') === 'police') {
+      var pd = ['治安管理', '刑事侦查', '交通管理', '法制监督'];
+      var rp = ST.svc.rng.at((s.seed || 1) ^ 0x77e1, 'police-duty|' + (s.lv || 0) + '|' + (p.title || ''));
+      var i1 = rp.int(pd.length), i2 = (i1 + 1 + rp.int(pd.length - 1)) % pd.length;
+      return pd[i1] + '、' + pd[i2];
+    }
+    var band = (c && c.band) || p.band || 'county';
+    var lvNow = (c && c.lv != null) ? c.lv : (s.lv || 0);
+    /* 国务院领导（副总理级）：写「协助总理分管××、××」（用户 m22031），
+     * 不再空着，也不写司局粒度的小口径。副部长及以下照常写「分管」。 */
+    if (band === 'national' && lvNow >= 10) {
+      var a = PP.nationalAssist(s, { band: band, lv: lvNow }, 2);
+      return a.length ? ('协助总理分管' + a.join('、')) : '';
+    }
+    var line = (c && c.line) || p.line || (s.entry && s.entry.line) || 'gov';
+    var clusters = (c && c.clusters) || LINE_CLUSTERS[line] || ['office_affairs'];
+    var d = PP.dutyOf(s, { line: line, clusters: clusters });
+    return d.length ? '分管' + d.join('、') : '';
+  };
+
+  /* 政府口副职：副镇长/副县长/副市长/副厅长/副部长/副省长/副局长——
+   * 3.3.2 只有这一支副职才可能进委员会常委会（3.3.7 P0136：公安正副职一律不进）。 */
+  PP.govDeputy = /^(副镇长|副乡长|副县长|副市长|副省长|副厅长|副部长|副总理|副局长|副主任|副主席)$/;
+
+  /* ①段委员会系统职务牌子（3.3.2/3.3.8）。
+   * 地方（用户示例）：「南岭乡委员会常委会常委」——批次名沿用 nearName（南岭乡）。
+   * 中央（用户 m23556）：委员会常委 → 政议局常委；其余进入者 → 政议局委员。
+   *   一把手是主席、副主席（对应政治局常委），其余进入者称政议局委员。
+   * 这样才不会拼出「全国委员会常委会常委」这种跨层级的怪头衔。 */
+  PP.committeePost = function (s, kind, title) {
+    var p = s.post || {}, band = p.band || 'county';
+    var t = title || p.title || '';
+    if (band === 'national') {
+      if (/^(主席|副主席)$/.test(t)) return '政议局' + t;
+      /* 用户 m22263：主席/副主席此前没有入口。席位由 P.politburoSeat 决定——
+       * 总理（lv11）为政议局当然副主席，核心圈≥0.60 者任委员会中央主席。 */
+      var P0 = CFG();
+      var lvN = (s.lv != null) ? s.lv : (p.lv || 0);
+      var seat = P0.politburoSeat
+        ? P0.politburoSeat({ band: band, lv: lvN, circle: (typeof p.circle === 'number' ? p.circle : 0.5), title: t })
+        : null;
+      if (seat === '常委') return '政议局常委';
+      return '政议局委员';
+    }
+    /* 用户 m23556：委员会＝「××省委/市委/县委/镇委员会」，常委会身份＝副书记/常委。
+     * 规格 3.3.2：政府主官由同级委员会**副书记**兼任；常务副职由**常委**兼任。 */
+    var C0 = CFG();
+    var cm = PP.cmtOrg(s);
+    if (C0.GOV_CHIEF && C0.GOV_CHIEF.test(t)) return cm + '副书记';
+    return cm + '常委';
+  };
+
+  PP.roles = function (s) {
+    var p = s.post || {};
+    var kind = p.kind || PP.kindAt(p.band, s.lv);
+    var band = p.band || 'county';
+    var C = CFG();
+    var out = { committee: null, board: null, admin: p.title };
+
+    /* ①段常委：正职、常务副职与副职中的一席进决策班子
+     * （3.3.2「副省(市/县/镇)长，其中一人担任同级委员会常委会常委」；
+     * 公安正副职一律不进委员会常委会，3.3.7 P0136）。
+     * 中央层面门槛更高（用户 m20331「有级别差呢」）：政议局＝政治局，
+     * 进入者是副国级以上，正部级（lv9）以下不进。 */
+    var lvNow = (s.lv != null) ? s.lv : (p.lv || 0);
+    var nationalOk = band !== 'national' || lvNow >= 10;
+    if (nationalOk && (kind === 'chief' || kind === 'exec' || (kind === 'deputy' && PP.govDeputy.test(p.title)))) {
+      /* 3.3.7：公安、法院、检察院正副职一律不进委员会常委会（只进组委会）；
+       * 监察院因与纪律委员会合署，其正职按常委担任，故不在此列。 */
+      if (!/^(police|court|procuratorate)$/.test(p.sys || 'gov')) {
+        var isGovChief = C.CHIEF.test(p.title);
+        var depTap = stablePick(s.seed + ':' + band + ':' + s.lv + (kind === 'deputy' ? ':dep' : ':chi'), 100);
+        var want;
+        if (band === 'national') {
+          /* 副国级以上（副总理/总理）是政议局当然成员，不掷骰子；
+           * 正部级（lv9 部长）already 被 nationalOk 挡住。 */
+          want = lvNow >= 10;
+        } else if (kind === 'exec') want = true;
+        /* 副职只有少数进常委会（用户 m19446，现实：政府副职一般只有常务副 + 个别进入） */
+        else if (kind === 'deputy' && PP.govDeputy.test(p.title)) want = depTap < 0.20;
+        else want = isGovChief || depTap < 40;
+        if (want) out.committee = PP.committeePost(s, kind, p.title);
+      }
+    }
+    /* 用户 m23556：地方民大常委会主任由**本级委员会书记兼任**（镇到省）。
+     * 书记本人 ①段 记「××省委书记」，主任作为兼任职务另起一段并到 ③段前面。 */
+    if (band !== 'national' && kind === 'chief' && /书记$/.test(String(p.title || ''))) {
+      var cmc = PP.cmtOrg(s);
+      out.committee = cmc + '书记';
+      out.congress = PP.nearName(s) + '民大常委会主任（兼任）';
+    }
+    /* ②段组委会（＝现实组委会，席位规则见 L0-config/posts.js 的 P.boardSeat，
+     * 依据《组委会工作条例》第十四条 + 用户 m20849）：
+     *   正职＝主任（书记）；常务副职＝副主任（副书记）；其余副职＝委员（成员）；
+     *   秘书长/办公厅（室）主任/政治部主任/纪检组长/总师＝委员（例外进班子）；
+     *   内设机构（司/处/科/股）正副职一律无席位——内设机构不设组委会，
+     *   民政部婚姻登记司司长不是民政部组委会成员，本作一致。 */
+    var bo = PP.boardOrg(s);
+    var P0 = ST.cfg.posts;
+    var seat = P0.boardSeat
+      ? P0.boardSeat({ kind: kind, title: p.title, band: band, sys: p.sys || 'gov' })
+      : (P0.boardOf ? P0.boardOf(kind) : null);
+    if (seat) out.board = bo + '组委会' + seat;
+
+    /* ③段行政：副职带「分管领域」标注（用户 m20205：只有副职才分管；正职主持全面、常务管日常都不签）。*/
+    var duty = PP.dutyText(s);
+    if (/政议局常委/.test(p.title) || /委员会中央主席/.test(String(p.title || ''))) {
+      /* 用户 m23556：政议局设四名常委，分别兼任国家元首 / 政务院总理 /
+       * 民大常委会主任 / 纪律委员会书记；其余进入者为委员。 */
+      /* 四名常委分别兼任：委员会中央主席（兼国家元首）/ 政务院总理 / 民大常委会主任 / 纪律委员会书记。
+       * 主席（最高领导人）那一席按规格兼任国家元首。 */
+      out.admin = /委员会中央主席|国家元首/.test(String(p.title || ''))
+        ? '委员会中央主席，兼国家元首'
+        : p.title;
+    } else if (kind === 'deputy') {
+      out.admin = p.title + (duty ? ('（' + duty + '）') : '');
+    } else if (/^副(局长|厅长|部长|司长|镇长|处长|科长|股长)$/.test(p.title)) {
+      var rk = ST.cfg.ranks.byLv(s.lv);
+      out.admin = p.title + '（' + ((rk && rk.name) || '') + '）';
+    }
+    /* ③段是「行政职务」：若与 ①段决策身份完全相同（政议局常委既是 ①段又是职务），
+     * 不再重复一遍——委员会机构不设组委会，也没有第二顶帽子（用户 m22897）。 */
+    if (out.admin && out.committee && out.admin === out.committee) out.admin = null;
+    /* 地方委员会书记：①段已是「××委员会书记」，③段不再重复同一顶帽子 */
+    if (out.committee && /书记$/.test(out.committee) && out.admin && /书记$/.test(out.admin)) out.admin = null;
+    return out;
+  };
+
+  /* ---------------- 四、职务身份与地区禀赋说明（m18906①） ----------------
+   * 「只说了副镇长，就职时才知道还有常委、组委会两个身份」——三段身份必须
+   * 在选职位/看岗位时一次性讲全；且常委副与普通副的含金量差异不得糊掉。 */
+  PP.qualifier = function (s) {
+    var p = s.post || {}, kind = p.kind || 'inner', t = p.title || '';
+    if (kind === 'chief') return '本机关正职（一班人马之首）';
+    if (kind === 'exec') return '常务副职（含金量高于一般副职）';
+    if (kind === 'deputy') return /副/.test(t) ? '副职（非常务）' : '副职';
+    if (kind === 'clerk' || kind === 'staff') return '非领导职务（仅职级，不含领导岗位）';
+    if (kind === 'inner') {
+      /* 内设机构正职要能一眼看出实权在哪个口子（3.3 阶梯：司/处/科/股） */
+      var tt = t || PP.titleAt(p.band || 'county', (s.lv || 0));
+      if (/^(司长|处长|科长|股长)$/.test(tt)) return '内设机构正职（局内业务口实权岗位）';
+      return '内设机构负责人';
+    }
+    return '';
+  };
+
+  /* 3.3.8 三段身份拆成 UI 可逐行渲染的结构 */
+  PP.identities = function (s) {
+    var r = PP.roles(s);
+    return {
+      committee: r.committee || '',
+      board: r.board || '',
+      admin: r.admin || '',
+      qualifier: PP.qualifier(s),
+      full: PP.fullTitle(s)
+    };
+  };
+
+  /* 平台层级名（2.2 五档起点） */
+  PP.bandLabel = function (band) {
+    return { town: '乡镇', county: '县直（含街道）', city: '市直', province: '省直', national: '中央部委' }[band] || '';
+  };
+
+  /* 经济档中文（3.1.2） */
+  PP.tierLabel = function (tier) {
+    return { T1: '发达', T2: '中等', T3: '欠发达' }[tier] || '';
+  };
+
+  /* 地域风味中文（P0178 六风味，与地名语素同源） */
+  PP.flavorLabel = function (key) {
+    var M = { coastal: '滨海港埠', plains: '平原粮区', hills: '山地丘陵',
+      river: '江河水乡', grassland: '草原牧区', oldind: '工矿老城' };
+    return M[key] || '';
+  };
+
+  PP.flavorOf = function (seed, band) {
+    if (ST.svc.worldaxis && ST.svc.worldaxis.derive) {
+      try { return ST.svc.worldaxis.derive(seed, band || 'county', 'T2').flavor; } catch (e) { }
+    }
+    return null;
+  };
+
+  /* 地区名串 → 经济档：不消耗随机流，同名字同档（保"同种子可复现"） */
+  PP.tierOfPlace = function (place) {
+    var h = 2166136261, str = String(place || '');
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    var r = (h >>> 8) % 100;
+    return r < 20 ? 'T1' : (r < 80 ? 'T2' : 'T3');
+  };
+
+  /* 辖区短报：辖区 + 平台 + 经济档 + 地域风味（3.1.2 / P0178） */
+  PP.placeBrief = function (s) {
+    var p = s.post || {}, place = PP.placePath(s), bits = [];
+    var bl = PP.bandLabel(p.band);
+    if (place) bits.push(place);
+    if (bl) bits.push(bl);
+    var tier = (s.pay && s.pay.region) || '';
+    var fav = (s.worldAxis && s.worldAxis.flavor) || PP.flavorOf(s.seed, p.band);
+    var ft = PP.flavorLabel(fav);
+    var parts = [];
+    if (tier) parts.push('经济' + PP.tierLabel(tier) + '（' + tier + '档）');
+    if (ft) parts.push('风味 · ' + ft);
+    if (!parts.length) return bits.join(' · ');
+    return bits.join(' · ') + '（' + parts.join('，') + '）';
+  };
+
+  /* 候选辖区短报：不消耗随机流，同（种子，平台，地名）同结果 */
+  PP.candPlaceBrief = function (s, c) {
+    var probe = { post: c, lv: c.lv, seed: s.seed };
+    var place = PP.placePath(probe);
+    var p = c.band || 'county';
+    var tier = PP.tierOfPlace(place || c.deptName || p);
+    var ft = PP.flavorLabel(PP.flavorOf(s.seed, p));
+    var bits = [];
+    if (place) bits.push(place);
+    var bl = PP.bandLabel(p);
+    if (bl) bits.push(bl);
+    return bits.join(' · ') + '（经济' + PP.tierLabel(tier) + (ft ? ' · ' + ft : '') + '）';
+  };
+
+  /* 地方风土描述（开局选职位用，用户 m18907）：
+   * 「地区」里一句话把该地的经济状况与地域特色讲清楚——沿海经济发达、
+   * 西部重工业强市之类，不能只给个「T2·平原粮区」。 */
+  PP.placeFlavor = function (s, c) {
+    var p = (c && c.band) ? c : (s.post || {});
+    var band = p.band || 'county';
+    /* 中央不写风土（用户 m20315）：在部委上班说「沿海/山区」没有意义 */
+    if (band === 'national') return '';
+    var fav = (s.worldAxis && s.worldAxis.flavor) || PP.flavorOf(s.seed, band);
+    var ft = PP.flavorLabel(fav);
+    /* 用词要和岗位所在层级一致（用户 m20315）：在随云县民政局就是「随云县…」，
+     * 在岳湾省发展改革委员会就是「岳湾省…」，不能拿省的风土去说一个县。 */
+    var subj = band === 'province' ? (p.prov || '')
+      : band === 'city' ? (p.city || '')
+        : band === 'county' ? (p.county || '')
+          : (p.town || '');
+    if (!subj) subj = PP.placePath({ post: p, seed: s.seed }) || '';
+    var tier = PP.tierOfPlace(subj || p.deptName || band);
+    var tierLine = tier === 'T1' ? '经济发达' : (tier === 'T3' ? '欠发达' : '经济中等');
+    var M = {
+      coastal: '沿海开放早，商贸与港口物流活跃，外资外贸日盛',
+      plains: '一马平川，粮棉油与种粮大县密集，人口稠密',
+      hills: '山多地少，靠林果、茶桑和劳务输出撑起家计',
+      river: '水网密布、码头林立，船运、水产与商贸市镇连成片',
+      grassland: '地广人稀，畜牧与边贸是这里的支柱',
+      oldind: '早年工业基地，厂矿曾包办社会，正逢转型阵痛'
+    };
+    return subj + '地处' + (ft || '普通地带') + '，' + tierLine + '：' + (M[fav] || '区位一般，以传统产业为主') + '。';
+  };
+
+  PP.fullTitle = function (s) {
+    var r = PP.roles(s);
+    var segs = [];
+    if (r.committee) segs.push([r.committee]);
+    var gov = [];
+    if (r.board) gov.push(r.board);
+    if (r.admin) gov.push(r.admin);
+    if (gov.length) segs.push(gov);
+    return segs.map(function (g) { return g.join('、'); }).join('，');
+  };
+
+  PP.shortTitle = function (s) {
+    var t = (s.post && s.post.title) || PP.titleOf(s);
+    /* 股长（m15059）：主任科员兼任本部门内设股长，职级显示不变、头衔带出 */
+    if (s.post && s.post.guizhang) return s.post.guizhang + '股长（' + t + '）';
+    /* 副职带分管领域（用户 m19446：副职头衔后括号写「分管XX」） */
+    var duty = PP.dutyText(s);
+    return duty ? (t + '（' + duty + '）') : t;
+  };
+
+  /* 生成一个「候选岗位」但不改动玩家状态 —— 6.5 推 6 岗、6.6 推 4 岗要用 */
+  PP.candidate = function (s, rng, o) {
+    var N = ST.content.names, O = ST.content.orgs;
+    var C = CFG();
+    var band = o.band, lv = o.lv;
+    var kind = o.kind || PP.kindAt(band, lv);
+    var title = PP.titleAt(band, lv);
+    /* 常务副职：只有副职名号才谈得上常务；层级、系统不支持的门槛（市局、县局、
+     * 乡镇、县区级委员会部门）直接退回普通副职，不会出现「常务副局长（市局）」。 */
+    if (kind === 'exec' || o.exec) {
+      if (C.execGate(band, o.sys || 'gov', title)) { kind = 'exec'; }
+      /* 门槛不过就退回该职务名本来的身份（不能保留 exec——否则「常务镇长」） */
+      else kind = /^副/.test(title) ? 'deputy' : PP.kindAt(band, lv, title);
+    }
+    /* v0.41：政议局常委本身就是副主席，「常务」前缀只用于政府/部门常务副职 */
+    if (kind === 'exec' && !/^政议局/.test(title)) title = C.execName(title);
+    /* 3.3.1（用户 m22775）：中央顶层是**职务分记**而不是新开职级——
+     *   委员会系统正职（全国委员会中央主席）＝政议局常委，兼国家元首；
+     *   政务院正职＝总理，由政议局常委兼任。
+     * 所以同一个 lv11，走委员会口给「国家元首」（政议局常委兼），走政府口仍是「总理」。 */
+    if (band === 'national' && lv >= 11 && /^(committee|party)$/.test(o.sys || 'gov')) {
+      title = '委员会中央主席';
+      kind = 'chief';
+    }
+    var depth = (C.DEPTH[band] || {})[lv] || 1;
+    var base = s.post || {};
+
+    /* 辖区：同层级沿用当前链（调岗不换地方），换层级时在上级辖区下重抽 */
+    var prov = base.prov || rng.pick(N.prov);
+    var city = base.city || rng.pick(N.city);
+    var county = base.county || rng.pick(N.county);
+    var town = base.town || rng.pick(N.town);
+    if (o.rePlaces) {
+      prov = rng.pick(N.prov);
+      city = rng.pick(N.city);
+      county = rng.pick(N.county);
+      town = rng.pick(N.town);
+    }
+
+    var org = { top: '', mid: '', sec: '', sub: '' };
+    var dept = o.dept;
+    /* 公安/法院/检察院岗位：本机关是系统机关（公安局/人民法院/人民检察院），
+     * 不参与业务局随机池——否则会出现「法院院长」挂「农业农村局组委会」这种硬伤。 */
+    var cSys = o.sys || o.system || 'gov';
+    if (!dept && (cSys === 'police' || cSys === 'court' || cSys === 'procuratorate') && C.sysOrgan) {
+      dept = C.organInTitle(title, cSys) || C.sysOrgan(cSys, band);
+    }
+    /* 委员会系统正副职（委员会中央主席、纪律委员会书记、民大常委会主任、政议局委员等）：
+     * 挂在「委员会中央」上，不挂业务局——否则出现「委员会中央主席挂市场监督管理总局」 */
+    if (!dept && /^(committee|party)$/.test(cSys) && /委员会|政议局|纪律委员会|民大常委会/.test(title)) {
+      dept = band === 'national' ? '委员会中央' : C.cmtOrg ? C.cmtOrg({ post: { band: band }, seed: s.seed }) : null;
+    }
+    /* 政府主官／政府常务副职（常务副县长）挂在政府本级，不挂某个局 */
+    var atGov = (kind === 'chief' && C.GOV_CHIEF.test(title)) ||
+                (kind === 'exec' && C.GOV_DEPUTY.test(title));
+    if (atGov && band !== 'national') dept = null;
+    if (band === 'national') {
+      /* 委员会系统正副职挂在「委员会中央」 */
+      if (/^(committee|party)$/.test(cSys) && /委员会|政议局|纪律委员会|民大常委会/.test(title)) {
+        org.top = '委员会中央';
+      } else {
+        org.top = dept || rng.pick(O.ministry);
+      }
+      org.mid = rng.pick(O.bureau);
+      if (depth >= 3) org.sec = rng.pick(O.division);
+    } else if (band === 'province') {
+      org.top = dept || rng.pick(N.provinceDept);
+      if (depth >= 2) org.mid = rng.pick(O.provSection);
+    } else if (band === 'city') {
+      org.top = dept || rng.pick(N.cityDept);
+      if (depth >= 2) org.mid = rng.pick(O.citySection);
+    } else if (band === 'county') {
+      org.top = dept || rng.pick(N.countyDept);
+      if (depth >= 2) org.mid = rng.pick(O.countySection);
+    } else {
+      org.top = (o.townName || town) + '人民政府';
+      org.mid = rng.pick(O.townSection);
+    }
+    /* 政府主官：单位就是本级政府 */
+    if (atGov && band !== 'national') {
+      org.top = (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
+      org.mid = '';
+    }
+
+    /* 条线随部门走（同 genPost）：candidate 同样带 clusters，供候选屏的分管领域与
+     * 上任后的事件池联动用。 */
+    var cLine = (ST.svc.entry && ST.svc.entry.lineOf) ? ST.svc.entry.lineOf(org.top || '') : (o.line || 'gov');
+
+    return {
+      band: band, lv: lv, kind: kind, title: title,
+      base: PP.titleAt(band, lv), depth: depth,
+      core: (typeof o.core === 'number' ? o.core : 0.70),
+      circle: (typeof o.circle === 'number' ? o.circle : (kind === 'staff' ? 0 : 0.50)),
+      sys: o.sys || 'gov',
+      prov: prov, city: city, county: county, town: town,
+      org: org,
+      /* 候选行/任命文书都读 deptName：这里就给全称，避免「市市场监督管理局」（m20348） */
+      deptName: PP.deptFull({ post: { band: band, prov: prov, city: city, county: county, town: town }, seed: s.seed },
+        org.top, band, band === 'province' ? prov : band === 'city' ? city : band === 'county' ? county : town),
+      line: cLine,
+      clusters: (PP.lineClusters(cLine) || ['office_affairs']).slice(),
+      tag: o.tag || ''
+    };
+  };
+
+  /* 候选岗位完整说明（不写回 s）
+   * return { place, org, ft, full, qualifier, flavor, title, kind }
+   *   ft      = 3.3.8 完整串（①段常委，②段组委会、③段行政）
+   *   full    = 候选岗的主持/全部头衔，允许各段缺项
+   * 用户 m19442：晋升/平调候选屏也不能只 write「副镇长」——把职务身份按 3.3.8 三段串起来。 */
+  PP.candSummary = function (s, c) {
+    var probe = {
+      post: c, lv: (c.lv == null ? (s && s.lv) : c.lv), seed: s.seed,
+      date: { y: c.y || '' },
+      entry: { line: (c.line || (s.entry && s.entry.line)) || '' },
+      worldAxis: s.worldAxis,
+      postpath: PP, date2: { y: (s && s.date && s.date.y) || "" }
+    };
+    var r = PP.roles(probe);
+    var title = PP.shortTitle(probe);
+    return {
+      place: PP.placePath(probe) || '',
+      org: PP.orgPath(probe),
+      placeFull: PP.placePath(probe) + ' ' + PP.orgPath(probe),
+      ft: PP.fullTitle(probe),
+      qualifier: PP.qualifier(probe),
+      duty: PP.dutyText(probe, probe.post || {}),
+      flavor: PP.placeFlavor(probe),
+      title: title,
+      kind: (c.kind || ''),
+      roles: r,
+      /* 给候选行用的主标题：三段齐全时直接用 fullTitle，缺段时回落到 titleAt */
+      main: PP.fullTitle(probe) || (PP.titleAt(c.band, (c.lv == null ? s.lv : c.lv))),
+      ax: s.worldAxis
+    };
+  };
+
+  /* 候选岗位的一行显示串：place·org——fullTitle */
+  PP.candText = function (s, c) {
+    var a = PP.candSummary(s, c);
+    return a.place + (a.org ? ('·' + a.org) : '') + '——' + a.main;
+  };
+
+  /* ---------------- 四、晋升换层级（6.5 / 6.7） ---------------- */
+  PP.bandPool = function (lv) {
+    var C = CFG();
+    var pool = C.BAND_POOL[lv] || C.BAND_POOL[11];
+    var list = [];
+    Object.keys(pool).forEach(function (b) {
+      for (var i = 0; i < pool[b]; i++) list.push(b);
+    });
+    return list;
+  };
+
+  PP.sameBandOk = function (s, band) {
+    return PP.bandPool(s.lv || 0).indexOf(band) >= 0;
+  };
+
+  PP.reband = function (s, rng, forceChange) {
+    var cur = s.post && s.post.band;
+    var pool = PP.bandPool(s.lv || 0);
+    var pick = cur;
+    if (forceChange || !cur || !PP.sameBandOk(s, cur)) {
+      pick = pool[Math.floor(rng.next() * pool.length)];
+    }
+    if (pick !== cur) {
+      /* 换层级就是换世界节点：世界树 tick 前进一步，辖区按新路径重算 */
+      if (ST.svc.worldtree) ST.svc.worldtree.tick(s);
+      PP.genPost(s, pick, rng, { rePlaces: !!ST.svc.worldtree });
+    }
+    return pick;
+  };
+
+  /* ---------------- 五、初始化与刷新 ---------------- */
+  PP.init = function (s, rng) {
+    var lv = s.lv || 0;
+    /* 层级由职级决定（6.5）：lv≥4 不该还蹲在县里初始化 */
+    var pool = PP.bandPool(lv);
+    var band = (s.post && s.post.band) || pool[0] || 'county';
+    if (lv >= 4 && !PP.sameBandOk(s, band)) band = pool[Math.floor(rng.next() * pool.length)];
+    PP.genPost(s, band, rng);
+    PP.refresh(s, false);
+    return s.post;
+  };
+
+  PP.refresh = function (s, rnew) {
+    var rng = ST.svc.rng.stream(s, 'post');
+    var band = (s.post && s.post.band) || 'county';
+    if (rnew || !s.post.org) PP.init(s, rng);
+    s.post.band = band;
+    s.post.kind = PP.kindAt(band, s.lv || 0);
+    s.post.title = PP.titleAt(band, s.lv || 0);
+    s.post.base = s.post.title;
+    s.post.depth = (CFG().DEPTH[band] || {})[s.lv || 0] || 1;
+    return s.post;
+  };
+
+  /* ---------------- 六、显示 ---------------- */
+  PP.placePath = function (s) {
+    var p = s.post || {}, band = p.band || 'county';
+    if (band === 'national') return '中央';
+    if (band === 'province') return p.prov || '';
+    if (band === 'city') return [p.prov, p.city].filter(Boolean).join('·');
+    if (band === 'town') return [p.prov, p.city, p.county, p.town].filter(Boolean).join('·');
+    return [p.prov, p.city, p.county].filter(Boolean).join('·');
+  };
+
+  PP.orgPath = function (s) {
+    var p = s.post || {}, o = p.org || {};
+    var depth = p.depth || 1;
+    var top = PP.deptFull(s, o.top, p.band);
+    var parts = [top, o.mid, o.sec, o.sub].slice(0, Math.max(1, depth)).filter(Boolean);
+    return parts.join('');
+  };
+
+  PP.display = function (s) {
+    var C = CFG();
+    var place = PP.placePath(s);
+    var title = PP.shortTitle(s);
+    if (C.CHIEF.test(title)) return place + ' · ' + title;
+    var org = PP.orgPath(s);
+    return place + ' ' + (org || (s.post && s.post.deptName) || '') + ' · ' + title;
+  };
+
+  PP.unitLabel = function (s) {
+    var o = (s.post && s.post.org) || {};
+    var raw = o.top || (s.post && s.post.deptName) || '';
+    return PP.deptFull(s, raw, (s.post && s.post.band) || 'county') || raw;
+  };
+
+  ST.svc = ST.svc || {};
+  ST.svc.postpath = PP;
+
+})(typeof window !== 'undefined'
+   ? (window.ST = window.ST || {})
+   : (global.ST = global.ST || {}));
