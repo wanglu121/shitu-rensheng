@@ -202,7 +202,16 @@
     var organ = legalOrgan(self, national, sys);
     /* 党委／人大：机关本身没有公检法那样的法定简称，必须写机关全称——
      * 党委用「××县委组织部」，人大用「××县民大常委会」（只写辖区名会成「随云县主任」）。 */
-    if (sys === 'peoplecongress') return self + '民大常委会' + t;
+    if (sys === 'peoplecongress') {
+      /* 专门委员会／工作委员会领导（民众代表大会农业农村委员会、法制工作委员会主任）：
+       * 任职机关就是委员会本身，文书要写机关全称；只有常委会序列（民大常委会主任/副主任）
+       * 才用「民大常委会」短称——此前一律拼「self+民大常委会+t」，等于把
+       * 「云中市民众代表大会农业农村委员会主任」的任职机关整个换成了常委会
+       * （2026-11-09 用户手搓三案测试发现）。 */
+      var dpc = String((c && c.deptName) || '');
+      if (dpc && dpc.indexOf('常委会') < 0 && /委员会$/.test(dpc)) return dpc + t;
+      return self + '民大常委会' + t;
+    }
     if (sys === 'party') return partyOrgan({ post: c }, c, (c && c.band) || 'county', self) + t;
     if (sys === 'court') {
       var isChief = /院长/.test(t) && !/副/.test(t);
@@ -228,6 +237,12 @@
     if (sys === 'court') return legalOrgan(self, national, sys) + '院长';
     if (sys === 'procuratorate') return legalOrgan(self, national, sys) + '检察长';
     if (sys === 'supervisory') return legalOrgan(self, national, sys) + '监察长';
+    /* 民大常委会工作机构负责人（法制工作委员会主任等）：由主任会议提请常委会任免，
+     * 不是政府正职提名——此前统一落到「××人民政府市长」，把人大机关干部写成
+     * 政府提名，程序主体不对（2026-11-09 用户测试发现）。 */
+    if (sys === 'peoplecongress') {
+      return (national ? '全国' : self) + '民大常委会主任会议';
+    }
     var chief = national ? '总理'
       : band === 'province' ? '省长'
         : band === 'city' ? '市长'
@@ -388,6 +403,20 @@
     return '组委会';
   }
 
+  /* 委员会（党委）口机关的行政领导会议名：按机关全称尾字取
+   * （组织部→部务会议、办公厅→厅务会议、老干部局→局务会议、
+   *  政策研究室→室务会议……），此前一律「部务会议」，会出现
+   *  「××政策研究局部务会议」这类机关与会议名对不上的拼接（2026-11-09）。 */
+  function meetOf(org) {
+    var o = String(org || '');
+    if (/厅$/.test(o)) return '厅务会议';
+    if (/局$/.test(o)) return '局务会议';
+    if (/室$/.test(o)) return '室务会议';
+    if (/委$/.test(o)) return '委务会议';
+    if (/办$/.test(o)) return '办务会议';
+    return '部务会议';
+  }
+
   /* ---------------- 文号（确定性） ---------------- */
   function hash32(str) {
     var h = 2166136261 >>> 0, i, ch;
@@ -403,6 +432,14 @@
   function shortPlace(p) { return String(p || '').replace(/(镇|县|市|省)$/, '') || p; }
 
   /* 部门文号代字（E₁ 部门自任）：剥掉辖区前缀与机构后缀（望江县教育局 → 望江教育） */
+  /* 党委口机关的现实代字（中组部「组通字」、省委政研室「×研」）：
+   * 按机关尾名映射单字代字；此前「委员会组织部老干部局」被整个剥进文号，
+   * 出来「汉东委员会组织部老干部任〔年〕n号」这种长串不成体（2026-11-09）。 */
+  var PARTY_CODE = [
+    ['组织部', '组'], ['宣传部', '宣'], ['统一战线工作部', '统'], ['统战部', '统'],
+    ['政法委员会', '政'], ['政法部', '政'], ['办公厅', '厅'], ['办公室', '办'],
+    ['政策研究室', '研'], ['研究室', '研'], ['老干部局', '老干'], ['网信办', '网']
+  ];
   function deptCode(s, c) {
     var syD = sysOf(c);
     var dept;
@@ -419,6 +456,15 @@
       var v = s.post && s.post[k];
       if (v && dept.indexOf(v) === 0) dept = dept.slice(v.length);
     });
+    /* 党委口：先按机关尾名查单字代字表 */
+    if (syD === 'party') {
+      for (var pi = 0; pi < PARTY_CODE.length; pi++) {
+        var pk = PARTY_CODE[pi][0];
+        if (dept.slice(-pk.length) === pk) {
+          return shortPlace(AP.place(s, false, bandOfC(s, c))) + PARTY_CODE[pi][1];
+        }
+      }
+    }
     var core = dept.replace(/^(人民)?政府$/, '').replace(/(委员会|办公室)$/g, '')
       .replace(/(局|厅|部|署|委|院|办)$/, '');
     if (!core) core = '政';
@@ -577,11 +623,19 @@
         return '经' + cmtNameAt(band, self) + '常委会' + date + '会议研究决定：提名' + name +
           '同志任' + dept + legal + rankTail + '。';
 
-      case 'B1':
-        /* m23090：民代会选举由**大会主席团提名**（不是组委会提请），法检岗位写全称 */
+      case 'B1': {
+        /* m23090：民代会选举由**大会主席团提名**（不是组委会提请），法检岗位写全称。
+         * 专门委员会组成人员（农业农村委员会主任等）由大会**表决通过名单**，
+         * 措辞是「通过」不是「选举」——「选举」只用于政府／法院／检察院正职
+         * （2026-11-09 用户手搓测试发现）。 */
+        var dB1 = String((c && c.deptName) || '');
+        var isCmtPass = sysOf(c) === 'peoplecongress' &&
+          dB1.indexOf('常委会') < 0 && /委员会$/.test(dB1);
         return '（根据' + pkPlace(self, national) + '第' + jie + '届民众代表大会主席团提名，' +
           pkPlace(self, national) + '第' + jie + '届民众代表大会第' + ci +
-          '次会议' + date + '通过）选举：' + name + '为' + legalPostName(self, c, national) + '。';
+          '次会议' + date + '通过）' + (isCmtPass ? '通过：' : '选举：') + name + '为' +
+          legalPostName(self, c, national) + '。';
+      }
 
       case 'B2': {
         /* m23090：**提请人**要写对——
@@ -645,7 +699,15 @@
         var suf = uSuf(c.title || '');
         if (midRaw && suf && !(new RegExp(suf + '$')).test(midRaw)) midRaw += suf;
         var innerName = midRaw + (c.title || '');
-        /* 去掉「主任科员（主任科员）」式的括号职级重复 */
+        /* 部门名与内设科室名衔接去重（2026-11-09 用户测试「老干部局综合科科长」发现）：
+         * deptName 已含「老干部局」而 mid 又从「老干部局」写起时，直接拼接会出现
+         * 「组织部老干部局老干部局综合科科长」。取 deptC 尾部与 innerName 头部的
+         * 最长公共衔接段（≥2 字）剪掉，只留一份。 */
+        var ov, ovMax = 0, ovN = Math.min(deptC.length, innerName.length), k;
+        for (k = 2; k <= ovN; k++) {
+          if (deptC.slice(-k) === innerName.slice(0, k)) ovMax = k;
+        }
+        if (ovMax >= 2) innerName = innerName.slice(ovMax);
         var rt = rankTail || '';
         var rm = /（([^）]*)）/.exec(rt);
         if (rm && innerName.indexOf(rm[1]) >= 0) rt = '';
@@ -657,7 +719,7 @@
         /* 纪委不设党组（组委会），机关内部职务由委务会议决定（m24110）。 */
         var meetC = isUnitC ? adminMeeting(orgC)
           : (isDisc(c) ? '委务会议'
-            : (isCommittee ? '部务会议'
+            : (isCommittee ? meetOf(orgC)
               : (sysC === 'peoplecongress' ? '主任会议' : '组委会')));
         var lead = '经' + orgC + meetC + '研究决定：';
         /* m22947 按真实公文校准（对照教育部组委会、同德县委任免通知）：
@@ -728,8 +790,14 @@
     }
 
     /* 内设处/科/股/司局职位（含 m15060 里被误判的「副科长」）：本部门自任 E₁。
-     * 委员会部门不设组委会；内设科室由部务会决定（m15061）。 */
-    if (kind === 'inner') {
+     * 委员会部门不设组委会；内设科室由部务会决定（m15061）。
+     * 例外（2026-11-09 用户测试发现）：party／peoplecongress 机关的「单位正副职」
+     * （政策研究室主任、法制工作委员会主任——postpath 对这两口的内设岗统一叫
+     * 「主任」）不是科室，按本文件自己的注释口径：党委机关负责人由本级党委任免
+     * （A₁′）、人大工作机构负责人由本级民大常委会任免（B₂），放行到系统分支。 */
+    var isUnitHeadInner = (sys === 'party' || sys === 'peoplecongress') &&
+      /^(副)?主任$/.test(String(c.title || '')) && band !== 'town';
+    if (kind === 'inner' && !isUnitHeadInner) {
       /* m23038：法院庭长、审判员、检察员、监察官虽是「内设/业务岗」，但按现实
        * 由院长（检察长）提请本级人大常委会任免（B₂），不是本机关自任。 */
       if (legal && /庭长|副庭长|审判长|审判员|检察员|监察官/.test(c.title || ''))
@@ -859,6 +927,8 @@
       }
       if (kind === 'exec')
         return { seq: ['A1p'], note: '党委工作部门常务副职：本级党委决定' };
+      if (kind === 'inner' && /^(副)?主任$/.test(barePT))
+        return { seq: ['A1p'], note: '党委工作部门负责人（政策研究室/办公厅等非常委兼任单位）：本级党委决定任职' };
       return { seq: ['A1p'], note: '党委工作部门副职：本级党委决定（党内任免，不进人大、不走政府）' };
     }
 
@@ -868,7 +938,7 @@
      *  · 机关内设机构（办公厅／工作委员会）负责人：本级民大常委会任免。 */
     if (sys === 'peoplecongress') {
       if (kind === 'chief' || kind === 'deputy' || kind === 'exec')
-        return { seq: ['B1'], note: '民大常委会正副职／专门委员会主任委员：本级民众代表大会选举' };
+        return { seq: ['B1'], note: '民大常委会正副职／专门委员会主任委员：本级民众代表大会选举（专门委员会为大会表决通过）' };
       if (kind === 'staff' || kind === 'clerk')
         return { seq: ['E1'], note: '民大机关非领导职务：本机关任免' };
       return { seq: ['B2'], note: '民大机关内设机构负责人：本级民大常委会任免' };
