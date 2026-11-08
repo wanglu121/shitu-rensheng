@@ -19,7 +19,25 @@ function pickTier(ev, want) {
  * 净亏损（+3 对 15~18 的耗损），必然跌破 60 被退二线 —— 那不是「结构上到不了」，
  * 而是「这个模拟玩家不肯花钱」。这里按一个认真管健康、也出得起钱的玩家来模拟：
  * 免费运动常驻，健康 <75 花 3000 修养，<50 花 15000 疗养，<35 请假一周。 */
+var REC = process.env.REC || 'new';
 function recover(s) {
+  if (REC === 'old') {   /* 049e7cc 时的写法，用于隔离实验 */
+    if (ST.svc.rest.can(s, 'sportFree').ok) ST.svc.rest.apply(s, 'sportFree');
+    if (s.attrs.health < 70 && ST.svc.rest.can(s, 'rest').ok) ST.svc.rest.apply(s, 'rest');
+    return;
+  }
+  if (REC === 'none') return;
+  if (REC === 'good') {   /* 会玩的人：把健康当月度预算按月买回来 */
+    if (ST.svc.rest.can(s, 'sportFree').ok) ST.svc.rest.apply(s, 'sportFree');
+    if (s.attrs.health < 80 && (s.money || 0) > 30000 && ST.svc.rest.can(s, 'sanatorium').ok) {
+      ST.svc.rest.apply(s, 'sanatorium');
+    }
+    if (s.attrs.health < 65 && (s.money || 0) > 8000 && ST.svc.rest.can(s, 'rest').ok) {
+      ST.svc.rest.apply(s, 'rest');
+    }
+    if (s.attrs.health < 45 && ST.svc.rest.can(s, 'leaveWeek').ok) ST.svc.rest.apply(s, 'leaveWeek');
+    return;
+  }
   if (ST.svc.rest.can(s, 'sportFree').ok) ST.svc.rest.apply(s, 'sportFree');
   if (s.attrs.health < 75 && (s.money || 0) > 8000 && ST.svc.rest.can(s, 'rest').ok) {
     ST.svc.rest.apply(s, 'rest');
@@ -83,6 +101,7 @@ function play(mode, seed) {
   } finally { ST.svc.promote.prob = origProb; }
   return {
     maxLv: Math.max.apply(null, Object.keys(reached).map(Number)),
+    endHealth: s.attrs.health, idleMonths: (s._idleMonths || 0),
     reached: reached, firstAge: firstAge, tries: tries, oks: oks, pSum: pSum,
     over: s.over ? s.over.reason : null, endLv: s.lv, endAge: s.age
   };
@@ -96,10 +115,10 @@ for (var sd = 1; sd <= N; sd++) SEEDS.push(sd * 13 + 7);
 console.log('每路线 ' + N + ' 局 × 到退休（55 年上限）\n');
 MODES.forEach(function (m) {
   var agg = { reach: {}, firstAgeSum: {}, firstAgeN: {}, tries: {}, oks: {}, pSum: {} };
-  var maxLvs = [], endLvs = [], overs = {};
+  var maxLvs = [], endLvs = [], overs = {}, hsl = [];
   SEEDS.forEach(function (seed) {
     var r = play(m[0], seed);
-    maxLvs.push(r.maxLv); endLvs.push(r.endLv);
+    maxLvs.push(r.maxLv); endLvs.push(r.endLv); hsl.push(r.endHealth);
     overs[r.over || 'none'] = (overs[r.over || 'none'] || 0) + 1;
     for (var k in r.reached) {
       agg.reach[k] = (agg.reach[k] || 0) + 1;
@@ -126,9 +145,10 @@ MODES.forEach(function (m) {
     var n = agg.tries[lv] || 0, ok = agg.oks[lv] || 0;
     var pp = n ? (agg.pSum[lv] / n * 100).toFixed(1) : '—';
     var fa = agg.firstAgeN[lv] ? (agg.firstAgeSum[lv] / agg.firstAgeN[lv]).toFixed(0) : '—';
-    console.log('   → ' + LV_NAME[lv] + '(lv' + lv + ')  ' + String(rc).padStart(2) + '/50 局  ' +
+    console.log('   → ' + LV_NAME[lv] + '(lv' + lv + ')  ' + String(rc).padStart(2) + '/' + N + ' 局  ' +
       (rc / N * 100).toFixed(0).padStart(3) + '%   首次 ' + String(fa).padStart(2) + ' 岁   ' +
       String(n).padStart(4) + ' 次考察  ' + String(ok).padStart(3) + ' 次通过   平均 p ' + String(pp).padStart(5) + '%');
   }
-  console.log('  结局分布：' + JSON.stringify(overs));
+  console.log('  结局分布：' + JSON.stringify(overs) +
+    ' ｜终局健康均值 ' + (hsl.reduce(function (a, b) { return a + b; }, 0) / hsl.length).toFixed(0));
 });
