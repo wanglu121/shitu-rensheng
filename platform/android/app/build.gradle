@@ -5,6 +5,8 @@ plugins {
 android {
     namespace 'com.wanglu.shitu'
     compileSdk 37
+    // 显式对齐本机 SDK 的 build-tools（D:\Code\Downloads\sdk\build-tools\36.0.0）
+    buildToolsVersion '36.0.0'
 
     defaultConfig {
         applicationId 'com.wanglu.shitu'

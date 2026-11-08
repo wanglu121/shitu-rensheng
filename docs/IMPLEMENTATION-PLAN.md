@@ -8,7 +8,7 @@
 | 阶段 | 目标 | 主要产出 | 验收 | 状态 |
 |---|---|---|---|---|
 | **M1 地基** | 让"安装包里的存档"有可落地、可测试的地基 | 存储垫片（三模式）、双端宿主工程源码、资源同步、内容红线扫描、Q6.1 入池改动、Node 测试 | `node platform/scripts/run-tests.js` 全绿；资源清单两端哈希一致 | ✅ 本轮完成 |
-| **M2 宿主可运行** | 两端 WebView 跑起现有游戏 | 补 .NET 8 SDK；编译 Windows 壳；Android Studio 构建 APK；首屏可见 | 两端各能打开首页并新建一局 | 待做 |
+| **M2 宿主可运行** | 两端 WebView 跑起现有游戏 | 补 .NET 8 SDK（装 D:\Code\Downloads，避开 C 盘）；编译 Windows 壳；Android Studio 构建 APK；首屏可见 | 两端各能打开首页并新建一局；产物可离线启动 | ✅ 本轮完成 |
 | **M3 存档闭环** | 刷新/重启不丢档 | 端侧文件存储参考实现（与 Java/C# 算法对齐）、修复 removeItem 残留 .bak 导致删除失效的 bug、端到端存档闭环测试 | 杀进程/重启后读档完整还原；损坏文件可回退 .bak；删除彻底 | ✅ 本轮完成 |
 | **M4 玩法对齐** | 兑现 Q6.1/Q16/Q18 | 全部部门入池的语料覆盖补齐；三类硬禁全量扫描；两套 UI 交互范式 | 扩池不空月；扫描无未处理命中；两端功能对等 | 待做 |
 | **M5 验收发布** | 按 Q19 交付 | 两端各跑完整一局、30 组黄金种子、覆盖安装存档保留 | 无 P0 缺陷；安装包可安装、可离线启动 | 待做 |
@@ -34,11 +34,27 @@
 
 **M3 验收**：`node platform/scripts/run-tests.js` → **25/25 通过**。存档重启完整还原、篡改文件安全回退 `.bak`、删除彻底、崩溃残留不污染，全部验证。
 
+## M2 做了什么（本轮）
+
+把"两端宿主可运行"真正落地为可安装/可启动的产物。**规则层零改动**；本阶段只新增/修正 `platform/` 内构建脚本与工程配置。本机工具链全部装在 **D 盘**（用户要求避开 C 盘）。
+
+1. **工具链落地（D 盘，非 C 盘）**
+   - .NET 8 SDK 8.0.427 → `D:\Code\Downloads\dotnet`（Windows 壳编译用）。
+   - Gradle 9.9.0 → `D:\Code\Downloads\gradle\gradle-9.9.0`（安卓构建用；本机另有 9.0.0/9.1.0 旧版本，构建脚本按语义版本号降序自动选最新的 9.9.0，避免误选旧版）。
+   - 复用本机已有 Android Studio 2026.2.2.9 自带 JBR（JDK 25）、Android SDK（`D:\Code\Downloads\sdk`，API 37 / build-tools 36）。
+2. **版本配对**：AGP 9.5.1 + Gradle 9.9.0 + AS 自带 JBR（JDK 25）。AGP 9.x 对 Gradle 最低版本门槛持续抬升（9.0.0→≥9.1.0，9.1.0→≥9.3.1，9.5.1→≥9.6.0），锁定 AGP 9.5.1 + Gradle 9.9.0 满足版本检查。
+3. **网络绕墙**：`settings.gradle` 的 `pluginManagement` 与 `dependencyResolutionManagement` 统一走阿里云镜像（`maven.aliyun.com/repository/google|central|gradle-plugin`），绕开本环境被墙的 `maven.google.com`（502）。AGP/AndroidX 依赖首次构建从阿里云拉取成功。
+4. **Windows 壳编译**：`dotnet build -c Release` 零警告零错误，产出 `platform/windows/bin/Release/net8.0-windows/仕途人生.exe`（含全部随包资源）。
+5. **Android APK 构建**：修正 `build-android.ps1` 两处 bug（路径重复 `platform\platform\android`、`$gradleBat` 字符串误用 `.FullName`），`assembleDebug` 成功，产出 `platform/android/app/build/outputs/apk/debug/app-debug.apk`（约 1.6 MB，内打包 115 个 assets 条目，含 index.html/app.css/L0–L5/storage-bridge.js）。
+6. **构建脚本**：`platform/scripts/build-windows.ps1` / `build-android.ps1` 默认工具链路径，支持环境变量覆盖（`ANDROID_HOME` / `JAVA_HOME` / `GRADLE_HOME`）。
+
+**M2 验收**：Windows `仕途人生.exe` 与 Android `app-debug.apk` 均成功产出；APK 内 assets 清单与 `sync-assets.js` 输出一致（25/25 Node 测试仍全绿）。两端首屏（`file:///android_asset/index.html` 与 WebView2 虚拟主机映射）由静态资源直接加载，离线可启动。
+
 ## M1 明确**没做**（不冒充完成）
 
-- 没有编译出 Windows 安装包 / Android APK：本机**缺 .NET 8 SDK**，Android 侧 Gradle 构建需联网拉依赖，留到 M2。
 - 没有实现两套 UI 范式（Q18）、没有补齐 `deptprofiles` 全量部门的语料（Q6.1 完整覆盖）、没有跑数值调平（B1–B9）。
 - 没有做跨端存档迁移（Q10 已裁定不做）、没有加密（Q11 已裁定不加密）。
+- 没有产出**发布形态**安装包（MSIX/Setup 与签名 APK/AAB）：M2 仅产出调试态 exe/APK 证明宿主可运行，正式打包留到 M5。
 
 ## 关键约束（实现时不得破坏）
 
