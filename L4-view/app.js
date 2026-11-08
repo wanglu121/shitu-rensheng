@@ -452,7 +452,7 @@
   function attrCard() {
     var pf0 = ST.svc.perf ? ST.svc.perf.yearScore(S) : { score: 0, band: 'pass' };
     var summary = '绩效 ' + pf0.score + ' · 健康 ' + Math.round(S.attrs.health) +
-      ' · 口碑 ' + Math.round(S.attrs.rep) + ' · 廉洁 ' + Math.round(S.attrs.clean) +
+      ' · 口碑 ' + Math.round(S.attrs.rep) + ' · 风险 ' + Math.round(S.attrs.risk) +
       ' · 政绩 ' + Math.round(ST.model.polTotal(S));
     var card = foldCard('自身状态', summary);
 
@@ -474,8 +474,10 @@
       var v = S.attrs[a.key] || 0;
       var denom = a.max >= 1000 ? 200 : 100;      // 政绩是累计值，进度条按 200 做刻度
       var fl2 = (S._flash && S._flash.attr && S._flash.attr[a.key]) || 0;
+      /* 风险是「越大越危险」的反向指标：低绿、中金、高红；
+       * 其余属性越高越好（健康专门用红条，因为它是资源不是评价）。 */
       var cls = a.key === 'health' ? 'c-red' : a.key === 'pol' ? 'c-gold'
-        : a.key === 'clean' ? 'c-gold' : 'c-blue';
+        : a.key === 'risk' ? (v >= 55 ? 'c-red' : (v >= 35 ? 'c-gold' : 'c-green')) : 'c-blue';
       card.appendChild(statRow(a.name, String(Math.round(v)), v / denom, cls, null, fl2));
     });
 
@@ -537,7 +539,7 @@
       '在职 ' + S.date.y + ' 年 · ' + S.age + ' 岁',
       '政绩累计：' + ST.model.polTotal(S),
       '口碑 ' + Math.round(S.attrs.rep) + ' · 僚属 ' + Math.round(S.attrs.sub) +
-        ' · 人脉 ' + Math.round(S.attrs.net) + ' · 廉洁 ' + Math.round(S.attrs.clean) +
+        ' · 人脉 ' + Math.round(S.attrs.net) + ' · 风险 ' + Math.round(S.attrs.risk) +
         ' · 健康 ' + Math.round(S.attrs.health)
     ];
     lines.forEach(function (t) {
@@ -1730,19 +1732,23 @@
    * 而人脉与廉洁恰恰是这一版新增了后果的两项，藏起来等于没做。 */
   function statStrip() {
     var b = h('div', 'strip');
+    var rk = Math.round(S.attrs.risk);
     var cells = [
       { k: '政绩', v: ST.model.polTotal(S), c: 'gold' },
       { k: '口碑', v: Math.round(S.attrs.rep), c: 'red' },
       { k: '僚属', v: Math.round(S.attrs.sub), c: 'blue' },
       { k: '人脉', v: Math.round(S.attrs.net), c: 'blue' },
-      { k: '廉洁', v: Math.round(S.attrs.clean), c: (S.attrs.clean < 50 ? 'red' : 'gold') },
+      { k: '风险', v: rk, c: (rk >= 55 ? 'red' : (rk >= 35 ? 'gold' : 'green')) },
       { k: '健康', v: Math.round(S.attrs.health), c: (S.attrs.health < 40 ? 'red' : 'green') }
     ];
     cells.forEach(function (c) {
       var cell = h('div', 'st-cell c-' + c.c);
       cell.appendChild(h('span', 'st-k', c.k));
       cell.appendChild(h('b', 'st-v', String(c.v)));
-      if (c.k === '廉洁' || c.k === '人脉') cell.title = c.k + ' ' + c.v;
+      /* 风险是反向指标：数值越大越危险，必须写清楚，否则容易被当成「安全余量」 */
+      if (c.k === '风险') cell.title = '廉政风险 ' + c.v + '：数值越大越危险，' +
+        '越高越容易进审查视线、立案时定档更重';
+      if (c.k === '人脉') cell.title = '人脉 ' + c.v + '：影响过会概率，也会抬高长期风险';
       b.appendChild(cell);
     });
     return b;

@@ -34,7 +34,7 @@
      * 少了这一步，一局 1908 件事件足以把口碑从 50 推到 100 再推无可推，
      * 之后所有选择在数值上都一样 —— 这是「选什么都没感觉」的底层原因之一。
      * 与 engine.nextMonth 的 2% 回归配成一组：回归负责「冷下来」，衰减负责「涨不上去」。 */
-    ['rep', 'sub', 'net', 'clean'].forEach(function (k) {
+    ['rep', 'sub', 'net'].forEach(function (k) {
       if (typeof d[k] !== 'number') return;
       var lim = typeof cap[k] === 'number' ? cap[k] : 5;
       var v = Math.max(-lim, Math.min(lim, d[k]));
@@ -44,13 +44,24 @@
       M.addAttr(s, k, v);
       if (v) s._flash.attr[k] = v > 0 ? 1 : -1;
     });
+    /* 廉政风险（2026-11-08）：累积型，**不乘衰减**。
+     * 口碑/僚属/人脉是「能力与人缘」，越高越难涨；风险是「身上的账」，
+     * 加多少就记多少 —— 否则一个已经 70 分的人再收一次钱只涨 3 点，等于无风险。
+     * 单次上限由 attrCap.risk（12）兜底。 */
+    if (typeof d.risk === 'number' && d.risk) {
+      var rlim = typeof cap.risk === 'number' ? cap.risk : 12;
+      var rv = Math.max(-rlim, Math.min(rlim, d.risk));
+      M.addAttr(s, 'risk', rv);
+      /* 风险上升是坏消息：闪红（-1）；只有「较真把事摆平」才闪绿 */
+      s._flash.attr.risk = rv > 0 ? -1 : 1;
+    }
     if (typeof d.health === 'number') {
       var hlim = typeof cap.health === 'number' ? cap.health : 3;
       M.addAttr(s, 'health', Math.max(-hlim, Math.min(0, d.health)));
       s._flash.attr.health = -1;
     }
     /* 保护线兜底（属性变动原则：不能让一件事直接把人打没） */
-    ['rep', 'sub', 'net', 'clean'].forEach(function (k) {
+    ['rep', 'sub', 'net'].forEach(function (k) {
       if (s.attrs[k] < guard.attrMin) s.attrs[k] = guard.attrMin;
       if (s.attrs[k] > guard.attrMax) s.attrs[k] = guard.attrMax;
     });
@@ -72,11 +83,13 @@
 
     /* ---- 审查风险（m17568 定档算式：按行为性质记账） ----
      * 性质来源：instantiate.js I.optDelta 的 d.nature（涉腐→integrity、越权→style、常规→duty）。
-     * 增量走 PUN.tagRisk（台账记账）；无 PUN（测试/降级环境）时直接改分。 */
-    if (typeof d.risk === 'number') {
+     * 增量走 PUN.tagRisk（台账记账）；无 PUN（测试/降级环境）时直接改分。
+     * 注意与属性 risk 的区别：d.review 是「这一件事当场留下的线索」，
+     * s.attrs.risk 是「这个人身上积的账」，后者每月把前者往上推。 */
+    if (typeof d.review === 'number') {
       var nature = (d.nature && typeof d.nature === 'string') ? d.nature : 'duty';
-      if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, d.risk, nature);
-      else s.reviewRisk = Math.max(0, Math.min(100, (s.reviewRisk || 0) + d.risk));
+      if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, d.review, nature);
+      else s.reviewRisk = Math.max(0, Math.min(100, (s.reviewRisk || 0) + d.review));
     }
 
     /* ---- 资产（3.1）：受贿那一档留下的钱单列一栏，不与工资混在一起 ----

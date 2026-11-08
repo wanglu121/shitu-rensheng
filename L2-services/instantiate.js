@@ -340,11 +340,12 @@
       var SEc = ST.cfg.settle, Ac = SEc.attrDelta[tier] || SEc.attrDelta.pass;
       var dc = {
         rep: (cd.rep || 0) * kk, sub: (cd.sub || 0) * kk, net: (cd.net || 0) * kk,
-        /* 链环一样要过廉洁：项目上的「签字放行」比日常公文重得多 */
-        clean: (typeof Ac.clean === 'number' ? Ac.clean : 0) * kk,
+        /* 链环一样要记廉政风险：项目上的「签字放行」比日常公文重得多。
+         * 风险按 size 累积（不乘 coreCoef）——它是账，不是能力。 */
+        risk: (typeof Ac.risk === 'number' ? Ac.risk : 0) * kk,
         health: -Math.abs((cd.health || 0) * kk),
         pol: (cd.pol || 0) * size,          /* 链环是正事，不乘日常折算 */
-        risk: cd.risk || 0
+        review: cd.risk || 0                /* 链环自带的即时审查风险（3.5.17 表） */
       };
       if (cd.pan) dc.pan = cd.pan;
       /* 链环若没写专属面板Δ，仍按条线取向走通用档位面板 */
@@ -357,17 +358,18 @@
       if (mods && mods.corrupt) dc.nature = 'integrity';
       else if (mods && mods.overreach) dc.nature = 'style';
       else dc.nature = 'duty';
-      if (mods && mods.overreach) { dc.risk += 5; if (dc.pol > -1) dc.pol = -1; }
-      if (mods && mods.corrupt && EFc && EFc.clean) dc.clean += EFc.clean.corruptHit;
+      if (mods && mods.overreach) { dc.review += 5; if (dc.pol > -1) dc.pol = -1; }
+      if (mods && mods.corrupt && EFc && EFc.risk) dc.risk += EFc.risk.corruptHit;
       var Gc = (ST.cfg.settle && ST.cfg.settle.guard) || {};
       var atc = s.attrs || {};
       if (atc.health + dc.health < (Gc.healthMin || 10)) dc.health = (Gc.healthMin || 10) - atc.health;
-      ['rep', 'sub', 'net', 'clean'].forEach(function (k2) {
+      ['rep', 'sub', 'net'].forEach(function (k2) {
         if (atc[k2] + dc[k2] < (Gc.attrMin || 5)) dc[k2] = (Gc.attrMin || 5) - atc[k2];
         dc[k2] = Math.round(dc[k2] * 10) / 10;
       });
       dc.pol = Math.round(dc.pol * 100) / 100;
       dc.risk = Math.round(dc.risk * 10) / 10;
+      dc.review = Math.round(dc.review * 10) / 10;
       return dc;
     }
     var SE = ST.cfg.settle, A = SE.attrDelta[tier] || SE.attrDelta.pass;
@@ -375,7 +377,10 @@
     d.rep = A.rep * k;
     d.sub = A.sub * k;
     d.net = A.net * k;
-    d.clean = (typeof A.clean === 'number' ? A.clean : 0) * k;
+    /* 廉政风险（2026-11-08）：累积型，按 size 记账、不乘 coreCoef。
+     * coreCoef 是「部门核心度」（约 0.17），乘上去一件杂事只记 0.08 分，
+     * 一年 36 件也涨不到 3 点 —— 风险就成了摆设。它是账，不是能力。 */
+    d.risk = (typeof A.risk === 'number' ? A.risk : 0) * size;
     d.health = -Math.abs(A.health * k);
 
     /* ---- 来源加成（2026-11-08）：同样的档位，办不同来源的事代价不同 ----
@@ -401,7 +406,7 @@
 
     /* 政绩不乘 panelCoef（见 b25）；日常事件再乘折算系数 */
     d.pol = A.pol * size * (tpl && tpl.polFull ? 1 : I.DAILY_POL);
-    d.risk = A.risk * Math.max(0.6, size);
+    d.review = A.review * Math.max(0.6, size);
     /* 事件规模随 Δ 一起下传：绩效记账要按规模加权（办要事 ≠ 办杂事），
      * 否则「6 件挑 3 件」在数值上毫无差别。apply.delta 会读 d.size。 */
     d.size = size;
@@ -412,12 +417,12 @@
     else d.nature = 'duty';
 
     /* 规则位覆盖（3.5.14 结算四步的第四步） */
-    if (mods && mods.overreach) { d.risk += 5; if (d.pol > -1) d.pol = -1; }
+    if (mods && mods.overreach) { d.review += 5; if (d.pol > -1) d.pol = -1; }
     if (mods && mods.corrupt) {
       d.net += 2;
-      d.risk += 12;
-      /* 收下就是收下：廉洁直接掉，不乘 k（这一档与「办事方式」无关，是底线问题） */
-      if (EF && EF.clean) d.clean += EF.clean.corruptHit;
+      d.review += 12;
+      /* 收下就是收下：廉政风险直接跳一大截，不乘 k（这一档与「办事方式」无关，是底线问题） */
+      if (EF && EF.risk) d.risk += EF.risk.corruptHit;
       /* 3.1 / 3.5.2：接了这一档，钱就留在手里（金额按职级与事件大小给） */
       if (ST.svc.asset && ST.svc.asset.corruptWan) d.illegal = ST.svc.asset.corruptWan(s, size);
     }
@@ -425,9 +430,9 @@
      * 当时不爆——当场只留低风险，挂进 s.trapLedger，由引擎逐年扫描翻旧账。 */
     if (mods && mods.ledger) {
       var lg = mods.ledger;
-      if (mods.corrupt) d.risk -= 12 - (typeof lg.riskNow === 'number' ? lg.riskNow : 3);
-      else d.risk += (typeof lg.riskNow === 'number' ? lg.riskNow : 2);
-      if (EF && EF.clean) d.clean += EF.clean.ledgerHit;
+      if (mods.corrupt) d.review -= 12 - (typeof lg.riskNow === 'number' ? lg.riskNow : 3);
+      else d.review += (typeof lg.riskNow === 'number' ? lg.riskNow : 2);
+      if (EF && EF.risk) d.risk += EF.risk.ledgerHit;
       d.ledger = { kind: lg.kind || 'hidden', coef: typeof lg.coef === 'number' ? lg.coef : 1, note: lg.note || '' };
     }
 
@@ -440,22 +445,23 @@
     d.rep = capOf('rep', d.rep);
     d.sub = capOf('sub', d.sub);
     d.net = capOf('net', d.net);
-    d.clean = capOf('clean', d.clean);
+    /* 风险单次上限 12；下限只截到「不把已有的账抹掉」的程度（负值＝较真把事摆平） */
+    d.risk = capOf('risk', d.risk);
     d.health = Math.max(-(typeof CAP.health === 'number' ? CAP.health : 3), Math.min(0, d.health));
     var G = SE.guard || {};
     var attrs = s.attrs || {};
     if (attrs.health + d.health < (G.healthMin || 10)) d.health = (G.healthMin || 10) - attrs.health;
-    ['rep', 'sub', 'net', 'clean'].forEach(function (kk) {
+    ['rep', 'sub', 'net'].forEach(function (kk) {
       if (attrs[kk] + d[kk] < (G.attrMin || 5)) d[kk] = (G.attrMin || 5) - attrs[kk];
     });
     /* 收敛小数，避免 1.7999999 这种 */
-    ['rep', 'sub', 'net', 'clean', 'health'].forEach(function (kk) {
+    ['rep', 'sub', 'net', 'risk', 'health'].forEach(function (kk) {
       d[kk] = Math.round(d[kk] * 10) / 10;
     });
     /* 内务事件：不产生政绩，面板也只在 apply 里按 15% 计 */
     if (tpl && tpl.scope === 'internal') { d.pol = 0; d.internal = true; }
     d.pol = Math.round(d.pol * 100) / 100;
-    d.risk = Math.round(d.risk * 10) / 10;
+    d.review = Math.round(d.review * 10) / 10;
     return d;
   };
 

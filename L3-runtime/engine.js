@@ -235,22 +235,35 @@
         s.attrs[k] = Math.round((v + (50 - v) * 0.02) * 10) / 10;
       });
     }
-    /* 廉洁（2026-11-08）：慢变量，向「人脉决定的基线」回归。
-     * 人脉越广，饭局、请托、代收的场合越多，廉洁越守不住 —— 这就是人脉的代价。
-     * 画像是：人脉满格者廉洁天花板约 55，人脉一般者约 80。
-     * 与 apply.delta 的边际递减配成一组，避免把人一路推到 0 或 100。 */
-    if (s.attrs && ST.cfg.effect && ST.cfg.effect.clean) {
-      var CK = ST.cfg.effect.clean;
-      var cBase = CK.netBase - Math.max(0, (s.attrs.net || 0) - CK.netFrom) * CK.netDrag;
-      var cv = typeof s.attrs.clean === 'number' ? s.attrs.clean : CK.init;
-      s.attrs.clean = Math.round((cv + (cBase - cv) * CK.pull) * 10) / 10;
-      /* 廉洁 → 审查风险基线（只抬不压）：干净的人不会被日常审查盯上，
-       * 不干净的人身上挂着一笔「迟早要算」的账。单月步进有上限，
-       * 不让人一夜之间从清白掉进立案线。 */
-      var rBase = Math.max(0, CK.riskFrom - s.attrs.clean) * CK.riskCoef;
-      if (rBase > (s.reviewRisk || 0)) {
-        var step = Math.min(CK.riskStep, (rBase - (s.reviewRisk || 0)) * CK.riskPull);
-        if (step > 0) s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + Math.round(step * 10) / 10);
+    /* 廉政风险（2026-11-08，用户定稿：累积型，数值越大越危险）。
+     *   ① 场合漂移：人脉越广，饭局/请托/代收的场合越多，风险向基线靠拢
+     *      （net=20 基线 14；net=100 基线 58）。这就是人脉的代价。
+     *      漂移是双向的：持续伸手会被推高，洗手不干会被时间冲淡 ——
+     *      否则 1300 件事之后人人都是 100 分，风险就成了倒计时。
+     *   ② 传导：风险越高，审查风险（s.reviewRisk）的基线越高。
+     *      单月步进有上限，不让人一夜之间从干净掉进立案线。 */
+    if (s.attrs && ST.cfg.effect && ST.cfg.effect.risk) {
+      var RK = ST.cfg.effect.risk;
+      var rBase = RK.netBase + Math.max(0, (s.attrs.net || 0) - RK.netFrom) * RK.netDrag;
+      var rv0 = typeof s.attrs.risk === 'number' ? s.attrs.risk : RK.init;
+      s.attrs.risk = Math.round((rv0 + (rBase - rv0) * RK.driftPull) * 10) / 10;
+      var rTgt = (s.attrs.risk || 0) * RK.pushCoef;
+      if (rTgt > (s.reviewRisk || 0)) {
+        var rstep = Math.min(RK.pushStep, (rTgt - (s.reviewRisk || 0)) * RK.pushPull);
+        if (rstep > 0) s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + Math.round(rstep * 10) / 10);
+      }
+    }
+    /* 健康（2026-11-08 补）：原来只有耗损、没有任何恢复，于是三十年内
+     * 必然掉到保护线 10 —— 四条路线的终局健康一模一样，健康成了死指标。
+     * 口径：每月回补缺口的 2%（年轻时恢复快，五十岁后明显变慢），
+     * 与事件耗损形成稳态；长期「较真 + 硬扛」的人会停在 55 上下，
+     * 「按惯例办」的人停在 90 上下 —— 这是又一条要选的路，不是罚站。 */
+    if (s.attrs && typeof s.attrs.health === 'number') {
+      var hgap = 100 - s.attrs.health;
+      if (hgap > 0) {
+        var ageNow = s.age || 30;
+        var rec = hgap * (ageNow < 45 ? 0.030 : (ageNow < 55 ? 0.020 : 0.012));
+        s.attrs.health = Math.round(Math.min(100, s.attrs.health + rec) * 10) / 10;
       }
     }
 
@@ -460,37 +473,85 @@
     }
     s.perf = { year: s.date.y - 1, score: r.score, band: r.band };
 
-    /* A7（4.4）不合格分级处理：先分原因——
-     *   ① 处分所致：绩效被封顶压到不合格，处分期与降级已在处分程序（5.1/5.3）内执行，不重复降级；
-     *   ② 能力问题（当年无新处分）：一律不涨薪（salary.badYear 已覆盖）、暂缓晋升（tryPromote 已拦截）；
-     *      领导职务 → 降级一级（move.js perfDemote）；非领导职务无级可降 → 培训／转岗（换部门、岗位年限清零）。 */
+    /* A7（4.4）不合格分级处理 —— 按用户 2026-11-08 定稿的状态机执行：
+     *
+     *   领导职务：不合格 → 降一级 →（次年仍不合格）再降一级 … → 降至非领导职务
+     *   非领导职务：不合格 → 培训一年 →（仍不合格）转岗 + 再培训一年 →（仍不合格）劝退
+     *   处分优先：当年处分已含降级 → 不重复降级；处分未到降级级别 → 照降级处理
+     *
+     * 与旧实现的差别：旧代码只会「换部门 + 岗位年限清零」，没有阶段、没有终点，
+     * 于是「每件都办砸」的人可以年年转岗、三十年不走。这不是宽容，是漏了处置。
+     * 培训期用 s.perfPlan = { stage: 1|2, y } 记录，合格一年即清零。 */
     if (r.band === 'fail') {
-      var punishedYear = (s.punish || []).some(function (p) { return p.y === s.date.y - 1; });
-      if (punishedYear) {
-        log.push('绩效不合格（处分所致）：处分措施已执行，不重复降级（4.4）');
+      var py = s.date.y - 1;                                  /* 被考核的年度 */
+      var yearP = (s.punish || []).filter(function (p) { return p.y === py; });
+      var punishDemoted = yearP.some(function (p) { return p.demoted; });
+      var kindNow = (s.post && s.post.kind) || 'staff';
+      var isLeader = ['chief', 'exec', 'deputy'].indexOf(kindNow) >= 0;
+
+      var doDemote = function () {
+        s.lv = Math.max(0, s.lv - 1);
+        E.stampTenure(s, 'rank');
+        delete s._guizhangBoost;
+        delete s.post.guizhang;
+        if (ST.cfg.ranks.byLv) s.post.title = ST.cfg.ranks.byLv(s.lv).name;
+        if (ST.svc.postpath) ST.svc.postpath.refresh(s, false);
+      };
+      var doTransfer = function () {
+        var od = s.post.deptName;
+        s.post.deptName = ST.content.pickDept
+          ? ST.content.pickDept(ST.svc.rng.stream(s, 'a7transfer'), (s.post.band || 'county'), od) : od;
+        if (ST.svc.postpath && ST.svc.postpath.deptFull) {
+          s.post.deptName = ST.svc.postpath.deptFull(s, s.post.deptName, s.post.band);
+        }
+        /* 转岗 = 换岗，岗位年限归零（层级年限照算） */
+        E.stampTenure(s, 'post');
+        s.postYears = 0;
+        if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
+      };
+
+      if (punishDemoted) {
+        /* 处分已含降级：本年度不再重复，但培训计划不因处分而免疫 */
+        log.push('绩效不合格（处分所致）：降级已随处分执行，不重复处理（4.4）');
+      } else if (isLeader && s.lv > 0) {
+        /* 领导职务：降级。含「处分未到降级级别」的情形 —— 处分优先，但降级照做 */
+        doDemote();
+        s.perfPlan = null;
+        log.push('绩效不合格（能力问题）：领导职务降一级 → ' +
+          (ST.cfg.ranks.byLv(s.lv) ? ST.cfg.ranks.byLv(s.lv).name : '') + '（4.4）');
+        pushDoc(s, { kind: '降级', title: '绩效降级', summary: '领导职务绩效不合格且属能力问题，降一级' });
       } else {
-        var kindNow = (s.post && s.post.kind) || 'staff';
-        var isLeader = ['chief', 'exec', 'deputy'].indexOf(kindNow) >= 0;
-        if (isLeader && s.lv > 0) {
-          s.lv -= 1;
-          E.stampTenure(s, 'rank');
-          delete s._guizhangBoost;
-          delete s.post.guizhang;
-          if (ST.cfg.ranks.byLv) s.post.title = ST.cfg.ranks.byLv(s.lv).name;
-          if (ST.svc.postpath) ST.svc.postpath.refresh(s, false);
-          log.push('绩效不合格（能力问题）：领导职务降一级 → ' + (ST.cfg.ranks.byLv(s.lv) ? ST.cfg.ranks.byLv(s.lv).name : '') + '（4.4）');
-          pushDoc(s, { kind: '降级', title: '绩效降级', summary: '领导职务当年绩效不合格且属能力问题，降一级' });
+        /* 非领导职务（含已经降到最低的领导）：培训 → 转岗再培训 → 劝退 */
+        var plan = s.perfPlan;
+        if (!plan || (plan.stage !== 1 && plan.stage !== 2)) {
+          s.perfPlan = { stage: 1, y: s.date.y };
+          log.push('绩效不合格（能力问题）：进入为期一年的培训期，期满考核合格即留任（4.4）');
+          pushDoc(s, { kind: '培训', title: '离岗培训', summary: '年度考核不合格，安排为期一年的培训' });
+        } else if (plan.stage === 1) {
+          /* 第一个培训期仍不合格 → 转岗，进入第二个培训期 */
+          doTransfer();
+          s.perfPlan = { stage: 2, y: s.date.y };
+          log.push('培训期满考核仍不合格：转岗至 ' + s.post.deptName +
+            '，并进入为期一年的新岗位培训期（4.4）');
+          pushDoc(s, { kind: '平调', title: '培训转岗', summary: '培训期考核不合格，转岗并重新培训一年' });
         } else {
-          var od2 = s.post.deptName;
-          s.post.deptName = ST.content.pickDept ? ST.content.pickDept(ST.svc.rng.stream(s, 'a7transfer'), (s.post.band || 'county'), od2) : od2;
-          /* 部门全称（m20348）：市市场监督管理局 → 随云市市场监督管理局 */
-          if (ST.svc.postpath && ST.svc.postpath.deptFull) s.post.deptName = ST.svc.postpath.deptFull(s, s.post.deptName, s.post.band);
-          s.postYears = 0;
-          if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
-          log.push('绩效不合格（能力问题）：培训／转岗 → ' + s.post.deptName + '（岗位年限清零，4.4）');
-          pushDoc(s, { kind: '平调', title: '培训转岗', summary: '当年绩效不合格，平级转岗培养（职级不变）' });
+          /* 第二个培训期仍不合格 → 劝退，本局结束（结局归「黯然去职」档） */
+          var tiersD = (ST.cfg.ending && ST.cfg.ending.tiers) || [];
+          var tierD = null;
+          for (var td = 0; td < tiersD.length; td++) {
+            if (tiersD[td].key === 'dismissed') { tierD = tiersD[td]; break; }
+          }
+          s.over = { y: s.date.y, m: s.date.m, reason: 'dismiss', ending: tierD };
+          log.push('培训期满仍不合格，且已转过一次岗：按规定予以劝退，本局结束（4.4）');
+          pushDoc(s, { kind: '辞退', title: '劝退', summary: '两度培训考核不合格，按 4.4 予以劝退' });
+          ST.svc.perf.resetYear(s);
+          return { perf: r, promote: null, promoted: false, log: log };
         }
       }
+    } else if (s.perfPlan) {
+      /* 培训期考核合格：留任（第二个培训期则留在新岗位），状态清零 */
+      log.push('培训期满考核合格，留任' + (s.perfPlan.stage === 2 ? '新岗位' : '现岗位') + '（4.4）');
+      s.perfPlan = null;
     }
 
     /* 围猎挂账（m15065）：先收后退/小额多次/代收挂靠/违规请托这类中间态，
@@ -504,7 +565,12 @@
     /* ④ 上级发起人事窗口（1 月窗，用户 m15059；7 月窗在 nextMonth 里跑）：
      *    只按公式出结果、不做考察过程——晋升考察 / 平级重用 / 平级轮岗。
      *    与玩家自主申请（app.js openPromote）并行存在；不受「一年一请」的限制。 */
-    var pw = E.personnelWindow(s);
+    /* 2026-11-08 修：这里原来没传 countYears，于是 personnelWindow 里
+     * 「岗位年限 +1 / 职级年限 +1 / 停留修正累加」整段从未执行 ——
+     * 表现就是 postYears 与 stayFix 恒为 0：等得再久也不加概率，
+     * 一个 8% 的人在同一级上抽三十年，期望只能升两三级。
+     * 1 月窗是「日历年」口径，必须计数（7 月窗不计数，见 nextMonth）。 */
+    var pw = E.personnelWindow(s, true);
     var pr = pw.pr, promoted = pw.promoted;
     log = log.concat(pw.log);
 
@@ -548,7 +614,7 @@
     }
 
     /* ① 晋升考察（+1 之前判，与原 yearEnd 同口径：年中自主申请成功的那一年自然落选） */
-    var pr = ST.svc.promote.tryPromote(s);
+    var pr = ST.svc.promote.tryPromote(s, { org: true });
     var promoted = !!(pr.called && pr.ok);
     if (!pr.called) {
       log.push('上级发起考核：' + (pr.reason || '本年未列入考核范围'));

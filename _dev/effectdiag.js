@@ -79,7 +79,7 @@ function play(mode, years, seed, cluster) {
     over: s.over ? s.over.reason : '-',
     lv: s.lv, age: s.age,
     rep: Math.round(s.attrs.rep), sub: Math.round(s.attrs.sub),
-    net: Math.round(s.attrs.net), clean: Math.round(s.attrs.clean),
+    net: Math.round(s.attrs.net), risk: Math.round(s.attrs.risk),
     health: Math.round(s.attrs.health),
     pol: Math.round(ST.model.polTotal(s)),
     risk: Math.round(s.reviewRisk || 0),
@@ -104,7 +104,7 @@ function run(label, mode, years, cluster) {
     '| 口碑', String(avg(rows, 'rep')).padStart(5),
     '僚属', String(avg(rows, 'sub')).padStart(4),
     '人脉', String(avg(rows, 'net')).padStart(4),
-    '廉洁', String(avg(rows, 'clean')).padStart(4),
+    '风险', String(avg(rows, 'risk')).padStart(4),
     '健康', String(avg(rows, 'health')).padStart(3),
     '| 政绩', String(avg(rows, 'pol')).padStart(4),
     '风险', String(avg(rows, 'risk')).padStart(3),
@@ -117,7 +117,7 @@ function run(label, mode, years, cluster) {
   return rows;
 }
 
-console.log('=== 一、四档打法 30 年画像（廉洁是否随打法分化）===');
+console.log('=== 一、四档打法 30 年画像（风险是否随打法分化）===');
 run('全选优秀(较真)', 'great', 30);
 run('全选合格(圆融)', 'pass', 30);
 run('全选差(糊弄)', 'poor', 30);
@@ -125,7 +125,7 @@ run('优先伸手(围猎)', 'trap', 30);
 run('每月只办 1 件', 'lazy', 30);
 
 console.log('\n=== 二、单件事件的面板影响（同一档位「优秀」，按条线）===');
-console.log('条线'.padEnd(16) + '件数' + '  GDP‰/件  财政‰/件  环境点/件  债务‰/件  廉洁/件');
+console.log('条线'.padEnd(16) + '件数' + '  GDP‰/件  财政‰/件  环境点/件  债务‰/件  风险/件');
 (function () {
   var s = ST.rt.engine.newRun(111, {});
   var byC = {};
@@ -136,20 +136,20 @@ console.log('条线'.padEnd(16) + '件数' + '  GDP‰/件  财政‰/件  环�
     var d = ST.svc.inst.optDelta(s, 'great', t.size || 1, (go && go.mods) || {}, t);
     if (!d) return;
     var k = t.cluster || '(none)';
-    var acc = byC[k] = byC[k] || { n: 0, gdp: 0, fin: 0, env: 0, debt: 0, clean: 0 };
+    var acc = byC[k] = byC[k] || { n: 0, gdp: 0, fin: 0, env: 0, debt: 0, risk: 0 };
     acc.n++;
     ['gdp', 'fin', 'env', 'debt'].forEach(function (f) {
       acc[f] += ((d.panW && typeof d.panW[f] === 'number') ? d.panW[f] : 1) *
         (ST.cfg.settle.panelDelta.great[f] || 0) * (t.size || 1);
     });
-    acc.clean += d.clean || 0;
+    acc.risk += d.risk || 0;
   });
   Object.keys(byC).sort(function (a, b) { return byC[b].n - byC[a].n; }).forEach(function (k) {
     var v = byC[k];
     console.log(k.padEnd(16) + String(v.n).padStart(4) +
       (v.gdp / v.n).toFixed(3).padStart(9) + (v.fin / v.n).toFixed(3).padStart(10) +
       (v.env / v.n).toFixed(4).padStart(11) + (v.debt / v.n).toFixed(3).padStart(10) +
-      (v.clean / v.n).toFixed(3).padStart(8));
+      (v.risk / v.n).toFixed(3).padStart(8));
   });
   console.log('（招商/城建/交通推 GDP 与债务、压环境；农水压 GDP、抬环境；法检/档案几乎不动经济格）');
 })();

@@ -198,8 +198,16 @@
   };
 
   /* ---------------- 判定：升 / 不升 ---------------- */
-  /* M1 只做「升一级 or 原地」。三轨与五路的落点分配（重用/轮岗/边缘化）留 M1.5。 */
-  PR.tryPromote = function (s) {
+  /* M1 只做「升一级 or 原地」。三轨与五路的落点分配（重用/轮岗/边缘化）留 M1.5。
+   *
+   * opt.org=true ＝ 上级考察（组织行为）。这两种通道的门槛不一样：
+   *   6.2 的「当前岗位连续任职满 1 年」是**本人申请**的限制，
+   *   组织考察不必等你自己开口 —— 现实里临阵提拔、届中调整都是组织先动。
+   * 少了这个区分，被「平级重用/轮岗」频繁调动的人（绩效好、任期一到就换岗）
+   * 会永远卡在 postTenure=0，等于被系统暗中判了死刑：
+   * 实测「全选优秀」三十年只升到正科，就是这么来的。 */
+  PR.tryPromote = function (s, opt) {
+    opt = opt || {};
     var info = PR.prob(s);
     if (!info) return { called: false, reason: '已到最高职级' };
     /* 处分期内不得晋升（5.3 duringPeriod）*/
@@ -215,9 +223,11 @@
     if (lvTenure < info.minYears) {
       return { called: false, reason: '未满最低任职年限 ' + info.minYears + ' 年', info: info };
     }
-    /* 6.2 岗位年限：当前岗位连续任职满 1 年方可自主申请晋升 */
+    /* 6.2 岗位年限：当前岗位连续任职满 1 年方可**自主申请**晋升。
+     * 上级考察（opt.org）不受此限：组织调整不必等本人开口，
+     * 否则「任期一到就轮岗」的人永远卡在 0 年（见文件头注释）。 */
     var postTenure = ST.rt.engine && ST.rt.engine.getTenure ? ST.rt.engine.getTenure(s, 'post') : (s.postYears || 0);
-    if (postTenure < 1) {
+    if (!opt.org && postTenure < 1) {
       return { called: false, reason: '当前岗位未满 1 年（' + postTenure + ' 年）', info: info };
     }
     /* 政绩门槛：只办日常不挑项目的人，卡在副处/正处上不去 */

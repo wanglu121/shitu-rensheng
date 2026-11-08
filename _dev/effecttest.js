@@ -1,6 +1,11 @@
-/* 效应层机制断言：廉洁 / 搁置代价 / 人脉概率 / 面板→政绩 / 条线区分
+/* 效应层机制断言：廉政风险（累积型） / 绩效处置阶梯 / 搁置代价 / 人脉概率 / 面板→政绩 / 条线区分
  * 用法：node _dev/effecttest.js
- * 只测「机制是否存在且方向正确」，不做平衡评价（平衡见 _dev/effectdiag.js）。 */
+ * 只测「机制是否存在且方向正确」，不做平衡评价（平衡见 _dev/effectdiag.js）。
+ *
+ * 2026-11-08 口径（用户定稿）：
+ *   · 风险是累积型，**数值越大越危险**（此前是反向的「廉洁度」，已废弃）
+ *   · 绩效不合格：领导降级 → 至非领导；非领导培训一年 → 转岗再培训一年 → 劝退
+ */
 global.window = global;
 var ST = require('./_loadall.js')();
 var pass = 0, fail = 0;
@@ -10,48 +15,55 @@ function ok(cond, name, extra) {
 }
 function near(a, b, tol) { return Math.abs(a - b) <= (tol == null ? 0.01 : tol); }
 
-/* ---------- 1. 廉洁属性存在且初始合理 ---------- */
-console.log('\n[1] 廉洁属性');
+/* ---------- 1. 风险属性存在、方向正确 ---------- */
+console.log('\n[1] 廉政风险属性');
 var s0 = ST.rt.engine.newRun(1, {});
-ok(typeof s0.attrs.clean === 'number', '新开局有 clean 属性', 'clean=' + s0.attrs.clean);
-ok(s0.attrs.clean === ST.cfg.effect.clean.init, '初值取自 effect.clean.init', s0.attrs.clean);
-ok(ST.model.ATTRS.some(function (a) { return a.key === 'clean' && a.max === 100; }), 'ATTRS 里 clean 上限 100');
+var RK0 = ST.cfg.effect.risk;
+ok(typeof s0.attrs.risk === 'number', '新开局有 risk 属性', 'risk=' + s0.attrs.risk);
+ok(s0.attrs.risk === RK0.init, '初值取自 effect.risk.init', s0.attrs.risk);
+ok(s0.attrs.clean === undefined, '旧的 clean 属性已移除');
+ok(ST.model.ATTRS.some(function (a) { return a.key === 'risk' && a.name === '风险' && a.max === 100; }),
+  'ATTRS 里 risk 名称为「风险」，上限 100');
+ok(s0.attrs.risk < 40, '起步不是「一身干净」——干净要靠选择挣', s0.attrs.risk);
 
-/* ---------- 2. 四档：越糊弄越伤廉洁 ---------- */
-console.log('\n[2] 四档对廉洁的方向');
+/* ---------- 2. 四档：越糊弄风险越高（累积型） ---------- */
+console.log('\n[2] 四档对风险的方向');
 var S = ST.cfg.settle.attrDelta;
-ok(S.poor.clean < S.pass.clean && S.pass.clean < S.good.clean && S.good.clean < S.great.clean,
-  'clean 按 差<合格<良好<优秀 递增',
-  [S.poor.clean, S.pass.clean, S.good.clean, S.great.clean].join(','));
-ok(S.poor.clean < 0, '糊弄档为负');
-ok(S.great.clean > 0, '较真档为正');
+ok(S.poor.risk > S.pass.risk && S.pass.risk > S.good.risk && S.good.risk > S.great.risk,
+  'risk 按 差>合格>良好>优秀 递减（越大越危险）',
+  [S.poor.risk, S.pass.risk, S.good.risk, S.great.risk].join(','));
+ok(S.poor.risk > 0, '糊弄档堆高风险');
+ok(S.great.risk < 0, '较真档压低风险');
 
-/* ---------- 3. 人脉 → 廉洁基线 → 审查风险 ---------- */
-console.log('\n[3] 人脉侵蚀廉洁、廉洁抬升审查风险');
-var CK = ST.cfg.effect.clean;
-function cleanAfter(net, months) {
+/* ---------- 3. 人脉 → 风险基线 → 审查风险 ---------- */
+console.log('\n[3] 人脉抬高风险基线、风险传导成审查压力');
+var CK = ST.cfg.effect.risk;
+function riskAfter(net, months) {
   var s = ST.rt.engine.newRun(7, {});
-  s.attrs.net = net; s.attrs.clean = CK.init;
+  s.attrs.net = net; s.attrs.risk = CK.init;
   for (var i = 0; i < months; i++) {
-    s.monthEvents = null;                 /* 不投放事件，只看回归与风险基线 */
+    s.monthEvents = null;                 /* 不投放事件，只看漂移与传导 */
     ST.rt.engine.nextMonth(s);
     if (s.over) break;
   }
-  return { clean: s.attrs.clean, risk: s.reviewRisk || 0 };
+  return { risk: s.attrs.risk, review: s.reviewRisk || 0 };
 }
-var lo = cleanAfter(20, 60), hi = cleanAfter(95, 60);
-ok(hi.clean < lo.clean - 8, '长期高人气脉把廉洁拉到更低（' + hi.clean.toFixed(1) + ' vs ' + lo.clean.toFixed(1) + '）');
-ok(hi.risk > lo.risk, '廉洁更低 → 审查风险更高（' + hi.risk.toFixed(1) + ' vs ' + lo.risk.toFixed(1) + '）');
+var lo = riskAfter(20, 60), hi = riskAfter(95, 60);
+ok(hi.risk > lo.risk + 8, '长期高人气脉把风险基线抬得更高（' +
+  hi.risk.toFixed(1) + ' vs ' + lo.risk.toFixed(1) + '）');
+ok(hi.review > lo.review, '风险更高 → 审查风险更高（' +
+  hi.review.toFixed(1) + ' vs ' + lo.review.toFixed(1) + '）');
 
-/* ---------- 4. 涉腐选项直接侵蚀廉洁 ---------- */
+/* ---------- 4. 涉腐选项直接抬风险 ---------- */
 console.log('\n[4] 涉腐选项');
 var s4 = ST.rt.engine.newRun(3, {});
 var tpl = (ST.content.templates || []).filter(function (t) { return t.source !== 'incident'; })[0];
 var dHonest = ST.svc.inst.optDelta(s4, 'great', 1, {}, tpl);
 var dCorrupt = ST.svc.inst.optDelta(s4, 'great', 1, { corrupt: true }, tpl);
-ok(dCorrupt.clean < dHonest.clean - 5, '涉腐档的 clean 增量显著为负',
-  dCorrupt.clean + ' vs ' + dHonest.clean);
-ok(dCorrupt.risk > dHonest.risk, '涉腐档审查风险更高');
+ok(dCorrupt.risk > dHonest.risk + 8, '涉腐档的风险增量显著更高',
+  dCorrupt.risk + ' vs ' + dHonest.risk);
+ok(dCorrupt.review > dHonest.review, '涉腐档当场留的审查线索更多');
+ok(typeof dHonest.review === 'number', '审查线索走 d.review（与属性 risk 分离）');
 
 /* ---------- 5. 搁置代价 ---------- */
 console.log('\n[5] 搁置代价（久拖某来源 → 对应属性下滑）');
@@ -149,19 +161,79 @@ ok(cc.env < 0, '招商档会压环境（发展与环境的取舍）', cc.env.toF
 ok(cc.fin > ju.fin * 2, '招商对财政的贡献强于法检');
 
 /* ---------- 9. 围猎压力 ---------- */
-console.log('\n[9] 围猎压力随人脉/廉洁变化');
-function expo(net, clean) {
+console.log('\n[9] 围猎压力随人脉/风险变化');
+function expo(net, risk) {
   var s = ST.rt.engine.newRun(4, {});
-  s.attrs.net = net; s.attrs.clean = clean;
+  s.attrs.net = net; s.attrs.risk = risk;
   return ST.svc.gen.trapExposure(s);
 }
-ok(expo(90, 40) > expo(50, 78), '人脉广 + 廉洁低 → 围猎压力更高',
-  expo(90, 40).toFixed(2) + ' vs ' + expo(50, 78).toFixed(2));
-ok(expo(0, 100) === 0, '无人脉、极清廉 → 围猎压力为 0');
-ok(expo(100, 0) <= 1, '围猎压力上限为 1');
+ok(expo(90, 70) > expo(50, 12), '人脉广 + 风险高 → 围猎压力更高',
+  expo(90, 70).toFixed(2) + ' vs ' + expo(50, 12).toFixed(2));
+ok(expo(0, 0) === 0, '无人脉、零风险 → 围猎压力为 0');
+ok(expo(100, 100) <= 1, '围猎压力上限为 1');
 
-/* ---------- 10. 配置自检 ---------- */
-console.log('\n[10] 配置自检');
+/* ---------- 10. 绩效记账：办杂事也是能力 ---------- */
+console.log('\n[10] 绩效记账口径');
+var PF = ST.cfg.score.perf;
+ok(PF.tierScore.pass * PF.scale >= 60,
+  '「每件都办妥」的年度绩效不低于 60（合格），不会被误判成不合格',
+  PF.tierScore.pass * PF.scale);
+function perfOf(tier, size) {
+  var s = ST.rt.engine.newRun(21, {});
+  ST.svc.perf.resetYear(s);
+  for (var i = 0; i < 10; i++) ST.svc.perf.addTier(s, tier, size);
+  return ST.svc.perf.yearScore(s).score;
+}
+var bigPass = perfOf('pass', 2.0), smallPass = perfOf('pass', 0.5);
+ok(bigPass - smallPass <= 12 && bigPass > smallPass,
+  '事件规模对绩效只有小幅影响（' + smallPass + ' vs ' + bigPass +
+  '，同在合格档）—— 绩效衡量办得怎么样，不是办得多重要');
+ok(perfOf('great', 1) >= 95, '全优秀 → 绩效接近满分', perfOf('great', 1));
+ok(perfOf('poor', 1) === 0, '全糊弄 → 绩效为 0');
+
+/* ---------- 11. 绩效不合格的处置阶梯（4.4） ---------- */
+console.log('\n[11] 绩效不合格：领导降级 / 非领导培训→转岗→劝退');
+/* 直接把当年绩效做成不合格（全 poor 累加器），避免依赖随机事件 */
+function makeFailYear(s) {
+  s.acc = { sum: 0, count: 6, byTier: { poor: 6, pass: 0, good: 0, great: 0 } };
+  s.perf = null;
+  return ST.rt.engine.yearEnd(s);
+}
+var sL = ST.rt.engine.newRun(41, {});
+sL.lv = 3;
+sL.post.kind = 'chief';
+if (ST.cfg.ranks.byLv) sL.post.title = ST.cfg.ranks.byLv(3).name;
+var lvBefore = sL.lv;
+makeFailYear(sL);
+ok(sL.lv === lvBefore - 1, '领导职务绩效不合格 → 降一级（3→' + sL.lv + '）');
+ok(!sL.perfPlan, '领导走降级通道，不进入培训计划');
+
+var sN = ST.rt.engine.newRun(42, {});
+sN.lv = 0;
+sN.post.kind = 'staff';
+makeFailYear(sN);
+ok(sN.perfPlan && sN.perfPlan.stage === 1, '非领导第一次不合格 → 进入为期一年的培训期');
+ok(!sN.over, '培训期不结束本局，还留着机会');
+
+makeFailYear(sN);
+ok(sN.perfPlan && sN.perfPlan.stage === 2, '培训期仍不合格 → 转岗并重新培训（阶段 2）');
+ok(!sN.over, '转岗后仍有最后一次机会');
+
+makeFailYear(sN);
+ok(!!sN.over && sN.over.reason === 'dismiss', '第二次培训仍不合格 → 劝退，本局结束');
+ok(!!(sN.over && sN.over.ending && sN.over.ending.key === 'dismissed'),
+  '结局归「黯然去职」档', sN.over && sN.over.ending && sN.over.ending.name);
+
+var sN2 = ST.rt.engine.newRun(43, {});
+sN2.lv = 0; sN2.post.kind = 'staff';
+makeFailYear(sN2);                       /* 进入培训期 */
+sN2.acc = { sum: 60, count: 6, byTier: { poor: 0, pass: 6, good: 0, great: 0 } };
+var okY = ST.rt.engine.yearEnd(sN2);
+ok(!sN2.perfPlan, '培训期内考核合格 → 留任，状态清零');
+ok(!sN2.over, '留任后本局继续');
+
+/* ---------- 12. 配置自检 ---------- */
+console.log('\n[12] 配置自检');
 var errs = ST.cfg.check().filter(function (x) { return !x.ok; });
 ok(errs.length === 0, '全部配置自检通过', errs.map(function (x) { return x.key + ':' + x.msg; }).join('; '));
 

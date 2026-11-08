@@ -52,11 +52,21 @@
     s.monthEvents = null;
     s.pool = null;
     s.evSkip = {};
-    /* 老档补齐（2026-11-08）：廉洁度是新属性，旧存档没有这一项；
-     * 直接给初值而不是 0，否则读档即「廉洁归零 → 审查风险基线拉满」 */
-    if (s.attrs && typeof s.attrs.clean !== 'number') {
-      s.attrs.clean = (ST.cfg.effect && ST.cfg.effect.clean.init) || 78;
+    /* 老档补齐（2026-11-08）：属性由「廉洁」（高＝干净）改为「风险」（高＝危险）。
+     * 旧档里存的是 clean，语义相反，必须换算：risk = 100 − clean。
+     * 直接给初值会让一个干了二十年的老档突然「一身干净」，那是白送。 */
+    if (s.attrs && typeof s.attrs.risk !== 'number') {
+      var RK0 = (ST.cfg.effect && ST.cfg.effect.risk) || { init: 12 };
+      if (typeof s.attrs.clean === 'number') {
+        s.attrs.risk = Math.max(0, Math.min(100, 100 - s.attrs.clean));
+      } else {
+        s.attrs.risk = RK0.init;
+      }
     }
+    if (s.attrs && s.attrs.clean !== undefined) delete s.attrs.clean;
+    /* 绩效处置状态（4.4 培训/转岗/劝退阶梯）：老档没有，视为「不在培训期」 */
+    if (s.perfPlan === undefined) s.perfPlan = null;
+    if (typeof s.failStreak === 'number') delete s.failStreak;
     if (!s.skipLedger) s.skipLedger = {};
     if (!s.panelY0) s.panelY0 = null;
     if (ST.svc.postpath && ST.svc.postpath.refresh) ST.svc.postpath.refresh(s, false);

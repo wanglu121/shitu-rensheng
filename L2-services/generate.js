@@ -202,18 +202,18 @@
   }
 
   /* ---- 围猎压力（2026-11-08）----
-   * 人脉越广、廉洁越低，被围猎的场合越多：这是「人脉的收益」必须付的另一半账。
+   * 人脉越广、风险越高，被围猎的场合越多：这是「人脉的收益」必须付的另一半账。
    * 0~1，用于突发事件池里「围猎」相对「危机」的加权。
-   *   net=100 & clean=30 → ≈1.0；net=50 & clean=78 → 0
+   *   net=100 & risk=70 → ≈1.0；net=50 & risk=12 → 0
    * 不额外增加突发事件次数（一年 0~3 次的上限不动），只改变「撞上的是哪一种」。 */
   G.trapExposure = function (s) {
     var T = ST.cfg.effect && ST.cfg.effect.trap;
     if (!T) return 0;
     var net = (s.attrs && s.attrs.net) || 0;
-    var clean = (s.attrs && typeof s.attrs.clean === 'number') ? s.attrs.clean : 78;
+    var rk = (s.attrs && typeof s.attrs.risk === 'number') ? s.attrs.risk : 12;
     var a = Math.max(0, Math.min(1, (net - T.netFrom) / T.netSpan));
-    var b = Math.max(0, Math.min(1, (T.cleanFrom - clean) / T.cleanSpan));
-    return Math.max(0, Math.min(1, a * T.netW + b * T.cleanW));
+    var b = Math.max(0, Math.min(1, (rk - T.riskFrom) / T.riskSpan));
+    return Math.max(0, Math.min(1, a * T.netW + b * T.riskW));
   };
 
   /* 本月是否触发突发事件；触发则返回一张突发模板（不进日常池）。

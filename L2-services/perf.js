@@ -45,16 +45,23 @@
   /* 记一件事的档位分。tier 为事件侧档位（poor/pass/good/great）。
    *
    * size 为事件规模（0.5＝科员的小事，2.0＝要事，见各模板 size 字段）。
-   * 分子按 size 加权、分母仍按件数计，于是「办一件 size=2 的要事」抵得上
-   * 「办四件 size=0.5 的小事」——这是「6 件里挑哪 3 件」唯一的实质差别。
+   * 它只做**轻微**区分（0.95~1.10），不再是主因 ——
+   * 绩效衡量的是「办得怎么样」，不是「办得多重要」。
+   * 用户口径（2026-11-08）：「绩效是办事能力，就算做的再是杂事，
+   * 能把事情办好就很不错了。」
    *
-   * 原实现只记档位不看规模，导致挑哪 3 件对绩效完全没影响，
-   * 玩家自然只会从上往下点三张卡（用户 2026-11-08 反馈「选的感觉很差」）。 */
+   * 旧实现直接乘 size（模板实际均值约 0.55），把「全年每件都办妥」压到
+   * 27~28 分，低于 4.2 的 fail/pass 线 50 → 每年被 4.4「绩效不合格」暂缓晋升
+   * → 圆融路线三十年连一级都升不上去。那是记账错，不是设计。
+   *
+   * 「6 件里挑哪 3 件」的差别不靠绩效承担：它落在面板（GDP/财政）、
+   * 关系（来源加成）、以及「没办的那 3 件」的搁置代价上（见 effect.js）。 */
   PERF.addTier = function (s, tier, size) {
     var t = cfg().tierScore;
     if (typeof t[tier] !== 'number') return 0;
     if (!s.acc || typeof s.acc.sum !== 'number') s.acc = freshAcc();
-    var w = (typeof size === 'number' && size > 0) ? size : 1;
+    var z = (typeof size === 'number' && size > 0) ? size : 1;
+    var w = 0.90 + 0.10 * Math.max(0.5, Math.min(2.5, z));
     var v = t[tier] * w;
     s.acc.sum += v;
     s.acc.count += 1;

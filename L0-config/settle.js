@@ -41,19 +41,27 @@
    *                        全 poor  → 口碑触底 5，僚属人脉回中。
    * 三条路都拿不到满分，混合着走才凑得齐晋升分（score.js T36 权重）。 */
   var ATTR = {
-    /* risk ＝「审查风险」是违纪线索的累积，只有办砸/越权/涉腐才涨；
-     * 合格与良好都不该往上涨 —— 旧值 pass/good 各 +3/+2，一年 36 件就是 +100，
-     * 任何人都会被「自己正常干活」推进审查，这是错的（已修）。 */
-    /* poor 的 risk 保持 0：办砸是「没干好」，不是「违纪线索」。
-     * 原来一年 36 件里只要有几件办砸就能攒满 100 → 年年被审查 → 记大过 → 撤职，
-     * 结果「随机选」的玩家活不过 7 年。审查风险只该由越权与涉腐提供。 */
-    /* clean ＝「廉洁」的方向（2026-11-08 新增）：较真＝不给人情，最干净；
-     * 糊弄＝签字放行、熟人默契，最伤廉洁。它和 rep 不是一回事，
-     * 一个「人缘极好、口碑平平」的圆融型干部，廉洁恰恰是慢慢漏的那一项。 */
-    poor:  { pol: -2.0, rep: -3.0, sub: 0,     net: 0,     clean: -1.00, health: 0.3, risk: 0,  pub: 8 },
-    pass:  { pol: 1.0,  rep: 0.2,  sub: 1.5,   net: 1.2,   clean: -0.35, health: 0.4, risk: 0,  pub: 0 },
-    good:  { pol: 5.0,  rep: 0.8,  sub: -0.3,  net: -0.2,  clean: 0.15,  health: 1.0, risk: 0,  pub: 0 },
-    great: { pol: 10,   rep: 6.0,  sub: -2.2,  net: -1.8,  clean: 0.45,  health: 1.8, risk: -1, pub: -4 }
+    /* review ＝「审查风险」的即时增量：只有越权（overreach）与涉腐（corrupt）才给。
+     * 办砸是「没干好」，不是「违纪线索」；原来 pass/good 各 +3/+2，一年 36 件就是
+     * +100，任何人都会被「自己正常干活」推进审查，于是随机乱选的人活不过 7 年。
+     * 这一项和下面的属性 risk 不是一回事：它是「这一件事当场留没留下线索」，
+     * risk 是「这个人身上积了多少账」。
+     *
+     * risk ＝「廉政风险」，0~100，**数值越大风险越高**（用户 2026-11-08 口径：
+     * 做成累积型，增加比减少好算）。它是慢变量：
+     *   · 较真（great）→ 把事摆到桌面、不留私人余地，风险略降；
+     *   · 糊弄（poor）→ 签字放行、熟人默契，风险持续往上堆；
+     *   · 人脉越广 → 每月被「场合」推着往上走（见 engine 的 riskDrift）。
+     * 它和 rep 不是一回事：一个「人缘极好、口碑平平」的圆融型干部，
+     * 恰恰是风险慢慢堆起来的那一类。 */
+    /* 健康耗损（2026-11-08 二次校准）：原值（great 1.8）乘 size×core 后约 25 点/年，
+     * 而月度恢复只有缺口的 2%，稳态必然掉到保护线 10 —— 四条路线的终局健康
+     * 一模一样，健康等于没做。现按「恢复能追上日常、追不上长期硬扛」重标：
+     * 全较真稳态约 62，全按惯例约 90，差出 28 点，才谈得上是选择。 */
+    poor:  { pol: -2.0, rep: -3.0, sub: 0,     net: 0,     risk: 0.90,  health: 0.2, review: 0,  pub: 8 },
+    pass:  { pol: 1.0,  rep: 0.2,  sub: 1.5,   net: 1.2,   risk: 0.10,  health: 0.25, review: 0,  pub: 0 },
+    good:  { pol: 5.0,  rep: 0.8,  sub: -0.3,  net: -0.2,  risk: -0.15, health: 0.60, review: 0,  pub: 0 },
+    great: { pol: 10,   rep: 6.0,  sub: -2.2,  net: -1.8,  risk: -0.50, health: 1.00, review: -1, pub: -4 }
   };
 
   /* 四档对四面板的默认Δ。3.4.5 的方向按事件类型给定（招商/救助/环保/债务…各异），
@@ -104,13 +112,13 @@
       subSpecial: 8,
       net: 3,           // ④人脉单次 ±3（特殊 ±5）
       netSpecial: 5,
-      /* 廉洁单次上限 12：日常四档的增量只有 ±1 量级（×k 后更小），这个上限只是兜底；
-       * 真正的用途是「涉腐档要能一次掉出看得见的幅度」（effect.clean.corruptHit = −9）。
-       * 若按 5 设，收一次钱只掉 3 点，廉洁就永远不会因为「伸手」而真正恶化。 */
-      clean: 12,
+      /* 廉政风险单次上限 12：日常四档的增量只有 ±1 量级（×k 后更小），这个上限只是兜底；
+       * 真正的用途是「涉腐档要能一次跳出看得见的幅度」（effect.risk.corruptHit = +12）。
+       * 若按 5 设，收一次钱只涨 3 点，风险就永远不会因为「伸手」而真正恶化。 */
+      risk: 12,
       pol: null,        // ⑥政绩不受此项约束（null＝不限制）
       asset: null,      // ⑤资产按 S 与实际金额结算，不设等额上限
-      risk: null,       // ⑤审查风险同上
+      review: null,     // ⑤审查风险同上
       pub: null         // ⑤舆情同上
     },
 
@@ -121,7 +129,7 @@
   /* ---------------- 自检 ---------------- */
   ST.cfg._check.settle = function () {
     var U = ST.cfg.util, e = [], S = ST.cfg.settle, i, k, t, cap = S.attrCap;
-    var ATTR_FIELDS = ['pol', 'rep', 'sub', 'net', 'clean', 'health', 'risk', 'pub'];
+    var ATTR_FIELDS = ['pol', 'rep', 'sub', 'net', 'risk', 'health', 'review', 'pub'];
     var PANEL_FIELDS = ['gdp', 'fin', 'env', 'debt'];
 
     e = e.concat(U.len(S.tiers, 4, '四档列表'));
@@ -169,18 +177,22 @@
       e.push('attrDelta.pass.sub 应高于 great.sub —— 圆融比较真更讨僚属喜欢');
     }
 
-    /* 廉洁必须与「较真程度」同向（2026-11-08）：越糊弄越伤廉洁。
-     * 这条同时保护两件事：① 廉洁不是摆设，② 圆融路线有隐性代价，
-     * 否则「人缘最好 + 廉洁无损」会变成无脑最优。 */
+    /* 风险必须与「较真程度」反向（2026-11-08 用户定稿：风险做成累积型，越大越危险）：
+     * 越糊弄风险越高，越较真风险越低。这条同时保护两件事：
+     * ① 风险不是摆设，② 圆融路线有隐性代价 ——
+     * 否则「人缘最好 + 风险不涨」会变成无脑最优。 */
     var CL = ['poor', 'pass', 'good', 'great'];
     for (i = 1; i < CL.length; i++) {
-      if (!(S.attrDelta[CL[i]].clean >= S.attrDelta[CL[i - 1]].clean)) {
-        e.push('attrDelta.clean 未按 差≤合格≤良好≤优秀 递增');
+      if (!(S.attrDelta[CL[i]].risk <= S.attrDelta[CL[i - 1]].risk)) {
+        e.push('attrDelta.risk 未按 差≥合格≥良好≥优秀 递减 —— 风险是累积型，越糊弄越高');
         break;
       }
     }
-    if (!(S.attrDelta.poor.clean < 0)) {
-      e.push('attrDelta.poor.clean 应为负 —— 糊弄必须侵蚀廉洁');
+    if (!(S.attrDelta.poor.risk > 0)) {
+      e.push('attrDelta.poor.risk 应为正 —— 糊弄必须堆高廉政风险');
+    }
+    if (!(S.attrDelta.great.risk < 0)) {
+      e.push('attrDelta.great.risk 应为负 —— 较真把事摆到桌面，风险应当回落');
     }
 
     /* 政绩随档位递增（差 ≤ 合格 ≤ 良好 ≤ 优秀） */
@@ -200,7 +212,7 @@
     if (cap.net !== 3) e.push('attrCap.net 应为 3，实为 ' + cap.net);
     if (cap.netSpecial !== 5) e.push('attrCap.netSpecial 应为 5，实为 ' + cap.netSpecial);
     if (cap.pol !== null) e.push('attrCap.pol 应为 null（政绩不受单次上限约束）');
-    if (cap.asset !== null || cap.risk !== null || cap.pub !== null) {
+    if (cap.asset !== null || cap.review !== null || cap.pub !== null) {
       e.push('资产/审查风险/舆情不应设等额上限（应为 null）');
     }
     if (cap.healthSpecial < cap.health) e.push('健康特殊上限应不低于常规上限');

@@ -37,7 +37,8 @@
     });
     if (typeof d.health === 'number') M.addAttr(s, 'health', Math.max(-3, Math.min(0, d.health)));
     if (typeof d.pol === 'number') M.addPol(s, d.pol, '事件结算');
-    if (typeof d.risk === 'number') s.reviewRisk = Math.max(0, Math.min(100, (s.reviewRisk || 0) + d.risk));
+    if (typeof d.risk === 'number') M.addAttr(s, 'risk', Math.max(-12, Math.min(12, d.risk)));
+    if (typeof d.review === 'number') s.reviewRisk = Math.max(0, Math.min(100, (s.reviewRisk || 0) + d.review));
     if (tier && ST.svc.perf && ST.svc.perf.addTier) ST.svc.perf.addTier(s, tier);
   }
 
@@ -46,7 +47,7 @@
    * 落值是一层（apply.delta），让玩家看得见是另一层 —— 否则面板只有一个闪烁，
    * 玩家永远学不会「哪种做法动哪一格」。回执只报事实（增减多少），
    * 不评判好坏、不排序、不建议选哪一个。 */
-  var ATTR_NAME = { rep: '口碑', sub: '僚属', net: '人脉', clean: '廉洁', health: '健康' };
+  var ATTR_NAME = { rep: '口碑', sub: '僚属', net: '人脉', risk: '风险', health: '健康' };
   var PANEL_NAME = { gdp: 'GDP', budget: '财政', env: '环境', debt: '债务' };
   function snapOf(s) {
     var o = { attrs: {}, panels: {} };

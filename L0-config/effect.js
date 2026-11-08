@@ -19,45 +19,51 @@
 (function (ST) {
   'use strict';
 
-  /* ---------------- ① 廉洁（clean）：0~100，高＝清廉 ---------------- */
-  /* 与 rep/sub/net 不同，廉洁是「慢变量」：
-   *   单件事只推一点点，真正决定它的是每月向「基线」的回归，
-   *   而基线由人脉决定 —— 人脉越广，饭局、请托、代收的场合越多，
-   *   廉洁会被持续往下拉。这就是「人脉的收益与代价」共用一个旋钮。 */
-  var CLEAN = {
-    init: 78,
+  /* ---------------- ① 廉政风险（risk）：0~100，**数值越大风险越高** ----------------
+   * 口径（用户 2026-11-08 定稿）：做成「累积型」——只往上加，少数选择能往下压。
+   * 为什么不用「廉洁度」那种反向刻度：反向刻度要解释「低于多少才危险」，
+   * 而玩家真正需要看的是「我现在离出事还有多远」，累加式最直白，也最好算。
+   *
+   * 三个来源：
+   *   ① 每一件事的处置方式（settle.attrDelta[tier].risk）：糊弄往上堆，较真往下压；
+   *   ② 涉腐与围猎中间态（corruptHit / ledgerHit）：一次就是一大截；
+   *   ③ 每月「场合漂移」：人脉越广，饭局请托越多，风险会自己往上走。
+   * 一个出口：风险高 → 审查风险（s.reviewRisk）持续抬升 → 立案定档上浮。 */
+  var RISK = {
+    /* 起步 12：不是零。新人也会被安排跑腿、陪饭局，
+     * 「一身干净」是要靠后面的选择挣来的，不是开局就发。 */
+    init: 12,
 
-    /* 四档对廉洁的日常影响放在 settle.attrDelta[tier].clean（与其它档位向量同处），
-     * 本模块只管「机制」：基线、回归、风险换算。避免两张表各写一份。 */
+    /* 每月漂移：risk 向「人脉决定的基线」靠近 driftPull。
+     *   net=20 → 14；net=50 → 30.5；net=80 → 47；net=100 → 58
+     * 人脉满格的人长期挂在 58 上下 —— 不是判决，是「一直在视野内」。
+     * 这条是「人脉的收益要用风险来付」的实现。
+     *
+     * 为什么必须有回归、而且不能太小：一局 38 年约 1300 件事，
+     * 任何「只加不减」的量都会顶到 100，那样风险就变成倒计时，不是选择。
+     * 稳态偏移 = 年流量 ÷ 年回归率。取 6%/月（年回归约 52%）时，
+     * 全「按惯例办」约 +3.6/年 → 稳态只比基线高 7 点；
+     * 全「糊弄」约 +32/年 → 稳态必然顶到 100（糊弄的人本就该出事）。
+     * 这才是「累积」该有的样子：持续伸手才堆得起来，偶尔一次会被时间冲淡。 */
+    netBase: 14,
+    netFrom: 20,
+    netDrag: 0.55,
+    driftPull: 0.06,
 
-    /* 涉腐档（mods.corrupt）额外侵蚀，不乘 k：收了就是收了 */
-    corruptHit: -9.0,
-    /* 围猎中间态（先收后退/代收挂靠）额外侵蚀：比直接收轻，但会累积 */
-    ledgerHit: -3.0,
+    /* 涉腐档（mods.corrupt）一次堆一大截，不乘 k：收了就是收了 */
+    corruptHit: 12,
+    /* 围猎中间态（先收后退/代收挂靠）：比直接收轻，但会留在台账上 */
+    ledgerHit: 4,
 
-    /* 稳态基线 = netBase − max(0, net − netFrom) × netDrag
-     *   net=30 → 90；net=60 → 69；net=100 → 41
-     * 人脉满格的人，廉洁的落点就在 40 出头 —— 不是惩罚，是场合决定的。
-     * 这道落差正是「人脉的收益要用廉洁来付」的实现。 */
-    netBase: 90,
-    netFrom: 30,
-    netDrag: 0.70,
+    /* 风险 → 审查风险（s.reviewRisk）：
+     * reviewRisk 每月向 risk × pushCoef 靠近，单月步进有上限，避免一夜之间被立案。
+     * 只往上推、不往回拉 —— 线索不会自己消失，只有时间能把它压下去。 */
+    pushCoef: 0.90,
+    pushPull: 0.25,
+    pushStep: 2.0,
 
-    /* 每月向基线回归的比例（慢变量，比 rep/sub/net 的 2% 更慢？不，更快：
-     * 廉洁靠「场合」维持，场合一直在，所以拉得更紧） */
-    pull: 0.045,
-
-    /* 廉洁对审查风险的「基线抬升」：riskBase = max(0, riskFrom − clean) × riskCoef
-     *   clean=78 → 0；clean=60 → 21.6；clean=45 → 39.6；clean=30 → 57.6
-     * 每月按 riskPull 向基线靠近，单月最多 +riskStep，避免一夜之间被立案。 */
-    riskFrom: 78,
-    riskCoef: 1.2,
-    riskPull: 0.30,
-    riskStep: 2.5,
-
-    /* 廉洁过低时，立案定档上浮一档（同样的线索，干净的人叫「工作失误」，
-     * 不干净的人叫「顶风违纪」） */
-    bandAt: 45
+    /* 风险越过这条线，立案定档上浮一档（同样的线索，风险高的人叫「顶风违纪」） */
+    bandAt: 55
   };
 
   /* ---------------- ② 来源加成：同样的档位，办不同来源的事代价不同 ---------------- */
@@ -146,20 +152,40 @@
   };
 
   /* ---------------- ⑥ 围猎压力 ----------------
-   * exposure 0~1：人脉越广、廉洁越低，被围猎的机会越多。
+   * exposure 0~1：人脉越广、风险越高，被围猎的机会越多。
    * 用于突发事件池的加权（围猎类 vs 危机类）与记录展示。 */
   var TRAP = {
     netFrom: 55,
     netSpan: 45,
     netW: 0.55,
-    cleanFrom: 70,
-    cleanSpan: 45,
-    cleanW: 0.45
+    riskFrom: 30,
+    riskSpan: 50,
+    riskW: 0.45
+  };
+
+  /* ---------------- ⑦ 绩效不合格的处置阶梯 ----------------
+   * 用户口径（2026-11-08 定稿，逐字）：
+   *   「非处分情况下，非领导职务绩效不合格，会进行为期一年的培训，一年培训期
+   *     合格则留任，不合格就会转岗再进行为期一年的培训，合格就留在新岗位，
+   *     不合格直接劝退。领导职务则进行降级，一年后绩效不合格继续降级，
+   *     直至非领导职务。处分情况下，优先以处分情况为主，如处分未到降级级别，
+   *     则进行降级处理，同非处分情况一起。」
+   *
+   * 所以这是一条状态机，不是「计数到 N 就辞退」：
+   *   领导职务   ──不合格──→ 降一级 ──仍不合格──→ 再降一级 … → 降至非领导
+   *   非领导职务 ──不合格──→ 培训一年 ──不合格──→ 转岗 + 再培训一年 ──不合格──→ 劝退
+   * 培训期合格即留任，状态清零（连续才算，中断即恢复）。
+   * 处分优先：当年处分已含降级 → 不重复降级；处分未到降级级别 → 照降级处理。 */
+  var PERF_CHAIN = {
+    trainYears: 1,     /* 每个培训期一年 */
+    stageMax: 2,       /* 培训 → 转岗培训；第二次培训仍不合格即劝退 */
+    transferOnSecond: true
   };
 
   ST.cfg.effect = {
-    _src: '用户口径 2026-11-08（廉洁度、搁置代价、来源区分、人脉概率）；3.1.2 / 3.4.5 / 3.5.4',
-    clean: CLEAN,
+    _src: '用户口径 2026-11-08（廉政风险累积型、绩效处置阶梯、搁置代价、来源区分、人脉概率）；3.1.2 / 3.4.5 / 3.5.4',
+    risk: RISK,
+    perfChain: PERF_CHAIN,
     srcAttr: SRC,
     clusterPanel: CLUSTER_PANEL,
     clusterDefault: CLUSTER_DEFAULT,
@@ -172,19 +198,22 @@
   ST.cfg._check.effect = function () {
     var E = ST.cfg.effect, e = [], k;
 
-    /* 廉洁：初值在区间内；四档方向由 settle 保证；人脉必是负向拉力 */
-    var C = E.clean;
-    if (!(C.init > 0 && C.init <= 100)) e.push('clean.init 应在 (0,100]');
-    if (!(C.netDrag > 0)) e.push('clean.netDrag 应为正 —— 人脉是廉洁的拉力，不能反过来');
-    if (!(C.pull > 0 && C.pull < 0.30)) e.push('clean.pull 应在 (0,0.30)');
-    if (!(C.riskCoef > 0)) e.push('clean.riskCoef 应为正');
-    if (!(C.bandAt > 0 && C.bandAt < C.riskFrom)) e.push('clean.bandAt 应低于 riskFrom');
-    /* 基线不能低到「人脉满格就一定违纪」：net=100 时基线应仍在 35 以上。
-     * 40 出头意味着「人脉满格的人长期挂在立案线以下、但一直在视野内」——
-     * 再叠一两件围猎就过线，这正是要的手感：不是判决，是危险。 */
-    var floorAtFullNet = C.netBase - (100 - C.netFrom) * C.netDrag;
-    if (!(floorAtFullNet >= 35)) {
-      e.push('人脉满格时的廉洁基线（' + floorAtFullNet.toFixed(1) + '）不应低于 35 —— 人脉是风险不是判决');
+    /* 风险：累积型（越大越危险）。方向由 settle 的四档断言保证，
+     * 这里守的是「机制的三个来源都不能缺席」。 */
+    var C = E.risk;
+    if (!(C.init >= 0 && C.init < 40)) {
+      e.push('risk.init 应低于 40 —— 「一身干净」要靠选择挣，不是开局就发');
+    }
+    if (!(C.netDrag > 0)) e.push('risk.netDrag 应为正 —— 人脉越广，场合越多，风险基线越高');
+    if (!(C.corruptHit > 0)) e.push('risk.corruptHit 应为正 —— 风险是累积型，涉腐必须抬风险');
+    if (!(C.corruptHit > 4)) e.push('risk.corruptHit 应显著高于日常档位，否则「伸手」没有代价');
+    if (!(C.driftPull > 0 && C.driftPull < 0.20)) e.push('risk.driftPull 应在 (0,0.20)');
+    if (!(C.pushCoef > 0)) e.push('risk.pushCoef 应为正 —— 风险要能传导成审查压力');
+    if (!(C.bandAt > 30 && C.bandAt < 80)) e.push('risk.bandAt 应在 (30,80)');
+    /* 人脉满格时的风险基线：不能高到「一定出事」，也不能低到「人脉没有代价」 */
+    var topAtFullNet = C.netBase + (100 - C.netFrom) * C.netDrag;
+    if (!(topAtFullNet >= 45 && topAtFullNet <= 75)) {
+      e.push('人脉满格时的风险基线（' + topAtFullNet.toFixed(1) + '）应在 45~75 —— 人脉是风险不是判决');
     }
 
     /* 来源加成：key/people 的正向档必须存在，否则「办上级的事涨人脉」不成立 */
@@ -228,6 +257,13 @@
     var N = E.netProb;
     if (!(N.cap[0] < 1 && N.cap[1] > 1)) e.push('netProb.cap 应包住 1');
     if (!(N.cap[1] <= 1.25)) e.push('netProb.cap 上限不宜超过 1.25（人脉不是万能钥匙）');
+
+    /* 绩效处置阶梯：必须有终点，否则不合格的人可以无限转岗/无限培训 */
+    var PC = E.perfChain;
+    if (!(PC && PC.stageMax >= 1 && PC.stageMax <= 3)) {
+      e.push('perfChain.stageMax 应在 1~3 —— 培训机会太多等于没有处置');
+    }
+    if (PC && !(PC.trainYears >= 1)) e.push('perfChain.trainYears 应至少 1 年');
 
     return e;
   };
