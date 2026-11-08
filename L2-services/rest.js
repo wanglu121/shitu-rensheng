@@ -80,7 +80,15 @@
         s.monthEvents.slotN = Math.max(want, reqN);
       }
       s.acc = s.acc || {};
-      s.acc.penalty = (s.acc.penalty || 0) + info.perfPenalty;   // −3
+      /* 绩效 −3「按年记一次」（2026-11-09 修）：3.1.1④ 的 −3 是给「今年请了一周假」
+       * 这一件事定的价。健康改成月度预算后，玩家可能连着几个月请假保命，
+       * 旧写法每次 −3 → 一年 −36，绩效直接击穿合格线，接着被 4.4 连续降级：
+       * 实测「运动+请假」这条免费保命路 20 局平均只到副科（3.0 级），
+       * 等于把「没钱但想保重身体」的玩家直接判死。按年记一次即与原文口径一致。 */
+      if (s.acc.penYear !== s.date.y) {
+        s.acc.penYear = s.date.y;
+        s.acc.penalty = (s.acc.penalty || 0) + info.perfPenalty;   // −3，每年最多一次
+      }
     }
     return { ok: true, health: s.attrs.health, cost: info.cost, gained: info.health };
   };
