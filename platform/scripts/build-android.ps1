@@ -37,7 +37,13 @@ Write-Host "== 同步随包资源 =="
 & node (Join-Path $PSScriptRoot 'sync-assets.js')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "== 构建 Android APK (assembleDebug) =="
+Write-Host "== 构建 Android APK（debug 供调试 + release 供分发）=="
 Write-Host "project dir: $projectDir"
-& $gradleBat -p $projectDir assembleDebug --no-daemon
-exit $LASTEXITCODE
+# PS 5.1 陷阱：$ErrorActionPreference='Stop' 会把 gradle/javac 输出到 stderr 的
+# 弃用警告当终止错误（NativeCommandError）。原生工具以退出码判定成败，
+# 调用期间放宽为 Continue，结束后按 $LASTEXITCODE 判定。
+$ErrorActionPreference = 'Continue'
+& $gradleBat -p $projectDir assembleDebug assembleRelease --no-daemon
+$code = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+exit $code
