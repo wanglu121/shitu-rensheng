@@ -213,6 +213,15 @@
     var newYear = false;
     if (s.date.m > 12) { s.date.m = 1; s.date.y++; s.age++; newYear = true; }
 
+    /* 降级择岗落弹（2026-11-09）：上期排队的降级（处分/绩效）在无占道时
+     * 弹出「降级 1 选 1」，职级下降随择岗落定生效。 */
+    if (s._pendingDemote && !s.pendingOffer && ST.svc.offers) {
+      if (ST.svc.offers.makePending(s, 'demote')) {
+        log.push('降级安排（' + (s._pendingDemote.why || '处分降级') + '）：待择岗（1 选 1）');
+        delete s._pendingDemote;
+      }
+    }
+
     /* 派生面板（收入/地价/人口/举债成本）按当月 GDP 与债务率重算 */
     if (ST.svc.panel) ST.svc.panel.derive(s);
 
@@ -537,12 +546,31 @@
         /* 处分已含降级：本年度不再重复，但培训计划不因处分而免疫 */
         log.push('绩效不合格（处分所致）：降级已随处分执行，不重复处理（4.4）');
       } else if (isLeader && s.lv > 0) {
-        /* 领导职务：降级。含「处分未到降级级别」的情形 —— 处分优先，但降级照做 */
-        doDemote();
+        /* 领导职务：降级（2026-11-09 定规：降级也是调动，玩家择 1 岗——
+         * 与晋升/重用同一择岗通道，职级下降在 offers.apply 落地后生效；
+         * 含「处分未到降级级别」的情形——处分优先，但降级照做）。 */
         s.perfPlan = null;
-        log.push('绩效不合格（能力问题）：领导职务降一级 → ' +
-          (ST.cfg.ranks.byLv(s.lv) ? ST.cfg.ranks.byLv(s.lv).name : '') + '（4.4）');
-        pushDoc(s, { kind: '降级', title: '绩效降级', summary: '领导职务绩效不合格且属能力问题，降一级' });
+        delete s._guizhangBoost;
+        var demotedVia = 0;
+        if (!s.pendingOffer && ST.svc.offers && ST.svc.offers.makePending(s, 'demote')) {
+          log.push('绩效不合格（能力问题）：领导职务降一级 → 待择岗（降级 1 选 1）（4.4）');
+          demotedVia = 1;
+        } else if (ST.svc.offers) {
+          E.queueDemote(s, '绩效不合格降级');
+          log.push('绩效不合格（能力问题）：领导职务降一级；有待择岗未定，降级安排已排队（4.4）');
+          demotedVia = 2;
+        }
+        if (demotedVia) {
+          pushDoc(s, { kind: '降级', title: '绩效降级',
+            summary: '领导职务绩效不合格且属能力问题，降一级（择岗落定后生效）' });
+        } else {
+          doDemote();
+          log.push('绩效不合格（能力问题）：领导职务降一级 → ' +
+            (ST.cfg.ranks.byLv(s.lv) ? ST.cfg.ranks.byLv(s.lv).name : '') + '（4.4）');
+          pushDoc(s, { kind: '降级', title: '绩效降级', summary: '领导职务绩效不合格且属能力问题，降一级' });
+          /* 无择岗服务的兜底直改：职务一变也要有红头（2026-11-09） */
+          archiveRedDocs(s, 'demote');
+        }
       } else {
         /* 非领导职务（含已经降到最低的领导）：培训 → 转岗再培训 → 劝退 */
         var plan = s.perfPlan;
@@ -918,8 +946,19 @@
         });
       });
       return pack;
-    } catch (e) { return null; }
+      } catch (e) { return null; }
   }
+
+  /* 降级择岗排队（用户 2026-11-09 定规：任何调动都玩家择岗，降级 1 选 1）。
+   * 若当前已有待择岗占道（晋升/重用池未选），不能顶掉玩家的选择权——排队，
+   * 下月初无占道时由 nextMonth 弹出「降级 1 选 1」。
+   * 处分降级（5.4）与绩效降级（4.4）都走这里。 */
+  E.queueDemote = function (s, why) {
+    s._pendingDemote = { why: why || '', y: s.date.y, m: s.date.m };
+    return true;
+  };
+  /* 服务层兜底直改时也能补红头（punish.js 等） */
+  E.archiveRedDocs = archiveRedDocs;
 
   /* 本月 6 件事。M2 起改成 3.5.5 生成引擎按 pushable 投放。 */
   function refreshEvents(s) {

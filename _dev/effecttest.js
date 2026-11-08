@@ -205,7 +205,13 @@ sL.post.kind = 'chief';
 if (ST.cfg.ranks.byLv) sL.post.title = ST.cfg.ranks.byLv(3).name;
 var lvBefore = sL.lv;
 makeFailYear(sL);
-ok(sL.lv === lvBefore - 1, '领导职务绩效不合格 → 降一级（3→' + sL.lv + '）');
+/* 2026-11-09 定规：降级也是调动，玩家择 1 岗——yearEnd 只弹「降级 1 选 1」，
+ * 职级下降在择岗（offers.apply）落定后生效。 */
+ok(sL.pendingOffer && sL.pendingOffer.type === 'demote' && sL.pendingOffer.list.length === 1,
+  '领导职务绩效不合格 → 弹出「降级 1 选 1」待择岗');
+ok(sL.lv === lvBefore, '择岗落定前职级不动（' + lvBefore + '→' + sL.lv + '）');
+if (ST.rt.engine.resolvePending) ST.rt.engine.resolvePending(sL, 'best');
+ok(sL.lv === lvBefore - 1, '择岗落定后降一级（3→' + sL.lv + '）');
 ok(!sL.perfPlan, '领导走降级通道，不进入培训计划');
 
 var sN = ST.rt.engine.newRun(42, {});

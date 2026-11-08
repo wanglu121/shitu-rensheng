@@ -88,4 +88,59 @@ gzRed.forEach(function (d) {
 if (!gzRed.length) { console.log('!! 股长任命没有结构化红头入档'); fails++; }
 
 console.log(fails || redline ? ('!! 回归失败：' + (fails + redline) + ' 处') : '红头归档回归：全部通过');
-process.exit(fails || redline ? 1 : 0);
+
+/* ---- 降级也要择岗（用户 2026-11-09：任何调动都玩家择岗，降级 1 选 1） ---- */
+var PUN = ST.svc.punish;
+
+/* a) 处分降级：记大过立即弹「降级 1 选 1」，落定降一级 + 红头入档 */
+var s3 = ENG.newRun(5501);
+s3.lv = 4; s3.post.kind = 'deputy'; s3.post.title = '副局长';
+s3.lvYears = 2; s3.postYears = 1;
+var rec3 = PUN.add(s3, 'major', { note: '测试' });
+var pend3 = s3.pendingOffer;
+console.log('处分降级：demoted=' + (rec3 && rec3.demoted) +
+  '  待择岗=' + (pend3 ? pend3.type + '×' + pend3.list.length : '无') +
+  '  note=' + (rec3 ? rec3.note : ''));
+if (!pend3 || pend3.type !== 'demote' || pend3.list.length !== 1) {
+  console.log('!! 处分降级未弹出「降级 1 选 1」'); fails++;
+} else {
+  var lvBefore = s3.lv;
+  var r3 = ENG.resolvePending(s3, 'best');
+  var red3 = (s3.docs || []).filter(function (d) { return d.kind === '任免' && d.org && d.no; });
+  console.log('   落定：lv ' + lvBefore + ' → ' + s3.lv + '（' + s3.post.title + '），红头 ' + red3.length + ' 份' +
+    (red3.length ? '，最新 ' + red3[red3.length - 1].org + ' ' + red3[red3.length - 1].no : ''));
+  if (s3.lv !== lvBefore - 1) { console.log('!! 择岗落定后未降一级'); fails++; }
+  if (!red3.length) { console.log('!! 降级择岗没有红头入档'); fails++; }
+}
+
+/* b) 占道时排队：晋升择岗未选时记大过，不许顶掉玩家选择权；下月落弹 */
+var s4 = ENG.newRun(5502);
+s4.lv = 4; s4.post.kind = 'deputy';
+ST.svc.offers.makePending(s4, 'promote');
+PUN.add(s4, 'major', {});
+console.log('占道降级：待择岗=' + s4.pendingOffer.type + '（未被顶掉）  排队=' + (s4._pendingDemote ? '"' + s4._pendingDemote.why + '"' : '无'));
+if (s4.pendingOffer.type !== 'promote') { console.log('!! 处分降级顶掉了玩家的晋升择岗'); fails++; }
+if (!s4._pendingDemote) { console.log('!! 占道时未排队'); fails++; }
+ENG.resolvePending(s4, 'best');
+var log4 = ENG.nextMonth(s4);
+console.log('   下月落弹：' + (s4.pendingOffer ? s4.pendingOffer.type + '×' + s4.pendingOffer.list.length : '无') +
+  '  队列=' + (s4._pendingDemote ? '未清' : '已清'));
+if (s4.pendingOffer && s4.pendingOffer.type !== 'demote') { console.log('!! 排队落弹类型不对'); fails++; }
+if (s4._pendingDemote) { console.log('!! 落弹后队列未清'); fails++; }
+
+/* c) 长跑确认：降级择岗通道不破坏既有跑批（含自动解决降级 offer） */
+[5501, 5502, 5503].forEach(function (seed) {
+  var s5 = ENG.newRun(seed);
+  var demotes = 0;
+  for (var i = 0; i < 300 && !s5.over; i++) {
+    ENG.nextMonth(s5);
+    if (s5.pendingOffer && s5.pendingOffer.type === 'demote') demotes++;
+    if (s5.pendingOffer) ENG.resolvePending(s5, 'rand');
+  }
+  var red5 = (s5.docs || []).filter(function (d) { return d.kind === '任免' && d.org && d.no; });
+  console.log('长跑 seed=' + seed + '：lv=' + s5.lv + ' 降级择岗 ' + demotes + ' 次，红头 ' + red5.length + ' 份');
+  if (demotes && !red5.length) { console.log('!! 有降级择岗却无红头'); fails++; }
+});
+
+console.log(fails ? ('!! 降级择岗回归失败：' + fails + ' 处') : '降级择岗回归：全部通过');
+process.exit(fails ? 1 : 0);

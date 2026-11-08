@@ -109,20 +109,33 @@
       note: opts.note || L.note || ''
     };
 
-    /* 降级：记大过同时降级（5.4）；科员无级可降 → 折算为 5 年不得晋升 */
+    /* 降级：记大过同时降级（5.4）；科员无级可降 → 折算为 5 年不得晋升。
+     * 2026-11-09 定规：降级也是调动，玩家择 1 岗——处分事实立即入档，
+     * 职级下降在择岗（offers.apply）落定后生效；有待择岗占道时排队，
+     * 下月初由 engine.nextMonth 弹出。 */
     if (L.demote) {
       if (noLevel) {
         rec.demoted = false;
         rec.note = (rec.note ? rec.note + '；' : '') + '科员无级可降，处分期延长至 ' + periodYears + ' 年';
       } else {
-        var target = Math.max(0, s.lv - (cfg().demote.steps || 1));
-        s.lv = target;
-        /* 降级 = 层级发生变化 → 层级年限与岗位年限同时归零（用户 m02945 / 5.3）*/
-        if (ST.rt && ST.rt.engine && ST.rt.engine.stampTenure) ST.rt.engine.stampTenure(s, 'rank');
-        else { s.lvYears = 0; s.postYears = 0; }
-        if (ST.cfg.ranks.byLv) s.post.title = ST.cfg.ranks.byLv(s.lv).name;
+        var target = Math.max(0, s.lv - (cfg().demote.stepLevels || cfg().demote.steps || 1));
         rec.demoted = true;
         rec.demoteTo = target;
+        var ENGr = ST.rt && ST.rt.engine;
+        if (ST.svc.offers && ENGr && !s.pendingOffer && ST.svc.offers.makePending(s, 'demote')) {
+          rec.note = (rec.note ? rec.note + '；' : '') + '降级岗位待择（1 选 1）';
+        } else if (ST.svc.offers && ENGr && ENGr.queueDemote) {
+          ENGr.queueDemote(s, '处分降级');
+          rec.note = (rec.note ? rec.note + '；' : '') + '降级岗位待择（有待择岗未定，顺延弹出）';
+        } else {
+          /* 兜底：无择岗服务时直接降（与旧行为一致），职务一变补红头 */
+          s.lv = target;
+          /* 降级 = 层级发生变化 → 层级年限与岗位年限同时归零（用户 m02945 / 5.3）*/
+          if (ENGr && ENGr.stampTenure) ENGr.stampTenure(s, 'rank');
+          else { s.lvYears = 0; s.postYears = 0; }
+          if (ST.cfg.ranks.byLv) s.post.title = ST.cfg.ranks.byLv(s.lv).name;
+          if (ENGr && ENGr.archiveRedDocs) ENGr.archiveRedDocs(s, 'demote');
+        }
       }
     }
 

@@ -1,12 +1,12 @@
 /* ============================================================================
  * L2-services / offers.js —— 6.5 去向推荐池 + 6.6 重用向
  * ----------------------------------------------------------------------------
- * 规格（6.5 T21）：
- *   正常晋升            6 岗  可升高一职级的合法岗位池（含跨条块，见 6.6）
+ * 池子规模（用户 2026-11-09 定规：任何调动都玩家择岗，只分可选多少）：
+ *   正常晋升            8 岗  可升高一职级的合法岗位池（含跨条块，见 6.6）
  *   晋升·临近退休/健康差  2 岗  闲职池：民代会机关及专门委员会、政策研究室等
- *   平级重用            4 岗  核心岗池（见 6.6 五类重用向）
- *   平级轮岗            1 岗  随机同级、含金量相近
- *   降级                1 岗  系统默认降一级
+ *   平级重用            6 岗  核心岗池（见 6.6 五类重用向）
+ *   平级轮岗            4 岗  四口比例抽，含系统口保底
+ *   降级                1 岗  降一级，择 1（处分/绩效降级都走这里）
  * 6.5 规则：
  *   ① 「所推各岗均为与玩家现职级相匹配（晋升类为高一职级）的合法职位，
  *      职级标注严格取自 3.3.7，不得臆造」
@@ -91,8 +91,9 @@
     var P = ST.cfg.posts;
     return (P && P.poolClass) ? P.poolClass(sys) : 'gov';
   }
-  /* 池子规模（用户 2026-11-08：晋升 8 岗、重用 6 岗、轮岗 4 岗） */
-  OF.CAP = { promote: 8, reuse: 6, rotate: 4 };
+  /* 池子规模（用户 2026-11-08：晋升 8 岗、重用 6 岗、轮岗 4 岗；
+   * 2026-11-09 补定：闲职 2、降级 1——降级也是调动，玩家择 1 岗） */
+  OF.CAP = { promote: 8, reuse: 6, rotate: 4, idle: 2, demote: 1 };
 
   /* 按四口比例把 n 个席位分下去：先取整，余额按小数部分做无放回加权抽
    * （最大余额法），长期比例精确等于 P.POOL_W，不会像「逐席独立掷」那样
@@ -436,7 +437,8 @@
        * 注意：这里必须用 _idleLvUp 而不是 _nearRetirePlacing —— 后者只表达「为什么退二线」，
        * 曾经的写法会让临退休平调、健康平调也被上抬一级，与「职级不变」的口径冲突。 */
       var lvIdle = s._idleLvUp ? Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1) : lv;
-      for (i = 0; i < 2; i++) {
+      var capI = (OF.CAP && OF.CAP.idle) || 2;
+      for (i = 0; i < capI; i++) {
         cand = PP.candidate(s, rng, {
           band: b2, lv: lvIdle, kind: 'inner', circle: 0, core: 0.20,
           dept: idep[i % Math.max(1, idep.length)]
@@ -610,7 +612,10 @@
       if (isEmpty) { try { ST.rt.engine.refreshEvents(s); } catch (re) { } }
     }
 
-    if (ST.svc.salary) ST.svc.salary.markPostChange(s, c.type === 'promote' ? 'promote' : 'reuse');
+    /* 降级不标薪酬加成：markPostChange 只有 promote/reuse 两档正向加成，
+     * 降级若误标 reuse 等于「被降级反而涨薪」（2026-11-09）。 */
+    if (ST.svc.salary && pend.type !== 'demote')
+      ST.svc.salary.markPostChange(s, pend.type === 'promote' ? 'promote' : 'reuse');
     /* ⑦ 晋升文书只写具体职位，不写 pv / 部门核心度这类「含量」 */
     prevDoc.summary = pend.type === 'promote' ? disp : (disp + '（' + OF.coreName(c.core) + '部门，pv ' + c.pv + '）');
     prevDoc.from = from;
