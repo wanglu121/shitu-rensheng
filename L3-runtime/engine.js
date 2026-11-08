@@ -564,11 +564,15 @@
           pushDoc(s, { kind: '降级', title: '绩效降级',
             summary: '领导职务绩效不合格且属能力问题，降一级（择岗落定后生效）' });
         } else {
+          /* 免职红头要在改职级**之前**抓旧岗快照，否则免职通知会拼到降后新职上 */
+          var oldSnapD = postSnap(s);
           doDemote();
           log.push('绩效不合格（能力问题）：领导职务降一级 → ' +
             (ST.cfg.ranks.byLv(s.lv) ? ST.cfg.ranks.byLv(s.lv).name : '') + '（4.4）');
           pushDoc(s, { kind: '降级', title: '绩效降级', summary: '领导职务绩效不合格且属能力问题，降一级' });
-          /* 无择岗服务的兜底直改：职务一变也要有红头（2026-11-09） */
+          /* 无择岗服务的兜底直改：职务一变也要有红头（2026-11-09）。
+           * 免职（旧职）在前、任职（降后新职）在后（2026-11-09 定做免职模板）。 */
+          archiveDismissDocs(s, oldSnapD, { reason: 'demote' });
           archiveRedDocs(s, 'demote');
         }
       } else {
@@ -592,6 +596,9 @@
           for (var td = 0; td < tiersD.length; td++) {
             if (tiersD[td].key === 'dismissed') { tierD = tiersD[td]; break; }
           }
+          /* 辞退也是职务变化：任命模板套不上（免职通知与任职通知是两种公文），
+           * 按 2026-11-09 定做的《辞退决定》模板补红头（2026-11-09 用户定做）。 */
+          archiveDismissDocs(s, postSnap(s), { quit: true });
           s.over = { y: s.date.y, m: s.date.m, reason: 'dismiss', ending: tierD };
           log.push('培训期满仍不合格，且已转过一次岗：按规定予以劝退，本局结束（4.4）');
           pushDoc(s, { kind: '辞退', title: '劝退', summary: '两度培训考核不合格，按 4.4 予以劝退' });
@@ -959,6 +966,44 @@
   };
   /* 服务层兜底直改时也能补红头（punish.js 等） */
   E.archiveRedDocs = archiveRedDocs;
+
+  /* 现岗快照：把 s.post 拼成 appoint 服务能用的候选形态（免职文书用）。
+   * 必须在改岗/改职级**之前**抓取——否则免职通知会被拼到新岗上。 */
+  function postSnap(s) {
+    var p = (s && s.post) || {};
+    return {
+      lv: s.lv, kind: p.kind || 'staff', band: p.band || 'county', sys: p.sys || 'gov',
+      type: 'demote',
+      title: p.title, deptName: p.deptName, org: p.org, display: p.title,
+      prov: p.prov, city: p.city, county: p.county, town: p.town
+    };
+  }
+  E.postSnap = postSnap;
+
+  /* 免职红头归档（用户 2026-11-09 定做免职通知模板）：
+   * 处分类职务变化——绩效/处分降级、劝退、撤职、开除——「免」的那一半。
+   *   opts.penalty = 'dismiss'|'expel'：撤职/开除走《处分决定》体（单份）
+   *   opts.quit：劝退走《辞退决定》体（单份）
+   *   其余：按任职决策表排免职文件序列（A0/D/P2d 不参与，B1 落 B2 口径） */
+  function archiveDismissDocs(s, snap, opts) {
+    var APs = ST.svc && ST.svc.appoint;
+    if (!APs || !APs.dismissPack || !snap) return null;
+    try {
+      var pack = APs.dismissPack(s, snap, opts || {});
+      (pack && pack.files ? pack.files : []).forEach(function (f) {
+        s.docs = s.docs || [];
+        s.docs.push({
+          y: s.date.y, m: s.date.m, kind: pack.kind || '免职',
+          title: f.docTitle, no: f.docNo,
+          org: f.org || '', body: f.body || '', dateText: f.dateText || '',
+          summary: f.org + ' · ' + f.docTitle,
+          text: f.org + '　' + f.docNo + '　' + (f.body || '')
+        });
+      });
+      return pack;
+    } catch (e) { return null; }
+  }
+  E.archiveDismissDocs = archiveDismissDocs;
 
   /* 本月 6 件事。M2 起改成 3.5.5 生成引擎按 pushable 投放。 */
   function refreshEvents(s) {

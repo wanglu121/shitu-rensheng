@@ -471,11 +471,13 @@
     return shortPlace(AP.place(s, false, bandOfC(s, c))) + core;
   }
 
-  function docNo(s, type, seq, c) {
+  function docNo(s, type, seq, c, salt) {
     var m = AP.BODY[type] || AP.BODY.A1;
     var y = AP.yearOf(s);
     var mm = (s.date && s.date.m) || 1;
-    var h = hash32([s.seed || 0, type, y, mm, seq, s.stats && s.stats.appointSeq || 0].join('|'));
+    /* salt：任免共用同一代字序列（现实里「×政任〔年〕n号」既发任职也发免职），
+     * 但同一机关的两份文件序号不能撞——免职文书加盐进哈希，序号独立取值。 */
+    var h = hash32([s.seed || 0, type, y, mm, seq, s.stats && s.stats.appointSeq || 0, salt || ''].join('|'));
     var n = 1 + (h % 68);
     var jie = (AP.yearOf(s) - AP.BASE_YEAR) % 5 + 1;
     var ci = (mm % 4) + 1;
@@ -510,6 +512,58 @@
       .replace(/\{次\}/g, String(ci));
   }
   AP.docNo = docNo;
+
+  /* E₁（部门自任）公共拼装：机关全称 / 内设科室名 / 行政会议名。
+   * 任职（bodyOf E1）与免职（dismissBodyOf E1）两处共用，抽出来免得改一处忘一处。
+   * deptFallback 是调用方外层已算好的部门全称（bodyOf 里有，免职侧没有就传 undefined）。 */
+  function e1Parts(s, c, band, deptFallback) {
+    var deptC = AP.deptFull(s, (c && c.deptName) || deptFallback ||
+      (s.post && s.post.deptName) || '本机关', band) ||
+      (c && c.deptName) || deptFallback || '本机关';
+    var sysC = sysOf(c);
+    var isCommittee = (sysC === 'committee' || sysC === 'party');
+    /* 内设机构名：机关内设单位的通用后缀（科/处/庭/司/股）不能少——
+     * 「治安管理」+「科长」要成「治安管理科科长」，「民事审判」+「庭长」成「民事审判庭庭长」；
+     * 若 mid 本身已带后缀（干部一处）则不重复添加。 */
+    var midRaw = (c.org && c.org.mid) ? String(c.org.mid) : '';
+    var uSuf = function (t) {
+      var tt = String(t || '');
+      /* 只有「长」类与「主任」类职务才需要给内设单位名补「科/股/处…」后缀；
+       * 「科员」「主任科员」这类职级名里的「科」不是单位后缀——此前会被
+       * 错误拼进 mid（「计划股」+「科员」→「计划股科科员」）。任职侧非领导
+       * 分支只打职级名（晋升为科员）没踩到，免职侧要打职务全称才暴露
+       * （2026-11-09 免职模板回归发现）。 */
+      if (!/(长|主任)$/.test(tt)) return '';
+      var m = /(科|处|庭|司|股|室)/.exec(tt);
+      return m ? m[1] : '';
+    };
+    var suf = uSuf(c.title || '');
+    if (midRaw && suf && !(new RegExp(suf + '$')).test(midRaw)) midRaw += suf;
+    var innerName = midRaw + (c.title || '');
+    /* 用户 2026-11-09 股长用例：title 本身已从 mid 写起（mid=综合股、
+     * title=综合股股长）时直接拼接会叠成「综合股综合股股长」，
+     * title 以 mid 开头就只留 title 一份。 */
+    if (midRaw && (c.title || '').indexOf(midRaw) === 0) innerName = c.title || '';
+    /* 部门名与内设科室名衔接去重（2026-11-09 用户测试「老干部局综合科科长」发现）：
+     * deptName 已含「老干部局」而 mid 又从「老干部局」写起时，直接拼接会出现
+     * 「组织部老干部局老干部局综合科科长」。取 deptC 尾部与 innerName 头部的
+     * 最长公共衔接段（≥2 字）剪掉，只留一份。 */
+    var ov, ovMax = 0, ovN = Math.min(deptC.length, innerName.length), k;
+    for (k = 2; k <= ovN; k++) {
+      if (deptC.slice(-k) === innerName.slice(0, k)) ovMax = k;
+    }
+    if (ovMax >= 2) innerName = innerName.slice(ovMax);
+    /* 内设/下属单位（支队/大队/中队/派出所）由直接上级单位以其行政领导会议
+     * （队务会/局务会/厅务会）研究决定——内设机构不设党组，不能写「组委会」（m24009）。 */
+    var isUnitC = (sysC === 'police' && isUnitPost(c));
+    var orgC = isUnitC ? innerParent(s, c, band) : deptC;
+    /* 纪委不设党组（组委会），机关内部职务由委务会议决定（m24110）。 */
+    var meetC = isUnitC ? adminMeeting(orgC)
+      : (isDisc(c) ? '委务会议'
+        : (isCommittee ? meetOf(orgC)
+          : (sysC === 'peoplecongress' ? '主任会议' : '组委会')));
+    return { deptC: deptC, inner: innerName, orgC: orgC, meetC: meetC, isCommittee: isCommittee, isUnitC: isUnitC };
+  }
 
   /* ---------------- 正文生成（3.6.3 字段模板） ---------------- */
   function bodyOf(s, type, c) {
@@ -684,48 +738,15 @@
          * 用户 m22740：内部任命统一口径——
          *   政府系统（含法院/检察院/监察院）→「经××部门组委会研究决定」
          *   委员会系统                      →「经××部务会议研究决定」
-         * 组委会＝组委会（v0.40 口径），所以政府口不再写「局务会议」。 */
-        var deptC = AP.deptFull(s, (c && c.deptName) || dept, band) || dept;
-        var sysC = sysOf(c);
-        var isCommittee = (sysC === 'committee' || sysC === 'party');
-        /* 内设机构名：机关内设单位的通用后缀（科/处/庭/司/股）不能少——
-         * 「治安管理」+「科长」要成「治安管理科科长」，「民事审判」+「庭长」成「民事审判庭庭长」；
-         * 若 mid 本身已带后缀（干部一处）则不重复添加。 */
-        var midRaw = (c.org && c.org.mid) ? String(c.org.mid) : '';
-        var uSuf = function (t) {
-          var m = /(科|处|庭|司|股|室)/.exec(String(t || ''));
-          return m ? m[1] : '';
-        };
-        var suf = uSuf(c.title || '');
-        if (midRaw && suf && !(new RegExp(suf + '$')).test(midRaw)) midRaw += suf;
-        var innerName = midRaw + (c.title || '');
-        /* 用户 2026-11-09 股长用例：title 本身已从 mid 写起（mid=综合股、
-         * title=综合股股长）时直接拼接会叠成「综合股综合股股长」，
-         * title 以 mid 开头就只留 title 一份。 */
-        if (midRaw && (c.title || '').indexOf(midRaw) === 0) innerName = c.title || '';
-        /* 部门名与内设科室名衔接去重（2026-11-09 用户测试「老干部局综合科科长」发现）：
-         * deptName 已含「老干部局」而 mid 又从「老干部局」写起时，直接拼接会出现
-         * 「组织部老干部局老干部局综合科科长」。取 deptC 尾部与 innerName 头部的
-         * 最长公共衔接段（≥2 字）剪掉，只留一份。 */
-        var ov, ovMax = 0, ovN = Math.min(deptC.length, innerName.length), k;
-        for (k = 2; k <= ovN; k++) {
-          if (deptC.slice(-k) === innerName.slice(0, k)) ovMax = k;
-        }
-        if (ovMax >= 2) innerName = innerName.slice(ovMax);
+         * 组委会＝组委会（v0.40 口径），所以政府口不再写「局务会议」。
+         * 机关全称/内设科室名/会议名拼装已抽到 e1Parts（免职通知 E₁ 同一套拼法）。 */
+        var ep = e1Parts(s, c, band, dept);
+        var deptC = ep.deptC, innerName = ep.inner, orgC = ep.orgC;
         var rt = rankTail || '';
         var rm = /（([^）]*)）/.exec(rt);
         if (rm && innerName.indexOf(rm[1]) >= 0) rt = '';
         var eTail = (c.kind === 'staff' || c.kind === 'clerk') ? '。原职级自然免去。' : '，免去原任职务。';
-        /* 内设/下属单位（支队/大队/中队/派出所）由直接上级单位以其行政领导会议
-         * （队务会/局务会/厅务会）研究决定——内设机构不设党组，不能写「组委会」（m24009）。 */
-        var isUnitC = (sysC === 'police' && isUnitPost(c));
-        var orgC = isUnitC ? innerParent(s, c, band) : deptC;
-        /* 纪委不设党组（组委会），机关内部职务由委务会议决定（m24110）。 */
-        var meetC = isUnitC ? adminMeeting(orgC)
-          : (isDisc(c) ? '委务会议'
-            : (isCommittee ? meetOf(orgC)
-              : (sysC === 'peoplecongress' ? '主任会议' : '组委会')));
-        var lead = '经' + orgC + meetC + '研究决定：';
+        var lead = '经' + orgC + ep.meetC + '研究决定：';
         /* m22947 按真实公文校准（对照教育部组委会、同德县委任免通知）：
          *  · 领导职务：『××同志任××市公安局治安管理科科长。』『免去：』另起一段；
          *  · 非领导职务：2019 年职务与职级并行后，科员/主任科员是**职级**，
@@ -1108,6 +1129,12 @@
     post.kind = c.kind || post.kind || 'chief';
     post.title = c.title || c.display || post.title || '';
     post.sys = c.sys || c.system || post.sys || 'gov';
+    /* 降级/免职等场景传入的是**旧岗位**快照（offers.apply 在落地前抓取）：
+     * 辖区字段必须跟着快照走，不能沿用落地后的新岗位——否则免职通知
+     * 会被拼到新辖区的机关头上（文号、地名全错）。 */
+    ['prov', 'city', 'county', 'town'].forEach(function (k) {
+      if (c[k] != null) post[k] = c[k];
+    });
     if (c.lv != null) post.lv = c.lv;
     if (c.dept || c.deptName) {
       post.deptName = c.dept || c.deptName;
@@ -1243,6 +1270,209 @@
       pack.note = (pack.note ? pack.note + '；' : '') + '另附组委会（组委会）任免，由批准设立的委员会发文';
     }
     return pack;
+  };
+
+  /* =====================================================================
+   * 免职通知模板（用户 2026-11-09 定做）
+   * ----------------------------------------------------------------------------
+   * 免职通知和任职通知是两种公文：处分类职务变化——绩效/处分降级、劝退、
+   * 撤职、开除——里「免」的那一半，任职模板套不上（A/B/C/E 讲的都是「任」）。
+   * 口径与现实对齐：
+   *   · 任免共用同一代字序列（「×政任〔年〕n号」既发任职通知也发免职通知），
+   *     发文机关沿用任职决策表（3.6.2）同一张表——谁来任，就由谁免；
+   *   · A₀（建议报告）、D（选举结果批准）、P₂d（元首令公布）三类程序性文书
+   *     不参与免职；
+   *   · B₁（大会选举产生职务）的免职按现实发生在大会闭会期间——由民大常委会
+   *     决定免去，统一落 B₂ 口径；
+   *   · 免职决定须经民大常委会作出的职务（keep 里含 B₂），党委文件只
+   *     「提名免去」，「决定免去」写在常委会那一份——与任职侧
+   *     「提名任 / 决定任命」两分口径对偶；
+   *   · 撤职/开除走《处分决定》体（单份、由有权机关作出），劝退走
+   *     《辞退决定》体（单份、由本机关作出）——不排任职那套文件序列。
+   * ===================================================================== */
+
+  /* 被免职务全称：党委/人大/法检监写机关全称+法定职务（legalPostName 一套），
+   * 纪委写 discOrgan，政府主官写「××人民政府××长」，其余写部门全称+职务。 */
+  function postTextOf(st, c, band) {
+    var national = band === 'national';
+    var self = AP.place(st, false, band);
+    var sys = sysOf(c);
+    if (sys === 'party' || sys === 'peoplecongress' || sys === 'court' ||
+      sys === 'procuratorate' || sys === 'supervisory') return legalPostName(self, c, national);
+    if (isDisc(c)) return discOrgan(st, c, band) + legalTitle(c);
+    var P = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+    var t = String((c && c.title) || '').replace(/^常务/, '');
+    if (P && P.CHIEF && P.CHIEF.test(t)) return self + '人民政府' + legalTitle(c);
+    return postName(st, c, band);
+  }
+
+  function dismissBodyOf(st, type, c, opts, viaB2) {
+    opts = opts || {};
+    var name = st.name || '该同志';
+    var band = bandOfC(st, c);
+    var national = band === 'national';
+    var self = AP.place(st, false, band);
+    var upper = AP.place(st, true, band);
+    var y = AP.yearOf(st);
+    var m = (st.date && st.date.m) || 1;
+    var date = y + '年' + m + '月15日';
+    var jie = (y - AP.BASE_YEAR) % 5 + 1;
+    var ci = (m % 4) + 1;
+    var sys = sysOf(c);
+    var legal = legalTitle(c);
+    var post = postTextOf(st, c, band);
+
+    /* 撤职/开除：单份《处分决定》体 */
+    if (opts.penalty === 'dismiss') {
+      return '经' + AP.orgName(st, type, c) + '研究决定：给予' + name + '同志撤职处分，免去其' + post + '。';
+    }
+    if (opts.penalty === 'expel') {
+      return '经' + AP.orgName(st, type, c) + '研究决定：给予' + name + '同志开除处分，解除其任用关系。' +
+        (opts.transfer ? '其涉嫌违法问题移送司法机关依法处理。' : '');
+    }
+    /* 劝退：单份《辞退决定》体（本机关作出，走 E₁ 的机关/会议口径） */
+    if (opts.quit) {
+      var epq = e1Parts(st, c, band);
+      return '经' + epq.orgC + epq.meetC + '研究决定：' + name + '同志连续两个年度考核不合格，' +
+        '经离岗培训、转岗培训后考核仍不合格，按规定予以辞退，自' + date + '起解除任用关系。';
+    }
+
+    switch (type) {
+      case 'A1': {
+        /* 纪委/党内职务：上级党委直接免；法检监按法定程序提议免；
+         * 须经常委会决定的（viaB2）只「提名免去」，与任职侧「提名任」对偶。 */
+        if (isDisc(c)) {
+          return '经' + upCmtTxt(band, upper, national) + date + '会议研究决定：免去' + name + '同志' +
+            discOrgan(st, c, band) + legal + '职务。';
+        }
+        if (sys === 'party') {
+          var isSecA = /^(副)?书记$/.test(String(c.title || '').replace(/^常务/, ''));
+          return '经' + upCmtTxt(band, upper, national) + date + '会议研究决定：免去' + name + '同志' +
+            (isSecA ? (cmtNameAt(band, self) + legal) : (partyOrgan(st, c, band, self) + legal)) + '职务。';
+        }
+        if (sys === 'court' || sys === 'procuratorate' || sys === 'supervisory') {
+          return '经' + upCmtTxt(band, upper, national) + date + '会议研究决定：提议免去' + name + '同志' +
+            post + '职务，按法定程序办理。';
+        }
+        return '经' + upCmtTxt(band, upper, national) + date + '会议研究决定：' +
+          (viaB2
+            ? ('提名免去' + name + '同志' + post + '职务，按法定程序办理。')
+            : ('免去' + name + '同志' + post + '职务。'));
+      }
+
+      case 'A1p': {
+        if (isDisc(c)) {
+          return '根据' + upCmtName(band, upper, national) + '决定，经' + cmtNameAt(band, self) +
+            '全体会议通过：免去' + name + '同志' + discOrgan(st, c, band) + legal + '职务。';
+        }
+        if (sys === 'party') {
+          var isSecP = /^(副)?书记$/.test(String(c.title || '').replace(/^常务/, ''));
+          if (isSecP) {
+            return '根据' + (national ? '委员会中央' : upper + '委员会') + '决定，经' +
+              cmtNameAt(band, self) + '全体会议通过：免去' + name + '同志' +
+              cmtNameAt(band, self) + legal + '职务。';
+          }
+          return '经' + cmtNameAt(band, self) + '常委会' + date + '会议研究决定：免去' + name + '同志' +
+            partyOrgan(st, c, band, self) + legal + '职务。';
+        }
+        if (national && sys === 'committee') {
+          return '经中央委员会（政议局主持日常工作）' + date + '会议研究决定：免去' + name + '同志' +
+            post + '职务。';
+        }
+        if (viaB2) {
+          return '经' + cmtNameAt(band, self) + '常委会' + date + '会议研究决定：提名免去' + name +
+            '同志' + post + '职务，按法定程序办理。';
+        }
+        return '经' + cmtNameAt(band, self) + '常委会' + date + '会议研究决定：免去' + name + '同志' +
+          post + '职务。';
+      }
+
+      case 'B2': {
+        var pl = pkPlace(self, national);
+        var pet = petitionerOf(self, band, c);
+        return '（根据' + pet + '提请，' + pl + '民大常委会第' + jie + '届第' + ci + '次会议' + date +
+          '通过）决定免去：' + name + '的' + post + '。';
+      }
+
+      case 'C': {
+        var Pc = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+        var tc = String(c.title || '').replace(/^常务/, '');
+        var isGovC = Pc && Pc.CHIEF ? Pc.CHIEF.test(tc) : false;
+        var target = isGovC ? (self + '人民政府' + legal) : post;
+        return '经' + self + '人民政府研究决定：免去' + name + '同志' + target + '。';
+      }
+
+      case 'E1': {
+        var ep2 = e1Parts(st, c, band);
+        return '经' + ep2.orgC + ep2.meetC + '研究决定：免去' + name + '同志' + ep2.deptC + ep2.inner + '职务。';
+      }
+
+      case 'P1':
+        return '经全国委员会第' + jie + '届全体会议决定：免去' + name + '同志' + legal + '职务。';
+
+      case 'P2':
+        return '第' + jie + '届全国民众代表大会第' + ci + '次会议决定：免去' + name + '同志' +
+          (c.title || '') + '职务。';
+
+      default:
+        return '经研究决定：免去' + name + '同志' + post + '职务。';
+    }
+  }
+
+  AP.dismissTitle = function (s, c, opts) {
+    var nm = s.name || '该同志';
+    opts = opts || {};
+    if (opts.penalty === 'expel') return '关于给予' + nm + '同志开除处分的决定';
+    if (opts.penalty === 'dismiss') return '关于给予' + nm + '同志撤职处分的决定';
+    if (opts.quit) return '关于辞退' + nm + '同志的决定';
+    return '关于免去' + nm + '同志职务的通知';
+  };
+
+  /* 主入口：s = 玩家状态（改岗前抓取），c = 旧岗位快照（lv/kind/band/sys/title/
+   * deptName/org/prov/city/county/town，engine.postSnap 生成），opts 见上。
+   * 返回结构与 appointPack 同形（files[] 内含 org/docTitle/docNo/to/seal/body/red/dateText）。 */
+  AP.dismissPack = function (s, c, opts) {
+    opts = opts || {};
+    var st = candState(s, c);
+    var seq = AP.sequence(st, c, 'dismiss');
+    var keep = [];
+    (seq && seq.seq ? seq.seq : []).forEach(function (t) {
+      if (t === 'A0' || t === 'D' || t === 'P2d') return;   /* 程序性文书不参与免职 */
+      var t2 = (t === 'B1') ? 'B2' : t;                       /* 大会选举职务：闭会期间由民大常委会决定免去 */
+      if (keep.indexOf(t2) < 0) keep.push(t2);
+    });
+    /* 撤职/开除/劝退：单份决定书，不排文件序列 */
+    if (opts.penalty || opts.quit) keep = keep.slice(0, 1);
+    if (!keep.length) keep = ['C'];
+    var viaB2 = keep.indexOf('B2') >= 0 && !(opts.penalty || opts.quit);
+    var y = AP.yearOf(s);
+    var m = (s.date && s.date.m) || 1;
+    var date = y + '年' + m + '月15日';
+    var CN = ['一', '二', '三', '四', '五'];
+    var files = keep.map(function (type, i) {
+      var body = dismissBodyOf(st, type, c, opts, viaB2);
+      return {
+        label: (opts.penalty || opts.quit)
+          ? '【免职文件】'
+          : (keep.length > 1 ? ('【免职文件' + (CN[i] || (i + 1)) + '】') : '【免职文件】'),
+        type: type,
+        org: AP.orgName(st, type, c),
+        docTitle: AP.dismissTitle(s, c, opts),
+        docNo: docNo(st, type, i, c, '免职'),
+        to: AP.toLine(st, type, c),
+        seal: AP.BODY[type].seal,
+        body: body,
+        red: AP.checkRedline(type, body),
+        dateText: date
+      };
+    });
+    return {
+      title: '免 ' + ((c && c.title) || '原职'),
+      note: seq && seq.note,
+      kind: opts.quit ? '辞退' : (opts.penalty ? '处分' : '免职'),
+      dateText: y + '年' + m + '月',
+      files: files
+    };
   };
 
   /* ---------------- Node 环境导出 ---------------- */

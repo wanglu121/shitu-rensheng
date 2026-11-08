@@ -128,12 +128,15 @@
           ENGr.queueDemote(s, '处分降级');
           rec.note = (rec.note ? rec.note + '；' : '') + '降级岗位待择（有待择岗未定，顺延弹出）';
         } else {
-          /* 兜底：无择岗服务时直接降（与旧行为一致），职务一变补红头 */
+          /* 兜底：无择岗服务时直接降（与旧行为一致），职务一变补红头。
+           * 免职（旧职）在改职级前抓快照，归档时在前；任职（降后新职）在后。 */
+          var oldSnapP = ENGr && ENGr.postSnap ? ENGr.postSnap(s) : null;
           s.lv = target;
           /* 降级 = 层级发生变化 → 层级年限与岗位年限同时归零（用户 m02945 / 5.3）*/
           if (ENGr && ENGr.stampTenure) ENGr.stampTenure(s, 'rank');
           else { s.lvYears = 0; s.postYears = 0; }
           if (ST.cfg.ranks.byLv) s.post.title = ST.cfg.ranks.byLv(s.lv).name;
+          if (ENGr && ENGr.archiveDismissDocs) ENGr.archiveDismissDocs(s, oldSnapP, { reason: 'demote' });
           if (ENGr && ENGr.archiveRedDocs) ENGr.archiveRedDocs(s, 'demote');
         }
       }
@@ -169,6 +172,16 @@
         reason: key === 'expel' ? 'expel' : 'dismiss',
         ending: tier
       };
+      /* 撤职/开除也是职务变化：任命模板套不上（免职通知与任职通知是两种公文），
+       * 按 2026-11-09 定做的《处分决定》模板补红头——单份、由有权机关作出；
+       * 开除且移送司法的写明移送（2026-11-09 用户定做）。 */
+      var ENGo = ST.rt && ST.rt.engine;
+      if (ENGo && ENGo.archiveDismissDocs) {
+        ENGo.archiveDismissDocs(s, ENGo.postSnap(s), {
+          penalty: key === 'expel' ? 'expel' : 'dismiss',
+          transfer: !!opts.transfer
+        });
+      }
     }
     return rec;
   };

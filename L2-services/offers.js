@@ -551,6 +551,19 @@
       if (s.postHis.length > 40) s.postHis.shift();
     }
 
+    /* 降级 = 免去原职 + 任新职两种公文（用户 2026-11-09 定做免职通知模板）：
+     * 落地改岗前先抓旧岗快照，归档时旧职出免职通知、新职出任职通知，
+     * 且免职在前、任职在后，与实际公文流转顺序一致。 */
+    var oldSnap = null;
+    if (pend.type === 'demote' && oldP && oldP.kind && oldP.title) {
+      oldSnap = {
+        lv: from, kind: oldP.kind, band: oldP.band, sys: oldP.sys || 'gov',
+        title: oldP.title, deptName: oldP.deptName, org: oldP.org, display: oldP.title,
+        prov: oldP.prov, city: oldP.city, county: oldP.county, town: oldP.town,
+        type: 'demote'
+      };
+    }
+
     var prevDoc = { kind: '任免', title: '任 ' + c.title };
     var oldBand = (s.post && s.post.band) || '';
     s.post = {
@@ -630,6 +643,22 @@
      * 原先归档挂在视图层「确认·就任」按钮——只覆盖玩家手动点选这一条路，
      * 跑批 resolvePending / 宿主自动流程落岗就只剩白文。现在挪到服务层落地处：
      * 所有落岗路径都从这里生成并入档，视图层只负责展示、不再重复归档。 */
+    /* 免职红头（旧职）：处分类降级里「免」的那一半——免职通知与任职通知
+     * 是两种公文（2026-11-09 定做免职模板），先归档免职、再归档任职。 */
+    if (oldSnap && ST.svc.appoint && ST.svc.appoint.dismissPack) {
+      try {
+        var dpack = ST.svc.appoint.dismissPack(s, oldSnap, { reason: pend.type });
+        (dpack && dpack.files ? dpack.files : []).forEach(function (f) {
+          s.docs.push({
+            y: s.date.y, m: s.date.m, kind: dpack.kind || '免职',
+            title: f.docTitle, no: f.docNo,
+            org: f.org || '', body: f.body || '', dateText: f.dateText || '',
+            summary: f.org + ' · ' + f.docTitle,
+            text: f.org + '　' + f.docNo + '　' + (f.body || '')
+          });
+        });
+      } catch (de) { /* 生成失败不阻断落岗，白文 prevDoc 兜底 */ }
+    }
     var pack = null;
     if (ST.svc.appoint && ST.svc.appoint.appointPack) {
       try {

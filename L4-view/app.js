@@ -1624,7 +1624,10 @@
         mid.appendChild(t2);
         row.appendChild(when);
         row.appendChild(mid);
-        var tag = h('span', 'badge' + (e.kind === '处分' ? ' red' : e.kind === '任免' ? ' blue' : ''), e.kind);
+        /* 处分类/免职类条目（处分、免职、辞退、降级）一律红标，正向任免蓝标 */
+        var badgeCls = (e.kind === '任免') ? ' blue'
+          : (/^(处分|免职|辞退|降级)$/.test(e.kind) ? ' red' : '');
+        var tag = h('span', 'badge' + badgeCls, e.kind);
         row.appendChild(tag);
         b.appendChild(row);
       });
