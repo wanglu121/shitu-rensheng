@@ -31,8 +31,12 @@ Write-Host "using gradle: $gradleBat"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $projectDir = Join-Path $repoRoot 'platform\android'
 
-# 随包资源由 platform/scripts/sync-assets.js 生成，构建前请先运行它（写入 app/src/main/assets）
-# 例：node platform/scripts/sync-assets.js
+# 随包资源由 platform/scripts/sync-assets.js 生成（写入 app/src/main/assets）。
+# 这里先同步一次：漏跑会让 APK 里的规则层停在旧版本，而壳子看起来是新的。
+Write-Host "== 同步随包资源 =="
+& node (Join-Path $PSScriptRoot 'sync-assets.js')
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 Write-Host "== 构建 Android APK (assembleDebug) =="
 Write-Host "project dir: $projectDir"
 & $gradleBat -p $projectDir assembleDebug --no-daemon

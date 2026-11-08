@@ -40,22 +40,34 @@ node platform/scripts/run-tests.js
 
 存档位置：Windows `%LOCALAPPDATA%\ShituRensheng\saves`；Android 应用私有 `filesDir/saves`。两端独立，不做跨端迁移（Q10），不加密（Q11）。
 
-## M2 构建步骤（本轮未编译）
+## M2 构建步骤（已可出包）
 
-**Windows**（本机已装 WebView2 Runtime 158 / .NET 8 Desktop Runtime，**缺 .NET 8 SDK**）：
-1. 安装 .NET 8 SDK。
-2. `node platform/scripts/sync-assets.js`（生成 `platform/windows/assets/`）。
-3. `cd platform/windows && dotnet restore && dotnet build -c Release`。
-4. `dotnet publish -c Release -r win-x64 --self-contained false`（产出免安装/可安装包由发布流程决定）。
+两个脚本都会**先自动跑一次 `sync-assets.js`**，避免出现「壳子是新的、包里的规则层还是旧的」。
 
-**Android**（本机 Android Studio 2026.2.2.9 / SDK API 37 / build-tools 36 / JDK 27 已装）：
-1. `node platform/scripts/sync-assets.js`（生成 `platform/android/app/src/main/assets/`）。
-2. 用 Android Studio 打开 `platform/android/`，按提示同步 Gradle/AGP 版本。
-3. Build → Build Bundle(s) / APK(s) → Build APK；本机 AVD `Medium_Phone_API_37.0` 可直接调试。
-4. 构建脚本需显式设置 `ANDROID_HOME` / `JAVA_HOME`（本机未设，实体在 `D:\Code\Downloads\sdk` 与 `D:\Code\Downloads\jdk`）。
+**Windows**（.NET 8 SDK 实体在 `D:\Code\Downloads\dotnet`，WebView2 Runtime 158 / Desktop Runtime 8.0.7 已装）：
+
+```powershell
+& platform\scripts\build-windows.ps1
+```
+
+产物：`platform/windows/bin/Release/net8.0-windows/`（含 `仕途人生.exe` 与 `assets/`）。
+依赖机器上已装 .NET 8 Desktop Runtime 与 WebView2 Runtime，不打包运行时。
+
+**Android**（Android Studio 2026.2.2.9 / SDK API 37 / build-tools 36 / JDK 来自 AS 自带 JBR）：
+
+```powershell
+& platform\scripts\build-android.ps1
+```
+
+产物：`platform/android/app/build/outputs/apk/debug/app-debug.apk`（debug 签名，可直接侧载调试）。
+脚本会显式设置 `ANDROID_HOME=D:\Code\Downloads\sdk`、`JAVA_HOME=<AS>\jbr`，并自动挑选
+`D:\Code\Downloads\gradle` 下版本号最高的 gradle。
+
+**验证包里资源与源码同源**：比对产物内 `assets/**` 与仓库源文件的 SHA-256，应当 0 不一致
+（`assets-manifest.json` 是 sync 生成物，源里没有属正常）。
 
 ## 明确未做（见 IMPLEMENTATION-PLAN.md）
 
-- 未编译出安装包/APK（缺 .NET 8 SDK；Android 侧 Gradle 需联网拉依赖）。
+- 发布级签名与正式安装器（当前 Windows 为免安装目录、Android 为 debug 签名 APK）。
 - 两套 UI 交互范式（Q18）、`deptprofiles` 全量 37 条线的语料覆盖（Q6.1 完整覆盖）、B1–B9 数值调平 —— 留 M4。
 - 前后台自动存档与崩溃恢复的端到端验证 —— 留 M3。
