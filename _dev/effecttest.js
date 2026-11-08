@@ -284,8 +284,43 @@ ok(!!sL2.pendingOffer && sL2.pendingOffer.type === 'promote',
 if (sL2.pendingOffer) ST.svc.offers.apply(sL2, 0);
 ok(!!sL2.post && !sL2.post.idle, '落地实职后闲职标记随换岗清除', sL2.post && sL2.post.idle);
 
-/* ---------- 13. 配置自检 ---------- */
-console.log('\n[13] 配置自检');
+/* ---------- 13. 风评清廉：低风险的回报（用户 2026-11-09「按你说的该」） ---------- */
+console.log('\n[13] 风评清廉：风险停在安全区才有的一点回报');
+var FAMEX = ST.cfg.effect.fame;
+ok(!!FAMEX && FAMEX.riskAt === 20, '安全区上沿为 20（风险 0~20 是安全区）');
+function fameRate(risk, seeds) {
+  var hit = 0, n = 0;
+  for (var i = 0; i < (seeds || 120); i++) {
+    var st = ST.rt.engine.newRun(2000 + i, {});
+    st.attrs.risk = risk;
+    for (var y = 0; y < 8; y++) {
+      st.date.y = 25 + y;
+      if (ST.rt.engine.rollFame(st, []).hit) hit++;
+      n++;
+    }
+  }
+  return hit / n;
+}
+var rLow = fameRate(3), rEdge = fameRate(20), rHigh = fameRate(45);
+ok(rHigh === 0, '风险 45（出了安全区）→ 一次都不触发', (rHigh * 100).toFixed(1) + '%');
+ok(rLow > rEdge, '风险越低触发概率越高（3 → ' + (rLow * 100).toFixed(1) +
+  '%，20 → ' + (rEdge * 100).toFixed(1) + '%）');
+ok(rLow > 0.05 && rLow < 0.30, '触发率是「小概率」而非「必得」', (rLow * 100).toFixed(1) + '%');
+var sF = ST.rt.engine.newRun(77, {});
+sF.attrs.risk = 5;
+sF.fame = { y: sF.date.y, hit: true };
+var sN = ST.rt.engine.newRun(77, {});
+sN.attrs.risk = 5;
+sN.fame = { y: sN.date.y, hit: false };
+ok(ST.svc.promote.S(sF).S > ST.svc.promote.S(sN).S + 0.03,
+  '命中当年 S 上调', ST.svc.promote.S(sF).S.toFixed(3) + ' vs ' + ST.svc.promote.S(sN).S.toFixed(3));
+ok(ST.svc.promote.prob(sF).p > ST.svc.promote.prob(sN).p,
+  '命中当年过会概率更高', ST.svc.promote.prob(sF).p + ' vs ' + ST.svc.promote.prob(sN).p);
+sF.fame = { y: sF.date.y - 1, hit: true };
+ok(!ST.svc.promote.fameOn(sF), '跨年自动作废，不带到下一年');
+
+/* ---------- 14. 配置自检 ---------- */
+console.log('\n[14] 配置自检');
 var errs = ST.cfg.check().filter(function (x) { return !x.ok; });
 ok(errs.length === 0, '全部配置自检通过', errs.map(function (x) { return x.key + ':' + x.msg; }).join('; '));
 

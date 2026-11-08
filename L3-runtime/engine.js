@@ -436,6 +436,27 @@
     s.trapLedger = keep;
   };
 
+  /* ---- 风评清廉（2026-11-09）----
+   * 用户口径：风险 0~20 是安全区，再降一点意义都没有。
+   *   「要不要改成『风险越低、小概率获得风评清廉加成』」→ 用户答「按你说的该」。
+   * 做成一年一次的掷骰：risk ≤ riskAt 才有资格，风险越低概率越高（封顶 maxChance），
+   * 命中后本年 S +sBonus、过会率 ×pX。结果存 s.fame={y,hit}，跨年自然作废，
+   * 1 月窗 / 7 月窗 / 自主申请共用同一次结果。 */
+  E.rollFame = function (s, log) {
+    var FM = ST.cfg.effect && ST.cfg.effect.fame;
+    var risk = Math.max(0, s.attrs.risk || 0);
+    s.fame = { y: s.date.y, hit: false, risk: +risk.toFixed(1) };
+    if (!FM || risk > FM.riskAt) return s.fame;
+    var chance = Math.min(FM.maxChance, FM.base + (FM.riskAt - risk) * FM.perPoint);
+    s.fame.chance = +chance.toFixed(3);
+    if (ST.svc.rng.stream(s, 'fame').next() < chance) {
+      s.fame.hit = true;
+      if (log) log.push('风评清廉（风险 ' + Math.round(risk) + '，本年概率 ' +
+        (chance * 100).toFixed(0) + '%）：组织评价好，本年度晋升评估更有利');
+    }
+    return s.fame;
+  };
+
   /* 年终：绩效 → 晋升判定 → 落点分配（五路） */
   E.yearEnd = function (s) {
     var log = [];
@@ -561,6 +582,12 @@
     /* 年度治理成效 → 政绩（2026-11-08）：把面板账折成发展成果，
      * 放在人事窗口之前，今年的账今年算。 */
     E.panelYear(s, log);
+
+    /* 风评清廉（2026-11-09，用户口径「按你说的该」）：风险一直停在安全区
+     * （≤20）的人，年初掷一次，小概率被组织部门/纪检评价为「风评清廉」——
+     * 本年晋升评估 S +0.05、过会概率 ×1.12。一年只掷一次，
+     * 1 月窗与 7 月窗共用同一个结果（同一年的风评不该掷两遍）。 */
+    E.rollFame(s, log);
 
     /* ④ 上级发起人事窗口（1 月窗，用户 m15059；7 月窗在 nextMonth 里跑）：
      *    只按公式出结果、不做考察过程——晋升考察 / 平级重用 / 平级轮岗。

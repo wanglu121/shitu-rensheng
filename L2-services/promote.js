@@ -106,7 +106,21 @@
     var f = PR.norms(s);
     var S = w.perf * f.f1 + w.pol * f.f2 + w.net * f.f3 + w.sub * f.f4 +
             w.rep * f.f5 + w.health * f.f6 + w.clean * f.f7;
+    /* 风评清廉（2026-11-09）：本年被评为「风评清廉」→ S 加一点，
+     * 这是低风险在安全区里唯一还剩下的回报（用户口径「风险越低、小概率获得加成」）。 */
+    var FM = ST.cfg.effect && ST.cfg.effect.fame;
+    if (FM && PR.fameOn(s)) S += (FM.sBonus || 0);
     return { S: S, f: f, w: w };
+  };
+
+  /* 本年是否带「风评清廉」——由 engine.rollFame 在年初掷出，跨年作废。
+   * 注意 y 对不上就是 false：避免读档后带着去年的加成。 */
+  PR.fameOn = function (s) {
+    var FM = ST.cfg.effect && ST.cfg.effect.fame;
+    if (!FM) return false;
+    var fm = s && s.fame;
+    if (!fm || !fm.hit) return false;
+    return fm.y === (s.date && s.date.y);
   };
 
   /* ---------------- pv ---------------- */
@@ -179,6 +193,11 @@
      * 反过来，健康回到履职线以上时闲职折扣仍在（岗位没变），但考察冻结解除。 */
     var RP = (ST.cfg.move && ST.cfg.move.retirePlacing) || {};
     if (s.post && s.post.idle && RP.idlePromoCoef) p *= RP.idlePromoCoef;
+    /* 风评清廉（2026-11-09）：本年被评为「风评清廉」→ 过会率再乘一个小幅加成。
+     * 与 S 的 +0.05 是两笔：S 影响「排名」，这里影响「过会」，都不改变门槛。 */
+    var FMx = ST.cfg.effect && ST.cfg.effect.fame;
+    var fameHit = !!(FMx && PR.fameOn(s));
+    if (fameHit && FMx.pX) p *= FMx.pX;
     /* B2（P0652）：内层封顶 0.85 —— base×g×bias 乘完停留修正之前先取 0.85 */
     p = Math.min(p, F.cap.inner);
     p = Math.min(p + stay, F.cap.outer);
@@ -186,6 +205,7 @@
       from: s.lv, to: s.lv + 1, mode: row.mode, minYears: row.minYears,
       S: +sc.S.toFixed(3), g: +g.toFixed(3), pv: pv, bias: +bias.toFixed(3),
       comp: comp, stayFix: stay, netBoost: +netBoost.toFixed(3), p: +p.toFixed(4),
+      fame: fameHit,
       f: sc.f, w: sc.w, norms: nm
     };
   };
@@ -314,8 +334,16 @@
       items.push({ key: 'pol', label: '政绩门槛', cur: Math.round(polGot), need: polNeed, unit: '分',
         ok: polGot >= polNeed });
     }
+    /* 风评清廉（2026-11-09）：本年被评上就给一行提示，让玩家知道「干净」也有回报。
+     * 不写成「必升」，只写「本年评估更有利」——它是概率不是承诺。 */
+    if (PR.fameOn(s)) {
+      items.push({ key: 'fame', label: '风评清廉', cur: '本年在册', need: '—', ok: true });
+    }
     var allOk = items.every(function (x) { return x.ok; });
-    return { ok: allOk, items: items, p: info.p, S: info.S, pv: info.pv, comp: info.comp, to: info.to };
+    return {
+      ok: allOk, items: items, p: info.p, S: info.S, pv: info.pv,
+      comp: info.comp, to: info.to, fame: !!info.fame
+    };
   };
 
   /* ---------------- 落点判定（五路里的平级四路） ----------------

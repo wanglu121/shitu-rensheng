@@ -278,7 +278,8 @@
       var extra = h('div', 'muted');
       extra.style.cssText = 'font-size:12px;line-height:1.8;margin-top:10px;color:var(--ink-3);';
       extra.textContent = '当前评估分 S=' + (ca.S || 0).toFixed(2) + '　岗位匹配 pv=' + (ca.pv || 0).toFixed(2) +
-        '　本次晋升机会 ' + Math.round((ca.p || 0) * 100) + '%　（同岗多人竞争，S 越高越占优）';
+        '　本次晋升机会 ' + Math.round((ca.p || 0) * 100) + '%　（同岗多人竞争，S 越高越占优）' +
+        (ca.fame ? '\n本年「风评清廉」在册：组织评价好，评估与过会都略有加分。' : '');
       sh.body.appendChild(extra);
     }
 

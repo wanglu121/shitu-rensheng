@@ -182,8 +182,27 @@
     transferOnSecond: true
   };
 
+  /* ---------------- ⑧ 风评清廉（低风险的回报）----------------
+   * 用户口径（2026-11-09）：风险 0~20 是安全区，再降风险没有任何额外收益。
+   * 「要不要改成『风险越低、小概率获得风评清廉加成』」——用户回「按你说的该」。
+   *
+   * 所以把安全区做成一条**概率性**的正反馈，而不是再来一条线性加成：
+   *   ① 只在 risk ≤ riskAt(20) 时可能触发，风险越低概率越高；
+   *   ② 每年年初掷一次（一次管全年，两个人事窗口与自主申请共用），
+   *      命中则本年晋升评估 S + sBonus、过会概率 × pX；
+   *   ③ 加了上限 maxChance，避免「越干净越开挂」——它是「偶尔被看见」，
+   *      不是「清廉就必升」。 */
+  var FAME = {
+    riskAt: 20,        /* 安全区上沿：risk ≤ 20 才有机会 */
+    base: 0.06,        /* 刚好踩在 20 时的触发概率 */
+    perPoint: 0.006,   /* risk 每低 1 点，概率 +0.6%（risk 0 → 0.18） */
+    maxChance: 0.20,
+    sBonus: 0.05,      /* 命中当年 S +0.05 */
+    pX: 1.12           /* 命中当年过会概率 ×1.12 */
+  };
+
   ST.cfg.effect = {
-    _src: '用户口径 2026-11-08（廉政风险累积型、绩效处置阶梯、搁置代价、来源区分、人脉概率）；3.1.2 / 3.4.5 / 3.5.4',
+    _src: '用户口径 2026-11-08（廉政风险累积型、绩效处置阶梯、搁置代价、来源区分、人脉概率）；3.1.2 / 3.4.5 / 3.5.4；2026-11-09 风评清廉',
     risk: RISK,
     perfChain: PERF_CHAIN,
     srcAttr: SRC,
@@ -191,7 +210,8 @@
     clusterDefault: CLUSTER_DEFAULT,
     skip: SKIP,
     netProb: NET_PROB,
-    trap: TRAP
+    trap: TRAP,
+    fame: FAME
   };
 
   /* ---------------- 自检 ---------------- */
@@ -264,6 +284,21 @@
       e.push('perfChain.stageMax 应在 1~3 —— 培训机会太多等于没有处置');
     }
     if (PC && !(PC.trainYears >= 1)) e.push('perfChain.trainYears 应至少 1 年');
+
+    /* 风评清廉：只在安全区触发、有封顶、幅度小于处分折减 ——
+     * 否则「清廉」会变成比「能干」更硬的晋升通道。 */
+    var FM = E.fame;
+    if (!FM) {
+      e.push('缺少 fame（风评清廉）配置 —— 风险 0~20 的安全区需要一点回报，否则再降风险毫无意义');
+    } else {
+      if (!(FM.riskAt > 0 && FM.riskAt <= 30)) e.push('fame.riskAt 应在 (0,30]，当前 ' + FM.riskAt);
+      if (!(FM.base > 0 && FM.base < 1)) e.push('fame.base 应在 (0,1)');
+      if (!(FM.maxChance > FM.base && FM.maxChance <= 0.30)) {
+        e.push('fame.maxChance 应大于 base 且不超过 0.30 —— 这是「偶尔被看见」，不是「清廉必升」');
+      }
+      if (!(FM.pX > 1 && FM.pX <= 1.20)) e.push('fame.pX 应在 (1,1.20]，过会加成不宜过猛');
+      if (!(FM.sBonus > 0 && FM.sBonus <= 0.10)) e.push('fame.sBonus 应在 (0,0.10]');
+    }
 
     return e;
   };

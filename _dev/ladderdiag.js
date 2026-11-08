@@ -15,9 +15,19 @@ function pickTier(ev, want) {
   ev.opts.forEach(function (x) { if (x.tier === want) o = x; });
   return o || ev.opts[0];
 }
+/* 健康管理策略（2026-11-09 修订）：健康改成月度预算以后，只点免费运动是
+ * 净亏损（+3 对 15~18 的耗损），必然跌破 60 被退二线 —— 那不是「结构上到不了」，
+ * 而是「这个模拟玩家不肯花钱」。这里按一个认真管健康、也出得起钱的玩家来模拟：
+ * 免费运动常驻，健康 <75 花 3000 修养，<50 花 15000 疗养，<35 请假一周。 */
 function recover(s) {
   if (ST.svc.rest.can(s, 'sportFree').ok) ST.svc.rest.apply(s, 'sportFree');
-  if (s.attrs.health < 70 && ST.svc.rest.can(s, 'rest').ok) ST.svc.rest.apply(s, 'rest');
+  if (s.attrs.health < 75 && (s.money || 0) > 8000 && ST.svc.rest.can(s, 'rest').ok) {
+    ST.svc.rest.apply(s, 'rest');
+  }
+  if (s.attrs.health < 50 && (s.money || 0) > 40000 && ST.svc.rest.can(s, 'sanatorium').ok) {
+    ST.svc.rest.apply(s, 'sanatorium');
+  }
+  if (s.attrs.health < 35 && ST.svc.rest.can(s, 'leaveWeek').ok) ST.svc.rest.apply(s, 'leaveWeek');
 }
 
 var LV_NAME = [];
@@ -79,10 +89,11 @@ function play(mode, seed) {
 }
 
 var MODES = [['pass', '圆融'], ['good', '务实'], ['great', '较真']];
+var N = +(process.env.N || 50);          /* 局数，可用 N=200 提高统计稳定性 */
 var SEEDS = [];
-for (var sd = 1; sd <= 50; sd++) SEEDS.push(sd * 13 + 7);
+for (var sd = 1; sd <= N; sd++) SEEDS.push(sd * 13 + 7);
 
-console.log('每路线 50 局 × 到退休（55 年上限）\n');
+console.log('每路线 ' + N + ' 局 × 到退休（55 年上限）\n');
 MODES.forEach(function (m) {
   var agg = { reach: {}, firstAgeSum: {}, firstAgeN: {}, tries: {}, oks: {}, pSum: {} };
   var maxLvs = [], endLvs = [], overs = {};
@@ -105,7 +116,7 @@ MODES.forEach(function (m) {
     });
   });
   var avg = function (a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; };
-  console.log('\n===== ' + m[1] + '（' + m[0] + '）50 局 =====');
+  console.log('\n===== ' + m[1] + '（' + m[0] + '）' + N + ' 局 =====');
   console.log('  最高到达级别分布：平均 ' + avg(maxLvs).toFixed(2) + '  最高 ' + Math.max.apply(null, maxLvs) +
     ' ｜终局级别平均 ' + avg(endLvs).toFixed(2));
   console.log('  到达率 / 首次到达平均年龄 / 该级考察次数 / 通过次数 / 平均 p：');
@@ -116,7 +127,7 @@ MODES.forEach(function (m) {
     var pp = n ? (agg.pSum[lv] / n * 100).toFixed(1) : '—';
     var fa = agg.firstAgeN[lv] ? (agg.firstAgeSum[lv] / agg.firstAgeN[lv]).toFixed(0) : '—';
     console.log('   → ' + LV_NAME[lv] + '(lv' + lv + ')  ' + String(rc).padStart(2) + '/50 局  ' +
-      (rc / 50 * 100).toFixed(0).padStart(3) + '%   首次 ' + String(fa).padStart(2) + ' 岁   ' +
+      (rc / N * 100).toFixed(0).padStart(3) + '%   首次 ' + String(fa).padStart(2) + ' 岁   ' +
       String(n).padStart(4) + ' 次考察  ' + String(ok).padStart(3) + ' 次通过   平均 p ' + String(pp).padStart(5) + '%');
   }
   console.log('  结局分布：' + JSON.stringify(overs));
