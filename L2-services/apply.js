@@ -56,7 +56,7 @@
       s._flash.attr.risk = rv > 0 ? -1 : 1;
     }
     if (typeof d.health === 'number') {
-      var hlim = typeof cap.health === 'number' ? cap.health : 3;
+      var hlim = typeof cap.health === 'number' ? cap.health : 12;
       M.addAttr(s, 'health', Math.max(-hlim, Math.min(0, d.health)));
       s._flash.attr.health = -1;
     }

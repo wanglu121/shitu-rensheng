@@ -10,7 +10,23 @@ function pickTier(ev, want) {
   return o || ev.opts[0];
 }
 
-function play(mode, years, seed) {
+/* 玩家恢复策略（与 healthdiag 同一套「active」口径）：
+ * 每月免费运动；健康 <70 且钱够就修养；<45 请假一周；<30 且存款够就去疗养。
+ * 健康按 2026-11-09 口径是月度预算（务实 ≈15/月），不管就会被压在保护线 10，
+ * 进而被 move.weakHealth(35) 判为「无力承担核心职责」→ 升也是闲职。 */
+function recover(s, plan) {
+  if (!plan) return;
+  if (ST.svc.rest.can(s, 'sportFree').ok) ST.svc.rest.apply(s, 'sportFree');
+  if (s.attrs.health < 70 && ST.svc.rest.can(s, 'rest').ok) ST.svc.rest.apply(s, 'rest');
+  if (plan === 'active') {
+    if (s.attrs.health < 45 && ST.svc.rest.can(s, 'leaveWeek').ok) ST.svc.rest.apply(s, 'leaveWeek');
+    if (s.attrs.health < 30 && (s.money || 0) > 20000 && ST.svc.rest.can(s, 'sanatorium').ok) {
+      ST.svc.rest.apply(s, 'sanatorium');
+    }
+  }
+}
+
+function play(mode, years, seed, plan) {
   var s = ST.rt.engine.newRun(seed, {});
   var lastLv = s.lv, lastY = s.date.y, gap = 0, maxGap = 0, gapAtLv = 0;
   var trace = [];
@@ -31,6 +47,7 @@ function play(mode, years, seed) {
       ST.svc.apply.delta(s, rec2.d || {}, { tier: rec2.tier });
       left--;
     }
+    recover(s, plan);
     ST.rt.engine.nextMonth(s);
     if (s.pendingOffer && ST.svc.offers) { try { ST.svc.offers.apply(s, 0); } catch (e) { } }
     if (s.lv !== lastLv) {
@@ -49,12 +66,12 @@ function play(mode, years, seed) {
 }
 
 var MODES = [['pass', '圆融'], ['good', '务实'], ['great', '较真'], ['poor', '糊弄']];
-var SEEDS = [11, 22, 33, 44, 55, 66, 77, 88, 99, 123];
+var SEEDS = [11, 22, 33, 44, 55, 66, 77, 88, 99, 123, 7, 17, 27, 37, 47, 57, 67, 77, 87, 97];
 
 MODES.forEach(function (m) {
   var lvs = [], gaps = [], overs = 0, rows = [];
   SEEDS.forEach(function (sd) {
-    var r = play(m[0], 35, sd);
+    var r = play(m[0], 35, sd, 'active');
     lvs.push(r.lv); gaps.push(r.maxGap);
     if (r.over) overs++;
     rows.push(r);
@@ -68,4 +85,5 @@ MODES.forEach(function (m) {
   console.log('停滞最长的那局停在等级：' + rows.map(function (r, i) { return r.gapAtLv; }).join(','));
   console.log('样例轨迹（种子 11）：' + (rows[0].trace.slice(-12).join('  ') || '无晋升'));
   console.log('  终局年龄 ' + rows[0].age + ' 属性 ' + JSON.stringify(rows[0].attrs));
+  console.log('  终局健康序列：' + rows.map(function (r) { return r.attrs.health; }).join(','));
 });

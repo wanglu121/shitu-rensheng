@@ -962,7 +962,9 @@
     var sh = sheet('休整');
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 12px;color:var(--ink-3);';
-    tip.textContent = '健康降到 10 以下就干不动了（归零即本局结束）。当前健康 ' + Math.round(S.attrs.health) +
+    tip.textContent = '健康是月度账：每月三件事办下来要耗 15~18 点（较真更费，按惯例最省），' +
+      '免费运动 +3、修养 +8、疗养 +20、请假一周 +15，所以想持平每月至少得动一次。' +
+      '健康掉到 10 就再也缓不过来（升也是闲职）。当前健康 ' + Math.round(S.attrs.health) +
       '／100，存款 ' + fmtMoney(S.money || 0) + '。';
     sh.body.appendChild(tip);
 

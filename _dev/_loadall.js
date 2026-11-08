@@ -15,7 +15,7 @@ module.exports = function load() {
     'L2-services/template', 'L2-services/instantiate', 'L2-services/pool',
     'L2-services/generate', 'L2-services/project', 'L2-services/apply',
     'L2-services/panel', 'L2-services/perf', 'L2-services/promote',
-    'L2-services/punish', 'L2-services/salary', 'L2-services/offers',
+    'L2-services/punish', 'L2-services/rest', 'L2-services/salary', 'L2-services/offers',
     'L2-services/entry', 'L2-services/asset', 'L2-services/family',
     'L2-services/people', 'L2-services/postpath', 'L2-services/appoint',
     'L5-content/matters', 'L5-content/orgs', 'L5-content/lines/index',

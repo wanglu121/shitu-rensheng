@@ -54,14 +54,21 @@
      *   · 人脉越广 → 每月被「场合」推着往上走（见 engine 的 riskDrift）。
      * 它和 rep 不是一回事：一个「人缘极好、口碑平平」的圆融型干部，
      * 恰恰是风险慢慢堆起来的那一类。 */
-    /* 健康耗损（2026-11-08 二次校准）：原值（great 1.8）乘 size×core 后约 25 点/年，
-     * 而月度恢复只有缺口的 2%，稳态必然掉到保护线 10 —— 四条路线的终局健康
-     * 一模一样，健康等于没做。现按「恢复能追上日常、追不上长期硬扛」重标：
-     * 全较真稳态约 62，全按惯例约 90，差出 28 点，才谈得上是选择。 */
-    poor:  { pol: -2.0, rep: -3.0, sub: 0,     net: 0,     risk: 0.90,  health: 0.2, review: 0,  pub: 8 },
-    pass:  { pol: 1.0,  rep: 0.2,  sub: 1.5,   net: 1.2,   risk: 0.10,  health: 0.25, review: 0,  pub: 0 },
-    good:  { pol: 5.0,  rep: 0.8,  sub: -0.3,  net: -0.2,  risk: -0.15, health: 0.60, review: 0,  pub: 0 },
-    great: { pol: 10,   rep: 6.0,  sub: -2.2,  net: -1.8,  risk: -0.50, health: 1.00, review: -1, pub: -4 }
+    /* 健康耗损（2026-11-09 三次校准，用户定标）：
+     * 用户口径：「目前一月两次（免费+付费）可以回 13~23；务实/较真的情况下，
+     * 一个月健康衰减 15~18 就差不多了，太多就不合适了，毕竟每月付费一次
+     * 对于廉洁的人成本也很大。」
+     *
+     * 也就是说：**健康是月度预算，不是终身储蓄**。三件事办下来耗 15~18 点，
+     * 而免费运动 +3 / 修养 +8（3000 元）/ 疗养 +20（15000 元）/ 请假 +15（少一件、
+     * 当年绩效 −3）加起来每月能回 11~26 —— 想持平就得每月真的花一次钱或让一次名额。
+     * 前两版（great 1.8 / 1.0）的问题正在量级：月耗 1.8 而月回 11，
+     * 花 3000 元修养一次就永久满血，健康成了死指标，只剩「忘了管的人慢慢掉到 20」。
+     * 现在按 3 件/月落在 15~18 反推单件量级（实测务实 ≈15、较真 ≈17、圆融 ≈8）。 */
+    poor:  { pol: -2.0, rep: -3.0, sub: 0,     net: 0,     risk: 0.90,  health: 2.0,  review: 0,  pub: 8 },
+    pass:  { pol: 1.0,  rep: 0.2,  sub: 1.5,   net: 1.2,   risk: 0.10,  health: 3.2,  review: 0,  pub: 0 },
+    good:  { pol: 9.0,  rep: 0.8,  sub: 0,     net: 0,     risk: -0.15, health: 5.7,  review: 0,  pub: 0 },
+    great: { pol: 10,   rep: 6.0,  sub: -2.2,  net: -1.8,  risk: -0.50, health: 7.2,  review: -1, pub: -4 }
   };
 
   /* 四档对四面板的默认Δ。3.4.5 的方向按事件类型给定（招商/救助/环保/债务…各异），
@@ -104,8 +111,11 @@
 
     /* 3.5.4【属性变动幅度·硬性上限】P0211：单次变动上限（special＝特殊情形） */
     attrCap: {
-      health: 3,        // ①健康耗损单次 ≤3（重特大事故等特殊 ≤5）
-      healthSpecial: 5,
+      /* 健康单次上限 12（2026-11-09）：3.5.4 原文的「≤3」是按「一件小事 −1~3」
+       * 的旧量级写的；用户把口径改成「一月三件共 15~18」后，单件必然到 5~9，
+       * 上限随之抬到 12（重特大事故 14），否则四档会被削平成一模一样。 */
+      health: 12,       // ①健康耗损单次 ≤12（重特大事故等特殊 ≤14）
+      healthSpecial: 14,
       rep: 5,           // ②口碑单次 ±5（特殊 ±8）
       repSpecial: 8,
       sub: 5,           // ③僚属单次 ±5（特殊 ±8）
@@ -202,9 +212,9 @@
       e.push('attrDelta 政绩未按 差≤合格≤良好≤优秀 递增');
     }
 
-    /* 3.5.4 硬性上限逐项核对 */
-    if (cap.health !== 3) e.push('attrCap.health 应为 3，实为 ' + cap.health);
-    if (cap.healthSpecial !== 5) e.push('attrCap.healthSpecial 应为 5，实为 ' + cap.healthSpecial);
+    /* 3.5.4 硬性上限逐项核对（健康一项 2026-11-09 按月度预算口径改为 12/14） */
+    if (cap.health !== 12) e.push('attrCap.health 应为 12，实为 ' + cap.health);
+    if (cap.healthSpecial !== 14) e.push('attrCap.healthSpecial 应为 14，实为 ' + cap.healthSpecial);
     if (cap.rep !== 5) e.push('attrCap.rep 应为 5，实为 ' + cap.rep);
     if (cap.repSpecial !== 8) e.push('attrCap.repSpecial 应为 8，实为 ' + cap.repSpecial);
     if (cap.sub !== 5) e.push('attrCap.sub 应为 5，实为 ' + cap.sub);
