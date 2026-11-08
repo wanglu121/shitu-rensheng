@@ -848,28 +848,29 @@ html, body {
   #app {
     display: flex;
     flex-direction: column;
-    padding: 12px 12px calc(80px + env(safe-area-inset-bottom));
+    padding: 12px 12px calc(104px + env(safe-area-inset-bottom));
   }
   .col { display: contents; }
 
-  /* 页面归属：块按 order 排出各页内部的先后 */
+  /* 页面归属：块按 order 排出各页内部的先后（不同页互不影响） */
   [data-blk="hero"]    { order: 1; }
   [data-blk="promo"]   { order: 2; }
   [data-blk="strip"]   { order: 3; }
-  [data-blk="events"]  { order: 4; }
-  [data-blk="ending"]  { order: 5; }
-  [data-blk="dept"]    { order: 10; }
-  [data-blk="panel"]   { order: 11; }
-  [data-blk="attr"]    { order: 12; }
-  [data-blk="log"]     { order: 13; }
-  [data-blk="archive"] { order: 20; }
-  [data-blk="more"]    { order: 30; }
+  [data-blk="people"]  { order: 4; }
+  [data-blk="attr"]    { order: 5; }
+  [data-blk="ending"]  { order: 1; }
+  [data-blk="events"]  { order: 2; }
+  [data-blk="log"]     { order: 3; }
+  [data-blk="estate"]  { order: 1; }
+  [data-blk="board"]   { order: 1; }
+  [data-blk="archive"] { order: 2; }
+  [data-blk="more"]    { order: 3; }
   [data-blk="menu"]    { display: none !important; }
 
-  body[data-tab="home"]    .blk:not([data-page="home"]),
-  body[data-tab="desk"]    .blk:not([data-page="desk"]),
-  body[data-tab="archive"] .blk:not([data-page="archive"]),
-  body[data-tab="more"]    .blk:not([data-page="more"]) { display: none !important; }
+  body[data-tab="home"]   .blk:not([data-page="home"]),
+  body[data-tab="events"] .blk:not([data-page="events"]),
+  body[data-tab="estate"] .blk:not([data-page="estate"]),
+  body[data-tab="more"]   .blk:not([data-page="more"]) { display: none !important; }
 
   /* 首屏压缩：一屏要塞下身份、任期、家底和本月待办，退休提示让位给「处境」页 */
   .hero { padding: 13px 15px 11px; }
@@ -879,15 +880,25 @@ html, body {
   .tenure { margin-top: 9px; }
   .tenure-labels { font-size: 11px; }
 
-  /* 事件卡：窄屏一列，摘要两行，点开看全貌 */
-  .ev-grid3 { grid-template-columns: 1fr; }
-  .ev-grid3 .evc { min-height: 0; padding: 11px 12px 10px; }
-  .ev-grid3 .evc-title { font-size: 14px; }
-  .ev-grid3 .evc-sum { font-size: 12px; -webkit-line-clamp: 2; }
+  /* 事件卡：一行两个、三行放完（用户 2026-11-09 要回原来的栅格，
+   * 长条形一屏一条不好扫）。窄屏两列各约 160px，标题 12.5px 一行约 12 字，
+   * 摘要截两行，细节点开看全屏。 */
+  .ev-list.ev-grid3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 1fr;
+    gap: 7px;
+  }
+  .ev-grid3 .evc { min-height: 0; padding: 9px 9px 8px; }
+  .ev-grid3 .evc-top { gap: 3px; margin-bottom: 3px; }
+  .ev-grid3 .evc-title { font-size: 12.5px; line-height: 1.4; margin-bottom: 3px; }
+  .ev-grid3 .evc-sum { font-size: 10.5px; line-height: 1.5; -webkit-line-clamp: 2; }
+  .ev-grid3 .evc-ft { margin-top: 4px; }
+  .ev-grid3 .evc-go { font-size: 10.5px; }
 
   .actions { display: none !important; }
 
-  /* 底部固定页签：四页 + 中间主操作 */
+  /* 底部固定页签：四页等分 */
   .tabbar {
     display: flex;
     position: fixed; left: 0; right: 0; bottom: 0;
@@ -900,24 +911,42 @@ html, body {
   .tab {
     flex: 1;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; min-height: 56px;
-    padding: 6px 2px 5px;
+    gap: 3px; min-height: 58px;
+    padding: 7px 2px 6px;
     background: none; border: 0; font: inherit;
     color: var(--ink-3); cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+    transition: color .18s ease;
   }
-  .tab .ti { font-size: 18px; line-height: 1; }
-  .tab .tl { font-size: 10.5px; letter-spacing: .04em; }
+  .tab .ti { width: 22px; height: 22px; display: block; }
+  .tab .ti svg { width: 22px; height: 22px; display: block; }
+  .tab .tl { font-size: 10.5px; letter-spacing: .06em; }
   .tab.on { color: var(--red); }
-  .tab-main {
-    flex: 1.5;
-    margin: 7px 5px;
-    min-height: 42px;
-    padding: 0 6px;
-    font-size: 13px;
-    letter-spacing: 0;
+  .tab.on .ti { transform: translateY(-1px); }
+  .tab .ti { transition: transform .22s cubic-bezier(.3,1.4,.5,1); }
+
+  /* 悬浮主操作（结束本月）：不占页签位，右下角随手可点 */
+  .fab-main {
     display: flex; align-items: center; justify-content: center;
-    white-space: nowrap;
+    position: fixed;
+    right: 14px;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    z-index: 31;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    letter-spacing: .02em;
+    box-shadow: 0 10px 26px -10px rgba(140, 31, 40, .55);
+  }
+  .fab-main.pending::after {
+    content: attr(data-left);
+    position: absolute; top: -6px; right: -6px;
+    min-width: 19px; height: 19px; line-height: 19px;
+    padding: 0 5px; border-radius: 10px;
+    background: var(--gold); color: #FFF9EA;
+    font-size: 11px; font-weight: 600; text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,.18);
   }
 }
 
@@ -926,9 +955,9 @@ html, body {
   body { background: #E7E1D1; }
   #app {
     display: grid;
-    grid-template-columns: 340px minmax(0, 1fr) 300px;
+    grid-template-columns: 320px minmax(0, 1fr) 340px;
     gap: 18px;
-    max-width: 1680px;
+    max-width: 1720px;
     margin: 0 auto;
     padding: 22px 26px 104px;
     align-items: start;
@@ -937,14 +966,202 @@ html, body {
   }
   .col { display: flex; flex-direction: column; min-width: 0; }
 
-  /* 三栏里不出现：首屏指标条（左栏有完整面板）、两个整页、底部页签 */
+  /* 三栏里不出现：首屏指标条（左栏有完整面板）、两个整页、底部页签、悬浮钮。
+   * 家业不隐藏 —— 桌面中栏把家庭与资产一起常驻，正好填掉事件下方的空白。 */
   [data-blk="strip"], [data-blk="archive"], [data-blk="more"] { display: none !important; }
-  .tabbar { display: none !important; }
+  .tabbar, .fab-main { display: none !important; }
 
   [data-blk="menu"] { position: sticky; top: 22px; }
+  [data-blk="board"] { position: sticky; top: 22px; }
 
   .card, .hero, .promobar { box-shadow: 0 1px 2px rgba(35,33,28,.05), 0 10px 24px -20px rgba(35,33,28,.4); }
   .ev-grid3 { grid-template-columns: 1fr 1fr; }
 
   .actions-inner { max-width: 720px; }
+}
+
+/* ============================================================================
+ * 四页签范式（2026-11-09）
+ * 个人 / 事件 / 家业 / 其他；两套排布仍然只靠 CSS，DOM 结构不分叉。
+ * ========================================================================== */
+
+/* ---- 判语行：左标签、中数值、右一句话 ---- */
+.vd-box { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 4px; }
+.vd {
+  display: grid;
+  grid-template-columns: 56px 62px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.vd:last-child { border-bottom: 0; }
+.vd-k { font-size: 11.5px; color: var(--ink-3); letter-spacing: .04em; white-space: nowrap; }
+.vd-v { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vd-t { font-size: 12px; color: var(--ink-2); line-height: 1.55; min-width: 0; }
+
+/* ---- 关系人名单 ---- */
+.ppl-list { margin-top: 8px; border-top: 1px solid var(--line); }
+.ppl {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 40px 54px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.ppl:last-child { border-bottom: 0; }
+.ppl.dead { opacity: .5; }
+.ppl-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--blue); box-shadow: 0 0 0 3px rgba(43, 75, 111, .10);
+}
+.ppl.dead .ppl-dot { background: var(--ink-3); box-shadow: none; }
+.ppl-mid { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ppl-mid b { font-size: 13px; font-weight: 600; }
+.ppl-mid span {
+  font-size: 11px; color: var(--ink-3); line-height: 1.4;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ppl-rel { font-size: 11px; color: var(--ink-2); text-align: right; }
+.ppl-st { font-size: 10.5px; color: var(--green); text-align: right; }
+.ppl.dead .ppl-st { color: var(--red); }
+
+/* ---- 风土一句话 ---- */
+.flavor-q {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  line-height: 1.95;
+  color: var(--ink-2);
+  background: linear-gradient(180deg, rgba(247, 239, 216, .55), rgba(247, 239, 216, 0));
+  border-left: 3px solid var(--gold);
+  border-radius: 0 6px 6px 0;
+  padding: 8px 10px;
+  margin: 2px 0 10px;
+  text-indent: 0;
+}
+
+/* ---- 看板锁定态 ---- */
+.board-lock {
+  font-size: 12.5px;
+  line-height: 1.95;
+  color: var(--ink-3);
+  border-style: dashed;
+  background: rgba(255, 255, 255, .55);
+}
+
+/* ---- 家业页内联面板 ---- */
+.inline-panel { margin-bottom: 14px; }
+.ip-hd {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 0 4px 8px;
+}
+.ip-hd h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  letter-spacing: .08em;
+  color: var(--ink);
+}
+.ip-sub { font-size: 11.5px; color: var(--ink-3); }
+.ip-body { min-width: 0; }
+/* 内联时浮层里的卡片不再自带外边距堆叠，避免页面出现大片空白 */
+.ip-body > .card { margin-bottom: 10px; }
+.ip-body > .card:last-child { margin-bottom: 0; }
+
+/* ============================================================================
+ * 动效（用户 2026-11-09：希望动态效果强一点）
+ * 原则：都在 0.2~0.5s 内、只动 transform / opacity，不触发重排，
+ *      低端机也不掉帧；尊重 prefers-reduced-motion。
+ * ========================================================================== */
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+.page-in, .blk[data-page] { animation: pageIn .32s cubic-bezier(.22,.9,.3,1) both; }
+/* 同页内的块错开一点点，逐个浮上来 */
+.blk[data-page="home"]:nth-child(2) { animation-delay: .04s; }
+.blk[data-page="home"]:nth-child(3) { animation-delay: .08s; }
+.blk[data-page="home"]:nth-child(4) { animation-delay: .12s; }
+.blk[data-page="home"]:nth-child(5) { animation-delay: .16s; }
+
+/* 事件卡：进场时按顺序依次浮现，扫视时能看出「一共 6 张」 */
+.ev-grid3 .evc { animation: cardRise .34s cubic-bezier(.22,.9,.3,1) both; }
+.ev-grid3 .evc:nth-child(1) { animation-delay: .02s; }
+.ev-grid3 .evc:nth-child(2) { animation-delay: .06s; }
+.ev-grid3 .evc:nth-child(3) { animation-delay: .10s; }
+.ev-grid3 .evc:nth-child(4) { animation-delay: .14s; }
+.ev-grid3 .evc:nth-child(5) { animation-delay: .18s; }
+.ev-grid3 .evc:nth-child(6) { animation-delay: .22s; }
+@keyframes cardRise {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  to   { opacity: 1; transform: none; }
+}
+/* 卡片按下反馈：只缩一点点，不要弹跳（纸感的东西不该弹） */
+.evc { transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+.evc:not(.evc-done):not(.evc-locked):hover { border-color: var(--line-2); }
+
+/* 进度条与数值：变化时有个短过渡，让「这一下动了」看得见 */
+.progress > i, .evc-prog-bar > i { transition: width .5s cubic-bezier(.22,.9,.3,1); }
+.st-v, .vd-v { transition: color .3s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .blk[data-page], .ev-grid3 .evc, .page-in { animation: none !important; }
+  * { transition-duration: .01ms !important; }
+}
+
+/* ---- 家业页资产双卡行：内联后页面窄了，flex 行要能换行，不然会把页面撑宽 ---- */
+.asset-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.asset-row > .card { flex: 1 1 150px; min-width: 0; margin-bottom: 0; }
+
+/* ---- 规则说明折叠（家业页） ---- */
+.fold-note {
+  margin: 2px 0 10px;
+  border: 1px dashed var(--line-2);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .55);
+  font-size: 12px;
+}
+.fold-note > summary {
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--ink-2);
+  list-style: none;
+}
+.fold-note > summary::-webkit-details-marker { display: none; }
+.fold-note > summary::after { content: ' ▾'; color: var(--ink-3); }
+.fold-note[open] > summary::after { content: ' ▴'; }
+.fold-note .muted { padding: 0 10px 10px; line-height: 1.8; color: var(--ink-3); }
+
+/* ---- 档案文书缩略卡（点开看原件版式） ---- */
+.doc-thumb {
+  display: block; width: 100%; text-align: left;
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 11px 12px; margin-top: 10px;
+  background: #fff; cursor: pointer;
+  font: inherit; color: inherit;
+  transition: border-color .16s ease, transform .16s ease;
+}
+.doc-thumb:active { background: var(--paper); }
+.doc-thumb:hover { border-color: var(--line-2); }
+.doc-thumb .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.doc-thumb-go { display: inline-block; margin-top: 6px; font-size: 11.5px; color: var(--red); font-weight: 600; }
+
+/* ============================================================================
+ * 季节底色轮换（用户 2026-11-09）：456 个月固定一种纸色必然看腻。
+ * 只换 --paper / --paper-deep 与页面外底，卡色、字色、主色都不动 ——
+ * 正文对比度在任何季节都一样。切换有 0.8s 渐变，推月时能感到「换季」。
+ * ========================================================================== */
+body { transition: background .8s ease; }
+body[data-season="spring"] { --paper: #F3F2E3; --paper-deep: #E7EBD6; }
+body[data-season="summer"] { --paper: #EEF3EF; --paper-deep: #DCE8E1; }
+body[data-season="autumn"] { --paper: #F7F0DF; --paper-deep: #EEE0C6; }
+body[data-season="winter"] { --paper: #F0F1F5; --paper-deep: #E1E4EC; }
+
+@media (min-width: 620px) {
+  body[data-season="spring"] { background: #E9EBDA; }
+  body[data-season="summer"] { background: #E2EBE4; }
+  body[data-season="autumn"] { background: #EFE5D2; }
+  body[data-season="winter"] { background: #E4E7EE; }
 }

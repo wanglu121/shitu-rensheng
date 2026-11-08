@@ -165,16 +165,41 @@
     { key: 'family',   ico: '🏠', label: '家属', desc: '婚姻 · 子女 · 家庭', on: openFamily },
     { key: 'assets',   ico: '💰', label: '资产', desc: '收入 · 房产 · 投资', on: openAssets },
     { key: 'projects', ico: '🏛', label: '项目', desc: '在手项目与推进', on: openProjects },
+    { key: 'amb',      ico: '🎐', label: '环境音', desc: '合成五声琶音 · 随季节换调', on: toggleAmb },
     { key: 'cfg',      ico: '🔍', label: '自检', desc: 'L0 配置自检', on: openCfg },
     { key: 'peers',    ico: '👥', label: '同僚', desc: '关系网 · 未接入', off: true },
     { key: 'perf',     ico: '⚖', label: '考核', desc: '年度考核 · 未接入', off: true }
   ];
 
+  /* 环境音开关（用户 2026-11-09：背景要定期轮换，声音也一样）。
+   * 无配乐素材，用 WebAudio 合成五声琶音占位；调式随游戏内季节换。 */
+  function toggleAmb() {
+    var AMB = ST.view.amb;
+    if (!AMB) return;
+    var onv = AMB.toggle();
+    render();
+    if (ST.view.toast) {
+      ST.view.toast(onv ? ('环境音已开：' + AMB.name() + '（音量很低，可在菜单里再关）')
+                        : '环境音已关。');
+    }
+  }
+
+  /* 游戏内季节：1-3 月春、4-6 夏、7-9 秋、10-12 冬。
+   * 38 年 456 个月里画面底色跟着季节换 —— 固定一种底色必然看腻（用户 2026-11-09）。
+   * 只动纸色不动卡色与字色，任何季节下正文对比度都不变。 */
+  function applySeason() {
+    var m = (S.date && S.date.m) || 1;
+    var idx = Math.min(3, Math.floor((m - 1) / 3));
+    var key = ['spring', 'summer', 'autumn', 'winter'][idx];
+    document.body.setAttribute('data-season', key);
+    if (ST.view.amb) ST.view.amb.setSeason(idx);
+  }
+
   function navGo(it) {
     if (it.off) return;
-    /* 档案在两套范式里落点不同：桌面开弹层，移动端切页面 */
+    /* 档案在两套范式里落点不同：桌面开弹层，移动端切到「其他」页 */
     if (it.key === 'archive') {
-      if (isNarrow()) setTab('archive');
+      if (isNarrow()) setTab('more');
       else openArchive(curArc);
       return;
     }
@@ -195,11 +220,16 @@
     return b;
   }
 
-  /* 桌面右栏：竖排菜单。比横滑胶囊好在「一共几项」一眼看得见。 */
+  /* 桌面右栏：竖排菜单。比横滑胶囊好在「一共几项」一眼看得见。
+   * 家属/资产两项不再列入 —— 家业已经是常驻模块（桌面在中栏、移动端在第三个页签），
+   * 菜单里再放一次会出现「同一件事两个入口、其中一个还是浮层」的分叉。 */
   function navList() {
     var nav = h('nav', 'menu card');
     nav.appendChild(h('div', 'menu-hd', '功能'));
-    NAV.forEach(function (it) { nav.appendChild(navItem(it)); });
+    NAV.forEach(function (it) {
+      if (it.key === 'family' || it.key === 'assets') return;
+      nav.appendChild(navItem(it));
+    });
     return nav;
   }
 
@@ -563,7 +593,7 @@
   function logBox() {
     var b = h('div', 'log');
     if (!toast.length) {
-      b.appendChild(h('span', 'muted', '　'));
+      b.appendChild(h('span', 'muted', '这个月还没发生什么——办完事、结束本月，结果都会记在这里。'));
       return b;
     }
     toast.forEach(function (t) {
@@ -720,7 +750,7 @@
   }
 
   /* 处对象 / 过日子：每月每样各一次，做过就灰 */
-  function actButtons(sh, F, f, list) {
+  function actButtons(sh, F, f, list, after) {
     list.forEach(function (def) {
       var left = F.actLeft(f, S, def.key);
       var b = h('button', 'opt-btn');
@@ -734,9 +764,7 @@
         if (!r.ok) { famNotice = r.msg; }
         else { famNotice = r.name + '：感情 +' + r.add + '，现在 ' + r.love + ' / 100。'; }
         ST.rt.save.write(S);
-        sh.close();
-        render();
-        openFamily();
+        after();
       });
       sh.body.appendChild(b);
       var d = h('div', 'muted');
@@ -746,11 +774,17 @@
     });
   }
 
-  function openFamily() {
+  /* 家庭内容构建。host 为空＝弹层（桌面右栏菜单进入）；host 为容器＝内联进「家业」页。
+   * 两种落点共用同一份构建逻辑，操作后的收尾统一走 refresh()，免得改一处忘一处。 */
+  function openFamily(host) {
     var F = ST.svc.family;
     if (!F) return;
     var f = F.init(S);
-    var sh = sheet('家庭');
+    var sh = host || sheet('家庭');
+    function refresh() {
+      if (host) { render(); return; }        /* 页面模式：整页重绘，本段重新构建 */
+      sh.close(); render(); openFamily();
+    }
 
     if (famNotice) {
       var nt = h('div', 'muted');
@@ -790,7 +824,7 @@
         '处满 ' + F.COURT.giveUpMonths + ' 个月还没结果，这桩事就淡了。每一项每月只能做一次。';
       sh.body.appendChild(ctip);
 
-      actButtons(sh, F, f, F.ACTS);
+      actButtons(sh, F, f, F.ACTS, refresh);
 
       if (F.canMarry(S)) {
         var mb = h('button', 'btn primary');
@@ -801,9 +835,7 @@
           F.marry(S);
           famNotice = '与' + sp.name + '登记结婚。感情 ' + Math.round(f.love) + ' / 100。';
           ST.rt.save.write(S);
-          sh.close();
-          render();
-          openFamily();
+          refresh();
         });
         sh.body.appendChild(mb);
       } else {
@@ -821,9 +853,7 @@
         F.dropCourt(S, 1);
         famNotice = '这桩事散了。';
         ST.rt.save.write(S);
-        sh.close();
-        render();
-        openFamily();
+        refresh();
       });
       sh.body.appendChild(drop);
       return sh;
@@ -841,7 +871,9 @@
         d2.style.cssText = 'font-size:11.5px;margin-top:4px;';
         d2.textContent = '会给你 4 位条件不同的人。选定一位先进接触期处一处，处得好再谈婚嫁；也可以都不选（两年后再给机会）。';
         b.appendChild(d2);
-        b.addEventListener('click', function () { sh.close(); openMatch(); });
+        b.addEventListener('click', function () {
+          openMatch(host ? refresh : null);
+        });
         sh.body.appendChild(b);
       } else {
         var no = h('div', 'muted');
@@ -880,7 +912,7 @@
     htip.style.cssText = 'font-size:12px;line-height:1.8;margin:10px 0 2px;';
     htip.textContent = '婚后感情同样会自然淡下去。下面这些每月各能做一次，做一次补一点。';
     sh.body.appendChild(htip);
-    actButtons(sh, F, f, F.HOME);
+    actButtons(sh, F, f, F.HOME, refresh);
 
     if (F.canChild(S)) {
       var kb = h('button', 'btn primary');
@@ -891,9 +923,7 @@
         famNotice = r ? ('添了一个孩子，现在 ' + r.kids + ' 个，花费 ' + (r.cost / 10000).toFixed(2) + ' 万元。')
           : '眼下还不合适。';
         ST.rt.save.write(S);
-        sh.close();
-        render();
-        openFamily();
+        refresh();
       });
       sh.body.appendChild(kb);
     } else if ((f.kids || 0) < 3 && S.age <= 46 && f.love < 50) {
@@ -910,10 +940,14 @@
     return sh;
   }
 
-  function openMatch() {
+  function openMatch(after) {
     var F = ST.svc.family;
     var cands = F.offers(S, 4);
     var sh = sheet('相亲 · 见 4 位');
+    function fin() {
+      if (after) { sh.close(); after(); return; }
+      sh.close(); render(); openFamily();
+    }
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 10px;';
     tip.textContent = '选定一位先进接触期，处得好再谈婚嫁；不选也可以。婚姻改变人脉与口碑，也带来家里的风险。';
@@ -941,9 +975,7 @@
         F.startCourt(S, c);
         famNotice = '与' + c.name + '开始接触。往后每个月可以看场电影、吃顿饭或者出去走走，把感情处上来。';
         ST.rt.save.write(S);
-        sh.close();
-        render();
-        openFamily();
+        fin();
       });
       sh.body.appendChild(row);
     });
@@ -952,8 +984,7 @@
     skip.addEventListener('click', function () {
       F.skip(S);
       ST.rt.save.write(S);
-      sh.close();
-      render();
+      fin();
     });
     sh.body.appendChild(skip);
     return sh;
@@ -1076,18 +1107,25 @@
   }
 
   /* ---------------- 资产浮层（3.1：现金 / 房产汽车 / 非法所得）---------------- */
-  function openAssets() {
+  /* 资产内容构建。host 为空＝弹层，host 为容器＝内联进「家业」页（用户 2026-11-09：
+   * 家庭成员、资产、资产操作要在同一个页签里直接做，不该再点一层浮层）。 */
+  function openAssets(host) {
     var A = ST.svc.asset;
     if (!A) return;
-    var sh = sheet('资产');
+    var sh = host || sheet('资产');
     sh.body.dataset.assets = '1';
     var d = A.detail(S);
     var a = A.init(S);
 
+    /* 规则说明收进折叠（用户 2026-11-09：家业页要的是账目和操作，
+     * 一大段规则文字每次进页都要读一遍，太占屏）。 */
+    var tipWrap = h('details', 'fold-note');
+    tipWrap.appendChild(h('summary', null, '这笔账怎么算的？'));
     var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size:12px;line-height:1.8;margin:2px 0 10px;';
+    tip.style.cssText = 'font-size:12px;line-height:1.8;';
     tip.textContent = '现金是能动的钱，来路不明那一栏不能见光——真要花出去，账上就对不上了。房子和车是花掉的钱，可以全款，也可以首付三成、按月还贷（房最长十年、车最长三年）：月供每月发薪后自动扣，扣不上就算逾期，连拖三次东西会被收走。股票是能涨能跌的钱。每年年终会照身家和这些年的工资核一次财产来源说明。';
-    sh.body.appendChild(tip);
+    tipWrap.appendChild(tip);
+    sh.body.appendChild(tipWrap);
 
     /* 当月月薪（判断月供吃不吃得消）*/
     var mIncome = (ST.svc.salary && ST.svc.salary.monthly) ? ST.svc.salary.monthly(S) : 0;
@@ -1095,8 +1133,7 @@
     /* --- UI 升级：三维资产视图 --- */
     
     // 1. 现金流与专项账户 (Liquid & Special)
-    var topRow = h('div');
-    topRow.style.cssText = 'display:flex;gap:10px;margin-bottom:10px;';
+    var topRow = h('div', 'asset-row');
     
     var liquidCard = h('div', 'card');
     liquidCard.style.cssText = 'flex:1;padding:11px 12px;';
@@ -1114,8 +1151,7 @@
     sh.body.appendChild(topRow);
 
     // 2. 实物资产与风险负债 (Fixed & Risk)
-    var midRow = h('div');
-    midRow.style.cssText = 'display:flex;gap:10px;margin-bottom:10px;';
+    var midRow = h('div', 'asset-row');
 
     var fixedCard = h('div', 'card');
     fixedCard.style.cssText = 'flex:1;padding:11px 12px;';
@@ -1199,6 +1235,12 @@
     function done(msg) {
       if (msg) notice.textContent = msg;
       ST.rt.save.write(S);
+      if (host) {
+        /* 页面模式：整页重绘会把 notice 一起冲掉，所以结果直接走 toast */
+        render();
+        if (msg && ST.view && ST.view.toast) ST.view.toast(msg);
+        return;
+      }
       sh.close();
       render();
       openAssets();
@@ -1600,27 +1642,27 @@
         b.appendChild(empty);
       } else {
         docs.forEach(function (d) {
-          var card = h('div');
-          card.style.cssText = 'border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;background:#fff;';
+          /* 缩略卡只给标题与文号；点「查看原件」按红头文件版式整幅打开（用户 2026-11-09：
+           * 档案里的文书要能像翻扫描件一样看，而不是一段纯文本）。 */
+          var card = h('button', 'doc-thumb');
           var hd = h('div', 'row-between');
           hd.appendChild(h('div', null, (d.title || d.name || '任免')));
-          if (d.no) {
-            var no = h('span', 'badge', d.no);
-            hd.appendChild(no);
-          }
+          if (d.no) hd.appendChild(h('span', 'badge', d.no));
           card.appendChild(hd);
-          if (d.text) {
-            var txt = h('div', 'muted');
-            txt.style.cssText = 'font-size:12px;margin-top:8px;white-space:pre-wrap;line-height:1.7;';
-            txt.textContent = d.text;
-            card.appendChild(txt);
-          }
+          var sub = h('div', 'muted');
+          sub.style.cssText = 'font-size:11.5px;margin-top:4px;';
+          sub.textContent = (d.org || '') + (d.dateText ? ' · ' + d.dateText : '') +
+            ' · ' + (d.y || 1) + '年' + (d.m || 1) + '月';
+          card.appendChild(sub);
+          var go = h('span', 'doc-thumb-go', '查看原件 ›');
+          card.appendChild(go);
+          card.addEventListener('click', function () { docViewer(d); });
           b.appendChild(card);
         });
       }
       var n2 = h('div', 'muted');
       n2.style.cssText = 'font-size:11.5px;margin-top:10px;';
-      n2.textContent = '文书编号与发文机关按 3.6 决策表生成，入档后不随存档清理。';
+      n2.textContent = '文书编号与发文机关按 3.6 决策表生成，入档后不随存档清理。点开可看原件版式。';
       b.appendChild(n2);
     } else if (cur === 'people') {
       var ppl = (ST.svc.people && ST.svc.people.describe(S)) || [];
@@ -1671,6 +1713,54 @@
     buildArchive(sh.body, tab, function (t) { sh.close(); openArchive(t); });
   }
 
+  /* ---------------- 文书原件查看 ----------------
+   * 档案页的文书点开按红头文件版式整幅呈现（用户 2026-11-09：要像翻扫描件）。
+   * 新档存了结构化字段（org/no/body/dateText）就按原件版式渲染；旧档只有
+   * text 一串，退化为纯文本展示 —— 不重排、不补造字段。 */
+  function docViewer(d) {
+    var sh = sheet('文书原件');
+    var card = h('div', 'doc-card');
+    card.appendChild(h('div', 'doc-label', (d.kind || '任免') + ' · 归档件'));
+
+    if (d.org) {
+      card.appendChild(h('div', 'doc-org', d.org));
+      card.appendChild(h('div', 'doc-redline'));
+      card.appendChild(h('div', 'doc-no', d.no || ''));
+      card.appendChild(h('div', 'doc-title', d.title || ''));
+      var bodyEl = h('div', 'doc-body', d.body || '');
+      bodyEl.style.whiteSpace = 'pre-wrap';
+      card.appendChild(bodyEl);
+
+      /* 印章口径与任命时一致：取机关全称的尾段 */
+      var main = String(d.org).replace(/^.*?(委员会|人民政府|代表大会.*|组委会|民大常委会)$/, '$1');
+      if (main.length > 8) main = main.slice(-8);
+      var seal = h('div', 'doc-seal');
+      seal.appendChild(h('div', 's-main', main));
+      seal.appendChild(h('div', 's-sub', '印章'));
+      card.appendChild(seal);
+
+      var foot = h('div', 'doc-foot');
+      foot.appendChild(h('div', null, d.org));
+      foot.appendChild(h('div', null, d.dateText || ((d.y || 1) + ' 年 ' + (d.m || 1) + ' 月')));
+      card.appendChild(foot);
+    } else {
+      card.appendChild(h('div', 'doc-title', d.title || '任免'));
+      var txt = h('div', 'doc-body', d.text || d.summary || '');
+      txt.style.whiteSpace = 'pre-wrap';
+      card.appendChild(txt);
+      /* 这类文书没有红头字段（年度考核等在岗任命只记事实），给个落款撑住版式 */
+      var foot2 = h('div', 'doc-foot');
+      foot2.appendChild(h('div', null, d.dateText || ((d.y || 1) + ' 年 ' + (d.m || 1) + ' 月')));
+      card.appendChild(foot2);
+    }
+    sh.body.appendChild(card);
+
+    var tip = h('div', 'muted');
+    tip.style.cssText = 'font-size:11.5px;color:var(--ink-3);margin-top:6px;';
+    tip.textContent = '归档件按生成时的原样呈现，不随时间改写。';
+    sh.body.appendChild(tip);
+  }
+
   /* ---------------- 配置自检浮层 ---------------- */
   function openCfg() {
     var mask = h('div', 'cfg-panel');
@@ -1710,12 +1800,37 @@
    * 两套共用同一批数据、同一批构建函数，只有排布与落点不同。 */
 
   var curArc = 'cv';           /* 档案子 tab：桌面弹层与移动端页面共用 */
+
+  /* 四页签（用户 2026-11-09）：
+   *   个人 = 我是谁、还剩多少年、带得动多少人、离下一级还差什么
+   *   事件 = 本月要办的事（一行两个、三行放完）
+   *   家业 = 家里人和钱（可直接操作，不是入口）
+   *   其他 = 档案、地方看板、存档休整
+   * 结束本月不再占页签位，改为右下悬浮主按钮 —— 四个页签要等分，插一格会打乱顺序。 */
   var TABS = [
-    { t: 'home',    ico: '🏮', label: '仕途' },
-    { t: 'desk',    ico: '📊', label: '处境' },
-    { t: 'archive', ico: '📚', label: '档案' },
-    { t: 'more',    ico: '⋯',  label: '更多' }
+    { t: 'home',   label: '个人' },
+    { t: 'events', label: '事件' },
+    { t: 'estate', label: '家业' },
+    { t: 'more',   label: '其他' }
   ];
+
+  /* 页签图标：内联 SVG，跟着 currentColor 走主题色，不用位图（38 个月一换色也不发虚）。
+   * 线宽统一 1.6，圆角端点，和纸墨朱红的调子一致。 */
+  var ICONS = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+      'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.6" r="3.5"/>' +
+      '<path d="M5.4 20c.5-3.7 3.1-5.8 6.6-5.8s6.1 2.1 6.6 5.8"/></svg>',
+    events: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+      'stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.6h7.8L18 7.4v13H6.6z"/>' +
+      '<path d="M14.4 3.6v3.8H18"/><path d="M9.2 11.2h6M9.2 14.2h6M9.2 17.2h3.8"/></svg>',
+    estate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
+      'stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 11.4 12 4.8l8.6 6.6"/>' +
+      '<path d="M5.9 10.5V19.2h12.2V10.5"/><path d="M10 19.2v-4.6h4v4.6"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" ' +
+      'stroke-linecap="round"><circle cx="6.2" cy="12" r="1.1" fill="currentColor" stroke="none"/>' +
+      '<circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>' +
+      '<circle cx="17.8" cy="12" r="1.1" fill="currentColor" stroke="none"/></svg>'
+  };
 
   function isNarrow() {
     return window.matchMedia
@@ -1728,6 +1843,13 @@
     var bs = document.querySelectorAll('.tabbar .tab');
     for (var i = 0; i < bs.length; i++) {
       bs[i].classList.toggle('on', bs[i].getAttribute('data-tab') === t);
+    }
+    /* 切页时让新的一页重新播入场动画：class 摘掉再强制回流加回去 */
+    var pg = document.querySelector('.col-c .blk[data-page="' + t + '"]');
+    if (pg) {
+      pg.classList.remove('page-in');
+      void pg.offsetWidth;
+      pg.classList.add('page-in');
     }
     window.scrollTo(0, 0);
   }
@@ -1769,7 +1891,214 @@
     return hd;
   }
 
-  /* 移动端档案页：子 tab 就地切换，不弹层 */
+  /* ---------------- 个人页：僚属与人脉 ----------------
+   * 用户 2026-11-09：个人面板要有僚属、人脉，而且不能只有数字。
+   * 指标条上已经有数了，这里补的是「这个数意味着什么」＋ 关键人物名单。 */
+  function subVerdict(v) {
+    if (v >= 75) return '一呼百应，交办的事能落地';
+    if (v >= 55) return '基本使唤得动，要紧事还得自己盯';
+    if (v >= 35) return '面上过得去，私下各有盘算';
+    return '底下人不太听，交办容易打折扣';
+  }
+  function netVerdict(v) {
+    if (v >= 75) return '门路很通，递话、过会都有人接';
+    if (v >= 55) return '往来正常，关键时候找得到人';
+    if (v >= 35) return '点头之交居多，真办事得托几层';
+    return '几乎没门路，遇事只能按程序走';
+  }
+  function verdictRow(name, v, text) {
+    var r = h('div', 'vd');
+    r.appendChild(h('span', 'vd-k', name));
+    var b = h('b', 'vd-v', String(v));
+    b.className = 'vd-v ' + (v >= 55 ? 'c-green' : (v >= 35 ? 'c-gold' : 'c-red'));
+    r.appendChild(b);
+    r.appendChild(h('span', 'vd-t', text));
+    return r;
+  }
+
+  function peopleCard() {
+    var ppl = (ST.svc.people && ST.svc.people.describe(S)) || [];
+    var sub = Math.round(S.attrs.sub || 0);
+    var net = Math.round(S.attrs.net || 0);
+    var card = foldCard('僚属与人脉',
+      '僚属 ' + sub + ' · 人脉 ' + net + (ppl.length ? ' · 关系人 ' + ppl.length : ''));
+    card.open = true;
+
+    var g = h('div', 'vd-box');
+    g.appendChild(verdictRow('僚属', sub, subVerdict(sub)));
+    g.appendChild(verdictRow('人脉', net, netVerdict(net)));
+    card.appendChild(g);
+
+    if (ppl.length) {
+      var list = h('div', 'ppl-list');
+      ppl.forEach(function (p) {
+        var row = h('div', 'ppl' + (p.alive ? '' : ' dead'));
+        row.appendChild(h('span', 'ppl-dot'));
+        var mid = h('div', 'ppl-mid');
+        mid.appendChild(h('b', null, p.name));
+        mid.appendChild(h('span', null, p.post || '—'));
+        row.appendChild(mid);
+        row.appendChild(h('span', 'ppl-rel', p.rel));
+        row.appendChild(h('span', 'ppl-st', p.alive ? '在位' : ('落马' + (p.fallen ? '·' + p.fallen : ''))));
+        list.appendChild(row);
+      });
+      card.appendChild(list);
+    } else {
+      var empty = h('div', 'muted');
+      empty.style.cssText = 'font-size:12px;line-height:1.8;padding:6px 0 2px;color:var(--ink-3);';
+      empty.textContent = '关系人随开局种子生成，每年按职务自然变动。';
+      card.appendChild(empty);
+    }
+
+    var note = h('div', 'muted');
+    note.style.cssText = 'font-size:11.5px;line-height:1.75;margin-top:8px;color:var(--ink-3);';
+    note.textContent = '僚属决定交办的事办不办得成；人脉抬升过会概率，也让人更容易被牵扯——两笔账要一起算。';
+    card.appendChild(note);
+    return card;
+  }
+
+  /* ---------------- 地方看板（风味 + 基本面 + 部门） ----------------
+   * 用户 2026-11-09：Windows 三栏留白要填实；地方面板不能只有数字，
+   * 要把风味种子接进来，给出能读的分析。
+   * 层级门槛沿用原口径：科员/主任科员没有审批权，对一地没有影响力（lv<2 锁）。 */
+  function lockedBoard() {
+    var box = h('div', 'page board-page');
+    box.appendChild(pageHead('地方看板', '到副科级解锁'));
+    var lock = h('div', 'card board-lock');
+    lock.textContent = '眼下的岗位还调不动一地的资源——到副科级（副局长、副乡镇长这一档）才看得见这盘账。';
+    box.appendChild(lock);
+    return box;
+  }
+
+  function boardPane() {
+    if ((S.lv || 0) < 2) return lockedBoard();
+    var band = (S.post && S.post.band) || 'county';
+    var nm = (ST.cfg.panel && ST.cfg.panel.levelName && ST.cfg.panel.levelName[band]) || '';
+    var box = h('div', 'page board-page');
+    box.appendChild(pageHead('地方看板', nm + (S.post && S.post.place ? ' · ' + S.post.place : '')));
+
+    var fc = flavorCard();
+    if (fc) box.appendChild(fc);
+    var pc = panelCard();
+    if (pc) box.appendChild(pc);
+    var dp = deptPanelCard();
+    if (dp) box.appendChild(dp);
+
+    if (!fc && !pc && !dp) {          /* 中央部委：没有地方口径可看 */
+      var ni = h('div', 'card board-lock');
+      ni.textContent = '在部委办的是全国的事，不归某个地方辖区管——这盘账在这儿是空的，看「部门」那一格。';
+      box.appendChild(ni);
+    }
+    return box;
+  }
+
+  /* 风味画像：把种子长出来的地方性格，和手上这几个数对起来读。
+   * 只报关系与风险，不给「应该怎么做」的指令——那是玩家的判断。 */
+  function flavorCard() {
+    var PP = ST.svc.postpath;
+    if (!PP || !PP.placeFlavor) return null;
+    var line = PP.placeFlavor(S);
+    if (!line) return null;
+
+    var P = S.panels || {};
+    var gdp = +P.gdp || 0, bud = +P.budget || 0, debt = +P.debt || 0;
+    var inc = +P.income || 0, env = +P.env || 0;
+    var finPct = gdp > 0 ? bud / gdp * 100 : 0;
+    var debtX = bud > 0 ? debt / bud : 0;
+
+    var card = foldCard('风土与底子',
+      '财政占 GDP ' + finPct.toFixed(1) + '% · 债务 ' + debtX.toFixed(1) + ' 倍于财政收入');
+    card.open = true;
+
+    var q = h('div', 'flavor-q');
+    q.textContent = line;
+    card.appendChild(q);
+
+    var rows = [];
+
+    /* 财政自给：地方财政占 GDP 的比例，是这个辖区自己有没有钱办事的粗尺 */
+    var finTxt = finPct >= 10 ? '财力厚，自己能办成事'
+      : finPct >= 6 ? '财政与体量基本相称'
+        : '造血偏弱，办大事要向上要钱';
+    rows.push(['财政', finPct.toFixed(1) + '%', finTxt,
+      finPct >= 6 ? 'c-green' : 'c-gold']);
+
+    /* 债务：余额是财政收入的几倍。1 倍以内算轻，3 倍以上动一下就要掂量 */
+    var debtTxt = debtX >= 3 ? '包袱很重，新增举债容易被盯上'
+      : debtX >= 1.5 ? '在可控区间，还能腾挪'
+        : '包袱不重，手里有空间';
+    rows.push(['债务', debtX.toFixed(1) + ' 倍', debtTxt,
+      debtX >= 3 ? 'c-red' : (debtX >= 1.5 ? 'c-gold' : 'c-green')]);
+
+    /* 居民收入：按本级县区的经验区间给个位置感，不做跨级比较 */
+    var lvR = (ST.cfg.panel.panels.filter(function (p) { return p.key === 'income'; })[0] || {}).initByLevel;
+    var rng = lvR && lvR[(S.post && S.post.band) || 'county'];
+    var incTxt = '居民口袋的一般水平';
+    if (rng && rng.length === 2) {
+      incTxt = inc <= rng[0] ? '在本级偏低，民生欠账显眼'
+        : inc >= rng[1] ? '在本级靠前，日子好过'
+          : '在本级属中等';
+    }
+    rows.push(['居民收入', inc.toFixed(1) + ' 万', incTxt,
+      (rng && inc <= rng[0]) ? 'c-gold' : 'c-blue']);
+
+    if (band()) {
+      var envTxt = env >= 80 ? '生态底子好，是可以拿出去说的政绩'
+        : env >= 65 ? '环境尚可，别在这上面翻车'
+          : '生态欠账已经显出来，动工业要格外小心';
+      rows.push(['环境', Math.round(env), envTxt,
+        env >= 65 ? 'c-green' : 'c-red']);
+    }
+
+    var box = h('div', 'vd-box');
+    rows.forEach(function (r) {
+      var row = h('div', 'vd');
+      row.appendChild(h('span', 'vd-k', r[0]));
+      var v = h('b', 'vd-v ' + r[3], r[1]);
+      row.appendChild(v);
+      row.appendChild(h('span', 'vd-t', r[2]));
+      box.appendChild(row);
+    });
+    card.appendChild(box);
+
+    function band() { return (S.post && S.post.band) !== 'national'; }
+
+    var foot = h('div', 'muted');
+    foot.style.cssText = 'font-size:11.5px;line-height:1.75;margin-top:8px;color:var(--ink-3);';
+    foot.textContent = '数是从本辖区的账上读的；风土是从这局种子里长出来的，同一局不会变。';
+    card.appendChild(foot);
+    return card;
+  }
+
+  /* ---------------- 家业页：家庭 + 资产 ----------------
+   * 两个模块都复用原有构建函数（openFamily / openAssets），只是把落点从浮层
+   * 换成页面里的容器 —— 内容与操作完全一致，不会出现「页面里能看、浮层里能做」的分叉。 */
+  function inlinePanel(title, sub) {
+    var wrap = h('section', 'inline-panel');
+    if (title) {
+      var hd = h('div', 'ip-hd');
+      hd.appendChild(h('h2', null, title));
+      if (sub) hd.appendChild(h('span', 'ip-sub', sub));
+      wrap.appendChild(hd);
+    }
+    var body = h('div', 'ip-body');
+    wrap.appendChild(body);
+    return { body: body, close: function () {}, root: wrap };
+  }
+
+  function estatePane() {
+    var box = h('div', 'page estate-page');
+    box.appendChild(pageHead('家业', '家人 · 资产 · 进出'));
+    var fam = inlinePanel('家庭', '');
+    openFamily(fam);
+    box.appendChild(fam.root);
+    var ast = inlinePanel('资产账目', '');
+    openAssets(ast);
+    box.appendChild(ast.root);
+    return box;
+  }
+
+  /* ---------------- 其他页：档案 + 入口 ---------------- */
   function archivePane() {
     var box = h('div', 'page archive-page');
     box.appendChild(pageHead('档案', '履历 · 文书 · 关键人物'));
@@ -1778,18 +2107,18 @@
     buildArchive(card, curArc, function (t) {
       curArc = t;
       render();
-      setTab('archive');
+      setTab('more');
     });
     return box;
   }
 
-  /* 移动端「更多」页：把横滑胶囊里剩下的入口一次列全 */
+  /* 「其他」页：档案之外剩下的入口。家庭与资产已经是独立页签，这里不再重复。 */
   function morePane() {
     var box = h('div', 'page more-page');
-    box.appendChild(pageHead('更多', '存档 · 休整 · 资产 · 项目'));
+    box.appendChild(pageHead('其他', '存档 · 休整 · 项目 · 重开'));
     var card = h('div', 'card menu');
     NAV.forEach(function (it) {
-      if (it.key === 'archive') return;   /* 已经是底部 tab */
+      if (it.key === 'archive' || it.key === 'family' || it.key === 'assets') return;
       card.appendChild(navItem(it));
     });
     box.appendChild(card);
@@ -1799,31 +2128,43 @@
     return box;
   }
 
-  function tabBtn(t, ico, label) {
+  function tabBtn(t, label) {
     var b = h('button', 'tab' + (curTab() === t ? ' on' : ''));
     b.setAttribute('data-tab', t);
-    b.appendChild(h('span', 'ti', ico));
+    var ti = h('span', 'ti');
+    ti.innerHTML = ICONS[t] || ICONS.more;
+    b.appendChild(ti);
     b.appendChild(h('span', 'tl', label));
     b.addEventListener('click', function () { setTab(t); });
     return b;
   }
 
-  /* 移动端底栏：四个页签 + 中间一格主操作（结束本月）。
-   * 主操作常驻，切页也能直接推月，不用退回首页。 */
+  /* 移动端底栏：四个页签等分。结束本月做悬浮主按钮（见 floatMain），
+   * 不插进页签里 —— 插一格会让「第二个是事件、第三个是家业」的预期错位。 */
   function tabBar() {
     var bar = h('div', 'tabbar');
-    TABS.slice(0, 2).forEach(function (x) { bar.appendChild(tabBtn(x.t, x.ico, x.label)); });
-    var main = nextButton(true);
-    main.classList.add('tab-main');
-    bar.appendChild(main);
-    TABS.slice(2).forEach(function (x) { bar.appendChild(tabBtn(x.t, x.ico, x.label)); });
+    TABS.forEach(function (x) { bar.appendChild(tabBtn(x.t, x.label)); });
     return bar;
+  }
+
+  /* 悬浮主操作：本月还没办完时角标显示剩余件数（CSS 用 data-left 画角标）。 */
+  function floatMain() {
+    var left = 0;
+    try { left = ST.view.events ? ST.view.events.slotsLeft(S) : 0; } catch (e) { left = 0; }
+    var btn = nextButton(true);
+    btn.classList.add('fab-main');
+    if (!S.over && left > 0) {
+      btn.classList.add('pending');
+      btn.setAttribute('data-left', String(left));
+    }
+    return btn;
   }
 
   /* ---------------- 渲染 ---------------- */
   function render() {
     if (!root) return;
     clear(root);
+    applySeason();
 
     /* 三列容器：桌面是左/中/右三栏，移动端用 display:contents 摊平后按
      * data-page + order 切成四页。结构统一，两套范式只是 CSS 不同。 */
@@ -1842,25 +2183,28 @@
       return node;
     }
 
-    /* 仕途页（首屏）：我是谁 · 还剩多少年 · 家底 · 本月要办什么 */
+    /* 个人页：我是谁 · 还剩多少年 · 家底 · 带得动多少人 · 自身详细状态 */
     put(hero(), 'hero', 'home', colL);
     put(promoBar(), 'promo', 'home', colL);
     put(statStrip(), 'strip', 'home', colL);
-    put(eventCard(), 'events', 'home', colC);
-    if (S.over) put(endingCard(), 'ending', 'home', colC);
+    put(peopleCard(), 'people', 'home', colL);
+    put(attrCard(), 'attr', 'home', colL);
 
-    /* 处境页：部门面板 / 指标面板 / 属性 / 本月变动日志 */
-    var dp = deptPanelCard();
-    if (dp) put(dp, 'dept', 'desk', colL);
-    var pc = panelCard();
-    if (pc) put(pc, 'panel', 'desk', colL);
-    put(attrCard(), 'attr', 'desk', colL);
-    put(logBox(), 'log', 'desk', colC);
+    /* 事件页：本月要办的事 + 结束本月的后果日志 */
+    put(eventCard(), 'events', 'events', colC);
+    if (S.over) put(endingCard(), 'ending', 'events', colC);
+    put(logBox(), 'log', 'events', colC);
 
-    /* 桌面右栏菜单 + 移动端两个整页 */
-    put(navList(), 'menu', 'menu', colR);
-    put(archivePane(), 'archive', 'archive', colC);
+    /* 家业页：家庭与资产内联，可直接操作 */
+    put(estatePane(), 'estate', 'estate', colC);
+
+    /* 其他页：地方看板（按职级解锁）+ 档案 + 其余入口 */
+    put(boardPane(), 'board', 'more', colR);
+    put(archivePane(), 'archive', 'more', colC);
     put(morePane(), 'more', 'more', colC);
+
+    /* 桌面右栏常驻功能菜单 */
+    put(navList(), 'menu', 'menu', colR);
 
     var old = $('.actions');
     if (old) old.parentNode.removeChild(old);
@@ -1869,6 +2213,10 @@
     var oldTab = $('.tabbar');
     if (oldTab) oldTab.parentNode.removeChild(oldTab);
     document.body.appendChild(tabBar());
+
+    var oldFab = $('.fab-main');
+    if (oldFab) oldFab.parentNode.removeChild(oldFab);
+    document.body.appendChild(floatMain());
 
     if (!document.body.getAttribute('data-tab')) document.body.setAttribute('data-tab', 'home');
 
@@ -2196,12 +2544,15 @@
     var ok = h('button', 'btn primary', '确认·就任');
     ok.style.flex = '1';
     ok.addEventListener('click', function () {
-      /* 文书入档（3.6）：每一份红头文件都进「档案 · 文书」 */
+      /* 文书入档（3.6）：每一份红头文件都进「档案 · 文书」。
+       * 2026-11-09 起存结构化字段（发文机关/文号/正文/落款日期），
+       * 档案页才能把文书还原成一张「原件」打开看；旧档只有 text，按纯文本展示。 */
       (pack.files || []).forEach(function (f) {
         S.docs = S.docs || [];
         S.docs.push({
           y: S.date.y, m: S.date.m, kind: '任免',
           title: f.docTitle, no: f.docNo,
+          org: f.org || '', body: f.body || '', dateText: f.dateText || '',
           summary: f.org + ' · ' + f.docTitle,
           text: f.org + '　' + f.docNo + '　' + f.body
         });
@@ -2235,6 +2586,37 @@
         fresh = true;
       }
       render();
+      /* ?tab=events|estate|more 验收/截图用：直接落到某一页 */
+      var tq = qs.get('tab');
+      if (tq) setTab(tq);
+      /* ?probe=1 验收用：把横向溢出的元素画进一条固定顶栏（截图可读、不占布局），
+       * dump-dom 也能从 #probe-out 读到同一份文本。 */
+      if (qs.get('probe') === '1') setTimeout(function () {
+        var wide = [];
+        var w = document.documentElement.scrollWidth;
+        document.querySelectorAll('body *').forEach(function (el) {
+          var r = el.getBoundingClientRect();
+          if (r.right > window.innerWidth + 1 && r.width > 8) {
+            wide.push(el.tagName + '.' + String(el.className).slice(0, 36) +
+              ' right=' + Math.round(r.right) + ' w=' + Math.round(r.width));
+          }
+        });
+        var txt = 'PROBE docW=' + w + ' innerW=' + window.innerWidth +
+          (wide.length ? ' | ' + wide.slice(0, 8).join(' ;; ') : ' | 无溢出');
+        try {
+          var SD = (ST.view.app && ST.view.app.state()) || {};
+          txt += ' || date=' + (SD.date ? (SD.date.y + '年' + SD.date.m + '月') : '?') +
+            ' lv=' + (SD.lv !== undefined ? SD.lv : '?') +
+            ' docs=' + ((SD.docs || []).length) +
+            ' seed=' + (SD.seed !== undefined ? SD.seed : '?');
+        } catch (e) { txt += ' || state?'; }
+        var out = document.createElement('div');
+        out.id = 'probe-out';
+        out.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99;background:#fff;color:#333;' +
+          'font-size:9px;line-height:1.4;padding:1px 3px;word-break:break-all;pointer-events:none;';
+        out.textContent = txt;
+        document.body.appendChild(out);
+      }, 350);
       if (qs.get('entryok') === '1' && S.entry) { ST.svc.entry.accept(S); ST.rt.save.write(S); }
       /* 立名屏：不只是新局才弹——只要这一局还没立过名就要弹。
        * 之前只判 fresh（存档里已有旧局就再也不弹，玩家看到的永远是 newRun 里的随机名，
@@ -2265,6 +2647,12 @@
         if (S.entry) ST.svc.entry.accept(S);
         for (var i = 0; i < mn && !S.over; i++) {
           if (auto && ST.view.events) ST.view.events.autoPlay(S, auto);
+          /* ?promote=1（仅验收）：条件满足时自动申请晋升，让截图能走到高职级
+           * （正常玩家不受影响 —— 没人会带着这个参数玩）。 */
+          if (qs.get('promote') === '1' && ST.svc.promote && S.date.m === 1) {
+            var caV = ST.svc.promote.canApply(S);
+            if (caV && caV.ok && !S.punishFrozen) ST.svc.promote.tryPromote(S);
+          }
           ST.rt.engine.nextMonth(S);
           if (S.pendingOffer && ST.rt.engine.resolvePending) {
             ST.rt.engine.resolvePending(S, auto === 'lazy' ? 'worst' : (auto === 'mix' ? 'rand' : 'best'));
@@ -2471,6 +2859,12 @@
       if (op === 'save') openSave();
       else if (op === 'archive') openArchive('docs');
       else if (op === 'cv') openArchive('cv');
+      /* ?open=doc&i=N 直接打开第 N 份文书原件（验收用） */
+      else if (op === 'doc') {
+        var di = parseInt(qs.get('i') || '0', 10);
+        var ds = S.docs || [];
+        if (ds.length) docViewer(ds[Math.max(0, Math.min(di, ds.length - 1))]);
+      }
       else if (op === 'people') openArchive('people');
       else if (op === 'rest') openRest();
       else if (op === 'family') openFamily();

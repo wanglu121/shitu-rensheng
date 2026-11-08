@@ -27,6 +27,9 @@ srv.listen(PORT, '127.0.0.1', function () {
   var url = 'http://127.0.0.1:' + PORT + '/index.html' + Q;
   var args = ['--headless=new', '--disable-gpu', '--hide-scrollbars',
     '--force-device-scale-factor=1',
+    /* 入场动画在 headless 里会被冻结在第一帧（opacity:0），截出来像空白。
+     * 强制走 prefers-reduced-motion 分支，动画关闭后再截。 */
+    '--force-prefers-reduced-motion',
     '--window-size=' + W + ',' + H,
     '--virtual-time-budget=6000',
     '--screenshot=' + out, url];
