@@ -32,8 +32,8 @@ var R=[
  ['省长（民代会选举）','A1+B1',{kind:'chief',title:'省长',lv:9,band:'province',sys:'gov',deptName:'人民政府',display:'省长'}],
  ['副市长（常代会）','A1+B2',{kind:'deputy',title:'副市长',lv:6,band:'city',sys:'gov',deptName:'人民政府',display:'副市长'}],
  ['副省长（常代会）','A1+B2',{kind:'deputy',title:'副省长',lv:8,band:'province',sys:'gov',deptName:'人民政府',display:'副省长'}],
- ['法院院长（民代会选举）','B1',{kind:'chief',title:'院长',lv:5,band:'county',sys:'court',deptName:'人民法院',display:'院长'}],
- ['检察长（选举+上级批准）','B1+D',{kind:'chief',title:'检察长',lv:5,band:'county',sys:'procuratorate',deptName:'人民检察院',display:'检察长'}],
+ ['法院院长（上级党委提名+民代会选举）','A1+B1',{kind:'chief',title:'院长',lv:5,band:'county',sys:'court',deptName:'人民法院',display:'院长'}],
+ ['检察长（上级党委提名+选举+上级批准）','A1+B1+D',{kind:'chief',title:'检察长',lv:5,band:'county',sys:'procuratorate',deptName:'人民检察院',display:'检察长'}],
  ['法院庭长（常代会任免）','B2',{kind:'inner',title:'庭长',lv:3,band:'county',sys:'court',deptName:'人民法院',display:'庭长',org:{mid:'民事审判'}}],
  ['检察员（常代会任免）','B2',{kind:'inner',title:'检察员',lv:3,band:'county',sys:'procuratorate',deptName:'人民检察院',display:'检察员'}],
  ['部长（总理提名+民代会决定）','P2+P2d',{kind:'chief',title:'部长',lv:9,band:'national',sys:'gov',deptName:'财政部',display:'部长'}],
@@ -111,7 +111,7 @@ R.forEach(function(r){ var got=seq(r[2]); chk('链路 '+r[0]+' → '+r[1], got==
 (function checkMoreSystems(){
   /* 监察院：正职由本级民代会选举；副职由监察长提请常议会任免（监察法第九条口径） */
   var s1={kind:'chief',title:'监察长',lv:5,band:'county',sys:'supervisory',deptName:'监察院',display:'监察长'};
-  chk('监察长：民代会选举', seq(s1)==='B1', seq(s1));
+  chk('监察长：党委提名+民代会选举', seq(s1)==='A1+B1', seq(s1));
   var s2={kind:'deputy',title:'副监察长',lv:4,band:'county',sys:'supervisory',deptName:'监察院',display:'副监察长'};
   chk('副监察长：常议会任免', seq(s2)==='B2', seq(s2));
   var pkS2=AP.appointPack(s,s2,'promote');
@@ -138,7 +138,8 @@ R.forEach(function(r){ var got=seq(r[2]); chk('链路 '+r[0]+' → '+r[1], got==
   chk('公安常务副局长：行政走政府任免', seq(pc)==='C', seq(pc));
   var pkP=AP.appointPack(s,pc,'promote');
   chk('公安常务副局长：政府文书由市政府发', /人民政府$/.test(pkP.files[0].org), pkP.files[0].org);
-  chk('公安常务副局长：文书写全机关名', /公安局常务副局长/.test(pkP.files[0].body), pkP.files[0].body);
+  chk('公安常务副局长：文书写全机关名', /市公安局副局长/.test(pkP.files[0].body), pkP.files[0].body);
+  chk('公安常务副局长：常务只出现在明确分工', /明确.+为常务副职/.test(pkP.files[0].body), pkP.files[0].body);
   var gbP=pkP.board;
   chk('公安常务副局长：另发市委组委会文书', !!gbP && /(省委|市委|县委|镇党委|委员会中央)$/.test(gbP.org), gbP && gbP.org);
   chk('公安常务副局长：党内身份是副书记', /副书记/.test(gbP.docTitle + gbP.body), gbP.docTitle);
@@ -152,7 +153,7 @@ R.forEach(function(r){ var got=seq(r[2]); chk('链路 '+r[0]+' → '+r[1], got==
   chk('公安副局长：分管是治安/刑侦/交通/法制', /治安管理|刑事侦查|交通管理|法制监督/.test(duty), duty);
   chk('公安副局长：不得出现商务流通', !/商务|流通|文化|教育/.test(duty), duty);
   var chiefP={kind:'chief',title:'局长',lv:4,band:'city',sys:'police',deptName:'公安局',display:'局长'};
-  chk('公安局长：市委任 + 常代会决定任命', seq(chiefP)==='A1p+B2', seq(chiefP));
+  chk('公安局长：市委提名 + 常代会决定任命 + 政府分工', seq(chiefP)==='A1+B2+C', seq(chiefP));
   var pkC=AP.appointPack(s,chiefP,'promote');
   var b2c=pkC.files.filter(function(f){return f.type==='B2';})[0];
   chk('公安局长：常代会文书含机关全称', /市公安局局长/.test(b2c.body), b2c.body);

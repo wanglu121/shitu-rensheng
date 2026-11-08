@@ -25,13 +25,15 @@ var cases = [
   { lv: 3, c: cand('deputy', 3, 'gov', '副县长'),         want: ['A1', 'B2'],         name: '县政府副职（上级提名→常代会表决）' },
   { lv: 4, c: cand('chief', 4, 'gov', '县长'),            want: ['A1', 'B1'],         name: '政府正职（上级提名→民代会选举，m23038）' },
   { lv: 5, c: cand('exec', 5, 'gov', '常务副县长'),        want: ['A0','A1','B2','C'], name: '政府常务副职' },
-  { lv: 5, c: cand('chief', 5, 'gov-dept', '局长'),       want: ['A1p','B2'],         name: '组成部门正职' },
-  { lv: 5, c: cand('deputy', 5, 'gov-dept', '副局长'),     want: ['C'],                name: '组成部门副职（政府自任）' },
+  { lv: 5, c: cand('chief', 5, 'gov', '局长'),             want: ['A1p','B2'],         name: '组成部门正职（政府自任口径：本级党委提名＋人大决定任命）' },
+  { lv: 5, c: cand('deputy', 5, 'gov', '副局长'),          want: ['C'],                name: '组成部门副职（政府自任，回归：不得出现市委/人大）' },
   { lv: 2, c: cand('deputy', 2, 'gov', '副局长'),          want: ['C'],                name: '县局副局长（真实 sys=gov，政府自任，回归：不得出现市委/人大）' },
   { lv: 6, c: cand('deputy', 6, 'gov', '副局长'),          want: ['C'],                name: '市局副局长（真实 sys=gov，政府自任，回归）' },
-  { lv: 5, c: cand('chief', 5, 'court', '法院院长'),       want: ['B1'],               name: '法院正职（本级民代会选举，m23038）' },
+  { lv: 5, c: cand('chief', 5, 'court', '法院院长'),       want: ['A1','B1'],          name: '法院正职（上级党委提名→本级民代会选举，对齐 T21 第 9 行）' },
   { lv: 5, c: cand('deputy', 5, 'procuratorate', '副检察长'), want: ['B2'],            name: '检察院副职' },
-  { lv: 6, c: cand('chief', 6, 'committee', '组织部长'),   want: ['A1p'],              name: '委员会部门正职（委员会任命 A₁′，m17520③）' },
+  { lv: 5, c: cand('chief', 5, 'procuratorate', '检察长'), want: ['A1','B1','D'],      name: '检察院正职（上级党委提名→民代会选举→上级批准，对齐 T21 第 11 行）' },
+  { lv: 6, c: cand('chief', 6, 'committee', '组织部长'),   want: ['A1','A1p'],         name: '委员会部门正职（上级批准任常委 A₁→本级任部长 A₁′，对齐 T21 第 7 行）' },
+  { lv: 4, c: cand('chief', 4, 'police', '公安局局长'),    want: ['A1','B2','C'],      name: '公安局长（兼政府副职：上级党委提名→人大决定任命→政府分工，对齐 T21 第 15 行）' },
   { lv: 6, c: cand('deputy', 6, 'committee', '机关副部长'), want: ['A1p'],              name: '委员会部门副职（委员会任命 A₁′，m17520③）' },
   { lv: 7, c: cand('deputy', 7, 'gov-dept', '副部长', 'national'), want: ['C'],        name: '中央副部长（政务院任命）' },
   { lv: 7, c: cand('chief', 7, 'gov-dept', '部长', 'national'), want: ['P2','P2d'],   name: '中央部长（总理提名→全国民代会决定，m23038）' },
@@ -81,6 +83,37 @@ pack.files.forEach(function (f) {
     chk(f.body.indexOf(ph) < 0, '占位符未替换 ' + ph);
   });
 });
+
+console.log('=== 公安局长（兼政府副职）完整文书：A₁+B₂+C＋党组，且 A₁ 不得写「常委」 ===');
+var sg = ST.model.create(2026, {}); sg.lv = 4; sg.name = '韩立';
+sg.post = { band: 'county', county: '随云县', city: '潮阳市', prov: '江南省', title: '副县长兼公安局局长', kind: 'chief',
+  sys: 'police', deptName: '随云县公安局', org: { band: 'county', deptName: '随云县公安局', top: '随云县公安局' } };
+var gp = AP.appointPack(sg, { kind: 'chief', lv: 4, sys: 'police', title: '公安局局长', display: '公安局局长', band: 'county',
+  deptName: '随云县公安局', org: { mid: '', top: '随云县公安局' } }, 'promote');
+console.log('  title=' + gp.title + ' | note=' + gp.note);
+var gtypes = gp.files.map(function (f) { return f.type; });
+console.log('  文件类型：' + gtypes.join(','));
+chk(gtypes.indexOf('A1') >= 0 && gtypes.indexOf('B2') >= 0 && gtypes.indexOf('C') >= 0, '公安局长应含 A₁/B₂/C');
+chk(gtypes.indexOf('B1') < 0, '公安局长不应走民代会选举 B₁');
+gp.files.forEach(function (f) {
+  if (f.type === 'A1') chk(!/委员会常委|县委常委/.test(f.body), '公安局长 A₁ 不得写「常委」（身份规则：公安正职不兼常委），实得：' + f.body.slice(0, 40));
+  if (f.red) { console.log('     !! 红线: ' + f.red); bad++; }
+});
+chk(!!gp.board && /研究决定/.test(gp.board.body), '公安局长应有党组（组委会）文书且写研究决定');
+
+console.log('=== 委员会部长完整文书：A₁+A₁′，且不设党组（委员会不设组委会） ===');
+var sm = ST.model.create(2026, {}); sm.lv = 6; sm.name = '周岚';
+sm.post = { band: 'county', county: '随云县', city: '潮阳市', prov: '江南省', title: '组织部长', kind: 'chief',
+  sys: 'committee', deptName: '随云县委员会组织部', org: { band: 'county', deptName: '随云县委员会组织部', top: '随云县委员会组织部' } };
+var mp = AP.appointPack(sm, { kind: 'chief', lv: 6, sys: 'committee', title: '组织部长', display: '组织部长', band: 'county',
+  deptName: '随云县委员会组织部', org: { mid: '', top: '随云县委员会组织部' } }, 'promote');
+console.log('  title=' + mp.title + ' | note=' + mp.note);
+var mtypes = mp.files.map(function (f) { return f.type; });
+console.log('  文件类型：' + mtypes.join(','));
+chk(mtypes.indexOf('A1') >= 0 && mtypes.indexOf('A1p') >= 0, '委员会部长应含 A₁（上级批准任常委）+A₁′（本级任部长）');
+chk(mtypes.indexOf('B1') < 0 && mtypes.indexOf('B2') < 0, '委员会内部干部不走民代程序（不得出现 B₁/B₂）');
+chk(!mp.board, '委员会部门不设组委会（党组），不应有 GB 附文');
+mp.files.forEach(function (f) { if (f.red) { console.log('     !! 红线: ' + f.red); bad++; } });
 
 console.log('=== 非领导职务（科员/主任科员）任命文件：只此一份本级机关任免通知 ===');
 var sn = ST.model.create(2026, {}); sn.lv = 1; sn.name = '赵守拙';

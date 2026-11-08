@@ -213,6 +213,19 @@
     return '';
   }
 
+  /* 部门全名 + 职务名：公安系统职务名（公安局局长／公安厅厅长）已含机关字，
+   * 与部门全名（随云县公安局／江南省公安厅）尾部机关重复，须去掉职务名里
+   * 重复的「公安＋机关」前缀，否则会出现「随云县公安局公安局局长」这种硬伤。 */
+  function postName(st, c, band) {
+    var d = AP.deptFull(st, (c && c.deptName) || (st.post && st.post.deptName) || '本机关', band) || '本机关';
+    var t = legalTitle(c);
+    if (sysOf(c) === 'police') {
+      var m = /^(公安)(厅|局)?/.exec(t);
+      if (m && m[0] && d.indexOf(m[0]) === d.length - m[0].length) t = t.slice(m[0].length);
+    }
+    return d + t;
+  }
+
   /* ---------------- 文号（确定性） ---------------- */
   function hash32(str) {
     var h = 2166136261 >>> 0, i, ch;
@@ -298,10 +311,15 @@
           '，报请' + upper + '审批。';
 
       case 'A1': {
-        /* m23404：政府正职一律由本级民代会全会选举，不再有「代理」提名口径 */
+        /* m23404：政府正职一律由本级民代会全会选举，不再有「代理」提名口径。
+         * 「委员会常委/副书记」分句只在确实进常委会时输出（org.committee）；
+         * 公安/法检正职及普通政府副职按身份规则不进常委会，只写党组（组委会）席位与提名，
+         * 避免出现「任××委员会常委」这类越身份红线（3.6.4 身份规则）。 */
+        var cmtClause = org.committee ? (name + '同志任' + cmtOrg(c) + cmtRole(c)) : '';
         return '经' + upper + '委员会' + date + '会议研究决定：同意' + self + '组委会建议，' +
-          name + '同志任' + cmtOrg(c) + cmtRole(c) + (org.board ? '、任' + self + '组委会' + boardRole(c) : '') +
-          '，提名为' + self + legal + '人选。原任职务按有关规定办理。';
+          (cmtClause ? cmtClause + '，' : '') +
+          (org.board ? (name + '同志任' + self + '组委会' + boardRole(c) + '，') : '') +
+          '提名为' + self + legal + '人选。原任职务按有关规定办理。';
       }
 
       case 'A1p':
@@ -327,7 +345,7 @@
         return '（根据' + pet + '提请，' + pl + '民大常委会第' + jie + '届第' + ci +
           '次会议' + date + '通过）' + (isLegal ? '任免' : '决定任命') + '：' + name + '为' +
           (isLegal ? legalPostName(pkPlace(self, national), c, national)
-            : AP.deptFull(candState(s, c), (c && c.deptName) || '', band) + legalTitle(c)) + '。';
+            : postName(candState(s, c), c, band)) + '。';
       }
 
       case 'C':
@@ -338,7 +356,7 @@
          * 这种把职级当职务的病句（用户 m07406⑤：文件要和职位职务关联对）。 */
         var nonLead = c.kind === 'staff' || c.kind === 'clerk';
         var target = nonLead ? (rank || t2 || '职务')
-          : isGov ? (self + '人民政府' + t2) : (dept + post);
+          : isGov ? (self + '人民政府' + t2) : postName(s, c, band);
         var tail = '';
         if (c.kind === 'exec' || /^常务/.test(c.title || '')) {
           tail += '，明确' + name + '同志为常务副职，主持日常工作';
@@ -477,8 +495,10 @@
       /* m23038 对照现实：法院院长、检察长均由本级民众代表大会选举；
        * 检察长选出后还须报上一级检察院提请该级民大常委会批准（D 类）。 */
       if (kind === 'chief') {
-        if (sys === 'procuratorate') return { seq: ['B1', 'D'], note: '检察院长：本级民众代表大会选举 → 报上级民大常委会批准' };
-        return { seq: ['B1'], note: '法院院长：本级民众代表大会选举' };
+        /* m 对齐 T21 第 9/11 行：法检正职由本级委员会提名（A₁）→ 本级民众代表大会选举（B₁）；
+         * 检察长选出后还须报上一级人大常委会批准（D）。 */
+        if (sys === 'procuratorate') return { seq: ['A1', 'B1', 'D'], note: '检察院长：上级委员会提名 → 本级民众代表大会选举 → 报上级民大常委会批准' };
+        return { seq: ['A1', 'B1'], note: '法院院长：上级委员会提名 → 本级民众代表大会选举' };
       }
       if (/庭长|副庭长|审判长|审判员|检察员|监察官/.test(c.title || ''))
         return { seq: ['B2'], note: '审判/检察业务岗：由院长（检察长）提请本级民大常委会任免' };
@@ -497,7 +517,10 @@
       if (kind === 'exec') {
         return { seq: ['A1p', 'B2'], note: '委员会兼任政府职务：经民大常委会/全国民大任命（B₂）' };
       }
-      return { seq: ['A1p'], note: '委员会内部部门正/副职：委员会任命（A₁′）' };
+      /* m 对齐 T21 第 7 行：委员会工作部门正职（部长）由上级委员会批准任常委（A₁），
+       * 再由本级委员会决定任部长（A₁′）；实践中合并为一份联合任命通知。副部长不进常委会，仅 A₁′。 */
+      if (kind === 'chief') return { seq: ['A1', 'A1p'], note: '委员会工作部门正职（部长）：上级委员会批准任常委 → 本级委员会决定任部长（A₁→A₁′ 联合任命）' };
+      return { seq: ['A1p'], note: '委员会内部部门副职（副部长）：委员会任命（A₁′）' };
     }
 
     /* 民大常委会（民众代表大会常设机关＝人大常委会）主任/副主任/委员：由本级民代会选举产生，
@@ -525,6 +548,10 @@
      * 法检监副职在上面的 legal 分支已走民大常委会任免（B₂）。 */
     if (kind === 'exec' && sys === 'police') return { seq: ['C'], note: '公安常务副职：本级政府任免（行政）＋ 委员会任组委会副书记（内部）' };
     if (kind === 'deputy' && sys === 'police') return { seq: ['C'], note: '公安副职：本级政府任免（行政）＋ 委员会任组委会委员（内部）' };
+    /* m 对齐 T21 第 15 行：公安局长由同级政府副职兼任，路径为
+     * 上级委员会提名（A₁）→ 本级民大常委会决定任命（B₂）→ 政府明确分工（C）。
+     * 公安部部长（national）不在此列，由国家级分支走 P₂。 */
+    if (kind === 'chief' && sys === 'police') return { seq: ['A1', 'B2', 'C'], note: '公安局长（兼同级政府副职）：上级委员会提名 → 民大常委会决定任命 → 政府明确分工（C）' };
     if (kind === 'exec') return { seq: ['A0', 'A1', 'B2', 'C'], note: '政府常务副职：建议 → 上级决定 → 民大常委会任命 → 政府明确常务' };
     if (kind === 'chief') return { seq: ['A1p', 'B2'], note: '政府组成部门正职：本级委员会提名 → 民大常委会表决任命' };
     /* 副职分支：先区分「政府领导班子副职」与「政府组成部门副职」——二者任免主体完全不同。
