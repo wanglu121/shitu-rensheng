@@ -211,6 +211,154 @@
     if (lv == null) return null;
     return row[lv] || null;
   };
+  /* --------------------------------------------------------------------------
+   * 系统归属（sys）—— 从部门名／职务名推断，不依赖调用方传入
+   * ----------------------------------------------------------------------------
+   * 现实里「系统」直接决定任免主体：党委部门归党委、公安归公安、法检归法检、
+   * 监察院与纪委合署、人大归人大、政议局归政协、群团由党委管理。
+   * 但游戏数据里 post.sys 几乎恒为 'gov'，若照传入值走，党委职位会被当成政府
+   * 职位发文（「××县人民政府任××县委组织部部长」这类越权），法检职位也会落进
+   * 政府口径。故此处统一按名称识别，识别不到的才回落到传入值。
+   *
+   * 识别顺序（从最确定的机关名到最宽泛的条线）：
+   *   纪委 → 公安 → 检察院 → 法院 → 监察院 → 民代会 → 党委部门/党委本级
+   *   → 条线总册（deptprofiles.byDept）→ 传入值 → gov
+   * 本作只有四类系统：委员会（党委）、政府、民众代表大会（人大）、法检监；
+   * 公安是政府组成部门（另按公安机关建制处理），纪委是党的纪律监督机关。
+   * ------------------------------------------------------------------------ */
+  /* 条线总册 id → 系统（其余条线都是政府口，返回空） */
+  P.LINE_SYS = {
+    disc: 'disc', npc: 'peoplecongress', court: 'court', proc: 'procuratorate',
+    superv: 'supervisory', pub: 'police',
+    /* 党委工作部门（3.5.7 第 25～31 条） */
+    org: 'party', prop: 'party', polaff: 'party', office: 'party',
+    policy: 'party', united: 'party', cyber: 'party'
+  };
+  /* 党委工作部门名称特征（条线总册未加载时的兜底） */
+  P.PARTY_DEPT = /组织部|宣传部|统战部|统一战线工作部|政法部|政法委员会|政策研究室|研究室|网信办|网络安全和信息化委员会办公室|委员会办公厅|委员会常委会办公厅|机关工作委员会|机构编制委员会办公室/;
+  /* 党委本级机关：「××省委员会」「××省委」「××市委」「××县委」。
+   * 用「辖区字＋委员会/委」收尾来认，避开「发展和改革委员会」「教育委员会」这类
+   * 政府部门的「委员会」——它们「委员会」前一个字不是省/市/县/区/镇/州。 */
+  P.PARTY_ORG = /(?:省|市|县|区|镇|州|盟|旗)(?:委员会|委)$/;
+
+  P.sysOf = function (o) {
+    o = o || {};
+    var t = String(o.title || o.display || '');
+    var d = String(o.deptName || '');
+    if (!d && o.org) d = String(o.org.top || o.org.deptName || o.org.mid || '');
+    var s = String(o.sys || o.system || '');
+    var both = t + '|' + d;
+
+    if (P.isDiscipline(o)) return 'disc';
+    if (/公安|警察|派出所/.test(both)) return 'police';
+    if (/人民检察院|检察院/.test(both)) return 'procuratorate';
+    if (/人民法院|法院|法庭/.test(both)) return 'court';
+    if (/监察院|监察委员会/.test(both)) return 'supervisory';
+    /* 政议局＝委员会（党委）的核心机构（本作设定），归党委系统 */
+    if (/政议局/.test(both)) return 'party';
+    if (/民众代表大会|民代会|民大|人民代表大会|人大常委会/.test(both)) return 'peoplecongress';
+    if (P.PARTY_DEPT.test(d) || P.PARTY_ORG.test(d)) return 'party';
+    var DP = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.deptprofiles) ? ST.cfg.deptprofiles : null;
+    var line = (DP && DP.byDept) ? DP.byDept(d) : '';
+    if (P.LINE_SYS[line]) return P.LINE_SYS[line];
+    if (s && s !== 'gov') return s;
+    return 'gov';
+  };
+  P.isParty = function (o) { return P.sysOf(o) === 'party'; };
+
+  /* --------------------------------------------------------------------------
+   * 系统内职务名：职级表给的是通用政府职称（局长/副局长/厅长/副厅长），落在
+   * 党委／人大／政协／法检监／群团系统时要换成该系统真实称谓，否则文书会写出
+   * 「县委组织部局长」「县民大常委会局长」这种现实中不存在的职务。
+   * 只改**文书用名**，不动游戏内显示与状态（避免影响玩法与存档）。
+   * ------------------------------------------------------------------------ */
+  P.SYS_POST = [
+    { sys: 'party',  re: /组织部|宣传部|统战部|统一战线工作部|政法部|政法委员会/,
+      chief: '部长', deputy: '副部长', exec: '常务副部长' },
+    { sys: 'party',  re: /./, chief: '主任', deputy: '副主任', exec: '常务副主任' },
+    { sys: 'peoplecongress', re: /./, chief: '主任', deputy: '副主任', exec: '常务副主任' },
+    { sys: 'supervisory', re: /./, chief: '监察长', deputy: '副监察长', exec: '常务副监察长' },
+    { sys: 'court',  re: /./, chief: '院长', deputy: '副院长', exec: '常务副院长' },
+    { sys: 'procuratorate', re: /./, chief: '检察长', deputy: '副检察长', exec: '常务副检察长' },
+  ];
+  /* 返回该岗位在所属系统里的职务名；已是本系统称谓或不需改写时返回 null。 */
+  P.postTitleOf = function (o) {
+    o = o || {};
+    var sys = P.sysOf(o);
+    if (sys === 'gov' || sys === 'police') return null;
+    var d = String(o.deptName || '');
+    if (!d && o.org) d = String(o.org.top || o.org.deptName || o.org.mid || '');
+    var t = String(o.title || '').replace(/^常务/, '').replace(/（兼）$/, '');
+    /* 已是本系统称谓（书记/部长/主任/院长/检察长/监察长/主席/常委/委员/庭长/队长…）不动 */
+    if (/书记|部长|主任|院长|检察长|监察长|主席|常委|委员|庭长|队长|科长|处长|股长/.test(t)) return null;
+    var kind = o.kind || '';
+    var i;
+    for (i = 0; i < P.SYS_POST.length; i++) {
+      var r = P.SYS_POST[i];
+      if (r.sys !== sys) continue;
+      if (!r.re.test(d)) continue;
+      if (kind === 'chief') return r.chief;
+      if (kind === 'exec') return r.exec || ('常务' + r.deputy);
+      if (kind === 'deputy') return r.deputy;
+      return null;
+    }
+    return null;
+  };
+
+  /* --------------------------------------------------------------------------
+   * 各系统建制职级——文书上标注的级别按**岗位建制**套算，不沿用玩家原职级
+   * ----------------------------------------------------------------------------
+   * 现实：省纪委书记＝副省部级（省委常委）、省纪委副书记＝正厅级；省人大主任＝正省部级。
+   * 不套算就会出现「县委组织部部长（副科级）」「县民大常委会主任（正科级）」
+   * 这类与现实建制不符的标注。
+   * ------------------------------------------------------------------------ */
+  P.SYS_LEAD_LV = {
+    /* 党委：书记＝同级正职（中央正国级、省正省部级、市正厅、县正处、镇正科） */
+    party:          { national: 11, province: 9, city: 7, county: 5, town: 3 },
+    /* 民众代表大会（人大）：常委会主任＝同级正职 */
+    peoplecongress: { national: 11, province: 9, city: 7, county: 5, town: 3 },
+    /* 监察院（与纪委合署）：监察长＝同级党委常委级，低党委正职一级 */
+    supervisory:    { national: 10, province: 8, city: 6, county: 4, town: 2 }
+  };
+
+  /* 返回该岗位在所属系统建制下的职级；政府口（gov）、公安、法检返回 null
+   * （法检由 legalTitle 与职级表处理，公安按公安机关建制另算）。 */
+  P.sysGrade = function (o) {
+    o = o || {};
+    var sys = P.sysOf(o);
+    var row = P.SYS_LEAD_LV[sys];
+    if (!row) return null;
+    var band = o.band || (o.post && o.post.band) || 'county';
+    var lead = row[band];
+    if (typeof lead !== 'number') return null;
+    var kind = o.kind || '';
+    var t = String(o.title || '').replace(/^常务/, '');
+    var d = String(o.deptName || (o.org && (o.org.top || o.org.deptName || o.org.mid)) || '');
+    var isSec = /^(副)?书记$/.test(t);
+
+    if (sys === 'party') {
+      if (isSec) return /^副书记/.test(t) ? Math.max(0, lead - 1) : lead;
+      /* 工作部门正职（部长/主任）＝同级党委常委级；副职再低一级 */
+      if (kind === 'chief') return Math.max(0, lead - 1);
+      if (kind === 'deputy' || kind === 'exec') return Math.max(0, lead - 2);
+      return null;
+    }
+    if (sys === 'peoplecongress') {
+      if (kind === 'chief') return lead;
+      if (kind === 'deputy' || kind === 'exec') return Math.max(0, lead - 1);
+      return null;
+    }
+    if (sys === 'supervisory') {
+      if (kind === 'chief') return lead;
+      if (kind === 'deputy' || kind === 'exec') return Math.max(0, lead - 1);
+      return null;
+    }
+    /* 群团：正职＝同级副职级，副职再低一级 */
+    if (kind === 'chief') return lead;
+    if (kind === 'deputy' || kind === 'exec') return Math.max(0, lead - 1);
+    return null;
+  };
+
   /* 标题里已经写明系统名的，直接截出来（「副县长兼公安局局长」→「公安局」） */
   P.organInTitle = function (title, sys) {
     var t = String(title || '');
@@ -477,7 +625,9 @@
   P.boardSeat = function (o) {
     o = o || {};
     var kind = o.kind || 'inner';
-    var sys = o.sys || o.system || 'gov';
+    /* sys 统一走 P.sysOf 推断（数据里 post.sys 恒为 'gov'，照传入值判会把
+     * 党委/法检职位当成政府部门，给它们发出不存在的组委会文书）。 */
+    var sys = P.sysOf(o);
     var t = (o.title || '');
     var bare = t.replace(/^常务/, '').replace(/（兼）$/, '');
 
@@ -493,8 +643,10 @@
      * 所以主席/副主席/政议局委员都没有 ②段，只有 ①段决策身份与 ③段行政职务。 */
     if (/^政议局/.test(bare)) return null;
 
-    /* ⑤ 委员会系统不设组委会 */
-    if (sys === 'committee') return null;
+    /* ⑤ 党委系统不设组委会（党组只设在非党组织里，党委本身即党的机关）；
+     * 人大机关、政议局机关、监察院（与纪委合署、本身即党的工作机关）同样不设组委会。 */
+    if (sys === 'committee' || sys === 'party' || sys === 'peoplecongress' ||
+        sys === 'supervisory') return null;
 
     /* ①② 内设机构与非领导职务没有席位；③ 例外职务给委员 */
     if (kind === 'inner' || kind === 'innerDeputy' || kind === 'staff' || kind === 'clerk') {

@@ -159,7 +159,7 @@ chk(jA1 && jA1.org === '委员会中央', '省纪委副书记的上级党委文�
 chk(jA1p && jA1p.org === '北原省委', '同级党委全会通过文件应出自「北原省委」，实得 ' + (jA1p && jA1p.org));
 chk(jA1 && /北原省纪律检查委员会副书记/.test(jA1.body), '正文须写纪委机关全称「北原省纪律检查委员会副书记」，实得 ' + (jA1 && jA1.body));
 chk(jA1 && /（正厅级）/.test(jA1.body), '省纪委副书记按建制是正厅级（不得沿用传入的 lv8 副省部级），实得 ' + (jA1 && jA1.body));
-chk(jA1p && /纪律检查委员会全体会议选举/.test(jA1p.body) && /委员会全体会议通过/.test(jA1p.body),
+chk(jA1p && /纪律检查委员会全体会议选举/.test(jA1p.body) && /(委员会|省委|市委|县委)全体会议通过/.test(jA1p.body),
   'A₁′ 须体现「纪委全会选举 + 同级党委全会通过」（《党章》第45条），实得 ' + (jA1p && jA1p.body));
 pj.files.forEach(function (f) { if (f.red) { console.log('     !! 红线: ' + f.red); bad++; } });
 
@@ -207,6 +207,77 @@ np.files.forEach(function (f) {
   chk(f.org === '澄江镇人民政府', '发文机关应为本级镇政府，实为 ' + f.org);
   chk(/^澄江政/.test(f.docNo), '文号机关代字应去掉行政后缀，实为 ' + f.docNo);
 });
+
+console.log('=== 系统归属（委员会／政府／民大／法检监）——按现实规则逐类核验 ===');
+/* 现状：游戏数据 post.sys 恒为 'gov'，系统必须由部门名/职务名推断（P.sysOf）。
+ * 这段锁住四类系统的任免口径与发文机关，防止再退回「政府一口通吃」。 */
+(function () {
+  var P = ST.cfg.posts;
+  function mk(band, place, dept, title, kind, lv) {
+    var s = ST.model.create(2026, {}); s.lv = lv; s.name = '沈墨白';
+    s.post = { band: band, prov: place.prov || '', city: place.city || '', county: place.county || '',
+      title: title, kind: kind, deptName: dept, org: { band: band, deptName: dept, top: dept } };
+    PP.init(s, ST.svc.rng.at(s.seed, 't')); PP.refresh(s, false);
+    var c = { kind: kind, lv: lv, title: title, display: title, band: band, deptName: dept,
+      prov: place.prov || '', city: place.city || '', county: place.county || '', org: { top: dept } };
+    return { s: s, c: c, p: AP.appointPack(s, c, 'promote') };
+  }
+  /* 只取主序列（GB 党组文书单独用 board 断言，避免混进序列比较） */
+  function types(p) { return p.files.filter(function (f) { return f.type !== 'GB'; }).map(function (f) { return f.type; }).join('+'); }
+  var C = { prov: '北原省', city: '潮阳市', county: '随云县' };
+
+  /* —— 系统识别 —— */
+  chk(P.sysOf({ deptName: '随云县委组织部', title: '局长', kind: 'chief' }) === 'party', '县委组织部应识别为委员会系统');
+  chk(P.sysOf({ deptName: '北原省委', title: '副书记', kind: 'deputy' }) === 'party', '省委应识别为委员会系统');
+  chk(P.sysOf({ deptName: '随云县民众代表大会', title: '局长', kind: 'chief' }) === 'peoplecongress', '民代会应识别为人大系统');
+  chk(P.sysOf({ deptName: '随云县监察院', title: '监察长', kind: 'chief' }) === 'supervisory', '监察院应识别为监察系统');
+  chk(P.sysOf({ deptName: '随云县人民法院', title: '法院院长', kind: 'chief' }) === 'court', '法院应识别为法院系统');
+  chk(P.sysOf({ deptName: '随云县公安局', title: '副局长', kind: 'deputy' }) === 'police', '公安局应识别为公安系统');
+  chk(P.sysOf({ deptName: '随云县教育局', title: '局长', kind: 'chief' }) === 'gov', '教育局应识别为政府系统');
+  chk(P.sysOf({ deptName: '随云县发展和改革局', title: '局长', kind: 'chief' }) === 'gov', '发改局不得因「委员会/改革」被误判为党委');
+
+  /* —— 党委：不进人大、不走政府、不发党组文书 —— */
+  var x = mk('county', C, '随云县委组织部', '局长', 'chief', 3);
+  chk(types(x.p) === 'A1+A1p', '县委组织部部长应为 A₁+A₁p，实得 ' + types(x.p));
+  chk(/任随云县委常委。/.test(x.p.files[0].body), 'A₁ 只明确党内身份（任县委常委），实得 ' + x.p.files[0].body);
+  chk(/随云县委组织部部长/.test(x.p.files[1].body), 'A₁′ 应写机关全称「随云县委组织部部长」，实得 ' + x.p.files[1].body);
+  chk(/（副处级）/.test(x.p.files[1].body), '县委组织部部长按建制为副处级，实得 ' + x.p.files[1].body);
+  chk(!x.p.board, '党委机关不设党组，不应产生 GB 文书');
+  var xc = mk('province', { prov: '北原省' }, '北原省委', '副书记', 'deputy', 8);
+  chk(types(xc.p) === 'A1+A1p', '省委副书记应为 A₁+A₁p，实得 ' + types(xc.p));
+  chk(xc.p.files[0].org === '委员会中央', '省委副书记的上级党委文件应出自委员会中央，实得 ' + xc.p.files[0].org);
+  chk(!xc.p.board, '省委不设党组');
+  var xo = mk('county', C, '随云县委员会办公厅', '局长', 'chief', 3);
+  chk(types(xo.p) === 'A1p', '办公厅主任（非常委兼任）只发本级党委文件，实得 ' + types(xo.p));
+  chk(/随云县委办公厅主任/.test(xo.p.files[0].body), '办公厅应写「县委办公厅」，实得 ' + xo.p.files[0].body);
+
+  /* —— 人大：本级民代会选举，不走政府 —— */
+  var n = mk('county', C, '随云县民众代表大会', '局长', 'chief', 4);
+  chk(types(n.p) === 'B1', '县民大常委会主任应为 B₁，实得 ' + types(n.p));
+  chk(/随云县民大常委会主任/.test(n.p.files[0].body), 'B₁ 应写「随云县民大常委会主任」，实得 ' + n.p.files[0].body);
+  chk(n.p.files[0].org === '随云县民众代表大会', 'B₁ 发文机关应为本级民代会，实得 ' + n.p.files[0].org);
+
+  /* —— 监察院：与纪委合署，不设党组 —— */
+  var m = mk('county', C, '随云县监察院', '监察长', 'chief', 4);
+  chk(types(m.p) === 'A1+B1', '监察长应为 A₁+B₁，实得 ' + types(m.p));
+  chk(!m.p.board, '监察院与纪委合署，不设党组，不应产生 GB 文书');
+
+  /* —— 法院／检察院：设党组，正职党委提名＋民代会选举 —— */
+  var f = mk('county', C, '随云县人民法院', '法院院长', 'chief', 4);
+  chk(types(f.p) === 'A1+B1', '法院院长应为 A₁+B₁，实得 ' + types(f.p));
+  chk(/随云县人民法院院长/.test(f.p.files[1].body) && !/法院法院/.test(f.p.files[1].body),
+    '法院院长不得写成「人民法院法院院长」，实得 ' + f.p.files[1].body);
+  chk(!!f.p.board, '法院设党组，应有 GB 文书');
+  var pr = mk('county', C, '随云县人民检察院', '副检察长', 'deputy', 3);
+  chk(types(pr.p) === 'B2', '检察院副检察长应为 B₂（检察长提请人大常委会），实得 ' + types(pr.p));
+
+  /* —— 政府：口径不变 —— */
+  var g = mk('county', C, '随云县人民政府', '县长', 'chief', 5);
+  chk(types(g.p) === 'A1+B1', '县长应为 A₁+B₁，实得 ' + types(g.p));
+  chk(/随云县委副书记/.test(g.p.files[0].body), '县长 A₁ 应明确县委副书记身份，实得 ' + g.p.files[0].body);
+  var gd = mk('county', C, '随云县教育局', '副局长', 'deputy', 2);
+  chk(types(gd.p) === 'C', '教育局副局长应为 C（本级政府任免），实得 ' + types(gd.p));
+})();
 
 console.log('=== 文号确定性（同 seed 同状态两次一致） ===');
 var s2 = ST.model.create(2026, {}); s2.lv = 4; s2.name = '李慕白';
