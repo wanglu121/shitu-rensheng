@@ -115,6 +115,26 @@ chk(mtypes.indexOf('B1') < 0 && mtypes.indexOf('B2') < 0, '委员会内部干部
 chk(!mp.board, '委员会部门不设组委会（党组），不应有 GB 附文');
 mp.files.forEach(function (f) { if (f.red) { console.log('     !! 红线: ' + f.red); bad++; } });
 
+console.log('=== 公安内部单位副职（副支队长/副队长）完整文书：本机关（公安厅）自任 E₁，不得出现政府/人大/上级党委作主文件 ===');
+var sp = ST.model.create(2026, {}); sp.lv = 3; sp.name = '高翔';
+sp.post = { band: 'province', county: '', city: '', prov: '河西省', title: '副队长', kind: 'deputy', sys: 'police',
+  deptName: '河西省公安厅', org: { band: 'province', deptName: '河西省公安厅', top: '河西省公安厅', mid: '禁毒总队一支队' } };
+var pp = AP.appointPack(sp, { kind: 'deputy', lv: 3, sys: 'police', title: '副队长', display: '副队长', band: 'province',
+  deptName: '河西省公安厅', org: { mid: '禁毒总队一支队', top: '河西省公安厅' } }, 'promote');
+console.log('  title=' + pp.title + ' | note=' + pp.note);
+var ptypes = pp.files.map(function (f) { return f.type; });
+console.log('  文件类型：' + ptypes.join(','));
+chk(ptypes.indexOf('E1') >= 0, '公安内部单位副职主文件应为 E₁（本机关自任），实为 ' + ptypes.join(','));
+chk(ptypes.indexOf('C') < 0, '公安内部单位副职不应走政府任免 C（那是部门副职副局长/副厅长的），实得 ' + ptypes.join(','));
+chk(ptypes.indexOf('A1') < 0 && ptypes.indexOf('B1') < 0 && ptypes.indexOf('B2') < 0, '公安内部单位副职不得出现党委提名 A₁/民代会 B₁/人大 B₂（不得越级到省政府/省委/人大），实得 ' + ptypes.join(','));
+var mainE1 = pp.files.filter(function (f) { return f.type === 'E1'; })[0];
+chk(mainE1 && mainE1.org === '河西省公安厅', '主文件发文机关应为本机关「河西省公安厅」，实得 ' + (mainE1 && mainE1.org));
+chk(mainE1 && /经河西省公安厅/.test(mainE1.body), '主文件正文应由本机关（河西省公安厅）研究决定，实得 ' + (mainE1 && mainE1.body.slice(0, 30)));
+chk(mainE1 && /禁毒总队一支队副队长/.test(mainE1.body), '主文件正文应含完整内部单位职务名「禁毒总队一支队副队长」，实得 ' + (mainE1 && mainE1.body));
+chk(mainE1 && /（正科级）/.test(mainE1.body), '主文件应带正确职级（lv3=正科级），实得 ' + (mainE1 && mainE1.body));
+chk(!!pp.board && /(省委|市委|县委|镇党委|委员会中央)$/.test(pp.board.org), '党组（组委会）文书应由上级党委发文，实得 ' + (pp.board && pp.board.org));
+pp.files.forEach(function (f) { if (f.red) { console.log('     !! 红线: ' + f.red); bad++; } });
+
 console.log('=== 非领导职务（科员/主任科员）任命文件：只此一份本级机关任免通知 ===');
 var sn = ST.model.create(2026, {}); sn.lv = 1; sn.name = '赵守拙';
 sn.post = { band: 'town', county: '望江县', deptName: '澄江镇人民政府', town: '澄江镇', title: '科员', kind: 'staff', org: { band: 'town', deptName: '澄江镇人民政府' } };

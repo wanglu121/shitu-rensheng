@@ -93,7 +93,17 @@
       /* m23090：检察长选出后的「批准」由上一级人大常委会作出——
        * 省级与中央层的批准机关都是全国人大常委会（「最高人民检察院检察长提请」） */
       case 'D':   return (national || band === 'province') ? '全国民大常委会' : upper + '民大常委会';
-      case 'E1':  return dept;
+      case 'E1': {
+        /* 公安/法院/检察院内部职务：发文机关是本系统机关（公安厅/公安局/人民法院…），
+         * 不是完整内设单位名（如「河西省公安厅禁毒总队一支队」），也不是人民政府。 */
+        var syE = sysOf(c);
+        if (syE === 'police' || syE === 'court' || syE === 'procuratorate') {
+          var PoE = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+          var organE = PoE && PoE.sysOrgan ? PoE.sysOrgan(syE, band) : null;
+          if (organE) return AP.deptFull(s, organE, band);
+        }
+        return dept;
+      }
       case 'P1':  return '全国委员会';
       case 'P2':  return '全国民众代表大会';
       case 'P2d': return '国家元首';
@@ -242,7 +252,15 @@
 
   /* 部门文号代字（E₁ 部门自任）：剥掉辖区前缀与机构后缀（望江县教育局 → 望江教育） */
   function deptCode(s, c) {
-    var dept = String((c && c.deptName) || (s.post && s.post.deptName) || '');
+    var syD = sysOf(c);
+    var dept;
+    if (syD === 'police' || syD === 'court' || syD === 'procuratorate') {
+      /* 公安/法检内部职务：代字用本系统机关名（公安厅），不是完整内设单位名 */
+      var PoD = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+      dept = (PoD && PoD.sysOrgan) ? PoD.sysOrgan(syD, bandOfC(s, c)) : String((c && c.deptName) || (s.post && s.post.deptName) || '');
+    } else {
+      dept = String((c && c.deptName) || (s.post && s.post.deptName) || '');
+    }
     ['prov', 'city', 'county', 'town'].forEach(function (k) {
       var v = s.post && s.post[k];
       if (v && dept.indexOf(v) === 0) dept = dept.slice(v.length);
@@ -465,11 +483,14 @@
       return { seq: ['E1'], note: '部门内处科室职位：本部门任免通知自任（不发上级文号）' };
     }
 
-    /* 部门内处/科室副职（副处长/副主任/副股长…）：本部门自任 E₁（m15061）。
-     * 组成部门副职（副局长副厅长等）不在此列，走政府任免 C。 */
+    /* 部门内处/科室副职（副处长/副科长/副主任/副股长…）与公安内部单位副职
+     * （副支队长/副大队长/副中队长/副队长/副总队长）：均为本机关/本系统内部职务，
+     * 由所在机关（厅/局/委/办）自任 E₁（m15061），不经常委/人大/上级党委程序。
+     * 组成部门副职（副局长/副厅长/副部长等）不在此列，走政府任免 C。 */
     if (kind === 'deputy' && sys !== 'peoplecongress' && sys !== 'supervisory' &&
-        /副(科长|股长|主任|处长)/.test(c.title || '')) {
+        /副(?:支队长|大队长|中队长|总队长|队长|科长|股长|主任|处长)/.test(c.title || '')) {
       if (sys === 'committee') return { seq: ['E1'], note: '委员会内设科室副职：部务会决定，部门自任' };
+      if (sys === 'police') return { seq: ['E1'], note: '公安内部单位副职（副支队长/副队长等）：由本级公安机关（厅/局）自任' };
       return { seq: ['E1'], note: '部门内处科室副职：本部门任免通知自任' };
     }
 
