@@ -470,11 +470,11 @@ html, body {
 .evc-title {
   font-family: var(--font-serif); font-size: 15px; font-weight: 600;
   color: var(--ink); line-height: 1.45; letter-spacing: .01em;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  /* 2026-11-09 用户定规：内容一律不许截断，标题不设行数上限 */
 }
 .evc-sum {
   margin-top: 4px; font-size: 11.5px; color: var(--ink-3); line-height: 1.55;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  /* 摘要不设行数上限：全文展示，卡片随内容增高（行内 1fr 仍保证同行等高） */
 }
 /* 重点项目链节点的进度条（3.5.17：阶段内逐月推进，不是每月同一个进度） */
 .evc-prog { margin-top: 6px; }
@@ -657,10 +657,12 @@ html, body {
 
 /* 折叠卡：主屏只留一行摘要，点开才看细节 */
 .card.fold{padding:0;overflow:hidden;}
-.card.fold>summary{list-style:none;cursor:pointer;padding:12px 14px;}
+.card.fold>summary{list-style:none;cursor:pointer;padding:12px 14px;position:relative;}
 .card.fold>summary::-webkit-details-marker{display:none;}
-.card.fold>summary .card-hd{display:flex;align-items:baseline;gap:8px;}
-.card.fold>summary::after{content:'▾';margin-left:auto;color:var(--ink-3);font-size:12px;}
+.card.fold>summary .card-hd{display:flex;align-items:baseline;gap:8px;padding-right:18px;}
+/* 箭头标记绝对定位到右上角：原先 summary 非 flex，::after 会掉到标题下一行，
+ * 看起来像一枚孤立的小圆点（用户 2026-11-09 截图走查发现） */
+.card.fold>summary::after{content:'▾';position:absolute;right:14px;top:12px;color:var(--ink-3);font-size:12px;}
 .card.fold[open]>summary::after{content:'▴';}
 .card.fold>.grid2,.card.fold>.muted{padding:0 14px;}
 .card.fold>.grid2{padding-bottom:12px;}
@@ -745,15 +747,13 @@ html, body {
 .ev-grid3 .evc-urg,.ev-grid3 .evc-decay{font-size:9.5px;padding:1px 4px;}
 .ev-grid3 .evc-when{display:none;}
 .ev-grid3 .evc-title{font-size:12.5px;line-height:1.42;margin-bottom:3px;}
-.ev-grid3 .evc-sum{font-size:11px;line-height:1.55;color:var(--ink-3);
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.ev-grid3 .evc-sum{font-size:11px;line-height:1.55;color:var(--ink-3);}
 .ev-grid3 .evc-ft{margin-top:5px;}
 .ev-grid3 .evc-go{font-size:11px;}
 .ev-grid3 .evc-lock-tag,.ev-grid3 .evc-done-tag{font-size:10px;}
 .ev-grid3 .evc-prog{margin-top:5px;}
 .ev-grid3 .evc-prog-bar{height:3px;}
-.ev-grid3 .evc-prog-t{font-size:9.5px;line-height:1.4;margin-top:3px;
-  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;}
+.ev-grid3 .evc-prog-t{font-size:9.5px;line-height:1.4;margin-top:3px;}
 
 /* ---- 开局立名（用户 m05689 ⑧） ---- */
 .namelab{font-size:12px;color:var(--ink-3);margin:10px 0 6px;}
@@ -892,7 +892,7 @@ html, body {
   .ev-grid3 .evc { min-height: 0; padding: 9px 9px 8px; }
   .ev-grid3 .evc-top { gap: 3px; margin-bottom: 3px; }
   .ev-grid3 .evc-title { font-size: 12.5px; line-height: 1.4; margin-bottom: 3px; }
-  .ev-grid3 .evc-sum { font-size: 10.5px; line-height: 1.5; -webkit-line-clamp: 2; }
+  .ev-grid3 .evc-sum { font-size: 10.5px; line-height: 1.5; }
   .ev-grid3 .evc-ft { margin-top: 4px; }
   .ev-grid3 .evc-go { font-size: 10.5px; }
 
@@ -1020,8 +1020,8 @@ html, body {
 .ppl-mid { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .ppl-mid b { font-size: 13px; font-weight: 600; }
 .ppl-mid span {
-  font-size: 11px; color: var(--ink-3); line-height: 1.4;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 11px; color: var(--ink-3); line-height: 1.5;
+  /* 人物描述不许截断：换行展示，列表行随内容增高 */
 }
 .ppl-rel { font-size: 11px; color: var(--ink-2); text-align: right; }
 .ppl-st { font-size: 10.5px; color: var(--green); text-align: right; }
@@ -1165,3 +1165,13 @@ body[data-season="winter"] { --paper: #F0F1F5; --paper-deep: #E1E4EC; }
   body[data-season="autumn"] { background: #EFE5D2; }
   body[data-season="winter"] { background: #E4E7EE; }
 }
+
+/* ---- 用户 2026-11-09「内容一律不许截断」收尾：折叠卡 padding 清零后，
+ * 新增的判语行/关系人名单/风土引文没有补左右留白，文字直接顶到卡片边框
+ * 被 overflow:hidden 裁掉半边。这里统一补齐。 ---- */
+.card.fold>.vd-box,
+.card.fold>.ppl-list,
+.card.fold>.fold-note,
+.card.fold>.doc-thumb,
+.card.fold>.ip-body { padding-left: 14px; padding-right: 14px; }
+.card.fold>.flavor-q { margin-left: 14px; margin-right: 14px; }

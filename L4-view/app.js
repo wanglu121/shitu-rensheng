@@ -1676,22 +1676,18 @@
         var tbl = h('div');
         tbl.style.cssText = 'border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px;background:#fff;';
         var hd = h('div');
-        hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 52px 56px;padding:9px 12px;background:#f7f3ec;' +
+        hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 52px 60px;padding:9px 12px;background:#f7f3ec;' +
           'font-size:11.5px;color:var(--ink-3);border-bottom:1px solid var(--line);';
         ['姓名', '机关职务', '关系', '在位'].forEach(function (c) {
-          var cell = h('span', null, c);
-          cell.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-          hd.appendChild(cell);
+          hd.appendChild(h('span', null, c));   /* 表头短标签，不截断 */
         });
         tbl.appendChild(hd);
         ppl.forEach(function (p) {
           var row = h('div');
-          row.style.cssText = 'display:grid;grid-template-columns:88px 1fr 52px 56px;padding:9px 12px;' +
+          row.style.cssText = 'display:grid;grid-template-columns:88px 1fr 52px 60px;padding:9px 12px;align-items:baseline;' +
             'border-bottom:1px dashed var(--line);font-size:12.5px;' + (p.alive ? '' : 'opacity:.55;');
           row.appendChild(h('span', null, p.name));
-          var post = h('span', null, p.post || '—');
-          post.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-          row.appendChild(post);
+          row.appendChild(h('span', null, p.post || '—'));   /* 职务全文换行展示，不截断 */
           row.appendChild(h('span', null, p.rel));
           var st = h('span', p.alive ? '' : 'badge red', p.alive ? '在位' : ('落马' + (p.fallen ? '·' + p.fallen : '')));
           if (p.alive) st.style.cssText = 'color:var(--green);';
