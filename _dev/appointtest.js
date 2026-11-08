@@ -34,6 +34,12 @@ var cases = [
   { lv: 5, c: cand('chief', 5, 'procuratorate', '检察长'), want: ['A1','B1','D'],      name: '检察院正职（上级党委提名→民代会选举→上级批准，对齐 T21 第 11 行）' },
   { lv: 6, c: cand('chief', 6, 'committee', '组织部长'),   want: ['A1','A1p'],         name: '委员会部门正职（上级批准任常委 A₁→本级任部长 A₁′，对齐 T21 第 7 行）' },
   { lv: 4, c: cand('chief', 4, 'police', '公安局局长'),    want: ['A1','B2','C'],      name: '公安局长（兼政府副职：上级党委提名→人大决定任命→政府分工，对齐 T21 第 15 行）' },
+  /* m24009：内设机构/下属单位不是部门领导班子——不论 kind 记成 chief 还是 deputy，
+   * 一律本机关（或直接上级单位）自任 E₁，不进人大、不进党组。 */
+  { lv: 3, c: cand('chief', 3, 'police', '支队长'),         want: ['E1'],               name: '支队长（支队＝科级建制，总队自任 E₁）' },
+  { lv: 5, c: cand('chief', 5, 'police', '总队长'),         want: ['E1'],               name: '总队长（厅内设处级单位，厅自任 E₁）' },
+  { lv: 2, c: cand('chief', 2, 'police', '派出所所长'),     want: ['E1'],               name: '派出所所长（县局派出机构，局自任 E₁，不设党组）' },
+  { lv: 2, c: cand('deputy', 2, 'police', '副支队长'),      want: ['E1'],               name: '副支队长（副科级，总队自任 E₁）' },
   { lv: 6, c: cand('deputy', 6, 'committee', '机关副部长'), want: ['A1p'],              name: '委员会部门副职（委员会任命 A₁′，m17520③）' },
   { lv: 7, c: cand('deputy', 7, 'gov-dept', '副部长', 'national'), want: ['C'],        name: '中央副部长（政务院任命）' },
   { lv: 7, c: cand('chief', 7, 'gov-dept', '部长', 'national'), want: ['P2','P2d'],   name: '中央部长（总理提名→全国民代会决定，m23038）' },
@@ -115,24 +121,24 @@ chk(mtypes.indexOf('B1') < 0 && mtypes.indexOf('B2') < 0, '委员会内部干部
 chk(!mp.board, '委员会部门不设组委会（党组），不应有 GB 附文');
 mp.files.forEach(function (f) { if (f.red) { console.log('     !! 红线: ' + f.red); bad++; } });
 
-console.log('=== 公安内部单位副职（副支队长/副队长）完整文书：本机关（公安厅）自任 E₁，不得出现政府/人大/上级党委作主文件 ===');
+console.log('=== 公安内部单位副职（副支队长/副队长）完整文书：由直接上级单位（总队）以队务会自任 E₁；内设机构不设党组，无 GB 文书 ===');
 var sp = ST.model.create(2026, {}); sp.lv = 3; sp.name = '高翔';
-sp.post = { band: 'province', county: '', city: '', prov: '河西省', title: '副队长', kind: 'deputy', sys: 'police',
+sp.post = { band: 'province', county: '', city: '', prov: '河西省', title: '副支队长', kind: 'deputy', sys: 'police',
   deptName: '河西省公安厅', org: { band: 'province', deptName: '河西省公安厅', top: '河西省公安厅', mid: '禁毒总队一支队' } };
-var pp = AP.appointPack(sp, { kind: 'deputy', lv: 3, sys: 'police', title: '副队长', display: '副队长', band: 'province',
+var pp = AP.appointPack(sp, { kind: 'deputy', lv: 3, sys: 'police', title: '副支队长', display: '副支队长', band: 'province',
   deptName: '河西省公安厅', org: { mid: '禁毒总队一支队', top: '河西省公安厅' } }, 'promote');
 console.log('  title=' + pp.title + ' | note=' + pp.note);
 var ptypes = pp.files.map(function (f) { return f.type; });
 console.log('  文件类型：' + ptypes.join(','));
-chk(ptypes.indexOf('E1') >= 0, '公安内部单位副职主文件应为 E₁（本机关自任），实为 ' + ptypes.join(','));
+chk(ptypes.indexOf('E1') >= 0, '公安内部单位副职主文件应为 E₁（本机关/上级单位自任），实为 ' + ptypes.join(','));
 chk(ptypes.indexOf('C') < 0, '公安内部单位副职不应走政府任免 C（那是部门副职副局长/副厅长的），实得 ' + ptypes.join(','));
 chk(ptypes.indexOf('A1') < 0 && ptypes.indexOf('B1') < 0 && ptypes.indexOf('B2') < 0, '公安内部单位副职不得出现党委提名 A₁/民代会 B₁/人大 B₂（不得越级到省政府/省委/人大），实得 ' + ptypes.join(','));
 var mainE1 = pp.files.filter(function (f) { return f.type === 'E1'; })[0];
-chk(mainE1 && mainE1.org === '河西省公安厅', '主文件发文机关应为本机关「河西省公安厅」，实得 ' + (mainE1 && mainE1.org));
-chk(mainE1 && /经河西省公安厅/.test(mainE1.body), '主文件正文应由本机关（河西省公安厅）研究决定，实得 ' + (mainE1 && mainE1.body.slice(0, 30)));
-chk(mainE1 && /禁毒总队一支队副队长/.test(mainE1.body), '主文件正文应含完整内部单位职务名「禁毒总队一支队副队长」，实得 ' + (mainE1 && mainE1.body));
-chk(mainE1 && /（正科级）/.test(mainE1.body), '主文件应带正确职级（lv3=正科级），实得 ' + (mainE1 && mainE1.body));
-chk(!!pp.board && /(省委|市委|县委|镇党委|委员会中央)$/.test(pp.board.org), '党组（组委会）文书应由上级党委发文，实得 ' + (pp.board && pp.board.org));
+chk(mainE1 && mainE1.org === '河西省公安厅禁毒总队', '副支队长的发文机关应是直接上级单位「河西省公安厅禁毒总队」，实得 ' + (mainE1 && mainE1.org));
+chk(mainE1 && /经河西省公安厅禁毒总队队务会研究决定/.test(mainE1.body), '内设单位干部应经上级单位队务会研究决定，实得 ' + (mainE1 && mainE1.body.slice(0, 34)));
+chk(mainE1 && /禁毒总队一支队副支队长/.test(mainE1.body), '主文件正文应含完整内部单位职务名「禁毒总队一支队副支队长」，实得 ' + (mainE1 && mainE1.body));
+chk(mainE1 && /（副科级）/.test(mainE1.body), '支队是科级建制 ⇒ 副支队长必须是副科级（不得沿用传入的 lv3 正科），实得 ' + (mainE1 && mainE1.body));
+chk(!pp.board, '内设机构（支队）不设党组（《党组工作条例》），不应有 GB 组委会文书，实得 ' + (pp.board && pp.board.org));
 pp.files.forEach(function (f) { if (f.red) { console.log('     !! 红线: ' + f.red); bad++; } });
 
 console.log('=== 非领导职务（科员/主任科员）任命文件：只此一份本级机关任免通知 ===');

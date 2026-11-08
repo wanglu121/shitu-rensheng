@@ -97,6 +97,9 @@
         /* 公安/法院/检察院内部职务：发文机关是本系统机关（公安厅/公安局/人民法院…），
          * 不是完整内设单位名（如「河西省公安厅禁毒总队一支队」），也不是人民政府。 */
         var syE = sysOf(c);
+        /* 内设/下属单位（支队/大队/中队/派出所）的干部，由**直接上级单位**发文：
+         * 副支队长 → ××总队；总队长/科长 → 本机关（m24009）。 */
+        if (syE === 'police' && isUnitPost(c)) return innerParent(s, c, band);
         if (syE === 'police' || syE === 'court' || syE === 'procuratorate') {
           var PoE = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
           var organE = PoE && PoE.sysOrgan ? PoE.sysOrgan(syE, band) : null;
@@ -217,10 +220,18 @@
     return '常委';
   }
 
+  /* 文书里标注的职级＝**岗位建制职级**，不是「这个人原来的职级」（m24009）。
+   * 内设/下属单位岗位（支队长/副支队长/科长/处长…）按建制套算：
+   *   支队＝科级 ⇒ 支队长正科、副支队长副科；
+   * 其它岗位仍取岗位职级 c.lv。 */
   function rankName(c) {
     var R = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.ranks) ? ST.cfg.ranks : null;
-    if (R && R.byLv) { var r = R.byLv(c.lv); if (r) return r.name; }
-    return '';
+    if (!R || !R.byLv) return '';
+    var PoR = (ST.cfg && ST.cfg.posts) || null;
+    var grade = (PoR && PoR.innerGrade && PoR.isInnerUnit && PoR.isInnerUnit(c))
+      ? PoR.innerGrade(c) : null;
+    var r = R.byLv(grade == null ? c.lv : grade);
+    return r ? r.name : '';
   }
 
   /* 部门全名 + 职务名：公安系统职务名（公安局局长／公安厅厅长）已含机关字，
@@ -234,6 +245,43 @@
       if (m && m[0] && d.indexOf(m[0]) === d.length - m[0].length) t = t.slice(m[0].length);
     }
     return d + t;
+  }
+
+  /* 内设/下属单位（总队/支队/大队/中队/派出所）：不是本机关领导班子，干部由
+   * 本单位或**直接上级单位**任免（m24009）。 */
+  function isUnitPost(c) {
+    var t = String((c && c.title) || '');
+    var mid = String((c && c.org && c.org.mid) || '');
+    var dept = String((c && c.deptName) || '');
+    return /总队|支队|大队|中队|派出所/.test(t) ||
+      /总队|支队|大队|中队/.test(mid) || /总队|支队|大队|中队/.test(dept);
+  }
+
+  /* 直接上级单位全称：副支队长（支队归总队管）→「××省公安厅禁毒总队」；
+   * 总队长/科长/处长（本单位即本机关内设）→ 本机关。 */
+  function innerParent(s, c, band) {
+    var dept = AP.deptFull(s, (c && c.deptName) || (s.post && s.post.deptName) || '', band) || '本机关';
+    var mid = String((c && c.org && c.org.mid) || '');
+    var t = String((c && c.title) || '');
+    var chain = mid.match(/[^]*?(?:总队|支队|大队|中队)/g) || [];
+    var want = /支队/.test(t) ? '支队' : /总队/.test(t) ? '总队'
+      : /大队/.test(t) ? '大队' : /中队/.test(t) ? '中队' : '';
+    var idx = -1, i;
+    for (i = 0; i < chain.length; i++) if (want && chain[i].slice(-2) === want) idx = i;
+    /* 只写「队长/支队长」未点明建制时，按最内层单位算（副队长＝副支队长） */
+    if (!want && /队长$/.test(t) && chain.length) idx = chain.length - 1;
+    var before = (idx >= 0) ? chain.slice(0, idx) : chain;
+    return dept + before.join('');
+  }
+
+  /* 内设单位的会议口径：机关内设/下属单位**没有党组（组委会）**，
+   * 其干部任免用行政领导会议（队务会/局务会/厅务会）研究决定（m24009）。 */
+  function adminMeeting(org) {
+    var o = String(org || '');
+    if (/派出所|总队|支队|大队|中队/.test(o)) return '队务会';
+    if (/公安局$/.test(o)) return '局务会';
+    if (/公安厅$/.test(o)) return '厅务会';
+    return '组委会';
   }
 
   /* ---------------- 文号（确定性） ---------------- */
@@ -284,7 +332,9 @@
      * 委员会口＝部务会议 →「×务」。这样文号与发文机关口径一致。 */
     if (type === 'E1') {
       var sy = sysOf(c);
-      tpl = ((sy === 'committee' || sy === 'party') ? '{部}任〔{y}〕{n}号' : '{部}组〔{y}〕{n}号');
+      /* 公安内设/下属单位的干部任免走行政会议（队务会/局务会），文号不用党组「组」字 */
+      var adminE = (sy === 'police' && isUnitPost(c));
+      tpl = ((sy === 'committee' || sy === 'party' || adminE) ? '{部}任〔{y}〕{n}号' : '{部}组〔{y}〕{n}号');
     }
     var bnd0 = bandOfC(s, c);
     var pSelf = (bnd0 === 'national') ? '全国' : shortPlace(AP.place(s, false, bnd0));
@@ -419,7 +469,12 @@
         var rm = /（([^）]*)）/.exec(rt);
         if (rm && innerName.indexOf(rm[1]) >= 0) rt = '';
         var eTail = (c.kind === 'staff' || c.kind === 'clerk') ? '。原职级自然免去。' : '，免去原任职务。';
-        var lead = '经' + deptC + (isCommittee ? '部务会议研究决定：' : '组委会研究决定：');
+        /* 内设/下属单位（支队/大队/中队/派出所）由直接上级单位以其行政领导会议
+         * （队务会/局务会/厅务会）研究决定——内设机构不设党组，不能写「组委会」（m24009）。 */
+        var isUnitC = (sysC === 'police' && isUnitPost(c));
+        var orgC = isUnitC ? innerParent(s, c, band) : deptC;
+        var meetC = isUnitC ? adminMeeting(orgC) : (isCommittee ? '部务会议' : '组委会');
+        var lead = '经' + orgC + meetC + '研究决定：';
         /* m22947 按真实公文校准（对照教育部组委会、同德县委任免通知）：
          *  · 领导职务：『××同志任××市公安局治安管理科科长。』『免去：』另起一段；
          *  · 非领导职务：2019 年职务与职级并行后，科员/主任科员是**职级**，
@@ -481,6 +536,16 @@
         return { seq: ['B2'], note: '审判/检察业务岗：由院长（检察长）提请本级民大常委会任免' };
       if (sys === 'committee') return { seq: ['E1'], note: '委员会部门内设科室：部务会决定，部门自任' };
       return { seq: ['E1'], note: '部门内处科室职位：本部门任免通知自任（不发上级文号）' };
+    }
+
+    /* 内设机构/下属单位**主官与副职**（总队长/支队长/大队长/科长/处长/派出所所长…）：
+     * 不论候选对象的 kind 被记成 chief 还是 deputy，都只是本机关（或其直接上级单位）
+     * 的内设职位，由该机关按干部管理权限自任（E₁）——既不经人大、也不经上级党委，
+     * 更不产生党组（组委会）文书（m24009：《党组工作条例》内设机构不设党组）。 */
+    var PoI = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+    if (PoI && PoI.isInnerUnit && PoI.isInnerUnit(c) && (kind === 'chief' || kind === 'deputy' || kind === 'exec')) {
+      if (sys === 'committee') return { seq: ['E1'], note: '委员会内设机构职位：部务会决定，本部门自任（E₁）' };
+      return { seq: ['E1'], note: '内设机构/下属单位职务：由本机关（或直接上级单位）按干部管理权限任免（E₁），不经人大与上级党委' };
     }
 
     /* 部门内处/科室副职（副处长/副科长/副主任/副股长…）与公安内部单位副职
