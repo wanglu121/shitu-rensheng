@@ -27,6 +27,8 @@ var cases = [
   { lv: 5, c: cand('exec', 5, 'gov', '常务副县长'),        want: ['A0','A1','B2','C'], name: '政府常务副职' },
   { lv: 5, c: cand('chief', 5, 'gov-dept', '局长'),       want: ['A1p','B2'],         name: '组成部门正职' },
   { lv: 5, c: cand('deputy', 5, 'gov-dept', '副局长'),     want: ['C'],                name: '组成部门副职（政府自任）' },
+  { lv: 2, c: cand('deputy', 2, 'gov', '副局长'),          want: ['C'],                name: '县局副局长（真实 sys=gov，政府自任，回归：不得出现市委/人大）' },
+  { lv: 6, c: cand('deputy', 6, 'gov', '副局长'),          want: ['C'],                name: '市局副局长（真实 sys=gov，政府自任，回归）' },
   { lv: 5, c: cand('chief', 5, 'court', '法院院长'),       want: ['B1'],               name: '法院正职（本级民代会选举，m23038）' },
   { lv: 5, c: cand('deputy', 5, 'procuratorate', '副检察长'), want: ['B2'],            name: '检察院副职' },
   { lv: 6, c: cand('chief', 6, 'committee', '组织部长'),   want: ['A1p'],              name: '委员会部门正职（委员会任命 A₁′，m17520③）' },
