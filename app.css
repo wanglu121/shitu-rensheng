@@ -779,3 +779,172 @@ html, body {
   -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
           mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
 }
+
+/* ============================================================================
+ * 双范式布局（2026-11-08）
+ * 用户口径：Windows 是大屏，要用元素把页面铺满，不能中间一窄列两边空置；
+ *          Android 是小屏，一屏一页、底部固定页签、不要一屏滑到底。
+ * 做法：DOM 结构统一（三个 .col + data-blk / data-page），两套排布全在 CSS：
+ *   窄屏 .col 变 display:contents 摊平，按 data-page 显隐 + order 排序；
+ *   宽屏 .col 成三栏，全部块常显，档案/更多两页让位给右栏菜单。
+ * ========================================================================== */
+
+/* ---------------- 共用件 ---------------- */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow);
+  padding: 8px 10px;
+  margin-bottom: 12px;
+}
+.st-cell { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.st-k { font-size: 10.5px; color: var(--ink-3); letter-spacing: .04em; }
+.st-v { font-size: 17px; line-height: 1.25; font-variant-numeric: tabular-nums; font-weight: 600; }
+.c-gold  .st-v { color: var(--gold); }
+.c-red   .st-v { color: var(--red); }
+.c-blue  .st-v { color: var(--blue); }
+.c-green .st-v { color: var(--green); }
+.st-more {
+  font: inherit; font-size: 11.5px; color: var(--blue);
+  background: none; border: 0; padding: 6px 2px; cursor: pointer; white-space: nowrap;
+}
+
+.menu-hd {
+  font-family: var(--font-serif); font-size: 12px; letter-spacing: .14em;
+  color: var(--ink-3); padding: 12px 12px 4px;
+}
+.menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 11px 12px; background: none; border: 0;
+  border-top: 1px solid var(--line);
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.menu-item:active { background: var(--paper); }
+.menu-item.off { opacity: .5; cursor: default; }
+.mi-ico { flex: 0 0 22px; text-align: center; font-size: 16px; line-height: 1; }
+.mi-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.mi-mid b { font-size: 14px; font-weight: 600; }
+.mi-mid span { font-size: 11.5px; color: var(--ink-3); }
+.mi-go { color: var(--ink-3); font-size: 15px; }
+
+.page-hd { display: flex; align-items: baseline; gap: 10px; padding: 2px 4px 10px; }
+.page-hd h1 { margin: 0; font-family: var(--font-serif); font-size: 20px; letter-spacing: .08em; }
+.page-sub { font-size: 11.5px; color: var(--ink-3); }
+.page-card { padding: 12px 14px; }
+.btn.wide { width: 100%; margin-top: 12px; }
+.arch-tabs { display: flex; gap: 8px; margin: 2px 0 8px; }
+.arch-tabs .chip.on { border-color: var(--red); color: var(--red); background: var(--red-soft); font-weight: 600; }
+
+/* 底栏默认不显示（宽屏没有它） */
+.tabbar { display: none; }
+
+/* ---------------- 窄屏：一屏一页 ---------------- */
+@media (max-width: 899px) {
+  #app {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 12px calc(80px + env(safe-area-inset-bottom));
+  }
+  .col { display: contents; }
+
+  /* 页面归属：块按 order 排出各页内部的先后 */
+  [data-blk="hero"]    { order: 1; }
+  [data-blk="promo"]   { order: 2; }
+  [data-blk="strip"]   { order: 3; }
+  [data-blk="events"]  { order: 4; }
+  [data-blk="ending"]  { order: 5; }
+  [data-blk="dept"]    { order: 10; }
+  [data-blk="panel"]   { order: 11; }
+  [data-blk="attr"]    { order: 12; }
+  [data-blk="log"]     { order: 13; }
+  [data-blk="archive"] { order: 20; }
+  [data-blk="more"]    { order: 30; }
+  [data-blk="menu"]    { display: none !important; }
+
+  body[data-tab="home"]    .blk:not([data-page="home"]),
+  body[data-tab="desk"]    .blk:not([data-page="desk"]),
+  body[data-tab="archive"] .blk:not([data-page="archive"]),
+  body[data-tab="more"]    .blk:not([data-page="more"]) { display: none !important; }
+
+  /* 首屏压缩：一屏要塞下身份、任期、家底和本月待办，退休提示让位给「处境」页 */
+  .hero { padding: 13px 15px 11px; }
+  .hero-name { font-size: 24px; }
+  .hero-post { font-size: 13px; }
+  .tip-line { display: none; }
+  .tenure { margin-top: 9px; }
+  .tenure-labels { font-size: 11px; }
+
+  /* 事件卡：窄屏一列，摘要两行，点开看全貌 */
+  .ev-grid3 { grid-template-columns: 1fr; }
+  .ev-grid3 .evc { min-height: 0; padding: 11px 12px 10px; }
+  .ev-grid3 .evc-title { font-size: 14px; }
+  .ev-grid3 .evc-sum { font-size: 12px; -webkit-line-clamp: 2; }
+
+  .actions { display: none !important; }
+
+  /* 底部固定页签：四页 + 中间主操作 */
+  .tabbar {
+    display: flex;
+    position: fixed; left: 0; right: 0; bottom: 0;
+    z-index: 30;
+    background: rgba(255, 255, 255, .97);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -8px 22px -18px rgba(35, 33, 28, .5);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tab {
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; min-height: 56px;
+    padding: 6px 2px 5px;
+    background: none; border: 0; font: inherit;
+    color: var(--ink-3); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab .ti { font-size: 18px; line-height: 1; }
+  .tab .tl { font-size: 10.5px; letter-spacing: .04em; }
+  .tab.on { color: var(--red); }
+  .tab-main {
+    flex: 1.5;
+    margin: 7px 5px;
+    min-height: 42px;
+    padding: 0 6px;
+    font-size: 13px;
+    letter-spacing: 0;
+    display: flex; align-items: center; justify-content: center;
+    white-space: nowrap;
+  }
+}
+
+/* ---------------- 宽屏：三栏铺满 ---------------- */
+@media (min-width: 900px) {
+  body { background: #E7E1D1; }
+  #app {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr) 300px;
+    gap: 18px;
+    max-width: 1680px;
+    margin: 0 auto;
+    padding: 22px 26px 104px;
+    align-items: start;
+    background: none;
+    box-shadow: none;
+  }
+  .col { display: flex; flex-direction: column; min-width: 0; }
+
+  /* 三栏里不出现：首屏指标条（左栏有完整面板）、两个整页、底部页签 */
+  [data-blk="strip"], [data-blk="archive"], [data-blk="more"] { display: none !important; }
+  .tabbar { display: none !important; }
+
+  [data-blk="menu"] { position: sticky; top: 22px; }
+
+  .card, .hero, .promobar { box-shadow: 0 1px 2px rgba(35,33,28,.05), 0 10px 24px -20px rgba(35,33,28,.4); }
+  .ev-grid3 { grid-template-columns: 1fr 1fr; }
+
+  .actions-inner { max-width: 720px; }
+}

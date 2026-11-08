@@ -2,17 +2,32 @@ package com.wanglu.shitu;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 /**
  * Android 宿主：单 WebView 承载随包静态资源。
  * 依据：方案 v1.5 §3.5.1（Q13）、Q14（过渡期试玩）、Q18（各端交互最适）。
  * 存档通过 addJavascriptInterface 注入 STNative，由 platform/shared/storage-bridge.js 接管 localStorage。
+ *
+ * 2026-11-08（Q18 移动端试玩）：补 edge-to-edge 安全区。targetSdk 37 起系统强制
+ * 全屏绘制，不再自动避让状态栏/导航栏；WebView 里的 env(safe-area-inset-*) 在
+ * Android 上恒为 0，靠 CSS 兜不住，所以由宿主把系统栏高度作为 padding 让出来。
  */
 public class MainActivity extends Activity {
+
+    /** 与 app.css 的 --paper 一致，避免安全区露出窗口默认黑/白底 */
+    private static final int PAPER = 0xFFF5F1E6;
 
     private WebView web;
     private long lastBackAt = 0L;
@@ -21,9 +36,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        applySystemBars();
 
         web = new WebView(this);
-        setContentView(web);
+        web.setBackgroundColor(PAPER);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -37,7 +53,58 @@ public class MainActivity extends Activity {
         // 仅加载随包 assets，无远程内容，故 addJavascriptInterface 的攻击面可控
         web.addJavascriptInterface(new StorageBridge(this), "STNative");
 
+        // 用一层容器吃 insets，WebView 保持 full-bleed：页面的 position:fixed
+        // 底部操作条因此落在安全区之内，不会被手势导航条压住。
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(PAPER);
+        root.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                int top, bottom;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    android.graphics.Insets b = insets.getInsets(
+                            WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    top = b.top;
+                    bottom = b.bottom;
+                } else {
+                    top = insets.getSystemWindowInsetTop();
+                    bottom = insets.getSystemWindowInsetBottom();
+                }
+                if (v.getPaddingTop() != top || v.getPaddingBottom() != bottom) {
+                    v.setPadding(0, top, 0, bottom);
+                }
+                return insets;
+            }
+        });
+        setContentView(root);
+
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    /** 透明系统栏 + 深色图标（页面是宣纸浅底，浅色图标会看不见）。 */
+    private void applySystemBars() {
+        Window w = getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(PAPER));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            w.setDecorFitsSystemWindows(false);
+            WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                c.setSystemBarsAppearance(mask, mask);
+            }
+        } else {
+            w.getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        }
+        w.setStatusBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            w.setNavigationBarColor(Color.TRANSPARENT);
+        }
     }
 
     @Override

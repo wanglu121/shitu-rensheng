@@ -148,33 +148,53 @@
     return card;
   }
 
-  function rail() {
-    var r = h('nav', 'rail');
-    var items = [
-      { ico: '📜', label: '文书', on: function () { openArchive('docs'); } },
-      { ico: '🗂', label: '履历', on: function () { openArchive('cv'); } },
-      { ico: '💾', label: '存档', on: openSave },
-      { ico: '🩺', label: '休整', on: openRest },
-      { ico: '🏠', label: '家属', on: openFamily },
-      { ico: '💰', label: '资产', on: openAssets },
-      { ico: '👥', label: '同僚' },
-      { ico: '🏛', label: '项目', on: openProjects },
-      { ico: '⚖', label: '考核' },
-      { ico: '🔍', label: '自检', on: openCfg }
-    ];
-    items.forEach(function (it) {
-      var b = h('button', 'chip');
-      b.appendChild(h('span', 'ico', it.ico));
-      b.appendChild(h('span', null, it.label));
-      if (it.on) {
-        b.addEventListener('click', it.on);
-      } else {
-        b.disabled = true;
-        b.appendChild(h('span', 'soon', '待接'));
-      }
-      r.appendChild(b);
-    });
-    return r;
+  /* ---------------- 功能入口（两套范式共用的同一份清单） ----------------
+   * 用户 2026-11-08：文书和履历其实是一个页面，不该给两个按钮；该合并的合并。
+   * 桌面渲染成右栏竖排菜单（navList），移动端渲染成底部 tab（tabBar）+「更多」页。
+   * 十个入口里有两个（同僚/考核）尚未接入，两处都标「待接」，不装成可用。 */
+  var NAV = [
+    { key: 'archive',  ico: '📚', label: '档案', desc: '履历 · 文书 · 关键人物' },
+    { key: 'save',     ico: '💾', label: '存档', desc: '存读档 · 槽位管理', on: openSave },
+    { key: 'rest',     ico: '🩺', label: '休整', desc: '请假调养 · 恢复健康', on: openRest },
+    { key: 'family',   ico: '🏠', label: '家属', desc: '婚姻 · 子女 · 家庭', on: openFamily },
+    { key: 'assets',   ico: '💰', label: '资产', desc: '收入 · 房产 · 投资', on: openAssets },
+    { key: 'projects', ico: '🏛', label: '项目', desc: '在手项目与推进', on: openProjects },
+    { key: 'cfg',      ico: '🔍', label: '自检', desc: 'L0 配置自检', on: openCfg },
+    { key: 'peers',    ico: '👥', label: '同僚', desc: '关系网 · 未接入', off: true },
+    { key: 'perf',     ico: '⚖', label: '考核', desc: '年度考核 · 未接入', off: true }
+  ];
+
+  function navGo(it) {
+    if (it.off) return;
+    /* 档案在两套范式里落点不同：桌面开弹层，移动端切页面 */
+    if (it.key === 'archive') {
+      if (isNarrow()) setTab('archive');
+      else openArchive(curArc);
+      return;
+    }
+    if (it.on) it.on();
+  }
+
+  /* 一个入口行（桌面右栏、移动端「更多」页共用） */
+  function navItem(it) {
+    var b = h('button', 'menu-item' + (it.off ? ' off' : ''));
+    b.appendChild(h('span', 'mi-ico', it.ico));
+    var mid = h('div', 'mi-mid');
+    mid.appendChild(h('b', null, it.label));
+    mid.appendChild(h('span', null, it.desc));
+    b.appendChild(mid);
+    if (it.off) b.appendChild(h('span', 'badge', '待接'));
+    else b.appendChild(h('span', 'mi-go', '›'));
+    b.addEventListener('click', function () { navGo(it); });
+    return b;
+  }
+
+  /* 桌面右栏：竖排菜单。比横滑胶囊好在「一共几项」一眼看得见。 */
+  function navList() {
+    var nav = h('nav', 'menu card');
+    nav.appendChild(h('div', 'menu-hd', '功能'));
+    NAV.forEach(function (it) { nav.appendChild(navItem(it)); });
+    return nav;
   }
 
   /* 折叠卡：默认收起，只留一行摘要。主屏要让「本月待办」一屏放完。 */
@@ -543,46 +563,54 @@
     return b;
   }
 
-  function actions() {
-    var bar = h('div', 'actions');
-    var inner = h('div', 'actions-inner');
+  /* 主操作：结束本月 / 还差几件。桌面放底部操作条，移动端放底部 tab 中格。 */
+  function nextButton(compact) {
     var next = h('button', 'btn primary');
     var left = ST.view.events ? ST.view.events.slotsLeft(S) : 0;
     var reqN = ST.view.events && ST.view.events.requiredLeft ? ST.view.events.requiredLeft(S) : 0;
-    next.textContent = S.over ? '本局已结束'
-      : (reqN > 0 ? '先办 ' + reqN + ' 件必办事项'
-      : (left > 0 ? '还有 ' + left + ' 件待办' : '结束本月 ›'));
+    /* 移动端底栏一格要放下四个页签，文案用短版（用户 2026-11-08：底部固定、该合的合） */
+    next.textContent = S.over ? (compact ? '已结束' : '本局已结束')
+      : (reqN > 0 ? (compact ? '必办 ' + reqN : '先办 ' + reqN + ' 件必办事项')
+      : (left > 0 ? (compact ? '待办 ' + left : '还有 ' + left + ' 件待办') : '结束本月 ›'));
     if (S.over) next.disabled = true;
     if (!S.over && (left > 0 || reqN > 0)) next.classList.add('waiting');
     next.addEventListener('click', step);
-    inner.appendChild(next);
+    return next;
+  }
 
-    var reset = h('button', 'btn ghost', '重开');
-    reset.addEventListener('click', function () {
-      if (!confirm('重开一局？当前进度会丢失。')) return;
-      /* 用户 m10955①：原来这里传 newRun(0)，而 E.newRun 的种子逻辑是
-       * `if (!seed && seed !== 0) seed = Date.now()` —— 传 0 会被当成「明确指定 0」，
-       * 于是每次重开都是同一个世界、同一批事件，看起来像「点了没反应，
-       * 非得刷新页面才换一局」。这里不传参，让它按时间取种子。 */
-      ST.rt.save.clear();
-      S = ST.rt.engine.newRun();
-      ST.rt.save.write(S);
-      toast = [];
-      famNotice = '';
-      /* 浮层（入职通知/择岗/面板）都要摘掉，否则重开后还压在旧内容上 */
-      var masks = document.querySelectorAll('.cfg-panel');
-      for (var i = 0; i < masks.length; i++) {
-        if (masks[i].parentNode) masks[i].parentNode.removeChild(masks[i]);
-      }
-      window.scrollTo(0, 0);
-      render();
-      /* 重开=重新立名、重新入职，不刷新页面也要走完整流程 */
-      openStart(function () {
-        if (S.entry && !S.entry.accepted && !S.over) openEntry();
-      });
+  /* 重开：清档 + 重新立名入职。桌面在底部条，移动端在「更多」页。 */
+  function doReset() {
+    if (!confirm('重开一局？当前进度会丢失。')) return;
+    /* 用户 m10955①：原来这里传 newRun(0)，而 E.newRun 的种子逻辑是
+     * `if (!seed && seed !== 0) seed = Date.now()` —— 传 0 会被当成「明确指定 0」，
+     * 于是每次重开都是同一个世界、同一批事件，看起来像「点了没反应，
+     * 非得刷新页面才换一局」。这里不传参，让它按时间取种子。 */
+    ST.rt.save.clear();
+    S = ST.rt.engine.newRun();
+    ST.rt.save.write(S);
+    toast = [];
+    famNotice = '';
+    /* 浮层（入职通知/择岗/面板）都要摘掉，否则重开后还压在旧内容上 */
+    var masks = document.querySelectorAll('.cfg-panel');
+    for (var i = 0; i < masks.length; i++) {
+      if (masks[i].parentNode) masks[i].parentNode.removeChild(masks[i]);
+    }
+    window.scrollTo(0, 0);
+    setTab('home');
+    render();
+    /* 重开=重新立名、重新入职，不刷新页面也要走完整流程 */
+    openStart(function () {
+      if (S.entry && !S.entry.accepted && !S.over) openEntry();
     });
-    inner.appendChild(reset);
+  }
 
+  function actions() {
+    var bar = h('div', 'actions');
+    var inner = h('div', 'actions-inner');
+    inner.appendChild(nextButton());
+    var reset = h('button', 'btn ghost', '重开');
+    reset.addEventListener('click', doReset);
+    inner.appendChild(reset);
     bar.appendChild(inner);
     return bar;
   }
@@ -1487,7 +1515,8 @@
     list.push({
       y: 1, m: 1, kind: '入职',
       title: '参加工作',
-      body: S.post.place + ' · ' + (S.post.deptName || '') + ' · ' + S.post.title
+      /* place 在立名入职前还没有值（开局即看档案的场景），拼前滤掉空段防 undefined */
+      body: [S.post.place, S.post.deptName, S.post.title].filter(Boolean).join(' · ')
     });
     (S.docs || []).forEach(function (d) {
       list.push({
@@ -1507,16 +1536,15 @@
     return list;
   }
 
-  function openArchive(tab) {
-    var sh = sheet('档案');
-    var b = sh.body;
-
-    var tabs = h('div');
-    tabs.style.cssText = 'display:flex;gap:8px;margin:10px 0 4px;';
+  /* 档案内容构建：履历 / 文书 / 关键人物。
+   * 抽出来是因为两套范式用法不同——桌面点右栏菜单开弹窗（openArchive），
+   * 移动端是底部 tab 的独立页（archivePane）。共用同一份逻辑，免得改一处忘一处。 */
+  function buildArchive(b, tab, onSwitch) {
+    var tabs = h('div', 'arch-tabs');
     var cur = tab || 'cv';
     [['cv', '履历'], ['docs', '文书'], ['people', '关键人物']].forEach(function (t) {
       var btn = h('button', 'chip' + (cur === t[0] ? ' on' : ''), t[1]);
-      btn.addEventListener('click', function () { sh.close(); openArchive(t[0]); });
+      btn.addEventListener('click', function () { onSwitch(t[0]); });
       tabs.appendChild(btn);
     });
     b.appendChild(tabs);
@@ -1623,6 +1651,12 @@
     }
   }
 
+  /* 桌面范式：档案是一个居中的弹层（有遮罩、可点外部关闭） */
+  function openArchive(tab) {
+    var sh = sheet('档案');
+    buildArchive(sh.body, tab, function (t) { sh.close(); openArchive(t); });
+  }
+
   /* ---------------- 配置自检浮层 ---------------- */
   function openCfg() {
     var mask = h('div', 'cfg-panel');
@@ -1656,26 +1690,165 @@
     document.body.appendChild(mask);
   }
 
+  /* ---------------- 两套范式的骨架 ----------------
+   * 移动端：一屏一页，底部 tab 切页（用户 2026-11-08：不要一屏滑到底）。
+   * 桌面端：三栏铺满，右栏常驻功能菜单，档案/存档等仍走弹层。
+   * 两套共用同一批数据、同一批构建函数，只有排布与落点不同。 */
+
+  var curArc = 'cv';           /* 档案子 tab：桌面弹层与移动端页面共用 */
+  var TABS = [
+    { t: 'home',    ico: '🏮', label: '仕途' },
+    { t: 'desk',    ico: '📊', label: '处境' },
+    { t: 'archive', ico: '📚', label: '档案' },
+    { t: 'more',    ico: '⋯',  label: '更多' }
+  ];
+
+  function isNarrow() {
+    return window.matchMedia
+      ? window.matchMedia('(max-width: 899px)').matches
+      : window.innerWidth < 900;
+  }
+  function curTab() { return document.body.getAttribute('data-tab') || 'home'; }
+  function setTab(t) {
+    document.body.setAttribute('data-tab', t);
+    var bs = document.querySelectorAll('.tabbar .tab');
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].classList.toggle('on', bs[i].getAttribute('data-tab') === t);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  /* 首屏指标条：把家底压成一行，让身份 + 任期 + 本月事件 + 四项属性能同屏看全。
+   * 桌面不显示（左栏有完整面板）。 */
+  function statStrip() {
+    var b = h('div', 'strip');
+    var cells = [
+      { k: '政绩', v: ST.model.polTotal(S), c: 'gold' },
+      { k: '口碑', v: Math.round(S.attrs.rep), c: 'red' },
+      { k: '僚属', v: Math.round(S.attrs.sub), c: 'blue' },
+      { k: '健康', v: Math.round(S.attrs.health), c: (S.attrs.health < 40 ? 'red' : 'green') }
+    ];
+    cells.forEach(function (c) {
+      var cell = h('div', 'st-cell c-' + c.c);
+      cell.appendChild(h('span', 'st-k', c.k));
+      cell.appendChild(h('b', 'st-v', String(c.v)));
+      b.appendChild(cell);
+    });
+    var more = h('button', 'st-more', '处境 ›');
+    more.addEventListener('click', function () { setTab('desk'); });
+    b.appendChild(more);
+    return b;
+  }
+
+  function pageHead(title, sub) {
+    var hd = h('div', 'page-hd');
+    hd.appendChild(h('h1', null, title));
+    if (sub) hd.appendChild(h('span', 'page-sub', sub));
+    return hd;
+  }
+
+  /* 移动端档案页：子 tab 就地切换，不弹层 */
+  function archivePane() {
+    var box = h('div', 'page archive-page');
+    box.appendChild(pageHead('档案', '履历 · 文书 · 关键人物'));
+    var card = h('div', 'card page-card');
+    box.appendChild(card);
+    buildArchive(card, curArc, function (t) {
+      curArc = t;
+      render();
+      setTab('archive');
+    });
+    return box;
+  }
+
+  /* 移动端「更多」页：把横滑胶囊里剩下的入口一次列全 */
+  function morePane() {
+    var box = h('div', 'page more-page');
+    box.appendChild(pageHead('更多', '存档 · 休整 · 资产 · 项目'));
+    var card = h('div', 'card menu');
+    NAV.forEach(function (it) {
+      if (it.key === 'archive') return;   /* 已经是底部 tab */
+      card.appendChild(navItem(it));
+    });
+    box.appendChild(card);
+    var reset = h('button', 'btn ghost wide', '重开一局');
+    reset.addEventListener('click', doReset);
+    box.appendChild(reset);
+    return box;
+  }
+
+  function tabBtn(t, ico, label) {
+    var b = h('button', 'tab' + (curTab() === t ? ' on' : ''));
+    b.setAttribute('data-tab', t);
+    b.appendChild(h('span', 'ti', ico));
+    b.appendChild(h('span', 'tl', label));
+    b.addEventListener('click', function () { setTab(t); });
+    return b;
+  }
+
+  /* 移动端底栏：四个页签 + 中间一格主操作（结束本月）。
+   * 主操作常驻，切页也能直接推月，不用退回首页。 */
+  function tabBar() {
+    var bar = h('div', 'tabbar');
+    TABS.slice(0, 2).forEach(function (x) { bar.appendChild(tabBtn(x.t, x.ico, x.label)); });
+    var main = nextButton(true);
+    main.classList.add('tab-main');
+    bar.appendChild(main);
+    TABS.slice(2).forEach(function (x) { bar.appendChild(tabBtn(x.t, x.ico, x.label)); });
+    return bar;
+  }
+
   /* ---------------- 渲染 ---------------- */
   function render() {
     if (!root) return;
     clear(root);
-    root.appendChild(hero());
-    root.appendChild(promoBar());
-    root.appendChild(rail());
-    /* 事件屏优先：本月 6 件事是玩家每回合真正要看的，面板与属性放到下面 */
-    root.appendChild(eventCard());
+
+    /* 三列容器：桌面是左/中/右三栏，移动端用 display:contents 摊平后按
+     * data-page + order 切成四页。结构统一，两套范式只是 CSS 不同。 */
+    var colL = h('div', 'col col-l');
+    var colC = h('div', 'col col-c');
+    var colR = h('div', 'col col-r');
+    root.appendChild(colL);
+    root.appendChild(colC);
+    root.appendChild(colR);
+
+    function put(node, blk, page, col) {
+      node.classList.add('blk');
+      node.setAttribute('data-blk', blk);
+      node.setAttribute('data-page', page);
+      col.appendChild(node);
+      return node;
+    }
+
+    /* 仕途页（首屏）：我是谁 · 还剩多少年 · 家底 · 本月要办什么 */
+    put(hero(), 'hero', 'home', colL);
+    put(promoBar(), 'promo', 'home', colL);
+    put(statStrip(), 'strip', 'home', colL);
+    put(eventCard(), 'events', 'home', colC);
+    if (S.over) put(endingCard(), 'ending', 'home', colC);
+
+    /* 处境页：部门面板 / 指标面板 / 属性 / 本月变动日志 */
     var dp = deptPanelCard();
-    if (dp) root.appendChild(dp);
+    if (dp) put(dp, 'dept', 'desk', colL);
     var pc = panelCard();
-    if (pc) root.appendChild(pc);
-    root.appendChild(attrCard());
-    root.appendChild(logBox());
-    if (S.over) root.appendChild(endingCard());
+    if (pc) put(pc, 'panel', 'desk', colL);
+    put(attrCard(), 'attr', 'desk', colL);
+    put(logBox(), 'log', 'desk', colC);
+
+    /* 桌面右栏菜单 + 移动端两个整页 */
+    put(navList(), 'menu', 'menu', colR);
+    put(archivePane(), 'archive', 'archive', colC);
+    put(morePane(), 'more', 'more', colC);
 
     var old = $('.actions');
     if (old) old.parentNode.removeChild(old);
     document.body.appendChild(actions());
+
+    var oldTab = $('.tabbar');
+    if (oldTab) oldTab.parentNode.removeChild(oldTab);
+    document.body.appendChild(tabBar());
+
+    if (!document.body.getAttribute('data-tab')) document.body.setAttribute('data-tab', 'home');
 
     /* 闪标只用一次，渲染完清掉 */
     if (S._flash) S._flash = null;
@@ -2242,12 +2415,16 @@
         }
       }
 
+      /* ?tab=home|desk|archive|more 预设页面（验收移动端各页用） */
+      var tq = qs.get('tab');
+      if (tq) setTab(tq);
+
       /* ?dbg=1 打印「横向溢出」的元素清单（验收移动端不被截断用） */
       if (qs.get('dbg') === '1') {
         setTimeout(function () {
           var cw = document.documentElement.clientWidth;
           var out = [];
-          var all = document.querySelectorAll('#app *');
+        var all = document.querySelectorAll('#app *, body > .tabbar, body > .actions');
           for (var i = 0; i < all.length; i++) {
             var el = all[i], r = el.getBoundingClientRect();
             if (r.width > 0 && r.right > cw + 0.5) {
