@@ -232,8 +232,60 @@ var okY = ST.rt.engine.yearEnd(sN2);
 ok(!sN2.perfPlan, '培训期内考核合格 → 留任，状态清零');
 ok(!sN2.over, '留任后本局继续');
 
-/* ---------- 12. 配置自检 ---------- */
-console.log('\n[12] 配置自检');
+/* ---------- 12. 退居二线：健康是当期状态，闲职不是终点站 ----------
+ * 用户 2026-11-09 二次澄清原文：「健康低于 60 只是一个当时的状态……但如果后续
+ * 健康回升了，也确实符合晋升条件同样要允许，不能一入闲职部门就未来一眼看到头。
+ * 闲职部门只是晋升概率低，不是没有。调动考察的时候，本身闲职概率就低、健康也不行，
+ * 概率只会更低。」 */
+console.log('\n[12] 闲职：健康是当期状态，不是终点站');
+function idleState(h) {
+  var s = ST.rt.engine.newRun(51, {});
+  s.lv = 4; s.post.kind = 'inner'; s.post.core = 0.2; s.post.band = 'county';
+  s.post.idle = true;
+  s.attrs.health = h;
+  /* 年限拨长，隔离出「健康 / 闲职」这两个变量，避免被最低任职年限挡住 */
+  s.stats.months = 180; s.lastPromoMonth = 0; s.lastMoveMonth = 60;
+  s.lvYears = 15; s.postYears = 10; s.stayFix = 1.0;
+  return s;
+}
+var sI0 = idleState(40);
+var prI0 = ST.svc.promote.tryPromote(sI0, { org: true });
+ok(!prI0.called && /履职线/.test(prI0.reason || ''),
+  '闲职 + 健康 40（当期无法履职）→ 不列晋升考察', prI0.reason);
+
+var sI1 = idleState(80);
+var prI1 = ST.svc.promote.tryPromote(sI1, { org: true });
+ok(prI1.called, '闲职 + 健康 80（已回升）→ 重新列入考察，不是一眼看到头',
+  JSON.stringify({ called: prI1.called, p: prI1.info && prI1.info.p, reason: prI1.reason }));
+
+var sIdleA = idleState(80), sIdleB = idleState(80);
+sIdleB.post.idle = false;
+ok(ST.svc.promote.moveScore(sIdleA).score < ST.svc.promote.moveScore(sIdleB).score,
+  '闲职的调动综合分折减（「本身闲职概率就低」）',
+  ST.svc.promote.moveScore(sIdleA).score + ' < ' + ST.svc.promote.moveScore(sIdleB).score);
+
+var fI0 = ST.svc.promote.flatRules(idleState(40));
+ok(fI0.kind === 'stay', '闲职 + 健康 40 → 原地休养，不参与重用/轮岗', fI0.reason);
+var fI1 = ST.svc.promote.flatRules(idleState(80));
+ok(fI1.kind !== 'stay', '闲职 + 健康 80 且任期届满 → 重新参与重用/轮岗', fI1.kind + ' / ' + fI1.reason);
+
+/* 晋升落地：健康回升的闲职必须能落到实职，不能被引擎再钉回闲职池 */
+var sL2 = idleState(80);
+var origTP = ST.svc.promote.tryPromote;
+ST.svc.promote.tryPromote = function (ss) {
+  var inf = origTP.call(ST.svc.promote, ss, { org: true });
+  return { called: true, ok: true, info: inf.info || { p: 1, S: 1 } };
+};
+ST.rt.engine.personnelWindow(sL2, true);
+ST.svc.promote.tryPromote = origTP;
+ok(!!sL2.pendingOffer && sL2.pendingOffer.type === 'promote',
+  '闲职健康回升后晋升 → 走正常晋升择岗（不再强制落闲职）',
+  sL2.pendingOffer && sL2.pendingOffer.type);
+if (sL2.pendingOffer) ST.svc.offers.apply(sL2, 0);
+ok(!!sL2.post && !sL2.post.idle, '落地实职后闲职标记随换岗清除', sL2.post && sL2.post.idle);
+
+/* ---------- 13. 配置自检 ---------- */
+console.log('\n[13] 配置自检');
 var errs = ST.cfg.check().filter(function (x) { return !x.ok; });
 ok(errs.length === 0, '全部配置自检通过', errs.map(function (x) { return x.key + ':' + x.msg; }).join('; '));
 

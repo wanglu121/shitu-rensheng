@@ -649,12 +649,12 @@
        * 主任科员直接升副局长」，下一个月才被体检拎去闲职。 */
       var toLvU = s.lv + 1;
       var unfit = RP.unfitHealth && (s.attrs.health || 0) < RP.unfitHealth && toLvU >= 2;
-      /* 已在闲职：一律不进实职候选池。用户口径是「晋升闲职等待退休」——
-       * 闲职是终点站，不是每年往上跳一级的跳板，也不是健康一恢复就能复出的中转站。
-       * 待遇照解（职级 +1），岗位照旧在闲职池。 */
-      var inIdle = !!(s.post && s.post.idle);
-      if (nearRetire || unfit || inIdle) {
-        var why = nearRetire ? '临近退休' : (inIdle ? '现职闲职' : '健康欠佳无法履职');
+      /* 已在闲职但健康已回升（用户 2026-11-09 二次澄清）：「闲职部门只是晋升概率低，
+       * 不是没有，不能一入闲职就未来一眼看到头」。故**不再**把闲职当终点站、
+       * 也不再把落点强行钉在闲职——健康 ≥ 履职线且考察通过，就按正常择岗走实职；
+       * 概率层面的折减在 promote.prob（idlePromoCoef）里已经算过，不重复。 */
+      if (nearRetire || unfit) {
+        var why = nearRetire ? '临近退休' : '健康欠佳无法履职';
         s._idleLvUp = true;   /* 明升：职级 +1，落点闲职（offers.build 据此抬候选职级） */
         if (ST.svc.offers && ST.svc.offers.makePending(s, 'idle')) {
           /* 职级照升（明升），岗位在闲职池（暗降）；真正落定在 offers.apply */

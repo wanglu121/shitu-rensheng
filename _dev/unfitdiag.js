@@ -30,7 +30,8 @@ function play(mode, years, seed, plan) {
   var s = ST.rt.engine.newRun(seed, {});
   var st = {
     low60: 0, low60Idle: 0, low60Lead: 0, low45Lead: 0, low30Lead: 0, low20Lead: 0,
-    idleTimes: 0, idleMonths: 0, minHealth: 100, maxRun: 0
+    idleTimes: 0, idleMonths: 0, minHealth: 100, maxRun: 0,
+    idleFitMonths: 0, backTimes: 0
   };
   var prevIdle = !!(s.post && s.post.idle);
   var run = 0;   /* 连续「健康<60 且在实职领导岗」的月数，用于抓超期滞留 */
@@ -59,8 +60,15 @@ function play(mode, years, seed, plan) {
     if (h < st.minHealth) st.minHealth = h;
     var idle = !!(s.post && s.post.idle);
     if (idle && !prevIdle) st.idleTimes++;
+    /* 复出：从闲职回到实职（晋升或平级重用/轮岗），证明闲职不是终点站。
+     * 注意要在 prevIdle 更新之前判，否则两边恒等、永远数不到。 */
+    if (!idle && prevIdle) st.backTimes++;
     prevIdle = idle;
-    if (idle) st.idleMonths++;
+    if (idle) {
+      st.idleMonths++;
+      /* 健康已回履职线、仍在闲职的月数：闲职是「低概率」而非「不可能」的证据窗口 */
+      if (h >= 60) st.idleFitMonths++;
+    }
 
     if (h < 60) {
       st.low60++;
@@ -88,11 +96,11 @@ var PLANS = [['active', '主动恢复'], [null, '完全不管']];
 PLANS.forEach(function (pl) {
   console.log('\n########## 健康投入：' + pl[1] + ' ##########');
   MODES.forEach(function (m) {
-    var agg = { low60: 0, low60Idle: 0, low60Lead: 0, low45Lead: 0, low30Lead: 0, low20Lead: 0, idleTimes: 0, months: 0, maxRun: 0 };
+    var agg = { low60: 0, low60Idle: 0, low60Lead: 0, low45Lead: 0, low30Lead: 0, low20Lead: 0, idleTimes: 0, months: 0, maxRun: 0, idleFitMonths: 0, backTimes: 0 };
     var lvs = [], overs = 0, hs = [];
     SEEDS.forEach(function (sd) {
       var r = play(m[0], 35, sd, pl[0]);
-      ['low60', 'low60Idle', 'low60Lead', 'low45Lead', 'low30Lead', 'low20Lead', 'idleTimes', 'months'].forEach(function (k) { agg[k] += r[k]; });
+      ['low60', 'low60Idle', 'low60Lead', 'low45Lead', 'low30Lead', 'low20Lead', 'idleTimes', 'months', 'idleFitMonths', 'backTimes'].forEach(function (k) { agg[k] += r[k]; });
       if (r.maxRun > agg.maxRun) agg.maxRun = r.maxRun;
       lvs.push(r.lv); hs.push(r.health);
       if (r.over) overs++;
@@ -108,5 +116,8 @@ PLANS.forEach(function (pl) {
     console.log('  退居二线次数合计 ' + agg.idleTimes + ' 次（平均每局 ' +
       (agg.idleTimes / SEEDS.length).toFixed(2) + ' 次）');
     console.log('  最长一次「健康<60 仍在实职领导岗」持续 ' + agg.maxRun + ' 个月（任期上限 60 个月）');
+    console.log('  闲职期内健康已回 60 的月数 ' + agg.idleFitMonths +
+      ' 月 · 从闲职复出到实职 ' + agg.backTimes + ' 次（平均每局 ' +
+      (agg.backTimes / SEEDS.length).toFixed(2) + ' 次）');
   });
 });

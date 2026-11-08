@@ -173,9 +173,10 @@
     }
     p *= netBoost;
     /* 退居二线的闲职务（用户 2026-11-09：「闲职 + 健康差，晋升可能就较低」）：
-     * 闲职本身就是「等退休」的安置，在岗期间晋升概率折减。
+     * 闲职在岗期间晋升概率折减，这是**岗位属性**的折扣，与健康无关。
      * 注意这是**乘性**折减 —— 它叠加在 f6（健康）之上：健康差先压低 S，
-     * 闲职再压低过会率，两笔账分开记。 */
+     * 闲职再压低过会率，「闲职 + 健康差 → 概率只会更低」就是这两笔叠出来的。
+     * 反过来，健康回到履职线以上时闲职折扣仍在（岗位没变），但考察冻结解除。 */
     var RP = (ST.cfg.move && ST.cfg.move.retirePlacing) || {};
     if (s.post && s.post.idle && RP.idlePromoCoef) p *= RP.idlePromoCoef;
     /* B2（P0652）：内层封顶 0.85 —— base×g×bias 乘完停留修正之前先取 0.85 */
@@ -224,14 +225,14 @@
     if ((s.perf && s.perf.band) === 'fail') {
       return { called: false, reason: '当年绩效不合格，暂缓晋升（4.4）', info: info };
     }
-    /* 退居二线且健康未恢复（用户 2026-11-09）：「晋升闲职等待退休」——闲职是终点站，
-     * 不是每年继续往上升的跳板。健康回到履职线以上才重新列入考察，
-     * 且届时仍按 prob 里的 idlePromoCoef 折减（「闲职 + 健康差，晋升可能就较低」）。 */
+    /* 退居二线且健康未恢复（用户 2026-11-09 二次澄清）：健康 <60 只是**当期状态**，
+     * 当期无法履职 → 不列考察；健康回到履职线以上即重新纳入考察，按 prob 里
+     * 的 idlePromoCoef 折减后照常竞争——闲职只是概率低，不是没机会。 */
     if (s.post && s.post.idle) {
       var RPi = (ST.cfg.move && ST.cfg.move.retirePlacing) || {};
       var unfitH = RPi.unfitHealth != null ? RPi.unfitHealth : 60;
       if ((s.attrs.health || 0) < unfitH) {
-        return { called: false, reason: '现职为闲职、健康未达履职线，等待退休', info: info };
+        return { called: false, reason: '现职为闲职、健康未达履职线，暂不列入考察', info: info };
       }
     }
     /* 级别年限判定 */
@@ -339,6 +340,11 @@
     });
     if (wsum > 0) attr = attr / wsum;
     var score = OR.sWeight * S + OR.attrWeight * attr;
+    /* 闲职在岗（用户 2026-11-09 二次澄清）：「调动考察的时候，本身闲职概率就低」。
+     * 闲职不是不能调动，而是同等条件下更难被想起 —— 用一个乘性折扣表达，
+     * 与晋升的 idlePromoCoef 平行。健康 <60 的冻结由 flatRules 拦在前面。 */
+    var RPi = (ST.cfg.move && ST.cfg.move.retirePlacing) || {};
+    if (s.post && s.post.idle && RPi.idleMoveCoef) score *= RPi.idleMoveCoef;
     return { score: +score.toFixed(4), S: +S.toFixed(4), attr: +attr.toFixed(4) };
   };
 
@@ -372,9 +378,18 @@
    * 非领导职务 tenureLimit=0，不参与 ②③（6.2：届满强制轮换不含非领导）。 */
   PR.flatRules = function (s) {
     var W = (ST.cfg.move && ST.cfg.move.windows) || {};
-    /* 退居二线的闲职务不再参与平级重用／轮岗（2026-11-09）：闲职是终点站，
-     * 不是中转站。晋升仍走 tryPromote（概率已折减），未升则原地等退休。 */
-    if (s.post && s.post.idle) return { kind: 'stay', reason: '现职为闲职，等待退休' };
+    /* 退居二线的闲职务（用户 2026-11-09 二次澄清）：
+     *   · 健康仍 < 履职线 → 当期无法履职，原地休养，不参与重用/轮岗；
+     *   · 健康已回升 → 重新参与重用/轮岗，只是综合分按 idleMoveCoef 折减
+     *     （在 PR.moveScore 里算），所以「闲职 + 健康差 → 概率只会更低」。
+     * 不能一入闲职就一眼看到头，这是用户明确否掉的写法。 */
+    if (s.post && s.post.idle) {
+      var RPi = (ST.cfg.move && ST.cfg.move.retirePlacing) || {};
+      var unfitH = RPi.unfitHealth != null ? RPi.unfitHealth : 60;
+      if ((s.attrs.health || 0) < unfitH) {
+        return { kind: 'stay', reason: '现职为闲职、健康未达履职线，原地休养' };
+      }
+    }
     var B = { fail: 0, pass: 1, good: 2, excellent: 3 };
     var band = (s.perf && s.perf.band) || 'fail';
     var lim = PR.tenureLimit(s);
