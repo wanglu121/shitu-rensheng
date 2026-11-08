@@ -105,10 +105,12 @@ public class StorageBridge {
         if (key == null) return false;
         try {
             File f = fileOf(key);
-            if (f.exists()) {
-                copy(f, new File(f.getPath() + ".bak"));
-                return f.delete();
-            }
+            // 删除正式 + .bak + .tmp：不残留可恢复旧值，否则 getItem 回退读 .bak 会让「删除失效」。
+            if (f.exists()) f.delete();
+            File bak = new File(f.getPath() + ".bak");
+            if (bak.exists()) bak.delete();
+            File tmp = new File(f.getPath() + ".tmp");
+            if (tmp.exists()) tmp.delete();
             return true;
         } catch (Exception e) {
             return false;

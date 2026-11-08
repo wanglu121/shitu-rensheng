@@ -87,8 +87,10 @@ namespace ShituRensheng.Windows
             try
             {
                 var f = FileOf(key);
-                if (File.Exists(f)) File.Copy(f, f + ".bak", true);
+                // 删除正式 + .bak + .tmp：不残留可恢复旧值，否则 getItem 回退读 .bak 会让「删除失效」。
                 if (File.Exists(f)) File.Delete(f);
+                if (File.Exists(f + ".bak")) File.Delete(f + ".bak");
+                if (File.Exists(f + ".tmp")) File.Delete(f + ".tmp");
                 return true;
             }
             catch { return false; }
