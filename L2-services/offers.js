@@ -618,9 +618,30 @@
     /* 履历时间必须盖当前局内年月，否则归档里全部渲染成「1年1月」 */
     prevDoc.y = s.date.y;
     prevDoc.m = s.date.m;
-    if (s.docs) s.docs.push(prevDoc);
+    s.docs = s.docs || [];
+    s.docs.push(prevDoc);
+    /* 红头文件归档（用户 2026-11-09 定规：晋升、重用、轮岗不管谁发起，玩家都
+     * 要择岗；不管因为什么发生的调动，职务一变就要有红头文件）。
+     * 原先归档挂在视图层「确认·就任」按钮——只覆盖玩家手动点选这一条路，
+     * 跑批 resolvePending / 宿主自动流程落岗就只剩白文。现在挪到服务层落地处：
+     * 所有落岗路径都从这里生成并入档，视图层只负责展示、不再重复归档。 */
+    var pack = null;
+    if (ST.svc.appoint && ST.svc.appoint.appointPack) {
+      try {
+        pack = ST.svc.appoint.appointPack(s, c, pend.type);
+        (pack && pack.files ? pack.files : []).forEach(function (f) {
+          s.docs.push({
+            y: s.date.y, m: s.date.m, kind: '任免',
+            title: f.docTitle, no: f.docNo,
+            org: f.org || '', body: f.body || '', dateText: f.dateText || '',
+            summary: f.org + ' · ' + f.docTitle,
+            text: f.org + '　' + f.docNo + '　' + (f.body || '')
+          });
+        });
+      } catch (e) { pack = null; }   /* 生成失败不阻断落岗，白文 prevDoc 兜底 */
+    }
     s.lastOffer = { type: pend.type, tag: c.tag || '', pv: c.pv, text: disp };
-    return { post: s.post, display: disp, offer: c, type: pend.type };
+    return { post: s.post, display: disp, offer: c, type: pend.type, pack: pack };
   };
 
   OF.label = function (type) {

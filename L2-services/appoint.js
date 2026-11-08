@@ -699,6 +699,10 @@
         var suf = uSuf(c.title || '');
         if (midRaw && suf && !(new RegExp(suf + '$')).test(midRaw)) midRaw += suf;
         var innerName = midRaw + (c.title || '');
+        /* 用户 2026-11-09 股长用例：title 本身已从 mid 写起（mid=综合股、
+         * title=综合股股长）时直接拼接会叠成「综合股综合股股长」，
+         * title 以 mid 开头就只留 title 一份。 */
+        if (midRaw && (c.title || '').indexOf(midRaw) === 0) innerName = c.title || '';
         /* 部门名与内设科室名衔接去重（2026-11-09 用户测试「老干部局综合科科长」发现）：
          * deptName 已含「老干部局」而 mid 又从「老干部局」写起时，直接拼接会出现
          * 「组织部老干部局老干部局综合科科长」。取 deptC 尾部与 innerName 头部的
@@ -728,6 +732,9 @@
          *    写『××同志晋升为主任科员』，不写『任××同志为主任科员』。 */
         var isNonLead = (c.kind === 'staff' || c.kind === 'clerk');
         if (isNonLead) return lead + name + '同志晋升为' + (rank || innerName) + '。';
+        /* c.addon（2026-11-09 股长用例）：就地加挂的虚线任命（部门自任股长），
+         * 原本没有领导职务可免，公文不写「免去」段，只写「任」。 */
+        if (c.addon) return lead + name + '同志任' + deptC + innerName + rt + '。';
         return lead + name + '同志任' + deptC + innerName + rt + '。\n免去：\n　　' + name + '同志原任职务。';
       }
 

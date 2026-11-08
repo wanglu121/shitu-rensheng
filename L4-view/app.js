@@ -2429,10 +2429,12 @@
         render();
         if (r) {
           /* 文书类型跟着待择岗类型走（晋升/重用/轮岗/闲职），此前一律传 'promote'，
-           * 导致轮岗也生成 A1+B2 的提拔序列（用户 m02947）。 */
-          var pack = ST.svc.appoint
-            ? ST.svc.appoint.appointPack(S, r.offer, r.type || pend.type)
-            : null;
+           * 导致轮岗也生成 A1+B2 的提拔序列（用户 m02947）。
+           * 红头已在 offers.apply 落地处入档（2026-11-09 定规：职务一变就有
+           * 红头文件）；pack 直接复用返回值，不再二次生成。 */
+          var pack = (r && r.pack)
+            ? r.pack
+            : (ST.svc.appoint ? ST.svc.appoint.appointPack(S, r.offer, r.type || pend.type) : null);
           if (pack) openAppoint(pack, nt);
         }
       });
@@ -2540,19 +2542,9 @@
     var ok = h('button', 'btn primary', '确认·就任');
     ok.style.flex = '1';
     ok.addEventListener('click', function () {
-      /* 文书入档（3.6）：每一份红头文件都进「档案 · 文书」。
-       * 2026-11-09 起存结构化字段（发文机关/文号/正文/落款日期），
-       * 档案页才能把文书还原成一张「原件」打开看；旧档只有 text，按纯文本展示。 */
-      (pack.files || []).forEach(function (f) {
-        S.docs = S.docs || [];
-        S.docs.push({
-          y: S.date.y, m: S.date.m, kind: '任免',
-          title: f.docTitle, no: f.docNo,
-          org: f.org || '', body: f.body || '', dateText: f.dateText || '',
-          summary: f.org + ' · ' + f.docTitle,
-          text: f.org + '　' + f.docNo + '　' + f.body
-        });
-      });
+      /* 红头文件已在 offers.apply（服务层落地处）生成并归档（2026-11-09 定规：
+       * 晋升、重用、轮岗不管谁发起，玩家择岗落定即入档完整红头）——
+       * 这里只收文书、不再重复归档，否则档案里每份文件出现两遍。 */
       ST.rt.save.write(S);
       sh.close();
       /* pushLog 必须在 render 之前——之前写在 render 之后，这条「任命生效」
@@ -2675,7 +2667,8 @@
           if (ntQa) pushLog(ntQa);
           render();
           if (rrQa && ST.svc.appoint) {
-            var pkQa = ST.svc.appoint.appointPack(S, rrQa.offer, rrQa.type);
+            var pkQa = (rrQa.pack) ? rrQa.pack
+              : ST.svc.appoint.appointPack(S, rrQa.offer, rrQa.type);
             if (pkQa) openAppoint(pkQa, ntQa);
           }
         } else {

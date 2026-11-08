@@ -529,6 +529,8 @@
         E.stampTenure(s, 'post');
         s.postYears = 0;
         if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
+        /* 4.4 培训转岗也是调动：补一份平级调动红头（2026-11-09 定规） */
+        archiveRedDocs(s, 'rotate');
       };
 
       if (punishDemoted) {
@@ -695,6 +697,8 @@
           s.post.base = s.post.title;
           settleExec(s);
           if (ST.svc.salary) ST.svc.salary.markPostChange(s, 'promote');
+          /* 闲职池为空、直改落岗：同样要入档红头（2026-11-09 定规） */
+          archiveRedDocs(s, 'promote');
         }
         s._nearRetirePlacing = why;
         log.push('晋升（' + why + '）→ 明升暗降安置，待择岗（闲职）');
@@ -714,6 +718,8 @@
         s.post.base = s.post.title;
         settleExec(s);
         if (ST.svc.salary) ST.svc.salary.markPostChange(s, 'promote');
+        /* 兜底：没有 offers 服务时退回直接升——职务变了，红头照发（2026-11-09） */
+        archiveRedDocs(s, 'promote');
       }
       return { log: log, promoted: true, pr: pr };
     }
@@ -766,6 +772,9 @@
       s._guizhangBoost = true;
       pushDoc(s, { kind: '任命', title: '任' + sec + '股长',
         summary: '本部门自行任命：' + sec + '股长（虚线领导，主任科员职级不变，职位含量提升）' });
+      /* 部门自任股长也是一纸任命（2026-11-09）：按 E₁ 部门自任补一份红头入档。
+       * addon=虚线加挂：正文只写「任」、不写「免去原任职务」。 */
+      archiveRedDocs(s, 'reuse', { title: sec + '股长', kind: 'inner', addon: true });
       log.push('主任科员任职已满 ' + s.lvYears + ' 年未晋升 → 任' + sec + '股长（部门自任，职级不变，pv +10%）');
     }
 
@@ -830,6 +839,8 @@
         if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
         log.push('交流轮岗（' + mv.reason + '）：' + oldDept + ' → ' + s.post.deptName);
         pushDoc(s, { kind: '轮岗', title: '交流轮岗', summary: oldDept + ' → ' + s.post.deptName + '，职级不变' });
+        /* 池空直改也换部门了：补红头（2026-11-09） */
+        archiveRedDocs(s, 'rotate');
       }
     } else if (mv.outcome === 'marginal') {
       /* 边缘化平调：到二线/闲职，核心度降到最低档。同样先择岗再落地（m02947）。 */
@@ -847,6 +858,8 @@
         if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
         log.push('边缘化平调（' + mv.reason + '）：' + od + ' → ' + s.post.deptName + '，部门核心度 0.20');
         pushDoc(s, { kind: '平调', title: '边缘化平调', summary: od + ' → ' + s.post.deptName + '，职级不变' });
+        /* 池空直改也换部门了：补红头（2026-11-09） */
+        archiveRedDocs(s, 'rotate');
       }
     } else {
       log.push('原地不动（' + mv.reason + '）');
@@ -874,6 +887,38 @@
     d.y = s.date.y; d.m = s.date.m;
     s.docs.push(d);
     return d;
+  }
+
+  /* 红头归档兜底（用户 2026-11-09 定规：晋升、重用、轮岗不管谁发起都要有红头；
+   * 不管因为什么发生的调动，职务一变就要有红头文件）。
+   * 正常路径在 offers.apply（择岗落地）里入档；这里覆盖**不经过择岗**的直改分支：
+   * 择岗池为空/服务缺席的兜底落岗、部门自任股长、4.4 培训转岗。
+   * ov 覆盖伪候选个别字段（股长：{ title:'办公室股长', kind:'inner' }）。 */
+  function archiveRedDocs(s, type, ov) {
+    var APs = ST.svc && ST.svc.appoint;
+    if (!APs || !APs.appointPack) return null;
+    var p = s.post || {};
+    var c = {
+      lv: s.lv, kind: p.kind || 'staff', band: p.band || 'county',
+      sys: p.sys || 'gov', type: type || 'rotate',
+      title: p.title, deptName: p.deptName, org: p.org, display: p.title,
+      prov: p.prov, city: p.city, county: p.county, town: p.town
+    };
+    if (ov) for (var k in ov) c[k] = ov[k];
+    try {
+      var pack = APs.appointPack(s, c, c.type);
+      (pack && pack.files ? pack.files : []).forEach(function (f) {
+        s.docs = s.docs || [];
+        s.docs.push({
+          y: s.date.y, m: s.date.m, kind: '任免',
+          title: f.docTitle, no: f.docNo,
+          org: f.org || '', body: f.body || '', dateText: f.dateText || '',
+          summary: f.org + ' · ' + f.docTitle,
+          text: f.org + '　' + f.docNo + '　' + (f.body || '')
+        });
+      });
+      return pack;
+    } catch (e) { return null; }
   }
 
   /* 本月 6 件事。M2 起改成 3.5.5 生成引擎按 pushable 投放。 */
