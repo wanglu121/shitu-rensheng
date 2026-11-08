@@ -104,18 +104,10 @@
         var rk2 = (S.post && S.post.kind) || 'inner';
         full = (rk2 === 'exec' || rk2 === 'chief') ? pp.fullTitle(S) : (pp.shortTitle ? pp.shortTitle(S) : '');
       }
-      /* 闲职（2026-11-09，二次澄清后）：健康 <60 时是「退居二线」（当期无法履职）；
-       * 健康回到履职线以上则只是「闲职·可再启用」——仍能晋升/调动，只是概率低。
-       * 用户明确否掉「一入闲职就一眼看到头」的写法，标签不能写成判决书。 */
-      var idleTag = '';
-      if (S.post && S.post.idle) {
-        var unfitH = (ST.cfg.move && ST.cfg.move.retirePlacing && ST.cfg.move.retirePlacing.unfitHealth) || 60;
-        var outOfLine = (S.attrs.health || 0) < unfitH;
-        idleTag = outOfLine
-          ? '<span style="font-size:11px;font-weight:400;margin-left:6px;padding:1px 6px;border-radius:9px;background:#8a7f6a;color:#fff;vertical-align:2px;">退居二线</span>'
-          : '<span style="font-size:11px;font-weight:400;margin-left:6px;padding:1px 6px;border-radius:9px;background:#7d8f7a;color:#fff;vertical-align:2px;">闲职·可再启用</span>';
-      }
-      post.innerHTML = '<span class="hero-ttl">职务　<b>' + (full || ttl) + '</b>' + idleTag + '</span>';
+      /* 不挂「退居二线／闲职」徽标（用户 2026-11-09）：闲职是玩家自己触发的调动结果，
+       * 任命文书里的 tag 已经说明过来龙去脉，主页再贴一枚标签既冗余又像判决书。
+       * 健康跌破履职线这件事，属性面板本来就会把健康数值标红，不需要重复提示。 */
+      post.innerHTML = '<span class="hero-ttl">职务　<b>' + (full || ttl) + '</b></span>';
       var post2 = h('div', 'hero-post2');
       post2.textContent = '岗位　' + placePath + (chief || !orgPath ? '' : '　' + orgPath);
       post.appendChild(post2);
