@@ -52,6 +52,17 @@ Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; }).forEach
   chk(tally[k] > 0, '入职池未出现 ' + k);
   chk(tally[k] >= N * 0.008, k + ' 出现比例过低：' + tally[k] + ' / ' + N);
 });
+/* 四大口合计应当落在 60 / 20 / 8 / 12 附近（3000 样本，容差 4 个点） */
+var clsT = { gov: 0, party: 0, npc: 0, legal: 0 };
+Object.keys(tally).forEach(function (k) { clsT[P.poolClass(k)] += tally[k]; });
+var WANT = P.POOL_W;
+console.log('   四大口合计：' + Object.keys(clsT).map(function (k) {
+  return P.POOL_NAME[k] + ' ' + (clsT[k] * 100 / N).toFixed(1) + '%（目标 ' + (WANT[k] * 100) + '%）';
+}).join(' / '));
+Object.keys(clsT).forEach(function (k) {
+  chk(Math.abs(clsT[k] * 100 / N - WANT[k] * 100) <= 4,
+    P.POOL_NAME[k] + ' 占比偏离目标：' + (clsT[k] * 100 / N).toFixed(1) + '% vs ' + (WANT[k] * 100) + '%');
+});
 chk(!Object.keys(lineMiss).length, '系统口入职单位落在空条线上：' + JSON.stringify(lineMiss));
 
 /* 乡镇不得出现院级机构与党委部门 */
@@ -66,6 +77,17 @@ chk(townBad === 0, '乡镇入职单位出现院级机构／党委部门 ' + town
 
 /* ---------------- ② 晋升池 ---------------- */
 console.log('=== ② 晋升池：系统口候选是否稳定出现 ===');
+var clsTally = { promote: {}, reuse: {}, rotate: {} };
+function clsOf(c) {
+  var P = ST.cfg.posts;
+  return P.poolClass ? P.poolClass(P.sysOf(c)) : 'gov';
+}
+function tallyCls(kind, list) {
+  (list || []).forEach(function (c) {
+    var k = clsOf(c);
+    clsTally[kind][k] = (clsTally[kind][k] || 0) + 1;
+  });
+}
 var sysHit = 0, cases = 0, innerCases = 0, noPool = 0;
 for (var lv = 1; lv <= 10; lv++) {
   for (var k = 0; k < 25; k++) {
@@ -84,11 +106,12 @@ for (var lv = 1; lv <= 10; lv++) {
     if (!pend) { chk(false, 'lv' + lv + ' 晋升池为空'); continue; }
     cases++;
     if (innerBorn) innerCases++;
-    /* lv10→11 全系统只有「总理」一个合法岗位，不适用「6 岗且互不重复」 */
-    var top = (lv === 10);
-    chk(pend.list.length >= 3 && pend.list.length <= 6,
+    /* lv9→lv10（副总理）、lv10→lv11（总理）全国本来就只有几个岗位，
+     * 不适用「8 岗且互不重复」——现实里副总理、国务委员就那么几个。 */
+    var top = (lv >= 9);
+    chk(pend.list.length >= (lv >= 10 ? 2 : 3) && pend.list.length <= 10,
       'lv' + lv + ' 晋升岗数 ' + pend.list.length + ' 越界');
-    if (!innerBorn && !top) chk(pend.list.length === 6, 'lv' + lv + ' 晋升岗数 ' + pend.list.length + ' ≠ 6');
+    if (!innerBorn && !top) chk(pend.list.length === 8, 'lv' + lv + ' 晋升岗数 ' + pend.list.length + ' ≠ 8');
     var seen = {}, nsys = 0;
     pend.list.forEach(function (c) {
       chk(c.lv === lv + 1, 'lv' + lv + ' 候选职级 ' + c.lv + ' ≠ ' + (lv + 1));
@@ -103,6 +126,7 @@ for (var lv = 1; lv <= 10; lv++) {
           'lv' + lv + ' 政府主官挂在非政府机关上：' + c.title + ' @ ' + (c.org && c.org.top));
       }
     });
+    tallyCls('promote', pend.list);
     if (nsys > 0) sysHit++;
     if (!avail.length) noPool++;
     else chk(nsys > 0, 'lv' + lv + '（内设出身=' + innerBorn + '）有系统口岗位却没进候选池');
@@ -121,13 +145,23 @@ for (var m = 0; m < RN; m++) {
   PP.init(s3, ST.svc.rng.stream(s3, 'post'));
   PP.refresh(s3, false);
   var rp = OF.makePending(s3, 'reuse');
-  chk(rp && rp.list.length === 4, '重用岗数 ' + (rp ? rp.list.length : 0) + ' ≠ 4');
-  if (rp && rp.list.some(function (c) { return sysOf(c) !== 'gov'; })) reuseSys++;
+  chk(rp && rp.list.length === 6, '重用岗数 ' + (rp ? rp.list.length : 0) + ' ≠ 6');
+  if (rp) tallyCls('reuse', rp.list);
+  if (rp && rp.list.some(function (c) { return clsOf(c) !== 'gov'; })) reuseSys++;
+  s3.pendingOffer = null;
   var rt = OF.makePending(s3, 'rotate');
-  chk(rt && rt.list.length === 1, '轮岗岗数 ' + (rt ? rt.list.length : 0) + ' ≠ 1');
-  if (rt && sysOf(rt.list[0]) !== 'gov') rotSys++;
+  chk(rt && rt.list.length === 4, '轮岗岗数 ' + (rt ? rt.list.length : 0) + ' ≠ 4');
+  if (rt) tallyCls('rotate', rt.list);
+  if (rt && rt.list.some(function (c) { return clsOf(c) !== 'gov'; })) rotSys++;
   s3.pendingOffer = null;
 }
+Object.keys(clsTally).forEach(function (k) {
+  var t = clsTally[k], tot = 0;
+  Object.keys(t).forEach(function (x) { tot += t[x]; });
+  if (!tot) return;
+  console.log('   ' + k + ' 池四口分布：' + Object.keys(t).sort(function (a, b) { return t[b] - t[a]; })
+    .map(function (x) { return x + ' ' + (t[x] * 100 / tot).toFixed(1) + '%'; }).join(' / '));
+});
 console.log('   重用含系统口 ' + reuseSys + '/' + RN + '，轮岗含系统口 ' + rotSys + '/' + RN);
 chk(reuseSys === RN, '重用池仍有批次没有系统口岗位');
 chk(rotSys > 0, '轮岗从未落到系统口');

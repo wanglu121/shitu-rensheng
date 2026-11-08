@@ -233,7 +233,7 @@
       /* pv 边界与反向修正（6.10.6） */
       mods: {
         difficultyComp: { T3: 1.30, T1: 1.00 },  /* 政绩加成，不进 pv */
-        coldPostRevive: { threshold: 0.20, slotsFrom: 6, slotsTo: 8 } /* 二线部门任满一届且绩效合格 */
+        coldPostRevive: { threshold: 0.20, slotsFrom: 8, slotsTo: 10 } /* 二线部门任满一届且绩效合格 */
       },
       /* T39 pv 验算锚点（因子原值 + 目标 pv；自检按未取整值复算后 half-up 到两位） */
       anchors: [

@@ -25,13 +25,13 @@ var bad = 0;
       if (JSON.stringify(c0.org) !== JSON.stringify(s.post && s.post.org)) { console.log('   !! org 被重抽'); bad++; }
       if (!/主任科员/.test(c0.title)) { console.log('   !! 职称不是主任科员：' + c0.title); bad++; }
     }
-  } else if (n !== 6) { console.log('   !! 岗数 ' + n + ' ≠ 6'); bad++; }
+  } else if (n !== 8) { console.log('   !! 岗数 ' + n + ' ≠ 8'); bad++; }
   var r = OF.apply(s,0);
   console.log('    =>', PP.display(s), '| lv', s.lv, '|', r && r.type);
   if (s.lv !== lv+1) { console.log('    !! 落定后职级没变'); bad++; }
   if (s.pendingOffer) { console.log('    !! pending 未清'); bad++; }
 });
-/* 重用池必须是 4 岗且职级不变 */
+/* 重用池必须是 6 岗且职级不变 */
 var s2 = ST.model.create(7,{}); s2.lv = 3;
 PP.init(s2, ST.svc.rng.at(s2.seed,'t')); PP.refresh(s2,false);
 var rp = OF.makePending(s2,'reuse');

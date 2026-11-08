@@ -115,7 +115,7 @@
 | # | 项 | 裁定 | 落点 |
 |---|---|---|---|
 | R1 | ③三轨简化 | 除「科员→主任科员」外全统一四口径（平调/重用/升迁/降级）；明升暗降＝临退休前晋升＋健康差无力承担核心；临退休无法晋升平调闲职；股长＝虚线领导（职级不变，post.core+0.10、pv g×1.10） | `engine.js` personnelWindow＋`offers.js` idle lvIdle、`move.js` guizhang、`promote.js:142` |
-| R2 | ④A4 难度补偿 | T3 政绩 ×1.3（不进 pv）；基层门槛 0.85（升副处及以上需 postHis 有县/乡镇正职）；冷岗翻身 core≤0.20 任满一届 → 晋升候选 6→8、轮岗候选 pv×1.2 | `apply.js:55`、`project.js P.polOf`、`promote.js:145-151`、`offers.js` capN＋rotBias、`move.js:193` coldRevive |
+| R2 | ④A4 难度补偿 | T3 政绩 ×1.3（不进 pv）；基层门槛 0.85（升副处及以上需 postHis 有县/乡镇正职）；冷岗翻身 core≤0.20 任满一届 → 晋升候选 8→10、轮岗候选 pv×1.2 | `apply.js:55`、`project.js P.polOf`、`promote.js:145-151`、`offers.js` capN＋rotBias、`move.js:193` coldRevive |
 | R3 | ⑤A5 f/g 两轴 | 按种子派生风味（六键）×发展成因（六键）→ 条线簇契合 f×发展档议题 g，**只进出池权重**（0.56–1.56×），不改 pv；fDefault 1.3/1.0/0.7、gDefault 1.2/1.0/0.8 | 新建 `worldaxis.js`＋`econ.js` coupling 段＋`pool.js` axW；经济档默认可编辑（P0672 口径） |
 | R4 | ⑥A1 关键人物 | 开局 3~5 名具名（上级/同僚必有）＋档案「关键人物」tab；每年自然变动（P0078）；落马一局至多 1 名，推关联事件三选项（如实交代/只说自己环节/沉默观望 risk+4） | 新建 `L2-services/people.js`＋`drv.C5.b`＋`G.fallenHook`；`instantiate.js` cadre 槽优先本局具名 |
 

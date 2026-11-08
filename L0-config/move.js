@@ -193,10 +193,10 @@
     coldRevive: {
       enabled: true,
       coreMax: 0.20,            /* 二线部门（2.1 四档：二线 0.20） */
-      slotsFrom: 6,             /* 正常晋升候选数 */
-      slotsTo: 8,               /* 冷岗翻身候选数 */
+      slotsFrom: 8,             /* 正常晋升候选数 */
+      slotsTo: 10,              /* 冷岗翻身候选数 */
       rotateCoreBias: 1.2,      /* 冷岗未晋升者，轮岗向候选 pv ×1.2（优先出二线） */
-      note: 'm16562④/A4：冷岗翻身 6→8；score.js coldPostRevive 段为同义配置，以本段为准'
+      note: 'm16562④/A4：冷岗翻身 8→10；score.js coldPostRevive 段为同义配置，以本段为准'
     }
   };
 

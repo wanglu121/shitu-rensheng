@@ -42,28 +42,43 @@
 
   EN.MAX_REROLL = 5;
 
-  /* 系统口入职单位（用户 2026-11-08：入职候选池里也要出现委员会／民代会／法检监）。
-   * 现实里新录用公务员被分到党委工作部门、人大机关、法院、检察院、监察院、纪委
-   * 都属常态，此前入职池只有政府业务局，整局开局就被锁在政府口。
-   * 乡镇不设「部」与院级机构（3.3 P0103、乡镇只设人民法庭/检察室），故乡镇档不入池。
-   * 单岗权重再乘 SYS_SHARE，使政府口仍占大头、系统口约占两成（实测 22%）。
-   * 党委工作部门合计约 2.3、五个系统机关合计约 1.7，单个系统约 1.5%～2.2%，
-   * 打到一局里既能看见，又不至于满屏都是法院院长。 */
-  EN.SYS_SHARE = 0.62;
-  EN.SYS_PARTY = [
-    { short: '组织部',         w: 0.90 },
-    { short: '宣传部',         w: 0.70 },
-    { short: '统一战线工作部', w: 0.50 },
-    { short: '政法部',         w: 0.50 },
-    { short: '办公室',         w: 0.80 },
-    { short: '政策研究室',     w: 0.30 }
+  /* --------------------------------------------------------------------------
+   * 四大口入职单位（用户 2026-11-08 口径）
+   * ----------------------------------------------------------------------------
+   * 政府 60 / 委员会 20 / 民众代表大会 8 / 法检 12，比例见 L0-config/posts.js 的
+   * P.POOL_W。四个口先抽，再在口内抽层级与单位，所以四项概率是**精确**的，
+   * 不会被「乡镇档只有政府」之类的层级结构带偏。
+   *   · 政府口：TIERS 的全部业务局（公安是政府组成部门，直接算政府口，不单列）；
+   *   · 委员会口：党委工作部门 + 纪律检查委员会 + 监察院
+   *     （纪委与监察院合署办公、一套人马两块牌子，故并入同一口）；
+   *   · 民代会：本级人大常委会机关；
+   *   · 法检：人民法院、人民检察院。
+   * 乡镇档（P0103）不设「部」与院级机构，只有政府内设机构，故只对政府口开放。
+   * 类内权重只决定「同一口里各单位出现概率」，不影响口与口的比例。
+   * ------------------------------------------------------------------------ */
+  EN.CLASS_BANDS = {
+    gov: ['town', 'county', 'city', 'province', 'national'],
+    party: ['county', 'city', 'province', 'national'],
+    npc: ['county', 'city', 'province', 'national'],
+    legal: ['county', 'city', 'province', 'national']
+  };
+  /* 委员会口：党委工作部门给简称（辖区前缀由 PP.deptFull 补），纪委/监察院给全称 */
+  EN.CLASS_PARTY = [
+    { name: '组织部',         short: true, w: 0.90 },
+    { name: '宣传部',         short: true, w: 0.70 },
+    { name: '统一战线工作部', short: true, w: 0.50 },
+    { name: '政法部',         short: true, w: 0.50 },
+    { name: '办公室',         short: true, w: 0.80 },
+    { name: '政策研究室',     short: true, w: 0.30 },
+    { name: '纪律检查委员会', sys: 'disc',          w: 0.55 },
+    { name: '监察院',         sys: 'supervisory',   w: 0.45 }
   ];
-  EN.SYS_ORGAN = [
-    { name: '民众代表大会常务委员会', sys: 'peoplecongress', w: 0.55 },
-    { name: '人民法院',               sys: 'court',          w: 0.65 },
-    { name: '人民检察院',             sys: 'procuratorate',  w: 0.60 },
-    { name: '监察院',                 sys: 'supervisory',    w: 0.45 },
-    { name: '纪律检查委员会',         sys: 'disc',           w: 0.50 }
+  EN.CLASS_NPC = [
+    { name: '民众代表大会常务委员会', sys: 'peoplecongress', w: 1.00 }
+  ];
+  EN.CLASS_LEGAL = [
+    { name: '人民法院',   sys: 'court',         w: 0.55 },
+    { name: '人民检察院', sys: 'procuratorate', w: 0.45 }
   ];
 
   /* 委员会机关的层级前缀：「县委组织部」「市委组织部」「省委组织部」「中央组织部」 */
@@ -130,59 +145,104 @@
     '水利局': '水利部', '林业局': '国家林草局', '统计局': '国家统计局', '医疗保障局': '国家医保局'
   };
 
-  /* 该层级可分的全部单位（政府口 + 系统口），每项自带权重与所属系统。
-   * 与旧的「先抽档、档内均匀」等价：档内每项权重即档权重，故可平铺成一张表。 */
-  EN.deptItems = function (band) {
+  /* 该层级政府口的全部单位（按 6.10.7 上手度档加权） */
+  EN.govItems = function (band) {
     var items = [];
     Object.keys(EN.TIERS).forEach(function (k) {
       EN.TIERS[k].list.forEach(function (n) {
-        items.push({ name: n, tier: k, w: EN.TIERS[k].w, sys: 'gov' });
+        items.push({ name: n, tier: k, w: EN.TIERS[k].w, sys: 'gov', cls: 'gov' });
       });
     });
-    if (band !== 'town') {
-      EN.SYS_PARTY.forEach(function (d) {
-        items.push({
-          name: partyLabel(band, d.short), tier: 'major',
-          w: d.w * EN.SYS_SHARE, sys: 'party'
-        });
-      });
-      EN.SYS_ORGAN.forEach(function (d) {
-        items.push({
-          name: d.name, tier: 'major',
-          w: d.w * EN.SYS_SHARE, sys: d.sys
-        });
-      });
-    }
     return items;
   };
 
-  /* 抽一个部门名（带层级后缀） */
-  EN.pickDept = function (rng, band) {
+  /* 某个口在某个层级的单位全表（类内归一化前的原始权重） */
+  EN.classItems = function (cls, band) {
+    if (cls === 'gov') return EN.govItems(band);
+    if (cls === 'party') {
+      return EN.CLASS_PARTY.map(function (d) {
+        return {
+          name: d.short ? partyLabel(band, d.name) : d.name,
+          tier: 'major', w: d.w, sys: d.sys || 'party', cls: 'party'
+        };
+      });
+    }
+    if (cls === 'npc') {
+      return EN.CLASS_NPC.map(function (d) {
+        return { name: d.name, tier: 'major', w: d.w, sys: d.sys, cls: 'npc' };
+      });
+    }
+    if (cls === 'legal') {
+      return EN.CLASS_LEGAL.map(function (d) {
+        return { name: d.name, tier: 'major', w: d.w, sys: d.sys, cls: 'legal' };
+      });
+    }
+    return [];
+  };
+
+  /* 全表（四口平铺，权重已按 P.POOL_W 缩放到口比例）。
+   * 层级只对政府口开放乡镇档，故本表按 band 给出——band=town 时只有政府口。 */
+  EN.deptItems = function (band) {
+    var W = (ST.cfg.posts && ST.cfg.posts.POOL_W) || { gov: 1 };
+    var out = [];
+    Object.keys(EN.CLASS_BANDS).forEach(function (cls) {
+      if (EN.CLASS_BANDS[cls].indexOf(band) < 0) return;
+      var list = EN.classItems(cls, band);
+      var tot = 0;
+      list.forEach(function (d) { tot += d.w; });
+      var share = (W[cls] != null) ? W[cls] : 0;
+      if (!tot || !share) return;
+      list.forEach(function (d) { d.w = share * d.w / tot; out.push(d); });
+    });
+    return out;
+  };
+
+  /* 抽一个口（政府 60 / 委员会 20 / 民代会 8 / 法检 12） */
+  EN.pickClass = function (rng) {
+    var W = (ST.cfg.posts && ST.cfg.posts.POOL_W) || { gov: 1 };
+    var arr = Object.keys(W).map(function (k) { return { cls: k, w: W[k] }; });
+    return pickWeighted(rng, arr).cls;
+  };
+
+  /* 抽一个层级：口内可用层级按 EN.BANDS 权重重归一化 */
+  EN.pickBand = function (rng, cls) {
+    var allow = EN.CLASS_BANDS[cls] || EN.CLASS_BANDS.gov;
+    var arr = EN.BANDS.filter(function (b) { return allow.indexOf(b.band) >= 0; });
+    return pickWeighted(rng, arr).band;
+  };
+
+  /* 抽一个部门名（带层级后缀）。cls 缺省时按四口整体抽。 */
+  EN.pickDept = function (rng, band, cls) {
     if (band === 'town') {
       var u = pickWeighted(rng, EN.TOWN_UNITS);
-      return { name: u.name, tier: u.w >= 0.7 ? 'major' : 'minor', sys: 'gov' };
+      return { name: u.name, tier: u.w >= 0.7 ? 'major' : 'minor', sys: 'gov', cls: 'gov' };
     }
-    if (band === 'county' && rng.chance(0.22)) {
+    if (!cls) cls = EN.pickClass(rng);
+    /* 县直含街道办（m15063）：街道办是县的派出机关，仍属政府口 */
+    if (cls === 'gov' && band === 'county' && rng.chance(0.22)) {
       var st = pickWeighted(rng, EN.STREET_UNITS);
-      return { name: st.name, tier: 'major', sys: 'gov' };
+      return { name: st.name, tier: 'major', sys: 'gov', cls: 'gov' };
     }
-    var it = pickWeighted(rng, EN.deptItems(band));
+    var it = pickWeighted(rng, EN.classItems(cls, band));
     var base = it.name;
     if (band === 'national' && it.sys === 'gov') base = EN.NAT_ALIAS[base] || base;
     /* 已是全称（委员会/总局/局/厅/部/室/馆/社/中心/队/办/院）不再加后缀，否则会出现
      * 「公安局局」「政策研究室局」「人民法院局」这类拼错。Q6.1 新增二线档后扩充了后缀集，
      * 2026-11-08 又因系统口入池补了「院」（人民法院／人民检察院／监察院）。 */
     if (/(委员会|总局|局|厅|部|室|处|馆|社|中心|队|办|院)$/.test(base)) {
-      return { name: base, tier: it.tier, sys: it.sys };
+      return { name: base, tier: it.tier, sys: it.sys, cls: cls };
     }
-    return { name: base + suffixOf(band), tier: it.tier, sys: it.sys };
+    return { name: base + suffixOf(band), tier: it.tier, sys: it.sys, cls: cls };
   };
 
-  /* 抽一个完整的入职岗位：层级 + 部门 + 单位/内设 + 职务名（3.3 阶梯） */
+  /* 抽一个完整的入职岗位：口 + 层级 + 部门 + 单位/内设 + 职务名（3.3 阶梯） */
   EN.roll = function (s, rng) {
     var PP = ST.svc.postpath;
-    var band = pickWeighted(rng, EN.BANDS).band;
-    var dept = EN.pickDept(rng, band);
+    /* 先抽口（政府 60／委员会 20／民代会 8／法检 12），再在口内抽层级，
+     * 这样四项概率是精确的；乡镇档只对政府口开放（见 EN.CLASS_BANDS）。 */
+    var cls = EN.pickClass(rng);
+    var band = EN.pickBand(rng, cls);
+    var dept = EN.pickDept(rng, band, cls);
     var entry = s.entry || (s.entry = {});
 
     /* 重置岗位，避免重摇时沿用上一次的辖区/机构。
@@ -214,6 +274,7 @@
     entry.band = band;
     entry.poolBand = band;          /* 见 resyncLine / EN.accept：池按哪个层级建的 */
     entry.dept = dept.name;
+    entry.cls = dept.cls || cls;
     entry.line = s.post.line;
     entry.tier = dept.tier;
     entry.accepted = false;

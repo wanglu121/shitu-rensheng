@@ -72,13 +72,56 @@
    * 岗位本身由 P.sysPosts 按「层级 × 建制职级」给出，故与 6.5 规则①（严格高一职级）
    * 天然吻合——命中哪一层级哪一职级，就是那个职级的合法岗位。
    * ------------------------------------------------------------------------ */
+  /* --------------------------------------------------------------------------
+   * 四大口（用户 2026-11-08 口径）：政府 60 / 委员会 20 / 民代会 8 / 法检 12
+   * ----------------------------------------------------------------------------
+   * 委员会口含纪律检查委员会与监察院（合署办公）；公安属政府组成部门，算政府口。
+   * 三个候选池（晋升、重用、轮岗）都按这张表分口，池子大小见 OF.CAP。
+   * SYS_W 只管口内各系统之间的相对权重，不影响口与口的比例。
+   * ------------------------------------------------------------------------ */
   var SYS_W = {
     party: 1.00, peoplecongress: 0.70, court: 0.45,
     procuratorate: 0.45, supervisory: 0.30, disc: 0.40
   };
+  function POOL_W() {
+    return (ST.cfg.posts && ST.cfg.posts.POOL_W) ||
+      { gov: 0.60, party: 0.20, npc: 0.08, legal: 0.12 };
+  }
+  function clsOf(sys) {
+    var P = ST.cfg.posts;
+    return (P && P.poolClass) ? P.poolClass(sys) : 'gov';
+  }
+  /* 池子规模（用户 2026-11-08：晋升 8 岗、重用 6 岗、轮岗 4 岗） */
+  OF.CAP = { promote: 8, reuse: 6, rotate: 4 };
 
-  /* 该职级在各层级上的系统口岗位全表（bandPool 的重复项自带层级权重） */
-  OF.sysPool = function (s, lv) {
+  /* 按四口比例把 n 个席位分下去：先取整，余额按小数部分做无放回加权抽
+   * （最大余额法），长期比例精确等于 P.POOL_W，不会像「逐席独立掷」那样
+   * 被保底逻辑拉偏，也不会出现整批全是政府口。 */
+  OF.quota = function (n, rng) {
+    var W = POOL_W(), keys = Object.keys(W), base = {}, rem = [], sum = 0;
+    keys.forEach(function (k) {
+      var exact = W[k] * n;
+      base[k] = Math.floor(exact + 1e-9);
+      rem.push({ k: k, r: exact - base[k] });
+      sum += base[k];
+    });
+    var left = n - sum, guard = 0;
+    while (left > 0 && rem.length && guard++ < 32) {
+      var tot = 0;
+      rem.forEach(function (x) { tot += x.r; });
+      if (tot <= 0) { base[rem[0].k]++; left--; continue; }
+      var r = rng.next() * tot, idx = 0;
+      for (; idx < rem.length - 1; idx++) { r -= rem[idx].r; if (r <= 0) break; }
+      base[rem[idx].k]++;
+      rem.splice(idx, 1);
+      left--;
+    }
+    return base;
+  };
+
+  /* 该职级在各层级上的系统口岗位全表（bandPool 的重复项自带层级权重）。
+   * cls 给定时只留该口的岗位（gov 口不走这里，走 PP.candidate）。 */
+  OF.sysPool = function (s, lv, cls) {
     var PP = ST.svc.postpath, C = ST.cfg.posts;
     if (!C.sysPosts) return [];
     var out = [], seen = {};
@@ -86,6 +129,7 @@
       var ps = C.sysPosts(b, lv);
       for (var i = 0; i < ps.length; i++) {
         var e = ps[i];
+        if (cls && cls !== 'gov' && clsOf(e.sys) !== cls) continue;
         var k = b + '|' + e.sys + '|' + e.dept + '|' + e.title;
         if (seen[k]) continue;
         seen[k] = 1;
@@ -97,7 +141,7 @@
 
   OF.sysOffer = function (s, rng, o) {
     var PP = ST.svc.postpath;
-    var pool = OF.sysPool(s, o.lv);
+    var pool = OF.sysPool(s, o.lv, o.cls);
     if (o.sysList) {
       pool = pool.filter(function (p) { return o.sysList.indexOf(p.sys) >= 0; });
     }
@@ -180,8 +224,9 @@
       }];
     } else if (type === 'promote') {
       var to = Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1);
-      /* A4 冷岗翻身：二线部门（core≤0.20）任满一届且绩效合格以上 → 候选 6→8 */
-      var MC = ST.cfg.move, coldTo = 8;
+      /* A4 冷岗翻身：二线部门（core≤0.20）任满一届且绩效合格以上 → 候选 8→10 */
+      var MC = ST.cfg.move;
+      var coldTo = (MC && MC.coldRevive && MC.coldRevive.slotsTo) || 10;
       var isColdRevive = false;
       if (MC && MC.coldRevive && MC.coldRevive.enabled) {
         var thr = (MC.coldRevive.coreMax != null ? MC.coldRevive.coreMax : 0.20);
@@ -190,7 +235,7 @@
           ((s.postYears || 0) >= lim) &&
           ((s.perf && s.perf.band) || 'pass') !== 'fail';
       }
-      var capN = isColdRevive ? coldTo : 6;
+      var capN = isColdRevive ? coldTo : ((OF.CAP && OF.CAP.promote) || 8);
       pool = PP.bandPool(to);
       /* 用户 m18906③：晋升必须有一个「原单位晋升」选项——不能全是跨部门的。
        * 若当前层级在目标职级的层级池内，就先给一个留在本机关/内设的竞争岗位
@@ -234,53 +279,84 @@
        * 判据：机构深度 ≥2（内设一级/二级）或当前就是内设机构负责人。 */
       var innerBorn = !!((s.post && ((s.post.depth || 1) >= 2 || s.post.kind === 'inner')));
       var crossLeft = innerBorn ? (rng.next() < 0.12 ? 1 : 0) : 99;
-      /* 系统口名额（用户 2026-11-08）：晋升池里必须能看见委员会／民代会／法检监的岗位。
-       * 内设出身者跨条块极少，只给 1 个位子，且限定在党委／纪委／民代会三家——
-       * 「财政局预算科长直接当法院院长」不现实，转到纪委或人大才说得通。 */
-      var sysN = innerBorn ? 1 : (capN >= 5 && rng.next() < 0.70 ? 2 : 1);
-      var govCap = capN - sysN;
-      /* 6.5 规则①：必须凑满 capN 岗；去重后不足就换辖区再抽 */
-      for (i = 0; i < 200 && list.length < govCap; i++) {
+      /* 席位分配（用户 2026-11-08）：晋升池 8 岗，按四口 60/20/8/12 逐席抽，
+       * 每个权重非零的口至少留 1 席——8% 的人大若逐席独立抽，单批里有近三成
+       * 一个都不出现，玩家会以为这口根本没开。
+       * 内设出身（局内科室干部）跨条块机会少：政府 3 席 + 系统口 1 席，且系统口
+       * 只给党委／纪委／民代会、同层级——「财政局预算科长直接当法院院长」不现实。 */
+      var slots = [];
+      if (own) slots.push('own');
+      if (innerBorn) {
+        slots.push('gov', 'gov', 'gov', 'party');
+      } else {
+        var q = OF.quota(capN - (own ? 1 : 0), rng);
+        Object.keys(q).forEach(function (cl) {
+          for (var j = 0; j < q[cl]; j++) slots.push(cl);
+        });
+        /* 极端情况（该职级系统口岗位一个都抽不到）至少留一席系统口 */
+        if (slots.length && slots.every(function (x) { return x === 'gov'; })) {
+          slots[slots.length - 1] = 'party';
+        }
+      }
+      /* 政府口候选：6.5 规则①，职级恒为 lv+1。force=必须换辖区（补位去重用） */
+      var govCand = function (attempt, force) {
         var cross = true;
         if (innerBorn && crossLeft <= 0) cross = false;
-        band = cross ? pool[Math.floor(rng.next() * pool.length)] : curBand;
-        if (innerBorn && band !== curBand) crossLeft--;
-        kind = PP.kindAt(band, to);
+        var bd = cross ? pool[Math.floor(rng.next() * pool.length)] : curBand;
+        if (innerBorn && bd !== curBand) crossLeft--;
+        var kd = PP.kindAt(bd, to);
         /* 岗位类型按 6.10 的岗位类型档分配：正职少、副职多。
          * 但一级政府主官（县长/市长/省长/镇长/总理）不能降成副职——副职名号是
          * 副县长，不会顶着「县长」的头衔去坐一个局；此前降级后 atGov 判据失效，
          * 会拼出「××县财政局 · 县长」这种岗位。 */
-        if (kind === 'chief' && !C.GOV_CHIEF.test(PP.titleAt(band, to)) && rng.next() > 0.45) kind = 'deputy';
+        if (kd === 'chief' && !C.GOV_CHIEF.test(PP.titleAt(bd, to)) && rng.next() > 0.45) kd = 'deputy';
         /* 其中一部分是「常务副职」（3.3.7）：只在该层级真设常务时才成立，
          * 县局/市局、乡镇这一类由 PP.candidate 里的 P.execGate 再挡一次。 */
-        if (kind === 'deputy' && PP.canExec && PP.canExec(band, 'gov', to) && rng.next() < 0.30) kind = 'exec';
-        cand = PP.candidate(s, rng, {
-          band: band, lv: to, kind: kind, core: pickCore(rng),
+        if (kd === 'deputy' && PP.canExec && PP.canExec(bd, 'gov', to) && rng.next() < 0.30) kd = 'exec';
+        var cd = PP.candidate(s, rng, {
+          band: bd, lv: to, kind: kd, core: pickCore(rng),
           /* 政府主官必须换辖区，否则会出现三个「县长·同一个县」 */
-          rePlaces: (kind === 'chief') ? true : (i > 12 && rng.next() < 0.6)
+          rePlaces: force ? true : ((kd === 'chief') ? true : (attempt > 12 && rng.next() < 0.6))
         });
-        cand.type = 'promote';
-        list.push(cand);
-        list = dedupe(list);
-        /* 内设出身：同层级候选凑满即停，不硬凑上限 */
-        if (innerBorn && list.length >= 3) break;
-      }
-      /* 补足系统口候选：职级由 P.sysPosts 按建制给出，故恒为 lv+1，符合 6.5 规则① */
-      if (sysN > 0) {
-        var usedK = {};
-        list.forEach(function (c) { usedK[c.band + '|' + (c.org && c.org.top) + '|' + c.title] = 1; });
-        for (i = 0; i < sysN && list.length < capN; i++) {
-          var sc = OF.sysOffer(s, rng, {
-            lv: to, core: pickCore(rng), used: usedK, tag: '跨条块·系统口',
-            sysList: innerBorn ? ['party', 'disc', 'peoplecongress'] : null,
-            band: innerBorn ? curBand : null
-          });
-          if (!sc) break;
-          usedK[sc.band + '|' + (sc.org && sc.org.top) + '|' + sc.title] = 1;
-          sc.type = 'promote';
-          sc.tag = '跨条块·系统口';
-          list.push(sc);
+        cd.type = 'promote';
+        return cd;
+      };
+
+      var usedK = {};
+      list.forEach(function (c) { usedK[c.band + '|' + (c.org && c.org.top) + '|' + c.title] = 1; });
+      slots.forEach(function (cl) {
+        if (cl === 'own') return;                    /* 内部晋升已在 list 首位 */
+        var got = null, guard = 0;
+        while (!got && guard++ < 40) {
+          if (cl === 'gov') {
+            got = govCand(guard);
+          } else {
+            /* 系统口：职级由 P.sysPosts 按建制给出，恒为 lv+1，符合 6.5 规则① */
+            got = OF.sysOffer(s, rng, {
+              lv: to, core: pickCore(rng), used: usedK, cls: cl,
+              band: innerBorn ? curBand : null,
+              sysList: innerBorn ? ['party', 'disc', 'peoplecongress'] : null
+            });
+            if (!got) break;
+          }
+          var k = got.band + '|' + (got.org && got.org.top) + '|' + got.title;
+          if (usedK[k]) { got = null; continue; }
+          usedK[k] = 1;
         }
+        if (!got) return;
+        got.type = 'promote';
+        if (cl !== 'gov') got.tag = '跨条块·系统口';
+        list.push(got);
+      });
+      /* 席位抽不满时用政府口补足：低职级的系统口岗位本就少（县纪委室主任、
+       * 法庭庭长另有建制），按四口配额抽会留空，这时回到政府口补，池子必须满 8 岗。 */
+      for (i = 0; list.length < capN && i < 80; i++) {
+        var gx = govCand(i + 13, true);
+        var kx = gx.band + '|' + (gx.org && gx.org.top) + '|' + gx.title;
+        if (usedK[kx]) continue;
+        usedK[kx] = 1;
+        list.push(gx);
+        list = dedupe(list);
       }
       list = dedupe(list).slice(0, capN);
       if (isColdRevive) list.coldRevive = true;
@@ -298,31 +374,49 @@
         { tag: '转任更重要平台', kind: 'deputy', circle: 0.50, core: 0.70, rePlaces: true },
         { tag: '条块互换', kind: 'deputy', circle: 0.50, core: 0.45, rePlaces: true }
       ];
-      var bandNow = (s.post && s.post.band) || 'county';
-      kinds.forEach(function (k, idx) {
-        if (list.length >= 4) return;
-        /* 重用向要真的换平台：辖区与机关都变，否则就是原地不动 */
-        var b = k.rePlaces ? (PP.bandPool(lv)[idx % PP.bandPool(lv).length]) : bandNow;
-        var key = (KEY_DEPTS[b] || [])[idx % Math.max(1, (KEY_DEPTS[b] || []).length)];
-        cand = PP.candidate(s, rng, {
-          band: b, lv: lv, kind: k.kind, circle: k.circle, core: k.core,
-          dept: k.tag === '转任要害部门' ? key : undefined
-        });
-        cand.type = 'reuse';
-        cand.tag = k.tag;
-        list.push(cand);
+      /* 平级重用池 6 岗（用户 2026-11-08）：6 席**全部**按四口 60/20/8/12 逐席抽。
+       * 抽到政府口的席位轮流套 6.6 的四类重用向（常务副职／进班子／要害部门／上平台／
+       * 条块互换），抽到系统口的就是「转任系统口」——县长转人大主任、副县长转法院院长
+       * 都是常规安排。此前前 4 席先塞政府口、末 2 席才抽四口，政府口实测占到 81%，
+       * 与 60% 差太远。 */
+      var capR = (OF.CAP && OF.CAP.reuse) || 6;
+      var govKinds = kinds;
+      var qR = OF.quota(capR, rng), seqR = [];
+      Object.keys(qR).forEach(function (cl) {
+        for (var j = 0; j < qR[cl]; j++) seqR.push(cl);
       });
-      /* 系统口（委员会／民代会／法检监／纪委）也要能平级转进去：把最后一席
-       * 「条块互换」换成系统口岗位（用户 2026-11-08）。现实里县长转人大主任、
-       * 副县长转法院院长都是常规安排，平级重用池不能只有政府口的局委办。 */
-      if (list.length) {
+      if (seqR.every(function (x) { return x === 'gov'; })) seqR[seqR.length - 1] = 'party';
+      var gIdx = 0, sysR = 0;
+      for (i = 0; i < seqR.length; i++) {
+        var clR = seqR[i];
+        var cR = null;
+        if (clR === 'gov') {
+          var kR = govKinds[gIdx++ % govKinds.length];
+          /* 重用向要真的换平台：辖区与机关都变，否则就是原地不动 */
+          var bR = kR.rePlaces ? (PP.bandPool(lv)[i % PP.bandPool(lv).length]) : bandNow;
+          var keyR = (KEY_DEPTS[bR] || [])[i % Math.max(1, (KEY_DEPTS[bR] || []).length)];
+          cR = PP.candidate(s, rng, {
+            band: bR, lv: lv, kind: kR.kind, circle: kR.circle, core: kR.core,
+            dept: kR.tag === '转任要害部门' ? keyR : undefined
+          });
+          cR.tag = kR.tag;
+        } else {
+          cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng) });
+          if (cR) { cR.tag = '转任系统口'; sysR++; }
+        }
+        if (!cR) continue;
+        cR.type = 'reuse';
+        list.push(cR);
+        list = dedupe(list);
+      }
+      if (!sysR && list.length) {
         var scR = OF.sysOffer(s, rng, { lv: lv });
         if (scR) { scR.type = 'reuse'; scR.tag = '转任系统口'; list[list.length - 1] = scR; }
       }
-      list = dedupe(list).slice(0, 4);
-      /* 6.5 T21：平级重用固定 4 岗。两个「转任要害部门」若抽到同一机关会被去重掉，
-       * 只剩 3 岗，这里补足。 */
-      for (i = 0; list.length < 4 && i < 20; i++) {
+      list = dedupe(list).slice(0, capR);
+      /* 6.5 T21：平级重用固定岗数。两个「转任要害部门」若抽到同一机关会被去重掉，
+       * 会少一岗，这里补足。 */
+      for (i = 0; list.length < capR && i < 20; i++) {
         var bp = PP.bandPool(lv);
         var cT = PP.candidate(s, rng, {
           band: bp[(i + 1) % bp.length], lv: lv, kind: 'deputy',
@@ -351,13 +445,46 @@
       }
     } else if (type === 'rotate') {
       var b3 = (s.post && s.post.band) || 'county';
-      /* 交流轮岗也有跨系统的：现实里党委、人大、法检监与政府部门之间定期互调
-       * （6.7 跨条块交流）。约三成的轮岗落在系统口（用户 2026-11-08）。 */
-      var scT = rng.next() < 0.30 ? OF.sysOffer(s, rng, { lv: lv }) : null;
-      cand = scT || PP.candidate(s, rng, { band: b3, lv: lv, core: 0.45, rePlaces: true });
-      cand.type = 'rotate';
-      cand.tag = scT ? '交流轮岗·系统口' : '交流轮岗';
-      list.push(cand);
+      /* 交流轮岗池 4 岗（用户 2026-11-08）：现实里党委、人大、法检监与政府部门
+       * 之间定期互调（6.7 跨条块交流），故四席都按四口 60/20/8/12 抽；
+       * 一个系统口都没抽到时保底换一席，否则玩家在整局里可能一直轮不到系统口。 */
+      var capT = (OF.CAP && OF.CAP.rotate) || 4, sysT = 0;
+      var qT = OF.quota(capT, rng), seqT = [];
+      Object.keys(qT).forEach(function (cl) {
+        for (var j = 0; j < qT[cl]; j++) seqT.push(cl);
+      });
+      if (seqT.every(function (x) { return x === 'gov'; })) seqT[seqT.length - 1] = 'party';
+      for (i = 0; i < seqT.length; i++) {
+        var clT = seqT[i];
+        var cT3 = null;
+        if (clT === 'gov') {
+          cT3 = PP.candidate(s, rng, { band: b3, lv: lv, core: 0.45, rePlaces: true });
+          cT3.type = 'rotate';
+          cT3.tag = '交流轮岗';
+        } else {
+          cT3 = OF.sysOffer(s, rng, { lv: lv, cls: clT, core: pickCore(rng) });
+          if (cT3) {
+            cT3.type = 'rotate';
+            cT3.tag = '交流轮岗·系统口';
+            sysT++;
+          }
+        }
+        if (!cT3) continue;
+        list.push(cT3);
+        list = dedupe(list);
+      }
+      /* 撞车（同层级同机关同职务）被去重掉时用政府口补足 4 岗 */
+      for (i = 0; list.length < capT && i < 40; i++) {
+        var cTf = PP.candidate(s, rng, { band: b3, lv: lv, core: 0.45, rePlaces: true });
+        cTf.type = 'rotate';
+        cTf.tag = '交流轮岗';
+        list.push(cTf);
+        list = dedupe(list);
+      }
+      if (!sysT && list.length) {
+        var scT = OF.sysOffer(s, rng, { lv: lv });
+        if (scT) { scT.type = 'rotate'; scT.tag = '交流轮岗·系统口'; list[list.length - 1] = scT; }
+      }
     } else if (type === 'demote') {
       var dl = Math.max(0, lv - 1);
       var b4 = PP.bandPool(dl)[Math.floor(rng.next() * PP.bandPool(dl).length)];
