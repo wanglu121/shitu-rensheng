@@ -52,6 +52,13 @@
     s.monthEvents = null;
     s.pool = null;
     s.evSkip = {};
+    /* 老档补齐（2026-11-08）：廉洁度是新属性，旧存档没有这一项；
+     * 直接给初值而不是 0，否则读档即「廉洁归零 → 审查风险基线拉满」 */
+    if (s.attrs && typeof s.attrs.clean !== 'number') {
+      s.attrs.clean = (ST.cfg.effect && ST.cfg.effect.clean.init) || 78;
+    }
+    if (!s.skipLedger) s.skipLedger = {};
+    if (!s.panelY0) s.panelY0 = null;
     if (ST.svc.postpath && ST.svc.postpath.refresh) ST.svc.postpath.refresh(s, false);
     /* 读档后必须当场重建当月事件与事件池。
      * 准备阶段故意清空 monthEvents/pool（不落盘、很轻），但此前只在下个月

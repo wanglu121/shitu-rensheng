@@ -220,7 +220,39 @@
     if (ST.svc.project && ST.svc.project.monthFinance) ST.svc.project.monthFinance(s);
 
     // [M2] 月初：补投放事件、插入项目链节点
-    // [M1] 月初：属性月度回归、绩效累计
+
+    /* [M1] 月初：属性月度回归（原规划里写着、此前一直未实现）。
+     * 少了它，1908 件 × 每件 ±1~3 点，三十个月就把 rep/sub/net 顶到 100，
+     * 之后所有选择在数值上都不再有意义 —— 这是「选什么都没差别」的底层原因。
+     * 口径：每月向中性值 50 回归 2%。官场记忆短，关系冷一阵会缓、旧事会被
+     * 新事盖住；但持续投入仍能维持高位，所以不会把玩家的努力抹平。
+     * 这一环和 apply.delta 的边际递减是一组：回归负责「冷下来」，
+     * 衰减负责「涨不上去」，两者合起来才让不同打法停在不同的画像上。 */
+    if (s.attrs) {
+      ['rep', 'sub', 'net'].forEach(function (k) {
+        var v = s.attrs[k];
+        if (typeof v !== 'number') return;
+        s.attrs[k] = Math.round((v + (50 - v) * 0.02) * 10) / 10;
+      });
+    }
+    /* 廉洁（2026-11-08）：慢变量，向「人脉决定的基线」回归。
+     * 人脉越广，饭局、请托、代收的场合越多，廉洁越守不住 —— 这就是人脉的代价。
+     * 画像是：人脉满格者廉洁天花板约 55，人脉一般者约 80。
+     * 与 apply.delta 的边际递减配成一组，避免把人一路推到 0 或 100。 */
+    if (s.attrs && ST.cfg.effect && ST.cfg.effect.clean) {
+      var CK = ST.cfg.effect.clean;
+      var cBase = CK.netBase - Math.max(0, (s.attrs.net || 0) - CK.netFrom) * CK.netDrag;
+      var cv = typeof s.attrs.clean === 'number' ? s.attrs.clean : CK.init;
+      s.attrs.clean = Math.round((cv + (cBase - cv) * CK.pull) * 10) / 10;
+      /* 廉洁 → 审查风险基线（只抬不压）：干净的人不会被日常审查盯上，
+       * 不干净的人身上挂着一笔「迟早要算」的账。单月步进有上限，
+       * 不让人一夜之间从清白掉进立案线。 */
+      var rBase = Math.max(0, CK.riskFrom - s.attrs.clean) * CK.riskCoef;
+      if (rBase > (s.reviewRisk || 0)) {
+        var step = Math.min(CK.riskStep, (rBase - (s.reviewRisk || 0)) * CK.riskPull);
+        if (step > 0) s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + Math.round(step * 10) / 10);
+      }
+    }
 
     /* 每月发薪（4.3）*/
     if (ST.svc.salary && !s.over) ST.svc.salary.payMonth(s);
@@ -257,7 +289,14 @@
     }
 
     /* [M2] 新月份：重新投放 6 件事 */
-    if (!s.over) refreshEvents(s);
+    if (!s.over) {
+      refreshEvents(s);
+      /* 上月积压的代价在这时产生（generate.settleSkips 写入），收进月报 */
+      if (s._lastSkipLog && s._lastSkipLog.length) {
+        log = log.concat(s._lastSkipLog);
+        s._lastSkipLog = null;
+      }
+    }
 
     return { state: s, log: log, yearEnd: ye, over: s.over };
   };
@@ -307,6 +346,56 @@
     if (r < 0.88) return 0.45;
     return 0.20;
   }
+
+  /* ============ 年度治理成效：把一年的面板账折成政绩（2026-11-08）============
+   * 用户口径：面板指标（GDP/财政收入/环境/债务）必须影响走势，不能只是看板。
+   * 折成「政绩」而不是直接加绩效，理由是：政绩就是「发展成果」这个属性本身，
+   * 而它在晋升评分里权重最高（处级以上 0.30~0.34）——链条刚好接得上。
+   * 一件公文不产生政绩（DAILY_POL=0），但一年的账要算。
+   * 基准口径（2026-11-08 按实机数据重标）：GDP 年增 0.6%、财政 0.5%、债务 1.2%
+   * 视为「过得去」，超基准加分、低于基准扣分；环境按指数点直接算（每年 0.5 点算满分）。
+   * 标定依据：_dev/effectdiag.js 实测四档打法的年化增速 —— 较真 +0.8%、圆融 +0.4%、
+   * 糊弄 −2.4%，基线取在圆融与较真之间，于是「办得实」才拿得到正分。
+   * 政绩单位约本级 Bz 的 1.5%：治理得满分一年约 2% Bz，十年两成，与一条项目链相当。 */
+  E.panelYear = function (s, log) {
+    var P = s.panels || {}, B = s.panelY0;
+    var keys = ['gdp', 'budget', 'env', 'debt'];
+    var snap = function () {
+      var o = {};
+      keys.forEach(function (k) { if (typeof P[k] === 'number') o[k] = P[k]; });
+      return o;
+    };
+    /* 首年只落基线，不出结果（否则开局那一年凭空算出一笔政绩） */
+    if (!B || typeof B.gdp !== 'number' || !B.gdp) { s.panelY0 = snap(); return null; }
+    var rel = function (a, b) { return (b > 0 && typeof a === 'number') ? (a - b) / b : 0; };
+    var gdpG = rel(P.gdp, B.gdp), finG = rel(P.budget, B.budget);
+    var envD = (typeof P.env === 'number' && typeof B.env === 'number') ? P.env - B.env : 0;
+    var debtG = rel(P.debt, B.debt);
+    var CL = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
+    var score =
+        1.00 * CL((gdpG - 0.006) / 0.020, -1.5, 1.5)
+      + 0.60 * CL((finG - 0.005) / 0.020, -1.5, 1.5)
+      + 0.50 * CL(envD / 0.50, -1.5, 1.5)
+      + 0.40 * CL((0.012 - debtG) / 0.030, -1.5, 1.5);
+
+    /* 政绩单位 ≈ 本级 Bz 的 1.5%：满分一年约 1.5×2.25×1.5% ≈ 5% Bz，
+     * 十年治理得好约三成 Bz，和一条项目链的分量相当，不至于盖过具体做事。 */
+    var bzTab = (ST.cfg.score && ST.cfg.score.bz) || [];
+    var idx = s.lv <= 1 ? 0 : (s.lv <= 3 ? 1 : (s.lv <= 5 ? 2 : (s.lv <= 7 ? 3 : (s.lv <= 9 ? 4 : 5))));
+    var bz = (bzTab[idx] && bzTab[idx].bz) || 200;
+    var add = Math.round(score * bz * 0.015 * 10) / 10;
+    if (add) {
+      ST.model.addPol(s, add, '年度治理成效');
+      if (Math.abs(add) >= 0.5 && log) {
+        var pct = function (v) { return (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%'; };
+        log.push('年度治理成效：GDP ' + pct(gdpG) + '、财政 ' + pct(finG) +
+          '、环境 ' + (envD >= 0 ? '+' : '') + envD.toFixed(1) +
+          '、债务 ' + pct(debtG) + ' → 政绩 ' + (add > 0 ? '+' : '') + add);
+      }
+    }
+    s.panelY0 = snap();
+    return { score: Math.round(score * 100) / 100, pol: add, gdpG: gdpG, finG: finG, envD: envD, debtG: debtG };
+  };
 
   /* 围猎挂账（m15065）：先收后退/小额多次/代收挂靠/违规请托这类中间态
    * 当场只留痕；每年年末扫一次台账，年限越久越容易被翻出来，六年未爆视为平息。 */
@@ -408,6 +497,10 @@
      * 当场不爆、由这里一年一扫，年限越久越容易被翻出来。 */
     E.trapScan(s, log);
 
+    /* 年度治理成效 → 政绩（2026-11-08）：把面板账折成发展成果，
+     * 放在人事窗口之前，今年的账今年算。 */
+    E.panelYear(s, log);
+
     /* ④ 上级发起人事窗口（1 月窗，用户 m15059；7 月窗在 nextMonth 里跑）：
      *    只按公式出结果、不做考察过程——晋升考察 / 平级重用 / 平级轮岗。
      *    与玩家自主申请（app.js openPromote）并行存在；不受「一年一请」的限制。 */
@@ -462,7 +555,9 @@
     } else {
       var _R = cfg().ranks.byLv(s.lv + 1);
       log.push('上级发起考核：综合评价 S=' + pr.info.S.toFixed(2) + '，' +
-        _R.name + '晋升机会 p=' + (pr.info.p * 100).toFixed(0) + '%');
+        _R.name + '晋升机会 p=' + (pr.info.p * 100).toFixed(0) + '%' +
+        (pr.info.netBoost && pr.info.netBoost !== 1
+          ? '（人脉 ' + Math.round(s.attrs.net) + ' → 过会系数 ×' + pr.info.netBoost.toFixed(2) + '）' : ''));
       if (promoted) log.push('考核通过，予以提拔：晋升' + _R.name + '——待择岗');
       else log.push('考核未通过（未获提拔）');
     }

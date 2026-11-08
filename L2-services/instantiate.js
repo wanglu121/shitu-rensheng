@@ -337,22 +337,32 @@
     var cd = tpl && tpl.chainDelta && tpl.chainDelta[tier];
     if (cd) {
       var kk = size;
+      var SEc = ST.cfg.settle, Ac = SEc.attrDelta[tier] || SEc.attrDelta.pass;
       var dc = {
         rep: (cd.rep || 0) * kk, sub: (cd.sub || 0) * kk, net: (cd.net || 0) * kk,
+        /* 链环一样要过廉洁：项目上的「签字放行」比日常公文重得多 */
+        clean: (typeof Ac.clean === 'number' ? Ac.clean : 0) * kk,
         health: -Math.abs((cd.health || 0) * kk),
         pol: (cd.pol || 0) * size,          /* 链环是正事，不乘日常折算 */
         risk: cd.risk || 0
       };
       if (cd.pan) dc.pan = cd.pan;
+      /* 链环若没写专属面板Δ，仍按条线取向走通用档位面板 */
+      var EFc = ST.cfg.effect;
+      if (!cd.pan && EFc && EFc.clusterPanel) {
+        dc.panW = EFc.clusterPanel[(tpl && tpl.cluster) || ''] || (EFc.clusterDefault || null);
+        dc.panSize = size;
+      }
       /* 行为性质（m17568）：链环事件同样标 nature */
       if (mods && mods.corrupt) dc.nature = 'integrity';
       else if (mods && mods.overreach) dc.nature = 'style';
       else dc.nature = 'duty';
       if (mods && mods.overreach) { dc.risk += 5; if (dc.pol > -1) dc.pol = -1; }
+      if (mods && mods.corrupt && EFc && EFc.clean) dc.clean += EFc.clean.corruptHit;
       var Gc = (ST.cfg.settle && ST.cfg.settle.guard) || {};
       var atc = s.attrs || {};
       if (atc.health + dc.health < (Gc.healthMin || 10)) dc.health = (Gc.healthMin || 10) - atc.health;
-      ['rep', 'sub', 'net'].forEach(function (k2) {
+      ['rep', 'sub', 'net', 'clean'].forEach(function (k2) {
         if (atc[k2] + dc[k2] < (Gc.attrMin || 5)) dc[k2] = (Gc.attrMin || 5) - atc[k2];
         dc[k2] = Math.round(dc[k2] * 10) / 10;
       });
@@ -365,10 +375,36 @@
     d.rep = A.rep * k;
     d.sub = A.sub * k;
     d.net = A.net * k;
+    d.clean = (typeof A.clean === 'number' ? A.clean : 0) * k;
     d.health = -Math.abs(A.health * k);
+
+    /* ---- 来源加成（2026-11-08）：同样的档位，办不同来源的事代价不同 ----
+     * 「上级交办办漂亮了涨人脉、本线较真先得罪下属、民生办实了涨口碑」，
+     * 这一层让卡片上的来源标签不只是装饰，而是玩家可以据以判断的量。 */
+    var EF = ST.cfg.effect;
+    var SB = EF && EF.srcAttr && tpl && EF.srcAttr[tpl.source];
+    if (SB && SB[tier]) {
+      Object.keys(SB[tier]).forEach(function (kk) {
+        if (typeof d[kk] !== 'number') d[kk] = 0;
+        d[kk] += SB[tier][kk] * k;
+      });
+    }
+
+    /* ---- 条线面板取向（2026-11-08）：不同条线推不同的指标 ----
+     * 招商推 GDP 与财政、农水改环境、交通抬债务；办得越实，方向越明显。
+     * apply.delta 会用 d.panW 乘 panelDelta，乘 size 放大/缩小。 */
+    var CP = EF && EF.clusterPanel;
+    if (CP) {
+      d.panW = CP[(tpl && tpl.cluster) || ''] || (EF.clusterDefault || null);
+      d.panSize = size;
+    }
+
     /* 政绩不乘 panelCoef（见 b25）；日常事件再乘折算系数 */
     d.pol = A.pol * size * (tpl && tpl.polFull ? 1 : I.DAILY_POL);
     d.risk = A.risk * Math.max(0.6, size);
+    /* 事件规模随 Δ 一起下传：绩效记账要按规模加权（办要事 ≠ 办杂事），
+     * 否则「6 件挑 3 件」在数值上毫无差别。apply.delta 会读 d.size。 */
+    d.size = size;
 
     /* 行为性质标记（m17568 定档算式）：涉腐→廉政类、越权→作风类、常规事件风险→勤职类 */
     if (mods && mods.corrupt) d.nature = 'integrity';
@@ -380,6 +416,8 @@
     if (mods && mods.corrupt) {
       d.net += 2;
       d.risk += 12;
+      /* 收下就是收下：廉洁直接掉，不乘 k（这一档与「办事方式」无关，是底线问题） */
+      if (EF && EF.clean) d.clean += EF.clean.corruptHit;
       /* 3.1 / 3.5.2：接了这一档，钱就留在手里（金额按职级与事件大小给） */
       if (ST.svc.asset && ST.svc.asset.corruptWan) d.illegal = ST.svc.asset.corruptWan(s, size);
     }
@@ -389,6 +427,7 @@
       var lg = mods.ledger;
       if (mods.corrupt) d.risk -= 12 - (typeof lg.riskNow === 'number' ? lg.riskNow : 3);
       else d.risk += (typeof lg.riskNow === 'number' ? lg.riskNow : 2);
+      if (EF && EF.clean) d.clean += EF.clean.ledgerHit;
       d.ledger = { kind: lg.kind || 'hidden', coef: typeof lg.coef === 'number' ? lg.coef : 1, note: lg.note || '' };
     }
 
@@ -401,15 +440,16 @@
     d.rep = capOf('rep', d.rep);
     d.sub = capOf('sub', d.sub);
     d.net = capOf('net', d.net);
+    d.clean = capOf('clean', d.clean);
     d.health = Math.max(-(typeof CAP.health === 'number' ? CAP.health : 3), Math.min(0, d.health));
     var G = SE.guard || {};
     var attrs = s.attrs || {};
     if (attrs.health + d.health < (G.healthMin || 10)) d.health = (G.healthMin || 10) - attrs.health;
-    ['rep', 'sub', 'net'].forEach(function (kk) {
+    ['rep', 'sub', 'net', 'clean'].forEach(function (kk) {
       if (attrs[kk] + d[kk] < (G.attrMin || 5)) d[kk] = (G.attrMin || 5) - attrs[kk];
     });
     /* 收敛小数，避免 1.7999999 这种 */
-    ['rep', 'sub', 'net', 'health'].forEach(function (kk) {
+    ['rep', 'sub', 'net', 'clean', 'health'].forEach(function (kk) {
       d[kk] = Math.round(d[kk] * 10) / 10;
     });
     /* 内务事件：不产生政绩，面板也只在 apply 里按 15% 计 */

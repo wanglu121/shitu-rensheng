@@ -198,6 +198,13 @@
     var band = risk >= 95 ? 3 : (risk >= 85 ? 2 : (risk >= 75 ? 1 : 0));
     /* 领导线同一行为较非领导线上浮一档（5.2 lines.leadership.uplift）*/
     if (isLeader) band = Math.min(3, band + (L && L.uplift ? L.uplift : 1));
+    /* 廉洁过低再上浮一档（2026-11-08）：同样一笔线索，干净的人叫「工作失误」，
+     * 不干净的人叫「顶风违纪」。这是「人脉广、场合多」的第二重代价 ——
+     * 出事的时候，没有人替你说话。 */
+    var CK = ST.cfg.effect && ST.cfg.effect.clean;
+    if (CK && typeof s.attrs.clean === 'number' && s.attrs.clean < CK.bandAt) {
+      band = Math.min(3, band + 1);
+    }
     var nature = PUN.dominantNature(s);
     var row = null;
     var rows = P.gradeMatrix || [];

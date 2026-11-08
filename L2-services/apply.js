@@ -28,11 +28,19 @@
     var guard = (ST.cfg.settle && ST.cfg.settle.guard) || { healthMin: 10, attrMin: 5, attrMax: 100 };
     s._flash = s._flash || { attr: {}, panel: {} };
 
-    /* ---- 属性 ---- */
-    ['rep', 'sub', 'net'].forEach(function (k) {
+    /* ---- 属性 ----
+     * 边际递减（2026-11-08）：正向增量 × (1 − 当前值/100)，负向 × (当前值/100)，下限 15%。
+     * 含义是「越高越难涨、越低越跌不动」，让长期流量停在不同位置，而不是一起撞天花板。
+     * 少了这一步，一局 1908 件事件足以把口碑从 50 推到 100 再推无可推，
+     * 之后所有选择在数值上都一样 —— 这是「选什么都没感觉」的底层原因之一。
+     * 与 engine.nextMonth 的 2% 回归配成一组：回归负责「冷下来」，衰减负责「涨不上去」。 */
+    ['rep', 'sub', 'net', 'clean'].forEach(function (k) {
       if (typeof d[k] !== 'number') return;
       var lim = typeof cap[k] === 'number' ? cap[k] : 5;
       var v = Math.max(-lim, Math.min(lim, d[k]));
+      var cur = typeof s.attrs[k] === 'number' ? s.attrs[k] : 50;
+      if (v > 0) v *= Math.max(0, 1 - cur / 100);
+      else if (v < 0) v *= Math.max(0.15, cur / 100);
       M.addAttr(s, k, v);
       if (v) s._flash.attr[k] = v > 0 ? 1 : -1;
     });
@@ -42,7 +50,7 @@
       s._flash.attr.health = -1;
     }
     /* 保护线兜底（属性变动原则：不能让一件事直接把人打没） */
-    ['rep', 'sub', 'net'].forEach(function (k) {
+    ['rep', 'sub', 'net', 'clean'].forEach(function (k) {
       if (s.attrs[k] < guard.attrMin) s.attrs[k] = guard.attrMin;
       if (s.attrs[k] > guard.attrMax) s.attrs[k] = guard.attrMax;
     });
@@ -110,6 +118,8 @@
     if (pd) {
       var P = (ST.cfg.panel && ST.cfg.panel.panels) || [];
       var unitMap = (ST.cfg.settle && ST.cfg.settle.panelUnit) || {};
+      var panW = d.panW || null;          /* 条线取向：cluster → 各面板的倍率 */
+      var panSz = (typeof d.panSize === 'number') ? d.panSize : 1;
       Object.keys(pd).forEach(function (k0) {
         var k = ALIAS[k0] || k0;
         if (typeof s.panels[k] !== 'number') return;
@@ -117,6 +127,10 @@
         for (var i = 0; i < P.length; i++) if (P[i].key === k) { def = P[i]; break; }
         /* 量纲按 settle 的字段名（k0，如 fin）查，不能按面板键（budget）查 */
         var dv = unitMap[k0] === 'permille' ? s.panels[k] * pd[k0] / 1000 : pd[k0];
+        /* 条线取向 × 事件规模（2026-11-08）：招商的 2 亿项目与科室的一纸报表
+         * 对同一格面板的影响不该一样；这两层乘子就是「区分度」本身。 */
+        if (panW && typeof panW[k0] === 'number') dv *= panW[k0];
+        if (typeof d.panSize === 'number') dv *= panSz;
         /* 内务对面板的影响只有 15%：一场会的纪要对 GDP 本就不该有国民账户级的影响 */
         if (d.internal) dv *= 0.15;
         var v = s.panels[k] + dv;
@@ -127,8 +141,8 @@
       });
     }
 
-    /* ---- 绩效（一件记一次档位分） ---- */
-    if (tier && ST.svc.perf && ST.svc.perf.addTier) ST.svc.perf.addTier(s, tier);
+    /* ---- 绩效（一件记一次档位分，按事件规模加权） ---- */
+    if (tier && ST.svc.perf && ST.svc.perf.addTier) ST.svc.perf.addTier(s, tier, d.size);
   };
 
   /* 清闪标（视图渲染完调一次） */

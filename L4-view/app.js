@@ -28,6 +28,9 @@
     toast.unshift(txt);
     if (toast.length > 3) toast.pop();
   }
+  /* 对外暴露：事件层办完一件事后要把「这一下到底动了什么」回执给玩家，
+   * 否则面板涨跌只体现为一次闪烁，玩家学不会「哪种做法伤哪一项」。 */
+  V.toast = pushLog;
 
   /* ---------------- 数据小工具 ---------------- */
   function rankName(lv) {
@@ -449,7 +452,8 @@
   function attrCard() {
     var pf0 = ST.svc.perf ? ST.svc.perf.yearScore(S) : { score: 0, band: 'pass' };
     var summary = '绩效 ' + pf0.score + ' · 健康 ' + Math.round(S.attrs.health) +
-      ' · 口碑 ' + Math.round(S.attrs.rep) + ' · 政绩 ' + Math.round(ST.model.polTotal(S));
+      ' · 口碑 ' + Math.round(S.attrs.rep) + ' · 廉洁 ' + Math.round(S.attrs.clean) +
+      ' · 政绩 ' + Math.round(ST.model.polTotal(S));
     var card = foldCard('自身状态', summary);
 
     /* 当年绩效（4.1 用户口径 m01617）：办一件事记一次档位分，年度取平均 */
@@ -470,8 +474,9 @@
       var v = S.attrs[a.key] || 0;
       var denom = a.max >= 1000 ? 200 : 100;      // 政绩是累计值，进度条按 200 做刻度
       var fl2 = (S._flash && S._flash.attr && S._flash.attr[a.key]) || 0;
-      card.appendChild(statRow(a.name, String(Math.round(v)), v / denom,
-        a.key === 'health' ? 'c-red' : a.key === 'pol' ? 'c-gold' : 'c-blue', null, fl2));
+      var cls = a.key === 'health' ? 'c-red' : a.key === 'pol' ? 'c-gold'
+        : a.key === 'clean' ? 'c-gold' : 'c-blue';
+      card.appendChild(statRow(a.name, String(Math.round(v)), v / denom, cls, null, fl2));
     });
 
     /* 薪酬与处分状态（4.3 / 5.1）*/
@@ -532,7 +537,8 @@
       '在职 ' + S.date.y + ' 年 · ' + S.age + ' 岁',
       '政绩累计：' + ST.model.polTotal(S),
       '口碑 ' + Math.round(S.attrs.rep) + ' · 僚属 ' + Math.round(S.attrs.sub) +
-        ' · 人脉 ' + Math.round(S.attrs.net) + ' · 健康 ' + Math.round(S.attrs.health)
+        ' · 人脉 ' + Math.round(S.attrs.net) + ' · 廉洁 ' + Math.round(S.attrs.clean) +
+        ' · 健康 ' + Math.round(S.attrs.health)
     ];
     lines.forEach(function (t) {
       card.appendChild(h('div', 'muted', t));
@@ -1718,25 +1724,27 @@
     window.scrollTo(0, 0);
   }
 
-  /* 首屏指标条：把家底压成一行，让身份 + 任期 + 本月事件 + 四项属性能同屏看全。
-   * 桌面不显示（左栏有完整面板）。 */
+  /* 首屏指标条：把家底压成一行，让身份 + 任期 + 本月事件 + 六项属性能同屏看全。
+   * 桌面不显示（左栏有完整面板）。
+   * 2026-11-08：加入「人脉」「廉洁」——用户口径是首屏必须把核心要素展示清楚，
+   * 而人脉与廉洁恰恰是这一版新增了后果的两项，藏起来等于没做。 */
   function statStrip() {
     var b = h('div', 'strip');
     var cells = [
       { k: '政绩', v: ST.model.polTotal(S), c: 'gold' },
       { k: '口碑', v: Math.round(S.attrs.rep), c: 'red' },
       { k: '僚属', v: Math.round(S.attrs.sub), c: 'blue' },
+      { k: '人脉', v: Math.round(S.attrs.net), c: 'blue' },
+      { k: '廉洁', v: Math.round(S.attrs.clean), c: (S.attrs.clean < 50 ? 'red' : 'gold') },
       { k: '健康', v: Math.round(S.attrs.health), c: (S.attrs.health < 40 ? 'red' : 'green') }
     ];
     cells.forEach(function (c) {
       var cell = h('div', 'st-cell c-' + c.c);
       cell.appendChild(h('span', 'st-k', c.k));
       cell.appendChild(h('b', 'st-v', String(c.v)));
+      if (c.k === '廉洁' || c.k === '人脉') cell.title = c.k + ' ' + c.v;
       b.appendChild(cell);
     });
-    var more = h('button', 'st-more', '处境 ›');
-    more.addEventListener('click', function () { setTab('desk'); });
-    b.appendChild(more);
     return b;
   }
 

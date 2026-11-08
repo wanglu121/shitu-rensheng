@@ -24,22 +24,36 @@
   var TIERS = ['poor', 'pass', 'good', 'great'];
   var NAME = { poor: '差', pass: '合格', good: '良好', great: '优秀' };
 
-  /* 四档基线向量（S=1.0）。T10 列：政绩/口碑/僚属/健康耗损取区间中点；
-   * 政绩：差 −3~0→−1.5、合格 0~+2→+1、良好 +4~6→+5、优秀 +8~12→+10；
-   * 口碑：差 −3~−5→−4、良好 +1~3→+2、优秀 +3~5→+4；
-   * 僚属：差 −2~−4→−3、良好 +1~2→+1.5、优秀 +2~4→+3；
-   * 健康耗损：差 2~4→3、合格/良好 0~1→0.5、优秀 1~2→1.5。 */
+  /* 四档向量（S=1.0）。2026-11-08 重做：原表四档全部单调向好，great 每一项都是正数，
+   * 等于「闭眼选第一个」——玩家不必读选项文本，也就没有取舍（用户反馈「6 选 3 体验很差」）。
+   * 现按「怎么办」重新定义，四档互斥：
+   *
+   *   great 较真办实  → 口碑涨，但得罪僚属与同僚（sub/net 为负）、最耗健康
+   *   good  务实办成  → 各项小幅正向，无功无过，中庸
+   *   pass  按惯例办  → 谁都不得罪（sub/net 最高），口碑几乎不涨，最省力
+   *   poor  糊弄过去  → 省力、不得罪人，但口碑崩，且留下恶化隐患（走已有 derive 机制）
+   *
+   * 量级说明：一局最多 1908 件（636 月 × 3）。若单次 ±3，30 个月就顶到 100，
+   * 之后所有选择在数值上都不再有意义。故单次压到 ±1.2 以内，
+   * 配合 engine.nextMonth 的 7%/月 向 50 回归，形成稳定画像而非撞天花板。
+   * 稳态推算（每月 3 件）：全 great → 口碑 84 / 僚属 35 / 人脉 37；
+   *                        全 pass  → 口碑 54 / 僚属 71 / 人脉 69；
+   *                        全 poor  → 口碑触底 5，僚属人脉回中。
+   * 三条路都拿不到满分，混合着走才凑得齐晋升分（score.js T36 权重）。 */
   var ATTR = {
     /* risk ＝「审查风险」是违纪线索的累积，只有办砸/越权/涉腐才涨；
      * 合格与良好都不该往上涨 —— 旧值 pass/good 各 +3/+2，一年 36 件就是 +100，
      * 任何人都会被「自己正常干活」推进审查，这是错的（已修）。 */
-    /* ⚠ poor 的 risk 从 12 改为 0：办砸是「没干好」，不是「违纪线索」。
-     * 原来一年 36 件里只要有几件办砸，一年就能攒满 100 → 年年被审查 → 记大过 → 撤职，
-     * 结果「随机选」的玩家活不过 7 年。审查风险只该由越权（overreach）与涉腐（corrupt）提供。 */
-    poor:  { pol: -1.5, rep: -4, sub: -3,  net: -1, health: 3,   risk: 0, pub: 10 },  // ⚠待定：net/pub 无量纲出处
-    pass:  { pol: 1,    rep: 0,  sub: 0,   net: 0,  health: 0.5, risk: 0,  pub: 0 },
-    good:  { pol: 5,    rep: 2,  sub: 1.5, net: 1,  health: 0.5, risk: 0,  pub: 0 },
-    great: { pol: 10,   rep: 4,  sub: 3,   net: 3,  health: 1.5, risk: -2, pub: -4 }
+    /* poor 的 risk 保持 0：办砸是「没干好」，不是「违纪线索」。
+     * 原来一年 36 件里只要有几件办砸就能攒满 100 → 年年被审查 → 记大过 → 撤职，
+     * 结果「随机选」的玩家活不过 7 年。审查风险只该由越权与涉腐提供。 */
+    /* clean ＝「廉洁」的方向（2026-11-08 新增）：较真＝不给人情，最干净；
+     * 糊弄＝签字放行、熟人默契，最伤廉洁。它和 rep 不是一回事，
+     * 一个「人缘极好、口碑平平」的圆融型干部，廉洁恰恰是慢慢漏的那一项。 */
+    poor:  { pol: -2.0, rep: -3.0, sub: 0,     net: 0,     clean: -1.00, health: 0.3, risk: 0,  pub: 8 },
+    pass:  { pol: 1.0,  rep: 0.2,  sub: 1.5,   net: 1.2,   clean: -0.35, health: 0.4, risk: 0,  pub: 0 },
+    good:  { pol: 5.0,  rep: 0.8,  sub: -0.3,  net: -0.2,  clean: 0.15,  health: 1.0, risk: 0,  pub: 0 },
+    great: { pol: 10,   rep: 6.0,  sub: -2.2,  net: -1.8,  clean: 0.45,  health: 1.8, risk: -1, pub: -4 }
   };
 
   /* 四档对四面板的默认Δ。3.4.5 的方向按事件类型给定（招商/救助/环保/债务…各异），
@@ -50,14 +64,19 @@
    *   收入从 21 亿推到 747 亿。现改为：
    *     · gdp / fin / debt —— 单位是「千分比（‰）× 当前值」，即 dv = 当前值 × v/1000
    *     · env —— 单位是「指数点」，绝对值（环境指数 0~100，本来就是对数式的刻度）
-   *   校准依据：一局 38 年约 1300 件事，全程优秀 → gdp/fin ≈ e^(0.0006×1300)≈2.2 倍，
-   *   与「一个县的 GDP 二十几年翻一番」相符。 */
+   *   校准依据见下方 2026-11-08 二次校准（旧值已不足以让面板产生可见变化）。 */
+  /* 2026-11-08 二次校准：原值（全程优秀 gdp ≈ 2.2 倍/38 年）在实机上几乎看不到变化，
+   * 面板沦为看板。现按「一条线办得实，三十年约翻三倍」重标：
+   *   great 的 gdp 0.6‰→2.1‰，再乘条线取向（0.1~1.8）与事件规模，
+   *   36 件/年 → 3%~8%/年，三十年 2.5~9 倍，与一个县的真实轨迹同量级。 */
   var PANEL = {
     /* env 是 0~100 的指数，量级要小得多：全程优秀也只涨十来点，全程敷衍才掉十几点 */
-    poor:  { gdp: -0.60, fin: -0.80, env: -0.02, debt: 0.40 },  // 差档：经济负增长、财政缩水、债务抬高
-    pass:  { gdp:  0.10, fin:  0.05, env:  0.000, debt: 0.05 },
-    good:  { gdp:  0.35, fin:  0.30, env:  0.004, debt: 0.02 },
-    great: { gdp:  0.60, fin:  0.55, env:  0.008, debt: 0.00 }
+    poor:  { gdp: -2.10, fin: -2.80, env: -0.050, debt: 1.40 },  // 差档：经济负增长、财政缩水、债务抬高
+    pass:  { gdp:  0.35, fin:  0.18, env:  0.000, debt: 0.08 },
+    good:  { gdp:  1.20, fin:  1.05, env:  0.010, debt: 0.12 },
+    /* great 的 debt 不再是 0：办得实也得上项目、也得举债，只是举得比办砸的少。
+     * 这一格是「发展与债务」取舍的落点 —— 城建/交通（×1.5/×1.8）比农水（×0.5）贵得多。 */
+    great: { gdp:  2.10, fin:  1.90, env:  0.020, debt: 0.20 }
   };
   /* 各字段的量纲（applyDelta 按这个分流） */
   var PANEL_UNIT = { gdp: 'permille', fin: 'permille', env: 'point', debt: 'permille' };
@@ -85,6 +104,10 @@
       subSpecial: 8,
       net: 3,           // ④人脉单次 ±3（特殊 ±5）
       netSpecial: 5,
+      /* 廉洁单次上限 12：日常四档的增量只有 ±1 量级（×k 后更小），这个上限只是兜底；
+       * 真正的用途是「涉腐档要能一次掉出看得见的幅度」（effect.clean.corruptHit = −9）。
+       * 若按 5 设，收一次钱只掉 3 点，廉洁就永远不会因为「伸手」而真正恶化。 */
+      clean: 12,
       pol: null,        // ⑥政绩不受此项约束（null＝不限制）
       asset: null,      // ⑤资产按 S 与实际金额结算，不设等额上限
       risk: null,       // ⑤审查风险同上
@@ -98,7 +121,7 @@
   /* ---------------- 自检 ---------------- */
   ST.cfg._check.settle = function () {
     var U = ST.cfg.util, e = [], S = ST.cfg.settle, i, k, t, cap = S.attrCap;
-    var ATTR_FIELDS = ['pol', 'rep', 'sub', 'net', 'health', 'risk', 'pub'];
+    var ATTR_FIELDS = ['pol', 'rep', 'sub', 'net', 'clean', 'health', 'risk', 'pub'];
     var PANEL_FIELDS = ['gdp', 'fin', 'env', 'debt'];
 
     e = e.concat(U.len(S.tiers, 4, '四档列表'));
@@ -121,13 +144,43 @@
       }
     }
 
-    /* 健康耗损只增不减：四档 health 必须 ≥0；差档耗损应为最高档 */
+    /* 健康耗损只增不减：四档 health 必须 ≥0 */
     for (i = 0; i < TIERS.length; i++) {
       var h = S.attrDelta[TIERS[i]] && S.attrDelta[TIERS[i]].health;
       if (typeof h === 'number' && h < 0) e.push('attrDelta.' + TIERS[i] + '.health 为负，健康耗损不得为负');
     }
-    if (S.attrDelta.poor && S.attrDelta.great && S.attrDelta.poor.health < S.attrDelta.great.health) {
-      e.push('差档健康耗损应不低于优秀档');
+    /* 耗损应随「投入程度」递增：敷衍最省力，较真最累（2026-11-08 改；
+     * 原断言是「差档耗损最高」，那是把办砸等同于最辛苦，与体感相反） */
+    if (S.attrDelta.great.health <= S.attrDelta.pass.health) {
+      e.push('优秀档健康耗损应高于合格档 —— 较真比敷衍累，否则「办得实」没有任何体力代价');
+    }
+
+    /* 取舍必须存在（2026-11-08）：优秀档不能样样第一，否则玩家闭眼选 A，
+     * 选项文本等于装饰。较真必然得罪人 —— sub/net 在 great 档必须为负，
+     * 且 pass（圆融）必须比 great 更讨僚属喜欢。这是本作「选择有代价」的数值锚点。
+     * 若日后被调回全正，此断言会拦住。 */
+    if (!(S.attrDelta.great.sub < 0)) {
+      e.push('attrDelta.great.sub 应为负 —— 较真办实要让僚属不舒服，否则没有取舍');
+    }
+    if (!(S.attrDelta.great.net < 0)) {
+      e.push('attrDelta.great.net 应为负 —— 较真办实要得罪同僚，否则没有取舍');
+    }
+    if (!(S.attrDelta.pass.sub > S.attrDelta.great.sub)) {
+      e.push('attrDelta.pass.sub 应高于 great.sub —— 圆融比较真更讨僚属喜欢');
+    }
+
+    /* 廉洁必须与「较真程度」同向（2026-11-08）：越糊弄越伤廉洁。
+     * 这条同时保护两件事：① 廉洁不是摆设，② 圆融路线有隐性代价，
+     * 否则「人缘最好 + 廉洁无损」会变成无脑最优。 */
+    var CL = ['poor', 'pass', 'good', 'great'];
+    for (i = 1; i < CL.length; i++) {
+      if (!(S.attrDelta[CL[i]].clean >= S.attrDelta[CL[i - 1]].clean)) {
+        e.push('attrDelta.clean 未按 差≤合格≤良好≤优秀 递增');
+        break;
+      }
+    }
+    if (!(S.attrDelta.poor.clean < 0)) {
+      e.push('attrDelta.poor.clean 应为负 —— 糊弄必须侵蚀廉洁');
     }
 
     /* 政绩随档位递增（差 ≤ 合格 ≤ 良好 ≤ 优秀） */

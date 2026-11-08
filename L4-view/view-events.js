@@ -41,6 +41,52 @@
     if (tier && ST.svc.perf && ST.svc.perf.addTier) ST.svc.perf.addTier(s, tier);
   }
 
+  /* 结算 + 回执（2026-11-08）。
+   * 用户口径：每个选项的结果要「最明显地」落在政府面板与个人面板上。
+   * 落值是一层（apply.delta），让玩家看得见是另一层 —— 否则面板只有一个闪烁，
+   * 玩家永远学不会「哪种做法动哪一格」。回执只报事实（增减多少），
+   * 不评判好坏、不排序、不建议选哪一个。 */
+  var ATTR_NAME = { rep: '口碑', sub: '僚属', net: '人脉', clean: '廉洁', health: '健康' };
+  var PANEL_NAME = { gdp: 'GDP', budget: '财政', env: '环境', debt: '债务' };
+  function snapOf(s) {
+    var o = { attrs: {}, panels: {} };
+    Object.keys(ATTR_NAME).forEach(function (k) { o.attrs[k] = (s.attrs && s.attrs[k]) || 0; });
+    o.attrs.pol = (s.attrs && s.attrs.pol) || 0;
+    Object.keys(PANEL_NAME).forEach(function (k) { o.panels[k] = (s.panels && s.panels[k]) || 0; });
+    return o;
+  }
+  function report(s, before, tier) {
+    if (!ST.view || !ST.view.toast) return;
+    var parts = [];
+    Object.keys(ATTR_NAME).forEach(function (k) {
+      var dv = ((s.attrs[k] || 0) - before.attrs[k]);
+      if (Math.abs(dv) < 0.05) return;
+      parts.push(ATTR_NAME[k] + (dv > 0 ? '+' : '') + (Math.round(dv * 10) / 10));
+    });
+    var polv = (s.attrs.pol || 0) - before.attrs.pol;
+    if (Math.abs(polv) > 0.05) parts.push('政绩' + (polv > 0 ? '+' : '') + (Math.round(polv * 10) / 10));
+    Object.keys(PANEL_NAME).forEach(function (k) {
+      var dv = (s.panels[k] || 0) - before.panels[k];
+      if (Math.abs(dv) < 1e-6) return;
+      var base = before.panels[k] || 0;
+      if (k === 'env') {
+        parts.push('环境' + (dv > 0 ? '+' : '') + (Math.round(dv * 100) / 100));
+      } else if (base > 0) {
+        var pct = dv / base * 100;
+        if (Math.abs(pct) < 0.01) return;
+        parts.push(PANEL_NAME[k] + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%');
+      }
+    });
+    if (!parts.length) return;
+    var head = tier ? (TIER_NAME[tier] || '') + '：' : '';
+    ST.view.toast(head + parts.join(' · '));
+  }
+  function applyAndReport(s, d, tier) {
+    var before = snapOf(s);
+    applyDelta(s, d, null, tier);
+    report(s, before, tier);
+  }
+
   /* 每月固定办 3 件是硬规则，必办也照常占名额（用户 m06307 纠正）。
    * 必办未办完时把普通事件置灰，只是为了让必办优先，而不是让必办不占名额。
    * 例外：突发事件（3.5.1 第 2 类）不占日常事务名额 → noSlot 的那条不计入。 */
@@ -147,7 +193,11 @@
     top.appendChild(tag);
     if (ev.urgency >= 2) top.appendChild(h('span', 'evc-urg', '急'));
     if (isInc) top.appendChild(h('span', 'evc-urg key', '突发·必办'));
-    else if (isHard || isKey) top.appendChild(h('span', 'evc-urg key', '必办'));
+    /* 「必办」只给真正占名额、不办就过不去的（派生/突发）。
+     * 重点事项（source==='key'）是可以拖的 —— 拖的代价在人脉上，不是不让你推月。
+     * 原来这里把 key 也标成「必办」，但系统并不拦，标签就在替玩家做判断（2026-11-08 改）。 */
+    else if (isHard) top.appendChild(h('span', 'evc-urg key', '必办'));
+    else if (isKey) top.appendChild(h('span', 'evc-urg', '重点'));
     if (ev.decay) top.appendChild(h('span', 'evc-decay', '易恶化'));
     top.appendChild(h('span', 'evc-when', '本月内'));
     card.appendChild(top);
@@ -232,7 +282,7 @@
         close();
         var rec = ST.svc.gen.markDone(s, ev.uid, i);
         if (!rec) { onChanged && onChanged(); return; }
-        applyDelta(s, o.d || {}, null, o.tier);
+        applyAndReport(s, o.d || {}, o.tier);
         onChanged && onChanged();
       });
       opts.appendChild(b);
@@ -367,7 +417,7 @@
         close();
         var rec = ST.svc.gen.markDone(s, ev.uid, i);
         if (!rec) { onChanged && onChanged(); return; }
-        applyDelta(s, o.d || {}, null, o.tier);
+        applyAndReport(s, o.d || {}, o.tier);
         onChanged && onChanged();
       });
       opts.appendChild(b);

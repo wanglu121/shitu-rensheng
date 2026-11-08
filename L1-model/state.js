@@ -15,6 +15,10 @@
     { key: 'rep',    name: '口碑', unit: '', min: 0, max: 100 },
     { key: 'sub',    name: '僚属', unit: '', min: 0, max: 100 },
     { key: 'net',    name: '人脉', unit: '', min: 0, max: 100 },
+    /* 廉洁（2026-11-08 补）：设定里一直有、此前没实现。高＝清廉。
+     * 它是慢变量：单件事只推一点，真正决定它的是「人脉决定的基线」——
+     * 人脉越广，饭局与请托越多，廉洁越难守住；廉洁越低，审查风险基线越高。 */
+    { key: 'clean',  name: '廉洁', unit: '', min: 0, max: 100 },
     { key: 'health', name: '健康', unit: '', min: 0, max: 100 }
   ];
 
@@ -48,8 +52,8 @@
         circle: 0.00     /* 核心圈：非领导职务不入 */
       },
 
-      /* 五项属性 */
-      attrs: { pol: 0, rep: 60, sub: 60, net: 30, health: 90 },
+      /* 六项属性 */
+      attrs: { pol: 0, rep: 60, sub: 60, net: 30, clean: 78, health: 90 },
 
       /* 9 格政府面板：由 engine.initPanels 按层级填初值 */
       panels: {},

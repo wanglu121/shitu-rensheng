@@ -160,13 +160,25 @@
     if (lim > 0 && (s.postYears || 0) >= lim) p *= (F.electionYear || 1.5);
     /* 家庭不睦会影响晋升考量（3.1 P0063）：感情 <60 起折减，<40 折到 0.88 */
     if (ST.svc.family) p *= ST.svc.family.promoPenalty(s);
+    /* 人脉 → 过会概率（2026-11-08，用户口径：「人脉高，上级考查通过、上级调动、
+     * 自主晋升的成功率更大」）。不推演具体人事操作，只把它内化成一个乘性校正：
+     * 同样条件的两个人，人脉广的那个更容易过会。中性值 50，上下各 15% 封顶。
+     * 与 score.js T36 的 f3 权重不是一回事：那是「评分里给人脉多少分」，
+     * 这是「评完分之后，过会这一关的通过率」——两道关，两道都要人脉。 */
+    var NP = ST.cfg.effect && ST.cfg.effect.netProb;
+    var netBoost = 1;
+    if (NP) {
+      netBoost = 1 + ((s.attrs.net || 0) - NP.mid) * NP.coef;
+      netBoost = Math.max(NP.cap[0], Math.min(NP.cap[1], netBoost));
+    }
+    p *= netBoost;
     /* B2（P0652）：内层封顶 0.85 —— base×g×bias 乘完停留修正之前先取 0.85 */
     p = Math.min(p, F.cap.inner);
     p = Math.min(p + stay, F.cap.outer);
     return {
       from: s.lv, to: s.lv + 1, mode: row.mode, minYears: row.minYears,
       S: +sc.S.toFixed(3), g: +g.toFixed(3), pv: pv, bias: +bias.toFixed(3),
-      comp: comp, stayFix: stay, p: +p.toFixed(4),
+      comp: comp, stayFix: stay, netBoost: +netBoost.toFixed(3), p: +p.toFixed(4),
       f: sc.f, w: sc.w, norms: nm
     };
   };

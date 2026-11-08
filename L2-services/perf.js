@@ -42,15 +42,24 @@
     return s.acc;
   };
 
-  /* 记一件事的档位分。tier 为事件侧档位（poor/pass/good/great） */
-  PERF.addTier = function (s, tier) {
+  /* 记一件事的档位分。tier 为事件侧档位（poor/pass/good/great）。
+   *
+   * size 为事件规模（0.5＝科员的小事，2.0＝要事，见各模板 size 字段）。
+   * 分子按 size 加权、分母仍按件数计，于是「办一件 size=2 的要事」抵得上
+   * 「办四件 size=0.5 的小事」——这是「6 件里挑哪 3 件」唯一的实质差别。
+   *
+   * 原实现只记档位不看规模，导致挑哪 3 件对绩效完全没影响，
+   * 玩家自然只会从上往下点三张卡（用户 2026-11-08 反馈「选的感觉很差」）。 */
+  PERF.addTier = function (s, tier, size) {
     var t = cfg().tierScore;
     if (typeof t[tier] !== 'number') return 0;
     if (!s.acc || typeof s.acc.sum !== 'number') s.acc = freshAcc();
-    s.acc.sum += t[tier];
+    var w = (typeof size === 'number' && size > 0) ? size : 1;
+    var v = t[tier] * w;
+    s.acc.sum += v;
     s.acc.count += 1;
     s.acc.byTier[tier] = (s.acc.byTier[tier] || 0) + 1;
-    return t[tier];
+    return v;
   };
 
   /* 年度绩效分：平均档位分 × 10 */

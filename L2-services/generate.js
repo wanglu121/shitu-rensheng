@@ -17,20 +17,92 @@
 
   function list() { return (ST.content && ST.content.templates) || []; }
 
-  /* ---- 上月未办的，记一次「放一放」---- */
+  /* ---- 上月未办的，记一次「放一放」----
+   * 2026-11-08 起，「放一放」不再零成本（用户口径：搁置本身也是调整手段）：
+   *   · 久拖本线的事 → 僚属下滑（下属跟着你混日子）
+   *   · 久拖直属上级盯的事 → 人脉下滑 + 审查风险微升（上面记你一笔）
+   *   · 久拖民生 → 口碑下滑；久拖跨部门 → 协作关系下滑
+   * 口径：按来源累计 size，越过 acc 阈值触发一次；代价按属性当前值做边际衰减
+   * （与 apply.delta 同一套），所以不会把属性一路压到地上。
+   * 结果写进 s._lastSkipLog，由 engine.nextMonth 收进月报。 */
   G.settleSkips = function (s) {
     var me = s.monthEvents;
     if (!me || !me.items) return 0;
     var done = {};
     (me.done || []).forEach(function (d) { done[d.tplId || d.id] = true; });
-    var n = 0;
+    var skipped = [];
     me.items.forEach(function (it) {
       if (done[it.tplId]) return;
       s.evSkip = s.evSkip || {};
       s.evSkip[it.tplId] = (s.evSkip[it.tplId] || 0) + 1;
-      n++;
+      skipped.push(it);
     });
-    return n;
+    if (skipped.length) G.skipCost(s, skipped);
+    return skipped.length;
+  };
+
+  /* ---- 搁置代价结算 ---- */
+  G.skipCost = function (s, skipped) {
+    var EF = ST.cfg.effect;
+    if (!EF || !EF.skip || !skipped.length) return [];
+    var SK = EF.skip, all = list(), log = [];
+    var byId = {};
+    all.forEach(function (t) { byId[t.id] = t; });
+
+    var led = s.skipLedger = s.skipLedger || {};
+    var hits = {};                       /* source → 触发次数 */
+    skipped.forEach(function (it) {
+      var t = byId[it.tplId] || {};
+      var src = t.source || 'bureau';
+      var sz = (typeof t.size === 'number' && t.size > 0) ? t.size : 1;
+      var v = (led[src] || 0) + sz;
+      /* 一次跳过很多时可能连跨多档，逐档计数（每档代价递增） */
+      while (v >= SK.acc) { v -= SK.acc; hits[src] = (hits[src] || 0) + 1; }
+      led[src] = v;
+    });
+
+    var capLeft = {};
+    Object.keys(SK.monthCap || {}).forEach(function (k) { capLeft[k] = SK.monthCap[k]; });
+    Object.keys(hits).forEach(function (src) {
+      var eff = SK.bySource[src];
+      if (!eff) return;
+      var n = hits[src];
+      /* 连续搁置同一来源的代价递增，但有上限：拖成习惯比偶尔拖一次更伤，
+       * 但不能因为「一次清了六件陈账」就把人打穿。 */
+      var mult = Math.min(SK.escalateMax, 1 + SK.escalate * Math.max(0, n - 1));
+      var parts = [];
+      ['sub', 'net', 'rep'].forEach(function (k) {
+        if (typeof eff[k] !== 'number' || !eff[k]) return;
+        var v = eff[k] * n * mult;
+        var cur = typeof s.attrs[k] === 'number' ? s.attrs[k] : 50;
+        /* 与 apply.delta 同口径的边际衰减：越低越跌不动 */
+        if (v < 0) v *= Math.max(0.15, cur / 100);
+        if (capLeft[k] != null) {
+          if (Math.abs(v) > capLeft[k]) v = (v < 0 ? -1 : 1) * capLeft[k];
+          capLeft[k] -= Math.abs(v);
+        }
+        if (!v) return;
+        ST.model.addAttr(s, k, v);
+        parts.push((k === 'sub' ? '僚属' : k === 'net' ? '人脉' : '口碑') + ' ' +
+          (v > 0 ? '+' : '') + (Math.round(v * 10) / 10));
+      });
+      if (typeof eff.risk === 'number' && eff.risk) {
+        var rv = Math.min(eff.risk * n * mult, capLeft.risk != null ? capLeft.risk : eff.risk * n);
+        if (rv > 0) {
+          if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, rv, 'duty');
+          else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + rv);
+          capLeft.risk = Math.max(0, (capLeft.risk || 0) - rv);
+          parts.push('审查风险 +' + (Math.round(rv * 10) / 10));
+        }
+      }
+      if (parts.length) {
+        var nm = (ST.svc.template && ST.svc.template.SOURCE_META &&
+          ST.svc.template.SOURCE_META[src] && ST.svc.template.SOURCE_META[src].name) || src;
+        log.push('积压未办（' + nm + ' ×' + n + '）：' + parts.join('、'));
+      }
+    });
+    s._lastSkipLog = log;
+    return log;
   };
 
   /* ---- 内务／外务按职级配额分两路抽 ----
@@ -129,6 +201,21 @@
     return ST.svc.rng.at(h, 'incident-flow');
   }
 
+  /* ---- 围猎压力（2026-11-08）----
+   * 人脉越广、廉洁越低，被围猎的场合越多：这是「人脉的收益」必须付的另一半账。
+   * 0~1，用于突发事件池里「围猎」相对「危机」的加权。
+   *   net=100 & clean=30 → ≈1.0；net=50 & clean=78 → 0
+   * 不额外增加突发事件次数（一年 0~3 次的上限不动），只改变「撞上的是哪一种」。 */
+  G.trapExposure = function (s) {
+    var T = ST.cfg.effect && ST.cfg.effect.trap;
+    if (!T) return 0;
+    var net = (s.attrs && s.attrs.net) || 0;
+    var clean = (s.attrs && typeof s.attrs.clean === 'number') ? s.attrs.clean : 78;
+    var a = Math.max(0, Math.min(1, (net - T.netFrom) / T.netSpan));
+    var b = Math.max(0, Math.min(1, (T.cleanFrom - clean) / T.cleanSpan));
+    return Math.max(0, Math.min(1, a * T.netW + b * T.cleanW));
+  };
+
   /* 本月是否触发突发事件；触发则返回一张突发模板（不进日常池）。
    * 用户 m14452 + m02079：突发双轨＝围猎（底线考题：送礼/请托/干股/回扣）
    * ＋危机处置 crisis 线（应变考题：灾害/热点/责任事故），都不是日常公务。
@@ -144,7 +231,20 @@
     pool.forEach(function (t) { var u = usedOf(t); if (u < minUsed) minUsed = u; });
     var cand = pool.filter(function (t) { return usedOf(t) === minUsed; });
     var r = incRng(s, s.date.y, 'pick:' + s.date.m);
-    var pick = cand[Math.floor(r.next() * cand.length)] || cand[0];
+    /* 围猎 vs 危机的加权（2026-11-08）：人脉广、廉洁低的人，
+     * 撞上的更容易是「饭局」而不是「塌方」。权重不改次数，只改种类。 */
+    var expo = G.trapExposure(s);
+    var wsum = 0, ws = cand.map(function (t) {
+      var w = (t.line === 'trap') ? (0.5 + 1.5 * expo) : 1.0;
+      wsum += w;
+      return w;
+    });
+    var pick = cand[0], x = r.next() * (wsum || 1), acc2 = 0;
+    for (var ci = 0; ci < cand.length; ci++) {
+      acc2 += ws[ci];
+      if (x <= acc2) { pick = cand[ci]; break; }
+    }
+    if (!pick) pick = cand[0];
     if (pick) s.trapUsed[pick.id] = usedOf(pick) + 1;
     return pick;
   };
