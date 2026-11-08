@@ -141,6 +141,49 @@ chk(mainE1 && /（副科级）/.test(mainE1.body), '支队是科级建制 ⇒ �
 chk(!pp.board, '内设机构（支队）不设党组（《党组工作条例》），不应有 GB 组委会文书，实得 ' + (pp.board && pp.board.org));
 pp.files.forEach(function (f) { if (f.red) { console.log('     !! 红线: ' + f.red); bad++; } });
 
+console.log('=== 纪委正副职完整文书：上级党委决定 A₁ + 同级党委全会通过 A₁′；不设党组、不进人大、不走政府任免 ===');
+var sj = ST.model.create(2026, {}); sj.lv = 7; sj.name = '沈墨白';
+sj.post = { band: 'province', prov: '北原省', title: '副书记', kind: 'deputy', sys: 'gov',
+  deptName: '北原省纪律检查委员会', org: { band: 'province', deptName: '北原省纪律检查委员会', top: '北原省纪律检查委员会' } };
+var pj = AP.appointPack(sj, { kind: 'deputy', lv: 7, sys: 'gov', title: '副书记', display: '副书记', band: 'province',
+  prov: '北原省', deptName: '北原省纪律检查委员会', org: { top: '北原省纪律检查委员会' } }, 'promote');
+var jtypes = pj.files.map(function (f) { return f.type; });
+console.log('  文件类型：' + jtypes.join(',') + ' | note=' + pj.note);
+chk(jtypes.join('+') === 'A1+A1p', '省纪委副书记应为 A₁（上级党委决定）→ A₁′（同级党委全会通过），实得 ' + jtypes.join(','));
+chk(jtypes.indexOf('C') < 0, '纪委是党的工作机关，不得走政府任免 C，实得 ' + jtypes.join(','));
+chk(jtypes.indexOf('B1') < 0 && jtypes.indexOf('B2') < 0, '纪委不进人大，不得出现 B₁/B₂，实得 ' + jtypes.join(','));
+chk(!pj.board, '纪委本身不设党组（《党组工作条例》第二、七条），不应有 GB 组委会文书，实得 ' + (pj.board && pj.board.org));
+var jA1 = pj.files.filter(function (f) { return f.type === 'A1'; })[0];
+var jA1p = pj.files.filter(function (f) { return f.type === 'A1p'; })[0];
+chk(jA1 && jA1.org === '委员会中央', '省纪委副书记的上级党委文件应出自「委员会中央」，实得 ' + (jA1 && jA1.org));
+chk(jA1p && jA1p.org === '北原省委', '同级党委全会通过文件应出自「北原省委」，实得 ' + (jA1p && jA1p.org));
+chk(jA1 && /北原省纪律检查委员会副书记/.test(jA1.body), '正文须写纪委机关全称「北原省纪律检查委员会副书记」，实得 ' + (jA1 && jA1.body));
+chk(jA1 && /（正厅级）/.test(jA1.body), '省纪委副书记按建制是正厅级（不得沿用传入的 lv8 副省部级），实得 ' + (jA1 && jA1.body));
+chk(jA1p && /纪律检查委员会全体会议选举/.test(jA1p.body) && /委员会全体会议通过/.test(jA1p.body),
+  'A₁′ 须体现「纪委全会选举 + 同级党委全会通过」（《党章》第45条），实得 ' + (jA1p && jA1p.body));
+pj.files.forEach(function (f) { if (f.red) { console.log('     !! 红线: ' + f.red); bad++; } });
+
+/* 县级纪委副书记：职级按建制降为副科上一级＝正科级 */
+var sjc = { post: { band: 'county', prov: '北原省', city: '潮阳市', county: '随云县' }, seed: sj.seed };
+var pjc = AP.appointPack(sjc, { kind: 'deputy', lv: 4, sys: 'gov', title: '副书记', band: 'county',
+  prov: '北原省', city: '潮阳市', county: '随云县', deptName: '随云县纪律检查委员会', org: { top: '随云县纪律检查委员会' } }, 'promote');
+var jcMain = pjc.files.filter(function (f) { return f.type === 'A1'; })[0];
+chk(jcMain && /（正科级）/.test(jcMain.body), '县纪委副书记按建制是正科级，实得 ' + (jcMain && jcMain.body));
+
+console.log('=== 纪委内设机构（室主任）：本机关委务会议自任 E₁，不写「组委会」、文号用「×纪」 ===');
+var sr = ST.model.create(2026, {}); sr.lv = 5; sr.name = '周允';
+sr.post = { band: 'province', prov: '北原省', title: '室主任', kind: 'chief', sys: 'gov',
+  deptName: '北原省纪律检查委员会', org: { band: 'province', deptName: '北原省纪律检查委员会', top: '北原省纪律检查委员会', mid: '案件监督管理室' } };
+var pr = AP.appointPack(sr, { kind: 'chief', lv: 5, sys: 'gov', title: '室主任', band: 'province',
+  prov: '北原省', deptName: '北原省纪律检查委员会', org: { top: '北原省纪律检查委员会', mid: '案件监督管理室' } }, 'promote');
+var rtypes = pr.files.map(function (f) { return f.type; });
+chk(rtypes.indexOf('E1') >= 0, '纪委内设室主任应由本机关自任 E₁，实得 ' + rtypes.join(','));
+chk(rtypes.indexOf('A1') < 0 && rtypes.indexOf('A1p') < 0, '纪委内设室主任不得套用纪委正副职的上级/同级党委程序，实得 ' + rtypes.join(','));
+chk(!pr.board, '纪委内设机构不设党组，不应有 GB，实得 ' + (pr.board && pr.board.org));
+var rE1 = pr.files.filter(function (f) { return f.type === 'E1'; })[0];
+chk(rE1 && /委务会议研究决定/.test(rE1.body), '纪委机关内部职务应由「委务会议」研究决定，不得写「组委会」，实得 ' + (rE1 && rE1.body.slice(0, 40)));
+chk(rE1 && /^北原纪〔/.test(rE1.docNo), '纪委 E₁ 文号应为「北原纪〔年〕n号」（不用党组「组」字），实得 ' + (rE1 && rE1.docNo));
+
 console.log('=== 非领导职务（科员/主任科员）任命文件：只此一份本级机关任免通知 ===');
 var sn = ST.model.create(2026, {}); sn.lv = 1; sn.name = '赵守拙';
 sn.post = { band: 'town', county: '望江县', deptName: '澄江镇人民政府', town: '澄江镇', title: '科员', kind: 'staff', org: { band: 'town', deptName: '澄江镇人民政府' } };
