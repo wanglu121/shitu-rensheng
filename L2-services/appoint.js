@@ -151,7 +151,10 @@
   function boardRole(c) {
     var P = (ST.cfg && ST.cfg.posts) || null;
     if (P && P.boardSeat) {
-      var seat = P.boardSeat({ kind: c.kind, title: c.title, band: c.band, sys: c.sys || 'gov' });
+      var seat = P.boardSeat({
+        kind: c.kind, title: c.title, band: c.band, sys: c.sys || 'gov',
+        deptName: c.deptName || (c.org && c.org.top) || ''
+      });
       if (seat) return seat;
     }
     if (c.kind === 'chief') return '主任';
@@ -447,8 +450,10 @@
     var bnd0 = bandOfC(s, c);
     var pSelf = (bnd0 === 'national') ? '全国' : shortPlace(AP.place(s, false, bnd0));
     var pUp = (bnd0 === 'national') ? '全国' : shortPlace(AP.place(s, true, bnd0));
-    /* D（检察长选举结果报批）的发文机关永远是上一级/全国委员会常委会，代字用「全国」 */
-    if (type === 'D') pUp = '全国';
+    /* D（检察长选举结果报批）的发文机关是上一级民大常委会（省级与中央层为全国），
+     * 代字必须跟着发文机关走——县级检察院的批准文号是「石鼓民大常〔年〕n号」，
+     * 不能写成「全国民大常」，否则文号与红头机关对不上（2026-11-08 修正）。 */
+    if (type === 'D' && (bnd0 === 'national' || bnd0 === 'province')) pUp = '全国';
     return tpl
       .replace(/\{上地\}/g, pUp)
       .replace(/\{地\}/g, pSelf)
@@ -700,8 +705,13 @@
     var national = band === 'national';
     var legal = sys === 'court' || sys === 'procuratorate' || sys === 'supervisory';
 
-    /* 3.6.6 国家级公告（B4：P₂ 双段＝会议公告＋元首令；主席兼元首两段分记） */
-    if (lv >= 10) {
+    /* 3.6.6 国家级公告（B4：P₂ 双段＝会议公告＋元首令；主席兼元首两段分记）
+     * 例外：中央委员会**工作部门**（中央组织部/宣传部/统战部/政法部/办公厅…）的
+     * 部长、副部长是党职，不是国务院组成人员——它们由委员会中央任命（A₁′），
+     * 不进全国民代会、不发元首令。故落到下面的 party 分支处理。 */
+    var partyDeptPost = (sys === 'party' || sys === 'committee') &&
+      /部长|副部长|主任|副主任/.test(String(c.title || ''));
+    if (lv >= 10 && !partyDeptPost) {
       /* 正国家级（lv11）委员会中央主席兼国家元首：P₁ 委员会段＋P₂ 国家段，职务分记绝不合句（P0543①/P0544） */
       if (lv >= 11 && (sys === 'committee' || sys === 'party')) {
         return { seq: ['P1', 'P2', 'P2d'], note: '委员会中央主席兼国家元首：P₁ 委员会文件与国家文件各出一段、职务分记，元首令另行公布' };
@@ -709,8 +719,11 @@
       return { seq: ['P2', 'P2d'], note: '国家级职务由全国民代会选举/决定，元首令〔年〕第N号公布（两段分记）' };
     }
     /* 国家级委员会正职（主席/副主席/纪律委员会书记/政议局委员）：全国委员会全体会议选举产生（m17520③）。
-     * m23038：这一条必须限定 national——省级正职（省长 lv9）也落在 lv9，不能被吞成 P₁。 */
-    if (lv === 9 && national && (sys === 'committee' || sys === 'party' || sys === 'peoplecongress')) {
+     * m23038：这一条必须限定 national——省级正职（省长 lv9）也落在 lv9，不能被吞成 P₁。
+     * 2026-11-08：再限定为**正职**（或本身就是主席/副主席/纪委书记/政议局委员）——
+     * 中央组织部副部长（副部级，lv9）属于党的工作部门副职，由委员会中央任命，不选举。 */
+    if (lv === 9 && national && (sys === 'committee' || sys === 'party' || sys === 'peoplecongress') &&
+        (kind === 'chief' || /主席|副主席|纪律委员会书记|政议局委员/.test(String(c.title || '')))) {
       return { seq: ['P1'], note: '国家级委员会正职（主席/副主席/纪律委员会书记/政议局委员）：全国委员会全体会议选举产生' };
     }
 
@@ -761,7 +774,7 @@
      * （副支队长/副大队长/副中队长/副队长/副总队长）：均为本机关/本系统内部职务，
      * 由所在机关（厅/局/委/办）自任 E₁（m15061），不经常委/人大/上级党委程序。
      * 组成部门副职（副局长/副厅长/副部长等）不在此列，走政府任免 C。 */
-    if (kind === 'deputy' && sys !== 'peoplecongress' && sys !== 'supervisory' &&
+    if (kind === 'deputy' && sys !== 'peoplecongress' && sys !== 'supervisory' && sys !== 'party' &&
         /副(?:支队长|大队长|中队长|总队长|队长|科长|股长|主任|处长)/.test(c.title || '')) {
       if (sys === 'committee') return { seq: ['E1'], note: '委员会内设科室副职：部务会决定，部门自任' };
       if (sys === 'police') return { seq: ['E1'], note: '公安内部单位副职（副支队长/副队长等）：由本级公安机关（厅/局）自任' };
@@ -773,7 +786,10 @@
     if (national) {
       if (legal && kind === 'chief') return { seq: ['B1'], note: '中央法检监正职：全国民众代表大会选举' };
       if (legal) return { seq: ['B2'], note: '中央法检监副职：全国民大常委会任命' };
-      if (sys === 'committee') return { seq: ['A1p'], note: '委员会中央各部门正副职：委员会中央任命（政议局主持日常工作）' };
+      /* 委员会中央的工作部门（中央组织部/宣传部/统战部/办公厅…）：党职，由委员会中央
+       * 任命（A₁′）——不是国务院组成人员，不走政务院、不进全国民代会（2026-11-08）。
+       * 主席/副主席在此前的 lv≥10 分支已走 P₁/P₂。 */
+      if (sys === 'committee' || sys === 'party') return { seq: ['A1p'], note: '委员会中央各部门正副职：委员会中央任命（政议局主持日常工作）' };
       if (sys === 'peoplecongress') return { seq: ['B1'], note: '全国民大常委会正副职：全国民众代表大会选举' };
       var PN = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
       if (kind === 'chief' && PN && PN.GOV_CHIEF ? PN.GOV_CHIEF.test(c.title || '') : false)
@@ -791,8 +807,10 @@
        * 检察长选出后还须报上一级检察院提请该级民大常委会批准（D 类）。 */
       if (kind === 'chief') {
         /* m 对齐 T21 第 9/11 行：法检正职由本级委员会提名（A₁）→ 本级民众代表大会选举（B₁）；
-         * 检察长选出后还须报上一级人大常委会批准（D）。 */
-        if (sys === 'procuratorate') return { seq: ['A1', 'B1', 'D'], note: '检察院长：上级委员会提名 → 本级民众代表大会选举 → 报上级民大常委会批准' };
+         * 检察长选出后还须报上一级人大常委会批准（D）；
+         * 监察长（与纪委合署）由本级民代会选举，选出后报上一级备案（不发 D）。 */
+        if (sys === 'procuratorate') return { seq: ['A1', 'B1', 'D'], note: '检察长：上级委员会提名 → 本级民众代表大会选举 → 报上级民大常委会批准' };
+        if (sys === 'supervisory') return { seq: ['A1', 'B1'], note: '监察长：上级委员会提名 → 本级民众代表大会选举（与纪律委员会合署）' };
         return { seq: ['A1', 'B1'], note: '法院院长：上级委员会提名 → 本级民众代表大会选举' };
       }
       if (/庭长|副庭长|审判长|审判员|检察员|监察官/.test(c.title || ''))

@@ -126,7 +126,10 @@
     var p = s.post || {};
     var band = p.band || 'county';
     var quota = C.boardQuota ? C.boardQuota(band) : 7;
-    var seat = C.boardSeat ? C.boardSeat({ kind: p.kind, title: p.title, band: band, sys: p.sys }) : null;
+    var seat = C.boardSeat ? C.boardSeat({
+      kind: p.kind, title: p.title, band: band, sys: p.sys,
+      deptName: p.deptName || (p.org && p.org.top) || ''
+    }) : null;
     var org = PP.boardOrg(s);
     var rng = ST.svc.rng.at((s.seed || 1) ^ 0x5bd1, 'board|' + band + '|' + Math.round(s.lv || 0) + '|' + (p.kind || ''));
     var mk = function () { return ST.content.personName(rng); };
@@ -372,6 +375,23 @@
       var i1 = rp.int(pd.length), i2 = (i1 + 1 + rp.int(pd.length - 1)) % pd.length;
       return pd[i1] + '、' + pd[i2];
     }
+    /* 法检监也有固定分工（不是政府业务口）：法院副院长分管审判/执行/立案，
+     * 检察院副检察长分管公诉/侦查监督，监察院副监察长分管监督检查/审查调查。 */
+    var sysD = ST.cfg.posts && ST.cfg.posts.sysOf ? ST.cfg.posts.sysOf({ title: p.title, deptName: p.deptName || (p.org && p.org.top) })
+      : (p.sys || 'gov');
+    var SYS_DUTY = {
+      court: ['民事审判', '刑事审判', '执行工作', '立案信访'],
+      procuratorate: ['公诉', '侦查监督', '民事行政检察', '案件管理'],
+      supervisory: ['监督检查', '审查调查', '案件审理', '廉政教育'],
+      disc: ['监督检查', '审查调查', '案件审理', '廉政教育'],
+      peoplecongress: ['法制工作', '财政经济', '教科文卫', '选举任免']
+    };
+    if (SYS_DUTY[sysD]) {
+      var sd = SYS_DUTY[sysD];
+      var rd = ST.svc.rng.at((s.seed || 1) ^ 0x5a11, 'sys-duty|' + sysD + '|' + (s.lv || 0) + '|' + (p.title || ''));
+      var j1 = rd.int(sd.length), j2 = (j1 + 1 + rd.int(sd.length - 1)) % sd.length;
+      return sd[j1] + '、' + sd[j2];
+    }
     var band = (c && c.band) || p.band || 'county';
     var lvNow = (c && c.lv != null) ? c.lv : (s.lv || 0);
     /* 国务院领导（副总理级）：写「协助总理分管××、××」（用户 m22031），
@@ -415,6 +435,8 @@
     var C0 = CFG();
     var cm = PP.cmtOrg(s);
     if (C0.GOV_CHIEF && C0.GOV_CHIEF.test(t)) return cm + '副书记';
+    /* 党委本级副职的决策身份就是「副书记」，不是「常委」（2026-11-08） */
+    if (/^副书记$/.test(t)) return cm + '副书记';
     return cm + '常委';
   };
 
@@ -425,6 +447,16 @@
     var C = CFG();
     var out = { committee: null, board: null, admin: p.title };
 
+    /* 系统归属（2026-11-08）：系统口岗位进候选池后，三段身份必须按系统分开算——
+     *   · 民大常委会主任是同级正职，**不进**委员会常委会（没有「人大常委会主任兼县委常委」）；
+     *   · 纪委书记由同级委员会常委兼任，①段记「××县委常委」；纪委副书记不是常委；
+     *   · 党委工作部门正职由常委兼任，①段必为常委（不是掷骰子）。
+     * p.sys 在存档里恒为 'gov'，故一律按名称推断（同 appoint 的 sysOf）。 */
+    var Ps = ST.cfg.posts;
+    var sysNow = (Ps && Ps.sysOf) ? Ps.sysOf({
+      title: p.title, deptName: p.deptName || (p.org && p.org.top), sys: p.sys
+    }) : (p.sys || 'gov');
+
     /* ①段常委：正职、常务副职与副职中的一席进决策班子
      * （3.3.2「副省(市/县/镇)长，其中一人担任同级委员会常委会常委」；
      * 公安正副职一律不进委员会常委会，3.3.7 P0136）。
@@ -432,14 +464,20 @@
      * 进入者是副国级以上，正部级（lv9）以下不进。 */
     var lvNow = (s.lv != null) ? s.lv : (p.lv || 0);
     var nationalOk = band !== 'national' || lvNow >= 10;
-    if (nationalOk && (kind === 'chief' || kind === 'exec' || (kind === 'deputy' && PP.govDeputy.test(p.title)))) {
+    /* 民代会：地方人大常委会主任是同级正职，不进委员会常委会；中央层（全国民大
+     * 常委会主任）是政议局常委，故国家层不排除。纪委只有正职（书记）以常委身份进班子。 */
+    var committeeOk = !(sysNow === 'peoplecongress' && band !== 'national') &&
+      !(sysNow === 'disc' && kind !== 'chief');
+    if (nationalOk && committeeOk && (kind === 'chief' || kind === 'exec' || (kind === 'deputy' && PP.govDeputy.test(p.title)))) {
       /* 3.3.7：公安、法院、检察院正副职一律不进委员会常委会（只进组委会）；
        * 监察院因与纪律委员会合署，其正职按常委担任，故不在此列。 */
-      if (!/^(police|court|procuratorate)$/.test(p.sys || 'gov')) {
+      if (!/^(police|court|procuratorate)$/.test(sysNow)) {
         var isGovChief = C.CHIEF.test(p.title);
         var depTap = stablePick(s.seed + ':' + band + ':' + s.lv + (kind === 'deputy' ? ':dep' : ':chi'), 100);
         var want;
-        if (band === 'national') {
+        /* 党委工作部门正职由常委兼任、纪委书记由常委兼任——不掷骰子 */
+        if ((sysNow === 'party' || sysNow === 'disc') && kind === 'chief' && band !== 'national') want = true;
+        else if (band === 'national') {
           /* 副国级以上（副总理/总理）是政议局当然成员，不掷骰子；
            * 正部级（lv9 部长）already 被 nationalOk 挡住。 */
           want = lvNow >= 10;
@@ -451,8 +489,10 @@
       }
     }
     /* 用户 m23556：地方民大常委会主任由**本级委员会书记兼任**（镇到省）。
-     * 书记本人 ①段 记「××省委书记」，主任作为兼任职务另起一段并到 ③段前面。 */
-    if (band !== 'national' && kind === 'chief' && /书记$/.test(String(p.title || ''))) {
+     * 书记本人 ①段 记「××省委书记」，主任作为兼任职务另起一段并到 ③段前面。
+     * 2026-11-08：只对委员会本级书记成立——纪委书记的头衔也是「书记」，
+     * 但他是常委、不兼人大主任，此前会被误写成「××县委书记」。 */
+    if (band !== 'national' && sysNow === 'party' && kind === 'chief' && /^书记$/.test(String(p.title || ''))) {
       var cmc = PP.cmtOrg(s);
       out.committee = cmc + '书记';
       out.congress = PP.nearName(s) + '民大常委会主任（兼任）';
@@ -466,7 +506,12 @@
     var bo = PP.boardOrg(s);
     var P0 = ST.cfg.posts;
     var seat = P0.boardSeat
-      ? P0.boardSeat({ kind: kind, title: p.title, band: band, sys: p.sys || 'gov' })
+      ? P0.boardSeat({
+        kind: kind, title: p.title, band: band, sys: p.sys || 'gov',
+        /* deptName 必须一起传：纪委的识别靠机关名（纪律检查委员会），
+         * 只给 title（书记）判不出来，会误发「纪委组委会」文书。 */
+        deptName: p.deptName || (p.org && p.org.top) || ''
+      })
       : (P0.boardOf ? P0.boardOf(kind) : null);
     if (seat) out.board = bo + '组委会' + seat;
 
@@ -714,19 +759,35 @@
       org.top = (o.townName || town) + '人民政府';
       org.mid = rng.pick(O.townSection);
     }
-    /* 政府主官：单位就是本级政府 */
-    if (atGov && band !== 'national') {
-      org.top = (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
-      org.mid = '';
+    /* 政府主官：单位就是本级政府。
+     * 中央层（总理/副总理）同样挂在政务院上——此前 `band !== 'national'` 把它排除了，
+     * 结果出现「民政部 · 总理」「生态环境部 · 副总理」这种岗位。 */
+    if (atGov || (band === 'national' && (C.GOV_CHIEF.test(title) || C.GOV_DEPUTY.test(title)))) {
+      if (band === 'national') { org.top = C.GOV_NAME.national; org.mid = ''; }
+      else {
+        org.top = (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
+        org.mid = '';
+      }
     }
 
     /* 条线随部门走（同 genPost）：candidate 同样带 clusters，供候选屏的分管领域与
      * 上任后的事件池联动用。 */
     var cLine = (ST.svc.entry && ST.svc.entry.lineOf) ? ST.svc.entry.lineOf(org.top || '') : (o.line || 'gov');
 
+    /* 系统机关里的内设/非领导职位（人大法制工作委员会、党委政策研究室…）：
+     * 职级表给的是政府职称（局长/科长），落在民代会/委员会机关要改称「主任」，
+     * 否则会出现「随云县民众代表大会法制工作委员会局长」这种不存在的职务。 */
+    if (kind === 'inner' && C.sysOf) {
+      var sysI = C.sysOf({ title: title, deptName: org.top || '' });
+      if (sysI === 'peoplecongress' || sysI === 'party') title = '主任';
+    }
+
     return {
       band: band, lv: lv, kind: kind, title: title,
-      base: PP.titleAt(band, lv), depth: depth,
+      /* base 是「法定职务名」，显示名 title 可能被加上「常务」或被改写成系统称谓
+       * （人大机关的主任）。所以 base 不能一律取职级表——否则落定后 fixExec
+       * 会用「县长」把「主任」顶回来（2026-11-08 长局压测发现）。 */
+      base: (kind === 'exec' ? PP.titleAt(band, lv) : title), depth: depth,
       core: (typeof o.core === 'number' ? o.core : 0.70),
       circle: (typeof o.circle === 'number' ? o.circle : (kind === 'staff' ? 0 : 0.50)),
       sys: o.sys || 'gov',
@@ -737,6 +798,53 @@
         org.top, band, band === 'province' ? prov : band === 'city' ? city : band === 'county' ? county : town),
       line: cLine,
       clusters: (PP.lineClusters(cLine) || ['office_affairs']).slice(),
+      tag: o.tag || ''
+    };
+  };
+
+  /* 生成一个「系统口候选岗位」（委员会/民代会/法检监/纪委），不改动玩家状态。
+   * 与 PP.candidate 的区别：职称不取职级表的政府职称（局长/副县长），而取该系统
+   * 真实称谓（书记/副书记/部长/主任/院长/检察长/监察长），职级按建制套算
+   * （L0-config/posts.js 的 P.sysPosts）。appoint.js 的 sysOf 据部门名认出系统，
+   * 于是自动走党内程序（A₁/A₁′）、民代会选举（B₁）、民大常委会任命（B₂）。 */
+  PP.sysCandidate = function (s, rng, o) {
+    var C = CFG(), N = ST.content.names;
+    if (!C.sysPosts) return null;
+    var band = o.band, lv = o.lv;
+    var posts = C.sysPosts(band, lv);
+    if (o.sys) posts = posts.filter(function (e) { return e.sys === o.sys; });
+    if (o.dept) posts = posts.filter(function (e) { return e.dept === o.dept; });
+    if (o.title) posts = posts.filter(function (e) { return e.title === o.title; });
+    if (!posts.length) return null;
+    var e = rng.pick(posts);
+    var base = s.post || {};
+    var prov = base.prov || rng.pick(N.prov);
+    var city = base.city || rng.pick(N.city);
+    var county = base.county || rng.pick(N.county);
+    var town = base.town || rng.pick(N.town);
+    if (o.rePlaces) {
+      prov = rng.pick(N.prov); city = rng.pick(N.city);
+      county = rng.pick(N.county); town = rng.pick(N.town);
+    }
+    var place = band === 'province' ? prov : band === 'city' ? city
+      : band === 'county' ? county : band === 'town' ? town : '';
+    var deptName = PP.deptFull(
+      { post: { band: band, prov: prov, city: city, county: county, town: town }, seed: s.seed },
+      e.dept, band, place);
+    var line = (ST.svc.entry && ST.svc.entry.lineOf) ? ST.svc.entry.lineOf(e.dept) : 'gov';
+    return {
+      band: band, lv: lv, kind: e.kind, title: e.title, base: e.title,
+      /* 系统口候选都是单位本级领导班子，不是内设机构（depth=1） */
+      depth: 1,
+      core: (typeof o.core === 'number' ? o.core : 0.70),
+      circle: (typeof o.circle === 'number' ? o.circle : 0.50),
+      sys: e.sys,
+      prov: prov, city: city, county: county, town: town,
+      org: { top: e.dept, mid: '', sec: '', sub: '' },
+      deptName: deptName,
+      line: line,
+      clusters: (PP.lineClusters(line) || ['office_affairs']).slice(),
+      standing: !!e.standing,
       tag: o.tag || ''
     };
   };
@@ -826,9 +934,17 @@
     var band = (s.post && s.post.band) || 'county';
     if (rnew || !s.post.org) PP.init(s, rng);
     s.post.band = band;
-    s.post.kind = PP.kindAt(band, s.lv || 0);
-    s.post.title = PP.titleAt(band, s.lv || 0);
-    s.post.base = s.post.title;
+    /* 系统口岗位（委员会/民代会/法检监/纪委）的职务名不在职级表里——职级表只有
+     * 政府职称（县长/局长/副县长…），照表重算会把「院长」改成「副县长」、
+     * 把「县委书记」改成「县长」。凡当前职名已是系统称谓的，一律保留，只重算机构深度。 */
+    var sys = (CFG().sysOf ? CFG().sysOf(s.post) : 'gov');
+    var sysTitle = /书记|院长|检察长|监察长|部长|主任|主席|委员|庭长/.test(String(s.post.title || ''));
+    var keep = (sys !== 'gov' && sys !== 'police') && sysTitle;
+    if (!keep) {
+      s.post.kind = PP.kindAt(band, s.lv || 0);
+      s.post.title = PP.titleAt(band, s.lv || 0);
+      s.post.base = s.post.title;
+    }
     s.post.depth = (CFG().DEPTH[band] || {})[s.lv || 0] || 1;
     return s.post;
   };

@@ -359,6 +359,123 @@
     return null;
   };
 
+  /* --------------------------------------------------------------------------
+   * 各系统职位梯子——委员会 / 民代会 / 法院 / 检察院 / 监察院 / 纪委
+   * ----------------------------------------------------------------------------
+   * 用途：晋升、平级重用、交流轮岗、入职分配的候选池里，除政府口之外也要出现
+   * 委员会（党委）、民代会（人大）、法检监的岗位（用户 2026-11-08 裁定：
+   * 「要的，包括入职候选池里也应该出现」）。此前候选池只由「业务局名 + 职级表
+   * 政府职称」拼成，结果整局只在政府与公安两个口子里打转。
+   *
+   * 职级一律按**建制**套算（同 P.sysGrade 口径，3.3.7），不沿用职级表的政府职称：
+   *   县委书记＝正处(5)、县委副书记／组织部长＝副处(4)、副部长＝正科(3)；
+   *   县民大常委会主任＝正处(5)、副主任＝副处(4)；
+   *   县法院院长／检察长／监察长／纪委书记＝副处(4)，其副职＝正科(3)；
+   *   乡镇：书记／人大主席＝正科(3)，法院、检察院、监察院在乡镇只设法庭/检察室，
+   *   没有院级机构，故不入池。
+   * 本表以「同级委员会正职」为基准 L，其余按建制逐级递减，与 P.sysGrade 完全对齐。
+   * ------------------------------------------------------------------------ */
+  P.SYS_LEAD = {
+    party:          { national: 11, province: 9, city: 7, county: 5, town: 3 },
+    peoplecongress: { national: 11, province: 9, city: 7, county: 5, town: 3 },
+    court:          { national: 10, province: 8, city: 6, county: 4, town: 2 },
+    procuratorate:  { national: 10, province: 8, city: 6, county: 4, town: 2 },
+    supervisory:    { national: 10, province: 8, city: 6, county: 4, town: 2 },
+    disc:           { national: 10, province: 8, city: 6, county: 4, town: 2 }
+  };
+
+  /* 委员会工作部门（本作只有委员会、政府、民代会、法检监四类系统，无政协与群团）。
+   * 正职名按部门定：组织部/宣传部/统战部/政法部＝部长，办公室/政策研究室/网信办＝主任
+   * （对照 L0-config/doc.js T21 第 7 行「组织部／宣传部／政法部部长」）。
+   * standing＝正职由委员会常委兼任，任命要走「上级党委批准进常委会 → 本级党委决定」。 */
+  P.PARTY_DEPTS = [
+    { name: '组织部',         chief: '部长', deputy: '副部长', standing: true },
+    { name: '宣传部',         chief: '部长', deputy: '副部长', standing: true },
+    { name: '统一战线工作部', chief: '部长', deputy: '副部长', standing: true },
+    { name: '政法部',         chief: '部长', deputy: '副部长', standing: true },
+    { name: '办公室',         chief: '主任', deputy: '副主任', standing: false },
+    { name: '政策研究室',     chief: '主任', deputy: '副主任', standing: false },
+    { name: '网信办',         chief: '主任', deputy: '副主任', standing: false }
+  ];
+
+  /* 委员会机关名（未加辖区，交给 PP.deptFull 补「随云县委」这样的全称） */
+  P.cmtLabel = function (band) {
+    if (band === 'national') return '委员会中央';
+    return ({ province: '省委', city: '市委', county: '县委', town: '镇委员会' }[band] || '县委');
+  };
+
+  /* 委员会工作部门名（未加辖区）：「县委组织部」→ 随云县委组织部 */
+  P.partyDeptLabel = function (band, short) {
+    if (band === 'national') return '中央' + short;
+    return P.cmtLabel(band) + short;
+  };
+
+  /* 系统机关名（未加辖区）：法院/检察院/监察院/纪委/民大常委会 */
+  P.sysOrganLabel = function (sys, band) {
+    if (sys === 'court') return P.sysOrgan('court', band) || '人民法院';
+    if (sys === 'procuratorate') return P.sysOrgan('procuratorate', band) || '人民检察院';
+    if (sys === 'supervisory') return band === 'national' ? '最高监察院' : '监察院';
+    if (sys === 'disc') return band === 'national' ? '中央纪律检查委员会' : '纪律检查委员会';
+    if (sys === 'peoplecongress') {
+      if (band === 'national') return '全国民众代表大会常务委员会';
+      /* 乡镇人代会不设常委会，机关是「主席团」（对照现实：乡镇人大主席团） */
+      return band === 'town' ? '民众代表大会主席团' : '民众代表大会常务委员会';
+    }
+    if (sys === 'party') return P.cmtLabel(band);
+    return '';
+  };
+
+  /* 该层级、该职级在各系统里的全部岗位。
+   * 返回 [{ sys, band, lv, title, kind, dept, standing? }]，供候选池直接取用。
+   * 只列**单位本级**的领导班子岗位（内设机构不在此列，内设由部门自任 E₁）。 */
+  P.sysPosts = function (band, lv) {
+    var out = [];
+    if (typeof lv !== 'number' || lv < 0) return out;
+    function add(sys, l, title, kind, dept, standing) {
+      if (l !== lv) return;
+      out.push({ sys: sys, band: band, lv: l, title: title, kind: kind, dept: dept, standing: !!standing });
+    }
+    var L = P.SYS_LEAD.party[band];
+    if (typeof L === 'number') {
+      /* 中央层委员会的负责人称「主席」（委员会中央主席），地方称书记（3.3.7 / m23556） */
+      add('party', L, band === 'national' ? '主席' : '书记', 'chief', P.cmtLabel(band));
+      add('party', L - 1, band === 'national' ? '副主席' : '副书记', 'deputy', P.cmtLabel(band));
+      if (band !== 'town') {
+        P.PARTY_DEPTS.forEach(function (d) {
+          var lab = P.partyDeptLabel(band, d.name);
+          add('party', L - 1, d.chief, 'chief', lab, d.standing);
+          add('party', L - 2, d.deputy, 'deputy', lab, false);
+        });
+      }
+    }
+    var N = P.SYS_LEAD.peoplecongress[band];
+    if (typeof N === 'number') {
+      /* 乡镇人代会是「主席团」，负责人称主席/副主席（不是主任/副主任） */
+      add('peoplecongress', N, band === 'town' ? '主席' : '主任', 'chief', P.sysOrganLabel('peoplecongress', band));
+      add('peoplecongress', N - 1, band === 'town' ? '副主席' : '副主任', 'deputy', P.sysOrganLabel('peoplecongress', band));
+    }
+    if (band !== 'town') {
+      ['court', 'procuratorate', 'supervisory'].forEach(function (sy) {
+        var B = P.SYS_LEAD[sy][band];
+        if (typeof B !== 'number') return;
+        var organ = P.sysOrganLabel(sy, band);
+        var chief = sy === 'court' ? '院长' : sy === 'procuratorate' ? '检察长' : '监察长';
+        add(sy, B, chief, 'chief', organ);
+        add(sy, B - 1, '副' + chief, 'deputy', organ);
+      });
+    }
+    var D = P.SYS_LEAD.disc[band];
+    if (typeof D === 'number') {
+      var dl = P.sysOrganLabel('disc', band);
+      add('disc', D, '书记', 'chief', dl);
+      add('disc', D - 1, '副书记', 'deputy', dl);
+    }
+    return out;
+  };
+
+  /* 候选池要用的六个系统（顺序即权重顺序，见 L2-services/offers.js 的 SYS_W） */
+  P.SYS_POOL = ['party', 'peoplecongress', 'court', 'procuratorate', 'supervisory', 'disc'];
+
   /* 标题里已经写明系统名的，直接截出来（「副县长兼公安局局长」→「公安局」） */
   P.organInTitle = function (title, sys) {
     var t = String(title || '');
@@ -776,6 +893,29 @@
     if (!R.notActing) probs.push('EXEC_RULES.notActing 必须为 true（常务≠主持工作）');
     if (!/常务/.test(P.execWhy('county', 'gov', '副县长') || '')) probs.push('execWhy 能设时必须返回理由');
     if (P.execWhy('town', 'gov', '副县长') !== null) probs.push('execWhy 不能设时必须返回 null');
+    /* 系统职位梯子（P.SYS_LEAD / P.sysPosts）必须与建制职级表对齐：
+     * 县法院院长与 SysGrade 同口径（副处4），县委组织部部长亦为副处4。 */
+    var sp = P.sysPosts('county', 4);
+    function hasPost(sys, title) {
+      return sp.some(function (e) { return e.sys === sys && e.title === title; });
+    }
+    if (!hasPost('party', '副书记')) probs.push('sysPosts(county,4) 缺县委副书记');
+    if (!hasPost('party', '部长')) probs.push('sysPosts(county,4) 缺县委工作部门正职（部长）');
+    if (!hasPost('court', '院长')) probs.push('sysPosts(county,4) 缺县法院院长');
+    if (!hasPost('procuratorate', '检察长')) probs.push('sysPosts(county,4) 缺县检察院检察长');
+    if (!hasPost('supervisory', '监察长')) probs.push('sysPosts(county,4) 缺县监察院监察长');
+    if (!hasPost('disc', '书记')) probs.push('sysPosts(county,4) 缺县纪委书记');
+    var sp5 = P.sysPosts('county', 5);
+    if (!sp5.some(function (e) { return e.sys === 'party' && e.title === '书记'; }))
+      probs.push('sysPosts(county,5) 缺县委书记');
+    if (!sp5.some(function (e) { return e.sys === 'peoplecongress' && e.title === '主任'; }))
+      probs.push('sysPosts(county,5) 缺县民大常委会主任');
+    /* 乡镇不设院级机构：法院/检察院/监察院不得出现在乡镇梯子里 */
+    var townPosts = P.sysPosts('town', 2).concat(P.sysPosts('town', 3));
+    ['court', 'procuratorate', 'supervisory'].forEach(function (sy) {
+      if (townPosts.some(function (e) { return e.sys === sy; }))
+        probs.push('乡镇不设' + sy + '院级机构，sysPosts(town) 不应含该系统的岗位');
+    });
     return probs;
   };
 

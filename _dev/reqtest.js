@@ -20,8 +20,13 @@ load('L5-content/names.js');
   load('L2-services/' + n + '.js');
 });
 load('L5-content/lines/index.js');
-['gov', 'gov-inner', 'gov-more', 'dev', 'fin', 'pub', 'edu', 'dept', 'derive'].forEach(function (n) {
-  try { load('L5-content/lines/' + n + '.js'); } catch (e) { }
+/* 条线内容要与 index.html 的装载口径一致：全量装载。
+ * 此前只装了 gov/dev/fin/pub/edu/dept 六条，入职分配一旦落到别的条线
+ * （如 2026 号种子分到自然资源和规划局→natres），池子就是空的，
+ * 名额永远办不满，测试会误报（2026-11-08 入职池扩容后暴露）。 */
+require('fs').readdirSync(path.join(ROOT, 'L5-content/lines')).forEach(function (f) {
+  if (!/\.js$/.test(f) || f === 'index.js') return;
+  try { load('L5-content/lines/' + f); } catch (e) { }
 });
 try { load('L2-services/postpath.js'); } catch (e) { }
 try { load('L5-content/orgs.js'); } catch (e) { }

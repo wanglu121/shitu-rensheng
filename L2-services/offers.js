@@ -55,6 +55,71 @@
     return CORES[CORES.length - 1];
   }
 
+  function pickWeighted(rng, items) {
+    var tot = 0, i;
+    for (i = 0; i < items.length; i++) tot += (items[i].w || 0);
+    var r = rng.next() * tot;
+    for (i = 0; i < items.length; i++) { r -= (items[i].w || 0); if (r <= 0) return items[i]; }
+    return items[items.length - 1];
+  }
+
+  /* --------------------------------------------------------------------------
+   * 系统口候选（委员会 / 民代会 / 法检监 / 纪委）
+   * ----------------------------------------------------------------------------
+   * 用户 2026-11-08 裁定：这些岗位在主路径（晋升、轮岗）里也要出现，不能整局只在
+   * 政府与公安两个口子里打转。权重按现实分量排：党委最重、民代会次之，
+   * 法院/检察院再次，监察院与纪委因其正职多由纪委书记、政法委书记兼任而略低。
+   * 岗位本身由 P.sysPosts 按「层级 × 建制职级」给出，故与 6.5 规则①（严格高一职级）
+   * 天然吻合——命中哪一层级哪一职级，就是那个职级的合法岗位。
+   * ------------------------------------------------------------------------ */
+  var SYS_W = {
+    party: 1.00, peoplecongress: 0.70, court: 0.45,
+    procuratorate: 0.45, supervisory: 0.30, disc: 0.40
+  };
+
+  /* 该职级在各层级上的系统口岗位全表（bandPool 的重复项自带层级权重） */
+  OF.sysPool = function (s, lv) {
+    var PP = ST.svc.postpath, C = ST.cfg.posts;
+    if (!C.sysPosts) return [];
+    var out = [], seen = {};
+    PP.bandPool(lv).forEach(function (b) {
+      var ps = C.sysPosts(b, lv);
+      for (var i = 0; i < ps.length; i++) {
+        var e = ps[i];
+        var k = b + '|' + e.sys + '|' + e.dept + '|' + e.title;
+        if (seen[k]) continue;
+        seen[k] = 1;
+        out.push({ band: b, sys: e.sys, dept: e.dept, title: e.title, w: SYS_W[e.sys] || 0.30 });
+      }
+    });
+    return out;
+  };
+
+  OF.sysOffer = function (s, rng, o) {
+    var PP = ST.svc.postpath;
+    var pool = OF.sysPool(s, o.lv);
+    if (o.sysList) {
+      pool = pool.filter(function (p) { return o.sysList.indexOf(p.sys) >= 0; });
+    }
+    /* 内设出身的干部跨层级机会少（m22027），系统口候选也压在同层级里 */
+    if (o.band) {
+      pool = pool.filter(function (p) { return p.band === o.band; });
+    }
+    if (o.used) {
+      pool = pool.filter(function (p) { return !o.used[p.band + '|' + p.dept + '|' + p.title]; });
+    }
+    if (!pool.length) return null;
+    var pick = pickWeighted(rng, pool);
+    /* 核心圈：党委岗位天然靠核心，人大偏程序性，法检监居中 */
+    var circle = o.circle != null ? o.circle
+      : (pick.sys === 'party' ? 0.75 : pick.sys === 'peoplecongress' ? 0.45
+        : pick.sys === 'disc' ? 0.60 : 0.50);
+    return PP.sysCandidate(s, rng, {
+      band: pick.band, lv: o.lv, sys: pick.sys, dept: pick.dept, title: pick.title,
+      core: o.core, circle: circle, tag: o.tag || ''
+    });
+  };
+
   /* 要害部门（6.6）：委员会组织部/政法部/办公厅；政府发改/财政/公安 */
   var KEY_DEPTS = {
     national: ['发展改革委员会', '财政部', '公安部', '商务部', '组织部', '办公厅'],
@@ -169,15 +234,23 @@
        * 判据：机构深度 ≥2（内设一级/二级）或当前就是内设机构负责人。 */
       var innerBorn = !!((s.post && ((s.post.depth || 1) >= 2 || s.post.kind === 'inner')));
       var crossLeft = innerBorn ? (rng.next() < 0.12 ? 1 : 0) : 99;
+      /* 系统口名额（用户 2026-11-08）：晋升池里必须能看见委员会／民代会／法检监的岗位。
+       * 内设出身者跨条块极少，只给 1 个位子，且限定在党委／纪委／民代会三家——
+       * 「财政局预算科长直接当法院院长」不现实，转到纪委或人大才说得通。 */
+      var sysN = innerBorn ? 1 : (capN >= 5 && rng.next() < 0.70 ? 2 : 1);
+      var govCap = capN - sysN;
       /* 6.5 规则①：必须凑满 capN 岗；去重后不足就换辖区再抽 */
-      for (i = 0; i < 200 && list.length < capN; i++) {
+      for (i = 0; i < 200 && list.length < govCap; i++) {
         var cross = true;
         if (innerBorn && crossLeft <= 0) cross = false;
         band = cross ? pool[Math.floor(rng.next() * pool.length)] : curBand;
         if (innerBorn && band !== curBand) crossLeft--;
         kind = PP.kindAt(band, to);
-        /* 岗位类型按 6.10 的岗位类型档分配：正职少、副职多 */
-        if (kind === 'chief' && rng.next() > 0.45) kind = 'deputy';
+        /* 岗位类型按 6.10 的岗位类型档分配：正职少、副职多。
+         * 但一级政府主官（县长/市长/省长/镇长/总理）不能降成副职——副职名号是
+         * 副县长，不会顶着「县长」的头衔去坐一个局；此前降级后 atGov 判据失效，
+         * 会拼出「××县财政局 · 县长」这种岗位。 */
+        if (kind === 'chief' && !C.GOV_CHIEF.test(PP.titleAt(band, to)) && rng.next() > 0.45) kind = 'deputy';
         /* 其中一部分是「常务副职」（3.3.7）：只在该层级真设常务时才成立，
          * 县局/市局、乡镇这一类由 PP.candidate 里的 P.execGate 再挡一次。 */
         if (kind === 'deputy' && PP.canExec && PP.canExec(band, 'gov', to) && rng.next() < 0.30) kind = 'exec';
@@ -191,6 +264,23 @@
         list = dedupe(list);
         /* 内设出身：同层级候选凑满即停，不硬凑上限 */
         if (innerBorn && list.length >= 3) break;
+      }
+      /* 补足系统口候选：职级由 P.sysPosts 按建制给出，故恒为 lv+1，符合 6.5 规则① */
+      if (sysN > 0) {
+        var usedK = {};
+        list.forEach(function (c) { usedK[c.band + '|' + (c.org && c.org.top) + '|' + c.title] = 1; });
+        for (i = 0; i < sysN && list.length < capN; i++) {
+          var sc = OF.sysOffer(s, rng, {
+            lv: to, core: pickCore(rng), used: usedK, tag: '跨条块·系统口',
+            sysList: innerBorn ? ['party', 'disc', 'peoplecongress'] : null,
+            band: innerBorn ? curBand : null
+          });
+          if (!sc) break;
+          usedK[sc.band + '|' + (sc.org && sc.org.top) + '|' + sc.title] = 1;
+          sc.type = 'promote';
+          sc.tag = '跨条块·系统口';
+          list.push(sc);
+        }
       }
       list = dedupe(list).slice(0, capN);
       if (isColdRevive) list.coldRevive = true;
@@ -222,7 +312,27 @@
         cand.tag = k.tag;
         list.push(cand);
       });
+      /* 系统口（委员会／民代会／法检监／纪委）也要能平级转进去：把最后一席
+       * 「条块互换」换成系统口岗位（用户 2026-11-08）。现实里县长转人大主任、
+       * 副县长转法院院长都是常规安排，平级重用池不能只有政府口的局委办。 */
+      if (list.length) {
+        var scR = OF.sysOffer(s, rng, { lv: lv });
+        if (scR) { scR.type = 'reuse'; scR.tag = '转任系统口'; list[list.length - 1] = scR; }
+      }
       list = dedupe(list).slice(0, 4);
+      /* 6.5 T21：平级重用固定 4 岗。两个「转任要害部门」若抽到同一机关会被去重掉，
+       * 只剩 3 岗，这里补足。 */
+      for (i = 0; list.length < 4 && i < 20; i++) {
+        var bp = PP.bandPool(lv);
+        var cT = PP.candidate(s, rng, {
+          band: bp[(i + 1) % bp.length], lv: lv, kind: 'deputy',
+          core: pickCore(rng), rePlaces: true
+        });
+        cT.type = 'reuse';
+        cT.tag = '转任更重要平台';
+        list.push(cT);
+        list = dedupe(list);
+      }
     } else if (type === 'idle') {
       var b2 = (s.post && s.post.band) || 'county';
       var idep = IDLE_DEPTS[b2] || [];
@@ -241,9 +351,12 @@
       }
     } else if (type === 'rotate') {
       var b3 = (s.post && s.post.band) || 'county';
-      cand = PP.candidate(s, rng, { band: b3, lv: lv, core: 0.45, rePlaces: true });
+      /* 交流轮岗也有跨系统的：现实里党委、人大、法检监与政府部门之间定期互调
+       * （6.7 跨条块交流）。约三成的轮岗落在系统口（用户 2026-11-08）。 */
+      var scT = rng.next() < 0.30 ? OF.sysOffer(s, rng, { lv: lv }) : null;
+      cand = scT || PP.candidate(s, rng, { band: b3, lv: lv, core: 0.45, rePlaces: true });
       cand.type = 'rotate';
-      cand.tag = '交流轮岗';
+      cand.tag = scT ? '交流轮岗·系统口' : '交流轮岗';
       list.push(cand);
     } else if (type === 'demote') {
       var dl = Math.max(0, lv - 1);

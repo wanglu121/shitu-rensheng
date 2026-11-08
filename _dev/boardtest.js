@@ -91,6 +91,10 @@ var s = E.newRun(20261031);
     var st = E.newRun(20261101);
     st.lv = lv; st.post.band = band; st.post.kind = kind; st.post.title = title;
     st.post.base = title; st.post.sys = 'gov';
+    /* 部门名也要清空：入职池已包含法院/检察院/纪委等系统口单位，
+     * 只改 title 会留下一个与职务不符的 deptName，系统归属就被带偏。 */
+    st.post.deptName = '';
+    if (st.post.org) { st.post.org.top = ''; st.post.org.mid = ''; }
     return st;
   }
   var a = stub('city', 3, 'inner', '科长');

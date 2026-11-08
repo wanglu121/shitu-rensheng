@@ -42,6 +42,38 @@
 
   EN.MAX_REROLL = 5;
 
+  /* 系统口入职单位（用户 2026-11-08：入职候选池里也要出现委员会／民代会／法检监）。
+   * 现实里新录用公务员被分到党委工作部门、人大机关、法院、检察院、监察院、纪委
+   * 都属常态，此前入职池只有政府业务局，整局开局就被锁在政府口。
+   * 乡镇不设「部」与院级机构（3.3 P0103、乡镇只设人民法庭/检察室），故乡镇档不入池。
+   * 单岗权重再乘 SYS_SHARE，使政府口仍占大头、系统口约占两成（实测 22%）。
+   * 党委工作部门合计约 2.3、五个系统机关合计约 1.7，单个系统约 1.5%～2.2%，
+   * 打到一局里既能看见，又不至于满屏都是法院院长。 */
+  EN.SYS_SHARE = 0.62;
+  EN.SYS_PARTY = [
+    { short: '组织部',         w: 0.90 },
+    { short: '宣传部',         w: 0.70 },
+    { short: '统一战线工作部', w: 0.50 },
+    { short: '政法部',         w: 0.50 },
+    { short: '办公室',         w: 0.80 },
+    { short: '政策研究室',     w: 0.30 }
+  ];
+  EN.SYS_ORGAN = [
+    { name: '民众代表大会常务委员会', sys: 'peoplecongress', w: 0.55 },
+    { name: '人民法院',               sys: 'court',          w: 0.65 },
+    { name: '人民检察院',             sys: 'procuratorate',  w: 0.60 },
+    { name: '监察院',                 sys: 'supervisory',    w: 0.45 },
+    { name: '纪律检查委员会',         sys: 'disc',           w: 0.50 }
+  ];
+
+  /* 委员会机关的层级前缀：「县委组织部」「市委组织部」「省委组织部」「中央组织部」 */
+  function partyLabel(band, short) {
+    var C = ST.cfg && ST.cfg.posts;
+    if (C && C.partyDeptLabel) return C.partyDeptLabel(band, short);
+    if (band === 'national') return '中央' + short;
+    return ({ province: '省委', city: '市委', county: '县委' }[band] || '县委') + short;
+  }
+
   /* 部门名 → 条线 key。先按 3.4.2 deptAlias 归到条线口径，
    * 已铺内容的条线（edu/dev/fin/pub）用自己的线，其余落 gov 综合兜底。 */
   EN.lineOf = function (name) {
@@ -98,27 +130,52 @@
     '水利局': '水利部', '林业局': '国家林草局', '统计局': '国家统计局', '医疗保障局': '国家医保局'
   };
 
+  /* 该层级可分的全部单位（政府口 + 系统口），每项自带权重与所属系统。
+   * 与旧的「先抽档、档内均匀」等价：档内每项权重即档权重，故可平铺成一张表。 */
+  EN.deptItems = function (band) {
+    var items = [];
+    Object.keys(EN.TIERS).forEach(function (k) {
+      EN.TIERS[k].list.forEach(function (n) {
+        items.push({ name: n, tier: k, w: EN.TIERS[k].w, sys: 'gov' });
+      });
+    });
+    if (band !== 'town') {
+      EN.SYS_PARTY.forEach(function (d) {
+        items.push({
+          name: partyLabel(band, d.short), tier: 'major',
+          w: d.w * EN.SYS_SHARE, sys: 'party'
+        });
+      });
+      EN.SYS_ORGAN.forEach(function (d) {
+        items.push({
+          name: d.name, tier: 'major',
+          w: d.w * EN.SYS_SHARE, sys: d.sys
+        });
+      });
+    }
+    return items;
+  };
+
   /* 抽一个部门名（带层级后缀） */
   EN.pickDept = function (rng, band) {
     if (band === 'town') {
       var u = pickWeighted(rng, EN.TOWN_UNITS);
-      return { name: u.name, tier: u.w >= 0.7 ? 'major' : 'minor' };
+      return { name: u.name, tier: u.w >= 0.7 ? 'major' : 'minor', sys: 'gov' };
     }
     if (band === 'county' && rng.chance(0.22)) {
       var st = pickWeighted(rng, EN.STREET_UNITS);
-      return { name: st.name, tier: 'major' };
+      return { name: st.name, tier: 'major', sys: 'gov' };
     }
-    var tiers = [];
-    Object.keys(EN.TIERS).forEach(function (k) {
-      tiers.push({ k: k, w: EN.TIERS[k].w * EN.TIERS[k].list.length });
-    });
-    var t = pickWeighted(rng, tiers);
-    var base = rng.pick(EN.TIERS[t.k].list);
-    if (band === 'national') base = EN.NAT_ALIAS[base] || base;
-    /* 已是全称（委员会/总局/局/厅/部/室/馆/社/中心/队/办）不再加后缀，
-     * 否则会出现「公安局局」「政策研究室局」这类拼错。Q6.1 新增二线档后扩充了后缀集。 */
-    if (/(委员会|总局|局|厅|部|室|处|馆|社|中心|队|办)$/.test(base)) return { name: base, tier: t.k };
-    return { name: base + suffixOf(band), tier: t.k };
+    var it = pickWeighted(rng, EN.deptItems(band));
+    var base = it.name;
+    if (band === 'national' && it.sys === 'gov') base = EN.NAT_ALIAS[base] || base;
+    /* 已是全称（委员会/总局/局/厅/部/室/馆/社/中心/队/办/院）不再加后缀，否则会出现
+     * 「公安局局」「政策研究室局」「人民法院局」这类拼错。Q6.1 新增二线档后扩充了后缀集，
+     * 2026-11-08 又因系统口入池补了「院」（人民法院／人民检察院／监察院）。 */
+    if (/(委员会|总局|局|厅|部|室|处|馆|社|中心|队|办|院)$/.test(base)) {
+      return { name: base, tier: it.tier, sys: it.sys };
+    }
+    return { name: base + suffixOf(band), tier: it.tier, sys: it.sys };
   };
 
   /* 抽一个完整的入职岗位：层级 + 部门 + 单位/内设 + 职务名（3.3 阶梯） */
@@ -128,8 +185,10 @@
     var dept = EN.pickDept(rng, band);
     var entry = s.entry || (s.entry = {});
 
-    /* 重置岗位，避免重摇时沿用上一次的辖区/机构 */
-    s.post = { band: band, sys: 'gov', deptName: dept.name };
+    /* 重置岗位，避免重摇时沿用上一次的辖区/机构。
+     * sys 随单位走（2026-11-08）：分到人民法院／县委组织部／民大常委会时，
+     * 系统归属必须一开始就正确，否则面板、任命文书、事件池都会按政府口处理。 */
+    s.post = { band: band, sys: dept.sys || 'gov', deptName: dept.name };
     PP.genPost(s, band, rng);
     if (band === 'town') {
       /* 3.3 P0103：乡镇不设业务局——机关是镇人民政府，办公室是其内设机构 */
@@ -139,6 +198,13 @@
     } else {
       s.post.org.top = dept.name;
       s.post.deptName = dept.name;
+      /* 系统口机关（法院/检察院/监察院/民大常委会/纪委/委员会部门）不让内设
+       * 「股/科/室」随机名挂上去——「人民法院人事股」这种拼法现实里不存在；
+       * 直接以机关本级呈现（科员就在机关里当差）。 */
+      if (dept.sys && dept.sys !== 'gov') {
+        s.post.org.mid = '';
+        s.post.depth = 1;
+      }
     }
     s.post.title = PP.titleAt(band, s.lv || 0);
     s.post.base = s.post.title;
