@@ -13,7 +13,7 @@ function pickTier(ev, want) {
 /* 玩家恢复策略（与 healthdiag 同一套「active」口径）：
  * 每月免费运动；健康 <70 且钱够就修养；<45 请假一周；<30 且存款够就去疗养。
  * 健康按 2026-11-09 口径是月度预算（务实 ≈15/月），不管就会被压在保护线 10，
- * 进而被 move.weakHealth(35) 判为「无力承担核心职责」→ 升也是闲职。 */
+ * 进而跌破 move.retirePlacing.unfitHealth(60) 的履职线 → 退居二线等退休。 */
 function recover(s, plan) {
   if (!plan) return;
   if (ST.svc.rest.can(s, 'sportFree').ok) ST.svc.rest.apply(s, 'sportFree');

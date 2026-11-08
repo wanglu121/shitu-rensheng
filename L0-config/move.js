@@ -112,16 +112,26 @@
       stay:     { name: '原地', note: '不动；概率未达时的默认结果' }
     },
 
-    /* ---- 明升暗降与临退休安置（m16562：统一四口径的补充特例） ----
-     * 明升暗降仅两个触发场景：
-     *   ① 临近退休前晋升（lv+1 后距退休 ≤ nearRetireAgeGap 年）→ 候选池给 2 闲职；
-     *   ② 身体健康较差、无力承担核心职责（health 低于 weakHealth）→ 候选池给 2 闲职。
-     * 临退休仍无法晋升者（晋升未成）→ 平调至闲职部门（marginal→idle 池）。 */
+    /* ---- 退居二线与临退休安置 ----
+     * 用户 2026-11-09 定标（健康与履职的关系，原文口径）：
+     *   「健康 60 以下就会认为无法履职。符合晋升条件的就晋升闲职等待退休
+     *    （闲职 + 健康差，晋升可能就较低）；不符合晋升条件的，就让他在任期
+     *    满的时候平调闲职等待退休。不会存在健康 20 以下还在干活。」
+     * 据此拆成三条：
+     *   ① 健康 < unfitHealth(60) → 认定无法履职，必须离开核心实职：
+     *      a. 当年够格晋升（判定通过）→ 职级照升、落点闲职（明升暗降，等待退休）；
+     *      b. 不够格晋升 → 任期届满时平调闲职（职级不变）；任期内原地休养；
+     *      c. 健康 < severeHealth(30) → 严重失能，立即退二线，不再等任期。
+     *   ② 闲职务在岗 → 晋升概率折减 idlePromoCoef（闲职本身就是「等退休」的岗位）。
+     *   ③ 临退休（距退休 ≤ nearRetireAgeGap 年）：晋升成功 → 2 闲职；
+     *      未晋升 → 平调闲职。 */
     retirePlacing: {
       nearRetireAgeGap: 2,   /* 距退休 ≤2 年 且晋升成功 → 明升暗降（闲职 2 岗） */
-      weakHealth: 35,        /* health < 35 且晋升成功 → 明升暗降（闲职 2 岗） */
+      unfitHealth: 60,       /* 健康 < 60 ＝ 无法履职（用户 2026-11-09 定标） */
+      severeHealth: 30,      /* 健康 < 30 ＝ 严重失能，立即转闲职、不等任期届满 */
+      idlePromoCoef: 0.55,   /* 闲职务在岗 → 晋升概率 ×0.55（闲职 + 健康差，晋升可能就较低） */
       nearRetireUnpromoted: true,  /* 临退休（距退休 ≤ nearRetireAgeGap 年）未晋升 → 平调闲职部门 */
-      note: 'm16562：明升暗降仅两场景（临退休前晋升 / 健康差无力承担核心职责）；临退休无法晋升者平调闲职'
+      note: '健康 <60 无法履职：够格晋升的升闲职、不够格的任期届满平调闲职、<30 立即退二线；闲职晋升概率折减'
     },
 
     /* ---- 非领导职务的调动口径（2026-11-01 裁定，补 6.2「非领导职务不参与轮换」）---- */
@@ -237,6 +247,14 @@
     if (C.slots.promote !== 6 || C.slots.promoteIdle !== 2 || C.slots.reuse !== 4 ||
         C.slots.rotate !== 1 || C.slots.demote !== 1) {
       e.push('推荐岗位数应为 晋升6/晋升闲职2/重用4/轮岗1/降级1（6.5 P0605、6.10 P0661）');
+    }
+
+    /* 履职体检（用户 2026-11-09）：健康 <60 无法履职，<30 立即退二线 */
+    if (C.retirePlacing && C.retirePlacing.unfitHealth != null) {
+      var RPc = C.retirePlacing;
+      if (!(RPc.unfitHealth > RPc.severeHealth)) e.push('severeHealth 应低于 unfitHealth（严重失能比无法履职更紧迫）');
+      if (!(RPc.idlePromoCoef > 0 && RPc.idlePromoCoef < 1)) e.push('idlePromoCoef 应为 (0,1) 区间的晋升折减');
+      if (RPc.weakHealth != null) e.push('weakHealth 已废弃：健康与履职口径统一为 unfitHealth（60）');
     }
 
     /* 结果模式分层：与 6.9 P0630–P0632 一致 */

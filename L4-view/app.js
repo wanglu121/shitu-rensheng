@@ -104,7 +104,12 @@
         var rk2 = (S.post && S.post.kind) || 'inner';
         full = (rk2 === 'exec' || rk2 === 'chief') ? pp.fullTitle(S) : (pp.shortTitle ? pp.shortTitle(S) : '');
       }
-      post.innerHTML = '<span class="hero-ttl">职务　<b>' + (full || ttl) + '</b></span>';
+      /* 退居二线（2026-11-09）：闲职不是普通岗位，必须一眼看出来 ——
+       * 在岗期间不再参与轮岗与重用，晋升概率也按闲职折减，基本就是等退休。 */
+      var idleTag = (S.post && S.post.idle)
+        ? '<span style="font-size:11px;font-weight:400;margin-left:6px;padding:1px 6px;border-radius:9px;background:#8a7f6a;color:#fff;vertical-align:2px;">退居二线</span>'
+        : '';
+      post.innerHTML = '<span class="hero-ttl">职务　<b>' + (full || ttl) + '</b>' + idleTag + '</span>';
       var post2 = h('div', 'hero-post2');
       post2.textContent = '岗位　' + placePath + (chief || !orgPath ? '' : '　' + orgPath);
       post.appendChild(post2);
@@ -964,8 +969,8 @@
     tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 12px;color:var(--ink-3);';
     tip.textContent = '健康是月度账：每月三件事办下来要耗 15~18 点（较真更费，按惯例最省），' +
       '免费运动 +3、修养 +8、疗养 +20、请假一周 +15，所以想持平每月至少得动一次。' +
-      '健康掉到 10 就再也缓不过来（升也是闲职）。当前健康 ' + Math.round(S.attrs.health) +
-      '／100，存款 ' + fmtMoney(S.money || 0) + '。';
+      '健康跌破 60 就认定为无法履职：够格提拔的升职级、但只能去闲职等退休；不够格的任期届满平调闲职。' +
+      '当前健康 ' + Math.round(S.attrs.health) + '／100，存款 ' + fmtMoney(S.money || 0) + '。';
     sh.body.appendChild(tip);
 
     R.LIST.forEach(function (it) {
@@ -1741,7 +1746,9 @@
       { k: '僚属', v: Math.round(S.attrs.sub), c: 'blue' },
       { k: '人脉', v: Math.round(S.attrs.net), c: 'blue' },
       { k: '风险', v: rk, c: (rk >= 55 ? 'red' : (rk >= 35 ? 'gold' : 'green')) },
-      { k: '健康', v: Math.round(S.attrs.health), c: (S.attrs.health < 40 ? 'red' : 'green') }
+      /* 健康 60 是履职线（用户 2026-11-09）：跌破即无法履职，所以 60 以下一律标红，
+       * 而不是等到掉到 40 才提醒——那时人早已在闲职上了。 */
+      { k: '健康', v: Math.round(S.attrs.health), c: (S.attrs.health < 60 ? 'red' : 'green') }
     ];
     cells.forEach(function (c) {
       var cell = h('div', 'st-cell c-' + c.c);

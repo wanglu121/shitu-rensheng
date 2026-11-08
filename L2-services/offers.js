@@ -430,17 +430,21 @@
     } else if (type === 'idle') {
       var b2 = (s.post && s.post.band) || 'county';
       var idep = IDLE_DEPTS[b2] || [];
-      /* m16562③：明升暗降——由 engine.js 的退休/健康特判触发时（s._nearRetirePlacing），
+      /* m16562③：明升暗降——由 engine.js 的退休/健康特判触发时（s._idleLvUp=true），
        * 候选闲职的职级要跟着升一级（明升），落点仍是闲职（暗降）。
-       * 常规 marginal→idle（平调闲职）则职级不变。 */
-      var lvIdle = s._nearRetirePlacing ? Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1) : lv;
+       * 常规「平调闲职」（任期届满／临退休未晋升／健康失能）则职级不变。
+       * 注意：这里必须用 _idleLvUp 而不是 _nearRetirePlacing —— 后者只表达「为什么退二线」，
+       * 曾经的写法会让临退休平调、健康平调也被上抬一级，与「职级不变」的口径冲突。 */
+      var lvIdle = s._idleLvUp ? Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1) : lv;
       for (i = 0; i < 2; i++) {
         cand = PP.candidate(s, rng, {
           band: b2, lv: lvIdle, kind: 'inner', circle: 0, core: 0.20,
           dept: idep[i % Math.max(1, idep.length)]
         });
         cand.type = 'idle';
-        cand.tag = s._nearRetirePlacing ? ('明升暗降·' + s._nearRetirePlacing + '·闲职') : '闲职';
+        cand.tag = s._idleLvUp
+          ? ('明升暗降·' + (s._nearRetirePlacing || '') + '·闲职')
+          : (s._nearRetirePlacing ? ('退居二线·' + s._nearRetirePlacing + '·闲职') : '闲职');
         list.push(cand);
       }
     } else if (type === 'rotate') {
@@ -552,7 +556,11 @@
       core: c.core, circle: c.circle, sys: c.sys || 'gov',
       base: c.base || c.title,
       prov: c.prov, city: c.city, county: c.county, town: c.town,
-      org: c.org, deptName: c.deptName
+      org: c.org, deptName: c.deptName,
+      /* 闲职务标记（2026-11-09）：闲职不是「临时岗位」，而是一条状态——
+       * 在岗期间晋升概率折减（promote.prob）、不再参与轮岗与重用（flatRules）。
+       * 换到任何实职即自动为 false。 */
+      idle: c.type === 'idle'
     };
     /* 系统里另有 postKind 字段名的地方做兼容 */
     s.lv = c.lv;
@@ -570,6 +578,10 @@
     var PP = ST.svc.postpath;
     var disp = PP.display(s);
     s.pendingOffer = null;
+    /* 临时标记只对这一次择岗有效，落地即清；否则下一次普通平调闲职
+     * 会被误当成「明升暗降」而上抬一级。 */
+    delete s._nearRetirePlacing;
+    delete s._idleLvUp;
 
     /* 换了辖区/层级 → 面板基本面按新本级重取（3.4.3）。同辖区内调动保留既有值。 */
     if (ST.rt && ST.rt.engine && ST.rt.engine.reinitPanels && oldBand !== c.band) {
