@@ -1,0 +1,13 @@
+{
+  "_comment": "Q16 三类硬禁的机械可判定部分。词表由用户维护，代码库不预置现实政治专名；为空时扫描只做结构与人工复核清单输出。",
+  "forbiddenTerms": [],
+  "manualReviewNote": "第 2 类（对现实具体事件的影射）与第 3 类（对具体个案的现实评价）属语义判断，无法用正则可靠判定；脚本会输出需人工复核的内容文件清单，不自动判定通过或不通过。",
+  "excludePaths": [
+    "platform/scripts/content-scan.js",
+    "platform/scripts/content-redlines.json",
+    "platform/tests/",
+    "platform/windows/assets/",
+    "platform/android/app/src/main/assets/",
+    "node_modules/"
+  ]
+}

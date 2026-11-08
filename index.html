@@ -19,6 +19,10 @@
      file:// 下没有 ES Module，全部走经典脚本 + window.ST 命名空间。
      ========================================================================== -->
 
+<!-- 端侧存储垫片：必须最先加载。浏览器版自动透传原生 localStorage（行为不变）；
+     安装包内由宿主注入 STNative，存档改写应用私有目录。见 platform/shared/storage-bridge.js -->
+<script src="platform/shared/storage-bridge.js"></script>
+
 <!-- L0 配置层：必须是 index.js 最先（它建立命名空间与自检工具） -->
 <script src="L0-config/index.js"></script>
 <script src="L0-config/ranks.js"></script>

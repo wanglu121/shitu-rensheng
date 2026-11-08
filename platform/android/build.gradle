@@ -1,0 +1,6 @@
+// Android 宿主工程根配置
+// 依据：方案 v1.5 §3.5.1、§0.5（本机 Android Studio 2026.2.2.9 / SDK API 37 / JDK 27）
+// AGP 版本按 Android Studio 打开工程时的提示自动升级即可；本文件只给可运行基线。
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}

@@ -1,0 +1,75 @@
+'use strict';
+/* Q16 内容红线扫描（N11）
+ *  - 第 1 类「现实专名」：机械可判定，按 content-redlines.json 的词表扫描，命中即失败。
+ *  - 第 2/3 类（现实事件影射 / 对具体个案的现实评价）：语义判断，脚本只输出人工复核清单，
+ *    不自动判定 —— 避免把猜测写成既定事实。
+ * 用法：node platform/scripts/content-scan.js
+ */
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, 'content-redlines.json'), 'utf8'));
+const SCAN_DIRS = ['L5-content', 'L0-config', 'L2-services', 'L3-runtime', 'L4-view', 'platform'];
+const SCAN_EXT = ['.js', '.java', '.cs', '.json', '.md'];
+const EXCLUDE = (CFG.excludePaths || []).map(p => p.replace(/\\/g, '/'));
+
+function excluded(rel) {
+  return EXCLUDE.some(p => rel === p || rel.indexOf(p) === 0 || rel.indexOf('/' + p) >= 0);
+}
+
+function walk(dir, out) {
+  const abs = path.join(ROOT, dir);
+  if (!fs.existsSync(abs)) return;
+  for (const name of fs.readdirSync(abs)) {
+    const rel = path.join(dir, name).replace(/\\/g, '/');
+    const full = path.join(ROOT, rel);
+    const stat = fs.statSync(full);
+    if (stat.isDirectory()) walk(rel, out);
+    else if (SCAN_EXT.indexOf(path.extname(name).toLowerCase()) >= 0 && !excluded(rel)) out.push(rel);
+  }
+}
+
+function scan() {
+  const files = [];
+  SCAN_DIRS.forEach(d => walk(d, files));
+
+  const terms = (CFG.forbiddenTerms || []).filter(t => typeof t === 'string' && t.length > 0);
+  const hits = [];
+  const contentFiles = [];
+
+  for (const rel of files) {
+    const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    if (/L5-content\//.test(rel)) contentFiles.push(rel);
+    const lower = text.toLowerCase();
+    terms.forEach(term => {
+      const idx = lower.indexOf(term.toLowerCase());
+      if (idx < 0) return;
+      const line = text.slice(0, idx).split('\n').length;
+      hits.push({ file: rel, line: line, term: term });
+    });
+  }
+
+  return {
+    scannedFiles: files.length,
+    contentFilesForManualReview: contentFiles.length,
+    forbiddenTermCount: terms.length,
+    hits: hits,
+    manualReviewNote: CFG.manualReviewNote || ''
+  };
+}
+
+module.exports = { scan: scan };
+
+if (require.main === module) {
+  const r = scan();
+  console.log('  scanned files      : ' + r.scannedFiles);
+  console.log('  forbidden terms    : ' + r.forbiddenTermCount + ' (词表由用户维护)');
+  console.log('  mechanical hits    : ' + r.hits.length);
+  console.log('  manual-review files: ' + r.contentFilesForManualReview + ' (内容语料，Q16 第 2/3 类)');
+  if (r.hits.length) {
+    r.hits.slice(0, 20).forEach(h => console.log('    HIT ' + h.file + ':' + h.line + '  ' + h.term));
+  }
+  console.log('  note: ' + r.manualReviewNote);
+  process.exit(r.hits.length ? 1 : 0);
+}

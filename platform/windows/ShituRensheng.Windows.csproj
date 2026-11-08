@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Windows 宿主：.NET 8 WPF + Microsoft Edge WebView2
+    依据：方案 v1.5 §3.5.1（Q13 具体选型）、§0.5（本机已有 WebView2 Runtime 158 / Desktop Runtime 8.0.7）
+    本机缺 .NET 8 SDK，M2 阶段安装后即可 restore/build。
+    WebView2 包版本按安装时 NuGet 可用版本调整（此处为可运行的稳定基线）。
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>仕途人生</AssemblyName>
+    <RootNamespace>ShituRensheng.Windows</RootNamespace>
+    <ApplicationIcon />
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 随包静态资源由 platform/scripts/sync-assets.js 生成 -->
+    <Content Include="assets\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

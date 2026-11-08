@@ -13,3 +13,16 @@ youhua_full.txt
 # 系统文件
 Thumbs.db
 desktop.ini
+
+# 双端随包资源：由 platform/scripts/sync-assets.js 生成，不入库
+platform/windows/assets/
+platform/android/app/src/main/assets/
+
+# 宿主构建产物
+platform/windows/bin/
+platform/windows/obj/
+platform/android/.gradle/
+platform/android/build/
+platform/android/app/build/
+platform/android/local.properties
+*.user

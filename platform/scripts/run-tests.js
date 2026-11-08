@@ -1,0 +1,45 @@
+'use strict';
+/* M1 一键验收：测试套件 + 资源同步同源校验 + 内容红线扫描。
+ * 用法：node platform/scripts/run-tests.js
+ */
+const suites = [
+  { name: 'storage-bridge', mod: require('../tests/storage-bridge.test.js') },
+  { name: 'entry-pool', mod: require('../tests/entry-pool.test.js') },
+  { name: 'sync-assets', mod: require('./sync-assets.js') },
+  { name: 'content-scan', mod: require('./content-scan.js') }
+];
+
+const byName = n => suites.find(s => s.name === n).mod;
+let failed = 0;
+let passed = 0;
+
+function report(suite, name, ok, error) {
+  console.log((ok ? '  PASS  ' : '  FAIL  ') + suite + ' / ' + name + (error ? ' :: ' + error : ''));
+  ok ? passed++ : failed++;
+}
+
+console.log('== M1 验收 ==\n');
+
+['storage-bridge', 'entry-pool'].forEach(name => {
+  byName(name).run().forEach(r => report(name, r.name, r.ok, r.error));
+});
+
+const syncResult = byName('sync-assets').sync();
+[
+  { name: '两端 assets 清单一致', ok: syncResult.identical },
+  { name: 'index.html 引用的资源均存在', ok: syncResult.missing.length === 0 },
+  { name: '至少同步 100 个资源文件', ok: syncResult.count >= 100 }
+].forEach(c => report('sync-assets', c.name, c.ok));
+if (syncResult.missing.length) console.log('         missing: ' + syncResult.missing.join(', '));
+
+const scanResult = byName('content-scan').scan();
+[
+  { name: '机械红线扫描无命中', ok: scanResult.hits.length === 0 },
+  { name: '语义类已输出人工复核清单', ok: scanResult.contentFilesForManualReview > 0 }
+].forEach(c => report('content-scan', c.name, c.ok));
+
+console.log('\n' + passed + '/' + (passed + failed) + ' checks passed');
+console.log('  synced assets : ' + syncResult.count);
+console.log('  scanned files : ' + scanResult.scannedFiles);
+console.log('  manual review : ' + scanResult.contentFilesForManualReview + ' content files (Q16 第 2/3 类)');
+process.exit(failed ? 1 : 0);

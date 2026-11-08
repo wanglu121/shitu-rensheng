@@ -1,0 +1,34 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.wanglu.shitu'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId 'com.wanglu.shitu'
+        minSdk 26
+        targetSdk 37
+        versionCode 1
+        versionName '0.58'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // assets 由 platform/scripts/sync-assets.js 生成，保持与仓库根目录一致的相对路径
+    sourceSets {
+        main {
+            assets.srcDirs = ['src/main/assets']
+        }
+    }
+}
