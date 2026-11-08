@@ -123,6 +123,23 @@
     badYear: {
       noRaise: true,             /* 不合格当年一律不涨薪 */
       deferPromotion: true       /* 暂缓晋升 */
+    },
+
+    /* ---- 降级薪酬折减（用户 2026-11-09 定口径：降级减薪，月薪按新职级重算） ---- */
+    /* 月薪基数原本锚定入职单位层级、与职级无关（4.3），晋升不动它——降级也不应白降。
+     * 口径：复用 4.3 年终补贴的层级系数表（lv0 1.0 → lv9 1.9）作职级比例，
+     *   新基数 = 原基数 × lc[新职级] ÷ lc[原职级]，降一级约 -6%~7%；
+     *   择岗/直改落地当月即生效（不等次年 1 月——处分/绩效降级是即时惩罚，
+     *   等 1 月会被年度涨薪对冲掉）。
+     * 职务变动加成一并清零（源职务变动，降级即失效）；绩效加成保留（年度考核口径）。
+     * 年终补贴按 lv 查 levelCoef，降级后次年自动缩水，无需额外处理。 */
+    demotion: {
+      payCut: true,            /* 降级即减薪总开关 */
+      immediate: true,         /* 落地当月生效，不等次年 1 月 */
+      rebaseByLevelCoef: true,  /* 按层级系数表比例折算基数 */
+      clearPostBonus: true,    /* 清零职务变动加成（pendingPost 与 postBonus）*/
+      keepPerfBonus: true,     /* 绩效加成保留（次年 1 月照常重估）*/
+      floorRatio: 0.5          /* 基数下限 = 入职单位层级基数 × 0.5，防连降击穿 */
     }
   };
 
@@ -179,6 +196,17 @@
     if (S.postChange.reuse !== 0.15) e.push('同级重用加成应为 0.15');
     if (S.postChange.sameYearTakeMax !== true) e.push('同年多次职务变动应取 max 不叠加');
     if (S.postChange.multiplicative !== false) e.push('职务变动加成与绩效加成应相加不连乘');
+
+    /* 降级薪酬折减（用户 2026-11-09 定口径） */
+    var D = S.demotion;
+    if (!D || D.payCut !== true) e.push('demotion.payCut 应为 true');
+    else {
+      if (D.immediate !== true) e.push('demotion.immediate 应为 true（降级即减薪）');
+      if (D.rebaseByLevelCoef !== true) e.push('demotion.rebaseByLevelCoef 应为 true');
+      if (D.clearPostBonus !== true) e.push('demotion.clearPostBonus 应为 true');
+      if (D.keepPerfBonus !== true) e.push('demotion.keepPerfBonus 应为 true');
+      if (!(D.floorRatio > 0 && D.floorRatio < 1)) e.push('demotion.floorRatio 应在 (0,1)');
+    }
 
     return e;
   };

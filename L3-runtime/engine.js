@@ -520,12 +520,15 @@
       var isLeader = ['chief', 'exec', 'deputy'].indexOf(kindNow) >= 0;
 
       var doDemote = function () {
+        var oldLvD = s.lv;
         s.lv = Math.max(0, s.lv - 1);
         E.stampTenure(s, 'rank');
         delete s._guizhangBoost;
         delete s.post.guizhang;
         if (ST.cfg.ranks.byLv) s.post.title = ST.cfg.ranks.byLv(s.lv).name;
         if (ST.svc.postpath) ST.svc.postpath.refresh(s, false);
+        /* 降级减薪（用户 2026-11-09 定口径）：兜底直改与择岗落地同口径 */
+        if (ST.svc.salary && ST.svc.salary.onDemote) ST.svc.salary.onDemote(s, oldLvD, s.lv);
       };
       var doTransfer = function () {
         var od = s.post.deptName;

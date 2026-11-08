@@ -613,6 +613,13 @@
       ST.svc.salary.init(s, ST.svc.rng.stream(s, 'pay'));
     }
 
+    /* 降级减薪（用户 2026-11-09 定口径：月薪按新职级重算）：按层级系数比例折减
+     * 基数并清职务变动加成，落地当月生效。跨 band 降级先走 relocate（调动系数管
+     * 层级/地区差），再按职级比例叠加（降级折减管职级差，两不重复计）。 */
+    if (pend.type === 'demote' && ST.svc.salary && ST.svc.salary.onDemote) {
+      ST.svc.salary.onDemote(s, from, c.lv);
+    }
+
     /* 用户 m18906② 同批问题：调换**层级**时 `purge` 只清了旧部门模板，
      * 本月已摊开的事件还没跟着换——部委下到乡镇，当月仍是那批部委事务。
      * 层级一变就把本月整组重灌；已处理过就先不动（下月自然换），

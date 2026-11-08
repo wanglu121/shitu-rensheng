@@ -131,11 +131,14 @@
           /* 兜底：无择岗服务时直接降（与旧行为一致），职务一变补红头。
            * 免职（旧职）在改职级前抓快照，归档时在前；任职（降后新职）在后。 */
           var oldSnapP = ENGr && ENGr.postSnap ? ENGr.postSnap(s) : null;
+          var oldLvP = s.lv;
           s.lv = target;
           /* 降级 = 层级发生变化 → 层级年限与岗位年限同时归零（用户 m02945 / 5.3）*/
           if (ENGr && ENGr.stampTenure) ENGr.stampTenure(s, 'rank');
           else { s.lvYears = 0; s.postYears = 0; }
           if (ST.cfg.ranks.byLv) s.post.title = ST.cfg.ranks.byLv(s.lv).name;
+          /* 降级减薪（用户 2026-11-09 定口径）：兜底直改与择岗落地同口径 */
+          if (ST.svc.salary && ST.svc.salary.onDemote) ST.svc.salary.onDemote(s, oldLvP, target);
           if (ENGr && ENGr.archiveDismissDocs) ENGr.archiveDismissDocs(s, oldSnapP, { reason: 'demote' });
           if (ENGr && ENGr.archiveRedDocs) ENGr.archiveRedDocs(s, 'demote');
         }

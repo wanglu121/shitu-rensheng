@@ -167,6 +167,42 @@
     return s.pay.pendingPost;
   };
 
+  /* 降级薪酬折减（用户 2026-11-09 定口径：降级减薪，月薪按新职级重算）。
+   * 月薪基数原本锚定入职单位层级、与职级无关（4.3）——晋升不动它，降级也不能白降。
+   * 复用 4.3 年终补贴的层级系数表作职级比例：base ×= lc[新lv] / lc[旧lv]，
+   * 降一级约 -6%~7%；择岗/直改落地当月即生效（不等次年 1 月，防被年度涨薪对冲）。
+   * 职务变动加成一并清零（源于职务变动，降级即失效）；绩效加成保留。
+   * 年终补贴按 lv 查 levelCoef，降后次年自动缩水，此处不重复处理。
+   * 返回减薪记录 {oldLv,newLv,oldBase,newBase}；未降级 / 未启用返回 null。 */
+  SAL.onDemote = function (s, oldLv, newLv) {
+    if (!s || !s.pay) return null;
+    var C = cfg(), D = C.demotion || {};
+    if (!D.payCut) return null;
+    oldLv = (oldLv != null) ? oldLv : s.lv;
+    newLv = (newLv != null) ? newLv : s.lv;
+    if (!(newLv < oldLv)) return null;          /* 只对真正的降级生效 */
+    var lc = C.yearEnd.levelCoef;
+    var o = lc['lv' + oldLv], n = lc['lv' + newLv];
+    var oldBase = s.pay.base, base = oldBase;
+    if (D.rebaseByLevelCoef && typeof o === 'number' && typeof n === 'number' && o > 0) {
+      base = Math.round(base * n / o);
+    }
+    if (D.floorRatio > 0) {
+      /* 下限钳在入职单位层级基数 × floorRatio；原基数本已低于下限时只降不升 */
+      var fl = Math.round((C.unitBase[s.pay.unitBand] || 0) * D.floorRatio);
+      if (fl > 0 && base < fl && oldBase > fl) base = fl;
+    }
+    if (base > oldBase) base = oldBase;         /* 硬保底：减薪只降不升 */
+    s.pay.base = base;
+    if (D.clearPostBonus) { s.pay.postBonus = 0; s.pay.pendingPost = 0; }
+    s.pay.demoteLog = {
+      y: s.date.y, m: s.date.m,
+      oldLv: oldLv, newLv: newLv,
+      oldBase: oldBase, newBase: base
+    };
+    return s.pay.demoteLog;
+  };
+
   /* 每年 1 月：结算上一年年终补贴 + 更新加成（4.3「次年 1 月执行」）*/
   SAL.newYear = function (s) {
     var C = cfg(), out = { subsidy: 0, bonusBefore: 0, bonusAfter: 0, frozen: false };
