@@ -60,7 +60,7 @@
     /* --- C7 总结评估（科员：台账补录）--- */
     {
       id: 'justice.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '矫正对象脱管，系统里却是按期报到',
       body: '一次抽查发现某矫正对象连着{days}没露面，平台记录却显示按时签到。台账是你经手录入的，考核前要报整改。',
@@ -124,7 +124,7 @@
     /* --- M5 监督检查（正职：案卷评查同案不同罚）--- */
     {
       id: 'justice.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '案卷评查翻出同案不同罚，差的不是一点',
       body: '评查比对同类案件，罚额上下差得离谱，卷里还夹着几张没入卷的谈话记录。评查报告要不要点具体案号，室里等你定。 这件事的办理时限是{days}。',
@@ -140,7 +140,7 @@
     /* --- E7 总结评估（常务副职：行业惩戒整改评估）--- */
     {
       id: 'justice.E7.a', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '律师行业惩戒整改到期，效果要如实评',
       body: '上一轮指出的惩戒偏轻、公示不及时，整改期限已过{days}。协会报来自评「全部完成」，但你手头的投诉台账还在往上走。',

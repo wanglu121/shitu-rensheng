@@ -59,7 +59,7 @@
     /* --- C5 要素与资金配置 --- */
     {
       id: 'dev.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'transport',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{project}的概算调增，报告压在你手里',
       body: '施工方报来{project}概算调增{amount}，理由是砂石料涨价。按规定超过比例要报原审批部门，但{dept}说工期等不起，让你先把材料「过一下」。你只是核数字的那个人。',
@@ -157,7 +157,7 @@
     /* --- D6 监督问责 --- */
     {
       id: 'dev.D6.a', phase: 6, roles: ['D'], size: 1.0, cluster: 'transport',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{project}审计查出的问题，总得有人认',
       body: '审计报告下来，{project}有{amount}的支出没有合同支撑，还有一笔付给了关联公司。项目单位说是「当时抢工期」。审计要求{days}内整改到位并追究责任。分管的人是你。',
@@ -371,7 +371,7 @@
     },
     {
       id: 'dev.C5.b', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '调研经费报不下来，科里已经垫了',
       body: '上个月出差调研，{amount}的费用是科里两个人先垫的。财务说预算科目里没有这一项，要么走「其他支出」，要么等下一年。垫钱的人已经开始问了。',
@@ -526,7 +526,7 @@
     },
     {
       id: 'dev.E3.c', phase: 3, roles: ['E'], size: 1.0, cluster: 'supply',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '猪肉一天一个价，投不投储备肉等你拍板',
       body: '{place}的猪肉零售价一周涨了两成，监测点报上来说冷库还有{amount}的储备肉。商务主张投放，养殖户说一投就砸价、明年没人养，媒体已经在问。',
@@ -646,7 +646,7 @@
     },
     {
       id: 'dev.M5.c', phase: 5, roles: ['M'], size: 1.5, cluster: 'supply',
-      source: 'people', decay: false,
+      source: 'bureau', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '应急物资储备要扩，钱从哪出',
       body: '省里要求按标准补足应急物资储备，{place}的库房只够一半，扩储要{amount}。财政说今年没有余量，应急说汛期就在眼前。储备清单和采购方式都要定。',
@@ -706,7 +706,7 @@
     },
     {
       id: 'dev.P2.c', phase: 2, roles: ['P'], size: 1.0, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '规划纲要把{project}写不写进去',
       body: '规划纲要草案正在征求意见，{dept}要求把{project}列为「重大工程」，可项目还没立项、投资来源也没落实。写进去等于给了一个长期承诺；不写，项目单位说「后面就排不上了」。',
@@ -722,7 +722,7 @@
     /* --- P3 决策拍板 --- */
     {
       id: 'dev.P3.b', phase: 3, roles: ['P'], size: 1.5, cluster: 'agri_water',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '汛期水毁修复，要不要动预备费',
       body: '一场暴雨冲了{place}三段河堤、两座桥，修复要{amount}。财政说预备费只够一半，其余要么追加预算，要么等明年。群众已经在问什么时候修，常委会上要定。',

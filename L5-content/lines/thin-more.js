@@ -56,7 +56,7 @@
     },
     {
       id: 'samr.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'bureau', decay: false,
+      source: 'cross', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '抽检不合格的线索要移送，检验报告的口径对不上',
       body: '这批{samr}抽检有三份不合格，承办人说报告上的判定依据和国标版本不一致，直接移送怕被退回，不移送又要超期。',
@@ -100,7 +100,7 @@
     },
     {
       id: 'court.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '长期未结案被通报，要写清每一件的原因',
       body: '审管办通报里，本庭有三件超六个月未结，要求逐案说明。有的在等鉴定，有的在等另案结果，还有一件是办案人自己忘了排期。 这件事的办理时限是{days}。',
@@ -144,7 +144,7 @@
     },
     {
       id: 'culture.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '文保单位巡查台账要交，三处修缮一直没动',
       body: '年度巡查台账要报，{samr}三处文保单位的修缮从去年立项到现在没开工，理由是资金没下来。台账上总不能写「未开工」三个字交上去。',
@@ -160,7 +160,7 @@
     /* ==================== fsr 金融监督管理 ==================== */
     {
       id: 'fsr.C1.b', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '小贷公司分类监管评级要填底表，数据对不上',
       body: '评级底表要报十七家小贷公司的资本、不良、涉诉情况。有两家报上来的不良率是零，但你从法院那边听说他们今年有十几起借款纠纷。 这件事的办理时限是{days}。',
@@ -188,7 +188,7 @@
     },
     {
       id: 'fsr.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '非法集资风险排查月报，街道报上来的都是「无」',
       body: '七个街道这个月全报「未发现风险」。上个月刚在其中一个街道冒出一起案子，你手上还有三条12345的线索没落地。 这件事的办理时限是{days}。',
@@ -204,7 +204,7 @@
     /* ==================== housing 住房和城乡建设 ==================== */
     {
       id: 'housing.C1.b', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'people', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '老旧小区改造项目库要摸底，居民意见两派',
       body: '十一个小区报上来要改，有的想加电梯，有的一楼坚决不同意；有的要停车位，有的嫌占了绿化。让你先摸清底数再排序。 这件事的办理时限是{days}。',
@@ -232,7 +232,7 @@
     },
     {
       id: 'housing.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '保障房分配公示被质疑，名单里有个熟人',
       body: '{samr}批次保障房分配名单公示后，网上有人贴出其中一户的车辆信息。你查了一下，那户的申请材料是齐全的，但车确实不便宜。',
@@ -248,7 +248,7 @@
     /* ==================== hrss 人力资源和社会保障 ==================== */
     {
       id: 'hrss.C1.b', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '农民工工资保证金台账要核，三个项目没缴',
       body: '{samr}在建项目里，有三个的工资保证金一直没到位，理由是资金紧张。台账要报，劳动监察那边说这三个项目去年就有过欠薪投诉。',
@@ -276,7 +276,7 @@
     },
     {
       id: 'hrss.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社保缴费基数申报月报，有几家报得明显偏低',
       body: '月报里{samr}几家企业，人均申报基数按最低档报，但他们的招聘广告上写的工资比这高不少。稽核说要抽几家，让你先出名单。',
@@ -320,7 +320,7 @@
     },
     {
       id: 'mee.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '环境质量月报数据比上月好看太多，监测站说仪器校准过',
       body: '月报里{samr}的指标这个月突然降了三成，监测站解释是月初校准了设备。上个月同一台设备刚校准过。',
@@ -336,7 +336,7 @@
     /* ==================== natres 自然资源 ==================== */
     {
       id: 'natres.C1.b', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'agri_water',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '耕地「非农化」图斑要核，有一片是十年前的厂房',
       body: '四十三个图斑下发，其中一片是十几年前的旧厂房，占地不小，现在的经营者是租的。图上要求核实并整改。 这件事的办理时限是{days}。',
@@ -364,7 +364,7 @@
     },
     {
       id: 'natres.C5.b', phase: 5, roles: ['C', 'D'], size: 1, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '补充耕地指标要交易，指标从哪来还没说清',
       body: '有个项目要占补平衡，需要{samr}亩补充耕地指标。手上有几家说能提供，来源有的是复垦，有的是「荒地开发」，价格差得远。',
@@ -380,7 +380,7 @@
     /* ==================== npc 民众代表大会民大常委会 ==================== */
     {
       id: 'npc.C1.b', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '代表建议要分类交办，有几件没人愿意接',
       body: '本次会议收到一百三十七件建议，涉及道路、医保、学校三类。交办会上，两个部门都说其中几件不归自己管，会开完还有一件没落下去。 这件事的办理时限是{days}。',
@@ -424,7 +424,7 @@
     /* ==================== power 电网 ==================== */
     {
       id: 'power.C1.b', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'people', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '台区低电压排查，投诉集中在两个村',
       body: '入夏以来九个台区报低电压，主要集中在两个村。运维说变压器容量够，可能是线路末端太远。改造要排到下个季度。 这件事的办理时限是{days}。',
@@ -438,7 +438,7 @@
     },
     {
       id: 'power.C4.b', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'urban',
-      source: 'bureau', decay: true,
+      source: 'people', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '计划停电通知没送到，一家冷库损失不小',
       body: '{samr}计划检修停电，公告发在公众号上。一家冷库说没看到，一库货坏了一半，找上门要赔偿。',
@@ -452,7 +452,7 @@
     },
     {
       id: 'power.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '供电可靠性月报，停电时长比上月少了一半',
       body: '月报里{samr}的户均停电时长比上月少了一半，但运维记录里这个月有两次大范围抢修。统计口径里把「计划停电」剔掉了。',
@@ -468,7 +468,7 @@
     /* ==================== proc 检察院 ==================== */
     {
       id: 'proc.C1.b', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'cross', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '案件受理审查，卷宗里少了一份关键笔录',
       body: '五件移送来的案子，其中一件的讯问笔录只有一次，关键情节没问到。公安说人已经批捕，补充侦查要报延期。 这件事的办理时限是{days}。',
@@ -496,7 +496,7 @@
     },
     {
       id: 'proc.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '检察建议的落实情况要汇总，回复多是「已加强」',
       body: '今年发出的三十七份检察建议，回复率是百分之百，但内容大多是「已加强管理」「已组织学习」。有一份涉及安全监管的，被建议单位这个月又出了同类事故。 这件事的办理时限是{days}。',
@@ -512,7 +512,7 @@
     /* ==================== prop 宣传部 ==================== */
     {
       id: 'prop.C1.b', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '新闻发布会的口径要准备，几个部门说法不一',
       body: '下周{samr}要开新闻发布会，涉及的三个部门各给了一份口径，对同一件事的表述不一样，有的说「个别现象」，有的说「正在整改」。',
@@ -584,7 +584,7 @@
     },
     {
       id: 'tax.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '税收分析月报，收入增长靠的是清欠',
       body: '月报里{samr}收入同比增长不错，但你查下来，大部分是一次性清缴的欠税，正常申报的部分其实是降的。',
@@ -628,7 +628,7 @@
     },
     {
       id: 'tobacco.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '专卖内管报表，辖区有一批烟「去向不明」',
       body: '内管系统提示{samr}批次的烟，从仓库出去后没有对应零售户的销售记录。仓库说发了，物流签收单也有，就是最后一段对不上。',
@@ -672,7 +672,7 @@
     },
     {
       id: 'united.C5.b', phase: 5, roles: ['C', 'D'], size: 1, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '民族工作专项经费要分下去，几个项目都超预算',
       body: '今年{samr}万元专项经费，报上来的项目预算加起来超了三成。有的项目报的设备清单明显跟活动无关。',
@@ -688,7 +688,7 @@
     /* ==================== superv 监察院 ==================== */
     {
       id: 'superv.C1.b', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '问题线索台账要登记，有一批线索重复报送',
       body: '这个月收到四十六条问题线索，其中几条是同一件事，被不同渠道分别报上来；还有两条只有一句话，没有具体人和事。 这件事的办理时限是{days}。',
@@ -716,7 +716,7 @@
     },
     {
       id: 'superv.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '处分执行情况要核查，有的工资没调',
       body: '去年处理的十四人，按规定处分要影响工资与晋升。你调了人事数据，有两个人受处分后工资照发、还参加了职级晋升。 这件事的办理时限是{days}。',

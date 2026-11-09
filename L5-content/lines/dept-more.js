@@ -50,7 +50,7 @@
     /* --- C5 要素与资金配置（科员/副科：钱和物从手上过）--- */
     {
       id: 'dept.C5.c', phase: 5, roles: ['C', 'D'], size: 1, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一笔{amount}的报销单缺了两张凭证',
       body: '是上个月下乡的差旅，住宿票和一张车票都找不到了。经办人说当时急着回来，票据后来丢了。财务那边说没凭证过不了账，让他自己想办法。',
@@ -226,7 +226,7 @@
     /* --- M3 协商协同（正科/副处：对上对外的会）--- */
     {
       id: 'dept.M3.c', phase: 3, roles: ['M', 'P'], size: 1.5, cluster: 'justice',
-      source: 'cross', decay: false,
+      source: 'bureau', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '人大代表建议交办下来，办起来要动别人的利益',
       body: '建议本身合理，但落实要调整现有分配，牵涉到另一个部门的存量。对方明确说「原则上支持」，具体到数字就不松口。答复期限在下个月。 上面给的期限是{days}内报回。',

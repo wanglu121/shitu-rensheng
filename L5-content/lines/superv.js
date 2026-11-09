@@ -44,7 +44,7 @@
     /* --- C4 审批执行（科员：立案与保障）--- */
     {
       id: 'superv.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '立案手续还没批下来，谈话对象已经跑了风',
       body: '初核转立案的报告还在走审批，被调查人却开始托人打听、转移材料。办案点、陪护、报批几件事挤在{days}里。',
@@ -60,7 +60,7 @@
     /* --- C7 总结评估（科员：涉案财物）--- */
     {
       id: 'superv.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '涉案财物台账和实物对不上，差了一件',
       body: '结案清点时，台账上登记的{amount}和实物、移交单对不齐。保管人说交接时没细点，当时在场的人已经调走了。',
@@ -92,7 +92,7 @@
     /* --- D5 监督检查（分管副职：专项监察建议）--- */
     {
       id: 'superv.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '专项监察发现问题，建议书要不要点名到人',
       body: '对某系统开展专项监察，发现审批环节漏洞明显，几个岗位长期一人经办。建议书初稿点了具体经办人，单位来请求改成「制度层面」。 这件事的办理时限是{days}。',
@@ -124,7 +124,7 @@
     /* --- M6 处置问责（正职：说情与外泄）--- */
     {
       id: 'superv.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '案情被外面知道了，说情电话一个接一个',
       body: '一件在办案件的具体事由被人传了出去，随后不断有人来打听、说情，还有人送来「一点心意」希望从轻处理。 这件事的办理时限是{days}。',
@@ -140,7 +140,7 @@
     /* --- P6 处置问责（委员会正职：政务处分审议）--- */
     {
       id: 'superv.P6.a', phase: 6, roles: ['P'], size: 2, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '政务处分档次定了，会上有人主张从轻',
       body: '审议会定在{days}后，案件审理完毕，拟给予的处分档次有明确依据。会上有人提出该同志一贯表现不错，建议降一档，理由是人情不是法条。',

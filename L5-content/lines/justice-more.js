@@ -51,7 +51,7 @@
     /* --- C7 结果回写（科员：普法验收台账）--- */
     {
       id: 'justice.C7.b', line: 'justice', phase: 7, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '普法考试参考率全是百分之百，卷子却没拆封',
       body: '年度普法依法治理验收前汇总，各乡镇报的参考率清一色百分之百。抽查发现{place}的试卷根本没拆封。验收{days}后要现场查台账，报表上那栏还空着。',

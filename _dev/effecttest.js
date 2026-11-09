@@ -85,8 +85,10 @@ function skipRun(src, months) {
     log: (s._lastSkipTrace || [])
   };
 }
-var skB = skipRun('bureau', 8);
+var skB = skipRun('own', 8);
 ok(skB.sub < -0.4, '久拖本线的事：僚属下降', 'sub ' + skB.sub.toFixed(2));
+var skU = skipRun('bureau', 8);
+ok(skU.net < -0.4, '久拖上级交办的事：人脉下降', 'net ' + skU.net.toFixed(2));
 var skK = skipRun('key', 8);
 ok(skK.net < -0.4, '久拖上级的事：人脉下降', 'net ' + skK.net.toFixed(2));
 ok(skK.risk > 0, '久拖上级的事：审查风险上升', 'risk ' + skK.risk.toFixed(2));

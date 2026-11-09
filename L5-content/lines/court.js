@@ -44,7 +44,7 @@
     /* --- C4 审批执行（科员：审限临近）--- */
     {
       id: 'court.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'justice',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '审限只剩几天，鉴定报告卡在机构那边',
       body: '一件案子等鉴定意见，机构说还要再等一阵。审限只剩{days}，系统里的红灯已经亮了，法官问你怎么办。',
@@ -60,7 +60,7 @@
     /* --- C7 总结评估（科员：文书上网）--- */
     {
       id: 'court.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '判决书要上网，当事人要求把姓名隐掉',
       body: '一份判决生效，按规定应公开。当事人来找，说孩子还小，能不能不写全名、不写单位。审管办催着{days}内完成上网。',

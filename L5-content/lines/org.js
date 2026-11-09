@@ -49,7 +49,7 @@
     /* --- C5 要素与资金配置（科员：编制这个「要素」从手上过）--- */
     {
       id: 'org.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '编制核查报实数，台账和系统对不上',
       body: '编制核查要报实数，可实名制系统里几个空编还挂着人，借调的在编不在岗。核实下来对不上，报错了要追责，还牵扯几个单位的面子。 这件事的办理时限是{days}。',
@@ -65,7 +65,7 @@
     /* --- D2 前置把关（分管副职：定方案、平各方）--- */
     {
       id: 'org.D2.a', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一个业务骨干要动，三家单位都来要人',
       body: '一个业务骨干要往外调，几个单位都递了申请，理由都很硬；原单位不放人，说走了这一摊没人接。分管要你拿一个谁都挑不出毛病的方案。 这件事的办理时限是{days}。',
@@ -97,7 +97,7 @@
     /* --- M3 决策拍板（正职：干部人事定人）--- */
     {
       id: 'org.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '部务会定干部，两个科室顶住了',
       body: '一个岗位两个人选，一个资历深、稳当，一个年轻、能干但有过一次失误。干部科倾向稳妥的，考察组倾向年轻的，会上一半对一半，等你定。 这件事的办理时限是{days}。',
@@ -113,7 +113,7 @@
     /* --- M5 要素与资金配置（正职：编制总量这个大盘子）--- */
     {
       id: 'org.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '各单位都报增编，总量就这么大',
       body: '编委会要定今年的编制盘子，几个单位都报增编，理由都是任务加重。总量就这么多，砍谁都要有人找上门。分管把方案摆到你桌上，等你点头。 这件事的办理时限是{days}。',

@@ -62,7 +62,7 @@
     /* --- C7 结果回写（科员：数字要能对上）--- */
     {
       id: 'mca.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '低保边缘户和救助件数对不上，报表要报',
       body: '季度台账要报，{place}报上来的低保边缘户数和临时救助件数对不上，问下去说是有一批件在系统里没走完流程。{days}内要报，主任让你说明白哪边是对的。',

@@ -33,7 +33,7 @@
     /* --- C1 动议酝酿（科员：摸底、汇数）--- */
     {
       id: 'agri.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '麦收前连阴雨，让连夜统计待收面积和烘干点',
       body: '气象预报说后面几天还有雨，麦子已经熟透。主任让你{days}内把各乡镇待收面积、能调的收割机、烘干点日处理能力摸一遍，一个村一个村打电话。',
@@ -65,7 +65,7 @@
     /* --- C5 要素与资金配置（科员：工程量与拨付）--- */
     {
       id: 'agri.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '高标准农田的工程量报上来，比图纸多出一截',
       body: '施工方报的工程量比图纸多出不少，渠道长度、土方量都对不上，监理已经签了字。付款单到你手上，{days}内要走完流程，施工方天天来催。',
@@ -81,7 +81,7 @@
     /* --- D1 动议酝酿（分管副职：疫情处置口径）--- */
     {
       id: 'agri.D1.a', phase: 1, roles: ['D'], size: 1.0, cluster: 'agri_water',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '养殖户报猪死了一片，先要定处置口径',
       body: '一个{place}的养殖户打电话，说猪接连死了多头，兽医站初检不像普通病。现在要定：是先封锁采样送检，还是等结果再动；扑杀补助怎么算，周边几户要不要一起封。',
@@ -113,7 +113,7 @@
     /* --- M5 定标准（正职：资金的分配口径）--- */
     {
       id: 'agri.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'agri_water',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '救灾资金要分下去，各乡镇报的受灾面积口径不一',
       body: '一批{amount}的农业救灾资金要分到乡镇，报上来的受灾面积有的按确权面积算，有的按播种面积算，还有的把绝收和减产都算成受灾。钱就这么多，谁多谁少都要吵。',

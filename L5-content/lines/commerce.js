@@ -48,7 +48,7 @@
     /* --- C4 审批执行（科员：核销与拨付前的手上活）--- */
     {
       id: 'commerce.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '消费券核销资料报上来，同一批小票出现两次',
       body: '促消费活动的核销资料堆了半人高，比对时发现同一批小票在两家门店各报了一次，涉及{amount}的核销款。商户说是店员重复上传，让你先把款放了。',
@@ -96,7 +96,7 @@
     /* --- D5 监督检查（分管副职：流通行业安全）--- */
     {
       id: 'commerce.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '节前查大型商超，消防通道被货堆死了',
       body: '到{place}一家大型商超查流通行业安全，消防通道堆满促销货，配电间的巡检记录也有几个月没填。负责人说节前生意正好，塞过来一张卡，让你先通融。',
@@ -128,7 +128,7 @@
     /* --- M5 定标准（正职：资金的分配规则）--- */
     {
       id: 'commerce.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '促消费资金分到各区，报上来的方案一个比一个虚',
       body: '专项资金{amount}要分配，各区报的方案都是搞几场活动、发多少券，看不出能带动多少消费。有的区把去年的活动换个名字又报一遍，钱一到手就撒胡椒面。',

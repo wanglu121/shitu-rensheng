@@ -62,7 +62,7 @@
     /* --- C5 要素与资金配置（科员：项目材料在手上转）--- */
     {
       id: 'united.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '侨资项目材料，转一圈多几条意见',
       body: '一个侨资项目要落地，侨商那边催着签约，招商部门要改投资额，国土那边说选址还得再核。材料在你手上转了几圈，每圈都多几条意见。 对方要求{days}内回话。',
@@ -110,7 +110,7 @@
     /* --- M3 决策拍板（正职：界别之间的名额平衡）--- */
     {
       id: 'united.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社会各界人士安排名额，几个界别都不满意',
       body: '换届要安排社会各界人士进班子，名额有限，几个界别都递了人选。教育界说有代表性，医卫界说基层贡献大，工商联说企业家不能少。 对方要求{days}内回话。',

@@ -469,6 +469,7 @@ html, body {
   border: 1px solid transparent;
 }
 .evc-src.src-bureau   { color: var(--blue);  background: #EAF0F6; border-color: #CBD8E6; }
+.evc-src.src-own      { color: #5B5470;      background: #EFEDF4; border-color: #D8D4E2; }
 .evc-src.src-people   { color: var(--red);   background: var(--red-soft); border-color: #E7C9C6; }
 .evc-src.src-cross    { color: var(--green); background: #EAF1EB; border-color: #CBDDCE; }
 .evc-src.src-incident { color: #A9551B;      background: #FBEEE2; border-color: #EBD2B8; }

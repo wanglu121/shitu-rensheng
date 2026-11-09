@@ -18,7 +18,7 @@
     /* ======================= C1 科员：动议酝酿（报什么上去了）======================= */
     {
       id: 'fin.C1.c', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '科室报的{subject}经费，一个比一个报得高',
       body: '编制明年的部门预算，几个科室报上来的{subject}经费比去年多了{amount}，理由全都写着「业务量增加」。分管领导只在会上说了一句「你们先把关」，就把表退回来了。',
@@ -46,7 +46,7 @@
     },
     {
       id: 'fin.C1.e', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '绩效目标表今天要报，指标怎么填没人说得清',
       body: '{subject}这个项目的绩效目标表要报，产出指标、效益指标、满意度一项不能空。业务科室给的话是「你就按常规填」，可常规填出来的指标，年底自评时又对不上。',
@@ -62,7 +62,7 @@
     /* ======================= C4 科员：审批执行（一笔一笔过手）======================= */
     {
       id: 'fin.C4.c', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'own', decay: true, scope: 'external',
       flags: {},
       title: '一笔{amount}的支付申请退回去了，预算单位堵在门口',
       body: '{dept}的支付申请到了国库集中支付这一环，收款账户名和合同上的对不上。对方会计说开户行改了，新的开户许可证明天才能拿到，可今天不付，这笔工程款就跨月了。',
@@ -76,7 +76,7 @@
     },
     {
       id: 'fin.C4.d', phase: 4, roles: ['C'], size: 1.0, cluster: 'supply',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'own', decay: false, scope: 'external',
       flags: { overreach: true },
       title: '{amount}的采购要改方式，{dept}说时间来不及',
       body: '一个{amount}的{subject}采购，公开招标的公告都发了，{dept}来函要求改成竞争性磋商，理由是「工期紧、潜在供应商少」。可这个金额按规定就是要公开招标的。',
@@ -90,7 +90,7 @@
     },
     {
       id: 'fin.C4.e', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'own', decay: false, scope: 'external',
       flags: {},
       title: '跨年的发票拿来报账，日期是去年十二月的',
       body: '{dept}拿来一叠{amount}的报账单，一半发票开在去年十二月，今年才来报。经办人说年底忙忘了，钱是个人垫的，还等着。财务那边说跨年发票一律不收。',
@@ -104,7 +104,7 @@
     },
     {
       id: 'fin.C4.f', phase: 4, roles: ['C'], size: 1.0, cluster: 'agri_water',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'own', decay: true, scope: 'external',
       flags: {},
       title: '专项资金检查发现挪了用途，整改报告要你会签',
       body: '检查发现{dept}把{subject}的{amount}挪去修了办公用房。他们的整改报告写的是「已调整账务、资金归位」，实际只是账面调了一下，房子还在修。报告要你会签后上报。',
@@ -120,7 +120,7 @@
     /* ======================= C5 科员：资金与资产的具体配置 ======================= */
     {
       id: 'fin.C5.c', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'own', decay: true, scope: 'external',
       flags: { overreach: true },
       title: '{amount}的专项资金怎么切，几家都来打招呼',
       body: '今年的{subject}专项资金{amount}，要分到几个县市区。方案初稿刚出来，就有两家托人问「能不能多给一点」，其中一家去年这笔钱花得最慢。',
@@ -134,7 +134,7 @@
     },
     {
       id: 'fin.C5.d', phase: 5, roles: ['C'], size: 1.0, cluster: 'supply',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'own', decay: false, scope: 'external',
       flags: { overreach: true },
       title: '一批旧车要处置，评估价低得离谱',
       body: '{dept}报来一批公务用车的处置申请，八辆车评估作价{amount}，评估机构是他们自己找的。有人提醒你，这批车里有两辆才跑了六万公里。',
@@ -148,7 +148,7 @@
     },
     {
       id: 'fin.C5.e', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'own', decay: false, scope: 'external',
       flags: {},
       title: '一本票据找不到了，核销单还差一张',
       body: '票据年检要对{subject}的领用核销，{dept}说有一本空白票据在搬家时丢了，编号还是连着的。按规定要登报声明作废、还要追责，他们说「能不能内部处理一下」。',
@@ -162,7 +162,7 @@
     },
     {
       id: 'fin.C5.f', phase: 5, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'own', decay: true, scope: 'external',
       flags: {},
       title: '{org}的{amount}到期还不上，来谈展期',
       body: '{org}是{dept}下面的平台公司，下个月有{amount}的债到期，账上只够一半。他们提的方案是「借新还旧」，还想让财政出一份差额补足函。',
@@ -178,7 +178,7 @@
     /* ======================= C7 科员：结果回写（表、账、台账）======================= */
     {
       id: 'fin.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'own', decay: false, scope: 'external',
       flags: {},
       title: '{subject}的绩效自评要打分，项目其实没做完',
       body: '年度绩效自评，{subject}这个项目的产出只完成了六成，钱却花了八成。业务科室说「分打低了明年要不到钱」，让你在自评表上「按完成情况酌情打」。',
@@ -192,7 +192,7 @@
     },
     {
       id: 'fin.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '决算报表和账面差{amount}，明天就要报',
       body: '编决算时发现{subject}这一项，报表数比账面多出{amount}。查了半天是去年一笔调整分录没同步，改起来要动好几个科目，上报时间就在明天。',
@@ -206,7 +206,7 @@
     },
     {
       id: 'fin.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '审计整改台账要销号，问题其实只写了个说明',
       body: '上半年审计提的三条问题，两条已经改实，剩一条「{subject}制度不健全」，科室交来一份新写的制度稿，还没上会、没发文。整改台账要求本月全部销号。',
@@ -222,7 +222,7 @@
     /* ======================= D1 分管副职：动议（明年的盘子）======================= */
     {
       id: 'fin.D1.c', phase: 1, roles: ['D'], size: 1.0, cluster: 'agri_water',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'own', decay: false, scope: 'external',
       flags: {},
       title: '明年的{subject}专项资金盘子怎么定，两个版本都上了桌',
       body: '{amount}的{subject}专项资金，一个版本按因素法直接分到县市区，一个版本留出大半做项目竞争性分配。两个版本背后都有领导的意思，下周就要上会。',
@@ -236,7 +236,7 @@
     },
     {
       id: 'fin.D1.d', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '科室提出来要新建{subject}一体化系统，让你定',
       body: '信息科报了个方案，说要建{subject}一体化系统，预算{amount}，工期一年。可去年刚上的那套还没用顺，业务科室私下说「再上一个只会更乱」。',
@@ -252,7 +252,7 @@
     /* ======================= D2 分管副职：审批（签字这道关）======================= */
     {
       id: 'fin.D2.c', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'own', decay: true, scope: 'external',
       flags: { overreach: true },
       title: '一笔{amount}的支出超了预算，单子压在你这里',
       body: '{dept}的一笔{amount}支出超了年初预算，调整预算的指标还没下来。他们说活已经干完，供应商天天上门要钱，让你「先签了，指标下来就补」。',
@@ -282,7 +282,7 @@
     /* ======================= D4 分管副职：执行（科室之间）======================= */
     {
       id: 'fin.D4.c', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '预算科和国库科为一笔钱的归属吵起来了',
       body: '一笔{amount}的{subject}资金，预算科说指标已经下达、该国库科付，国库科说系统里查不到、付不了。两家的电话都打到你这里，谁也不肯先去查。',
@@ -312,7 +312,7 @@
     /* ======================= D5 分管副职：资金配置（挪不挪）======================= */
     {
       id: 'fin.D5.c', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { corrupt: true },
       title: '局里的工作经费见底了，有人提议从专项里列支',
       body: '年底一算，局里办公、差旅、印刷的经费花了{amount}，超了不少。有人提议从{subject}专项资金里列一笔「工作经费」，说往年也这么干过。',
@@ -326,7 +326,7 @@
     },
     {
       id: 'fin.D5.d', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'own', decay: true, scope: 'external',
       flags: {},
       title: '{amount}的专项资金花不出去，年底要被收回',
       body: '一笔{amount}的{subject}资金，因为前期没做通，到十一月还趴着。按规定结余要收回，{dept}提出来「先拨到项目单位账上，明年再实施」。',
@@ -342,7 +342,7 @@
     /* ======================= D6 分管副职：监督与作风 ======================= */
     {
       id: 'fin.D6.c', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { corrupt: true },
       title: '科里有人替企业跑拨款，被反映上来了',
       body: '有反映说科里的小{person}帮一家{org}催过{amount}的拨款，还跟着去吃过两次饭。他自己说是「正常工作对接」，你查了一下，那笔款的排序确实被往前提了。',
@@ -356,7 +356,7 @@
     },
     {
       id: 'fin.D6.d', phase: 6, roles: ['D'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '审计要来查{subject}的账，台账还没理齐',
       body: '审计组下周一进驻，要看{subject}这三年的拨付台账。科里现在的台账是按年装订的，跨年调阅得翻半天，还有两年的电子档只剩纸质。',

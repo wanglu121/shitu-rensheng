@@ -34,7 +34,7 @@
     /* --- C4 审批执行（科员：数据比对出的追缴件）--- */
     {
       id: 'mca.C4.b', line: 'mca', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '人过世一年多，低保钱还在按月打卡',
       body: '数据比对筛出{place}一名低保对象死亡一年多，补贴卡还月月进钱，卡在儿子手里。村里说不知情，经办说报过停发、系统里没记录。这件分给你办，{days}内要追缴并回告结果。',
@@ -50,7 +50,7 @@
     /* --- C7 结果回写（科员：名册口径回写）--- */
     {
       id: 'mca.C7.b', line: 'mca', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '高龄津贴名册上的出生年月，跟户口本对不上',
       body: '高龄津贴按年龄发钱，{place}报来的名册里几位老人户口本和银行系统对不上，有人实际比户口大一岁半。财政说钱不能按名册发，津贴下月要拨付，{days}内要把名册口径回写清楚。',
@@ -98,7 +98,7 @@
     /* --- M6 监督问责（正职：养老补贴被挪用）--- */
     {
       id: 'mca.M6.a', line: 'mca', phase: 6, roles: ['M'], size: 1.0, cluster: 'urban',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'own', decay: true, scope: 'external',
       flags: {},
       title: '养老机构的建设补贴，先买了车',
       body: '一家民办养老机构拿到{money}扩建补贴，现场核查发现改造只动了一小块，先买了辆货车和一台轿车。负责人{person}说是进菜和跑业务用。要不要追回、要不要通报，几方都在等你拍板。',

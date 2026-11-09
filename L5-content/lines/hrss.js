@@ -62,7 +62,7 @@
     /* --- C7 结果回写（科员：数据要能对账）--- */
     {
       id: 'hrss.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '就业数据报上去，增速和税务的差太多',
       body: '月度就业报表报上去被退回，说新增就业的增速和{dept}的参保数据对不上。你翻了下，是几家{org}的用工备案报到别的月份去了。{days}内要重报，还得附说明。',
@@ -126,7 +126,7 @@
     /* --- M6 监督问责（正职：处理意见谁来签）--- */
     {
       id: 'hrss.M6.a', phase: 6, roles: ['M'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '人走了还在领养老金，稽核查出一串',
       body: '比对发现{place}有几位老人去世后待遇还在发，钱被家属领走了。追缴的钱不多，但涉及社保所经办的人和村里开的证明。局里要一份处理意见，签字的还是你。',

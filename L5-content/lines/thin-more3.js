@@ -9,7 +9,7 @@
   var MORE3 = [
 {
       id: 'npc.C1.c', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '代表建议要分类交办，有几件不知道该给哪个部门',
       body: '这次人代会收到代表建议一百二十件要交办。有几件写着「加强管理」，既像城管又像市场监管；还有一件只有一个标题，没有具体诉求。 这件事的办理时限是{days}。',
@@ -37,7 +37,7 @@
     },
     {
       id: 'npc.C5.a', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'archive',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '常委会会议材料少三份，明天就要开',
       body: '明天{place}召开常委会，材料袋里少了三份：一份是政府专项工作报告，一份是人事任免说明，还有一份是上次会议审议意见的落实情况。',
@@ -51,7 +51,7 @@
     },
     {
       id: 'npc.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '代表履职情况要汇总，一半代表全年零建议',
       body: '年底要报代表履职情况，{place}有一半代表全年没提过建议，个别连活动都没参加。领导问「这个数能不能好看点」。',
@@ -67,7 +67,7 @@
     /* ==================== power 电网 ==================== */
     {
       id: 'power.C1.c', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'tech',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '下季度停电计划要排，两个村刚反映过电压低',
       body: '季度停电计划要报，{place}两个村刚反映过末端电压低。检修窗口只有一个，同一时段还有一条线路要配合市政施工。',
@@ -95,7 +95,7 @@
     },
     {
       id: 'power.C5.a', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '抢修车的轮胎磨平了，安全员不让出车',
       body: '所里两台抢修车，一台轮胎已经磨平，安全员说不符合出车条件。换四条胎要{money}，报上去没人批，可报修电话一天十几个。',
@@ -125,7 +125,7 @@
     /* ==================== proc 检察院 ==================== */
     {
       id: 'proc.C1.c', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'cross', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '案件受理审查要排期，有两件缺关键笔录',
       body: '{place}移送来的案卷里，有两件缺关键笔录：一件缺讯问笔录末页签字，一件缺现场辨认记录。公安说「补起来要时间」。',
@@ -153,7 +153,7 @@
     },
     {
       id: 'proc.C5.a', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'archive',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '检察建议要归档，回复函只有一张纸',
       body: '一份发往{place}的检察建议，回复函只有一页，写着「已整改到位」，没有具体措施和佐证。归档要求附整改材料。',
@@ -167,7 +167,7 @@
     },
     {
       id: 'proc.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '检察建议采纳率要报，回复的都算采纳了',
       body: '年度统计里检察建议采纳率{place}%，实际上有几份回复是「正在研究」。领导说数字要经得起查，让你重新核。',
@@ -183,7 +183,7 @@
     /* ==================== prop 宣传部 ==================== */
     {
       id: 'prop.C1.c', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '理论宣讲的台账要报，场次里有重复的',
       body: '{place}要报年度理论宣讲台账，你翻记录发现同一个村报了三场，讲的内容一模一样，听众名单也是同一批人。',
@@ -211,7 +211,7 @@
     },
     {
       id: 'prop.C5.a', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '发布会的背景板做错了，明天上午就用',
       body: '明天上午{place}有一场发布会，背景板上把主办单位写错了一个字，重新做要{money}、{days}。办公室问你能不能将就。',
@@ -225,7 +225,7 @@
     },
     {
       id: 'prop.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '舆情月报要报，正面报道数和实际发稿对不上',
       body: '舆情月报要统计正面报道，{place}台账写{place}篇，你数了数实际见报的不到一半，有些是转载重复计。',
@@ -241,7 +241,7 @@
     /* ==================== tax 税务 ==================== */
     {
       id: 'tax.C1.c', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '新办企业核查名单下来了，一半是虚拟地址',
       body: '{place}新办企业要实地核查，名单{place}户里有一半注册在同一个写字楼同一个房间，联系人也重号。',
@@ -269,7 +269,7 @@
     },
     {
       id: 'tax.C5.a', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '办税厅的自助终端要换，采购流程还没走完',
       body: '两台自助办税终端老化，一天要重启七八次。换新要走采购，流程排到后面，大厅窗口排队越来越长。 这件事的办理时限是{days}。',
@@ -299,7 +299,7 @@
     /* ==================== tobacco 烟草 ==================== */
     {
       id: 'tobacco.C1.c', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '零售户数量要核，许可证上的地址很多已经变了',
       body: '{place}要核零售户底数，系统里{place}户，实地看有一批门店已经换成别的生意，许可证还挂着。',
@@ -327,7 +327,7 @@
     },
     {
       id: 'tobacco.C5.a', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'archive',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '涉案卷烟要入库，仓库已经堆不下',
       body: '{place}近期查扣的卷烟堆在仓库过道，有几箱受潮。内管要求月末清点入库，可库位早就满了。',
@@ -357,7 +357,7 @@
     /* ==================== united 统战部 ==================== */
     {
       id: 'united.C1.c', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '新的社会阶层人士摸底，名单要报但没人愿意填',
       body: '{place}要报新的社会阶层人士名单，你联系了十几位自由职业者和网络主播，多数回一句「这跟我有什么关系」。',
@@ -385,7 +385,7 @@
     },
     {
       id: 'united.C5.c', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '民族工作专项经费超了，报账时差一张发票',
       body: '{place}的民族团结进步活动经费花了{money}，超预算一成，报账时发现有一笔场地费没有发票，只有一张收据。',
@@ -415,7 +415,7 @@
     /* ==================== superv 监察院 ==================== */
     {
       id: 'superv.C1.c', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '线索台账要清，有十几条是同一件事重复报的',
       body: '线索台账两百多条，你发现同一个反映人报了十几次，内容基本相同；还有几条是别的单位转来又转回去的。 这件事的办理时限是{days}。',
@@ -443,7 +443,7 @@
     },
     {
       id: 'superv.C5.a', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'archive',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '处分决定要送达，本人拒签',
       body: '{place}一名干部的处分决定要送达，本人拒签，说「我不认可」。家属在旁边，单位说「我们按程序走完了」。',
@@ -457,7 +457,7 @@
     },
     {
       id: 'superv.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '处分执行情况要报，工资和级别没动',
       body: '{place}上年度处分执行情况要报，你抽查发现有两人的工资档次和级别没按规定调整，单位说「人事那边忘了」。',

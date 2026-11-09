@@ -29,7 +29,7 @@
     /* --- C1 动议酝酿（科员：先摸清是不是本地的事）--- */
     {
       id: 'prop.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
-      source: 'bureau', decay: true,
+      source: 'people', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '网上一段短视频传开，得先弄清是不是本地',
       body: '群里传开一段短视频，说农贸市场有人动手，配文写着「没人管」。视频只有十几秒，看不出前因后果。值班室让你先摸清这是不是本地的事。 租户那边说{days}内必须修好。',
@@ -45,7 +45,7 @@
     /* --- C4 审批执行（科员：稿子定稿这最后一关）--- */
     {
       id: 'prop.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '发布会稿子要定稿，两个数对不上',
       body: '明天上午开发布会，发布稿还差最后一版。业务科室给的数和上周报上去的不一致，主持人问到底按哪个口径说，稿子还压在印刷那边。 租户那边说{days}内必须修好。',
@@ -61,7 +61,7 @@
     /* --- C7 结果回写（科员：台账与痕迹）--- */
     {
       id: 'prop.C7.a', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '意识形态考核台账，缺的痕迹补不齐',
       body: '年底考核要交台账，理论学习、阵地管理、舆情处置各要一套痕迹。翻下来，有几次学习只有签到表没有记录，照片也找不着了。 租户那边说{days}内必须修好。',
@@ -109,7 +109,7 @@
     /* --- M3 决策拍板（正职：舆情当前定口径）--- */
     {
       id: 'prop.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'culture',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '舆情在发酵，班子会上口径定不下来',
       body: '一件事在网上被反复转发，几家媒体已经来问。有人主张马上回应，有人主张等调查清楚再说。会上争得厉害，对外口径一直没定。 租户那边说{days}内必须修好。',
@@ -141,7 +141,7 @@
     /* --- E5 要素与资金配置（常务副职：值守这个人力的盘子）--- */
     {
       id: 'prop.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '节假日舆情值守，排班排不下去',
       body: '节假日舆情要全天候值守，值班表排下来，几个科室都说人手不够。真出了事，第一时间没人发现，板子还是打在宣传口身上。 租户那边说{days}内必须修好。',

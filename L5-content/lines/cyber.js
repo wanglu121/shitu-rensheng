@@ -97,7 +97,7 @@
     /* --- M3 决策拍板（正职：被攻击之后的责任）--- */
     {
       id: 'cyber.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'cross', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '系统被攻击，几家单位责任争不清',
       body: '一个系统被攻击，一部分数据被拿走。运维说边界在运营商，运营商说单位自己没打补丁，单位说预算没批。会上三方互相看着。 这件事的办理时限是{days}。',
@@ -113,7 +113,7 @@
     /* --- M6 监督问责（正职：抢购消息要不要封号）--- */
     {
       id: 'cyber.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'culture',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '不实信息引发抢购，账号要不要封',
       body: '一条不实信息说物资要断供，几家超市被抢空，转发还在涨。发的是个本地生活号，运营人说不小心转的，求别封号。 这件事的办理时限是{days}。',

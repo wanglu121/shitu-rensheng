@@ -64,7 +64,7 @@
     /* --- C7 结果回写（科员：可靠性指标）--- */
     {
       id: 'power.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'supply',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '可靠率月报要报，几起停电还没定性',
       body: '月报要填供电可靠率和投诉办结率，可这个月几起停电还没定是设备故障还是外力破坏。定成外力，指标好看；定成故障，就得自己认账。 调度要求{days}内恢复。',
@@ -80,7 +80,7 @@
     /* --- D2 前置把关（分管副职：保电方案）--- */
     {
       id: 'power.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'supply',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '重大活动保电方案要出，几个点位没双电源',
       body: '下个月有重大活动，保电点位里还有几个没接通双电源，临时发电车也没落实。方案要写清谁守哪个点、故障几分钟内到场，出了事是要倒查的。 调度要求{days}内恢复。',
@@ -96,7 +96,7 @@
     /* --- D5 监督检查（分管副职：外力破坏定责）--- */
     {
       id: 'power.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'urban',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '施工队挖断电缆，反过来怪线路埋得浅',
       body: '一处工地施工把地下电缆挖断，停了半天电，抢修花了{amount}。施工方说图纸上没标，供电所说早就交过底。责任怎么分、赔偿谁来出，现场各说各话。',

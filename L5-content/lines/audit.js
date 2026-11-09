@@ -28,7 +28,7 @@
     /* --- C1 动议酝酿（科员：进点要资料）--- */
     {
       id: 'audit.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '要的资料清单送过去，对方说会计休假了',
       body: '审计进点前把资料清单递过去，对方办公室说会计休假、档案在整理。离进点只剩{days}，清单上大半还没回话。',
@@ -44,7 +44,7 @@
     /* --- C4 审批执行（科员：挪用迹象）--- */
     {
       id: 'audit.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'commerce_soe',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '专项资金有一笔挪去填了别的窟窿',
       body: '比对流水发现，一笔专项资金绕了两道账，最后进了另一个项目的支出。凭证都齐，签字的人来打招呼说先别往报告里写。 这件事的办理时限是{days}。',
@@ -60,7 +60,7 @@
     /* --- C7 总结评估（科员：整改销号）--- */
     {
       id: 'audit.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '整改台账要求全部销号，实际只改了头两条',
       body: '上轮审计提出的问题，整改报告说已全部完成。你手上只有前两项的佐证材料，后面的都写着「持续推进」。 这件事的办理时限是{days}。',
@@ -76,7 +76,7 @@
     /* --- D2 调研论证（分管副职：责任定性）--- */
     {
       id: 'audit.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '经济责任审计定性，一个词能改人一生',
       body: '审计发现的问题，是写「直接责任」还是「领导责任」，两边都有依据。被审计的同志刚提任不久，组里意见不一。 这件事的办理时限是{days}。',
@@ -92,7 +92,7 @@
     /* --- D6 处置问责（分管副职：超概算）--- */
     {
       id: 'audit.D6.a', phase: 6, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '政府投资项目超概算，建设单位带着方案来了',
       body: '一个项目结算超概算{amount}，建设单位说都是设计变更，材料里夹着几份补签的手续。他们提出把超支摊到后续年度消化。',
@@ -124,7 +124,7 @@
     /* --- M6 处置问责（正职：线索被压）--- */
     {
       id: 'audit.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: true,
+      source: 'cross', decay: true,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '已移送的线索被退回来，说证据不够',
       body: '移送出去的线索被退回，理由是「证据尚不充分」。被审计单位随即表示愿意「主动说明情况」，希望审计这边先结项。 这件事的办理时限是{days}。',
@@ -140,7 +140,7 @@
     /* --- E7 总结评估（常务副职：整改回头看）--- */
     {
       id: 'audit.E7.a', phase: 7, roles: ['E'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '整改回头看，制度文件发了但没执行',
       body: '整改期限刚过{days}，被审计单位报来材料，新制度也发了，看文件挺齐整。回头看抽查发现，报销审批还是老样子在走，制度挂在墙上。',
@@ -158,7 +158,7 @@
     /* --- C4 推动落实（科员：数据质量核查）--- */
     {
       id: 'audit.C4.b', phase: 4, roles: ['C'], size: 1, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '月度报表增速太齐整，一眼看出是凑的',
       body: '十几个乡镇报上来的月度指标，增速都刚好落在目标线上下零点几个点，齐整得不像话。你把{place}的原始台账调出来，分项加起来对不上总数。',
@@ -174,7 +174,7 @@
     /* --- D2 方案细化（分管：口径争议）--- */
     {
       id: 'audit.D2.b', phase: 2, roles: ['D'], size: 1, cluster: 'statistics',
-      source: 'cross', decay: true,
+      source: 'bureau', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同一个数，两种口径，差出一个百分点',
       body: '上级要的本月{project}数据，按老口径算和按新口径算差了一截。业务科室说按新口径报好看，综合科室说新旧不可比、得注明。两边都等你定。',
@@ -206,7 +206,7 @@
     /* --- M5 跨部门协调（正职：数字被要求调整）--- */
     {
       id: 'audit.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '会前有人打招呼：这个数能不能「再核一核」',
       body: '汇总数出来比预期低了一截。开会前，{person}打来电话，说能不能「再核一核」，别在会上太难看。核与不核，数都在你手里。',

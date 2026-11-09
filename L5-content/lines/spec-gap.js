@@ -48,7 +48,7 @@
     /* ---- 条4 公安：重大活动安保 ---- */
     {
       id: 'pub.C1.f', line: 'pub', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '大型活动安保方案要定，警力只有一半',
       body: '{place}下月有一场大型活动，安保方案要你起草。测算下来核心区要两百多人，全局能抽的只有一半，剩下靠增援和志愿者。{days}内报方案，还要给现场指挥一个能看懂的岗表。',
@@ -64,7 +64,7 @@
     /* ---- 条5 民政：社会组织违规整治 ---- */
     {
       id: 'mca.C5.a', line: 'mca', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一家社会组织三年没年检，还在收会费',
       body: '{place}一家社会组织（行业协会）连续三年没参加年检，会员企业还在交会费，账上还有一笔说不清的活动支出。负责人是退休的老同志，在当地说话很有分量。{days}内要给处理意见。',
@@ -80,7 +80,7 @@
     /* ---- 条15 市场监管：群体性食品药品安全事件 ---- */
     {
       id: 'samr.C4.e', line: 'samr', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'supply',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '十几个人在卫生院输液，说是吃了同一家的卤味',
       body: '{place}卫生院一下来了十几个人，上吐下泻，医生初步判断是食物中毒，都吃过同一家熟食店的卤味。店还开着门，门口已经有人围着要说法，网上也开始传。主任说这已经算一起群体性食品药品安全事件，{days}小时内要报初查情况。',
@@ -96,7 +96,7 @@
     /* ---- 条15 市场监管：虚假宣传与传销整治 ---- */
     {
       id: 'samr.C5.b', line: 'samr', phase: 5, roles: ['C', 'D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'bureau', decay: true,
+      source: 'people', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一家店天天给老人讲课，说保健品能治病',
       body: '{place}一家门店连着几个月早上给老人讲课，卖「包治三高」的保健品，还让老人拉人来买、按人头返钱。家属投诉到平台，线索转下来了。',
@@ -112,7 +112,7 @@
     /* ---- 条16 人社：招录与人事考试事故 ---- */
     {
       id: 'hrss.C4.e', line: 'hrss', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '考试开考了，一个考场少了一份试卷袋',
       body: '{place}事业单位招录考试开考，一个考场发现试卷袋少了一份，考生已经进场坐下。外面家长在等，有人举着手机在拍。{days}小时内要处置完并给个说明。',
@@ -128,7 +128,7 @@
     /* ---- 条18 交通：道路客运安全责任事故整改与追责 ---- */
     {
       id: 'transport.C4.b', line: 'transport', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'transport',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '客车翻下路基，两人重伤',
       body: '{place}一辆农村班线客车雨天翻下路基，两人重伤。查下来车辆逾期未检、司机连续驾驶超时，班线所属的是本地老企业。{days}内要报整改与追责意见。',
@@ -160,7 +160,7 @@
     /* ---- 条20 农业农村：「三夏」「三秋」抢收抢种 ---- */
     {
       id: 'agri.C1.b', line: 'agri', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'agri_water',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '麦子熟了，预报说三天后有连阴雨',
       body: '{place}的麦子已经熟了，气象预报三天后有连阴雨。收割机大多在外地跨区作业，本地只有几台；烘干设备不够，晒场也紧。{days}内要把抢收方案定下来。',
@@ -176,7 +176,7 @@
     /* ---- 条21 金融监管：上市公司股票质押流动性风险协调 ---- */
     {
       id: 'fsr.D3.a', line: 'fsr', phase: 5, roles: ['D', 'M'], size: 2.0, cluster: 'commerce_soe',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '本地一家上市公司大股东质押快平仓了',
       body: '{place}一家上市公司大股东质押比例超过八成，股价再跌就要平仓，背后连着本地几家银行的贷款和上千名员工。券商、银行、企业都在等一个口径。{days}内要拿出协调方案。',
@@ -208,7 +208,7 @@
     /* ---- 条23 司法：公共法律服务体系建设 ---- */
     {
       id: 'justice.C1.b', line: 'justice', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '乡镇公共法律服务站建了，没人进门',
       body: '{place}的公共法律服务站点建起来了，牌子挂着，一年没几个人进门。群众说不知道有这个地方，村里有纠纷还是先找熟人。{days}内要报一个能落地的方案。',
@@ -224,7 +224,7 @@
     /* ---- 条25 组织部：干部任用与调配 ---- */
     {
       id: 'org.C3.a', line: 'org', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '三个岗位要配人，两份推荐名单对不上',
       body: '{place}有三个岗位要配人，分管给了两份推荐名单，各有一处对不上：一个刚满最低任职年限，一个在原岗位不到两年。{days}内要报任用与调配方案。',
@@ -240,7 +240,7 @@
     /* ---- 条25 组织部：换届前干部考察（科员可跑腿的一格） ---- */
     {
       id: 'org.C5.b', line: 'org', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '换届前要一份考察材料，只够跑三个乡镇',
       body: '{place}换届前要报一批干部的考察材料，时间只够跑三个乡镇。名单里有人反映「平时见不着」，也有人的分管领导评价写得比往年都漂亮。{days}内要把材料拿出来。',
@@ -256,7 +256,7 @@
     /* ---- 条31 网信：网上舆情巡查与转办闭环 ---- */
     {
       id: 'cyber.C5.a', line: 'cyber', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '值班到半夜，一条帖子转发数在往上跳',
       body: '{place}网上冒出一条帖子，说本地一个安置项目「分房不公」，配了几张模糊照片，转发数在往上跳，评论里有人开始报自己的情况。今晚是你值班巡查。',

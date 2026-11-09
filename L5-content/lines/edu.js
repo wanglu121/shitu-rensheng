@@ -62,7 +62,7 @@
     /* --- C5 要素与资金配置（科员：钱和物从手上过）--- */
     {
       id: 'edu.C5.a', phase: 5, roles: ['C'], size: 1, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{project}的设备清单报上来，两所学校的单子几乎一样',
       body: '两所学校同时报实验室设备，清单逐条对得上，预算各算各的。{days}内要汇总报财政。学校说各报各的很正常，反正钱是分下来的。',
@@ -110,7 +110,7 @@
     /* --- D2 动议酝酿（分管：把事提上会）--- */
     {
       id: 'edu.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'people', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '有人举报学校收择校费，家长群传得正凶',
       body: '举报信说某小学收钱收学生，附了张转账截图，看不清。学校否认，说是家长自愿捐资助学。群里已经传开，{days}内要给个说法。',
@@ -126,7 +126,7 @@
     /* --- D4 审批执行（分管：盯办结）--- */
     {
       id: 'edu.D4.a', phase: 4, roles: ['D'], size: 1, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '学校食堂改扩建验收，操作间比图纸少了一间',
       body: '验收时发现操作间少了一间，承包方说图纸后来改过，学校说没收到变更。开学就要用，{days}后学生就得在校吃饭。',
@@ -142,7 +142,7 @@
     /* --- D5 要素与资金配置（分管：分蛋糕）--- */
     {
       id: 'edu.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '公用经费的缺口要分到各校，谁都不肯少',
       body: '今年的公用经费{amount}，按生均标准算下来差一截。几所大学校说按人头必须给足，小规模学校说我们更需要。{days}内要出分配方案。',
@@ -158,7 +158,7 @@
     /* --- D6 监督问责（分管：处置）--- */
     {
       id: 'edu.D6.a', phase: 6, roles: ['D'], size: 1, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'people', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}一所学校门口被家长堵了，说孩子出事学校有责任',
       body: '孩子前一天放学后没回家，出了事。家长认为学校没通知到位，带人堵在门口，视频已经传上网。学校说当天是准点放的学，班主任也打过电话没打通。',
@@ -206,7 +206,7 @@
     /* --- E5 要素与资金配置（正科-处级：定盘子）--- */
     {
       id: 'edu.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '教育专项经费下来了，各科室报的项目加起来超了一倍',
       body: '专项经费{amount}，基教、职教、教研各报各的项目，加起来翻了一倍。{days}内要定盘子，谁的项目上、谁的项目下，得有个说法。',
@@ -222,7 +222,7 @@
     /* --- E7 结果回写（正科-处级：整改与反馈）--- */
     {
       id: 'edu.E7.a', phase: 7, roles: ['E'], size: 1, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督导评估的反馈回来一长串问题，整改报告下周要交',
       body: '反馈列了十几条：大班额、功能室被占、课后服务走过场。学校说都是老问题，改不动。{days}内要报整改方案。',
@@ -270,7 +270,7 @@
     /* --- M6 监督问责（主官：定责）--- */
     {
       id: 'edu.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'people', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一所学校出了安全事件，会上要定校长的处理',
       body: '学生在校内受伤，家长闹到网上。调查组说学校值班和巡查记录都不全，校长承认制度挂在墙上没落实。会上有人主张先免职平息舆情。 这件事的办理时限是{days}。',
@@ -318,7 +318,7 @@
     /* --- P6 监督问责（一把手：重大处置）--- */
     {
       id: 'edu.P6.a', phase: 6, roles: ['P'], size: 2, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'people', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '中考考点出了状况，家长在网上追问，明天还有一场',
       body: '一个考点的听力设备中途出故障，几个考场受影响。家长要求重考或加分，舆情正在起。明天还有一场考试，考点要不要换得你定。 这件事的办理时限是{days}。',
@@ -335,7 +335,7 @@
 
     {
       id: 'edu.C1.b', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '教育统计年报明天关网，还有几所学校没交',
       body: '系统明天关网，几所学校的数还是空的。打电话过去，教导主任说正忙期末，让你再宽两天。关网前不补齐，今年的数就得拿旧数顶。 这件事的办理时限是{days}。',
@@ -405,7 +405,7 @@
     },
     {
       id: 'edu.M6.b', phase: 6, roles: ['M'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '骨干教师培训名额分下来，几个科室都在争',
       body: '名额就几个，基教说该给一线，教研说该给带课题的，职教说年年没份。名单{days}内要报上去。',

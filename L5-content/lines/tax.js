@@ -94,7 +94,7 @@
     /* --- D5 监督检查（分管副职：稽查定案）--- */
     {
       id: 'tax.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '稽查查出一户虚列成本，老板托人递了话',
       body: '一户商贸企业把成本和费用做虚了，票流、货流对不上，涉及税款{amount}。案子还在审理，老板已经托人递话，说愿意补税，只求别移送公安。',

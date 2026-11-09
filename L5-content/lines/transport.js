@@ -80,7 +80,7 @@
     /* --- D1 动议酝酿（分管副职：事故后的整改方向）--- */
     {
       id: 'transport.D1.a', phase: 1, roles: ['D'], size: 1.0, cluster: 'transport',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一辆农村班车翻进路边沟，整改口径要先定',
       body: '雨天一辆农村班车在{place}翻进路边沟，伤了几人，所幸没有亡人。现场处置完了，现在要定整改口径：是只处理驾驶员，还是把线路条件、企业责任一并查。',
@@ -128,7 +128,7 @@
     /* --- M5 定标准（正职：裁量统一）--- */
     {
       id: 'transport.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'transport',
-      source: 'bureau', decay: true,
+      source: 'people', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同样是非法营运，两个执法队罚出来的差一倍',
       body: '同样是无证跑网约车，一个执法队罚了下限，一个按上限顶格罚。被罚的司机把两份决定书拍照发到本地群里问：凭什么差这么多。这事已经传到局里。 这件事的办理时限是{days}。',

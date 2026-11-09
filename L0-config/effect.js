@@ -71,7 +71,13 @@
    * 用户口径：直属上级的事久拖伤人脉；本部门的事久拖伤僚属；
    * 民生的久拖伤口碑；跨部门的久拖伤协作关系。 */
   var SRC = {
-    bureau: {   /* 上级下发（本部门/本线） */
+    bureau: {   /* 上级交办：上级机关（省/市/部/督察组）发起的事 */
+      great: { net: 1.2 },               /* 办漂亮了，上面记你一功 */
+      good:  { net: 0.7 },
+      pass:  { net: -0.5 },              /* 按惯例应付，上面看得出来 */
+      poor:  { net: -1.6 }               /* 糊弄出事，上面记你一笔 */
+    },
+    own: {      /* 本线事务：本部门/本系统内部发起（科室协调、报账、台账、内部审批） */
       great: { sub: -0.8, net: -0.3 },   /* 较真执法，下属先受不了 */
       pass:  { sub: 0.9 },               /* 按惯例办，护着下属 */
       poor:  { sub: -1.2 }               /* 糊弄出事，下属跟着背 */
@@ -128,7 +134,8 @@
   var SKIP = {
     acc: 4.0,
     bySource: {
-      bureau:   { sub: -1.5 },                    /* 本线久拖：下属跟着你混日子 */
+      bureau:   { net: -1.5 },                    /* 上级交办久拖：上面记你一笔（人脉塌） */
+      own:      { sub: -1.5 },                    /* 本线久拖：下属跟着你混日子 */
       key:      { net: -2.0, risk: 2.0 },         /* 上级盯的事久拖：上面记你一笔 */
       people:   { rep: -1.5 },                    /* 民生久拖：口碑塌 */
       cross:    { net: -1.0 },                    /* 协作久拖：别的部门不再找你 */
@@ -243,8 +250,11 @@
     if (!E.srcAttr.people || !(E.srcAttr.people.great.rep > 0)) {
       e.push('srcAttr.people.great.rep 应为正 —— 民生办实了要涨口碑');
     }
-    if (!E.srcAttr.bureau || !(E.srcAttr.bureau.great.sub < 0)) {
-      e.push('srcAttr.bureau.great.sub 应为负 —— 本线较真先得罪下属');
+    if (!E.srcAttr.bureau || !(E.srcAttr.bureau.great.net > 0)) {
+      e.push('srcAttr.bureau.great.net 应为正 —— 上级交办办漂亮了要涨人脉');
+    }
+    if (!E.srcAttr.own || !(E.srcAttr.own.great.sub < 0)) {
+      e.push('srcAttr.own.great.sub 应为负 —— 本线较真先得罪下属');
     }
     if (!E.srcAttr.key || !(E.srcAttr.key.poor.net < 0)) {
       e.push('srcAttr.key.poor.net 应为负 —— 上级交办敷衍要掉人脉');

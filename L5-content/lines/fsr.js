@@ -64,7 +64,7 @@
     /* --- C7 结果回写（科员：处非数据归口）--- */
     {
       id: 'fsr.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'cross', decay: false,
+      source: 'bureau', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '处非月报的数对不上，两个口径都有人认',
       body: '上级要非法集资案件月报，分局报的数和公安那边差了十几件。有的案子两边都立了，有的只在一家。{days}内必须合成一份数，谁改都得留痕。',
@@ -112,7 +112,7 @@
     /* --- M3 决策拍板（正职：风险处置次序）--- */
     {
       id: 'fsr.M3.a', phase: 3, roles: ['M'], size: 2, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '公司爆了雷，先保兑付还是先立案，会上定',
       body: '一家融资公司资金链断了，涉及的投资人成百上千。先立案能控住人，可资产处置更慢；先稳兑付能压住情绪，钱从哪出没人敢应。会开到半夜。 这件事的办理时限是{days}。',

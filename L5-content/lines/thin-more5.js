@@ -9,7 +9,7 @@
   var MORE5 = [
 {
       id: 'npc.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '代表建议交办会要开，去年有九件到现在没结',
       body: '今年的代表建议要交办，办公室把去年的台账翻出来，九件还挂着「正在办理」。其中三件是同一个部门接的，主任说再这么办要影响测评。 这件事的办理时限是{days}。',
@@ -37,7 +37,7 @@
     },
     {
       id: 'npc.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '会前三天，电子表决器坏了两排',
       body: '常委会要用电子表决，会前试机发现两排按键没反应。维修要换主板，报价{money}，供应商说最快五天。议程里有两项要表决。',
@@ -95,7 +95,7 @@
     },
     {
       id: 'power.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '绝缘工器具到期没送检，班组还在继续用',
       body: '安全大检查前自查，发现三个班组的绝缘手套、验电笔检验标签全过期了，送检要{money}，还要停两天作业。班组长说活儿紧，先用着。',
@@ -153,7 +153,7 @@
     },
     {
       id: 'proc.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '涉案财物保管室要清，有几箱东西对不上号',
       body: '涉案财物专项检查，保管室里有三箱物品的标签和清单对不上，其中一箱是两年前的手机。要清就得重新鉴定、评估、处置，费用{money}。',
@@ -211,7 +211,7 @@
     },
     {
       id: 'prop.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '融媒体中心的设备该换了，摄像机一半开不了机',
       body: '中心六台摄像机三台报错，直播用的切换台还是五年前的。设备更新要{money}，财政说今年盘子已经排满，让报明年。可下个月有场省级直播。',
@@ -225,7 +225,7 @@
     },
     {
       id: 'prop.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上稿量统计要报，省市媒体采用数比去年少了一半',
       body: '年度考核要报新闻上稿量，省市媒体采用数比去年少了一半。业务科室说不是没写，是稿件质量不够，还有几篇被退回来改了三遍。 这件事的办理时限是{days}。',
@@ -269,7 +269,7 @@
     },
     {
       id: 'tax.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '发票库房快堆满了，销毁要走审批还没报',
       body: '库房里缴销的空白发票和作废票堆到货架顶，销毁要报审批、要监销。防盗门也坏了两个月，维修要{money}，保卫科一直在催。',
@@ -327,7 +327,7 @@
     },
     {
       id: 'tobacco.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '罚没卷烟仓库湿度超标，有批烟开始返潮',
       body: '仓库除湿机坏了一台，靠墙那批罚没卷烟包装已经返潮。要处置得走审批和销毁程序，重新租库房一年要{money}，管理员说再拖就整批报废。',
@@ -399,7 +399,7 @@
     },
     {
       id: 'united.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '统战数据报表要报，几个口径跟去年对不上',
       body: '年度统战数据报表要报，{place}的非公职知识分子、非公经济人士两项和去年差了不少。经办说是口径改了，也有人说去年报高了。',
@@ -415,7 +415,7 @@
     /* ==================== superv 纪委监委 ==================== */
     {
       id: 'superv.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度监督清单要定，选题还是那三个老领域',
       body: '今年的专项监督选题要报，{place}报上去的还是工程招投标、惠民资金、作风整治这三个。主要领导问：去年查出的问题整改到位了吗，今年还查这些？',

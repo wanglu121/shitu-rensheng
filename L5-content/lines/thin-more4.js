@@ -37,7 +37,7 @@
     },
     {
       id: 'samr.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '罚没仓库堆到门口，去年扣的货还没处置',
       body: '仓库里去年扣的假冒白酒、过期食品堆到过道，处置要报批、要评估、要公开拍卖，处置费也要{money}。分管领导问你这些东西到底还剩多少、有没有到期必须销毁的。',
@@ -125,7 +125,7 @@
     /* ==================== culture 文旅 ==================== */
     {
       id: 'culture.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '今年的惠民演出要采购，去年那家班子被村里投诉过',
       body: '全年要送三十场戏下乡，采购得走公开程序。去年中标的那个班子被村里投诉「来了一小时就散」，今年报价还是最低。 这件事的办理时限是{days}。',
@@ -153,7 +153,7 @@
     },
     {
       id: 'culture.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '文保单位屋顶漏雨，维修款卡在评审',
       body: '省级文保单位的大殿漏了两年，维修方案评过一次没通过，这次重报要{money}。文旅和住建在谁出这笔钱上互相推。',
@@ -183,7 +183,7 @@
     /* ==================== fsr 地方金融监管 ==================== */
     {
       id: 'fsr.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度现场检查计划要报，两家公司已经联系不上',
       body: '全辖十一家融资担保公司要做年度现场检查，其中两家电话打不通、注册地是空的。计划表上还得填检查时间，{days}内报上去。',
@@ -241,7 +241,7 @@
     /* ==================== housing 住建 ==================== */
     {
       id: 'housing.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '今年的保障房分配计划要报，轮候名单里有重复的',
       body: '分配计划按季度报，轮候名单导出后发现有人同时在两个区排队，还有一个名下已经有过房产。系统里的信息还是去年导入的。 这件事的办理时限是{days}。',
@@ -269,7 +269,7 @@
     },
     {
       id: 'housing.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'people', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '维修资金账上趴着钱，小区修电梯却批不下来',
       body: '一个老小区电梯要大修，申请报告交上来三次都被退，理由是签字户数不够。业主说钱是自己交的，用起来却这么难，还要{money}才够。',
@@ -299,7 +299,7 @@
     /* ==================== hrss 人社 ==================== */
     {
       id: 'hrss.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社保扩面任务分到街道，名单上的个体户大多不愿参保',
       body: '全年扩面任务按街道分解，名单上有几千户个体户。街道反馈说上门十家九家说交不起，还剩{days}就要报进度。',
@@ -327,7 +327,7 @@
     },
     {
       id: 'hrss.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社保基金对账差了一笔，谁都不敢签字',
       body: '月度对账时发现支出户和收入户差出一笔，经办说是系统迁移丢的流水，银行说没收到过这笔。金额{money}，签字就是认账。',
@@ -357,7 +357,7 @@
     /* ==================== mee 生态环境 ==================== */
     {
       id: 'mee.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'agri_water',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '明年的执法检查计划要报，重点排污单位名单变了',
       body: '明年的执法检查计划要按新名单重排，重点排污单位新增了十几家，也有几家小厂去年就关了。计划里还要写清检查频次和责任人。 这件事的办理时限是{days}。',
@@ -385,7 +385,7 @@
     },
     {
       id: 'mee.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '空气自动站运维合同到期，设备已超期未校准',
       body: '三个空气自动站的运维合同上个月到期，新合同还在走流程，校准台账空了两栏。第三方说再不续约就要停机，一年运维费{money}。',
@@ -415,7 +415,7 @@
     /* ==================== natres 自然资源 ==================== */
     {
       id: 'natres.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'agri_water',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度土地供应计划要报，几个地块还在征拆',
       body: '明年的供地计划要报，列入的地块里有三个还没拆完，一个还涉及基本农田调整。报上去就要按时间供地，供不出来要问责。 这件事的办理时限是{days}。',
@@ -443,7 +443,7 @@
     },
     {
       id: 'natres.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '登记中心积压件清不完，档案室已经堆到走廊',
       body: '不动产登记积压上千件，一半是历史遗留问题，档案室堆到走廊。要清就得加人，加人就要{money}，编办那边还没松口。',

@@ -63,7 +63,7 @@
     /* --- C7 结果回写（科员：项目台账对不上）--- */
     {
       id: 'health.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '基本公卫的台账，老人签字一半是代签',
       body: '年度考核要看随访记录，你翻{place}的台账，一半的老人签字笔迹一样。卫生院说村里老人不识字，是村医代签的。{days}内要报自查情况，签字的还是你。',
@@ -79,7 +79,7 @@
     /* --- D2 调研论证（分管：应急方案怎么定）--- */
     {
       id: 'health.D2.a', phase: 2, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '学校发热的多了，应急预案要不要升档',
       body: '{place}一所学校两天里发热的多了起来，校医说是流感。{dept}报了初筛，疾控说再观察一天。要不要现在启动应急响应，谁也不敢先拍，方案摆在你这。',
@@ -127,7 +127,7 @@
     /* --- M6 监督问责（正职：事故的处理口径）--- */
     {
       id: 'health.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'people', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '手术台上出了事，家属堵在院办门口',
       body: '{place}一家{org}的手术出了事故，家属堵在院办，要求给说法。院方说术前告知签过字，病历却有两页是事后补的。鉴定还没做，网上已经有帖子了。',
@@ -143,7 +143,7 @@
     /* --- P2 调研论证（委员会正职：信息发布口径）--- */
     {
       id: 'health.P2.a', phase: 2, roles: ['P'], size: 1.5, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '网上传医院有传染病，发布口径定不下来',
       body: '一段视频在传，说{place}一家医院「封了一层楼」。实际情况是有几例散发病例，正在流调。宣传口问今天发不发、发多少，疾控说还在核，会上一圈人看着你。',

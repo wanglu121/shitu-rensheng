@@ -94,7 +94,7 @@
     /* --- D5 监督检查（分管：挂床疑点）--- */
     {
       id: 'medins.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '稽核发现挂床住院，医院说是老人自己要住',
       body: '稽核比对发现{place}一家{org}有挂床的疑点：人不在院，费用照结。院长说老人家里没人照顾，是自己要求留在院里。病历和护理记录都补得整整齐齐。',
@@ -142,7 +142,7 @@
     /* --- P6 监督问责（委员会正职：定不移送的大方向）--- */
     {
       id: 'medins.P6.a', phase: 6, roles: ['P'], size: 1.5, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '骗保的案子查清了，往上捅还是内部处理',
       body: '案子牵出{dept}的两个人，还有一家{org}长期串换药品。追回的钱不多，但性质难看，有人说内部处理算了，纪检问要不要移送。会上没人先开口。',

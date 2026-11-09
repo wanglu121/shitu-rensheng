@@ -23,7 +23,7 @@
     /* --- C4 审批执行 --- */
     {
       id: 'gov.C4.c', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '会议纪要改到第三稿，明天就要发',
       body: '上午的会开到十二点半，{subject}的几条意见领导当场拍了。纪要你下午写出来，主任改了一遍，副主任又添了两处，现在两个版本的措辞对不上，明天一早要发到各单位。',
@@ -37,7 +37,7 @@
     },
     {
       id: 'gov.C4.d', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '报表里的数对不上，催报的电话已经打了两遍',
       body: '{dept}报上来的{subject}数据，和你手上另一份差了不少。对方说就是这个数，让你照报；上头要的截止时间是今天下班前。',
@@ -51,7 +51,7 @@
     },
     {
       id: 'gov.C4.e', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '起草{subject}的通知，各部门都在等这个文',
       body: '这份通知要在{dept}之间流转，谁先办、谁配合、什么时候交，都得写死。主任只说「把责任写清楚」，剩下你自己拿。',
@@ -81,7 +81,7 @@
     },
     {
       id: 'gov.C5.d', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '办公用品和打印纸见底了，报销单压了一摞',
       body: '科室的纸墨、值班被褥、档案盒都要补，{amount}的报销单在财务那边压了三周。大家都来找你，说再不管就自己买了。',
@@ -155,7 +155,7 @@
     /* --- C1 动议酝酿（内务：往上报什么）--- */
     {
       id: 'gov.C1.c', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '值班表排不下去，几个人都说不方便',
       body: '下个月的{subject}值班表在你手上。两个老同志要带孙子，一个年轻人说要考试，节假日那几天谁都不想顶。主任只说「排出来我签」。',
@@ -185,7 +185,7 @@
     /* ======================= D 分管副职：科室内部 ======================= */
     {
       id: 'gov.D4.c', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '科里两个人互相推，{subject}的活没人接',
       body: '一份{subject}的材料在两个科室之间转了三趟，谁都说「不归我们」。你分管这块，两边都把情况汇报到你这里，语气都不太好。',
@@ -199,7 +199,7 @@
     },
     {
       id: 'gov.D5.c', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '科里的经费只够一半，{subject}还要不要办',
       body: '年度经费剩下{amount}，{subject}按原计划要花两倍。下面的人说这事去年就答应基层了，不办要挨骂；财务说超了就得走特批。',
@@ -213,7 +213,7 @@
     },
     {
       id: 'gov.D6.c', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '科里有人迟到早退，别人开始有意见',
       body: '{subject}这段时间老不在位，说是家里有事，也没请假。其他人开始议论，有人直接问你「是不是有的人可以不来」。',
@@ -227,7 +227,7 @@
     },
     {
       id: 'gov.D1.c', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '分管这块明年的计划怎么报，{subject}要不要列进去',
       body: '办公室收明年的工作计划，要求「有目标、有举措、有量化」。{subject}这事今年没做成，列进去怕又交不了账，不列又显得没想法。',
@@ -241,7 +241,7 @@
     },
     {
       id: 'gov.D2.c', phase: 2, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { overreach: true },
       title: '内部审批卡在{subject}这一环，下面催着要说法',
       body: '一叠材料在你这里等签。按流程该先过法制那边，但那边说「这次不用」，你签了就等于认了。下面的人一天来问三趟。',
@@ -257,7 +257,7 @@
     /* ======================= E 常务副职：单位内部运转 ======================= */
     {
       id: 'gov.E2.c', phase: 2, roles: ['E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '单位内部流程要改，{subject}这一步到底谁审',
       body: '现在的流程是多头审、层层签，一个{subject}的件要走七个环节。科室提意见要求简化，但每个环节背后都有一位领导。',
@@ -271,7 +271,7 @@
     },
     {
       id: 'gov.E3.c', phase: 3, roles: ['E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '内部协调会开成僵局，{subject}两个科室都不让',
       body: '会开了两个小时，一个科室说人手不够，一个说职责不在自己。{subject}的事今天不定，下周就交不了账。你主持这场会。',
@@ -285,7 +285,7 @@
     },
     {
       id: 'gov.E5.c', phase: 5, roles: ['E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { overreach: true },
       title: '单位内部要添{subject}，预算内还是走专项',
       body: '机关要添置{subject}，{amount}左右。走预算内要等下一年，走专项要报项目，还可能被审计问「为什么不是日常经费」。',
@@ -299,7 +299,7 @@
     },
     {
       id: 'gov.E7.c', phase: 7, roles: ['E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '年度总结要报，{subject}这块写不出亮点',
       body: '办公室催年度总结，{subject}这块今年按部就班，没有能写的成绩。主任说「总得有三条亮点」，让你先把这块拟出来。',
@@ -315,7 +315,7 @@
     /* ======================= M 政府正职：机关内部 ======================= */
     {
       id: 'gov.M3.c', phase: 3, roles: ['M'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '组委会会议题排不下，{subject}要不要上会',
       body: '这次组委会会已经排了五项，{subject}是临时提出来的。有人说「不着急，下个月」，也有人说「拖不得」。议题表今天要定。',
@@ -329,7 +329,7 @@
     },
     {
       id: 'gov.M5.c', phase: 5, roles: ['M'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { corrupt: true },
       title: '机关内部人事调整，{subject}这个位置空着',
       body: '一个科室负责人的位置空了三个月，三个人选各有各的说法：一个资历够但年龄偏大，一个能干但争议多，一个是外面调进来的。',
@@ -357,7 +357,7 @@
     },
     {
       id: 'gov.M3.d', phase: 3, roles: ['M'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { overreach: true },
       title: '{subunit}的考核结果排在末位',
       body: '年度考核里{subunit}排在末位，该单位负责人来找你，说指标定得不合理，还提到「有人打了招呼」。考核结果下周要公示。',
@@ -373,7 +373,7 @@
     /* ======================= P 委员会中央主席：班子内部 ======================= */
     {
       id: 'gov.P2.c', phase: 2, roles: ['P'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '常委会议题把关：{subject}的材料还不成熟',
       body: '{subject}要上常委会，材料昨天才送来，只有两页，关键数据没有，风险也没提。提报单位说「先上会定个方向」。',
@@ -387,7 +387,7 @@
     },
     {
       id: 'gov.P3.c', phase: 3, roles: ['P'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '班子会上两种意见相持，{subject}要你拍板',
       body: '一种意见是快办，先干起来再说；一种意见是先算清账，别留后患。两边都有道理，会议记录上都要写「主持会议并讲话」。',
@@ -401,7 +401,7 @@
     },
     {
       id: 'gov.P6.c', phase: 6, roles: ['P'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '班子成员{subject}的事被反映上来，要不要谈',
       body: '有反映说班子成员{subject}在分管领域有些做法不太妥当，没有实据，但不止一个人提。按规矩，这类反映要有个处置。',

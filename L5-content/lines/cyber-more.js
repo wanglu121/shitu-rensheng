@@ -18,7 +18,7 @@
     {
       id: 'cyber.C1.e', line: 'cyber', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'culture',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'people', decay: false, scope: 'internal',
       flags: {},
       title: '家长群疯传的视频，脸是合成的',
       body: '一段「{place}老师课堂扇学生耳光」的视频在家长群转开，{days}个群都炸了。教育局查监控说没这回事，视频是换脸合成的，可辟谣贴发出去没人信，原视频还在涨。平台投诉通道走不走、话术怎么写，先拿个章程。',
@@ -69,7 +69,7 @@
     {
       id: 'cyber.D4.h', line: 'cyber', phase: 4, roles: ['D'], size: 1.0,
       cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '医院系统被加密，是否上报扯了三天',
       body: '{place}医院挂号系统被勒索软件加密停摆一天。补报材料摆在桌上：报，就是网络安全事件，全院年度考核要受影响；不报，说病毒已清除、影响就是「内部故障」。卫健讲体制内自查自纠，公安问要不要立案。三方电话都到你这里。',
@@ -86,7 +86,7 @@
     {
       id: 'cyber.D5.i', line: 'cyber', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'people', decay: false, scope: 'internal',
       flags: {},
       title: '小区刷脸上楼，业主问脸存在哪台机器',
       body: '{place}几个新交付小区门禁全靠人脸，没有替代通道。有人投诉到网上，问人脸照片存在哪、谁能查，物业答不出，说设备是开发商送的。集中投诉往上报的话，全县物业都得挨个查。{days}内要拿处置口径。',

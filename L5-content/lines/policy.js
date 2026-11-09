@@ -17,7 +17,7 @@
   ST.content.addTemplates([
 {
       id: 'policy.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '题目是领导随口点的，底数却没人说得清',
       body: '领导在会上提了个调研题目，让先摸情况。你打电话问了几家部门，都说没有现成的数，让自己到基层去问。 这件事的办理时限是{days}。',
@@ -33,7 +33,7 @@
     /* --- C4 审批执行（科员：送审与修改）--- */
     {
       id: 'policy.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '报告里的数被要求「再核一核」',
       body: '初稿写完送审，反馈只有一句「有的数不太好看」。那几处正是真问题所在，改了口径，结论就站不住。 这件事的办理时限是{days}。',
@@ -49,7 +49,7 @@
     /* --- C7 总结评估（科员：成果去向）--- */
     {
       id: 'policy.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '调研成果交上去，大半年没人提起过',
       body: '报告印出来分送各位领导和部门，之后再无回音。当初跑点、访谈、核数，前后折腾了{days}，全压在档案柜里。',
@@ -65,7 +65,7 @@
     /* --- D2 调研论证（分管副职：课题怎么办）--- */
     {
       id: 'policy.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '课题要不要请外面的人做，方案里绕不开',
       body: '一个前瞻性课题，本室人手不够，专业也不对。请高校要花钱、要走采购，自己做又怕出不来东西，预算口子有{amount}上下，分管让你拿方案。',
@@ -97,7 +97,7 @@
     /* --- M3 协调会商（正职：两个课题组打架）--- */
     {
       id: 'policy.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '两个课题组结论相反，都等着往上报',
       body: '同一个题目分两组做，一组说该收紧，一组说该放开，各有数据和案例。两边都在催你定哪个版本上会。 这件事的办理时限是{days}。',

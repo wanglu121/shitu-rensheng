@@ -51,7 +51,7 @@
     /* --- C5 要素与资金配置（科员：培训名额分配）--- */
     {
       id: 'org.C5.c', line: 'org', phase: 5, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '主体班次的名额分下去，有单位年年轮空',
       body: '今年主体班次共{money}的培训经费连着名额一起下达。几个科局抢着报年轻干部，也有乡镇反映连续三年没摊上过名额。名单要平衡结构又要讲程序，{days}内报部领导审定。',
@@ -67,7 +67,7 @@
     /* --- D4 审批执行（分管副职：到龄与延退）--- */
     {
       id: 'org.D4.a', line: 'org', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '一名业务局长到了龄，单位打报告要延退',
       body: '{dept}一名副局长按档案到龄，单位报来说专项工作离不开，申请延长退休{days}。档案年龄比身份证小两岁，本人也来谈过。批不批、按哪个年龄算，分管等你拿意见。',

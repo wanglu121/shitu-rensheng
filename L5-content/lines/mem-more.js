@@ -17,7 +17,7 @@
     {
       id: 'mem.C1.e', line: 'mem', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'agri_water',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '救助名单上，有个人去年冬天就没了',
       body: '冬春救助资金要打卡发放，你核对{place}上报的名单，发现两个去年已过世的人还挂着，另一户一户主在外省打工常年不在。村里解释说名额是按去年底的花名册报的。资金{days}内必须发放到位，退回去重报来不及。',
@@ -68,7 +68,7 @@
     {
       id: 'mem.D2.h', line: 'mem', phase: 2, roles: ['D'], size: 1.0,
       cluster: 'urban',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'people', decay: false, scope: 'internal',
       flags: {},
       title: '加油站的油罐，跟新楼盘只隔一道墙',
       body: '{place}新楼盘交付在即，验收时发现跟隔壁加油站的安全距离不够，加油站的证是多年前发的，楼盘的规划是这几年批的。两边都有手续，谁都不挪。业主在群里问住进去会不会炸，{dept}让你牵头拿处置意见。',
@@ -85,7 +85,7 @@
     {
       id: 'mem.D5.i', line: 'mem', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '编织袋一扯就破，供应商是招标公司推荐的',
       body: '汛前采购验收，你抽的编织袋泡水半小时就烂，抽水泵两台点不着火。供应商报价比市场低{money}，是招标代理推荐的，经办人说手续齐全、报告合格。可汛期只剩{days}，换供应商重招根本来不及。',

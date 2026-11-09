@@ -100,7 +100,7 @@
     },
     {
       id: 'dev.C4.f', phase: 4, roles: ['C'], size: 1.0, cluster: 'urban',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'own', decay: false, scope: 'external',
       flags: {},
       title: '可研批复下周上会，投资估算被评审说高了',
       body: '专家评审意见里有一条：{amount}的估算，征地拆迁是按最高标准算的。编制单位说「宁可估高」，砍下去万一不够，后面还得调概算。批复文号已经排好，下周就要上会。',
@@ -158,7 +158,7 @@
     },
     {
       id: 'dev.C5.f', phase: 5, roles: ['C'], size: 1.0, cluster: 'transport',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'own', decay: true, scope: 'external',
       flags: {},
       title: '专项债的额度只下来一半，六个项目要砍',
       body: '报了六个项目，额度只够三个。财政那边让发改先拿方案，{dept}的项目前期都花了钱，谁被砍谁不服。领导只说「按成熟度排」。',
@@ -188,7 +188,7 @@
     },
     {
       id: 'dev.C7.d', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '中期评估要交，二十三项指标一半完不成',
       body: '规划里的指标，能按期完成的一半多点。{dept}把材料写成了「总体符合预期」，可附表里的数对不上。评估报告要报本级民大常委会。',
@@ -202,7 +202,7 @@
     },
     {
       id: 'dev.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '价格监测的采价点关门了，日报还得报',
       body: '菜市场的采价点这周装修，摊主都搬到马路对面去了。日报每天上午十点前要报，缺一天就是断档，{days}内补不齐还得书面说明原因。',
@@ -218,7 +218,7 @@
     /* ======================= D1 动议酝酿（分管：报什么、编什么）======================= */
     {
       id: 'dev.D1.c', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'own', decay: false, scope: 'external',
       flags: {},
       title: '明年的项目库报上来，一半是打捆的',
       body: '科室汇总的项目库里，打捆的占了一半，{project}这种一个包里塞着七八个村的工程。真往上争，拆不开、审不过；不报，明年的盘子就这么多。',
@@ -232,7 +232,7 @@
     },
     {
       id: 'dev.D1.d', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '专项规划是自己编还是委托第三方',
       body: '{amount}的编制费，委托出去省事，可内容都攥在第三方手里，改一句话要等一周。自己编，科室就两个人，手上还压着一堆报表。',
@@ -262,7 +262,7 @@
     },
     {
       id: 'dev.D2.d', phase: 2, roles: ['D'], size: 1.0, cluster: 'transport',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { overreach: true },
       title: '概算调整的报告压在你这里，超了{amount}',
       body: '项目超概算{amount}，原因是钢材涨价加设计变更，可变更程序当时没走。现在要调概算，等于让程序倒着补。项目单位说停工一天亏一天，等着签字的人都在门外。',
@@ -292,7 +292,7 @@
     },
     {
       id: 'dev.D4.d', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '一份批复要过三个科室的章，谁也不肯先签',
       body: '项目批复的会签单转了一圈，规划科说「先看用地」，投资科说「先看资金」，产业科说「等前两家」。文件在你桌上放了{days}，项目单位天天来问。',
@@ -308,7 +308,7 @@
     /* ======================= D5 要素与资金（分管：钱怎么分）======================= */
     {
       id: 'dev.D5.c', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '前期费只有{amount}，三个项目都要做可研',
       body: '三个项目都想进明年的盘子，一份可研要几万，前期费加起来只够做一份半。谁先做谁就占了先手，两个乡镇已经来问过两回。',
@@ -322,7 +322,7 @@
     },
     {
       id: 'dev.D5.d', phase: 5, roles: ['D'], size: 1.0, cluster: 'supply',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'own', decay: false, scope: 'external',
       flags: { corrupt: true },
       title: '以奖代补的{amount}，两个乡镇都来打过招呼',
       body: '这笔钱给项目推进快的乡镇，评分还没出来，两个乡镇的负责人都找过你。一个说「我们去年垫的钱还没报」，一个说「领导也关心这个项目」。',
@@ -352,7 +352,7 @@
     },
     {
       id: 'dev.D6.c', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '科室的年度总结，功劳都写在自己名下',
       body: '总结报上来，{project}的成绩全归了牵头的那个人，配合的两个科室一个字没提。那两家来找你，说「以后这种事别叫我们」。',

@@ -34,7 +34,7 @@
     {
       id: 'miit.C4.f', line: 'miit', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'tech',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'people', decay: false, scope: 'internal',
       flags: {},
       title: '民宿老板装了信号放大器，邻居的电视花了',
       body: '{place}山里民宿多，老板们自装手机信号放大器，城里接到投诉说电视有杂音。有运营商递来一份审批申请，指定卖放大器那家做集成方。材料里没测干扰数据，也没有用户的意见。受理不受理，你在办件栏等勾。',
@@ -68,7 +68,7 @@
     {
       id: 'miit.D4.h', line: 'miit', phase: 4, roles: ['D'], size: 1.0,
       cluster: 'tech',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'people', decay: false, scope: 'internal',
       flags: {},
       title: '基站进场，物业先收两万「协调费」',
       body: '三家运营商在{place}几个小区装微基站，物业按每站收两万，说不给就断电路由。运营商拿着红头文件说公共设施应免费开放，物业说地是他家的。居民既怨信号差又怨基站近。{dept}让你牵头把规矩定下来，两拨人都在你办公室等。',
@@ -85,7 +85,7 @@
     {
       id: 'miit.D5.i', line: 'miit', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '停产大半年的厂，报表说产值翻了一番',
       body: '{place}那家配套厂车间停了大半年，产值报表却同比翻番。厂长说订单在协作厂做、算他家，只要数据好看，明年技改和贷款都好谈。统计口径这事一旦认了这个例，全县的数都没法看。年快报{days}内报出，审核意见你签。',
@@ -102,7 +102,7 @@
     {
       id: 'miit.M5.j', line: 'miit', phase: 5, roles: ['M'], size: 1.0,
       cluster: 'commerce_soe',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '账上趴着两年前的钱，三家企业等米下锅',
       body: '清理存量资金，工业奖补专户上还沉淀{money}，多数是前年项目验收未过期的。三家技改企业等着这笔钱付设备尾款，财政建议一律收回统筹。{dept}测算过：留着要背进度考核，收回了明年重新争取没把握。今天得定。',

@@ -34,7 +34,7 @@
     {
       id: 'medins.C4.f', line: 'medins', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'livelihood',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '生育津贴差一截，婆婆要你在备注里松一松',
       body: '{person}来领生育津贴，医院开的休假天数和单位的缴费工资基数对不上，按规程核定要少发{money}。材料怎么认定就差你审核栏一句话，她婆婆隔着柜台把一沓证明推过来，让你「松一松」。',
@@ -51,7 +51,7 @@
     {
       id: 'medins.C7.g', line: 'medins', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '参保率报百分之百，系统里钱没到账',
       body: '参保扩面进度表，{place}报已参保率百分之百。你电话抽查，报了名的老人有相当一部分说在村里交了现金，系统查无到账。主任说先报上去、钱随后补缴，反正是时间问题。{days}后上报，完成率这格归你录。',
@@ -68,7 +68,7 @@
     {
       id: 'medins.D2.h', line: 'medins', phase: 2, roles: ['D'], size: 1.0,
       cluster: 'supply',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '开发区要加两家定点，方案送到你桌上',
       body: '开发区申请新增两家医保定点诊所，{dept}转方案来征求口径。县城定点药店诊所已经扎堆，新申请的都开在国道边，跑运输的司机确实方便。准入标准怎么定都有人说你偏心，标准起草这活儿落在你头上。',
@@ -85,7 +85,7 @@
     {
       id: 'medins.D5.i', line: 'medins', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'livelihood',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '同一盒药，医保柜台贵出三倍',
       body: '比价系统预警，{place}一家定点药店柜台内医保结算价比门外自售价高出一大截，差额累计{money}。查过去，店员说门外是引流价、柜台内没人看价签。医保局要求{days}内报送处理意见：约谈、暂停结算还是解除定点，单子等你定。',
@@ -102,7 +102,7 @@
     {
       id: 'medins.M3.j', line: 'medins', phase: 3, roles: ['M'], size: 1.0,
       cluster: 'livelihood',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '预付的钱多出来一截，两头拿着两张表',
       body: '医共体年终清算，总额预付给县医院的多出{money}，医院说口径要算上一般诊疗和转回病人，医保中心说按上年的表就该扣回。{dept}两套测算各摆各的理，都等你定清算口径。年底了，扣狠了怕病房推病人，放多了明年盘子更紧。',

@@ -44,7 +44,7 @@
     /* --- C4 审批执行（科员：具体办结）--- */
     {
       id: 'fin.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{project}的拨款卡在评审，施工方天天来问',
       body: '评审中心说送审的工程量清单和合同对不上，退了回来；施工方说监理都签了字，钱再不到位就要停工。{dept}打电话来，问能不能先拨一部分，口气一次比一次急。',
@@ -108,7 +108,7 @@
     /* --- D2 前置把关（分管：替正职顶住）--- */
     {
       id: 'fin.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{project}的投资估算要上会，正职让你先看',
       body: '估算里征地拆迁那块比同类项目高出不少，说是有几户还没谈下来，先按最坏情况估。正职说你先看，行就上会。可项目单位的人已经跟正职汇报过一轮了，回来问你「基本没问题吧」。',
@@ -156,7 +156,7 @@
     /* --- D6 监督问责（分管：整改、追责）--- */
     {
       id: 'fin.D6.a', phase: 6, roles: ['D'], size: 1.5, cluster: 'urban',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '审计说{project}超概算，整改报告要你签字',
       body: '审计报告写着超概算的部分没履行调整程序，钱已经付出去了。{dept}写的整改说明把原因归到「材料价格上涨」，审计组不认，退回重写。这一稿签字的还是你。',
@@ -333,7 +333,7 @@
 
     {
       id: 'fin.C1.b', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '明年工作要点，三个人交上来三份',
       body: '一份照抄去年只改了年份，一份写了八条方向，一份只有半页。{days}内要汇总报办公室。主任翻了两页说「看着像回事就行」，然后就出去了。',
@@ -361,7 +361,7 @@
     },
     {
       id: 'fin.C5.b', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '差旅单压了一摞，有张住宿票没开出来',
       body: '出差的同志回来报销，票不全，两晚的住宿缺一张。财务说没票不能报，对方说当时前台说系统坏了没给。这个月的公用经费额度也快用完了，人站在你桌边说「真不是我的问题」。 这件事的办理时限是{days}。',
@@ -375,7 +375,7 @@
     },
     {
       id: 'fin.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度考核评优，两个名额投了两轮',
       body: '科室八个人，两个优秀名额。投票两轮票数咬得很紧。{person}今年家里事多，活干得少，但年初替你顶过一次急。明天就要把结果报上去。',
@@ -493,7 +493,7 @@
     },
     {
       id: 'fin.E3.c', phase: 3, roles: ['E'], size: 1.5, cluster: 'agri_water',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}遭了灾要动预备费，{amount}批不批',
       body: '一场暴雨冲了几个村，抢通抢修要{amount}。预备费账上就剩这么多，动完了下半年再来一场就没得动。{dept}的申请报告已经送到，等着你拿意见上会。',
@@ -509,7 +509,7 @@
     /* --- E5 要素与资金配置（常务：抓调度、抓进度）--- */
     {
       id: 'fin.E5.b', phase: 5, roles: ['E'], size: 1.5, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '三个{place}同时报库款告急，只能先救一个',
       body: '月底库款调度，三个{place}的工资和养老金都差一截，加起来要{amount}，账上只够一个半。三个{place}的负责人一个上午打了七通电话，都说「再不发就出事」。',
@@ -553,7 +553,7 @@
     },
     {
       id: 'fin.E7.c', phase: 7, roles: ['E'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '审计整改要反馈，{amount}的违规资金只追回一半',
       body: '上半年审计查出的问题要求三个月整改到位。现在{amount}的违规资金只追回一半，剩下说是「企业已注销、无法追缴」。整改报告要签字上报，退回重写已经是第三稿。',
@@ -629,7 +629,7 @@
     /* --- M6 监督问责（正职：定处理意见）--- */
     {
       id: 'fin.M6.b', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '{org}绕道举债被查出来，处理意见要你签',
       body: '审计发现{org}以「采购预付款」的名义向一家国企融了{amount}，实质是新增隐性债务，{dept}在背后出过协调函。函是谁让出的，会上没人承认。处理意见分两档：通报整改，或者移交问责。',
@@ -689,7 +689,7 @@
     /* --- P3 决策拍板（主席：定盘子）--- */
     {
       id: 'fin.P3.b', phase: 3, roles: ['P'], size: 2, cluster: 'commerce_soe',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '两个{org}同时到期，风险处置的钱只够救一个',
       body: '两家平台这个月都有{amount}到期，一家管供水供气，一家搞园区。风险处置资金只够一家。救园区，水气就要停；救水气，园区那笔一违约，整个区域的融资成本都要往上跳。银行在等答复。',
@@ -733,7 +733,7 @@
     },
     {
       id: 'fin.P6.c', phase: 6, roles: ['P'], size: 1.5, cluster: 'agri_water',
-      source: 'cross', decay: false,
+      source: 'bureau', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '涉农资金整合了一年，{amount}还趴在账上',
       body: '去年整合的涉农资金{amount}，到现在只支出三成。项目库里一半的项目连设计都没做，{dept}说「整合的时候没跟我们商量」。上级要一份责任说明：谁定的盘子、谁拖的进度。',

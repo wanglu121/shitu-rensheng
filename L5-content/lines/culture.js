@@ -60,7 +60,7 @@
     /* --- C7 总结评估（科员：文物巡查记录）--- */
     {
       id: 'culture.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'culture',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '文物巡查表上每次都「未见异常」',
       body: '季度巡查表填了几年，结论一栏全是「正常」。这次去，发现偏殿的瓦掉了半片，记录里从没写过维修。 这件事的办理时限是{days}。',
@@ -76,7 +76,7 @@
     /* --- D2 调研论证（分管副职：最大承载量核定）--- */
     {
       id: 'culture.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'culture',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '景区最大承载量要重核，报小的怕伤客流',
       body: '按新要求重新核定承载量，测算下来比现在低一截。景区说一压就影响营收，应急疏散又确实没有把握。 这件事的办理时限是{days}。',
@@ -108,7 +108,7 @@
     /* --- E5 监督检查（常务副职：节前安全检查）--- */
     {
       id: 'culture.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'culture',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '节前检查发现索道检验过期，票已经卖出去了',
       body: '离假期只剩{days}，景区索道检验合格证过期，票务平台却照常预售。景区说停运一天损失{amount}，让你通融。',

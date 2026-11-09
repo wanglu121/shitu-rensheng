@@ -27,7 +27,7 @@
     /* --- C1 动议酝酿（科员：受命起草、摸底）--- */
     {
       id: 'office.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '领导明天的讲话稿，只给了一句提示',
       body: '分管丢下一句「就讲讲基层减负」，限{days}内出稿。翻出去年的存档，通篇是别的题目，手头一个能用的数都没有。',
@@ -59,7 +59,7 @@
     /* --- C7 总结评估（科员：归档与留痕）--- */
     {
       id: 'office.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '密件和普通件混在一个柜子里，抽查抽到了',
       body: '档案室抽查，翻出一份该单独存放的文件夹在普通卷里。签收单上是你经手，登记本那一页缺了一行，限{days}内补正。',
@@ -123,7 +123,7 @@
     /* --- M6 处置问责（正职：接待超标被翻出来）--- */
     {
       id: 'office.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '接待超标的账单被翻出来，有人求你压一下',
       body: '一份接待清单被审计抽查到，酒水和陪同人数都超了。经办人连夜来找你，说家里孩子还小，能不能内部处理。 这件事的办理时限是{days}。',
@@ -139,7 +139,7 @@
     /* --- P3 协调会商（委员会正职：上会议题把关）--- */
     {
       id: 'office.P3.a', phase: 3, roles: ['P'], size: 2, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上会议题排了满满一页，程序齐的没几个',
       body: '离会议只剩{days}，报上来的议题排了满满一页，其中几项征求意见没走完，材料也没按格式来。办公室等你的排序意见。',

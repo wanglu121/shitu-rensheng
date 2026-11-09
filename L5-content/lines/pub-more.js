@@ -23,7 +23,7 @@
     },
     {
       id: 'pub.C1.d', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '执法记录仪要不要写进明年的项目盘子',
       body: '队里三十多台执法记录仪，电池撑不到一个班，有两台录到一半就黑屏。年底报项目库，写进去怕列上了也没钱，不写明年还是这些机器。',
@@ -53,7 +53,7 @@
     /* --- C4 审批执行 --- */
     {
       id: 'pub.C4.c', phase: 4, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '行政案卷明天送评查，缺一份告知笔录',
       body: '一起{subject}的治安案件，处罚决定书、送达回证都在，就是当初的告知笔录没让当事人签。当事人已经回外县了，电话里说「你们自己看着办」。',
@@ -67,7 +67,7 @@
     },
     {
       id: 'pub.C4.d', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '执法记录仪的视频，硬盘满了导不进去',
       body: '队里的视频都存在一台旧电脑上，现在提示空间不足，新的导不进去。按规定要存满{days}，这台机器连一周的都装不下。谁也不敢删，删了万一有案子要调就说不清。',
@@ -81,7 +81,7 @@
     },
     {
       id: 'pub.C4.e', phase: 4, roles: ['C'], size: 1.0, cluster: 'justice',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'own', decay: true, scope: 'external',
       flags: {},
       title: '人要不要送所，医院证明上写着「建议进一步检查」',
       body: '一起{subject}的行政拘留，手续都齐了，就差送所。拘留所先看了材料，说这份诊断证明是两天前开的，人现在还在办案区等着，家属在门外。',
@@ -111,7 +111,7 @@
     /* --- C5 要素与资金配置 --- */
     {
       id: 'pub.C5.c', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { overreach: true },
       title: '协辅警的冬装到了，采购手续还没走完',
       body: '{amount}的协辅警冬装，厂家说货已经在路上，让先签收。采购单子还在走流程，签收单上没有验收人，财务说这样入不了账，货又没地方放。',
@@ -125,7 +125,7 @@
     },
     {
       id: 'pub.C5.d', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '值班室的空调坏了，修一下要{amount}',
       body: '值班室那台空调不制冷，值夜班的人都在走廊里坐着。修理报价{amount}，后勤说这笔得走维修基金，最快下个月。有人说先从值班费里垫上。',
@@ -139,7 +139,7 @@
     },
     {
       id: 'pub.C5.e', phase: 5, roles: ['C'], size: 1.0, cluster: 'justice',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'own', decay: true, scope: 'external',
       flags: { overreach: true },
       title: '扣押的车停在停车场，停车费已经{amount}',
       body: '一起{subject}的案子，扣押的三辆车停在指定停车场，{amount}的停车费没人认。停车场催了两回，说再不结就不让提车，案子的处理还没下来。',
@@ -153,7 +153,7 @@
     },
     {
       id: 'pub.C5.f', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'own', decay: false, scope: 'external',
       flags: {},
       title: '办案的{amount}报销单，票和事对不上',
       body: '{dept}报来{amount}的办案支出，有几张油票的日期在出差单之前，还有两顿饭没有陪同人员。经办人说都是当时急，票是后来凑的。',
@@ -213,7 +213,7 @@
     /* ======================= D 分管副职 ======================= */
     {
       id: 'pub.D1.c', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '要不要立个「接处警回访」的规矩',
       body: '群众对接处警不满意，多半是事后没人回话。有人提议搞回访，每起警情办完打个电话；也有人说警力本来就紧，再加一道活没人干得动。 这件事的办理时限是{days}。',
@@ -241,7 +241,7 @@
     },
     {
       id: 'pub.D2.b', phase: 2, roles: ['D'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: { overreach: true },
       title: '拘留审批表缺一份证据，人在办案区等着',
       body: '一起{subject}的案子，拘留审批表引用的一份证人证言还没做，办案民警说「人就在外头，签个字的事」。法制那边已经下班，人再不放就得变更措施。',
@@ -269,7 +269,7 @@
     },
     {
       id: 'pub.D4.c', phase: 4, roles: ['D'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '一个案子两种定性，两个中队谁也不让',
       body: '同一批{subject}的案子，一中队按治安案件办，二中队说够刑事。两边都把卷抱到你这里，各自的理由都站得住，谁先改口谁就等于认自己办错了。',
@@ -283,7 +283,7 @@
     },
     {
       id: 'pub.D4.d', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'cross', decay: true, scope: 'external',
       flags: { overreach: true },
       title: '这个案子该移送，还是自己罚了算',
       body: '一起{subject}的案子，往下查够得上刑事，但人已经拘了、材料也齐了。移送过去要重新走一遍，还得跟检察院对口径；所里说「罚一笔结了，省事」。',
@@ -297,7 +297,7 @@
     },
     {
       id: 'pub.D5.c', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '经费只剩一半，加班补助还发不发',
       body: '年度经费剩{amount}，协辅警的加班补助按季发要两倍。有人说去年就答应过，不发人心就散；财务说超了得走特批，特批不一定批得下来。',
@@ -325,7 +325,7 @@
     },
     {
       id: 'pub.D6.c', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '值班的有人在备勤室睡着了，督察拍了照',
       body: '督察通报下来了，照片上是{dept}的一名民警，夜里两点躺在备勤室。所里说那天连着出了三个警，人实在撑不住；通报要求三天内报处理意见。',

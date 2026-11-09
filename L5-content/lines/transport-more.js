@@ -34,7 +34,7 @@
     /* --- C4 审批执行（科员：从业资格考试现场）--- */
     {
       id: 'transport.C4.c', line: 'transport', phase: 4, roles: ['C'], size: 0.5, cluster: 'transport',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '从业资格考试，一个驾校的准确率扎眼地高',
       body: '道路运输从业人员资格考试机考，{place}一个驾校送来的考生正确率场场九成五，别家连六成都到不了。巡考反映有人下场后收「通讯费」。这一期还有{days}就轮到你监考。',
@@ -50,7 +50,7 @@
     /* --- C7 结果回写（科员：路长制台账回写）--- */
     {
       id: 'transport.C7.a', line: 'transport', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '路长公示牌上的人，一半早调走了',
       body: '「四好农村路」验收要看路长制运行：{place}的公示牌还是两年前的名单，巡河路巡路记录一次没有，台账却要报「巡查常态化」。考核组{days}后入户核对公示牌。',
@@ -66,7 +66,7 @@
     /* --- D4 审批执行（分管副职：执法冲突现场）--- */
     {
       id: 'transport.D4.a', line: 'transport', phase: 4, roles: ['D'], size: 1.0, cluster: 'transport',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'people', decay: true, scope: 'external',
       flags: {},
       title: '扣车扣出个跪地哭的老头，围观的都在拍',
       body: '执法队在{place}扣了一辆非法营运的面包车，开车的老头当场跪下哭诉靠这车拉菜养家，家属拦着执法车不让走，围观的人举着手机拍，视频已经传开。队长等你{days}内定：车还扣不扣、话怎么对外说。',
@@ -82,7 +82,7 @@
     /* --- D5 要素与资金配置（分管副职：公交补贴核数）--- */
     {
       id: 'transport.D5.a', line: 'transport', phase: 5, roles: ['D'], size: 1.0, cluster: 'transport',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: {},
       title: '客运企业报的运营里程，比北斗记录多出一截',
       body: '{place}农村客运和公交的运营补贴要兑现，涉及{money}。企业自报里程和北斗定位算出来的对不上，差得多的正是几条冷线。企业说卫星有误差，财务天天来问几时拨付。',
@@ -98,7 +98,7 @@
     /* --- M6 监督问责（正职：保通滞后追责）--- */
     {
       id: 'transport.M6.a', line: 'transport', phase: 6, roles: ['M'], size: 1.0, cluster: 'transport',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'own', decay: true, scope: 'external',
       flags: {},
       title: '一条省道断了两天，追责名单先送到你桌上',
       body: '省道{word}路段在{place}塌方，中断交通两天，社会车辆绕行上百公里，省市都在督办。养护说预警早报了、钱没批；执法队说管制是交警定的；应急物资说还在库里。问责名单摆到你面前，几个名字都是自己人。',

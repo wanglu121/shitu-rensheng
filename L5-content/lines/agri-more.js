@@ -19,7 +19,7 @@
     /* --- C1 动议酝酿（科员：补贴材料初审）--- */
     {
       id: 'agri.C1.c', line: 'agri', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '农机补贴集中申报，一家经销商代办了一大摞',
       body: '农机购置补贴集中申报交给你初审，{days}内要审完。一家经销商替{place}几十户统一代办，发票和身份证复印件齐得像同一台打印机出来的，补贴打到谁的卡上材料里看不出来。',

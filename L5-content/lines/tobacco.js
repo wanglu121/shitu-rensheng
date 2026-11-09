@@ -29,7 +29,7 @@
     /* --- C1 动议酝酿（科员：摸底、到期清理）--- */
     {
       id: 'tobacco.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '许可证快到期的一批零售户，得挨家摸一遍',
       body: '辖区一批卷烟零售许可证要到期，有的店早换了老板，有的地址搬了。所长让你{days}内摸清哪些还能续、哪些该注销，别留下无证经营的口子。',

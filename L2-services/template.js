@@ -56,7 +56,8 @@
    * derive 是 3.5.12 的「在办事件状态升级」——不是突发事件，单独一类标签，
    * 免得玩家把久拖恶化当成突发通道在刷必办（用户 m13510）。 */
   T.SOURCE_META = {
-    bureau:   { name: '上级下发', cls: 'src-bureau' },
+    bureau:   { name: '上级交办', cls: 'src-bureau' },
+    own:      { name: '本线事务', cls: 'src-own' },
     people:   { name: '民生诉求', cls: 'src-people' },
     cross:    { name: '跨部门转交', cls: 'src-cross' },
     incident: { name: '突发事件', cls: 'src-incident' },

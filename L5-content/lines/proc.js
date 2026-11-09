@@ -92,7 +92,7 @@
     /* --- D5 监督检查（分管副职：侦查违法监督）--- */
     {
       id: 'proc.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '查出一起超期羁押，办案单位说手续正在补',
       body: '监督发现某案羁押期限已过，卷里没有延押决定。办案单位说正在补办手续，希望检察机关「给个面子」不写进通报。 办案期限是{days}。',
@@ -124,7 +124,7 @@
     /* --- M6 处置问责（正职：不诉压力）--- */
     {
       id: 'proc.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '一件案子拟不起诉，说情的人排到了门口',
       body: '案件事实清楚，依法可以相对不起诉。消息传出去后，当事人的关系人接连打招呼，提出愿意「补偿损失」，只求别起诉。 办案期限是{days}。',
@@ -140,7 +140,7 @@
     /* --- E7 总结评估（常务副职：案件质量评查）--- */
     {
       id: 'proc.E7.a', phase: 7, roles: ['E'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '质量评查发现几件不捕不诉说理太薄',
       body: '案件质量评查抽了{days}的卷，几件不批捕、不起诉的文书说理只有两三句。评查报告要定性，办案人说案多人少，实在写不动。',

@@ -63,7 +63,7 @@
     /* --- C5 要素与资金配置（科员：项目验收与付款）--- */
     {
       id: 'miit.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '政务数据平台验收，系统上线半年没人用',
       body: '平台建完了要验收付款，可上线半年，各部门还是照旧用表格报数，登录记录只有验收那几天。承建单位催着签字，合同上写着「验收合格后付{amount}」。',
@@ -127,7 +127,7 @@
     /* --- M6 监督问责（正职：重复申报的问责）--- */
     {
       id: 'miit.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同一家企业的奖补被两个科室各批了一次',
       body: '审计翻出一家企业同一套设备在两项政策里各申报了一次，两边都批了钱，合计{amount}。两个科室都说名单是对方给的，谁也不认，审计要局里给问责意见。',

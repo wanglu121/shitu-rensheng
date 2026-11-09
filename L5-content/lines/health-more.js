@@ -17,7 +17,7 @@
     {
       id: 'health.C1.e', line: 'health', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'supply',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '疫苗冰柜的温度条，断了三个钟头',
       body: '月度查账，{place}卫生院冷链温湿度记录在凌晨断了{days}，正好碰上停电。值班医生说发电机发动了就没事，这批苗还照着正常发了下去。疾控的人问要不要报异常，笔在你手里。',
@@ -34,7 +34,7 @@
     {
       id: 'health.C4.f', line: 'health', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'livelihood',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'people', decay: false, scope: 'internal',
       flags: {},
       title: '县医院专家周末坐诊，备案表没人交',
       body: '{person}带队的医疗队每周六到邻县卫生院坐诊，说是帮扶，处方章盖的还是本院的。对方县的同行投诉过来，问这算不算未经备案的异地执业。{days}内要给出核查意见，两家医院的材料都堆在你桌上。',
@@ -51,7 +51,7 @@
     {
       id: 'health.C7.g', line: 'health', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'livelihood',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '两癌筛查差三百人，乡镇把电话当检查',
       body: '农村妇女两癌筛查年度考核，全县进度还差一截。{place}报来的名单，TCT一栏全填「已做」，你抽查回访，好几个人说只是接到电话问了两句。考核表{days}后上报，完成率这一格归你录。',
@@ -68,7 +68,7 @@
     {
       id: 'health.D4.h', line: 'health', phase: 4, roles: ['D'], size: 1.0,
       cluster: 'livelihood',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '民营医院挨了罚，董事长半夜打电话',
       body: '抽查发现{place}那家民营医院把胸片、肿瘤标志物塞进体检套餐，过度检查坐实，{dept}把该不该罚款的单子摆到你桌上。董事长托人带话，说医院养着三百多人，还认养了敬老院，罚重了今年不好过。',
@@ -85,7 +85,7 @@
     {
       id: 'health.D5.i', line: 'health', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'urban',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'people', decay: false, scope: 'internal',
       flags: {},
       title: '急救站设在哪条街，两拨人都在等消息',
       body: '新建急救站选址定在{place}，紧邻的物业和商户联名反对，说救护车进出堵门、噪音扰民；另一头的居民说救护车到他们那片从来超过二十分钟。车就一台台买回来了，站房闲置着。{dept}催你定方案。',
@@ -102,7 +102,7 @@
     {
       id: 'health.M5.j', line: 'health', phase: 5, roles: ['M'], size: 1.0,
       cluster: 'supply',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'people', decay: false, scope: 'internal',
       flags: {},
       title: '集采药到不了村卫生室，村医开始在群里炸了',
       body: '集采中选企业配送不到位，好几个村卫生室常用降压药断了一个多月，村医在群里晒空药架，{place}的村医已经让病人自己去药店买。企业诉苦说销量小不愿跑偏远乡镇，医保那边还压着{money}结算款没拨，两头都在看你表态。',

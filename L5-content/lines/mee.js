@@ -25,7 +25,7 @@
     /* --- C1 动议酝酿（科员：清单核对）--- */
     {
       id: 'mee.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '应急响应一启动，减排清单要挨家核',
       body: '预警发下来，要求{place}的企业在响应期间压产。名单是几年前的，有的厂早搬走了，有的新增的没进清单，电话打过去都说没接到通知。',
@@ -89,7 +89,7 @@
     /* --- D4 审批执行（分管副职：排污整治）--- */
     {
       id: 'mee.D4.a', phase: 4, roles: ['D'], size: 1.5, cluster: 'urban',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '整改期限到了，企业说停产就活不下去',
       body: '这家企业废水超标，限期整改的期限到了，治理设施才装了一半。老板带着工人代表来，说一停就是几十号人没饭吃，求你宽限几天。 整改期限是{days}。',
@@ -121,7 +121,7 @@
     /* --- M6 监督问责（正职：督察整改问责）--- */
     {
       id: 'mee.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督察反馈的一条整改，挂了两年没闭环',
       body: '整改方案写得很实，可一到动钱动地就卡住，两年过去还是正在推进。这次督察回头看点了名，要求说明为什么没完成，还要追究责任。 整改期限是{days}。',

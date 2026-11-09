@@ -60,7 +60,7 @@
     /* --- C5 要素与资金配置（科员：物资调拨）--- */
     {
       id: 'mem.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '几个乡镇同时来要抽水泵，库里不够分',
       body: '储备库的抽水泵就那几台，三个乡镇都说自己最急。台账上还有一批在检修，什么时候能回来没人说得准。分错了，出了事就是你的责任。 这件事的办理时限是{days}。',
@@ -92,7 +92,7 @@
     /* --- D4 审批执行（分管副职：安全执法停产）--- */
     {
       id: 'mem.D4.a', phase: 4, roles: ['D'], size: 1.5, cluster: 'urban',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '查出重大隐患，企业说订单压着停不起',
       body: '检查发现这家企业的储罐区和明火作业区挨得太近，按标准该停。老板拿出一沓订单，说停一天赔一天，还问能不能先整改一半继续开。 这件事的办理时限是{days}。',
@@ -108,7 +108,7 @@
     /* --- M3 决策拍板（正职：汛期泄洪）--- */
     {
       id: 'mem.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'agri_water',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '水库超了汛限，泄不泄洪会上定不下来',
       body: '上游来水还在涨，水库水位压着汛限。泄洪就要淹下游的养殖塘，不泄坝体有风险。乡镇说塘是几十户的命根子，水利说坝体安全第一。 这件事的办理时限是{days}。',
@@ -124,7 +124,7 @@
     /* --- M6 监督问责（正职：事故调查定责）--- */
     {
       id: 'mem.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一起事故调查完结，责任划到谁头上',
       body: '事故原因查清了，是违章动火加上现场没人管。企业要罚，监管科室的检查记录却显示上个月刚去过、写了已整改。报告要定责任，几家都在活动。 这件事的办理时限是{days}。',

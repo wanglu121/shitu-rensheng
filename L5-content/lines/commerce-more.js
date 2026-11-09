@@ -34,7 +34,7 @@
     {
       id: 'commerce.C4.f', line: 'commerce', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'commerce_soe',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '加油站盖了一半，等你出初审章',
       body: '{person}到窗口申请成品油零售经营许可初审，规划确认还没下来，现场的基坑已经挖开。他说周边县都是先发后补，只要你先签，{days}内肯定把补齐的材料送来。材料薄薄一沓，全摊在你桌上。',
@@ -68,7 +68,7 @@
     {
       id: 'commerce.D2.h', line: 'commerce', phase: 2, roles: ['D'], size: 1.0,
       cluster: 'commerce_soe',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'people', decay: false, scope: 'internal',
       flags: {},
       title: '夜市申请压在手里，底下的居民说睡不着',
       body: '有公司申请在{place}老厂区办夜市，规划写的是摆到凌晨两点，摊位四十多个。街道和居民的意见都到了：油烟、噪音、垃圾、用电找谁管没人说得清。{dept}让你拿个牵头方案，会前定不下来大家都难看。',
@@ -85,7 +85,7 @@
     {
       id: 'commerce.D6.i', line: 'commerce', phase: 6, roles: ['D'], size: 1.0,
       cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: {},
       title: '促消费券平台注水三成，承建商是同事介绍的',
       body: '比对发现上一批促消费活动的承建平台虚报领券和核销数据，涉及金额{money}。这家是{dept}一位同事牵线的，平台经理说「行规，冲量的」，问能不能先把款结了再补数据。核查报告要签处理意见，签的是你。',

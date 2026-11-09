@@ -35,7 +35,7 @@
     /* ================= 政府投资立项与预算衔接链（B 包 4 环） ================= */
     {
       id: 'lk.inv1', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '地基都挖开了，备案才报到你手上',
       body: '{place}片区的{word}项目，概算{money}，开工已经{days}天，备案材料今天才递到你窗口。施工方说等不起批复，{dept}的领导口头点过头。地勘、桩基的钱已经砸下去，备案核不核，字在你手上。',
@@ -55,7 +55,7 @@
     },
     {
       id: 'lk.inv2', phase: 2, roles: ['D'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '概算超了{money}，追加的条子送到案头',
       body: '{word}项目决算超出概算{money}，{dept}打报告请求追加配套，话撂在路上：款不到位就停工，工期已经误了{days}天。库里能动的只有{place}那笔专项资金，用途写得明明白白。今天办公会要定个说法。',
@@ -75,7 +75,7 @@
     },
     {
       id: 'lk.inv3', phase: 3, roles: ['E'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '过了{days}天，桩子就下不去了',
       body: '{word}项目今天要上常务会定盘子。{days}天后是{place}那段工程的窗口期，误过去要再等一年。会上{dept}说前置在自然资源，自然资源说要等环评，环评在生态环境手上，两个文都在转圈。会还开不开、怎么定，主持的是你。',
@@ -100,7 +100,7 @@
        * 需 template.js 侧对 link 线放行（check 已有 opt.allowBigForClerk 钩子），
        * 已报 lead 处理。 */
       id: 'lk.inv4', phase: 7, roles: ['C'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '审查意见初稿，先别替你开口',
       body: '民大常委会下周初审{word}专项预算，涉及{money}。你替{dept}准备说明材料，差三块：支出依据、绩效目标、上年整改情况。主任交代了一句：材料给代表看可以，话不要替代表说。',
@@ -122,7 +122,7 @@
     /* ================= 生态环境公益诉讼链（B 包 4 环） ================= */
     {
       id: 'lk.pil1', phase: 1, roles: ['C'], size: 1.0, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '立案数还差一件，线索正好有一条',
       body: '{place}河边有{word}的线索，{dept}三天前转来，照片上水色发黑。月底案-结率考核还差一件凑整。立，实地查要跑几天；不立，这条线索也可能一直躺在那。',
@@ -142,7 +142,7 @@
     },
     {
       id: 'lk.pil2', phase: 4, roles: ['D'], size: 1.5, cluster: 'agri_water',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '督促履职文书到期，垃圾还在田埂上',
       body: '{place}的固废倾倒点，检察院的督促履职建议书送到已经{days}天。现场几十车建筑垃圾压着田埂，防渗膜破了两个口子，下面就是耕地。罚款额度有上限，修复没人提，采访车停在路口。',
@@ -162,7 +162,7 @@
     },
     {
       id: 'lk.pil3', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督促半年无果，今天上检委会',
       body: '{word}案督促了半年没有结果，今天上检委会。{dept}说整治有台账，办案组上门复查，台账上两个点位仍是荒地。有的委员主张起诉，有的怕赢了官司执行不了。两本账都摆在桌上。',
@@ -182,7 +182,7 @@
     },
     {
       id: 'lk.pil4', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '判是判了，草还没补种',
       body: '{word}案判决生效{days}天，复绿工地只进过一次场，修复资金还趴在被告账上。执行归执行局管，判后修复没人跟踪。台账要报，你手里是签发权和一次次回访电话。',
@@ -204,7 +204,7 @@
     /* ============ 职务犯罪「后半篇文章」链（B 包 4 环） ============ */
     {
       id: 'lk.jsd1', phase: 2, roles: ['D'], size: 2.0, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '留置批不批，两句话都在耳边',
       body: '线索牵出{dept}的{person}，初步核实涉案{money}。有人递话：此人路子野，动了没有退路；也有人放风：案情没透，再研究。隔壁组一个普通刑案也在等你签字，手续都齐了。',
@@ -224,7 +224,7 @@
     },
     {
       id: 'lk.jsd2', phase: 5, roles: ['E'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '第三笔凭证对不上，起诉的工期在倒数',
       body: '{person}案调查终结移送审查起诉。你复核卷宗，第三笔{money}的凭证对不上，鉴定意见还缺一页签字。退回补证要压{days}天，起诉时效越来越近。',
@@ -244,7 +244,7 @@
     },
     {
       id: 'lk.jsd3', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '高赞评论说：必须重判',
       body: '{person}涉{word}案判决书稿在你案头，量刑区间上下限差着三年。网上议论正热，高赞的说法是要重；判轻了不好交代，判重了法律那一关过不去。签发之前，宣传部门先来问口径。',
@@ -264,7 +264,7 @@
     },
     {
       id: 'lk.jsd4', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '监察建议转发完，就算整改了？',
       body: '监察建议书送来一个月，全文转发{dept}的红头文件已经发完。建议书点的三个风险口子，两个在{word}审批上，一个在资金复核上。回头看的通知发不发、怎么看，今天定。',

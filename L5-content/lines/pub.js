@@ -41,7 +41,7 @@
     /* --- C4 审批执行（科员：具体办结、补手续）--- */
     {
       id: 'pub.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '人已经关进去了，案卷还差两页',
       body: '昨晚抓的一起{subject}，人连夜送进去了，行政拘留的手续还差一份告知笔录。办案民警说当时人闹得厉害，「先关进去再说」，让你今天把卷补齐。法制那边下午来抽查。',
@@ -57,7 +57,7 @@
     /* --- C5 要素与资金配置（科员：报账、核拨材料）--- */
     {
       id: 'pub.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{amount}的装备款，票和单子对不上',
       body: '装备部门报来{amount}的{subject}采购款，其中两批执法记录仪的发票金额和验收单差着一截。经办人说是「含了配件」，配件单子还没开。这笔钱这个月不结，明年预算就要核减。',
@@ -155,7 +155,7 @@
     /* --- D6 监督问责（分管：执法监督、案件评查）--- */
     {
       id: 'pub.D6.a', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '评查查出三本案卷有问题，要动人了',
       body: '执法监督评查，{dept}有三本案卷被定为瑕疵，其中一本是{person}办的，程序上确实漏了告知。评查组建议通报，{person}找上门，说「所里都这么办，凭什么只点我」。',
@@ -189,7 +189,7 @@
     /* --- E3 决策拍板（常务：突发处置、当场定方案）--- */
     {
       id: 'pub.E3.a', phase: 3, roles: ['E'], size: 1.5, cluster: 'transport',
-      source: 'bureau', decay: true,
+      source: 'people', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '渣土车又撞了人，方案今晚要定',
       body: '{place}一个月里第二起{subject}事故，死者家属在交警队门口坐着。交警提的方案是全线禁行三个月，交通和住建说工地等不起。网上已经在传「罚了款就放车」。',
@@ -205,7 +205,7 @@
     /* --- E5 要素与资金配置（常务：招录、采购、调剂）--- */
     {
       id: 'pub.E5.a', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '辅警扩招{amount}人，条子递了一摞',
       body: '今年辅警扩招{amount}人的计划批下来了。招录方案还没定，打招呼的已经来了：有说亲戚孩子退伍没着落的，有说「某某领导过问一下」的。政治部来问你这口径怎么定。',
@@ -289,7 +289,7 @@
     /* --- P2 前置把关（主席：议干部、上会前把关）--- */
     {
       id: 'pub.P2.a', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '派出所长的人选，两个人争得厉害',
       body: '{place}派出所所长空缺两个月，局里报上来两个人：一个是业务尖子，办案硬，跟街道关系僵；一个老成，人缘好，{subject}这块却没干过。提名材料写的是「均符合条件」。',
@@ -305,7 +305,7 @@
     /* --- P3 决策拍板（主席：定盘子、定方向）--- */
     {
       id: 'pub.P3.a', phase: 3, roles: ['P'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '平安建设怎么干，两个方案摆在桌上',
       body: '政法委提了个「大合成」方案：把综治、信访、网格全并进公安指挥中心，见效快，但要动机构，新增{amount}的系统和人员经费；另一个方案是「各管一摊、数据打通」，慢，但不动人。',
@@ -354,7 +354,7 @@
     },
     {
       id: 'pub.C4.b', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '介绍信要盖公章，人已经等在门口',
       body: '{dept}的同志来开{subject}的介绍信，说要今天就送到。公章的规定是「见审批单用印」，审批单还在副局长那儿没签。对方说「领导电话里已经同意了」，车就停在楼下。',
@@ -368,7 +368,7 @@
     },
     {
       id: 'pub.C5.b', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '值班室的被褥和热水器，钱从哪儿出',
       body: '值班室四个人轮，被褥发霉，热水器坏了半个月。{amount}的零星采购该走哪个科目没人说得清，财务说「没这项预算」，办公室说「先垫上」。今晚还有人值班。',
@@ -410,7 +410,7 @@
     },
     {
       id: 'pub.D4.b', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'own', decay: true, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '专项行动要抽人，各所都说抽不出',
       body: '{subject}专项行动要抽三十人集中办公，各所报上来的名单，一半是刚来的新警，一半是「身体不好」的老同志。行动下周启动，指挥部几个位子还空着。',
@@ -424,7 +424,7 @@
     },
     {
       id: 'pub.D5.b', phase: 5, roles: ['D'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'own', decay: false, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '考核报表要报战果，各所报的数太整齐',
       body: '季度{subject}考核报表，八个所报的查处数整齐得像商量过。你翻了下接处警记录，有两个所的数对不上。考核排名下周出，报高了要核查，报低了挨批。',
@@ -490,7 +490,7 @@
     /* --- E2 前置把关 · 变体 c（合适成年人到场）--- */
     {
       id: 'pub.E2.c', phase: 2, roles: ['E'], size: 1.0, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '讯问未成年人，合适成年人没到场',
       body: '一起{subject}案的嫌疑人十七岁，法定代理人联系不上，讯问做了两个小时才发现「合适的成年人」没安排。检察官说这份笔录将来要按非法证据排除。局里问了问，几个所都没有名册，抓瞎时就让值班的辅警坐旁边。',
@@ -506,7 +506,7 @@
     /* --- E3 决策拍板 · 变体 b（一条谣言引来的聚众）--- */
     {
       id: 'pub.E3.b', phase: 3, roles: ['E'], size: 1.5, cluster: 'livelihood',
-      source: 'bureau', decay: true,
+      source: 'people', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一条谣言，几百人堵在{place}派出所门口',
       body: '网传{place}有人拐卖儿童，一段拼接的视频转发过万。半夜几十人围到派出所门口要人，天亮前聚到几百人。网安查出发帖的是本地一个营销号，街道干部说「先把人放出来给大家看看」，现场已经有人开始拍视频。',
@@ -522,7 +522,7 @@
     /* --- E3 决策拍板 · 变体 c（监所防汛转移）--- */
     {
       id: 'pub.E3.c', phase: 3, roles: ['E'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '暴雨灌进监区，在押人员得连夜转',
       body: '连夜暴雨，{place}看守所的监区一层进了水，配电房也泡了。要转到邻县看守所，一辆车一次只能拉十几个，路上两个小时，押解还得双人。检察那边要报备，家属的电话已经打进来了。',
@@ -538,7 +538,7 @@
     /* --- E5 要素与资金配置 · 变体 b（监控运维费）--- */
     {
       id: 'pub.E5.b', phase: 5, roles: ['E'], size: 1.5, cluster: 'urban',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '监控运维费欠了两年，探头黑了三分之一',
       body: '雪亮工程的运维合同到期两年没续，运维公司垫不起人工，{place}的探头黑了三分之一。上个月一起案子要调录像，正好是黑的那一片。今年{amount}的运维费在预算里排不上，财政让「分期」，公司说再不给钱就停服务。',
@@ -554,7 +554,7 @@
     /* --- E5 要素与资金配置 · 变体 c（涉案财物场地）--- */
     {
       id: 'pub.E5.c', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '扣押的车和物堆在院子里，房东要锁门',
       body: '交警和刑侦扣押的车、涉案物品都堆在{place}一个临时院子里，租金欠了半年，房东说要锁门。涉案财物本该专库专管、出入库登记，现在账本只记到两年前。{amount}的场地和保管费，财政说「没这个科目」。',
@@ -698,7 +698,7 @@
     /* --- P2 前置把关 · 变体 b（提任人选家属经商）--- */
     {
       id: 'pub.P2.b', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'own', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '拟提任的{person}，爱人名下开着店',
       body: '委员会会要研究{person}提任{place}派出所教导员。考察材料干净，但有人反映他爱人名下有一家{org}，就开在他管的辖区。个人事项报告里没填这一项，{person}说「那是我爱人的事，我不知道」。',
@@ -778,7 +778,7 @@
     /* --- P6 监督问责 · 变体 c（以罚代刑倒查）--- */
     {
       id: 'pub.P6.c', phase: 6, roles: ['P'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: true,
+      source: 'own', decay: true,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}案件里，八起是「以罚代刑」',
       body: '执法监督专项倒查发现，{dept}有八起{subject}案件本该刑事立案，最后作了治安处罚结案，其中三起当事人后来再犯。卷里的「情节轻微」是套话，审核栏上签过字的人有的已经提拔。要不要往下倒查，你定。',
