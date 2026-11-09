@@ -14,7 +14,7 @@ const D1 = new RegExp(['整改','超期','逾期','期限','积压','矛盾','�
 const lvl = (r2, r1, txt) => r2.test(txt) ? 2 : (r1.test(txt) ? 1 : 0);
 
 const diff = [];
-for (const f of ['natres-more4', 'housing-more4', 'mee-more4', 'power-more4']) {
+for (const f of (process.argv[2] ? process.argv[2].split(',') : ['natres-more4', 'housing-more4', 'mee-more4', 'power-more4'])) {
   const txt = fs.readFileSync(path.join('L5-content/lines', f + '.js'), 'utf8');
   for (const m of txt.matchAll(/id:\s*'([^']+)'/g)) {
     const t = tpls.filter(x => x.id === m[1])[0];

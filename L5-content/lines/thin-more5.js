@@ -29,7 +29,7 @@
       body: '代表视察{place}一个项目现场，刚走到车边，几个村民拿着材料拦上来，说补偿款少给了两级。带队的副主任让你马上处理，{days}内要有答复。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '当场收下材料、登记诉求人信息，转交政府并列入人大跟踪督办，按期反馈办理结果' },
+        { tier: 'great', mods: {}, text: '当场收下材料、登记诉求人信息，转交政府并列入民大跟踪督办，按期反馈办理结果' },
         { tier: 'good', mods: {}, text: '收下材料，回来后转给信访和政府办' },
         { tier: 'pass', mods: {}, text: '说明今天在视察，让他们走信访渠道' },
         { tier: 'poor', mods: {}, text: '让随行人员把人劝开，别耽误行程' }

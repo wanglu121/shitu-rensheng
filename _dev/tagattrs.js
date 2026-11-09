@@ -129,6 +129,56 @@ var FIX = {
   'power.M5.a': { u: 1, p: 1, d: 1 },  /* more4 手写锁定 */
   'power.E2.a': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
   'power.E5.b': { u: 1, p: 2, d: 1 },  /* more4 手写锁定 */
+  /* ---- E 组：more5 批次手写标签锁定 ---- */
+  'transport.C1.d': { u: 0, p: 0, d: 0 },  /* more5 手写锁定 */
+  'transport.C4.d': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'transport.C5.b': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'transport.D1.b': { u: 0, p: 1, d: 2 },  /* more5 手写锁定 */
+  'transport.D2.b': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'transport.P6.a': { u: 1, p: 2, d: 1 },  /* more5 手写锁定 */
+  'transport.D4.b': { u: 1, p: 1, d: 1 },  /* more5 手写锁定 */
+  'transport.D6.a': { u: 1, p: 0, d: 1 },  /* more5 手写锁定 */
+  'transport.M3.b': { u: 1, p: 1, d: 2 },  /* more5 手写锁定 */
+  'transport.P3.a': { u: 1, p: 1, d: 1 },  /* more5 手写锁定 */
+  'transport.M5.b': { u: 1, p: 2, d: 2 },  /* more5 手写锁定 */
+  'transport.E2.a': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'transport.E5.b': { u: 1, p: 2, d: 1 },  /* more5 手写锁定 */
+  'united.C4.e': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'united.C5.e': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'united.D2.b': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'united.D6.b': { u: 1, p: 1, d: 1 },  /* more5 手写锁定 */
+  'united.P6.a': { u: 1, p: 2, d: 1 },  /* more5 手写锁定 */
+  'united.D1.a': { u: 1, p: 0, d: 1 },  /* more5 手写锁定 */
+  'united.D5.b': { u: 1, p: 1, d: 1 },  /* more5 手写锁定 */
+  'united.M3.b': { u: 1, p: 1, d: 2 },  /* more5 手写锁定 */
+  'united.P3.a': { u: 1, p: 1, d: 1 },  /* more5 手写锁定 */
+  'united.M5.b': { u: 1, p: 1, d: 1 },  /* more5 手写锁定 */
+  'united.E2.a': { u: 0, p: 2, d: 0 },  /* more5 手写锁定 */
+  'united.E5.b': { u: 1, p: 2, d: 1 },  /* more5 手写锁定 */
+  'culture.C1.e': { u: 0, p: 0, d: 0 },  /* more5 手写锁定 */
+  'culture.C4.e': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'culture.C5.b': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'culture.C7.e': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'culture.D1.a': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'culture.D4.a': { u: 1, p: 1, d: 1 },  /* more5 手写锁定 */
+  'culture.P6.a': { u: 1, p: 2, d: 1 },  /* more5 手写锁定 */
+  'culture.D5.b': { u: 1, p: 0, d: 2 },  /* more5 手写锁定 */
+  'culture.D6.a': { u: 1, p: 1, d: 2 },  /* more5 手写锁定 */
+  'culture.M3.b': { u: 1, p: 1, d: 1 },  /* more5 手写锁定 */
+  'culture.P3.a': { u: 1, p: 1, d: 1 },  /* more5 手写锁定 */
+  'culture.M5.a': { u: 1, p: 2, d: 1 },  /* more5 手写锁定 */
+  'culture.E2.a': { u: 0, p: 1, d: 0 },  /* more5 手写锁定 */
+  'culture.E7.a': { u: 1, p: 2, d: 1 },  /* more5 手写锁定 */
+  'npc.C4.e': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'npc.C5.b': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'npc.C7.e': { u: 0, p: 0, d: 0 },  /* more5 手写锁定 */
+  'npc.D1.a': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  'npc.D4.a': { u: 1, p: 2, d: 1 },  /* more5 手写锁定 */
+  'npc.P6.a': { u: 1, p: 2, d: 1 },  /* more5 手写锁定 */
+  'npc.D6.a': { u: 1, p: 0, d: 2 },  /* more5 手写锁定 */
+  'npc.M6.a': { u: 1, p: 2, d: 1 },  /* more5 手写锁定 */
+  'npc.P3.b': { u: 1, p: 1, d: 1 },  /* more5 手写锁定 */
+  'npc.E3.a': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
 };
 
 /* ---- ② 文本规则（对 title+body 生效，取最高命中档）---- */
