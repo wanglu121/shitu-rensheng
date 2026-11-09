@@ -1149,6 +1149,16 @@
       'border-bottom:1px dashed var(--line);font-size:12.5px;';
     return row;
   }
+  /* 可点的明细行：点击弹出一句说明（用户 2026-11-10：弹窗里点了要有反应） */
+  function kvTap(k, v, tip) {
+    var row = kv(k, v);
+    row.style.cursor = 'pointer';
+    row.setAttribute('title', tip);
+    row.addEventListener('click', function () {
+      if (ST.view.toast) ST.view.toast(tip);
+    });
+    return row;
+  }
 
   /* ---------------- 3.1 家庭关系（相亲 / 婚后） ---------------- */
   var famNotice = '';
@@ -1566,7 +1576,7 @@
     specialCard.style.cssText = 'flex:1;padding:11px 12px;';
     specialCard.appendChild(h('h2', null, '🏦 专项账户'));
     specialCard.appendChild(kv('公积金', fmtMoney(a.providentFund || 0), 'c-blue'));
-    specialCard.appendChild(kv('年金储备', fmtMoney(a.annuity || 0), 'c-blue'));
+    specialCard.appendChild(kv('年金', fmtMoney(a.annuity || 0), 'c-blue'));
     topRow.appendChild(specialCard);
     sh.body.appendChild(topRow);
 
@@ -2673,7 +2683,7 @@
       box.appendChild(kv('月薪', fmtMoney(mIncome)));
       box.appendChild(kv('可用现金', fmtMoney(d.cash || 0)));
       box.appendChild(kv('公积金', fmtMoney(a.providentFund || 0)));
-      box.appendChild(kv('年金储备', fmtMoney(a.annuity || 0)));
+      box.appendChild(kv('年金', fmtMoney(a.annuity || 0)));
       box.appendChild(kv('累计合法收入', fmtMoney(d.income || 0)));
       if (d.illegal > 0) box.appendChild(kv('来路不明', fmtMoney(d.illegal)));
     } else if (key === 'expense') {
@@ -3158,7 +3168,9 @@
     return card;
   }
 
-  /* ---- 资产卡：现金 / 年金 / 固定资产 / 股票负债 四格 ---- */
+  /* ---- 资产卡：现金 / 福利金 / 固定资产 / 股票负债 四格 ----
+   * 用户 2026-11-10：公积金与年金合并称「福利金」，一格之内展示两项；
+   * 点「福利金」进现金弹窗看逐项明细（点击必须有反应）。 */
   function assetBox(t, v, on) {
     var b = h('button', 'asset-box');
     b.setAttribute('type', 'button');
@@ -3185,9 +3197,9 @@
     card.appendChild(hd);
     var grid = h('div', 'asset2');
     grid.appendChild(assetBox('现金', fmtMoney(d.cash || 0), openCashModal));
-    grid.appendChild(assetBox('年金', fmtMoney(a.annuity || 0), function () {
-      if (ST.view.toast) ST.view.toast('年金储备 ' + fmtMoney(a.annuity || 0) + '，退休后按月发放，暂无单独操作。');
-    }));
+    grid.appendChild(assetBox('福利金',
+      '公积金 ' + fmtMoney(a.providentFund || 0) + ' · 年金 ' + fmtMoney(a.annuity || 0),
+      openCashModal));
     grid.appendChild(assetBox('固定资产',
       (d.house ? d.house.name : '无房') + ' · ' + (d.car ? d.car.name : '无车'),
       openFixedAssetModal));
@@ -3220,8 +3232,12 @@
     if (ST.svc.salary && ST.svc.salary.yearEndSubsidy) {
       box1.appendChild(kv('年终补贴', fmtMoney(ST.svc.salary.yearEndSubsidy(S))));
     }
-    box1.appendChild(kv('公积金（逐月入账）', fmtMoney(a.providentFund || 0)));
-    box1.appendChild(kv('年金储备（逐月入账）', fmtMoney(a.annuity || 0)));
+    /* 用户 2026-11-10：公积金与年金并排直出（合称「福利金」在资产卡），
+     * 不再带「（逐月入账）」字样；两行点击都有说明。 */
+    box1.appendChild(kvTap('公积金', fmtMoney(a.providentFund || 0),
+      '公积金 ' + fmtMoney(a.providentFund || 0) + '：每月按月薪 12% 入账，买房子时可优先提取。'));
+    box1.appendChild(kvTap('年金', fmtMoney(a.annuity || 0),
+      '年金 ' + fmtMoney(a.annuity || 0) + '：每月按月薪 4% 入账，退休后按月发放。'));
     sh.body.appendChild(box1);
     /* 框二：支出（逐项拆） */
     var sec2 = h('div', 'sec-t', '支出');
