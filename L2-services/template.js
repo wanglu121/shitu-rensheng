@@ -51,8 +51,10 @@
    * 3.5.10 的示例全写成了 external，但玩家 80% 的时间其实花在 internal 上。 */
   T.SCOPES = ['internal', 'external'];
 
-  /* ---- 来源标签（与 view-events 的 evc-src 一一对应）---- */
-  T.SOURCES = ['bureau', 'incident', 'people', 'cross', 'key'];
+  /* ---- 来源标签（与 view-events 的 evc-src 一一对应）----
+   * own（本线事务）为 2026-11-10 新增第四类（用户裁定：科室会签/部门自查
+   * 不算上级交办），check 与 SOURCE_META 同步收录。 */
+  T.SOURCES = ['bureau', 'own', 'incident', 'people', 'cross', 'key'];
 
   /* 五类来源的中文名与配色（L4 直接用；放这里是为了「来源」只在内容层定义一次）
    * derive 是 3.5.12 的「在办事件状态升级」——不是突发事件，单独一类标签，
