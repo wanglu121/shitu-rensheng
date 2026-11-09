@@ -32,7 +32,7 @@
     /* --- C1 动议酝酿（科员：负荷摸底）--- */
     {
       id: 'power.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'supply',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '迎峰度夏前要摸可压负荷，报上来的不实',
       body: '上级要迎峰度夏的有序用电名单，各所报上来的可压负荷看着漂亮，实地一问，好几家企业根本停不起。{days}内要核一遍，不然真限电就乱。',
@@ -48,7 +48,7 @@
     /* --- C4 审批执行（科员：一线投诉处置）--- */
     {
       id: 'power.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'people', decay: true,
+      source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '老小区三天停两回电，居民堵在营业厅',
       body: '老小区线路老化，这个月停了好几回电。居民带着孩子堵在营业厅门口，说再停就去找媒体。所长让你先去{place}看看，把情况问清楚再回话。',
@@ -64,7 +64,7 @@
     /* --- C7 结果回写（科员：可靠性指标）--- */
     {
       id: 'power.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'supply',
-      source: 'own', decay: false,
+      source: 'own', urgency: 2, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '可靠率月报要报，几起停电还没定性',
       body: '月报要填供电可靠率和投诉办结率，可这个月几起停电还没定是设备故障还是外力破坏。定成外力，指标好看；定成故障，就得自己认账。 调度要求{days}内恢复。',
@@ -80,7 +80,7 @@
     /* --- D2 前置把关（分管副职：保电方案）--- */
     {
       id: 'power.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'supply',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '重大活动保电方案要出，几个点位没双电源',
       body: '下个月有重大活动，保电点位里还有几个没接通双电源，临时发电车也没落实。方案要写清谁守哪个点、故障几分钟内到场，出了事是要倒查的。 调度要求{days}内恢复。',
@@ -96,7 +96,7 @@
     /* --- D5 监督检查（分管副职：外力破坏定责）--- */
     {
       id: 'power.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'urban',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '施工队挖断电缆，反过来怪线路埋得浅',
       body: '一处工地施工把地下电缆挖断，停了半天电，抢修花了{amount}。施工方说图纸上没标，供电所说早就交过底。责任怎么分、赔偿谁来出，现场各说各话。',
@@ -112,7 +112,7 @@
     /* --- M3 决策拍板（正职：限电序位）--- */
     {
       id: 'power.M3.a', phase: 3, roles: ['M'], size: 2, cluster: 'office_affairs',
-      source: 'key', decay: false,
+      source: 'key', urgency: 0, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '真要限电了，先停谁的电，会上没人开口',
       body: '负荷缺口摆在眼前，有序用电序位表要定下来。水泥厂、钢厂停得起但产值大，居民和医院不能碰。几个副总都在看别人，等你先开口。 调度要求{days}内恢复。',
@@ -128,7 +128,7 @@
     /* --- M6 监督问责（正职：业扩报装廉政）--- */
     {
       id: 'power.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'key', decay: false,
+      source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '报装单子压着，说是等材料其实在等人',
       body: '一个企业的用电报装申请压了快两个月，经办说图纸要改，企业说改了四回。中间有人递话：找某家施工队做，流程就顺了。这单子在你桌上。 调度要求{days}内恢复。',
@@ -144,7 +144,7 @@
     /* --- E5 要素与资金配置（常务副职：保供迎检）--- */
     {
       id: 'power.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'supply',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级来查保供电，先看记录再看到场时间',
       body: '上级检查组来查迎峰度夏保供电，翻值班记录、调抢修工单，还问上次大面积停电几分钟恢复。记录上写得漂亮，实际到场时间经不起对。 调度要求{days}内恢复。',

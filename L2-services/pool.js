@@ -156,10 +156,15 @@
 
   /* ---- 「放一放」加权出池（用户 m01260）----
    * 放一放之后结合事件类型加权，增加出池概率：
-   *   p = min(0.85, 1 − (1 − base)^k)，base 按来源域取，k＝被放次数。 */
+   *   p = min(0.85, 1 − (1 − base)^k)，base 按来源域取，k＝被放次数。
+   * 用户 2026-11-11：重要度折减——重点事（priority≥1）上面盯着，
+   * 没那么容易「放没」，base × priDrop[priority]（1: 0.8 / 2: 0.6）。 */
   P.dropRate = function (t, k) {
-    var base = { incident: 0.40, bureau: 0.35, people: 0.25, cross: 0.30, key: 0 }[t.source || 'bureau'];
+    var base = { incident: 0.40, bureau: 0.35, people: 0.25, cross: 0.30, own: 0.30, key: 0 }[t.source || 'bureau'];
     if (base == null) base = 0.30;
+    var TG = ST.cfg.effect && ST.cfg.effect.tag;
+    var pri = (typeof t.priority === 'number') ? t.priority : 0;
+    if (TG && TG.priDrop && TG.priDrop[pri] != null) base *= TG.priDrop[pri];
     var p = 1 - Math.pow(1 - base, k);
     return Math.min(0.85, p);
   };

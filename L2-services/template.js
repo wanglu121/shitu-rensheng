@@ -12,8 +12,10 @@
  *     roles: ['C'],                 // 3.5.14 横轴：C/D/E/M/P（谁能出这张）
  *     size:  1.0,                   // 事件大小 S ∈ [0.5,1,1.5,2]
  *     cluster: 'livelihood',        // 3.5.3.2 W 池簇（决定主题词）
- *     source: 'bureau',             // 来源标签：bureau/incident/people/cross/key
- *     decay:  true,                 // 是否「易恶化」（3.5.12 未办会恶化）
+ *     source: 'bureau',             // 来源标签：bureau/own/incident/people/cross/key
+ *     decay:  1,                    // 易恶化 0 不易 / 1 会恶化 / 2 易恶化（旧布尔 true 归 1）
+ *     urgency: 0,                   // 紧急度 0 常规 / 1 催办 / 2 紧急 —— 管「拖的代价」
+ *     priority: 0,                  // 重要度 0 常规 / 1 重点 / 2 头等 —— 管「办的收益/砸的疼」
  *     key:    false,                // 是否重点事项（占名额、不可跳过）
  *     flags:  { overreach:false, corrupt:false, frontline:false },
  *     title:  '{subject}专项的{checkpoint}到了',
@@ -74,7 +76,12 @@
     for (k in (tpl.flags || {})) if (Object.prototype.hasOwnProperty.call(tpl.flags, k)) {
       t.flags[k] = !!tpl.flags[k];
     }
-    t.decay = !!t.decay;
+    t.decay = (typeof t.decay === 'number')
+      ? Math.max(0, Math.min(2, Math.round(t.decay)))   /* 0 不易 / 1 会恶化 / 2 易恶化（布尔 true 归 1） */
+      : (t.decay ? 1 : 0);
+    /* 属性标签（用户 2026-11-11）：缺省 0 档，越界夹到 0..2 */
+    t.urgency = Math.max(0, Math.min(2, Math.round(tpl.urgency || 0)));
+    t.priority = Math.max(0, Math.min(2, Math.round(tpl.priority || 0)));
     t.scope = (tpl.scope === 'internal') ? 'internal' : 'external';
     t.key = tpl.key === true || t.source === 'key';
     if (!t.size && t.size !== 0) t.size = 1.0;
@@ -140,6 +147,15 @@
     /* 5. 来源标签 */
     if (!t.source) e.push(id + '：缺少 source');
     else if (T.SOURCES.indexOf(t.source) < 0) e.push(id + '：source 必须是 ' + T.SOURCES.join('/'));
+
+    /* 5½. 属性标签（用户 2026-11-11）：三档夹 0..2，方向性约束见注释 */
+    if (!(t.urgency >= 0 && t.urgency <= 2)) e.push(id + '：urgency 必须是 0/1/2，实为 ' + t.urgency);
+    if (!(t.priority >= 0 && t.priority <= 2)) e.push(id + '：priority 必须是 0/1/2，实为 ' + t.priority);
+    if (!(t.decay >= 0 && t.decay <= 2)) e.push(id + '：decay 必须是 0/1/2，实为 ' + t.decay);
+    /* 突发事件天然紧急：urgency 缺档视为漏标 */
+    if (t.source === 'incident' && t.urgency < 2) e.push(id + '：incident 来源的 urgency 应为 2（突发必紧急）');
+    /* 重点事项天然重要：priority 缺档视为漏标 */
+    if (t.source === 'key' && t.priority < 2) e.push(id + '：key 来源的 priority 应为 2（重点必重要）');
 
     /* 6. 槽位：声明的必须合法；标题与正文用到的必须先声明 */
     var slots = t.slots || {};

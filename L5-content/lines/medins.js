@@ -30,7 +30,7 @@
     /* --- C1 动议酝酿（科员：先把账翻一遍）--- */
     {
       id: 'medins.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '飞检组下周到，定点机构的账要先翻一遍',
       body: '上级通知飞行检查，{days}内到。主任让你先把{place}几家定点机构的结算单拉出来，看看有没有挂床、有没有串换药品的痕迹。翻不出来，检查组一来就得挨批。',
@@ -46,7 +46,7 @@
     /* --- C4 审批执行（科员：窗口办备案）--- */
     {
       id: 'medins.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '老人来办慢特病备案，检查报告落在家里',
       body: '来办备案的是{person}的老伴，说在{place}的医院确诊了，报告却落在家里。老太太说路远、来回一趟要一天，问能不能先办。窗口外面还排着一串号。',
@@ -62,7 +62,7 @@
     /* --- C7 结果回写（科员：增幅要能解释）--- */
     {
       id: 'medins.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '基金支出增幅太高，上面要一份说明',
       body: '季度基金报表报上去，支出增幅被标了红。你翻了下，是{place}几家{org}的住院结算集中在这两个月，还有一批异地就医的费用补录进来。{days}内要书面说明。',
@@ -78,7 +78,7 @@
     /* --- D4 审批执行（分管：定点协议准入）--- */
     {
       id: 'medins.D4.a', phase: 4, roles: ['D'], size: 1.0, cluster: 'supply',
-      source: 'cross', decay: true,
+      source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '一家民营医院申请定点，材料挑不出毛病',
       body: '{org}递了定点申请，材料齐、场地合规，评估打分也不低。可这家背后的人和{dept}的某位熟，评审会上有人提了一句，会后就有电话打到你这里来。',
@@ -94,7 +94,7 @@
     /* --- D5 监督检查（分管：挂床疑点）--- */
     {
       id: 'medins.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'livelihood',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '稽核发现挂床住院，医院说是老人自己要住',
       body: '稽核比对发现{place}一家{org}有挂床的疑点：人不在院，费用照结。院长说老人家里没人照顾，是自己要求留在院里。病历和护理记录都补得整整齐齐。',
@@ -110,7 +110,7 @@
     /* --- M3 决策拍板（正职：总额预算怎么落）--- */
     {
       id: 'medins.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'livelihood',
-      source: 'key', decay: true,
+      source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '总额预算压下来，医院说再压就收不了病人',
       body: '上级把总额预算砍了一块，{place}几家医院都来找，说再压就要推病人、要停一些病区。另一边是患者报销不能等。{dept}算了几套方案，都摆在你桌上。',
@@ -126,7 +126,7 @@
     /* --- M5 要素与资金配置（正职：结余留用怎么分）--- */
     {
       id: 'medins.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'supply',
-      source: 'key', decay: false,
+      source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '集采结余留用资金下来，几家医院都在递材料',
       body: '结余留用资金{amount}分到各家，考核指标一挂，谁都想多拿。有一家{org}的院长是{person}的老部下，材料做得漂亮，可集采完成率排在中间。',
@@ -142,7 +142,7 @@
     /* --- P6 监督问责（委员会正职：定不移送的大方向）--- */
     {
       id: 'medins.P6.a', phase: 6, roles: ['P'], size: 1.5, cluster: 'livelihood',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '骗保的案子查清了，往上捅还是内部处理',
       body: '案子牵出{dept}的两个人，还有一家{org}长期串换药品。追回的钱不多，但性质难看，有人说内部处理算了，纪检问要不要移送。会上没人先开口。',

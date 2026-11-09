@@ -195,13 +195,29 @@
     if (ev.incident) return 0;                              /* 突发事件最先（3.5.1） */
     if (ev.required || ev.source === 'key') return 0;
     if (ev.urgency >= 2) return 1;
-    if (ev.decay) return 2;
-    return 3;
+    if ((ev.priority || 0) >= 2) return 2;                  /* 头等重要的事排在易恶化之前 */
+    if (ev.decay || (ev.decayLvl || 0) >= 1) return 3;
+    return 4;
   }
   function sortEvents(s, arr) {
     return arr.map(function (ev, i) { return { ev: ev, r: sortRank(s, ev), i: i }; })
       .sort(function (a, b) { return (a.r - b.r) || (a.i - b.i); })
       .map(function (x) { return x.ev; });
+  }
+
+  /* 属性标签徽章（用户 2026-11-11 扩容）：
+   *   紧急度 2「急」/ 1「催」；重要度 2「头等」/ 1「重点」（source key 已有重点
+   *   徽章，不重复出）；易恶化沿用旧徽章。列表卡与详情弹窗共用。 */
+  function attrBadges(ev) {
+    var out = [];
+    if (ev.urgency >= 2) out.push(['evc-urg', '急']);
+    else if (ev.urgency === 1) out.push(['evc-urg soft', '催']);
+    if (ev.source !== 'key') {
+      if ((ev.priority || 0) >= 2) out.push(['evc-pri top', '头等']);
+      else if ((ev.priority || 0) === 1) out.push(['evc-pri', '重点']);
+    }
+    if (ev.decay || (ev.decayLvl || 0) >= 1) out.push(['evc-decay', '易恶化']);
+    return out;
   }
 
   function eventCard(s, ev, onOpen) {
@@ -225,14 +241,16 @@
     var top = h('div', 'evc-top');
     var tag = h('span', 'evc-src ' + src.cls, src.name);
     top.appendChild(tag);
-    if (ev.urgency >= 2) top.appendChild(h('span', 'evc-urg', '急'));
     /* 「必办」只给真正占名额、不办就过不去的派生事项（3.5.12）。
      * 重点事项（source==='key'）是可以拖的 —— 拖的代价在人脉上，不是不让你推月。
      * 原来这里把 key 也标成「必办」，但系统并不拦，标签就在替玩家做判断（2026-11-08 改）。
      * 突发(incident)不进列表卡（EV.card 已过滤），此处不再为其输出标签。 */
     if (isHard) top.appendChild(h('span', 'evc-urg key', '必办'));
     else if (isKey) top.appendChild(h('span', 'evc-urg', '重点'));
-    if (ev.decay) top.appendChild(h('span', 'evc-decay', '易恶化'));
+    attrBadges(ev).forEach(function (b) {
+      if (isKey && b[0].indexOf('evc-pri') >= 0) return;   /* key 源已有「重点」徽章 */
+      top.appendChild(h('span', b[0], b[1]));
+    });
     top.appendChild(h('span', 'evc-when', '本月内'));
     card.appendChild(top);
 
@@ -415,7 +433,10 @@
     function buildDesc(pane) {
       var tags = h('div', 'ev-detail-tags');
       tags.appendChild(h('span', 'evc-src ' + src.cls, src.name));
-      if (ev.urgency >= 2) tags.appendChild(h('span', 'evc-urg', '急'));
+      attrBadges(ev).forEach(function (b) {
+        if (ev.source === 'key' && b[0].indexOf('evc-pri') >= 0) return;
+        tags.appendChild(h('span', b[0], b[1]));
+      });
       /* 联动环（3.5.16）：链名 + 协办机关徽章，让玩家看出这件事不是孤立的 */
       if (ev.linkName) tags.appendChild(h('span', 'evc-src src-cross', '联动·' + ev.linkName));
       if (ev.assists && ev.assists.length) {

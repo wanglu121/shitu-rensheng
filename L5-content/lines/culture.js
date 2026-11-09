@@ -28,7 +28,7 @@
     /* --- C1 动议酝酿（科员：乡村旅游申报摸底）--- */
     {
       id: 'culture.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '乡村旅游示范点报上来一片，实地没去过几个',
       body: '上级要报一批示范点，各村镇都报了名，材料写得花团锦簇。离截止只剩{days}，名单要签字上报了。',
@@ -44,7 +44,7 @@
     /* --- C4 审批执行（科员：票务投诉）--- */
     {
       id: 'culture.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'urban',
-      source: 'people', decay: true,
+      source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '演出退票投诉堆了十几件，主办方是本地的',
       body: '一场演出临时改期，观众要求退票，平台说要扣手续费。投诉打到局里，主办方是本地纳税大户，电话已经打过来。 这件事的办理时限是{days}。',
@@ -60,7 +60,7 @@
     /* --- C7 总结评估（科员：文物巡查记录）--- */
     {
       id: 'culture.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'culture',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '文物巡查表上每次都「未见异常」',
       body: '季度巡查表填了几年，结论一栏全是「正常」。这次去，发现偏殿的瓦掉了半片，记录里从没写过维修。 这件事的办理时限是{days}。',
@@ -76,7 +76,7 @@
     /* --- D2 调研论证（分管副职：最大承载量核定）--- */
     {
       id: 'culture.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'culture',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '景区最大承载量要重核，报小的怕伤客流',
       body: '按新要求重新核定承载量，测算下来比现在低一截。景区说一压就影响营收，应急疏散又确实没有把握。 这件事的办理时限是{days}。',
@@ -92,7 +92,7 @@
     /* --- D5 监督检查（分管副职：旅游市场整治）--- */
     {
       id: 'culture.D5.a', phase: 5, roles: ['D'], size: 1, cluster: 'urban',
-      source: 'people', decay: false,
+      source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '联合检查抓到无证导游，旅行社当场翻脸',
       body: '旅游旺季联合检查，在景区门口查到一名带团无证讲解的人。旅行社说人是临时帮忙的，转身就说要找关系反映。 这件事的办理时限是{days}。',
@@ -108,7 +108,7 @@
     /* --- E5 监督检查（常务副职：节前安全检查）--- */
     {
       id: 'culture.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'culture',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '节前检查发现索道检验过期，票已经卖出去了',
       body: '离假期只剩{days}，景区索道检验合格证过期，票务平台却照常预售。景区说停运一天损失{amount}，让你通融。',
@@ -124,7 +124,7 @@
     /* --- M3 协调会商（正职：修缮资金协调）--- */
     {
       id: 'culture.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'culture',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 0, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '文物本体开裂要抢修，钱的口子谁也不认',
       body: '一处市级文保单位梁架开裂，专家说再拖就有险情。修缮要{amount}，财政说要项目库，街道说要你牵头，会开成了问谁出钱。',
@@ -140,7 +140,7 @@
     /* --- M6 处置问责（正职：文物事故）--- */
     {
       id: 'culture.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'culture',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '施工挖断了文物本体，通报稿要不要写实',
       body: '一处古建旁施工，把台基挖断了一截，施工方说图纸上没标。上级要处置报告，有人建议写成「轻微擦碰」。 这件事的办理时限是{days}。',

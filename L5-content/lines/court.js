@@ -28,7 +28,7 @@
     /* --- C1 动议酝酿（科员：立案窗口）--- */
     {
       id: 'court.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '窗口来了个当事人，材料不全却要当场立案',
       body: '起诉材料缺主体证明和一份关键证据，当事人说跑了三趟，情绪上来了，站在窗口不走。立案登记制下材料不全怎么处理，得当场说清。 审限压到{days}。',
@@ -44,7 +44,7 @@
     /* --- C4 审批执行（科员：审限临近）--- */
     {
       id: 'court.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'justice',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '审限只剩几天，鉴定报告卡在机构那边',
       body: '一件案子等鉴定意见，机构说还要再等一阵。审限只剩{days}，系统里的红灯已经亮了，法官问你怎么办。',
@@ -60,7 +60,7 @@
     /* --- C7 总结评估（科员：文书上网）--- */
     {
       id: 'court.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '判决书要上网，当事人要求把姓名隐掉',
       body: '一份判决生效，按规定应公开。当事人来找，说孩子还小，能不能不写全名、不写单位。审管办催着{days}内完成上网。',
@@ -76,7 +76,7 @@
     /* --- D1 动议酝酿（分管副职：执行攻坚）--- */
     {
       id: 'court.D1.a', phase: 1, roles: ['D'], size: 1, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '执行积案压了一堆，方案要报上去',
       body: '上级部署执行攻坚，局里积案多，涉企涉民的都有。有被执行人确实没钱，也有财产被藏起来的。方案里怎么分类，得先定。 审限压到{days}。',
@@ -92,7 +92,7 @@
     /* --- D5 监督检查（分管副职：涉诉信访）--- */
     {
       id: 'court.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'justice',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一位当事人反复来访，说要见院长',
       body: '案子已经审结，当事人认为判得不公，几乎每周来一次，坐在大厅不走。上级转来的信访件压在手上，要求{days}内化解。',
@@ -108,7 +108,7 @@
     /* --- M3 协调会商（正职：与行政机关联席）--- */
     {
       id: 'court.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '行政机关希望法院提前介入，把纠纷「指导」掉',
       body: '联席会上，行政机关提出某类纠纷多，希望法院提前给意见、帮着把案子在源头化解。听上去是诉源治理，边界却不好划。 审限压到{days}。',
@@ -124,7 +124,7 @@
     /* --- M6 处置问责（正职：批示干预个案）--- */
     {
       id: 'court.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '一份批示转到桌上，要求某案「妥善处理」',
       body: '一件涉企案件正在审理，上级转来批示，话没说透但意思明白。承办人把卷宗抱来问你，该怎么回这个话。 审限压到{days}。',
@@ -140,7 +140,7 @@
     /* --- P3 协调会商（正职：专业法官会议）--- */
     {
       id: 'court.P3.a', phase: 3, roles: ['P'], size: 2, cluster: 'statistics',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '专业法官会议上，两种意见票数差不多',
       body: '一件疑难案件提交讨论，多数意见和少数意见几乎对半。承办人等着结论，合议庭又必须自己负责，会议记录怎么写成了难题。 审限压到{days}。',

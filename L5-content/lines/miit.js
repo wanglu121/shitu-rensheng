@@ -31,7 +31,7 @@
     /* --- C1 动议酝酿（科员：申报汇总、项目摸底）--- */
     {
       id: 'miit.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'tech',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '技改项目报上来，几家的设备投资额明显虚高',
       body: '上级要汇总一批技改项目，几家企业的申报表上把厂房装修、办公家具都算进设备投资，金额一看就不对。主任让你{days}内逐家核设备清单和发票。',
@@ -47,7 +47,7 @@
     /* --- C4 审批执行（科员：窗口与许可）--- */
     {
       id: 'miit.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'tech',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '物流园私自架了中继台，居民投诉广播串音',
       body: '一个{place}的物流园为了调度方便，自己架了中继台，功率开得大，周边居民说电视和广播里能听到他们的通话。人来窗口补办设台手续，问能不能先用着。',
@@ -63,7 +63,7 @@
     /* --- C5 要素与资金配置（科员：项目验收与付款）--- */
     {
       id: 'miit.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'own', decay: true,
+      source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '政务数据平台验收，系统上线半年没人用',
       body: '平台建完了要验收付款，可上线半年，各部门还是照旧用表格报数，登录记录只有验收那几天。承建单位催着签字，合同上写着「验收合格后付{amount}」。',
@@ -79,7 +79,7 @@
     /* --- D2 方案（分管副职：奖补的评分办法）--- */
     {
       id: 'miit.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
-      source: 'key', decay: false,
+      source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '技改奖补的钱就一笔，几家大企业都来要',
       body: '上级给了一笔技改奖补资金，几家规上企业都递了申请，有的要买新产线，有的想补流动资金。钱只够一半，评分办法还没定，企业已经在打听口径。 这件事的办理时限是{days}。',
@@ -95,7 +95,7 @@
     /* --- D5 监督检查（分管副职：数据与网络安全）--- */
     {
       id: 'miit.D5.a', phase: 5, roles: ['D'], size: 1.0, cluster: 'tech',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 2, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一家规上企业被通报数据漏洞，现场不愿改',
       body: '上级通报一家企业系统存在数据泄露风险，检查组到{place}的厂区看，发现生产数据直接挂在公网上，负责人说改要停线、影响交付，让你先出个「已整改」的结论。',
@@ -111,7 +111,7 @@
     /* --- M3 拍板（正职：名单上会）--- */
     {
       id: 'miit.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '专精特新名单上会，几家企业的指标差着一截',
       body: '培育名单要定，报上来的几家研发投入占比、专利数都不够，其中两家是上面打过招呼的。业务科室说先报上去，明年再补材料。会上等你拍板。 这件事的办理时限是{days}。',
@@ -127,7 +127,7 @@
     /* --- M6 监督问责（正职：重复申报的问责）--- */
     {
       id: 'miit.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'statistics',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同一家企业的奖补被两个科室各批了一次',
       body: '审计翻出一家企业同一套设备在两项政策里各申报了一次，两边都批了钱，合计{amount}。两个科室都说名单是对方给的，谁也不认，审计要局里给问责意见。',
@@ -143,7 +143,7 @@
     /* --- P2 前置把关（委员会正职：平台与投入方向）--- */
     {
       id: 'miit.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'tech',
-      source: 'key', decay: false,
+      source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级要求建工业互联网平台，企业并不买账',
       body: '上级要求年内建成工业互联网平台，方案报上来是要自建机房、买一堆设备，可本地企业规模小，接入意愿低。钱不少，建成后没人用就是摆设，方向得先把住。 这件事的办理时限是{days}。',

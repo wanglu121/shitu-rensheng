@@ -15,7 +15,7 @@
   C.addTemplates([    /* ================= 经办位（C）：跑腿、写说明、被叫去核对 ================= */
     {
       id: 'drv2.C2.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'people', decay: false,
+      source: 'people', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '12345 一周内收到七件同一事的投诉',
       body: '同一件事一周被投诉七次，工单都转到了你这里，要求 {days}内逐件答复并回访，答复口径要一致。',
@@ -29,7 +29,7 @@
     },
     {
       id: 'drv2.C3.a', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '当事人拿着材料来要一份书面答复',
       body: '那件事一直没给结论，当事人第三次来单位，要求出具书面答复，说不给就去申请复议。 这件事拖不了几天，{days}内得有个说法。',
@@ -43,7 +43,7 @@
     },
     {
       id: 'drv2.C4.b', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级退回你报的情况说明',
       body: '报上去的情况说明被打回，批注写着「与台账不符、请重新核实」——那份台账当初是按旧口径做的。 这件事拖不了几天，{days}内得有个说法。',
@@ -57,7 +57,7 @@
     },
     {
       id: 'drv2.C5.b', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '纪检组来电话要你去谈一次',
       body: '纪检组的同志来电话，说就那件事「了解点情况」，让你 {days}内过去，不用带材料，自己来就行。',
@@ -71,7 +71,7 @@
     },
     {
       id: 'drv2.C6.a', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '本地自媒体发了一篇带图的稿子',
       body: '一篇题为「一件事拖了半年」的稿子在本地球圈里转开，配图是单位门口，评论区点了你的科室。 这件事拖不了几天，{days}内得有个说法。',
@@ -86,7 +86,7 @@
     /* ================= 副职／分管位（D）：签字、协调、被问责 ================= */
     {
       id: 'drv2.D1.a', phase: 1, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '十几位群众在接访大厅坐下来不走',
       body: '那件事没办成，十几位群众在接访大厅坐下不走，要求见分管领导。信访口把电话打到了你这里。 这件事拖不了几天，{days}内得有个说法。',
@@ -100,7 +100,7 @@
     },
     {
       id: 'drv2.D2.a', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '对方申请了行政复议',
       body: '那件事的处理决定被申请复议，法制口把答辩材料送到你桌上，要求 {days}内提交证据和依据。',
@@ -114,7 +114,7 @@
     },
     {
       id: 'drv2.D3.a', phase: 2, roles: ['D', 'E'], size: 1.0, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '市委督查室发来督办单',
       body: '督办单上写着「逾期未办结」，要求 {days}内书面说明原因和下一步措施，逾期将列入年度考核扣分。',
@@ -128,7 +128,7 @@
     },
     {
       id: 'drv2.D4.b', phase: 4, roles: ['D'], size: 1.0, cluster: 'statistics',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '审计组进驻，点名要看这件事',
       body: '审计组进驻第三天就点了这件事，要调全套过程资料，还要经办人和分管领导分别作说明。 这件事拖不了几天，{days}内得有个说法。',
@@ -142,7 +142,7 @@
     },
     {
       id: 'drv2.D5.b', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
-      source: 'people', decay: false,
+      source: 'people', urgency: 2, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '几位村民带着锄头堵在工地门口',
       body: '工程停了半个月，补偿还没到位，几位村民堵在工地门口不让机械进场，施工方要求单位出面。 这件事拖不了几天，{days}内得有个说法。',
@@ -156,7 +156,7 @@
     },
     {
       id: 'drv2.D6.a', phase: 5, roles: ['D', 'E'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '纪委监委发来函询通知书',
       body: '函询通知书列了三个问题，要求 {days}内书面回复，说明要「实事求是、不得隐瞒」。',
@@ -170,7 +170,7 @@
     },
     {
       id: 'drv2.D7.a', phase: 5, roles: ['D', 'E'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度考核被提了扣分意见',
       body: '考核组把这件事写进了扣分意见，理由「推进不力」，要你在 {days}内签字确认。',
@@ -185,7 +185,7 @@
     /* ================= 分管／执行位（E）：协调、担责、被约谈 ================= */
     {
       id: 'drv2.E1.a', phase: 2, roles: ['E', 'D'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级约谈的分管领导里有你',
       body: '因为这件事，上级要约谈分管领导，名单里有你，要求带着整改措施去，不能只带解释。 这件事拖不了几天，{days}内得有个说法。',
@@ -199,7 +199,7 @@
     },
     {
       id: 'drv2.E2.b', phase: 2, roles: ['E'], size: 1.5, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '省里专项督查组要下沉检查',
       body: '督查组下周下沉，明确要看这件事的现场和资料，还要随机走访 {place}的群众。',
@@ -213,7 +213,7 @@
     },
     {
       id: 'drv2.E3.b', phase: 3, roles: ['E'], size: 1.5, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '生态环境督察组交办一件信访件',
       body: '督察组交办的信访件写着「长期存在、屡查屡犯」，要求 {days}内报送查处和整改情况。',
@@ -227,7 +227,7 @@
     },
     {
       id: 'drv2.E4.a', phase: 3, roles: ['E'], size: 1.5, cluster: 'commerce_soe',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '财政局发来债务风险提示函',
       body: '提示函点名这件事涉及的 {money} 支出未按期结算，要求说明资金来源和化解安排。',
@@ -241,7 +241,7 @@
     },
     {
       id: 'drv2.E5.b', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '巡视组移交了一条问题线索',
       body: '巡视移交的线索直指这件事，要求 {days}内报送核查情况和处理意见，材料要经得起复核。',
@@ -255,7 +255,7 @@
     },
     {
       id: 'drv2.E6.a', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'livelihood',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '几十名职工到单位门口讨要说法',
       body: '欠付的款项拖了太久，几十名职工在门口拉起横幅，本地媒体已经到场。 这件事拖不了几天，{days}内得有个说法。',
@@ -269,7 +269,7 @@
     },
     {
       id: 'drv2.E7.b', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'statistics',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '统计执法检查认定数据失实',
       body: '检查认定这件报表里的数据与原始记录不符，要求 {days}内整改并追究相关人员责任。',
@@ -284,7 +284,7 @@
     /* ================= 主官位（M）：拍板、担责、被追责 ================= */
     {
       id: 'drv2.M1.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '班子会上有人把这件事摆到了桌面上',
       body: '会上有人直接问「这件事到底卡在哪」，会议室里的目光都落到你这边。 这件事拖不了几天，{days}内得有个说法。',
@@ -298,7 +298,7 @@
     },
     {
       id: 'drv2.M2.a', phase: 3, roles: ['M', 'E'], size: 2.0, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级纪委来单位宣布立案决定',
       body: '立案决定涉及一名班子成员，宣布会上要求你代表单位表态，还要配合后续调查。 这件事拖不了几天，{days}内得有个说法。',
@@ -312,7 +312,7 @@
     },
     {
       id: 'drv2.M4.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '政务院大督查转办一件问题',
       body: '大督查转办的问题指向这件事，要求 {days}内报送核查结果，报送材料将公开。',
@@ -326,7 +326,7 @@
     },
     {
       id: 'drv2.M5.b', phase: 5, roles: ['M'], size: 2.0, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '中央环保督察组下沉，点名要见你',
       body: '督察组下沉第一天就点名要见主要负责人，问的是这件事为什么长期没有解决。 这件事拖不了几天，{days}内得有个说法。',
@@ -340,7 +340,7 @@
     },
     {
       id: 'drv2.M6.a', phase: 6, roles: ['M'], size: 2.0, cluster: 'livelihood',
-      source: 'own', decay: false,
+      source: 'own', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '这件事上了省台晚间新闻',
       body: '省台用两分钟讲了这件事，画面里有单位大门，记者已发来采访函要求 {days}内答复。',
@@ -354,7 +354,7 @@
     },
     {
       id: 'drv2.M7.a', phase: 6, roles: ['M'], size: 2.0, cluster: 'statistics',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '离任审计把这件事列进了问题清单',
       body: '审计报告征求意见稿里，这件事被列为「决策程序不规范」，要你在 {days}内提出书面意见。',
@@ -369,7 +369,7 @@
     /* ================= 一把手／主官（P）：全局后果 ================= */
     {
       id: 'drv2.P1.a', phase: 3, roles: ['P', 'M'], size: 2.0, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '省委巡视组反馈意见里点了这件事',
       body: '反馈意见写「群众反映强烈、长期未得到解决」，整改方案要 {days}内报省委巡视办。',
@@ -383,7 +383,7 @@
     },
     {
       id: 'drv2.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'urban',
-      source: 'own', decay: false,
+      source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '事故调查组进驻，要你作书面检查',
       body: '调查组认定这件事负有领导责任，要求你 {days}内提交书面检查，并配合问询。',
@@ -397,7 +397,7 @@
     },
     {
       id: 'drv2.P4.a', phase: 3, roles: ['P', 'M'], size: 2.0, cluster: 'livelihood',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '几百名群众聚集，市里要求你到现场',
       body: '聚集人数已经上百，市里电话打来要求主要负责人到场处置，现场情绪很激动。 这件事拖不了几天，{days}内得有个说法。',
@@ -411,7 +411,7 @@
     },
     {
       id: 'drv2.P5.a', phase: 6, roles: ['P'], size: 2.0, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '区域限批的函摆到了你面前',
       body: '因为这件事整改不到位，上级对 {place} 实行区域限批，新项目一律暂停审批。',
@@ -425,7 +425,7 @@
     },
     {
       id: 'drv2.P6.b', phase: 6, roles: ['P'], size: 2.0, cluster: 'commerce_soe',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '省政府发来债务风险预警函',
       body: '预警函把 {place} 列入重点关注名单，这件事涉及的 {money} 被点了名。',
@@ -439,7 +439,7 @@
     },
     {
       id: 'drv2.P7.a', phase: 6, roles: ['P'], size: 2.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级决定对这件事启动问责调查',
       body: '问责调查组已经成立，明确要查清决策、执行、监督三个环节，你会是第一个被谈话的人。 这件事拖不了几天，{days}内得有个说法。',

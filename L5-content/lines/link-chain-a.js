@@ -25,7 +25,7 @@
     /* ================= 预算决算审批链（A 包 4 环） ================= */
     {
       id: 'lk.bud1', phase: 1, roles: ['C'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '盘子还差{money}，先补哪一头',
       body: '明年预算草案在你手上：刚性支出比可用财力多出{money}，缺口必须在报表上摆平。{dept}报来的收入里，土地出让按满排算，一分折减没有。离报送还有{days}天。是虚列收入，是压一般性支出，还是把缺口原样端上去，起稿的人是你。',
@@ -45,7 +45,7 @@
     },
     {
       id: 'lk.bud2', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '预算报告要上会，你先定调',
       body: '预算草案财政已过，{days}天后报民大。常务会还没开，差口{money}要靠压{word}那几项支出抹平。管财的副职说时间来不及，建议先报上去、会后再调，几个部门都在催。会开不开、按什么口径报，主持会议的是你。',
@@ -65,7 +65,7 @@
     },
     {
       id: 'lk.bud3', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '审议预算，你坐的是末位表态那把椅子',
       body: '民大常委会审议预算报告，会前政府方面托人递话：时间紧，争取一次过。你是主持人，按规矩末位表态。两位委员备了问题清单，问的是{word}那笔{money}的支出依据。清单发不发、举手还是票决，都在你手里。',
@@ -85,7 +85,7 @@
     },
     {
       id: 'lk.bud4', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '决算报表上那笔{money}，来路不明',
       body: '预算执行审计报告初稿在你案头：{dept}有一笔{money}年底进账、年初退回，科目挂非税；另有{word}专项资金被挪去发了工资。经办请示：这两条写不写进报告，写多实。报送还有{days}天。',
@@ -107,7 +107,7 @@
     /* ================= 普通刑事司法链（A 包 4 环） ================= */
     {
       id: 'lk.cri1', phase: 4, roles: ['D'], size: 2.0, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '命案第九天，专案组要一个说法',
       body: '{place}命案第九天，省厅挂了牌；同期那起涉黑线索，牵出{dept}在{word}上的一笔账款纠纷。有人建议把欠钱的老板先拘进来，说人进去话就好说。专案组{days}天不破就要被约谈。指挥棒在你手上，刑事手段插手经济纠纷是红线。',
@@ -127,7 +127,7 @@
     },
     {
       id: 'lk.cri2', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '卷里那份口供，时间对不上',
       body: '{person}涉{word}一案移送审查起诉。卷里三份口供的讯问起止时间与同步录音录像对不上，律师已申请排除非法证据。{days}天后是捕诉期限。退回补查要重排工期，带病诉出去可能翻。上检委会的案由由你写。',
@@ -147,7 +147,7 @@
     },
     {
       id: 'lk.cri3', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '审委会上两边都在等你的话',
       body: '审委会讨论{word}案。原告是{place}排前列的纳税企业，被告那边托人递话，说判重了来年的招商不好谈。合议庭报告写了{days}页，倾向依法判。你是主持人，也只有一票。今天定不定调，一句话的事。',
@@ -167,7 +167,7 @@
     },
     {
       id: 'lk.cri4', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'people', decay: false,
+      source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '赢了官司拿不到钱，人堵在院里',
       body: '{person}拿着{money}的胜诉判决，执行到位还是零。被执行人名下三处房产、一辆车，{days}天前刚把{word}款转到亲属账上。腾房要出人，超标的额冻结要挨投诉，不冻就是执行不力。',
@@ -189,7 +189,7 @@
     /* ================= 信访闭环链（A 包 4 环） ================= */
     {
       id: 'lk.pet1', phase: 1, roles: ['C'], size: 1.0, cluster: 'livelihood',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同一件事，他这个月打了七次',
       body: '{person}为{word}的事这个月打到第七次，前六次都登记转办了，回单一律写「已告知政策」。规定允许重件归并，归并就不进当月统计。科里有台账，录音都在。{place}那几户也在等这一条。这一件记不记、怎么记。',
@@ -209,7 +209,7 @@
     },
     {
       id: 'lk.pet2', phase: 4, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', decay: false,
+      source: 'people', urgency: 2, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '围挡前面站着三十几个人',
       body: '{place}的{word}问题，几十个人围在项目部门口，有人说要往上走。{dept}的同志建议先把人劝回去，别影响明天的检查。你是接访下访到现场的负责人，随行三个人，手里没带方案。',
@@ -229,7 +229,7 @@
     },
     {
       id: 'lk.pet3', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '办结率 98%，回访电话没人接',
       body: '本月热线办结率 98%，会上要你介绍经验。抽了{days}件回访：{word}那件{person}说「没人联系过我」，另有两件只接到一个电话问「满意吗」。经验材料和抽查结果，中间只隔一层纸。追不追，你签字。',
@@ -249,7 +249,7 @@
     },
     {
       id: 'lk.pet4', phase: 3, roles: ['M'], size: 1.0, cluster: 'livelihood',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 2, decay: 2,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '联席会要定调，两套说法在桌上',
       body: '信访联席会汇报：{word}类事项今年{days}件，同比多了四成。{dept}建议重点时期把人看住，别往上走；另一家拿出诉调对接加公开听证的方案，说慢一些但兜得住。会议主持人是你，调子得你定。',
@@ -271,7 +271,7 @@
     /* ============ 监督合力链（A 包 4 环：各管一段，互不代替） ============ */
     {
       id: 'lk.sup1', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '这份文件越了哪一条，得你说清',
       body: '{dept}发的{word}办法被公民建议审查，其中一条与上位法不一致。你要写备案审查意见，还要准备专题询问的材料。{dept}办公室来电话：文件是为工作方便，希望高抬贵手，别写「抵触」两个字。写多重，笔在你手上。',
@@ -291,7 +291,7 @@
     },
     {
       id: 'lk.sup2', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同一笔钱，两份材料在一条线上',
       body: '民大转来的问题清单落到审计这条线：{dept}的{word}资金，涉及{money}。核账的同志说再查两天能定死，也可以按现有材料先出报告。报告两边都要报——政府和民大专委会，签批的是你。',
@@ -311,7 +311,7 @@
     },
     {
       id: 'lk.sup3', phase: 5, roles: ['C'], size: 1.0, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '建议书写得太细，就像在下命令',
       body: '{word}案查结，你起草对{place}{dept}的监察建议书并跟踪落实。案子牵出三处漏洞：写成「建议完善制度」太虚，写细了又像你在替部门定分工。另有承办人打听隔壁案子的进度，问到你这里。',
@@ -331,7 +331,7 @@
     },
     {
       id: 'lk.sup4', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '三家都在管，这官司立不立',
       body: '{word}问题：民大转了审议意见，审计出了报告，监察发了建议，{dept}回函「已完善制度」。现场还是{days}天前的样子。今天检委会决定要不要提公益诉讼，有委员说别人都在管，我们再诉是不是重复。',

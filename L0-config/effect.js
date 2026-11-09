@@ -158,6 +158,36 @@
     cap: [0.80, 1.20]
   };
 
+  /* ---------------- ⑥½ 属性标签倍率（用户 2026-11-11「扩容属性标签」）----------------
+   * 模板层新增三个属性标签（L0-config/template.norm 归一化）：
+   *   urgency  紧急度 0常规/1催办/2紧急 —— 管「拖的代价」
+   *   priority 重要度 0常规/1重点/2头等 —— 管「办的收益 / 砸的疼」
+   *   decay    易恶化 0不易/1会恶化/2易恶化 —— 管「恶化的快慢」（原布尔升级为三档）
+   * 口径刻意分开：紧急度不改办理收益（急不等于重要），重要度不改搁置节奏
+   * （重要的事也未必催得急）——两根轴正交，玩家要分别读。
+   * 全部用倍率而非新刻度：标签改变的是既有 sub/net/rep/risk 的幅度，不新增属性。 */
+  var TAG = {
+    /* 紧急度 → 搁置累计权重：拖一件紧急事顶两件常规事（越过 acc 阈值更快） */
+    urgencyW: [1, 1.5, 2],
+    /* 重要度 → 办理加成分侧乘（只乘 sub/net/rep，不碰 risk/health）：
+     * 正向部分（办好涨人脉/口碑/僚属）× priGain，负向部分（办砸）× priLoss ——
+     * 头等重要的事办漂亮收益 +30%，办砸了也疼 +30%。 */
+    priGain: [1, 1.15, 1.3],
+    priLoss: [1, 1.15, 1.3],
+    /* 重要度 ≥1 的事拖了，上面记你一笔（叠加在来源代价之上，按同一 acc 阈值触发）：
+     * 重点事拖了上面看得到，头等事拖了直接挂账审查 */
+    byPriority: {
+      1: { net: -0.5, risk: 1.0 },
+      2: { net: -1.0, risk: 2.0 }
+    },
+    /* 易恶化分层恶化阈值（DERIVE_AT 原单一值 10 拆三档）：
+     * 易恶化的事（安全隐患/舆情/汛情）6 个月就爆，常规恶化 10 个月，
+     * 天然不怕放的（摸底/调研/归档）14 个月。 */
+    deriveAt: [14, 10, 6],
+    /* 重要度 → 放一放出池率折减：重点事上面盯着，没那么容易「放没」（×priDrop） */
+    priDrop: [1, 0.8, 0.6]
+  };
+
   /* ---------------- ⑥ 围猎压力 ----------------
    * exposure 0~1：人脉越广、风险越高，被围猎的机会越多。
    * 用于突发事件池的加权（围猎类 vs 危机类）与记录展示。 */
@@ -218,6 +248,7 @@
     skip: SKIP,
     netProb: NET_PROB,
     trap: TRAP,
+    tag: TAG,
     fame: FAME
   };
 
@@ -308,6 +339,33 @@
       }
       if (!(FM.pX > 1 && FM.pX <= 1.20)) e.push('fame.pX 应在 (1,1.20]，过会加成不宜过猛');
       if (!(FM.sBonus > 0 && FM.sBonus <= 0.10)) e.push('fame.sBonus 应在 (0,0.10]');
+    }
+
+    /* 属性标签倍率（2026-11-11）：三根轴都要齐、且方向不能反 */
+    var TG = E.tag;
+    if (!TG) {
+      e.push('缺少 tag（属性标签倍率）配置 —— urgency/priority/decay 三标签没有机制落点就是装饰');
+    } else {
+      if (!(TG.urgencyW && TG.urgencyW.length === 3 && TG.urgencyW[0] === 1 && TG.urgencyW[2] > TG.urgencyW[1])) {
+        e.push('tag.urgencyW 应为 [1,1.5,2] 型递增 —— 紧急的事拖一次要顶一件以上常规事');
+      }
+      if (!(TG.priGain && TG.priGain[0] === 1 && TG.priGain[2] > 1)) {
+        e.push('tag.priGain[2] 应 >1 —— 头等重要的事办好了收益要放大');
+      }
+      if (!(TG.priLoss && TG.priLoss[0] === 1 && TG.priLoss[2] > 1)) {
+        e.push('tag.priLoss[2] 应 >1 —— 头等重要的事办砸了要更疼');
+      }
+      if (!(TG.byPriority && TG.byPriority[1] && TG.byPriority[2] &&
+            TG.byPriority[2].net < TG.byPriority[1].net)) {
+        e.push('tag.byPriority[2].net 应比 [1] 更负 —— 头等事拖了挂账更重');
+      }
+      if (!(TG.deriveAt && TG.deriveAt.length === 3 &&
+            TG.deriveAt[2] < TG.deriveAt[1] && TG.deriveAt[1] < TG.deriveAt[0])) {
+        e.push('tag.deriveAt 应按 decay 档递减 —— 越易恶化爆得越早');
+      }
+      if (!(TG.priDrop && TG.priDrop[0] === 1 && TG.priDrop[2] < 1)) {
+        e.push('tag.priDrop[2] 应 <1 —— 重点事上面盯着，没那么容易放没');
+      }
     }
 
     return e;

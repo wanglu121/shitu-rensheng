@@ -382,9 +382,18 @@
     var EF = ST.cfg.effect;
     var SB = EF && EF.srcAttr && tpl && EF.srcAttr[tpl.source];
     if (SB && SB[tier]) {
+      /* 重要度分侧乘（用户 2026-11-11）：头等重要的事办漂亮收益放大、办砸更疼。
+       * 只乘 sub/net/rep 这三根「办事方式」轴；risk/health 是底线账，
+       * 不随重要度缩放（重点事也不能少记风险）。 */
+      var TG = EF.tag;
+      var pri = (tpl && typeof tpl.priority === 'number') ? tpl.priority : 0;
+      var mGain = (TG && TG.priGain) ? TG.priGain[pri] : 1;
+      var mLoss = (TG && TG.priLoss) ? TG.priLoss[pri] : 1;
       Object.keys(SB[tier]).forEach(function (kk) {
         if (typeof d[kk] !== 'number') d[kk] = 0;
-        d[kk] += SB[tier][kk] * k;
+        var v = SB[tier][kk] * k;
+        if (kk === 'sub' || kk === 'net' || kk === 'rep') v *= (v > 0 ? mGain : mLoss);
+        d[kk] += v;
       });
     }
 
@@ -520,6 +529,11 @@
       cluster: tpl.cluster,
       source: tpl.source || 'bureau',
       decay: !!tpl.decay,
+      /* 属性标签三件套（用户 2026-11-11）：视图徽章与搁置/办理机制都从实例读。
+       * decay 布尔字段保留兼容（= decayLvl≥1），数值档在 decayLvl。 */
+      decayLvl: (typeof tpl.decay === 'number') ? tpl.decay : (tpl.decay ? 1 : 0),
+      urgency: (typeof tpl.urgency === 'number') ? tpl.urgency : 0,
+      priority: (typeof tpl.priority === 'number') ? tpl.priority : 0,
       key: !!tpl.key,
       flags: tpl.flags || {},
       title: I.bandFix(I.render(tpl.title, vals), band),

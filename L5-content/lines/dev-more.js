@@ -14,7 +14,7 @@
     /* ======================= C1 动议酝酿（摸底、起草、汇总）======================= */
     {
       id: 'dev.C1.c', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '明年的项目盘子要往上报，各科室凑了十七个',
       body: '中央预算内投资的申报通知下来了，各科室报上来的项目凑了十七个，真正手续齐的不到一半。主任说先按「能落地」筛一遍，可砍掉哪一个，{dept}都得来问。',
@@ -28,7 +28,7 @@
     },
     {
       id: 'dev.C1.d', phase: 1, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '「十五五」基本思路要报，先得把「十四五」的账摸清',
       body: '市里要基本思路，篇幅不长，可每个数都得站得住。{dept}报上来的完成情况里，有三项指标差得远，电话里说「能不能按预计完成写」。',
@@ -42,7 +42,7 @@
     },
     {
       id: 'dev.C1.e', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
-      source: 'cross', decay: false, scope: 'external',
+      source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '以工代赈的项目储备，乡镇报上来的都是修路修渠',
       body: '政策要求「应用尽用」当地群众务工，报来的项目总投资{amount}，可多数是机械施工，用不了几个工。乡镇说「不修路修渠还能干啥」。',
@@ -58,7 +58,7 @@
     /* ======================= C4 审批执行（具体办结）======================= */
     {
       id: 'dev.C4.c', phase: 4, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
-      source: 'cross', decay: true, scope: 'external',
+      source: 'cross', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true },
       title: '企业来办项目备案，建设内容和执照对不上',
       body: '{org}的人带着材料来备案，建设内容写的是「年产若干」，可营业执照的经营范围里没有这一项。对方说执照正在变更，窗口排队要一个月，项目下个月就得开工。',
@@ -72,7 +72,7 @@
     },
     {
       id: 'dev.C4.d', phase: 4, roles: ['C'], size: 0.5, cluster: 'tech',
-      source: 'cross', decay: true, scope: 'external',
+      source: 'cross', urgency: 2, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '节能审查报告退回两次，企业的电话一天三个',
       body: '报告里的能耗测算把辅助设备漏了，第三方机构说「按惯例不算」。补上就要重算，重算就可能过不了能耗门槛；不补，{dept}那边天天催着要批件。',
@@ -86,7 +86,7 @@
     },
     {
       id: 'dev.C4.e', phase: 4, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '项目库里的进度两个月没动，系统标了红灯',
       body: '中央预算内投资的项目要在库里按月报进度，{dept}的两个项目从八月起就没更新，系统里已经是红灯。打电话过去，对方说工地停了，「报了不好看」。',
@@ -100,7 +100,7 @@
     },
     {
       id: 'dev.C4.f', phase: 4, roles: ['C'], size: 1.0, cluster: 'urban',
-      source: 'own', decay: false, scope: 'external',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '可研批复下周上会，投资估算被评审说高了',
       body: '专家评审意见里有一条：{amount}的估算，征地拆迁是按最高标准算的。编制单位说「宁可估高」，砍下去万一不够，后面还得调概算。批复文号已经排好，下周就要上会。',
@@ -116,7 +116,7 @@
     /* ======================= C5 要素与资金配置（报账、核拨）======================= */
     {
       id: 'dev.C5.c', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'bureau', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '以工代赈的劳务报酬，台账算下来不到三成',
       body: '政策要求劳务报酬占中央资金的比例不低于三成，{dept}报来的台账算下来只有一成八。对方说「工资照发了，就是没单独记账」，现在要补，就得重新造表。',
@@ -130,7 +130,7 @@
     },
     {
       id: 'dev.C5.d', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: true },
       title: '钱下来了，项目单位报的账户和批复的不一致',
       body: '{amount}的中央资金已经下了文，拨款单上的开户行和批复里写的不一样。项目单位说原来的账户销了，新账户是基本户，「钱打旧账户要退回来」。财务让发改出个确认。',
@@ -144,7 +144,7 @@
     },
     {
       id: 'dev.C5.e', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'cross', decay: false, scope: 'internal',
+      source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '涉企收费清单要更新，两家报上来的依据是内部文件',
       body: '清单每年更新一次，这次{dept}报来两项收费，依据一份是五年前的批复，一份是「内部文件」不给看。清单要挂网公示，公示出去就是要被问的。',
@@ -158,7 +158,7 @@
     },
     {
       id: 'dev.C5.f', phase: 5, roles: ['C'], size: 1.0, cluster: 'transport',
-      source: 'own', decay: true, scope: 'external',
+      source: 'own', urgency: 0, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '专项债的额度只下来一半，六个项目要砍',
       body: '报了六个项目，额度只够三个。财政那边让发改先拿方案，{dept}的项目前期都花了钱，谁被砍谁不服。领导只说「按成熟度排」。',
@@ -174,7 +174,7 @@
     /* ======================= C7 结果回写（台账、数据、总结）======================= */
     {
       id: 'dev.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'internal',
       flags: {},
       title: '重点项目月报要交，工地上两个月没动静',
       body: '{project}的形象进度这一栏，上个月填的是「正常推进」。实际情况是主体停了，施工队在等材料款。表今天下班前要汇总报市里。',
@@ -188,7 +188,7 @@
     },
     {
       id: 'dev.C7.d', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '中期评估要交，二十三项指标一半完不成',
       body: '规划里的指标，能按期完成的一半多点。{dept}把材料写成了「总体符合预期」，可附表里的数对不上。评估报告要报本级民大常委会。',
@@ -202,7 +202,7 @@
     },
     {
       id: 'dev.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'own', decay: true, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '价格监测的采价点关门了，日报还得报',
       body: '菜市场的采价点这周装修，摊主都搬到马路对面去了。日报每天上午十点前要报，缺一天就是断档，{days}内补不齐还得书面说明原因。',
@@ -218,7 +218,7 @@
     /* ======================= D1 动议酝酿（分管：报什么、编什么）======================= */
     {
       id: 'dev.D1.c', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
-      source: 'own', decay: false, scope: 'external',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '明年的项目库报上来，一半是打捆的',
       body: '科室汇总的项目库里，打捆的占了一半，{project}这种一个包里塞着七八个村的工程。真往上争，拆不开、审不过；不报，明年的盘子就这么多。',
@@ -232,7 +232,7 @@
     },
     {
       id: 'dev.D1.d', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '专项规划是自己编还是委托第三方',
       body: '{amount}的编制费，委托出去省事，可内容都攥在第三方手里，改一句话要等一周。自己编，科室就两个人，手上还压着一堆报表。',
@@ -248,7 +248,7 @@
     /* ======================= D2 审批执行（分管：卡口上签字）======================= */
     {
       id: 'dev.D2.c', phase: 2, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'cross', decay: true, scope: 'external',
+      source: 'cross', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '备案该即办，窗口把人推到你这里',
       body: '{org}来办备案，窗口说材料不全不能受理，企业说同一个园区别人上周就办下来了。人坐在你办公室不走，说「今天不给个说法就往上反映」。',
@@ -262,7 +262,7 @@
     },
     {
       id: 'dev.D2.d', phase: 2, roles: ['D'], size: 1.0, cluster: 'transport',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: true },
       title: '概算调整的报告压在你这里，超了{amount}',
       body: '项目超概算{amount}，原因是钢材涨价加设计变更，可变更程序当时没走。现在要调概算，等于让程序倒着补。项目单位说停工一天亏一天，等着签字的人都在门外。',
@@ -278,7 +278,7 @@
     /* ======================= D4 审批执行（分管：分工与现场）======================= */
     {
       id: 'dev.D4.c', phase: 4, roles: ['D'], size: 0.5, cluster: 'urban',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '项目稽查要下工地，科里没人愿意去',
       body: '市里要来稽查{project}，要提前看现场、对台账。科里两个人，一个说在赶报表，一个说车派不出来。真去了，工地上那些事谁都清楚，看了就得写。',
@@ -292,7 +292,7 @@
     },
     {
       id: 'dev.D4.d', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '一份批复要过三个科室的章，谁也不肯先签',
       body: '项目批复的会签单转了一圈，规划科说「先看用地」，投资科说「先看资金」，产业科说「等前两家」。文件在你桌上放了{days}，项目单位天天来问。',
@@ -308,7 +308,7 @@
     /* ======================= D5 要素与资金（分管：钱怎么分）======================= */
     {
       id: 'dev.D5.c', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '前期费只有{amount}，三个项目都要做可研',
       body: '三个项目都想进明年的盘子，一份可研要几万，前期费加起来只够做一份半。谁先做谁就占了先手，两个乡镇已经来问过两回。',
@@ -322,7 +322,7 @@
     },
     {
       id: 'dev.D5.d', phase: 5, roles: ['D'], size: 1.0, cluster: 'supply',
-      source: 'own', decay: false, scope: 'external',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { corrupt: true },
       title: '以奖代补的{amount}，两个乡镇都来打过招呼',
       body: '这笔钱给项目推进快的乡镇，评分还没出来，两个乡镇的负责人都找过你。一个说「我们去年垫的钱还没报」，一个说「领导也关心这个项目」。',
@@ -338,7 +338,7 @@
     /* ======================= D6 结果回写（分管：考核与总结）======================= */
     {
       id: 'dev.D6.b', phase: 6, roles: ['D'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '高质量发展考核掉了一位，说明材料要得急',
       body: '发改牵头的两项拖了后腿：固定资产投资增速和民间投资占比。市里的通报已经出了，县里要一份说明，{days}内报。领导说「别光解释，要有措施」。',
@@ -352,7 +352,7 @@
     },
     {
       id: 'dev.D6.c', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: true, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '科室的年度总结，功劳都写在自己名下',
       body: '总结报上来，{project}的成绩全归了牵头的那个人，配合的两个科室一个字没提。那两家来找你，说「以后这种事别叫我们」。',

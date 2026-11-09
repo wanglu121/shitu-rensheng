@@ -28,7 +28,7 @@
     /* --- C1 动议酝酿（科员：草案征求意见）--- */
     {
       id: 'npc.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '法规草案征求意见回来，部门意见顶上了',
       body: '草案发给几家单位征求意见，回来的件里两条意见正好相反，都写「建议按此修改」。离一审只剩{days}，汇总稿要出了。',
@@ -44,7 +44,7 @@
     /* --- C4 审批执行（科员：预算审查）--- */
     {
       id: 'npc.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'statistics',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '预算表里的数，加总对不上报告里的口径',
       body: '审查预算草案时发现，几处明细加起来和报告表述不一，差在{amount}上下。财政部门说是「口径不同」，催着尽快初审。',
@@ -60,7 +60,7 @@
     /* --- C7 总结评估（科员：议案办理归档）--- */
     {
       id: 'npc.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '代表对办理结果不满意，要求重新答复',
       body: '一件议案办结归档了，代表在反馈表上写了「不满意」，还附了一段现场照片。按程序要重新交办，承办单位却说是代表误解。 要求在{days}前答复代表。',
@@ -76,7 +76,7 @@
     /* --- D2 调研论证（分管副职：专题询问选题）--- */
     {
       id: 'npc.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'office_affairs',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '专题询问选什么题，几家都想避开自己的口',
       body: '拟了几个询问题目，涉及的都是群众反映集中的事。相关单位私下都表达了「希望换个角度」，题目还得你定。 要求在{days}前答复代表。',
@@ -92,7 +92,7 @@
     /* --- D5 监督检查（分管副职：述职测评组织）--- */
     {
       id: 'npc.D5.a', phase: 5, roles: ['D'], size: 1, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '述职测评票收上来，有人想看看谁投了不满意',
       body: '测评刚结束，票还在桌上。一位被测评的同志托人来说，想核对一下不满意票是哪几张，好「改进工作」。 要求在{days}前答复代表。',
@@ -108,7 +108,7 @@
     /* --- M3 协调会商（正职：任免议案异议）--- */
     {
       id: 'npc.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '任免议案上会前，有委员提出不同看法',
       body: '人事任免议案已列入议程，会前有委员反映拟任人选的情况需要说明。提名单位说材料已经报齐，不必再议。 要求在{days}前答复代表。',
@@ -124,7 +124,7 @@
     /* --- M5 监督检查（正职：预算执行监督）--- */
     {
       id: 'npc.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'statistics',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '预算执行过半，几个项目一分没动',
       body: '预算执行监督进行到{days}，几个重点项目支出进度几乎为零，钱躺在账上。财政部门说在等手续，项目单位说在等钱，报告怎么写？',
@@ -140,7 +140,7 @@
     /* --- P3 协调会商（正职：主持会议与表决）--- */
     {
       id: 'npc.P3.a', phase: 3, roles: ['P'], size: 2, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '表决前有人要求再议，议程已经走到这一步',
       body: '一项议案进入表决环节，有组成人员当场提出还有重要情况没说清。按规则可以暂缓表决，但会议日程已经很紧。 要求在{days}前答复代表。',

@@ -32,7 +32,7 @@
     /* --- C1 动议酝酿（科员：投诉梳理、情况摸底）--- */
     {
       id: 'commerce.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'people', decay: true,
+      source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '直播间卖的本地特产货不对板，投诉转到局里',
       body: '几个消费者投诉某平台直播间卖的本地干货缺斤少两、包装上的产地也对不上，商家登记的地址在{place}。主任让你{days}内把投诉件、商家和平台的关系理清楚。',
@@ -48,7 +48,7 @@
     /* --- C4 审批执行（科员：核销与拨付前的手上活）--- */
     {
       id: 'commerce.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '消费券核销资料报上来，同一批小票出现两次',
       body: '促消费活动的核销资料堆了半人高，比对时发现同一批小票在两家门店各报了一次，涉及{amount}的核销款。商户说是店员重复上传，让你先把款放了。',
@@ -64,7 +64,7 @@
     /* --- C7 结果回写（科员：报表、指标、数据库）--- */
     {
       id: 'commerce.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社零指标差一截，让把没入库的企业再摸一遍',
       body: '月度社零增速比预期低，上级让把达到限额标准却还没入库的企业再摸一遍。你手上只有税务那边的一份名单，地址电话大多过期，{days}内要报新增入库数。',
@@ -80,7 +80,7 @@
     /* --- D1 动议酝酿（分管副职：项目落地的服务口径）--- */
     {
       id: 'commerce.D1.a', phase: 1, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
-      source: 'key', decay: false,
+      source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '外资项目签约半年没落地，外商把投诉递上来了',
       body: '项目签约时承诺的厂房和用地一直没落实，外商在{place}等了半年，把投诉递到上级。现在要定服务口径：是先把用地手续跑通，还是劝他们把厂子挪到标准厂房。',
@@ -96,7 +96,7 @@
     /* --- D5 监督检查（分管副职：流通行业安全）--- */
     {
       id: 'commerce.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
-      source: 'own', decay: true,
+      source: 'own', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '节前查大型商超，消防通道被货堆死了',
       body: '到{place}一家大型商超查流通行业安全，消防通道堆满促销货，配电间的巡检记录也有几个月没填。负责人说节前生意正好，塞过来一张卡，让你先通融。',
@@ -112,7 +112,7 @@
     /* --- M3 拍板（正职：名单上会，人情与条件对撞）--- */
     {
       id: 'commerce.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '展会补贴名单上了会，几家企业的条件明显不够',
       body: '今年展会展位费和补贴要分配，名单里有几家是行业协会递了条子、上面也打过招呼的，可出口额和参展实绩都不够格。会上两派意见，都等你定。 这件事的办理时限是{days}。',
@@ -128,7 +128,7 @@
     /* --- M5 定标准（正职：资金的分配规则）--- */
     {
       id: 'commerce.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '促消费资金分到各区，报上来的方案一个比一个虚',
       body: '专项资金{amount}要分配，各区报的方案都是搞几场活动、发多少券，看不出能带动多少消费。有的区把去年的活动换个名字又报一遍，钱一到手就撒胡椒面。',
@@ -144,7 +144,7 @@
     /* --- P2 前置把关（委员会正职：政策方向）--- */
     {
       id: 'commerce.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'commerce_soe',
-      source: 'key', decay: false,
+      source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '外贸企业订单掉了一大截，纾困措施要先定方向',
       body: '几家出口企业订单下滑，有的开始放长假。上级要求尽快出纾困措施，业务科室拿的方案是普遍补贴展位和信保费，可钱只够覆盖一部分企业，得先定原则。 这件事的办理时限是{days}。',

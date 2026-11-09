@@ -25,7 +25,7 @@
     /* --- C1 动议酝酿（科员：摸底、起草、汇总）--- */
     {
       id: 'gov.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级要报{subject}的试点意向，让先摸底',
       body: '上级下来个函，问我们有没有意愿申报{subject}试点。主任把函转给你：先摸个底，报个数，能不能干、干得起来干不起来，得有个说法。',
@@ -39,7 +39,7 @@
     },
     {
       id: 'gov.C1.b', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}的老问题反映了好几年，要不要往上报',
       body: '一份材料转了几道手，落到你桌上。{place}群众为{subject}的事年年反映，历年的答复都差不多。主任说：你看着办，要么拟个建议，要么就按老样子回。',
@@ -55,7 +55,7 @@
     /* --- C4 审批执行（科员：具体办结）--- */
     {
       id: 'gov.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'own', decay: true,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}的整改要销号，材料还得补齐',
       body: '上季度检查发现的问题，{dept}报了整改完成。销号要过你这道手：现场照片、整改台账、验收签字，缺一样都过不去。他们催得急，说月底要交差。',
@@ -69,7 +69,7 @@
     },
     {
       id: 'gov.C4.b', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 2, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{person}的转办件超期了，系统里红着',
       body: '{person}反映{subject}，转办到{dept}已经过了承诺的期限。系统里这条记录标红了，月底要通报超期率。{dept}那边说人手不够，让你再宽几天。',
@@ -85,7 +85,7 @@
     /* --- C5 要素与资金配置（科员：报账、核拨材料）--- */
     {
       id: 'gov.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
-      source: 'own', decay: true,
+      source: 'own', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{subject}专项{amount}的报账资料对不上',
       body: '{dept}报来{amount}的支出凭证，其中几笔的发票日期在合同签订之前。经办人说是赶工期先干的活，手续后补。这笔钱月底前不报出去就要被收回。',
@@ -99,7 +99,7 @@
     },
     {
       id: 'gov.C5.b', phase: 5, roles: ['C'], size: 1.0, cluster: 'transport',
-      source: 'own', decay: true,
+      source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}的钱拨不下去，卡在你这道手续',
       body: '{amount}的{subject}资金已经下了文，但拨付需要本级配套的证明材料。{dept}催了三次，说工期等不起，工人的钱也拖不得了。',
@@ -115,7 +115,7 @@
     /* --- C7 结果回写（科员：台账、数据、总结）--- */
     {
       id: 'gov.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '台账和系统里的数对不上，差{amount}',
       body: '月度台账汇总时，{subject}这项的纸面数和系统里差{amount}。{dept}说是统计口径不一样，往年也这么报的。上级这个月要抽查数据一致性。',
@@ -129,7 +129,7 @@
     },
     {
       id: 'gov.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'culture',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年终总结要报亮点，{dept}报上来的数字太漂亮',
       body: '{dept}交来的材料里，{subject}的增长写着三位数。你翻了下原始报表，实际增幅不到两位数。这篇总结要挂到政府网站上。',
@@ -147,7 +147,7 @@
     /* --- D1 动议酝酿（分管：要不要立项）--- */
     {
       id: 'gov.D1.a', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}要不要单独立项整治',
       body: '分管口子里{subject}的问题反复出现，下面报了两回，都是「发现—整改—再发现」。现在{dept}提议搞一次为期三个月的专项整治，要人、要钱、要发文。',
@@ -161,7 +161,7 @@
     },
     {
       id: 'gov.D1.b', phase: 1, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{org}的诉求要不要摆到议事桌上',
       body: '{org}通过{dept}递了材料，说{subject}办不下来，投产要往后推。这事涉及三个部门，谁都说不归自己。企业说再拖就转去邻县。',
@@ -177,7 +177,7 @@
     /* --- D2 前置把关（分管：给主席把关）--- */
     {
       id: 'gov.D2.a', phase: 2, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上会材料里的政策依据是旧的',
       body: '{dept}报来{subject}的方案，引用的还是两年前的文件，新政策已经把这类事项的审批权收回去了。材料明早上会，主席要你先看一眼。',
@@ -191,7 +191,7 @@
     },
     {
       id: 'gov.D2.b', phase: 2, roles: ['D'], size: 1.5, cluster: 'agri_water',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '方案和上级文件顶着来，要不要提出来',
       body: '{subject}的方案要占{amount}的耕地指标，但省里的文件明确这类项目不得占用。{dept}说指标可以「先占后补」。这份方案已经走到会前最后一步。',
@@ -207,7 +207,7 @@
     /* --- D4 审批执行（分管：签批、审核）--- */
     {
       id: 'gov.D4.a', phase: 4, roles: ['D'], size: 1.0, cluster: 'transport',
-      source: 'own', decay: true,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '经办报上来的核查结论，就等你一支笔',
       body: '关于{subject}的核查，经办写的结论是「基本属实、建议限期整改」。{dept}的负责人昨天来找过你，说整改要停业半个月，能不能「从轻认定」。',
@@ -221,7 +221,7 @@
     },
     {
       id: 'gov.D4.b', phase: 4, roles: ['D'], size: 1.0, cluster: 'urban',
-      source: 'own', decay: true,
+      source: 'own', urgency: 2, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}的隐患整改方案，签了就得停水停电',
       body: '{place}的{subject}问题被列为重大隐患，方案要求限期断水断电整改，涉及几十户居民和两家小厂。方案送到你这里，签下去明天就得罪一片人。',
@@ -237,7 +237,7 @@
     /* --- D5 要素与资金（分管：配置、口径）--- */
     {
       id: 'gov.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'tech',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false, chainStarter: true },  /* 大项目立项：科级也摸得到 */
       title: '两个口子抢同一笔{amount}的专项',
       body: '{dept}和另一个口子都报了{subject}的用款计划，加起来超出{amount}的上限一倍。两边都有领导打过招呼，都说是急事。',
@@ -251,7 +251,7 @@
     },
     {
       id: 'gov.D5.b', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{amount}的资金能不能用在{subject}上',
       body: '{dept}问：专项{amount}的钱，能不能挪一部分用于{subject}的配套。文件写的是「专款专用」，但实际操作里往年都这么调过。',
@@ -267,7 +267,7 @@
     /* --- D6 监督问责（分管：问责建议）--- */
     {
       id: 'gov.D6.a', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{dept}有人上班时间不在岗，被拍到了',
       body: '暗访组拍到{dept}三名工作人员上班时间在附近茶馆，其中一人是科里的负责人。片子已经交到你手上，纪检那边问要不要立案。',
@@ -281,7 +281,7 @@
     },
     {
       id: 'gov.D6.b', phase: 6, roles: ['D'], size: 1.5, cluster: 'urban',
-      source: 'own', decay: true,
+      source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}的隐患去年就报过，今年出了事',
       body: '{place}的{subject}去年检查就提过，整改报告也交过，写着「已完成」。今年出了事故，虽然没有伤人，但责任链条一路查到分管。',
@@ -299,7 +299,7 @@
     /* --- E2 前置把关（常务：会前协调、财力可行）--- */
     {
       id: 'gov.E2.a', phase: 2, roles: ['E'], size: 1.5, cluster: 'commerce_soe',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '三个方案都要钱，财力只够一个',
       body: '明早的会要议三件事：{subject}、另一个口子的改造、还有一笔到期债务的周转。账上能动的钱只够一件。三个分管都以为自己的能过。',
@@ -313,7 +313,7 @@
     },
     {
       id: 'gov.E2.b', phase: 2, roles: ['E'], size: 1.0, cluster: 'transport',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '两个部门的方案互相打架',
       body: '{subject}这件事，{dept}和另一个部门各报了一个方案，一个要「限期关停」，一个要「限期达标」。两个方案都写进了各自的会上材料。',
@@ -329,7 +329,7 @@
     /* --- E3 决策拍板（常务：上会、把关）--- */
     {
       id: 'gov.E3.a', phase: 3, roles: ['E'], size: 1.5, cluster: 'commerce_soe',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上会议题排了九项，只有两项能真议',
       body: '这次会议的议题单有九项，其中{subject}涉及{amount}，需要真讨论；其余多是程序性事项。主席只给了一个半小时。',
@@ -343,7 +343,7 @@
     },
     {
       id: 'gov.E3.b', phase: 3, roles: ['E'], size: 1.0, cluster: 'livelihood',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '主席要政府先出个意见，明天就要',
       body: '关于{subject}，委员会常委会要听政府这边的意见。分管出去学习了，材料只有{dept}报来的一页纸。明天上午就要。',
@@ -359,7 +359,7 @@
     /* --- E5 要素与资金（常务：调度）--- */
     {
       id: 'gov.E5.a', phase: 5, roles: ['E'], size: 2.0, cluster: 'commerce_soe',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false, chainStarter: true },  /* 特大项目立项 */
       title: '账上还够发两个月工资，{amount}的项目还上不上',
       body: '{subject}的项目已经开工，后续{amount}的资金没有着落。民生支出和工资是硬支出，项目的钱一旦停，工地就要散。审计上半年刚提过政府债务率。',
@@ -373,7 +373,7 @@
     },
     {
       id: 'gov.E5.b', phase: 5, roles: ['E'], size: 1.5, cluster: 'transport',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{amount}的要素保障，三个部门各缺一环',
       body: '{subject}要落地，卡在三件事：用地指标、能耗指标、还有{amount}的配套资金。三个部门都说自己那一环没问题，是别人的问题。',
@@ -389,7 +389,7 @@
     /* --- E7 结果回写（常务：指标、考核）--- */
     {
       id: 'gov.E7.a', phase: 7, roles: ['E'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '考核指标被上级质疑，要个说法',
       body: '上报的{subject}指标比上年增长明显，上级统计部门来函要求说明。{dept}的解释是口径调整，但你翻了下，调整前后的数差得有点多。',
@@ -403,7 +403,7 @@
     },
     {
       id: 'gov.E7.b', phase: 7, roles: ['E'], size: 1.0, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督查反馈了{subject}的问题，整改报告怎么写',
       body: '上级督查反馈{subject}存在三方面问题，要求一个月内报整改情况。实际情况是其中两条短期内改不完，第三条是督查组理解有偏差。',
@@ -421,7 +421,7 @@
     /* --- M3 决策拍板（正职：签发、总责）--- */
     {
       id: 'gov.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
-      source: 'own', decay: false,   /* 特大项目：签订即起一条四阶段项目链 */
+      source: 'own', urgency: 0, priority: 1, decay: 0,   /* 特大项目：签订即起一条四阶段项目链 */
       flags: { overreach: true, corrupt: false, frontline: false, chainStarter: true },
       title: '{amount}的项目，签还是不签',
       body: '{org}要在{place}投{amount}建{subject}，条件是政府先承诺配套的道路和用地。招商部门的意见是「先签下来再说」，财政和自然资源都说配套拿不出来。',
@@ -435,7 +435,7 @@
     },
     {
       id: 'gov.M3.b', phase: 3, roles: ['M'], size: 1.5, cluster: 'agri_water',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '这份文件签下去，程序上是缺的',
       body: '{dept}报来的{subject}事项，需要你签发。但按规定应当先经合法性审查，材料里没有这道手续。今天不签，{amount}的资金这个月就拨不出去。',
@@ -451,7 +451,7 @@
     /* --- M5 要素与资金（正职：举债、卖地、上项目）--- */
     {
       id: 'gov.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '差{amount}：举债、卖地，还是压支出',
       body: '年底缺口{amount}。三条路：一是通过平台公司举债，债务率要破线；二是出让{place}的一块地，地价正低，卖了吃亏；三是压减各部门支出，明年的活就别干了。',
@@ -465,7 +465,7 @@
     },
     {
       id: 'gov.M5.b', phase: 5, roles: ['M'], size: 2.0, cluster: 'urban',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{project}的用地指标从哪儿挤',
       body: '{project}列入省重点，需要{amount}的用地指标，本级的指标池早就分完了。省里说「先开工、指标后补」，但上一轮督察刚通报过未批先建。',
@@ -481,7 +481,7 @@
     /* --- M6 监督问责（正职：问责与保护）--- */
     {
       id: 'gov.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
-      source: 'own', decay: true,
+      source: 'own', urgency: 2, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}出了事故，问责名单上有三个人',
       body: '{place}的{subject}出了事故，调查组建议对三名干部问责，其中一位是刚提上来半年的{person}。名单要经你这一道。',
@@ -495,7 +495,7 @@
     },
     {
       id: 'gov.M6.b', phase: 6, roles: ['M'], size: 1.0, cluster: 'office_affairs',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '有人匿名举报{person}，材料转到你手上',
       body: '举报信说{person}在{subject}这件事上「打招呼」。信里没有具体证据，但提到了两处细节，看起来不是凭空编的。{person}是你一手带起来的。',
@@ -513,7 +513,7 @@
     /* --- P2 前置把关（主席：议方案、议干部）--- */
     {
       id: 'gov.P2.a', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '干部任用方案上会前，先到你这儿',
       body: '这次拟调整{dept}的{person}，提名材料写着「群众公认、实绩突出」。你听到的说法是，这个人选在单位内部争议不小。',
@@ -527,7 +527,7 @@
     },
     {
       id: 'gov.P2.b', phase: 2, roles: ['P'], size: 1.5, cluster: 'commerce_soe',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{amount}的方案上会前，方向得先定',
       body: '{subject}的方案已经改了三稿。政府那边希望你上会前给个方向，免得会上再推翻。但方案的核心是「先花钱还是先改革」，两边都不让步。',
@@ -543,7 +543,7 @@
     /* --- P3 决策拍板（主席：委员会常委会拍板）--- */
     {
       id: 'gov.P3.a', phase: 3, roles: ['P'], size: 2.0, cluster: 'transport',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '两个方案摆在委员会常委会上，票数差不多',
       body: '{subject}的两个方案都过了前置关，一个见效快要花{amount}，一个见效慢但省。会上意见分成两派，最后都要看你的态度。',
@@ -557,7 +557,7 @@
     },
     {
       id: 'gov.P3.b', phase: 3, roles: ['P'], size: 1.5, cluster: 'agri_water',
-      source: 'own', decay: true,
+      source: 'own', urgency: 2, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}的事要你定调，定错了要担责',
       body: '{place}的{subject}牵扯两类群众，一边要保生产、一边要保安全，两边都在等委员会常委会的态度。气象预报说{place}下个月进主汛期。',
@@ -573,7 +573,7 @@
     /* --- P6 监督问责（主席：巡察整改、监督）--- */
     {
       id: 'gov.P6.a', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '巡察反馈了{dept}的问题，整改责任压到谁头上',
       body: '巡察反馈{dept}存在{subject}问题，其中一条涉及前任负责人。整改报告要由现任牵头，现任说「有些事不是我任内的」。',
@@ -587,7 +587,7 @@
     },
     {
       id: 'gov.P6.b', phase: 6, roles: ['P'], size: 1.0, cluster: 'livelihood',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}的事群众反复告，问的是一把手',
       body: '{subject}的问题群众告了两年，答复一直在部门之间转。这次信直接寄到你这里，问的是「一把手到底知不知道」。',
@@ -604,7 +604,7 @@
 
     {
       id: 'gov.E2.d', phase: 2, roles: ['E'], size: 1.5, cluster: 'livelihood',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}的名单要过会，两家口径对不上',
       body: '{dept}把{subject}的补贴名单报上来了。财政核出来一批重复申报，比上报的少了一截；民政说删了这些人就要闹。两家都不肯先签字，明天上会必须定一个版本。',
@@ -618,7 +618,7 @@
     },
     {
       id: 'gov.E3.d', phase: 3, roles: ['E'], size: 1.5, cluster: 'urban',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '两条街同时报上来，钱只排得下一个',
       body: '一条是{place}的管网，一条是学校门口那段路。都写进了明年的盘子，可财力只够动一处。两个街道的人都来找过你，都说自己那条更急。',
@@ -632,7 +632,7 @@
     },
     {
       id: 'gov.E5.d', phase: 5, roles: ['E'], size: 2.0, cluster: 'agri_water',
-      source: 'own', decay: true,
+      source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '汛前查出三处隐患，限期整改',
       body: '{dept}在{place}查出三处堤段有问题，两处是去年就该修的。整改要钱要人，钱只能从应急口子里挪，挪了别处的计划就得往后放。汛期说来就来。',
@@ -646,7 +646,7 @@
     },
     {
       id: 'gov.E7.d', phase: 7, roles: ['E'], size: 1.0, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年终材料里，{subject}这组数不好看',
       body: '统计口径今年调过一次，按新口径这组数比去年低了一截。写材料的人问你怎么办：按新口径如实写，还是沿用能对上的旧口径。数字一上会就有人问。',
@@ -660,7 +660,7 @@
     },
     {
       id: 'gov.M5.d', phase: 5, roles: ['M'], size: 2.0, cluster: 'transport',
-      source: 'key', decay: false,
+      source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}这个盘子，交给谁做',
       body: '{dept}报了方案，总投资{amount}。另一家国企愿意接，条件是要连带把{place}一起开发。你手上没有第三份方案，开会前也没人给你算过两家的账。',
@@ -675,7 +675,7 @@
     },
     {
       id: 'gov.M6.d', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '{place}的人围到政府门口了',
       body: '来了二十几个人，说的是{subject}的补偿没到位。分管的还在外地，公安在边上等着你表态。人群里有人放话，今天见不到人就不走。',
@@ -689,7 +689,7 @@
     },
     {
       id: 'gov.P2.d', phase: 2, roles: ['P'], size: 1.0, cluster: 'justice',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一件要「依法强制」的事，上会前得问一句',
       body: '{dept}报来一个处置方案，写着依法强制推进。你问了一句有没有胜诉把握，没人答得上来。上会时间已经定了，通知也发了。',
@@ -703,7 +703,7 @@
     },
     {
       id: 'gov.P3.d', phase: 3, roles: ['P'], size: 2.0, cluster: 'commerce_soe',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}的盘子，会上有两种声音',
       body: '一边主张把{amount}一次投进去，抢时间；一边主张分期，先看一期效果。两边都拿出数据，听着都有道理。今天必须拍。',
@@ -717,7 +717,7 @@
     },
     {
       id: 'gov.P6.d', phase: 6, roles: ['P'], size: 1.5, cluster: 'statistics',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '考核报表出来了，{dept}排末位',
       body: '按这份报表{dept}排在最末。分管说数据有问题，是口径把新上的项目算进了基数。改数据要动上个月的报表，不改就要在会上点名。',

@@ -31,7 +31,7 @@
     /* --- C1 动议酝酿（科员：先把底摸清）--- */
     {
       id: 'health.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '基层诊疗量掉得厉害，主任让先摸个底',
       body: '上级要看基层诊疗占比，数一报上来比去年还低。主任让你去{place}几家卫生院看看：是人走了、设备坏了，还是病人直接跑城里去了。{days}内要个说法。',
@@ -47,7 +47,7 @@
     /* --- C4 审批执行（科员：许可窗口）--- */
     {
       id: 'health.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '小诊所来续许可证，消毒间还是老样子',
       body: '{person}来续诊所的执业许可，材料齐了，可现场一看，消毒间还堆着杂物，医疗废物桶也没盖。他说这条街就他一家能看，关了街坊没处去。',
@@ -63,7 +63,7 @@
     /* --- C7 结果回写（科员：项目台账对不上）--- */
     {
       id: 'health.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '基本公卫的台账，老人签字一半是代签',
       body: '年度考核要看随访记录，你翻{place}的台账，一半的老人签字笔迹一样。卫生院说村里老人不识字，是村医代签的。{days}内要报自查情况，签字的还是你。',
@@ -79,7 +79,7 @@
     /* --- D2 调研论证（分管：应急方案怎么定）--- */
     {
       id: 'health.D2.a', phase: 2, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '学校发热的多了，应急预案要不要升档',
       body: '{place}一所学校两天里发热的多了起来，校医说是流感。{dept}报了初筛，疾控说再观察一天。要不要现在启动应急响应，谁也不敢先拍，方案摆在你这。',
@@ -95,7 +95,7 @@
     /* --- D5 监督检查（分管：耗材账）--- */
     {
       id: 'health.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'supply',
-      source: 'cross', decay: true,
+      source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '医院耗材的进价和采购单对不上，差得不小',
       body: '审计把{org}的耗材账拉出来，几种常用耗材的入库价和采购单差了一截，供应商是{person}介绍进来的。院方说型号不同、价格有浮动。签字确认的权限在你手上。',
@@ -111,7 +111,7 @@
     /* --- M3 决策拍板（正职：新院区选址与规模）--- */
     {
       id: 'health.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
-      source: 'key', decay: true,
+      source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '新院区定在哪，两套方案吵了半年',
       body: '{place}要新建院区，投资{amount}。一套方案在老城边上，地便宜、离病人近，但扩不动；一套在新城，地大、能做增量，可十年内可能空着。两边都有人来说过。',
@@ -127,7 +127,7 @@
     /* --- M6 监督问责（正职：事故的处理口径）--- */
     {
       id: 'health.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '手术台上出了事，家属堵在院办门口',
       body: '{place}一家{org}的手术出了事故，家属堵在院办，要求给说法。院方说术前告知签过字，病历却有两页是事后补的。鉴定还没做，网上已经有帖子了。',
@@ -143,7 +143,7 @@
     /* --- P2 调研论证（委员会正职：信息发布口径）--- */
     {
       id: 'health.P2.a', phase: 2, roles: ['P'], size: 1.5, cluster: 'livelihood',
-      source: 'own', decay: true,
+      source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '网上传医院有传染病，发布口径定不下来',
       body: '一段视频在传，说{place}一家医院「封了一层楼」。实际情况是有几例散发病例，正在流调。宣传口问今天发不发、发多少，疾控说还在核，会上一圈人看着你。',

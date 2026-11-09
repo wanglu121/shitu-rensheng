@@ -30,7 +30,7 @@
     /* --- C1 动议酝酿（科员：先摸底，再回话）--- */
     {
       id: 'mca.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '低保名单要复核，上面要一份入户记录',
       body: '上级要抽查低保对象的实际情况，主任让你先跑一趟{place}。名单上有几户，家里什么状况、有没有车、有没有人出去打工，都得当面问清，{days}内要回话。',
@@ -46,7 +46,7 @@
     /* --- C4 审批执行（科员：窗口具体办结）--- */
     {
       id: 'mca.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '来补办结婚证的老两口，材料缺一份',
       body: '两位老人来补证，房产过户要用。当年的登记档案在{place}的老库里，一时翻不到；老人说都过了几十年，谁还记得那张纸。窗口后面还排着一串人。',
@@ -62,7 +62,7 @@
     /* --- C7 结果回写（科员：数字要能对上）--- */
     {
       id: 'mca.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '低保边缘户和救助件数对不上，报表要报',
       body: '季度台账要报，{place}报上来的低保边缘户数和临时救助件数对不上，问下去说是有一批件在系统里没走完流程。{days}内要报，主任让你说明白哪边是对的。',
@@ -78,7 +78,7 @@
     /* --- D4 审批执行（分管：准入与条件）--- */
     {
       id: 'mca.D4.a', phase: 4, roles: ['D'], size: 1.0, cluster: 'urban',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '养老机构的备案材料压着，床位已经住满了',
       body: '一家{org}办的养老院来备案，消防手续差一项，可院里已经住了不少老人，家属天天打电话来问。负责人说手续正在补、停不得；执法人员说没备案就不能营业。',
@@ -94,7 +94,7 @@
     /* --- D6 监督问责（分管：群众举报）--- */
     {
       id: 'mca.D6.a', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '有人举报低保户家里买了车，村里都知道了',
       body: '举报信转到局里，说{place}一户低保对象家里有车、儿子在城里开店。核查的同志回来说车是亲戚的，可邻居的说法不一样。{days}内要回话，村里人都在看这事怎么办。',
@@ -110,7 +110,7 @@
     /* --- M3 决策拍板（正职：定方向、不替街道定人）--- */
     {
       id: 'mca.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
-      source: 'key', decay: true,
+      source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社区换届的候选人名单，两个街道报的不一样',
       body: '换届在即，{place}两个社区报上来的候选人有争议：一个是干了多年的老主任、群众熟，一个是上面看好的年轻人。组织口把两种意见都摆给你了，会上等你开口。',
@@ -126,7 +126,7 @@
     /* --- M5 要素与资金配置（正职：款物怎么分）--- */
     {
       id: 'mca.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'livelihood',
-      source: 'key', decay: false,
+      source: 'key', urgency: 0, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '一笔捐赠款物怎么分，几家都打了招呼',
       body: '慈善会转来一批捐赠款物，折{amount}，指定用于困难群体。名单还没定，{person}就打来电话，说某个{place}的养老院条件差、能不能多给点。分配方案还在你桌上。',
@@ -142,7 +142,7 @@
     /* --- E5 要素与资金配置（常务：跨部门兜底）--- */
     {
       id: 'mca.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'livelihood',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '救助站要腾地方，几个部门都不愿接',
       body: '寒潮要来，救助站的床位不够，得临时借用{place}一处闲置用房。房产权属在{dept}，改造的钱谁出、取暖设备谁配，几家在会上都往后退。街道说人已经到门口了。',

@@ -30,7 +30,7 @@
     /* --- C1 动议酝酿（科员：先摸线索）--- */
     {
       id: 'hrss.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '年前欠薪线索下来了，要逐条核',
       body: '上级转来一批欠薪线索，{place}一家{org}被点名。主任让你先去摸底：还有多少人在等工资、老板还在不在、账上有没有钱。核不清楚后面就不好办，{days}内回话。',
@@ -46,7 +46,7 @@
     /* --- C4 审批执行（科员：窗口受理）--- */
     {
       id: 'hrss.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '工伤认定材料不全，家属在窗口哭',
       body: '来申请工伤的是{person}的家属，说人在{place}的工地上摔了，老板只垫了医药费就不管了。材料里缺一份劳动关系证明，可他们连合同都没签。窗口外还排着人。',
@@ -62,7 +62,7 @@
     /* --- C7 结果回写（科员：数据要能对账）--- */
     {
       id: 'hrss.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '就业数据报上去，增速和税务的差太多',
       body: '月度就业报表报上去被退回，说新增就业的增速和{dept}的参保数据对不上。你翻了下，是几家{org}的用工备案报到别的月份去了。{days}内要重报，还得附说明。',
@@ -78,7 +78,7 @@
     /* --- D4 审批执行（分管：两个件都压在你这里）--- */
     {
       id: 'hrss.D4.a', phase: 4, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '企业一边报裁员，一边申请稳岗返还',
       body: '一家{org}递了裁员方案，说要裁掉一条线；同时又来申请稳岗返还，说能不裁就不裁。两个件一个减人、一个保人，都压在你这里。工会已经打电话来问过两回。',
@@ -94,7 +94,7 @@
     /* --- D6 监督问责（分管：现场处置）--- */
     {
       id: 'hrss.D6.a', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '工地门口聚了讨薪的，包工头联系不上',
       body: '{place}的{org}停工，一批工人聚在门口，包工头电话打不通。总包说钱已经付给分包，分包说没收到。公安在维持秩序，街道问我们什么时候能到人。',
@@ -110,7 +110,7 @@
     /* --- M3 决策拍板（正职：社保基金的账怎么过）--- */
     {
       id: 'hrss.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'livelihood',
-      source: 'key', decay: true,
+      source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社保基金的账对不上，补还是压拿不定',
       body: '基金当期收支差{amount}，一边是企业喊减负、一边是退休的等着发钱。财政说只能先垫一部分，{dept}说要提高缴费基数。几套方案都报上来，等你拍板。',
@@ -126,7 +126,7 @@
     /* --- M6 监督问责（正职：处理意见谁来签）--- */
     {
       id: 'hrss.M6.a', phase: 6, roles: ['M'], size: 1.0, cluster: 'statistics',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '人走了还在领养老金，稽核查出一串',
       body: '比对发现{place}有几位老人去世后待遇还在发，钱被家属领走了。追缴的钱不多，但涉及社保所经办的人和村里开的证明。局里要一份处理意见，签字的还是你。',
@@ -142,7 +142,7 @@
     /* --- E5 要素与资金配置（常务：补助资金怎么分）--- */
     {
       id: 'hrss.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'livelihood',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '就业补助资金分给几家培训机构，谁也不服',
       body: '今年的培训任务分到几家机构，钱按人头补。有的说自己招得到人、有的说自己设备好，还有一家是{person}打过招呼的。名单要在{days}内定下来报财政。',

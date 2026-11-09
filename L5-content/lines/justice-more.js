@@ -19,7 +19,7 @@
     /* --- C1 动议酝酿（科员：矫正底数核对）--- */
     {
       id: 'justice.C1.c', line: 'justice', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 2, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '矫正底册要与人口信息核对，有人两年没来报到',
       body: '上级要求把在册社区矫正人员与人口信息库逐一核对。{place}的报到记录里，有个人两年没露面，档案却标着「正常」。科里让你{days}内把底数核清，漏管的事先别声张。',
@@ -35,7 +35,7 @@
     /* --- C4 审批执行（科员：法律援助受理）--- */
     {
       id: 'justice.C4.b', line: 'justice', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', decay: true, scope: 'internal',
+      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '工伤农民工求法律援助，证明材料凑不齐',
       body: '一个在{place}工地摔伤的老人来申请法律援助，没合同，工资是包工头微信转的，时效只剩{days}。法援中心按规矩要经济困难证明加劳动关系证据，他两样都凑不齐。他儿子说办不了就去网上问。',
@@ -51,7 +51,7 @@
     /* --- C7 结果回写（科员：普法验收台账）--- */
     {
       id: 'justice.C7.b', line: 'justice', phase: 7, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '普法考试参考率全是百分之百，卷子却没拆封',
       body: '年度普法依法治理验收前汇总，各乡镇报的参考率清一色百分之百。抽查发现{place}的试卷根本没拆封。验收{days}后要现场查台账，报表上那栏还空着。',
@@ -67,7 +67,7 @@
     /* --- D1 动议酝酿（分管副职：矛盾纠纷联合调解）--- */
     {
       id: 'justice.D1.a', line: 'justice', phase: 1, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', decay: true, scope: 'external',
+      source: 'people', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '地界纠纷动了手，三家人扬言要见血',
       body: '{place}三户因排水沟地界动了手，两家住院。派出所按治安案子办，村里担心民转刑。当事人放话：处理不公就往上闹。{days}内要定由谁牵头、怎么调。',
@@ -83,7 +83,7 @@
     /* --- E3 协调推进（常务副职：交付衔接）--- */
     {
       id: 'justice.E3.a', line: 'justice', phase: 3, roles: ['E'], size: 1.0, cluster: 'justice',
-      source: 'cross', decay: true, scope: 'external',
+      source: 'cross', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '判了缓刑的人，交付手续半年没走到司法局',
       body: '{place}一名被判缓刑的人，判决书下来{days}了，交付执行手续没到司法局，人没人管。法院说法警送了、邮寄无回执，决定书签名那栏是空的。',
@@ -99,7 +99,7 @@
     /* --- D5 要素与资金配置（分管副职：公证收费规范）--- */
     {
       id: 'justice.D5.a', line: 'justice', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'bureau', urgency: 0, priority: 2, decay: 0, scope: 'external',
       flags: {},
       title: '同一样公证，两家公证处收的钱差一倍',
       body: '专项整治前摸底：同一类公证事项，{person}所在的公证处按指导价收，另一处翻倍还加收「加急费」。投诉攒了几件，两家都说不算违规。上级要{days}内报整治情况，方案等你定口径。',

@@ -15,7 +15,7 @@
     /* --- 干部任用链 · 部门先行研究（组织部考察）--- */
     {
       id: 'lk.cmn1', line: 'link', phase: 1, roles: ['C'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '干部考察材料，写还是不写那笔账',
       body: '委员会常委会近期要动一批干部，部里让你对{person}同志做考察。谈话里有人提到他任{dept}主官时那笔{money}的往来款一直没说明白。考察材料只写测评票数，还是把这一条如实写进去——写进去，这批任免就得缓。',
@@ -37,7 +37,7 @@
     /* --- 干部任用链 · 会议表决（常委）--- */
     {
       id: 'lk.cmn2', line: 'link', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '酝酿名单上那个有争议的人',
       body: '常委会酝酿干部任免，名单第三人是书记动议的，可组织部的考察材料里附了{dept}那笔{money}往来款待说明。议长末位表态，前面几位常委已经点了头。一人一票，你的票怎么投、话怎么说。',
@@ -59,7 +59,7 @@
     /* --- 政法协调链 · 部门先行研究（政法委协调督办）--- */
     {
       id: 'lk.cmn3', line: 'link', phase: 2, roles: ['D'], size: 1.5, cluster: 'justice',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 2, priority: 1, decay: 2,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '跨县涉黑案的协调会，定调还是定程序',
       body: '两县交界的涉黑案，公安报捕、检察院认为证据有瑕疵、法院还没影，舆情却先起来了。政法委员会前让你召集三机关碰头。会上有人提议"统一认识、限期起诉"，可办案是三家各自的法定职责。',
@@ -81,7 +81,7 @@
     /* --- 重大事项决定监督链 · 依法办理（政府正职报告）--- */
     {
       id: 'lk.cmn4', line: 'link', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '园区方案是先报民大还是先开工',
       body: '{place}化工园区扩建方案常务会已过，涉及移民安置和{money}的投入，属重大事项。企业催着{days}个工作日内开工，民大的例会却在半个月后。有同志说：先干起来，报告补个程序就行。',

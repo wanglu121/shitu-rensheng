@@ -16,7 +16,7 @@
     /* --- C1 动议酝酿：先摸个底、先拟个单子 --- */
     {
       id: 'gov.C1.e', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '下月领导调研的行程，让先拟一条线',
       body: '{dept}要来镇里看{subject}，两个小时，看两个点。书记的意思是要拿得出手，可真正做得扎实的那个点在边上，路窄，大车进不去。你把三个备选点写成一页纸，谁都没说清该定哪个。',
@@ -30,7 +30,7 @@
     },
     {
       id: 'gov.C1.f', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', decay: false, scope: 'internal',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '第五次来的那份材料，报不报上去',
       body: '{person}第五次来反映{subject}的事，这回的材料写了三页。按规定单件只登记不呈报，可他在门口留了一句「再没人管我就往上走」。科里没人愿意拿这个主意。',
@@ -44,7 +44,7 @@
     },
     {
       id: 'gov.C1.g', phase: 1, roles: ['C'], size: 1.0, cluster: 'urban',
-      source: 'cross', decay: false, scope: 'external',
+      source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '例会要不要把{subject}排进议程',
       body: '下周例会的议题单在你手上。{dept}报了一条{subject}，材料只有半页，说得含糊；另有两家也在等位置。排上去怕议不出结果，不排又怕他们说政府办不重视。',
@@ -60,7 +60,7 @@
     /* --- C4 审批执行：会签、盖章、档案、转办 --- */
     {
       id: 'gov.C4.f', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'cross', decay: true, scope: 'internal',
+      source: 'cross', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '这份{subject}的文在{dept}压了{days}，会签还没回来',
       body: '会签五家签了四家，{dept}那栏空着。打电话过去，说领导出差，回来再签。可文件上写着{days}内印发，过期就得从头再走一遍流程。',
@@ -74,7 +74,7 @@
     },
     {
       id: 'gov.C4.g', phase: 4, roles: ['C'], size: 0.5, cluster: 'archive',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '{subject}的老卷宗，借还是不借',
       body: '{person}来调去年的{subject}卷宗，要复印两份带走。档案室的老同志按规定只让在室内看，人坐在接待室不走，说别的单位都给复印。',
@@ -88,7 +88,7 @@
     },
     {
       id: 'gov.C4.h', phase: 4, roles: ['C'], size: 1.0, cluster: 'urban',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '{place}被督查通报点了名，{dept}要核销',
       body: '市里督查通报里有一条{place}的{subject}，{dept}说通报用的照片是半年前的，情况早改了，让出一份说明把这条核掉。通报已经发到各县。',
@@ -102,7 +102,7 @@
     },
     {
       id: 'gov.C4.i', phase: 4, roles: ['C'], size: 1.0, cluster: 'livelihood',
-      source: 'people', decay: true, scope: 'external',
+      source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '转给{dept}的来电，三天了没人接',
       body: '一件{subject}的来电转给{dept}，系统显示「已签收」，人却没动。来电的{person}今天又打来问，说再没人管就去网上发帖。平台那边催你回访。',
@@ -118,7 +118,7 @@
     /* --- C5 要素与资金配置：报账、维修、采购、付款 --- */
     {
       id: 'gov.C5.f', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '接待的{amount}，发票开的是「办公用品」',
       body: '上个月{dept}来人的两顿饭，{amount}，餐馆只能开「办公用品」的票。经办的人把票递给你，说历来都这么报，财务那边也认。',
@@ -132,7 +132,7 @@
     },
     {
       id: 'gov.C5.g', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: true, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '值班室的空调坏了，修一次要{amount}',
       body: '值班室空调不制冷，报修报价{amount}，走流程要三家比价、签合同，最快半个月。这半个月值班的人得在屋里坐到天亮。',
@@ -146,7 +146,7 @@
     },
     {
       id: 'gov.C5.h', phase: 5, roles: ['C'], size: 1.0, cluster: 'supply',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{subject}的采购清单，比预算多出{amount}',
       body: '{dept}报的清单里，{subject}这一项比年初预算多出{amount}，理由是「规格提高了」。清单后天报市里，改回原规格就得重新走一遍论证。',
@@ -160,7 +160,7 @@
     },
     {
       id: 'gov.C5.i', phase: 5, roles: ['C'], size: 1.0, cluster: 'culture',
-      source: 'cross', decay: false, scope: 'external',
+      source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '活动的{amount}，承办方要先把七成付了',
       body: '{org}承办{subject}的活动，合同写的是验收后付款。对方说垫不起，要求先付七成{amount}，不然就撤场。活动就在下周六。',
@@ -176,7 +176,7 @@
     /* --- C7 结果回写：台账、记录、信息报送 --- */
     {
       id: 'gov.C7.f', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'own', decay: true, scope: 'internal',
+      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '{dept}的{subject}月报还没交',
       body: '月度汇总今晚十二点截止，{dept}的表还是空的。打电话过去，说统计的人请假了，明天补。可系统一过点就锁，补不进去。',
@@ -190,7 +190,7 @@
     },
     {
       id: 'gov.C7.g', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '{subject}那几次会的记录本不见了',
       body: '整理档案时发现，{subject}那几次会的记录本不在柜子里。问了一圈，有人说借去抄过，抄完不知道放哪了。检查组要看原始记录。',
@@ -204,7 +204,7 @@
     },
     {
       id: 'gov.C7.h', phase: 7, roles: ['C'], size: 1.0, cluster: 'culture',
-      source: 'own', decay: false, scope: 'external',
+      source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '{place}的信息报送连续两个月零采用',
       body: '每月通报信息采用数，{place}连续两个月一条没被采用，排名倒数第三。{refplace}上个月就因为同样的问题被约谈过。主任把通报拍在你桌上，让你想办法。可{dept}都说没什么可报的。',
@@ -222,7 +222,7 @@
     /* --- D1 动议酝酿：要不要立这个架子 --- */
     {
       id: 'gov.D1.d', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '督查督办要不要单设一个专班',
       body: '督查的活现在散在三个人手里，谁都是兼着。{dept}提议抽两个人单设专班，可这两个人手上都有别的摊子，抽出来就要得罪人。',
@@ -236,7 +236,7 @@
     },
     {
       id: 'gov.D1.e', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
-      source: 'own', decay: false, scope: 'external',
+      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'external',
       flags: {},
       title: '{place}的{subject}，要不要立专项整治',
       body: '{dept}报上来{place}的{subject}问题，说群众反映集中，建议搞三个月专项整治，要人、要钱、要发文。你看下来，问题确实有，但一多半是隔壁两个部门的事。',
@@ -252,7 +252,7 @@
     /* --- D2 前置把关：上会前看一眼 --- */
     {
       id: 'gov.D2.d', phase: 2, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '上会材料里{amount}那笔没有依据',
       body: '{dept}报的{subject}方案里有一笔{amount}，写着「其他费用」，没有明细。明早要上会，经办人说先过，回头补。',
@@ -266,7 +266,7 @@
     },
     {
       id: 'gov.D2.e', phase: 2, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'cross', decay: false, scope: 'external',
+      source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { corrupt: true },
       title: '{org}的评审名单由你拟',
       body: '{org}报{subject}的方案要上会评审，专家名单由你拟。前天{org}的人来汇报，走的时候在桌上留了个信封，说一点心意，请多关照。',
@@ -282,7 +282,7 @@
     /* --- D4 审批执行：签还是不签 --- */
     {
       id: 'gov.D4.d', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '科长的请示跳过了主任，直接放你桌上',
       body: '一份{subject}的请示，{dept}的科长说急，直接放你桌上让你签。按规矩该先经主任核，可主任今天不在，对方说等不起。',
@@ -296,7 +296,7 @@
     },
     {
       id: 'gov.D4.e', phase: 4, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', decay: true, scope: 'external',
+      source: 'people', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true },
       title: '{place}报的验收，你只看到一摞照片',
       body: '{place}报{subject}完工验收，材料是一摞照片和一张签字表，没有监理报告。乡镇说人少事多，都这么办。这笔{amount}的尾款要你签字才能拨。',
@@ -312,7 +312,7 @@
     /* --- D5 要素与资金配置：钱怎么分 --- */
     {
       id: 'gov.D5.d', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '加班餐补这个月超了{amount}',
       body: '这个月事多，加班餐补报上来{amount}，超了年初定的额度。{dept}的人说都是真吃的，票据齐全，就是没提前报计划。',
@@ -326,7 +326,7 @@
     },
     {
       id: 'gov.D5.e', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'bureau', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: true },
       title: '现场会要放在{place}开，会务费没着落',
       body: '市里定在{place}开{subject}现场会，来一百多人。{dept}测算下来会场、住宿、材料、用车要{amount}，这笔钱年初没编，财政说谁承办谁想办法。',
@@ -342,7 +342,7 @@
     /* --- D6 结果回写：结论怎么下 --- */
     {
       id: 'gov.D6.d', phase: 6, roles: ['D'], size: 0.5, cluster: 'statistics',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '{dept}的自评表十项全填优秀',
       body: '各科室交上来的年终自评，{dept}十项全填「优秀」，附的材料只有两页。考核组下周来，照这么报上去，别的科室肯定有意见。',
@@ -356,7 +356,7 @@
     },
     {
       id: 'gov.D6.e', phase: 6, roles: ['D'], size: 1.0, cluster: 'urban',
-      source: 'own', decay: false, scope: 'external',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { corrupt: true },
       title: '{org}的验收结论等你签字',
       body: '{org}的{subject}项目要出验收结论，现场看下来有两处不达标。企业的人昨天来办公室坐了很久，说整改就得停工，损失太大，希望通融一下。',

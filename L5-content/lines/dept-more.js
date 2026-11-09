@@ -18,7 +18,7 @@
     /* --- C1 动议酝酿（科员/副科：摸底、汇数、起草）--- */
     {
       id: 'dept.C1.c', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '办公室催本部门年度工作要点的初稿',
       body: '往年这份要点都是抄上级文件，今年主任说要写点自己的东西。他把去年要点和今年的上级文件一起丢给你，说{days}内出一稿，别写成决心书。',
@@ -34,7 +34,7 @@
     /* --- C4 审批执行（科员：具体办结）--- */
     {
       id: 'dept.C4.c', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一项常规审批在系统里卡了半个月，办事人找上门',
       body: '流程停在前一个环节，系统里只显示「待审」。办事人来了三趟，说再办不下来就要误了投标。你去问，前一个环节的人说材料没转过来，转材料的人说早就转了。 上面给的期限是{days}内报回。',
@@ -50,7 +50,7 @@
     /* --- C5 要素与资金配置（科员/副科：钱和物从手上过）--- */
     {
       id: 'dept.C5.c', phase: 5, roles: ['C', 'D'], size: 1, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一笔{amount}的报销单缺了两张凭证',
       body: '是上个月下乡的差旅，住宿票和一张车票都找不到了。经办人说当时急着回来，票据后来丢了。财务那边说没凭证过不了账，让他自己想办法。',
@@ -66,7 +66,7 @@
     /* --- C7 复盘问责（科员/副科：写材料、被问话）--- */
     {
       id: 'dept.C7.c', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '领导要一份近期工作小结，明天开会要用',
       body: '不是年度总结，就是这三个月干了什么、还差什么。主任说别光写成绩，问题也要写，但要写得下去。手头只有零散的台账和几条批示。 上面给的期限是{days}内报回。',
@@ -82,7 +82,7 @@
     /* --- D1 动议酝酿（副科：拿方案、提意见）--- */
     {
       id: 'dept.D1.c', phase: 2, roles: ['D', 'E'], size: 1, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级下发一个新文件，分管让你提本部门的落实意见',
       body: '文件写得很宽，落到本部门能干的其实就那么几条。分管要的是「我们准备怎么办」，不是「文件很重要」。他提醒：别把别人的活揽进来。 上面给的期限是{days}内报回。',
@@ -98,7 +98,7 @@
     /* --- D2 协商协同（副科：对外对接）--- */
     {
       id: 'dept.D2.c', phase: 2, roles: ['D'], size: 1, cluster: 'statistics',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '外单位要一份数据，口径跟本部门对不上',
       body: '对方按他们的口径要数，我们按自己的口径报数，两边差了三成。对方说先按他们的报，回头再核；你这边知道，一旦报出去，后面就按这个数走了。 上面给的期限是{days}内报回。',
@@ -114,7 +114,7 @@
     /* --- D4 审批执行（副科：把关）--- */
     {
       id: 'dept.D4.c', phase: 4, roles: ['D'], size: 1, cluster: 'justice',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一项沿用多年的做法，新规定出来后被否了',
       body: '这个做法在本部门用了七八年，一直没人说什么。新规明确不许，但改成按新规办，办件时间要翻倍，办事群众肯定有意见。窗口那边问：先按老办法过渡行不行。 上面给的期限是{days}内报回。',
@@ -130,7 +130,7 @@
     /* --- D5 要素与资金配置（副科/正科：预算、采购）--- */
     {
       id: 'dept.D5.c', phase: 5, roles: ['D', 'E'], size: 1, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度预算执行偏慢，财政那边来催进度',
       body: '到三季度，本部门项目支出才走了四成。财政说年底要考核执行率，让加快；可几个项目还在等验收，提前付款不合规。分管让你拿个办法。 上面给的期限是{days}内报回。',
@@ -146,7 +146,7 @@
     /* --- D6 复盘问责（副科：整改、被点名）--- */
     {
       id: 'dept.D6.c', phase: 6, roles: ['D'], size: 1, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度考核材料要报，一项老问题又被点了名',
       body: '这个问题去年整改过一轮，今年督查又发现了同样的情况。材料里写「已整改」显然过不去，写「正在整改」又要被追问时间表。 上面给的期限是{days}内报回。',
@@ -162,7 +162,7 @@
     /* --- E2 动议酝酿（正科：接任务、定方向）--- */
     {
       id: 'dept.E2.c', phase: 3, roles: ['E', 'M'], size: 1, cluster: 'livelihood',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级部署一项专项行动，明确要本部门牵头',
       body: '行动涉及五个部门，本部门牵头但不掌握别人的资源。别的部门态度客气，话里意思是「你们定，我们配合」。分管问你：这个头怎么牵。 上面给的期限是{days}内报回。',
@@ -178,7 +178,7 @@
     /* --- E3 协商协同（正科：联合行动）--- */
     {
       id: 'dept.E3.c', phase: 3, roles: ['E'], size: 1, cluster: 'urban',
-      source: 'cross', decay: true,
+      source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一项联合整治启动，边界上的事谁也不认',
       body: '整治范围跨了两个辖区，交界那一段谁也不愿意先动，说不是自己的责任区。群众已经把问题反映了两次。再拖下去，整治验收过不了。 上面给的期限是{days}内报回。',
@@ -194,7 +194,7 @@
     /* --- E5 要素与资金配置（正科：资源分配）--- */
     {
       id: 'dept.E5.c', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一项服务要外包，几家都来打招呼',
       body: '外包金额不大，但后面年年有。来的几家资质都够，报价差得不多，其中一家是熟人介绍，另一家干过类似项目。分管说程序要合规，别的没多说。 上面给的期限是{days}内报回。',
@@ -210,7 +210,7 @@
     /* --- E7 复盘问责（正科：总结、问责）--- */
     {
       id: 'dept.E7.c', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级要一份可复制的经验材料，本部门其实没做出什么',
       body: '工作按部就班完成了，但要说「经验」，实在拿不出成套的做法。上级催得紧，说别的部门都报了，就剩你们。写虚了，现场会一开就露底。 上面给的期限是{days}内报回。',
@@ -226,7 +226,7 @@
     /* --- M3 协商协同（正科/副处：对上对外的会）--- */
     {
       id: 'dept.M3.c', phase: 3, roles: ['M', 'P'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '人大代表建议交办下来，办起来要动别人的利益',
       body: '建议本身合理，但落实要调整现有分配，牵涉到另一个部门的存量。对方明确说「原则上支持」，具体到数字就不松口。答复期限在下个月。 上面给的期限是{days}内报回。',
@@ -242,7 +242,7 @@
     /* --- M5 要素与资金配置（正科/副处：定人定钱）--- */
     {
       id: 'dept.M5.c', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '关键岗位的人要被借调走，一时没人顶',
       body: '借调是上级要的，推不掉。这个岗位手上的事只有他熟，台账、系统权限、对外联系都在他一个人身上。他一走，下个月的报表就没人报。 上面给的期限是{days}内报回。',
@@ -258,7 +258,7 @@
     /* --- M6 复盘问责（正科/副处：追责到人）--- */
     {
       id: 'dept.M6.c', phase: 6, roles: ['M', 'P'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 2, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一项工作出了纰漏，上面要追责，追到哪一层没人说清',
       body: '纰漏是经办环节出的，但流程本身也有漏洞，定流程的是上一任。现在要报处理意见，重了下面不服，轻了上面不认。 上面给的期限是{days}内报回。',
@@ -274,7 +274,7 @@
     /* --- P2 动议酝酿（副处/正处：定盘子）--- */
     {
       id: 'dept.P2.c', phase: 2, roles: ['P'], size: 2, cluster: 'livelihood',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一项民生实事要报项目，报多了完不成，报少了不好看',
       body: '上级要各条线报明年的实事项目，数量、投资、完成时限都要写死。报得实，考核好看但亮点不足；报得大，年底完不成要说明。 上面给的期限是{days}内报回。',
@@ -290,7 +290,7 @@
     /* --- P3 协商协同（副处/正处：跨部门博弈）--- */
     {
       id: 'dept.P3.c', phase: 3, roles: ['P'], size: 2, cluster: 'urban',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一项跨部门机制要签文件，对方把责任条款改软了',
       body: '会签稿回来，对方把「应当」改成了「可」，把「按时」改成了「及时」，还删了一条联合督办。签了，出了事就没人担；不签，这事推不动。 上面给的期限是{days}内报回。',
@@ -306,7 +306,7 @@
     /* --- P6 复盘问责（副处/正处：兜底、担责）--- */
     {
       id: 'dept.P6.c', phase: 6, roles: ['P', 'M'], size: 2, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度考核排名靠后，上级要本部门说明原因',
       body: '排名是按一套指标算的，其中两项本部门先天吃亏：一项是基数，一项是历史欠账。真按指标解释，等于承认工作不行；强调客观，又像推责任。 上面给的期限是{days}内报回。',

@@ -17,7 +17,7 @@
     {
       id: 'mem.C1.e', line: 'mem', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'agri_water',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '救助名单上，有个人去年冬天就没了',
       body: '冬春救助资金要打卡发放，你核对{place}上报的名单，发现两个去年已过世的人还挂着，另一户一户主在外省打工常年不在。村里解释说名额是按去年底的花名册报的。资金{days}内必须发放到位，退回去重报来不及。',
@@ -34,7 +34,7 @@
     {
       id: 'mem.C5.f', line: 'mem', phase: 5, roles: ['C'], size: 0.5,
       cluster: 'urban',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 0, decay: 2, scope: 'internal',
       flags: {},
       title: '避难场所的铁柜子，锁上锈了垫子长了霉',
       body: '省里暗访前抽查应急避难场所，你在{place}小学的避难仓库清点：折叠床缺一批，饮用水过了保质期两年，应急照明一半按不亮，照片随手一拍就是证据。暗访组{days}后就到。主任让你先把「问题清单」自己消化，别往上递。',
@@ -51,7 +51,7 @@
     {
       id: 'mem.C7.g', line: 'mem', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'agri_water',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 2, priority: 0, decay: 2, scope: 'internal',
       flags: {},
       title: '倒损房报了三百间，卫星图上看不出几处',
       body: '台风过境报灾情，{place}把倒损房屋数往上报了三百多间，争取补助好开口。你把卫星图斑和各村照片摆一起对，明显倒塌的对不上号，不少只是瓦片被掀了。市里{days}内要初报数，核数这栏填你的名字。',
@@ -68,7 +68,7 @@
     {
       id: 'mem.D2.h', line: 'mem', phase: 2, roles: ['D'], size: 1.0,
       cluster: 'urban',
-      source: 'people', decay: false, scope: 'internal',
+      source: 'people', urgency: 0, priority: 2, decay: 2, scope: 'internal',
       flags: {},
       title: '加油站的油罐，跟新楼盘只隔一道墙',
       body: '{place}新楼盘交付在即，验收时发现跟隔壁加油站的安全距离不够，加油站的证是多年前发的，楼盘的规划是这几年批的。两边都有手续，谁都不挪。业主在群里问住进去会不会炸，{dept}让你牵头拿处置意见。',
@@ -85,7 +85,7 @@
     {
       id: 'mem.D5.i', line: 'mem', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 2, priority: 1, decay: 2, scope: 'internal',
       flags: {},
       title: '编织袋一扯就破，供应商是招标公司推荐的',
       body: '汛前采购验收，你抽的编织袋泡水半小时就烂，抽水泵两台点不着火。供应商报价比市场低{money}，是招标代理推荐的，经办人说手续齐全、报告合格。可汛期只剩{days}，换供应商重招根本来不及。',
@@ -102,7 +102,7 @@
     {
       id: 'mem.E2.j', line: 'mem', phase: 2, roles: ['E'], size: 1.0,
       cluster: 'agri_water',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 2, priority: 1, decay: 2, scope: 'internal',
       flags: {},
       title: '槽罐车侧翻在河边，下游水厂的进水口开着',
       body: '一辆运醇类溶剂的槽罐车在{place}外侧翻，罐体裂了缝，少量渗漏进了沟渠，沟渠连着河。下游县城水厂的进水口就在河边上，县里要求{days}内给处置结论。生态环境说归交通和应急管，交通说危化品泄漏归应急牵头，两辆车都还在路上。水厂那边等你一句话。',

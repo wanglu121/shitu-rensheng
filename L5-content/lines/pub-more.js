@@ -9,7 +9,7 @@
   ST.content.addTemplates([
 {
       id: 'pub.C1.c', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '夜间最低在岗人数要报，今晚就要',
       body: '上级下来摸底，要求各单位报一组「夜间最少在岗人数」。各所（分局）都说自己人不够，报少了怕显得不重视，报多了又怕以后就按这个数下指标、查在岗。 这件事的办理时限是{days}。',
@@ -23,7 +23,7 @@
     },
     {
       id: 'pub.C1.d', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '执法记录仪要不要写进明年的项目盘子',
       body: '队里三十多台执法记录仪，电池撑不到一个班，有两台录到一半就黑屏。年底报项目库，写进去怕列上了也没钱，不写明年还是这些机器。',
@@ -37,7 +37,7 @@
     },
     {
       id: 'pub.C1.e', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'people', decay: false, scope: 'external',
+      source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{place}那条街的乱点，要不要报成明年的整治项目',
       body: '{place}的{subject}问题，派出所一年出警几十趟，抓了放、放了抓。街道说要报个明年的整治项目，要人给钱；也有人说年年报、年年整，整完还是这样。',
@@ -53,7 +53,7 @@
     /* --- C4 审批执行 --- */
     {
       id: 'pub.C4.c', phase: 4, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'own', decay: true, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '行政案卷明天送评查，缺一份告知笔录',
       body: '一起{subject}的治安案件，处罚决定书、送达回证都在，就是当初的告知笔录没让当事人签。当事人已经回外县了，电话里说「你们自己看着办」。',
@@ -67,7 +67,7 @@
     },
     {
       id: 'pub.C4.d', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: true, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '执法记录仪的视频，硬盘满了导不进去',
       body: '队里的视频都存在一台旧电脑上，现在提示空间不足，新的导不进去。按规定要存满{days}，这台机器连一周的都装不下。谁也不敢删，删了万一有案子要调就说不清。',
@@ -81,7 +81,7 @@
     },
     {
       id: 'pub.C4.e', phase: 4, roles: ['C'], size: 1.0, cluster: 'justice',
-      source: 'own', decay: true, scope: 'external',
+      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '人要不要送所，医院证明上写着「建议进一步检查」',
       body: '一起{subject}的行政拘留，手续都齐了，就差送所。拘留所先看了材料，说这份诊断证明是两天前开的，人现在还在办案区等着，家属在门外。',
@@ -95,7 +95,7 @@
     },
     {
       id: 'pub.C4.f', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', decay: false, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '{person}来办暂住登记，材料少一样',
       body: '{person}在城里干了三年活，来办暂住登记，租房合同是手写的，房东电话打不通。窗口后头排着二十来号人，对方说厂里明天就要这个证明，没有进不了门。',
@@ -111,7 +111,7 @@
     /* --- C5 要素与资金配置 --- */
     {
       id: 'pub.C5.c', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '协辅警的冬装到了，采购手续还没走完',
       body: '{amount}的协辅警冬装，厂家说货已经在路上，让先签收。采购单子还在走流程，签收单上没有验收人，财务说这样入不了账，货又没地方放。',
@@ -125,7 +125,7 @@
     },
     {
       id: 'pub.C5.d', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '值班室的空调坏了，修一下要{amount}',
       body: '值班室那台空调不制冷，值夜班的人都在走廊里坐着。修理报价{amount}，后勤说这笔得走维修基金，最快下个月。有人说先从值班费里垫上。',
@@ -139,7 +139,7 @@
     },
     {
       id: 'pub.C5.e', phase: 5, roles: ['C'], size: 1.0, cluster: 'justice',
-      source: 'own', decay: true, scope: 'external',
+      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: true },
       title: '扣押的车停在停车场，停车费已经{amount}',
       body: '一起{subject}的案子，扣押的三辆车停在指定停车场，{amount}的停车费没人认。停车场催了两回，说再不结就不让提车，案子的处理还没下来。',
@@ -153,7 +153,7 @@
     },
     {
       id: 'pub.C5.f', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
-      source: 'own', decay: false, scope: 'external',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '办案的{amount}报销单，票和事对不上',
       body: '{dept}报来{amount}的办案支出，有几张油票的日期在出差单之前，还有两顿饭没有陪同人员。经办人说都是当时急，票是后来凑的。',
@@ -169,7 +169,7 @@
     /* --- C7 结果回写 --- */
     {
       id: 'pub.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 2, decay: 1, scope: 'internal',
       flags: {},
       title: '去年的案卷还堆在地上，督察要看目录',
       body: '去年的{subject}案卷堆在档案室地上，卷宗号编到一半就断了。督察组下周来看执法规范化，要求「一案一号、有目录、调得出」。',
@@ -183,7 +183,7 @@
     },
     {
       id: 'pub.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '治安案件的月报数，两边对不上',
       body: '这个月报上去的{subject}案件数是系统导的，纸面台账多出十几起，是所里「先登记、后补录」留下的。上级要抽查数据一致性，法制让你先讲清楚。',
@@ -197,7 +197,7 @@
     },
     {
       id: 'pub.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', decay: true, scope: 'external',
+      source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '{person}投诉出警慢，三天内要答复',
       body: '{person}说派出所出警慢，打了三次电话才来人。出警记录上写的是「接警后十分钟到达」，对方说自己等了四十分钟，还拍了视频。',
@@ -213,7 +213,7 @@
     /* ======================= D 分管副职 ======================= */
     {
       id: 'pub.D1.c', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '要不要立个「接处警回访」的规矩',
       body: '群众对接处警不满意，多半是事后没人回话。有人提议搞回访，每起警情办完打个电话；也有人说警力本来就紧，再加一道活没人干得动。 这件事的办理时限是{days}。',
@@ -227,7 +227,7 @@
     },
     {
       id: 'pub.D1.d', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
-      source: 'people', decay: false, scope: 'external',
+      source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{place}的乱点，要不要单独立项整治',
       body: '{place}的{subject}问题反复出现，派出所报了两回，都是「整治—好转—再反弹」。现在所里提议干三个月，要从{dept}抽人，还要一笔经费。',
@@ -241,7 +241,7 @@
     },
     {
       id: 'pub.D2.b', phase: 2, roles: ['D'], size: 0.5, cluster: 'justice',
-      source: 'own', decay: true, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true },
       title: '拘留审批表缺一份证据，人在办案区等着',
       body: '一起{subject}的案子，拘留审批表引用的一份证人证言还没做，办案民警说「人就在外头，签个字的事」。法制那边已经下班，人再不放就得变更措施。',
@@ -255,7 +255,7 @@
     },
     {
       id: 'pub.D2.c', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'cross', decay: true, scope: 'external',
+      source: 'cross', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: { corrupt: true },
       title: '有人托关系来说{subject}这个案子',
       body: '一起{subject}的治安案件，处理意见还没定，就有人找上门，说当事人是{org}的，能不能「从轻处理」，愿意多赔钱、写谅解。卷里的伤情鉴定是轻微伤。',
@@ -269,7 +269,7 @@
     },
     {
       id: 'pub.D4.c', phase: 4, roles: ['D'], size: 0.5, cluster: 'justice',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '一个案子两种定性，两个中队谁也不让',
       body: '同一批{subject}的案子，一中队按治安案件办，二中队说够刑事。两边都把卷抱到你这里，各自的理由都站得住，谁先改口谁就等于认自己办错了。',
@@ -283,7 +283,7 @@
     },
     {
       id: 'pub.D4.d', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'cross', decay: true, scope: 'external',
+      source: 'cross', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: true },
       title: '这个案子该移送，还是自己罚了算',
       body: '一起{subject}的案子，往下查够得上刑事，但人已经拘了、材料也齐了。移送过去要重新走一遍，还得跟检察院对口径；所里说「罚一笔结了，省事」。',
@@ -297,7 +297,7 @@
     },
     {
       id: 'pub.D5.c', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '经费只剩一半，加班补助还发不发',
       body: '年度经费剩{amount}，协辅警的加班补助按季发要两倍。有人说去年就答应过，不发人心就散；财务说超了得走特批，特批不一定批得下来。',
@@ -311,7 +311,7 @@
     },
     {
       id: 'pub.D5.d', phase: 5, roles: ['D'], size: 1.0, cluster: 'supply',
-      source: 'cross', decay: false, scope: 'external',
+      source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { corrupt: true },
       title: '{amount}的装备要定供应商，有人找上门',
       body: '{amount}的{subject}装备要定供应商，三家报价差得不多。其中一家托人带话，说「事成之后按老规矩」，还提了前年合作过的那个项目。',
@@ -325,7 +325,7 @@
     },
     {
       id: 'pub.D6.c', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: true, scope: 'internal',
+      source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'internal',
       flags: {},
       title: '值班的有人在备勤室睡着了，督察拍了照',
       body: '督察通报下来了，照片上是{dept}的一名民警，夜里两点躺在备勤室。所里说那天连着出了三个警，人实在撑不住；通报要求三天内报处理意见。',
@@ -339,7 +339,7 @@
     },
     {
       id: 'pub.D6.d', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'people', decay: true, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '一起执法投诉，所里想内部消化',
       body: '{person}投诉民警在{subject}的处置中动手，身上有抓痕照片。所里说现场没开执法记录仪，只有两个协辅警在场，问能不能在所里调解掉。',

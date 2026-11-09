@@ -27,7 +27,7 @@
     /* --- C1 动议酝酿（科员：受命起草、摸底）--- */
     {
       id: 'office.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '领导明天的讲话稿，只给了一句提示',
       body: '分管丢下一句「就讲讲基层减负」，限{days}内出稿。翻出去年的存档，通篇是别的题目，手头一个能用的数都没有。',
@@ -43,7 +43,7 @@
     /* --- C4 审批执行（科员：具体把会开出来）--- */
     {
       id: 'office.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'office_affairs',
-      source: 'cross', decay: true,
+      source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '会议通知发下去，两家回执说时间撞了',
       body: '会议定在{place}，参会回执陆续上来，两家说同一时段另有上级的会。议程上他们都要发言，材料已经印好装袋了。',
@@ -59,7 +59,7 @@
     /* --- C7 总结评估（科员：归档与留痕）--- */
     {
       id: 'office.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '密件和普通件混在一个柜子里，抽查抽到了',
       body: '档案室抽查，翻出一份该单独存放的文件夹在普通卷里。签收单上是你经手，登记本那一页缺了一行，限{days}内补正。',
@@ -75,7 +75,7 @@
     /* --- D1 动议酝酿（分管副职：给督办立规矩）--- */
     {
       id: 'office.D1.a', phase: 1, roles: ['D'], size: 1, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督查事项越攒越多，谁都说自己那件最急',
       body: '督办台账一季度积了几十件，各科室报进展一律写「正在推进」。上级要一份销号情况，主任让你先定个规矩。 这件事的办理时限是{days}。',
@@ -91,7 +91,7 @@
     /* --- D5 监督检查（分管副职：迎检与回头看）--- */
     {
       id: 'office.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '督查组回头看，上次报的整改只落了一半',
       body: '上轮督查提的意见，报上去说全部整改到位。这次回头看点了两个点位，现场还是老样子，组里已经拍照登记。 这件事的办理时限是{days}。',
@@ -107,7 +107,7 @@
     /* --- M3 协调会商（正职：跨部门僵局）--- */
     {
       id: 'office.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '协调会上两家顶住，议题卡在谁牵头',
       body: '一件跨部门的事，两家都认自己该配合、不该牵头。会开到后半场，材料摊在桌上没人动，都在等你表态。 这件事的办理时限是{days}。',
@@ -123,7 +123,7 @@
     /* --- M6 处置问责（正职：接待超标被翻出来）--- */
     {
       id: 'office.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', decay: true,
+      source: 'own', urgency: 2, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '接待超标的账单被翻出来，有人求你压一下',
       body: '一份接待清单被审计抽查到，酒水和陪同人数都超了。经办人连夜来找你，说家里孩子还小，能不能内部处理。 这件事的办理时限是{days}。',
@@ -139,7 +139,7 @@
     /* --- P3 协调会商（委员会正职：上会议题把关）--- */
     {
       id: 'office.P3.a', phase: 3, roles: ['P'], size: 2, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上会议题排了满满一页，程序齐的没几个',
       body: '离会议只剩{days}，报上来的议题排了满满一页，其中几项征求意见没走完，材料也没按格式来。办公室等你的排序意见。',

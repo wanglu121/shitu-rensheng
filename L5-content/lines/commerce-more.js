@@ -17,7 +17,7 @@
     {
       id: 'commerce.C1.e', line: 'commerce', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'commerce_soe',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 2, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '理发店卡卖完人就没了，大婶堵在商场门口',
       body: '{place}那家理发店上周停了业，卖出去的卡退不了钱，十几个大婶蹲在商场门口要说法。市场监管说单用途会员卡归商务管，把件转了过来。老板电话里说去省里谈转让，{days}内要一份情况说明，落款是你的名字。',
@@ -34,7 +34,7 @@
     {
       id: 'commerce.C4.f', line: 'commerce', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'commerce_soe',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '加油站盖了一半，等你出初审章',
       body: '{person}到窗口申请成品油零售经营许可初审，规划确认还没下来，现场的基坑已经挖开。他说周边县都是先发后补，只要你先签，{days}内肯定把补齐的材料送来。材料薄薄一沓，全摊在你桌上。',
@@ -51,7 +51,7 @@
     {
       id: 'commerce.C7.g', line: 'commerce', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '考核要报新增门店数，街道把搬迁的算成新增',
       body: '县域商业建设行动迎检，要报全年新增便民门店数。你核对{place}报的清单，「新增六家」里四家是换了地方搬迁、一家是老店换招牌，还有两家根本没开业。主任说先报大的，检查组不至于挨家看。{days}内报市里，表上签字栏是你的。',
@@ -68,7 +68,7 @@
     {
       id: 'commerce.D2.h', line: 'commerce', phase: 2, roles: ['D'], size: 1.0,
       cluster: 'commerce_soe',
-      source: 'people', decay: false, scope: 'internal',
+      source: 'people', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '夜市申请压在手里，底下的居民说睡不着',
       body: '有公司申请在{place}老厂区办夜市，规划写的是摆到凌晨两点，摊位四十多个。街道和居民的意见都到了：油烟、噪音、垃圾、用电找谁管没人说得清。{dept}让你拿个牵头方案，会前定不下来大家都难看。',
@@ -85,7 +85,7 @@
     {
       id: 'commerce.D6.i', line: 'commerce', phase: 6, roles: ['D'], size: 1.0,
       cluster: 'statistics',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '促消费券平台注水三成，承建商是同事介绍的',
       body: '比对发现上一批促消费活动的承建平台虚报领券和核销数据，涉及金额{money}。这家是{dept}一位同事牵线的，平台经理说「行规，冲量的」，问能不能先把款结了再补数据。核查报告要签处理意见，签的是你。',
@@ -102,7 +102,7 @@
     {
       id: 'commerce.E5.j', line: 'commerce', phase: 5, roles: ['E'], size: 1.0,
       cluster: 'commerce_soe',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '储备肉账上有货，库里只有三扇猪',
       body: '市里要来查冻猪肉储备，{place}承储企业的台账做得整整齐齐。你先去冷库看了一眼，实际储量不到台账一半，负责人说{money}补贴已经拨过去了，钱挪去周转了。下个月还要轮换投放，账和库必须对得上。',

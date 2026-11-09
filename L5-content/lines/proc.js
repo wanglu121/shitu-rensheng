@@ -28,7 +28,7 @@
     /* --- C1 动议酝酿（科员：阅卷发现瑕疵）--- */
     {
       id: 'proc.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '卷宗里一份笔录，时间和讯问记录对不上',
       body: '审查起诉阅卷时发现，一份关键笔录的起止时间和同期的提讯登记差了一截。侦查人员说记得大概，让你别再抠这个。 办案期限是{days}。',
@@ -44,7 +44,7 @@
     /* --- C4 审批执行（科员：羁押必要性审查）--- */
     {
       id: 'proc.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'justice',
-      source: 'people', decay: false,
+      source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '在押人员家属递来病历，申请变更强制措施',
       body: '一份羁押必要性审查申请递上来，附了病历和家庭情况。案子还在侦查阶段，办案单位说人放出去可能串供。 办案期限是{days}。',
@@ -60,7 +60,7 @@
     /* --- C7 总结评估（科员：线索移送台账）--- */
     {
       id: 'proc.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '移送的线索台账，一半没有回执',
       body: '办案中发现的职务违法线索按程序移送出去，台账上记着，回执却没回来。上级检查要核对移交情况，你手上只有寄件单。 办案期限是{days}。',
@@ -76,7 +76,7 @@
     /* --- D2 调研论证（分管副职：公益诉讼线索）--- */
     {
       id: 'proc.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'justice',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一条公益诉讼线索，赔偿数额算下来不小',
       body: '群众反映某处水体长期受污，初查发现损害确实存在，鉴定要花{amount}。立案还是不立案，谁出钱做鉴定，室里要拿主意。',
@@ -92,7 +92,7 @@
     /* --- D5 监督检查（分管副职：侦查违法监督）--- */
     {
       id: 'proc.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'justice',
-      source: 'own', decay: true,
+      source: 'own', urgency: 2, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '查出一起超期羁押，办案单位说手续正在补',
       body: '监督发现某案羁押期限已过，卷里没有延押决定。办案单位说正在补办手续，希望检察机关「给个面子」不写进通报。 办案期限是{days}。',
@@ -108,7 +108,7 @@
     /* --- M3 协调会商（正职：认罪认罚协调）--- */
     {
       id: 'proc.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '认罪认罚的量刑建议，法院说幅度不合适',
       body: '联席会上，法院提出检察院的量刑建议幅度过宽、类案不统一。检察院这边说幅度是为了给法庭留裁量空间。两边各执一词。 办案期限是{days}。',
@@ -124,7 +124,7 @@
     /* --- M6 处置问责（正职：不诉压力）--- */
     {
       id: 'proc.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
-      source: 'own', decay: true,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '一件案子拟不起诉，说情的人排到了门口',
       body: '案件事实清楚，依法可以相对不起诉。消息传出去后，当事人的关系人接连打招呼，提出愿意「补偿损失」，只求别起诉。 办案期限是{days}。',
@@ -140,7 +140,7 @@
     /* --- E7 总结评估（常务副职：案件质量评查）--- */
     {
       id: 'proc.E7.a', phase: 7, roles: ['E'], size: 1.5, cluster: 'statistics',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '质量评查发现几件不捕不诉说理太薄',
       body: '案件质量评查抽了{days}的卷，几件不批捕、不起诉的文书说理只有两三句。评查报告要定性，办案人说案多人少，实在写不动。',

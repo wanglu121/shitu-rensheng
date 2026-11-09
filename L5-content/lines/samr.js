@@ -31,7 +31,7 @@
     /* --- C1 动议酝酿（科员：摸底、汇数）--- */
     {
       id: 'samr.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'supply',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '节前食品安全排查，先要摸清辖区底数',
       body: '节前要搞食品安全大排查，主任让你先把辖区做熟食、冷链和小作坊的家底摸出来。台账上有的店早换了人，有的地址是空的，说{days}内必须报。',
@@ -47,7 +47,7 @@
     /* --- C4 审批执行（科员：窗口与现场办结）--- */
     {
       id: 'samr.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '老人拎着过期糕点来投诉，让先去现场看看',
       body: '一位老人拎着一袋过期糕点来投诉，说孙子吃了拉肚子，小票还在。货架上那批货也许还没下架，所长让你先去{place}看现场，回来再定怎么处置。',
@@ -63,7 +63,7 @@
     /* --- C7 结果回写（科员：报表与台账）--- */
     {
       id: 'samr.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '执法报表被退回，说立案数掉了一截',
       body: '月度执法报表被退回来，说立案数比上月掉了一截，要写清原因。手上这批案子本来月底才结，数字怎么填都得有个说法，报错了要通报。 这件事的办理时限是{days}。',
@@ -79,7 +79,7 @@
     /* --- D2 前置把关（分管副职：专项方案）--- */
     {
       id: 'samr.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'supply',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '食品安全专项检查要出方案，人手只够查几类',
       body: '上级部署食品安全专项检查，要求节前完成。辖区监管对象上千家，能派出去的就那么几个人，方案得写清查哪几类、谁带队、查出问题怎么处置。 这件事的办理时限是{days}。',
@@ -95,7 +95,7 @@
     /* --- D5 要素与资金配置（分管副职：监管处置与整改）--- */
     {
       id: 'samr.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '小区电梯半月困人两回，业主群已经炸了',
       body: '一台电梯半个月困了两次人，物业说配件没到，业主把维保记录拍照发到群里，问监管部门在干什么。分管让你带队去{place}现场核查，{days}内给说法。',
@@ -111,7 +111,7 @@
     /* --- M3 决策拍板（正职：处罚口径）--- */
     {
       id: 'samr.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '涉企乱收费的案子，罚不罚会上定不下来',
       body: '一起涉企乱收费的案子摆上会，涉案{amount}，罚不罚、按哪档罚，两个科室各有依据。企业是本地纳税大户，也有人来说情。班子成员都在等你拍这一下。',
@@ -127,7 +127,7 @@
     /* --- M6 监督问责（正职：打招呼与案卷）--- */
     {
       id: 'samr.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
-      source: 'key', decay: false,
+      source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '案卷里夹着张写了名字的便条，签发前犯了难',
       body: '几件价格违法的案卷等着签发，其中一家的卷宗里夹着张便条，写着某位领导的关照。经办说这家老板跟上面熟，问要不要先搁一搁，等风头过去。 这件事的办理时限是{days}。',
@@ -143,7 +143,7 @@
     /* --- E5 要素与资金配置（常务副职：迎检与保障）--- */
     {
       id: 'samr.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'supply',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '暗访组已经住进辖区，通报随时会下来',
       body: '上级委托第三方暗访食品安全，人已经在{place}住了几天。台账、快检记录、后厨整改都还没补齐，谁也不知道会被抽到哪条街，通报随时可能下来。',

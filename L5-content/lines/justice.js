@@ -28,7 +28,7 @@
     /* --- C1 动议酝酿（科员：复议申请进来）--- */
     {
       id: 'justice.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'people', decay: false,
+      source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一份复议申请，受理期限眼看要过',
       body: '申请人寄来的材料缺一份证据清单，信封上的邮戳已经过去好几天。登记在你这儿，受理期限只剩{days}，逾期不受理也是要担责的。',
@@ -44,7 +44,7 @@
     /* --- C4 审批执行（科员：投诉材料被要求压）--- */
     {
       id: 'justice.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '当事人投诉律师收费，有人打招呼让缓一缓',
       body: '投诉人带着转账记录来了三趟，情绪很冲。所里有人递话来，说这家所的主任跟上面熟，让先放一放再办。 这件事的办理时限是{days}。',
@@ -60,7 +60,7 @@
     /* --- C7 总结评估（科员：台账补录）--- */
     {
       id: 'justice.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '矫正对象脱管，系统里却是按期报到',
       body: '一次抽查发现某矫正对象连着{days}没露面，平台记录却显示按时签到。台账是你经手录入的，考核前要报整改。',
@@ -76,7 +76,7 @@
     /* --- D4 审批执行（分管副职：撤销兄弟单位处罚）--- */
     {
       id: 'justice.D4.a', phase: 4, roles: ['D'], size: 1, cluster: 'justice',
-      source: 'people', decay: false,
+      source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '复议要撤一份处罚，作出单位说不给面子',
       body: '审查下来，那份处罚认定事实不清、程序有瑕疵，依法应当撤销。作出单位的副局长打来电话，说撤了队伍就不好带了。 这件事的办理时限是{days}。',
@@ -92,7 +92,7 @@
     /* --- D6 处置问责（分管副职：逐利性罚款被点名）--- */
     {
       id: 'justice.D6.a', phase: 6, roles: ['D'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '执法队罚款冲收入，被上面点名通报',
       body: '上级通报指出某执法队把罚款当收入指标，同类违法罚额悬殊。队长来汇报，说都是按目标任务压下来的。 这件事的办理时限是{days}。',
@@ -108,7 +108,7 @@
     /* --- M3 协调会商（正职：与法院衔接）--- */
     {
       id: 'justice.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '法院要人，矫正机构说管不了，会开成僵局',
       body: '一名矫正对象被法院传唤未到，法院认为是监管不力，矫正机构说人早就不在辖区。两边都要对方先出证明。 这件事的办理时限是{days}。',
@@ -124,7 +124,7 @@
     /* --- M5 监督检查（正职：案卷评查同案不同罚）--- */
     {
       id: 'justice.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '案卷评查翻出同案不同罚，差的不是一点',
       body: '评查比对同类案件，罚额上下差得离谱，卷里还夹着几张没入卷的谈话记录。评查报告要不要点具体案号，室里等你定。 这件事的办理时限是{days}。',
@@ -140,7 +140,7 @@
     /* --- E7 总结评估（常务副职：行业惩戒整改评估）--- */
     {
       id: 'justice.E7.a', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '律师行业惩戒整改到期，效果要如实评',
       body: '上一轮指出的惩戒偏轻、公示不及时，整改期限已过{days}。协会报来自评「全部完成」，但你手头的投诉台账还在往上走。',

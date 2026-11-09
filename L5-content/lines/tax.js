@@ -30,7 +30,7 @@
     /* --- C1 动议酝酿（科员：摸底、汇数）--- */
     {
       id: 'tax.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级要重点税源名单，几户大户数据对不上',
       body: '省局要重点税源监控名单，一户纳税大户的账面数和申报数差着一截。分局让你{days}内把差异查清，写个说明一起报，含糊过去日后要对账。',
@@ -46,7 +46,7 @@
     /* --- C4 审批执行（科员：纳税服务窗口）--- */
     {
       id: 'tax.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '小店来问能减哪几项，窗口答得前后不一',
       body: '一家小店来问今年能享哪几项减免，前台说的和公告上写的不一样。老板拿着一沓材料，问到底按哪条办，后面还排着几个人，都在听。 领导要求{days}内报到。',
@@ -62,7 +62,7 @@
     /* --- C7 结果回写（科员：数据回写与对账）--- */
     {
       id: 'tax.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社保费划转后头一个月，两边的数对不平',
       body: '社保费改由税务征收的头一个月，{days}内要出对账单。人社那边报的参保人数比系统里多出一截，两边都说自己的数没错，谁先改都得有人担着。',
@@ -78,7 +78,7 @@
     /* --- D2 前置把关（分管副职：政策落实方案）--- */
     {
       id: 'tax.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'commerce_soe',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '政策说是都落地了，还有企业没享到',
       body: '上级要减税降费落实情况报告，系统筛出一批应享未享的企业，有的不知道政策，有的怕招来查账不敢申请。分管让你拿个方案，把该退的退到位。 领导要求{days}内报到。',
@@ -94,7 +94,7 @@
     /* --- D5 监督检查（分管副职：稽查定案）--- */
     {
       id: 'tax.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '稽查查出一户虚列成本，老板托人递了话',
       body: '一户商贸企业把成本和费用做虚了，票流、货流对不上，涉及税款{amount}。案子还在审理，老板已经托人递话，说愿意补税，只求别移送公安。',
@@ -110,7 +110,7 @@
     /* --- M3 决策拍板（正职：欠税处置）--- */
     {
       id: 'tax.M3.a', phase: 3, roles: ['M'], size: 2, cluster: 'office_affairs',
-      source: 'key', decay: false,
+      source: 'key', urgency: 0, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '欠税大户要不要查封账户，会上争得厉害',
       body: '一户欠税企业账上没钱，厂房还在。查封能保住税款，可一停产就是上百号人没活干，地方上也会来问。班子成员分成两派，等你拍这一下。 领导要求{days}内报到。',
@@ -126,7 +126,7 @@
     /* --- M6 监督问责（正职：内部违纪核查）--- */
     {
       id: 'tax.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'key', decay: false,
+      source: 'key', urgency: 2, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '举报说有人给被查企业漏了口风',
       body: '举报说辖区一户企业被查前收到风声，把账重做了。线索指向一名老税管员，跟那家企业打了多年交道。上级要{days}内报初核结果，不能拖。',
@@ -142,7 +142,7 @@
     /* --- E5 要素与资金配置（常务副职：测评与整改）--- */
     {
       id: 'tax.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '满意度测评回访，抽到的企业不接电话',
       body: '上级委托第三方做纳税人满意度测评，抽中的企业一半不接电话，接了的几家直说手续太繁。{days}内要出情况说明，分数太低会影响全局考核。',

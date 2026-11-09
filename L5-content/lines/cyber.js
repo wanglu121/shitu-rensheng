@@ -17,7 +17,7 @@
   ST.content.addTemplates([
 {
       id: 'cyber.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
-      source: 'people', decay: true,
+      source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一条自来水有异物的视频在群里转',
       body: '一条说自来水有异物的视频在小区群里转，配着一段浑浊的水。供水公司说是管道维修，群里没人信，已经有人在张罗买桶装水。 这件事的办理时限是{days}。',
@@ -33,7 +33,7 @@
     /* --- C4 审批执行（科员：举报的造谣号）--- */
     {
       id: 'cyber.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'culture',
-      source: 'people', decay: true,
+      source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '有人举报一个本地号天天发企业负面',
       body: '有网民举报一个本地号连着发几家企业的负面，配图都是从别处搬的。号主说是转载，删了就行。举报人非要一个处理结果。 这件事的办理时限是{days}。',
@@ -49,7 +49,7 @@
     /* --- C7 结果回写（科员：闭环率上不去）--- */
     {
       id: 'cyber.C7.a', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '舆情转办闭环率，我们排在后面',
       body: '上级通报舆情转办闭环率，我们排在后面。翻台账才发现，有几条转给部门的，回来只有一句「已处理」，没有时限也没有结果。 这件事的办理时限是{days}。',
@@ -65,7 +65,7 @@
     /* --- D2 前置把关（分管副职：关键信息基础设施检查进不去）--- */
     {
       id: 'cyber.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'office_affairs',
-      source: 'key', decay: false,
+      source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '关键信息基础设施检查，单位不配合',
       body: '关键信息基础设施检查，一家单位说系统是上级建的、数据不能给，门都进不去。上级要{days}内出结论，这家单位态度还很硬。',
@@ -81,7 +81,7 @@
     /* --- D5 要素与资金配置（分管副职：整治投入谁先动）--- */
     {
       id: 'cyber.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '个人信息保护整治，企业都在看别人',
       body: '个人信息保护整治，几家平台都说在改，一问具体改了什么就含糊。企业之间互相看着，谁先真改谁先加成本。上级要{days}内报进展。',
@@ -97,7 +97,7 @@
     /* --- M3 决策拍板（正职：被攻击之后的责任）--- */
     {
       id: 'cyber.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'office_affairs',
-      source: 'cross', decay: true,
+      source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '系统被攻击，几家单位责任争不清',
       body: '一个系统被攻击，一部分数据被拿走。运维说边界在运营商，运营商说单位自己没打补丁，单位说预算没批。会上三方互相看着。 这件事的办理时限是{days}。',
@@ -113,7 +113,7 @@
     /* --- M6 监督问责（正职：抢购消息要不要封号）--- */
     {
       id: 'cyber.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'culture',
-      source: 'own', decay: true,
+      source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '不实信息引发抢购，账号要不要封',
       body: '一条不实信息说物资要断供，几家超市被抢空，转发还在涨。发的是个本地生活号，运营人说不小心转的，求别封号。 这件事的办理时限是{days}。',
@@ -129,7 +129,7 @@
     /* --- E2 前置把关（常务副职：公安来调数据）--- */
     {
       id: 'cyber.E2.a', phase: 2, roles: ['E'], size: 1.5, cluster: 'office_affairs',
-      source: 'cross', decay: true,
+      source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '公安商请调取数据，手续缺一环',
       body: '公安商请调取一批账号数据，材料里缺审批手续。办案的说情况急，先给数据后补手续；网信这边给不给，都在等一句话。 这件事的办理时限是{days}。',

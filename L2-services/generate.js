@@ -51,14 +51,29 @@
 
     var led = s.skipLedger = s.skipLedger || {};
     var hits = {};                       /* source → 触发次数 */
+    /* 重要度挂账（用户 2026-11-11）：priority≥1 的事拖了，上面记你一笔。
+     * 与来源账分开累计、同一阈值触发，效果叠加（重点事既按来源扣、又按重要度挂账）。 */
+    var priLed = s.skipPriLed = s.skipPriLed || {};
+    var priHits = {};                    /* priority 档 → 触发次数 */
+    var TG = ST.cfg.effect && ST.cfg.effect.tag;
     skipped.forEach(function (it) {
       var t = byId[it.tplId] || {};
       var src = t.source || 'bureau';
-      var sz = (typeof t.size === 'number' && t.size > 0) ? t.size : 1;
+      var base = (typeof t.size === 'number' && t.size > 0) ? t.size : 1;
+      /* 紧急度加权：拖一件紧急事（u=2）顶两件常规事（u=0）——越急越拖不起 */
+      var u = (typeof t.urgency === 'number') ? t.urgency : 0;
+      var uW = (TG && TG.urgencyW) ? (TG.urgencyW[u] != null ? TG.urgencyW[u] : 1) : 1;
+      var sz = base * uW;
       var v = (led[src] || 0) + sz;
       /* 一次跳过很多时可能连跨多档，逐档计数（每档代价递增） */
       while (v >= SK.acc) { v -= SK.acc; hits[src] = (hits[src] || 0) + 1; }
       led[src] = v;
+      var pri = (typeof t.priority === 'number') ? t.priority : 0;
+      if (pri >= 1 && TG && TG.byPriority && TG.byPriority[pri]) {
+        var pv = (priLed[pri] || 0) + sz;
+        while (pv >= SK.acc) { pv -= SK.acc; priHits[pri] = (priHits[pri] || 0) + 1; }
+        priLed[pri] = pv;
+      }
     });
 
     var capLeft = {};
@@ -102,6 +117,36 @@
         /* 不再 push 文案；保留本次结算痕迹供调试/测试用（非玩家可见）。 */
         trace.push({ src: src, n: n, parts: parts });
       }
+    });
+    /* 重要度挂账结算：重点事拖了上面看得到（人脉小扣），头等事拖了直接挂账审查。
+     * 不走边际衰减也没封顶上限？——照走同一套：月度 risk cap 已由 capLeft.risk 统一管，
+     * net 用同口径边际衰减，重点事的「上面记你一笔」不该比来源账更狠。 */
+    Object.keys(priHits).forEach(function (pri) {
+      var eff = TG.byPriority[pri];
+      if (!eff) return;
+      var n = priHits[pri];
+      var mult = Math.min(SK.escalateMax, 1 + SK.escalate * Math.max(0, n - 1));
+      var parts = [];
+      if (typeof eff.net === 'number' && eff.net) {
+        var v = eff.net * n * mult;
+        var cur = typeof s.attrs.net === 'number' ? s.attrs.net : 50;
+        if (v < 0) v *= Math.max(0.15, cur / 100);
+        if (capLeft.net != null) {
+          if (Math.abs(v) > capLeft.net) v = (v < 0 ? -1 : 1) * capLeft.net;
+          capLeft.net -= Math.abs(v);
+        }
+        if (v) { ST.model.addAttr(s, 'net', v); parts.push('net ' + (v > 0 ? '+' : '') + (Math.round(v * 10) / 10)); }
+      }
+      if (typeof eff.risk === 'number' && eff.risk) {
+        var rv = Math.min(eff.risk * n * mult, capLeft.risk != null ? capLeft.risk : eff.risk * n);
+        if (rv > 0) {
+          if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, rv, 'duty');
+          else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + rv);
+          capLeft.risk = Math.max(0, (capLeft.risk || 0) - rv);
+          parts.push('审查风险 +' + (Math.round(rv * 10) / 10));
+        }
+      }
+      if (parts.length) trace.push({ pri: pri, n: n, parts: parts });
     });
     s._lastSkipLog = [];
     s._lastSkipTrace = trace;
@@ -252,6 +297,15 @@
    * （用户 m13510「必做的事件出现频率很高」）。改成 10 个月：只有真正被反复
    * 跳过、跨了年的陈账才升级。 */
   G.DERIVE_AT = 10;
+  /* 恶化阈值按易恶化档分层（用户 2026-11-11）：同一张「10 个月」管不了三类事——
+   * 安全隐患/舆情类（decay=2）拖半年就该爆，摸底/调研类（decay=0）放一年也没事。
+   * 取值来自 effect.tag.deriveAt = [14, 10, 6]（0 档最钝、2 档最敏感）。 */
+  G.deriveAtOf = function (t) {
+    var TG = ST.cfg.effect && ST.cfg.effect.tag;
+    if (!TG || !TG.deriveAt) return G.DERIVE_AT;
+    var lvl = (t && typeof t.decay === 'number') ? t.decay : (t && t.decay ? 1 : 1);
+    return (TG.deriveAt[lvl] != null) ? TG.deriveAt[lvl] : G.DERIVE_AT;
+  };
   /* 3.5.12 原文：「衍生事件**可能**强制占用**一次**处理名额」——上限是 1 件，不是 3 件。
    * 用户 m13510：「必做的事件出现频率很高」。旧值 Math.min(3, …) 让一个月最多冒 3 件
    * 必办，把当月 3 个名额全吃光、其余卡全置灰（截图实证：两件必办 + 四张灰卡）。 */
@@ -361,13 +415,12 @@
     var half = cand.slice(0, Math.max(1, Math.ceil(cand.length / 2)));
     var r = ST.svc.rng.at(ST.svc.rng.hash('derive|' + (s.seed || 1) + '|' + (uid || '')), 'derive-flow');
     var pick = half[Math.floor(r.next() * half.length)] || null;
-    if (pick) {
-      if (!s.drvUsed) s.drvUsed = {};
-      s.drvUsed[pick.id] = (s.drvUsed[pick.id] || 0) + 1;
-    }
-    return pick;
-  };
-
+        if (pick) {
+          if (!s.drvUsed) s.drvUsed = {};
+          s.drvUsed[pick.id] = (s.drvUsed[pick.id] || 0) + 1;
+        }
+        return pick;
+      };
   /* 池里这条事务「当前能不能推」：角色位、阶段闸门、条线都要匹配 */
   function pushableOne(s, it) {
     var t = tplById(it.tplId);
@@ -571,13 +624,24 @@
      * 不做事后替换；配额状态跨 strict/放宽两段共享。池里只剩一种来源时放行。 */
     var SRC_CAP = Math.max(1, Math.ceil(n / 3));
     var srcUsed = {};
+    /* 易恶化档参与出池权重（用户 2026-11-11）：同样拖了一个月，
+     * 隐患类（decay=2）权重涨得比摸底类（decay=0）快——越易恶化越容易被推上台面。 */
+    var dlCache = {};
+    function dlOf(tplId) {
+      if (dlCache[tplId] == null) {
+        var tt = tplById(tplId);
+        dlCache[tplId] = (tt && typeof tt.decay === 'number') ? tt.decay : (tt && tt.decay ? 1 : 1);
+      }
+      return dlCache[tplId];
+    }
     function weigh(cand, want) {
       var out = [];
       cand = cand.slice();
       while (out.length < want && cand.length) {
         var total = 0, w = [];
         for (var i = 0; i < cand.length; i++) {
-          var ww = (1 + cand[i].decay * 0.6) / (1 + 0.15 * cand[i].decay);
+          var w0 = 0.6 + 0.3 * dlOf(cand[i].tplId);   /* decay=2 → 每月 +1.2 */
+          var ww = (1 + cand[i].decay * w0) / (1 + 0.15 * cand[i].decay);
           w.push(ww); total += ww;
         }
         var x = r.next() * total, k = 0;
@@ -761,7 +825,7 @@
       if (derived.length >= capDerive || !oddsHit) return;
       if ((it.escDone || 0) >= G.DERIVE_MAX_PER_ITEM) return;   /* 同一件事只演化一次 */
       if (escTplSeen[it.tplId]) return;                          /* 同月同一件事只演化一件 */
-      if ((it.decay || 0) >= G.DERIVE_AT) {
+      if ((it.decay || 0) >= G.deriveAtOf(tplById(it.tplId))) {
         /* 原事件的标题要带进派生项：衍生事件的开头得说清「这是哪件事的后账」 */
         var oTpl = tplById(it.tplId);
         var oTitle = '';
@@ -794,7 +858,9 @@
          * 又让原事看起来像自己演化的自己（实测探针会报连出两个月）。 */
         var dtpl = G.pickDerive(s, duid);
         if (!dtpl) {
-          it.decay = G.DERIVE_AT;
+          /* 派生抽不到：恶化值恢复到「本档阈值」留着下月再试
+           * （易恶化档阈值是 6，不能按旧统一值 10 恢复，否则要再拖 4 个月） */
+          it.decay = G.deriveAtOf(oTpl);
           it.escDone = Math.max(0, it.escDone - 1);
           delete escTplSeen[it.tplId];
           return;

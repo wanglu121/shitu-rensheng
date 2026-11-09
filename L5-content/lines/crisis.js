@@ -36,7 +36,7 @@
     /* ================= 低阶：到场与安抚（lv 0-3，C/D 格）================= */
     {
       id: 'crisis.C1.a', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'agri_water',
-      source: 'incident', decay: false, lvMin: 0, lvMax: 3,
+      source: 'incident', urgency: 2, priority: 0, decay: 2, lvMin: 0, lvMax: 3,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '深夜：护坡塌了，村口围了一圈人',
       body: '凌晨一点多的电话：暴雨把下游那片护坡冲塌了，村里有人被困在屋后，还有十多个村民打着手电聚在路口，情绪很冲，问「干部呢」。值班的人都在看你的微信。 处置时限是{days}。',
@@ -50,7 +50,7 @@
     },
     {
       id: 'crisis.C4.a', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'livelihood',
-      source: 'incident', decay: false, lvMin: 0, lvMax: 3,
+      source: 'incident', urgency: 2, priority: 0, decay: 1, lvMin: 0, lvMax: 3,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '拆迁楼门口，横幅拉开了',
       body: '安置楼物业费谈崩，二十多个业主把横幅拉到大门口，有人开始拍视频发网上，保安拦人推搡了一下，镜头里正对着你办公室的窗。 处置时限是{days}。',
@@ -66,7 +66,7 @@
     /* ================= 中阶：跨部门调度（lv 3-8，D/E 格）================= */
     {
       id: 'crisis.D4.a', phase: 4, roles: ['D'], size: 1.5, cluster: 'transport',
-      source: 'incident', decay: false, lvMin: 3, lvMax: 8,
+      source: 'incident', urgency: 2, priority: 0, decay: 2, lvMin: 3, lvMax: 8,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '枢纽站起火，半城交通全停了',
       body: '上午十点枢纽站一层起火，浓烟封了两条进站通道，站外已经堵到三公里外，公交、地铁、校车全受影响，医院在催转运通道。你手边只有电话和一张值班表。 处置时限是{days}。',
@@ -80,7 +80,7 @@
     },
     {
       id: 'crisis.D5.a', phase: 5, roles: ['D', 'E'], size: 1.5, cluster: 'commerce_soe',
-      source: 'incident', decay: false, lvMin: 3, lvMax: 8,
+      source: 'incident', urgency: 2, priority: 1, decay: 1, lvMin: 3, lvMax: 8,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '纳税大户说关门就关门，两千人在厂门口',
       body: '下午三点一家两千人的龙头企业宣布停产，说是资金链断了。半小时后厂门口聚起几百名员工，要求发工资、讨说法，银行那边说账户已经冻结。 处置时限是{days}。',
@@ -96,7 +96,7 @@
     /* ================= 高阶：最高指挥的决策与担当（lv 5+，M/P 格）================= */
     {
       id: 'crisis.M3.a', phase: 3, roles: ['M', 'P'], size: 2.0, cluster: 'agri_water',
-      source: 'incident', decay: false, lvMin: 5, lvMax: 12,
+      source: 'incident', urgency: 2, priority: 0, decay: 2, lvMin: 5, lvMax: 12,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '百年一遇的洪水，通讯只剩一条线路',
       body: '上游连下三天暴雨，两个乡镇进水，山塘有一处出现裂缝，转移还在进行。现在能打通的只有一条电话，市里问：要不要下令全县戒严、军队入汛、水库主动泄洪。泄洪会冲掉下游两个村的外围农田，不泄，山塘一旦垮，下游是整片县城。 处置时限是{days}。',
@@ -110,7 +110,7 @@
     },
     {
       id: 'crisis.M6.a', phase: 6, roles: ['M', 'P'], size: 2.0, cluster: 'justice',
-      source: 'incident', decay: false, lvMin: 5, lvMax: 12,
+      source: 'incident', urgency: 2, priority: 0, decay: 2, lvMin: 5, lvMax: 12,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '矿难七个人没上来，网上已经炸了',
       body: '辖区内矿山塌方，七名矿工被困。第一个小时的通报把死亡数字说成了「无生命危险」，现在视频和工友的话全在网上，热搜第三。上级电话连着打进来，问你想怎么处置——是立刻纠正通报，还是等调查清楚再说。 处置时限是{days}。',

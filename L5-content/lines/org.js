@@ -17,7 +17,7 @@
   ST.content.addTemplates([
 {
       id: 'org.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '换届前考察谈话，记录本上全是好话',
       body: '换届前要逐个谈话考察，谈完记录本上写的多半是「政治素质好、团结同志」，缺点一栏几乎空着。考察组明天碰头，部长要看真情况。 这件事的办理时限是{days}。',
@@ -33,7 +33,7 @@
     /* --- C4 审批执行（科员：具体办结、核验）--- */
     {
       id: 'org.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'people', decay: true,
+      source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '招考资格复审，考生材料有疑点',
       body: '招考资格复审，一个考生报名表填的专业和毕业证上差两个字，本人说是学校改过名。复审窗口今天就关，后面还排着长长一串人。 这件事的办理时限是{days}。',
@@ -49,7 +49,7 @@
     /* --- C5 要素与资金配置（科员：编制这个「要素」从手上过）--- */
     {
       id: 'org.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'own', decay: true,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '编制核查报实数，台账和系统对不上',
       body: '编制核查要报实数，可实名制系统里几个空编还挂着人，借调的在编不在岗。核实下来对不上，报错了要追责，还牵扯几个单位的面子。 这件事的办理时限是{days}。',
@@ -65,7 +65,7 @@
     /* --- D2 前置把关（分管副职：定方案、平各方）--- */
     {
       id: 'org.D2.a', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一个业务骨干要动，三家单位都来要人',
       body: '一个业务骨干要往外调，几个单位都递了申请，理由都很硬；原单位不放人，说走了这一摊没人接。分管要你拿一个谁都挑不出毛病的方案。 这件事的办理时限是{days}。',
@@ -81,7 +81,7 @@
     /* --- D6 监督问责（分管副职：抽查与处理）--- */
     {
       id: 'org.D6.a', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 2, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '个人有关事项抽查，漏报的怎么定性',
       body: '抽查发现几个人漏报房产，家属经商办企业那栏也空着。有人说是忘了，有人说是理解偏差。上级要{days}内拿出处理意见，按情节分档。',
@@ -97,7 +97,7 @@
     /* --- M3 决策拍板（正职：干部人事定人）--- */
     {
       id: 'org.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '部务会定干部，两个科室顶住了',
       body: '一个岗位两个人选，一个资历深、稳当，一个年轻、能干但有过一次失误。干部科倾向稳妥的，考察组倾向年轻的，会上一半对一半，等你定。 这件事的办理时限是{days}。',
@@ -113,7 +113,7 @@
     /* --- M5 要素与资金配置（正职：编制总量这个大盘子）--- */
     {
       id: 'org.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'statistics',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '各单位都报增编，总量就这么大',
       body: '编委会要定今年的编制盘子，几个单位都报增编，理由都是任务加重。总量就这么多，砍谁都要有人找上门。分管把方案摆到你桌上，等你点头。 这件事的办理时限是{days}。',
@@ -129,7 +129,7 @@
     /* --- P2 前置把关（委员会正职：换届盘子先报上级）--- */
     {
       id: 'org.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '换届班子配备盘子，上级要先把关',
       body: '换届前要把班子配备的总体盘子报上级把关，谁进谁退牵扯到方方面面。有老同志托人带话，也有上面打过招呼的。上级要{days}内报初稿。',

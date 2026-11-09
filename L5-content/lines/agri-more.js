@@ -19,7 +19,7 @@
     /* --- C1 动议酝酿（科员：补贴材料初审）--- */
     {
       id: 'agri.C1.c', line: 'agri', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '农机补贴集中申报，一家经销商代办了一大摞',
       body: '农机购置补贴集中申报交给你初审，{days}内要审完。一家经销商替{place}几十户统一代办，发票和身份证复印件齐得像同一台打印机出来的，补贴打到谁的卡上材料里看不出来。',
@@ -35,7 +35,7 @@
     /* --- C4 审批执行（科员：养殖粪污投诉）--- */
     {
       id: 'agri.C4.b', line: 'agri', phase: 4, roles: ['C'], size: 0.5, cluster: 'agri_water',
-      source: 'people', decay: true, scope: 'internal',
+      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '养猪场粪水流进排水沟，下游几户不放心吃水',
       body: '一家规模养猪场的粪水淌进排水沟，下游{place}几户的水井受了影响，代表来反映好几趟。畜牧口说该场手续齐全，环保说没到立案标准，这条子转到你手上，{days}内要给答复。',
@@ -51,7 +51,7 @@
     /* --- C5 要素与资金配置（科员：储备化肥出库）--- */
     {
       id: 'agri.C5.b', line: 'agri', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '储备化肥应急投放，仓库账实差了几十吨',
       body: '上级调度一批应急化肥从{place}储备库投放，保管员说台账和实数差着几十吨，盘点表{days}前才签过字。出库单压在你手上，等着化肥下地的乡镇天天来催。',
@@ -67,7 +67,7 @@
     /* --- D4 审批执行（分管副职：非粮化整改）--- */
     {
       id: 'agri.D4.a', line: 'agri', phase: 4, roles: ['D'], size: 1.0, cluster: 'agri_water',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '基本农田种上果树，限期恢复的通知发不发',
       body: '卫星图斑指出一块基本农田改了果园，村里说是前年动员种的，果树刚挂果。上级限{days}内整改到位，村干部说挖树就要出事，反映最凶的{person}正是当年签字的受益户。',
@@ -83,7 +83,7 @@
     /* --- D5 要素与资金配置（分管副职：保险理赔）--- */
     {
       id: 'agri.D5.a', line: 'agri', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'people', decay: true, scope: 'internal',
+      source: 'people', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '灾后保险理赔定三成，农户说庄稼全泡光了',
       body: '报灾之后保险公司下来查勘，定的受灾比例比乡里报的低一截，农户说地都泡光了怎么才算三成。涉及理赔{money}，名单要公示，上级要{days}内给出协调结果。',
@@ -99,7 +99,7 @@
     /* --- M3 决策拍板（正职：改厕验收与尾款）--- */
     {
       id: 'agri.M3.a', line: 'agri', phase: 3, roles: ['M'], size: 1.0, cluster: 'agri_water',
-      source: 'key', decay: false, scope: 'internal',
+      source: 'key', urgency: 1, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '户厕改造验收不合格，尾款拨不拨要拍板',
       body: '户厕改造还差折{money}的任务没过验收，财政说不合格的户不拨尾款，施工方说验收标准太严，乡里报的进度两边都不认。{days}后要向上级报整体进度，会上等你定调。',

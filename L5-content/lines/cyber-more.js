@@ -18,7 +18,7 @@
     {
       id: 'cyber.C1.e', line: 'cyber', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'culture',
-      source: 'people', decay: false, scope: 'internal',
+      source: 'people', urgency: 2, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '家长群疯传的视频，脸是合成的',
       body: '一段「{place}老师课堂扇学生耳光」的视频在家长群转开，{days}个群都炸了。教育局查监控说没这回事，视频是换脸合成的，可辟谣贴发出去没人信，原视频还在涨。平台投诉通道走不走、话术怎么写，先拿个章程。',
@@ -35,7 +35,7 @@
     {
       id: 'cyber.C4.f', line: 'cyber', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '整改报告说账号都活了，点开还是断链',
       body: '上级季度抽查政务新媒体，点名{dept}三个账号长期不更新、服务链接点不开。{days}后要报整改台账，{dept}的报来得很快：已整改。你拿手机挨个试，两个链接还是报错，有一个账号发的头一条就是这次的通知。台账报送栏等你勾「已核验」。',
@@ -52,7 +52,7 @@
     {
       id: 'cyber.C7.g', line: 'cyber', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '全县闭环率月月100%，回访却有回不来的人',
       body: '网络举报和民意转办的年度报表，各地上报的办结闭环率清一色100%。你按台账回访了一批件，有人根本不知道自己的件「已办结」，还有同一诉求转了三轮还在原地。汇总表{days}后报省里，{dept}催着你录数。',
@@ -69,7 +69,7 @@
     {
       id: 'cyber.D4.h', line: 'cyber', phase: 4, roles: ['D'], size: 1.0,
       cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 2, decay: 2, scope: 'internal',
       flags: {},
       title: '医院系统被加密，是否上报扯了三天',
       body: '{place}医院挂号系统被勒索软件加密停摆一天。补报材料摆在桌上：报，就是网络安全事件，全院年度考核要受影响；不报，说病毒已清除、影响就是「内部故障」。卫健讲体制内自查自纠，公安问要不要立案。三方电话都到你这里。',
@@ -86,7 +86,7 @@
     {
       id: 'cyber.D5.i', line: 'cyber', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'statistics',
-      source: 'people', decay: false, scope: 'internal',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '小区刷脸上楼，业主问脸存在哪台机器',
       body: '{place}几个新交付小区门禁全靠人脸，没有替代通道。有人投诉到网上，问人脸照片存在哪、谁能查，物业答不出，说设备是开发商送的。集中投诉往上报的话，全县物业都得挨个查。{days}内要拿处置口径。',
@@ -103,7 +103,7 @@
     {
       id: 'cyber.M5.j', line: 'cyber', phase: 5, roles: ['M'], size: 1.0,
       cluster: 'culture',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '本地大V摊上事了，罚到什么程度定不下来',
       body: '{person}是县里粉丝最多的本地号，这次发了条「{place}要拆迁」被查处置。宣传部有人记得它帮忙辟过谣、带过农货；执法这边说造谣就得罚。开协调会，去留、罚到什么程度，两拨人都等你定调。',

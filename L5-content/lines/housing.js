@@ -28,7 +28,7 @@
     /* --- C1 动议酝酿（科员：摸进度）--- */
     {
       id: 'housing.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一个楼盘停了工，进度表要一天一报',
       body: '上面要{place}那个项目的复工进度，工地上只留着两个看门的，塔吊停着。开发商的报表写着正常施工，你得自己去现场看一眼再报。',
@@ -44,7 +44,7 @@
     /* --- C4 审批执行（科员：窗口与轮候）--- */
     {
       id: 'housing.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'supply',
-      source: 'people', decay: true,
+      source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '排了几年的号被跳到后面，群众来讨说法',
       body: '他家排在前面，这次分房名单里却没有。查下来是当年一份收入证明填错了档，系统按新口径重排。他拿着旧名单问：改口径怎么不通知。 住户那边催着{days}内给答复。',
@@ -60,7 +60,7 @@
     /* --- C5 要素与资金配置（科员：监管资金）--- */
     {
       id: 'housing.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'urban',
-      source: 'own', decay: true,
+      source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '开发商申请拨监管资金，工程进度对不上',
       body: '申请材料齐整，可现场形象进度比申报的差了一截，监理签字的日期也比实际提前。开发商说月底要付材料款，不然工地就停，催你尽快签。 住户那边催着{days}内给答复。',
@@ -76,7 +76,7 @@
     /* --- D1 动议酝酿（分管副职：执法口径）--- */
     {
       id: 'housing.D1.a', phase: 1, roles: ['D'], size: 1.5, cluster: 'urban',
-      source: 'people', decay: true,
+      source: 'people', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '同一条街，两个中队管出两种结果',
       body: '同样的占道经营，一个中队劝离，一个中队扣了东西。摊主把两边的处理摆到网上问：到底哪样算合规。街道也来问要不要统一口径。 住户那边催着{days}内给答复。',
@@ -92,7 +92,7 @@
     /* --- D4 审批执行（分管副职：保交楼复工）--- */
     {
       id: 'housing.D4.a', phase: 4, roles: ['D'], size: 1.5, cluster: 'urban',
-      source: 'key', decay: true,
+      source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '复工方案报上来，先要一笔钱才肯动',
       body: '项目换了代建单位，方案写得漂亮，前提是先拨一笔启动资金。原开发商还欠着总包的钱，总包说不结清不进场。你手上只有有限的监管额度。 住户那边催着{days}内给答复。',
@@ -108,7 +108,7 @@
     /* --- M3 决策拍板（正职：事故后的停与不停）--- */
     {
       id: 'housing.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
-      source: 'own', decay: false,
+      source: 'own', urgency: 2, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '工地出了坠落事故，全城工地停不停',
       body: '一个项目出了事故，人已经送医。安监主张所有在建工地一律停工整顿，几个重点项目说停一天就是一天的损失，会上都在看你。 住户那边催着{days}内给答复。',
@@ -124,7 +124,7 @@
     /* --- M6 监督问责（正职：资金挪用追责）--- */
     {
       id: 'housing.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '监管账户的钱不见了，追责追到哪一层',
       body: '项目停工后查账，监管资金早被开发商挪去填别的窟窿，银行说按指令拨付，监管科室说按银行回单放行。责任像皮球，谁都不接。 住户那边催着{days}内给答复。',
@@ -140,7 +140,7 @@
     /* --- P2 前置把关（委员会正职：城建盘子）--- */
     {
       id: 'housing.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '明年的城建盘子，几个大项目谁也不让',
       body: '报上来的项目单子比钱多出一大截。有的说路不修群众天天骂，有的说公园不建考核要扣分。分管把单子送来，请你在上会前先划个方向。 住户那边催着{days}内给答复。',

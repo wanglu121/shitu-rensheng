@@ -32,7 +32,7 @@
     /* --- C1 动议酝酿（科员：风险线索摸底）--- */
     {
       id: 'fsr.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '辖区几家投资理财公司，招牌换得比翻书快',
       body: '上级要摸一遍辖区投资理财类公司的底，有的注册地址是空的，有的招牌换了好几回。{days}内要报风险线索清单，漏了后面出事就说不清。',
@@ -48,7 +48,7 @@
     /* --- C4 审批执行（科员：群众接谈）--- */
     {
       id: 'fsr.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '几位老人来反映兑付不了，坐了一屋子',
       body: '几个老人拿着合同来问，说公司好几天没人接电话，本金取不出来，是{place}那家门市卖的。他们不知道这事该找谁，只知道执照是政府发的。接待室坐了一屋子人。',
@@ -64,7 +64,7 @@
     /* --- C7 结果回写（科员：处非数据归口）--- */
     {
       id: 'fsr.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '处非月报的数对不上，两个口径都有人认',
       body: '上级要非法集资案件月报，分局报的数和公安那边差了十几件。有的案子两边都立了，有的只在一家。{days}内必须合成一份数，谁改都得留痕。',
@@ -80,7 +80,7 @@
     /* --- D2 前置把关（分管副职：专项检查方案）--- */
     {
       id: 'fsr.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '小贷公司专项检查，方案里得定抽检比例',
       body: '上级要求对辖区小贷、融资担保公司做一轮现场检查。人手有限，方案要定抽哪几家、查哪几项、发现问题怎么处理，还得防着被查对象提前准备。 这件事的办理时限是{days}。',
@@ -96,7 +96,7 @@
     /* --- D5 监督检查（分管副职：国企改制评估）--- */
     {
       id: 'fsr.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
-      source: 'key', decay: true,
+      source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '国企改制评估价低得蹊跷，材料不敢签',
       body: '下属一家老国企要改制，资产评估价比同地段地价低出一大截，受让方还是刚成立的公司，标的涉及{amount}。程序上看不出毛病，签下去却烫手。',
@@ -112,7 +112,7 @@
     /* --- M3 决策拍板（正职：风险处置次序）--- */
     {
       id: 'fsr.M3.a', phase: 3, roles: ['M'], size: 2, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '公司爆了雷，先保兑付还是先立案，会上定',
       body: '一家融资公司资金链断了，涉及的投资人成百上千。先立案能控住人，可资产处置更慢；先稳兑付能压住情绪，钱从哪出没人敢应。会开到半夜。 这件事的办理时限是{days}。',
@@ -128,7 +128,7 @@
     /* --- M6 监督问责（正职：产权转让疑点）--- */
     {
       id: 'fsr.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'key', decay: false,
+      source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '评估机构是领导介绍的，报告便宜得蹊跷',
       body: '一份国有资产评估报告摆在桌上，评估机构是上面有人打过招呼的，估值比预期低得多。转让方案已经排上会，签字之前你心里过不去这道坎。 这件事的办理时限是{days}。',
@@ -144,7 +144,7 @@
     /* --- E5 要素与资金配置（常务副职：处非迎检）--- */
     {
       id: 'fsr.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级来查处非，第一句就问陈案化解多少',
       body: '上级检查组来查防范和处置非法集资，先问陈年积案化解了几件，再问风险监测预警有没有真跑起来。台账上的数字不难看，几件老案还挂在墙上。 这件事的办理时限是{days}。',

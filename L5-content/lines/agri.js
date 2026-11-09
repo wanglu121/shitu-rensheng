@@ -33,7 +33,7 @@
     /* --- C1 动议酝酿（科员：摸底、汇数）--- */
     {
       id: 'agri.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
-      source: 'own', decay: false,
+      source: 'own', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '麦收前连阴雨，让连夜统计待收面积和烘干点',
       body: '气象预报说后面几天还有雨，麦子已经熟透。主任让你{days}内把各乡镇待收面积、能调的收割机、烘干点日处理能力摸一遍，一个村一个村打电话。',
@@ -49,7 +49,7 @@
     /* --- C4 审批执行（科员：现场、界址、办结）--- */
     {
       id: 'agri.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'agri_water',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一户把院墙砌到了巷子中间，邻居告到村里',
       body: '村里来电话，说一户翻建院墙占了半条巷道，隔壁老人推车都过不去。这户说地是老辈分的，村里让局里来人看。你带着卷尺和{days}前的老照片过去。',
@@ -65,7 +65,7 @@
     /* --- C5 要素与资金配置（科员：工程量与拨付）--- */
     {
       id: 'agri.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
-      source: 'own', decay: true,
+      source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '高标准农田的工程量报上来，比图纸多出一截',
       body: '施工方报的工程量比图纸多出不少，渠道长度、土方量都对不上，监理已经签了字。付款单到你手上，{days}内要走完流程，施工方天天来催。',
@@ -81,7 +81,7 @@
     /* --- D1 动议酝酿（分管副职：疫情处置口径）--- */
     {
       id: 'agri.D1.a', phase: 1, roles: ['D'], size: 1.0, cluster: 'agri_water',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '养殖户报猪死了一片，先要定处置口径',
       body: '一个{place}的养殖户打电话，说猪接连死了多头，兽医站初检不像普通病。现在要定：是先封锁采样送检，还是等结果再动；扑杀补助怎么算，周边几户要不要一起封。',
@@ -97,7 +97,7 @@
     /* --- D6 处置问责（分管副职：信访与旧账）--- */
     {
       id: 'agri.D6.a', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'people', decay: true,
+      source: 'people', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '宅基地纠纷闹到信访，说当年审批有人打了招呼',
       body: '一起宅基地纠纷从村里闹到信访，反映人指名说当年审批时有人打招呼、面积批超了。事情过去几年，经办换了两茬，档案里只有一张审批表，{days}内要报核查结果。',
@@ -113,7 +113,7 @@
     /* --- M5 定标准（正职：资金的分配口径）--- */
     {
       id: 'agri.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'agri_water',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '救灾资金要分下去，各乡镇报的受灾面积口径不一',
       body: '一批{amount}的农业救灾资金要分到乡镇，报上来的受灾面积有的按确权面积算，有的按播种面积算，还有的把绝收和减产都算成受灾。钱就这么多，谁多谁少都要吵。',
@@ -129,7 +129,7 @@
     /* --- M6 监督问责（正职：人与岗）--- */
     {
       id: 'agri.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '农技站几个人常年借调在外，站里的活没人干',
       body: '农技站编制几个人，两个被上级借调走了一年多，一个在驻村，站里只剩一个人守着，测报和培训都停了。年底考核要扣分，站长来找你要人。 这件事的办理时限是{days}。',
@@ -145,7 +145,7 @@
     /* --- E7 结果回写（常务副职：资产清查与收益）--- */
     {
       id: 'agri.E7.a', phase: 7, roles: ['E'], size: 1.5, cluster: 'agri_water',
-      source: 'key', decay: false,
+      source: 'key', urgency: 0, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '帮扶项目资产清查完了，大棚和冷库闲在那儿',
       body: '早年投的帮扶项目，几个村的冷库一直闲置、大棚塌了一半，账上{amount}的资产还在计提收益。今年清查要报收益分配，村里说没收益可分，表却要求填出个数。',

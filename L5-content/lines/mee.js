@@ -25,7 +25,7 @@
     /* --- C1 动议酝酿（科员：清单核对）--- */
     {
       id: 'mee.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'own', decay: true,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '应急响应一启动，减排清单要挨家核',
       body: '预警发下来，要求{place}的企业在响应期间压产。名单是几年前的，有的厂早搬走了，有的新增的没进清单，电话打过去都说没接到通知。',
@@ -41,7 +41,7 @@
     /* --- C4 审批执行（科员：环评与投诉）--- */
     {
       id: 'mee.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '小区边上新上的项目，居民来问环评怎么过的',
       body: '{place}边上的居民来问，那个项目的环评是怎么批的。批复在手，可夜里还是有味儿；卫生防护距离内的住户是批复后新交付的，卖房时也没提。',
@@ -57,7 +57,7 @@
     /* --- C7 结果回写（科员：数据与台账）--- */
     {
       id: 'mee.C7.a', phase: 7, roles: ['C'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '环境质量数据要报，有一项指标卡在线上',
       body: '年度数据要报上去，断面的优良率就差一点达标，自动站有一段时间的运维记录是空的。上级按这个数考核，让你先核一遍再报。 整改期限是{days}。',
@@ -73,7 +73,7 @@
     /* --- D1 动议酝酿（分管副职：跨界流域）--- */
     {
       id: 'mee.D1.a', phase: 1, roles: ['D'], size: 1.5, cluster: 'agri_water',
-      source: 'cross', decay: false,
+      source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上下游为一条河吵了多年，这回要坐下来',
       body: '下游说上游排污，上游说下游监测数据不实。两个断面的数据各说各话，上级要我们牵头搞一次联合监测，再开个联席会商。 整改期限是{days}。',
@@ -89,7 +89,7 @@
     /* --- D4 审批执行（分管副职：排污整治）--- */
     {
       id: 'mee.D4.a', phase: 4, roles: ['D'], size: 1.5, cluster: 'urban',
-      source: 'own', decay: true,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '整改期限到了，企业说停产就活不下去',
       body: '这家企业废水超标，限期整改的期限到了，治理设施才装了一半。老板带着工人代表来，说一停就是几十号人没饭吃，求你宽限几天。 整改期限是{days}。',
@@ -105,7 +105,7 @@
     /* --- M3 决策拍板（正职：应急期间豁免）--- */
     {
       id: 'mee.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
-      source: 'key', decay: false,
+      source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '响应期间，纳税大户要求别停它的线',
       body: '应急响应要求压产，一家大户的负责人找到会上，说订单一停就要赔违约金，还暗示年底的贡献。减排清单上它的绩效评级本来就不高。 整改期限是{days}。',
@@ -121,7 +121,7 @@
     /* --- M6 监督问责（正职：督察整改问责）--- */
     {
       id: 'mee.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督察反馈的一条整改，挂了两年没闭环',
       body: '整改方案写得很实，可一到动钱动地就卡住，两年过去还是正在推进。这次督察回头看点了名，要求说明为什么没完成，还要追究责任。 整改期限是{days}。',
@@ -137,7 +137,7 @@
     /* --- P2 前置把关（委员会正职：项目落地）--- */
     {
       id: 'mee.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'urban',
-      source: 'key', decay: false,
+      source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一个化工项目要落地，会前先要你表态',
       body: '园区把项目材料送来，投资不小，说要进化工片区。可片区的规划环评还是老版本，卫生防护距离内已经有人住了，园区说搬迁再想办法。 整改期限是{days}。',

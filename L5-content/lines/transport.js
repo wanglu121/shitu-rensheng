@@ -32,7 +32,7 @@
     /* --- C1 动议酝酿（科员：摸底、汇数）--- */
     {
       id: 'transport.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'transport',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '网约车司机结伴来反映平台抽成，让先把情况摸清',
       body: '一群网约车司机结伴到局里，说平台抽成涨了、合规车辆又接不到单，要求给个说法。主任让你{days}内把诉求条目、涉及平台和司机人数摸清，别只听一家的。',
@@ -48,7 +48,7 @@
     /* --- C4 审批执行（科员：具体办结）--- */
     {
       id: 'transport.C4.a', phase: 4, roles: ['C'], size: 1.0, cluster: 'transport',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '通村班线停运半个月，村里老人出行没了着落',
       body: '跑{place}的通村班线车主嫌不挣钱停了车，村里老人赶集看病没了着落，来局里问了好几趟。许可到期要换证，可沿线路段还在修，安全通行条件核不过，{days}内得给个答复。',
@@ -64,7 +64,7 @@
     /* --- C5 要素与资金配置（科员：台账与数据从手上过）--- */
     {
       id: 'transport.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'transport',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '治超源头企业的装载台账报上来，磅单对不上',
       body: '上级要源头企业装载台账，{days}内核完。几家砂石场的出场磅单和运输单据对不上，有的车装满了又倒回去重过磅。企业说是系统故障，让你先把台账收下。',
@@ -80,7 +80,7 @@
     /* --- D1 动议酝酿（分管副职：事故后的整改方向）--- */
     {
       id: 'transport.D1.a', phase: 1, roles: ['D'], size: 1.0, cluster: 'transport',
-      source: 'own', decay: true,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一辆农村班车翻进路边沟，整改口径要先定',
       body: '雨天一辆农村班车在{place}翻进路边沟，伤了几人，所幸没有亡人。现场处置完了，现在要定整改口径：是只处理驾驶员，还是把线路条件、企业责任一并查。',
@@ -96,7 +96,7 @@
     /* --- D2 方案（分管副职：上级部署落地）--- */
     {
       id: 'transport.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'transport',
-      source: 'key', decay: false,
+      source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '农村公路提升任务下来了，配套的钱还没着落',
       body: '上级下达一批农村公路提升任务，要县里配套{amount}，财政说今年盘子已排满。几个乡镇都来争：有的村路早烂了，有的想借机把进村路拓宽。',
@@ -112,7 +112,7 @@
     /* --- M3 拍板（正职：两拨人对立）--- */
     {
       id: 'transport.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'transport',
-      source: 'people', decay: true,
+      source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '出租车和网约车司机各来一拨人，整治力度要拍板',
       body: '巡游出租车司机反映网约车低价抢客、不合规车辆还在跑；网约车司机说平台抽成高、办证门槛卡人。两拨人先后到局里，都要求这次整治给个明确态度。 这件事的办理时限是{days}。',
@@ -128,7 +128,7 @@
     /* --- M5 定标准（正职：裁量统一）--- */
     {
       id: 'transport.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'transport',
-      source: 'people', decay: true,
+      source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同样是非法营运，两个执法队罚出来的差一倍',
       body: '同样是无证跑网约车，一个执法队罚了下限，一个按上限顶格罚。被罚的司机把两份决定书拍照发到本地群里问：凭什么差这么多。这事已经传到局里。 这件事的办理时限是{days}。',
@@ -144,7 +144,7 @@
     /* --- E5 迎检（常务副职：上级督查）--- */
     {
       id: 'transport.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 1, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级安全生产巡查组进驻，要看整改闭环',
       body: '巡查组要抽查上一轮提出隐患的整改，其中几处是农村公路临水临崖路段缺护栏。养护说没有资金，护栏一直没装。巡查组{days}后要看现场。',

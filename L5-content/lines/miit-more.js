@@ -17,7 +17,7 @@
     {
       id: 'miit.C1.e', line: 'miit', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'commerce_soe',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '凑几家升规上，电表比报表诚实',
       body: '年度「小升规」任务月底交卷，还差几家。你跑了两家候选，一家厂房租给了别人堆货，一家账上产值靠关联公司倒票撑起来。电费单子你拍了照，一个月还没烧烤店用得多。市里{days}内要名单，先报还是先核，条子在你手里。',
@@ -34,7 +34,7 @@
     {
       id: 'miit.C4.f', line: 'miit', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'tech',
-      source: 'people', decay: false, scope: 'internal',
+      source: 'people', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '民宿老板装了信号放大器，邻居的电视花了',
       body: '{place}山里民宿多，老板们自装手机信号放大器，城里接到投诉说电视有杂音。有运营商递来一份审批申请，指定卖放大器那家做集成方。材料里没测干扰数据，也没有用户的意见。受理不受理，你在办件栏等勾。',
@@ -51,7 +51,7 @@
     {
       id: 'miit.C7.g', line: 'miit', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '服务券核销率漂亮，六张票是一家开的',
       body: '中小企业服务券年度核销汇总，核销率在{dept}的季度通报里排前列。你抽查合同，好几张券的服务方是同一家咨询公司，内容都是「管理咨询」，一页纸收两千。有的企业老板自己说根本没找人咨询过。汇总表{days}后报省厅，复核人是你。',
@@ -68,7 +68,7 @@
     {
       id: 'miit.D4.h', line: 'miit', phase: 4, roles: ['D'], size: 1.0,
       cluster: 'tech',
-      source: 'people', decay: false, scope: 'internal',
+      source: 'people', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '基站进场，物业先收两万「协调费」',
       body: '三家运营商在{place}几个小区装微基站，物业按每站收两万，说不给就断电路由。运营商拿着红头文件说公共设施应免费开放，物业说地是他家的。居民既怨信号差又怨基站近。{dept}让你牵头把规矩定下来，两拨人都在你办公室等。',
@@ -85,7 +85,7 @@
     {
       id: 'miit.D5.i', line: 'miit', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'statistics',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '停产大半年的厂，报表说产值翻了一番',
       body: '{place}那家配套厂车间停了大半年，产值报表却同比翻番。厂长说订单在协作厂做、算他家，只要数据好看，明年技改和贷款都好谈。统计口径这事一旦认了这个例，全县的数都没法看。年快报{days}内报出，审核意见你签。',
@@ -102,7 +102,7 @@
     {
       id: 'miit.M5.j', line: 'miit', phase: 5, roles: ['M'], size: 1.0,
       cluster: 'commerce_soe',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 1, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '账上趴着两年前的钱，三家企业等米下锅',
       body: '清理存量资金，工业奖补专户上还沉淀{money}，多数是前年项目验收未过期的。三家技改企业等着这笔钱付设备尾款，财政建议一律收回统筹。{dept}测算过：留着要背进度考核，收回了明年重新争取没把握。今天得定。',

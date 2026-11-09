@@ -9,7 +9,7 @@
   var MORE4 = [
 {
       id: 'samr.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 2, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '明年双随机抽查计划要报，抽查比例又涨了',
       body: '局里要报明年的双随机抽查计划，上级要求抽查比例再提高两个百分点，还要把新业态纳进清单。你手上只有去年的表，新增的校外托管、网络直播带货两块没人认领。 这件事的办理时限是{days}。',
@@ -23,7 +23,7 @@
     },
     {
       id: 'samr.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '学校门口的小饭桌，家长群里在问哪家是备案的',
       body: '开学前一周，家长群里转了一张小饭桌红黑榜，说学校对面的家属院里有五家没备案的在营业。街道把单子转到所里，要求{days}内给答复。',
@@ -37,7 +37,7 @@
     },
     {
       id: 'samr.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '罚没仓库堆到门口，去年扣的货还没处置',
       body: '仓库里去年扣的假冒白酒、过期食品堆到过道，处置要报批、要评估、要公开拍卖，处置费也要{money}。分管领导问你这些东西到底还剩多少、有没有到期必须销毁的。',
@@ -51,7 +51,7 @@
     },
     {
       id: 'samr.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '季度立案数报上去，领导问为什么同比降了三成',
       body: '报表里立案数比去年同期少了三成，法制科说不是不办，是系统调整了统计口径。上级要一句能解释的话，还要看{place}的月度明细。',
@@ -67,7 +67,7 @@
     /* ==================== court 法院 ==================== */
     {
       id: 'court.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 2, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '全年庭审直播任务压到庭里，场次比去年多三成',
       body: '上级要求应播尽播，庭里分到的直播场次比去年多三成。书记员说设备只有一套，法警说押解任务排不开，排期表上已经撞了两场。 这件事的办理时限是{days}。',
@@ -81,7 +81,7 @@
     },
     {
       id: 'court.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'people', decay: true,
+      source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '开庭当天证人没到，被告当庭改了口',
       body: '上午九点的庭，通知的三个证人只来了一个，被告当庭说自己之前是被逼的。审判长让你马上处理，{days}内要补上材料，不然只能延期。',
@@ -95,7 +95,7 @@
     },
     {
       id: 'court.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '电子卷宗要随案生成，扫描积压了半年',
       body: '上级查电子卷宗随案生成，庭里还有一批没扫完，扫描外包要{money}，办公室说年中就把预算花完了。下周要抽查。',
@@ -109,7 +109,7 @@
     },
     {
       id: 'court.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '发改率被点名，要写一份情况说明',
       body: '上级通报我们庭的发回重审、改判率高于全市平均，要求说明原因。卷宗翻出来，一部分是二审新证据，一部分确实是我们自己裁判尺度不统一。 这件事的办理时限是{days}。',
@@ -125,7 +125,7 @@
     /* ==================== culture 文旅 ==================== */
     {
       id: 'culture.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '今年的惠民演出要采购，去年那家班子被村里投诉过',
       body: '全年要送三十场戏下乡，采购得走公开程序。去年中标的那个班子被村里投诉「来了一小时就散」，今年报价还是最低。 这件事的办理时限是{days}。',
@@ -139,7 +139,7 @@
     },
     {
       id: 'culture.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '突击检查撞上暑期，网吧包间里坐着穿校服的孩子',
       body: '联合执法查到{place}一家网吧，二楼包间里坐着四个穿校服的学生。老板说是进来躲雨的，监护人电话一时也打不通，{days}内要出处理意见。',
@@ -153,7 +153,7 @@
     },
     {
       id: 'culture.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 2, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '文保单位屋顶漏雨，维修款卡在评审',
       body: '省级文保单位的大殿漏了两年，维修方案评过一次没通过，这次重报要{money}。文旅和住建在谁出这笔钱上互相推。',
@@ -167,7 +167,7 @@
     },
     {
       id: 'culture.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '人均文化消费支出要报，统计局说跟我们台账对不上',
       body: '上级要报人均文化消费支出，统计局给的口径和局里台账差了一截，宣传口催着要一个能自圆其说的数。 这件事的办理时限是{days}。',
@@ -183,7 +183,7 @@
     /* ==================== fsr 地方金融监管 ==================== */
     {
       id: 'fsr.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度现场检查计划要报，两家公司已经联系不上',
       body: '全辖十一家融资担保公司要做年度现场检查，其中两家电话打不通、注册地是空的。计划表上还得填检查时间，{days}内报上去。',
@@ -197,7 +197,7 @@
     },
     {
       id: 'fsr.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '街边门店又在送鸡蛋，门口排着几十个老人',
       body: '{place}一家门店连着三天早上送鸡蛋，屋里在讲年化八个点。属地街道打电话来问这算不算非法集资，你手上还没有现场证据。',
@@ -211,7 +211,7 @@
     },
     {
       id: 'fsr.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '地方金融组织台账要重填，几百家企业对不上号',
       body: '上级要求把七类地方金融组织的台账重填一遍，{place}有几百条记录，一半的股东信息还是三年前的。填错一条要追责。',
@@ -225,7 +225,7 @@
     },
     {
       id: 'fsr.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '制造业贷款增速掉了，要写原因分析',
       body: '月度金融运行分析里，制造业中长期贷款增速掉到个位数，上级要解释是需求不足还是银行惜贷，数字明天上班前要。 这件事的办理时限是{days}。',
@@ -241,7 +241,7 @@
     /* ==================== housing 住建 ==================== */
     {
       id: 'housing.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'urban',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '今年的保障房分配计划要报，轮候名单里有重复的',
       body: '分配计划按季度报，轮候名单导出后发现有人同时在两个区排队，还有一个名下已经有过房产。系统里的信息还是去年导入的。 这件事的办理时限是{days}。',
@@ -255,7 +255,7 @@
     },
     {
       id: 'housing.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'urban',
-      source: 'people', decay: true,
+      source: 'people', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '交房当天业主拉了横幅，说精装变简装',
       body: '{place}一个楼盘交房，业主在门口拉横幅，说样板间的地板和交付的不一样。开发商说合同里写了「同等档次」，现场已聚集几十人。',
@@ -269,7 +269,7 @@
     },
     {
       id: 'housing.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'people', decay: false,
+      source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '维修资金账上趴着钱，小区修电梯却批不下来',
       body: '一个老小区电梯要大修，申请报告交上来三次都被退，理由是签字户数不够。业主说钱是自己交的，用起来却这么难，还要{money}才够。',
@@ -283,7 +283,7 @@
     },
     {
       id: 'housing.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '商品房网签数据要报，中介说还有一批没进系统',
       body: '上级要月度网签数据，中介说还有一批「先签后补」的没进系统，月底还要冲量。你报上去的数，下个月一定被退回来。 这件事的办理时限是{days}。',
@@ -299,7 +299,7 @@
     /* ==================== hrss 人社 ==================== */
     {
       id: 'hrss.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社保扩面任务分到街道，名单上的个体户大多不愿参保',
       body: '全年扩面任务按街道分解，名单上有几千户个体户。街道反馈说上门十家九家说交不起，还剩{days}就要报进度。',
@@ -313,7 +313,7 @@
     },
     {
       id: 'hrss.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
-      source: 'people', decay: true,
+      source: 'people', urgency: 2, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '工地门口来了二十多个工人，说三个月没发钱',
       body: '{place}一个在建项目停工，工人堵在门口要工资。总包说甲方没给钱，甲方说工程量没确认，工人只认政府。',
@@ -327,7 +327,7 @@
     },
     {
       id: 'hrss.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社保基金对账差了一笔，谁都不敢签字',
       body: '月度对账时发现支出户和收入户差出一笔，经办说是系统迁移丢的流水，银行说没收到过这笔。金额{money}，签字就是认账。',
@@ -341,7 +341,7 @@
     },
     {
       id: 'hrss.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '城镇调查失业率要报，样本点说入户进不去',
       body: '月度劳动力调查要报数，两个样本小区换了物业，调查员连着三天进不去门。上级催得紧，说宁可少报不能空着。 这件事的办理时限是{days}。',
@@ -357,7 +357,7 @@
     /* ==================== mee 生态环境 ==================== */
     {
       id: 'mee.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'agri_water',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '明年的执法检查计划要报，重点排污单位名单变了',
       body: '明年的执法检查计划要按新名单重排，重点排污单位新增了十几家，也有几家小厂去年就关了。计划里还要写清检查频次和责任人。 这件事的办理时限是{days}。',
@@ -371,7 +371,7 @@
     },
     {
       id: 'mee.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'agri_water',
-      source: 'people', decay: true,
+      source: 'people', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '河道返黑返臭，村民说去年刚清过淤',
       body: '{place}一条河返黑，沿岸村民说去年刚清过淤。监测数据显示氨氮超标，上游有两家养殖场和一处工地排口，{days}内要出处置方案。',
@@ -385,7 +385,7 @@
     },
     {
       id: 'mee.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 2, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '空气自动站运维合同到期，设备已超期未校准',
       body: '三个空气自动站的运维合同上个月到期，新合同还在走流程，校准台账空了两栏。第三方说再不续约就要停机，一年运维费{money}。',
@@ -399,7 +399,7 @@
     },
     {
       id: 'mee.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '断面水质达标率要报，两个断面连续三个月超标',
       body: '上级考核断面水质达标率，{place}有两个断面连续三个月超标。数据是自动站传的，改也改不了，只能写原因。',
@@ -415,7 +415,7 @@
     /* ==================== natres 自然资源 ==================== */
     {
       id: 'natres.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'agri_water',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度土地供应计划要报，几个地块还在征拆',
       body: '明年的供地计划要报，列入的地块里有三个还没拆完，一个还涉及基本农田调整。报上去就要按时间供地，供不出来要问责。 这件事的办理时限是{days}。',
@@ -429,7 +429,7 @@
     },
     {
       id: 'natres.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'agri_water',
-      source: 'people', decay: true,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '巡查发现地里起了房，村里说「批过的」',
       body: '卫片图斑显示{place}一块耕地上新起了三间房，村干部说宅基地是批过的，但镇里查不到手续。{days}内要定性上报。',
@@ -443,7 +443,7 @@
     },
     {
       id: 'natres.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '登记中心积压件清不完，档案室已经堆到走廊',
       body: '不动产登记积压上千件，一半是历史遗留问题，档案室堆到走廊。要清就得加人，加人就要{money}，编办那边还没松口。',
@@ -457,7 +457,7 @@
     },
     {
       id: 'natres.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '批而未供土地处置率要报，我们排在末位',
       body: '上级通报批而未供土地处置率，{place}排在末位。原因写「征拆未完成」，但同一批地块里有两块其实是企业没交出让金。',

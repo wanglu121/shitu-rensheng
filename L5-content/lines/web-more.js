@@ -17,7 +17,7 @@
     /* ==================== polaff 政法部（10 张）==================== */
     {
       id: 'polaff.C1.b', phase: 1, roles: ['C'], size: 1.0, cluster: 'justice',
-      source: 'own', decay: false, scope: 'external',
+      source: 'own', urgency: 0, priority: 2, decay: 2, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '综治中心挂牌半年，入驻的六个部门只来了两个',
       body: '中心挂牌子的时候领导都来了，值班表也排了。可这半年，常驻的只有你和两个网格员，{dept}说人手紧，有事打电话。群众来了还是先往信访局跑。',
@@ -31,7 +31,7 @@
     },
     {
       id: 'polaff.C4.b', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'justice',
-      source: 'people', decay: true, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '举报信说砂石场强买强卖，转办两个月没回音',
       body: '一封实名举报信转到你手上，说{place}一处砂石场强买强卖、拦车不让过。你按流程转给{dept}，两个月过去，反馈栏是空的。上级这两天要报线索办理情况。',
@@ -45,7 +45,7 @@
     },
     {
       id: 'polaff.C5.a', phase: 5, roles: ['C', 'D'], size: 1.0, cluster: 'urban',
-      source: 'own', decay: true, scope: 'external',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '项目要开工，稳评报告的风险点写着「无」',
       body: '一个输变电项目下周开工，稳评报告是照模板改的，风险点一栏写着「无」。可你知道，沿线村民为占地补偿已经去过两次镇里，第二次来了三十多人。 这件事的办理时限是{days}。',
@@ -59,7 +59,7 @@
     },
     {
       id: 'polaff.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '平安建设考核细则下来，网格员上报事件数是零',
       body: '市里的考核细则多了六项指标，其中一项是网格事件上报量与办结率。你打开系统一看，全县网格员这个月上报的事件数是零，办结率自然也是零。 这件事的办理时限是{days}。',
@@ -73,7 +73,7 @@
     },
     {
       id: 'polaff.D2.b', phase: 2, roles: ['D'], size: 0.5, cluster: 'justice',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '抽查十本案卷，三本没有送达回证',
       body: '按年度执法监督计划抽查了十本案卷，三本缺送达回证，两本笔录只有一名办案人签字。该单位解释说系统升级的时候扫描件丢了，纸质件在档案室「应该还在」。 这件事的办理时限是{days}。',
@@ -87,7 +87,7 @@
     },
     {
       id: 'polaff.D5.a', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', decay: true, scope: 'external',
+      source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '案子走完程序了，老人每月都来一趟',
       body: '一位老人反映判决不公，一审二审都走完了，再审申请也被驳回。他每个月来一趟，坐在接待室不走，说只想见领导一面。今天他又来了，还带了被褥。 这件事的办理时限是{days}。',
@@ -101,7 +101,7 @@
     },
     {
       id: 'polaff.D4.a', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '教育整顿「回头看」要报问题清单，报上来的全是「无」',
       body: '上级要报问题清单和整改台账，各单位报上来的表里，「存在问题」一栏写的都是「无」，「整改措施」一栏也是「无」。可上个月刚有一名干警因为办案拖拉被投诉。 这件事的办理时限是{days}。',
@@ -115,7 +115,7 @@
     },
     {
       id: 'polaff.E5.a', phase: 5, roles: ['E'], size: 0.5, cluster: 'justice',
-      source: 'people', decay: false, scope: 'internal',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '乡镇调解员是兼职的，一年调了三件',
       body: '你翻了{place}几个乡镇的调解卷宗，全年三件，卷宗纸张比字还新，签名是同一个人。问乡镇，说调解员是兼职的，平时在便民服务中心坐班。',
@@ -129,7 +129,7 @@
     },
     {
       id: 'polaff.M6.a', phase: 6, roles: ['M'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '政法委全会议题里有一项人事，材料会前两小时才到',
       body: '明天上午开政法委员会全体会议，五项议题。第四项涉及一名干部的调整，材料现在还没送来，办公室说「明天早上给您」。会议纪要要报上级。 这件事的办理时限是{days}。',
@@ -143,7 +143,7 @@
     },
     {
       id: 'polaff.P3.a', phase: 3, roles: ['P'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '一名干部借调三年，编制在人在外面',
       body: '本系统一名干部借调到上级单位三年，考核表还是每年寄回来让你签字。今年他要求评优，可机关里的人几乎没见过他干活。 这件事的办理时限是{days}。',
@@ -159,7 +159,7 @@
     /* ==================== tax 税务局（6 张）==================== */
     {
       id: 'tax.C1.e', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '上级考核巡查面，一千二百户里下户不到三成',
       body: '上级要报税源巡查面，台账上管户一千二百多，实际下户的不到三成，其余是电话核的。分局说人手就这些，真要一户户跑，申报期就顶不住了。 这件事的办理时限是{days}。',
@@ -173,7 +173,7 @@
     },
     {
       id: 'tax.C4.e', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'own', decay: true, scope: 'internal',
+      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '申报收入比开票金额少，纳税人要在窗口改',
       body: '办税厅报上来一户：申报的经营收入小于开票金额，系统提示要纠错补正。纳税人说财务下班了，明天就是申报期最后一天，窗口后面排了二十多人。 这件事的办理时限是{days}。',
@@ -187,7 +187,7 @@
     },
     {
       id: 'tax.C5.b', phase: 5, roles: ['C', 'D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: true, frontline: false },
       title: '企业申请缓缴三个月，说要等货款回笼',
       body: '{place}一家企业递了缓缴申请，欠税数额不小，理由是大客户货款没回。上级文件写得很清楚：不得越权审批缓缴，不得擅自放宽期限。老板托人打了招呼。',
@@ -201,7 +201,7 @@
     },
     {
       id: 'tax.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '系统推了二十户高风险，补税入库的只有两户',
       body: '纳税评估任务二十户，约谈辅导了八户，实际补税入库两户。上级要报评估成效，有人建议把「正在核实」的几户也算进成效里。 这件事的办理时限是{days}。',
@@ -215,7 +215,7 @@
     },
     {
       id: 'tax.D2.b', phase: 2, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'own', decay: true, scope: 'internal',
+      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '一户商贸企业月月顶额领票，法人换了三次',
       body: '风险提示连着弹了三个月：这户企业每月都把发票领到限额，注册地址是一间写字楼工位，法人半年换了三次，办税人电话打过去是空号。 这件事的办理时限是{days}。',
@@ -229,7 +229,7 @@
     },
     {
       id: 'tax.D5.b', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'own', decay: false, scope: 'external',
+      source: 'own', urgency: 2, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '一批走逃失联户要认定，里头有刚退过税的',
       body: '要认定一批非正常户，名单里有几户上个月刚办完留抵退税，退税金额不小，法定代表人身份证地址是外省的同一个村。 这件事的办理时限是{days}。',
@@ -245,7 +245,7 @@
     /* ==================== tobacco 烟草专卖局（6 张）==================== */
     {
       id: 'tobacco.C1.e', phase: 1, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
-      source: 'own', decay: false, scope: 'external',
+      source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '零售点布局规划要修订，走廊里坐满了人',
       body: '新规划拟对零售点间距设限。已经持证的在有效期内不受影响，可来递材料、问政策的人把走廊坐满了，有人拿着一叠材料说要「先占个位置」。 这件事的办理时限是{days}。',
@@ -259,7 +259,7 @@
     },
     {
       id: 'tobacco.C4.e', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'people', decay: true, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '学校门口的小店，暗访拍到卖烟给学生',
       body: '暗访视频里，{place}一所中学门口的小店把烟卖给了穿校服的学生，店主说「看着像大人」。店里显著位置也没贴禁止向未成年人售烟的标志。',
@@ -273,7 +273,7 @@
     },
     {
       id: 'tobacco.C5.b', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'people', decay: false, scope: 'internal',
+      source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '一批证到期了，十几户过期才来递材料',
       body: '按规定，延续申请要在有效期届满三十日前提出。这批证里有十几户过期了才来，说「没人通知」。窗口几个熟人问能不能通融，先按延续办。 这件事的办理时限是{days}。',
@@ -287,7 +287,7 @@
     },
     {
       id: 'tobacco.C7.e', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '考核要报查获数量，这个月只查到一起',
       body: '上级考核查获假私烟的数量，这个月只查到一起，五十几条，当事人还是本地持证零售户。办案的说他「不知道是假的」，进货单是手写的。 这件事的办理时限是{days}。',
@@ -301,7 +301,7 @@
     },
     {
       id: 'tobacco.D2.b', phase: 2, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'people', decay: false, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '集市上有人摆摊卖散装烟丝，说是自家种的',
       body: '巡查到{place}的集市，一个摊子摆着几个塑料袋，卖散装烟丝，摊主说是自家种自己切的，「不卖烟，卖的是烟叶」。旁边还有两个摊子在卖。',
@@ -315,7 +315,7 @@
     },
     {
       id: 'tobacco.D5.b', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'own', decay: true, scope: 'internal',
+      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '内管系统报警，一批烟的流向和订单对不上',
       body: '内部专卖管理监督系统报警：一批卷烟的实际流向与订单不符，涉及两个客户经理，其中一个人上个月刚被评为先进。客户经理说可能是扫码时扫错了。 这件事的办理时限是{days}。',
@@ -331,7 +331,7 @@
     /* ==================== prop 宣传部（4 张）==================== */
     {
       id: 'prop.C1.e', phase: 1, roles: ['C'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false, scope: 'external',
+      source: 'bureau', urgency: 0, priority: 0, decay: 2, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '发布会定在周五，涉及的那件事口径还没定',
       body: '市里要开一场新闻发布会，稿子改到第四版。里面有一句涉及{place}刚出的拆迁纠纷，住建说「还在处理」，信访说「不宜细说」，稿子就卡在这一句。',
@@ -345,7 +345,7 @@
     },
     {
       id: 'prop.C4.e', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'livelihood',
-      source: 'own', decay: true, scope: 'external',
+      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '食堂异物的帖子转发过万，教育局说已处理',
       body: '本地论坛一条帖子说{place}一所学校食堂吃出异物，配了两张照片，转发过万，评论区在问「孩子吃什么」。教育局回复「已处理」，但没说怎么处理的。',
@@ -359,7 +359,7 @@
     },
     {
       id: 'prop.C5.b', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '寄递渠道专项行动，报上来的检查记录全是「未发现」',
       body: '「扫黄打非」寄递渠道专项行动要报检查情况，邮政管理局报上来的记录里，二十次检查结论全是「未发现」，连查扣数字都是零。邮政管理部门说网点太多，只能抽查。 这件事的办理时限是{days}。',
@@ -373,7 +373,7 @@
     },
     {
       id: 'prop.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'own', decay: false, scope: 'external',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '文明创建测评要来，几个点位还没整改完',
       body: '测评组下周到，实地考察点位有十几处。你走了一圈：两个农贸市场的地面还是湿的，一个老旧小区的飞线没清，社区服务中心的公示栏贴着上个月的通知。 这件事的办理时限是{days}。',
@@ -389,7 +389,7 @@
     /* ==================== dev 发改（4 张）==================== */
     {
       id: 'dev.C1.f', phase: 1, roles: ['C'], size: 1.0, cluster: 'urban',
-      source: 'own', decay: false, scope: 'external',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '项目核准五个工作日内要给决定，节能章节是抄的',
       body: '一份企业投资项目申请报告递上来，按规定受理后五个工作日内要作出决定。你翻到节能章节，里面的能耗数据和另一家企业的报告一模一样，连标点都一样。 这件事的办理时限是{days}。',
@@ -403,7 +403,7 @@
     },
     {
       id: 'dev.C4.g', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'urban',
-      source: 'own', decay: true, scope: 'external',
+      source: 'own', urgency: 2, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true },
       title: '在线平台显示已备案，现场地已经挖开了',
       body: '到{place}看项目进度，一个已备案的项目围挡都立起来了，基坑挖了两米。可用地手续还在报批，施工单位说「先干着，手续马上就下来」。',
@@ -417,7 +417,7 @@
     },
     {
       id: 'dev.C7.f', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '价格监测周报，一个市场连续三周一个数',
       body: '米面油肉蛋菜的周报要报。你核了一下，{place}一个农贸市场的报价连续三周一分不差，连猪肉的零头都一样。问监测员，说「差不多就这个价」。',
@@ -431,7 +431,7 @@
     },
     {
       id: 'dev.D1.e', phase: 1, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'cross', decay: false, scope: 'external',
+      source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '招标文件的资质条件，被质疑是量身定制',
       body: '一个政府投资项目的招标文件被质疑：资质要求里有一条「近三年承担过同类项目且合同额不低于某个数」，能对上的只有一家。质疑函已经递到委里。 这件事的办理时限是{days}。',
@@ -447,7 +447,7 @@
     /* ==================== fin 财政（4 张）==================== */
     {
       id: 'fin.C1.f', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'livelihood',
-      source: 'bureau', decay: true, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 2, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '工资发放日临近，库款不够',
       body: '这个月工资发放日就在下周，库款余额差一截，{place}几个乡镇的公用经费还没拨。{dept}说上级转移支付还没到，问能不能先从专项资金里挪一点。',
@@ -461,7 +461,7 @@
     },
     {
       id: 'fin.C4.g', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'urban',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'bureau', urgency: 0, priority: 2, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '专项债要支出八成，项目征拆还没完',
       body: '上级要求年底前专项债资金支出达到八成。{dept}报来的项目里，有两个还在征拆，一个设计变更没过，钱趴在账上动不了。眼看还剩两个月。',
@@ -475,7 +475,7 @@
     },
     {
       id: 'fin.C7.f', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '项目自评「优秀」，现场看设备罩着塑料布',
       body: '绩效评价要抽几个项目复核，各单位自评都是优秀，得分九十多。你到现场看，去年买的那批设备还罩着塑料布，操作人员说「培训还没排上」。 这件事的办理时限是{days}。',
@@ -489,7 +489,7 @@
     },
     {
       id: 'fin.D1.e', phase: 1, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '八十万的设备，参数只有一家对得上',
       body: '一个设备采购项目，预算八十万，中标价比预算只低两万。你把参数逐条对了一遍：三项技术指标指向同一品牌的同一型号，其余投标人的文件在这三项上全部「不响应」。 这件事的办理时限是{days}。',
@@ -505,7 +505,7 @@
     /* ==================== gov 政府办 / 政研室（4 张）==================== */
     {
       id: 'gov.C1.h', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '夜里抽查值班，三个乡镇没人接电话',
       body: '按惯例夜里抽查值班，打了八个乡镇，三个没人接，一个接了说是「门卫，值班的回家了」。台账上这些乡镇昨天都报了「值班人员在岗」。 这件事的办理时限是{days}。',
@@ -519,7 +519,7 @@
     },
     {
       id: 'gov.C4.j', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', decay: true, scope: 'external',
+      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '领导批示件一个月办结，报上来的都是「正在推进」',
       body: '一件领导批示件要求一个月内办结，今天是最后一天。{dept}报的是「正在推进」，你知道实际情况是一件都没动；另一家连回复都没给。',
@@ -533,7 +533,7 @@
     },
     {
       id: 'gov.C5.j', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', decay: false, scope: 'internal',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '一份请示转了三个部门，退文理由五花八门',
       body: '一份请示在几个部门之间转了三圈：财政说「不涉及资金」，住建说「不属我职责」，发改说「缺前置材料」。承办单位天天来问，请示还压在流转环节。 这件事的办理时限是{days}。',
@@ -547,7 +547,7 @@
     },
     {
       id: 'gov.C7.i', phase: 7, roles: ['C'], size: 1.0, cluster: 'office_affairs',
-      source: 'people', decay: false, scope: 'external',
+      source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '有人要公开地块出让的全部材料',
       body: '一份政务信息公开申请递上来，要某地块出让的全部材料，包括几家企业的报价文件和评审意见。按规定涉及第三方商业秘密的要征询意见，可申请人在催，说十五个工作日必须答复。 这件事的办理时限是{days}。',

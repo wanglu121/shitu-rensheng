@@ -29,7 +29,7 @@
     /* --- C1 动议酝酿（科员：把各家的说法收齐）--- */
     {
       id: 'polaff.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'cross', decay: true,
+      source: 'cross', urgency: 2, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一起疑难案子，几家单位都在推',
       body: '一起疑难案子，公安说证据不够，检察说退回补充，法院说超期了。三家各说各的理，基层把材料报上来，要求政法口出面协调。 要求{days}内把材料补齐。',
@@ -45,7 +45,7 @@
     /* --- C4 审批执行（科员：教育整顿的台账关口）--- */
     {
       id: 'polaff.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '教育整顿整改材料，几家交的是同一套',
       body: '队伍教育整顿要报阶段台账，几个政法单位交上来的整改材料是同一套模板，措施都写着「加强学习教育」。上级要看具体到人到事的。 要求{days}内把材料补齐。',
@@ -61,7 +61,7 @@
     /* --- C7 结果回写（科员：考核数据的口径）--- */
     {
       id: 'polaff.C7.a', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'own', decay: false,
+      source: 'own', urgency: 0, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '综治考核数据，各家报的口径不一',
       body: '综治考核要汇总各单位的数，公安报的发案、司法报的调解、信访报的件数，统计年度和口径都不一样。报上去要排名，谁都不想垫底。 要求{days}内把材料补齐。',
@@ -77,7 +77,7 @@
     /* --- D2 前置把关（分管副职：维稳预案，越权的诱惑在这里）--- */
     {
       id: 'polaff.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'justice',
-      source: 'key', decay: false,
+      source: 'key', urgency: 2, priority: 2, decay: 2,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '征地聚了人，政法口要出维稳预案',
       body: '一个项目征地引发群众聚集，连着几天有人到工地。政府那边在处理，政法口要出预案：谁到场、谁谈、什么情况下请警力支援。 要求{days}内把材料补齐。',
@@ -93,7 +93,7 @@
     /* --- D6 监督问责（分管副职：违纪线索要不要自己先处理）--- */
     {
       id: 'polaff.D6.a', phase: 6, roles: ['D'], size: 1.5, cluster: 'justice',
-      source: 'bureau', decay: true,
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '干警违纪线索转来，要不要先内部谈',
       body: '一条反映干警办案不规范的线索转到政法口，涉事的是个老同志。有人建议先在队伍内部谈话提醒，别往纪检报。上级要{days}内给说法。',
@@ -109,7 +109,7 @@
     /* --- M3 决策拍板（正职：协调会上的那条边界）--- */
     {
       id: 'polaff.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'justice',
-      source: 'cross', decay: true,
+      source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '案件协调会上，三家政法单位谁也不让',
       body: '协调会上，公安要捕、检察要退、法院要判，谁也不让。案子拖了快一年，当事人家属一直在跑。会议纪要怎么写，等于给案子定了调。 要求{days}内把材料补齐。',
@@ -125,7 +125,7 @@
     /* --- M5 要素与资金配置（正职：政法经费的分配）--- */
     {
       id: 'polaff.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', decay: false,
+      source: 'own', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '政法口的专项经费，几家都在争',
       body: '政法口的专项经费要分到公安、检察、法院、司法几家，报上来的需求加起来远超盘子。谁多一点谁少一点，背后都是班子的面子。 要求{days}内把材料补齐。',
@@ -141,7 +141,7 @@
     /* --- P2 前置把关（委员会正职：改革试点表不表态）--- */
     {
       id: 'polaff.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'office_affairs',
-      source: 'bureau', decay: false,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级要政法口报改革试点方案',
       body: '上级推一项政法领域改革试点，要地方先报方案。涉及公安、检察、法院的职权调整，谁都不愿先动自己那一块。上级要{days}内报。',
