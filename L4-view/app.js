@@ -498,17 +498,18 @@
 
   function panelCard() {
     /* 用户 m05689⑤ + m08530⑤：科员/主任科员没有审批权、对地方影响小 → 两项面板都不显示；
-     * 副科级（lv≥2）起才展示地方基本面；中央部委（band='national'）不属地方辖区，
-     * 跳过地方面板、只出部门面板（用户 m08530⑤「中央部委除外」）。 */
+     * 副科级（lv≥2）起才展示基本面。
+     * 用户 2026-11-10：中央任职时右侧面板以全国为维度——面板配置本就有全国档区间
+     * （GDP／财政／人口 initByLevel.national），不再整卡跳过，标题换成「全国基本面」。 */
     if ((S.lv || 0) < 2) return null;
-    if (S.post && S.post.band === 'national') return null;
+    var band = (S.post && S.post.band) || 'county';
+    var isNat = band === 'national';
     var keys = cfgPanels().slice(0, 3).map(function (p) {
       return p.short + ' ' + panelShow(p, S.panels[p.key]);
     }).join(' · ');
-    var card = foldCard('地方基本面', keys);
+    var card = foldCard(isNat ? '全国基本面' : '地方基本面', keys);
 
     var grid = h('div', 'grid2');
-    var band = (S.post && S.post.band) || 'county';
     cfgPanels().forEach(function (p) {
       var v = S.panels[p.key];
       if (typeof v !== 'number') v = (typeof p.init === 'number' ? p.init : 50);
@@ -2436,13 +2437,15 @@
   function boardPane() {
     var wrap = h('div', 'page board-page');
     var locked = (S.lv || 0) < 2;
-    var place = (S.post && S.post.place) || '';
-    var flavor = '';
     var PP = ST.svc.postpath;
+    var place = (S.post && S.post.place) || (PP && PP.placePath ? PP.placePath(S) : '');
+    var flavor = '';
     if (PP && PP.placeFlavor) {
       try { flavor = PP.placeFlavor(S) || ''; } catch (e) { flavor = ''; }
     }
-    var txt = '地方' + (place ? ' · ' + place : '') + (flavor ? ' · ' + flavor : '');
+    /* 用户 2026-11-10：中央任职以全国为维度——摘要行不再叫「地方」 */
+    var isNat = (S.post && S.post.band) === 'national';
+    var txt = (isNat ? '全国' : '地方') + (place ? ' · ' + place : '') + (flavor ? ' · ' + flavor : '');
     var line = h('button', 'sumline' + (locked ? ' locked' : ''));
     line.setAttribute('type', 'button');
     line.appendChild(h('span', 'sum-main', txt));
@@ -2474,9 +2477,11 @@
     return sh;
   }
 
-  /* 地方看板弹窗：三段各复用原有构建函数，内容分段、一屏一段。 */
+  /* 地方看板弹窗：三段各复用原有构建函数，内容分段、一屏一段。
+   * 中央任职（用户 2026-11-10）：标题叫「全国看板 · 中央」，不再挂「地方」。 */
   function openBoard() {
     var band = (S.post && S.post.band) || 'county';
+    var isNat = band === 'national';
     var nm = (ST.cfg.panel && ST.cfg.panel.levelName && ST.cfg.panel.levelName[band]) || '';
     var place = (S.post && S.post.place) || '';
     var panes = [
@@ -2484,8 +2489,9 @@
       { key: 'fin',    label: '财政', build: function (p) { fillBoardPane(p, 'fin'); } },
       { key: 'dept',   label: '部门', build: function (p) { fillBoardPane(p, 'dept'); } }
     ];
-    return sheet('地方看板' + (nm ? ' · ' + nm : '') + (place ? ' · ' + place : ''),
-      { level: 'L4', panes: panes, foot: '风土 / 财政 / 部门，按页签各看一段。' });
+    return sheet((isNat ? '全国看板' : '地方看板') +
+      (!isNat && nm ? ' · ' + nm : '') + (place ? ' · ' + place : ''),
+      { level: 'L4', panes: panes, foot: isNat ? '全国口径：经济 / 财政 / 部门，按页签各看一段。' : '风土 / 财政 / 部门，按页签各看一段。' });
   }
 
   function fillBoardPane(pane, which) {
@@ -2500,7 +2506,9 @@
       empty.textContent = which === 'fin'
         ? '本级没有地方财政口径（部委办的是全国的事，不归某一地管），改看「部门」那一格。'
         : which === 'dept' ? '当前岗位没有可看的部门条线面板。'
-          : '这一局没有生成地方风土。';
+          : ((S.post && S.post.band) === 'national'
+            ? '中央机关不刮地方风土——全国的经济、财政、人口账在「财政」页签里。'
+            : '这一局没有生成地方风土。');
       pane.appendChild(empty);
     }
   }
