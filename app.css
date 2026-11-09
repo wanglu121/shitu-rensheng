@@ -972,7 +972,7 @@ html, body {
   .tabbar, .fab-main { display: none !important; }
 
   [data-blk="menu"] { position: sticky; top: 22px; }
-  [data-blk="board"] { position: sticky; top: 22px; }
+  /* 地方看板不钉死：滚动时随页面正常上移，避免与钉在顶部的功能菜单重叠被盖住（用户 2026-11-09 报告） */
 
   .card, .hero, .promobar { box-shadow: 0 1px 2px rgba(35,33,28,.05), 0 10px 24px -20px rgba(35,33,28,.4); }
   .ev-grid3 { grid-template-columns: 1fr 1fr; }
