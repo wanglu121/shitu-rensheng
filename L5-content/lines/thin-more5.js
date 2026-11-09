@@ -125,7 +125,7 @@
     /* ==================== proc 检察 ==================== */
     {
       id: 'proc.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'bureau', urgency: 0, priority: 1, decay: 0,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '公益诉讼线索要摸排，去年一条都没立上',
       body: '上级要报今年的公益诉讼线索摸排计划，去年摸上来十几条，一条都没能立案。分管副检察长问你，今年打算怎么找出「能立得住的」。 这件事的办理时限是{days}。',
@@ -139,7 +139,7 @@
     },
     {
       id: 'proc.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'people', urgency: 0, priority: 0, decay: 0,
+      source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '签了具结书的当事人，开庭时突然反悔',
       body: '一起盗窃案开庭，被告人当庭说不认罪，说当时没人跟他讲清楚后果。辩护人要求重新具结，法院问检察机关什么意见，{days}内要答复。',
@@ -167,7 +167,7 @@
     },
     {
       id: 'proc.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 0, priority: 0, decay: 1,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '案件比被点名，说我们退回补充侦查太多',
       body: '上级通报案件比指标，我们院退查次数偏高，排在倒数。数据一拉，两起案件的退查提纲基本是复制粘贴的，被上级看出来了。 这件事的办理时限是{days}。',
@@ -415,7 +415,7 @@
     /* ==================== superv 纪委监委 ==================== */
     {
       id: 'superv.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'own', urgency: 0, priority: 1, decay: 0,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度监督清单要定，选题还是那三个老领域',
       body: '今年的专项监督选题要报，{place}报上去的还是工程招投标、惠民资金、作风整治这三个。主要领导问：去年查出的问题整改到位了吗，今年还查这些？',
@@ -429,7 +429,7 @@
     },
     {
       id: 'superv.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'people', urgency: 0, priority: 0, decay: 0,
+      source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '被举报人托人来找你，说「就是一顿饭的事」',
       body: '一件反映违规接受宴请的线索刚分到你手上，第二天就有人约你吃饭，说是被反映人的老同学，席间提到「都是误会，能不能先谈谈」。{days}内要提处置意见。',

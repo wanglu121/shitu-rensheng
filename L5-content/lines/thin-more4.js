@@ -67,7 +67,7 @@
     /* ==================== court 法院 ==================== */
     {
       id: 'court.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'bureau', urgency: 1, priority: 1, decay: 0,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '全年庭审直播任务压到庭里，场次比去年多三成',
       body: '上级要求应播尽播，庭里分到的直播场次比去年多三成。书记员说设备只有一套，法警说押解任务排不开，排期表上已经撞了两场。 这件事的办理时限是{days}。',
@@ -81,7 +81,7 @@
     },
     {
       id: 'court.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'people', urgency: 0, priority: 0, decay: 0,
+      source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '开庭当天证人没到，被告当庭改了口',
       body: '上午九点的庭，通知的三个证人只来了一个，被告当庭说自己之前是被逼的。审判长让你马上处理，{days}内要补上材料，不然只能延期。',
@@ -109,7 +109,7 @@
     },
     {
       id: 'court.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 0, priority: 1, decay: 0,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '发改率被点名，要写一份情况说明',
       body: '上级通报我们庭的发回重审、改判率高于全市平均，要求说明原因。卷宗翻出来，一部分是二审新证据，一部分确实是我们自己裁判尺度不统一。 这件事的办理时限是{days}。',

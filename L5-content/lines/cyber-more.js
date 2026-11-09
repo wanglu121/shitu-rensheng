@@ -103,7 +103,7 @@
     {
       id: 'cyber.M5.j', line: 'cyber', phase: 5, roles: ['M'], size: 1.0,
       cluster: 'culture',
-      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '本地大V摊上事了，罚到什么程度定不下来',
       body: '{person}是县里粉丝最多的本地号，这次发了条「{place}要拆迁」被查处置。宣传部有人记得它帮忙辟过谣、带过农货；执法这边说造谣就得罚。开协调会，去留、罚到什么程度，两拨人都等你定调。',

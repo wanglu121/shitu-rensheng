@@ -194,7 +194,7 @@
     /* --- E5 要素与资金配置（正科：资源分配）--- */
     {
       id: 'dept.E5.c', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 1, priority: 1, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一项服务要外包，几家都来打招呼',
       body: '外包金额不大，但后面年年有。来的几家资质都够，报价差得不多，其中一家是熟人介绍，另一家干过类似项目。分管说程序要合规，别的没多说。 上面给的期限是{days}内报回。',

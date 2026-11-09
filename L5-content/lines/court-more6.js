@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：执行案款到账台账）--- */
     {
-      id: 'court.C1.d', line: 'court', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'court.C1.e', line: 'court', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       line: 'court', source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '执行案款到账台账，{amount}的「暂存款」躺了{days}',
@@ -28,7 +28,7 @@
 
     /* --- C4 审批执行（own：上诉案件移送）--- */
     {
-      id: 'court.C4.d', line: 'court', phase: 4, roles: ['C'], size: 1.0, cluster: 'justice',
+      id: 'court.C4.e', line: 'court', phase: 4, roles: ['C'], size: 1.0, cluster: 'justice',
       line: 'court', source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '上诉案件移送，卷宗里的{amount}页笔录缺了签名页',
@@ -60,7 +60,7 @@
 
     /* --- C7 归档检查（own：裁判文书上网筛查）--- */
     {
-      id: 'court.C7.d', line: 'court', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'court.C7.e', line: 'court', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       line: 'court', source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '裁判文书上网筛查，{amount}份文书藏着当事人隐私信息',

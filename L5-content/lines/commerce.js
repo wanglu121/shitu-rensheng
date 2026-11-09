@@ -112,7 +112,7 @@
     /* --- M3 拍板（正职：名单上会，人情与条件对撞）--- */
     {
       id: 'commerce.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
-      source: 'bureau', urgency: 1, priority: 1, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '展会补贴名单上了会，几家企业的条件明显不够',
       body: '今年展会展位费和补贴要分配，名单里有几家是行业协会递了条子、上面也打过招呼的，可出口额和参展实绩都不够格。会上两派意见，都等你定。 这件事的办理时限是{days}。',

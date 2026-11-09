@@ -15,7 +15,7 @@
 
     /* --- E3 跨部门协调（E：移送对接）--- */
     {
-      id: 'audit.E3.a', line: 'audit', phase: 3, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'audit.E3.b', line: 'audit', phase: 3, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '移送出去的线索被退回，两家都说证据够不上',

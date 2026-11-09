@@ -111,7 +111,7 @@
     /* --- M3 拍板（正职：名单上会）--- */
     {
       id: 'miit.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
-      source: 'bureau', urgency: 1, priority: 1, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '专精特新名单上会，几家企业的指标差着一截',
       body: '培育名单要定，报上来的几家研发投入占比、专利数都不够，其中两家是上面打过招呼的。业务科室说先报上去，明年再补材料。会上等你拍板。 这件事的办理时限是{days}。',

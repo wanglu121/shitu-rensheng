@@ -13,7 +13,7 @@
 
     /* --- C1 动议酝酿（own：问题线索分办台账）--- */
     {
-      id: 'superv.C1.d', line: 'superv', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'superv.C1.e', line: 'superv', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       line: 'superv', source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '问题线索分办台账，{amount}件线索里三件「无实质内容」',
@@ -29,7 +29,7 @@
 
     /* --- C4 审批执行（own：谈话函询了结）--- */
     {
-      id: 'superv.C4.d', line: 'superv', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'superv.C4.e', line: 'superv', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       line: 'superv', source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '谈话函询了结材料，{person}的说明「与组织掌握的一致」',
@@ -61,8 +61,8 @@
 
     /* --- C7 归档检查（own：案件质量评查整改）--- */
     {
-      id: 'superv.C7.d', line: 'superv', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      line: 'superv', source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
+      id: 'superv.C7.e', line: 'superv', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      line: 'superv', source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '案件质量评查，{amount}份卷宗的「措施使用审批」后补了',
       body: '案件质量评查：{amount}份卷宗的措施使用审批表日期与实际采取措施日期不符——审批在后补。评查通报怎么写，写重了打击办案积极性，写轻了下次还敢。意见要你出。',

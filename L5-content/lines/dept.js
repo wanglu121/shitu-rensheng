@@ -63,7 +63,7 @@
     /* --- C5 要素与资金配置（科员：钱和物从手上过）--- */
     {
       id: 'dept.C5.a', phase: 5, roles: ['C'], size: 1, cluster: 'office_affairs',
-      source: 'bureau', urgency: 1, priority: 1, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '部门年度经费分到科室，几家都在伸手',
       body: '全年公用经费就这么多，几个科室都说自己的事要紧。有的说设备该换，有的说差旅压不住，还有的说去年就没给够。分管让你先拿个分配意见。 上面给的期限是{days}内报回。',
@@ -223,7 +223,7 @@
     /* --- E7 总结（常务副职：季度总结与整改）--- */
     {
       id: 'dept.E7.a', phase: 7, roles: ['E'], size: 1, cluster: 'statistics',
-      source: 'bureau', urgency: 1, priority: 0, decay: 1,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '季度总结要报，可这个季度实在没什么可写的',
       body: '常规件办了不少，能拿出手的亮点一件没有。分管说别写成流水账，也别吹，写清楚干了什么、卡在哪、下季度怎么办。 上面给的期限是{days}内报回。',
@@ -239,7 +239,7 @@
     /* --- M3 拍板（正职：科室意见不一致）--- */
     {
       id: 'dept.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 1, priority: 0, decay: 1,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '局务会上两个科室吵起来，一件事两种办法',
       body: '一个说按老规矩办稳妥，一个说老规矩早该改、按新口径办才不出事。两边都有依据，谁也不让。会开到最后，都在等你一句话。 上面给的期限是{days}内报回。',
@@ -255,7 +255,7 @@
     /* --- M5 定标准（正职：裁量统一）--- */
     {
       id: 'dept.M5.a', phase: 5, roles: ['M'], size: 2, cluster: 'office_affairs',
-      source: 'bureau', urgency: 1, priority: 0, decay: 1,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同类违法行为的处罚幅度，各科室给出的结果差一倍',
       body: '一样的案子，一个科室罚了下限，一个罚了上限。被罚的几家已经在私下比对，有人直接把两份决定书拍照发到网上问：凭什么。 上面给的期限是{days}内报回。',
@@ -271,7 +271,7 @@
     /* --- M6 内务（正职：人事与分工）--- */
     {
       id: 'dept.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 1, priority: 0, decay: 1,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '科室负责人位置空了一个，几个人都在活动',
       body: '空的是个要紧科室，管着本部门最实的那块事。有资历老的，有能干但脾气冲的，也有上面打过招呼的。分管催你尽快定。 上面给的期限是{days}内报回。',
@@ -303,7 +303,7 @@
     /* --- P3 上会（委员会正职：议题把关）--- */
     {
       id: 'dept.P3.a', phase: 3, roles: ['P'], size: 2, cluster: 'office_affairs',
-      source: 'bureau', urgency: 1, priority: 1, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一份材料要上会，程序上还差一道',
       body: '议题材料写得漂亮，但征求意见那一栏只有两个单位签了字，另几家没回。按规定没走完不能上会，可这次会期是定死的。 上面给的期限是{days}内报回。',
@@ -392,7 +392,7 @@
     },
     {
       id: 'dept.E5.b', phase: 5, roles: ['E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
+      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '办公用房调整，几个科室都想要那间朝南的',
       body: '腾出来的房间就一间，采光好。几个科室都来打招呼，理由都很充分。后勤把钥匙先压着，等你发话。 上面给的期限是{days}内报回。',

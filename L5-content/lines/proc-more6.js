@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：案件比台账）--- */
     {
-      id: 'proc.C1.d', line: 'proc', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'proc.C1.e', line: 'proc', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
       line: 'proc', source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '案件质量台账，{place}的「捕后不诉」连续三月挂零容忍线',
@@ -28,7 +28,7 @@
 
     /* --- C4 审批执行（own：认罪认罚具结）--- */
     {
-      id: 'proc.C4.d', line: 'proc', phase: 4, roles: ['C'], size: 1.0, cluster: 'justice',
+      id: 'proc.C4.e', line: 'proc', phase: 4, roles: ['C'], size: 1.0, cluster: 'justice',
       line: 'proc', source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '认罪认罚具结书，{person}的辩护人「在场」栏是空的',
@@ -60,7 +60,7 @@
 
     /* --- C7 归档检查（own：检察建议回复逾期）--- */
     {
-      id: 'proc.C7.d', line: 'proc', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'proc.C7.e', line: 'proc', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       line: 'proc', source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '检察建议回复逾期台账，{amount}件「正在研究」研究了一季度',

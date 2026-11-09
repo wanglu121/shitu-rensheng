@@ -676,7 +676,7 @@
     },
     {
       id: 'dev.M6.c', phase: 6, roles: ['M'], size: 1.5, cluster: 'transport',
-      source: 'bureau', urgency: 0, priority: 0, decay: 0,
+      source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{project}的招标被举报围标，纪委要材料',
       body: '有人实名举报{project}围标：三家投标单位的保证金从同一个账户转出，中标价{amount}只比概算低一点。纪委要政府提供招标全过程材料，并说明监管责任在哪一段。',

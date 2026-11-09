@@ -86,7 +86,7 @@
     },
     {
       id: 'dev.C4.e', phase: 4, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 1, priority: 1, decay: 0, scope: 'internal',
+      source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '项目库里的进度两个月没动，系统标了红灯',
       body: '中央预算内投资的项目要在库里按月报进度，{dept}的两个项目从八月起就没更新，系统里已经是红灯。打电话过去，对方说工地停了，「报了不好看」。',
