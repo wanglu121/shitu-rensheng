@@ -2823,14 +2823,27 @@
     return '已亮红灯，履职勉强';
   }
 
-  /* 履历行（档案卡与履历弹窗共用）：时间 + 事件 + 你选了什么，正常字号，
-   * 不带「办事」徽章、不带办结等次（用户 2026-11-09）。 */
+  /* 履历行（档案卡与履历弹窗共用）：时间 + 一句话（事件＋你＋选项）。
+   * 用户 2026-11-10：选项自带谓宾，渲染时补主语「你」直接拼进事件句，
+   * 不再分两行、不写「你选了」这类引语。旧存档的 body 仍以「你选了」开头，
+   * 按旧样分两行渲染，不做二次包装。 */
+  function cvText(e) {
+    /* 只有「办事/突发」条目的 body 是选项原文才拼；入职/任免/处分的 body
+     * 是摘要（地点·部门·职务 / 文号 / 处分说明），维持标题单行。 */
+    var isChoice = (e.kind === '办事' || e.kind === '突发') &&
+      e.body && !/^你选了/.test(e.body);
+    if (!isChoice) return e.title;
+    return e.title + '——你' + e.body;
+  }
   function cvRowEl(e) {
     var row = h('div', 'arch-row');
     row.appendChild(h('span', 'arch-when', e.y + '年' + e.m + '月'));
     var mid = h('div', 'arch-mid');
-    mid.appendChild(h('div', 'arch-t', e.title));
-    if (e.body) mid.appendChild(h('div', 'arch-b', e.body));
+    mid.appendChild(h('div', 'arch-t', cvText(e)));
+    /* body 单独成行的情形：非选项类条目（入职/任免/处分摘要）或旧存档「你选了」格式 */
+    if (e.body && ((e.kind !== '办事' && e.kind !== '突发') || /^你选了/.test(e.body))) {
+      mid.appendChild(h('div', 'arch-b', e.body));
+    }
     row.appendChild(mid);
     return row;
   }
@@ -2925,13 +2938,15 @@
         var list = archiveEntries();
         var last = list[list.length - 1];
         if (!last) { body.appendChild(muted('尚无履历。')); return; }
-        /* 只展示最新一条：时间 + 事件 + 你选了什么，正常字号、无徽章无等次 */
+        /* 只展示最新一条：时间 + 一句话（事件＋你＋选项，用户 2026-11-10） */
         var btn = h('button', 'arch-row link');
         btn.setAttribute('type', 'button');
         btn.appendChild(h('span', 'arch-when', last.y + '年' + last.m + '月'));
         var mid = h('div', 'arch-mid');
-        mid.appendChild(h('div', 'arch-t', last.title));
-        if (last.body) mid.appendChild(h('div', 'arch-b', last.body));
+        mid.appendChild(h('div', 'arch-t', cvText(last)));
+        if (last.body && ((last.kind !== '办事' && last.kind !== '突发') || /^你选了/.test(last.body))) {
+          mid.appendChild(h('div', 'arch-b', last.body));
+        }
         btn.appendChild(mid);
         btn.appendChild(h('span', 'arch-go', '全部 ›'));
         btn.addEventListener('click', openCvSheet);
