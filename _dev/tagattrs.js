@@ -179,6 +179,62 @@ var FIX = {
   'npc.M6.a': { u: 1, p: 2, d: 1 },  /* more5 手写锁定 */
   'npc.P3.b': { u: 1, p: 1, d: 1 },  /* more5 手写锁定 */
   'npc.E3.a': { u: 0, p: 1, d: 1 },  /* more5 手写锁定 */
+  /* ---- F 组：more6/more2 批次手写标签锁定 ---- */
+  'court.D1.b': { u: 0, p: 1, d: 2 },  /* more6/more2 手写锁定 */
+  'court.D2.a': { u: 0, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'court.P6.a': { u: 1, p: 2, d: 1 },  /* more6/more2 手写锁定 */
+  'court.D5.b': { u: 1, p: 1, d: 2 },  /* more6/more2 手写锁定 */
+  'court.D6.a': { u: 1, p: 0, d: 1 },  /* more6/more2 手写锁定 */
+  'court.M3.b': { u: 2, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'court.P3.b': { u: 1, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'court.M5.a': { u: 1, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'court.E5.a': { u: 1, p: 2, d: 1 },  /* more6/more2 手写锁定 */
+  'proc.C5.b': { u: 0, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'proc.D1.a': { u: 0, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'proc.D4.a': { u: 1, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'proc.P6.a': { u: 1, p: 2, d: 1 },  /* more6/more2 手写锁定 */
+  'proc.D5.b': { u: 1, p: 1, d: 2 },  /* more6/more2 手写锁定 */
+  'proc.D6.a': { u: 1, p: 0, d: 1 },  /* more6/more2 手写锁定 */
+  'proc.M3.b': { u: 1, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'proc.P3.a': { u: 1, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'proc.M5.a': { u: 1, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'proc.E2.a': { u: 0, p: 1, d: 0 },  /* more6/more2 手写锁定 */
+  'superv.C5.b': { u: 0, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'superv.C7.d': { u: 1, p: 0, d: 1 },  /* more6/more2 手写锁定 */
+  'superv.D1.a': { u: 0, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'superv.D6.a': { u: 1, p: 2, d: 1 },  /* more6/more2 手写锁定 */
+  'superv.M6.b': { u: 1, p: 2, d: 1 },  /* more6/more2 手写锁定 */
+  'superv.D5.b': { u: 1, p: 0, d: 2 },  /* more6/more2 手写锁定 */
+  'superv.D4.a': { u: 2, p: 1, d: 2 },  /* more6/more2 手写锁定 */
+  'superv.M3.b': { u: 1, p: 1, d: 2 },  /* more6/more2 手写锁定 */
+  'superv.P2.a': { u: 1, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'superv.M5.a': { u: 1, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'superv.E2.a': { u: 0, p: 1, d: 0 },  /* more6/more2 手写锁定 */
+  'superv.E3.a': { u: 1, p: 2, d: 1 },  /* more6/more2 手写锁定 */
+  'xsys.J1.c': { u: 0, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'xsys.J1.d': { u: 1, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'xsys.J2.e': { u: 1, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'xsys.J2.f': { u: 0, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'xsys.J3.c': { u: 1, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'xsys.J3.d': { u: 0, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'xsys.X1.e': { u: 0, p: 2, d: 1 },  /* more6/more2 手写锁定 */
+  'xsys.P1.d': { u: 1, p: 2, d: 1 },  /* more6/more2 手写锁定 */
+  'xsys.P1.e': { u: 1, p: 1, d: 1 },  /* more6/more2 手写锁定 */
+  'xsys.C1.d': { u: 1, p: 0, d: 2 },  /* more6/more2 手写锁定 */
+  'xsys.J2.g': { u: 1, p: 1, d: 2 },  /* more6/more2 手写锁定 */
+  'xsys.D1.a': { u: 1, p: 2, d: 1 },  /* more6/more2 手写锁定 */
+  'crisis.C1.b': { u: 2, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'crisis.C5.a': { u: 2, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'crisis.C7.a': { u: 2, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'crisis.D1.a': { u: 2, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'crisis.D2.a': { u: 2, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'crisis.D4.b': { u: 2, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'crisis.D6.a': { u: 2, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'crisis.E2.a': { u: 2, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'crisis.E3.a': { u: 2, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'crisis.M5.a': { u: 2, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'crisis.M6.b': { u: 2, p: 2, d: 2 },  /* more6/more2 手写锁定 */
+  'crisis.P3.a': { u: 2, p: 1, d: 2 },  /* more6/more2 手写锁定 */
 };
 
 /* ---- ② 文本规则（对 title+body 生效，取最高命中档）---- */
