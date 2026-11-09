@@ -335,6 +335,13 @@
     /* [M2] 新月份：重新投放 6 件事 */
     if (!s.over) {
       refreshEvents(s);
+      /* 审查顺延的突发事件并入当月队列前部（用户 2026-11-11：审查优先级
+       * 高于突发，上月审查处置时未出的突发顺延本月，再走正常弹出判定） */
+      if (s._deferredIncidents && s._deferredIncidents.length && s.monthEvents) {
+        s.monthEvents.incidentQueue = s._deferredIncidents
+          .concat(s.monthEvents.incidentQueue || []);
+        s._deferredIncidents = null;
+      }
       /* 上月积压的代价在这时产生（generate.settleSkips 写入），收进月报 */
       if (s._lastSkipLog && s._lastSkipLog.length) {
         log = log.concat(s._lastSkipLog);

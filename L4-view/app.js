@@ -875,16 +875,16 @@
     /* 上级决定的调动/晋升优先级最高（用户 m02947）：待择岗未定就不放行下个月，
      * 直接把择岗浮层弹出来——否则玩家可以一直点下月，任命永远不落地。 */
     if (S.pendingOffer && ST.svc.offers) { openOffer(); return; }
+    /* 组织审查未处置（用户 2026-11-11）：优先级**高于突发事件**——
+     * 审查不处置不放行下月；处置时当月未出的突发自动顺延下月。 */
+    if (S.pendingReview && ST.view.events && ST.view.events.openReview) {
+      ST.view.events.openReview(S, function () { render(); });
+      return;
+    }
     /* 突发事件未处置：与必办同理，先处置才能继续（用户裁定 2026-11-09：突发须强制，
      * 不可跳过）。关掉弹窗不解除阻断，故进月前再拦一次并重拉本窗。 */
     if (ST.view.events && ST.view.events.incidentPending && ST.view.events.incidentPending(S)) {
       ST.view.events.openIncident(S);
-      return;
-    }
-    /* 组织审查未处置（用户 2026-11-11）：不占突发事件位，独立强制阻断。
-     * 态度四选一后结算，未处置不放行下月。 */
-    if (S.pendingReview && ST.view.events && ST.view.events.openReview) {
-      ST.view.events.openReview(S, function () { render(); });
       return;
     }
     /* 2.3 + 3.5.1：3 件既是上限也是下限，没办满不能进下个月 */
@@ -901,23 +901,25 @@
     else if (S.date.m === 1) pushLog('第 ' + S.date.y + ' 年开始了。');
     if (S.over) pushLog('本局结束：' + (S.over.ending ? S.over.ending.name : ''));
     /* 突发事件弹窗（3.5.1 第 2 类）：每月最多弹一次；关掉弹窗不阻塞进入下月（规则层未对突发做进月拦截） */
-    var incShown = maybePopIncident();
+    /* 弹窗优先级（用户 2026-11-11）：审查 > 突发事件 > 待择岗。
+     * 审查处置时当月未出的突发已顺延下月，不会出现「审查完了又弹本月突发」。 */
+    var revNow = !!(S.pendingReview && !S.over && ST.view.events.openReview);
+    var incShown = !revNow && maybePopIncident();
     /* 晋升/重用产生的待择岗必须当场弹窗（用户 m02917：只进日志不弹，玩家永远
      * 不知道要择岗，人事窗口从此卡死）。之前 openOffer 只在 mount 时弹一次。 */
     var pendNow = S.pendingOffer && !S.over;
     ST.rt.save.write(S);
     render();
-    if (incShown) {
+    if (revNow) {
+      setTimeout(function () {
+        ST.view.events.openReview(S, function () { render(); });
+      }, 400);
+    } else if (incShown) {
       setTimeout(function () {
         ST.view.events.openIncident(S, null, function () {
           render();
           if (pendNow && S.pendingOffer && !S.over) openOffer();
         });
-      }, 400);
-    } else if (S.pendingReview && !S.over && ST.view.events.openReview) {
-      /* 审查弹窗（2026-11-11）：不占突发位，进月后延迟拉起 */
-      setTimeout(function () {
-        ST.view.events.openReview(S, function () { render(); });
       }, 400);
     } else if (pendNow) {
       setTimeout(openOffer, 300);

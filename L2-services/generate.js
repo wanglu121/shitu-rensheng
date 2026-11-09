@@ -1103,6 +1103,20 @@
     return s.monthEvents;
   };
 
+  /* ---- 审查优先于突发（用户 2026-11-11）：处置审查时，当月未弹出的突发事件
+   * 整体顺延到下月（_deferredIncidents 暂存，nextMonth 投放后并入队列前部），
+   * 下月再走正常弹出判定——「下月决定是否继续出」。已处置的不顺延。 ---- */
+  G.deferIncidents = function (s) {
+    var me = s.monthEvents;
+    if (!me || !me.incidentQueue || !me.incidentQueue.length) return 0;
+    var done = {};
+    (me.done || []).forEach(function (d) { done[d.uid || d.tplId] = true; });
+    var left = me.incidentQueue.filter(function (uid) { return !done[uid]; });
+    if (left.length) s._deferredIncidents = (s._deferredIncidents || []).concat(left);
+    me.incidentQueue = [];
+    return left.length;
+  };
+
   /* ---- 取当前月的事件实例（视图与结算共用；确定性重建）---- */
   G.instances = function (s) {
     var me = s.monthEvents;

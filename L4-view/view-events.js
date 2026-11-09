@@ -706,6 +706,9 @@
           if (done) return;
           done = true;
           var out = ST.svc.punish.resolveReview(s, a.key);
+          /* 审查优先于突发（用户 2026-11-11）：处置审查时，当月未弹出的突发
+           * 事件顺延下月，下月再决定是否继续出。 */
+          if (ST.svc.gen && ST.svc.gen.deferIncidents) ST.svc.gen.deferIncidents(s);
           closeSheet();
           pushLogStub(s, out);
           openResult(out);

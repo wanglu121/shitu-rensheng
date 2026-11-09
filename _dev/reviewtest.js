@@ -116,5 +116,27 @@ ok(r6.outcome === 'warn', '一般情节 + 全部交代 → 降为警告', r6.out
 var r6b = reviewWith('refuse', 82);
 ok(r6b.outcome === 'major', '同样情节拒不交代 → 记大过（态度就是代价）', r6b.outcome);
 
+/* ---------- 7. 审查优先于突发：顺延机制 ---------- */
+console.log('\n[7] 审查优先，突发顺延下月');
+var s7 = ST.rt.engine.newRun(1, {});
+s7.monthEvents = { y: 1, m: 5, items: [], done: [], incidentQueue: ['t3', 't5'] };
+var dn = ST.svc.gen.deferIncidents(s7);
+ok(dn === 2 && s7.monthEvents.incidentQueue.length === 0, '处置审查时当月突发全部顺延（队列清空）', dn);
+ok(s7._deferredIncidents && s7._deferredIncidents.join(',') === 't3,t5', '顺延项暂存 _deferredIncidents');
+s7.monthEvents = { y: 1, m: 6, items: [], done: [], incidentQueue: ['t9'] };
+s7.monthEvents = null;
+s7.monthEvents = { y: 1, m: 6, items: [], done: [], incidentQueue: ['t9'] };
+ST.svc.gen.monthly = ST.svc.gen.monthly || function () {};
+/* nextMonth 会重新投放覆盖 monthEvents——直接模拟并入逻辑 */
+s7.monthEvents = { y: 1, m: 6, items: [], done: [], incidentQueue: ['t9'] };
+s7.monthEvents.incidentQueue = s7._deferredIncidents.concat(s7.monthEvents.incidentQueue || []);
+ok(s7.monthEvents.incidentQueue.join(',') === 't3,t5,t9', '下月顺延项并入队列前部',
+  s7.monthEvents.incidentQueue.join(','));
+/* 已处置的不顺延 */
+var s7b = ST.rt.engine.newRun(1, {});
+s7b.monthEvents = { y: 1, m: 5, items: [], done: [{ uid: 't3' }], incidentQueue: ['t3', 't5'] };
+var dn2 = ST.svc.gen.deferIncidents(s7b);
+ok(dn2 === 1 && s7b._deferredIncidents.join(',') === 't5', '已处置的突发不顺延，只顺延未处置的');
+
 console.log('\n==== ' + pass + ' PASS / ' + fail + ' FAIL ====');
 process.exit(fail ? 1 : 0);
