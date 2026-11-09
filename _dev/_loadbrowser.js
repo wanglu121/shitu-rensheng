@@ -1,0 +1,23 @@
+'use strict';
+/* 按 index.html 的真实 <script> 顺序加载（复刻浏览器环境）
+ * ----------------------------------------------------------------------------
+ * 为什么需要它：_loadall.js 是「按模块分层」加载，内容和 index.html 的顺序不同，
+ * 于是 ST.content.templates 的数组顺序不同 → 加权抽样的 RNG 流不同 →
+ * 同一 seed 抽出来的事件不一样。要验证「玩家真正看到什么」，必须按浏览器顺序来。
+ */
+var path = require('path'), fs = require('fs');
+var ROOT = path.join(__dirname, '..');
+
+module.exports = function load() {
+  global.window = global;
+  var html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  var re = /<script\s+src="([^"]+)"\s*><\/script>/g, m, seq = [];
+  while ((m = re.exec(html))) seq.push(m[1]);
+  var ok = 0, bad = [];
+  seq.forEach(function (rel) {
+    var f = path.join(ROOT, rel);
+    if (!fs.existsSync(f)) { bad.push('MISSING ' + rel); return; }
+    try { require(f); ok++; } catch (e) { bad.push(rel + ': ' + e.message); }
+  });
+  return { ST: global.ST, count: ok, bad: bad };
+};

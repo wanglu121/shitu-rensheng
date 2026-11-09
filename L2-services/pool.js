@@ -186,6 +186,23 @@
       if (ranked.length) pool = ranked;
     }
 
+    /* 来源配额（用户 2026-11-10）：内容库 bureau 737 / people 139 / cross 81 / key 62，
+     * 纯按条数加权会让六张卡几乎清一色「上级下发」（截图实证 6/6）。
+     * 用 1/sqrt(条数) 回拉：上级下发仍是最常见来源，但不再独占。
+     * 只改相对概率，不动来源语义，也不动单条的档位与结算。 */
+    var srcCount = {};
+    pool.forEach(function (t) {
+      var k = t.source || 'bureau';
+      srcCount[k] = (srcCount[k] || 0) + 1;
+    });
+    function srcWeight(t) {
+      var c = srcCount[t.source || 'bureau'] || 1;
+      return 1 / Math.sqrt(c);
+    }
+    /* 单来源硬上限：同一个月最多占一半（6 件 → 3 件）。
+     * 上游来源池真的只剩一种时才放行，不会把名额饿空。 */
+    var SRC_CAP = Math.max(1, Math.ceil(n / 2));
+
     var scored = pool.map(function (t) {
       var k = (s.evSkip && s.evSkip[t.id]) || 0;
       if (k > 0 && rng.next() < P.dropRate(t, k)) return null;      // 被放掉的这次不出
@@ -210,7 +227,7 @@
       var dW = 1;
       if (duties && duties.indexOf(t.cluster) >= 0) dW = 1.6;
 
-      return { t: t, w: rarity * urg * phaseBias * recencyPen * axW * dW * (0.85 + 0.3 * rng.next()) };
+      return { t: t, w: rarity * urg * phaseBias * recencyPen * axW * dW * srcWeight(t) * (0.85 + 0.3 * rng.next()) };
     }).filter(Boolean);
 
     if (scored.length < n) {
@@ -222,17 +239,27 @@
       });
     }
 
-    /* 加权不重复抽样 */
+    /* 加权不重复抽样（带单来源上限） */
     var picks = [];
+    var srcUsed = {};
     while (picks.length < n && scored.length) {
-      var tot = scored.reduce(function (a, x) { return a + x.w; }, 0);
-      var r = rng.next() * tot, acc = 0, idx = 0;
-      for (var i = 0; i < scored.length; i++) {
-        acc += scored[i].w;
-        if (r <= acc) { idx = i; break; }
+      /* 已达上限的来源先从候选里摘出去；若摘完就空了（池子只剩这一种），
+       * 退回全量候选，保证每月 6 件不饿腹。 */
+      var cands = scored.filter(function (x) {
+        var k = x.t.source || 'bureau';
+        return (srcUsed[k] || 0) < SRC_CAP;
+      });
+      if (!cands.length) cands = scored;
+      var tot = cands.reduce(function (a, x) { return a + x.w; }, 0);
+      var r = rng.next() * tot, acc = 0, pick = cands[cands.length - 1];
+      for (var i = 0; i < cands.length; i++) {
+        acc += cands[i].w;
+        if (r <= acc) { pick = cands[i]; break; }
       }
-      picks.push(scored[idx].t);
-      scored.splice(idx, 1);
+      picks.push(pick.t);
+      srcUsed[pick.t.source || 'bureau'] = (srcUsed[pick.t.source || 'bureau'] || 0) + 1;
+      var at = scored.indexOf(pick);
+      if (at >= 0) scored.splice(at, 1);
     }
     return picks;
   };

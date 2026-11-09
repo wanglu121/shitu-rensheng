@@ -25,6 +25,15 @@ function collect() {
     if (!p || files.indexOf(p) >= 0) continue;
     files.push(p);
   }
+  /* BGM 曲目目录：整目录纳入同步（音频不被 index.html 直接引用，
+   * 但必须随包分发到两端；含 CREDITS.md 出处说明）。 */
+  const bgmDir = path.join(ROOT, 'assets', 'bgm');
+  if (fs.existsSync(bgmDir)) {
+    fs.readdirSync(bgmDir).sort().forEach(f => {
+      const rel = 'assets/bgm/' + f;
+      if (files.indexOf(rel) < 0) files.push(rel);
+    });
+  }
   return files;
 }
 

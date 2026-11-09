@@ -13,7 +13,7 @@ global.window = global; // 配置模块里的 window 兜底
 var ORDER = [
   'index', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
   'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending',
-  'asset'
+  'asset', 'effect'
 ];
 
 var loaded = [], missing = [];

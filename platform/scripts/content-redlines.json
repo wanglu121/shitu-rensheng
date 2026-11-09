@@ -1,13 +1,18 @@
 {
-  "_comment": "Q16 三类硬禁的机械可判定部分。词表由用户维护，代码库不预置现实政治专名；为空时扫描只做结构与人工复核清单输出。",
-  "forbiddenTerms": [],
-  "manualReviewNote": "第 2 类（对现实具体事件的影射）与第 3 类（对具体个案的现实评价）属语义判断，无法用正则可靠判定；脚本会输出需人工复核的内容文件清单，不自动判定通过或不通过。",
+  "_comment": "Q16 三类硬禁的机械可判定部分。词表由用户维护，默认仅预置用户明确点名需架空的两处：「国务院」「人大常委会」（命中即失败）。其余现实机构专名（省委/市委/县委、发改委、中央环保督察组、省委巡视组等）用户裁定『除指向性特别明确的，其他没必要都架空』——故不列入词表、不强制扫描。语义类（第2/3类）仍走人工复核清单。词表为空视为配置失效（扫描会静默恒 PASS），故 content-scan.js 加了『词表非空』自检。",
+  "forbiddenTerms": [
+    "国务院",
+    "人大常委会"
+  ],
+  "manualReviewNote": "第 2 类（对现实具体事件的影射）与第 3 类（对具体个案的现实评价）属语义判断，无法用正则可靠判定；脚本会输出需人工复核的内容文件清单，不自动判定通过或不通过。注意：组织部/公安等属国际通用职能通名（Q15 不架空），不在词表内。",
   "excludePaths": [
     "platform/scripts/content-scan.js",
     "platform/scripts/content-redlines.json",
     "platform/tests/",
     "platform/windows/assets/",
+    "platform/windows/bin/",
     "platform/android/app/src/main/assets/",
+    "platform/android/app/build/",
     "node_modules/"
   ]
 }

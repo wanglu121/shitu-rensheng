@@ -82,7 +82,7 @@ function skipRun(src, months) {
   return {
     sub: s.attrs.sub - before.sub, net: s.attrs.net - before.net,
     rep: s.attrs.rep - before.rep, risk: (s.reviewRisk || 0) - before.risk,
-    log: (s._lastSkipLog || [])
+    log: (s._lastSkipTrace || [])
   };
 }
 var skB = skipRun('bureau', 8);
@@ -92,7 +92,7 @@ ok(skK.net < -0.4, '久拖上级的事：人脉下降', 'net ' + skK.net.toFixed
 ok(skK.risk > 0, '久拖上级的事：审查风险上升', 'risk ' + skK.risk.toFixed(2));
 var skP = skipRun('people', 8);
 ok(skP.rep < -0.4, '久拖民生：口碑下降', 'rep ' + skP.rep.toFixed(2));
-ok(skK.log.length > 0, '搁置代价有月报文案', JSON.stringify(skK.log.slice(0, 1)));
+ok(skK.log.length > 0, '搁置代价有内部结算痕迹（不再写玩家可见月报）', JSON.stringify(skK.log.slice(0, 1)));
 
 /* ---------- 6. 人脉 → 过会概率 ---------- */
 console.log('\n[6] 人脉 → 晋升过会概率');
@@ -329,6 +329,10 @@ ok(!ST.svc.promote.fameOn(sF), '跨年自动作废，不带到下一年');
 console.log('\n[14] 配置自检');
 var errs = ST.cfg.check().filter(function (x) { return !x.ok; });
 ok(errs.length === 0, '全部配置自检通过', errs.map(function (x) { return x.key + ':' + x.msg; }).join('; '));
+
+/* 事件来源配平的断言见 platform/tests/source-balance.test.js：
+ * 它必须在**独立进程**里跑 —— 本文件前面的用例会推进引擎状态，
+ * 实测同一段抽样在本进程内会多出固定的 21 次「六月同源」，污染结果。 */
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

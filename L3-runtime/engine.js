@@ -502,6 +502,9 @@
       }
     }
     s.perf = { year: s.date.y - 1, score: r.score, band: r.band };
+    /* 历年考核沉淀（2026-11-09 用户定稿：考核卡点开要能看入职以来历年等次）。
+     * 只追加日志数组，不改结算逻辑本身。 */
+    (s.perfLog = s.perfLog || []).push({ year: s.perf.year, score: r.score, band: r.band });
 
     /* A7（4.4）不合格分级处理 —— 按用户 2026-11-08 定稿的状态机执行：
      *

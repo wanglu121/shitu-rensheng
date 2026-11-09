@@ -314,7 +314,7 @@
       id: 'drv2.M4.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
       source: 'bureau', decay: false,
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '国务院大督查转办一件问题',
+      title: '政务院大督查转办一件问题',
       body: '大督查转办的问题指向这件事，要求 {days}内报送核查结果，报送材料将公开。',
       slots: { days: { kind: 'days' } },
       opts: [

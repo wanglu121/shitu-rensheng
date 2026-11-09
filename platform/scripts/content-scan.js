@@ -41,6 +41,7 @@ function scan() {
   for (const rel of files) {
     const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     if (/L5-content\//.test(rel)) contentFiles.push(rel);
+    else continue;   // 红线词表仅约束玩家可见的内容层（L5-content）；规则层引擎代码/注释/数据不在其列
     const lower = text.toLowerCase();
     terms.forEach(term => {
       const idx = lower.indexOf(term.toLowerCase());
@@ -59,9 +60,22 @@ function scan() {
   };
 }
 
+/* 词表非空自检：forbiddenTerms 为空 = 配置失效，扫描会静默恒 PASS，
+ * 等于没拦。故词表为空直接判失败（exit 2），逼迫维护者显式维护词表。 */
+function checkNonEmptyTerms(terms) {
+  if (!terms || terms.length === 0) {
+    console.log('  [FAIL] forbiddenTerms 为空 —— 扫描配置失效，扫描将静默恒 PASS，等同未启用红线。');
+    console.log('          请显式维护 platform/scripts/content-redlines.json 的 forbiddenTerms 词表。');
+    return false;
+  }
+  return true;
+}
+
 module.exports = { scan: scan };
 
 if (require.main === module) {
+  const terms = (CFG.forbiddenTerms || []).filter(t => typeof t === 'string' && t.length > 0);
+  if (!checkNonEmptyTerms(terms)) process.exit(2);
   const r = scan();
   console.log('  scanned files      : ' + r.scannedFiles);
   console.log('  forbidden terms    : ' + r.forbiddenTermCount + ' (词表由用户维护)');

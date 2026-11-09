@@ -83,9 +83,26 @@
     ST.view.toast(head + parts.join(' · '));
   }
   function applyAndReport(s, d, tier) {
-    var before = snapOf(s);
+    /* 用户 2026-11-09：不再把选择结果逐项抛出来——增减直接反映在
+     * 人脉/僚属/健康/口碑与地方/部门面板（如有）的即时变化上，
+     * 怎么选、结果如何由玩家自己体会。 */
     applyDelta(s, d, null, tier);
-    report(s, before, tier);
+  }
+
+  /* 履历沉淀（2026-11-09 用户定稿：档案「履历」要能看到每月办结的事）。
+   * 视图层记摘要（有事件标题与所选选项），只追加 s.cvLog，不动结算逻辑；
+   * 所有 markDone 调用点（手动办事 / 突发处置 / 自动验收）都要带一笔。 */
+  function recordCv(s, ev, optText, tier) {
+    try {
+      s.cvLog = s.cvLog || [];
+      s.cvLog.push({
+        y: s.date.y, m: s.date.m,
+        kind: ev && ev.incident ? '突发' : '办事',
+        title: (ev && ev.title) || '办结事项',
+        /* 用户 2026-11-09：履历只记「事件 + 你选了什么」，不记办结等次 */
+        body: optText ? ('你选了「' + optText + '」') : ''
+      });
+    } catch (e) { /* 记录失败不影响结算 */ }
   }
 
   /* 每月固定办 3 件是硬规则，必办也照常占名额（用户 m06307 纠正）。
@@ -131,6 +148,10 @@
     });
     return out;
   }
+  /* 当月是否有「未处置」的突发事件：与必办同理，未处置则阻断本月其余事务与进月 */
+  function incidentPending(s) {
+    return incidentList(s).length > 0;
+  }
 
   /* 来源标签：内容层只定义一次（template.SOURCE_META），视图这里取兜底 */
   function srcMeta(k) {
@@ -148,19 +169,28 @@
     left.appendChild(h('span', 'muted', '　已办 ' + n + ' / ' + slotMax(s)));
     bar.appendChild(left);
 
-    var dots = h('div', 'ev-dots');
     var mx = slotMax(s);
+    var dots = h('div', 'ev-dots');
+    /* 无障碍（§12.4 凡色必附字标签）：名额圆点不只靠实心 / 空心色区分，
+     * 容器给可读标签、每点给 title；名额判定与 on 类名一律不变。 */
+    dots.setAttribute('role', 'img');
+    dots.setAttribute('aria-label', '本月名额：已办 ' + n + ' 件，共 ' + mx + ' 件');
     for (var i = 0; i < mx; i++) {
-      dots.appendChild(h('i', i < n ? 'on' : ''));
+      var dot = h('i', i < n ? 'on' : '');
+      dot.setAttribute('aria-hidden', 'true');
+      dot.setAttribute('title', i < n ? '已办' : '未办');
+      dots.appendChild(dot);
     }
     bar.appendChild(dots);
     return bar;
   }
 
   /* ---------------- 单张卡 ---------------- */
-  /* 排序权重（用户 m05689 ⑦）：必办 > 紧急 > 易恶化 > 日常 */
+  /* 排序权重（用户 m05689 ⑦）：必办 > 紧急 > 易恶化 > 日常
+   * 用户 2026-11-10：办完的卡**不再沉底**——原来 return 90 会让每次办结后
+   * 整个网格重排、卡片跳位，观感就是「选完刷新了一下」。现在办完就原地变灰，
+   * 位置不动；进入下月重新投放时才按新事件重新排序。 */
   function sortRank(s, ev) {
-    if (isDone(s, ev.uid)) return 90;                       /* 已办的沉到最后 */
     if (ev.incident) return 0;                              /* 突发事件最先（3.5.1） */
     if (ev.required || ev.source === 'key') return 0;
     if (ev.urgency >= 2) return 1;
@@ -182,8 +212,10 @@
     var isInc = !!ev.incident;
     var isKey = !isHard && ev.source === 'key';
     var waitReq = !isHard && requiredLeft(s) > 0;
+    var waitInc = !isHard && incidentPending(s);        /* 突发事件未处置：先处置才能办其余 */
+    var waitOffer = !isHard && !!(s && s.pendingOffer); /* 择岗未完成：先择岗才能办其余 */
     var noSlot = !isHard && slotsLeft(s) <= 0;
-    var locked = !done && (waitReq || noSlot);
+    var locked = !done && (waitReq || waitInc || waitOffer || noSlot);
     var src = srcMeta(ev.source);
 
     var card = h('div', 'evc ' + (done ? 'evc-done' : '') + (locked ? ' evc-locked' : '') +
@@ -193,11 +225,11 @@
     var tag = h('span', 'evc-src ' + src.cls, src.name);
     top.appendChild(tag);
     if (ev.urgency >= 2) top.appendChild(h('span', 'evc-urg', '急'));
-    if (isInc) top.appendChild(h('span', 'evc-urg key', '突发·必办'));
-    /* 「必办」只给真正占名额、不办就过不去的（派生/突发）。
+    /* 「必办」只给真正占名额、不办就过不去的派生事项（3.5.12）。
      * 重点事项（source==='key'）是可以拖的 —— 拖的代价在人脉上，不是不让你推月。
-     * 原来这里把 key 也标成「必办」，但系统并不拦，标签就在替玩家做判断（2026-11-08 改）。 */
-    else if (isHard) top.appendChild(h('span', 'evc-urg key', '必办'));
+     * 原来这里把 key 也标成「必办」，但系统并不拦，标签就在替玩家做判断（2026-11-08 改）。
+     * 突发(incident)不进列表卡（EV.card 已过滤），此处不再为其输出标签。 */
+    if (isHard) top.appendChild(h('span', 'evc-urg key', '必办'));
     else if (isKey) top.appendChild(h('span', 'evc-urg', '重点'));
     if (ev.decay) top.appendChild(h('span', 'evc-decay', '易恶化'));
     top.appendChild(h('span', 'evc-when', '本月内'));
@@ -223,6 +255,10 @@
     if (done) {
       var rec = (s.monthEvents.done || []).filter(function (r) { return (r.uid || r.id) === ev.uid; })[0] || {};
       ft.appendChild(h('span', 'evc-done-tag', '✓ 已办 · ' + (TIER_NAME[rec.tier] || '—')));
+    } else if (waitInc) {
+      ft.appendChild(h('span', 'evc-lock-tag', '先处置突发事件'));
+    } else if (waitOffer) {
+      ft.appendChild(h('span', 'evc-lock-tag', '先完成择岗'));
     } else if (waitReq) {
       ft.appendChild(h('span', 'evc-lock-tag', '先办必办事项'));
     } else if (noSlot) {
@@ -237,6 +273,126 @@
     }
     return card;
   }
+
+  /* ---------------- 统一弹窗（共享 DOM 契约） ----------------
+   * 本文件私有：输出与 app.js 相同的 .cfg-panel / .cfg-sheet 骨架，
+   * 视觉侧写一套 CSS 即可覆盖双端所有弹窗，不依赖 app.js 的 sheet 工厂。
+   * 同一时刻本模块只保留一个浮层（新开替换旧开），不与自身叠加，
+   * 连同 app.js 的浮层合计不超过 2 层。
+   * 关闭：✕ / 点遮罩走本模块 closeSheet；Escape 由 app.js 统一工厂单点接管，
+   * 本文件不注册任何 keydown。app.js 按 .cfg-panel[data-level] 取最顶层并触发
+   * 其中 .st-x.click()，本模块浮层带 data-level 且 .st-x 绑定 closeSheet 故可被覆盖；
+   * 集成前须确认该口径已落地，否则本模块浮层按 Esc 不会关闭（✕ / 点遮罩仍可用）。 */
+  var activeMask = null;
+  var lastFocus = null;
+  var FADE_MS = 240;  /* 与视觉层 .ev-closing 0.24s 对齐，JS / CSS 时长统一 */
+
+  /* closeSheet 容忍「浮层已被外部移除」：先置空 activeMask，再用 parentNode
+   * 守卫，避免 app.js 先关掉后本模块再关时抛错或留下状态残留；
+   * 淡出期间被重复 click（.st-x / 点遮罩）时 activeMask 已空，直接空转返回。 */
+  function closeSheet() {
+    var m = activeMask;
+    activeMask = null;
+    if (!m || !m.parentNode) return;
+    /* 焦点还原（§12.8）：关闭后把焦点还给打开前的元素（若仍在文档内）。 */
+    if (lastFocus && lastFocus.parentNode && lastFocus.focus) lastFocus.focus();
+    lastFocus = null;
+    m.classList.add('ev-closing');
+    var removed = false;
+    function remove() {
+      if (removed) return;
+      removed = true;
+      if (m.parentNode) m.parentNode.removeChild(m);
+    }
+    /* 优先等过渡结束再移除，FADE_MS 仅作兜底，避免 CSS 与 JS 时长漂移；
+     * 淡出期间遮罩仍覆盖并拦截点击（.ev-closing 请勿设 pointer-events:none），
+     * 双击第二击落在遮罩上空转，不穿透主屏、不连关下层浮层（§6.4）。 */
+    m.addEventListener('transitionend', function (e) {
+      if (e.target === m) remove();
+    });
+    setTimeout(remove, FADE_MS);
+  }
+
+  /* opt: { level:'L4', title:'…', foot:function(footEl){} 可选 }
+   * segs: [{ key:'desc', tab:'事务描述', build:function(paneEl){} }, …]
+   * 每段一个 .st-pane，一屏读完一段；.on 标记当前激活段。 */
+  function openSheet(opt, segs) {
+    closeSheet();  /* 不自我叠加：新弹窗替换本模块旧弹窗 */
+    /* 淡出窗口内重开：把仍在 DOM 的 .ev-closing 遮罩一并清掉，
+     * 避免短暂并存两个 .cfg-panel 导致 ✕ / Escape 关错层（qa-auditor 复核）。 */
+    var stale = document.querySelectorAll('.cfg-panel.ev-closing');
+    for (var k = 0; k < stale.length; k++) {
+      if (stale[k].parentNode) stale[k].parentNode.removeChild(stale[k]);
+    }
+    lastFocus = document.activeElement;  /* 记录打开前焦点，供 closeSheet 还原 */
+    var mask = h('div', 'cfg-panel');
+    var sheet = h('div', 'cfg-sheet');
+    /* data-level：按当前 app.js 统一工厂实现，.cfg-panel 与 .cfg-sheet 都带
+     * （sheet() 两处 setAttribute、sheetEscHandler 用 .cfg-panel[data-level] 取最顶层）；
+     * 两处都挂可同时兼容带属性 / 不带属性的 .cfg-panel 选择器。 */
+    var level = opt.level || 'L4';
+    sheet.setAttribute('data-level', level);
+    mask.setAttribute('data-level', level);
+
+    var head = h('div', 'st-head');
+    head.appendChild(h('div', 'st-title', opt.title || ''));
+    var x = h('button', 'st-x', '✕');
+    head.appendChild(x);
+    sheet.appendChild(head);
+
+    var tabs = h('div', 'st-tabs');
+    var panes = h('div', 'st-panes');
+    var tabBtns = [], paneEls = [];
+
+    function activate(idx) {
+      tabBtns.forEach(function (b, j) {
+        if (j === idx) b.classList.add('on'); else b.classList.remove('on');
+      });
+      paneEls.forEach(function (p, j) {
+        if (j === idx) p.classList.add('on'); else p.classList.remove('on');
+      });
+    }
+
+    segs.forEach(function (seg, idx) {
+      var t = h('button', 'st-tab' + (idx === 0 ? ' on' : ''), seg.tab);
+      t.setAttribute('data-pane', seg.key);
+      t.addEventListener('click', function () { activate(idx); });
+      tabs.appendChild(t);
+      tabBtns.push(t);
+
+      var p = h('section', 'st-pane' + (idx === 0 ? ' on' : ''));
+      p.setAttribute('data-pane', seg.key);
+      if (seg.build) seg.build(p);
+      panes.appendChild(p);
+      paneEls.push(p);
+    });
+    /* 单段弹窗不渲染页签（用户 2026-11-09：事件弹窗=上面内容、下面选项，一屏读完） */
+    if (segs.length > 1) sheet.appendChild(tabs);
+    sheet.appendChild(panes);
+
+    if (opt.foot) {
+      var foot = h('div', 'st-foot');
+      opt.foot(foot);
+      sheet.appendChild(foot);
+    }
+
+    x.addEventListener('click', closeSheet);
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeSheet(); });
+    /* 双击遮罩无效（§6.4）：阻止 dblclick 传播，配合 closeSheet 淡出期间
+     * 仍保留遮罩，双击第二击不会穿透到主屏重新触发事件卡。 */
+    mask.addEventListener('dblclick', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
+    mask.appendChild(sheet);
+    document.body.appendChild(mask);
+    activeMask = mask;
+    return mask;
+  }
+
+  /* 「影响预告 / 后果提示」已整体移除（用户 2026-11-09）：怎么选是玩家自己决定，
+   * UI 不预告哪个选项更优；增减直接反映在个人维度与地方/部门面板上。 */
 
   /* ---------------- 详情层 ---------------- */
   /* 验收用：?open=N 直接展开第 N 张卡的选项（N 从 1 起，按当前排序；仅供自检截图） */
@@ -253,52 +409,74 @@
 
   function openDetail(s, ev, onChanged) {
     var src = srcMeta(ev.source);
-    var mask = h('div', 'ev-detail');
-    var sheet = h('div', 'ev-detail-sheet');
 
-    var hd = h('div', 'ev-detail-hd');
-    var back = h('button', 'ev-back', '← 返回');
-    hd.appendChild(back);
-    var tags = h('div', 'ev-detail-tags');
-    tags.appendChild(h('span', 'evc-src ' + src.cls, src.name));
-    if (ev.urgency >= 2) tags.appendChild(h('span', 'evc-urg', '急'));
-    /* 联动环（3.5.16）：链名 + 协办机关徽章，让玩家看出这件事不是孤立的 */
-    if (ev.linkName) tags.appendChild(h('span', 'evc-src src-cross', '联动·' + ev.linkName));
-    if (ev.assists && ev.assists.length) {
-      tags.appendChild(h('span', 'evc-urg', '协办：' + ev.assists.join('·')));
+    /* 段一「事务描述」：来源 / 急件 / 联动 / 协办 / 正文 / 项目进度，一屏一段 */
+    function buildDesc(pane) {
+      var tags = h('div', 'ev-detail-tags');
+      tags.appendChild(h('span', 'evc-src ' + src.cls, src.name));
+      if (ev.urgency >= 2) tags.appendChild(h('span', 'evc-urg', '急'));
+      /* 联动环（3.5.16）：链名 + 协办机关徽章，让玩家看出这件事不是孤立的 */
+      if (ev.linkName) tags.appendChild(h('span', 'evc-src src-cross', '联动·' + ev.linkName));
+      if (ev.assists && ev.assists.length) {
+        tags.appendChild(h('span', 'evc-urg', '协办：' + ev.assists.join('·')));
+      }
+      pane.appendChild(tags);
+      pane.appendChild(h('div', 'ev-detail-body', ev.body));
+      if (ev.chain) {
+        var prBox = h('div', 'evc-prog');
+        var prBar = h('div', 'evc-prog-bar');
+        var prFill = h('i');
+        prFill.style.width = Math.max(2, Math.min(100, ev.projPct || 0)) + '%';
+        prBar.appendChild(prFill);
+        prBox.appendChild(prBar);
+        prBox.appendChild(h('div', 'evc-prog-t',
+          '重点项目 · ' + (ev.stageName || '') + '　' + (ev.progText || '')));
+        pane.appendChild(prBox);
+      }
     }
-    hd.appendChild(tags);
-    sheet.appendChild(hd);
 
-    sheet.appendChild(h('h2', 'ev-detail-title', ev.title));
-    sheet.appendChild(h('div', 'ev-detail-body', ev.body));
-
-    var opts = h('div', 'ev-detail-opts');
-    ev.opts.forEach(function (o, i) {
-      var b = h('button', 'opt-btn');
-      var k = h('span', 'k', String.fromCharCode(65 + i));
-      b.appendChild(k);
-      b.appendChild(h('span', 't', o.text));
-      b.addEventListener('click', function () {
-        close();
-        var rec = ST.svc.gen.markDone(s, ev.uid, i);
-        if (!rec) { onChanged && onChanged(); return; }
-        applyAndReport(s, o.d || {}, o.tier);
-        onChanged && onChanged();
+    /* 段二「处理选项」：点击即执行，选项结果逻辑保持原样 */
+    function buildOpts(pane) {
+      var opts = h('div', 'ev-detail-opts');
+      ev.opts.forEach(function (o, i) {
+        var b = h('button', 'opt-btn');
+        b.appendChild(h('span', 'k', String.fromCharCode(65 + i)));
+        b.appendChild(h('span', 't', o.text));
+        b.addEventListener('click', function () {
+          closeSheet();
+          var rec = ST.svc.gen.markDone(s, ev.uid, i);
+          if (!rec) { onChanged && onChanged(); return; }
+          applyAndReport(s, o.d || {}, o.tier);
+          recordCv(s, ev, o.text, rec.tier);
+          onChanged && onChanged();
+        });
+        opts.appendChild(b);
       });
-      opts.appendChild(b);
-    });
-    sheet.appendChild(opts);
+      pane.appendChild(opts);
+    }
 
-    var skip = h('button', 'ev-skip', '先放一放，去做别的 ›');
-    skip.addEventListener('click', close);
-    sheet.appendChild(skip);
+    /* 段三已删（用户 2026-11-09）：不再有「影响预告」，选哪个玩家自己定。 */
 
-    mask.appendChild(sheet);
-    function close() { if (mask.parentNode) document.body.removeChild(mask); }
-    back.addEventListener('click', close);
-    mask.addEventListener('click', function (e2) { if (e2.target === mask) close(); });
-    document.body.appendChild(mask);
+    openSheet({
+      level: 'L4',
+      title: ev.title,
+      foot: function (foot) {
+        /* 名额与不可撤销用纯文字说明，不依赖颜色（§7.3 / §12.4） */
+        foot.appendChild(h('span', 'muted', '本月名额 ' + EV.SLOTS + ' 选 · 结算后不可撤销'));
+        var skip = h('button', 'ev-skip', '先放一放，去做别的 ›');
+        skip.addEventListener('click', closeSheet);
+        foot.appendChild(skip);
+      }
+    }, [
+      /* 用户 2026-11-09：弹窗就是上面事件内容、下面处理选项，一屏读完；
+       * 「影响预告」整段删除——选哪个、怎么选是玩家自己决定，不该由 UI 预告哪档更优。 */
+      { key: 'all', tab: '', build: function (pane) {
+        buildDesc(pane);
+        var div = h('div', 'ev-detail-div');
+        pane.appendChild(div);
+        buildOpts(pane);
+      } }
+    ]);
   }
 
   /* ---------------- 对外：整块事件区 ---------------- */
@@ -325,6 +503,7 @@
       var rec = ST.svc.gen.markDone(s, ev.uid, ev.opts.indexOf(pick));
       if (!rec) return;
       applyDelta(s, rec.d, null, rec.tier);
+      recordCv(s, ev, pick.text, rec.tier);
       n++;
     });
     return n;
@@ -350,7 +529,7 @@
       bar.appendChild(h('span', 'inc-dot'));
       var txt = h('div', 'inc-bar-txt');
       txt.appendChild(h('b', null, '突发事件'));
-      txt.appendChild(h('div', 'muted', '共 ' + incs.length + ' 件 · 弹窗处理，不占本月 ' + EV.SLOTS + ' 件名额，但必须办完'));
+      txt.appendChild(h('div', 'muted', '共 ' + incs.length + ' 件 · 弹窗提示，不占本月 ' + EV.SLOTS + ' 件名额'));
       bar.appendChild(txt);
       var go = h('button', 'btn warn sm', '立即处理 ›');
       go.addEventListener('click', function () {
@@ -358,6 +537,24 @@
       });
       bar.appendChild(go);
       wrap.appendChild(bar);
+    }
+
+    /* 待择岗（上级已决定去向，须先选定岗位）：与突发同理阻断本月其余事务。
+     * 此处给一个可见入口；此外主屏任意位置点击也会重新拉起择岗浮层
+     * （见 app.js ensureOfferClick），满足「没有入口则点击任一位置重拉」。 */
+    if (s.pendingOffer) {
+      var ob = h('div', 'inc-bar offer-block');
+      ob.appendChild(h('span', 'inc-dot'));
+      var ot = h('div', 'inc-bar-txt');
+      ot.appendChild(h('b', null, '待择岗'));
+      ot.appendChild(h('div', 'muted', '上级已决定你的去向，须先选定岗位；点击此处或主屏任意位置选择'));
+      ob.appendChild(ot);
+      var og = h('button', 'btn warn sm', '选择岗位 ›');
+      og.addEventListener('click', function () {
+        if (ST.view && ST.view.openOffer) ST.view.openOffer();
+      });
+      ob.appendChild(og);
+      wrap.appendChild(ob);
     }
 
     var reqN = requiredLeft(s);
@@ -384,55 +581,65 @@
   };
 
   /* ---------------- 突发弹窗 ----------------
-   * 全屏弹窗（不是列表卡）：一屏标题 + 正文 + 四选项，办完即销号。
-   * 不提供「放一放」——突发事件必须当月处置（3.5.1 第 2 类）。 */
+   * 强制型分段弹窗（不是列表卡）：「事件来文 / 可选处置 / 后果提示」各成一屏一段。
+   * 用户裁定（2026-11-09）：突发事件与必办、择岗同属「须先处置/选定」的阻断项——
+   * 未处置则当月其余事务置灰、且无法结束本月（step() 直接拦截并重拉本窗）。
+   * 关闭弹窗不解除阻断：日常事件仍灰、须从本窗或主屏「突发事件」横幅重新拉起处置；
+   * 处置后即时结算、不占本月日常名额、阻断解除。三类关闭控件与详情弹窗统一。 */
   EV.openIncident = function (s, ev, onChanged) {
     /* 兼容 openIncident(s, cb) 的旧调用：第二个参数传函数时，它是回调不是事件实例 */
     if (typeof ev === 'function') { onChanged = ev; ev = null; }
     if (!ev) { var incs = incidentList(s); if (incs.length) ev = incs[0]; }
     if (!ev) return;
     var src = srcMeta(ev.source);
-    var mask = h('div', 'inc-modal');
-    var sheet = h('div', 'inc-sheet');
 
-    var hd = h('div', 'inc-hd');
-    var tag = h('span', 'evc-src ' + src.cls, src.name);
-    hd.appendChild(tag);
-    hd.appendChild(h('span', 'inc-urg', '突发·必办'));
-    sheet.appendChild(hd);
+    /* 段一「事件来文」：来源 / 突发标记 / 正文 */
+    function buildNotice(pane) {
+      var hd = h('div', 'inc-hd');
+      hd.appendChild(h('span', 'evc-src ' + src.cls, src.name));
+      hd.appendChild(h('span', 'inc-urg', '突发·提示'));
+      pane.appendChild(hd);
+      pane.appendChild(h('div', 'inc-body', ev.body));
+    }
 
-    sheet.appendChild(h('h2', 'inc-title', ev.title));
-    sheet.appendChild(h('div', 'inc-body', ev.body));
-
-    var note = h('div', 'inc-note',
-      '突发事件不计入本月 ' + EV.SLOTS + ' 件日常名额；办完之前无法进入下个月。');
-    sheet.appendChild(note);
-
-    var opts = h('div', 'ev-detail-opts');
-    ev.opts.forEach(function (o, i) {
-      var b = h('button', 'opt-btn');
-      var k = h('span', 'k', String.fromCharCode(65 + i));
-      b.appendChild(k);
-      b.appendChild(h('span', 't', o.text));
-      b.addEventListener('click', function () {
-        close();
-        var rec = ST.svc.gen.markDone(s, ev.uid, i);
-        if (!rec) { onChanged && onChanged(); return; }
-        applyAndReport(s, o.d || {}, o.tier);
-        onChanged && onChanged();
+    /* 段二「可选处置」：点击即执行，选项结果逻辑保持原样 */
+    function buildAct(pane) {
+      var opts = h('div', 'ev-detail-opts');
+      ev.opts.forEach(function (o, i) {
+        var b = h('button', 'opt-btn');
+        b.appendChild(h('span', 'k', String.fromCharCode(65 + i)));
+        b.appendChild(h('span', 't', o.text));
+        b.addEventListener('click', function () {
+          closeSheet();
+          var rec = ST.svc.gen.markDone(s, ev.uid, i);
+          if (!rec) { onChanged && onChanged(); return; }
+          applyAndReport(s, o.d || {}, o.tier);
+          recordCv(s, ev, o.text, rec.tier);
+          onChanged && onChanged();
+        });
+        opts.appendChild(b);
       });
-      opts.appendChild(b);
-    });
-    sheet.appendChild(opts);
+      pane.appendChild(opts);
+    }
 
-    var x = h('button', 'inc-close', '✕');
-    x.addEventListener('click', close);
-    sheet.appendChild(x);
+    /* 段三「后果提示」已删（用户 2026-11-09）：后果规则在底栏文字里说清，不再预告影响。 */
 
-    mask.appendChild(sheet);
-    function close() { if (mask.parentNode) document.body.removeChild(mask); }
-    mask.addEventListener('click', function (e2) { if (e2.target === mask) close(); });
-    document.body.appendChild(mask);
+    openSheet({
+      level: 'L4',
+      title: ev.title,
+      foot: function (foot) {
+        /* 常驻文字：如实说明本窗为强制处置、未处置则阻断本月其余事务 */
+        foot.appendChild(h('span', 'muted', '本突发事件须先处置，处置前本月其余事务暂停办理；处置后即时结算、不占本月日常名额'));
+      }
+    }, [
+      /* 与日常事务同构：上面事件来文、下面可选处置，一屏读完 */
+      { key: 'all', tab: '', build: function (pane) {
+        buildNotice(pane);
+        var div = h('div', 'ev-detail-div');
+        pane.appendChild(div);
+        buildAct(pane);
+      } }
+    ]);
   };
 
   /* ---------------- 验收辅助（?done=N / ?ev=id） ---------------- */
@@ -443,6 +650,7 @@
       var rec = ST.svc.gen.markDone(s, ev.uid, 0);
       if (!rec) return;
       applyDelta(s, rec.d || {}, null, rec.tier);
+      recordCv(s, ev, (ev.opts[0] || {}).text, rec.tier);
       got++;
     });
   };
@@ -456,6 +664,7 @@
   EV.slotsLeft = slotsLeft;
   EV.requiredLeft = requiredLeft;
   EV.doneCount = doneCount;
+  EV.incidentPending = incidentPending;
 
 })(typeof window !== 'undefined'
    ? (window.ST = window.ST || {})

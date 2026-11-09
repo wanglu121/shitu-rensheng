@@ -6,11 +6,15 @@
  *   st.save.v1.auto             自动存档（每次推进/关键节点写一行，存档页默认续玩）
  *   st.save.v1.legacy           旧版单槽存档（首次读档时自动迁入 slot.0）
  *
- * 存档落盘（Engineering §5.4）：只落 RunState，不落地事件池与月事件：
+ * 存档落盘（Engineering §5.4，2026-11-09 修订）：只落 RunState。
  *   - 全保留：人员/岗位/薪酬、资产/负债、等级/日期/种子、绩效/文书/处分、
  *           项目/链/临时线程、rng 状态（世界可由 seed 复算）
- *   - 不复用：s.monthEvents、s.pool（下月 G.monthly 自动补放）
- *   - 读档后：PP.refresh 重算岗位显示，s.monthEvents/s.pool 清空由引擎补放
+ *   - 2026-11-09 起 monthEvents / pool 一并落盘原样回放。原设计「不落盘、
+ *     读档后由 G.monthly 补放」不可复现：补放走的 'draw' 是持久推进流，
+ *     且池内冷却/恶化/让位史全部丢失，结果就是「刷新一次换一次事件」
+ *     （用户 2026-11-09 实测报告）。事件与池体量小（池上限几百条小对象），
+ *     落盘代价可忽略。
+ *   - 读档后：PP.refresh 重算岗位显示；只有老档（无当月事件）才走补放兜底。
  *
  * M4.5 上 exportText/importText 跨端迁移（§8.4），已留底座。
  * ========================================================================== */
@@ -37,20 +41,17 @@
     return s;
   }
 
-  /* 存档瘦身：事件池/月事件每到月初由 generate.monthly 补放，不用落盘 */
+  /* 存档序列化。2026-11-09 起 monthEvents / pool 一并保留（见文件头修订说明）：
+   * 读档必须原样回放当月事件，不能重抽。 */
   function compact(s) {
     if (!s || typeof s !== 'object') return s;
-    var c = JSON.parse(JSON.stringify(s));
-    c.monthEvents = null;
-    c.pool = null;
-    return c;
+    return JSON.parse(JSON.stringify(s));
   }
 
-  /* 读档后准备：清空月事件/事件池，重新算岗位显示 */
+  /* 读档后准备：重算岗位显示；只有老档（无当月事件）才补放兜底。
+   * 正常档的 monthEvents / pool 已随存档保留，绝不清空、绝不重抽。 */
   function prepare(s) {
     if (!s || typeof s !== 'object') return null;
-    s.monthEvents = null;
-    s.pool = null;
     s.evSkip = {};
     /* 老档补齐（2026-11-08）：属性由「廉洁」（高＝干净）改为「风险」（高＝危险）。
      * 旧档里存的是 clean，语义相反，必须换算：risk = 100 − clean。
@@ -70,12 +71,11 @@
     if (!s.skipLedger) s.skipLedger = {};
     if (!s.panelY0) s.panelY0 = null;
     if (ST.svc.postpath && ST.svc.postpath.refresh) ST.svc.postpath.refresh(s, false);
-    /* 读档后必须当场重建当月事件与事件池。
-     * 准备阶段故意清空 monthEvents/pool（不落盘、很轻），但此前只在下个月
-     * 推进时才补放——于是客户端读档回来首页就是空列表、按钮点了没反应
-     * （用户 m18812 截图重启必现）。engine 在本文件之后加载，故这里只直调
-     * gen.monthly 自身钩子（null 池/slots 等已自校验），并兜底 try/catch。 */
-    if (ST.svc.gen && ST.svc.gen.monthly) {
+    /* 读档补放：仅老档（存档里没有当月事件）才走这里。正常档的月事件
+     * 已随存档原样保留，绝不能重抽——'draw' 是持久流，重放必换一套
+     * （用户 2026-11-09 报告「刷新一次换一次事件」的根因，已改为落盘回放）。 */
+    if (!(s.monthEvents && s.monthEvents.items && s.monthEvents.items.length) &&
+        ST.svc.gen && ST.svc.gen.monthly) {
       try { ST.svc.gen.monthly(s); } catch (e) { /* 补放失败留空，由下月理论路径兜底 */ }
     }
     return s;

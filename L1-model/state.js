@@ -61,6 +61,7 @@
 
       /* 本年绩效 */
       perf: { year: 0, score: 60, band: 'pass' },   /* 上一年度绩效（4.1） */
+      perfLog: [],       /* 历年考核沉淀：{ year, score, band }（年底结算时追加） */
       postHis: [],      /* 岗位履历（P0664 基层任职门槛用）：{ y, lv, band, kind, title, chief } */
       lvYears: 0,        /* 本级已任职年数（卡 3.2 最低年限） */
       postYears: 0,      /* 同一岗位连续任职年数（6.2 任期届满用） */
