@@ -35,7 +35,7 @@
     /* --- C4 审批执行（科员：资金滞留认定）--- */
     {
       id: 'audit.C4.c', line: 'audit', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '补贴在二级单位账上睡了一年多',
       body: '惠农补贴链条延伸审计发现，{money}拨到{dept}下属单位账户后就没了动静，文件要求直发到户。对方解释：名单没核定、怕发错。钱在账上吃利息，农户在账外等着。',
@@ -51,7 +51,7 @@
     /* --- C5 要素与资金配置（科员：预付工程款复核）--- */
     {
       id: 'audit.C5.a', line: 'audit', phase: 5, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'internal',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '工程没动工，预付款先付了四成',
       body: '政府投资项目跟踪审计：{place}一段道路工程，合同约定期中进度款，可开工令刚下，{dept}就把预付款按四成付了出去，超了合同约定上限。付款审批单上有领导批示「加快」。要不要写进报告，组长让你先把数核死。',
@@ -67,7 +67,7 @@
     /* --- D5 要素与资金配置（分管副职：审计项目计划）--- */
     {
       id: 'audit.D5.a', line: 'audit', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '明年审计项目计划，人手只够干八个',
       body: '年度项目计划征求意见，部门报上来十几个：经济责任、预算执行、专项资金都想要，审计经费总共{money}，人手只够撑八个项目。几个被选中的单位已经托人递话「别排我们」。{days}内计划要上会。',

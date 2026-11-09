@@ -17,7 +17,7 @@
     /* ==================== polaff 政法部（10 张）==================== */
     {
       id: 'polaff.C1.b', phase: 1, roles: ['C'], size: 1.0, cluster: 'justice',
-      source: 'own', urgency: 0, priority: 2, decay: 2, scope: 'external',
+      source: 'own', urgency: 0, priority: 1, decay: 2, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '综治中心挂牌半年，入驻的六个部门只来了两个',
       body: '中心挂牌子的时候领导都来了，值班表也排了。可这半年，常驻的只有你和两个网格员，{dept}说人手紧，有事打电话。群众来了还是先往信访局跑。',
@@ -31,7 +31,7 @@
     },
     {
       id: 'polaff.C4.b', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'justice',
-      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '举报信说砂石场强买强卖，转办两个月没回音',
       body: '一封实名举报信转到你手上，说{place}一处砂石场强买强卖、拦车不让过。你按流程转给{dept}，两个月过去，反馈栏是空的。上级这两天要报线索办理情况。',
@@ -59,7 +59,7 @@
     },
     {
       id: 'polaff.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '平安建设考核细则下来，网格员上报事件数是零',
       body: '市里的考核细则多了六项指标，其中一项是网格事件上报量与办结率。你打开系统一看，全县网格员这个月上报的事件数是零，办结率自然也是零。 这件事的办理时限是{days}。',
@@ -159,7 +159,7 @@
     /* ==================== tax 税务局（6 张）==================== */
     {
       id: 'tax.C1.e', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '上级考核巡查面，一千二百户里下户不到三成',
       body: '上级要报税源巡查面，台账上管户一千二百多，实际下户的不到三成，其余是电话核的。分局说人手就这些，真要一户户跑，申报期就顶不住了。 这件事的办理时限是{days}。',
@@ -229,7 +229,7 @@
     },
     {
       id: 'tax.D5.b', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'own', urgency: 2, priority: 0, decay: 1, scope: 'external',
+      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '一批走逃失联户要认定，里头有刚退过税的',
       body: '要认定一批非正常户，名单里有几户上个月刚办完留抵退税，退税金额不小，法定代表人身份证地址是外省的同一个村。 这件事的办理时限是{days}。',
@@ -245,7 +245,7 @@
     /* ==================== tobacco 烟草专卖局（6 张）==================== */
     {
       id: 'tobacco.C1.e', phase: 1, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
-      source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '零售点布局规划要修订，走廊里坐满了人',
       body: '新规划拟对零售点间距设限。已经持证的在有效期内不受影响，可来递材料、问政策的人把走廊坐满了，有人拿着一叠材料说要「先占个位置」。 这件事的办理时限是{days}。',
@@ -259,7 +259,7 @@
     },
     {
       id: 'tobacco.C4.e', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '学校门口的小店，暗访拍到卖烟给学生',
       body: '暗访视频里，{place}一所中学门口的小店把烟卖给了穿校服的学生，店主说「看着像大人」。店里显著位置也没贴禁止向未成年人售烟的标志。',
@@ -287,7 +287,7 @@
     },
     {
       id: 'tobacco.C7.e', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
+      source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '考核要报查获数量，这个月只查到一起',
       body: '上级考核查获假私烟的数量，这个月只查到一起，五十几条，当事人还是本地持证零售户。办案的说他「不知道是假的」，进货单是手写的。 这件事的办理时限是{days}。',
@@ -345,7 +345,7 @@
     },
     {
       id: 'prop.C4.e', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'livelihood',
-      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'external',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '食堂异物的帖子转发过万，教育局说已处理',
       body: '本地论坛一条帖子说{place}一所学校食堂吃出异物，配了两张照片，转发过万，评论区在问「孩子吃什么」。教育局回复「已处理」，但没说怎么处理的。',
@@ -359,7 +359,7 @@
     },
     {
       id: 'prop.C5.b', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
-      source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'internal',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '寄递渠道专项行动，报上来的检查记录全是「未发现」',
       body: '「扫黄打非」寄递渠道专项行动要报检查情况，邮政管理局报上来的记录里，二十次检查结论全是「未发现」，连查扣数字都是零。邮政管理部门说网点太多，只能抽查。 这件事的办理时限是{days}。',
@@ -403,7 +403,7 @@
     },
     {
       id: 'dev.C4.g', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'urban',
-      source: 'own', urgency: 2, priority: 1, decay: 1, scope: 'external',
+      source: 'own', urgency: 2, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '在线平台显示已备案，现场地已经挖开了',
       body: '到{place}看项目进度，一个已备案的项目围挡都立起来了，基坑挖了两米。可用地手续还在报批，施工单位说「先干着，手续马上就下来」。',
@@ -447,7 +447,7 @@
     /* ==================== fin 财政（4 张）==================== */
     {
       id: 'fin.C1.f', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'livelihood',
-      source: 'bureau', urgency: 0, priority: 2, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '工资发放日临近，库款不够',
       body: '这个月工资发放日就在下周，库款余额差一截，{place}几个乡镇的公用经费还没拨。{dept}说上级转移支付还没到，问能不能先从专项资金里挪一点。',
@@ -461,7 +461,7 @@
     },
     {
       id: 'fin.C4.g', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'urban',
-      source: 'bureau', urgency: 0, priority: 2, decay: 1, scope: 'external',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '专项债要支出八成，项目征拆还没完',
       body: '上级要求年底前专项债资金支出达到八成。{dept}报来的项目里，有两个还在征拆，一个设计变更没过，钱趴在账上动不了。眼看还剩两个月。',
@@ -519,7 +519,7 @@
     },
     {
       id: 'gov.C4.j', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
+      source: 'bureau', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '领导批示件一个月办结，报上来的都是「正在推进」',
       body: '一件领导批示件要求一个月内办结，今天是最后一天。{dept}报的是「正在推进」，你知道实际情况是一件都没动；另一家连回复都没给。',

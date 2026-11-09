@@ -51,7 +51,7 @@
     {
       id: 'health.C7.g', line: 'health', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'livelihood',
-      source: 'own', urgency: 1, priority: 2, decay: 0, scope: 'internal',
+      source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '两癌筛查差三百人，乡镇把电话当检查',
       body: '农村妇女两癌筛查年度考核，全县进度还差一截。{place}报来的名单，TCT一栏全填「已做」，你抽查回访，好几个人说只是接到电话问了两句。考核表{days}后上报，完成率这一格归你录。',

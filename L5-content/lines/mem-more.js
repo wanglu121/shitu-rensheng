@@ -51,7 +51,7 @@
     {
       id: 'mem.C7.g', line: 'mem', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'agri_water',
-      source: 'bureau', urgency: 2, priority: 0, decay: 2, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 0, decay: 2, scope: 'internal',
       flags: {},
       title: '倒损房报了三百间，卫星图上看不出几处',
       body: '台风过境报灾情，{place}把倒损房屋数往上报了三百多间，争取补助好开口。你把卫星图斑和各村照片摆一起对，明显倒塌的对不上号，不少只是瓦片被掀了。市里{days}内要初报数，核数这栏填你的名字。',
@@ -85,7 +85,7 @@
     {
       id: 'mem.D5.i', line: 'mem', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'office_affairs',
-      source: 'own', urgency: 2, priority: 1, decay: 2, scope: 'internal',
+      source: 'own', urgency: 1, priority: 1, decay: 2, scope: 'internal',
       flags: {},
       title: '编织袋一扯就破，供应商是招标公司推荐的',
       body: '汛前采购验收，你抽的编织袋泡水半小时就烂，抽水泵两台点不着火。供应商报价比市场低{money}，是招标代理推荐的，经办人说手续齐全、报告合格。可汛期只剩{days}，换供应商重招根本来不及。',
@@ -102,7 +102,7 @@
     {
       id: 'mem.E2.j', line: 'mem', phase: 2, roles: ['E'], size: 1.0,
       cluster: 'agri_water',
-      source: 'bureau', urgency: 2, priority: 1, decay: 2, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 2, scope: 'internal',
       flags: {},
       title: '槽罐车侧翻在河边，下游水厂的进水口开着',
       body: '一辆运醇类溶剂的槽罐车在{place}外侧翻，罐体裂了缝，少量渗漏进了沟渠，沟渠连着河。下游县城水厂的进水口就在河边上，县里要求{days}内给处置结论。生态环境说归交通和应急管，交通说危化品泄漏归应急牵头，两辆车都还在路上。水厂那边等你一句话。',

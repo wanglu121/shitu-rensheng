@@ -31,7 +31,7 @@
     /* --- C1 动议酝酿（科员：摸底、汇数、起草）--- */
     {
       id: 'dept.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 2, priority: 0, decay: 0,
+      source: 'bureau', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级要一份本部门职责事项清单，催得急',
       body: '上面要摸清本部门到底管哪些事、依据哪条法规、一年办多少件。主任把活派下来，说{days}内要报，别写虚的，也别漏项。',
@@ -111,7 +111,7 @@
     /* --- D2 方案（分管副职：上级部署落地）--- */
     {
       id: 'dept.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'office_affairs',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级部署一项专项工作，落到本部门要出实施方案',
       body: '文件写得很大，落到本部门能干的其实就那么几件。分管说别照抄上级文件，要写清楚我们做什么、谁做、什么时候交账。 上面给的期限是{days}内报回。',
@@ -143,7 +143,7 @@
     /* --- D5 检查（分管副职：本部门监管）--- */
     {
       id: 'dept.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 2, priority: 0, decay: 1,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '双随机检查抽到一家监管对象，现场发现问题',
       body: '检查组回来报：台账不全，两项操作不合规，但都不算重。对方态度挺好，说马上改，还问能不能不处罚。检查记录已经写了。 上面给的期限是{days}内报回。',
@@ -336,7 +336,7 @@
 
     {
       id: 'dept.C1.b', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 2, priority: 2, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '收文系统里堆了几十件没办，督办单下来了',
       body: '系统里未办件越攒越多，有几件已经超期。督办单上写着「限期清零」，主任把截图发到群里，点了你的名。 上面给的期限是{days}内报回。',

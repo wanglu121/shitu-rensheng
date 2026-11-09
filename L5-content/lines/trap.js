@@ -37,7 +37,7 @@
     /* ================= 低阶：烟酒、红包、加急、饭局（lv 0-1）================= */
     {
       id: 'trap.C1.a', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 0, lvMax: 3,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 3,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '老乡临走在文件袋里留了个信封',
       body: '多年不见的老乡来办事，说是家里人去{dept}办个手续卡了壳，绕来绕去找到了你。走的时候把文件袋往你桌上一放，说「就是点心意，别嫌少」。人已经出了门，袋子里除了材料还有个厚厚的信封。',
@@ -51,7 +51,7 @@
     },
     {
       id: 'trap.C1.b', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 1, decay: 0, lvMin: 0, lvMax: 3,
+      source: 'incident', urgency: 0, priority: 1, decay: 0, lvMin: 0, lvMax: 3,
       flags: { overreach: true, corrupt: true, frontline: false },
       title: '老同学请你「顺手查个信息」',
       body: '同学群里最会来事的那位私聊你：他在做工程，想让你帮忙查{org}的底细和几个人的档案，说「你那里点点鼠标的事」。末了发了句「回头请你吃饭」。',
@@ -65,7 +65,7 @@
     },
     {
       id: 'trap.C4.a', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 0, lvMax: 3,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 3,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '办证的人把红包压在材料底下',
       body: '{org}来办证，材料还差两页。经办人满脸堆笑，把材料推过来时底下压着个红包：「领导，通融一下，我下午就要用。」',
@@ -79,7 +79,7 @@
     },
     {
       id: 'trap.C4.b', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '企业老板非要请你吃顿便饭',
       body: '检查完出来，{org}的老板一路把你送到门口，说就在楼下小馆子，「不喝酒，就吃口饭，认识一下」。同行的同事已经被他拉住了胳膊。',
@@ -93,7 +93,7 @@
     },
     {
       id: 'trap.C5.a', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '供应商上门送了两张购物卡',
       body: '常年给单位供货的{org}来送对账单，临走老板从包里抽出两张卡：「一点小意思，家里买点年货。」卡号已经被他记在自己本子上了。',
@@ -107,7 +107,7 @@
     },
     {
       id: 'trap.D1.a', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'incident', urgency: 2, priority: 1, decay: 1, lvMin: 1, lvMax: 4,
+      source: 'incident', urgency: 0, priority: 1, decay: 1, lvMin: 1, lvMax: 4,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '老板约你周末去打一场球',
       body: '你手上正在过审批的{org}，老板发来消息：周末约了场球，几个「朋友」一起，车接车送。他说不谈业务，就是玩。同去的人里有两个是你正在审的项目的负责人。',
@@ -121,7 +121,7 @@
     },
     {
       id: 'trap.C7.a', phase: 7, roles: ['C', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 0, lvMax: 3,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 3,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '评优名单还没定，土特产先到了',
       body: '年底评优，候选名单正要报{dept}备案，一位平时不太出彩的同事拎着两盒「家乡特产」来你办公室，说家里寄多了。他今年正好在名单上。',
@@ -135,7 +135,7 @@
     },
     {
       id: 'trap.D4.a', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 1, lvMax: 5,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 1, lvMax: 5,
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '执法对象把「辛苦费」塞进你口袋',
       body: '查完{org}的现场，当事人把你拉到一边，手往你口袋里塞了一沓钱：「弟兄们辛苦了，买包烟。」旁边的执法记录仪还亮着红灯。',
@@ -149,7 +149,7 @@
     },
     {
       id: 'trap.D6.a', phase: 6, roles: ['D', 'M'], size: 0.5, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 2, decay: 0, lvMin: 1, lvMax: 5,
+      source: 'incident', urgency: 0, priority: 2, decay: 0, lvMin: 1, lvMax: 5,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '被问责的同志带着礼上门说情',
       body: '一个因{org}那件事被问责的干部晚上找到你家，拎着东西，说是「来看看老领导」。坐下没两句就说到正题：能不能把责任写成「工作疏忽」，别写「失职」。',
@@ -165,7 +165,7 @@
     /* ================= 中阶：干股、低价房、返点、安排子女（lv 2-6）================= */
     {
       id: 'trap.D5.a', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'commerce_soe',
-      source: 'incident', urgency: 2, priority: 1, decay: 0, lvMin: 2, lvMax: 7,
+      source: 'incident', urgency: 0, priority: 1, decay: 0, lvMin: 2, lvMax: 7,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '老板说给你留了一成干股',
       body: '一个常打交道的企业老板在饭局后单独找你：「公司要扩股，我给你留了一成，不用你出钱，年底分红就行。」他知道你手上正管着他那个项目。 对方催着{days}内给个回话。',
@@ -179,7 +179,7 @@
     },
     {
       id: 'trap.D5.b', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'urban',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 2, lvMax: 8,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 2, lvMax: 8,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '有人愿意把房子低价卖给你',
       body: '一家房企的负责人很客气地告诉你：他们手里有套房子，可以按「内部价」给你，比市场价低三成。「就是朋友之间的事，不做网签也行。」 对方催着{days}内给个回话。',
@@ -193,7 +193,7 @@
     },
     {
       id: 'trap.D5.c', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'commerce_soe',
-      source: 'incident', urgency: 2, priority: 1, decay: 0, lvMin: 2, lvMax: 8,
+      source: 'incident', urgency: 0, priority: 1, decay: 0, lvMin: 2, lvMax: 8,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '项目验收前，施工方送来「咨询费」',
       body: '工程快验收了，施工方负责人把一个纸袋放你车上：「这是给专家的咨询费，您那份也在里头。」验收报告还差你的签字。 对方催着{days}内给个回话。',
@@ -207,7 +207,7 @@
     },
     {
       id: 'trap.E5.a', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'urban',
-      source: 'incident', urgency: 2, priority: 1, decay: 0, lvMin: 3, lvMax: 8,
+      source: 'incident', urgency: 0, priority: 1, decay: 0, lvMin: 3, lvMax: 8,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '中间人说指标置换可以「抽个点」',
       body: '一个自称「能协调」的中间人找到你，说手上有个用地指标的项目，他能从{dept}那边协调下来，事成之后按成交额给你抽三个点，走他的公司账。「这一行都这么干。」',
@@ -221,7 +221,7 @@
     },
     {
       id: 'trap.M5.a', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'commerce_soe',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '招标前夜，投标人来「汇报工作」',
       body: '开标前一晚，一家投标企业的负责人带着资料来「汇报」，临走时说：「评标专家那边，您看要不要打个招呼？我们不会让您白忙。」 对方催着{days}内给个回话。',
@@ -235,7 +235,7 @@
     },
     {
       id: 'trap.D2.a', phase: 2, roles: ['D', 'E', 'P'], size: 1.0, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 2, lvMax: 7,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 2, lvMax: 7,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '上级领导打招呼，要照顾某家企业',
       body: '一位老领导打来电话，语气很随意：「有家企业不错，你们那个事上多关照一下。」没说是哪家企业，但你心里清楚是哪家。 对方催着{days}内给个回话。',
@@ -249,7 +249,7 @@
     },
     {
       id: 'trap.M3.a', phase: 3, roles: ['E', 'M', 'P'], size: 1.0, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '会上有人递条子，要你改一句决议',
       body: '{dept}报来的议题讨论到一半，旁边一位同志递来一张条子：「最后那句改一改，别写那么死。」这句话恰好是追责的关键表述。',
@@ -263,7 +263,7 @@
     },
     {
       id: 'trap.P3.a', phase: 3, roles: ['E', 'M', 'P'], size: 1.0, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '审议前有人来「沟通一下」',
       body: '一项人事议题上会前，当事人托人找到你，说{dept}报送的材料里那处「曾被举报」能不能不写，「都是过去的事了，写上去影响不好」。',
@@ -277,7 +277,7 @@
     },
     {
       id: 'trap.D4.b', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 1, lvMax: 6,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 1, lvMax: 6,
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '检查出了问题，企业求「内部处理」',
       body: '检查发现企业有违规，负责人拉着你说情：「罚款我们认，能不能别上网公示？这个数我们私下补上。」 对方催着{days}内给个回话。',
@@ -291,7 +291,7 @@
     },
     {
       id: 'trap.E3.a', phase: 3, roles: ['E', 'M', 'P'], size: 1.0, cluster: 'agri_water',
-      source: 'incident', urgency: 2, priority: 2, decay: 0, lvMin: 2, lvMax: 8,
+      source: 'incident', urgency: 0, priority: 1, decay: 0, lvMin: 2, lvMax: 8,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '专项资金分配前，乡镇送来「感谢」',
       body: '一笔专项资金要分到几个乡镇。其中一个镇的负责人先后来过两趟，第二次走时把茶叶盒留在沙发上，盒子里明显不止茶叶。 对方催着{days}内给个回话。',
@@ -305,7 +305,7 @@
     },
     {
       id: 'trap.M5.b', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'commerce_soe',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '企业想拿地，先请你家属出去玩一趟',
       body: '一家企业安排了一次「考察」，全程费用他们出，还专门说「把家属也带上，孩子正好放假」。行程里排了两个他们想要的地块。 对方催着{days}内给个回话。',
@@ -319,7 +319,7 @@
     },
     {
       id: 'trap.C5.b', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'supply',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 1, lvMax: 5,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 1, lvMax: 5,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '采购只能在指定那家下单，说有返点',
       body: '一位同事悄悄告诉你：办公用品走{org}，年底能返一笔「辛苦费」，「历来都这样，没人说什么。」',
@@ -333,7 +333,7 @@
     },
     {
       id: 'trap.C4.c', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'statistics',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '领导让你把不合格的数据「补一补」',
       body: '报给{dept}的报表被打回来，领导把你叫过去：「这个数不好看，你想办法弄好看点，别那么死板。」',
@@ -347,7 +347,7 @@
     },
     {
       id: 'trap.D6.b', phase: 6, roles: ['D', 'M', 'P'], size: 1.0, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 2, lvMax: 8,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 2, lvMax: 8,
       flags: { overreach: true, corrupt: true, frontline: false },
       title: '下属出了事，家属来求你「保一保」',
       body: '你的下属因{org}的案子被查，他爱人带着孩子来到办公室，哭着说家里就靠他一个人，「您说句话，组织上会听的」。临走留下一个袋子。',
@@ -363,7 +363,7 @@
     /* ================= 高阶：代持、境外、大额回扣、打招呼（lv 5+）================= */
     {
       id: 'trap.M5.c', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.5, cluster: 'commerce_soe',
-      source: 'incident', urgency: 2, priority: 1, decay: 2, lvMin: 5, lvMax: 12,
+      source: 'incident', urgency: 0, priority: 1, decay: 2, lvMin: 5, lvMax: 12,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '有人提议把股份放到境外代持',
       body: '一位「老朋友」带来一套方案：股份由境外公司代持，分红走境外账户，「查不到，绝对安全」。他连架构图都画好了。 对方催着{days}内给个回话。',
@@ -377,7 +377,7 @@
     },
     {
       id: 'trap.E5.b', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.5, cluster: 'urban',
-      source: 'incident', urgency: 2, priority: 1, decay: 0, lvMin: 5, lvMax: 12,
+      source: 'incident', urgency: 0, priority: 1, decay: 0, lvMin: 5, lvMax: 12,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '大项目定标前，中间人谈「点数」',
       body: '一个能直接约到投标企业老板的中间人找上门，说这单可以做，按合同额给你「三个点」，走他的咨询公司，「绝对干净」。 对方催着{days}内给个回话。',
@@ -391,7 +391,7 @@
     },
     {
       id: 'trap.M6.a', phase: 6, roles: ['D', 'M', 'P'], size: 1.5, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 2, decay: 0, lvMin: 5, lvMax: 12,
+      source: 'incident', urgency: 0, priority: 2, decay: 0, lvMin: 5, lvMax: 12,
       flags: { overreach: true, corrupt: true, frontline: false },
       title: '巡视组进驻前，有人来「汇报思想」',
       body: '巡视组明天进驻。今晚一位老部下提着东西来「汇报思想」，绕了半天说：有几笔和{org}往来的账，能不能在材料里「处理一下」。',
@@ -405,7 +405,7 @@
     },
     {
       id: 'trap.P6.a', phase: 6, roles: ['D', 'M', 'P'], size: 1.5, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 4, lvMax: 12,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 4, lvMax: 12,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '纪委要谈话，老领导先来打招呼',
       body: '一名干部因{org}的问题被通知去谈话。谈话前一天，一位德高望重的老领导给你打电话：「年轻人不容易，你多担待，别往深里挖。」',
@@ -419,7 +419,7 @@
     },
     {
       id: 'trap.E7.a', phase: 7, roles: ['C', 'E'], size: 1.0, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '离任审计前，有人要补签几份手续',
       body: '你要调走了，离任审计下周开始。经办人抱来一摞和{org}签的手续：「这几份当时忘了签，现在补上，日期往前写就行。」',
@@ -433,7 +433,7 @@
     },
     {
       id: 'trap.D5.d', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.5, cluster: 'commerce_soe',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 4, lvMax: 12,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 4, lvMax: 12,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '老板提出「赞助」孩子出国',
       body: '一位企业家听说你孩子在申请出国，主动提出「学费我出，就当是奖学金」，还说可以走基金会的名义，账目干净。 对方催着{days}内给个回话。',
@@ -447,7 +447,7 @@
     },
     {
       id: 'trap.P2.a', phase: 2, roles: ['D', 'E', 'P'], size: 1.0, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 3, lvMax: 10,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 10,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '干部任用前夜，说情的人排到了门口',
       body: '一个岗位的拟任人选还没定，当事人正是{org}的负责人，来说情的一晚上来了三拨：有老同事、有老领导、还有他的家属。话都说得客气，意思都一样。',
@@ -461,7 +461,7 @@
     },
     {
       id: 'trap.M3.b', phase: 3, roles: ['E', 'M', 'P'], size: 1.0, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 3, lvMax: 10,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 10,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '会上有人暗示「这事能不能压一压」',
       body: '{dept}报来的一个敏感议题要上会，会前有班子成员私下找你：「现在传出去对大家都不好，先放一放，等风头过了再说。」',
@@ -475,7 +475,7 @@
     },
     {
       id: 'trap.C5.c', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '报销单里混着私人消费，同事说「大家都这样」',
       body: '整理报销单时你发现几张明显是私人消费的发票，开票方赫然是{org}，签批栏已经有人签了字。同事凑过来看了一眼：「别较真，大家都这么报。」',
@@ -493,7 +493,7 @@
      * 由引擎 E.trapScan 逐年翻旧账（见 L3-runtime/engine.js）。 */
     {
       id: 'trap.P1.h', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 0, lvMax: 5,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 5,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '老板留下的信封：「先收着，改天再说」',
       body: '汇报完工作，{org}的负责人把一个信封留在公文包里，说「不是什么意思，就是辛苦费」。你想着回头找机会退回去，先放在抽屉里了。',
@@ -507,7 +507,7 @@
     },
     {
       id: 'trap.P2.h', phase: 2, roles: ['D', 'P'], size: 0.5, cluster: 'commerce_soe',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 0, lvMax: 6,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 6,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '每次过节都有一点「小意思」',
       body: '{org}的经办人每逢节日发来购物卡、红包，单次都不大，一两百到千把块，理由是「做手续的人的一点心意，谁都没有别的意思」。',
@@ -521,7 +521,7 @@
     },
     {
       id: 'trap.M5.h', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'commerce_soe',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 4, lvMax: 12,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 4, lvMax: 12,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '「钱不过你的手，放亲戚那儿」',
       body: '一个相熟的{org}老板提议：好处不必经你手，以「投资入股」的名义放在你妻弟的公司里，年底分红，账面上跟你没有半点关系。',
@@ -535,7 +535,7 @@
     },
     {
       id: 'trap.M3.f', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
-      source: 'incident', urgency: 2, priority: 0, decay: 0, lvMin: 1, lvMax: 9,
+      source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 1, lvMax: 9,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '老领导开口：孩子上学的事「帮帮忙」',
       body: '老领导托人带话，想让孙子进区里那所热门小学，差一个划片手续，家里连{dept}都托人问过了，最后又找到你。「不用钱，就要你给学校打个招呼，这事只有你知道。」',

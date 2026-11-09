@@ -15,7 +15,7 @@
     /* --- 干部任用链 · 部门先行研究（组织部考察）--- */
     {
       id: 'lk.cmn1', line: 'link', phase: 1, roles: ['C'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', urgency: 0, priority: 2, decay: 0,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '干部考察材料，写还是不写那笔账',
       body: '委员会常委会近期要动一批干部，部里让你对{person}同志做考察。谈话里有人提到他任{dept}主官时那笔{money}的往来款一直没说明白。考察材料只写测评票数，还是把这一条如实写进去——写进去，这批任免就得缓。',
@@ -59,7 +59,7 @@
     /* --- 政法协调链 · 部门先行研究（政法委协调督办）--- */
     {
       id: 'lk.cmn3', line: 'link', phase: 2, roles: ['D'], size: 1.5, cluster: 'justice',
-      source: 'cross', urgency: 2, priority: 1, decay: 2,
+      source: 'cross', urgency: 1, priority: 1, decay: 2,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '跨县涉黑案的协调会，定调还是定程序',
       body: '两县交界的涉黑案，公安报捕、检察院认为证据有瑕疵、法院还没影，舆情却先起来了。政法委员会前让你召集三机关碰头。会上有人提议"统一认识、限期起诉"，可办案是三家各自的法定职责。',

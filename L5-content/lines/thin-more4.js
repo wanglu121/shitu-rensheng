@@ -9,7 +9,7 @@
   var MORE4 = [
 {
       id: 'samr.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
-      source: 'bureau', urgency: 2, priority: 0, decay: 1,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '明年双随机抽查计划要报，抽查比例又涨了',
       body: '局里要报明年的双随机抽查计划，上级要求抽查比例再提高两个百分点，还要把新业态纳进清单。你手上只有去年的表，新增的校外托管、网络直播带货两块没人认领。 这件事的办理时限是{days}。',
@@ -67,7 +67,7 @@
     /* ==================== court 法院 ==================== */
     {
       id: 'court.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'bureau', urgency: 2, priority: 0, decay: 1,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '全年庭审直播任务压到庭里，场次比去年多三成',
       body: '上级要求应播尽播，庭里分到的直播场次比去年多三成。书记员说设备只有一套，法警说押解任务排不开，排期表上已经撞了两场。 这件事的办理时限是{days}。',
@@ -153,7 +153,7 @@
     },
     {
       id: 'culture.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 2, priority: 1, decay: 0,
+      source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '文保单位屋顶漏雨，维修款卡在评审',
       body: '省级文保单位的大殿漏了两年，维修方案评过一次没通过，这次重报要{money}。文旅和住建在谁出这笔钱上互相推。',
@@ -357,7 +357,7 @@
     /* ==================== mee 生态环境 ==================== */
     {
       id: 'mee.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'agri_water',
-      source: 'own', urgency: 1, priority: 2, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '明年的执法检查计划要报，重点排污单位名单变了',
       body: '明年的执法检查计划要按新名单重排，重点排污单位新增了十几家，也有几家小厂去年就关了。计划里还要写清检查频次和责任人。 这件事的办理时限是{days}。',
@@ -385,7 +385,7 @@
     },
     {
       id: 'mee.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 2, priority: 0, decay: 1,
+      source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '空气自动站运维合同到期，设备已超期未校准',
       body: '三个空气自动站的运维合同上个月到期，新合同还在走流程，校准台账空了两栏。第三方说再不续约就要停机，一年运维费{money}。',
@@ -399,7 +399,7 @@
     },
     {
       id: 'mee.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 1, priority: 2, decay: 0,
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '断面水质达标率要报，两个断面连续三个月超标',
       body: '上级考核断面水质达标率，{place}有两个断面连续三个月超标。数据是自动站传的，改也改不了，只能写原因。',
@@ -415,7 +415,7 @@
     /* ==================== natres 自然资源 ==================== */
     {
       id: 'natres.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'agri_water',
-      source: 'own', urgency: 1, priority: 2, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度土地供应计划要报，几个地块还在征拆',
       body: '明年的供地计划要报，列入的地块里有三个还没拆完，一个还涉及基本农田调整。报上去就要按时间供地，供不出来要问责。 这件事的办理时限是{days}。',

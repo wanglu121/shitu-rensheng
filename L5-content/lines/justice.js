@@ -60,7 +60,7 @@
     /* --- C7 总结评估（科员：台账补录）--- */
     {
       id: 'justice.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'own', urgency: 1, priority: 2, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '矫正对象脱管，系统里却是按期报到',
       body: '一次抽查发现某矫正对象连着{days}没露面，平台记录却显示按时签到。台账是你经手录入的，考核前要报整改。',

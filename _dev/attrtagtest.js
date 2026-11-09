@@ -28,9 +28,14 @@ var miss = ts.filter(function (t) {
 });
 ok(!miss.length, '全部模板带三标签且在 0..2', miss.slice(0, 5).map(function (t) { return t.id; }).join(','));
 var viol = ts.filter(function (t) {
-  return (t.source === 'incident' && t.urgency !== 2) || (t.source === 'key' && t.priority !== 2);
+  return (t.source === 'incident' && t.line !== 'trap' && t.urgency !== 2) ||
+         (t.source === 'key' && t.priority !== 2);
 });
-ok(!viol.length, 'incident 必紧急 / key 必重要', viol.slice(0, 5).map(function (t) { return t.id; }).join(','));
+ok(!viol.length, 'incident 必紧急（trap 围猎线豁免）/ key 必重要',
+  viol.slice(0, 5).map(function (t) { return t.id; }).join(','));
+var trapU = ts.filter(function (t) { return t.line === 'trap' && t.urgency > 0; });
+ok(trapU.length === 2 && trapU.every(function (t) { return /S[23]\./.test(t.id); }),
+  'trap 围猎线默认不急（只有两条真突发提档）', trapU.map(function (t) { return t.id; }).join(','));
 var errs = ST.cfg._check.effect().filter(function (e) { return /tag\./.test(e); });
 ok(!errs.length, 'effect._check 的 tag 断言通过', errs.join('; '));
 
@@ -144,7 +149,7 @@ function byId(id) { return ts.filter(function (t) { return t.id === id; })[0]; }
 var inc = ts.filter(function (t) { return t.source === 'incident'; })[0];
 ok(inc && inc.urgency === 2, '突发模板全部紧急', inc && inc.id);
 var u2s = ts.filter(function (t) { return t.urgency === 2 && t.source !== 'incident'; });
-ok(u2s.length > 60, '文本规则的紧急事有量（超期/汛情/舆情类）', u2s.length + ' 条');
+ok(u2s.length > 40, '文本规则的紧急事有量（超期/汛情/舆情类）', u2s.length + ' 条');
 var d2s = ts.filter(function (t) { return t.decay === 2; });
 ok(d2s.length > 40, '易恶化事有量（隐患/事故/信访类）', d2s.length + ' 条');
 var d0Old = ts.filter(function (t) { return t.decay === 0 && /隐患|事故|信访|舆情/.test(t.title + t.body); });

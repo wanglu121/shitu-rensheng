@@ -53,7 +53,7 @@
     /* --- C4 审批执行 --- */
     {
       id: 'pub.C4.c', phase: 4, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '行政案卷明天送评查，缺一份告知笔录',
       body: '一起{subject}的治安案件，处罚决定书、送达回证都在，就是当初的告知笔录没让当事人签。当事人已经回外县了，电话里说「你们自己看着办」。',
@@ -67,7 +67,7 @@
     },
     {
       id: 'pub.C4.d', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '执法记录仪的视频，硬盘满了导不进去',
       body: '队里的视频都存在一台旧电脑上，现在提示空间不足，新的导不进去。按规定要存满{days}，这台机器连一周的都装不下。谁也不敢删，删了万一有案子要调就说不清。',
@@ -81,7 +81,7 @@
     },
     {
       id: 'pub.C4.e', phase: 4, roles: ['C'], size: 1.0, cluster: 'justice',
-      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'external',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '人要不要送所，医院证明上写着「建议进一步检查」',
       body: '一起{subject}的行政拘留，手续都齐了，就差送所。拘留所先看了材料，说这份诊断证明是两天前开的，人现在还在办案区等着，家属在门外。',
@@ -139,7 +139,7 @@
     },
     {
       id: 'pub.C5.e', phase: 5, roles: ['C'], size: 1.0, cluster: 'justice',
-      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'external',
+      source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '扣押的车停在停车场，停车费已经{amount}',
       body: '一起{subject}的案子，扣押的三辆车停在指定停车场，{amount}的停车费没人认。停车场催了两回，说再不结就不让提车，案子的处理还没下来。',
@@ -169,7 +169,7 @@
     /* --- C7 结果回写 --- */
     {
       id: 'pub.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
-      source: 'bureau', urgency: 0, priority: 2, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '去年的案卷还堆在地上，督察要看目录',
       body: '去年的{subject}案卷堆在档案室地上，卷宗号编到一半就断了。督察组下周来看执法规范化，要求「一案一号、有目录、调得出」。',
@@ -197,7 +197,7 @@
     },
     {
       id: 'pub.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
+      source: 'people', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '{person}投诉出警慢，三天内要答复',
       body: '{person}说派出所出警慢，打了三次电话才来人。出警记录上写的是「接警后十分钟到达」，对方说自己等了四十分钟，还拍了视频。',
@@ -255,7 +255,7 @@
     },
     {
       id: 'pub.D2.c', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'cross', urgency: 0, priority: 1, decay: 1, scope: 'external',
+      source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { corrupt: true },
       title: '有人托关系来说{subject}这个案子',
       body: '一起{subject}的治安案件，处理意见还没定，就有人找上门，说当事人是{org}的，能不能「从轻处理」，愿意多赔钱、写谅解。卷里的伤情鉴定是轻微伤。',
@@ -283,7 +283,7 @@
     },
     {
       id: 'pub.D4.d', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'cross', urgency: 0, priority: 0, decay: 1, scope: 'external',
+      source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '这个案子该移送，还是自己罚了算',
       body: '一起{subject}的案子，往下查够得上刑事，但人已经拘了、材料也齐了。移送过去要重新走一遍，还得跟检察院对口径；所里说「罚一笔结了，省事」。',
@@ -325,7 +325,7 @@
     },
     {
       id: 'pub.D6.c', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'internal',
+      source: 'own', urgency: 1, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '值班的有人在备勤室睡着了，督察拍了照',
       body: '督察通报下来了，照片上是{dept}的一名民警，夜里两点躺在备勤室。所里说那天连着出了三个警，人实在撑不住；通报要求三天内报处理意见。',
@@ -339,7 +339,7 @@
     },
     {
       id: 'pub.D6.d', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '一起执法投诉，所里想内部消化',
       body: '{person}投诉民警在{subject}的处置中动手，身上有抓痕照片。所里说现场没开执法记录仪，只有两个协辅警在场，问能不能在所里调解掉。',

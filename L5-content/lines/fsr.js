@@ -32,7 +32,7 @@
     /* --- C1 动议酝酿（科员：风险线索摸底）--- */
     {
       id: 'fsr.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'bureau', urgency: 2, priority: 0, decay: 0,
+      source: 'bureau', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '辖区几家投资理财公司，招牌换得比翻书快',
       body: '上级要摸一遍辖区投资理财类公司的底，有的注册地址是空的，有的招牌换了好几回。{days}内要报风险线索清单，漏了后面出事就说不清。',
@@ -80,7 +80,7 @@
     /* --- D2 前置把关（分管副职：专项检查方案）--- */
     {
       id: 'fsr.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '小贷公司专项检查，方案里得定抽检比例',
       body: '上级要求对辖区小贷、融资担保公司做一轮现场检查。人手有限，方案要定抽哪几家、查哪几项、发现问题怎么处理，还得防着被查对象提前准备。 这件事的办理时限是{days}。',

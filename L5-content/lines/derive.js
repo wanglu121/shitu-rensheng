@@ -32,7 +32,7 @@
     /* ---- 科员位（C）：轮到你跑腿、写材料、被问话的那一层 ---- */
     {
       id: 'drv.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 2, priority: 0, decay: 2,
+      source: 'own', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '舆情值班室转来一份待核材料',
       body: '这事拖过了时限，舆情值班室连夜把你叫去，要你在 {days}内把时间线捋清楚，先写一份可对外解释的口径。',
@@ -46,7 +46,7 @@
     },
     {
       id: 'drv.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 0, priority: 2, decay: 0,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督查组要调阅原始台账',
       body: '当初压下来的那件事被列进督查清单，督查组要调原始台账和签批记录，要求 {days}内送达，缺项要书面说明。',
@@ -133,7 +133,7 @@
     },
     {
       id: 'drv.D4.a', phase: 4, roles: ['D'], size: 1.0, cluster: 'urban',
-      source: 'own', urgency: 2, priority: 0, decay: 2,
+      source: 'own', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '事故调查组要部门配合取证',
       body: '那件拖着没办的事牵出了一起事故，调查组进场，要部门提供全过程资料并派人配合取证，{days}内完成第一轮。',

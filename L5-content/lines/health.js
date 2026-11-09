@@ -63,7 +63,7 @@
     /* --- C7 结果回写（科员：项目台账对不上）--- */
     {
       id: 'health.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'own', urgency: 0, priority: 2, decay: 0,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '基本公卫的台账，老人签字一半是代签',
       body: '年度考核要看随访记录，你翻{place}的台账，一半的老人签字笔迹一样。卫生院说村里老人不识字，是村医代签的。{days}内要报自查情况，签字的还是你。',

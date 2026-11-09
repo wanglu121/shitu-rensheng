@@ -76,7 +76,7 @@
     /* --- C7 结果回写（科员：汇总、填报）--- */
     {
       id: 'fin.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 0, priority: 2, decay: 0,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '专项资金的绩效自评，{dept}交上来全是「良好」',
       body: '三十多个项目的自评表，评分栏清一色九十多分，佐证材料只有两张现场照片。上级要按这个汇总排名。{dept}在电话里说：都是这么填的，你别太较真。',
@@ -124,7 +124,7 @@
     /* --- D4 审批执行（分管：督进度、把关）--- */
     {
       id: 'fin.D4.a', phase: 4, roles: ['D'], size: 1, cluster: 'agri_water',
-      source: 'bureau', urgency: 0, priority: 2, decay: 1,
+      source: 'bureau', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{project}的钱被挪去补工资，下周就要验收',
       body: '专项转移支付的钱到县里，被统筹去补了工资缺口，项目现场只做了一半。上级下周来验收，{dept}的意思是把资料做齐，「钱的事以后再说」。这话他们不敢跟正职讲，只讲给你听。',
@@ -172,7 +172,7 @@
     /* --- E2 前置把关（常务：协调口径）--- */
     {
       id: 'fin.E2.a', phase: 2, roles: ['E'], size: 1, cluster: 'statistics',
-      source: 'cross', urgency: 0, priority: 2, decay: 0,
+      source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同一批{project}报了两遍，两个{dept}都不认',
       body: '一个按基建报，一个按专项资金报，两边的库都进了。财政这边一比对就露了。两个部门的负责人在会上互相看，谁也不先开口，都说自己是按文件办的。',
@@ -204,7 +204,7 @@
     /* --- E5 要素与资金配置（常务：抓支出进度）--- */
     {
       id: 'fin.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'agri_water',
-      source: 'bureau', urgency: 1, priority: 2, decay: 0,
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '上级的专项钱月底关账，{project}还没进场',
       body: '钱在账上趴了半年，项目连施工队都没进场。上级要求月底前形成支出，否则收回。{dept}说可以先付一笔预付款把指标用掉，语气很自然，好像这是常规操作。',
@@ -347,7 +347,7 @@
     },
     {
       id: 'fin.C4.b', phase: 4, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 0, priority: 0, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '月报的数跟国库对不上，明天要报省里',
       body: '这个月的支出数比国库那边少了{amount}。国库科说{dept}有一笔支付还没记账，{dept}说早就报了。电话打了三圈，谁都不认，明天上午必须报出去。',
@@ -375,7 +375,7 @@
     },
     {
       id: 'fin.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度考核评优，两个名额投了两轮',
       body: '科室八个人，两个优秀名额。投票两轮票数咬得很紧。{person}今年家里事多，活干得少，但年初替你顶过一次急。明天就要把结果报上去。',
@@ -417,7 +417,7 @@
     },
     {
       id: 'fin.D4.b', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 0, priority: 1, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '会签还没走完，{dept}的人守在门口要盖章',
       body: '一份联合发文，三个会签单位还差一个没签。{dept}的同志说他们领导已经口头同意，就是人出差了，车在楼下等，下午必须送到市里。章就在你手边的抽屉里。',

@@ -206,7 +206,7 @@
     /* --- E5 要素与资金配置（正科-处级：定盘子）--- */
     {
       id: 'edu.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
-      source: 'own', urgency: 1, priority: 2, decay: 0,
+      source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '教育专项经费下来了，各科室报的项目加起来超了一倍',
       body: '专项经费{amount}，基教、职教、教研各报各的项目，加起来翻了一倍。{days}内要定盘子，谁的项目上、谁的项目下，得有个说法。',

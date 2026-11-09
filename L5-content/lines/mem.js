@@ -28,7 +28,7 @@
     /* --- C1 动议酝酿（科员：汛前排查）--- */
     {
       id: 'mem.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
-      source: 'bureau', urgency: 2, priority: 0, decay: 2,
+      source: 'bureau', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '汛前排查表发下去，报上来的都是正常',
       body: '各乡镇把排查表填回来，一水儿的无隐患。可{place}那段堤去年就渗过水，表上还是正常。上级要汇总上报，责任压在签字栏。',
@@ -124,7 +124,7 @@
     /* --- M6 监督问责（正职：事故调查定责）--- */
     {
       id: 'mem.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
-      source: 'own', urgency: 2, priority: 0, decay: 2,
+      source: 'own', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一起事故调查完结，责任划到谁头上',
       body: '事故原因查清了，是违章动火加上现场没人管。企业要罚，监管科室的检查记录却显示上个月刚去过、写了已整改。报告要定责任，几家都在活动。 这件事的办理时限是{days}。',
@@ -140,7 +140,7 @@
     /* --- E7 结果回写（常务副职：年报数据）--- */
     {
       id: 'mem.E7.a', phase: 7, roles: ['E'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 2, priority: 2, decay: 2,
+      source: 'bureau', urgency: 1, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '事故统计年报要报，几个数对不上',
       body: '年报里的事故起数和执法台账差了几起，有的是乡镇没报，有的是报了没录入。上级要拿这个数考核，还要和去年比，分管让你先把账对平。 这件事的办理时限是{days}。',

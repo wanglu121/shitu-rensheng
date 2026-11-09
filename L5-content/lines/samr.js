@@ -79,7 +79,7 @@
     /* --- D2 前置把关（分管副职：专项方案）--- */
     {
       id: 'samr.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'supply',
-      source: 'bureau', urgency: 1, priority: 2, decay: 2,
+      source: 'bureau', urgency: 1, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '食品安全专项检查要出方案，人手只够查几类',
       body: '上级部署食品安全专项检查，要求节前完成。辖区监管对象上千家，能派出去的就那么几个人，方案得写清查哪几类、谁带队、查出问题怎么处置。 这件事的办理时限是{days}。',

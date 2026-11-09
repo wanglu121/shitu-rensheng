@@ -57,7 +57,7 @@
     /* --- C7 结果回写（科员：数据与台账）--- */
     {
       id: 'mee.C7.a', phase: 7, roles: ['C'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '环境质量数据要报，有一项指标卡在线上',
       body: '年度数据要报上去，断面的优良率就差一点达标，自动站有一段时间的运维记录是空的。上级按这个数考核，让你先核一遍再报。 整改期限是{days}。',

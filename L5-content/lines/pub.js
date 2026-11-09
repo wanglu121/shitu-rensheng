@@ -25,7 +25,7 @@
     /* --- C1 动议酝酿（科员：摸底下情、汇总线索）--- */
     {
       id: 'pub.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'bureau', urgency: 1, priority: 2, decay: 0,
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}线索底数，三天内要报',
       body: '上级部署{subject}专项行动，头一步要先报线索底数。你手上只有各派出所口头报来的数，有的说「大概十来起」，有的干脆没回。分管副局长明天要拿着这个数去开会。',
@@ -91,7 +91,7 @@
     /* --- D1 动议酝酿（分管：要不要立项整治）--- */
     {
       id: 'pub.D1.a', phase: 1, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'people', urgency: 0, priority: 2, decay: 0,
+      source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}那条街，要不要搞专项整治',
       body: '{place}的{subject}群众反映了大半年，派出所查过几次，抓了放、放了抓。现在所里提议搞三个月专项整治，要抽人、要经费，还得跟街道打招呼。也有人说「一阵风过去还是老样子」。',
@@ -155,7 +155,7 @@
     /* --- D6 监督问责（分管：执法监督、案件评查）--- */
     {
       id: 'pub.D6.a', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'own', urgency: 2, priority: 0, decay: 0,
+      source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '评查查出三本案卷有问题，要动人了',
       body: '执法监督评查，{dept}有三本案卷被定为瑕疵，其中一本是{person}办的，程序上确实漏了告知。评查组建议通报，{person}找上门，说「所里都这么办，凭什么只点我」。',
@@ -221,7 +221,7 @@
     /* --- E7 结果回写（常务：考核排名、数据说明）--- */
     {
       id: 'pub.E7.a', phase: 7, roles: ['E'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', urgency: 2, priority: 2, decay: 0,
+      source: 'bureau', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '平安建设考核排名，我们掉到中游',
       body: '年度{subject}考核，市里排下来我们在中游。{dept}说「是上级改了计分口径」，你让人把去年的表调出来一比，发现有一项是我们自己的数据报漏了。排名文件已经发了。',
@@ -340,7 +340,7 @@
 
     {
       id: 'pub.C1.b', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 0, priority: 2, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '专项行动方案改到第四稿，口径还对不上',
       body: '上级要报{subject}专项行动方案，副局长口头说了几条，你写成稿；科长改一遍，说「再硬一点」；副局长看了又说「别太硬，注意分寸」。明天就要报上去，两个版本的处罚口径根本对不上。',
@@ -382,7 +382,7 @@
     },
     {
       id: 'pub.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 0, priority: 0, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '去年的案卷堆在储藏室，检查要抽',
       body: '{subject}的案卷按规矩要一案一卷归档，现在储藏室里堆着几箱，编号乱着，有的缺送达回证。档案室说「你们整理好再交」，下周上级来抽查。',
@@ -410,7 +410,7 @@
     },
     {
       id: 'pub.D4.b', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 2, decay: 1, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '专项行动要抽人，各所都说抽不出',
       body: '{subject}专项行动要抽三十人集中办公，各所报上来的名单，一半是刚来的新警，一半是「身体不好」的老同志。行动下周启动，指挥部几个位子还空着。',
@@ -570,7 +570,7 @@
     /* --- E7 结果回写 · 变体 b（如实立案）--- */
     {
       id: 'pub.E7.b', phase: 7, roles: ['E'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', urgency: 0, priority: 2, decay: 0,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '如实立案一查，往年压着的案子浮出来了',
       body: '上级搞如实立案专项，把接处警记录和立案登记一碰，{dept}有几百起该立未立。补录就要冲掉今年的破案率，不补明年核查还是过不去。数据进了系统就改不回来，报上去这一年的排名就定了。',
@@ -650,7 +650,7 @@
     /* --- M5 要素与资金配置 · 变体 c（办案管理中心改建）--- */
     {
       id: 'pub.M5.c', phase: 5, roles: ['M'], size: 2.0, cluster: 'urban',
-      source: 'bureau', urgency: 2, priority: 2, decay: 0,
+      source: 'bureau', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '办案区要改成办案中心，{amount}投进去值不值',
       body: '上级要求刑事案件一律进办案管理中心，{place}要改建，{amount}。法制说建起来能管住刑讯、管住跑风漏气；办案民警说「进中心走一套流程要四个小时，人手不够」。年底考核要看建成率，钱和人都得你定。',
@@ -746,7 +746,7 @@
     /* --- P3 决策拍板 · 变体 c（非警务警情分流）--- */
     {
       id: 'pub.P3.c', phase: 3, roles: ['P'], size: 1.5, cluster: 'livelihood',
-      source: 'cross', urgency: 2, priority: 2, decay: 1,
+      source: 'cross', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '110和12345的分流协议，签还是不签',
       body: '上面要求把开锁、漏水、噪音这类非警务警情分流到12345。协议一签，派出所的接处警量能降三成，考核数字立刻好看；可群众打了110被一挡，出了事谁担责？去年就有一起因为来回推诿，耽误了救人。 这件事的办理时限是{days}。',
@@ -778,7 +778,7 @@
     /* --- P6 监督问责 · 变体 c（以罚代刑倒查）--- */
     {
       id: 'pub.P6.c', phase: 6, roles: ['P'], size: 1.5, cluster: 'justice',
-      source: 'own', urgency: 0, priority: 2, decay: 0,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}案件里，八起是「以罚代刑」',
       body: '执法监督专项倒查发现，{dept}有八起{subject}案件本该刑事立案，最后作了治安处罚结案，其中三起当事人后来再犯。卷里的「情节轻微」是套话，审核栏上签过字的人有的已经提拔。要不要往下倒查，你定。',

@@ -32,7 +32,7 @@
     /* --- C1 动议酝酿（科员：投诉梳理、情况摸底）--- */
     {
       id: 'commerce.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
-      source: 'people', urgency: 2, priority: 0, decay: 0,
+      source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '直播间卖的本地特产货不对板，投诉转到局里',
       body: '几个消费者投诉某平台直播间卖的本地干货缺斤少两、包装上的产地也对不上，商家登记的地址在{place}。主任让你{days}内把投诉件、商家和平台的关系理清楚。',
@@ -128,7 +128,7 @@
     /* --- M5 定标准（正职：资金的分配规则）--- */
     {
       id: 'commerce.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
-      source: 'own', urgency: 0, priority: 2, decay: 0,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '促消费资金分到各区，报上来的方案一个比一个虚',
       body: '专项资金{amount}要分配，各区报的方案都是搞几场活动、发多少券，看不出能带动多少消费。有的区把去年的活动换个名字又报一遍，钱一到手就撒胡椒面。',

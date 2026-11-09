@@ -75,7 +75,7 @@
     /* --- C7 结果回写 --- */
     {
       id: 'dev.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 1, priority: 2, decay: 0,
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{project}的月报和现场对不上',
       body: '重点项目月报里{project}填的是「主体完工」，你上周去现场，二层还在支模板。打电话问，{dept}说「按形象进度估的，往年也这么填」。这个月市里要拿这张表排名。',
@@ -207,7 +207,7 @@
     /* --- E5 要素与资金配置 --- */
     {
       id: 'dev.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'supply',
-      source: 'bureau', urgency: 1, priority: 2, decay: 0,
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{amount}的专项债，钱到了花不出去',
       body: '上个月{amount}的冷链物流专项债到账，两个月支出进度还没到一成。{dept}说征地没谈下来，施工队进不了场。省里按月通报支出进度，慢的下次要扣额度，明年这个县就别想再报了。',
@@ -257,7 +257,7 @@
     /* --- M5 要素与资金配置 --- */
     {
       id: 'dev.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'urban',
-      source: 'people', urgency: 0, priority: 2, decay: 0,
+      source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '{amount}的盘子怎么切，名单在你手上',
       body: '{place}的城市更新专项{amount}，报上来的项目排了长队。{cadre}上周专门来了一趟，说某条街的改造「是老书记盯着的」，让你照顾一下。评审排序表上，那条街排在第九。',
@@ -357,7 +357,7 @@
     },
     {
       id: 'dev.C4.b', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'internal',
+      source: 'cross', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一份要盖章的函，跑了两天没出去',
       body: '一份给{dept}的商洽函，要盖委里的章。办公室说「领导没签」，领导说「办公室没送」，你在中间来回跑了三趟。对方催得紧，说{days}内不到就按我们的意见办了。',
@@ -385,7 +385,7 @@
     },
     {
       id: 'dev.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 0, priority: 2, decay: 0, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年终总结要把没干成的事写成「推进中」',
       body: '写年度工作总结，主任交代：没完成的别说没完成，写「正在推进」。你手里三件事确实停了：一个规划没批、一个项目没开工、一个{dept}报上来的试点没落地。上级要拿这份总结去评优。',
@@ -413,7 +413,7 @@
     },
     {
       id: 'dev.D2.b', phase: 2, roles: ['D'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 0, priority: 0, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '要报市里的材料，数字前后对不上',
       body: '科室报上来的材料，第三页写「增长较快」，附表里是负增长。你问，经办人说前面那句是去年的稿子带过来的。明天上午就要报市里，{dept}那边还在等这边的口径。',
@@ -427,7 +427,7 @@
     },
     {
       id: 'dev.D4.b', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 0, priority: 0, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '值班表排到第三版，群里还在吵',
       body: '节假日值班表排了三版：第一版{person}要回老家，第二版有人孩子考试，第三版两个人干脆没回话。上级要求值班双人在岗、电话随时通。明天就放假了。',
@@ -646,7 +646,7 @@
     },
     {
       id: 'dev.M5.c', phase: 5, roles: ['M'], size: 1.5, cluster: 'supply',
-      source: 'bureau', urgency: 2, priority: 0, decay: 2,
+      source: 'bureau', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '应急物资储备要扩，钱从哪出',
       body: '省里要求按标准补足应急物资储备，{place}的库房只够一半，扩储要{amount}。财政说今年没有余量，应急说汛期就在眼前。储备清单和采购方式都要定。',
@@ -766,7 +766,7 @@
     },
     {
       id: 'dev.P6.c', phase: 6, roles: ['P'], size: 1.5, cluster: 'urban',
-      source: 'bureau', urgency: 2, priority: 1, decay: 0,
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{project}晒了三年太阳，处置意见怎么定',
       body: '{project}批了{amount}，开工三个月就停了，投资方资金链断了。工地围了三年，周边群众反映强烈，省里把它列进了低效项目清单。处置有三个方向：续建、转让、收回。',

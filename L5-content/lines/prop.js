@@ -61,7 +61,7 @@
     /* --- C7 结果回写（科员：台账与痕迹）--- */
     {
       id: 'prop.C7.a', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'own', urgency: 2, priority: 2, decay: 2,
+      source: 'own', urgency: 2, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '意识形态考核台账，缺的痕迹补不齐',
       body: '年底考核要交台账，理论学习、阵地管理、舆情处置各要一套痕迹。翻下来，有几次学习只有签到表没有记录，照片也找不着了。 租户那边说{days}内必须修好。',

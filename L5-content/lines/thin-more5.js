@@ -37,7 +37,7 @@
     },
     {
       id: 'npc.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 2, decay: 0,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '会前三天，电子表决器坏了两排',
       body: '常委会要用电子表决，会前试机发现两排按键没反应。维修要换主板，报价{money}，供应商说最快五天。议程里有两项要表决。',
@@ -67,7 +67,7 @@
     /* ==================== power 供电 ==================== */
     {
       id: 'power.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'transport',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '迎峰度夏有序用电方案要报，限电名单里全是重点企业',
       body: '上级要报迎峰度夏的有序用电方案，按轮次排出限电序位。名单一拉出来，排在前面的几家都是辖区纳税大户，开发区已经打电话来问。 这件事的办理时限是{days}。',
@@ -109,7 +109,7 @@
     },
     {
       id: 'power.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 2, priority: 0, decay: 1,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '供电可靠率要报，上个月的计划停电还没算进去',
       body: '上级要月度供电可靠性数据，上个月有四次计划停电和两次故障停电，统计口径里计划停电可以剔除。剔完数字很漂亮，可用户实际感受不是这样。 这件事的办理时限是{days}。',
@@ -153,7 +153,7 @@
     },
     {
       id: 'proc.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 2, decay: 0,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '涉案财物保管室要清，有几箱东西对不上号',
       body: '涉案财物专项检查，保管室里有三箱物品的标签和清单对不上，其中一箱是两年前的手机。要清就得重新鉴定、评估、处置，费用{money}。',
@@ -197,7 +197,7 @@
     },
     {
       id: 'prop.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
-      source: 'people', urgency: 2, priority: 0, decay: 0,
+      source: 'people', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一条菜市场的短视频，三个小时转了十万',
       body: '{place}一个菜市场摊主和顾客争执的视频在短视频平台传开，配文说「管理人员打人」。实际画面里看不清，评论已经一边倒，{days}内要定处置口径。',
@@ -211,7 +211,7 @@
     },
     {
       id: 'prop.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 2, priority: 0, decay: 0,
+      source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '融媒体中心的设备该换了，摄像机一半开不了机',
       body: '中心六台摄像机三台报错，直播用的切换台还是五年前的。设备更新要{money}，财政说今年盘子已经排满，让报明年。可下个月有场省级直播。',
@@ -225,7 +225,7 @@
     },
     {
       id: 'prop.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'own', urgency: 1, priority: 2, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上稿量统计要报，省市媒体采用数比去年少了一半',
       body: '年度考核要报新闻上稿量，省市媒体采用数比去年少了一半。业务科室说不是没写，是稿件质量不够，还有几篇被退回来改了三遍。 这件事的办理时限是{days}。',
@@ -241,7 +241,7 @@
     /* ==================== tax 税务 ==================== */
     {
       id: 'tax.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '重点税源监控名单要报，几家大户已经停产',
       body: '今年的重点税源监控名单要报，名单里三家企业去年就停产了，还有两家迁到了邻市。分管领导说要按实际重排，可排少了怕上级说我们不重视。 这件事的办理时限是{days}。',
@@ -299,7 +299,7 @@
     /* ==================== tobacco 烟草 ==================== */
     {
       id: 'tobacco.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '卷烟打假专项行动方案要报，重点区域还是那几个',
       body: '上级要报今年的打假打私专项行动方案，重点区域和去年一模一样。可去年查获的案子，有一半是从物流寄递渠道进来的，方案里一个字没提。 这件事的办理时限是{days}。',
@@ -341,7 +341,7 @@
     },
     {
       id: 'tobacco.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '市场净化率要报，今年查获数比去年少了一半',
       body: '上级考核市场净化率，今年查获的非法卷烟比去年少了一半。真原因是物流渠道变了、查不到，但报上去容易被理解成「市场干净了」。 这件事的办理时限是{days}。',
@@ -385,7 +385,7 @@
     },
     {
       id: 'united.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 0, priority: 2, decay: 0,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '新的社会阶层人士联谊会要挂牌，经费还没着落',
       body: '上级要求年内成立新的社会阶层人士联谊会，挂牌、办公场所、活动经费都要落实。预算里没有这一项，先期要{money}，财政让从部门经费里挤。',
@@ -415,7 +415,7 @@
     /* ==================== superv 纪委监委 ==================== */
     {
       id: 'superv.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
-      source: 'own', urgency: 1, priority: 2, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度监督清单要定，选题还是那三个老领域',
       body: '今年的专项监督选题要报，{place}报上去的还是工程招投标、惠民资金、作风整治这三个。主要领导问：去年查出的问题整改到位了吗，今年还查这些？',
@@ -457,7 +457,7 @@
     },
     {
       id: 'superv.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 2, priority: 0, decay: 1,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '线索办结率要报，有几件挂着「正在办理」快一年',
       body: '上级通报线索办结率，我们排在中游。台账里有几件挂了一年的还在「正在办理」，实际是证据不足又不好了结。通报要求说明超期原因。 这件事的办理时限是{days}。',

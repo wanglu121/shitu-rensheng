@@ -23,7 +23,7 @@
     /* --- C4 审批执行 --- */
     {
       id: 'gov.C4.c', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '会议纪要改到第三稿，明天就要发',
       body: '上午的会开到十二点半，{subject}的几条意见领导当场拍了。纪要你下午写出来，主任改了一遍，副主任又添了两处，现在两个版本的措辞对不上，明天一早要发到各单位。',
@@ -37,7 +37,7 @@
     },
     {
       id: 'gov.C4.d', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
+      source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '报表里的数对不上，催报的电话已经打了两遍',
       body: '{dept}报上来的{subject}数据，和你手上另一份差了不少。对方说就是这个数，让你照报；上头要的截止时间是今天下班前。',
@@ -111,7 +111,7 @@
     /* --- C7 结果回写（台账、档案、信息报送）--- */
     {
       id: 'gov.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 0, priority: 2, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '去年的文件还没归档，检查要看台账',
       body: '{subject}这一年的文件、会议记录、批示件散在各个抽屉里。督查组下周要看归档情况，要求「一件一号、有据可查」。',
@@ -169,7 +169,7 @@
     },
     {
       id: 'gov.C1.d', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 0, priority: 2, decay: 0, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '领导两个会撞在一起，让你想办法',
       body: '周三上午{subject}的会和市里的视频会撞了，两个都要主要领导出席。领导的秘书只丢下一句「你安排」。',
@@ -213,7 +213,7 @@
     },
     {
       id: 'gov.D6.c', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '科里有人迟到早退，别人开始有意见',
       body: '{subject}这段时间老不在位，说是家里有事，也没请假。其他人开始议论，有人直接问你「是不是有的人可以不来」。',
@@ -285,7 +285,7 @@
     },
     {
       id: 'gov.E5.c', phase: 5, roles: ['E'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '单位内部要添{subject}，预算内还是走专项',
       body: '机关要添置{subject}，{amount}左右。走预算内要等下一年，走专项要报项目，还可能被审计问「为什么不是日常经费」。',
@@ -343,7 +343,7 @@
     },
     {
       id: 'gov.M6.c', phase: 6, roles: ['M'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '机关作风督查通报下来了，{subject}被点了名',
       body: '上级作风督查通报里，{subject}被点了两处：一是值班不在位，二是文件流转慢。通报要各单位对照整改，要求一周内报结果。',
@@ -357,7 +357,7 @@
     },
     {
       id: 'gov.M3.d', phase: 3, roles: ['M'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '{subunit}的考核结果排在末位',
       body: '年度考核里{subunit}排在末位，该单位负责人来找你，说指标定得不合理，还提到「有人打了招呼」。考核结果下周要公示。',

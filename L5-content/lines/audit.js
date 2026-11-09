@@ -44,7 +44,7 @@
     /* --- C4 审批执行（科员：挪用迹象）--- */
     {
       id: 'audit.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'commerce_soe',
-      source: 'own', urgency: 1, priority: 2, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '专项资金有一笔挪去填了别的窟窿',
       body: '比对流水发现，一笔专项资金绕了两道账，最后进了另一个项目的支出。凭证都齐，签字的人来打招呼说先别往报告里写。 这件事的办理时限是{days}。',

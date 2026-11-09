@@ -30,7 +30,7 @@
     /* --- C1 动议酝酿（科员：摸底、汇数）--- */
     {
       id: 'tax.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 0, priority: 2, decay: 0,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级要重点税源名单，几户大户数据对不上',
       body: '省局要重点税源监控名单，一户纳税大户的账面数和申报数差着一截。分局让你{days}内把差异查清，写个说明一起报，含糊过去日后要对账。',
@@ -126,7 +126,7 @@
     /* --- M6 监督问责（正职：内部违纪核查）--- */
     {
       id: 'tax.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'key', urgency: 2, priority: 2, decay: 0,
+      source: 'key', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '举报说有人给被查企业漏了口风',
       body: '举报说辖区一户企业被查前收到风声，把账重做了。线索指向一名老税管员，跟那家企业打了多年交道。上级要{days}内报初核结果，不能拖。',

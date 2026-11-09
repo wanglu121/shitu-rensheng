@@ -35,7 +35,7 @@
     /* --- C4 审批执行（科员：养殖粪污投诉）--- */
     {
       id: 'agri.C4.b', line: 'agri', phase: 4, roles: ['C'], size: 0.5, cluster: 'agri_water',
-      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'internal',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '养猪场粪水流进排水沟，下游几户不放心吃水',
       body: '一家规模养猪场的粪水淌进排水沟，下游{place}几户的水井受了影响，代表来反映好几趟。畜牧口说该场手续齐全，环保说没到立案标准，这条子转到你手上，{days}内要给答复。',
@@ -51,7 +51,7 @@
     /* --- C5 要素与资金配置（科员：储备化肥出库）--- */
     {
       id: 'agri.C5.b', line: 'agri', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
-      source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
+      source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '储备化肥应急投放，仓库账实差了几十吨',
       body: '上级调度一批应急化肥从{place}储备库投放，保管员说台账和实数差着几十吨，盘点表{days}前才签过字。出库单压在你手上，等着化肥下地的乡镇天天来催。',
@@ -83,7 +83,7 @@
     /* --- D5 要素与资金配置（分管副职：保险理赔）--- */
     {
       id: 'agri.D5.a', line: 'agri', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'people', urgency: 0, priority: 1, decay: 1, scope: 'internal',
+      source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '灾后保险理赔定三成，农户说庄稼全泡光了',
       body: '报灾之后保险公司下来查勘，定的受灾比例比乡里报的低一截，农户说地都泡光了怎么才算三成。涉及理赔{money}，名单要公示，上级要{days}内给出协调结果。',

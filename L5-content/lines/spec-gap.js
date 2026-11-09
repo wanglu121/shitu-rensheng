@@ -48,7 +48,7 @@
     /* ---- 条4 公安：重大活动安保 ---- */
     {
       id: 'pub.C1.f', line: 'pub', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 2, decay: 0,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '大型活动安保方案要定，警力只有一半',
       body: '{place}下月有一场大型活动，安保方案要你起草。测算下来核心区要两百多人，全局能抽的只有一半，剩下靠增援和志愿者。{days}内报方案，还要给现场指挥一个能看懂的岗表。',

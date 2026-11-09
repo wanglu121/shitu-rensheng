@@ -66,7 +66,7 @@
     /* --- C7 复盘问责（科员/副科：写材料、被问话）--- */
     {
       id: 'dept.C7.c', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '领导要一份近期工作小结，明天开会要用',
       body: '不是年度总结，就是这三个月干了什么、还差什么。主任说别光写成绩，问题也要写，但要写得下去。手头只有零散的台账和几条批示。 上面给的期限是{days}内报回。',
@@ -162,7 +162,7 @@
     /* --- E2 动议酝酿（正科：接任务、定方向）--- */
     {
       id: 'dept.E2.c', phase: 3, roles: ['E', 'M'], size: 1, cluster: 'livelihood',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级部署一项专项行动，明确要本部门牵头',
       body: '行动涉及五个部门，本部门牵头但不掌握别人的资源。别的部门态度客气，话里意思是「你们定，我们配合」。分管问你：这个头怎么牵。 上面给的期限是{days}内报回。',
@@ -258,7 +258,7 @@
     /* --- M6 复盘问责（正科/副处：追责到人）--- */
     {
       id: 'dept.M6.c', phase: 6, roles: ['M', 'P'], size: 1.5, cluster: 'statistics',
-      source: 'bureau', urgency: 2, priority: 1, decay: 1,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一项工作出了纰漏，上面要追责，追到哪一层没人说清',
       body: '纰漏是经办环节出的，但流程本身也有漏洞，定流程的是上一任。现在要报处理意见，重了下面不服，轻了上面不认。 上面给的期限是{days}内报回。',

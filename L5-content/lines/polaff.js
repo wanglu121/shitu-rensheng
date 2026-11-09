@@ -29,7 +29,7 @@
     /* --- C1 动议酝酿（科员：把各家的说法收齐）--- */
     {
       id: 'polaff.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'cross', urgency: 2, priority: 1, decay: 1,
+      source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一起疑难案子，几家单位都在推',
       body: '一起疑难案子，公安说证据不够，检察说退回补充，法院说超期了。三家各说各的理，基层把材料报上来，要求政法口出面协调。 要求{days}内把材料补齐。',
@@ -61,7 +61,7 @@
     /* --- C7 结果回写（科员：考核数据的口径）--- */
     {
       id: 'polaff.C7.a', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
-      source: 'own', urgency: 0, priority: 2, decay: 2,
+      source: 'own', urgency: 0, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '综治考核数据，各家报的口径不一',
       body: '综治考核要汇总各单位的数，公安报的发案、司法报的调解、信访报的件数，统计年度和口径都不一样。报上去要排名，谁都不想垫底。 要求{days}内把材料补齐。',
@@ -125,7 +125,7 @@
     /* --- M5 要素与资金配置（正职：政法经费的分配）--- */
     {
       id: 'polaff.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', urgency: 1, priority: 2, decay: 0,
+      source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '政法口的专项经费，几家都在争',
       body: '政法口的专项经费要分到公安、检察、法院、司法几家，报上来的需求加起来远超盘子。谁多一点谁少一点，背后都是班子的面子。 要求{days}内把材料补齐。',

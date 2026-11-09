@@ -92,7 +92,7 @@
     /* --- D5 监督检查（分管副职：专项监察建议）--- */
     {
       id: 'superv.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', urgency: 2, priority: 2, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '专项监察发现问题，建议书要不要点名到人',
       body: '对某系统开展专项监察，发现审批环节漏洞明显，几个岗位长期一人经办。建议书初稿点了具体经办人，单位来请求改成「制度层面」。 这件事的办理时限是{days}。',

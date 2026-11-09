@@ -28,7 +28,7 @@
     /* --- C1 动议酝酿（科员：乡村旅游申报摸底）--- */
     {
       id: 'culture.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
-      source: 'bureau', urgency: 1, priority: 2, decay: 0,
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '乡村旅游示范点报上来一片，实地没去过几个',
       body: '上级要报一批示范点，各村镇都报了名，材料写得花团锦簇。离截止只剩{days}，名单要签字上报了。',

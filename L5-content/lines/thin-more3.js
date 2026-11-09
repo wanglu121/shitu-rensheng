@@ -37,7 +37,7 @@
     },
     {
       id: 'npc.C5.a', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'archive',
-      source: 'own', urgency: 0, priority: 2, decay: 0,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '常委会会议材料少三份，明天就要开',
       body: '明天{place}召开常委会，材料袋里少了三份：一份是政府专项工作报告，一份是人事任免说明，还有一份是上次会议审议意见的落实情况。',
@@ -67,7 +67,7 @@
     /* ==================== power 电网 ==================== */
     {
       id: 'power.C1.c', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'tech',
-      source: 'own', urgency: 2, priority: 0, decay: 0,
+      source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '下季度停电计划要排，两个村刚反映过电压低',
       body: '季度停电计划要报，{place}两个村刚反映过末端电压低。检修窗口只有一个，同一时段还有一条线路要配合市政施工。',
@@ -109,7 +109,7 @@
     },
     {
       id: 'power.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'bureau', urgency: 2, priority: 1, decay: 0,
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '供电可靠性指标要报，计划停电被剔出去了',
       body: '上级要报供电可靠性，{place}的报表把计划停电全部剔除，数字很好看。但用户体感是「一个月停三回」，投诉量在涨。',
@@ -225,7 +225,7 @@
     },
     {
       id: 'prop.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'own', urgency: 2, priority: 0, decay: 2,
+      source: 'own', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '舆情月报要报，正面报道数和实际发稿对不上',
       body: '舆情月报要统计正面报道，{place}台账写{place}篇，你数了数实际见报的不到一半，有些是转载重复计。',
@@ -385,7 +385,7 @@
     },
     {
       id: 'united.C5.c', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 1, priority: 2, decay: 0,
+      source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '民族工作专项经费超了，报账时差一张发票',
       body: '{place}的民族团结进步活动经费花了{money}，超预算一成，报账时发现有一笔场地费没有发票，只有一张收据。',

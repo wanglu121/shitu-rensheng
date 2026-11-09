@@ -44,7 +44,7 @@
     /* --- C4 审批执行（科员：窗口办件）--- */
     {
       id: 'natres.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
-      source: 'people', urgency: 0, priority: 2, decay: 0,
+      source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '房子住了多年证办不下来，群众又来问',
       body: '房子住了多年证一直办不下来，卡在早年那份规划许可缺了页。群众手里只有一张收据和当年的分房名单，窗口说没这份材料过不了系统，让他{days}后再来。',
@@ -60,7 +60,7 @@
     /* --- C5 要素与资金配置（科员：指标账）--- */
     {
       id: 'natres.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
-      source: 'own', urgency: 1, priority: 2, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '补充耕地指标刚核下来，几个项目都在伸手',
       body: '今年的补充耕地指标刚核下来，两个平台公司和一个民生项目都报了需求。指标给谁，年底考核都盯着，分管让你先把这笔账算清楚。 这件事的办理时限是{days}。',

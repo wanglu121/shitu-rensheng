@@ -95,7 +95,7 @@
     /* --- D5 监督检查（分管副职：数据与网络安全）--- */
     {
       id: 'miit.D5.a', phase: 5, roles: ['D'], size: 1.0, cluster: 'tech',
-      source: 'bureau', urgency: 2, priority: 0, decay: 1,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一家规上企业被通报数据漏洞，现场不愿改',
       body: '上级通报一家企业系统存在数据泄露风险，检查组到{place}的厂区看，发现生产数据直接挂在公网上，负责人说改要停线、影响交付，让你先出个「已整改」的结论。',

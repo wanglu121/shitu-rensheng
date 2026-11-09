@@ -24,7 +24,7 @@
     /* ============ 委员会 ↔ 政府 ============ */
     {
       id: 'xsys.C1.a', phase: 1, roles: ['C', 'D'], size: 1, cluster: 'office_affairs',
-      source: 'cross', urgency: 1, priority: 2, decay: 0,
+      source: 'cross', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会办公室转来{days}件督办单，件件要政府口答复',
       body: '委员会督查室把{days}件督办单打包转到政府办公室，要求逐件书面答复、附佐证材料。有几件的口径当年就没对齐，现在翻出来重说，谁来牵头都没写明。',
@@ -38,7 +38,7 @@
     },
     {
       id: 'xsys.C1.b', phase: 2, roles: ['D'], size: 1.5, cluster: 'office_affairs',
-      source: 'cross', urgency: 0, priority: 2, decay: 0,
+      source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会要抽调政府口的骨干进专班，点名要你们的人',
       body: '专项工作专班组建，委员会组织部点名要你们{days}名业务骨干，一去至少半年。人走了手里的摊子没人接；不去，专班牵头单位的面子挂不住。',
@@ -52,7 +52,7 @@
     },
     {
       id: 'xsys.C1.c', phase: 4, roles: ['C'], size: 1, cluster: 'livelihood',
-      source: 'cross', urgency: 0, priority: 2, decay: 0,
+      source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会全会要听政府口专项汇报，材料还没对齐',
       body: '委员会全会{days}天后听取专项工作汇报，汇报稿要政府与委员会两家口径一致。初稿里几处数字两家各有一套，谁的说法为准没人拍板。',
@@ -184,7 +184,7 @@
     },
     {
       id: 'xsys.J2.d', phase: 6, roles: ['D'], size: 0.5, cluster: 'justice',
-      source: 'cross', urgency: 2, priority: 0, decay: 1,
+      source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '监察院发来监察建议书，点名一个审批环节',
       body: '监察院在案件调查中发现{subject}的审批环节有制度漏洞，发来监察建议书要求{days}内书面反馈整改情况。整改就要动审批流程，牵涉好几个科室。',
@@ -230,7 +230,7 @@
     /* ============ 跨系统民生类（多点联动）============ */
     {
       id: 'xsys.X1.a', phase: 3, roles: ['M'], size: 1, cluster: 'livelihood',
-      source: 'cross', urgency: 2, priority: 2, decay: 2,
+      source: 'cross', urgency: 1, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一件欠薪案牵出三方，政府、法院、委员会都要材料',
       body: '一起欠薪纠纷同时走了三条线：人社在调解、法院在立案、委员会信访室在督办。三个口子各要一套材料，口径不一致马上就会互相打架，{days}内都要交。',

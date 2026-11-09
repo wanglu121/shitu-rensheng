@@ -81,7 +81,7 @@
     /* --- D6 监督问责（分管副职：抽查与处理）--- */
     {
       id: 'org.D6.a', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 2, priority: 1, decay: 0,
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '个人有关事项抽查，漏报的怎么定性',
       body: '抽查发现几个人漏报房产，家属经商办企业那栏也空着。有人说是忘了，有人说是理解偏差。上级要{days}内拿出处理意见，按情节分档。',

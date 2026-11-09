@@ -85,7 +85,7 @@
     },
     {
       id: 'lk.bud4', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 2, decay: 0,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '决算报表上那笔{money}，来路不明',
       body: '预算执行审计报告初稿在你案头：{dept}有一笔{money}年底进账、年初退回，科目挂非税；另有{word}专项资金被挪去发了工资。经办请示：这两条写不写进报告，写多实。报送还有{days}天。',
@@ -311,7 +311,7 @@
     },
     {
       id: 'lk.sup3', phase: 5, roles: ['C'], size: 1.0, cluster: 'office_affairs',
-      source: 'own', urgency: 2, priority: 0, decay: 0,
+      source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '建议书写得太细，就像在下命令',
       body: '{word}案查结，你起草对{place}{dept}的监察建议书并跟踪落实。案子牵出三处漏洞：写成「建议完善制度」太虚，写细了又像你在替部门定分工。另有承办人打听隔壁案子的进度，问到你这里。',

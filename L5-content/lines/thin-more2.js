@@ -12,7 +12,7 @@
     /* ==================== samr 市场监管 ==================== */
     {
       id: 'samr.C1.c', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
-      source: 'own', urgency: 0, priority: 2, decay: 0,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '节前检查方案要报，去年的检查表今年还得再用一遍',
       body: '局里要报{place}节日市场检查方案，分管领导只说了「重点突出、措施具体」。你翻了去年的方案，检查表和责任人一个没改，所长说照这个改个日期就行。',
@@ -112,7 +112,7 @@
     },
     {
       id: 'court.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'own', urgency: 1, priority: 2, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '结案率考核排到末位，要写一份情况说明',
       body: '全院通报里本庭结案率排末位，要求书面说明。你知道其中两件是等鉴定、三件是新收的复杂案，但通报只看数字。 这件事的办理时限是{days}。',
@@ -388,7 +388,7 @@
     },
     {
       id: 'mee.C5.a', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
-      source: 'bureau', urgency: 2, priority: 0, decay: 1,
+      source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '监测站的设备要校准，报告下个月就要用',
       body: '空气自动监测站有两台设备超期未校准，第三方说校准要排到下下月。下个月正好赶上上级检查，数据要用来出报告。 这件事的办理时限是{days}。',

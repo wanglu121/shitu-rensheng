@@ -152,8 +152,12 @@
     if (!(t.urgency >= 0 && t.urgency <= 2)) e.push(id + '：urgency 必须是 0/1/2，实为 ' + t.urgency);
     if (!(t.priority >= 0 && t.priority <= 2)) e.push(id + '：priority 必须是 0/1/2，实为 ' + t.priority);
     if (!(t.decay >= 0 && t.decay <= 2)) e.push(id + '：decay 必须是 0/1/2，实为 ' + t.decay);
-    /* 突发事件天然紧急：urgency 缺档视为漏标 */
-    if (t.source === 'incident' && t.urgency < 2) e.push(id + '：incident 来源的 urgency 应为 2（突发必紧急）');
+    /* 突发事件天然紧急：urgency 缺档视为漏标。
+     * 例外：trap 线（围猎中间态）是诱惑不是催办，「留信封/吃便饭」不紧急——
+     * 强制 u2 会把搁置权重 ×2 反向放大，围猎事本该冷处理（2026-11-11）。 */
+    if (t.source === 'incident' && t.line !== 'trap' && t.urgency < 2) {
+      e.push(id + '：incident 来源的 urgency 应为 2（突发必紧急；trap 围猎线除外）');
+    }
     /* 重点事项天然重要：priority 缺档视为漏标 */
     if (t.source === 'key' && t.priority < 2) e.push(id + '：key 来源的 priority 应为 2（重点必重要）');
 

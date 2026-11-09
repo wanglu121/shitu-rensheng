@@ -34,7 +34,7 @@
     {
       id: 'commerce.C4.f', line: 'commerce', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'commerce_soe',
-      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '加油站盖了一半，等你出初审章',
       body: '{person}到窗口申请成品油零售经营许可初审，规划确认还没下来，现场的基坑已经挖开。他说周边县都是先发后补，只要你先签，{days}内肯定把补齐的材料送来。材料薄薄一沓，全摊在你桌上。',
@@ -51,7 +51,7 @@
     {
       id: 'commerce.C7.g', line: 'commerce', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'statistics',
-      source: 'bureau', urgency: 0, priority: 2, decay: 0, scope: 'internal',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '考核要报新增门店数，街道把搬迁的算成新增',
       body: '县域商业建设行动迎检，要报全年新增便民门店数。你核对{place}报的清单，「新增六家」里四家是换了地方搬迁、一家是老店换招牌，还有两家根本没开业。主任说先报大的，检查组不至于挨家看。{days}内报市里，表上签字栏是你的。',

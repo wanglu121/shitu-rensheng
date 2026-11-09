@@ -85,7 +85,7 @@
     /* --- C5 要素与资金配置（科员：报账、核拨材料）--- */
     {
       id: 'gov.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
-      source: 'own', urgency: 1, priority: 2, decay: 0,
+      source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{subject}专项{amount}的报账资料对不上',
       body: '{dept}报来{amount}的支出凭证，其中几笔的发票日期在合同签订之前。经办人说是赶工期先干的活，手续后补。这笔钱月底前不报出去就要被收回。',
@@ -147,7 +147,7 @@
     /* --- D1 动议酝酿（分管：要不要立项）--- */
     {
       id: 'gov.D1.a', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
-      source: 'own', urgency: 1, priority: 2, decay: 1,
+      source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}要不要单独立项整治',
       body: '分管口子里{subject}的问题反复出现，下面报了两回，都是「发现—整改—再发现」。现在{dept}提议搞一次为期三个月的专项整治，要人、要钱、要发文。',
@@ -237,7 +237,7 @@
     /* --- D5 要素与资金（分管：配置、口径）--- */
     {
       id: 'gov.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'tech',
-      source: 'cross', urgency: 1, priority: 2, decay: 0,
+      source: 'cross', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false, chainStarter: true },  /* 大项目立项：科级也摸得到 */
       title: '两个口子抢同一笔{amount}的专项',
       body: '{dept}和另一个口子都报了{subject}的用款计划，加起来超出{amount}的上限一倍。两边都有领导打过招呼，都说是急事。',
@@ -251,7 +251,7 @@
     },
     {
       id: 'gov.D5.b', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
-      source: 'own', urgency: 0, priority: 2, decay: 0,
+      source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{amount}的资金能不能用在{subject}上',
       body: '{dept}问：专项{amount}的钱，能不能挪一部分用于{subject}的配套。文件写的是「专款专用」，但实际操作里往年都这么调过。',
@@ -557,7 +557,7 @@
     },
     {
       id: 'gov.P3.b', phase: 3, roles: ['P'], size: 1.5, cluster: 'agri_water',
-      source: 'own', urgency: 2, priority: 2, decay: 2,
+      source: 'own', urgency: 1, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}的事要你定调，定错了要担责',
       body: '{place}的{subject}牵扯两类群众，一边要保生产、一边要保安全，两边都在等委员会常委会的态度。气象预报说{place}下个月进主汛期。',
@@ -632,7 +632,7 @@
     },
     {
       id: 'gov.E5.d', phase: 5, roles: ['E'], size: 2.0, cluster: 'agri_water',
-      source: 'own', urgency: 2, priority: 0, decay: 2,
+      source: 'own', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '汛前查出三处隐患，限期整改',
       body: '{dept}在{place}查出三处堤段有问题，两处是去年就该修的。整改要钱要人，钱只能从应急口子里挪，挪了别处的计划就得往后放。汛期说来就来。',

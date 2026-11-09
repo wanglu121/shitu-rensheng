@@ -56,7 +56,7 @@
     },
     {
       id: 'samr.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'cross', urgency: 2, priority: 0, decay: 1,
+      source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '抽检不合格的线索要移送，检验报告的口径对不上',
       body: '这批{samr}抽检有三份不合格，承办人说报告上的判定依据和国标版本不一致，直接移送怕被退回，不移送又要超期。',
@@ -408,7 +408,7 @@
     },
     {
       id: 'npc.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1,
+      source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '常委会会议材料要汇编，有几份还没报上来',
       body: '会期定在下周，要汇编的材料还差三份。催了几次，两个部门说领导没签，一个说要等上级批复。印刷厂那边已经在催。 这件事的办理时限是{days}。',
@@ -452,7 +452,7 @@
     },
     {
       id: 'power.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'own', urgency: 2, priority: 0, decay: 0,
+      source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '供电可靠性月报，停电时长比上月少了一半',
       body: '月报里{samr}的户均停电时长比上月少了一半，但运维记录里这个月有两次大范围抢修。统计口径里把「计划停电」剔掉了。',
@@ -496,7 +496,7 @@
     },
     {
       id: 'proc.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'justice',
-      source: 'own', urgency: 2, priority: 0, decay: 2,
+      source: 'own', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '检察建议的落实情况要汇总，回复多是「已加强」',
       body: '今年发出的三十七份检察建议，回复率是百分之百，但内容大多是「已加强管理」「已组织学习」。有一份涉及安全监管的，被建议单位这个月又出了同类事故。 这件事的办理时限是{days}。',
@@ -526,7 +526,7 @@
     },
     {
       id: 'prop.C4.b', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
-      source: 'people', urgency: 2, priority: 0, decay: 0,
+      source: 'people', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一条短视频在网上传开，说的是本地一所学校',
       body: '{samr}的一条视频半天转了上万次，内容是家长和校方争执，画面只截了中间一段。教育局说情况另有起因，但还没核实完。',
@@ -672,7 +672,7 @@
     },
     {
       id: 'united.C5.b', phase: 5, roles: ['C', 'D'], size: 1, cluster: 'statistics',
-      source: 'own', urgency: 1, priority: 2, decay: 0,
+      source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '民族工作专项经费要分下去，几个项目都超预算',
       body: '今年{samr}万元专项经费，报上来的项目预算加起来超了三成。有的项目报的设备清单明显跟活动无关。',

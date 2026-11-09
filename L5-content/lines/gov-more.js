@@ -60,7 +60,7 @@
     /* --- C4 审批执行：会签、盖章、档案、转办 --- */
     {
       id: 'gov.C4.f', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'cross', urgency: 0, priority: 1, decay: 1, scope: 'internal',
+      source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '这份{subject}的文在{dept}压了{days}，会签还没回来',
       body: '会签五家签了四家，{dept}那栏空着。打电话过去，说领导出差，回来再签。可文件上写着{days}内印发，过期就得从头再走一遍流程。',
@@ -88,7 +88,7 @@
     },
     {
       id: 'gov.C4.h', phase: 4, roles: ['C'], size: 1.0, cluster: 'urban',
-      source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
+      source: 'bureau', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{place}被督查通报点了名，{dept}要核销',
       body: '市里督查通报里有一条{place}的{subject}，{dept}说通报用的照片是半年前的，情况早改了，让出一份说明把这条核掉。通报已经发到各县。',
@@ -102,7 +102,7 @@
     },
     {
       id: 'gov.C4.i', phase: 4, roles: ['C'], size: 1.0, cluster: 'livelihood',
-      source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
+      source: 'people', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '转给{dept}的来电，三天了没人接',
       body: '一件{subject}的来电转给{dept}，系统显示「已签收」，人却没动。来电的{person}今天又打来问，说再没人管就去网上发帖。平台那边催你回访。',
@@ -132,7 +132,7 @@
     },
     {
       id: 'gov.C5.g', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '值班室的空调坏了，修一次要{amount}',
       body: '值班室空调不制冷，报修报价{amount}，走流程要三家比价、签合同，最快半个月。这半个月值班的人得在屋里坐到天亮。',
@@ -176,7 +176,7 @@
     /* --- C7 结果回写：台账、记录、信息报送 --- */
     {
       id: 'gov.C7.f', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
-      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
+      source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '{dept}的{subject}月报还没交',
       body: '月度汇总今晚十二点截止，{dept}的表还是空的。打电话过去，说统计的人请假了，明天补。可系统一过点就锁，补不进去。',
@@ -236,7 +236,7 @@
     },
     {
       id: 'gov.D1.e', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
-      source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'external',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{place}的{subject}，要不要立专项整治',
       body: '{dept}报上来{place}的{subject}问题，说群众反映集中，建议搞三个月专项整治，要人、要钱、要发文。你看下来，问题确实有，但一多半是隔壁两个部门的事。',
@@ -296,7 +296,7 @@
     },
     {
       id: 'gov.D4.e', phase: 4, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', urgency: 0, priority: 1, decay: 1, scope: 'external',
+      source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '{place}报的验收，你只看到一摞照片',
       body: '{place}报{subject}完工验收，材料是一摞照片和一张签字表，没有监理报告。乡镇说人少事多，都这么办。这笔{amount}的尾款要你签字才能拨。',
@@ -326,7 +326,7 @@
     },
     {
       id: 'gov.D5.e', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'bureau', urgency: 0, priority: 0, decay: 1, scope: 'external',
+      source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '现场会要放在{place}开，会务费没着落',
       body: '市里定在{place}开{subject}现场会，来一百多人。{dept}测算下来会场、住宿、材料、用车要{amount}，这笔钱年初没编，财政说谁承办谁想办法。',

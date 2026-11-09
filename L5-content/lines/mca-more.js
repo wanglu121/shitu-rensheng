@@ -18,7 +18,7 @@
     /* --- C1 动议酝酿（科员：医疗垫付件核查）--- */
     {
       id: 'mca.C1.b', line: 'mca', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'internal',
+      source: 'people', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '医院说先救命，证明却要事后补',
       body: '{place}一位村民住进ICU，家属申请临时医疗救助，医院按先救治通道在治。{days}后家属不再交材料，村里反映这家有辆货车、儿子在镇上开分店。救助件挂在你名下，医院那边天天在催结算。',
@@ -34,7 +34,7 @@
     /* --- C4 审批执行（科员：数据比对出的追缴件）--- */
     {
       id: 'mca.C4.b', line: 'mca', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '人过世一年多，低保钱还在按月打卡',
       body: '数据比对筛出{place}一名低保对象死亡一年多，补贴卡还月月进钱，卡在儿子手里。村里说不知情，经办说报过停发、系统里没记录。这件分给你办，{days}内要追缴并回告结果。',
@@ -82,7 +82,7 @@
     /* --- D5 要素与资金配置（分管副职：救灾款物压仓）--- */
     {
       id: 'mca.D5.a', line: 'mca', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'internal',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '救灾物资到了乡镇仓库，没人敢往下发',
       body: '一批折{money}的冬春救助物资拉到{place}乡仓库，压了{days}没发到户。乡里说要「统一管理、按需发放」，有村民打县热线问东西到哪了。发放台账要报县里，这事归你分管。',
@@ -98,7 +98,7 @@
     /* --- M6 监督问责（正职：养老补贴被挪用）--- */
     {
       id: 'mca.M6.a', line: 'mca', phase: 6, roles: ['M'], size: 1.0, cluster: 'urban',
-      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'external',
+      source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '养老机构的建设补贴，先买了车',
       body: '一家民办养老机构拿到{money}扩建补贴，现场核查发现改造只动了一小块，先买了辆货车和一台轿车。负责人{person}说是进菜和跑业务用。要不要追回、要不要通报，几方都在等你拍板。',
