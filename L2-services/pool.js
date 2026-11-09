@@ -164,8 +164,11 @@
     return Math.min(0.85, p);
   };
 
-  /* ---- 抽 n 张：权重 = 少玩过的优先 × 来源/紧急度 × 放一放衰减 ----
-   * 返回 [{tplId, uid}] 的候选（uid 由调用方按局面分配）。 */
+  /* ---- 抽 n 张：纯随机 + 防重复 + 来源配额（用户 2026-11-10）----
+   * 删策略权重（来源 1/sqrt 回拉、职级偏置、世界轴、分管加权、近期惩罚）——
+   * 用户口径「除衍生/关联外纯随机，被搁置的增加一点被选中的概率，不要策略填充」。
+   * 保留三样：① 放一放出池（dropRate）；② 少玩优先（防重复，非策略）；
+   * ③ 单来源硬上限 ≤ 1/3（6 席 → 每来源最多 2 件，用户 2026-11-10 定稿）。 */
   P.draw = function (s, n, list) {
     n = n || 6;
     var rng = ST.svc.rng.stream(s, 'draw');
@@ -186,48 +189,15 @@
       if (ranked.length) pool = ranked;
     }
 
-    /* 来源配额（用户 2026-11-10）：内容库 bureau 737 / people 139 / cross 81 / key 62，
-     * 纯按条数加权会让六张卡几乎清一色「上级下发」（截图实证 6/6）。
-     * 用 1/sqrt(条数) 回拉：上级下发仍是最常见来源，但不再独占。
-     * 只改相对概率，不动来源语义，也不动单条的档位与结算。 */
-    var srcCount = {};
-    pool.forEach(function (t) {
-      var k = t.source || 'bureau';
-      srcCount[k] = (srcCount[k] || 0) + 1;
-    });
-    function srcWeight(t) {
-      var c = srcCount[t.source || 'bureau'] || 1;
-      return 1 / Math.sqrt(c);
-    }
-    /* 单来源硬上限：同一个月最多占一半（6 件 → 3 件）。
+    /* 单来源硬上限：同一个月最多占三分之一（6 件 → 2 件）。
      * 上游来源池真的只剩一种时才放行，不会把名额饿空。 */
-    var SRC_CAP = Math.max(1, Math.ceil(n / 2));
+    var SRC_CAP = Math.max(1, Math.ceil(n / 3));
 
     var scored = pool.map(function (t) {
       var k = (s.evSkip && s.evSkip[t.id]) || 0;
       if (k > 0 && rng.next() < P.dropRate(t, k)) return null;      // 被放掉的这次不出
-      var rarity = 1 / (1 + P.played(s, t.id));                     // 没玩过的更容易出
-      var urg = (t.source === 'key') ? 2.2 : (t.decay ? 1.15 : 1);
-      var phaseBias = 1 + 0.04 * Math.min(3, (s.lv || 0));           // 职级越高越容易碰到靠后阶段
-      
-      /* 针对 Bug 2：对近期露面过的事件大幅降低权重，避免「连出几个月」 */
-      var lastShow = P.shownAt(s, t.id);
-      var monthsAgo = lastShow ? (P.monthIndex(s) - lastShow) : 999;
-      var recencyPen = monthsAgo < 3 ? 0.1 : (monthsAgo < 6 ? 0.5 : 1);
-
-      /* A5 两轴耦合（P0180）：条线基础权重（上手度档由 pickable 侧体现）× f（风味契合）
-       * × g（发展档议题修正），合计约 0.56–1.56 倍；只调概率与量级，不碰 pv。 */
-      var axW = 1;
-      if (ST.svc.worldaxis) axW = ST.svc.worldaxis.weight(t.line || 'gov', s);
-
-      /* 副职分管领域（用户 m19446）：命中本岗位分管业务簇的模板加权，
-       * 让每月端出来的事情和副职的分管口子强相关（1.5×——不到碾压，
-       * 仍保留兜底跨线补位的空间）。 */
-      var duties = (s.post && s.post.clusters) || null;
-      var dW = 1;
-      if (duties && duties.indexOf(t.cluster) >= 0) dW = 1.6;
-
-      return { t: t, w: rarity * urg * phaseBias * recencyPen * axW * dW * srcWeight(t) * (0.85 + 0.3 * rng.next()) };
+      var rarity = 1 / (1 + P.played(s, t.id));                     // 没玩过的更容易出（防重复）
+      return { t: t, w: rarity * (0.85 + 0.3 * rng.next()) };
     }).filter(Boolean);
 
     if (scored.length < n) {

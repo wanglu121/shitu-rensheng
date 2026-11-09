@@ -87,33 +87,19 @@
      * 按链投放（3.5.16）。G.instances 按 tplId 直建，不走这里。 */
     pool = pool.filter(function (t) { return (t.line || '') !== 'link'; });
     var mine = base.filter(function (t) { return (t.line || 'gov') === line; });
-    /* 本线没有可用模板时的退路（P0325：无专属档案不决定没有事件）
-     *   ① 先退 dept 通用部门事务线（部门内业务，绝不越到别条线）
-     *   ② 再退 gov（只在 dept 也空时才用，避免专业部门收到工程/审计事）
-     *   ③ 最后只允许 dept+gov 通用库——**不许退全库**（用户 m10175②）：
-     *      退全库会把财政局的预算、发改的项目塞给市场监管局。 */
-    /* 用户 m10175④：28 条薄条线各只有 8 张模板，一个月推 6 件、两个月就轮空，
-     * 只能重复（「食品腐坏连出几个月」）。故本线非空时也并入 dept 通用事务线
-     * （会务、行文、对接、督办这类部门内事务，任何部门都说得通），
-     * 可用池由 8 张扩到 30 张以上；仍然不越到别条线的专业事务。 */
-    if (mine.length) {
-      if (line === 'dept' || line === 'gov') return mine;
-      var genMine = base.filter(function (t) { return (t.line || 'gov') === 'dept'; });
-      if (!genMine.length) return mine;
-      var seenMine = {};
-      mine.forEach(function (t) { seenMine[t.id] = 1; });
-      return mine.concat(genMine.filter(function (t) { return !seenMine[t.id]; }));
+    /* 用户 2026-11-10：**取消冷门条线退通用模板的降级逻辑**——
+     * 各部门的事件均由自己条线的模板生成（本线薄就扩容内容，不靠借别线的
+     * 「收文/会务」撑数）；本线为空就空，绝不再把 dept/gov 通用事务塞给
+     * 专业部门。唯一例外是 xsys 跨系统线（白名单）：跨系统协作事件
+     * （委员会↔政府、民大↔政府、民大↔法检监、政府↔法检监、委员会↔法检监）
+     * 对所有条线玩家开放——这件事本来就跨系统，不算「穿错制服」。 */
+    var xs = base.filter(function (t) { return (t.line || '') === 'xsys'; });
+    if (xs.length) {
+      var seenX = {};
+      mine.forEach(function (t) { seenX[t.id] = 1; });
+      mine = mine.concat(xs.filter(function (t) { return !seenX[t.id]; }));
     }
-    if (line !== 'dept') {
-      var gen = base.filter(function (t) { return (t.line || 'gov') === 'dept'; });
-      if (gen.length) return gen;
-    }
-    var govOnly = base.filter(function (t) { return (t.line || 'gov') === 'gov'; });
-    if (govOnly.length) return govOnly;
-    return base.filter(function (t) {
-      var l = t.line || 'gov';
-      return l === 'dept' || l === 'gov';
-    });
+    return mine;
   };
 
   /* ---- 突发事件池（3.5.1 第 2 类，与日常事务池分开）----

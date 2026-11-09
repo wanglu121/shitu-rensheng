@@ -122,28 +122,11 @@
 
   function drawByScope(s, n) {
     var all = list();
-    /* 本线模板（P0325）：内务配额只能从「本部门口」的内务里取。
-     * 法院/检察院/监察院这类条线暂无内务模板时，宁可不给内务，
-     * 也不能退回 dept 通用线的内务（那会串味成「收文积压」）。 */
-    var line = ST.svc.inst.lineOf(s);
-    /* 突发事件不进日常池：3.5.1 里它不是「日常事务」的一种，
-     * 走 yearly 独立通道（G.dueIncident），否则每月都撞上突发事件 */
-    var mine = all.filter(function (t) {
-      return (t.line || 'gov') === line && t.source !== 'incident';
+    /* 本线模板（P0325 + 用户 2026-11-10）：抽取面 = pickable 结果（本线 ∪ xsys 跨系统线），
+     * **不再降级**——冷门条线缺内容就扩容内容，不借 dept/gov 通用事务撑数。 */
+    var scopePool = ST.svc.inst.pickable(s, all).filter(function (t) {
+      return t.source !== 'incident';
     });
-    /* 用户 m10175②：本线无模板时**不许退全库**（那会把财政局的预算事务推给
-     * 市场监管局）。只准退到 dept 通用部门线，再退 gov。 */
-    var scopePool = mine;
-    if (!scopePool.length) {
-      scopePool = all.filter(function (t) {
-        return t.source !== 'incident' && (t.line || 'gov') === 'dept';
-      });
-    }
-    if (!scopePool.length) {
-      scopePool = all.filter(function (t) {
-        return t.source !== 'incident' && (t.line || 'gov') === 'gov';
-      });
-    }
     var q = Math.max(0, Math.min(n, Math.round(n * G.innerRatio(s.lv || 0))));
     var inner = scopePool.filter(function (t) { return (t.scope || 'external') === 'internal'; });
     var outer = scopePool.filter(function (t) { return (t.scope || 'external') !== 'internal'; });
@@ -161,43 +144,9 @@
         b.push(t);
       });
     }
-    /* 用户 2026-11-10：内务/外务两路各自限了同源上限，但合并后仍可能清一色
-     * 「上级下发」（截图实证 6/6）。这里做一次全局再平衡：单来源超过一半就
-     * 用同条线里其它来源的模板替换，尽量保持原来那条的内务/外务归属。 */
-    return rebalanceSources(a.concat(b).slice(0, n), scopePool, n);
-  }
-
-  /* 合并后按来源再平衡：cap = 半数。只换来源，不动条线与档次。 */
-  function rebalanceSources(picks, scopePool, n) {
-    var cap = Math.max(1, Math.ceil(n / 2));
-    var used = {}, chosen = {};
-    picks.forEach(function (t) {
-      var k = t.source || 'bureau';
-      used[k] = (used[k] || 0) + 1;
-      chosen[t.id] = 1;
-    });
-    for (var i = 0; i < picks.length; i++) {
-      var cur = picks[i], ck = cur.source || 'bureau';
-      if ((used[ck] || 0) <= cap) continue;
-      var curScope = (cur.scope || 'external');
-      /* 候选：未选中、来源不同且该来源未到上限；同内务/外务归属优先 */
-      var alt = null, bestRank = 99;
-      scopePool.forEach(function (t) {
-        if (chosen[t.id] || t.source === 'incident') return;
-        var k = t.source || 'bureau';
-        if (k === ck || (used[k] || 0) >= cap) return;
-        var rank = ((t.scope || 'external') === curScope) ? 0 : 1;
-        if (rank < bestRank) { bestRank = rank; alt = t; }
-      });
-      if (!alt) continue;                      /* 实在换不动就保留原样，不饿腹 */
-      used[ck]--;
-      chosen[cur.id] = 0;
-      picks[i] = alt;
-      chosen[alt.id] = 1;
-      var ak = alt.source || 'bureau';
-      used[ak] = (used[ak] || 0) + 1;
-    }
-    return picks;
+    /* 用户 2026-11-10：来源配额在 P.draw 内保证（单来源 ≤ 1/3），
+     * 这里不再做事后替换式再平衡（策略填充，删）。 */
+    return a.concat(b).slice(0, n);
   }
 
   /* ===================== 突发事件（3.5.1 第 2 类 / P0187）=====================
@@ -514,47 +463,10 @@
     /* 池里已经有同一模板的少抽些，避免池子被同一件事占满 */
     var fresh = cand.filter(function (t) { return !inPool[t.id]; });
     var src = fresh.length >= need ? fresh : cand;
-    /* 用户 m10955③：补池也要按「本部门专业事务优先」分配配额——
-     * 只靠抽签，dept/gov 通用线模板数（44+）远多于任何一条专业线（6~10），
-     * 池子必然被通用事务占满，每月端出来的自然全是收文、归档、报销。 */
-    var myLine = ST.svc.inst.lineOf(s);
-    /* 用户 2026-11-10：补池还要留来源配额 —— 薄条线（如组织部 16 条里 14 条
-     * 是「上级下发」）在 MAX_PER_TPL=2 下会被 bureau 两条两条地占满整池，
-     * people/cross 连进池的机会都没有，最后每月六张清一色上级下发。
-     * 先按 40% 给非 bureau 留位（有货才留），再补其余。 */
-    function nonBureauOf(arr) { return arr.filter(function (t) { return (t.source || 'bureau') !== 'bureau'; }); }
-    var needNonB = Math.ceil(need * 0.4);
-    var curNonB = s.pool.filter(function (it) {
-      var t = tplById(it.tplId); return t && (t.source || 'bureau') !== 'bureau';
-    }).length;
-    var reserveNonB = Math.max(0, Math.min(needNonB, needNonB - curNonB));
-
-    var picks = [];
-    if (reserveNonB > 0) {
-      var nCand = nonBureauOf(src);
-      if (!nCand.length) nCand = nonBureauOf(cand);
-      if (nCand.length) picks = ST.svc.pool.draw(s, reserveNonB, nCand);
-    }
-    var needRest = need - picks.length;
-    if (needRest > 0) {
-      var takenIds = {};
-      picks.forEach(function (t) { takenIds[t.id] = 1; });
-      var restSrc = src.filter(function (t) { return !takenIds[t.id]; });
-      if (!restSrc.length) restSrc = cand.filter(function (t) { return !takenIds[t.id]; });
-      var restPicks;
-      if (myLine === 'dept' || myLine === 'gov') {
-        restPicks = ST.svc.pool.draw(s, needRest, restSrc);
-      } else {
-        var ownSrc = restSrc.filter(function (t) { return (t.line || 'gov') === myLine; });
-        var genSrc = restSrc.filter(function (t) { return (t.line || 'gov') !== myLine; });
-        var ownWant = Math.min(needRest, Math.max(1, Math.ceil(needRest * 0.7)));
-        restPicks = ownSrc.length ? ST.svc.pool.draw(s, ownWant, ownSrc) : [];
-        if (restPicks.length < needRest && genSrc.length) {
-          restPicks = restPicks.concat(ST.svc.pool.draw(s, needRest - restPicks.length, genSrc));
-        }
-      }
-      picks = picks.concat(restPicks);
-    }
+    /* 用户 2026-11-10：补池改**纯随机**——删 40% 非 bureau 预留与 70% 本线配额
+     * （策略填充）。来源平衡由抽取端的单来源 ≤ 1/3 配额保证；模板来源分布
+     * 靠内容层扩容自然均衡，不靠补池倾斜。 */
+    var picks = ST.svc.pool.draw(s, need, src);
     var added = 0;
     var seenFp = {};
     var byTpl = {};
@@ -655,6 +567,10 @@
         return true;
       });
     }
+    /* 用户 2026-11-10：单来源 ≤ 1/3（6 席 → 每来源 2 件）——在抽取时保证，
+     * 不做事后替换；配额状态跨 strict/放宽两段共享。池里只剩一种来源时放行。 */
+    var SRC_CAP = Math.max(1, Math.ceil(n / 3));
+    var srcUsed = {};
     function weigh(cand, want) {
       var out = [];
       cand = cand.slice();
@@ -668,7 +584,24 @@
         for (k = 0; k < cand.length; k++) { x -= w[k]; if (x <= 0) break; }
         if (k >= cand.length) k = cand.length - 1;
         var picked = cand[k];
+        var pk = (tplById(picked.tplId) || {}).source || 'bureau';
+        if ((srcUsed[pk] || 0) >= SRC_CAP) {
+          /* 该来源满额：候选里还有别的来源就摘掉满额来源重抽；
+           * 只剩这一种来源时放行（不饿腹）。 */
+          var hasOther = cand.some(function (c) {
+            var kk = (tplById(c.tplId) || {}).source || 'bureau';
+            return kk !== pk && (srcUsed[kk] || 0) < SRC_CAP;
+          });
+          if (hasOther) {
+            cand = cand.filter(function (c) {
+              var kk = (tplById(c.tplId) || {}).source || 'bureau';
+              return !(kk === pk && (srcUsed[pk] || 0) >= SRC_CAP);
+            });
+            continue;
+          }
+        }
         out.push(picked);
+        srcUsed[pk] = (srcUsed[pk] || 0) + 1;
         cand.splice(k, 1);
         /* 同月不出现同一模板两次：两个不同实例、不同部门，观感上仍是「同一件事」 */
         for (var j = cand.length - 1; j >= 0; j--) if (cand[j].tplId === picked.tplId) cand.splice(j, 1);
@@ -740,105 +673,6 @@
      * 这里不再单独压一次——派生/链节点/名额兜底都在本函数之后才并入，
      * 提前做会被后续补位冲掉。 */
     return out;
-  }
-
-  /* 来源再平衡（最终清单版）：用户 2026-11-10。
-   * 内容库 bureau 737 条 vs people 139 / cross 81 / key 62，池子天然被「上级下发」
-   * 占满（实测 6/6 全是上级下发）。这里在最终 6 件上压一次：单来源最多占一半，
-   * 超出就用池里别的来源的可推条目替换。
-   * 只换**普通日常件**：必办（required）、突发（incident）、链节点（chain/link）、
-   * 派生（derived）都是规则层认定必须出现的，不参与替换，也不动结算。 */
-  function rebalanceFinalItems(s, items, n) {
-    var cap = Math.max(1, Math.ceil(n / 2));
-    function srcOf(it) {
-      if (!it) return '';
-      if (it.incident) return 'incident';
-      if (it.chain || it.link || it.derived || it.required) return '__lock';
-      var t = tplById(it.tplId);
-      return (t && t.source) || 'bureau';
-    }
-    /* 统计「可替换」的来源 */
-    var used = {}, chosen = {}, haveTpl = {};
-    items.forEach(function (it) {
-      var k = srcOf(it);
-      if (k === '__lock' || !k) return;   /* 锁定项不计数、不替换 */
-      used[k] = (used[k] || 0) + 1;
-      chosen[it.uid] = 1;
-    });
-    items.forEach(function (it) { if (it && it.tplId) haveTpl[it.tplId] = 1; });
-    var PL = ST.svc.pool;
-    var COOLN = coolOf(s);
-    function usable(it) {
-      if (!it || chosen[it.uid] || it.inMonth || it.cool > 0 || it.esc > 0) return false;
-      if (haveTpl[it.tplId]) return false;       /* 同月同模板只留一张 */
-      if (!pushableOne(s, it)) return false;
-      if (PL && PL.inCool && PL.inCool(s, it.tplId, COOLN)) return false;
-      if (PL && PL.wasLast && PL.wasLast(s, it.tplId)) return false;
-      if (PL && PL.fpInCool && it.fp && PL.fpInCool(s, it.fp, G.FP_COOL)) return false;
-      return true;
-    }
-    var spare = (s.pool || []).filter(usable);
-    /* 用户 2026-11-10：替补不够时从全库借调 people / cross。
-     * 判断标准是**缺额**而不是「有两种来源就算」：
-     * 薄条线（npc 19 条里 14 条 bureau）池里常只剩 1 条 people，
-     * 缺额可能有 3 条，必须补足才压得住。
-     * people/cross 讲的是「群众来办事」「兄弟单位转交」，不绑定具体部门业务，
-     * 换到任何条线都不算「穿错制服」；bureau 类不借（那才是本线专属业务）。 */
-    function nonBureauSpares(arr) {
-      return arr.filter(function (x) {
-        var t = tplById(x.tplId);
-        return t && t.source !== 'bureau';
-      });
-    }
-    var excess = 0;
-    Object.keys(used).forEach(function (k) {
-      excess = Math.max(excess, (used[k] || 0) - cap);
-    });
-    if (excess > 0 && nonBureauSpares(spare).length < excess) {
-      var borrow = ST.svc.inst.pickable(s, list().filter(function (t) {
-        return t.source === 'people' || t.source === 'cross';
-      })).filter(function (t) {
-        if (haveTpl[t.id]) return false;
-        if (PL && PL.inCool && PL.inCool(s, t.id, Math.max(1, COOLN - 1))) return false;
-        return true;
-      });
-      borrow.forEach(function (t) {
-        spare.push({ uid: 'bw' + t.id, tplId: t.id, _borrow: true });
-      });
-    }
-    for (var i = 0; i < items.length; i++) {
-      var it = items[i], ck = srcOf(it);
-      if (ck === '__lock' || !ck) continue;
-      if ((used[ck] || 0) <= cap) continue;
-      var alt = null;
-      for (var j = 0; j < spare.length; j++) {
-        var cand = spare[j];
-        var k = (tplById(cand.tplId) || {}).source || 'bureau';
-        if (k === ck || (used[k] || 0) >= cap) continue;
-        alt = cand;
-        spare.splice(j, 1);
-        break;
-      }
-      if (!alt) continue;                        /* 换不动就保留原样，不饿腹 */
-      used[ck]--;
-      chosen[it.uid] = 0;
-      delete haveTpl[it.tplId];
-      /* 原条目留在池里（没上台面），新条目上台面 */
-      var orig = (s.pool || []).filter(function (x) { return x.uid === it.uid; })[0];
-      if (orig) {
-        orig.inMonth = false;
-        if (orig.seen) orig.seen = Math.max(0, orig.seen - 1);
-        if (orig.decay) orig.decay = Math.max(0, orig.decay - 1);
-      }
-      alt.inMonth = true;
-      alt.seen = (alt.seen || 0) + 1;
-      items[i] = { uid: alt.uid, tplId: alt.tplId };
-      chosen[alt.uid] = 1;
-      haveTpl[alt.tplId] = 1;
-      var ak = (tplById(alt.tplId) || {}).source || 'bureau';
-      used[ak] = (used[ak] || 0) + 1;
-    }
-    return items;
   }
 
   /* 无槽位模板登记：fp 是 hash，判不出槽位空不空，只能在建条目时看模板本身。
@@ -986,7 +820,9 @@
      * 不占突发通道）。链首按月度概率开链；后继环要前驱以指定档办结且隔够 GAP。
      * 与派生/项目链同理绕过线闸门——这件事本来就该跨部门跨角色地找到玩家。 */
     var lkNode = null, LK = ST.svc.linkage;
-    if (LK) {
+    /* 用户 2026-11-10：衍生/关联合计 ≤ 1/4——派生（必办恶化后账）与链节点
+     * 同月互斥，本月已派生就不再放链节点；两者合计每月至多 1 件（6 席 × 1/4）。 */
+    if (LK && !derived.length) {
       lkNode = LK.nextFor(s);
       if (lkNode) nDraw = Math.max(1, nDraw - 1);
     }
@@ -1166,9 +1002,8 @@
         needTop--;
       }
     }
-    /* 用户 2026-11-10：来源再平衡（玩家真正看到的就是这份最终清单）。
-     * 放在露面登记之前，替换进来的条目也会被正常登记冷却。 */
-    items = rebalanceFinalItems(s, items, G.SLOTS);
+    /* 用户 2026-11-10：删最终清单再平衡（策略填充）——来源配额已在
+     * P.draw / pickFromPool 抽取时保证（单来源 ≤ 1/3），不再事后替换。 */
 
     /* 露面登记（用户 m10175④）：凡本月上台面的模板都记一个月份，
      * 冷却期（P.COOL）内不再抽到——池里没办完的那件事不会再「连出几个月」。
