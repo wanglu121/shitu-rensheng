@@ -29,7 +29,7 @@
     /* --- D2 方案与部署（own：矫正定位设备异常）--- */
     {
       id: 'justice.D2.a', line: 'justice', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
+      source: 'own', urgency: 2, priority: 0, decay: 2, scope: 'internal',
       flags: {},
       title: '矫正人员电子定位频发离线报警，是设备坏了还是人跑了',
       body: '{place}社区矫正的电子定位腕表一个月内报警{amount}次，运维说是信号基站切换误报，司法所说不敢不核，每次都要人到现场。核查人力快撑不住了，可真有一起脱管就是大事故。处置口径要你定。',
@@ -45,7 +45,7 @@
     /* --- D4 审批执行（own：调解卷宗评审）--- */
     {
       id: 'justice.D4.b', line: 'justice', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
-      source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '人民调解卷宗评查，{amount}件“完美卷宗”全是同一天笔迹',
       body: '年度调解卷宗评查，{place}调委会上报的卷宗程序完美，可评查发现{amount}件补签字日期集中在同一天，当事人签名笔迹雷同。调委会主任说“当时忙，后补的”。补签的协议还有法律效力吗，评查结论怎么写?',
@@ -61,7 +61,7 @@
     /* --- E5 要素与资金配置（own：公证处年检）--- */
     {
       id: 'justice.E5.a', line: 'justice', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '公证处年检，一家执业零投诉一家被{amount}条投诉缠着',
       body: '年度执业检查，{dept}两家公证处：一家卷宗规范零投诉；另一家被{amount}条“办证慢、重复要材料”投诉，抽查卷宗发现三件继承公证的亲属关系核验只有当事人自述。年检结论一好一坏好写，坏的那家负责人托人带话“手下留情，别断了全处人的饭碗”。',
@@ -77,7 +77,7 @@
     /* --- C1 动议酝酿（people：法援申请跑材料）--- */
     {
       id: 'justice.C1.d', line: 'justice', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '工伤的法援申请，{person}第三次来还是缺“劳动关系证明”',
       body: '{person}工地坠落致伤，申请法援打确认劳动关系的官司，{days}内来了三次：第一次缺收入证明、第二次表格版本旧、这次说单位不肯开劳动关系证明——可没有劳动关系证明，恰恰就是他要打的官司。',
@@ -93,7 +93,7 @@
     /* --- D5 处置（people：律师执业投诉）--- */
     {
       id: 'justice.D5.b', line: 'justice', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
+      source: 'people', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '当事人投诉律师“收钱不办事”，律师拿出了{amount}页工作记录',
       body: '{person}投诉代理律师收了{amount}元代理费半年没动静，律师隔天提交了{amount}页工作记录：会见、阅卷、检索一应俱全，就是从没主动向当事人反馈过进度。当事人一句“我又看不懂你干没干活”，把投诉信抄送了律协和司法局。',
@@ -109,7 +109,7 @@
     /* --- M3 跨部门协调（cross：行政复议与法院衔接）--- */
     {
       id: 'justice.M3.b', line: 'justice', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
-      source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
+      source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '行政复议前置于诉讼了，法院和复议办都要对方先接',
       body: '行政复议法新法实施后{place}出现空档：当事人先申请复议，复议办认为属于“明显不属于复议范围”想退；当事人转身起诉，法院按“复议前置”裁定不予立案——一头退一头不收，当事人在两家大厅之间跑了{days}。两家都发函要你协调口径。',
@@ -125,7 +125,7 @@
     /* --- E2 方案与部署（bureau：上级案卷评查反馈）--- */
     {
       id: 'justice.E2.a', line: 'justice', phase: 2, roles: ['E'], size: 1.0, cluster: 'justice',
-      source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'external',
+      source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '上级案卷评查反馈下来，{amount}处问题要{days}内整改上报',
       body: '上级抽查{dept}执法司法案卷，反馈{amount}处问题：讯问笔录缺页码、送达回证代签、一案一档不彻底。整改要逐条对账销号并附佐证。有两大处涉及历史案卷，翻出来工作量不小；不翻，明年抽查还是这些。',

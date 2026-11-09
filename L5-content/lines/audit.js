@@ -190,7 +190,7 @@
     /* --- E3 协调推进（执行层：抽样调查落地）--- */
     {
       id: 'audit.E3.a', phase: 3, roles: ['E'], size: 1, cluster: 'statistics',
-      source: 'people', urgency: 1, priority: 0, decay: 1,
+      source: 'people', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '抽样调查抽到的户，一半没人在家',
       body: '样本框里抽中的户，跑了两天只访到一半，剩下的要么外出务工、要么不愿配合。期限还剩{days}，数据缺一块就交不了差。',

@@ -14,7 +14,7 @@
     /* --- C5 要素与资金配置（own：养老机构年检台账）--- */
     {
       id: 'mca.C5.b', line: 'mca', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '养老机构年检台账，三家的消防意见书过期了',
       body: '年度备案台账核到{dept}辖区，三家民办养老机构的消防验收意见过了有效期还在收住老人。台账要{days}内归口上报，问过去，说「整改手续在办」。这一栏怎么填，你来定。',
@@ -30,7 +30,7 @@
     /* --- D2 方案与部署（own：殡葬督查整改）--- */
     {
       id: 'mca.D2.a', line: 'mca', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
+      source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'internal',
       flags: {},
       title: '殡葬领域督查通报点了名，整改方案要过你的手',
       body: '上级督查通报{place}公益性墓区超标准建墓、散埋乱葬整治滞后，整改方案由{dept}起草，你把关。乡镇那边说迁坟是「动了人家祖宗」的事，希望方案里写得笼统些，留个执行余地。',
@@ -46,7 +46,7 @@
     /* --- D4 审批执行（own：低保数据比对）--- */
     {
       id: 'mca.D4.b', line: 'mca', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
+      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '低保复核比对出一批疑点数据，清退还是核实先定口径',
       body: '与车管、市监的数据比对跑完，{amount}条在享对象名下有车辆或营业执照。有真困难——车是拉活的旧面包，照是个没开张的执照；也有真不符。乡镇问：先全额停保再核实，还是先核实再动？要你拿口径。',
@@ -62,7 +62,7 @@
     /* --- E5 要素与资金配置（own：慈善募捐备案）--- */
     {
       id: 'mca.E5.b', line: 'mca', phase: 5, roles: ['E'], size: 1.5, cluster: 'livelihood',
-      source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
+      source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '两家基金会来备案募捐，一家材料齐一家来头大',
       body: '两家组织为{subject}项目申请公开募捐备案：一家材料齐全但没本地的执行能力；一家负责人是本地知名企业家，材料缺公开募捐资格证明，却已经先开着直播在募了。备案窗口把两份材料一起摆到你桌上。',
@@ -78,7 +78,7 @@
     /* --- C7 归档检查（people：老年助餐停了）--- */
     {
       id: 'mca.C7.c', line: 'mca', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '老年助餐点贴出停办通知，老人结伴来问补助去哪了',
       body: '{place}的老年助餐点门口贴了张手写通知「装修暂停营业」，可老人说店都上锁半个月了。这个点每年领{amount}运营补助，几个老人结伴到局里问「钱补了、饭没了」。运营方电话打不通。',
@@ -94,7 +94,7 @@
     /* --- D5 处置（people：孤儿生活费卡证明）--- */
     {
       id: 'mca.D5.b', line: 'mca', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '孤儿基本生活费申请卡在外地证明上，监护人跑了三趟',
       body: '{person}代孩子申请基本生活费，孩子父母情况特殊，户籍地在外省，要一份「父母死亡或无监护能力证明」——外省那边说要先出具委托函才协查，一来一回{days}没了。孩子跟着七十岁祖母生活，家里就指着这笔钱。',
@@ -110,7 +110,7 @@
     /* --- M3 跨部门协调（cross：流浪救助交接）--- */
     {
       id: 'mca.M3.b', line: 'mca', phase: 3, roles: ['M'], size: 1.5, cluster: 'livelihood',
-      source: 'cross', urgency: 1, priority: 1, decay: 2, scope: 'external',
+      source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '桥洞里的精神障碍流浪者，公安和医院都说该对方管',
       body: '{place}桥洞下一名疑似精神障碍的流浪人员，公安送医院，医院说没监护人没经费不收；送救助站，站里说无医疗资质管不了，天转凉了人已经三天没进食。两家单位的函同时转到你手上，都要你「明确责任主体」。',
@@ -126,7 +126,7 @@
     /* --- E2 方案与部署（bureau：社会组织信用数据上报）--- */
     {
       id: 'mca.E2.a', line: 'mca', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'external',
+      source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '省厅要社会组织信用数据，口径和系统里对不上',
       body: '省厅{days}内要辖区社会组织信用信息，字段按新的国家标准走。现有系统导出的口径旧：活动状态、评估等级、失信记录三类字段缺失，要人工补录{amount}家。经办问：是先报缺字段的，还是补齐了再报？',

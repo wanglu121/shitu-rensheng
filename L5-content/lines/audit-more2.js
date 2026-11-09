@@ -32,7 +32,7 @@
     /* --- M6 处置问责（M：部门协作口径）--- */
     {
       id: 'audit.M6.b', line: 'audit', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
-      source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
+      source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '纪检监察建议书发到，要审计组配合补证据',
       body: '纪委根据审计成果对{dept}原负责人立案，案件室发来协助函：原始凭证、经手人证言、会议纪要都要审计组配合补齐，还点了名要你签字确认取证链条。审计组人手在下一个项目上，抽不回来。',
@@ -64,7 +64,7 @@
     /* --- D6 处置问责（D：追缴与人情）--- */
     {
       id: 'audit.D6.c', line: 'audit', phase: 6, roles: ['D'], size: 1.0, cluster: 'statistics',
-      source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
+      source: 'people', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '保障房审计查出三十二户虚报，住户轮番来求情',
       body: '对{dept}的保障房专项审计比对出了三十二户收入超标仍占房的，追缴通知刚发出，就有住户带着病历、失业证明上门，说一家老小就靠这套房；也有人在门口堵着，说别人比他收入更高怎么不查。{days}内要报处理进度。',

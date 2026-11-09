@@ -14,7 +14,7 @@
     /* --- P3 审议部署（P：响应期跨部门拍板）--- */
     {
       id: 'mem.P3.a', line: 'mem', phase: 3, roles: ['P'], size: 2.0, cluster: 'agri_water',
-      source: 'cross', urgency: 2, priority: 2, decay: 2, scope: 'external',
+      source: 'cross', urgency: 2, priority: 0, decay: 2, scope: 'external',
       flags: {},
       title: '暴雨橙色预警挂在头顶，停课停运两个口子都等你拍板',
       body: '气象把预警升到橙色，{place}上游水库逼近汛限。教育局请示明日停课，交通局请示山区三条班线停运，旅游部门问景区关不关——都说是防汛要求，都要你这个口径才能发文。企业那头已经在问停工算不算不可抗力。',
@@ -30,7 +30,7 @@
     /* --- E5 要素与资金配置（E：安置点管理）--- */
     {
       id: 'mem.E5.a', line: 'mem', phase: 5, roles: ['E'], size: 1.5, cluster: 'urban',
-      source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '安置点住了八天，转移群众开始往外跑',
       body: '{place}避险转移的{amount}人集中在三个安置点，伙食单一、洗澡要排队，几位老人惦记家里的鸡和菜地，翻栏杆回去被劝回来两次。年轻人拍短视频说「吃住像收容」，转发在涨。家属探视没有规矩，进进出出登记形同虚设。',
@@ -46,7 +46,7 @@
     /* --- D5 处置（D：灾损公示异议）--- */
     {
       id: 'mem.D5.j', line: 'mem', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
-      source: 'people', urgency: 1, priority: 0, decay: 2, scope: 'external',
+      source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '灾损核查结果公示，两户对倒损等级不认账',
       body: '{place}的倒损房核查结果公示第三天，两户找上门：一户说自家墙体开裂该定重损却给了轻损，一户指着邻居家说「他家明明能住也报了重损」。核查表是乡镇报的，签字都在。补助资金{days}后就要打卡发放。',

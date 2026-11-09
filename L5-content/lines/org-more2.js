@@ -15,7 +15,7 @@
     /* --- E3 跨部门协调（E：职称评审举报）--- */
     {
       id: 'org.E3.a', line: 'org', phase: 3, roles: ['E'], size: 1.0, cluster: 'office_affairs',
-      source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
+      source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '职称评审公示期，申报人实名举报同行材料造假',
       body: '{dept}职称评审结果公示第三天，一封实名举报寄到：同组参评人的三篇论文发在疑似假刊上，附了查证截图。被举报人托人递话，说评审已过会翻不得，举报人是「竞争没上恼羞成怒」。公示期还剩{days}天，人社那边问你何时给口径。',
@@ -31,7 +31,7 @@
     /* --- D5 处置（D：遗属补助缺件）--- */
     {
       id: 'org.D5.b', line: 'org', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '遗属补助认定缺两份材料，七十多岁的申请人跑不动了',
       body: '{person}申请遗属生活补助，档案里缺死亡注销证明复印件和亲属关系证明，第一次来少一样、第二次来另一份过期。老人七十多，坐一个小时公交过来，在窗口把袋子往桌上一放说「你们说哪样我再回去拿」。{days}内上级要报送认定名册。',
@@ -47,7 +47,7 @@
     /* --- P3 审议部署（P：招聘目录口径之争）--- */
     {
       id: 'org.P3.a', line: 'org', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
-      source: 'cross', urgency: 1, priority: 2, decay: 1, scope: 'external',
+      source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '招聘公告发出去三天，专业目录口径把两家单位架住了',
       body: '事业单位公开招聘公告里，{dept}要求「XX类专业」，报名者里相近名称的专业该不该过审，用人单位和主管部门各执一词：一个说按招生目录从严，一个说按培养方向从宽，几个岗位的资格审查已经停了两天。考生群里开始质疑「萝卜岗」。',

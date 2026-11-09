@@ -14,7 +14,7 @@
     /* --- E5 要素与资金配置（E：集采药疗效争议）--- */
     {
       id: 'medins.E5.a', line: 'medins', phase: 5, roles: ['E'], size: 1.0, cluster: 'supply',
-      source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
+      source: 'people', urgency: 2, priority: 2, decay: 2, scope: 'external',
       flags: { frontline: true },
       title: '集采药换批号后，停药求原研的排到了窗口',
       body: '{subject}集采中选药换供应厂家后，慢性病人反映「吃了跟没吃一样」，定点机构窗口天天有人要求开原研药，开不到就在大厅坐着不走。有医生私下让患者自费院外购药，舆情截图已经传开。协议里中选药品使用率还要考核。',
@@ -30,7 +30,7 @@
     /* --- D5 处置（D：慢性病报销大厅）--- */
     {
       id: 'medins.D5.j', line: 'medins', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
-      source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '慢性病报销比例调整落地，老人算不清账在大厅吵',
       body: '新报销口径{days}前生效，门诊起付线分段算，大厅里老爷子拿着三张收费单算不明白，认定是窗口多扣了他的钱，嗓门越来越大，后面排队的跟着起哄。窗口说按系统算的没错，就是解释不清。',
@@ -46,7 +46,7 @@
     /* --- P3 审议部署（P：基金监管移送三部门口径）--- */
     {
       id: 'medins.P3.a', line: 'medins', phase: 3, roles: ['P'], size: 1.5, cluster: 'statistics',
-      source: 'cross', urgency: 1, priority: 2, decay: 1, scope: 'external',
+      source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '基金监管查出的违约机构，三家处理口径定不下来',
       body: '飞行检查查实{dept}存在串换药品和虚假结算，涉及金额{amount}。按职责要分别移送：协议处理在医保、行政处罚在市场监管、医师执业记分在卫健——三家的裁量基准不一样，先来一个说「等别家处理完再动」，案子在三家手里转了两圈。',

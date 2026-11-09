@@ -77,7 +77,58 @@ var FIX = {
   'trap.S3.n':  { u: 2 },  /* 重大刑事案件：真突发 */
   /* C 组：重要度残余修正 */
   'gov.M6.c':   { p: 1 },  /* 机关作风督查通报：被点名是作风账，不到全局部署 */
-  'gov.M3.d':   { p: 1 }   /* 考核结果末位：条线内压力，不到头等 */
+  'gov.M3.d':   { p: 1 },  /* 考核结果末位：条线内压力，不到头等 */
+
+  /* ---- D 组：more4 批次手写标签锁定（人工逐条判定优先于词表，重跑不覆盖）---- */
+  'natres.C4.e': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'natres.C5.e': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'natres.C7.e': { u: 0, p: 0, d: 0 },  /* more4 手写锁定 */
+  'natres.D2.a': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'natres.P6.a': { u: 1, p: 2, d: 1 },  /* more4 手写锁定 */
+  'natres.D5.a': { u: 1, p: 0, d: 1 },  /* more4 手写锁定 */
+  'natres.D6.a': { u: 1, p: 0, d: 2 },  /* more4 手写锁定 */
+  'natres.M3.b': { u: 1, p: 1, d: 2 },  /* more4 手写锁定 */
+  'natres.P3.a': { u: 1, p: 1, d: 2 },  /* more4 手写锁定 */
+  'natres.M5.a': { u: 1, p: 1, d: 1 },  /* more4 手写锁定 */
+  'natres.E2.a': { u: 1, p: 1, d: 1 },  /* more4 手写锁定 */
+  'natres.E5.a': { u: 1, p: 2, d: 1 },  /* more4 手写锁定 */
+  'housing.C1.e': { u: 0, p: 0, d: 0 },  /* more4 手写锁定 */
+  'housing.C5.e': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'housing.C7.e': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'housing.D1.b': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'housing.D2.a': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'housing.P6.a': { u: 1, p: 2, d: 1 },  /* more4 手写锁定 */
+  'housing.D5.a': { u: 1, p: 0, d: 1 },  /* more4 手写锁定 */
+  'housing.D6.b': { u: 1, p: 1, d: 2 },  /* more4 手写锁定 */
+  'housing.M3.b': { u: 1, p: 1, d: 2 },  /* more4 手写锁定 */
+  'housing.P3.a': { u: 1, p: 1, d: 2 },  /* more4 手写锁定 */
+  'housing.M5.a': { u: 1, p: 1, d: 2 },  /* more4 手写锁定 */
+  'housing.E5.a': { u: 1, p: 2, d: 1 },  /* more4 手写锁定 */
+  'mee.C1.e': { u: 0, p: 0, d: 0 },  /* more4 手写锁定 */
+  'mee.C4.e': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'mee.C5.b': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'mee.C7.e': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'mee.D1.b': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'mee.D2.a': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'mee.D5.a': { u: 1, p: 0, d: 2 },  /* more4 手写锁定 */
+  'mee.D6.a': { u: 1, p: 1, d: 2 },  /* more4 手写锁定 */
+  'mee.M3.b': { u: 1, p: 1, d: 1 },  /* more4 手写锁定 */
+  'mee.M5.a': { u: 1, p: 2, d: 1 },  /* more4 手写锁定 */
+  'mee.E5.a': { u: 1, p: 2, d: 1 },  /* more4 手写锁定 */
+  'power.C1.e': { u: 0, p: 0, d: 0 },  /* more4 手写锁定 */
+  'power.C4.e': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'power.C5.b': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'power.C7.e': { u: 0, p: 0, d: 0 },  /* more4 手写锁定 */
+  'power.D1.a': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'power.D6.a': { u: 1, p: 2, d: 1 },  /* more4 手写锁定 */
+  'power.P6.a': { u: 1, p: 2, d: 1 },  /* more4 手写锁定 */
+  'power.D4.a': { u: 1, p: 0, d: 1 },  /* more4 手写锁定 */
+  'power.D2.b': { u: 1, p: 1, d: 1 },  /* more4 手写锁定 */
+  'power.M3.b': { u: 1, p: 1, d: 2 },  /* more4 手写锁定 */
+  'power.P3.a': { u: 1, p: 1, d: 1 },  /* more4 手写锁定 */
+  'power.M5.a': { u: 1, p: 1, d: 1 },  /* more4 手写锁定 */
+  'power.E2.a': { u: 0, p: 1, d: 1 },  /* more4 手写锁定 */
+  'power.E5.b': { u: 1, p: 2, d: 1 },  /* more4 手写锁定 */
 };
 
 /* ---- ② 文本规则（对 title+body 生效，取最高命中档）---- */

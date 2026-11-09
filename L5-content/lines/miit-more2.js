@@ -14,7 +14,7 @@
     /* --- E5 要素与资金配置（E：基站阻工）--- */
     {
       id: 'miit.E5.a', line: 'miit', phase: 5, roles: ['E'], size: 1.5, cluster: 'tech',
-      source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
+      source: 'people', urgency: 1, priority: 0, decay: 2, scope: 'external',
       flags: { frontline: true },
       title: '老小区加装基站，低层业主拿辐射说事堵着不让施工',
       body: '{place}老小区手机信号常年两格，运营商在楼顶装基站，低层业主听说「辐射致癌」拉横幅堵施工，还组织人去信访。物业两头受气。检测报告和环评手续都齐，业主说「那报告是谁出的？」，运营商催着工期，抢修备件已经压了一周。',
@@ -30,7 +30,7 @@
     /* --- P3 审议部署（P：无线电军地协调）--- */
     {
       id: 'miit.P3.a', line: 'miit', phase: 3, roles: ['P'], size: 1.5, cluster: 'tech',
-      source: 'cross', urgency: 1, priority: 2, decay: 1, scope: 'external',
+      source: 'cross', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '民航频段反复受扰，军地两家的检测窗口定不到一起',
       body: '{place}机场进近频段{days}内三次受到不明干扰，民航那边威胁要发航行通告。排查指向一个新建园区，可干扰源可能在军管设施一侧——地方监测车进不去，部队的检测排期要等{days}。机场每停一班都在赔钱，几家都在等你给个协调口径。',
@@ -46,7 +46,7 @@
     /* --- D5 处置（D：宽带自动续约投诉）--- */
     {
       id: 'miit.D5.j', line: 'miit', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '宽带提速包到期自动续约，同一件事一周投诉四十多件',
       body: '{dept}的宽带「免费提速体验」到期后自动转为收费包，用户说当初电话里说好的「不满意随时取消」，现在取消要违约金。一周{amount}件投诉集中转来，运营商回复口径统一「按协议办理」。有用户把当时的通话录音挂到了网上。',

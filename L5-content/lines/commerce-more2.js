@@ -14,7 +14,7 @@
     /* --- P3 审议部署（P：预付卡监管边界）--- */
     {
       id: 'commerce.P3.a', line: 'commerce', phase: 3, roles: ['P'], size: 1.5, cluster: 'commerce_soe',
-      source: 'cross', urgency: 1, priority: 2, decay: 2, scope: 'external',
+      source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '健身连锁一夜关店，预付卡的钱两家都说不归自己管',
       body: '{dept}的连锁健身房闭店，办卡会员群统计涉案{amount}。商务说单用途卡的备案在 conosuo 这里、跑路执法在市场监管；市监说合同纠纷归消协调解、涉嫌诈骗该去公安——三个口子各回各的函，会员代表把横幅拉到了两家门口中间。',
@@ -30,7 +30,7 @@
     /* --- M6 处置问责（M：计量作弊曝光）--- */
     {
       id: 'commerce.M6.a', line: 'commerce', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
-      source: 'people', urgency: 2, priority: 1, decay: 2, scope: 'external',
+      source: 'people', urgency: 2, priority: 0, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '市场电子秤作弊被短视频曝光，摊主要求给整改期',
       body: '博主暗访{place}农贸市场，拍到三家水产摊用「八两秤」，视频点赞过了十万。市里转来交办单要{days}内核处。摊位集中请愿：马上就是年货旺季，停业整顿一个月「一家犯错全市场陪葬」。消费者那边天天有人来问处理结果。',
@@ -46,7 +46,7 @@
     /* --- D5 处置（D：油品计量投诉）--- */
     {
       id: 'commerce.D5.b', line: 'commerce', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '车主协会投诉加油站缺斤短两，要求公开抽检记录',
       body: '车主协会反映{place}两家加油站加满一箱跑出的里程明显偏少，要求公开近半年计量抽检记录，还问「抽检是不是提前打了招呼」。两家站都是老站，检定证书都在有效期，协会说那就解释一下为什么投诉集中在这两家。',

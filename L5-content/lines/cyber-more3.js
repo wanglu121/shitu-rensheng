@@ -13,7 +13,7 @@
     /* --- C5 要素与资金配置（own：政务网站巡检）--- */
     {
       id: 'cyber.C5.b', line: 'cyber', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
+      source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '政府网站季度巡检，{dept}的页面上还挂着五年前的政策',
       body: '季度巡检扫出{dept}网站十六个死链、三篇已废止文件仍挂在「办事指南」首位，还有一篇的领导姓名没更新。整改通知发了，回话说人手紧{days}内改。巡检通报要你签发。',
@@ -29,7 +29,7 @@
     /* --- D2 方案与部署（own：政务新媒体通报整改）--- */
     {
       id: 'cyber.D2.b', line: 'cyber', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
-      source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
+      source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '政务号“僵尸化”检查通报下来，关停还是激活你来定',
       body: '上级通报{dept}辖区{amount}个政务新媒体，半年更新不到三条的有九个，还有一个账号的留言区积压了{days}的咨询没人回。处置方案要你定：是压数量关停一批，还是定人定责激活?',
@@ -45,7 +45,7 @@
     /* --- D4 审批执行（own：数据出境评估材料）--- */
     {
       id: 'cyber.D4.i', line: 'cyber', phase: 4, roles: ['D'], size: 1.0, cluster: 'tech',
-      source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
+      source: 'own', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '本地企业的数据出境评估报上来，字段表少了一页',
       body: '{dept}一家跨境电商申报数据出境安全评估，材料形式审查过关，可字段清单最后一页复印件缺角，恰恰是用户地址类字段那页。经办电话过去，企业法务说“不影响实质”，催着{days}内出受理意见。',
@@ -61,7 +61,7 @@
     /* --- E5 要素与资金配置（own：关基等保测评）--- */
     {
       id: 'cyber.E5.a', line: 'cyber', phase: 5, roles: ['E'], size: 1.5, cluster: 'tech',
-      source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
+      source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '关键信息基础设施等保测评报价差了{amount}，中标价低的那家资历浅',
       body: '政务云等保三级测评采购，两家机构投标：报价高的是老机构，测评师经验足；报价低{amount}的新机构资历浅但响应快。{dept}经办倾向低价中标，可去年邻市就有测评机构“走过场”被通报的前车之鉴。',
@@ -77,7 +77,7 @@
     /* --- C1 动议酝酿（people：未成年人充值）--- */
     {
       id: 'cyber.C1.f', line: 'cyber', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
-      source: 'people', urgency: 1, priority: 0, decay: 2, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '孩子拿老人手机充值{amount}，家长退款被平台踢皮球',
       body: '{person}家十岁的孩子用奶奶手机给手游充值{amount}，找平台客服，客服要“未成年人身份+充值时段+监护人关系”三样证明；证明凑齐了又说“无法证实是孩子操作”。家长把聊天记录发到网上，评论区已经有人教“怎么闹才退得多”。',
@@ -93,7 +93,7 @@
     /* --- D5 处置（people：直播带货虚假宣传）--- */
     {
       id: 'cyber.D5.j', line: 'cyber', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
-      source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
+      source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '本地主播卖“产地直采”苹果，买家收到的箱子上是外省发货单',
       body: '{place}主播直播间喊了半个月“自家果园直采”，{amount}多个买家晒图：箱底发货单是外省的批发市场。评论区从质疑变成辱骂，有人@了网信和市监。主播辩称“合作果园直采”，拿不出协议。平台说管辖在注册地。',
@@ -109,7 +109,7 @@
     /* --- M3 跨部门协调（cross：网约车数据接口）--- */
     {
       id: 'cyber.M3.b', line: 'cyber', phase: 3, roles: ['M'], size: 1.5, cluster: 'statistics',
-      source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
+      source: 'cross', urgency: 2, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '网约车监管数据接口，交通要数据、平台说隐私、司机怕曝光',
       body: '交通局要接{dept}辖内网约车平台的订单与轨迹数据做合规监管，平台以“用户隐私”为由只肯给聚合统计；司机群里流传“跑了单数据就进信用档案”，三天退车{amount}辆。两家的技术方案都压在你桌上，要定接口的边界。',
@@ -125,7 +125,7 @@
     /* --- D1 动议酝酿（bureau：上级转办清单）--- */
     {
       id: 'cyber.D1.a', line: 'cyber', phase: 1, roles: ['D'], size: 1.0, cluster: 'statistics',
-      source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'external',
+      source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '上级转办网络乱象清单，{amount}条线索{days}内报处置',
       body: '上级转来本地网络乱象线索{amount}条：标题党、摆拍卖惨、涉企黑稿混在一起，每条要“核查—定性—处置—反馈”四步留痕。有几条明显是外省服务器，管辖够不着；有几条一看就是同行互黑。{days}内要报处置台账。',
