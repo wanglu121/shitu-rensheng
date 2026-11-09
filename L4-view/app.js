@@ -598,6 +598,28 @@
       card.appendChild(pn2);
     }
 
+    /* 待审查提示（用户 2026-11-11）：审查不占突发位，独立阻断——主屏先给一眼提示 */
+    if (S.pendingReview) {
+      var rvRow = h('div', 'punishrow');
+      rvRow.appendChild(h('span', 'tag key', '待审查'));
+      rvRow.appendChild(h('span', null, '组织审查待处置：点击「进入下月」拉起说明弹窗，态度会影响处分档位'));
+      card.appendChild(rvRow);
+    }
+
+    /* 处分与审查记录入口（用户 2026-11-11）：常驻可点，处分记录永久留存可查 */
+    if (ST.svc.punish) {
+      var prRow = h('div', 'payrow');
+      prRow.appendChild(h('span', 'k', '处分'));
+      var recN = ST.svc.punish.records(S).length;
+      var revN = (S.reviewLog || []).length;
+      var plBtn = h('button', 'btn ghost sm', '处分与审查记录' +
+        (recN + revN ? '（' + recN + '/' + revN + '）' : ''));
+      plBtn.setAttribute('type', 'button');
+      plBtn.addEventListener('click', function () { openPunishRecords(S); });
+      prRow.appendChild(plBtn);
+      card.appendChild(prRow);
+    }
+
     var note = h('div', 'muted');
     note.style.cssText = 'font-size:11.5px;margin-top:6px;';
     note.textContent = '政绩为跨年累计值，不清零；其余四项 0~100。';
@@ -669,10 +691,23 @@
     lines.forEach(function (t) {
       card.appendChild(h('div', 'muted', t));
     });
+    /* 局终仍可查档案（用户 2026-11-11）：档案跟着局走——开新局后即是新档案 */
+    if (ST.svc.punish) {
+      var recN = ST.svc.punish.records(S).length;
+      var revN = (S.reviewLog || []).length;
+      if (recN + revN) {
+        var recBtn = h('button', 'btn ghost');
+        recBtn.textContent = '处分与审查记录（' + recN + '/' + revN + '）';
+        recBtn.style.marginTop = '12px';
+        recBtn.addEventListener('click', function () { openPunishRecords(S); });
+        card.appendChild(recBtn);
+      }
+    }
     var again = h('button', 'btn primary');
     again.textContent = '重新开局';
     again.style.marginTop = '16px';
     again.addEventListener('click', function () {
+      /* 开新局即新档案：记录随本局档案清除（用户 2026-11-11 纠正口径） */
       ST.rt.save.clear();
       location.reload();
     });
@@ -741,6 +776,46 @@
     return next;
   }
 
+  /* 记录弹窗：处分（含已解除，5.3 recordPermanent）+ 历次审查（含态度与结论）。
+   * 档案跟着局走：局终（endingCard）仍可查，开新局后随档案清空。 */
+  function openPunishRecords(s2) {
+    var list = h('div', 'ev-detail-body');
+    var recs = ST.svc.punish.records(s2);
+    var revs = s2.reviewLog || [];
+    if (!recs.length && !revs.length) {
+      list.appendChild(h('div', 'muted', '暂无处分与审查记录。干干净净，不代表没人看着。'));
+    }
+    if (recs.length) {
+      list.appendChild(h('div', 'st-more', '—— 处分记录（终身留存）——'));
+      recs.forEach(function (p) {
+        var one = h('div', 'payrow');
+        one.appendChild(h('span', 'tag' + (p.released ? '' : ' key'), p.name));
+        one.appendChild(h('span', null, (p.y || 1) + ' 年' + (p.m || 1) + ' 月 · ' +
+          (p.released ? ('已解除（' + (p.releasedY || p.endY || '') + ' 年）') : '处分期内') +
+          (p.note ? ' · ' + p.note : '')));
+        list.appendChild(one);
+      });
+    }
+    if (revs.length) {
+      var dv = h('div', 'ev-detail-div');
+      list.appendChild(dv);
+      list.appendChild(h('div', 'st-more', '—— 审查记录 ——'));
+      revs.forEach(function (r) {
+        var one = h('div', 'payrow');
+        one.appendChild(h('span', 'tag', r.outcome === 'none' ? '无事' : r.name));
+        one.appendChild(h('span', null, (r.y || 1) + ' 年' + (r.m || 1) + ' 月 · ' +
+          (r.kind === 'implicate' ? '被人牵连' : '上级发起') +
+          ' · 态度：' + (r.attName || '') +
+          (r.outcome === 'none' ? ' · 未发现违纪' : '')));
+        list.appendChild(one);
+      });
+    }
+    sheet('处分与审查记录', {
+      level: 'L3',
+      panes: [{ key: 'all', label: '记录', build: function (pane) { pane.appendChild(list); } }]
+    });
+  }
+
   /* 重开：清档 + 重新立名入职。桌面在底部条，移动端在「更多」页。 */
   function doReset() {
     confirmSheet('重开一局', '当前进度会丢失，确定重开？', function () {
@@ -806,6 +881,12 @@
       ST.view.events.openIncident(S);
       return;
     }
+    /* 组织审查未处置（用户 2026-11-11）：不占突发事件位，独立强制阻断。
+     * 态度四选一后结算，未处置不放行下月。 */
+    if (S.pendingReview && ST.view.events && ST.view.events.openReview) {
+      ST.view.events.openReview(S, function () { render(); });
+      return;
+    }
     /* 2.3 + 3.5.1：3 件既是上限也是下限，没办满不能进下个月 */
     var left = ST.view.events ? ST.view.events.slotsLeft(S) : 0;
     var req = ST.view.events && ST.view.events.requiredLeft ? ST.view.events.requiredLeft(S) : 0;
@@ -832,6 +913,11 @@
           render();
           if (pendNow && S.pendingOffer && !S.over) openOffer();
         });
+      }, 400);
+    } else if (S.pendingReview && !S.over && ST.view.events.openReview) {
+      /* 审查弹窗（2026-11-11）：不占突发位，进月后延迟拉起 */
+      setTimeout(function () {
+        ST.view.events.openReview(S, function () { render(); });
       }, 400);
     } else if (pendNow) {
       setTimeout(openOffer, 300);
@@ -4003,6 +4089,9 @@
 
   /* ---------------- 挂载 ---------------- */
   V.app = {
+    /* 结局评语弹窗的「再来一局」走重开接口（用户 2026-11-11）：
+     * 弹确认（进度丢失提示）→ 落新档重开，与底栏「重开」同一入口。 */
+    doReset: function () { doReset(); },
     mount: function (el) {
       root = el;
       var qs = new URLSearchParams(location.search);

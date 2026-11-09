@@ -63,7 +63,17 @@
     pushStep: 2.0,
 
     /* 风险越过这条线，立案定档上浮一档（同样的线索，风险高的人叫「顶风违纪」） */
-    bandAt: 55
+    bandAt: 55,
+
+    /* 职级审查阈值（用户 2026-11-11）：廉洁风险值（attrs.risk）到达**对应职级**
+     * 的阈值后，触发审查的概率大幅提升（reviewHighP）。
+     * 口径：职级越高盯得越紧——科员的事没人盯，厅长的一举一动都有人看。
+     * 按 s.lv（0 科员 → 8 越高）取档，越界夹取末位。 */
+    reviewAt: [72, 68, 64, 60, 57, 54, 51, 48, 46],
+    /* 达线后的月度触发概率（「大幅提升」：平时 0，达线 30%） */
+    reviewHighP: 0.30,
+    /* 每半年至少触发一次审查（保底节奏，不占用突发事件） */
+    reviewFloorMonths: 6
   };
 
   /* ---------------- ② 来源加成：同样的档位，办不同来源的事代价不同 ---------------- */
@@ -268,6 +278,16 @@
     if (!(C.driftPull > 0 && C.driftPull < 0.20)) e.push('risk.driftPull 应在 (0,0.20)');
     if (!(C.pushCoef > 0)) e.push('risk.pushCoef 应为正 —— 风险要能传导成审查压力');
     if (!(C.bandAt > 30 && C.bandAt < 80)) e.push('risk.bandAt 应在 (30,80)');
+    /* 职级审查阈值（2026-11-11）：递减 + 保底节奏合理 */
+    if (!(C.reviewAt && C.reviewAt.length >= 5 && C.reviewAt[0] > C.reviewAt[C.reviewAt.length - 1])) {
+      e.push('risk.reviewAt 应按职级递减 —— 职级越高盯得越紧');
+    }
+    if (!(C.reviewHighP > 0.1 && C.reviewHighP <= 0.5)) {
+      e.push('risk.reviewHighP 应在 (0.1,0.5] —— 达线后是「大幅提升」，不是必然');
+    }
+    if (!(C.reviewFloorMonths >= 3 && C.reviewFloorMonths <= 12)) {
+      e.push('risk.reviewFloorMonths 应在 3~12 —— 半年保底审查');
+    }
     /* 人脉满格时的风险基线：不能高到「一定出事」，也不能低到「人脉没有代价」 */
     var topAtFullNet = C.netBase + (100 - C.netFrom) * C.netDrag;
     if (!(topAtFullNet >= 45 && topAtFullNet <= 75)) {

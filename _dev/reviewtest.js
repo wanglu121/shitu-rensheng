@@ -1,0 +1,120 @@
+/* 审查→处分联动机制断言（用户 2026-11-11）
+ * 用法：node _dev/reviewtest.js
+ *   职级审查阈值 / 半年保底触发 / 审查不占突发位 /
+ *   四档态度影响定档（拒不交代+1 / 推卸责任+1 / 部分交代0 / 全部交代-1）/
+ *   无事路径 / 处分后廉洁风险大幅回落 / 审查与处分记录
+ */
+global.window = global;
+var ST = require('./_loadall.js')();
+var pass = 0, fail = 0;
+function ok(cond, name, extra) {
+  if (cond) { pass++; console.log('  PASS ' + name); }
+  else { fail++; console.log('  FAIL ' + name + (extra ? ' —— ' + extra : '')); }
+}
+var PUN = ST.svc.punish, RK = ST.cfg.effect.risk;
+
+/* ---------- 1. 职级审查阈值 ---------- */
+console.log('\n[1] 职级审查阈值');
+ok(PUN.reviewAtOf({ lv: 0 }) === RK.reviewAt[0], 'lv0 取阈值首档', PUN.reviewAtOf({ lv: 0 }));
+ok(PUN.reviewAtOf({ lv: 0 }) > PUN.reviewAtOf({ lv: 5 }), '职级越高阈值越低（盯得越紧）');
+ok(PUN.reviewAtOf({ lv: 99 }) === RK.reviewAt[RK.reviewAt.length - 1], '越界夹取末位');
+ok(RK.reviewFloorMonths === 6, '半年保底');
+
+/* ---------- 2. 触发：半年保底 / 达线概率 / 开局不触发 ---------- */
+console.log('\n[2] 触发节奏');
+var s2 = ST.rt.engine.newRun(1, {});
+ok(!s2.pendingReview, '开局首月不触发审查');
+/* 半年保底：把上次审查拨到 7 个月前，推进一个月必须触发 */
+s2._lastReviewAt = { y: s2.date.y - 1, m: s2.date.m + 7 };
+s2.monthEvents = null;
+ST.rt.engine.nextMonth(s2);
+ok(!!s2.pendingReview, '距上次审查满半年 → 保底触发', JSON.stringify(s2.pendingReview));
+/* 达线概率：risk 拉满，同一局连续 12 个月每月判定一次
+ * （'review' 流在同一 s 上逐月推进，骰值独立），统计触发次数 */
+var fired = 0;
+var s12 = ST.rt.engine.newRun(1, {});
+for (var i = 0; i < 12; i++) {
+  s12.attrs.risk = 95;                      /* lv0 阈值 72，远超 */
+  s12._lastReviewAt = { y: s12.date.y, m: s12.date.m };   /* 上月刚审过，只看达线概率 */
+  s12.monthEvents = null;
+  ST.rt.engine.nextMonth(s12);
+  if (s12.pendingReview) fired++;
+  s12.pendingReview = null;                 /* 模拟玩家已处置，下月继续判定 */
+}
+ok(fired >= 2, '风险达职级阈值 → 高概率触发（12 个月中 ' + fired + ' 次达线触发）');
+/* 处分期内不触发 */
+var s3 = ST.rt.engine.newRun(1, {});
+s3.punish = [{ key: 'warn', name: '警告', i: 0, y: s3.date.y, m: 1, periodYears: 1, endY: s3.date.y + 1, released: false }];
+s3._lastReviewAt = { y: s3.date.y - 2, m: 1 };
+s3.monthEvents = null;
+ST.rt.engine.nextMonth(s3);
+ok(!s3.pendingReview, '处分期内不叠加审查');
+
+/* ---------- 3. 态度影响定档 ---------- */
+console.log('\n[3] 四档态度影响处分结果');
+/* 底数：reviewRisk=78（band1 一般）、主导性质 duty、廉洁风险值低于 bandAt 不干扰 */
+function reviewWith(att, rr) {
+  var s = ST.rt.engine.newRun(1, {});
+  s.post.kind = 'staff';                        /* 非领导职务，不上浮 */
+  s.attrs.risk = 40;
+  ST.svc.punish.tagRisk(s, rr, 'duty');          /* 累线索 */
+  s.pendingReview = { y: s.date.y, m: s.date.m, kind: 'evidence' };
+  return PUN.resolveReview(s, att);
+}
+var rFull = reviewWith('full', 78);
+var rPartial = reviewWith('partial', 78);
+var rShift = reviewWith('shift', 78);
+var rRefuse = reviewWith('refuse', 78);
+ok(rFull.outcome !== 'expel' && rankIdx(rFull.outcome) <= rankIdx(rPartial.outcome),
+  '全部交代不重于部分交代', rFull.outcome + ' vs ' + rPartial.outcome);
+ok(rankIdx(rFull.outcome) < rankIdx(rShift.outcome) || rFull.outcome === 'none',
+  '全部交代轻于推卸责任', rFull.outcome + ' vs ' + rShift.outcome);
+ok(rankIdx(rRefuse.outcome) >= rankIdx(rPartial.outcome),
+  '拒不交代不轻于部分交代（对抗组织审查）', rRefuse.outcome + ' vs ' + rPartial.outcome);
+ok(rPartial.outcome === 'demerit', '部分交代 + band1 → 记过（基线不偏移）', rPartial.outcome);
+function rankIdx(key) {
+  return { none: -1, warn: 0, demerit: 1, major: 2, dismiss: 3, expel: 4 }[key] || 0;
+}
+
+/* ---------- 4. 无事路径与记录 ---------- */
+console.log('\n[4] 无事路径与审查记录');
+var r4 = reviewWith('partial', 30);
+ok(r4.outcome === 'none', '线索不足（30<60）→ 无事', r4.outcome);
+ok(r4.note && r4.note.length > 0, '无事也有结论文本');
+var s4 = ST.rt.engine.newRun(1, {});
+s4.attrs.risk = 40;
+ST.svc.punish.tagRisk(s4, 30, 'duty');
+s4.pendingReview = { y: s4.date.y, m: s4.date.m, kind: 'implicate', relName: '周某某' };
+var r4b = PUN.resolveReview(s4, 'full');
+ok(s4.reviewLog && s4.reviewLog.length === 1 && s4.reviewLog[0].kind === 'implicate',
+  '审查记录入 reviewLog（含来源）');
+ok(s4.docs && s4.docs.some(function (d) { return d.kind === '审查'; }),
+  '审查进履历档案（docs.kind=审查）');
+ok(s4.pendingReview === null && s4._lastReviewAt, '处置后阻断解除、保底计时刷新');
+
+/* ---------- 5. 处分后廉洁风险大幅回落 ---------- */
+console.log('\n[5] 处分后风险清账');
+var s5 = ST.rt.engine.newRun(1, {});
+s5.post.kind = 'staff';
+s5.attrs.risk = 50;                              /* 低于 bandAt=55，不触发顶风上浮 */
+ST.svc.punish.tagRisk(s5, 78, 'duty');
+s5.pendingReview = { y: s5.date.y, m: s5.date.m, kind: 'evidence' };
+var before = s5.attrs.risk;
+var r5 = PUN.resolveReview(s5, 'partial');
+ok(r5.outcome === 'demerit', '基线：部分交代 band1 → 记过', r5.outcome);
+ok(s5.reviewRisk === 0, '审查带走线索：审查风险清零', s5.reviewRisk);
+ok(s5.attrs.risk <= Math.round(before * 0.55 * 10) / 10 + 0.01 && s5.attrs.risk < before,
+  '处分下达后廉洁风险大幅回落（×0.55）', before + ' → ' + s5.attrs.risk);
+ok(s5.punish && s5.punish.length === 1 && s5.punish[0].fromReview === true,
+  '处分记录 fromReview 留痕');
+ok(ST.svc.punish.records(s5).length === 1, '处分记录永久留存可查');
+
+/* ---------- 6. 轻情节 + 全部交代 → 无事（坦白从宽） ---------- */
+console.log('\n[6] 坦白从宽');
+var r6 = reviewWith('full', 82);                 /* band1 一般，full → band0 → 警告 */
+ok(r6.outcome === 'warn', '一般情节 + 全部交代 → 降为警告', r6.outcome);
+var r6b = reviewWith('refuse', 82);
+ok(r6b.outcome === 'major', '同样情节拒不交代 → 记大过（态度就是代价）', r6b.outcome);
+
+console.log('\n==== ' + pass + ' PASS / ' + fail + ' FAIL ====');
+process.exit(fail ? 1 : 0);

@@ -427,6 +427,9 @@
   };
 
   function openDetail(s, ev, onChanged) {
+    /* 局终拦截（用户 2026-11-11）：结束后点击任何事件一律弹结局评语，
+     * 不再进处置弹窗——可关闭、可再来一局（走重开接口）。 */
+    if (s && s.over) { openEndingSheet(s); return; }
     var src = srcMeta(ev.source);
 
     /* 段一「事务描述」：来源 / 急件 / 联动 / 协办 / 正文 / 项目进度，一屏一段 */
@@ -663,6 +666,133 @@
       } }
     ]);
   };
+
+  /* ---------------- 审查流程（用户 2026-11-11）----------------
+   * 审查不占用突发事件位（s.pendingReview 独立阻断），同样强制处置：
+   * 段一「审查来文」（被人牵连 / 上级凭证据发起两种表述），
+   * 段二「态度选择」四档（拒不交代 / 推卸责任 / 部分交代 / 全部交代），
+   * 选择后即结算——态度影响定档，结果当场可见。 */
+  EV.reviewPending = function (s) { return !!(s && s.pendingReview); };
+
+  EV.openReview = function (s, onChanged) {
+    if (!s || !s.pendingReview) return;
+    var rk = s.pendingReview;
+    var done = false;
+
+    function buildNotice(pane) {
+      var hd = h('div', 'inc-hd');
+      hd.appendChild(h('span', 'evc-src src-derive', '组织审查'));
+      hd.appendChild(h('span', 'inc-urg', rk.kind === 'implicate' ? '被牵连' : '凭证据'));
+      pane.appendChild(hd);
+      var txt = (rk.kind === 'implicate')
+        ? ('组织谈话。与你共事的' + (rk.relName || '一名干部') + '出了事，案子里有你的名字——有人交代了与你共事期间的往来，组织要求你就有关情况作出说明。')
+        : ('组织根据工作中掌握的证据，对你启动审查。有关事项需要你本人说明，态度会影响认定的性质。');
+      pane.appendChild(h('div', 'inc-body', txt));
+    }
+
+    function buildAct(pane) {
+      var opts = h('div', 'ev-detail-opts');
+      var atts = [
+        { key: 'refuse', k: 'A', t: '拒不交代——一问三不知，什么都不知道' },
+        { key: 'shift', k: 'B', t: '推卸责任——事情是别人定的，我只是照办' },
+        { key: 'partial', k: 'C', t: '部分交代——说一些小问题，大节保住' },
+        { key: 'full', k: 'D', t: '全部交代——有一说一，把问题讲透' }
+      ];
+      atts.forEach(function (a) {
+        var b = h('button', 'opt-btn');
+        b.appendChild(h('span', 'k', a.k));
+        b.appendChild(h('span', 't', a.t));
+        b.addEventListener('click', function () {
+          if (done) return;
+          done = true;
+          var out = ST.svc.punish.resolveReview(s, a.key);
+          closeSheet();
+          pushLogStub(s, out);
+          openResult(out);
+          if (onChanged) onChanged();
+        });
+        opts.appendChild(b);
+      });
+      pane.appendChild(opts);
+    }
+
+    function openResult(out) {
+      openSheet({
+        level: 'L4',
+        title: out.outcome === 'none' ? '审查结论：未发现违纪' : ('审查结论：' + out.name),
+        foot: function (foot) {
+          foot.appendChild(h('span', 'muted', out.outcome === 'none'
+            ? '审查通过。线索将随时间淡去，但记录已入档。'
+            : '处分决定已下达并入档；廉洁风险随之大幅回落。'));
+        }
+      }, [
+        { key: 'all', tab: '', build: function (pane) {
+          pane.appendChild(h('div', 'inc-body',
+            out.outcome === 'none'
+              ? '经审查，' + out.note + '。组织与你作了提醒谈话，此事到此为止——但审过一次的档案，永远在。'
+              : ('给予你' + out.name + '处分。' + out.note + '。处分期内不得晋升、不得评优；相关记录可在「处分记录」中查看。')));
+          if (s.over) {
+            pane.appendChild(h('div', 'ev-detail-div'));
+            pane.appendChild(h('div', 'inc-body', '本局结束：' + (s.over.ending ? s.over.ending.name : '职务终止')));
+          }
+        } }
+      ]);
+    }
+
+    /* 处分/日志的落地由调用方刷新渲染；这里只负责把日志推进主屏流 */
+    function pushLogStub(s2, out) {
+      if (ST.view && ST.view.app && ST.view.app.pushLog) {
+        ST.view.app.pushLog(out.outcome === 'none'
+          ? ('审查结束：' + out.note)
+          : ('审查结束：受到' + out.name + '处分'));
+      }
+    }
+
+    openSheet({
+      level: 'L4',
+      title: '组织审查',
+      foot: function (foot) {
+        foot.appendChild(h('span', 'muted', '审查须先处置：作出说明前本月无法继续；态度会影响认定的性质与处分档位'));
+      }
+    }, [
+      { key: 'all', tab: '', build: function (pane) {
+        buildNotice(pane);
+        var div = h('div', 'ev-detail-div');
+        pane.appendChild(div);
+        buildAct(pane);
+      } }
+    ]);
+  };
+
+  /* ---------------- 结局评语弹窗（用户 2026-11-11）----------------
+   * 局终后点击任何事件不再进处置：一律弹结局评语——评语 + 「再来一局」
+   * （调重开接口，与底栏重开同入口）+ 可直接关闭；档案随本局保留，
+   * 开新局后即新档案。 */
+  function openEndingSheet(s) {
+    var e = s.over && s.over.ending;
+    openSheet({
+      level: 'L4',
+      title: '本局结束：' + (e ? e.name : '职务终止'),
+      foot: function (foot) {
+        foot.appendChild(h('span', 'muted', '本局已结束。处分与审查记录可在结局卡片中查看；开新局后即是新档案。'));
+      }
+    }, [
+      { key: 'all', tab: '', build: function (pane) {
+        pane.appendChild(h('div', 'inc-body', (e && e.phrase) ? e.phrase : '到点下车。'));
+        pane.appendChild(h('div', 'ev-detail-div'));
+        var row = h('div', 'ev-detail-opts');
+        var again = h('button', 'opt-btn');
+        again.appendChild(h('span', 'k', '↻'));
+        again.appendChild(h('span', 't', '再来一局——重新立名入职，开启新档案'));
+        again.addEventListener('click', function () {
+          closeSheet();
+          if (ST.view.app && ST.view.app.doReset) ST.view.app.doReset();
+        });
+        row.appendChild(again);
+        pane.appendChild(row);
+      } }
+    ]);
+  }
 
   /* ---------------- 验收辅助（?done=N / ?ev=id） ---------------- */
   EV.autoDone = function (s, n) {

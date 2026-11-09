@@ -222,6 +222,28 @@
       }
     }
 
+    /* 审查触发（用户 2026-11-11）：每半年至少一次（保底）+ 廉洁风险达职级阈值
+     * 后概率大幅提升。审查不占用突发事件位（s.pendingReview 独立阻断，
+     * 由 step() 拦截弹出）。处分期内不叠加（与 fromReview 同口径）。
+     * 开局不触发：第一次保底审查在开局满半年后。 */
+    var RKv = ST.cfg.effect && ST.cfg.effect.risk;
+    if (ST.svc.punish && RKv && !s.over && !s.pendingReview && !ST.svc.punish.active(s).length) {
+      var lastRev = s._lastReviewAt;
+      if (!lastRev) { s._lastReviewAt = { y: s.date.y, m: s.date.m }; lastRev = s._lastReviewAt; }
+      var sinceRev = (s.date.y * 12 + s.date.m) - (lastRev.y * 12 + lastRev.m);
+      var fireRev = sinceRev >= (RKv.reviewFloorMonths || 6);
+      if (!fireRev && typeof s.attrs.risk === 'number' &&
+          s.attrs.risk >= ST.svc.punish.reviewAtOf(s)) {
+        fireRev = ST.svc.rng.stream(s, 'review').next() < (RKv.reviewHighP || 0.3);
+      }
+      if (fireRev) {
+        s.pendingReview = ST.svc.punish.makeReview(s);
+        log.push(s.pendingReview.kind === 'implicate'
+          ? ('组织上的谈话来了——' + (s.pendingReview.relName || '关系人') + '案与你有关，要求说明情况')
+          : '组织根据有关证据，对你启动审查');
+      }
+    }
+
     /* 派生面板（收入/地价/人口/举债成本）按当月 GDP 与债务率重算 */
     if (ST.svc.panel) ST.svc.panel.derive(s);
 
