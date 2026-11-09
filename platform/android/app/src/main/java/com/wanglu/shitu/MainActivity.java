@@ -36,7 +36,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        applySystemBars();
 
         web = new WebView(this);
         web.setBackgroundColor(PAPER);
@@ -79,6 +78,10 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(root);
+
+        // 必须在 setContentView 之后：此前 decor view 尚未建立，
+        // Window.getInsetsController() 在 API 37 上会返回 null 并抛 NPE（真机闪退根因）。
+        applySystemBars();
 
         web.loadUrl("file:///android_asset/index.html");
     }
