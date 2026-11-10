@@ -904,6 +904,40 @@ html, body {
   .tenure { margin-top: 9px; }
   .tenure-labels { font-size: 11px; }
 
+  /* 2026-11-11 修复（用户实测截图）：窄屏 .blk 是 #app 的 flex 子项，
+   * 内容超高时 flex 按比例压缩卡片，overflow:hidden 把 hero 的职务/岗位
+   * 行裁掉一半（安卓「个人信息」挤压）。卡片必须保持自然高度，内容由
+   * #app 统一纵向滚动承载（用户要的是不滚页面，但内容完整优先）。 */
+  #app > .blk { flex: 0 0 auto; }
+
+  /* hero 再压缩：姓名/徽章/职务/岗位/任期一屏看全，字号间距再收一档 */
+  .hero { padding: 11px 13px 10px; margin-bottom: 10px; }
+  .hero-top { gap: 6px; }
+  .hero-name { font-size: 21px; }
+  .badge.rank { font-size: 10.5px; padding: 3px 7px; }
+  .hero-post { margin-top: 3px; font-size: 12.5px; line-height: 1.45; }
+  .hero-ttl { display: block; font-size: 13.5px; }
+  .hero-ttl b { font-size: 15px; }
+  .hero-post2 { font-size: 11.5px; margin-top: 1px; line-height: 1.4; }
+  .tenure { margin-top: 7px; }
+  .tenure-labels { font-size: 10.5px; margin-bottom: 4px; }
+  .progress { height: 7px; }
+
+  /* 风土行（从 hero 迁入本卡）：折叠态也露全文，与地方条同区展示 */
+  .flavor-row {
+    display: flex; align-items: flex-start; gap: 7px;
+    margin: 0 0 8px; padding: 8px 10px;
+    border-radius: var(--r-sm);
+    background: #FBF8EE; border: 1px solid #EFE6CE;
+  }
+  .flavor-tag {
+    flex: 0 0 auto; margin-top: 1px;
+    font-size: 10.5px; line-height: 1.5; padding: 0 7px;
+    border-radius: 999px; border: 1px solid #E3D2A2;
+    color: #7A5A10; background: var(--gold-soft); font-weight: 600;
+  }
+  .flavor-txt { font-size: 12px; line-height: 1.6; color: var(--ink-2); }
+
   /* 事件卡：一行两个、三行放完（用户 2026-11-09 要回原来的栅格，
    * 长条形一屏一条不好扫）。窄屏两列各约 160px，标题 12.5px 一行约 12 字，
    * 摘要截两行，细节点开看全屏。 */

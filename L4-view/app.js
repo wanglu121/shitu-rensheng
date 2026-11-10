@@ -141,17 +141,9 @@
       var post2 = h('div', 'hero-post2');
       post2.textContent = '岗位　' + placePath + (chief || !orgPath ? '' : '　' + orgPath);
       post.appendChild(post2);
-      /* 地方风土（用户 m18907 / m19666）：经济与地域特色一句话，主页也要看得到。
-       * 中央岗位不写风土（用户 m20325）→ placeFlavor 返回空串，这里就不再挂空行。 */
-      if (pp.placeFlavor) {
-        var flTxt = pp.placeFlavor(S);
-        if (flTxt) {
-          var foli = h('div', 'hero-post2 muted');
-          foli.style.cssText = 'font-size:11.5px;color:var(--ink-3);margin-top:2px;';
-          foli.textContent = '风土　' + flTxt;
-          post.appendChild(foli);
-        }
-      }
+      /* 地方风土 2026-11-11 起从 hero 移除（用户要求）：hero 只留
+       * 姓名 / 徽章 / 职务 / 岗位 / 在职任期；风土全文移到「地方 & 部门 &
+       * 项目」模块与地方一起展示（见 localDeptCard）。中央岗位本就不写风土。 */
     } else {
       post.textContent = '';
       post.appendChild(h('b', null, S.post.title));
@@ -159,9 +151,8 @@
     }
     card.appendChild(post);
 
-    var meta = h('div', 'hero-post muted');
-    meta.textContent = S.age + ' 岁 · ' + E.monthLabel(S);
-    card.appendChild(meta);
+    /* 年龄/年月行 2026-11-11 起不再进 hero（用户要求 hero 只留
+     * 姓名/徽章/职务/岗位/在职任期）；年龄仍在档案卡与属性面板可查。 */
 
     var tenure = h('div', 'tenure');
     var labels = h('div', 'tenure-labels');
@@ -3532,10 +3523,19 @@
     var projects = S.projects || [];
     var PJ = ST.svc.project;
 
+    /* —— 风土行（2026-11-11 从 hero 迁来，用户要求与地方一起展示）：
+     *   折叠态也直接露全文，不再截断；中央岗位 placeFlavor 为空则不挂行。—— */
+    if (flavor) {
+      var foli2 = h('div', 'flavor-row');
+      foli2.appendChild(h('span', 'flavor-tag', '风土'));
+      foli2.appendChild(h('span', 'flavor-txt', flavor));
+      card.appendChild(foli2);
+    }
+
     /* —— 地方条：展开 GDP / 财政收入 / 人口 / 宜居程度 —— */
     card.appendChild(stripRow(
       '地方' + (place ? ' · ' + place : ''),
-      unlocked ? (truncTxt(flavor, 14) || '展开 ›') : '副科级解锁',
+      unlocked ? '展开 ›' : '副科级解锁',
       unlocked,
       function (pane) {
         var g = (S.panels && typeof S.panels.gdp === 'number') ? Math.round(S.panels.gdp) : null;
