@@ -3318,7 +3318,7 @@
     grid.appendChild(assetBox('现金', fmtMoney(d.cash || 0), openCashModal));
     grid.appendChild(assetBox('福利金',
       '公积金 ' + fmtMoney(a.providentFund || 0) + ' · 年金 ' + fmtMoney(a.annuity || 0),
-      openCashModal));
+      openWelfareModal));
     grid.appendChild(assetBox('固定资产',
       (d.house ? d.house.name : '无房') + ' · ' + (d.car ? d.car.name : '无车'),
       openFixedAssetModal));
@@ -3327,6 +3327,43 @@
       openStockDebtModal));
     card.appendChild(grid);
     return card;
+  }
+
+  /* 福利金弹窗（用户 2026-11-11）：标题「福利金」下两行（公积金 / 年金当前余额），
+   * 其后两个框——框一「累计公积金 + 月公积金」，框二「累计年金 + 月年金」。
+   * 月入账口径与 salary.js payMonth 一致：公积金 = 月薪×12%，年金 = 月薪×4%。 */
+  function openWelfareModal() {
+    var sh = sheet('福利金');
+    var A = ST.svc.asset;
+    var a = A ? A.init(S) : {};
+    var mIncome = (ST.svc.salary && ST.svc.salary.monthly) ? ST.svc.salary.monthly(S) : 0;
+    var mFund = Math.round(mIncome * 0.12);
+    var mAnnuity = Math.round(mIncome * 0.04);
+    /* 标题下两行：公积金 / 年金当前余额 */
+    sh.body.appendChild(kv('公积金', fmtMoney(a.providentFund || 0)));
+    sh.body.appendChild(kv('年金', fmtMoney(a.annuity || 0)));
+    /* 框一：公积金（累计 + 月入账） */
+    var sec1 = h('div', 'sec-t', '公积金');
+    sec1.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
+    sh.body.appendChild(sec1);
+    var box1 = h('div', 'card');
+    box1.style.cssText = 'margin:0;padding:4px 12px;';
+    box1.appendChild(kv('累计公积金', fmtMoney(a.providentFund || 0)));
+    box1.appendChild(kv('月公积金', fmtMoney(mFund)));
+    sh.body.appendChild(box1);
+    /* 框二：年金（累计 + 月入账） */
+    var sec2 = h('div', 'sec-t', '年金');
+    sec2.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
+    sh.body.appendChild(sec2);
+    var box2 = h('div', 'card');
+    box2.style.cssText = 'margin:0;padding:4px 12px;';
+    box2.appendChild(kv('累计年金', fmtMoney(a.annuity || 0)));
+    box2.appendChild(kv('月年金', fmtMoney(mAnnuity)));
+    sh.body.appendChild(box2);
+    var note = muted('公积金与年金随每月发薪自动入账（12% / 4%）；买房可优先提取公积金，退休后年金按月发放。');
+    note.style.cssText = 'font-size:11.5px;margin-top:10px;';
+    sh.body.appendChild(note);
+    return sh;
   }
 
   /* 现金弹窗：顶栏总现金 → 月薪框（逐项）→ 支出框（逐项），分区不混排 */
