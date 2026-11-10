@@ -24,4 +24,20 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
+
+  <!--
+    WebView2 原生加载器必须随 exe 扁平发布，否则运行时报
+    "Unable to load DLL 'WebView2Loader.dll' (0x8007007E)"。
+    NuGet 还原到 runtimes\win-x64\native\，但 framework-dependent 部署下
+    WebView2 托管程序集用 LoadLibrary("WebView2Loader.dll") 只搜应用目录，
+    不会自动下钻 runtimes 子目录。故此处显式拷平。系统 Edge WebView2
+    *浏览器运行时* 仍走系统安装（README 约定的"不打包运行时"指这个，不含加载器）。
+  -->
+  <Target Name="CopyWebView2Loader" AfterTargets="Build">
+    <Copy
+      Condition="Exists('$(OutDir)runtimes\win-x64\native\WebView2Loader.dll')"
+      SourceFiles="$(OutDir)runtimes\win-x64\native\WebView2Loader.dll"
+      DestinationFiles="$(OutDir)WebView2Loader.dll"
+      SkipUnchangedFiles="true" />
+  </Target>
 </Project>

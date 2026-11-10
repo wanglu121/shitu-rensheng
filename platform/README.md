@@ -50,8 +50,11 @@ node platform/scripts/run-tests.js
 & platform\scripts\build-windows.ps1
 ```
 
-产物：`platform/windows/bin/Release/net8.0-windows/`（含 `仕途人生.exe` 与 `assets/`）。
-依赖机器上已装 .NET 8 Desktop Runtime 与 WebView2 Runtime，不打包运行时。
+产物：`platform/windows/bin/Release/net8.0-windows/`（含 `仕途人生.exe`、`assets/` 与原生 `WebView2Loader.dll`）。
+依赖机器上已装 .NET 8 Desktop Runtime 与 Edge WebView2 浏览器运行时（系统提供）。
+**注意**：`WebView2Loader.dll` 是 WebView2 SDK 的原生加载器，已由本 csproj 的生成后事件扁平拷入输出目录，
+必须随 `仕途人生.exe` 一起发布；若遗漏，运行时会报
+`Unable to load DLL 'WebView2Loader.dll' (0x8007007E)`。打包时切勿只挑托管 DLL 而漏掉它。
 
 **Android**（Android Studio 2026.2.2.9 / SDK API 37 / build-tools 36 / JDK 来自 AS 自带 JBR）：
 
