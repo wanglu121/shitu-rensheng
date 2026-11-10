@@ -9,7 +9,7 @@
  * 故条线覆盖检查只对系统口单位做，政府业务线不在此列。 */
 var path = require('path'); var ROOT = path.resolve(__dirname, '..');
 global.window = global;
-['index', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts',
+['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts',
   'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending']
   .forEach(function (n) { require(path.join(ROOT, 'L0-config', n + '.js')); });
 ['L1-model/state.js', 'L2-services/rng.js', 'L5-content/names.js', 'L5-content/orgs.js',
@@ -52,7 +52,7 @@ Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; }).forEach
   chk(tally[k] > 0, '入职池未出现 ' + k);
   chk(tally[k] >= N * 0.008, k + ' 出现比例过低：' + tally[k] + ' / ' + N);
 });
-/* 四大口合计应当落在 60 / 20 / 8 / 12 附近（3000 样本，容差 4 个点） */
+/* 四大口合计应当落在 50 / 30 / 8 / 12 附近（目标取自 P.POOL_W，容差 4 个点） */
 var clsT = { gov: 0, party: 0, npc: 0, legal: 0 };
 Object.keys(tally).forEach(function (k) { clsT[P.poolClass(k)] += tally[k]; });
 var WANT = P.POOL_W;

@@ -182,7 +182,13 @@
       info.key = key;
       info.size = raw.length;
       info.slot = slot === 'auto' ? 'auto' : (+slot % N_SLOTS);
-      info.dateStr = (info.date.y || info.date.m) ? '第 ' + info.date.y + ' 年 ' + info.date.m + ' 月' : '—';
+      /* 存档里 date.y 是局内年序号，列表要显示真实年月（用户 2026-11-11）。
+       * baseOf(s) 让老档（无 baseYear）与新档各自按自己的起点翻译，不串味。 */
+      var CAL = ST.cfg && ST.cfg.calendar;
+      info.dateStr = (info.date && (info.date.y || info.date.m))
+        ? (CAL ? CAL.fmtObj(info.date, CAL.baseOf(s))
+               : (info.date.y + '年' + info.date.m + '月'))
+        : '—';
       info.ageStr = (info.age || 0) + '岁';
       return info;
     },

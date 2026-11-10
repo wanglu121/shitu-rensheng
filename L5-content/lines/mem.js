@@ -27,7 +27,7 @@
 
     /* --- C1 动议酝酿（科员：汛前排查）--- */
     {
-      id: 'mem.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
+      id: 'mem.C1.a', affair: 'clerical', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
       source: 'bureau', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '汛前排查表发下去，报上来的都是正常',
@@ -43,7 +43,7 @@
 
     /* --- C4 审批执行（科员：值班接险情）--- */
     {
-      id: 'mem.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'agri_water',
+      id: 'mem.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'agri_water',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '村里来人报险，说堤脚在冒水',
@@ -59,7 +59,7 @@
 
     /* --- C5 要素与资金配置（科员：物资调拨）--- */
     {
-      id: 'mem.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'mem.C5.a', affair: 'executive', phase: 5, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '几个乡镇同时来要抽水泵，库里不够分',
@@ -75,7 +75,7 @@
 
     /* --- D1 动议酝酿（分管副职：演练方案）--- */
     {
-      id: 'mem.D1.a', phase: 1, roles: ['D'], size: 1.5, cluster: 'office_affairs',
+      id: 'mem.D1.a', affair: 'supervisory', phase: 1, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '演练方案又要演一遍，这回要不要动真格',
@@ -91,7 +91,7 @@
 
     /* --- D4 审批执行（分管副职：安全执法停产）--- */
     {
-      id: 'mem.D4.a', phase: 4, roles: ['D'], size: 1.5, cluster: 'urban',
+      id: 'mem.D4.a', affair: 'executive', phase: 4, roles: ['D'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 1, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '查出重大隐患，企业说订单压着停不起',
@@ -107,7 +107,7 @@
 
     /* --- M3 决策拍板（正职：汛期泄洪）--- */
     {
-      id: 'mem.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'agri_water',
+      id: 'mem.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 2.0, cluster: 'agri_water',
       source: 'own', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '水库超了汛限，泄不泄洪会上定不下来',
@@ -123,7 +123,7 @@
 
     /* --- M6 监督问责（正职：事故调查定责）--- */
     {
-      id: 'mem.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'mem.M6.a', affair: 'service', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一起事故调查完结，责任划到谁头上',
@@ -139,7 +139,7 @@
 
     /* --- E7 结果回写（常务副职：年报数据）--- */
     {
-      id: 'mem.E7.a', phase: 7, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'mem.E7.a', affair: 'service', phase: 7, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '事故统计年报要报，几个数对不上',

@@ -146,9 +146,16 @@
     return s.panels;
   };
 
-  /* ---------------- 时间标签 ---------------- */
-  E.monthLabel = function (s) { return '第 ' + s.date.y + ' 年 ' + s.date.m + ' 月'; };
-  E.yearLabel = function (s) { return '第 ' + s.date.y + ' 年'; };
+  /* ---------------- 时间标签（真实年月，用户 2026-11-11）----------------
+   * 只改显示口径；任期仍走下面的 stats.months 月轴，与年号完全解耦。 */
+  E.monthLabel = function (s) {
+    var C = cfg().calendar;
+    return C ? C.monthLabel(s) : (s.date.y + '年' + s.date.m + '月');
+  };
+  E.yearLabel = function (s) {
+    var C = cfg().calendar;
+    return C ? C.yearLabel(s) : (s.date.y + '年');
+  };
 
   /* 动态计算年限：废弃 lvYears/postYears 计数器，改用总月数差值 (m01670) */
   E.getTenure = function (s, type) {
@@ -284,19 +291,11 @@
         if (rstep > 0) s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + Math.round(rstep * 10) / 10);
       }
     }
-    /* 健康（2026-11-08 补）：原来只有耗损、没有任何恢复，于是三十年内
-     * 必然掉到保护线 10 —— 四条路线的终局健康一模一样，健康成了死指标。
-     * 口径：每月回补缺口的 2%（年轻时恢复快，五十岁后明显变慢），
-     * 与事件耗损形成稳态；长期「较真 + 硬扛」的人会停在 55 上下，
-     * 「按惯例办」的人停在 90 上下 —— 这是又一条要选的路，不是罚站。 */
-    if (s.attrs && typeof s.attrs.health === 'number') {
-      var hgap = 100 - s.attrs.health;
-      if (hgap > 0) {
-        var ageNow = s.age || 30;
-        var rec = hgap * (ageNow < 45 ? 0.030 : (ageNow < 55 ? 0.020 : 0.012));
-        s.attrs.health = Math.round(Math.min(100, s.attrs.health + rec) * 10) / 10;
-      }
-    }
+    /* 健康恢复不走引擎自动回血：3.1.1 明确定义「健康只减不增」，耗损来自事件
+     * （具体数值），恢复来自玩家主动走 L2-services/rest.js（去运动 +3 / 修养 +8 /
+     * 疗养 +20 / 请假一周 +15，全是具体数，见 econ.js healthRecover）。引擎若在这里
+     * 白送回血，会把「主动休整换健康」的张力抹掉，也和 rest.js 重复。
+     * 2026-11-11 修正：此前误加的「缺口×比例」/「基线+比例」恢复块已移除。 */
 
     /* 每月发薪（4.3）*/
     if (ST.svc.salary && !s.over) ST.svc.salary.payMonth(s);
@@ -511,13 +510,14 @@
       ST.svc.punish.releaseDue(s).forEach(function (p) {
         log.push('处分期满解除：' + p.name + '（记录留存）');
       });
-      /* ② 审查风险触发处分（5.5 定档算式：立案掷骰证据坐实 + 确定性定档）
-       * 关联关键人物：落马支线牵连（m17593） */
-      var pr0 = ST.svc.punish.fromReview(s);
-      if (pr0) {
-        log.push('受到处分：' + pr0.name + (pr0.demoted ? '，同时降一级' : '') +
-          (pr0.relNote ? '。' + pr0.relNote : ''));
-      }
+      /* ② 审查＝弹窗单路径（用户 2026-11-11 设计，取代旧 yearEnd 静默结算）。
+       *   触发在 nextMonth（半年保底 + 廉洁风险达职级阈值概率提升），
+       *   s.pendingReview 由 step() 拦截弹出、view-events 调 resolveReview 结算，
+       *   含四档态度与六档结果。此处不再静默调用 fromReview —— 否则同一审查
+       *   事件会在 yearEnd 先静默加一份、玩家弹窗处置时再加第二份（双轨重复施加）。
+       *   旧 PUN.fromReview 函数保留为公共 API（测试/兜底可用），但不再接入主流程。
+       *   审查若导致撤职/开除，s.over 在 resolveReview→PUN.add 时即落定，
+       *   下一次 nextMonth 顶部 `if (s.over) return` 会拦截，无需在此提前 return。 */
       if (s.over) { ST.svc.perf.resetYear(s); return { perf: null, promote: null, promoted: false, log: log }; }
     }
 

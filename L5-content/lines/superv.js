@@ -27,7 +27,7 @@
 
     /* --- C1 动议酝酿（科员：线索初核）--- */
     {
-      id: 'superv.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'superv.C1.a', affair: 'service', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一封举报信，只写了「某科长收钱」几个字',
@@ -43,7 +43,7 @@
 
     /* --- C4 审批执行（科员：立案与保障）--- */
     {
-      id: 'superv.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'office_affairs',
+      id: 'superv.C4.a', affair: 'supervisory', phase: 4, roles: ['C'], size: 1, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '立案手续还没批下来，谈话对象已经跑了风',
@@ -59,7 +59,7 @@
 
     /* --- C7 总结评估（科员：涉案财物）--- */
     {
-      id: 'superv.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'superv.C7.a', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '涉案财物台账和实物对不上，差了一件',
@@ -75,7 +75,7 @@
 
     /* --- D2 调研论证（分管副职：初核方案）--- */
     {
-      id: 'superv.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'office_affairs',
+      id: 'superv.D2.a', affair: 'service', phase: 2, roles: ['D'], size: 1, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '初核方案要定，先动谁、先查哪一笔',
@@ -91,7 +91,7 @@
 
     /* --- D5 监督检查（分管副职：专项监察建议）--- */
     {
-      id: 'superv.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'office_affairs',
+      id: 'superv.D5.a', affair: 'executive', phase: 5, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '专项监察发现问题，建议书要不要点名到人',
@@ -107,7 +107,7 @@
 
     /* --- M3 协调会商（正职：协作机制）--- */
     {
-      id: 'superv.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'superv.M3.a', affair: 'supervisory', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '审计移送的线索，公安说管辖不归自己',
@@ -123,7 +123,7 @@
 
     /* --- M6 处置问责（正职：说情与外泄）--- */
     {
-      id: 'superv.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'superv.M6.a', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '案情被外面知道了，说情电话一个接一个',
@@ -139,7 +139,7 @@
 
     /* --- P6 处置问责（委员会正职：政务处分审议）--- */
     {
-      id: 'superv.P6.a', phase: 6, roles: ['P'], size: 2, cluster: 'statistics',
+      id: 'superv.P6.a', affair: 'deliberative', phase: 6, roles: ['P'], size: 2, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '政务处分档次定了，会上有人主张从轻',

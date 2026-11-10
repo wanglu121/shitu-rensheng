@@ -11,7 +11,7 @@ global.window = global;
 
 function load(rel) { require(path.join(ROOT, rel)); }
 
-var cfgs = ['index', 'ranks', 'panel', 'settle', 'score', 'scale', 'salary', 'doc', 'econ',
+var cfgs = ['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'salary', 'doc', 'econ',
             'ending', 'asset', 'expense', 'slot', 'matrix', 'chain', 'posts', 'move',
             'powers', 'perf', 'deptprofiles'];
 cfgs.forEach(function (n) { load('L0-config/' + n + '.js'); });
@@ -82,8 +82,11 @@ assert(auto !== null, '1.1 auto slotInfo not null');
 assert(auto.name === s.name, '1.2 auto slotInfo name ' + auto.name);
 assert(auto.ageStr === (s.age || 0) + '岁', '1.3 ageStr ' + auto.ageStr);
 assert(auto.lvName !== null && auto.lvName !== '', '1.4 lvName ' + auto.lvName);
-assert(auto.dateStr === '第 ' + s.date.y + ' 年 ' + s.date.m + ' 月',
-       '1.5 dateStr ' + auto.dateStr);
+/* 2026-11-11：存档列表显示真实年月，不再是「第 1 年 1 月」。
+ * date.y 内部仍是局内序号，显示由 L0-config/calendar.js 统一翻译。 */
+var CAL = ST.cfg.calendar;
+assert(auto.dateStr === CAL.fmt(s), '1.5 dateStr ' + auto.dateStr);
+assert(!/^第\s*\d+\s*年/.test(auto.dateStr), '1.5b 不得再出现「第 N 年」');
 assert(auto.postTitle === s.post.title, '1.6 postTitle ' + auto.postTitle);
 assert(auto.postDept === s.post.deptName, '1.7 postDept ' + auto.postDept);
 var wantPlace = (ST.svc.postpath && ST.svc.postpath.placePath)
@@ -97,7 +100,8 @@ assert(S.slotWrite(s5, 3), '2. slotWrite(3) ok');
 var info3 = S.slotInfo(3);
 assert(info3 !== null && info3.name === s5.name, '2.1 slot3 info ok');
 assert(info3.ageStr === s5.age + '岁', '2.2 slot3 ageStr');
-assert(info3.dateStr === '第 ' + s5.date.y + ' 年 ' + s5.date.m + ' 月', '2.3 slot3 dateStr');
+assert(info3.dateStr === CAL.fmt(s5), '2.3 slot3 dateStr ' + info3.dateStr);
+assert(!/^第\s*\d+\s*年/.test(info3.dateStr), '2.3b 推进 10 个月后仍是真实年月');
 
 /* ---------------- 3. slotList 全量 ---------------- */
 var so = S.slotList();
@@ -110,8 +114,13 @@ assert(!so.legacy, '3.4 legacy false');
 var s2 = S.loadSlot(3);
 assert(s2 !== null, '4.1 loadSlot(3) ok');
 assert(s2.age === s5.age, '4.2 loaded age ' + s2.age);
-assert(s2.monthEvents === null, '4.3 monthEvents cleared');
-assert(s2.pool === null, '4.4 pool cleared');
+/* save.js 文件头 2026-11-09 修订：monthEvents / pool 一并落盘**原样回放**，
+ * 「读档后清空、由 monthly 补放」是旧口径，会导致刷新一次换一次事件。
+ * 旧断言要求 === null，属过时断言（干净基线同样失败）。 */
+assert(JSON.stringify(s2.monthEvents) === JSON.stringify(s5.monthEvents),
+       '4.3 monthEvents 原样回放');
+assert(JSON.stringify(s2.pool) === JSON.stringify(s5.pool),
+       '4.4 pool 原样回放');
 assert(!s2.evSkip || Object.keys(s2.evSkip).length === 0, '4.5 evSkip cleared');
 assert(Object.keys(ST.svc.postpath).length > 0, '4.6 postpath refresh ran');
 assert(S.AUTO in global.localStorage || true, '4.7 loadSlot 3 wrote AUTO');
@@ -170,7 +179,9 @@ assert(S.slotList().legacy === false, '8.4 legacy flag cleared');
 /* ---------------- 9. 读 slot.0 续玩 ---------------- */
 var oldSlot = S.slotRead(0);
 assert(oldSlot !== null && oldSlot.name === legacyState.name, '9.1 slot0 read ok');
-assert(oldSlot.monthEvents === null, '9.2 slot0 monthEvents cleared');
+/* legacyState 由 freshRun 构造，本身就带当月事件；迁入 slot0 后同样原样保留。 */
+assert(oldSlot.monthEvents && oldSlot.monthEvents.items,
+       '9.2 slot0 monthEvents 迁入后原样保留');
 
 /* ---------------- 10. 不同名字不串档 ---------------- */
 var a = freshRun(111);

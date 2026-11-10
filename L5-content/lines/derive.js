@@ -31,7 +31,7 @@
   C.addTemplates([
     /* ---- 科员位（C）：轮到你跑腿、写材料、被问话的那一层 ---- */
     {
-      id: 'drv.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'drv.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '舆情值班室转来一份待核材料',
@@ -45,7 +45,7 @@
       ]
     },
     {
-      id: 'drv.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'drv.C4.a', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督查组要调阅原始台账',
@@ -61,7 +61,7 @@
     /* 3.1.3 关键人物·落马关联事件（people.js 注入）：被牵连对象指名到人，
      * 三选一＝切割避嫌 / 配合交代 / 保持沉默观望 */
     {
-      id: 'drv.C5.b', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'justice',
+      id: 'drv.C5.b', affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'justice',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '你共事过的{cadre}被查了，组织上让你说几句',
@@ -74,7 +74,7 @@
       ]
     },
     {
-      id: 'drv.C5.a', phase: 5, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'drv.C5.a', affair: 'executive', phase: 5, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一封举报信转到你手上初核',
@@ -88,7 +88,7 @@
       ]
     },
     {
-      id: 'drv.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'drv.C7.a', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '通报批评的整改材料要你起草',
@@ -104,7 +104,7 @@
 
     /* ---- 科级（D）：要签字、要担责的那一层 ---- */
     {
-      id: 'drv.D1.a', phase: 1, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'drv.D1.a', affair: 'executive', phase: 1, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'bureau', urgency: 0, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '当事人越级上访，人被接回来了',
@@ -118,7 +118,7 @@
       ]
     },
     {
-      id: 'drv.D2.a', phase: 2, roles: ['D'], size: 1.0, cluster: 'culture',
+      id: 'drv.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1.0, cluster: 'culture',
       source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '记者拿着采访函找上门',
@@ -132,7 +132,7 @@
       ]
     },
     {
-      id: 'drv.D4.a', phase: 4, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'drv.D4.a', affair: 'executive', phase: 4, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '事故调查组要部门配合取证',
@@ -146,7 +146,7 @@
       ]
     },
     {
-      id: 'drv.D5.a', phase: 5, roles: ['D'], size: 1.0, cluster: 'statistics',
+      id: 'drv.D5.a', affair: 'executive', phase: 5, roles: ['D'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '暗访组已经到窗口了',
@@ -160,7 +160,7 @@
       ]
     },
     {
-      id: 'drv.D6.a', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'drv.D6.a', affair: 'executive', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '当事人申请行政复议',
@@ -176,7 +176,7 @@
 
     /* ---- 分管（E）：要统筹、要背锅的那一层 ---- */
     {
-      id: 'drv.E2.a', phase: 2, roles: ['E'], size: 1.0, cluster: 'livelihood',
+      id: 'drv.E2.a', affair: 'executive', phase: 2, roles: ['E'], size: 1.0, cluster: 'livelihood',
       source: 'bureau', urgency: 2, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '群众聚集在办公楼前要说法',
@@ -190,7 +190,7 @@
       ]
     },
     {
-      id: 'drv.E3.a', phase: 3, roles: ['E'], size: 1.5, cluster: 'agri_water',
+      id: 'drv.E3.a', affair: 'executive', phase: 3, roles: ['E'], size: 1.5, cluster: 'agri_water',
       source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级部署专项整治，你这条线是重点',
@@ -204,7 +204,7 @@
       ]
     },
     {
-      id: 'drv.E5.a', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'drv.E5.a', affair: 'executive', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '纪检部门发来函询通知',
@@ -218,7 +218,7 @@
       ]
     },
     {
-      id: 'drv.E7.a', phase: 7, roles: ['E'], size: 1.5, cluster: 'urban',
+      id: 'drv.E7.a', affair: 'executive', phase: 7, roles: ['E'], size: 1.5, cluster: 'urban',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '多部门联合调查组要你牵头协调',
@@ -234,7 +234,7 @@
 
     /* ---- 主官（M）：要拍板、要对外的那一层 ---- */
     {
-      id: 'drv.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'statistics',
+      id: 'drv.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '人大代表要就这件事提出质询',
@@ -248,7 +248,7 @@
       ]
     },
     {
-      id: 'drv.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'drv.M5.a', affair: 'executive', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级要就这件事启动问责',
@@ -262,7 +262,7 @@
       ]
     },
     {
-      id: 'drv.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'culture',
+      id: 'drv.M6.a', affair: 'executive', phase: 6, roles: ['M'], size: 1.5, cluster: 'culture',
       source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '媒体连续追问，舆情开始外溢',
@@ -278,7 +278,7 @@
 
     /* ---- 拍板（P）：要定调、要兜底的那一层 ---- */
     {
-      id: 'drv.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'justice',
+      id: 'drv.P2.a', affair: 'executive', phase: 2, roles: ['P'], size: 2.0, cluster: 'justice',
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '省级层面把这个案子列为督办件',
@@ -292,7 +292,7 @@
       ]
     },
     {
-      id: 'drv.P3.a', phase: 3, roles: ['P'], size: 2.0, cluster: 'urban',
+      id: 'drv.P3.a', affair: 'executive', phase: 3, roles: ['P'], size: 2.0, cluster: 'urban',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级约谈主要负责人',
@@ -306,7 +306,7 @@
       ]
     },
     {
-      id: 'drv.P6.a', phase: 6, roles: ['P'], size: 2.0, cluster: 'statistics',
+      id: 'drv.P6.a', affair: 'executive', phase: 6, roles: ['P'], size: 2.0, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '问责上溯，连带责任落到你这里',

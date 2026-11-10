@@ -15,7 +15,7 @@
 
     /* --- C1 动议酝酿（科员：异地备案影像退回）--- */
     {
-      id: 'medins.C1.e', line: 'medins', phase: 1, roles: ['C'], size: 0.5,
+      id: 'medins.C1.e', affair: 'clerical', line: 'medins', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'livelihood',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
@@ -32,7 +32,7 @@
 
     /* --- C4 审批执行（科员：生育津贴佐证材料）--- */
     {
-      id: 'medins.C4.f', line: 'medins', phase: 4, roles: ['C'], size: 0.5,
+      id: 'medins.C4.f', affair: 'clerical', line: 'medins', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
@@ -49,7 +49,7 @@
 
     /* --- C7 结果回写（科员：参保扩面到账数）--- */
     {
-      id: 'medins.C7.g', line: 'medins', phase: 7, roles: ['C'], size: 0.5,
+      id: 'medins.C7.g', affair: 'executive', line: 'medins', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'statistics',
       source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
@@ -66,7 +66,7 @@
 
     /* --- D2 前置把关（分管：新增定点准入口径）--- */
     {
-      id: 'medins.D2.h', line: 'medins', phase: 2, roles: ['D'], size: 1.0,
+      id: 'medins.D2.h', affair: 'clerical', line: 'medins', phase: 2, roles: ['D'], size: 1.0,
       cluster: 'supply',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
@@ -83,7 +83,7 @@
 
     /* --- D5 要素把关（分管：定点药店内外价差）--- */
     {
-      id: 'medins.D5.i', line: 'medins', phase: 5, roles: ['D'], size: 1.0,
+      id: 'medins.D5.i', affair: 'supervisory', line: 'medins', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
@@ -100,7 +100,7 @@
 
     /* --- M3 决策拍板（正职：医共体预付清算）--- */
     {
-      id: 'medins.M3.j', line: 'medins', phase: 3, roles: ['M'], size: 1.0,
+      id: 'medins.M3.j', affair: 'executive', line: 'medins', phase: 3, roles: ['M'], size: 1.0,
       cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},

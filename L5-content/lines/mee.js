@@ -24,7 +24,7 @@
 
     /* --- C1 动议酝酿（科员：清单核对）--- */
     {
-      id: 'mee.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'mee.C1.a', affair: 'clerical', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '应急响应一启动，减排清单要挨家核',
@@ -40,7 +40,7 @@
 
     /* --- C4 审批执行（科员：环评与投诉）--- */
     {
-      id: 'mee.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'mee.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '小区边上新上的项目，居民来问环评怎么过的',
@@ -56,7 +56,7 @@
 
     /* --- C7 结果回写（科员：数据与台账）--- */
     {
-      id: 'mee.C7.a', phase: 7, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'mee.C7.a', affair: 'clerical', phase: 7, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '环境质量数据要报，有一项指标卡在线上',
@@ -72,7 +72,7 @@
 
     /* --- D1 动议酝酿（分管副职：跨界流域）--- */
     {
-      id: 'mee.D1.a', phase: 1, roles: ['D'], size: 1.5, cluster: 'agri_water',
+      id: 'mee.D1.a', affair: 'clerical', phase: 1, roles: ['D'], size: 1.5, cluster: 'agri_water',
       source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上下游为一条河吵了多年，这回要坐下来',
@@ -88,7 +88,7 @@
 
     /* --- D4 审批执行（分管副职：排污整治）--- */
     {
-      id: 'mee.D4.a', phase: 4, roles: ['D'], size: 1.5, cluster: 'urban',
+      id: 'mee.D4.a', affair: 'executive', phase: 4, roles: ['D'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '整改期限到了，企业说停产就活不下去',
@@ -104,7 +104,7 @@
 
     /* --- M3 决策拍板（正职：应急期间豁免）--- */
     {
-      id: 'mee.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
+      id: 'mee.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
       source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '响应期间，纳税大户要求别停它的线',
@@ -120,7 +120,7 @@
 
     /* --- M6 监督问责（正职：督察整改问责）--- */
     {
-      id: 'mee.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'mee.M6.a', affair: 'executive', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督察反馈的一条整改，挂了两年没闭环',
@@ -136,7 +136,7 @@
 
     /* --- P2 前置把关（委员会正职：项目落地）--- */
     {
-      id: 'mee.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'urban',
+      id: 'mee.P2.a', affair: 'deliberative', phase: 2, roles: ['P'], size: 2.0, cluster: 'urban',
       source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一个化工项目要落地，会前先要你表态',

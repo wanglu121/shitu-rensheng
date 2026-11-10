@@ -13,7 +13,7 @@
 
     /* ======================= C1 动议酝酿（摸底、起草、汇总）======================= */
     {
-      id: 'dev.C1.c', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'dev.C1.c', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '明年的项目盘子要往上报，各科室凑了十七个',
@@ -27,7 +27,7 @@
       ]
     },
     {
-      id: 'dev.C1.d', phase: 1, roles: ['C'], size: 1.0, cluster: 'statistics',
+      id: 'dev.C1.d', affair: 'clerical', phase: 1, roles: ['C'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '「十五五」基本思路要报，先得把「十四五」的账摸清',
@@ -41,7 +41,7 @@
       ]
     },
     {
-      id: 'dev.C1.e', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
+      id: 'dev.C1.e', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '以工代赈的项目储备，乡镇报上来的都是修路修渠',
@@ -57,7 +57,7 @@
 
     /* ======================= C4 审批执行（具体办结）======================= */
     {
-      id: 'dev.C4.c', phase: 4, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
+      id: 'dev.C4.c', affair: 'clerical', phase: 4, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
       source: 'cross', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true },
       title: '企业来办项目备案，建设内容和执照对不上',
@@ -71,7 +71,7 @@
       ]
     },
     {
-      id: 'dev.C4.d', phase: 4, roles: ['C'], size: 0.5, cluster: 'tech',
+      id: 'dev.C4.d', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'tech',
       source: 'cross', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '节能审查报告退回两次，企业的电话一天三个',
@@ -85,7 +85,7 @@
       ]
     },
     {
-      id: 'dev.C4.e', phase: 4, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'dev.C4.e', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '项目库里的进度两个月没动，系统标了红灯',
@@ -99,7 +99,7 @@
       ]
     },
     {
-      id: 'dev.C4.f', phase: 4, roles: ['C'], size: 1.0, cluster: 'urban',
+      id: 'dev.C4.f', affair: 'executive', phase: 4, roles: ['C'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '可研批复下周上会，投资估算被评审说高了',
@@ -115,7 +115,7 @@
 
     /* ======================= C5 要素与资金配置（报账、核拨）======================= */
     {
-      id: 'dev.C5.c', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
+      id: 'dev.C5.c', affair: 'clerical', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '以工代赈的劳务报酬，台账算下来不到三成',
@@ -129,7 +129,7 @@
       ]
     },
     {
-      id: 'dev.C5.d', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
+      id: 'dev.C5.d', affair: 'executive', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '钱下来了，项目单位报的账户和批复的不一致',
@@ -143,7 +143,7 @@
       ]
     },
     {
-      id: 'dev.C5.e', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'dev.C5.e', affair: 'clerical', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '涉企收费清单要更新，两家报上来的依据是内部文件',
@@ -157,7 +157,7 @@
       ]
     },
     {
-      id: 'dev.C5.f', phase: 5, roles: ['C'], size: 1.0, cluster: 'transport',
+      id: 'dev.C5.f', affair: 'executive', phase: 5, roles: ['C'], size: 1.0, cluster: 'transport',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '专项债的额度只下来一半，六个项目要砍',
@@ -173,7 +173,7 @@
 
     /* ======================= C7 结果回写（台账、数据、总结）======================= */
     {
-      id: 'dev.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'dev.C7.c', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'bureau', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '重点项目月报要交，工地上两个月没动静',
@@ -187,7 +187,7 @@
       ]
     },
     {
-      id: 'dev.C7.d', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
+      id: 'dev.C7.d', affair: 'executive', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '中期评估要交，二十三项指标一半完不成',
@@ -201,7 +201,7 @@
       ]
     },
     {
-      id: 'dev.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'dev.C7.e', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '价格监测的采价点关门了，日报还得报',
@@ -217,7 +217,7 @@
 
     /* ======================= D1 动议酝酿（分管：报什么、编什么）======================= */
     {
-      id: 'dev.D1.c', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'dev.D1.c', affair: 'clerical', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '明年的项目库报上来，一半是打捆的',
@@ -231,7 +231,7 @@
       ]
     },
     {
-      id: 'dev.D1.d', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'dev.D1.d', affair: 'executive', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '专项规划是自己编还是委托第三方',
@@ -247,7 +247,7 @@
 
     /* ======================= D2 审批执行（分管：卡口上签字）======================= */
     {
-      id: 'dev.D2.c', phase: 2, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
+      id: 'dev.D2.c', affair: 'clerical', phase: 2, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
       source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '备案该即办，窗口把人推到你这里',
@@ -261,7 +261,7 @@
       ]
     },
     {
-      id: 'dev.D2.d', phase: 2, roles: ['D'], size: 1.0, cluster: 'transport',
+      id: 'dev.D2.d', affair: 'deliberative', phase: 2, roles: ['D'], size: 1.0, cluster: 'transport',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: true },
       title: '概算调整的报告压在你这里，超了{amount}',
@@ -277,7 +277,7 @@
 
     /* ======================= D4 审批执行（分管：分工与现场）======================= */
     {
-      id: 'dev.D4.c', phase: 4, roles: ['D'], size: 0.5, cluster: 'urban',
+      id: 'dev.D4.c', affair: 'clerical', phase: 4, roles: ['D'], size: 0.5, cluster: 'urban',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '项目稽查要下工地，科里没人愿意去',
@@ -291,7 +291,7 @@
       ]
     },
     {
-      id: 'dev.D4.d', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'dev.D4.d', affair: 'executive', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '一份批复要过三个科室的章，谁也不肯先签',
@@ -307,7 +307,7 @@
 
     /* ======================= D5 要素与资金（分管：钱怎么分）======================= */
     {
-      id: 'dev.D5.c', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'dev.D5.c', affair: 'deliberative', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '前期费只有{amount}，三个项目都要做可研',
@@ -321,7 +321,7 @@
       ]
     },
     {
-      id: 'dev.D5.d', phase: 5, roles: ['D'], size: 1.0, cluster: 'supply',
+      id: 'dev.D5.d', affair: 'deliberative', phase: 5, roles: ['D'], size: 1.0, cluster: 'supply',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { corrupt: true },
       title: '以奖代补的{amount}，两个乡镇都来打过招呼',
@@ -337,7 +337,7 @@
 
     /* ======================= D6 结果回写（分管：考核与总结）======================= */
     {
-      id: 'dev.D6.b', phase: 6, roles: ['D'], size: 1.0, cluster: 'statistics',
+      id: 'dev.D6.b', affair: 'clerical', phase: 6, roles: ['D'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 2, decay: 0, scope: 'external',
       flags: {},
       title: '高质量发展考核掉了一位，说明材料要得急',
@@ -351,7 +351,7 @@
       ]
     },
     {
-      id: 'dev.D6.c', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'dev.D6.c', affair: 'executive', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '科室的年度总结，功劳都写在自己名下',

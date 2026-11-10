@@ -43,7 +43,9 @@
   var T = {};
 
   /* ---- 允许的槽位取数口径 ---- */
-  T.SLOT_KINDS = ['word', 'dept', 'external', 'unit', 'subunit', 'org', 'person', 'cadre', 'place', 'refplace', 'money', 'days', 'project'];
+  /* meeting：会议名，按「系统口 × 会议类型 × 本级辖区」自动组合（用户 2026-11-11）。
+   * 只生成本级会议，写不出「省委常委会」给县长，从根上保证层级对等。 */
+  T.SLOT_KINDS = ['word', 'dept', 'external', 'unit', 'subunit', 'org', 'person', 'cadre', 'place', 'refplace', 'money', 'days', 'project', 'meeting'];
 
   /* ---- 事务范围（本条线内部 vs 跨部门大事）----
    * internal：部门自己的事（文件、会、报表、公章、接待、值班、档案、分工、作风）
@@ -69,7 +71,48 @@
     key:      { name: '重点事项', cls: 'src-key' }
   };
 
-  /* ---- 单个模板的归一化：补齐缺省字段，不改语义 ---- */
+  /* ---- 系统口（第二维）与座位（第三维）----
+   * 用户 2026-11-10：「既要考虑等级还要考虑具体角色」。
+   * 等级 = 角色位 C/D/E/M/P（职级与职权，决定能做哪一段）；
+   * 角色 = 所在系统口（政府/委员会/民大/法检监），决定「以什么身份做」；
+   * 座位 = 同系统口内的本级主官 head / 部门主官 dept（用户点名的
+   *   「政府主官 vs 部门主官」「委员会主管 vs 专职副」「民大专职副」）。
+   * 变体键 = 等级[@系统口[.座位]]，例如：
+   *   'C'           所有科员通用
+   *   'M@gov'       政府口正职通用
+   *   'M@gov.head'  只给一级政府主官（县长／市长／省长／镇长／总理）
+   *   'M@gov.dept'  只给政府部门正职（局长／厅长／主任）
+   *   'M@legal'     法院院长／检察长／监察长
+   *   'P@party'     委员会主席／书记
+   *   'D@party'     委员会专职副书记；'D@npc' 民大常委会专职副主任
+   *   'D@gov.inner' 科室副科长；'C@gov.inner' 科长；'C@gov.staff' 科员
+   * 取值顺序：最精确键优先，逐级退回；都没有则该玩家看不到这张卡。 */
+  T.SYS_CLASSES = ['gov', 'party', 'npc', 'legal'];
+  T.SYS_CLASS_NAME = { gov: '政府部门', party: '委员会系统', npc: '民众代表大会', legal: '法检监' };
+  T.SEATS = ['head', 'dept', 'inner', 'staff'];
+  /* head  本级主官（县长／书记／主任／院长）
+   * dept  部门本级（局长／副局长）
+   * inner 内设机构负责人（科长／副科长／处长／股长／所长）
+   * staff 科室经办（科员／主任科员）
+   * 用户 2026-11-10：「部门预算，科员、副科长、科长做的事情都是不一样的」。 */
+
+  /* 拆变体键 → {role, sys, seat}；sys/seat 为 null 表示该维不限定 */
+  T.splitVariantKey = function (key) {
+    var s = String(key || ''), at = s.indexOf('@'), role = at < 0 ? s : s.slice(0, at);
+    var rest = at < 0 ? '' : s.slice(at + 1), dot = rest.indexOf('.');
+    return {
+      role: role,
+      sys: at < 0 || !rest ? null : (dot < 0 ? rest : rest.slice(0, dot)),
+      seat: dot < 0 ? null : (rest.slice(dot + 1) || null),
+      key: s
+    };
+  };
+
+  /* ---- 单个模板的归一化：补齐缺省字段，不改语义 ----
+   * variants 主题族（用户 2026-11-10「纵横交叉」）：一条模板带多个格位变体
+   *   variants: { C: {...}, D@gov: {...}, M@party: {...}, P: {...} }
+   * 键 = 等级（必填）+ 系统口（可选，@ 后）。同一件事在各格位渲染不同决策文本。
+   * 顶层 phase/size 是缺省值（变体可覆盖）；变体必有各自 title/body/opts。 */
   T.norm = function (tpl) {
     var t = {}, k;
     for (k in tpl) if (Object.prototype.hasOwnProperty.call(tpl, k)) t[k] = tpl[k];
@@ -90,7 +133,54 @@
     t.opts = (tpl.opts || []).map(function (o) {
       return { tier: o.tier, text: o.text, mods: o.mods || {} };
     });
+    /* variants 主题族：变体归一（opts/phase/scope/size 夹档），服务位清单 = 变体键 */
+    if (tpl.variants && typeof tpl.variants === 'object') {
+      t.variants = {};
+      for (k in tpl.variants) if (Object.prototype.hasOwnProperty.call(tpl.variants, k)) {
+        var v = tpl.variants[k];
+        var kp = T.splitVariantKey(k);
+        var nv = {}, vk;
+        /* 先原样保留变体的全部字段（source/cluster/urgency/priority/flags 等
+         * 都允许逐变体覆盖——同一件事在链条不同环节本来就是不同来源）。 */
+        for (vk in v) if (Object.prototype.hasOwnProperty.call(v, vk)) nv[vk] = v[vk];
+        nv.key = k;
+        nv.role = kp.role;
+        nv.sys = kp.sys;
+        nv.seat = kp.seat;
+        nv.phase = (typeof v.phase === 'number') ? v.phase : t.phase;
+        nv.size = (typeof v.size === 'number') ? v.size : t.size;
+        nv.scope = (v.scope === 'internal') ? 'internal' : (v.scope === 'external' ? 'external' : t.scope);
+        nv.title = v.title; nv.body = v.body;
+        nv.slots = v.slots || {};
+        nv.opts = (v.opts || []).map(function (o) { return { tier: o.tier, text: o.text, mods: o.mods || {} }; });
+        t.variants[k] = nv;
+      }
+      t.serving = Object.keys(t.variants);
+      /* 兼容层：存量代码（generate.pushableOne / linkage / 各类探针）仍按 t.roles
+       * 与 t.phase 做粗筛。这里给主题族填一份「服务格位并集」与代表 phase，
+       * 保证它们不会把主题族误判为无角色模板；精确筛选用 T.variantFor。 */
+      var seenR = {}, rs = [], vi;
+      for (vi = 0; vi < t.serving.length; vi++) {
+        var sr = t.variants[t.serving[vi]].role;
+        if (!seenR[sr]) { seenR[sr] = 1; rs.push(sr); }
+      }
+      t.roles = rs;
+      if (typeof t.phase !== 'number') t.phase = t.variants[t.serving[0]].phase;
+    }
     return t;
+  };
+
+  /* ---- 变体查找：等级 × 系统口 × 座位 逐级退回 ----
+   * 'M@gov.dept' → 'M@gov' → 'M'。都没有 → null（这张卡对该玩家不可见）。 */
+  T.variantFor = function (t, role, sysCls, seat) {
+    if (!t || !t.variants) return null;
+    if (sysCls) {
+      if (seat && t.variants[role + '@' + sysCls + '.' + seat]) {
+        return t.variants[role + '@' + sysCls + '.' + seat];
+      }
+      if (t.variants[role + '@' + sysCls]) return t.variants[role + '@' + sysCls];
+    }
+    return t.variants[role] || null;
   };
 
   /* ---- 取字符串里的全部占位符：{subject} / {amount} ---- */
@@ -118,24 +208,55 @@
       e.push(id + '：id 应形如 线.格.变体，如 gov.C4.a');
     }
 
-    /* 2. 阶段与角色位 —— 必须是 3.5.14 的合法格 */
-    if (!(t.phase >= 1 && t.phase <= 7) || t.phase % 1 !== 0) {
-      e.push(id + '：phase 必须是 1~7，实为 ' + t.phase);
-    }
-    if (!t.roles.length) e.push(id + '：roles 不能为空');
-    for (i = 0; i < t.roles.length; i++) {
-      var r = t.roles[i];
-      if (M.roles.indexOf(r) < 0) { e.push(id + '：未知角色位 ' + r); continue; }
-      if (t.phase >= 1 && t.phase <= 7) {
-        var legal = M.legal[r] || [];
-        if (legal.indexOf(t.phase) < 0) {
-          e.push(id + '：角色位 ' + r + ' 在阶段 ' + t.phase + ' 不合法（3.5.14 白名单外）');
+    /* 2. 阶段与角色位 —— 必须是 3.5.14 的合法格
+     * variants 主题族：逐变体校验（键 = 等级@系统口，phase 须在该角色位白名单内） */
+    if (t.variants) {
+      var seenVk = {};
+      /* 覆盖度自检：同一等级若既有通用键又有某系统口专用键，别的系统口会被通用键兜住，
+       * 这不算错；但若某等级只给了部分系统口而没给通用键，其余系统口的玩家就看不到
+       * 这张卡——静默缺池，属真缺陷，必须报。 */
+      for (i = 0; i < t.serving.length; i++) {
+        var vr = t.serving[i], vv = t.variants[vr];
+        if (seenVk[vr]) e.push(id + '：变体键重复 ' + vr);
+        seenVk[vr] = true;
+        if (M.roles.indexOf(vv.role) < 0) { e.push(id + '：变体角色位非法 ' + vr); continue; }
+        if (vv.sys && T.SYS_CLASSES.indexOf(vv.sys) < 0) {
+          e.push(id + '：变体 ' + vr + ' 的系统口非法（' + vv.sys + '）');
+        }
+        if (vv.seat && T.SEATS.indexOf(vv.seat) < 0) {
+          e.push(id + '：变体 ' + vr + ' 的座位非法（' + vv.seat + '）');
+        }
+        if (vv.seat && !vv.sys) e.push(id + '：变体 ' + vr + ' 写了座位却没写系统口');
+        var vlegal = M.legal[vv.role] || [];
+        if (vlegal.indexOf(vv.phase) < 0) {
+          e.push(id + '：变体 ' + vr + ' 的 phase ' + vv.phase + ' 不在该角色位白名单');
+        }
+        if (SC.S.indexOf(vv.size) < 0) e.push(id + '：变体 ' + vr + ' size 非法 ' + vv.size);
+        if (vv.size >= 1.5 && vv.role === 'C') e.push(id + '：变体 C 的 size≥1.5（权限不够）');
+      }
+      /* 覆盖度只做「静默缺池」提示：有些格位天然只属于某个系统口
+       * （P 委员会主席只在 party、D@npc 只在民大），硬要求四口全覆盖会误伤。
+       * 真正的缺池由 _dev/variantcover.js 按真实岗位枚举统计。 */
+      if (!t.serving.length) e.push(id + '：variants 不能为空');
+    } else {
+      if (!(t.phase >= 1 && t.phase <= 7) || t.phase % 1 !== 0) {
+        e.push(id + '：phase 必须是 1~7，实为 ' + t.phase);
+      }
+      if (!t.roles.length) e.push(id + '：roles 不能为空');
+      for (i = 0; i < t.roles.length; i++) {
+        var r = t.roles[i];
+        if (M.roles.indexOf(r) < 0) { e.push(id + '：未知角色位 ' + r); continue; }
+        if (t.phase >= 1 && t.phase <= 7) {
+          var legal = M.legal[r] || [];
+          if (legal.indexOf(t.phase) < 0) {
+            e.push(id + '：角色位 ' + r + ' 在阶段 ' + t.phase + ' 不合法（3.5.14 白名单外）');
+          }
         }
       }
     }
 
-    /* 3. 事件大小 */
-    if (SC.S.indexOf(t.size) < 0) {
+    /* 3. 事件大小（variants 模板逐变体校验，见上；顶层仅单格位模板校验） */
+    if (!t.variants && SC.S.indexOf(t.size) < 0) {
       e.push(id + '：size 必须是 ' + SC.S.join('/') + ' 之一，实为 ' + t.size);
     }
 
@@ -150,69 +271,113 @@
     if (!t.source) e.push(id + '：缺少 source');
     else if (T.SOURCES.indexOf(t.source) < 0) e.push(id + '：source 必须是 ' + T.SOURCES.join('/'));
 
-    /* 5½. 属性标签（用户 2026-11-11）：三档夹 0..2，方向性约束见注释 */
+    /* 5½. 属性标签（用户 2026-11-11）：三档夹 0..2，方向性约束见注释。
+     * 主题族的变体可覆盖 source / urgency / priority / decay，逐变体复核，
+     * 保证「同一件事在链条不同环节换了来源」不会绕过强制档。 */
     if (!(t.urgency >= 0 && t.urgency <= 2)) e.push(id + '：urgency 必须是 0/1/2，实为 ' + t.urgency);
     if (!(t.priority >= 0 && t.priority <= 2)) e.push(id + '：priority 必须是 0/1/2，实为 ' + t.priority);
     if (!(t.decay >= 0 && t.decay <= 2)) e.push(id + '：decay 必须是 0/1/2，实为 ' + t.decay);
-    /* 突发事件天然紧急：urgency 缺档视为漏标。
-     * 例外：trap 线（围猎中间态）是诱惑不是催办，「留信封/吃便饭」不紧急——
-     * 强制 u2 会把搁置权重 ×2 反向放大，围猎事本该冷处理（2026-11-11）。 */
-    if (t.source === 'incident' && t.line !== 'trap' && t.urgency < 2) {
-      e.push(id + '：incident 来源的 urgency 应为 2（突发必紧急；trap 围猎线除外）');
-    }
-    /* 重点事项天然重要：priority 缺档视为漏标 */
-    if (t.source === 'key' && t.priority < 2) e.push(id + '：key 来源的 priority 应为 2（重点必重要）');
-
-    /* 6. 槽位：声明的必须合法；标题与正文用到的必须先声明 */
-    var slots = t.slots || {};
-    for (k in slots) if (Object.prototype.hasOwnProperty.call(slots, k)) {
-      var kind = slots[k] && slots[k].kind;
-      if (T.SLOT_KINDS.indexOf(kind) < 0) {
-        e.push(id + '：槽位 ' + k + ' 的 kind 非法（' + kind + '）');
+    var attrTargets = t.variants
+      ? t.serving.map(function (k) { return { id: id + '@' + k, v: t.variants[k] }; })
+      : [{ id: id, v: t }];
+    for (var ai = 0; ai < attrTargets.length; ai++) {
+      var at = attrTargets[ai], av = at.v;
+      if (av.source && T.SOURCES.indexOf(av.source) < 0) {
+        e.push(at.id + '：source 必须是 ' + T.SOURCES.join('/'));
       }
-    }
-    var used = T.placeholders(t.title).concat(T.placeholders(t.body));
-    (t.opts || []).forEach(function (o) { used = used.concat(T.placeholders(o.text)); });
-    for (i = 0; i < used.length; i++) {
-      if (!Object.prototype.hasOwnProperty.call(slots, used[i])) {
-        e.push(id + '：占位符 {' + used[i] + '} 没有在 slots 里声明');
+      if (typeof av.urgency === 'number' && (av.urgency < 0 || av.urgency > 2)) {
+        e.push(at.id + '：urgency 必须是 0/1/2');
       }
-    }
-    if (!t.title) e.push(id + '：缺少 title');
-
-    /* 7. 选项：3 个、档位合法、有优劣落差 */
-    if (!t.opts.length) e.push(id + '：缺少 opts');
-    if (t.opts.length && t.opts.length < 3) e.push(id + '：选项应至少 3 个（六选三的每张卡都是三选一）');
-    var tiers = {};
-    for (i = 0; i < t.opts.length; i++) {
-      var o = t.opts[i];
-      if (SE.tiers.indexOf(o.tier) < 0) {
-        e.push(id + '：选项 ' + (i + 1) + ' 的 tier 非法（' + o.tier + '）');
+      if (typeof av.priority === 'number' && (av.priority < 0 || av.priority > 2)) {
+        e.push(at.id + '：priority 必须是 0/1/2');
       }
-      if (!o.text) e.push(id + '：选项 ' + (i + 1) + ' 缺少文案');
-      tiers[o.tier] = true;
-      /* flags 与 mods 必须一致（声明了越权就得在 flags 里标出来） */
-      if (o.mods && o.mods.overreach && !t.flags.overreach) {
-        e.push(id + '：选项 ' + (i + 1) + ' 标了越权，但 flags.overreach 未置真');
+      if (typeof av.decay === 'number' && (av.decay < 0 || av.decay > 2)) {
+        e.push(at.id + '：decay 必须是 0/1/2');
       }
-      if (o.mods && o.mods.corrupt && !t.flags.corrupt) {
-        e.push(id + '：选项 ' + (i + 1) + ' 标了涉腐，但 flags.corrupt 未置真');
+      /* 突发事件天然紧急：urgency 缺档视为漏标。
+       * 例外：trap 线（围猎中间态）是诱惑不是催办（2026-11-11）。 */
+      if (av.source === 'incident' && t.line !== 'trap' &&
+          (typeof av.urgency !== 'number' ? t.urgency : av.urgency) < 2) {
+        e.push(at.id + '：incident 来源的 urgency 应为 2（突发必紧急；trap 围猎线除外）');
       }
-    }
-    if (t.opts.length) {
-      if (!tiers.great && !tiers.good) e.push(id + '：选项里没有 good/great，玩家无从做好');
-      if (!tiers.poor && !tiers.pass) e.push(id + '：选项里没有 poor/pass，玩家无从做差');
+      if (av.source === 'key' &&
+          (typeof av.priority !== 'number' ? t.priority : av.priority) < 2) {
+        e.push(at.id + '：key 来源的 priority 应为 2（重点必重要）');
+      }
     }
 
-    /* 8. 量级与内容的自洽：大额/大项目不该出现在科员格 */
-    if (t.size >= 1.5) {
+    /* 6. 槽位：声明的必须合法；标题与正文用到的必须先声明（variants 逐变体） */
+    var slotTargets = t.variants
+      ? t.serving.map(function (k) { var v = t.variants[k]; return { id: id + '@' + k, slots: v.slots, title: v.title, body: v.body, opts: v.opts }; })
+      : [{ id: id, slots: t.slots || {}, title: t.title, body: t.body, opts: t.opts || [] }];
+    for (var si = 0; si < slotTargets.length; si++) {
+      var st = slotTargets[si];
+      var stSlots = st.slots || {};
+      for (k in stSlots) if (Object.prototype.hasOwnProperty.call(stSlots, k)) {
+        var sk = stSlots[k] && stSlots[k].kind;
+        if (T.SLOT_KINDS.indexOf(sk) < 0) {
+          e.push(st.id + '：槽位 ' + k + ' 的 kind 非法（' + sk + '）');
+        }
+      }
+      var stUsed = T.placeholders(st.title).concat(T.placeholders(st.body));
+      (st.opts || []).forEach(function (o) { stUsed = stUsed.concat(T.placeholders(o.text)); });
+      for (i = 0; i < stUsed.length; i++) {
+        if (!Object.prototype.hasOwnProperty.call(stSlots, stUsed[i])) {
+          e.push(st.id + '：占位符 {' + stUsed[i] + '} 没有在 slots 里声明');
+        }
+      }
+    }
+    if (!t.variants && !t.title) e.push(id + '：缺少 title');
+
+    /* 7. 选项：3 个、档位合法、有优劣落差（variants 逐变体） */
+    var optTargets = t.variants
+      ? t.serving.map(function (k) { return { id: id + '@' + k, opts: t.variants[k].opts }; })
+      : [{ id: id, opts: t.opts }];
+    for (var oi = 0; oi < optTargets.length; oi++) {
+      var ot = optTargets[oi], oOpts = ot.opts || [];
+      if (!oOpts.length) e.push(ot.id + '：缺少 opts');
+      if (oOpts.length && oOpts.length < 3) e.push(ot.id + '：选项应至少 3 个（六选三的每张卡都是三选一）');
+      var otiers = {};
+      for (i = 0; i < oOpts.length; i++) {
+        var oo = oOpts[i];
+        if (SE.tiers.indexOf(oo.tier) < 0) {
+          e.push(ot.id + '：选项 ' + (i + 1) + ' 的 tier 非法（' + oo.tier + '）');
+        }
+        if (!oo.text) e.push(ot.id + '：选项 ' + (i + 1) + ' 缺少文案');
+        otiers[oo.tier] = true;
+        if (oo.mods && oo.mods.overreach && !t.flags.overreach) {
+          e.push(ot.id + '：选项 ' + (i + 1) + ' 标了越权，但 flags.overreach 未置真');
+        }
+        if (oo.mods && oo.mods.corrupt && !t.flags.corrupt) {
+          e.push(ot.id + '：选项 ' + (i + 1) + ' 标了涉腐，但 flags.corrupt 未置真');
+        }
+      }
+      if (oOpts.length) {
+        if (!otiers.great && !otiers.good) e.push(ot.id + '：选项里没有 good/great，玩家无从做好');
+        if (!otiers.poor && !otiers.pass) e.push(ot.id + '：选项里没有 poor/pass，玩家无从做差');
+      }
+    }
+
+    /* 8. 量级与内容的自洽：大额/大项目不该出现在科员格
+     * variants 主题族逐变体判（同一主题 C 版本 S0.5、M 版本 S2 是常态）。 */
+    if (t.variants) {
+      for (i = 0; i < t.serving.length; i++) {
+        var cv = t.variants[t.serving[i]];
+        if (cv.role === 'C' && cv.size >= 1.5 && !(opt && opt.allowBigForClerk)) {
+          e.push(id + '：变体 ' + t.serving[i] + ' 的 S≥1.5 挂在科员格（权限不够）');
+        }
+        if (t.flags.corrupt && cv.role === 'C' && t.serving.length === 1) {
+          e.push(id + '：涉腐事件不能只挂在科员格（科员无资源可寻租）');
+        }
+      }
+    } else if (t.size >= 1.5) {
       var onlyClerk = t.roles.length === 1 && (t.roles[0] === 'C');
       if (onlyClerk && !(opt && opt.allowBigForClerk)) {
         e.push(id + '：S≥1.5 的事件不应只挂在科员角色位上（权限不够）');
       }
     }
     /* 涉腐只能出现在有资源处置权的格 */
-    if (t.flags.corrupt) {
+    if (!t.variants && t.flags.corrupt) {
       var noPower = t.roles.every(function (x) { return x === 'C'; });
       if (noPower) e.push(id + '：涉腐事件不能只挂在科员格（科员无资源可寻租）');
     }
@@ -239,9 +404,20 @@
 
   /* ---- 统计：按 线/角色位/阶段/档位 分布（供 lint 打印与 M2-6 覆盖度检查）---- */
   T.stats = function (list) {
-    var st = { total: list.length, byRole: {}, byPhase: {}, byTier: {}, bySize: {}, cells: {} };
+    var st = { total: list.length, byRole: {}, byPhase: {}, byTier: {}, bySize: {}, cells: {}, bySysCls: {} };
     list.forEach(function (t) {
       var x = T.norm(t);
+      /* variants：按「变体实际服务的格位」计数（等级 × 系统口） */
+      if (x.variants) {
+        x.serving.forEach(function (k) {
+          var v = x.variants[k];
+          st.byRole[v.role] = (st.byRole[v.role] || 0) + 1;
+          if (v.sys) st.bySysCls[v.sys] = (st.bySysCls[v.sys] || 0) + 1;
+          st.cells[v.role + v.phase] = (st.cells[v.role + v.phase] || 0) + 1;
+          (v.opts || []).forEach(function (o) { st.byTier[o.tier] = (st.byTier[o.tier] || 0) + 1; });
+        });
+        return;
+      }
       (x.roles || []).forEach(function (r) { st.byRole[r] = (st.byRole[r] || 0) + 1; });
       st.byPhase[x.phase] = (st.byPhase[x.phase] || 0) + 1;
       st.bySize[x.size] = (st.bySize[x.size] || 0) + 1;

@@ -24,7 +24,7 @@
 
     /* --- C1 动议酝酿（科员：摸底下情、汇总线索）--- */
     {
-      id: 'pub.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'pub.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}线索底数，三天内要报',
@@ -40,7 +40,7 @@
 
     /* --- C4 审批执行（科员：具体办结、补手续）--- */
     {
-      id: 'pub.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'pub.C4.a', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'own', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '人已经关进去了，案卷还差两页',
@@ -56,7 +56,7 @@
 
     /* --- C5 要素与资金配置（科员：报账、核拨材料）--- */
     {
-      id: 'pub.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'pub.C5.a', affair: 'clerical', phase: 5, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{amount}的装备款，票和单子对不上',
@@ -72,7 +72,7 @@
 
     /* --- C7 结果回写（科员：台账、系统、数据一致性）--- */
     {
-      id: 'pub.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'pub.C7.a', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '案卷评查的数，和系统里对不上',
@@ -90,7 +90,7 @@
 
     /* --- D1 动议酝酿（分管：要不要立项整治）--- */
     {
-      id: 'pub.D1.a', phase: 1, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'pub.D1.a', affair: 'service', phase: 1, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}那条街，要不要搞专项整治',
@@ -106,7 +106,7 @@
 
     /* --- D2 前置把关（分管：立不立案、拘不拘人）--- */
     {
-      id: 'pub.D2.a', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'pub.D2.a', affair: 'supervisory', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '这个案子立不立，法制把球踢给你',
@@ -122,7 +122,7 @@
 
     /* --- D4 审批执行（分管：督办、卡在什么环节）--- */
     {
-      id: 'pub.D4.a', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'pub.D4.a', affair: 'clerical', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{org}的案子卡在鉴定上，人在里面等着',
@@ -138,7 +138,7 @@
 
     /* --- D5 要素与资金配置（分管：经费、装备、辅警）--- */
     {
-      id: 'pub.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'office_affairs',
+      id: 'pub.D5.a', affair: 'executive', phase: 5, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '辅警工资和装备钱，只够保一头',
@@ -154,7 +154,7 @@
 
     /* --- D6 监督问责（分管：执法监督、案件评查）--- */
     {
-      id: 'pub.D6.a', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'pub.D6.a', affair: 'supervisory', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '评查查出三本案卷有问题，要动人了',
@@ -172,7 +172,7 @@
 
     /* --- E2 前置把关（常务：跨口协调、先把口径对上）--- */
     {
-      id: 'pub.E2.a', phase: 2, roles: ['E'], size: 1.0, cluster: 'livelihood',
+      id: 'pub.E2.a', affair: 'executive', phase: 2, roles: ['E'], size: 1.0, cluster: 'livelihood',
       source: 'cross', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '重点人员管控名单，两个部门对不上',
@@ -188,7 +188,7 @@
 
     /* --- E3 决策拍板（常务：突发处置、当场定方案）--- */
     {
-      id: 'pub.E3.a', phase: 3, roles: ['E'], size: 1.5, cluster: 'transport',
+      id: 'pub.E3.a', affair: 'service', phase: 3, roles: ['E'], size: 1.5, cluster: 'transport',
       source: 'people', urgency: 2, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '渣土车又撞了人，方案今晚要定',
@@ -204,7 +204,7 @@
 
     /* --- E5 要素与资金配置（常务：招录、采购、调剂）--- */
     {
-      id: 'pub.E5.a', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'pub.E5.a', affair: 'executive', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '辅警扩招{amount}人，条子递了一摞',
@@ -220,7 +220,7 @@
 
     /* --- E7 结果回写（常务：考核排名、数据说明）--- */
     {
-      id: 'pub.E7.a', phase: 7, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'pub.E7.a', affair: 'executive', phase: 7, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '平安建设考核排名，我们掉到中游',
@@ -238,7 +238,7 @@
 
     /* --- M3 决策拍板（正职：签、定、担责）--- */
     {
-      id: 'pub.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'pub.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 2, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '涉企案子要不要动人，招商那边在等话',
@@ -254,7 +254,7 @@
 
     /* --- M5 要素与资金配置（正职：大盘子、基建、编制）--- */
     {
-      id: 'pub.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'urban',
+      id: 'pub.M5.a', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'urban',
       source: 'bureau', urgency: 0, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '派出所业务用房还差{amount}',
@@ -270,7 +270,7 @@
 
     /* --- M6 监督问责（正职：出事倒查、对外表态）--- */
     {
-      id: 'pub.M6.a', phase: 6, roles: ['M'], size: 2.0, cluster: 'justice',
+      id: 'pub.M6.a', affair: 'supervisory', phase: 6, roles: ['M'], size: 2.0, cluster: 'justice',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '办案区里人没了，倒查组明天到',
@@ -288,7 +288,7 @@
 
     /* --- P2 前置把关（主席：议干部、上会前把关）--- */
     {
-      id: 'pub.P2.a', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      id: 'pub.P2.a', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '派出所长的人选，两个人争得厉害',
@@ -304,7 +304,7 @@
 
     /* --- P3 决策拍板（主席：定盘子、定方向）--- */
     {
-      id: 'pub.P3.a', phase: 3, roles: ['P'], size: 1.5, cluster: 'justice',
+      id: 'pub.P3.a', affair: 'executive', phase: 3, roles: ['P'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '平安建设怎么干，两个方案摆在桌上',
@@ -320,7 +320,7 @@
 
     /* --- P6 监督问责（主席：巡察整改、责任划分）--- */
     {
-      id: 'pub.P6.a', phase: 6, roles: ['P'], size: 1.0, cluster: 'justice',
+      id: 'pub.P6.a', affair: 'supervisory', phase: 6, roles: ['P'], size: 1.0, cluster: 'justice',
       source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '巡察说我们「执法随意」，整改要见人',
@@ -339,7 +339,7 @@
      * 一律 size 0.5，角色只挂 C/D。 */
 
     {
-      id: 'pub.C1.b', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.C1.b', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '专项行动方案改到第四稿，口径还对不上',
@@ -353,7 +353,7 @@
       ]
     },
     {
-      id: 'pub.C4.b', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.C4.b', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '介绍信要盖公章，人已经等在门口',
@@ -367,7 +367,7 @@
       ]
     },
     {
-      id: 'pub.C5.b', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.C5.b', affair: 'clerical', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 2, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '值班室的被褥和热水器，钱从哪儿出',
@@ -381,7 +381,7 @@
       ]
     },
     {
-      id: 'pub.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.C7.b', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '去年的案卷堆在储藏室，检查要抽',
@@ -395,7 +395,7 @@
       ]
     },
     {
-      id: 'pub.D1.b', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.D1.b', affair: 'executive', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 1, decay: 2, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '科室职责要重划，谁都不想接信访',
@@ -409,7 +409,7 @@
       ]
     },
     {
-      id: 'pub.D4.b', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.D4.b', affair: 'executive', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '专项行动要抽人，各所都说抽不出',
@@ -423,7 +423,7 @@
       ]
     },
     {
-      id: 'pub.D5.b', phase: 5, roles: ['D'], size: 0.5, cluster: 'statistics',
+      id: 'pub.D5.b', affair: 'clerical', phase: 5, roles: ['D'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '考核报表要报战果，各所报的数太整齐',
@@ -437,7 +437,7 @@
       ]
     },
     {
-      id: 'pub.D6.b', phase: 6, roles: ['D'], size: 0.5, cluster: 'justice',
+      id: 'pub.D6.b', affair: 'deliberative', phase: 6, roles: ['D'], size: 0.5, cluster: 'justice',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '有人反映值班民警上班时间不在岗',
@@ -457,7 +457,7 @@
 
     /* --- D2 前置把关 · 变体 d（技术手段用不用）--- */
     {
-      id: 'pub.D2.d', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'pub.D2.d', affair: 'executive', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{dept}要上技术手段，手续只到一半',
@@ -473,7 +473,7 @@
 
     /* --- E2 前置把关 · 变体 b（醉驾血样送检时限）--- */
     {
-      id: 'pub.E2.b', phase: 2, roles: ['E'], size: 1.0, cluster: 'justice',
+      id: 'pub.E2.b', affair: 'executive', phase: 2, roles: ['E'], size: 1.0, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '醉驾的血样，送检超了时限',
@@ -489,7 +489,7 @@
 
     /* --- E2 前置把关 · 变体 c（合适成年人到场）--- */
     {
-      id: 'pub.E2.c', phase: 2, roles: ['E'], size: 1.0, cluster: 'livelihood',
+      id: 'pub.E2.c', affair: 'executive', phase: 2, roles: ['E'], size: 1.0, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '讯问未成年人，合适成年人没到场',
@@ -505,7 +505,7 @@
 
     /* --- E3 决策拍板 · 变体 b（一条谣言引来的聚众）--- */
     {
-      id: 'pub.E3.b', phase: 3, roles: ['E'], size: 1.5, cluster: 'livelihood',
+      id: 'pub.E3.b', affair: 'supervisory', phase: 3, roles: ['E'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一条谣言，几百人堵在{place}派出所门口',
@@ -521,7 +521,7 @@
 
     /* --- E3 决策拍板 · 变体 c（监所防汛转移）--- */
     {
-      id: 'pub.E3.c', phase: 3, roles: ['E'], size: 1.5, cluster: 'justice',
+      id: 'pub.E3.c', affair: 'executive', phase: 3, roles: ['E'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '暴雨灌进监区，在押人员得连夜转',
@@ -537,7 +537,7 @@
 
     /* --- E5 要素与资金配置 · 变体 b（监控运维费）--- */
     {
-      id: 'pub.E5.b', phase: 5, roles: ['E'], size: 1.5, cluster: 'urban',
+      id: 'pub.E5.b', affair: 'executive', phase: 5, roles: ['E'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '监控运维费欠了两年，探头黑了三分之一',
@@ -553,7 +553,7 @@
 
     /* --- E5 要素与资金配置 · 变体 c（涉案财物场地）--- */
     {
-      id: 'pub.E5.c', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'pub.E5.c', affair: 'executive', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '扣押的车和物堆在院子里，房东要锁门',
@@ -569,7 +569,7 @@
 
     /* --- E7 结果回写 · 变体 b（如实立案）--- */
     {
-      id: 'pub.E7.b', phase: 7, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'pub.E7.b', affair: 'supervisory', phase: 7, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '如实立案一查，往年压着的案子浮出来了',
@@ -585,7 +585,7 @@
 
     /* --- E7 结果回写 · 变体 c（满意度测评）--- */
     {
-      id: 'pub.E7.c', phase: 7, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'pub.E7.c', affair: 'executive', phase: 7, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '安全感测评开了线上通道，要求「人人参与」',
@@ -601,7 +601,7 @@
 
     /* --- M3 决策拍板 · 变体 b（涉黑企业动不动手）--- */
     {
-      id: 'pub.M3.b', phase: 3, roles: ['M'], size: 2.0, cluster: 'justice',
+      id: 'pub.M3.b', affair: 'executive', phase: 3, roles: ['M'], size: 2.0, cluster: 'justice',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '线索指到{org}头上，动不动手',
@@ -617,7 +617,7 @@
 
     /* --- M3 决策拍板 · 变体 c（大型活动封路）--- */
     {
-      id: 'pub.M3.c', phase: 3, roles: ['M'], size: 1.5, cluster: 'transport',
+      id: 'pub.M3.c', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'transport',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '演唱会散场，封不封{place}这条主干道',
@@ -633,7 +633,7 @@
 
     /* --- M5 要素与资金配置 · 变体 b（智慧警务采购）--- */
     {
-      id: 'pub.M5.b', phase: 5, roles: ['M'], size: 2.0, cluster: 'tech',
+      id: 'pub.M5.b', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'tech',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '{amount}的智慧警务系统，三家都说能建',
@@ -649,7 +649,7 @@
 
     /* --- M5 要素与资金配置 · 变体 c（办案管理中心改建）--- */
     {
-      id: 'pub.M5.c', phase: 5, roles: ['M'], size: 2.0, cluster: 'urban',
+      id: 'pub.M5.c', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'urban',
       source: 'bureau', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '办案区要改成办案中心，{amount}投进去值不值',
@@ -665,7 +665,7 @@
 
     /* --- M6 监督问责 · 变体 b（执法视频上网）--- */
     {
-      id: 'pub.M6.b', phase: 6, roles: ['M'], size: 2.0, cluster: 'justice',
+      id: 'pub.M6.b', affair: 'supervisory', phase: 6, roles: ['M'], size: 2.0, cluster: 'justice',
       source: 'bureau', urgency: 2, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '执法视频传开了，通报今天要发',
@@ -681,7 +681,7 @@
 
     /* --- M6 监督问责 · 变体 c（超期羁押纠正违法）--- */
     {
-      id: 'pub.M6.c', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'pub.M6.c', affair: 'executive', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 2, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '检察发来纠正违法通知书，列了五起超期',
@@ -697,7 +697,7 @@
 
     /* --- P2 前置把关 · 变体 b（提任人选家属经商）--- */
     {
-      id: 'pub.P2.b', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      id: 'pub.P2.b', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '拟提任的{person}，爱人名下开着店',
@@ -713,7 +713,7 @@
 
     /* --- P2 前置把关 · 变体 c（法医缺口）--- */
     {
-      id: 'pub.P2.c', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      id: 'pub.P2.c', affair: 'executive', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '全市只剩两名法医，进人的口子在编办',
@@ -729,7 +729,7 @@
 
     /* --- P3 决策拍板 · 变体 b（所队合一）--- */
     {
-      id: 'pub.P3.b', phase: 3, roles: ['P'], size: 1.5, cluster: 'transport',
+      id: 'pub.P3.b', affair: 'executive', phase: 3, roles: ['P'], size: 1.5, cluster: 'transport',
       source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '交警中队并进派出所，还是各管各的',
@@ -745,7 +745,7 @@
 
     /* --- P3 决策拍板 · 变体 c（非警务警情分流）--- */
     {
-      id: 'pub.P3.c', phase: 3, roles: ['P'], size: 1.5, cluster: 'livelihood',
+      id: 'pub.P3.c', affair: 'executive', phase: 3, roles: ['P'], size: 1.5, cluster: 'livelihood',
       source: 'cross', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '110和12345的分流协议，签还是不签',
@@ -761,7 +761,7 @@
 
     /* --- P6 监督问责 · 变体 b（一年投诉十一次）--- */
     {
-      id: 'pub.P6.b', phase: 6, roles: ['P'], size: 1.0, cluster: 'justice',
+      id: 'pub.P6.b', affair: 'service', phase: 6, roles: ['P'], size: 1.0, cluster: 'justice',
       source: 'people', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}派出所一年被投诉十一次',
@@ -777,7 +777,7 @@
 
     /* --- P6 监督问责 · 变体 c（以罚代刑倒查）--- */
     {
-      id: 'pub.P6.c', phase: 6, roles: ['P'], size: 1.5, cluster: 'justice',
+      id: 'pub.P6.c', affair: 'executive', phase: 6, roles: ['P'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}案件里，八起是「以罚代刑」',

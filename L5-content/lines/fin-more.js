@@ -17,7 +17,7 @@
 
     /* ======================= C1 科员：动议酝酿（报什么上去了）======================= */
     {
-      id: 'fin.C1.c', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'fin.C1.c', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '科室报的{subject}经费，一个比一个报得高',
@@ -31,7 +31,7 @@
       ]
     },
     {
-      id: 'fin.C1.d', phase: 1, roles: ['C'], size: 1.0, cluster: 'agri_water',
+      id: 'fin.C1.d', affair: 'executive', phase: 1, roles: ['C'], size: 1.0, cluster: 'agri_water',
       source: 'bureau', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '上级让报{subject}的储备项目，月底要入库',
@@ -45,7 +45,7 @@
       ]
     },
     {
-      id: 'fin.C1.e', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'fin.C1.e', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '绩效目标表今天要报，指标怎么填没人说得清',
@@ -61,7 +61,7 @@
 
     /* ======================= C4 科员：审批执行（一笔一笔过手）======================= */
     {
-      id: 'fin.C4.c', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'fin.C4.c', affair: 'executive', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 2, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '一笔{amount}的支付申请退回去了，预算单位堵在门口',
@@ -75,7 +75,7 @@
       ]
     },
     {
-      id: 'fin.C4.d', phase: 4, roles: ['C'], size: 1.0, cluster: 'supply',
+      id: 'fin.C4.d', affair: 'clerical', phase: 4, roles: ['C'], size: 1.0, cluster: 'supply',
       source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '{amount}的采购要改方式，{dept}说时间来不及',
@@ -89,7 +89,7 @@
       ]
     },
     {
-      id: 'fin.C4.e', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'fin.C4.e', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '跨年的发票拿来报账，日期是去年十二月的',
@@ -103,7 +103,7 @@
       ]
     },
     {
-      id: 'fin.C4.f', phase: 4, roles: ['C'], size: 1.0, cluster: 'agri_water',
+      id: 'fin.C4.f', affair: 'executive', phase: 4, roles: ['C'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '专项资金检查发现挪了用途，整改报告要你会签',
@@ -119,7 +119,7 @@
 
     /* ======================= C5 科员：资金与资产的具体配置 ======================= */
     {
-      id: 'fin.C5.c', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
+      id: 'fin.C5.c', affair: 'executive', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '{amount}的专项资金怎么切，几家都来打招呼',
@@ -133,7 +133,7 @@
       ]
     },
     {
-      id: 'fin.C5.d', phase: 5, roles: ['C'], size: 1.0, cluster: 'supply',
+      id: 'fin.C5.d', affair: 'executive', phase: 5, roles: ['C'], size: 1.0, cluster: 'supply',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '一批旧车要处置，评估价低得离谱',
@@ -147,7 +147,7 @@
       ]
     },
     {
-      id: 'fin.C5.e', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'fin.C5.e', affair: 'supervisory', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '一本票据找不到了，核销单还差一张',
@@ -161,7 +161,7 @@
       ]
     },
     {
-      id: 'fin.C5.f', phase: 5, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
+      id: 'fin.C5.f', affair: 'clerical', phase: 5, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{org}的{amount}到期还不上，来谈展期',
@@ -177,7 +177,7 @@
 
     /* ======================= C7 科员：结果回写（表、账、台账）======================= */
     {
-      id: 'fin.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'fin.C7.c', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{subject}的绩效自评要打分，项目其实没做完',
@@ -191,7 +191,7 @@
       ]
     },
     {
-      id: 'fin.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'fin.C7.d', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '决算报表和账面差{amount}，明天就要报',
@@ -205,7 +205,7 @@
       ]
     },
     {
-      id: 'fin.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'fin.C7.e', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '审计整改台账要销号，问题其实只写了个说明',
@@ -221,7 +221,7 @@
 
     /* ======================= D1 分管副职：动议（明年的盘子）======================= */
     {
-      id: 'fin.D1.c', phase: 1, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'fin.D1.c', affair: 'deliberative', phase: 1, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '明年的{subject}专项资金盘子怎么定，两个版本都上了桌',
@@ -235,7 +235,7 @@
       ]
     },
     {
-      id: 'fin.D1.d', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'fin.D1.d', affair: 'executive', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '科室提出来要新建{subject}一体化系统，让你定',
@@ -251,7 +251,7 @@
 
     /* ======================= D2 分管副职：审批（签字这道关）======================= */
     {
-      id: 'fin.D2.c', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'fin.D2.c', affair: 'executive', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '一笔{amount}的支出超了预算，单子压在你这里',
@@ -265,7 +265,7 @@
       ]
     },
     {
-      id: 'fin.D2.d', phase: 2, roles: ['D'], size: 1.0, cluster: 'supply',
+      id: 'fin.D2.d', affair: 'clerical', phase: 2, roles: ['D'], size: 1.0, cluster: 'supply',
       source: 'key', urgency: 0, priority: 2, decay: 1, scope: 'external',
       flags: { corrupt: true },
       title: '采购方式变更的审批，{cadre}打过招呼',
@@ -281,7 +281,7 @@
 
     /* ======================= D4 分管副职：执行（科室之间）======================= */
     {
-      id: 'fin.D4.c', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'fin.D4.c', affair: 'executive', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '预算科和国库科为一笔钱的归属吵起来了',
@@ -295,7 +295,7 @@
       ]
     },
     {
-      id: 'fin.D4.d', phase: 4, roles: ['D'], size: 1.0, cluster: 'statistics',
+      id: 'fin.D4.d', affair: 'clerical', phase: 4, roles: ['D'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '支出进度落后序时，上级要月底前追上来',
@@ -311,7 +311,7 @@
 
     /* ======================= D5 分管副职：资金配置（挪不挪）======================= */
     {
-      id: 'fin.D5.c', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'fin.D5.c', affair: 'executive', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: { corrupt: true },
       title: '局里的工作经费见底了，有人提议从专项里列支',
@@ -325,7 +325,7 @@
       ]
     },
     {
-      id: 'fin.D5.d', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'fin.D5.d', affair: 'executive', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{amount}的专项资金花不出去，年底要被收回',
@@ -341,7 +341,7 @@
 
     /* ======================= D6 分管副职：监督与作风 ======================= */
     {
-      id: 'fin.D6.c', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'fin.D6.c', affair: 'executive', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: { corrupt: true },
       title: '科里有人替企业跑拨款，被反映上来了',
@@ -355,7 +355,7 @@
       ]
     },
     {
-      id: 'fin.D6.d', phase: 6, roles: ['D'], size: 0.5, cluster: 'statistics',
+      id: 'fin.D6.d', affair: 'clerical', phase: 6, roles: ['D'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '审计要来查{subject}的账，台账还没理齐',

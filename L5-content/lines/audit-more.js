@@ -18,7 +18,7 @@
 
     /* --- C1 动议酝酿（科员：进点前分析）--- */
     {
-      id: 'audit.C1.b', line: 'audit', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'audit.C1.b', affair: 'clerical', line: 'audit', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '进点前摸底，这个局的现金支出密得不正常',
@@ -34,7 +34,7 @@
 
     /* --- C4 审批执行（科员：资金滞留认定）--- */
     {
-      id: 'audit.C4.c', line: 'audit', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'audit.C4.c', affair: 'executive', line: 'audit', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '补贴在二级单位账上睡了一年多',
@@ -50,7 +50,7 @@
 
     /* --- C5 要素与资金配置（科员：预付工程款复核）--- */
     {
-      id: 'audit.C5.a', line: 'audit', phase: 5, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'audit.C5.a', affair: 'executive', line: 'audit', phase: 5, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '工程没动工，预付款先付了四成',
@@ -66,7 +66,7 @@
 
     /* --- D5 要素与资金配置（分管副职：审计项目计划）--- */
     {
-      id: 'audit.D5.a', line: 'audit', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'audit.D5.a', affair: 'deliberative', line: 'audit', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '明年审计项目计划，人手只够干八个',
@@ -82,7 +82,7 @@
 
     /* --- D6 监督问责（分管副职：整改不力约谈）--- */
     {
-      id: 'audit.D6.b', line: 'audit', phase: 6, roles: ['D'], size: 1.0, cluster: 'statistics',
+      id: 'audit.D6.b', affair: 'supervisory', line: 'audit', phase: 6, roles: ['D'], size: 1.0, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '同一类问题，这个单位连改三年又犯了',
@@ -98,7 +98,7 @@
 
     /* --- E5 要素与资金配置（常务副职：退缴入库协调）--- */
     {
-      id: 'audit.E5.a', line: 'audit', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'audit.E5.a', affair: 'executive', line: 'audit', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '审计要收的钱退不回国库，三家互相等',

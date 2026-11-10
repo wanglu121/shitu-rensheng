@@ -5,7 +5,7 @@ var path = require('path');
 var ROOT = path.resolve(__dirname, '..');
 global.window = global;
 function load(rel) { require(path.join(ROOT, rel)); }
-['index', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending',
+['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending',
   'asset'].forEach(function (n) { load('L0-config/' + n + '.js'); });
 load('L1-model/state.js');
 ['rng', 'template', 'instantiate', 'pool', 'worldaxis', 'generate', 'project', 'apply', 'panel', 'perf', 'punish', 'salary', 'worldtree', 'postpath', 'entry', 'offers', 'appoint', 'family', 'asset', 'expense'].forEach(function (n) { load('L2-services/' + n + '.js'); });

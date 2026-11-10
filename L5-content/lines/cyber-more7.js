@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：网络举报台账分类转办）--- */
     {
-      id: 'cyber.C1.g', line: 'cyber', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
+      id: 'cyber.C1.g', affair: 'service', line: 'cyber', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '网络举报台账，{amount}件积压件里混着实名举报',
@@ -28,7 +28,7 @@
 
     /* --- D4 审批执行（own：政务网站等保测评整改）--- */
     {
-      id: 'cyber.D4.c', line: 'cyber', phase: 4, roles: ['D'], size: 1.0, cluster: 'tech',
+      id: 'cyber.D4.c', affair: 'executive', line: 'cyber', phase: 4, roles: ['D'], size: 1.0, cluster: 'tech',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '等保测评出了{amount}项不符合，{days}内要复测',
@@ -44,7 +44,7 @@
 
     /* --- D5 处置（own：自媒体违规内容约谈）--- */
     {
-      id: 'cyber.D5.c', line: 'cyber', phase: 5, roles: ['D'], size: 1.0, cluster: 'culture',
+      id: 'cyber.D5.c', affair: 'supervisory', line: 'cyber', phase: 5, roles: ['D'], size: 1.0, cluster: 'culture',
       source: 'own', urgency: 2, priority: 0, decay: 2, scope: 'external',
       flags: {},
       title: '本地号「爆料」攒粉{amount}，约谈还是先取证',
@@ -60,7 +60,7 @@
 
     /* --- E5 要素与资金配置（own：攻防演练经费）--- */
     {
-      id: 'cyber.E5.c', line: 'cyber', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'cyber.E5.c', affair: 'executive', line: 'cyber', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 2, scope: 'internal',
       flags: {},
       title: '攻防演练经费{amount}，財政问「花钱挨打图什么」',
@@ -76,7 +76,7 @@
 
     /* --- E2 方案与部署（bureau：上级专项行动部署）--- */
     {
-      id: 'cyber.E2.b', line: 'cyber', phase: 2, roles: ['E'], size: 1.0, cluster: 'culture',
+      id: 'cyber.E2.b', affair: 'service', line: 'cyber', phase: 2, roles: ['E'], size: 1.0, cluster: 'culture',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '上级部署清朗专项行动，{days}内要报自查台账',
@@ -92,7 +92,7 @@
 
     /* --- M3 跨部门协调（cross：电诈引流信息治理）--- */
     {
-      id: 'cyber.M3.c', line: 'cyber', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'cyber.M3.c', affair: 'supervisory', line: 'cyber', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 2, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '「兼职刷单」群在本地传开，{amount}人已有人报案',
@@ -108,7 +108,7 @@
 
     /* --- C4 审批执行（people：个人信息泄露举报）--- */
     {
-      id: 'cyber.C4.e', line: 'cyber', phase: 4, roles: ['C'], size: 0.5, cluster: 'tech',
+      id: 'cyber.C4.e', affair: 'service', line: 'cyber', phase: 4, roles: ['C'], size: 0.5, cluster: 'tech',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}举报房产中介倒卖业主信息，附了聊天记录',
@@ -124,7 +124,7 @@
 
     /* --- D5 处置（people：未成年人打赏投诉）--- */
     {
-      id: 'cyber.D5.f', line: 'cyber', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'cyber.D5.f', affair: 'service', line: 'cyber', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}的孩子打赏主播{amount}，平台说「证据不足」',
@@ -140,7 +140,7 @@
 
     /* --- M6 处置问责（people：谣言致企业受损）--- */
     {
-      id: 'cyber.M6.e', line: 'cyber', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'cyber.M6.e', affair: 'supervisory', line: 'cyber', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '「食品出事了」的谣言传了{days}，{place}企业订单被退光',

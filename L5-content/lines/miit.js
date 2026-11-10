@@ -30,7 +30,7 @@
 
     /* --- C1 动议酝酿（科员：申报汇总、项目摸底）--- */
     {
-      id: 'miit.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'tech',
+      id: 'miit.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'tech',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '技改项目报上来，几家的设备投资额明显虚高',
@@ -46,7 +46,7 @@
 
     /* --- C4 审批执行（科员：窗口与许可）--- */
     {
-      id: 'miit.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'tech',
+      id: 'miit.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'tech',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '物流园私自架了中继台，居民投诉广播串音',
@@ -62,7 +62,7 @@
 
     /* --- C5 要素与资金配置（科员：项目验收与付款）--- */
     {
-      id: 'miit.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'statistics',
+      id: 'miit.C5.a', affair: 'clerical', phase: 5, roles: ['C'], size: 1.0, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '政务数据平台验收，系统上线半年没人用',
@@ -78,7 +78,7 @@
 
     /* --- D2 方案（分管副职：奖补的评分办法）--- */
     {
-      id: 'miit.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
+      id: 'miit.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
       source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '技改奖补的钱就一笔，几家大企业都来要',
@@ -94,7 +94,7 @@
 
     /* --- D5 监督检查（分管副职：数据与网络安全）--- */
     {
-      id: 'miit.D5.a', phase: 5, roles: ['D'], size: 1.0, cluster: 'tech',
+      id: 'miit.D5.a', affair: 'supervisory', phase: 5, roles: ['D'], size: 1.0, cluster: 'tech',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一家规上企业被通报数据漏洞，现场不愿改',
@@ -110,7 +110,7 @@
 
     /* --- M3 拍板（正职：名单上会）--- */
     {
-      id: 'miit.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
+      id: 'miit.M3.a', affair: 'deliberative', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '专精特新名单上会，几家企业的指标差着一截',
@@ -126,7 +126,7 @@
 
     /* --- M6 监督问责（正职：重复申报的问责）--- */
     {
-      id: 'miit.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'statistics',
+      id: 'miit.M6.a', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同一家企业的奖补被两个科室各批了一次',
@@ -142,7 +142,7 @@
 
     /* --- P2 前置把关（委员会正职：平台与投入方向）--- */
     {
-      id: 'miit.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'tech',
+      id: 'miit.P2.a', affair: 'executive', phase: 2, roles: ['P'], size: 2.0, cluster: 'tech',
       source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级要求建工业互联网平台，企业并不买账',

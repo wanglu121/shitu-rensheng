@@ -36,7 +36,7 @@
 
     /* ================= 低阶：烟酒、红包、加急、饭局（lv 0-1）================= */
     {
-      id: 'trap.C1.a', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
+      id: 'trap.C1.a', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 3,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '老乡临走在文件袋里留了个信封',
@@ -50,7 +50,7 @@
       ]
     },
     {
-      id: 'trap.C1.b', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'trap.C1.b', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 1, decay: 0, lvMin: 0, lvMax: 3,
       flags: { overreach: true, corrupt: true, frontline: false },
       title: '老同学请你「顺手查个信息」',
@@ -64,7 +64,7 @@
       ]
     },
     {
-      id: 'trap.C4.a', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'trap.C4.a', affair: 'executive', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 3,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '办证的人把红包压在材料底下',
@@ -78,7 +78,7 @@
       ]
     },
     {
-      id: 'trap.C4.b', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
+      id: 'trap.C4.b', affair: 'executive', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '企业老板非要请你吃顿便饭',
@@ -92,7 +92,7 @@
       ]
     },
     {
-      id: 'trap.C5.a', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
+      id: 'trap.C5.a', affair: 'executive', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '供应商上门送了两张购物卡',
@@ -106,7 +106,7 @@
       ]
     },
     {
-      id: 'trap.D1.a', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
+      id: 'trap.D1.a', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
       source: 'incident', urgency: 0, priority: 1, decay: 1, lvMin: 1, lvMax: 4,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '老板约你周末去打一场球',
@@ -120,7 +120,7 @@
       ]
     },
     {
-      id: 'trap.C7.a', phase: 7, roles: ['C', 'E'], size: 0.5, cluster: 'office_affairs',
+      id: 'trap.C7.a', affair: 'executive', phase: 7, roles: ['C', 'E'], size: 0.5, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 3,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '评优名单还没定，土特产先到了',
@@ -134,7 +134,7 @@
       ]
     },
     {
-      id: 'trap.D4.a', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
+      id: 'trap.D4.a', affair: 'executive', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 1, lvMax: 5,
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '执法对象把「辛苦费」塞进你口袋',
@@ -148,7 +148,7 @@
       ]
     },
     {
-      id: 'trap.D6.a', phase: 6, roles: ['D', 'M'], size: 0.5, cluster: 'office_affairs',
+      id: 'trap.D6.a', affair: 'executive', phase: 6, roles: ['D', 'M'], size: 0.5, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 2, decay: 0, lvMin: 1, lvMax: 5,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '被问责的同志带着礼上门说情',
@@ -164,7 +164,7 @@
 
     /* ================= 中阶：干股、低价房、返点、安排子女（lv 2-6）================= */
     {
-      id: 'trap.D5.a', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'commerce_soe',
+      id: 'trap.D5.a', affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'commerce_soe',
       source: 'incident', urgency: 0, priority: 1, decay: 0, lvMin: 2, lvMax: 7,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '老板说给你留了一成干股',
@@ -178,7 +178,7 @@
       ]
     },
     {
-      id: 'trap.D5.b', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'urban',
+      id: 'trap.D5.b', affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'urban',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 2, lvMax: 8,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '有人愿意把房子低价卖给你',
@@ -192,7 +192,7 @@
       ]
     },
     {
-      id: 'trap.D5.c', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'commerce_soe',
+      id: 'trap.D5.c', affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'commerce_soe',
       source: 'incident', urgency: 0, priority: 1, decay: 0, lvMin: 2, lvMax: 8,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '项目验收前，施工方送来「咨询费」',
@@ -206,7 +206,7 @@
       ]
     },
     {
-      id: 'trap.E5.a', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'urban',
+      id: 'trap.E5.a', affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'urban',
       source: 'incident', urgency: 0, priority: 1, decay: 0, lvMin: 3, lvMax: 8,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '中间人说指标置换可以「抽个点」',
@@ -220,7 +220,7 @@
       ]
     },
     {
-      id: 'trap.M5.a', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'commerce_soe',
+      id: 'trap.M5.a', affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'commerce_soe',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '招标前夜，投标人来「汇报工作」',
@@ -234,7 +234,7 @@
       ]
     },
     {
-      id: 'trap.D2.a', phase: 2, roles: ['D', 'E', 'P'], size: 1.0, cluster: 'office_affairs',
+      id: 'trap.D2.a', affair: 'executive', phase: 2, roles: ['D', 'E', 'P'], size: 1.0, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 2, lvMax: 7,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '上级领导打招呼，要照顾某家企业',
@@ -248,7 +248,7 @@
       ]
     },
     {
-      id: 'trap.M3.a', phase: 3, roles: ['E', 'M', 'P'], size: 1.0, cluster: 'office_affairs',
+      id: 'trap.M3.a', affair: 'executive', phase: 3, roles: ['E', 'M', 'P'], size: 1.0, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '会上有人递条子，要你改一句决议',
@@ -262,7 +262,7 @@
       ]
     },
     {
-      id: 'trap.P3.a', phase: 3, roles: ['E', 'M', 'P'], size: 1.0, cluster: 'office_affairs',
+      id: 'trap.P3.a', affair: 'executive', phase: 3, roles: ['E', 'M', 'P'], size: 1.0, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '审议前有人来「沟通一下」',
@@ -276,7 +276,7 @@
       ]
     },
     {
-      id: 'trap.D4.b', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
+      id: 'trap.D4.b', affair: 'executive', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 1, lvMax: 6,
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '检查出了问题，企业求「内部处理」',
@@ -290,7 +290,7 @@
       ]
     },
     {
-      id: 'trap.E3.a', phase: 3, roles: ['E', 'M', 'P'], size: 1.0, cluster: 'agri_water',
+      id: 'trap.E3.a', affair: 'executive', phase: 3, roles: ['E', 'M', 'P'], size: 1.0, cluster: 'agri_water',
       source: 'incident', urgency: 0, priority: 1, decay: 0, lvMin: 2, lvMax: 8,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '专项资金分配前，乡镇送来「感谢」',
@@ -304,7 +304,7 @@
       ]
     },
     {
-      id: 'trap.M5.b', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'commerce_soe',
+      id: 'trap.M5.b', affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'commerce_soe',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '企业想拿地，先请你家属出去玩一趟',
@@ -318,7 +318,7 @@
       ]
     },
     {
-      id: 'trap.C5.b', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'supply',
+      id: 'trap.C5.b', affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'supply',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 1, lvMax: 5,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '采购只能在指定那家下单，说有返点',
@@ -332,7 +332,7 @@
       ]
     },
     {
-      id: 'trap.C4.c', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'statistics',
+      id: 'trap.C4.c', affair: 'executive', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'statistics',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '领导让你把不合格的数据「补一补」',
@@ -346,7 +346,7 @@
       ]
     },
     {
-      id: 'trap.D6.b', phase: 6, roles: ['D', 'M', 'P'], size: 1.0, cluster: 'office_affairs',
+      id: 'trap.D6.b', affair: 'executive', phase: 6, roles: ['D', 'M', 'P'], size: 1.0, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 2, lvMax: 8,
       flags: { overreach: true, corrupt: true, frontline: false },
       title: '下属出了事，家属来求你「保一保」',
@@ -362,7 +362,7 @@
 
     /* ================= 高阶：代持、境外、大额回扣、打招呼（lv 5+）================= */
     {
-      id: 'trap.M5.c', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'trap.M5.c', affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.5, cluster: 'commerce_soe',
       source: 'incident', urgency: 0, priority: 1, decay: 2, lvMin: 5, lvMax: 12,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '有人提议把股份放到境外代持',
@@ -376,7 +376,7 @@
       ]
     },
     {
-      id: 'trap.E5.b', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.5, cluster: 'urban',
+      id: 'trap.E5.b', affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.5, cluster: 'urban',
       source: 'incident', urgency: 0, priority: 1, decay: 0, lvMin: 5, lvMax: 12,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '大项目定标前，中间人谈「点数」',
@@ -390,7 +390,7 @@
       ]
     },
     {
-      id: 'trap.M6.a', phase: 6, roles: ['D', 'M', 'P'], size: 1.5, cluster: 'office_affairs',
+      id: 'trap.M6.a', affair: 'executive', phase: 6, roles: ['D', 'M', 'P'], size: 1.5, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 2, decay: 0, lvMin: 5, lvMax: 12,
       flags: { overreach: true, corrupt: true, frontline: false },
       title: '巡视组进驻前，有人来「汇报思想」',
@@ -404,7 +404,7 @@
       ]
     },
     {
-      id: 'trap.P6.a', phase: 6, roles: ['D', 'M', 'P'], size: 1.5, cluster: 'office_affairs',
+      id: 'trap.P6.a', affair: 'executive', phase: 6, roles: ['D', 'M', 'P'], size: 1.5, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 4, lvMax: 12,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '纪委要谈话，老领导先来打招呼',
@@ -418,7 +418,7 @@
       ]
     },
     {
-      id: 'trap.E7.a', phase: 7, roles: ['C', 'E'], size: 1.0, cluster: 'office_affairs',
+      id: 'trap.E7.a', affair: 'executive', phase: 7, roles: ['C', 'E'], size: 1.0, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 9,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '离任审计前，有人要补签几份手续',
@@ -432,7 +432,7 @@
       ]
     },
     {
-      id: 'trap.D5.d', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'trap.D5.d', affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.5, cluster: 'commerce_soe',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 4, lvMax: 12,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '老板提出「赞助」孩子出国',
@@ -446,7 +446,7 @@
       ]
     },
     {
-      id: 'trap.P2.a', phase: 2, roles: ['D', 'E', 'P'], size: 1.0, cluster: 'office_affairs',
+      id: 'trap.P2.a', affair: 'executive', phase: 2, roles: ['D', 'E', 'P'], size: 1.0, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 10,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '干部任用前夜，说情的人排到了门口',
@@ -460,7 +460,7 @@
       ]
     },
     {
-      id: 'trap.M3.b', phase: 3, roles: ['E', 'M', 'P'], size: 1.0, cluster: 'office_affairs',
+      id: 'trap.M3.b', affair: 'executive', phase: 3, roles: ['E', 'M', 'P'], size: 1.0, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 3, lvMax: 10,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '会上有人暗示「这事能不能压一压」',
@@ -474,7 +474,7 @@
       ]
     },
     {
-      id: 'trap.C5.c', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'trap.C5.c', affair: 'executive', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '报销单里混着私人消费，同事说「大家都这样」',
@@ -492,7 +492,7 @@
      * 中间态（先收后退 / 小额多次 / 代收挂靠）走 mods.ledger：当场低风险留痕，
      * 由引擎 E.trapScan 逐年翻旧账（见 L3-runtime/engine.js）。 */
     {
-      id: 'trap.P1.h', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'trap.P1.h', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 5,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '老板留下的信封：「先收着，改天再说」',
@@ -506,7 +506,7 @@
       ]
     },
     {
-      id: 'trap.P2.h', phase: 2, roles: ['D', 'P'], size: 0.5, cluster: 'commerce_soe',
+      id: 'trap.P2.h', affair: 'executive', phase: 2, roles: ['D', 'P'], size: 0.5, cluster: 'commerce_soe',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 6,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '每次过节都有一点「小意思」',
@@ -520,7 +520,7 @@
       ]
     },
     {
-      id: 'trap.M5.h', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'trap.M5.h', affair: 'executive', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'commerce_soe',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 4, lvMax: 12,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '「钱不过你的手，放亲戚那儿」',
@@ -534,7 +534,7 @@
       ]
     },
     {
-      id: 'trap.M3.f', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
+      id: 'trap.M3.f', affair: 'executive', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 1, lvMax: 9,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '老领导开口：孩子上学的事「帮帮忙」',
@@ -548,7 +548,7 @@
       ]
     },
     {
-      id: 'trap.S2.n', phase: 6, roles: ['D', 'M', 'P'], size: 1.5, cluster: 'livelihood',
+      id: 'trap.S2.n', affair: 'executive', phase: 6, roles: ['D', 'M', 'P'], size: 1.5, cluster: 'livelihood',
       source: 'incident', urgency: 2, priority: 0, decay: 2, lvMin: 3, lvMax: 12,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '辖区突发热点事件，网上已经传开',
@@ -562,7 +562,7 @@
       ]
     },
     {
-      id: 'trap.S3.n', phase: 6, roles: ['M', 'P'], size: 2.0, cluster: 'justice',
+      id: 'trap.S3.n', affair: 'executive', phase: 6, roles: ['M', 'P'], size: 2.0, cluster: 'justice',
       source: 'incident', urgency: 2, priority: 2, decay: 0, lvMin: 4, lvMax: 12,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '辖区发生重大刑事案件',

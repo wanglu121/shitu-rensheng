@@ -13,7 +13,7 @@
 
     /* --- C1 动议酝酿（own：代表建议分办台账）--- */
     {
-      id: 'npc.C1.e', line: 'npc', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'npc.C1.e', affair: 'executive', line: 'npc', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '代表建议分办，{amount}件里有{days}件「主办会办扯不清」',
@@ -29,7 +29,7 @@
 
     /* --- C4 审批执行（own：视察调研方案）--- */
     {
-      id: 'npc.C4.e', line: 'npc', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'npc.C4.e', affair: 'executive', line: 'npc', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '代表视察方案，被视察单位把「现场」刷了一遍漆',
@@ -45,7 +45,7 @@
 
     /* --- C5 要素与资金配置（own：代表活动经费）--- */
     {
-      id: 'npc.C5.b', line: 'npc', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'npc.C5.b', affair: 'supervisory', line: 'npc', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '代表活动经费下拨，{amount}花成了「聚餐加纪念品」',
@@ -61,7 +61,7 @@
 
     /* --- C7 归档检查（own：执法检查报告归档）--- */
     {
-      id: 'npc.C7.e', line: 'npc', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
+      id: 'npc.C7.e', affair: 'clerical', line: 'npc', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '执法检查报告归档，审议意见「采纳率百分百」的水分',
@@ -77,7 +77,7 @@
 
     /* --- D1 方案与部署（own：年度监督计划）--- */
     {
-      id: 'npc.D1.a', line: 'npc', phase: 1, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'npc.D1.a', affair: 'deliberative', line: 'npc', phase: 1, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '年度监督计划编制，政府「怕什么」与群众「盼什么」对不上',
@@ -93,7 +93,7 @@
 
     /* --- D4 审批执行（own：质询转办）--- */
     {
-      id: 'npc.D4.a', line: 'npc', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'npc.D4.a', affair: 'clerical', line: 'npc', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '代表联名声讨「烂尾广场」，要启动质询的程序材料送到你手上',
@@ -109,7 +109,7 @@
 
     /* --- P6 处置问责（own：「被满意」追责）--- */
     {
-      id: 'npc.P6.a', line: 'npc', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'npc.P6.a', affair: 'supervisory', line: 'npc', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '建议办理满意度「被满意」，{person}的签名是打印的',
@@ -125,7 +125,7 @@
 
     /* --- D6 处置问责（people：群众反映没回音）--- */
     {
-      id: 'npc.D6.a', line: 'npc', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'npc.D6.a', affair: 'service', line: 'npc', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 0, decay: 2, scope: 'external',
       flags: {},
       title: '群众给代表反映问题{days}没回音，代表说「我也转了呀」',
@@ -141,7 +141,7 @@
 
     /* --- M3 跨部门协调（people：联络站名实不符）--- */
     {
-      id: 'npc.M3.b', line: 'npc', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'npc.M3.b', affair: 'supervisory', line: 'npc', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '代表联络站「上墙不上班」，检查来开门、检查走落锁',
@@ -157,7 +157,7 @@
 
     /* --- M6 处置问责（people：选民资格争议）--- */
     {
-      id: 'npc.M6.a', line: 'npc', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'npc.M6.a', affair: 'service', line: 'npc', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '换届选举在即，{person}的选民资格被「户口说了算」',
@@ -173,7 +173,7 @@
 
     /* --- P3 审议部署（people：民生实事票决制）--- */
     {
-      id: 'npc.P3.b', line: 'npc', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'npc.P3.b', affair: 'deliberative', line: 'npc', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '民生实事票决制首轮上会，政府候选项目「避开」了最难的',
@@ -189,7 +189,7 @@
 
     /* --- E2 方案与部署（cross：监督成果共享）--- */
     {
-      id: 'npc.E2.a', line: 'npc', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'npc.E2.a', affair: 'deliberative', line: 'npc', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '审计报告在民代会「念一遍」，问题清单没人对账',
@@ -205,7 +205,7 @@
 
     /* --- E3 方案与部署（cross：垂直部门监督对接）--- */
     {
-      id: 'npc.E3.a', line: 'npc', phase: 3, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'npc.E3.a', affair: 'executive', line: 'npc', phase: 3, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '垂直管理部门「监督够不着」，代表建议寄出去石沉大海',
@@ -221,7 +221,7 @@
 
     /* --- E5 要素与资金配置（bureau：上级执法检查进驻）--- */
     {
-      id: 'npc.E5.a', line: 'npc', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'npc.E5.a', affair: 'deliberative', line: 'npc', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '上级民大常委会执法检查组进驻，抽查「督办台账」发现两年前的老件',

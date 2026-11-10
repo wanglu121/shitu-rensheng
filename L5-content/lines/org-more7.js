@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：干部档案数字化台账）--- */
     {
-      id: 'org.C1.e', line: 'org', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'org.C1.e', affair: 'clerical', line: 'org', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '干部档案数字化台账，{amount}卷档案「缺页待补」拖了一年',
@@ -28,7 +28,7 @@
 
     /* --- C4 审批执行（own：公务员招录资格复审）--- */
     {
-      id: 'org.C4.e', line: 'org', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'org.C4.e', affair: 'executive', line: 'org', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '资格复审，笔试第一的{person}专业差了「半个字」',
@@ -44,7 +44,7 @@
 
     /* --- C5 要素与资金配置（own：干部教育培训经费）--- */
     {
-      id: 'org.C5.e', line: 'org', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'org.C5.e', affair: 'clerical', line: 'org', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '培训经费台账，{amount}的班次预算全堆在下半年',
@@ -60,7 +60,7 @@
 
     /* --- D4 审批执行（own：换届人事方案程序把关）--- */
     {
-      id: 'org.D4.d', line: 'org', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'org.D4.d', affair: 'deliberative', line: 'org', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '换届人事方案把关，{amount}个岗位的程序要件「回头补」',
@@ -76,7 +76,7 @@
 
     /* --- D5 处置（own：选拔任用倒查）--- */
     {
-      id: 'org.D5.f', line: 'org', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'org.D5.f', affair: 'supervisory', line: 'org', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '倒查两年任用档案，{person}的破格提拔「找不到推荐记录」',
@@ -92,7 +92,7 @@
 
     /* --- M6 处置问责（own：违规提拔追责）--- */
     {
-      id: 'org.M6.e', line: 'org', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'org.M6.e', affair: 'supervisory', line: 'org', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '违规任用通报到了，「谁签的字谁负责」对不上人',
@@ -108,7 +108,7 @@
 
     /* --- E2 方案与部署（bureau：选人用人专项检查迎检）--- */
     {
-      id: 'org.E2.c', line: 'org', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'org.E2.c', affair: 'executive', line: 'org', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '选人用人专项检查{days}后进驻，自查已翻出{amount}处问题',
@@ -124,7 +124,7 @@
 
     /* --- E5 要素与资金配置（bureau：职级职数核定）--- */
     {
-      id: 'org.E5.d', line: 'org', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'org.E5.d', affair: 'executive', line: 'org', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '上级核定职级职数，{amount}个超配岗位要「只出不进」',
@@ -140,7 +140,7 @@
 
     /* --- M3 跨部门协调（cross：垂直部门干部双重管理）--- */
     {
-      id: 'org.M3.f', line: 'org', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'org.M3.f', affair: 'supervisory', line: 'org', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 2, decay: 0, scope: 'external',
       flags: {},
       title: '垂直部门班子调整，{dept}说「我们的干部我们定」',
@@ -156,7 +156,7 @@
 
     /* --- M5 要素与资金配置（cross：人才政策联审）--- */
     {
-      id: 'org.M5.e', line: 'org', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'org.M5.e', affair: 'executive', line: 'org', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '人才引进政策联审，{amount}的安家费「三部门三套标准」',
@@ -172,7 +172,7 @@
 
     /* --- C4 审批执行（people：招考咨询窗口）--- */
     {
-      id: 'org.C4.f', line: 'org', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'org.C4.f', affair: 'service', line: 'org', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}问招考「应届身份」，公告里一句话三种解读',
@@ -188,7 +188,7 @@
 
     /* --- D5 处置（people：村干部待遇诉求）--- */
     {
-      id: 'org.D5.g', line: 'org', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'org.D5.g', affair: 'service', line: 'org', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '离任村干部{amount}人联名：「干了三十年，补贴差一截」',
@@ -204,7 +204,7 @@
 
     /* --- M6 处置问责（people：举报选人用人不公）--- */
     {
-      id: 'org.M6.f', line: 'org', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'org.M6.f', affair: 'supervisory', line: 'org', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'people', urgency: 0, priority: 2, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '「萝卜招聘」的帖子挂了{days}，{person}实名举报到巡视组',

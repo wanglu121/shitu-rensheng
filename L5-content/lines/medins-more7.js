@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：基金月度对账）--- */
     {
-      id: 'medins.C1.f', line: 'medins', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'medins.C1.f', affair: 'supervisory', line: 'medins', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '基金月度对账，{amount}的差额「银行流水里找不到」',
@@ -28,7 +28,7 @@
 
     /* --- C4 审批执行（own：定点药店协议续签）--- */
     {
-      id: 'medins.C4.g', line: 'medins', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'medins.C4.g', affair: 'service', line: 'medins', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 0, decay: 2, scope: 'external',
       flags: {},
       title: '定点药店续签，{amount}家的「进销存」对不上'
@@ -44,7 +44,7 @@
 
     /* --- C5 要素与资金配置（own：集采结余留用核算）--- */
     {
-      id: 'medins.C5.e', line: 'medins', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'medins.C5.e', affair: 'executive', line: 'medins', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '集采结余留用核算{amount}，医院的「分配方案」两派吵翻',
@@ -60,7 +60,7 @@
 
     /* --- D4 审批执行（own：异地就医备案积压）--- */
     {
-      id: 'medins.D4.e', line: 'medins', phase: 4, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'medins.D4.e', affair: 'executive', line: 'medins', phase: 4, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '异地就医备案积压{amount}件，{person}在省城医院等着结算',
@@ -76,7 +76,7 @@
 
     /* --- D5 处置（own：智能监控疑点核查）--- */
     {
-      id: 'medins.D5.h', line: 'medins', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'medins.D5.h', affair: 'executive', line: 'medins', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '智能监控筛出{amount}条疑点，医院说「系统不懂临床」',
@@ -92,7 +92,7 @@
 
     /* --- D6 处置问责（own：定点机构违规处理）--- */
     {
-      id: 'medins.D6.c', line: 'medins', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'medins.D6.c', affair: 'executive', line: 'medins', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '诊所「挂床住院」查实{amount}人次，处理意见两难',
@@ -108,7 +108,7 @@
 
     /* --- M6 处置问责（own：骗保案件移送）--- */
     {
-      id: 'medins.M6.h', line: 'medins', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'medins.M6.h', affair: 'executive', line: 'medins', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '医院伪造病历骗保{amount}，院长托人问「能不能罚钱了事」',
@@ -124,7 +124,7 @@
 
     /* --- E2 方案与部署（bureau：基金运行数据报送）--- */
     {
-      id: 'medins.E2.c', line: 'medins', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'medins.E2.c', affair: 'executive', line: 'medins', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '省局基金运行月报，{amount}的支出增幅「解释不了」',
@@ -140,7 +140,7 @@
 
     /* --- E5 要素与资金配置（bureau：支付方式改革试点）--- */
     {
-      id: 'medins.E5.e', line: 'medins', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
+      id: 'medins.E5.e', affair: 'service', line: 'medins', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '支付方式改革试点落地，{amount}家医院「集体喊难」',
@@ -156,7 +156,7 @@
 
     /* --- M3 跨部门协调（cross：欺诈骗保联合核查）--- */
     {
-      id: 'medins.M3.h', line: 'medins', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'medins.M3.h', affair: 'executive', line: 'medins', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '「住院即报销」广告满街贴，{dept}说「先看看再说」',
@@ -172,7 +172,7 @@
 
     /* --- M5 要素与资金配置（cross：药价投诉联动）--- */
     {
-      id: 'medins.M5.d', line: 'medins', phase: 5, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'medins.M5.d', affair: 'supervisory', line: 'medins', phase: 5, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '同一款药「医院{amount}、药店翻倍」，投诉函转到两家头上',
@@ -188,7 +188,7 @@
 
     /* --- C4 审批执行（people：报销窗口咨询积压）--- */
     {
-      id: 'medins.C4.h', line: 'medins', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'medins.C4.h', affair: 'service', line: 'medins', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '新目录切换后窗口炸了，{person}的药「昨天还能报」',
@@ -204,7 +204,7 @@
 
     /* --- D5 处置（people：慢病待遇认定奔走）--- */
     {
-      id: 'medins.D5.k', line: 'medins', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'medins.D5.k', affair: 'supervisory', line: 'medins', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}办慢病待遇「跑了四趟」，每趟都「差一样」',
@@ -220,7 +220,7 @@
 
     /* --- M6 处置问责（people：报销受阻聚集）--- */
     {
-      id: 'medins.M6.i', line: 'medins', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'medins.M6.i', affair: 'service', line: 'medins', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{amount}人的报销卡了{days}，群众把轮椅推进了大厅',
@@ -236,7 +236,7 @@
 
     /* --- E3 跨部门协调（people：村卫生室报销难研判）--- */
     {
-      id: 'medins.E3.b', line: 'medins', phase: 3, roles: ['E'], size: 1.0, cluster: 'livelihood',
+      id: 'medins.E3.b', affair: 'service', line: 'medins', phase: 3, roles: ['E'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '村医「医保卡用不了」，{amount}个村的老人跑县里买药',

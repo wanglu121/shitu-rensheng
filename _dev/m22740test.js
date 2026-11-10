@@ -16,10 +16,14 @@ var s=E.newRun(20261110);
 
 function e1(c){ return AP.appointPack(s,c,'promote').files[0]; }
 
+/* A 组是非领导职级（staff 主任科员）＝职级晋升，不是内设领导职务任免。
+ * 按《公务员职务与职级并行规定》第 20 条与县级实施方案，地方层由本级委员会
+ * 组织部部务会议研究审批、组织部行文；旧断言「→组委会」是把它当成领导职务了。 */
 var gov=e1({kind:'staff',title:'主任科员',lv:1,band:'county',sys:'gov',deptName:'财政局',display:'主任科员'});
-chk('A1 政府部门→组委会', /经.+组委会研究决定：/.test(gov.body), gov.body);
+chk('A1 职级晋升→组织部部务会议', /经.+组织部部务会议研究审批：/.test(gov.body), gov.body);
 chk('A2 不含局务会议', !/局务会议/.test(gov.body), gov.body);
-chk('A3 不含部务会议', !/部务会议/.test(gov.body), gov.body);
+chk('A3 不写组委会（非领导职务任免）', !/组委会/.test(gov.body), gov.body);
+chk('A4 写「晋升为」职级', /晋升为主任科员/.test(gov.body), gov.body);
 
 var pol=e1({kind:'inner',title:'科长',lv:3,band:'county',sys:'police',deptName:'公安局',display:'科长'});
 chk('B1 公安内设→组委会', /经.+组委会研究决定：/.test(pol.body), pol.body);
@@ -37,11 +41,16 @@ var com=e1({kind:'inner',title:'科长',lv:3,band:'county',sys:'committee',deptN
 chk('E1 委员会系统→部务会议', /经.+部务会议研究决定：/.test(com.body), com.body);
 chk('E2 委员会系统不写组委会', !/组委会/.test(com.body), com.body);
 
+/* F/G 组同为 staff 主任科员＝职级晋升，与 A 组同口径：
+ * 由本级委员会组织部审批行文；党委机关、乡镇政府的普通干部职级都归组织部门管理，
+ * 不走本机关行政会议，也不走党委常委会。领导职务的会议名口径见 B/C/D/E 组。 */
 var party=e1({kind:'staff',title:'主任科员',lv:1,band:'county',sys:'party',deptName:'委员会办公室',display:'主任科员'});
-chk('F1 党委口→部务会议', /经.+部务会议研究决定：/.test(party.body), party.body);
+chk('F1 党委口职级晋升→组织部部务会议', /经.+组织部部务会议研究审批：/.test(party.body), party.body);
+chk('F1b 党委口非领导职级不走党委常委会', !/党委常委会|县委常委会/.test(party.body), party.body);
 
 var town=e1({kind:'staff',title:'主任科员',lv:1,band:'town',sys:'gov',deptName:'人民政府',display:'主任科员'});
-chk('G1 乡镇政府→组委会', /经.+?(镇|乡)人民政府组委会研究决定：/.test(town.body), town.body);
+chk('G1 乡镇不设组织部→县委组织部', /经.+县委组织部部务会议研究审批：/.test(town.body), town.body);
+chk('G1b 不拼出不存在的镇组织部', !/镇委员会组织部|乡委员会组织部/.test(town.body), town.body);
 
 var nat=e1({kind:'inner',title:'处长',lv:5,band:'national',sys:'gov',deptName:'财政部',display:'处长'});
 chk('H1 部委内设→组委会', /经.+组委会研究决定：/.test(nat.body), nat.body);

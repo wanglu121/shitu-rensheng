@@ -184,28 +184,30 @@ var rE1 = pr.files.filter(function (f) { return f.type === 'E1'; })[0];
 chk(rE1 && /委务会议研究决定/.test(rE1.body), '纪委机关内部职务应由「委务会议」研究决定，不得写「组委会」，实得 ' + (rE1 && rE1.body.slice(0, 40)));
 chk(rE1 && /^北原纪〔/.test(rE1.docNo), '纪委 E₁ 文号应为「北原纪〔年〕n号」（不用党组「组」字），实得 ' + (rE1 && rE1.docNo));
 
-console.log('=== 非领导职务（科员/主任科员）任命文件：只此一份本级机关任免通知 ===');
+/* 2026-11-10 按现实校准：非领导职级是「职级晋升」不是「领导职务任免」。
+ * 地方层由本级委员会组织部部务会议研究审批、组织部行文（绿春县方案、
+ * 陵川县职级并行、《公务员职务与职级并行规定》第 20 条授权省级细化）；
+ * 乡镇不设组织部，由县级组织部门管理。本作组织部是委员会下设工作部门。 */
+console.log('=== 非领导职务（科员/主任科员）任命文件：职级晋升通知（组织部行文）===');
 var sn = ST.model.create(2026, {}); sn.lv = 1; sn.name = '赵守拙';
 sn.post = { band: 'town', county: '望江县', deptName: '澄江镇人民政府', town: '澄江镇', title: '科员', kind: 'staff', org: { band: 'town', deptName: '澄江镇人民政府' } };
 var np = AP.appointPack(sn, cand('clerk', 1, 'gov', '主任科员'), 'promote');
 console.log('  title=' + np.title + ' | note=' + np.note);
 chk(np.files.length === 1, '非领导职务应只有 1 份文件，实得 ' + np.files.length);
-chk(np.files[0] && np.files[0].type === 'E1', '非领导职务文件类型应为 E1（本级自任，U1 裁定），实为 ' + (np.files[0] && np.files[0].type));
+chk(np.files[0] && np.files[0].type === 'E1', '非领导职务文件类型应为 E1，实为 ' + (np.files[0] && np.files[0].type));
 np.files.forEach(function (f) {
   console.log('  ' + f.label + ' ' + f.type + ' | ' + f.org + ' | ' + f.docNo);
   console.log('     ' + f.docTitle);
   console.log('     ' + f.body);
-  /* 用户 m22740：政府系统内部任命统一走「经××部门组委会研究决定」——
-   * 非领导职务**不进**组委会（没有席位），但文书仍由组委会作为决策机构出具。 */
-  chk(/经.+组委会研究决定：/.test(f.body), '政府口内部任命应经本机关组委会研究决定');
-  chk(!/常务委员会/.test(f.body), '非领导职务文件不该出现「常务委员会」（不需常议会批准）');
+  /* 职级晋升的审批主体＝本级委员会组织部（乡镇不设组织部，归县级）。 */
+  chk(/经望江县委组织部部务会议研究审批：/.test(f.body), '职级晋升应经县委组织部部务会议研究审批，实为 '+f.body.slice(0,32));
+  chk(!/常务委员会|组委会/.test(f.body), '职级晋升不经常委会／组委会（不是领导职务任免）');
   chk(!/人民政府主任科员|镇人民政府科员/.test(f.body), '非领导职务不能写成「XX人民政府主任科员」');
   chk(f.body.indexOf('主任科员') >= 0, '非领导职务文件应写明职级名');
+  chk(/晋升为主任科员/.test(f.body), '职级晋升应写「晋升为」（职务职级并行后的规范用语）');
   chk(!/任主任科员（主任科员）/.test(f.body), '职级名不应重复出现两次');
-  chk(!/局务会议/.test(f.body), '政府口不再用「局务会议」（m22740 统一为组委会）');
-  chk(/经澄江镇人民政府组委会研究决定：/.test(f.body), '镇政府自任应为「经×镇人民政府组委会研究决定」，实为 '+f.body.slice(0,26));
-  chk(f.org === '澄江镇人民政府', '发文机关应为本级镇政府，实为 ' + f.org);
-  chk(/^澄江政/.test(f.docNo), '文号机关代字应去掉行政后缀，实为 ' + f.docNo);
+  chk(f.org === '望江县委组织部', '发文机关应为县委组织部，实为 ' + f.org);
+  chk(/^望江组任/.test(f.docNo), '组织部行文文号应为「×组任〔年〕n号」，实为 ' + f.docNo);
 });
 
 console.log('=== 系统归属（委员会／政府／民大／法检监）——按现实规则逐类核验 ===');

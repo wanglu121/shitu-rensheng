@@ -13,7 +13,7 @@
 
     /* --- C1 动议酝酿（own：问题线索分办台账）--- */
     {
-      id: 'superv.C1.e', line: 'superv', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'superv.C1.e', affair: 'service', line: 'superv', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       line: 'superv', source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '问题线索分办台账，{amount}件线索里三件「无实质内容」',
@@ -29,7 +29,7 @@
 
     /* --- C4 审批执行（own：谈话函询了结）--- */
     {
-      id: 'superv.C4.e', line: 'superv', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'superv.C4.e', affair: 'clerical', line: 'superv', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       line: 'superv', source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '谈话函询了结材料，{person}的说明「与组织掌握的一致」',
@@ -45,7 +45,7 @@
 
     /* --- C5 要素与资金配置（own：留置场所保障）--- */
     {
-      id: 'superv.C5.b', line: 'superv', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'superv.C5.b', affair: 'executive', line: 'superv', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       line: 'superv', source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '留置场所保障经费，{amount}的安全设备「报修了一个季度」',
@@ -61,7 +61,7 @@
 
     /* --- C7 归档检查（own：案件质量评查整改）--- */
     {
-      id: 'superv.C7.e', line: 'superv', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'superv.C7.e', affair: 'supervisory', line: 'superv', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       line: 'superv', source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '案件质量评查，{amount}份卷宗的「措施使用审批」后补了',
@@ -77,7 +77,7 @@
 
     /* --- D1 方案与部署（own：线索排查会议计划）--- */
     {
-      id: 'superv.D1.a', line: 'superv', phase: 1, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'superv.D1.a', affair: 'deliberative', line: 'superv', phase: 1, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       line: 'superv', source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '线索排查会议计划，{place}的件「拖到了处置时限红线」',
@@ -93,7 +93,7 @@
 
     /* --- D6 处置问责（own：主动投案处置）--- */
     {
-      id: 'superv.D6.a', line: 'superv', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'superv.D6.a', affair: 'executive', line: 'superv', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       line: 'superv', source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '{person}主动投案，交代到一半开始「挤牙膏」',
@@ -109,7 +109,7 @@
 
     /* --- M6 处置问责（own：审理意见分歧）--- */
     {
-      id: 'superv.M6.b', line: 'superv', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'superv.M6.b', affair: 'deliberative', line: 'superv', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       line: 'superv', source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'internal',
       flags: {},
       title: '案件审理意见分歧，审查室与审理室「一个要严一个要宽」',
@@ -125,7 +125,7 @@
 
     /* --- D5 处置（people：举报人要反馈）--- */
     {
-      id: 'superv.D5.b', line: 'superv', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'superv.D5.b', affair: 'supervisory', line: 'superv', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       line: 'superv', source: 'people', urgency: 1, priority: 0, decay: 2, scope: 'external',
       flags: {},
       title: '{person}实名举报三个月，来信问「查了吗」还是「没用我的名字查」',
@@ -141,7 +141,7 @@
 
     /* --- D4 审批执行（people：打击报复举报人）--- */
     {
-      id: 'superv.D4.a', line: 'superv', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'superv.D4.a', affair: 'deliberative', line: 'superv', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       line: 'superv', source: 'people', urgency: 2, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '{person}举报后被调岗降薪，「巧了」还是报复?',
@@ -157,7 +157,7 @@
 
     /* --- M3 跨部门协调（people：村干部问题对接）--- */
     {
-      id: 'superv.M3.b', line: 'superv', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'superv.M3.b', affair: 'service', line: 'superv', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       line: 'superv', source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '村民反映村干部吃拿卡要，镇纪委说「人手不够查不动」',
@@ -173,7 +173,7 @@
 
     /* --- P2 审议部署（people：小官巨贪定处置）--- */
     {
-      id: 'superv.P2.a', line: 'superv', phase: 2, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'superv.P2.a', affair: 'deliberative', line: 'superv', phase: 2, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       line: 'superv', source: 'people', urgency: 1, priority: 2, decay: 2, scope: 'external',
       flags: {},
       title: '「小官巨贪」线索上会，{amount}的涉案金额在基会引起了安静',
@@ -189,7 +189,7 @@
 
     /* --- M5 要素与资金配置（cross：审计线索双向反馈）--- */
     {
-      id: 'superv.M5.a', line: 'superv', phase: 5, roles: ['M'], size: 1.5, cluster: 'statistics',
+      id: 'superv.M5.a', affair: 'executive', line: 'superv', phase: 5, roles: ['M'], size: 1.5, cluster: 'statistics',
       line: 'superv', source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '审计移送的{amount}件线索，反馈栏全是「已收悉」',
@@ -205,7 +205,7 @@
 
     /* --- E2 方案与部署（cross：监察与检察建议重复督办）--- */
     {
-      id: 'superv.E2.a', line: 'superv', phase: 2, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'superv.E2.a', affair: 'executive', line: 'superv', phase: 2, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       line: 'superv', source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '同一案发单位，监察建议与检察建议「两张皮」',
@@ -221,7 +221,7 @@
 
     /* --- E3 方案与部署（bureau：上级案件质量抽查）--- */
     {
-      id: 'superv.E3.a', line: 'superv', phase: 3, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'superv.E3.a', affair: 'supervisory', line: 'superv', phase: 3, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       line: 'superv', source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '上级案件质量抽查，{place}一案的安全预案「纸面演练」被抓了现行',

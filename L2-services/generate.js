@@ -428,8 +428,16 @@
     /* 注意：事务已在池里，就不再受「模板玩过次数」限制——
      * maxPlays 管的是「要不要再生成一条新事务」，不是「已在池里的能不能推」。 */
     var role = ST.svc.inst.roleOf(s), gate = ST.svc.inst.gateOf(s.lv || 0);
-    if ((t.roles || []).indexOf(role) < 0) return false;
-    if (gate.indexOf(t.phase) < 0) return false;
+    /* 主题族：按「等级 × 系统口」取生效变体，闸门用该变体自己的 phase。
+     * 顶层 phase 只是注册时的代表值，不能拿来粗筛（各变体相位不同）。 */
+    if (t.variants) {
+      var vv = ST.svc.inst.variantOf(t, s);
+      if (!vv) return false;
+      if (gate.indexOf((typeof vv.phase === 'number') ? vv.phase : t.phase) < 0) return false;
+    } else {
+      if ((t.roles || []).indexOf(role) < 0) return false;
+      if (gate.indexOf(t.phase) < 0) return false;
+    }
     if ((t.line || 'gov') !== ST.svc.inst.lineOf(s)) {
       /* 跨条线的只在无本线可选时才推（与 pickable 的兜底口径一致） */
       if (ST.svc.inst.pickable(s, [t]).length === 0) return false;

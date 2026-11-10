@@ -19,12 +19,62 @@
   var I = {};
 
   /* ---- 岗位类型 → 角色位 ---- */
-  var KIND2ROLE = { staff: 'C', clerk: 'C', deputy: 'D', exec: 'E', chief: 'M', chair: 'P' };
+  /* inner（科长／处长／股长等内设机构正职）仍是经办层 → C 格；
+   * 与科员的差别靠下面的 seat 维（inner vs staff）区分，不再混为一张卡。 */
+  var KIND2ROLE = { staff: 'C', clerk: 'C', inner: 'C', deputy: 'D', exec: 'E', chief: 'M', chair: 'P' };
   I.KIND2ROLE = KIND2ROLE;
 
   I.roleOf = function (s) {
     var kind = (s && s.post && s.post.kind) || 'staff';
     return KIND2ROLE[kind] || 'C';
+  };
+
+  /* ---- 具体角色（第二维）：所在系统口 ----
+   * 用户 2026-11-10「既要考虑等级还要考虑具体角色」：
+   * roleOf 只回答「他做到哪一级」，这里回答「他坐在哪个系统口」。
+   * 单一真源 = L0-config/posts.js 的 sysOf + poolClassOf（任命文书体系同一套），
+   * 四口：gov 政府 / party 委员会（含纪委、监察院）/ npc 民大 / legal 法检。
+   * 与 variants 的 'M@gov' 这类键对应。 */
+  I.sysClsOf = function (s) {
+    var P = ST.cfg && ST.cfg.posts;
+    if (!P || typeof P.poolClassOf !== 'function') return 'gov';
+    var post = (s && s.post) || {};
+    try {
+      var c = P.poolClassOf({
+        title: post.title, deptName: post.deptName, sys: post.sys, org: post.org
+      });
+      return (['gov', 'party', 'npc', 'legal'].indexOf(c) >= 0) ? c : 'gov';
+    } catch (e) { return 'gov'; }
+  };
+
+  /* ---- 座位（第三维）：本级主官 vs 部门主官 ----
+   * 用户点名「政府主官 / 部门主官」不能同卡：县长与县教育局长都是 M@gov，
+   * 但卖地这件事上，县长是拍板总责、局长是提出用地需求的部门口径。
+   * 单一真源 = L0-config/posts.js 的 GOV_CHIEF / GOV_DEPUTY（任命体系同一套）。 */
+  I.seatOf = function (s) {
+    var P = ST.cfg && ST.cfg.posts, post = (s && s.post) || {};
+    var t = String(post.title || ''), d = String(post.deptName || '');
+    var kind = String(post.kind || '');
+    /* ① 经办层：科员／主任科员 → staff；科长等内设负责人 → inner */
+    if (kind === 'staff' || /^(?:科员|办事员|主任科员)$/.test(t)) return 'staff';
+    var INNER_TITLE = /(?:科长|处长|股长|所长|队长|主任科员|警长)$/;
+    if (kind === 'inner' || kind === 'clerk' || INNER_TITLE.test(t)) return 'inner';
+    /* ② 本级主官／副职：一级政府、委员会、民大、法检监 */
+    if (P && (P.GOV_CHIEF.test(t) || P.GOV_DEPUTY.test(t))) return 'head';
+    if (/(?:人民政府|政务院)$/.test(d)) return 'head';
+    if (/^(?:主席|书记|主任|院长|检察长|监察长|副主席|副书记|副主任|副院长|副检察长|副监察长|常委|常务委员会委员)$/.test(t)) return 'head';
+    /* ③ 其余（局长／副局长等）＝部门本级 */
+    return 'dept';
+  };
+
+  /* ---- 变体解析：等级 × 系统口 × 座位，精确键优先、逐级退回 ---- */
+  I.variantOf = function (tpl, s) {
+    if (!tpl || !tpl.variants) return null;
+    var role = I.roleOf(s), sysCls = I.sysClsOf(s), seat = I.seatOf(s);
+    var T = ST.svc && ST.svc.template;
+    if (T && typeof T.variantFor === 'function') return T.variantFor(tpl, role, sysCls, seat);
+    return tpl.variants[role + '@' + sysCls + '.' + seat] ||
+           tpl.variants[role + '@' + sysCls] || tpl.variants[role] || null;
   };
 
   /* ---- 职级 → 可触及阶段（slot.stageGate）---- */
@@ -67,6 +117,61 @@
     return r;
   };
 
+  /* ---- 事件准入（用户 2026-11-11）：事务 × 会议 × 角色 × 地方 四维过闸 ----
+   * 委员会系统领导／集中领导制下，领导职务的事件应含组委会／常委会议事，
+   * 但不能出现「省委副书记处理报销单」「县长出席省委常委会」「西瓜大的事
+   * 都要市委书记处理」。规则与词表在 L0-config/fitness.js（单一事实来源）。
+   *
+   * 三层：
+   *   · 事务性质 × 格位硬闸（matrix：M/P 不做经办琐事、C 不做议事决策）；
+   *   · 量级软约束（S<=0.5 的经办/民生琐事不投给 M/P）；
+   *   · 会议层级对等（上级会议只能列席／汇报，不得出席主持表决）。
+   * S 大不等于经办层不能碰——重大事故中 C 格承办／核查／上报合法，
+   * 故不按 S 上限硬拦 C；只拦「把琐事塞给高层」与「越级出席」。 */
+  /* 2026-11-11：全池模板已显式声明 affair（注册期 addTemplates 硬校验），
+   * 下面词表仅用于外部注入/老数据的兜底，正常出池不会走到。 */
+  I.affairOf = function (tpl, vv) {
+    var F = ST.cfg && ST.cfg.fitness;
+    if (!F) return 'executive';
+    if (vv && vv.affair) return vv.affair;
+    if (tpl && tpl.affair) return tpl.affair;
+    /* 只扫 title：body 是背景，拿来判会把「台账上写着…」误判成经办动作 */
+    var txt = String((vv && vv.title) || (tpl && tpl.title) || '');
+    for (var i = 0; i < F.affairOrder.length; i++) {
+      if (F.affairWords[F.affairOrder[i]].test(txt)) return F.affairOrder[i];
+    }
+    return 'executive';
+  };
+
+  /* 会议主体层级是否与玩家对等：
+   * 文本里出现明确的上级会议（省委常委会／市委全会／中央委员会等），
+   * 且用了「出席／主持／表决／决定」这类决策动词，又不是列席汇报 → 不对等。
+   * 本级会议由 bandFix 收敛机关层级词后天然对等，无需拦。 */
+  I.meetingFits = function (tpl, vv, s) {
+    var F = ST.cfg && ST.cfg.fitness;
+    if (!F || !F.upperMeetingWords) return true;
+    var txt = String((vv && vv.title) || (tpl && tpl.title) || '') + ' ' +
+              String((vv && vv.body) || (tpl && tpl.body) || '');
+    if (!F.upperMeetingWords.test(txt)) return true;
+    if (F.allowedUpper.test(txt)) return true;
+    return !F.attendDecision.test(txt);
+  };
+
+  I.fitGate = function (tpl, vv, s) {
+    var F = ST.cfg && ST.cfg.fitness;
+    if (!F) return true;
+    var role = I.roleOf(s);
+    var af = I.affairOf(tpl, vv);
+    var tier = (F.matrix[role] || {})[af];
+    var sz = (vv && typeof vv.size === 'number') ? vv.size : (tpl.size || 1);
+    if (tier === 'no') return false;
+    var hint = F.sizeHint[role] || { min: 0.5, max: 2 };
+    /* 小而琐：S<=0.5 的经办/民生琐事不投给 M/P（议事类 S0.5 合法，见矩阵） */
+    if (sz <= 0.5 && (af === 'clerical' || af === 'service') && (role === 'M' || role === 'P')) return false;
+    if (!I.meetingFits(tpl, vv, s)) return false;
+    return true;
+  };
+
   I.pickable = function (s, list) {
     var role = I.roleOf(s), gate = I.gateOf(s.lv || 0);
     var pool = list || (ST.content && ST.content.templates) || [];
@@ -77,11 +182,21 @@
      * 「乡级排查变省级排查」的放大语感（用户 2026-11-10：越级观感）。 */
     var GRASS = /乡镇|各乡|各村|村里|村委会|村医|村口|田埂|乡里|村干部|驻村干部|乡镇政府|镇里/;
     var base = pool.filter(function (t) {
+      /* variants 主题族（用户 2026-11-10 纵横交叉）：按「等级 × 系统口」解析，
+       * 闸门用变体自己的 phase——一个主题天然给全格位供池。 */
+      if (t.variants) {
+        var vr = I.variantOf(t, s);
+        if (!vr) return false;
+        if (gate.indexOf((typeof vr.phase === 'number') ? vr.phase : t.phase) < 0) return false;
+        if (band === 'national' &&
+            GRASS.test(String(vr.title || '') + String(vr.body || ''))) return false;
+        return I.fitGate(t, vr, s);
+      }
       if ((t.roles || []).indexOf(role) < 0) return false;
       if (gate.indexOf(t.phase) < 0) return false;
       if (band === 'national' &&
           GRASS.test(String(t.title || '') + String(t.body || ''))) return false;
-      return true;
+      return I.fitGate(t, null, s);
     });
     /* 联动链专属卡（link 线）永不进日常池：只由 L2-services/linkage.js
      * 按链投放（3.5.16）。G.instances 按 tplId 直建，不走这里。 */
@@ -241,6 +356,50 @@
         return rng.pick(ST.content.names.unit || ['办公室', '财务科', '资产管理科', '后勤服务中心',
           '人事科', '信息中心', '督查科', '下属事业单位']);
       }
+      case 'meeting': {
+        /* 会议 = 系统口 × 会议类型 × 本级辖区（用户 2026-11-11 四维组合）。
+         * 只产出**本级**会议，上级会议永远不会由这里生成；确需上级语境的
+         * 只能是「列席／汇报／报送材料」，由 fitness.meetingFits 静态把关。 */
+        var F = ST.cfg && ST.cfg.fitness;
+        var P = ST.cfg && ST.cfg.posts;
+        if (!F || !F.meetingBySys) return '本级会议';
+        var mtype = (meta && meta.meeting) || 'standing';
+        var sysc = I.sysClsOf(s);
+        var row = F.meetingBySys[sysc] || F.meetingBySys.gov;
+        var mname = row[mtype] || row.standing;
+        var bd = I.bandOf(s);
+        var pp = s.post || {};
+        var place = bd === 'national' ? '中央'
+          : bd === 'town' ? (pp.town || '本级')
+          : bd === 'province' ? (pp.prov || '本省')
+          : bd === 'city' ? (pp.city || '本市') : (pp.county || '本县');
+        var bare = String(place).replace(/(省|市|县|区|镇|乡)$/, '');
+        /* 机关名按系统口区分（本作架空命名沿用 posts.js 的委员会/政府称谓）：
+         *   委员会口 → 河东县委常委会 / 河东县委全会 / 河东县委组委会
+         *   政府口   → 河东县政府常务会议 / 河东县政府全体会议
+         *   民大口   → 河东县民大常委会 / 河东县民众代表大会
+         *   法检监   → 河东县人民法院审判委员会
+         * 「谁参加什么会」由系统口决定，不能混。 */
+        var cmt = (P && P.cmtLabel) ? P.cmtLabel(bd) : '';
+        if (bd === 'national') return '中央' + mname;
+        if (sysc === 'party') {
+          if (mtype === 'plenary') return bare + cmt + '全体会议';
+          return bare + cmt + mname;
+        }
+        if (sysc === 'gov') {
+          if (mtype === 'bureau') return bare + cmt.replace(/委$/, '') + '政府组委会';
+          return place + '政府' + mname;
+        }
+        if (sysc === 'npc') {
+          if (mtype === 'plenary') return place + '民众代表大会';
+          return place + '民大' + mname;
+        }
+        if (sysc === 'legal') {
+          var organ = (P && P.sysOrganLabel) ? P.sysOrganLabel(sysc === 'legal' ? 'court' : 'court', bd) : '人民法院';
+          return place + organ + (mtype === 'standing' ? '审判委员会' : mname);
+        }
+        return place + mname;
+      }
       case 'org':
         return rng.pick(ST.content.names.corp) || '宏远实业';
       case 'person':
@@ -332,6 +491,9 @@
    * 档位基线（S=1.0）× S × 部门核心度，再套 3.5.4 单次硬上限。
    * health 在配置里是「耗损量（正数＝扣）」，这里转成 UI 口径的负数。 */
   I.optDelta = function (s, tier, size, mods, tpl) {
+    /* 主题族：结算口径（srcAttr / priority / cluster）必须跟随生效变体——
+     * 外部调用方（generate 的「放一放」重算）也传原始模板，这里统一归一。 */
+    tpl = I.effectiveTpl(tpl, s);
     /* 联动链专属四档Δ（3.5.17 表逐格给出的数值）：有 chainDelta 就整体取代
      * 通用基准（数值仍按 ×S 缩放，health 只向下，面板走 d.pan 千分比）。 */
     var cd = tpl && tpl.chainDelta && tpl.chainDelta[tier];
@@ -511,12 +673,29 @@
   };
   I.bandOf = function (s) { return (s && s.post && s.post.band) || 'county'; };
 
-  /* ---- 主函数：模板 + 局面 + uid → 实例 ----
+  /* ---- 生效模板：把当前格位变体的字段覆盖到顶层 ----
+   * 主题族的同一件事在链条不同环节有不同来源、领域簇、属性档（用户 2026-11-10：
+   * 「内部事务／上级下发／民生诉求／跨部门在不同职位上不是完全一样」）。
+   * 结算（optDelta 的 srcAttr / priority / cluster）、槽位填充、指纹都必须读
+   * 同一份生效模板，否则会出现「显示是民生诉求、结算按上级交办」的错位。 */
+  I.effectiveTpl = function (tpl, s) {
+    if (!tpl || !tpl.variants) return tpl;
+    var vv = I.variantOf(tpl, s);
+    if (!vv) return tpl;
+    var eff = {}, k;
+    for (k in tpl) if (Object.prototype.hasOwnProperty.call(tpl, k)) eff[k] = tpl[k];
+    for (k in vv) if (Object.prototype.hasOwnProperty.call(vv, k)) eff[k] = vv[k];
+    return eff;
+  };
+
+  /* ---- 主函数：模板 + 局面 + uid → 事件实例 ----
    * uid 由调用方给（形如 't7'），同 uid 必得同实例。 */
   I.build = function (tpl, s, uid) {
+    tpl = I.effectiveTpl(tpl, s);
     var rng = ST.svc.rng.at(s.seed, 'fill:' + uid);
-    var size = tpl.size || 1.0;
-    var slots = tpl.slots || {};
+    var vv = I.variantOf(tpl, s);
+    var size = (vv && typeof vv.size === 'number') ? vv.size : (tpl.size || 1.0);
+    var slots = vv ? vv.slots : (tpl.slots || {});
     var vals = {}, k;
     var band = I.bandOf(s);
 
@@ -531,7 +710,7 @@
       tplId: tpl.id,
       line: tpl.line,
       role: I.roleOf(s),
-      phase: tpl.phase,
+      phase: (vv && typeof vv.phase === 'number') ? vv.phase : tpl.phase,
       size: size,
       cluster: tpl.cluster,
       source: tpl.source || 'bureau',
@@ -543,11 +722,11 @@
       priority: (typeof tpl.priority === 'number') ? tpl.priority : 0,
       key: !!tpl.key,
       flags: tpl.flags || {},
-      title: I.bandFix(I.render(tpl.title, vals), band),
-      body: I.bandFix(I.render(tpl.body, vals), band),
+      title: I.bandFix(I.render(vv ? vv.title : tpl.title, vals), band),
+      body: I.bandFix(I.render(vv ? vv.body : tpl.body, vals), band),
       tags: [tpl.cluster],
       values: vals,
-      opts: (tpl.opts || []).map(function (o) {
+      opts: ((vv && vv.opts) || tpl.opts || []).map(function (o) {
         return {
           tier: o.tier,
           text: I.bandFix(I.render(o.text, vals), band),
@@ -564,9 +743,11 @@
    * 与 build 同一 rng 流（'fill:'+uid）、同一 fillSlot 序列，
    * 故返回的 vals 与 build 里 inst.values 完全一致——指纹不能有任何歧义。 */
   I.slotVals = function (tpl, s, uid) {
+    tpl = I.effectiveTpl(tpl, s);
     var rng = ST.svc.rng.at(s.seed, 'fill:' + uid);
-    var size = tpl.size || 1.0;
-    var slots = tpl.slots || {};
+    var vv = I.variantOf(tpl, s);
+    var size = (vv && typeof vv.size === 'number') ? vv.size : (tpl.size || 1.0);
+    var slots = vv ? vv.slots : (tpl.slots || {});
     var vals = {}, k;
     for (k in slots) if (Object.prototype.hasOwnProperty.call(slots, k)) {
       var meta = slots[k] || {};

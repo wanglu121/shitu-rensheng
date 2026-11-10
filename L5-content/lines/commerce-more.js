@@ -15,7 +15,7 @@
 
     /* --- C1 动议酝酿（科员：预付卡纠纷归并摸底）--- */
     {
-      id: 'commerce.C1.e', line: 'commerce', phase: 1, roles: ['C'], size: 0.5,
+      id: 'commerce.C1.e', affair: 'clerical', line: 'commerce', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'commerce_soe',
       source: 'bureau', urgency: 2, priority: 0, decay: 0, scope: 'internal',
       flags: {},
@@ -32,7 +32,7 @@
 
     /* --- C4 审批执行（科员：许可初审签不签）--- */
     {
-      id: 'commerce.C4.f', line: 'commerce', phase: 4, roles: ['C'], size: 0.5,
+      id: 'commerce.C4.f', affair: 'clerical', line: 'commerce', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
@@ -49,7 +49,7 @@
 
     /* --- C7 结果回写（科员：考核数要签字）--- */
     {
-      id: 'commerce.C7.g', line: 'commerce', phase: 7, roles: ['C'], size: 0.5,
+      id: 'commerce.C7.g', affair: 'executive', line: 'commerce', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
@@ -66,7 +66,7 @@
 
     /* --- D2 前置把关（分管：夜市集聚区的口径）--- */
     {
-      id: 'commerce.D2.h', line: 'commerce', phase: 2, roles: ['D'], size: 1.0,
+      id: 'commerce.D2.h', affair: 'supervisory', line: 'commerce', phase: 2, roles: ['D'], size: 1.0,
       cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
@@ -83,7 +83,7 @@
 
     /* --- D6 监督问责（分管：平台注水怎么处理）--- */
     {
-      id: 'commerce.D6.i', line: 'commerce', phase: 6, roles: ['D'], size: 1.0,
+      id: 'commerce.D6.i', affair: 'executive', line: 'commerce', phase: 6, roles: ['D'], size: 1.0,
       cluster: 'statistics',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
@@ -100,7 +100,7 @@
 
     /* --- E5 要素与资金配置（常务副职：储备承储的处置）--- */
     {
-      id: 'commerce.E5.j', line: 'commerce', phase: 5, roles: ['E'], size: 1.0,
+      id: 'commerce.E5.j', affair: 'supervisory', line: 'commerce', phase: 5, roles: ['E'], size: 1.0,
       cluster: 'commerce_soe',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},

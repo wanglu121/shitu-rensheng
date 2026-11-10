@@ -15,7 +15,7 @@
 
     /* --- C1 动议酝酿（科员：冷链温度记录断档）--- */
     {
-      id: 'health.C1.e', line: 'health', phase: 1, roles: ['C'], size: 0.5,
+      id: 'health.C1.e', affair: 'executive', line: 'health', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'supply',
       source: 'own', urgency: 2, priority: 0, decay: 0, scope: 'internal',
       flags: {},
@@ -32,7 +32,7 @@
 
     /* --- C4 审批执行（科员：异地执业备案）--- */
     {
-      id: 'health.C4.f', line: 'health', phase: 4, roles: ['C'], size: 0.5,
+      id: 'health.C4.f', affair: 'supervisory', line: 'health', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
@@ -49,7 +49,7 @@
 
     /* --- C7 结果回写（科员：两癌筛查凑数）--- */
     {
-      id: 'health.C7.g', line: 'health', phase: 7, roles: ['C'], size: 0.5,
+      id: 'health.C7.g', affair: 'executive', line: 'health', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'livelihood',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
@@ -66,7 +66,7 @@
 
     /* --- D4 协调处置（分管：民营医院过度检查）--- */
     {
-      id: 'health.D4.h', line: 'health', phase: 4, roles: ['D'], size: 1.0,
+      id: 'health.D4.h', affair: 'executive', line: 'health', phase: 4, roles: ['D'], size: 1.0,
       cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
@@ -83,7 +83,7 @@
 
     /* --- D5 要素把关（分管：急救站布点争议）--- */
     {
-      id: 'health.D5.i', line: 'health', phase: 5, roles: ['D'], size: 1.0,
+      id: 'health.D5.i', affair: 'service', line: 'health', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'urban',
       source: 'people', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
@@ -100,7 +100,7 @@
 
     /* --- M5 全局统筹（正职：基药断供协调）--- */
     {
-      id: 'health.M5.j', line: 'health', phase: 5, roles: ['M'], size: 1.0,
+      id: 'health.M5.j', affair: 'supervisory', line: 'health', phase: 5, roles: ['M'], size: 1.0,
       cluster: 'supply',
       source: 'people', urgency: 2, priority: 0, decay: 0, scope: 'internal',
       flags: {},

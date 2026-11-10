@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：充电桩补贴台账）--- */
     {
-      id: 'power.C1.e', line: 'power', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'power.C1.e', affair: 'clerical', line: 'power', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '充电桩建设补贴台账，{amount}个桩「建成未通电」',
@@ -28,7 +28,7 @@
 
     /* --- C4 审批执行（own：电力设施保护区隐患验收）--- */
     {
-      id: 'power.C4.e', line: 'power', phase: 4, roles: ['C'], size: 1.0, cluster: 'supply',
+      id: 'power.C4.e', affair: 'executive', line: 'power', phase: 4, roles: ['C'], size: 1.0, cluster: 'supply',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '线路走廊树障清理验收，{place}的清障照片是三棵树三个角度',
@@ -44,7 +44,7 @@
 
     /* --- C5 要素与资金配置（own：分布式光伏并网备案）--- */
     {
-      id: 'power.C5.b', line: 'power', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
+      id: 'power.C5.b', affair: 'executive', line: 'power', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '分布式光伏并网备案排队，配变容量「红色预警」还在收件',
@@ -60,7 +60,7 @@
 
     /* --- C7 归档检查（own：节能监察名单）--- */
     {
-      id: 'power.C7.e', line: 'power', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'power.C7.e', affair: 'executive', line: 'power', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '节能监察年度名单，连续三年都是「那几家人」',
@@ -76,7 +76,7 @@
 
     /* --- D1 方案与部署（own：电网规划与国土衔接）--- */
     {
-      id: 'power.D1.a', line: 'power', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'power.D1.a', affair: 'executive', line: 'power', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '变电站选址进了规划，图斑却压着基本农田',
@@ -92,7 +92,7 @@
 
     /* --- D6 处置问责（own：电力事故调查批复）--- */
     {
-      id: 'power.D6.a', line: 'power', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
+      id: 'power.D6.a', affair: 'service', line: 'power', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '触电事故调查报告要批复，死者家属在拉「电网吃人」的横幅',
@@ -108,7 +108,7 @@
 
     /* --- P6 处置问责（own：供电可靠性考核）--- */
     {
-      id: 'power.P6.a', line: 'power', phase: 6, roles: ['P'], size: 1.5, cluster: 'supply',
+      id: 'power.P6.a', affair: 'supervisory', line: 'power', phase: 6, roles: ['P'], size: 1.5, cluster: 'supply',
       source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '供电可靠性考核末位，{place}的「计划停电」停成了常态',
@@ -124,7 +124,7 @@
 
     /* --- D4 审批执行（people：增容审批拖期）--- */
     {
-      id: 'power.D4.a', line: 'power', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'power.D4.a', affair: 'service', line: 'power', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '小作坊增容申请{days}没批下来，业主说「再拖就关门」',
@@ -140,7 +140,7 @@
 
     /* --- D2 方案与部署（people：转供电加价投诉）--- */
     {
-      id: 'power.D2.b', line: 'power', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'power.D2.b', affair: 'supervisory', line: 'power', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '商业综合体转供电加价，商户电费是目录价的{amount}倍',
@@ -156,7 +156,7 @@
 
     /* --- M3 跨部门协调（people：飞线充电整治）--- */
     {
-      id: 'power.M3.b', line: 'power', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'power.M3.b', affair: 'service', line: 'power', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '老小区「飞线充电」塞满楼道，装桩又没人出钱',
@@ -172,7 +172,7 @@
 
     /* --- P3 审议部署（people：阶梯电价与电表争议）--- */
     {
-      id: 'power.P3.a', line: 'power', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'power.P3.a', affair: 'deliberative', line: 'power', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '电费单「跳档」争议上会，{person}家一个月电费翻了番',
@@ -188,7 +188,7 @@
 
     /* --- M5 要素与资金配置（cross：光伏用地认定）--- */
     {
-      id: 'power.M5.a', line: 'power', phase: 5, roles: ['M'], size: 1.5, cluster: 'agri_water',
+      id: 'power.M5.a', affair: 'executive', line: 'power', phase: 5, roles: ['M'], size: 1.5, cluster: 'agri_water',
       source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '农光互补项目「农」不见了，{amount}亩光伏板下寸草不生',
@@ -204,7 +204,7 @@
 
     /* --- E2 方案与部署（cross：树障清理权属边界）--- */
     {
-      id: 'power.E2.a', line: 'power', phase: 2, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'power.E2.a', affair: 'executive', line: 'power', phase: 2, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '输电通道树障清理，林业说「防护林不能砍」供电说「隐患必须清」',
@@ -220,7 +220,7 @@
 
     /* --- E5 要素与资金配置（bureau：能源保供督导）--- */
     {
-      id: 'power.E5.b', line: 'power', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'power.E5.b', affair: 'executive', line: 'power', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '上级能源保供督导组到了，{place}的「顶峰能力」对不上台账',

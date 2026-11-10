@@ -13,7 +13,7 @@
 'use strict';
 var path = require('path'); var ROOT = path.resolve(__dirname, '..');
 global.window = global;
-['index', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending'].forEach(function (n) { require(path.join(ROOT, 'L0-config', n + '.js')); });
+['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending'].forEach(function (n) { require(path.join(ROOT, 'L0-config', n + '.js')); });
 ['L1-model/state.js', 'L2-services/rng.js', 'L5-content/names.js', 'L5-content/orgs.js', 'L2-services/postpath.js', 'L2-services/offers.js'].forEach(function (f) { require(path.join(ROOT, f)); });
 
 var ST = global.ST, PP = ST.svc.postpath, OF = ST.svc.offers, C = ST.cfg.posts;

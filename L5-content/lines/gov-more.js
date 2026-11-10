@@ -15,7 +15,7 @@
 
     /* --- C1 动议酝酿：先摸个底、先拟个单子 --- */
     {
-      id: 'gov.C1.e', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C1.e', affair: 'clerical', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '下月领导调研的行程，让先拟一条线',
@@ -29,7 +29,7 @@
       ]
     },
     {
-      id: 'gov.C1.f', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'gov.C1.f', affair: 'service', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '第五次来的那份材料，报不报上去',
@@ -43,7 +43,7 @@
       ]
     },
     {
-      id: 'gov.C1.g', phase: 1, roles: ['C'], size: 1.0, cluster: 'urban',
+      id: 'gov.C1.g', affair: 'executive', phase: 1, roles: ['C'], size: 1.0, cluster: 'urban',
       source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '例会要不要把{subject}排进议程',
@@ -59,7 +59,7 @@
 
     /* --- C4 审批执行：会签、盖章、档案、转办 --- */
     {
-      id: 'gov.C4.f', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C4.f', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '这份{subject}的文在{dept}压了{days}，会签还没回来',
@@ -73,7 +73,7 @@
       ]
     },
     {
-      id: 'gov.C4.g', phase: 4, roles: ['C'], size: 0.5, cluster: 'archive',
+      id: 'gov.C4.g', affair: 'clerical', phase: 4, roles: ['C'], size: 0.5, cluster: 'archive',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '{subject}的老卷宗，借还是不借',
@@ -87,7 +87,7 @@
       ]
     },
     {
-      id: 'gov.C4.h', phase: 4, roles: ['C'], size: 1.0, cluster: 'urban',
+      id: 'gov.C4.h', affair: 'supervisory', phase: 4, roles: ['C'], size: 1.0, cluster: 'urban',
       source: 'bureau', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{place}被督查通报点了名，{dept}要核销',
@@ -101,7 +101,7 @@
       ]
     },
     {
-      id: 'gov.C4.i', phase: 4, roles: ['C'], size: 1.0, cluster: 'livelihood',
+      id: 'gov.C4.i', affair: 'service', phase: 4, roles: ['C'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '转给{dept}的来电，三天了没人接',
@@ -117,7 +117,7 @@
 
     /* --- C5 要素与资金配置：报账、维修、采购、付款 --- */
     {
-      id: 'gov.C5.f', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C5.f', affair: 'executive', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '接待的{amount}，发票开的是「办公用品」',
@@ -131,7 +131,7 @@
       ]
     },
     {
-      id: 'gov.C5.g', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C5.g', affair: 'executive', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '值班室的空调坏了，修一次要{amount}',
@@ -145,7 +145,7 @@
       ]
     },
     {
-      id: 'gov.C5.h', phase: 5, roles: ['C'], size: 1.0, cluster: 'supply',
+      id: 'gov.C5.h', affair: 'clerical', phase: 5, roles: ['C'], size: 1.0, cluster: 'supply',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{subject}的采购清单，比预算多出{amount}',
@@ -159,7 +159,7 @@
       ]
     },
     {
-      id: 'gov.C5.i', phase: 5, roles: ['C'], size: 1.0, cluster: 'culture',
+      id: 'gov.C5.i', affair: 'executive', phase: 5, roles: ['C'], size: 1.0, cluster: 'culture',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '活动的{amount}，承办方要先把七成付了',
@@ -175,7 +175,7 @@
 
     /* --- C7 结果回写：台账、记录、信息报送 --- */
     {
-      id: 'gov.C7.f', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'gov.C7.f', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '{dept}的{subject}月报还没交',
@@ -189,7 +189,7 @@
       ]
     },
     {
-      id: 'gov.C7.g', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
+      id: 'gov.C7.g', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '{subject}那几次会的记录本不见了',
@@ -203,7 +203,7 @@
       ]
     },
     {
-      id: 'gov.C7.h', phase: 7, roles: ['C'], size: 1.0, cluster: 'culture',
+      id: 'gov.C7.h', affair: 'clerical', phase: 7, roles: ['C'], size: 1.0, cluster: 'culture',
       source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '{place}的信息报送连续两个月零采用',
@@ -221,7 +221,7 @@
 
     /* --- D1 动议酝酿：要不要立这个架子 --- */
     {
-      id: 'gov.D1.d', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.D1.d', affair: 'supervisory', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '督查督办要不要单设一个专班',
@@ -235,7 +235,7 @@
       ]
     },
     {
-      id: 'gov.D1.e', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'gov.D1.e', affair: 'executive', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{place}的{subject}，要不要立专项整治',
@@ -251,7 +251,7 @@
 
     /* --- D2 前置把关：上会前看一眼 --- */
     {
-      id: 'gov.D2.d', phase: 2, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.D2.d', affair: 'deliberative', phase: 2, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '上会材料里{amount}那笔没有依据',
@@ -265,7 +265,7 @@
       ]
     },
     {
-      id: 'gov.D2.e', phase: 2, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'gov.D2.e', affair: 'executive', phase: 2, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { corrupt: true },
       title: '{org}的评审名单由你拟',
@@ -281,7 +281,7 @@
 
     /* --- D4 审批执行：签还是不签 --- */
     {
-      id: 'gov.D4.d', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.D4.d', affair: 'executive', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '科长的请示跳过了主任，直接放你桌上',
@@ -295,7 +295,7 @@
       ]
     },
     {
-      id: 'gov.D4.e', phase: 4, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'gov.D4.e', affair: 'service', phase: 4, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '{place}报的验收，你只看到一摞照片',
@@ -311,7 +311,7 @@
 
     /* --- D5 要素与资金配置：钱怎么分 --- */
     {
-      id: 'gov.D5.d', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.D5.d', affair: 'clerical', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '加班餐补这个月超了{amount}',
@@ -325,7 +325,7 @@
       ]
     },
     {
-      id: 'gov.D5.e', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'gov.D5.e', affair: 'clerical', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '现场会要放在{place}开，会务费没着落',
@@ -341,7 +341,7 @@
 
     /* --- D6 结果回写：结论怎么下 --- */
     {
-      id: 'gov.D6.d', phase: 6, roles: ['D'], size: 0.5, cluster: 'statistics',
+      id: 'gov.D6.d', affair: 'clerical', phase: 6, roles: ['D'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '{dept}的自评表十项全填优秀',
@@ -355,7 +355,7 @@
       ]
     },
     {
-      id: 'gov.D6.e', phase: 6, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'gov.D6.e', affair: 'clerical', phase: 6, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { corrupt: true },
       title: '{org}的验收结论等你签字',

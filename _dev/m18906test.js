@@ -11,7 +11,7 @@ var ROOT = path.resolve(__dirname, '..');
 global.window = global;
 function load(rel) { require(path.join(ROOT, rel)); }
 
-['index', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
+['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
  'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending'
 ].forEach(function (n) { load('L0-config/' + n + '.js'); });
 load('L1-model/state.js');
@@ -21,8 +21,14 @@ load('L1-model/state.js');
 load('L2-services/worldaxis.js');
 load('L5-content/names.js'); load('L5-content/orgs.js');
 load('L5-content/lines/index.js');
-['gov', 'gov-inner', 'dev', 'fin', 'pub', 'edu', 'dept', 'gov-more', 'dev-more', 'fin-more', 'pub-more'].forEach(function (n) {
-  try { load('L5-content/lines/' + n + '.js'); } catch (e) { }
+/* Q6.1 之后入职池＝全部部门，开局可能分到 org / culture / united 等任意线。
+ * 原先只列 11 个「老核心线」文件会让这些线的模板根本没加载，池空 →
+ * 「开局当月 0 件」是测试加载不全，不是产品缺陷。按目录全量加载（与
+ * _loadall.js / 浏览器 index.html 一致）。 */
+var fs = require('fs');
+fs.readdirSync(path.join(ROOT, 'L5-content', 'lines')).forEach(function (f) {
+  if (!/\.js$/.test(f) || f === 'index.js') return;
+  try { load('L5-content/lines/' + f); } catch (e) { }
 });
 load('L3-runtime/engine.js');
 
@@ -67,7 +73,11 @@ function ok(c, m) { if (!c) errs.push(m); else okn++; }
   s.entry.accepted = false;
   EN.accept(s);
   var fn1 = tpls();
-  var same = Object.keys(fn0).filter(function (k) { return fn1[k]; }).length;
+  /* xsys 是跨系统协作白名单，对所有条线玩家开放（部门调岗后仍在池里是设计使然），
+   * 不算「沿用旧池」。判重灌只看本线模板。 */
+  var same = Object.keys(fn0).filter(function (k) {
+    return fn1[k] && k.indexOf('xsys.') !== 0;
+  }).length;
   ok(s.post.band === 'ministry', '岗位层级应已换为部委');
   ok(s.monthEvents && s.monthEvents.items && s.monthEvents.items.length === G.SLOTS,
     '换岗后当月应立即有 ' + G.SLOTS + ' 件');

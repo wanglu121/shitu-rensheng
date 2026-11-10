@@ -12,7 +12,7 @@
 
     /* --- C7 归档检查（own：主题宣传物料印制核查）--- */
     {
-      id: 'prop.C7.f', line: 'prop', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'prop.C7.f', affair: 'executive', line: 'prop', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '主题宣传物料抽查，{amount}份展板的标语挂错了序',
@@ -28,7 +28,7 @@
 
     /* --- D2 方案与部署（own：重大主题宣传统筹）--- */
     {
-      id: 'prop.D2.c', line: 'prop', phase: 2, roles: ['D'], size: 1.0, cluster: 'culture',
+      id: 'prop.D2.c', affair: 'executive', line: 'prop', phase: 2, roles: ['D'], size: 1.0, cluster: 'culture',
       source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '重大主题宣传方案，三个口的稿件各说各话',
@@ -44,7 +44,7 @@
 
     /* --- D4 审批执行（own：报告会讲座阵地审批）--- */
     {
-      id: 'prop.D4.c', line: 'prop', phase: 4, roles: ['D'], size: 1.0, cluster: 'culture',
+      id: 'prop.D4.c', affair: 'supervisory', line: 'prop', phase: 4, roles: ['D'], size: 1.0, cluster: 'culture',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '一场「国学讲座」申请场地，主讲人的课在{place}有争议',
@@ -60,7 +60,7 @@
 
     /* --- M5 要素与资金配置（own：融媒体中心设备升级）--- */
     {
-      id: 'prop.M5.c', line: 'prop', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'prop.M5.c', affair: 'executive', line: 'prop', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '融媒体中心设备升级{amount}，采购方案两个版本打架',
@@ -76,7 +76,7 @@
 
     /* --- E2 方案与部署（bureau：省委宣传部专项督导）--- */
     {
-      id: 'prop.E2.b', line: 'prop', phase: 2, roles: ['E'], size: 1.0, cluster: 'culture',
+      id: 'prop.E2.b', affair: 'executive', line: 'prop', phase: 2, roles: ['E'], size: 1.0, cluster: 'culture',
       source: 'bureau', urgency: 2, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '省委宣传部意识形态专项督导{days}后进驻，台账缺一半',
@@ -92,7 +92,7 @@
 
     /* --- M3 跨部门协调（cross：涉政务舆情分流）--- */
     {
-      id: 'prop.M3.c', line: 'prop', phase: 3, roles: ['M'], size: 1.5, cluster: 'culture',
+      id: 'prop.M3.c', affair: 'executive', line: 'prop', phase: 3, roles: ['M'], size: 1.5, cluster: 'culture',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '拆迁补偿的帖子在传，宣传部和网信都说「该对方先发声」',
@@ -108,7 +108,7 @@
 
     /* --- C4 审批执行（people：记者采访与群众报料）--- */
     {
-      id: 'prop.C4.f', line: 'prop', phase: 4, roles: ['C'], size: 0.5, cluster: 'culture',
+      id: 'prop.C4.f', affair: 'service', line: 'prop', phase: 4, roles: ['C'], size: 0.5, cluster: 'culture',
       source: 'people', urgency: 2, priority: 1, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '记者来采访，{person}想跟着「曝光」家门口的路',
@@ -124,7 +124,7 @@
 
     /* --- D5 处置（people：群众投诉报道失实）--- */
     {
-      id: 'prop.D5.e', line: 'prop', phase: 5, roles: ['D'], size: 1.0, cluster: 'culture',
+      id: 'prop.D5.e', affair: 'service', line: 'prop', phase: 5, roles: ['D'], size: 1.0, cluster: 'culture',
       source: 'people', urgency: 2, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '报道说「全套免费」，{person}交了{amount}培训费',
@@ -140,7 +140,7 @@
 
     /* --- M6 处置问责（people：失实报道当事人上门）--- */
     {
-      id: 'prop.M6.d', line: 'prop', phase: 6, roles: ['M'], size: 1.5, cluster: 'culture',
+      id: 'prop.M6.d', affair: 'service', line: 'prop', phase: 6, roles: ['M'], size: 1.5, cluster: 'culture',
       source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '电视片把{person}家当「落后典型」，一家人抬着电视机来理论',

@@ -1,7 +1,7 @@
 /* 语料维度审计：每个层级（镇/县/市/省）可触达的模板里，出现高于本级维度词的有多少 */
 var path = require('path'); var ROOT = path.resolve(__dirname, '..'); global.window = global;
 function load(r) { require(path.join(ROOT, r)); }
-['index', 'ranks', 'deptprofiles', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending']
+['index', 'calendar', 'ranks', 'deptprofiles', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending']
   .forEach(function (n) { load('L0-config/' + n + '.js'); });
 load('L1-model/state.js');
 ['rng', 'perf', 'punish', 'salary', 'promote'].forEach(function (n) { load('L2-services/' + n + '.js'); });

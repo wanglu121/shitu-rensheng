@@ -13,7 +13,7 @@
 
     /* --- E5 要素与资金配置（E：基站阻工）--- */
     {
-      id: 'miit.E5.a', line: 'miit', phase: 5, roles: ['E'], size: 1.5, cluster: 'tech',
+      id: 'miit.E5.a', affair: 'deliberative', line: 'miit', phase: 5, roles: ['E'], size: 1.5, cluster: 'tech',
       source: 'people', urgency: 1, priority: 0, decay: 2, scope: 'external',
       flags: { frontline: true },
       title: '老小区加装基站，低层业主拿辐射说事堵着不让施工',
@@ -29,7 +29,7 @@
 
     /* --- P3 审议部署（P：无线电军地协调）--- */
     {
-      id: 'miit.P3.a', line: 'miit', phase: 3, roles: ['P'], size: 1.5, cluster: 'tech',
+      id: 'miit.P3.a', affair: 'executive', line: 'miit', phase: 3, roles: ['P'], size: 1.5, cluster: 'tech',
       source: 'cross', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '民航频段反复受扰，军地两家的检测窗口定不到一起',
@@ -45,7 +45,7 @@
 
     /* --- D5 处置（D：宽带自动续约投诉）--- */
     {
-      id: 'miit.D5.j', line: 'miit', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'miit.D5.j', affair: 'supervisory', line: 'miit', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '宽带提速包到期自动续约，同一件事一周投诉四十多件',

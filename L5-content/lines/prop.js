@@ -28,7 +28,7 @@
 
     /* --- C1 动议酝酿（科员：先摸清是不是本地的事）--- */
     {
-      id: 'prop.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
+      id: 'prop.C1.a', affair: 'service', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
       source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '网上一段短视频传开，得先弄清是不是本地',
@@ -44,7 +44,7 @@
 
     /* --- C4 审批执行（科员：稿子定稿这最后一关）--- */
     {
-      id: 'prop.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'prop.C4.a', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '发布会稿子要定稿，两个数对不上',
@@ -60,7 +60,7 @@
 
     /* --- C7 结果回写（科员：台账与痕迹）--- */
     {
-      id: 'prop.C7.a', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
+      id: 'prop.C7.a', affair: 'clerical', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
       source: 'own', urgency: 2, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '意识形态考核台账，缺的痕迹补不齐',
@@ -76,7 +76,7 @@
 
     /* --- D2 前置把关（分管副职：把任务派下去）--- */
     {
-      id: 'prop.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'culture',
+      id: 'prop.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1.5, cluster: 'culture',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '重大主题宣传，各部门任务怎么派',
@@ -92,7 +92,7 @@
 
     /* --- D5 要素与资金配置（分管副职：迎检前的资源摆布）--- */
     {
-      id: 'prop.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'office_affairs',
+      id: 'prop.D5.a', affair: 'clerical', phase: 5, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '精神文明检查要来，点位短板一堆',
@@ -108,7 +108,7 @@
 
     /* --- M3 决策拍板（正职：舆情当前定口径）--- */
     {
-      id: 'prop.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'culture',
+      id: 'prop.M3.a', affair: 'deliberative', phase: 3, roles: ['M'], size: 2.0, cluster: 'culture',
       source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '舆情在发酵，班子会上口径定不下来',
@@ -124,7 +124,7 @@
 
     /* --- M6 监督问责（正职：宣传事故倒查）--- */
     {
-      id: 'prop.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'prop.M6.a', affair: 'executive', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '横幅表述出了错，照片已经上网',
@@ -140,7 +140,7 @@
 
     /* --- E5 要素与资金配置（常务副职：值守这个人力的盘子）--- */
     {
-      id: 'prop.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
+      id: 'prop.E5.a', affair: 'service', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
       source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '节假日舆情值守，排班排不下去',

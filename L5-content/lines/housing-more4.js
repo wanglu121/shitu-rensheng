@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：施工图审查机构考核）--- */
     {
-      id: 'housing.C1.e', line: 'housing', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'housing.C1.e', affair: 'supervisory', line: 'housing', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '施工图审查机构年度考核，两家「零退件」太漂亮',
@@ -28,7 +28,7 @@
 
     /* --- C4 审批执行（own：物业服务合同备案抽查）--- */
     {
-      id: 'housing.C4.e', line: 'housing', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'housing.C4.e', affair: 'executive', line: 'housing', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '物业合同备案抽查，{place}小区的「酬金制」没提物业费去向',
@@ -44,7 +44,7 @@
 
     /* --- C5 要素与资金配置（own：农民工工资保证金）--- */
     {
-      id: 'housing.C5.e', line: 'housing', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'housing.C5.e', affair: 'supervisory', line: 'housing', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '工资保证金台账，{amount}的保函快到期了',
@@ -60,7 +60,7 @@
 
     /* --- C7 归档检查（own：燃气经营许可年检）--- */
     {
-      id: 'housing.C7.e', line: 'housing', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'housing.C7.e', affair: 'executive', line: 'housing', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '燃气经营许可证年检，{place}气站的应急预案两年没演练记录',
@@ -76,7 +76,7 @@
 
     /* --- D1 方案与部署（own：老旧小区改造计划）--- */
     {
-      id: 'housing.D1.b', line: 'housing', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'housing.D1.b', affair: 'deliberative', line: 'housing', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '老旧小区改造计划报批，几个小区「抢着要」几个「没人理」',
@@ -92,7 +92,7 @@
 
     /* --- D2 方案与部署（own：房企资质动态核查）--- */
     {
-      id: 'housing.D2.a', line: 'housing', phase: 2, roles: ['D'], size: 1.5, cluster: 'urban',
+      id: 'housing.D2.a', affair: 'executive', line: 'housing', phase: 2, roles: ['D'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '房企资质动态核查，一家「人去楼空」一家「拿地就升级」',
@@ -108,7 +108,7 @@
 
     /* --- P6 处置问责（own：质量终身责任追究）--- */
     {
-      id: 'housing.P6.a', line: 'housing', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'housing.P6.a', affair: 'supervisory', line: 'housing', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '交付半年墙体开裂，终身责任追究名单里有你的老同事',
@@ -124,7 +124,7 @@
 
     /* --- D5 处置（people：物业费调价投诉）--- */
     {
-      id: 'housing.D5.a', line: 'housing', phase: 5, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'housing.D5.a', affair: 'deliberative', line: 'housing', phase: 5, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '物业费一夜涨四成，业主说「公示贴在车库没人看见」',
@@ -140,7 +140,7 @@
 
     /* --- D6 处置问责（people：交付面积争议）--- */
     {
-      id: 'housing.D6.b', line: 'housing', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'housing.D6.b', affair: 'supervisory', line: 'housing', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '交房面积缩水{amount}，开发商拿「正负三百分之内」当挡箭牌',
@@ -156,7 +156,7 @@
 
     /* --- M3 跨部门协调（people：经营性自建房整治）--- */
     {
-      id: 'housing.M3.b', line: 'housing', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'housing.M3.b', affair: 'service', line: 'housing', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '自建房排查出{amount}户C级危房，商户停业整顿等不了「走流程」',
@@ -172,7 +172,7 @@
 
     /* --- P3 审议部署（people：保障房分配名单异议）--- */
     {
-      id: 'housing.P3.a', line: 'housing', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'housing.P3.a', affair: 'service', line: 'housing', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '保障房分配名单公示，举报说有房的人也在名单里',
@@ -188,7 +188,7 @@
 
     /* --- M5 要素与资金配置（cross：燃气占压联合整治）--- */
     {
-      id: 'housing.M5.a', line: 'housing', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'housing.M5.a', affair: 'executive', line: 'housing', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '燃气管道被违建占压{amount}处，城管说拆、燃气公司说改线',
@@ -204,7 +204,7 @@
 
     /* --- E2 方案与部署（cross：装修材料抽检边界）--- */
     {
-      id: 'housing.E2.a', line: 'housing', phase: 2, roles: ['E'], size: 1.0, cluster: 'supply',
+      id: 'housing.E2.a', affair: 'executive', line: 'housing', phase: 2, roles: ['E'], size: 1.0, cluster: 'supply',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '装修材料「两家人抽检、一个口径发布」谈不拢',
@@ -220,7 +220,7 @@
 
     /* --- E5 要素与资金配置（bureau：住建领域安全巡查）--- */
     {
-      id: 'housing.E5.a', line: 'housing', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'housing.E5.a', affair: 'supervisory', line: 'housing', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '省级住建安全巡查进驻，抽中了{place}的深基坑项目',

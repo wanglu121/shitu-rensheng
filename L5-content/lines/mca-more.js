@@ -17,7 +17,7 @@
 
     /* --- C1 动议酝酿（科员：医疗垫付件核查）--- */
     {
-      id: 'mca.C1.b', line: 'mca', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'mca.C1.b', affair: 'service', line: 'mca', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '医院说先救命，证明却要事后补',
@@ -33,7 +33,7 @@
 
     /* --- C4 审批执行（科员：数据比对出的追缴件）--- */
     {
-      id: 'mca.C4.b', line: 'mca', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'mca.C4.b', affair: 'supervisory', line: 'mca', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '人过世一年多，低保钱还在按月打卡',
@@ -49,7 +49,7 @@
 
     /* --- C7 结果回写（科员：名册口径回写）--- */
     {
-      id: 'mca.C7.b', line: 'mca', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'mca.C7.b', affair: 'clerical', line: 'mca', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '高龄津贴名册上的出生年月，跟户口本对不上',
@@ -65,7 +65,7 @@
 
     /* --- D1 动议酝酿（分管副职：老年食堂补贴口径）--- */
     {
-      id: 'mca.D1.a', line: 'mca', phase: 1, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'mca.D1.a', affair: 'executive', line: 'mca', phase: 1, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'bureau', urgency: 0, priority: 1, decay: 2, scope: 'internal',
       flags: {},
       title: '几家老年食堂停了火，补贴怎么分要定口径',
@@ -81,7 +81,7 @@
 
     /* --- D5 要素与资金配置（分管副职：救灾款物压仓）--- */
     {
-      id: 'mca.D5.a', line: 'mca', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'mca.D5.a', affair: 'service', line: 'mca', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '救灾物资到了乡镇仓库，没人敢往下发',
@@ -97,7 +97,7 @@
 
     /* --- M6 监督问责（正职：养老补贴被挪用）--- */
     {
-      id: 'mca.M6.a', line: 'mca', phase: 6, roles: ['M'], size: 1.0, cluster: 'urban',
+      id: 'mca.M6.a', affair: 'supervisory', line: 'mca', phase: 6, roles: ['M'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '养老机构的建设补贴，先买了车',

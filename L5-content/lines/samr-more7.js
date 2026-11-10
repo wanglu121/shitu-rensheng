@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：电梯定检台账）--- */
     {
-      id: 'samr.C1.e', line: 'samr', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'samr.C1.e', affair: 'supervisory', line: 'samr', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '电梯定检台账，{amount}台「带病运行」过了个检',
@@ -28,7 +28,7 @@
 
     /* --- C5 要素与资金配置（own：食品抽检经费台账）--- */
     {
-      id: 'samr.C5.c', line: 'samr', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'samr.C5.c', affair: 'clerical', line: 'samr', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '抽检经费台账，{amount}批次压着「机构不肯降价」',
@@ -44,7 +44,7 @@
 
     /* --- D4 审批执行（own：企业信用修复审批）--- */
     {
-      id: 'samr.D4.c', line: 'samr', phase: 4, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'samr.D4.c', affair: 'executive', line: 'samr', phase: 4, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '信用修复申请，{person}的公司罚单还差{amount}没缴',
@@ -60,7 +60,7 @@
 
     /* --- D5 处置（own：食品案件处罚裁量）--- */
     {
-      id: 'samr.D5.c', line: 'samr', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'samr.D5.c', affair: 'clerical', line: 'samr', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '老字号卖过期酱菜案值{amount}，「首违不罚」适用吗',
@@ -76,7 +76,7 @@
 
     /* --- M6 处置问责（own：特种设备隐患挂牌督办）--- */
     {
-      id: 'samr.M6.c', line: 'samr', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'samr.M6.c', affair: 'supervisory', line: 'samr', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 1, priority: 0, decay: 2, scope: 'internal',
       flags: {},
       title: '游乐设施隐患第三次复查没过，{dept}催着「给条活路」',
@@ -92,7 +92,7 @@
 
     /* --- E2 方案与部署（bureau：年报与双随机数据报送）--- */
     {
-      id: 'samr.E2.b', line: 'samr', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'samr.E2.b', affair: 'executive', line: 'samr', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '省局双随机数据核查{days}后到，抽查台账是「纸上随机」',
@@ -108,7 +108,7 @@
 
     /* --- M3 跨部门协调（cross：校园周边食品安全）--- */
     {
-      id: 'samr.M3.c', line: 'samr', phase: 3, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'samr.M3.c', affair: 'executive', line: 'samr', phase: 3, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '校园门口的「五毛零食」，三家都说不归自己管',
@@ -124,7 +124,7 @@
 
     /* --- M5 要素与资金配置（cross：农村假冒伪劣联合行动）--- */
     {
-      id: 'samr.M5.c', line: 'samr', phase: 5, roles: ['M'], size: 1.5, cluster: 'agri_water',
+      id: 'samr.M5.c', affair: 'executive', line: 'samr', phase: 5, roles: ['M'], size: 1.5, cluster: 'agri_water',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '农村假冒伪劣食品专项经费{amount}，{dept}想「搭车刷标语」',
@@ -140,7 +140,7 @@
 
     /* --- C4 审批执行（people：餐饮后厨投诉）--- */
     {
-      id: 'samr.C4.g', line: 'samr', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'samr.C4.g', affair: 'supervisory', line: 'samr', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}投诉外卖店后厨「老鼠爬过」，店里说「恶意差评」',
@@ -156,7 +156,7 @@
 
     /* --- D5 处置（people：预付卡跑路）--- */
     {
-      id: 'samr.D5.f', line: 'samr', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'samr.D5.f', affair: 'supervisory', line: 'samr', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '健身房卷款跑路，{amount}人手里的卡成了废纸',
@@ -172,7 +172,7 @@
 
     /* --- M6 处置问责（people：电梯困人家属讨说法）--- */
     {
-      id: 'samr.M6.d', line: 'samr', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'samr.M6.d', affair: 'supervisory', line: 'samr', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '电梯困人{days}后老人走了，家属抬着维保记录来局里',

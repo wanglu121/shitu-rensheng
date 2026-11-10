@@ -12,7 +12,7 @@
 
     /* --- C5 要素与资金配置（own：养老机构预收费存管台账）--- */
     {
-      id: 'mca.C5.c', line: 'mca', phase: 5, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'mca.C5.c', affair: 'supervisory', line: 'mca', phase: 5, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '养老机构预收费台账，一家的押金收了{amount}没进存管户',
@@ -28,7 +28,7 @@
 
     /* --- D4 审批执行（own：低保档案专项清理）--- */
     {
-      id: 'mca.D4.c', line: 'mca', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'mca.D4.c', affair: 'supervisory', line: 'mca', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '低保档案专项清理，{amount}份在享档案缺入户核查表',
@@ -44,7 +44,7 @@
 
     /* --- D2 方案与部署（own：殡葬服务收费公示整治）--- */
     {
-      id: 'mca.D2.c', line: 'mca', phase: 2, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'mca.D2.c', affair: 'service', line: 'mca', phase: 2, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '殡葬收费「白事一条龙」，基本服务免费项暗着收钱',
@@ -60,7 +60,7 @@
 
     /* --- E7 归档检查（own：冬春救助资金结转）--- */
     {
-      id: 'mca.E7.b', line: 'mca', phase: 7, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'mca.E7.b', affair: 'executive', line: 'mca', phase: 7, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '冬春救助资金{amount}趴账上，{days}内不出方案要被收回',
@@ -76,7 +76,7 @@
 
     /* --- E2 方案与部署（bureau：儿童福利数据报送）--- */
     {
-      id: 'mca.E2.b', line: 'mca', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'mca.E2.b', affair: 'executive', line: 'mca', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '省厅儿童福利系统切换，{amount}条在享数据要人工迁移',
@@ -92,7 +92,7 @@
 
     /* --- M3 跨部门协调（cross：事实无人抚养儿童监护）--- */
     {
-      id: 'mca.M3.c', line: 'mca', phase: 3, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'mca.M3.c', affair: 'executive', line: 'mca', phase: 3, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '父母都进去了的孩子，公安法院民政局三家「轮流看」',
@@ -108,7 +108,7 @@
 
     /* --- C4 审批执行（people：婚姻登记档案缺失）--- */
     {
-      id: 'mca.C4.d', line: 'mca', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'mca.C4.d', affair: 'service', line: 'mca', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '老两口办不动产过户，三十年前的结婚证查不到档',
@@ -124,7 +124,7 @@
 
     /* --- D5 处置（people：临时救助卡户籍地）--- */
     {
-      id: 'mca.D5.d', line: 'mca', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'mca.D5.d', affair: 'service', line: 'mca', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 2, scope: 'external',
       flags: { frontline: true },
       title: '突发大火的租房户求助，救助说「回户籍地申请」',
@@ -140,7 +140,7 @@
 
     /* --- M6 处置问责（people：养老院老人走失）--- */
     {
-      id: 'mca.M6.c', line: 'mca', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'mca.M6.c', affair: 'supervisory', line: 'mca', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '失智老人从养老院走失{days}，家属抬着锦旗框来「讨说法」',

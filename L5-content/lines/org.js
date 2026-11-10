@@ -16,7 +16,7 @@
   });
   ST.content.addTemplates([
 {
-      id: 'org.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'org.C1.a', affair: 'service', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '换届前考察谈话，记录本上全是好话',
@@ -32,7 +32,7 @@
 
     /* --- C4 审批执行（科员：具体办结、核验）--- */
     {
-      id: 'org.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'org.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '招考资格复审，考生材料有疑点',
@@ -48,7 +48,7 @@
 
     /* --- C5 要素与资金配置（科员：编制这个「要素」从手上过）--- */
     {
-      id: 'org.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'statistics',
+      id: 'org.C5.a', affair: 'clerical', phase: 5, roles: ['C'], size: 1.0, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '编制核查报实数，台账和系统对不上',
@@ -64,7 +64,7 @@
 
     /* --- D2 前置把关（分管副职：定方案、平各方）--- */
     {
-      id: 'org.D2.a', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'org.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一个业务骨干要动，三家单位都来要人',
@@ -80,7 +80,7 @@
 
     /* --- D6 监督问责（分管副职：抽查与处理）--- */
     {
-      id: 'org.D6.a', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
+      id: 'org.D6.a', affair: 'clerical', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '个人有关事项抽查，漏报的怎么定性',
@@ -96,7 +96,7 @@
 
     /* --- M3 决策拍板（正职：干部人事定人）--- */
     {
-      id: 'org.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'org.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '部务会定干部，两个科室顶住了',
@@ -112,7 +112,7 @@
 
     /* --- M5 要素与资金配置（正职：编制总量这个大盘子）--- */
     {
-      id: 'org.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'statistics',
+      id: 'org.M5.a', affair: 'deliberative', phase: 5, roles: ['M'], size: 2.0, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '各单位都报增编，总量就这么大',
@@ -128,7 +128,7 @@
 
     /* --- P2 前置把关（委员会正职：换届盘子先报上级）--- */
     {
-      id: 'org.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'office_affairs',
+      id: 'org.P2.a', affair: 'executive', phase: 2, roles: ['P'], size: 2.0, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '换届班子配备盘子，上级要先把关',

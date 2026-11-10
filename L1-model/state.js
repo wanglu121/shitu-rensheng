@@ -36,8 +36,13 @@
       /* 随机序号：任何需要落盘的 id 都从这里取，保证读档后继续唯一 */
       seq: 0,
 
-      /* 时间：游戏内第几年第几月；age 为周岁 */
+      /* 时间：s.date.y 是**局内年序号**（1 = 入职第 1 年），不是公历年。
+       * 真实年月由 L0-config/calendar.js 翻译显示；RNG 子流键、股价月序、
+       * 项目 id、链路月差全靠这条序号轴，改成公历年会让同 seed 结果漂移。
+       * baseYear 落进存档：老档没有该字段 → calendar.baseOf 回落 2026。 */
       date: { y: 1, m: 1 },
+      baseYear: opt.baseYear ||
+        ((ST.cfg && ST.cfg.calendar && ST.cfg.calendar.BASE_YEAR) || 2026),
       age: opt.age || 22,
 
       /* 职级（索引见 L0-config/ranks.js）与岗位 */
@@ -138,8 +143,12 @@
     return t;
   };
 
-  /* 游戏内「已过月数」——用于任期/阶段计算 */
+  /* 游戏内「已过月数」——用于任期/阶段计算。
+   * 与 calendar.monthIndexSeq 同源；也是 calendar.audit 的 I1 不变量
+   * （s.stats.months 必须与它逐月相等），任期的锚点是这条轴上的月序。 */
   M.monthsInGame = function (s) {
+    var C = ST.cfg && ST.cfg.calendar;
+    if (C && C.monthIndexSeq) return C.monthIndexSeq(s.date.y, s.date.m, C.baseOf(s));
     return (s.date.y - 1) * 12 + (s.date.m - 1);
   };
 

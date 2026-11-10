@@ -27,7 +27,7 @@
 
     /* --- C1 动议酝酿（科员：复议申请进来）--- */
     {
-      id: 'justice.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'justice.C1.a', affair: 'service', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一份复议申请，受理期限眼看要过',
@@ -43,7 +43,7 @@
 
     /* --- C4 审批执行（科员：投诉材料被要求压）--- */
     {
-      id: 'justice.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'livelihood',
+      id: 'justice.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 1, cluster: 'livelihood',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '当事人投诉律师收费，有人打招呼让缓一缓',
@@ -59,7 +59,7 @@
 
     /* --- C7 总结评估（科员：台账补录）--- */
     {
-      id: 'justice.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'justice.C7.a', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '矫正对象脱管，系统里却是按期报到',
@@ -75,7 +75,7 @@
 
     /* --- D4 审批执行（分管副职：撤销兄弟单位处罚）--- */
     {
-      id: 'justice.D4.a', phase: 4, roles: ['D'], size: 1, cluster: 'justice',
+      id: 'justice.D4.a', affair: 'service', phase: 4, roles: ['D'], size: 1, cluster: 'justice',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '复议要撤一份处罚，作出单位说不给面子',
@@ -91,7 +91,7 @@
 
     /* --- D6 处置问责（分管副职：逐利性罚款被点名）--- */
     {
-      id: 'justice.D6.a', phase: 6, roles: ['D'], size: 1.5, cluster: 'justice',
+      id: 'justice.D6.a', affair: 'supervisory', phase: 6, roles: ['D'], size: 1.5, cluster: 'justice',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '执法队罚款冲收入，被上面点名通报',
@@ -107,7 +107,7 @@
 
     /* --- M3 协调会商（正职：与法院衔接）--- */
     {
-      id: 'justice.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'justice.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '法院要人，矫正机构说管不了，会开成僵局',
@@ -123,7 +123,7 @@
 
     /* --- M5 监督检查（正职：案卷评查同案不同罚）--- */
     {
-      id: 'justice.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'justice.M5.a', affair: 'executive', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '案卷评查翻出同案不同罚，差的不是一点',
@@ -139,7 +139,7 @@
 
     /* --- E7 总结评估（常务副职：行业惩戒整改评估）--- */
     {
-      id: 'justice.E7.a', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
+      id: 'justice.E7.a', affair: 'executive', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '律师行业惩戒整改到期，效果要如实评',

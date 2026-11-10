@@ -13,7 +13,7 @@
 
     /* --- C1 动议酝酿（own：测绘资质信用台账）--- */
     {
-      id: 'natres.C1.e', line: 'natres', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'natres.C1.e', affair: 'supervisory', line: 'natres', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '测绘资质单位信用台账，三家的成果合格率明显偏低',
@@ -29,7 +29,7 @@
 
     /* --- C4 审批执行（own：闲置土地认定）--- */
     {
-      id: 'natres.C4.e', line: 'natres', phase: 4, roles: ['C'], size: 1.0, cluster: 'urban',
+      id: 'natres.C4.e', affair: 'clerical', line: 'natres', phase: 4, roles: ['C'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '一宗地满一年未动工，闲置认定材料压着不报',
@@ -45,7 +45,7 @@
 
     /* --- C5 要素与资金配置（own：出让金欠缴台账）--- */
     {
-      id: 'natres.C5.e', line: 'natres', phase: 5, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'natres.C5.e', affair: 'supervisory', line: 'natres', phase: 5, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '土地出让金催缴台账，{amount}的欠款拖了{days}',
@@ -61,7 +61,7 @@
 
     /* --- C7 归档检查（own：矿产卫片图斑核销）--- */
     {
-      id: 'natres.C7.e', line: 'natres', phase: 7, roles: ['C'], size: 0.5, cluster: 'agri_water',
+      id: 'natres.C7.e', affair: 'clerical', line: 'natres', phase: 7, roles: ['C'], size: 0.5, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '矿产卫片图斑要核销，三个采区的照片拍得像「证明」',
@@ -77,7 +77,7 @@
 
     /* --- D1 方案与部署（own：占补平衡指标调剂）--- */
     {
-      id: 'natres.D1.b', line: 'natres', phase: 1, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'natres.D1.b', affair: 'executive', line: 'natres', phase: 1, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '耕地占补平衡指标缺口{amount}亩，调剂方案卡在价格上',
@@ -93,7 +93,7 @@
 
     /* --- D2 方案与部署（own：控规调整论证）--- */
     {
-      id: 'natres.D2.a', line: 'natres', phase: 2, roles: ['D'], size: 1.5, cluster: 'urban',
+      id: 'natres.D2.a', affair: 'executive', line: 'natres', phase: 2, roles: ['D'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '开发商申请调高容积率，论证报告的依据「很新」',
@@ -109,7 +109,7 @@
 
     /* --- P6 处置问责（own：违法用地问责名单）--- */
     {
-      id: 'natres.P6.a', line: 'natres', phase: 6, roles: ['P'], size: 1.5, cluster: 'agri_water',
+      id: 'natres.P6.a', affair: 'supervisory', line: 'natres', phase: 6, roles: ['P'], size: 1.5, cluster: 'agri_water',
       source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '违法占用耕地要问责，名单里有人是「为了招商引资」',
@@ -125,7 +125,7 @@
 
     /* --- D5 处置（people：继承登记公证前置）--- */
     {
-      id: 'natres.D5.a', line: 'natres', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'natres.D5.a', affair: 'service', line: 'natres', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '继承房产过户，窗口要求先做公证、律所说不必',
@@ -141,7 +141,7 @@
 
     /* --- D6 处置问责（people：宅基地界址纠纷）--- */
     {
-      id: 'natres.D6.a', line: 'natres', phase: 6, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'natres.D6.a', affair: 'service', line: 'natres', phase: 6, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'people', urgency: 1, priority: 0, decay: 2, scope: 'external',
       flags: { frontline: true },
       title: '两家为一堵墙的界址吵了三年，老地籍图对不上现状',
@@ -157,7 +157,7 @@
 
     /* --- M3 跨部门协调（people：历史遗留无证房办证）--- */
     {
-      id: 'natres.M3.b', line: 'natres', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'natres.M3.b', affair: 'service', line: 'natres', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '小区住了十五年办不下证，历史遗留问题清单送到你手上',
@@ -173,7 +173,7 @@
 
     /* --- P3 审议部署（people：征地补偿安置方案）--- */
     {
-      id: 'natres.P3.a', line: 'natres', phase: 3, roles: ['P'], size: 1.5, cluster: 'urban',
+      id: 'natres.P3.a', affair: 'deliberative', line: 'natres', phase: 3, roles: ['P'], size: 1.5, cluster: 'urban',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '征地补偿安置方案上会，村民代表对社保安置条款有意见',
@@ -189,7 +189,7 @@
 
     /* --- M5 要素与资金配置（cross：出让保证金对接）--- */
     {
-      id: 'natres.M5.a', line: 'natres', phase: 5, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'natres.M5.a', affair: 'executive', line: 'natres', phase: 5, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '两宗地同日开拍，保证金与财政「收支两条线」对不上账',
@@ -205,7 +205,7 @@
 
     /* --- E2 方案与部署（cross：地类认定打架）--- */
     {
-      id: 'natres.E2.a', line: 'natres', phase: 2, roles: ['E'], size: 1.0, cluster: 'agri_water',
+      id: 'natres.E2.a', affair: 'executive', line: 'natres', phase: 2, roles: ['E'], size: 1.0, cluster: 'agri_water',
       source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '同一块地，卫片说是林地、国土库说是耕地',
@@ -221,7 +221,7 @@
 
     /* --- E5 要素与资金配置（bureau：督察进驻）--- */
     {
-      id: 'natres.E5.a', line: 'natres', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'natres.E5.a', affair: 'executive', line: 'natres', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '国家自然资源督察进驻，第一批调卷清单里有两个项目',

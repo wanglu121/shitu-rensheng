@@ -18,7 +18,7 @@
 
     /* --- C1 动议酝酿（科员：档案审核、三龄核对）--- */
     {
-      id: 'org.C1.b', line: 'org', phase: 1, roles: ['C'], size: 0.5, cluster: 'archive',
+      id: 'org.C1.b', affair: 'clerical', line: 'org', phase: 1, roles: ['C'], size: 0.5, cluster: 'archive',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '档案里三个出生年月，差着两岁',
@@ -34,7 +34,7 @@
 
     /* --- C4 审批执行（科员：转任手续办结）--- */
     {
-      id: 'org.C4.b', line: 'org', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'org.C4.b', affair: 'executive', line: 'org', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '商调进来的人报到了，工资关系还挂在原县',
@@ -50,7 +50,7 @@
 
     /* --- C5 要素与资金配置（科员：培训名额分配）--- */
     {
-      id: 'org.C5.c', line: 'org', phase: 5, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'org.C5.c', affair: 'executive', line: 'org', phase: 5, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '主体班次的名额分下去，有单位年年轮空',
@@ -66,7 +66,7 @@
 
     /* --- D4 审批执行（分管副职：到龄与延退）--- */
     {
-      id: 'org.D4.a', line: 'org', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'org.D4.a', affair: 'executive', line: 'org', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '一名业务局长到了龄，单位打报告要延退',
@@ -82,7 +82,7 @@
 
     /* --- D5 要素与资金配置（分管副职：招录计划）--- */
     {
-      id: 'org.D5.a', line: 'org', phase: 5, roles: ['D'], size: 1.0, cluster: 'statistics',
+      id: 'org.D5.a', affair: 'executive', line: 'org', phase: 5, roles: ['D'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '招录计划报上来，超编单位也敢张口',
@@ -98,7 +98,7 @@
 
     /* --- M6 监督问责（正职：未报先任纠正）--- */
     {
-      id: 'org.M6.a', line: 'org', phase: 6, roles: ['M'], size: 1.0, cluster: 'office_affairs',
+      id: 'org.M6.a', affair: 'supervisory', line: 'org', phase: 6, roles: ['M'], size: 1.0, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '检查发现一个副局长到任仨月，任免手续没报批',

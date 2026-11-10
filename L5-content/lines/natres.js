@@ -27,7 +27,7 @@
 
     /* --- C1 动议酝酿（科员：摸底、汇数）--- */
     {
-      id: 'natres.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'natres.C1.a', affair: 'clerical', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '下一年度供地计划要报，各科室先把需求摊开',
@@ -43,7 +43,7 @@
 
     /* --- C4 审批执行（科员：窗口办件）--- */
     {
-      id: 'natres.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'natres.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '房子住了多年证办不下来，群众又来问',
@@ -59,7 +59,7 @@
 
     /* --- C5 要素与资金配置（科员：指标账）--- */
     {
-      id: 'natres.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
+      id: 'natres.C5.a', affair: 'executive', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '补充耕地指标刚核下来，几个项目都在伸手',
@@ -75,7 +75,7 @@
 
     /* --- D1 动议酝酿（分管副职：矿业权整合）--- */
     {
-      id: 'natres.D1.a', phase: 1, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
+      id: 'natres.D1.a', affair: 'executive', phase: 1, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '几家小矿要整合，谁留下来成了难题',
@@ -91,7 +91,7 @@
 
     /* --- D4 审批执行（分管副职：出让方案）--- */
     {
-      id: 'natres.D4.a', phase: 4, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
+      id: 'natres.D4.a', affair: 'executive', phase: 4, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '出让方案要定起拍价，说情的电话已经来了',
@@ -107,7 +107,7 @@
 
     /* --- M3 决策拍板（正职：选址与耕地）--- */
     {
-      id: 'natres.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'agri_water',
+      id: 'natres.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 2.0, cluster: 'agri_water',
       source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '招商项目选址压到耕地上，局务会吵起来',
@@ -123,7 +123,7 @@
 
     /* --- M6 监督问责（正职：违法用地整治）--- */
     {
-      id: 'natres.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'natres.M6.a', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一片厂房没手续盖了两年，如今要拆还要追责',
@@ -139,7 +139,7 @@
 
     /* --- P2 前置把关（委员会正职：规划调整）--- */
     {
-      id: 'natres.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'urban',
+      id: 'natres.P2.a', affair: 'deliberative', phase: 2, roles: ['P'], size: 2.0, cluster: 'urban',
       source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一块地要调成经营性用地，材料先到你桌上',

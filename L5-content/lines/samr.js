@@ -30,7 +30,7 @@
 
     /* --- C1 动议酝酿（科员：摸底、汇数）--- */
     {
-      id: 'samr.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'supply',
+      id: 'samr.C1.a', affair: 'clerical', phase: 1, roles: ['C'], size: 0.5, cluster: 'supply',
       source: 'own', urgency: 0, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '节前食品安全排查，先要摸清辖区底数',
@@ -46,7 +46,7 @@
 
     /* --- C4 审批执行（科员：窗口与现场办结）--- */
     {
-      id: 'samr.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'samr.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '老人拎着过期糕点来投诉，让先去现场看看',
@@ -62,7 +62,7 @@
 
     /* --- C7 结果回写（科员：报表与台账）--- */
     {
-      id: 'samr.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'samr.C7.a', affair: 'supervisory', phase: 7, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '执法报表被退回，说立案数掉了一截',
@@ -78,7 +78,7 @@
 
     /* --- D2 前置把关（分管副职：专项方案）--- */
     {
-      id: 'samr.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'supply',
+      id: 'samr.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1, cluster: 'supply',
       source: 'bureau', urgency: 1, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '食品安全专项检查要出方案，人手只够查几类',
@@ -94,7 +94,7 @@
 
     /* --- D5 要素与资金配置（分管副职：监管处置与整改）--- */
     {
-      id: 'samr.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'livelihood',
+      id: 'samr.D5.a', affair: 'supervisory', phase: 5, roles: ['D'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '小区电梯半月困人两回，业主群已经炸了',
@@ -110,7 +110,7 @@
 
     /* --- M3 决策拍板（正职：处罚口径）--- */
     {
-      id: 'samr.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'samr.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '涉企乱收费的案子，罚不罚会上定不下来',
@@ -126,7 +126,7 @@
 
     /* --- M6 监督问责（正职：打招呼与案卷）--- */
     {
-      id: 'samr.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'samr.M6.a', affair: 'executive', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '案卷里夹着张写了名字的便条，签发前犯了难',
@@ -142,7 +142,7 @@
 
     /* --- E5 要素与资金配置（常务副职：迎检与保障）--- */
     {
-      id: 'samr.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'supply',
+      id: 'samr.E5.a', affair: 'supervisory', phase: 5, roles: ['E'], size: 1.5, cluster: 'supply',
       source: 'bureau', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '暗访组已经住进辖区，通报随时会下来',

@@ -24,6 +24,25 @@
   function clear(e) { while (e.firstChild) e.removeChild(e.firstChild); }
   function $(sel) { return document.querySelector(sel); }
 
+  /* ---------------- 真实年月显示（用户 2026-11-11）----------------
+   * 状态里一律存**局内年序号**（date.y / *.y），给人看时才翻译成真实公历年月。
+   * 内部序号是 RNG 子流键、股价月序、任期月轴的基线，绝不写回或改写。
+   * 「层级 3 年 5 月」「还剩 2 年」这类是**时长**，不在这里转换。 */
+  function cal() { return ST.cfg && ST.cfg.calendar; }
+  function ymText(o) {
+    var C = cal();
+    return C ? C.fmtObj(o, C.baseOf(S))
+             : (((o && o.y) || 1) + '年' + ((o && o.m) || 1) + '月');
+  }
+  function calYear(seqY) {
+    var C = cal();
+    return C ? C.yearOfSeq(seqY, C.baseOf(S)) : (seqY || 1);
+  }
+  function nowLabel() {
+    var C = cal();
+    return C ? C.yearLabel(S) : (S.date.y + ' 年');
+  }
+
   /* 展示用全量日志：模块内环形缓冲，只存文本，不进规则层、不写存档。
    * toast[] 仍只留 3 条供旧逻辑；logAll 供「完整日志」弹窗按页翻看。 */
   var LOG_MAX = 60;
@@ -682,7 +701,7 @@
     card.appendChild(h('div', 'phrase', (e && e.phrase) || '到点下车。'));
     var lines = [
       '终局职级：' + rankName(S.lv),
-      '在职 ' + S.date.y + ' 年 · ' + S.age + ' 岁',
+      '入职 ' + (cal() ? cal().baseOf(S) : 2026) + ' 年 · 在职 ' + S.date.y + ' 年 · ' + S.age + ' 岁',
       '政绩累计：' + ST.model.polTotal(S),
       '口碑 ' + Math.round(S.attrs.rep) + ' · 僚属 ' + Math.round(S.attrs.sub) +
         ' · 人脉 ' + Math.round(S.attrs.net) + ' · 风险 ' + Math.round(S.attrs.risk) +
@@ -790,8 +809,8 @@
       recs.forEach(function (p) {
         var one = h('div', 'payrow');
         one.appendChild(h('span', 'tag' + (p.released ? '' : ' key'), p.name));
-        one.appendChild(h('span', null, (p.y || 1) + ' 年' + (p.m || 1) + ' 月 · ' +
-          (p.released ? ('已解除（' + (p.releasedY || p.endY || '') + ' 年）') : '处分期内') +
+        one.appendChild(h('span', null, ymText(p) + ' · ' +
+          (p.released ? ('已解除（' + calYear(p.releasedY || p.endY || p.y) + ' 年）') : '处分期内') +
           (p.note ? ' · ' + p.note : '')));
         list.appendChild(one);
       });
@@ -803,7 +822,7 @@
       revs.forEach(function (r) {
         var one = h('div', 'payrow');
         one.appendChild(h('span', 'tag', r.outcome === 'none' ? '无事' : r.name));
-        one.appendChild(h('span', null, (r.y || 1) + ' 年' + (r.m || 1) + ' 月 · ' +
+        one.appendChild(h('span', null, ymText(r) + ' · ' +
           (r.kind === 'implicate' ? '被人牵连' : '上级发起') +
           ' · 态度：' + (r.attName || '') +
           (r.outcome === 'none' ? ' · 未发现违纪' : '')));
@@ -898,7 +917,7 @@
     }
     var r = ST.rt.engine.nextMonth(S);
     if (r.log && r.log.length) r.log.forEach(pushLog);
-    else if (S.date.m === 1) pushLog('第 ' + S.date.y + ' 年开始了。');
+    else if (S.date.m === 1) pushLog(nowLabel() + '开始了。');
     if (S.over) pushLog('本局结束：' + (S.over.ending ? S.over.ending.name : ''));
     /* 突发事件弹窗（3.5.1 第 2 类）：每月最多弹一次；关掉弹窗不阻塞进入下月（规则层未对突发做进月拦截） */
     /* 弹窗优先级（用户 2026-11-11）：审查 > 突发事件 > 待择岗。
@@ -1325,7 +1344,7 @@
       var crows = [
         ['条件', inlove.bg.name + ' · ' + inlove.trait.name],
         ['娘家', inlove.fam.name],
-        ['认识', F.courtMonths(S) + ' 个月（' + f.courtSince.y + ' 年 ' + f.courtSince.m + ' 月起）'],
+        ['认识', F.courtMonths(S) + ' 个月（' + ymText(f.courtSince) + '起）'],
         ['带来', '人脉 ' + (inlove.net > 0 ? '+' : '') + inlove.net + '　口碑 ' + (inlove.rep > 0 ? '+' : '') + inlove.rep + '　家人出事概率 ×' + inlove.risk]
       ];
       crows.forEach(function (r) {
@@ -1413,7 +1432,7 @@
     var rows = [
       ['娘家', c.fam.name],
       ['感情', f.love + ' / 100' + (f.love < 40 ? '（不睦，影响晋升）' : f.love < 60 ? '（有点淡）' : '（和睦）')],
-      ['成婚', f.since ? (f.since.y + ' 年 ' + f.since.m + ' 月') : '—'],
+      ['成婚', f.since ? ymText(f.since) : '—'],
       ['带来', '人脉 ' + (c.net > 0 ? '+' : '') + c.net + '　口碑 ' + (c.rep > 0 ? '+' : '') + c.rep + '　家人出事概率 ×' + c.risk],
       ['子女', (f.kids || 0) + ' 个']
     ];
@@ -1606,7 +1625,7 @@
       var sub = h('div', 'muted');
       sub.style.cssText = 'font-size:11.5px;line-height:1.7;margin-bottom:6px;';
       sub.textContent = (p.done ? '全程已走完' : pr.label) +
-        '｜启动于 ' + p.startY + ' 年 ' + p.startM + ' 月';
+        '｜启动于 ' + ymText({ y: p.startY, m: p.startM });
       card.appendChild(sub);
 
       card.appendChild(kv('已结算阶段', (p.k || 0) + ' / ' + p.n));
@@ -1987,7 +2006,7 @@
     d.appendChild(top);
     var sub = h('div', 'muted');
     sub.style.cssText = 'font-size:11.5px;line-height:1.8;';
-    sub.textContent = '第 ' + info.dateStr + ' · ' +
+    sub.textContent = info.dateStr + ' · ' +
       (info.place || '—') + ' · ' + info.postTitle + ' · ' + (info.postDept || '');
     d.appendChild(sub);
     var load = h('button', 'btn primary sm');
@@ -2148,7 +2167,7 @@
         row.style.cssText = 'display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);';
         var when = h('div');
         when.style.cssText = 'flex:0 0 62px;font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;';
-        when.textContent = e.y + '年' + e.m + '月';
+        when.textContent = ymText(e);
         var mid = h('div');
         mid.style.cssText = 'flex:1;min-width:0;';
         var t1 = h('div');
@@ -2191,8 +2210,7 @@
           card.appendChild(hd);
           var sub = h('div', 'muted');
           sub.style.cssText = 'font-size:11.5px;margin-top:4px;';
-          sub.textContent = (d.org || '') + (d.dateText ? ' · ' + d.dateText : '') +
-            ' · ' + (d.y || 1) + '年' + (d.m || 1) + '月';
+          sub.textContent = (d.org || '') + ' · ' + (d.dateText || ymText(d));
           card.appendChild(sub);
           var go = h('span', 'doc-thumb-go', '查看原件 ›');
           card.appendChild(go);
@@ -2287,7 +2305,7 @@
 
       var foot = h('div', 'doc-foot');
       foot.appendChild(h('div', null, d.org));
-      foot.appendChild(h('div', null, d.dateText || ((d.y || 1) + ' 年 ' + (d.m || 1) + ' 月')));
+      foot.appendChild(h('div', null, d.dateText || ymText(d)));
       card.appendChild(foot);
     } else {
       card.appendChild(h('div', 'doc-title', d.title || '任免'));
@@ -2296,7 +2314,7 @@
       card.appendChild(txt);
       /* 这类文书没有红头字段（年度考核等在岗任命只记事实），给个落款撑住版式 */
       var foot2 = h('div', 'doc-foot');
-      foot2.appendChild(h('div', null, d.dateText || ((d.y || 1) + ' 年 ' + (d.m || 1) + ' 月')));
+      foot2.appendChild(h('div', null, d.dateText || ymText(d)));
       card.appendChild(foot2);
     }
     return card;
@@ -2925,7 +2943,7 @@
   }
   function cvRowEl(e) {
     var row = h('div', 'arch-row');
-    row.appendChild(h('span', 'arch-when', e.y + '年' + e.m + '月'));
+    row.appendChild(h('span', 'arch-when', ymText(e)));
     var mid = h('div', 'arch-mid');
     mid.appendChild(h('div', 'arch-t', cvText(e)));
     /* body 单独成行的情形：非选项类条目（入职/任免/处分摘要）或旧存档「你选了」格式 */
@@ -2945,8 +2963,7 @@
     c.appendChild(hd2);
     var sub = h('div', 'muted');
     sub.style.cssText = 'font-size:11.5px;margin-top:4px;';
-    sub.textContent = (d.org || '') + (d.dateText ? ' · ' + d.dateText : '') +
-      ' · ' + (d.y || 1) + '年' + (d.m || 1) + '月';
+    sub.textContent = (d.org || '') + ' · ' + (d.dateText || ymText(d));
     c.appendChild(sub);
     c.appendChild(h('span', 'doc-thumb-go', '查看原件 ›'));
     return c;
@@ -3029,7 +3046,7 @@
         /* 只展示最新一条：时间 + 一句话（事件＋你＋选项，用户 2026-11-10） */
         var btn = h('button', 'arch-row link');
         btn.setAttribute('type', 'button');
-        btn.appendChild(h('span', 'arch-when', last.y + '年' + last.m + '月'));
+        btn.appendChild(h('span', 'arch-when', ymText(last)));
         var mid = h('div', 'arch-mid');
         mid.appendChild(h('div', 'arch-t', cvText(last)));
         if (last.body && ((last.kind !== '办事' && last.kind !== '突发') || /^你选了/.test(last.body))) {
@@ -3187,7 +3204,7 @@
     var y = yearScore();
     var row = h('button', 'perf-strip');
     row.setAttribute('type', 'button');
-    row.appendChild(h('span', 'perf-y', S.date.y + ' 年'));
+    row.appendChild(h('span', 'perf-y', nowLabel()));
     var right = h('span', 'perf-right');
     right.appendChild(h('b', 'perf-score', String(y.score)));
     right.appendChild(h('span', 'perf-band', bandTxt(y.band)));
@@ -3200,9 +3217,9 @@
   function perfModal() {
     var sh = sheet('历年考核');
     var y = yearScore();
-    sh.body.appendChild(perfRowEl(S.date.y + ' 年（进行中）', y.score, bandTxt(y.band)));
+    sh.body.appendChild(perfRowEl(calYear(S.date.y) + ' 年（进行中）', y.score, bandTxt(y.band)));
     (S.perfLog || []).slice().reverse().forEach(function (x) {
-      sh.body.appendChild(perfRowEl(x.year + ' 年', x.score, bandTxt(x.band)));
+      sh.body.appendChild(perfRowEl(calYear(x.year) + ' 年', x.score, bandTxt(x.band)));
     });
     if (!(S.perfLog || []).length) {
       var note = muted('历年记录自第一个年度结算起自动沉淀；到年底结算后，这里就能逐年翻看。');
@@ -3574,9 +3591,9 @@
         row.addEventListener('click', function () {
           open2 = !open2;
           if (open2 && !tl.childNodes.length) {
-            tl.appendChild(h('div', 'pj-tl-hd', '启动于 ' + p.startY + ' 年 ' + p.startM + ' 月'));
+            tl.appendChild(h('div', 'pj-tl-hd', '启动于 ' + ymText({ y: p.startY, m: p.startM })));
             (p.settled || []).forEach(function (x) {
-              var lineTxt = x.y + '年' + x.m + '月 · 结算 ' + (x.pol > 0 ? '+' : '') +
+              var lineTxt = ymText(x) + ' · 结算 ' + (x.pol > 0 ? '+' : '') +
                 Math.round(x.pol * 10) / 10 + ' 政绩' + (x.note ? '（' + x.note + '）' : '');
               tl.appendChild(h('div', 'pj-tl-row', lineTxt));
             });
@@ -4129,7 +4146,7 @@
           (wide.length ? ' | ' + wide.slice(0, 8).join(' ;; ') : ' | 无溢出');
         try {
           var SD = (ST.view.app && ST.view.app.state()) || {};
-          txt += ' || date=' + (SD.date ? (SD.date.y + '年' + SD.date.m + '月') : '?') +
+          txt += ' || date=' + (SD.date ? (cal() ? cal().fmt(SD) : ymText(SD.date)) : '?') +
             ' lv=' + (SD.lv !== undefined ? SD.lv : '?') +
             ' docs=' + ((SD.docs || []).length) +
             ' seed=' + (SD.seed !== undefined ? SD.seed : '?');

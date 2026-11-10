@@ -27,7 +27,7 @@
 
     /* --- C1 动议酝酿（科员：摸进度）--- */
     {
-      id: 'housing.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'housing.C1.a', affair: 'clerical', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一个楼盘停了工，进度表要一天一报',
@@ -43,7 +43,7 @@
 
     /* --- C4 审批执行（科员：窗口与轮候）--- */
     {
-      id: 'housing.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'supply',
+      id: 'housing.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'supply',
       source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '排了几年的号被跳到后面，群众来讨说法',
@@ -59,7 +59,7 @@
 
     /* --- C5 要素与资金配置（科员：监管资金）--- */
     {
-      id: 'housing.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'urban',
+      id: 'housing.C5.a', affair: 'executive', phase: 5, roles: ['C'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '开发商申请拨监管资金，工程进度对不上',
@@ -75,7 +75,7 @@
 
     /* --- D1 动议酝酿（分管副职：执法口径）--- */
     {
-      id: 'housing.D1.a', phase: 1, roles: ['D'], size: 1.5, cluster: 'urban',
+      id: 'housing.D1.a', affair: 'service', phase: 1, roles: ['D'], size: 1.5, cluster: 'urban',
       source: 'people', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '同一条街，两个中队管出两种结果',
@@ -91,7 +91,7 @@
 
     /* --- D4 审批执行（分管副职：保交楼复工）--- */
     {
-      id: 'housing.D4.a', phase: 4, roles: ['D'], size: 1.5, cluster: 'urban',
+      id: 'housing.D4.a', affair: 'executive', phase: 4, roles: ['D'], size: 1.5, cluster: 'urban',
       source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '复工方案报上来，先要一笔钱才肯动',
@@ -107,7 +107,7 @@
 
     /* --- M3 决策拍板（正职：事故后的停与不停）--- */
     {
-      id: 'housing.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
+      id: 'housing.M3.a', affair: 'service', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
       source: 'own', urgency: 2, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '工地出了坠落事故，全城工地停不停',
@@ -123,7 +123,7 @@
 
     /* --- M6 监督问责（正职：资金挪用追责）--- */
     {
-      id: 'housing.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'housing.M6.a', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '监管账户的钱不见了，追责追到哪一层',
@@ -139,7 +139,7 @@
 
     /* --- P2 前置把关（委员会正职：城建盘子）--- */
     {
-      id: 'housing.P2.a', phase: 2, roles: ['P'], size: 2.0, cluster: 'office_affairs',
+      id: 'housing.P2.a', affair: 'deliberative', phase: 2, roles: ['P'], size: 2.0, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '明年的城建盘子，几个大项目谁也不让',

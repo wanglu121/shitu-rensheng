@@ -16,7 +16,7 @@
   });
   ST.content.addTemplates([
 {
-      id: 'policy.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'policy.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '题目是领导随口点的，底数却没人说得清',
@@ -32,7 +32,7 @@
 
     /* --- C4 审批执行（科员：送审与修改）--- */
     {
-      id: 'policy.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'office_affairs',
+      id: 'policy.C4.a', affair: 'executive', phase: 4, roles: ['C'], size: 1, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '报告里的数被要求「再核一核」',
@@ -48,7 +48,7 @@
 
     /* --- C7 总结评估（科员：成果去向）--- */
     {
-      id: 'policy.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
+      id: 'policy.C7.a', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '调研成果交上去，大半年没人提起过',
@@ -64,7 +64,7 @@
 
     /* --- D2 调研论证（分管副职：课题怎么办）--- */
     {
-      id: 'policy.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'office_affairs',
+      id: 'policy.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '课题要不要请外面的人做，方案里绕不开',
@@ -80,7 +80,7 @@
 
     /* --- D6 处置问责（分管副职：报告得罪人）--- */
     {
-      id: 'policy.D6.a', phase: 6, roles: ['D'], size: 1, cluster: 'office_affairs',
+      id: 'policy.D6.a', affair: 'service', phase: 6, roles: ['D'], size: 1, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '报告点了某部门的名，对方找上门来',
@@ -96,7 +96,7 @@
 
     /* --- M3 协调会商（正职：两个课题组打架）--- */
     {
-      id: 'policy.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'policy.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '两个课题组结论相反，都等着往上报',
@@ -112,7 +112,7 @@
 
     /* --- M5 监督检查（正职：口径打架）--- */
     {
-      id: 'policy.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'statistics',
+      id: 'policy.M5.a', affair: 'executive', phase: 5, roles: ['M'], size: 1.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '调研数据两套口径，报上去就是两个结论',
@@ -128,7 +128,7 @@
 
     /* --- E2 调研论证（常务副职：向兄弟部门要数据）--- */
     {
-      id: 'policy.E2.a', phase: 2, roles: ['E'], size: 1.5, cluster: 'statistics',
+      id: 'policy.E2.a', affair: 'executive', phase: 2, roles: ['E'], size: 1.5, cluster: 'statistics',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '要的数据在别的部门手里，只肯给去年的',

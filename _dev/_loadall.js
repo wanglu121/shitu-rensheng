@@ -5,12 +5,12 @@ var ROOT = path.join(__dirname, '..');
 
 module.exports = function load() {
   var seq = [
-    'L0-config/index', 'L0-config/ranks', 'L0-config/deptprofiles',
+    'L0-config/index', 'L0-config/calendar', 'L0-config/ranks', 'L0-config/deptprofiles',
     'L0-config/panel', 'L0-config/settle', 'L0-config/effect',
     'L0-config/score', 'L0-config/scale', 'L0-config/slot', 'L0-config/matrix',
     'L0-config/chain', 'L0-config/posts', 'L0-config/move', 'L0-config/powers',
     'L0-config/perf', 'L0-config/salary', 'L0-config/doc', 'L0-config/econ',
-    'L0-config/ending', 'L0-config/asset', 'L0-config/expense',
+    'L0-config/ending', 'L0-config/asset', 'L0-config/expense', 'L0-config/fitness',
     'L1-model/state', 'L2-services/rng', 'L5-content/names',
     'L2-services/template', 'L2-services/instantiate', 'L2-services/pool',
     'L2-services/generate', 'L2-services/linkage', 'L2-services/project', 'L2-services/apply',

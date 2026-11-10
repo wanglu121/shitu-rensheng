@@ -7,7 +7,7 @@ var ROOT = path.resolve(__dirname, '..');
 global.window = global;
 function load(rel) { require(path.join(ROOT, rel)); }
 /* 与 index.html 完全一致的加载顺序（summary 容易漏 promote/linkage/matters） */
-['index', 'ranks', 'deptprofiles', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending', 'asset', 'expense']
+['index', 'calendar', 'ranks', 'deptprofiles', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending', 'asset', 'expense']
   .forEach(function (n) { load('L0-config/' + n + '.js'); });
 load('L1-model/state.js');
 load('L2-services/rng.js');
@@ -57,28 +57,39 @@ var s = E.newRun(20261031);
 /* ---------- B. 副职进常议会只有少数（用户 m19646/m20205） ---------- */
 (function testDeputyRare() {
   var rng = ST.svc.rng.stream(s, 'p');
-  var dep = 0, depIn = 0, chief = 0, chiefIn = 0, exec = 0, execIn = 0;
+  var dep = 0, depIn = 0, chief = 0, chiefIn = 0, exec = 0, execIn = 0, execExcluded = 0;
   for (var i = 0; i < 240; i++) {
     var band = ['county', 'city', 'province', 'town'][i % 4];
     var lv = band === 'province' ? 6 : band === 'city' ? 6 : 4;
+    /* 一次 candidate 同时拿到「是否进常委会」与「系统口」，避免 RNG 流被
+     * 二次抽样推进后两者对不上（2026-11-10 修测试自身的取样误差）。 */
     var mk = function (kind, title) {
       var p = PP.candidate(s, rng, { band: band, lv: lv, kind: kind, title: title });
       p.kind = kind; p.title = title;
       var probe = { post: p, lv: lv, seed: s.seed + ':' + i + kind, worldAxis: s.worldAxis, entry: { line: p.line } };
-      var r = PP.roles(probe);
-      return !!r.committee;
+      var sysNow = ST.cfg.posts.sysOf({ title: p.title, deptName: p.deptName, sys: p.sys });
+      return { in: !!PP.roles(probe).committee, sys: sysNow, dept: p.deptName };
     };
-    if (mk('deputy', band === 'town' ? '副镇长' : '副市长')) { depIn++; }
+    if (mk('deputy', band === 'town' ? '副镇长' : '副市长').in) { depIn++; }
     dep++;
-    if (mk('chief', band === 'town' ? '镇长' : '市长')) { chiefIn++; }
+    if (mk('chief', band === 'town' ? '镇长' : '市长').in) { chiefIn++; }
     chief++;
-    if (i % 2 === 0) { if (mk('exec', band === 'town' ? '常务副镇长' : '常务副市长')) { execIn++; } exec++; }
+    /* 3.3.7 P0136：公安／法检正副职一律不进委员会常委会（只进组委会）。
+     * 候选部门可能被随机抽成「公安厅」，此时虽是常务副也不该进常委会；
+     * 旧断言要求 100% 全进，把这条定案当成了缺陷。按系统计数。 */
+    if (i % 2 === 0) {
+      var ex = mk('exec', band === 'town' ? '常务副镇长' : '常务副市长');
+      if (/^(police|court|procuratorate)$/.test(ex.sys)) { execExcluded++; }
+      else { if (ex.in) { execIn++; } exec++; }
+    }
   }
   var dp = dep ? depIn / dep : 0;
-  console.log('  B 副职进常议会：' + depIn + '/' + dep + '；正职：' + chiefIn + '/' + chief + '；常务：' + execIn + '/' + exec);
+  console.log('  B 副职进常议会：' + depIn + '/' + dep + '；正职：' + chiefIn + '/' + chief +
+    '；常务：' + execIn + '/' + exec + '（公安法检除外 ' + execExcluded + '）');
   check('B1 副职进常议会 ≤ 30%', (depIn / Math.max(1, dep)) <= 0.30, (100 * depIn / Math.max(1, dep)).toFixed(1) + '%');
   check('B2 正职基本都进（≥55%）', (chiefIn / Math.max(1, chief)) >= 0.55, (100 * chiefIn / Math.max(1, chief)).toFixed(1) + '%');
-  check('B3 常务必进（100%）', execIn === exec, execIn + '/' + exec);
+  check('B3 政府口常务必进（100%，公安法检按 3.3.7 除外）', execIn === exec,
+    execIn + '/' + exec + '，除外 ' + execExcluded);
 })();
 
 /* ---------- C. 头衔牌子：中央=政议局，地方=常议会；且无现实违禁词 ---------- */

@@ -29,7 +29,7 @@
 
     /* --- C1 动议酝酿（科员：摸底、汇数、起草）--- */
     {
-      id: 'edu.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'edu.C1.a', affair: 'service', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}片区适龄儿童摸底数报上来，比学位多出一截',
@@ -45,7 +45,7 @@
 
     /* --- C4 审批执行（科员：具体办结）--- */
     {
-      id: 'edu.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'edu.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '家长拿着租房合同来办转学，学籍卡在对方学校不放',
@@ -61,7 +61,7 @@
 
     /* --- C5 要素与资金配置（科员：钱和物从手上过）--- */
     {
-      id: 'edu.C5.a', phase: 5, roles: ['C'], size: 1, cluster: 'urban',
+      id: 'edu.C5.a', affair: 'clerical', phase: 5, roles: ['C'], size: 1, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{project}的设备清单报上来，两所学校的单子几乎一样',
@@ -77,7 +77,7 @@
 
     /* --- C7 结果回写（科员：汇总、填报）--- */
     {
-      id: 'edu.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'edu.C7.a', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '均衡监测的报表，几所学校的数一模一样',
@@ -93,7 +93,7 @@
 
     /* --- D1 动议酝酿（分管：出方案）--- */
     {
-      id: 'edu.D1.a', phase: 1, roles: ['D'], size: 1, cluster: 'livelihood',
+      id: 'edu.D1.a', affair: 'service', phase: 1, roles: ['D'], size: 1, cluster: 'livelihood',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '划片方案征求意见，{place}两个片区的家长都不干',
@@ -109,7 +109,7 @@
 
     /* --- D2 动议酝酿（分管：把事提上会）--- */
     {
-      id: 'edu.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'livelihood',
+      id: 'edu.D2.a', affair: 'service', phase: 2, roles: ['D'], size: 1, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '有人举报学校收择校费，家长群传得正凶',
@@ -125,7 +125,7 @@
 
     /* --- D4 审批执行（分管：盯办结）--- */
     {
-      id: 'edu.D4.a', phase: 4, roles: ['D'], size: 1, cluster: 'urban',
+      id: 'edu.D4.a', affair: 'executive', phase: 4, roles: ['D'], size: 1, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '学校食堂改扩建验收，操作间比图纸少了一间',
@@ -141,7 +141,7 @@
 
     /* --- D5 要素与资金配置（分管：分蛋糕）--- */
     {
-      id: 'edu.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'statistics',
+      id: 'edu.D5.a', affair: 'deliberative', phase: 5, roles: ['D'], size: 1.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '公用经费的缺口要分到各校，谁都不肯少',
@@ -157,7 +157,7 @@
 
     /* --- D6 监督问责（分管：处置）--- */
     {
-      id: 'edu.D6.a', phase: 6, roles: ['D'], size: 1, cluster: 'livelihood',
+      id: 'edu.D6.a', affair: 'service', phase: 6, roles: ['D'], size: 1, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}一所学校门口被家长堵了，说孩子出事学校有责任',
@@ -173,7 +173,7 @@
 
     /* --- E2 动议酝酿（正科-处级：把方向提上去）--- */
     {
-      id: 'edu.E2.a', phase: 2, roles: ['E'], size: 1.5, cluster: 'livelihood',
+      id: 'edu.E2.a', affair: 'executive', phase: 2, roles: ['E'], size: 1.5, cluster: 'livelihood',
       source: 'cross', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '教师招聘的编制方案要报编办，{days}内定不下来就得等明年',
@@ -189,7 +189,7 @@
 
     /* --- E3 方案审议（正科-处级：拿方案上会）--- */
     {
-      id: 'edu.E3.a', phase: 3, roles: ['E'], size: 1.5, cluster: 'urban',
+      id: 'edu.E3.a', affair: 'executive', phase: 3, roles: ['E'], size: 1.5, cluster: 'urban',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '新建小学选址定在{place}，规划部门说地块要缩',
@@ -205,7 +205,7 @@
 
     /* --- E5 要素与资金配置（正科-处级：定盘子）--- */
     {
-      id: 'edu.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
+      id: 'edu.E5.a', affair: 'executive', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '教育专项经费下来了，各科室报的项目加起来超了一倍',
@@ -221,7 +221,7 @@
 
     /* --- E7 结果回写（正科-处级：整改与反馈）--- */
     {
-      id: 'edu.E7.a', phase: 7, roles: ['E'], size: 1, cluster: 'statistics',
+      id: 'edu.E7.a', affair: 'executive', phase: 7, roles: ['E'], size: 1, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督导评估的反馈回来一长串问题，整改报告下周要交',
@@ -237,7 +237,7 @@
 
     /* --- M3 方案审议（主官：会上定）--- */
     {
-      id: 'edu.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'edu.M3.a', affair: 'deliberative', phase: 3, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '局长办公会要定民办学校的审批，材料里少一份消防意见',
@@ -253,7 +253,7 @@
 
     /* --- M5 要素与资金配置（主官：审议大盘）--- */
     {
-      id: 'edu.M5.a', phase: 5, roles: ['M'], size: 2, cluster: 'statistics',
+      id: 'edu.M5.a', affair: 'deliberative', phase: 5, roles: ['M'], size: 2, cluster: 'statistics',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '明年教育经费的大盘子要上会，比去年紧',
@@ -269,7 +269,7 @@
 
     /* --- M6 监督问责（主官：定责）--- */
     {
-      id: 'edu.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'edu.M6.a', affair: 'service', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一所学校出了安全事件，会上要定校长的处理',
@@ -285,7 +285,7 @@
 
     /* --- P2 动议酝酿（一把手：定调）--- */
     {
-      id: 'edu.P2.a', phase: 2, roles: ['P'], size: 2, cluster: 'livelihood',
+      id: 'edu.P2.a', affair: 'executive', phase: 2, roles: ['P'], size: 2, cluster: 'livelihood',
       source: 'key', urgency: 0, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '市里要定学位供给三年计划，{place}的缺口最大',
@@ -301,7 +301,7 @@
 
     /* --- P3 方案审议（一把手：拍板）--- */
     {
-      id: 'edu.P3.a', phase: 3, roles: ['P'], size: 2, cluster: 'livelihood',
+      id: 'edu.P3.a', affair: 'executive', phase: 3, roles: ['P'], size: 2, cluster: 'livelihood',
       source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '两所学校的校长要换，递话的电话已经打到办公室',
@@ -317,7 +317,7 @@
 
     /* --- P6 监督问责（一把手：重大处置）--- */
     {
-      id: 'edu.P6.a', phase: 6, roles: ['P'], size: 2, cluster: 'livelihood',
+      id: 'edu.P6.a', affair: 'service', phase: 6, roles: ['P'], size: 2, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '中考考点出了状况，家长在网上追问，明天还有一场',
@@ -334,7 +334,7 @@
     /* ======================= 内务 6 张 ======================= */
 
     {
-      id: 'edu.C1.b', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'edu.C1.b', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '教育统计年报明天关网，还有几所学校没交',
@@ -348,7 +348,7 @@
       ]
     },
     {
-      id: 'edu.C4.b', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'edu.C4.b', affair: 'clerical', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '全市教育工作会后天开，{place}的会场还没定下来',
@@ -362,7 +362,7 @@
       ]
     },
     {
-      id: 'edu.D4.b', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'edu.D4.b', affair: 'service', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '家长来局里反映孩子被同学欺负，坐在接待室不走',
@@ -376,7 +376,7 @@
       ]
     },
     {
-      id: 'edu.D5.b', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'edu.D5.b', affair: 'executive', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '分管科室的老同志退了，他那摊活没人接',
@@ -390,7 +390,7 @@
       ]
     },
     {
-      id: 'edu.E5.b', phase: 5, roles: ['E'], size: 0.5, cluster: 'office_affairs',
+      id: 'edu.E5.b', affair: 'executive', phase: 5, roles: ['E'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '省里的督导组下周来，迎检材料要你牵头',
@@ -404,7 +404,7 @@
       ]
     },
     {
-      id: 'edu.M6.b', phase: 6, roles: ['M'], size: 0.5, cluster: 'office_affairs',
+      id: 'edu.M6.b', affair: 'executive', phase: 6, roles: ['M'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '骨干教师培训名额分下来，几个科室都在争',

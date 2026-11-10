@@ -26,7 +26,7 @@
 
     /* --- C1 动议酝酿（科员：受命起草、摸底）--- */
     {
-      id: 'office.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'office.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '领导明天的讲话稿，只给了一句提示',
@@ -42,7 +42,7 @@
 
     /* --- C4 审批执行（科员：具体把会开出来）--- */
     {
-      id: 'office.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'office_affairs',
+      id: 'office.C4.a', affair: 'executive', phase: 4, roles: ['C'], size: 1, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '会议通知发下去，两家回执说时间撞了',
@@ -58,7 +58,7 @@
 
     /* --- C7 总结评估（科员：归档与留痕）--- */
     {
-      id: 'office.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
+      id: 'office.C7.a', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '密件和普通件混在一个柜子里，抽查抽到了',
@@ -74,7 +74,7 @@
 
     /* --- D1 动议酝酿（分管副职：给督办立规矩）--- */
     {
-      id: 'office.D1.a', phase: 1, roles: ['D'], size: 1, cluster: 'office_affairs',
+      id: 'office.D1.a', affair: 'supervisory', phase: 1, roles: ['D'], size: 1, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督查事项越攒越多，谁都说自己那件最急',
@@ -90,7 +90,7 @@
 
     /* --- D5 监督检查（分管副职：迎检与回头看）--- */
     {
-      id: 'office.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'office_affairs',
+      id: 'office.D5.a', affair: 'supervisory', phase: 5, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '督查组回头看，上次报的整改只落了一半',
@@ -106,7 +106,7 @@
 
     /* --- M3 协调会商（正职：跨部门僵局）--- */
     {
-      id: 'office.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'office.M3.a', affair: 'deliberative', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '协调会上两家顶住，议题卡在谁牵头',
@@ -122,7 +122,7 @@
 
     /* --- M6 处置问责（正职：接待超标被翻出来）--- */
     {
-      id: 'office.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'office.M6.a', affair: 'executive', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 2, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '接待超标的账单被翻出来，有人求你压一下',
@@ -138,7 +138,7 @@
 
     /* --- P3 协调会商（委员会正职：上会议题把关）--- */
     {
-      id: 'office.P3.a', phase: 3, roles: ['P'], size: 2, cluster: 'office_affairs',
+      id: 'office.P3.a', affair: 'deliberative', phase: 3, roles: ['P'], size: 2, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上会议题排了满满一页，程序齐的没几个',

@@ -12,7 +12,7 @@
 
     /* --- C7 归档检查（own：农机补贴台账）--- */
     {
-      id: 'agri.C7.a', line: 'agri', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'agri.C7.a', affair: 'clerical', line: 'agri', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '农机购置补贴台账，三十台“同款同色”的收割机',
@@ -28,7 +28,7 @@
 
     /* --- D2 方案与部署（own：高标准农田验收）--- */
     {
-      id: 'agri.D2.a', line: 'agri', phase: 2, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'agri.D2.a', affair: 'supervisory', line: 'agri', phase: 2, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '高标准农田要验收，施工方想赶在雨季前把章盖上',
@@ -44,7 +44,7 @@
 
     /* --- D5 处置（own：防疫合格证到期）--- */
     {
-      id: 'agri.D5.b', line: 'agri', phase: 5, roles: ['D'], size: 1.0, cluster: 'supply',
+      id: 'agri.D5.b', affair: 'clerical', line: 'agri', phase: 5, roles: ['D'], size: 1.0, cluster: 'supply',
       source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '生猪养殖场的防疫合格证到期，补审材料压着没报',
@@ -60,7 +60,7 @@
 
     /* --- E5 要素与资金配置（own：小型水利产权移交）--- */
     {
-      id: 'agri.E5.a', line: 'agri', phase: 5, roles: ['E'], size: 1.5, cluster: 'agri_water',
+      id: 'agri.E5.a', affair: 'executive', line: 'agri', phase: 5, roles: ['E'], size: 1.5, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '机井泵站要移交村里，村委会说不接这个“烫手山芋”',
@@ -76,7 +76,7 @@
 
     /* --- C4 审批执行（people：饮水浑浊）--- */
     {
-      id: 'agri.C4.c', line: 'agri', phase: 4, roles: ['C'], size: 0.5, cluster: 'agri_water',
+      id: 'agri.C4.c', affair: 'supervisory', line: 'agri', phase: 4, roles: ['C'], size: 0.5, cluster: 'agri_water',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '拧开水龙头是黄泥水，{place}的村民把水样送到了局里',
@@ -92,7 +92,7 @@
 
     /* --- D6 处置问责（people：禁渔补助不发）--- */
     {
-      id: 'agri.D6.b', line: 'agri', phase: 6, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'agri.D6.b', affair: 'service', line: 'agri', phase: 6, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '禁渔期都过了一半，渔民说补助还没到账',
@@ -108,7 +108,7 @@
 
     /* --- M3 跨部门协调（cross：采砂与航运）--- */
     {
-      id: 'agri.M3.b', line: 'agri', phase: 3, roles: ['M'], size: 1.5, cluster: 'agri_water',
+      id: 'agri.M3.b', affair: 'executive', line: 'agri', phase: 3, roles: ['M'], size: 1.5, cluster: 'agri_water',
       source: 'cross', urgency: 1, priority: 2, decay: 2, scope: 'external',
       flags: {},
       title: '河道采砂规划要批，交通说碍航水利说可采',
@@ -124,7 +124,7 @@
 
     /* --- E2 方案与部署（bureau：遥感图斑核查）--- */
     {
-      id: 'agri.E2.a', line: 'agri', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'agri.E2.a', affair: 'executive', line: 'agri', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '省里下发撂荒图斑{amount}个，{days}内核处销号',

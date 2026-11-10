@@ -16,7 +16,7 @@
 
     /* --- C1 动议酝酿（科员：AI 换脸视频处置）--- */
     {
-      id: 'cyber.C1.e', line: 'cyber', phase: 1, roles: ['C'], size: 0.5,
+      id: 'cyber.C1.e', affair: 'service', line: 'cyber', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'culture',
       source: 'people', urgency: 2, priority: 0, decay: 0, scope: 'internal',
       flags: {},
@@ -33,7 +33,7 @@
 
     /* --- C4 审批执行（科员：政务新媒体整改核验）--- */
     {
-      id: 'cyber.C4.f', line: 'cyber', phase: 4, roles: ['C'], size: 0.5,
+      id: 'cyber.C4.f', affair: 'clerical', line: 'cyber', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
@@ -50,7 +50,7 @@
 
     /* --- C7 结果回写（科员：闭环率报表复核）--- */
     {
-      id: 'cyber.C7.g', line: 'cyber', phase: 7, roles: ['C'], size: 0.5,
+      id: 'cyber.C7.g', affair: 'supervisory', line: 'cyber', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
@@ -67,7 +67,7 @@
 
     /* --- D4 协调处置（分管：医院数据事件定性）--- */
     {
-      id: 'cyber.D4.h', line: 'cyber', phase: 4, roles: ['D'], size: 1.0,
+      id: 'cyber.D4.h', affair: 'executive', line: 'cyber', phase: 4, roles: ['D'], size: 1.0,
       cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 2, decay: 2, scope: 'internal',
       flags: {},
@@ -84,7 +84,7 @@
 
     /* --- D5 要素把关（分管：小区人脸门禁）--- */
     {
-      id: 'cyber.D5.i', line: 'cyber', phase: 5, roles: ['D'], size: 1.0,
+      id: 'cyber.D5.i', affair: 'supervisory', line: 'cyber', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'statistics',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
@@ -101,7 +101,7 @@
 
     /* --- M5 全局统筹（正职：本地账号去留口径）--- */
     {
-      id: 'cyber.M5.j', line: 'cyber', phase: 5, roles: ['M'], size: 1.0,
+      id: 'cyber.M5.j', affair: 'supervisory', line: 'cyber', phase: 5, roles: ['M'], size: 1.0,
       cluster: 'culture',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},

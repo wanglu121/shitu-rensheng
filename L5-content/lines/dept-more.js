@@ -17,7 +17,7 @@
 
     /* --- C1 动议酝酿（科员/副科：摸底、汇数、起草）--- */
     {
-      id: 'dept.C1.c', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'dept.C1.c', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '办公室催本部门年度工作要点的初稿',
@@ -33,7 +33,7 @@
 
     /* --- C4 审批执行（科员：具体办结）--- */
     {
-      id: 'dept.C4.c', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'dept.C4.c', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一项常规审批在系统里卡了半个月，办事人找上门',
@@ -49,7 +49,7 @@
 
     /* --- C5 要素与资金配置（科员/副科：钱和物从手上过）--- */
     {
-      id: 'dept.C5.c', phase: 5, roles: ['C', 'D'], size: 1, cluster: 'office_affairs',
+      id: 'dept.C5.c', affair: 'clerical', phase: 5, roles: ['C', 'D'], size: 1, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一笔{amount}的报销单缺了两张凭证',
@@ -65,7 +65,7 @@
 
     /* --- C7 复盘问责（科员/副科：写材料、被问话）--- */
     {
-      id: 'dept.C7.c', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'statistics',
+      id: 'dept.C7.c', affair: 'clerical', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '领导要一份近期工作小结，明天开会要用',
@@ -81,7 +81,7 @@
 
     /* --- D1 动议酝酿（副科：拿方案、提意见）--- */
     {
-      id: 'dept.D1.c', phase: 2, roles: ['D', 'E'], size: 1, cluster: 'office_affairs',
+      id: 'dept.D1.c', affair: 'executive', phase: 2, roles: ['D', 'E'], size: 1, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级下发一个新文件，分管让你提本部门的落实意见',
@@ -97,7 +97,7 @@
 
     /* --- D2 协商协同（副科：对外对接）--- */
     {
-      id: 'dept.D2.c', phase: 2, roles: ['D'], size: 1, cluster: 'statistics',
+      id: 'dept.D2.c', affair: 'executive', phase: 2, roles: ['D'], size: 1, cluster: 'statistics',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '外单位要一份数据，口径跟本部门对不上',
@@ -113,7 +113,7 @@
 
     /* --- D4 审批执行（副科：把关）--- */
     {
-      id: 'dept.D4.c', phase: 4, roles: ['D'], size: 1, cluster: 'justice',
+      id: 'dept.D4.c', affair: 'executive', phase: 4, roles: ['D'], size: 1, cluster: 'justice',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一项沿用多年的做法，新规定出来后被否了',
@@ -129,7 +129,7 @@
 
     /* --- D5 要素与资金配置（副科/正科：预算、采购）--- */
     {
-      id: 'dept.D5.c', phase: 5, roles: ['D', 'E'], size: 1, cluster: 'office_affairs',
+      id: 'dept.D5.c', affair: 'executive', phase: 5, roles: ['D', 'E'], size: 1, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度预算执行偏慢，财政那边来催进度',
@@ -145,7 +145,7 @@
 
     /* --- D6 复盘问责（副科：整改、被点名）--- */
     {
-      id: 'dept.D6.c', phase: 6, roles: ['D'], size: 1, cluster: 'statistics',
+      id: 'dept.D6.c', affair: 'clerical', phase: 6, roles: ['D'], size: 1, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度考核材料要报，一项老问题又被点了名',
@@ -161,7 +161,7 @@
 
     /* --- E2 动议酝酿（正科：接任务、定方向）--- */
     {
-      id: 'dept.E2.c', phase: 3, roles: ['E', 'M'], size: 1, cluster: 'livelihood',
+      id: 'dept.E2.c', affair: 'executive', phase: 3, roles: ['E', 'M'], size: 1, cluster: 'livelihood',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级部署一项专项行动，明确要本部门牵头',
@@ -177,7 +177,7 @@
 
     /* --- E3 协商协同（正科：联合行动）--- */
     {
-      id: 'dept.E3.c', phase: 3, roles: ['E'], size: 1, cluster: 'urban',
+      id: 'dept.E3.c', affair: 'executive', phase: 3, roles: ['E'], size: 1, cluster: 'urban',
       source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一项联合整治启动，边界上的事谁也不认',
@@ -193,7 +193,7 @@
 
     /* --- E5 要素与资金配置（正科：资源分配）--- */
     {
-      id: 'dept.E5.c', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'office_affairs',
+      id: 'dept.E5.c', affair: 'executive', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一项服务要外包，几家都来打招呼',
@@ -209,7 +209,7 @@
 
     /* --- E7 复盘问责（正科：总结、问责）--- */
     {
-      id: 'dept.E7.c', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'statistics',
+      id: 'dept.E7.c', affair: 'executive', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级要一份可复制的经验材料，本部门其实没做出什么',
@@ -225,7 +225,7 @@
 
     /* --- M3 协商协同（正科/副处：对上对外的会）--- */
     {
-      id: 'dept.M3.c', phase: 3, roles: ['M', 'P'], size: 1.5, cluster: 'justice',
+      id: 'dept.M3.c', affair: 'executive', phase: 3, roles: ['M', 'P'], size: 1.5, cluster: 'justice',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '人大代表建议交办下来，办起来要动别人的利益',
@@ -241,7 +241,7 @@
 
     /* --- M5 要素与资金配置（正科/副处：定人定钱）--- */
     {
-      id: 'dept.M5.c', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'dept.M5.c', affair: 'executive', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '关键岗位的人要被借调走，一时没人顶',
@@ -257,7 +257,7 @@
 
     /* --- M6 复盘问责（正科/副处：追责到人）--- */
     {
-      id: 'dept.M6.c', phase: 6, roles: ['M', 'P'], size: 1.5, cluster: 'statistics',
+      id: 'dept.M6.c', affair: 'supervisory', phase: 6, roles: ['M', 'P'], size: 1.5, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一项工作出了纰漏，上面要追责，追到哪一层没人说清',
@@ -273,7 +273,7 @@
 
     /* --- P2 动议酝酿（副处/正处：定盘子）--- */
     {
-      id: 'dept.P2.c', phase: 2, roles: ['P'], size: 2, cluster: 'livelihood',
+      id: 'dept.P2.c', affair: 'service', phase: 2, roles: ['P'], size: 2, cluster: 'livelihood',
       source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一项民生实事要报项目，报多了完不成，报少了不好看',
@@ -289,7 +289,7 @@
 
     /* --- P3 协商协同（副处/正处：跨部门博弈）--- */
     {
-      id: 'dept.P3.c', phase: 3, roles: ['P'], size: 2, cluster: 'urban',
+      id: 'dept.P3.c', affair: 'supervisory', phase: 3, roles: ['P'], size: 2, cluster: 'urban',
       source: 'cross', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一项跨部门机制要签文件，对方把责任条款改软了',
@@ -305,7 +305,7 @@
 
     /* --- P6 复盘问责（副处/正处：兜底、担责）--- */
     {
-      id: 'dept.P6.c', phase: 6, roles: ['P', 'M'], size: 2, cluster: 'statistics',
+      id: 'dept.P6.c', affair: 'executive', phase: 6, roles: ['P', 'M'], size: 2, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度考核排名靠后，上级要本部门说明原因',

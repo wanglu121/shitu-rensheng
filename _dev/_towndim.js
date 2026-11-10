@@ -3,7 +3,7 @@
  * 高于乡镇的维度词。 */
 var path = require('path'); var ROOT = path.resolve(__dirname, '..'); global.window = global;
 function load(r) { require(path.join(ROOT, r)); }
-['index', 'ranks', 'deptprofiles', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending']
+['index', 'calendar', 'ranks', 'deptprofiles', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending']
   .forEach(function (n) { load('L0-config/' + n + '.js'); });
 load('L1-model/state.js');
 ['rng', 'perf', 'punish', 'salary', 'promote'].forEach(function (n) { load('L2-services/' + n + '.js'); });

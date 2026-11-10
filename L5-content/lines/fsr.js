@@ -31,7 +31,7 @@
 
     /* --- C1 动议酝酿（科员：风险线索摸底）--- */
     {
-      id: 'fsr.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'fsr.C1.a', affair: 'service', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'bureau', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '辖区几家投资理财公司，招牌换得比翻书快',
@@ -47,7 +47,7 @@
 
     /* --- C4 审批执行（科员：群众接谈）--- */
     {
-      id: 'fsr.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'fsr.C4.a', affair: 'supervisory', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '几位老人来反映兑付不了，坐了一屋子',
@@ -63,7 +63,7 @@
 
     /* --- C7 结果回写（科员：处非数据归口）--- */
     {
-      id: 'fsr.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'fsr.C7.a', affair: 'supervisory', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '处非月报的数对不上，两个口径都有人认',
@@ -79,7 +79,7 @@
 
     /* --- D2 前置把关（分管副职：专项检查方案）--- */
     {
-      id: 'fsr.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
+      id: 'fsr.D2.a', affair: 'service', phase: 2, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '小贷公司专项检查，方案里得定抽检比例',
@@ -95,7 +95,7 @@
 
     /* --- D5 监督检查（分管副职：国企改制评估）--- */
     {
-      id: 'fsr.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
+      id: 'fsr.D5.a', affair: 'deliberative', phase: 5, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '国企改制评估价低得蹊跷，材料不敢签',
@@ -111,7 +111,7 @@
 
     /* --- M3 决策拍板（正职：风险处置次序）--- */
     {
-      id: 'fsr.M3.a', phase: 3, roles: ['M'], size: 2, cluster: 'office_affairs',
+      id: 'fsr.M3.a', affair: 'supervisory', phase: 3, roles: ['M'], size: 2, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '公司爆了雷，先保兑付还是先立案，会上定',
@@ -127,7 +127,7 @@
 
     /* --- M6 监督问责（正职：产权转让疑点）--- */
     {
-      id: 'fsr.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'fsr.M6.a', affair: 'deliberative', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'key', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '评估机构是领导介绍的，报告便宜得蹊跷',
@@ -143,7 +143,7 @@
 
     /* --- E5 要素与资金配置（常务副职：处非迎检）--- */
     {
-      id: 'fsr.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
+      id: 'fsr.E5.a', affair: 'executive', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级来查处非，第一句就问陈案化解多少',

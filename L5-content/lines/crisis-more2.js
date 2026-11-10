@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（化工爆炸波及居民区）--- */
     {
-      id: 'crisis.C1.b', line: 'crisis', phase: 1, roles: ['C'], size: 1.0, cluster: 'supply',
+      id: 'crisis.C1.b', affair: 'executive', line: 'crisis', phase: 1, roles: ['C'], size: 1.0, cluster: 'supply',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: { frontline: true },
       title: '化工厂爆炸，冲击波碎了{place}半条街的玻璃',
@@ -28,7 +28,7 @@
 
     /* --- C5 要素与资金配置（学校食物中毒）--- */
     {
-      id: 'crisis.C5.a', line: 'crisis', phase: 5, roles: ['C'], size: 1.0, cluster: 'livelihood',
+      id: 'crisis.C5.a', affair: 'executive', line: 'crisis', phase: 5, roles: ['C'], size: 1.0, cluster: 'livelihood',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: { frontline: true },
       title: '学校食堂集体呕吐，{amount}个孩子躺在观察室',
@@ -44,7 +44,7 @@
 
     /* --- C7 归档检查（森林火灾逼近村庄）--- */
     {
-      id: 'crisis.C7.a', line: 'crisis', phase: 7, roles: ['C'], size: 1.0, cluster: 'agri_water',
+      id: 'crisis.C7.a', affair: 'executive', line: 'crisis', phase: 7, roles: ['C'], size: 1.0, cluster: 'agri_water',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: { frontline: true },
       title: '山火借着风势过垭口，{place}两个村在火线下风处',
@@ -60,7 +60,7 @@
 
     /* --- D1 方案与部署（危化品运输侧翻）--- */
     {
-      id: 'crisis.D1.a', line: 'crisis', phase: 1, roles: ['D'], size: 1.5, cluster: 'transport',
+      id: 'crisis.D1.a', affair: 'executive', line: 'crisis', phase: 1, roles: ['D'], size: 1.5, cluster: 'transport',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: { frontline: true },
       title: '危化品罐车侧翻，{place}的下水道口离泄漏点{days}米',
@@ -76,7 +76,7 @@
 
     /* --- D2 方案与部署（燃气泄漏全城疏散）--- */
     {
-      id: 'crisis.D2.a', line: 'crisis', phase: 2, roles: ['D'], size: 2.0, cluster: 'office_affairs',
+      id: 'crisis.D2.a', affair: 'executive', line: 'crisis', phase: 2, roles: ['D'], size: 2.0, cluster: 'office_affairs',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: {},
       title: '燃气主管道泄漏，{place}三个社区进入疏散半径',
@@ -92,7 +92,7 @@
 
     /* --- D4 审批执行（大巴侧翻）--- */
     {
-      id: 'crisis.D4.b', line: 'crisis', phase: 4, roles: ['D'], size: 1.5, cluster: 'transport',
+      id: 'crisis.D4.b', affair: 'executive', line: 'crisis', phase: 4, roles: ['D'], size: 1.5, cluster: 'transport',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: { frontline: true },
       title: '长途大巴侧翻{amount}人被困，家属比救护车先到',
@@ -108,7 +108,7 @@
 
     /* --- D5 处置（讨薪围堵政府）--- */
     {
-      id: 'crisis.D5.b', line: 'crisis', phase: 5, roles: ['D'], size: 1.5, cluster: 'urban',
+      id: 'crisis.D5.b', affair: 'executive', line: 'crisis', phase: 5, roles: ['D'], size: 1.5, cluster: 'urban',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: { frontline: true },
       title: '{amount}名工人围了政府大门，横幅写着「还我血汗钱」',
@@ -124,7 +124,7 @@
 
     /* --- D6 处置问责（水库险情）--- */
     {
-      id: 'crisis.D6.a', line: 'crisis', phase: 6, roles: ['D'], size: 2.0, cluster: 'agri_water',
+      id: 'crisis.D6.a', affair: 'executive', line: 'crisis', phase: 6, roles: ['D'], size: 2.0, cluster: 'agri_water',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: {},
       title: '水库坝体渗漏加剧，下游{amount}个村的转移令压在你手里',
@@ -140,7 +140,7 @@
 
     /* --- E2 方案与部署（塔吊倒塌）--- */
     {
-      id: 'crisis.E2.a', line: 'crisis', phase: 2, roles: ['E'], size: 1.5, cluster: 'urban',
+      id: 'crisis.E2.a', affair: 'executive', line: 'crisis', phase: 2, roles: ['E'], size: 1.5, cluster: 'urban',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: {},
       title: '塔吊砸穿相邻工地，两家施工方「各说各的理」',
@@ -156,7 +156,7 @@
 
     /* --- E3 方案与部署（低温雨雪断电）--- */
     {
-      id: 'crisis.E3.a', line: 'crisis', phase: 3, roles: ['E'], size: 1.5, cluster: 'supply',
+      id: 'crisis.E3.a', affair: 'executive', line: 'crisis', phase: 3, roles: ['E'], size: 1.5, cluster: 'supply',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: {},
       title: '冻雨压垮三条线路，{place}{amount}户低温中停水停电{days}',
@@ -172,7 +172,7 @@
 
     /* --- M5 要素与资金配置（桥梁垮塌）--- */
     {
-      id: 'crisis.M5.a', line: 'crisis', phase: 5, roles: ['M'], size: 2.0, cluster: 'transport',
+      id: 'crisis.M5.a', affair: 'executive', line: 'crisis', phase: 5, roles: ['M'], size: 2.0, cluster: 'transport',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: {},
       title: '大桥垮塌车辆坠河，{place}的应急物资「账上有、库里无」',
@@ -188,7 +188,7 @@
 
     /* --- M6 处置问责（传染病聚集疫情）--- */
     {
-      id: 'crisis.M6.b', line: 'crisis', phase: 6, roles: ['M'], size: 2.0, cluster: 'livelihood',
+      id: 'crisis.M6.b', affair: 'executive', line: 'crisis', phase: 6, roles: ['M'], size: 2.0, cluster: 'livelihood',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: {},
       title: '学校聚集性疫情，疾控的「停课建议」和家长的「停课要求」都在催',
@@ -204,7 +204,7 @@
 
     /* --- P2 审议部署（跨区域污染应急）--- */
     {
-      id: 'crisis.P2.a', line: 'crisis', phase: 2, roles: ['P'], size: 2.0, cluster: 'agri_water',
+      id: 'crisis.P2.a', affair: 'executive', line: 'crisis', phase: 2, roles: ['P'], size: 2.0, cluster: 'agri_water',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: {},
       title: '上游超标排放团顺流而下，{place}的取水口{days}后受影响',
@@ -220,7 +220,7 @@
 
     /* --- P3 审议部署（灾后恢复部署）--- */
     {
-      id: 'crisis.P3.a', line: 'crisis', phase: 3, roles: ['P'], size: 2.0, cluster: 'agri_water',
+      id: 'crisis.P3.a', affair: 'executive', line: 'crisis', phase: 3, roles: ['P'], size: 2.0, cluster: 'agri_water',
       source: 'incident', urgency: 2, priority: 1, decay: 2,
       flags: {},
       title: '洪峰过境{amount}个村被淹，恢复重建的「三条路」要在常委会定',

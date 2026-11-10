@@ -13,7 +13,7 @@
 
     /* --- P3 审议部署（P：预付卡监管边界）--- */
     {
-      id: 'commerce.P3.a', line: 'commerce', phase: 3, roles: ['P'], size: 1.5, cluster: 'commerce_soe',
+      id: 'commerce.P3.a', affair: 'supervisory', line: 'commerce', phase: 3, roles: ['P'], size: 1.5, cluster: 'commerce_soe',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '健身连锁一夜关店，预付卡的钱两家都说不归自己管',
@@ -29,7 +29,7 @@
 
     /* --- M6 处置问责（M：计量作弊曝光）--- */
     {
-      id: 'commerce.M6.a', line: 'commerce', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'commerce.M6.a', affair: 'supervisory', line: 'commerce', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'people', urgency: 2, priority: 0, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '市场电子秤作弊被短视频曝光，摊主要求给整改期',
@@ -45,7 +45,7 @@
 
     /* --- D5 处置（D：油品计量投诉）--- */
     {
-      id: 'commerce.D5.b', line: 'commerce', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'commerce.D5.b', affair: 'service', line: 'commerce', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '车主协会投诉加油站缺斤短两，要求公开抽检记录',

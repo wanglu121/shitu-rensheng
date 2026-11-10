@@ -35,7 +35,7 @@
 
     /* ================= 低阶：到场与安抚（lv 0-3，C/D 格）================= */
     {
-      id: 'crisis.C1.a', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'agri_water',
+      id: 'crisis.C1.a', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'agri_water',
       source: 'incident', urgency: 2, priority: 0, decay: 2, lvMin: 0, lvMax: 3,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '深夜：护坡塌了，村口围了一圈人',
@@ -49,7 +49,7 @@
       ]
     },
     {
-      id: 'crisis.C4.a', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'livelihood',
+      id: 'crisis.C4.a', affair: 'executive', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'livelihood',
       source: 'incident', urgency: 2, priority: 0, decay: 1, lvMin: 0, lvMax: 3,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '拆迁楼门口，横幅拉开了',
@@ -65,7 +65,7 @@
 
     /* ================= 中阶：跨部门调度（lv 3-8，D/E 格）================= */
     {
-      id: 'crisis.D4.a', phase: 4, roles: ['D'], size: 1.5, cluster: 'transport',
+      id: 'crisis.D4.a', affair: 'executive', phase: 4, roles: ['D'], size: 1.5, cluster: 'transport',
       source: 'incident', urgency: 2, priority: 0, decay: 2, lvMin: 3, lvMax: 8,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '枢纽站起火，半城交通全停了',
@@ -79,7 +79,7 @@
       ]
     },
     {
-      id: 'crisis.D5.a', phase: 5, roles: ['D', 'E'], size: 1.5, cluster: 'commerce_soe',
+      id: 'crisis.D5.a', affair: 'executive', phase: 5, roles: ['D', 'E'], size: 1.5, cluster: 'commerce_soe',
       source: 'incident', urgency: 2, priority: 1, decay: 1, lvMin: 3, lvMax: 8,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '纳税大户说关门就关门，两千人在厂门口',
@@ -95,7 +95,7 @@
 
     /* ================= 高阶：最高指挥的决策与担当（lv 5+，M/P 格）================= */
     {
-      id: 'crisis.M3.a', phase: 3, roles: ['M', 'P'], size: 2.0, cluster: 'agri_water',
+      id: 'crisis.M3.a', affair: 'executive', phase: 3, roles: ['M', 'P'], size: 2.0, cluster: 'agri_water',
       source: 'incident', urgency: 2, priority: 0, decay: 2, lvMin: 5, lvMax: 12,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '百年一遇的洪水，通讯只剩一条线路',
@@ -109,7 +109,7 @@
       ]
     },
     {
-      id: 'crisis.M6.a', phase: 6, roles: ['M', 'P'], size: 2.0, cluster: 'justice',
+      id: 'crisis.M6.a', affair: 'executive', phase: 6, roles: ['M', 'P'], size: 2.0, cluster: 'justice',
       source: 'incident', urgency: 2, priority: 0, decay: 2, lvMin: 5, lvMax: 12,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '矿难七个人没上来，网上已经炸了',

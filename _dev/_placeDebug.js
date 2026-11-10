@@ -4,7 +4,7 @@ var path = require('path');
 var ROOT = path.resolve(__dirname, '..');
 global.window = global;
 function load(rel) { require(path.join(ROOT, rel)); }
-var cfgs = ['index', 'ranks', 'panel', 'settle', 'score', 'scale', 'salary', 'doc', 'econ',
+var cfgs = ['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'salary', 'doc', 'econ',
             'ending', 'asset', 'expense', 'slot', 'matrix', 'chain', 'posts', 'move',
             'powers', 'perf', 'deptprofiles'];
 cfgs.forEach(function (n) { load('L0-config/' + n + '.js'); });

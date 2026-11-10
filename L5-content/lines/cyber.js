@@ -16,7 +16,7 @@
   });
   ST.content.addTemplates([
 {
-      id: 'cyber.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
+      id: 'cyber.C1.a', affair: 'service', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一条自来水有异物的视频在群里转',
@@ -32,7 +32,7 @@
 
     /* --- C4 审批执行（科员：举报的造谣号）--- */
     {
-      id: 'cyber.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'culture',
+      id: 'cyber.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'culture',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '有人举报一个本地号天天发企业负面',
@@ -48,7 +48,7 @@
 
     /* --- C7 结果回写（科员：闭环率上不去）--- */
     {
-      id: 'cyber.C7.a', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
+      id: 'cyber.C7.a', affair: 'service', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '舆情转办闭环率，我们排在后面',
@@ -64,7 +64,7 @@
 
     /* --- D2 前置把关（分管副职：关键信息基础设施检查进不去）--- */
     {
-      id: 'cyber.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'office_affairs',
+      id: 'cyber.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '关键信息基础设施检查，单位不配合',
@@ -80,7 +80,7 @@
 
     /* --- D5 要素与资金配置（分管副职：整治投入谁先动）--- */
     {
-      id: 'cyber.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'statistics',
+      id: 'cyber.D5.a', affair: 'clerical', phase: 5, roles: ['D'], size: 1.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '个人信息保护整治，企业都在看别人',
@@ -96,7 +96,7 @@
 
     /* --- M3 决策拍板（正职：被攻击之后的责任）--- */
     {
-      id: 'cyber.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'office_affairs',
+      id: 'cyber.M3.a', affair: 'supervisory', phase: 3, roles: ['M'], size: 2.0, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '系统被攻击，几家单位责任争不清',
@@ -112,7 +112,7 @@
 
     /* --- M6 监督问责（正职：抢购消息要不要封号）--- */
     {
-      id: 'cyber.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'culture',
+      id: 'cyber.M6.a', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'culture',
       source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '不实信息引发抢购，账号要不要封',
@@ -128,7 +128,7 @@
 
     /* --- E2 前置把关（常务副职：公安来调数据）--- */
     {
-      id: 'cyber.E2.a', phase: 2, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'cyber.E2.a', affair: 'executive', phase: 2, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '公安商请调取数据，手续缺一环',

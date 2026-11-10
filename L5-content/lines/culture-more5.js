@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：文保单位巡查台账）--- */
     {
-      id: 'culture.C1.e', line: 'culture', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
+      id: 'culture.C1.e', affair: 'clerical', line: 'culture', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '文保单位巡查台账，{place}的消防器材「全员过期」',
@@ -28,7 +28,7 @@
 
     /* --- C4 审批执行（own：娱乐场所证照换发）--- */
     {
-      id: 'culture.C4.e', line: 'culture', phase: 4, roles: ['C'], size: 1.0, cluster: 'culture',
+      id: 'culture.C4.e', affair: 'clerical', line: 'culture', phase: 4, roles: ['C'], size: 1.0, cluster: 'culture',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: 'KTV 换证材料，{place}一家场所的「股东」是通缉人员',
@@ -44,7 +44,7 @@
 
     /* --- C5 要素与资金配置（own：非遗补助台账）--- */
     {
-      id: 'culture.C5.b', line: 'culture', phase: 5, roles: ['C'], size: 0.5, cluster: 'culture',
+      id: 'culture.C5.b', affair: 'clerical', line: 'culture', phase: 5, roles: ['C'], size: 0.5, cluster: 'culture',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '非遗传承人补助发放，{amount}位老艺人的签名「越来越像」',
@@ -60,7 +60,7 @@
 
     /* --- C7 归档检查（own：旅行社质保金核查）--- */
     {
-      id: 'culture.C7.e', line: 'culture', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'culture.C7.e', affair: 'executive', line: 'culture', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '旅行社质保金核查，{dept}辖区的保单「同一台电脑出」',
@@ -76,7 +76,7 @@
 
     /* --- D1 方案与部署（own：文旅融合规划）--- */
     {
-      id: 'culture.D1.a', line: 'culture', phase: 1, roles: ['D'], size: 1.0, cluster: 'culture',
+      id: 'culture.D1.a', affair: 'supervisory', line: 'culture', phase: 1, roles: ['D'], size: 1.0, cluster: 'culture',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '文旅融合规划定稿，{place}古镇的「民宿热」烧到了文保红线上',
@@ -92,7 +92,7 @@
 
     /* --- D4 审批执行（own：网吧违规立案）--- */
     {
-      id: 'culture.D4.a', line: 'culture', phase: 4, roles: ['D'], size: 1.0, cluster: 'culture',
+      id: 'culture.D4.a', affair: 'clerical', line: 'culture', phase: 4, roles: ['D'], size: 1.0, cluster: 'culture',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '网吧接纳未成年人，监控「恰好」坏了一个月',
@@ -108,7 +108,7 @@
 
     /* --- P6 处置问责（own：文物被盗追责）--- */
     {
-      id: 'culture.P6.a', line: 'culture', phase: 6, roles: ['P'], size: 1.5, cluster: 'culture',
+      id: 'culture.P6.a', affair: 'supervisory', line: 'culture', phase: 6, roles: ['P'], size: 1.5, cluster: 'culture',
       source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '文保点石构件被盗一个月才发现，巡查表「每周都签了字」',
@@ -124,7 +124,7 @@
 
     /* --- D5 处置（people：KTV噪音扰民）--- */
     {
-      id: 'culture.D5.b', line: 'culture', phase: 5, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'culture.D5.b', affair: 'supervisory', line: 'culture', phase: 5, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'people', urgency: 1, priority: 0, decay: 2, scope: 'external',
       flags: { frontline: true },
       title: 'KTV 挨着居民楼，{person}家的墙「跟着低音炮震」',
@@ -140,7 +140,7 @@
 
     /* --- D6 处置问责（people：低价游强制购物）--- */
     {
-      id: 'culture.D6.a', line: 'culture', phase: 6, roles: ['D'], size: 1.0, cluster: 'culture',
+      id: 'culture.D6.a', affair: 'supervisory', line: 'culture', phase: 6, roles: ['D'], size: 1.0, cluster: 'culture',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '「{amount}元三日游」购物点关店，游客堵在服务中心门口',
@@ -156,7 +156,7 @@
 
     /* --- M3 跨部门协调（people：博物馆预约难）--- */
     {
-      id: 'culture.M3.b', line: 'culture', phase: 3, roles: ['M'], size: 1.5, cluster: 'culture',
+      id: 'culture.M3.b', affair: 'service', line: 'culture', phase: 3, roles: ['M'], size: 1.5, cluster: 'culture',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '博物馆预约「秒空」，黄牛把免费票卖到{amount}一张',
@@ -172,7 +172,7 @@
 
     /* --- P3 审议部署（people：文创园区改造争议）--- */
     {
-      id: 'culture.P3.a', line: 'culture', phase: 3, roles: ['P'], size: 1.5, cluster: 'urban',
+      id: 'culture.P3.a', affair: 'service', line: 'culture', phase: 3, roles: ['P'], size: 1.5, cluster: 'urban',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '老厂房改文创园，{amount}户老住户的「生活区变景区」',
@@ -188,7 +188,7 @@
 
     /* --- M5 要素与资金配置（cross：文物追缴联动）--- */
     {
-      id: 'culture.M5.a', line: 'culture', phase: 5, roles: ['M'], size: 1.5, cluster: 'culture',
+      id: 'culture.M5.a', affair: 'executive', line: 'culture', phase: 5, roles: ['M'], size: 1.5, cluster: 'culture',
       source: 'cross', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '追缴文物移交卡壳，公安说「案子没结不能移」',
@@ -204,7 +204,7 @@
 
     /* --- E2 方案与部署（cross：旅游投诉管辖边界）--- */
     {
-      id: 'culture.E2.a', line: 'culture', phase: 2, roles: ['E'], size: 1.0, cluster: 'culture',
+      id: 'culture.E2.a', affair: 'deliberative', line: 'culture', phase: 2, roles: ['E'], size: 1.0, cluster: 'culture',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '游客投诉「踢皮球」，文旅说退费归市监、市监说行程归文旅',
@@ -220,7 +220,7 @@
 
     /* --- E7 方案与部署（bureau：执法考评迎检）--- */
     {
-      id: 'culture.E7.a', line: 'culture', phase: 7, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'culture.E7.a', affair: 'executive', line: 'culture', phase: 7, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '上级文化市场执法考评，{place}的案卷被挑出「同案不同罚」',

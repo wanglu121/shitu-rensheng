@@ -27,7 +27,7 @@
 
     /* --- C1 动议酝酿（科员：草案征求意见）--- */
     {
-      id: 'npc.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'npc.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '法规草案征求意见回来，部门意见顶上了',
@@ -43,7 +43,7 @@
 
     /* --- C4 审批执行（科员：预算审查）--- */
     {
-      id: 'npc.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'statistics',
+      id: 'npc.C4.a', affair: 'clerical', phase: 4, roles: ['C'], size: 1, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '预算表里的数，加总对不上报告里的口径',
@@ -59,7 +59,7 @@
 
     /* --- C7 总结评估（科员：议案办理归档）--- */
     {
-      id: 'npc.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
+      id: 'npc.C7.a', affair: 'service', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '代表对办理结果不满意，要求重新答复',
@@ -75,7 +75,7 @@
 
     /* --- D2 调研论证（分管副职：专题询问选题）--- */
     {
-      id: 'npc.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'office_affairs',
+      id: 'npc.D2.a', affair: 'service', phase: 2, roles: ['D'], size: 1, cluster: 'office_affairs',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '专题询问选什么题，几家都想避开自己的口',
@@ -91,7 +91,7 @@
 
     /* --- D5 监督检查（分管副职：述职测评组织）--- */
     {
-      id: 'npc.D5.a', phase: 5, roles: ['D'], size: 1, cluster: 'office_affairs',
+      id: 'npc.D5.a', affair: 'executive', phase: 5, roles: ['D'], size: 1, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '述职测评票收上来，有人想看看谁投了不满意',
@@ -107,7 +107,7 @@
 
     /* --- M3 协调会商（正职：任免议案异议）--- */
     {
-      id: 'npc.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'npc.M3.a', affair: 'deliberative', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '任免议案上会前，有委员提出不同看法',
@@ -123,7 +123,7 @@
 
     /* --- M5 监督检查（正职：预算执行监督）--- */
     {
-      id: 'npc.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'statistics',
+      id: 'npc.M5.a', affair: 'deliberative', phase: 5, roles: ['M'], size: 1.5, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '预算执行过半，几个项目一分没动',
@@ -139,7 +139,7 @@
 
     /* --- P3 协调会商（正职：主持会议与表决）--- */
     {
-      id: 'npc.P3.a', phase: 3, roles: ['P'], size: 2, cluster: 'office_affairs',
+      id: 'npc.P3.a', affair: 'deliberative', phase: 3, roles: ['P'], size: 2, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '表决前有人要求再议，议程已经走到这一步',

@@ -8,7 +8,7 @@
 
   ST.content.addTemplates([
 {
-      id: 'pub.C1.c', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.C1.c', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '夜间最低在岗人数要报，今晚就要',
@@ -22,7 +22,7 @@
       ]
     },
     {
-      id: 'pub.C1.d', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.C1.d', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '执法记录仪要不要写进明年的项目盘子',
@@ -36,7 +36,7 @@
       ]
     },
     {
-      id: 'pub.C1.e', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'pub.C1.e', affair: 'service', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{place}那条街的乱点，要不要报成明年的整治项目',
@@ -52,7 +52,7 @@
 
     /* --- C4 审批执行 --- */
     {
-      id: 'pub.C4.c', phase: 4, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'pub.C4.c', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '行政案卷明天送评查，缺一份告知笔录',
@@ -66,7 +66,7 @@
       ]
     },
     {
-      id: 'pub.C4.d', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.C4.d', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '执法记录仪的视频，硬盘满了导不进去',
@@ -80,7 +80,7 @@
       ]
     },
     {
-      id: 'pub.C4.e', phase: 4, roles: ['C'], size: 1.0, cluster: 'justice',
+      id: 'pub.C4.e', affair: 'executive', phase: 4, roles: ['C'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '人要不要送所，医院证明上写着「建议进一步检查」',
@@ -94,7 +94,7 @@
       ]
     },
     {
-      id: 'pub.C4.f', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'pub.C4.f', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '{person}来办暂住登记，材料少一样',
@@ -110,7 +110,7 @@
 
     /* --- C5 要素与资金配置 --- */
     {
-      id: 'pub.C5.c', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.C5.c', affair: 'clerical', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '协辅警的冬装到了，采购手续还没走完',
@@ -124,7 +124,7 @@
       ]
     },
     {
-      id: 'pub.C5.d', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.C5.d', affair: 'clerical', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '值班室的空调坏了，修一下要{amount}',
@@ -138,7 +138,7 @@
       ]
     },
     {
-      id: 'pub.C5.e', phase: 5, roles: ['C'], size: 1.0, cluster: 'justice',
+      id: 'pub.C5.e', affair: 'executive', phase: 5, roles: ['C'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '扣押的车停在停车场，停车费已经{amount}',
@@ -152,7 +152,7 @@
       ]
     },
     {
-      id: 'pub.C5.f', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
+      id: 'pub.C5.f', affair: 'clerical', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '办案的{amount}报销单，票和事对不上',
@@ -168,7 +168,7 @@
 
     /* --- C7 结果回写 --- */
     {
-      id: 'pub.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
+      id: 'pub.C7.c', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '去年的案卷还堆在地上，督察要看目录',
@@ -182,7 +182,7 @@
       ]
     },
     {
-      id: 'pub.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'pub.C7.d', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '治安案件的月报数，两边对不上',
@@ -196,7 +196,7 @@
       ]
     },
     {
-      id: 'pub.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'pub.C7.e', affair: 'supervisory', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '{person}投诉出警慢，三天内要答复',
@@ -212,7 +212,7 @@
 
     /* ======================= D 分管副职 ======================= */
     {
-      id: 'pub.D1.c', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.D1.c', affair: 'executive', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '要不要立个「接处警回访」的规矩',
@@ -226,7 +226,7 @@
       ]
     },
     {
-      id: 'pub.D1.d', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'pub.D1.d', affair: 'service', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '{place}的乱点，要不要单独立项整治',
@@ -240,7 +240,7 @@
       ]
     },
     {
-      id: 'pub.D2.b', phase: 2, roles: ['D'], size: 0.5, cluster: 'justice',
+      id: 'pub.D2.b', affair: 'executive', phase: 2, roles: ['D'], size: 0.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true },
       title: '拘留审批表缺一份证据，人在办案区等着',
@@ -254,7 +254,7 @@
       ]
     },
     {
-      id: 'pub.D2.c', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'pub.D2.c', affair: 'executive', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { corrupt: true },
       title: '有人托关系来说{subject}这个案子',
@@ -268,7 +268,7 @@
       ]
     },
     {
-      id: 'pub.D4.c', phase: 4, roles: ['D'], size: 0.5, cluster: 'justice',
+      id: 'pub.D4.c', affair: 'executive', phase: 4, roles: ['D'], size: 0.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '一个案子两种定性，两个中队谁也不让',
@@ -282,7 +282,7 @@
       ]
     },
     {
-      id: 'pub.D4.d', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'pub.D4.d', affair: 'clerical', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '这个案子该移送，还是自己罚了算',
@@ -296,7 +296,7 @@
       ]
     },
     {
-      id: 'pub.D5.c', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.D5.c', affair: 'executive', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '经费只剩一半，加班补助还发不发',
@@ -310,7 +310,7 @@
       ]
     },
     {
-      id: 'pub.D5.d', phase: 5, roles: ['D'], size: 1.0, cluster: 'supply',
+      id: 'pub.D5.d', affair: 'executive', phase: 5, roles: ['D'], size: 1.0, cluster: 'supply',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { corrupt: true },
       title: '{amount}的装备要定供应商，有人找上门',
@@ -324,7 +324,7 @@
       ]
     },
     {
-      id: 'pub.D6.c', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'pub.D6.c', affair: 'executive', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '值班的有人在备勤室睡着了，督察拍了照',
@@ -338,7 +338,7 @@
       ]
     },
     {
-      id: 'pub.D6.d', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'pub.D6.d', affair: 'supervisory', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '一起执法投诉，所里想内部消化',

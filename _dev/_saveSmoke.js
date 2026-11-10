@@ -13,7 +13,7 @@ global.localStorage = {
   clear: function () { this._ = {}; }
 };
 function load(rel) { require(path.join(ROOT, rel)); }
-['index', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
+['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
  'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending', 'asset'
 ].forEach(function (n) { load('L0-config/' + n + '.js'); });
 load('L1-model/state.js');

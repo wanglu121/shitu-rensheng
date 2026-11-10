@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：排污许可执行报告）--- */
     {
-      id: 'mee.C1.e', line: 'mee', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'mee.C1.e', affair: 'executive', line: 'mee', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '排污许可证执行报告季审，多家自行监测数据缺项',
@@ -28,7 +28,7 @@
 
     /* --- C4 审批执行（own：竣工环保自主验收）--- */
     {
-      id: 'mee.C4.e', line: 'mee', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'mee.C4.e', affair: 'supervisory', line: 'mee', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '自主验收公示材料，验收组的签字像一个人写的',
@@ -44,7 +44,7 @@
 
     /* --- C5 要素与资金配置（own：损害赔偿磋商台账）--- */
     {
-      id: 'mee.C5.b', line: 'mee', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'mee.C5.b', affair: 'executive', line: 'mee', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '生态损害赔偿磋商，{amount}的修复款谈成了「分期无息」',
@@ -60,7 +60,7 @@
 
     /* --- C7 归档检查（own：监测数据有效性审核）--- */
     {
-      id: 'mee.C7.e', line: 'mee', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'mee.C7.e', affair: 'executive', line: 'mee', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '空气站月度数据「太干净」，值班工程师说了实话',
@@ -76,7 +76,7 @@
 
     /* --- D1 方案与部署（own：大气达标规划）--- */
     {
-      id: 'mee.D1.b', line: 'mee', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'mee.D1.b', affair: 'clerical', line: 'mee', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '大气达标规划编制，PM2.5 的差值算到了{place}的建材群',
@@ -92,7 +92,7 @@
 
     /* --- D2 方案与部署（own：重污染应急预案修订）--- */
     {
-      id: 'mee.D2.a', line: 'mee', phase: 2, roles: ['D'], size: 1.5, cluster: 'urban',
+      id: 'mee.D2.a', affair: 'clerical', line: 'mee', phase: 2, roles: ['D'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '重污染应急预案修订，应急减排清单里有一家「保供企业」',
@@ -108,7 +108,7 @@
 
     /* --- P6 处置问责（own：督察整改销号）--- */
     {
-      id: 'mee.P6.a', line: 'mee', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'mee.P6.a', affair: 'executive', line: 'mee', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '督察整改要销号，{place}污水管网的「完成率」是按图算的',
@@ -124,7 +124,7 @@
 
     /* --- D5 处置（people：养殖臭气扰民）--- */
     {
-      id: 'mee.D5.a', line: 'mee', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'mee.D5.a', affair: 'service', line: 'mee', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'people', urgency: 1, priority: 0, decay: 2, scope: 'external',
       flags: { frontline: true },
       title: '养猪场臭气熏了半个村，场主拿「手续齐全」挡在门口',
@@ -140,7 +140,7 @@
 
     /* --- D6 处置问责（people：交界河段污染归属）--- */
     {
-      id: 'mee.D6.a', line: 'mee', phase: 6, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'mee.D6.a', affair: 'service', line: 'mee', phase: 6, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '河面漂了一周的油花，上游说「漂下来不等于我排的」',
@@ -156,7 +156,7 @@
 
     /* --- M3 跨部门协调（people：降噪改造不认可）--- */
     {
-      id: 'mee.M3.b', line: 'mee', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'mee.M3.b', affair: 'service', line: 'mee', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '高速沿线装了声屏障，居民测出「卧室还是 65 分贝」',
@@ -172,7 +172,7 @@
 
     /* --- P3 审议部署（people：水源保护区听证）--- */
     {
-      id: 'mee.P3.a', line: 'mee', phase: 3, roles: ['P'], size: 1.5, cluster: 'agri_water',
+      id: 'mee.P3.a', affair: 'service', line: 'mee', phase: 3, roles: ['P'], size: 1.5, cluster: 'agri_water',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '水源地保护区划定听证，{amount}户要迁走、{amount}家农家乐要关',
@@ -188,7 +188,7 @@
 
     /* --- M5 要素与资金配置（cross：流域生态补偿协议）--- */
     {
-      id: 'mee.M5.a', line: 'mee', phase: 5, roles: ['M'], size: 1.5, cluster: 'agri_water',
+      id: 'mee.M5.a', affair: 'supervisory', line: 'mee', phase: 5, roles: ['M'], size: 1.5, cluster: 'agri_water',
       source: 'cross', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '跨界流域补偿协议，水质「达标就给钱」邻县不签',
@@ -204,7 +204,7 @@
 
     /* --- E2 方案与部署（cross：环评与备案边界）--- */
     {
-      id: 'mee.E2.a', line: 'mee', phase: 2, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'mee.E2.a', affair: 'executive', line: 'mee', phase: 2, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '「技改拆分」绕环评，发改备了案、我们没审过',
@@ -220,7 +220,7 @@
 
     /* --- E5 要素与资金配置（bureau：交叉执法检查）--- */
     {
-      id: 'mee.E5.a', line: 'mee', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'mee.E5.a', affair: 'executive', line: 'mee', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '异地交叉执法盯上了{place}的老问题，台账「解释不通」',

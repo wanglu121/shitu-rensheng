@@ -12,7 +12,7 @@ var ROOT = path.resolve(__dirname, '..');
 global.window = global;
 function load(rel) { require(path.join(ROOT, rel)); }
 
-['index', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
+['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
  'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending', 'asset'
 ].forEach(function (n) { load('L0-config/' + n + '.js'); });
 load('L1-model/state.js');
@@ -101,11 +101,21 @@ ck(caP.ok === false && caP.pending === true, '报「待择岗」，ok=false');
 ck(caP.items.length === 1 && /待择岗/.test(caP.items[0].label), '清单只列「待择岗」一行');
 
 /* ---------- E：处分降级 → 双归零 ---------- */
-console.log('=== E 记大过降级：层级年限 + 岗位年限归零 ===');
+/* 2026-11-09 定规：降级也是调动，玩家择 1 岗。处分事实立即入档，
+ * 职级下降与年限归零在 offers.apply 择岗落地后生效（punish.js L.demote 分支）。
+ * 旧断言直接查 add() 之后的 lv，漏了择岗这一步，属测试过时。 */
+console.log('=== E 记大过降级：择岗落地后层级年限 + 岗位年限归零 ===');
 var sE = E.newRun(9106);
 sE.lv = 5; sE.stats.months = 72; sE.lastPromoMonth = 0; sE.lastMoveMonth = 0;
 ST.svc.punish.add(sE, 'major', { note: '测试降级' });
-ck(sE.lv === 4, '降一级（lv ' + sE.lv + '）');
+var recE = sE.punish && sE.punish[sE.punish.length - 1];
+ck(recE && recE.demoted && recE.demoteTo === 4, '处分入档即登记降级目标（lv 4）');
+ck(!!sE.pendingOffer, '降级应生成 1 选 1 待择岗');
+ck(sE.pendingOffer && sE.pendingOffer.list && sE.pendingOffer.list.length === 1,
+   '降级择岗只有 1 个选项');
+ck(sE.lv === 5, '择岗未落地前不提前改职级（lv ' + sE.lv + '）');
+if (sE.pendingOffer) OF.apply(sE, 0);
+ck(sE.lv === 4, '择岗落地后降一级（lv ' + sE.lv + '）');
 ck(E.getTenure(sE, 'rank') === 0 && E.tenureMonths(sE, 'rank') === 0, '层级年限归零');
 ck(E.getTenure(sE, 'post') === 0, '岗位年限归零');
 

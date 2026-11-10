@@ -16,7 +16,7 @@
 
     /* ==================== polaff 政法部（10 张）==================== */
     {
-      id: 'polaff.C1.b', phase: 1, roles: ['C'], size: 1.0, cluster: 'justice',
+      id: 'polaff.C1.b', affair: 'clerical', phase: 1, roles: ['C'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 0, priority: 1, decay: 2, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '综治中心挂牌半年，入驻的六个部门只来了两个',
@@ -30,7 +30,7 @@
       ]
     },
     {
-      id: 'polaff.C4.b', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'justice',
+      id: 'polaff.C4.b', affair: 'service', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'justice',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '举报信说砂石场强买强卖，转办两个月没回音',
@@ -44,7 +44,7 @@
       ]
     },
     {
-      id: 'polaff.C5.a', phase: 5, roles: ['C', 'D'], size: 1.0, cluster: 'urban',
+      id: 'polaff.C5.a', affair: 'clerical', phase: 5, roles: ['C', 'D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '项目要开工，稳评报告的风险点写着「无」',
@@ -58,7 +58,7 @@
       ]
     },
     {
-      id: 'polaff.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'polaff.C7.b', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '平安建设考核细则下来，网格员上报事件数是零',
@@ -72,7 +72,7 @@
       ]
     },
     {
-      id: 'polaff.D2.b', phase: 2, roles: ['D'], size: 0.5, cluster: 'justice',
+      id: 'polaff.D2.b', affair: 'supervisory', phase: 2, roles: ['D'], size: 0.5, cluster: 'justice',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '抽查十本案卷，三本没有送达回证',
@@ -86,7 +86,7 @@
       ]
     },
     {
-      id: 'polaff.D5.a', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'polaff.D5.a', affair: 'service', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '案子走完程序了，老人每月都来一趟',
@@ -100,7 +100,7 @@
       ]
     },
     {
-      id: 'polaff.D4.a', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'polaff.D4.a', affair: 'service', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '教育整顿「回头看」要报问题清单，报上来的全是「无」',
@@ -114,7 +114,7 @@
       ]
     },
     {
-      id: 'polaff.E5.a', phase: 5, roles: ['E'], size: 0.5, cluster: 'justice',
+      id: 'polaff.E5.a', affair: 'service', phase: 5, roles: ['E'], size: 0.5, cluster: 'justice',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '乡镇调解员是兼职的，一年调了三件',
@@ -128,7 +128,7 @@
       ]
     },
     {
-      id: 'polaff.M6.a', phase: 6, roles: ['M'], size: 1.0, cluster: 'office_affairs',
+      id: 'polaff.M6.a', affair: 'deliberative', phase: 6, roles: ['M'], size: 1.0, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '政法委全会议题里有一项人事，材料会前两小时才到',
@@ -142,7 +142,7 @@
       ]
     },
     {
-      id: 'polaff.P3.a', phase: 3, roles: ['P'], size: 0.5, cluster: 'office_affairs',
+      id: 'polaff.P3.a', affair: 'executive', phase: 3, roles: ['P'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '一名干部借调三年，编制在人在外面',
@@ -158,7 +158,7 @@
 
     /* ==================== tax 税务局（6 张）==================== */
     {
-      id: 'tax.C1.e', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'tax.C1.e', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '上级考核巡查面，一千二百户里下户不到三成',
@@ -172,7 +172,7 @@
       ]
     },
     {
-      id: 'tax.C4.e', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
+      id: 'tax.C4.e', affair: 'supervisory', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '申报收入比开票金额少，纳税人要在窗口改',
@@ -186,7 +186,7 @@
       ]
     },
     {
-      id: 'tax.C5.b', phase: 5, roles: ['C', 'D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'tax.C5.b', affair: 'executive', phase: 5, roles: ['C', 'D'], size: 1.0, cluster: 'commerce_soe',
       source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: true, frontline: false },
       title: '企业申请缓缴三个月，说要等货款回笼',
@@ -200,7 +200,7 @@
       ]
     },
     {
-      id: 'tax.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'tax.C7.e', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '系统推了二十户高风险，补税入库的只有两户',
@@ -214,7 +214,7 @@
       ]
     },
     {
-      id: 'tax.D2.b', phase: 2, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
+      id: 'tax.D2.b', affair: 'deliberative', phase: 2, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '一户商贸企业月月顶额领票，法人换了三次',
@@ -228,7 +228,7 @@
       ]
     },
     {
-      id: 'tax.D5.b', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'tax.D5.b', affair: 'executive', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '一批走逃失联户要认定，里头有刚退过税的',
@@ -244,7 +244,7 @@
 
     /* ==================== tobacco 烟草专卖局（6 张）==================== */
     {
-      id: 'tobacco.C1.e', phase: 1, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
+      id: 'tobacco.C1.e', affair: 'executive', phase: 1, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '零售点布局规划要修订，走廊里坐满了人',
@@ -258,7 +258,7 @@
       ]
     },
     {
-      id: 'tobacco.C4.e', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'tobacco.C4.e', affair: 'supervisory', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: false, corrupt: true, frontline: true },
       title: '学校门口的小店，暗访拍到卖烟给学生',
@@ -272,7 +272,7 @@
       ]
     },
     {
-      id: 'tobacco.C5.b', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'tobacco.C5.b', affair: 'service', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '一批证到期了，十几户过期才来递材料',
@@ -286,7 +286,7 @@
       ]
     },
     {
-      id: 'tobacco.C7.e', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
+      id: 'tobacco.C7.e', affair: 'executive', phase: 7, roles: ['C'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '考核要报查获数量，这个月只查到一起',
@@ -300,7 +300,7 @@
       ]
     },
     {
-      id: 'tobacco.D2.b', phase: 2, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
+      id: 'tobacco.D2.b', affair: 'supervisory', phase: 2, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '集市上有人摆摊卖散装烟丝，说是自家种的',
@@ -314,7 +314,7 @@
       ]
     },
     {
-      id: 'tobacco.D5.b', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'tobacco.D5.b', affair: 'supervisory', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '内管系统报警，一批烟的流向和订单对不上',
@@ -330,7 +330,7 @@
 
     /* ==================== prop 宣传部（4 张）==================== */
     {
-      id: 'prop.C1.e', phase: 1, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'prop.C1.e', affair: 'executive', phase: 1, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 0, decay: 2, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '发布会定在周五，涉及的那件事口径还没定',
@@ -344,7 +344,7 @@
       ]
     },
     {
-      id: 'prop.C4.e', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'livelihood',
+      id: 'prop.C4.e', affair: 'service', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '食堂异物的帖子转发过万，教育局说已处理',
@@ -358,7 +358,7 @@
       ]
     },
     {
-      id: 'prop.C5.b', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
+      id: 'prop.C5.b', affair: 'supervisory', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '寄递渠道专项行动，报上来的检查记录全是「未发现」',
@@ -372,7 +372,7 @@
       ]
     },
     {
-      id: 'prop.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'prop.C7.e', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '文明创建测评要来，几个点位还没整改完',
@@ -388,7 +388,7 @@
 
     /* ==================== dev 发改（4 张）==================== */
     {
-      id: 'dev.C1.f', phase: 1, roles: ['C'], size: 1.0, cluster: 'urban',
+      id: 'dev.C1.f', affair: 'clerical', phase: 1, roles: ['C'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '项目核准五个工作日内要给决定，节能章节是抄的',
@@ -402,7 +402,7 @@
       ]
     },
     {
-      id: 'dev.C4.g', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'urban',
+      id: 'dev.C4.g', affair: 'clerical', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 2, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true },
       title: '在线平台显示已备案，现场地已经挖开了',
@@ -416,7 +416,7 @@
       ]
     },
     {
-      id: 'dev.C7.f', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'dev.C7.f', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '价格监测周报，一个市场连续三周一个数',
@@ -430,7 +430,7 @@
       ]
     },
     {
-      id: 'dev.D1.e', phase: 1, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
+      id: 'dev.D1.e', affair: 'executive', phase: 1, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
       source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '招标文件的资质条件，被质疑是量身定制',
@@ -446,7 +446,7 @@
 
     /* ==================== fin 财政（4 张）==================== */
     {
-      id: 'fin.C1.f', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'livelihood',
+      id: 'fin.C1.f', affair: 'service', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'livelihood',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '工资发放日临近，库款不够',
@@ -460,7 +460,7 @@
       ]
     },
     {
-      id: 'fin.C4.g', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'urban',
+      id: 'fin.C4.g', affair: 'executive', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'urban',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '专项债要支出八成，项目征拆还没完',
@@ -474,7 +474,7 @@
       ]
     },
     {
-      id: 'fin.C7.f', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'fin.C7.f', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '项目自评「优秀」，现场看设备罩着塑料布',
@@ -488,7 +488,7 @@
       ]
     },
     {
-      id: 'fin.D1.e', phase: 1, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
+      id: 'fin.D1.e', affair: 'executive', phase: 1, roles: ['D'], size: 0.5, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '八十万的设备，参数只有一家对得上',
@@ -504,7 +504,7 @@
 
     /* ==================== gov 政府办 / 政研室（4 张）==================== */
     {
-      id: 'gov.C1.h', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C1.h', affair: 'supervisory', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '夜里抽查值班，三个乡镇没人接电话',
@@ -518,7 +518,7 @@
       ]
     },
     {
-      id: 'gov.C4.j', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
+      id: 'gov.C4.j', affair: 'clerical', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '领导批示件一个月办结，报上来的都是「正在推进」',
@@ -532,7 +532,7 @@
       ]
     },
     {
-      id: 'gov.C5.j', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C5.j', affair: 'clerical', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '一份请示转了三个部门，退文理由五花八门',
@@ -546,7 +546,7 @@
       ]
     },
     {
-      id: 'gov.C7.i', phase: 7, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'gov.C7.i', affair: 'service', phase: 7, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '有人要公开地块出让的全部材料',

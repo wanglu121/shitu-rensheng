@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：卷烟物流扫码台账）--- */
     {
-      id: 'tobacco.C1.f', line: 'tobacco', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'tobacco.C1.f', affair: 'supervisory', line: 'tobacco', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '物流环节扫码台账，两车货的码段在系统里「重生」',
@@ -28,7 +28,7 @@
 
     /* --- C5 要素与资金配置（own：专卖许可延续窗口积压）--- */
     {
-      id: 'tobacco.C5.c', line: 'tobacco', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'tobacco.C5.c', affair: 'executive', line: 'tobacco', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '专卖许可延续窗口积压{amount}件，证到期店就得关门',
@@ -44,7 +44,7 @@
 
     /* --- D5 处置（own：假烟窝点案件定性）--- */
     {
-      id: 'tobacco.D5.c', line: 'tobacco', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'tobacco.D5.c', affair: 'executive', line: 'tobacco', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '城中村捣毁假烟窝点{amount}件，货主咬定「不知情」',
@@ -60,7 +60,7 @@
 
     /* --- E2 方案与部署（bureau：市场秩序专项部署）--- */
     {
-      id: 'tobacco.E2.b', line: 'tobacco', phase: 2, roles: ['E'], size: 1.0, cluster: 'justice',
+      id: 'tobacco.E2.b', affair: 'executive', line: 'tobacco', phase: 2, roles: ['E'], size: 1.0, cluster: 'justice',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '省局市场秩序专项{days}后交叉互查，我们的人手还差一半',
@@ -76,7 +76,7 @@
 
     /* --- M3 跨部门协调（cross：邮寄渠道假烟）--- */
     {
-      id: 'tobacco.M3.b', line: 'tobacco', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'tobacco.M3.b', affair: 'supervisory', line: 'tobacco', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '快递件里查出假烟{amount}条，寄递企业说「开箱验视难」',
@@ -92,7 +92,7 @@
 
     /* --- C4 审批执行（people：零售户货源投诉）--- */
     {
-      id: 'tobacco.C4.f', line: 'tobacco', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'tobacco.C4.f', affair: 'service', line: 'tobacco', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 2, scope: 'external',
       flags: { frontline: true },
       title: '零售户投诉紧俏烟「都给了关系户」',
@@ -108,7 +108,7 @@
 
     /* --- D6 处置问责（people：取缔无证经营纠缠）--- */
     {
-      id: 'tobacco.D6.b', line: 'tobacco', phase: 6, roles: ['D'], size: 1.5, cluster: 'livelihood',
+      id: 'tobacco.D6.b', affair: 'service', line: 'tobacco', phase: 6, roles: ['D'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '取缔无证烟摊，摊主一家老小住进了店不肯走',

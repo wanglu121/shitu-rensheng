@@ -15,7 +15,7 @@
 
     /* --- C1 动议酝酿（科员：规上培育名单）--- */
     {
-      id: 'miit.C1.e', line: 'miit', phase: 1, roles: ['C'], size: 0.5,
+      id: 'miit.C1.e', affair: 'clerical', line: 'miit', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'commerce_soe',
       source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
@@ -32,7 +32,7 @@
 
     /* --- C4 审批执行（科员：频率审批现场核查）--- */
     {
-      id: 'miit.C4.f', line: 'miit', phase: 4, roles: ['C'], size: 0.5,
+      id: 'miit.C4.f', affair: 'service', line: 'miit', phase: 4, roles: ['C'], size: 0.5,
       cluster: 'tech',
       source: 'people', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
@@ -49,7 +49,7 @@
 
     /* --- C7 结果回写（科员：服务券核销核数）--- */
     {
-      id: 'miit.C7.g', line: 'miit', phase: 7, roles: ['C'], size: 0.5,
+      id: 'miit.C7.g', affair: 'clerical', line: 'miit', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
@@ -66,7 +66,7 @@
 
     /* --- D4 协调处置（分管：5G 进场费）--- */
     {
-      id: 'miit.D4.h', line: 'miit', phase: 4, roles: ['D'], size: 1.0,
+      id: 'miit.D4.h', affair: 'service', line: 'miit', phase: 4, roles: ['D'], size: 1.0,
       cluster: 'tech',
       source: 'people', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
@@ -83,7 +83,7 @@
 
     /* --- D5 要素把关（分管：停产企业产值）--- */
     {
-      id: 'miit.D5.i', line: 'miit', phase: 5, roles: ['D'], size: 1.0,
+      id: 'miit.D5.i', affair: 'supervisory', line: 'miit', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'statistics',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
@@ -100,7 +100,7 @@
 
     /* --- M5 全局统筹（正职：专项资金沉淀）--- */
     {
-      id: 'miit.M5.j', line: 'miit', phase: 5, roles: ['M'], size: 1.0,
+      id: 'miit.M5.j', affair: 'executive', line: 'miit', phase: 5, roles: ['M'], size: 1.0,
       cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 2, decay: 0, scope: 'internal',
       flags: {},

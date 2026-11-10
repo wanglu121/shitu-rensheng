@@ -18,7 +18,7 @@
 
     /* --- C1 动议酝酿（科员：矫正底数核对）--- */
     {
-      id: 'justice.C1.c', line: 'justice', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'justice.C1.c', affair: 'clerical', line: 'justice', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '矫正底册要与人口信息核对，有人两年没来报到',
@@ -34,7 +34,7 @@
 
     /* --- C4 审批执行（科员：法律援助受理）--- */
     {
-      id: 'justice.C4.b', line: 'justice', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'justice.C4.b', affair: 'service', line: 'justice', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '工伤农民工求法律援助，证明材料凑不齐',
@@ -50,7 +50,7 @@
 
     /* --- C7 结果回写（科员：普法验收台账）--- */
     {
-      id: 'justice.C7.b', line: 'justice', phase: 7, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'justice.C7.b', affair: 'executive', line: 'justice', phase: 7, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '普法考试参考率全是百分之百，卷子却没拆封',
@@ -66,7 +66,7 @@
 
     /* --- D1 动议酝酿（分管副职：矛盾纠纷联合调解）--- */
     {
-      id: 'justice.D1.a', line: 'justice', phase: 1, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'justice.D1.a', affair: 'service', line: 'justice', phase: 1, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '地界纠纷动了手，三家人扬言要见血',
@@ -82,7 +82,7 @@
 
     /* --- E3 协调推进（常务副职：交付衔接）--- */
     {
-      id: 'justice.E3.a', line: 'justice', phase: 3, roles: ['E'], size: 1.0, cluster: 'justice',
+      id: 'justice.E3.a', affair: 'executive', line: 'justice', phase: 3, roles: ['E'], size: 1.0, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '判了缓刑的人，交付手续半年没走到司法局',
@@ -98,7 +98,7 @@
 
     /* --- D5 要素与资金配置（分管副职：公证收费规范）--- */
     {
-      id: 'justice.D5.a', line: 'justice', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'justice.D5.a', affair: 'supervisory', line: 'justice', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '同一样公证，两家公证处收的钱差一倍',

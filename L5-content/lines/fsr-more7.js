@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：地方金融组织台账）--- */
     {
-      id: 'fsr.C1.e', line: 'fsr', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'fsr.C1.e', affair: 'clerical', line: 'fsr', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '地方金融组织台账，{amount}家小贷「只收贷不放贷」',
@@ -28,7 +28,7 @@
 
     /* --- C5 要素与资金配置（own：处非宣传与排查经费）--- */
     {
-      id: 'fsr.C5.e', line: 'fsr', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'fsr.C5.e', affair: 'supervisory', line: 'fsr', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '处非排查经费{amount}，乡镇报上来全是「打印费」',
@@ -44,7 +44,7 @@
 
     /* --- D4 审批执行（own：小贷公司年审）--- */
     {
-      id: 'fsr.D4.c', line: 'fsr', phase: 4, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'fsr.D4.c', affair: 'clerical', line: 'fsr', phase: 4, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '小贷公司年审，{person}的公司「报表是另一家做的」',
@@ -60,7 +60,7 @@
 
     /* --- D5 处置（own：担保公司违规吸储）--- */
     {
-      id: 'fsr.D5.c', line: 'fsr', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'fsr.D5.c', affair: 'executive', line: 'fsr', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 2, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '担保公司柜台挂着「理财{amount}起投」，这是非法吸存',
@@ -76,7 +76,7 @@
 
     /* --- M6 处置问责（own：非集风险属地责任）--- */
     {
-      id: 'fsr.M6.c', line: 'fsr', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'fsr.M6.c', affair: 'supervisory', line: 'fsr', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'own', urgency: 2, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '风险提示函发了{days}，{place}还是炸了「茶友会集资」',
@@ -92,7 +92,7 @@
 
     /* --- E2 方案与部署（bureau：省局风险排查报送）--- */
     {
-      id: 'fsr.E2.b', line: 'fsr', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'fsr.E2.b', affair: 'executive', line: 'fsr', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '省局风险排查数据{days}内报送，{amount}家机构数据「拿不到」',
@@ -108,7 +108,7 @@
 
     /* --- M3 跨部门协调（cross：涉众案件稳控）--- */
     {
-      id: 'fsr.M3.c', line: 'fsr', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'fsr.M3.c', affair: 'executive', line: 'fsr', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 2, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '集资案开庭前夜，{amount}名参与人约好「一起去要钱」',
@@ -124,7 +124,7 @@
 
     /* --- M5 要素与资金配置（cross：风险企业资产处置联审）--- */
     {
-      id: 'fsr.M5.c', line: 'fsr', phase: 5, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'fsr.M5.c', affair: 'executive', line: 'fsr', phase: 5, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '风险企业资产{amount}处置方案，三家买家里有一家「来头不明」',
@@ -140,7 +140,7 @@
 
     /* --- C4 审批执行（people：集资参与人登记窗口）--- */
     {
-      id: 'fsr.C4.f', line: 'fsr', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'fsr.C4.f', affair: 'service', line: 'fsr', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '集资登记窗口排到{place}，{person}的合同「只有一张收据」',
@@ -156,7 +156,7 @@
 
     /* --- D5 处置（people：养老公寓变相集资举报）--- */
     {
-      id: 'fsr.D5.g', line: 'fsr', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'fsr.D5.g', affair: 'supervisory', line: 'fsr', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '「预交床位费返息」的养老公寓，{person}投了{amount}',
@@ -172,7 +172,7 @@
 
     /* --- M6 处置问责（people：资金盘崩塌围堵）--- */
     {
-      id: 'fsr.M6.d', line: 'fsr', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'fsr.M6.d', affair: 'deliberative', line: 'fsr', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '资金盘崩了，{amount}人把局里大门堵住「要个准话」',

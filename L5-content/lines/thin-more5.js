@@ -8,7 +8,7 @@
 
   var MORE5 = [
 {
-      id: 'npc.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'npc.C1.d', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '代表建议交办会要开，去年有九件到现在没结',
@@ -22,7 +22,7 @@
       ]
     },
     {
-      id: 'npc.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'npc.C4.d', affair: 'service', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'people', urgency: 2, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '视察到一半，群众拦在车前反映征地补偿',
@@ -36,7 +36,7 @@
       ]
     },
     {
-      id: 'npc.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
+      id: 'npc.C5.d', affair: 'executive', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '会前三天，电子表决器坏了两排',
@@ -50,7 +50,7 @@
       ]
     },
     {
-      id: 'npc.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'npc.C7.d', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '代表出席率要报，有几个人连着两次请假',
@@ -66,7 +66,7 @@
 
     /* ==================== power 供电 ==================== */
     {
-      id: 'power.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'transport',
+      id: 'power.C1.d', affair: 'service', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'transport',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '迎峰度夏有序用电方案要报，限电名单里全是重点企业',
@@ -80,7 +80,7 @@
       ]
     },
     {
-      id: 'power.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'transport',
+      id: 'power.C4.d', affair: 'service', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'transport',
       source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '半夜变压器烧了，整片商户停电，群里已经在骂',
@@ -94,7 +94,7 @@
       ]
     },
     {
-      id: 'power.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
+      id: 'power.C5.d', affair: 'executive', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '绝缘工器具到期没送检，班组还在继续用',
@@ -108,7 +108,7 @@
       ]
     },
     {
-      id: 'power.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'power.C7.d', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '供电可靠率要报，上个月的计划停电还没算进去',
@@ -124,7 +124,7 @@
 
     /* ==================== proc 检察 ==================== */
     {
-      id: 'proc.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
+      id: 'proc.C1.d', affair: 'service', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '公益诉讼线索要摸排，去年一条都没立上',
@@ -138,7 +138,7 @@
       ]
     },
     {
-      id: 'proc.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
+      id: 'proc.C4.d', affair: 'service', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
       source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '签了具结书的当事人，开庭时突然反悔',
@@ -152,7 +152,7 @@
       ]
     },
     {
-      id: 'proc.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
+      id: 'proc.C5.d', affair: 'executive', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '涉案财物保管室要清，有几箱东西对不上号',
@@ -166,7 +166,7 @@
       ]
     },
     {
-      id: 'proc.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'proc.C7.d', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '案件比被点名，说我们退回补充侦查太多',
@@ -182,7 +182,7 @@
 
     /* ==================== prop 宣传 ==================== */
     {
-      id: 'prop.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
+      id: 'prop.C1.d', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '全年宣讲计划要定，去年报的场次一场没落地',
@@ -196,7 +196,7 @@
       ]
     },
     {
-      id: 'prop.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
+      id: 'prop.C4.d', affair: 'service', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'culture',
       source: 'people', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一条菜市场的短视频，三个小时转了十万',
@@ -210,7 +210,7 @@
       ]
     },
     {
-      id: 'prop.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
+      id: 'prop.C5.d', affair: 'executive', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '融媒体中心的设备该换了，摄像机一半开不了机',
@@ -224,7 +224,7 @@
       ]
     },
     {
-      id: 'prop.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'prop.C7.d', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上稿量统计要报，省市媒体采用数比去年少了一半',
@@ -240,7 +240,7 @@
 
     /* ==================== tax 税务 ==================== */
     {
-      id: 'tax.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
+      id: 'tax.C1.d', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '重点税源监控名单要报，几家大户已经停产',
@@ -254,7 +254,7 @@
       ]
     },
     {
-      id: 'tax.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
+      id: 'tax.C4.d', affair: 'service', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '大厅里吵起来了，纳税人说退税三个月没到账',
@@ -268,7 +268,7 @@
       ]
     },
     {
-      id: 'tax.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
+      id: 'tax.C5.d', affair: 'executive', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '发票库房快堆满了，销毁要走审批还没报',
@@ -282,7 +282,7 @@
       ]
     },
     {
-      id: 'tax.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'tax.C7.d', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '税收进度落后序时，要写一份分析',
@@ -298,7 +298,7 @@
 
     /* ==================== tobacco 烟草 ==================== */
     {
-      id: 'tobacco.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
+      id: 'tobacco.C1.d', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '卷烟打假专项行动方案要报，重点区域还是那几个',
@@ -312,7 +312,7 @@
       ]
     },
     {
-      id: 'tobacco.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
+      id: 'tobacco.C4.d', affair: 'service', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'supply',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '集市上有人整条卖外地烟，摊主说是自己抽的',
@@ -326,7 +326,7 @@
       ]
     },
     {
-      id: 'tobacco.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
+      id: 'tobacco.C5.d', affair: 'executive', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '罚没卷烟仓库湿度超标，有批烟开始返潮',
@@ -340,7 +340,7 @@
       ]
     },
     {
-      id: 'tobacco.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'tobacco.C7.d', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '市场净化率要报，今年查获数比去年少了一半',
@@ -356,7 +356,7 @@
 
     /* ==================== united 统战 ==================== */
     {
-      id: 'united.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'united.C1.d', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '统战对象摸底要报，几个类别登记的是零',
@@ -370,7 +370,7 @@
       ]
     },
     {
-      id: 'united.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'united.C4.d', affair: 'service', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '宗教活动场所消防检查，负责人说没钱改线路',
@@ -384,7 +384,7 @@
       ]
     },
     {
-      id: 'united.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
+      id: 'united.C5.d', affair: 'executive', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '新的社会阶层人士联谊会要挂牌，经费还没着落',
@@ -398,7 +398,7 @@
       ]
     },
     {
-      id: 'united.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'united.C7.d', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '统战数据报表要报，几个口径跟去年对不上',
@@ -414,7 +414,7 @@
 
     /* ==================== superv 纪委监委 ==================== */
     {
-      id: 'superv.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
+      id: 'superv.C1.d', affair: 'clerical', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年度监督清单要定，选题还是那三个老领域',
@@ -428,7 +428,7 @@
       ]
     },
     {
-      id: 'superv.C4.d', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
+      id: 'superv.C4.d', affair: 'service', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'justice',
       source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '被举报人托人来找你，说「就是一顿饭的事」',
@@ -442,7 +442,7 @@
       ]
     },
     {
-      id: 'superv.C5.d', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
+      id: 'superv.C5.d', affair: 'executive', phase: 5, roles: ['C', 'D', 'E'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '谈话室要改造，监控存储只能存七天',
@@ -456,7 +456,7 @@
       ]
     },
     {
-      id: 'superv.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'superv.C7.d', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '线索办结率要报，有几件挂着「正在办理」快一年',

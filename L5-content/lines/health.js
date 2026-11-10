@@ -30,7 +30,7 @@
 
     /* --- C1 动议酝酿（科员：先把底摸清）--- */
     {
-      id: 'health.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'health.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '基层诊疗量掉得厉害，主任让先摸个底',
@@ -46,7 +46,7 @@
 
     /* --- C4 审批执行（科员：许可窗口）--- */
     {
-      id: 'health.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'health.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'people', urgency: 0, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '小诊所来续许可证，消毒间还是老样子',
@@ -62,7 +62,7 @@
 
     /* --- C7 结果回写（科员：项目台账对不上）--- */
     {
-      id: 'health.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'health.C7.a', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '基本公卫的台账，老人签字一半是代签',
@@ -78,7 +78,7 @@
 
     /* --- D2 调研论证（分管：应急方案怎么定）--- */
     {
-      id: 'health.D2.a', phase: 2, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'health.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '学校发热的多了，应急预案要不要升档',
@@ -94,7 +94,7 @@
 
     /* --- D5 监督检查（分管：耗材账）--- */
     {
-      id: 'health.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'supply',
+      id: 'health.D5.a', affair: 'clerical', phase: 5, roles: ['D'], size: 1.5, cluster: 'supply',
       source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '医院耗材的进价和采购单对不上，差得不小',
@@ -110,7 +110,7 @@
 
     /* --- M3 决策拍板（正职：新院区选址与规模）--- */
     {
-      id: 'health.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
+      id: 'health.M3.a', affair: 'deliberative', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '新院区定在哪，两套方案吵了半年',
@@ -126,7 +126,7 @@
 
     /* --- M6 监督问责（正职：事故的处理口径）--- */
     {
-      id: 'health.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'health.M6.a', affair: 'service', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '手术台上出了事，家属堵在院办门口',
@@ -142,7 +142,7 @@
 
     /* --- P2 调研论证（委员会正职：信息发布口径）--- */
     {
-      id: 'health.P2.a', phase: 2, roles: ['P'], size: 1.5, cluster: 'livelihood',
+      id: 'health.P2.a', affair: 'supervisory', phase: 2, roles: ['P'], size: 1.5, cluster: 'livelihood',
       source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '网上传医院有传染病，发布口径定不下来',

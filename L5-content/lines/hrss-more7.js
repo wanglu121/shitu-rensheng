@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：工伤认定台账）--- */
     {
-      id: 'hrss.C1.e', line: 'hrss', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'hrss.C1.e', affair: 'clerical', line: 'hrss', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '工伤认定台账，{amount}件卡在「下班顺路买菜算不算」',
@@ -28,7 +28,7 @@
 
     /* --- C5 要素与资金配置（own：技能培训补贴台账）--- */
     {
-      id: 'hrss.C5.e', line: 'hrss', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'hrss.C5.e', affair: 'clerical', line: 'hrss', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '培训补贴台账，{amount}人「结业即失业」没就业记录',
@@ -44,7 +44,7 @@
 
     /* --- D4 审批执行（own：事业单位招聘方案）--- */
     {
-      id: 'hrss.D4.c', line: 'hrss', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'hrss.D4.c', affair: 'executive', line: 'hrss', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '事业单位招聘方案，{dept}把条件写成「量身定做」',
@@ -60,7 +60,7 @@
 
     /* --- D5 处置（own：欠薪联合约谈）--- */
     {
-      id: 'hrss.D5.f', line: 'hrss', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'hrss.D5.f', affair: 'supervisory', line: 'hrss', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '欠薪{amount}的企业答应「下周解决」，已经答应{days}次',
@@ -76,7 +76,7 @@
 
     /* --- D6 处置问责（own：仲裁超期问责）--- */
     {
-      id: 'hrss.D6.b', line: 'hrss', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'hrss.D6.b', affair: 'service', line: 'hrss', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 2, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '仲裁案件超期{amount}件，「年底结案冲刺」成了潜规则',
@@ -92,7 +92,7 @@
 
     /* --- M6 处置问责（own：社保基金违规追责）--- */
     {
-      id: 'hrss.M6.f', line: 'hrss', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'hrss.M6.f', affair: 'supervisory', line: 'hrss', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '社保基金{amount}被违规出借，经办说「领导打过招呼」',
@@ -108,7 +108,7 @@
 
     /* --- E2 方案与部署（bureau：省厅就业数据报送）--- */
     {
-      id: 'hrss.E2.b', line: 'hrss', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'hrss.E2.b', affair: 'executive', line: 'hrss', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '省厅就业数据月报，{amount}家企业的用工数据「回不来」',
@@ -124,7 +124,7 @@
 
     /* --- M3 跨部门协调（cross：农民工欠薪联合清欠）--- */
     {
-      id: 'hrss.M3.f', line: 'hrss', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'hrss.M3.f', affair: 'executive', line: 'hrss', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '年底清欠专班，{dept}的工程款和{amount}工钱「一环扣一环」',
@@ -140,7 +140,7 @@
 
     /* --- M5 要素与资金配置（cross：灵活就业参保衔接）--- */
     {
-      id: 'hrss.M5.c', line: 'hrss', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'hrss.M5.c', affair: 'executive', line: 'hrss', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '灵活就业参保衔接方案，{dept}说「系统对不上是常态」',
@@ -156,7 +156,7 @@
 
     /* --- C4 审批执行（people：社保断保咨询）--- */
     {
-      id: 'hrss.C4.f', line: 'hrss', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'hrss.C4.f', affair: 'service', line: 'hrss', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}的养老金断缴{days}，「能不能补」三个窗口三个说法',
@@ -172,7 +172,7 @@
 
     /* --- D5 处置（people：工伤认定家属奔走）--- */
     {
-      id: 'hrss.D5.g', line: 'hrss', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'hrss.D5.g', affair: 'service', line: 'hrss', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}的丈夫工地坠落，公司说「他是临时叫来帮忙的」',
@@ -188,7 +188,7 @@
 
     /* --- M6 处置问责（people：讨薪堵门升级）--- */
     {
-      id: 'hrss.M6.g', line: 'hrss', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'hrss.M6.g', affair: 'supervisory', line: 'hrss', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '讨薪{days}堵了{dept}大门，{person}爬上了楼顶围挡',

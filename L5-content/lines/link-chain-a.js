@@ -24,7 +24,7 @@
 
     /* ================= 预算决算审批链（A 包 4 环） ================= */
     {
-      id: 'lk.bud1', phase: 1, roles: ['C'], size: 1.5, cluster: 'office_affairs',
+      id: 'lk.bud1', affair: 'executive', phase: 1, roles: ['C'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '盘子还差{money}，先补哪一头',
@@ -44,7 +44,7 @@
       }
     },
     {
-      id: 'lk.bud2', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'lk.bud2', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '预算报告要上会，你先定调',
@@ -64,7 +64,7 @@
       }
     },
     {
-      id: 'lk.bud3', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'lk.bud3', affair: 'executive', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '审议预算，你坐的是末位表态那把椅子',
@@ -84,7 +84,7 @@
       }
     },
     {
-      id: 'lk.bud4', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
+      id: 'lk.bud4', affair: 'executive', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '决算报表上那笔{money}，来路不明',
@@ -106,7 +106,7 @@
 
     /* ================= 普通刑事司法链（A 包 4 环） ================= */
     {
-      id: 'lk.cri1', phase: 4, roles: ['D'], size: 2.0, cluster: 'justice',
+      id: 'lk.cri1', affair: 'executive', phase: 4, roles: ['D'], size: 2.0, cluster: 'justice',
       source: 'bureau', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '命案第九天，专案组要一个说法',
@@ -126,7 +126,7 @@
       }
     },
     {
-      id: 'lk.cri2', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
+      id: 'lk.cri2', affair: 'executive', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '卷里那份口供，时间对不上',
@@ -146,7 +146,7 @@
       }
     },
     {
-      id: 'lk.cri3', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'lk.cri3', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '审委会上两边都在等你的话',
@@ -166,7 +166,7 @@
       }
     },
     {
-      id: 'lk.cri4', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'lk.cri4', affair: 'executive', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '赢了官司拿不到钱，人堵在院里',
@@ -188,7 +188,7 @@
 
     /* ================= 信访闭环链（A 包 4 环） ================= */
     {
-      id: 'lk.pet1', phase: 1, roles: ['C'], size: 1.0, cluster: 'livelihood',
+      id: 'lk.pet1', affair: 'executive', phase: 1, roles: ['C'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同一件事，他这个月打了七次',
@@ -208,7 +208,7 @@
       }
     },
     {
-      id: 'lk.pet2', phase: 4, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'lk.pet2', affair: 'executive', phase: 4, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '围挡前面站着三十几个人',
@@ -228,7 +228,7 @@
       }
     },
     {
-      id: 'lk.pet3', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'lk.pet3', affair: 'executive', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '办结率 98%，回访电话没人接',
@@ -248,7 +248,7 @@
       }
     },
     {
-      id: 'lk.pet4', phase: 3, roles: ['M'], size: 1.0, cluster: 'livelihood',
+      id: 'lk.pet4', affair: 'executive', phase: 3, roles: ['M'], size: 1.0, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 2, decay: 2,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '联席会要定调，两套说法在桌上',
@@ -270,7 +270,7 @@
 
     /* ============ 监督合力链（A 包 4 环：各管一段，互不代替） ============ */
     {
-      id: 'lk.sup1', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'lk.sup1', affair: 'executive', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '这份文件越了哪一条，得你说清',
@@ -290,7 +290,7 @@
       }
     },
     {
-      id: 'lk.sup2', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'lk.sup2', affair: 'executive', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同一笔钱，两份材料在一条线上',
@@ -310,7 +310,7 @@
       }
     },
     {
-      id: 'lk.sup3', phase: 5, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'lk.sup3', affair: 'executive', phase: 5, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '建议书写得太细，就像在下命令',
@@ -330,7 +330,7 @@
       }
     },
     {
-      id: 'lk.sup4', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
+      id: 'lk.sup4', affair: 'executive', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '三家都在管，这官司立不立',

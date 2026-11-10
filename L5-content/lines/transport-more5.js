@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：农村公路养护台账）--- */
     {
-      id: 'transport.C1.d', line: 'transport', phase: 1, roles: ['C'], size: 0.5, cluster: 'transport',
+      id: 'transport.C1.d', affair: 'clerical', line: 'transport', phase: 1, roles: ['C'], size: 0.5, cluster: 'transport',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '农村公路养护台账，{place}的「路长制」公示牌是空的',
@@ -28,7 +28,7 @@
 
     /* --- C4 审批执行（own：班线许可延续）--- */
     {
-      id: 'transport.C4.d', line: 'transport', phase: 4, roles: ['C'], size: 1.0, cluster: 'transport',
+      id: 'transport.C4.d', affair: 'executive', line: 'transport', phase: 4, roles: ['C'], size: 1.0, cluster: 'transport',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '客运班线延续经营申请，车辆卫星定位「离线率」超标',
@@ -44,7 +44,7 @@
 
     /* --- C5 要素与资金配置（own：治超站点设备）--- */
     {
-      id: 'transport.C5.b', line: 'transport', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'transport.C5.b', affair: 'executive', line: 'transport', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '治超站的称重设备该换了，{amount}的预算「先挪后补」',
@@ -60,7 +60,7 @@
 
     /* --- C7 归档检查（own：燃油补贴发放核查）--- */
     {
-      id: 'transport.C7.b', line: 'transport', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'transport.C7.b', affair: 'executive', line: 'transport', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '公交燃油补贴核查，{amount}辆「报停」车还在跑',
@@ -76,7 +76,7 @@
 
     /* --- D1 方案与部署（own：危桥改造申报）--- */
     {
-      id: 'transport.D1.b', line: 'transport', phase: 1, roles: ['D'], size: 1.0, cluster: 'transport',
+      id: 'transport.D1.b', affair: 'executive', line: 'transport', phase: 1, roles: ['D'], size: 1.0, cluster: 'transport',
       source: 'own', urgency: 0, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '危桥改造申报，检测报告把{place}的桥定为四类',
@@ -92,7 +92,7 @@
 
     /* --- D2 方案与部署（own：治超联合执法）--- */
     {
-      id: 'transport.D2.b', line: 'transport', phase: 2, roles: ['D'], size: 1.5, cluster: 'transport',
+      id: 'transport.D2.b', affair: 'executive', line: 'transport', phase: 2, roles: ['D'], size: 1.5, cluster: 'transport',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '治超方案要公安配合，联合执法的「倒班表」谈了三轮',
@@ -108,7 +108,7 @@
 
     /* --- P6 处置问责（own：压垮桥梁追责）--- */
     {
-      id: 'transport.P6.a', line: 'transport', phase: 6, roles: ['P'], size: 1.5, cluster: 'transport',
+      id: 'transport.P6.a', affair: 'supervisory', line: 'transport', phase: 6, roles: ['P'], size: 1.5, cluster: 'transport',
       source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '重载车压垮限高杆砸了桥，追责名单里有「都批过的」',
@@ -124,7 +124,7 @@
 
     /* --- D4 审批执行（people：网约车合规投诉）--- */
     {
-      id: 'transport.D4.b', line: 'transport', phase: 4, roles: ['D'], size: 1.0, cluster: 'transport',
+      id: 'transport.D4.b', affair: 'supervisory', line: 'transport', phase: 4, roles: ['D'], size: 1.0, cluster: 'transport',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '网约车无证运营举报，平台说「司机个人行为」',
@@ -140,7 +140,7 @@
 
     /* --- D6 处置问责（people：出租车拒载议价）--- */
     {
-      id: 'transport.D6.a', line: 'transport', phase: 6, roles: ['D'], size: 1.0, cluster: 'transport',
+      id: 'transport.D6.a', affair: 'supervisory', line: 'transport', phase: 6, roles: ['D'], size: 1.0, cluster: 'transport',
       source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '火车站出租车「挑客议价」被拍上热搜，处理决定要个准话',
@@ -156,7 +156,7 @@
 
     /* --- M3 跨部门协调（people：通村班线停运）--- */
     {
-      id: 'transport.M3.b', line: 'transport', phase: 3, roles: ['M'], size: 1.5, cluster: 'transport',
+      id: 'transport.M3.b', affair: 'service', line: 'transport', phase: 3, roles: ['M'], size: 1.5, cluster: 'transport',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '农村班线亏损停运，{place}的老人要去县城看病走不了',
@@ -172,7 +172,7 @@
 
     /* --- P3 审议部署（people：公交票价听证）--- */
     {
-      id: 'transport.P3.a', line: 'transport', phase: 3, roles: ['P'], size: 1.5, cluster: 'transport',
+      id: 'transport.P3.a', affair: 'deliberative', line: 'transport', phase: 3, roles: ['P'], size: 1.5, cluster: 'transport',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '公交票价要调，听证会上「一元票」成了情怀议题',
@@ -188,7 +188,7 @@
 
     /* --- M5 要素与资金配置（cross：港口危险品联动）--- */
     {
-      id: 'transport.M5.b', line: 'transport', phase: 5, roles: ['M'], size: 1.5, cluster: 'transport',
+      id: 'transport.M5.b', affair: 'executive', line: 'transport', phase: 5, roles: ['M'], size: 1.5, cluster: 'transport',
       source: 'cross', urgency: 1, priority: 2, decay: 2, scope: 'external',
       flags: {},
       title: '港口危险品堆场超期存储{amount}吨，海事、应急、交通三家「都能管」',
@@ -204,7 +204,7 @@
 
     /* --- E2 方案与部署（cross：道路移交权属）--- */
     {
-      id: 'transport.E2.a', line: 'transport', phase: 2, roles: ['E'], size: 1.0, cluster: 'urban',
+      id: 'transport.E2.a', affair: 'executive', line: 'transport', phase: 2, roles: ['E'], size: 1.0, cluster: 'urban',
       source: 'cross', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '一条路两家都不管，{place}省道改线段成「三不管」',
@@ -220,7 +220,7 @@
 
     /* --- E5 要素与资金配置（bureau：安全生产督导）--- */
     {
-      id: 'transport.E5.b', line: 'transport', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'transport.E5.b', affair: 'executive', line: 'transport', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '上级交通运输安全督导，抽查的「两客一危」记录对不上',

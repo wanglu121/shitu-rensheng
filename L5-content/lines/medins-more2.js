@@ -13,7 +13,7 @@
 
     /* --- E5 要素与资金配置（E：集采药疗效争议）--- */
     {
-      id: 'medins.E5.a', line: 'medins', phase: 5, roles: ['E'], size: 1.0, cluster: 'supply',
+      id: 'medins.E5.a', affair: 'service', line: 'medins', phase: 5, roles: ['E'], size: 1.0, cluster: 'supply',
       source: 'people', urgency: 2, priority: 2, decay: 2, scope: 'external',
       flags: { frontline: true },
       title: '集采药换批号后，停药求原研的排到了窗口',
@@ -29,7 +29,7 @@
 
     /* --- D5 处置（D：慢性病报销大厅）--- */
     {
-      id: 'medins.D5.j', line: 'medins', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'medins.D5.j', affair: 'service', line: 'medins', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '慢性病报销比例调整落地，老人算不清账在大厅吵',
@@ -45,7 +45,7 @@
 
     /* --- P3 审议部署（P：基金监管移送三部门口径）--- */
     {
-      id: 'medins.P3.a', line: 'medins', phase: 3, roles: ['P'], size: 1.5, cluster: 'statistics',
+      id: 'medins.P3.a', affair: 'supervisory', line: 'medins', phase: 3, roles: ['P'], size: 1.5, cluster: 'statistics',
       source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '基金监管查出的违约机构，三家处理口径定不下来',

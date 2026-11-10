@@ -13,7 +13,7 @@
 
     /* --- P3 审议部署（P：响应期跨部门拍板）--- */
     {
-      id: 'mem.P3.a', line: 'mem', phase: 3, roles: ['P'], size: 2.0, cluster: 'agri_water',
+      id: 'mem.P3.a', affair: 'supervisory', line: 'mem', phase: 3, roles: ['P'], size: 2.0, cluster: 'agri_water',
       source: 'cross', urgency: 2, priority: 0, decay: 2, scope: 'external',
       flags: {},
       title: '暴雨橙色预警挂在头顶，停课停运两个口子都等你拍板',
@@ -29,7 +29,7 @@
 
     /* --- E5 要素与资金配置（E：安置点管理）--- */
     {
-      id: 'mem.E5.a', line: 'mem', phase: 5, roles: ['E'], size: 1.5, cluster: 'urban',
+      id: 'mem.E5.a', affair: 'service', line: 'mem', phase: 5, roles: ['E'], size: 1.5, cluster: 'urban',
       source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '安置点住了八天，转移群众开始往外跑',
@@ -45,7 +45,7 @@
 
     /* --- D5 处置（D：灾损公示异议）--- */
     {
-      id: 'mem.D5.j', line: 'mem', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'mem.D5.j', affair: 'service', line: 'mem', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '灾损核查结果公示，两户对倒损等级不认账',

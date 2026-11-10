@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：年度审计项目台账）--- */
     {
-      id: 'audit.C1.e', line: 'audit', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'audit.C1.e', affair: 'service', line: 'audit', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '年度项目计划台账，{amount}个项目只够人手一半',
@@ -28,7 +28,7 @@
 
     /* --- C5 要素与资金配置（own：整改台账销号）--- */
     {
-      id: 'audit.C5.c', line: 'audit', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'audit.C5.c', affair: 'supervisory', line: 'audit', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '整改台账销号核对，{amount}条「已整改」附不上证据',
@@ -44,7 +44,7 @@
 
     /* --- D4 审批执行（own：经济责任审计进点）--- */
     {
-      id: 'audit.D4.c', line: 'audit', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'audit.D4.c', affair: 'executive', line: 'audit', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '离任经济责任审计进点，对方说「人都要走了查什么」',
@@ -60,7 +60,7 @@
 
     /* --- D5 处置（own：政府投资项目核减争议）--- */
     {
-      id: 'audit.D5.c', line: 'audit', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'audit.D5.c', affair: 'supervisory', line: 'audit', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '项目送审核减{amount}，施工方带着律师函来了',
@@ -76,7 +76,7 @@
 
     /* --- M6 处置问责（own：整改不力约谈）--- */
     {
-      id: 'audit.M6.c', line: 'audit', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'audit.M6.c', affair: 'supervisory', line: 'audit', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '同一问题第三次出现在台账上，{dept}负责人该约谈了',
@@ -92,7 +92,7 @@
 
     /* --- E2 方案与部署（bureau：上级统一组织项目）--- */
     {
-      id: 'audit.E2.b', line: 'audit', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'audit.E2.b', affair: 'service', line: 'audit', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '上级统一组织民生资金审计，{days}内报实施方案',
@@ -108,7 +108,7 @@
 
     /* --- M3 跨部门协调（cross：问题线索移送衔接）--- */
     {
-      id: 'audit.M3.c', line: 'audit', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'audit.M3.c', affair: 'supervisory', line: 'audit', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '审计发现涉嫌违纪线索{amount}条，移送材料「不够立案」',
@@ -124,7 +124,7 @@
 
     /* --- C4 审批执行（people：群众举报村账）--- */
     {
-      id: 'audit.C4.f', line: 'audit', phase: 4, roles: ['C'], size: 0.5, cluster: 'agri_water',
+      id: 'audit.C4.f', affair: 'service', line: 'audit', phase: 4, roles: ['C'], size: 0.5, cluster: 'agri_water',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}举报村账「十年没公开」，附了糊成一团的照片',
@@ -140,7 +140,7 @@
 
     /* --- D5 处置（people：惠民资金冒领核查）--- */
     {
-      id: 'audit.D5.d', line: 'audit', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'audit.D5.d', affair: 'supervisory', line: 'audit', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '比对出{amount}条冒领疑点，卡在「村里人都知情人情」',
@@ -156,7 +156,7 @@
 
     /* --- M6 处置问责（people：审计公示后围访）--- */
     {
-      id: 'audit.M6.d', line: 'audit', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'audit.M6.d', affair: 'service', line: 'audit', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '审计结果公示{days}，{place}群众围住公示栏要「下一步」',

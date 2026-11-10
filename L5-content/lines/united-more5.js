@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：党外代表人士政治安排台账）--- */
     {
-      id: 'united.C1.e', line: 'united', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'united.C1.e', affair: 'clerical', line: 'united', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '党外代表人士安排台账，{amount}个名额「定向」了三个',
@@ -28,7 +28,7 @@
 
     /* --- C4 审批执行（own：宗教场所财务监督）--- */
     {
-      id: 'united.C4.e', line: 'united', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'united.C4.e', affair: 'executive', line: 'united', phase: 4, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '宗教场所财务监督，{place}功德箱收入没有账',
@@ -44,7 +44,7 @@
 
     /* --- C5 要素与资金配置（own：民族团结创建经费）--- */
     {
-      id: 'united.C5.e', line: 'united', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'united.C5.e', affair: 'service', line: 'united', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '创建经费分配，{amount}的示范点「升级改造」买的是LED屏',
@@ -60,7 +60,7 @@
 
     /* --- C7 归档检查（own：侨情普查归档）--- */
     {
-      id: 'united.C7.b', line: 'united', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'united.C7.b', affair: 'clerical', line: 'united', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '侨情普查数据归档，{amount}条联系方式是「村委会座机」',
@@ -76,7 +76,7 @@
 
     /* --- D2 方案与部署（own：宗教场所安全检查方案）--- */
     {
-      id: 'united.D2.b', line: 'united', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'united.D2.b', affair: 'clerical', line: 'united', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '宗教场所安全检查方案，消防「一家查一家躲」',
@@ -92,7 +92,7 @@
 
     /* --- D6 处置问责（own：民族资金违规追责）--- */
     {
-      id: 'united.D6.b', line: 'united', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'united.D6.b', affair: 'executive', line: 'united', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '少数民族发展资金{amount}被挪去修政府院子，乡里求「下不为例」',
@@ -108,7 +108,7 @@
 
     /* --- P6 处置问责（own：创建考核造假）--- */
     {
-      id: 'united.P6.a', line: 'united', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'united.P6.a', affair: 'service', line: 'united', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '创建迎检材料「注水」，{place}的群众访谈是被安排的',
@@ -124,7 +124,7 @@
 
     /* --- D1 动议酝酿（people：用工歧视投诉）--- */
     {
-      id: 'united.D1.a', line: 'united', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'united.D1.a', affair: 'supervisory', line: 'united', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '{person}投诉开发区企业「某某族不要」，企业说是口误',
@@ -140,7 +140,7 @@
 
     /* --- D5 处置（people：教职人员社保难）--- */
     {
-      id: 'united.D5.b', line: 'united', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'united.D5.b', affair: 'service', line: 'united', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '宗教教职人员社保参保卡在「无用人单位」，{person}跑了半年',
@@ -156,7 +156,7 @@
 
     /* --- M3 跨部门协调（people：侨胞祖坟迁移纠纷）--- */
     {
-      id: 'united.M3.b', line: 'united', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'united.M3.b', affair: 'service', line: 'united', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '项目施工挖到侨胞祖坟，海外来信加了@每一个人',
@@ -172,7 +172,7 @@
 
     /* --- P3 审议部署（people：民族乡项目安排）--- */
     {
-      id: 'united.P3.a', line: 'united', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'united.P3.a', affair: 'deliberative', line: 'united', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '民族乡发展资金上会，两个乡为一条路「吵到了饭桌」',
@@ -188,7 +188,7 @@
 
     /* --- M5 要素与资金配置（cross：商会招商联动）--- */
     {
-      id: 'united.M5.b', line: 'united', phase: 5, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'united.M5.b', affair: 'executive', line: 'united', phase: 5, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '商会牵线{amount}的返乡项目，招商政策「谁的口子谁说了算」',
@@ -204,7 +204,7 @@
 
     /* --- E2 方案与部署（cross：境外渗透排查边界）--- */
     {
-      id: 'united.E2.a', line: 'united', phase: 2, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'united.E2.a', affair: 'executive', line: 'united', phase: 2, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 2, decay: 0, scope: 'external',
       flags: {},
       title: '境外渗透线索排查，公安要「连坐了解」统战部门要「讲政策」',
@@ -220,7 +220,7 @@
 
     /* --- E5 要素与资金配置（bureau：民族宗教工作督查）--- */
     {
-      id: 'united.E5.b', line: 'united', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'united.E5.b', affair: 'supervisory', line: 'united', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '上级民族宗教工作督查进驻，抽查{place}场所台账「三本对不上」',

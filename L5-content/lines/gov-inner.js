@@ -22,7 +22,7 @@
 
     /* --- C4 审批执行 --- */
     {
-      id: 'gov.C4.c', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C4.c', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '会议纪要改到第三稿，明天就要发',
@@ -36,7 +36,7 @@
       ]
     },
     {
-      id: 'gov.C4.d', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C4.d', affair: 'clerical', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '报表里的数对不上，催报的电话已经打了两遍',
@@ -50,7 +50,7 @@
       ]
     },
     {
-      id: 'gov.C4.e', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C4.e', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '起草{subject}的通知，各部门都在等这个文',
@@ -66,7 +66,7 @@
 
     /* --- C5 要素与资金配置（内务里的钱和物）--- */
     {
-      id: 'gov.C5.c', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C5.c', affair: 'clerical', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '{subunit}来人要盖章，材料还缺一页',
@@ -80,7 +80,7 @@
       ]
     },
     {
-      id: 'gov.C5.d', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C5.d', affair: 'clerical', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '办公用品和打印纸见底了，报销单压了一摞',
@@ -94,7 +94,7 @@
       ]
     },
     {
-      id: 'gov.C5.e', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C5.e', affair: 'executive', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { corrupt: true },
       title: '上级来检查，接待标准和用车怎么安排',
@@ -110,7 +110,7 @@
 
     /* --- C7 结果回写（台账、档案、信息报送）--- */
     {
-      id: 'gov.C7.c', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C7.c', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '去年的文件还没归档，检查要看台账',
@@ -124,7 +124,7 @@
       ]
     },
     {
-      id: 'gov.C7.d', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C7.d', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '市里要一篇{subject}的经验做法，署名是单位',
@@ -138,7 +138,7 @@
       ]
     },
     {
-      id: 'gov.C7.e', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C7.e', affair: 'service', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '群众来电转到你这儿，要求三天内答复',
@@ -154,7 +154,7 @@
 
     /* --- C1 动议酝酿（内务：往上报什么）--- */
     {
-      id: 'gov.C1.c', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C1.c', affair: 'clerical', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '值班表排不下去，几个人都说不方便',
@@ -168,7 +168,7 @@
       ]
     },
     {
-      id: 'gov.C1.d', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C1.d', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '领导两个会撞在一起，让你想办法',
@@ -184,7 +184,7 @@
 
     /* ======================= D 分管副职：科室内部 ======================= */
     {
-      id: 'gov.D4.c', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.D4.c', affair: 'clerical', phase: 4, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '科里两个人互相推，{subject}的活没人接',
@@ -198,7 +198,7 @@
       ]
     },
     {
-      id: 'gov.D5.c', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.D5.c', affair: 'executive', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '科里的经费只够一半，{subject}还要不要办',
@@ -212,7 +212,7 @@
       ]
     },
     {
-      id: 'gov.D6.c', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.D6.c', affair: 'executive', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '科里有人迟到早退，别人开始有意见',
@@ -226,7 +226,7 @@
       ]
     },
     {
-      id: 'gov.D1.c', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.D1.c', affair: 'executive', phase: 1, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '分管这块明年的计划怎么报，{subject}要不要列进去',
@@ -240,7 +240,7 @@
       ]
     },
     {
-      id: 'gov.D2.c', phase: 2, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.D2.c', affair: 'executive', phase: 2, roles: ['D'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: true },
       title: '内部审批卡在{subject}这一环，下面催着要说法',
@@ -256,7 +256,7 @@
 
     /* ======================= E 常务副职：单位内部运转 ======================= */
     {
-      id: 'gov.E2.c', phase: 2, roles: ['E'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.E2.c', affair: 'deliberative', phase: 2, roles: ['E'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '单位内部流程要改，{subject}这一步到底谁审',
@@ -270,7 +270,7 @@
       ]
     },
     {
-      id: 'gov.E3.c', phase: 3, roles: ['E'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.E3.c', affair: 'executive', phase: 3, roles: ['E'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '内部协调会开成僵局，{subject}两个科室都不让',
@@ -284,7 +284,7 @@
       ]
     },
     {
-      id: 'gov.E5.c', phase: 5, roles: ['E'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.E5.c', affair: 'executive', phase: 5, roles: ['E'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '单位内部要添{subject}，预算内还是走专项',
@@ -298,7 +298,7 @@
       ]
     },
     {
-      id: 'gov.E7.c', phase: 7, roles: ['E'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.E7.c', affair: 'executive', phase: 7, roles: ['E'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '年度总结要报，{subject}这块写不出亮点',
@@ -314,7 +314,7 @@
 
     /* ======================= M 政府正职：机关内部 ======================= */
     {
-      id: 'gov.M3.c', phase: 3, roles: ['M'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.M3.c', affair: 'deliberative', phase: 3, roles: ['M'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '组委会会议题排不下，{subject}要不要上会',
@@ -328,7 +328,7 @@
       ]
     },
     {
-      id: 'gov.M5.c', phase: 5, roles: ['M'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.M5.c', affair: 'executive', phase: 5, roles: ['M'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { corrupt: true },
       title: '机关内部人事调整，{subject}这个位置空着',
@@ -342,7 +342,7 @@
       ]
     },
     {
-      id: 'gov.M6.c', phase: 6, roles: ['M'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.M6.c', affair: 'supervisory', phase: 6, roles: ['M'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '机关作风督查通报下来了，{subject}被点了名',
@@ -356,7 +356,7 @@
       ]
     },
     {
-      id: 'gov.M3.d', phase: 3, roles: ['M'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.M3.d', affair: 'executive', phase: 3, roles: ['M'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '{subunit}的考核结果排在末位',
@@ -372,7 +372,7 @@
 
     /* ======================= P 委员会中央主席：班子内部 ======================= */
     {
-      id: 'gov.P2.c', phase: 2, roles: ['P'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.P2.c', affair: 'deliberative', phase: 2, roles: ['P'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '常委会议题把关：{subject}的材料还不成熟',
@@ -386,7 +386,7 @@
       ]
     },
     {
-      id: 'gov.P3.c', phase: 3, roles: ['P'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.P3.c', affair: 'deliberative', phase: 3, roles: ['P'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '班子会上两种意见相持，{subject}要你拍板',
@@ -400,7 +400,7 @@
       ]
     },
     {
-      id: 'gov.P6.c', phase: 6, roles: ['P'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.P6.c', affair: 'executive', phase: 6, roles: ['P'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '班子成员{subject}的事被反映上来，要不要谈',

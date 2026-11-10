@@ -12,7 +12,7 @@
 
     /* --- C5 要素与资金配置（own：法援补贴台账）--- */
     {
-      id: 'justice.C5.a', line: 'justice', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'justice.C5.a', affair: 'clerical', line: 'justice', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '法援办案补贴发放台账，{amount}件案卷缺庭审笔录',
@@ -28,7 +28,7 @@
 
     /* --- D2 方案与部署（own：矫正定位设备异常）--- */
     {
-      id: 'justice.D2.a', line: 'justice', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'justice.D2.a', affair: 'supervisory', line: 'justice', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 2, priority: 0, decay: 2, scope: 'internal',
       flags: {},
       title: '矫正人员电子定位频发离线报警，是设备坏了还是人跑了',
@@ -44,7 +44,7 @@
 
     /* --- D4 审批执行（own：调解卷宗评审）--- */
     {
-      id: 'justice.D4.b', line: 'justice', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'justice.D4.b', affair: 'supervisory', line: 'justice', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '人民调解卷宗评查，{amount}件“完美卷宗”全是同一天笔迹',
@@ -60,7 +60,7 @@
 
     /* --- E5 要素与资金配置（own：公证处年检）--- */
     {
-      id: 'justice.E5.a', line: 'justice', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'justice.E5.a', affair: 'service', line: 'justice', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '公证处年检，一家执业零投诉一家被{amount}条投诉缠着',
@@ -76,7 +76,7 @@
 
     /* --- C1 动议酝酿（people：法援申请跑材料）--- */
     {
-      id: 'justice.C1.d', line: 'justice', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'justice.C1.d', affair: 'service', line: 'justice', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '工伤的法援申请，{person}第三次来还是缺“劳动关系证明”',
@@ -92,7 +92,7 @@
 
     /* --- D5 处置（people：律师执业投诉）--- */
     {
-      id: 'justice.D5.b', line: 'justice', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'justice.D5.b', affair: 'supervisory', line: 'justice', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '当事人投诉律师“收钱不办事”，律师拿出了{amount}页工作记录',
@@ -108,7 +108,7 @@
 
     /* --- M3 跨部门协调（cross：行政复议与法院衔接）--- */
     {
-      id: 'justice.M3.b', line: 'justice', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'justice.M3.b', affair: 'executive', line: 'justice', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '行政复议前置于诉讼了，法院和复议办都要对方先接',
@@ -124,7 +124,7 @@
 
     /* --- E2 方案与部署（bureau：上级案卷评查反馈）--- */
     {
-      id: 'justice.E2.a', line: 'justice', phase: 2, roles: ['E'], size: 1.0, cluster: 'justice',
+      id: 'justice.E2.a', affair: 'executive', line: 'justice', phase: 2, roles: ['E'], size: 1.0, cluster: 'justice',
       source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '上级案卷评查反馈下来，{amount}处问题要{days}内整改上报',

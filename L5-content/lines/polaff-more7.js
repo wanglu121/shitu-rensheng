@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：政法干警违纪线索台账）--- */
     {
-      id: 'polaff.C1.e', line: 'polaff', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'polaff.C1.e', affair: 'clerical', line: 'polaff', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '干警违纪线索台账，{amount}条「待分流」压了{days}',
@@ -28,7 +28,7 @@
 
     /* --- C5 要素与资金配置（own：司法救助资金台账）--- */
     {
-      id: 'polaff.C5.e', line: 'polaff', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'polaff.C5.e', affair: 'clerical', line: 'polaff', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '司法救助资金{amount}，{amount}个符合条件的案子卡在「内部流程」',
@@ -44,7 +44,7 @@
 
     /* --- D2 方案与部署（own：涉法涉诉信访改革）--- */
     {
-      id: 'polaff.D2.e', line: 'polaff', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'polaff.D2.e', affair: 'executive', line: 'polaff', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 0, priority: 1, decay: 2, scope: 'internal',
       flags: {},
       title: '涉法涉诉信访改革方案，「导流入库」还是「捂住不放」',
@@ -60,7 +60,7 @@
 
     /* --- D4 审批执行（own：案件评查安排）--- */
     {
-      id: 'polaff.D4.e', line: 'polaff', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'polaff.D4.e', affair: 'clerical', line: 'polaff', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 2, priority: 0, decay: 2, scope: 'internal',
       flags: {},
       title: '案件评查抽样，{amount}件「三类案件」各口都想换掉',
@@ -76,7 +76,7 @@
 
     /* --- D5 处置（own：疑难案件协调督办）--- */
     {
-      id: 'polaff.D5.h', line: 'polaff', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'polaff.D5.h', affair: 'executive', line: 'polaff', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '「顶包肇事」案三家各执一词，{days}了还没进入起诉',
@@ -92,7 +92,7 @@
 
     /* --- D6 处置问责（own：干警违纪处置）--- */
     {
-      id: 'polaff.D6.e', line: 'polaff', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'polaff.D6.e', affair: 'executive', line: 'polaff', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '干警酒驾被查，{dept}请示「内部消化行不行」',
@@ -108,7 +108,7 @@
 
     /* --- M6 处置问责（own：干预司法记录追责）--- */
     {
-      id: 'polaff.M6.f', line: 'polaff', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'polaff.M6.f', affair: 'supervisory', line: 'polaff', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '干预司法记录{amount}条「记而不报」，现在要动真格了',
@@ -124,7 +124,7 @@
 
     /* --- E2 方案与部署（bureau：平安建设考核迎检）--- */
     {
-      id: 'polaff.E2.c', line: 'polaff', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'polaff.E2.c', affair: 'service', line: 'polaff', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 2, decay: 2, scope: 'external',
       flags: {},
       title: '平安建设考核{days}后测评，「群众安全感」指标垫底',
@@ -140,7 +140,7 @@
 
     /* --- M3 跨部门协调（cross：群体性事件政法口统筹）--- */
     {
-      id: 'polaff.M3.g', line: 'polaff', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'polaff.M3.g', affair: 'deliberative', line: 'polaff', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'cross', urgency: 2, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '欠薪工人围了{place}政府，公安要「清场」民政要「先接访」',
@@ -156,7 +156,7 @@
 
     /* --- M5 要素与资金配置（cross：反诈禁毒联合行动）--- */
     {
-      id: 'polaff.M5.d', line: 'polaff', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'polaff.M5.d', affair: 'executive', line: 'polaff', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 2, decay: 0, scope: 'external',
       flags: {},
       title: '反诈宣传经费{amount}，{dept}和公安都要「主抓」',
@@ -172,7 +172,7 @@
 
     /* --- C4 审批执行（people：涉法涉诉来访）--- */
     {
-      id: 'polaff.C4.f', line: 'polaff', phase: 4, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'polaff.C4.f', affair: 'service', line: 'polaff', phase: 4, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}的案件「三家各退半步」，来访时已跑了{days}',
@@ -188,7 +188,7 @@
 
     /* --- D5 处置（people：案件久拖申诉）--- */
     {
-      id: 'polaff.D5.i', line: 'polaff', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'polaff.D5.i', affair: 'supervisory', line: 'polaff', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'people', urgency: 0, priority: 2, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '故意伤害案拖了{days}，「伤情鉴定」还没出',
@@ -204,7 +204,7 @@
 
     /* --- M6 处置问责（people：执法不公引发聚集）--- */
     {
-      id: 'polaff.M6.g', line: 'polaff', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'polaff.M6.g', affair: 'service', line: 'polaff', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'people', urgency: 2, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '「同案不同罚」传开，{amount}名车主围了执法站',
@@ -220,7 +220,7 @@
 
     /* --- E3 跨部门协调（people：涉稳风险源头研判）--- */
     {
-      id: 'polaff.E3.a', line: 'polaff', phase: 3, roles: ['E'], size: 1.0, cluster: 'urban',
+      id: 'polaff.E3.a', affair: 'service', line: 'polaff', phase: 3, roles: ['E'], size: 1.0, cluster: 'urban',
       source: 'people', urgency: 2, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '涉稳风险研判会，{amount}条线索「家家都有火苗」',

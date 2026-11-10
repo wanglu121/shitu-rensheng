@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：执行案款到账台账）--- */
     {
-      id: 'court.C1.e', line: 'court', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'court.C1.e', affair: 'clerical', line: 'court', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       line: 'court', source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '执行案款到账台账，{amount}的「暂存款」躺了{days}',
@@ -28,12 +28,12 @@
 
     /* --- C4 审批执行（own：上诉案件移送）--- */
     {
-      id: 'court.C4.e', line: 'court', phase: 4, roles: ['C'], size: 1.0, cluster: 'justice',
+      id: 'court.C4.e', affair: 'executive', line: 'court', phase: 4, roles: ['C'], size: 1.0, cluster: 'justice',
       line: 'court', source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '上诉案件移送，卷宗里的{amount}页笔录缺了签名页',
       body: '{place}案件上诉移送中院，组卷时发现{amount}页庭审笔录缺当事人签名页——庭审录像在，可卷面不全就是程序瑕疵，中院可能发回。补签还是如实移送，{days}内要报出。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '如实移送并附情况说明：缺席签名页以庭审录像为证，办案人写出说明担责——卷面可以补正，程序不能造假' },
         { tier: 'good', mods: {}, text: '通知当事人{days}内补签，确实无法补签的附录像说明' },
@@ -44,7 +44,7 @@
 
     /* --- C5 要素与资金配置（own：司法救助资金）--- */
     {
-      id: 'court.C5.b', line: 'court', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'court.C5.b', affair: 'clerical', line: 'court', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       line: 'court', source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '司法救助资金台账，{amount}的救命钱卡在「证明困难」',
@@ -60,7 +60,7 @@
 
     /* --- C7 归档检查（own：裁判文书上网筛查）--- */
     {
-      id: 'court.C7.e', line: 'court', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'court.C7.e', affair: 'executive', line: 'court', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       line: 'court', source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '裁判文书上网筛查，{amount}份文书藏着当事人隐私信息',
@@ -76,7 +76,7 @@
 
     /* --- D1 方案与部署（own：长期未结案件清积）--- */
     {
-      id: 'court.D1.b', line: 'court', phase: 1, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'court.D1.b', affair: 'clerical', line: 'court', phase: 1, roles: ['D'], size: 1.0, cluster: 'justice',
       line: 'court', source: 'own', urgency: 0, priority: 1, decay: 2, scope: 'internal',
       flags: {},
       title: '长期未结案件清积方案，{amount}件压了{days}个月以上',
@@ -92,7 +92,7 @@
 
     /* --- D2 方案与部署（own：类案裁判尺度）--- */
     {
-      id: 'court.D2.a', line: 'court', phase: 2, roles: ['D'], size: 1.5, cluster: 'justice',
+      id: 'court.D2.a', affair: 'supervisory', line: 'court', phase: 2, roles: ['D'], size: 1.5, cluster: 'justice',
       line: 'court', source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '同类案件「同院不同判」，{place}两份判决差出一倍',
@@ -108,7 +108,7 @@
 
     /* --- P6 处置问责（own：执行款挪用追责）--- */
     {
-      id: 'court.P6.a', line: 'court', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'court.P6.a', affair: 'executive', line: 'court', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       line: 'court', source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '执行款被挪{amount}周转，经办法官说「临时调度、已还上」',
@@ -124,7 +124,7 @@
 
     /* --- D5 处置（people：申请强制执行）--- */
     {
-      id: 'court.D5.b', line: 'court', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'court.D5.b', affair: 'supervisory', line: 'court', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
       line: 'court', source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '赢了官司拿不到钱，{person}申请执行被告知「查无财产」',
@@ -140,7 +140,7 @@
 
     /* --- D6 处置问责（people：送达难）--- */
     {
-      id: 'court.D6.a', line: 'court', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'court.D6.a', affair: 'service', line: 'court', phase: 6, roles: ['D'], size: 1.0, cluster: 'justice',
       line: 'court', source: 'people', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '被告「躲债」失联，开庭一拖再拖原告在窗口发火',
@@ -156,7 +156,7 @@
 
     /* --- M3 跨部门协调（people：腾退对抗）--- */
     {
-      id: 'court.M3.b', line: 'court', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'court.M3.b', affair: 'supervisory', line: 'court', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       line: 'court', source: 'people', urgency: 2, priority: 2, decay: 2, scope: 'external',
       flags: {},
       title: '腾退现场对峙，被执行人扬言「同归于尽」还搬来了煤气罐',
@@ -172,7 +172,7 @@
 
     /* --- P3 审议部署（people：小额快审上会）--- */
     {
-      id: 'court.P3.b', line: 'court', phase: 3, roles: ['P'], size: 1.5, cluster: 'justice',
+      id: 'court.P3.b', affair: 'deliberative', line: 'court', phase: 3, roles: ['P'], size: 1.5, cluster: 'justice',
       line: 'court', source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '小额诉讼快审机制上会，快是快了「一口气没处说」',
@@ -188,7 +188,7 @@
 
     /* --- M5 要素与资金配置（cross：拒执罪移送）--- */
     {
-      id: 'court.M5.a', line: 'court', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'court.M5.a', affair: 'supervisory', line: 'court', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
       line: 'court', source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '拒执罪移送卡在公安「立案难」，{amount}件卷宗积压',
@@ -204,7 +204,7 @@
 
     /* --- E2 方案与部署（cross：网络查控对接）--- */
     {
-      id: 'court.E2.a', line: 'court', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'court.E2.a', affair: 'executive', line: 'court', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       line: 'court', source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '网络查控系统反馈「无财产」，银行明细却对得上车贷',
@@ -220,7 +220,7 @@
 
     /* --- E5 要素与资金配置（bureau：发改案件评查）--- */
     {
-      id: 'court.E5.a', line: 'court', phase: 5, roles: ['E'], size: 1.5, cluster: 'justice',
+      id: 'court.E5.a', affair: 'supervisory', line: 'court', phase: 5, roles: ['E'], size: 1.5, cluster: 'justice',
       line: 'court', source: 'bureau', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '上级法院发改案件评查，{place}的两案「事实认定不清」',

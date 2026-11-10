@@ -27,7 +27,7 @@
 
     /* --- C1 动议酝酿（科员：阅卷发现瑕疵）--- */
     {
-      id: 'proc.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'proc.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '卷宗里一份笔录，时间和讯问记录对不上',
@@ -43,7 +43,7 @@
 
     /* --- C4 审批执行（科员：羁押必要性审查）--- */
     {
-      id: 'proc.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'justice',
+      id: 'proc.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 1, cluster: 'justice',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '在押人员家属递来病历，申请变更强制措施',
@@ -59,7 +59,7 @@
 
     /* --- C7 总结评估（科员：线索移送台账）--- */
     {
-      id: 'proc.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'proc.C7.a', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '移送的线索台账，一半没有回执',
@@ -75,7 +75,7 @@
 
     /* --- D2 调研论证（分管副职：公益诉讼线索）--- */
     {
-      id: 'proc.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'justice',
+      id: 'proc.D2.a', affair: 'supervisory', phase: 2, roles: ['D'], size: 1, cluster: 'justice',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一条公益诉讼线索，赔偿数额算下来不小',
@@ -91,7 +91,7 @@
 
     /* --- D5 监督检查（分管副职：侦查违法监督）--- */
     {
-      id: 'proc.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'justice',
+      id: 'proc.D5.a', affair: 'supervisory', phase: 5, roles: ['D'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 2, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '查出一起超期羁押，办案单位说手续正在补',
@@ -107,7 +107,7 @@
 
     /* --- M3 协调会商（正职：认罪认罚协调）--- */
     {
-      id: 'proc.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'proc.M3.a', affair: 'supervisory', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '认罪认罚的量刑建议，法院说幅度不合适',
@@ -123,7 +123,7 @@
 
     /* --- M6 处置问责（正职：不诉压力）--- */
     {
-      id: 'proc.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'proc.M6.a', affair: 'executive', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '一件案子拟不起诉，说情的人排到了门口',
@@ -139,7 +139,7 @@
 
     /* --- E7 总结评估（常务副职：案件质量评查）--- */
     {
-      id: 'proc.E7.a', phase: 7, roles: ['E'], size: 1.5, cluster: 'statistics',
+      id: 'proc.E7.a', affair: 'executive', phase: 7, roles: ['E'], size: 1.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '质量评查发现几件不捕不诉说理太薄',

@@ -5,7 +5,7 @@ var ROOT = path.resolve(__dirname, '..');
 global.window = global;
 function load(rel) { require(path.join(ROOT, rel)); }
 
-['index', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
+['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
   'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending'
 ].forEach(function (n) { load('L0-config/' + n + '.js'); });
 load('L1-model/state.js');
@@ -94,8 +94,10 @@ function stub(band, lv, kind, title, line, seed) {
   var dutyTpl = { id: 'fin.C1.a', line: 'fin', cluster: 'statistics', source: 'bureau', decay: false, roles: ['D'], phase: 1 };
   var otherTpl = { id: 'fin.C1.b', line: 'fin', cluster: 'justice', source: 'bureau', decay: false, roles: ['D'], phase: 1 };
 
-  /* 方针：统计模板 tplA(statistics) 在「被分管」与「不被分管」两次对照下的出池占比。
-   * 权重 1.6× 由 pool.draw 施加（见 pool.js），故被分管应显著高、不被分管应显著低。 */
+  /* 方针（用户 2026-11-10 定稿）：抽池为「纯随机 + 防重复 + 来源配额」，
+   * **分管加权已被明确删除**（见 pool.js P.draw 头部注释）。因此被分管与
+   * 不被分管的出池占比应当接近，而不是 1.6× 偏向——这里守的正是
+   * 「不要策略填充」这条现行口径，防止旧权重被改回来。 */
   var pickableA = [dutyTpl, otherTpl];     // 抽出的都是同一批（roles=D、phase=1、line=fin）
   function pctAPlayed(clusters) {
     s.lv = 3;
@@ -110,8 +112,12 @@ function stub(band, lv, kind, title, line, seed) {
   var pFavored = pctAPlayed(['statistics']);          // tplA 被分管
   var pUnfavored = pctAPlayed(['justice', 'transport']); // tplA 未被分管、tplB 被分管
   console.log('   [dbg] statistics favored=' + (pFavored * 100).toFixed(1) + '%  unfavored=' + (pUnfavored * 100).toFixed(1) + '%');
-  check('testPoolWeight duty share >= 60%', pFavored >= 0.5, (pFavored * 100).toFixed(1) + '%');
-  check('testPoolWeight duty > other', pFavored > pUnfavored, pFavored.toFixed(3) + ' vs ' + pUnfavored.toFixed(3));
+  check('testPoolWeight 分管不产生策略偏置（两者都接近 50%）',
+    pFavored >= 0.35 && pFavored <= 0.65 && pUnfavored >= 0.35 && pUnfavored <= 0.65,
+    (pFavored * 100).toFixed(1) + '% vs ' + (pUnfavored * 100).toFixed(1) + '%');
+  check('testPoolWeight 分管与不分管无显著方向差',
+    Math.abs(pFavored - pUnfavored) < 0.12,
+    pFavored.toFixed(3) + ' vs ' + pUnfavored.toFixed(3));
 })();
 
 console.log('总计：' + (OK + BAD) + ' 项，失败 ' + BAD);

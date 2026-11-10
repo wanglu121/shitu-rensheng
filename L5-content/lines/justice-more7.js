@@ -12,7 +12,7 @@
 
     /* --- C5 要素与资金配置（own：法援案件补贴台账）--- */
     {
-      id: 'justice.C5.c', line: 'justice', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'justice.C5.c', affair: 'clerical', line: 'justice', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '法援案件补贴台账，{amount}的补贴压了{days}没发',
@@ -28,7 +28,7 @@
 
     /* --- D4 审批执行（own：行政复议超期清理）--- */
     {
-      id: 'justice.D4.c', line: 'justice', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'justice.D4.c', affair: 'clerical', line: 'justice', phase: 4, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 2, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '行政复议案件超期{amount}件，最长的拖了{days}',
@@ -44,7 +44,7 @@
 
     /* --- D5 处置（own：矫正对象脱管查找）--- */
     {
-      id: 'justice.D5.c', line: 'justice', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'justice.D5.c', affair: 'supervisory', line: 'justice', phase: 5, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 2, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '社区矫正对象失联{days}，定位手表停在了{place}',
@@ -60,7 +60,7 @@
 
     /* --- E7 归档检查（own：普法责任制考核汇总）--- */
     {
-      id: 'justice.E7.b', line: 'justice', phase: 7, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'justice.E7.b', affair: 'supervisory', line: 'justice', phase: 7, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '普法责任制年度考核汇总，{amount}个部门交来{amount}份「模板答卷」',
@@ -76,7 +76,7 @@
 
     /* --- E2 方案与部署（bureau：执法监督平台数据报送）--- */
     {
-      id: 'justice.E2.b', line: 'justice', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'justice.E2.b', affair: 'executive', line: 'justice', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '省厅执法监督平台对接，{amount}条执法数据格式不合',
@@ -92,7 +92,7 @@
 
     /* --- M3 跨部门协调（cross：群体纠纷诉调对接）--- */
     {
-      id: 'justice.M3.c', line: 'justice', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'justice.M3.c', affair: 'supervisory', line: 'justice', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 2, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '{place}工地欠薪群体纠纷，法院说「先调解再来立案」',
@@ -108,7 +108,7 @@
 
     /* --- C4 审批执行（people：农民工讨薪法援窗口）--- */
     {
-      id: 'justice.C4.e', line: 'justice', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'justice.C4.e', affair: 'service', line: 'justice', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '{person}讨薪申请法援，工头打的欠条没按手印',
@@ -124,7 +124,7 @@
 
     /* --- D5 处置（people：公证办证慢投诉）--- */
     {
-      id: 'justice.D5.f', line: 'justice', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'justice.D5.f', affair: 'service', line: 'justice', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '遗嘱公证排到{days}后，{person}病情等不了',
@@ -140,7 +140,7 @@
 
     /* --- M6 处置问责（people：矫正对象再犯罪追责）--- */
     {
-      id: 'justice.M6.d', line: 'justice', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'justice.M6.d', affair: 'supervisory', line: 'justice', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'people', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '矫正对象再犯案，{place}社区矫正被点「纸面矫正」',

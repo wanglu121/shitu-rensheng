@@ -17,7 +17,7 @@
 
     /* --- C1 动议酝酿（科员：水毁损失核定口径）--- */
     {
-      id: 'transport.C1.c', line: 'transport', phase: 1, roles: ['C'], size: 0.5, cluster: 'transport',
+      id: 'transport.C1.c', affair: 'executive', line: 'transport', phase: 1, roles: ['C'], size: 0.5, cluster: 'transport',
       source: 'bureau', urgency: 2, priority: 1, decay: 2, scope: 'internal',
       flags: {},
       title: '一场暴雨，各乡镇报的水毁路段翻了三倍',
@@ -33,7 +33,7 @@
 
     /* --- C4 审批执行（科员：从业资格考试现场）--- */
     {
-      id: 'transport.C4.c', line: 'transport', phase: 4, roles: ['C'], size: 0.5, cluster: 'transport',
+      id: 'transport.C4.c', affair: 'executive', line: 'transport', phase: 4, roles: ['C'], size: 0.5, cluster: 'transport',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '从业资格考试，一个驾校的准确率扎眼地高',
@@ -49,7 +49,7 @@
 
     /* --- C7 结果回写（科员：路长制台账回写）--- */
     {
-      id: 'transport.C7.a', line: 'transport', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'transport.C7.a', affair: 'clerical', line: 'transport', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '路长公示牌上的人，一半早调走了',
@@ -65,7 +65,7 @@
 
     /* --- D4 审批执行（分管副职：执法冲突现场）--- */
     {
-      id: 'transport.D4.a', line: 'transport', phase: 4, roles: ['D'], size: 1.0, cluster: 'transport',
+      id: 'transport.D4.a', affair: 'supervisory', line: 'transport', phase: 4, roles: ['D'], size: 1.0, cluster: 'transport',
       source: 'people', urgency: 2, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '扣车扣出个跪地哭的老头，围观的都在拍',
@@ -81,7 +81,7 @@
 
     /* --- D5 要素与资金配置（分管副职：公交补贴核数）--- */
     {
-      id: 'transport.D5.a', line: 'transport', phase: 5, roles: ['D'], size: 1.0, cluster: 'transport',
+      id: 'transport.D5.a', affair: 'executive', line: 'transport', phase: 5, roles: ['D'], size: 1.0, cluster: 'transport',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '客运企业报的运营里程，比北斗记录多出一截',
@@ -97,7 +97,7 @@
 
     /* --- M6 监督问责（正职：保通滞后追责）--- */
     {
-      id: 'transport.M6.a', line: 'transport', phase: 6, roles: ['M'], size: 1.0, cluster: 'transport',
+      id: 'transport.M6.a', affair: 'supervisory', line: 'transport', phase: 6, roles: ['M'], size: 1.0, cluster: 'transport',
       source: 'own', urgency: 1, priority: 2, decay: 2, scope: 'external',
       flags: {},
       title: '一条省道断了两天，追责名单先送到你桌上',

@@ -27,7 +27,7 @@
 
     /* --- C1 动议酝酿（科员：乡村旅游申报摸底）--- */
     {
-      id: 'culture.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
+      id: 'culture.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'culture',
       source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '乡村旅游示范点报上来一片，实地没去过几个',
@@ -43,7 +43,7 @@
 
     /* --- C4 审批执行（科员：票务投诉）--- */
     {
-      id: 'culture.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'urban',
+      id: 'culture.C4.a', affair: 'supervisory', phase: 4, roles: ['C'], size: 1, cluster: 'urban',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '演出退票投诉堆了十几件，主办方是本地的',
@@ -59,7 +59,7 @@
 
     /* --- C7 总结评估（科员：文物巡查记录）--- */
     {
-      id: 'culture.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'culture',
+      id: 'culture.C7.a', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'culture',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '文物巡查表上每次都「未见异常」',
@@ -75,7 +75,7 @@
 
     /* --- D2 调研论证（分管副职：最大承载量核定）--- */
     {
-      id: 'culture.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'culture',
+      id: 'culture.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1, cluster: 'culture',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '景区最大承载量要重核，报小的怕伤客流',
@@ -91,7 +91,7 @@
 
     /* --- D5 监督检查（分管副职：旅游市场整治）--- */
     {
-      id: 'culture.D5.a', phase: 5, roles: ['D'], size: 1, cluster: 'urban',
+      id: 'culture.D5.a', affair: 'service', phase: 5, roles: ['D'], size: 1, cluster: 'urban',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '联合检查抓到无证导游，旅行社当场翻脸',
@@ -107,7 +107,7 @@
 
     /* --- E5 监督检查（常务副职：节前安全检查）--- */
     {
-      id: 'culture.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'culture',
+      id: 'culture.E5.a', affair: 'executive', phase: 5, roles: ['E'], size: 1.5, cluster: 'culture',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '节前检查发现索道检验过期，票已经卖出去了',
@@ -123,7 +123,7 @@
 
     /* --- M3 协调会商（正职：修缮资金协调）--- */
     {
-      id: 'culture.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'culture',
+      id: 'culture.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'culture',
       source: 'cross', urgency: 0, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '文物本体开裂要抢修，钱的口子谁也不认',
@@ -139,7 +139,7 @@
 
     /* --- M6 处置问责（正职：文物事故）--- */
     {
-      id: 'culture.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'culture',
+      id: 'culture.M6.a', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'culture',
       source: 'bureau', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '施工挖断了文物本体，通报稿要不要写实',

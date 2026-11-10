@@ -293,6 +293,17 @@ tpls.forEach(function (t) {
   var u = lvl(U2, U1, txt);
   var p = lvl(P2, P1, txt);
   var d = lvl(D2, D1, txt);
+  /* variants 主题族（纵横交叉）：逐变体判定取最大档——同一主题在不同格位
+   * 文本不同，取最高档保证「任一变体触发时权重不缺席」。 */
+  if (t.variants) {
+    var us = [], ps = [], ds = [];
+    for (var vk in t.variants) if (Object.prototype.hasOwnProperty.call(t.variants, vk)) {
+      var vtxt = String(t.variants[vk].title || '') + ' ' + String(t.variants[vk].body || '');
+      /* 键可为 'M@gov'（等级@系统口），取文本判档不受影响 */
+      us.push(lvl(U2, U1, vtxt)); ps.push(lvl(P2, P1, vtxt)); ds.push(lvl(D2, D1, vtxt));
+    }
+    u = Math.max.apply(null, us); p = Math.max.apply(null, ps); d = Math.max.apply(null, ds);
+  }
   /* 来源强制：突发事件必紧急、重点事项必重要（与 template.check 的漏档校验对齐）。
    * 例外（2026-11-11 复核）：trap 线（围猎中间态）是诱惑不是催办——
    * 「老乡留信封」「吃顿便饭」毫无紧急性，强制 u2 会把搁置权重 ×2 反向放大，
@@ -304,8 +315,11 @@ tpls.forEach(function (t) {
    * 真突发场景（S2.n 热点 / S3.n 刑案）走 FIX 表提档。 */
   if (t.line === 'trap') u = 0;
   /* C 格封顶（2026-11-11 复核）：科员/经办手上是材料准备，决策分量不在他——
-   * 非 key 源的 C 格模板 priority 封顶 1（文本里偶然带「专项/考核」不再顶成头等）。 */
-  if (p > 1 && t.source !== 'key' && (t.roles || []).indexOf('C') >= 0) p = 1;
+   * 非 key 源的 C 格模板 priority 封顶 1（文本里偶然带「专项/考核」不再顶成头等）。
+   * variants 主题族：serving 含 C 时同样封顶（C 变体拿到头等权重会放大搁置代价）。 */
+  if (p > 1 && t.source !== 'key' &&
+      ((t.roles || []).indexOf('C') >= 0 ||
+       Object.keys(t.variants || {}).some(function (vk) { return vk.split('@')[0] === 'C'; }))) p = 1;
   /* 存量布尔 decay:true 是当初人工打的标，作下限 */
   if (t.decay === true && d < 1) d = 1;
   if (FIX[t.id]) {

@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：留抵退税台账核对）--- */
     {
-      id: 'tax.C1.f', line: 'tax', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'tax.C1.f', affair: 'clerical', line: 'tax', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '留抵退税台账复核，{amount}退税的进项链条对不上',
@@ -28,7 +28,7 @@
 
     /* --- D5 处置（own：走逃户欠税追缴）--- */
     {
-      id: 'tax.D5.c', line: 'tax', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'tax.D5.c', affair: 'clerical', line: 'tax', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 2, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '欠税{amount}的老板失联了，名下还挂着三家开票企业',
@@ -44,7 +44,7 @@
 
     /* --- D2 方案与部署（own：稽查虚开案件定性）--- */
     {
-      id: 'tax.D2.c', line: 'tax', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'tax.D2.c', affair: 'clerical', line: 'tax', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '稽查案子定性会，虚开{amount}是补税了事还是移送',
@@ -60,7 +60,7 @@
 
     /* --- E5 要素与资金配置（bureau：减税降费专项督导）--- */
     {
-      id: 'tax.E5.b', line: 'tax', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
+      id: 'tax.E5.b', affair: 'supervisory', line: 'tax', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '省局减税降费督导在即，{amount}户该退未退挂在账上',
@@ -76,7 +76,7 @@
 
     /* --- M3 跨部门协调（cross：破产重整税收债权）--- */
     {
-      id: 'tax.M3.b', line: 'tax', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'tax.M3.b', affair: 'executive', line: 'tax', phase: 3, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '破产企业的{amount}欠税，法院说申报过了债权期限',
@@ -92,7 +92,7 @@
 
     /* --- C4 审批执行（people：办税大厅系统故障）--- */
     {
-      id: 'tax.C4.f', line: 'tax', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'tax.C4.f', affair: 'service', line: 'tax', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'people', urgency: 2, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '办税大厅系统瘫痪一小时，{amount}人堵在窗口',
@@ -108,7 +108,7 @@
 
     /* --- D5 处置（people：个体户发票投诉）--- */
     {
-      id: 'tax.D5.d', line: 'tax', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'tax.D5.d', affair: 'service', line: 'tax', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '个体户投诉领发票「跑四趟、退三回」',

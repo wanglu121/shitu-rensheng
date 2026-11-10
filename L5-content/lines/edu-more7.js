@@ -12,7 +12,7 @@
 
     /* --- C5 要素与资金配置（own：营养改善计划资金台账）--- */
     {
-      id: 'edu.C5.c', line: 'edu', phase: 5, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'edu.C5.c', affair: 'supervisory', line: 'edu', phase: 5, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '营养改善计划资金台账，两所学校的供餐台账对不上拨付数',
@@ -28,7 +28,7 @@
 
     /* --- D2 方案与部署（own：民办学校年检处置）--- */
     {
-      id: 'edu.D2.b', line: 'edu', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
+      id: 'edu.D2.b', affair: 'executive', line: 'edu', phase: 2, roles: ['D'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '民办学校年检三家不合格，一家是生源大户',
@@ -44,7 +44,7 @@
 
     /* --- D5 处置（own：职称评审材料疑点）--- */
     {
-      id: 'edu.D5.c', line: 'edu', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'edu.D5.c', affair: 'clerical', line: 'edu', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '职称评审材料抽查，两份公开课证明是同一张照片',
@@ -60,7 +60,7 @@
 
     /* --- E2 方案与部署（bureau：优质均衡督导数据报送）--- */
     {
-      id: 'edu.E2.b', line: 'edu', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'edu.E2.b', affair: 'executive', line: 'edu', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '省厅义务教育优质均衡督导，三组指标有两组够不上',
@@ -76,7 +76,7 @@
 
     /* --- M3 跨部门协调（cross：校门口交通安全）--- */
     {
-      id: 'edu.M3.b', line: 'edu', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'edu.M3.b', affair: 'service', line: 'edu', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '校门口接送车把路堵死，公安说治标要靠学校错峰',
@@ -92,7 +92,7 @@
 
     /* --- C4 审批执行（people：转学插班窗口）--- */
     {
-      id: 'edu.C4.c', line: 'edu', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'edu.C4.c', affair: 'service', line: 'edu', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '转学插班窗口排长队，材料齐了学校说没学位',
@@ -108,7 +108,7 @@
 
     /* --- D6 处置问责（people：校园欺凌家长讨说法）--- */
     {
-      id: 'edu.D6.b', line: 'edu', phase: 6, roles: ['D'], size: 1.5, cluster: 'livelihood',
+      id: 'edu.D6.b', affair: 'supervisory', line: 'edu', phase: 6, roles: ['D'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '学生被堵厕所掌掴视频流出，家长到局里讨说法',

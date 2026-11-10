@@ -31,7 +31,7 @@
 
     /* --- C1 动议酝酿（科员：摸底、汇数）--- */
     {
-      id: 'transport.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'transport',
+      id: 'transport.C1.a', affair: 'service', phase: 1, roles: ['C'], size: 0.5, cluster: 'transport',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '网约车司机结伴来反映平台抽成，让先把情况摸清',
@@ -47,7 +47,7 @@
 
     /* --- C4 审批执行（科员：具体办结）--- */
     {
-      id: 'transport.C4.a', phase: 4, roles: ['C'], size: 1.0, cluster: 'transport',
+      id: 'transport.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 1.0, cluster: 'transport',
       source: 'people', urgency: 0, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '通村班线停运半个月，村里老人出行没了着落',
@@ -63,7 +63,7 @@
 
     /* --- C5 要素与资金配置（科员：台账与数据从手上过）--- */
     {
-      id: 'transport.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'transport',
+      id: 'transport.C5.a', affair: 'clerical', phase: 5, roles: ['C'], size: 1.0, cluster: 'transport',
       source: 'bureau', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '治超源头企业的装载台账报上来，磅单对不上',
@@ -79,7 +79,7 @@
 
     /* --- D1 动议酝酿（分管副职：事故后的整改方向）--- */
     {
-      id: 'transport.D1.a', phase: 1, roles: ['D'], size: 1.0, cluster: 'transport',
+      id: 'transport.D1.a', affair: 'clerical', phase: 1, roles: ['D'], size: 1.0, cluster: 'transport',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一辆农村班车翻进路边沟，整改口径要先定',
@@ -95,7 +95,7 @@
 
     /* --- D2 方案（分管副职：上级部署落地）--- */
     {
-      id: 'transport.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'transport',
+      id: 'transport.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1.5, cluster: 'transport',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '农村公路提升任务下来了，配套的钱还没着落',
@@ -111,7 +111,7 @@
 
     /* --- M3 拍板（正职：两拨人对立）--- */
     {
-      id: 'transport.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'transport',
+      id: 'transport.M3.a', affair: 'deliberative', phase: 3, roles: ['M'], size: 2.0, cluster: 'transport',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '出租车和网约车司机各来一拨人，整治力度要拍板',
@@ -127,7 +127,7 @@
 
     /* --- M5 定标准（正职：裁量统一）--- */
     {
-      id: 'transport.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'transport',
+      id: 'transport.M5.a', affair: 'service', phase: 5, roles: ['M'], size: 2.0, cluster: 'transport',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同样是非法营运，两个执法队罚出来的差一倍',
@@ -143,7 +143,7 @@
 
     /* --- E5 迎检（常务副职：上级督查）--- */
     {
-      id: 'transport.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'transport.E5.a', affair: 'executive', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 1, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级安全生产巡查组进驻，要看整改闭环',

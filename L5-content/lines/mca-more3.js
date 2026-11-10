@@ -13,7 +13,7 @@
 
     /* --- C5 要素与资金配置（own：养老机构年检台账）--- */
     {
-      id: 'mca.C5.b', line: 'mca', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'mca.C5.b', affair: 'clerical', line: 'mca', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '养老机构年检台账，三家的消防意见书过期了',
@@ -29,7 +29,7 @@
 
     /* --- D2 方案与部署（own：殡葬督查整改）--- */
     {
-      id: 'mca.D2.a', line: 'mca', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'mca.D2.a', affair: 'supervisory', line: 'mca', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'internal',
       flags: {},
       title: '殡葬领域督查通报点了名，整改方案要过你的手',
@@ -45,7 +45,7 @@
 
     /* --- D4 审批执行（own：低保数据比对）--- */
     {
-      id: 'mca.D4.b', line: 'mca', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'mca.D4.b', affair: 'executive', line: 'mca', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '低保复核比对出一批疑点数据，清退还是核实先定口径',
@@ -61,7 +61,7 @@
 
     /* --- E5 要素与资金配置（own：慈善募捐备案）--- */
     {
-      id: 'mca.E5.b', line: 'mca', phase: 5, roles: ['E'], size: 1.5, cluster: 'livelihood',
+      id: 'mca.E5.b', affair: 'executive', line: 'mca', phase: 5, roles: ['E'], size: 1.5, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '两家基金会来备案募捐，一家材料齐一家来头大',
@@ -77,7 +77,7 @@
 
     /* --- C7 归档检查（people：老年助餐停了）--- */
     {
-      id: 'mca.C7.c', line: 'mca', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'mca.C7.c', affair: 'supervisory', line: 'mca', phase: 7, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '老年助餐点贴出停办通知，老人结伴来问补助去哪了',
@@ -93,7 +93,7 @@
 
     /* --- D5 处置（people：孤儿生活费卡证明）--- */
     {
-      id: 'mca.D5.b', line: 'mca', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'mca.D5.b', affair: 'service', line: 'mca', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '孤儿基本生活费申请卡在外地证明上，监护人跑了三趟',
@@ -109,7 +109,7 @@
 
     /* --- M3 跨部门协调（cross：流浪救助交接）--- */
     {
-      id: 'mca.M3.b', line: 'mca', phase: 3, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'mca.M3.b', affair: 'executive', line: 'mca', phase: 3, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '桥洞里的精神障碍流浪者，公安和医院都说该对方管',
@@ -125,7 +125,7 @@
 
     /* --- E2 方案与部署（bureau：社会组织信用数据上报）--- */
     {
-      id: 'mca.E2.a', line: 'mca', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'mca.E2.a', affair: 'executive', line: 'mca', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '省厅要社会组织信用数据，口径和系统里对不上',

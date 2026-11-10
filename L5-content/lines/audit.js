@@ -27,7 +27,7 @@
 
     /* --- C1 动议酝酿（科员：进点要资料）--- */
     {
-      id: 'audit.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'audit.C1.a', affair: 'clerical', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '要的资料清单送过去，对方说会计休假了',
@@ -43,7 +43,7 @@
 
     /* --- C4 审批执行（科员：挪用迹象）--- */
     {
-      id: 'audit.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'commerce_soe',
+      id: 'audit.C4.a', affair: 'executive', phase: 4, roles: ['C'], size: 1, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '专项资金有一笔挪去填了别的窟窿',
@@ -59,7 +59,7 @@
 
     /* --- C7 总结评估（科员：整改销号）--- */
     {
-      id: 'audit.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'audit.C7.a', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '整改台账要求全部销号，实际只改了头两条',
@@ -75,7 +75,7 @@
 
     /* --- D2 调研论证（分管副职：责任定性）--- */
     {
-      id: 'audit.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'statistics',
+      id: 'audit.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '经济责任审计定性，一个词能改人一生',
@@ -91,7 +91,7 @@
 
     /* --- D6 处置问责（分管副职：超概算）--- */
     {
-      id: 'audit.D6.a', phase: 6, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
+      id: 'audit.D6.a', affair: 'supervisory', phase: 6, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '政府投资项目超概算，建设单位带着方案来了',
@@ -107,7 +107,7 @@
 
     /* --- M3 协调会商（正职：移送协调）--- */
     {
-      id: 'audit.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'audit.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '线索要移送，接的部门说要先看看轻重',
@@ -123,7 +123,7 @@
 
     /* --- M6 处置问责（正职：线索被压）--- */
     {
-      id: 'audit.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'audit.M6.a', affair: 'executive', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '已移送的线索被退回来，说证据不够',
@@ -139,7 +139,7 @@
 
     /* --- E7 总结评估（常务副职：整改回头看）--- */
     {
-      id: 'audit.E7.a', phase: 7, roles: ['E'], size: 1.5, cluster: 'statistics',
+      id: 'audit.E7.a', affair: 'executive', phase: 7, roles: ['E'], size: 1.5, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '整改回头看，制度文件发了但没执行',
@@ -157,7 +157,7 @@
 
     /* --- C4 推动落实（科员：数据质量核查）--- */
     {
-      id: 'audit.C4.b', phase: 4, roles: ['C'], size: 1, cluster: 'statistics',
+      id: 'audit.C4.b', affair: 'clerical', phase: 4, roles: ['C'], size: 1, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '月度报表增速太齐整，一眼看出是凑的',
@@ -173,7 +173,7 @@
 
     /* --- D2 方案细化（分管：口径争议）--- */
     {
-      id: 'audit.D2.b', phase: 2, roles: ['D'], size: 1, cluster: 'statistics',
+      id: 'audit.D2.b', affair: 'executive', phase: 2, roles: ['D'], size: 1, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '同一个数，两种口径，差出一个百分点',
@@ -189,7 +189,7 @@
 
     /* --- E3 协调推进（执行层：抽样调查落地）--- */
     {
-      id: 'audit.E3.a', phase: 3, roles: ['E'], size: 1, cluster: 'statistics',
+      id: 'audit.E3.a', affair: 'service', phase: 3, roles: ['E'], size: 1, cluster: 'statistics',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '抽样调查抽到的户，一半没人在家',
@@ -205,7 +205,7 @@
 
     /* --- M5 跨部门协调（正职：数字被要求调整）--- */
     {
-      id: 'audit.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'statistics',
+      id: 'audit.M5.a', affair: 'executive', phase: 5, roles: ['M'], size: 1.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '会前有人打招呼：这个数能不能「再核一核」',

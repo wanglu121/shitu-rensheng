@@ -24,7 +24,7 @@
 
     /* --- C1 动议酝酿（科员：摸底、起草、汇总）--- */
     {
-      id: 'gov.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级要报{subject}的试点意向，让先摸底',
@@ -38,7 +38,7 @@
       ]
     },
     {
-      id: 'gov.C1.b', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'gov.C1.b', affair: 'service', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}的老问题反映了好几年，要不要往上报',
@@ -54,7 +54,7 @@
 
     /* --- C4 审批执行（科员：具体办结）--- */
     {
-      id: 'gov.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'gov.C4.a', affair: 'clerical', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}的整改要销号，材料还得补齐',
@@ -68,7 +68,7 @@
       ]
     },
     {
-      id: 'gov.C4.b', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'gov.C4.b', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{person}的转办件超期了，系统里红着',
@@ -84,7 +84,7 @@
 
     /* --- C5 要素与资金配置（科员：报账、核拨材料）--- */
     {
-      id: 'gov.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
+      id: 'gov.C5.a', affair: 'executive', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{subject}专项{amount}的报账资料对不上',
@@ -98,7 +98,7 @@
       ]
     },
     {
-      id: 'gov.C5.b', phase: 5, roles: ['C'], size: 1.0, cluster: 'transport',
+      id: 'gov.C5.b', affair: 'clerical', phase: 5, roles: ['C'], size: 1.0, cluster: 'transport',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}的钱拨不下去，卡在你这道手续',
@@ -114,7 +114,7 @@
 
     /* --- C7 结果回写（科员：台账、数据、总结）--- */
     {
-      id: 'gov.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'gov.C7.a', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '台账和系统里的数对不上，差{amount}',
@@ -128,7 +128,7 @@
       ]
     },
     {
-      id: 'gov.C7.b', phase: 7, roles: ['C'], size: 0.5, cluster: 'culture',
+      id: 'gov.C7.b', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'culture',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年终总结要报亮点，{dept}报上来的数字太漂亮',
@@ -146,7 +146,7 @@
 
     /* --- D1 动议酝酿（分管：要不要立项）--- */
     {
-      id: 'gov.D1.a', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'gov.D1.a', affair: 'executive', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}要不要单独立项整治',
@@ -160,7 +160,7 @@
       ]
     },
     {
-      id: 'gov.D1.b', phase: 1, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'gov.D1.b', affair: 'deliberative', phase: 1, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{org}的诉求要不要摆到议事桌上',
@@ -176,7 +176,7 @@
 
     /* --- D2 前置把关（分管：给主席把关）--- */
     {
-      id: 'gov.D2.a', phase: 2, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'gov.D2.a', affair: 'deliberative', phase: 2, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上会材料里的政策依据是旧的',
@@ -190,7 +190,7 @@
       ]
     },
     {
-      id: 'gov.D2.b', phase: 2, roles: ['D'], size: 1.5, cluster: 'agri_water',
+      id: 'gov.D2.b', affair: 'executive', phase: 2, roles: ['D'], size: 1.5, cluster: 'agri_water',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '方案和上级文件顶着来，要不要提出来',
@@ -206,7 +206,7 @@
 
     /* --- D4 审批执行（分管：签批、审核）--- */
     {
-      id: 'gov.D4.a', phase: 4, roles: ['D'], size: 1.0, cluster: 'transport',
+      id: 'gov.D4.a', affair: 'executive', phase: 4, roles: ['D'], size: 1.0, cluster: 'transport',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '经办报上来的核查结论，就等你一支笔',
@@ -220,7 +220,7 @@
       ]
     },
     {
-      id: 'gov.D4.b', phase: 4, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'gov.D4.b', affair: 'executive', phase: 4, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 2, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}的隐患整改方案，签了就得停水停电',
@@ -236,7 +236,7 @@
 
     /* --- D5 要素与资金（分管：配置、口径）--- */
     {
-      id: 'gov.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'tech',
+      id: 'gov.D5.a', affair: 'executive', phase: 5, roles: ['D'], size: 1.5, cluster: 'tech',
       source: 'cross', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false, chainStarter: true },  /* 大项目立项：科级也摸得到 */
       title: '两个口子抢同一笔{amount}的专项',
@@ -250,7 +250,7 @@
       ]
     },
     {
-      id: 'gov.D5.b', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'gov.D5.b', affair: 'executive', phase: 5, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{amount}的资金能不能用在{subject}上',
@@ -266,7 +266,7 @@
 
     /* --- D6 监督问责（分管：问责建议）--- */
     {
-      id: 'gov.D6.a', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'gov.D6.a', affair: 'supervisory', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{dept}有人上班时间不在岗，被拍到了',
@@ -280,7 +280,7 @@
       ]
     },
     {
-      id: 'gov.D6.b', phase: 6, roles: ['D'], size: 1.5, cluster: 'urban',
+      id: 'gov.D6.b', affair: 'executive', phase: 6, roles: ['D'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}的隐患去年就报过，今年出了事',
@@ -298,7 +298,7 @@
 
     /* --- E2 前置把关（常务：会前协调、财力可行）--- */
     {
-      id: 'gov.E2.a', phase: 2, roles: ['E'], size: 1.5, cluster: 'commerce_soe',
+      id: 'gov.E2.a', affair: 'executive', phase: 2, roles: ['E'], size: 1.5, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '三个方案都要钱，财力只够一个',
@@ -312,7 +312,7 @@
       ]
     },
     {
-      id: 'gov.E2.b', phase: 2, roles: ['E'], size: 1.0, cluster: 'transport',
+      id: 'gov.E2.b', affair: 'executive', phase: 2, roles: ['E'], size: 1.0, cluster: 'transport',
       source: 'cross', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '两个部门的方案互相打架',
@@ -328,7 +328,7 @@
 
     /* --- E3 决策拍板（常务：上会、把关）--- */
     {
-      id: 'gov.E3.a', phase: 3, roles: ['E'], size: 1.5, cluster: 'commerce_soe',
+      id: 'gov.E3.a', affair: 'deliberative', phase: 3, roles: ['E'], size: 1.5, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上会议题排了九项，只有两项能真议',
@@ -342,7 +342,7 @@
       ]
     },
     {
-      id: 'gov.E3.b', phase: 3, roles: ['E'], size: 1.0, cluster: 'livelihood',
+      id: 'gov.E3.b', affair: 'executive', phase: 3, roles: ['E'], size: 1.0, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '主席要政府先出个意见，明天就要',
@@ -358,7 +358,7 @@
 
     /* --- E5 要素与资金（常务：调度）--- */
     {
-      id: 'gov.E5.a', phase: 5, roles: ['E'], size: 2.0, cluster: 'commerce_soe',
+      id: 'gov.E5.a', affair: 'service', phase: 5, roles: ['E'], size: 2.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false, chainStarter: true },  /* 特大项目立项 */
       title: '账上还够发两个月工资，{amount}的项目还上不上',
@@ -372,7 +372,7 @@
       ]
     },
     {
-      id: 'gov.E5.b', phase: 5, roles: ['E'], size: 1.5, cluster: 'transport',
+      id: 'gov.E5.b', affair: 'executive', phase: 5, roles: ['E'], size: 1.5, cluster: 'transport',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{amount}的要素保障，三个部门各缺一环',
@@ -388,7 +388,7 @@
 
     /* --- E7 结果回写（常务：指标、考核）--- */
     {
-      id: 'gov.E7.a', phase: 7, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'gov.E7.a', affair: 'executive', phase: 7, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '考核指标被上级质疑，要个说法',
@@ -402,7 +402,7 @@
       ]
     },
     {
-      id: 'gov.E7.b', phase: 7, roles: ['E'], size: 1.0, cluster: 'urban',
+      id: 'gov.E7.b', affair: 'supervisory', phase: 7, roles: ['E'], size: 1.0, cluster: 'urban',
       source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督查反馈了{subject}的问题，整改报告怎么写',
@@ -420,7 +420,7 @@
 
     /* --- M3 决策拍板（正职：签发、总责）--- */
     {
-      id: 'gov.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
+      id: 'gov.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0,   /* 特大项目：签订即起一条四阶段项目链 */
       flags: { overreach: true, corrupt: false, frontline: false, chainStarter: true },
       title: '{amount}的项目，签还是不签',
@@ -434,7 +434,7 @@
       ]
     },
     {
-      id: 'gov.M3.b', phase: 3, roles: ['M'], size: 1.5, cluster: 'agri_water',
+      id: 'gov.M3.b', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '这份文件签下去，程序上是缺的',
@@ -450,7 +450,7 @@
 
     /* --- M5 要素与资金（正职：举债、卖地、上项目）--- */
     {
-      id: 'gov.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
+      id: 'gov.M5.a', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '差{amount}：举债、卖地，还是压支出',
@@ -464,7 +464,7 @@
       ]
     },
     {
-      id: 'gov.M5.b', phase: 5, roles: ['M'], size: 2.0, cluster: 'urban',
+      id: 'gov.M5.b', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'urban',
       source: 'bureau', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{project}的用地指标从哪儿挤',
@@ -480,7 +480,7 @@
 
     /* --- M6 监督问责（正职：问责与保护）--- */
     {
-      id: 'gov.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'gov.M6.a', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 2, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}出了事故，问责名单上有三个人',
@@ -494,7 +494,7 @@
       ]
     },
     {
-      id: 'gov.M6.b', phase: 6, roles: ['M'], size: 1.0, cluster: 'office_affairs',
+      id: 'gov.M6.b', affair: 'service', phase: 6, roles: ['M'], size: 1.0, cluster: 'office_affairs',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '有人匿名举报{person}，材料转到你手上',
@@ -512,7 +512,7 @@
 
     /* --- P2 前置把关（主席：议方案、议干部）--- */
     {
-      id: 'gov.P2.a', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      id: 'gov.P2.a', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '干部任用方案上会前，先到你这儿',
@@ -526,7 +526,7 @@
       ]
     },
     {
-      id: 'gov.P2.b', phase: 2, roles: ['P'], size: 1.5, cluster: 'commerce_soe',
+      id: 'gov.P2.b', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.5, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{amount}的方案上会前，方向得先定',
@@ -542,7 +542,7 @@
 
     /* --- P3 决策拍板（主席：委员会常委会拍板）--- */
     {
-      id: 'gov.P3.a', phase: 3, roles: ['P'], size: 2.0, cluster: 'transport',
+      id: 'gov.P3.a', affair: 'deliberative', phase: 3, roles: ['P'], size: 2.0, cluster: 'transport',
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '两个方案摆在委员会常委会上，票数差不多',
@@ -556,7 +556,7 @@
       ]
     },
     {
-      id: 'gov.P3.b', phase: 3, roles: ['P'], size: 1.5, cluster: 'agri_water',
+      id: 'gov.P3.b', affair: 'deliberative', phase: 3, roles: ['P'], size: 1.5, cluster: 'agri_water',
       source: 'own', urgency: 1, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{place}的事要你定调，定错了要担责',
@@ -572,7 +572,7 @@
 
     /* --- P6 监督问责（主席：巡察整改、监督）--- */
     {
-      id: 'gov.P6.a', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'gov.P6.a', affair: 'supervisory', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '巡察反馈了{dept}的问题，整改责任压到谁头上',
@@ -586,7 +586,7 @@
       ]
     },
     {
-      id: 'gov.P6.b', phase: 6, roles: ['P'], size: 1.0, cluster: 'livelihood',
+      id: 'gov.P6.b', affair: 'service', phase: 6, roles: ['P'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}的事群众反复告，问的是一把手',
@@ -603,7 +603,7 @@
     /* ================= M2-6 补厚：E/M/P 三档各补一变体 ================= */
 
     {
-      id: 'gov.E2.d', phase: 2, roles: ['E'], size: 1.5, cluster: 'livelihood',
+      id: 'gov.E2.d', affair: 'service', phase: 2, roles: ['E'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}的名单要过会，两家口径对不上',
@@ -617,7 +617,7 @@
       ]
     },
     {
-      id: 'gov.E3.d', phase: 3, roles: ['E'], size: 1.5, cluster: 'urban',
+      id: 'gov.E3.d', affair: 'executive', phase: 3, roles: ['E'], size: 1.5, cluster: 'urban',
       source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '两条街同时报上来，钱只排得下一个',
@@ -631,7 +631,7 @@
       ]
     },
     {
-      id: 'gov.E5.d', phase: 5, roles: ['E'], size: 2.0, cluster: 'agri_water',
+      id: 'gov.E5.d', affair: 'executive', phase: 5, roles: ['E'], size: 2.0, cluster: 'agri_water',
       source: 'own', urgency: 1, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '汛前查出三处隐患，限期整改',
@@ -645,7 +645,7 @@
       ]
     },
     {
-      id: 'gov.E7.d', phase: 7, roles: ['E'], size: 1.0, cluster: 'office_affairs',
+      id: 'gov.E7.d', affair: 'executive', phase: 7, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年终材料里，{subject}这组数不好看',
@@ -659,7 +659,7 @@
       ]
     },
     {
-      id: 'gov.M5.d', phase: 5, roles: ['M'], size: 2.0, cluster: 'transport',
+      id: 'gov.M5.d', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'transport',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}这个盘子，交给谁做',
@@ -674,7 +674,7 @@
       ]
     },
     {
-      id: 'gov.M6.d', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'gov.M6.d', affair: 'service', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '{place}的人围到政府门口了',
@@ -688,7 +688,7 @@
       ]
     },
     {
-      id: 'gov.P2.d', phase: 2, roles: ['P'], size: 1.0, cluster: 'justice',
+      id: 'gov.P2.d', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.0, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一件要「依法强制」的事，上会前得问一句',
@@ -702,7 +702,7 @@
       ]
     },
     {
-      id: 'gov.P3.d', phase: 3, roles: ['P'], size: 2.0, cluster: 'commerce_soe',
+      id: 'gov.P3.d', affair: 'executive', phase: 3, roles: ['P'], size: 2.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '{subject}的盘子，会上有两种声音',
@@ -716,7 +716,7 @@
       ]
     },
     {
-      id: 'gov.P6.d', phase: 6, roles: ['P'], size: 1.5, cluster: 'statistics',
+      id: 'gov.P6.d', affair: 'executive', phase: 6, roles: ['P'], size: 1.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '考核报表出来了，{dept}排末位',

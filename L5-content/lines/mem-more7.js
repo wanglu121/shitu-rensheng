@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：隐患排查台账）--- */
     {
-      id: 'mem.C1.f', line: 'mem', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'mem.C1.f', affair: 'clerical', line: 'mem', phase: 1, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'own', urgency: 1, priority: 0, decay: 2, scope: 'internal',
       flags: {},
       title: '隐患排查台账，{amount}处「已通知整改」原地踏步',
@@ -28,7 +28,7 @@
 
     /* --- C5 要素与资金配置（own：应急物资采购台账）--- */
     {
-      id: 'mem.C5.g', line: 'mem', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'mem.C5.g', affair: 'clerical', line: 'mem', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 2, priority: 1, decay: 2, scope: 'internal',
       flags: {},
       title: '应急物资台账，{amount}件救生衣「十年没开封」',
@@ -44,7 +44,7 @@
 
     /* --- D2 方案与部署（own：安全生产专项部署）--- */
     {
-      id: 'mem.D2.e', line: 'mem', phase: 2, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'mem.D2.e', affair: 'supervisory', line: 'mem', phase: 2, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 2, scope: 'internal',
       flags: {},
       title: '安全生产专项部署，{amount}家企业「自查表全打零」',
@@ -60,7 +60,7 @@
 
     /* --- D4 审批执行（own：危化企业复产验收）--- */
     {
-      id: 'mem.D4.e', line: 'mem', phase: 4, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'mem.D4.e', affair: 'executive', line: 'mem', phase: 4, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '危化企业复产验收，{person}催着「订单就在{days}内」',
@@ -76,7 +76,7 @@
 
     /* --- D5 处置（own：有限空间事故查处）--- */
     {
-      id: 'mem.D5.k', line: 'mem', phase: 5, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'mem.D5.k', affair: 'service', line: 'mem', phase: 5, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 2, priority: 0, decay: 2, scope: 'external',
       flags: {},
       title: '污水井夺走两条命，「先救人还是先通风」的教训要用制度留住',
@@ -92,7 +92,7 @@
 
     /* --- D6 处置问责（own：拒不整改处罚）--- */
     {
-      id: 'mem.D6.d', line: 'mem', phase: 6, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'mem.D6.d', affair: 'service', line: 'mem', phase: 6, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 2, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '「白天关门晚上开工」的黑作坊，{days}了躲了{amount}次检查',
@@ -108,7 +108,7 @@
 
     /* --- M6 处置问责（own：事故调查问责）--- */
     {
-      id: 'mem.M6.h', line: 'mem', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'mem.M6.h', affair: 'service', line: 'mem', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 2, priority: 0, decay: 2, scope: 'internal',
       flags: {},
       title: '事故调查报告要出，「监管到位」的自查报告先到了',
@@ -124,7 +124,7 @@
 
     /* --- E2 方案与部署（bureau：上级防汛督查）--- */
     {
-      id: 'mem.E2.c', line: 'mem', phase: 2, roles: ['E'], size: 1.0, cluster: 'agri_water',
+      id: 'mem.E2.c', affair: 'supervisory', line: 'mem', phase: 2, roles: ['E'], size: 1.0, cluster: 'agri_water',
       source: 'bureau', urgency: 1, priority: 2, decay: 2, scope: 'external',
       flags: {},
       title: '上级防汛督查{days}后到，{amount}处「竣工未验收」的工程是雷',
@@ -140,7 +140,7 @@
 
     /* --- E5 要素与资金配置（bureau：应急指挥平台建设）--- */
     {
-      id: 'mem.E5.e', line: 'mem', phase: 5, roles: ['E'], size: 1.5, cluster: 'tech',
+      id: 'mem.E5.e', affair: 'executive', line: 'mem', phase: 5, roles: ['E'], size: 1.5, cluster: 'tech',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '应急指挥平台{amount}立项，三个部门「各建各的大屏」',
@@ -156,7 +156,7 @@
 
     /* --- M3 跨部门协调（cross：森林防火联防）--- */
     {
-      id: 'mem.M3.g', line: 'mem', phase: 3, roles: ['M'], size: 1.5, cluster: 'agri_water',
+      id: 'mem.M3.g', affair: 'executive', line: 'mem', phase: 3, roles: ['M'], size: 1.5, cluster: 'agri_water',
       source: 'cross', urgency: 0, priority: 0, decay: 2, scope: 'external',
       flags: {},
       title: '山火烧到边界，{place}说「火是我们扑灭的」林业说「该森林公安管」',
@@ -172,7 +172,7 @@
 
     /* --- M5 要素与资金配置（cross：防汛会商）--- */
     {
-      id: 'mem.M5.f', line: 'mem', phase: 5, roles: ['M'], size: 1.5, cluster: 'agri_water',
+      id: 'mem.M5.f', affair: 'executive', line: 'mem', phase: 5, roles: ['M'], size: 1.5, cluster: 'agri_water',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '强降雨临近，{dept}说「水库不能预泄」',
@@ -188,7 +188,7 @@
 
     /* --- C4 审批执行（people：隐患举报窗口）--- */
     {
-      id: 'mem.C4.h', line: 'mem', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'mem.C4.h', affair: 'service', line: 'mem', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}举报楼下的燃气「拧不上阀」，{days}了没人上门',
@@ -204,7 +204,7 @@
 
     /* --- D5 处置（people：加油站选址投诉）--- */
     {
-      id: 'mem.D5.l', line: 'mem', phase: 5, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'mem.D5.l', affair: 'service', line: 'mem', phase: 5, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'people', urgency: 0, priority: 1, decay: 2, scope: 'external',
       flags: { frontline: true },
       title: '加油站要建在家属区旁，{amount}户联名「安全距离不够」',
@@ -220,7 +220,7 @@
 
     /* --- M6 处置问责（people：工亡赔偿协调）--- */
     {
-      id: 'mem.M6.i', line: 'mem', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'mem.M6.i', affair: 'service', line: 'mem', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 1, decay: 2, scope: 'external',
       flags: { frontline: true },
       title: '工亡赔偿谈崩{amount}轮，{person}一家住进了厂门口',
@@ -236,7 +236,7 @@
 
     /* --- E3 跨部门协调（people：避灾安置点诉求）--- */
     {
-      id: 'mem.E3.c', line: 'mem', phase: 3, roles: ['E'], size: 1.0, cluster: 'livelihood',
+      id: 'mem.E3.c', affair: 'service', line: 'mem', phase: 3, roles: ['E'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 1, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '安置点撤了「账没结」：{amount}户的过渡安置费拖了{days}',

@@ -18,7 +18,7 @@
 
     /* --- C1 动议酝酿（科员：补贴材料初审）--- */
     {
-      id: 'agri.C1.c', line: 'agri', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
+      id: 'agri.C1.c', affair: 'clerical', line: 'agri', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '农机补贴集中申报，一家经销商代办了一大摞',
@@ -34,7 +34,7 @@
 
     /* --- C4 审批执行（科员：养殖粪污投诉）--- */
     {
-      id: 'agri.C4.b', line: 'agri', phase: 4, roles: ['C'], size: 0.5, cluster: 'agri_water',
+      id: 'agri.C4.b', affair: 'service', line: 'agri', phase: 4, roles: ['C'], size: 0.5, cluster: 'agri_water',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '养猪场粪水流进排水沟，下游几户不放心吃水',
@@ -50,7 +50,7 @@
 
     /* --- C5 要素与资金配置（科员：储备化肥出库）--- */
     {
-      id: 'agri.C5.b', line: 'agri', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
+      id: 'agri.C5.b', affair: 'clerical', line: 'agri', phase: 5, roles: ['C'], size: 0.5, cluster: 'supply',
       source: 'bureau', urgency: 1, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '储备化肥应急投放，仓库账实差了几十吨',
@@ -66,7 +66,7 @@
 
     /* --- D4 审批执行（分管副职：非粮化整改）--- */
     {
-      id: 'agri.D4.a', line: 'agri', phase: 4, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'agri.D4.a', affair: 'executive', line: 'agri', phase: 4, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'bureau', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '基本农田种上果树，限期恢复的通知发不发',
@@ -82,7 +82,7 @@
 
     /* --- D5 要素与资金配置（分管副职：保险理赔）--- */
     {
-      id: 'agri.D5.a', line: 'agri', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'agri.D5.a', affair: 'service', line: 'agri', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '灾后保险理赔定三成，农户说庄稼全泡光了',
@@ -98,7 +98,7 @@
 
     /* --- M3 决策拍板（正职：改厕验收与尾款）--- */
     {
-      id: 'agri.M3.a', line: 'agri', phase: 3, roles: ['M'], size: 1.0, cluster: 'agri_water',
+      id: 'agri.M3.a', affair: 'executive', line: 'agri', phase: 3, roles: ['M'], size: 1.0, cluster: 'agri_water',
       source: 'key', urgency: 1, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '户厕改造验收不合格，尾款拨不拨要拍板',

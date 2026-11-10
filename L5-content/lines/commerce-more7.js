@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：促消费资金台账）--- */
     {
-      id: 'commerce.C1.f', line: 'commerce', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'commerce.C1.f', affair: 'clerical', line: 'commerce', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '促消费资金台账，{amount}的补贴「发完了效果没影」',
@@ -28,7 +28,7 @@
 
     /* --- C5 要素与资金配置（own：外贸补贴拨付台账）--- */
     {
-      id: 'commerce.C5.f', line: 'commerce', phase: 5, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'commerce.C5.f', affair: 'executive', line: 'commerce', phase: 5, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '外贸补贴{amount}压着，{amount}家企业的报关单「对不上货」',
@@ -44,7 +44,7 @@
 
     /* --- D2 方案与部署（own：消费促进月部署）--- */
     {
-      id: 'commerce.D2.e', line: 'commerce', phase: 2, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'commerce.D2.e', affair: 'service', line: 'commerce', phase: 2, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '消费促进月方案，「满减大集」还是「真金白银」',
@@ -60,7 +60,7 @@
 
     /* --- D4 审批执行（own：外资项目落地服务）--- */
     {
-      id: 'commerce.D4.e', line: 'commerce', phase: 4, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'commerce.D4.e', affair: 'executive', line: 'commerce', phase: 4, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '外资项目落地卡在「用地指标」，{person}问「承诺还算不算」',
@@ -76,7 +76,7 @@
 
     /* --- D5 处置（own：外商投诉处置）--- */
     {
-      id: 'commerce.D5.g', line: 'commerce', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'commerce.D5.g', affair: 'service', line: 'commerce', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '外商投诉「检查太频繁」，{person}说「一个月被查{days}次」',
@@ -92,7 +92,7 @@
 
     /* --- D6 处置问责（own：展会安全责任）--- */
     {
-      id: 'commerce.D6.e', line: 'commerce', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'commerce.D6.e', affair: 'supervisory', line: 'commerce', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 2, scope: 'external',
       flags: {},
       title: '展台坍塌{amount}人受伤，主办方说「搭台的是外包」',
@@ -108,7 +108,7 @@
 
     /* --- M6 处置问责（own：专项资金绩效问责）--- */
     {
-      id: 'commerce.M6.j', line: 'commerce', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'commerce.M6.j', affair: 'executive', line: 'commerce', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '专项资金绩效评价{amount}打「低分」，科室不服要「解释空间」',
@@ -124,7 +124,7 @@
 
     /* --- E2 方案与部署（bureau：省厅外贸数据报送）--- */
     {
-      id: 'commerce.E2.c', line: 'commerce', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'commerce.E2.c', affair: 'executive', line: 'commerce', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '省厅外贸月度调度，{amount}降幅「怎么写」成了难题',
@@ -140,7 +140,7 @@
 
     /* --- E5 要素与资金配置（bureau：经开区考核迎检）--- */
     {
-      id: 'commerce.E5.f', line: 'commerce', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
+      id: 'commerce.E5.f', affair: 'executive', line: 'commerce', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 2, decay: 0, scope: 'external',
       flags: {},
       title: '经开区考核迎检，{amount}的「空置厂房」要讲个故事',
@@ -156,7 +156,7 @@
 
     /* --- M3 跨部门协调（cross：直播电商治理）--- */
     {
-      id: 'commerce.M3.h', line: 'commerce', phase: 3, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'commerce.M3.h', affair: 'executive', line: 'commerce', phase: 3, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'cross', urgency: 0, priority: 2, decay: 0, scope: 'external',
       flags: {},
       title: '直播基地要挂牌，{dept}说「先立规矩再挂牌」',
@@ -172,7 +172,7 @@
 
     /* --- M5 要素与资金配置（cross：口岸物流衔接）--- */
     {
-      id: 'commerce.M5.g', line: 'commerce', phase: 5, roles: ['M'], size: 1.5, cluster: 'transport',
+      id: 'commerce.M5.g', affair: 'executive', line: 'commerce', phase: 5, roles: ['M'], size: 1.5, cluster: 'transport',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '出口企业「压港」{days}，{dept}说「运力调度不归我们」',
@@ -188,7 +188,7 @@
 
     /* --- C4 审批执行（people：企业咨询窗口）--- */
     {
-      id: 'commerce.C4.h', line: 'commerce', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'commerce.C4.h', affair: 'service', line: 'commerce', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}办进出口资质，「跑{days}趟、听{amount}种说法」',
@@ -204,7 +204,7 @@
 
     /* --- D5 处置（people：菜市场改造投诉）--- */
     {
-      id: 'commerce.D5.h', line: 'commerce', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'commerce.D5.h', affair: 'supervisory', line: 'commerce', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '菜市场「智慧化改造」后，{amount}户老摊主要被清退',
@@ -220,7 +220,7 @@
 
     /* --- M6 处置问责（people：消费券套现追责）--- */
     {
-      id: 'commerce.M6.k', line: 'commerce', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'commerce.M6.k', affair: 'service', line: 'commerce', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '消费券被「虚列交易」套走{amount}，实名举报到了纪委',
@@ -236,7 +236,7 @@
 
     /* --- E3 跨部门协调（people：老字号街区诉求）--- */
     {
-      id: 'commerce.E3.d', line: 'commerce', phase: 3, roles: ['E'], size: 1.0, cluster: 'culture',
+      id: 'commerce.E3.d', affair: 'service', line: 'commerce', phase: 3, roles: ['E'], size: 1.0, cluster: 'culture',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '老字号街区改造调研，{amount}户商户「要活路不要展馆」',

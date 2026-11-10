@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：预防接种台账）--- */
     {
-      id: 'health.C1.f', line: 'health', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'health.C1.f', affair: 'supervisory', line: 'health', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '预防接种台账，{amount}支疫苗「冷链断记{days}」',
@@ -28,7 +28,7 @@
 
     /* --- C4 审批执行（own：诊所备案校验）--- */
     {
-      id: 'health.C4.i', line: 'health', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'health.C4.i', affair: 'service', line: 'health', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '诊所备案校验，{amount}家「执业医师」查无此人',
@@ -44,7 +44,7 @@
 
     /* --- C5 要素与资金配置（own：基本公卫经费台账）--- */
     {
-      id: 'health.C5.g', line: 'health', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'health.C5.g', affair: 'supervisory', line: 'health', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '基本公卫经费台账，{amount}的「服务量」是纸上的',
@@ -60,7 +60,7 @@
 
     /* --- D2 方案与部署（own：医共体建设部署）--- */
     {
-      id: 'health.D2.e', line: 'health', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'health.D2.e', affair: 'clerical', line: 'health', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '医共体方案，「人财物统」还是「挂牌子凑数」',
@@ -76,7 +76,7 @@
 
     /* --- D4 审批执行（own：大型设备配置审批）--- */
     {
-      id: 'health.D4.f', line: 'health', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'health.D4.f', affair: 'executive', line: 'health', phase: 4, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '大型设备配置审批，{amount}的设备「两家医院都要」',
@@ -92,7 +92,7 @@
 
     /* --- D5 处置（own：医疗广告违规查处）--- */
     {
-      id: 'health.D5.l', line: 'health', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'health.D5.l', affair: 'service', line: 'health', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '「包治百病」的电台广告，{person}们已经交了{amount}',
@@ -108,7 +108,7 @@
 
     /* --- D6 处置问责（own：村医待遇处置）--- */
     {
-      id: 'health.D6.f', line: 'health', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'health.D6.f', affair: 'supervisory', line: 'health', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '村医{amount}人集体辞职信，「公卫补贴去了哪」',
@@ -124,7 +124,7 @@
 
     /* --- M6 处置问责（own：医疗事故行政处理）--- */
     {
-      id: 'health.M6.m', line: 'health', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'health.M6.m', affair: 'service', line: 'health', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'own', urgency: 2, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '手术器械清点差错事故，「复盘会」要开成什么样',
@@ -140,7 +140,7 @@
 
     /* --- M5 要素与资金配置（own：县医院设备采购）--- */
     {
-      id: 'health.M5.h', line: 'health', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'health.M5.h', affair: 'executive', line: 'health', phase: 5, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '县医院设备采购{amount}，「进口顶配」还是「国产够用」',
@@ -156,7 +156,7 @@
 
     /* --- E2 方案与部署（bureau：省厅公卫数据报送）--- */
     {
-      id: 'health.E2.c', line: 'health', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'health.E2.c', affair: 'executive', line: 'health', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 1, priority: 2, decay: 0, scope: 'external',
       flags: {},
       title: '省厅公卫数据报送，{amount}的接种率「与出生数对不上」',
@@ -172,7 +172,7 @@
 
     /* --- E5 要素与资金配置（bureau：公卫体系建设项目）--- */
     {
-      id: 'health.E5.g', line: 'health', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'health.E5.g', affair: 'executive', line: 'health', phase: 5, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '公卫体系建设项目{amount}，「检测大楼」还是「检测能力」',
@@ -188,7 +188,7 @@
 
     /* --- M3 跨部门协调（cross：校园传染病联防）--- */
     {
-      id: 'health.M3.i', line: 'health', phase: 3, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'health.M3.i', affair: 'service', line: 'health', phase: 3, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'cross', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '{place}学校{amount}人发热停课，「谁来宣布」卡住了',
@@ -204,7 +204,7 @@
 
     /* --- M5 要素与资金配置（cross：医闹处置衔接）--- */
     {
-      id: 'health.M5.i', line: 'health', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'health.M5.i', affair: 'executive', line: 'health', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '灵堂设在门诊大厅，{dept}说「医疗纠纷不归我们管」',
@@ -220,7 +220,7 @@
 
     /* --- P3 跨部门协调（cross：突发公卫事件会商）--- */
     {
-      id: 'health.P3.b', line: 'health', phase: 3, roles: ['P'], size: 2.0, cluster: 'livelihood',
+      id: 'health.P3.b', affair: 'executive', line: 'health', phase: 3, roles: ['P'], size: 2.0, cluster: 'livelihood',
       source: 'cross', urgency: 2, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '不明原因肺炎{amount}例，「上报还是再观察」',
@@ -236,7 +236,7 @@
 
     /* --- C4 审批执行（people：接种门诊投诉）--- */
     {
-      id: 'health.C4.j', line: 'health', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'health.C4.j', affair: 'service', line: 'health', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}带娃打疫苗「跑{days}趟」，约号黄牛{amount}一个',
@@ -252,7 +252,7 @@
 
     /* --- D5 处置（people：转诊难家属奔走）--- */
     {
-      id: 'health.D5.m', line: 'health', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'health.D5.m', affair: 'service', line: 'health', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}的转诊单「开了却收不了」，跑了{days}家医院',
@@ -268,7 +268,7 @@
 
     /* --- M6 处置问责（people：疫苗问题家长聚集）--- */
     {
-      id: 'health.M6.n', line: 'health', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'health.M6.n', affair: 'service', line: 'health', phase: 6, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'people', urgency: 2, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '「疫苗批次调包」传闻{days}，{amount}名家长围了接种点',
@@ -284,7 +284,7 @@
 
     /* --- E3 跨部门协调（people：群众就医诉求研判）--- */
     {
-      id: 'health.E3.e', line: 'health', phase: 3, roles: ['E'], size: 1.0, cluster: 'livelihood',
+      id: 'health.E3.e', affair: 'service', line: 'health', phase: 3, roles: ['E'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '就医诉求研判：{amount}条「检查结果互不认」排第一',

@@ -15,7 +15,7 @@
 
     /* --- C1 动议酝酿（科员：冬春救助名单核对）--- */
     {
-      id: 'mem.C1.e', line: 'mem', phase: 1, roles: ['C'], size: 0.5,
+      id: 'mem.C1.e', affair: 'executive', line: 'mem', phase: 1, roles: ['C'], size: 0.5,
       cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
@@ -32,7 +32,7 @@
 
     /* --- C5 要素配置（科员：避难场所物资清点）--- */
     {
-      id: 'mem.C5.f', line: 'mem', phase: 5, roles: ['C'], size: 0.5,
+      id: 'mem.C5.f', affair: 'clerical', line: 'mem', phase: 5, roles: ['C'], size: 0.5,
       cluster: 'urban',
       source: 'bureau', urgency: 0, priority: 0, decay: 2, scope: 'internal',
       flags: {},
@@ -49,7 +49,7 @@
 
     /* --- C7 结果回写（科员：灾损数字把关）--- */
     {
-      id: 'mem.C7.g', line: 'mem', phase: 7, roles: ['C'], size: 0.5,
+      id: 'mem.C7.g', affair: 'executive', line: 'mem', phase: 7, roles: ['C'], size: 0.5,
       cluster: 'agri_water',
       source: 'bureau', urgency: 1, priority: 0, decay: 2, scope: 'internal',
       flags: {},
@@ -66,7 +66,7 @@
 
     /* --- D2 前置把关（分管：加油站安全距离）--- */
     {
-      id: 'mem.D2.h', line: 'mem', phase: 2, roles: ['D'], size: 1.0,
+      id: 'mem.D2.h', affair: 'service', line: 'mem', phase: 2, roles: ['D'], size: 1.0,
       cluster: 'urban',
       source: 'people', urgency: 0, priority: 2, decay: 2, scope: 'internal',
       flags: {},
@@ -83,7 +83,7 @@
 
     /* --- D5 要素把关（分管：防汛物资采购）--- */
     {
-      id: 'mem.D5.i', line: 'mem', phase: 5, roles: ['D'], size: 1.0,
+      id: 'mem.D5.i', affair: 'executive', line: 'mem', phase: 5, roles: ['D'], size: 1.0,
       cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 2, scope: 'internal',
       flags: {},
@@ -100,7 +100,7 @@
 
     /* --- E2 前置把关（常务副职：危运污染协调）--- */
     {
-      id: 'mem.E2.j', line: 'mem', phase: 2, roles: ['E'], size: 1.0,
+      id: 'mem.E2.j', affair: 'executive', line: 'mem', phase: 2, roles: ['E'], size: 1.0,
       cluster: 'agri_water',
       source: 'bureau', urgency: 0, priority: 1, decay: 2, scope: 'internal',
       flags: {},

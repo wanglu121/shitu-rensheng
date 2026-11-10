@@ -29,7 +29,7 @@
 
     /* --- C1 动议酝酿（科员：先摸线索）--- */
     {
-      id: 'hrss.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'hrss.C1.a', affair: 'supervisory', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'bureau', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '年前欠薪线索下来了，要逐条核',
@@ -45,7 +45,7 @@
 
     /* --- C4 审批执行（科员：窗口受理）--- */
     {
-      id: 'hrss.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'hrss.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '工伤认定材料不全，家属在窗口哭',
@@ -61,7 +61,7 @@
 
     /* --- C7 结果回写（科员：数据要能对账）--- */
     {
-      id: 'hrss.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'hrss.C7.a', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '就业数据报上去，增速和税务的差太多',
@@ -77,7 +77,7 @@
 
     /* --- D4 审批执行（分管：两个件都压在你这里）--- */
     {
-      id: 'hrss.D4.a', phase: 4, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'hrss.D4.a', affair: 'service', phase: 4, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '企业一边报裁员，一边申请稳岗返还',
@@ -93,7 +93,7 @@
 
     /* --- D6 监督问责（分管：现场处置）--- */
     {
-      id: 'hrss.D6.a', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'hrss.D6.a', affair: 'supervisory', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '工地门口聚了讨薪的，包工头联系不上',
@@ -109,7 +109,7 @@
 
     /* --- M3 决策拍板（正职：社保基金的账怎么过）--- */
     {
-      id: 'hrss.M3.a', phase: 3, roles: ['M'], size: 2.0, cluster: 'livelihood',
+      id: 'hrss.M3.a', affair: 'deliberative', phase: 3, roles: ['M'], size: 2.0, cluster: 'livelihood',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社保基金的账对不上，补还是压拿不定',
@@ -125,7 +125,7 @@
 
     /* --- M6 监督问责（正职：处理意见谁来签）--- */
     {
-      id: 'hrss.M6.a', phase: 6, roles: ['M'], size: 1.0, cluster: 'statistics',
+      id: 'hrss.M6.a', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.0, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '人走了还在领养老金，稽核查出一串',
@@ -141,7 +141,7 @@
 
     /* --- E5 要素与资金配置（常务：补助资金怎么分）--- */
     {
-      id: 'hrss.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'livelihood',
+      id: 'hrss.E5.a', affair: 'deliberative', phase: 5, roles: ['E'], size: 1.5, cluster: 'livelihood',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '就业补助资金分给几家培训机构，谁也不服',

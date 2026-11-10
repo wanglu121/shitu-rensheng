@@ -28,7 +28,7 @@
 
     /* --- C1 动议酝酿（科员：摸底、到期清理）--- */
     {
-      id: 'tobacco.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'tobacco.C1.a', affair: 'clerical', phase: 1, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '许可证快到期的一批零售户，得挨家摸一遍',
@@ -44,7 +44,7 @@
 
     /* --- C4 审批执行（科员：一线核查）--- */
     {
-      id: 'tobacco.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'tobacco.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '有人举报小店卖假烟，让先去转转',
@@ -60,7 +60,7 @@
 
     /* --- C7 结果回写（科员：战果与台账）--- */
     {
-      id: 'tobacco.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'tobacco.C7.a', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '打假打私月报要报，这月没像样的案子',
@@ -76,7 +76,7 @@
 
     /* --- D2 前置把关（分管副职：专项行动方案）--- */
     {
-      id: 'tobacco.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'supply',
+      id: 'tobacco.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1, cluster: 'supply',
       source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '卷烟市场整顿要出方案，重点在寄递环节',
@@ -92,7 +92,7 @@
 
     /* --- D5 监督检查（分管副职：窜货与囤货）--- */
     {
-      id: 'tobacco.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
+      id: 'tobacco.D5.a', affair: 'executive', phase: 5, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '批发户进销对不上，明显在往外地窜货',
@@ -108,7 +108,7 @@
 
     /* --- M3 决策拍板（正职：许可证布局）--- */
     {
-      id: 'tobacco.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'tobacco.M3.a', affair: 'service', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'people', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一条街零售点已排满，还有人递材料办证',
@@ -124,7 +124,7 @@
 
     /* --- M6 监督问责（正职：内部通风报信）--- */
     {
-      id: 'tobacco.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'tobacco.M6.a', affair: 'executive', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '突击检查次次扑空，有人给店里通了风',
@@ -140,7 +140,7 @@
 
     /* --- E5 要素与资金配置（常务副职：内管迎检）--- */
     {
-      id: 'tobacco.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'supply',
+      id: 'tobacco.E5.a', affair: 'executive', phase: 5, roles: ['E'], size: 1.5, cluster: 'supply',
       source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '内管检查要来，重点看紧俏烟怎么分',

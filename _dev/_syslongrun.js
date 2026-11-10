@@ -4,7 +4,7 @@
  * 检查：不抛错、文书不缺段、职名不被改写、系统口岗位能一路升到高层。 */
 var path = require('path'), fs = require('fs'); var ROOT = path.resolve(__dirname, '..');
 global.window = global;
-['index', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts',
+['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts',
   'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending', 'expense', 'asset', 'deptprofiles']
   .forEach(function (n) { require(path.join(ROOT, 'L0-config', n + '.js')); });
 require(path.join(ROOT, 'L1-model/state.js'));

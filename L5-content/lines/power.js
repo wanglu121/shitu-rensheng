@@ -31,7 +31,7 @@
 
     /* --- C1 动议酝酿（科员：负荷摸底）--- */
     {
-      id: 'power.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'supply',
+      id: 'power.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'supply',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '迎峰度夏前要摸可压负荷，报上来的不实',
@@ -47,7 +47,7 @@
 
     /* --- C4 审批执行（科员：一线投诉处置）--- */
     {
-      id: 'power.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
+      id: 'power.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'urban',
       source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '老小区三天停两回电，居民堵在营业厅',
@@ -63,7 +63,7 @@
 
     /* --- C7 结果回写（科员：可靠性指标）--- */
     {
-      id: 'power.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'supply',
+      id: 'power.C7.a', affair: 'supervisory', phase: 7, roles: ['C'], size: 0.5, cluster: 'supply',
       source: 'own', urgency: 2, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '可靠率月报要报，几起停电还没定性',
@@ -79,7 +79,7 @@
 
     /* --- D2 前置把关（分管副职：保电方案）--- */
     {
-      id: 'power.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'supply',
+      id: 'power.D2.a', affair: 'executive', phase: 2, roles: ['D'], size: 1.5, cluster: 'supply',
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '重大活动保电方案要出，几个点位没双电源',
@@ -95,7 +95,7 @@
 
     /* --- D5 监督检查（分管副职：外力破坏定责）--- */
     {
-      id: 'power.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'urban',
+      id: 'power.D5.a', affair: 'executive', phase: 5, roles: ['D'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '施工队挖断电缆，反过来怪线路埋得浅',
@@ -111,7 +111,7 @@
 
     /* --- M3 决策拍板（正职：限电序位）--- */
     {
-      id: 'power.M3.a', phase: 3, roles: ['M'], size: 2, cluster: 'office_affairs',
+      id: 'power.M3.a', affair: 'service', phase: 3, roles: ['M'], size: 2, cluster: 'office_affairs',
       source: 'key', urgency: 0, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '真要限电了，先停谁的电，会上没人开口',
@@ -127,7 +127,7 @@
 
     /* --- M6 监督问责（正职：业扩报装廉政）--- */
     {
-      id: 'power.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'power.M6.a', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '报装单子压着，说是等材料其实在等人',
@@ -143,7 +143,7 @@
 
     /* --- E5 要素与资金配置（常务副职：保供迎检）--- */
     {
-      id: 'power.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'supply',
+      id: 'power.E5.a', affair: 'executive', phase: 5, roles: ['E'], size: 1.5, cluster: 'supply',
       source: 'bureau', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级来查保供电，先看记录再看到场时间',

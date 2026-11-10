@@ -12,7 +12,7 @@
 
     /* --- C1 动议酝酿（own：技改项目台账）--- */
     {
-      id: 'miit.C1.f', line: 'miit', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'miit.C1.f', affair: 'clerical', line: 'miit', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '技改项目台账，{amount}个项目「设备到了产线没动」',
@@ -28,7 +28,7 @@
 
     /* --- C5 要素与资金配置（own：中小企业专项资金台账）--- */
     {
-      id: 'miit.C5.f', line: 'miit', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'miit.C5.f', affair: 'executive', line: 'miit', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '中小企业专项资金{amount}，「大企业」挤进了申报名单',
@@ -44,7 +44,7 @@
 
     /* --- D2 方案与部署（own：工业稳增长部署）--- */
     {
-      id: 'miit.D2.f', line: 'miit', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'miit.D2.f', affair: 'deliberative', line: 'miit', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '工业稳增长部署，「催报表」还是「解难题」',
@@ -60,7 +60,7 @@
 
     /* --- D4 审批执行（own：无线电台站审批）--- */
     {
-      id: 'miit.D4.f', line: 'miit', phase: 4, roles: ['D'], size: 1.0, cluster: 'tech',
+      id: 'miit.D4.f', affair: 'executive', line: 'miit', phase: 4, roles: ['D'], size: 1.0, cluster: 'tech',
       source: 'own', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: {},
       title: '电台站审批，{person}的「测试站」要建在飞机航线下',
@@ -76,7 +76,7 @@
 
     /* --- D5 处置（own：淘汰落后产能处置）--- */
     {
-      id: 'miit.D5.k', line: 'miit', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'miit.D5.k', affair: 'clerical', line: 'miit', phase: 5, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '落后产能装置「白天停产夜里冒烟」，{amount}万吨拆不拆',
@@ -92,7 +92,7 @@
 
     /* --- D6 处置问责（own：惠企资金骗补追责）--- */
     {
-      id: 'miit.D6.f', line: 'miit', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'miit.D6.f', affair: 'executive', line: 'miit', phase: 6, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '「纸面技改」骗补{amount}，{person}的公司连厂房都是租的',
@@ -108,7 +108,7 @@
 
     /* --- M6 处置问责（own：工业数据造假问责）--- */
     {
-      id: 'miit.M6.k', line: 'miit', phase: 6, roles: ['M'], size: 1.5, cluster: 'statistics',
+      id: 'miit.M6.k', affair: 'executive', line: 'miit', phase: 6, roles: ['M'], size: 1.5, cluster: 'statistics',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '工业产值「注水{amount}」被上级点名，经办说「是领导让加的」',
@@ -124,7 +124,7 @@
 
     /* --- E2 方案与部署（bureau：省厅工业数据报送）--- */
     {
-      id: 'miit.E2.c', line: 'miit', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'miit.E2.c', affair: 'executive', line: 'miit', phase: 2, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '省厅运行数据报送，{amount}家企业「停产了还报数」',
@@ -140,7 +140,7 @@
 
     /* --- E5 要素与资金配置（bureau：数字经济试点申报）--- */
     {
-      id: 'miit.E5.f', line: 'miit', phase: 5, roles: ['E'], size: 1.5, cluster: 'tech',
+      id: 'miit.E5.f', affair: 'executive', line: 'miit', phase: 5, roles: ['E'], size: 1.5, cluster: 'tech',
       source: 'bureau', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '数字经济试点申报，「包装{amount}个项目」还是「报一个成一个」',
@@ -156,7 +156,7 @@
 
     /* --- M3 跨部门协调（cross：基站建设协调）--- */
     {
-      id: 'miit.M3.h', line: 'miit', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'miit.M3.h', affair: 'service', line: 'miit', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '基站建设卡在「小区进场」，{dept}说「群众的事你们去做」',
@@ -172,7 +172,7 @@
 
     /* --- M5 要素与资金配置（cross：散乱污联动）--- */
     {
-      id: 'miit.M5.h', line: 'miit', phase: 5, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'miit.M5.h', affair: 'executive', line: 'miit', phase: 5, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '「散乱污」整治{amount}家，断电名单里有「纳税大户」',
@@ -188,7 +188,7 @@
 
     /* --- C4 审批执行（people：企业诉求窗口）--- */
     {
-      id: 'miit.C4.i', line: 'miit', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'miit.C4.i', affair: 'supervisory', line: 'miit', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'people', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{person}的小厂「想上规」，窗口说「等指标」',
@@ -204,7 +204,7 @@
 
     /* --- D5 处置（people：基站辐射投诉）--- */
     {
-      id: 'miit.D5.l', line: 'miit', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'miit.D5.l', affair: 'service', line: 'miit', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '{place}业主投诉基站「辐射致癌」，检测报告他们不信',
@@ -220,7 +220,7 @@
 
     /* --- M6 处置问责（people：企业搬迁员工安置）--- */
     {
-      id: 'miit.M6.l', line: 'miit', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'miit.M6.l', affair: 'supervisory', line: 'miit', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '工厂「说搬就搬」，{amount}名工人的社保断在半路',
@@ -236,7 +236,7 @@
 
     /* --- E3 跨部门协调（people：中小企业账款拖欠研判）--- */
     {
-      id: 'miit.E3.e', line: 'miit', phase: 3, roles: ['E'], size: 1.0, cluster: 'commerce_soe',
+      id: 'miit.E3.e', affair: 'service', line: 'miit', phase: 3, roles: ['E'], size: 1.0, cluster: 'commerce_soe',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
       title: '清欠研判会：{amount}的政府项目尾款「在走流程」',

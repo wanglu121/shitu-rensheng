@@ -12,7 +12,7 @@
 
     /* --- J1 检法衔接（法检：量刑建议分歧）--- */
     {
-      id: 'xsys.J1.c', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
+      id: 'xsys.J1.c', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
       line: 'xsys', source: 'cross', urgency: 0, priority: 1, decay: 1,
       flags: {},
       title: '量刑建议被「打折」，检察院的意见书与法院的判词对不上',
@@ -28,7 +28,7 @@
 
     /* --- J1 检法衔接（法检：抗诉准备调卷）--- */
     {
-      id: 'xsys.J1.d', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
+      id: 'xsys.J1.d', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
       line: 'xsys', source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: {},
       title: '抗诉准备要调一审卷宗，法院档案室「按规定七个工作日」',
@@ -44,7 +44,7 @@
 
     /* --- J2 政府应诉（民大-政府：专题询问）--- */
     {
-      id: 'xsys.J2.e', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
+      id: 'xsys.J2.e', affair: 'clerical', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: {},
       title: '民大常委会专题询问定了题，{place}部门连夜「备标准答案」',
@@ -60,7 +60,7 @@
 
     /* --- J2 政府应诉（民大-政府：议事日程冲突）--- */
     {
-      id: 'xsys.J2.f', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
+      id: 'xsys.J2.f', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 0, priority: 1, decay: 1,
       flags: {},
       title: '政府常务会与民大常委会撞期，主要领导「分身乏术」',
@@ -76,7 +76,7 @@
 
     /* --- J3 监法衔接（监察-法检：退回补充调查）--- */
     {
-      id: 'xsys.J3.c', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
+      id: 'xsys.J3.c', affair: 'clerical', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
       line: 'xsys', source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: {},
       title: '案件第三次退回补充调查，检察机关的补证清单「越来越细」',
@@ -92,7 +92,7 @@
 
     /* --- J3 监法衔接（监察-法检：判决后线索回溯）--- */
     {
-      id: 'xsys.J3.d', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
+      id: 'xsys.J3.d', affair: 'supervisory', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
       line: 'xsys', source: 'cross', urgency: 0, priority: 1, decay: 1,
       flags: {},
       title: '判决书里的「行贿人未被追诉」，判决生效后线索回来了',
@@ -108,7 +108,7 @@
 
     /* --- X1 法规审议（民大-政府：草案送审）--- */
     {
-      id: 'xsys.X1.e', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
+      id: 'xsys.X1.e', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 0, priority: 2, decay: 1,
       flags: {},
       title: '政府起草的{subject}管理办法送民大审议，「罚则」写粗了',
@@ -124,7 +124,7 @@
 
     /* --- X1 法规审议（民大-政府：报告修改）--- */
     {
-      id: 'xsys.X1.f', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
+      id: 'xsys.X1.f', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: {},
       title: '民大审议意见「干货不少」，政府承办部门挑软的改',
@@ -140,7 +140,7 @@
 
     /* --- P1 党委-法检（政法委定调边界）--- */
     {
-      id: 'xsys.P1.d', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
+      id: 'xsys.P1.d', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 1, priority: 2, decay: 1,
       flags: {},
       title: '政法专题会要「统一口径」，{place}案件还没判',
@@ -156,7 +156,7 @@
 
     /* --- P1 党委-监察（线索双向移交）--- */
     {
-      id: 'xsys.P1.e', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
+      id: 'xsys.P1.e', affair: 'supervisory', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: {},
       title: '党委督查室发现干部问题线索，{amount}条是「顺手转来」的',
@@ -172,7 +172,7 @@
 
     /* --- C1 监察-基层（村级联络员直报）--- */
     {
-      id: 'xsys.C1.d', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'xsys.C1.d', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 1, priority: 0, decay: 2,
       flags: {},
       title: '村级监察联络员直报了{amount}条线索，乡镇「不满」越级',
@@ -188,7 +188,7 @@
 
     /* --- J2 司法建议（法检-政府：落实反馈）--- */
     {
-      id: 'xsys.J2.g', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
+      id: 'xsys.J2.g', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 1, priority: 1, decay: 2,
       flags: {},
       title: '法院司法建议书发到{dept}，{days}了回复还是「高度重视」',
@@ -204,7 +204,7 @@
 
     /* --- D1 委员会-民大（人事安排选举衔接）--- */
     {
-      id: 'xsys.D1.a', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
+      id: 'xsys.D1.a', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 1, priority: 2, decay: 1,
       flags: {},
       title: '委员会推荐的人选在民大选举「差了两票」，两边都在等口径',
@@ -220,7 +220,7 @@
 
     /* --- D2 委员会-民大（重大决策法定程序衔接）--- */
     {
-      id: 'xsys.D2.a', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
+      id: 'xsys.D2.a', affair: 'deliberative', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 0, priority: 2, decay: 1,
       flags: {},
       title: '委员会定调的重大决策要「过民大」，政府办的汇报稿「避重就轻」',

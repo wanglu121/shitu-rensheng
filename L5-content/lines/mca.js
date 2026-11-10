@@ -29,7 +29,7 @@
 
     /* --- C1 动议酝酿（科员：先摸底，再回话）--- */
     {
-      id: 'mca.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'mca.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '低保名单要复核，上面要一份入户记录',
@@ -45,7 +45,7 @@
 
     /* --- C4 审批执行（科员：窗口具体办结）--- */
     {
-      id: 'mca.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'mca.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '来补办结婚证的老两口，材料缺一份',
@@ -61,7 +61,7 @@
 
     /* --- C7 结果回写（科员：数字要能对上）--- */
     {
-      id: 'mca.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'mca.C7.a', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '低保边缘户和救助件数对不上，报表要报',
@@ -77,7 +77,7 @@
 
     /* --- D4 审批执行（分管：准入与条件）--- */
     {
-      id: 'mca.D4.a', phase: 4, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'mca.D4.a', affair: 'service', phase: 4, roles: ['D'], size: 1.0, cluster: 'urban',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '养老机构的备案材料压着，床位已经住满了',
@@ -93,7 +93,7 @@
 
     /* --- D6 监督问责（分管：群众举报）--- */
     {
-      id: 'mca.D6.a', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'mca.D6.a', affair: 'service', phase: 6, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '有人举报低保户家里买了车，村里都知道了',
@@ -109,7 +109,7 @@
 
     /* --- M3 决策拍板（正职：定方向、不替街道定人）--- */
     {
-      id: 'mca.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'mca.M3.a', affair: 'service', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'key', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社区换届的候选人名单，两个街道报的不一样',
@@ -125,7 +125,7 @@
 
     /* --- M5 要素与资金配置（正职：款物怎么分）--- */
     {
-      id: 'mca.M5.a', phase: 5, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      id: 'mca.M5.a', affair: 'deliberative', phase: 5, roles: ['M'], size: 1.5, cluster: 'livelihood',
       source: 'key', urgency: 0, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '一笔捐赠款物怎么分，几家都打了招呼',
@@ -141,7 +141,7 @@
 
     /* --- E5 要素与资金配置（常务：跨部门兜底）--- */
     {
-      id: 'mca.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'livelihood',
+      id: 'mca.E5.a', affair: 'executive', phase: 5, roles: ['E'], size: 1.5, cluster: 'livelihood',
       source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '救助站要腾地方，几个部门都不愿接',

@@ -29,7 +29,7 @@
 
     /* --- C1 动议酝酿（科员：名单要重新摸一遍）--- */
     {
-      id: 'united.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'united.C1.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社会各界代表人士名单，得重新摸一遍',
@@ -45,7 +45,7 @@
 
     /* --- C4 审批执行（科员：企业找上门的第一道口）--- */
     {
-      id: 'united.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'united.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '企业家找上门，说检查来得太勤',
@@ -61,7 +61,7 @@
 
     /* --- C5 要素与资金配置（科员：项目材料在手上转）--- */
     {
-      id: 'united.C5.a', phase: 5, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
+      id: 'united.C5.a', affair: 'clerical', phase: 5, roles: ['C'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '侨资项目材料，转一圈多几条意见',
@@ -77,7 +77,7 @@
 
     /* --- D2 前置把关（分管副职：座谈会议题怎么定）--- */
     {
-      id: 'united.D2.a', phase: 2, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
+      id: 'united.D2.a', affair: 'service', phase: 2, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '民企座谈会前摸底，问题还是那几条',
@@ -93,7 +93,7 @@
 
     /* --- D6 监督问责（分管副职：宗教场所那根红线）--- */
     {
-      id: 'united.D6.a', phase: 6, roles: ['D'], size: 1.5, cluster: 'culture',
+      id: 'united.D6.a', affair: 'executive', phase: 6, roles: ['D'], size: 1.5, cluster: 'culture',
       source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '宗教场所活动超范围，有人反映上来',
@@ -109,7 +109,7 @@
 
     /* --- M3 决策拍板（正职：界别之间的名额平衡）--- */
     {
-      id: 'united.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'united.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社会各界人士安排名额，几个界别都不满意',
@@ -125,7 +125,7 @@
 
     /* --- M5 要素与资金配置（正职：纾困资金给谁）--- */
     {
-      id: 'united.M5.a', phase: 5, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
+      id: 'united.M5.a', affair: 'service', phase: 5, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '纾困资金给谁，几家商会都递名单',
@@ -141,7 +141,7 @@
 
     /* --- E5 要素与资金配置（常务副职：外事接待的规格与人情）--- */
     {
-      id: 'united.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'culture',
+      id: 'united.E5.a', affair: 'service', phase: 5, roles: ['E'], size: 1.5, cluster: 'culture',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '海外侨团来访，接待规格定不下来',

@@ -14,7 +14,7 @@
 
     /* --- 干部任用链 · 部门先行研究（组织部考察）--- */
     {
-      id: 'lk.cmn1', line: 'link', phase: 1, roles: ['C'], size: 1.0, cluster: 'office_affairs',
+      id: 'lk.cmn1', affair: 'executive', line: 'link', phase: 1, roles: ['C'], size: 1.0, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '干部考察材料，写还是不写那笔账',
@@ -36,7 +36,7 @@
 
     /* --- 干部任用链 · 会议表决（常委）--- */
     {
-      id: 'lk.cmn2', line: 'link', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'lk.cmn2', affair: 'executive', line: 'link', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '酝酿名单上那个有争议的人',
@@ -58,7 +58,7 @@
 
     /* --- 政法协调链 · 部门先行研究（政法委协调督办）--- */
     {
-      id: 'lk.cmn3', line: 'link', phase: 2, roles: ['D'], size: 1.5, cluster: 'justice',
+      id: 'lk.cmn3', affair: 'executive', line: 'link', phase: 2, roles: ['D'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 1, decay: 2,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '跨县涉黑案的协调会，定调还是定程序',
@@ -80,7 +80,7 @@
 
     /* --- 重大事项决定监督链 · 依法办理（政府正职报告）--- */
     {
-      id: 'lk.cmn4', line: 'link', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'lk.cmn4', affair: 'executive', line: 'link', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '园区方案是先报民大还是先开工',

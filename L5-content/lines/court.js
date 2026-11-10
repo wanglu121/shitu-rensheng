@@ -27,7 +27,7 @@
 
     /* --- C1 动议酝酿（科员：立案窗口）--- */
     {
-      id: 'court.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'court.C1.a', affair: 'supervisory', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '窗口来了个当事人，材料不全却要当场立案',
@@ -43,7 +43,7 @@
 
     /* --- C4 审批执行（科员：审限临近）--- */
     {
-      id: 'court.C4.a', phase: 4, roles: ['C'], size: 1, cluster: 'justice',
+      id: 'court.C4.a', affair: 'executive', phase: 4, roles: ['C'], size: 1, cluster: 'justice',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '审限只剩几天，鉴定报告卡在机构那边',
@@ -59,7 +59,7 @@
 
     /* --- C7 总结评估（科员：文书上网）--- */
     {
-      id: 'court.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'court.C7.a', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '判决书要上网，当事人要求把姓名隐掉',
@@ -75,7 +75,7 @@
 
     /* --- D1 动议酝酿（分管副职：执行攻坚）--- */
     {
-      id: 'court.D1.a', phase: 1, roles: ['D'], size: 1, cluster: 'justice',
+      id: 'court.D1.a', affair: 'clerical', phase: 1, roles: ['D'], size: 1, cluster: 'justice',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '执行积案压了一堆，方案要报上去',
@@ -91,7 +91,7 @@
 
     /* --- D5 监督检查（分管副职：涉诉信访）--- */
     {
-      id: 'court.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'justice',
+      id: 'court.D5.a', affair: 'service', phase: 5, roles: ['D'], size: 1.5, cluster: 'justice',
       source: 'people', urgency: 0, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '一位当事人反复来访，说要见院长',
@@ -107,7 +107,7 @@
 
     /* --- M3 协调会商（正职：与行政机关联席）--- */
     {
-      id: 'court.M3.a', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'court.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '行政机关希望法院提前介入，把纠纷「指导」掉',
@@ -123,7 +123,7 @@
 
     /* --- M6 处置问责（正职：批示干预个案）--- */
     {
-      id: 'court.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'court.M6.a', affair: 'executive', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '一份批示转到桌上，要求某案「妥善处理」',
@@ -139,7 +139,7 @@
 
     /* --- P3 协调会商（正职：专业法官会议）--- */
     {
-      id: 'court.P3.a', phase: 3, roles: ['P'], size: 2, cluster: 'statistics',
+      id: 'court.P3.a', affair: 'deliberative', phase: 3, roles: ['P'], size: 2, cluster: 'statistics',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '专业法官会议上，两种意见票数差不多',

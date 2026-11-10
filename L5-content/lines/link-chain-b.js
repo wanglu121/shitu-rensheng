@@ -34,7 +34,7 @@
 
     /* ================= 政府投资立项与预算衔接链（B 包 4 环） ================= */
     {
-      id: 'lk.inv1', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'urban',
+      id: 'lk.inv1', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '地基都挖开了，备案才报到你手上',
@@ -54,7 +54,7 @@
       }
     },
     {
-      id: 'lk.inv2', phase: 2, roles: ['D'], size: 1.5, cluster: 'office_affairs',
+      id: 'lk.inv2', affair: 'executive', phase: 2, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '概算超了{money}，追加的条子送到案头',
@@ -74,7 +74,7 @@
       }
     },
     {
-      id: 'lk.inv3', phase: 3, roles: ['E'], size: 1.5, cluster: 'office_affairs',
+      id: 'lk.inv3', affair: 'executive', phase: 3, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '过了{days}天，桩子就下不去了',
@@ -99,7 +99,7 @@
        * S≥1.5 只挂科员 与 lk.* id 格式两处报错属校验器口径问题，
        * 需 template.js 侧对 link 线放行（check 已有 opt.allowBigForClerk 钩子），
        * 已报 lead 处理。 */
-      id: 'lk.inv4', phase: 7, roles: ['C'], size: 1.5, cluster: 'office_affairs',
+      id: 'lk.inv4', affair: 'executive', phase: 7, roles: ['C'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '审查意见初稿，先别替你开口',
@@ -121,7 +121,7 @@
 
     /* ================= 生态环境公益诉讼链（B 包 4 环） ================= */
     {
-      id: 'lk.pil1', phase: 1, roles: ['C'], size: 1.0, cluster: 'justice',
+      id: 'lk.pil1', affair: 'executive', phase: 1, roles: ['C'], size: 1.0, cluster: 'justice',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '立案数还差一件，线索正好有一条',
@@ -141,7 +141,7 @@
       }
     },
     {
-      id: 'lk.pil2', phase: 4, roles: ['D'], size: 1.5, cluster: 'agri_water',
+      id: 'lk.pil2', affair: 'executive', phase: 4, roles: ['D'], size: 1.5, cluster: 'agri_water',
       source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '督促履职文书到期，垃圾还在田埂上',
@@ -161,7 +161,7 @@
       }
     },
     {
-      id: 'lk.pil3', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
+      id: 'lk.pil3', affair: 'executive', phase: 7, roles: ['E'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '督促半年无果，今天上检委会',
@@ -181,7 +181,7 @@
       }
     },
     {
-      id: 'lk.pil4', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'lk.pil4', affair: 'executive', phase: 6, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '判是判了，草还没补种',
@@ -203,7 +203,7 @@
 
     /* ============ 职务犯罪「后半篇文章」链（B 包 4 环） ============ */
     {
-      id: 'lk.jsd1', phase: 2, roles: ['D'], size: 2.0, cluster: 'justice',
+      id: 'lk.jsd1', affair: 'executive', phase: 2, roles: ['D'], size: 2.0, cluster: 'justice',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '留置批不批，两句话都在耳边',
@@ -223,7 +223,7 @@
       }
     },
     {
-      id: 'lk.jsd2', phase: 5, roles: ['E'], size: 1.5, cluster: 'justice',
+      id: 'lk.jsd2', affair: 'executive', phase: 5, roles: ['E'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '第三笔凭证对不上，起诉的工期在倒数',
@@ -243,7 +243,7 @@
       }
     },
     {
-      id: 'lk.jsd3', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'lk.jsd3', affair: 'executive', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '高赞评论说：必须重判',
@@ -263,7 +263,7 @@
       }
     },
     {
-      id: 'lk.jsd4', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
+      id: 'lk.jsd4', affair: 'executive', phase: 6, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '监察建议转发完，就算整改了？',

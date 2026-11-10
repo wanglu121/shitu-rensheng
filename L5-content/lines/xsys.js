@@ -23,7 +23,7 @@
 
     /* ============ 委员会 ↔ 政府 ============ */
     {
-      id: 'xsys.C1.a', phase: 1, roles: ['C', 'D'], size: 1, cluster: 'office_affairs',
+      id: 'xsys.C1.a', affair: 'supervisory', phase: 1, roles: ['C', 'D'], size: 1, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会办公室转来{days}件督办单，件件要政府口答复',
@@ -37,7 +37,7 @@
       ]
     },
     {
-      id: 'xsys.C1.b', phase: 2, roles: ['D'], size: 1.5, cluster: 'office_affairs',
+      id: 'xsys.C1.b', affair: 'executive', phase: 2, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会要抽调政府口的骨干进专班，点名要你们的人',
@@ -51,7 +51,7 @@
       ]
     },
     {
-      id: 'xsys.C1.c', phase: 4, roles: ['C'], size: 1, cluster: 'livelihood',
+      id: 'xsys.C1.c', affair: 'clerical', phase: 4, roles: ['C'], size: 1, cluster: 'livelihood',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会全会要听政府口专项汇报，材料还没对齐',
@@ -67,7 +67,7 @@
 
     /* ============ 民众代表大会 ↔ 政府 ============ */
     {
-      id: 'xsys.P1.a', phase: 1, roles: ['C', 'D'], size: 1, cluster: 'livelihood',
+      id: 'xsys.P1.a', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1, cluster: 'livelihood',
       source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '民大主席团转来代表建议{days}件，办结时限卡在两个月',
@@ -81,7 +81,7 @@
       ]
     },
     {
-      id: 'xsys.P1.b', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
+      id: 'xsys.P1.b', affair: 'deliberative', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'cross', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '民大常委会要审议政府专项报告，初稿被退回两次',
@@ -95,7 +95,7 @@
       ]
     },
     {
-      id: 'xsys.P1.c', phase: 5, roles: ['M'], size: 1, cluster: 'office_affairs',
+      id: 'xsys.P1.c', affair: 'executive', phase: 5, roles: ['M'], size: 1, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '代表视察点定了你们的项目，现场还有一处没完工',
@@ -111,7 +111,7 @@
 
     /* ============ 民大 ↔ 法检监 ============ */
     {
-      id: 'xsys.J1.a', phase: 2, roles: ['D'], size: 1, cluster: 'justice',
+      id: 'xsys.J1.a', affair: 'deliberative', phase: 2, roles: ['D'], size: 1, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '民大常委会要专题询问执行工作，数据要提前对',
@@ -125,7 +125,7 @@
       ]
     },
     {
-      id: 'xsys.J1.b', phase: 4, roles: ['D'], size: 0.5, cluster: 'justice',
+      id: 'xsys.J1.b', affair: 'executive', phase: 4, roles: ['D'], size: 0.5, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '代表旁听庭审后的意见函转到了院里',
@@ -141,7 +141,7 @@
 
     /* ============ 政府 ↔ 法检监 ============ */
     {
-      id: 'xsys.J2.a', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'justice',
+      id: 'xsys.J2.a', affair: 'clerical', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '政府项目被诉，应诉材料散在各科室',
@@ -155,7 +155,7 @@
       ]
     },
     {
-      id: 'xsys.J2.b', phase: 3, roles: ['M'], size: 1, cluster: 'justice',
+      id: 'xsys.J2.b', affair: 'supervisory', phase: 3, roles: ['M'], size: 1, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '司法建议书又来了，去年那份还没整改完',
@@ -169,7 +169,7 @@
       ]
     },
     {
-      id: 'xsys.J2.c', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
+      id: 'xsys.J2.c', affair: 'executive', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '破产处置府院联动会，政府的口子和法院的程序对不上',
@@ -183,7 +183,7 @@
       ]
     },
     {
-      id: 'xsys.J2.d', phase: 6, roles: ['D'], size: 0.5, cluster: 'justice',
+      id: 'xsys.J2.d', affair: 'executive', phase: 6, roles: ['D'], size: 0.5, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '监察院发来监察建议书，点名一个审批环节',
@@ -199,7 +199,7 @@
 
     /* ============ 委员会 ↔ 法检监 ============ */
     {
-      id: 'xsys.J3.a', phase: 3, roles: ['M'], size: 1, cluster: 'justice',
+      id: 'xsys.J3.a', affair: 'deliberative', phase: 3, roles: ['M'], size: 1, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会政法口的协调会，议题是程序衔接不是案子本身',
@@ -213,7 +213,7 @@
       ]
     },
     {
-      id: 'xsys.J3.b', phase: 4, roles: ['D'], size: 1, cluster: 'justice',
+      id: 'xsys.J3.b', affair: 'clerical', phase: 4, roles: ['D'], size: 1, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会要政法系统数据台账，月底前建好',
@@ -229,7 +229,7 @@
 
     /* ============ 跨系统民生类（多点联动）============ */
     {
-      id: 'xsys.X1.a', phase: 3, roles: ['M'], size: 1, cluster: 'livelihood',
+      id: 'xsys.X1.a', affair: 'executive', phase: 3, roles: ['M'], size: 1, cluster: 'livelihood',
       source: 'cross', urgency: 1, priority: 2, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一件欠薪案牵出三方，政府、法院、委员会都要材料',
@@ -243,7 +243,7 @@
       ]
     },
     {
-      id: 'xsys.X1.b', phase: 5, roles: ['D', 'M'], size: 1.5, cluster: 'urban',
+      id: 'xsys.X1.b', affair: 'executive', phase: 5, roles: ['D', 'M'], size: 1.5, cluster: 'urban',
       source: 'cross', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '重点项目的听证会，人大、政府、监察院都派了人',
@@ -257,7 +257,7 @@
       ]
     },
     {
-      id: 'xsys.X1.c', phase: 6, roles: ['M'], size: 1, cluster: 'office_affairs',
+      id: 'xsys.X1.c', affair: 'executive', phase: 6, roles: ['M'], size: 1, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '四系统联席的年度考核指标要会签，谁牵头定不下来',
@@ -271,7 +271,7 @@
       ]
     },
     {
-      id: 'xsys.X1.d', phase: 7, roles: ['C'], size: 1, cluster: 'justice',
+      id: 'xsys.X1.d', affair: 'executive', phase: 7, roles: ['C'], size: 1, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年终四系统工作对账，你们有{days}项进度对不上',

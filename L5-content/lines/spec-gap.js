@@ -31,7 +31,7 @@
 
     /* ---- 条2 发改：产能过剩预警与产业调整 ---- */
     {
-      id: 'dev.C5.g', line: 'dev', phase: 5, roles: ['C', 'D'], size: 1.0, cluster: 'tech',
+      id: 'dev.C5.g', affair: 'executive', line: 'dev', phase: 5, roles: ['C', 'D'], size: 1.0, cluster: 'tech',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '两家水泥厂产能利用率不到一半，压减名单要报',
@@ -47,7 +47,7 @@
 
     /* ---- 条4 公安：重大活动安保 ---- */
     {
-      id: 'pub.C1.f', line: 'pub', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
+      id: 'pub.C1.f', affair: 'clerical', line: 'pub', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '大型活动安保方案要定，警力只有一半',
@@ -63,7 +63,7 @@
 
     /* ---- 条5 民政：社会组织违规整治 ---- */
     {
-      id: 'mca.C5.a', line: 'mca', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
+      id: 'mca.C5.a', affair: 'supervisory', line: 'mca', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一家社会组织三年没年检，还在收会费',
@@ -79,7 +79,7 @@
 
     /* ---- 条15 市场监管：群体性食品药品安全事件 ---- */
     {
-      id: 'samr.C4.e', line: 'samr', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'supply',
+      id: 'samr.C4.e', affair: 'service', line: 'samr', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'supply',
       source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '十几个人在卫生院输液，说是吃了同一家的卤味',
@@ -95,7 +95,7 @@
 
     /* ---- 条15 市场监管：虚假宣传与传销整治 ---- */
     {
-      id: 'samr.C5.b', line: 'samr', phase: 5, roles: ['C', 'D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'samr.C5.b', affair: 'supervisory', line: 'samr', phase: 5, roles: ['C', 'D'], size: 1.0, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一家店天天给老人讲课，说保健品能治病',
@@ -111,7 +111,7 @@
 
     /* ---- 条16 人社：招录与人事考试事故 ---- */
     {
-      id: 'hrss.C4.e', line: 'hrss', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
+      id: 'hrss.C4.e', affair: 'executive', line: 'hrss', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '考试开考了，一个考场少了一份试卷袋',
@@ -127,7 +127,7 @@
 
     /* ---- 条18 交通：道路客运安全责任事故整改与追责 ---- */
     {
-      id: 'transport.C4.b', line: 'transport', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'transport',
+      id: 'transport.C4.b', affair: 'supervisory', line: 'transport', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'transport',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '客车翻下路基，两人重伤',
@@ -143,7 +143,7 @@
 
     /* ---- 条18 交通：「四好农村路」建设与配套资金 ---- */
     {
-      id: 'transport.C1.b', line: 'transport', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'transport',
+      id: 'transport.C1.b', affair: 'clerical', line: 'transport', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'transport',
       source: 'bureau', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '农村路修到一半停了，配套资金没到位',
@@ -159,7 +159,7 @@
 
     /* ---- 条20 农业农村：「三夏」「三秋」抢收抢种 ---- */
     {
-      id: 'agri.C1.b', line: 'agri', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'agri_water',
+      id: 'agri.C1.b', affair: 'executive', line: 'agri', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '麦子熟了，预报说三天后有连阴雨',
@@ -175,7 +175,7 @@
 
     /* ---- 条21 金融监管：上市公司股票质押流动性风险协调 ---- */
     {
-      id: 'fsr.D3.a', line: 'fsr', phase: 5, roles: ['D', 'M'], size: 2.0, cluster: 'commerce_soe',
+      id: 'fsr.D3.a', affair: 'supervisory', line: 'fsr', phase: 5, roles: ['D', 'M'], size: 2.0, cluster: 'commerce_soe',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '本地一家上市公司大股东质押快平仓了',
@@ -191,7 +191,7 @@
 
     /* ---- 条21 金融监管：涉众金融参与者接谈与维稳衔接 ---- */
     {
-      id: 'fsr.C4.e', line: 'fsr', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'commerce_soe',
+      id: 'fsr.C4.e', affair: 'service', line: 'fsr', phase: 4, roles: ['C', 'D'], size: 1.5, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '几十个投资人来要钱，说公司跑路了',
@@ -207,7 +207,7 @@
 
     /* ---- 条23 司法：公共法律服务体系建设 ---- */
     {
-      id: 'justice.C1.b', line: 'justice', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
+      id: 'justice.C1.b', affair: 'service', line: 'justice', phase: 1, roles: ['C'], size: 0.5, cluster: 'justice',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '乡镇公共法律服务站建了，没人进门',
@@ -223,7 +223,7 @@
 
     /* ---- 条25 组织部：干部任用与调配 ---- */
     {
-      id: 'org.C3.a', line: 'org', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
+      id: 'org.C3.a', affair: 'executive', line: 'org', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '三个岗位要配人，两份推荐名单对不上',
@@ -239,7 +239,7 @@
 
     /* ---- 条25 组织部：换届前干部考察（科员可跑腿的一格） ---- */
     {
-      id: 'org.C5.b', line: 'org', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'org.C5.b', affair: 'clerical', line: 'org', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '换届前要一份考察材料，只够跑三个乡镇',
@@ -255,7 +255,7 @@
 
     /* ---- 条31 网信：网上舆情巡查与转办闭环 ---- */
     {
-      id: 'cyber.C5.a', line: 'cyber', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'cyber.C5.a', affair: 'executive', line: 'cyber', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '值班到半夜，一条帖子转发数在往上跳',

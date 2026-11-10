@@ -1,0 +1,1734 @@
+{
+  "rawConflicts": [
+    {
+      "id": "gov.E3.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "主席要政府先出个意见，明天就要"
+    },
+    {
+      "id": "gov.E5.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{amount}的要素保障，三个部门各缺一环"
+    },
+    {
+      "id": "gov.E7.d",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "年终材料里，{subject}这组数不好看"
+    },
+    {
+      "id": "gov.P6.d",
+      "role": "P",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "考核报表出来了，{dept}排末位"
+    },
+    {
+      "id": "gov.E5.c",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "单位内部要添{subject}，预算内还是走专项"
+    },
+    {
+      "id": "gov.E7.c",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "年度总结要报，{subject}这块写不出亮点"
+    },
+    {
+      "id": "dev.E7.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "以工代赈的{project}，验收组明天到"
+    },
+    {
+      "id": "dev.E2.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{project}的评审意见写着「原则通过，建议补充」"
+    },
+    {
+      "id": "dev.E3.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{project}用EPC还是分开招标，两边都有理"
+    },
+    {
+      "id": "dev.E5.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "中央预算内{amount}，{days}内要分解到项目"
+    },
+    {
+      "id": "dev.E7.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "营商环境评价掉了六位，整改清单要认领"
+    },
+    {
+      "id": "dev.P2.c",
+      "role": "P",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "规划纲要把{project}写不写进去"
+    },
+    {
+      "id": "fin.E2.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "同一批{project}报了两遍，两个{dept}都不认"
+    },
+    {
+      "id": "fin.E3.c",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{place}遭了灾要动预备费，{amount}批不批"
+    },
+    {
+      "id": "pub.E2.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "重点人员管控名单，两个部门对不上"
+    },
+    {
+      "id": "pub.M5.b",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{amount}的智慧警务系统，三家都说能建"
+    },
+    {
+      "id": "edu.E5.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省里的督导组下周来，迎检材料要你牵头"
+    },
+    {
+      "id": "dept.E2.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "平级部门要本部门出人出材料，配合一项联合任务"
+    },
+    {
+      "id": "dept.C1.b",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "收文系统里堆了几十件没办，督办单下来了"
+    },
+    {
+      "id": "dept.M6.b",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "年度考核指标下来，比去年多了两项硬指标"
+    },
+    {
+      "id": "medins.M5.a",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "集采结余留用资金下来，几家医院都在递材料"
+    },
+    {
+      "id": "mee.M3.a",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "响应期间，纳税大户要求别停它的线"
+    },
+    {
+      "id": "tobacco.M6.a",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "突击检查次次扑空，有人给店里通了风"
+    },
+    {
+      "id": "power.E5.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "上级来查保供电，先看记录再看到场时间"
+    },
+    {
+      "id": "agri.M5.a",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "救灾资金要分下去，各乡镇报的受灾面积口径不一"
+    },
+    {
+      "id": "polaff.C1.a",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "一起疑难案子，几家单位都在推"
+    },
+    {
+      "id": "justice.M3.a",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "法院要人，矫正机构说管不了，会开成僵局"
+    },
+    {
+      "id": "audit.M3.a",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "线索要移送，接的部门说要先看看轻重"
+    },
+    {
+      "id": "audit.M5.a",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "会前有人打招呼：这个数能不能「再核一核」"
+    },
+    {
+      "id": "court.M6.a",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "一份批示转到桌上，要求某案「妥善处理」"
+    },
+    {
+      "id": "gov.C1.g",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "例会要不要把{subject}排进议程"
+    },
+    {
+      "id": "dev.C1.c",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "明年的项目盘子要往上报，各科室凑了十七个"
+    },
+    {
+      "id": "dev.C4.f",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "可研批复下周上会，投资估算被评审说高了"
+    },
+    {
+      "id": "dev.C5.f",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "专项债的额度只下来一半，六个项目要砍"
+    },
+    {
+      "id": "fin.C5.c",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "{amount}的专项资金怎么切，几家都来打招呼"
+    },
+    {
+      "id": "fin.C7.e",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "审计整改台账要销号，问题其实只写了个说明"
+    },
+    {
+      "id": "dept.E2.c",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "上级部署一项专项行动，明确要本部门牵头"
+    },
+    {
+      "id": "dept.E2.c",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "上级部署一项专项行动，明确要本部门牵头"
+    },
+    {
+      "id": "dept.E7.c",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "上级要一份可复制的经验材料，本部门其实没做出什么"
+    },
+    {
+      "id": "dept.E7.c",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "上级要一份可复制的经验材料，本部门其实没做出什么"
+    },
+    {
+      "id": "dept.M5.c",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "关键岗位的人要被借调走，一时没人顶"
+    },
+    {
+      "id": "housing.C1.b",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "老旧小区改造项目库要摸底，居民意见两派"
+    },
+    {
+      "id": "npc.C4.b",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "视察发现的问题要转办，承办单位回复「已整改」"
+    },
+    {
+      "id": "npc.C7.b",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "常委会会议材料要汇编，有几份还没报上来"
+    },
+    {
+      "id": "superv.C7.b",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "处分执行情况要核查，有的工资没调"
+    },
+    {
+      "id": "court.C5.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "归档期限到了，卷宗里缺一份送达回证"
+    },
+    {
+      "id": "fsr.C5.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "风险线索台账要清，一半线索只写了「已关注」"
+    },
+    {
+      "id": "housing.C5.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "竣工验收备案压了十几件，缺的都是同一份材料"
+    },
+    {
+      "id": "npc.C5.a",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "常委会会议材料少三份，明天就要开"
+    },
+    {
+      "id": "power.C5.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "抢修车的轮胎磨平了，安全员不让出车"
+    },
+    {
+      "id": "proc.C5.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "检察建议要归档，回复函只有一张纸"
+    },
+    {
+      "id": "united.C5.c",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "民族工作专项经费超了，报账时差一张发票"
+    },
+    {
+      "id": "superv.C5.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "处分决定要送达，本人拒签"
+    },
+    {
+      "id": "samr.C5.d",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "罚没仓库堆到门口，去年扣的货还没处置"
+    },
+    {
+      "id": "fsr.C5.d",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "地方金融组织台账要重填，几百家企业对不上号"
+    },
+    {
+      "id": "mee.C5.d",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "空气自动站运维合同到期，设备已超期未校准"
+    },
+    {
+      "id": "npc.C5.d",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "会前三天，电子表决器坏了两排"
+    },
+    {
+      "id": "proc.C5.d",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "涉案财物保管室要清，有几箱东西对不上号"
+    },
+    {
+      "id": "tax.C5.d",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "发票库房快堆满了，销毁要走审批还没报"
+    },
+    {
+      "id": "superv.C5.d",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "谈话室要改造，监控存储只能存七天"
+    },
+    {
+      "id": "xsys.C1.c",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "委员会全会要听政府口专项汇报，材料还没对齐"
+    },
+    {
+      "id": "xsys.J2.c",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "破产处置府院联动会，政府的口子和法院的程序对不上"
+    },
+    {
+      "id": "xsys.X1.a",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "一件欠薪案牵出三方，政府、法院、委员会都要材料"
+    },
+    {
+      "id": "xsys.X1.b",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "重点项目的听证会，人大、政府、监察院都派了人"
+    },
+    {
+      "id": "agri.M3.a",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "户厕改造验收不合格，尾款拨不拨要拍板"
+    },
+    {
+      "id": "justice.E3.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "判了缓刑的人，交付手续半年没走到司法局"
+    },
+    {
+      "id": "polaff.C1.b",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "综治中心挂牌半年，入驻的六个部门只来了两个"
+    },
+    {
+      "id": "polaff.P3.a",
+      "role": "P",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "一名干部借调三年，编制在人在外面"
+    },
+    {
+      "id": "audit.E3.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "移送出去的线索被退回，两家都说证据够不上"
+    },
+    {
+      "id": "audit.M6.b",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "纪检监察建议书发到，要审计组配合补证据"
+    },
+    {
+      "id": "miit.P3.a",
+      "role": "P",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "民航频段反复受扰，军地两家的检测窗口定不到一起"
+    },
+    {
+      "id": "mca.E5.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "两家基金会来备案募捐，一家材料齐一家来头大"
+    },
+    {
+      "id": "cyber.M3.b",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "网约车监管数据接口，交通要数据、平台说隐私、司机怕曝光"
+    },
+    {
+      "id": "justice.M3.b",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "行政复议前置于诉讼了，法院和复议办都要对方先接"
+    },
+    {
+      "id": "justice.E2.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "上级案卷评查反馈下来，{amount}处问题要{days}内整改上报"
+    },
+    {
+      "id": "natres.M5.a",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "两宗地同日开拍，保证金与财政「收支两条线」对不上账"
+    },
+    {
+      "id": "natres.E5.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "国家自然资源督察进驻，第一批调卷清单里有两个项目"
+    },
+    {
+      "id": "housing.E2.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "装修材料「两家人抽检、一个口径发布」谈不拢"
+    },
+    {
+      "id": "mee.E5.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "异地交叉执法盯上了{place}的老问题，台账「解释不通」"
+    },
+    {
+      "id": "power.E2.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "输电通道树障清理，林业说「防护林不能砍」供电说「隐患必须清」"
+    },
+    {
+      "id": "power.E5.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "上级能源保供督导组到了，{place}的「顶峰能力」对不上台账"
+    },
+    {
+      "id": "culture.M5.a",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "追缴文物移交卡壳，公安说「案子没结不能移」"
+    },
+    {
+      "id": "superv.E2.a",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "同一案发单位，监察建议与检察建议「两张皮」"
+    },
+    {
+      "id": "xsys.J2.e",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "民大常委会专题询问定了题，{place}部门连夜「备标准答案」"
+    },
+    {
+      "id": "xsys.J2.f",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "政府常务会与民大常委会撞期，主要领导「分身乏术」"
+    },
+    {
+      "id": "xsys.P1.d",
+      "role": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "政法专题会要「统一口径」，{place}案件还没判"
+    },
+    {
+      "id": "edu.E2.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省厅义务教育优质均衡督导，三组指标有两组够不上"
+    },
+    {
+      "id": "mca.E7.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "冬春救助资金{amount}趴账上，{days}内不出方案要被收回"
+    },
+    {
+      "id": "agri.E5.c",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "帮扶项目资产{amount}要确权，村里说「公家的没人认」"
+    },
+    {
+      "id": "agri.E2.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省厅粮食生产调度，播种面积{amount}亩要「口径统一」"
+    },
+    {
+      "id": "prop.M5.c",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "融媒体中心设备升级{amount}，采购方案两个版本打架"
+    },
+    {
+      "id": "prop.E2.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省委宣传部意识形态专项督导{days}后进驻，台账缺一半"
+    },
+    {
+      "id": "cyber.E5.c",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "攻防演练经费{amount}，財政问「花钱挨打图什么」"
+    },
+    {
+      "id": "samr.E2.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省局双随机数据核查{days}后到，抽查台账是「纸上随机」"
+    },
+    {
+      "id": "fsr.E2.b",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省局风险排查数据{days}内报送，{amount}家机构数据「拿不到」"
+    },
+    {
+      "id": "fsr.M3.c",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "集资案开庭前夜，{amount}名参与人约好「一起去要钱」"
+    },
+    {
+      "id": "hrss.M5.c",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "灵活就业参保衔接方案，{dept}说「系统对不上是常态」"
+    },
+    {
+      "id": "org.E2.c",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "选人用人专项检查{days}后进驻，自查已翻出{amount}处问题"
+    },
+    {
+      "id": "medins.M3.h",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "「住院即报销」广告满街贴，{dept}说「先看看再说」"
+    },
+    {
+      "id": "mem.M3.g",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "山火烧到边界，{place}说「火是我们扑灭的」林业说「该森林公安管」"
+    },
+    {
+      "id": "commerce.E2.c",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省厅外贸月度调度，{amount}降幅「怎么写」成了难题"
+    },
+    {
+      "id": "miit.E2.c",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省厅运行数据报送，{amount}家企业「停产了还报数」"
+    },
+    {
+      "id": "miit.E5.f",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "数字经济试点申报，「包装{amount}个项目」还是「报一个成一个」"
+    },
+    {
+      "id": "health.E5.g",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "公卫体系建设项目{amount}，「检测大楼」还是「检测能力」"
+    },
+    {
+      "id": "xsys.L3.a@E@gov.head",
+      "role": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{place}地块的指标和{amount}配套钱，两头都要你调"
+    },
+    {
+      "id": "xsys.L3.a@M@gov.dept",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{place}地块的出让方案要出，本机关先得把话说圆"
+    },
+    {
+      "id": "xsys.L3.a@P",
+      "role": "P",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{place}地块的事，方向性意见要出"
+    },
+    {
+      "id": "xsys.B3.a@M@gov.dept",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "本机关明年预算方案，{days}内要报上去"
+    },
+    {
+      "id": "xsys.B3.a@M@gov.head",
+      "role": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "本级预算总盘子要定，几家都盯着{amount}"
+    }
+  ],
+  "changed": [
+    {
+      "id": "gov.E3.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "主席要政府先出个意见，明天就要"
+    },
+    {
+      "id": "gov.E5.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{amount}的要素保障，三个部门各缺一环"
+    },
+    {
+      "id": "gov.E7.d",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "年终材料里，{subject}这组数不好看"
+    },
+    {
+      "id": "gov.P6.d",
+      "roles": "P",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "考核报表出来了，{dept}排末位"
+    },
+    {
+      "id": "gov.E5.c",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "单位内部要添{subject}，预算内还是走专项"
+    },
+    {
+      "id": "gov.E7.c",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "年度总结要报，{subject}这块写不出亮点"
+    },
+    {
+      "id": "dev.E7.a",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "以工代赈的{project}，验收组明天到"
+    },
+    {
+      "id": "dev.E2.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{project}的评审意见写着「原则通过，建议补充」"
+    },
+    {
+      "id": "dev.E3.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{project}用EPC还是分开招标，两边都有理"
+    },
+    {
+      "id": "dev.E5.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "中央预算内{amount}，{days}内要分解到项目"
+    },
+    {
+      "id": "dev.E7.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "营商环境评价掉了六位，整改清单要认领"
+    },
+    {
+      "id": "dev.P2.c",
+      "roles": "P",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "规划纲要把{project}写不写进去"
+    },
+    {
+      "id": "fin.E2.a",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "同一批{project}报了两遍，两个{dept}都不认"
+    },
+    {
+      "id": "fin.E3.c",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{place}遭了灾要动预备费，{amount}批不批"
+    },
+    {
+      "id": "pub.E2.a",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "重点人员管控名单，两个部门对不上"
+    },
+    {
+      "id": "pub.M5.b",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{amount}的智慧警务系统，三家都说能建"
+    },
+    {
+      "id": "edu.E5.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省里的督导组下周来，迎检材料要你牵头"
+    },
+    {
+      "id": "dept.E2.a",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "平级部门要本部门出人出材料，配合一项联合任务"
+    },
+    {
+      "id": "dept.C1.b",
+      "roles": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "收文系统里堆了几十件没办，督办单下来了"
+    },
+    {
+      "id": "dept.M6.b",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "年度考核指标下来，比去年多了两项硬指标"
+    },
+    {
+      "id": "medins.M5.a",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "集采结余留用资金下来，几家医院都在递材料"
+    },
+    {
+      "id": "mee.M3.a",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "响应期间，纳税大户要求别停它的线"
+    },
+    {
+      "id": "tobacco.M6.a",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "突击检查次次扑空，有人给店里通了风"
+    },
+    {
+      "id": "power.E5.a",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "上级来查保供电，先看记录再看到场时间"
+    },
+    {
+      "id": "agri.M5.a",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "救灾资金要分下去，各乡镇报的受灾面积口径不一"
+    },
+    {
+      "id": "polaff.C1.a",
+      "roles": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "一起疑难案子，几家单位都在推"
+    },
+    {
+      "id": "justice.M3.a",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "法院要人，矫正机构说管不了，会开成僵局"
+    },
+    {
+      "id": "audit.M3.a",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "线索要移送，接的部门说要先看看轻重"
+    },
+    {
+      "id": "audit.M5.a",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "会前有人打招呼：这个数能不能「再核一核」"
+    },
+    {
+      "id": "court.M6.a",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "一份批示转到桌上，要求某案「妥善处理」"
+    },
+    {
+      "id": "gov.C1.g",
+      "roles": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "例会要不要把{subject}排进议程"
+    },
+    {
+      "id": "dev.C1.c",
+      "roles": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "明年的项目盘子要往上报，各科室凑了十七个"
+    },
+    {
+      "id": "dev.C4.f",
+      "roles": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "可研批复下周上会，投资估算被评审说高了"
+    },
+    {
+      "id": "dev.C5.f",
+      "roles": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "专项债的额度只下来一半，六个项目要砍"
+    },
+    {
+      "id": "fin.C5.c",
+      "roles": "C",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "{amount}的专项资金怎么切，几家都来打招呼"
+    },
+    {
+      "id": "fin.C7.e",
+      "roles": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "审计整改台账要销号，问题其实只写了个说明"
+    },
+    {
+      "id": "dept.E2.c",
+      "roles": "EM",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "上级部署一项专项行动，明确要本部门牵头"
+    },
+    {
+      "id": "dept.E7.c",
+      "roles": "EM",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "上级要一份可复制的经验材料，本部门其实没做出什么"
+    },
+    {
+      "id": "dept.M5.c",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "关键岗位的人要被借调走，一时没人顶"
+    },
+    {
+      "id": "housing.C1.b",
+      "roles": "CD",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "老旧小区改造项目库要摸底，居民意见两派"
+    },
+    {
+      "id": "npc.C4.b",
+      "roles": "CD",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "视察发现的问题要转办，承办单位回复「已整改」"
+    },
+    {
+      "id": "npc.C7.b",
+      "roles": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "常委会会议材料要汇编，有几份还没报上来"
+    },
+    {
+      "id": "superv.C7.b",
+      "roles": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "处分执行情况要核查，有的工资没调"
+    },
+    {
+      "id": "court.C5.a",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "归档期限到了，卷宗里缺一份送达回证"
+    },
+    {
+      "id": "fsr.C5.a",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "风险线索台账要清，一半线索只写了「已关注」"
+    },
+    {
+      "id": "housing.C5.b",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "竣工验收备案压了十几件，缺的都是同一份材料"
+    },
+    {
+      "id": "npc.C5.a",
+      "roles": "CDE",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "常委会会议材料少三份，明天就要开"
+    },
+    {
+      "id": "power.C5.a",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "抢修车的轮胎磨平了，安全员不让出车"
+    },
+    {
+      "id": "proc.C5.a",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "检察建议要归档，回复函只有一张纸"
+    },
+    {
+      "id": "united.C5.c",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "民族工作专项经费超了，报账时差一张发票"
+    },
+    {
+      "id": "superv.C5.a",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "处分决定要送达，本人拒签"
+    },
+    {
+      "id": "samr.C5.d",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "罚没仓库堆到门口，去年扣的货还没处置"
+    },
+    {
+      "id": "fsr.C5.d",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "地方金融组织台账要重填，几百家企业对不上号"
+    },
+    {
+      "id": "mee.C5.d",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "空气自动站运维合同到期，设备已超期未校准"
+    },
+    {
+      "id": "npc.C5.d",
+      "roles": "CDE",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "会前三天，电子表决器坏了两排"
+    },
+    {
+      "id": "proc.C5.d",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "涉案财物保管室要清，有几箱东西对不上号"
+    },
+    {
+      "id": "tax.C5.d",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "发票库房快堆满了，销毁要走审批还没报"
+    },
+    {
+      "id": "superv.C5.d",
+      "roles": "CDE",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "谈话室要改造，监控存储只能存七天"
+    },
+    {
+      "id": "xsys.C1.c",
+      "roles": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "委员会全会要听政府口专项汇报，材料还没对齐"
+    },
+    {
+      "id": "xsys.J2.c",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "破产处置府院联动会，政府的口子和法院的程序对不上"
+    },
+    {
+      "id": "xsys.X1.a",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "一件欠薪案牵出三方，政府、法院、委员会都要材料"
+    },
+    {
+      "id": "xsys.X1.b",
+      "roles": "DM",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "重点项目的听证会，人大、政府、监察院都派了人"
+    },
+    {
+      "id": "agri.M3.a",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "户厕改造验收不合格，尾款拨不拨要拍板"
+    },
+    {
+      "id": "justice.E3.a",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "判了缓刑的人，交付手续半年没走到司法局"
+    },
+    {
+      "id": "polaff.C1.b",
+      "roles": "C",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "综治中心挂牌半年，入驻的六个部门只来了两个"
+    },
+    {
+      "id": "polaff.P3.a",
+      "roles": "P",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "一名干部借调三年，编制在人在外面"
+    },
+    {
+      "id": "audit.E3.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "移送出去的线索被退回，两家都说证据够不上"
+    },
+    {
+      "id": "audit.M6.b",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "纪检监察建议书发到，要审计组配合补证据"
+    },
+    {
+      "id": "miit.P3.a",
+      "roles": "P",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "民航频段反复受扰，军地两家的检测窗口定不到一起"
+    },
+    {
+      "id": "mca.E5.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "两家基金会来备案募捐，一家材料齐一家来头大"
+    },
+    {
+      "id": "cyber.M3.b",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "网约车监管数据接口，交通要数据、平台说隐私、司机怕曝光"
+    },
+    {
+      "id": "justice.M3.b",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "行政复议前置于诉讼了，法院和复议办都要对方先接"
+    },
+    {
+      "id": "justice.E2.a",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "上级案卷评查反馈下来，{amount}处问题要{days}内整改上报"
+    },
+    {
+      "id": "natres.M5.a",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "两宗地同日开拍，保证金与财政「收支两条线」对不上账"
+    },
+    {
+      "id": "natres.E5.a",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "国家自然资源督察进驻，第一批调卷清单里有两个项目"
+    },
+    {
+      "id": "housing.E2.a",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "装修材料「两家人抽检、一个口径发布」谈不拢"
+    },
+    {
+      "id": "mee.E5.a",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "异地交叉执法盯上了{place}的老问题，台账「解释不通」"
+    },
+    {
+      "id": "power.E2.a",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "输电通道树障清理，林业说「防护林不能砍」供电说「隐患必须清」"
+    },
+    {
+      "id": "power.E5.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "上级能源保供督导组到了，{place}的「顶峰能力」对不上台账"
+    },
+    {
+      "id": "culture.M5.a",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "追缴文物移交卡壳，公安说「案子没结不能移」"
+    },
+    {
+      "id": "superv.E2.a",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "同一案发单位，监察建议与检察建议「两张皮」"
+    },
+    {
+      "id": "xsys.J2.e",
+      "roles": "CD",
+      "raw": "deliberative",
+      "declared": "clerical",
+      "why": "议事决策动作",
+      "title": "民大常委会专题询问定了题，{place}部门连夜「备标准答案」"
+    },
+    {
+      "id": "xsys.J2.f",
+      "roles": "CD",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "政府常务会与民大常委会撞期，主要领导「分身乏术」"
+    },
+    {
+      "id": "xsys.P1.d",
+      "roles": "CD",
+      "raw": "deliberative",
+      "declared": "executive",
+      "why": "议事决策动作",
+      "title": "政法专题会要「统一口径」，{place}案件还没判"
+    },
+    {
+      "id": "edu.E2.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省厅义务教育优质均衡督导，三组指标有两组够不上"
+    },
+    {
+      "id": "mca.E7.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "冬春救助资金{amount}趴账上，{days}内不出方案要被收回"
+    },
+    {
+      "id": "agri.E5.c",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "帮扶项目资产{amount}要确权，村里说「公家的没人认」"
+    },
+    {
+      "id": "agri.E2.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省厅粮食生产调度，播种面积{amount}亩要「口径统一」"
+    },
+    {
+      "id": "prop.M5.c",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "融媒体中心设备升级{amount}，采购方案两个版本打架"
+    },
+    {
+      "id": "prop.E2.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省委宣传部意识形态专项督导{days}后进驻，台账缺一半"
+    },
+    {
+      "id": "cyber.E5.c",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "攻防演练经费{amount}，財政问「花钱挨打图什么」"
+    },
+    {
+      "id": "samr.E2.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省局双随机数据核查{days}后到，抽查台账是「纸上随机」"
+    },
+    {
+      "id": "fsr.E2.b",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省局风险排查数据{days}内报送，{amount}家机构数据「拿不到」"
+    },
+    {
+      "id": "fsr.M3.c",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "集资案开庭前夜，{amount}名参与人约好「一起去要钱」"
+    },
+    {
+      "id": "hrss.M5.c",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "灵活就业参保衔接方案，{dept}说「系统对不上是常态」"
+    },
+    {
+      "id": "org.E2.c",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "选人用人专项检查{days}后进驻，自查已翻出{amount}处问题"
+    },
+    {
+      "id": "medins.M3.h",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "「住院即报销」广告满街贴，{dept}说「先看看再说」"
+    },
+    {
+      "id": "mem.M3.g",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "山火烧到边界，{place}说「火是我们扑灭的」林业说「该森林公安管」"
+    },
+    {
+      "id": "commerce.E2.c",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省厅外贸月度调度，{amount}降幅「怎么写」成了难题"
+    },
+    {
+      "id": "miit.E2.c",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "省厅运行数据报送，{amount}家企业「停产了还报数」"
+    },
+    {
+      "id": "miit.E5.f",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "数字经济试点申报，「包装{amount}个项目」还是「报一个成一个」"
+    },
+    {
+      "id": "health.E5.g",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "公卫体系建设项目{amount}，「检测大楼」还是「检测能力」"
+    },
+    {
+      "id": "xsys.L3.a@E@gov.head",
+      "roles": "E",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{place}地块的指标和{amount}配套钱，两头都要你调"
+    },
+    {
+      "id": "xsys.L3.a@M@gov.dept",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{place}地块的出让方案要出，本机关先得把话说圆"
+    },
+    {
+      "id": "xsys.L3.a@P",
+      "roles": "P",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "{place}地块的事，方向性意见要出"
+    },
+    {
+      "id": "xsys.B3.a@M@gov.dept",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "本机关明年预算方案，{days}内要报上去"
+    },
+    {
+      "id": "xsys.B3.a@M@gov.head",
+      "roles": "M",
+      "raw": "clerical",
+      "declared": "executive",
+      "why": "经办动作",
+      "title": "本级预算总盘子要定，几家都盯着{amount}"
+    }
+  ]
+}

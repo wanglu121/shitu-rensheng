@@ -29,7 +29,7 @@
 
     /* --- C1 动议酝酿（科员：摸底、汇数）--- */
     {
-      id: 'tax.C1.a', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'tax.C1.a', affair: 'clerical', phase: 1, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级要重点税源名单，几户大户数据对不上',
@@ -45,7 +45,7 @@
 
     /* --- C4 审批执行（科员：纳税服务窗口）--- */
     {
-      id: 'tax.C4.a', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      id: 'tax.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '小店来问能减哪几项，窗口答得前后不一',
@@ -61,7 +61,7 @@
 
     /* --- C7 结果回写（科员：数据回写与对账）--- */
     {
-      id: 'tax.C7.a', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
+      id: 'tax.C7.a', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'statistics',
       source: 'cross', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '社保费划转后头一个月，两边的数对不平',
@@ -77,7 +77,7 @@
 
     /* --- D2 前置把关（分管副职：政策落实方案）--- */
     {
-      id: 'tax.D2.a', phase: 2, roles: ['D'], size: 1, cluster: 'commerce_soe',
+      id: 'tax.D2.a', affair: 'supervisory', phase: 2, roles: ['D'], size: 1, cluster: 'commerce_soe',
       source: 'bureau', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '政策说是都落地了，还有企业没享到',
@@ -93,7 +93,7 @@
 
     /* --- D5 监督检查（分管副职：稽查定案）--- */
     {
-      id: 'tax.D5.a', phase: 5, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
+      id: 'tax.D5.a', affair: 'executive', phase: 5, roles: ['D'], size: 1.5, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '稽查查出一户虚列成本，老板托人递了话',
@@ -109,7 +109,7 @@
 
     /* --- M3 决策拍板（正职：欠税处置）--- */
     {
-      id: 'tax.M3.a', phase: 3, roles: ['M'], size: 2, cluster: 'office_affairs',
+      id: 'tax.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 2, cluster: 'office_affairs',
       source: 'key', urgency: 0, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '欠税大户要不要查封账户，会上争得厉害',
@@ -125,7 +125,7 @@
 
     /* --- M6 监督问责（正职：内部违纪核查）--- */
     {
-      id: 'tax.M6.a', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'tax.M6.a', affair: 'service', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'key', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '举报说有人给被查企业漏了口风',
@@ -141,7 +141,7 @@
 
     /* --- E5 要素与资金配置（常务副职：测评与整改）--- */
     {
-      id: 'tax.E5.a', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
+      id: 'tax.E5.a', affair: 'executive', phase: 5, roles: ['E'], size: 1.5, cluster: 'statistics',
       source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '满意度测评回访，抽到的企业不接电话',

@@ -15,7 +15,7 @@
 
     /* --- E3 跨部门协调（E：移送对接）--- */
     {
-      id: 'audit.E3.b', line: 'audit', phase: 3, roles: ['E'], size: 1.0, cluster: 'statistics',
+      id: 'audit.E3.b', affair: 'executive', line: 'audit', phase: 3, roles: ['E'], size: 1.0, cluster: 'statistics',
       source: 'cross', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '移送出去的线索被退回，两家都说证据够不上',
@@ -31,7 +31,7 @@
 
     /* --- M6 处置问责（M：部门协作口径）--- */
     {
-      id: 'audit.M6.b', line: 'audit', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      id: 'audit.M6.b', affair: 'executive', line: 'audit', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '纪检监察建议书发到，要审计组配合补证据',
@@ -47,7 +47,7 @@
 
     /* --- P3 审议部署（P：人大听取报告——补 P 格零）--- */
     {
-      id: 'audit.P3.a', line: 'audit', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'audit.P3.a', affair: 'executive', line: 'audit', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '人大要听审计工作报告，两笔整改不到位的写不写',
@@ -63,7 +63,7 @@
 
     /* --- D6 处置问责（D：追缴与人情）--- */
     {
-      id: 'audit.D6.c', line: 'audit', phase: 6, roles: ['D'], size: 1.0, cluster: 'statistics',
+      id: 'audit.D6.c', affair: 'service', line: 'audit', phase: 6, roles: ['D'], size: 1.0, cluster: 'statistics',
       source: 'people', urgency: 1, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '保障房审计查出三十二户虚报，住户轮番来求情',

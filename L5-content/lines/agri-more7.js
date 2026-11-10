@@ -12,7 +12,7 @@
 
     /* --- C5 要素与资金配置（own：高标准农田资金拨付台账）--- */
     {
-      id: 'agri.C5.c', line: 'agri', phase: 5, roles: ['C'], size: 0.5, cluster: 'agri_water',
+      id: 'agri.C5.c', affair: 'clerical', line: 'agri', phase: 5, roles: ['C'], size: 0.5, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'internal',
       flags: {},
       title: '高标准农田资金台账，{amount}趴在两个标段没拨下去',
@@ -28,7 +28,7 @@
 
     /* --- D4 审批执行（own：农机补贴机具核验）--- */
     {
-      id: 'agri.D4.c', line: 'agri', phase: 4, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'agri.D4.c', affair: 'executive', line: 'agri', phase: 4, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '农机补贴机具核验，{amount}台「人机分离」的拍照件',
@@ -44,7 +44,7 @@
 
     /* --- D2 方案与部署（own：人居环境整治验收）--- */
     {
-      id: 'agri.D2.c', line: 'agri', phase: 2, roles: ['D'], size: 1.0, cluster: 'agri_water',
+      id: 'agri.D2.c', affair: 'clerical', line: 'agri', phase: 2, roles: ['D'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 2, priority: 1, decay: 0, scope: 'internal',
       flags: {},
       title: '人居环境整治迎检方案，示范点在刷墙、边远村还在堆垃圾',
@@ -60,7 +60,7 @@
 
     /* --- E5 要素与资金配置（own：帮扶项目资产确权移交）--- */
     {
-      id: 'agri.E5.c', line: 'agri', phase: 5, roles: ['E'], size: 1.5, cluster: 'agri_water',
+      id: 'agri.E5.c', affair: 'executive', line: 'agri', phase: 5, roles: ['E'], size: 1.5, cluster: 'agri_water',
       source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
       title: '帮扶项目资产{amount}要确权，村里说「公家的没人认」',
@@ -76,7 +76,7 @@
 
     /* --- E2 方案与部署（bureau：粮食生产调度数据报送）--- */
     {
-      id: 'agri.E2.b', line: 'agri', phase: 2, roles: ['E'], size: 1.0, cluster: 'agri_water',
+      id: 'agri.E2.b', affair: 'executive', line: 'agri', phase: 2, roles: ['E'], size: 1.0, cluster: 'agri_water',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '省厅粮食生产调度，播种面积{amount}亩要「口径统一」',
@@ -92,7 +92,7 @@
 
     /* --- M3 跨部门协调（cross：重大动物疫病封锁）--- */
     {
-      id: 'agri.M3.c', line: 'agri', phase: 3, roles: ['M'], size: 1.5, cluster: 'agri_water',
+      id: 'agri.M3.c', affair: 'executive', line: 'agri', phase: 3, roles: ['M'], size: 1.5, cluster: 'agri_water',
       source: 'cross', urgency: 0, priority: 2, decay: 0, scope: 'external',
       flags: {},
       title: '养殖场检出重大动物疫病，封锁令卡在「谁来设卡」',
@@ -108,7 +108,7 @@
 
     /* --- C4 审批执行（people：宅基地审批窗口）--- */
     {
-      id: 'agri.C4.d', line: 'agri', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'agri.C4.d', affair: 'service', line: 'agri', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '宅基地申请压了{amount}件，村里说指标用完了',
@@ -124,7 +124,7 @@
 
     /* --- D5 处置（people：种粮补贴发放错漏）--- */
     {
-      id: 'agri.D5.d', line: 'agri', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
+      id: 'agri.D5.d', affair: 'service', line: 'agri', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: { frontline: true },
       title: '种粮补贴打错了户，{amount}户的钱进了已故人员账户',
@@ -140,7 +140,7 @@
 
     /* --- M6 处置问责（people：收购企业压价堵门）--- */
     {
-      id: 'agri.M6.c', line: 'agri', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      id: 'agri.M6.c', affair: 'supervisory', line: 'agri', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
       source: 'people', urgency: 2, priority: 0, decay: 2, scope: 'external',
       flags: { frontline: true },
       title: '收购企业压级压价还打白条，{amount}户粮农堵了大门',
