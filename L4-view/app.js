@@ -344,6 +344,12 @@
       row.appendChild(h('span', 'k', x.ok ? '✓' : '·'));
       row.appendChild(h('span', 'n', x.label));
       row.appendChild(h('span', 'v', (x.curText || (x.cur + (x.unit || ''))) + ' / ' + x.need + (x.unit || '')));
+      /* 处分冻结行可点 → 弹出全部处分记录（用户 2026-11-11） */
+      if (x.key === 'punish') {
+        row.style.cursor = 'pointer';
+        row.title = '点击查看全部处分记录';
+        row.addEventListener('click', function () { openPunishSheet(); });
+      }
       sh.body.appendChild(row);
     });
 
@@ -3012,15 +3018,15 @@
     var card = h('div', 'card arch-card');
     var hd = h('div', 'card-hd');
     hd.appendChild(h('h2', null, '档案'));
-    /* 用户 2026-11-09：右侧「履历 · 任命」小字删掉，页签本身已经说明 */
-    card.appendChild(hd);
-
+    /* 用户 2026-11-09：右侧「履历 · 任命」小字删掉，页签本身已经说明。
+     * 用户 2026-11-11：页签改普通文字 tab 并与标题同行（省一整行）。 */
     var tabs = h('div', 'arch-tabs');
     var cvBtn = h('button', 'chip on', '履历');
     var docBtn = h('button', 'chip', '任命');
     cvBtn.setAttribute('type', 'button'); docBtn.setAttribute('type', 'button');
     tabs.appendChild(cvBtn); tabs.appendChild(docBtn);
-    card.appendChild(tabs);
+    hd.appendChild(tabs);
+    card.appendChild(hd);
 
     var body = h('div', 'arch-body');
     card.appendChild(body);
@@ -3079,6 +3085,14 @@
     b.addEventListener('click', onclick);
     return b;
   }
+  /* 廉洁风险口径（用户 2026-11-11：风险值放自身状态，数值越大腐败风险越高）。
+   * 档位沿用 effect.js RISK：60/80 两档警戒线，达线即红。 */
+  function riskVerdict(v) {
+    if (v >= 80) return '风险很高，随时可能被立案';
+    if (v >= 60) return '风险偏高，小心涉腐与围猎';
+    if (v >= 40) return '有些苗头，办事别太圆滑';
+    return '目前干净，继续保持';
+  }
   function statusCard() {
     var card = h('div', 'card');
     var hd = h('div', 'card-hd');
@@ -3095,6 +3109,11 @@
     var rep = Math.round(S.attrs.rep);
     grid.appendChild(statusBtn('口碑', rep, repVerdict(rep),
       function () { if (ST.view.toast) ST.view.toast('口碑暂无单独操作，风评随办事自然涨落。'); }));
+    /* 廉洁风险（用户 2026-11-11）：累积型，数值越大腐败风险越高；
+     * 变化跟随已定机制（处置方式/涉腐击中/每月场合漂移），此处只读展示。 */
+    var risk = Math.round(S.attrs.risk || 0);
+    grid.appendChild(statusBtn('廉洁', risk, riskVerdict(risk),
+      function () { if (ST.view.toast) ST.view.toast('廉洁风险是累积账：糊弄办事、涉腐与围猎都会往上堆，较真与时间能压住它。风险高 → 审查风险抬升 → 立案定档上浮。'); }));
     card.appendChild(grid);
     return card;
   }
@@ -3366,6 +3385,45 @@
     return sh;
   }
 
+  /* 处分记录弹窗（用户 2026-11-11）：晋升弹窗「处分冻结」行可点进入，
+   * 列出全部处分（含已解除），每条显示档次/生效时间/解除时间/状态/备注。 */
+  function openPunishSheet() {
+    var sh = sheet('处分记录');
+    var PUN = ST.svc.punish;
+    var recs = PUN ? (PUN.records ? PUN.records(S) : (S.punish || [])) : [];
+    if (!recs.length) {
+      sh.body.appendChild(muted('尚无处分记录。违反纪律时，按审查定档流程会在此留档。'));
+    } else {
+      var now = S.date.y;
+      recs.slice().reverse().forEach(function (p) {
+        var active = !p.released && now < p.endY;
+        var row = h('div', 'card');
+        row.style.cssText = 'margin:0 0 10px;padding:10px 12px;';
+        var top = h('div', 'row-between');
+        top.appendChild(h('b', null, p.name || '处分'));
+        top.appendChild(h('span', 'badge ' + (active ? 'red' : 'blue'),
+          active ? '处分期内' : '已解除'));
+        row.appendChild(top);
+        var info = h('div', 'muted');
+        info.style.cssText = 'font-size:12px;line-height:1.7;margin-top:6px;';
+        info.textContent = ymText({ y: p.y, m: p.m }) + '　处分期 ' + p.periodYears + ' 年' +
+          (p.endY ? '　解除 ' + p.endY + ' 年' : '　无处分期（撤职/开除）');
+        row.appendChild(info);
+        if (p.note) {
+          var note = h('div', 'muted');
+          note.style.cssText = 'font-size:11.5px;line-height:1.6;margin-top:4px;color:var(--ink-3);';
+          note.textContent = p.note;
+          row.appendChild(note);
+        }
+        sh.body.appendChild(row);
+      });
+    }
+    var foot = muted('处分期内不得晋升、不得评优；记过 / 记大过只在处分当年封顶与不涨薪。');
+    foot.style.cssText = 'font-size:11.5px;line-height:1.7;margin-top:10px;';
+    sh.body.appendChild(foot);
+    return sh;
+  }
+
   /* 现金弹窗：顶栏总现金 → 月薪框（逐项）→ 支出框（逐项），分区不混排 */
   function openCashModal() {
     var sh = sheet('现金');
@@ -3560,21 +3618,20 @@
     var projects = S.projects || [];
     var PJ = ST.svc.project;
 
-    /* —— 风土行（2026-11-11 从 hero 迁来，用户要求与地方一起展示）：
-     *   折叠态也直接露全文，不再截断；中央岗位 placeFlavor 为空则不挂行。—— */
-    if (flavor) {
-      var foli2 = h('div', 'flavor-row');
-      foli2.appendChild(h('span', 'flavor-tag', '风土'));
-      foli2.appendChild(h('span', 'flavor-txt', flavor));
-      card.appendChild(foli2);
-    }
-
-    /* —— 地方条：展开 GDP / 财政收入 / 人口 / 宜居程度 —— */
+    /* —— 地方条：风土是地方特点的概括，并入本条（用户 2026-11-11）：
+     *   折叠态摘要直接露风土（截断 14 字）；展开后面板标题「地方风土」+
+     *   风土全文，其下才是 GDP / 财政收入 / 人口 / 宜居 四个具体指标。—— */
     card.appendChild(stripRow(
       '地方' + (place ? ' · ' + place : ''),
-      unlocked ? '展开 ›' : '副科级解锁',
+      unlocked ? (truncTxt(flavor, 14) || '展开 ›') : '副科级解锁',
       unlocked,
       function (pane) {
+        var flTitle = h('div', 'ld-sec-t', '地方风土');
+        pane.appendChild(flTitle);
+        if (flavor) {
+          var flTxt = h('div', 'ld-flavor', flavor);
+          pane.appendChild(flTxt);
+        }
         var g = (S.panels && typeof S.panels.gdp === 'number') ? Math.round(S.panels.gdp) : null;
         var f = (S.panels && typeof S.panels.fin === 'number') ? Math.round(S.panels.fin) : null;
         var pop = place ? (30 + h32(place + '|pop') % 870) : null;   /* 万人，确定性派生 */

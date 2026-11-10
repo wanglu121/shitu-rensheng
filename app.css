@@ -174,6 +174,22 @@ html, body {
   color: var(--ink-2);
 }
 
+/* ---- hero 通用压缩（2026-11-11：Windows 左栏与安卓同样式，双端统一）---- */
+.hero { padding: 11px 13px 10px; margin-bottom: 10px; }
+.hero-top { gap: 6px; }
+.hero-name { font-size: 21px; }
+.badge.rank { font-size: 10.5px; padding: 3px 7px; }
+.hero-post { margin-top: 3px; font-size: 12.5px; line-height: 1.45; }
+.hero-ttl { display: block; font-size: 13.5px; }
+.hero-ttl b { font-size: 15px; }
+.hero-post2 { font-size: 11.5px; margin-top: 1px; line-height: 1.4; }
+.tenure { margin-top: 7px; }
+.tenure-labels { font-size: 10.5px; margin-bottom: 4px; }
+.progress { height: 7px; }
+/* 风土面板标题与正文（通用区，双端同源） */
+.ld-sec-t { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin: 0 0 4px; }
+.ld-flavor { font-size: 12px; line-height: 1.6; color: var(--ink-2); margin: 0 0 8px; }
+
 /* ---------------- 功能胶囊行 ---------------- */
 .rail {
   display: flex;
@@ -863,6 +879,32 @@ html, body {
 .btn.wide { width: 100%; margin-top: 12px; }
 .arch-tabs { display: flex; gap: 8px; margin: 2px 0 8px; }
 .arch-tabs .chip.on { border-color: var(--red); color: var(--red); background: var(--red-soft); font-weight: 600; }
+/* 档案卡页签改普通文字 tab（用户 2026-11-11）：去胶囊圆圈，选中=红色+下划线，
+ * 两个 tab 与「档案」标题同一行，省出原来圆圈占的一整行。 */
+.arch-tabs { gap: 14px; margin: 0 0 6px; }
+.arch-tabs .chip {
+  padding: 2px 0;
+  font-size: 13px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  border-radius: 0;
+  position: relative;
+}
+.arch-tabs .chip.on {
+  border: 0;
+  background: none;
+  color: var(--red);
+  font-weight: 600;
+}
+.arch-tabs .chip.on::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--red);
+}
 
 /* 底栏默认不显示（宽屏没有它） */
 .tabbar { display: none; }
@@ -896,13 +938,8 @@ html, body {
   body[data-tab="estate"] .blk:not([data-page="estate"]),
   body[data-tab="local"]  .blk:not([data-page="local"]) { display: none !important; }
 
-  /* 首屏压缩：一屏要塞下身份、任期、家底和本月待办，退休提示让位给「处境」页 */
-  .hero { padding: 13px 15px 11px; }
-  .hero-name { font-size: 24px; }
-  .hero-post { font-size: 13px; }
+  /* 首屏压缩：退休提示让位给「处境」页 */
   .tip-line { display: none; }
-  .tenure { margin-top: 9px; }
-  .tenure-labels { font-size: 11px; }
 
   /* 2026-11-11 修复（用户实测截图）：窄屏 .blk 是 #app 的 flex 子项，
    * 内容超高时 flex 按比例压缩卡片，overflow:hidden 把 hero 的职务/岗位
@@ -910,33 +947,7 @@ html, body {
    * #app 统一纵向滚动承载（用户要的是不滚页面，但内容完整优先）。 */
   #app > .blk { flex: 0 0 auto; }
 
-  /* hero 再压缩：姓名/徽章/职务/岗位/任期一屏看全，字号间距再收一档 */
-  .hero { padding: 11px 13px 10px; margin-bottom: 10px; }
-  .hero-top { gap: 6px; }
-  .hero-name { font-size: 21px; }
-  .badge.rank { font-size: 10.5px; padding: 3px 7px; }
-  .hero-post { margin-top: 3px; font-size: 12.5px; line-height: 1.45; }
-  .hero-ttl { display: block; font-size: 13.5px; }
-  .hero-ttl b { font-size: 15px; }
-  .hero-post2 { font-size: 11.5px; margin-top: 1px; line-height: 1.4; }
-  .tenure { margin-top: 7px; }
-  .tenure-labels { font-size: 10.5px; margin-bottom: 4px; }
-  .progress { height: 7px; }
-
-  /* 风土行（从 hero 迁入本卡）：折叠态也露全文，与地方条同区展示 */
-  .flavor-row {
-    display: flex; align-items: flex-start; gap: 7px;
-    margin: 0 0 8px; padding: 8px 10px;
-    border-radius: var(--r-sm);
-    background: #FBF8EE; border: 1px solid #EFE6CE;
-  }
-  .flavor-tag {
-    flex: 0 0 auto; margin-top: 1px;
-    font-size: 10.5px; line-height: 1.5; padding: 0 7px;
-    border-radius: 999px; border: 1px solid #E3D2A2;
-    color: #7A5A10; background: var(--gold-soft); font-weight: 600;
-  }
-  .flavor-txt { font-size: 12px; line-height: 1.6; color: var(--ink-2); }
+  /* hero 压缩规则已提升至通用区（双端同样式）；此处不再重复 */
 
   /* 事件卡：一行两个、三行放完（用户 2026-11-09 要回原来的栅格，
    * 长条形一屏一条不好扫）。窄屏两列各约 160px，标题 12.5px 一行约 12 字，
@@ -1015,7 +1026,7 @@ html, body {
     display: grid;
     /* 用户 2026-11-10：中间只放事件，拉太宽会稀疏（六张卡两列、每张近 500px）。
      * 侧栏改用 minmax 可长到 380/400，一行能放下更多字；总宽收到 1560。 */
-    grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(340px, 400px);
+    grid-template-columns: 1fr 1fr 1fr;   /* 用户 2026-11-11：三栏等宽 */
     gap: 18px;
     max-width: 1560px;
     margin: 0 auto;
@@ -1854,7 +1865,9 @@ span.seg {
  * ========================================================================== */
 
 /* ---- 档案卡：页签 + 最新一条（正常字号，用户 2026-11-09） ---- */
-.arch-card .arch-tabs { display: flex; gap: 8px; margin: 2px 0 8px; }
+/* 2026-11-11：页签改普通文字 tab（去胶囊圆圈），与标题同行、省一整行 */
+.arch-card .card-hd { align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.arch-card .arch-tabs { display: flex; gap: 14px; margin: 0 0 0 auto; }
 .arch-row {
   display: flex; gap: 8px; padding: 8px 0;
   border-bottom: 1px dashed var(--line); font-size: 13px;
@@ -1879,7 +1892,7 @@ span.seg {
 /* ---- 自身状态卡：四钮网格 ----
  * 用户 2026-11-10：每个数值两行 —— 第 1 行「名字在左、数值在右」，
  * 第 2 行一句简短描述。原三行竖排（名/值/描述）把卡撑高且右侧留白。 */
-.status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.status-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
 .st-btn {
   display: flex; flex-direction: column; gap: 3px; align-items: stretch;
   text-align: left; padding: 9px 11px;
