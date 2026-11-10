@@ -254,6 +254,40 @@
     return p.county || '本县';
   };
 
+  /* 上级委员会机关名（跨级高配用）：市委书记→上级为省→「××省委」；
+   * 县委书记→上级为市→「××市委」；其余层级无上级常委下兼，返回 null。 */
+  PP.parentCmtOrg = function (s) {
+    var p = s.post || {}, band = p.band || 'county';
+    var parentBand = band === 'city' ? 'province' : (band === 'county' ? 'city' : null);
+    if (!parentBand) return null;
+    var near = parentBand === 'province' ? (p.prov || '本省') : (p.city || '本市');
+    var bare = String(near).replace(/(省|市|县|区|镇|乡)$/, '');
+    return bare + (parentBand === 'province' ? '省委' : '市委');
+  };
+
+  /* 跨级高配：上级党委常委下兼下级书记（用户 2026-11-11：参考现实、适当简化）。
+   * 返回 {seat, label} 或 null：
+   *   · 重要城市市委书记 → {seat:'常委', label:'××省委常委'}；
+   *   · 重点县委书记   → {seat:'常委', label:'××市委常委'}；
+   * 命中率按岗位所在地经济档浮动，与任职者无关，稳定可复现。
+   * 说明：直辖市须整套按省级建制建模（市委书记/市长/各局同为省级），属较大改动，
+   * 本版不引入半个直辖市，避免「市委书记副国级、市长正厅级」的建制错配。 */
+  PP.highConfigSecretary = function (s) {
+    var p = s.post || {}, band = p.band || 'county';
+    if (band !== 'city' && band !== 'county') return null;
+    var Ps = ST.cfg.posts;
+    var sysNow = (Ps && Ps.sysOf) ? Ps.sysOf({ title: p.title, deptName: p.deptName || (p.org && p.org.top) }) : (p.sys || 'gov');
+    if (sysNow !== 'party' || (p.kind || '') !== 'chief' || !/^书记$/.test(String(p.title || ''))) return null;
+    var place = PP.nearName(s);
+    var tier = PP.tierOfPlace(place);
+    var prob = (band === 'city')
+      ? (tier === 'T1' ? 0.80 : tier === 'T2' ? 0.50 : 0.20)
+      : (tier === 'T1' ? 0.35 : tier === 'T2' ? 0.18 : 0.06);
+    return stablePick(band + ':' + place + ':hc', 1000) < prob
+      ? { seat: '常委', label: PP.parentCmtOrg(s) + '常委' }
+      : null;
+  };
+
   PP.govName = function (s) {
     var p = s.post || {}, band = p.band || 'county';
     var C = CFG();
@@ -475,8 +509,14 @@
         var isGovChief = C.CHIEF.test(p.title);
         var depTap = stablePick(s.seed + ':' + band + ':' + s.lv + (kind === 'deputy' ? ':dep' : ':chi'), 100);
         var want;
-        /* 党委工作部门正职由常委兼任、纪委书记由常委兼任——不掷骰子 */
-        if ((sysNow === 'party' || sysNow === 'disc') && kind === 'chief' && band !== 'national') want = true;
+        /* 纪委书记由同级委员会常委兼任——不掷骰子；
+         * 党委工作部门正职：只有「常委兼任」的部门（组织/宣传/统战/政法部）才是常委，
+         * 非常委部门（办公室/政策研究室/网信办）正职只是部门正职，不进常委会
+         * （2026-11-11：避免「市委政策研究室主任」被误标为市委常委）。 */
+        if (sysNow === 'disc' && kind === 'chief' && band !== 'national') want = true;
+        else if (sysNow === 'party' && kind === 'chief' && band !== 'national') {
+          want = Ps.isStandingPartyDept(p.deptName || (p.org && p.org.top) || '');
+        }
         else if (band === 'national') {
           /* 副国级以上（副总理/总理）是政议局当然成员，不掷骰子；
            * 正部级（lv9 部长）already 被 nationalOk 挡住。 */
@@ -494,7 +534,8 @@
      * 但他是常委、不兼人大主任，此前会被误写成「××县委书记」。 */
     if (band !== 'national' && sysNow === 'party' && kind === 'chief' && /^书记$/.test(String(p.title || ''))) {
       var cmc = PP.cmtOrg(s);
-      out.committee = cmc + '书记';
+      var hc = PP.highConfigSecretary(s);
+      out.committee = hc ? (hc.label + '、' + cmc + '书记') : (cmc + '书记');
       out.congress = PP.nearName(s) + '民大常委会主任（兼任）';
     }
     /* ②段组委会（＝现实组委会，席位规则见 L0-config/posts.js 的 P.boardSeat，
@@ -774,20 +815,39 @@
      * 上任后的事件池联动用。 */
     var cLine = (ST.svc.entry && ST.svc.entry.lineOf) ? ST.svc.entry.lineOf(org.top || '') : (o.line || 'gov');
 
-    /* 系统机关里的内设/非领导职位（人大法制工作委员会、党委政策研究室…）：
-     * 职级表给的是政府职称（局长/科长），落在民代会/委员会机关要改称「主任」，
-     * 否则会出现「随云县民众代表大会法制工作委员会局长」这种不存在的职务。 */
-    if (kind === 'inner' && C.sysOf) {
-      var sysI = C.sysOf({ title: title, deptName: org.top || '' });
-      if (sysI === 'peoplecongress' || sysI === 'party') title = '主任';
+    /* 系统机关（党委/人大/法检监/纪委）岗位：职务名按该系统真实建制（3.3.7），
+     * 职级与岗位天然对齐，不沿用政府阶梯的「局长/副县长」，也不把内设岗硬套「主任」：
+     *   · 领导职务（chief/exec/deputy）：从 P.sysPosts(band, lv) 取「机关名匹配且类别
+     *     匹配」的条目——其 lv 即本职位建制级（县委组织部部长＝副处级、市委政策研究室
+     *     主任＝正处级…），不会出现「正科级的主任」「副厅级的镇长」这类级别错配；
+     *   · 内设/非领导职务：沿用本级阶梯通用职级名（科员/副科长/科长/副处长/处长/
+     *     副司长/司长），不再硬套「主任」，避免低级别干部顶着单位正职头衔。
+     * （旧逻辑把任何级别的党委/人大内设岗都叫「主任」，是「副科级主任」错配的根源。） */
+    var sysI = C.sysOf ? C.sysOf({ title: title, deptName: org.top || '' }) : 'gov';
+    if (sysI !== 'gov' && sysI !== 'police') {
+      var lead = null;
+      if (kind === 'chief' || kind === 'deputy' || kind === 'exec') {
+        var spx = C.sysPosts(band, lv) || [];
+        var wantK = (kind === 'deputy' || kind === 'exec') ? 'deputy' : 'chief';
+        for (var sxi = 0; sxi < spx.length; sxi++) {
+          var ex = spx[sxi];
+          if (ex.sys === sysI && ex.kind === wantK &&
+              (ex.dept === org.top || (org.top && ex.dept.indexOf(org.top) >= 0))) { lead = ex; break; }
+        }
+      }
+      if (lead) {
+        title = lead.title;
+        kind = (o.kind === 'exec') ? 'exec' : lead.kind;
+      }
+      /* 未命中系统领导职务（多为内设/非领导岗）：保留 band 阶梯 title，不强行改主任 */
     }
 
     return {
       band: band, lv: lv, kind: kind, title: title,
-      /* base 是「法定职务名」，显示名 title 可能被加上「常务」或被改写成系统称谓
-       * （人大机关的主任）。所以 base 不能一律取职级表——否则落定后 fixExec
-       * 会用「县长」把「主任」顶回来（2026-11-08 长局压测发现）。 */
-      base: (kind === 'exec' ? PP.titleAt(band, lv) : title), depth: depth,
+      /* base 是「法定职务名」。政府口 exec 用职级表法定名（副县长）以便 fixExec 加
+       * 「常务」；系统口（已改写称谓）一律以改写后的 title 为 base，否则落定后
+       * fixExec 会用政府阶梯名（县长）把系统称谓（主任）顶回来。 */
+      base: (kind === 'exec' && sysI === 'gov') ? PP.titleAt(band, lv) : title, depth: depth,
       core: (typeof o.core === 'number' ? o.core : 0.70),
       circle: (typeof o.circle === 'number' ? o.circle : (kind === 'staff' ? 0 : 0.50)),
       sys: o.sys || 'gov',
@@ -802,6 +862,17 @@
     };
   };
 
+  /* 给定机关短名（如「县委组织部」「市委政策研究室」），返回 P.sysPosts(band, lv)
+   * 中匹配该机关的全部条目。用于把党委/人大等系统机关岗位走真实建制阶梯，
+   * 避免政府阶梯名（局长/副县长）污染系统机关，并保证职级天然对齐。 */
+  PP.sysPostsOfDept = function (band, lv, shortDept) {
+    var C = CFG();
+    if (!C.sysPosts || !shortDept) return [];
+    return (C.sysPosts(band, lv) || []).filter(function (e) {
+      return (e.dept === shortDept) || (e.dept.indexOf(shortDept) >= 0);
+    });
+  };
+
   /* 生成一个「系统口候选岗位」（委员会/民代会/法检监/纪委），不改动玩家状态。
    * 与 PP.candidate 的区别：职称不取职级表的政府职称（局长/副县长），而取该系统
    * 真实称谓（书记/副书记/部长/主任/院长/检察长/监察长），职级按建制套算
@@ -811,12 +882,21 @@
     var C = CFG(), N = ST.content.names;
     if (!C.sysPosts) return null;
     var band = o.band, lv = o.lv;
-    var posts = C.sysPosts(band, lv);
-    if (o.sys) posts = posts.filter(function (e) { return e.sys === o.sys; });
-    if (o.dept) posts = posts.filter(function (e) { return e.dept === o.dept; });
-    if (o.title) posts = posts.filter(function (e) { return e.title === o.title; });
+    var e = o.entry;
+    var posts;
+    if (e) {
+      posts = [e];
+    } else {
+      posts = C.sysPosts(band, lv);
+      if (o.sys) posts = posts.filter(function (x) { return x.sys === o.sys; });
+      if (o.shortDept) posts = posts.filter(function (x) {
+        return (x.dept === o.shortDept) || (x.dept.indexOf(o.shortDept) >= 0);
+      });
+      if (o.dept) posts = posts.filter(function (x) { return x.dept === o.dept; });
+      if (o.title) posts = posts.filter(function (x) { return x.title === o.title; });
+    }
     if (!posts.length) return null;
-    var e = rng.pick(posts);
+    e = rng.pick(posts);
     var base = s.post || {};
     var prov = base.prov || rng.pick(N.prov);
     var city = base.city || rng.pick(N.city);

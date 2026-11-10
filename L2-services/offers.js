@@ -63,6 +63,23 @@
     return items[items.length - 1];
   }
 
+  /* 系统机关岗位（党委/人大/法检监/纪委）按真实建制阶梯生成（P.sysPosts）：
+   * dept 为机关短名（「县委组织部」「市委政策研究室」）。返回 null 表示该 (band, lv)
+   * 下此机关无对应系统岗位——调用方据此改走政府阶梯或换岗，避免出现
+   * 「县委组织部副县长」「市委政策研究室副局长」这类政府职务名污染系统机关。 */
+  function sysOrgCandidate(s, rng, o) {
+    var PP = ST.svc.postpath;
+    var C = ST.cfg.posts;
+    var sys = C.sysOf ? C.sysOf({ deptName: o.dept }) : 'gov';
+    if (sys === 'gov' || sys === 'police') return null;
+    var entries = PP.sysPostsOfDept(o.band, o.lv, o.dept);
+    if (!entries.length) return null;
+    var e = rng.pick(entries);
+    return PP.sysCandidate(s, rng, {
+      band: o.band, lv: o.lv, entry: e, core: o.core, circle: o.circle, tag: o.tag
+    });
+  }
+
   /* --------------------------------------------------------------------------
    * 系统口候选（委员会 / 民代会 / 法检监 / 纪委）
    * ----------------------------------------------------------------------------
@@ -116,6 +133,20 @@
       base[rem[idx].k]++;
       rem.splice(idx, 1);
       left--;
+    }
+    /* 小池保障：权重≥0.05 的系统口若在 n 较小的池里被最大余额法挤到 0 席
+     * （4 席轮岗池里 8% 的民大必为 0、6 席重用池里也常被挤掉），强制给 1 席以保证
+     * 「各系统都偶尔出现」，从席位最多的口（通常是政府）扣 1 席。n≥8 的主晋升池各
+     * 口本就有席，不受影响（用户 2026-11-11：调动择岗里委员会/法检/民大都要出现，
+     * 不能整局轮不到系统口）。 */
+    if (n >= 4) {
+      keys.forEach(function (k) {
+        if (W[k] >= 0.05 && base[k] === 0) {
+          var donor = null, maxv = -1;
+          keys.forEach(function (d) { if (base[d] > maxv) { maxv = base[d]; donor = d; } });
+          if (donor && base[donor] > 0) { base[donor]--; base[k]++; }
+        }
+      });
     }
     return base;
   };
@@ -285,19 +316,25 @@
        * 一个都不出现，玩家会以为这口根本没开。
        * 内设出身（局内科室干部）跨条块机会少：政府 3 席 + 系统口 1 席，且系统口
        * 只给党委／纪委／民代会、同层级——「财政局预算科长直接当法院院长」不现实。 */
+      /* 席位分配：统一按四口 POOL_W 配额（最大余额法），普通出身与内设出身
+       * 用同一张配额表——内设出身不剥夺系统口席位，只是把跨层级/跨条块限制在
+       * 同辖区（见下方 sysOffer 的 band 约束），避免「财政局科长直接当法院院长」
+       * 这类跨区硬跳，却不致于让委员会/法检/民大在择岗池里彻底消失
+       * （用户 2026-11-11：委员会/法检的档位职位含金量不比政府差，占比要贴合 POOL_W）。 */
+      var q = OF.quota(capN, rng);
       var slots = [];
-      if (own) slots.push('own');
-      if (innerBorn) {
-        slots.push('gov', 'gov', 'gov', 'party');
-      } else {
-        var q = OF.quota(capN - (own ? 1 : 0), rng);
-        Object.keys(q).forEach(function (cl) {
-          for (var j = 0; j < q[cl]; j++) slots.push(cl);
-        });
-        /* 极端情况（该职级系统口岗位一个都抽不到）至少留一席系统口 */
-        if (slots.length && slots.every(function (x) { return x === 'gov'; })) {
-          slots[slots.length - 1] = 'party';
-        }
+      Object.keys(q).forEach(function (cl) {
+        for (var j = 0; j < q[cl]; j++) slots.push(cl);
+      });
+      /* 极端情况（该职级系统口岗位一个都抽不到）至少留一席系统口 */
+      if (slots.length && slots.every(function (x) { return x === 'gov'; })) {
+        slots[slots.length - 1] = 'party';
+      }
+      /* 内部晋升（m18906③）占一席：从 gov 配额里腾出一席，避免把 gov 比例顶高 */
+      if (own) {
+        var gi = slots.lastIndexOf('gov');
+        if (gi >= 0) slots.splice(gi, 1);
+        slots.unshift('own');
       }
       /* 政府口候选：6.5 规则①，职级恒为 lv+1。force=必须换辖区（补位去重用） */
       var govCand = function (attempt, force) {
@@ -325,41 +362,74 @@
 
       var usedK = {};
       list.forEach(function (c) { usedK[c.band + '|' + (c.org && c.org.top) + '|' + c.title] = 1; });
-      slots.forEach(function (cl) {
-        if (cl === 'own') return;                    /* 内部晋升已在 list 首位 */
-        var got = null, guard = 0;
-        while (!got && guard++ < 40) {
-          if (cl === 'gov') {
-            got = govCand(guard);
-          } else {
-            /* 系统口：职级由 P.sysPosts 按建制给出，恒为 lv+1，符合 6.5 规则① */
-            got = OF.sysOffer(s, rng, {
-              lv: to, core: pickCore(rng), used: usedK, cls: cl,
-              band: innerBorn ? curBand : null,
-              sysList: innerBorn ? ['party', 'disc', 'peoplecongress'] : null
-            });
-            if (!got) break;
+      /* 系统口候选：优先抽本类；本类抽空时轮询其它系统口，最后才回退政府，
+       * 确保「选不到委员会岗位」不会变成「多一个政府岗位」——系统口席位必须真正
+       * 落在系统口（用户 2026-11-11）。 */
+      var SYS_FALLBACK = ['party', 'npc', 'legal'];
+      var attemptN = 0;
+      function sysPick(cls) {
+        var order = [cls].concat(SYS_FALLBACK.filter(function (x) { return x !== cls; }));
+        for (var oi = 0; oi < order.length; oi++) {
+          var oc = order[oi];
+          /* 系统口岗位放开跨层级（现实里纪检/司法干部常跨区调配），但保留类型约束；
+           * 政府岗仍按 innerBorn 的 crossLeft 限制留在本地（央地交流少）。
+           * 此前把系统口也锁死在 curBand，导致乡镇/县内系统岗池太薄、几乎全回退政府，
+           * 委员会/法检在择岗池里几乎消失（用户 2026-11-11：其含金量不比政府差）。 */
+          var sl = innerBorn
+            ? (oc === 'party' ? ['party', 'disc']
+              : oc === 'npc' ? ['peoplecongress']
+              : ['court', 'procuratorate'])
+            : null;
+          var c = OF.sysOffer(s, rng, {
+            lv: to, core: pickCore(rng), used: usedK, cls: oc,
+            /* 内设出身（局内科室干部）的央地交流少（m22027）：系统口候选也压在同层级，
+             * 不放行跨层级——否则「财政局科长直接当外市法院院长」既不合现实，也把
+             * boardtest H（内设出身跨层级≤20%）冲到 100%。非内设出身才放开跨层级。 */
+            band: (innerBorn ? curBand : null), sysList: sl
+          });
+          if (c) {
+            var k = c.band + '|' + (c.org && c.org.top) + '|' + c.title;
+            if (usedK[k]) continue;
+            usedK[k] = 1;
+            return c;
           }
-          var k = got.band + '|' + (got.org && got.org.top) + '|' + got.title;
-          if (usedK[k]) { got = null; continue; }
-          usedK[k] = 1;
+        }
+        return null;
+      }
+      slots.forEach(function (cl) {
+        if (cl === 'own') { list.push(own); var ok = own.band + '|' + (own.org && own.org.top) + '|' + own.title; usedK[ok] = 1; return; }
+        var got = null;
+        if (cl === 'gov') {
+          got = govCand(attemptN++);
+        } else {
+          got = sysPick(cl);
+          if (!got) got = govCand(attemptN++);   /* 绝对兜底：系统口实在无岗才补政府 */
         }
         if (!got) return;
         got.type = 'promote';
         if (cl !== 'gov') got.tag = '跨条块·系统口';
         list.push(got);
       });
-      /* 席位抽不满时用政府口补足：低职级的系统口岗位本就少（县纪委室主任、
-       * 法庭庭长另有建制），按四口配额抽会留空，这时回到政府口补，池子必须满 8 岗。 */
-      for (i = 0; list.length < capN && i < 80; i++) {
-        var gx = govCand(i + 13, true);
-        var kx = gx.band + '|' + (gx.org && gx.org.top) + '|' + gx.title;
-        if (usedK[kx]) continue;
-        usedK[kx] = 1;
-        list.push(gx);
-        list = dedupe(list);
-      }
       list = dedupe(list).slice(0, capN);
+      /* 补足：系统口席位（如低职级本层级没有 court/proc 岗位）回退政府后，
+       * 生成的政府候选可能与既有政府岗撞重被 dedupe 去掉，导致不足 capN
+       * （syspooltest 实测 lv3/5/6/7 出现 7≠8）。这里再生成不重复候选填满，
+       * 避免「晋升池永远少一岗」。top-up 仍走 govCand，inner-born 受 crossLeft
+       * 约束、不会借机抬高跨层级率。 */
+      var topGuard = 0;
+      while (list.length < capN && topGuard++ < 48) {
+        var tc = govCand(topGuard);
+        if (!tc) break;
+        var tk = [tc.band, tc.org && tc.org.top, tc.title,
+          tc.prov, tc.city, tc.county, tc.town].join('|');
+        if (usedK[tk]) continue;
+        if (list.some(function (c) {
+          return c.band === tc.band && (c.org && c.org.top) === (tc.org && tc.org.top) &&
+            c.title === tc.title && c.prov === tc.prov && c.city === tc.city &&
+            c.county === tc.county && c.town === tc.town;
+        })) continue;
+        usedK[tk] = 1; tc.type = 'promote'; list.push(tc);
+      }
       if (isColdRevive) list.coldRevive = true;
     } else if (type === 'reuse') {
       /* 6.6 五类重用向。「升任常务副职」只有在真设常务的层级才成立：
@@ -439,10 +509,14 @@
       var lvIdle = s._idleLvUp ? Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1) : lv;
       var capI = (OF.CAP && OF.CAP.idle) || 2;
       for (i = 0; i < capI; i++) {
-        cand = PP.candidate(s, rng, {
-          band: b2, lv: lvIdle, kind: 'inner', circle: 0, core: 0.20,
-          dept: idep[i % Math.max(1, idep.length)]
-        });
+        var idepI = idep[i % Math.max(1, idep.length)];
+        /* 系统机关（政策研究室/民大常委会法制工委）按真实建制阶梯生成
+         * （副主任/主任），避免出现「县委政策研究室副局长」这类政府职务名污染；
+         * 该 (band, lv) 下机关无对应系统岗位时回退普通闲职。 */
+        cand = sysOrgCandidate(s, rng, { band: b2, lv: lvIdle, dept: idepI, core: 0.20, circle: 0 })
+          || PP.candidate(s, rng, {
+            band: b2, lv: lvIdle, kind: 'inner', circle: 0, core: 0.20, dept: idepI
+          });
         cand.type = 'idle';
         cand.tag = s._idleLvUp
           ? ('明升暗降·' + (s._nearRetirePlacing || '') + '·闲职')

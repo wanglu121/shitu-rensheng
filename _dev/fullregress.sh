@@ -5,7 +5,7 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 PASS=0; FAIL=0; FAILED_LIST=""
-ALREADY="varianttest.js themetest.js flavortest.js linetest.js appointtest.js systemtest.js laddertest.js boardtest.js redarchtest.js dismissdoc-test.js doctest3.js exectest.js attrtagtest.js sourcetest.js skiptest.js skiptest2.js inctest.js reviewtest.js effecttest.js linktest.js pooltest.js traptest.js dutytest.js checkmore7.js run_all.tests.js saveTest.js"
+ALREADY="varianttest.js themetest.js flavortest.js linetest.js appointtest.js systemtest.js laddertest.js boardtest.js redarchtest.js dismissdoc-test.js doctest3.js exectest.js attrtagtest.js sourcetest.js skiptest.js skiptest2.js inctest.js reviewtest.js effecttest.js linktest.js pooltest.js traptest.js dutytest.js checkmore7.js run_all.tests.js saveTest.js postrolecheck.js"
 
 run() {
   local name="$1"; shift
@@ -37,6 +37,7 @@ run appointtest.js        node _dev/appointtest.js
 run systemtest.js         node _dev/systemtest.js
 run laddertest.js         node _dev/laddertest.js
 run boardtest.js          node _dev/boardtest.js
+run postrolecheck.js      node _dev/postrolecheck.js
 run redarchtest.js        node _dev/redarchtest.js
 run dismissdoc-test.js    node _dev/dismissdoc-test.js
 run doctest3.js           node _dev/doctest3.js

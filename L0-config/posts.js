@@ -370,9 +370,13 @@
 
     if (sys === 'party') {
       if (isSec) return /^副书记/.test(t) ? Math.max(0, lead - 1) : lead;
-      /* 工作部门正职（部长/主任）＝同级党委常委级；副职再低一级 */
-      if (kind === 'chief') return Math.max(0, lead - 1);
-      if (kind === 'deputy' || kind === 'exec') return Math.max(0, lead - 2);
+      /* 工作部门：standing 部门（组织部等）正职由常委兼任＝L-1、副职＝L-2；
+       * 非 standing 部门（办公室/政研室/网信办）正职只是单位本级职级＝L-2、
+       * 副职＝L-3（主任/副主任 即非 standing 部门正副职，2026-11-11 纠正政研室主任
+       * 被误列副厅级）。 */
+      var isNonStanding = /主任$/.test(t);
+      if (kind === 'chief') return Math.max(0, lead - (isNonStanding ? 2 : 1));
+      if (kind === 'deputy' || kind === 'exec') return Math.max(0, lead - (isNonStanding ? 3 : 2));
       return null;
     }
     if (sys === 'peoplecongress') {
@@ -442,6 +446,14 @@
     return P.cmtLabel(band) + short;
   };
 
+  /* 部门名是否「常委兼任」的党委工作部门（组织/宣传/统战/政法部）。
+   * 非常委部门（办公室/政策研究室/网信办）正职只是部门正职，不进委员会常委会
+   * （2026-11-11：避免「市委政策研究室主任」被误当成市委常委）。 */
+  P.isStandingPartyDept = function (deptName) {
+    var n = String(deptName || '');
+    return P.PARTY_DEPTS.some(function (d) { return d.standing && n.indexOf(d.name) >= 0; });
+  };
+
   /* 系统机关名（未加辖区）：法院/检察院/监察院/纪委/民大常委会 */
   P.sysOrganLabel = function (sys, band) {
     if (sys === 'court') return P.sysOrgan('court', band) || '人民法院';
@@ -473,10 +485,20 @@
       add('party', L, band === 'national' ? '主席' : '书记', 'chief', P.cmtLabel(band));
       add('party', L - 1, band === 'national' ? '副主席' : '副书记', 'deputy', P.cmtLabel(band));
       if (band !== 'town') {
+        /* 党委工作部门正职职级约定（3.3.7）：
+         *   · standing=true 的部门（组织部/宣传部/统战部/政法部）——正职由同级
+         *     委员会常委兼任，常委本身是「副职级 / 副厅级」这一级（用户 2026-11-11：
+         *     组织部部长是副厅级，因为他兼市委常委，不是因为他是组织部长才副厅），
+         *     故正职＝L-1、副职＝L-2。
+         *   · standing=false 的部门（办公室/政策研究室/网信办）——正职不由常委兼任，
+         *     只是该正处级（地市）／正科级（县区）单位的本级正职，故正职＝L-2、
+         *     副职＝L-3。此前一律按 L-1 算，把政研室主任也抬成副厅级，已纠正。 */
         P.PARTY_DEPTS.forEach(function (d) {
           var lab = P.partyDeptLabel(band, d.name);
-          add('party', L - 1, d.chief, 'chief', lab, d.standing);
-          add('party', L - 2, d.deputy, 'deputy', lab, false);
+          var chiefLv = d.standing ? (L - 1) : (L - 2);
+          var depLv = d.standing ? (L - 2) : (L - 3);
+          add('party', chiefLv, d.chief, 'chief', lab, d.standing);
+          add('party', depLv, d.deputy, 'deputy', lab, false);
         });
       }
     }
@@ -700,14 +722,17 @@
     if ((o.band || '') !== 'national') return null;
     var lv = Math.round(o.lv || 0);
     var t = String(o.title || '');
-    /* 用户 m23556：政议局设**常委与委员**——四名常委分别兼任国家元首、政务院总理、
-     * 民大常委会主任、纪律委员会书记；其余副国级以上为委员。
-     * 用户 m23734：其中「委员会中央主席」为最高领导人，兼任国家元首。 */
-    /* 副主席序列先判，避免「纪律委员会书记」被当成主席 */
-    /* 四名常委分别兼任：委员会中央主席（兼国家元首）、政务院总理、民大常委会主任、纪律委员会书记；
-     * 旧称（委员会中央主席/副主席、委员会中央主席）一并归入常委，避免残留叫法漏判。 */
-    if (/委员会中央主席|国家元首|政务院总理|民大常委会主任|纪律委员会书记|^总理$/.test(t)) return '常委';
-    if (lv >= 10) return '委员';                    /* 副总理等由政议局委员兼任 */
+    /* 用户 2026-11-11 设定：政议局＝四名常委＋若干委员。
+     *   四名常委分别兼任：委员会中央主席（兼国家元首）／政务院总理／
+     *     全国民大常委会主任／中央纪律委员会书记；其余副国级以上为委员。
+     * 进入本函数的 title 可能是裸职称（主任／书记／总理），也可能是全称
+     * （民大常委会主任／纪律委员会书记／政务院总理），两种都要认。 */
+    var isChair   = /委员会中央主席|国家元首/.test(t);                              /* 主席（兼国家元首） */
+    var isPremier = /^总理$|政务院总理/.test(t);                                    /* 总理（不含副总理） */
+    var isNpcChair = /民大常委会主任/.test(t) || (lv === 11 && t === '主任');       /* 全国民大常委会主任（lv11 民代会峰值；副主任 lv10 不匹配） */
+    var isDiscSec  = /纪律委员会书记/.test(t) || t === '书记';                     /* 中央纪律委员会书记（国家层书记只此一岗；副书记不匹配） */
+    if (isChair || isPremier || isNpcChair || isDiscSec) return '常委';           /* 四常委 */
+    if (lv >= 10) return '委员';                    /* 副总理、委员会工作部门正职等由政议局委员兼任 */
     return null;
   };
 
@@ -942,6 +967,15 @@
       probs.push('sysPosts(county,5) 缺县委书记');
     if (!sp5.some(function (e) { return e.sys === 'peoplecongress' && e.title === '主任'; }))
       probs.push('sysPosts(county,5) 缺县民大常委会主任');
+    /* 非常委部门（办公室/政研室/网信办）正职只是单位本级职级：县＝正科级(lv3)、
+     * 市＝正处级(lv5)，不得按常委级(L-1)抬高（用户 2026-11-11：政研室主任是正处级
+     * 不是副厅级；组织部部长副厅级是因为他兼市委常委，不是因为他是组织部长）。 */
+    var spc3 = P.sysPosts('county', 3);
+    if (!spc3.some(function (e) { return e.sys === 'party' && e.title === '主任'; }))
+      probs.push('sysPosts(county,3) 缺县委非常委部门正职（主任，正科级）');
+    var spct5 = P.sysPosts('city', 5);
+    if (!spct5.some(function (e) { return e.sys === 'party' && e.title === '主任'; }))
+      probs.push('sysPosts(city,5) 缺市委非常委部门正职（主任，正处级）');
     /* 乡镇不设院级机构：法院/检察院/监察院不得出现在乡镇梯子里 */
     var townPosts = P.sysPosts('town', 2).concat(P.sysPosts('town', 3));
     ['court', 'procuratorate', 'supervisory'].forEach(function (sy) {
