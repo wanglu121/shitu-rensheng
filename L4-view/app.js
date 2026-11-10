@@ -3313,7 +3313,13 @@
     var b = h('button', 'asset-box');
     b.setAttribute('type', 'button');
     b.appendChild(h('span', 'ab-t', t));
-    b.appendChild(h('span', 'ab-v', v));
+    /* v 可为字符串（单行）或数组（多行，逐项一行）——福利金格用两行：
+     * 第一行「公积金：累计」、第二行「年金：累计」（用户 2026-11-11）。 */
+    if (Array.isArray(v)) {
+      v.forEach(function (line) { b.appendChild(h('span', 'ab-v', line)); });
+    } else {
+      b.appendChild(h('span', 'ab-v', v));
+    }
     b.appendChild(h('span', 'ab-go', '›'));
     b.addEventListener('click', on);
     return b;
@@ -3335,9 +3341,10 @@
     card.appendChild(hd);
     var grid = h('div', 'asset2');
     grid.appendChild(assetBox('现金', fmtMoney(d.cash || 0), openCashModal));
-    grid.appendChild(assetBox('福利金',
-      '公积金 ' + fmtMoney(a.providentFund || 0) + ' · 年金 ' + fmtMoney(a.annuity || 0),
-      openWelfareModal));
+    grid.appendChild(assetBox('福利金', [
+      '公积金：' + fmtMoney(a.providentFund || 0),
+      '年金：' + fmtMoney(a.annuity || 0)
+    ], openWelfareModal));
     grid.appendChild(assetBox('固定资产',
       (d.house ? d.house.name : '无房') + ' · ' + (d.car ? d.car.name : '无车'),
       openFixedAssetModal));
@@ -3619,18 +3626,25 @@
     var PJ = ST.svc.project;
 
     /* —— 地方条：风土是地方特点的概括，并入本条（用户 2026-11-11）：
-     *   折叠态摘要直接露风土（截断 14 字）；展开后面板标题「地方风土」+
-     *   风土全文，其下才是 GDP / 财政收入 / 人口 / 宜居 四个具体指标。—— */
+     *   风土无论级别都可见——折叠态摘要直接露风土（截断 14 字），lv0 也能展开看风土全文；
+     *   展开后面板标题「地方风土」+ 风土全文常显，其下 GDP / 财政收入 / 人口 / 宜居
+     *   四个具体指标才门控到副科级。—— */
     card.appendChild(stripRow(
       '地方' + (place ? ' · ' + place : ''),
-      unlocked ? (truncTxt(flavor, 14) || '展开 ›') : '副科级解锁',
-      unlocked,
+      truncTxt(flavor, 14) || (unlocked ? '展开 ›' : '查看风土 ›'),
+      true,
       function (pane) {
         var flTitle = h('div', 'ld-sec-t', '地方风土');
         pane.appendChild(flTitle);
         if (flavor) {
           var flTxt = h('div', 'ld-flavor', flavor);
           pane.appendChild(flTxt);
+        }
+        if (!unlocked) {
+          var lk = muted('地方详情（经济 / 财政 / 人口 / 宜居）副科级解锁——到副局长、副乡镇长这一档，看得见这盘账。');
+          lk.style.cssText = 'font-size:11px;margin-top:8px;line-height:1.6;';
+          pane.appendChild(lk);
+          return;
         }
         var g = (S.panels && typeof S.panels.gdp === 'number') ? Math.round(S.panels.gdp) : null;
         var f = (S.panels && typeof S.panels.fin === 'number') ? Math.round(S.panels.fin) : null;
@@ -3930,7 +3944,9 @@
       }
       S.name = pick + giv;
       S._named = true;
-      ST.rt.save.write(S);
+      /* 存档失败（隐私模式/存储被禁/写满）也不能把玩家困在立名屏——
+       * 先尽力存档，无论成败都关弹窗、进主屏（用户 2026-11-11 开局健壮性）。 */
+      try { ST.rt.save.write(S); } catch (e) { try { console.warn('开局存档失败（已跳过，不影响进入）', e); } catch (_) {} }
       sh.close();
       render();
       /* m20265：此时岗位还能被「重新分配」重摇，当差行必须等就位（accept）后再打，
