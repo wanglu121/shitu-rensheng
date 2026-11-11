@@ -4375,8 +4375,11 @@
 
       /* ?forceReq=1 造几件「久拖未办」的必办事项，验收置灰/必办交互用 */
       if (qs.get('forceReq') === '1' && S.pool) {
-        S.pool.slice(0, 4).forEach(function (it) { it.decay = 3; });
+        S.pool.slice(0, 4).forEach(function (it) { it.decay = 12; });
+        var _fo = ST.svc.gen.deriveOdds;
+        ST.svc.gen.deriveOdds = function () { return 1; };
         if (ST.svc.gen && ST.svc.gen.monthly) ST.svc.gen.monthly(S);
+        ST.svc.gen.deriveOdds = _fo;
         ST.rt.save.write(S);
         render();
       }

@@ -119,11 +119,22 @@
     return (s.monthEvents && s.monthEvents.slotN) || EV.SLOTS;
   }
   function slotsLeft(s) { return Math.max(0, slotMax(s) - doneCount(s)); }
-  /* 派生负面事件：强制办，但不占那 3 件自选名额 */
+  /* 派生负面事件：强制办，但不占那 3 件自选名额。
+   * 两个关键口径（修「必办都办了却还显示先办必办事项」的死锁）：
+   *   ① 只数**派生必办**（!ev.incident）——突发事件也是 required，但它走横幅/弹窗通道、
+   *      由 incidentPending 单独管，显示口径是「先处置突发事件」。若在这里把它也算进
+   *      requiredLeft，就会在「突发不在横幅队列、又建不出卡片」时落到
+   *      「先办必办事项」这条锁上，而屏幕上既没那张卡也没那条横幅 → 无处可解。
+   *   ② 只数**能真正渲染成卡片的实例**（G.instances），而不是 me.items 里的原始条目。
+   *      否则某条必办在当前存档状态下建不出实例（模板缺失/槽位填不出）时，它不上台面、
+   *      玩家点不到，requiredLeft 却仍算它未办 → 其余事件永远锁死。
+   * 以「可渲染的派生必办」为准后，这把锁只可能卡在玩家看得见、点得到的卡上，永不软锁。 */
   function requiredLeft(s) {
     var me = s.monthEvents; if (!me || !me.items) return 0;
     var n = 0;
-    me.items.forEach(function (it) { if (it.required && !isDone(s, it.uid)) n++; });
+    ST.svc.gen.instances(s).forEach(function (ev) {
+      if (ev.required && !ev.incident && !isDone(s, ev.uid)) n++;
+    });
     return n;
   }
   function isDone(s, uid) {

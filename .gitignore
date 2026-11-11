@@ -2,6 +2,9 @@
 _out_*.txt
 *.log
 .cache/
+node_modules/
+_dev/_cprof/
+_dev/_reqbugtest.js
 
 # 备份与截图
 index.html.bak
