@@ -914,7 +914,8 @@ html, body {
   #app {
     display: flex;
     flex-direction: column;
-    padding: 12px 12px calc(104px + env(safe-area-inset-bottom));
+    /* 底部留白须盖过悬浮主钮：FAB 高 48 + 距底 74 ≈ 122px，再加余量 */
+    padding: 12px 12px calc(132px + env(safe-area-inset-bottom));
   }
   .col { display: contents; }
 
