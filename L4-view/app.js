@@ -3442,7 +3442,6 @@
   function openCashModal() {
     var sh = sheet('现金');
     var A = ST.svc.asset;
-    var a = A ? A.init(S) : {};
     var d = A ? A.detail(S) : {};
     /* 顶栏：总现金。违法所得的现金部分直接计入、能花，下面只标来源不另立账 */
     var tot = h('div', 'cash-total');
@@ -3463,12 +3462,9 @@
     if (ST.svc.salary && ST.svc.salary.yearEndSubsidy) {
       box1.appendChild(kv('年终补贴', fmtMoney(ST.svc.salary.yearEndSubsidy(S))));
     }
-    /* 用户 2026-11-10：公积金与年金并排直出（合称「福利金」在资产卡），
-     * 不再带「（逐月入账）」字样；两行点击都有说明。 */
-    box1.appendChild(kvTap('公积金', fmtMoney(a.providentFund || 0),
-      '公积金 ' + fmtMoney(a.providentFund || 0) + '：每月按月薪 12% 入账，买房子时可优先提取。'));
-    box1.appendChild(kvTap('年金', fmtMoney(a.annuity || 0),
-      '年金 ' + fmtMoney(a.annuity || 0) + '：每月按月薪 4% 入账，退休后按月发放。'));
+    /* 用户 2026-11-13：公积金/年金这里是**累计总额**，摆在「月薪」标题下会被
+     * 误读成每月收入（图1 的 3.2 万 / 1.1 万其实是图2 福利金的累计值）。
+     * 累计额与月入账只在「福利金」弹窗展示，这里不再重复。 */
     sh.body.appendChild(box1);
     /* 框二：支出（逐项拆） */
     var sec2 = h('div', 'sec-t', '支出');
