@@ -3678,7 +3678,7 @@
     function draw() {
       sh.body.textContent = '';
       var tip = h('div', 'sd-tip');
-      tip.textContent = '每次买入 5 手（5000 股）；卖出为全部持仓。';
+      tip.textContent = '买入固定 5 手（5000 股），按钮上是实时总价；余额＝现金＋来路不明的钱。卖出为全部持仓。';
       sh.body.appendChild(tip);
       var grid = h('div', 'sd-grid');
       A.market(S).forEach(function (m) {
@@ -3689,9 +3689,9 @@
         chg.textContent = (m.chg > 0 ? '▲ ' : (m.chg < 0 ? '▼ ' : '· ')) + m.price.toFixed(2) + ' 元';
         c.appendChild(chg);
         if (m.qty) {
-          var avg = m.qty > 0 ? m.cost / m.qty : 0;
+          /* 用户 2026-11-12：这里说的「成本」是买入时实付的总金额，不是每股均价 */
           c.appendChild(h('span', 'sd-cost',
-            '成本 ' + avg.toFixed(2) + ' 元/股 · 持有 ' + (m.qty / 1000) + ' 手'));
+            '成本 ' + fmtMoney(m.cost) + ' · 持有 ' + (m.qty / 1000) + ' 手'));
           var profit = m.value - m.cost;
           var pnl = h('span', 'sd-cost' + (profit > 0 ? ' gain' : (profit < 0 ? ' loss' : '')));
           pnl.textContent = profit > 0 ? '浮盈 +' + fmtMoney(profit)
@@ -3702,11 +3702,20 @@
         }
 
         var btns = h('div', 'sd-btns');
-        var bb = h('button', 'opt-btn', '买入');
+        /* 买入 5 手，按钮直接标出按当前价算的实时总价；点击时再核一次余额 */
+        var lot = (ST.cfg.asset && ST.cfg.asset.stock && ST.cfg.asset.stock.lot) || 1000;
+        var need = Math.round(m.price * lot * 5);
+        var bb = h('button', 'opt-btn sd-buy', '买入 5 手（' + fmtMoney(need) + '）');
         bb.setAttribute('type', 'button');
         bb.addEventListener('click', function () {
+          var have = A.cash(S) + (A.init(S).illegal || 0);
+          if (have < need) {
+            notice.textContent = '余额不足：买入 5 手需 ' + fmtMoney(need) +
+              '，当前余额 ' + fmtMoney(have) + '。';
+            return;
+          }
           var r = A.buyStock(S, m.code, 5);
-          if (!r.ok) { notice.textContent = r.msg || '没买成。'; return; }
+          if (!r.ok) { notice.textContent = '余额不足：' + (r.msg || '没买成。'); return; }
           done('买进' + m.name + '五手，花 ' + fmtMoney(r.cost) + '。');
         });
         btns.appendChild(bb);

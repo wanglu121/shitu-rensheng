@@ -1975,6 +1975,8 @@ span.seg {
 .sd-tip { font-size: 11px; color: var(--ink-3); line-height: 1.6; margin: 2px 0 4px; }
 .sd-btns { display: flex; gap: 6px; margin-top: 2px; }
 .sd-btns .opt-btn { flex: 1; padding: 6px 4px; font-size: 12px; min-height: 36px; }
+/* 买入按钮带实时总价，文字较长：允许折行、略缩字号，保持与卖出等宽 */
+.sd-btns .opt-btn.sd-buy { font-size: 11px; line-height: 1.35; white-space: normal; }
 /* ---- 固定资产两格（用户 2026-11-12 重设计）---- */
 .fa-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .fa-cell { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 11px 12px; min-width: 0; }
