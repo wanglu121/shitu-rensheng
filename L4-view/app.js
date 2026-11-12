@@ -110,6 +110,8 @@
 
     var top = h('div', 'hero-top');
     top.appendChild(h('div', 'hero-name', S.name || '—'));
+    /* 用户 2026-11-13：个人信息要能直接看到年龄（此前只在档案卡/终局卡里） */
+    top.appendChild(h('span', 'hero-age', (S.age != null ? S.age : '—') + ' 岁'));
     top.appendChild(h('span', 'badge rank', rankName(S.lv)));
 
     card.appendChild(top);
@@ -151,20 +153,17 @@
     }
     card.appendChild(post);
 
-    /* 年龄/年月行 2026-11-11 起不再进 hero（用户要求 hero 只留
-     * 姓名/徽章/职务/岗位/在职任期）；年龄仍在档案卡与属性面板可查。 */
+    /* 年龄 2026-11-13 起回到 hero 姓名行（用户要求）；下方 tenure 只放
+     * 入职总年限与距退休，层级/岗位年限收进「仕途进度」弹窗。 */
 
     var tenure = h('div', 'tenure');
     var labels = h('div', 'tenure-labels');
     
-    /* 年限读数（用户 m02945）：层级年限 = 当前层级已任月数；岗位年限 = 当前岗位
-     * 已任月数。之前把 stats.months % 12（全生涯余月）当成本级余月，读数错乱。 */
-    var rankY = ST.rt.engine.getTenure(S, 'rank');
-    var rankM = ST.rt.engine.tenureMonths ? ST.rt.engine.tenureMonths(S, 'rank') : 0;
-    var postY = ST.rt.engine.getTenure(S, 'post');
-    var postM = ST.rt.engine.tenureMonths ? ST.rt.engine.tenureMonths(S, 'post') : 0;
-    labels.appendChild(h('span', null, '层级 ' + rankY + ' 年 ' + rankM + ' 月'));
-    labels.appendChild(h('span', null, '岗位 ' + postY + ' 年 ' + postM + ' 月'));
+    /* 年限读数（用户 2026-11-13）：hero 只展示**入职以来的总年限**，
+     * 层级年限 / 岗位年限移到「仕途进度」弹窗（openPromo）里展示，避免主页误读。
+     * 唯一真相是 s.stats.months 这条从入职起算的总月数轴。 */
+    var totalM = (S.stats && S.stats.months) || 0;
+    labels.appendChild(h('span', null, '入职 ' + Math.floor(totalM / 12) + ' 年 ' + (totalM % 12) + ' 月'));
     labels.appendChild(h('span', null, '距本级退休 ' + pg.yearsLeft + ' 年'));
     tenure.appendChild(labels);
     tenure.appendChild(progressBar(pg.pct));
@@ -316,13 +315,22 @@
     var ca = PR.canApply(S);
     if (ca.max) return h('div');
 
-    var bar = h('button', 'promobar' + (ca.ok ? ' ready' : ''));
+    /* 用户 2026-11-13：本年已提交过申请，入口一律显示「本年度已进行晋升申请」，
+     * 不再提示「可以申请晋升」造成误导；次年 promoAskY !== date.y 时，
+     * 重新按 canApply 计算是否满足晋升条件再展示。入口仍可点进去看进度与年限。 */
+    var asked = (S.promoAskY === S.date.y);
+    var bar = h('button', 'promobar' + (ca.ok && !asked ? ' ready' : ''));
     var l = h('div', 'pm-l');
-    l.appendChild(h('b', null, ca.ok ? '可以申请晋升' : '晋升进度'));
-    var short = ca.items.filter(function (x) { return !x.ok; }).map(function (x) {
-      return x.label + ' ' + (x.curText || (x.cur + (x.unit || ''))) + '/' + x.need + (x.unit || '');
-    });
-    l.appendChild(h('span', 'pm-s', short.length ? short.join(' · ') : '条件已满足，按「申请晋升」试试'));
+    if (asked) {
+      l.appendChild(h('b', null, '本年度已进行晋升申请'));
+      l.appendChild(h('span', 'pm-s', '次年重新核算晋升条件后再开放申请'));
+    } else {
+      l.appendChild(h('b', null, ca.ok ? '可以申请晋升' : '晋升进度'));
+      var short = ca.items.filter(function (x) { return !x.ok; }).map(function (x) {
+        return x.label + ' ' + (x.curText || (x.cur + (x.unit || ''))) + '/' + x.need + (x.unit || '');
+      });
+      l.appendChild(h('span', 'pm-s', short.length ? short.join(' · ') : '条件已满足，按「申请晋升」试试'));
+    }
     bar.appendChild(l);
     bar.appendChild(h('span', 'pm-r', '›'));
     bar.addEventListener('click', openPromo);
@@ -338,6 +346,16 @@
     tip.textContent = ca.max ? '已经到最高职级。'
       : '晋升要同时满足层级年限与岗位年限（6.2）。满足后可自行申请（6.4）；上级也会在年度评定里提拔。';
     sh.body.appendChild(tip);
+
+    /* 用户 2026-11-13：层级年限 / 岗位年限从主页移到晋升进度这里展示 */
+    var E = ST.rt.engine;
+    var tLine = h('div', 'muted');
+    tLine.style.cssText = 'font-size:12px;line-height:1.8;margin:-4px 0 10px;';
+    tLine.textContent = '本级任职 ' + E.getTenure(S, 'rank') + ' 年 ' +
+      (E.tenureMonths ? E.tenureMonths(S, 'rank') : 0) + ' 月　·　本岗位 ' +
+      E.getTenure(S, 'post') + ' 年 ' +
+      (E.tenureMonths ? E.tenureMonths(S, 'post') : 0) + ' 月';
+    sh.body.appendChild(tLine);
 
     ca.items.forEach(function (x) {
       var row = h('div', 'pm-row' + (x.ok ? ' ok' : ''));
@@ -369,7 +387,7 @@
 
     var btn = h('button', 'btn primary');
     btn.style.cssText = 'width:100%;margin-top:14px;';
-    btn.textContent = asked ? '本年度已申请过，次年可再申请'
+    btn.textContent = asked ? '本年度已进行晋升申请，次年可再申请'
       : (ca.ok ? '申请晋升' : '条件未满足，暂不能申请');
     btn.disabled = !canAsk;
     if (!canAsk) btn.style.opacity = '.45';
