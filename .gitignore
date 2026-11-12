@@ -5,8 +5,10 @@ _out_*.txt
 node_modules/
 _dev/_cprof/
 _dev/_cprof2/
+_dev/_cprof3/
 _dev/_reqbugtest.js
 _dev/_uifix112-test.js
+_dev/_assetui112-test.js
 
 # 备份与截图
 index.html.bak

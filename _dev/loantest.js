@@ -41,8 +41,8 @@ console.log('—— 二、试算：首付三成、等额本息 ——');
 var HP = Math.round(A.priceWanOf(s, 'house', A.defOf('house', 'flat_old')) * 10000); /* v0.25 房价按 band×tier */
 var q10 = A.quote(s, 'house', 'flat_old', 15);
 var q5 = A.quote(s, 'house', 'flat_old', 5);
-ok('年限可选：房 5/15 年、车 3/5 年',
-  A.loanYears('house').join(',') === '5,15' && A.loanYears('car').join(',') === '3,5',
+ok('年限可选：房 5/10/15 年、车 3/5/10 年（用户 2026-11-12 三档）',
+  A.loanYears('house').join(',') === '5,10,15' && A.loanYears('car').join(',') === '3,5,10',
   '房 ' + A.loanYears('house').join('/') + ' · 车 ' + A.loanYears('car').join('/'));
 ok('首付＝三成', q10.down === Math.round(HP * 0.3), W(q10.down));
 ok('贷款额＝价－首付', q10.principal === HP - q10.down, W(q10.principal));
@@ -61,7 +61,10 @@ ok('车贷利率高于房贷', A.quote(s, 'car', 'car_a', 3).rate > q10.rate,
 
 console.log('—— 三、年限不在白名单：不给贷 ——');
 ok('房 7 年不在白名单', A.quote(s, 'house', 'flat_old', 7) === null);
-ok('车 10 年不给贷', A.canBuy(s, 'car', 'car_a', 10).ok === false);
+/* 用户 2026-11-12 把车扩到 3/5/10 三档，10 年已合法；改测真正不在白名单的 7 年 */
+ok('车 7 年不给贷', A.canBuy(s, 'car', 'car_a', 7).ok === false);
+ok('车 10 年已开放（新三档）', A.quote(s, 'car', 'car_a', 10) !== null);
+ok('房 10 年已开放（新三档）', A.quote(s, 'house', 'flat_old', 10) !== null);
 ok('年限非法不给贷', A.quote(s, 'house', 'flat_old', 'x') === null);
 
 console.log('—— 四、首付门槛与提示语 ——');
