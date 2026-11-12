@@ -154,6 +154,98 @@
     return a.illicitStock;
   };
 
+  /* 涉腐事件结算：把一笔贿款按「现金 / 房 / 车 / 代持股票」真实入账（用户 2026-11-13 要求）。
+   * 关键约束：**总价值≈原金额**，送的实物按配置标价从贿款里扣，不凭空放大身家，
+   * 否则年终财产来源说明的审查平衡会被冲垮。按 seed + 年月做确定性分流，
+   * 用独立 rng 流（不消耗主序列），读档重绘不漂。 */
+  A.grantBribe = function (s, amount, note) {
+    var v = Math.max(0, Math.round(amount || 0));
+    if (!v) return null;
+    var t = (s.date ? (s.date.y || 1) * 12 + (s.date.m || 1) : 12);
+    var g = (ST.svc.rng && ST.svc.rng.at && ST.svc.rng.hash)
+      ? ST.svc.rng.at(ST.svc.rng.hash('bribe|' + (s.seed || 1) + '|' + t + '|' + v), 'bribe').next()
+      : 0.5;
+    var out = { cash: 0, props: [], stock: 0, note: note || '事件结算' };
+    var tag = note || '事件结算';
+
+    /* 现金留 25%~45%，其余买成实物：先房后车，只送预算买得起的档，剩下折成代持股票 */
+    out.cash = Math.round(v * (0.25 + 0.20 * g));
+    var rest = v - out.cash;
+    if (out.cash > 0) A.addIllegal(s, out.cash, tag + '·现金');
+
+    function affordable(kind, budget) {
+      var list = cfg()[kind] || [], best = null, bestP = 0;
+      list.forEach(function (def) {
+        var p = yuan(A.priceWanOf(s, kind, def));
+        if (p <= budget && p > bestP) { best = def; bestP = p; }
+      });
+      return best ? { def: best, price: bestP } : null;
+    }
+    ['house', 'car'].forEach(function (kind) {
+      var pick = affordable(kind, rest);
+      if (!pick) return;
+      var rec = A.addIllicitProp(s, kind, pick.def.key);
+      if (rec) { out.props.push(rec); rest -= pick.price; }
+    });
+    if (rest > 0) { out.stock = rest; A.addIllicitStock(s, rest); }
+
+    if (s.assetLog) s.assetLog.push({
+      y: s.date ? s.date.y : 0, m: s.date ? s.date.m : 0, kind: 'bribe', amount: v,
+      note: '收下好处：现金 ' + wan(out.cash) + ' 万' +
+        (out.props.length ? '，' + out.props.map(function (p) { return p.name; }).join('、') : '') +
+        (out.stock ? '，代持股票 ' + wan(out.stock) + ' 万' : '')
+    });
+    return out;
+  };
+
+  /* ---- 变现：收来的东西能换成钱。换钱就进未申报池(markDirty)，年终审查要说明 ---- */
+  A.sellIllicitStock = function (s) {
+    var a = A.init(s);
+    var gross = A.illicitStockValue(s);
+    if (!(gross > 0)) return { ok: false, msg: '没有代持的股票可变现。' };
+    a.illicitStock = 0;
+    s.money = A.cash(s) + gross;
+    markDirty(s, gross);
+    if (s.assetLog) s.assetLog.push({
+      y: s.date.y, m: s.date.m, kind: 'illicit-stock-sell', amount: gross,
+      note: '代持股票变现 ' + wan(gross) + ' 万，来路要说明'
+    });
+    return { ok: true, gross: gross, msg: '代持股票变现 ' + wan(gross) + ' 万，钱进了现金，来路待说明。' };
+  };
+
+  A.sellIllicitProp = function (s, index) {
+    var a = A.init(s);
+    var list = A.illicitList(s);
+    if (!(index >= 0) || index >= list.length) return { ok: false, msg: '没有这件违规资产。' };
+    var p = list[index];
+    a.illicitProps.splice(index, 1);
+    s.money = A.cash(s) + p.value;
+    markDirty(s, p.value);
+    if (s.assetLog) s.assetLog.push({
+      y: s.date.y, m: s.date.m, kind: 'illicit-prop-sell', amount: p.value,
+      note: p.name + '变现 ' + wan(p.value) + ' 万，来路要说明'
+    });
+    return { ok: true, gross: p.value, msg: p.name + '变现 ' + wan(p.value) + ' 万，来路待说明。' };
+  };
+
+  /* 正常房/车出售：按当前配置价原价变现（不赚不亏，堵住买卖套利）；有贷款未清不许卖 */
+  A.sellProp = function (s, kind) {
+    var a = A.init(s);
+    var key = kind === 'house' ? a.house : (kind === 'car' ? a.car : null);
+    var def = key ? defOf(kind, key) : null;
+    if (!def) return { ok: false, msg: '名下没有这件资产。' };
+    var loan = (a.loans || []).filter(function (l) { return l.kind === kind && l.owed > 0; })[0];
+    if (loan) return { ok: false, msg: '贷款还没还清，先还完再卖。' };
+    var gross = yuan(A.priceWanOf(s, kind, def));
+    if (kind === 'house') a.house = null; else a.car = null;
+    s.money = A.cash(s) + gross;
+    if (s.assetLog) s.assetLog.push({
+      y: s.date.y, m: s.date.m, kind: 'prop-sell', amount: gross,
+      note: '卖掉' + def.name + '，得款 ' + wan(gross) + ' 万'
+    });
+    return { ok: true, gross: gross, msg: '卖掉' + def.name + '，得款 ' + wan(gross) + ' 万。' };
+  };
+
   function defOf(kind, key) {
     var L = cfg()[kind] || [];
     for (var i = 0; i < L.length; i++) if (L[i].key === key) return L[i];

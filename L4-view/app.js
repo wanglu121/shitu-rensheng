@@ -3525,14 +3525,25 @@
       if (!d.illicitProps || !d.illicitProps.length) {
         ibox.appendChild(muted('暂无违规资产。'));
       } else {
-        d.illicitProps.forEach(function (p) {
+        d.illicitProps.forEach(function (p, idx) {
           var row = h('div', 'fa-row');
           row.style.cssText = 'padding:5px 0;';
           row.appendChild(h('span', 'fa-t', (p.kind === 'house' ? '房产 · ' : '汽车 · ') + p.name));
-          row.appendChild(h('span', 'fa-price', fmtMoney(p.value)));
+          var right = h('div', 'fa-right');
+          right.appendChild(h('span', 'fa-price', fmtMoney(p.value)));
+          /* 变现：按当前估值换成现金，进未申报池，年终审查要说明 */
+          var cv = h('button', 'opt-btn ghost fa-sell', '变现');
+          cv.setAttribute('type', 'button');
+          cv.addEventListener('click', function () {
+            var r = A.sellIllicitProp(S, idx);
+            if (!r.ok) { notice.textContent = r.msg; return; }
+            onBought(r.msg);
+          });
+          right.appendChild(cv);
+          row.appendChild(right);
           ibox.appendChild(row);
         });
-        var ifn = muted('按当前行情估值，已计入身家；年终财产来源说明会核到。');
+        var ifn = muted('按当前行情估值，已计入身家；可变现，变现后要说明来路。');
         ifn.style.cssText = 'font-size:11px;margin:2px 0 6px;';
         ibox.appendChild(ifn);
       }
@@ -3565,14 +3576,25 @@
        * 末期可能不足一月供，故 round 后夹在 [0, months]；不改存档结构。 */
       var loan = (d.loans || []).filter(function (l) { return l.kind === kind && l.owed > 0; })[0];
       var row2 = h('div', 'fa-due');
+      var dueTxt = h('span', 'fa-due-t');
       if (loan) {
         var paid = Math.min(loan.months || 0, Math.round((loan.paidSum || 0) / (loan.pay || 1)));
         var left = Math.max(0, (loan.months || 0) - paid);
-        row2.textContent = '还剩 ' + left + ' 个月 · 待还 ' + fmtMoney(loan.owed) +
+        dueTxt.textContent = '还剩 ' + left + ' 个月 · 待还 ' + fmtMoney(loan.owed) +
           '（月供 ' + loan.pay + ' 元）';
       } else {
-        row2.textContent = '全款付清 · 无贷款';
+        dueTxt.textContent = '全款付清 · 无贷款';
       }
+      row2.appendChild(dueTxt);
+      /* 正常房/车也能变现；有未结清贷款时服务层会拒绝并给提示 */
+      var sell = h('button', 'opt-btn ghost fa-sell', '出售');
+      sell.setAttribute('type', 'button');
+      sell.addEventListener('click', function () {
+        var r = A.sellProp(S, kind);
+        if (!r.ok) { notice.textContent = r.msg; return; }
+        onBought(r.msg);
+      });
+      row2.appendChild(sell);
       cell.appendChild(row2);
       return cell;
     }
@@ -3707,7 +3729,17 @@
       /* 违法股票：受贿送来的代持股票，真资产、随行情增值、计入身家（只报总额） */
       var iv = A.detail(S);
       var illSt = h('div', 'sd-illicit');
-      illSt.textContent = '违法股票：总额 ' + fmtMoney(iv.illicitStock || 0) + '（随行情估值，已计入身家）';
+      illSt.appendChild(h('span', null, '违法股票：总额 ' + fmtMoney(iv.illicitStock || 0) + '（随行情估值，已计入身家）'));
+      if (iv.illicitStock > 0) {
+        var cvs = h('button', 'opt-btn ghost sd-sell', '变现');
+        cvs.setAttribute('type', 'button');
+        cvs.addEventListener('click', function () {
+          var r = A.sellIllicitStock(S);
+          if (!r.ok) { notice.textContent = r.msg; return; }
+          done(r.msg);
+        });
+        illSt.appendChild(cvs);
+      }
       sh.body.appendChild(illSt);
       var grid = h('div', 'sd-grid');
       A.market(S).forEach(function (m) {

@@ -92,14 +92,19 @@
       else s.reviewRisk = Math.max(0, Math.min(100, (s.reviewRisk || 0) + d.review));
     }
 
-    /* ---- 资产（3.1）：受贿那一档留下的钱单列一栏，不与工资混在一起 ----
-     * 现金（d.cash）进 s.money；非法所得（d.illegal）进 s.asset.illegal。
-     * 年终「财产来源说明」会按身家与累计合法收入的差算审查风险（asset.yearEnd）。 */
+    /* ---- 资产（3.1）：受贿那一档留下的好处不与工资混在一起 ----
+     * 现金（d.cash）进 s.money；涉腐金额（d.illegal）走 grantBribe 按
+     * 「现金 / 房 / 车 / 代持股票」真实入账（用户 2026-11-13：直接送资产）。
+     * 追缴等负数仍走 addIllegal，不参与分流。 */
     if (typeof d.cash === 'number' && d.cash) {
       s.money = Math.max(0, (s.money || 0) + d.cash);
     }
-    if (typeof d.illegal === 'number' && d.illegal && ST.svc.asset && ST.svc.asset.addIllegal) {
-      ST.svc.asset.addIllegal(s, d.illegal, opt.polNote || '事件结算');
+    if (typeof d.illegal === 'number' && d.illegal && ST.svc.asset) {
+      if (d.illegal > 0 && ST.svc.asset.grantBribe) {
+        ST.svc.asset.grantBribe(s, d.illegal, opt.polNote || '事件结算');
+      } else if (ST.svc.asset.addIllegal) {
+        ST.svc.asset.addIllegal(s, d.illegal, opt.polNote || '事件结算');
+      }
       s._flash = s._flash || { attr: {}, panel: {} };
       s._flash.asset = 1;
     }
