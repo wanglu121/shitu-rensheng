@@ -37,6 +37,11 @@
     if (typeof s.money !== 'number') s.money = 0;
     if (!a.stocks || typeof a.stocks !== 'object') a.stocks = {};
     if (typeof a.offY !== 'number') a.offY = 0;
+    /* 违法所得送来的实物资产：和正常资产记在**同一本账**里（用户 2026-11-12）。
+     * 现金那部分本来就在 a.illegal，能直接支用；房/车/股票在这里按真实条目入账，
+     * 计入 A.value()/A.total()，年终财产来源说明才核得到，也会随行情增值。 */
+    if (!Array.isArray(a.illicitProps)) a.illicitProps = [];   /* {kind,key,name,base,y,m} */
+    if (typeof a.illicitStock !== 'number') a.illicitStock = 0; /* 违法股票的取得成本（元） */
     if (!Array.isArray(s.assetLog)) s.assetLog = [];       /* 资产往来流水（面板/年终读） */
     return a;
   };
@@ -95,6 +100,59 @@
   /* ---------------------------------------------------------------- 盘点 */
 
   A.cash = function (s) { return Math.max(0, s.money || 0); };
+  /* 玩家眼里的「现金」＝干净现金 + 违法所得的现金部分：后者直接计入、能花。
+   * 引擎原本 canBuy / buyStock 就是 cash + illegal 口径，这里收成单一真源。 */
+  A.totalCash = function (s) { return A.cash(s) + Math.max(0, A.init(s).illegal || 0); };
+
+  /* 违法资产的行情因子：随年月确定性波动，不消耗 RNG、读档重绘不漂。
+   * 房/车/股票统一按它估值 → 收来的东西会增值，身家与审查口径同步变动。 */
+  A.illicitFactor = function (s) {
+    var t = s.date ? ((s.date.y || 1) * 12 + (s.date.m || 1)) : 12;
+    return 1 + 0.16 * Math.sin(t * 0.19) + 0.05 * Math.sin(t * 0.07 + 1.3);
+  };
+  A.illicitStockValue = function (s) {
+    return Math.round((A.init(s).illicitStock || 0) * A.illicitFactor(s));
+  };
+  A.illicitPropValue = function (s) {
+    var v = 0, f = A.illicitFactor(s);
+    (A.init(s).illicitProps || []).forEach(function (p) { v += (p.base || 0) * f; });
+    return Math.round(v);
+  };
+  A.illicitList = function (s) {
+    var f = A.illicitFactor(s);
+    return (A.init(s).illicitProps || []).map(function (p) {
+      return { kind: p.kind, name: p.name, base: p.base, value: Math.round((p.base || 0) * f), y: p.y, m: p.m };
+    });
+  };
+
+  /* 受贿 / 寻租「直接送资产」的入账口：送什么就真记什么，进同一本账。
+   * 事件层以后把「送房 / 送车 / 送股票」调这里即可，不需要另建隔离账本。 */
+  A.addIllicitProp = function (s, kind, key) {
+    var def = defOf(kind, key);
+    if (!def) return null;
+    var rec = {
+      kind: kind, key: key, name: def.name,
+      base: yuan(A.priceWanOf(s, kind, def)),
+      y: s.date ? s.date.y : 0, m: s.date ? s.date.m : 0
+    };
+    A.init(s).illicitProps.push(rec);
+    if (s.assetLog) s.assetLog.push({
+      y: rec.y, m: rec.m, kind: 'illicit-prop', amount: rec.base,
+      note: '有人送了' + def.name + '（折价 ' + wan(rec.base) + ' 万元）'
+    });
+    return rec;
+  };
+  A.addIllicitStock = function (s, amount) {
+    var a = A.init(s);
+    var v = Math.max(0, Math.round(amount || 0));
+    a.illicitStock = (a.illicitStock || 0) + v;
+    if (s.assetLog) s.assetLog.push({
+      y: s.date ? s.date.y : 0, m: s.date ? s.date.m : 0,
+      kind: 'illicit-stock', amount: v,
+      note: '有人代持了 ' + wan(v) + ' 万元的股票'
+    });
+    return a.illicitStock;
+  };
 
   function defOf(kind, key) {
     var L = cfg()[kind] || [];
@@ -161,18 +219,20 @@
     return out;
   };
 
-  /* 房产/汽车/股票 的市值合计（不算现金与非法所得） */
+  /* 房产/汽车/股票 的市值合计（不算现金与非法所得的现金部分）。
+   * 违规送来的房/车/股票也在这里按行情估值 → 计入身家 → 年终审查核得到。 */
   A.value = function (s) {
     var a = A.init(s), v = 0, hd = A.houseDef(s), cd = A.carDef(s);
     if (hd) v += yuan(A.priceWanOf(s, 'house', hd));
     if (cd) v += yuan(A.priceWanOf(s, 'car', cd));
     A.market(s).forEach(function (m) { v += m.value; });
+    v += A.illicitPropValue(s) + A.illicitStockValue(s);
     return v;
   };
 
-  /* 全部身家（现金 + 非法所得 + 市值 － 贷款余额）*/
+  /* 全部身家（现金含违法所得 + 市值 － 贷款余额）*/
   A.total = function (s) {
-    return A.cash(s) + A.init(s).illegal + A.value(s) - A.debt(s);
+    return A.totalCash(s) + A.value(s) - A.debt(s);
   };
 
   A.detail = function (s) {
@@ -181,16 +241,20 @@
     A.market(s).forEach(function (m) { stockVal += m.value; });
     var debt = A.debt(s);
     return {
-      cash: A.cash(s),
-      illegal: a.illegal,
+      cash: A.cash(s),                 /* 干净现金（支付时先花它） */
+      totalCash: A.totalCash(s),       /* 玩家看到的总现金：干净现金 + 违法所得 */
+      illegal: a.illegal,              /* 其中：违法所得（已计入 totalCash） */
       house: hd, car: cd,
       houseVal: hd ? yuan(A.priceWanOf(s, 'house', hd)) : 0,
       carVal: cd ? yuan(A.priceWanOf(s, 'car', cd)) : 0,
       stockVal: stockVal,
+      illicitProps: A.illicitList(s),
+      illicitPropVal: A.illicitPropValue(s),
+      illicitStock: A.illicitStockValue(s),
       debt: debt,
       loans: (a.loans || []).slice(),
       monthlyDue: A.monthlyDue(s),
-      total: A.cash(s) + a.illegal + (hd ? yuan(A.priceWanOf(s, 'house', hd)) : 0) + (cd ? yuan(A.priceWanOf(s, 'car', cd)) : 0) + stockVal - debt,
+      total: A.total(s),
       income: a.income,
       spent: a.spent,
       line: a.line || A.lineOf(s)
@@ -374,7 +438,7 @@
     if (kind === 'house' && a.house) return { ok: false, msg: '已经有房了。' };
     if (kind === 'car' && a.car) return { ok: false, msg: '已经有车了。' };
 
-    var have = A.cash(s) + a.illegal;
+    var have = A.totalCash(s);
     var q = years ? A.quote(s, kind, key, years) : null;
 
     /* 贷款：只看首付够不够 */
@@ -474,7 +538,7 @@
     var price = A.priceOf(s, code);
     var qty = lots * chk.lot;
     var cost = Math.round(price * qty);
-    if (A.cash(s) + a.illegal < cost) {
+    if (A.totalCash(s) < cost) {
       return { ok: false, msg: '钱不够：' + lots + ' 手要 ' + wan(cost) + ' 万元。' };
     }
     var use = pay(s, cost);

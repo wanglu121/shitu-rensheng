@@ -3348,16 +3348,16 @@
     hd.appendChild(h('span', 'aside', '身家 ' + fmtMoney(d.total || 0)));
     card.appendChild(hd);
     var grid = h('div', 'asset2');
-    grid.appendChild(assetBox('现金', fmtMoney(d.cash || 0), openCashModal));
+    grid.appendChild(assetBox('现金', fmtMoney(d.totalCash || 0), function () { openCashModal(); }));
     grid.appendChild(assetBox('福利金', [
       '公积金：' + fmtMoney(a.providentFund || 0),
       '年金：' + fmtMoney(a.annuity || 0)
-    ], openWelfareModal));
+    ], function () { openWelfareModal(); }));
     grid.appendChild(assetBox('固定资产',
       (d.house ? d.house.name : '无房') + ' · ' + (d.car ? d.car.name : '无车'),
-      openFixedAssetModal));
-    /* 2026-11-12：买房买车与房贷车贷都归固定资产弹窗，此格只留股票 */
-    grid.appendChild(assetBox('股票', '市值 ' + fmtMoney(d.stockVal || 0), openStockModal));
+      function () { openFixedAssetModal(); }));
+    /* 四格一律包一层：直接传函数引用会把 PointerEvent 当第一个实参塞进回调 */
+    grid.appendChild(assetBox('股票', '市值 ' + fmtMoney(d.stockVal || 0), function () { openStockModal(); }));
     card.appendChild(grid);
     return card;
   }
@@ -3444,11 +3444,14 @@
     var A = ST.svc.asset;
     var a = A ? A.init(S) : {};
     var d = A ? A.detail(S) : {};
-    /* 顶栏：总现金 */
+    /* 顶栏：总现金。违法所得的现金部分直接计入、能花，下面只标来源不另立账 */
     var tot = h('div', 'cash-total');
     tot.appendChild(h('span', 'ct-k', '总现金'));
-    tot.appendChild(h('b', 'ct-v', fmtMoney(d.cash || 0)));
+    tot.appendChild(h('b', 'ct-v', fmtMoney(d.totalCash || 0)));
     sh.body.appendChild(tot);
+    var ill = h('div', 'cash-illicit');
+    ill.textContent = '其中违法所得 ' + fmtMoney(d.illegal || 0) + '（已计入总现金，可直接支用）';
+    sh.body.appendChild(ill);
     /* 框一：月薪（逐项拆） */
     var sec1 = h('div', 'sec-t', '月薪');
     sec1.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
@@ -3499,6 +3502,8 @@
    * （房 5/10/15、车 3/5/10），各显示首付与月供，点击即成交。
    */
   function openFixedAssetModal(initialNotice) {
+    /* 只接受字符串提示；防止被直接当 click 回调时 PointerEvent 混进来 */
+    if (typeof initialNotice !== 'string') initialNotice = '';
     var sh = sheet('固定资产');
     var A = ST.svc.asset;
     if (!A) { sh.body.appendChild(muted('资产系统未接入。')); return sh; }
@@ -3513,6 +3518,29 @@
       grid.appendChild(faCell('house', '房产', '名下无房', d));
       grid.appendChild(faCell('car', '汽车', '名下无车', d));
       sh.body.appendChild(grid);
+
+      /* 违规资产：受贿直接送来的房/车，和正常资产记在同一本账，按行情估值计入身家。
+       * 用户 2026-11-12：收的东西能用、能增值，年终财产来源说明才核得到。 */
+      var isec = h('div', 'sec-t', '违规资产');
+      isec.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
+      sh.body.appendChild(isec);
+      var ibox = h('div', 'card');
+      ibox.style.cssText = 'margin:0;padding:4px 12px;';
+      if (!d.illicitProps || !d.illicitProps.length) {
+        ibox.appendChild(muted('暂无违规资产。'));
+      } else {
+        d.illicitProps.forEach(function (p) {
+          var row = h('div', 'fa-row');
+          row.style.cssText = 'padding:5px 0;';
+          row.appendChild(h('span', 'fa-t', (p.kind === 'house' ? '房产 · ' : '汽车 · ') + p.name));
+          row.appendChild(h('span', 'fa-price', fmtMoney(p.value)));
+          ibox.appendChild(row);
+        });
+        var ifn = muted('按当前行情估值，已计入身家；年终财产来源说明会核到。');
+        ifn.style.cssText = 'font-size:11px;margin:2px 0 6px;';
+        ibox.appendChild(ifn);
+      }
+      sh.body.appendChild(ibox);
       sh.body.appendChild(notice);
     }
 
@@ -3581,7 +3609,7 @@
       try { notice.scrollIntoView({ block: 'nearest' }); } catch (e) {}
     }
     var tip = h('div', 'sd-tip');
-    tip.textContent = '全款按账上现金校验；分期首付三成，选一个年限即成交，之后每月发薪自动扣月供。';
+    tip.textContent = '全款按账上余额校验（余额含违法所得）；分期首付三成，选一个年限即成交，之后每月发薪自动扣月供。';
     sh.body.appendChild(tip);
     sh.body.appendChild(notice);
 
@@ -3613,9 +3641,9 @@
           y + ' 年 · 首付 ' + fmtMoney(q.down) + ' · 月供 ' + q.monthly + ' 元');
         b.setAttribute('type', 'button');
         b.addEventListener('click', function () {
-          if (A.cash(S) < q.down) {
+          if (A.totalCash(S) < q.down) {
             say('购买失败：首付不足。' + y + ' 年方案首付要 ' + fmtMoney(q.down) +
-              '，账上现金只有 ' + fmtMoney(A.cash(S)) + '。');
+              '，账上余额只有 ' + fmtMoney(A.totalCash(S)) + '。');
             return;
           }
           finish(A.buy(S, kind, def.key, y));
@@ -3628,9 +3656,9 @@
       var full = h('button', 'opt-btn', '全款购买');
       full.setAttribute('type', 'button');
       full.addEventListener('click', function () {
-        var cash = A.cash(S);
+        var cash = A.totalCash(S);
         if (cash < price) {
-          say('购买失败：现金不足。' + def.name + '要 ' + priceWan + ' 万，账上现金只有 ' +
+          say('购买失败：余额不足。' + def.name + '要 ' + priceWan + ' 万，账上余额只有 ' +
             fmtMoney(cash) + '，还差 ' + fmtMoney(price - cash) + '。');
           return;
         }
@@ -3678,8 +3706,13 @@
     function draw() {
       sh.body.textContent = '';
       var tip = h('div', 'sd-tip');
-      tip.textContent = '买入固定 5 手（5000 股），按钮上是实时总价；余额＝现金＋来路不明的钱。卖出为全部持仓。';
+      tip.textContent = '买入固定 5 手（5000 股），按钮上是实时总价；余额已含违法所得。卖出为全部持仓。';
       sh.body.appendChild(tip);
+      /* 违法股票：受贿送来的代持股票，真资产、随行情增值、计入身家（只报总额） */
+      var iv = A.detail(S);
+      var illSt = h('div', 'sd-illicit');
+      illSt.textContent = '违法股票：总额 ' + fmtMoney(iv.illicitStock || 0) + '（随行情估值，已计入身家）';
+      sh.body.appendChild(illSt);
       var grid = h('div', 'sd-grid');
       A.market(S).forEach(function (m) {
         var c = h('div', 'sd-cell stock');
@@ -3708,7 +3741,7 @@
         var bb = h('button', 'opt-btn sd-buy', '买入 5 手（' + fmtMoney(need) + '）');
         bb.setAttribute('type', 'button');
         bb.addEventListener('click', function () {
-          var have = A.cash(S) + (A.init(S).illegal || 0);
+          var have = A.totalCash(S);
           if (have < need) {
             notice.textContent = '余额不足：买入 5 手需 ' + fmtMoney(need) +
               '，当前余额 ' + fmtMoney(have) + '。';
@@ -4624,6 +4657,19 @@
         if (qs.get('cash')) S.money = Math.round(parseFloat(qs.get('cash')) * 10000) || 0;
         if (qs.get('illegal')) ST.svc.asset.addIllegal(S, Math.round(parseFloat(qs.get('illegal')) * 10000) || 0, '验收注入');
         if (qs.get('income')) ST.svc.asset.income(S, Math.round(parseFloat(qs.get('income')) * 10000) || 0);
+        ST.rt.save.write(S);
+        render();
+      }
+
+      /* ?illicit=W 模拟「受贿直接送资产」：现金 + 房 + 车 + 股票，全进同一本账。
+       * 事件层以后接「送房/送车/送股票」时调同样的 addIllegal/addIllicitProp/addIllicitStock 即可。 */
+      if (qs.get('illicit') && ST.svc.asset) {
+        var IW = Math.max(0, parseFloat(qs.get('illicit')) || 0);
+        var AS = ST.svc.asset;
+        AS.addIllegal(S, Math.round(IW * 10000 * 0.4), '验收注入·现金');
+        AS.addIllicitProp(S, 'house', 'flat_old');
+        AS.addIllicitProp(S, 'car', 'car_a');
+        AS.addIllicitStock(S, Math.round(IW * 10000 * 0.2));
         ST.rt.save.write(S);
         render();
       }
