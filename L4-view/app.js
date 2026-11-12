@@ -1312,6 +1312,11 @@
   /* 家庭内容构建。host 为空＝弹层（桌面右栏菜单进入）；host 为容器＝内联进「家业」页。
    * 两种落点共用同一份构建逻辑，操作后的收尾统一走 refresh()，免得改一处忘一处。 */
   function openFamily(host) {
+    /* 防御：本函数若被直接写进 addEventListener('click', openFamily)，浏览器会把
+     * MouseEvent 当第一个参数塞进 host；host 必须是带 body/close 的面板容器。
+     * 否则 sh = host 拿到事件对象，紧接着 sh.body.appendChild 抛 TypeError，
+     * 界面表现就是「点了没反应」（2026-11-12 家庭卡「去认识人」实际故障）。 */
+    if (host && !(host.body && typeof host.close === 'function')) host = null;
     var F = ST.svc.family;
     if (!F) return;
     var f = F.init(S);
@@ -1645,6 +1650,8 @@
   /* 资产内容构建。host 为空＝弹层，host 为容器＝内联进「家业」页（用户 2026-11-09：
    * 家庭成员、资产、资产操作要在同一个页签里直接做，不该再点一层浮层）。 */
   function openAssets(host) {
+    /* 同 openFamily：防止被直接当 click 回调时 MouseEvent 冒充 host */
+    if (host && !(host.body && typeof host.close === 'function')) host = null;
     var A = ST.svc.asset;
     if (!A) return;
     var sh = host || sheet('资产');
@@ -3272,10 +3279,10 @@
       (f.children || []).forEach(function (c) {
         card.appendChild(famMember(c.name, '子女', Math.round(c.love != null ? c.love : f.love)));
       });
-      card.appendChild(loveBarBtn(Math.round(f.love), openFamily));
+      card.appendChild(loveBarBtn(Math.round(f.love), function () { openFamily(); }));
     } else if (f.courting) {
       card.appendChild(muted('与 ' + f.courting.name + ' 接触中。'));
-      card.appendChild(loveBarBtn(Math.round(f.love), openFamily));
+      card.appendChild(loveBarBtn(Math.round(f.love), function () { openFamily(); }));
     } else {
       card.appendChild(muted('还没有对象。认识人、处对象、成家立业，都从这里开始。'));
       /* 用户 2026-11-09：认识人随时可以（24 岁起）；只有玩家上回选了
@@ -3285,7 +3292,8 @@
       var go = h('button', 'btn ghost wide');
       if (canMeet) {
         go.textContent = '去认识人 ›';
-        go.addEventListener('click', openFamily);
+        /* 必须包一层：直接传 openFamily 会把 MouseEvent 当 host 参数，见 openFamily 开头 */
+        go.addEventListener('click', function () { openFamily(); });
       } else if (S.age < 24) {
         go.textContent = '去认识人（24 岁起）';
         go.setAttribute('disabled', '');
@@ -3483,7 +3491,9 @@
     return sh;
   }
 
-  /* 固定资产弹窗：只读明细，无跳转按钮（用户 2026-11-09：返回/完整账目两颗钮移除） */
+  /* 固定资产弹窗：名下明细 + 置办入口。
+   * 2026-11-12：原注释让玩家「走股票·负债弹窗」，但那边一直没有购买按钮，
+   * 等于把人指到死路；现补一颗直达买房/买车页的按钮。 */
   function openFixedAssetModal() {
     var sh = sheet('固定资产');
     var A = ST.svc.asset;
@@ -3500,7 +3510,15 @@
       });
     }
     sh.body.appendChild(box);
-    var note = muted('买房买车走「股票 · 负债」弹窗里的贷款口径；此处只看名下有什么。');
+    var buy = h('button', 'btn ghost wide', '买房 / 买车 ›');
+    buy.setAttribute('type', 'button');
+    buy.style.marginTop = '12px';
+    buy.addEventListener('click', function () {
+      sh.close();
+      openStockDebtModal('buy');
+    });
+    sh.body.appendChild(buy);
+    var note = muted('置办走「股票 · 负债」弹窗的买房 / 买车页：全款或首付三成、按月还贷；此处只看名下有什么。');
     note.style.cssText = 'font-size:11.5px;margin-top:10px;';
     sh.body.appendChild(note);
     return sh;
@@ -3512,67 +3530,217 @@
     c.appendChild(h('span', 'sd-t', t));
     c.appendChild(h('span', 'sd-v', v));
     if (btnText && onclick) {
+      /* 与股票格一致包一层 .sd-btns，按钮才有等宽/最小高度，不再裸贴格子 */
+      var wrap = h('div', 'sd-btns');
       var b = h('button', 'opt-btn', btnText);
       b.setAttribute('type', 'button');
       b.addEventListener('click', onclick);
-      c.appendChild(b);
+      wrap.appendChild(b);
+      c.appendChild(wrap);
     }
     return c;
   }
-  function openStockDebtModal() {
+  /* ---- 股票 · 负债弹窗：两行两列，一屏全展示（替代原长竖排） ----
+   * 2026-11-12 两处补齐：
+   *  ① 买房/买车入口。openFixedAssetModal 的注释一直写「买房买车走本弹窗的贷款口径」，
+   *     但房贷/车贷格的 sdCell 按钮参数恒传 null —— 入口从未实现，玩家在新 UI 里
+   *     根本无处置办（只有老 openAssets 浮层里有 buySection）。本版把购买清单收进
+   *     同一弹窗的第二个视图，不叠新层，买完就地回到主视图看新贷款。
+   *  ② 持仓成本价。openAssets 早已显示「成本 / 现值」，此弹窗只显示现值，
+   *     玩家看不出赚亏。现补每股成本、总投入、现值与浮动盈亏。 */
+  function openStockDebtModal(mode) {
     var sh = sheet('股票 · 负债');
     var A = ST.svc.asset;
     if (!A) { sh.body.appendChild(muted('资产系统未接入。')); return sh; }
-    var d = A.detail(S);
     var notice = h('div', 'muted');
     notice.style.cssText = 'font-size:11.5px;margin:8px 0 0;color:var(--red,#8C1F28);min-height:16px;';
+
+    /* 买卖/置办后：存档 + 主页面重绘 + 就地重绘本弹窗。
+     * 原实现只 render() 不重绘弹窗，买完手上数字还是旧的，一并修正。 */
     function done(msg) {
-      if (msg) notice.textContent = msg;
       ST.rt.save.write(S);
       render();
+      draw('main');
+      if (msg) notice.textContent = msg;
     }
-    var grid = h('div', 'sd-grid');
-    /* 第一行：负债（房贷 / 车贷） */
-    var lh = (d.loans || []).filter(function (l) { return l.kind === 'house'; })[0];
-    grid.appendChild(sdCell('房贷', lh ? ('余 ' + fmtMoney(lh.owed) + ' · 月供 ' + lh.pay + ' 元') : '无', null, null));
-    var lc = (d.loans || []).filter(function (l) { return l.kind === 'car'; })[0];
-    grid.appendChild(sdCell('车贷', lc ? ('余 ' + fmtMoney(lc.owed) + ' · 月供 ' + lc.pay + ' 元') : '无', null, null));
-    /* 第二行起：四只股票（2×2） */
-    A.market(S).forEach(function (m) {
-      var c = h('div', 'sd-cell stock');
-      c.appendChild(h('span', 'sd-t', m.name + ' ' + m.code));
-      var chg = h('span', 'sd-v', '');
-      chg.style.color = m.chg > 0 ? 'var(--red,#8C1F28)' : (m.chg < 0 ? 'var(--gold,#A9852C)' : 'var(--ink-3)');
-      chg.textContent = (m.chg > 0 ? '▲ ' : (m.chg < 0 ? '▼ ' : '· ')) + m.price.toFixed(2) + ' 元' +
-        (m.qty ? ('｜持有 ' + (m.qty / 1000) + ' 手，现值 ' + fmtMoney(m.value)) : '');
-      c.appendChild(chg);
-      var btns = h('div', 'sd-btns');
-      var chk = A.canTrade(S, m.code);
-      var bb = h('button', 'opt-btn', '买一手');
-      bb.setAttribute('type', 'button');
-      bb.style.opacity = chk.ok ? '1' : '.45';
-      bb.addEventListener('click', function () {
-        var r = A.buyStock(S, m.code, 5);
-        if (!r.ok) { notice.textContent = r.msg || '没买成。'; return; }
-        done('买进' + m.name + '五手，花 ' + fmtMoney(r.cost) + '。');
-      });
-      btns.appendChild(bb);
-      if (m.qty) {
-        var sb = h('button', 'opt-btn ghost', '全卖');
-        sb.setAttribute('type', 'button');
-        sb.addEventListener('click', function () {
-          var r = A.sellStock(S, m.code, m.qty / 1000);
-          if (!r.ok) { notice.textContent = r.msg || '没卖成。'; return; }
-          done('卖出' + m.name + '，得款 ' + fmtMoney(r.gross || 0) +
-            '（' + ((r.profit || 0) >= 0 ? '赚' : '亏') + fmtMoney(Math.abs(r.profit || 0)) + '）。');
+
+    function draw(which) {
+      sh.body.textContent = '';
+      var ttl = sh.head.querySelector('.st-title');
+      if (ttl) ttl.textContent = which === 'buy' ? '买房 · 买车' : '股票 · 负债';
+      if (which === 'buy') buildBuy();
+      else buildMain();
+      sh.body.appendChild(notice);
+    }
+
+    /* ---------------- 主视图：负债 + 四只股票 ---------------- */
+    function buildMain() {
+      var d = A.detail(S);
+      var tip = h('div', 'sd-tip');
+      tip.textContent = '房贷 / 车贷格里的「买房」「买车」可置办；全款或首付三成、按月还。';
+      sh.body.appendChild(tip);
+
+      var grid = h('div', 'sd-grid');
+      var lh = (d.loans || []).filter(function (l) { return l.kind === 'house'; })[0];
+      grid.appendChild(sdCell('房贷',
+        lh ? ('余 ' + fmtMoney(lh.owed) + ' · 月供 ' + lh.pay + ' 元') : '无',
+        '买房 ›', function () { draw('buy'); }));
+      var lc = (d.loans || []).filter(function (l) { return l.kind === 'car'; })[0];
+      grid.appendChild(sdCell('车贷',
+        lc ? ('余 ' + fmtMoney(lc.owed) + ' · 月供 ' + lc.pay + ' 元') : '无',
+        '买车 ›', function () { draw('buy'); }));
+
+      A.market(S).forEach(function (m) {
+        var c = h('div', 'sd-cell stock');
+        c.appendChild(h('span', 'sd-t', m.name + ' ' + m.code));
+        var chg = h('span', 'sd-v', '');
+        chg.style.color = m.chg > 0 ? 'var(--red,#8C1F28)' : (m.chg < 0 ? 'var(--gold,#A9852C)' : 'var(--ink-3)');
+        chg.textContent = (m.chg > 0 ? '▲ ' : (m.chg < 0 ? '▼ ' : '· ')) + m.price.toFixed(2) + ' 元';
+        c.appendChild(chg);
+
+        if (m.qty) {
+          /* a.stocks[code].cost 是累计实付金额（卖出时按比例扣减），
+           * 除以持股数就是每股成本；value 按现价重估，差额即浮动盈亏。 */
+          var avg = m.qty > 0 ? m.cost / m.qty : 0;
+          var profit = m.value - m.cost;
+          var costLine = h('span', 'sd-cost');
+          costLine.textContent = '持有 ' + (m.qty / 1000) + ' 手 · 成本 ' + avg.toFixed(2) +
+            ' 元/股（共 ' + fmtMoney(m.cost) + '）';
+          c.appendChild(costLine);
+          var valLine = h('span', 'sd-cost' + (profit > 0 ? ' gain' : (profit < 0 ? ' loss' : '')));
+          valLine.textContent = '现值 ' + fmtMoney(m.value) + ' · ' +
+            (profit > 0 ? '浮盈 +' + fmtMoney(profit)
+              : (profit < 0 ? '浮亏 −' + fmtMoney(-profit) : '不赚不亏'));
+          c.appendChild(valLine);
+        }
+
+        var btns = h('div', 'sd-btns');
+        var chk = A.canTrade(S, m.code);
+        var bb = h('button', 'opt-btn', '买一手');
+        bb.setAttribute('type', 'button');
+        bb.style.opacity = chk.ok ? '1' : '.45';
+        bb.addEventListener('click', function () {
+          var r = A.buyStock(S, m.code, 5);
+          if (!r.ok) { notice.textContent = r.msg || '没买成。'; return; }
+          done('买进' + m.name + '五手，花 ' + fmtMoney(r.cost) + '。');
         });
-        btns.appendChild(sb);
-      }
-      c.appendChild(btns);
-      grid.appendChild(c);
-    });
-    sh.body.appendChild(grid);
-    sh.body.appendChild(notice);
+        btns.appendChild(bb);
+        if (m.qty) {
+          var sb = h('button', 'opt-btn ghost', '全卖');
+          sb.setAttribute('type', 'button');
+          sb.addEventListener('click', function () {
+            var r = A.sellStock(S, m.code, m.qty / 1000);
+            if (!r.ok) { notice.textContent = r.msg || '没卖成。'; return; }
+            done('卖出' + m.name + '，得款 ' + fmtMoney(r.gross || 0) +
+              '（' + ((r.profit || 0) >= 0 ? '赚' : '亏') + fmtMoney(Math.abs(r.profit || 0)) + '）。');
+          });
+          btns.appendChild(sb);
+        }
+        c.appendChild(btns);
+        grid.appendChild(c);
+      });
+      sh.body.appendChild(grid);
+    }
+
+    /* ---------------- 购买视图：买房 / 买车（全款或首付＋月供） ----------------
+     * 口径与老 openAssets 的 buySection 完全一致，共用同一批服务接口。 */
+    function buildBuy() {
+      var back = h('button', 'ev-skip', '‹ 返回股票 · 负债');
+      back.setAttribute('type', 'button');
+      back.addEventListener('click', function () { draw('main'); });
+      sh.body.appendChild(back);
+
+      var mIncome = (ST.svc.salary && ST.svc.salary.monthly) ? ST.svc.salary.monthly(S) : 0;
+      ['house', 'car'].forEach(function (kind) {
+        var hd = h('div', 'sec-t', kind === 'house' ? '买房' : '买车');
+        hd.style.cssText = 'margin:12px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
+        sh.body.appendChild(hd);
+
+        var owned = kind === 'house' ? A.init(S).house : A.init(S).car;
+        (ST.cfg.asset[kind] || []).forEach(function (def) {
+          var card = h('div', 'card');
+          card.style.cssText = 'margin:0 0 8px;padding:10px 12px;';
+          var t = h('div');
+          t.appendChild(h('b', null, def.name));
+          t.appendChild(h('span', 'aside', '　' + A.priceWanOf(S, kind, def) + ' 万元'));
+          card.appendChild(t);
+
+          var dd = h('div', 'muted');
+          dd.style.cssText = 'font-size:11.5px;line-height:1.6;margin-top:3px;';
+          dd.textContent = (def.desc || '') +
+            (def.love ? '｜家里感情 +' + def.love : '') +
+            (def.rep ? '｜口碑 +' + def.rep : '') +
+            (def.risk ? '｜审查风险 +' + def.risk : '');
+          card.appendChild(dd);
+
+          if (owned) {
+            var mine = h('div', 'muted');
+            mine.style.cssText = 'font-size:11.5px;margin-top:4px;color:var(--ink-3);';
+            mine.textContent = kind === 'house' ? '名下已经有房了。' : '名下已经有车了。';
+            card.appendChild(mine);
+            card.style.opacity = '.6';
+            sh.body.appendChild(card);
+            return;
+          }
+
+          var btns = h('div');
+          btns.style.cssText = 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;';
+          var chkCash = A.canBuy(S, kind, def.key);
+          var b1 = h('button', 'opt-btn', '全款 ' + A.priceWanOf(S, kind, def) + ' 万');
+          b1.setAttribute('type', 'button');
+          b1.style.opacity = chkCash.ok ? '1' : '.45';
+          b1.addEventListener('click', function () {
+            if (!chkCash.ok) { notice.textContent = chkCash.msg; return; }
+            doBuy(def, 0);
+          });
+          btns.appendChild(b1);
+
+          var minPay = 0;
+          A.loanYears(kind).forEach(function (y) {
+            var q = A.quote(S, kind, def.key, y);
+            if (!q) return;
+            if (!minPay || q.monthly < minPay) minPay = q.monthly;
+            var chk = A.canBuy(S, kind, def.key, y);
+            var b = h('button', 'opt-btn ghost',
+              '首付 ' + A.wan(q.down) + ' 万 · 月供 ' + q.monthly + ' 元 × ' + y + ' 年');
+            b.setAttribute('type', 'button');
+            b.style.opacity = chk.ok ? '1' : '.45';
+            b.addEventListener('click', function () {
+              if (!chk.ok) { notice.textContent = chk.msg; return; }
+              doBuy(def, y);
+            });
+            btns.appendChild(b);
+          });
+          card.appendChild(btns);
+
+          if (mIncome && minPay) {
+            var tight = minPay > mIncome;
+            var af = h('div', 'muted');
+            af.style.cssText = 'font-size:11.5px;margin-top:6px;color:' +
+              (tight ? 'var(--red,#8C1F28)' : 'var(--ink-3,#8C857A)') + ';';
+            af.textContent = '月供压力：' + (tight
+              ? '最低 ' + minPay + ' 元，比你的月薪（' + mIncome + ' 元）还高 ' + (minPay - mIncome) + ' 元，差额得靠积蓄一直垫着。'
+              : '最低 ' + minPay + ' 元，占月薪 ' + Math.round(minPay / mIncome * 100) + '%。');
+            card.appendChild(af);
+          }
+          if (!chkCash.ok) {
+            var no = h('div', 'muted');
+            no.style.cssText = 'font-size:11.5px;margin-top:4px;color:var(--red,#8C1F28);';
+            no.textContent = chkCash.msg;
+            card.appendChild(no);
+          }
+          sh.body.appendChild(card);
+
+          function doBuy(def2, years) {
+            var r = A.buy(S, kind, def2.key, years);
+            if (!r.ok) { notice.textContent = r.msg || '没买成。'; return; }
+            done(r.msg + (r.fromIllegal ? '其中 ' + fmtMoney(r.fromIllegal) + ' 是来路不明的钱。' : ''));
+          }
+        });
+      });
+    }
+
+    draw(mode === 'buy' ? 'buy' : 'main');
     return sh;
   }
 

@@ -1968,6 +1968,11 @@ span.seg {
 }
 .sd-cell .sd-t { font-size: 12px; font-weight: 600; color: var(--ink); }
 .sd-cell .sd-v { font-size: 11.5px; color: var(--ink-3); line-height: 1.55; }
+/* 持仓成本 / 现值 / 浮动盈亏（2026-11-12）：与行情价分行，窄格也能读清 */
+.sd-cell .sd-cost { font-size: 11px; color: var(--ink-3); line-height: 1.5; }
+.sd-cell .sd-cost.gain { color: var(--red, #8C1F28); }
+.sd-cell .sd-cost.loss { color: var(--gold, #A9852C); }
+.sd-tip { font-size: 11px; color: var(--ink-3); line-height: 1.6; margin: 2px 0 4px; }
 .sd-btns { display: flex; gap: 6px; margin-top: 2px; }
 .sd-btns .opt-btn { flex: 1; padding: 6px 4px; font-size: 12px; min-height: 36px; }
 .opt-btn {
