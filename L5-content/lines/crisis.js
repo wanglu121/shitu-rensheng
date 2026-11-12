@@ -121,6 +121,47 @@
         { tier: 'pass', mods: {}, text: '先删压不实视频，等调查结论出来再统一口径' },
         { tier: 'poor', mods: { overreach: true }, text: '认定是「谣言带节奏」，指示网信全网清理，对追问的媒体一律「无可奉告」' }
       ]
+    },
+
+    /* ================= 通用：体检亮红灯 · 请假修养（lv 0-12，按职级分三档）=================
+     * 用户 2026-11-12：把「请假恢复健康」从常规恢复途径（无限次请假一周）改成一个
+     * 突发事件——你被医生警告了，可以选「请假去修养」（直接回血 +18，但本月没干成多少正事），
+     * 也可以选「先处理完手头上的事」（继续透支 −6，但工作没耽误）。损耗由选项定。 */
+    {
+      id: 'crisis.health.low', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
+      source: 'incident', urgency: 2, priority: 1, decay: 0, lvMin: 0, lvMax: 3,
+      flags: { frontline: true },
+      title: '体检报告出来了，医生让你至少歇一周',
+      body: '单位年度体检，几个箭头飘红：心律、血压、转氨酶都超了。科长当面说「再这么熬下去要出事」。下周有两件急件压着你，但你站都站不稳。 处置时限是{days}。',
+      slots: { days: { kind: 'days' } },
+      opts: [
+        { tier: 'pass', mods: { heal: 18 }, text: '把两件急件授权给副手、自己依规请几天假去疗养院静养，回来再补进度' },
+        { tier: 'good', mods: { heal: -6 }, text: '硬撑着把两件急件亲自盯完，夜里挂水白天开会，先扛过这一阵' }
+      ]
+    },
+    {
+      id: 'crisis.health.mid', affair: 'executive', phase: 4, roles: ['D', 'E'], size: 1.5, cluster: 'office_affairs',
+      source: 'incident', urgency: 2, priority: 1, decay: 0, lvMin: 3, lvMax: 8,
+      flags: { frontline: false },
+      title: '体检报告出来了，医生让你至少歇一周',
+      body: '单位年度体检，几个箭头飘红：心律、血压、转氨酶都超了。分管领导当面说「再这么熬下去要出事」。手头几个项目节点压着你，但你站都站不稳。 处置时限是{days}。',
+      slots: { days: { kind: 'days' } },
+      opts: [
+        { tier: 'pass', mods: { heal: 18 }, text: '把项目节点授权给得力下属、自己依规请几天假去疗养院静养，回来再赶进度' },
+        { tier: 'good', mods: { heal: -6 }, text: '硬撑着把节点亲自盯完，夜里挂水白天开会，先扛过这一阵' }
+      ]
+    },
+    {
+      id: 'crisis.health.high', affair: 'executive', phase: 3, roles: ['M', 'P'], size: 2.0, cluster: 'office_affairs',
+      source: 'incident', urgency: 2, priority: 1, decay: 0, lvMin: 5, lvMax: 12,
+      flags: { frontline: true },
+      title: '体检报告出来了，医生让你至少歇一周',
+      body: '单位年度体检，几个箭头飘红：心律、血压、转氨酶都超了。主要领导当面说「再这么熬下去要出事」。一摊子全局性工作压着你，但你站都站不稳。 处置时限是{days}。',
+      slots: { days: { kind: 'days' } },
+      opts: [
+        { tier: 'pass', mods: { heal: 18 }, text: '把近期工作授权给班子成员、自己依规请几天假去疗养院静养，回来再抓总' },
+        { tier: 'good', mods: { heal: -6 }, text: '硬撑着把全局性工作亲自盯完，夜里挂水白天开会，先扛过这一阵' }
+      ]
     }
 
   ], 'crisis');

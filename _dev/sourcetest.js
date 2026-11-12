@@ -36,7 +36,8 @@ for (var seed = 1; seed <= 12; seed++) {
       seen[src] = 1;
     });
     var n = items.filter(function (x) { return !x.incident; }).length;
-    if (n === 6 && Object.keys(seen).length === 1) {
+    var N = (ST.svc.gen && ST.svc.gen.SLOTS) || 8;
+    if (n === N && Object.keys(seen).length === 1) {
       allSame++;
       var ln = ST.svc.inst.lineOf(s);
       byLine[ln] = (byLine[ln] || 0) + 1;

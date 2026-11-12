@@ -24,11 +24,21 @@ ok(RK.reviewFloorMonths === 6, '半年保底');
 console.log('\n[2] 触发节奏');
 var s2 = ST.rt.engine.newRun(1, {});
 ok(!s2.pendingReview, '开局首月不触发审查');
-/* 半年保底：把上次审查拨到 7 个月前，推进一个月必须触发 */
+/* 半年保底：新口径保底间隔随廉洁风险反向（floor=clamp(round(24-risk/2),6,24)）。
+ * 低风险拉长、高风险缩短；「半年保底」= 风险≥36 时 floor 落到下限 6 个月。
+ * 把 risk 拉到 40（floor=6），上次审查拨到 7 个月前，推进一个月必须触发。 */
+s2.attrs.risk = 40;
 s2._lastReviewAt = { y: s2.date.y - 1, m: s2.date.m + 7 };
 s2.monthEvents = null;
 ST.rt.engine.nextMonth(s2);
-ok(!!s2.pendingReview, '距上次审查满半年 → 保底触发', JSON.stringify(s2.pendingReview));
+ok(!!s2.pendingReview, '距上次审查满半年(风险≥36→floor=6) → 保底触发', JSON.stringify(s2.pendingReview));
+/* 互补断言：低风险拉长保底间隔——risk=0 时 floor=24，仅隔 7 个月不应触发 */
+var s2b = ST.rt.engine.newRun(1, {});
+s2b.attrs.risk = 0;
+s2b._lastReviewAt = { y: s2b.date.y - 1, m: s2b.date.m + 7 };
+s2b.monthEvents = null;
+ST.rt.engine.nextMonth(s2b);
+ok(!s2b.pendingReview, '低风险(risk=0→floor=24) 仅隔7个月不触发');
 /* 达线概率：risk 拉满，同一局连续 12 个月每月判定一次
  * （'review' 流在同一 s 上逐月推进，骰值独立），统计触发次数 */
 var fired = 0;

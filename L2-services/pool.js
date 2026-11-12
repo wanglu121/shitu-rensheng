@@ -24,6 +24,23 @@
   /* 跨月冷却：同一模板至少间隔 3 个月才能再次投放（用户 m10175④） */
   P.COOL = 3;
 
+  /* 月度来源配额（2026-11-12 用户定稿：8 张待办按 本部门:跨部门:上级:民生 = 4:1:1:2）。
+   * own＝本部门本线事务、cross＝跨部门、bureau＝上级交办、people＝民生。
+   * key 等非四类来源不在配平口径内，用默认上限 ceil(n/3)。 */
+  P.SRC_QUOTA = { own: 4, cross: 1, bureau: 1, people: 2 };
+  P.srcCap = function (source, n) {
+    var base = P.SRC_QUOTA[source];
+    if (base == null) return Math.max(1, Math.ceil(n / 3));
+    var cap = Math.round(base * n / 8);
+    if (cap < 1) cap = 1;
+    return cap;
+  };
+  /* 月度来源配额共享账本：整月八张卡都从同一份上限里扣，避免「每次抽几张各算各的上限」
+   * 导致跨部门/上级被反复抽超（用户 2026-11-12：跨部门比例明显过高）。 */
+  P.initMonthSrc = function (s) { s._monthSrcUsed = {}; };
+  P._srcUsed = function (s, k) { return (s._monthSrcUsed && s._monthSrcUsed[k]) || 0; };
+  P._bumpSrc = function (s, k) { s._monthSrcUsed = s._monthSrcUsed || {}; s._monthSrcUsed[k] = (s._monthSrcUsed[k] || 0) + 1; };
+
   /* ---- 绝对月序：用于冷却判断 ---- */
   P.monthIndex = function (s) {
     var d = (s && s.date) || {};
@@ -194,10 +211,8 @@
       if (ranked.length) pool = ranked;
     }
 
-    /* 单来源硬上限：同一个月最多占三分之一（6 件 → 2 件）。
-     * 上游来源池真的只剩一种时才放行，不会把名额饿空。 */
-    var SRC_CAP = Math.max(1, Math.ceil(n / 3));
-
+    /* 单来源上限：按用户 2026-11-12 定稿的 4:1:1:2 配额（本部门4/跨部门1/上级1/民生2，
+     * 合计 8）。上游来源池真的只剩一种时才放行，不会把名额饿空。 */
     var scored = pool.map(function (t) {
       var k = (s.evSkip && s.evSkip[t.id]) || 0;
       if (k > 0 && rng.next() < P.dropRate(t, k)) return null;      // 被放掉的这次不出
@@ -218,13 +233,15 @@
     var picks = [];
     var srcUsed = {};
     while (picks.length < n && scored.length) {
-      /* 已达上限的来源先从候选里摘出去；若摘完就空了（池子只剩这一种），
-       * 退回全量候选，保证每月 6 件不饿腹。 */
+      /* 已达上限的来源先从候选里摘出去；若摘完就空了（本轮候选里再没有
+       * 「还有额度」的来源），宁可少抽几张——绝不退回全量候选硬抽超上限来源
+       * （那正是跨部门/上级被反复抽超的根因：来源池偏科时兜底会把跨部门撑过量）。
+       * 缺的由补池/月度名额兜底从别的来源补上。 */
       var cands = scored.filter(function (x) {
         var k = x.t.source || 'bureau';
-        return (srcUsed[k] || 0) < SRC_CAP;
+        return (srcUsed[k] || 0) < P.srcCap(k, n);
       });
-      if (!cands.length) cands = scored;
+      if (!cands.length) break;
       var tot = cands.reduce(function (a, x) { return a + x.w; }, 0);
       var r = rng.next() * tot, acc = 0, pick = cands[cands.length - 1];
       for (var i = 0; i < cands.length; i++) {

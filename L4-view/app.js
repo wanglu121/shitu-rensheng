@@ -903,7 +903,7 @@
     var left = ST.view.events ? ST.view.events.slotsLeft(S) : 0;
     var req = ST.view.events && ST.view.events.requiredLeft ? ST.view.events.requiredLeft(S) : 0;
     if (left > 0 || req > 0) {
-      pushLog(left > 0 ? ('还有 ' + left + ' 件事没办，办满 3 件才能进入下个月。')
+      pushLog(left > 0 ? ('还有 ' + left + ' 件事没办，办满 4 件才能进入下个月。')
                        : ('还有 ' + req + ' 件已恶化的事务必须处理。'));
       render();
       return;
@@ -1533,8 +1533,9 @@
     var sh = sheet('休整');
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 12px;color:var(--ink-3);';
-    tip.textContent = '健康是月度账：每月三件事办下来要耗 15~18 点（较真更费，按惯例最省），' +
-      '免费运动 +3、修养 +8、疗养 +20、请假一周 +15，所以想持平每月至少得动一次。' +
+    tip.textContent = '健康是月度账：每月办 4 件事自然耗 4~6 点（较真更费，圆融最省），' +
+      '免费运动 +3 基本能持平；想更稳就偶发修养 +8、疗养 +20，不必月月花钱保健康。' +
+      '每月免费恢复一次、付费恢复一次、至多两次。' +
       '健康跌破 60 就认定为无法履职：够格提拔的升职级、但只能去闲职等退休；不够格的任期届满平调闲职。' +
       '当前健康 ' + Math.round(S.attrs.health) + '／100，存款 ' + fmtMoney(S.money || 0) + '。';
     sh.body.appendChild(tip);
@@ -4534,7 +4535,7 @@
         }
       }, 120);
 
-      /* ?months=N 自动推进 N 个月（仅验收/冒烟用）；?auto=good|lazy|mix 时每月自动办满三件 */
+      /* ?months=N 自动推进 N 个月（仅验收/冒烟用）；?auto=good|lazy|mix 时每月自动办满四件 */
       var mn = parseInt(qs.get('months') || '0', 10);
       var auto = qs.get('auto');
       if (mn > 0) {

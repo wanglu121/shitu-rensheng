@@ -229,16 +229,25 @@
       }
     }
 
-    /* 审查触发（用户 2026-11-11）：每半年至少一次（保底）+ 廉洁风险达职级阈值
-     * 后概率大幅提升。审查不占用突发事件位（s.pendingReview 独立阻断，
-     * 由 step() 拦截弹出）。处分期内不叠加（与 fromReview 同口径）。
-     * 开局不触发：第一次保底审查在开局满半年后。 */
+    /* 审查触发（用户 2026-11-12）：保底间隔随廉洁风险反向——风险低则拉长、
+     * 风险高则缩短——+ 廉洁风险达职级阈值后概率大幅提升。审查不占用突发事件位
+     * （s.pendingReview 独立阻断，由 step() 拦截弹出）。处分期内不叠加（与
+     * fromReview 同口径）。开局不触发：第一次保底审查在开局满半年后。
+     * 这样「廉洁风险个位数却半年一审」不再出现（旧口径保底固定 6 个月，与风险无关）。 */
     var RKv = ST.cfg.effect && ST.cfg.effect.risk;
     if (ST.svc.punish && RKv && !s.over && !s.pendingReview && !ST.svc.punish.active(s).length) {
       var lastRev = s._lastReviewAt;
       if (!lastRev) { s._lastReviewAt = { y: s.date.y, m: s.date.m }; lastRev = s._lastReviewAt; }
       var sinceRev = (s.date.y * 12 + s.date.m) - (lastRev.y * 12 + lastRev.m);
-      var fireRev = sinceRev >= (RKv.reviewFloorMonths || 6);
+      /* 保底间隔 = round(reviewFloorMax - risk/2) 夹取到 [reviewFloorMonths, reviewFloorMax]。
+       * 例：risk=5→约 22 月、risk=20→14 月、risk≥36→触底 6 月。低风险降频、高风险提频。 */
+      var floor = RKv.reviewFloorMonths || 6;
+      if (typeof s.attrs.risk === 'number' && RKv.reviewFloorMax) {
+        floor = Math.round(RKv.reviewFloorMax - s.attrs.risk / 2);
+        if (floor < (RKv.reviewFloorMonths || 6)) floor = (RKv.reviewFloorMonths || 6);
+        if (floor > RKv.reviewFloorMax) floor = RKv.reviewFloorMax;
+      }
+      var fireRev = sinceRev >= floor;
       if (!fireRev && typeof s.attrs.risk === 'number' &&
           s.attrs.risk >= ST.svc.punish.reviewAtOf(s)) {
         fireRev = ST.svc.rng.stream(s, 'review').next() < (RKv.reviewHighP || 0.3);

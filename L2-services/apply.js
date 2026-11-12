@@ -60,6 +60,14 @@
       M.addAttr(s, 'health', Math.max(-hlim, Math.min(0, d.health)));
       s._flash.attr.health = -1;
     }
+    /* 直接恢复量（2026-11-12）：突发事件（如「体检亮红灯·请假修养」）可凭选项
+     * 直接回血，突破上面「健康只减不增」的常规结算。heal>0 回血、heal<0 额外透支，
+     * 受 [healthMin, 100] 夹取（与保护线一致）。常规事件不会带 heal，故不扰动日常衰减。 */
+    if (typeof d.heal === 'number' && d.heal) {
+      var hv = d.heal;
+      s.attrs.health = Math.max(guard.healthMin, Math.min(100, (s.attrs.health || 0) + hv));
+      s._flash.attr.health = hv > 0 ? 1 : -1;
+    }
     /* 保护线兜底（属性变动原则：不能让一件事直接把人打没） */
     ['rep', 'sub', 'net'].forEach(function (k) {
       if (s.attrs[k] < guard.attrMin) s.attrs[k] = guard.attrMin;

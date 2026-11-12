@@ -135,19 +135,19 @@
       note: 'P0180：合计约 0.56–1.56 倍；不改变 pv、不构成硬绑定；规格可编辑数值'
     },
 
-    /* 3.1.1 健康恢复四途径：费用（元）与恢复量（点）。itemCost 为费用明细入口。 */
+    /* 3.1.1 健康恢复三途径：费用（元）与恢复量（点）。itemCost 为费用明细入口。
+     * 每月限量（2026-11-12）：免费运动一次 + 付费（修养/疗养）一次 + 至多两次，
+     * 不再「请假一周」无限次保命（旧档不限次 → 干事的人被迫月月请假）。 */
     itemCost: {
       sportFree: 0,      // ①免费运动：不花钱，健康 +3，每月一次
-      rest: 3000,        // ②修养：花费 3000，健康 +8，当月仍可办满三件事
-      sanatorium: 15000, // ③疗养：花费 15000，健康 +20，当月仍可办满三件事
-      leaveWeek: 0       // ④请假一周：不花钱，健康 +15，但当月事务名额减为 2、当年绩效 −3
+      rest: 3000,        // ②修养：花费 3000，健康 +8
+      sanatorium: 15000  // ③疗养：花费 15000，健康 +20
     },
 
     healthRecover: {
       sportFree: { cost: 0, health: 3, monthlyLimit: 1, slots: 3 },
       rest: { cost: 3000, health: 8, monthlyLimit: null, slots: 3 },
-      sanatorium: { cost: 15000, health: 20, monthlyLimit: null, slots: 3 },
-      leaveWeek: { cost: 0, health: 15, monthlyLimit: null, slots: 2, perfPenalty: -3 }  // 绩效减分按 −3 计
+      sanatorium: { cost: 15000, health: 20, monthlyLimit: null, slots: 3 }
     }
   };
 
@@ -187,11 +187,8 @@
     if (E.itemCost.rest !== 3000) e.push('itemCost.rest 应为 3000，实为 ' + E.itemCost.rest);
     if (E.itemCost.sanatorium !== 15000) e.push('itemCost.sanatorium 应为 15000，实为 ' + E.itemCost.sanatorium);
     if (E.itemCost.sportFree !== 0) e.push('itemCost.sportFree 应为 0（免费运动）');
-    if (E.itemCost.leaveWeek !== 0) e.push('itemCost.leaveWeek 应为 0（请假一周不花钱）');
     if (E.healthRecover.rest.cost !== E.itemCost.rest) e.push('healthRecover.rest.cost 与 itemCost.rest 不一致');
     if (E.healthRecover.sanatorium.cost !== E.itemCost.sanatorium) e.push('healthRecover.sanatorium.cost 与 itemCost.sanatorium 不一致');
-    if (E.healthRecover.leaveWeek.slots !== 2) e.push('请假一周当月事务名额应为 2');
-    if (E.healthRecover.leaveWeek.perfPenalty !== -3) e.push('请假一周当年绩效减分应为 −3');
     /* 用户 m10175①：免费运动恢复量口径为 +3（规格未给数值，按口述定档） */
     if (E.healthRecover.sportFree.health !== 3) e.push('免费运动健康恢复应为 +3，实为 ' + E.healthRecover.sportFree.health);
     if (E.healthRecover.sportFree.cost !== 0) e.push('免费运动不应花钱');

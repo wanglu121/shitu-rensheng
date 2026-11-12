@@ -3,8 +3,8 @@
  * ----------------------------------------------------------------------------
  * 每月月初做三件事：
  *   1. 结算上月未办项 → 记「放一放」次数（evSkip+1），供下月加权出池
- *   2. 从可推池里抽 6 张（POOL.draw）
- *   3. 给 6 张分配 uid 并落进 s.monthEvents（**只存 {uid,tplId}，不存实例**）
+ *   2. 从可推池里抽 8 张（POOL.draw），来源按 本部门:跨部门:上级:民生 = 4:1:1:2
+ *   3. 给 8 张分配 uid 并落进 s.monthEvents（**只存 {uid,tplId}，不存实例**）
  *
  * 事件实例由 L4 视图按 (tplId, uid) 现算重建（ST.svc.inst.build），
  * 这是存档能保持 4KB 级的关键（DEV-PLAN §5）。
@@ -13,7 +13,7 @@
   'use strict';
 
   var G = {};
-  G.SLOTS = 6;          // 一月六件事（六选三）
+  G.SLOTS = 8;          // 一月八件事（八选四）
 
   function list() { return (ST.content && ST.content.templates) || []; }
 
@@ -628,10 +628,9 @@
         return true;
       });
     }
-    /* 用户 2026-11-10：单来源 ≤ 1/3（6 席 → 每来源 2 件）——在抽取时保证，
-     * 不做事后替换；配额状态跨 strict/放宽两段共享。池里只剩一种来源时放行。 */
-    var SRC_CAP = Math.max(1, Math.ceil(n / 3));
-    var srcUsed = {};
+    /* 用户 2026-11-12：来源配额按 本部门:跨部门:上级:民生 = 4:1:1:2（合计 8）——
+     * 在抽取时保证，不做事后替换；配额状态跨 strict/放宽两段、跨整月八张卡共享
+     * （s._monthSrcUsed，由 P.initMonthSrc 在每月投放时归零）。池里只剩一种来源时放行。 */
     /* 易恶化档参与出池权重（用户 2026-11-11）：同样拖了一个月，
      * 隐患类（decay=2）权重涨得比摸底类（decay=0）快——越易恶化越容易被推上台面。 */
     var dlCache = {};
@@ -646,36 +645,35 @@
       var out = [];
       cand = cand.slice();
       while (out.length < want && cand.length) {
+        /* 用户 2026-11-12：先滤出「来源还有额度」的候选再抽；只有全部来源都满额
+         * （池子偏科且冷却把别源抽空）才退回全量兜底（不饿腹）。这保证
+         * 本部门:跨部门:上级:民生 = 4:1:1:2 的配额真实成立，不会把跨部门/上级推过量。 */
+        var room = cand.filter(function (c) {
+          var kk = (tplById(c.tplId) || {}).source || 'bureau';
+          /* 月度配额按固定 8 张基数核算（本部门:跨部门:上级:民生 = 4:1:1:2），
+           * 不随本次抽卡数 n 缩放——否则补池大批量抽（need 可达 G.TARGET=29）
+           * 会把跨部门上限放大到 4，池子被跨部门撑偏（用户 2026-11-12：跨部门过高）。 */
+          return PL._srcUsed(s, kk) < PL.srcCap(kk, G.SLOTS);
+        });
+        /* 没有「还有额度」的候选了：直接停手，缺的由 现生成/名额兜底从别源补上，
+         * 绝不退回全量兜底硬抽超上限来源（那正是跨部门被反复抽超的根因）。
+         * 月度开局账本恒为 0，故本函数起始时 room 必非空（除非 cand 全空，那也该停），
+         * 真正空白月由 monthly 末尾的「!poolPicks.length」最后兜底接管，不会饿腹。 */
+        if (!room.length) break;
         var total = 0, w = [];
-        for (var i = 0; i < cand.length; i++) {
-          var w0 = 0.6 + 0.3 * dlOf(cand[i].tplId);   /* decay=2 → 每月 +1.2 */
-          var ww = (1 + cand[i].decay * w0) / (1 + 0.15 * cand[i].decay);
+        for (var i = 0; i < room.length; i++) {
+          var w0 = 0.6 + 0.3 * dlOf(room[i].tplId);   /* decay=2 → 每月 +1.2 */
+          var ww = (1 + room[i].decay * w0) / (1 + 0.15 * room[i].decay);
           w.push(ww); total += ww;
         }
         var x = r.next() * total, k = 0;
-        for (k = 0; k < cand.length; k++) { x -= w[k]; if (x <= 0) break; }
-        if (k >= cand.length) k = cand.length - 1;
-        var picked = cand[k];
+        for (k = 0; k < room.length; k++) { x -= w[k]; if (x <= 0) break; }
+        if (k >= room.length) k = room.length - 1;
+        var picked = room[k];
         var pk = (tplById(picked.tplId) || {}).source || 'bureau';
-        if ((srcUsed[pk] || 0) >= SRC_CAP) {
-          /* 该来源满额：候选里还有别的来源就摘掉满额来源重抽；
-           * 只剩这一种来源时放行（不饿腹）。 */
-          var hasOther = cand.some(function (c) {
-            var kk = (tplById(c.tplId) || {}).source || 'bureau';
-            return kk !== pk && (srcUsed[kk] || 0) < SRC_CAP;
-          });
-          if (hasOther) {
-            cand = cand.filter(function (c) {
-              var kk = (tplById(c.tplId) || {}).source || 'bureau';
-              return !(kk === pk && (srcUsed[pk] || 0) >= SRC_CAP);
-            });
-            continue;
-          }
-        }
         out.push(picked);
-        srcUsed[pk] = (srcUsed[pk] || 0) + 1;
-        cand.splice(k, 1);
-        /* 同月不出现同一模板两次：两个不同实例、不同部门，观感上仍是「同一件事」 */
+        PL._bumpSrc(s, pk);
+        /* 同月不出现同一模板两次：从 cand 移除同模板（含跨来源的同一 tplId） */
         for (var j = cand.length - 1; j >= 0; j--) if (cand[j].tplId === picked.tplId) cand.splice(j, 1);
       }
       return out;
@@ -812,11 +810,14 @@
   /* ---- 抽 6 张并落库 ---- */
   G.monthly = function (s) {
     G.settleSkips(s);
+    /* 月度来源配额归零（本部门:跨部门:上级:民生 = 4:1:1:2）——由 P.draw / pickFromPool 共享，
+     * 保证整月八张卡不超各来源上限（用户 2026-11-12：跨部门比例明显过高）。 */
+    if (ST.svc.pool && ST.svc.pool.initMonthSrc) ST.svc.pool.initMonthSrc(s);
 
     var PRJ = ST.svc.project;
     var due = PRJ ? PRJ.due(s) : null;
     /* 用户 m08530③：关联/衍生事件是「日常事务处理结果的延续」，与日常事务同属
-     * 一张月度清单，**合计 6 件**——不是在 6 件之外再叠一批（那样会出 7~8 件）。
+     * 一张月度清单，**合计 8 件**——不是在 8 件之外再叠一批（那样会出 9~10 件）。
      * 故先数派生（至多 SLOTS-(到期链节点?1:0)-1，至少留 1 件日常），
      * 再按剩余名额抽日常。派生事项 required，排在最前面。
      * 上限：3.5.12 只说「可能强制占用**一次**处理名额」→ 每月至多 1 件必办
@@ -886,7 +887,7 @@
         });
       }
     });
-    /* 链节点占一个位置（3.5.17 硬约束二：占当月三件名额之一，不进六件自选） */
+    /* 链节点占一个位置（3.5.17 硬约束二：占当月四件名额之一，不进八件自选） */
     var nDraw = G.SLOTS - derived.length - (due ? 1 : 0);
     if (nDraw < 1) nDraw = 1;
     /* 联动链（3.5.16 长链路设计，用户 m2071：联动是事件设计的思路，不是社交）：
@@ -975,8 +976,19 @@
       }
       extra.slice(0, needN).forEach(function (e) {
         var t = e.t;
+        var tsrc = (t.source || 'bureau');
+        /* 用户 2026-11-12：现生成这一路也要守来源配额（本部门:跨部门:上级:民生 = 4:1:1:2）。
+         * 该来源已满额就直接跳过本件（让位给后面名额兜底从别源补上）——宁可当月少几张，
+         * 也绝不破比例硬抽跨部门（那正是跨部门被反复抽超的根因）。当月真一张都没抽到时，
+         * 由 monthly 末尾的「!poolPicks.length」最后兜底接管，不会饿腹。 */
+        if (ST.svc.pool && ST.svc.pool._srcUsed && ST.svc.pool._srcUsed(s, tsrc) >= ST.svc.pool.srcCap(tsrc, G.SLOTS)) {
+          return;
+        }
         usedTpl[t.id] = 1;
         var it = { uid: e.uid, tplId: t.id, fp: e.fp2, born: { y: s.date.y, m: s.date.m }, decay: 0 };
+        /* 用户 2026-11-12：现生成这一路也登记月度来源账本，否则后面名额兜底
+         * 看不到这些刚补的卡，会重复把同一来源推过量（跨部门比例失真）。 */
+        if (ST.svc.pool && ST.svc.pool._bumpSrc) ST.svc.pool._bumpSrc(s, tsrc);
         s.pool.push(it);
         poolPicks.push(it);
       });
@@ -1012,9 +1024,9 @@
     });
     if (due) items.unshift({ uid: 'ch:' + due.id + ':' + due.stageIdx, tplId: 'chain', chain: true });
     /* 3.5.12 恶化衍生（用户 m08530③）：派生已在抽日常之前数好，这里只并进清单，
-     * 与日常合计共 6 件——不再叠加。原事件不出池（只清恶化值）。 */
+     * 与日常合计共 8 件——不再叠加。原事件不出池（只清恶化值）。 */
     if (derived.length) items = derived.concat(items);
-    /* 突发事件：独立通道，每年最多 3 次，不占当月 3 件名额（3.5.1 第 2 类）。
+    /* 突发事件：独立通道，每年最多 3 次，不占当月 4 件名额（3.5.1 第 2 类）。
      * 必须处理完才能进下月，但不计入日常事务的 3 件。 */
     var incTpl = G.dueIncident(s);
     if (incTpl) {
@@ -1042,7 +1054,7 @@
         items.push({ uid: 'lk' + s.seq, tplId: lkNode.tplId, link: { linkId: lkNode.linkId, nodeId: lkNode.nodeId } });
       }
     }
-    /* 名额兜底（用户 m10955③）：池子再薄、冷却再紧，本月清单也不得少于 6 件
+    /* 名额兜底（用户 m10955③）：池子再薄、冷却再紧，本月清单也不得少于 8 件
      * （派生/链节点照常占位，突发不占）。挑最久没露面、且不是上月刚出过的旧事补上。 */
     var filled = items.filter(function (x) { return x && !x.incident; }).length;
     var needTop = G.SLOTS - filled;
@@ -1069,7 +1081,18 @@
       for (var tp = 0; tp < restP2.length && needTop > 0; tp++) {
         var ti = restP2[tp];
         if (haveTpl2[ti.tplId]) continue;
+        var tsrc = (tplById(ti.tplId) || {}).source || 'bureau';
+        /* 用户 2026-11-12：名额兜底也要守来源配额（本部门:跨部门:上级:民生 = 4:1:1:2）。
+         * 否则池子偏科时，兜底会把跨部门/上级塞过量，破坏比例。
+         * 同 pickFromPool.weigh：某来源满额且后面还有别源可补就跳过；
+         * 全满才放行（不饿腹）。 */
+        if (PLy && PLy._srcUsed && PLy._srcUsed(s, tsrc) >= PLy.srcCap(tsrc, G.SLOTS)) {
+          /* 超上限来源跳过（同 pickFromPool.weigh）：整池都没替补就当月少几张，
+           * 不硬抽跨部门——宁可少发也不破 4:1:1:2（用户 2026-11-12：跨部门过高）。 */
+          continue;
+        }
         haveTpl2[ti.tplId] = 1;
+        if (PLy && PLy._bumpSrc) PLy._bumpSrc(s, tsrc);
         ti.inMonth = true;
         ti.seen = (ti.seen || 0) + 1;
         items.push({ uid: ti.uid, tplId: ti.tplId });
@@ -1276,13 +1299,13 @@
 
   G.slotsLeft = function (s) {
     var me = s.monthEvents;
-    if (!me) return 3;
-    /* 每月固定办 3 件是硬规则；必办事件照常占名额，只是必须先办
+    if (!me) return 4;
+    /* 每月固定办 4 件是硬规则（八选四）；必办事件照常占名额，只是必须先办
      * （用户 m06307 纠正：置灰是为了保证优先级，不是让必办不占名额）。
      * 但突发事件（3.5.1 第 2 类）按文档「不占用日常事务名额」，
-     * 带 noSlot 标记的那条不计入 3 件。 */
+     * 带 noSlot 标记的那条不计入 4 件。 */
     var used = (me.done || []).filter(function (d) { return !d.noSlot; }).length;
-    return Math.max(0, 3 - used);
+    return Math.max(0, 4 - used);
   };
 
   ST.svc = ST.svc || {};

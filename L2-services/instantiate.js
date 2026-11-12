@@ -212,6 +212,17 @@
     if (xs.length) {
       var seenX = {};
       mine.forEach(function (t) { seenX[t.id] = 1; });
+      /* 系统专属闸（用户 2026-11-13）：xsys 本意为「跨系统协作、对各条线开放」，
+       * 但其中一部分其实是某系统口的内部业务（监委线索、法检量刑、政法协调、
+       * 民大选举差票等）——玩家必须是该口 operative，而非任意部门。这类事件
+       * 打 sysGate（允许的系统口数组），只有 sysClsOf 命中的玩家才投放，
+       * 避免「文旅局财务科撞上纪检监察」这类职位-事件错配。无 sysGate 的
+       * 仍按原意图对所有条线开放（玩家部门作为接收/协办方是常态）。 */
+      var sysCls = I.sysClsOf(s);
+      xs = xs.filter(function (t) {
+        if (!t.sysGate) return true;
+        return t.sysGate.indexOf(sysCls) >= 0;
+      });
       mine = mine.concat(xs.filter(function (t) { return !seenX[t.id]; }));
     }
     return mine;
@@ -586,6 +597,9 @@
     if (mods && mods.corrupt) d.nature = 'integrity';
     else if (mods && mods.overreach) d.nature = 'style';
     else d.nature = 'duty';
+
+    /* 直接恢复量（2026-11-12）：heal 透传给 apply.delta，使突发事件可令玩家回血 */
+    if (mods && typeof mods.heal === 'number') d.heal = mods.heal;
 
     /* 规则位覆盖（3.5.14 结算四步的第四步） */
     if (mods && mods.overreach) { d.review += 5; if (d.pol > -1) d.pol = -1; }

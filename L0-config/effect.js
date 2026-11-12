@@ -70,10 +70,17 @@
      * 口径：职级越高盯得越紧——科员的事没人盯，厅长的一举一动都有人看。
      * 按 s.lv（0 科员 → 8 越高）取档，越界夹取末位。 */
     reviewAt: [72, 68, 64, 60, 57, 54, 51, 48, 46],
-    /* 达线后的月度触发概率（「大幅提升」：平时 0，达线 30%） */
-    reviewHighP: 0.30,
-    /* 每半年至少触发一次审查（保底节奏，不占用突发事件） */
-    reviewFloorMonths: 6
+    /* 达线后的月度触发概率（「大幅提升」：平时 0，达线 40%） */
+    reviewHighP: 0.40,
+    /* 审查保底节奏（不占用突发事件）。
+     * 旧口径：固定每半年一次（reviewFloorMonths=6）——结果「廉洁风险个位数，
+     * 还是半年一次审查」，与「风险越大越该查」的直觉相反（用户 2026-11-12 反馈）。
+     * 新口径：保底间隔随风险反向——风险低则拉长（下限 reviewFloorMonths），
+     * 风险高则缩短（上限 reviewFloorMax）。公式见 engine.nextMonth：
+     *   floor = clamp(round(reviewFloorMax - risk/2), reviewFloorMonths, reviewFloorMax)
+     *   risk=5  → ~22 个月；risk=20 → 14 个月；risk≥36 → 触底 6 个月。 */
+    reviewFloorMonths: 6,
+    reviewFloorMax: 24
   };
 
   /* ---------------- ② 来源加成：同样的档位，办不同来源的事代价不同 ---------------- */
@@ -287,6 +294,9 @@
     }
     if (!(C.reviewFloorMonths >= 3 && C.reviewFloorMonths <= 12)) {
       e.push('risk.reviewFloorMonths 应在 3~12 —— 半年保底审查');
+    }
+    if (!(C.reviewFloorMax >= 12 && C.reviewFloorMax <= 36)) {
+      e.push('risk.reviewFloorMax 应在 12~36 —— 低风险拉长保底间隔的上限');
     }
     /* 人脉满格时的风险基线：不能高到「一定出事」，也不能低到「人脉没有代价」 */
     var topAtFullNet = C.netBase + (100 - C.netFrom) * C.netDrag;

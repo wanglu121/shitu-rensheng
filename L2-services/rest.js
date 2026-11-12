@@ -18,8 +18,7 @@
   R.LIST = [
     { key: 'sportFree', name: '去运动', desc: '下班跑两圈、游个泳。每月一次，不花钱。' },
     { key: 'rest', name: '修养', desc: '请几天假在家缓一缓，住得近还能带家人吃顿饭。' },
-    { key: 'sanatorium', name: '疗养', desc: '去疗养院住一周，单位的体检名额也一并用了。' },
-    { key: 'leaveWeek', name: '请假一周', desc: '把手头事交出去，彻底断一周。当月只能办 2 件事，当年绩效 −3。' }
+    { key: 'sanatorium', name: '疗养', desc: '去疗养院住一周，单位的体检名额也一并用了。' }
   ];
 
   R.info = function (key) {
@@ -36,7 +35,7 @@
     s.restUsed = s.restUsed || {};
     var k = usedKey(s), v = s.restUsed[k];
     if (!v || typeof v === 'string') {
-      v = { sportFree: v === 'sportFree' ? 1 : 0, rest: 0, sanatorium: 0, leaveWeek: 0 };
+      v = { sportFree: v === 'sportFree' ? 1 : 0, rest: 0, sanatorium: 0 };
     }
     s.restUsed[k] = v;
     return v;
@@ -52,8 +51,22 @@
     var info = R.info(key);
     if ((s.attrs.health || 0) >= 100) return { ok: false, reason: '身体已经是满的' };
     var u = uid(s);
-    if (u[key]) {
-      return { ok: false, reason: '本月已经' + nameOf(key) + '过了，每种方式每月只能选一次' };
+    /* 每月限量（2026-11-12）：免费运动一次 + 付费（修养/疗养）一次 + 至多两次。
+     * 旧档「请假一周」不限次 → 干事的人被迫月月请假保命；现改为有限次恢复，
+     * 干事的人靠免费运动 +3 基本持平，不必月月花钱。 */
+    var total = (u.sportFree || 0) + (u.rest || 0) + (u.sanatorium || 0);
+    if (total >= 2) {
+      return { ok: false, reason: '每月最多休整两次（免费运动一次、付费一次）' };
+    }
+    if (key === 'sportFree') {
+      if (u.sportFree) {
+        return { ok: false, reason: '本月已经运动过了，免费恢复每月一次' };
+      }
+    } else {
+      /* rest / sanatorium 同属「付费恢复」，每月合计一次（二选一） */
+      if (u.rest || u.sanatorium) {
+        return { ok: false, reason: '付费休整每月只能一次（修养或疗养二选一）' };
+      }
     }
     if ((s.money || 0) < info.cost) return { ok: false, reason: '存款不够（需 ' + info.cost + ' 元）' };
     return { ok: true, info: info };
@@ -68,28 +81,6 @@
 
     var u = uid(s);
     u[key] = 1;
-    if (key === 'leaveWeek') {
-      if (s.monthEvents) {
-        /* 请假把当月名额减为 2，但不能少于当月必办件数，否则必办做不完会卡死 */
-        var reqN = (s.monthEvents.items || []).filter(function (it) {
-          return it.required && !(s.monthEvents.done || []).some(function (r) {
-            return (r.uid || r.id) === it.uid;
-          });
-        }).length;
-        var want = Math.min(s.monthEvents.slotN || 3, info.slots);
-        s.monthEvents.slotN = Math.max(want, reqN);
-      }
-      s.acc = s.acc || {};
-      /* 绩效 −3「按年记一次」（2026-11-09 修）：3.1.1④ 的 −3 是给「今年请了一周假」
-       * 这一件事定的价。健康改成月度预算后，玩家可能连着几个月请假保命，
-       * 旧写法每次 −3 → 一年 −36，绩效直接击穿合格线，接着被 4.4 连续降级：
-       * 实测「运动+请假」这条免费保命路 20 局平均只到副科（3.0 级），
-       * 等于把「没钱但想保重身体」的玩家直接判死。按年记一次即与原文口径一致。 */
-      if (s.acc.penYear !== s.date.y) {
-        s.acc.penYear = s.date.y;
-        s.acc.penalty = (s.acc.penalty || 0) + info.perfPenalty;   // −3，每年最多一次
-      }
-    }
     return { ok: true, health: s.attrs.health, cost: info.cost, gained: info.health };
   };
 
