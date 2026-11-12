@@ -2402,7 +2402,7 @@
     { t: 'home',   label: '个人' },
     { t: 'events', label: '事件' },
     { t: 'estate', label: '家业' },
-    { t: 'local',  label: '地方' }
+    { t: 'local',  label: '治理' }
   ];
 
   /* 页签图标：内联 SVG，跟着 currentColor 走主题色，不用位图（38 个月一换色也不发虚）。
@@ -2931,10 +2931,10 @@
 
   /* ============ 2026-11-09 晚间重构：左/右栏新卡片 ============
    * 用户定稿：
-   *  左栏 = 个人信息 / 晋升进度 / 档案(履历·任命 双页签) / 自身状态(健康·僚属·人脉·口碑) / 考核；
-   *  右栏 = 家庭(成员·好感) / 资产(2×2) / 地方&部门&项目(副科级解锁，纯展示)；
+   *  左栏 = 个人信息 / 晋升进度 / 档案(履历·任命 双页签) / 自身状态(健康·僚属·人脉·口碑)；
+   *  右栏 = 家庭(成员·好感) / 资产(2×2) / 治理(考核置顶 + 项目·部门·地方, 副科级解锁，纯展示)；
    *  右侧旧「功能」网格废除；重开/存档/自检/环境音 收进右上角设置按钮，
-   *  弹四项操作，不随页签切换。移动端四页签：个人 / 事件 / 家业 / 地方。 */
+   *  弹四项操作，不随页签切换。移动端四页签：个人 / 事件 / 家业 / 治理。 */
 
   function muted(t) { var d = h('div', 'muted'); d.textContent = t || ''; return d; }
   function clamp01(v, a, b) { v = Math.round(v); return v < a ? a : (v > b ? b : v); }
@@ -3857,7 +3857,7 @@
   function localDeptCard() {
     var card = h('div', 'card');
     var hd = h('div', 'card-hd');
-    hd.appendChild(h('h2', null, '地方 & 部门 & 项目'));
+    hd.appendChild(h('h2', null, '项目 · 部门 · 地方'));
     hd.appendChild(h('span', 'aside', '副科级解锁'));
     card.appendChild(hd);
 
@@ -3872,64 +3872,9 @@
     var projects = S.projects || [];
     var PJ = ST.svc.project;
 
-    /* —— 地方条：风土是地方特点的概括，并入本条（用户 2026-11-11）：
-     *   风土无论级别都可见——折叠态摘要直接露风土（截断 14 字），lv0 也能展开看风土全文；
-     *   展开后面板标题「地方风土」+ 风土全文常显，其下 GDP / 财政收入 / 人口 / 宜居
-     *   四个具体指标才门控到副科级。—— */
-    card.appendChild(stripRow(
-      '地方' + (place ? ' · ' + place : ''),
-      truncTxt(flavor, 14) || (unlocked ? '展开 ›' : '查看风土 ›'),
-      true,
-      function (pane) {
-        var flTitle = h('div', 'ld-sec-t', '地方风土');
-        pane.appendChild(flTitle);
-        if (flavor) {
-          var flTxt = h('div', 'ld-flavor', flavor);
-          pane.appendChild(flTxt);
-        }
-        if (!unlocked) {
-          var lk = muted('地方详情（经济 / 财政 / 人口 / 宜居）副科级解锁——到副局长、副乡镇长这一档，看得见这盘账。');
-          lk.style.cssText = 'font-size:11px;margin-top:8px;line-height:1.6;';
-          pane.appendChild(lk);
-          return;
-        }
-        var g = (S.panels && typeof S.panels.gdp === 'number') ? Math.round(S.panels.gdp) : null;
-        var f = (S.panels && typeof S.panels.fin === 'number') ? Math.round(S.panels.fin) : null;
-        var pop = place ? (30 + h32(place + '|pop') % 870) : null;   /* 万人，确定性派生 */
-        var liv = place ? (40 + h32(place + '|liv') % 55) : null;    /* 宜居指数 40–95 */
-        pane.appendChild(cell4([
-          ['GDP', g != null ? String(g) : '—'],
-          ['财政收入', f != null ? String(f) : '—'],
-          ['人口', pop != null ? pop + ' 万' : '—'],
-          ['宜居程度', liv != null ? String(liv) : '—']
-        ]));
-        var note = muted('GDP / 财政为辖区口径指数；人口与宜居随地方生成，仅作背景。');
-        note.style.cssText = 'font-size:11px;margin-top:8px;line-height:1.6;';
-        pane.appendChild(note);
-      }));
-
-    /* —— 部门条：展开 预算 / 编制 / 项目数 / 年终补贴 —— */
-    card.appendChild(stripRow(
-      '部门' + (dept ? ' · ' + dept : ''),
-      unlocked ? '展开 ›' : '副科级解锁',
-      unlocked,
-      function (pane) {
-        var budget = (S.panels && typeof S.panels.budget === 'number')
-          ? S.panels.budget.toFixed(2) + ' 亿元' : '—';
-        var staff = dept ? (20 + h32(dept + '|staff') % 180) : null;   /* 编制，确定性派生 */
-        var yEnd = (ST.svc.salary && ST.svc.salary.yearEndSubsidy)
-          ? fmtMoney(ST.svc.salary.yearEndSubsidy(S)) : '—';
-        pane.appendChild(cell4([
-          ['部门预算', budget],
-          ['编制数量', staff != null ? staff + ' 人' : '—'],
-          ['项目数量', projects.length + ' 项'],
-          ['年终补贴', yEnd]
-        ]));
-      }));
-
-    /* —— 项目条：展开列表，点一条看时间线 —— */
+    /* —— 项目条：展开列表，点一条看时间线（用户 2026-11-13：行序调到最前）—— */
     var pjTip = unlocked ? (projects.length ? projects.length + ' 项 ›' : '暂无项目') : '副科级解锁';
-    card.appendChild(stripRow('项目', pjTip, unlocked && projects.length > 0, function (pane) {
+    var rowProj = stripRow('项目', pjTip, unlocked && projects.length > 0, function (pane) {
       var list = projects.slice().sort(function (a, b) {
         return (a.done ? 1 : 0) - (b.done ? 1 : 0) || (b.k || 0) - (a.k || 0);
       });
@@ -3961,7 +3906,67 @@
         rowW.appendChild(tl);
         pane.appendChild(rowW);
       });
-    }));
+    });
+
+    /* —— 部门条：展开 预算 / 编制 / 项目数 / 年终补贴 —— */
+    var rowDept = stripRow(
+      '部门' + (dept ? ' · ' + dept : ''),
+      unlocked ? '展开 ›' : '副科级解锁',
+      unlocked,
+      function (pane) {
+        var budget = (S.panels && typeof S.panels.budget === 'number')
+          ? S.panels.budget.toFixed(2) + ' 亿元' : '—';
+        var staff = dept ? (20 + h32(dept + '|staff') % 180) : null;   /* 编制，确定性派生 */
+        var yEnd = (ST.svc.salary && ST.svc.salary.yearEndSubsidy)
+          ? fmtMoney(ST.svc.salary.yearEndSubsidy(S)) : '—';
+        pane.appendChild(cell4([
+          ['部门预算', budget],
+          ['编制数量', staff != null ? staff + ' 人' : '—'],
+          ['项目数量', projects.length + ' 项'],
+          ['年终补贴', yEnd]
+        ]));
+      });
+
+    /* —— 地方条：风土是地方特点的概括，并入本条（用户 2026-11-11）：
+     *   风土无论级别都可见——折叠态摘要直接露风土（截断 14 字），lv0 也能展开看风土全文；
+     *   展开后面板标题「地方风土」+ 风土全文常显，其下 GDP / 财政收入 / 人口 / 宜居
+     *   四个具体指标才门控到副科级。—— */
+    var rowPlace = stripRow(
+      '地方' + (place ? ' · ' + place : ''),
+      truncTxt(flavor, 14) || (unlocked ? '展开 ›' : '查看风土 ›'),
+      true,
+      function (pane) {
+        var flTitle = h('div', 'ld-sec-t', '地方风土');
+        pane.appendChild(flTitle);
+        if (flavor) {
+          var flTxt = h('div', 'ld-flavor', flavor);
+          pane.appendChild(flTxt);
+        }
+        if (!unlocked) {
+          var lk = muted('地方详情（经济 / 财政 / 人口 / 宜居）副科级解锁——到副局长、副乡镇长这一档，看得见这盘账。');
+          lk.style.cssText = 'font-size:11px;margin-top:8px;line-height:1.6;';
+          pane.appendChild(lk);
+          return;
+        }
+        var g = (S.panels && typeof S.panels.gdp === 'number') ? Math.round(S.panels.gdp) : null;
+        var f = (S.panels && typeof S.panels.fin === 'number') ? Math.round(S.panels.fin) : null;
+        var pop = place ? (30 + h32(place + '|pop') % 870) : null;   /* 万人，确定性派生 */
+        var liv = place ? (40 + h32(place + '|liv') % 55) : null;    /* 宜居指数 40–95 */
+        pane.appendChild(cell4([
+          ['GDP', g != null ? String(g) : '—'],
+          ['财政收入', f != null ? String(f) : '—'],
+          ['人口', pop != null ? pop + ' 万' : '—'],
+          ['宜居程度', liv != null ? String(liv) : '—']
+        ]));
+        var note = muted('GDP / 财政为辖区口径指数；人口与宜居随地方生成，仅作背景。');
+        note.style.cssText = 'font-size:11px;margin-top:8px;line-height:1.6;';
+        pane.appendChild(note);
+      });
+
+    /* 用户 2026-11-13：治理页行序固定为 项目 → 部门 → 地方（考核在卡片上方，不在此卡内） */
+    card.appendChild(rowProj);
+    card.appendChild(rowDept);
+    card.appendChild(rowPlace);
 
     return card;
   }
@@ -4080,12 +4085,11 @@
       return node;
     }
 
-    /* 个人页：我是谁 · 任期 · 档案(履历/任命) · 自身状态 · 考核 */
+    /* 个人页：我是谁 · 任期 · 档案(履历/任命) · 自身状态 */
     put(hero(), 'hero', 'home', colL);
     put(promoBar(), 'promo', 'home', colL);
     put(archiveCard(), 'archive', 'home', colL);
     put(statusCard(), 'status', 'home', colL);
-    put(perfCard(), 'perf', 'home', colL);
 
     /* 事件页：本月要办的事 + 结束本月的后果日志 */
     put(eventCard(), 'events', 'events', colC);
@@ -4096,7 +4100,8 @@
     put(familyCard(), 'family', 'estate', colR);
     put(assetCard(), 'assets', 'estate', colR);
 
-    /* 地方页：地方 & 部门 & 项目（副科级解锁，纯展示） */
+    /* 治理页：考核（顶部） + 项目/部门/地方（副科级解锁，纯展示） */
+    put(perfCard(), 'perf', 'local', colL);
     put(localDeptCard(), 'local', 'local', colR);
 
     var old = $('.actions');
