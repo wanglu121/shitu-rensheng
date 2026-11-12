@@ -664,7 +664,7 @@
   function eventCard() {
     if (!ST.view.events) return h('div', 'card', '事件屏未加载');
     /* 用户 2026-11-09：办完一件事不做整屏闪烁刷新——走免动画重绘，
-     * 数据（已办标记/名额/日志/左栏数值）即时就位，观感是局部更新。 */
+     * 数据（已办标记/名额/左栏数值）即时就位，观感是局部更新。 */
     return ST.view.events.card(S, onEventChanged);
   }
 
@@ -672,7 +672,7 @@
     ST.rt.save.write(S);
     /* 用户 2026-11-10：办完一件事不整屏重绘（render 会 clear(root) 重建三栏，
      * 观感就是「选完刷新了一下」）。改成只把受影响的块原地换内容：
-     * 事件区、档案（多一条履历）、自身状态、考核、日志、底部按钮。
+     * 事件区、档案（多一条履历）、自身状态、考核、底部按钮。
      * 只有「结束本月」加载新事件时才整屏重绘。 */
     if (!patchAfterEvent()) render({ animate: false });
   }
@@ -698,7 +698,6 @@
     rebuildBlock('archive', archiveCard);   /* 履历多一条 */
     rebuildBlock('status', statusCard);     /* 健康/僚属/人脉/口碑 变了 */
     rebuildBlock('perf', perfCard);         /* 绩效可能加档 */
-    rebuildBlock('log', logBox);            /* 日志行 */
     /* 底部操作条与悬浮主钮：待办数、文案都在变，单独重建 */
     var oldA = $('.actions');
     if (oldA) oldA.parentNode.removeChild(oldA);
@@ -749,29 +748,8 @@
     return card;
   }
 
-  /* 主屏日志只留最近 1~2 条（桌面 4 条）摘要，完整版交给弹窗按页翻看。 */
-  function logBox() {
-    var b = h('div', 'log');
-    var src = logAll.length ? logAll : toast;
-    if (!src.length) {
-      b.appendChild(h('span', 'muted', '这个月还没发生什么——办完事、结束本月，结果都会记在这里。'));
-      return b;
-    }
-    var n = isNarrow() ? 2 : 4;
-    src.slice(0, n).forEach(function (t) {
-      var row = h('div', 'row');
-      row.appendChild(h('span', 'dot', '·'));
-      row.appendChild(h('span', null, t));
-      b.appendChild(row);
-    });
-    var more = h('button', 'st-more', '完整日志 ›');
-    more.setAttribute('type', 'button');
-    more.addEventListener('click', openLogFull);
-    b.appendChild(more);
-    return b;
-  }
-
-  /* 完整日志弹窗：按 8 条一页切成 .st-pane，一屏一段，不做一长段滚动。 */
+  /* 完整日志弹窗（原主屏底部日志区已移除，详见 2026-11-13 用户要求；
+   * 仅保留弹窗入口，从设置菜单「完整日志」打开）：按 8 条一页切成 .st-pane，一屏一段。 */
   function openLogFull() {
     var src = logAll.length ? logAll : toast.slice();
     if (!src.length) src = ['（暂无日志）'];
@@ -4051,6 +4029,7 @@
     }
     setRow('重开一局', '当前进度会丢失', doReset);
     setRow('存档 / 读档', '槽位管理', openSave);
+    setRow('完整日志', '逐月记事 · 按页翻看', function () { sh.close(); openLogFull(); });
     setRow('配置自检', 'L0 配置体检', openCfg);
     /* 环境音：进独立弹窗做开关与切换 */
     setRow('环境音', '开关 · 切换背景音', function () { sh.close(); openAmbientSheet(); });
@@ -4091,10 +4070,9 @@
     put(archiveCard(), 'archive', 'home', colL);
     put(statusCard(), 'status', 'home', colL);
 
-    /* 事件页：本月要办的事 + 结束本月的后果日志 */
+    /* 事件页：本月要办的事（后果不再在底部刷日志，完整日志收进设置菜单） */
     put(eventCard(), 'events', 'events', colC);
     if (S.over) put(endingCard(), 'ending', 'events', colC);
-    put(logBox(), 'log', 'events', colC);
 
     /* 家业页：家庭 + 资产（2×2） */
     put(familyCard(), 'family', 'estate', colR);

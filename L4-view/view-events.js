@@ -284,7 +284,7 @@
     var ft = h('div', 'evc-ft');
     if (done) {
       var rec = (s.monthEvents.done || []).filter(function (r) { return (r.uid || r.id) === ev.uid; })[0] || {};
-      ft.appendChild(h('span', 'evc-done-tag', '✓ 已办 · ' + (TIER_NAME[rec.tier] || '—')));
+      ft.appendChild(h('span', 'evc-done-tag', '✓ 已办'));
     } else if (waitInc) {
       ft.appendChild(h('span', 'evc-lock-tag', '先处置突发事件'));
     } else if (waitOffer) {

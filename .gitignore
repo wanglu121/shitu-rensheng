@@ -37,3 +37,11 @@ platform/android/build/
 platform/android/app/build/
 platform/android/local.properties
 *.user
+
+# CDP 真机验证脚本与用户数据目录（临时探针，不入库）
+_dev/_grid112-test.js
+_dev/_hero112-test.js
+_dev/_logdone112-test.js
+_dev/_cprof4/
+_dev/_cprof5/
+_dev/_cprof6/
