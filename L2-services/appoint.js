@@ -156,6 +156,40 @@
   }
   AP.orgMembership = orgMembership;
 
+  /* ---- 同级重用/调任的旧职参照（2026-11-14 用户补充场景） ----
+   * offers.apply 把旧岗快照挂在 c.prev 上，任命文书据此区分三类情形：
+   *  · 同机关同职务（samePostAsPrev）：进班子重用（副市长→市委常委兼副市长），
+   *    职务已在任、人大任命仍有效——不重复提名/表决，只发上级批准进常委会一份；
+   *  · 跨地区调任（crossRegion）：人未到任，新辖区党委无从「研究决定」，
+   *    常委与政府党组（组委会）职务由上级党委会议直接决定发文；
+   *  · 已有身份不重复写（省委副书记升省长，A₁ 不再写「任省委副书记」）。 */
+  function samePostAsPrev(c) {
+    if (!c || !c.prev) return false;
+    var p = c.prev;
+    return p.title === c.title && (p.deptName || '') === (c.deptName || '') &&
+      (p.band || '') === (c.band || '');
+  }
+  function crossRegion(c, s) {
+    if (!c || !c.prev) return false;
+    var p = c.prev, np = (s && s.post) || {};
+    return (p.band || '') !== (np.band || '') || (p.prov || '') !== (np.prov || '') ||
+      (p.city || '') !== (np.city || '') || (p.county || '') !== (np.county || '') ||
+      (p.town || '') !== (np.town || '');
+  }
+  /* 旧职带来的委员会常委会帽子（如「江南省委副书记」），供 A₁ 去重 */
+  function prevCmtHat(c) {
+    if (!c || !c.prev) return '';
+    var pv = c.prev;
+    if (!orgMembership(null, pv).committee) return '';
+    var band = pv.band || 'county';
+    var selfP = AP.place({ post: pv }, false, band);
+    var t = String(pv.title || '').replace(/^常务/, '');
+    var role;
+    if (sysOf(pv) === 'party' && /^(副)?书记$/.test(t)) role = t.charAt(0) === '副' ? '副书记' : '书记';
+    else role = cmtRole(pv);
+    return cmtNameAt(band, selfP) + role;
+  }
+
   /* 组委会职务名（席位名直接来自 P.boardSeat，避免两处口径不一致） */
   function boardRole(c) {
     var P = (ST.cfg && ST.cfg.posts) || null;
@@ -694,6 +728,19 @@
          *  · 党委正副职、工作部门正副职：直接「任」；
          *  · 法检监、政议局、群团：最终还须经人大选举／政协选举／章程选举，
          *    所以只写「提名…为…候选人（人选）」，不写「任」。 */
+        /* 同级重用·进班子（职务不变，如副市长→市委常委兼副市长）：
+         * 只发上级党委批准进常委会一份，不重复提名/任命现职。 */
+        if (c.type === 'reuse' && samePostAsPrev(c) && sysOf(c) === 'gov') {
+          return '经' + date + upCmtName(band, upper, national) + '批准，' + name + '同志任' +
+            cmtNameAt(band, self) + (band === 'town' ? '委员' : '委员、常委') + '。';
+        }
+        /* 跨地区调任常务副职（A市常务副市长→B市常务副市长）：上级党委会议直接
+         * 决定两顶（常委＋组委会副书记），新辖区党委不经「研究决定」。 */
+        if (c.type === 'reuse' && c.kind === 'exec' && crossRegion(c, s) &&
+            PoB && PoB.GOV_DEPUTY && PoB.GOV_DEPUTY.test(String(post))) {
+          return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：' + name + '同志任' +
+            cmtNameAt(band, self) + '委员、常委，' + self + '人民政府组委会副书记。原任职务按有关规定办理。';
+        }
         var syA1 = sysOf(c);
         var isSecA1 = /^(副)?书记$/.test(String(post).replace(/^常务/, ''));
         if (syA1 === 'party') {
@@ -724,7 +771,11 @@
          *  · 政府正职：同时明确党内身份（县委副书记），再提名为县长候选人；
          *  · 政府副职/公安局长：只提名为人选，任免权在本级人大常委会（B₂）。 */
         var hats = [];
-        if (org.committee) hats.push(cmtNameAt(band, self) + cmtRole(c));
+        if (org.committee) {
+          /* 已有身份不重复写（如省委副书记升省长）：新帽子与旧职帽子相同则不再列 */
+          var hatNew = cmtNameAt(band, self) + cmtRole(c);
+          if (hatNew !== prevCmtHat(c)) hats.push(hatNew);
+        }
         var isGovChiefA1 = !!(ST.cfg && ST.cfg.posts && ST.cfg.posts.GOV_CHIEF &&
           ST.cfg.posts.GOV_CHIEF.test(String(post).replace(/^常务/, '')));
         if (isGovChiefA1) {
@@ -1242,7 +1293,14 @@
      *    不进人大；组委会（党组）身份另发 GB。 */
     if (kind === 'exec') {
       var isExecLead = !!(P && P.GOV_DEPUTY && P.GOV_DEPUTY.test(String(c.title || '')));
-      if (isExecLead) return { seq: ['A1p', 'B2', 'C'], note: '政府常务副职（进班子）：本级党委合并任命（经上级委员会批准任常委＋任组委会副书记）→ 民大常委会任命 → 政府明确常务分工' };
+      if (isExecLead) {
+        /* 跨地区调任（A市常务副市长→B市常务副市长）：人未到任，新辖区党委无从
+         * 「研究决定」，常委与组委会职务由上级党委会议直接决定（A₁），B₂/C 由新辖区走。 */
+        var crossExec = c.type === 'reuse' && crossRegion(c, s);
+        return crossExec
+          ? { seq: ['A1', 'B2', 'C'], note: '跨地区调任常务副职：上级委员会直接决定任常委、组委会副书记 → 新辖区民大常委会任命 → 政府明确常务分工' }
+          : { seq: ['A1p', 'B2', 'C'], note: '政府常务副职（进班子）：本级党委合并任命（经上级委员会批准任常委＋任组委会副书记）→ 民大常委会任命 → 政府明确常务分工' };
+      }
       return { seq: ['C'], note: '部门常务副职：本级政府任免（同部门副职，不进人大）' };
     }
     if (kind === 'chief') return { seq: ['A1p', 'B2'], note: '政府组成部门正职：本级委员会提名 → 民大常委会表决任命' };
@@ -1252,6 +1310,12 @@
      *  判据用标题（P.GOV_DEPUTY）而非 sys：真实职位数据 sys 统一为 'gov'，不能用已废弃的 'gov-dept' 区分。
      *  依据《地方各级人民代表大会和地方各级人民政府组织法》：政府正副职由人大选举／闭会期间人大常委会
      *        个别任免；秘书长、厅长、局长、委员会主任、科长由正职提请人大常委会决定任免；部门副职由本级政府任免。 */
+    /* 同级重用·进班子（2026-11-14 用户补充）：现职即目标职务（同机关同职务），
+     * 重用只是加委员会常委会身份——职务已由民大常委会任命在任，不重复提名/表决，
+     * 只发上级委员会批准进常委会一份（A₁）。 */
+    if (c.type === 'reuse' && kind === 'deputy' && sys === 'gov' && samePostAsPrev(c)) {
+      return { seq: ['A1'], note: '进班子重用：职务延续，上级委员会批准进委员会常委会（A₁），不重复任命现职' };
+    }
     if (kind === 'deputy') {
       var isGovLeadDeputy = (P && P.GOV_DEPUTY && P.GOV_DEPUTY.test(c.title || ''));
       if (isGovLeadDeputy) return { seq: ['A1', 'B2'], note: '政府副职（副县长/副市长等）：上级委员会提名 → 当地民大常委会表决任命' };
@@ -1431,13 +1495,23 @@
      * 正副职都不发 GB 文书（m24110）。此处必须前置判，因为 boardSeat 只拿到
      * kind/title/band，拿不到部门名，单靠称谓认不出「纪委」。 */
     if (isDisc(c)) return null;
-    /* 党委机关、人大机关、政议局机关同样不设党组（党组只设在非党组织里）——
-     * 这三类系统的正副职都不发 GB 文书。 */
-    if (/^(party|peoplecongress|supervisory)$/.test(sysOf(c || {}))) return null;
+    /* 党委机关、监察院（与纪委合署）不设党组——正副职都不发 GB 文书。 */
+    if (/^(party|supervisory)$/.test(sysOf(c || {}))) return null;
+    /* 民大常委会：**机关内设机构**不设党组；常委会**领导班子**（主任/副主任/
+     * 常务副主任）本身设党组——《党组工作条例》第七条「县级以上人大常委会设
+     * 党组」。跨系统调任（如副省长→省民大常委会党组成员、副主任）须有党组
+     * 席位文书（用户 2026-11-14）。national 层民大常委会主任由政议局常委兼任，
+     * 沿用既有裁定不发党组文书（toptest C8）。 */
+    if (sysOf(c || {}) === 'peoplecongress') {
+      var pcBand = (c && c.band) || bandOf(s);
+      if (pcBand === 'national' || !/^(chief|deputy|exec)$/.test(String((c && c.kind) || ''))) return null;
+    }
     /* 政府进班子常务副职（常务副县长/副市长/副省长）：组委会（党组）副书记身份
      * 已并入本级党委的合并任命文书（A₁′），不再单独发 GB（2026-11-14 用户校准）。 */
     if ((c && c.kind) === 'exec' && P.GOV_DEPUTY &&
         P.GOV_DEPUTY.test(String((c && c.title) || ''))) return null;
+    /* 同级重用·进班子：职务与组委会席位均延续，不重复发组委会文书 */
+    if ((c && c.type) === 'reuse' && samePostAsPrev(c)) return null;
     var band = (c && c.band) || bandOf(s);
     var sys = sysOf(c || {});
     var seat = P.boardSeat({

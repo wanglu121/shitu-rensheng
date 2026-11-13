@@ -1062,9 +1062,18 @@
     if (/^政议局/.test(bare)) return null;
 
     /* ⑤ 党委系统不设组委会（党组只设在非党组织里，党委本身即党的机关）；
-     * 人大机关、政议局机关、监察院（与纪委合署、本身即党的工作机关）同样不设组委会。 */
-    if (sys === 'committee' || sys === 'party' || sys === 'peoplecongress' ||
+     * 监察院（与纪委合署、本身即党的工作机关）不设组委会。 */
+    if (sys === 'committee' || sys === 'party' ||
         sys === 'supervisory') return null;
+    /* 民大常委会**领导班子**设组委会（党组）——《党组工作条例》第七条明确
+     * 「县级以上人大常委会」应当设立；跨系统调任（副省长→省民大常委会
+     * 党组成员、副主任）须有党组席位文书（用户 2026-11-14）。
+     * 仅机关内设机构（办公厅/工作委员会等）与 national 层（民大常委会主任
+     * 由政议局常委兼任，toptest C8 既有裁定）不发。 */
+    if (sys === 'peoplecongress') {
+      if (o.band === 'national' ||
+          (kind !== 'chief' && kind !== 'deputy' && kind !== 'exec')) return null;
+    }
 
     /* ①② 内设机构与非领导职务没有席位；③ 例外职务给委员 */
     if (kind === 'inner' || kind === 'innerDeputy' || kind === 'staff' || kind === 'clerk') {

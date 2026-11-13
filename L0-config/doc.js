@@ -165,7 +165,11 @@
       { i: 16, appointType: '公安副局长（部门副职，不含内设支队／大队）', judge: '政府内部走', seq: ['C'] },
       { i: 17, appointType: '兼任委员会系统内职务', judge: '原常委身份不变', seq: ['A1p'], note: '单份，正文写「兼任××，原职不变」。' },
       { i: 18, appointType: '常委换兼政府副职', judge: '免旧兼 + 新兼行政岗', seq: ['A1p', 'B2', 'C'], note: 'A₁′（免旧任新提名）→ B₂ → C。' },
-      { i: 19, appointType: '行政副职兼部门正职', judge: '第一顶已有完整任命，仅追加第二顶', seq: ['A1p', 'C'], note: 'A₁′（决定兼任）→ C（追加兼任职务）。' }
+      { i: 19, appointType: '行政副职兼部门正职', judge: '第一顶已有完整任命，仅追加第二顶', seq: ['A1p', 'C'], note: 'A₁′（决定兼任）→ C（追加兼任职务）。' },
+      { i: 20, appointType: '同级重用·进班子（副市长→市委常委兼副市长）', judge: '职务不变、上级批准进常委会', seq: ['A1'],
+        note: '现职即目标职务：民大常委会任命仍有效，不重复提名/表决；组委会席位延续，不发 GB。' },
+      { i: 21, appointType: '跨地区调任常务副职（A市→B市）', judge: '人未到任、上级直接决定', seq: ['A1', 'B2', 'C'],
+        note: '上级委员会会议直接决定任常委、组委会副书记（新辖区党委不经「研究决定」）；新辖区民大常委会任命副市长、政府明确分工。' }
     ],
 
     /* ---- 3.6.5 五个标准样例 ---- */
@@ -266,7 +270,7 @@
     e = e.concat(U.len(D.identityRules, 3, '组织身份规则'));
 
     /* T21：19 行、i 连续、seq 中的 key 均在 types 内 */
-    e = e.concat(U.len(D.decision, 19, 'T21 决策表行'));
+    e = e.concat(U.len(D.decision, 21, 'T21 决策表行'));
     var j1 = 0;
     for (i = 0; i < D.decision.length; i++) {
       var row = D.decision[i];

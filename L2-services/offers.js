@@ -637,6 +637,19 @@
         type: 'demote'
       };
     }
+    /* 同级重用/晋升的旧职参照（2026-11-14 用户补充场景）：任命文书要结合当事人
+     * 现职——进班子重用（副市长→市委常委兼副市长）不重复提名/任命现职；
+     * 已有身份不重复写（省委副书记升省长，A₁ 不再写「任省委副书记」）；
+     * 跨地区调任由上级党委直接决定发文。只挂在候选 c.prev 上供 appointPack
+     * 参考正文；免职通知仍只管降级（oldSnap），普通调动旧职随任职文件
+     * 「原任职务按有关规定办理」带过，不发免职红头。 */
+    if ((pend.type === 'reuse' || pend.type === 'promote') && oldP && oldP.kind && oldP.title) {
+      c.prev = {
+        lv: from, kind: oldP.kind, band: oldP.band, sys: oldP.sys || 'gov',
+        title: oldP.title, deptName: oldP.deptName, org: oldP.org, display: oldP.title,
+        prov: oldP.prov, city: oldP.city, county: oldP.county, town: oldP.town
+      };
+    }
 
     var prevDoc = { kind: '任免', title: '任 ' + c.title };
     var oldBand = (s.post && s.post.band) || '';
