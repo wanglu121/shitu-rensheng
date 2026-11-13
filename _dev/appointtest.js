@@ -331,6 +331,26 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
     chk(seenGovHigh[gt].kind === 'chief', gt + ' 应为 chief 级，实得 ' + seenGovHigh[gt].kind);
   });
 
+  /* —— 公安部部长：因政务委员（＝国务委员）兼任才副国级，并非职位本身副国级 ——
+   * 用户 2026-11-13 纠正：一把手高配只针对正职，不得推广为整个公安系统高配。
+   *   · national 公安部部长＝副国级 lv10（仅因在职者由政务委员兼任）；
+   *   · national 常务副部长＝正部长级 lv9、副部长＝lv8（exec/deputy 不越界）；
+   *   · 省/市/县公安一把手为「同级政府副职兼任」高配半级（副省部/副厅/副处），
+   *     exec/deputy 同样只低半级/两级，不整体高配。 */
+  var SG = ST.cfg.posts.sysGrade;
+  chk(SG({ band: 'national', kind: 'chief', sys: 'police', title: '公安部部长', deptName: '公安部' }) === 10,
+    'national 公安部部长应副国级 lv10（因在职者由政务委员兼任）');
+  chk(SG({ band: 'national', kind: 'exec',  sys: 'police', title: '常务副部长', deptName: '公安部' }) === 9,
+    'national 公安常务副部长应为正部长级 lv9（一把手高配不波及常务副职）');
+  chk(SG({ band: 'national', kind: 'deputy', sys: 'police', title: '副部长', deptName: '公安部' }) === 8,
+    'national 公安副部长应为 lv8（不整体高配）');
+  chk(SG({ band: 'county', kind: 'chief', sys: 'police', title: '副县长兼公安局局长', deptName: '随云县公安局' }) === 4,
+    '县公安一把手＝副县长兼任高配半级 lv4（副处级，非副国级推广）');
+  chk(SG({ band: 'county', kind: 'exec', sys: 'police', title: '常务副局长', deptName: '随云县公安局' }) === 3,
+    '县公安常务副局长＝正科 lv3（一把手高配只及正职）');
+  chk(SG({ band: 'province', kind: 'chief', sys: 'police', title: '副省长兼公安厅厅长', deptName: '江南省公安厅' }) === 8,
+    '省公安一把手＝副省长兼任高配半级 lv8（副省部级）');
+
   /* —— 人大：本级民代会选举，不走政府 —— */
   var n = mk('county', C, '随云县民众代表大会', '局长', 'chief', 4);
   chk(types(n.p) === 'B1', '县民大常委会主任应为 B₁，实得 ' + types(n.p));
