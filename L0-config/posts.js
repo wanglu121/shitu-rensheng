@@ -354,103 +354,213 @@
    * 不套算就会出现「县委组织部部长（副科级）」「县民大常委会主任（正科级）」
    * 这类与现实建制不符的标注。
    * ------------------------------------------------------------------------ */
-  P.SYS_LEAD_LV = {
-    /* 党委：书记＝同级正职（中央正国级、省正省部级、市正厅、县正处、镇正科） */
-    party:          { national: 11, province: 9, city: 7, county: 5, town: 3 },
-    /* 民众代表大会（人大）：常委会主任＝同级正职 */
-    peoplecongress: { national: 11, province: 9, city: 7, county: 5, town: 3 },
-    /* 法检监对标同级政府副职低一级（基层法院院长＝副处、中院＝副厅、高院＝副部），
-     * 与 P.SYS_LEAD 完全一致，便于 sysGrade 与 sysPosts 共用基准（3.3.7）。 */
-    court:          { national: 10, province: 8, city: 6, county: 4, town: 2 },
-    procuratorate:  { national: 10, province: 8, city: 6, county: 4, town: 2 },
-    /* 监察院（与纪委合署）：监察长＝同级党委常委级，低党委正职一级 */
-    supervisory:    { national: 10, province: 8, city: 6, county: 4, town: 2 }
+  /* ==========================================================================
+   * 岗位建制表 · 单一真源（2026-11-13 体系重构）
+   * --------------------------------------------------------------------------
+   * 现实里被混称「高配」的其实是三种不同机制，必须分开存，否则每接一条现实规则
+   * 就得在 sysGrade / sysPosts / PP.candidate / AP.sequence 各补一刀（打补丁）：
+   *   ① 职位建制高配：职位本身法定级别就高（法院院长副处、县委办主任入常后副处），
+   *      谁坐都一样 —— 只有 baseLv，无绑定。
+   *   ② 绑定兼任（requires）：职位本身级别不高，但**必须由更高职务者兼任才能担任**：
+   *      公安部部长必须同时是政务委员；县/市公安局长必须同时是政府副职。
+   *      用户 2026-11-13 原话：「公安部部长本身是正部级，但是由于被政务委员绑定，
+   *      所以在晋升序列中是 lv10」「要成为公安局的局长，必须同时是副市长」。
+   *      → baseLv（职位建制级）≠ careerLv（晋升格位），requires 是**任职资格前置**，
+   *        不是上任后的待遇加成。
+   *   ③ 入常（standing）：**不是独立机制，而是绑定兼任的一种**——兼任职务是
+   *     「本级党委常委」或「政议局委员」时自然带决策层身份，由 requires 派生，
+   *     不改职级，只改任命序列与文书（用户 2026-11-13：「组织部长必须由常委兼任」、
+   *     「我设定里也是中央办公厅主任由政议局委员兼任」）。
+   * 另：事务归口 lineOrg 一律以**实质任职机关**为准，不随兼任头衔切换
+   * （panel.concurrentRule='substantiveOnly'；instantiate.lineOf 按 deptName 判条线）。
+   * --------------------------------------------------------------------------
+   * 五列（每行一岗）：
+   *   baseLv    职位本身建制级（职务级别表述用）
+   *   careerLv  晋升序列格位（post.lv / 候选生成 / 晋升链 / 文书级别沿用它）
+   *   requires  绑定约束 { post, lv, hats } | null —— 只挂正职行，故不波及
+   *             exec/deputy 与整个系统（用户「不要把一把手高配当成整体」）
+   *   lineOrg   事务归口机关（实质任职），条线/分管/事件池按它走
+   *   standing  是否入常
+   * ========================================================================== */
+  P.GRADE_SPEC = {
+    /* 唯一层级基准：同级委员会正职格位（取代原 SYS_LEAD / SYS_LEAD_LV 双基准） */
+    BAND_LEAD: { town: 3, county: 5, city: 7, province: 9, national: 11 },
+
+    /* 机关类规则：chiefOff 相对 BAND_LEAD；三档岗位由 highGrade 决定步长
+     * （P0118 / EXEC_RULES.highGradeSpan=2：高配联动只及正职与常务副职两级）：
+     *   highGrade=true  → exec = chief-1, deputy = chief-2
+     *   highGrade=false → exec = deputy = chief-1（常规部门不另高配常务）
+     *   noExec=true     → 不设常务，exec = deputy = chief + deputyStep
+     */
+    ORG_RULES: {
+      committee:      { chiefOff: 0,  highGrade: false, noExec: true, deputyStep: -1, execStep: 0 },
+      partyStanding:  { chiefOff: -1, highGrade: true, requiresKey: 'partyStanding' },
+      partyPlain:     { chiefOff: -2, highGrade: false },
+      partyOfficeNat: { chiefOff: -1, highGrade: true, requiresKey: 'partyOfficeNat' },
+      peoplecongress: { chiefOff: 0,  highGrade: false, noExec: true, deputyStep: -1 },
+      legal:          { chiefOff: -1, highGrade: true },
+      police:         { chiefOff: -1, highGrade: true, requiresKey: 'police' },
+      disc:           { chiefOff: -1, highGrade: false, deputyStep: -1 }
+    },
+
+    /* 绑定兼任表（一等数据）：只列正职，exec/deputy 不继承 → 天然不推广整体。
+     * post = 任职资格前置职务；lv = 该职务的晋升格位；hats = 上任后同挂的头衔
+     * （文书/人物卡用，不改 lineOrg）。baseLv 恒为 careerLv-1（职位本身低一格）。
+     * ----------------------------------------------------------------------
+     * 现实依据（2026-11-13 核实）：《中国共产党工作机关条例（试行）》第七条
+     *   「党的工作机关正职由上级机构领导成员兼任的，可以设常务副职，协助其
+     *     处理日常工作」——省委常委兼组织部长/宣传部长、市委常委兼组织部长；
+     *     「同样，政府机关的重要部门，如公安厅、公安局，往往一把手也是政府
+     *     领导班子成员……此时则配备常务副厅长、常务副局长」；
+     *     「因而，在级别上，党的工作机关常务副职相当于其他部门的一把手」。
+     *   → 绑定兼任、设常务、常务高配半级（exec=chief-1）是同一条规则的三个推论。
+     * 公安另据中发〔2003〕13号「由同级党委常委或政府副职兼任省、市、县三级
+     *   公安机关主要领导」及《政法工作条例》地方实施细则「全面落实公安机关
+     *   主要负责同志由同级政府副职兼任制度」。
+     * 用户 2026-11-13：「组织部长自身级别就是正处级，但是这个职位一定是市委
+     *   常委兼任的」「要成为公安局长，必须同时是副市长」——均为任职资格前置。
+     * ---------------------------------------------------------------------- */
+    REQUIRES: {
+      /* 公安：一把手由同级政府副职兼任；中央由政务委员兼任（＝国务委员） */
+      police: {
+        town:     null,
+        county:   { post: '副县长',   lv: 4,  hats: ['县政府组委会成员'] },
+        city:     { post: '副市长',   lv: 6,  hats: ['市政府组委会成员'] },
+        province: { post: '副省长',   lv: 8,  hats: ['省政府组委会成员'] },
+        national: { post: '政务委员', lv: 10, title: '公安部部长', dept: '公安部',
+                    hats: ['政务院组委会成员', '公安部组委会书记'] }
+      },
+      /* 党委工作部门（组织/宣传/统战/政法部，及无秘书长层级的党委办）：
+       * 正职由本级党委常委兼任——「组织部长本身正处级，但这个职位一定是市委常委兼任」。
+       * 现实对应市委常委＝副厅级(lv6)、省委常委＝副省部级(lv8)、县委常委＝副处级(lv4)。 */
+      partyStanding: {
+        town:     { post: '镇委委员',     lv: 2,  hats: [] },
+        county:   { post: '县委常委',     lv: 4,  hats: [] },
+        city:     { post: '市委常委',     lv: 6,  hats: [] },
+        province: { post: '省委常委',     lv: 8,  hats: [] },
+        national: { post: '政议局委员',   lv: 10, hats: [] }
+      },
+      /* 中央办公厅主任：由政议局委员（＝政治局委员，本作最高决策层）兼任，
+       * 职位本身正部级 lv9、晋升格位副国级 lv10。
+       * 依据：用户 2026-11-13 明确设定「我设定里也是中央办公厅主任由政议局委员兼任」；
+       * 政议局委员本身入最高决策层，故 standing 由本条绑定派生为 true。
+       * （更正：此前注释称「national 由委员会中央秘书长入常、故办公厅主任不入常」
+       *  系 AI 自行外推，全仓无出处，非用户裁定，已删除。） */
+      partyOfficeNat: {
+        national: { post: '政议局委员',   lv: 10, hats: [] }
+      },
+      /* 政务院秘书长：由政务委员兼任（对应现实国务院秘书长由国务委员兼任），
+       * 事务归口仍为政务院办公厅，不因兼任头衔切到别处。 */
+      govOfficeNat: {
+        national: { post: '政务委员',     lv: 10, title: '政务院秘书长', dept: '政务院办公厅',
+                    hats: ['政务院组委会成员'] }
+      }
+    }
   };
 
-  /* 返回该岗位在所属系统建制下的职级；政府口（gov）、公安、法检返回 null
-   * （法检由 legalTitle 与职级表处理，公安按公安机关建制另算）。 */
+  /* 机关类判定：sys + 部门名 + 层级 → ORG_RULES 的一行。 */
+  P.orgClassOf = function (o) {
+    o = o || {};
+    var sys = P.sysOf(o), band = o.band || 'county';
+    var d = String(o.deptName || (o.org && (o.org.top || o.org.deptName || o.org.mid)) || '');
+    var t = String(o.title || '').replace(/^常务/, '');
+    if (sys === 'police') return 'police';
+    if (sys === 'court' || sys === 'procuratorate' || sys === 'supervisory') return 'legal';
+    if (sys === 'peoplecongress') return 'peoplecongress';
+    if (sys === 'disc') return 'disc';
+    if (sys === 'party' || sys === 'committee') {
+      if (/^(副)?书记$|常委|主席|副主席/.test(t)) return 'committee';
+      if (band === 'national' && /办公室|办公厅/.test(d)) return 'partyOfficeNat';
+      return P.partyDeptStanding(d, band) ? 'partyStanding' : 'partyPlain';
+    }
+    return null;
+  };
+
+  /* 绑定约束查询（一等接口）：先按本职职务名精确命中（政务院秘书长／公安部部长这类
+   * 无机关类规则的岗位），再按机关类 + 层级派生（组织部长／公安局长等）。
+   * 两条路径都只读 GRADE_SPEC.REQUIRES 一张表。 */
+  P.boundReqOf = function (o) {
+    o = o || {};
+    if ((o.kind || '') !== 'chief') return null;
+    var band = o.band || 'county';
+    var t = String(o.title || '');
+    var R = P.GRADE_SPEC.REQUIRES;
+    var keys = Object.keys(R), i;
+    for (i = 0; i < keys.length; i++) {
+      var r = R[keys[i]] && R[keys[i]][band];
+      if (r && r.title && t && r.title === t) return r;
+    }
+    var cls = o.orgClass || P.orgClassOf(o);
+    var rule = cls && P.GRADE_SPEC.ORG_RULES[cls];
+    if (!rule || !rule.requiresKey) return null;
+    var rt = R[rule.requiresKey];
+    return (rt && rt[band]) || null;
+  };
+
+  /* 单一真源派生：给定岗位返回五列。sysGrade / sysPosts / 候选 / 任命共用这一份。
+   * careerLv 沿用既有建制职级数值（零回归）；仅「有绑定的正职」额外给出
+   * baseLv = careerLv-1，表达「职位本身不是这个级别」。 */
+  P.gradeOf = function (o) {
+    o = o || {};
+    var band = o.band || 'county';
+    var cls = o.orgClass || P.orgClassOf(o);
+    var rule = P.GRADE_SPEC.ORG_RULES[cls];
+    var lead = P.GRADE_SPEC.BAND_LEAD[band];
+    var kind = o.kind || '';
+    var req = (kind === 'chief') ? P.boundReqOf({ band: band, kind: kind, sys: o.sys,
+      title: o.title, deptName: o.deptName, org: o.org, orgClass: cls }) : null;
+    /* gov 口无机关类规则（走 TITLE 职级表），但绑定本职仍要能读到五列，
+     * 否则「政务院秘书长由政务委员兼任」这类事实无处安放。 */
+    if (!rule || typeof lead !== 'number') {
+      if (!req) return null;
+      return {
+        orgClass: null, kind: kind, band: band, sys: P.sysOf(o),
+        baseLv: Math.max(0, req.lv - 1), careerLv: req.lv, requires: req,
+        lineOrg: String(o.deptName || (o.org && o.org.top) || ''),
+        standing: /常委|政议局委员/.test(req.post)
+      };
+    }
+    var chief = Math.max(0, lead + rule.chiefOff);
+    var careerLv;
+    if (kind === 'chief') careerLv = chief;
+    else if (rule.noExec && kind === 'exec') careerLv = Math.max(0, chief + (rule.execStep != null ? rule.execStep : (rule.deputyStep != null ? rule.deputyStep : -1)));
+    else if (rule.noExec) careerLv = Math.max(0, chief + (rule.deputyStep != null ? rule.deputyStep : -1));
+    else if (kind === 'exec') careerLv = Math.max(0, chief - 1);
+    else if (kind === 'deputy') careerLv = Math.max(0, chief - (rule.highGrade ? 2 : 1));
+    else return null;
+    return {
+      orgClass: cls, kind: kind, band: band, sys: P.sysOf(o),
+      baseLv: req ? Math.max(0, careerLv - 1) : careerLv,
+      careerLv: careerLv,
+      requires: req,
+      lineOrg: String(o.deptName || (o.org && o.org.top) || ''),
+      /* standing 由绑定表派生，不再按机关类硬编码：兼任职务属决策层（常委 / 政议局
+       * 委员）即有身份；政府副职 / 政务委员是行政职务，不产生党委常委身份——与
+       * doc.js「公安正副职、法院检察院正职均不兼常委」一致。 */
+      standing: (cls === 'committee') || !!(req && /常委|政议局委员/.test(req.post))
+    };
+  };
+
+  /* 一等接口：绑定约束（任职资格前置），供候选生成门槛、任命序列、文书头衔读取。 */
+  P.concurrentOf = function (o) {
+    return P.boundReqOf(o || {});
+  };
+  /* 职位本身建制级（区别于晋升格位）；无绑定的岗位两者相同。 */
+  P.baseGradeOf = function (o) {
+    var g = P.gradeOf(o);
+    return g ? g.baseLv : null;
+  };
+
+  /* 文书级别＝岗位晋升格位 careerLv，唯一来源是 P.GRADE_SPEC（见上文）。
+   * 此前这里按 police / party / legal / peoplecongress 四套各写一遍减法，
+   * 数值完全相同却要人肉同步；现已全部收敛为 P.gradeOf 一次派生。
+   * gov 口走 TITLE 职级表、纪委由 disciplineGrade 单独套算，二者仍返回 null。 */
   P.sysGrade = function (o) {
     o = o || {};
     var sys = P.sysOf(o);
-    var band = o.band || (o.post && o.post.band) || 'county';
-    var kind = o.kind || '';
-    var t = String(o.title || '').replace(/^常务/, '');
-    var d = String(o.deptName || (o.org && (o.org.top || o.org.deptName || o.org.mid)) || '');
-    var isSec = /^(副)?书记$/.test(t);
-
-    /* 公安：正职由政府副职兼任＝高配半级（县副处／市副厅／省副省部／乡镇副科）。
-     * 常务副局长高半级（比普通副局长高一级）、普通副局长比正职低两级
-     * （县：局长副处、常务副局长正科、副局长副科）。公式：chief = 党委正职基准 − 1。
-     * —— 注意「一把手高配」只针对正职，不推广为整个公安系统高配：
-     *   · 省／市／县公安一把手＝同级政府副职兼任（副省部／副厅／副处），exec＝正职低一级、
-     *     deputy＝正职低两级（常务副厅长正厅、副厅长副厅……），层级正常。
-     *   · national 公安部部长＝副国级（lv10）**仅因在职者由政务委员（＝国务委员）兼任**
-     *     才副国级，**并非职位本身副国级**；其 exec（常务副部长）仍是正部长级（lv9）、
-     *     deputy（副部长）lv8。不要把「一把手高配」当成整体系统高配（用户 2026-11-13 纠正）。 */
-    if (sys === 'police') {
-      var govLead = P.SYS_LEAD_LV.party[band];
-      if (typeof govLead !== 'number') return null;
-      var pChief = govLead - 1;
-      if (kind === 'chief') return pChief;
-      if (kind === 'exec')  return Math.max(0, pChief - 1);
-      if (kind === 'deputy') return Math.max(0, pChief - 2);
-      return null;
-    }
-
-    var row = P.SYS_LEAD_LV[sys];
-    if (!row) return null;
-    var lead = row[band];
-    if (typeof lead !== 'number') return null;
-
-    if (sys === 'party') {
-      if (isSec) return /^副书记/.test(t) ? Math.max(0, lead - 1) : lead;
-      /* 中央办公厅（national 办公厅）：主任高配政治局委员（副国级，比基准低一级），
-       * 常务副主任相应高配一级（基准−2）、普通副主任维持低三级（基准−3）。
-       * national 设委员会中央秘书长、由秘书长入常（见 partyDeptStanding），故办公厅
-       * 主任不入常委会（standing 维持 false），仅职级高配——与现实「中央办公厅主任
-       * 由政治局委员兼任」一致（用户 m：中央办公厅高配政治局委员）。 */
-      if (band === 'national' && /办公室|办公厅/.test(d)) {
-        if (kind === 'chief')  return Math.max(0, lead - 1);
-        if (kind === 'exec')   return Math.max(0, lead - 2);
-        if (kind === 'deputy') return Math.max(0, lead - 3);
-        return null;
-      }
-      /* 工作部门职级（3.3.7「常务副职高配半级」）：
-       *   · 常委兼任部门（组织/宣传/统战/政法部）：正职＝L-1、常务副职＝L-2、
-       *     副职＝L-3（市委组织部长副厅→常务副部长正处→副部长副处）。
-       *   · 非常委部门（办公室/政研室/网信办）：正职＝L-2、副职＝L-3；其正职
-       *     未被高配，故常务副职不另高配，与普通副职同级（L-3）。
-       *   · 党委办（县委办/镇委办）在「无秘书长」层级（乡镇、县区）由主任入常
-       *     （standing=true，正职＝L-1）；市委办/省委办在「设秘书长」层级由秘书长
-       *     入常，办公厅主任不入常（standing=false，正职＝L-2）。standing 随层级变，
-       *     由 P.partyDeptStanding 统一判定（用户 2026-11-13 体系重构）。 */
-      var standing = P.partyDeptStanding(d, band);
-      if (kind === 'chief') return Math.max(0, lead - (standing ? 1 : 2));
-      if (kind === 'exec')  return Math.max(0, lead - (standing ? 2 : 3));
-      if (kind === 'deputy') return Math.max(0, lead - (standing ? 3 : 3));
-      return null;
-    }
-    /* 法检监：正职高配（对标同级政府副职，基层院长＝副处、中院＝副厅、高院＝副部，
-     * 见 SYS_LEAD_LV）；常务副职比正职低半格（基准−1）、普通副职比正职低两级
-     * （基准−2）——与现实「常务副院长／常务副检察长」一致，doc.js rankRule 锚点已固化：
-     * 县常务副检察长正科(lv3)／普通副科(lv2)、市州常务正处(lv5)／普通副处(lv4)。
-     * 即「常务副职比正职低半格、比普通副职高半格」（用户 m 腾讯新闻来源）。 */
-    if (sys === 'court' || sys === 'procuratorate' || sys === 'supervisory') {
-      if (kind === 'chief') return lead;
-      if (kind === 'exec') return Math.max(0, lead - 1);
-      if (kind === 'deputy') return Math.max(0, lead - 2);
-      return null;
-    }
-    /* 民大常委会：主任/副主任为同级正职，副职＝基准−1；民大常委会不设常务（m10895）。 */
-    if (sys === 'peoplecongress') {
-      if (kind === 'chief') return lead;
-      if (kind === 'deputy' || kind === 'exec') return Math.max(0, lead - 1);
-      return null;
-    }
-    /* 群团：正职＝同级副职级，副职再低一级 */
-    if (kind === 'chief') return lead;
-    if (kind === 'deputy' || kind === 'exec') return Math.max(0, lead - 1);
-    return null;
+    if (sys === 'gov' || sys === 'disc') return null;
+    var g = P.gradeOf(o);
+    return g ? g.careerLv : null;
   };
 
   /* --------------------------------------------------------------------------
@@ -469,14 +579,19 @@
    *   没有院级机构，故不入池。
    * 本表以「同级委员会正职」为基准 L，其余按建制逐级递减，与 P.sysGrade 完全对齐。
    * ------------------------------------------------------------------------ */
-  P.SYS_LEAD = {
-    party:          { national: 11, province: 9, city: 7, county: 5, town: 3 },
-    peoplecongress: { national: 11, province: 9, city: 7, county: 5, town: 3 },
-    court:          { national: 10, province: 8, city: 6, county: 4, town: 2 },
-    procuratorate:  { national: 10, province: 8, city: 6, county: 4, town: 2 },
-    supervisory:    { national: 10, province: 8, city: 6, county: 4, town: 2 },
-    disc:           { national: 10, province: 8, city: 6, county: 4, town: 2 }
-  };
+  /* 兼容别名：由 GRADE_SPEC.BAND_LEAD 一次派生，不再维护第二份手写基准。
+   * 旧调用方（sysPosts 等）继续按 (sys, band) 取数，数值与 sysGrade 恒一致。 */
+  P.SYS_LEAD = (function () {
+    var by = function (off) {
+      var o = {}, B = P.GRADE_SPEC.BAND_LEAD;
+      Object.keys(B).forEach(function (b) { o[b] = Math.max(0, B[b] + off); });
+      return o;
+    };
+    return {
+      party: by(0), peoplecongress: by(0),
+      court: by(-1), procuratorate: by(-1), supervisory: by(-1), disc: by(-1)
+    };
+  })();
 
   /* 委员会工作部门（本作只有委员会、政府、民代会、法检监四类系统，无政协与群团）。
    * 正职名按部门定：组织部/宣传部/统战部/政法部＝部长，办公室/政策研究室/网信办＝主任
@@ -507,18 +622,17 @@
     return P.cmtLabel(band) + short;
   };
 
-  /* 党委工作部门「正职是否由常委兼任（入常）」——随层级分级（用户 2026-11-13 体系重构）：
-   *   · 组织/宣传/统战/政法部：永远入常（常委兼任部长）；
-   *   · 办公室/办公厅：只在「不设秘书长」的层级（乡镇、县区）由主任入常；市/省设党委
-   *     秘书长、由秘书长入常，办公厅主任不进常委会；
-   *   · 秘书长：只在「设秘书长」的层级（市、省、中央）入常；县/乡镇无秘书长；
-   *   · 政策研究室/网信办：永远不入常。
-   * 该判定同时驱动 sysGrade（职级）与 sysPosts（候选阶梯）与两处常委会身份生成，
-   * 必须保持一致。 */
+  /* 党委工作部门「正职是否由常委兼任（入常）」——随层级分级。
+   * 依据（用户真实裁定，2026-11-13 Q9）：县/乡镇不设秘书长，故党委办主任直接入常；
+   * 市/省设秘书长，由秘书长入常，办公厅主任不进常委会。
+   * 中央层另据用户 2026-11-13 设定「中央办公厅主任由政议局委员兼任」——政议局委员
+   * 本身入最高决策层，故 national 办公厅 standing=true（不是「秘书长入常」外推）。
+   * 其余：组织/宣传/统战/政法部永远入常；秘书长只在市/省/中央入常；政研室/网信办不入常。
+   * 该判定应与 GRADE_SPEC.requires 派生出的 standing 保持一致（见 P.gradeOf）。 */
   P.partyDeptStanding = function (name, band) {
     var n = String(name || '');
     if (/组织部|宣传部|统一战线工作部|政法部/.test(n)) return true;                              // 常委兼任部门：永远入常
-    if (/办公室|办公厅/.test(n)) return band === 'town' || band === 'county';                     // 无秘书长层级才入常
+    if (/办公室|办公厅/.test(n)) return band === 'town' || band === 'county' || band === 'national';
     if (/秘书长/.test(n)) return band === 'city' || band === 'province' || band === 'national';   // 有秘书长层级才入常
     return false;
   };
@@ -551,62 +665,53 @@
       if (l !== lv) return;
       out.push({ sys: sys, band: band, lv: l, title: title, kind: kind, dept: dept, standing: !!standing });
     }
-    var L = P.SYS_LEAD.party[band];
+    /* 全部职级阶统一由 P.gradeOf（GRADE_SPEC 单一真源）派生，不再手写减法。
+     * grade(kind, cls) 返回该机关类在 band 下该档岗位的晋升格位 careerLv。 */
+    function grade(kind, cls) {
+      var g = P.gradeOf({ band: band, kind: kind, orgClass: cls });
+      return g ? g.careerLv : null;
+    }
+    var L = P.GRADE_SPEC.BAND_LEAD[band];
     if (typeof L === 'number') {
       /* 中央层委员会的负责人称「主席」（委员会中央主席），地方称书记（3.3.7 / m23556） */
-      add('party', L, band === 'national' ? '主席' : '书记', 'chief', P.cmtLabel(band));
-      add('party', L - 1, band === 'national' ? '副主席' : '副书记', 'deputy', P.cmtLabel(band));
+      add('party', grade('chief', 'committee'), band === 'national' ? '主席' : '书记', 'chief', P.cmtLabel(band));
+      add('party', grade('deputy', 'committee'), band === 'national' ? '副主席' : '副书记', 'deputy', P.cmtLabel(band));
       if (band !== 'town') {
-        /* 党委工作部门正职职级约定（3.3.7）：
-         *   · standing=true 的部门（组织部/宣传部/统战部/政法部）——正职由同级
-         *     委员会常委兼任，常委本身是「副职级 / 副厅级」这一级（用户 2026-11-11：
-         *     组织部部长是副厅级，因为他兼市委常委，不是因为他是组织部长才副厅），
-         *     故正职＝L-1、副职＝L-2。
-         *   · standing=false 的部门（办公室/政策研究室/网信办）——正职不由常委兼任，
-         *     只是该正处级（地市）／正科级（县区）单位的本级正职，故正职＝L-2、
-         *     副职＝L-3。此前一律按 L-1 算，把政研室主任也抬成副厅级，已纠正。 */
+        /* 党委工作部门：机关类由「是否常委兼任 + 是否中央办公厅」判定，
+         * 职级阶（含常务副职联动）全部读 GRADE_SPEC，不再与 sysGrade 各写一遍。
+         * 现实依据《中国共产党工作机关条例》第七条：正职由上级领导成员兼任
+         * → 可设常务副职 → 常务副职级别相当于其他部门一把手。 */
         P.PARTY_DEPTS.forEach(function (d) {
           /* 秘书长只在设秘书长的层级（市/省/中央）出现；县/乡镇无秘书长 */
           if (d.secretary && !(band === 'city' || band === 'province' || band === 'national')) return;
           var lab = P.partyDeptLabel(band, d.name);
-          /* 职级阶与 sysGrade 完全一致：chief=L-1(常委部门)/L-2(非常委)，deputy=L-3；
-           * 常务副职由 offers 走 deputy→exec 转换单独生成（避免与 sysPosts 重复）。 */
           var standing = P.partyDeptStanding(d.name, band);
-          /* 中央办公厅（national 办公厅）：主任高配政治局委员（副国级，L-1），
-           * 与 sysGrade 的 national 办公厅特例严格同步（用户 m：中央办公厅高配政治局委员）。 */
-          var chiefLv = (band === 'national' && /办公室|办公厅/.test(d.name))
-            ? (L - 1) : (standing ? (L - 1) : (L - 2));
-          var depLv = L - 3;
-          add('party', chiefLv, d.chief, 'chief', lab, standing);
-          if (d.deputy) add('party', depLv, d.deputy, 'deputy', lab, false);
+          var cls = (band === 'national' && /办公室|办公厅/.test(d.name)) ? 'partyOfficeNat'
+            : standing ? 'partyStanding' : 'partyPlain';
+          add('party', grade('chief', cls), d.chief, 'chief', lab, standing);
+          if (d.deputy) add('party', grade('deputy', cls), d.deputy, 'deputy', lab, false);
         });
       }
     }
-    var N = P.SYS_LEAD.peoplecongress[band];
-    if (typeof N === 'number') {
+    {
       /* 乡镇人代会是「主席团」，负责人称主席/副主席（不是主任/副主任） */
-      add('peoplecongress', N, band === 'town' ? '主席' : '主任', 'chief', P.sysOrganLabel('peoplecongress', band));
-      add('peoplecongress', N - 1, band === 'town' ? '副主席' : '副主任', 'deputy', P.sysOrganLabel('peoplecongress', band));
+      var pc = P.sysOrganLabel('peoplecongress', band);
+      add('peoplecongress', grade('chief', 'peoplecongress'), band === 'town' ? '主席' : '主任', 'chief', pc);
+      add('peoplecongress', grade('deputy', 'peoplecongress'), band === 'town' ? '副主席' : '副主任', 'deputy', pc);
     }
     if (band !== 'town') {
       ['court', 'procuratorate', 'supervisory'].forEach(function (sy) {
-        var B = P.SYS_LEAD[sy][band];
-        if (typeof B !== 'number') return;
         var organ = P.sysOrganLabel(sy, band);
         var chief = sy === 'court' ? '院长' : sy === 'procuratorate' ? '检察长' : '监察长';
-        add(sy, B, chief, 'chief', organ);
-        /* 常务副职（常务副院长／常务副检察长／常务副监察长）：比正职低半格（B-1）；
-         * 普通副职（副院长／副检察长／副监察长）：比正职低两级（B-2）。
-         * 与 sysGrade 完全一致，也与 doc.js rankRule 锚点（县常务副检察长正科／普通副科）对齐。 */
-        add(sy, B - 1, '常务' + chief, 'exec', organ);
-        add(sy, B - 2, '副' + chief, 'deputy', organ);
+        add(sy, grade('chief', 'legal'), chief, 'chief', organ);
+        add(sy, grade('exec', 'legal'), '常务' + chief, 'exec', organ);
+        add(sy, grade('deputy', 'legal'), '副' + chief, 'deputy', organ);
       });
     }
-    var D = P.SYS_LEAD.disc[band];
-    if (typeof D === 'number') {
+    {
       var dl = P.sysOrganLabel('disc', band);
-      add('disc', D, '书记', 'chief', dl);
-      add('disc', D - 1, '副书记', 'deputy', dl);
+      add('disc', grade('chief', 'disc'), '书记', 'chief', dl);
+      add('disc', grade('deputy', 'disc'), '副书记', 'deputy', dl);
     }
     return out;
   };

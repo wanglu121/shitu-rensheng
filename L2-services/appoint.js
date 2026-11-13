@@ -868,7 +868,20 @@
       if (lv >= 11 && (sys === 'committee' || sys === 'party')) {
         return { seq: ['P1', 'P2', 'P2d'], note: '委员会中央主席兼国家元首：P₁ 委员会文件与国家文件各出一段、职务分记，元首令另行公布' };
       }
-      return { seq: ['P2', 'P2d'], note: '国家级职务由全国民代会选举/决定，元首令〔年〕第N号公布（两段分记）' };
+      /* 绑定兼任（GRADE_SPEC.REQUIRES）：公安部部长／政务院秘书长等本职，
+       * 任职资格前置为「必须同时是政务委员」。序列仍是 P₂→P₂d（政务院组成人员由
+       * 总理提名、全国民代会决定），但把 requires 透传给文书层，供正文写明双重身份；
+       * 不再把兼任事实吞在「lv≥10 一律国家级」这一句里。 */
+      var PoG = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+      var reqNat = (PoG && PoG.concurrentOf) ? PoG.concurrentOf(c) : null;
+      return {
+        seq: ['P2', 'P2d'], requires: reqNat,
+        note: reqNat
+          ? ('本职由' + reqNat.post + '兼任（任职资格前置）：' + String(c.title || '') +
+             ' 职位本身为正部级，晋升格位居副国级；' +
+             '序列仍为总理提名→全国民代会决定，正文须写明双重身份')
+          : '国家级职务由全国民代会选举/决定，元首令〔年〕第N号公布（两段分记）'
+      };
     }
     /* 国家级委员会正职（主席/副主席/纪律委员会书记/政议局委员）：全国委员会全体会议选举产生（m17520③）。
      * m23038：这一条必须限定 national——省级正职（省长 lv9）也落在 lv9，不能被吞成 P₁。

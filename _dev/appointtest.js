@@ -5,7 +5,7 @@ global.window = global;
 ['index','ranks','panel','settle','score','scale','slot','matrix','chain','posts','move','powers','perf','salary','doc','econ','ending']
   .forEach(function (n) { require(path.join(ROOT, 'L0-config', n + '.js')); });
 ['L1-model/state.js','L2-services/rng.js','L5-content/names.js','L5-content/orgs.js',
- 'L2-services/postpath.js','L2-services/offers.js','L2-services/appoint.js']
+ 'L2-services/entry.js','L2-services/postpath.js','L2-services/offers.js','L2-services/appoint.js']
   .forEach(function (f) { require(path.join(ROOT, f)); });
 
 var ST = global.ST, PP = ST.svc.postpath, AP = ST.svc.appoint;
@@ -303,8 +303,11 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'supervisory',  title: '副监察长',   deptName: '随云县监察院' }) === 2, '县副监察长应副科级 lv2');
 
   /* —— 中央两办高配（用户 m：中央办公厅高配政治局委员，国务院办公厅高配国务委员）——
-   * 中央办公厅主任：副国级 lv10（政治局委员级）；常务副主任相应 lv9。national 设委员会
-   * 中央秘书长、由秘书长入常，故中央办公厅主任不入常委会、仅职级高配。 */
+   * 中央办公厅主任：职位本身正部级 lv9，因「必须由政议局委员兼任」这一任职资格前置，
+   * 晋升格位为副国级 lv10；其 standing 由 GRADE_SPEC.requires 派生为 true
+   * （政议局委员入最高决策层，用户 2026-11-13 设定）。
+   * 更正：此前注释称「national 由委员会中央秘书长入常、故办公厅主任不入常」系 AI 外推，
+   * 全仓无出处、非用户裁定，已删除。 */
   chk(ST.cfg.posts.sysGrade({ band: 'national', kind: 'chief', sys: 'party', title: '主任', deptName: '中央办公室' }) === 10, '中央办公厅主任应高配副国级 lv10（政治局委员级）');
   chk(ST.cfg.posts.sysGrade({ band: 'national', kind: 'exec',  sys: 'party', title: '常务副主任', deptName: '中央办公室' }) === 9, '中央办公厅常务副主任应正省部级 lv9');
 
@@ -350,6 +353,60 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
     '县公安常务副局长＝正科 lv3（一把手高配只及正职）');
   chk(SG({ band: 'province', kind: 'chief', sys: 'police', title: '副省长兼公安厅厅长', deptName: '江南省公安厅' }) === 8,
     '省公安一把手＝副省长兼任高配半级 lv8（副省部级）');
+
+  /* —— 绑定兼任体系（GRADE_SPEC 单一真源）：baseLv / careerLv / requires / lineOrg / standing ——
+   * 用户 2026-11-13：「公安部部长本身是正部级，但是由于被政务委员绑定，所以在晋升
+   * 序列中是 lv10」「组织部长自身级别就是正处级，但是这个职位一定是市委常委兼任的」
+   * 「我设定里也是中央办公厅主任由政议局委员兼任」。
+   * 现实依据：《中国共产党工作机关条例（试行）》第七条（正职由上级领导成员兼任
+   * → 可设常务副职 → 常务副职级别相当于其他部门一把手）；中发〔2003〕13号、
+   * 《政法工作条例》地方实施细则（公安主要负责同志由同级政府副职兼任）。 */
+  var GP = ST.cfg.posts, GO = GP.gradeOf;
+  function five(o) { return GO(o); }
+  var gOrg = five({ band: 'city', kind: 'chief', sys: 'party', title: '部长', deptName: '市委组织部' });
+  chk(gOrg.baseLv === 5 && gOrg.careerLv === 6, '市委组织部长：职位本身正处 lv5、晋升格位副厅 lv6');
+  chk(gOrg.requires && gOrg.requires.post === '市委常委', '市委组织部长任职资格前置应为市委常委');
+  chk(gOrg.standing === true, '市委组织部长应由常委兼任而入常');
+  var gPol = five({ band: 'national', kind: 'chief', sys: 'police', title: '公安部部长', deptName: '公安部' });
+  chk(gPol.baseLv === 9 && gPol.careerLv === 10, '公安部部长：职位本身正部 lv9、晋升格位副国 lv10');
+  chk(gPol.requires && gPol.requires.post === '政务委员', '公安部长任职资格前置应为政务委员');
+  chk(gPol.lineOrg === '公安部', '公安部长事务归口应仍为公安部（substantiveOnly）');
+  chk(gPol.standing === false, '公安部长不兼常委（doc.js 明文）');
+  var gSec = five({ band: 'national', kind: 'chief', sys: 'gov', title: '政务院秘书长', deptName: '政务院' });
+  chk(gSec && gSec.baseLv === 9 && gSec.careerLv === 10 && gSec.requires.post === '政务委员',
+    '政务院秘书长：正部 lv9 → 副国 lv10，前置政务委员');
+  var gOff = five({ band: 'national', kind: 'chief', sys: 'party', title: '主任', deptName: '中央办公室' });
+  chk(gOff.baseLv === 9 && gOff.careerLv === 10 && gOff.requires.post === '政议局委员',
+    '中央办公厅主任：正部 lv9 → 副国 lv10，前置政议局委员（用户设定）');
+  chk(gOff.standing === true, '中央办公厅主任由政议局委员兼任，入最高决策层');
+  var gCityOff = five({ band: 'city', kind: 'chief', sys: 'party', title: '主任', deptName: '市委办公厅' });
+  chk(gCityOff.baseLv === gCityOff.careerLv && !gCityOff.requires,
+    '市委办主任无绑定（市/省由秘书长入常），职位本身与晋升格位同级');
+  /* 高配只挂正职行：exec/deputy 不继承 requires，故整体系统不会被推广高配 */
+  var gExec = five({ band: 'national', kind: 'exec', sys: 'police', title: '常务副部长', deptName: '公安部' });
+  chk(gExec && !gExec.requires, '常务副职不继承绑定（不推广整体）');
+
+  /* 候选生成：national 公安部长可生成，且机关/条线/绑定数据齐全 */
+  var seenPoliceNat = null;
+  for (var pn = 0; pn < 400 && !seenPoliceNat; pn++) {
+    var sp = ST.model.create(2026, {}); sp.lv = 10;
+    var rp = ST.svc.rng.at(sp.seed, 'pn' + pn); PP.init(sp, rp);
+    var cp = PP.candidate(sp, rp, { band: 'national', lv: 10, kind: 'chief', core: 0.7, sys: 'gov' });
+    if (cp.title === '公安部部长') seenPoliceNat = cp;
+  }
+  chk(!!seenPoliceNat, 'national lv10 应可生成公安部部长（绑定本职）');
+  if (seenPoliceNat) {
+    chk(seenPoliceNat.org.top === '公安部' && seenPoliceNat.lineOrg === '公安部',
+      '公安部长候选机关与事务归口应为公安部');
+    chk(seenPoliceNat.line === 'pub', '公安部长条线应为 pub（公安线），实得 ' + seenPoliceNat.line);
+    chk(seenPoliceNat.requires && seenPoliceNat.requires.post === '政务委员',
+      '公安部长候选应带绑定约束（政务委员）');
+    var sqNat = AP.sequence(ST.model.create(2026, {}), {
+      kind: 'chief', lv: 10, sys: 'police', title: '公安部部长', display: '公安部部长',
+      band: 'national', deptName: '公安部', org: { top: '公安部' } }, null);
+    chk(sqNat.seq.join(',') === 'P2,P2d', '公安部长任命序列应为 P2,P2d');
+    chk(sqNat.requires && sqNat.requires.post === '政务委员', '任命序列应透传兼任约束供文书层写明双重身份');
+  }
 
   /* —— 人大：本级民代会选举，不走政府 —— */
   var n = mk('county', C, '随云县民众代表大会', '局长', 'chief', 4);

@@ -747,15 +747,29 @@
       title = '委员会中央主席';
       kind = 'chief';
     }
-    /* national 政务院副国级梯队（lv10）：副总理／政务委员／政务院秘书长 三者同级（副国级）。
-     * 政务委员（＝国务委员）与政务院秘书长为副国级——后者因由政务委员兼任而副国级
-     * （用户 m：国务院办公厅高配国务委员）。按权重随机择一，副总理为主、政务委员次之、
-     * 政务院秘书长再次，避免 national 顶端只有「副总理」一种叫法。 */
+    /* national 副国级格位（lv10）：由 GRADE_SPEC.REQUIRES 单一真源派生，不硬编码职务名。
+     *   · 副总理：职位本身副国级，无绑定（保持默认 title/kind）
+     *   · 政务委员：绑定关系里的「前置职务」本身（＝国务委员）
+     *   · 由政务委员兼任的本职岗位（公安部部长／政务院秘书长）：职位本身正部级 lv9，
+     *     因「必须同时是政务委员」这一任职资格前置，晋升格位为 lv10（用户 2026-11-13）。
+     *     本职带机关名 → deptName/lineOf 仍按实质任职机关，事务不随兼任头衔切换
+     *     （panel.concurrentRule='substantiveOnly'）。 */
+    var bindReq = null, bindDept = null;
     if (band === 'national' && lv === 10 && (o.sys || 'gov') === 'gov') {
+      var GS = C.GRADE_SPEC, bound = [];
+      if (GS && GS.REQUIRES) {
+        Object.keys(GS.REQUIRES).forEach(function (k) {
+          var r = GS.REQUIRES[k] && GS.REQUIRES[k].national;
+          if (r && r.post === '政务委员' && r.title) bound.push(r);
+        });
+      }
       var ghr = rng.next();
-      if (ghr < 0.50) { /* 副总理：保持默认 title 与 kind（副总理为 deputy） */ }
+      if (ghr < 0.50) { /* 副总理：无绑定 */ }
       else if (ghr < 0.80) { title = '政务委员'; kind = 'chief'; }
-      else { title = '政务院秘书长'; kind = 'chief'; }
+      else if (bound.length) {
+        var br = bound[Math.floor(rng.next() * bound.length)];
+        title = br.title; kind = 'chief'; bindDept = br.dept; bindReq = br;
+      } else { title = '政务院秘书长'; kind = 'chief'; }
     }
     var isGovHigh = (band === 'national' && (title === '政务委员' || title === '政务院秘书长'));
     var depth = (C.DEPTH[band] || {})[lv] || 1;
@@ -774,7 +788,8 @@
     }
 
     var org = { top: '', mid: '', sec: '', sub: '' };
-    var dept = o.dept;
+    /* 兼任本职的机关名由 GRADE_SPEC.REQUIRES 给出，保证事务归口按实质任职。 */
+    var dept = o.dept || bindDept;
     /* 公安/法院/检察院岗位：本机关是系统机关（公安局/人民法院/人民检察院），
      * 不参与业务局随机池——否则会出现「法院院长」挂「农业农村局组委会」这种硬伤。 */
     var cSys = o.sys || o.system || 'gov';
@@ -870,6 +885,11 @@
         org.top, band, band === 'province' ? prov : band === 'city' ? city : band === 'county' ? county : town),
       line: cLine,
       clusters: (PP.lineClusters(cLine) || ['office_affairs']).slice(),
+      /* 一等兼任数据：任职资格前置（公安部长须由政务委员兼任、组织部长须由常委兼任）。
+       * lineOrg 恒为实质任职机关，条线/分管/事件池按它走，不随兼任头衔切换。 */
+      requires: bindReq || (C.concurrentOf ? C.concurrentOf({
+        band: band, kind: kind, sys: cSys, title: title, deptName: org.top || '' }) : null),
+      lineOrg: org.top || '',
       tag: o.tag || ''
     };
   };
@@ -937,6 +957,10 @@
       line: line,
       clusters: (PP.lineClusters(line) || ['office_affairs']).slice(),
       standing: !!e.standing,
+      /* 一等兼任数据（与 PP.candidate 同一张 GRADE_SPEC.REQUIRES 表） */
+      requires: (C.concurrentOf ? C.concurrentOf({
+        band: band, kind: e.kind, sys: e.sys, title: e.title, deptName: e.dept }) : null),
+      lineOrg: e.dept,
       tag: o.tag || ''
     };
   };
