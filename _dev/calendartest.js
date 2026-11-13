@@ -219,8 +219,9 @@ ok('UI 使用统一转换 helper', /function ymText\(/.test(ui) && /function cal
 ok('UI 不再直拼「第 N 年开始了」', !/第 '\s*\+\s*S\.date\.y/.test(ui));
 ok('UI 存档副标题不再重复「第 第」', !/'第 '\s*\+\s*info\.dateStr/.test(ui));
 ok('文书落款走 dateText / ymText', /d\.dateText \|\| ymText\(d\)/.test(ui));
-/* 时长类显示不得被误改 */
-ok('任期年限仍是「X 年 Y 月」时长', /层级 ' \+ rankY \+ ' 年 ' \+ rankM \+ ' 月'/.test(ui));
+/* 时长类显示不得被误改（2026-11-13 措辞改为「层级年限/岗位年限」，仍在晋升弹窗，
+ * 变量名 rankY/rankM → ly/lm，见 app.js 调动生效文案） */
+ok('任期年限仍是「X 年 Y 月」时长', /层级年限 ' \+ ly \+ ' 年 ' \+ lm \+ ' 月/.test(ui));
 
 /* 真正把 UI 的显示 helper 跑起来（不必搭整套 DOM）：
  * 从 app.js 抽出 cal/ymText/calYear/nowLabel 四个纯函数，注入真实 ST 与局内 state，

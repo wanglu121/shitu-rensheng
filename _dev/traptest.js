@@ -94,8 +94,24 @@ function playTpl(tpl, optIdx, lv) {
   var it = (s.monthEvents.items || []).filter(function (x) { return x.incident; })[0];
   if (!it) { ok(false, '没能造出突发实例（想要 ' + tpl.id + '）'); return null; }
   ok(it.tplId === tpl.id, '没能抽到指定模板（拿到 ' + it.tplId + '，想要 ' + tpl.id + '）');
+  /* 2026-11-14 起实例选项按 'optorder:'+uid 做确定性洗牌（instantiate.build），
+   * 模板 opts 下标 ≠ 实例 opts 下标。按「档位 + mods 签名」在实例里找回同一档。 */
+  var want = tpl.opts[optIdx];
+  var ins = G.byUid(s, it.uid);
+  var sig = function (m) {
+    m = m || {};
+    return (m.corrupt ? 'C' : '-') + (m.overreach ? 'O' : '-') +
+           (m.ledger ? 'L' : '-') + (typeof m.heal === 'number' ? 'H' : '-');
+  };
+  var ii = -1, k;
+  if (ins && want) {
+    for (k = 0; k < ins.opts.length; k++) {
+      if (ins.opts[k].tier === want.tier && sig(ins.opts[k].mods) === sig(want.mods)) { ii = k; break; }
+    }
+  }
+  if (ii < 0) ii = optIdx;   /* 兜底：找不到按原下标（断言会红，不至于错档静默通过） */
   var before = { slots: G.slotsLeft(s), money: s.money || 0, illegal: A.init(s).illegal, risk: s.reviewRisk || 0 };
-  var rec = G.markDone(s, it.uid, optIdx);
+  var rec = G.markDone(s, it.uid, ii);
   /* markDone 只记账，真正落到人身上是 apply.delta（与浏览器同一个入口） */
   if (rec && ST.svc.apply) ST.svc.apply.delta(s, rec.d, { tier: rec.tier });
   return {

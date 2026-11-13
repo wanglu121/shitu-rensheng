@@ -60,8 +60,10 @@ for (var seed = 2026; seed < 2046; seed++) {
 console.log('  20 局共 ' + totMonth + ' 件，同月同模板重复 ' + dupMonth + ' 次');
 if (dupMonth !== 0) { console.log('  ❌ ② 未通过'); fail++; } else console.log('  ✅ ② 通过');
 
-/* ---------- ⑥ 健康恢复 ---------- */
-console.log('===\n⑥ 健康恢复：每种方式每月一次，非运动后可再运动 ===');
+/* ---------- ⑥ 健康恢复 ----------
+ * 现行规则（用户定稿）：每月休整最多两次＝免费运动一次＋付费休整一次，
+ * 付费休整修养/疗养二选一（「付费休整每月只能一次（修养或疗养二选一）」）。 */
+console.log('===\n⑥ 健康恢复：付费休整每月一次（修养/疗养二选一）＋ 免费运动一次 ===');
 var s2 = E.newRun(2026);
 s2.attrs.health = 50; s2.money = 100000;
 E.nextMonth(s2);
@@ -71,15 +73,15 @@ function tryR(s, key) {
   var r = R.apply(s, key);
   return r;
 }
-var r1 = tryR(s2, 'rest');       // 修养 +8
-var r2 = tryR(s2, 'sanatorium'); // 疗养 +20
-var r3 = tryR(s2, 'sportFree');  // 运动 +2
-var r4 = tryR(s2, 'sportFree');  // 再运动 → 应拒
+var r1 = tryR(s2, 'rest');       // 修养（付费）→ 应成
+var r2 = tryR(s2, 'sanatorium'); // 疗养（付费）→ 当月付费名额已被修养占用 → 应拒
+var r3 = tryR(s2, 'sportFree');  // 运动（免费）→ 应成
+var r4 = tryR(s2, 'sportFree');  // 再运动 → 休整两次额度用完 → 应拒
 var r5 = tryR(s2, 'rest');       // 再修养 → 应拒
 console.log('  修养=' + (r1.ok ? r1.gained : r1.why) + ' 疗养=' + (r2.ok ? r2.gained : r2.why) +
             ' 运动=' + (r3.ok ? r3.gained : r3.why) + ' 再运动=' + (r4.ok ? r4.gained : r4.why) +
             ' 再修养=' + (r5.ok ? r5.gained : r5.why));
-if (r1.ok && r2.ok && r3.ok && !r4.ok && !r5.ok) console.log('  ✅ ⑥ 通过（每月：一次非运动 + 一次运动）');
+if (r1.ok && !r2.ok && r3.ok && !r4.ok && !r5.ok) console.log('  ✅ ⑥ 通过（每月：付费休整一次（修养/疗养二选一）＋ 免费运动一次）');
 else { console.log('  ❌ ⑥ 未通过'); fail++; }
 
 /* 新月份清零后可再做 */

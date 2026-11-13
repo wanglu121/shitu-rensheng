@@ -65,7 +65,10 @@ const SEQ = [
   ['纪委·书记',     { sys:'disc', deptName:'纪律检查委员会', title:'书记', kind:'chief', band:'county', lv:5 },       'A1,A1p'],
   ['纪委·副书记',   { sys:'disc', deptName:'纪律检查委员会', title:'副书记', kind:'deputy', band:'county', lv:4 },    'A1,A1p'],
   ['纪委·内设室主任',{ sys:'disc', deptName:'纪律检查委员会', title:'室主任', kind:'inner', band:'county', lv:3 },    'E1'],
-  ['公安·局长',     { sys:'police', deptName:'公安局', title:'局长', kind:'chief', band:'county', lv:5 },            'A1,B2,C'],
+  /* 2026-11-13 双重任命（028af23）：县公安局长由绑定体系自动配「副县长」选举帽
+   * （posts.appointmentParts → [{pre:副县长,elect},{own:局长}]），故拆四步：
+   * A₁ 上级提名副县长人选 → B₁ 民大选举副县长 → B₂ 常委会决定任命局长 → C 政府分工。 */
+  ['公安·局长',     { sys:'police', deptName:'公安局', title:'局长', kind:'chief', band:'county', lv:5 },            'A1,B1,B2,C'],
   ['公安·副局长',   { sys:'police', deptName:'公安局', title:'副局长', kind:'deputy', band:'county', lv:4 },          'C'],
   ['公安·支队长',   { sys:'police', deptName:'公安局', title:'支队长', kind:'inner', band:'county', lv:3, org:{mid:'治安'} }, 'E1']
 ];
@@ -94,7 +97,10 @@ ok('纪委书记：不进人大、不发组委会文书',
 ok('纪委内设：委务会议自任', /委务会议/.test(P['纪委·内设室主任'].body));
 ok('党委内设：机关务会议自任', /室务会议/.test(P['党委·内设科长'].body));
 ok('公安支队长：内设机构不设组委会', !/组委会/.test(P['公安·支队长'].body));
-ok('公安局长提名带机关全称', /为河东县公安局局长人选/.test(P['公安·局长'].body), P['公安·局长'].body.slice(0, 60));
+ok('公安局长（双重任命）：A₁ 提名选举职务「副县长」人选',
+  /为河东县副县长人选/.test(P['公安·局长'].body), P['公安·局长'].body.slice(0, 60));
+ok('公安局长任职文书带机关全称（B₂ 决定任命写「河东县公安局局长」）',
+  /韦兴为河东县公安局局长/.test(P['公安·局长'].body), P['公安·局长'].body.slice(0, 90));
 
 /* ---- ③ 非领导职级：职级晋升，不进民大常委会 ----
  * 地方层由本级委员会组织部部务会议研究审批、组织部行文（本作组织部＝委员会

@@ -112,7 +112,9 @@ const { execFileSync } = require('child_process');
 const report = execFileSync(process.execPath, ['_dev/fitnesstest.js'], { encoding: 'utf8' });
 const m = report.match(/违规合计：(\d+)/);
 ok('⑥ 全池静态体检 0 硬违规', !!m && Number(m[1]) === 0, m && m[0]);
-ok('⑥ 体检覆盖全部格位变体', /准入体检：1[0-9]{3} 个格位变体/.test(report), report.split('\n')[0]);
+/* 池子已扩到 2700+ 格位变体：断言「体检跑在千位规模以上全池」即可，不设上限
+ * （声明完备性由 fitnesstest.js 自身的 STRICT 退出码兜底：缺声明/兜底命中即 exit 1） */
+ok('⑥ 体检覆盖全部格位变体', /准入体检：\d{4,} 个格位变体/.test(report), report.split('\n')[0]);
 
 console.log('\nfitnesstest2: ' + pass + '/' + (pass + fail) + ' 通过');
 process.exit(fail ? 1 : 0);
