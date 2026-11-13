@@ -36,8 +36,8 @@ tpls.forEach((t, idx) => {
   ok('主题族标了 theme 元数据 ' + THEMES[idx], !!t.theme && !!t.theme.key);
 });
 /* 主题族是「一条主题 × 多格位变体」，不是按格位扩模板：
- * 3 条主题（卖地／部门预算／专题议事）共只占 3 个 id。 */
-ok('三条主题一共只占 3 个 id', ST.content.templates.filter(t => t.theme).length === 3,
+ * 5 条主题（卖地／部门预算／专题议事／督查检查／群众投诉）共只占 5 个 id。 */
+ok('五条主题一共只占 5 个 id', ST.content.templates.filter(t => t.theme).length === 5,
    String(ST.content.templates.filter(t => t.theme).length));
 
 /* ---- ② 用户点名的角色逐一对号入座 ---- */
