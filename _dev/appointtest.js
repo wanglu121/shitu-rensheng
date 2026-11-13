@@ -259,11 +259,12 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   chk(/副主任/.test(xb.p.files[0].body), '县委办副职文书职务应为「副主任」，实得 ' + (xb.p.files[0] && xb.p.files[0].body));
   chk(/（副科级）/.test(xb.p.files[0].body), '县委办副主任应为副科级（县委办系正科级建制单位、副职低一级），实得 ' + (xb.p.files[0] && xb.p.files[0].body));
 
-  /* 县委办主任（县区党委办，无秘书长→入常高配）：副处级（县委常委级） */
-  var xbc = mk('county', C, '随云县委办公室', '主任', 'chief', 4);
-  chk(/（副处级）/.test(xbc.p.files[1].body), '县委办主任应为副处级（入常高配，正科级建制单位由常委兼任），实得 ' + (xbc.p.files[1] && xbc.p.files[1].body));
-  chk(types(xbc.p) === 'A1+A1p', '县委办主任应为 A₁（上级批进常委）+A₁′（本级任主任），实得 ' + types(xbc.p));
-  chk(/任随云县委常委/.test(xbc.p.files[0].body), '县委办主任 A₁ 应明确入常（任县委常委），实得 ' + (xbc.p.files[0] && xbc.p.files[0].body));
+  /* 县委办主任（县区党委办）：用户 2026-11-14 裁定不入常（2016 年后现实趋势）——
+   * 正科级建制单位本级正职，只发本级党委文件 A₁′、不进常委会（与市委办口径统一） */
+  var xbc = mk('county', C, '随云县委办公室', '主任', 'chief', 3);
+  chk(/（正科级）/.test(xbc.p.files[0].body), '县委办主任应为正科级（不入常，正科级建制单位本级正职），实得 ' + (xbc.p.files[0] && xbc.p.files[0].body));
+  chk(types(xbc.p) === 'A1p', '县委办主任（不入常）只发本级党委文件 A₁′，实得 ' + types(xbc.p));
+  chk(!/任随云县委常委/.test(xbc.p.files[0].body), '县委办主任不应入常（用户 2026-11-14 裁定），实得 ' + (xbc.p.files[0] && xbc.p.files[0].body));
 
   /* —— 党委：不进人大、不走政府、不发党组文书 —— */
   var x = mk('county', C, '随云县委组织部', '局长', 'chief', 3);

@@ -663,7 +663,8 @@
     { name: '办公室',         chief: '主任', deputy: '副主任', standing: false },  // standing 随层级（见 partyDeptStanding）
     { name: '政策研究室',     chief: '主任', deputy: '副主任', standing: false },
     { name: '网信办',         chief: '主任', deputy: '副主任', standing: false },
-    /* 党委秘书长：市/省/中央设党委秘书长且入常；县/乡镇不设秘书长（由党委办入常）。
+    /* 党委秘书长：市/省/中央设党委秘书长且入常；县/乡镇不设秘书长
+     * （乡镇党委办主任入常；县委办主任 2026-11-14 裁定不入常，见 partyDeptStanding）。
      * 仅生成 standing 正职候选（无常务/副职），由 sysPosts 按层级决定是否出现。 */
     { name: '秘书长',         chief: '秘书长', deputy: null, standing: false, secretary: true }
   ];
@@ -681,7 +682,9 @@
   };
 
   /* 党委工作部门「正职是否由常委兼任（入常）」——随层级分级。
-   * 依据（用户真实裁定，2026-11-13 Q9）：县/乡镇不设秘书长，故党委办主任直接入常；
+   * 依据（用户真实裁定，2026-11-13 Q9）：县/乡镇不设秘书长，乡镇党委办主任入常；
+   * 县委办主任不入常（用户 2026-11-14 裁定：2016 年后现实趋势是县委办主任不进
+   * 常委会，且正科级建制单位正职兼常委级别别扭——与市委办口径统一）。
    * 市/省设秘书长，由秘书长入常，办公厅主任不进常委会。
    * 中央层另据用户 2026-11-13 设定「中央办公厅主任由政议局委员兼任」——政议局委员
    * 本身入最高决策层，故 national 办公厅 standing=true（不是「秘书长入常」外推）。
@@ -690,7 +693,7 @@
   P.partyDeptStanding = function (name, band) {
     var n = String(name || '');
     if (/组织部|宣传部|统一战线工作部|政法部|政法委员会/.test(n)) return true;               // 常委兼任部门：永远入常
-    if (/办公室|办公厅/.test(n)) return band === 'town' || band === 'county' || band === 'national';
+    if (/办公室|办公厅/.test(n)) return band === 'town' || band === 'national';   // 县委办不入常（2026-11-14）
     if (/秘书长/.test(n)) return band === 'city' || band === 'province' || band === 'national';   // 有秘书长层级才入常
     return false;
   };
@@ -829,7 +832,7 @@
   /* band=层级 sys=系统（gov/party/police/court/procuratorate/supervision/npc）
    * 返回值：能设则返回「为什么能设」的一句话理由，不能设返回 null。
    * 界面、文档、测试都用这一份理由，避免三处口径各说各话。 */
-  P.execWhy = function (band, sys, title) {
+  P.execWhy = function (band, sys, title, dept) {
     var r = P.BAND_RANK[band];
     if (r == null) return null;
     if (!P.isExecBase(title)) return null;            // 只有副职才谈常务
@@ -851,6 +854,9 @@
       if (/^(副书记|常委)$/.test(String(title || ''))) return null;
       /* 委员会工作部门：正职由政议局委员或常委兼任（高配）→ 设常务副部长/常务副主任 */
       if (/^(副部长|副主任)$/.test(String(title || ''))) {
+        /* 县区委办不设常务副主任（用户 2026-11-14：县委办主任不入常，正科级建制
+         * 单位不另设常务副职；市委/省委办公厅仍设常务副主任） */
+        if (band === 'county' && /办公室|办公厅/.test(String(dept || ''))) return null;
         return r >= 1
           ? '委员会工作部门：正职由常委（政议局委员）兼任而高配，设常务副部长/常务副主任（P0079/P0085）'
           : null;                                     // 乡镇委员会不设「部」
@@ -862,8 +868,8 @@
     return null;
   };
 
-  P.execGate = function (band, sys, title) {
-    return P.execWhy(band, sys, title) != null;
+  P.execGate = function (band, sys, title, dept) {
+    return P.execWhy(band, sys, title, dept) != null;
   };
 
   /* --------------------------------------------------------------------------
@@ -1287,6 +1293,7 @@
     if (!G('province', 'party', '副部长')) probs.push('省委员会组织部等应设常务副部长');
     if (!G('county', 'party', '副部长')) probs.push('县区委员会工作部门应设常务副部长');
     if (!G('city', 'party', '副主任')) probs.push('市委员会办公厅应设常务副主任');
+    if (G('county', 'party', '副主任', '县委办公室')) probs.push('县区委办不设常务副主任（用户 2026-11-14 裁定）');
     if (G('town', 'party', '副部长')) probs.push('乡镇委员会不设「部」，也就无常务副部长');
     if (G('town', 'police', '副局长')) probs.push('乡镇派出所不设常务副职');
     if (!G('county', 'police', '副局长')) probs.push('县区公安局应有常务副局长（正职由副县长兼任）');
@@ -1337,7 +1344,7 @@
         probs.push('乡镇不设' + sy + '院级机构，sysPosts(town) 不应含该系统的岗位');
     });
     /* 2026-11-13 体系重构：党委办/秘书长分级入常 + 公安/法检监职级高配 */
-    if (!P.isStandingPartyDept('随云县委办公室', 'county')) probs.push('县委办（县区）应入常');
+    if (P.isStandingPartyDept('随云县委办公室', 'county')) probs.push('县委办（县区）不应入常（用户 2026-11-14 裁定）');
     if (P.isStandingPartyDept('潮阳市委办公室', 'city')) probs.push('市委办（市州）不应入常（由秘书长入常）');
     if (!P.isStandingPartyDept('潮阳市委秘书长', 'city')) probs.push('市委秘书长（市州）应入常');
     if (P.isStandingPartyDept('随云县委秘书长', 'county')) probs.push('县委秘书长（县区）不应存在（县区无秘书长）');

@@ -76,7 +76,7 @@
     var legal = p.base || PP.titleAt(band, s.lv || 0);
     p.base = legal;
     if (p.kind !== 'exec') { p.title = legal; return p.kind; }
-    if (!C.execGate(band, p.sys || 'gov', legal)) {
+    if (!C.execGate(band, p.sys || 'gov', legal, p.deptName || (p.org && p.org.top) || '')) {
       p.kind = /^副/.test(legal) ? 'deputy' : PP.kindAt(band, s.lv, legal);
       p.title = legal;
       return p.kind;
@@ -794,7 +794,7 @@
     /* 常务副职：只有副职名号才谈得上常务；层级、系统不支持的门槛（市局、县局、
      * 乡镇、县区级委员会部门）直接退回普通副职，不会出现「常务副局长（市局）」。 */
     if (kind === 'exec' || o.exec) {
-      if (C.execGate(band, o.sys || 'gov', title)) { kind = 'exec'; }
+      if (C.execGate(band, o.sys || 'gov', title, o.deptName || o.dept || '')) { kind = 'exec'; }
       /* 门槛不过就退回该职务名本来的身份（不能保留 exec——否则「常务镇长」） */
       else kind = /^副/.test(title) ? 'deputy' : PP.kindAt(band, lv, title);
     }
@@ -984,6 +984,9 @@
       if (lead) {
         title = lead.title;
         kind = (o.kind === 'exec') ? 'exec' : lead.kind;
+        /* 常务副职门槛按机关复核（部门名此时已定）：县区委办不设常务副主任等
+         * （P.execGate 第 4 参 dept，用户 2026-11-14）。不过门槛退回普通副职。 */
+        if (kind === 'exec' && C.execGate && !C.execGate(band, sysI, title, org.top || '')) kind = 'deputy';
       }
       /* 未命中系统领导职务（多为内设/非领导岗）：保留 band 阶梯 title，不强行改主任 */
     }

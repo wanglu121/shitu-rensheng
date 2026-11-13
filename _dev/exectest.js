@@ -49,6 +49,8 @@ ok('市级委员会工作部门设常务副部长', C.execGate('city', 'party', 
 ok('省级委员会工作部门设常务副部长', C.execGate('province', 'party', '副部长') === true);
 ok('中央委员会工作部门设常务副部长（中组部/中宣部/统战部）', C.execGate('national', 'party', '副部长') === true);
 ok('市委员会办公厅设常务副主任', C.execGate('city', 'party', '副主任') === true);
+  ok('县区委办不设常务副主任（用户 2026-11-14 裁定）', C.execGate('county', 'party', '副主任', '随云县委办公室') === false);
+  ok('县区委组织部仍设常务副部长（传部门名不受影响）', C.execGate('county', 'party', '副部长', '随云县委组织部') === true);
 ok('乡镇委员会不设「部」，故无常务副部长', C.execGate('town', 'party', '副部长') === false);
 ok('委员会本级不设常务副书记', C.execGate('province', 'party', '副书记') === false);
 ok('县区委员会本级不设常务副书记', C.execGate('county', 'party', '副书记') === false);
