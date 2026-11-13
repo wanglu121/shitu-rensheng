@@ -33,7 +33,7 @@
       flags: {},
       title: '整改台账销号核对，{amount}条「已整改」附不上证据',
       body: '整改台账{days}内核对：{amount}条标了「已完成整改」，要证据时发来的是「情况说明」——没有一份制度文本、一笔退缴凭证。销号还是打回，意见要你出。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '无证据一律不予销号并退回，附整改证据清单模板，虚假整改线索单独登记移交' },
         { tier: 'good', mods: {}, text: '退回限期补证据，逾期未补的挂账通报' },
@@ -113,7 +113,7 @@
       flags: {},
       title: '审计发现涉嫌违纪线索{amount}条，移送材料「不够立案」',
       body: '审计发现{amount}条涉嫌违纪线索，首次移送被退回：材料是审计底稿语言，「证据指向性不足」。{dept}回话说要「先有初核再有移送」。移送标准与文书口径，联席会要你谈。',
-      slots: { amount: { kind: 'money' }, dept: { kind: 'dept' } },
+      slots: { amount: { kind: 'count' }, dept: { kind: 'dept' } },
       opts: [
         { tier: 'great', mods: {}, text: '按线索移送标准重制文书：审计证据转化为证据清单附证明目的，与{dept}商定「审计初核+联合研判」机制并会签' },
         { tier: 'good', mods: {}, text: '对照立案标准补强材料后再次移送' },
@@ -145,7 +145,7 @@
       flags: { frontline: true },
       title: '比对出{amount}条冒领疑点，卡在「村里人都知情人情」',
       body: '惠民资金比对出{amount}条疑似冒领：死亡继续领、多户重领集中在同一个经办人经手的村。入户核查组回来讲「村里没人愿意开口」。核查口径与移交线，{days}内要定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '以资金流水倒查替代依赖口供：银行、发放记录逐笔固定，疑点集中的经办人线索按程序移交，不打草惊蛇先扫外围' },
         { tier: 'good', mods: {}, text: '换组入户+资料比对双线推进，限时办结' },

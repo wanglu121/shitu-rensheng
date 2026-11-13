@@ -193,7 +193,7 @@
       flags: {},
       title: '两法衔接平台「空转」，{amount}条行政处罚记录零移送',
       body: '行政执法与刑事司法衔接平台上线一年：{dept}辖区录入行政处罚{amount}条，涉刑移送为零——不是没有该移送的，是行政机关「以罚代刑」顺手。平台数据摆着，推动机制要你定。',
-      slots: { dept: { kind: 'dept' }, amount: { kind: 'money' } },
+      slots: { dept: { kind: 'dept' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '「数据巡检+典型督办」：每月筛查涉刑要件案卷，发现以罚代刑的逐案督办并通报，衔接机制写入联席纪要与考核挂钩' },
         { tier: 'good', mods: {}, text: '抽{amount}条重点核查，发现该移未移的逐案纠正' },

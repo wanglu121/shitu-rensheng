@@ -133,7 +133,7 @@
       flags: {},
       title: '民大审议意见「干货不少」，政府承办部门挑软的改',
       body: '民大常委会对{subject}专项报告的审议意见交办下来：{amount}条意见里三条涉及资金与考核调整。承办部门整改方案只认领了软性条款，硬的两条写「条件尚不成熟」。整改报告要你审。',
-      slots: { subject: { kind: 'word', cluster: 'office_affairs' }, amount: { kind: 'money' } },
+      slots: { subject: { kind: 'word', cluster: 'office_affairs' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '退回重报：审议意见是集体决定的监督事项，「不成熟」要附不成熟的具体依据与时限，重报前承办部门负责人到会说明' },
         { tier: 'good', mods: {}, text: '硬条款限期补方案，「成熟一条落实一条」分步认可' },
@@ -165,8 +165,8 @@
       line: 'xsys', source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: {},
       sysGate: ['party'],
-      title: '党委督查室发现干部问题线索，{amount}条是「顺手转来」的',
-      body: '党委督查室在督查中发现了{amount}条干部问题线索，随手打包转给监察院——没有正式移交手续，线索原始载体还在督查室的案卷里。按规程线索移交要正式程序与保密交接，{days}内补手续还是退回重转?',
+      title: '党委督查室发现干部问题线索，涉案{amount}的是「顺手转来」的',
+      body: '党委督查室在督查中发现了涉案{amount}的干部问题线索，随手打包转给监察院——没有正式移交手续，线索原始载体还在督查室的案卷里。按规程线索移交要正式程序与保密交接，{days}内补手续还是退回重转?',
       slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '补办正式移交：逐条登记造册、原始载体密封交接、专人签收入台账——程序补齐的同时向督查室通报规范移交要求，不退回不影响保密' },
@@ -184,7 +184,7 @@
       sysGate: ['party'],
       title: '村级监察联络员直报了{amount}条线索，乡镇「不满」越级',
       body: '村级监察联络员直报机制上线首月，{amount}条线索直达{dept}——乡镇纪委有意见：村的问题不经过我，我的台账空了；联络员委屈：直报是文件赋予的权利。机制要完善，关系要摆平。',
-      slots: { amount: { kind: 'money' }, dept: { kind: 'dept' } },
+      slots: { amount: { kind: 'count' }, dept: { kind: 'dept' } },
       opts: [
         { tier: 'great', mods: {}, text: '定「直报+抄送」双轨：线索直报{dept}的同时抄送镇纪委知悉，处置结果双向反馈——直报权不动，知情权补上，机制修订公开' },
         { tier: 'good', mods: {}, text: '与镇纪委座谈打通情绪，下月起实行双轨' },

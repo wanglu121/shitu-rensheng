@@ -65,7 +65,7 @@
       flags: {},
       title: '侨情普查数据归档，{amount}条联系方式是「村委会座机」',
       body: '侨情普查收尾，抽查发现{amount}条海外侨胞联系方式填的是村委会座机或空号——基层图省事应付填报。归档后这套数据要用十年。{days}内要定处理口径。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '退回重采：明确填报责任与抽查比例，归档前完成二次核实，数据质量纳入乡镇考核' },
         { tier: 'good', mods: {}, text: '抽查发现的问题条目退回补采，其余标注可信度分级归档' },

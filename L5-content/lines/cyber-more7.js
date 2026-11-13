@@ -47,9 +47,9 @@
       id: 'cyber.D5.c', affair: 'supervisory', line: 'cyber', phase: 5, roles: ['D'], size: 1.0, cluster: 'culture',
       source: 'own', urgency: 2, priority: 0, decay: 2, scope: 'external',
       flags: {},
-      title: '本地号「爆料」攒粉{amount}，约谈还是先取证',
-      body: '本地自媒体靠「爆料」攒粉{amount}，近一月发布{amount}条未经核实信息，两条已引发线下聚集围观。粉丝还在涨，删帖会「坐实打压」。约谈策略要你定。',
-      slots: { amount: { kind: 'money' } },
+      title: '本地号「爆料」攒了些粉丝，约谈还是先取证',
+      body: '本地自媒体靠「爆料」攒了些粉丝，近一月发布{cnt}条未经核实信息，两条已引发线下聚集围观。粉丝还在涨，删帖会「坐实打压」。约谈策略要你定。',
+      slots: { cnt: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '先固定证据再依法约谈：逐条列明违规事实，责令置顶更正，签订承诺书，再犯即暂停更新并公告' },
         { tier: 'good', mods: {}, text: '取证后约谈，要求删除不实内容并更正' },

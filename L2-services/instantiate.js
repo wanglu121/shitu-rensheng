@@ -306,6 +306,16 @@
     return sign + Math.round(v * 10000) + '元';
   };
 
+  /* ---- 计数：纯整数（条/件/个/起），用于「线索N条」「投诉N条」等数量语义，
+   * 不再用 money 槽位顶替（否则生成「6万元条」病句，见 2026-11-13 排查）。 ---- */
+  I.count = function (s, rng, size) {
+    if (typeof size !== 'number' || !isFinite(size)) size = 1;
+    /* rng.int 为单参 int(n) → [0,n)，故用 int(26)+2 得 2..27，避免 0/1 这类不通顺的量 */
+    var base = rng.int ? (rng.int(26) + 2) : (2 + Math.floor(rng.next() * 26));
+    if (size > 1.2) base = Math.round(base * (1 + (size - 1) * 0.5));   // 大事件数量略多
+    return String(base);
+  };
+
   /* ---- 工作日 ---- */
   I.days = function (s, rng, size) {
     var SC = ST.cfg.scale;
@@ -455,6 +465,8 @@
         var base = (meta && meta.base) || (cluster === 'office_affairs' ? 'petty' : null);
         return I.money(s, rng, size, base).text;
       }
+      case 'count':
+        return I.count(s, rng, size);
       case 'days':
         return I.days(s, rng, size) + '个工作日';
       case 'date': {

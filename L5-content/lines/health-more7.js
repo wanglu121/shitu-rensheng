@@ -289,7 +289,7 @@
       flags: {},
       title: '就医诉求研判：{amount}条「检查结果互不认」排第一',
       body: '群众就医诉求研判：{amount}条诉求里「检查结果互不认」排第一——同一家医院{days}内的片子，换科室重拍、换医院重查。互认机制卡在「责任谁担」。研判意见{days}内要报。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「互认清单+质控兜底」报方案：同质化检验影像项目列入互认清单并公示，医生按规范采信互认结果的责任豁免条款同步明确，先在医共体内落地' },
         { tier: 'good', mods: {}, text: '医共体内先互认，机制成熟再扩面' },

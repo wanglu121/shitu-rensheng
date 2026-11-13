@@ -81,7 +81,7 @@
       flags: {},
       title: '智能监控筛出{amount}条疑点，医院说「系统不懂临床」',
       body: '智能监控筛出{amount}条结算疑点：超量开药、分解住院集中在同一家医院。院方反弹激烈：「系统不懂临床，按这个干医院没法开门」。核查口径{days}内要定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「疑点不等于违规定性」：组织临床专家逐条评审，属诊疗规范的单据剔除，属违规的按协议处理并追回，评审全程留痕' },
         { tier: 'good', mods: {}, text: '专家评审后再处理，重点科室先核' },

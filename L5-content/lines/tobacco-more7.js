@@ -81,7 +81,7 @@
       flags: {},
       title: '快递件里查出假烟{amount}条，寄递企业说「开箱验视难」',
       body: '情报倒查发现经寄递渠道流入假烟{amount}条。约谈{dept}，企业叫苦：逐件开箱验视成本高、客户流失。可台账显示同一寄件人三个月寄了{amount}单。数据共享和开箱查验的责任线怎么划，联席会等你拿方案。',
-      slots: { amount: { kind: 'money' }, dept: { kind: 'dept' } },
+      slots: { amount: { kind: 'count' }, dept: { kind: 'dept' } },
       opts: [
         { tier: 'great', mods: {}, text: '拿「数据共享+高风险件查验」方案：寄件大数据比对筛高风险单，寄递企业落地验视并留痕，公安同步介入立案' },
         { tier: 'good', mods: {}, text: '先与寄递企业建高危名单联合布控，一案一验' },

@@ -65,7 +65,7 @@
       flags: {},
       title: '公证处年检，一家执业零投诉一家被{amount}条投诉缠着',
       body: '年度执业检查，{dept}两家公证处：一家卷宗规范零投诉；另一家被{amount}条“办证慢、重复要材料”投诉，抽查卷宗发现三件继承公证的亲属关系核验只有当事人自述。年检结论一好一坏好写，坏的那家负责人托人带话“手下留情，别断了全处人的饭碗”。',
-      slots: { dept: { kind: 'dept' }, amount: { kind: 'money' } },
+      slots: { dept: { kind: 'dept' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '年检“暂缓通过”并责令限期整改，三件瑕疵卷宗复查纠正，整改验收前暂停受理继承类公证' },
         { tier: 'good', mods: {}, text: '年检通过但出具整改建议书，投诉集中的流程限期再造' },

@@ -17,7 +17,7 @@
       flags: {},
       title: '干警违纪线索台账，{amount}条「待分流」压了{days}',
       body: '政法干警违纪违法线索台账：{amount}条待分流，其中一条涉及{place}办案人员与当事人私下会面。分流口径不清就会烂在台账里，{days}内要出分流意见。',
-      slots: { amount: { kind: 'money' }, place: { kind: 'place' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按线索性质分流：涉纪线索转纪检监察，涉执法问题转所在单位督察并跟踪督办，实名件优先且限期反馈' },
         { tier: 'good', mods: {}, text: '涉纪转纪检，其余按单位分流督办' },
@@ -113,7 +113,7 @@
       flags: {},
       title: '干预司法记录{amount}条「记而不报」，现在要动真格了',
       body: '记录报告制度倒查：{amount}条干预司法活动记录「记了没报」，最久压了{days}——都是打招呼说情的，报告上去得罪人。补报与追责的口径{days}内要定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '全部补报并逐条核查：属说情干预的按规定处理并通报，属正常工作过问的说明排除，制度执行纳入年度考核' },
         { tier: 'good', mods: {}, text: '先补报，涉事领导约谈提醒' },
@@ -177,7 +177,7 @@
       flags: { frontline: true },
       title: '{person}的案件「三家各退半步」，来访时已跑了{days}',
       body: '{person}的赔偿纠纷案：法院说执行难、公安说属民事、司法所说法援不覆盖——三家各退半步。他今天第五次来政法委登记，登记台账上他的名字已经有{amount}条。',
-      slots: { person: { kind: 'person' }, days: { kind: 'days' }, amount: { kind: 'money' } },
+      slots: { person: { kind: 'person' }, days: { kind: 'days' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '按首接责任交办定责：明确主办单位{days}内出办理意见，三家衔接环节当面理清，回访{person}当面告知' },
         { tier: 'good', mods: {}, text: '约三家会商一次，确定主办单位' },
@@ -225,7 +225,7 @@
       flags: {},
       title: '涉稳风险研判会，{amount}条线索「家家都有火苗」',
       body: '月度涉稳风险研判：{amount}条线索——拆迁补偿攀比、物业集体拒缴、传销返乡人员聚集。三家单位都说「稳得住」。研判会要分出「先灭哪一处」，意见{days}内报政府。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「人数×烈度×缓释窗口」三维排序交办：风险最高的列政府督办件，逐条明确牵头单位与化解时限，研判纪要直报主要领导' },
         { tier: 'good', mods: {}, text: '前两条列重点督办，其余属地消化' },

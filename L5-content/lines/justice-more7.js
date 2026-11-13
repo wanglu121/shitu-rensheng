@@ -81,7 +81,7 @@
       flags: {},
       title: '省厅执法监督平台对接，{amount}条执法数据格式不合',
       body: '省厅执法监督平台{days}内对接，本地报的{amount}条执法数据字段不合标准，处罚依据引用的还是废止条文。重新清洗要{days}，直接报要被退回通报。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '组织执法部门按新标准清洗并同步修正处罚依据库，首批报基础字段，存量数据附清洗进度承诺' },
         { tier: 'good', mods: {}, text: '两班倒清洗字段，{days}内整批上报' },

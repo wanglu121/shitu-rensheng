@@ -177,7 +177,7 @@
       flags: {},
       title: '保障房分配名单公示，举报说有房的人也在名单里',
       body: '{place}公租房分配名单公示第三天，实名举报{amount}条：有人名下有商品房、有人常年不住本地。复核要动用不动产、社保、工商三条线数据比对，时间紧——摇号仪式定在{days}后，延期要发公告。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '摇号延期：三线数据比对全部举报线索，查实的除名并公示，比对结论一并公开，宁可慢也不带病分配' },
         { tier: 'good', mods: {}, text: '先行剔除查实有房户，其余线索边摇号边复核' },

@@ -81,7 +81,7 @@
       flags: {},
       title: '省厅儿童福利系统切换，{amount}条在享数据要人工迁移',
       body: '省厅儿童福利信息系统{days}内切换新库，老库里{amount}条在享儿童数据要人工迁移核对，村里报的监护情况不少是两年前的旧档。报旧数省事，报新数要下户。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '组织儿童督导员按户更新后再迁移，确实来不及的先迁在享基础项并附更新承诺时限' },
         { tier: 'good', mods: {}, text: '重点更新监护异常户，其余按迁移模板核校' },

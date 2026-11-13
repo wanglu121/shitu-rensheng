@@ -50,7 +50,7 @@
       flags: {},
       title: '低保复核比对出一批疑点数据，清退还是核实先定口径',
       body: '与车管、市监的数据比对跑完，{amount}条在享对象名下有车辆或营业执照。有真困难——车是拉活的旧面包，照是个没开张的执照；也有真不符。乡镇问：先全额停保再核实，还是先核实再动？要你拿口径。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '定「先核实、限时限责、分类处置」口径：入户核查{days}内办结，不符的从查实次月停发并追缴说明' },
         { tier: 'good', mods: {}, text: '疑点分类：明显不符先停，模糊的限期举证，暂缓停发' },

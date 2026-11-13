@@ -129,7 +129,7 @@
       flags: {},
       title: '上级转办网络乱象清单，{amount}条线索{days}内报处置',
       body: '上级转来本地网络乱象线索{amount}条：标题党、摆拍卖惨、涉企黑稿混在一起，每条要“核查—定性—处置—反馈”四步留痕。有几条明显是外省服务器，管辖够不着；有几条一看就是同行互黑。{days}内要报处置台账。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按管辖与性质分类建账：本地的逐条处置，外地的函告有管辖权的属地说明，台账如实标注不凑数' },
         { tier: 'good', mods: {}, text: '能处置的先处置，够不着的在台账备注理由并建议移交' },
