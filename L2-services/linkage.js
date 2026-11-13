@@ -167,6 +167,14 @@
   L.nextFor = function (s) {
     var cand = L.getEligibleNodes(s);
     if (!cand.length) return null;
+    /* 事件更新机制（用户 2026-11-14）：同类事件实例两个月内只能出现一次——
+     * 联动环同守此规：上月刚端上台面（含未办结被反复重发）的环，本月不再端出，
+     * 隔月（冷却期满）再来。露面账由 monthly 的 markShown 统一记，这里只读。 */
+    var PL = ST.svc.pool;
+    if (PL && PL.inCool && PL.COOL) {
+      cand = cand.filter(function (c) { return !PL.inCool(s, c.tplId, PL.COOL); });
+      if (!cand.length) return null;
+    }
     var follow = null, start = null;
     for (var i = 0; i < cand.length; i++) {
       if (!cand[i].start) { follow = cand[i]; break; }

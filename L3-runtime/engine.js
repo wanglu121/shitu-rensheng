@@ -79,7 +79,9 @@
     s.lastMoveMonth = 0;
     ST.svc.perf.resetYear(s);
 
-    /* 本月的 6 件事 */
+    /* 事件更新机制（用户 2026-11-14）：开局岗位生成后先建 1 年事件实例，
+     * 再投放本月 8 件事。重摇/改选岗位走 entry.resyncLine 的同款重建。 */
+    if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
     refreshEvents(s);
 
     return s;
@@ -581,7 +583,10 @@
         /* 转岗 = 换岗，岗位年限归零（层级年限照算） */
         E.stampTenure(s, 'post');
         s.postYears = 0;
-        if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
+        /* 培训转岗也是调动（用户 2026-11-14 事件更新机制）：结果=变化，
+         * 清空事件池、按新部门重建 1 年实例 */
+        if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
+        else if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
         /* 4.4 培训转岗也是调动：补一份平级调动红头（2026-11-09 定规） */
         archiveRedDocs(s, 'rotate');
       };
@@ -914,8 +919,10 @@
         E.stampTenure(s, 'post');
         if (ST.svc.postpath) ST.svc.postpath.refresh(s, true);
         /* 3.5.12 调部门净化（用户 m10175②）：旧条线遗留事务一律清除、不再回填，
-         * 否则在市场监管局的岗位上还会推财政局的预算事务。 */
-        if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
+         * 否则在市场监管局的岗位上还会推财政局的预算事务。
+         * 事件更新机制（用户 2026-11-14）：轮岗=变化 → 清空事件池重建 1 年实例。 */
+        if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
+        else if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
         log.push('交流轮岗（' + mv.reason + '）：' + oldDept + ' → ' + s.post.deptName);
         pushDoc(s, { kind: '轮岗', title: '交流轮岗', summary: oldDept + ' → ' + s.post.deptName + '，职级不变' });
         /* 池空直改也换部门了：补红头（2026-11-09） */
@@ -933,8 +940,10 @@
         s.post.core = 0.20;
         E.stampTenure(s, 'post');
         if (ST.svc.postpath) ST.svc.postpath.refresh(s, true);
-        /* 同上：边缘化也是换部门，池子必须按新条线净化 */
-        if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
+        /* 同上：边缘化也是换部门，池子必须按新条线净化。
+         * 事件更新机制（用户 2026-11-14）：边缘化=变化 → 清空事件池重建 1 年实例。 */
+        if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
+        else if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
         log.push('边缘化平调（' + mv.reason + '）：' + od + ' → ' + s.post.deptName + '，部门核心度 0.20');
         pushDoc(s, { kind: '平调', title: '边缘化平调', summary: od + ' → ' + s.post.deptName + '，职级不变' });
         /* 池空直改也换部门了：补红头（2026-11-09） */

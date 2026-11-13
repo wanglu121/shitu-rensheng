@@ -656,7 +656,6 @@
     /* 「常务」身份落到头衔上（层级不支持时自动退回普通副职） */
     var PPx = ST.svc.postpath;
     if (PPx && PPx.fixExec) { PPx.fixExec(s); s.post.postKind = s.post.kind; }
-    if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);   // 职级变了，旧池净化
     /* 年限归零（用户 m02945）：层级真的变了（晋升/降级）→ 层级年限与岗位年限
      * 同时归零；同层级调动（重用/轮岗/闲职）→ 只归零岗位年限。 */
     s.stayFix = 0;
@@ -693,6 +692,14 @@
     if (pend.type === 'demote' && ST.svc.salary && ST.svc.salary.onDemote) {
       ST.svc.salary.onDemote(s, from, c.lv);
     }
+
+    /* 事件更新机制（用户 2026-11-14）：调动落地 = 结果「变化」——清空当前事件池，
+     * 按新职位/地区/级别重新生成 1 年实例。放在 reinitPanels（辖区/层级面板重取）
+     * 与薪酬重算之后，保证新实例的槽位取值用新岗位语境。
+     * 本月已摊开的事件不动（在办凭据不换，下月 refreshEvents 自然整组重灌）；
+     * 本月尚空则由下方层级变化分支立即重投放。 */
+    if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
+    else if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);   // 旧版兜底：仅按条线净化
 
     /* 用户 m18906② 同批问题：调换**层级**时 `purge` 只清了旧部门模板，
      * 本月已摊开的事件还没跟着换——部委下到乡镇，当月仍是那批部委事务。

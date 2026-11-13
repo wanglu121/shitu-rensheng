@@ -1,4 +1,4 @@
-/* 验证：放一放 → 出池加权；6 条名额始终填满 */
+/* 验证：放一放 → 出池加权；8 条名额始终填满（2026-11-12 起每月 8 张） */
 var path = require('path');
 ['L0-config/index','L0-config/ranks','L0-config/panel','L0-config/settle','L0-config/score',
  'L0-config/scale','L0-config/slot','L0-config/matrix','L0-config/chain','L0-config/move',
@@ -12,8 +12,9 @@ var s = ST.rt.engine.newRun(12345, {});
 var bad = 0, gone = {};
 for (var m = 0; m < 36 && !s.over; m++) {
   var items = s.monthEvents.items;
-  /* 全库（37 条线）时每月填满 6；本测试只挂 gov 一条线，池窄允许 3–6 条 */
-  if (items.length > 6 || items.length < 3) { console.log('✗ 月', m + 1, '只有', items.length, '条'); bad++; }
+  /* 2026-11-12 起每月 8 张（八选四）；本测试只挂 gov 一条线，池窄允许 3–8 条
+   * （年度供给 TARGET=96 后窄池也能常填满，上限即 SLOTS=8） */
+  if (items.length > 8 || items.length < 3) { console.log('✗ 月', m + 1, '只有', items.length, '条'); bad++; }
   items.forEach(function (id) { gone[id] = (gone[id] || 0) + 1; });
   ST.rt.engine.nextMonth(s); if (s.pendingOffer && ST.rt.engine.resolvePending) ST.rt.engine.resolvePending(s, 'best');   /* 一件都不办，全部放一放 */
 }
@@ -25,4 +26,4 @@ all.forEach(function (id) {
 });
 var vanished = all.filter(function (id) { return gone[id] === 0; });
 console.log('从未再出镜的：', vanished.length ? vanished.join(',') : '（无）');
-console.log(bad === 0 ? '✅ 每月件数都在 3–6 之间（gov 单线窄池，全库应为满 6）' : '❌ 有月份件数越界');
+console.log(bad === 0 ? '✅ 每月件数都在 3–8 之间（gov 单线窄池；全库应为满 8）' : '❌ 有月份件数越界');

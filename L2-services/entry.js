@@ -302,7 +302,11 @@
   function resyncLine(s) {
     var G = ST.svc.gen, E = ST.rt && ST.rt.engine;
     try { if (G && G.purge) G.purge(s); } catch (e) { }
-    s.pool = [];
+    /* 事件更新机制（用户 2026-11-14）：重摇/改选=岗位变化 → 清空事件池，
+     * 按新岗位重建 1 年实例（ensureYear 内部含 refill 多遍补足），随后
+     * refreshEvents 重投本月清单。 */
+    if (G && G.ensureYear) { try { G.ensureYear(s, true); } catch (e) { s.pool = []; } }
+    else s.pool = [];
     s.monthEvents = null;
     try { if (E && E.refreshEvents) E.refreshEvents(s); } catch (e) { }
 
