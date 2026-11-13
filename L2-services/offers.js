@@ -153,15 +153,28 @@
 
   /* 该职级在各层级上的系统口岗位全表（bandPool 的重复项自带层级权重）。
    * cls 给定时只留该口的岗位（gov 口不走这里，走 PP.candidate）。 */
+  /* 党委班子正副职称谓（书记/副书记，中央层为主席/副主席）。
+   * 这些岗位本身就是常委会成员岗位（orgMembership.committee=true）。 */
+  var BOARD_TITLE = /^(?:书记|副书记|主席|副主席)$/;
+
   OF.sysPool = function (s, lv, cls) {
     var PP = ST.svc.postpath, C = ST.cfg.posts;
     if (!C.sysPosts) return [];
+    /* 入常门槛（现实干部管理惯例，2026-11-14 用户提示按现实核实）：副市长直接
+     * 重用为市委副书记现实罕见——一般先「入常」（进班子任常委兼部门正职、
+     * 升任常务副职、转任纪委书记等），再提副书记/书记。故来源未入常
+     * （orgMembership.committee=false）时，党委班子正副职不进候选池；
+     * 党委工作部门正职（组织部长/政法委书记等）本身就是入常路径，不受此限。
+     * 覆盖晋升/重用/轮岗三池（都经 sysOffer→sysPool 取岗）。 */
+    var srcCmt = !!(s && s.post && ST.svc.appoint && ST.svc.appoint.orgMembership &&
+      ST.svc.appoint.orgMembership(null, s.post).committee);
     var out = [], seen = {};
     PP.bandPool(lv).forEach(function (b) {
       var ps = C.sysPosts(b, lv);
       for (var i = 0; i < ps.length; i++) {
         var e = ps[i];
         if (cls && cls !== 'gov' && clsOf(e.sys) !== cls) continue;
+        if (!srcCmt && e.sys === 'party' && BOARD_TITLE.test(e.title)) continue;
         var k = b + '|' + e.sys + '|' + e.dept + '|' + e.title;
         if (seen[k]) continue;
         seen[k] = 1;
