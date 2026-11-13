@@ -46,8 +46,9 @@
     if (/^民大常委会主任$/.test(t)) return 'chief';
     if (/^民大常委会副主任$/.test(t)) return 'deputy';
     if (/^政议局委员$/.test(t)) return 'deputy';
-    /* 单位本级正职（一级政府主官或部门主官；national 政务院组成人员：政务委员／政务院秘书长亦为副国级正职） */
-    if (/^(局长|厅长|部长|县长|市长|省长|总理|镇长|政务委员|政务院秘书长)$/.test(t)) return 'chief';
+    /* 单位本级正职（一级政府主官或部门主官；national 政务院组成人员：政务委员／政务院秘书长亦为副国级正职；
+     * 地方各级政府秘书长/办公室主任同为本级政府组成人员正职格位——市政府秘书长＝正处级，2026-11-14） */
+    if (/^(局长|厅长|部长|县长|市长|省长|总理|镇长|政务委员|政务院秘书长|省政府秘书长|市政府秘书长|县政府办公室主任)$/.test(t)) return 'chief';
     /* 党委／纪委本级的书记是正职，副书记与常委是副职——都不是「内设机构负责人」
      * （m24110；此前「副书记」会落到末尾的 inner，被误当内设职位）。 */
     if (/^书记$|^纪委书记$|^党委书记$/.test(t)) return 'chief';
@@ -133,10 +134,24 @@
     var org = PP.boardOrg(s);
     var rng = ST.svc.rng.at((s.seed || 1) ^ 0x5bd1, 'board|' + band + '|' + Math.round(s.lv || 0) + '|' + (p.kind || ''));
     var mk = function () { return ST.content.personName(rng); };
-    var seats = [{ role: '书记', name: (s.name || '该同志'), me: true }];
-    /* 一名副主任（常务副职）；书记空缺时由上级指定其主持日常工作（第二十一条） */
-    if (p.kind === 'exec' || p.kind === 'chief' || p.kind === 'deputy') {
-      seats.push({ role: '副书记', name: mk(), me: p.kind === 'exec' });
+    /* 组委会书记＝本机关一把手。一级政府（政务院/人民政府）的书记是总理/省长/
+     * 市长/县长/镇长；政府秘书长/办公室主任虽进本级组委会（成员席位），但不是
+     * 一把手，不任书记——名单里书记由本级政府正职担任，玩家以成员入列
+     * （2026-11-14，「进班子不进级别」）。 */
+    var isSec = C.isGovSecretary ? C.isGovSecretary({ title: p.title, band: band }) : false;
+    var seats;
+    if (isSec) {
+      seats = [
+        { role: '书记', name: mk() },
+        { role: '副书记', name: mk() },
+        { role: '成员', name: (s.name || '该同志'), me: true, note: '秘书长（进班子不进级别）' }
+      ];
+    } else {
+      seats = [{ role: '书记', name: (s.name || '该同志'), me: true }];
+      /* 一名副主任（常务副职）；书记空缺时由上级指定其主持日常工作（第二十一条） */
+      if (p.kind === 'exec' || p.kind === 'chief' || p.kind === 'deputy') {
+        seats.push({ role: '副书记', name: mk(), me: p.kind === 'exec' });
+      }
     }
     seats.push({ role: '成员', name: mk(), note: '派驻纪检监察组组长' });
     var want = Math.min(quota, Math.max(3, (p.kind === 'chief' ? 4 : 3) + 1));
@@ -544,7 +559,11 @@
          * 党委工作部门正职：只有「常委兼任」的部门（组织/宣传/统战/政法部）才是常委，
          * 非常委部门（办公室/政策研究室/网信办）正职只是部门正职，不进常委会
          * （2026-11-11：避免「市委政策研究室主任」被误标为市委常委）。 */
-        if (sysNow === 'disc' && kind === 'chief' && band !== 'national') want = true;
+        /* 政府秘书长/办公室主任（2026-11-14）：只进本级政府组委会（②段），
+         * 不进党委常委会（①段）——现实里政府秘书长是政府党组成员，
+         * 不是同级党委常委。 */
+        if (ST.cfg.posts.isGovSecretary && ST.cfg.posts.isGovSecretary({ title: p.title, band: band })) want = false;
+        else if (sysNow === 'disc' && kind === 'chief' && band !== 'national') want = true;
         else if (sysNow === 'party' && kind === 'chief' && band !== 'national') {
           want = Ps.isStandingPartyDept(p.deptName || (p.org && p.org.top) || '', band);
         }
@@ -617,7 +636,13 @@
    * 在选职位/看岗位时一次性讲全；且常委副与普通副的含金量差异不得糊掉。 */
   PP.qualifier = function (s) {
     var p = s.post || {}, kind = p.kind || 'inner', t = p.title || '';
-    if (kind === 'chief') return '本机关正职（一班人马之首）';
+    if (kind === 'chief') {
+      /* 政府秘书长/办公室主任：政府组成人员、进本级组委会，但级别不变（2026-11-14） */
+      var Cq = ST.cfg.posts;
+      if (Cq.isGovSecretary && Cq.isGovSecretary({ title: t, band: p.band }))
+        return '本级政府秘书长/办公室主任（进组委会，级别不变）';
+      return '本机关正职（一班人马之首）';
+    }
     if (kind === 'exec') return '常务副职（含金量高于一般副职）';
     if (kind === 'deputy') return /副/.test(t) ? '副职（非常务）' : '副职';
     if (kind === 'clerk' || kind === 'staff') return '非领导职务（仅职级，不含领导岗位）';
@@ -813,7 +838,26 @@
         }
       } else { title = '政务院秘书长'; kind = 'chief'; }
     }
-    var isGovHigh = (band === 'national' && (title === '政务委员' || title === '政务院秘书长'));
+    /* 各级政府秘书长/办公室主任（2026-11-14 用户裁定 + 联网核实）：
+     *   省＝省政府秘书长(lv7)、市＝市政府秘书长(lv5)、县＝县政府办公室主任(lv3)；
+     *   乡镇不设；中央为政务院秘书长（上方 lv10 分支，由政务委员兼任）。
+     * 候选池按小概率出这类岗位：进本级政府组委会（党组）成员、「进班子不进级别」，
+     * 级别仍按本级政府序列（正厅/正处/正科），不按政府副职抬级。
+     * 掷骰用一次性独立子流（rng.at），不消耗主候选流的随机数——否则会整体
+     * 打乱既有批次的岗位序列与回归期望。o.vary 区分同批次多个候选，
+     * o.noSecretary 供降级池等语境显式关闭。 */
+    var govSec = null;
+    if (!o.noSecretary && band !== 'town' && band !== 'national' &&
+        (kind === 'chief' || kind === 'deputy') && (o.sys || o.system || 'gov') === 'gov' &&
+        C.govSecretaryOf && C.isGovSecretary) {
+      var secRow = C.govSecretaryOf(band);
+      if (secRow && lv === secRow.lv) {
+        var secRng = ST.svc.rng.at((s.seed || 1) ^ 0x9e37, 'govsec|' + band + '|' + lv + '|' + (o.vary || 0));
+        if (secRng.next() < 0.12) govSec = secRow;
+      }
+    }
+    if (govSec) { title = govSec.title; kind = 'chief'; }
+    var isGovHigh = (band === 'national' && (title === '政务委员' || title === '政务院秘书长')) || !!govSec;
     var depth = (C.DEPTH[band] || {})[lv] || 1;
     var base = s.post || {};
 
@@ -843,8 +887,10 @@
     if (!dept && /^(committee|party)$/.test(cSys) && /委员会|政议局|纪律委员会|民大常委会/.test(title)) {
       dept = band === 'national' ? '委员会中央' : C.cmtOrg ? C.cmtOrg({ post: { band: band }, seed: s.seed }) : null;
     }
-    /* 政府主官／政府常务副职（常务副县长）挂在政府本级，不挂某个局 */
-    var atGov = (kind === 'chief' && C.GOV_CHIEF.test(title)) ||
+    /* 政府主官／政府常务副职（常务副县长）挂在政府本级，不挂某个局；
+     * 政府秘书长/办公室主任同挂本级政府（2026-11-14）。 */
+    var atGov = !!govSec ||
+                (kind === 'chief' && C.GOV_CHIEF.test(title)) ||
                 (kind === 'exec' && C.GOV_DEPUTY.test(title));
     if (atGov && band !== 'national') dept = null;
     if (band === 'national') {
@@ -1118,7 +1164,10 @@
      * 玩法层的任职资格前置（是否已持有前置职务）就读不到了。 */
     var boundTitle = (C.isBoundTitle ? C.isBoundTitle(s.post.title) : false) ||
       (C.appointmentParts ? C.appointmentParts(s.post).length > 1 : false);
-    var keep = ((sys !== 'gov' && sys !== 'police') && sysTitle) || boundTitle;
+    /* 政府秘书长/办公室主任（2026-11-14）：职务名不在职级表里，照表重算会把
+     * 「市政府秘书长」改回「局长」，一并保留。 */
+    var keep = ((sys !== 'gov' && sys !== 'police') && sysTitle) || boundTitle ||
+      (C.isGovSecretary ? C.isGovSecretary(s.post) : false);
     if (!keep) {
       s.post.kind = PP.kindAt(band, s.lv || 0);
       s.post.title = PP.titleAt(band, s.lv || 0);

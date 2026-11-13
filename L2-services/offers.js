@@ -367,7 +367,9 @@
         var cd = PP.candidate(s, rng, {
           band: bd, lv: to, kind: kd, core: pickCore(rng),
           /* 政府主官必须换辖区，否则会出现三个「县长·同一个县」 */
-          rePlaces: force ? true : ((kd === 'chief') ? true : (attempt > 12 && rng.next() < 0.6))
+          rePlaces: force ? true : ((kd === 'chief') ? true : (attempt > 12 && rng.next() < 0.6)),
+          /* 同批次多个政府口候选各自掷「政府秘书长」骰（2026-11-14） */
+          vary: attempt
         });
         cd.type = 'promote';
         return cd;
@@ -481,7 +483,8 @@
           var keyR = (KEY_DEPTS[bR] || [])[i % Math.max(1, (KEY_DEPTS[bR] || []).length)];
           cR = PP.candidate(s, rng, {
             band: bR, lv: lv, kind: kR.kind, circle: kR.circle, core: kR.core,
-            dept: kR.tag === '转任要害部门' ? keyR : undefined
+            dept: kR.tag === '转任要害部门' ? keyR : undefined,
+            vary: 'r' + i
           });
           cR.tag = kR.tag;
         } else {
@@ -504,7 +507,7 @@
         var bp = PP.bandPool(lv);
         var cT = PP.candidate(s, rng, {
           band: bp[(i + 1) % bp.length], lv: lv, kind: 'deputy',
-          core: pickCore(rng), rePlaces: true
+          core: pickCore(rng), rePlaces: true, vary: 'rt' + i
         });
         cT.type = 'reuse';
         cT.tag = '转任更重要平台';
@@ -551,7 +554,7 @@
         var clT = seqT[i];
         var cT3 = null;
         if (clT === 'gov') {
-          cT3 = PP.candidate(s, rng, { band: b3, lv: lv, core: 0.45, rePlaces: true });
+          cT3 = PP.candidate(s, rng, { band: b3, lv: lv, core: 0.45, rePlaces: true, vary: 't' + i });
           cT3.type = 'rotate';
           cT3.tag = '交流轮岗';
         } else {
@@ -568,7 +571,7 @@
       }
       /* 撞车（同层级同机关同职务）被去重掉时用政府口补足 4 岗 */
       for (i = 0; list.length < capT && i < 40; i++) {
-        var cTf = PP.candidate(s, rng, { band: b3, lv: lv, core: 0.45, rePlaces: true });
+        var cTf = PP.candidate(s, rng, { band: b3, lv: lv, core: 0.45, rePlaces: true, vary: 'tf' + i });
         cTf.type = 'rotate';
         cTf.tag = '交流轮岗';
         list.push(cTf);
@@ -581,7 +584,8 @@
     } else if (type === 'demote') {
       var dl = Math.max(0, lv - 1);
       var b4 = PP.bandPool(dl)[Math.floor(rng.next() * PP.bandPool(dl).length)];
-      cand = PP.candidate(s, rng, { band: b4, lv: dl, core: 0.45 });
+      /* noSecretary：降级落点不应出现「市政府秘书长」这类组成人员正职（2026-11-14） */
+      cand = PP.candidate(s, rng, { band: b4, lv: dl, core: 0.45, noSecretary: true });
       cand.type = 'demote';
       cand.tag = '降级';
       list.push(cand);

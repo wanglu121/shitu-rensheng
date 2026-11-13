@@ -225,6 +225,13 @@
      * （县委组织部局长→部长、民大常委会局长→主任、法院局长→院长）。
      * 只改**文书用名**，不改游戏内显示与存档。 */
     var Pm = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+    /* 政府秘书长/办公室主任（2026-11-14）：职务名自带层级字（「市政府秘书长」），
+     * 文书的机关全称由 postName/dept 拼（随云市人民政府），这里只保留岗位词，
+     * 避免拼出「随云市人民政府市政府秘书长」这类重复。 */
+    if (Pm && Pm.isGovSecretary && Pm.isGovSecretary({ title: t, band: c.band })) {
+      var mSec = /(?:省|市|县)?(?:政府)?(秘书长|办公室主任)$/.exec(t);
+      if (mSec) return mSec[1];
+    }
     var sysMapped = (Pm && Pm.postTitleOf) ? Pm.postTitleOf(c) : null;
     if (sysMapped) return sysMapped;
     return t;
@@ -844,6 +851,15 @@
         }
         if (national) return '经' + date + '中央委员会（政议局主持日常工作）会议研究决定：任' + name +
           '同志为' + dept + legal + rankTail + '。原任职务按有关规定免去。';
+        /* 政府秘书长/办公室主任（2026-11-14）：进本级政府组委会（党组）成员——
+         * 党组成员由本级党委任免，故 A₁′ 里先写「任组委会成员」，再提名秘书长
+         * 人选；秘书长职务本身由行政首长提请、本级民大常委会决定任命（B₂），
+         * 组委会成员身份并入本份，不另发 GB。「进班子不进级别」：级别按
+         * 本级政府序列标注，不写政府副职。 */
+        if (PoB && PoB.isGovSecretary && PoB.isGovSecretary({ title: String(post), band: band })) {
+          return '经' + date + cmtNameAt(band, self) + '常委会会议研究决定：' + name + '同志任' +
+            self + '人民政府组委会成员，提名任' + dept + legal + rankTail + '。';
+        }
         /* 政府组成部门正职：本级党委常委会研究提名，再由政府正职提请人大常委会决定任命。
          * 这一份只写「提名…任…」，不写「任命」——决定任命权在民大常委会（B₂）。 */
         return '经' + date + cmtNameAt(band, self) + '常委会' + '会议研究决定：提名' + name +
@@ -1537,6 +1553,13 @@
      * 已并入本级党委的合并任命文书（A₁′），不再单独发 GB（2026-11-14 用户校准）。 */
     if ((c && c.kind) === 'exec' && P.GOV_DEPUTY &&
         P.GOV_DEPUTY.test(String((c && c.title) || ''))) return null;
+    /* 政府秘书长/办公室主任（2026-11-14）：组委会（党组）成员身份已并入本级
+     * 党委任命文书（A₁′「任××人民政府组委会成员，提名任秘书长」）——
+     * 「进班子不进级别」，不另发 GB。 */
+    if (P.isGovSecretary && P.isGovSecretary({
+      title: String((c && c.title) || ''),
+      band: (c && c.band) || bandOf(s)
+    })) return null;
     /* 同级重用·进班子：职务与组委会席位均延续，不重复发组委会文书 */
     if ((c && c.type) === 'reuse' && samePostAsPrev(c)) return null;
     var band = (c && c.band) || bandOf(s);
