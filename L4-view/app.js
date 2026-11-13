@@ -3514,8 +3514,8 @@
 
       /* 违规资产：受贿直接送来的房/车，和正常资产记在同一本账，按行情估值计入身家。
        * 用户 2026-11-12：收的东西能用、能增值，年终财产来源说明才核得到。 */
-      var isec = h('div', 'sec-t', '违规资产');
-      isec.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
+      var isec = h('div', 'sec-t fa-illicit-title', '违规资产');
+      isec.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;';
       sh.body.appendChild(isec);
       var ibox = h('div', 'card');
       ibox.style.cssText = 'margin:0;padding:4px 12px;';

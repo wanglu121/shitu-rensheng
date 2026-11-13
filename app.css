@@ -1991,16 +1991,18 @@ span.seg {
 /* ---- 固定资产两格（用户 2026-11-12 重设计）---- */
 .fa-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .fa-cell { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 11px 12px; min-width: 0; }
-.fa-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.fa-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; flex-wrap: wrap; }
 .fa-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .fa-t { font-size: 13px; font-weight: 600; color: var(--ink); }
 .fa-sub { font-size: 11.5px; color: var(--ink-3); }
 .fa-price { font-size: 12.5px; font-weight: 600; color: var(--gold, #A9852C); white-space: nowrap; }
-.fa-due { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink-3); line-height: 1.6; margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--line); }
-.fa-due-t { min-width: 0; }
+.fa-due { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink-3); line-height: 1.6; margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--line); flex-wrap: wrap; }
+.fa-due-t { flex: 1 1 100%; min-width: 0; line-height: 1.6; word-break: break-word; }
 .fa-right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
-.fa-sell, .sd-sell { flex: 0 0 auto; padding: 4px 9px; font-size: 11px; min-height: 28px; }
-.fa-buy { flex: 0 0 auto; padding: 6px 12px; font-size: 12px; min-height: 34px; }
+.fa-sell, .sd-sell { flex: 0 0 auto; padding: 4px 9px; font-size: 11px; min-height: 28px; margin-left: auto; }
+.fa-buy { flex: 0 0 auto; padding: 6px 12px; font-size: 12px; min-height: 34px; margin-left: auto; }
+/* 违规资产标题：风险区用警示暗红，与金额金拉开层级（不再同色同权） */
+.fa-illicit-title { color: var(--red, #8C1F28); }
 .fa-plans { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .fa-plan { width: 100%; text-align: left; font-size: 11.5px; padding: 8px 10px; }
 .opt-btn[disabled], .opt-btn.off { opacity: .4; cursor: not-allowed; }
