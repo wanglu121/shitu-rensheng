@@ -2512,7 +2512,7 @@
 
     if (ppl.length) {
       var list = h('div', 'ppl-list');
-      ppl.forEach(function (p) {
+      function prow(p) {
         var row = h('div', 'ppl' + (p.alive ? '' : ' dead'));
         row.appendChild(h('span', 'ppl-dot'));
         var mid = h('div', 'ppl-mid');
@@ -2521,13 +2521,30 @@
         row.appendChild(mid);
         row.appendChild(h('span', 'ppl-rel', p.rel));
         row.appendChild(h('span', 'ppl-st', p.alive ? '在位' : ('落马' + (p.fallen ? '·' + p.fallen : ''))));
-        list.appendChild(row);
-      });
+        return row;
+      }
+      function groupRow(txt) {
+        var gr = h('div');
+        gr.style.cssText = 'font-size:11px;color:var(--ink-3);margin:8px 0 2px;letter-spacing:.05em;';
+        gr.textContent = txt;
+        return gr;
+      }
+      /* 用户 2026-11-14：僚属（手下）与人脉（高于自己的领导）分开看 */
+      var aides = ppl.filter(function (p) { return p.relKey === 'subordinate'; });
+      var nets = ppl.filter(function (p) { return p.relKey !== 'subordinate'; });
+      if (aides.length) {
+        list.appendChild(groupRow('僚属 · 手下办事的人（随任职同步）'));
+        aides.forEach(function (p) { list.appendChild(prow(p)); });
+      }
+      if (nets.length) {
+        list.appendChild(groupRow('人脉 · 位置在你之上的领导与关系'));
+        nets.forEach(function (p) { list.appendChild(prow(p)); });
+      }
       card.appendChild(list);
     } else {
       var empty = h('div', 'muted');
       empty.style.cssText = 'font-size:12px;line-height:1.8;padding:6px 0 2px;color:var(--ink-3);';
-      empty.textContent = '关系人随开局种子生成，每年按职务自然变动。';
+      empty.textContent = '关系人随开局种子生成，显示职务与你的任职实时同步。';
       card.appendChild(empty);
     }
 
@@ -3160,10 +3177,12 @@
     return sh;
   }
 
-  /* ---- 人脉弹窗：关联人物（同学 / 师生 / 亲戚） ---- */
+  /* ---- 人脉弹窗：关联人物（上级 / 协作单位领导 / 师长 / 旧友 / 亲戚） ----
+   * 用户 2026-11-14：人脉必须是位置高于自己的人——僚属（手下）不进这个弹窗。 */
   function peopleModal() {
     var sh = sheet('人脉 · 关联人物');
     var ppl = (ST.svc.people && ST.svc.people.describe) ? ST.svc.people.describe(S) : [];
+    ppl = ppl.filter(function (p) { return p.relKey !== 'subordinate'; });
     if (!ppl.length) {
       var pe = muted('关联人物随开局种子生成，每年按职务自然变动。');
       pe.style.cssText = 'font-size:12px;line-height:1.8;padding:6px 0;';
@@ -3185,7 +3204,7 @@
       tbl.appendChild(row);
     });
     sh.body.appendChild(tbl);
-    var note = muted('人脉值变化，会带动这些人职位高低起落。');
+    var note = muted('人脉是位置在你之上的人：本单位领导、协作单位领导、师长旧友或亲戚；名单职务随你的任职实时同步。');
     note.style.cssText = 'font-size:11.5px;margin-top:8px;line-height:1.7;';
     sh.body.appendChild(note);
     return sh;
