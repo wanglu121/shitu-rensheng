@@ -19,8 +19,8 @@
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '下月领导调研的行程，让先拟一条线',
-      body: '{dept}要来镇里看{subject}，两个小时，看两个点。书记的意思是要拿得出手，可真正做得扎实的那个点在边上，路窄，大车进不去。你把三个备选点写成一页纸，谁都没说清该定哪个。',
-      slots: { subject: { kind: 'word' }, dept: { kind: 'dept' }, place: { kind: 'place' } },
+      body: '{dept}要来{juris}看{subject}，两个小时，看两个点。书记的意思是要拿得出手，可真正做得扎实的那个点在边上，路窄，大车进不去。你把三个备选点写成一页纸，谁都没说清该定哪个。',
+      slots: { subject: { kind: 'word' }, dept: { kind: 'dept' }, place: { kind: 'place' }, juris: { kind: 'juris' } },
       opts: [
         { tier: 'great', mods: {}, text: '先到{place}踩一遍，路窄就换小车、分段走，把路上时间写进方案' },
         { tier: 'good', mods: {}, text: '三个点都跑一遍，按车程和看点排成一条线，把路窄的事写在方案后面' },

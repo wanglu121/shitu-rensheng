@@ -440,6 +440,17 @@
         if (pb2 === 'town' && rng.chance(0.45)) return own + '某村';
         return own;
       }
+      case 'juris': {
+        /* 本级辖区通名（镇里／县里／市里／省里／部里）：模板要表达「来到玩家
+         * 所在的这一级」时用，不能把乡镇语境的「镇里」硬套给县直机关
+         * （用户 2026-11-14：人在县委办，事件却写「要来镇里看」。 */
+        var pbj = (s.post && s.post.band) || 'county';
+        return pbj === 'town' ? '镇里'
+          : pbj === 'city' ? '市里'
+          : pbj === 'province' ? '省里'
+          : pbj === 'national' ? '部里'
+          : '县里';
+      }
       case 'refplace': {
         /* 只作参照：邻县××被通报了、邻市××出了事，我们据此自查自纠。
          * 永不等于本辖区，也永远不该出现在「你去把这个事办了」的位置上。 */
@@ -748,14 +759,18 @@
       priority: (typeof tpl.priority === 'number') ? tpl.priority : 0,
       key: !!tpl.key,
       flags: tpl.flags || {},
-      title: I.bandFix(I.render(vv ? vv.title : tpl.title, vals), band),
-      body: I.bandFix(I.render(vv ? vv.body : tpl.body, vals), band),
+      /* bandFix 先于 render：收敛的是**模板文本**里写死的层级词（模板作者按
+       * 县/市级视角写「省里」），槽位值是按玩家层级现算的（如 juris=本级辖区），
+       * 不得再被盲替换改写——否则省级玩家 {juris}=省里 会被错改成「中央」
+       * （用户 2026-11-14：人在县委办，事件却写「要来镇里看」的同源问题）。 */
+      title: I.render(I.bandFix(vv ? vv.title : tpl.title, band), vals),
+      body: I.render(I.bandFix(vv ? vv.body : tpl.body, band), vals),
       tags: [tpl.cluster],
       values: vals,
       opts: ((vv && vv.opts) || tpl.opts || []).map(function (o) {
         return {
           tier: o.tier,
-          text: I.bandFix(I.render(o.text, vals), band),
+          text: I.render(I.bandFix(o.text, band), vals),
           mods: o.mods || {},
           d: I.optDelta(s, o.tier, size, o.mods, tpl)
         };
