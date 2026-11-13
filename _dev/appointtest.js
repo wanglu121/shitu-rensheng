@@ -450,5 +450,77 @@ chk(AP.checkRedline('A1', '决定任命张为县长') !== null, 'A₁ 出现「�
 chk(AP.checkRedline('B2', '任命张为常务副县长') !== null, 'B₂ 出现「常务」应被拦下');
 chk(AP.checkRedline('A0', '建议张同志任主任，报请审批') === null, 'A₀ 合规写法被误拦');
 
+/* —— 任免文书现实核查（2026-11-13 联网核对）——
+ * 依据：宪法第 62 条（全国人大「选举」法检监正职 / 「根据提名决定」国务院组成
+ * 人员人选）、第 80 条（元首令只任免国务院组成人员）；地方组织法第 8/44 条
+ * （政府组成部门正职由本级人大常委会根据行政首长提名决定任免）；人民法院
+ * 组织法第 42 条、人民检察院组织法第 38 条（副院长/副检察长由院长/检察长
+ * 提请本级人大常委会任免）；《党政领导干部选拔任用工作条例》第 35/36 条。 */
+(function () {
+  var PLC = { prov: '江南省', city: '潮阳市', county: '随云县' };
+  function doc(band, dept, title, kind, lv, sys) {
+    var s = ST.model.create(2026, {}); s.lv = lv; s.name = '沈墨白';
+    s.post = { band: band, prov: PLC.prov, city: PLC.city, county: PLC.county,
+      title: title, kind: kind, deptName: dept, org: { band: band, deptName: dept, top: dept } };
+    PP.init(s, ST.svc.rng.at(s.seed, 't')); PP.refresh(s, false);
+    var c = { kind: kind, lv: lv, title: title, display: title, band: band, deptName: dept,
+      sys: sys, prov: PLC.prov, city: PLC.city, county: PLC.county, org: { top: dept } };
+    return AP.appointPack(s, c, 'promote');
+  }
+  function body(p, type) {
+    var f = (p.files || []).filter(function (x) { return x.type === type; })[0];
+    return f ? String(f.body || '') : '';
+  }
+  function allBodies(p) {
+    return (p.files || []).map(function (f) { return String(f.body || ''); }).join(' | ');
+  }
+  /* ① 国务院组成人员＝决定类，不得写「当选」（宪法第 62 条） */
+  ['公安部部长', '政务院秘书长', '政务委员', '副总理'].forEach(function (t) {
+    var p = doc('national', t === '公安部部长' ? '公安部' : '政务院', t,
+      t === '副总理' ? 'deputy' : 'chief', 10, t === '公安部部长' ? 'police' : 'gov');
+    var b2 = body(p, 'P2');
+    chk(/根据政务院总理的提名/.test(b2) && /决定任命/.test(b2) && !/当选/.test(b2),
+      t + ' P₂ 应写「根据总理提名…决定任命」，不得写「当选」，实得 ' + b2);
+    chk(/元首令/.test(body(p, 'P2d')) && !/任免事项/.test(body(p, 'P2d')),
+      t + ' P₂d 应为元首令公布决定任命');
+  });
+  /* ② 总理人选由国家元首提名，不能写成总理提名自己 */
+  var pm = doc('national', '政务院', '总理', 'chief', 11, 'gov');
+  chk(/根据国家元首的提名/.test(body(pm, 'P2')), '总理提名主体应为国家元首，实得 ' + body(pm, 'P2'));
+  /* ③ 最高法院院长＝选举类，写全机关名；元首令段不写「任免」（宪法第 80 条） */
+  var cj = doc('national', '最高人民法院', '院长', 'chief', 10, 'court');
+  chk(/当选最高人民法院院长/.test(body(cj, 'P2')), '最高法院院长应「当选最高人民法院院长」，实得 ' + body(cj, 'P2'));
+  chk(!/任免/.test(body(cj, 'P2d')) && /选举结果由大会公告/.test(body(cj, 'P2d')),
+    '选举类 P₂d 只公布选举结果，不得写元首令任免，实得 ' + body(cj, 'P2d'));
+  /* ④ 绑定兼任身份须写进正文 */
+  ['公安部部长', '政务院秘书长'].forEach(function (t) {
+    var p = doc('national', t === '公安部部长' ? '公安部' : '政务院', t, 'chief', 10,
+      t === '公安部部长' ? 'police' : 'gov');
+    chk(/由政务委员兼任本职/.test(body(p, 'P2')), t + ' 应写明由政务委员兼任本职');
+  });
+  var co = doc('national', '中央办公室', '主任', 'chief', 10, 'party');
+  chk(/由政议局委员兼任本职/.test(allBodies(co)), '中央办公厅主任应写明由政议局委员兼任');
+  var zo = doc('city', '市委组织部', '部长', 'chief', 6, 'party');
+  chk(/由市委常委兼任本职/.test(allBodies(zo)), '市委组织部长应写明由市委常委兼任');
+  /* ⑤ 文本硬伤与任免主体 */
+  chk(!/委员会中央中央/.test(allBodies(co)), '中央办公厅机关名不得重复「中央」');
+  var po = doc('county', '随云县公安局', '副县长兼公安局局长', 'chief', 4, 'police');
+  chk(!/县公安局副县长/.test(allBodies(po)), '复合职务不得拼成「随云县公安局副县长…」');
+  chk(/依据随云县民大常委会的决定/.test(body(po, 'C')),
+    '政府组成部门正职的 C 应依据人大常委会决定发任职通知，实得 ' + body(po, 'C'));
+  /* ⑥ 一个机关一名组委会书记：政务委员/秘书长不是政务院一把手 */
+  ['政务委员', '政务院秘书长'].forEach(function (t) {
+    var p = doc('national', '政务院', t, 'chief', 10, 'gov');
+    chk(!/任政务院组委会书记/.test(allBodies(p)), t + ' 不得任政务院组委会书记');
+  });
+  /* ⑦ 红线校验器按两类区分，不再把「决定任命」一律误拦 */
+  chk(AP.checkRedline('P2', '根据政务院总理的提名，决定任命张为部长') === null,
+    'P₂ 决定类合规写法不应被红线误拦');
+  chk(AP.checkRedline('P2', '经大会选举，提名张为部长') !== null,
+    'P₂ 选举类出现「提名」应被拦下');
+  chk(AP.checkRedline('P2d', '根据政务院总理的提名，任命张为部长，签署元首令公布') !== null,
+    'P₂d 决定类缺「决定任命」应被拦下');
+})();
+
 console.log(bad ? ('\u274c ' + bad + ' 处不符') : '\u2705 3.6 任命文件体系全部符合');
 process.exit(bad ? 1 : 0);

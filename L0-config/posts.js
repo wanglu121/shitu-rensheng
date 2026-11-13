@@ -1019,7 +1019,17 @@
     /* ④ 总师与审判业务岗无席位 */
     if (NO_SEAT_LEAD.test(bare)) return null;
 
-    if (kind === 'chief') return '书记';
+    /* 一个机关只有一名组委会书记（＝本机关一把手）。政务院/本级人民政府里，
+     * 只有总理、省长、市长、县长、镇长才是书记；政务委员、政务院秘书长虽居
+     * 副国级格位，但不是政务院一把手，只能是成员——否则会出现「政务委员」与
+     * 「政务院秘书长」两份文件同时写「任政务院组委会书记」。
+     * 组成部门（公安部、最高人民法院等）的 chief 仍是本机关书记，不受此限。 */
+    if (kind === 'chief') {
+      var orgB = String(o.deptName || (o.org && o.org.top) || '');
+      var isGovItself = /政务院|人民政府/.test(orgB);
+      if (isGovItself && !P.GOV_CHIEF.test(bare)) return '成员';
+      return '书记';
+    }
     if (kind === 'exec') return '副书记';   /* 主官＝书记；分管日常工作的常务副职＝副书记 */
     if (kind === 'deputy') return '成员';
     return null;

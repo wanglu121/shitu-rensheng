@@ -284,6 +284,9 @@
      * 否则会拼出「随云县委委组织部」。 */
     if (/^委员会/.test(bare)) bare = bare.replace(/^委员会/, '');
     else if (/^委(?!员)/.test(bare)) bare = bare.replace(/^委/, '');
+    /* 中央层：cmtNameAt 已是「委员会中央」，部门短名又带「中央」（中央办公室），
+     * 不去重会拼成「委员会中央中央办公室」。 */
+    if (band === 'national' && /^中央/.test(bare)) bare = bare.slice(2);
     if (!bare) return cmtNameAt(band, self);
     return cmtNameAt(band, self) + bare;
   }
@@ -351,6 +354,10 @@
   function postName(st, c, band) {
     var d = AP.deptFull(st, (c && c.deptName) || (st.post && st.post.deptName) || '本机关', band) || '本机关';
     var t = legalTitle(c);
+    /* 复合职务（「副县长兼公安局局长」）本身已含层级与机关，不能再拼部门全名，
+     * 否则成「随云县公安局副县长兼公安局局长」这类把机关塞进副县长前面的病句。
+     * 只补辖区名 → 「随云县副县长兼公安局局长」。 */
+    if (/兼/.test(t)) return (AP.place(st, false, band) || '') + t;
     if (sysOf(c) === 'police') {
       var m = /^(公安)(厅|局)?/.exec(t);
       if (m && m[0] && d.indexOf(m[0]) === d.length - m[0].length) t = t.slice(m[0].length);
@@ -633,6 +640,22 @@
     var rank = rankName(c);
     var dept = AP.deptFull(s, (c && c.deptName) || (s.post && s.post.deptName) || '本机关', band);
     var rankTail = rank ? '（' + rank + '）' : '';
+    /* 文书层的两条共用事实，均从 GRADE_SPEC 单一真源读，不各分支硬编码：
+     *  · reqB = 绑定兼任（任职资格前置）；bindTail 用于在正文写明双重身份。
+     *  · isElective = 宪法第 62 条「选举」类职务；其余为「根据总理提名决定人选」类。
+     *    宪法第 62 条：全国人大**选举**最高人民法院院长、最高检检察长；
+     *    **根据总理提名决定**副总理、国务委员、各部部长、秘书长人选。
+     *    宪法第 80 条：元首令只**任免**国务院组成人员，选举类不由元首令任免。 */
+    var PoB = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+    var reqB = (PoB && PoB.concurrentOf) ? PoB.concurrentOf(c) : null;
+    var bindTail = reqB ? '（由' + reqB.post + '兼任本职）' : '';
+    var sysNat = sysOf(c);
+    var isElective = /court|procuratorate|supervisory|peoplecongress|committee|party/.test(sysNat);
+    var natPostName = /court|procuratorate|supervisory/.test(sysNat)
+      ? legalPostName(pkPlace(self, national), c, national) : post;
+    /* 宪法第 62 条：总理人选由「国家元首提名」；副总理、政务委员、各部部长、
+     * 秘书长由「政务院总理提名」。不可一律写「总理提名」（总理不能提名自己）。 */
+    var nominator = /^总理$/.test(String(post).replace(/^常务/, '')) ? '国家元首' : '政务院总理';
 
     switch (type) {
       case 'A0':
@@ -693,7 +716,8 @@
         }
         /* 公安局长兼政府副职：legalTitle 对「局长」只返回职级名，旧写法会拼成
          * 「提名××为河东县人选」，漏掉机关全称。补成「河东县公安局局长」。 */
-        var a1Target = (syA1 === 'police' && /局长$/.test(String(post))) ? (dept + post) : (self + legal);
+        var a1Target = /兼/.test(String(post)) ? (self + post)
+          : (syA1 === 'police' && /局长$/.test(String(post))) ? (dept + post) : (self + legal);
         return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：提名' +
           name + '同志为' + a1Target + '人选。原任职务按有关规定办理。';
       }
@@ -720,7 +744,7 @@
               cmtNameAt(band, self) + '全体会议通过：' + name + '同志任' + ptA1p + rankTail + '。';
           }
           return '经' + date + cmtNameAt(band, self) + '常委会会议研究决定：' + name + '同志任' +
-            ptA1p + rankTail + '。原任职务按有关规定办理。';
+            ptA1p + rankTail + bindTail + '。原任职务按有关规定办理。';
         }
         if (national) return '经' + date + '中央委员会（政议局主持日常工作）会议研究决定：任' + name +
           '同志为' + dept + legal + rankTail + '。原任职务按有关规定免去。';
@@ -780,8 +804,16 @@
         tail += nonLead ? '。原职级自然免去。' : '，免去原任职务。';
         /* 非领导职务（职级）由本级机关直接任免：不经常务会议程序，也不加职级括号后缀，
          * 否则会出现「任主任科员（主任科员）」这种重复。 */
-        return '经' + self + '人民政府研究决定：' +
-          name + '同志任' + target + (nonLead ? '' : rankTail) + tail;
+        /* 地方组织法第 8 条 / 第 44 条（2022 修订第 50 条）：政府组成部门正职
+         * 由本级人大常委会**根据政府正职提名决定任免**，政府只能据该决定发
+         * 任职通知，不能写「经人民政府研究决定：任…」（把任免权写成政府自任）。
+         * 政府组成部门副职、非领导职级才是政府自任（U2），仍用「研究决定」。 */
+        var byNpc = !nonLead && c.kind === 'chief' && !isGov &&
+          /^(gov|police)$/.test(sysOf(c));
+        var leadC = byNpc
+          ? '依据' + self + '民大常委会的决定，现就任职事项通知如下：'
+          : '经' + self + '人民政府研究决定：';
+        return leadC + name + '同志任' + target + (nonLead ? '' : rankTail) + tail;
 
       case 'D':
         /* m23090：检察长选举结果报上一级人大常委会批准，由**上一级检察院检察长提请** */
@@ -826,12 +858,25 @@
           '。（选举产生／当选／通过）';
 
       case 'P2':
-        return name + '同志经第' + jie + '届全国民众代表大会第' + ci +
-          '次会议选举，当选' + post + '。';
+        /* 宪法第 62 条区分「选举」与「根据总理提名决定人选」，此前一律写「当选」，
+         * 把国务院组成人员写成了选举产生（现实错误）。doc.js P₂ verbs 本就同时
+         * 列了「选举」与「根据……提名，决定……」，此处对齐规格。 */
+        if (isElective) {
+          return name + '同志经第' + jie + '届全国民众代表大会第' + ci +
+            '次会议选举，当选' + natPostName + '。';
+        }
+        return '根据' + nominator + '的提名，第' + jie + '届全国民众代表大会第' + ci +
+          '次会议决定任命' + name + '同志为' + natPostName + bindTail + '。';
 
       case 'P2d':
-        return '第' + jie + '届全国民众代表大会第' + ci + '次会议选举/决定之' + post +
-          '任免事项，由国家元首签署元首令公布：' + name + '为' + post + '。';
+        /* 宪法第 80 条：元首令的任免对象只限国务院组成人员。选举类职务只由
+         * 大会公告选举结果，不得写成「元首令任免」（保留两段序列，只改措辞）。 */
+        if (isElective) {
+          return '第' + jie + '届全国民众代表大会第' + ci + '次会议选举' + name +
+            '同志为' + natPostName + '，选举结果由大会公告，国家元首签署元首令予以公布。';
+        }
+        return '第' + jie + '届全国民众代表大会第' + ci + '次会议根据' + nominator + '的提名，决定任命' +
+          name + '同志为' + natPostName + '，由国家元首签署元首令公布' + bindTail + '。';
 
       default:
         return '经研究决定：任' + name + '同志为' + post + '。';
@@ -1123,7 +1168,18 @@
     if ((type === 'B1' || type === 'B2') && /常务(?!委员)/.test(body)) return 'B 类只写法定职务，「常务」只出现在 C';
     if (type === 'A1' && /决定任命为(县长|副市长|市长|省长|局长)/.test(body)) return 'A₁ 出现「决定任命为县长」= 越权';
     if ((type === 'P1') && /(提名|决定任命|批准)/.test(body)) return 'P₁ 委员会文件只写「选举／当选」，不得出现提名/决定任命/批准';
-    if ((type === 'P2' || type === 'P2d') && /(提名|决定任命|批准)/.test(body)) return 'P₂ 只写「选举/当选/通过」＋元首令公布';
+    /* 宪法第 62 条：国家级职务分「选举」与「根据提名决定人选」两类。
+     * 旧红线一律禁「提名/决定任命」，与 doc.js P₂ verbs（已列「根据……提名，
+     * 决定……」）自相矛盾，也把国务院组成人员误写成选举产生。现按类校验：
+     *  · 决定类（国务院组成人员）：须写「根据…的提名…决定任命」；
+     *  · 选举类（法检监正职、委员会职务）：只写「选举/当选」。 */
+    if (type === 'P2' || type === 'P2d') {
+      var isDecided = /根据(国家元首|政务院总理)的提名/.test(body);
+      if (isDecided && !/决定任命/.test(body))
+        return 'P₂ 决定类须写「根据…的提名…决定任命」（宪法第 62 条）';
+      if (!isDecided && /(提名|决定任命|批准)/.test(body))
+        return 'P₂ 选举类只写「选举/当选/通过」，不得出现提名/决定任命/批准';
+    }
     if (type === 'P2d' && !/元首令/.test(body)) return '元首令段必须出现「元首令」字样（P0542）';
     return null;
   };
