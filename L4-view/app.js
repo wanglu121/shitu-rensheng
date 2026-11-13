@@ -3846,7 +3846,8 @@
       try { flavor = PP.placeFlavor(S) || ''; } catch (e) { flavor = ''; }
     }
     var unlocked = (S.lv || 0) >= 2;
-    var place = (S.post && S.post.place) || '';
+    var PP0 = ST.svc.postpath;
+    var place = (S.post && S.post.place) || (PP0 && PP0.placePath ? PP0.placePath(S) : '');
     var dept = (S.post && S.post.deptName) || '';
     var projects = S.projects || [];
     var PJ = ST.svc.project;
@@ -3893,8 +3894,18 @@
       unlocked ? '展开 ›' : '副科级解锁',
       unlocked,
       function (pane) {
-        var budget = (S.panels && typeof S.panels.budget === 'number')
-          ? S.panels.budget.toFixed(2) + ' 亿元' : '—';
+        /* 部门预算 = 辖区财力 × 条线常规占比（P0163 口径），不再直接用县级总财力。
+         * 县委办/办公室这类综合部门按「政府综合」小占比（1~2%）计。 */
+        var countyBud = (S.panels && typeof S.panels.budget === 'number') ? S.panels.budget : 0;
+        var P0 = ST.cfg.panel, LO0 = P0 && P0.lineOverride;
+        var ln = deptLineName();
+        var generic0 = !ln || ln === '__dept';
+        var sh0 = (!generic0 && LO0 && LO0.lineShare) ? LO0.lineShare[ln] : null;
+        var sharePct0;
+        if (sh0 && sh0.length === 2) sharePct0 = (sh0[0] + sh0[1]) / 2;
+        else if (generic0) sharePct0 = 1.5;              /* 综合办公条线常规占比 */
+        else sharePct0 = 2;                              /* 具名条线缺省 */
+        var budget = countyBud > 0 ? (countyBud * sharePct0 / 100).toFixed(2) + ' 亿元' : '—';
         var staff = dept ? (20 + h32(dept + '|staff') % 180) : null;   /* 编制，确定性派生 */
         var yEnd = (ST.svc.salary && ST.svc.salary.yearEndSubsidy)
           ? fmtMoney(ST.svc.salary.yearEndSubsidy(S)) : '—';
@@ -3928,16 +3939,20 @@
           return;
         }
         var g = (S.panels && typeof S.panels.gdp === 'number') ? Math.round(S.panels.gdp) : null;
-        var f = (S.panels && typeof S.panels.fin === 'number') ? Math.round(S.panels.fin) : null;
-        var pop = place ? (30 + h32(place + '|pop') % 870) : null;   /* 万人，确定性派生 */
-        var liv = place ? (40 + h32(place + '|liv') % 55) : null;    /* 宜居指数 40–95 */
+        var f = (S.panels && typeof S.panels.budget === 'number') ? Math.round(S.panels.budget) : null;
+        /* 人口：优先取面板真值（万人，随层级量级），缺省再按辖区名确定性派生 */
+        var pop = (S.panels && typeof S.panels.pop === 'number') ? Math.round(S.panels.pop)
+          : (place ? (30 + h32(place + '|pop') % 70) : null);
+        /* 宜居程度：用环境指数（0–100） */
+        var liv = (S.panels && typeof S.panels.env === 'number') ? Math.round(S.panels.env)
+          : (place ? (40 + h32(place + '|liv') % 55) : null);
         pane.appendChild(cell4([
-          ['GDP', g != null ? String(g) : '—'],
-          ['财政收入', f != null ? String(f) : '—'],
+          ['GDP', g != null ? g + ' 亿' : '—'],
+          ['财政收入', f != null ? f + ' 亿' : '—'],
           ['人口', pop != null ? pop + ' 万' : '—'],
           ['宜居程度', liv != null ? String(liv) : '—']
         ]));
-        var note = muted('GDP / 财政为辖区口径指数；人口与宜居随地方生成，仅作背景。');
+        var note = muted('GDP / 财政为辖区口径（亿元）；人口为万人，宜居为环境指数 0–100。');
         note.style.cssText = 'font-size:11px;margin-top:8px;line-height:1.6;';
         pane.appendChild(note);
       });

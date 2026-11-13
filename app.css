@@ -929,13 +929,13 @@ html, body {
   [data-blk="promo"]   { order: 2; }
   [data-blk="archive"] { order: 3; }
   [data-blk="status"]  { order: 4; }
-  [data-blk="perf"]    { order: 5; }
+  [data-blk="perf"]    { order: 1; }   /* 治理页：考核置顶（用户 2026-11-14） */
   [data-blk="ending"]  { order: 1; }
   [data-blk="events"]  { order: 2; }
   [data-blk="log"]     { order: 3; }
   [data-blk="family"]  { order: 1; }
   [data-blk="assets"]  { order: 2; }
-  [data-blk="local"]   { order: 1; }
+  [data-blk="local"]   { order: 2; }   /* 治理页：项目·部门·地方 在考核下方 */
 
   body[data-tab="home"]   .blk:not([data-page="home"]),
   body[data-tab="events"] .blk:not([data-page="events"]),

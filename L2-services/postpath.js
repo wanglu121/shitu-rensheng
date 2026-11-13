@@ -398,9 +398,32 @@
     var kind = (c && c.kind) != null ? c.kind : (p.kind || '');
     if (kind !== 'deputy') return '';            /* 仅副职（非常务） */
     /* 委员会系统副职（政议局委员等）：不写「协助总理分管」这种政府口分管
-     * ——委员会系统的分工是按委员会职能，不是政府业务分工 */
+     * ——委员会系统的分工是按委员会职能，不是政府业务分工。
+     * 党委机关副职也有分工（用户 2026-11-14：不能有的带分管有的不带），
+     * 只是内容按党委机关职能，不按政府业务口。 */
     var cSys = (c && (c.sys || c.system)) || p.sys || 'gov';
-    if (/^(committee|party)$/.test(cSys)) return '';
+    if (/^(committee|party)$/.test(cSys)) {
+      var dn = String(p.deptName || (p.org && p.org.top) || (c && c.deptName) || '');
+      var PARTY_DUTY = [
+        { re: /组织部/,           d: ['干部管理', '组织建设', '人才工作', '党员教育'] },
+        { re: /宣传部/,           d: ['理论武装', '新闻宣传', '文化文艺', '精神文明'] },
+        { re: /统战|统一战线/,     d: ['统战联络', '民族宗教', '非公经济', '港澳台侨'] },
+        { re: /政法/,             d: ['政法协调', '社会治理', '执法监督', '平安建设'] },
+        { re: /政策研究室|研究室/, d: ['政策调研', '文稿起草', '决策服务'] },
+        { re: /网信|网络安全/,     d: ['网络管理', '舆情处置', '信息化推进'] },
+        { re: /办公室|办公厅/,     d: ['文秘机要', '督查督办', '综合协调', '后勤保障'] },
+        { re: /秘书长/,           d: ['机关运转', '综合协调', '督查督办'] }
+      ];
+      for (var pi = 0; pi < PARTY_DUTY.length; pi++) {
+        if (PARTY_DUTY[pi].re.test(dn)) {
+          var pdd = PARTY_DUTY[pi].d;
+          var pr = ST.svc.rng.at((s.seed || 1) ^ 0x6a21, 'party-duty|' + dn + '|' + (s.lv || 0) + '|' + (p.title || ''));
+          var k1 = pr.int(pdd.length), k2 = (k1 + 1 + pr.int(pdd.length - 1)) % pdd.length;
+          return pdd[k1] + '、' + pdd[k2];
+        }
+      }
+      return '综合协调、文秘机要';   /* 党委机关兜底分工 */
+    }
     /* 公安系统有固定分工（治安/刑侦/交通/法制），不从通用业务簇抽——
      * 否则会出现「副局长（分管商务流通）」这种明显不对的分工 */
     if ((p.sys || 'gov') === 'police') {
@@ -491,6 +514,14 @@
       title: p.title, deptName: p.deptName || (p.org && p.org.top), sys: p.sys
     }) : (p.sys || 'gov');
 
+    /* 纪委岗位的行政职务名要写全（用户 2026-11-14：候选行「××委员会常委，书记」
+     * 会被读成党委书记）。纪委系统的书记/副书记在 ③段一律写「纪委书记／纪委副书记」，
+     * 与党委本级书记区分开；①段常委身份照旧（纪委书记由同级委员会常委兼任）。
+     * 只改显示名，不动 p.title（任命文书、存档、职级判定仍用原职务名）。 */
+    var dispTitle = String(p.title || '');
+    if (sysNow === 'disc' && /^副?书记$/.test(dispTitle)) dispTitle = '纪委' + dispTitle;
+    out.admin = dispTitle;
+
     /* ①段常委：正职、常务副职与副职中的一席进决策班子
      * （3.3.2「副省(市/县/镇)长，其中一人担任同级委员会常委会常委」；
      * 公安正副职一律不进委员会常委会，3.3.7 P0136）。
@@ -568,10 +599,10 @@
         ? '委员会中央主席，兼国家元首'
         : p.title;
     } else if (kind === 'deputy') {
-      out.admin = p.title + (duty ? ('（' + duty + '）') : '');
+      out.admin = dispTitle + (duty ? ('（' + duty + '）') : '');
     } else if (/^副(局长|厅长|部长|司长|镇长|处长|科长|股长)$/.test(p.title)) {
       var rk = ST.cfg.ranks.byLv(s.lv);
-      out.admin = p.title + '（' + ((rk && rk.name) || '') + '）';
+      out.admin = dispTitle + '（' + ((rk && rk.name) || '') + '）';
     }
     /* ③段是「行政职务」：若与 ①段决策身份完全相同（政议局常委既是 ①段又是职务），
      * 不再重复一遍——委员会机构不设组委会，也没有第二顶帽子（用户 m22897）。 */
@@ -869,8 +900,12 @@
         var wantK = (kind === 'deputy' || kind === 'exec') ? 'deputy' : 'chief';
         for (var sxi = 0; sxi < spx.length; sxi++) {
           var ex = spx[sxi];
-          if (ex.sys === sysI && ex.kind === wantK &&
-              (ex.dept === org.top || (org.top && ex.dept.indexOf(org.top) >= 0))) { lead = ex; break; }
+          /* 部门名匹配：sysPosts 里是短名（县委办公室），org.top 可能是带辖区的
+           * 全称（随云县委办公室，内部晋升沿用玩家现机关名）。两个方向都要认，
+           * 否则「县委办副主任」会匹配失败、回落成政府阶梯的「副局长」。 */
+          var dMatch = ex.dept === org.top || (ex.dept && org.top &&
+            (org.top.indexOf(ex.dept) >= 0 || ex.dept.indexOf(org.top) >= 0));
+          if (ex.sys === sysI && ex.kind === wantK && dMatch) { lead = ex; break; }
         }
       }
       if (lead) {
@@ -878,6 +913,14 @@
         kind = (o.kind === 'exec') ? 'exec' : lead.kind;
       }
       /* 未命中系统领导职务（多为内设/非领导岗）：保留 band 阶梯 title，不强行改主任 */
+    }
+
+    /* 内设机构头衔按单位类型（用户 2026-11-14）：「市教育局办公室」的正副职
+     * 叫主任／副主任，不叫科长／副科长——单位名叫「办公室」就不该套「科」的
+     * 职务名。职级仍按阶梯（副科级等）不变，只换职务名。 */
+    if (depth >= 2 && org.mid && /办公室$/.test(org.mid) &&
+        /^(副)?(?:科长|处长|股长|主任)$/.test(title)) {
+      title = (title.charAt(0) === '副' ? '副主任' : '主任');
     }
 
     return {
@@ -888,7 +931,10 @@
       base: (kind === 'exec' && sysI === 'gov') ? PP.titleAt(band, lv) : title, depth: depth,
       core: (typeof o.core === 'number' ? o.core : 0.70),
       circle: (typeof o.circle === 'number' ? o.circle : (kind === 'staff' ? 0 : 0.50)),
-      sys: o.sys || 'gov',
+      /* sys 跟随机关真实归属：县委办公室是党委机关（sysOf 认出 party），
+       * 不能因为走了政府阶梯生成就把 sys 记成 gov——否则分管、任命程序
+       * 都会按政府口走（县委办副局长被写成县政府任免的根源）。 */
+      sys: (sysI && sysI !== 'gov') ? sysI : (o.sys || 'gov'),
       prov: prov, city: city, county: county, town: town,
       org: org,
       /* 候选行/任命文书都读 deptName：这里就给全称，避免「市市场监督管理局」（m20348） */
