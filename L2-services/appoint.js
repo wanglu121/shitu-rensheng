@@ -742,12 +742,20 @@
             cmtNameAt(band, self) + '委员、常委，' + self + '人民政府组委会副书记。原任职务按有关规定办理。';
         }
         var syA1 = sysOf(c);
-        var isSecA1 = /^(副)?书记$/.test(String(post).replace(/^常务/, ''));
+        /* 政法委书记等「书记」称谓的常委部门正职不是党委正职，走下方 isStandingDept 分支 */
+        var isSecA1 = /^(副)?书记$/.test(String(post).replace(/^常务/, '')) && !isStandingDept(c);
         if (syA1 === 'party') {
           /* 书记/副书记：上级党委直接任免（本级那份只作全会通过） */
           if (isSecA1) {
+            /* 现实「下管一级」（2026-11-14 用户结合现实校准）：副书记是上级党委
+             * 管理的干部，任免由上级常委会研究决定，本级常委会只研究任用方向、
+             * 不发任职文书。调动/晋升任免（promote/reuse）只发上级一份；
+             * 空降（当事人非本级委员/常委）时一份文补齐「委员、常委」身份——
+             * 现实写法「经省委研究决定：××同志任市委委员、常委、副书记」。 */
+            var needCmt = (c.type === 'reuse' || c.type === 'promote') && c.prev &&
+              !orgMembership(null, c.prev).committee;
             return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：' + name + '同志任' +
-              cmtNameAt(band, self) + legal + rankTail + '。原任职务按有关规定办理。';
+              cmtNameAt(band, self) + (needCmt ? '委员、常委、' : '') + legal + rankTail + '。原任职务按有关规定办理。';
           }
           /* 党委常委兼任的部门正职：这一份只明确**党内身份**（进常委会），
            * 部门职务由本级党委那一份任免，避免两份文件重复同一句话。 */
@@ -808,11 +816,13 @@
         }
         /* 政府进班子常务副职（常务副县长/副市长/副省长）：上级党委批准进常委会
          * 与本级党委任政府党组（组委会）副书记合并为一份党委文件，两段式——
-         * 「经市委批准，××同志任县委委员、常委；经县委研究决定，××同志任
-         * 县人民政府组委会副书记」（2026-11-14 用户定稿格式）。
+         * 「2026年1月15日潮阳市委批准，××同志任县委委员、常委；经县委研究决定，
+         * ××同志任县人民政府组委会副书记」。上级批准段不加「经」——通知由
+         * 本级党委发出（2026-11-14 用户定稿）；日期仍紧跟在首句开头，
+         * 与全库其他文书「日期在动作词前」的惯例一致。
          * 副县长这一选举职务另由民大常委会决定任命（B₂），政府分工再发 C。 */
         if (c.kind === 'exec' && PoB && PoB.GOV_DEPUTY && PoB.GOV_DEPUTY.test(String(post))) {
-          return '经' + date + upCmtName(band, upper, national) + '批准，' + name + '同志任' +
+          return date + upCmtName(band, upper, national) + '批准，' + name + '同志任' +
             cmtNameAt(band, self) + (band === 'town' ? '委员' : '委员、常委') +
             '；经' + cmtNameAt(band, self) + '研究决定，' + name + '同志任' +
             self + '人民政府组委会副书记。原任职务按有关规定办理。';
@@ -822,7 +832,8 @@
          *  · 工作部门正副职、群团领导：本级党委常委会会议研究决定。 */
         var syA1p = sysOf(c);
         if (syA1p === 'party') {
-          var isSecP = /^(副)?书记$/.test(String(post).replace(/^常务/, ''));
+          /* 同 A₁：政法委书记等「书记」称谓的常委部门正职不走党委正职全会通过口径 */
+          var isSecP = /^(副)?书记$/.test(String(post).replace(/^常务/, '')) && !isStandingDept(c);
           var ptA1p = isSecP ? (cmtNameAt(band, self) + legal) : (partyOrgan(s, c, band, self) + legal);
           if (isSecP) {
             return '根据' + (national ? '委员会中央' : upper + '委员会') + '决定，经' +
@@ -1211,14 +1222,26 @@
        * 注意：不要因为正文里出现「常委会会议」就以为与 E₁ 的「部务会议」矛盾。 */
       if (kind === 'staff' || kind === 'clerk')
         return { seq: ['E1'], note: '党委机关非领导职级：由本级委员会组织部部务会议研究审批、行文任命职级（E₁），不由党委常委会决定' };
-      /* 书记与副书记同口径：上级党委决定（A₁）→ 本级党委全会通过（A₁′） */
-      if (/^(副)?书记$/.test(barePT))
+      /* 书记与副书记同口径：上级党委决定（A₁）→ 本级党委全会通过（A₁′）。
+       * 注意政法委书记等「书记」称谓的工作部门正职不是党委正职——
+       * isStandingDept 的部门先走下方部门分支，防止「任××市委书记」误写。
+       * 但凡属调动/晋升任免（promote/reuse），按现实「下管一级」：副书记由上级
+       * 委员会研究决定任免，本级只研究任用方向——只发上级一份，无本级后续文书
+       * （2026-11-14 用户结合现实校准，如市委常委兼政法委书记 → 市委副书记）。 */
+      if (/^(副)?书记$/.test(barePT) && !isStandingDept(c)) {
+        if (c.type === 'reuse' || c.type === 'promote') {
+          return { seq: ['A1'], note: '上级管理的党委副职：本级只研究任用方向，具体职务由上级委员会决定，只发上级一份（无本级后续文书）' };
+        }
         return { seq: ['A1', 'A1p'], note: '党委正副职：上级党委决定 → 本级党委全会通过' };
+      }
       if (kind === 'chief') {
-        /* 常委兼任部门正职（组织/宣传/统战/政法部、县区/乡镇党委办、市省党委
-         * 秘书长）由上级党委批准进常委会（A₁）→ 本级党委决定任职（A₁′）。
-         * 其余部门（市委办/省委办/政研室/网信办）正职由本级党委直接任免，
-         * 一份 A₁′ 即可，不必再经上级党委（2026-11-13 体系重构）。 */
+        /* 已是本级委员会常委的人（市委副书记/常委）兼任组织部部长、政法委书记等
+         * 常委部门正职：常委身份已在，不需上级再批准进常委会——本级党委研究决定
+         * 兼任即可，只发本级一份（A₁′）（2026-11-14 用户结合现实校准：本级要发文）。 */
+        if (isStandingDept(c) && (c.type === 'reuse' || c.type === 'promote') &&
+            c.prev && orgMembership(null, c.prev).committee) {
+          return { seq: ['A1p'], note: '常委兼任部门正职（已有常委身份）：本级党委研究决定兼任，只发本级一份' };
+        }
         if (isStandingDept(c))
           return { seq: ['A1', 'A1p'], note: '党委常委兼任部门正职：上级党委批准进常委会 → 本级党委决定任职' };
         return { seq: ['A1p'], note: '党委工作部门正职：本级党委决定任职（非常委兼任部门）' };

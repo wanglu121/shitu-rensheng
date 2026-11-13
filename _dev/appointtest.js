@@ -76,7 +76,7 @@ chk(pack.files.length === 3, '三文件（党委合并任命＋民大常委会�
 chk(!pack.board, '常务副县长（进班子）组委会副书记并入党委文件，不再单发 GB');
 var pA1p = pack.files.filter(function (f) { return f.type === 'A1p'; })[0];
 chk(!!pA1p, '应有 A₁′ 合并任命文件');
-chk(pA1p && /经\d+年\d+月\d+日.+批准，.+同志任.+委员、常委；/.test(pA1p.body), 'A₁′ 上级段应写「经××批准，××同志任××委员、常委」，实得 ' + (pA1p && pA1p.body));
+chk(pA1p && /\d+年\d+月\d+日.+批准，.+同志任.+委员、常委；/.test(pA1p.body), 'A₁′ 上级段应为「××批准，××同志任××委员、常委」（本级党委发文，批准段不加「经」），实得 ' + (pA1p && pA1p.body));
 chk(pA1p && /；经.+研究决定，.+同志任.+组委会副书记/.test(pA1p.body), 'A₁′ 本级段应写「经××研究决定，××同志任组委会副书记」（两段式），实得 ' + (pA1p && pA1p.body));
 chk(pA1p && /委员、常委/.test(pA1p.body), 'A₁′ 应写「委员、常委」（上级批准进常委会）');
 chk(pA1p && /组委会副书记/.test(pA1p.body), 'A₁′ 应写「组委会副书记」（本级任命党组职务）');

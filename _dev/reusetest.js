@@ -146,8 +146,46 @@ chk(!!r7.p.board && /民大常委会组委会成员/.test(r7.p.board.body), '例
 chk(r7.p.board && r7.p.board.org === '江南省委', '例7 党组文书应由本级党委（江南省委）发文，实得 ' + (r7.p.board && r7.p.board.org));
 chk(!/人民政府|副省长/.test(body(r7, 'B1')), '例7 B₁ 选举公告不写政府旧职，实得 ' + body(r7, 'B1'));
 
+/* ---------- 例8 例外：常委升副书记（市委常委兼政法委书记 → 市委副书记） ---------- */
+console.log('=== 例8 常委升副书记：本级只研究任用方向，具体职务由上级决定，只发 A₁ 一份 ===');
+var r8 = run(
+  { band: 'city', city: '临江市', prov: '江南省', deptName: '临江市委员会', title: '副书记', kind: 'deputy', org: { band: 'city', top: '临江市委员会' } },
+  { sys: 'party', deptName: '临江市委员会', title: '副书记', kind: 'deputy', band: 'city', lv: 7, display: '副书记', type: 'promote', org: { band: 'city', top: '临江市委员会' } },
+  { lv: 6, kind: 'chief', band: 'city', sys: 'party', title: '书记', deptName: '临江市委员会政法委员会', org: { band: 'city', top: '临江市委员会政法委员会' }, display: '书记', prov: '江南省', city: '临江市' },
+  7);
+console.log('  seq=' + r8.seq.join(',') + ' | ' + r8.note);
+chk(r8.seq.join(',') === 'A1', '例8 常委升副书记应只发上级 A₁ 一份，实得 ' + r8.seq.join(','));
+chk(r8.p.files.length === 1 && types(r8) === 'A1', '例8 应只有一份 A₁ 文件，实得 ' + types(r8));
+chk(/江南省委常委会会议研究决定：韦兴同志任临江市委副书记/.test(body(r8, 'A1')), '例8 A₁ 应为上级常委会决定任副书记，实得 ' + body(r8, 'A1'));
+chk(!/全体会议通过/.test(allBodies(r8)), '例8 本级不走全会通过（无后续文书），实得 ' + allBodies(r8));
+chk(!r8.p.board, '例8 党委系统不发党组文书');
+/* 对照：空降副书记（非常委出身，如财政局长升市委副书记）同样只发上级一份，
+ * 但一份文须补齐「委员、常委」身份（现实：经省委研究决定，任市委委员、常委、副书记） */
+var r8b = run(
+  { band: 'city', city: '临江市', prov: '江南省', deptName: '临江市委员会', title: '副书记', kind: 'deputy', org: { band: 'city', top: '临江市委员会' } },
+  { sys: 'party', deptName: '临江市委员会', title: '副书记', kind: 'deputy', band: 'city', lv: 7, display: '副书记', type: 'promote', org: { band: 'city', top: '临江市委员会' } },
+  { lv: 6, kind: 'chief', band: 'city', sys: 'gov', title: '局长', deptName: '临江市财政局', org: { band: 'city', top: '临江市财政局' }, display: '局长', prov: '江南省', city: '临江市' },
+  7);
+console.log('  对照(空降副书记) seq=' + r8b.seq.join(','));
+chk(r8b.seq.join(',') === 'A1', '对照：空降副书记同样只发上级一份 A₁，实得 ' + r8b.seq.join(','));
+chk(/江南省委常委会会议研究决定：韦兴同志任临江市委委员、常委、副书记/.test(body(r8b, 'A1')), '对照：空降副书记应一份文补齐委员、常委身份，实得 ' + body(r8b, 'A1'));
+chk(!/全体会议通过/.test(allBodies(r8b)), '对照：空降副书记无本级后续文书，实得 ' + allBodies(r8b));
+r8b.p.files.forEach(function (f) { chk(!!f.org && !!f.docTitle && !!f.body, '对照文件字段缺失'); });
+
+/* ---------- 例9 已有常委身份兼任部门正职（市委副书记 → 兼政法委书记） ---------- */
+console.log('=== 例9 常委兼任部门正职：常委身份已在，本级党委研究决定兼任，只发 A₁p 一份 ===');
+var r9 = run(
+  { band: 'city', city: '临江市', prov: '江南省', deptName: '临江市委员会政法委员会', title: '书记', kind: 'chief', org: { band: 'city', top: '临江市委员会政法委员会' } },
+  { sys: 'party', deptName: '临江市委员会政法委员会', title: '书记', kind: 'chief', band: 'city', lv: 7, display: '书记', type: 'promote', org: { band: 'city', top: '临江市委员会政法委员会' } },
+  { lv: 7, kind: 'deputy', band: 'city', sys: 'party', title: '副书记', deptName: '临江市委员会', org: { band: 'city', top: '临江市委员会' }, display: '副书记', prov: '江南省', city: '临江市' },
+  7);
+console.log('  seq=' + r9.seq.join(',') + ' | ' + r9.note);
+chk(r9.seq.join(',') === 'A1p', '例9 已有常委身份兼任政法委书记应只发本级 A₁p，实得 ' + r9.seq.join(','));
+chk(/临江市委常委会会议研究决定：韦兴同志任临江市委政法委员会书记/.test(body(r9, 'A1p')), '例9 A₁p 应为本级常委会决定任政法委书记，实得 ' + body(r9, 'A1p'));
+chk(!/江南省委|民大|人民政府/.test(allBodies(r9)), '例9 本级党内任免，不涉上级批常/人大/政府，实得 ' + allBodies(r9));
+
 /* ---------- 通用字段与红线 ---------- */
-[r1, r2, r3, r4, r5, r6, r7].forEach(function (r, i) {
+[r1, r2, r3, r4, r5, r6, r7, r8, r9].forEach(function (r, i) {
   r.p.files.forEach(function (f) {
     chk(!!f.org && !!f.docTitle && !!f.docNo && !!f.body, '例' + (i + 1) + ' 文件字段缺失');
     chk(/〔\d+〕/.test(f.docNo), '例' + (i + 1) + ' 文号缺〔年〕: ' + f.docNo);
@@ -156,5 +194,5 @@ chk(!/人民政府|副省长/.test(body(r7, 'B1')), '例7 B₁ 选举公告不�
   });
 });
 
-console.log(bad ? ('\u274c ' + bad + ' 处不符') : '\u2705 同级重用与轮岗七场景任命文书全部符合');
+console.log(bad ? ('\u274c ' + bad + ' 处不符') : '\u2705 同级重用与轮岗各场景任命文书全部符合');
 process.exit(bad ? 1 : 0);

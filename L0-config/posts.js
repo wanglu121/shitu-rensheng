@@ -686,7 +686,7 @@
    * 该判定应与 GRADE_SPEC.requires 派生出的 standing 保持一致（见 P.gradeOf）。 */
   P.partyDeptStanding = function (name, band) {
     var n = String(name || '');
-    if (/组织部|宣传部|统一战线工作部|政法部/.test(n)) return true;                              // 常委兼任部门：永远入常
+    if (/组织部|宣传部|统一战线工作部|政法部|政法委员会/.test(n)) return true;               // 常委兼任部门：永远入常
     if (/办公室|办公厅/.test(n)) return band === 'town' || band === 'county' || band === 'national';
     if (/秘书长/.test(n)) return band === 'city' || band === 'province' || band === 'national';   // 有秘书长层级才入常
     return false;
