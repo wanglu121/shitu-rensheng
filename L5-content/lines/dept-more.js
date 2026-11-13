@@ -317,6 +317,36 @@
         { tier: 'pass', mods: {}, text: '写一份检讨式说明，态度放低' },
         { tier: 'poor', mods: {}, text: '通篇讲客观原因，说指标设置不合理' }
       ]
+    },
+
+    /* ---- 补池 2026-11-14：people（原 4 张）---- */
+    {
+      id: 'dept.P6.b', affair: 'service', phase: 6, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      source: 'people', urgency: 0, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '工单连续两个月排末位，市政府点名要听整改',
+      body: '12345 工单满意率连续两个月排全市末位，{count}件集中在办事大厅「最多跑一次」不落地。市政府办公室发来约谈通知，{dept}连夜准备了一摞说明材料。',
+      slots: { count: { kind: 'count' }, dept: { kind: 'dept' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '带着工单台账去约谈，逐件复盘堵点，能当场改的当场改，改不了的列时限责任到人' },
+        { tier: 'good', mods: {}, text: '认领问题，回来开整改会，一个月后书面报进度' },
+        { tier: 'pass', mods: {}, text: '让大厅写份情况说明交上去应付' },
+        { tier: 'poor', mods: {}, text: '向市政府申诉说是工单评价机制不合理，整改免谈' }
+      ]
+    },
+    {
+      id: 'dept.C4.d', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      source: 'people', urgency: 1, priority: 0, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: true },
+      title: '低保公示名单写混了两个重名户，经办人说「系统改不了」',
+      body: '{place}的低保公示名单把重名的两家写混了，被错摘牌的那户找上门，下月就领不到钱。经办人说名单是系统批量生成的，改一条要走流程，让你「先别声张」。',
+      slots: { place: { kind: 'place' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '当日核对原始档案出更正函，同步报分管，向当事人书面说明致歉' },
+        { tier: 'good', mods: {}, text: '先按原档案临时恢复发放，更正流程并行走' },
+        { tier: 'pass', mods: {}, text: '让当事户自己去街道开证明再来改' },
+        { tier: 'poor', mods: {}, text: '说等下月批量更新时一起改，先把这事压下' }
+      ]
     }
 
   ], 'dept');

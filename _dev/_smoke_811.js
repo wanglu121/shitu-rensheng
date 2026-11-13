@@ -79,10 +79,10 @@ var a2 = R.apply(s2, 'rest');
 var c3 = R.can(s2, 'sanatorium');
 console.log('恢复: 运动can=', c1.ok, ' 修养can=', c2.ok, ' 疗养can(应false)=', c3.ok, ' reason=', c3.reason);
 
-// 3) 突发事件回血（crisis.health.low 选项0 heal +18）
+// 3) 突发事件回血（crisis.C1.c 选项0 heal +18）
 var s3 = start(3);
-var tpl = tplOf('crisis.health.low');
-console.log('crisis.health.low 存在:', !!tpl, ' opts=', tpl && tpl.opts.length);
+var tpl = tplOf('crisis.C1.c');
+console.log('crisis.C1.c 存在:', !!tpl, ' opts=', tpl && tpl.opts.length);
 if (tpl) {
   var h0 = s3.attrs.health;
   var ins = ST.svc.inst.build(tpl, s3, 'x1');

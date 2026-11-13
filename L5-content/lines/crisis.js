@@ -128,7 +128,7 @@
      * 突发事件——你被医生警告了，可以选「请假去修养」（直接回血 +18，但本月没干成多少正事），
      * 也可以选「先处理完手头上的事」（继续透支 −6，但工作没耽误）。损耗由选项定。 */
     {
-      id: 'crisis.health.low', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
+      id: 'crisis.C1.c', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
       source: 'incident', urgency: 2, priority: 1, decay: 0, lvMin: 0, lvMax: 3,
       flags: { frontline: true },
       title: '体检报告出来了，医生让你至少歇一周',
@@ -136,11 +136,12 @@
       slots: { days: { kind: 'days' } },
       opts: [
         { tier: 'pass', mods: { heal: 18 }, text: '把两件急件授权给副手、自己依规请几天假去疗养院静养，回来再补进度' },
-        { tier: 'good', mods: { heal: -6 }, text: '硬撑着把两件急件亲自盯完，夜里挂水白天开会，先扛过这一阵' }
+        { tier: 'good', mods: { heal: -6 }, text: '硬撑着把两件急件亲自盯完，夜里挂水白天开会，先扛过这一阵' },
+        { tier: 'poor', mods: { heal: -10 }, text: '假也不请、活也不放，拖着病体硬耗，两件急件都办得磕磕绊绊' }
       ]
     },
     {
-      id: 'crisis.health.mid', affair: 'executive', phase: 4, roles: ['D', 'E'], size: 1.5, cluster: 'office_affairs',
+      id: 'crisis.D2.b', affair: 'executive', phase: 2, roles: ['D', 'E'], size: 1.5, cluster: 'office_affairs',
       source: 'incident', urgency: 2, priority: 1, decay: 0, lvMin: 3, lvMax: 8,
       flags: { frontline: false },
       title: '体检报告出来了，医生让你至少歇一周',
@@ -148,11 +149,12 @@
       slots: { days: { kind: 'days' } },
       opts: [
         { tier: 'pass', mods: { heal: 18 }, text: '把项目节点授权给得力下属、自己依规请几天假去疗养院静养，回来再赶进度' },
-        { tier: 'good', mods: { heal: -6 }, text: '硬撑着把节点亲自盯完，夜里挂水白天开会，先扛过这一阵' }
+        { tier: 'good', mods: { heal: -6 }, text: '硬撑着把节点亲自盯完，夜里挂水白天开会，先扛过这一阵' },
+        { tier: 'poor', mods: { heal: -10 }, text: '既不休假也不授权，项目节点一个个拖过去，身体和进度两头塌' }
       ]
     },
     {
-      id: 'crisis.health.high', affair: 'executive', phase: 3, roles: ['M', 'P'], size: 2.0, cluster: 'office_affairs',
+      id: 'crisis.M3.b', affair: 'executive', phase: 3, roles: ['M', 'P'], size: 2.0, cluster: 'office_affairs',
       source: 'incident', urgency: 2, priority: 1, decay: 0, lvMin: 5, lvMax: 12,
       flags: { frontline: true },
       title: '体检报告出来了，医生让你至少歇一周',
@@ -160,7 +162,8 @@
       slots: { days: { kind: 'days' } },
       opts: [
         { tier: 'pass', mods: { heal: 18 }, text: '把近期工作授权给班子成员、自己依规请几天假去疗养院静养，回来再抓总' },
-        { tier: 'good', mods: { heal: -6 }, text: '硬撑着把全局性工作亲自盯完，夜里挂水白天开会，先扛过这一阵' }
+        { tier: 'good', mods: { heal: -6 }, text: '硬撑着把全局性工作亲自盯完，夜里挂水白天开会，先扛过这一阵' },
+        { tier: 'poor', mods: { heal: -10 }, text: '会照开、文照签，人却随时可能倒下，班子里没人敢接你的活' }
       ]
     }
 

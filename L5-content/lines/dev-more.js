@@ -363,6 +363,36 @@
         { tier: 'pass', mods: {}, text: '加一句「有关科室配合完成」，其余不动' },
         { tier: 'poor', mods: {}, text: '都是为一个单位干活，别计较这些' }
       ]
+    },
+
+    /* ---- 补池 2026-11-14：people（原 2 张撑不起月度民生配额轮换）---- */
+    {
+      id: 'dev.P6.d', affair: 'service', phase: 6, roles: ['P'], size: 1, cluster: 'urban',
+      source: 'people', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: true, corrupt: false, frontline: false },
+      title: '供水管网改造停了两个月，居民把指挥部的门堵了',
+      body: '{place}老工业区供水管网改造停了两个月，{count}户吃水靠消防车送。施工方说变更签证没批，监理说计量有争议，{dept}的复函还在走文。居民代表下午要来，这已经是第二次堵门。',
+      slots: { place: { kind: 'place' }, count: { kind: 'count' }, dept: { kind: 'dept' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '先恢复应急供水并公告时限，把签证、计量争议拉单列表，一周内逐项销号，责任单位签字背书' },
+        { tier: 'good', mods: {}, text: '当天约施工、监理、专班三方现场办公，先定临时供水方案，争议按合同走仲裁' },
+        { tier: 'pass', mods: {}, text: '让{dept}先去现场解释，把居民情绪稳住再说' },
+        { tier: 'poor', mods: { overreach: 1 }, text: '让公安先把门守住，别让居民进院，工程的事以后再议' }
+      ]
+    },
+    {
+      id: 'dev.M5.d', affair: 'deliberative', phase: 5, roles: ['M'], size: 1.5, cluster: 'urban',
+      source: 'people', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '加装电梯的两封联名信，都递到了你桌上',
+      body: '{place}老旧小区加装电梯试点，高层住户说老人下楼难等不起，低层六户联名反对，说挡光又贬值。专项补贴{money}怎么分摊到户，方案{days}内要报。',
+      slots: { place: { kind: 'place' }, money: { kind: 'money' }, days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '补贴标准连同采光补偿办法一起上会，异议户单独听证并记录在案，试点楼栋先公示后施工' },
+        { tier: 'good', mods: {}, text: '先按低档补贴推试点，采光异议户一户一议' },
+        { tier: 'pass', mods: {}, text: '补贴就高不就低，先把试点搞起来，矛盾留给街道' },
+        { tier: 'poor', mods: {}, text: '谁闹得凶听谁的，方案推翻再改一遍，评审会往后拖' }
+      ]
     }
 
   ], 'dev');

@@ -110,6 +110,22 @@
         { tier: 'pass', mods: {}, text: '各家回去写书面意见，下次协调会再定' },
         { tier: 'poor', mods: {}, text: '让该单位先垫缴把数字做平，回头再扯' }
       ]
+    },
+
+    /* ---- 补池 2026-11-14：bureau（原 2 张，上级配额月月抽易重）---- */
+    {
+      id: 'audit.D2.c', affair: 'executive', line: 'audit', phase: 2, roles: ['D'], size: 1, cluster: 'statistics',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '穿透式自查要数据到户，业务口想把活整个外包',
+      body: '上级部署{project}资金穿透式自查，要求{days}内报数据到户的核查表。业务口说人手不够，想请第三方全包，一笔{money}的服务费还没着落，口径培训也没开。',
+      slots: { project: { kind: 'project' }, days: { kind: 'days' }, money: { kind: 'money' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '抽业务骨干先培训后进场，第三方只做数据清洗，核查结论自己签' },
+        { tier: 'good', mods: {}, text: '分片包干先报进度，第三方服务费按程序追加' },
+        { tier: 'pass', mods: {}, text: '数据能采多少报多少，备注人手不足' },
+        { tier: 'poor', mods: {}, text: '让第三方把表全包了，签字盖章照走流程' }
+      ]
     }
 
   ]);

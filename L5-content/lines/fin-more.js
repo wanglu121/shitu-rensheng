@@ -367,6 +367,36 @@
         { tier: 'pass', mods: {}, text: '把审计要的重点项目先理出来，其余的边查边找' },
         { tier: 'poor', mods: {}, text: '等他们来了再说，问到哪份找哪份' }
       ]
+    },
+
+    /* ---- 补池 2026-11-14：people（原 4 张，民生配额月月抽易重）---- */
+    {
+      id: 'fin.P6.d', affair: 'executive', phase: 6, roles: ['P'], size: 1.5, cluster: 'agri_water',
+      source: 'people', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{count}个村的补贴没到账，村民代表坐在财政局不走',
+      body: '耕地地力补贴发放卡了{days}，{count}个村的村民代表到政府要说法。政策一分不差，指标文件却还压在科室里没走完签批，谁签的字、卡在哪一环，一时说不清。',
+      slots: { count: { kind: 'count' }, days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '签批流程倒查到每一环，当日走完，滞后原因与补发时限一并公告到村' },
+        { tier: 'good', mods: {}, text: '先特事特办把补贴发了，流程规范事后补课' },
+        { tier: 'pass', mods: {}, text: '让科室加急办理，口头答复村民代表「快了」' },
+        { tier: 'poor', mods: {}, text: '对外统一口径说是上级指标没下达，先把人劝回去' }
+      ]
+    },
+    {
+      id: 'fin.E5.d', affair: 'service', phase: 5, roles: ['E'], size: 1, cluster: 'livelihood',
+      source: 'people', urgency: 0, priority: 1, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: true },
+      title: '补贴改了线上申领，窗口前的队比原来还长',
+      body: '惠民补贴改成手机端申领，年轻人十分钟办完，不会用智能手机的老人在窗口排到{count}号。有人替邻居代办，系统提示「身份存疑」退了件。{days}内要向上级报一份窗口运行情况报告。',
+      slots: { count: { kind: 'count' }, days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '保留线下窗口并设帮办岗，代办规则当日明确，运行数据如实上报' },
+        { tier: 'good', mods: {}, text: '加派引导员，老人走人工通道，报告如实写问题' },
+        { tier: 'pass', mods: {}, text: '报告写「总体平稳」，问题列入下轮整改' },
+        { tier: 'poor', mods: {}, text: '建议上级暂停线上端，一切改回老办法' }
+      ]
     }
 
   ], 'fin');
