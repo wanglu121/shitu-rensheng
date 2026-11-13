@@ -174,6 +174,11 @@
     if (lim > 0 && (s.postYears || 0) >= lim) p *= (F.electionYear || 1.5);
     /* 家庭不睦会影响晋升考量（3.1 P0063）：感情 <60 起折减，<40 折到 0.88 */
     if (ST.svc.family) p *= ST.svc.family.promoPenalty(s);
+    /* 家庭助力（2026-11-14 用户需求）：择偶时标的条件（人脉/口碑/健康）婚后
+     * 持续计入晋升考量，乘性加成（0.95~1.10 封顶）。与上面的不睦折减各算各的：
+     * 对象条件好是顺风，感情烂照样拖后腿。 */
+    var famBoost = (ST.svc.family && ST.svc.family.promoBonus) ? ST.svc.family.promoBonus(s) : 1;
+    if (famBoost !== 1) p *= famBoost;
     /* 人脉 → 过会概率（2026-11-08，用户口径：「人脉高，上级考查通过、上级调动、
      * 自主晋升的成功率更大」）。不推演具体人事操作，只把它内化成一个乘性校正：
      * 同样条件的两个人，人脉广的那个更容易过会。中性值 50，上下各 15% 封顶。
@@ -205,6 +210,7 @@
       from: s.lv, to: s.lv + 1, mode: row.mode, minYears: row.minYears,
       S: +sc.S.toFixed(3), g: +g.toFixed(3), pv: pv, bias: +bias.toFixed(3),
       comp: comp, stayFix: stay, netBoost: +netBoost.toFixed(3), p: +p.toFixed(4),
+      famBoost: +famBoost.toFixed(3),
       fame: fameHit,
       f: sc.f, w: sc.w, norms: nm
     };

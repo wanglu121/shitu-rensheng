@@ -1305,6 +1305,29 @@
     });
   }
 
+  /* 走动亲属（2026-11-14 用户需求）：维持关系的选择，每月只能做一次。
+   * 未婚/接触期/已婚都能走——亲属是自家的关系，不跟着婚姻状态走。 */
+  function kinVisitBlock(F, refresh) {
+    var left = F.kinLeft(S);
+    var b = h('button', 'offer-row');
+    b.appendChild(h('b', null, '走动亲属' + (left ? '' : '（本月已走动）')));
+    var d = h('div', 'muted');
+    d.style.cssText = 'font-size:11.5px;margin-top:4px;line-height:1.6;';
+    d.textContent = '逢年过节串个门，礼数到了人情就在。每月一次，花费 ' + (F.KIN.cost / 10000).toFixed(2) +
+      ' 万元，人脉 +' + F.KIN.net[0] + '~' + F.KIN.net[1] +
+      (F.KIN.love ? '，已婚顺带感情 +' + F.KIN.love : '') + '。';
+    b.appendChild(d);
+    b.addEventListener('click', function () {
+      var r = F.kinVisit(S);
+      famNotice = r.ok
+        ? ('走动亲属：人脉 +' + r.net + (r.love != null ? '，家里感情 ' + r.love + ' / 100。' : ''))
+        : r.msg;
+      ST.rt.save.write(S);
+      refresh();
+    });
+    return b;
+  }
+
   /* 家庭内容构建。host 为空＝弹层（桌面右栏菜单进入）；host 为容器＝内联进「家业」页。
    * 两种落点共用同一份构建逻辑，操作后的收尾统一走 refresh()，免得改一处忘一处。 */
   function openFamily(host) {
@@ -1343,7 +1366,8 @@
         ['条件', inlove.bg.name + ' · ' + inlove.trait.name],
         ['娘家', inlove.fam.name],
         ['认识', F.courtMonths(S) + ' 个月（' + ymText(f.courtSince) + '起）'],
-        ['带来', '人脉 ' + (inlove.net > 0 ? '+' : '') + inlove.net + '　口碑 ' + (inlove.rep > 0 ? '+' : '') + inlove.rep + '　家人出事概率 ×' + inlove.risk]
+        ['带来', '人脉 ' + (inlove.net > 0 ? '+' : '') + inlove.net + '　口碑 ' + (inlove.rep > 0 ? '+' : '') + inlove.rep +
+          '　健康 ' + (inlove.health > 0 ? '+' : '') + (inlove.health || 0) + '　家人出事概率 ×' + inlove.risk]
       ];
       crows.forEach(function (r) {
         var d = h('div', 'muted');
@@ -1392,6 +1416,7 @@
         refresh();
       });
       sh.body.appendChild(drop);
+      sh.body.appendChild(kinVisitBlock(F, refresh));
       return sh;
     }
 
@@ -1417,6 +1442,7 @@
         no.textContent = S.age < 24 ? '年纪还轻（24 岁起可安排见面）。' : '上次见过之后，隔两年再安排。';
         sh.body.appendChild(no);
       }
+      sh.body.appendChild(kinVisitBlock(F, refresh));
       return sh;
     }
 
@@ -1431,8 +1457,9 @@
       ['娘家', c.fam.name],
       ['感情', f.love + ' / 100' + (f.love < 40 ? '（不睦，影响晋升）' : f.love < 60 ? '（有点淡）' : '（和睦）')],
       ['成婚', f.since ? ymText(f.since) : '—'],
-      ['带来', '人脉 ' + (c.net > 0 ? '+' : '') + c.net + '　口碑 ' + (c.rep > 0 ? '+' : '') + c.rep + '　家人出事概率 ×' + c.risk],
-      ['子女', (f.kids || 0) + ' 个']
+      ['带来', '人脉 ' + (c.net > 0 ? '+' : '') + c.net + '　口碑 ' + (c.rep > 0 ? '+' : '') + c.rep +
+        '　健康 ' + (c.health > 0 ? '+' : '') + (c.health || 0) + '　家人出事概率 ×' + c.risk],
+      ['子女', (f.kids || 0) + ' / 3 个']
     ];
     rows.forEach(function (r) {
       var d = h('div', 'muted');
@@ -1467,12 +1494,19 @@
       kn.style.cssText = 'font-size:11.5px;margin-top:10px;color:var(--ink-3);';
       kn.textContent = '感情低于 50，暂时没心思谈孩子的事。';
       sh.body.appendChild(kn);
+    } else if ((f.kids || 0) >= 3) {
+      /* 用户 2026-11-14：孩子只能要 3 个——此前满 3 个时按钮直接消失，玩家不知道为什么 */
+      var kmax = h('div', 'muted');
+      kmax.style.cssText = 'font-size:11.5px;margin-top:10px;color:var(--ink-3);';
+      kmax.textContent = '孩子已经有 3 个了，家里就不再添了。';
+      sh.body.appendChild(kmax);
     }
 
     var note = h('div', 'muted');
     note.style.cssText = 'font-size:11.5px;margin-top:10px;line-height:1.7;color:var(--ink-3);';
     note.textContent = '感情每年会自然变化，事件里对家人的态度也会影响它。感情低于 40 会影响晋升评定；低于 20 有离婚风险。家人收礼会推高审查风险。';
     sh.body.appendChild(note);
+    sh.body.appendChild(kinVisitBlock(F, refresh));
     return sh;
   }
 
@@ -1504,6 +1538,7 @@
       m.style.cssText = 'font-size:11.5px;margin-top:6px;display:flex;gap:10px;color:var(--ink-2);';
       m.appendChild(h('span', null, '人脉 ' + (c.net > 0 ? '+' : '') + c.net));
       m.appendChild(h('span', null, '口碑 ' + (c.rep > 0 ? '+' : '') + c.rep));
+      m.appendChild(h('span', null, '健康 ' + (c.health > 0 ? '+' : '') + (c.health || 0)));
       m.appendChild(h('span', null, '家人风险 ×' + c.risk));
       t.appendChild(m);
       row.appendChild(t);
@@ -2555,6 +2590,57 @@
     return card;
   }
 
+  /* ---------------- 个人页：家庭助力 ----------------
+   * 用户 2026-11-14：择偶时标的条件（人脉、健康等）要进个人信息面板，
+   * 且实打实影响晋升——这里展示持续助力与它乘在晋升概率上的系数。 */
+  function familyBonusCard() {
+    var F = ST.svc.family;
+    var f = F ? F.init(S) : null;
+    var hb = F ? F.homeBonus(S) : { net: 0, rep: 0, health: 0, mult: 1, married: false };
+    var sub = hb.married
+      ? '人脉 +' + hb.net + ' · 口碑 +' + hb.rep + ' · 健康 +' + hb.health
+      : (f && f.courting ? '接触中 · 婚后计入' : '未婚');
+    var card = foldCard('家庭助力', sub);
+    card.open = true;
+
+    function brow(k, v, txt) {
+      var r = h('div', 'vd');
+      r.appendChild(h('span', 'vd-k', k));
+      r.appendChild(h('b', 'vd-v ' + (v > 0 ? 'c-green' : (v < 0 ? 'c-red' : 'c-gold')),
+        (v > 0 ? '+' : '') + v));
+      r.appendChild(h('span', 'vd-t', txt));
+      return r;
+    }
+    var box = h('div', 'vd-box');
+    if (hb.married) {
+      box.appendChild(brow('人脉', hb.net, '对象的门路，结婚时已折半入账'));
+      box.appendChild(brow('口碑', hb.rep, '对象的家风，给你名声添的分'));
+      box.appendChild(brow('健康', hb.health, '对象会不会照顾人，日子过得顺不顺'));
+      card.appendChild(box);
+      var mx = h('div', 'muted');
+      mx.style.cssText = 'font-size:12px;line-height:1.8;margin-top:6px;';
+      mx.textContent = '晋升考量 ×' + hb.mult + '：乘在晋升概率上' +
+        (hb.mult > 1 ? '，是好对象的顺风。' : hb.mult < 1 ? '，条件拖了后腿。' : '，不好不坏。');
+      card.appendChild(mx);
+    } else if (f && f.courting) {
+      var cc = f.courting;
+      box.appendChild(brow('人脉', cc.net || 0, '接触对象的条件'));
+      box.appendChild(brow('口碑', cc.rep || 0, '接触对象的条件'));
+      box.appendChild(brow('健康', cc.health || 0, '接触对象的条件'));
+      card.appendChild(box);
+      var ct = h('div', 'muted');
+      ct.style.cssText = 'font-size:11.5px;line-height:1.7;margin-top:6px;color:var(--ink-3);';
+      ct.textContent = '还在接触期：这些条件要结了婚才计入晋升考量。';
+      card.appendChild(ct);
+    } else {
+      var em = h('div', 'muted');
+      em.style.cssText = 'font-size:12px;line-height:1.8;padding:6px 0 2px;color:var(--ink-3);';
+      em.textContent = '尚未成家。成婚后，对象的人脉、口碑、健康会持续计入晋升考量（家庭不睦另算折减）。';
+      card.appendChild(em);
+    }
+    return card;
+  }
+
   /* ---------------- 地方看板：主屏一行摘要 + 弹窗三页签 ----------------
    * 三张卡纵向堆叠是「一滑到底」的病灶。主屏只留一行 .sumline，点开进弹窗，
    * 风土 / 财政 / 部门各占一段（.st-pane），一屏读完一段。 */
@@ -3326,6 +3412,20 @@
         go.style.cursor = 'not-allowed';
       }
       card.appendChild(go);
+    }
+    /* 走动亲属快捷入口（2026-11-14 用户需求）：家业页一眼可见、一键可点，
+     * 不必先进家庭弹层；详细说明仍在弹层的「走动亲属」条目里。 */
+    if (F.kinVisit) {
+      var kv = h('button', 'btn ghost wide');
+      kv.style.cssText = 'margin-top:8px;';
+      kv.textContent = F.kinLeft(S) ? '走动亲属（本月一次）' : '走动亲属（本月已走动）';
+      kv.addEventListener('click', function () {
+        var r = F.kinVisit(S);
+        if (ST.view.toast) ST.view.toast(r.ok ? ('走动亲属：人脉 +' + r.net) : r.msg);
+        ST.rt.save.write(S);
+        render();
+      });
+      card.appendChild(kv);
     }
     return card;
   }
@@ -4099,11 +4199,12 @@
       return node;
     }
 
-    /* 个人页：我是谁 · 任期 · 档案(履历/任命) · 自身状态 */
+    /* 个人页：我是谁 · 任期 · 档案(履历/任命) · 自身状态 · 家庭助力 */
     put(hero(), 'hero', 'home', colL);
     put(promoBar(), 'promo', 'home', colL);
     put(archiveCard(), 'archive', 'home', colL);
     put(statusCard(), 'status', 'home', colL);
+    put(familyBonusCard(), 'fambonus', 'home', colL);
 
     /* 事件页：本月要办的事（后果不再在底部刷日志，完整日志收进设置菜单） */
     put(eventCard(), 'events', 'events', colC);

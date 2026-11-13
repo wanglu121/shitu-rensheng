@@ -6,10 +6,13 @@
  *     家庭不睦、离婚等会影响晋升考量。也须管好家人——家人受贿同样会增加
  *     自身风险，可能触发审查。」
  * 实现口径：
- *   · 开局生成 4 位可婚对象（背景不同 → 人脉/口碑/风险 的增减不同）
+ *   · 开局生成 4 位可婚对象（背景不同 → 人脉/口碑/健康/风险 的增减不同）
  *   · 结不结、什么时候结，由玩家决定；24 岁起每两年给一次相亲机会
  *   · 婚后有「感情」值（0~100）：逐年自然漂移，事件选择可加减；
  *     感情 < 40 记「家庭不睦」→ 晋升概率打折；< 20 有离婚风险
+ *   · 对象的人脉/口碑/健康婚后持续计入晋升考量（homeBonus/promoBonus）；
+ *     孩子 3 个封顶（canChild）
+ *   · 亲属走动每月一次（kinVisit）：小钱维持关系，换人脉、养感情
  *   · 家人受贿：每年小概率触发，配偶风险档越高概率越大 → 审查风险上升
  * ========================================================================== */
 (function (ST) {
@@ -17,22 +20,23 @@
 
   var F = {};
 
-  /* 配偶背景：net 人脉加成 / rep 口碑加成 / risk 家人出事概率倍率 */
+  /* 配偶背景：net 人脉加成 / rep 口碑加成 / risk 家人出事概率倍率 /
+   * health 健康加成（2026-11-14 用户需求：对象的条件要进个人面板、影响晋升） */
   F.BACKGROUNDS = [
-    { key: 'teacher', name: '中学教师', desc: '作息规律，顾家，社会关系干净。', net: +4, rep: +2, risk: 0.6 },
-    { key: 'doctor', name: '三甲医院医生', desc: '家里有个懂医的，长辈的事能照应。', net: +6, rep: +1, risk: 0.8 },
-    { key: 'civil', name: '同系统公务员', desc: '聊得来，门路也通，但两边都在体制内，风声传得快。', net: +9, rep: 0, risk: 1.3 },
-    { key: 'biz', name: '民营企业主', desc: '手面宽，人脉广，来往的人杂。', net: +12, rep: -1, risk: 2.0 },
-    { key: 'media', name: '媒体记者', desc: '笔杆子硬，关键时候能帮你说话，也可能写你。', net: +7, rep: +3, risk: 1.5 },
-    { key: 'army', name: '军人', desc: '聚少离多，但家风正、口碑好。', net: +3, rep: +4, risk: 0.5 },
-    { key: 'farmer', name: '老家务农', desc: '知根知底，日子过得实。', net: +1, rep: +3, risk: 0.4 },
-    { key: 'artist', name: '文艺工作者', desc: '性子自由，认识的人三教九流。', net: +5, rep: +1, risk: 1.1 }
+    { key: 'teacher', name: '中学教师', desc: '作息规律，顾家，社会关系干净。', net: +4, rep: +2, risk: 0.6, health: +3 },
+    { key: 'doctor', name: '三甲医院医生', desc: '家里有个懂医的，长辈的事能照应。', net: +6, rep: +1, risk: 0.8, health: +5 },
+    { key: 'civil', name: '同系统公务员', desc: '聊得来，门路也通，但两边都在体制内，风声传得快。', net: +9, rep: 0, risk: 1.3, health: +1 },
+    { key: 'biz', name: '民营企业主', desc: '手面宽，人脉广，来往的人杂。', net: +12, rep: -1, risk: 2.0, health: -2 },
+    { key: 'media', name: '媒体记者', desc: '笔杆子硬，关键时候能帮你说话，也可能写你。', net: +7, rep: +3, risk: 1.5, health: 0 },
+    { key: 'army', name: '军人', desc: '聚少离多，但家风正、口碑好。', net: +3, rep: +4, risk: 0.5, health: +2 },
+    { key: 'farmer', name: '老家务农', desc: '知根知底，日子过得实。', net: +1, rep: +3, risk: 0.4, health: +2 },
+    { key: 'artist', name: '文艺工作者', desc: '性子自由，认识的人三教九流。', net: +5, rep: +1, risk: 1.1, health: -1 }
   ];
   F.TRAITS = [
     { key: 'gentle', name: '温和', loveDrift: +1, riskMul: 0.9 },
     { key: 'strong', name: '强势', loveDrift: -1, netBonus: +2, riskMul: 1.0 },
-    { key: 'career', name: '事业型', loveDrift: -1, repBonus: +1, riskMul: 1.2 },
-    { key: 'homely', name: '顾家', loveDrift: +2, netBonus: -1, riskMul: 0.8 }
+    { key: 'career', name: '事业型', loveDrift: -1, repBonus: +1, riskMul: 1.2, healthBonus: -1 },
+    { key: 'homely', name: '顾家', loveDrift: +2, netBonus: -1, riskMul: 0.8, healthBonus: +2 }
   ];
   F.FAMILY_BG = [
     { key: 'plain', name: '普通人家' },
@@ -64,6 +68,9 @@
     { key: 'party', name: '张罗一次家庭聚会', cost: 5000, love: [7, 12],
       desc: '把两边老人和小辈叫到一起吃顿饭。' }
   ];
+  /* 亲属走动（2026-11-14 用户需求）：维持关系每月只能做一次。
+   * 与看影/吃饭/旅游、家务/聚会一样按 key 独立计次，互不挤占。 */
+  F.KIN = { cost: 800, net: [1, 2], love: 2 };
 
   function rng(s, stream) { return ST.svc.rng.stream(s, stream || 'family'); }
 
@@ -111,6 +118,7 @@
         bg: bg, trait: tr, fam: fb,
         net: (bg.net || 0) + (tr.netBonus || 0) + (fb.net || 0),
         rep: (bg.rep || 0) + (tr.repBonus || 0) + (fb.rep || 0),
+        health: (bg.health || 0) + (tr.healthBonus || 0),
         risk: +(bg.risk * (tr.riskMul || 1) * (fb.risk || 1)).toFixed(2)
       };
       c.desc = bg.desc + (fb.note ? '（' + fb.note + '）' : '');
@@ -167,6 +175,28 @@
     f.love = Math.max(0, Math.min(100, Math.round((f.love || 0) + add)));
     actUse(f, s, key);
     return { ok: true, add: add, love: f.love, cost: def.cost, name: def.name };
+  };
+
+  /* 走动亲属：每月一次，小钱换人情（人脉 +1~2），已婚顺带养感情。
+   * 未婚也可走动——亲属是自家的关系，不跟着婚姻状态走。 */
+  F.kinVisit = function (s) {
+    var f = F.init(s);
+    if (!actLeft(f, s, 'kin')) return { ok: false, msg: '这个月已经走过动了，下月再去。' };
+    if ((s.money || 0) < F.KIN.cost) {
+      return { ok: false, msg: '手头不够（要 ' + (F.KIN.cost / 10000).toFixed(2) + ' 万元）。' };
+    }
+    var r = rng(s, 'kinvisit');
+    var add = F.KIN.net[0] + Math.floor(r.next() * (F.KIN.net[1] - F.KIN.net[0] + 1));
+    s.money = (s.money || 0) - F.KIN.cost;
+    ST.model.addAttr(s, 'net', add);
+    if (f.married) f.love = Math.min(100, Math.round((f.love || 0) + F.KIN.love));
+    actUse(f, s, 'kin');
+    return { ok: true, net: add, love: f.love, cost: F.KIN.cost };
+  };
+  /* 本月是否还能走动（UI 用） */
+  F.kinLeft = function (s) {
+    var f = F.init(s);
+    return actLeft(f, s, 'kin');
   };
 
   F.canMarry = function (s) {
@@ -299,6 +329,23 @@
     if (f.love >= 40) return 0.96;
     return 0.88;                 // 家庭不睦
   };
+
+  /* 配偶条件的持续助力（2026-11-14 用户需求）：择偶时标的人脉/口碑/健康，
+   * 结婚后持续计入晋升考量。旧档配偶没有 health 字段，按 0 记。
+   * mult = 1 + (net+rep+health)/150，夹在 [0.95, 1.10]——好对象是顺风的帆，
+   * 但家庭不是升官器，封顶不超过一成。与 promoPenalty（感情不睦）各算各的。 */
+  F.homeBonus = function (s) {
+    var f = F.init(s);
+    if (!f.married || !f.spouse) {
+      return { net: 0, rep: 0, health: 0, sum: 0, mult: 1, married: false };
+    }
+    var c = f.spouse;
+    var net = c.net || 0, rep = c.rep || 0, health = c.health || 0;
+    var sum = net + rep + health;
+    var mult = Math.max(0.95, Math.min(1.10, 1 + sum / 150));
+    return { net: net, rep: rep, health: health, sum: sum, mult: +mult.toFixed(3), married: true };
+  };
+  F.promoBonus = function (s) { return F.homeBonus(s).mult; };
 
   F.summary = function (s) {
     var f = F.init(s);
