@@ -742,6 +742,22 @@
       vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster);
     }
 
+    /* 选项先按模板原序实例化，再做确定性洗牌（见下） */
+    var rawOpts = ((vv && vv.opts) || tpl.opts || []).map(function (o) {
+      return {
+        tier: o.tier,
+        text: I.render(I.bandFix(o.text, band), vals),
+        mods: o.mods || {},
+        d: I.optDelta(s, o.tier, size, o.mods, tpl)
+      };
+    });
+    /* 选项位置随机（用户 2026-11-14）：不要总按 优→良→合→差 从上到下排，
+     * 不然位置本身就是答案。用独立子流 'optorder:'+uid 做确定性 Fisher–Yates：
+     * 同局同一事件顺序稳定（读档/重绘不变）、不同事件/不同局各洗各的；
+     * 不动 'fill:'+uid 主流（slotVals 复放仍一致）；auto 与跑批决策都是
+     * 先按 tier 排序再选，不受显示顺序影响。 */
+    if (rawOpts.length > 1) ST.svc.rng.at(s.seed, 'optorder:' + uid).shuffle(rawOpts);
+
     var inst = {
       uid: uid,
       tplId: tpl.id,
@@ -767,14 +783,7 @@
       body: I.render(I.bandFix(vv ? vv.body : tpl.body, band), vals),
       tags: [tpl.cluster],
       values: vals,
-      opts: ((vv && vv.opts) || tpl.opts || []).map(function (o) {
-        return {
-          tier: o.tier,
-          text: I.render(I.bandFix(o.text, band), vals),
-          mods: o.mods || {},
-          d: I.optDelta(s, o.tier, size, o.mods, tpl)
-        };
-      })
+      opts: rawOpts
     };
     inst.bodyFull = inst.title + '｜' + inst.body;
     return inst;
