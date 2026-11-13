@@ -58,8 +58,10 @@
         circle: 0.00     /* 核心圈：非领导职务不入 */
       },
 
-      /* 六项属性 */
-      attrs: { pol: 0, rep: 60, sub: 60, net: 30, risk: 12, health: 90 },
+      /* 六项属性。初始口径（用户数值校准）：健康 90 / 僚属 60 / 人脉 20——
+       * 科员起步没什么门路（netVerdict 20 与 30 同档，但过会概率更低），
+       * 门路要靠经营攒出来。 */
+      attrs: { pol: 0, rep: 60, sub: 60, net: 20, risk: 12, health: 90 },
 
       /* 9 格政府面板：由 engine.initPanels 按层级填初值 */
       panels: {},
