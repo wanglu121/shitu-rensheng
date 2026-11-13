@@ -135,6 +135,7 @@
       }
       s.panels[p.key] = clampTo(p, v);
     });
+    s.panelsBand = band;   /* 面板当前按哪个层级取的（对账用，见 normalizePanels） */
   }
 
   /* 换层级/换辖区后重算面板初值（3.4.3：初值＝本级基准）。
@@ -146,6 +147,38 @@
     initPanels(s);
     if (ST.svc.panel && ST.svc.panel.snapshot) ST.svc.panel.snapshot(s);
     return s.panels;
+  };
+
+  /* 辖区面板与层级对账（用户 2026-11-14：县里挂着市级面板，GDP 8808 亿）。
+   * 旧版「重摇入职岗」只换 s.post 不重取面板，市直摇到县直后面板仍是市级
+   * 量级（GDP 数千亿、人口数百万）。读档时在这里对账：
+   *   · 人口是判别锚——面板派生里人口相对开局最多 ±8%，越出本级区间
+   *     1.3 倍（或低于 0.4 倍）即可断定整套面板是别的层级量级 → 整体重取；
+   *   · GDP 只拦极端越界（>本级上界 12 倍），避免误伤「办得实、三十年翻几倍」
+   *     的正常成长档（设计口径：全程优秀约 2.5~9 倍）。
+   * 重取走 reinitPanels(force)，九格连同财政/债务按本级一致性口径一起重取。 */
+  E.normalizePanels = function (s) {
+    if (!s || !s.panels || !s.post) return s.panels;
+    var P = cfg().panel;
+    if (!P || !P.panels) return s.panels;
+    var band = s.post.band || 'county';
+    function rangeOf(key) {
+      for (var i = 0; i < P.panels.length; i++) {
+        if (P.panels[i].key === key) {
+          var r = P.panels[i].initByLevel && P.panels[i].initByLevel[band];
+          return (r && r.length === 2) ? r : null;
+        }
+      }
+      return null;
+    }
+    function outOf(v, r, hiK, loK) {
+      if (typeof v !== 'number' || !isFinite(v)) return false;
+      return (v > r[1] * hiK) || (v < r[0] * loK);
+    }
+    var popR = rangeOf('pop'), gdpR = rangeOf('gdp');
+    var stale = (popR && outOf(s.panels.pop, popR, 1.3, 0.4)) ||
+                (gdpR && outOf(s.panels.gdp, gdpR, 12, 0.2));
+    return stale ? E.reinitPanels(s, true) : s.panels;
   };
 
   /* ---------------- 时间标签（真实年月，用户 2026-11-11）----------------

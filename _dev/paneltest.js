@@ -33,6 +33,7 @@ load('L2-services/apply.js');
 load('L2-services/panel.js');
 load('L2-services/offers.js');
 load('L2-services/postpath.js');
+load('L2-services/entry.js');
 load('L5-content/lines/index.js');
 load('L5-content/lines/gov.js');
 load('L5-content/lines/gov-inner.js');
@@ -128,6 +129,55 @@ for (var i = 1; i < BANDS.length; i++) {
   var g1 = s.panels.gdp;
   notes.push('换层级：' + band0 + ' GDP ' + Math.round(g0) + ' → ' + s.post.band + ' GDP ' + Math.round(g1));
   if (band0 === 'city' || g1 < 2000) errs.push('换到市级后面板未按市级重算（GDP=' + Math.round(g1) + '）');
+})();
+
+/* ⑦ 重摇/入职分配换层级 → 面板必须跟着新层级重取（用户 2026-11-14：
+ * 旧版重摇只换 s.post，市直摇成县直后面板仍是市级量级——「县 GDP 8808 亿」根因） */
+(function () {
+  var EN = ST.svc.entry;
+  if (!EN || !EN.roll) { notes.push('（entry 未加载，跳过 ⑦）'); return; }
+  for (var i = 0; i < 60; i++) {
+    var s = E.newRun(770000 + i * 131);
+    var band = s.post.band;
+    var r = P.panels.find(function (p) { return p.key === 'gdp'; }).initByLevel[band];
+    var g = s.panels.gdp, pp = s.panels.pop;
+    if (g < r[0] - 1e-6 || g > r[1] + 1e-6) {
+      errs.push('⑦ roll 后 GDP=' + g + ' 越出 ' + band + ' 区间 [' + r[0] + ',' + r[1] + ']');
+      break;
+    }
+    var rp = P.panels.find(function (p) { return p.key === 'pop'; }).initByLevel[band];
+    if (pp < rp[0] - 1e-6 || pp > rp[1] + 1e-6) {
+      errs.push('⑦ roll 后 人口=' + pp + ' 越出 ' + band + ' 区间 [' + rp[0] + ',' + rp[1] + ']');
+      break;
+    }
+  }
+})();
+
+/* ⑧ 错位老档修复：normalizePanels 应把「县岗挂市级面板」的老档按本级重取 */
+(function () {
+  if (!E.normalizePanels) { errs.push('缺少 engine.normalizePanels'); return; }
+  var s = E.newRun(424242);
+  s.post.band = 'city';
+  E.reinitPanels(s, true);            /* 先拿到一套市级面板 */
+  var cityGdp = s.panels.gdp, cityPop = s.panels.pop;
+  s.post.band = 'county';             /* 模拟旧版 bug：层级改了、面板没重取 */
+  if (s.panels.gdp !== cityGdp) errs.push('⑧ 前置：面板竟被别处改动');
+  E.normalizePanels(s);               /* 对账 → 应整体按县级重取 */
+  var rg = P.panels.find(function (p) { return p.key === 'gdp'; }).initByLevel.county;
+  var rp2 = P.panels.find(function (p) { return p.key === 'pop'; }).initByLevel.county;
+  if (s.panels.gdp < rg[0] - 1e-6 || s.panels.gdp > rg[1] + 1e-6) {
+    errs.push('⑧ 修复后 GDP=' + s.panels.gdp + ' 仍越出县级区间 [' + rg[0] + ',' + rg[1] + ']');
+  }
+  if (s.panels.pop < rp2[0] - 1e-6 || s.panels.pop > rp2[1] + 1e-6) {
+    errs.push('⑧ 修复后 人口=' + s.panels.pop + ' 仍越出县级区间 [' + rp2[0] + ',' + rp2[1] + ']');
+  }
+  /* 正常成长档不得误伤：县级 GDP 涨到上界 9 倍（设计口径「三十年 2.5~9 倍」）应保留 */
+  var s2 = E.newRun(909090);
+  s2.post.band = 'county';
+  E.reinitPanels(s2, true);
+  s2.panels.gdp = rg[1] * 9;
+  E.normalizePanels(s2);
+  if (s2.panels.gdp !== rg[1] * 9) errs.push('⑧ 误伤正常成长档：GDP ' + rg[1] * 9 + ' 被改写为 ' + s2.panels.gdp);
 })();
 
 console.log('=== 面板初值（3.4.3，用户 m05026 口径）===');

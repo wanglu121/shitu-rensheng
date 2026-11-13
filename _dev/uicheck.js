@@ -72,12 +72,20 @@ var PROBE = '(function(){' +
   ' padBottom:parseFloat(cs.paddingBottom),fab:disp(fab),tabbar:disp(tb),' +
   ' overflowX:document.documentElement.scrollWidth-window.innerWidth,' +
   ' lastBottom:Math.round(lastBottom),fabTop:fabR?Math.round(fabR.top):null,' +
+  ' blocks:[].map.call(app.querySelectorAll("[data-blk]"),function(el){return el.getAttribute("data-blk");}),' +
   ' txt:(app.innerText||"").replace(/\\s+/g,"").slice(0,80)};})()';
 
-function assert(view, m) {
+function assert(view, m, tab) {
   var bad = [];
   var mob = view.mobile;
   if (m.err) return ['断言探针失败: ' + m.err];
+  if (tab === 'home') {
+    /* 家庭助力不单开面板（用户 2026-11-14）：个人页四块固定，fambonus 必须缺席 */
+    if (m.blocks && m.blocks.indexOf('fambonus') >= 0) bad.push('个人页仍存在 fambonus 面板');
+    ['hero', 'promo', 'archive', 'status'].forEach(function (b) {
+      if (!m.blocks || m.blocks.indexOf(b) < 0) bad.push('个人页缺少 ' + b + ' 块');
+    });
+  }
   if (mob) {
     if (m.appDisplay !== 'flex' && m.appDisplay !== 'block') bad.push('移动 #app display=' + m.appDisplay);
     if (!(m.padBottom >= 130)) bad.push('移动底部留白 ' + m.padBottom + ' < 130（FAB 让位）');
@@ -144,7 +152,7 @@ srv.listen(PORT, '127.0.0.1', function () {
       await sleep(350);
       var r = await c.send('Runtime.evaluate', { expression: PROBE, returnByValue: true });
       var m = r.result && r.result.value;
-      var bad = assert(cs.view, m || {});
+      var bad = assert(cs.view, m || {}, (cs.qs.match(/tab=([a-z]+)/) || [])[1]);
       if (bad.length) { fails++; console.log('  FAIL ' + name + '\n    ' + bad.join('\n    ')); }
       else console.log('  PASS ' + name);
     }

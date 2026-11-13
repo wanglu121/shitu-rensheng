@@ -376,6 +376,9 @@
       extra.style.cssText = 'font-size:12px;line-height:1.8;margin-top:10px;color:var(--ink-3);';
       extra.textContent = '当前评估分 S=' + (ca.S || 0).toFixed(2) + '　岗位匹配 pv=' + (ca.pv || 0).toFixed(2) +
         '　本次晋升机会 ' + Math.round((ca.p || 0) * 100) + '%　（同岗多人竞争，S 越高越占优）' +
+        (ca.famBoost && Math.round(ca.famBoost * 1000) !== 1000
+          ? '\n家庭助力 ×' + (Math.round(ca.famBoost * 1000) / 1000) + '：对象的条件婚后乘在晋升概率上（人脉/口碑已折半入账）。'
+          : '') +
         (ca.fame ? '\n本年「风评清廉」在册：组织评价好，评估与过会都略有加分。' : '');
       sh.body.appendChild(extra);
     }
@@ -2052,6 +2055,7 @@
       var s2 = ST.rt.save.loadSlot(idx);
       if (!s2) { alertSheet('读档失败', '该存档格读取失败，可能已损坏。'); return; }
       S = s2;
+      if (ST.rt.engine.normalizePanels) ST.rt.engine.normalizePanels(S);   /* 老档面板对账 */
       sh.close();
       render();
     });
@@ -2587,57 +2591,6 @@
     note.style.cssText = 'font-size:11.5px;line-height:1.75;margin-top:8px;color:var(--ink-3);';
     note.textContent = '僚属决定交办的事办不办得成；人脉抬升过会概率，也让人更容易被牵扯——两笔账要一起算。';
     card.appendChild(note);
-    return card;
-  }
-
-  /* ---------------- 个人页：家庭助力 ----------------
-   * 用户 2026-11-14：择偶时标的条件（人脉、健康等）要进个人信息面板，
-   * 且实打实影响晋升——这里展示持续助力与它乘在晋升概率上的系数。 */
-  function familyBonusCard() {
-    var F = ST.svc.family;
-    var f = F ? F.init(S) : null;
-    var hb = F ? F.homeBonus(S) : { net: 0, rep: 0, health: 0, mult: 1, married: false };
-    var sub = hb.married
-      ? '人脉 +' + hb.net + ' · 口碑 +' + hb.rep + ' · 健康 +' + hb.health
-      : (f && f.courting ? '接触中 · 婚后计入' : '未婚');
-    var card = foldCard('家庭助力', sub);
-    card.open = true;
-
-    function brow(k, v, txt) {
-      var r = h('div', 'vd');
-      r.appendChild(h('span', 'vd-k', k));
-      r.appendChild(h('b', 'vd-v ' + (v > 0 ? 'c-green' : (v < 0 ? 'c-red' : 'c-gold')),
-        (v > 0 ? '+' : '') + v));
-      r.appendChild(h('span', 'vd-t', txt));
-      return r;
-    }
-    var box = h('div', 'vd-box');
-    if (hb.married) {
-      box.appendChild(brow('人脉', hb.net, '对象的门路，结婚时已折半入账'));
-      box.appendChild(brow('口碑', hb.rep, '对象的家风，给你名声添的分'));
-      box.appendChild(brow('健康', hb.health, '对象会不会照顾人，日子过得顺不顺'));
-      card.appendChild(box);
-      var mx = h('div', 'muted');
-      mx.style.cssText = 'font-size:12px;line-height:1.8;margin-top:6px;';
-      mx.textContent = '晋升考量 ×' + hb.mult + '：乘在晋升概率上' +
-        (hb.mult > 1 ? '，是好对象的顺风。' : hb.mult < 1 ? '，条件拖了后腿。' : '，不好不坏。');
-      card.appendChild(mx);
-    } else if (f && f.courting) {
-      var cc = f.courting;
-      box.appendChild(brow('人脉', cc.net || 0, '接触对象的条件'));
-      box.appendChild(brow('口碑', cc.rep || 0, '接触对象的条件'));
-      box.appendChild(brow('健康', cc.health || 0, '接触对象的条件'));
-      card.appendChild(box);
-      var ct = h('div', 'muted');
-      ct.style.cssText = 'font-size:11.5px;line-height:1.7;margin-top:6px;color:var(--ink-3);';
-      ct.textContent = '还在接触期：这些条件要结了婚才计入晋升考量。';
-      card.appendChild(ct);
-    } else {
-      var em = h('div', 'muted');
-      em.style.cssText = 'font-size:12px;line-height:1.8;padding:6px 0 2px;color:var(--ink-3);';
-      em.textContent = '尚未成家。成婚后，对象的人脉、口碑、健康会持续计入晋升考量（家庭不睦另算折减）。';
-      card.appendChild(em);
-    }
     return card;
   }
 
@@ -3382,6 +3335,17 @@
         card.appendChild(famMember(c.name, '子女', Math.round(c.love != null ? c.love : f.love)));
       });
       card.appendChild(loveBarBtn(Math.round(f.love), function () { openFamily(); }));
+      /* 家庭助力不单开面板（用户 2026-11-14）：家业页家庭卡留一行乘数提示，
+       * 实际作用点在晋升弹窗的「本次晋升机会」与折半入账后的属性面板。 */
+      if (F.promoBonus) {
+        var fb = F.promoBonus(S);
+        var fbR = Math.round(fb * 1000) / 1000;
+        if (fbR && fbR !== 1) {
+          var fl = muted('家庭助力：晋升考量 ×' + fbR + '（对象的人脉/口碑/健康婚后计入晋升概率）。');
+          fl.style.cssText = 'font-size:11.5px;line-height:1.7;margin-top:6px;color:var(--ink-3);';
+          card.appendChild(fl);
+        }
+      }
     } else if (f.courting) {
       card.appendChild(muted('与 ' + f.courting.name + ' 接触中。'));
       card.appendChild(loveBarBtn(Math.round(f.love), function () { openFamily(); }));
@@ -4199,12 +4163,13 @@
       return node;
     }
 
-    /* 个人页：我是谁 · 任期 · 档案(履历/任命) · 自身状态 · 家庭助力 */
+    /* 个人页：我是谁 · 任期 · 档案(履历/任命) · 自身状态。
+     * 家庭助力不再单开面板（用户 2026-11-14）：数值已折进属性面板，
+     * 乘数在晋升弹窗的「本次晋升机会」里体现，家业页家庭卡留一行提示。 */
     put(hero(), 'hero', 'home', colL);
     put(promoBar(), 'promo', 'home', colL);
     put(archiveCard(), 'archive', 'home', colL);
     put(statusCard(), 'status', 'home', colL);
-    put(familyBonusCard(), 'fambonus', 'home', colL);
 
     /* 事件页：本月要办的事（后果不再在底部刷日志，完整日志收进设置菜单） */
     put(eventCard(), 'events', 'events', colC);
@@ -4602,6 +4567,9 @@
         ST.rt.save.write(S);
         fresh = true;
       }
+      /* 老档对账：层级与辖区面板量级不符（旧版重摇不重取面板）→ 按本级重取，
+       * 修掉「县 GDP 8808 亿」这类错位数（用户 2026-11-14）。 */
+      if (ST.rt.engine.normalizePanels) ST.rt.engine.normalizePanels(S);
       render();
       /* ?tab=events|estate|more 验收/截图用：直接落到某一页 */
       var tq = qs.get('tab');

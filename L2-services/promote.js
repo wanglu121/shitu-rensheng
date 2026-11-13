@@ -348,7 +348,8 @@
     var allOk = items.every(function (x) { return x.ok; });
     return {
       ok: allOk, items: items, p: info.p, S: info.S, pv: info.pv,
-      comp: info.comp, to: info.to, fame: !!info.fame
+      comp: info.comp, to: info.to, fame: !!info.fame,
+      famBoost: info.famBoost
     };
   };
 

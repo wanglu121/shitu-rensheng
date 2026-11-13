@@ -290,6 +290,14 @@
       ST.svc.salary.init(s, ST.svc.rng.stream(s, 'pay'));
     }
 
+    /* 层级一变，辖区面板必须按新本级重取（用户 2026-11-14：市直重摇成县直后，
+     * 面板还停在市级量级——「县 GDP 8808 亿、人口 626 万」就是这么来的）。
+     * 首滚时面板为空，这里先行按本层级初始化；newRun 里随后的 initPanels
+     * 对已有值不覆盖，两不相犯。重摇跨层级同理在此纠正。 */
+    if (ST.rt && ST.rt.engine && ST.rt.engine.reinitPanels) {
+      ST.rt.engine.reinitPanels(s, true);
+    }
+
     /* 同步引导语：确保分配时文本与 s.post.deptName 绝对一致 (m01792) */
     s.narration = '· 你叫 ' + s.name + '，从今天起在 ' + s.post.deptName + ' 当差。';
     return s.post;
