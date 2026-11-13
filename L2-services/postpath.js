@@ -768,7 +768,18 @@
       else if (ghr < 0.80) { title = '政务委员'; kind = 'chief'; }
       else if (bound.length) {
         var br = bound[Math.floor(rng.next() * bound.length)];
-        title = br.title; kind = 'chief'; bindDept = br.dept; bindReq = br;
+        /* 任职资格前置落到玩法层（GRADE_SPEC.REQUIRES.gate）：
+         * 绑定本职（公安部部长／政务院秘书长）只有在玩家**已持有前置职务**
+         * 时才能成为候选。未持有 → 先给前置职务「政务委员」本身，之后才有
+         * 机会兼任本职。依据 T21 i19「第一顶已有完整任命，仅追加第二顶」。
+         * 党内身份前置（常委/政议局委员）gate=false，随任命同时授予，不设门槛。 */
+        var heldReq = String((s.post && s.post.title) || '');
+        var holdsReq = !!(br.post && heldReq.indexOf(br.post) >= 0);
+        if (br.gate && !holdsReq) {
+          title = br.post; kind = 'chief'; bindDept = null;
+        } else {
+          title = br.title; kind = 'chief'; bindDept = br.dept; bindReq = br;
+        }
       } else { title = '政务院秘书长'; kind = 'chief'; }
     }
     var isGovHigh = (band === 'national' && (title === '政务委员' || title === '政务院秘书长'));
@@ -1054,8 +1065,14 @@
      * 政府职称（县长/局长/副县长…），照表重算会把「院长」改成「副县长」、
      * 把「县委书记」改成「县长」。凡当前职名已是系统称谓的，一律保留，只重算机构深度。 */
     var sys = (CFG().sysOf ? CFG().sysOf(s.post) : 'gov');
+    var C = CFG();
     var sysTitle = /书记|院长|检察长|监察长|部长|主任|主席|委员|庭长|秘书长|常委|副书记|副主席|副委员长/.test(String(s.post.title || ''));
-    var keep = (sys !== 'gov' && sys !== 'police') && sysTitle;
+    /* 绑定体系自定义职务名（政务委员／政务院秘书长／公安部部长…）不在职级表里，
+     * 必须保留：否则玩家落定或读档后「政务委员」被重算成政府阶梯名，
+     * 玩法层的任职资格前置（是否已持有前置职务）就读不到了。 */
+    var boundTitle = (C.isBoundTitle ? C.isBoundTitle(s.post.title) : false) ||
+      (C.appointmentParts ? C.appointmentParts(s.post).length > 1 : false);
+    var keep = ((sys !== 'gov' && sys !== 'police') && sysTitle) || boundTitle;
     if (!keep) {
       s.post.kind = PP.kindAt(band, s.lv || 0);
       s.post.title = PP.titleAt(band, s.lv || 0);

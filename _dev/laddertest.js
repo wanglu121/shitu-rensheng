@@ -39,12 +39,12 @@ var R=[
  ['部长（总理提名+民代会决定）','P2+P2d',{kind:'chief',title:'部长',lv:9,band:'national',sys:'gov',deptName:'财政部',display:'部长'}],
  ['副总理（民代会决定）','P2+P2d',{kind:'deputy',title:'副总理',lv:10,band:'national',sys:'gov',deptName:'政务院',display:'副总理'}],
  ['总理（元首提名+民代会决定）','P2+P2d',{kind:'chief',title:'总理',lv:11,band:'national',sys:'gov',deptName:'政务院',display:'总理'}],
- ['政议局副主席（委员会选举）','P1+P2+P2d',{kind:'exec',title:'政议局副主席',lv:11,band:'national',sys:'committee',deptName:'政议局',display:'政议局副主席'}],
+ ['政议局副主席（委员会选举）','P1+P2',{kind:'exec',title:'政议局副主席',lv:11,band:'national',sys:'committee',deptName:'政议局',display:'政议局副主席'}],
  ['副检察长（县级，检察长提请常代会）','B2',{kind:'deputy',title:'副检察长',lv:3,band:'county',sys:'procuratorate',deptName:'人民检察院',display:'副检察长'}],
  ['副检察长（省级）','B2',{kind:'deputy',title:'副检察长',lv:7,band:'province',sys:'procuratorate',deptName:'人民检察院',display:'副检察长'}],
  ['副检察长（最高检）','B2',{kind:'deputy',title:'副检察长',lv:9,band:'national',sys:'procuratorate',deptName:'人民检察院',display:'副检察长'}],
  ['法院副院长（院长提请）','B2',{kind:'deputy',title:'副院长',lv:4,band:'county',sys:'court',deptName:'人民法院',display:'副院长'}],
- ['政议局主席（委员会+国家两段）','P1+P2+P2d',{kind:'chief',title:'政议局主席',lv:11,band:'national',sys:'committee',deptName:'政议局',display:'政议局主席'}]
+ ['政议局主席（委员会+国家两段）','P1+P2',{kind:'chief',title:'政议局主席',lv:11,band:'national',sys:'committee',deptName:'政议局',display:'政议局主席'}]
 ];
 R.forEach(function(r){ var got=seq(r[2]); chk('链路 '+r[0]+' → '+r[1], got===r[1], '实得 '+got); });
 
@@ -153,7 +153,7 @@ R.forEach(function(r){ var got=seq(r[2]); chk('链路 '+r[0]+' → '+r[1], got==
   chk('公安副局长：分管是治安/刑侦/交通/法制', /治安管理|刑事侦查|交通管理|法制监督/.test(duty), duty);
   chk('公安副局长：不得出现商务流通', !/商务|流通|文化|教育/.test(duty), duty);
   var chiefP={kind:'chief',title:'局长',lv:4,band:'city',sys:'police',deptName:'公安局',display:'局长'};
-  chk('公安局长：市委提名 + 常代会决定任命 + 政府分工', seq(chiefP)==='A1+B2+C', seq(chiefP));
+  chk('公安局长：上级党委提名 + 人大选举政府副职 + 常委会决定任命局长 + 政府分工', seq(chiefP)==='A1+B1+B2+C', seq(chiefP));
   var pkC=AP.appointPack(s,chiefP,'promote');
   var b2c=pkC.files.filter(function(f){return f.type==='B2';})[0];
   chk('公安局长：常代会文书含机关全称', /市公安局局长/.test(b2c.body), b2c.body);

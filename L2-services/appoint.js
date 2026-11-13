@@ -252,10 +252,14 @@
     if (sys === 'peoplecongress') {
       return (national ? '全国' : self) + '民大常委会主任会议';
     }
-    var chief = national ? '总理'
-      : band === 'province' ? '省长'
-        : band === 'city' ? '市长'
-          : band === 'county' ? '县长' : '镇长';
+    /* 中央层提请人是「政务院总理」，不是现实专名「中央人民政府总理」
+     * （架空命名红线：现实机构全称不得写入游戏文本）。 */
+    if (national) {
+      var Pn = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+      return ((Pn && Pn.GOV_NAME && Pn.GOV_NAME.national) || '政务院') + '总理';
+    }
+    var chief = band === 'province' ? '省长'
+      : band === 'city' ? '市长' : band === 'county' ? '县长' : '镇长';
     return self + '人民政府' + chief;
   }
 
@@ -359,9 +363,13 @@
      * 只补辖区名 → 「随云县副县长兼公安局局长」。 */
     if (/兼/.test(t)) return (AP.place(st, false, band) || '') + t;
     if (sysOf(c) === 'police') {
-      var m = /^(公安)(厅|局)?/.exec(t);
+      /* 「公安部部长」这类职务名自带机关全称，别拼成「公安部公安部部长」。 */
+      var m = /^(公安(?:部|厅|局)?)/.exec(t);
       if (m && m[0] && d.indexOf(m[0]) === d.length - m[0].length) t = t.slice(m[0].length);
     }
+    /* 职务名本身已含机关全称（「政务院秘书长」「公安部部长」）时不再拼一次，
+     * 否则成「政务院政务院秘书长」。 */
+    if (t.indexOf(d) === 0) return t;
     return d + t;
   }
 
@@ -648,7 +656,17 @@
      *    宪法第 80 条：元首令只**任免**国务院组成人员，选举类不由元首令任免。 */
     var PoB = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
     var reqB = (PoB && PoB.concurrentOf) ? PoB.concurrentOf(c) : null;
-    var bindTail = reqB ? '（由' + reqB.post + '兼任本职）' : '';
+    /* 多重任命分解读单一真源 P.appointmentParts：凡含多顶由不同系统任命的职务，
+     * 每顶各发一份文书；不在同一句里写「兼任××」。
+     * 拆分数据源只有 GRADE_SPEC.REQUIRES 与职务名里的「兼」，覆盖全部岗位，
+     * 不针对某个具体职位做特判。 */
+    var partsB = (PoB && PoB.appointmentParts) ? PoB.appointmentParts({
+      band: band, kind: c.kind, sys: sysOf(c), title: post,
+      deptName: (c && c.deptName) || (c.org && c.org.top) || ''
+    }) : [{ role: 'own', post: post }];
+    var prePartB = null, ownPartB = null;
+    partsB.forEach(function (p) { if (p.role === 'pre') prePartB = p; else ownPartB = p; });
+    var isDualLocal = !!prePartB && !!prePartB.elect && band !== 'national';
     var sysNat = sysOf(c);
     var isElective = /court|procuratorate|supervisory|peoplecongress|committee|party/.test(sysNat);
     var natPostName = /court|procuratorate|supervisory/.test(sysNat)
@@ -716,7 +734,12 @@
         }
         /* 公安局长兼政府副职：legalTitle 对「局长」只返回职级名，旧写法会拼成
          * 「提名××为河东县人选」，漏掉机关全称。补成「河东县公安局局长」。 */
-        var a1Target = /兼/.test(String(post)) ? (self + post)
+        /* 副县长兼公安局长：A₁ 只提名「副县长」这一选举职务的候选人，
+         * 局长职务由行政首长提请人大常委会决定任命（B₂），不得混进 A₁。 */
+        var depTitle = (prePartB && prePartB.elect) ? [prePartB.post]
+          : /副(?:县长|市长|省长|镇长)/.exec(String(post));
+        var a1Target = depTitle ? (self + depTitle[0])
+          : /兼/.test(String(post)) ? (self + post)
           : (syA1 === 'police' && /局长$/.test(String(post))) ? (dept + post) : (self + legal);
         return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：提名' +
           name + '同志为' + a1Target + '人选。原任职务按有关规定办理。';
@@ -744,7 +767,7 @@
               cmtNameAt(band, self) + '全体会议通过：' + name + '同志任' + ptA1p + rankTail + '。';
           }
           return '经' + date + cmtNameAt(band, self) + '常委会会议研究决定：' + name + '同志任' +
-            ptA1p + rankTail + bindTail + '。原任职务按有关规定办理。';
+            ptA1p + rankTail + '。原任职务按有关规定办理。';
         }
         if (national) return '经' + date + '中央委员会（政议局主持日常工作）会议研究决定：任' + name +
           '同志为' + dept + legal + rankTail + '。原任职务按有关规定免去。';
@@ -761,6 +784,14 @@
         var dB1 = String((c && c.deptName) || '');
         var isCmtPass = sysOf(c) === 'peoplecongress' &&
           dB1.indexOf('常委会') < 0 && /委员会$/.test(dB1);
+        /* 地方组织法第 8 条：政府副职（副县长/副市长/副省长）由**本级人大选举**。
+         * 「副县长兼公安局局长」里只有副县长这一顶走选举，局长另走 B₂ 决定任命。 */
+        if (isDualLocal) {
+          var elected = prePartB && prePartB.elect ? (self + prePartB.post) : (self + '政府副职');
+          return '（根据' + pkPlace(self, national) + '第' + jie + '届民众代表大会主席团提名，' +
+            pkPlace(self, national) + '第' + jie + '届民众代表大会第' + ci +
+            '次会议' + date + '通过）选举：' + name + '为' + elected + '。';
+        }
         return '（根据' + pkPlace(self, national) + '第' + jie + '届民众代表大会主席团提名，' +
           pkPlace(self, national) + '第' + jie + '届民众代表大会第' + ci +
           '次会议' + date + '通过）' + (isCmtPass ? '通过：' : '选举：') + name + '为' +
@@ -782,10 +813,19 @@
          *    本级民大常委会办事工作机构负责人；
          *  ·「批准任免」专用于下一级检察院检察长（本作走 D 类单独文件）。 */
         var b2Verb = (isLegal || syB2 === 'peoplecongress') ? '任免' : '决定任命';
+        /* 多重任命岗位：B₂ 只决定任命「本职」这一顶，前置职务已在 B₁／P₂ 产生。
+         * 用只含本职的临时候选拼机关全称（「随云县公安局局长」），避免把两顶
+         * 职务揉进一份人大常委会决定任命文件。 */
+        var cOwn = c;
+        if (isDualLocal && ownPartB) {
+          cOwn = { kind: c.kind, lv: c.lv, title: ownPartB.post, display: ownPartB.post,
+            band: c.band, deptName: c.deptName, sys: c.sys, org: c.org };
+        }
+        var b2Target = isLegal
+          ? legalPostName(pkPlace(self, national), c, national)
+          : postName(candState(s, cOwn), cOwn, band);
         return '（根据' + pet + '提请，' + pl + '民大常委会第' + jie + '届第' + ci +
-          '次会议' + date + '通过）' + b2Verb + '：' + name + '为' +
-          (isLegal ? legalPostName(pkPlace(self, national), c, national)
-            : postName(candState(s, c), c, band)) + '。';
+          '次会议' + date + '通过）' + b2Verb + '：' + name + '为' + b2Target + '。';
       }
 
       case 'C':
@@ -811,7 +851,9 @@
         var byNpc = !nonLead && c.kind === 'chief' && !isGov &&
           /^(gov|police)$/.test(sysOf(c));
         var leadC = byNpc
-          ? '依据' + self + '民大常委会的决定，现就任职事项通知如下：'
+          ? (isDualLocal
+              ? '依据' + self + '民众代表大会选举结果及' + self + '民大常委会的决定，现就任职事项通知如下：'
+              : '依据' + self + '民大常委会的决定，现就任职事项通知如下：')
           : '经' + self + '人民政府研究决定：';
         return leadC + name + '同志任' + target + (nonLead ? '' : rankTail) + tail;
 
@@ -866,7 +908,7 @@
             '次会议选举，当选' + natPostName + '。';
         }
         return '根据' + nominator + '的提名，第' + jie + '届全国民众代表大会第' + ci +
-          '次会议决定任命' + name + '同志为' + natPostName + bindTail + '。';
+          '次会议决定任命' + name + '同志为' + (reqB ? reqB.post : natPostName) + '。';
 
       case 'P2d':
         /* 宪法第 80 条：元首令的任免对象只限国务院组成人员。选举类职务只由
@@ -876,7 +918,7 @@
             '同志为' + natPostName + '，选举结果由大会公告，国家元首签署元首令予以公布。';
         }
         return '第' + jie + '届全国民众代表大会第' + ci + '次会议根据' + nominator + '的提名，决定任命' +
-          name + '同志为' + natPostName + '，由国家元首签署元首令公布' + bindTail + '。';
+          name + '同志为' + (reqB ? reqB.post : natPostName) + '，由国家元首签署元首令公布。';
 
       default:
         return '经研究决定：任' + name + '同志为' + post + '。';
@@ -909,23 +951,39 @@
     var partyDeptPost = (sys === 'party' || sys === 'committee') &&
       /部长|副部长|主任|副主任/.test(String(c.title || ''));
     if (lv >= 10 && !partyDeptPost) {
-      /* 正国家级（lv11）委员会中央主席兼国家元首：P₁ 委员会段＋P₂ 国家段，职务分记绝不合句（P0543①/P0544） */
-      if (lv >= 11 && (sys === 'committee' || sys === 'party')) {
-        return { seq: ['P1', 'P2', 'P2d'], note: '委员会中央主席兼国家元首：P₁ 委员会文件与国家文件各出一段、职务分记，元首令另行公布' };
-      }
-      /* 绑定兼任（GRADE_SPEC.REQUIRES）：公安部部长／政务院秘书长等本职，
-       * 任职资格前置为「必须同时是政务委员」。序列仍是 P₂→P₂d（政务院组成人员由
-       * 总理提名、全国民代会决定），但把 requires 透传给文书层，供正文写明双重身份；
-       * 不再把兼任事实吞在「lv≥10 一律国家级」这一句里。 */
       var PoG = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
       var reqNat = (PoG && PoG.concurrentOf) ? PoG.concurrentOf(c) : null;
+      /* 宪法第 62/80 条：全国人大**选举**的职务只发大会公告 P₂，不发元首令
+       * （元首令只任免国务院组成人员）。正国家级主席兼元首亦同：委员会段 P₁
+       * ＋国家段 P₂，职务分记，不另发 P₂d。 */
+      if (lv >= 11 && (sys === 'committee' || sys === 'party')) {
+        return { seq: ['P1', 'P2'], note: '委员会中央主席兼国家元首：P₁ 委员会段＋P₂ 国家段，职务分记；选举类不发元首令（宪法第80条）' };
+      }
+      var electiveNat = /court|procuratorate|supervisory|peoplecongress|committee|party/.test(sys);
+      /* —— 双重任命（不是「一句话写两个头衔」）——
+       * 现实链条（公安部 2012 任免公告、宪法 62/67 条）：
+       *   ① 前置职务「政务委员」：政务院总理提名 → 全国民代会决定任命 → 元首令公布（P₂＋P₂d）；
+       *   ② 本职「公安部部长／政务院秘书长」：提名为人选，提请**全国民大常委会**
+       *      履行法律程序决定任命（B₂；宪法第 67 条闭会期间由常委会决定部长/秘书长人选）；
+       *   ③ 党内组委会职务：经**委员会中央批准**（GB，见 boardPack）。
+       * 两顶职务各走各的程序、各发各的文，不在同一句里写「兼任」。
+       * 若玩家已持有前置职务 → 按 T21 i19「第一顶已有完整任命，仅追加第二顶」，只发 B₂。 */
+      if (reqNat) {
+        var heldNat = String((s.post && s.post.title) || '');
+        var alreadyNat = heldNat.indexOf(reqNat.post) >= 0;
+        return {
+          seq: alreadyNat ? ['B2'] : ['P2', 'P2d', 'B2'],
+          requires: reqNat,
+          note: '双重任命：' + reqNat.post + '（政务院提名→全国民代会决定→元首令公布）与' +
+            String(c.title || '') + '（提请全国民大常委会决定任命）分别行文；党内组委会职务经委员会中央批准' +
+            (alreadyNat ? '；第一顶已在任，仅追加第二顶（T21 i19）' : '')
+        };
+      }
       return {
-        seq: ['P2', 'P2d'], requires: reqNat,
-        note: reqNat
-          ? ('本职由' + reqNat.post + '兼任（任职资格前置）：' + String(c.title || '') +
-             ' 职位本身为正部级，晋升格位居副国级；' +
-             '序列仍为总理提名→全国民代会决定，正文须写明双重身份')
-          : '国家级职务由全国民代会选举/决定，元首令〔年〕第N号公布（两段分记）'
+        seq: electiveNat ? ['P2'] : ['P2', 'P2d'],
+        note: electiveNat
+          ? '选举类职务：全国民代会选举结果公告，不发元首令（宪法第 62/80 条）'
+          : '决定类职务：根据提名→全国民代会决定→元首令公布（宪法第 62/80 条）'
       };
     }
     /* 国家级委员会正职（主席/副主席/纪律委员会书记/政议局委员）：全国委员会全体会议选举产生（m17520③）。
@@ -1140,7 +1198,26 @@
     /* m 对齐 T21 第 15 行：公安局长由同级政府副职兼任，路径为
      * 上级委员会提名（A₁）→ 本级民大常委会决定任命（B₂）→ 政府明确分工（C）。
      * 公安部部长（national）不在此列，由国家级分支走 P₂。 */
-    if (kind === 'chief' && sys === 'police') return { seq: ['A1', 'B2', 'C'], note: '公安局长（兼同级政府副职）：上级委员会提名 → 民大常委会决定任命 → 政府明确分工（C）' };
+    if (kind === 'chief' && sys === 'police') {
+      /* 地方组织法第 8 条 / 第 44 条：政府副职由本级人大**选举**（B₁），
+       * 政府组成部门正职由行政首长提请本级人大常委会**决定任命**（B₂）。
+       * 「副县长兼公安局局长」是两顶职务、两条程序，不能只发 B₂ 一份。 */
+      var PoParts = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+      var partsS = (PoParts && PoParts.appointmentParts) ? PoParts.appointmentParts({
+        band: band, kind: kind, sys: sys, title: c.title,
+        deptName: c.deptName || (c.org && c.org.top) || ''
+      }) : [{ role: 'own', post: String(c.title || '') }];
+      /* 凡多重任命岗位（parts>1）且前置职务由本级人大选举，均拆出 B₁，
+       * 不只针对「副县长兼公安局长」这一个特例。 */
+      var dualPol = partsS.length > 1 && band !== 'national' &&
+        !!(partsS[0].elect || /副(?:县长|市长|省长|镇长)/.test(partsS[0].post));
+      return {
+        seq: dualPol ? ['A1', 'B1', 'B2', 'C'] : ['A1', 'B2', 'C'],
+        note: dualPol
+          ? '副县长兼公安局长：上级委员会提名 → 本级人大选举副县长（B₁）→ 人大常委会决定任命局长（B₂）→ 政府任职通知（C）'
+          : '公安局长：上级委员会提名 → 民大常委会决定任命 → 政府明确分工（C）'
+      };
+    }
     if (kind === 'exec') return { seq: ['A0', 'A1', 'B2', 'C'], note: '政府常务副职：建议 → 上级决定 → 民大常委会任命 → 政府明确常务' };
     if (kind === 'chief') return { seq: ['A1p', 'B2'], note: '政府组成部门正职：本级委员会提名 → 民大常委会表决任命' };
     /* 副职分支：先区分「政府领导班子副职」与「政府组成部门副职」——二者任免主体完全不同。
@@ -1350,7 +1427,21 @@
      * 现实文书就写「任××部组委会书记」，所以两顶帽子要同时出现（m23184）。 */
     var partyRole = seat === '主任' ? '书记' : (seat === '副主任' ? '副书记' : '委员');
     var seatText = seat;
-    var body = '经' + approver + '研究决定：\n' +
+    /* 现实口径（2026-11-13 核对公安部/央视/央广任免公告）：
+     * 「经中共中央批准，××同志任公安部党委书记」「中央组织部有关负责同志宣布
+     *   中央决定：××同志任公安部党委书记」，且「国务委员、国务院党组成员、
+     *   公安部部长、党委书记」是分列的几顶职务。所以党内这一份写「批准」，
+     *   不写「研究决定」；绑定兼任者还要并列写出上级机关的组委会成员身份。 */
+    var reqGB = (P.concurrentOf) ? P.concurrentOf(c) : null;
+    var hatLines = '';
+    if (reqGB && reqGB.hats && reqGB.hats.length) {
+      reqGB.hats.forEach(function (h) {
+        if (/组委会(?:成员|书记|副书记)$/.test(h) && h.indexOf(org + '组委会') === 0) return;
+        hatLines += '　　' + nm + '同志任' + h + '；\n';
+      });
+    }
+    var body = '经' + approver + (band === 'national' ? '批准' : '研究决定') + '：\n' +
+      hatLines +
       '　　' + nm + '同志任' + org + '组委会' + seatText + '；\n' +
       '　　' + org + '组委会由' + approver + '批准设立，由' + quota + '人以内组成，' + nm + '同志' +
       (seat === '主任' ? '主持组委会全面工作。' : '在组委会中按分工履行职责。') + '\n' +

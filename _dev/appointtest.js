@@ -33,7 +33,7 @@ var cases = [
   { lv: 5, c: cand('deputy', 5, 'procuratorate', '副检察长'), want: ['B2'],            name: '检察院副职' },
   { lv: 5, c: cand('chief', 5, 'procuratorate', '检察长'), want: ['A1','B1','D'],      name: '检察院正职（上级党委提名→民代会选举→上级批准，对齐 T21 第 11 行）' },
   { lv: 6, c: cand('chief', 6, 'committee', '组织部长'),   want: ['A1','A1p'],         name: '委员会部门正职（上级批准任常委 A₁→本级任部长 A₁′，对齐 T21 第 7 行）' },
-  { lv: 4, c: cand('chief', 4, 'police', '公安局局长'),    want: ['A1','B2','C'],      name: '公安局长（兼政府副职：上级党委提名→人大决定任命→政府分工，对齐 T21 第 15 行）' },
+  { lv: 4, c: cand('chief', 4, 'police', '公安局局长'),    want: ['A1','B1','B2','C'], name: '公安局长（两顶职务：上级党委提名→人大选举副县长→常委会决定任命局长→政府分工，T21 第 15 行）' },
   /* m24009：内设机构/下属单位不是部门领导班子——不论 kind 记成 chief 还是 deputy，
    * 一律本机关（或直接上级单位）自任 E₁，不进人大、不进党组。 */
   { lv: 3, c: cand('chief', 3, 'police', '支队长'),         want: ['E1'],               name: '支队长（支队＝科级建制，总队自任 E₁）' },
@@ -46,7 +46,7 @@ var cases = [
   { lv: 2, c: cand('deputy', 2, 'gov', '办公室副主任'),    want: ['E1'],               name: '部门内设副职 E₁ 文号' },
   { lv: 10, c: cand('chief', 10, 'gov', '政务委员', 'national'),        want: ['P2','P2d'],         name: '政务委员（＝国务委员，副国级：总理提名→全国民代会决定，m23038）' },
   { lv: 10, c: cand('chief', 10, 'gov', '总理'),           want: ['P2', 'P2d'],       name: '国家级 lv10（P₂ 双段：会议公告＋元首令）' },
-  { lv: 11, c: cand('chief', 11, 'party', '委员会主席', 'national'), want: ['P1','P2','P2d'], name: '主席兼国家元首（两段分记 P0543①）' },
+  { lv: 11, c: cand('chief', 11, 'party', '委员会主席', 'national'), want: ['P1','P2'], name: '主席兼国家元首（P₁ 委员会段＋P₂ 国家段；选举类不发元首令，宪法第80条）' },
   /* m17520③ 委员会系统专项 */
   { lv: 9, c: cand('chief', 9, 'committee', '委员会主席', 'national'), want: ['P1'], name: '国家级委员会主席 lv9（全国委员会全体会议选举）' },
   { lv: 9, c: cand('chief', 9, 'committee', '纪律委员会书记', 'national'), want: ['P1'], name: '纪律委员会书记 lv9（全国委员会全体会议选举）' },
@@ -100,7 +100,7 @@ console.log('  title=' + gp.title + ' | note=' + gp.note);
 var gtypes = gp.files.map(function (f) { return f.type; });
 console.log('  文件类型：' + gtypes.join(','));
 chk(gtypes.indexOf('A1') >= 0 && gtypes.indexOf('B2') >= 0 && gtypes.indexOf('C') >= 0, '公安局长应含 A₁/B₂/C');
-chk(gtypes.indexOf('B1') < 0, '公安局长不应走民代会选举 B₁');
+chk(gtypes.indexOf('B1') >= 0, '公安局长兼任的政府副职应由本级民代会选举 B₁（地方组织法第8条）');
 gp.files.forEach(function (f) {
   if (f.type === 'A1') chk(!/委员会常委|县委常委/.test(f.body), '公安局长 A₁ 不得写「常委」（身份规则：公安正职不兼常委），实得：' + f.body.slice(0, 40));
   if (f.red) { console.log('     !! 红线: ' + f.red); bad++; }
@@ -386,27 +386,38 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   var gExec = five({ band: 'national', kind: 'exec', sys: 'police', title: '常务副部长', deptName: '公安部' });
   chk(gExec && !gExec.requires, '常务副职不继承绑定（不推广整体）');
 
-  /* 候选生成：national 公安部长可生成，且机关/条线/绑定数据齐全 */
-  var seenPoliceNat = null;
-  for (var pn = 0; pn < 400 && !seenPoliceNat; pn++) {
+  /* 玩法层任职资格门槛：未持有「政务委员」时不得生成绑定本职；已持有才可兼任。
+   * 依据 T21 i19「第一顶已有完整任命，仅追加第二顶」。 */
+  var gateBlocked = true, seenHeld = null;
+  for (var pn = 0; pn < 400; pn++) {
     var sp = ST.model.create(2026, {}); sp.lv = 10;
     var rp = ST.svc.rng.at(sp.seed, 'pn' + pn); PP.init(sp, rp);
     var cp = PP.candidate(sp, rp, { band: 'national', lv: 10, kind: 'chief', core: 0.7, sys: 'gov' });
-    if (cp.title === '公安部部长') seenPoliceNat = cp;
+    if (cp.title === '公安部部长' || cp.title === '政务院秘书长') gateBlocked = false;
+    var sp2 = ST.model.create(2026, {}); sp2.lv = 10;
+    var rp2 = ST.svc.rng.at(sp2.seed, 'pn' + pn); PP.init(sp2, rp2);
+    /* init 会重建 post；真实落定走 refresh（已保留绑定职务名），此处模拟已持有状态。 */
+    sp2.post.title = '政务委员'; sp2.post.band = 'national';
+    var cp2 = PP.candidate(sp2, rp2, { band: 'national', lv: 10, kind: 'chief', core: 0.7, sys: 'gov' });
+    if (cp2.title === '公安部部长' || cp2.title === '政务院秘书长') seenHeld = seenHeld || cp2;
   }
-  chk(!!seenPoliceNat, 'national lv10 应可生成公安部部长（绑定本职）');
-  if (seenPoliceNat) {
-    chk(seenPoliceNat.org.top === '公安部' && seenPoliceNat.lineOrg === '公安部',
-      '公安部长候选机关与事务归口应为公安部');
-    chk(seenPoliceNat.line === 'pub', '公安部长条线应为 pub（公安线），实得 ' + seenPoliceNat.line);
-    chk(seenPoliceNat.requires && seenPoliceNat.requires.post === '政务委员',
-      '公安部长候选应带绑定约束（政务委员）');
-    var sqNat = AP.sequence(ST.model.create(2026, {}), {
-      kind: 'chief', lv: 10, sys: 'police', title: '公安部部长', display: '公安部部长',
-      band: 'national', deptName: '公安部', org: { top: '公安部' } }, null);
-    chk(sqNat.seq.join(',') === 'P2,P2d', '公安部长任命序列应为 P2,P2d');
-    chk(sqNat.requires && sqNat.requires.post === '政务委员', '任命序列应透传兼任约束供文书层写明双重身份');
+  chk(gateBlocked, '未持有政务委员时不得生成公安部部长/政务院秘书长（任职资格前置）');
+  chk(!!seenHeld, '已持有政务委员时方可生成兼任本职');
+  if (seenHeld) {
+    chk(seenHeld.lineOrg === '公安部' || seenHeld.lineOrg === '政务院',
+      '兼任本职机关应为实质任职机关，实得 ' + seenHeld.lineOrg);
+    chk(seenHeld.requires && seenHeld.requires.post === '政务委员', '兼任本职应带绑定约束');
   }
+  /* 双重任命：政务委员走 P₂/P₂d，本职走 B₂，党内组委会职务经委员会中央批准（GB）。 */
+  var sqNat = AP.sequence(ST.model.create(2026, {}), {
+    kind: 'chief', lv: 10, sys: 'police', title: '公安部部长', display: '公安部部长',
+    band: 'national', deptName: '公安部', org: { top: '公安部' } }, null);
+  chk(sqNat.seq.join(',') === 'P2,P2d,B2', '公安部长应为双重任命 P2,P2d（政务委员）＋B2（部长），实得 ' + sqNat.seq.join(','));
+  var heldState = ST.model.create(2026, {}); heldState.post.title = '政务委员';
+  var sqHeld = AP.sequence(heldState, {
+    kind: 'chief', lv: 10, sys: 'police', title: '公安部部长', display: '公安部部长',
+    band: 'national', deptName: '公安部', org: { top: '公安部' } }, null);
+  chk(sqHeld.seq.join(',') === 'B2', '已持有政务委员时只追加第二顶 B₂（T21 i19），实得 ' + sqHeld.seq.join(','));
 
   /* —— 人大：本级民代会选举，不走政府 —— */
   var n = mk('county', C, '随云县民众代表大会', '局长', 'chief', 4);
@@ -487,27 +498,44 @@ chk(AP.checkRedline('A0', '建议张同志任主任，报请审批') === null, '
   /* ② 总理人选由国家元首提名，不能写成总理提名自己 */
   var pm = doc('national', '政务院', '总理', 'chief', 11, 'gov');
   chk(/根据国家元首的提名/.test(body(pm, 'P2')), '总理提名主体应为国家元首，实得 ' + body(pm, 'P2'));
-  /* ③ 最高法院院长＝选举类，写全机关名；元首令段不写「任免」（宪法第 80 条） */
+  /* ③ 最高法院院长＝选举类：只发 P₂ 大会选举公告，不发 P₂d（宪法第 80 条） */
   var cj = doc('national', '最高人民法院', '院长', 'chief', 10, 'court');
   chk(/当选最高人民法院院长/.test(body(cj, 'P2')), '最高法院院长应「当选最高人民法院院长」，实得 ' + body(cj, 'P2'));
-  chk(!/任免/.test(body(cj, 'P2d')) && /选举结果由大会公告/.test(body(cj, 'P2d')),
-    '选举类 P₂d 只公布选举结果，不得写元首令任免，实得 ' + body(cj, 'P2d'));
-  /* ④ 绑定兼任身份须写进正文 */
+  chk(!(cj.files || []).some(function (f) { return f.type === 'P2d'; }),
+    '选举类职务不应发 P₂d 元首令（元首令只任免国务院组成人员，宪法第80条）');
+  /* ④ 双重任命：两顶职务各走各的程序、各发各的文，不写「兼任××」一句话。
+   * 现实链条：公安部「任党委书记→提名为部长人选→提请全国人大常委会履行
+   * 法律程序」；政务委员由总理提名、全国民代会决定、元首令公布。 */
   ['公安部部长', '政务院秘书长'].forEach(function (t) {
     var p = doc('national', t === '公安部部长' ? '公安部' : '政务院', t, 'chief', 10,
       t === '公安部部长' ? 'police' : 'gov');
-    chk(/由政务委员兼任本职/.test(body(p, 'P2')), t + ' 应写明由政务委员兼任本职');
+    chk(/决定任命沈墨白同志为政务委员/.test(body(p, 'P2')),
+      t + ' P₂ 应单独决定任命政务委员，实得 ' + body(p, 'P2'));
+    chk(new RegExp(t).test(body(p, 'B2')), t + ' B₂ 应单独决定任命本职，实得 ' + body(p, 'B2'));
+    chk(!/兼任/.test(allBodies(p)), t + ' 不得把两顶职务合进同一句');
+    chk(/政务院组委会成员/.test(allBodies(p)), t + ' GB 应并列写明政务院组委会成员');
+    chk(/经委员会中央批准/.test(allBodies(p)), t + ' 党内组委会职务应写「经委员会中央批准」');
   });
   var co = doc('national', '中央办公室', '主任', 'chief', 10, 'party');
-  chk(/由政议局委员兼任本职/.test(allBodies(co)), '中央办公厅主任应写明由政议局委员兼任');
+  chk(/任委员会中央办公室主任/.test(allBodies(co)), '中央办公厅主任文书应写明本职');
   var zo = doc('city', '市委组织部', '部长', 'chief', 6, 'party');
-  chk(/由市委常委兼任本职/.test(allBodies(zo)), '市委组织部长应写明由市委常委兼任');
-  /* ⑤ 文本硬伤与任免主体 */
+  chk(/任潮阳市委常委/.test(body(zo, 'A1')) && /任潮阳市委组织部部长/.test(body(zo, 'A1p')),
+    '市委组织部长两顶职务应由 A₁（上级党委定常委）与 A₁′（本级党委定部长）分别行文');
+  /* ⑤ 文本硬伤与任免主体：每份文书只写一顶职务 */
   chk(!/委员会中央中央/.test(allBodies(co)), '中央办公厅机关名不得重复「中央」');
   var po = doc('county', '随云县公安局', '副县长兼公安局局长', 'chief', 4, 'police');
   chk(!/县公安局副县长/.test(allBodies(po)), '复合职务不得拼成「随云县公安局副县长…」');
-  chk(/依据随云县民大常委会的决定/.test(body(po, 'C')),
-    '政府组成部门正职的 C 应依据人大常委会决定发任职通知，实得 ' + body(po, 'C'));
+  chk(/依据随云县民众代表大会选举结果及随云县民大常委会的决定/.test(body(po, 'C')),
+    'C 应依据人大选举结果与常委会决定发任职通知，实得 ' + body(po, 'C'));
+  chk(!/副县长/.test(body(po, 'B2')), 'B₂ 不得把人大选举的副县长写进常委会决定任命');
+  chk(!/公安局局长/.test(body(po, 'B1')), 'B₁ 不得把常委会任命的局长写进人大选举结果');
+  /* ⑧ 通用性：所有多重任命岗位都由 P.appointmentParts 自动拆分，非个别特例 */
+  ['副县长兼公安局局长', '副市长兼公安局局长', '副省长兼公安厅厅长'].forEach(function (t) {
+    var ap = ST.cfg.posts.appointmentParts({ band: 'county', kind: 'chief',
+      sys: 'police', title: t, deptName: '随云县公安局' });
+    chk(ap.length === 2 && ap[0].role === 'pre' && ap[1].role === 'own',
+      t + ' 应自动分解为两顶独立职务，实得 ' + JSON.stringify(ap));
+  });
   /* ⑥ 一个机关一名组委会书记：政务委员/秘书长不是政务院一把手 */
   ['政务委员', '政务院秘书长'].forEach(function (t) {
     var p = doc('national', '政务院', t, 'chief', 10, 'gov');

@@ -406,6 +406,12 @@
     /* 绑定兼任表（一等数据）：只列正职，exec/deputy 不继承 → 天然不推广整体。
      * post = 任职资格前置职务；lv = 该职务的晋升格位；hats = 上任后同挂的头衔
      * （文书/人物卡用，不改 lineOrg）。baseLv 恒为 careerLv-1（职位本身低一格）。
+     * gate = 是否需要在**玩法层**先持有前置职务才能生成该本职候选：
+     *   · true：前置职务是游戏内可独立担任的行政职务（政务委员 / 政府副职）。
+     *     按 T21 i19「第一顶已有完整任命，仅追加第二顶」——未持有则先给前置职务，
+     *     之后才有机会兼任本职。
+     *   · false（默认）：前置职务是党内身份（常委 / 政议局委员），按 T21 i17
+    <arg_value:6124c78e>
      * ----------------------------------------------------------------------
      * 现实依据（2026-11-13 核实）：《中国共产党工作机关条例（试行）》第七条
      *   「党的工作机关正职由上级机构领导成员兼任的，可以设常务副职，协助其
@@ -428,7 +434,7 @@
         city:     { post: '副市长',   lv: 6,  hats: ['市政府组委会成员'] },
         province: { post: '副省长',   lv: 8,  hats: ['省政府组委会成员'] },
         national: { post: '政务委员', lv: 10, title: '公安部部长', dept: '公安部',
-                    hats: ['政务院组委会成员', '公安部组委会书记'] }
+                    gate: true, hats: ['政务院组委会成员', '公安部组委会书记'] }
       },
       /* 党委工作部门（组织/宣传/统战/政法部，及无秘书长层级的党委办）：
        * 正职由本级党委常委兼任——「组织部长本身正处级，但这个职位一定是市委常委兼任」。
@@ -453,7 +459,7 @@
        * 事务归口仍为政务院办公厅，不因兼任头衔切到别处。 */
       govOfficeNat: {
         national: { post: '政务委员',     lv: 10, title: '政务院秘书长', dept: '政务院办公厅',
-                    hats: ['政务院组委会成员'] }
+                    gate: true, hats: ['政务院组委会成员'] }
       }
     }
   };
@@ -495,6 +501,55 @@
     if (!rule || !rule.requiresKey) return null;
     var rt = R[rule.requiresKey];
     return (rt && rt[band]) || null;
+  };
+
+  /* 多重任命分解（单一真源，2026-11-13 用户裁定）：
+   * 「不是单单提到的岗位，所有岗位不同职务需要由不同系统任命的均需要单独的文书」。
+   * 一个岗位若含多顶由**不同任免主体**产生的职务，这里逐顶拆开，供
+   * AP.sequence 为每顶生成独立文书、bodyOf 按文书类型写各自的职务名。
+   *   role='pre'：任职资格前置职务（政务委员／政府副职／常委），
+   *   role='own'：实质任职（本职）。
+   * 拆分来源只有两处，都是数据：① GRADE_SPEC.REQUIRES；② 职务名里的「兼」。
+   * 返回数组恒至少 1 项；长度 >1 即「多重任命岗位」。 */
+  P.appointmentParts = function (o) {
+    o = o || {};
+    var band = o.band || 'county';
+    var t = String(o.title || '');
+    var req = P.boundReqOf({ band: band, kind: o.kind || '', sys: o.sys,
+      title: t, deptName: o.deptName, org: o.org });
+    if (req) {
+      /* 职务名自带「兼」时（副县长兼公安局局长），本职只取兼字后半，
+       * 否则 B₂ 会把人大选举的副县长又写进常委会决定任命。 */
+      var ownPost = /兼/.test(t) ? t.split('兼').slice(1).join('兼') : t;
+      return [
+        { role: 'pre', post: req.post, lv: req.lv, gate: !!req.gate,
+          elect: /副(?:县长|市长|省长|镇长)/.test(req.post) },
+        { role: 'own', post: ownPost }
+      ];
+    }
+    if (/兼/.test(t)) {
+      var seg = t.split('兼');
+      return [
+        { role: 'pre', post: seg[0], elect: /^副/.test(seg[0]) },
+        { role: 'own', post: seg.slice(1).join('兼') }
+      ];
+    }
+    return [{ role: 'own', post: t }];
+  };
+
+  /* 绑定体系里的自定义职务名（政务委员／政务院秘书长／公安部部长／各级
+   * 政府副职…）。PP.refresh 重算职务名时必须保留它们，否则玩家一读档
+   * 「政务委员」就被改回政府阶梯名，玩法层的任职资格门槛也就读不到了。 */
+  P.isBoundTitle = function (t) {
+    var s = String(t || ''), R = P.GRADE_SPEC.REQUIRES, ks = Object.keys(R), i, b;
+    for (i = 0; i < ks.length; i++) {
+      var row = R[ks[i]] || {};
+      for (b in row) {
+        if (!Object.prototype.hasOwnProperty.call(row, b) || !row[b]) continue;
+        if (row[b].title === s || row[b].post === s) return true;
+      }
+    }
+    return false;
   };
 
   /* 单一真源派生：给定岗位返回五列。sysGrade / sysPosts / 候选 / 任命共用这一份。
