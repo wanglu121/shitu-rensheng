@@ -529,8 +529,11 @@
     }
     if (/兼/.test(t)) {
       var seg = t.split('兼');
+      /* elect 只认政府班子副职（副县长/副市长/副省长/副镇长——本级民代会选举）。
+       * 「副秘书长兼办公室主任」这类兼职里，副秘书长由本级政府直接任免（C），
+       * 不是选举职务，不能凭「副」字就进民代会选举（2026-11-14 考题校准）。 */
       return [
-        { role: 'pre', post: seg[0], elect: /^副/.test(seg[0]) },
+        { role: 'pre', post: seg[0], elect: !!(P.GOV_DEPUTY && P.GOV_DEPUTY.test(seg[0])) },
         { role: 'own', post: seg.slice(1).join('兼') }
       ];
     }
@@ -950,35 +953,70 @@
   var BOARD_EXTRA = /^(秘书长|办公厅主任|办公室主任|政治部主任|政工部主任|机关委员会专职副书记|纪检组长|派驻纪检组组长|派驻纪检监察组组长|总工程师|总会计师|总审计师|总经济师)$/;
 
   /* --------------------------------------------------------------------------
-   * 各级政府秘书长 / 办公室主任（2026-11-14 用户裁定 + 联网核实）
+   * 各级政府秘书长 / 办公室（厅）主任（2026-11-14 用户裁定 + 联网核实）
    * ----------------------------------------------------------------------------
-   * 现实设置（「进班子不进级别」）：
-   *   省：省政府秘书长，正厅级（lv7），任省政府党组成员；
-   *   市：市政府秘书长，正处级（lv5，与市直局长同级），任市政府党组成员；
-   *   县：县政府办公室主任，正科级（lv3），任县政府党组成员；
+   * 现实设置（「进班子不进级别」）——**分设与兼任职级而异**：
+   *   省：省政府秘书长（正厅级 lv7，任省政府党组成员）与省政府副秘书长兼
+   *       办公厅主任**分设**（国务院及各省均是秘书长、办公厅主任两岗）；
+   *   市：市政府秘书长**兼**办公室主任（正处级 lv5，与市直局长同级），
+   *       任市政府党组成员——衡阳/永州人大常委会一份决定同写两职；
+   *   县：县政府办公室主任（正科级 lv3，县不设秘书长），任县政府党组成员；
    *   乡镇不设（由班子成员兼办）；中央为政务院秘书长（由政务委员兼任，
    *   见 GRADE_SPEC.REQUIRES.govOfficeNat，不在本表）。
    * 要点：进本级政府组委会（＝党组）成员，但**行政级别不变**——秘书长不是
    * 政府副职，不按副职抬级；任命程序与政府组成部门正职同：本级委员会提名
    * （A₁p）→ 本级民大常委会决定任命（B₂，行政首长提请），组委会成员身份
-   * 并入 A₁p，不另发 GB。
+   * 并入 A₁p，不另发 GB。副秘书长/办公厅（室）序列是政府中层，由本级政府
+   * 直接任免（C），不进组委会。
    * ------------------------------------------------------------------------ */
   P.GOV_SECRETARY = {
     province: { lv: 7, title: '省政府秘书长' },
-    city:     { lv: 5, title: '市政府秘书长' },
+    city:     { lv: 5, title: '市政府秘书长兼办公室主任' },
     county:   { lv: 3, title: '县政府办公室主任' }
   };
   /* 该层级是否设政府秘书长/办公室主任；设则返回 { lv, title } */
   P.govSecretaryOf = function (band) { return P.GOV_SECRETARY[band] || null; };
-  /* 判定岗位是否政府秘书长/办公室主任（接受「市政府秘书长」与去层级字的
-   * 「政府秘书长」两种写法；band 必须匹配，防跨层级误判） */
+  /* 判定岗位是否政府秘书长/办公室主任（2026-11-14 合并岗：接受「市政府秘书长
+   * 兼办公室主任」全称、去层级字与去政府字写法；同时兼容合并裁定前旧存档的
+   * 单职务写法「市政府秘书长／政府秘书长／秘书长」；band 必须匹配，防跨层级误判） */
   P.isGovSecretary = function (o) {
     o = o || {};
     var band = o.band || (o.post && o.post.band) || '';
     var row = P.GOV_SECRETARY[band];
     if (!row) return false;
     var t = String(o.title || '');
-    return t === row.title || t === row.title.replace(/^(省|市|县)/, '');
+    if (t === row.title) return true;
+    var bare = row.title.replace(/^(省|市|县)/, '');          /* 政府秘书长兼办公室主任 */
+    if (t === bare || t === bare.replace(/^政府/, '')) return true;
+    var first = bare.split('兼')[0];                           /* 政府秘书长 / 政府办公厅主任 */
+    var lvC = band === 'province' ? '省' : band === 'city' ? '市' : band === 'county' ? '县' : '';
+    if (t === first || t === first.replace(/^政府/, '') ||
+        (lvC && (t === lvC + first || t === lvC + first.replace(/^政府/, '')))) return true;
+    return false;
+  };
+  /* 省级政府中层复合岗（2026-11-14 用户补题）：省政府副秘书长**兼**办公厅主任。
+   * 现实口径（联网核实）：省级秘书长与办公厅主任**分设**——贵州省人大任免条例
+   * 第五条（2026 版）：省政府秘书长、委员会（办公室）主任、厅长、局长由省长提请、
+   * 本级民大常委会决定任免（B₂）；副秘书长由本级政府直接任免（C，同荆州市办法
+   * 的省级同款程序）。两顶常由一人兼任：「省政府副秘书长、办公厅主任」，并任
+   * 办公厅党组（组委会）书记。级别正厅级 lv7，与秘书长同格不同岗。
+   * 仅省级设此复合岗；市/县是否补副秘书长序列另行裁定。 */
+  P.GOV_DEPUTY_SEC = {
+    province: { lv: 7, title: '省政府副秘书长兼办公厅主任', dept: '省人民政府办公厅' }
+  };
+  /* 该层级是否设「副秘书长兼办公厅（室）主任」；设则返回 { lv, title, dept } */
+  P.govDeputySecOf = function (band) { return P.GOV_DEPUTY_SEC[band] || null; };
+  /* 判定岗位是否省级副秘书长兼办公厅主任（接受全称与去层级字写法；band 必须匹配，
+   * 防止把市级「副秘书长兼办公室主任」误判成省级建制） */
+  P.isGovDeputySec = function (o) {
+    o = o || {};
+    var band = o.band || (o.post && o.post.band) || '';
+    var row = P.GOV_DEPUTY_SEC[band];
+    if (!row) return false;
+    var t = String(o.title || '');
+    if (t === row.title) return true;
+    var bare = row.title.replace(/^(省|市|县)/, '');   /* 政府副秘书长兼办公厅主任 */
+    return t === bare || t === bare.replace(/^政府/, '');
   };
   var NO_SEAT_LEAD = /^(?:副)?(?:庭长|审判长|检察员|监察官)$/;
   P.BOARD_EXTRA = BOARD_EXTRA;
@@ -1128,11 +1166,27 @@
     if (kind === 'chief') {
       var orgB = String(o.deptName || (o.org && o.org.top) || '');
       var isGovItself = /政务院|人民政府/.test(orgB);
-      if (isGovItself && !P.GOV_CHIEF.test(bare)) return '成员';
+      /* 政府办公厅（室）是政府的工作机关，不是政府本级——机关名里的「人民政府」
+       * 只是前缀（××人民政府办公厅）。其正职（办公厅/室主任）是**本机关**组委会
+       * （党组）书记：现实里「省政府副秘书长、办公厅主任」兼办公厅党组书记
+       * （2026-11-14 省级考题）。政务院秘书长虽挂政务院办公厅，仍按绑定口径
+       * 记政务院组委会成员，不在此列（title 不是「办公厅主任」）。 */
+      var isOfficeChief = /(?:办公室|办公厅)$/.test(orgB) && /(?:办公室|办公厅)主任$/.test(bare);
+      if (isGovItself && !isOfficeChief && !P.GOV_CHIEF.test(bare)) return '成员';
       return '书记';
     }
     if (kind === 'exec') return '副书记';   /* 主官＝书记；分管日常工作的常务副职＝副书记 */
-    if (kind === 'deputy') return '成员';
+    if (kind === 'deputy') {
+      /* 政府本级的「副职」要分班子成员与中层（2026-11-14 考题校准）：
+       * 副县长/副市长/副省长/副镇长（GOV_DEPUTY）是政府领导班子成员，进本级
+       * 组委会（党组）；副秘书长是政府（办公室）序列的中层干部，不是班子成员，
+       * 不进本级组委会——现实中其任免由市政府直接发文（C），不走党组文书。
+       * 注意「××人民政府办公室」是政府办的机关（其副主任仍是本机关党组
+       * 成员），不得误伤——故以「人民政府/政务院」结尾精确锚定本级政府。 */
+      var orgD = String(o.deptName || (o.org && o.org.top) || '');
+      if (/^(?:政务院|.*人民政府)$/.test(orgD) && !P.GOV_DEPUTY.test(bare)) return null;
+      return '成员';
+    }
     return null;
   };
 
@@ -1297,17 +1351,41 @@
       probs.push('市委组织部副部长应为副处级（lv4）');
     if (P.sysGrade({ band: 'city', kind: 'exec', sys: 'party', title: '常务副部长', deptName: '潮阳市委组织部' }) !== 5)
       probs.push('市委组织部常务副部长应高配为正处级（lv5，比副部长高半级）');
-    /* 2026-11-14 政府秘书长/办公室主任：进本级组委会、级别不变 */
-    if (!P.isGovSecretary({ title: '市政府秘书长', band: 'city' })) probs.push('isGovSecretary 应认出市政府秘书长');
+    /* 2026-11-14 政府秘书长/办公室主任：进本级组委会、级别不变；
+     * 二次裁定：秘书长兼办公室主任不拆开（一人一岗，和现实一样） */
+    if (!P.isGovSecretary({ title: '市政府秘书长兼办公室主任', band: 'city' })) probs.push('isGovSecretary 应认出合并岗「市政府秘书长兼办公室主任」');
+    if (!P.isGovSecretary({ title: '省政府秘书长', band: 'province' })) probs.push('isGovSecretary 应认出「省政府秘书长」（省级与办公厅主任分设）');
+    if (P.isGovSecretary({ title: '省政府秘书长兼办公厅主任', band: 'province' })) probs.push('省级秘书长与办公厅主任分设，不认合并岗');
+    if (!P.isGovSecretary({ title: '秘书长兼办公室主任', band: 'city' })) probs.push('isGovSecretary 应认去层级字合并岗写法');
+    if (!P.isGovSecretary({ title: '市政府秘书长', band: 'city' })) probs.push('isGovSecretary 应兼容旧存档单职务写法「市政府秘书长」');
     if (!P.isGovSecretary({ title: '县政府办公室主任', band: 'county' })) probs.push('isGovSecretary 应认出县政府办公室主任');
-    if (P.isGovSecretary({ title: '市政府秘书长', band: 'county' })) probs.push('band 不匹配时 isGovSecretary 应为 false');
+    if (P.isGovSecretary({ title: '市政府秘书长兼办公室主任', band: 'county' })) probs.push('band 不匹配时 isGovSecretary 应为 false');
+    if (P.isGovSecretary({ title: '市政府秘书长兼办公厅主任', band: 'city' })) probs.push('市级不会兼「办公厅主任」（办公厅是省级建制）');
     if (P.isGovSecretary({ title: '市委秘书长', band: 'city' })) probs.push('党委秘书长不是政府秘书长');
     if (P.govSecretaryOf('town') || P.govSecretaryOf('national')) probs.push('乡镇不设政府秘书长；中央为政务院秘书长（另表）');
-    if (P.boardSeat({ kind: 'chief', title: '市政府秘书长', band: 'city', sys: 'gov', deptName: '潮阳市人民政府' }) !== '成员')
-      probs.push('市政府秘书长应进市政府组委会成员（不是书记）');
+    if (P.boardSeat({ kind: 'chief', title: '市政府秘书长兼办公室主任', band: 'city', sys: 'gov', deptName: '潮阳市人民政府' }) !== '成员')
+      probs.push('市政府秘书长兼办公室主任应进市政府组委会成员（不是书记）');
     if (P.boardSeat({ kind: 'chief', title: '县政府办公室主任', band: 'county', sys: 'gov', deptName: '随云县人民政府' }) !== '成员')
       probs.push('县政府办公室主任应进县政府组委会成员');
-    if (P.sysGrade({ band: 'city', kind: 'chief', sys: 'gov', title: '市政府秘书长', deptName: '潮阳市人民政府' }) !== null)
+    if (P.boardSeat({ kind: 'deputy', title: '市政府副秘书长', band: 'city', sys: 'gov', deptName: '潮阳市人民政府' }) !== null)
+      probs.push('副秘书长是政府序列中层，不进本级组委会（2026-11-14 考题校准）');
+    if (P.boardSeat({ kind: 'deputy', title: '副市长', band: 'city', sys: 'gov', deptName: '潮阳市人民政府' }) !== '成员')
+      probs.push('副市长仍是政府班子成员（组委会成员）');
+    if (P.boardSeat({ kind: 'deputy', title: '办公室副主任', band: 'city', sys: 'gov', deptName: '潮阳市人民政府办公室' }) !== '成员')
+      probs.push('政府办公室副主任仍是本机关组委会成员（不得误伤）');
+    /* 2026-11-14 省级补题：省政府副秘书长兼办公厅主任（与秘书长分设的中层复合岗） */
+    if (!P.isGovDeputySec({ title: '省政府副秘书长兼办公厅主任', band: 'province' })) probs.push('isGovDeputySec 应认出省级复合岗');
+    if (!P.isGovDeputySec({ title: '政府副秘书长兼办公厅主任', band: 'province' })) probs.push('isGovDeputySec 应认去层级字写法');
+    if (P.isGovDeputySec({ title: '省政府副秘书长兼办公厅主任', band: 'city' })) probs.push('isGovDeputySec 仅省级设置，band 不匹配应 false');
+    if (P.isGovDeputySec({ title: '市政府副秘书长兼办公室主任', band: 'city' })) probs.push('市级办公室复合岗不是省级副秘书长兼办公厅主任');
+    if (P.isGovSecretary({ title: '省政府副秘书长兼办公厅主任', band: 'province' })) probs.push('副秘书长兼办公厅主任不是 GOV_SECRETARY 建制岗');
+    if (P.boardSeat({ kind: 'chief', title: '省政府副秘书长兼办公厅主任', band: 'province', sys: 'gov', deptName: '中州省人民政府办公厅' }) !== '书记')
+      probs.push('省政府副秘书长兼办公厅主任应为办公厅组委会（党组）书记');
+    if (P.boardSeat({ kind: 'chief', title: '办公室主任', band: 'city', sys: 'gov', deptName: '潮阳市人民政府办公室' }) !== '书记')
+      probs.push('政府办公室主任应是本办公室组委会（党组）书记');
+    if (P.boardSeat({ kind: 'chief', title: '政务院秘书长', band: 'national', sys: 'gov', deptName: '政务院办公厅' }) !== '成员')
+      probs.push('政务院秘书长仍按政务院组委会成员（不因挂办公厅改判书记）');
+    if (P.sysGrade({ band: 'city', kind: 'chief', sys: 'gov', title: '市政府秘书长兼办公室主任', deptName: '潮阳市人民政府' }) !== null)
       probs.push('政府秘书长走政府职级表，sysGrade 应为 null（级别按 lv 本身，不抬高）');
     return probs;
   };

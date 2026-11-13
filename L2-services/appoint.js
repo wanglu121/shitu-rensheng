@@ -227,8 +227,11 @@
     var Pm = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
     /* 政府秘书长/办公室主任（2026-11-14）：职务名自带层级字（「市政府秘书长」），
      * 文书的机关全称由 postName/dept 拼（随云市人民政府），这里只保留岗位词，
-     * 避免拼出「随云市人民政府市政府秘书长」这类重复。 */
+     * 避免拼出「随云市人民政府市政府秘书长」这类重复。
+     * 合并岗（2026-11-14 用户裁定「秘书长兼办公室主任不拆开」）：保留完整
+     * 兼职串「秘书长兼办公室主任」，只去层级/政府前缀。 */
     if (Pm && Pm.isGovSecretary && Pm.isGovSecretary({ title: t, band: c.band })) {
+      if (/兼/.test(t)) return t.replace(/^(?:省|市|县)?(?:政府)?/, '');
       var mSec = /(?:省|市|县)?(?:政府)?(秘书长|办公室主任)$/.exec(t);
       if (mSec) return mSec[1];
     }
@@ -393,6 +396,28 @@
     return r ? r.name : '';
   }
 
+  /* 部门全名 + 职务名拼接前的「机关词去重」（2026-11-14 考题校准）：
+   *  · 职务名已含机关全称（「政务院秘书长」「公安部部长」）时直接用职务名，
+   *    否则成「政务院政务院秘书长」；
+   *  · 部门全名以多字尾「办公室／办公厅」结尾、职务名又以同一词开头
+   *    （东岭市人民政府办公室＋办公室主任）时剥去重复词，否则成
+   *    「办公室办公室主任」叠词病句；
+   *  · 部门全名含「人民政府」时，职务名前缀「市政府／县政府／省政府」
+   *    与之同义重复（东岭市人民政府＋市政府副秘书长），剥去该前缀，
+   *    否则成「人民政府市政府副秘书长」病句。
+   * 只处理多字机关词；单字尾（局/部/委）绝不能去重，否则「局长」会被削成「长」。 */
+  function joinDeptLegal(d, t) {
+    d = String(d || ''); t = String(t || '');
+    if (t.indexOf(d) === 0) return t;
+    if (/人民政府/.test(d)) {
+      var mGov = /^(?:政务院|人民政府|[省市区县乡镇盟]政府|政府)/.exec(t);
+      if (mGov) t = t.slice(mGov[0].length) || t;
+    }
+    var tailM = /(办公室|办公厅)$/.exec(d);
+    if (tailM && t.indexOf(tailM[1]) === 0) t = t.slice(tailM[1].length) || t;
+    return d + t;
+  }
+
   /* 部门全名 + 职务名：公安系统职务名（公安局局长／公安厅厅长）已含机关字，
    * 与部门全名（随云县公安局／江南省公安厅）尾部机关重复，须去掉职务名里
    * 重复的「公安＋机关」前缀，否则会出现「随云县公安局公安局局长」这种硬伤。 */
@@ -401,17 +426,20 @@
     var t = legalTitle(c);
     /* 复合职务（「副县长兼公安局局长」）本身已含层级与机关，不能再拼部门全名，
      * 否则成「随云县公安局副县长兼公安局局长」这类把机关塞进副县长前面的病句。
-     * 只补辖区名 → 「随云县副县长兼公安局局长」。 */
-    if (/兼/.test(t)) return (AP.place(st, false, band) || '') + t;
+     * 只补辖区名 → 「随云县副县长兼公安局局长」。
+     * 例外：政府合并岗「秘书长兼办公室主任」（2026-11-14 用户裁定）是本级政府
+     * 的一个建制岗，走常规「部门全名＋职务名」拼接 → 「东岭市人民政府秘书长兼
+     * 办公室主任」；不能落进这里写成「东岭市秘书长兼办公室主任」。 */
+    var PoN = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+    var isGovSecT = !!(PoN && PoN.isGovSecretary &&
+      PoN.isGovSecretary({ title: (c && c.title) || '', band: (c && c.band) || band }));
+    if (/兼/.test(t) && !isGovSecT) return (AP.place(st, false, band) || '') + t;
     if (sysOf(c) === 'police') {
       /* 「公安部部长」这类职务名自带机关全称，别拼成「公安部公安部部长」。 */
       var m = /^(公安(?:部|厅|局)?)/.exec(t);
       if (m && m[0] && d.indexOf(m[0]) === d.length - m[0].length) t = t.slice(m[0].length);
     }
-    /* 职务名本身已含机关全称（「政务院秘书长」「公安部部长」）时不再拼一次，
-     * 否则成「政务院政务院秘书长」。 */
-    if (t.indexOf(d) === 0) return t;
-    return d + t;
+    return joinDeptLegal(d, t);
   }
 
   /* 内设/下属单位（总队/支队/大队/中队/派出所）：不是本机关领导班子，干部由
@@ -850,7 +878,7 @@
             ptA1p + rankTail + '。原任职务按有关规定办理。';
         }
         if (national) return '经' + date + '中央委员会（政议局主持日常工作）会议研究决定：任' + name +
-          '同志为' + dept + legal + rankTail + '。原任职务按有关规定免去。';
+          '同志为' + joinDeptLegal(dept, legal) + rankTail + '。原任职务按有关规定免去。';
         /* 政府秘书长/办公室主任（2026-11-14）：进本级政府组委会（党组）成员——
          * 党组成员由本级党委任免，故 A₁′ 里先写「任组委会成员」，再提名秘书长
          * 人选；秘书长职务本身由行政首长提请、本级民大常委会决定任命（B₂），
@@ -858,12 +886,12 @@
          * 本级政府序列标注，不写政府副职。 */
         if (PoB && PoB.isGovSecretary && PoB.isGovSecretary({ title: String(post), band: band })) {
           return '经' + date + cmtNameAt(band, self) + '常委会会议研究决定：' + name + '同志任' +
-            self + '人民政府组委会成员，提名任' + dept + legal + rankTail + '。';
+            self + '人民政府组委会成员，提名任' + joinDeptLegal(dept, legal) + rankTail + '。';
         }
         /* 政府组成部门正职：本级党委常委会研究提名，再由政府正职提请人大常委会决定任命。
          * 这一份只写「提名…任…」，不写「任命」——决定任命权在民大常委会（B₂）。 */
         return '经' + date + cmtNameAt(band, self) + '常委会' + '会议研究决定：提名' + name +
-          '同志任' + dept + legal + rankTail + '。';
+          '同志任' + joinDeptLegal(dept, legal) + rankTail + '。';
 
       case 'B1': {
         /* m23090：民代会选举由**大会主席团提名**（不是组委会提请），法检岗位写全称。
@@ -1657,7 +1685,93 @@
     return null;
   };
 
+  /* 多顶复合岗（2026-11-14 考题校准）：按职务逐顶走完整任命流水，再按
+   * 「党委提名(A₁/A₁p) → 民大(B₁选举/B₂决定任命) → 政府任免(C) → 本机关(E₁)」
+   * 的法定顺序合并去重；组委会（党组）席位按**原岗位**只附一份 GB。
+   * 各顶归各自实质机关：前置顶若是「副秘书长」这类政府本级职务而岗位挂在
+   * 政府办，剥掉办公室后缀归本级政府（副秘书长不是办公室机关班子成员）。 */
+  var MULTI_ORDER = { A1: 0, A1p: 1, B1: 2, B2: 3, C: 4, E1: 5, D: 6, P1: 7, P2: 8, P2d: 9 };
+  function mergeMultiPack(s, c, from, parts) {
+    var files = [], seen = {}, notes = [];
+    var bandM = (c && c.band) || bandOf(s);
+    parts.forEach(function (pt) {
+      var sub = {};
+      Object.keys(c).forEach(function (k) { sub[k] = c[k]; });
+      sub.title = pt.post;
+      sub.display = pt.post;
+      var dn = String(sub.deptName || '');
+      if (pt.role === 'pre' && /(?:办公室|办公厅)$/.test(dn)) {
+        /* 前置顶归**本级政府**——副秘书长不是办公厅（室）机关的职务。政府口直接
+         * 重建本级政府全称（××人民政府／政务院，辖区取候选岗自身），防止
+         * 「中州省政府省政府副秘书长」这类双层辖区病句（2026-11-14 省级考题：
+         * 省级 deptName 剥掉「办公厅」后只剩「省政府」，拼不全称）。 */
+        if (sysOf(sub) === 'gov') {
+          sub.deptName = bandM === 'national'
+            ? '政务院'
+            : AP.place(candState(s, c), false, bandM) + '人民政府';
+        } else {
+          sub.deptName = dn.replace(/(?:办公室|办公厅)$/, '');
+        }
+        if (sub.org) sub.org = { mid: '', top: sub.deptName };
+      }
+      sub.kind = /副/.test(pt.post) ? 'deputy'
+        : /(?:主任|局长|部长|厅长|院长|检察长|监察长|主席|书记|秘书长|县长|市长|省长|镇长|总理)$/.test(String(pt.post).replace(/^常务/, '')) ? 'chief' : c.kind;
+      var one = AP.appointPack(s, sub, from);   /* 单职务递归，不再含「兼」 */
+      if (one && one.note) notes.push(pt.post + '：' + one.note);
+      ((one && one.files) || []).forEach(function (f) {
+        if (f.type === 'GB') return;            /* 组委会文书按原岗位统一附 */
+        var key = f.type + '|' + f.body;
+        if (seen[key]) return;
+        seen[key] = 1;
+        files.push(f);
+      });
+    });
+    files.sort(function (a, b) {
+      var oa = MULTI_ORDER[a.type] != null ? MULTI_ORDER[a.type] : 9;
+      var ob = MULTI_ORDER[b.type] != null ? MULTI_ORDER[b.type] : 9;
+      return oa - ob;
+    });
+    var CN = ['一', '二', '三', '四', '五', '六'];
+    files.forEach(function (f, i) {
+      f.label = files.length > 1 ? ('【文件' + (CN[i] || '附') + '】') : '【任命文件】';
+    });
+    var bd = AP.boardDoc(s, c);
+    if (bd) {
+      bd.label = '【文件' + (CN[files.length] || '附') + '】';
+      files.push(bd);
+    }
+    return {
+      title: '任 ' + legalTitle(c),
+      note: '多重任命岗位（' + parts.map(function (p) { return p.post; }).join('＋') +
+        '），各顶按任免主体分别行文' + (notes.length ? '；' + notes.join('；') : ''),
+      display: AP.deptFull(s, c.display || (s.post && s.post.deptName) || '',
+        (c && c.band) || (s.post && s.post.band) || 'county') || '',
+      files: files,
+      board: bd,
+      kind: '任免',
+      dateText: AP.yearOf(s) + '年' + ((s.date && s.date.m) || 1) + '月'
+    };
+  }
+
   AP.appointPack = function (s, c, from) {
+    /* 多重任命（用户 2026-11-13 裁定：一岗多顶职务、任免主体不同的，逐顶单独行文）。
+     * 绑定兼任（副县长兼公安局局长，REQUIRES 表，parts[0].gate 有值）已有专用
+     * A₁+B₁+B₂+C 四联，不在此重复；这里只处理职务名自带「兼」的普通复合岗——
+     * 如「市政府副秘书长兼办公室主任」：
+     *   副秘书长（政府序列中层，非选举职务）→ C 本级人民政府研究决定任免；
+     *   办公室主任（政府组成部门正职）→ A₁p 本级党委提名 → B₂ 民大常委会决定任命。
+     * 例外：政府「秘书长兼办公室主任」（2026-11-14 用户裁定合并岗）是**一个建制岗**，
+     * 两顶职务任免主体相同（本级党委 → 本级民大常委会），不拆分——与现实一致，
+     * 一份人大常委会决定同写两职（衡阳/永州：「秘书长、市人民政府办公室主任」）。 */
+    var PoM = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+    if (PoM && PoM.appointmentParts && /兼/.test(String(c.title || '')) &&
+        !(PoM.isGovSecretary && PoM.isGovSecretary({ title: c.title, band: (c && c.band) || bandOf(s) }))) {
+      var partsM = PoM.appointmentParts({ band: (c && c.band) || bandOf(s), kind: c.kind,
+        sys: c.sys, title: c.title, deptName: c.deptName || (c.org && c.org.top) || '' });
+      if (partsM.length > 1 && partsM[0].gate === undefined) {
+        return mergeMultiPack(s, c, from, partsM);
+      }
+    }
     var pack = AP.build(s, c, from);
     pack.kind = '任免';
     pack.dateText = AP.yearOf(s) + '年' + ((s.date && s.date.m) || 1) + '月';

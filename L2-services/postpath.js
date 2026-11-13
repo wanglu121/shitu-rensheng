@@ -48,7 +48,7 @@
     if (/^政议局委员$/.test(t)) return 'deputy';
     /* 单位本级正职（一级政府主官或部门主官；national 政务院组成人员：政务委员／政务院秘书长亦为副国级正职；
      * 地方各级政府秘书长/办公室主任同为本级政府组成人员正职格位——市政府秘书长＝正处级，2026-11-14） */
-    if (/^(局长|厅长|部长|县长|市长|省长|总理|镇长|政务委员|政务院秘书长|省政府秘书长|市政府秘书长|县政府办公室主任)$/.test(t)) return 'chief';
+    if (/^(局长|厅长|部长|县长|市长|省长|总理|镇长|政务委员|政务院秘书长|省政府副秘书长兼办公厅主任|市政府秘书长兼办公室主任|县政府办公室主任|省政府秘书长|市政府秘书长)$/.test(t)) return 'chief';
     /* 党委／纪委本级的书记是正职，副书记与常委是副职——都不是「内设机构负责人」
      * （m24110；此前「副书记」会落到末尾的 inner，被误当内设职位）。 */
     if (/^书记$|^纪委书记$|^党委书记$/.test(t)) return 'chief';
@@ -563,6 +563,9 @@
          * 不进党委常委会（①段）——现实里政府秘书长是政府党组成员，
          * 不是同级党委常委。 */
         if (ST.cfg.posts.isGovSecretary && ST.cfg.posts.isGovSecretary({ title: p.title, band: band })) want = false;
+        /* 省政府副秘书长兼办公厅主任（2026-11-14）：政府中层复合岗，不进党委常委会
+         * （办公厅主任进的是办公厅组委会并任书记，不是同级党委常委）。 */
+        else if (ST.cfg.posts.isGovDeputySec && ST.cfg.posts.isGovDeputySec({ title: p.title, band: band })) want = false;
         else if (sysNow === 'disc' && kind === 'chief' && band !== 'national') want = true;
         else if (sysNow === 'party' && kind === 'chief' && band !== 'national') {
           want = Ps.isStandingPartyDept(p.deptName || (p.org && p.org.top) || '', band);
@@ -640,7 +643,9 @@
       /* 政府秘书长/办公室主任：政府组成人员、进本级组委会，但级别不变（2026-11-14） */
       var Cq = ST.cfg.posts;
       if (Cq.isGovSecretary && Cq.isGovSecretary({ title: t, band: p.band }))
-        return '本级政府秘书长/办公室主任（进组委会，级别不变）';
+        return '本级政府秘书长兼办公室主任（进组委会，级别不变）';
+      if (Cq.isGovDeputySec && Cq.isGovDeputySec({ title: t, band: p.band }))
+        return '省政府副秘书长兼办公厅主任（办公厅正职、政府中层，兼办公厅组委会书记）';
       return '本机关正职（一班人马之首）';
     }
     if (kind === 'exec') return '常务副职（含金量高于一般副职）';
@@ -839,15 +844,21 @@
       } else { title = '政务院秘书长'; kind = 'chief'; }
     }
     /* 各级政府秘书长/办公室主任（2026-11-14 用户裁定 + 联网核实）：
-     *   省＝省政府秘书长(lv7)、市＝市政府秘书长(lv5)、县＝县政府办公室主任(lv3)；
+     *   省＝省政府秘书长(lv7，与副秘书长兼办公厅主任分设)、
+     *   市＝市政府秘书长兼办公室主任(lv5，一份决定同写两职)、
+     *   县＝县政府办公室主任(lv3)；
      *   乡镇不设；中央为政务院秘书长（上方 lv10 分支，由政务委员兼任）。
      * 候选池按小概率出这类岗位：进本级政府组委会（党组）成员、「进班子不进级别」，
      * 级别仍按本级政府序列（正厅/正处/正科），不按政府副职抬级。
      * 掷骰用一次性独立子流（rng.at），不消耗主候选流的随机数——否则会整体
      * 打乱既有批次的岗位序列与回归期望。o.vary 区分同批次多个候选，
      * o.noSecretary 供降级池等语境显式关闭。 */
-    var govSec = null;
-    if (!o.noSecretary && band !== 'town' && band !== 'national' &&
+    var govSec = null, depSec = null;
+    /* o.dept 被调用方钉死时（「本机关内部晋升」槽位，m18906③）不掷这两类岗：
+     * 秘书长挂本级政府、副秘书长兼办公厅主任挂省政府办公厅，机关按建制固定，
+     * 与「留在本机关」的语义互斥——否则会被内部晋升的机关覆盖成
+     * 「民政厅办公厅主任」这类硬伤（2026-11-14 端到端探针实测）。 */
+    if (!o.noSecretary && !o.dept && band !== 'town' && band !== 'national' &&
         (kind === 'chief' || kind === 'deputy') && (o.sys || o.system || 'gov') === 'gov' &&
         C.govSecretaryOf && C.isGovSecretary) {
       var secRow = C.govSecretaryOf(band);
@@ -855,8 +866,20 @@
         var secRng = ST.svc.rng.at((s.seed || 1) ^ 0x9e37, 'govsec|' + band + '|' + lv + '|' + (o.vary || 0));
         if (secRng.next() < 0.12) govSec = secRow;
       }
+      /* 省级中层复合岗：省政府副秘书长兼办公厅主任（2026-11-14 用户补题）。
+       * 现实里省政府设若干副秘书长，其一兼办公厅主任；秘书长与办公厅主任分设。
+       * 与秘书长同格位（lv7）二选一：先掷秘书长，未中再掷本岗。独立子流掷骰，
+       * 不消耗主候选流随机数。 */
+      if (!govSec && band === 'province' && C.govDeputySecOf) {
+        var dsRow = C.govDeputySecOf(band);
+        if (dsRow && lv === dsRow.lv) {
+          var dsRng = ST.svc.rng.at((s.seed || 1) ^ 0x5bf0, 'depsec|' + band + '|' + lv + '|' + (o.vary || 0));
+          if (dsRng.next() < 0.10) depSec = dsRow;
+        }
+      }
     }
     if (govSec) { title = govSec.title; kind = 'chief'; }
+    else if (depSec) { title = depSec.title; kind = 'chief'; }
     var isGovHigh = (band === 'national' && (title === '政务委员' || title === '政务院秘书长')) || !!govSec;
     var depth = (C.DEPTH[band] || {})[lv] || 1;
     var base = s.post || {};
@@ -876,6 +899,10 @@
     var org = { top: '', mid: '', sec: '', sub: '' };
     /* 兼任本职的机关名由 GRADE_SPEC.REQUIRES 给出，保证事务归口按实质任职。 */
     var dept = o.dept || bindDept;
+    /* 副秘书长兼办公厅主任挂**省政府办公厅**（政府工作机关），不挂本级政府——
+     * 任命程序由此分流：办公厅主任顶走 A₁p+B₂（省长提请、常委会决定任命），
+     * 副秘书长顶走 C（省政府任免），组委会（党组）挂办公厅（2026-11-14）。 */
+    if (depSec) dept = depSec.dept;
     /* 公安/法院/检察院岗位：本机关是系统机关（公安局/人民法院/人民检察院），
      * 不参与业务局随机池——否则会出现「法院院长」挂「农业农村局组委会」这种硬伤。 */
     var cSys = o.sys || o.system || 'gov';
