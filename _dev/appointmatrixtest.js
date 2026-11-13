@@ -38,7 +38,8 @@ function pack(c) {
 const SEQ = [
   ['政府·正职',     { sys:'gov', deptName:'河东县人民政府', title:'县长', kind:'chief', band:'county', lv:6 },       'A1,B1'],
   ['政府·副职',     { sys:'gov', deptName:'河东县人民政府', title:'副县长', kind:'deputy', band:'county', lv:5 },     'A1,B2'],
-  ['政府·常务副',   { sys:'gov', deptName:'河东县人民政府', title:'常务副县长', kind:'exec', band:'county', lv:6 },   'A0,A1,B2,C'],
+  ['政府·常务副',   { sys:'gov', deptName:'河东县人民政府', title:'常务副县长', kind:'exec', band:'county', lv:6 },   'A1p,B2,C'],
+  ['政府·部门常务副', { sys:'gov', deptName:'财政局', title:'常务副局长', kind:'exec', band:'county', lv:5 },            'C'],
   ['政府·部门正职', { sys:'gov', deptName:'财政局', title:'局长', kind:'chief', band:'county', lv:5 },              'A1p,B2'],
   ['政府·部门副职', { sys:'gov', deptName:'财政局', title:'副局长', kind:'deputy', band:'county', lv:4 },            'C'],
   ['政府·内设科长', { sys:'gov', deptName:'财政局', title:'科长', kind:'inner', band:'county', lv:3, org:{mid:'预算'} }, 'E1'],

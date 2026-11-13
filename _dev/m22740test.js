@@ -68,8 +68,10 @@ chk('I5 非领导职务写「晋升为」职级', /晋升为主任科员/.test(s
 chk('I6 非领导不挂机关名', !/人民政府主任科员|财政局主任科员/.test(staff2.body), staff2.body);
 chk('I7 领导职务有「免去：」段', /免去：/.test(pol2.body), pol2.body);
 chk('I8 文号不带「第」', !/〔\d{4}〕第/.test(pol2.docNo), pol2.docNo);
-/* J 其余文书不动：A₀ 仍是「本级组委会·建议」（3.6） */
-var a0 = AP.appointPack(s, {kind:'exec',title:'常务副县长',lv:4,band:'county',sys:'gov',deptName:'人民政府',display:'常务副县长'}, 'promote').files.filter(function(f){return f.type==='A0';})[0];
-chk('J1 A0 发文机关仍是组委会', a0 && /组委会$/.test(a0.org), a0 && a0.org);
+/* J 常务副县长（进班子）2026-11-14 起改三文件：A₀ 建议文与 GB 并入 A₁′，不再出现 */
+var jpk = AP.appointPack(s, {kind:'exec',title:'常务副县长',lv:4,band:'county',sys:'gov',deptName:'人民政府',display:'常务副县长'}, 'promote');
+chk('J1 常务副县长不再产生 A₀ 文书', !jpk.files.some(function(f){return f.type==='A0';}), jpk.files.map(function(f){return f.type;}).join(','));
+chk('J2 常务副县长改走 A₁′（党委合并任命）', jpk.files.some(function(f){return f.type==='A1p';}), jpk.files.map(function(f){return f.type;}).join(','));
+chk('J3 常务副县长不再单发 GB', !jpk.board, jpk.board && jpk.board.type);
 console.log('\n'+(BAD===0?'✅ 全通过':'❌ 失败')+'（'+(OK+BAD)+' 项，失败 '+BAD+'）');
 process.exit(BAD===0?0:1);

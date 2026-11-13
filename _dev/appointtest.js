@@ -24,7 +24,7 @@ var cases = [
   { lv: 0, c: cand('deputy', 0, 'gov', '副科长'),          want: ['E1'],               name: '副科长（m15060 修复：本部门自任）' },
   { lv: 3, c: cand('deputy', 3, 'gov', '副县长'),         want: ['A1', 'B2'],         name: '县政府副职（上级提名→常代会表决）' },
   { lv: 4, c: cand('chief', 4, 'gov', '县长'),            want: ['A1', 'B1'],         name: '政府正职（上级提名→民代会选举，m23038）' },
-  { lv: 5, c: cand('exec', 5, 'gov', '常务副县长'),        want: ['A0','A1','B2','C'], name: '政府常务副职' },
+  { lv: 5, c: cand('exec', 5, 'gov', '常务副县长'),        want: ['A1p','B2','C'],     name: '政府常务副职（进班子：党委合并任命→民大常委会→政府分工）' },
   { lv: 5, c: cand('chief', 5, 'gov', '局长'),             want: ['A1p','B2'],         name: '组成部门正职（政府自任口径：本级党委提名＋人大决定任命）' },
   { lv: 5, c: cand('deputy', 5, 'gov', '副局长'),          want: ['C'],                name: '组成部门副职（政府自任，回归：不得出现市委/人大）' },
   { lv: 2, c: cand('deputy', 2, 'gov', '副局长'),          want: ['C'],                name: '县局副局长（真实 sys=gov，政府自任，回归：不得出现市委/人大）' },
@@ -72,11 +72,17 @@ var s = ST.model.create(2026, {}); s.lv = 5; s.name = '张启明';
 var rng = ST.svc.rng.at(s.seed, 't'); PP.init(s, rng); PP.refresh(s, false);
 var pack = AP.appointPack(s, cand('exec', 5, 'gov', '常务副县长'), 'promote');
 console.log('  title=' + pack.title + ' | note=' + pack.note);
-chk(pack.files.length === 5, '四文件＋组委会（党组）任免应为 5 份，实得 ' + pack.files.length);
-chk(!!pack.board && pack.board.type === 'GB', '常务副县长应有组委会任免文书');
-chk(pack.board && !pack.board.red, '组委会文书红线：' + (pack.board && pack.board.red));
-chk(pack.board && /研究决定/.test(pack.board.body), '组委会文书须写「经××委员会研究决定」');
-chk(pack.board && /委任〔\d{4}〕\d+号$/.test(pack.board.docNo), '组委会文书文号应为「××委任〔年〕n号」（不写「第」），实得 ' + (pack.board && pack.board.docNo));
+chk(pack.files.length === 3, '三文件（党委合并任命＋民大常委会＋政府分工），实得 ' + pack.files.length);
+chk(!pack.board, '常务副县长（进班子）组委会副书记并入党委文件，不再单发 GB');
+var pA1p = pack.files.filter(function (f) { return f.type === 'A1p'; })[0];
+chk(!!pA1p, '应有 A₁′ 合并任命文件');
+chk(pA1p && /经\d+年\d+月\d+日.+批准，.+研究决定：/.test(pA1p.body), 'A₁′ 应写「经上级委员会批准，本级委员会研究决定」，实得 ' + (pA1p && pA1p.body));
+chk(pA1p && /委员、常委/.test(pA1p.body), 'A₁′ 应写「委员、常委」（上级批准进常委会）');
+chk(pA1p && /组委会副书记/.test(pA1p.body), 'A₁′ 应写「组委会副书记」（本级任命党组职务）');
+var pB2x = pack.files.filter(function (f) { return f.type === 'B2'; })[0];
+chk(pB2x && /副县长/.test(pB2x.body) && !/常务/.test(pB2x.body), 'B₂ 只写法定职务「副县长」，不写「常务」');
+var pCx = pack.files.filter(function (f) { return f.type === 'C'; })[0];
+chk(pCx && /为常务副职/.test(pCx.body) && /分管/.test(pCx.body), 'C 应「明确…为常务副职，分管…日常工作」');
 pack.files.forEach(function (f) {
   console.log('  ' + f.label + ' ' + f.type + ' | ' + f.org + ' | ' + f.docNo);
   console.log('     ' + f.docTitle);
