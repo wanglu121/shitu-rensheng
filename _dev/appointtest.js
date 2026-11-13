@@ -44,7 +44,7 @@ var cases = [
   { lv: 7, c: cand('deputy', 7, 'gov-dept', '副部长', 'national'), want: ['C'],        name: '中央副部长（政务院任命）' },
   { lv: 7, c: cand('chief', 7, 'gov-dept', '部长', 'national'), want: ['P2','P2d'],   name: '中央部长（总理提名→全国民代会决定，m23038）' },
   { lv: 2, c: cand('deputy', 2, 'gov', '办公室副主任'),    want: ['E1'],               name: '部门内设副职 E₁ 文号' },
-  { lv: 9, c: cand('chief', 9, 'gov', '国务委员', 'national'),         want: ['P2','P2d'],         name: '国务委员（全国民代会决定，m23038）' },
+  { lv: 10, c: cand('chief', 10, 'gov', '政务委员', 'national'),        want: ['P2','P2d'],         name: '政务委员（＝国务委员，副国级：总理提名→全国民代会决定，m23038）' },
   { lv: 10, c: cand('chief', 10, 'gov', '总理'),           want: ['P2', 'P2d'],       name: '国家级 lv10（P₂ 双段：会议公告＋元首令）' },
   { lv: 11, c: cand('chief', 11, 'party', '委员会主席', 'national'), want: ['P1','P2','P2d'], name: '主席兼国家元首（两段分记 P0543①）' },
   /* m17520③ 委员会系统专项 */
@@ -238,6 +238,26 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   chk(P.sysOf({ deptName: '随云县教育局', title: '局长', kind: 'chief' }) === 'gov', '教育局应识别为政府系统');
   chk(P.sysOf({ deptName: '随云县发展和改革局', title: '局长', kind: 'chief' }) === 'gov', '发改局不得因「委员会/改革」被误判为党委');
 
+  /* —— 党委办公机构（用户 2026-11-13 实测 bug：县委办被县政府任命）—— */
+  chk(P.sysOf({ deptName: '随云县委办公室', title: '副局长', kind: 'deputy' }) === 'party', '县委办公室（党委办）应识别为委员会系统，不得归政府');
+  chk(P.sysOf({ deptName: '潮阳市委办公室', title: '主任', kind: 'chief' }) === 'party', '市委办公室应识别为委员会系统');
+  chk(P.sysOf({ deptName: '北原省委办公厅', title: '主任', kind: 'chief' }) === 'party', '省委办公厅应识别为委员会系统');
+  chk(P.sysOf({ deptName: '随云县人民政府办公室', title: '主任', kind: 'chief' }) === 'gov', '政府办公室（政府组成部门）不得被误判为党委');
+  chk(P.sysOf({ deptName: '县发展和改革委员会办公室', title: '副主任', kind: 'deputy' }) === 'gov', '政府部门办公室不得因「委员会」被误判为党委');
+  var xb = mk('county', C, '随云县委办公室', '副局长', 'deputy', 2);
+  chk(types(xb.p) === 'A1p', '县委办公室副主任应为本级党委决定 A₁′，实得 ' + types(xb.p));
+  chk(!xb.p.board, '党委办不设党组，不应产生 GB 文书');
+  chk(/(随云)?县委/.test(xb.p.files[0].org || ''), '县委办发文机关应为县委，实得 ' + (xb.p.files[0] && xb.p.files[0].org));
+  chk(!/人民政府|县政府/.test(xb.p.files[0].body), '县委办不得出现「人民政府/县政府」任免机关，实得 ' + (xb.p.files[0] && xb.p.files[0].body));
+  chk(/副主任/.test(xb.p.files[0].body), '县委办副职文书职务应为「副主任」，实得 ' + (xb.p.files[0] && xb.p.files[0].body));
+  chk(/（副科级）/.test(xb.p.files[0].body), '县委办副主任应为副科级（县委办系正科级建制单位、副职低一级），实得 ' + (xb.p.files[0] && xb.p.files[0].body));
+
+  /* 县委办主任（县区党委办，无秘书长→入常高配）：副处级（县委常委级） */
+  var xbc = mk('county', C, '随云县委办公室', '主任', 'chief', 4);
+  chk(/（副处级）/.test(xbc.p.files[1].body), '县委办主任应为副处级（入常高配，正科级建制单位由常委兼任），实得 ' + (xbc.p.files[1] && xbc.p.files[1].body));
+  chk(types(xbc.p) === 'A1+A1p', '县委办主任应为 A₁（上级批进常委）+A₁′（本级任主任），实得 ' + types(xbc.p));
+  chk(/任随云县委常委/.test(xbc.p.files[0].body), '县委办主任 A₁ 应明确入常（任县委常委），实得 ' + (xbc.p.files[0] && xbc.p.files[0].body));
+
   /* —— 党委：不进人大、不走政府、不发党组文书 —— */
   var x = mk('county', C, '随云县委组织部', '局长', 'chief', 3);
   chk(types(x.p) === 'A1+A1p', '县委组织部部长应为 A₁+A₁p，实得 ' + types(x.p));
@@ -249,9 +269,67 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   chk(types(xc.p) === 'A1+A1p', '省委副书记应为 A₁+A₁p，实得 ' + types(xc.p));
   chk(xc.p.files[0].org === '委员会中央', '省委副书记的上级党委文件应出自委员会中央，实得 ' + xc.p.files[0].org);
   chk(!xc.p.board, '省委不设党组');
-  var xo = mk('county', C, '随云县委员会办公厅', '局长', 'chief', 3);
-  chk(types(xo.p) === 'A1p', '办公厅主任（非常委兼任）只发本级党委文件，实得 ' + types(xo.p));
-  chk(/随云县委办公厅主任/.test(xo.p.files[0].body), '办公厅应写「县委办公厅」，实得 ' + xo.p.files[0].body);
+  /* 市委办（市州，设秘书长→办公厅主任非入常）：只发本级党委文件 A₁′、正处级、不入常 */
+  var C2 = { prov: '北原省', city: '潮阳市' };
+  var xo = mk('city', C2, '潮阳市委办公厅', '局长', 'chief', 5);
+  chk(types(xo.p) === 'A1p', '市委办公厅主任（非入常）只发本级党委文件，实得 ' + types(xo.p));
+  chk(/潮阳市委办公厅主任/.test(xo.p.files[0].body), '办公厅应写「市委办公厅」，实得 ' + xo.p.files[0].body);
+  chk(/（正处级）/.test(xo.p.files[0].body), '市委办主任应为正处级（非入常，正处级建制单位本级正职），实得 ' + xo.p.files[0].body);
+  chk(!/任潮阳市委常委/.test(xo.p.files[0].body), '市委办主任不应入常（由市秘书长入常），实得 ' + xo.p.files[0].body);
+
+  /* —— 2026-11-13 体系重构：公安/法检监职级高配 + 党委办/秘书长分级入常 —— */
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'chief', sys: 'police', title: '公安局局长', deptName: '随云县公安局' }) === 4, '县公安局长应高配副处级 lv4');
+  chk(ST.cfg.posts.sysGrade({ band: 'city', kind: 'chief', sys: 'police', title: '公安局局长', deptName: '潮阳市公安局' }) === 6, '市公安局长应高配副厅级 lv6');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'chief', sys: 'court', title: '院长', deptName: '随云县人民法院' }) === 4, '县法院院长应高配副处级 lv4');
+  chk(ST.cfg.posts.sysGrade({ band: 'city', kind: 'deputy', sys: 'party', title: '副部长', deptName: '潮阳市委组织部' }) === 4, '市委组织部副部长应副处级 lv4');
+  chk(ST.cfg.posts.sysGrade({ band: 'city', kind: 'exec', sys: 'party', title: '常务副部长', deptName: '潮阳市委组织部' }) === 5, '市委组织部常务副部长应高配正处级 lv5（比副部长高半级）');
+  /* 市委秘书长（市州，设秘书长→入常）：副厅级、入常、A₁+A₁′ */
+  var xsec = mk('city', C2, '潮阳市委秘书长', '秘书长', 'chief', 6);
+  chk(/（副厅级）/.test(xsec.p.files[1].body), '市委秘书长应为副厅级（入常高配），实得 ' + xsec.p.files[1].body);
+  chk(types(xsec.p) === 'A1+A1p', '市委秘书长应为 A₁+A₁p，实得 ' + types(xsec.p));
+  chk(/任潮阳市委常委/.test(xsec.p.files[0].body), '市委秘书长 A₁ 应明确入常（任市委常委），实得 ' + xsec.p.files[0].body);
+
+  /* —— 法检监：常务副职高半级、普通副职低两级（用户 m 腾讯新闻：常务副职比正职低半格、
+   * 比普通副职高半格）——与 doc.js rankRule 锚点（县常务副检察长正科／普通副科、
+   * 市州常务正处／普通副处）严格对齐。 */
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'chief',  sys: 'procuratorate', title: '检察长',     deptName: '随云县人民检察院' }) === 4, '县检察长应副处级 lv4');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'procuratorate', title: '常务副检察长', deptName: '随云县人民检察院' }) === 3, '县常务副检察长应正科级 lv3（比正职低半格）');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'procuratorate', title: '副检察长',   deptName: '随云县人民检察院' }) === 2, '县副检察长应副科级 lv2（比正职低两级）');
+  chk(ST.cfg.posts.sysGrade({ band: 'city',   kind: 'exec',   sys: 'procuratorate', title: '常务副检察长', deptName: '潮阳市人民检察院' }) === 5, '市州常务副检察长应正处级 lv5');
+  chk(ST.cfg.posts.sysGrade({ band: 'city',   kind: 'deputy', sys: 'procuratorate', title: '副检察长',   deptName: '潮阳市人民检察院' }) === 4, '市州副检察长应副处级 lv4');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'court',        title: '常务副院长', deptName: '随云县人民法院' }) === 3, '县常务副院长应正科级 lv3');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'court',        title: '副院长',     deptName: '随云县人民法院' }) === 2, '县副院长应副科级 lv2');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'supervisory',  title: '常务副监察长', deptName: '随云县监察院' }) === 3, '县常务副监察长应正科级 lv3');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'supervisory',  title: '副监察长',   deptName: '随云县监察院' }) === 2, '县副监察长应副科级 lv2');
+
+  /* —— 中央两办高配（用户 m：中央办公厅高配政治局委员，国务院办公厅高配国务委员）——
+   * 中央办公厅主任：副国级 lv10（政治局委员级）；常务副主任相应 lv9。national 设委员会
+   * 中央秘书长、由秘书长入常，故中央办公厅主任不入常委会、仅职级高配。 */
+  chk(ST.cfg.posts.sysGrade({ band: 'national', kind: 'chief', sys: 'party', title: '主任', deptName: '中央办公室' }) === 10, '中央办公厅主任应高配副国级 lv10（政治局委员级）');
+  chk(ST.cfg.posts.sysGrade({ band: 'national', kind: 'exec',  sys: 'party', title: '常务副主任', deptName: '中央办公室' }) === 9, '中央办公厅常务副主任应正省部级 lv9');
+
+  /* —— 国务院办公厅（national gov）高配国务委员（副国级 lv10）——
+   * 用户 m：国务院办公厅高配国务委员；且「国务院秘书长是因为国务委员的高配才副国级的」。
+   * 游戏中对应架空词：政务委员（＝国务委员）、政务院秘书长。二者均为 national lv10 副国级，
+   * 由 PP.candidate 在 national 顶端随机生成（副总理为主、政务委员次之、政务院秘书长再次），
+   * 任命走 P2（总理提名）→ P2d（全国民代会决定、元首令）。 */
+  var seenGovHigh = {};
+  for (var gh = 0; gh < 200; gh++) {
+    var sg0 = ST.model.create(2026, {}); sg0.lv = 10;
+    var rg0 = ST.svc.rng.at(sg0.seed, 'gh' + gh); PP.init(sg0, rg0);
+    var cp = PP.candidate(sg0, rg0, { band: 'national', lv: 10, kind: 'chief', core: 0.7, sys: 'gov' });
+    if (cp.title === '政务委员' || cp.title === '政务院秘书长') seenGovHigh[cp.title] = cp;
+  }
+  chk(seenGovHigh['政务委员'] || seenGovHigh['政务院秘书长'], 'national lv10 应可生成政务委员/政务院秘书长（国务委员级职位）');
+  ['政务委员', '政务院秘书长'].forEach(function (gt) {
+    if (!seenGovHigh[gt]) return;
+    var sq = ST.model.create(2026, {});
+    var gp2 = AP.sequence(sq, { kind: 'chief', lv: 10, sys: 'gov', title: gt, display: gt, band: 'national',
+      deptName: '政务院', org: { top: '政务院' } }, null);
+    chk(gp2.seq.join(',') === 'P2,P2d', gt + ' 任命序列应为 P2,P2d（总理提名→全国民代会决定），实得 ' + gp2.seq.join(','));
+    chk(seenGovHigh[gt].org && seenGovHigh[gt].org.top === '政务院', gt + ' 机关应为政务院本级，实得 ' + (seenGovHigh[gt].org && seenGovHigh[gt].org.top));
+    chk(seenGovHigh[gt].kind === 'chief', gt + ' 应为 chief 级，实得 ' + seenGovHigh[gt].kind);
+  });
 
   /* —— 人大：本级民代会选举，不走政府 —— */
   var n = mk('county', C, '随云县民众代表大会', '局长', 'chief', 4);

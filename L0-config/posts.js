@@ -257,6 +257,16 @@
     /* 政议局＝委员会（党委）的核心机构（本作设定），归党委系统 */
     if (/政议局/.test(both)) return 'party';
     if (/民众代表大会|民代会|民大|人民代表大会|人大常委会/.test(both)) return 'peoplecongress';
+    /* 党委办公机构（县委办／市委办／省委办公厅等）：以「辖区名＋委＋办公室／办公厅」
+     * 命名，区别于政府办公机构（县政府办公室／市政府办公厅，以「政府」命名）。两者
+     * 任免主体完全不同——党委办归本级委员会（A₁′），政府办才是政府组成部门（A₁′+B₂）。
+     * 此前漏判：PARTY_DEPT 只认「委员会办公厅」这类带「委员会」前缀的，而 byDept 又把
+     * 「办公室」泛别名折回政府综合口，导致「县委办公室」回落成 gov、走成县政府 C 序列
+     * （用户 2026-11-13 实测：县委办副局长由县人民政府任命）。故此处显式认党委办。 */
+    if (/(?:省|市|县|区|镇|州|盟|旗)委(?:员会)?(?:办公室|办公厅)/.test(d)) return 'party';
+    /* 党委秘书长：市/省/中央设党委秘书长且入常；县/乡镇无秘书长，由党委办入常。
+     * 只认「××委秘书长」——政府秘书长（××人民政府秘书长）不含「委」，不在此列。 */
+    if (/(?:省|市|州|盟)委秘书长|委员会中央秘书长/.test(d)) return 'party';
     if (P.PARTY_DEPT.test(d) || P.PARTY_ORG.test(d)) return 'party';
     var DP = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.deptprofiles) ? ST.cfg.deptprofiles : null;
     var line = (DP && DP.byDept) ? DP.byDept(d) : '';
@@ -322,7 +332,7 @@
     if (!d && o.org) d = String(o.org.top || o.org.deptName || o.org.mid || '');
     var t = String(o.title || '').replace(/^常务/, '').replace(/（兼）$/, '');
     /* 已是本系统称谓（书记/部长/主任/院长/检察长/监察长/主席/常委/委员/庭长/队长…）不动 */
-    if (/书记|部长|主任|院长|检察长|监察长|主席|常委|委员|庭长|队长|科长|处长|股长/.test(t)) return null;
+    if (/书记|部长|主任|院长|检察长|监察长|主席|常委|委员|秘书长|庭长|队长|科长|处长|股长/.test(t)) return null;
     var kind = o.kind || '';
     var i;
     for (i = 0; i < P.SYS_POST.length; i++) {
@@ -349,6 +359,10 @@
     party:          { national: 11, province: 9, city: 7, county: 5, town: 3 },
     /* 民众代表大会（人大）：常委会主任＝同级正职 */
     peoplecongress: { national: 11, province: 9, city: 7, county: 5, town: 3 },
+    /* 法检监对标同级政府副职低一级（基层法院院长＝副处、中院＝副厅、高院＝副部），
+     * 与 P.SYS_LEAD 完全一致，便于 sysGrade 与 sysPosts 共用基准（3.3.7）。 */
+    court:          { national: 10, province: 8, city: 6, county: 4, town: 2 },
+    procuratorate:  { national: 10, province: 8, city: 6, county: 4, town: 2 },
     /* 监察院（与纪委合署）：监察长＝同级党委常委级，低党委正职一级 */
     supervisory:    { national: 10, province: 8, city: 6, county: 4, town: 2 }
   };
@@ -358,33 +372,71 @@
   P.sysGrade = function (o) {
     o = o || {};
     var sys = P.sysOf(o);
-    var row = P.SYS_LEAD_LV[sys];
-    if (!row) return null;
     var band = o.band || (o.post && o.post.band) || 'county';
-    var lead = row[band];
-    if (typeof lead !== 'number') return null;
     var kind = o.kind || '';
     var t = String(o.title || '').replace(/^常务/, '');
     var d = String(o.deptName || (o.org && (o.org.top || o.org.deptName || o.org.mid)) || '');
     var isSec = /^(副)?书记$/.test(t);
 
+    /* 公安：正职由政府副职兼任＝高配半级（县副处／市副厅／省副省部／乡镇副科）。
+     * 常务副局长高半级（比普通副局长高一级）、普通副局长比正职低两级
+     * （县：局长副处、常务副局长正科、副局长副科）。公式：chief = 党委正职基准 − 1。 */
+    if (sys === 'police') {
+      var govLead = P.SYS_LEAD_LV.party[band];
+      if (typeof govLead !== 'number') return null;
+      var pChief = govLead - 1;
+      if (kind === 'chief') return pChief;
+      if (kind === 'exec')  return Math.max(0, pChief - 1);
+      if (kind === 'deputy') return Math.max(0, pChief - 2);
+      return null;
+    }
+
+    var row = P.SYS_LEAD_LV[sys];
+    if (!row) return null;
+    var lead = row[band];
+    if (typeof lead !== 'number') return null;
+
     if (sys === 'party') {
       if (isSec) return /^副书记/.test(t) ? Math.max(0, lead - 1) : lead;
-      /* 工作部门：standing 部门（组织部等）正职由常委兼任＝L-1、副职＝L-2；
-       * 非 standing 部门（办公室/政研室/网信办）正职只是单位本级职级＝L-2、
-       * 副职＝L-3（主任/副主任 即非 standing 部门正副职，2026-11-11 纠正政研室主任
-       * 被误列副厅级）。 */
-      var isNonStanding = /主任$/.test(t);
-      if (kind === 'chief') return Math.max(0, lead - (isNonStanding ? 2 : 1));
-      if (kind === 'deputy' || kind === 'exec') return Math.max(0, lead - (isNonStanding ? 3 : 2));
+      /* 中央办公厅（national 办公厅）：主任高配政治局委员（副国级，比基准低一级），
+       * 常务副主任相应高配一级（基准−2）、普通副主任维持低三级（基准−3）。
+       * national 设委员会中央秘书长、由秘书长入常（见 partyDeptStanding），故办公厅
+       * 主任不入常委会（standing 维持 false），仅职级高配——与现实「中央办公厅主任
+       * 由政治局委员兼任」一致（用户 m：中央办公厅高配政治局委员）。 */
+      if (band === 'national' && /办公室|办公厅/.test(d)) {
+        if (kind === 'chief')  return Math.max(0, lead - 1);
+        if (kind === 'exec')   return Math.max(0, lead - 2);
+        if (kind === 'deputy') return Math.max(0, lead - 3);
+        return null;
+      }
+      /* 工作部门职级（3.3.7「常务副职高配半级」）：
+       *   · 常委兼任部门（组织/宣传/统战/政法部）：正职＝L-1、常务副职＝L-2、
+       *     副职＝L-3（市委组织部长副厅→常务副部长正处→副部长副处）。
+       *   · 非常委部门（办公室/政研室/网信办）：正职＝L-2、副职＝L-3；其正职
+       *     未被高配，故常务副职不另高配，与普通副职同级（L-3）。
+       *   · 党委办（县委办/镇委办）在「无秘书长」层级（乡镇、县区）由主任入常
+       *     （standing=true，正职＝L-1）；市委办/省委办在「设秘书长」层级由秘书长
+       *     入常，办公厅主任不入常（standing=false，正职＝L-2）。standing 随层级变，
+       *     由 P.partyDeptStanding 统一判定（用户 2026-11-13 体系重构）。 */
+      var standing = P.partyDeptStanding(d, band);
+      if (kind === 'chief') return Math.max(0, lead - (standing ? 1 : 2));
+      if (kind === 'exec')  return Math.max(0, lead - (standing ? 2 : 3));
+      if (kind === 'deputy') return Math.max(0, lead - (standing ? 3 : 3));
       return null;
     }
-    if (sys === 'peoplecongress') {
+    /* 法检监：正职高配（对标同级政府副职，基层院长＝副处、中院＝副厅、高院＝副部，
+     * 见 SYS_LEAD_LV）；常务副职比正职低半格（基准−1）、普通副职比正职低两级
+     * （基准−2）——与现实「常务副院长／常务副检察长」一致，doc.js rankRule 锚点已固化：
+     * 县常务副检察长正科(lv3)／普通副科(lv2)、市州常务正处(lv5)／普通副处(lv4)。
+     * 即「常务副职比正职低半格、比普通副职高半格」（用户 m 腾讯新闻来源）。 */
+    if (sys === 'court' || sys === 'procuratorate' || sys === 'supervisory') {
       if (kind === 'chief') return lead;
-      if (kind === 'deputy' || kind === 'exec') return Math.max(0, lead - 1);
+      if (kind === 'exec') return Math.max(0, lead - 1);
+      if (kind === 'deputy') return Math.max(0, lead - 2);
       return null;
     }
-    if (sys === 'supervisory') {
+    /* 民大常委会：主任/副主任为同级正职，副职＝基准−1；民大常委会不设常务（m10895）。 */
+    if (sys === 'peoplecongress') {
       if (kind === 'chief') return lead;
       if (kind === 'deputy' || kind === 'exec') return Math.max(0, lead - 1);
       return null;
@@ -429,9 +481,12 @@
     { name: '宣传部',         chief: '部长', deputy: '副部长', standing: true },
     { name: '统一战线工作部', chief: '部长', deputy: '副部长', standing: true },
     { name: '政法部',         chief: '部长', deputy: '副部长', standing: true },
-    { name: '办公室',         chief: '主任', deputy: '副主任', standing: false },
+    { name: '办公室',         chief: '主任', deputy: '副主任', standing: false },  // standing 随层级（见 partyDeptStanding）
     { name: '政策研究室',     chief: '主任', deputy: '副主任', standing: false },
-    { name: '网信办',         chief: '主任', deputy: '副主任', standing: false }
+    { name: '网信办',         chief: '主任', deputy: '副主任', standing: false },
+    /* 党委秘书长：市/省/中央设党委秘书长且入常；县/乡镇不设秘书长（由党委办入常）。
+     * 仅生成 standing 正职候选（无常务/副职），由 sysPosts 按层级决定是否出现。 */
+    { name: '秘书长',         chief: '秘书长', deputy: null, standing: false, secretary: true }
   ];
 
   /* 委员会机关名（未加辖区，交给 PP.deptFull 补「随云县委」这样的全称） */
@@ -446,12 +501,23 @@
     return P.cmtLabel(band) + short;
   };
 
-  /* 部门名是否「常委兼任」的党委工作部门（组织/宣传/统战/政法部）。
-   * 非常委部门（办公室/政策研究室/网信办）正职只是部门正职，不进委员会常委会
-   * （2026-11-11：避免「市委政策研究室主任」被误当成市委常委）。 */
-  P.isStandingPartyDept = function (deptName) {
-    var n = String(deptName || '');
-    return P.PARTY_DEPTS.some(function (d) { return d.standing && n.indexOf(d.name) >= 0; });
+  /* 党委工作部门「正职是否由常委兼任（入常）」——随层级分级（用户 2026-11-13 体系重构）：
+   *   · 组织/宣传/统战/政法部：永远入常（常委兼任部长）；
+   *   · 办公室/办公厅：只在「不设秘书长」的层级（乡镇、县区）由主任入常；市/省设党委
+   *     秘书长、由秘书长入常，办公厅主任不进常委会；
+   *   · 秘书长：只在「设秘书长」的层级（市、省、中央）入常；县/乡镇无秘书长；
+   *   · 政策研究室/网信办：永远不入常。
+   * 该判定同时驱动 sysGrade（职级）与 sysPosts（候选阶梯）与两处常委会身份生成，
+   * 必须保持一致。 */
+  P.partyDeptStanding = function (name, band) {
+    var n = String(name || '');
+    if (/组织部|宣传部|统一战线工作部|政法部/.test(n)) return true;                              // 常委兼任部门：永远入常
+    if (/办公室|办公厅/.test(n)) return band === 'town' || band === 'county';                     // 无秘书长层级才入常
+    if (/秘书长/.test(n)) return band === 'city' || band === 'province' || band === 'national';   // 有秘书长层级才入常
+    return false;
+  };
+  P.isStandingPartyDept = function (deptName, band) {
+    return P.partyDeptStanding(deptName, band);
   };
 
   /* 系统机关名（未加辖区）：法院/检察院/监察院/纪委/民大常委会 */
@@ -494,11 +560,19 @@
          *     只是该正处级（地市）／正科级（县区）单位的本级正职，故正职＝L-2、
          *     副职＝L-3。此前一律按 L-1 算，把政研室主任也抬成副厅级，已纠正。 */
         P.PARTY_DEPTS.forEach(function (d) {
+          /* 秘书长只在设秘书长的层级（市/省/中央）出现；县/乡镇无秘书长 */
+          if (d.secretary && !(band === 'city' || band === 'province' || band === 'national')) return;
           var lab = P.partyDeptLabel(band, d.name);
-          var chiefLv = d.standing ? (L - 1) : (L - 2);
-          var depLv = d.standing ? (L - 2) : (L - 3);
-          add('party', chiefLv, d.chief, 'chief', lab, d.standing);
-          add('party', depLv, d.deputy, 'deputy', lab, false);
+          /* 职级阶与 sysGrade 完全一致：chief=L-1(常委部门)/L-2(非常委)，deputy=L-3；
+           * 常务副职由 offers 走 deputy→exec 转换单独生成（避免与 sysPosts 重复）。 */
+          var standing = P.partyDeptStanding(d.name, band);
+          /* 中央办公厅（national 办公厅）：主任高配政治局委员（副国级，L-1），
+           * 与 sysGrade 的 national 办公厅特例严格同步（用户 m：中央办公厅高配政治局委员）。 */
+          var chiefLv = (band === 'national' && /办公室|办公厅/.test(d.name))
+            ? (L - 1) : (standing ? (L - 1) : (L - 2));
+          var depLv = L - 3;
+          add('party', chiefLv, d.chief, 'chief', lab, standing);
+          if (d.deputy) add('party', depLv, d.deputy, 'deputy', lab, false);
         });
       }
     }
@@ -515,7 +589,11 @@
         var organ = P.sysOrganLabel(sy, band);
         var chief = sy === 'court' ? '院长' : sy === 'procuratorate' ? '检察长' : '监察长';
         add(sy, B, chief, 'chief', organ);
-        add(sy, B - 1, '副' + chief, 'deputy', organ);
+        /* 常务副职（常务副院长／常务副检察长／常务副监察长）：比正职低半格（B-1）；
+         * 普通副职（副院长／副检察长／副监察长）：比正职低两级（B-2）。
+         * 与 sysGrade 完全一致，也与 doc.js rankRule 锚点（县常务副检察长正科／普通副科）对齐。 */
+        add(sy, B - 1, '常务' + chief, 'exec', organ);
+        add(sy, B - 2, '副' + chief, 'deputy', organ);
       });
     }
     var D = P.SYS_LEAD.disc[band];
@@ -982,6 +1060,21 @@
       if (townPosts.some(function (e) { return e.sys === sy; }))
         probs.push('乡镇不设' + sy + '院级机构，sysPosts(town) 不应含该系统的岗位');
     });
+    /* 2026-11-13 体系重构：党委办/秘书长分级入常 + 公安/法检监职级高配 */
+    if (!P.isStandingPartyDept('随云县委办公室', 'county')) probs.push('县委办（县区）应入常');
+    if (P.isStandingPartyDept('潮阳市委办公室', 'city')) probs.push('市委办（市州）不应入常（由秘书长入常）');
+    if (!P.isStandingPartyDept('潮阳市委秘书长', 'city')) probs.push('市委秘书长（市州）应入常');
+    if (P.isStandingPartyDept('随云县委秘书长', 'county')) probs.push('县委秘书长（县区）不应存在（县区无秘书长）');
+    if (P.sysGrade({ band: 'county', kind: 'chief', sys: 'police', title: '公安局局长', deptName: '随云县公安局' }) !== 4)
+      probs.push('县公安局长应高配为副处级（lv4）');
+    if (P.sysGrade({ band: 'city', kind: 'chief', sys: 'police', title: '公安局局长', deptName: '潮阳市公安局' }) !== 6)
+      probs.push('市公安局长应高配为副厅级（lv6）');
+    if (P.sysGrade({ band: 'county', kind: 'chief', sys: 'court', title: '院长', deptName: '随云县人民法院' }) !== 4)
+      probs.push('县法院院长应高配为副处级（lv4）');
+    if (P.sysGrade({ band: 'city', kind: 'deputy', sys: 'party', title: '副部长', deptName: '潮阳市委组织部' }) !== 4)
+      probs.push('市委组织部副部长应为副处级（lv4）');
+    if (P.sysGrade({ band: 'city', kind: 'exec', sys: 'party', title: '常务副部长', deptName: '潮阳市委组织部' }) !== 5)
+      probs.push('市委组织部常务副部长应高配为正处级（lv5，比副部长高半级）');
     return probs;
   };
 

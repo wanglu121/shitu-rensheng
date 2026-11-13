@@ -46,8 +46,8 @@
     if (/^民大常委会主任$/.test(t)) return 'chief';
     if (/^民大常委会副主任$/.test(t)) return 'deputy';
     if (/^政议局委员$/.test(t)) return 'deputy';
-    /* 单位本级正职（一级政府主官或部门主官） */
-    if (/^(局长|厅长|部长|县长|市长|省长|总理|镇长)$/.test(t)) return 'chief';
+    /* 单位本级正职（一级政府主官或部门主官；national 政务院组成人员：政务委员／政务院秘书长亦为副国级正职） */
+    if (/^(局长|厅长|部长|县长|市长|省长|总理|镇长|政务委员|政务院秘书长)$/.test(t)) return 'chief';
     /* 党委／纪委本级的书记是正职，副书记与常委是副职——都不是「内设机构负责人」
      * （m24110；此前「副书记」会落到末尾的 inner，被误当内设职位）。 */
     if (/^书记$|^纪委书记$|^党委书记$/.test(t)) return 'chief';
@@ -515,14 +515,15 @@
          * （2026-11-11：避免「市委政策研究室主任」被误标为市委常委）。 */
         if (sysNow === 'disc' && kind === 'chief' && band !== 'national') want = true;
         else if (sysNow === 'party' && kind === 'chief' && band !== 'national') {
-          want = Ps.isStandingPartyDept(p.deptName || (p.org && p.org.top) || '');
+          want = Ps.isStandingPartyDept(p.deptName || (p.org && p.org.top) || '', band);
         }
         else if (band === 'national') {
           /* 副国级以上（副总理/总理）是政议局当然成员，不掷骰子；
            * 正部级（lv9 部长）already 被 nationalOk 挡住。 */
           want = lvNow >= 10;
-        } else if (kind === 'exec') want = true;
-        /* 副职只有少数进常委会（用户 m19446，现实：政府副职一般只有常务副 + 个别进入） */
+        } else if (kind === 'exec') want = (sysNow === 'gov');
+        /* 副职只有少数进常委会（用户 m19446，现实：政府副职一般只有常务副 + 个别进入）；
+         * 党委部门常务副职（常务副部长/常务副主任）由高配部长兼任、本身不进常委会。 */
         else if (kind === 'deputy' && PP.govDeputy.test(p.title)) want = depTap < 0.20;
         else want = isGovChief || depTap < 40;
         if (want) out.committee = PP.committeePost(s, kind, p.title);
@@ -746,6 +747,17 @@
       title = '委员会中央主席';
       kind = 'chief';
     }
+    /* national 政务院副国级梯队（lv10）：副总理／政务委员／政务院秘书长 三者同级（副国级）。
+     * 政务委员（＝国务委员）与政务院秘书长为副国级——后者因由政务委员兼任而副国级
+     * （用户 m：国务院办公厅高配国务委员）。按权重随机择一，副总理为主、政务委员次之、
+     * 政务院秘书长再次，避免 national 顶端只有「副总理」一种叫法。 */
+    if (band === 'national' && lv === 10 && (o.sys || 'gov') === 'gov') {
+      var ghr = rng.next();
+      if (ghr < 0.50) { /* 副总理：保持默认 title 与 kind（副总理为 deputy） */ }
+      else if (ghr < 0.80) { title = '政务委员'; kind = 'chief'; }
+      else { title = '政务院秘书长'; kind = 'chief'; }
+    }
+    var isGovHigh = (band === 'national' && (title === '政务委员' || title === '政务院秘书长'));
     var depth = (C.DEPTH[band] || {})[lv] || 1;
     var base = s.post || {};
 
@@ -803,7 +815,7 @@
     /* 政府主官：单位就是本级政府。
      * 中央层（总理/副总理）同样挂在政务院上——此前 `band !== 'national'` 把它排除了，
      * 结果出现「民政部 · 总理」「生态环境部 · 副总理」这种岗位。 */
-    if (atGov || (band === 'national' && (C.GOV_CHIEF.test(title) || C.GOV_DEPUTY.test(title)))) {
+    if (atGov || (band === 'national' && (C.GOV_CHIEF.test(title) || C.GOV_DEPUTY.test(title) || isGovHigh))) {
       if (band === 'national') { org.top = C.GOV_NAME.national; org.mid = ''; }
       else {
         org.top = (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
@@ -1018,7 +1030,7 @@
      * 政府职称（县长/局长/副县长…），照表重算会把「院长」改成「副县长」、
      * 把「县委书记」改成「县长」。凡当前职名已是系统称谓的，一律保留，只重算机构深度。 */
     var sys = (CFG().sysOf ? CFG().sysOf(s.post) : 'gov');
-    var sysTitle = /书记|院长|检察长|监察长|部长|主任|主席|委员|庭长/.test(String(s.post.title || ''));
+    var sysTitle = /书记|院长|检察长|监察长|部长|主任|主席|委员|庭长|秘书长|常委|副书记|副主席|副委员长/.test(String(s.post.title || ''));
     var keep = (sys !== 'gov' && sys !== 'police') && sysTitle;
     if (!keep) {
       s.post.kind = PP.kindAt(band, s.lv || 0);

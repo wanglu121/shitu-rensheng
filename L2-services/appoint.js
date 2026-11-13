@@ -144,12 +144,14 @@
      * 公安、法院、检察院、监察院、人大、政协、群团均不进。 */
     var bareT = String(c.title || '').replace(/^常务/, '');
     var isGovLead = !!(P && P.CHIEF && P.CHIEF.test(bareT));
-    /* 党委系统只有「书记/副书记」与常委兼任部门的部长（组织/宣传/统战/政法）
-     * 进常委会；办公厅主任、政研室主任等不进。 */
-    var isPartyStanding = (sys === 'party') &&
-      (/^(副)?书记$/.test(bareT) || isStandingDept(c));
-    var committee = (kind === 'chief' || kind === 'exec') &&
-      (isPartyStanding || sys === 'disc' || (sys === 'gov' && isGovLead));
+    /* 委员会常委会身份（2026-11-13 体系重构）：党委正副职（书记/副书记）、党委常委
+     * 兼任部门的正职（组织/宣传/统战/政法部、县区/乡镇党委办、市省党委秘书长）、
+     * 纪委书记、政府正职与常务副职进常委会；党委部门常务副职（常务副部长/常务副主任）
+     * 由高配部长兼任、本身不进常委会。 */
+    var isPartySec = (sys === 'party') && /^(副)?书记$/.test(bareT);
+    var isPartyStandingChief = (sys === 'party') && (kind === 'chief') && isStandingDept(c);
+    var isGovLeader = (sys === 'gov') && isGovLead && (kind === 'chief' || kind === 'exec');
+    var committee = isPartySec || isPartyStandingChief || (sys === 'disc' && kind === 'chief') || isGovLeader;
     return { board: board, committee: committee, seat: seat };
   }
   AP.orgMembership = orgMembership;
@@ -291,7 +293,9 @@
    * 的正职由本级党委直接任免，一份文件即可。 */
   function isStandingDept(c) {
     var d = String((c && c.deptName) || (c && c.org && (c.org.top || c.org.deptName)) || '');
-    return /组织部|宣传部|统战部|统一战线工作部|政法部|政法委员会/.test(d);
+    var P0 = (ST.cfg && ST.cfg.posts) || null;
+    if (!P0 || !P0.isStandingPartyDept) return /组织部|宣传部|统战部|统一战线工作部|政法部|政法委员会/.test(d);
+    return P0.isStandingPartyDept(d, (c && c.band) || 'county');
   }
   /* 上级党委名（「潮阳市委」而不是「潮阳市委员会」）：先把层级跳到上一级再取名 */
   function upCmtName(band, upper, national) {
@@ -1029,9 +1033,10 @@
       if (/^(副)?书记$/.test(barePT))
         return { seq: ['A1', 'A1p'], note: '党委正副职：上级党委决定 → 本级党委全会通过' };
       if (kind === 'chief') {
-        /* 组织/宣传/统战/政法四家正职由党委常委兼任：上级党委批准进常委会（A₁）
-         * → 本级党委决定任职（A₁′）。其余部门（办公厅/政研室/网信办）正职由
-         * 本级党委直接任免，一份 A₁′ 即可，不必再经上级党委。 */
+        /* 常委兼任部门正职（组织/宣传/统战/政法部、县区/乡镇党委办、市省党委
+         * 秘书长）由上级党委批准进常委会（A₁）→ 本级党委决定任职（A₁′）。
+         * 其余部门（市委办/省委办/政研室/网信办）正职由本级党委直接任免，
+         * 一份 A₁′ 即可，不必再经上级党委（2026-11-13 体系重构）。 */
         if (isStandingDept(c))
           return { seq: ['A1', 'A1p'], note: '党委常委兼任部门正职：上级党委批准进常委会 → 本级党委决定任职' };
         return { seq: ['A1p'], note: '党委工作部门正职：本级党委决定任职（非常委兼任部门）' };
@@ -1184,7 +1189,7 @@
       };
     });
     return {
-      title: '任 ' + (c.title || c.display || '新职'),
+      title: '任 ' + legalTitle(c),
       note: seq.note,
       display: AP.deptFull(s, c.display || (s.post && s.post.deptName) || '',
         (c && c.band) || (s.post && s.post.band) || 'county') || '',
