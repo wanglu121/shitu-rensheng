@@ -146,18 +146,67 @@
 
     /* --- D1 动议酝酿（分管：要不要立项）--- */
     {
-      id: 'gov.D1.a', affair: 'executive', phase: 1, roles: ['D'], size: 1.0, cluster: 'urban',
+      id: 'gov.D1.a', affair: 'executive', line: 'gov', phase: 1, roles: ['C', 'D', 'E', 'M', 'P'], size: 1.0, cluster: 'urban',
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '{subject}要不要单独立项整治',
-      body: '分管口子里{subject}的问题反复出现，下面报了两回，都是「发现—整改—再发现」。现在{dept}提议搞一次为期三个月的专项整治，要人、要钱、要发文。',
-      slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
-      opts: [
-        { tier: 'great', mods: {}, text: '先查清反复出现的根子在哪，再决定要不要立项' },
-        { tier: 'good', mods: {}, text: '同意立项，但压缩到一个月，先试一轮' },
-        { tier: 'pass', mods: {}, text: '不立项，让{dept}按日常监管办' },
-        { tier: 'poor', mods: {}, text: '立个大项，把声势做出来' }
-      ]
+      /* 变体族（升官差异）：同一件专项整治立项，科员登记台账、分管查根子定立项、主官定口径并担责。 */
+      variants: {
+        'C': { affair: 'executive', phase: 1, size: 1.0,
+          title: '{subject}要不要单独立项整治',
+          body: '分管口子里{subject}的问题反复出现，下面报了两回，都是「发现—整改—再发现」。现在{dept}提议搞一次为期三个月的专项整治，要人、要钱、要发文。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把反复出现的问题按时间、地点、处置结果登记成台账，附上报材料清册，供上面判断' },
+            { tier: 'good', mods: {}, text: '同意立项，但压缩到一个月，先试一轮' },
+            { tier: 'pass', mods: {}, text: '不立项，让{dept}按日常监管办' },
+            { tier: 'poor', mods: {}, text: '立个大项，把声势做出来' }
+          ]
+        },
+        'D': { affair: 'executive', phase: 1, size: 1.0,
+          title: '{subject}要不要单独立项整治',
+          body: '分管口子里{subject}的问题反复出现，下面报了两回，都是「发现—整改—再发现」。现在{dept}提议搞一次为期三个月的专项整治，要人、要钱、要发文。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '先查清反复出现的根子在哪，再决定要不要立项' },
+            { tier: 'good', mods: {}, text: '同意立项，但压缩到一个月，先试一轮' },
+            { tier: 'pass', mods: {}, text: '不立项，让{dept}按日常监管办' },
+            { tier: 'poor', mods: {}, text: '立个大项，把声势做出来' }
+          ]
+        },
+        'E': { affair: 'executive', phase: 5, size: 1.0,
+          title: '{subject}要不要单独立项整治',
+          body: '分管口子里{subject}的问题反复出现，下面报了两回，都是「发现—整改—再发现」。现在{dept}提议搞一次为期三个月的专项整治，要人、要钱、要发文。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把专项整治的人力、财力与时序算清楚，与其他专项排重，可行的列进计划，缺口如实上报' },
+            { tier: 'good', mods: {}, text: '同意立项，但压缩到一个月，先试一轮' },
+            { tier: 'pass', mods: {}, text: '不立项，让{dept}按日常监管办' },
+            { tier: 'poor', mods: {}, text: '立个大项，把声势做出来' }
+          ]
+        },
+        'M': { affair: 'executive', phase: 5, size: 1.0,
+          title: '{subject}要不要单独立项整治',
+          body: '分管口子里{subject}的问题反复出现，下面报了两回，都是「发现—整改—再发现」。现在{dept}提议搞一次为期三个月的专项整治，要人、要钱、要发文。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '定口径并担责：立项与否按问题根子和成本收益定，周期、牵头、经费写进纪要，本级政府负总责' },
+            { tier: 'good', mods: {}, text: '同意立项，但压缩到一个月，先试一轮' },
+            { tier: 'pass', mods: {}, text: '不立项，让{dept}按日常监管办' },
+            { tier: 'poor', mods: {}, text: '立个大项，把声势做出来' }
+          ]
+        },
+        'P': { affair: 'deliberative', phase: 2, size: 1.0,
+          title: '{subject}要不要单独立项整治',
+          body: '分管口子里{subject}的问题反复出现，下面报了两回，都是「发现—整改—再发现」。现在{dept}提议搞一次为期三个月的专项整治，要人、要钱、要发文。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把专项整治的方向与必要性作为议题提出，要求先查根子、防止层层加码，不直接批钱批项' },
+            { tier: 'good', mods: {}, text: '同意立项，但压缩到一个月，先试一轮' },
+            { tier: 'pass', mods: {}, text: '不立项，让{dept}按日常监管办' },
+            { tier: 'poor', mods: {}, text: '立个大项，把声势做出来' }
+          ]
+        }
+      }
     },
     {
       id: 'gov.D1.b', affair: 'deliberative', phase: 1, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
@@ -176,18 +225,67 @@
 
     /* --- D2 前置把关（分管：给主席把关）--- */
     {
-      id: 'gov.D2.a', affair: 'deliberative', phase: 2, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      id: 'gov.D2.a', affair: 'deliberative', line: 'gov', phase: 2, roles: ['C', 'D', 'E', 'M', 'P'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '上会材料里的政策依据是旧的',
-      body: '{dept}报来{subject}的方案，引用的还是两年前的文件，新政策已经把这类事项的审批权收回去了。材料明早上会，主席要你先看一眼。',
-      slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
-      opts: [
-        { tier: 'great', mods: {}, text: '把新文件附在后面，会上直接说明变化与影响' },
-        { tier: 'good', mods: {}, text: '让{dept}换成新依据，把新旧差异标出来一并交上去' },
-        { tier: 'pass', mods: {}, text: '让{dept}连夜换掉依据，先上会再说' },
-        { tier: 'poor', mods: {}, text: '不吭声，反正主席不一定细看' }
-      ]
+      /* 变体族（升官差异）：同一件上会材料把关，科员对照新旧文件、分管附新依据、主官定口径并担责。 */
+      variants: {
+        'C': { affair: 'clerical', phase: 4, size: 1.0,
+          title: '上会材料里的政策依据是旧的',
+          body: '{dept}报来{subject}的方案，引用的还是两年前的文件，新政策已经把这类事项的审批权收回去了。材料明早上会，主席要你先看一眼。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把新旧文件逐条对照，标出审批权限变化与受影响条款，做成一页附表随材料报上' },
+            { tier: 'good', mods: {}, text: '让{dept}换成新依据，把新旧差异标出来一并交上去' },
+            { tier: 'pass', mods: {}, text: '让{dept}连夜换掉依据，先上会再说' },
+            { tier: 'poor', mods: {}, text: '不吭声，反正主席不一定细看' }
+          ]
+        },
+        'D': { affair: 'deliberative', phase: 2, size: 1.0,
+          title: '上会材料里的政策依据是旧的',
+          body: '{dept}报来{subject}的方案，引用的还是两年前的文件，新政策已经把这类事项的审批权收回去了。材料明早上会，主席要你先看一眼。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把新文件附在后面，会上直接说明变化与影响' },
+            { tier: 'good', mods: {}, text: '让{dept}换成新依据，把新旧差异标出来一并交上去' },
+            { tier: 'pass', mods: {}, text: '让{dept}连夜换掉依据，先上会再说' },
+            { tier: 'poor', mods: {}, text: '不吭声，反正主席不一定细看' }
+          ]
+        },
+        'E': { affair: 'executive', phase: 3, size: 1.0,
+          title: '上会材料里的政策依据是旧的',
+          body: '{dept}报来{subject}的方案，引用的还是两年前的文件，新政策已经把这类事项的审批权收回去了。材料明早上会，主席要你先看一眼。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把新政策对审批权限的影响核清，材料退回补齐依据，会上按统一口径说明，不替会上拍板' },
+            { tier: 'good', mods: {}, text: '让{dept}换成新依据，把新旧差异标出来一并交上去' },
+            { tier: 'pass', mods: {}, text: '让{dept}连夜换掉依据，先上会再说' },
+            { tier: 'poor', mods: {}, text: '不吭声，反正主席不一定细看' }
+          ]
+        },
+        'M': { affair: 'deliberative', phase: 3, size: 1.0,
+          title: '上会材料里的政策依据是旧的',
+          body: '{dept}报来{subject}的方案，引用的还是两年前的文件，新政策已经把这类事项的审批权收回去了。材料明早上会，主席要你先看一眼。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '定口径并担责：依据以现行文件为准，会上说明权限变化与后续办理路径，纪要如实记录分歧' },
+            { tier: 'good', mods: {}, text: '让{dept}换成新依据，把新旧差异标出来一并交上去' },
+            { tier: 'pass', mods: {}, text: '让{dept}连夜换掉依据，先上会再说' },
+            { tier: 'poor', mods: {}, text: '不吭声，反正主席不一定细看' }
+          ]
+        },
+        'P': { affair: 'deliberative', phase: 2, size: 1.0,
+          title: '上会材料里的政策依据是旧的',
+          body: '{dept}报来{subject}的方案，引用的还是两年前的文件，新政策已经把这类事项的审批权收回去了。材料明早上会，主席要你先看一眼。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把政策依据的时效性与审批权限变更作为前置把关要点，要求补充论证后依程序上会，不替行政定个案' },
+            { tier: 'good', mods: {}, text: '让{dept}换成新依据，把新旧差异标出来一并交上去' },
+            { tier: 'pass', mods: {}, text: '让{dept}连夜换掉依据，先上会再说' },
+            { tier: 'poor', mods: {}, text: '不吭声，反正主席不一定细看' }
+          ]
+        }
+      }
     },
     {
       id: 'gov.D2.b', affair: 'executive', phase: 2, roles: ['D'], size: 1.5, cluster: 'agri_water',
@@ -206,18 +304,68 @@
 
     /* --- D4 审批执行（分管：签批、审核）--- */
     {
-      id: 'gov.D4.a', affair: 'executive', phase: 4, roles: ['D'], size: 1.0, cluster: 'transport',
+      id: 'gov.D4.a', affair: 'executive', line: 'gov', phase: 4, roles: ['C', 'D', 'E', 'M', 'P'], size: 1.0, cluster: 'transport',
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: true, frontline: false },
-      title: '经办报上来的核查结论，就等你一支笔',
-      body: '关于{subject}的核查，经办写的结论是「基本属实、建议限期整改」。{dept}的负责人昨天来找过你，说整改要停业半个月，能不能「从轻认定」。',
-      slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
-      opts: [
-        { tier: 'great', mods: {}, text: '当面回绝从轻，把卷宗和现场再核一遍，期限按实情定死' },
-        { tier: 'good', mods: {}, text: '按核查结论签，整改期限由{dept}提、你定' },
-        { tier: 'pass', mods: {}, text: '签「同意」，把整改期限放长一倍' },
-        { tier: 'poor', mods: { corrupt: 1 }, text: '改成「情况复杂、建议再核」压下来' }
-      ]
+      /* 变体族（升官差异）：同一件核查结论签批，科员核卷宗、分管回绝从轻、主官定口径并担责。
+       * corrupt 档随顶层 flags 保留、poor 涉腐选项各档一致，结算零改动。 */
+      variants: {
+        'C': { affair: 'executive', phase: 4, size: 1.0,
+          title: '经办报上来的核查结论，就等你一支笔',
+          body: '关于{subject}的核查，经办写的结论是「基本属实、建议限期整改」。{dept}的负责人昨天来找过你，说整改要停业半个月，能不能「从轻认定」。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把核查卷宗、现场记录与整改期限逐项核对登记，发现口径不一的如实标注上报，不替领导认定' },
+            { tier: 'good', mods: {}, text: '按核查结论签，整改期限由{dept}提、你定' },
+            { tier: 'pass', mods: {}, text: '签「同意」，把整改期限放长一倍' },
+            { tier: 'poor', mods: { corrupt: 1 }, text: '改成「情况复杂、建议再核」压下来' }
+          ]
+        },
+        'D': { affair: 'executive', phase: 4, size: 1.0,
+          title: '经办报上来的核查结论，就等你一支笔',
+          body: '关于{subject}的核查，经办写的结论是「基本属实、建议限期整改」。{dept}的负责人昨天来找过你，说整改要停业半个月，能不能「从轻认定」。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '当面回绝从轻，把卷宗和现场再核一遍，期限按实情定死' },
+            { tier: 'good', mods: {}, text: '按核查结论签，整改期限由{dept}提、你定' },
+            { tier: 'pass', mods: {}, text: '签「同意」，把整改期限放长一倍' },
+            { tier: 'poor', mods: { corrupt: 1 }, text: '改成「情况复杂、建议再核」压下来' }
+          ]
+        },
+        'E': { affair: 'executive', phase: 5, size: 1.0,
+          title: '经办报上来的核查结论，就等你一支笔',
+          body: '关于{subject}的核查，经办写的结论是「基本属实、建议限期整改」。{dept}的负责人昨天来找过你，说整改要停业半个月，能不能「从轻认定」。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把整改停业的影响面与替代方案算清楚，期限由核查结论定，涉及多部门的报主官协调' },
+            { tier: 'good', mods: {}, text: '按核查结论签，整改期限由{dept}提、你定' },
+            { tier: 'pass', mods: {}, text: '签「同意」，把整改期限放长一倍' },
+            { tier: 'poor', mods: { corrupt: 1 }, text: '改成「情况复杂、建议再核」压下来' }
+          ]
+        },
+        'M': { affair: 'executive', phase: 5, size: 1.0,
+          title: '经办报上来的核查结论，就等你一支笔',
+          body: '关于{subject}的核查，经办写的结论是「基本属实、建议限期整改」。{dept}的负责人昨天来找过你，说整改要停业半个月，能不能「从轻认定」。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '定口径并担责：认定与期限以核查事实为准，回绝从轻，纪要写明依据与责任，本级对执行负总责' },
+            { tier: 'good', mods: {}, text: '按核查结论签，整改期限由{dept}提、你定' },
+            { tier: 'pass', mods: {}, text: '签「同意」，把整改期限放长一倍' },
+            { tier: 'poor', mods: { corrupt: 1 }, text: '改成「情况复杂、建议再核」压下来' }
+          ]
+        },
+        'P': { affair: 'supervisory', phase: 3, size: 1.0,
+          title: '经办报上来的核查结论，就等你一支笔',
+          body: '关于{subject}的核查，经办写的结论是「基本属实、建议限期整改」。{dept}的负责人昨天来找过你，说整改要停业半个月，能不能「从轻认定」。',
+          slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把依法依规整改作为监督要点提出，要求不得从轻变通，跟踪整改落实，不干预具体个案' },
+            { tier: 'good', mods: {}, text: '按核查结论签，整改期限由{dept}提、你定' },
+            { tier: 'pass', mods: {}, text: '签「同意」，把整改期限放长一倍' },
+            { tier: 'poor', mods: { corrupt: 1 }, text: '改成「情况复杂、建议再核」压下来' }
+          ]
+        }
+      }
     },
     {
       id: 'gov.D4.b', affair: 'executive', phase: 4, roles: ['D'], size: 1.0, cluster: 'urban',

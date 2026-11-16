@@ -12,18 +12,72 @@
 
     /* --- C5 要素与资金配置（own：营养改善计划资金台账）--- */
     {
-      id: 'edu.C5.c', affair: 'supervisory', line: 'edu', phase: 5, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'edu.C5.c', affair: 'supervisory', line: 'edu', phase: 5, roles: ['C', 'D', 'E', 'M', 'P'], size: 0.5, cluster: 'livelihood',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
+      /* 顶层 title/body 保留为 C 档原文：变体族生效时读变体，但模板校验器（checkmore7）
+       * 与不识别变体的工具仍读顶层字段，缺了会被 String(undefined) 误判成英文残留。 */
       title: '营养改善计划资金台账，两所学校的供餐台账对不上拨付数',
       body: '营养改善计划季度对账：{amount}的拨付数与两所学校供餐台账对不上，一所是中标企业换供没备案，一所是虚报了用餐天数。台账{days}内要报出，报实数还是抹平差额，得你拿主意。',
       slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
-      opts: [
-        { tier: 'great', mods: {}, text: '按实填报并附差异说明，换供未备案的责令补手续、虚报天数的启动追缴与问责程序' },
-        { tier: 'good', mods: {}, text: '先核清差额性质再报，虚报部分单独列示并附处理意见' },
-        { tier: 'pass', mods: {}, text: '备注「结算差异、下季度冲抵」，按拨付数报出' },
-        { tier: 'poor', mods: {}, text: '把供餐台账照着拨付数改平，反正没人一碗碗数' }
-      ]
+      /* 变体族（升官差异）：同一件营养餐对账，科员按实填报、分管定追缴口径、主官定口径并担责。 */
+      variants: {
+        'C': { affair: 'supervisory', phase: 5, size: 0.5,
+          title: '营养改善计划资金台账，两所学校的供餐台账对不上拨付数',
+          body: '营养改善计划季度对账：{amount}的拨付数与两所学校供餐台账对不上，一所是中标企业换供没备案，一所是虚报了用餐天数。台账{days}内要报出，报实数还是抹平差额，得你拿主意。',
+          slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '按实填报并附差异说明，换供未备案的责令补手续、虚报天数的启动追缴与问责程序' },
+            { tier: 'good', mods: {}, text: '先核清差额性质再报，虚报部分单独列示并附处理意见' },
+            { tier: 'pass', mods: {}, text: '备注「结算差异、下季度冲抵」，按拨付数报出' },
+            { tier: 'poor', mods: {}, text: '把供餐台账照着拨付数改平，反正没人一碗碗数' }
+          ]
+        },
+        'D': { affair: 'executive', phase: 5, size: 0.5,
+          title: '营养改善计划资金台账，两所学校的供餐台账对不上拨付数',
+          body: '营养改善计划季度对账：{amount}的拨付数与两所学校供餐台账对不上，一所是中标企业换供没备案，一所是虚报了用餐天数。台账{days}内要报出，报实数还是抹平差额，得你拿主意。',
+          slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把差额按换供未备案、虚报天数两类分开，定一个核实与追缴的口径，超出权限的报上去' },
+            { tier: 'good', mods: {}, text: '先核清差额性质再报，虚报部分单独列示并附处理意见' },
+            { tier: 'pass', mods: {}, text: '备注「结算差异、下季度冲抵」，按拨付数报出' },
+            { tier: 'poor', mods: {}, text: '把供餐台账照着拨付数改平，反正没人一碗碗数' }
+          ]
+        },
+        'E': { affair: 'executive', phase: 5, size: 0.5,
+          title: '营养改善计划资金台账，两所学校的供餐台账对不上拨付数',
+          body: '营养改善计划季度对账：{amount}的拨付数与两所学校供餐台账对不上，一所是中标企业换供没备案，一所是虚报了用餐天数。台账{days}内要报出，报实数还是抹平差额，得你拿主意。',
+          slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '牵头核对拨付与供餐两套账，先锁定可核实的差额，追缴与补手续分头督办，缺口如实报' },
+            { tier: 'good', mods: {}, text: '先核清差额性质再报，虚报部分单独列示并附处理意见' },
+            { tier: 'pass', mods: {}, text: '备注「结算差异、下季度冲抵」，按拨付数报出' },
+            { tier: 'poor', mods: {}, text: '把供餐台账照着拨付数改平，反正没人一碗碗数' }
+          ]
+        },
+        'M': { affair: 'executive', phase: 5, size: 0.5,
+          title: '营养改善计划资金台账，两所学校的供餐台账对不上拨付数',
+          body: '营养改善计划季度对账：{amount}的拨付数与两所学校供餐台账对不上，一所是中标企业换供没备案，一所是虚报了用餐天数。台账{days}内要报出，报实数还是抹平差额，得你拿主意。',
+          slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '定口径并担责：按实填报、差额分类处置，追缴与问责依据写进办理意见，本机关对数据真实性负责' },
+            { tier: 'good', mods: {}, text: '先核清差额性质再报，虚报部分单独列示并附处理意见' },
+            { tier: 'pass', mods: {}, text: '备注「结算差异、下季度冲抵」，按拨付数报出' },
+            { tier: 'poor', mods: {}, text: '把供餐台账照着拨付数改平，反正没人一碗碗数' }
+          ]
+        },
+        'P': { affair: 'supervisory', phase: 3, size: 0.5,
+          title: '营养改善计划资金台账，两所学校的供餐台账对不上拨付数',
+          body: '营养改善计划季度对账：{amount}的拨付数与两所学校供餐台账对不上，一所是中标企业换供没备案，一所是虚报了用餐天数。台账{days}内要报出，报实数还是抹平差额，得你拿主意。',
+          slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把专项资金台账真实性作为监督议题，要求按实核对并跟踪整改，不替部门处置个案' },
+            { tier: 'good', mods: {}, text: '先核清差额性质再报，虚报部分单独列示并附处理意见' },
+            { tier: 'pass', mods: {}, text: '备注「结算差异、下季度冲抵」，按拨付数报出' },
+            { tier: 'poor', mods: {}, text: '把供餐台账照着拨付数改平，反正没人一碗碗数' }
+          ]
+        }
+      }
     },
 
     /* --- D2 方案与部署（own：民办学校年检处置）--- */

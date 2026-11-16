@@ -265,7 +265,7 @@
       if (dpc && dpc.indexOf('常委会') < 0 && /委员会$/.test(dpc)) return dpc + t;
       return self + '民大常委会' + t;
     }
-    if (sys === 'party') return partyOrgan({ post: c }, c, (c && c.band) || 'county', self) + t;
+    if (sys === 'party') return orgTitle(partyOrgan({ post: c }, c, (c && c.band) || 'county', self), t);
     if (sys === 'court') {
       var isChief = /院长/.test(t) && !/副/.test(t);
       return organ + (isChief ? '院长' : t);
@@ -396,6 +396,16 @@
     return r ? r.name : '';
   }
 
+  /* 机关名 + 法定职务名拼接：职务名已被机关名尾部包含时不再拼一次。
+   * 例：sysPosts 的党委秘书长 dept 为「市委秘书长」，职务名本身也叫「秘书长」，
+   * 直接拼会成「潮阳市委秘书长秘书长」（审计 DUPWORD）。只去**整词**重复——
+   * org 恰以 title 结尾才去重，单字尾（局/部/委＋局长/部长）不会误伤。 */
+  function orgTitle(org, title) {
+    org = String(org || ''); title = String(title || '');
+    if (!title || org.slice(-title.length) === title) return org;
+    return org + title;
+  }
+
   /* 部门全名 + 职务名拼接前的「机关词去重」（2026-11-14 考题校准）：
    *  · 职务名已含机关全称（「政务院秘书长」「公安部部长」）时直接用职务名，
    *    否则成「政务院政务院秘书长」；
@@ -415,7 +425,7 @@
     }
     var tailM = /(办公室|办公厅)$/.exec(d);
     if (tailM && t.indexOf(tailM[1]) === 0) t = t.slice(tailM[1].length) || t;
-    return d + t;
+    return orgTitle(d, t);
   }
 
   /* 部门全名 + 职务名：公安系统职务名（公安局局长／公安厅厅长）已含机关字，
@@ -799,7 +809,7 @@
               '同志任' + cmtNameAt(band, self) + '常委。原任职务按有关规定办理。';
           }
           return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：' + name + '同志任' +
-            partyOrgan(s, c, band, self) + legal + rankTail + '。原任职务按有关规定办理。';
+            orgTitle(partyOrgan(s, c, band, self), legal) + rankTail + '。原任职务按有关规定办理。';
         }
         if (syA1 === 'court' || syA1 === 'procuratorate' || syA1 === 'supervisory') {
           return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：提名' + name + '同志为' +
@@ -869,9 +879,9 @@
         if (syA1p === 'party') {
           /* 同 A₁：政法委书记等「书记」称谓的常委部门正职不走党委正职全会通过口径 */
           var isSecP = /^(副)?书记$/.test(String(post).replace(/^常务/, '')) && !isStandingDept(c);
-          var ptA1p = isSecP ? (cmtNameAt(band, self) + legal) : (partyOrgan(s, c, band, self) + legal);
+          var ptA1p = isSecP ? (cmtNameAt(band, self) + legal) : orgTitle(partyOrgan(s, c, band, self), legal);
           if (isSecP) {
-            return '根据' + (national ? '委员会中央' : upper + '委员会') + '决定，经' +
+            return '根据' + upCmtName(band, upper, national) + '决定，经' +
               cmtNameAt(band, self) + '全体会议通过：' + name + '同志任' + ptA1p + rankTail + '。';
           }
           return '经' + date + cmtNameAt(band, self) + '常委会会议研究决定：' + name + '同志任' +
@@ -1456,20 +1466,37 @@
     var band = bandOfC(s, c);
     var self = AP.place(s, false, band), upper = AP.place(s, true, band);
     var national = band === 'national';
+    /* 主送机关按**发文层级**映射，不能一律套 county 口径（审计 TOLINE）：
+     * county＝各乡镇/县委；city＝各县（市、区）/市委；province＝各市（州）/省委；
+     * town＝各村（居）/镇党委；national＝全国委员会/政务院。 */
+    var toA1p = {
+      county:   '各乡镇委员会，县委各部委，' + self + '人民政府各部门：',
+      city:     '各县（市、区）委员会，市委各部委，市政府各部门：',
+      province: '各市（州）委员会，省委各部委，省政府各部门：',
+      town:     '各村（居）委员会，镇党委各室：',
+      national: '全国委员会各组成部门：'
+    };
+    var toC = {
+      county:   '各乡镇人民政府，' + self + '人民政府各部门：',
+      city:     '各县（市、区）人民政府，市政府各部门：',
+      province: '各市（州）人民政府，省政府各部门：',
+      town:     '各村（居）民委员会，镇属各站所：',
+      national: '政务院各部门：'
+    };
     switch (type) {
       case 'E1':  return '机关各科室、各直属单位：';
-      case 'C':   return national ? '政务院各部门：'
-        : (band === 'town' ? '各村（居）民委员会，镇属各站所：'
-          : '各乡镇人民政府，' + self + '人民政府各部门：');
-      case 'A0':  return upper + '委员会：';
-      case 'A1':  return (isDisc(c) || sysOf(c) === 'party') ? (self + '委员会：') : (self + '民大常委会：');
+      case 'C':   return toC[band] || toC.county;
+      /* 党委称谓统一走 cmtNameAt/upCmtName 规范简称（审计 CMTNAME），
+       * 不再手写 self/upper + '委员会'（避免「随云县委员会：」）。 */
+      case 'A0':  return upCmtName(band, upper, national) + '：';
+      case 'A1':  return (isDisc(c) || sysOf(c) === 'party')
+        ? (cmtNameAt(band, self) + '：') : (self + '民大常委会：');
       case 'A1p':
         if (isDisc(c)) {
           var subL = { province: '各市（州）', city: '各县（市、区）', county: '各乡镇', town: '各行政村（社区）' }[band] || '各下级';
           return subL + '委员会，' + self + '纪律检查委员会各室：';
         }
-        return national ? '全国委员会各组成部门：'
-        : (band === 'province' ? '省委各部委，省政府各部门：' : '各乡镇委员会，县委各部委，' + self + '人民政府各部门：');
+        return toA1p[band] || toA1p.county;
       case 'D':   return (band === 'national' || band === 'province') ? '全国民大常委会：' : upper + '民大常委会：';
       default:    return '';
     }
@@ -1636,7 +1663,7 @@
       docNo: AP.boardDocNo(s, c),
       seal: '委员会（印章）',
       body: body,
-      red: AP.checkBoardRedline(body, org),
+      red: AP.checkBoardRedline(body, org, approver),
       dateText: AP.yearOf(s) + '年' + ((s.date && s.date.m) || 1) + '月15日'
     };
   };
@@ -1672,7 +1699,7 @@
     };
   };
 
-  AP.checkBoardRedline = function (body, org) {
+  AP.checkBoardRedline = function (body, org, approver) {
     /* 被任命单位本身可能就是政府（「××县人民政府组委会」），这在现实里正是
      * 「××县人民政府组委会」，不算违规；要拦的是**发文机关／程序**用错口径。 */
     var t = String(body || '');
@@ -1681,7 +1708,13 @@
       return '组委会（组委会）文书不得出现民大/选举/常务会议等政府或权力机关程序';
     }
     if (/决定任命/.test(t)) return '内部文书只写「研究决定：××同志任……」，不写「决定任命」';
-    if (!/研究决定/.test(t)) return '组委会任免须写明「经××委员会研究决定」';
+    if (!/研究决定/.test(t)) {
+      /* 国家级 GB 按设计（boardPack，m23184）写「经委员会中央批准」——发文机关
+       * 就是委员会中央本身，不是本级委员会会议，故「批准」为合法措辞，不能误报
+       * 缺「研究决定」。其它层级仍严格要求「经××委员会研究决定」。 */
+      if (approver === '委员会中央' && /批准/.test(t)) return null;
+      return '组委会任免须写明「经××委员会研究决定」';
+    }
     return null;
   };
 
@@ -1865,7 +1898,7 @@
         if (sys === 'party') {
           var isSecA = /^(副)?书记$/.test(String(c.title || '').replace(/^常务/, ''));
           return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：免去' + name + '同志' +
-            (isSecA ? (cmtNameAt(band, self) + legal) : (partyOrgan(st, c, band, self) + legal)) + '职务。';
+            (isSecA ? (cmtNameAt(band, self) + legal) : orgTitle(partyOrgan(st, c, band, self), legal)) + '职务。';
         }
         if (sys === 'court' || sys === 'procuratorate' || sys === 'supervisory') {
           return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：提议免去' + name + '同志' +
@@ -1885,12 +1918,12 @@
         if (sys === 'party') {
           var isSecP = /^(副)?书记$/.test(String(c.title || '').replace(/^常务/, ''));
           if (isSecP) {
-            return '根据' + (national ? '委员会中央' : upper + '委员会') + '决定，经' +
+            return '根据' + upCmtName(band, upper, national) + '决定，经' +
               cmtNameAt(band, self) + '全体会议通过：免去' + name + '同志' +
               cmtNameAt(band, self) + legal + '职务。';
           }
           return '经' + date + cmtNameAt(band, self) + '常委会' + '会议研究决定：免去' + name + '同志' +
-            partyOrgan(st, c, band, self) + legal + '职务。';
+            orgTitle(partyOrgan(st, c, band, self), legal) + '职务。';
         }
         if (national && sys === 'committee') {
           return '经' + date + '中央委员会（政议局主持日常工作）会议研究决定：免去' + name + '同志' +

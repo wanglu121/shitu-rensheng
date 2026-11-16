@@ -188,11 +188,34 @@
     return Math.min(0.85, p);
   };
 
+  /* ===================== 变体族曝光保底（2026-11-16 升官差异修复）=====================
+   * 用户反馈「升官后事件处理方式与科员没区别」。诊断：全库只有极少数模板带 variants
+   * （同一件事按 C/D/E/M/P 分档给不同决策文案），普通模板一套 opts 走天下；且变体族
+   * 在 draw 里没有任何专属权重，高层月清单里几乎碰不到真正会随职级变形的事件
+   * （探针 60 月：科员 3.9% / 局长 36% / 副省长 0.8%）。
+   *
+   * 两层修复（都在内容/权重层，不动结算机制）：
+   *   ① 高频普通模板补 role variants（见 L5-content/lines/ 下 10 张，tier/mods 不变→结算零改动）；
+   *   ② 这里给变体族一个「加权提升 + 每轮保底席位」：draw 每轮至少带 1 张变体族模板进
+   *      可推池/现生成候选，且变体族权重 ×VARIANT_BOOST。
+   * 两条硬约束都不破：
+   *   · 来源配额：保底席位从「还有额度」的来源里挑，满额则不占（srcCap 照判）；
+   *   · 冷却：draw 只决定「哪张模板进池/进候选」，上台面仍由 generate.pickFromPool 的
+   *     COOL / wasLast / fpInCool 硬过滤，冷却逻辑一行未动。
+   * 注：每月「最终 8 张清单」里至少 1 件变体族的**硬**保底需 generate.pickFromPool 预留席位，
+   * 那在 generate.js 里；本函数只保证「进池的候选里一定有」，已足以把曝光从个位数拉到
+   * 每月稳定命中（见 _dev/variantcovtest.js 的 60 月仿真）。 */
+  P.VARIANT_BOOST = 20;
+  P.isVariant = function (t) {
+    return !!(t && t.variants && Object.keys(t.variants).length);
+  };
+
   /* ---- 抽 n 张：纯随机 + 防重复 + 来源配额（用户 2026-11-10）----
    * 删策略权重（来源 1/sqrt 回拉、职级偏置、世界轴、分管加权、近期惩罚）——
    * 用户口径「除衍生/关联外纯随机，被搁置的增加一点被选中的概率，不要策略填充」。
    * 保留三样：① 放一放出池（dropRate）；② 少玩优先（防重复，非策略）；
-   * ③ 单来源硬上限 ≤ 1/3（6 席 → 每来源最多 2 件，用户 2026-11-10 定稿）。 */
+   * ③ 单来源硬上限 ≤ 1/3（6 席 → 每来源最多 2 件，用户 2026-11-10 定稿）。
+   * ④ 变体族加权提升 + 保底席位（2026-11-16，见上）。 */
   P.draw = function (s, n, list) {
     n = n || 6;
     var rng = ST.svc.rng.stream(s, 'draw');
@@ -219,7 +242,8 @@
       var k = (s.evSkip && s.evSkip[t.id]) || 0;
       if (k > 0 && rng.next() < P.dropRate(t, k)) return null;      // 被放掉的这次不出
       var rarity = 1 / (1 + P.played(s, t.id));                     // 没玩过的更容易出（防重复）
-      return { t: t, w: rarity * (0.85 + 0.3 * rng.next()) };
+      var boost = P.isVariant(t) ? P.VARIANT_BOOST : 1;            // 变体族曝光加权提升
+      return { t: t, w: rarity * (0.85 + 0.3 * rng.next()) * boost };
     }).filter(Boolean);
 
     if (scored.length < n) {
@@ -227,13 +251,33 @@
       pool.forEach(function (t) {
         if (scored.length >= n) return;
         if (scored.some(function (x) { return x.t.id === t.id; })) return;
-        scored.push({ t: t, w: 0.5 });
+        scored.push({ t: t, w: 0.5 * (P.isVariant(t) ? P.VARIANT_BOOST : 1) });
       });
     }
 
     /* 加权不重复抽样（带单来源上限） */
     var picks = [];
     var srcUsed = {};
+    /* 保底席位：候选里有变体族时先锁定 1 张（仍守来源额度），再走常规加权抽其余。
+     * 只在 n>=1 且确有变体族候选且该来源未达本轮上限时生效，绝不挤占 4:1:1:2 配额。 */
+    if (n >= 1) {
+      var vCands = scored.filter(function (x) {
+        var kk = x.t.source || 'bureau';
+        return P.isVariant(x.t) && (srcUsed[kk] || 0) < P.srcCap(kk, n);
+      });
+      if (vCands.length) {
+        var vTot = vCands.reduce(function (a, x) { return a + x.w; }, 0);
+        var vr = rng.next() * (vTot || 1), vAcc = 0, vPick = vCands[vCands.length - 1];
+        for (var vi = 0; vi < vCands.length; vi++) {
+          vAcc += vCands[vi].w;
+          if (vr <= vAcc) { vPick = vCands[vi]; break; }
+        }
+        picks.push(vPick.t);
+        srcUsed[vPick.t.source || 'bureau'] = (srcUsed[vPick.t.source || 'bureau'] || 0) + 1;
+        var vAt = scored.indexOf(vPick);
+        if (vAt >= 0) scored.splice(vAt, 1);
+      }
+    }
     while (picks.length < n && scored.length) {
       /* 已达上限的来源先从候选里摘出去；若摘完就空了（本轮候选里再没有
        * 「还有额度」的来源），宁可少抽几张——绝不退回全量候选硬抽超上限来源

@@ -198,18 +198,67 @@
       ]
     },
     {
-      id: 'gov.D5.c', affair: 'executive', phase: 5, roles: ['D'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.D5.c', affair: 'executive', line: 'gov', phase: 5, roles: ['C', 'D', 'E', 'M', 'P'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0, scope: 'internal',
       flags: {},
-      title: '科里的经费只够一半，{subject}还要不要办',
-      body: '年度经费剩下{amount}，{subject}按原计划要花两倍。下面的人说这事去年就答应基层了，不办要挨骂；财务说超了就得走特批。',
-      slots: { subject: { kind: 'word' }, amount: { kind: 'money' } },
-      opts: [
-        { tier: 'great', mods: {}, text: '排场项全砍掉，只留核心动作，按现有经费编明细，差额如实报特批' },
-        { tier: 'good', mods: {}, text: '砍掉排场部分，把核心动作办成，差额走特批' },
-        { tier: 'pass', mods: {}, text: '缩小规模，按能花的钱办一半' },
-        { tier: 'poor', mods: {}, text: '先答应下面，钱的事拖到明年再说' }
-      ]
+      /* 变体族（升官差异）：同一件经费差额，科员编明细、分管砍排场定口径、主官定口径并担责。 */
+      variants: {
+        'C': { affair: 'executive', phase: 5, size: 0.5,
+          title: '科里的经费只够一半，{subject}还要不要办',
+          body: '年度经费剩下{amount}，{subject}按原计划要花两倍。下面的人说这事去年就答应基层了，不办要挨骂；财务说超了就得走特批。',
+          slots: { subject: { kind: 'word' }, amount: { kind: 'money' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把原计划明细与现有经费逐项对照，排场项与核心项分开列，差额与测算依据做成附表报上去' },
+            { tier: 'good', mods: {}, text: '砍掉排场部分，把核心动作办成，差额走特批' },
+            { tier: 'pass', mods: {}, text: '缩小规模，按能花的钱办一半' },
+            { tier: 'poor', mods: {}, text: '先答应下面，钱的事拖到明年再说' }
+          ]
+        },
+        'D': { affair: 'executive', phase: 5, size: 0.5,
+          title: '科里的经费只够一半，{subject}还要不要办',
+          body: '年度经费剩下{amount}，{subject}按原计划要花两倍。下面的人说这事去年就答应基层了，不办要挨骂；财务说超了就得走特批。',
+          slots: { subject: { kind: 'word' }, amount: { kind: 'money' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '排场项全砍掉，只留核心动作，按现有经费编明细，差额如实报特批' },
+            { tier: 'good', mods: {}, text: '砍掉排场部分，把核心动作办成，差额走特批' },
+            { tier: 'pass', mods: {}, text: '缩小规模，按能花的钱办一半' },
+            { tier: 'poor', mods: {}, text: '先答应下面，钱的事拖到明年再说' }
+          ]
+        },
+        'E': { affair: 'executive', phase: 5, size: 0.5,
+          title: '科里的经费只够一半，{subject}还要不要办',
+          body: '年度经费剩下{amount}，{subject}按原计划要花两倍。下面的人说这事去年就答应基层了，不办要挨骂；财务说超了就得走特批。',
+          slots: { subject: { kind: 'word' }, amount: { kind: 'money' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把经费缺口与特批路径算清，先砍排场保核心，需要协调的口子列出来报主官定' },
+            { tier: 'good', mods: {}, text: '砍掉排场部分，把核心动作办成，差额走特批' },
+            { tier: 'pass', mods: {}, text: '缩小规模，按能花的钱办一半' },
+            { tier: 'poor', mods: {}, text: '先答应下面，钱的事拖到明年再说' }
+          ]
+        },
+        'M': { affair: 'executive', phase: 5, size: 0.5,
+          title: '科里的经费只够一半，{subject}还要不要办',
+          body: '年度经费剩下{amount}，{subject}按原计划要花两倍。下面的人说这事去年就答应基层了，不办要挨骂；财务说超了就得走特批。',
+          slots: { subject: { kind: 'word' }, amount: { kind: 'money' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '定口径并担责：按「保核心、砍排场、差额报批」的原则定方案，经费和责任写进纪要' },
+            { tier: 'good', mods: {}, text: '砍掉排场部分，把核心动作办成，差额走特批' },
+            { tier: 'pass', mods: {}, text: '缩小规模，按能花的钱办一半' },
+            { tier: 'poor', mods: {}, text: '先答应下面，钱的事拖到明年再说' }
+          ]
+        },
+        'P': { affair: 'executive', phase: 3, size: 0.5,
+          title: '科里的经费只够一半，{subject}还要不要办',
+          body: '年度经费剩下{amount}，{subject}按原计划要花两倍。下面的人说这事去年就答应基层了，不办要挨骂；财务说超了就得走特批。',
+          slots: { subject: { kind: 'word' }, amount: { kind: 'money' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把财政资金使用效益作为方向性意见提出，要求压减排场、保障既定承诺，不直接批钱' },
+            { tier: 'good', mods: {}, text: '砍掉排场部分，把核心动作办成，差额走特批' },
+            { tier: 'pass', mods: {}, text: '缩小规模，按能花的钱办一半' },
+            { tier: 'poor', mods: {}, text: '先答应下面，钱的事拖到明年再说' }
+          ]
+        }
+      }
     },
     {
       id: 'gov.D6.c', affair: 'executive', phase: 6, roles: ['D'], size: 0.5, cluster: 'office_affairs',

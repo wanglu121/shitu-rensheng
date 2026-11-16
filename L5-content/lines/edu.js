@@ -45,34 +45,133 @@
 
     /* --- C4 审批执行（科员：具体办结）--- */
     {
-      id: 'edu.C4.a', affair: 'service', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
+      id: 'edu.C4.a', affair: 'service', line: 'edu', phase: 4, roles: ['C', 'D', 'E', 'M', 'P'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '家长拿着租房合同来办转学，学籍卡在对方学校不放',
-      body: '孩子从外地转回来，家长在{place}租了房，材料交了三趟。对方学校说学籍要等期末才能转，家长站在窗口不走，说再拖孩子就落下半学期。',
-      slots: { place: { kind: 'place' } },
-      opts: [
-        { tier: 'great', mods: {}, text: '先按随迁子女政策收下材料，给对方学校发函催学籍，让孩子先插班上课' },
-        { tier: 'good', mods: {}, text: '把材料收齐出一张受理单，给对方学校定个回函时限' },
-        { tier: 'pass', mods: {}, text: '让他按流程等，学籍转过来了再办入学手续' },
-        { tier: 'poor', mods: {}, text: '说这事得原学校同意，让他自己回去催' }
-      ]
+      /* 变体族（升官差异）：同一件转学受理，科员收材料催学籍、分管定口径、主官定口径并担责；
+       * tier/mods/size/source/priority 与原件一致，结算零改动，仅 great 文案随职级变形。 */
+      variants: {
+        'C': { affair: 'service', phase: 4, size: 0.5,
+          title: '家长拿着租房合同来办转学，学籍卡在对方学校不放',
+          body: '孩子从外地转回来，家长在{place}租了房，材料交了三趟。对方学校说学籍要等期末才能转，家长站在窗口不走，说再拖孩子就落下半学期。',
+          slots: { place: { kind: 'place' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '先按随迁子女政策收下材料，给对方学校发函催学籍，让孩子先插班上课' },
+            { tier: 'good', mods: {}, text: '把材料收齐出一张受理单，给对方学校定个回函时限' },
+            { tier: 'pass', mods: {}, text: '让他按流程等，学籍转过来了再办入学手续' },
+            { tier: 'poor', mods: {}, text: '说这事得原学校同意，让他自己回去催' }
+          ]
+        },
+        'D': { affair: 'executive', phase: 4, size: 0.5,
+          title: '家长拿着租房合同来办转学，学籍卡在对方学校不放',
+          body: '孩子从外地转回来，家长在{place}租了房，材料交了三趟。对方学校说学籍要等期末才能转，家长站在窗口不走，说再拖孩子就落下半学期。',
+          slots: { place: { kind: 'place' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把学籍政策与转学时限的口径定下来，函催对方学校限期回复，明确插班与补课的兜底安排' },
+            { tier: 'good', mods: {}, text: '把材料收齐出一张受理单，给对方学校定个回函时限' },
+            { tier: 'pass', mods: {}, text: '让他按流程等，学籍转过来了再办入学手续' },
+            { tier: 'poor', mods: {}, text: '说这事得原学校同意，让他自己回去催' }
+          ]
+        },
+        'E': { affair: 'executive', phase: 5, size: 0.5,
+          title: '家长拿着租房合同来办转学，学籍卡在对方学校不放',
+          body: '孩子从外地转回来，家长在{place}租了房，材料交了三趟。对方学校说学籍要等期末才能转，家长站在窗口不走，说再拖孩子就落下半学期。',
+          slots: { place: { kind: 'place' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '统筹学籍与学位两张表，先解决插班学位，再督办对方学校限期转出，时限内没回音的如实上报' },
+            { tier: 'good', mods: {}, text: '把材料收齐出一张受理单，给对方学校定个回函时限' },
+            { tier: 'pass', mods: {}, text: '让他按流程等，学籍转过来了再办入学手续' },
+            { tier: 'poor', mods: {}, text: '说这事得原学校同意，让他自己回去催' }
+          ]
+        },
+        'M': { affair: 'executive', phase: 5, size: 0.5,
+          title: '家长拿着租房合同来办转学，学籍卡在对方学校不放',
+          body: '孩子从外地转回来，家长在{place}租了房，材料交了三趟。对方学校说学籍要等期末才能转，家长站在窗口不走，说再拖孩子就落下半学期。',
+          slots: { place: { kind: 'place' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '定口径并担责：按随迁子女政策先收材料、限期函催，插班上课与后续学籍兜底一并写进办理意见' },
+            { tier: 'good', mods: {}, text: '把材料收齐出一张受理单，给对方学校定个回函时限' },
+            { tier: 'pass', mods: {}, text: '让他按流程等，学籍转过来了再办入学手续' },
+            { tier: 'poor', mods: {}, text: '说这事得原学校同意，让他自己回去催' }
+          ]
+        },
+        'P': { affair: 'supervisory', phase: 3, size: 0.5,
+          title: '家长拿着租房合同来办转学，学籍卡在对方学校不放',
+          body: '孩子从外地转回来，家长在{place}租了房，材料交了三趟。对方学校说学籍要等期末才能转，家长站在窗口不走，说再拖孩子就落下半学期。',
+          slots: { place: { kind: 'place' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把随迁子女入学的政策边界与督导要点提到会上，要求依程序办理并跟踪落实情况，不替学校定个案' },
+            { tier: 'good', mods: {}, text: '把材料收齐出一张受理单，给对方学校定个回函时限' },
+            { tier: 'pass', mods: {}, text: '让他按流程等，学籍转过来了再办入学手续' },
+            { tier: 'poor', mods: {}, text: '说这事得原学校同意，让他自己回去催' }
+          ]
+        }
+      }
     },
 
     /* --- C5 要素与资金配置（科员：钱和物从手上过）--- */
     {
-      id: 'edu.C5.a', affair: 'clerical', phase: 5, roles: ['C'], size: 1, cluster: 'urban',
+      id: 'edu.C5.a', affair: 'clerical', line: 'edu', phase: 5, roles: ['C', 'D', 'E', 'M', 'P'], size: 1, cluster: 'urban',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '{project}的设备清单报上来，两所学校的单子几乎一样',
-      body: '两所学校同时报实验室设备，清单逐条对得上，预算各算各的。{days}内要汇总报财政。学校说各报各的很正常，反正钱是分下来的。',
-      slots: { project: { kind: 'project' }, days: { kind: 'days' } },
-      opts: [
-        { tier: 'great', mods: {}, text: '把两校清单并成一张表比对，重复的合并采购，省下的额度留给缺设备的学校' },
-        { tier: 'good', mods: {}, text: '让两校各自说明用途，重复的先报先排，其余排队等下一批' },
-        { tier: 'pass', mods: {}, text: '照两校报的汇总报上去，注明各自需求' },
-        { tier: 'poor', mods: {}, text: '谁报得早就先给谁，重复不重复不管' }
-      ]
+      /* 变体族（升官差异）：同一件设备清单汇总，科员并表核重、分管定分配口径、主官定口径并担责。 */
+      variants: {
+        'C': { affair: 'clerical', phase: 5, size: 1,
+          title: '{project}的设备清单报上来，两所学校的单子几乎一样',
+          body: '两所学校同时报实验室设备，清单逐条对得上，预算各算各的。{days}内要汇总报财政。学校说各报各的很正常，反正钱是分下来的。',
+          slots: { project: { kind: 'project' }, days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把两校清单并成一张表比对，重复的合并采购，省下的额度留给缺设备的学校' },
+            { tier: 'good', mods: {}, text: '让两校各自说明用途，重复的先报先排，其余排队等下一批' },
+            { tier: 'pass', mods: {}, text: '照两校报的汇总报上去，注明各自需求' },
+            { tier: 'poor', mods: {}, text: '谁报得早就先给谁，重复不重复不管' }
+          ]
+        },
+        'D': { affair: 'executive', phase: 5, size: 1,
+          title: '{project}的设备清单报上来，两所学校的单子几乎一样',
+          body: '两所学校同时报实验室设备，清单逐条对得上，预算各算各的。{days}内要汇总报财政。学校说各报各的很正常，反正钱是分下来的。',
+          slots: { project: { kind: 'project' }, days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把两校清单的差异项列清，按「重复合并、缺口优先」定一个分配口径，超出本级权限的报上去' },
+            { tier: 'good', mods: {}, text: '让两校各自说明用途，重复的先报先排，其余排队等下一批' },
+            { tier: 'pass', mods: {}, text: '照两校报的汇总报上去，注明各自需求' },
+            { tier: 'poor', mods: {}, text: '谁报得早就先给谁，重复不重复不管' }
+          ]
+        },
+        'E': { affair: 'executive', phase: 5, size: 1,
+          title: '{project}的设备清单报上来，两所学校的单子几乎一样',
+          body: '两所学校同时报实验室设备，清单逐条对得上，预算各算各的。{days}内要汇总报财政。学校说各报各的很正常，反正钱是分下来的。',
+          slots: { project: { kind: 'project' }, days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '并表核重复、按缺口排序，先锁定能合并采购的额度，差额与依据一并报财政，不私下许诺' },
+            { tier: 'good', mods: {}, text: '让两校各自说明用途，重复的先报先排，其余排队等下一批' },
+            { tier: 'pass', mods: {}, text: '照两校报的汇总报上去，注明各自需求' },
+            { tier: 'poor', mods: {}, text: '谁报得早就先给谁，重复不重复不管' }
+          ]
+        },
+        'M': { affair: 'executive', phase: 5, size: 1,
+          title: '{project}的设备清单报上来，两所学校的单子几乎一样',
+          body: '两所学校同时报实验室设备，清单逐条对得上，预算各算各的。{days}内要汇总报财政。学校说各报各的很正常，反正钱是分下来的。',
+          slots: { project: { kind: 'project' }, days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '定口径并担责：重复项合并、缺口校优先，节余额度用途与审批路径写进方案，责任落到人' },
+            { tier: 'good', mods: {}, text: '让两校各自说明用途，重复的先报先排，其余排队等下一批' },
+            { tier: 'pass', mods: {}, text: '照两校报的汇总报上去，注明各自需求' },
+            { tier: 'poor', mods: {}, text: '谁报得早就先给谁，重复不重复不管' }
+          ]
+        },
+        'P': { affair: 'executive', phase: 3, size: 1,
+          title: '{project}的设备清单报上来，两所学校的单子几乎一样',
+          body: '两所学校同时报实验室设备，清单逐条对得上，预算各算各的。{days}内要汇总报财政。学校说各报各的很正常，反正钱是分下来的。',
+          slots: { project: { kind: 'project' }, days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把财政资金使用的公平原则作为方向性意见提出，要求公开分配口径，不替部门核定具体数额' },
+            { tier: 'good', mods: {}, text: '让两校各自说明用途，重复的先报先排，其余排队等下一批' },
+            { tier: 'pass', mods: {}, text: '照两校报的汇总报上去，注明各自需求' },
+            { tier: 'poor', mods: {}, text: '谁报得早就先给谁，重复不重复不管' }
+          ]
+        }
+      }
     },
 
     /* --- C7 结果回写（科员：汇总、填报）--- */
@@ -334,18 +433,67 @@
     /* ======================= 内务 6 张 ======================= */
 
     {
-      id: 'edu.C1.b', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'edu.C1.b', affair: 'executive', line: 'edu', phase: 1, roles: ['C', 'D', 'E', 'M', 'P'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '教育统计年报明天关网，还有几所学校没交',
-      body: '系统明天关网，几所学校的数还是空的。打电话过去，教导主任说正忙期末，让你再宽两天。关网前不补齐，今年的数就得拿旧数顶。 这件事的办理时限是{days}。',
-      slots: { days: { kind: 'days' } },
-      opts: [
-        { tier: 'great', mods: {}, text: '挨个学校打电话，缺哪项点哪项，让教导处当场报数，你这边替他们录' },
-        { tier: 'good', mods: {}, text: '把缺的学校列个单子报给分管，同时一家家催，能补多少补多少' },
-        { tier: 'pass', mods: {}, text: '在群里再发一遍通知，注明关网时间' },
-        { tier: 'poor', mods: {}, text: '先把能交的交上去，空着的留着，反正年年补报' }
-      ]
+      /* 变体族（升官差异）：同一件年报催报，科员逐校催录、分管定催报口径、主官定底线并担责。 */
+      variants: {
+        'C': { affair: 'executive', phase: 1, size: 0.5,
+          title: '教育统计年报明天关网，还有几所学校没交',
+          body: '系统明天关网，几所学校的数还是空的。打电话过去，教导主任说正忙期末，让你再宽两天。关网前不补齐，今年的数就得拿旧数顶。 这件事的办理时限是{days}。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '挨个学校打电话，缺哪项点哪项，让教导处当场报数，你这边替他们录' },
+            { tier: 'good', mods: {}, text: '把缺的学校列个单子报给分管，同时一家家催，能补多少补多少' },
+            { tier: 'pass', mods: {}, text: '在群里再发一遍通知，注明关网时间' },
+            { tier: 'poor', mods: {}, text: '先把能交的交上去，空着的留着，反正年年补报' }
+          ]
+        },
+        'D': { affair: 'executive', phase: 1, size: 0.5,
+          title: '教育统计年报明天关网，还有几所学校没交',
+          body: '系统明天关网，几所学校的数还是空的。打电话过去，教导主任说正忙期末，让你再宽两天。关网前不补齐，今年的数就得拿旧数顶。 这件事的办理时限是{days}。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把关网倒排成时限表，按缺项轻重拟一份催报清单，超出权限的及时报分管，不替学校填数' },
+            { tier: 'good', mods: {}, text: '把缺的学校列个单子报给分管，同时一家家催，能补多少补多少' },
+            { tier: 'pass', mods: {}, text: '在群里再发一遍通知，注明关网时间' },
+            { tier: 'poor', mods: {}, text: '先把能交的交上去，空着的留着，反正年年补报' }
+          ]
+        },
+        'E': { affair: 'executive', phase: 5, size: 0.5,
+          title: '教育统计年报明天关网，还有几所学校没交',
+          body: '系统明天关网，几所学校的数还是空的。打电话过去，教导主任说正忙期末，让你再宽两天。关网前不补齐，今年的数就得拿旧数顶。 这件事的办理时限是{days}。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '拉一张按校缺项台账，先保关网节点，督促各校限时补报，录入口径统一后报上去' },
+            { tier: 'good', mods: {}, text: '把缺的学校列个单子报给分管，同时一家家催，能补多少补多少' },
+            { tier: 'pass', mods: {}, text: '在群里再发一遍通知，注明关网时间' },
+            { tier: 'poor', mods: {}, text: '先把能交的交上去，空着的留着，反正年年补报' }
+          ]
+        },
+        'M': { affair: 'executive', phase: 5, size: 0.5,
+          title: '教育统计年报明天关网，还有几所学校没交',
+          body: '系统明天关网，几所学校的数还是空的。打电话过去，教导主任说正忙期末，让你再宽两天。关网前不补齐，今年的数就得拿旧数顶。 这件事的办理时限是{days}。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '定口径并担责：明确不拿旧数顶替的底线，倒排关网前补报节点，缺项按实标注并说明原因' },
+            { tier: 'good', mods: {}, text: '把缺的学校列个单子报给分管，同时一家家催，能补多少补多少' },
+            { tier: 'pass', mods: {}, text: '在群里再发一遍通知，注明关网时间' },
+            { tier: 'poor', mods: {}, text: '先把能交的交上去，空着的留着，反正年年补报' }
+          ]
+        },
+        'P': { affair: 'executive', phase: 3, size: 0.5,
+          title: '教育统计年报明天关网，还有几所学校没交',
+          body: '系统明天关网，几所学校的数还是空的。打电话过去，教导主任说正忙期末，让你再宽两天。关网前不补齐，今年的数就得拿旧数顶。 这件事的办理时限是{days}。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把数据真实性与年报口径作为督导要点，要求按实补报、不得虚顶，跟踪整改不代替学校填表' },
+            { tier: 'good', mods: {}, text: '把缺的学校列个单子报给分管，同时一家家催，能补多少补多少' },
+            { tier: 'pass', mods: {}, text: '在群里再发一遍通知，注明关网时间' },
+            { tier: 'poor', mods: {}, text: '先把能交的交上去，空着的留着，反正年年补报' }
+          ]
+        }
+      }
     },
     {
       id: 'edu.C4.b', affair: 'clerical', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
@@ -404,18 +552,67 @@
       ]
     },
     {
-      id: 'edu.M6.b', affair: 'executive', phase: 6, roles: ['M'], size: 0.5, cluster: 'office_affairs',
+      id: 'edu.M6.b', affair: 'executive', line: 'edu', phase: 6, roles: ['C', 'D', 'E', 'M', 'P'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '骨干教师培训名额分下来，几个科室都在争',
-      body: '名额就几个，基教说该给一线，教研说该给带课题的，职教说年年没份。名单{days}内要报上去。',
-      slots: { days: { kind: 'days' } },
-      opts: [
-        { tier: 'great', mods: {}, text: '把各科室推荐的候选人拉一张表，看教龄、带课量和往年参训，会上一次定清' },
-        { tier: 'good', mods: {}, text: '按科室轮流的原则分，把理由写进名单说明' },
-        { tier: 'pass', mods: {}, text: '让各科室各报一个，凑齐报上去' },
-        { tier: 'poor', mods: {}, text: '先给平时关系近的几个，剩下的明年再说' }
-      ]
+      /* 变体族（升官差异）：同一件培训名额分配，科员造册核材料、分管定原则、主官定口径并担责。 */
+      variants: {
+        'C': { affair: 'executive', phase: 5, size: 0.5,
+          title: '骨干教师培训名额分下来，几个科室都在争',
+          body: '名额就几个，基教说该给一线，教研说该给带课题的，职教说年年没份。名单{days}内要报上去。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '按科室把推荐名单和教龄、带课量逐项登记造册，缺材料的退回补齐，列好清册报上去' },
+            { tier: 'good', mods: {}, text: '按科室轮流的原则分，把理由写进名单说明' },
+            { tier: 'pass', mods: {}, text: '让各科室各报一个，凑齐报上去' },
+            { tier: 'poor', mods: {}, text: '先给平时关系近的几个，剩下的明年再说' }
+          ]
+        },
+        'D': { affair: 'executive', phase: 5, size: 0.5,
+          title: '骨干教师培训名额分下来，几个科室都在争',
+          body: '名额就几个，基教说该给一线，教研说该给带课题的，职教说年年没份。名单{days}内要报上去。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '先把分配原则定下来（一线优先或课题优先），各科室名额按原则测算，争议项列成两案上会' },
+            { tier: 'good', mods: {}, text: '按科室轮流的原则分，把理由写进名单说明' },
+            { tier: 'pass', mods: {}, text: '让各科室各报一个，凑齐报上去' },
+            { tier: 'poor', mods: {}, text: '先给平时关系近的几个，剩下的明年再说' }
+          ]
+        },
+        'E': { affair: 'executive', phase: 5, size: 0.5,
+          title: '骨干教师培训名额分下来，几个科室都在争',
+          body: '名额就几个，基教说该给一线，教研说该给带课题的，职教说年年没份。名单{days}内要报上去。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把各口子诉求拢成一张对照表，按既定的培训导向排出优先序，名额与理由一并提出' },
+            { tier: 'good', mods: {}, text: '按科室轮流的原则分，把理由写进名单说明' },
+            { tier: 'pass', mods: {}, text: '让各科室各报一个，凑齐报上去' },
+            { tier: 'poor', mods: {}, text: '先给平时关系近的几个，剩下的明年再说' }
+          ]
+        },
+        'M': { affair: 'executive', phase: 6, size: 0.5,
+          title: '骨干教师培训名额分下来，几个科室都在争',
+          body: '名额就几个，基教说该给一线，教研说该给带课题的，职教说年年没份。名单{days}内要报上去。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把各科室推荐的候选人拉一张表，看教龄、带课量和往年参训，会上一次定清' },
+            { tier: 'good', mods: {}, text: '按科室轮流的原则分，把理由写进名单说明' },
+            { tier: 'pass', mods: {}, text: '让各科室各报一个，凑齐报上去' },
+            { tier: 'poor', mods: {}, text: '先给平时关系近的几个，剩下的明年再说' }
+          ]
+        },
+        'P': { affair: 'executive', phase: 3, size: 0.5,
+          title: '骨干教师培训名额分下来，几个科室都在争',
+          body: '名额就几个，基教说该给一线，教研说该给带课题的，职教说年年没份。名单{days}内要报上去。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把培训导向与公平原则作为议题提出，要求按程序公开遴选，不插手具体名额分配' },
+            { tier: 'good', mods: {}, text: '按科室轮流的原则分，把理由写进名单说明' },
+            { tier: 'pass', mods: {}, text: '让各科室各报一个，凑齐报上去' },
+            { tier: 'poor', mods: {}, text: '先给平时关系近的几个，剩下的明年再说' }
+          ]
+        }
+      }
     }
 
   ], 'edu');

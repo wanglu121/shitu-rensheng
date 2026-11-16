@@ -706,9 +706,13 @@
     }
     var out = weigh(cands(true), n);
     if (out.length < n) {
-      var used = {};
-      out.forEach(function (it) { used[it.uid] = 1; });
-      var more = cands(false).filter(function (it) { return !used[it.uid]; });
+      /* 放宽段排重必须同时按 uid 和 tplId：严格段已抽走的模板，其「另一个实例」
+       * 在放宽池里 uid 不同但 tplId 相同——只按 uid 排会二次抽中同模板，两路各
+       * bump 一次来源账本，稍后 seenTpl 去重删卡却不回滚账本 → 名额兜底误判来源
+       * 全满而放弃补位，当月停在 6~7 张（事件出不满根因之一）。 */
+      var used = {}, usedTplP = {};
+      out.forEach(function (it) { used[it.uid] = 1; if (it.tplId) usedTplP[it.tplId] = 1; });
+      var more = cands(false).filter(function (it) { return !used[it.uid] && !usedTplP[it.tplId]; });
       out = out.concat(weigh(more, n - out.length));
     }
     /* 通用部门事务封顶（用户 m10955③）：每月 6 件里最多 2 件是 dept/gov 通用事务，
@@ -764,6 +768,33 @@
       });
       /* 只补 1 件：宁可见到这个月事件少，也不能把上月刚演过的事再端一遍。 */
       out = uniq.slice(0, 1);
+    }
+    /* 升官差异硬保底（2026-11-16）：pool.js 的变体族加权只保证「进池」，高层
+     * 月清单 8 张仍靠运气抽中，实测副省长 60 月仅 17 月碰到随职级变形的事件——
+     * 玩家抱怨「升官后处理方式没变」的主要场景。这里在最终清单上做同来源 1 换 1：
+     * 只在本月一张变体族都没抽中时触发，换入条目取自 cands(true)（严格口径，
+     * COOL/wasLast/fp 冷却全过），换出必须是同来源的非变体卡——于是不破 4:1:1:2
+     * 配额、不减张数、不绕过任何冷却。独立 rng 子流不扰动主抽取。 */
+    if (out.length && PL && PL.isVariant) {
+      var hasV = out.some(function (it) { return PL.isVariant(tplById(it.tplId)); });
+      if (!hasV) {
+        var inOut = {};
+        out.forEach(function (it) { inOut[it.uid] = 1; });
+        var vPool = cands(true).filter(function (it) {
+          return !inOut[it.uid] && PL.isVariant(tplById(it.tplId));
+        });
+        if (vPool.length) {
+          var vr2 = ST.svc.rng.stream(s, 'variant_guard');
+          var vPick = vPool[Math.floor(vr2.next() * vPool.length)] || vPool[0];
+          var vSrc = (tplById(vPick.tplId) || {}).source || 'bureau';
+          var swapAt = -1;
+          for (var si = 0; si < out.length; si++) {
+            var sSrc = (tplById(out[si].tplId) || {}).source || 'bureau';
+            if (sSrc === vSrc) { swapAt = si; if (isGenTpl(s, out[si].tplId)) break; }
+          }
+          if (swapAt >= 0) out[swapAt] = vPick;
+        }
+      }
     }
     /* 用户 2026-11-10：来源再平衡统一放在最终清单上（见下方 G.monthly 末尾）。
      * 这里不再单独压一次——派生/链节点/名额兜底都在本函数之后才并入，
@@ -1070,6 +1101,17 @@
       seenTpl[id] = 1;
       return true;
     });
+    /* 兜底防线：按最终 items 重建月度来源账本。dedupe 会按 tplId 删掉重复模板卡，
+     * 但抽取阶段对每张卡都 bump 过来源账本——删卡不回滚会让账本虚高（实测 8 次 bump
+     * 对应 6~7 张实卡），名额兜底看到所有来源都满额就放弃补位，当月出不满。
+     * 这里以去重后的真实清单为准重算，只数要占来源配额的日常卡（派生/链/突发不占）。 */
+    if (ST.svc.pool && ST.svc.pool.initMonthSrc) {
+      ST.svc.pool.initMonthSrc(s);
+      items.forEach(function (x) {
+        if (!x || x.incident || x.derived || x.chain || x.tplId === 'chain') return;
+        ST.svc.pool._bumpSrc(s, ((tplById(x.tplId) || {}).source) || 'bureau');
+      });
+    }
     /* 联动环落位（nDraw 已在上文为它预留过位置）：这里只负责真的放进清单，
      * 并与同月已有模板排重；被排掉时名额兜底会自动补一件回来。 */
     if (lkNode) {

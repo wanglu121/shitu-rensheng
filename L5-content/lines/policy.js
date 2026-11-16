@@ -80,18 +80,67 @@
 
     /* --- D6 处置问责（分管副职：报告得罪人）--- */
     {
-      id: 'policy.D6.a', affair: 'service', phase: 6, roles: ['D'], size: 1, cluster: 'office_affairs',
+      id: 'policy.D6.a', affair: 'service', line: 'gov', phase: 6, roles: ['C', 'D', 'E', 'M', 'P'], size: 1, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '报告点了某部门的名，对方找上门来',
-      body: '报告里一段写了某部门执行走样，数据都是从他们报的表里来的。对方分管带着科长来，说这样写影响不好。 这件事的办理时限是{days}。',
-      slots: { days: { kind: 'days' },},
-      opts: [
-        { tier: 'great', mods: {}, text: '把依据的材料和口径摆出来逐条对，确有出入就改，站得住就保留，并说明修改或保留的理由' },
-        { tier: 'good', mods: {}, text: '表述改客观一些，事实不动，另附一段对方意见' },
-        { tier: 'pass', mods: {}, text: '把点名那段删掉，改成「部分单位」' },
-        { tier: 'poor', mods: {}, text: '整段拿掉，换个表扬的段子补上' }
-      ]
+      /* 变体族（升官差异）：同一件报告点名争议，科员核对原始表、分管逐条对口径、主官定口径并担责。 */
+      variants: {
+        'C': { affair: 'service', phase: 5, size: 1,
+          title: '报告点了某部门的名，对方找上门来',
+          body: '报告里一段写了某部门执行走样，数据都是从他们报的表里来的。对方分管带着科长来，说这样写影响不好。 这件事的办理时限是{days}。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把点名段落对应的原始数据表逐行核对，标出出处与口径，做成一页核对说明随报告报上' },
+            { tier: 'good', mods: {}, text: '表述改客观一些，事实不动，另附一段对方意见' },
+            { tier: 'pass', mods: {}, text: '把点名那段删掉，改成「部分单位」' },
+            { tier: 'poor', mods: {}, text: '整段拿掉，换个表扬的段子补上' }
+          ]
+        },
+        'D': { affair: 'service', phase: 6, size: 1,
+          title: '报告点了某部门的名，对方找上门来',
+          body: '报告里一段写了某部门执行走样，数据都是从他们报的表里来的。对方分管带着科长来，说这样写影响不好。 这件事的办理时限是{days}。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把依据的材料和口径摆出来逐条对，确有出入就改，站得住就保留，并说明修改或保留的理由' },
+            { tier: 'good', mods: {}, text: '表述改客观一些，事实不动，另附一段对方意见' },
+            { tier: 'pass', mods: {}, text: '把点名那段删掉，改成「部分单位」' },
+            { tier: 'poor', mods: {}, text: '整段拿掉，换个表扬的段子补上' }
+          ]
+        },
+        'E': { affair: 'service', phase: 5, size: 1,
+          title: '报告点了某部门的名，对方找上门来',
+          body: '报告里一段写了某部门执行走样，数据都是从他们报的表里来的。对方分管带着科长来，说这样写影响不好。 这件事的办理时限是{days}。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把报告数据与部门报送记录对齐，出入的逐条更正并留痕，口径问题统一后报上去，不替部门背锅' },
+            { tier: 'good', mods: {}, text: '表述改客观一些，事实不动，另附一段对方意见' },
+            { tier: 'pass', mods: {}, text: '把点名那段删掉，改成「部分单位」' },
+            { tier: 'poor', mods: {}, text: '整段拿掉，换个表扬的段子补上' }
+          ]
+        },
+        'M': { affair: 'service', phase: 6, size: 1,
+          title: '报告点了某部门的名，对方找上门来',
+          body: '报告里一段写了某部门执行走样，数据都是从他们报的表里来的。对方分管带着科长来，说这样写影响不好。 这件事的办理时限是{days}。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '定口径并担责：事实与表述分开处理，出入的改、站得住的保留，修改理由写进办理意见' },
+            { tier: 'good', mods: {}, text: '表述改客观一些，事实不动，另附一段对方意见' },
+            { tier: 'pass', mods: {}, text: '把点名那段删掉，改成「部分单位」' },
+            { tier: 'poor', mods: {}, text: '整段拿掉，换个表扬的段子补上' }
+          ]
+        },
+        'P': { affair: 'supervisory', phase: 3, size: 1,
+          title: '报告点了某部门的名，对方找上门来',
+          body: '报告里一段写了某部门执行走样，数据都是从他们报的表里来的。对方分管带着科长来，说这样写影响不好。 这件事的办理时限是{days}。',
+          slots: { days: { kind: 'days' } },
+          opts: [
+            { tier: 'great', mods: {}, text: '把监督报告的客观公正作为方向性意见提出，要求以事实为依据、不回避问题，不替部门定个案' },
+            { tier: 'good', mods: {}, text: '表述改客观一些，事实不动，另附一段对方意见' },
+            { tier: 'pass', mods: {}, text: '把点名那段删掉，改成「部分单位」' },
+            { tier: 'poor', mods: {}, text: '整段拿掉，换个表扬的段子补上' }
+          ]
+        }
+      }
     },
 
     /* --- M3 协调会商（正职：两个课题组打架）--- */
