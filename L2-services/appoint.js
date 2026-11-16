@@ -151,7 +151,11 @@
     var isPartySec = (sys === 'party') && /^(副)?书记$/.test(bareT);
     var isPartyStandingChief = (sys === 'party') && (kind === 'chief') && isStandingDept(c);
     var isGovLeader = (sys === 'gov') && isGovLead && (kind === 'chief' || kind === 'exec');
-    var committee = isPartySec || isPartyStandingChief || (sys === 'disc' && kind === 'chief') || isGovLeader;
+    /* 常委副县长/常委副市长（用户 2026-11-17：政府一般有 2-3 人入常——正职、
+     * 常务副、分管重要领域的副职）：以常委身份任职的政府副职（候选/岗位带
+     * standing 标记）进常委会，与 PP.roles 的显示口径一致。 */
+    var isGovCmtDeputy = (sys === 'gov') && (kind === 'deputy') && !!(c.standing || c.cmt);
+    var committee = isPartySec || isPartyStandingChief || (sys === 'disc' && kind === 'chief') || isGovLeader || isGovCmtDeputy;
     return { board: board, committee: committee, seat: seat };
   }
   AP.orgMembership = orgMembership;
@@ -845,8 +849,11 @@
         var a1Target = depTitle ? (self + depTitle[0])
           : /兼/.test(String(post)) ? (self + post)
           : (syA1 === 'police' && /局长$/.test(String(post))) ? (dept + post) : (self + legal);
-        return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：提名' +
-          name + '同志为' + a1Target + '人选。原任职务按有关规定办理。';
+        /* 常委副县长（用户 2026-11-17）：A₁ 与政府正职同款——先写「任××县委常委」
+         * 帽（hats，org.committee 时非空），再提名为副县长人选；普通副县长无帽。 */
+        return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：' +
+          (hats.length ? (name + '同志任' + hats.join('、') + '，') : '') +
+          '提名' + name + '同志为' + a1Target + '人选。原任职务按有关规定办理。';
       }
 
       case 'A1p':

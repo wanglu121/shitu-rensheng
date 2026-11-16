@@ -1031,7 +1031,8 @@
       c.prev = {
         lv: from, kind: oldP.kind, band: oldP.band, sys: oldP.sys || 'gov',
         title: oldP.title, deptName: oldP.deptName, org: oldP.org, display: oldP.title,
-        prov: oldP.prov, city: oldP.city, county: oldP.county, town: oldP.town
+        prov: oldP.prov, city: oldP.city, county: oldP.county, town: oldP.town,
+        standing: oldP.standing
       };
     }
 
@@ -1048,6 +1049,9 @@
        * 换到任何实职即自动为 false。 */
       idle: c.type === 'idle'
     };
+    /* 常委副县长标记透传（用户 2026-11-17）：orgMembership/roles/入常门槛按它识别
+     * 「县委常委兼副县长」，转任时随旧岗快照（c.prev.standing）防重复任命。 */
+    if (c.standing) s.post.standing = true;
     /* 系统里另有 postKind 字段名的地方做兼容 */
     s.lv = c.lv;
     /* 「常务」身份落到头衔上（层级不支持时自动退回普通副职） */

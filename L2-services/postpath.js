@@ -672,8 +672,12 @@
           want = lvNow >= 10;
         } else if (kind === 'exec') want = (sysNow === 'gov');
         /* 副职只有少数进常委会（用户 m19446，现实：政府副职一般只有常务副 + 个别进入）；
-         * 党委部门常务副职（常务副部长/常务副主任）由高配部长兼任、本身不进常委会。 */
-        else if (kind === 'deputy' && PP.govDeputy.test(p.title)) want = depTap < 0.20;
+         * 党委部门常务副职（常务副部长/常务副主任）由高配部长兼任、本身不进常委会。
+         * 常委副县长（2026-11-17）：候选/岗位带 standing 标记的政府副职必进；
+         * 旧存档无标记时回落到原确定性掷骰（20%），保持既有显示不跳变。 */
+        else if (kind === 'deputy' && PP.govDeputy.test(p.title)) {
+          want = (p.standing != null) ? !!p.standing : (depTap < 0.20);
+        }
         else want = isGovChief || depTap < 40;
         if (want) out.committee = PP.committeePost(s, kind, p.title);
       }
@@ -1117,7 +1121,18 @@
       title = (title.charAt(0) === '副' ? '副主任' : '主任');
     }
 
-    return {
+    /* 常委副县长/常委副市长（用户 2026-11-17：政府一般有 2-3 人入常——正职、
+     * 常务副、分管重要领域的副职）：政府副职按 20% 概率以常委身份出现。
+     * 独立子流掷骰（同 vary 同骰），不扰动主候选 rng 流；标记走 c.standing，
+     * orgMembership（入常门槛/文书）、PP.roles（显示串接）统一读它。
+     * 乡镇不设常委会、国家层另有门槛（lv>=10），均不掷。 */
+    var govCmt = false;
+    if (kind === 'deputy' && sysI === 'gov' && C.GOV_DEPUTY && C.GOV_DEPUTY.test(title) &&
+        (band === 'county' || band === 'city' || band === 'province')) {
+      var gcRng = ST.svc.rng.at((s.seed || 1) ^ 0x9e37, 'gov-cmt|' + band + '|' + (o.vary || ''));
+      govCmt = gcRng.next() < 0.20;
+    }
+    var ret = {
       band: band, lv: lv, kind: kind, title: title,
       /* base 是「法定职务名」。政府口 exec 用职级表法定名（副县长）以便 fixExec 加
        * 「常务」；系统口（已改写称谓）一律以改写后的 title 为 base，否则落定后
@@ -1143,6 +1158,8 @@
       lineOrg: org.top || '',
       tag: o.tag || ''
     };
+    if (govCmt) ret.standing = true;
+    return ret;
   };
 
   /* 给定机关短名（如「县委组织部」「市委政策研究室」），返回 P.sysPosts(band, lv)
