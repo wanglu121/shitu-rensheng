@@ -4040,10 +4040,14 @@
         pane.appendChild(note);
       });
 
-    /* 副县长/副市长这类政府副职不隶属某个部门（挂本级政府），部门条不展示
-     * （用户 2026-11-16：副县长不属于某个部门就不展示部门；存量档一并生效） */
+    /* 政府副职（副县长等）与政府主官正职（县长/市长/省长/镇长/总理/政务委员）
+     * 都不隶属某个部门（挂本级政府），部门条不展示——部门条的预算/编制是
+     * 部门口径，与地方条的辖区指标区分开（用户 2026-11-16）。
+     * 局长/厅长/部长是部门主官，不在其列；复合头衔（副县长兼公安局长）全串
+     * 匹配不命中，照常显示。存量档读档渲染一并生效。 */
     var bareT = String((S.post && (S.post.title || S.post.base)) || '');
-    var hideDeptRow = !!(ST.cfg.posts && ST.cfg.posts.GOV_DEPUTY && ST.cfg.posts.GOV_DEPUTY.test(bareT));
+    var hideDeptRow = /^(?:县长|市长|省长|总理|镇长|政务委员)$/.test(bareT) ||
+      !!(ST.cfg.posts && ST.cfg.posts.GOV_DEPUTY && ST.cfg.posts.GOV_DEPUTY.test(bareT));
 
     /* 用户 2026-11-13：治理页行序固定为 项目 → 部门 → 地方（考核在卡片上方，不在此卡内） */
     card.appendChild(rowProj);
