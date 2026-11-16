@@ -64,18 +64,53 @@ function mkState(lv, band) {
   var s = mkState(2);                 /* 副科级玩家 */
   s.seed = seed;
   PE.init(s);
-  A(s.people.length >= 3 && s.people.length <= 5, 'A1 人数 3~5 seed=' + seed, s.people.length);
+  A(s.people.length >= 2 && s.people.length <= 6, 'A1 人数 2~6 seed=' + seed, s.people.length);
   A(s.people.every(function (p) { return p.name && p.post; }), 'A1 姓名职务非空 seed=' + seed);
   var rels = s.people.map(function (p) { return p.rel; });
-  A(rels.indexOf('superior') >= 0 && rels.indexOf('colleague') >= 0,
-    'A2 必有上级与协作 seed=' + seed, rels);
+  A(rels.indexOf('leader') >= 0, 'A2 必有直属领导 seed=' + seed, rels);
+  A(rels.indexOf('subordinate') < 0, 'A2 僚属改派生、不进 s.people seed=' + seed, rels);
   s.people.forEach(function (p) {
     if (p.rel === 'kin') { A(p.post === '（家眷）', 'A1 亲属家眷占位 seed=' + seed, p.post); return; }
     A(typeof p.off === 'number', 'A2 off 已记 seed=' + seed, p.rel);
-    if (p.rel === 'subordinate') A(p.off <= -1, 'A2 僚属低于玩家 seed=' + seed, p.off);
-    else A(p.off >= 1, 'A2 人脉高于玩家 seed=' + seed, p.rel + ':' + p.off);
+    A(p.off >= 1, 'A2 人脉高于玩家 seed=' + seed, p.rel + ':' + p.off);
   });
 });
+
+/* ---- B：副县长场景（用户 2026-11-17） ----
+ * 僚属（PE.peers 派生）= 同县其他副县长 + 分管的局局长（不再出现科员/主任科员）；
+ * 人脉 = 县长/县委书记等直属领导 + 市局局长等有纽带（师生/同门/同乡/旧友）的上级；
+ * 「协作」「上级」旧标注消失。 */
+var sB = mkState(4, 'county');        /* lv4 = 副县长 */
+sB.seed = 20261117;
+sB.post.title = '副县长'; sB.post.kind = 'deputy'; sB.post.base = '副县长';
+sB.post.deptName = '随云县人民政府';
+sB.post.clusters = ['justice', 'urban'];
+PE.init(sB);
+var aidesB = PE.peers(sB);
+var dB = PE.describe(sB);
+var netsB = dB.filter(function (p) { return p.relKey !== 'kin'; });
+A(aidesB.length >= 3 && aidesB.length <= 5, 'B1 僚属 3~5', aidesB.length);
+A(aidesB.every(function (p) { return /副县长|局长/.test(p.post); }), 'B1 僚属都是副县长/局长', aidesB.map(function (p) { return p.post; }));
+A(aidesB.some(function (p) { return /副县长/.test(p.post); }), 'B1 有同级副县长同僚', aidesB.map(function (p) { return p.post; }));
+A(aidesB.some(function (p) { return /局长/.test(p.post); }), 'B1 有直管局长', aidesB.map(function (p) { return p.post; }));
+A(aidesB.every(function (p) { return !/科员|副主任科员|主任科员|副科长|科长/.test(p.post); }), 'B1 僚属不再落在科层', aidesB.map(function (p) { return p.post; }));
+/* 同一批僚属名单稳定（派生同岗位可复现） */
+A(JSON.stringify(aidesB) === JSON.stringify(PE.peers(sB)), 'B1 同岗位僚属名单可复现');
+A(netsB.length >= 2, 'B2 人脉含直属领导与纽带上级', netsB.length);
+A(netsB.some(function (p) { return /县长|县委书记/.test(p.post); }), 'B2 有县长/县委书记直属领导', netsB.map(function (p) { return p.post; }));
+A(netsB.some(function (p) { return /^临水市.+局长|^临水市.+副市长/.test(p.post); }), 'B2 有市局局长/副市长等纽带上级', netsB.map(function (p) { return p.post; }));
+A(netsB.every(function (p) { return p.rel !== '协作' && p.rel !== '上级'; }), 'B2 无协作/上级旧标注', netsB.map(function (p) { return p.rel; }));
+A(netsB.every(function (p) { return ['领导', '师生', '同门', '同乡', '旧友', '亲戚'].indexOf(p.rel) >= 0; }), 'B2 关系均为领导或纽带', netsB.map(function (p) { return p.rel; }));
+/* 直管部门与分管领域对口（justice→公安 / urban→自然资源、住房） */
+A(aidesB.filter(function (p) { return /局长/.test(p.post); }).every(function (p) {
+  return /公安|自然资源|住房|发改|财政|卫生健康|民政|市场监督|农业农村|交通运输|生态环境|教育/.test(p.post);
+}), 'B3 直管局来自机关池', aidesB.map(function (p) { return p.post; }));
+/* 玩家升任县长后：同僚仍是副县长、直管局长仍是局长（建制不随玩家上移） */
+sB.lv = 5; sB.post.title = '县长'; sB.post.kind = 'chief'; sB.post.base = '县长';
+var aidesB2 = PE.peers(sB);
+A(aidesB2.filter(function (p) { return /副县长/.test(p.post); }).length >= 1, 'B4 县长班子的同僚仍是副县长', aidesB2.map(function (p) { return p.post; }));
+A(aidesB2.some(function (p) { return /局长/.test(p.post); }), 'B4 县长的直管仍是局长', aidesB2.map(function (p) { return p.post; }));
+A(aidesB2.every(function (p) { return !/县人民政府县长$/.test(p.post); }), 'B4 同僚/直管不因玩家升县长变成县长', aidesB2.map(function (p) { return p.post; }));
 
 /* ---- A3：同步——玩家升到 lv6（副市长档），名单整体上移；回落 lv0 落回基层 ---- */
 var s3 = mkState(0);
@@ -103,13 +138,14 @@ var d4 = PE.describe(s4)[0];
 A(d4.post.indexOf('县人民政府') < 0, 'A4 不出现「县人民政府」错位前缀', d4.post);
 A(/副省长|厅长|部长/.test(d4.post), 'A4 lv8 上行落到省/部口径', d4.post);
 
-/* ---- A5：僚属跟随玩家层级——玩家在市里，僚属落市局口径 ---- */
+/* ---- A5：旧档僚属（subordinate）迁移为旧友，按原建制显示、不落科员 ---- */
 var s5 = mkState(6, 'city');
 PE.init(s5);
 s5.people = [{ rel: 'subordinate', label: '僚属', name: '陆知遥', off: -2, band: 'county', alive: true }];
 var d5 = PE.describe(s5)[0];
-A(/^市/.test(d5.post) && d5.post.indexOf('县') < 0, 'A5 僚属随玩家迁层（市局口径）', d5.post);
-A(d5.post.indexOf('科员') < 0, 'A5 lv6 玩家的僚属不是科员', d5.post);
+A(d5.rel === '旧友', 'A5 旧档僚属迁移为旧友', d5.rel);
+A(/副县长|局长|县长/.test(d5.post), 'A5 旧档僚属按原建制显示', d5.post);
+A(d5.post.indexOf('科员') < 0, 'A5 旧档僚属不落科员', d5.post);
 
 /* ---- A6：旧档兼容——无 off 的老记录按 rel 重推，不崩 ---- */
 var s6 = mkState(6);
@@ -122,7 +158,7 @@ s6.people = [
 var d6 = PE.describe(s6);
 A(d6.length === 3, 'A6 旧档人数不丢');
 A(d6[0].post.indexOf('科员') < 0, 'A6 旧档上级按新口径抬到玩家之上', d6[0].post);
-A(d6[1].post.length > 0 && d6[1].rel === '僚属', 'A6 旧档下属改称僚属', d6[1]);
+A(d6[1].post.length > 0 && d6[1].rel === '旧友', 'A6 旧档下属迁移为旧友', d6[1]);
 
 /* ---- A7：tick 年锁、落马与缓存刷新 ---- */
 var s7 = mkState(5);

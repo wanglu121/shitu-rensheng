@@ -2,24 +2,37 @@
  * L2-services / people.js —— 3.1.3 关键人物（具名关系人）
  * ----------------------------------------------------------------------------
  * 规格（youhua P0074）：
- *   · 关键人物 3~5 名，固定字段：姓名 / 机关职务 / 关系类型 / 是否在位；
+ *   · 关键人物固定字段：姓名 / 机关职务 / 关系类型 / 是否在位；
  *   · 姓名与职务由世界树同源派生，同种子可复现；
  *   · 个别人物落马后推出关联事件选项；
  *   · 不做好感度，不引入第二套关系数值（m16562⑥「你来完善」）。
  * 2026-11-14 重构（用户截图反馈「不能你都副市长，僚属还在科员、副科长；
- *   人脉职位要肯定比自己高——要么协作单位领导，要么本单位领导」）：
- *   · **相对偏移模型**：人物不再存绝对职级，存 off（相对玩家 s.lv 的档位偏移），
- *     显示职级 = clamp(s.lv + off)、职务串现算——玩家一升职，名单同步上移，
- *     从构造上杜绝「职位变动不同步」。
- *   · 人脉（superior/colleague/mentor/friend）恒高于玩家（off≥1，低职级玩家
- *     至少够到领导职务 lv2）；僚属（subordinate）是手下办事的人（off≤-1），
- *     随玩家水涨船高；原 P0078「上级可降为下属」按用户新口径废止。
- *   · 旧档兼容：无 off 的老记录按 rel 兜底重推，不崩档。
+ *   人脉职位要肯定比自己高」）：**相对偏移模型**——人物存 off（相对玩家
+ *   s.lv 的档位偏移），显示职级 = clamp(s.lv + off)、职务串现算，玩家一升职
+ *   名单同步上移，从构造上杜绝「职位变动不同步」。
+ * 2026-11-17 再重构（用户口径：僚属=同级合作的同事+直管的部门；人脉=级别
+ *   高于自己且有师生/同门/亲戚/同乡等关系纽带的上级——副县长的人脉一般是
+ *   县长、县委书记、市局局长等；「协作」这种非纽带标注作废）：
+ *   · **人脉（位置在你之上）**：
+ *       - leader 直属领导：同班子正职——政府正职（县长/市长/省长）必有，
+ *         党委正职（县委书记/市委书记/省委书记）70%（off=+1，党口职务串
+ *         走 partyOrgOf，不经政府职级表）；
+ *       - 纽带上级 1~3：师生(mentor)/同门(tongmen)/同乡(tongxiang)/
+ *         旧友(friend)/亲戚(kin) 洗牌取——职务=上级机关部门正职（band 上浮
+ *         一级，off=+1~+2），部门按玩家分管条线对口选（副县长分管治安政法
+ *         → 市公安局局长）。
+ *   · **僚属（同班子与直管口子）**：
+ *       - 同僚（peer，off=0）：同班子其他副职（副县长们）；
+ *       - 直管（direct，off=-1）：分管部门的正职局长——部门按 s.post.clusters
+ *         （分管领域簇）映射到对应机关池（justice→公安局、urban→自然资源
+ *         和规划局/住建局…），同批不重复、缺簇时全池兜底。
+ *   · 旧档兼容：无 off 的老记录按 rel 兜底重推；rel='superior'→leader、
+ *     'colleague'→friend（「上级/协作」旧标注随映射消失），不崩档。
  * 用法：
- *   PE.init(s)    开局建 3~5 名（挂 engine.newRun）
+ *   PE.init(s)    开局建名单（挂 engine.newRun）
  *   PE.tick(s)    每年自然变动（挂 engine.yearEnd；晋升同步由显示层现算，不依赖 tick）
  *   消费点        instantiate.js I.person 先 55% 取 s.people 中 alive 者（已有）
- * 数据形状：s.people = [{ rel, label, name, off, band, post, alive, fallen }]
+ * 数据形状：s.people = [{ rel, label, name, off, band, role, deptKeys, post, alive, fallen }]
  * ========================================================================== */
 (function (ST) {
   'use strict';
@@ -28,8 +41,28 @@
   function LVMAX() { return ((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1; }
 
   var REL_LABEL = {
-    superior: '上级', colleague: '协作', mentor: '师长', friend: '旧友',
-    subordinate: '僚属', kin: '亲属'
+    leader: '领导', mentor: '师生', tongmen: '同门', tongxiang: '同乡',
+    friend: '旧友', kin: '亲戚', subordinate: '僚属'
+  };
+  /* 旧档关系映射：superior=上级→直属领导；colleague=协作→旧友；subordinate=僚属
+   * →旧友（2026-11-17 僚属改派生式 PE.peers，旧档老部下按旧友保留） */
+  var LEGACY_REL = { superior: 'leader', colleague: 'friend', subordinate: 'friend' };
+
+  /* 分管领域簇 → 直管/对口部门的机关池匹配子串（names.js 部门池内匹配）。
+   * 池里没有的口子（文旅/档案等）自然回落全池兜底。 */
+  var CLUSTER_DEPT = {
+    justice: ['公安'],
+    urban: ['自然资源', '住房'],
+    livelihood: ['卫生健康', '民政'],
+    statistics: ['发展改革', '财政'],
+    commerce_soe: ['市场监督'],
+    agri_water: ['农业农村'],
+    supply: ['农业农村'],
+    transport: ['交通运输'],
+    tech: ['发展改革'],
+    culture: ['旅游'],
+    office_affairs: [],
+    archive: []
   };
 
   /* 辖区 → 政府名（与 postpath.govName 同一口径，但不依赖玩家状态） */
@@ -42,6 +75,17 @@
     return (p.town || '') + C.GOV_NAME.town;
   }
 
+  /* 同辖区党委机关名（与 PP.cmtOrg 同一口径，但按指定 band 拼） */
+  function partyOrgOf(band, s) {
+    var p = (s && s.post) || {};
+    if (band === 'national') return '委员会中央';
+    var near = band === 'province' ? (p.prov || '') : band === 'city' ? (p.city || '')
+      : band === 'county' ? (p.county || '') : (p.town || '');
+    var bare = String(near).replace(/(省|市|县|区|镇|乡)$/, '');
+    var map0 = { province: '省委', city: '市委', county: '县委', town: '镇委员会' };
+    return bare + (map0[band] || '县委');
+  }
+
   /* 取 band 的部门名池 */
   function deptPool(band) {
     var N = ST.content.names, O = ST.content.orgs;
@@ -49,6 +93,7 @@
     if (band === 'province') return N.provinceDept;
     if (band === 'city') return N.cityDept;
     if (band === 'county') return N.countyDept;
+    if (band === 'town') return N.townDept;
     return null;
   }
 
@@ -65,13 +110,56 @@
 
   /* 确定性部门挑选取代 rng：describe 每次现算职务串，部门不能每次重掷。
    * FNV-1a（与工程内 h32 同族），对（姓名,层级）稳定。 */
+  function hashStr(key) {
+    var h = 2166136261;
+    var str = String(key);
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return h >>> 0;
+  }
   function deptFor(name, band) {
     var pool = deptPool(band);
     if (!pool || !pool.length) return '';
-    var key = String(name) + '|' + String(band);
-    var h = 2166136261;
-    for (var i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = (h * 16777619) >>> 0; }
-    return pool[h % pool.length] || '';
+    return pool[hashStr(name + '|' + band) % pool.length] || '';
+  }
+
+  /* 按分管簇映射挑部门：先取簇对口部门（排除已用），不够再全池兜底。
+   * 返回部门全名（带县/市/省前缀），同批不重复。仅在生成期使用——
+   * 显示期职务必须稳定，不允许每次 describe 重掷。 */
+  function deptForKeys(keys, band, name, used) {
+    var pool = deptPool(band) || [];
+    var matches = [];
+    (keys || []).forEach(function (k) {
+      if (!k) return;
+      pool.forEach(function (d) { if (d.indexOf(k) >= 0 && matches.indexOf(d) < 0) matches.push(d); });
+    });
+    var free = matches.filter(function (d) { return !used[d]; });
+    if (!free.length) free = pool.filter(function (d) { return !used[d]; });
+    if (!free.length) free = pool.length ? pool : [''];
+    var pick = free[hashStr(name + '|' + band) % free.length];
+    used[pick] = 1;
+    return pick;
+  }
+
+  /* 显示期：按人物生成时定下的部门（p.dept）对齐当前层级机关池——
+   * 玩家从县升到市，僚属的「县公安局」同步成「市公安局」。 */
+  function deptOf(p, band) {
+    if (!p.dept) return deptFor(p.name, band);
+    var bare = String(p.dept).replace(/^(?:省|市|县|区|镇|乡)/, '');
+    var pool = deptPool(band) || [];
+    for (var i = 0; i < pool.length; i++) {
+      if (pool[i].indexOf(bare) >= 0) return pool[i];
+    }
+    return pool.length ? pool[hashStr(bare + '|' + band) % pool.length] : p.dept;
+  }
+
+  /* 玩家分管簇 → 部门池匹配子串（生成时定死在人物上，任职延续不随换岗漂移） */
+  function pickDeptKeys(clusters) {
+    var keys = [];
+    (clusters || []).forEach(function (c) {
+      var m = CLUSTER_DEPT[c];
+      if (m && m.length) m.forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+    });
+    return keys;
   }
 
   /* 旧档兜底：老记录没有 off，按关系类型重推相对位置 */
@@ -87,13 +175,6 @@
     return Math.max(0, Math.min(LVMAX(), (s.lv || 0) + off));
   }
 
-  /* 领导职务从 lv2 起（科员/主任科员是非领导职务）：低职级玩家的人脉
-   * 至少要够到 lv2，否则出现「科员的人脉还是科员」（用户 2026-11-14）。 */
-  function leadOff(s, rng) {
-    var need = Math.max(1, 2 - (s.lv || 0));
-    return need + rng.int(2);
-  }
-
   /* 政府正副职名 → 应归属的层级（county 表 lv6 也列了「副市长」，
    * 直接拿存档 band 渲染会出「县人民政府副市长」——按职务名纠偏） */
   var GOV_BAND = [
@@ -104,17 +185,29 @@
     [/^(?:常务)?副?(?:总理|政务委员)$/, 'national']
   ];
 
-  /* 拼关系人的「机关职务」显示串：政府正副职带辖区、其余带部门。
-   * 全部由当前玩家状态现算——升职即同步。
-   * 僚属（subordinate）是玩家自己口子里的人，跟随玩家当前层级；
+  /* 拼关系人的「机关职务」显示串。全部由当前玩家状态现算——升职即同步。
+   * 僚属（subordinate）是玩家自己班子里的人，跟随玩家当前层级；
    * 人脉保留各自建制的层级（-fitBand 兜底越界）。 */
   function postOf(p, s) {
     var C = ST.cfg.posts;
     var PP = ST.svc.postpath;
+    if (p.rel === 'kin') return '（家眷）';
     var lv = lvOf(p, s);
-    var baseBand = (p.rel === 'subordinate')
-      ? ((s.post && s.post.band) || 'county')
-      : (p.band || 'county');
+    var curBand = (s.post && s.post.band) || 'county';
+    /* 直属领导·党委正职（县委书记/市委书记/省委书记）：党口不走政府职级表 */
+    if (p.role === 'chief-party') {
+      return partyOrgOf(fitBand(curBand, lv), s) + '书记';
+    }
+    /* 直属领导·政府正职（县长/市长/省长）跟随玩家当前辖区（同班子）；
+     * 低职级玩家（科员）的直属领导保底到本层级正职档（BAND_LEAD）——
+     * 科员的人脉是市长/县长，不是「主任科员」。 */
+    var baseBand = (p.role === 'chief-gov' || p.rel === 'subordinate')
+      ? curBand
+      : (p.band || curBand);
+    if (p.role === 'chief-gov') {
+      var BL = (C.GRADE_SPEC && C.GRADE_SPEC.BAND_LEAD) || null;
+      lv = Math.max(lv, (BL && BL[baseBand]) || lv);
+    }
     var band = fitBand(baseBand, lv);
     var title = PP.titleAt(band, lv);
     if (C.GOV_CHIEF.test(title) || C.GOV_DEPUTY.test(title)) {
@@ -124,63 +217,165 @@
       return govOf(band, s.post || {}) + title;
     }
     if (band === 'town') return govOf('town', s.post || {}) + title;
+    /* 直管部门负责人与对口上级部门正职：生成时定死的部门对齐当前层级 */
+    if (p.role === 'direct' || p.role === 'bureau') {
+      return deptOf(p, band) + title;
+    }
     return deptFor(p.name, band) + title;
   }
 
-  /* 开局：按种子流建 3~5 名具名关系人 */
+  /* _used 去重账本要跟着人物存档（同批直管不同部门），但不能进存档 JSON——
+   * 挂在人物对象上序列化无害（幂等），直接用人物级对象即可。 */
+
+  /* 开局：按种子流建名单（人脉：直属领导+纽带上级；僚属：同僚+直管） */
   PE.init = function (s) {
     var rng = ST.svc.rng.at(s.seed, 'people');
     s.lastPeopleYear = -1;
-    var band = s.post.band || 'county';
-    var count = 3 + rng.int(3);           /* 3~5 */
+    var band = (s.post && s.post.band) || 'county';
+    var clusters = (s.post && s.post.clusters && s.post.clusters.length)
+      ? s.post.clusters : ['office_affairs'];
+    var deptKeys = pickDeptKeys(clusters);
     var used = {};
+    var usedDepts = {};          /* 同批人物的部门不重复（按部门全名记账） */
     var people = [];
 
-    /* 关系构成：上级（本单位/上级机关领导）与协作单位领导必有；
-     * 其余从 僚属/师长/亲属/旧友 抽（洗牌）。 */
-    var rels = ['superior', 'colleague'];
-    var extras = ['subordinate', 'mentor', 'kin', 'friend'];
-    for (var i = extras.length - 1; i > 0; i--) {
-      var j = rng.int(i + 1);
-      var t = extras[i]; extras[i] = extras[j]; extras[j] = t;
+    function nm() {
+      var n = ST.content.personName(rng), g = 0;
+      while (used[n] && g++ < 9) n = ST.content.personName(rng);
+      used[n] = 1;
+      return n;
     }
-    for (i = 0; i < Math.min(count - 2, 3); i++) rels.push(extras[i]);
-
-    rels.forEach(function (rel) {
-      var p = { rel: rel, label: REL_LABEL[rel], alive: true, fallen: false };
-      var nm = ST.content.personName(rng);
-      var guard = 0;
-      while (used[nm] && guard++ < 9) nm = ST.content.personName(rng);
-      used[nm] = 1;
-      p.name = nm;
-      p.band = band;
-
-      if (rel === 'superior') {
-        p.off = leadOff(s, rng);
-        if (rng.chance(0.5) && band !== 'national') p.band = upBand(band);
-      } else if (rel === 'colleague' || rel === 'friend') {
-        p.off = leadOff(s, rng);
-      } else if (rel === 'mentor') {
-        p.off = leadOff(s, rng) + 1;      /* 师长再高一档 */
-        p.band = upBand(band);
-      } else if (rel === 'subordinate') {
-        p.off = -1 - rng.int(2);          /* 手下：低 1~2 档 */
-      } else if (rel === 'kin') {
-        p.post = '（家眷）';
+    function shuffle(a) {
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = rng.int(i + 1);
+        var t = a[i]; a[i] = a[j]; a[j] = t;
       }
-      if (rel !== 'kin') p.post = postOf(p, s);
+      return a;
+    }
+
+    /* ---- 人脉 ①：直属领导（同班子正职）——政府正职必有，党委正职 70% ---- */
+    var lg = { rel: 'leader', label: REL_LABEL.leader, name: nm(),
+      role: 'chief-gov', off: 1, band: band, alive: true };
+    lg.post = postOf(lg, s);
+    people.push(lg);
+    if (rng.chance(0.7)) {
+      var lp = { rel: 'leader', label: REL_LABEL.leader, name: nm(),
+        role: 'chief-party', off: 1, band: band, alive: true };
+      lp.post = postOf(lp, s);
+      people.push(lp);
+    }
+
+    /* ---- 人脉 ②：纽带上级 1~3（师生/同门/同乡/旧友/亲戚），职务=上级机关
+     *     部门正职（band 上浮一级，部门按分管条线对口） ---- */
+    var bonds = shuffle(['mentor', 'tongmen', 'tongxiang', 'friend', 'kin']).slice(0, 1 + rng.int(3));
+    bonds.forEach(function (rel) {
+      var p = { rel: rel, label: REL_LABEL[rel], name: nm(), alive: true };
+      if (rel === 'kin') { p.post = '（家眷）'; people.push(p); return; }
+      p.role = 'bureau';
+      p.off = 1 + rng.int(2);          /* +1~+2：市局局长~副市长档 */
+      p.band = upBand(band);
+      p.dept = deptForKeys(deptKeys, p.band, p.name, usedDepts);
+      p.post = postOf(p, s);
       people.push(p);
     });
+
+    /* 僚属（同班子同事+分管部门负责人）改为按当前岗位派生（PE.peers）：
+     * 建制职务固定——副县长升县长后，县财政局局长还是局长，不会跟着变成
+     * 县长；玩家换岗（尤其跨层级调动）名单自动换血。不进 s.people 持久化。 */
 
     s.people = people;
     return people;
   };
 
+  /* ---- 僚属名单（派生式，2026-11-17 用户口径）----
+   * 僚属 = 同级合作的同事（同班子其他副职/同机关同级）+ 直管的部门负责人。
+   * 以副县长为例：同县其他几位副县长 + 分管的局局长（公安局/自然资源局…）。
+   * 职务按建制固定取（部门正职=该层级 BAND_LEAD-2 档），不随玩家升职上移；
+   * 名字与部门按（种子, 岗位）派生——同岗位稳定，换岗自动换血。
+   * 返回 [{ rel:'subordinate', label:'僚属', name, post, alive:true }]，仅供展示。 */
+  PE.peers = function (s) {
+    var C = ST.cfg.posts;
+    var PP = ST.svc.postpath;
+    var p = s.post || {};
+    var band = p.band || 'county';
+    var title0 = String(p.title || '');
+    var isChief = !!(C.GOV_CHIEF && C.GOV_CHIEF.test(title0));
+    var isGovBoard = isChief || !!(C.GOV_DEPUTY && C.GOV_DEPUTY.test(title0));
+    var clusters = (p.clusters && p.clusters.length) ? p.clusters : ['office_affairs'];
+    var deptKeys = pickDeptKeys(clusters);
+    var usedDepts = {};
+    var rng = ST.svc.rng.at((s.seed || 1) ^ 0x5eed, 'peers|' + band + '|' + String(p.deptName || p.place || ''));
+    var usedNames = {};
+    function nm() {
+      var n = ST.content.personName(rng), g = 0;
+      while (usedNames[n] && g++ < 9) n = ST.content.personName(rng);
+      usedNames[n] = 1;
+      return n;
+    }
+    var deptName = p.deptName || (p.org && p.org.top) || '';
+    var isPureGov = !deptName || /人民政府$/.test(deptName);
+    var peerLv = Math.max(0, (s.lv || 0) - (isChief ? 1 : 0));
+    var out = [];
+    var i;
+
+    /* 同僚：同级合作的同事——同班子其他副职（政府班子成员）或同机关同级 */
+    var nPeer = 1 + rng.int(2);        /* 1~2 */
+    for (i = 0; i < nPeer; i++) {
+      var t = PP.titleAt(band, peerLv);
+      var post;
+      if (isGovBoard && (C.GOV_DEPUTY.test(t) || C.GOV_CHIEF.test(t))) {
+        post = govOf(band, p) + t;     /* 同班子副职：随云县人民政府副县长 */
+      } else if (!isPureGov) {
+        post = deptName + t;           /* 同机关同级：市××局的另一位副局长/科长 */
+      } else {
+        post = deptForKeys(deptKeys, band, nm(), usedDepts) + t;
+      }
+      out.push({ rel: 'subordinate', label: REL_LABEL.subordinate, name: nm(), post: post, alive: true });
+    }
+
+    /* 直管：分管/主管部门的负责人——部门正职档（县局长 lv3/市局长 lv5/省厅长 lv7）。
+     * 班子成员分管对口部门；部门干部直管本部门下一层（副局长管科长们）；
+     * 科员/办事员没有下属，僚属就是同机关的同事们。 */
+    var nDirect = 0;
+    var dl = 0;
+    var BL = (C.GRADE_SPEC && C.GRADE_SPEC.BAND_LEAD) || {};
+    if (isGovBoard) {
+      dl = Math.max(0, (BL[band] || 5) - 2);
+      nDirect = 2 + rng.int(2);        /* 2~3 */
+    } else if ((s.lv || 0) >= 2) {
+      dl = (s.lv || 0) - 1;
+      nDirect = 2 + rng.int(2);
+    }
+    for (i = 0; i < nDirect; i++) {
+      var dt = PP.titleAt(band, dl) || '';
+      var dpost;
+      if (band === 'town') {
+        /* 乡镇不设业务局：直管=站所/中心负责人 */
+        var tp = deptPool('town') || [];
+        var td = tp.length ? tp[hashStr(nm() + '|town') % tp.length] : '';
+        dpost = td + '负责人';
+      } else if (isGovBoard) {
+        dpost = deptForKeys(deptKeys, band, nm(), usedDepts) + dt;
+      } else {
+        dpost = (deptName || deptForKeys(deptKeys, band, nm(), usedDepts)) + dt;
+      }
+      out.push({ rel: 'subordinate', label: REL_LABEL.subordinate, name: nm(), post: dpost, alive: true });
+    }
+    /* 没有直管时补足同僚（科员身边的同事们），名单不至于太薄 */
+    if (!nDirect) {
+      var nMate = 2 + rng.int(2);
+      for (i = 0; i < nMate; i++) {
+        var mt = PP.titleAt(band, peerLv) || '';
+        out.push({ rel: 'subordinate', label: REL_LABEL.subordinate, name: nm(),
+          post: (isPureGov ? '' : deptName) + mt, alive: true });
+      }
+    }
+    return out;
+  };
+
   /* 每年自然变动：
-   *   协作/旧友 —— 25% 高升（off+1，可能换高层级）；
-   *   僚属 —— 15% 提拔一档（off 上限 -1：手下不越过玩家）；
-   *   师长 —— 10% 再晋一档；
-   *   上级 —— 不再因玩家反超而降级（相对偏移模型天然恒高于玩家）；
+   *   纽带上级（师生/同门/同乡/旧友）—— 25% 高升（off+1，可能换高层级）；
+   *   直属领导与僚属 —— 职务随玩家现算，不另掷（落马仍掷）；
    *   落马 —— 低概率（2%~4%，按显示职级计），alive=false + fallen 记档。
    * 晋升同步不在这里做：describe 现算，玩家一升职名单立即跟上。 */
   PE.tick = function (s) {
@@ -191,18 +386,15 @@
 
     s.people.forEach(function (p) {
       if (!p.alive) return;
+      p.rel = LEGACY_REL[p.rel] || p.rel;
       p.label = REL_LABEL[p.rel] || p.label;
 
-      if (p.rel === 'colleague' || p.rel === 'friend') {
+      if (p.rel === 'mentor' || p.rel === 'tongmen' || p.rel === 'tongxiang' || p.rel === 'friend') {
         if (rng.chance(0.25)) {
           p.off = Math.min(3, (typeof p.off === 'number' ? p.off : 1) + 1);
           if (p.band !== 'national' && rng.chance(0.3)) p.band = upBand(p.band);
           p.promotedFirst = true;
         }
-      } else if (p.rel === 'subordinate') {
-        if (rng.chance(0.15)) p.off = Math.min(-1, (typeof p.off === 'number' ? p.off : -1) + 1);
-      } else if (p.rel === 'mentor') {
-        if (rng.chance(0.10)) p.off = Math.min(4, (typeof p.off === 'number' ? p.off : 2) + 1);
       }
 
       /* 落马按显示职级掷；落马后不再变动 */
@@ -227,6 +419,7 @@
   PE.describe = function (s) {
     if (!s.people || !s.people.length) return [];
     return s.people.map(function (p) {
+      p.rel = LEGACY_REL[p.rel] || p.rel;
       if (p.rel !== 'kin') p.post = postOf(p, s);
       p.label = REL_LABEL[p.rel] || p.label;
       return {

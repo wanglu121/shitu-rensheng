@@ -2545,15 +2545,17 @@
         gr.textContent = txt;
         return gr;
       }
-      /* 用户 2026-11-14：僚属（手下）与人脉（高于自己的领导）分开看 */
-      var aides = ppl.filter(function (p) { return p.relKey === 'subordinate'; });
+      /* 用户 2026-11-14：僚属（同僚与直管）与人脉（高于自己的领导）分开看；
+       * 2026-11-17：僚属=同班子同事+分管部门负责人（PE.peers 派生），
+       * 人脉=直属领导+纽带上级 */
+      var aides = (ST.svc.people && ST.svc.people.peers) ? ST.svc.people.peers(S) : [];
       var nets = ppl.filter(function (p) { return p.relKey !== 'subordinate'; });
       if (aides.length) {
-        list.appendChild(groupRow('僚属 · 手下办事的人（随任职同步）'));
+        list.appendChild(groupRow('僚属 · 同僚与直管（随任职同步）'));
         aides.forEach(function (p) { list.appendChild(prow(p)); });
       }
       if (nets.length) {
-        list.appendChild(groupRow('人脉 · 位置在你之上的领导与关系'));
+        list.appendChild(groupRow('人脉 · 直属领导与有纽带的上级（随任职同步）'));
         nets.forEach(function (p) { list.appendChild(prow(p)); });
       }
       card.appendChild(list);
@@ -3155,40 +3157,38 @@
     return card;
   }
 
-  /* ---- 僚属弹窗：平级同僚随机生成（按种子稳定），好感随僚属值浮动 ---- */
-  var PEER_SURN = ['周', '吴', '郑', '冯', '陈', '沈', '韩', '杨', '秦', '许'];
-  var PEER_GIVEN = ['志远', '建国', '文彬', '晓岚', '海涛', '书华', '明达', '嘉树', '云舟', '立诚'];
-  var PEER_TITLES = ['同级科员', '副主任科员', '副科长', '科员', '主任科员', '科长'];
+  /* ---- 僚属弹窗：同班子同事 + 分管部门负责人（people.js 生成，随任职同步），
+   *       好感随僚属值浮动。用户 2026-11-17：副县长的僚属应是同县其他副县长
+   *       和分管的局局长，不能再是科员/主任科员。 ---- */
   function hash01(seed, i) {
     var x = Math.sin((seed || 1) * 9301 + i * 49297 + 233280) * 43758.5453;
     return x - Math.floor(x);
   }
-  function peerName(i) {
-    var s = PEER_SURN[Math.floor(hash01(S.seed, i) * PEER_SURN.length) % PEER_SURN.length];
-    var g = PEER_GIVEN[Math.floor(hash01(S.seed, i + 97) * PEER_GIVEN.length) % PEER_GIVEN.length];
-    return s + g;
-  }
-  function peerPost(i) {
-    return PEER_TITLES[Math.floor(hash01(S.seed, i + 191) * PEER_TITLES.length) % PEER_TITLES.length];
-  }
   function peersModal() {
-    var sh = sheet('僚属 · 平级同僚');
-    var tip = muted('平级同事随本局随机生成、仅供展示，不消耗资源；僚属值变动时，几位的好感度随之浮动。');
+    var sh = sheet('僚属 · 同僚与直管');
+    var tip = muted('僚属是同班子的同事和分管部门的负责人，名单职务随你的任职实时同步；僚属值变动时，几位的好感度随之浮动。');
     tip.style.cssText = 'font-size:12px;line-height:1.7;margin:0 0 8px;';
     sh.body.appendChild(tip);
+    var ppl = (ST.svc.people && ST.svc.people.peers) ? ST.svc.people.peers(S) : [];
+    if (!ppl.length) {
+      var pe = muted('僚属名单随任职生成。');
+      pe.style.cssText = 'font-size:12px;line-height:1.8;padding:6px 0;';
+      sh.body.appendChild(pe);
+      return sh;
+    }
     var sub = Math.round(S.attrs.sub || 0);
     var list = h('div', 'ppl-list');
-    for (var i = 0; i < 5; i++) {
+    ppl.forEach(function (p, i) {
       var fav = clamp01(sub + (hash01(S.seed, i + 53) * 30 - 15), 0, 100);
       var row = h('div', 'ppl');
       row.appendChild(h('span', 'ppl-dot'));
       var mid = h('div', 'ppl-mid');
-      mid.appendChild(h('b', null, peerName(i)));
-      mid.appendChild(h('span', null, peerPost(i)));
+      mid.appendChild(h('b', null, p.name + (p.alive ? '' : '（落马）')));
+      mid.appendChild(h('span', null, p.post || '—'));
       row.appendChild(mid);
       row.appendChild(h('span', 'ppl-rel', '好感 ' + fav));
       list.appendChild(row);
-    }
+    });
     sh.body.appendChild(list);
     return sh;
   }
@@ -3220,7 +3220,7 @@
       tbl.appendChild(row);
     });
     sh.body.appendChild(tbl);
-    var note = muted('人脉是位置在你之上的人：本单位领导、协作单位领导、师长旧友或亲戚；名单职务随你的任职实时同步。');
+    var note = muted('人脉是位置在你之上的人：本班子的县长、县委书记等直属领导，与有师生、同门、同乡、旧友、亲戚纽带的上级；名单职务随你的任职实时同步。');
     note.style.cssText = 'font-size:11.5px;margin-top:8px;line-height:1.7;';
     sh.body.appendChild(note);
     return sh;
