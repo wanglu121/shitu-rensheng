@@ -472,7 +472,68 @@
       var a = PP.nationalAssist(s, { band: band, lv: lvNow }, 2);
       return a.length ? ('协助总理分管' + a.join('、')) : '';
     }
-    var line = (c && c.line) || p.line || (s.entry && s.entry.line) || 'gov';
+    /* 政府领导班子副职（副县长/副市长/副省长/副镇长，2026-11-16 用户订正）：
+     * 分管是「条线口」，一个口子覆盖若干部门——不能拿机关事务/统计核算这类
+     * 科室粒度的口子应付（那是部门内设股室的活）。政法综治口默认不派给普通
+     * 副职——分管政法的通常是兼任公安局长的那位（公安岗 sys=police 走上面的
+     * 固定分工），与本口径一致。 */
+    var Pc = ST.cfg.posts;
+    if (band !== 'national' && Pc && Pc.GOV_DEPUTY &&
+        Pc.GOV_DEPUTY.test(String((c && c.title) || p.title || ''))) {
+      var LD = ['农业农村', '水利建设', '工业经济', '商务流通', '财政国资', '教育科技',
+        '卫生健康', '城乡建设', '自然资源', '交通运输', '文化旅游', '生态环境',
+        '应急管理', '民政人社', '统计发改', '市场监管'];
+      var ls = String(s.seed) + ':lead:' + band + ':' + lvNow + ':' + ((c && c.title) || p.title || '');
+      var l1 = Math.floor(stablePick(ls + ':a', LD.length) * LD.length);
+      var l2raw = Math.floor(stablePick(ls + ':b', LD.length - 1) * (LD.length - 1));
+      var l2 = l2raw >= l1 ? l2raw + 1 : l2raw;   /* 与 l1 不同的第二个口子 */
+      return '分管' + LD[l1] + '、' + LD[l2];
+    }
+    /* 政府工作部门副职（副局长/副厅长等）：先按部门给对口分管（民政局副局长
+     * 不该冒出「卫生健康」这种隔壁部门的口子），未收录的部门回落到条线簇口子。 */
+    var dnGov = String((c && c.deptName) || p.deptName || (p.org && p.org.top) || '');
+    if (dnGov) {
+      var DEPT_DUTY = [
+        { re: /民政局/, d: ['社会救助', '养老服务', '社会组织', '殡葬管理'] },
+        { re: /人社|人力资源/, d: ['就业创业', '社会保险', '劳动关系', '人才服务'] },
+        { re: /卫生健康/, d: ['公共卫生', '医政药政', '老龄健康', '医保衔接'] },
+        { re: /教育局|教育厅/, d: ['基础教育', '职业教育', '校园安全', '教师队伍'] },
+        { re: /财政/, d: ['预算执行', '国库支付', '政府债务', '国资管理'] },
+        { re: /发展改革|发改/, d: ['项目投资', '经济运行', '价格管理', '能源调度'] },
+        { re: /自然资源/, d: ['国土空间规划', '耕地保护', '不动产登记', '地灾防治'] },
+        { re: /住房和城乡建设|住建/, d: ['市政建设', '房地产市场监管', '保障性住房', '村镇建设'] },
+        { re: /交通运输/, d: ['公路养护', '运输市场监管', '治超治限', '港航管理'] },
+        { re: /农业农村/, d: ['乡村振兴', '粮食生产', '动物防疫', '农村改革'] },
+        { re: /生态环境/, d: ['污染防治', '环境监测', '环评审批', '生态保护'] },
+        { re: /市场监督管理|市场监管/, d: ['食品安全', '药品安全', '质量监督', '消费维权'] },
+        { re: /应急管理/, d: ['安全生产', '防灾减灾', '消防协调', '森林防火'] },
+        { re: /文化旅游/, d: ['公共文化', '旅游市场', '文物保护', '非遗传承'] },
+        { re: /司法局/, d: ['人民调解', '普法宣传', '社区矫正', '法律援助'] },
+        { re: /审计/, d: ['财政审计', '经济责任审计', '投资审计'] },
+        { re: /统计/, d: ['经济普查', '统计执法', '运行监测'] },
+        { re: /水务|水利/, d: ['防汛抗旱', '河湖管理', '农村饮水', '水利工程'] },
+        { re: /信访/, d: ['接访办理', '积案化解'] },
+        { re: /政务|行政审批|大数据/, d: ['政务服务', '数据共享', '营商环境'] },
+        { re: /乡村振兴/, d: ['衔接资金', '防返贫监测', '驻村帮扶'] },
+        { re: /林业/, d: ['林政资源', '森林防火', '造林绿化'] }
+      ];
+      for (var di = 0; di < DEPT_DUTY.length; di++) {
+        if (DEPT_DUTY[di].re.test(dnGov)) {
+          var dd = DEPT_DUTY[di].d;
+          var rd = ST.svc.rng.at((s.seed || 1) ^ 0x3d17, 'dept-duty|' + dnGov + '|' + lvNow + '|' + ((c && c.title) || p.title || ''));
+          var d1 = rd.int(dd.length), d2 = (d1 + 1 + rd.int(dd.length - 1)) % dd.length;
+          return '分管' + dd[d1] + '、' + dd[d2];
+        }
+      }
+    }
+    var line = (c && c.line) || p.line;
+    if (!line) {
+      /* 旧存档兼容：岗位没记过条线时按现任机关现算，不再回落到入场时的旧条线
+       * （否则换岗后分管领域一直停在旧职级的口子上——2026-11-16 用户实测）。 */
+      var lnDept = String(p.deptName || (p.org && p.org.top) || '');
+      line = (lnDept && ST.svc.entry && ST.svc.entry.lineOf) ? ST.svc.entry.lineOf(lnDept) : '';
+      if (!line) line = (s.entry && s.entry.line) || 'gov';
+    }
     var clusters = (c && c.clusters) || LINE_CLUSTERS[line] || ['office_affairs'];
     var d = PP.dutyOf(s, { line: line, clusters: clusters });
     return d.length ? '分管' + d.join('、') : '';

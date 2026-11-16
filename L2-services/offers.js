@@ -704,6 +704,13 @@
     else { s.lvYears = 0; s.postYears = 0; }
 
     var PP = ST.svc.postpath;
+    /* 分管领域随新岗走（2026-11-16 用户实测：择岗落地后分管仍显示旧职/入场
+     * 时的口子——s.post 此前不写 line/clusters，dutyText 一路回落到 s.entry.line）。
+     * 候选自带 line/clusters（PP.candidate/sysCandidate 都带）；缺省按新机关名现算。 */
+    s.post.line = c.line ||
+      ((ST.svc.entry && ST.svc.entry.lineOf) ? ST.svc.entry.lineOf(c.deptName || (c.org && c.org.top) || '') : '') || 'gov';
+    s.post.clusters = (c.clusters && c.clusters.length) ? c.clusters.slice()
+      : (PP.lineClusters(s.post.line) || ['office_affairs']).slice();
     var disp = PP.display(s);
     s.pendingOffer = null;
     /* 临时标记只对这一次择岗有效，落地即清；否则下一次普通平调闲职
