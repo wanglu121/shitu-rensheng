@@ -842,7 +842,13 @@
         /* 政府本级：事务庞杂、正职由上级兼任（或由同级委员会常委兼任） */
         return r >= 1 ? '政府本级：事务庞杂、正职由上级兼任，设一名常务副职（P0092）' : null;
       }
-      return null;                                    // 乡镇不设；政府条线部门正职不高配
+      /* 政府条线部门：主官高配的条线都设常务，不局限于公安（用户 2026-11-16）——
+       * 副局长/副厅长/副部长/委员会副主任均可设常务副职。乡镇（r=0）不设；
+       * 内设副职（副处长等）不在本表，仍不设。 */
+      if (/^(?:副局长|副厅长|副部长|副主任)$/.test(String(title || ''))) {
+        return r >= 1 ? '政府条线部门：主官高配设常务副职，各条线均可（用户 2026-11-16）' : null;
+      }
+      return null;                                    // 乡镇不设；其余称谓不设
     }
     if (s === 'police' || s === 'court' || s === 'procuratorate' || s === 'supervision') {
       return r >= 1
@@ -1281,10 +1287,11 @@
     if (!G('county', 'gov', '副县长')) probs.push('县区级应设常务副县长');
     if (!G('city', 'gov', '副市长')) probs.push('市州级应设常务副市长');
     if (!G('province', 'gov', '副省长')) probs.push('省级应设常务副省长');
-    if (G('county', 'gov', '副局长')) probs.push('县局不设常务副局长（正职不高配）');
-    if (G('city', 'gov', '副局长')) probs.push('市局不设常务副局长（正职不高配）');
-    if (G('province', 'gov', '副厅长')) probs.push('政府厅局不设常务副厅长（正职不由上级兼任）');
-    if (G('national', 'gov', '副部长')) probs.push('政府部委不设常务副部长（发改委/财政部无此称谓）');
+    /* 政府条线部门：各条线均可设常务副职（用户 2026-11-16：主官高配，不局限于公安） */
+    if (!G('county', 'gov', '副局长')) probs.push('县局应设常务副局长（用户 2026-11-16）');
+    if (!G('city', 'gov', '副局长')) probs.push('市局应设常务副局长（用户 2026-11-16）');
+    if (!G('province', 'gov', '副厅长')) probs.push('政府厅局应设常务副厅长（用户 2026-11-16）');
+    if (!G('national', 'gov', '副部长')) probs.push('政府部委应设常务副部长（用户 2026-11-16）');
     if (G('county', 'party', '副书记')) probs.push('委员会本级不设常务副书记');
     if (G('province', 'party', '副书记')) probs.push('省委员会不设常务副书记');
     if (G('national', 'party', '常委')) probs.push('委员会本级常委不是常务副职');

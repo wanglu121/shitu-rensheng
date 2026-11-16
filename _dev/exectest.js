@@ -6,7 +6,8 @@
  *   委员会本级  一律不设（只设书记/副书记/常委，无「常务副书记」）
  *   委员会工作部门 县区级起设（正职由常委/政议员兼任＝高配；组织部/宣传部/统战部/
  *               政法部/办公厅/网信办 → 常务副部长/常务副主任，规格 P0079/P0085）
- *   政府条线部门 一律不设（正职不由上级兼任；发改委无常务副主任、财政部无常务副部长）
+ *   政府条线部门  各条线均可设常务副职（用户 2026-11-16：主官高配，设置常务的
+ *               条线都可以，不局限于公安——副局长/副厅长/副部长/委员会副主任均可）
  *   内设负责人（副处长）与正职（县长）都不是常务。
  * 跑：node _dev/exectest.js
  */
@@ -39,10 +40,10 @@ ok('乡镇政府不设常务副县长', C.execGate('town', 'gov', '副县长') =
 ok('县区级设常务副县长', C.execGate('county', 'gov', '副县长') === true);
 ok('市州级设常务副市长', C.execGate('city', 'gov', '副市长') === true);
 ok('省级设常务副省长', C.execGate('province', 'gov', '副省长') === true);
-ok('部委不设常务副部长（国家发改委无常务副主任）', C.execGate('national', 'gov', '副部长') === false);
-ok('县局不设常务副局长', C.execGate('county', 'gov', '副局长') === false);
-ok('市局不设常务副局长', C.execGate('city', 'gov', '副局长') === false);
-ok('政府厅局不设常务副厅长（正职不由上级兼任）', C.execGate('province', 'gov', '副厅长') === false);
+ok('国家部委设常务副部长（用户 2026-11-16：各条线均可设常务）', C.execGate('national', 'gov', '副部长') === true);
+ok('县局设常务副局长（用户 2026-11-16：不局限于公安）', C.execGate('county', 'gov', '副局长') === true);
+ok('市局设常务副局长', C.execGate('city', 'gov', '副局长') === true);
+ok('政府厅局设常务副厅长', C.execGate('province', 'gov', '副厅长') === true);
 /* 委员会：本级不设（无「常务副书记」），工作部门设（正职由常委/政议员兼任＝高配） */
 ok('县区委员会工作部门设常务副部长', C.execGate('county', 'party', '副部长') === true);
 ok('市级委员会工作部门设常务副部长', C.execGate('city', 'party', '副部长') === true);
@@ -73,20 +74,20 @@ ok('法定名仍保留在 base', c1.base === '副县长', c1.base);
 var c2 = cand('city', 6, 'exec');
 ok('市政府：常务副市长', c2.kind === 'exec' && c2.title === '常务副市长', c2.title);
 
-/* 省厅 lv6 = 副厅长；政府条线部门正职不高配，故即使请求 exec 也退回普通副职 */
+/* 省厅 lv6 = 副厅长；各条线均可设常务（用户 2026-11-16），exec 请求成立 */
 var c3 = cand('province', 6, 'exec');
-ok('省厅退回副厅长（无常务副厅长）', c3.kind === 'deputy' && c3.title === '副厅长', c3.kind + '/' + c3.title);
+ok('省厅设常务副厅长', c3.kind === 'exec' && c3.title === '常务副厅长', c3.kind + '/' + c3.title);
 ok('副厅长仍挂在厅本级', /厅$/.test(c3.org.top), c3.org.top);
 
-/* 部委 lv8 = 副部长；同理无「常务副部长」 */
+/* 部委 lv8 = 副部长；同理可设常务副部长 */
 var c4 = cand('national', 8, 'exec');
-ok('部委退回副部长（无常务副部长）', !/^常务/.test(c4.title) && c4.title === '副部长', c4.kind + '/' + c4.title);
+ok('部委设常务副部长', c4.kind === 'exec' && c4.title === '常务副部长', c4.kind + '/' + c4.title);
 
-console.log('—— 三、不该出现常务的地方 ——');
+console.log('—— 三、各条线设常务 / 不该出现常务的地方 ——');
 var c5 = cand('county', 2, 'exec', { dept: '县财政局' });
-ok('县局退回副局长', c5.kind === 'deputy' && c5.title === '副局长', c5.kind + '/' + c5.title);
+ok('县财政局也设常务副局长（各条线均可）', c5.kind === 'exec' && c5.title === '常务副局长', c5.kind + '/' + c5.title);
 var c6 = cand('city', 4, 'exec', { dept: '市财政局' });
-ok('市局退回副局长', c6.kind === 'deputy' && c6.title === '副局长', c6.kind + '/' + c6.title);
+ok('市财政局也设常务副局长', c6.kind === 'exec' && c6.title === '常务副局长', c6.kind + '/' + c6.title);
 var c7 = cand('town', 4, 'exec');
 /* 乡镇序列止于镇长，lv4 在乡镇无合法岗位（P.BAND_POOL 不会派到），这里只验「不得出现常务」 */
 ok('乡镇层级不出现常务', !/^常务/.test(c7.title), c7.kind + '/' + c7.title);
@@ -108,7 +109,7 @@ PP.fixExec(s1);
 ok('县级 exec → 常务副县长', p1.kind === 'exec' && p1.title === '常务副县长', p1.title);
 var p2 = { band: 'county', kind: 'exec', base: '副局长', title: '副局长', sys: 'gov' };
 PP.fixExec({ post: p2, lv: 2, seed: 7 });
-ok('县局 exec → 退回副局长', p2.kind === 'deputy' && p2.title === '副局长', p2.kind + '/' + p2.title);
+ok('县局 exec → 常务副局长（各条线均可）', p2.kind === 'exec' && p2.title === '常务副局长', p2.kind + '/' + p2.title);
 var p3 = { band: 'county', kind: 'deputy', base: '副局长', title: '副局长', sys: 'gov' };
 PP.fixExec({ post: p3, lv: 2, seed: 7 });
 ok('普通副职不被改名', p3.kind === 'deputy' && p3.title === '副局长');
@@ -144,25 +145,31 @@ for (var i = 0; i < 40; i++) {
   pend.list.forEach(function (c) {
     if (c.kind === 'exec') {
       execN++;
-      if (c.band !== 'county') badBand++;
+      if (c.band !== 'county' && c.band !== 'city') badBand++;
       if (!/^常务/.test(c.title)) badBand++;
     }
   });
 }
 ok('晋升候选中出现常务副职', execN > 0, execN + ' 个');
-ok('常务只出现在县政府层级', badBand === 0, '异常 ' + badBand);
+ok('常务只出现在县/市两级（乡镇与省以上不设）', badBand === 0, '异常 ' + badBand);
 
-/* 市局职级（city lv4 = 副局长）不应推出常务 */
+/* 市局职级（city lv4 = 副局长）可推出常务副局长（用户 2026-11-16：各条线均可设常务） */
 var s4 = ST.model.create(4242, {});
 s4.lv = 4; s4.post.band = 'city';
 PP.init(s4, ST.svc.rng.at(s4.seed, 'q')); PP.refresh(s4, false);
-var badExec = 0;
+var execN2 = 0, badTitle = 0;
 for (var j = 0; j < 20; j++) {
   var pd = OF.makePending(s4, 'reuse');
   if (!pd) continue;
-  pd.list.forEach(function (c) { if (c.kind === 'exec' || /^常务/.test(c.title)) badExec++; });
+  pd.list.forEach(function (c) {
+    if (c.kind === 'exec' || /^常务/.test(c.title)) {
+      execN2++;
+      if (!/^常务/.test(c.title)) badTitle++;
+    }
+  });
 }
-ok('市局重用候选没有常务', badExec === 0, '异常 ' + badExec);
+ok('市局重用候选出现常务副局长', execN2 > 0, execN2 + ' 个');
+ok('常务称谓规范（常务前缀）', badTitle === 0, '异常 ' + badTitle);
 
 console.log('—— 八、设置管理五条（用户 m11567 / 领导职数管理口径）——');
 var R = C.EXEC_RULES;
