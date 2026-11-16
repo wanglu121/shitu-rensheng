@@ -31,9 +31,19 @@ for (var i = 0; i < N; i++) {
   var a = ins.opts.map(function (o) { return o.tier; }).sort().join(',');
   var b = tpl.opts.map(function (o) { return o.tier; }).sort().join(',');
   if (a !== b) badTiers++;
-  /* 文本集合一致（洗牌只换位置不换内容） */
-  var ta = ins.opts.map(function (o) { return o.text; }).sort().join('|');
-  var tb = tpl.opts.map(function (o) { return o.text; }).sort().join('|');
+  /* 文本集合一致（洗牌只换位置不换内容）。
+   * 2026-11-16 起非变体模板的 great 选项会注入「职级处置姿态」前缀
+   * （stance 只前拼、不改写原文，见 instantiate.build）——比对前先把
+   * 实例文本映射回「以模板文本为后缀」的原条目；映射不回才算不一致。 */
+  var tbArr = tpl.opts.map(function (o) { return o.text; });
+  var ta = ins.opts.map(function (o) {
+    var t = o.text;
+    for (var k = 0; k < tbArr.length; k++) {
+      if (t === tbArr[k] || t.slice(-tbArr[k].length) === tbArr[k]) return tbArr[k];
+    }
+    return t;
+  }).sort().join('|');
+  var tb = tbArr.slice().sort().join('|');
   if (ta !== tb) badTiers++;
 }
 ok(badTiers === 0, '洗牌不丢选项/不改档位/不改文本', badTiers + ' 处不一致');

@@ -152,7 +152,13 @@ var u2s = ts.filter(function (t) { return t.urgency === 2 && t.source !== 'incid
 ok(u2s.length > 40, '文本规则的紧急事有量（超期/汛情/舆情类）', u2s.length + ' 条');
 var d2s = ts.filter(function (t) { return t.decay === 2; });
 ok(d2s.length > 40, '易恶化事有量（隐患/事故/信访类）', d2s.length + ' 条');
-var d0Old = ts.filter(function (t) { return t.decay === 0 && /隐患|事故|信访|舆情/.test(t.title + t.body); });
+/* 只查会进日常池的模板：derive 线是「恶化后的第二段」，不进池、
+ * instances 里也强制 decay=false，其 decay 标注没有机制消费者
+ * （如 drv2.E8.a 防汛挂牌督办＝已进入程序处置，标 0 与同线督查类一致）。 */
+var d0Old = ts.filter(function (t) {
+  return (t.line || 'gov') !== 'derive' &&
+         t.decay === 0 && /隐患|事故|信访|舆情/.test(t.title + t.body);
+});
 ok(!d0Old.length, '隐患类不该标成不易恶化', d0Old.slice(0, 5).map(function (t) { return t.id; }).join(','));
 
 console.log('\n==== ' + pass + ' PASS / ' + fail + ' FAIL ====');
