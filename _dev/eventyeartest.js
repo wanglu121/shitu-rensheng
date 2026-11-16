@@ -69,7 +69,7 @@ console.log('=== C 同类事件实例两个月内只出现一次 ===');
   ok('36 个月无相邻月重复·seed' + seed, !viol, viol || ('覆盖 ' + guard + ' 个月'));
 });
 
-/* ---------- D. 调动=变化：清池重建、凭据不动 ---------- */
+/* ---------- D. 调动=变化：清池重建、当月清单整体刷新（2026-11-17 用户口径） ---------- */
 console.log('=== D 调动落地重建事件池 ===');
 (function () {
   const s = E.newRun(77);
@@ -95,8 +95,11 @@ console.log('=== D 调动落地重建事件池 ===');
     const stale = (s.pool || []).filter(it => (it.born.y * 12 + it.born.m) < absM1).length;
     ok('调动后池全部为当月新建实例', stale === 0, stale + ' 条旧实例残留');
     ok('调动后池量维持一年供给', (s.pool || []).length > 29, (s.pool || []).length);
-    ok('本月月清单不动（凭据不换）', s.monthEvents === meBefore &&
-      s.monthEvents.items.map(x => x.uid).join(',') === uidBefore);
+    ok('调动后当月清单整组刷新（新地区/新职务/新部门/新级别的事立刻上台）',
+      s.monthEvents && s.monthEvents !== meBefore &&
+      s.monthEvents.items.map(x => x.uid).join(',') !== uidBefore);
+    ok('刷新后当月清单仍是当月年月', s.monthEvents &&
+      s.monthEvents.y === s.date.y && s.monthEvents.m === s.date.m);
     console.log('  调动：' + oldDept + '(' + oldLine + ') → ' + s.post.deptName +
       '(' + I.lineOf(s) + ')，池=' + s.pool.length);
   }
