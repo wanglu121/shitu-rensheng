@@ -51,9 +51,10 @@ ok('事件越大金额越大（×2）', Math.abs(cw6b - cw6 * 2) <= 1, W(cw6b) +
 
 console.log('—— 四、买房：钱不够 → 买下 → 不能再买 ——');
 s.lv = 5;
-var chk = A.canBuy(s, 'house', 'flat_old');
+/* 「买不起」用最贵一档验：此时账上 0 现金 + 30 万黑钱，30 万的 flat_old 恰好够不着门槛了 */
+var chk = A.canBuy(s, 'house', 'villa');
 ok('钱不够时给理由', !chk.ok && /全款不够/.test(chk.msg), chk.msg);
-var b0 = A.buy(s, 'house', 'flat_old');
+var b0 = A.buy(s, 'house', 'villa');
 ok('钱不够买不成', !b0.ok);
 
 var HP = Math.round(A.priceWanOf(s, 'house', A.defOf('house', 'flat_old')) * 10000); /* v0.25 起房价按 band×tier，动态取价 */
@@ -70,15 +71,16 @@ var b1b = A.buy(s, 'house', 'flat_new');
 ok('已经有房了，不能再买', !b1b.ok && /已经有房/.test(b1b.msg), b1b.msg);
 
 console.log('—— 五、现金不够时动用黑钱 ——');
-s.money = 30000;                    /* 3 万现金 + 30 万黑钱 = 33 万 */
-var chk3 = A.canBuy(s, 'car', 'car_b');   /* 26 万 */
+s.money = 30000;                    /* 3 万现金 + 30 万黑钱 */
+var CP = Math.round(A.priceWanOf(s, 'car', A.defOf('car', 'car_b')) * 10000); /* 车价动态取 */
+var chk3 = A.canBuy(s, 'car', 'car_b');
 ok('现金不够但加上黑钱够', chk3.ok);
 var b2 = A.buy(s, 'car', 'car_b');
 ok('买成了车', b2.ok && a.car === 'car_b', b2.msg);
-ok('先花干净的钱（3 万）', b2.fromCash === 30000 && b2.fromIllegal === 230000,
+ok('先花干净的钱（3 万）', b2.fromCash === 30000 && b2.fromIllegal === CP - 30000,
   '干净 ' + W(b2.fromCash) + '万 / 黑 ' + W(b2.fromIllegal) + '万');
-ok('黑钱余额 7 万', W(a.illegal) === 7, W(a.illegal) + '万');
-ok('动过的黑钱进未申报池 23 万', W(a.laundered) === 23, W(a.laundered) + '万');
+ok('黑钱余额 ' + W(300000 - CP + 30000) + ' 万', W(a.illegal) === W(300000 - (CP - 30000)), W(a.illegal) + '万');
+ok('动过的黑钱进未申报池 ' + W(CP - 30000) + ' 万', W(a.laundered) === W(CP - 30000), W(a.laundered) + '万');
 
 console.log('—— 六、股价是时间的确定性函数 ——');
 var p1 = A.priceOf(s, 'JW');
@@ -164,7 +166,7 @@ ok('有黑钱就有一句提醒', log3.some(function (t) { return /还压在手�
 ok('黑钱不动就不额外加风险（只受身家线影响）', y3.risk < 40, 'risk=' + y3.risk);
 
 console.log('—— 十二、summary 给一句话 ——');
-a.house = 'flat_new'; a.car = 'car_c';
+a.house = 'flat_new'; a.car = 'car_d';
 A.income(s, 1000000);
 var sum = A.summary(s);
 ok('summary 含现金/房/车', /现金/.test(sum) && /新区三居/.test(sum) && /进口好车/.test(sum), sum);

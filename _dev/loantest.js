@@ -68,7 +68,7 @@ ok('房 10 年已开放（新三档）', A.quote(s, 'house', 'flat_old', 10) !==
 ok('年限非法不给贷', A.quote(s, 'house', 'flat_old', 'x') === null);
 
 console.log('—— 四、首付门槛与提示语 ——');
-s.money = 100000;                    /* 10 万，不够三成首付 */
+s.money = 50000;                     /* 5 万，不够三成首付（30 万房首付 9 万） */
 var chkPoor = A.canBuy(s, 'house', 'flat_old', 15);
 ok('首付不够就不让贷', !chkPoor.ok && /首付不够/.test(chkPoor.msg), chkPoor.msg);
 var chkCash = A.canBuy(s, 'house', 'flat_old');

@@ -277,7 +277,9 @@
     var pc = C.priceCoef || {};
     if (kind === 'car') return Math.round(def.priceWan * 10) / 10;
     var band = (s.post && s.post.band) || 'county';
-    var tier = (s.pay && s.pay.region) || 'T2';
+    /* 部委薪不乘地区经济系数（salary.ministryNoRegionCoef），房价同样不乘——
+     * 否则最贵房会突破「当地月薪×2.5×120」的锚（部委月薪 8000 → 封顶 240 万）。 */
+    var tier = (band === 'ministry') ? 'T2' : ((s.pay && s.pay.region) || 'T2');
     var k = ((pc.band && pc.band[band]) || 1) * ((pc.tier && pc.tier[tier]) || 1);
     return Math.round(def.priceWan * k * 10) / 10;
   };

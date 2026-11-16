@@ -217,20 +217,25 @@ function playSample(seed, mode) {
 /* -------------------------------------------------------- ④ 资产购买力 */
 (function section4() {
   var SC = ST.cfg.salary, AC = ST.cfg.asset;
-  console.log('\n【④】资产购买力（asset.js 口径：县直一套房=6~10 年工资、一辆车=1~10 年；房价=标价×层级系数×地区系数，车不乘）');
-  console.log('  ' + pad('单位层级', 10) + pad('地区', 5) + padL('月薪', 7) + padL('年综合', 8) + padL('老两居', 9) + padL('新区三居', 10) + padL('小楼', 8) + padL('车A', 7) + padL('车B', 7) + padL('车C', 7));
+  console.log('\n【④】资产购买力（asset.js 口径：房价锚定当地月薪——最贵一档=当地月薪×2.5×120㎡；房价=标价×层级系数×地区系数，部委不乘地区档；车不乘系数）');
+  console.log('  ' + pad('单位层级', 10) + pad('地区', 5) + padL('月薪', 7) + padL('封顶房', 8) +
+    AC.house.map(function (h) { return padL(h.name, 9); }).join('') +
+    AC.car.map(function (c) { return padL(c.name, 7); }).join(''));
   ['town', 'county', 'city', 'province', 'ministry'].forEach(function (band) {
     ['T1', 'T2'].forEach(function (rg) {
       var monthly = Math.round(SC.unitBase[band] * (band === 'ministry' ? 1 : SC.salaryCoef[rg]));
       var rc = band === 'ministry' ? SC.yearEnd.regionCoef.ministry : SC.yearEnd.regionCoef[rg];
       var annual = monthly * 12 + Math.round(SC.yearEnd.deptBase.govGeneral * SC.yearEnd.levelCoef.lv0 * rc);
-      var hb = AC.priceCoef.band[band] * AC.priceCoef.tier[rg];
+      var hb = AC.priceCoef.band[band] * (band === 'ministry' ? 1 : AC.priceCoef.tier[rg]);
       function yr(pw) { return f1(pw * 10000 * hb / (monthly * 12)) + '年'; }
       function yrCar(pw) { return f1(pw * 10000 / (monthly * 12)) + '年'; }
-      console.log('  ' + pad(band, 10) + pad(rg, 5) + padL(monthly, 7) + padL(f1(annual / 10000) + '万', 8) + padL(yr(35), 9) + padL(yr(85), 10) + padL(yr(220), 8) + padL(yrCar(11.8), 7) + padL(yrCar(26), 7) + padL(yrCar(78), 7));
+      var line = '  ' + pad(band, 10) + pad(rg, 5) + padL(monthly, 7) + padL(f1(monthly * 2.5 * 120 / 10000) + '万', 8);
+      AC.house.forEach(function (h) { line += padL(yr(h.priceWan), 9); });
+      AC.car.forEach(function (c) { line += padL(yrCar(c.priceWan), 7); });
+      console.log(line);
     });
   });
-  console.log('  注：房列为「老两居35万/新区三居85万/城郊小楼220万」按月薪攒齐年数（贷款首付三成另计）；车列为「11.8/26/78 万」。');
+  console.log('  注：房列为各档「按月薪攒齐年数」（贷款首付三成另计），封顶房=当地月薪×2.5×120；车列同口径（' + AC.car.map(function (c) { return c.priceWan; }).join('/') + ' 万）。');
 })();
 
 /* ------------------------------------------------------------ ⑤ 事务量级 */
