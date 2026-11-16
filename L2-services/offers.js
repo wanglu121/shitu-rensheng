@@ -804,8 +804,11 @@
               deptPool: (lawClsR && !lawWideR && kR.tag !== '转任要害部门')
                 ? OF.lawDeptPool(bR, lawClsR) : undefined,
               rePlaces: forceMove || kR.rePlaces || undefined,
-              /* 异地重用择向更发达地方（用户 2026-11-16） */
-              developed: true,
+              /* 异地重用择向更发达地方（用户 2026-11-16）——只用于「含量相当」的
+               * 平调（条块互换、异地要害部门同岗重用）；含量提升的重用（升任常务、
+               * 转任更重要平台）不按地区压制：发达县县长去欠发达县任县委书记
+               * 也是重用，含量更高更说明是重用（用户 2026-11-17）。 */
+              developed: (kR.tag === '条块互换' || kR.tag === '转任要害部门') || undefined,
               vary: vy
             });
           };
@@ -851,7 +854,8 @@
         var bT = bp[(i + 1) % bp.length];
         var cT = PP.candidate(s, rng, {
           band: bT, lv: lv, kind: PP.kindAt(bT, lv, PP.titleAt(bT, lv)),
-          core: pickCore(rng), rePlaces: true, developed: true, vary: 'rt' + i,
+          /* 补足岗同属「转任更重要平台」（含量提升）：辖区平抽，不按发达度压制 */
+          core: pickCore(rng), rePlaces: true, vary: 'rt' + i,
           deptPool: (lawClsR && !lawWideR) ? OF.lawDeptPool(bT, lawClsR) : undefined
         });
         cT.type = 'reuse';
