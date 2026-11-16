@@ -438,6 +438,76 @@
       ]
     },
     {
+      id: 'drv2.C7.a', affair: 'executive', phase: 1, roles: ['C'], size: 0.5, cluster: 'agri_water',
+      source: 'people', urgency: 0, priority: 0, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '补偿兑付名单公示后收到实名反映',
+      body: '那件事的兑付名单刚公示，就有实名反映说「名单里有经办人亲属」，要求 {days}内核查并书面答复。',
+      slots: { days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '逐户核对台账与银行流水，核查结果书面公开' },
+        { tier: 'good', mods: {}, text: '按程序复核名单，发现问题即纠正并答复' },
+        { tier: 'pass', mods: {}, text: '把反映件转给纪检组，自己不再跟进' },
+        { tier: 'poor', mods: {}, text: '直接答复「反映不实」，不作核查' }
+      ]
+    },
+    {
+      id: 'drv2.C8.a', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
+      source: 'bureau', urgency: 0, priority: 0, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '上报的经营数据被要求逐笔核对',
+      body: '那件事之后，上级要对涉及的经营数据逐笔核对，经办的台账、凭证、流水都得能对上，{days}内报自查结果。',
+      slots: { days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '逐笔核对，差异如实说明并同步调账' },
+        { tier: 'good', mods: {}, text: '核对主要科目，差异附情况说明' },
+        { tier: 'pass', mods: {}, text: '只对报表，凭证抽几张应付过去' },
+        { tier: 'poor', mods: {}, text: '让企业自己出一份「核对一致」的证明' }
+      ]
+    },
+    {
+      id: 'drv2.D8.a', affair: 'executive', phase: 4, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
+      source: 'people', urgency: 0, priority: 0, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '审计点名将那笔资产处置违规',
+      body: '审计报告认定那件事涉及的资产处置程序违规，要求 {days}内整改并追回损失，整改清单要分管领导签字。',
+      slots: { days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '逐项整改，该追回的追回，同步完善制度' },
+        { tier: 'good', mods: {}, text: '按清单整改，损失分步追偿' },
+        { tier: 'pass', mods: {}, text: '补齐程序文件，实质问题不动' },
+        { tier: 'poor', mods: {}, text: '把损失做成「历史包袱」挂账了事' }
+      ]
+    },
+    {
+      id: 'drv2.E8.a', affair: 'executive', phase: 3, roles: ['E'], size: 1.5, cluster: 'agri_water',
+      source: 'bureau', urgency: 1, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '防汛检查把那处隐患点挂了牌',
+      body: '上级防汛检查把那件事涉及的隐患点挂牌督办，要求 {days}内报送整改方案和度汛措施，汛前必须销号。',
+      slots: { days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '现场定方案，资金人员到位，倒排工期销号' },
+        { tier: 'good', mods: {}, text: '先落应急措施，整改方案按期报送' },
+        { tier: 'pass', mods: {}, text: '方案照模板抄一份，现场维持原样' },
+        { tier: 'poor', mods: {}, text: '报「已完成整改」，实际只补了台账' }
+      ]
+    },
+    {
+      id: 'drv2.M8.a', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'agri_water',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '上级要你就那件事作专题汇报',
+      body: '因为那件事迟迟没有闭环，上级要求你在视频会议上作专题汇报，材料要提前报送审查，主要领导都会参会。',
+      slots: { days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '讲透问题与整改，主动领责，当场承诺时限' },
+        { tier: 'good', mods: {}, text: '如实汇报进度与困难，附整改时间表' },
+        { tier: 'pass', mods: {}, text: '成绩讲足，问题一句带过' },
+        { tier: 'poor', mods: {}, text: '让办公室代写，照本宣科还把责任推给下面' }
+      ]
+    },
+    {
       id: 'drv2.P7.a', affair: 'executive', phase: 6, roles: ['P'], size: 2.0, cluster: 'office_affairs',
       source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },

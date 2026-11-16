@@ -85,6 +85,7 @@ ALL.forEach(function (t, i) {
     const s = mkPost({ kind: KIND[r], title: { C:'科员',D:'副县长',E:'常务副县长',M:'局长',P:'县长' }[r],
       deptName: '随云县教育局', band: 'county', sys: 'gov', core: 0.7, county: '随云县' });
     const af = I.affairOf(t, null);
+    if ((t.roles || []).indexOf(r) < 0) return; /* runtime 不可达的 (模板×角色) 不在断言口径内 */
     if (F.matrix[r][af] === 'no') return;
     if (af === 'clerical' && (r === 'M' || r === 'P')) return;
     stanceChecked++;
