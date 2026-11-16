@@ -83,9 +83,9 @@ var c4 = cand('national', 8, 'exec');
 ok('部委退回副部长（无常务副部长）', !/^常务/.test(c4.title) && c4.title === '副部长', c4.kind + '/' + c4.title);
 
 console.log('—— 三、不该出现常务的地方 ——');
-var c5 = cand('county', 2, 'exec');
+var c5 = cand('county', 2, 'exec', { dept: '县财政局' });
 ok('县局退回副局长', c5.kind === 'deputy' && c5.title === '副局长', c5.kind + '/' + c5.title);
-var c6 = cand('city', 4, 'exec');
+var c6 = cand('city', 4, 'exec', { dept: '市财政局' });
 ok('市局退回副局长', c6.kind === 'deputy' && c6.title === '副局长', c6.kind + '/' + c6.title);
 var c7 = cand('town', 4, 'exec');
 /* 乡镇序列止于镇长，lv4 在乡镇无合法岗位（P.BAND_POOL 不会派到），这里只验「不得出现常务」 */

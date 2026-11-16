@@ -356,11 +356,14 @@
         var bd = cross ? pool[Math.floor(rng.next() * pool.length)] : curBand;
         if (innerBorn && bd !== curBand) crossLeft--;
         var kd = PP.kindAt(bd, to);
-        /* 岗位类型按 6.10 的岗位类型档分配：正职少、副职多。
-         * 但一级政府主官（县长/市长/省长/镇长/总理）不能降成副职——副职名号是
-         * 副县长，不会顶着「县长」的头衔去坐一个局；此前降级后 atGov 判据失效，
-         * 会拼出「××县财政局 · 县长」这种岗位。 */
-        if (kd === 'chief' && !C.GOV_CHIEF.test(PP.titleAt(bd, to)) && rng.next() > 0.45) kd = 'deputy';
+        /* 岗位类型档由职级阶梯天然决定：副局长/副县长等副职档 kindAt 即为 deputy，
+         * 局长/县长等正职档为 chief。不再把部门正职人为降成「副职」——局长这一档
+         * 在阶梯上没有副职名号（副局长是低一档的职级），硬降会产出「kind=deputy
+         * 却顶着局长头衔」的错配候选，落地成「经××人民政府研究决定：任××局长」
+         * 的越权文书（政府组成部门正职须经本级党委提名→民大常委会决定任命，
+         * 2026-11-16 用户对照《地方组织法》核实）。
+         * 一级政府主官（县长/市长/省长/总理）同理保持 chief——副职名号是副县长，
+         * 不会顶着「县长」的头衔去坐一个局。 */
         /* 其中一部分是「常务副职」（3.3.7）：只在该层级真设常务时才成立，
          * 县局/市局、乡镇这一类由 PP.candidate 里的 P.execGate 再挡一次。 */
         if (kd === 'deputy' && PP.canExec && PP.canExec(bd, 'gov', to) && rng.next() < 0.30) kd = 'exec';
@@ -481,8 +484,14 @@
           /* 重用向要真的换平台：辖区与机关都变，否则就是原地不动 */
           var bR = kR.rePlaces ? (PP.bandPool(lv)[i % PP.bandPool(lv).length]) : bandNow;
           var keyR = (KEY_DEPTS[bR] || [])[i % Math.max(1, (KEY_DEPTS[bR] || []).length)];
+          /* 平级重用的岗位身份按目标层级阶梯取，不能硬编码 deputy——
+           * 局长平级转任要害部门仍是正职（县发改局长→县财政局长），硬编码 deputy
+           * 会产出「kind=deputy 却顶着局长头衔」的错配候选，落地成「经××人民政府
+           * 研究决定：任××局长」的越权文书（政府组成部门正职须经本级党委提名→
+           * 民大常委会决定任命，2026-11-16 用户对照《地方组织法》核实）。 */
+          var kindR = kR.kind === 'exec' ? 'exec' : PP.kindAt(bR, lv, PP.titleAt(bR, lv));
           cR = PP.candidate(s, rng, {
-            band: bR, lv: lv, kind: kR.kind, circle: kR.circle, core: kR.core,
+            band: bR, lv: lv, kind: kindR, circle: kR.circle, core: kR.core,
             dept: kR.tag === '转任要害部门' ? keyR : undefined,
             vary: 'r' + i
           });
@@ -505,8 +514,9 @@
        * 会少一岗，这里补足。 */
       for (i = 0; list.length < capR && i < 20; i++) {
         var bp = PP.bandPool(lv);
+        var bT = bp[(i + 1) % bp.length];
         var cT = PP.candidate(s, rng, {
-          band: bp[(i + 1) % bp.length], lv: lv, kind: 'deputy',
+          band: bT, lv: lv, kind: PP.kindAt(bT, lv, PP.titleAt(bT, lv)),
           core: pickCore(rng), rePlaces: true, vary: 'rt' + i
         });
         cT.type = 'reuse';
