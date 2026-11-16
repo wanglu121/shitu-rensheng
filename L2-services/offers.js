@@ -412,6 +412,14 @@
           if (own) own.internal = true;
         } catch (oe) { own = null; }
       }
+      /* 「本机关内部晋升」不产出一级政府正职：县长/市长是辖区岗位，不是
+       * 政府机关内部的职级台阶——副县长 own→「县长」（随云县人民政府内部
+       * 晋升县长）就是这么漏出来的。主官正职台阶闸门（2026-11-16）：
+       * 副县长→县长须经县委常委（或转市直部门正职/省厅处长后再回任）。
+       * 国家层豁免：总理人选在现实与游戏设定里都来自副总理池，政议局常委
+       * 身份随任命授予（postpath REQUIRES gate=false），不设前置。 */
+      if (own && own.band !== 'national' && ownKind === 'chief' &&
+          C.GOV_CHIEF.test(rawTitle)) own = null;
       if (own) { own.tag = '本机关内部晋升'; list = dedupe([own].concat(list)); }
       /* 用户 m22027：部门内设处室（部内设司/厅内设处/局内设科）的干部，
        * 「想去地方任职机会还是比较少」——现实里央地交流是小规模、
@@ -437,6 +445,16 @@
       var lawCls = OF.isLawSrc(s) ? OF.srcClass(s) : null;
       /* 任过政府主官/班子成员的政法干部，小概率放开到全部政府部门 */
       var lawWide = !!lawCls && OF.hadGovBoardExp(s) && rng.next() < 0.30;
+      /* 地方主官正职台阶闸门（2026-11-16 用户口径，联网核实）：普通副县长
+       * 直接提拔县长「可能性几乎为零」——须先转县委常委（组织/宣传/政法/
+       * 县委办），或转市直部门正职/省厅处长后再回任；公安局副局长等
+       * 专业系统干部也不直接晋升地方主官（现实里系统内异地交流更常见）。
+       * 故来源未入常（orgMembership.committee=false）时，晋升候选不出现
+       * 一级政府正职（镇长/县长/市长/省长），换层级重抽；入常后（县委常委、
+       * 政法委书记等）晋升县长照常出现。 */
+      var srcCmtGov = !!(ST.svc.appoint && ST.svc.appoint.orgMembership &&
+        ST.svc.appoint.orgMembership(null, s.post || {}).committee);
+      var srcSysG = OF.srcSys(s);
       var q = OF.quota(capN, rng, OF.poolWFor(s));
       var slots = [];
       Object.keys(q).forEach(function (cl) {
@@ -459,6 +477,20 @@
         var bd = cross ? pool[Math.floor(rng.next() * pool.length)] : curBand;
         if (innerBorn && bd !== curBand) crossLeft--;
         var kd = PP.kindAt(bd, to);
+        /* 主官正职台阶闸门：未入常来源的晋升候选不出一级政府正职
+         * （副县长→县长须经县委常委；公安副局长→镇长/县长禁止）。
+         * 换层级重抽几次，全部撞墙才放弃该席（外层 top-up 会补）。
+         * 国家层豁免：副总理→总理是现实常规路径（常委身份随任命授予），
+         * 且国家层岗位本就极少，不豁免会把终局择岗压到 1 个。 */
+        var guard = 0;
+        while (!srcCmtGov && cross && bd !== 'national' && kd === 'chief' &&
+               C.GOV_CHIEF.test(PP.titleAt(bd, to)) && guard++ < 6) {
+          bd = pool[Math.floor(rng.next() * pool.length)];
+          if (innerBorn && bd !== curBand) crossLeft--;
+          kd = PP.kindAt(bd, to);
+        }
+        if (!srcCmtGov && bd !== 'national' && kd === 'chief' &&
+            C.GOV_CHIEF.test(PP.titleAt(bd, to))) return null;
         /* 岗位类型档由职级阶梯天然决定：副局长/副县长等副职档 kindAt 即为 deputy，
          * 局长/县长等正职档为 chief。不再把部门正职人为降成「副职」——局长这一档
          * 在阶梯上没有副职名号（副局长是低一档的职级），硬降会产出「kind=deputy
@@ -468,10 +500,17 @@
          * 一级政府主官（县长/市长/省长/总理）同理保持 chief——副职名号是副县长，
          * 不会顶着「县长」的头衔去坐一个局。 */
         /* 其中一部分是「常务副职」（3.3.7）：只在该层级真设常务时才成立，
-         * 县局/市局、乡镇这一类由 PP.candidate 里的 P.execGate 再挡一次。 */
-        if (kd === 'deputy' && PP.canExec && PP.canExec(bd, 'gov', to) && rng.next() < 0.30) kd = 'exec';
+         * 县局/市局、乡镇这一类由 PP.candidate 里的 P.execGate 再挡一次。
+         * 公安系统正职由政府副职兼任＝高配，设常务副局长/常务副厅长——
+         * canExec 按**来源系统**判（市公安局副局长→常务副局长是现实路径）。 */
+        if (kd === 'deputy' && PP.canExec && PP.canExec(bd, srcSysG, to) && rng.next() < 0.30) kd = 'exec';
         var cOpt = {
           band: bd, lv: to, kind: kd, core: pickCore(rng),
+          /* 不传 sys：候选 sys 必须跟随**目标机关**真实归属（县长=gov、
+           * 公安局=police，见 PP.candidate），按来源写 sys 会让「组织部长
+           * 来源的县长候选」挂 party 标签、任命文书走错程序。
+           * execSys 只供 exec 预检：公安来源的副职候选可开常务副局长。 */
+          execSys: srcSysG,
           /* 政府主官必须换辖区，否则会出现三个「县长·同一个县」 */
           rePlaces: force ? true : ((kd === 'chief') ? true : (attempt > 12 && rng.next() < 0.6)),
           /* 同批次多个政府口候选各自掷「政府秘书长」骰（2026-11-14） */
@@ -563,7 +602,11 @@
        * 政府常务副职（县/市/省的副县长/副市长/副省长、部委常务副部长）由
        * P.execGate 按 band 判，市局、县局、乡镇不设常务，故不能凭职级硬开。 */
       var bandNow = (s.post && s.post.band) || 'county';
-      var hasExec = PP.canExec ? PP.canExec(bandNow, 'gov', lv) : ([4, 6, 8, 10].indexOf(lv) >= 0);
+      var srcSysR = OF.srcSys(s);
+      /* 「升任常务副职」按**来源系统**判可设：公安系统正职由政府副职兼任＝
+       * 高配，市公安局副局长→（本市/邻市）常务副局长是现实常规路径；
+       * 政府条线部门不设常务，仍为 false。 */
+      var hasExec = PP.canExec ? PP.canExec(bandNow, srcSysR, lv) : ([4, 6, 8, 10].indexOf(lv) >= 0);
       var kinds = [
         hasExec ? { tag: '升任常务副职', kind: 'exec', circle: 1.00, core: 0.70 }
                 : { tag: '转任要害部门', kind: 'deputy', circle: 0.70, core: 1.00 },
@@ -607,6 +650,7 @@
           var kindR = kR.kind === 'exec' ? 'exec' : PP.kindAt(bR, lv, PP.titleAt(bR, lv));
           cR = PP.candidate(s, rng, {
             band: bR, lv: lv, kind: kindR, circle: kR.circle, core: kR.core,
+            execSys: srcSysR,
             dept: kR.tag === '转任要害部门' ? keyR : undefined,
             deptPool: (lawClsR && !lawWideR && kR.tag !== '转任要害部门')
               ? OF.lawDeptPool(bR, lawClsR) : undefined,

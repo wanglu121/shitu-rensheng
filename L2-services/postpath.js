@@ -855,9 +855,11 @@
      * 政府阶梯里没有的岗位名）。仍走下方系统称谓/常务/绑定等派生逻辑。 */
     var title = o.title || PP.titleAt(band, lv);
     /* 常务副职：只有副职名号才谈得上常务；层级、系统不支持的门槛（市局、县局、
-     * 乡镇、县区级委员会部门）直接退回普通副职，不会出现「常务副局长（市局）」。 */
+     * 乡镇、县区级委员会部门）直接退回普通副职，不会出现「常务副局长（市局）」。
+     * o.execSys：exec 预检用的系统语境（公安/法检监设常务、政府条线部门不设），
+     * 与候选最终 sys 标签解耦——标签在下方按目标机关真实归属（sysI）落定。 */
     if (kind === 'exec' || o.exec) {
-      if (C.execGate(band, o.sys || 'gov', title, o.deptName || o.dept || '')) { kind = 'exec'; }
+      if (C.execGate(band, o.execSys || o.sys || 'gov', title, o.deptName || o.dept || '')) { kind = 'exec'; }
       /* 门槛不过就退回该职务名本来的身份（不能保留 exec——否则「常务镇长」） */
       else kind = /^副/.test(title) ? 'deputy' : PP.kindAt(band, lv, title);
     }

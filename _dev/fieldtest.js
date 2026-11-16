@@ -129,5 +129,78 @@ for (var seed3 = 1; seed3 <= 100; seed3++) {
 }
 console.log('  [对照] 副县长来源 100 批重用池部长候选 ' + standingCnt2 + ' 次（班子成员不降频）');
 
+/* ---- 主官正职台阶闸门（2026-11-16 用户口径，联网核实）----
+ * 普通副县长直升县长可能性几乎为零：须副县长→县委常委→县长，或转市直
+ * 部门正职/省厅处长后再回任；公安局副局长也不直接晋升地方主官。 */
+function mkBand(seed, band, lv, title, dept, sys, kind) {
+  var s = ST.model.create(2030, {});
+  s.seed = seed; s.name = '韩正'; s.lv = lv;
+  var place = band === 'city' ? '潮阳市' : '随云县';
+  /* kind 缺省按称谓推导（与 posts.js 生成口径一致）：副职→deputy，正职称谓→chief */
+  var k = kind || (function (t) {
+    var b = String(t).replace(/^常务/, '');
+    if (/^副/.test(b)) return 'deputy';
+    return /^(部长|主任|局长|县长|市长|省长|州长|乡镇长|书记|院长|检察长|总监|主席)$/.test(b) ? 'chief' : 'deputy';
+  })(title);
+  s.post = { band: band, prov: '北原省', city: '潮阳市', county: '随云县',
+    deptName: dept, title: title, kind: k, lv: lv, sys: sys || 'gov',
+    org: { band: band, top: dept, mid: '', sec: '', sub: '' }, depth: 1,
+    core: 0.7, circle: 0.5 };
+  s.postYears = 2; s.postHis = [];
+  return s;
+}
+function chiefLeak(seedBase, band, lv, title, dept, sys, batches) {
+  var leak = 0, pool2 = {};
+  for (var i = 1; i <= batches; i++) {
+    var s = mkBand(seedBase + i * 17, band, lv, title, dept, sys);
+    OF.build(s, 'promote').forEach(function (c) {
+      pool2[(c.band || '') + '|' + (c.title || '')] = 1;
+      /* 只按头衔判泄漏：GOV_CHIEF 只匹配政府主官名号，与候选 sys 标签无关，
+       * 防止 sys 错标把泄漏藏起来 */
+      if (P.GOV_CHIEF.test(c.title || '')) leak++;
+    });
+  }
+  return { leak: leak, variety: Object.keys(pool2).length };
+}
+var r1 = chiefLeak(9001, 'county', 4, '副县长', '随云县人民政府', 'gov', 100);
+ok('副县长晋升池不出现县长（须先转县委常委）', r1.leak === 0, '县长候选 ' + r1.leak + ' 次； Variety=' + r1.variety);
+var r2 = chiefLeak(9101, 'county', 2, '副局长', '县公安局', 'police', 100);
+ok('公安局副局长晋升池不出现镇长/县长等地方主官', r2.leak === 0, '主官候选 ' + r2.leak + ' 次； Variety=' + r2.variety);
+ok('公安局副局长晋升池保持多维选择（条线上移/跨地区/系统内）', r2.variety >= 8,
+  '不同 band|title 组合仅 ' + r2.variety);
+/* 对照：县委常委（已入常）晋升池应有县长 */
+var chiefOk = 0, chiefSysBad = 0;
+for (var i3 = 1; i3 <= 100; i3++) {
+  var s4 = mkBand(9201 + i3 * 17, 'county', 4, '部长', '县委组织部', 'party');
+  OF.build(s4, 'promote').forEach(function (c) {
+    if (P.GOV_CHIEF.test(c.title || '')) {
+      chiefOk++;
+      if (c.sys !== 'gov') chiefSysBad++;
+    }
+  });
+}
+ok('县委常委（已入常）晋升池出现县长（正路）', chiefOk > 0, '县长候选 ' + chiefOk + ' 次');
+ok('县长候选 sys=gov（跟随目标机关，不随来源）', chiefSysBad === 0, 'sys 错标 ' + chiefSysBad + ' 次');
+/* 国家层豁免：副总理→总理是现实常规路径（政议局常委身份随任命授予），
+ * 台阶闸门不适用于 national——否则终局择岗只剩 1 个。 */
+var pmOk = 0;
+for (var i5 = 1; i5 <= 60; i5++) {
+  var s6 = mkBand(9401 + i5 * 13, 'national', 10, '副总理', '发展改革委员会', 'gov');
+  OF.build(s6, 'promote').forEach(function (c) {
+    if (c.title === '总理') pmOk++;
+  });
+}
+ok('副总理（国家层）晋升池仍出现总理（豁免台阶闸门）', pmOk > 0, '总理候选 ' + pmOk + ' 次');
+
+/* 市公安局副局长平级重用：可升本市/邻市常务副局长（公安系统设常务） */
+var execHits = 0;
+for (var i4 = 1; i4 <= 100; i4++) {
+  var s5 = mkBand(9301 + i4 * 19, 'city', 4, '副局长', '市公安局', 'police');
+  OF.build(s5, 'reuse').forEach(function (c) {
+    if (c.kind === 'exec' && /公安/.test((c.org && c.org.top) || '')) execHits++;
+  });
+}
+ok('市公安局副局长重用池出现常务副局长（本级/跨市）', execHits > 0, execHits + ' 次');
+
 console.log(bad === 0 ? '\n探针全部通过 (' + total + ' 项)' : '\n探针失败 ' + bad + '/' + total + ' 项');
 process.exit(bad === 0 ? 0 : 1);
