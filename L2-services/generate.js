@@ -326,6 +326,43 @@
   /* 原事件在其衍生事件在办期间不上台面：否则同一件事同屏出现两次
    * （灰卡＝原事件，必办卡＝它的后账），观感就是「同样的事情在重复」。 */
   G.ESC_SUPPRESS = 2;
+  /* ---- 恶化升级路径（2026-11-17 用户口径：恶化要「变」，不是同一件事换个说法）----
+   * 按原事件来源分四类，拖过半（half，苗头）与到阈值（full，临爆）两档：
+   *   people 民生→舆情化：当事人发帖、媒体来电，要处理的不只是事情还有舆论；
+   *   own    上级→问责整改：催办升级为督办通知，要补数据还要回函说明原因；
+   *   cross  跨部门→协调破裂：联络人推诿升级为发函撇责、协调会开不成；
+   *   bureau 本部门→内部松动：私下议论升级为经办人退回、台账标「疑难件」。 */
+  G.ESC_PATHS = {
+    people: {
+      label: '舆情化',
+      half: '这事拖了{dm}个月，当事人已经在本地论坛发帖，跟帖里有人开始问「部门到底管不管」。',
+      full: '这事压了{dm}个月，当事人把经过整理成帖发上社交平台，本地群和论坛都在转，跟帖过百，还有媒体打电话到办公室核实——再拖，要处理的不只是事情，还有舆论。'
+    },
+    own: {
+      label: '问责整改',
+      half: '上级机关为这事来了{dm}次电话催办，材料还压在手里没报，对方语气已经不像从前。',
+      full: '上级机关就这事下发了督办通知，责令限期整改：不光要把拖了{dm}个月的数据补报上去，还得回函说明为什么拖了这么久。'
+    },
+    cross: {
+      label: '协调破裂',
+      half: '拖了{dm}个月，协办单位的联络人开始推诿，公函往来明显变慢，电话也不太接了。',
+      full: '这事拖了{dm}个月，协办单位正式发函划清责任边界，联合协调会约了两次都没开成——再僵下去，只能提请上级裁断。'
+    },
+    bureau: {
+      label: '内部松动',
+      half: '这事拖了{dm}个月，科室里已经有人私下议论「是不是不办了」，经办人这个月催了不止一回。',
+      full: '这事拖了{dm}个月，经办人明确表态再不动就按程序退回，台账上已经把它标成「疑难件」，科室里没人愿意接手。'
+    }
+  };
+  G.escPathOf = function (src) { return G.ESC_PATHS[src] || G.ESC_PATHS.bureau; };
+  /* 衍生事件（已爆）的升级态势段：比预警句更进一步——事情的性质已经变了，
+   * 衔在「前情」之后、derive 模板正文之前，构成「前情→升级→后果处置」三段式。 */
+  G.ESC_AFTER = {
+    people: '舆情已经发酵：当事人在社交平台发布长文细数整个经过，本地论坛热帖置顶，跟帖里出现「相关部门装聋作哑」的评论，有自媒体开始挖掘细节——现在要摆平的不只是事情本身，还有舆论影响。',
+    own: '上级机关的督办通知已经到了：责令限期整改，补报全部数据，并附书面说明解释拖延原因——这已经不只是「进度问题」，而是「态度问题」，再拖就要被约谈。',
+    cross: '协办单位已经发函把责任撇清，联合协调会开了一次不欢而散，双方都在等对方先动——这事再僵持下去，就只能提请上级出面裁断，届时主动权就不在自己手里了。',
+    bureau: '科室内部的弦已经松了：经办人把这事挂成「疑难件」，交接时没人愿意接，台账记录开始对不上——再拖下去，内部管理问题会先于事情本身暴露。'
+  };
   G.SKIP_COOL = 2;        // 被放一放的事件冷却 2 个月，不立刻重现（用户 m04928）
   /* 具体事件（fp）跨月冷却：同一模板换槽位可以再演（模板≠具体事件，
    * 用户 m18422），但同一个具体事件（六槽位指纹全同）不许短期内重现——
@@ -390,6 +427,22 @@
       fit = pool.filter(function (t) { return (t.phase || 1) <= mx; });
     }
     if (!fit.length) fit = pool;
+    /* 用户 2026-11-17：恶化后果跟着原事件的来源类型走——
+     * 民生拖久了变舆情上访、上级盯的事变问责整改、跨部门的变协调破裂、
+     * 本部门的变内部松动。先按来源白名单收窄后果池；收窄后为空，
+     * 再走下面的同簇收窄与全池回落，派生率不受影响。 */
+    var SRC_POOLS = {
+      people: ['livelihood', 'justice', 'culture', 'urban'],
+      own: ['statistics', 'office_affairs'],
+      cross: ['statistics', 'office_affairs', 'justice'],
+      bureau: ['office_affairs']
+    };
+    var srcKey = (oTpl && oTpl.source) || 'bureau';
+    var wl = SRC_POOLS[srcKey];
+    if (wl) {
+      var bySrc = fit.filter(function (t) { return wl.indexOf(t.cluster) >= 0; });
+      if (bySrc.length) fit = bySrc;
+    }
     /* 用户 2026-11-16 细节④③：派生后果跟着原事件的领域走——
      * 征地补偿搁置衍生的该是征地类舆情/上访，不是任何簇通用的「数据打架」。
      * 同簇候选存在就先收窄到同簇；之后冷却/用过次数过滤都在同簇小池内做。 */
@@ -965,9 +1018,15 @@
         /* 原事件的标题要带进派生项：衍生事件的开头得说清「这是哪件事的后账」 */
         var oTpl = tplById(it.tplId);
         var oTitle = '';
+        var oSubj = '';
         if (oTpl) {
           var oIns = ST.svc.inst.build(oTpl, s, it.uid);
           oTitle = (oIns && oIns.title) || '';
+          /* 原事件的当事人/事项要素：衍生正文按来源定制升级态势时点得到更具体 */
+          if (oIns && oIns.values) {
+            var ov = oIns.values;
+            oSubj = ov.subject || ov.matter || ov.person || ov.project || ov.place || '';
+          }
         }
         var draggedM = it.decay || 0;   /* 拖了几个月才爆——衍生前缀要用（2026-11-17） */
         it.decay = 0;
@@ -1012,6 +1071,8 @@
           origin: oTitle || '',
           originTplId: it.tplId,
           originUid: it.uid,
+          originSource: (oTpl && oTpl.source) || 'bureau',
+          originSubject: oSubj,
           skipMonths: draggedM
         });
       }
@@ -1328,12 +1389,16 @@
         dins.title = (dins.title || '') + '（久拖未办，已经恶化）';
         /* 用户 m10175③：派生事件换成 derive 线模板后，要把「是谁的后账」写进正文，
          * 否则玩家看不出它跟哪件事有关（规格 :563：是原事件的状态升级）。
-         * 用户 2026-11-17：前缀带「拖了几个月」——衍生要能看出这是同一件事
-         * 拖出来的下文，而不是「同样的事件多了个标签」。 */
+         * 用户 2026-11-17：正文三段式——前情（拖了几个月）→ 升级态势（按来源定制：
+         * 民生成舆情、上级成督办整改、跨部门成协调破裂、本部门成内部疑难）→
+         * derive 模板正文（后果处置）。让玩家看到「事情变成了什么」，而不是
+         * 「同一件事多了个标签」。 */
+        var escAfter = G.ESC_AFTER[it.originSource] || G.ESC_AFTER.bureau;
         dins.body = (it.origin
           ? '【前情：「' + it.origin + '」' + (it.skipMonths ? '拖了' + it.skipMonths + '个月没办' : '久拖未办') + '，如今有了下文】'
-          : '这件事压了太久，') + (dins.body || '');
+          : '这件事压了太久，') + '\n' + escAfter + '\n' + (dins.body || '');
         if (it.origin) dins.origin = it.origin;
+        if (it.originSubject) dins.originSubject = it.originSubject;
         /* 把「它升级自哪一条事务」一并带出来：探针与 UI 都要能判断
          * 「原事件是不是也在同一屏」（用户 m13510 的同屏重复就是看不出这层关系）。 */
         if (it.originUid) dins.originUid = it.originUid;
@@ -1369,15 +1434,20 @@
       if (po && (po.decay || 0) > 0 && !(po.esc > 0)) {
         var dAt = G.deriveAtOf(tpl) || G.DERIVE_AT;
         var dm = po.decay;
+        /* 升级路径按来源分四类（2026-11-17 用户口径）：恶化要能看出「事情在变成什么」——
+         * 民生变舆情、上级变问责、跨部门变协调破裂、本部门变内部松动。两档：
+         * 过半出苗头句，到阈值（当月概率判定未爆）出临爆句。 */
+        var epath = G.escPathOf(tpl.source);
         if (dm >= dAt) {
-          ins.body = (ins.body || '') + '\n这件事已经压了' + dm + '个月，再拖下去要出事——各方都在等一个结果。';
+          ins.body = (ins.body || '') + '\n' + epath.full.replace(/\{dm\}/g, dm);
           ins.urgency = Math.max(ins.urgency || 0, 2);
         } else if (dm * 2 >= dAt) {
-          ins.body = (ins.body || '') + '\n这件事拖了' + dm + '个月没动静，下面已经开始有说法。';
+          ins.body = (ins.body || '') + '\n' + epath.half.replace(/\{dm\}/g, dm);
           ins.urgency = Math.max(ins.urgency || 0, 1);
         }
         ins.escProg = dm;
         ins.escAt = dAt;
+        ins.escPath = epath.label;
       }
       /* 3.1.3 关键人物·落马注入事件：cadre 槽指名到人（it.person 存的是本局关系人姓名） */
       if (it.person) {
@@ -1441,9 +1511,11 @@
       s.pool = s.pool.filter(function (x) { return x.uid !== uid; });
     }
 
-    /* 项目链：阶段结算走 chain.stagePol，不走日常 attrDelta（见 chain.js） */
+    /* 项目链：阶段结算走 chain.stagePol，不走日常 attrDelta（见 chain.js）。
+     * opt 一并传入：选项上的 next 分支键由 settle 记进 p.settled，
+     * 下一阶段据此取「稳妥线/冒进线」变体（2026-11-17 选择驱动分支）。 */
     if (it.chain && ST.svc.project) {
-      var r = ST.svc.project.settle(s, uid, opt.tier);
+      var r = ST.svc.project.settle(s, uid, opt.tier, opt);
       if (r) {
         rec.pol = r.pol; rec.projectId = r.project.id; rec.projectDone = r.project.done;
         /* 政绩已由 project.settle 入账（3.5.17 阶段结算），此处务必清零，

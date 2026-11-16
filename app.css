@@ -516,6 +516,7 @@ html, body {
 .evc-sum {
   margin-top: 4px; font-size: 11.5px; color: var(--ink-3); line-height: 1.55;
   /* 摘要不设行数上限：全文展示，卡片随内容增高（行内 1fr 仍保证同行等高） */
+  white-space: pre-line; /* 正文里的换行符要分段显示（恶化态势/衍生三段式） */
 }
 /* 重点项目链节点的进度条（3.5.17：阶段内逐月推进，不是每月同一个进度） */
 .evc-prog { margin-top: 6px; }
@@ -571,6 +572,7 @@ html, body {
 .ev-detail-body {
   font-size: 13.5px; line-height: 1.85; color: var(--ink-2);
   text-align: justify;
+  white-space: pre-line; /* 正文里的换行符要分段显示（恶化态势/衍生三段式） */
 }
 .ev-detail-opts { margin-top: 18px; display: flex; flex-direction: column; gap: 9px; }
 
