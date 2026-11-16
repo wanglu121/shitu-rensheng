@@ -88,9 +88,29 @@
     return f.acts;
   }
   function maintLeft(f, s) { return !ensureActs(f, s).used.maint; }
-  function maintUse(f, s) { ensureActs(f, s).used.maint = 1; }
+  function maintUse(f, s) {
+    ensureActs(f, s).used.maint = 1;
+    /* 记下「最后一次维护发生在哪个月」：月度结算用（跨年/换月后 acts 会被重置，
+     * 单靠 used.maint 判断不到上个月做没做）。 */
+    f.lastMaint = { y: s.date.y, m: s.date.m };
+  }
   /* UI 用：本月是否还能维护（第三参仅为兼容旧调用签名，忽略） */
   F.actLeft = function (f, s) { return maintLeft(f, s); };
+
+  /* 每月结算（2026-11-16 用户指出：婚后感情只增不减，「要孩子要感情到位」
+   * 的门槛永远拦不住人）。口径：刚结束的这个月一次维护都没做 → 感情 -1。
+   * 由 engine.nextMonth 在月份翻转后调用（此时 s.date 已是新月份，
+   * 故与「上个月」比较）；冷淡全家算「做过选择」，不再叠加。 */
+  F.monthEnd = function (s) {
+    var f = F.init(s);
+    if (s.over) return;
+    if (!f.married && !f.courting) return;   /* 没成家也没在处对象，不结算 */
+    var py = s.date.m === 1 ? s.date.y - 1 : s.date.y;
+    var pm = s.date.m === 1 ? 12 : s.date.m - 1;
+    var lm = f.lastMaint;
+    if (lm && lm.y === py && lm.m === pm) return;  /* 上个月维护过 */
+    f.love = Math.max(0, Math.round((f.love || 0) - 1));
+  };
 
   function monthsBetween(a, b) {
     return (b.y - a.y) * 12 + (b.m - a.m);

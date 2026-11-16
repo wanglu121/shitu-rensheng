@@ -83,6 +83,30 @@ ok(F.canChild(s2d) === false, '感情 55（<60）不能要孩子', String(f2d.lo
 f2d.love = 60;
 ok(F.canChild(s2d) === true, '感情 60 达标可以要孩子', String(f2d.love));
 
+/* ---------- 2e. 月度衰减：不维护感情就掉（2026-11-16 用户要求） ---------- */
+console.log('\n[2e] 月度结算：上月未维护 → 感情 -1（婚后不再只增不减）');
+var s2e = E.newRun(20261114, {});
+var f2e = F.init(s2e);
+f2e.married = true;
+f2e.spouse = F.offers(s2e, 1)[0];
+f2e.love = 70;
+s2e.date = { y: 2027, m: 5 };            /* nextMonth 已翻到新月份 */
+F.monthEnd(s2e);
+ok(f2e.love === 69, '从未维护：70 → 69', String(f2e.love));
+f2e.lastMaint = { y: 2027, m: 4 };       /* 刚结束的上个月维护过 */
+F.monthEnd(s2e);
+ok(f2e.love === 69, '上月维护过：不再扣', String(f2e.love));
+var s2f = E.newRun(20261114, {});
+s2f.date = { y: 2027, m: 5 };
+F.monthEnd(s2f);
+ok(!s2f.family.love, '未婚无对象不结算');
+var s2g = E.newRun(20261114, {});
+var cg = F.offers(s2g, 4)[0];
+F.startCourt(s2g, cg);
+F.act(s2g, 'walk');
+ok(!!(s2g.family.lastMaint && s2g.family.lastMaint.y === s2g.date.y && s2g.family.lastMaint.m === s2g.date.m),
+  '维护后 lastMaint 记为当月');
+
 /* ---------- 3. 家庭助力：未婚无、已婚有、公式与封顶 ---------- */
 console.log('\n[3] 家庭助力 homeBonus/promoBonus');
 var s3 = E.newRun(20261114, {});

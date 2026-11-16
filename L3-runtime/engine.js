@@ -357,6 +357,10 @@
      * 放在月供之后：房贷车贷是硬约束，日子过不下去才是弹性项。 */
     if (ST.svc.expense && ST.svc.expense.payMonth && !s.over) ST.svc.expense.payMonth(s, log);
 
+    /* 家庭月度结算（2026-11-16 用户要求）：上个月一次家庭维护都没做，
+     * 感情 -1——婚后感情不能只增不减，否则「要孩子要感情到位」的门槛形同虚设。 */
+    if (ST.svc.family && ST.svc.family.monthEnd && !s.over) ST.svc.family.monthEnd(s);
+
     /* 到龄退休：到达本级退休年龄仍未晋升 → 本局结束（3.2） */
     if (s.age >= E.retireAge(s)) {
       s.over = { y: s.date.y, m: s.date.m, reason: 'retire', ending: null };
