@@ -44,7 +44,7 @@ const POSTS = [
 
 const ROLES = ['C', 'D', 'E', 'M', 'P'];
 const KIND = { C: 'staff', D: 'deputy', E: 'exec', M: 'chief', P: 'chair' };
-const SKIP_LINE = { trap: 1, crisis: 1, derive: 1, link: 1 };
+const SKIP_LINE = { trap: 1, crisis: 1, derive: 1, link: 1, follow: 1 };
 
 /* ---------- ① 通用性：可用性开放 ---------- */
 console.log('[1] roleAllows 契约与可推池扩大');
