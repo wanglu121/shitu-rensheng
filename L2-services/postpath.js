@@ -86,6 +86,41 @@
     return 'exec';
   };
 
+  /* 地名 → 经济档（T1 发达／T2 中等／T3 欠发达）。世界是程序化地名，没有
+   * 逐地经济数据，用与 worldtree/worldaxis 同族的 FNV-1a 从地名派生稳定档位，
+   * 分布对齐 econ.sampleWeight（T1 0.2／T2 0.5／T3 0.3）。同地名恒同档，跨端一致。 */
+  PP.placeTier = function (name) {
+    var n = String(name || '');
+    if (!n) return 'T2';
+    var h = 0x811c9dc5;
+    for (var i = 0; i < n.length; i++) {
+      h ^= n.charCodeAt(i);
+      h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+    }
+    var u = h / 4294967296;               /* [0,1) */
+    return u < 0.2 ? 'T1' : u < 0.7 ? 'T2' : 'T3';
+  };
+  /* 异地重用择向「更发达地方」（用户 2026-11-16）：按经济档加权抽地名——
+   * 档位越高权重越大，且严格高于现任地档位时再乘 4（落实「更发达」）。
+   * curTier 缺省时只按档位权重。 */
+  var TIER_RANK = { T3: 1, T2: 2, T1: 3 };
+  var TIER_SCORE = { T3: 1, T2: 2, T1: 4 };
+  PP.pickDeveloped = function (rng, names, curTier) {
+    var list = names || [];
+    if (!list.length) return undefined;
+    var curR = TIER_RANK[curTier] || 0;
+    var ws = [], tot = 0, i;
+    for (i = 0; i < list.length; i++) {
+      var t = PP.placeTier(list[i]);
+      var w = TIER_SCORE[t] || 1;
+      if (curR && (TIER_RANK[t] || 0) > curR) w *= 4;
+      ws.push(w); tot += w;
+    }
+    var r = rng.next() * tot;
+    for (i = 0; i < list.length; i++) { r -= ws[i]; if (r <= 0) return list[i]; }
+    return list[list.length - 1];
+  };
+
   /* 部门全称（用户 m20348）：「市市场监督管理局」这种「层级字 + 市场监督管理局」
    * 拼出来的双市字样是错的，读起来像「市市监督管理局」。要写成全称
    * 「随云市市场监督管理局」，用玩家真实的辖区名替换掉开头的层级字。 */
@@ -955,10 +990,13 @@
     var county = base.county || rng.pick(N.county);
     var town = base.town || rng.pick(N.town);
     if (o.rePlaces) {
-      prov = rng.pick(N.prov);
-      city = rng.pick(N.city);
-      county = rng.pick(N.county);
-      town = rng.pick(N.town);
+      /* 异地择向更发达地方（o.developed，用户 2026-11-16）：对应当前层级的
+       * 辖区名按经济档加权抽，其余辖区名仍平抽（与既有行为一致）。 */
+      var curTier = o.developed ? PP.placeTier(base.county || base.city || base.prov || '') : null;
+      prov = (o.developed && band === 'province') ? PP.pickDeveloped(rng, N.prov, curTier) : rng.pick(N.prov);
+      city = (o.developed && band === 'city') ? PP.pickDeveloped(rng, N.city, curTier) : rng.pick(N.city);
+      county = (o.developed && band === 'county') ? PP.pickDeveloped(rng, N.county, curTier) : rng.pick(N.county);
+      town = (o.developed && band === 'town') ? PP.pickDeveloped(rng, N.town, curTier) : rng.pick(N.town);
     }
 
     var org = { top: '', mid: '', sec: '', sub: '' };

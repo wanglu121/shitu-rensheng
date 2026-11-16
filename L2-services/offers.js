@@ -803,7 +803,9 @@
               dept: kR.tag === '转任要害部门' ? keyR : undefined,
               deptPool: (lawClsR && !lawWideR && kR.tag !== '转任要害部门')
                 ? OF.lawDeptPool(bR, lawClsR) : undefined,
-              rePlaces: forceMove || undefined,
+              rePlaces: forceMove || kR.rePlaces || undefined,
+              /* 异地重用择向更发达地方（用户 2026-11-16） */
+              developed: true,
               vary: vy
             });
           };
@@ -849,7 +851,7 @@
         var bT = bp[(i + 1) % bp.length];
         var cT = PP.candidate(s, rng, {
           band: bT, lv: lv, kind: PP.kindAt(bT, lv, PP.titleAt(bT, lv)),
-          core: pickCore(rng), rePlaces: true, vary: 'rt' + i,
+          core: pickCore(rng), rePlaces: true, developed: true, vary: 'rt' + i,
           deptPool: (lawClsR && !lawWideR) ? OF.lawDeptPool(bT, lawClsR) : undefined
         });
         cT.type = 'reuse';
