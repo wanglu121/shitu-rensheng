@@ -12,7 +12,9 @@
  *     感情 < 40 记「家庭不睦」→ 晋升概率打折；< 20 有离婚风险
  *   · 对象的人脉/口碑/健康婚后持续计入晋升考量（homeBonus/promoBonus）；
  *     孩子 3 个封顶（canChild）
- *   · 亲属走动每月一次（kinVisit）：小钱维持关系，换人脉、养感情
+ *   · 维护家庭关系每月只有一次（2026-11-16 用户定稿）：接触期散步/吃饭
+ *     看电影/旅游三选一；婚后聚餐/花钱全家出去玩/冷淡全家三选一。
+ *     不选的关系也会缓慢下降（yearEnd 漂移）。
  *   · 家人受贿：每年小概率触发，配偶风险档越高概率越大 → 审查风险上升
  * ========================================================================== */
 (function (ST) {
@@ -45,48 +47,47 @@
     { key: 'rural', name: '农村家庭', rep: +2 }
   ];
 
-  /* ---------------- 接触期与婚后日常（m08530⑪） ----------------
+  /* ---------------- 接触期与婚后日常（m08530⑪ / 2026-11-16 重构） ----------------
    * 原来「见面即结婚」，跳过了处对象这一段。改成三段：
    *   ① 相亲 → 选定一位进入「接触期」，此时只是认识，没成家；
-   *   ② 接触期里看电影 / 吃饭 / 出去玩，一次一次把好感处上来；
+   *   ② 接触期里一个月挑一件：散步 / 吃饭看电影 / 旅游，把好感处上来；
    *      好感 ≥ 60 且处满 3 个月，才能去登记（F.canMarry）；
    *      处满 24 个月还没结果，这桩事就淡了（F.yearEnd 里判）。
-   *   ③ 婚后感情同样要经营：分担家务（不花钱）、张罗家庭聚会（花钱）、
-   *      商量要孩子。每月每样各一次，跟休整一样按方式计次。 */
+   *   ③ 婚后感情同样要经营：家庭聚餐 / 花钱全家出去玩 / 冷淡全家（负向）。
+   * 2026-11-16 用户定稿：维护家庭关系一个月只能选一次——不是每样各一次；
+   * 「走动亲属」整套删除（不是新增一个月度走动）。什么都不做，感情也会
+   * 缓慢下降（F.yearEnd 漂移）。 */
   F.COURT = { marryLove: 60, minMonths: 3, giveUpMonths: 24, start: 26 };
   F.ACTS = [
-    { key: 'movie', name: '看场电影', cost: 200, love: [5, 9],
-      desc: '下班早一点，两个人看场电影再走回家。' },
-    { key: 'meal', name: '一起吃顿饭', cost: 800, love: [7, 11],
-      desc: '找家不吵的馆子，把手机扣在桌上。' },
-    { key: 'trip', name: '出去旅游一趟', cost: 6000, love: [13, 18],
-      desc: '请两天假，走远一点，回来话会多些。' }
+    { key: 'walk', name: '一起出去散步', cost: 0, love: [3, 6],
+      desc: '吃完晚饭沿河走一段，说说这个月的琐事。' },
+    { key: 'date', name: '一起吃饭看电影', cost: 800, love: [6, 10],
+      desc: '找家不吵的馆子，再看场晚场电影。' },
+    { key: 'trip', name: '一起出去旅游', cost: 6000, love: [12, 17],
+      desc: '请两天假走远一点，回来话会多些。' }
   ];
   F.HOME = [
-    { key: 'chore', name: '分担家务', cost: 0, love: [3, 6],
-      desc: '周末不加班，把家里的事接过来一半。' },
-    { key: 'party', name: '张罗一次家庭聚会', cost: 5000, love: [7, 12],
-      desc: '把两边老人和小辈叫到一起吃顿饭。' }
+    { key: 'feast', name: '家庭一起聚餐', cost: 2000, love: [5, 9],
+      desc: '把两边老人和小辈叫到一起吃顿饭。' },
+    { key: 'outing', name: '花钱全家出去玩', cost: 6000, love: [10, 15],
+      desc: '周末包辆车去郊外，孩子最记这种日子。' },
+    { key: 'cold', name: '冷淡全家', cost: 0, love: [-6, -3],
+      desc: '谁也不理谁，各忙各的——感情会往下掉。' }
   ];
-  /* 亲属走动（2026-11-14 用户需求）：维持关系每月只能做一次。
-   * 与看影/吃饭/旅游、家务/聚会一样按 key 独立计次，互不挤占。 */
-  F.KIN = { cost: 800, net: [1, 2], love: 2 };
 
   function rng(s, stream) { return ST.svc.rng.stream(s, stream || 'family'); }
 
-  /* 每月每样各一次：用 'y-m' 记档，换月自动作废 */
-  function actLeft(f, s, key) {
-    var tag = s.date.y + '-' + s.date.m;
-    if (!f.acts || f.acts.tag !== tag) { f.acts = { tag: tag, used: {} }; }
-    return !f.acts.used[key];
+  /* 每月只有一次维护（2026-11-16）：单槽记档，换月自动作废。
+   * 要孩子（child）是独立的家庭决定，另记一格、不占这个槽。 */
+  function monthTag(s) { return s.date.y + '-' + s.date.m; }
+  function ensureActs(f, s) {
+    if (!f.acts || f.acts.tag !== monthTag(s)) { f.acts = { tag: monthTag(s), used: {} }; }
+    return f.acts;
   }
-  function actUse(f, s, key) {
-    if (!f.acts || f.acts.tag !== s.date.y + '-' + s.date.m) {
-      f.acts = { tag: s.date.y + '-' + s.date.m, used: {} };
-    }
-    f.acts.used[key] = 1;
-  }
-  F.actLeft = actLeft;
+  function maintLeft(f, s) { return !ensureActs(f, s).used.maint; }
+  function maintUse(f, s) { ensureActs(f, s).used.maint = 1; }
+  /* UI 用：本月是否还能维护（第三参仅为兼容旧调用签名，忽略） */
+  F.actLeft = function (f, s) { return maintLeft(f, s); };
 
   function monthsBetween(a, b) {
     return (b.y - a.y) * 12 + (b.m - a.m);
@@ -162,41 +163,20 @@
     for (var i = 0; i < list.length; i++) if (list[i].key === key) def = list[i];
     if (!def) return { ok: false, msg: '没有这件事。' };
     if (!f.married && !f.courting) return { ok: false, msg: '还没有在接触的人。' };
-    if (!actLeft(f, s, key)) return { ok: false, msg: '这一样本月已经做过一次了，下月再说。' };
+    if (!maintLeft(f, s)) return { ok: false, msg: '这个月已经维护过一次家庭关系了，下月再选。' };
     if ((s.money || 0) < def.cost) return { ok: false, msg: '手头不够（要 ' + (def.cost / 10000).toFixed(2) + ' 万元）。' };
     var r = rng(s, 'famact:' + key);
     var add = def.love[0] + Math.floor(r.next() * (def.love[1] - def.love[0] + 1));
-    if (f.married) {
+    /* 性格只缓和正向的维护；「冷淡全家」是负向选择，不吃性格加成 */
+    if (f.married && add > 0) {
       var tr = f.spouse && f.spouse.trait;
       if (tr && tr.loveDrift > 0) add += 1;
       if (tr && tr.loveDrift < 0) add = Math.max(1, add - 1);
     }
     s.money = (s.money || 0) - def.cost;
     f.love = Math.max(0, Math.min(100, Math.round((f.love || 0) + add)));
-    actUse(f, s, key);
+    maintUse(f, s);
     return { ok: true, add: add, love: f.love, cost: def.cost, name: def.name };
-  };
-
-  /* 走动亲属：每月一次，小钱换人情（人脉 +1~2），已婚顺带养感情。
-   * 未婚也可走动——亲属是自家的关系，不跟着婚姻状态走。 */
-  F.kinVisit = function (s) {
-    var f = F.init(s);
-    if (!actLeft(f, s, 'kin')) return { ok: false, msg: '这个月已经走过动了，下月再去。' };
-    if ((s.money || 0) < F.KIN.cost) {
-      return { ok: false, msg: '手头不够（要 ' + (F.KIN.cost / 10000).toFixed(2) + ' 万元）。' };
-    }
-    var r = rng(s, 'kinvisit');
-    var add = F.KIN.net[0] + Math.floor(r.next() * (F.KIN.net[1] - F.KIN.net[0] + 1));
-    s.money = (s.money || 0) - F.KIN.cost;
-    ST.model.addAttr(s, 'net', add);
-    if (f.married) f.love = Math.min(100, Math.round((f.love || 0) + F.KIN.love));
-    actUse(f, s, 'kin');
-    return { ok: true, net: add, love: f.love, cost: F.KIN.cost };
-  };
-  /* 本月是否还能走动（UI 用） */
-  F.kinLeft = function (s) {
-    var f = F.init(s);
-    return actLeft(f, s, 'kin');
   };
 
   F.canMarry = function (s) {
@@ -269,7 +249,7 @@
     var cost = 4000 + Math.round(r.next() * 6000);
     s.money = (s.money || 0) - cost;
     f.love = Math.min(100, f.love + 6);
-    actUse(f, s, 'child');
+    ensureActs(f, s).used.child = 1;   /* 孩子的事单独记一次，不占每月维护槽 */
     return { kids: f.kids, cost: cost };
   };
 
@@ -297,7 +277,9 @@
     }
     if (!f.married) return;
     var r = rng(s, 'famyr');
-    var drift = (f.spouse.trait.loveDrift || 0) + (r.next() * 4 - 1.6);  // 常态小幅下滑
+    /* 不维护就缓慢下滑（2026-11-16）：随机项期望改为 -0.3，再叠性格 loveDrift——
+     * 温和/顾家能勉强打平，强势/事业型稳降。正向维护（每月一次）才是主要的回血手段。 */
+    var drift = (f.spouse.trait.loveDrift || 0) + (r.next() * 3 - 1.8);
     f.love = Math.max(0, Math.min(100, Math.round(f.love + drift)));
 
     /* 家人受贿：配偶风险档越高越可能 */

@@ -1,6 +1,6 @@
-/* 家庭系统三项需求回归（用户 2026-11-14）：
- *   ① 走动亲属每月只能一次（kinVisit/kinLeft）；
- *   ② 孩子 3 个封顶（canChild）；
+/* 家庭系统回归（用户 2026-11-14 / 2026-11-16）：
+ *   ① 家庭维护每月只有一次、三选一（2026-11-16 重构；走动亲属已删除）；
+ *   ② 孩子 3 个封顶（canChild），且要孩子不占每月维护槽；
  *   ③ 择偶对象的条件（人脉/口碑/健康）进个人面板、实打实计入晋升
  *      （offers.health / homeBonus / promoBonus / promote.prob().famBoost）。
  * 用法：node _dev/familytest.js
@@ -25,21 +25,43 @@ ok(!noH.length, '每位候选都带 health 数值', noH.map(function (c) { retur
 ok(cands.every(function (c) { return c.health >= -3 && c.health <= 6; }),
   'health 在合理区间 [-3,6]', cands.map(function (c) { return c.name + ':' + c.health; }).join(','));
 
-/* ---------- 2. 走动亲属每月一次 ---------- */
-console.log('\n[2] 走动亲属：每月一次，换月重置');
+/* ---------- 2. 家庭维护每月一次、三选一（2026-11-16 重构） ---------- */
+console.log('\n[2] 家庭维护：接触期三选一，每月只能挑一件，换月重置');
 var s2 = E.newRun(20261114, {});
 s2.money = 100000;
-var net0 = s2.attrs.net;
-var r1 = F.kinVisit(s2);
-ok(r1 && r1.ok === true, '第一次走动成功', JSON.stringify(r1));
-ok(s2.attrs.net > net0, '人脉上涨 ' + net0 + ' → ' + s2.attrs.net);
-var r2 = F.kinVisit(s2);
-ok(r2.ok === false, '同月第二次被拦', JSON.stringify(r2));
-ok(F.kinLeft(s2) === false, 'kinLeft 本月为 false');
+var cand2 = F.offers(s2, 4)[0];
+F.startCourt(s2, cand2);
+var l0 = s2.family.love;
+var r1 = F.act(s2, 'walk');                 /* 散步：不花钱 */
+ok(r1 && r1.ok === true, '第一件（散步）成功', JSON.stringify(r1));
+ok(s2.family.love > l0, '感情上涨 ' + l0 + ' → ' + s2.family.love);
+var r2 = F.act(s2, 'date');
+ok(r2 && r2.ok === false, '同月第二件被拦（每月只有一次）', JSON.stringify(r2));
+ok(F.actLeft(s2.family, s2) === false, 'actLeft 本月为 false');
 s2.date.m = (s2.date.m >= 12) ? 1 : s2.date.m + 1;   /* 翻到下个月 */
-ok(F.kinLeft(s2) === true, '换月后恢复可走动');
-var r3 = F.kinVisit(s2);
-ok(r3 && r3.ok === true, '换月后走动成功', JSON.stringify(r3));
+ok(F.actLeft(s2.family, s2) === true, '换月后恢复可选');
+var r3 = F.act(s2, 'date');
+ok(r3 && r3.ok === true, '换月后另一件成功', JSON.stringify(r3));
+
+/* ---------- 2b. 婚后三选一：冷淡全家负向可行，也占当月唯一一次 ---------- */
+console.log('\n[2b] 婚后维护：聚餐/出去玩/冷淡全家 三选一');
+var s2b = E.newRun(20261114, {});
+s2b.money = 100000;
+var cb = F.offers(s2b, 4)[0];
+F.startCourt(s2b, cb);
+s2b.family.love = 80;
+s2b.family.courtSince = { y: s2b.date.y - 1, m: s2b.date.m };
+F.marry(s2b);
+var lb = s2b.family.love;
+var rc = F.act(s2b, 'cold');
+ok(rc && rc.ok === true && rc.add < 0, '冷淡全家可行且感情下降', JSON.stringify(rc));
+ok(s2b.family.love < lb, '感情 ' + lb + ' → ' + s2b.family.love);
+var rc2 = F.act(s2b, 'feast');
+ok(rc2 && rc2.ok === false, '冷淡后同月不能再聚餐', JSON.stringify(rc2));
+s2b.date.m = (s2b.date.m >= 12) ? 1 : s2b.date.m + 1;
+var rc3 = F.act(s2b, 'outing');
+ok(rc3 && rc3.ok === true && rc3.add > 0, '换月后花钱出去玩成功', JSON.stringify(rc3));
+ok(s2b.money < 100000, '出去玩扣了钱', String(s2b.money));
 
 /* ---------- 3. 家庭助力：未婚无、已婚有、公式与封顶 ---------- */
 console.log('\n[3] 家庭助力 homeBonus/promoBonus');
@@ -79,6 +101,7 @@ F.haveChild(s5); F.haveChild(s5); F.haveChild(s5);
 ok(f5.kids === 3, '连生 3 个成功', String(f5.kids));
 ok(F.canChild(s5) === false, '第 4 个被 canChild 拦下');
 ok(F.haveChild(s5) === null, 'haveChild 第 4 次返回 null');
+ok(F.actLeft(s5.family, s5) === true, '要孩子不占每月维护槽');
 
 console.log('\n合计：' + pass + ' PASS / ' + fail + ' FAIL');
 process.exit(fail ? 1 : 0);

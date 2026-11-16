@@ -983,11 +983,11 @@
   function refreshModalState() {
     var panels = document.querySelectorAll('.cfg-panel');
     var n = panels.length;
-    /* 底弦主操作：.actions/.tabbar/.fab-main 挂在 body 下，不在 #app 内，
+    /* 底弦主操作：.actions/.tabbar/.fab-main/.app-topbar 挂在 body 下，不在 #app 内，
      * 只靠 #app inert 和容器上的 disabled（对 div 无效）挡不住键盘 Tab。
      * 因此容器加 inert + aria-hidden + pointer-events，并把内部 button 真正 disabled；
      * 按钮原 disabled 值记在 data-modal-prev-dis，关闭时精确还原，不覆盖 S.over 等自身状态。 */
-    var bars = document.querySelectorAll('.actions, .tabbar, .fab-main');
+    var bars = document.querySelectorAll('.actions, .tabbar, .fab-main, .app-topbar');
     Array.prototype.forEach.call(bars, function (el) {
       var btns = el.querySelectorAll('button');
       if (n > 0) {
@@ -1283,20 +1283,22 @@
     return wrap;
   }
 
-  /* 处对象 / 过日子：每月每样各一次，做过就灰 */
+  /* 处对象 / 过日子：维护一个月只能挑一件（2026-11-16），做过本月就灰 */
   function actButtons(sh, F, f, list, after) {
     list.forEach(function (def) {
-      var left = F.actLeft(f, S, def.key);
+      var left = F.actLeft(f, S);
       var b = h('button', 'opt-btn');
       b.style.cssText = 'margin-top:6px;';
       if (!left) { b.disabled = true; b.className = 'opt-btn ghost'; }
       var price = def.cost ? (def.cost / 10000).toFixed(2) + ' 万元' : '不花钱';
-      b.textContent = def.name + '（' + price + '，感情 +' + def.love[0] + '~' + def.love[1] + '）' +
+      var lo = def.love[0], hi = def.love[1];
+      var rngTxt = (lo >= 0 ? '+' : '') + lo + '~' + (hi >= 0 ? '+' : '') + hi;
+      b.textContent = def.name + '（' + price + '，感情 ' + rngTxt + '）' +
         (left ? '' : '　本月已做');
       b.addEventListener('click', function () {
         var r = F.act(S, def.key);
         if (!r.ok) { famNotice = r.msg; }
-        else { famNotice = r.name + '：感情 +' + r.add + '，现在 ' + r.love + ' / 100。'; }
+        else { famNotice = r.name + '：感情 ' + (r.add >= 0 ? '+' : '') + r.add + '，现在 ' + r.love + ' / 100。'; }
         ST.rt.save.write(S);
         after();
       });
@@ -1306,29 +1308,6 @@
       d.textContent = def.desc;
       sh.body.appendChild(d);
     });
-  }
-
-  /* 走动亲属（2026-11-14 用户需求）：维持关系的选择，每月只能做一次。
-   * 未婚/接触期/已婚都能走——亲属是自家的关系，不跟着婚姻状态走。 */
-  function kinVisitBlock(F, refresh) {
-    var left = F.kinLeft(S);
-    var b = h('button', 'offer-row');
-    b.appendChild(h('b', null, '走动亲属' + (left ? '' : '（本月已走动）')));
-    var d = h('div', 'muted');
-    d.style.cssText = 'font-size:11.5px;margin-top:4px;line-height:1.6;';
-    d.textContent = '逢年过节串个门，礼数到了人情就在。每月一次，花费 ' + (F.KIN.cost / 10000).toFixed(2) +
-      ' 万元，人脉 +' + F.KIN.net[0] + '~' + F.KIN.net[1] +
-      (F.KIN.love ? '，已婚顺带感情 +' + F.KIN.love : '') + '。';
-    b.appendChild(d);
-    b.addEventListener('click', function () {
-      var r = F.kinVisit(S);
-      famNotice = r.ok
-        ? ('走动亲属：人脉 +' + r.net + (r.love != null ? '，家里感情 ' + r.love + ' / 100。' : ''))
-        : r.msg;
-      ST.rt.save.write(S);
-      refresh();
-    });
-    return b;
   }
 
   /* 家庭内容构建。host 为空＝弹层（桌面右栏菜单进入）；host 为容器＝内联进「家业」页。
@@ -1383,8 +1362,8 @@
 
       var ctip = h('div', 'muted');
       ctip.style.cssText = 'font-size:12px;line-height:1.8;margin:10px 0 2px;';
-      ctip.textContent = '接触期：多相处几次，感情到 60 以上、并且认识满 3 个月，才能去登记。' +
-        '处满 ' + F.COURT.giveUpMonths + ' 个月还没结果，这桩事就淡了。每一项每月只能做一次。';
+      ctip.textContent = '接触期：一个月只能挑一件做，感情到 60 以上、并且认识满 3 个月，才能去登记。' +
+        '处满 ' + F.COURT.giveUpMonths + ' 个月还没结果，这桩事就淡了。';
       sh.body.appendChild(ctip);
 
       actButtons(sh, F, f, F.ACTS, refresh);
@@ -1419,7 +1398,6 @@
         refresh();
       });
       sh.body.appendChild(drop);
-      sh.body.appendChild(kinVisitBlock(F, refresh));
       return sh;
     }
 
@@ -1445,7 +1423,6 @@
         no.textContent = S.age < 24 ? '年纪还轻（24 岁起可安排见面）。' : '上次见过之后，隔两年再安排。';
         sh.body.appendChild(no);
       }
-      sh.body.appendChild(kinVisitBlock(F, refresh));
       return sh;
     }
 
@@ -1473,10 +1450,10 @@
     card.appendChild(loveBar(f.love));
     sh.body.appendChild(card);
 
-    /* 婚后日常：日子也要经营 */
+    /* 婚后日常：日子也要经营——一个月只能挑一件（2026-11-16） */
     var htip = h('div', 'muted');
     htip.style.cssText = 'font-size:12px;line-height:1.8;margin:10px 0 2px;';
-    htip.textContent = '婚后感情同样会自然淡下去。下面这些每月各能做一次，做一次补一点。';
+    htip.textContent = '婚后感情同样会自然淡下去。下面这些一个月只能挑一件；一件都不做，感情也会慢慢变淡。';
     sh.body.appendChild(htip);
     actButtons(sh, F, f, F.HOME, refresh);
 
@@ -1509,7 +1486,6 @@
     note.style.cssText = 'font-size:11.5px;margin-top:10px;line-height:1.7;color:var(--ink-3);';
     note.textContent = '感情每年会自然变化，事件里对家人的态度也会影响它。感情低于 40 会影响晋升评定；低于 20 有离婚风险。家人收礼会推高审查风险。';
     sh.body.appendChild(note);
-    sh.body.appendChild(kinVisitBlock(F, refresh));
     return sh;
   }
 
@@ -3377,20 +3353,6 @@
       }
       card.appendChild(go);
     }
-    /* 走动亲属快捷入口（2026-11-14 用户需求）：家业页一眼可见、一键可点，
-     * 不必先进家庭弹层；详细说明仍在弹层的「走动亲属」条目里。 */
-    if (F.kinVisit) {
-      var kv = h('button', 'btn ghost wide');
-      kv.style.cssText = 'margin-top:8px;';
-      kv.textContent = F.kinLeft(S) ? '走动亲属（本月一次）' : '走动亲属（本月已走动）';
-      kv.addEventListener('click', function () {
-        var r = F.kinVisit(S);
-        if (ST.view.toast) ST.view.toast(r.ok ? ('走动亲属：人脉 +' + r.net) : r.msg);
-        ST.rt.save.write(S);
-        render();
-      });
-      card.appendChild(kv);
-    }
     return card;
   }
 
@@ -4124,6 +4086,17 @@
     b.addEventListener('click', settingsSheet);
     return b;
   }
+  /* 顶部固定栏（2026-11-16 用户反馈：设置按钮悬浮在右上角会遮住卡片内容，
+   * 例如家业页家庭卡的「成员」行）。改为单独起一栏：标题在左、设置按钮在右，
+   * #app 顶部让出顶栏高度，任何页面内容都不会再被按钮压住。 */
+  function topBar() {
+    var bar = h('div', 'app-topbar');
+    var inn = h('div', 'app-topbar-in');
+    inn.appendChild(h('span', 'app-topbar-t', '仕途人生'));
+    inn.appendChild(settingsBtn());
+    bar.appendChild(inn);
+    return bar;
+  }
   function settingsSheet() {
     var sh = sheet('设置');
     function setRow(label, desc, on) {
@@ -4204,9 +4177,9 @@
     if (oldFab) oldFab.parentNode.removeChild(oldFab);
     document.body.appendChild(floatMain());
 
-    var oldSet = $('.settings-btn');
-    if (oldSet) oldSet.parentNode.removeChild(oldSet);
-    document.body.appendChild(settingsBtn());
+    var oldTop = $('.app-topbar');
+    if (oldTop) oldTop.parentNode.removeChild(oldTop);
+    document.body.appendChild(topBar());
 
     if (!document.body.getAttribute('data-tab')) document.body.setAttribute('data-tab', 'home');
 
