@@ -4040,9 +4040,14 @@
         pane.appendChild(note);
       });
 
+    /* 副县长/副市长这类政府副职不隶属某个部门（挂本级政府），部门条不展示
+     * （用户 2026-11-16：副县长不属于某个部门就不展示部门；存量档一并生效） */
+    var bareT = String((S.post && (S.post.title || S.post.base)) || '');
+    var hideDeptRow = !!(ST.cfg.posts && ST.cfg.posts.GOV_DEPUTY && ST.cfg.posts.GOV_DEPUTY.test(bareT));
+
     /* 用户 2026-11-13：治理页行序固定为 项目 → 部门 → 地方（考核在卡片上方，不在此卡内） */
     card.appendChild(rowProj);
-    card.appendChild(rowDept);
+    if (!hideDeptRow) card.appendChild(rowDept);
     card.appendChild(rowPlace);
 
     return card;

@@ -914,11 +914,12 @@
     if (!dept && /^(committee|party)$/.test(cSys) && /委员会|政议局|纪律委员会|民大常委会/.test(title)) {
       dept = band === 'national' ? '委员会中央' : C.cmtOrg ? C.cmtOrg({ post: { band: band }, seed: s.seed }) : null;
     }
-    /* 政府主官／政府常务副职（常务副县长）挂在政府本级，不挂某个局；
+    /* 政府主官／政府副职（含常务副，副县长/副市长/副省长/副镇长）挂在政府本级，
+     * 不挂某个局——否则出现「副县长挂发展改革委员会」这类单位错配（用户 2026-11-16）；
      * 政府秘书长/办公室主任同挂本级政府（2026-11-14）。 */
     var atGov = !!govSec ||
                 (kind === 'chief' && C.GOV_CHIEF.test(title)) ||
-                (kind === 'exec' && C.GOV_DEPUTY.test(title));
+                ((kind === 'exec' || kind === 'deputy') && C.GOV_DEPUTY.test(title));
     if (atGov && band !== 'national') dept = null;
     if (band === 'national') {
       /* 委员会系统正副职挂在「委员会中央」 */
