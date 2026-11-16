@@ -68,6 +68,7 @@
     cross:    { name: '跨部门转交', cls: 'src-cross' },
     incident: { name: '突发事件', cls: 'src-incident' },
     derive:   { name: '久拖恶化', cls: 'src-derive' },
+    follow:   { name: '办结后续', cls: 'src-derive' },
     key:      { name: '重点事项', cls: 'src-key' }
   };
 

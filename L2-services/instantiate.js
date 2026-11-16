@@ -320,8 +320,13 @@
       return I.fitGate(t, null, s);
     });
     /* 联动链专属卡（link 线）永不进日常池：只由 L2-services/linkage.js
-     * 按链投放（3.5.16）。G.instances 按 tplId 直建，不走这里。 */
-    pool = pool.filter(function (t) { return (t.line || '') !== 'link'; });
+     * 按链投放（3.5.16）。G.instances 按 tplId 直建，不走这里。
+     * 衍生后果（derive）与选择驱动后续（follow）同理：只由 generate.js 的
+     * 派生/后续通道投放，日常池/突发池一律抽不到。 */
+    pool = pool.filter(function (t) {
+      var ln = t.line || '';
+      return ln !== 'link' && ln !== 'derive' && ln !== 'follow';
+    });
     var mine = base.filter(function (t) { return (t.line || 'gov') === line; });
     /* 用户 2026-11-10：**取消冷门条线退通用模板的降级逻辑**——
      * 各部门的事件均由自己条线的模板生成（本线薄就扩容内容，不靠借别线的
@@ -872,8 +877,11 @@
   };
 
   /* ---- 主函数：模板 + 局面 + uid → 事件实例 ----
-   * uid 由调用方给（形如 't7'），同 uid 必得同实例。 */
-  I.build = function (tpl, s, uid) {
+   * uid 由调用方给（形如 't7'），同 uid 必得同实例。
+   * over（可选）：槽位值覆盖——后续事件（follow）要把原事件的当事人/事项
+   * 注入 {subject}，保证「上情」与「下文」说的是同一件事；覆盖发生在
+   * render 之前，正文/标题/选项统一生效，不动 rng 流（先填后盖）。 */
+  I.build = function (tpl, s, uid, over) {
     tpl = I.effectiveTpl(tpl, s);
     var rng = ST.svc.rng.at(s.seed, 'fill:' + uid);
     var vv = I.variantOf(tpl, s);
@@ -887,6 +895,7 @@
       if (meta.kind === 'word' && !meta.cluster) meta = { kind: 'word', cluster: tpl.cluster };
       vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster);
     }
+    if (over) for (k in over) if (Object.prototype.hasOwnProperty.call(over, k)) vals[k] = over[k];
 
     /* ---- 职级处置姿态注入（升官差异保底，2026-11-16）--------------------
      * 同一件事务，各职级在上策前看到一句本级的处置姿态，原文一字不动。
@@ -901,7 +910,7 @@
       var F2 = ST.cfg && ST.cfg.fitness;
       var role2 = I.roleOf(s);
       var af2 = I.affairOf(tpl, null);
-      var SKIP2 = { trap: 1, crisis: 1, derive: 1, link: 1 };
+      var SKIP2 = { trap: 1, crisis: 1, derive: 1, link: 1, follow: 1 };
       if (!(af2 === 'clerical' && (role2 === 'M' || role2 === 'P')) && !SKIP2[tpl.line || '']) {
         var s0 = I.roleStance(s, uid);
         var banned2 = F2 && F2.optBanned && F2.optBanned[role2];

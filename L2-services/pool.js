@@ -173,6 +173,14 @@
    *       ③ 池内同场景最多 MAX_PER_TPL 份（refill 限流）。
    * sceneShow 是整局记忆：跨线副本同属一个场景，调部门净化（purge）不清它。 */
   P.SCENE_COOL = 2;
+  /* 同场景整局出现上限（2026-11-17 用户反馈：领导关注/两个方案类「出了很多次」）：
+   * 跨线框架副本冷却 2 个月后仍会换个条线再演，玩家体感还是重复。
+   * 同一场景（标题原文）整局最多露面 SCENE_CAP 次，到顶即永久冷却。 */
+  P.SCENE_CAP = 3;
+  /* 决策/上会类框架（两个方案、要上会先过你这一关、上会材料没齐等）：
+   * 玩家每个月都在办这类事，冷却按普通场景 2 个月远远不够——单独拉长到 6 个月。 */
+  P.FOLLOW_SCENE_RE = /的两个方案|要上会，先过你这一关|上会材料会前一天还没齐|领导关注/;
+  P.FOLLOW_SCENE_COOL = 6;
   P.sceneKey = function (t) {
     return (t && t.title) ? 's|' + t.title : null;
   };
@@ -180,19 +188,31 @@
     var v = s.sceneShow && s.sceneShow[key];
     return (v == null) ? null : v;
   };
+  P.sceneCount = function (s, key) {
+    var v = s.sceneShow && s.sceneShow[key];
+    return (v && v.c) || 0;
+  };
   P.sceneInCool = function (s, t, cool) {
     var key = P.sceneKey(t);
     if (!key) return false;
+    /* 整局上限：同场景已露面 SCENE_CAP 次后不再上台面（跨线副本合并计数） */
+    if (P.sceneCount(s, key) >= P.SCENE_CAP) return true;
     var L = P.sceneShownAt(s, key);
     if (L == null) return false;
-    var C = (cool == null) ? P.SCENE_COOL : cool;
-    return (P.monthIndex(s) - L) < C;
+    /* 决策/上会类框架用更长的冷却（FOLLOW_SCENE_COOL），其余按调用方给的档 */
+    var C;
+    if (cool === 'follow') C = P.FOLLOW_SCENE_COOL;
+    else C = (cool == null) ? P.SCENE_COOL : cool;
+    var last = (typeof L === 'object') ? L.m : L;
+    return (P.monthIndex(s) - last) < C;
   };
   P.markSceneShown = function (s, t) {
     var key = P.sceneKey(t);
     if (!key) return;
     s.sceneShow = s.sceneShow || {};
-    s.sceneShow[key] = P.monthIndex(s);
+    var prev = s.sceneShow[key];
+    var c = (prev && prev.c) || 0;
+    s.sceneShow[key] = { m: P.monthIndex(s), c: c + 1 };
   };
 
   /* ---- 调部门即净化：整张已玩表清空（换条线了，旧线的事不该再演）---- */

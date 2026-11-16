@@ -355,6 +355,54 @@
     }
   };
   G.escPathOf = function (src) { return G.ESC_PATHS[src] || G.ESC_PATHS.bureau; };
+  /* ---- 选择驱动后续（2026-11-17 用户口径）----
+   * 「领导关注XX / 两个方案让领导过」这类事务办结后不是终点：
+   *   选优秀/良好（方案报领导定）→ 下月衍生「领导圈了方案，安排落实」；
+   *   选合格/差（自己拍板）→ 下月衍生「执行遇阻力，选解决办法」；
+   *   阻力没解决（合格/差）→ 再衍生「分管领导要听专题汇报」；
+   *   落实得好（优秀/良好）→ 再衍生「做法被上级注意到」（变好方向）。
+   * 后续模板在 L5-content/lines/follow.js（line='follow'，不进日常池）。
+   * 按标题模式匹配命中（跨线框架副本统一生效），链深最多两环。 */
+  G.FOLLOW_RE = /的两个方案|要上会，先过你这一关|上会材料会前一天还没齐|领导关注/;
+  G.isFollowTpl = function (t) {
+    if (!t || t.variants) return false;
+    var ln = t.line || 'gov';
+    if (ln === 'derive' || ln === 'follow' || ln === 'link' || ln === 'trap') return false;
+    return G.FOLLOW_RE.test(String(t.title || ''));
+  };
+  /* follow 队列条目 → 后续模板 id（kind 决定走哪张）。
+   * 五族：pick/exec（领导关注·方案类）、inc（突发善后）、disc（纪委函询）、
+   * ovr（越权纠正）、key（督查回头看）；ring2 按 ring1 的办理档位分流。 */
+  G.followTplOf = function (fw) {
+    if (!fw) return null;
+    switch (fw.kind) {
+      case 'pick':    return 'flw.A1.a';   /* 领导圈定方案，安排落实 */
+      case 'exec':    return 'flw.B1.a';   /* 自己拍板，执行遇阻力 */
+      case 'esc':     return 'flw.B2.a';   /* 阻力升级，上面过问 */
+      case 'good':    return 'flw.Z1.a';   /* 落实得顺，做法被注意到 */
+      case 'inc':     return 'flw.I1.a';   /* 突发善后与责任认定 */
+      case 'incBad':  return 'flw.I2.a';   /* 处置疏漏，追责谈话 */
+      case 'incGood': return 'flw.I3.a';   /* 复盘获肯定，转机制 */
+      case 'disc':    return 'flw.D1.a';   /* 纪委函询 */
+      case 'discOk':  return 'flw.D2.a';   /* 采信了结，澄清正名 */
+      case 'discBad': return 'flw.D3.a';   /* 函询转立案审查 */
+      case 'ovr':     return G.ovrTplOf(fw); /* 越权纠正（双变体轮换） */
+      case 'ovrBad':  return 'flw.O2.a';   /* 纠正不彻底，挂牌督办 */
+      case 'key':     return 'flw.K1.a';   /* 督查回头看 */
+      case 'keyGood': return 'flw.K2.a';   /* 督查通报表扬 */
+      case 'keyBad':  return 'flw.K3.a';   /* 督查通报批评，写检查 */
+    }
+    return null;
+  };
+  /* ovr ring1 双变体：按原事件 uid 指纹轮换（确定性，不新增 rng 流） */
+  G.ovrTplOf = function (fw) {
+    var str = String((fw && (fw.originUid || fw.origin)) || '');
+    var h = 0;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return (h % 2) ? 'flw.O1.b' : 'flw.O1.a';
+  };
+  G.FOLLOW_PER_MONTH = 1;   /* 每月至多接续 1 条后续（与派生/链节点同月互斥） */
+  G.FOLLOW_QUEUE_MAX = 4;   /* 队列滚动上限：满了丢最旧（事过境迁不再接续） */
   /* 衍生事件（已爆）的升级态势段：比预警句更进一步——事情的性质已经变了，
    * 衔在「前情」之后、derive 模板正文之前，构成「前情→升级→后果处置」三段式。 */
   G.ESC_AFTER = {
@@ -728,8 +776,11 @@
         if (PL && PL.wasLast && PL.wasLast(s, it.tplId)) return false;
         /* 场景冷却（2026-11-17）：同一场景的跨线/跨 phase 框架副本（标题相同、
          * tplId 不同）露面后 SCENE_COOL 个月内不再上台面——严格/放宽两遍都判。
-         * 同场景副本多（框架模板 35 线各一份），冷却不会抽空候选。 */
-        if (PL && PL.sceneInCool && PL.sceneInCool(s, tplById(it.tplId), COOLN)) return false;
+         * 同场景副本多（框架模板 35 线各一份），冷却不会抽空候选。
+         * 决策/上会类框架（领导关注/两个方案等）单独拉长到 6 个月——
+         * 玩家每个月都在办这类事，2 个月的冷却压不住「又来了」的观感。 */
+        if (PL && PL.sceneInCool && PL.sceneInCool(s, tplById(it.tplId),
+            (G.isFollowTpl && G.isFollowTpl(tplById(it.tplId))) ? 'follow' : COOLN)) return false;
         /* 用户 m18422：具体事件（fp）冷却——同一模板换槽位可以再演，
          * 但同一个具体事件（六槽位指纹全同）不许短期内重现。
          * 严格/放宽两遍都判；仅在「上月刚出过」这条底线之外再加一层。
@@ -1092,6 +1143,26 @@
       if (lkNode) nDraw = Math.max(1, nDraw - 1);
     }
 
+    /* 选择驱动后续（2026-11-17 用户口径）：领导关注/方案类事务办结后，
+     * 按所选档位接续下文（报领导定→安排落实；自己拍板→执行遇阻力）。
+     * 与派生/链节点同月互斥——额外必办卡每月至多 1 张，轮不到就顺延下月
+     * （队列保留在 s.followQueue，不丢）。 */
+    if (G.FOLLOW_PER_MONTH && !derived.length && !due && !lkNode &&
+        s.followQueue && s.followQueue.length) {
+      var fwItem = s.followQueue.shift();
+      var ftid = G.followTplOf(fwItem);
+      if (ftid) {
+        s.seq = (s.seq || 0) + 1;
+        derived.push({
+          uid: 'w' + s.seq,
+          tplId: ftid,
+          follow: true, required: true,
+          fw: fwItem
+        });
+        nDraw = Math.max(1, nDraw - 1);
+      }
+    }
+
     /* 上月留在池里的：被推但没办 → 恶化值 +1 且冷却 2 个月（不立刻重现），
      * 已在冷却的逐月递减；3.5.12 仍不因此出池。
      * 注意（用户 m10955③ 引发的口径修正）：3.5.12 的「搁置」指**久拖未办**，
@@ -1376,6 +1447,31 @@
         ci.done = (me.done || []).filter(function (d) { return (d.uid || d.id) === it.uid; })[0] || null;
         return ci;
       }
+      /* 选择驱动后续（2026-11-17）：办结领导关注/突发/违纪/越权/重点类事务后的下文。
+       * 前缀点明「上情」（哪件事办结后有了新进展），并把原事件的当事人/
+       * 事项注入 {subject}——与原事件同一个 subject，语境连续。 */
+      if (it.follow) {
+        var ftpl = null;
+        for (var fj = 0; fj < all.length; fj++) if (all[fj].id === it.tplId) { ftpl = all[fj]; break; }
+        var fw = it.fw || {};
+        var subj = fw.subject || '该事项';
+        /* {subject} 用原事件的当事人/事项覆盖注入（build 先填随机值再覆盖） */
+        var fins = ftpl ? ST.svc.inst.build(ftpl, s, it.uid, { subject: subj }) : null;
+        if (!fins) return null;
+        fins.uid = it.uid; fins.follow = true; fins.required = true;
+        fins.source = 'follow';   /* 来源徽章「办结后续」（SOURCE_META.follow） */
+        fins.decay = false;
+        if (fw.cluster) fins.cluster = fw.cluster;   /* 领域簇随原事件（标签连续） */
+        var fpre = fw.origin
+          ? '【上情：「' + fw.origin + '」已办结' + (fw.tierName ? '（' + fw.tierName + '）' : '') + '，有了新进展】'
+          : '【上情：前一件事办结后，有了新进展】';
+        fins.body = fpre + '\n' + (fins.body || '');
+        fins.origin = fw.origin || '';
+        fins.originSubject = subj;
+        fins.ring = fw.ring || 1;
+        fins.done = (me.done || []).filter(function (d) { return (d.uid || d.id) === it.uid; })[0] || null;
+        return fins;
+      }
       if (it.derived) {
         var dtpl = null;
         for (var j = 0; j < all.length; j++) if (all[j].id === it.tplId) { dtpl = all[j]; break; }
@@ -1509,6 +1605,71 @@
     /* 3.5.12 出池第一条：被办理并结算 → 移出事务池 */
     if (s.pool) {
       s.pool = s.pool.filter(function (x) { return x.uid !== uid; });
+    }
+
+    /* 选择驱动后续（2026-11-17 用户口径）：事务办结不是终点——该有的后续要建起来。
+     * 领导关注/方案类：报领导定（优秀/良好）→「领导圈了方案」；自己拍板（合格/差）
+     *   →「执行遇阻力」；阻力没解决→专题汇报；落实得好→做法被上级注意到。
+     * 突发（crisis）→ 善后追责链；违纪（corrupt）→ 纪委函询链；
+     * 越权（overreach）→ 纠正补程序链；重点（key）→ 督查回头看链。
+     * 队列在 s.followQueue（滚动上限 FOLLOW_QUEUE_MAX），monthly 每月至多消费
+     * 1 条，与派生/链节点互斥；trap 围猎线有自己的中间态机制，不接后续。 */
+    var TIER_NAME = { great: '优秀', good: '良好', pass: '合格', poor: '差' };
+    var pushFw = function (item) {
+      s.followQueue = s.followQueue || [];
+      if (s.followQueue.length >= (G.FOLLOW_QUEUE_MAX || 4)) s.followQueue.shift();
+      s.followQueue.push(item);
+    };
+    if (it.follow) {
+      var fw0 = it.fw || {};
+      if ((fw0.ring || 1) === 1) {
+        var t2 = opt.tier, fwKind2 = null;
+        if (fw0.kind === 'exec' && (t2 === 'pass' || t2 === 'poor')) fwKind2 = 'esc';
+        else if (fw0.kind === 'pick' && (t2 === 'great' || t2 === 'good')) fwKind2 = 'good';
+        else if (fw0.kind === 'inc') {
+          if (t2 === 'poor') fwKind2 = 'incBad';
+          else if (t2 === 'great' || t2 === 'good') fwKind2 = 'incGood';
+        } else if (fw0.kind === 'disc') {
+          fwKind2 = (t2 === 'great' || t2 === 'good') ? 'discOk' : 'discBad';
+        } else if (fw0.kind === 'ovr') {
+          if (t2 === 'pass' || t2 === 'poor') fwKind2 = 'ovrBad';
+        } else if (fw0.kind === 'key') {
+          if (t2 === 'great') fwKind2 = 'keyGood';
+          else if (t2 === 'pass' || t2 === 'poor') fwKind2 = 'keyBad';
+        }
+        if (fwKind2) {
+          pushFw({
+            ring: 2, kind: fwKind2,
+            origin: fw0.origin || ins.title || '',
+            originTplId: it.tplId, originUid: uid,
+            subject: fw0.subject || '',
+            cluster: fw0.cluster || '',
+            tierName: TIER_NAME[t2] || ''
+          });
+        }
+      }
+    } else if (!it.derived && !it.chain && it.tplId) {
+      var doneTpl = tplById(it.tplId);
+      var dLine = doneTpl ? (doneTpl.line || 'gov') : '';
+      if (doneTpl && dLine !== 'trap' && dLine !== 'link' && dLine !== 'follow' && dLine !== 'derive') {
+        var fwK = null;
+        if (G.isFollowTpl(doneTpl)) fwK = (opt.tier === 'great' || opt.tier === 'good') ? 'pick' : 'exec';
+        else if (it.incident || dLine === 'crisis') fwK = 'inc';
+        else if (doneTpl.flags && doneTpl.flags.corrupt) fwK = 'disc';
+        else if (doneTpl.flags && doneTpl.flags.overreach) fwK = 'ovr';
+        else if (doneTpl.source === 'key' || doneTpl.key) fwK = 'key';
+        if (fwK) {
+          var fSubj = (ins.values && (ins.values.subject || ins.values.matter || ins.values.person || ins.values.project)) || ins.title || '';
+          pushFw({
+            ring: 1, kind: fwK,
+            origin: ins.title || '',
+            originTplId: it.tplId, originUid: uid,
+            subject: fSubj,
+            cluster: doneTpl.cluster || '',
+            tierName: TIER_NAME[opt.tier] || ''
+          });
+        }
+      }
     }
 
     /* 项目链：阶段结算走 chain.stagePol，不走日常 attrDelta（见 chain.js）。
