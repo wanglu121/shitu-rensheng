@@ -33,7 +33,7 @@
       flags: {},
       title: '定点药店续签，{amount}家的「进销存」对不上'
       ,body: '定点药店协议续签审核：{amount}家的进销存台账对不上——保健品当药品刷、生活用品混进医保结算。续签还是整改后签，{days}内要答复，不签他们就要上访。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '对不上的暂缓续签并限期整改：违规结算金额追回，整改验收合格再签，名单公示接受群众监督' },
         { tier: 'good', mods: {}, text: '先签合规的，违规的整改后再议' },
@@ -65,7 +65,7 @@
       flags: {},
       title: '异地就医备案积压{amount}件，{person}在省城医院等着结算',
       body: '异地就医备案积压{amount}件，转外就医的{person}在省城医院自费垫着{amount}，等备案下来才能报销。积压原因是「材料必须原件」的老口径。{days}内要出清理办法。',
-      slots: { amount: { kind: 'money' }, person: { kind: 'person' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, person: { kind: 'person' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '推行承诺制容缺办理：影像件先行备案、原件事后核验，积压件{days}内清零，垫资压力大的开通「先备案后补证」' },
         { tier: 'good', mods: {}, text: '影像件先行受理，积压按序消化' },
@@ -97,7 +97,7 @@
       flags: {},
       title: '诊所「挂床住院」查实{amount}人次，处理意见两难',
       body: '民营诊所「挂床住院」查实{amount}人次，违规基金{amount}。按协议可暂停结算直至解除协议——可解除协议它就关门，几十名常来看病的老人要重新找地方。处理{days}内要出。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按协议顶格处理：追回违规基金+暂停住院结算{days}，解除与否看整改验收，同步公布周边替代就诊点，老人有处去、违规有代价' },
         { tier: 'good', mods: {}, text: '追回+暂停结算三个月，整改验收后恢复' },
@@ -145,7 +145,7 @@
       flags: {},
       title: '支付方式改革试点落地，{amount}家医院「集体喊难」',
       body: '上级交办支付方式改革试点：总额包干覆盖{amount}家医院，院长联席会集体喊难——「包干就要推诿重病人」。推诿监测与例外申报机制{days}内要设计好。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「包干+例外清单+推诿监测」三件套同步上：重危病例例外申报通道，转院率与推诿投诉纳入月监测，试点方案报上级并公示' },
         { tier: 'good', mods: {}, text: '先试三家综合医院，例外机制同步建' },
@@ -161,7 +161,7 @@
       flags: {},
       title: '「住院即报销」广告满街贴，{dept}说「先看看再说」',
       body: '{place}大街小巷贴着「住院不花钱、出院领补贴」广告，指向一家民营医院。{dept}说等线索核实再动，公安问医保先立不立案。等下去又有{amount}人次可能被骗。联合核查方案{days}内定。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, dept: { kind: 'dept' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, dept: { kind: 'dept' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「医保先行核查+公安同步介入」：调取该院{days}内结算数据比对真实性，账实不符即移送，广告印制线索一并追查' },
         { tier: 'good', mods: {}, text: '医保先查结算真实性，疑点移交公安' },
@@ -193,7 +193,7 @@
       flags: { frontline: true },
       title: '新目录切换后窗口炸了，{person}的药「昨天还能报」',
       body: '药品目录切换{days}，窗口每天{amount}人问同一件事：「昨天还能报的药今天怎么不行了」。{person}的抗癌药正好撞上新目录调整。窗口只能一句「政策规定」。',
-      slots: { person: { kind: 'person' }, days: { kind: 'days' }, amount: { kind: 'money' } },
+      slots: { person: { kind: 'person' }, days: { kind: 'days' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '设专窗专答：调整品种替代方案一览表当场可查，特殊药品按「老客老办法」过渡申报，{person}的个案{days}内书面答复' },
         { tier: 'good', mods: {}, text: '发放调整对照表，特殊个案登记上报' },
@@ -225,7 +225,7 @@
       flags: { frontline: true },
       title: '{amount}人的报销卡了{days}，群众把轮椅推进了大厅',
       body: '系统切换导致{amount}笔报销卡{days}未结，{person}带着几位坐轮椅的老人把轮椅推进办事大厅「住下等钱」。每人背后都是一笔{amount}上下的救命钱。处置方案{days}内要出。',
-      slots: { amount: { kind: 'money' }, person: { kind: 'person' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, person: { kind: 'person' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「先付后核」应急启动：系统卡单按垫付程序先行兑付，老人安置到接待室逐人登记时限承诺，系统问题追根并公开进度表' },
         { tier: 'good', mods: {}, text: '专班清单制推进，最先困难的先付' },
@@ -241,7 +241,7 @@
       flags: {},
       title: '村医「医保卡用不了」，{amount}个村的老人跑县里买药',
       body: '研判会材料：{amount}个村卫生室医保结算常年不通——设备老旧、村医不会操作、维护没人管，老人坐车{days}到县里开药。谁牵头改造、经费怎么出，研判意见{days}内要报。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '列「村室通医保」专项：设备统一配发+村医集中培训+运维外包打包，分批{days}内全通，进度向村民公示' },
         { tier: 'good', mods: {}, text: '先通老人集中反映的村，其余列计划' },

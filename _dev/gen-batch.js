@@ -81,14 +81,22 @@ function buildTpl(line, cell, frame, cluster, source, letter) {
   };
 }
 
-/* ---- 轮转抽取：格位均匀铺开，同 (格,变体,簇) 只出一张 ---- */
+/* ---- 轮转抽取：格位均匀铺开，同 (格,变体,簇) 只出一张 ----
+ * 框架可用 only:[簇key] / not:[簇key] 声明簇适配范围（如「服务大厅吵架」
+ * 不适配机关内部/科技/档案/统计簇），组队列时先过滤，避免语义错配组合。 */
+function clusterFits(frame, cluster) {
+  if (frame.only && !frame.only.includes(cluster)) return false;
+  if (frame.not && frame.not.includes(cluster)) return false;
+  return true;
+}
 function pick(framesByCell, lineClusters, need, source, line, used) {
   const cells = Object.keys(framesByCell);
   const queues = {};
   cells.forEach(cell => {
     const q = [];
     framesByCell[cell].forEach(frame => {
-      lineClusters.forEach(cluster => q.push({ cell, frame, cluster }));
+      lineClusters.filter(c => clusterFits(frame, c))
+        .forEach(cluster => q.push({ cell, frame, cluster }));
     });
     queues[cell] = q;
   });

@@ -94,8 +94,9 @@
       pass:  { net: -0.5 },              /* 按惯例应付，上面看得出来 */
       poor:  { net: -1.6 }               /* 糊弄出事，上面记你一笔 */
     },
-    own: {      /* 本线事务：本部门/本系统内部发起（科室协调、报账、台账、内部审批） */
-      great: { sub: -0.8, net: -0.3 },   /* 较真执法，下属先受不了 */
+    own: {      /* 本线事务：本部门/本系统内部发起（科室协调、报账、台账、内部审批）
+                 * great 不再固定扣僚属（2026-11-16 用户裁定：干实事不做系统性倒扣，
+                 * 得罪人的具体情节由模板选项 attr 声明） */
       pass:  { sub: 0.9 },               /* 按惯例办，护着下属 */
       poor:  { sub: -1.2 }               /* 糊弄出事，下属跟着背 */
     },
@@ -106,7 +107,6 @@
       poor:  { rep: -1.6 }
     },
     cross: {    /* 跨部门转交 */
-      great: { net: -0.5 },              /* 较真退件，协作方不高兴 */
       good:  { net: 0.9 },
       pass:  { net: 0.7 },               /* 和稀泥，谁都不得罪 */
       poor:  { net: -1.0 }
@@ -314,8 +314,12 @@
     if (!E.srcAttr.bureau || !(E.srcAttr.bureau.great.net > 0)) {
       e.push('srcAttr.bureau.great.net 应为正 —— 上级交办办漂亮了要涨人脉');
     }
-    if (!E.srcAttr.own || !(E.srcAttr.own.great.sub < 0)) {
-      e.push('srcAttr.own.great.sub 应为负 —— 本线较真先得罪下属');
+    /* 2026-11-16 用户裁定：僚属摩擦由「事件性质」决定，不由「较真档位」一刀切。
+     * own.great 不再固定扣僚属；得罪人的事（查处违纪、清退违规发放、问责经办等）
+     * 由模板在具体选项上声明 attr（见 template.js / instantiate.optDelta）。
+     * 保留的锚点：本线糊弄出事下属跟着背（own.poor.sub<0）。 */
+    if (!E.srcAttr.own || !(E.srcAttr.own.poor.sub < 0)) {
+      e.push('srcAttr.own.poor.sub 应为负 —— 本线糊弄出事，下属跟着背');
     }
     if (!E.srcAttr.key || !(E.srcAttr.key.poor.net < 0)) {
       e.push('srcAttr.key.poor.net 应为负 —— 上级交办敷衍要掉人脉');

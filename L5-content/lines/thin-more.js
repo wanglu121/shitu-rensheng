@@ -367,8 +367,8 @@
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '补充耕地指标要交易，指标从哪来还没说清',
-      body: '有个项目要占补平衡，需要{samr}亩补充耕地指标。手上有几家说能提供，来源有的是复垦，有的是「荒地开发」，价格差得远。',
-      slots: { samr: { kind: 'money', size: 1 } },
+      body: '有个项目要占补平衡，需要{samr}万亩补充耕地指标。手上有几家说能提供，来源有的是复垦，有的是「荒地开发」，价格差得远。',
+      slots: { samr: { kind: 'count', size: 1 } },
       opts: [
         { tier: 'great', mods: {}, text: '逐块现场核实地类与复垦验收材料，指标入库后再走交易，来源不清的一律不碰' },
         { tier: 'good', mods: {}, text: '要求提供方补齐验收文件，核过再报' },

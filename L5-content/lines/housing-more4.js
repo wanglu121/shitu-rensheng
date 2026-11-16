@@ -81,7 +81,7 @@
       flags: {},
       title: '老旧小区改造计划报批，几个小区「抢着要」几个「没人理」',
       body: '{days}内要报年度改造计划。{place}三个小区业主委员会成熟、出资意愿高；另两个基础设施最差的小区却是租户多、业主失联，意见征集不到三分之二。财政只够改造{amount}个，名单怎么排?',
-      slots: { place: { kind: 'place' }, days: { kind: 'days' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, days: { kind: 'days' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「基础项优先」排序：失联多的差小区先改水电气等基础项并简化表决，成熟小区做提升项，方案附民意征集率公示' },
         { tier: 'good', mods: {}, text: '成熟小区先上，差小区列入下年并提前启动业主组织培育' },
@@ -129,7 +129,7 @@
       flags: {},
       title: '物业费一夜涨四成，业主说「公示贴在车库没人看见」',
       body: '{place}小区物业费每平米涨{amount}，业主投诉调价公示只贴在地下车库角落七天，「连业主群都没发」。物业公司拿出「双过半」签字表——业主说是同一张表反复找不同的人签的。投诉已经集中{amount}件。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '认定调价程序存疑：责令按真实「双过半」重新表决，表决期间按原价执行，签字表造假线索移送' },
         { tier: 'good', mods: {}, text: '组织社区、业委会、物业三方重开表决，结果公示后再定' },
@@ -145,7 +145,7 @@
       flags: {},
       title: '交房面积缩水{amount}，开发商拿「正负三百分之内」当挡箭牌',
       body: '{place}项目交房，测绘报告显示{amount}户套内面积比合同小了一截，开发商说在误差范围内不退差价。业主自己找人复测，数字更大——两家测绘机构出了两份结果。业主团{days}内要一个说法。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '指定第三家权威机构仲裁测绘，按结果多退少不补严格执行，两家原测绘报告的偏差一并倒查' },
         { tier: 'good', mods: {}, text: '先按合同误差条款核算退差，复测争议走共同认可的第三方' },
@@ -161,7 +161,7 @@
       flags: {},
       title: '自建房排查出{amount}户C级危房，商户停业整顿等不了「走流程」',
       body: '自建房安全专项排查，{place}沿街{amount}户经营性自建房初判C级（局部危险）。商户问：停业一天亏一天，鉴定要走多少天？市场监管的营业执照吊不吊、消防的等级怎么变，三家口径不一，业主堵在办公室要求「给个准话」。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '拍板「先管控后鉴定」：初判C级的加固前不得经营，绿色通道三日内完成鉴定复核，改造验收合格即恢复，三家按分工联合公告' },
         { tier: 'good', mods: {}, text: 'C级停业、D级封房立即执行，鉴定费用财政先行垫付' },
@@ -193,7 +193,7 @@
       flags: {},
       title: '燃气管道被违建占压{amount}处，城管说拆、燃气公司说改线',
       body: '排查出{place}燃气中压管道被违建占压{amount}处，一旦泄漏后果不堪设想。燃气公司提出改线绕行，报价{amount}；城管说违建必须拆、但有两户是历史遗留住房，强拆有风险。整治方案要牵头定。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '「能拆则拆、该改则改」逐处定方案：可拆的限期拆除，历史遗留的改线并设监测点，燃气公司与城管联合验收销号' },
         { tier: 'good', mods: {}, text: '险情重的先改线，一般占压限期自拆，逾期强拆' },
@@ -211,10 +211,10 @@
       body: '市里部署家装建材质量整治，市场监管按流通领域抽、住建按工地进场材料抽——同一批板材可能被抽两次，结果发布口径还可能互相打架。{dept}要出方案，另一家的会签意见迟迟没回来，{days}内两家的计划都要报市里。',
       slots: { dept: { kind: 'dept' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '与市监联签「一份计划、分段抽检、统一发布」：工地球住建、门店归市监，结果互认共享，方案联合行文上报' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '与市监联签「一份计划、分段抽检、统一发布」：工地球住建、门店归市监，结果互认共享，方案联合行文上报' },
         { tier: 'good', mods: {}, text: '先各报各的，留一条「抽检结果互通」的协调条款' },
         { tier: 'pass', mods: {}, text: '按我们的职责报我们的计划，重叠的让他们找市里裁定' },
-        { tier: 'poor', mods: {}, text: '多抽一次也是干活，各干各的，数据谁也不用给谁' }
+        { tier: 'poor', mods: {}, attr: { net: -0.5 }, text: '多抽一次也是干活，各干各的，数据谁也不用给谁' }
       ]
     },
 

@@ -17,7 +17,7 @@
       flags: {},
       title: '党外代表人士安排台账，{amount}个名额「定向」了三个',
       body: '换届前夕的政治安排台账，名单里{amount}个名额有三个被单位「定向推荐」，其中一人的政治面貌是「群众」——按规程党外人士安排应有身份依据。台账{days}内报部务会。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按政策口径退回三份定向推荐并书面说明依据要求，台账按合规名单上报，不替人圆场' },
         { tier: 'good', mods: {}, text: '先电话沟通推荐单位补依据，台账暂缓一日报送' },
@@ -81,7 +81,7 @@
       flags: {},
       title: '宗教场所安全检查方案，消防「一家查一家躲」',
       body: '宗教活动场所消防检查方案要过会：{dept}辖区{amount}处场所，多为老建筑木质结构。以往检查是「提前打招呼」，整改都是「纸面完成」。这次方案怎么定，宗教界代表人士盯着呢。',
-      slots: { dept: { kind: 'dept' }, amount: { kind: 'money' } },
+      slots: { dept: { kind: 'dept' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '「四不两直」+帮助整改并行：不打招呼直插现场，问题清单当场反馈，财政划出整改补助引导资金，检查与帮扶两条线公布' },
         { tier: 'good', mods: {}, text: '抽查不打招呼，整改设缓冲期并给技术指导' },
@@ -145,7 +145,7 @@
       flags: {},
       title: '宗教教职人员社保参保卡在「无用人单位」，{person}跑了半年',
       body: '{person}是备案教职人员，年过五十想参保养老——人社说要有用人单位或灵活就业身份，场所不是法人、没有工资流水。同类情况全{dept}辖区有{amount}人。文件有政策，落地没接口。',
-      slots: { person: { kind: 'person' }, dept: { kind: 'dept' }, amount: { kind: 'money' } },
+      slots: { person: { kind: 'person' }, dept: { kind: 'dept' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '与人社专题会商，按「场所代缴+个人自付」打通参保路径，形成操作指引下发各场所，{person}的申请首办跟踪' },
         { tier: 'good', mods: {}, text: '个案先协调人社按灵活就业受理，面上的机制写报告请示' },
@@ -177,7 +177,7 @@
       flags: {},
       title: '民族乡发展资金上会，两个乡为一条路「吵到了饭桌」',
       body: '民族乡发展资金{amount}，两个民族乡各报各的：甲乡报产业路（带动{amount}户增收），乙乡报村道硬化（受益面广但不带产业）。乙乡说「凭什么产业路优先」，甲乡说「输血不如造血」。方案要定调上会。',
-      slots: { amount: { kind: 'money' } },
+      slots: { amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '资金切块双轨：产业路按绩效给大头，村道硬化给基本盘，两个项目都进年度计划分年实施，评审标准当场公布' },
         { tier: 'good', mods: {}, text: '今年保乙乡村道（民生优先），明年资金甲乡产业路优先' },
@@ -195,7 +195,7 @@
       body: '工商联商会牵线一返乡投资项目{amount}，企业提的条件涉及税收分成、用地价格——招商部门说按通用政策，商会说「承诺书都给企业家看过草稿了」。政策口径统一前，项目在观望。联席会要你先定调。',
       slots: { amount: { kind: 'money' } },
       opts: [
-        { tier: 'great', mods: {}, text: '联席会定「政策一口出」：优惠条件由招商部门按现行政策出具书面承诺，商会协助对接不代作承诺，项目落地按纪要执行' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '联席会定「政策一口出」：优惠条件由招商部门按现行政策出具书面承诺，商会协助对接不代作承诺，项目落地按纪要执行' },
         { tier: 'good', mods: {}, text: '个案审议：政策内条款快速兑现，超政策的报市里裁定' },
         { tier: 'pass', mods: {}, text: '让商会和企业直接跟招商部门谈，谈成什么样算什么样' },
         { tier: 'poor', mods: {}, text: '先把企业哄落地，政策承诺的事先答应下来再说' }

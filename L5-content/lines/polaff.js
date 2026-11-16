@@ -38,7 +38,7 @@
         { tier: 'great', mods: {}, text: '先把三家的书面意见收齐，按争议点列成清单，报分管确定协调会时间和议题' },
         { tier: 'good', mods: {}, text: '分别打电话问清卡在哪，整理成一份情况说明报上去' },
         { tier: 'pass', mods: {}, text: '把材料原样转给分管，附一句「请指示」' },
-        { tier: 'poor', mods: {}, text: '先压着，等三家自己商量好再说' }
+        { tier: 'poor', mods: {}, attr: { net: -0.5 }, text: '先压着，等三家自己商量好再说' }
       ]
     },
 

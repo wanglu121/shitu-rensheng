@@ -17,7 +17,7 @@
       flags: {},
       title: '主题宣传物料抽查，{amount}份展板的标语挂错了序',
       body: '主题宣传物料出厂抽查：{amount}份展板的主标语印成了上一轮主题的旧词，还有一份把{place}的排位印错了。物料后天布展，返工还是硬上，{days}内要定。',
-      slots: { amount: { kind: 'money' }, place: { kind: 'place' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '全部返工重印，错误逐件登记，布展前增加三审签样环节，责任印厂按合同追偿' },
         { tier: 'good', mods: {}, text: '错版展板返工，其余逐块复查后布展' },
@@ -33,7 +33,7 @@
       flags: {},
       title: '重大主题宣传方案，三个口的稿件各说各话',
       body: '重大主题宣传方案统筹：融媒体、部门条线、乡镇三条线的稿件各写各的，同一件事出现了{amount}个口径。方案要归拢一个总基调、一套素材库，{days}内定稿。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '定「一个基调、一套素材、分级供稿」机制，口径表随方案下发，敏感表述逐条审签' },
         { tier: 'good', mods: {}, text: '先统一数据口径表，各线按模板改稿' },

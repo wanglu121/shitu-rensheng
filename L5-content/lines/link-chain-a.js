@@ -28,7 +28,7 @@
       source: 'own', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '盘子还差{money}，先补哪一头',
-      body: '明年预算草案在你手上：刚性支出比可用财力多出{money}，缺口必须在报表上摆平。{dept}报来的收入里，土地出让按满排算，一分折减没有。离报送还有{days}天。是虚列收入，是压一般性支出，还是把缺口原样端上去，起稿的人是你。',
+      body: '明年预算草案在你手上：刚性支出比可用财力多出{money}，缺口必须在报表上摆平。{dept}报来的收入里，土地出让按满排算，一分折减没有。离报送还有{days}。是虚列收入，是压一般性支出，还是把缺口原样端上去，起稿的人是你。',
       slots: { money: { kind: 'money' }, dept: { kind: 'dept' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '把缺口原数写进报告，另附三年滚动平衡表，顺手把土地出让折减率、非税收入口径写成编制规程，明年照规程办' },
@@ -48,7 +48,7 @@
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '预算报告要上会，你先定调',
-      body: '预算草案财政已过，{days}天后报民大。常务会还没开，差口{money}要靠压{word}那几项支出抹平。管财的副职说时间来不及，建议先报上去、会后再调，几个部门都在催。会开不开、按什么口径报，主持会议的是你。',
+      body: '预算草案财政已过，{days}后报民大。常务会还没开，差口{money}要靠压{word}那几项支出抹平。管财的副职说时间来不及，建议先报上去、会后再调，几个部门都在催。会开不开、按什么口径报，主持会议的是你。',
       slots: { days: { kind: 'days' }, money: { kind: 'money' }, word: { kind: 'word' } },
       opts: [
         { tier: 'great', mods: {}, text: '常务会先议透，压下来的支出逐条列进报告，报民大的同时把调整理由附清单送各专委会，往后立下规矩：未经常务会研究的预算不得外报' },
@@ -71,7 +71,7 @@
       body: '民大常委会审议预算报告，会前政府方面托人递话：时间紧，争取一次过。你是主持人，按规矩末位表态。两位委员备了问题清单，问的是{word}那笔{money}的支出依据。清单发不发、举手还是票决，都在你手里。',
       slots: { word: { kind: 'word' }, money: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '问题清单当场转部门，限{days}天内书面答复，报告按一人一票票决，审议意见交政府研究并到期报告处理结果' },
+        { tier: 'great', mods: {}, text: '问题清单当场转部门，限{days}内书面答复，报告按一人一票票决，审议意见交政府研究并到期报告处理结果' },
         { tier: 'good', mods: {}, text: '组织分组审议，意见逐条记录汇总，交政府限期书面答复，程序一步不少' },
         { tier: 'pass', mods: {}, text: '照议程念完，清单收起来，举手通过，散会' },
         { tier: 'poor', mods: { overreach: true }, text: '开口先替政府定调「原则同意」，把末位表态变成首位定调，后面几位就不好说了' }
@@ -88,7 +88,7 @@
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '决算报表上那笔{money}，来路不明',
-      body: '预算执行审计报告初稿在你案头：{dept}有一笔{money}年底进账、年初退回，科目挂非税；另有{word}专项资金被挪去发了工资。经办请示：这两条写不写进报告，写多实。报送还有{days}天。',
+      body: '预算执行审计报告初稿在你案头：{dept}有一笔{money}年底进账、年初退回，科目挂非税；另有{word}专项资金被挪去发了工资。经办请示：这两条写不写进报告，写多实。报送还有{days}。',
       slots: { dept: { kind: 'dept' }, money: { kind: 'money' }, word: { kind: 'word' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '两条写实、凭证附卷，出审计决定限期整改，再把年底空转和专项资金流向列为每年必审的固定事项' },
@@ -110,7 +110,7 @@
       source: 'bureau', urgency: 0, priority: 0, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: true },
       title: '命案第九天，专案组要一个说法',
-      body: '{place}命案第九天，省厅挂了牌；同期那起涉黑线索，牵出{dept}在{word}上的一笔账款纠纷。有人建议把欠钱的老板先拘进来，说人进去话就好说。专案组{days}天不破就要被约谈。指挥棒在你手上，刑事手段插手经济纠纷是红线。',
+      body: '{place}命案第九天，省厅挂了牌；同期那起涉黑线索，牵出{dept}在{word}上的一笔账款纠纷。有人建议把欠钱的老板先拘进来，说人进去话就好说。专案组{days}不破就要被约谈。指挥棒在你手上，刑事手段插手经济纠纷是红线。',
       slots: { place: { kind: 'place' }, dept: { kind: 'dept' }, word: { kind: 'word' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '技术手段与走访两线并进，把经济纠纷从刑事案子里剥出去、书面告知对方走民事，讯问全程录音录像，每三天向家属通报一次进展' },
@@ -130,7 +130,7 @@
       source: 'own', urgency: 1, priority: 0, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '卷里那份口供，时间对不上',
-      body: '{person}涉{word}一案移送审查起诉。卷里三份口供的讯问起止时间与同步录音录像对不上，律师已申请排除非法证据。{days}天后是捕诉期限。退回补查要重排工期，带病诉出去可能翻。上检委会的案由由你写。',
+      body: '{person}涉{word}一案移送审查起诉。卷里三份口供的讯问起止时间与同步录音录像对不上，律师已申请排除非法证据。{days}后是捕诉期限。退回补查要重排工期，带病诉出去可能翻。上检委会的案由由你写。',
       slots: { person: { kind: 'person' }, word: { kind: 'word' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '那份口供依法排除，其余证据重新组链，讯问违法线索移送调查，另发一份取证规范检察建议给公安，类案一并纠' },
@@ -150,8 +150,8 @@
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '审委会上两边都在等你的话',
-      body: '审委会讨论{word}案。原告是{place}排前列的纳税企业，被告那边托人递话，说判重了来年的招商不好谈。合议庭报告写了{days}页，倾向依法判。你是主持人，也只有一票。今天定不定调，一句话的事。',
-      slots: { word: { kind: 'word' }, place: { kind: 'place' }, days: { kind: 'days' } },
+      body: '审委会讨论{word}案。原告是{place}排前列的纳税企业，被告那边托人递话，说判重了来年的招商不好谈。合议庭报告写了{cnt}页，倾向依法判。你是主持人，也只有一票。今天定不定调，一句话的事。',
+      slots: { cnt: { kind: 'count' }, word: { kind: 'word' }, place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按合议庭报告逐项过证据、审委会票决，争议焦点写成判理解释对外公开，一律不接一方当事人的单独汇报' },
         { tier: 'good', mods: {}, text: '按程序讨论票决，主持人的票与其他委员同权，各种意见全部写入记录' },
@@ -170,7 +170,7 @@
       source: 'people', urgency: 2, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '赢了官司拿不到钱，人堵在院里',
-      body: '{person}拿着{money}的胜诉判决，执行到位还是零。被执行人名下三处房产、一辆车，{days}天前刚把{word}款转到亲属账上。腾房要出人，超标的额冻结要挨投诉，不冻就是执行不力。',
+      body: '{person}拿着{money}的胜诉判决，执行到位还是零。被执行人名下三处房产、一辆车，{days}前刚把{word}款转到亲属账上。腾房要出人，超标的额冻结要挨投诉，不冻就是执行不力。',
       slots: { person: { kind: 'person' }, money: { kind: 'money' }, days: { kind: 'days' }, word: { kind: 'word' } },
       opts: [
         { tier: 'great', mods: {}, text: '该封的封、该腾的腾，转移财产的线索移送拒执追诉，执行进程向申请人逐次书面公开，同类案件排一批集中攻坚' },
@@ -232,10 +232,10 @@
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '办结率 98%，回访电话没人接',
-      body: '本月热线办结率 98%，会上要你介绍经验。抽了{days}件回访：{word}那件{person}说「没人联系过我」，另有两件只接到一个电话问「满意吗」。经验材料和抽查结果，中间只隔一层纸。追不追，你签字。',
-      slots: { days: { kind: 'days' }, word: { kind: 'word' }, person: { kind: 'person' } },
+      body: '本月热线办结率 98%，会上要你介绍经验。抽了{cnt}件回访：{word}那件{person}说「没人联系过我」，另有两件只接到一个电话问「满意吗」。经验材料和抽查结果，中间只隔一层纸。追不追，你签字。',
+      slots: { cnt: { kind: 'count' }, days: { kind: 'days' }, word: { kind: 'word' }, person: { kind: 'person' } },
       opts: [
-        { tier: 'great', mods: {}, text: '抽中的{days}件全部退回重办，报表加一栏「群众确认」，办没办由本人答复说了算，确认率纳入承办单位年度考核' },
+        { tier: 'great', mods: {}, text: '抽中的{cnt}件全部退回重办，报表加一栏「群众确认」，办没办由本人答复说了算，确认率纳入承办单位年度考核' },
         { tier: 'good', mods: {}, text: '回访发现问题逐件退回承办单位限期重办，重办结果再核一次' },
         { tier: 'pass', mods: {}, text: '把回访情况记录在案，会上不展开，经验材料照讲' },
         { tier: 'poor', mods: {}, text: '回访前先给承办单位打招呼，让他们提前跟本人通个气，抽查变成双簧' }
@@ -252,8 +252,8 @@
       source: 'own', urgency: 0, priority: 2, decay: 2,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '联席会要定调，两套说法在桌上',
-      body: '信访联席会汇报：{word}类事项今年{days}件，同比多了四成。{dept}建议重点时期把人看住，别往上走；另一家拿出诉调对接加公开听证的方案，说慢一些但兜得住。会议主持人是你，调子得你定。',
-      slots: { word: { kind: 'word' }, days: { kind: 'days' }, dept: { kind: 'dept' } },
+      body: '信访联席会汇报：{word}类事项今年{cnt}件，同比多了四成。{dept}建议重点时期把人看住，别往上走；另一家拿出诉调对接加公开听证的方案，说慢一些但兜得住。会议主持人是你，调子得你定。',
+      slots: { cnt: { kind: 'count' }, word: { kind: 'word' }, days: { kind: 'days' }, dept: { kind: 'dept' } },
       opts: [
         { tier: 'great', mods: {}, text: '领导包案、诉调对接、公开听证三件事一起定，办不了的写明政策依据书面答复，会上明确一条：不得以稳控名义限制人身自由' },
         { tier: 'good', mods: {}, text: '按领域分头包案，引入第三方调解和法律援助，逐件限期答复' },
@@ -334,7 +334,7 @@
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '三家都在管，这官司立不立',
-      body: '{word}问题：民大转了审议意见，审计出了报告，监察发了建议，{dept}回函「已完善制度」。现场还是{days}天前的样子。今天检委会决定要不要提公益诉讼，有委员说别人都在管，我们再诉是不是重复。',
+      body: '{word}问题：民大转了审议意见，审计出了报告，监察发了建议，{dept}回函「已完善制度」。现场还是{days}前的样子。今天检委会决定要不要提公益诉讼，有委员说别人都在管，我们再诉是不是重复。',
       slots: { word: { kind: 'word' }, dept: { kind: 'dept' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '诉前检察建议再走一遍，期满仍不整改即起诉，诉请把修复目标和期限写成可执行条款，判后跟踪到位并向社会公开' },

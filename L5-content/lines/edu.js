@@ -378,7 +378,7 @@
         { tier: 'great', mods: {}, text: '按调查结论定责，该谁的写清楚，同时把全市学校的值班巡查制度拉一遍查' },
         { tier: 'good', mods: {}, text: '按调查结论给校长相应处理，整改要求一并下达' },
         { tier: 'pass', mods: {}, text: '让调查组出正式报告，会上按报告定' },
-        { tier: 'poor', mods: {}, text: '先把校长免了把事情压下去，制度的事以后再说' }
+        { tier: 'poor', mods: {}, attr: { sub: -1 }, text: '先把校长免了把事情压下去，制度的事以后再说' }
       ]
     },
 
@@ -563,9 +563,9 @@
           slots: { days: { kind: 'days' } },
           opts: [
             { tier: 'great', mods: {}, text: '按科室把推荐名单和教龄、带课量逐项登记造册，缺材料的退回补齐，列好清册报上去' },
-            { tier: 'good', mods: {}, text: '按科室轮流的原则分，把理由写进名单说明' },
+            { tier: 'good', mods: {}, attr: { sub: 0.5 }, text: '按科室轮流的原则分，把理由写进名单说明' },
             { tier: 'pass', mods: {}, text: '让各科室各报一个，凑齐报上去' },
-            { tier: 'poor', mods: {}, text: '先给平时关系近的几个，剩下的明年再说' }
+            { tier: 'poor', mods: {}, attr: { sub: -1 }, text: '先给平时关系近的几个，剩下的明年再说' }
           ]
         },
         'D': { affair: 'executive', phase: 5, size: 0.5,
@@ -574,9 +574,9 @@
           slots: { days: { kind: 'days' } },
           opts: [
             { tier: 'great', mods: {}, text: '先把分配原则定下来（一线优先或课题优先），各科室名额按原则测算，争议项列成两案上会' },
-            { tier: 'good', mods: {}, text: '按科室轮流的原则分，把理由写进名单说明' },
+            { tier: 'good', mods: {}, attr: { sub: 0.5 }, text: '按科室轮流的原则分，把理由写进名单说明' },
             { tier: 'pass', mods: {}, text: '让各科室各报一个，凑齐报上去' },
-            { tier: 'poor', mods: {}, text: '先给平时关系近的几个，剩下的明年再说' }
+            { tier: 'poor', mods: {}, attr: { sub: -1 }, text: '先给平时关系近的几个，剩下的明年再说' }
           ]
         },
         'E': { affair: 'executive', phase: 5, size: 0.5,
@@ -585,9 +585,9 @@
           slots: { days: { kind: 'days' } },
           opts: [
             { tier: 'great', mods: {}, text: '把各口子诉求拢成一张对照表，按既定的培训导向排出优先序，名额与理由一并提出' },
-            { tier: 'good', mods: {}, text: '按科室轮流的原则分，把理由写进名单说明' },
+            { tier: 'good', mods: {}, attr: { sub: 0.5 }, text: '按科室轮流的原则分，把理由写进名单说明' },
             { tier: 'pass', mods: {}, text: '让各科室各报一个，凑齐报上去' },
-            { tier: 'poor', mods: {}, text: '先给平时关系近的几个，剩下的明年再说' }
+            { tier: 'poor', mods: {}, attr: { sub: -1 }, text: '先给平时关系近的几个，剩下的明年再说' }
           ]
         },
         'M': { affair: 'executive', phase: 6, size: 0.5,
@@ -596,9 +596,9 @@
           slots: { days: { kind: 'days' } },
           opts: [
             { tier: 'great', mods: {}, text: '把各科室推荐的候选人拉一张表，看教龄、带课量和往年参训，会上一次定清' },
-            { tier: 'good', mods: {}, text: '按科室轮流的原则分，把理由写进名单说明' },
+            { tier: 'good', mods: {}, attr: { sub: 0.5 }, text: '按科室轮流的原则分，把理由写进名单说明' },
             { tier: 'pass', mods: {}, text: '让各科室各报一个，凑齐报上去' },
-            { tier: 'poor', mods: {}, text: '先给平时关系近的几个，剩下的明年再说' }
+            { tier: 'poor', mods: {}, attr: { sub: -1 }, text: '先给平时关系近的几个，剩下的明年再说' }
           ]
         },
         'P': { affair: 'executive', phase: 3, size: 0.5,
@@ -607,9 +607,9 @@
           slots: { days: { kind: 'days' } },
           opts: [
             { tier: 'great', mods: {}, text: '把培训导向与公平原则作为议题提出，要求按程序公开遴选，不插手具体名额分配' },
-            { tier: 'good', mods: {}, text: '按科室轮流的原则分，把理由写进名单说明' },
+            { tier: 'good', mods: {}, attr: { sub: 0.5 }, text: '按科室轮流的原则分，把理由写进名单说明' },
             { tier: 'pass', mods: {}, text: '让各科室各报一个，凑齐报上去' },
-            { tier: 'poor', mods: {}, text: '先给平时关系近的几个，剩下的明年再说' }
+            { tier: 'poor', mods: {}, attr: { sub: -1 }, text: '先给平时关系近的几个，剩下的明年再说' }
           ]
         }
       }

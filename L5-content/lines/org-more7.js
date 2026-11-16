@@ -17,7 +17,7 @@
       flags: {},
       title: '干部档案数字化台账，{amount}卷档案「缺页待补」拖了一年',
       body: '档案数字化进度台账：{amount}卷档案标注「缺页待补」，最久的拖了一年——借出去的考核表没还，离职干部的处分决定缺联。数字化验收{days}后开始。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '逐卷列缺口清单发函追索，实在无法补的按档案管理规定出具情况说明，绝不做「手工补一张」' },
         { tier: 'good', mods: {}, text: '缺口发函限期追补，验收前能补多少补多少' },
@@ -65,7 +65,7 @@
       flags: {},
       title: '换届人事方案把关，{amount}个岗位的程序要件「回头补」',
       body: '换届人事方案审核：{amount}个岗位的民主推荐、谈话记录不齐，个别岗位想「先报到后补程序」。程序瑕疵现在指出还有时间，过会再改就难了。把关意见{days}内要出。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '要件不齐的一律退回补齐程序再上会，「先上车后补票」的明确否决并说明纪律要求，把关意见留档' },
         { tier: 'good', mods: {}, text: '补齐要件后再排上会，时限写死' },
@@ -113,7 +113,7 @@
       flags: {},
       title: '选人用人专项检查{days}后进驻，自查已翻出{amount}处问题',
       body: '上级选人用人专项检查{days}后进驻，自查翻出{amount}处程序瑕疵：个别批次讨论记录过简、一份公示期不足。主动报还是等检查组翻出来，口径要你定。',
-      slots: { days: { kind: 'days' }, amount: { kind: 'money' } },
+      slots: { days: { kind: 'days' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '自查问题清单主动报送并附整改台账，瑕疵成因逐条说明到环节，绝不藏——藏住一件，查实一件，性质就变了' },
         { tier: 'good', mods: {}, text: '边查边改，瑕疵件先程序补正' },
@@ -129,7 +129,7 @@
       flags: {},
       title: '上级核定职级职数，{amount}个超配岗位要「只出不进」',
       body: '上级核定职级职数：本地超配{amount}个，要求「只出不进、自然消化」，消化期{days}。可一线单位等着职级激励稳队伍，压着不给又伤积极性。消化方案要你定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「退休空转一个补一个」刚性消化并排表公示，一线倾斜政策向上级专项争取，不搞暗度陈仓' },
         { tier: 'good', mods: {}, text: '消化排表执行，急难一线个案报批' },
@@ -193,7 +193,7 @@
       flags: { frontline: true },
       title: '离任村干部{amount}人联名：「干了三十年，补贴差一截」',
       body: '{amount}名离任村干部联名反映生活补贴与邻县差一截，还提到「任职年限认定不认工龄」。诉求真实但政策在上级。接谈方案与上报口径{days}内要出。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '接谈+上报双线：逐人核对任职年限台账当面反馈，合理诉求形成专项报告向上级反映并书面告知代表进度' },
         { tier: 'good', mods: {}, text: '先核台账再答复，诉求汇总上报' },

@@ -17,7 +17,7 @@
       flags: {},
       title: '年度项目计划台账，{amount}个项目只够人手一半',
       body: '年度审计项目计划台账：安排{amount}个项目，人手只够一半——全员全年排班连轴转也要压缩三分之一。砍哪个、留哪个，台账意见{days}内要报。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按资金量与风险度排序砍留：大额资金与民生项目优先，删除项写明理由报政府备案，不搞平均主义' },
         { tier: 'good', mods: {}, text: '资金量大的先保，小项目合并打包审' },
@@ -49,7 +49,7 @@
       flags: {},
       title: '离任经济责任审计进点，对方说「人都要走了查什么」',
       body: '{person}调任在即，经济责任审计进点会上对方一脸不悦：「调令都下了，审计能不能简化？」进点要查{amount}笔往来账，简化就是放水。审计范围与方式要你定。',
-      slots: { person: { kind: 'person' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { person: { kind: 'person' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按审计方案全口径执行：往来账逐笔核查，重大事项延伸审计，明确告知「离任不免审计」，时限倒排不打折' },
         { tier: 'good', mods: {}, text: '重点科目必查，非重点抽样，{days}内结' },
@@ -97,7 +97,7 @@
       flags: {},
       title: '上级统一组织民生资金审计，{days}内报实施方案',
       body: '上级统一组织民生资金审计，覆盖{amount}类资金，{days}内报实施方案。人手要抽调一半参加上级集中办公，本地项目全停。方案怎么排，要你定。',
-      slots: { days: { kind: 'days' }, amount: { kind: 'money' } },
+      slots: { days: { kind: 'days' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '抽人保上级项目，本地项目排序公示「延期告知」，方案附数据先行的远程分析安排，两头不空转' },
         { tier: 'good', mods: {}, text: '骨干外调，本地只留信息化比对' },

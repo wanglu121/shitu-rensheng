@@ -65,7 +65,7 @@
       body: '两县交界的涉黑案，公安报捕、检察院认为证据有瑕疵、法院还没影，舆情却先起来了。政法委员会前让你召集三机关碰头。会上有人提议"统一认识、限期起诉"，可办案是三家各自的法定职责。',
       slots: { days: { kind: 'days' }, place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '只建台账定督办节点：引导侦查补证{days}个工作日回报一次，办与不办各家自己定' },
+        { tier: 'great', mods: {}, text: '只建台账定督办节点：引导侦查补证，每{days}回报一次进度，办与不办各家自己定' },
         { tier: 'good', mods: {}, text: '协调解决异地取证、押解这些程序障碍，实体问题不碰' },
         { tier: 'pass', mods: {}, text: '会开了、纪要发了，各家回去接着磨' },
         { tier: 'poor', mods: { overreach: true }, text: '以协调会纪要形式定死"限期起诉"，替检察院拍板' }
@@ -84,7 +84,7 @@
       source: 'cross', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '园区方案是先报民大还是先开工',
-      body: '{place}化工园区扩建方案常务会已过，涉及移民安置和{money}的投入，属重大事项。企业催着{days}个工作日内开工，民大的例会却在半个月后。有同志说：先干起来，报告补个程序就行。',
+      body: '{place}化工园区扩建方案常务会已过，涉及移民安置和{money}的投入，属重大事项。企业催着{days}内开工，民大的例会却在半个月后。有同志说：先干起来，报告补个程序就行。',
       slots: { place: { kind: 'place' }, money: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '提请民大常委会专题审议，决议后开工，安置方案同步公开' },

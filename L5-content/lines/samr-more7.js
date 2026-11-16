@@ -17,7 +17,7 @@
       flags: {},
       title: '电梯定检台账，{amount}台「带病运行」过了个检',
       body: '电梯定检台账复核：{amount}台电梯检验报告「合格」，可维保记录里同一批维保签字出自同一支笔。{place}小区物业还欠着维保费。台账{days}内要出复核意见。',
-      slots: { amount: { kind: 'money' }, place: { kind: 'place' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按台账启动监督抽查复检，代签维保单位立案查处，欠费小区电梯列入重点监管并函告住建联动' },
         { tier: 'good', mods: {}, text: '疑点电梯逐台复检，维保单位约谈' },
@@ -33,7 +33,7 @@
       flags: {},
       title: '抽检经费台账，{amount}批次压着「机构不肯降价」',
       body: '年度食品抽检{amount}批次的招标卡住：唯一有资质的检测机构报价超预算三成，撂话「爱检不检」。经费台账{days}内要定采购方案，拖下去全年任务泡汤。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '拆分标包引入竞争并向上级申请资质机构名录支持，高风险品类保量足额，一般品类调整频次并公示调整理由' },
         { tier: 'good', mods: {}, text: '按预算砍一般品类保重点品类，先签再谈价' },
@@ -161,7 +161,7 @@
       flags: { frontline: true },
       title: '健身房卷款跑路，{amount}人手里的卡成了废纸',
       body: '{place}健身房一夜清空，{amount}名会员的预付卡作废，单笔最高{amount}。场地租金也欠着，老板失联。登记、追偿、移送的顺序，{days}内要定。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '当日立案核查资金流水，涉嫌合同诈骗的移送公安，会员损失登记造册，同步推动辖区预付费资金存管规则出台' },
         { tier: 'good', mods: {}, text: '登记造册+约谈关联方，追偿线索移交' },

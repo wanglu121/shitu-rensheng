@@ -51,7 +51,7 @@
       body: '{place}治超站的动态称重设备误差超检定规程两倍，抓拍数据法院不采信，处罚案件连输三场。换设备要{amount}，单位经费紧，经办提议「先挪下季度的养护款应急」。台账要你签意见。',
       slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
       opts: [
-        { tier: 'great', mods: {}, text: '不同意挪款：专款专用打报告申请专项，设备未换前处罚数据一律不采信、以人工称重为准并书面告知当事人' },
+        { tier: 'great', mods: {}, attr: { sub: 1 }, text: '不同意挪款：专款专用打报告申请专项，设备未换前处罚数据一律不采信、以人工称重为准并书面告知当事人' },
         { tier: 'good', mods: {}, text: '同意应急挪用但打借据入账，设备采购限期走程序' },
         { tier: 'pass', mods: {}, text: '设备还能凑合用，处罚案子少立几个就是了' },
         { tier: 'poor', mods: {}, text: '数据调一调在误差内就行，钱的事以后再说' }
@@ -65,7 +65,7 @@
       flags: {},
       title: '公交燃油补贴核查，{amount}辆「报停」车还在跑',
       body: '补贴发放清册比对动态监控：{place}公交{amount}辆申报「报停」的车辆，GPS 显示月行驶里程上千公里。按规程报停车辆不得领取补贴。清册{days}内要报财政。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按 GPS 里程剔除报停车辆的补贴并追回多领部分，企业说明/report 存档，清册如实报财政' },
         { tier: 'good', mods: {}, text: '本季先不发报停车辆补贴，要求企业书面说明后复核' },
@@ -113,7 +113,7 @@
       flags: {},
       title: '重载车压垮限高杆砸了桥，追责名单里有「都批过的」',
       body: '{place}限载{amount}吨的老桥被超限车队压垮护栏，检测受损升级。倒查发现：车队通行证是「分段批的」，交通批了线路、交警批了时段、公路段批了占道——每一环都合规，合起来就是超载。责任怎么切，意见要你出。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「审批链条整体失守」认定：谁牵头谁主责，出具许可的各环节书面说明，制度漏洞写成整改建议一并上报' },
         { tier: 'good', mods: {}, text: '追到直接经办和签字人，制度问题另案整改' },
@@ -145,7 +145,7 @@
       flags: {},
       title: '火车站出租车「挑客议价」被拍上热搜，处理决定要个准话',
       body: '{place}火车站出租车挑客、不打表、议价被旅客拍视频发到网上，转发过万。查监控确有此类行为，涉事{amount}台车。公司求情「个别司机行为，罚款从轻别停运」；旅客在评论区天天@交通运输局。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '涉事车辆顶格处理并停运学习，站前设投诉即办点，一个月后公布整治成效回应舆情' },
         { tier: 'good', mods: {}, text: '涉事司机停运学习、公司约谈，站前巡查加密一个月' },
@@ -161,7 +161,7 @@
       flags: {},
       title: '农村班线亏损停运，{place}的老人要去县城看病走不了',
       body: '客运公司申请{place}通村班线停运：客流少、油费涨，「跑一趟亏一趟」。村里老人看病、孩子上学全靠这条线，{amount}户联名要求恢复。财政补贴、票价调整、车辆小型化——三条路都要跨部门，会议等你拿倾向。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '定「小型化+定补」方案：换 9 座车型降成本，财政按里程核定年定额补贴写进会议纪要，恢复发班时限立军令状' },
         { tier: 'good', mods: {}, text: '先恢复隔日班保基本出行，补贴方案分步谈' },
@@ -193,11 +193,11 @@
       flags: {},
       title: '港口危险品堆场超期存储{amount}吨，海事、应急、交通三家「都能管」',
       body: '{place}港口危险品堆场积压{amount}吨，超期存储无人认领。海事按水上运输管、应急按危化品管、交通按港口经营管——三家都下了整改书，堆场「谁先来听谁的」，实际上谁也没盯住处置。牵头处置的活到了你手上。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按「存量清零」拍板：一家牵头、两家配合，先安全评估定性，能返厂的返厂、该销毁的按规程销毁，费用走无主货物处置程序，时限写进联合纪要' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '按「存量清零」拍板：一家牵头、两家配合，先安全评估定性，能返厂的返厂、该销毁的按规程销毁，费用走无主货物处置程序，时限写进联合纪要' },
         { tier: 'good', mods: {}, text: '先移出港区隔离存放消隐患，权属与费用另行确权' },
-        { tier: 'pass', mods: {}, text: '三家再开一次协调会，能推多远推多远' },
+        { tier: 'pass', mods: {}, attr: { net: -2 }, text: '三家再开一次协调会，能推多远推多远' },
         { tier: 'poor', mods: {}, text: '堆了这么久都没事，挂个牌警示，等货主自己来' }
       ]
     },
@@ -209,7 +209,7 @@
       flags: {},
       title: '一条路两家都不管，{place}省道改线段成「三不管」',
       body: '{place}省道改线后老路段按规划移交市政管养，市政说「没接养护经费不接收」，交通说「规划上已经不是省道了」。路面坑洼半年没人修，沿线{amount}户村民投诉到市里。移交口径要你定。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '定「先接养后清账」：市政先接养保畅通，移交经费缺口由两家联合测算报市里一次性核定，权属手续同步办' },
         { tier: 'good', mods: {}, text: '交通暂维持养护一年，期间推动经费划转完成移交' },

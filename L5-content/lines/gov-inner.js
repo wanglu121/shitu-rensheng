@@ -162,7 +162,7 @@
       slots: { subject: { kind: 'word' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '逐个问清难处，节假日按人次摊开，自己顶最紧的班，排完当面念一遍' },
-        { tier: 'good', mods: {}, text: '先把难处摊开，按人次轮流顶，自己多排一班' },
+        { tier: 'good', mods: {}, attr: { sub: 1 }, text: '先把难处摊开，按人次轮流顶，自己多排一班' },
         { tier: 'pass', mods: {}, text: '按上个月的顺序往下轮，谁有意见让找主任' },
         { tier: 'poor', mods: {}, text: '把节假日全排给新来的，反正他们不好说什么' }
       ]

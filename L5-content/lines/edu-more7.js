@@ -137,7 +137,7 @@
       body: '{place}实验小学门口早晚高峰堵成停车场，家长横穿马路险象环生。公安交通部门函复：路是你们的上学放学造成，建议学校错峰；学校回函：错峰了家长更骂。两份函都在你桌上，联席会要你先拿方案。',
       slots: { place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '拿「分流+共治」整体方案：错峰与临时停车区同步落地，公安设护学岗，家长志愿队排班，联席会定了就发文' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '拿「分流+共治」整体方案：错峰与临时停车区同步落地，公安设护学岗，家长志愿队排班，联席会定了就发文' },
         { tier: 'good', mods: {}, text: '先推错峰与护学岗两项硬措施，家长工作分头去做' },
         { tier: 'pass', mods: {}, text: '把两份函转发两家，让他们再商量个意见上来' },
         { tier: 'poor', mods: {}, text: '路权是公安的事，学校只管上课，函退回去' }
@@ -151,7 +151,7 @@
       flags: { frontline: true },
       title: '转学插班窗口排长队，材料齐了学校说没学位',
       body: '秋季转学窗口开了，{person}带着齐全材料来办，窗口收了件，学校却回「学位已满」。家长在窗口急了：手续我们都符合，你们收了件又不办。类似件还压着{amount}件。',
-      slots: { person: { kind: 'person' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { person: { kind: 'person' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '当面向家长解释学位核定规则，符合条件的按序调剂到有空额学校并书面告知，压件{days}内逐件清理回复' },
         { tier: 'good', mods: {}, text: '联系周边学校调剂学位，一周内给家长答复' },

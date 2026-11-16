@@ -33,7 +33,7 @@
       flags: {},
       title: '专卖许可延续窗口积压{amount}件，证到期店就得关门',
       body: '延续办理积压{amount}件，最早的一件距许可证到期只剩{days}——证一过期店就断货。积压原因是新系统换库后历史证照调不出来。窗口要个说法。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '开辟到期件绿色通道按「先受理后补库」办理，系统问题上报并公开办理进度，到期前未办结的书面说明责任在机关' },
         { tier: 'good', mods: {}, text: '到期件优先人工调档先办，其余按序消化' },
@@ -49,7 +49,7 @@
       flags: {},
       title: '城中村捣毁假烟窝点{amount}件，货主咬定「不知情」',
       body: '查获假烟{amount}件，案值不小。租客咬定替人代存不知情，可屋里搜出分装工具和记账本，账上记着三家零售店的代号。刑事移送还是行政处罚，定性意见{days}内要报。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按案值与工具达到刑事标准的口径移送公安，账本代号循线核三家零售户，全链条打掉' },
         { tier: 'good', mods: {}, text: '主案移送，三家零售户先按程序核查再定' },
@@ -65,7 +65,7 @@
       flags: {},
       title: '省局市场秩序专项{days}后交叉互查，我们的人手还差一半',
       body: '省局部署卷烟市场秩序专项交叉互查，{days}后外市检查组进驻。辖区零售户{amount}家，稽查人手只够覆盖一半。迎检方案要你定：报实情要人，还是硬着头皮排班。',
-      slots: { days: { kind: 'days' }, amount: { kind: 'money' } },
+      slots: { days: { kind: 'days' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '如实上报人手缺口并申请增援，自查按风险分级覆盖：高档场所全查、普通户抽样，不搞纸面覆盖' },
         { tier: 'good', mods: {}, text: '申请增援同时按风险分级先行自查，重点户先行' },

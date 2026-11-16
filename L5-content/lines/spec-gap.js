@@ -83,8 +83,8 @@
       source: 'own', urgency: 2, priority: 0, decay: 2,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '十几个人在卫生院输液，说是吃了同一家的卤味',
-      body: '{place}卫生院一下来了十几个人，上吐下泻，医生初步判断是食物中毒，都吃过同一家熟食店的卤味。店还开着门，门口已经有人围着要说法，网上也开始传。主任说这已经算一起群体性食品药品安全事件，{days}小时内要报初查情况。',
-      slots: { place: { kind: 'place', local: true }, days: { kind: 'days' } },
+      body: '{place}卫生院一下来了十几个人，上吐下泻，医生初步判断是食物中毒，都吃过同一家熟食店的卤味。店还开着门，门口已经有人围着要说法，网上也开始传。主任说这已经算一起群体性食品药品安全事件，{cnt}小时内要报初查情况。',
+      slots: { cnt: { kind: 'count' }, place: { kind: 'place', local: true }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '立即封存同批次、抽样送检、追来源查流向，同步报食安办启动应急响应，对外统一发布进展' },
         { tier: 'good', mods: {}, text: '先责令停业、抽样送检，把已售出去的同批次尽量追回' },
@@ -115,8 +115,8 @@
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '考试开考了，一个考场少了一份试卷袋',
-      body: '{place}事业单位招录考试开考，一个考场发现试卷袋少了一份，考生已经进场坐下。外面家长在等，有人举着手机在拍。{days}小时内要处置完并给个说明。',
-      slots: { place: { kind: 'place', local: true }, days: { kind: 'days' } },
+      body: '{place}事业单位招录考试开考，一个考场发现试卷袋少了一份，考生已经进场坐下。外面家长在等，有人举着手机在拍。{cnt}小时内要处置完并给个说明。',
+      slots: { cnt: { kind: 'count' }, place: { kind: 'place', local: true }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '启用备用卷、封场延时、全程记录并报上级考试机构，该考场单独补时' },
         { tier: 'good', mods: {}, text: '调备用卷先考，考后统一对外说明情况' },

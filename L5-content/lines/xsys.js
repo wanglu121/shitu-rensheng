@@ -26,9 +26,9 @@
       id: 'xsys.C1.a', affair: 'supervisory', phase: 1, roles: ['C', 'D'], size: 1, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '委员会办公室转来{days}件督办单，件件要政府口答复',
-      body: '委员会督查室把{days}件督办单打包转到政府办公室，要求逐件书面答复、附佐证材料。有几件的口径当年就没对齐，现在翻出来重说，谁来牵头都没写明。',
-      slots: { days: { kind: 'days' } },
+      title: '委员会办公室转来{cnt}件督办单，件件要政府口答复',
+      body: '委员会督查室把{cnt}件督办单打包转到政府办公室，要求逐件书面答复、附佐证材料。有几件的口径当年就没对齐，现在翻出来重说，谁来牵头都没写明。',
+      slots: { cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '逐件核当年口径，能答复的答复，对不齐的列出分歧与依据，约委员会督查室当面碰一次' },
         { tier: 'good', mods: {}, text: '按各部门现职责分工拆单，限期各自拟稿，办公室统稿后集中答复' },
@@ -41,8 +41,8 @@
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会要抽调政府口的骨干进专班，点名要你们的人',
-      body: '专项工作专班组建，委员会组织部点名要你们{days}名业务骨干，一去至少半年。人走了手里的摊子没人接；不去，专班牵头单位的面子挂不住。',
-      slots: { days: { kind: 'days' } },
+      body: '专项工作专班组建，委员会组织部点名要你们{cnt}名业务骨干，一去至少半年。人走了手里的摊子没人接；不去，专班牵头单位的面子挂不住。',
+      slots: { cnt: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '和组织部当面商定人选与时间表，抽调与工作交接同步安排，留好AB角' },
         { tier: 'good', mods: {}, text: '按名单放人，要求专班明确回岗时间，内部先把交接排出来' },
@@ -55,7 +55,7 @@
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会全会要听政府口专项汇报，材料还没对齐',
-      body: '委员会全会{days}天后听取专项工作汇报，汇报稿要政府与委员会两家口径一致。初稿里几处数字两家各有一套，谁的说法为准没人拍板。',
+      body: '委员会全会{days}后听取专项工作汇报，汇报稿要政府与委员会两家口径一致。初稿里几处数字两家各有一套，谁的说法为准没人拍板。',
       slots: { days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '约两家业务口逐数核对，分歧处注明统计口径，稿子两家分管领导先签再上会' },
@@ -70,9 +70,9 @@
       id: 'xsys.P1.a', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1, cluster: 'livelihood',
       source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '民大主席团转来代表建议{days}件，办结时限卡在两个月',
-      body: '民大主席团交办代表建议{days}件，其中几件连续两年提出、答复年年一样。代表联名要求当面答复，办理方案还没影。',
-      slots: { days: { kind: 'days' } },
+      title: '民大主席团转来代表建议{cnt}件，办结时限卡在两个月',
+      body: '民大主席团交办代表建议{cnt}件，其中几件连续两年提出、答复年年一样。代表联名要求当面答复，办理方案还没影。',
+      slots: { cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '分类定承办单位，连续两年提的列重点，约领衔代表面对面沟通后再书面答复' },
         { tier: 'good', mods: {}, text: '按职责分解交办，明确联络员，逐件按期答复并抄送主席团' },
@@ -85,7 +85,7 @@
       source: 'cross', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '民大常委会要审议政府专项报告，初稿被退回两次',
-      body: '专项报告初稿送民大常委会工作机构征求意见，两次被退：一次说成绩写太满，一次说问题部分只有半页。{days}天后就要上会，报告再不过审就得换议题。',
+      body: '专项报告初稿送民大常委会工作机构征求意见，两次被退：一次说成绩写太满，一次说问题部分只有半页。{days}后就要上会，报告再不过审就得换议题。',
       slots: { days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '当面向常委会工作机构请教关注点，问题部分写实写透，数据逐条给来源' },
@@ -99,7 +99,7 @@
       source: 'cross', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '代表视察点定了你们的项目，现场还有一处没完工',
-      body: '民大视察{days}天后来看你们的重点项目，路线定死了。现场有一处附属工程还差收尾，围挡一拆就是工地裸露，代表要是问进度计划，数字得对得上。',
+      body: '民大视察{days}后来看你们的重点项目，路线定死了。现场有一处附属工程还差收尾，围挡一拆就是工地裸露，代表要是问进度计划，数字得对得上。',
       slots: { days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '调整施工组织抢收尾，同时备一套如实进度表，视察路线加一段未完工说明牌' },
@@ -116,7 +116,7 @@
       flags: { overreach: false, corrupt: false, frontline: false },
       sysGate: ['legal'],
       title: '民大常委会要专题询问执行工作，数据要提前对',
-      body: '民大常委会{days}天后专题询问执行工作，要求法院提前报送结案率、到位率等数据。有几组数据内部两个口径，问询现场对不上就是事件。',
+      body: '民大常委会{days}后专题询问执行工作，要求法院提前报送结案率、到位率等数据。有几组数据内部两个口径，问询现场对不上就是事件。',
       slots: { days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '逐组数据定口径出说明，专人与常委会工作机构预对一遍，备好典型案件实例' },
@@ -147,7 +147,7 @@
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '政府项目被诉，应诉材料散在各科室',
-      body: '一纸诉状把政府的{subject}决定告了，应诉举证责任在政府口。证据散在几个科室，有的原始记录找不到，答辩期只剩{days}天。',
+      body: '一纸诉状把政府的{subject}决定告了，应诉举证责任在政府口。证据散在几个科室，有的原始记录找不到，答辩期只剩{days}。',
       slots: { days: { kind: 'days' }, subject: { kind: 'word' } },
       opts: [
         { tier: 'great', mods: {}, text: '组建应诉专班，逐项列证据清单，找不到的如实说明并补做情况说明，与法院沟通举证安排' },
@@ -175,13 +175,13 @@
       source: 'cross', urgency: 0, priority: 1, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '破产处置府院联动会，政府的口子和法院的程序对不上',
-      body: '辖区一家企业进入破产程序，府院联动会{days}天后开：职工安置要政府兜底方案，资产处置要法院主导，税务、社保的欠账口径三家各说一套。',
+      body: '辖区一家企业进入破产程序，府院联动会{days}后开：职工安置要政府兜底方案，资产处置要法院主导，税务、社保的欠账口径三家各说一套。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '会前与法院、税务、社保逐家对口径，职工安置先出兜底草案，会上只定分歧项' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '会前与法院、税务、社保逐家对口径，职工安置先出兜底草案，会上只定分歧项' },
         { tier: 'good', mods: {}, text: '按各自职责准备材料，会上指定牵头单位再合口径' },
         { tier: 'pass', mods: {}, text: '带部门现有报表参会，会上边听边记' },
-        { tier: 'poor', mods: {}, text: '先表态「支持法院工作」，具体负担会上再推' }
+        { tier: 'poor', mods: {}, attr: { net: -0.5 }, text: '先表态「支持法院工作」，具体负担会上再推' }
       ]
     },
     {
@@ -206,7 +206,7 @@
       flags: { overreach: false, corrupt: false, frontline: false },
       sysGate: ['party'],
       title: '委员会政法口的协调会，议题是程序衔接不是案子本身',
-      body: '委员会政法委{days}天后召集程序衔接会：侦查、起诉、审判的期限衔接有堵点，各家都提对家的问题。会议纪要怎么写，写重了就像在定案子。',
+      body: '委员会政法委{days}后召集程序衔接会：侦查、起诉、审判的期限衔接有堵点，各家都提对家的问题。会议纪要怎么写，写重了就像在定案子。',
       slots: { days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '只谈流程堵点与数据，纪要写「建议」不写「定论」，涉及个案的一律退出议题' },
@@ -251,7 +251,7 @@
       source: 'cross', urgency: 1, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '重点项目的听证会，人大、政府、监察院都派了人',
-      body: '{place}重点项目听证会{days}天后开，民大代表要问征地补偿标准，监察院关注程序合规，政府这边要回应工期与就业。三家的关注点写在一张议程上。',
+      body: '{place}重点项目听证会{days}后开，民大代表要问征地补偿标准，监察院关注程序合规，政府这边要回应工期与就业。三家的关注点写在一张议程上。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按三家关注点分别备材料，补偿标准逐条带依据，程序瑕疵提前自纠并在会上如实说明' },
@@ -265,22 +265,22 @@
       source: 'cross', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '四系统联席的年度考核指标要会签，谁牵头定不下来',
-      body: '年度跨系统考核指标表{days}天后会签，委员会、政府、民大、监察院各有各的口径，牵头栏空着，谁牵头谁就要担汇总责任。',
+      body: '年度跨系统考核指标表{days}后会签，委员会、政府、民大、监察院各有各的口径，牵头栏空着，谁牵头谁就要担汇总责任。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '主动承担牵头并限定范围：只汇总不裁定，分歧项列明各家口径报联席会议定' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '主动承担牵头并限定范围：只汇总不裁定，分歧项列明各家口径报联席会议定' },
         { tier: 'good', mods: {}, text: '建议按历史惯例确定牵头单位，本系统指标先自查一遍' },
         { tier: 'pass', mods: {}, text: '本系统部分先签，牵头问题等别人表态' },
-        { tier: 'poor', mods: {}, text: '把指标表压在手里不签，等联席会开完再说' }
+        { tier: 'poor', mods: {}, attr: { net: -1 }, text: '把指标表压在手里不签，等联席会开完再说' }
       ]
     },
     {
       id: 'xsys.X1.d', affair: 'executive', phase: 7, roles: ['C'], size: 1, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '年终四系统工作对账，你们有{days}项进度对不上',
-      body: '跨系统年度对账会前，对照表上你们有{days}项进度与年初承诺对不上：有的口径变了，有的确实没做完。对账会上要逐项说明。',
-      slots: { days: { kind: 'days' } },
+      title: '年终四系统工作对账，你们有{cnt}项进度对不上',
+      body: '跨系统年度对账会前，对照表上你们有{cnt}项进度与年初承诺对不上：有的口径变了，有的确实没做完。对账会上要逐项说明。',
+      slots: { cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '未完成项如实列原因、补救措施与新的时限，口径变化项附变更依据，会前送各家' },
         { tier: 'good', mods: {}, text: '能赶的赶一赶，赶不上的写说明，对账会上如实报' },

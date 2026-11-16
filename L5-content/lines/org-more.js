@@ -58,9 +58,9 @@
       slots: { money: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按任职年限、岗位需要和近年参训记录排优先级，方案附依据，轮空单位优先安排' },
-        { tier: 'good', mods: {}, text: '重点班次对岗安排，其余名额轮流分配并公示' },
+        { tier: 'good', mods: {}, attr: { sub: 0.5 }, text: '重点班次对岗安排，其余名额轮流分配并公示' },
         { tier: 'pass', mods: {}, text: '让各单位自己报名，来多少报多少' },
-        { tier: 'poor', mods: {}, text: '谁打招呼就给谁，剩下的名额随便填' }
+        { tier: 'poor', mods: {}, attr: { sub: -1 }, text: '谁打招呼就给谁，剩下的名额随便填' }
       ]
     },
 

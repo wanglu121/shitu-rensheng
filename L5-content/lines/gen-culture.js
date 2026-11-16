@@ -738,17 +738,17 @@
       ]
     },
     {
-      "id": "culture.E5.b",
+      "id": "culture.C4.h",
       "line": "culture",
       "affair": "service",
-      "phase": 5,
+      "phase": 4,
       "roles": [
-        "E"
+        "C"
       ],
-      "size": 1,
+      "size": 0.5,
       "cluster": "culture",
       "source": "people",
-      "urgency": 2,
+      "urgency": 1,
       "priority": 1,
       "decay": 1,
       "scope": "external",
@@ -757,8 +757,8 @@
         "corrupt": false,
         "frontline": false
       },
-      "title": "系统瘫了半小时，大厅堵了{count}人",
-      "body": "业务系统上午瘫了半小时，{subject}的窗口全停，大厅堵了{count}多人。有人拍桌子，有人录像，说「要发到网上去」。",
+      "title": "服务大厅为{subject}的事吵起来了",
+      "body": "上午十点，大厅里为{subject}的事吵了起来，{count}个号还没叫，队伍里先乱了。有人说「昨天就来过，白跑」。保安看着你，等你拿主意。",
       "slots": {
         "subject": {
           "kind": "word"
@@ -771,22 +771,22 @@
         {
           "tier": "great",
           "mods": {},
-          "text": "一边联系技术抢修，一边开人工收件台，收下材料承诺系统恢复后优先录入"
+          "text": "先到窗口安抚，把积压号逐个过，能当场办的办，办不了的发告知单并留联系方式"
         },
         {
           "tier": "good",
           "mods": {},
-          "text": "抢修系统，同时出公告说明原因和恢复时间"
+          "text": "开临时窗口分流，把情绪大的几位请到接待室谈"
         },
         {
           "tier": "pass",
           "mods": {},
-          "text": "让群众改天再来，大厅广播说明"
+          "text": "让保安维持秩序，按号正常叫"
         },
         {
           "tier": "poor",
           "mods": {},
-          "text": "等系统自己恢复，谁闹谁优先"
+          "text": "拉下卷帘门「设备检修」，改天再来"
         }
       ]
     }

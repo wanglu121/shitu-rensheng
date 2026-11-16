@@ -38,10 +38,10 @@
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '地基都挖开了，备案才报到你手上',
-      body: '{place}片区的{word}项目，概算{money}，开工已经{days}天，备案材料今天才递到你窗口。施工方说等不起批复，{dept}的领导口头点过头。地勘、桩基的钱已经砸下去，备案核不核，字在你手上。',
+      body: '{place}片区的{word}项目，概算{money}，开工已经{days}，备案材料今天才递到你窗口。施工方说等不起批复，{dept}的领导口头点过头。地勘、桩基的钱已经砸下去，备案核不核，字在你手上。',
       slots: { money: { kind: 'money' }, days: { kind: 'days' }, dept: { kind: 'dept' }, place: { kind: 'place' }, word: { kind: 'word' } },
       opts: [
-        { tier: 'great', mods: {}, text: '备案照补、抄送监管和审计，再把批复要{days}天的堵点写成材料，推动项目审批并联办理' },
+        { tier: 'great', mods: {}, text: '备案照补、抄送监管和审计，再把批复要{days}的堵点写成材料，推动项目审批并联办理' },
         { tier: 'good', mods: {}, text: '现场核对形象进度，出书面核查记录，责令限期补办，受理情况抄送监管' },
         { tier: 'pass', mods: {}, text: '退回材料，书面告知先补手续，补齐再核备案' },
         { tier: 'poor', mods: {}, text: '生米已成熟饭，顺手把备案日子倒签到开工前，皆大欢喜' }
@@ -58,7 +58,7 @@
       source: 'own', urgency: 1, priority: 1, decay: 1,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '概算超了{money}，追加的条子送到案头',
-      body: '{word}项目决算超出概算{money}，{dept}打报告请求追加配套，话撂在路上：款不到位就停工，工期已经误了{days}天。库里能动的只有{place}那笔专项资金，用途写得明明白白。今天办公会要定个说法。',
+      body: '{word}项目决算超出概算{money}，{dept}打报告请求追加配套，话撂在路上：款不到位就停工，工期已经误了{days}。库里能动的只有{place}那笔专项资金，用途写得明明白白。今天办公会要定个说法。',
       slots: { money: { kind: 'money' }, days: { kind: 'days' }, dept: { kind: 'dept' }, place: { kind: 'place' }, word: { kind: 'word' } },
       opts: [
         { tier: 'great', mods: {}, text: '当场定分月拨付计划，超支原因交审计跟踪，再立一条规矩：凡超概算追加，先过评审再上会' },
@@ -77,8 +77,8 @@
       id: 'lk.inv3', affair: 'executive', phase: 3, roles: ['E'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '过了{days}天，桩子就下不去了',
-      body: '{word}项目今天要上常务会定盘子。{days}天后是{place}那段工程的窗口期，误过去要再等一年。会上{dept}说前置在自然资源，自然资源说要等环评，环评在生态环境手上，两个文都在转圈。会还开不开、怎么定，主持的是你。',
+      title: '过了{days}，桩子就下不去了',
+      body: '{word}项目今天要上常务会定盘子。{days}后是{place}那段工程的窗口期，误过去要再等一年。会上{dept}说前置在自然资源，自然资源说要等环评，环评在生态环境手上，两个文都在转圈。会还开不开、怎么定，主持的是你。',
       slots: { days: { kind: 'days' }, dept: { kind: 'dept' }, place: { kind: 'place' }, word: { kind: 'word' } },
       opts: [
         { tier: 'great', mods: {}, text: '把前置条件编成并联审批流程图，挂图作战、每周调度，延误责任落到科室和个人' },
@@ -145,7 +145,7 @@
       source: 'own', urgency: 1, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '督促履职文书到期，垃圾还在田埂上',
-      body: '{place}的固废倾倒点，检察院的督促履职建议书送到已经{days}天。现场几十车建筑垃圾压着田埂，防渗膜破了两个口子，下面就是耕地。罚款额度有上限，修复没人提，采访车停在路口。',
+      body: '{place}的固废倾倒点，检察院的督促履职建议书送到已经{days}。现场几十车建筑垃圾压着田埂，防渗膜破了两个口子，下面就是耕地。罚款额度有上限，修复没人提，采访车停在路口。',
       slots: { days: { kind: 'days' }, place: { kind: 'place' } },
       opts: [
         { tier: 'great', mods: {}, text: '当场定清运、修复、追偿三步，每步有人签字验收，修复费用一分向倾倒方追到底，顺带把偷倒举报渠道建起来' },
@@ -185,7 +185,7 @@
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '判是判了，草还没补种',
-      body: '{word}案判决生效{days}天，复绿工地只进过一次场，修复资金还趴在被告账上。执行归执行局管，判后修复没人跟踪。台账要报，你手里是签发权和一次次回访电话。',
+      body: '{word}案判决生效{days}，复绿工地只进过一次场，修复资金还趴在被告账上。执行归执行局管，判后修复没人跟踪。台账要报，你手里是签发权和一次次回访电话。',
       slots: { days: { kind: 'days' }, word: { kind: 'word' } },
       opts: [
         { tier: 'great', mods: {}, text: '台账、回访、公开三件事一起办，判项落实情况每半年向民大报一次，全程不碰未审案件' },
@@ -227,7 +227,7 @@
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '第三笔凭证对不上，起诉的工期在倒数',
-      body: '{person}案调查终结移送审查起诉。你复核卷宗，第三笔{money}的凭证对不上，鉴定意见还缺一页签字。退回补证要压{days}天，起诉时效越来越近。',
+      body: '{person}案调查终结移送审查起诉。你复核卷宗，第三笔{money}的凭证对不上，鉴定意见还缺一页签字。退回补证要压{days}，起诉时效越来越近。',
       slots: { person: { kind: 'person' }, money: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '证据链缺口一次列全再退回，列跟踪台账，补不上去就不进入起诉程序' },

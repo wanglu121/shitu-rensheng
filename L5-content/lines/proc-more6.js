@@ -65,7 +65,7 @@
       flags: {},
       title: '检察建议回复逾期台账，{amount}件「正在研究」研究了一季度',
       body: '检察建议回复逾期台账：{amount}件被建议单位逾期未回复或以「正在研究」拖延——建议发出去没牙，等于提醒函。台账要报检委会并决定跟进方式。',
-      slots: { amount: { kind: 'money' } },
+      slots: { amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '逾期件逐一面商并明确整改时限，拒不回复的按规程报请上级检察院建议其上级机关督促，台账如实上报' },
         { tier: 'good', mods: {}, text: '上门沟通一轮，仍不回复的启动督促程序' },
@@ -161,7 +161,7 @@
       flags: {},
       title: '附条件不起诉考察期，{person}的企业不收「有案底的学徒」',
       body: '涉罪未成年人{person}适用附条件不起诉，考察期要有帮教单位接收技能培训——找了{amount}家企业，一听「涉罪」都摇头。考察期{days}内没有接收单位，等于把人推回老路。帮教基地的事要你牵头。',
-      slots: { person: { kind: 'person' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { person: { kind: 'person' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '牵头建帮教基地：联合人社认定两家企业为观护点并给政策清单，记录封存制度向企业书面讲透，{person}{days}内先行安置' },
         { tier: 'good', mods: {}, text: '先安排公益岗位过渡考察，基地建设列入下年计划' },
@@ -211,7 +211,7 @@
       body: '{place}某局因同类问题收到两份建议书：检察建议管「公益损害整改」，监察建议管「廉政风险防控」——单位领导诉苦「一个楼里的两个口，整改报表做了两套」。协作还是各管各的，{days}内两家要有口径。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '建「一单双栏」协作机制：同一问题一次送达、整改台账分栏归口，两家互认整改证据，机制会签下发并公示' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '建「一单双栏」协作机制：同一问题一次送达、整改台账分栏归口，两家互认整改证据，机制会签下发并公示' },
         { tier: 'good', mods: {}, text: '个案先联合送达一次，机制问题列联席议题' },
         { tier: 'pass', mods: {}, text: '各依据各的法律，重复也是法定职责' },
         { tier: 'poor', mods: {}, text: '管他单位死活，建议书发了我们就算履职了' }

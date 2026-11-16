@@ -351,7 +351,7 @@
         { tier: 'great', mods: {}, text: '把情况报纪检，同时封存拨款排序和审批记录，按原顺序重排，向{org}说明办理时限' },
         { tier: 'good', mods: {}, text: '把这件事报纪检，同时把拨款排序的依据调出来核' },
         { tier: 'pass', mods: {}, text: '先找他谈一次，让他写说明，款项按原顺序重排' },
-        { tier: 'poor', mods: { corrupt: 1 }, text: '压下去，科里提一句就算了，别把脸丢出去' }
+        { tier: 'poor', mods: { corrupt: 1 }, attr: { sub: -1 }, text: '压下去，科里提一句就算了，别把脸丢出去' }
       ]
     },
     {

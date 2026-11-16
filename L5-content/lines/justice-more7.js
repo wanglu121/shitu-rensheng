@@ -33,7 +33,7 @@
       flags: {},
       title: '行政复议案件超期{amount}件，最长的拖了{days}',
       body: '复议案件台账：{amount}件临近或已超审限，最长一件{days}——当事人是个较真的会计，隔周来电问进度。超期要向上一级备案说明。清理方案要你定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '倒排期限逐案清零：复杂案件依规办理延期并向当事人书面说明，久拖不决的调人集中办，超期原因如实备案' },
         { tier: 'good', mods: {}, text: '临近审限的先办，超期的补延期手续' },
@@ -65,7 +65,7 @@
       flags: {},
       title: '普法责任制年度考核汇总，{amount}个部门交来{amount}份「模板答卷」',
       body: '年度普法考核材料汇总：{amount}个部门的总结里{amount}份高度雷同，连普法活动日期都是同一天。考核结果要报政府，全打「优秀」还是动真格，要你拿口径。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '雷同件一律退回重报并通报，考核按实际普法台账打分，结果与“谁执法谁普法”评议挂钩' },
         { tier: 'good', mods: {}, text: '雷同的退回补正，其余按材料评分' },
@@ -97,7 +97,7 @@
       flags: {},
       title: '{place}工地欠薪群体纠纷，法院说「先调解再来立案」',
       body: '{place}一工地{amount}名工人欠薪聚集，乡镇调解三轮卡在「企业说没钱」。法院复函：群体性纠纷建议先行调解，立案排到{days}后。工人开始联系外地媒体。诉调怎么接，联席会等你拿方案。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「调解+司法确认+欠薪绿色通道」三步并一步：法院派员驻点指导，调解协议当场司法确认，人社欠薪线索同步移交' },
         { tier: 'good', mods: {}, text: '请法院提前介入指导调解，协议做司法确认' },

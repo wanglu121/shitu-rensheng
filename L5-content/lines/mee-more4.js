@@ -32,7 +32,7 @@
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '自主验收公示材料，验收组的签字像一个人写的',
-      body: '{place}一家企业提交竣工环保自主验收材料，验收组五名成员的签字笔迹相似，公示期{days}天。按新规自主验收是企业主体责任，我们只管事后监管——但材料这么明显，管不管?',
+      body: '{place}一家企业提交竣工环保自主验收材料，验收组五名成员的签字笔迹相似，公示期{days}。按新规自主验收是企业主体责任，我们只管事后监管——但材料这么明显，管不管?',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '公示期提出质疑并立案核查：约谈验收组核实签字，查实代签的按弄虚作假撤销验收意见并处罚' },
@@ -145,7 +145,7 @@
       flags: {},
       title: '河面漂了一周的油花，上游说「漂下来不等于我排的」',
       body: '{place}与邻县交界的河段连日漂油花，我县监测说上游入境断面超标，邻县回函说「过境不代表来源在我」。{person}带渔民要说法：网箱鱼死了{amount}斤，谁赔?两地各执一词，渔民开始商量去县里拉横幅。',
-      slots: { place: { kind: 'place' }, person: { kind: 'person' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, person: { kind: 'person' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '启动跨界联防：商请市级断面加密监测溯源，两县联合执法排查沿河企业，渔民损失先登记固定证据走生态赔偿渠道' },
         { tier: 'good', mods: {}, text: '函请市级生态环境部门牵头溯源，同步安抚渔民登记损失' },
@@ -177,7 +177,7 @@
       flags: {},
       title: '水源地保护区划定听证，{amount}户要迁走、{amount}家农家乐要关',
       body: '{place}饮用水水源保护区调整方案：一级区{amount}户要搬迁、二级区{amount}家农家乐要关停退出。补偿标准听证会上村民问「搬去哪、补偿几年」；供水公司催「划得越快水质越稳」。方案要上会定调。',
-      slots: { amount: { kind: 'money' }, place: { kind: 'place' } },
+      slots: { amount: { kind: 'count' }, place: { kind: 'place' } },
       opts: [
         { tier: 'great', mods: {}, text: '「先安置后划定」：搬迁安置房与补偿方案先落地公示，农家乐按评估分档补偿并给转型引导期，划定时间表与安置进度绑定' },
         { tier: 'good', mods: {}, text: '一级区先迁，二级区农家乐设两年过渡期分期退出' },
@@ -209,7 +209,7 @@
       flags: {},
       title: '「技改拆分」绕环评，发改备了案、我们没审过',
       body: '{place}一家企业把一条年产{amount}吨的生产线拆成三个「技改项目」在发改备案，每个都低于环评门槛，合计产能却翻倍。等到现场排污许可才发现。处置口径要和发改对齐，{days}内两家都要给市里交代。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '与发改联发「拆分认定」口径：同一厂区同类产线十二个月内累计算产能，本案依法补环评并处罚，口径对外公示' },
         { tier: 'good', mods: {}, text: '本案个案会商定性，同步建议上级出拆分认定的指导细则' },

@@ -17,7 +17,7 @@
       flags: {},
       title: '工伤认定台账，{amount}件卡在「下班顺路买菜算不算」',
       body: '工伤认定台账：{amount}件疑似工伤卡在上下班途中要件认定——顺路接送孩子、绕道买药、给同事捎饭。同类情形不同结论，台账{days}内要出统一口径建议。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「合理路线+合理事由」逐案说理认定并成文汇编，同类情形同尺度，台账附案例口径供后续引用' },
         { tier: 'good', mods: {}, text: '存疑件集体讨论定口径，台账同步更新' },
@@ -33,7 +33,7 @@
       flags: {},
       title: '培训补贴台账，{amount}人「结业即失业」没就业记录',
       body: '技能培训补贴台账：{amount}人拿了证，可就业跟踪全是空白——机构只管拿补贴不管就业率。下季度补贴{days}内要核拨，按人头还是按就业率拨，意见要你出。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '改「按就业结果分段拨付」：结业拨小头、就业满月拨大头，机构就业跟踪纳入协议义务，台账挂网公示' },
         { tier: 'good', mods: {}, text: '本期按人头拨，下期起协议加就业条款' },
@@ -63,9 +63,9 @@
       id: 'hrss.D5.f', affair: 'supervisory', line: 'hrss', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
-      title: '欠薪{amount}的企业答应「下周解决」，已经答应{days}次',
-      body: '欠薪{amount}的建材企业第{days}次约谈，每次都签「下周解决」的承诺书——签了{amount}份。工人代表手里攥着全部承诺书复印件。还要不要信第{days}次？处置升级方案要你定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      title: '欠薪{amount}的企业答应「下周解决」，已经答应{cnt}次',
+      body: '欠薪{amount}的建材企业第{cnt}次约谈，每次都签「下周解决」的承诺书——签了{cnt}份。工人代表手里攥着全部承诺书复印件。还要不要信第{cnt}次？处置升级方案要你定。',
+      slots: { amount: { kind: 'money' }, cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '停止约谈循环：列入欠薪黑名单并公示，资产线索移交强执，恶意欠薪达到标准的按拒不支付劳动报酬移送公安' },
         { tier: 'good', mods: {}, text: '最后一次限期，逾期直接列入黑名单' },
@@ -81,7 +81,7 @@
       flags: {},
       title: '仲裁案件超期{amount}件，「年底结案冲刺」成了潜规则',
       body: '仲裁案件超期{amount}件，内部口径是「年底统一突击结案」——程序合规的帽子扣在拖延的头上。当事人{person}已经写了第二封投诉信。纠偏方案与责任认定{days}内要出。',
-      slots: { amount: { kind: 'money' }, person: { kind: 'person' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, person: { kind: 'person' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '废掉「年底冲刺」潜规则：超期件限期依法办结并书面致歉，办案量与质效纳入考核，投诉{person}的案件当面回复进展' },
         { tier: 'good', mods: {}, text: '超期件分流办结，考核细则修订' },
@@ -113,7 +113,7 @@
       flags: {},
       title: '省厅就业数据月报，{amount}家企业的用工数据「回不来」',
       body: '省厅就业月报{days}内报，{amount}家样本企业的用工数据催了三轮回不来——有的嫌烦、有的确实没人管报表。报估算数还是硬催，要你定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '样本企业轮换机制+社保缴费数据反推就业：不再单纯依赖企业自报，缺口如实注明，估算方法书面说明' },
         { tier: 'good', mods: {}, text: '先报已回收样本并标注回收率，缺的继续催' },
@@ -192,8 +192,8 @@
       source: 'people', urgency: 0, priority: 0, decay: 1, scope: 'external',
       flags: { frontline: true },
       title: '讨薪{days}堵了{dept}大门，{person}爬上了楼顶围挡',
-      body: '欠薪{amount}讨了{days}没结果，{person}带着{amount}名工友把{dept}大门堵了，本人爬上三楼围挡喊「不解决不下来」。楼下有人拍视频，消防已到。现场处置与欠薪根子，两件事都要你抓。',
-      slots: { dept: { kind: 'dept' }, person: { kind: 'person' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      body: '欠薪{amount}讨了{days}没结果，{person}带着{cnt}名工友把{dept}大门堵了，本人爬上三楼围挡喊「不解决不下来」。楼下有人拍视频，消防已到。现场处置与欠薪根子，两件事都要你抓。',
+      slots: { dept: { kind: 'dept' }, person: { kind: 'person' }, amount: { kind: 'money' }, cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '安全为先快速降温：派负责人到场承诺{days}内拿出清欠时间表，同步启动欠薪应急周转金，工地实控人约谈到场当面算账' },
         { tier: 'good', mods: {}, text: '先劝下人来接访，欠薪问题限时处置' },

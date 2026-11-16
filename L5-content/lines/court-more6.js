@@ -33,7 +33,7 @@
       flags: {},
       title: '上诉案件移送，卷宗里的{amount}页笔录缺了签名页',
       body: '{place}案件上诉移送中院，组卷时发现{amount}页庭审笔录缺当事人签名页——庭审录像在，可卷面不全就是程序瑕疵，中院可能发回。补签还是如实移送，{days}内要报出。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '如实移送并附情况说明：缺席签名页以庭审录像为证，办案人写出说明担责——卷面可以补正，程序不能造假' },
         { tier: 'good', mods: {}, text: '通知当事人{days}内补签，确实无法补签的附录像说明' },
@@ -65,7 +65,7 @@
       flags: {},
       title: '裁判文书上网筛查，{amount}份文书藏着当事人隐私信息',
       body: '文书上网前筛查：{amount}份文书里的身份证号、家庭住址没有隐名处理，还有一份的当事人是未成年人母亲。隐私泄露与公开透明的平衡，筛查意见要你签。',
-      slots: { amount: { kind: 'money' } },
+      slots: { amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '全部退回隐名重传，涉未成年人的一律不上网，筛查规则补进文书制作规范，已上网的立即下架整改' },
         { tier: 'good', mods: {}, text: '涉隐私的退回重传，其余标注提醒后上网' },
@@ -79,9 +79,9 @@
       id: 'court.D1.b', affair: 'clerical', line: 'court', phase: 1, roles: ['D'], size: 1.0, cluster: 'justice',
       line: 'court', source: 'own', urgency: 0, priority: 1, decay: 2, scope: 'internal',
       flags: {},
-      title: '长期未结案件清积方案，{amount}件压了{days}个月以上',
-      body: '长期未结案件台账：{amount}件超{days}个月未结，其中{amount}件卡在鉴定、{amount}件卡在送达。清积要定「一案一策」，审管办要你先定总口径——快结优先还是质量优先。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      title: '长期未结案件清积方案，{amount}件压了{cnt}个月以上',
+      body: '长期未结案件台账：{amount}件超{cnt}个月未结，其中{amount}件卡在鉴定、{amount}件卡在送达。清积要定「一案一策」，审管办要你先定总口径——快结优先还是质量优先。',
+      slots: { amount: { kind: 'count' }, cnt: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '分类施策定口径：卡鉴定的督促鉴定机构并换可替代方式，卡送达的公告+电子送达并用，确需审慎的写明理由不硬压结案率' },
         { tier: 'good', mods: {}, text: '简单件限期速裁，复杂件延长审批从严把关' },
@@ -112,7 +112,7 @@
       line: 'court', source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '执行款被挪{amount}周转，经办法官说「临时调度、已还上」',
-      body: '审计发现执行专户{amount}被经办法官挪作个人周转{days}天，钱已还回、利息也补了。其辩称「临时调度未谋利」。当事人毫不知情——司法公信的账，还上钱还不清。处理意见要你出。',
+      body: '审计发现执行专户{amount}被经办法官挪作个人周转{days}，钱已还回、利息也补了。其辩称「临时调度未谋利」。当事人毫不知情——司法公信的账，还上钱还不清。处理意见要你出。',
       slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按挪用案款定性移送：违纪线索报纪检监察、涉嫌犯罪的依法移送，当事人逐案告知并致歉，专户管理制度同步重构' },
@@ -193,7 +193,7 @@
       flags: {},
       title: '拒执罪移送卡在公安「立案难」，{amount}件卷宗积压',
       body: '{amount}件拒执罪线索移送公安，立案率不足两成——公安说「证据标准不一，法院收集的笔录我们认不了」。申请执行人在法院与公安之间来回跑。两法衔接的口子要你谈。',
-      slots: { amount: { kind: 'money' } },
+      slots: { amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '与公安、检察开证据标准对桌会：出台拒执案取证指引（法院按指引固证），未立案的逐件书面说明理由，抄送检察监督' },
         { tier: 'good', mods: {}, text: '逐件商请公安说明不予立案理由，重点件请检察介入监督' },

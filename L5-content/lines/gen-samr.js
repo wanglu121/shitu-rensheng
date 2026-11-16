@@ -1209,59 +1209,6 @@
       ]
     },
     {
-      "id": "samr.M5.b",
-      "line": "samr",
-      "affair": "service",
-      "phase": 5,
-      "roles": [
-        "M"
-      ],
-      "size": 1.5,
-      "cluster": "supply",
-      "source": "people",
-      "urgency": 1,
-      "priority": 2,
-      "decay": 0,
-      "scope": "external",
-      "flags": {
-        "overreach": false,
-        "corrupt": false,
-        "frontline": false
-      },
-      "title": "{subject}的补偿标准，两拨群众等信",
-      "body": "{subject}的补偿方案上会，{place}两拨群众的代表都在等信：按户籍算还是按实际居住算，差出一大截。会上两派意见僵住了。",
-      "slots": {
-        "subject": {
-          "kind": "word"
-        },
-        "place": {
-          "kind": "place"
-        }
-      },
-      "opts": [
-        {
-          "tier": "great",
-          "mods": {},
-          "text": "按「户籍+实际居住」双条件定档，特殊情形单列听证，方案公示后再实施"
-        },
-        {
-          "tier": "good",
-          "mods": {},
-          "text": "先按多数意见定档，少数情形一户一议"
-        },
-        {
-          "tier": "pass",
-          "mods": {},
-          "text": "按户籍算，执行中再个案调整"
-        },
-        {
-          "tier": "poor",
-          "mods": {},
-          "text": "谁先闹得凶按谁的来"
-        }
-      ]
-    },
-    {
       "id": "samr.P6.a",
       "line": "samr",
       "affair": "service",
@@ -1311,6 +1258,59 @@
           "tier": "poor",
           "mods": {},
           "text": "在台账上把「正在协调」改成「持续推进」"
+        }
+      ]
+    },
+    {
+      "id": "samr.C4.i",
+      "line": "samr",
+      "affair": "service",
+      "phase": 4,
+      "roles": [
+        "C"
+      ],
+      "size": 0.5,
+      "cluster": "supply",
+      "source": "people",
+      "urgency": 1,
+      "priority": 1,
+      "decay": 1,
+      "scope": "external",
+      "flags": {
+        "overreach": false,
+        "corrupt": false,
+        "frontline": false
+      },
+      "title": "服务大厅为{subject}的事吵起来了",
+      "body": "上午十点，大厅里为{subject}的事吵了起来，{count}个号还没叫，队伍里先乱了。有人说「昨天就来过，白跑」。保安看着你，等你拿主意。",
+      "slots": {
+        "subject": {
+          "kind": "word"
+        },
+        "count": {
+          "kind": "count"
+        }
+      },
+      "opts": [
+        {
+          "tier": "great",
+          "mods": {},
+          "text": "先到窗口安抚，把积压号逐个过，能当场办的办，办不了的发告知单并留联系方式"
+        },
+        {
+          "tier": "good",
+          "mods": {},
+          "text": "开临时窗口分流，把情绪大的几位请到接待室谈"
+        },
+        {
+          "tier": "pass",
+          "mods": {},
+          "text": "让保安维持秩序，按号正常叫"
+        },
+        {
+          "tier": "poor",
+          "mods": {},
+          "text": "拉下卷帘门「设备检修」，改天再来"
         }
       ]
     }

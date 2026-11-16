@@ -209,7 +209,7 @@
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '辅警扩招{amount}人，条子递了一摞',
       body: '今年辅警扩招{amount}人的计划批下来了。招录方案还没定，打招呼的已经来了：有说亲戚孩子退伍没着落的，有说「某某领导过问一下」的。政治部来问你这口径怎么定。',
-      slots: { amount: { kind: 'money' } },
+      slots: { amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '统一公开招考，条件、分数、名单全程公示，谁打招呼都回一句「按分数来」' },
         { tier: 'good', mods: {}, text: '公开招考，面试考官随机抽，回避条款写进方案' },
@@ -371,7 +371,7 @@
       source: 'own', urgency: 0, priority: 1, decay: 2, scope: 'internal',
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '值班室的被褥和热水器，钱从哪儿出',
-      body: '值班室四个人轮，被褥发霉，热水器坏了半个月。{amount}的零星采购该走哪个科目没人说得清，财务说「没这项预算」，办公室说「先垫上」。今晚还有人值班。',
+      body: '值班室四个人轮班，被褥发霉，热水器坏了半个月。{amount}的零星采购该走哪个科目没人说得清，财务说「没这项预算」，办公室说「先垫上」。今晚还有人值班。',
       slots: { amount: { kind: 'money' } },
       opts: [
         { tier: 'great', mods: {}, text: '查清该走哪个科目，补一笔小额采购计划，热水器一并报了' },
@@ -736,10 +736,10 @@
       body: '上级推「所队合一」，让{place}的交警中队并进派出所，一套班子同时管治安和交通。合并后警力能打通，但两套考核、两套系统、两种排班都要重来。所长要人，中队长说「并进去就成了打杂的」，两个都来找你。',
       slots: { place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '先合署办公、不合账：考核各算各的，排班打通，跑一年看数据再谈合并' },
+        { tier: 'great', mods: {}, attr: { sub: 1 }, text: '先合署办公、不合账：考核各算各的，排班打通，跑一年看数据再谈合并' },
         { tier: 'good', mods: {}, text: '按上级要求合并，先并指挥调度和接处警，其余逐步' },
         { tier: 'pass', mods: {}, text: '报个合并方案上去，实际各干各的' },
-        { tier: 'poor', mods: {}, text: '会上定合并，第二天挂牌，排班怎么排以后再说' }
+        { tier: 'poor', mods: {}, attr: { sub: -1 }, text: '会上定合并，第二天挂牌，排班怎么排以后再说' }
       ]
     },
 

@@ -17,7 +17,7 @@
       flags: {},
       title: '地方金融组织台账，{amount}家小贷「只收贷不放贷」',
       body: '地方金融组织季度台账：{amount}家小贷公司近半年零放贷、只收旧账，账上资金流向说不清——有的在买理财，有的干脆借给关联企业。监管谈话名单{days}内要定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '资金流向存疑的全列谈话名单，关联交易逐家函询并要求书面说明，台账按「正常/关注/异常」三色标注' },
         { tier: 'good', mods: {}, text: '异常的两家先谈话，其余发风险提示' },
@@ -97,7 +97,7 @@
       flags: {},
       title: '省局风险排查数据{days}内报送，{amount}家机构数据「拿不到」',
       body: '省局{days}内要辖区风险排查数据，可{amount}家机构的经营数据要到省层面系统才能取——本地账号权限一直没批。报空表还是先报本地掌握的，要你定。',
-      slots: { days: { kind: 'days' }, amount: { kind: 'money' } },
+      slots: { days: { kind: 'days' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '本地掌握的先报并注明数据缺口成因，权限申请同步催办留痕，绝不等权限拖着不报' },
         { tier: 'good', mods: {}, text: '先报可用数据，缺项列清单申请延期' },
@@ -113,7 +113,7 @@
       flags: {},
       title: '集资案开庭前夜，{amount}名参与人约好「一起去要钱」',
       body: '非法集资案{days}后开庭，{amount}名集资参与人在群里约好开庭当天「一起去把本金要回来」。公安说按事件等级要预案，信访说要台账，法院说开庭照常。稳控方案你牵头定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按预案分级管控：重点人头逐一见面，开庭设专门接待与释法答疑点，资产清退进展同步公开——把「要钱」引导到「看进度」' },
         { tier: 'good', mods: {}, text: '公安定预案，信访建台账，法院走程序' },
@@ -131,7 +131,7 @@
       body: '风险企业资产{amount}拟处置，三家意向买家里一家注册不到{days}、注册资本认缴、背景查不到——像专门为接盘设立的。{dept}想快点了结。联审意见要你出。',
       slots: { amount: { kind: 'money' }, days: { kind: 'days' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '坚持公开处置规则：三家一并尽调，来源存疑的查实际控制人，宁可慢三天不留十年雷，联审纪要三方会签' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '坚持公开处置规则：三家一并尽调，来源存疑的查实际控制人，宁可慢三天不留十年雷，联审纪要三方会签' },
         { tier: 'good', mods: {}, text: '存疑买家要求增信担保后再谈' },
         { tier: 'pass', mods: {}, text: '谁出价高给谁，程序合规就行' },
         { tier: 'poor', mods: {}, text: '{dept}都点头了，我们别多事' }
@@ -177,7 +177,7 @@
       flags: { frontline: true },
       title: '资金盘崩了，{amount}人把局里大门堵住「要个准话」',
       body: '「区块链养鸡」资金盘崩盘{days}，{amount}人围住局里大门，有人举着「求个准话」的纸板。单笔最大{amount}，是{person}给儿子看的婚房钱。接访、稳控、立案的顺序，现场就要你定。',
-      slots: { amount: { kind: 'money' }, person: { kind: 'person' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, person: { kind: 'person' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '开门接访当场定调：立案进展每周公开，代表座谈固定渠道，公安同步立案冻结账户——把「堵门」变成「对表」' },
         { tier: 'good', mods: {}, text: '派代表进会议室，公布立案与冻结进展' },

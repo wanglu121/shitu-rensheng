@@ -49,7 +49,7 @@
       flags: {},
       title: '非遗传承人补助发放，{amount}位老艺人的签名「越来越像」',
       body: '年度非遗传承人补助发放台账，抽查发现{amount}位高龄老艺人的收款签名笔迹雷同，其中一位已卧床两年。补助是打到卡的，签名是「回访记录」用的——代签背后可能是代领，也可能是好心帮忙。台账{days}内报。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '逐一入户或视频核实领取情况，补助改卡直发并留影像，代签问题如实写进台账，涉嫌代领的移交处理' },
         { tier: 'good', mods: {}, text: '先电话核实{amount}位在世与领取状态，台账暂缓报送' },
@@ -81,7 +81,7 @@
       flags: {},
       title: '文旅融合规划定稿，{place}古镇的「民宿热」烧到了文保红线上',
       body: '规划初稿把{place}古镇定为民宿集聚区，招商预签约{amount}家。可文保部门的保护规划里，核心区老宅是不可移动文物，「民宿改造」直接踩线。两本规划的口子要你缝合，{days}后报市里。',
-      slots: { days: { kind: 'days' }, place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { days: { kind: 'days' }, place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '按保护规划重划片区：核心区只做展陈与公共体验，风貌协调区做民宿，预签约项目逐一核对红线，红线内的约谈置换选址' },
         { tier: 'good', mods: {}, text: '核心区民宿全部退出，协调区先行试点再铺开' },
@@ -97,7 +97,7 @@
       flags: {},
       title: '网吧接纳未成年人，监控「恰好」坏了一个月',
       body: '{place}一家网吧被家长举报多次接纳未成年人，现场检查监控「恰好」故障一个月，收银系统显示当晚在线{amount}人却查不到身份证登记。老板认罚不认「多次」——按条例两次以上要吊销许可证。案卷要你把关。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '按调查证据链认定「多次」：调取周边摄像与平台流水佐证，依法吊销许可，案卷附证据清单经得起复议' },
         { tier: 'good', mods: {}, text: '本次顶格罚款并责令监控修复验收，再犯直接吊销，书面警告留档' },
@@ -112,7 +112,7 @@
       source: 'own', urgency: 1, priority: 2, decay: 1, scope: 'external',
       flags: {},
       title: '文保点石构件被盗一个月才发现，巡查表「每周都签了字」',
-      body: '{place}一处县级文保点的清代石构件被盗，案发一个月后村民报案才知道。倒查巡查表：每周都有看护员签字，可周边监控显示该点{days}无人到访。追责意见要你出——看护员每月补贴{amount}元。',
+      body: '{place}一处县级文保点的清代石构件被盗，案发一个月后村民报案才知道。倒查巡查表：每周都有看护员签字，可周边监控显示该点{days}无人到访。追责意见要你出——看护员每月补贴{amount}。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' }, amount: { kind: 'money' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「纸面巡查」认定失职：看护员与代签责任人分层追责，技术防控（监控+震动报警）列入整改，追责意见如实报上级并通报全线' },
@@ -143,8 +143,8 @@
       id: 'culture.D6.a', affair: 'supervisory', line: 'culture', phase: 6, roles: ['D'], size: 1.0, cluster: 'culture',
       source: 'people', urgency: 1, priority: 1, decay: 2, scope: 'external',
       flags: {},
-      title: '「{amount}元三日游」购物点关店，游客堵在服务中心门口',
-      body: '{place}旅行社「{amount}元三日游」实为购物团，行程里三个购物店被市监查封后，游客被丢在服务大厅，团款不退、行程中断，{person}带人要求当场解决。旅行社总部在外省，本地只剩空壳门店。',
+      title: '「{amount}三日游」购物点关店，游客堵在服务中心门口',
+      body: '{place}旅行社「{amount}三日游」实为购物团，行程里三个购物店被市监查封后，游客被丢在服务大厅，团款不退、行程中断，{person}带人要求当场解决。旅行社总部在外省，本地只剩空壳门店。',
       slots: { place: { kind: 'place' }, amount: { kind: 'money' }, person: { kind: 'person' } },
       opts: [
         { tier: 'great', mods: {}, text: '启动质保金先行赔付并立案吊销许可，总部协查函同步发出，游客安置与退款时限当场承诺并公示进度' },
@@ -177,7 +177,7 @@
       flags: {},
       title: '老厂房改文创园，{amount}户老住户的「生活区变景区」',
       body: '{place}老厂房改文创园区规划公示：配套商业延伸进了紧邻的{amount}户老宿舍区，「沉浸式街区」设计引来商户叫好、住户反对——晾衣杆、菜园子都要给「氛围」让路。方案要你定调上会。',
-      slots: { amount: { kind: 'money' }, place: { kind: 'place' } },
+      slots: { amount: { kind: 'count' }, place: { kind: 'place' } },
       opts: [
         { tier: 'great', mods: {}, text: '「生活区退线」：园区范围收缩到厂房红线内，宿舍区只做立面微更新，住户意见代表进评审会，方案修改后再公示' },
         { tier: 'good', mods: {}, text: '商业区与生活区物理隔断，住户自愿参与经营优先给摊位' },
@@ -193,7 +193,7 @@
       flags: {},
       title: '追缴文物移交卡壳，公安说「案子没结不能移」',
       body: '{place}盗掘案追缴回{amount}件涉案文物，公安按办案规程扣在证物室——可文物在证物室的保存条件远不如库房，其中两件已出现霉变。文物部门要移交入馆，公安说「结案前随案卷走」。僵局要你出面破。',
-      slots: { amount: { kind: 'money' }, place: { kind: 'place' } },
+      slots: { amount: { kind: 'count' }, place: { kind: 'place' } },
       opts: [
         { tier: 'great', mods: {}, text: '商请办案单位先期移交保管：文物库房接收出具保管清单与随案调取函，霉变两件先抢救修复，费用列专项并备案' },
         { tier: 'good', mods: {}, text: '在证物室加装恒湿设备应急，结案后立即移交' },

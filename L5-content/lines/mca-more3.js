@@ -117,9 +117,9 @@
       slots: { place: { kind: 'place' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「先救治后救助」当场拍板：指定医院先收治病人在册，费用走救助渠道列支，身份甄别并行启动' },
-        { tier: 'good', mods: {}, text: '协调公安护送、医院先接诊，救助站派员陪护并垫付首期费用' },
+        { tier: 'good', mods: {}, attr: { net: 0.5 }, text: '协调公安护送、医院先接诊，救助站派员陪护并垫付首期费用' },
         { tier: 'pass', mods: {}, text: '把函批转救助站，让他们与公安医院再协商' },
-        { tier: 'poor', mods: {}, text: '这不是我们的救助对象，让他们联系户籍地接回去' }
+        { tier: 'poor', mods: {}, attr: { net: -0.5 }, text: '这不是我们的救助对象，让他们联系户籍地接回去' }
       ]
     },
 
@@ -130,7 +130,7 @@
       flags: {},
       title: '省厅要社会组织信用数据，口径和系统里对不上',
       body: '省厅{days}内要辖区社会组织信用信息，字段按新的国家标准走。现有系统导出的口径旧：活动状态、评估等级、失信记录三类字段缺失，要人工补录{amount}家。经办问：是先报缺字段的，还是补齐了再报？',
-      slots: { days: { kind: 'days' }, amount: { kind: 'money' } },
+      slots: { days: { kind: 'days' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '抽两人按新国标补录，先报已有字段并附缺失说明和补录承诺时限，不等不拖' },
         { tier: 'good', mods: {}, text: '集中两天突击补录三类字段，整表按时上报' },

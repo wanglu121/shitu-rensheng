@@ -31,9 +31,9 @@
       id: 'polaff.C5.e', affair: 'clerical', line: 'polaff', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'internal',
       flags: {},
-      title: '司法救助资金{amount}，{amount}个符合条件的案子卡在「内部流程」',
-      body: '司法救助资金台账：{amount}够救{amount}户刑事被害人家庭，可三家办案单位的申报都卡在「内部流程走一半」。被害人{person}家孩子等着开学。协调函{days}内要发。',
-      slots: { amount: { kind: 'money' }, person: { kind: 'person' }, days: { kind: 'days' } },
+      title: '司法救助资金{amount}，{cnt}个符合条件的案子卡在「内部流程」',
+      body: '司法救助资金台账：{amount}够救{cnt}户刑事被害人家庭，可三家办案单位的申报都卡在「内部流程走一半」。被害人{person}家孩子等着开学。协调函{days}内要发。',
+      slots: { amount: { kind: 'money' }, cnt: { kind: 'count' }, person: { kind: 'person' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '政法委牵头并联审批：三家材料同步预审、缺项限期补齐，救命钱{days}内先行发放到最困难的一户' },
         { tier: 'good', mods: {}, text: '催办三家限期报齐，优先审最困难户' },
@@ -49,7 +49,7 @@
       flags: {},
       title: '涉法涉诉信访改革方案，「导流入库」还是「捂住不放」',
       body: '涉法涉诉信访改革方案起草：按改革要求信访件导入司法程序「诉访分离」，可基层怕「管不住的人进了程序反而闹更大」。{amount}件积案怎么导、导出去谁接，方案{days}内要定稿。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '定「依法导入+程序告知+个案包案」三条：符合条件的逐件书面告知救济途径，责任到办案单位，政法委按月督办销号' },
         { tier: 'good', mods: {}, text: '先导简单件，难案挂包案领导' },
@@ -65,7 +65,7 @@
       flags: {},
       title: '案件评查抽样，{amount}件「三类案件」各口都想换掉',
       body: '年度案件评查抽样：按规则抽中{amount}件涉访、涉舆情、涉退查案件，各口都以「敏感」为由申请更换样本。评查公信力就在抽签上，换还是不换，{days}内要定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '抽样结果一律不换：评查全程留痕、律师第三方参与，敏感件恰是评查重点，评查报告直报政法委' },
         { tier: 'good', mods: {}, text: '按原样本评，涉密材料封卷调阅' },
@@ -97,7 +97,7 @@
       flags: {},
       title: '干警酒驾被查，{dept}请示「内部消化行不行」',
       body: '{dept}一名干警酒驾被交警查获，单位请示政法委：能不能「批评教育、内部消化」，别走纪律程序。当事人是业务骨干，手里{amount}个案子正在办。答复{days}内要给。',
-      slots: { dept: { kind: 'dept' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { dept: { kind: 'dept' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '依法依纪处理不留口子：行政处罚照办，纪律程序启动，案件办理交接不受影响——「内部消化」四个字本身就是问题' },
         { tier: 'good', mods: {}, text: '按纪律程序走，工作妥善交接' },
@@ -145,7 +145,7 @@
       flags: {},
       title: '欠薪工人围了{place}政府，公安要「清场」民政要「先接访」',
       body: '{place}建筑工人{amount}人围住政府大院讨薪，公安到位请示「依法清场」，民政建议「先接访算账」，属地乡镇两头受气。现场随时升级。政法口处置方案{days}分钟内要定。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「接访为主、秩序为底线」统一定调：设接访点登记造册清欠责任当场明确，公安只控外围防极端，禁止硬清场激化' },
         { tier: 'good', mods: {}, text: '代表进院接谈，欠薪专班当场亮方案' },
@@ -209,9 +209,9 @@
       flags: { frontline: true },
       title: '「同案不同罚」传开，{amount}名车主围了执法站',
       body: '同类超载「有的罚{amount}、有的罚放行」的截图传开，{amount}名车主围住{place}执法站讨说法。涉事站所嘴硬「都合规」。政法委牵头核查的口径{days}内要定。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '调卷核查不过夜：同类案件处罚逐单比对公开结果，确有放水即停职调查，涉事单位负责人当面答复车主代表' },
+        { tier: 'great', mods: {}, attr: { sub: -1.5 }, text: '调卷核查不过夜：同类案件处罚逐单比对公开结果，确有放水即停职调查，涉事单位负责人当面答复车主代表' },
         { tier: 'good', mods: {}, text: '先调卷比对，结论{days}内公布' },
         { tier: 'pass', mods: {}, text: '让执法站自己出个说明' },
         { tier: 'poor', mods: {}, text: '执法裁量本来就有机动，别助长闹的' }

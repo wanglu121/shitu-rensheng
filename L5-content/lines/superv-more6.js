@@ -18,7 +18,7 @@
       flags: {},
       title: '问题线索分办台账，{amount}件线索里三件「无实质内容」',
       body: '季度线索分办台账：{amount}件线索里三件只有一句「该干部有问题」，无时间无事项。按规程可作了结，但其中一件的措辞与三年前一起已结案件雷同——是重复举报还是有人故意试探?分办意见要你出。',
-      slots: { amount: { kind: 'money' } },
+      slots: { amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '两件程序性了结，雷同件比对原案留痕并加筛——重复举报背后可能是新怨或旧账余温，了结意见书面归档可查' },
         { tier: 'good', mods: {}, text: '三件暂存待查，标注「无实质内容」定期复核' },
@@ -66,7 +66,7 @@
       flags: {},
       title: '案件质量评查，{amount}份卷宗的「措施使用审批」后补了',
       body: '案件质量评查：{amount}份卷宗的措施使用审批表日期与实际采取措施日期不符——审批在后补。评查通报怎么写，写重了打击办案积极性，写轻了下次还敢。意见要你出。',
-      slots: { amount: { kind: 'money' } },
+      slots: { amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '通报如实写「先采取措施后补审批」，逐件倒查有无违法取证，情节重的移送处理，同步下放紧急情形的审批授权堵住补签动机' },
         { tier: 'good', mods: {}, text: '通报批评+倒查重点件，紧急审批授权纳入制度修订' },
@@ -82,7 +82,7 @@
       flags: {},
       title: '线索排查会议计划，{place}的件「拖到了处置时限红线」',
       body: '线索排查会议计划排期：{place}集中交来的{amount}件线索按规程{days}内要有处置意见——现在离红线只剩一周，承办室还有两件没动。计划要你排：是合并开会快处理，还是分批严格走程序?',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '分批严程序：超时限的先办「逾期说明」担责，未超的按规程逐件过会——处置质量永远优先于台账好看，逾期原因如实记录' },
         { tier: 'good', mods: {}, text: '合并两场会快议，但每件独立表决独立留痕' },
@@ -162,7 +162,7 @@
       flags: {},
       title: '村民反映村干部吃拿卡要，镇纪委说「人手不够查不动」',
       body: '{place}多名村民联名反映村干部在低保申报中吃拿卡要，镇纪委收件两个月未动——「人手不够」。按管辖村级问题归镇纪委，{dept}直查要「提级办理」程序。村民已经{amount}人签字要去上访。',
-      slots: { days: { kind: 'days' }, place: { kind: 'place' }, dept: { kind: 'dept' }, amount: { kind: 'money' } },
+      slots: { days: { kind: 'days' }, place: { kind: 'place' }, dept: { kind: 'dept' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '启动提级办理：{dept}直查并指定专人，镇纪委配合取证，低保名单与收款记录一并调取，{days}内给村民阶段性反馈并公示渠道' },
         { tier: 'good', mods: {}, text: '督办镇纪委限期查结，{dept}派员指导，进度每周报' },
@@ -194,9 +194,9 @@
       flags: {},
       title: '审计移送的{amount}件线索，反馈栏全是「已收悉」',
       body: '审计机关移送问题线索{amount}件，按双向反馈机制应通报查处结果——我们的反馈栏清一色「已收悉、办理中」。审计局长在联席会上直接问：「你们查了吗?」机制空转的名声落在两家头上，要你拿修复方案。',
-      slots: { amount: { kind: 'money' } },
+      slots: { amount: { kind: 'count' } },
       opts: [
-        { tier: 'great', mods: {}, text: '逐件补反馈并定「双向反馈时限+格式」新规：查结的报结果、在办的报阶段与预计时限，无法成案的书面说明理由，联席会上当面致歉' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '逐件补反馈并定「双向反馈时限+格式」新规：查结的报结果、在办的报阶段与预计时限，无法成案的书面说明理由，联席会上当面致歉' },
         { tier: 'good', mods: {}, text: '两个月内补齐全件反馈，新规会签后执行' },
         { tier: 'pass', mods: {}, text: '正在办的如实说，纪律机关的进度本来就要保密' },
         { tier: 'poor', mods: {}, text: '反馈什么内容凭什么告诉他，纪律机关不是审计的下级' }
@@ -212,7 +212,7 @@
       body: '{place}某系统窝案后，{dept}发了监察建议书、检察院发了检察建议书——整改要求交叉、时限不一，案发单位做了两套整改台账应付。案发领域「一人感冒两家开药」，用药还不一样。协作口径要你出。',
       slots: { place: { kind: 'place' }, dept: { kind: 'dept' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '与检察会签「建议协同」口径：同类问题联合制发或互认整改证据，整改台账一表双栏归口，督办同步开展，避免重复折腾基层' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '与检察会签「建议协同」口径：同类问题联合制发或互认整改证据，整改台账一表双栏归口，督办同步开展，避免重复折腾基层' },
         { tier: 'good', mods: {}, text: '个案先对表：两份建议的整改项合并清单一次性验收' },
         { tier: 'pass', mods: {}, text: '各自的法定职权，单位多做事也是应该的' },
         { tier: 'poor', mods: {}, text: '建议书越多越显得我们都在干活，保持现状' }

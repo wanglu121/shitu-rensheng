@@ -131,7 +131,9 @@
     t.key = tpl.key === true || t.source === 'key';
     if (!t.size && t.size !== 0) t.size = 1.0;
     t.opts = (tpl.opts || []).map(function (o) {
-      return { tier: o.tier, text: o.text, mods: o.mods || {} };
+      /* attr：选项级属性修正（2026-11-16）。仅「得罪人」的具体情节声明，
+       * 如 {sub:-2}——查处违纪、清退违规发放、问责经办等；普通较真不声明。 */
+      return { tier: o.tier, text: o.text, mods: o.mods || {}, attr: o.attr || null };
     });
     /* variants 主题族：变体归一（opts/phase/scope/size 夹档），服务位清单 = 变体键 */
     if (tpl.variants && typeof tpl.variants === 'object') {
@@ -152,7 +154,7 @@
         nv.scope = (v.scope === 'internal') ? 'internal' : (v.scope === 'external' ? 'external' : t.scope);
         nv.title = v.title; nv.body = v.body;
         nv.slots = v.slots || {};
-        nv.opts = (v.opts || []).map(function (o) { return { tier: o.tier, text: o.text, mods: o.mods || {} }; });
+        nv.opts = (v.opts || []).map(function (o) { return { tier: o.tier, text: o.text, mods: o.mods || {}, attr: o.attr || null }; });
         t.variants[k] = nv;
       }
       t.serving = Object.keys(t.variants);

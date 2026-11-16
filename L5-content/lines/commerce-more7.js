@@ -31,9 +31,9 @@
       id: 'commerce.C5.f', affair: 'executive', line: 'commerce', phase: 5, roles: ['C'], size: 0.5, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
-      title: '外贸补贴{amount}压着，{amount}家企业的报关单「对不上货」',
-      body: '外贸补贴拨付台账：{amount}家企业申报材料的报关单与物流单对不上——有拼柜混报的，有同一票货两家重复申报的。{days}内要出拨付名单。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      title: '外贸补贴{amount}压着，{cnt}家企业的报关单「对不上货」',
+      body: '外贸补贴拨付台账：{cnt}家企业申报材料的报关单与物流单对不上——有拼柜混报的，有同一票货两家重复申报的。{days}内要出拨付名单。',
+      slots: { amount: { kind: 'money' }, cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '疑点企业逐票核查再定名单：拼柜的拆分认定，重复申报的取消资格并追回已发部分，名单公示' },
         { tier: 'good', mods: {}, text: '合规企业先拨，疑点企业暂缓核查' },
@@ -79,9 +79,9 @@
       id: 'commerce.D5.g', affair: 'service', line: 'commerce', phase: 5, roles: ['D'], size: 1.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
-      title: '外商投诉「检查太频繁」，{person}说「一个月被查{days}次」',
-      body: '外商{person}投诉：所属{place}的工厂一个月被{amount}个部门上门检查{days}次，正常生产被打断，扬言把扩产项目挪到邻市。检查台账一翻，各家的检查都「合规」。怎么办，{days}内要答复。',
-      slots: { person: { kind: 'person' }, place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      title: '外商投诉「检查太频繁」，{person}说「一个月被查{cnt}次」',
+      body: '外商{person}投诉：所属{place}的工厂一个月被{amount}个部门上门检查{cnt}次，正常生产被打断，扬言把扩产项目挪到邻市。检查台账一翻，各家的检查都「合规」。怎么办，{days}内要答复。',
+      slots: { person: { kind: 'person' }, place: { kind: 'place' }, amount: { kind: 'count' }, cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '牵头「综合查一次」改革：多部门检查合并计划一次进场，检查频次公示，既不放松监管也不重复打扰，处理结果书面答复{person}' },
         { tier: 'good', mods: {}, text: '约相关部门排联合检查计划' },
@@ -97,7 +97,7 @@
       flags: {},
       title: '展台坍塌{amount}人受伤，主办方说「搭台的是外包」',
       body: '促消费展会展台坍塌{amount}人受伤，主办方甩锅搭建外包，外包公司注册{days}不足、连资质都存疑。责任链条与后续展会门槛，{days}内要给各方交代。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '责任链条据实认定：主办方审查失职+外包无资质双线追责，展会搭建资质与结构验收列入本地办展前置条件并公示' },
         { tier: 'good', mods: {}, text: '先医疗救治与赔偿兜底，责任按程序认定' },
@@ -161,7 +161,7 @@
       flags: {},
       title: '直播基地要挂牌，{dept}说「先立规矩再挂牌」',
       body: '本地直播电商基地拟挂牌，{dept}提醒：{amount}个入驻主播里刷单、虚假宣传的高发，出了事基地就是放大器。扶持政策与治理规则谁先走，联席会{days}内定。',
-      slots: { amount: { kind: 'money' }, dept: { kind: 'dept' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, dept: { kind: 'dept' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「挂牌+承诺+黑白名单」同步落地：基地运营方承担首查责任，违规主播退出机制写进入驻协议，扶持资金与合规记录挂钩' },
         { tier: 'good', mods: {}, text: '先挂牌，治理规则{days}内出台' },
@@ -179,10 +179,10 @@
       body: '出口旺季集装箱压港{days}，{dept}说场站运力调度不归自己管，交通说场站是企业行为。{amount}的货压在港口，违约金一天天涨。联席协调{days}内要出机制。',
       slots: { days: { kind: 'days' }, amount: { kind: 'money' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '建立「外贸物流保畅专班」机制：压港信息直报、场站企业与交通运力联动调度，本次压港企业损失个案协调减免' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '建立「外贸物流保畅专班」机制：压港信息直报、场站企业与交通运力联动调度，本次压港企业损失个案协调减免' },
         { tier: 'good', mods: {}, text: '先协调本次压港，机制文件随后' },
         { tier: 'pass', mods: {}, text: '发函两家各按职责「加强保障」' },
-        { tier: 'poor', mods: {}, text: '港口企业的事，企业自己协调去' }
+        { tier: 'poor', mods: {}, attr: { net: -0.5 }, text: '港口企业的事，企业自己协调去' }
       ]
     },
 
@@ -209,7 +209,7 @@
       flags: { frontline: true },
       title: '菜市场「智慧化改造」后，{amount}户老摊主要被清退',
       body: '{place}菜市场智慧化改造后租金翻倍，{amount}户经营几十年的老摊主要被清退——改造补贴{amount}是政府出的，可补贴成了涨租理由。老人在办公室哭了：摊子就是饭碗。{days}内要答复。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「财政补贴的菜场不得变相涨租清退」约谈运营方：老摊主回迁优先、租金补贴直接抵扣，改造验收与摊主满意度挂钩' },
         { tier: 'good', mods: {}, text: '约谈运营方暂缓清退，补贴改直补摊主' },
@@ -225,7 +225,7 @@
       flags: { frontline: true },
       title: '消费券被「虚列交易」套走{amount}，实名举报到了纪委',
       body: '消费券被商家与内部人员合谋虚列交易套走{amount}，{person}实名举报并附交易流水截图——同一家店{days}内核销{amount}笔「整数交易」。追责与资金追回{days}内要动。',
-      slots: { amount: { kind: 'money' }, person: { kind: 'person' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, person: { kind: 'person' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '数据比对+逐笔追缴+线索移送三步走：涉公职人员的报纪委，商家取消资格追回资金，风控规则（整数、同设备、同IP）当场加固' },
         { tier: 'good', mods: {}, text: '先冻结待发批次，疑点交易逐笔核' },
@@ -241,7 +241,7 @@
       flags: {},
       title: '老字号街区改造调研，{amount}户商户「要活路不要展馆」',
       body: '老字号街区改造调研会：方案里{amount}户商户的铺面要改成「文化展陈」，商户联名说「要活路不要展馆」——手艺传了几代，改完没地方经营。意见{days}内要报政府。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「前店后坊」保留经营业态报方案：展陈只占公共区域不占经营铺面，过渡期租金与回迁优先权书面承诺，商户代表参与方案评审' },
         { tier: 'good', mods: {}, text: '保留一半铺面，其余过渡安排' },

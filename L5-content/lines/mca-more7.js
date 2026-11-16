@@ -33,7 +33,7 @@
       flags: {},
       title: '低保档案专项清理，{amount}份在享档案缺入户核查表',
       body: '档案专项清理：{amount}份在享低保档案缺最近一次入户核查表，集中在两个乡镇——一个是经办休产假没人接，一个是嫌跑腿没下户。档案{days}内要归齐，缺口怎么补、责任怎么认，要你定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '组织入户补核并如实记录，缺核期间的发放逐笔复核，责任问题按档案管理规定通报' },
         { tier: 'good', mods: {}, text: '限期{days}入户补齐，两个乡镇的经办写情况说明' },

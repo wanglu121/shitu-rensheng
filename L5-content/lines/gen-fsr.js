@@ -1515,59 +1515,6 @@
       ]
     },
     {
-      "id": "fsr.M5.b",
-      "line": "fsr",
-      "affair": "service",
-      "phase": 5,
-      "roles": [
-        "M"
-      ],
-      "size": 1.5,
-      "cluster": "commerce_soe",
-      "source": "people",
-      "urgency": 1,
-      "priority": 2,
-      "decay": 0,
-      "scope": "external",
-      "flags": {
-        "overreach": false,
-        "corrupt": false,
-        "frontline": false
-      },
-      "title": "{subject}的补偿标准，两拨群众等信",
-      "body": "{subject}的补偿方案上会，{place}两拨群众的代表都在等信：按户籍算还是按实际居住算，差出一大截。会上两派意见僵住了。",
-      "slots": {
-        "subject": {
-          "kind": "word"
-        },
-        "place": {
-          "kind": "place"
-        }
-      },
-      "opts": [
-        {
-          "tier": "great",
-          "mods": {},
-          "text": "按「户籍+实际居住」双条件定档，特殊情形单列听证，方案公示后再实施"
-        },
-        {
-          "tier": "good",
-          "mods": {},
-          "text": "先按多数意见定档，少数情形一户一议"
-        },
-        {
-          "tier": "pass",
-          "mods": {},
-          "text": "按户籍算，执行中再个案调整"
-        },
-        {
-          "tier": "poor",
-          "mods": {},
-          "text": "谁先闹得凶按谁的来"
-        }
-      ]
-    },
-    {
       "id": "fsr.P6.b",
       "line": "fsr",
       "affair": "service",
@@ -1621,6 +1568,65 @@
       ]
     },
     {
+      "id": "fsr.D6.c",
+      "line": "fsr",
+      "affair": "service",
+      "phase": 6,
+      "roles": [
+        "D"
+      ],
+      "size": 1,
+      "cluster": "statistics",
+      "source": "people",
+      "urgency": 1,
+      "priority": 2,
+      "decay": 1,
+      "scope": "external",
+      "flags": {
+        "overreach": false,
+        "corrupt": false,
+        "frontline": false
+      },
+      "title": "一封{count}人签名的联名信",
+      "body": "一封关于{subject}的联名信送到了你办公室，{count}个签名按了红手印。信里说「反映了三次，回音一次比一次短」。落款是{place}。",
+      "slots": {
+        "subject": {
+          "kind": "word"
+        },
+        "count": {
+          "kind": "count"
+        },
+        "place": {
+          "kind": "place"
+        },
+        "dept": {
+          "kind": "dept"
+        }
+      },
+      "opts": [
+        {
+          "tier": "great",
+          "mods": {},
+          "text": "约前三位签名代表当面谈，把三次反映的办理记录逐条对，给出书面答复时限"
+        },
+        {
+          "tier": "good",
+          "mods": {},
+          "text": "安排专人核查三次反映的原始记录，一周内答复"
+        },
+        {
+          "tier": "pass",
+          "mods": {},
+          "text": "转{dept}核查，要求出书面情况"
+        },
+        {
+          "tier": "poor",
+          "mods": {},
+          "text": "按信访流程登记转办，走完程序即可"
+        }
+      ]
+    },
+    {
       "id": "fsr.C4.i",
       "line": "fsr",
       "affair": "service",
@@ -1629,7 +1635,7 @@
         "C"
       ],
       "size": 0.5,
-      "cluster": "statistics",
+      "cluster": "commerce_soe",
       "source": "people",
       "urgency": 1,
       "priority": 1,
@@ -1682,7 +1688,7 @@
         "E"
       ],
       "size": 1,
-      "cluster": "statistics",
+      "cluster": "commerce_soe",
       "source": "people",
       "urgency": 2,
       "priority": 1,
@@ -1727,7 +1733,7 @@
       ]
     },
     {
-      "id": "fsr.D6.c",
+      "id": "fsr.D6.d",
       "line": "fsr",
       "affair": "service",
       "phase": 6,
@@ -1735,7 +1741,7 @@
         "D"
       ],
       "size": 1,
-      "cluster": "statistics",
+      "cluster": "commerce_soe",
       "source": "people",
       "urgency": 1,
       "priority": 2,

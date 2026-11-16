@@ -17,7 +17,7 @@
       flags: {},
       title: '技改项目台账，{amount}个项目「设备到了产线没动」',
       body: '技改项目台账：{amount}个在建项目设备已进场{days}却未投产——有的是厂房手续没走完，有的是「买设备套补贴」。台账{days}内要出分类处置意见。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '分类处置：手续卡壳的帮办提速，疑似套补的现场核验产线联动，查实套补的追回资金并取消资格' },
         { tier: 'good', mods: {}, text: '逐一现场核验，投产计划限期明确' },
@@ -33,7 +33,7 @@
       flags: {},
       title: '中小企业专项资金{amount}，「大企业」挤进了申报名单',
       body: '中小企业专项资金台账：申报名单里{amount}家营收超限的「中小企业」——子公司拆分申报、关联企业抱团。{days}内要定拨付名单。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按划型标准逐家核验剔除超限企业，拆分申报的合并计算，腾出的额度补给真小微并公示名单' },
         { tier: 'good', mods: {}, text: '明显超限的剔除，疑似的核查再定' },
@@ -81,7 +81,7 @@
       flags: {},
       title: '落后产能装置「白天停产夜里冒烟」，{amount}万吨拆不拆',
       body: '列入淘汰清单的{amount}万吨产能装置，白天停产夜里偷偷生产——电费单不会说谎。业主托话说「拆了要赔{amount}」。断电、拆毁、还是再宽限，{days}内要执行到位。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按淘汰计划执行到位：联合断电+主要装置去功能化并影像留档，职工安置方案同步启动，绝不接受「白天停夜里开」' },
         { tier: 'good', mods: {}, text: '先断电封存，拆除按计划排期' },
@@ -112,8 +112,8 @@
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       flags: {},
       title: '工业产值「注水{amount}」被上级点名，经办说「是领导让加的」',
-      body: '工业运行数据被上级比对出注水{amount}：{amount}家企业的产值在报表上「被增长」。经办甩出聊天记录——「是领导让加的」。责任与整改{days}内要向上级报告。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      body: '工业运行数据被上级比对出注水{amount}：{cnt}家企业的产值在报表上「被增长」。经办甩出聊天记录——「是领导让加的」。责任与整改{days}内要向上级报告。',
+      slots: { amount: { kind: 'money' }, cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '数据还原+责任到人：按原始凭证逐月还原上报，授意与经办分别认定责任，统计法责任条款原文引用，不搞「口径问题」遮羞' },
         { tier: 'good', mods: {}, text: '先还原数据，责任认定随后报' },
@@ -129,7 +129,7 @@
       flags: {},
       title: '省厅运行数据报送，{amount}家企业「停产了还报数」',
       body: '省厅月度运行数据{days}内报：样本里{amount}家企业实际已停产，可系统里还在「自动生成」产值。报核实数会拉低全区排名，报系统数是自欺。要你定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '据实剔除停产企业并附逐家核查记录，排名下滑主动作情况说明，同时报企业退出与新增培育台账' },
         { tier: 'good', mods: {}, text: '停产企业剔除，说明从简' },
@@ -145,7 +145,7 @@
       flags: {},
       title: '数字经济试点申报，「包装{amount}个项目」还是「报一个成一个」',
       body: '上级数字经济试点申报启动，科室想「多报{amount}个项目提高命中率」，可多数项目连落地主体都没有。申报方案{days}内要报。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '宁缺毋滥：只报有主体、有场景、有投入的{amount}个项目，材料写实，落选项目转入培育库，绝不包装空壳' },
         { tier: 'good', mods: {}, text: '报两三个成熟项目，其余培育' },
@@ -161,7 +161,7 @@
       flags: {},
       title: '基站建设卡在「小区进场」，{dept}说「群众的事你们去做」',
       body: '移动网络基站建设{amount}处卡在小区进场：物业要「进场费」，业主怕辐射，{dept}说协调群众不归自己管。{place}三个小区联名反对。协调机制{days}内要破局。',
-      slots: { amount: { kind: 'money' }, dept: { kind: 'dept' }, place: { kind: 'place' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, dept: { kind: 'dept' }, place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「三方进场机制」定案：物业费减免与进场规范挂钩、环检数据现场公示、社区牵头业主听证，选址异议小区先协商后施工' },
         { tier: 'good', mods: {}, text: '先做通两个小区，僵持的换址' },
@@ -177,7 +177,7 @@
       flags: {},
       title: '「散乱污」整治{amount}家，断电名单里有「纳税大户」',
       body: '联合整治摸排出{amount}家「散乱污」，断电名单里有年纳税{amount}的「纳税大户」——{dept}说「手下留情」，生态环境说「标准面前无大户」。执行方案{days}内要定。',
-      slots: { amount: { kind: 'money' }, dept: { kind: 'dept' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, dept: { kind: 'dept' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按整治标准统一执行：该断电的断电，纳税大户同步给出「搬迁入园+技改达标」出路并明确时限，两套标准一寸不让' },
         { tier: 'good', mods: {}, text: '大户先限期整改，逾期同断' },
@@ -225,7 +225,7 @@
       flags: { frontline: true },
       title: '工厂「说搬就搬」，{amount}名工人的社保断在半路',
       body: '{person}等{amount}名工人反映：工厂搬迁外地，社保断缴{days}、工资结了一半，厂里电话无人接。搬迁是市场行为，但社保和欠薪不是。处置意见{days}内要出。',
-      slots: { person: { kind: 'person' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { person: { kind: 'person' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '欠薪与社保双线交办：实控人约谈限期补缴补发，达到欠薪移送标准的坚决移转，转岗衔接与人社帮扶同步启动' },
         { tier: 'good', mods: {}, text: '函告属地新厂区联动追缴，先行垫付社保' },

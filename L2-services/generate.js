@@ -374,13 +374,14 @@
    * 的「后续」永远只有那五六种花样。规格 :271 / :563 说衍生事件是搁置恶化后的
    * **独立后果**（舆情发酵、上级问责、群体性事件…），所以从 derive 线单独取一张。
    * 选择过程不写回 state.rng：由 (seed, uid) 纯派生，重绘不会漂移。 */
-  G.pickDerive = function (s, uid) {
+  G.pickDerive = function (s, uid, oTpl) {
     if (!ST.svc.inst) return null;
     var pool = list().filter(function (t) { return (t.line || 'gov') === 'derive'; });
     if (!pool.length) return null;
-    var role = ST.svc.inst.roleOf(s), gate = ST.svc.inst.gateOf(s.lv || 0);
+    var gate = ST.svc.inst.gateOf(s.lv || 0);
+    /* 角色开放（2026-11-16）：native/derived 都可作派生源，matrix=no 仍排除 */
     var fit = pool.filter(function (t) {
-      if ((t.roles || []).indexOf(role) < 0) return false;
+      if (!ST.svc.inst.roleAllows(s, t)) return false;
       return gate.indexOf(t.phase) >= 0;
     });
     if (!fit.length) {
@@ -389,13 +390,28 @@
       fit = pool.filter(function (t) { return (t.phase || 1) <= mx; });
     }
     if (!fit.length) fit = pool;
+    /* 用户 2026-11-16 细节④③：派生后果跟着原事件的领域走——
+     * 征地补偿搁置衍生的该是征地类舆情/上访，不是任何簇通用的「数据打架」。
+     * 同簇候选存在就先收窄到同簇；之后冷却/用过次数过滤都在同簇小池内做。 */
+    if (oTpl && oTpl.cluster) {
+      var same = fit.filter(function (t) { return t.cluster === oTpl.cluster; });
+      if (same.length) fit = same;
+    }
     var P = ST.svc.pool;
     /* 用户 m10175④：派生事件也是「本月端上台面的一件事」，同样受跨月冷却约束。
      * 原实现只看 lastSeen 排序、没有硬过滤——derive 线只有 19 张、合当前角色/
      * 阶段闸门的更少，一旦候选不足就回落到全量，同一条派生连着几个月出现。
-     * 这里改成硬判：上月刚露过面的直接排除，排到没有就本月不派生。 */
+     * 这里改成硬判：上月刚露过面的直接排除，排到没有就本月不派生。
+     * 同簇收窄后候选可能被 wasLast 全挡（同簇上月刚派生过）——此时回落全池
+     * 再试一次，保住派生率；仍无才本月不派生。 */
     if (P && P.wasLast) {
       var noLast = fit.filter(function (t) { return !P.wasLast(s, t.id); });
+      if (!noLast.length && fit.length < pool.length) {
+        noLast = pool.filter(function (t) {
+          if (!ST.svc.inst.roleAllows(s, t)) return false;
+          return gate.indexOf(t.phase) >= 0 && !P.wasLast(s, t.id);
+        });
+      }
       if (!noLast.length) return null;
       fit = noLast;
     }
@@ -434,7 +450,7 @@
     if (!t) return false;
     /* 注意：事务已在池里，就不再受「模板玩过次数」限制——
      * maxPlays 管的是「要不要再生成一条新事务」，不是「已在池里的能不能推」。 */
-    var role = ST.svc.inst.roleOf(s), gate = ST.svc.inst.gateOf(s.lv || 0);
+    var gate = ST.svc.inst.gateOf(s.lv || 0);
     /* 主题族：按「等级 × 系统口」取生效变体，闸门用该变体自己的 phase。
      * 顶层 phase 只是注册时的代表值，不能拿来粗筛（各变体相位不同）。 */
     if (t.variants) {
@@ -442,7 +458,8 @@
       if (!vv) return false;
       if (gate.indexOf((typeof vv.phase === 'number') ? vv.phase : t.phase) < 0) return false;
     } else {
-      if ((t.roles || []).indexOf(role) < 0) return false;
+      /* 角色开放（2026-11-16）：native/derived 都可推，matrix=no 仍排除 */
+      if (!ST.svc.inst.roleAllows(s, t)) return false;
       if (gate.indexOf(t.phase) < 0) return false;
     }
     if ((t.line || 'gov') !== ST.svc.inst.lineOf(s)) {
@@ -558,7 +575,7 @@
         /* 用户 m08530②：同一件事出了两次。根因是当事人姓名进了指纹——
          * 「小诊所来续许可证」换个人名就成了另一件事，两张卡并排出现。
          * 姓名只是经办人替换位，不改变事情本身，故不计入指纹。 */
-        raw = fpParts(t, vals);
+        raw = fpParts(t, vals, ST.svc.inst.roleOf(s));
         fp = ST.svc.rng.hash(raw);
       } catch (e) { raw = ''; fp = t.id + '#' + uid; }
       if (seenFp[fp]) return;
@@ -649,8 +666,15 @@
         if (PL && PL.wasLast && PL.wasLast(s, it.tplId)) return false;
         /* 用户 m18422：具体事件（fp）冷却——同一模板换槽位可以再演，
          * 但同一个具体事件（六槽位指纹全同）不许短期内重现。
-         * 严格/放宽两遍都判；仅在「上月刚出过」这条底线之外再加一层。 */
-        if (PL && PL.fpInCool && it.fp && PL.fpInCool(s, it.fp, G.FP_COOL)) return false;
+         * 严格/放宽两遍都判；仅在「上月刚出过」这条底线之外再加一层。
+         * 变体模板（2026-11-16）fp 冷却降为 2 个月：它们的职责是随职级
+         * 反复变形登场，冷却过严会造成月清单连续多日无变体（探针实测）。
+         * wasLast 隔月硬底线照判，同一件事仍不会连出两个月。 */
+        if (PL && PL.fpInCool && it.fp) {
+          var fpt = tplById(it.tplId);
+          var fpc = (fpt && fpt.variants && Object.keys(fpt.variants).length) ? 2 : G.FP_COOL;
+          if (PL.fpInCool(s, it.fp, fpc)) return false;
+        }
         return true;
       });
     }
@@ -780,9 +804,14 @@
       if (!hasV) {
         var inOut = {};
         out.forEach(function (it) { inOut[it.uid] = 1; });
-        var vPool = cands(true).filter(function (it) {
+        var vFilter = function (it) {
           return !inOut[it.uid] && PL.isVariant(tplById(it.tplId));
-        });
+        };
+        /* 两级取卡：先取严格口径（全部冷却全过）；变体实例整池冷却空窗时
+         * 退到放宽口径（仍避开 wasLast 隔月硬底线与 fp 冷却）——宁可让
+         * 「隔了两个月的具体事件」再上台，也不给玩家一个整月无变体的清单。 */
+        var vPool = cands(true).filter(vFilter);
+        if (!vPool.length) vPool = cands(false).filter(vFilter);
         if (vPool.length) {
           var vr2 = ST.svc.rng.stream(s, 'variant_guard');
           var vPick = vPool[Math.floor(vr2.next() * vPool.length)] || vPool[0];
@@ -791,6 +820,13 @@
           for (var si = 0; si < out.length; si++) {
             var sSrc = (tplById(out[si].tplId) || {}).source || 'bureau';
             if (sSrc === vSrc) { swapAt = si; if (isGenTpl(s, out[si].tplId)) break; }
+          }
+          if (swapAt < 0) {
+            /* 变体卡来源本月已满额：换任意一张非变体卡（来源配额由
+             * 重建账本段以最终清单为准重算，此处不破 4:1:1:2） */
+            for (var sj = 0; sj < out.length; sj++) {
+              if (!PL.isVariant(tplById(out[sj].tplId))) { swapAt = sj; break; }
+            }
           }
           if (swapAt >= 0) out[swapAt] = vPick;
         }
@@ -820,10 +856,10 @@
   }
   function tplNoSlot(t) { return !Object.keys(usedKinds(t)).length; }
   /* 指纹的六个字段也只取「正文真用到」的那些 —— 未使用则留空，模板之间不再互相错判。 */
-  function fpParts(t, vals) {
+  function fpParts(t, vals, role) {
     vals = vals || {};
     var ks = usedKinds(t);
-    return [
+    var raw = [
       t.id,
       ks.place ? (vals.place || '') : '',
       ks.refplace ? (vals.refplace || '') : '',
@@ -833,9 +869,20 @@
       (ks.deadline || ks.months) ? (vals.deadline || '') : '',
       ks.days ? (vals.days || '') : ''
     ].join('|');
+    /* 变体模板（同一件事按 C/D/E/M/P 分档给不同处理文案）的指纹掺入当前
+     * 角色档位：科员时办过的事，升官后再遇到算「新的一件事」，才能真的
+     * 看到处理方式随职级变形（用户 2026-11-16「升官后处理方式与科员没
+     * 区别」）。同档位内指纹不变，m22263「一模一样」防线照旧成立。 */
+    if (t.variants && role) raw += '|' + role;
+    return raw;
   }
   function markNoSlot(s, fp, t) {
     if (!fp || !tplNoSlot(t)) return;
+    /* 变体模板豁免「无槽位」处理（2026-11-16 升官差异修复）：同一件事按
+     * C/D/E/M/P 分档给不同处理文案，其价值正在于跨档/隔期复演，不按
+     * SLOTLESS_COOL=8 锁八个月、也不进「一局只演一次」（pool.markFpShown
+     * 同步豁免）。重复感由 fp 冷却 2 个月 + wasLast 隔月 + maxPlays=2 封顶。 */
+    if (t.variants && Object.keys(t.variants).length) return;
     s.fpNoSlot = s.fpNoSlot || {};
     s.fpNoSlot[fp] = 1;
   }
@@ -922,7 +969,7 @@
          * 抽不到（derive 线 19 张、还要合角色位/阶段闸门/冷却）就这个月不派生，
          * 恶化值照旧留着——绝不能把原模板再端一遍冒充「后续」，那样既重复
          * 又让原事看起来像自己演化的自己（实测探针会报连出两个月）。 */
-        var dtpl = G.pickDerive(s, duid);
+        var dtpl = G.pickDerive(s, duid, oTpl);
         if (!dtpl) {
           /* 派生抽不到：恶化值恢复到「本档阈值」留着下月再试
            * （易恶化档阈值是 6，不能按旧统一值 10 恢复，否则要再拖 4 个月） */
@@ -1000,7 +1047,7 @@
         var fp2 = '';
         try {
           var v2 = ST.svc.inst.slotVals(t, s, uid);
-          var raw2 = fpParts(t, v2);
+          var raw2 = fpParts(t, v2, ST.svc.inst.roleOf(s));
           markNoSlot(s, ST.svc.rng.hash(raw2), t);
           fp2 = ST.svc.rng.hash(raw2);
         } catch (e) { fp2 = t.id + '#' + uid; }
@@ -1187,7 +1234,7 @@
             /* 无槽位（正文一个占位符都没有）在这里也补登记一次——建条目那条路径
              * 可能拿到的是别人给的模板引用，只有以注册表里的模板为准才靠谱。 */
             markNoSlot(s, fpx, tplOf[x.tplId]);
-            if (ST.svc.pool.markFpShown) ST.svc.pool.markFpShown(s, fpx);
+            if (ST.svc.pool.markFpShown) ST.svc.pool.markFpShown(s, fpx, tplOf[x.tplId]);
           }
         }
       });

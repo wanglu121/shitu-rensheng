@@ -3,6 +3,7 @@
 module.exports = [
 
   { cell: 'C4', affair: 'service', size: 0.5, scope: 'external', u: 1, p: 1, d: 1,
+    not: ['tech', 'archive', 'office_affairs', 'statistics'],
     title: '服务大厅为{subject}的事吵起来了',
     body: '上午十点，大厅里为{subject}的事吵了起来，{count}个号还没叫，队伍里先乱了。有人说「昨天就来过，白跑」。保安看着你，等你拿主意。',
     slots: { subject: { kind: 'word' }, count: { kind: 'count' } },
@@ -25,6 +26,7 @@ module.exports = [
     ] },
 
   { cell: 'E5', affair: 'service', size: 1.0, scope: 'external', u: 2, p: 1, d: 1,
+    not: ['tech', 'archive', 'office_affairs', 'statistics', 'culture'],
     title: '系统瘫了半小时，大厅堵了{count}人',
     body: '业务系统上午瘫了半小时，{subject}的窗口全停，大厅堵了{count}多人。有人拍桌子，有人录像，说「要发到网上去」。',
     slots: { subject: { kind: 'word' }, count: { kind: 'count' } },
@@ -36,6 +38,7 @@ module.exports = [
     ] },
 
   { cell: 'E5', affair: 'service', size: 1.0, scope: 'external', u: 1, p: 1, d: 1,
+    only: ['agri_water', 'transport', 'livelihood', 'supply'],
     title: '{subject}的补贴发错了，{person}找上门',
     body: '{subject}的补贴名单出来，{person}发现自己比同村人少了一档，直接找到科里。一查，是{dept}报名单时把两个村的名字录串了。',
     slots: { subject: { kind: 'word' }, person: { kind: 'person' }, dept: { kind: 'dept' } },
@@ -58,6 +61,7 @@ module.exports = [
     ] },
 
   { cell: 'D6', affair: 'service', size: 1.0, scope: 'external', u: 1, p: 1, d: 0,
+    not: ['office_affairs'],
     title: '12345工单排名，你分管的口垫了底',
     body: '月度12345工单满意率排名出来，你分管的{subject}口垫了底。主要领导批了四个字「说明原因」。{dept}说「工单里全是无理诉求」。',
     slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
@@ -69,6 +73,7 @@ module.exports = [
     ] },
 
   { cell: 'M5', affair: 'service', size: 1.5, scope: 'external', u: 1, p: 2, d: 0,
+    only: ['agri_water', 'transport', 'urban'],
     title: '{subject}的补偿标准，两拨群众等信',
     body: '{subject}的补偿方案上会，{place}两拨群众的代表都在等信：按户籍算还是按实际居住算，差出一大截。会上两派意见僵住了。',
     slots: { subject: { kind: 'word' }, place: { kind: 'place' } },
@@ -115,6 +120,7 @@ module.exports = [
   /* ---- 第三变体：少簇线（dept/org 等）people 池容量补足 ---- */
 
   { cell: 'C4', affair: 'service', size: 0.5, scope: 'external', u: 0, p: 1, d: 0,
+    not: ['tech', 'archive', 'office_affairs', 'statistics', 'commerce_soe'],
     title: '{person}来办{subject}，手机上怎么都弄不了',
     body: '{person}今年七十多，来办{subject}，子女教了三遍手机操作还是没弄成。老人把手机推过来：「你帮我弄弄，排队叫号的机器我看不懂。」',
     slots: { person: { kind: 'person' }, subject: { kind: 'word' } },
@@ -126,6 +132,7 @@ module.exports = [
     ] },
 
   { cell: 'E5', affair: 'service', size: 1.0, scope: 'external', u: 0, p: 1, d: 0,
+    only: ['agri_water', 'transport', 'livelihood', 'supply'],
     title: '{subject}名单核到第三遍，还有重复',
     body: '{subject}的发放名单{dept}报了三版，每版都有重复户。电话里对方说「村里报的，我们也是照抄」。这批{count}户的钱下周要拨。',
     slots: { subject: { kind: 'word' }, dept: { kind: 'dept' }, count: { kind: 'count' } },
@@ -148,6 +155,7 @@ module.exports = [
     ] },
 
   { cell: 'M5', affair: 'service', size: 1.5, scope: 'external', u: 0, p: 1, d: 0,
+    only: ['agri_water', 'transport', 'urban', 'livelihood', 'justice'],
     title: '{subject}听证会报名超了一倍',
     body: '{subject}要开听证会，原定{place}会议室坐四十人，报名的报了九十多。有商户组团来，也有居民怕名额被占，电话打到办公室要「保证名额」。',
     slots: { subject: { kind: 'word' }, place: { kind: 'place' }, count: { kind: 'count' } },

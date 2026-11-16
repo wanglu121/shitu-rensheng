@@ -134,7 +134,7 @@
         { tier: 'great', mods: {}, text: '把三方叫到一张桌子上，按现状出变更批复，责任各写各的，先把工开了' },
         { tier: 'good', mods: {}, text: '按程序走概算调整，先出会议纪要明确谁改、谁认' },
         { tier: 'pass', mods: {}, text: '让他们重新报一版，从头走流程' },
-        { tier: 'poor', mods: {}, text: '谁也别批，等他们自己协调好再来' }
+        { tier: 'poor', mods: {}, attr: { sub: -1, net: -1 }, text: '谁也别批，等他们自己协调好再来' }
       ]
     },
 
@@ -728,7 +728,7 @@
       body: '一场暴雨冲了{place}三段河堤、两座桥，修复要{amount}。财政说预备费只够一半，其余要么追加预算，要么等明年。群众已经在问什么时候修，常委会上要定。',
       slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
       opts: [
-        { tier: 'great', mods: {}, text: '先保堤防和桥，按轻重缓急排序，缺的钱预备费加向上争取，一并报人大' },
+        { tier: 'great', mods: {}, attr: { sub: 0.5 }, text: '先保堤防和桥，按轻重缓急排序，缺的钱预备费加向上争取，一并报人大' },
         { tier: 'good', mods: {}, text: '预备费先动，缺口分两步走，先修最险的两段' },
         { tier: 'pass', mods: {}, text: '让水利出方案，钱的事下月再议' },
         { tier: 'poor', mods: {}, text: '先修看得见的那一段，剩下的挂在「待安排」里' }

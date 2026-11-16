@@ -21,8 +21,8 @@
       source: 'people', urgency: 2, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '家长群疯传的视频，脸是合成的',
-      body: '一段「{place}老师课堂扇学生耳光」的视频在家长群转开，{days}个群都炸了。教育局查监控说没这回事，视频是换脸合成的，可辟谣贴发出去没人信，原视频还在涨。平台投诉通道走不走、话术怎么写，先拿个章程。',
-      slots: { place: { kind: 'place' }, days: { kind: 'days' } },
+      body: '一段「{place}老师课堂扇学生耳光」的视频在家长群转开，{cnt}个群都炸了。教育局查监控说没这回事，视频是换脸合成的，可辟谣贴发出去没人信，原视频还在涨。平台投诉通道走不走、话术怎么写，先拿个章程。',
+      slots: { place: { kind: 'place' }, cnt: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '请网安出合成鉴定，同步向平台举报下架，教育局发监控时间线对比辟谣，找到首发账号依法处置并公布进展' },
         { tier: 'good', mods: {}, text: '先走平台举报下架，教育局出面辟谣附监控截图，家长群逐个发澄清' },

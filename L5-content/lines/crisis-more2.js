@@ -33,7 +33,7 @@
       flags: { frontline: true },
       title: '学校食堂集体呕吐，{amount}个孩子躺在观察室',
       body: '{place}中心小学午餐后{amount}名学生呕吐腹泻，观察室躺满了人，家长往学校涌。食堂当餐留样还在，供货商的配送单「差一页」。医疗、家长、上级、媒体四路电话同时响。',
-      slots: { amount: { kind: 'money' }, place: { kind: 'place' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '封存留样与进货台账、同批食材全部停用，重症送医轻症留观逐个登记家长联系，{days}内出流调初步结论，专班进驻' },
         { tier: 'good', mods: {}, text: '送医留观同步做，封存留样，逐户告知家长孩子情况' },
@@ -48,8 +48,8 @@
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: { frontline: true },
       title: '山火借着风势过垭口，{place}两个村在火线下风处',
-      body: '森林火灾借风越过防火隔离带，直奔{place}两村。护林员报告火线{days}内推进{amount}米还在加速。村里青壮年大多外出务工，留守的多是老人。预置转移还是等火线逼近再撤，指挥点等你表态。',
-      slots: { place: { kind: 'place' }, days: { kind: 'days' }, amount: { kind: 'money' } },
+      body: '森林火灾借风越过防火隔离带，直奔{place}两村。护林员报告火线{days}内两度突破隔离带，还在加速。村里青壮年大多外出务工，留守的多是老人。预置转移还是等火线逼近再撤，指挥点等你表态。',
+      slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '立即预转移：老人病患优先集中安置、逐户登记销号，消防开设隔离带，物资与医疗点前置——「宁可十防九空」当场说死' },
         { tier: 'good', mods: {}, text: '先转移老弱病残并封锁进山口，青壮年组队协助看守火线' },
@@ -63,9 +63,9 @@
       id: 'crisis.D1.a', affair: 'executive', line: 'crisis', phase: 1, roles: ['D'], size: 1.5, cluster: 'transport',
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: { frontline: true },
-      title: '危化品罐车侧翻，{place}的下水道口离泄漏点{days}米',
-      body: '一辆满载危化品的罐车在{place}侧翻，罐体渗漏，液体正流向{days}米外的雨水口——下游是城镇水源地。司机被困变形驾驶室，救援要破拆；破拆可能引发爆燃。雨云在压过来。',
-      slots: { place: { kind: 'place' }, days: { kind: 'days' } },
+      title: '危化品罐车侧翻，{place}的下水道口离泄漏点{cnt}米',
+      body: '一辆满载危化品的罐车在{place}侧翻，罐体渗漏，液体正流向{cnt}米外的雨水口——下游是城镇水源地。司机被困变形驾驶室，救援要破拆；破拆可能引发爆燃。雨云在压过来。',
+      slots: { place: { kind: 'place' }, cnt: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '「先截流后救人」：雨水口紧急围堵封堵并筑坝导流，专业队伍破拆救人对罐体全程降温监测，下游水厂立即停取并切换备用水源' },
         { tier: 'good', mods: {}, text: '围堵下水口与救人同步，水厂预警做好停取准备' },
@@ -97,7 +97,7 @@
       flags: { frontline: true },
       title: '长途大巴侧翻{amount}人被困，家属比救护车先到',
       body: '{place}长途大巴侧翻，{amount}人被困车内，管制还没到位家属已闻讯赶到，现场哭喊与救援声混在一起。大巴公司的人站在外围不吭声，保险联络电话打不通。伤员分诊、家属安抚、企业追责三线并起。',
-      slots: { amount: { kind: 'money' }, place: { kind: 'place' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '伤员分诊分级转运，家属集中安置点配专人一对一告知伤情，企业法人当场控制防止跑路，救援进展每{days}统一对外发布一次' },
         { tier: 'good', mods: {}, text: '重伤先转院，家属集中接待并登记信息，企业责令到场' },
@@ -113,7 +113,7 @@
       flags: { frontline: true },
       title: '{amount}名工人围了政府大门，横幅写着「还我血汗钱」',
       body: '{amount}名工人围堵{place}政府大门讨薪，欠薪企业是本地「重点保护企业」。工人代表递了联名信：三天内不见钱就去省里。企业电话推给「财务出差」。信访、公安、劳动监察全在场，就等你出面。',
-      slots: { amount: { kind: 'money' }, place: { kind: 'place' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '当场接访并拍板：工资保证金与应急周转金{days}内先行垫付部分工资，欠薪企业列入失信名单并立案，垫付与追偿两条线公布时间表' },
         { tier: 'good', mods: {}, text: '接访承诺三日内核实欠薪，劳动监察连夜查企业账户' },
@@ -129,7 +129,7 @@
       flags: {},
       title: '水库坝体渗漏加剧，下游{amount}个村的转移令压在你手里',
       body: '{place}水库坝体渗漏点扩大，专家意见「风险显著上升」。下游{amount}个村{amount}人——转移令一发，秋收全废、恐慌难免；不发令，万一溃坝就是千古罪人。气象还有{days}降雨。签不签，笔在你手里。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '签转移令：先转老弱病幼与坝下第一排村组，青壮年编入巡查队「转移+守望」两不误，水库降低水位腾库，令出必行不搞「自愿」' },
         { tier: 'good', mods: {}, text: '发布准备转移预警，物资与车辆预置到位，夜间值班加密' },
@@ -145,7 +145,7 @@
       flags: {},
       title: '塔吊砸穿相邻工地，两家施工方「各说各的理」',
       body: '{place}一在建工地塔吊倒塌砸穿相邻工地生活区，{amount}人受伤。倒塌工地说「风太大不可抗力」，被砸工地说「对方塔吊违规超吊」。应急、住建、公安三家到场，{days}内两家各自提交了「与我无关」的报告。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '政府牵头成立联合调查组：查塔吊检测记录、风速数据、吊装指令，先救治后追责两家同步停工接受检查，调查结论向社会公布' },
         { tier: 'good', mods: {}, text: '伤员救治优先，两家设备全部封存待查，调查组次日进场' },
@@ -160,8 +160,8 @@
       source: 'incident', urgency: 2, priority: 2, decay: 2,
       flags: {},
       title: '冻雨压垮三条线路，{place}{amount}户低温中停水停电{days}',
-      body: '冻雨压垮{place}三条供电线路，{amount}户停水停电{days}——寒潮还在继续。抢修队在路上被冰凌堵住。养老院自备电源只撑{days}小时。保电顺序、物资调配、舆论回应三头压来。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      body: '冻雨压垮{place}三条供电线路，{amount}户停水停电{days}——寒潮还在继续。抢修队在路上被冰凌堵住。养老院自备电源只撑{cnt}小时。保电顺序、物资调配、舆论回应三头压来。',
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' }, cnt: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '保电顺序「民生>医疗>其他」：养老院调发电机先行，集中供水点+送水车到村，抢修力量破冰开路，每日进展定时发布安民' },
         { tier: 'good', mods: {}, text: '先恢复医院养老院，村里发棉被蜡烛应急包' },
@@ -225,7 +225,7 @@
       flags: {},
       title: '洪峰过境{amount}个村被淹，恢复重建的「三条路」要在常委会定',
       body: '洪峰过境，{place}{amount}个村被淹，{amount}户房屋过水。恢复重建摆着三条路：按原址原样快修（快但下次还淹）、整体搬迁高标准重建（稳但{days}起、群众故土难离）、原址加固加搬迁试点（折中但两头不讨好）。常委会要定调。',
-      slots: { amount: { kind: 'money' }, place: { kind: 'place' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「先安后建」定调：应急安置与过冬保障{days}内到位，重建方案交受灾群众代表听证选择，避险搬迁试点先行、成熟一片推一片，规划避开行洪道' },
         { tier: 'good', mods: {}, text: '原址加固快修先保过冬，搬迁试点报上级立项' },

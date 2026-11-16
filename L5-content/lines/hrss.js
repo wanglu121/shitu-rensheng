@@ -151,7 +151,7 @@
         { tier: 'great', mods: {}, text: '按上年培训合格率和就业率排名分配，方案上会、公示，打招呼的那家按分数排' },
         { tier: 'good', mods: {}, text: '按任务量和合格率分，标准提前告知各家' },
         { tier: 'pass', mods: {}, text: '大体平均分，谁有意见再调' },
-        { tier: 'poor', mods: { corrupt: 1 }, text: '给打招呼那家多分一档，理由写「办学条件好」' }
+        { tier: 'poor', mods: { corrupt: 1 }, attr: { net: 0.5 }, text: '给打招呼那家多分一档，理由写「办学条件好」' }
       ]
     }
 

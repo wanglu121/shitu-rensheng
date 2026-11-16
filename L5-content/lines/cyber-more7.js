@@ -17,7 +17,7 @@
       flags: {},
       title: '网络举报台账，{amount}件积压件里混着实名举报',
       body: '举报台账月度清理：{amount}件未办结，其中混着两件实名举报、一件指向本地自媒体的长期「黑稿」。转办口径不清，部门之间踢了三回皮。{days}内要出清理意见。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '实名件与黑稿件优先交办并跟踪反馈，普通件按领域重新分流，台账逐件定责任部门与时限' },
         { tier: 'good', mods: {}, text: '实名件先办，其余按领域分流转办' },
@@ -33,7 +33,7 @@
       flags: {},
       title: '等保测评出了{amount}项不符合，{days}内要复测',
       body: '政务系统等保测评：{amount}项不符合，两项高危——弱口令和日志留存不满半年。整改要花钱换设备、要培训停机窗口。测评方{days}后复测，复测不过要通报。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '高危项{days}内清零并留存整改影像，设备走应急采购，复测前组织一次全量自查，报告如实报送' },
         { tier: 'good', mods: {}, text: '高危项先行整改，低危项列计划报备' },
@@ -65,9 +65,9 @@
       flags: {},
       title: '攻防演练经费{amount}，財政问「花钱挨打图什么」',
       body: '网络安全攻防演练经费{amount}报财政，预算科问：花钱请人来打自己系统，图什么？真实漏洞清单和去年一次未授权访问记录在你手上。申请材料要你定写法。',
-      slots: { amount: { kind: 'money' } },
+      slots: { amount: { kind: 'money' }, cnt: { kind: 'count' } },
       opts: [
-        { tier: 'great', mods: {}, text: '用去年未授权访问事件作实证算风险账：一次数据泄露的处置成本是演练经费的{amount}倍，清单附漏洞闭环整改计划' },
+        { tier: 'great', mods: {}, text: '用去年未授权访问事件作实证算风险账：一次数据泄露的处置成本是演练经费的{cnt}倍，清单附漏洞闭环整改计划' },
         { tier: 'good', mods: {}, text: '按常规专项申报，附演练方案与目标系统清单' },
         { tier: 'pass', mods: {}, text: '经费砍一半，只演不攻，走个过场' },
         { tier: 'poor', mods: {}, text: '不报了，系统只要不出事就是安全' }
@@ -81,7 +81,7 @@
       flags: {},
       title: '上级部署清朗专项行动，{days}内要报自查台账',
       body: '上级专项行动部署下达，{days}内报自查台账与首批处置清单。辖区账号{amount}个，自查人手只有两人。台账怎么报、处置怎么排序，要你定。',
-      slots: { days: { kind: 'days' }, amount: { kind: 'money' } },
+      slots: { days: { kind: 'days' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '按风险分级自查：投诉集中与转发异常账号优先，处置清单据实首报，人手缺口同步向上报告申请技术支持' },
         { tier: 'good', mods: {}, text: '重点账号先行核查，台账分批报送' },
@@ -97,7 +97,7 @@
       flags: {},
       title: '「兼职刷单」群在本地传开，{amount}人已有人报案',
       body: '「兼职刷单」群借本地宝妈群扩散，{amount}人涉入、已{amount}人报案受损。公安在查资金流，网信要删群封号，可群主在境外、群名天天换。联席会要定「截流」还是「放长线」。',
-      slots: { amount: { kind: 'money' } },
+      slots: { amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '「截流+反诈宣传」双线：已知群立即封控，公安循资金流深挖，反诈提示进入本地全部社群与校园家长群' },
         { tier: 'good', mods: {}, text: '封控已知群，公安同步立案，宣传跟进' },

@@ -137,46 +137,191 @@
   };
 
   /* 阶段文案：按阶段给不同的问题，避免四阶段读起来一样 */
-  var TPL = {
-    init: {
-      title: '{name}：立项会上的两个数字',
-      body: '{name}的立项材料报上来了。可研里的收益测算按最好的情形写，财政出的资金意见按最紧的口径算，两个数字差着{amount}。今天上会，签了就算立住了。',
-      opts: [
-        { tier: 'great', text: '退回重做测算，收益按中间情形、资金按实际到位重排' },
-        { tier: 'good', text: '立项通过，附条件：资金缺口由{place}自筹，不进市级盘子' },
-        { tier: 'pass', text: '先立项，测算后续再调' },
-        { tier: 'poor', text: '按上报的数立，先把项目拿下来' }
-      ]
+  /* 项目链四阶段模板按领域分族（用户 2026-11-16：不同事件生成不同后续，
+   * 反对「同样的事件同样的选择在不同节点出现」）。族按项目 cluster 归类：
+   * eng 工程基建 / ind 产业经济 / liv 民生服务 / gen 默认（其余簇）。
+   * 槽位统一 {name}/{amount}/{place}；四档 opts 决策语义同构（守规矩/折中/拖/冒进）。 */
+  function familyOf(cluster) {
+    var c = cluster || '';
+    if (['urban', 'transport', 'agri_water', 'housing', 'natres', 'mem'].indexOf(c) >= 0) return 'eng';
+    if (['commerce_soe', 'tech', 'miit', 'cyber', 'dev'].indexOf(c) >= 0) return 'ind';
+    if (['livelihood', 'health', 'edu', 'culture', 'hrss', 'mca'].indexOf(c) >= 0) return 'liv';
+    return 'gen';
+  }
+  P.familyOf = familyOf;
+
+  var TPL_BY_FAMILY = {
+    /* ---- 产业经济（厂房/园区/技改/数字项目：产值、税收、达产语感）---- */
+    ind: {
+      init: {
+        title: '{name}：立项会上的两个数字',
+        body: '{name}的立项材料报上来了。可研里的收益测算按最好的情形写，财政出的资金意见按最紧的口径算，两个数字差着{amount}。今天上会，签了就算立住了。',
+        opts: [
+          { tier: 'great', text: '退回重做测算，收益按中间情形、资金按实际到位重排' },
+          { tier: 'good', text: '立项通过，附条件：资金缺口由{place}自筹，不进市级盘子' },
+          { tier: 'pass', text: '先立项，测算后续再调' },
+          { tier: 'poor', text: '按上报的数立，先把项目拿下来' }
+        ]
+      },
+      build: {
+        title: '{name}开工：工期和预算开始对不上',
+        body: '开工三个月，征地和管线迁改比预想多花{amount}，施工方要求调概。调，等于自己承认测算有问题；不调，工期就得往后拖。',
+        opts: [
+          { tier: 'great', text: '先核量、再调概，超支部分由施工方按合同分担' },
+          { tier: 'good', text: '调概但不追加财政投入，从其他科目调剂' },
+          { tier: 'pass', text: '先让施工方垫资，年底再统一算' },
+          { tier: 'poor', text: '直接调概追加，进度不能停' }
+        ]
+      },
+      done: {
+        title: '{name}建成：投产前的最后一关',
+        body: '主体完工，验收和投产手续还差两道。按规矩要等环保和消防全部过了才能投产，但{place}等着这个项目今年的产值数字。',
+        opts: [
+          { tier: 'great', text: '手续全过再投产，产值数字按实际进度报' },
+          { tier: 'good', text: '分批投产：已验收的车间先开，其余等手续' },
+          { tier: 'pass', text: '边投产边补手续，让企业写承诺书' },
+          { tier: 'poor', text: '先投产，手续慢慢补' }
+        ]
+      },
+      yield: {
+        title: '{name}达产：数字要报，账要认',
+        body: '项目达产第一年，产值和税收都到了承诺的七成。上级要的是「达产见效」，企业要的是当初答应的配套兑现。两头都得给个说法。',
+        opts: [
+          { tier: 'great', text: '据实报七成，配套按协议分期兑现，把缺口写进明年计划' },
+          { tier: 'good', text: '据实报，配套先兑一半，剩下看第二年' },
+          { tier: 'pass', text: '按达产口径报，配套往后拖' },
+          { tier: 'poor', text: '按承诺数报，先把考核过了' }
+        ]
+      }
     },
-    build: {
-      title: '{name}开工：工期和预算开始对不上',
-      body: '开工三个月，征地和管线迁改比预想多花{amount}，施工方要求调概。调，等于自己承认测算有问题；不调，工期就得往后拖。',
-      opts: [
-        { tier: 'great', text: '先核量、再调概，超支部分由施工方按合同分担' },
-        { tier: 'good', text: '调概但不追加财政投入，从其他科目调剂' },
-        { tier: 'pass', text: '先让施工方垫资，年底再统一算' },
-        { tier: 'poor', text: '直接调概追加，进度不能停' }
-      ]
+    /* ---- 工程基建（道路/管网/水利/安置房：概算、标段、通车通水语感）---- */
+    eng: {
+      init: {
+        title: '{name}：立项会上的两个数字',
+        body: '{name}的可研报告报上来了。概算按地形有利情形压着写，资金平衡意见按实际财力算，两个数字差着{amount}。今天上会，签了就算立住了。',
+        opts: [
+          { tier: 'great', text: '退回重做概算，工程量按实地勘测、资金按实际到位重排' },
+          { tier: 'good', text: '立项通过，附条件：缺口由{place}自筹，不进本级盘子' },
+          { tier: 'pass', text: '先立项，概算后续再调' },
+          { tier: 'poor', text: '按上报的数立，先把项目拿下来' }
+        ]
+      },
+      build: {
+        title: '{name}开工：工期和预算开始对不上',
+        body: '开工三个月，征地拆迁和管线迁改比预想多花{amount}，施工方要求调概。调，等于自己承认概算有问题；不调，工期就得往后拖。',
+        opts: [
+          { tier: 'great', text: '先核量、再调概，超支部分由施工方按合同分担' },
+          { tier: 'good', text: '调概但不追加财政投入，从其他科目调剂' },
+          { tier: 'pass', text: '先让施工方垫资，年底再统一算' },
+          { tier: 'poor', text: '直接调概追加，进度不能停' }
+        ]
+      },
+      done: {
+        title: '{name}建成：投用前的最后一关',
+        body: '主体完工，验收和移交手续还差两道。按规矩要等质量检测和消防全部过了才能投用，但{place}等着这个项目年内见效。',
+        opts: [
+          { tier: 'great', text: '手续全过再投用，完工时间按实际进度报' },
+          { tier: 'good', text: '分段投用：已验收的标段先通，其余等手续' },
+          { tier: 'pass', text: '边投用边补手续，让施工方写承诺书' },
+          { tier: 'poor', text: '先投用，手续慢慢补' }
+        ]
+      },
+      yield: {
+        title: '{name}运行首年：实效要对账',
+        body: '项目投用第一年，受益面和使用率都到了预期的七成。上级要的是「建成见效」，{place}要的是后续管护经费有着落。两头都得给个说法。',
+        opts: [
+          { tier: 'great', text: '据实报七成，管护经费列入年度预算，缺口写进明年计划' },
+          { tier: 'good', text: '据实报，管护先保应急部位，其余统筹安排' },
+          { tier: 'pass', text: '按建成口径报，管护往后拖' },
+          { tier: 'poor', text: '按承诺数报，先把考核过了' }
+        ]
+      }
     },
-    done: {
-      title: '{name}建成：投产前的最后一关',
-      body: '主体完工，验收和投产手续还差两道。按规矩要等环保和消防全部过了才能投产，但{place}等着这个项目今年的产值数字。',
-      opts: [
-        { tier: 'great', text: '手续全过再投产，产值数字按实际进度报' },
-        { tier: 'good', text: '分批投产：已验收的车间先开，其余等手续' },
-        { tier: 'pass', text: '边投产边补手续，让企业写承诺书' },
-        { tier: 'poor', text: '先投产，手续慢慢补' }
-      ]
+    /* ---- 民生服务（医院/学校/文化站/养老：服务量、开放、满意度语感）---- */
+    liv: {
+      init: {
+        title: '{name}：立项会上的两个数字',
+        body: '{name}的方案报上来了。服务量测算按满负荷情形写，资金意见按最紧的口径算，两个数字差着{amount}。今天上会，签了就算立住了。',
+        opts: [
+          { tier: 'great', text: '退回重做测算，服务量按实际覆盖人口、资金按实际到位重排' },
+          { tier: 'good', text: '立项通过，附条件：缺口由{place}自筹，不进本级盘子' },
+          { tier: 'pass', text: '先立项，测算后续再调' },
+          { tier: 'poor', text: '按上报的数立，先把项目拿下来' }
+        ]
+      },
+      build: {
+        title: '{name}开工：工期和预算开始对不上',
+        body: '开工三个月，装修改造和设备采购比预想多花{amount}，承建方要求调概。调，等于自己承认测算有问题；不调，工期就得往后拖。',
+        opts: [
+          { tier: 'great', text: '先核量、再调概，超支部分由承建方按合同分担' },
+          { tier: 'good', text: '调概但不追加财政投入，从其他科目调剂' },
+          { tier: 'pass', text: '先让承建方垫资，年底再统一算' },
+          { tier: 'poor', text: '直接调概追加，进度不能停' }
+        ]
+      },
+      done: {
+        title: '{name}建成：开放前的最后一关',
+        body: '主体完工，验收和开放手续还差两道。按规矩要等消防和卫生检测全部过了才能启用，但{place}等着这个项目年内开门。',
+        opts: [
+          { tier: 'great', text: '手续全过再启用，开放时间按实际进度报' },
+          { tier: 'good', text: '分批启用：已验收的区域先开，其余等手续' },
+          { tier: 'pass', text: '边启用边补手续，让承建方写承诺书' },
+          { tier: 'poor', text: '先启用，手续慢慢补' }
+        ]
+      },
+      yield: {
+        title: '{name}运行首年：实效要对账',
+        body: '项目启用第一年，服务量和群众满意度都到了预期的七成。上级要的是「建成见效」，{place}要的是运转经费有着落。两头都得给个说法。',
+        opts: [
+          { tier: 'great', text: '据实报七成，运转经费列入年度预算，缺口写进明年计划' },
+          { tier: 'good', text: '据实报，经费先保日常运转，其余统筹安排' },
+          { tier: 'pass', text: '按建成口径报，经费往后拖' },
+          { tier: 'poor', text: '按承诺数报，先把考核过了' }
+        ]
+      }
     },
-    yield: {
-      title: '{name}达产：数字要报，账要认',
-      body: '项目达产第一年，产值和税收都到了承诺的七成。上级要的是「达产见效」，企业要的是当初答应的配套兑现。两头都得给个说法。',
-      opts: [
-        { tier: 'great', text: '据实报七成，配套按协议分期兑现，把缺口写进明年计划' },
-        { tier: 'good', text: '据实报，配套先兑一半，剩下看第二年' },
-        { tier: 'pass', text: '按达产口径报，配套往后拖' },
-        { tier: 'poor', text: '按承诺数报，先把考核过了' }
-      ]
+    /* ---- 默认（司法/金融/机关等其他簇：中性语感，不提产值达产）---- */
+    gen: {
+      init: {
+        title: '{name}：立项会上的两个数字',
+        body: '{name}的立项材料报上来了。测算按最好的情形写，资金意见按最紧的口径算，两个数字差着{amount}。今天上会，签了就算立住了。',
+        opts: [
+          { tier: 'great', text: '退回重做测算，规模按实际需求、资金按实际到位重排' },
+          { tier: 'good', text: '立项通过，附条件：缺口由{place}自筹，不进本级盘子' },
+          { tier: 'pass', text: '先立项，测算后续再调' },
+          { tier: 'poor', text: '按上报的数立，先把项目拿下来' }
+        ]
+      },
+      build: {
+        title: '{name}推进：工期和预算开始对不上',
+        body: '推进三个月，前期费用和实施成本比预想多花{amount}，承建方要求调概。调，等于自己承认测算有问题；不调，进度就得往后拖。',
+        opts: [
+          { tier: 'great', text: '先核量、再调概，超支部分按合同厘清责任' },
+          { tier: 'good', text: '调概但不追加财政投入，从其他科目调剂' },
+          { tier: 'pass', text: '先让承建方垫资，年底再统一算' },
+          { tier: 'poor', text: '直接调概追加，进度不能停' }
+        ]
+      },
+      done: {
+        title: '{name}建成：启用前的最后一关',
+        body: '主体完工，验收和启用手续还差两道。按规矩要等各项检测全部过了才能启用，但{place}等着这个项目年内见效。',
+        opts: [
+          { tier: 'great', text: '手续全过再启用，完成时间按实际进度报' },
+          { tier: 'good', text: '分批启用：已验收部分先投用，其余等手续' },
+          { tier: 'pass', text: '边启用边补手续，让承建方写承诺书' },
+          { tier: 'poor', text: '先启用，手续慢慢补' }
+        ]
+      },
+      yield: {
+        title: '{name}运行首年：实效要对账',
+        body: '项目启用第一年，使用率和实际效果都到了预期的七成。上级要的是「建成见效」，{place}要的是后续经费有着落。两头都得给个说法。',
+        opts: [
+          { tier: 'great', text: '据实报七成，后续经费列入年度预算，缺口写进明年计划' },
+          { tier: 'good', text: '据实报，经费先保重点环节，其余统筹安排' },
+          { tier: 'pass', text: '按建成口径报，经费往后拖' },
+          { tier: 'poor', text: '按承诺数报，先把考核过了' }
+        ]
+      }
     }
   };
 
@@ -211,9 +356,12 @@
   /* 生成链节点实例（形状与 instantiate.build 一致，视图不用区分） */
   P.makeInstance = function (s, p) {
     var st = P.stageOf(p);
-    var t = TPL[st.id] || TPL.init;
+    var fam = TPL_BY_FAMILY[familyOf(p.cluster)] || TPL_BY_FAMILY.gen;
+    var t = fam[st.id] || fam.init;
     var rng = ST.svc.rng.at(s.seed, 'chain:' + p.id + ':' + p.stageIdx);
-    var amount = ST.svc.inst ? ST.svc.inst.money(s, rng, p.size, 'invest') : 0;
+    /* I.money 返回 {wan, text} 对象——取 .wan 数值，别把对象传给 fmtWan（渲染成「NaN元」） */
+    var mo = ST.svc.inst ? ST.svc.inst.money(s, rng, p.size, 'invest') : null;
+    var amount = mo ? mo.wan : 0;
     var vals = { name: p.name, place: p.place || '本地', amount: amount };
     function render(str) {
       return String(str).replace(/\{(\w+)\}/g, function (_, k) {

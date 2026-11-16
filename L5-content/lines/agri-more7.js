@@ -33,7 +33,7 @@
       flags: {},
       title: '农机补贴机具核验，{amount}台「人机分离」的拍照件',
       body: '农机购置补贴核验：{amount}台机具的申领照片背景雷同、机具编号被泥土「恰好」糊住，疑似一家经销商代办代拍。补贴已公示，拨付前要你定核验口径。',
-      slots: { amount: { kind: 'money' } },
+      slots: { amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '疑点机具一律见机见人现场核验并留影像，确系代拍的按骗补处理，经销商列入黑名单' },
         { tier: 'good', mods: {}, text: '疑点机具逐台入户核验后再拨付，其余正常走' },
@@ -81,7 +81,7 @@
       flags: {},
       title: '省厅粮食生产调度，播种面积{amount}亩要「口径统一」',
       body: '省厅{days}内报粮食生产调度数据，播种面积台账与两个乡镇自报数对不上一处——乡镇报的是「含间作套种」口径。省厅要的是净面积。改口径面积就少一截，报哪个？',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按省厅口径据实上报，套种部分单列说明，附秋粮落实台账证明产量不受影响' },
         { tier: 'good', mods: {}, text: '净面积上报，两个乡镇重新核定一次' },
@@ -99,7 +99,7 @@
       body: '{place}养殖场检出重大动物疫病，按规程要设封锁卡点、禁运禁售。公安说人手紧只能出警不设卡，交通说国道设卡要政府批，市监说市场无害化处理要补偿标准先定。疫点周围的猪{days}内就有出栏的。协调会你牵头。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按应急预案当场分责：请示政府发布封锁令，公安设卡交通配合，市监封存同批产品，扑杀补偿标准按规程先行垫付' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '按应急预案当场分责：请示政府发布封锁令，公安设卡交通配合，市监封存同批产品，扑杀补偿标准按规程先行垫付' },
         { tier: 'good', mods: {}, text: '先封疫点与出栏渠道，卡点申请同步上报' },
         { tier: 'pass', mods: {}, text: '发函三家各按职责办，出了问题再开会' },
         { tier: 'poor', mods: {}, text: '先别声张，等检测结果复核了再说' }
@@ -113,7 +113,7 @@
       flags: { frontline: true },
       title: '宅基地申请压了{amount}件，村里说指标用完了',
       body: '宅基地审批窗口积压{amount}件，最早一件从春天等到现在。回复都是「年度指标用完，明年再看」。{person}儿子等着批地基娶亲，在窗口红着眼问：房子等得起吗？',
-      slots: { amount: { kind: 'money' }, person: { kind: 'person' } },
+      slots: { amount: { kind: 'count' }, person: { kind: 'person' } },
       opts: [
         { tier: 'great', mods: {}, text: '逐件核查：符合「一户一宅」的按序报批并公开进度，确属指标不足的向政府专项申请追加，急难件注明优先理由' },
         { tier: 'good', mods: {}, text: '梳理积压件排序公示，急难件先行上报' },
@@ -129,7 +129,7 @@
       flags: { frontline: true },
       title: '种粮补贴打错了户，{amount}户的钱进了已故人员账户',
       body: '补贴发放数据比对：{amount}户的种粮补贴打进了已故承包人账户，另一批是地块流转后补了原户主。{person}种了五年地一分没见，替人代种的更懵。追缴重发还是将错就错，处理意见{days}内要出。',
-      slots: { amount: { kind: 'money' }, person: { kind: 'person' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, person: { kind: 'person' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「谁种谁得」原则重核发放对象，错发部分依程序追缴到户并公示更正结果，台账同步纠错' },
         { tier: 'good', mods: {}, text: '实际种植户先行补发，错发部分分类追缴' },
@@ -145,7 +145,7 @@
       flags: { frontline: true },
       title: '收购企业压级压价还打白条，{amount}户粮农堵了大门',
       body: '{place}收购企业秋粮收购时压级压价，{amount}的白条打了{days}不兑。粮农把三轮车堵在企业门口，有人扬言去省里。企业老板放话「行情不好，爱告告去」。粮食安全是政治账，怎么处置？',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '约谈企业限期兑付白条并立案核查压级压价，启备用粮企业信用惩戒，粮农代表见面会当面公布处理进度' },
         { tier: 'good', mods: {}, text: '责令企业{days}内分期兑清，市监同步介入查秤' },

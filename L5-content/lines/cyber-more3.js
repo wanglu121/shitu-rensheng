@@ -33,7 +33,7 @@
       flags: {},
       title: '政务号“僵尸化”检查通报下来，关停还是激活你来定',
       body: '上级通报{dept}辖区{amount}个政务新媒体，半年更新不到三条的有九个，还有一个账号的留言区积压了{days}的咨询没人回。处置方案要你定：是压数量关停一批，还是定人定责激活?',
-      slots: { dept: { kind: 'dept' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { dept: { kind: 'dept' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '“关停并转”一揽子方案：确无运营能力的注销，保留的定人定责并清空留言积压，结果报上级备案' },
         { tier: 'good', mods: {}, text: '九个僵尸号先关五个，留四个给年轻干部轮值激活' },
@@ -113,9 +113,9 @@
       flags: {},
       title: '网约车监管数据接口，交通要数据、平台说隐私、司机怕曝光',
       body: '交通局要接{dept}辖内网约车平台的订单与轨迹数据做合规监管，平台以“用户隐私”为由只肯给聚合统计；司机群里流传“跑了单数据就进信用档案”，三天退车{amount}辆。两家的技术方案都压在你桌上，要定接口的边界。',
-      slots: { dept: { kind: 'dept' }, amount: { kind: 'money' } },
+      slots: { dept: { kind: 'dept' }, amount: { kind: 'count' } },
       opts: [
-        { tier: 'great', mods: {}, text: '定“最小必要”字段清单并会签，明文字段脱敏、轨迹按需调取留痕，同步发文辟谣信用档案说法' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '定“最小必要”字段清单并会签，明文字段脱敏、轨迹按需调取留痕，同步发文辟谣信用档案说法' },
         { tier: 'good', mods: {}, text: '先接聚合统计数据保监管底线，明细接口分步谈' },
         { tier: 'pass', mods: {}, text: '让两家技术团队自己对接，达成什么算什么' },
         { tier: 'poor', mods: {}, text: '数据就是权力，先全量接入再说，司机闹一闹就过去了' }

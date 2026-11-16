@@ -120,10 +120,10 @@
       body: '督办单上写着「逾期未办结」，要求 {days}内书面说明原因和下一步措施，逾期将列入年度考核扣分。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '如实说明卡在哪一环，同步报请协调解决' },
+        { tier: 'great', mods: {}, attr: { sub: 0.5 }, text: '如实说明卡在哪一环，同步报请协调解决' },
         { tier: 'good', mods: {}, text: '写清已做工作和时间表，先回单' },
         { tier: 'pass', mods: {}, text: '把「逾期」改成「正在办理」报上去' },
-        { tier: 'poor', mods: {}, text: '让科室编一个「已协调到位」的结论' }
+        { tier: 'poor', mods: {}, attr: { sub: -1 }, text: '让科室编一个「已协调到位」的结论' }
       ]
     },
     {

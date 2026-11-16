@@ -635,7 +635,7 @@
       body: '审计发现{org}以「采购预付款」的名义向一家国企融了{amount}，实质是新增隐性债务，{dept}在背后出过协调函。函是谁让出的，会上没人承认。处理意见分两档：通报整改，或者移交问责。',
       slots: { org: { kind: 'org' }, amount: { kind: 'money' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按隐性债务问责规定处理，同时把政府出函的口子彻底堵死' },
+        { tier: 'great', mods: {}, attr: { sub: -1.5 }, text: '按隐性债务问责规定处理，同时把政府出函的口子彻底堵死' },
         { tier: 'good', mods: {}, text: '通报整改、限期化债，对出函环节的责任人诫勉' },
         { tier: 'pass', mods: {}, text: '让{org}自己整改，情况报上级备案' },
         { tier: 'poor', mods: { corrupt: 1 }, text: '把函说成「业务咨询」，压下去，别影响今年考核' }
@@ -725,7 +725,7 @@
       body: '财政监督发现{dept}用{subject}经费给职工发了考核奖，前后两年，合计{amount}。经办说是「班子会定的」，纪要上写的是「参照往年」。退钱容易，退完人心就散；不退，上级要追责。',
       slots: { dept: { kind: 'dept' }, amount: { kind: 'money' }, subject: { kind: 'word' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按违规发放处理，钱清退、责任分档，同时把全县津补贴口径统一核一遍' },
+        { tier: 'great', mods: {}, attr: { sub: -2 }, text: '按违规发放处理，钱清退、责任分档，同时把全县津补贴口径统一核一遍' },
         { tier: 'good', mods: {}, text: '清退违规部分，决策人诫勉、经办人批评教育，书面报上级' },
         { tier: 'pass', mods: {}, text: '让{dept}自己整改，退一部分，写个检查' },
         { tier: 'poor', mods: {}, text: '把发放名目改成「绩效奖励」，账面抹平了就不再提' }

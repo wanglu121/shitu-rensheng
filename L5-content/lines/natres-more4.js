@@ -82,7 +82,7 @@
       flags: {},
       title: '耕地占补平衡指标缺口{amount}亩，调剂方案卡在价格上',
       body: '{dept}当年用地指标缺口{amount}亩，要向外县调剂。对方开价每亩高出市场指导价三成，还说「你们不买别人买」。本级财政只认指导价，项目等地开工。调剂方案要你定口径。',
-      slots: { dept: { kind: 'dept' }, amount: { kind: 'money' } },
+      slots: { dept: { kind: 'dept' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '先内部挖潜：批而未供、闲置处置腾退一批，再按指导价上限商谈，方案里写清缺口保障的时限承诺' },
         { tier: 'good', mods: {}, text: '接受合理溢价分两期支付，与对方签长期调剂协议压价' },
@@ -114,7 +114,7 @@
       flags: {},
       title: '违法占用耕地要问责，名单里有人是「为了招商引资」',
       body: '年度卫片执法发现{place}违法占用耕地{amount}亩，按规程要移送问责。名单里有两个乡镇负责人，辩称占地是「招商项目落地太急，是替全县办事」。纪检监察那边要你先出责任认定意见。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '按事实认定：擅自占用就是违法，「招商急」写在背景里不写进免责，责任按决策与执行分层，意见如实移送' },
         { tier: 'good', mods: {}, text: '主责认定到决策人，执行层的从轻建议一并写入，供纪检监察参考' },
@@ -178,7 +178,7 @@
       flags: {},
       title: '征地补偿安置方案上会，村民代表对社保安置条款有意见',
       body: '{place}连片征地{amount}亩的补偿安置方案要过会，货币补偿按最新区片价没争议，但社保安置名额按「承包面积」分，失地多的户反而名额少——村民代表提前递了联名意见，要求按「人头」核定。国土所和人社各执一词。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '会议定「承包面积保土地款、失地人口保社保名额」双轨核算，方案修改后重新听证公示，代表意见书面答复' },
         { tier: 'good', mods: {}, text: '社保名额向失地大户倾斜，设过渡性调整系数，先试行再完善' },
@@ -196,7 +196,7 @@
       body: '{dept}两宗地同日出让，竞买保证金{amount}。财政要求保证金入专户、成交后转出让价款；税务说契税环节要前置核验竞得人缴款凭证。开拍前三天，三家的系统口径还没对齐，企业问「钱到底打给谁」。',
       slots: { dept: { kind: 'dept' }, amount: { kind: 'money' } },
       opts: [
-        { tier: 'great', mods: {}, text: '开拍前出联合告知书：保证金专户、凭证流转、契税核验流程一张纸说清，三家盖章对企公布' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '开拍前出联合告知书：保证金专户、凭证流转、契税核验流程一张纸说清，三家盖章对企公布' },
         { tier: 'good', mods: {}, text: '个案协调：本次保证金流程特事特办，同步推动三家口径制度化' },
         { tier: 'pass', mods: {}, text: '让企业先按出让公告打款，系统对不上的事后人工核销' },
         { tier: 'poor', mods: {}, text: '反正最后钱都到国库，谁收都一样，开完拍再说' }
@@ -226,7 +226,7 @@
       flags: {},
       title: '国家自然资源督察进驻，第一批调卷清单里有两个项目',
       body: '督察组进驻{place}，首批调阅近三年{amount}宗土地出让卷宗，其中两宗的底价确定过程被单独标出。迎检专班连夜核卷：一宗的集体决策记录只有会议纪要摘要页，另一宗的评估报告出让人与评估机构有业务往来。{days}内要提交说明。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '如实提交：缺页说明原因并补完整纪要，利益往来如实申报并提出回避与后评估建议，不临时补材料' },
         { tier: 'good', mods: {}, text: '两宗分别出专项说明，缺项限期补齐，主动约见督察组沟通' },

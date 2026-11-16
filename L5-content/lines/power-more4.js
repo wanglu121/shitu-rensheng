@@ -17,7 +17,7 @@
       flags: {},
       title: '充电桩建设补贴台账，{amount}个桩「建成未通电」',
       body: '新能源汽车充电桩补贴台账核到{dept}辖区：申报建成的桩里{amount}个从未通电——桩立在那当「景观」。补贴已按「建成」拨付，验收口径写的「设备到位」。{days}内要报复审意见。',
-      slots: { dept: { kind: 'dept' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { dept: { kind: 'dept' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '复审口径改为「通电可用」，未通电的追回补贴并纳入申报黑名单，复审意见如实上报' },
         { tier: 'good', mods: {}, text: '限期通电整改，到期未通电的按比例追回本次补贴' },
@@ -80,8 +80,8 @@
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '变电站选址进了规划，图斑却压着基本农田',
-      body: '电网规划新布的{amount}千伏变电站站址，与国土空间规划一张图比对：压了基本农田{amount}亩。供电公司催开工，自然资源说选址不合规免谈。衔接方案要你牵头定，{days}后两家要联席会。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      body: '电网规划新布的变电站站址，与国土空间规划一张图比对：压了基本农田{amount}亩。供电公司催开工，自然资源说选址不合规免谈。衔接方案要你牵头定，{days}后两家要联席会。',
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '联席会前先做双方案备选：避让农田的备选站址比选报告与原址调整论证并列，会上按「保护优先、技术可行」拍板' },
         { tier: 'good', mods: {}, text: '直接改推荐避让站址，原址取消，供电公司的工作做在会前' },
@@ -113,7 +113,7 @@
       flags: {},
       title: '供电可靠性考核末位，{place}的「计划停电」停成了常态',
       body: '季度供电可靠性考核，{place}排名末位：户均停电{amount}小时，其中大半走的是「计划停电」名义。抽查发现几份停电计划的工作内容写的是同一条线——把故障停电拆成计划报，绕开考核。处理意见要你定调。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '认定数据造假：计划与故障停电分类重新核定，相关责任人按考核办法处理，技改资金优先投向该片区真问题' },
         { tier: 'good', mods: {}, text: '通报批评并责令重报分类数据，下季度重点复核该片区' },
@@ -143,9 +143,9 @@
       id: 'power.D2.b', affair: 'supervisory', line: 'power', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       source: 'people', urgency: 1, priority: 1, decay: 1, scope: 'external',
       flags: {},
-      title: '商业综合体转供电加价，商户电费是目录价的{amount}倍',
-      body: '{place}综合体十几家商户联名投诉：转供电主体按每度{amount}元收电费，比目录价高出近一倍，还按「公摊」另收。转供电主体说「设备损耗加维护，不赚反亏」。清退还是核定加价幅度，方案要你出。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      title: '商业综合体转供电加价，商户电费比目录价高出近一倍',
+      body: '{place}综合体十几家商户联名投诉：转供电主体加价收电费，比目录价高出近一倍，还按「公摊」另收。转供电主体说「设备损耗加维护，不赚反亏」。清退还是核定加价幅度，方案要你出。',
+      slots: { place: { kind: 'place' } },
       opts: [
         { tier: 'great', mods: {}, text: '按目录价+合理损耗核定上限并责令多收部分限期清退，清退清单报备，拒不执行的移交市场监管处罚' },
         { tier: 'good', mods: {}, text: '约谈转供电主体限期整改电价，清退方案审核后执行' },
@@ -193,7 +193,7 @@
       flags: {},
       title: '农光互补项目「农」不见了，{amount}亩光伏板下寸草不生',
       body: '{place}农光互补项目占用一般耕地{amount}亩，批复前提是「板上发电、板下种植」。卫星图显示光伏板间距密得拖拉机进不去，「农」的部分一年没种过。自然资源按耕地「非农化」要处置，能源口拿着备案协议说「项目合规」。牵头定性的活落到你头上。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「以农为本」重新验收：限期恢复种植条件并附种植方案，复验不合格的按违法占耕处置，能源备案不作挡箭牌' },
         { tier: 'good', mods: {}, text: '责令调大板间距恢复种植带，过渡期按亩补种责任金' },
@@ -225,7 +225,7 @@
       flags: {},
       title: '上级能源保供督导组到了，{place}的「顶峰能力」对不上台账',
       body: '保供督导组直奔{place}调峰电源点，台账写「具备顶峰{amount}万千瓦」，现场试机两台机组故障停机、一台长期检修。督导组要看检修记录与台账的对应关系——记录一调出来，检修计划滞后半年。{days}内要提交书面说明。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '如实说明检修滞后原因，三台机组限期消缺排期，顶峰能力按实测重新核定报备，保供预案按实际能力重写' },
         { tier: 'good', mods: {}, text: '两台抢修限期恢复，书面说明附整改时间表，先过督导再说' },

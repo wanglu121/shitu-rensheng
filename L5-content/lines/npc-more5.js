@@ -16,9 +16,9 @@
       id: 'npc.C1.e', affair: 'executive', line: 'npc', phase: 1, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
-      title: '代表建议分办，{amount}件里有{days}件「主办会办扯不清」',
-      body: '民代会议案建议分办：{amount}件建议里有{days}件涉及多部门，主办与会办单位互相推——道路交通类建议三家都像主办。分办单{days}内要发出去，发错一次，代表就多等一年。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      title: '代表建议分办，{amount}件里多件「主办会办扯不清」',
+      body: '民代会议案建议分办：{amount}件建议里多件涉及多部门，主办与会办单位互相推——道路交通类建议三家都像主办。分办单{days}内要发出去，发错一次，代表就多等一年。',
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「职能对应」逐件研判定主办，拿不准的召开分办会当面认领，分办口径书面告知代表并留调整通道' },
         { tier: 'good', mods: {}, text: '先按惯例分办，争议件标注「待认领」限一周反馈' },
@@ -98,7 +98,7 @@
       flags: {},
       title: '代表联名声讨「烂尾广场」，要启动质询的程序材料送到你手上',
       body: '{place}文化广场项目烂尾两年，{amount}位代表联名提出质询案。程序材料到了你手上：质询对象是政府还是企业？书面答复还是当面答复？牵头部门打来电话「能不能先沟通再启动」——每一步都是程序，每一步都有人盯。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '严格按程序受理：质询对象依法定，书面与当场答复由代表会议定，「先沟通」的口头转达但不替代程序，时限全程留痕' },
         { tier: 'good', mods: {}, text: '受理质询案，答复方式会前与代表协商一致' },
@@ -194,9 +194,9 @@
       flags: {},
       title: '审计报告在民代会「念一遍」，问题清单没人对账',
       body: '年度审计工作报告提交民代会，报告里{amount}个问题与代表视察发现的高度重叠——审计查过的、民大督过的，政府部门各答各的。监督成果共享机制方案要你出，{days}后两家要联席。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '建「问题清单对账」机制：审计问题与民大督办事项并表管理、整改双向抄送，重合问题联合跟踪，方案联席会签后报常委会' },
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '建「问题清单对账」机制：审计问题与民大督办事项并表管理、整改双向抄送，重合问题联合跟踪，方案联席会签后报常委会' },
         { tier: 'good', mods: {}, text: '先个案互通：重合问题两家共享整改材料，机制写进联席纪要' },
         { tier: 'pass', mods: {}, text: '各管各的法定职责，报告互相抄送就算共享' },
         { tier: 'poor', mods: {}, text: '监督是得罪人的活，别扎堆，一家一家来' }
@@ -210,7 +210,7 @@
       flags: {},
       title: '垂直管理部门「监督够不着」，代表建议寄出去石沉大海',
       body: '代表建议里{amount}件指向垂直管理部门（税务、供电、市监分局）：人财物在上级，本级民大监督「名不正言不顺」，建议转过去就没了下文。{person}代表说「最大的部门反而最没人管」。对接机制要你出。',
-      slots: { amount: { kind: 'money' }, person: { kind: 'person' } },
+      slots: { amount: { kind: 'count' }, person: { kind: 'person' } },
       opts: [
         { tier: 'great', mods: {}, text: '出「属地报告+上级转办」机制：垂直部门定期向本级民大报告工作，建议经本级民大转其上级机关并限时回告，对接函同步发各上级部门' },
         { tier: 'good', mods: {}, text: '个案先与相关上级机关沟通交办，机制写报告请示上级民大' },
@@ -232,6 +232,38 @@
         { tier: 'good', mods: {}, text: '说明承认跟踪不到位，被检事项重新交办并限时办结上报' },
         { tier: 'pass', mods: {}, text: '答复「已按程序转办政府部门」，责任在承办方' },
         { tier: 'poor', mods: {}, text: '让承办部门连夜把现场「整理」一下，检查组不回头' }
+      ]
+    },
+
+    /* --- C1 动议酝酿（people：联络站登记件转办）--- */
+    {
+      id: 'npc.C1.h', affair: 'service', line: 'npc', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
+      source: 'people', urgency: 0, priority: 1, decay: 1, scope: 'external',
+      flags: { frontline: true },
+      title: '代表联络站的登记簿厚了一截，{cnt}件群众反映没转出去',
+      body: '{place}代表联络站开门一个月，群众来反映的{cnt}件事里，有半数卡在「该谁接」——物业的推住建、供热的推城管。登记簿上日期一天天往后拖，驻站代表催着要个转办口径。',
+      slots: { place: { kind: 'place' }, cnt: { kind: 'count' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '当场定「首接负责」：登记件按职责清单当日转办、限时反馈，推诿的写进督办单，办理结果逐一回访反映人' },
+        { tier: 'good', mods: {}, text: '按惯例分类转办，重点件盯住到回复' },
+        { tier: 'pass', mods: {}, text: '让代表自己拿着登记簿去联系部门' },
+        { tier: 'poor', mods: {}, text: '登记归登记，转不转看关系' }
+      ]
+    },
+
+    /* --- C4 审批执行（people：民代会前建议征集认领）--- */
+    {
+      id: 'npc.C4.h', affair: 'service', line: 'npc', phase: 4, roles: ['C', 'D'], size: 0.5, cluster: 'livelihood',
+      source: 'people', urgency: 0, priority: 1, decay: 1, scope: 'external',
+      flags: { frontline: true },
+      title: '民代会前征集民生建议，{cnt}条意见卡在「谁来认领」',
+      body: '民代会前征集民生实事，收到{cnt}条意见：小区飞线充电、背街小巷路灯、老年食堂送餐——条条有人提，条条没主。牵头科室说要等领导定调，你的转办单还压着。',
+      slots: { cnt: { kind: 'count' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '按「事项归口+属地兜底」双清单认领：能立行的先办，需立项的进民生实事候选，每条意见书面回告提出人' },
+        { tier: 'good', mods: {}, text: '先分类转办，重点条目上会前过一遍' },
+        { tier: 'pass', mods: {}, text: '挑几条好办的先答复，其余排队' },
+        { tier: 'poor', mods: {}, text: '建议归建议，办不办看心情' }
       ]
     }
 

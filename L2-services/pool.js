@@ -147,11 +147,17 @@
     if (isSlotless(s, fp)) c = Math.max(c, SLOTLESS_COOL);
     return (P.monthIndex(s) - L) < c;
   };
-  P.markFpShown = function (s, fp) {
+  P.markFpShown = function (s, fp, t) {
     if (!fp) return;
     s.fpShow = s.fpShow || {};
     s.fpShow[fp] = P.monthIndex(s);
-    if (isSlotless(s, fp)) P.markFpRun(s, fp);
+    /* 无槽位模板「一局只演一次」（m22263）。变体模板豁免：同一件事按
+     * C/D/E/M/P 分档给不同处理文案，其价值正在于复演——科员时办过的
+     * 事，升官后再遇到要能看到处理方式随职级变形（用户 2026-11-16
+     * 「升官后处理方式与科员没区别」）。同档位内的重复感仍由 fp 常规
+     * 冷却（FP_COOL=3）+ maxPlays=2 封顶约束，不会回到「连出数月」。 */
+    var isVar = !!(t && t.variants && Object.keys(t.variants).length);
+    if (isSlotless(s, fp) && !isVar) P.markFpRun(s, fp);
   };
 
   /* ---- 调部门即净化：整张已玩表清空（换条线了，旧线的事不该再演）---- */
@@ -210,6 +216,23 @@
     return !!(t && t.variants && Object.keys(t.variants).length);
   };
 
+  /* ---- 跨级开放档降权（2026-11-16 通用性开放）--------------------------
+   * instantiate.roleAllows 判 'derived' 的模板（非本角色原生、但 fitness.matrix
+   * 允许）现在可入池，但权重乘 DERIVED_W：月度构成仍以本角色原生事务为主，
+   * 跨级事务少量穿插——科员偶尔碰到处长/局长视角的同一件事，
+   * 处置方式随姿态句变化（用户原话「同一个事务，不同级别都能做」）。 */
+  P.DERIVED_W = 0.10;
+  P.isDerived = function (s, t) {
+    var I2 = ST.svc && ST.svc.inst;
+    return !!(I2 && I2.roleAllows && I2.roleAllows(s, t) === 'derived');
+  };
+  /* 模板出池总权重：变体族提升 × 跨级降权（抽卡、保底席位、兜底补回统一用它） */
+  P.weightOf = function (s, t) {
+    var w = P.isVariant(t) ? P.VARIANT_BOOST : 1;
+    if (P.isDerived(s, t)) w *= P.DERIVED_W;
+    return w;
+  };
+
   /* ---- 抽 n 张：纯随机 + 防重复 + 来源配额（用户 2026-11-10）----
    * 删策略权重（来源 1/sqrt 回拉、职级偏置、世界轴、分管加权、近期惩罚）——
    * 用户口径「除衍生/关联外纯随机，被搁置的增加一点被选中的概率，不要策略填充」。
@@ -221,9 +244,20 @@
     var rng = ST.svc.rng.stream(s, 'draw');
     var pool = P.pushable(s, list);
 
-    /* 若可推池不足：不再「整库倒回来重复」（用户 m10175④：食品腐坏连出几个月），
-     * 而是按「最久没出现」排 - 冷却期外的优先，实在不够才续用冷却期内的。 */
-    if (pool.length < n) {
+    /* 跨级开放档每轮上限（2026-11-16 通用性开放配套）：
+     * 本角色原生事务始终是月度主体，跨级档少量穿插。与「单来源 ≤ 1/3」
+     * 同一设计哲学：draw(s,n) 一轮内 derived 最多 max(1, ⌊n/4⌋) 件
+     * （8 张抽 2 件；drawByScope 分两路各算各的，月度合计仍 ≤ ~1/4）。 */
+    var derCap = Math.max(1, Math.floor(n / 4));
+    var isDer = function (t) { return P.isDerived(s, t); };
+
+    /* 原生档推量不足即触发回收：按「最久没出现」排，**原生档排前、跨级档垫底**——
+     * 先回收本角色原生模板（含已玩满的），跨级档只补余量。
+     * 否则原生池小（县长仅 31 张×maxPlays2）会先耗尽，派生档把月度构成整个带偏
+     * （60 月仿真实测：不设防时县长跨级档占比冲到 75.8%）。 */
+    var natPush = 0;
+    pool.forEach(function (t) { if (!isDer(t)) natPush++; });
+    if (pool.length < n || natPush < n - derCap) {
       var all = ST.svc.inst.pickable(s, list);
       var now = P.monthIndex(s);
       var lastOf = function (t) {
@@ -231,8 +265,12 @@
         return (v == null) ? -99999 : v;
       };
       var fresh = all.filter(function (t) { return (now - lastOf(t)) >= P.COOL; });
-      var ranked = (fresh.length >= n ? fresh : all).slice();
-      ranked.sort(function (a, b) { return lastOf(a) - lastOf(b); });
+      var src = (fresh.length >= n ? fresh : all).slice();
+      var natL = src.filter(function (t) { return !isDer(t); });
+      var derL = src.filter(function (t) { return isDer(t); });
+      var byLast = function (a, b) { return lastOf(a) - lastOf(b); };
+      natL.sort(byLast); derL.sort(byLast);
+      var ranked = natL.concat(derL);
       if (ranked.length) pool = ranked;
     }
 
@@ -242,22 +280,25 @@
       var k = (s.evSkip && s.evSkip[t.id]) || 0;
       if (k > 0 && rng.next() < P.dropRate(t, k)) return null;      // 被放掉的这次不出
       var rarity = 1 / (1 + P.played(s, t.id));                     // 没玩过的更容易出（防重复）
-      var boost = P.isVariant(t) ? P.VARIANT_BOOST : 1;            // 变体族曝光加权提升
-      return { t: t, w: rarity * (0.85 + 0.3 * rng.next()) * boost };
+      return { t: t, w: rarity * (0.85 + 0.3 * rng.next()) * P.weightOf(s, t), _der: isDer(t) };
     }).filter(Boolean);
 
     if (scored.length < n) {
-      /* 放一放把池子放空了，兜底补回 */
-      pool.forEach(function (t) {
+      /* 放一放把池子放空了，兜底补回（原生档优先） */
+      var rest = pool.filter(function (t) {
+        return !scored.some(function (x) { return x.t.id === t.id; });
+      });
+      rest.sort(function (a, b) { return (isDer(a) ? 1 : 0) - (isDer(b) ? 1 : 0); });
+      rest.forEach(function (t) {
         if (scored.length >= n) return;
-        if (scored.some(function (x) { return x.t.id === t.id; })) return;
-        scored.push({ t: t, w: 0.5 * (P.isVariant(t) ? P.VARIANT_BOOST : 1) });
+        scored.push({ t: t, w: 0.5 * P.weightOf(s, t), _der: isDer(t) });
       });
     }
 
-    /* 加权不重复抽样（带单来源上限） */
+    /* 加权不重复抽样（带单来源上限 + 跨级档上限） */
     var picks = [];
     var srcUsed = {};
+    var derUsed = 0;
     /* 保底席位：候选里有变体族时先锁定 1 张（仍守来源额度），再走常规加权抽其余。
      * 只在 n>=1 且确有变体族候选且该来源未达本轮上限时生效，绝不挤占 4:1:1:2 配额。 */
     if (n >= 1) {
@@ -273,6 +314,7 @@
           if (vr <= vAcc) { vPick = vCands[vi]; break; }
         }
         picks.push(vPick.t);
+        if (vPick._der) derUsed++;
         srcUsed[vPick.t.source || 'bureau'] = (srcUsed[vPick.t.source || 'bureau'] || 0) + 1;
         var vAt = scored.indexOf(vPick);
         if (vAt >= 0) scored.splice(vAt, 1);
@@ -282,10 +324,15 @@
       /* 已达上限的来源先从候选里摘出去；若摘完就空了（本轮候选里再没有
        * 「还有额度」的来源），宁可少抽几张——绝不退回全量候选硬抽超上限来源
        * （那正是跨部门/上级被反复抽超的根因：来源池偏科时兜底会把跨部门撑过量）。
-       * 缺的由补池/月度名额兜底从别的来源补上。 */
+       * 缺的由补池/月度名额兜底从别的来源补上。
+       * 跨级档同理：达 derCap 后只在原生候选里续抽；原生候选真的没有了
+       * 才放行跨级档（饿死兜底，宁多勿缺）。 */
+      var hasNat = scored.some(function (x) { return !x._der; });
       var cands = scored.filter(function (x) {
         var k = x.t.source || 'bureau';
-        return (srcUsed[k] || 0) < P.srcCap(k, n);
+        if ((srcUsed[k] || 0) >= P.srcCap(k, n)) return false;
+        if (x._der && derUsed >= derCap && hasNat) return false;
+        return true;
       });
       if (!cands.length) break;
       var tot = cands.reduce(function (a, x) { return a + x.w; }, 0);
@@ -295,6 +342,7 @@
         if (r <= acc) { pick = cands[i]; break; }
       }
       picks.push(pick.t);
+      if (pick._der) derUsed++;
       srcUsed[pick.t.source || 'bureau'] = (srcUsed[pick.t.source || 'bureau'] || 0) + 1;
       var at = scored.indexOf(pick);
       if (at >= 0) scored.splice(at, 1);

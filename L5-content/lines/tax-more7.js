@@ -48,8 +48,8 @@
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: {},
       title: '稽查案子定性会，虚开{amount}是补税了事还是移送',
-      body: '稽查发现某贸易公司虚开发票{amount}，账面看是「富余票」代开。企业主动补税态度好，但下游{amount}户受票方尚未核查。定性会要你表态：补罚了结，还是移送。',
-      slots: { amount: { kind: 'money' } },
+      body: '稽查发现某贸易公司虚开发票{amount}，账面看是「富余票」代开。企业主动补税态度好，但下游{cnt}户受票方尚未核查。定性会要你表态：补罚了结，还是移送。',
+      slots: { amount: { kind: 'money' }, cnt: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '按程序先查下游再定性，涉嫌犯罪的依法移送，不因补税态度折抵移送标准' },
         { tier: 'good', mods: {}, text: '补罚到位后移送线索，附下游核查建议清单' },
@@ -65,7 +65,7 @@
       flags: {},
       title: '省局减税降费督导在即，{amount}户该退未退挂在账上',
       body: '省局专项督导下周进场，自查发现{amount}户符合条件该退未退，卡在销户资料不全和系统权限两类问题。督导材料、补退方案都要在{days}内定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '督导前集中补退到位，权限问题报市局开通绿色通道，督导材料如实说明成因与追责安排' },
         { tier: 'good', mods: {}, text: '先补退资料齐全户，缺口户列清单限期办结' },
@@ -97,7 +97,7 @@
       flags: { frontline: true },
       title: '办税大厅系统瘫痪一小时，{amount}人堵在窗口',
       body: '申报期最后一天，金税系统瘫痪{days}，大厅{amount}人滞留，有人要赶末班车去外地投标。系统恢复时间没人说得准，现场开始拍视频。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '启动应急预案：当场承诺申报期顺延并留痕，发掌上渠道公告，滞留业务手工受理登记、系统恢复后补录' },
         { tier: 'good', mods: {}, text: '公开致歉并承诺顺延，引导线上办理分流' },

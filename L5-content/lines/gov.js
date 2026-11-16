@@ -216,10 +216,10 @@
       body: '{org}通过{dept}递了材料，说{subject}办不下来，投产要往后推。这事涉及三个部门，谁都说不归自己。企业说再拖就转去邻县。',
       slots: { org: { kind: 'org' }, subject: { kind: 'word' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '召集三方现场办公，一次把卡点拆开' },
+        { tier: 'great', mods: {}, attr: { sub: 1, net: 1 }, text: '召集三方现场办公，一次把卡点拆开' },
         { tier: 'good', mods: {}, text: '上会讨论，把责任分工定下来' },
         { tier: 'pass', mods: {}, text: '让{dept}先协调，协调不动再说' },
-        { tier: 'poor', mods: {}, text: '这不是我们口子的事，转出去了事' }
+        { tier: 'poor', mods: {}, attr: { sub: -1, net: -1 }, text: '这不是我们口子的事，转出去了事' }
       ]
     },
 
@@ -394,7 +394,7 @@
         { tier: 'great', mods: {}, text: '按项目成熟度和绩效目标排序，公开说明取舍依据' },
         { tier: 'good', mods: {}, text: '各砍一半，剩下的让他们自己找配套' },
         { tier: 'pass', mods: {}, text: '报上去请常务定，不自己拍' },
-        { tier: 'poor', mods: {}, text: '先给打招呼更硬的那一边' }
+        { tier: 'poor', mods: {}, attr: { sub: -1, net: 1 }, text: '先给打招呼更硬的那一边' }
       ]
     },
     {
@@ -467,10 +467,10 @@
       body: '{subject}这件事，{dept}和另一个部门各报了一个方案，一个要「限期关停」，一个要「限期达标」。两个方案都写进了各自的会上材料。',
       slots: { subject: { kind: 'word' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '会前把两家叫到一起，合成一个分阶段方案' },
+        { tier: 'great', mods: {}, attr: { sub: 1, net: 1 }, text: '会前把两家叫到一起，合成一个分阶段方案' },
         { tier: 'good', mods: {}, text: '定「先达标、后关停」，两家都能接受' },
         { tier: 'pass', mods: {}, text: '两个都上会，让会上吵' },
-        { tier: 'poor', mods: {}, text: '挑一个报上去，另一个先压着' }
+        { tier: 'poor', mods: {}, attr: { sub: -1, net: -1 }, text: '挑一个报上去，另一个先压着' }
       ]
     },
 
@@ -513,7 +513,7 @@
       body: '{subject}的项目已经开工，后续{amount}的资金没有着落。民生支出和工资是硬支出，项目的钱一旦停，工地就要散。审计上半年刚提过政府债务率。',
       slots: { subject: { kind: 'word' }, org: { kind: 'org' }, amount: { kind: 'money' } },
       opts: [
-        { tier: 'great', mods: {}, text: '先保工资与民生，项目按进度分期、同步报上级争取资金' },
+        { tier: 'great', mods: {}, attr: { sub: 1 }, text: '先保工资与民生，项目按进度分期、同步报上级争取资金' },
         { tier: 'good', mods: {}, text: '压减其他支出腾出{amount}，项目不停' },
         { tier: 'pass', mods: {}, text: '让{org}先垫资，年底再结' },
         { tier: 'poor', mods: { overreach: 1 }, text: '通过平台公司再借一笔，把眼前的洞先补上' }
@@ -527,7 +527,7 @@
       body: '{subject}要落地，卡在三件事：用地指标、能耗指标、还有{amount}的配套资金。三个部门都说自己那一环没问题，是别人的问题。',
       slots: { subject: { kind: 'word' }, amount: { kind: 'money' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '开一次要素保障会，三张清单当场对，缺的定人定时' },
+        { tier: 'great', mods: {}, attr: { sub: 1, net: 1 }, text: '开一次要素保障会，三张清单当场对，缺的定人定时' },
         { tier: 'good', mods: {}, text: '先解决资金，用地和能耗报省里争取' },
         { tier: 'pass', mods: {}, text: '让{dept}牵头协调，每周报进度' },
         { tier: 'poor', mods: {}, text: '先把项目开工仪式办了，要素慢慢补' }

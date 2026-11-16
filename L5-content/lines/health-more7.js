@@ -17,7 +17,7 @@
       flags: {},
       title: '预防接种台账，{amount}支疫苗「冷链断记{days}」',
       body: '接种点台账核验：{amount}支疫苗运输环节冷链温度记录断了{days}——记录纸是空白的。疫苗是否失效没人敢打包票。处置意见{days}内要出。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '断链批次一律封存停用并送检，涉及已接种儿童逐名录排查登记、开通健康咨询热线，台账与监控数据一并固定' },
         { tier: 'good', mods: {}, text: '断链疫苗停用，接种记录倒查一周' },
@@ -33,7 +33,7 @@
       flags: {},
       title: '诊所备案校验，{amount}家「执业医师」查无此人',
       body: '诊所备案校验：{amount}家诊所登记的「执业医师」在系统里查无注册信息——有的是退休返聘没备案，有的是直接挂名。校验{days}内要出结论。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '挂名行医一律按无证执业处理：责令停业整改，退休返聘的限期补备案，名单公示并回访就诊群众' },
         { tier: 'good', mods: {}, text: '限期补正资质，逾期未补的暂停执业' },
@@ -49,9 +49,9 @@
       flags: {},
       title: '基本公卫经费台账，{amount}的「服务量」是纸上的',
       body: '基本公卫经费台账核对：{amount}对应的健康管理服务量与实际随访记录对不上——高血压随访一年四次、纸上一笔没落。经费拨付{days}内要定。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'money' }, cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按真实服务量核拨：纸面服务不付钱，抽查随访真实性（电话回访{amount}人），虚报部分核减并通报' },
+        { tier: 'great', mods: {}, text: '按真实服务量核拨：纸面服务不付钱，抽查随访真实性（电话回访{cnt}人），虚报部分核减并通报' },
         { tier: 'good', mods: {}, text: '抽核后按实拨付，虚报单位限期整改' },
         { tier: 'pass', mods: {}, text: '按上报服务量拨，基层都不容易' },
         { tier: 'poor', mods: {}, text: '让村医把随访表「回忆着」补齐' }
@@ -65,7 +65,7 @@
       flags: {},
       title: '医共体方案，「人财物统」还是「挂牌子凑数」',
       body: '医共体建设方案会审：县医院牵头{amount}家乡镇卫生院，「人财物统一管理」写进文件容易，人事权在编办、钱在财政。方案{days}内要定，定虚了就是挂牌子。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「人员统管、财务统算、药械统配」三统写死并明确权责清单，与编办财政会签，考核以基层诊疗量回升为准' },
         { tier: 'good', mods: {}, text: '先统财务与药械，人事分步走' },
@@ -80,8 +80,8 @@
       source: 'own', urgency: 0, priority: 1, decay: 1, scope: 'external',
       flags: {},
       title: '大型设备配置审批，{amount}的设备「两家医院都要」',
-      body: '大型医用设备配置指标{amount}个，两家医院都申报：一家论证扎实但位置偏，一家在{place}城区「患者多」但已有同类设备闲置。审批意见{days}内要出。',
-      slots: { amount: { kind: 'money' }, place: { kind: 'place' }, days: { kind: 'days' } },
+      body: '大型医用设备配置指标{cnt}个，两家医院都申报：一家论证扎实但位置偏，一家在{place}城区「患者多」但已有同类设备闲置。审批意见{days}内要出。',
+      slots: { amount: { kind: 'money' }, cnt: { kind: 'count' }, place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「区域规划+使用效率」双指标评审：先查两家既有设备开机率，闲置的不配，区域空白的倾斜，评审纪要公开' },
         { tier: 'good', mods: {}, text: '组织专家评审投票，按结果批' },
@@ -96,8 +96,8 @@
       source: 'own', urgency: 0, priority: 1, decay: 0, scope: 'external',
       flags: {},
       title: '「包治百病」的电台广告，{person}们已经交了{amount}',
-      body: '本地电台「名医坐诊包治慢病」广告，就诊的{person}等{amount}人每人先交{amount}「疗程费」——坐诊的「名医」查无执业资质。查处与退费{days}内要出方案。',
-      slots: { person: { kind: 'person' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      body: '本地电台「名医坐诊包治慢病」广告，就诊的{person}等{cnt}人每人先交{amount}「疗程费」——坐诊的「名医」查无执业资质。查处与退费{days}内要出方案。',
+      slots: { person: { kind: 'person' }, amount: { kind: 'money' }, cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按无证行医查处并移送：电台同步停播并追广告责任，疗程费逐人登记协调退赔，受骗群众名单公开受理' },
         { tier: 'good', mods: {}, text: '查处「名医」，广告下架，退费跟进' },
@@ -113,7 +113,7 @@
       flags: {},
       title: '村医{amount}人集体辞职信，「公卫补贴去了哪」',
       body: '{amount}名村医联名辞职：基本公卫补贴{days}没发到位，养老问题多年悬着。村医一走，{amount}个村的卫生服务断档。辞职信{days}内要答复。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '补贴拖欠原因倒查并限期足额补发，养老参保方案向上级专项争取并给出时间表，辞职信逐人面谈挽留、答复书面化' },
         { tier: 'good', mods: {}, text: '先补发补贴，养老问题列专项上报' },
@@ -193,7 +193,7 @@
       flags: {},
       title: '{place}学校{amount}人发热停课，「谁来宣布」卡住了',
       body: '{place}一学校{amount}人集体发热，疾控采样送检要{days}出结果，家长群已经炸锅。学校想停课怕担责，教育说「听卫健的」，卫健说「没确诊不能定性」。停课决定{days}内要有人拍板。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按预案「先处置后定性」拍板：可疑批次立即停课消杀，疾控加速检测，家长通告只讲事实与防护，教育卫健联签决定' },
         { tier: 'good', mods: {}, text: '发热班级先停，全校待检测结果' },
@@ -225,7 +225,7 @@
       flags: {},
       title: '不明原因肺炎{amount}例，「上报还是再观察」',
       body: '{amount}例不明原因肺炎聚集，常规检测全部阴性，深度检测{days}出结果。早报可能「小题大做」，晚报可能「大事化小不了」。同级部门会商意见分裂，要你拍板。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '依法按程序立即上报：同步启动应急预案预备档位，检测追踪双线推进，信息发布只报事实——迟报漏报的责任比「虚惊一场」重百倍' },
         { tier: 'good', mods: {}, text: '先内部预警并加密监测，{days}内再评估上报' },
@@ -239,8 +239,8 @@
       id: 'health.C4.j', affair: 'service', line: 'health', phase: 4, roles: ['C'], size: 0.5, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
-      title: '{person}带娃打疫苗「跑{days}趟」，约号黄牛{amount}一个',
-      body: '{person}带娃打疫苗，线上号秒空、窗口排长队，黄牛在门口挂「代约{amount}一个」。{person}今天第{days}趟来，孩子在大厅哭。窗口只能让他「明天再来」。',
+      title: '{person}带娃打疫苗「跑{days}趟」，约号黄牛要价{amount}',
+      body: '{person}带娃打疫苗，线上号秒空、窗口排长队，黄牛在门口挂「代约号，{amount}一位」。{person}今天第{days}趟来，孩子在大厅哭。窗口只能让他「明天再来」。',
       slots: { person: { kind: 'person' }, days: { kind: 'days' }, amount: { kind: 'money' } },
       opts: [
         { tier: 'great', mods: {}, text: '当场登记当日补种并致歉，黄牛线索固定移交公安，预约系统按「家长实名校验+未约号候补池」改造排期公示' },
@@ -255,9 +255,9 @@
       id: 'health.D5.m', affair: 'service', line: 'health', phase: 5, roles: ['D'], size: 1.0, cluster: 'livelihood',
       source: 'people', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: { frontline: true },
-      title: '{person}的转诊单「开了却收不了」，跑了{days}家医院',
-      body: '{person}父亲重病需转上级医院，县医院开了转诊单，可上级医院「床位满」收不了——实际是床位留给「有关系」的。家属跑了{days}家医院，老人在急诊走廊躺了{amount}天。',
-      slots: { person: { kind: 'person' }, days: { kind: 'days' }, amount: { kind: 'money' } },
+      title: '{person}的转诊单「开了却收不了」，跑了{cnt}家医院',
+      body: '{person}父亲重病需转上级医院，县医院开了转诊单，可上级医院「床位满」收不了——实际是床位留给「有关系」的。家属跑了{cnt}家医院，老人在急诊走廊躺了{amount}天。',
+      slots: { person: { kind: 'person' }, cnt: { kind: 'count' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '按转诊规则协调当日收治：医共体内床位统筹调剂，收不了床的书面说明并指定替代医院，床位使用率异常的医院启动核查' },
         { tier: 'good', mods: {}, text: '逐家联系有空床医院，协助转运' },
@@ -273,7 +273,7 @@
       flags: { frontline: true },
       title: '「疫苗批次调包」传闻{days}，{amount}名家长围了接种点',
       body: '「接种点疫苗批次被调包」的传闻传了{days}，{amount}名家长带着接种本围了{place}接种点要「验真」。台账一查，冷链接收记录确实有两处笔误。核查与回应{days}内要定。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '当面验真+全程公开：批号扫码逐人核验、冷链记录原件公示，笔误更正说明到人，家长代表参与复查，结果书面公告' },
         { tier: 'good', mods: {}, text: '组织家长代表查台账，公开回应' },

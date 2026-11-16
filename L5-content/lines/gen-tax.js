@@ -2344,59 +2344,6 @@
       ]
     },
     {
-      "id": "tax.M5.b",
-      "line": "tax",
-      "affair": "service",
-      "phase": 5,
-      "roles": [
-        "M"
-      ],
-      "size": 1.5,
-      "cluster": "commerce_soe",
-      "source": "people",
-      "urgency": 1,
-      "priority": 2,
-      "decay": 0,
-      "scope": "external",
-      "flags": {
-        "overreach": false,
-        "corrupt": false,
-        "frontline": false
-      },
-      "title": "{subject}的补偿标准，两拨群众等信",
-      "body": "{subject}的补偿方案上会，{place}两拨群众的代表都在等信：按户籍算还是按实际居住算，差出一大截。会上两派意见僵住了。",
-      "slots": {
-        "subject": {
-          "kind": "word"
-        },
-        "place": {
-          "kind": "place"
-        }
-      },
-      "opts": [
-        {
-          "tier": "great",
-          "mods": {},
-          "text": "按「户籍+实际居住」双条件定档，特殊情形单列听证，方案公示后再实施"
-        },
-        {
-          "tier": "good",
-          "mods": {},
-          "text": "先按多数意见定档，少数情形一户一议"
-        },
-        {
-          "tier": "pass",
-          "mods": {},
-          "text": "按户籍算，执行中再个案调整"
-        },
-        {
-          "tier": "poor",
-          "mods": {},
-          "text": "谁先闹得凶按谁的来"
-        }
-      ]
-    },
-    {
       "id": "tax.P6.b",
       "line": "tax",
       "affair": "service",
@@ -2446,112 +2393,6 @@
           "tier": "poor",
           "mods": {},
           "text": "在台账上把「正在协调」改成「持续推进」"
-        }
-      ]
-    },
-    {
-      "id": "tax.C4.j",
-      "line": "tax",
-      "affair": "service",
-      "phase": 4,
-      "roles": [
-        "C"
-      ],
-      "size": 0.5,
-      "cluster": "statistics",
-      "source": "people",
-      "urgency": 1,
-      "priority": 1,
-      "decay": 1,
-      "scope": "external",
-      "flags": {
-        "overreach": false,
-        "corrupt": false,
-        "frontline": false
-      },
-      "title": "服务大厅为{subject}的事吵起来了",
-      "body": "上午十点，大厅里为{subject}的事吵了起来，{count}个号还没叫，队伍里先乱了。有人说「昨天就来过，白跑」。保安看着你，等你拿主意。",
-      "slots": {
-        "subject": {
-          "kind": "word"
-        },
-        "count": {
-          "kind": "count"
-        }
-      },
-      "opts": [
-        {
-          "tier": "great",
-          "mods": {},
-          "text": "先到窗口安抚，把积压号逐个过，能当场办的办，办不了的发告知单并留联系方式"
-        },
-        {
-          "tier": "good",
-          "mods": {},
-          "text": "开临时窗口分流，把情绪大的几位请到接待室谈"
-        },
-        {
-          "tier": "pass",
-          "mods": {},
-          "text": "让保安维持秩序，按号正常叫"
-        },
-        {
-          "tier": "poor",
-          "mods": {},
-          "text": "拉下卷帘门「设备检修」，改天再来"
-        }
-      ]
-    },
-    {
-      "id": "tax.E5.h",
-      "line": "tax",
-      "affair": "service",
-      "phase": 5,
-      "roles": [
-        "E"
-      ],
-      "size": 1,
-      "cluster": "statistics",
-      "source": "people",
-      "urgency": 2,
-      "priority": 1,
-      "decay": 1,
-      "scope": "external",
-      "flags": {
-        "overreach": false,
-        "corrupt": false,
-        "frontline": false
-      },
-      "title": "系统瘫了半小时，大厅堵了{count}人",
-      "body": "业务系统上午瘫了半小时，{subject}的窗口全停，大厅堵了{count}多人。有人拍桌子，有人录像，说「要发到网上去」。",
-      "slots": {
-        "subject": {
-          "kind": "word"
-        },
-        "count": {
-          "kind": "count"
-        }
-      },
-      "opts": [
-        {
-          "tier": "great",
-          "mods": {},
-          "text": "一边联系技术抢修，一边开人工收件台，收下材料承诺系统恢复后优先录入"
-        },
-        {
-          "tier": "good",
-          "mods": {},
-          "text": "抢修系统，同时出公告说明原因和恢复时间"
-        },
-        {
-          "tier": "pass",
-          "mods": {},
-          "text": "让群众改天再来，大厅广播说明"
-        },
-        {
-          "tier": "poor",
-          "mods": {},
-          "text": "等系统自己恢复，谁闹谁优先"
         }
       ]
     },
@@ -2615,59 +2456,6 @@
       ]
     },
     {
-      "id": "tax.M5.c",
-      "line": "tax",
-      "affair": "service",
-      "phase": 5,
-      "roles": [
-        "M"
-      ],
-      "size": 1.5,
-      "cluster": "statistics",
-      "source": "people",
-      "urgency": 1,
-      "priority": 2,
-      "decay": 0,
-      "scope": "external",
-      "flags": {
-        "overreach": false,
-        "corrupt": false,
-        "frontline": false
-      },
-      "title": "{subject}的补偿标准，两拨群众等信",
-      "body": "{subject}的补偿方案上会，{place}两拨群众的代表都在等信：按户籍算还是按实际居住算，差出一大截。会上两派意见僵住了。",
-      "slots": {
-        "subject": {
-          "kind": "word"
-        },
-        "place": {
-          "kind": "place"
-        }
-      },
-      "opts": [
-        {
-          "tier": "great",
-          "mods": {},
-          "text": "按「户籍+实际居住」双条件定档，特殊情形单列听证，方案公示后再实施"
-        },
-        {
-          "tier": "good",
-          "mods": {},
-          "text": "先按多数意见定档，少数情形一户一议"
-        },
-        {
-          "tier": "pass",
-          "mods": {},
-          "text": "按户籍算，执行中再个案调整"
-        },
-        {
-          "tier": "poor",
-          "mods": {},
-          "text": "谁先闹得凶按谁的来"
-        }
-      ]
-    },
-    {
       "id": "tax.P6.c",
       "line": "tax",
       "affair": "service",
@@ -2717,112 +2505,6 @@
           "tier": "poor",
           "mods": {},
           "text": "在台账上把「正在协调」改成「持续推进」"
-        }
-      ]
-    },
-    {
-      "id": "tax.C4.k",
-      "line": "tax",
-      "affair": "service",
-      "phase": 4,
-      "roles": [
-        "C"
-      ],
-      "size": 0.5,
-      "cluster": "office_affairs",
-      "source": "people",
-      "urgency": 1,
-      "priority": 1,
-      "decay": 1,
-      "scope": "external",
-      "flags": {
-        "overreach": false,
-        "corrupt": false,
-        "frontline": false
-      },
-      "title": "服务大厅为{subject}的事吵起来了",
-      "body": "上午十点，大厅里为{subject}的事吵了起来，{count}个号还没叫，队伍里先乱了。有人说「昨天就来过，白跑」。保安看着你，等你拿主意。",
-      "slots": {
-        "subject": {
-          "kind": "word"
-        },
-        "count": {
-          "kind": "count"
-        }
-      },
-      "opts": [
-        {
-          "tier": "great",
-          "mods": {},
-          "text": "先到窗口安抚，把积压号逐个过，能当场办的办，办不了的发告知单并留联系方式"
-        },
-        {
-          "tier": "good",
-          "mods": {},
-          "text": "开临时窗口分流，把情绪大的几位请到接待室谈"
-        },
-        {
-          "tier": "pass",
-          "mods": {},
-          "text": "让保安维持秩序，按号正常叫"
-        },
-        {
-          "tier": "poor",
-          "mods": {},
-          "text": "拉下卷帘门「设备检修」，改天再来"
-        }
-      ]
-    },
-    {
-      "id": "tax.E5.i",
-      "line": "tax",
-      "affair": "service",
-      "phase": 5,
-      "roles": [
-        "E"
-      ],
-      "size": 1,
-      "cluster": "office_affairs",
-      "source": "people",
-      "urgency": 2,
-      "priority": 1,
-      "decay": 1,
-      "scope": "external",
-      "flags": {
-        "overreach": false,
-        "corrupt": false,
-        "frontline": false
-      },
-      "title": "系统瘫了半小时，大厅堵了{count}人",
-      "body": "业务系统上午瘫了半小时，{subject}的窗口全停，大厅堵了{count}多人。有人拍桌子，有人录像，说「要发到网上去」。",
-      "slots": {
-        "subject": {
-          "kind": "word"
-        },
-        "count": {
-          "kind": "count"
-        }
-      },
-      "opts": [
-        {
-          "tier": "great",
-          "mods": {},
-          "text": "一边联系技术抢修，一边开人工收件台，收下材料承诺系统恢复后优先录入"
-        },
-        {
-          "tier": "good",
-          "mods": {},
-          "text": "抢修系统，同时出公告说明原因和恢复时间"
-        },
-        {
-          "tier": "pass",
-          "mods": {},
-          "text": "让群众改天再来，大厅广播说明"
-        },
-        {
-          "tier": "poor",
-          "mods": {},
-          "text": "等系统自己恢复，谁闹谁优先"
         }
       ]
     },
@@ -2882,59 +2564,6 @@
           "tier": "poor",
           "mods": {},
           "text": "按信访流程登记转办，走完程序即可"
-        }
-      ]
-    },
-    {
-      "id": "tax.M5.d",
-      "line": "tax",
-      "affair": "service",
-      "phase": 5,
-      "roles": [
-        "M"
-      ],
-      "size": 1.5,
-      "cluster": "office_affairs",
-      "source": "people",
-      "urgency": 1,
-      "priority": 2,
-      "decay": 0,
-      "scope": "external",
-      "flags": {
-        "overreach": false,
-        "corrupt": false,
-        "frontline": false
-      },
-      "title": "{subject}的补偿标准，两拨群众等信",
-      "body": "{subject}的补偿方案上会，{place}两拨群众的代表都在等信：按户籍算还是按实际居住算，差出一大截。会上两派意见僵住了。",
-      "slots": {
-        "subject": {
-          "kind": "word"
-        },
-        "place": {
-          "kind": "place"
-        }
-      },
-      "opts": [
-        {
-          "tier": "great",
-          "mods": {},
-          "text": "按「户籍+实际居住」双条件定档，特殊情形单列听证，方案公示后再实施"
-        },
-        {
-          "tier": "good",
-          "mods": {},
-          "text": "先按多数意见定档，少数情形一户一议"
-        },
-        {
-          "tier": "pass",
-          "mods": {},
-          "text": "按户籍算，执行中再个案调整"
-        },
-        {
-          "tier": "poor",
-          "mods": {},
-          "text": "谁先闹得凶按谁的来"
         }
       ]
     },
@@ -3044,6 +2673,395 @@
           "tier": "poor",
           "mods": {},
           "text": "照原稿发出去，签收了就算办结"
+        }
+      ]
+    },
+    {
+      "id": "tax.C4.j",
+      "line": "tax",
+      "affair": "service",
+      "phase": 4,
+      "roles": [
+        "C"
+      ],
+      "size": 0.5,
+      "cluster": "commerce_soe",
+      "source": "people",
+      "urgency": 1,
+      "priority": 1,
+      "decay": 1,
+      "scope": "external",
+      "flags": {
+        "overreach": false,
+        "corrupt": false,
+        "frontline": false
+      },
+      "title": "服务大厅为{subject}的事吵起来了",
+      "body": "上午十点，大厅里为{subject}的事吵了起来，{count}个号还没叫，队伍里先乱了。有人说「昨天就来过，白跑」。保安看着你，等你拿主意。",
+      "slots": {
+        "subject": {
+          "kind": "word"
+        },
+        "count": {
+          "kind": "count"
+        }
+      },
+      "opts": [
+        {
+          "tier": "great",
+          "mods": {},
+          "text": "先到窗口安抚，把积压号逐个过，能当场办的办，办不了的发告知单并留联系方式"
+        },
+        {
+          "tier": "good",
+          "mods": {},
+          "text": "开临时窗口分流，把情绪大的几位请到接待室谈"
+        },
+        {
+          "tier": "pass",
+          "mods": {},
+          "text": "让保安维持秩序，按号正常叫"
+        },
+        {
+          "tier": "poor",
+          "mods": {},
+          "text": "拉下卷帘门「设备检修」，改天再来"
+        }
+      ]
+    },
+    {
+      "id": "tax.E5.h",
+      "line": "tax",
+      "affair": "service",
+      "phase": 5,
+      "roles": [
+        "E"
+      ],
+      "size": 1,
+      "cluster": "commerce_soe",
+      "source": "people",
+      "urgency": 2,
+      "priority": 1,
+      "decay": 1,
+      "scope": "external",
+      "flags": {
+        "overreach": false,
+        "corrupt": false,
+        "frontline": false
+      },
+      "title": "系统瘫了半小时，大厅堵了{count}人",
+      "body": "业务系统上午瘫了半小时，{subject}的窗口全停，大厅堵了{count}多人。有人拍桌子，有人录像，说「要发到网上去」。",
+      "slots": {
+        "subject": {
+          "kind": "word"
+        },
+        "count": {
+          "kind": "count"
+        }
+      },
+      "opts": [
+        {
+          "tier": "great",
+          "mods": {},
+          "text": "一边联系技术抢修，一边开人工收件台，收下材料承诺系统恢复后优先录入"
+        },
+        {
+          "tier": "good",
+          "mods": {},
+          "text": "抢修系统，同时出公告说明原因和恢复时间"
+        },
+        {
+          "tier": "pass",
+          "mods": {},
+          "text": "让群众改天再来，大厅广播说明"
+        },
+        {
+          "tier": "poor",
+          "mods": {},
+          "text": "等系统自己恢复，谁闹谁优先"
+        }
+      ]
+    },
+    {
+      "id": "tax.D6.f",
+      "line": "tax",
+      "affair": "service",
+      "phase": 6,
+      "roles": [
+        "D"
+      ],
+      "size": 1,
+      "cluster": "commerce_soe",
+      "source": "people",
+      "urgency": 1,
+      "priority": 2,
+      "decay": 1,
+      "scope": "external",
+      "flags": {
+        "overreach": false,
+        "corrupt": false,
+        "frontline": false
+      },
+      "title": "一封{count}人签名的联名信",
+      "body": "一封关于{subject}的联名信送到了你办公室，{count}个签名按了红手印。信里说「反映了三次，回音一次比一次短」。落款是{place}。",
+      "slots": {
+        "subject": {
+          "kind": "word"
+        },
+        "count": {
+          "kind": "count"
+        },
+        "place": {
+          "kind": "place"
+        },
+        "dept": {
+          "kind": "dept"
+        }
+      },
+      "opts": [
+        {
+          "tier": "great",
+          "mods": {},
+          "text": "约前三位签名代表当面谈，把三次反映的办理记录逐条对，给出书面答复时限"
+        },
+        {
+          "tier": "good",
+          "mods": {},
+          "text": "安排专人核查三次反映的原始记录，一周内答复"
+        },
+        {
+          "tier": "pass",
+          "mods": {},
+          "text": "转{dept}核查，要求出书面情况"
+        },
+        {
+          "tier": "poor",
+          "mods": {},
+          "text": "按信访流程登记转办，走完程序即可"
+        }
+      ]
+    },
+    {
+      "id": "tax.M5.b",
+      "line": "tax",
+      "affair": "service",
+      "phase": 5,
+      "roles": [
+        "M"
+      ],
+      "size": 1.5,
+      "cluster": "commerce_soe",
+      "source": "people",
+      "urgency": 2,
+      "priority": 2,
+      "decay": 1,
+      "scope": "external",
+      "flags": {
+        "overreach": false,
+        "corrupt": false,
+        "frontline": false
+      },
+      "title": "接访日，{count}拨群众堵在门口",
+      "body": "接访日一开门，{count}拨群众先后到：都是{subject}的事，诉求一条比一条急。{person}把一面锦旗和一封感谢信放在门口，说「上次的事办好了，这次再帮帮我们」。",
+      "slots": {
+        "subject": {
+          "kind": "word"
+        },
+        "count": {
+          "kind": "count"
+        },
+        "person": {
+          "kind": "person"
+        }
+      },
+      "opts": [
+        {
+          "tier": "great",
+          "mods": {},
+          "text": "逐拨登记造册，能定的当场定，定不了的给时限，安排专人一周内逐一回访"
+        },
+        {
+          "tier": "good",
+          "mods": {},
+          "text": "把诉求分类交办，明确牵头单位和时限"
+        },
+        {
+          "tier": "pass",
+          "mods": {},
+          "text": "按接访流程登记转办"
+        },
+        {
+          "tier": "poor",
+          "mods": {},
+          "text": "让办公室应付，自己从后门去开会"
+        }
+      ]
+    },
+    {
+      "id": "tax.P6.e",
+      "line": "tax",
+      "affair": "service",
+      "phase": 6,
+      "roles": [
+        "P"
+      ],
+      "size": 1.5,
+      "cluster": "commerce_soe",
+      "source": "people",
+      "urgency": 1,
+      "priority": 2,
+      "decay": 1,
+      "scope": "external",
+      "flags": {
+        "overreach": false,
+        "corrupt": false,
+        "frontline": false
+      },
+      "title": "{subject}的积案，拖了{days}没结果",
+      "body": "{subject}的群众积案在台账上挂了{days}，两次督办都回了「正在协调」。你把三次办理记录调出来看，问题卡在两个部门互相等。",
+      "slots": {
+        "subject": {
+          "kind": "word"
+        },
+        "days": {
+          "kind": "days"
+        }
+      },
+      "opts": [
+        {
+          "tier": "great",
+          "mods": {},
+          "text": "定牵头单位和办结时限，把两个部门叫到一起当面分责任，办结前每周报进度"
+        },
+        {
+          "tier": "good",
+          "mods": {},
+          "text": "明确牵头单位，限期办结"
+        },
+        {
+          "tier": "pass",
+          "mods": {},
+          "text": "批转分管领导协调"
+        },
+        {
+          "tier": "poor",
+          "mods": {},
+          "text": "在台账上把「正在协调」改成「持续推进」"
+        }
+      ]
+    },
+    {
+      "id": "tax.C4.k",
+      "line": "tax",
+      "affair": "service",
+      "phase": 4,
+      "roles": [
+        "C"
+      ],
+      "size": 0.5,
+      "cluster": "commerce_soe",
+      "source": "people",
+      "urgency": 1,
+      "priority": 0,
+      "decay": 1,
+      "scope": "external",
+      "flags": {
+        "overreach": false,
+        "corrupt": false,
+        "frontline": false
+      },
+      "title": "{person}的投诉件在你这里超期了",
+      "body": "{person}反映{subject}问题的投诉件，按规定{days}内要答复。经办科室报来的答复稿是「已转有关部门研究」，没有结论也没有时限。",
+      "slots": {
+        "person": {
+          "kind": "person"
+        },
+        "subject": {
+          "kind": "word"
+        },
+        "days": {
+          "kind": "days"
+        }
+      },
+      "opts": [
+        {
+          "tier": "great",
+          "mods": {},
+          "text": "退回重拟，答复要有结论、依据和时限，先给{person}去个电话说明进度"
+        },
+        {
+          "tier": "good",
+          "mods": {},
+          "text": "让经办科室补齐结论再发，今天先电话回复当事人"
+        },
+        {
+          "tier": "pass",
+          "mods": {},
+          "text": "按「已受理、正在办理」先答复，别超期"
+        },
+        {
+          "tier": "poor",
+          "mods": {},
+          "text": "照原稿发出去，签收了就算办结"
+        }
+      ]
+    },
+    {
+      "id": "tax.D6.g",
+      "line": "tax",
+      "affair": "service",
+      "phase": 6,
+      "roles": [
+        "D"
+      ],
+      "size": 1,
+      "cluster": "statistics",
+      "source": "people",
+      "urgency": 1,
+      "priority": 2,
+      "decay": 1,
+      "scope": "external",
+      "flags": {
+        "overreach": false,
+        "corrupt": false,
+        "frontline": false
+      },
+      "title": "一封{count}人签名的联名信",
+      "body": "一封关于{subject}的联名信送到了你办公室，{count}个签名按了红手印。信里说「反映了三次，回音一次比一次短」。落款是{place}。",
+      "slots": {
+        "subject": {
+          "kind": "word"
+        },
+        "count": {
+          "kind": "count"
+        },
+        "place": {
+          "kind": "place"
+        },
+        "dept": {
+          "kind": "dept"
+        }
+      },
+      "opts": [
+        {
+          "tier": "great",
+          "mods": {},
+          "text": "约前三位签名代表当面谈，把三次反映的办理记录逐条对，给出书面答复时限"
+        },
+        {
+          "tier": "good",
+          "mods": {},
+          "text": "安排专人核查三次反映的原始记录，一周内答复"
+        },
+        {
+          "tier": "pass",
+          "mods": {},
+          "text": "转{dept}核查，要求出书面情况"
+        },
+        {
+          "tier": "poor",
+          "mods": {},
+          "text": "按信访流程登记转办，走完程序即可"
         }
       ]
     }

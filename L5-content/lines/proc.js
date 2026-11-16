@@ -82,7 +82,7 @@
       body: '群众反映某处水体长期受污，初查发现损害确实存在，鉴定要花{amount}。立案还是不立案，谁出钱做鉴定，室里要拿主意。',
       slots: { amount: { kind: 'money', size: 0.5 } },
       opts: [
-        { tier: 'great', mods: {}, text: '先固定现场证据与走访材料，按条件立案，鉴定费用按程序申请专项经费' },
+        { tier: 'great', mods: {}, attr: { sub: 1 }, text: '先固定现场证据与走访材料，按条件立案，鉴定费用按程序申请专项经费' },
         { tier: 'good', mods: {}, text: '立案后先向行政机关发检察建议，边整改边评估鉴定必要性' },
         { tier: 'pass', mods: {}, text: '先不立案，把线索转给环保部门，看他们整改' },
         { tier: 'poor', mods: {}, text: '压着不办，说证据不足、经费没着落' }

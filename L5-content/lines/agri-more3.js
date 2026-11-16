@@ -113,7 +113,7 @@
       flags: {},
       title: '河道采砂规划要批，交通说碍航水利说可采',
       body: '{place}河段年度采砂规划会审，水利按河道演算说可采{amount}万吨，交通海事提出采区紧贴主航道，枯水期碍航；采砂业主催着开工，说许可再批不下来汛前就干不了活。三家意见都有理，会开了两轮没结果。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '组织联合实地勘测定采区边线，枯水期禁采条款写进许可，三方签字报备后再批' },
         { tier: 'good', mods: {}, text: '采区下调开采量并向航道侧外移，先批后管' },
@@ -129,7 +129,7 @@
       flags: {},
       title: '省里下发撂荒图斑{amount}个，{days}内核处销号',
       body: '省里用遥感比对下发了{place}撂荒疑似图斑{amount}个，要求{days}内逐一实地核查、分类处置、系统销号。图斑有的在山顶灌木里、有的其实是新栽的果园，乡镇说跑一遍就要半个月，还要拍照定位举证。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '按图斑建档包干到人，无人机协查提效，核查、处置、销号三本账同步公开进度' },
         { tier: 'good', mods: {}, text: '分批核查先易后难，重点图斑实地跑、边缘图斑影像举证' },

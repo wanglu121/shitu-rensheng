@@ -34,7 +34,7 @@
       flags: { frontline: true },
       title: '安置点住了八天，转移群众开始往外跑',
       body: '{place}避险转移的{amount}人集中在三个安置点，伙食单一、洗澡要排队，几位老人惦记家里的鸡和菜地，翻栏杆回去被劝回来两次。年轻人拍短视频说「吃住像收容」，转发在涨。家属探视没有规矩，进进出出登记形同虚设。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      slots: { place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '驻点带队逐点查伙食和卫生，公布回访险情的统一出口，家属探视定时段定入口，短视频反映的当天回应' },
         { tier: 'good', mods: {}, text: '改善伙食轮换菜单，组织党员志愿者做陪伴，登记出入劝返' },

@@ -77,6 +77,93 @@
            tpl.variants[role + '@' + sysCls] || tpl.variants[role] || null;
   };
 
+  /* ---- 职级处置姿态（升官差异机制层保底，2026-11-16）--------------------
+   * 同一件事务，科员经办、分管复核、常务统筹、主官签批担责、班子把方向——
+   * 差异体现在「这一级处理到哪一步、担什么责」，不是同义词替换。
+   *
+   * 硬性约束（200 分层样本验证：换原文开头动词的病句率 91.5%）：
+   *   姿态句是**自足完整句、独立成句放在原文最前**，原文一个字不动，
+   *   绝不触碰原文的动词/介词（把/按/先/照/让…）。只在 build 的 text 前拼接。
+   *
+   * 短语全部取自 ST.cfg.fitness.leadership[role]（与准入/任命同一真源），不造词。
+   * 每档 3~4 条语义等价、措辞不同的句子，由独立一次性子流 'stance:'+uid 选一条——
+   * 防套话；该子流不落盘、不碰 s.rng、与 'fill:'/'optorder:' 互不相同，同 seed 可复现。 */
+  var STANCE_SETS = {
+    C: [
+      function (p) { return '【经办】按' + p('拟办与核查') + '办，口径由上面定。'; },
+      function (p) { return '【经办】做' + p('拟办与核查') + '，' + p('报材料') + '如实报，定性交上面。'; },
+      function (p) { return '【经办】' + p('拟办与核查') + '、' + p('台账与回写') + '照实办，口径等上面发话。'; },
+      function (p) { return '【经办】先把' + p('拟办与核查') + '做扎实，' + p('报材料') + '交上去就好。'; }
+    ],
+    /* C 档按座位细分（用户原话：科员能做、科长能做，但做法不同）：
+     * staff＝科员亲手经办；inner＝科长/处长安排分办、复核把关、汇总上报。
+     * 短语仍取 fitness.leadership.C 真源，不造词。 */
+    'C.inner': [
+      function (p) { return '【中层】把' + p('拟办与核查') + '分派到科室，你复核把关，' + p('报材料') + '汇总上报。'; },
+      function (p) { return '【中层】安排人手做' + p('拟办与核查') + '，你把好第一道关，再' + p('报材料') + '。'; },
+      function (p) { return '【中层】' + p('台账与回写') + '交给科室落实，你复核签字，' + p('报材料') + '往上送。'; },
+      function (p) { return '【中层】先排' + p('拟办与核查') + '的分工，盯住时限节点，' + p('报材料') + '前你过一遍。'; }
+    ],
+    D: [
+      function (p) { return '【分管】按' + p('分管口子准入与配套') + '办，' + p('附条件通过或退回') + '，超出权限报上去。'; },
+      function (p) { return '【分管】把' + p('分管口子准入与配套') + '这一关把住，' + p('附条件通过或退回') + '，拿不准的报上去。'; },
+      function (p) { return '【分管】' + p('分管口子准入与配套') + '由你把口，' + p('附条件通过或退回') + '，超出的照规矩上报。'; },
+      function (p) { return '【分管】先过' + p('分管口子准入与配套') + '这一关，' + p('附条件通过或退回') + '，边界外的往上交。'; }
+    ],
+    E: [
+      function (p) { return '【常务】按' + p('跨口子调度') + '、' + p('要素资金配置') + '办，进度督办，缺口如实上报。'; },
+      function (p) { return '【常务】' + p('跨口子调度') + '和' + p('要素资金配置') + '一并抓，' + p('进度督办') + '，超出权限的报上去。'; },
+      function (p) { return '【常务】做' + p('跨口子调度') + '，把' + p('要素资金配置') + '排齐，' + p('进度督办') + '见缺口就报。'; },
+      function (p) { return '【常务】' + p('进度督办') + '、' + p('要素资金配置') + '由你统筹，跨口的按' + p('跨口子调度') + '走，办不了的报上去。'; }
+    ],
+    M: [
+      function (p) { return '【主官】' + p('出方案上会') + '、' + p('签批纪要') + '，本级负总责。'; },
+      function (p) { return '【主官】' + p('出方案上会') + '定盘子，' + p('签批纪要') + '，' + p('总责与问责') + '由本级担。'; },
+      function (p) { return '【主官】把方案带上' + p('政府常务会／组委会') + '，' + p('签批纪要') + '后按' + p('总责与问责') + '担起来。'; },
+      function (p) { return '【主官】' + p('签批纪要') + '、' + p('出方案上会') + '，本级扛' + p('总责与问责') + '。'; }
+    ],
+    P: [
+      function (p) { return '【班子】' + p('议方向') + '、' + p('前置把关') + '，' + p('监督落实') + '，不插手个案。'; },
+      function (p) { return '【班子】把' + p('议方向') + '和' + p('前置把关') + '抓起来，' + p('协调各方') + '，' + p('监督落实') + '但不替部门办。'; },
+      function (p) { return '【班子】' + p('前置把关') + '、' + p('议方向') + '，' + p('常委会／全会议题') + '按程序上，' + p('监督落实') + '不越位。'; },
+      function (p) { return '【班子】' + p('协调各方') + '、' + p('议方向') + '，把' + p('前置把关') + '做在前头，' + p('监督落实') + '不插手个案。'; }
+    ]
+  };
+  /* 科员座位（staff）与 C 基档同句库：科员＝亲手经办。 */
+  STANCE_SETS['C.staff'] = STANCE_SETS.C;
+  /* 该 role 的全部候选姿态句（纯函数，供红线自检与测试用）。
+   * 短语只从 leadership 真源取；回退值仍取自候选参数（同一份真源短语表），不造词。
+   * 键支持座位细分：'C.staff' / 'C.inner'，真源一律取 leadership.C。 */
+  I.stanceSetForKey = function (key) {
+    var baseRole = String(key || 'C').charAt(0);
+    var set = STANCE_SETS[key] || STANCE_SETS[baseRole];
+    if (!set) return [];
+    var F = ST.cfg && ST.cfg.fitness;
+    var L = (F && F.leadership && F.leadership[baseRole]) || [];
+    var p = function () {
+      var cands = Array.prototype.slice.call(arguments);
+      for (var i = 0; i < cands.length; i++) if (L.indexOf(cands[i]) >= 0) return cands[i];
+      return cands[cands.length - 1];
+    };
+    return set.map(function (f) { return f(p); });
+  };
+  I.roleStanceSet = function (role) {
+    return I.stanceSetForKey(role);
+  };
+  /* 选一句：无 uid 时返回首条（兼容）；有 uid 时用独立子流 'stance:'+uid 选，
+   * 不落盘、不碰 s.rng、不扰动 fill:/optorder: 主随机流，同 seed+uid 必得同一条。
+   * C 档按座位细分：科员（staff）与科长/处长（inner）姿态不同（用户原话）。 */
+  I.roleStance = function (s, uid) {
+    var role = I.roleOf(s);
+    var key = role;
+    if (role === 'C') key = 'C.' + (I.seatOf(s) === 'staff' ? 'staff' : 'inner');
+    var lines = I.stanceSetForKey(key);
+    if (!lines.length) return '';
+    if (uid == null) return lines[0];
+    var r = ST.svc.rng.at(s.seed, 'stance:' + uid);
+    return lines[r.int(lines.length)] || lines[0];
+  };
+
   /* ---- 职级 → 可触及阶段（slot.stageGate）---- */
   I.gateOf = function (lv) {
     var g = ST.cfg.slot.stageGate || [];
@@ -169,7 +256,39 @@
     /* 小而琐：S<=0.5 的经办/民生琐事不投给 M/P（议事类 S0.5 合法，见矩阵） */
     if (sz <= 0.5 && (af === 'clerical' || af === 'service') && (role === 'M' || role === 'P')) return false;
     if (!I.meetingFits(tpl, vv, s)) return false;
+    /* 派生档文本红线（2026-11-16 通用性开放配套）：跨级开放的模板，若其 great
+     * 选项含该角色的越权动词（如 C 档看到「拍板…」），该 (模板×角色) 组合不投放
+     * ——原文不改写（病句规避），只是不对该角色开放。原生档不拦
+     * （语料对其原生角色已自洽，全库原生档红线命中实测为 0）。
+     * 静态查 bandFix 后的原文：越权动词是固定词，槽位渲染不影响命中。 */
+    if (I.roleAllows(s, tpl) === 'derived') {
+      var F3 = ST.cfg && ST.cfg.fitness;
+      var g3 = ((vv && vv.opts) || tpl.opts || []).filter(function (o) { return o.tier === 'great'; })[0];
+      var re3 = F3 && F3.optBanned && F3.optBanned[role];
+      if (g3 && re3 && re3.test(I.bandFix(String(g3.text || ''), I.bandOf(s)))) return false;
+    }
     return true;
+  };
+
+  /* ---- 角色可用性（2026-11-16 通用性开放）--------------------------------
+   * 用户原话：「同一个事务，不同级别都能做，科员能做，科长能做，处长能做，
+   * 厅长也能做甚至部长也可以做。」
+   * 旧实现 pickable 按 t.roles 硬锁：2375 张单 role 模板对其他角色永不可见
+   * （审计：各岗位可推仅 13~62 张，科员池与县长池零重叠）。
+   * 新口径分两档：
+   *   'native'   模板声明角色含当前角色 → 原生档（权重 1）
+   *   'derived'  模板虽为别Role所写，但 fitness.matrix[role][affair] !== 'no'
+   *              → 跨级开放档（pool.draw 里乘 DERIVED_W 降权，构成仍以原生为主）
+   *   null       matrix 判 no（科员不议事、领导不经办琐事）→ 硬不可用
+   * fitGate 仍会按 matrix/sizeHint/会议对等再拦一道，两处口径一致。 */
+  I.roleAllows = function (s, tpl) {
+    if (!tpl || tpl.variants) return 'native';   /* 变体族天然全格位供池 */
+    var role = I.roleOf(s);
+    if ((tpl.roles || []).indexOf(role) >= 0) return 'native';
+    var F = ST.cfg && ST.cfg.fitness;
+    var m = F && F.matrix && F.matrix[role];
+    var af = I.affairOf(tpl, null);
+    return (m && m[af] && m[af] !== 'no') ? 'derived' : null;
   };
 
   I.pickable = function (s, list) {
@@ -192,7 +311,9 @@
             GRASS.test(String(vr.title || '') + String(vr.body || ''))) return false;
         return I.fitGate(t, vr, s);
       }
-      if ((t.roles || []).indexOf(role) < 0) return false;
+      /* 角色开放（2026-11-16）：native 直通；derived（matrix!=no）也入池，
+       * 由 pool.draw 的 DERIVED_W 降权控制构成；matrix=no 在 fitGate 再拦一道。 */
+      if (!I.roleAllows(s, t)) return false;
       if (gate.indexOf(t.phase) < 0) return false;
       if (band === 'national' &&
           GRASS.test(String(t.title || '') + String(t.body || ''))) return false;
@@ -313,6 +434,12 @@
     /* rng.int 为单参 int(n) → [0,n)，故用 int(26)+2 得 2..27，避免 0/1 这类不通顺的量 */
     var base = rng.int ? (rng.int(26) + 2) : (2 + Math.floor(rng.next() * 26));
     if (size > 1.2) base = Math.round(base * (1 + (size - 1) * 0.5));   // 大事件数量略多
+    /* 层级含量（2026-11-16 用户原话「不同位置做的含量也不同」）：
+     * 同一类对象的量随辖区层级放大（县级 12 家 → 部委级 30 家），
+     * 温和放大避免失真（「中毒 3 人」到中央档也只是「8 人」量级）。 */
+    var band = (s.post && s.post.band) || 'county';
+    var bf = { town: 0.6, county: 1, city: 1.5, province: 2, national: 2.5 }[band] || 1;
+    base = Math.max(2, Math.round(base * bf));
     return String(base);
   };
 
@@ -524,7 +651,7 @@
   /* ---- 合成一个选项的结算 Δ ----
    * 档位基线（S=1.0）× S × 部门核心度，再套 3.5.4 单次硬上限。
    * health 在配置里是「耗损量（正数＝扣）」，这里转成 UI 口径的负数。 */
-  I.optDelta = function (s, tier, size, mods, tpl) {
+  I.optDelta = function (s, tier, size, mods, tpl, oattr) {
     /* 主题族：结算口径（srcAttr / priority / cluster）必须跟随生效变体——
      * 外部调用方（generate 的「放一放」重算）也传原始模板，这里统一归一。 */
     tpl = I.effectiveTpl(tpl, s);
@@ -597,6 +724,20 @@
         var v = SB[tier][kk] * k;
         if (kk === 'sub' || kk === 'net' || kk === 'rep') v *= (v > 0 ? mGain : mLoss);
         d[kk] += v;
+      });
+    }
+
+    /* ---- 选项级属性修正（2026-11-16 用户裁定）：僚属/人脉摩擦由「事件性质」
+     * 决定，不由「较真档位」一刀切——查处违纪、清退违规发放、问责经办这类
+     * 得罪人的具体事，由模板在选项上声明 attr（如 {sub:-2}）；攻坚克难、
+     * 为民办事的较真不倒扣（初心使命的价值导向）。只乘 size 不乘 coreCoef：
+     * 得罪人是具体情节，杂事上的查处一样得罪人。 */
+    if (oattr) {
+      ['rep', 'sub', 'net'].forEach(function (kk) {
+        if (typeof oattr[kk] === 'number') {
+          if (typeof d[kk] !== 'number') d[kk] = 0;
+          d[kk] += oattr[kk] * size;
+        }
       });
     }
 
@@ -686,16 +827,21 @@
     if (!text) return text;
     var rules = {
       town: [['省里', '县里'], ['省级', '县级'], ['省政府', '县政府'], ['省督查', '县督查'],
-             ['部委', '县里'], ['中央', '县里'],
+             ['省厅', '县局'], ['省局', '县局'], ['部委', '县里'], ['部里', '县里'], ['中央', '县里'],
+             ['省委', '县委'],
              ['市里', '县里'], ['市级', '县级'], ['全市', '全县'], ['各县', '各乡'], ['市督查', '县督查'], ['市政府', '县政府'], ['市里要', '县里要']],
       county: [['省里', '市里'], ['省级', '市级'], ['全省', '全市'], ['各省', '各县'], ['省政府', '市政府'], ['省里要', '市里要'],
-               ['部委', '市里'], ['中央', '市里'], ['国家', '市里']],
-      city: [['部委', '省里'], ['国家', '省里'], ['中央', '省里']],
+               ['省厅', '市局'], ['省局', '市局'], ['省委', '市委'],
+               ['部委', '市里'], ['部里', '市里'], ['中央', '市里'], ['国家', '市里']],
+      city: [['部委', '省里'], ['部里', '省里'], ['国家', '省里'], ['中央', '省里']],
       province: [['省里', '中央'], ['省级', '中央级'], ['省政府', '政务院'], ['省督查', '政务院督查']],
       national: [
         /* 上级词：中央部委的上级是政务院（架构正式名，posts.js GOV_NAME.national）——
          * 「上报部里」= 向自身/部内上报，越位；正确去向是政务院（用户 2026-11-10 纠正）。 */
         ['省里', '政务院'], ['省级', '国家级'], ['省政府', '政务院'], ['省督查', '政务院督查'],
+        /* 省级部门词：部委玩家的下级是省厅，但模板原文的「省厅」是作者本级自称
+         * （省厅要数据/省厅部署督导），给部委玩家读须坍缩为「部里」。 */
+        ['省厅', '部里'], ['省局', '部里'],
         ['市里', '政务院'], ['市级', '国家级'], ['市政府', '政务院'], ['市督查', '政务院督查'],
         /* 下级词：角色坍缩到直接下级（省）；辖区词坍缩到全国。
          * 「各乡镇填表、县里汇总」→「各省填表、省里汇总」——执行层与汇总层同步升一级。 */
@@ -742,13 +888,40 @@
       vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster);
     }
 
+    /* ---- 职级处置姿态注入（升官差异保底，2026-11-16）--------------------
+     * 同一件事务，各职级在上策前看到一句本级的处置姿态，原文一字不动。
+     * 2026-11-16 扩展：不再限多 role 模板——全库非变体模板一律注入
+     * （含单 role：科员/科长同看一张模板，姿态句区分「亲手经办/分派把关」；
+     * 跨级开放档则由姿态句完成环节改写信号）。
+     * 只改显示文本：不动 tier/mods/d，不碰任何 rng 流（姿态只依赖 role+seat）。
+     * 跳过：有变体（15 张已手写五档）/ optBanned 命中 /
+     *       affair=clerical 且 role∈{M,P}（matrix 里为 no）/ 特殊线 trap/crisis/derive/link。 */
+    var stance = '';
+    if (!tpl.variants) {
+      var F2 = ST.cfg && ST.cfg.fitness;
+      var role2 = I.roleOf(s);
+      var af2 = I.affairOf(tpl, null);
+      var SKIP2 = { trap: 1, crisis: 1, derive: 1, link: 1 };
+      if (!(af2 === 'clerical' && (role2 === 'M' || role2 === 'P')) && !SKIP2[tpl.line || '']) {
+        var s0 = I.roleStance(s, uid);
+        var banned2 = F2 && F2.optBanned && F2.optBanned[role2];
+        var g0 = ((vv && vv.opts) || tpl.opts || []).filter(function (o) { return o.tier === 'great'; })[0];
+        var gtext0 = g0 ? I.render(I.bandFix(g0.text, band), vals) : '';
+        /* 红线自检：姿态 + 原文整句不得命中越权正则，命中就整档跳过。 */
+        if (s0 && (!banned2 || !banned2.test(s0 + gtext0))) stance = s0;
+      }
+    }
+
     /* 选项先按模板原序实例化，再做确定性洗牌（见下） */
     var rawOpts = ((vv && vv.opts) || tpl.opts || []).map(function (o) {
+      var text = I.render(I.bandFix(o.text, band), vals);
+      if (stance && o.tier === 'great' && text.indexOf(stance) !== 0) text = stance + text;
       return {
         tier: o.tier,
-        text: I.render(I.bandFix(o.text, band), vals),
+        text: text,
         mods: o.mods || {},
-        d: I.optDelta(s, o.tier, size, o.mods, tpl)
+        attr: o.attr || null,
+        d: I.optDelta(s, o.tier, size, o.mods, tpl, o.attr)
       };
     });
     /* 选项位置随机（用户 2026-11-14）：不要总按 优→良→合→差 从上到下排，
