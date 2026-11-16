@@ -154,7 +154,7 @@
     /* ---- 产业经济（厂房/园区/技改/数字项目：产值、税收、达产语感）---- */
     ind: {
       init: {
-        title: '{name}：立项会上的两个数字',
+        title: '{name}：收益测算和资金盘子对不上',
         body: '{name}的立项材料报上来了。可研里的收益测算按最好的情形写，财政出的资金意见按最紧的口径算，两个数字差着{amount}。今天上会，签了就算立住了。',
         opts: [
           { tier: 'great', text: '退回重做测算，收益按中间情形、资金按实际到位重排' },
@@ -164,7 +164,7 @@
         ]
       },
       build: {
-        title: '{name}开工：工期和预算开始对不上',
+        title: '{name}建设期：投资进度和收益预期开始对不上',
         body: '开工三个月，征地和管线迁改比预想多花{amount}，施工方要求调概。调，等于自己承认测算有问题；不调，工期就得往后拖。',
         opts: [
           { tier: 'great', text: '先核量、再调概，超支部分由施工方按合同分担' },
@@ -197,7 +197,7 @@
     /* ---- 工程基建（道路/管网/水利/安置房：概算、标段、通车通水语感）---- */
     eng: {
       init: {
-        title: '{name}：立项会上的两个数字',
+        title: '{name}：概算和财力对不上',
         body: '{name}的可研报告报上来了。概算按地形有利情形压着写，资金平衡意见按实际财力算，两个数字差着{amount}。今天上会，签了就算立住了。',
         opts: [
           { tier: 'great', text: '退回重做概算，工程量按实地勘测、资金按实际到位重排' },
@@ -240,7 +240,7 @@
     /* ---- 民生服务（医院/学校/文化站/养老：服务量、开放、满意度语感）---- */
     liv: {
       init: {
-        title: '{name}：立项会上的两个数字',
+        title: '{name}：服务量测算和经费对不上',
         body: '{name}的方案报上来了。服务量测算按满负荷情形写，资金意见按最紧的口径算，两个数字差着{amount}。今天上会，签了就算立住了。',
         opts: [
           { tier: 'great', text: '退回重做测算，服务量按实际覆盖人口、资金按实际到位重排' },
@@ -250,7 +250,7 @@
         ]
       },
       build: {
-        title: '{name}开工：工期和预算开始对不上',
+        title: '{name}改造期：采购进度和开放时间表开始对不上',
         body: '开工三个月，装修改造和设备采购比预想多花{amount}，承建方要求调概。调，等于自己承认测算有问题；不调，工期就得往后拖。',
         opts: [
           { tier: 'great', text: '先核量、再调概，超支部分由承建方按合同分担' },
@@ -373,6 +373,15 @@
       return { tier: o.tier, text: render(o.text), mods: {}, d: { pol: P.polOf(s, p, o.tier), risk: o.tier === 'poor' ? 3 : 0 } };
     });
     var pr = P.progress(s, p);
+    /* 阶段推进衔接（2026-11-17 用户反馈）：链上节点要能看出「推进到哪了」——
+     * 第 2 阶段起正文先交代上一阶段已收官，再进入本阶段正文，同一件事的
+     * 推进感由文字带出来，而不是只靠进度徽章。 */
+    var prevName = '';
+    if (p.stageIdx > 0) {
+      var pid = p.stages[p.stageIdx - 1];
+      (CFG().stages || []).forEach(function (x) { if (x.id === pid) prevName = x.name; });
+    }
+    var bodyOut = (prevName ? '上一阶段「' + prevName + '」已收官，' : '') + render(t.body);
     return {
       uid: 'ch:' + p.id + ':' + p.stageIdx,
       tplId: 'chain.' + p.id + '.' + st.id,
@@ -394,7 +403,7 @@
       projPct: pr.pct,
       progText: pr.label,
       title: render(t.title),
-      body: render(t.body),
+      body: bodyOut,
       values: vals,
       opts: opts
     };

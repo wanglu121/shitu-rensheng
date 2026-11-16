@@ -228,7 +228,12 @@
       if ((ev.priority || 0) >= 2) out.push(['evc-pri top', '头等']);
       else if ((ev.priority || 0) === 1) out.push(['evc-pri', '重点']);
     }
-    if (ev.decay || (ev.decayLvl || 0) >= 1) out.push(['evc-decay', '易恶化']);
+    if (ev.escProg != null && (ev.escProg || 0) > 0) {
+      /* 搁置恶化进度（2026-11-17）：实例上带 escProg/escAt（generate.instances 注入），
+       * 徽章随拖沓月数实时变化，不再只有静态的「易恶化」。 */
+      var at2 = ev.escAt || '?';
+      out.push(['evc-decay', (ev.escProg >= at2 ? '濒临恶化' : '恶化中') + '·' + ev.escProg + '/' + at2 + '月']);
+    } else if (ev.decay || (ev.decayLvl || 0) >= 1) out.push(['evc-decay', '易恶化']);
     return out;
   }
 

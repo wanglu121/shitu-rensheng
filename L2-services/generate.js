@@ -555,12 +555,20 @@
     var added = 0;
     var seenFp = {};
     var byTpl = {};
+    var byScene = {};
     s.pool.forEach(function (it) {
       if (it.fp) seenFp[it.fp] = 1;
       byTpl[it.tplId] = (byTpl[it.tplId] || 0) + 1;
+      var t2 = tplById(it.tplId);
+      var sk = (ST.svc.pool.sceneKey && ST.svc.pool.sceneKey(t2)) || null;
+      if (sk) byScene[sk] = (byScene[sk] || 0) + 1;
     });
     picks.forEach(function (t) {
       if ((byTpl[t.id] || 0) >= G.MAX_PER_TPL) return;   // 同模板池内最多 N 个
+      /* 同场景池内最多 MAX_PER_TPL 份（2026-11-17）：框架模板的跨线/跨 phase
+       * 副本不再把池子堆满同一场景，抽取面自然分散到别的场景上。 */
+      var sk = ST.svc.pool.sceneKey ? ST.svc.pool.sceneKey(t) : null;
+      if (sk && (byScene[sk] || 0) >= G.MAX_PER_TPL) return;
       s.seq = (s.seq || 0) + 1;
       var uid = 't' + s.seq;
       /* 实例指纹：同一个模板，槽位不同才算不同的事务（用户 m03320）
@@ -588,6 +596,7 @@
        * 只在抽取时排到最后——否则池子抽干，每月 6 件立刻破功。 */
       if (fpTier(s, fp) === 1) return;
       byTpl[t.id] = (byTpl[t.id] || 0) + 1;
+      if (sk) byScene[sk] = (byScene[sk] || 0) + 1;
       s.pool.push({ uid: uid, tplId: t.id, fp: fp, born: { y: s.date.y, m: s.date.m }, decay: 0 });
       added++;
     });
@@ -664,6 +673,10 @@
         /* 硬底线：同一模板不许连出两个月 —— 严格/放宽两遍都判，
          * 否则薄条线把冷却降到 1 之后，上月刚露面的又会被推回来（实测 12 次）。 */
         if (PL && PL.wasLast && PL.wasLast(s, it.tplId)) return false;
+        /* 场景冷却（2026-11-17）：同一场景的跨线/跨 phase 框架副本（标题相同、
+         * tplId 不同）露面后 SCENE_COOL 个月内不再上台面——严格/放宽两遍都判。
+         * 同场景副本多（框架模板 35 线各一份），冷却不会抽空候选。 */
+        if (PL && PL.sceneInCool && PL.sceneInCool(s, tplById(it.tplId), COOLN)) return false;
         /* 用户 m18422：具体事件（fp）冷却——同一模板换槽位可以再演，
          * 但同一个具体事件（六槽位指纹全同）不许短期内重现。
          * 严格/放宽两遍都判；仅在「上月刚出过」这条底线之外再加一层。
@@ -723,8 +736,18 @@
         var pk = (tplById(picked.tplId) || {}).source || 'bureau';
         out.push(picked);
         PL._bumpSrc(s, pk);
-        /* 同月不出现同一模板两次：从 cand 移除同模板（含跨来源的同一 tplId） */
-        for (var j = cand.length - 1; j >= 0; j--) if (cand[j].tplId === picked.tplId) cand.splice(j, 1);
+        /* 同月不出现同一模板两次：从 cand 移除同模板（含跨来源的同一 tplId）。
+         * 场景去重（2026-11-17）：同框架的跨线/跨 phase 副本 tplId 不同，
+         * 只按 tplId 移除，同月还能并排 2~3 张「服务大厅」「双补偿」——
+         * 抽中一张后把同场景（标题相同）的候选一并移除。 */
+        var pScene = (PL.sceneKey && PL.sceneKey(tplById(picked.tplId))) || null;
+        for (var j = cand.length - 1; j >= 0; j--) {
+          if (cand[j].tplId === picked.tplId) { cand.splice(j, 1); continue; }
+          if (pScene) {
+            var cjT = tplById(cand[j].tplId);
+            if (cjT && PL.sceneKey(cjT) === pScene) cand.splice(j, 1);
+          }
+        }
       }
       return out;
     }
@@ -946,6 +969,7 @@
           var oIns = ST.svc.inst.build(oTpl, s, it.uid);
           oTitle = (oIns && oIns.title) || '';
         }
+        var draggedM = it.decay || 0;   /* 拖了几个月才爆——衍生前缀要用（2026-11-17） */
         it.decay = 0;
         it.escDone = (it.escDone || 0) + 1;
         /* 原事件暂不上台面，免得同屏出现两次。**同模板的兄弟实例也要一起压住**：
@@ -987,7 +1011,8 @@
           derived: true, required: true,
           origin: oTitle || '',
           originTplId: it.tplId,
-          originUid: it.uid
+          originUid: it.uid,
+          skipMonths: draggedM
         });
       }
     });
@@ -1032,15 +1057,18 @@
      * 用户 m08530②：补位这一路原先不看当日已抽到的模板，能把同模板第二实例
      * 重新塞回来（同月两张卡是同一件事）——这里按 tplId 排重。 */
     if (poolPicks.length < nDraw) {
-      var usedTpl = {};
-      poolPicks.forEach(function (it) { usedTpl[it.tplId] = 1; });
-      var needN = nDraw - poolPicks.length;
       var PLx = ST.svc.pool;
+      /* 现生成这一路的排重也按场景键（2026-11-17）：跨线框架副本 tplId 不同，
+       * 只按 tplId 排重，同月仍可能并排两张「服务大厅」。 */
+      var sceneOfT = function (t) { return (PLx && PLx.sceneKey && PLx.sceneKey(t)) || (t && t.id) || ''; };
+      var usedTpl = {};
+      poolPicks.forEach(function (it) { usedTpl[sceneOfT(tplById(it.tplId))] = 1; });
+      var needN = nDraw - poolPicks.length;
       var coolFn = (PLx && PLx.inCool) ? function (t) { return PLx.inCool(s, t.id, coolOf(s)); } : function () { return false; };
       /* 现生成这一路也必须过冷却（用户 m10175④）：否则池子空/薄时会立刻把上月
        * 刚露过面的模板重新塞回来，观感还是「同一件事连出几个月」。 */
       var lastFn = (PLx && PLx.wasLast) ? function (t) { return PLx.wasLast(s, t.id); } : function () { return false; };
-      var extraAll = (drawByScope(s, needN + 8) || []).filter(function (t) { return t && !usedTpl[t.id]; });
+      var extraAll = (drawByScope(s, needN + 8) || []).filter(function (t) { return t && !usedTpl[sceneOfT(t)]; });
       /* 现生成这条路也要过 fp 冷却（用户 m18422）：先挑具体事件也在冷却期外
        * 的；不够才退而求其次。6 件必须保障优先于去重，但能避就避。 */
       function fpOfT(t, uid) {
@@ -1066,7 +1094,10 @@
         var uid = 't' + s.seq;
         var fp2 = fpOfT(t, uid);
         var rec = { t: t, uid: uid, fp2: fp2 };
-        buckets[fpTier(s, fp2)].push(rec);
+        var tier = fpTier(s, fp2);
+        /* 同场景（跨线副本）上月刚露面：不直接丢，降一档候补——保供优先于场景去重 */
+        if (tier === 0 && PLx && PLx.sceneInCool && PLx.sceneInCool(s, t, coolOf(s))) tier = 1;
+        buckets[tier].push(rec);
       });
       var extra = buckets[0];
       var ordered = buckets[0].concat(buckets[1], buckets[2]);
@@ -1088,7 +1119,7 @@
         if (ST.svc.pool && ST.svc.pool._srcUsed && ST.svc.pool._srcUsed(s, tsrc) >= ST.svc.pool.srcCap(tsrc, G.SLOTS)) {
           return;
         }
-        usedTpl[t.id] = 1;
+        usedTpl[sceneOfT(t)] = 1;
         var it = { uid: e.uid, tplId: t.id, fp: e.fp2, born: { y: s.date.y, m: s.date.m }, decay: 0 };
         /* 用户 2026-11-12：现生成这一路也登记月度来源账本，否则后面名额兜底
          * 看不到这些刚补的卡，会重复把同一来源推过量（跨部门比例失真）。 */
@@ -1137,15 +1168,17 @@
       s.seq = (s.seq || 0) + 1;
       items.unshift({ uid: 'i' + s.seq, tplId: incTpl.id, incident: true, required: true, noSlot: true });
     }
-    /* 同月同模板只留一张（用户 m10175④）：两条链路口径不同，偶尔漏进同模板的第二条，
-     * 观感上就是「这件事怎么又来了」。 */
+    /* 同月同场景只留一张（用户 m10175④ + 2026-11-17）：两条链路口径不同偶尔
+     * 漏进同模板的第二条，以及 gen-batch 跨线框架副本（同标题不同 tplId），
+     * 都在这里拦下——「服务大厅」「双补偿」这类同场景卡同月最多 1 张。 */
     var seenTpl = {};
     items = items.filter(function (x) {
       if (!x) return false;
       var id = x.tplId;
       if (!id || id === 'chain' || x.chain) return true;
-      if (seenTpl[id]) return false;
-      seenTpl[id] = 1;
+      var sk = (ST.svc.pool && ST.svc.pool.sceneKey && ST.svc.pool.sceneKey(tplById(id))) || id;
+      if (seenTpl[sk]) return false;
+      seenTpl[sk] = 1;
       return true;
     });
     /* 兜底防线：按最终 items 重建月度来源账本。dedupe 会按 tplId 删掉重复模板卡，
@@ -1174,12 +1207,16 @@
     var filled = items.filter(function (x) { return x && !x.incident; }).length;
     var needTop = G.SLOTS - filled;
     if (needTop > 0) {
-      var haveTpl2 = {};
-      items.forEach(function (x) { if (x && x.tplId && x.tplId !== 'chain' && !x.chain) haveTpl2[x.tplId] = 1; });
       var PLy = ST.svc.pool;
+      var sceneOf2 = function (id) {
+        var t2 = tplById(id);
+        return (PLy && PLy.sceneKey && PLy.sceneKey(t2)) || id;
+      };
+      var haveTpl2 = {};
+      items.forEach(function (x) { if (x && x.tplId && x.tplId !== 'chain' && !x.chain) haveTpl2[sceneOf2(x.tplId)] = 1; });
       var fpOk = [], fpCold = [], fpUsed = [];
       (s.pool || []).forEach(function (it) {
-        if (it.inMonth || it.esc || haveTpl2[it.tplId]) return;
+        if (it.inMonth || it.esc || haveTpl2[sceneOf2(it.tplId)]) return;
         if (!pushableOne(s, it)) return;
         if (PLy && PLy.wasLast && PLy.wasLast(s, it.tplId)) return;
         /* 用户 m18422 + m22263：先补「具体事件也在冷却期外」的；不够补冷却中的；
@@ -1195,7 +1232,7 @@
       var restP2 = fpOk.concat(fpCold, fpUsed);
       for (var tp = 0; tp < restP2.length && needTop > 0; tp++) {
         var ti = restP2[tp];
-        if (haveTpl2[ti.tplId]) continue;
+        if (haveTpl2[sceneOf2(ti.tplId)]) continue;
         var tsrc = (tplById(ti.tplId) || {}).source || 'bureau';
         /* 用户 2026-11-12：名额兜底也要守来源配额（本部门:跨部门:上级:民生 = 4:1:1:2）。
          * 否则池子偏科时，兜底会把跨部门/上级塞过量，破坏比例。
@@ -1206,7 +1243,7 @@
            * 不硬抽跨部门——宁可少发也不破 4:1:1:2（用户 2026-11-12：跨部门过高）。 */
           continue;
         }
-        haveTpl2[ti.tplId] = 1;
+        haveTpl2[sceneOf2(ti.tplId)] = 1;
         if (PLy && PLy._bumpSrc) PLy._bumpSrc(s, tsrc);
         ti.inMonth = true;
         ti.seen = (ti.seen || 0) + 1;
@@ -1229,6 +1266,8 @@
       items.forEach(function (x) {
         if (x && x.tplId && x.tplId !== 'chain' && !x.chain) {
           ST.svc.pool.markShown(s, x.tplId);
+          /* 场景露面登记（2026-11-17）：同场景跨线副本共享冷却 */
+          ST.svc.pool.markSceneShown(s, tplOf[x.tplId]);
           var fpx = x.uid && uidFp[x.uid];
           if (fpx) {
             /* 无槽位（正文一个占位符都没有）在这里也补登记一次——建条目那条路径
@@ -1288,9 +1327,12 @@
         dins.source = 'derive'; dins.urgency = 2; dins.decay = false;
         dins.title = (dins.title || '') + '（久拖未办，已经恶化）';
         /* 用户 m10175③：派生事件换成 derive 线模板后，要把「是谁的后账」写进正文，
-         * 否则玩家看不出它跟哪件事有关（规格 :563：是原事件的状态升级）。 */
-        dins.body = (it.origin ? '【由「' + it.origin + '」久拖未办演化】' : '这件事压了太久，')
-          + (dins.body || '');
+         * 否则玩家看不出它跟哪件事有关（规格 :563：是原事件的状态升级）。
+         * 用户 2026-11-17：前缀带「拖了几个月」——衍生要能看出这是同一件事
+         * 拖出来的下文，而不是「同样的事件多了个标签」。 */
+        dins.body = (it.origin
+          ? '【前情：「' + it.origin + '」' + (it.skipMonths ? '拖了' + it.skipMonths + '个月没办' : '久拖未办') + '，如今有了下文】'
+          : '这件事压了太久，') + (dins.body || '');
         if (it.origin) dins.origin = it.origin;
         /* 把「它升级自哪一条事务」一并带出来：探针与 UI 都要能判断
          * 「原事件是不是也在同一屏」（用户 m13510 的同屏重复就是看不出这层关系）。 */
@@ -1314,6 +1356,29 @@
       for (var i = 0; i < all.length; i++) if (all[i].id === it.tplId) { tpl = all[i]; break; }
       if (!tpl) return null;
       var ins = ST.svc.inst.build(tpl, s, it.uid);
+      /* 搁置恶化进度注入（2026-11-17 用户反馈）：恶化不能只靠「易恶化」标签——
+       * 拖得越久，事情本身要能看出在变。按搁置月数/恶化阈值分两档在正文追加：
+       * 过半出「苗头」句并标「催」；到阈值（当月概率判定未爆）出「临爆」句并标「急」。
+       * 只改显示文本与紧急度徽章，不动结算数值与任何 rng 流。 */
+      var po = null;
+      if (s.pool) {
+        for (var pi = 0; pi < s.pool.length; pi++) {
+          if (s.pool[pi].uid === it.uid) { po = s.pool[pi]; break; }
+        }
+      }
+      if (po && (po.decay || 0) > 0 && !(po.esc > 0)) {
+        var dAt = G.deriveAtOf(tpl) || G.DERIVE_AT;
+        var dm = po.decay;
+        if (dm >= dAt) {
+          ins.body = (ins.body || '') + '\n这件事已经压了' + dm + '个月，再拖下去要出事——各方都在等一个结果。';
+          ins.urgency = Math.max(ins.urgency || 0, 2);
+        } else if (dm * 2 >= dAt) {
+          ins.body = (ins.body || '') + '\n这件事拖了' + dm + '个月没动静，下面已经开始有说法。';
+          ins.urgency = Math.max(ins.urgency || 0, 1);
+        }
+        ins.escProg = dm;
+        ins.escAt = dAt;
+      }
       /* 3.1.3 关键人物·落马注入事件：cadre 槽指名到人（it.person 存的是本局关系人姓名） */
       if (it.person) {
         ins.slots = ins.slots || {};

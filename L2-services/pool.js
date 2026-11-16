@@ -160,6 +160,41 @@
     if (isSlotless(s, fp) && !isVar) P.markFpRun(s, fp);
   };
 
+  /* ---- 场景（scene）级去重与冷却（2026-11-17 用户反馈）----
+   * gen-batch 生成的 35 个条线文件内嵌同一套框架模板（「服务大厅吵起来了」
+   * 「系统瘫了半小时」「补偿方案按户籍还是按居住上会」……），每线一份、
+   * tplId 各不相同；同一条线内同一框架还有多份 phase 副本。同模板去重、
+   * fp 冷却、wasLast 全部按 tplId/指纹判定，拦不住「不同 tplId 的同一场景」，
+   * 同月清单能并排 2~3 张同一场景的卡（用户实测：双补偿 ×2-3、服务大厅 ×2-3）。
+   * 场景键取模板标题原文——同框架副本的标题逐字相同（含占位符）；
+   * 手写模板标题撞车即视为同场景，也符合玩家观感。
+   * 约束：① 同月清单同场景最多 1 张（generate.monthly 去重）；
+   *       ② 同场景露面后 SCENE_COOL 个月内不再上台面（严格口径）；
+   *       ③ 池内同场景最多 MAX_PER_TPL 份（refill 限流）。
+   * sceneShow 是整局记忆：跨线副本同属一个场景，调部门净化（purge）不清它。 */
+  P.SCENE_COOL = 2;
+  P.sceneKey = function (t) {
+    return (t && t.title) ? 's|' + t.title : null;
+  };
+  P.sceneShownAt = function (s, key) {
+    var v = s.sceneShow && s.sceneShow[key];
+    return (v == null) ? null : v;
+  };
+  P.sceneInCool = function (s, t, cool) {
+    var key = P.sceneKey(t);
+    if (!key) return false;
+    var L = P.sceneShownAt(s, key);
+    if (L == null) return false;
+    var C = (cool == null) ? P.SCENE_COOL : cool;
+    return (P.monthIndex(s) - L) < C;
+  };
+  P.markSceneShown = function (s, t) {
+    var key = P.sceneKey(t);
+    if (!key) return;
+    s.sceneShow = s.sceneShow || {};
+    s.sceneShow[key] = P.monthIndex(s);
+  };
+
   /* ---- 调部门即净化：整张已玩表清空（换条线了，旧线的事不该再演）---- */
   P.purge = function (s) {
     s.evPlayed = {};
@@ -167,6 +202,7 @@
     s.evLast = {};
     s.evShow = {};
     s.fpShow = {};
+    /* s.sceneShow 刻意不清：场景是跨条线的整局记忆（见上注释） */
   };
 
   /* ---- 可推池（未玩够 + 角色位/阶段匹配）----
