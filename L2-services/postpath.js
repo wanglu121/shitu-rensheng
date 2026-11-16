@@ -1123,13 +1123,17 @@
 
     /* 常委副县长/常委副市长（用户 2026-11-17：政府一般有 2-3 人入常——正职、
      * 常务副、分管重要领域的副职）：政府副职按 20% 概率以常委身份出现。
-     * 独立子流掷骰（同 vary 同骰），不扰动主候选 rng 流；标记走 c.standing，
+     * 独立子流掷骰，不扰动主候选 rng 流；标记走 c.standing，
      * orgMembership（入常门槛/文书）、PP.roles（显示串接）统一读它。
+     * 掷骰 tag 带调用计数器（s._cmtSeq 递增）：同一 vary 的不同候选、同一
+     * 岗位的不同批次各自独立掷骰——固定 tag 会让重用池同 seed 批间恒同骰，
+     * 「副市长→常委副市长」这类入常重用在部分 seed 下永不出现（2026-11-17）。
      * 乡镇不设常委会、国家层另有门槛（lv>=10），均不掷。 */
     var govCmt = false;
     if (kind === 'deputy' && sysI === 'gov' && C.GOV_DEPUTY && C.GOV_DEPUTY.test(title) &&
         (band === 'county' || band === 'city' || band === 'province')) {
-      var gcRng = ST.svc.rng.at((s.seed || 1) ^ 0x9e37, 'gov-cmt|' + band + '|' + (o.vary || ''));
+      s._cmtSeq = (s._cmtSeq || 0) + 1;
+      var gcRng = ST.svc.rng.at((s.seed || 1) ^ 0x9e37, 'gov-cmt|' + band + '|' + (o.vary || '') + '|' + s._cmtSeq);
       govCmt = gcRng.next() < 0.20;
     }
     var ret = {
@@ -1158,7 +1162,10 @@
       lineOrg: org.top || '',
       tag: o.tag || ''
     };
-    if (govCmt) ret.standing = true;
+    /* 显式写 standing 布尔：候选一律带该字段，PP.roles 走显式分支——否则无字段
+     * 会被当旧档再掷一次 20% 回落，入常率复合成 ~36%（m20669test B1 越界），
+     * 且乡镇副镇长（不掷骰）也会被回落掷骰错标常委。真正旧档仍无此字段、照旧回落。 */
+    ret.standing = !!govCmt;
     return ret;
   };
 
@@ -1203,8 +1210,14 @@
     var county = base.county || rng.pick(N.county);
     var town = base.town || rng.pick(N.town);
     if (o.rePlaces) {
-      prov = rng.pick(N.prov); city = rng.pick(N.city);
-      county = rng.pick(N.county); town = rng.pick(N.town);
+      /* 异地辖区（独立子流，不扰动主候选流）：o.developed 时当前层级辖区名
+       * 按经济档择向更发达（同 PP.candidate 的 rePlaces+developed 口径）。 */
+      var pRng = ST.svc.rng.at((s.seed || 1) ^ 0x27d4, 'sys-place|' + band + '|' + e.dept + '|' + e.title);
+      var curTierS = o.developed ? PP.placeTier(base.county || base.city || base.prov || '') : null;
+      prov = (o.developed && band === 'province') ? PP.pickDeveloped(pRng, N.prov, curTierS) : pRng.pick(N.prov);
+      city = (o.developed && band === 'city') ? PP.pickDeveloped(pRng, N.city, curTierS) : pRng.pick(N.city);
+      county = (o.developed && band === 'county') ? PP.pickDeveloped(pRng, N.county, curTierS) : pRng.pick(N.county);
+      town = (o.developed && band === 'town') ? PP.pickDeveloped(pRng, N.town, curTierS) : pRng.pick(N.town);
     }
     var place = band === 'province' ? prov : band === 'city' ? city
       : band === 'county' ? county : band === 'town' ? town : '';

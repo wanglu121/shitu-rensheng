@@ -39,8 +39,10 @@ for (var i = 0; i < 300; i++) {
 }
 ok('副县长候选样本足够', tot >= 200, tot + ' 个');
 ok('常委副县长约 20%（10%~35%）', tot > 0 && cmtN / tot > 0.10 && cmtN / tot < 0.35, (cmtN / tot * 100).toFixed(1) + '%');
-ok('同一 vary 确定性（同骰同果）', (function () {
+ok('同起点计数器可复现（重置 _cmtSeq 后同骰同果）', (function () {
+  s0._cmtSeq = 0;
   var a = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g1'), { band: 'county', lv: 4, kind: 'deputy', vary: 'v0' });
+  s0._cmtSeq = 0;
   var b = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g1'), { band: 'county', lv: 4, kind: 'deputy', vary: 'v0' });
   return !!a.standing === !!b.standing;
 })());

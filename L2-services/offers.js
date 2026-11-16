@@ -364,9 +364,25 @@
     var circle = o.circle != null ? o.circle
       : (pick.sys === 'party' ? 0.75 : pick.sys === 'peoplecongress' ? 0.45
         : pick.sys === 'disc' ? 0.60 : 0.50);
+    /* 异地交流（2026-11-17 用户，联网核实《干部任用条例》第51条、《党政领导干部
+     * 交流工作规定》第6条：纪检监察、组织、公安、法检正职新提拔一般应易地交流；
+     * 市县纪委书记/组织部长/法检两长/公安局长异地交流全覆盖常态化）。系统口
+     * 重用候选按系统掷跨区：政法/纪委 0.65、党委部门 0.45、其他 0.25；异地时
+     * 辖区按经济档择向（同 PP.candidate 的 developed 口径——部长平调同为
+     * 含量相当的重用）。掷骰走独立子流，不扰动主候选流。 */
+    var moveP = (pick.sys === 'disc' || pick.sys === 'court' ||
+      pick.sys === 'procuratorate' || pick.sys === 'police') ? 0.65
+      : (pick.sys === 'party') ? 0.45 : 0.25;
+    var mv = o.rePlaces;
+    if (!mv) {
+      var mRng = ST.svc.rng.at((s.seed || 1) ^ 0x51d3,
+        'sys-move|' + pick.band + '|' + pick.sys + '|' + pick.dept + '|' + pick.title);
+      mv = mRng.next() < moveP;
+    }
     return PP.sysCandidate(s, rng, {
       band: pick.band, lv: o.lv, sys: pick.sys, dept: pick.dept, title: pick.title,
-      core: o.core, circle: circle, tag: o.tag || '', rePlaces: o.rePlaces
+      core: o.core, circle: circle, tag: o.tag || '',
+      rePlaces: mv || undefined, developed: true
     });
   };
 
@@ -725,7 +741,9 @@
       var govKinds = kinds;
       /* 政府口席位轮转序：常务/要害 → 要害 → 更重要平台（跨地区）→ 条块互换。
        * 此前按 gIdx%5 顺转，而政府口通常只分到 2~3 席，跨地区的两类几乎轮不到
-       * （实测「转任更重要平台」仅 2~21%、「条块互换」≈0）。 */
+       * （实测「转任更重要平台」仅 2~21%、「条块互换」≈0）。
+       * 2026-11-17：改为每席独立随机抽（独立子流，不扰动主候选流）——四类
+       * 重用向都有机会出现，符合现实重用去向的多样性。 */
       var KIND_SEQ = [0, 2, 3, 4];
       /* 重用池也按来源口取配额与部门亲和（同晋升池，2026-11-16） */
       var lawClsR = OF.isLawSrc(s) ? OF.srcClass(s) : null;
@@ -736,6 +754,9 @@
        * （用户 2026-11-16：可以考虑异地更发达地方的本部门），不在此列。 */
       var sameAsCur = function (c) {
         var p = s.post || {};
+        /* 入常重用豁免（用户 2026-11-17 例：副市长→市委常委兼副市长，分管领域
+         * 不变）：候选新带常委身份（standing）而现任不带时，同岗同地也是真重用。 */
+        if (c.standing && !p.standing) return false;
         var samePlace = c.prov === p.prov && c.city === p.city && c.county === p.county;
         /* 乡镇级才看 town；county 及以上候选的 town 只是住居地噪声
          * （玩家 post 可能没有 town 字段，不能因它漏判同地） */
@@ -775,7 +796,8 @@
           else { seqR[i] = 'gov'; clR = 'gov'; }   /* 兜底：该席转普通政府口 */
         }
         if (clR === 'gov') {
-          var kR = govKinds[KIND_SEQ[gIdx % KIND_SEQ.length]];
+          var ksRng = ST.svc.rng.at((s.seed || 1) ^ 0x3c6f, 'kind-seq|' + lv + '|' + gIdx);
+          var kR = govKinds[KIND_SEQ[Math.floor(ksRng.next() * KIND_SEQ.length)]];
           gIdx++;
           /* 重用向要真的换平台：辖区与机关都变，否则就是原地不动 */
           var bR = kR.rePlaces ? (PP.bandPool(lv)[i % PP.bandPool(lv).length]) : bandNow;
@@ -820,6 +842,7 @@
           var isFakeR = function (c) {
             if (!c) return false;
             var p = s.post || {};
+            if (c.standing && !p.standing) return false;   /* 入常重用豁免（同 sameAsCur） */
             if ((c.lv || 0) !== (p.lv || 0) || (c.kind || '') !== (p.kind || '')) return false;
             var topC = (c.org && c.org.top) || '';
             if (topC && topC === topCurR) return true;
