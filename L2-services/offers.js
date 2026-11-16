@@ -112,11 +112,99 @@
    * 2026-11-09 补定：闲职 2、降级 1——降级也是调动，玩家择 1 岗） */
   OF.CAP = { promote: 8, reuse: 6, rotate: 4, idle: 2, demote: 1 };
 
+  /* --------------------------------------------------------------------------
+   * 调动岗位的来源口亲和（2026-11-16 用户：跨系统流动要贴合现实）
+   * ----------------------------------------------------------------------------
+   * 现实干部管理里，跨系统交流不是均匀随机：
+   *   · 政法口（公安/法检/司法行政/政法委/纪检监察）干部以**系统内交流**为主
+   *     （公检法重要岗位异地交流轮岗是明文制度），跨到发改、财政、民政这类
+   *     政府部门的基本都先有地方主官/班子成员经历，直接跨的很少；
+   *   · 党委口干部跨政府口较常见（组织/宣传干部转任政府要职），法检方向少；
+   *   · 民代会与党委、政府之间是常规交流通道；
+   *   · 政府口部门间交流最自由，但「科长直接进常委会」也只是少数。
+   * 落地三件事：
+   *   ① 四口配额按来源口动态化（poolWFor），系统内目标口加权；
+   *   ② 政法来源的政府口候选钉政法系统部门池（lawDeptPool），任过政府
+   *      主官/班子成员才按小概率放开全部门；
+   *   ③ 「进常委会」的党委部门正职（组织部/宣传部/统战部/政法部/秘书长，
+   *      standing=true）对未进过班子的来源按 15% 低频保留（sysPool 内）。
+   * ------------------------------------------------------------------------ */
+  function postDeptName(p) {
+    return (p && (p.deptName || (p.org && (p.org.top || p.org.deptName)))) || '';
+  }
+  /* 来源岗位的系统归属（post.sys 优先，缺失按机关名现算） */
+  OF.srcSys = function (s) {
+    var p = (s && s.post) || {}, C = ST.cfg.posts;
+    return p.sys || (C.sysOf ? C.sysOf({ title: p.title, deptName: postDeptName(p) }) : 'gov');
+  };
+  /* 来源是否政法口：公安/法院/检察院/监察院/纪委 + 司法行政 + 政法委（政法部） */
+  OF.isLawSrc = function (s) {
+    var sys = OF.srcSys(s);
+    if (sys === 'police' || sys === 'court' || sys === 'procuratorate' ||
+        sys === 'supervisory' || sys === 'disc') return true;
+    return /司法局|司法厅|司法部|政法部|政法委员会|政法委/.test(postDeptName(s && s.post));
+  };
+  /* 来源细分：police（公安）/ legal（法检）/ disc（纪监）/ party / npc / gov */
+  OF.srcClass = function (s) {
+    var sys = OF.srcSys(s);
+    if (sys === 'police') return 'police';
+    if (sys === 'court' || sys === 'procuratorate') return 'legal';
+    if (sys === 'disc' || sys === 'supervisory') return 'disc';
+    if (sys === 'party') return 'party';
+    if (sys === 'peoplecongress') return 'npc';
+    /* 司法局/政法委归政法口，按最贴近的子口处理 */
+    if (OF.isLawSrc(s)) return 'police';
+    return 'gov';
+  };
+  /* 任过一级政府主官或政府班子成员（县长/镇长正职、副县长等副职都算——
+   * 现实里副县长转任财政局长等政府部门正职是常规路径）。当前岗 + postHis。 */
+  OF.hadGovBoardExp = function (s) {
+    var C = ST.cfg.posts;
+    if (!C || !C.GOV_CHIEF) return false;
+    var t0 = (s && s.post && s.post.title) || '';
+    if (C.GOV_CHIEF.test(t0) || C.GOV_DEPUTY.test(t0)) return true;
+    var h = (s && s.postHis) || [];
+    for (var i = 0; i < h.length; i++) {
+      var t = h[i].title || '';
+      if (C.GOV_CHIEF.test(t) || C.GOV_DEPUTY.test(t)) return true;
+    }
+    return false;
+  };
+  /* 按来源口的四口配额（gov/party/npc/legal）。数字是贴合现实的方向性设计值：
+   * 系统内目标口加重、跨系统目标口压低；政府来源维持全局 50/30/8/12。 */
+  var SRC_POOL_W = {
+    gov:    { gov: 0.50, party: 0.30, npc: 0.08, legal: 0.12 },
+    party:  { gov: 0.35, party: 0.45, npc: 0.05, legal: 0.15 },
+    npc:    { gov: 0.35, party: 0.30, npc: 0.20, legal: 0.15 },
+    police: { gov: 0.45, party: 0.10, npc: 0.05, legal: 0.40 },
+    legal:  { gov: 0.15, party: 0.10, npc: 0.05, legal: 0.70 },
+    disc:   { gov: 0.10, party: 0.55, npc: 0.05, legal: 0.30 }
+  };
+  OF.poolWFor = function (s) {
+    return SRC_POOL_W[OF.srcClass(s)] || SRC_POOL_W.gov;
+  };
+  /* 政法系统内部部门池（带辖区字，与 names 部门池同格式）。
+   * 公安来源含公安+司法行政；法检/纪监来源的政府口候选只给司法行政
+   * （法院院长转任司法局长是现实常见的政法口内安排）或地方主官。 */
+  var LAW_DEPTS = {
+    national: [['公安部', '司法部'], ['司法部']],
+    province: [['省公安厅', '省司法厅'], ['省司法厅']],
+    city:     [['市公安局', '市司法局'], ['市司法局']],
+    county:   [['县公安局', '县司法局'], ['县司法局']],
+    town:     [['镇派出所', '镇司法所'], ['镇司法所']]
+  };
+  /* cls='police' → 公安+司法行政；法检/纪监 → 司法行政（政法口内的政府序列口） */
+  OF.lawDeptPool = function (band, cls) {
+    var row = LAW_DEPTS[band] || LAW_DEPTS.county;
+    return cls === 'police' ? row[0] : row[1];
+  };
+
   /* 按四口比例把 n 个席位分下去：先取整，余额按小数部分做无放回加权抽
-   * （最大余额法），长期比例精确等于 P.POOL_W，不会像「逐席独立掷」那样
-   * 被保底逻辑拉偏，也不会出现整批全是政府口。 */
-  OF.quota = function (n, rng) {
-    var W = POOL_W(), keys = Object.keys(W), base = {}, rem = [], sum = 0;
+   * （最大余额法），长期比例精确等于 W，不会像「逐席独立掷」那样
+   * 被保底逻辑拉偏，也不会出现整批全是政府口。W 缺省用全局 POOL_W。 */
+  OF.quota = function (n, rng, W) {
+    W = W || POOL_W();
+    var keys = Object.keys(W), base = {}, rem = [], sum = 0;
     keys.forEach(function (k) {
       var exact = W[k] * n;
       base[k] = Math.floor(exact + 1e-9);
@@ -168,6 +256,12 @@
      * 覆盖晋升/重用/轮岗三池（都经 sysOffer→sysPool 取岗）。 */
     var srcCmt = !!(s && s.post && ST.svc.appoint && ST.svc.appoint.orgMembership &&
       ST.svc.appoint.orgMembership(null, s.post).committee);
+    /* 「进常委会」低频（2026-11-16 用户：科长直接进常委的也有，但很少）：
+     * 来源未进班子（srcCmt）且不是政府班子成员（副县长转任常委是常规路径，
+     * 不降频）时，standing 的党委部门正职（组织/宣传/统战/政法部部长、秘书长）
+     * 按 15% 保留。用独立子流掷骰（同岗同骰，不扰动主候选流）。 */
+    var srcBoard = !!(s && s.post && C.GOV_CHIEF &&
+      (C.GOV_CHIEF.test(s.post.title || '') || C.GOV_DEPUTY.test(s.post.title || '')));
     var out = [], seen = {};
     PP.bandPool(lv).forEach(function (b) {
       var ps = C.sysPosts(b, lv);
@@ -175,6 +269,10 @@
         var e = ps[i];
         if (cls && cls !== 'gov' && clsOf(e.sys) !== cls) continue;
         if (!srcCmt && e.sys === 'party' && BOARD_TITLE.test(e.title)) continue;
+        if (!srcCmt && !srcBoard && e.standing && e.sys === 'party') {
+          var gRng = ST.svc.rng.at((s.seed || 1) ^ 0x51b7, 'standing-gate|' + b + '|' + e.dept + '|' + e.title);
+          if (gRng.next() >= 0.15) continue;
+        }
         var k = b + '|' + e.sys + '|' + e.dept + '|' + e.title;
         if (seen[k]) continue;
         seen[k] = 1;
@@ -329,12 +427,17 @@
        * 一个都不出现，玩家会以为这口根本没开。
        * 内设出身（局内科室干部）跨条块机会少：政府 3 席 + 系统口 1 席，且系统口
        * 只给党委／纪委／民代会、同层级——「财政局预算科长直接当法院院长」不现实。 */
-      /* 席位分配：统一按四口 POOL_W 配额（最大余额法），普通出身与内设出身
+      /* 席位分配：统一按四口配额（最大余额法），普通出身与内设出身
        * 用同一张配额表——内设出身不剥夺系统口席位，只是把跨层级/跨条块限制在
        * 同辖区（见下方 sysOffer 的 band 约束），避免「财政局科长直接当法院院长」
        * 这类跨区硬跳，却不致于让委员会/法检/民大在择岗池里彻底消失
-       * （用户 2026-11-11：委员会/法检的档位职位含金量不比政府差，占比要贴合 POOL_W）。 */
-      var q = OF.quota(capN, rng);
+       * （用户 2026-11-11：委员会/法检的档位职位含金量不比政府差，占比要贴合 POOL_W）。
+       * 2026-11-16：配额表按**来源口**取（poolWFor）——政法/纪检等系统性强的口，
+       * 候选以本系统为主，跨系统目标口压低。 */
+      var lawCls = OF.isLawSrc(s) ? OF.srcClass(s) : null;
+      /* 任过政府主官/班子成员的政法干部，小概率放开到全部政府部门 */
+      var lawWide = !!lawCls && OF.hadGovBoardExp(s) && rng.next() < 0.30;
+      var q = OF.quota(capN, rng, OF.poolWFor(s));
       var slots = [];
       Object.keys(q).forEach(function (cl) {
         for (var j = 0; j < q[cl]; j++) slots.push(cl);
@@ -367,13 +470,19 @@
         /* 其中一部分是「常务副职」（3.3.7）：只在该层级真设常务时才成立，
          * 县局/市局、乡镇这一类由 PP.candidate 里的 P.execGate 再挡一次。 */
         if (kd === 'deputy' && PP.canExec && PP.canExec(bd, 'gov', to) && rng.next() < 0.30) kd = 'exec';
-        var cd = PP.candidate(s, rng, {
+        var cOpt = {
           band: bd, lv: to, kind: kd, core: pickCore(rng),
           /* 政府主官必须换辖区，否则会出现三个「县长·同一个县」 */
           rePlaces: force ? true : ((kd === 'chief') ? true : (attempt > 12 && rng.next() < 0.6)),
           /* 同批次多个政府口候选各自掷「政府秘书长」骰（2026-11-14） */
           vary: attempt
-        });
+        };
+        /* 政法来源：政府口候选钉政法系统部门池（公安+司法行政/司法行政）——
+         * 「公安局副局长候选里冒出发改局长」这类跨系统硬跳不出现。任过
+         * 政府主官/班子成员（lawWide）才放开全部门。主官岗（县长/副县长）
+         * 不受部门池影响（org 挂本级政府）。 */
+        if (lawCls && !lawWide) cOpt.deptPool = OF.lawDeptPool(bd, lawCls);
+        var cd = PP.candidate(s, rng, cOpt);
         cd.type = 'promote';
         return cd;
       };
@@ -470,7 +579,10 @@
        * 与 60% 差太远。 */
       var capR = (OF.CAP && OF.CAP.reuse) || 6;
       var govKinds = kinds;
-      var qR = OF.quota(capR, rng), seqR = [];
+      /* 重用池也按来源口取配额与部门亲和（同晋升池，2026-11-16） */
+      var lawClsR = OF.isLawSrc(s) ? OF.srcClass(s) : null;
+      var lawWideR = !!lawClsR && OF.hadGovBoardExp(s) && rng.next() < 0.30;
+      var qR = OF.quota(capR, rng, OF.poolWFor(s)), seqR = [];
       Object.keys(qR).forEach(function (cl) {
         for (var j = 0; j < qR[cl]; j++) seqR.push(cl);
       });
@@ -483,7 +595,10 @@
           var kR = govKinds[gIdx++ % govKinds.length];
           /* 重用向要真的换平台：辖区与机关都变，否则就是原地不动 */
           var bR = kR.rePlaces ? (PP.bandPool(lv)[i % PP.bandPool(lv).length]) : bandNow;
-          var keyR = (KEY_DEPTS[bR] || [])[i % Math.max(1, (KEY_DEPTS[bR] || []).length)];
+          /* 「转任要害部门」的部门池也按来源口亲和：政法干部的平级重用
+           * 在政法系统内转（公安局/司法局），不直接转到发改/财政。 */
+          var keyPool = lawClsR && !lawWideR ? OF.lawDeptPool(bR, lawClsR) : (KEY_DEPTS[bR] || []);
+          var keyR = keyPool[i % Math.max(1, keyPool.length)];
           /* 平级重用的岗位身份按目标层级阶梯取，不能硬编码 deputy——
            * 局长平级转任要害部门仍是正职（县发改局长→县财政局长），硬编码 deputy
            * 会产出「kind=deputy 却顶着局长头衔」的错配候选，落地成「经××人民政府
@@ -493,6 +608,8 @@
           cR = PP.candidate(s, rng, {
             band: bR, lv: lv, kind: kindR, circle: kR.circle, core: kR.core,
             dept: kR.tag === '转任要害部门' ? keyR : undefined,
+            deptPool: (lawClsR && !lawWideR && kR.tag !== '转任要害部门')
+              ? OF.lawDeptPool(bR, lawClsR) : undefined,
             vary: 'r' + i
           });
           cR.tag = kR.tag;
@@ -517,7 +634,8 @@
         var bT = bp[(i + 1) % bp.length];
         var cT = PP.candidate(s, rng, {
           band: bT, lv: lv, kind: PP.kindAt(bT, lv, PP.titleAt(bT, lv)),
-          core: pickCore(rng), rePlaces: true, vary: 'rt' + i
+          core: pickCore(rng), rePlaces: true, vary: 'rt' + i,
+          deptPool: (lawClsR && !lawWideR) ? OF.lawDeptPool(bT, lawClsR) : undefined
         });
         cT.type = 'reuse';
         cT.tag = '转任更重要平台';
@@ -555,16 +673,35 @@
        * 之间定期互调（6.7 跨条块交流），故四席都按四口 60/20/8/12 抽；
        * 一个系统口都没抽到时保底换一席，否则玩家在整局里可能一直轮不到系统口。 */
       var capT = (OF.CAP && OF.CAP.rotate) || 4, sysT = 0;
-      var qT = OF.quota(capT, rng), seqT = [];
+      /* 轮岗池也按来源口取配额与部门亲和（2026-11-16） */
+      var lawClsT = OF.isLawSrc(s) ? OF.srcClass(s) : null;
+      var lawWideT = !!lawClsT && OF.hadGovBoardExp(s) && rng.next() < 0.30;
+      var qT = OF.quota(capT, rng, OF.poolWFor(s)), seqT = [];
       Object.keys(qT).forEach(function (cl) {
         for (var j = 0; j < qT[cl]; j++) seqT.push(cl);
       });
       if (seqT.every(function (x) { return x === 'gov'; })) seqT[seqT.length - 1] = 'party';
+      /* 政法系统内「下放锻炼」（用户 2026-11-16 例：市公安局副科下放乡镇任
+       * 派出所所长）：公安来源、科级及以下，轮岗池给一席镇派出所所长（平级
+       * 下放，职级不变）。现实依据：新提任派出所所长实行系统内异地交流任职，
+       * 年轻干警下派基层派出所锻炼是常规安排。 */
+      if (lawClsT === 'police' && lv <= 2) {
+        var cDown = PP.candidate(s, rng, {
+          band: 'town', lv: lv, kind: 'chief', title: '派出所所长',
+          sys: 'police', core: 0.45, circle: 0.50, rePlaces: true, vary: 'down'
+        });
+        cDown.type = 'rotate';
+        cDown.tag = '交流轮岗·下放派出所';
+        list.push(cDown);
+      }
       for (i = 0; i < seqT.length; i++) {
         var clT = seqT[i];
         var cT3 = null;
         if (clT === 'gov') {
-          cT3 = PP.candidate(s, rng, { band: b3, lv: lv, core: 0.45, rePlaces: true, vary: 't' + i });
+          cT3 = PP.candidate(s, rng, {
+            band: b3, lv: lv, core: 0.45, rePlaces: true, vary: 't' + i,
+            deptPool: (lawClsT && !lawWideT) ? OF.lawDeptPool(b3, lawClsT) : undefined
+          });
           cT3.type = 'rotate';
           cT3.tag = '交流轮岗';
         } else {
@@ -581,7 +718,10 @@
       }
       /* 撞车（同层级同机关同职务）被去重掉时用政府口补足 4 岗 */
       for (i = 0; list.length < capT && i < 40; i++) {
-        var cTf = PP.candidate(s, rng, { band: b3, lv: lv, core: 0.45, rePlaces: true, vary: 'tf' + i });
+        var cTf = PP.candidate(s, rng, {
+          band: b3, lv: lv, core: 0.45, rePlaces: true, vary: 'tf' + i,
+          deptPool: (lawClsT && !lawWideT) ? OF.lawDeptPool(b3, lawClsT) : undefined
+        });
         cTf.type = 'rotate';
         cTf.tag = '交流轮岗';
         list.push(cTf);

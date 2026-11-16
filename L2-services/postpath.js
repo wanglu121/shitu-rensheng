@@ -851,7 +851,9 @@
     var C = CFG();
     var band = o.band, lv = o.lv;
     var kind = o.kind || PP.kindAt(band, lv);
-    var title = PP.titleAt(band, lv);
+    /* o.title：调用方显式指定职务名（公安系统内下放的「派出所所长」这类
+     * 政府阶梯里没有的岗位名）。仍走下方系统称谓/常务/绑定等派生逻辑。 */
+    var title = o.title || PP.titleAt(band, lv);
     /* 常务副职：只有副职名号才谈得上常务；层级、系统不支持的门槛（市局、县局、
      * 乡镇、县区级委员会部门）直接退回普通副职，不会出现「常务副局长（市局）」。 */
     if (kind === 'exec' || o.exec) {
@@ -959,7 +961,11 @@
 
     var org = { top: '', mid: '', sec: '', sub: '' };
     /* 兼任本职的机关名由 GRADE_SPEC.REQUIRES 给出，保证事务归口按实质任职。 */
-    var dept = o.dept || bindDept;
+    /* o.deptPool：调用方给定的部门候选池（来源口亲和，2026-11-16）——
+     * 未钉死 o.dept 时从池里抽，替代「全部门随机」，避免政法干部的候选
+     * 里冒出发改/财政这类跨系统岗位。 */
+    var dept = o.dept || bindDept ||
+      (o.deptPool && o.deptPool.length ? rng.pick(o.deptPool) : null);
     /* 副秘书长兼办公厅主任挂**省政府办公厅**（政府工作机关），不挂本级政府——
      * 任命程序由此分流：办公厅主任顶走 A₁p+B₂（省长提请、常委会决定任命），
      * 副秘书长顶走 C（省政府任免），组委会（党组）挂办公厅（2026-11-14）。 */
@@ -1001,8 +1007,10 @@
       org.top = dept || rng.pick(N.countyDept);
       if (depth >= 2) org.mid = rng.pick(O.countySection);
     } else {
-      org.top = (o.townName || town) + '人民政府';
-      org.mid = rng.pick(O.townSection);
+      /* 乡镇：指定了机关（o.dept/deptPool，如镇派出所）就挂站所本级，
+       * 否则挂乡镇人民政府；站所无内设机构。 */
+      org.top = dept || ((o.townName || town) + '人民政府');
+      org.mid = dept ? '' : rng.pick(O.townSection);
     }
     /* 政府主官：单位就是本级政府。
      * 中央层（总理/副总理）同样挂在政务院上——此前 `band !== 'national'` 把它排除了，

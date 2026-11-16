@@ -1,0 +1,133 @@
+'use strict';
+/* 调动岗位来源口亲和探针（2026-11-16 用户：跨系统流动要贴合现实）：
+ *  1) 名字对：政府序列「委员会」建制岗位称谓必须是主任/副主任，不得再出现
+ *     「发改委副局长」；系统口岗位称谓按建制。
+ *  2) 职级对：晋升池恒 lv+1，重用/轮岗池恒平级。
+ *  3) 跨系统约束：政法来源（公安/法检/纪监/司法）的政府口候选只出政法系统
+ *     部门（公安/司法行政）或地方主官岗，不冒发改/财政/民政；政府来源不受限。
+ *  4) 政法系统内下放：公安副科级轮岗池出现「派出所所长」。
+ *  5) 进常委低频：未进班子的局长来源，党委 standing 正职（部长）候选被压到 15%。
+ * 跑：node _dev/_probe_field.js
+ */
+var path = require('path'); var ROOT = path.resolve(__dirname, '..');
+global.window = global;
+['index','ranks','panel','settle','score','scale','slot','matrix','chain','posts','move','powers','perf','salary','doc','econ','ending']
+  .forEach(function (n) { require(path.join(ROOT, 'L0-config', n + '.js')); });
+['L1-model/state.js','L2-services/rng.js','L5-content/names.js','L5-content/orgs.js',
+ 'L2-services/entry.js','L2-services/postpath.js','L2-services/offers.js','L2-services/appoint.js']
+  .forEach(function (f) { require(path.join(ROOT, f)); });
+
+var ST = global.ST, OF = ST.svc.offers, P = ST.cfg.posts;
+var bad = 0, total = 0;
+function ok(name, cond, extra) {
+  total++;
+  if (!cond) { bad++; console.log('  FAIL ' + name + (extra ? '  <- ' + extra : '')); }
+}
+function mkState(seed, lv, title, dept, sys) {
+  var s = ST.model.create(2030, {});
+  s.seed = seed; s.name = '韩正'; s.lv = lv;
+  s.post = { band: 'county', prov: '北原省', city: '潮阳市', county: '随云县',
+    deptName: dept, title: title, kind: 'deputy', lv: lv, sys: sys || 'gov',
+    org: { band: 'county', top: dept, mid: '', sec: '', sub: '' }, depth: 1,
+    core: 0.7, circle: 0.5 };
+  s.postYears = 2; s.postHis = [];
+  return s;
+}
+/* 政府序列「委员会」建制的岗位，称谓不得是局长/副局长/厅长/部长 */
+function badCommitteeTitle(c) {
+  var top = (c.org && c.org.top) || '';
+  if (!/委员会$/.test(top)) return false;
+  if (c.sys === 'party' || c.sys === 'disc') return false;   // 党委/纪委的委员会不算
+  if (/纪律检查委员会|政法委员会/.test(top)) return false;
+  return /局长|厅长|部长/.test(c.title || '');
+}
+/* 非政法口的政府部门（政法来源候选里不该出现） */
+function isNonLawGovDept(c) {
+  var top = (c.org && c.org.top) || '';
+  if (c.sys !== 'gov') return false;
+  if (/公安|司法|派出所/.test(top)) return false;
+  if (/人民政府$/.test(top)) return false;                  // 地方主官岗挂本级政府
+  return /发展改革|财政|民政|教育|住房和|交通运输|农业农村|生态环境|市场监督|自然资源|卫生健/.test(top);
+}
+
+var cases = [
+  { name: '公安副局长', lv: 2, title: '副局长', dept: '县公安局', sys: 'police' },
+  { name: '法院副院长', lv: 3, title: '副院长', dept: '县人民法院', sys: 'court' },
+  { name: '检察院副检察长', lv: 3, title: '副检察长', dept: '县人民检察院', sys: 'procuratorate' },
+  { name: '纪委副书记', lv: 3, title: '副书记', dept: '县纪律检查委员会', sys: 'disc' },
+  { name: '司法局局长', lv: 3, title: '局长', dept: '县司法局', sys: 'gov' },
+  { name: '组织部副部长', lv: 3, title: '副部长', dept: '县委组织部', sys: 'party' },
+  { name: '民大常委会副主任', lv: 4, title: '副主任', dept: '县民众代表大会常务委员会', sys: 'peoplecongress' },
+  { name: '发改局长(政府来源对照)', lv: 3, title: '局长', dept: '县发展改革委员会', sys: 'gov' }
+];
+
+var N = 60;
+cases.forEach(function (cs) {
+  var lawSrc = OF.isLawSrc({ post: { sys: cs.sys, title: cs.title, deptName: cs.dept } });
+  var lvCnt = { promote: {}, reuse: {}, rotate: {} };
+  var nonLawLeak = [], badTitle = [], pool = {};
+  for (var seed = 1; seed <= N; seed++) {
+    ['promote', 'reuse', 'rotate'].forEach(function (tp) {
+      var s = mkState(seed * 7 + 1, cs.lv, cs.title, cs.dept, cs.sys);
+      var list = OF.build(s, tp);
+      list.forEach(function (c) {
+        pool[c.org && c.org.top ? c.org.top : (c.deptName || '?')] = 1;
+        /* 职级 */
+        var want = tp === 'promote' ? cs.lv + 1 : cs.lv;
+        if (c.lv !== want) lvCnt[tp][c.lv] = (lvCnt[tp][c.lv] || 0) + 1;
+        /* 名字 */
+        if (badCommitteeTitle(c)) badTitle.push(tp + ':' + (c.org ? c.org.top : '') + '|' + c.title);
+        /* 政法来源的政府口部门亲和 */
+        if (lawSrc && isNonLawGovDept(c)) nonLawLeak.push(tp + ':' + (c.org ? c.org.top : '') + '|' + c.title);
+      });
+    });
+  }
+  var lvBad = Object.keys(lvCnt).filter(function (t) { return Object.keys(lvCnt[t]).length; })
+    .map(function (t) { return t + ':' + JSON.stringify(lvCnt[t]); });
+  ok(cs.name + ' 职级严格（晋升+1/重用轮岗平级）', lvBad.length === 0, lvBad.join(' '));
+  ok(cs.name + ' 无「委员会×局长/副局长」错名', badTitle.length === 0, badTitle.slice(0, 3).join(' | '));
+  if (lawSrc) ok(cs.name + ' 政法来源不冒非政法政府部门', nonLawLeak.length === 0,
+    nonLawLeak.slice(0, 3).join(' | '));
+  console.log('  [' + cs.name + '] 候选部门分布: ' + Object.keys(pool).sort().join('、'));
+});
+
+/* 政法系统内下放：公安副科级轮岗池出现「派出所所长」 */
+var sawDown = 0;
+for (var seed = 1; seed <= 40; seed++) {
+  var s = mkState(seed * 13 + 5, 2, '副局长', '县公安局', 'police');
+  OF.build(s, 'rotate').forEach(function (c) {
+    if ((c.title || '').indexOf('派出所所长') >= 0) sawDown++;
+  });
+}
+ok('公安副科轮岗池出现下放派出所所长', sawDown > 0, '出现 ' + sawDown + ' 次');
+
+/* 进常委低频：未进班子的发改局长，晋升池里党委 standing 正职（部长）占比应低 */
+var standingCnt = 0, partyCnt = 0, batches = 0;
+for (var seed2 = 1; seed2 <= 100; seed2++) {
+  var s2 = mkState(seed2 * 11 + 3, 3, '局长', '县发展改革委员会', 'gov');
+  var list2 = OF.build(s2, 'promote'); batches++;
+  list2.forEach(function (c) {
+    if (c.sys === 'party') {
+      partyCnt++;
+      if (/(组织部|宣传部|统一战线工作部|政法部)$/.test((c.org && c.org.top) || '') &&
+          /^部长$/.test(c.title || '')) standingCnt++;
+    }
+  });
+}
+ok('科长/局长晋升「直接进常委（部长）」低频', standingCnt <= batches * 0.25,
+  standingCnt + ' 次 / ' + batches + ' 批（party 候选 ' + partyCnt + '）');
+
+/* 对照：副县长（政府班子成员）平级重用池不受降频影响——副县长转任常委兼
+ * 部长是常规使用路径（部长为副处级建制，与副县长同格，走平级重用）。 */
+var standingCnt2 = 0;
+for (var seed3 = 1; seed3 <= 100; seed3++) {
+  var s3 = mkState(seed3 * 11 + 3, 4, '副县长', '随云县人民政府', 'gov');
+  OF.build(s3, 'reuse').forEach(function (c) {
+    if (c.sys === 'party' && /(组织部|宣传部|统一战线工作部|政法部)$/.test((c.org && c.org.top) || '') &&
+        /^部长$/.test(c.title || '')) standingCnt2++;
+  });
+}
+console.log('  [对照] 副县长来源 100 批重用池部长候选 ' + standingCnt2 + ' 次（班子成员不降频）');
+
+console.log(bad === 0 ? '\n探针全部通过 (' + total + ' 项)' : '\n探针失败 ' + bad + '/' + total + ' 项');
+process.exit(bad === 0 ? 0 : 1);
