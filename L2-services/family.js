@@ -58,21 +58,24 @@
    * 「走动亲属」整套删除（不是新增一个月度走动）。什么都不做，感情也会
    * 缓慢下降（F.yearEnd 漂移）。 */
   F.COURT = { marryLove: 60, minMonths: 3, giveUpMonths: 24, start: 26 };
+  /* 维护选项（2026-11-16 用户定稿：每月一次三选一，具体选项由设计定）：
+   * 接触期=便宜处感情；婚后=花钱经营家；「冷淡」是唯一的负向兜底。
+   * key 参与 rng 流（'famact:'+key），定稿后勿再改 key。 */
   F.ACTS = [
-    { key: 'walk', name: '一起出去散步', cost: 0, love: [3, 6],
-      desc: '吃完晚饭沿河走一段，说说这个月的琐事。' },
-    { key: 'date', name: '一起吃饭看电影', cost: 800, love: [6, 10],
-      desc: '找家不吵的馆子，再看场晚场电影。' },
-    { key: 'trip', name: '一起出去旅游', cost: 6000, love: [12, 17],
-      desc: '请两天假走远一点，回来话会多些。' }
+    { key: 'walk', name: '一起散步谈心', cost: 0, love: [3, 6],
+      desc: '不花钱。晚饭后沿河堤走一圈，话不用多，人在一起就行。' },
+    { key: 'date', name: '吃饭看电影', cost: 800, love: [6, 10],
+      desc: '一顿不赶时间的饭，一场两个人都喜欢的电影。' },
+    { key: 'trip', name: '短途旅游', cost: 3000, love: [10, 15],
+      desc: '凑个周末去邻市，看山看水，也看清彼此。' }
   ];
   F.HOME = [
-    { key: 'feast', name: '家庭一起聚餐', cost: 2000, love: [5, 9],
-      desc: '把两边老人和小辈叫到一起吃顿饭。' },
-    { key: 'outing', name: '花钱全家出去玩', cost: 6000, love: [10, 15],
-      desc: '周末包辆车去郊外，孩子最记这种日子。' },
+    { key: 'feast', name: '家庭聚餐', cost: 1000, love: [4, 8],
+      desc: '不铺张，一桌热菜，老人孩子都在，比什么都强。' },
+    { key: 'outing', name: '全家出去玩一趟', cost: 5000, love: [9, 14],
+      desc: '公园、湖边或者邻市，孩子能记一年的那种。' },
     { key: 'cold', name: '冷淡全家', cost: 0, love: [-6, -3],
-      desc: '谁也不理谁，各忙各的——感情会往下掉。' }
+      desc: '谁也不理谁，家像旅馆——感情实实在在往下掉。' }
   ];
 
   function rng(s, stream) { return ST.svc.rng.stream(s, stream || 'family'); }
@@ -227,12 +230,15 @@
   };
 
   /* ---------------- 生育 ---------------- */
+  /* 要孩子也要感情到位（2026-11-16 用户要求）：亲密度 ≥60 才会谈要孩子，
+   * 与结婚门槛同标；不足时 UI 明确提示还差多少。 */
+  F.CHILD_LOVE = 60;
   F.canChild = function (s) {
     var f = F.init(s);
     if (!f.married) return false;
     if ((f.kids || 0) >= 3) return false;
     if (s.age > 46) return false;
-    if (f.love < 50) return false;
+    if (f.love < F.CHILD_LOVE) return false;
     return true;
   };
 

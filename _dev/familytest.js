@@ -63,6 +63,26 @@ var rc3 = F.act(s2b, 'outing');
 ok(rc3 && rc3.ok === true && rc3.add > 0, '换月后花钱出去玩成功', JSON.stringify(rc3));
 ok(s2b.money < 100000, '出去玩扣了钱', String(s2b.money));
 
+/* ---------- 2c. 选项结构（2026-11-16 重设计） ---------- */
+console.log('\n[2c] 维护选项：两段各三件，含免费项与负向项');
+ok(F.ACTS.length === 3 && F.HOME.length === 3,
+  '接触期/婚后各 3 个选项', F.ACTS.length + '/' + F.HOME.length);
+ok(F.ACTS.some(function (d) { return d.cost === 0 && d.love[0] > 0; }), '接触期有免费正向项');
+ok(F.HOME.some(function (d) { return d.key === 'cold' && d.love[0] < 0; }), '婚后含负向「冷淡全家」');
+ok(F.HOME.every(function (d) { return d.key === 'cold' || d.cost > 0; }), '婚后正向项均需花钱');
+
+/* ---------- 2d. 要孩子的亲密度门槛（2026-11-16 用户要求） ---------- */
+console.log('\n[2d] 要孩子：亲密度 ≥60 才行');
+var s2d = E.newRun(20261114, {});
+var f2d = F.init(s2d);
+f2d.married = true;
+f2d.spouse = F.offers(s2d, 1)[0];
+f2d.love = 55;
+s2d.age = 30;
+ok(F.canChild(s2d) === false, '感情 55（<60）不能要孩子', String(f2d.love));
+f2d.love = 60;
+ok(F.canChild(s2d) === true, '感情 60 达标可以要孩子', String(f2d.love));
+
 /* ---------- 3. 家庭助力：未婚无、已婚有、公式与封顶 ---------- */
 console.log('\n[3] 家庭助力 homeBonus/promoBonus');
 var s3 = E.newRun(20261114, {});

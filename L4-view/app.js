@@ -1469,10 +1469,11 @@
         refresh();
       });
       sh.body.appendChild(kb);
-    } else if ((f.kids || 0) < 3 && S.age <= 46 && f.love < 50) {
+    } else if ((f.kids || 0) < 3 && S.age <= 46 && f.love < (F.CHILD_LOVE || 60)) {
       var kn = h('div', 'muted');
       kn.style.cssText = 'font-size:11.5px;margin-top:10px;color:var(--ink-3);';
-      kn.textContent = '感情低于 50，暂时没心思谈孩子的事。';
+      kn.textContent = '要孩子也要感情到位：亲密度到 ' + (F.CHILD_LOVE || 60) + ' 以上才会谈这件事（现在 ' +
+        Math.round(f.love) + '，还差 ' + Math.max(0, (F.CHILD_LOVE || 60) - Math.round(f.love)) + '）。这个月多陪陪家里。';
       sh.body.appendChild(kn);
     } else if ((f.kids || 0) >= 3) {
       /* 用户 2026-11-14：孩子只能要 3 个——此前满 3 个时按钮直接消失，玩家不知道为什么 */
