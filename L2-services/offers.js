@@ -199,6 +199,22 @@
     return cls === 'police' ? row[0] : row[1];
   };
 
+  /* 绑定岗位的法定格位（2026-11-18 用户纠错：公安局长与政府副职绑定——
+   * GRADE_SPEC.REQUIRES.police.county = 副县长兼公安局局长 lv4；县委常委兼
+   * 组织/宣传/统战/政法部长也是 lv4）。来源职级低于该格位时，重用/轮岗池
+   * 不得把该机关的 chief 岗塞进候选——lv3 县局局长重用出「县公安局局长」
+   * 是越级任命硬伤。无绑定前置的机关返回 0（恒放行）。 */
+  OF.boundLv = function (band, deptName, sys) {
+    var P = ST.cfg.posts;
+    if (!P || !P.boundReqOf) return 0;
+    var req = P.boundReqOf({ band: band, kind: 'chief', sys: sys, deptName: deptName });
+    return req ? (req.lv || 0) : 0;
+  };
+  /* 按来源职级过滤部门池：剔掉「chief 岗绑定格位 > 来源职级」的机关 */
+  OF.deptPoolFit = function (band, pool, lv) {
+    return (pool || []).filter(function (d) { return OF.boundLv(band, d) <= lv; });
+  };
+
   /* 部门名归一化「线根」（2026-11-16 用户：调动维度要有条线之间）：
    * 剥离辖区/党委前缀与局/厅/委员会/部等建制后缀，得到可跨层级比较的根。
    *  '随云县公安局'→'公安'，'省公安厅'→'公安'，'随云县委组织部'→'组织'，
@@ -850,8 +866,10 @@
           var bR = kR.rePlaces ? (doMove ? PP.bandPool(lv)[Math.floor(rng.next() * PP.bandPool(lv).length)] : bandNow) : bandNow;
           /* 「转任要害部门」的部门池按来源口亲和，**不排除本部门**——
            * 异地（更发达地方）的本部门也是常规重用路径（用户 2026-11-16）。
-           * 同地同机关只换称谓的假调动由下方 sameAsCur 强制异地重抽剔除。 */
-          var keyPool = lawClsR && !lawWideR ? OF.lawDeptPool(bR, lawClsR) : (KEY_DEPTS[bR] || []);
+           * 同地同机关只换称谓的假调动由下方 sameAsCur 强制异地重抽剔除。
+           * 绑定前置部门按来源职级过滤（lv3 局长不得被推县公安局局长）。 */
+          var keyPool = OF.deptPoolFit(bR,
+            lawClsR && !lawWideR ? OF.lawDeptPool(bR, lawClsR) : (KEY_DEPTS[bR] || []), lv);
           var keyR = null;
           for (var ki = 0; ki < keyPool.length; ki++) {
             var kd2 = keyPool[(i + ki) % keyPool.length];
@@ -866,12 +884,18 @@
            * 民大常委会决定任命，2026-11-16 用户对照《地方组织法》核实）。 */
           var kindR = kR.kind === 'exec' ? 'exec' : PP.kindAt(bR, lv, PP.titleAt(bR, lv));
           var mkR = function (vy, forceMove) {
+            /* chief 岗的部门池按来源职级剔绑定前置岗（副县长兼公安局长 lv4、
+             * 常委兼部长 lv4——lv3 来源重用池不得出现，2026-11-18）。
+             * exec 席（升任常务副职）落本系统机关，不受 chief 绑定表约束——
+             * 市公安局副局长→常务副局长是现实路径，公安局不能被滤掉。 */
+            var dpR = (lawClsR && !lawWideR && kR.tag !== '转任要害部门')
+              ? OF.lawDeptPool(bR, lawClsR) : OF.bandDeptPool(bR);
+            if (kindR === 'chief') dpR = OF.deptPoolFit(bR, dpR, lv);
             return PP.candidate(s, rng, {
               band: bR, lv: lv, kind: kindR, circle: kR.circle, core: kR.core,
               execSys: srcSysR,
               dept: kR.tag === '转任要害部门' ? keyR : undefined,
-              deptPool: (lawClsR && !lawWideR && kR.tag !== '转任要害部门')
-                ? OF.lawDeptPool(bR, lawClsR) : undefined,
+              deptPool: dpR.length ? dpR : undefined,
               rePlaces: forceMove || doMove || undefined,
               /* 异地重用择向更发达地方（用户 2026-11-16）——只用于「含量相当」的
                * 平调（条块互换、异地要害部门同岗重用）；含量提升的重用（升任常务、
@@ -926,11 +950,13 @@
       for (i = 0; list.length < capR && i < 20; i++) {
         var bp = PP.bandPool(lv);
         var bT = bp[(i + 1) % bp.length];
+        var dpT = OF.deptPoolFit(bT,
+          (lawClsR && !lawWideR) ? OF.lawDeptPool(bT, lawClsR) : OF.bandDeptPool(bT), lv);
         var cT = PP.candidate(s, rng, {
           band: bT, lv: lv, kind: PP.kindAt(bT, lv, PP.titleAt(bT, lv)),
           /* 补足岗同属「转任更重要平台」（含量提升）：辖区平抽，不按发达度压制 */
           core: pickCore(rng), rePlaces: true, vary: 'rt' + i,
-          deptPool: (lawClsR && !lawWideR) ? OF.lawDeptPool(bT, lawClsR) : undefined
+          deptPool: dpT.length ? dpT : undefined
         });
         cT.type = 'reuse';
         cT.tag = '转任更重要平台';
@@ -993,9 +1019,11 @@
         var clT = seqT[i];
         var cT3 = null;
         if (clT === 'gov') {
+          var dpT3 = OF.deptPoolFit(b3,
+            (lawClsT && !lawWideT) ? OF.lawDeptPool(b3, lawClsT) : OF.bandDeptPool(b3), lv);
           cT3 = PP.candidate(s, rng, {
             band: b3, lv: lv, core: 0.45, rePlaces: true, vary: 't' + i,
-            deptPool: (lawClsT && !lawWideT) ? OF.lawDeptPool(b3, lawClsT) : undefined
+            deptPool: dpT3.length ? dpT3 : undefined
           });
           cT3.type = 'rotate';
           cT3.tag = '交流轮岗';
@@ -1013,9 +1041,11 @@
       }
       /* 撞车（同层级同机关同职务）被去重掉时用政府口补足 4 岗 */
       for (i = 0; list.length < capT && i < 40; i++) {
+        var dpTf = OF.deptPoolFit(b3,
+          (lawClsT && !lawWideT) ? OF.lawDeptPool(b3, lawClsT) : OF.bandDeptPool(b3), lv);
         var cTf = PP.candidate(s, rng, {
           band: b3, lv: lv, core: 0.45, rePlaces: true, vary: 'tf' + i,
-          deptPool: (lawClsT && !lawWideT) ? OF.lawDeptPool(b3, lawClsT) : undefined
+          deptPool: dpTf.length ? dpTf : undefined
         });
         cTf.type = 'rotate';
         cTf.tag = '交流轮岗';
