@@ -8,7 +8,7 @@
  *   A. 四档都带本级姿态句（改造彻底，不再只有 great 一档改）；
  *   B. 无任何【】外显标签（角色判断内化在动作里）；
  *   C. 同一档位不同 role 的姿态句互异（科员/中层/主官做法不同）；
- *   D. 姿态句 + 破折号承接原文，原文一字不动（后缀仍是模板原文）。
+ *   D. 姿态句以冒号引出原文作为被安排的具体任务，原文一字不动（后缀仍是模板原文）。
  * 用法：node _dev/_probe_tierstance.js
  * ========================================================================== */
 'use strict';
@@ -63,7 +63,7 @@ SCENES.forEach(function (sc) {
     ok(sc.name + '/' + tier + ' 姿态 ≤16 字（手机窄屏可读）', want.length <= 16,
       want.length + ' 字 :: ' + want);
     ok(sc.name + '/' + tier + ' 无【】外显标签', o.text.indexOf('【') < 0, o.text.slice(0, 60));
-    ok(sc.name + '/' + tier + ' 破折号承接原文', o.text.indexOf('——') > 0, o.text.slice(0, 80));
+    ok(sc.name + '/' + tier + ' 冒号引出任务', o.text.indexOf('：') > 0 && o.text.indexOf('：') < o.text.length - 1, o.text.slice(0, 80));
     ok(sc.name + '/' + tier + ' 选项总长 ≤60 字', o.text.length <= 60,
       o.text.length + ' 字 :: ' + o.text.slice(0, 60));
     /* 原文一字不动：去掉姿态句后仍是模板原文（槽位渲染结果）。 */
