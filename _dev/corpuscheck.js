@@ -73,9 +73,16 @@ ok('matrix=no 组合不可达（pickable 无泄漏）', noLeak === 0, noLeak + '
 console.log('[2] 姿态注入覆盖与座位细分');
 const sStaff = mkPost({ kind:'staff', title:'科员', deptName:'随云县教育局', band:'county', sys:'gov', core:0.7, county:'随云县' });
 const sInner = mkPost({ kind:'inner', title:'科长', deptName:'随云县教育局', band:'county', sys:'gov', core:0.7, county:'随云县' });
-ok('C.staff 姿态 ≠ C.inner 姿态', I.roleStance(sStaff, 'cc') !== I.roleStance(sInner, 'cc'));
-ok('C.staff 姿态含【经办】', I.roleStance(sStaff, 'cc').indexOf('【经办】') === 0);
-ok('C.inner 姿态含【中层】', I.roleStance(sInner, 'cc').indexOf('【中层】') === 0);
+const TIERS_C = ['great','good','pass','poor'];
+TIERS_C.forEach(function (tier) {
+  ok('C.staff/C.inner 姿态不同（' + tier + '）',
+    I.roleStance(sStaff, 'cc', tier) !== I.roleStance(sInner, 'cc', tier));
+  /* 无外显标签：该档全部候选句都不含【】；内化语义由 treatmenttest 详测。 */
+  ok('C.staff 四档候选无外显标签（' + tier + '）',
+    I.roleStanceSet('C.staff', tier).every(function (x) { return x.indexOf('【') < 0; }));
+  ok('C.inner 四档候选无外显标签（' + tier + '）',
+    I.roleStanceSet('C.inner', tier).every(function (x) { return x.indexOf('【') < 0; }));
+});
 /* 抽样：可达 (模板×角色) 的 great 前缀 = 该角色姿态句 */
 let stanceMiss = 0, stanceChecked = 0;
 ALL.forEach(function (t, i) {
