@@ -60,8 +60,12 @@ SCENES.forEach(function (sc) {
     if (!o) return;
     var want = I.roleStance(sc.state, 'probe-' + sc.role, tier);
     ok(sc.name + '/' + tier + ' 带本级姿态句', o.text.indexOf(want) === 0, o.text.slice(0, 60));
+    ok(sc.name + '/' + tier + ' 姿态 ≤16 字（手机窄屏可读）', want.length <= 16,
+      want.length + ' 字 :: ' + want);
     ok(sc.name + '/' + tier + ' 无【】外显标签', o.text.indexOf('【') < 0, o.text.slice(0, 60));
     ok(sc.name + '/' + tier + ' 破折号承接原文', o.text.indexOf('——') > 0, o.text.slice(0, 80));
+    ok(sc.name + '/' + tier + ' 选项总长 ≤60 字', o.text.length <= 60,
+      o.text.length + ' 字 :: ' + o.text.slice(0, 60));
     /* 原文一字不动：去掉姿态句后仍是模板原文（槽位渲染结果）。 */
     var raw = (inst.opts || []).length ? null : null;
     seenStance[tier] = want;

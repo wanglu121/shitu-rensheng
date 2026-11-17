@@ -47,6 +47,8 @@ function mk(role) {
 }
 function opt(inst, tier) { return (inst.opts || []).find(function (o) { return o.tier === tier; }); }
 function clone1(tpl, role) { return Object.assign({}, tpl, { roles: [role] }); }
+/* 短式真源词表（fitness.leadBrief；C 档含座位细分的 C.inner）。 */
+function briefFor(r) { return (F.leadBrief && (F.leadBrief[r] || F.leadBrief[r.charAt(0)])) || []; }
 
 /* ---------------- A. 姿态句与注入 ---------------- */
 const tpl = ALL.find(function (t) { return t.id === 'dept.C1.c'; });
@@ -75,13 +77,15 @@ ROLES.forEach(function (r) {
       set.join(' | '));
   });
 });
-/* A4 真源 + 前缀注入 + 原文一字不动。 */
+/* A4 真源（短式）+ 长度上限 + 前缀注入 + 原文一字不动。 */
 const cores = {};
 ROLES.forEach(function (r) {
   TIERS.forEach(function (t) {
-    const L = F.leadership[r] || [];
-    ok(r + '/' + t + ' 姿态句取自 fitness.leadership 真源',
-      L.some(function (w) { return stances[r][t].indexOf(w) >= 0; }), stances[r][t]);
+    const LB = briefFor(r);
+    ok(r + '/' + t + ' 姿态句取自 fitness.leadBrief 短式真源',
+      LB.some(function (w) { return stances[r][t].indexOf(w) >= 0; }), stances[r][t]);
+    ok(r + '/' + t + ' 姿态句 ≤16 字（手机窄屏可读）', stances[r][t].length <= 16,
+      stances[r][t].length + ' 字 :: ' + stances[r][t]);
     const s = mk(r);
     const o = opt(I.build(tpl, s, UID), t);
     ok(r + '/' + t + ' 前置本级姿态句', o.text.indexOf(stances[r][t]) === 0, o.text);
@@ -107,8 +111,8 @@ if (single) {
   const sInner = mk('C'); sInner.post.kind = 'inner'; sInner.post.title = '科长';
   TIERS.forEach(function (t) {
     const stInner = I.roleStance(sInner, UID, t);
-    ok('C.inner/' + t + ' 与科员档不同且取自真源', stInner !== stances.C[t] &&
-      (F.leadership.C || []).some(function (w) { return stInner.indexOf(w) >= 0; }), stInner);
+    ok('C.inner/' + t + ' 与科员档不同且取自短式真源', stInner !== stances.C[t] &&
+      briefFor('C.inner').some(function (w) { return stInner.indexOf(w) >= 0; }), stInner);
     ok('单 role 模板 inner 座位注入中层姿态（' + t + '）',
       opt(I.build(single, sInner, UID), t).text.indexOf(stInner) === 0);
   });
@@ -205,15 +209,17 @@ console.log('  全库 ' + ALL.length + ' / 无变体 ' + noVar.length +
 ok('注入候选模板数 > 0', eligAll.length > 0);
 
 /* ---------------- G. 防套话 ----------------
- * G1 每 role 每档 3 条候选、全部真源、全部不过 optBanned。 */
+ * G1 每 role 每档 3 条候选、全部短式真源、全部 ≤16 字、全部不过 optBanned。 */
 ROLES.forEach(function (r) {
   TIERS.forEach(function (t) {
     const set = I.roleStanceSet(r, t);
-    const L = F.leadership[r] || [];
+    const LB = briefFor(r);
     ok(r + '/' + t + ' 候选姿态句 3 条', set.length === 3, String(set.length));
-    ok(r + '/' + t + ' 全部候选取自真源', set.every(function (x) {
-      return L.some(function (w) { return x.indexOf(w) >= 0; });
+    ok(r + '/' + t + ' 全部候选取自短式真源', set.every(function (x) {
+      return LB.some(function (w) { return x.indexOf(w) >= 0; });
     }), set.join(' | '));
+    ok(r + '/' + t + ' 全部候选 ≤16 字', set.every(function (x) { return x.length <= 16; }),
+      set.map(function (x) { return x.length; }).join(','));
     const re = F.optBanned[r];
     ok(r + '/' + t + ' 全部候选不过 optBanned', set.every(function (x) {
       return !re || !re.test(x);
