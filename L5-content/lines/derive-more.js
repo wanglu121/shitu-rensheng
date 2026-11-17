@@ -56,7 +56,7 @@
       ]
     },
     {
-      id: 'drv2.C5.b', affair: 'executive', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'drv2.C5.b', noDerive: true, affair: 'executive', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '纪检组来电话要你去谈一次',
@@ -155,7 +155,7 @@
       ]
     },
     {
-      id: 'drv2.D6.a', affair: 'executive', phase: 5, roles: ['D', 'E'], size: 1.5, cluster: 'justice',
+      id: 'drv2.D6.a', noDerive: true, affair: 'executive', phase: 5, roles: ['D', 'E'], size: 1.5, cluster: 'justice',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '纪委监委发来函询通知书',
@@ -240,7 +240,7 @@
       ]
     },
     {
-      id: 'drv2.E5.b', affair: 'executive', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'justice',
+      id: 'drv2.E5.b', noDerive: true, affair: 'executive', phase: 5, roles: ['E', 'M'], size: 1.5, cluster: 'justice',
       source: 'bureau', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '巡视组移交了一条问题线索',
@@ -297,7 +297,7 @@
       ]
     },
     {
-      id: 'drv2.M2.a', affair: 'executive', phase: 3, roles: ['M', 'E'], size: 2.0, cluster: 'justice',
+      id: 'drv2.M2.a', noDerive: true, affair: 'executive', phase: 3, roles: ['M', 'E'], size: 2.0, cluster: 'justice',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '上级纪委来单位宣布立案决定',
@@ -368,7 +368,7 @@
     },
     /* ================= 一把手／主官（P）：全局后果 ================= */
     {
-      id: 'drv2.P1.a', affair: 'executive', phase: 3, roles: ['P', 'M'], size: 2.0, cluster: 'justice',
+      id: 'drv2.P1.a', noDerive: true, affair: 'executive', phase: 3, roles: ['P', 'M'], size: 2.0, cluster: 'justice',
       source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '省委巡视组反馈意见里点了这件事',

@@ -39,6 +39,9 @@ module.exports = [
 
   { cell: 'E5', affair: 'service', size: 1.0, scope: 'external', u: 1, p: 1, d: 1,
     only: ['agri_water', 'transport', 'livelihood', 'supply'],
+    /* 专属词表（2026-11-18 语料纠偏）：补贴对象必须是「到人到户」的补贴项目，
+     * 不再从簇池抽词——「粮食运输绿色通道的补贴」这类服务项目错配断掉。 */
+    subjectWords: ['农机购置', '耕地地力保护', '退耕还林', '库区移民后期扶持', '生态公益林', '农村危房改造'],
     title: '{subject}的补贴发错了，{person}找上门',
     body: '{subject}的补贴名单出来，{person}发现自己比同村人少了一档，直接找到科里。一查，是{dept}报名单时把两个村的名字录串了。',
     slots: { subject: { kind: 'word' }, person: { kind: 'person' }, dept: { kind: 'dept' } },
@@ -74,6 +77,11 @@ module.exports = [
 
   { cell: 'M5', affair: 'service', size: 1.5, scope: 'external', u: 1, p: 2, d: 0,
     only: ['agri_water', 'transport', 'urban'],
+    /* 专属词表（2026-11-18 语料纠偏）：「补偿标准定档」只适配真的要给群众
+     * 发补偿/安置的事——征地、征收、移民、退养、搬迁。此前从簇池抽词，
+     * 抽到「粮食烘干仓储设施」「粮食运输绿色通道」这类为民服务项目，
+     * 就成了「服务项目也要给群众分补偿款」的语义事故。 */
+    subjectWords: ['征地拆迁', '房屋征收', '库区移民搬迁', '滩区居民迁建', '养殖场退养', '企业搬迁', '苗圃林木移栽'],
     title: '{subject}的补偿标准，两拨群众等信',
     body: '{subject}的补偿方案上会，{place}两拨群众的代表都在等信：按户籍算还是按实际居住算，差出一大截。会上两派意见僵住了。',
     slots: { subject: { kind: 'word' }, place: { kind: 'place' } },
@@ -133,6 +141,8 @@ module.exports = [
 
   { cell: 'E5', affair: 'service', size: 1.0, scope: 'external', u: 0, p: 1, d: 0,
     only: ['agri_water', 'transport', 'livelihood', 'supply'],
+    /* 专属词表（2026-11-18 语料纠偏）：发放名单只适配到人到户的补贴项目。 */
+    subjectWords: ['农机购置', '耕地地力保护', '退耕还林', '库区移民后期扶持', '生态公益林', '农村危房改造'],
     title: '{subject}名单核到第三遍，还有重复',
     body: '{subject}的发放名单{dept}报了三版，每版都有重复户。电话里对方说「村里报的，我们也是照抄」。这批{count}户的钱下周要拨。',
     slots: { subject: { kind: 'word' }, dept: { kind: 'dept' }, count: { kind: 'count' } },

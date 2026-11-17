@@ -431,6 +431,10 @@
     var SL = ST.cfg.slot;
     switch (kind) {
       case 'word': {
+        /* 模板自带专属词表（2026-11-18 用户语料纠偏）：语义敏感的框架
+         * （征补定档、补贴名单）由框架直接给定 subject 词表，不再从簇池/
+         * 风味池抽词——「粮食烘干仓储设施的补偿标准」这类错配从根上断掉。 */
+        if (meta && meta.words && meta.words.length) return rng.pick(meta.words);
         var cl = null, arr = SL.clusters || [];
         for (var i = 0; i < arr.length; i++) if (arr[i].key === (meta && meta.cluster)) cl = arr[i];
         if (!cl) cl = arr[Math.floor(rng.next() * arr.length)];
@@ -854,7 +858,7 @@
 
     for (k in slots) if (Object.prototype.hasOwnProperty.call(slots, k)) {
       var meta = slots[k] || {};
-      if (meta.kind === 'word' && !meta.cluster) meta = { kind: 'word', cluster: tpl.cluster };
+      if (meta.kind === 'word' && !meta.cluster && !(meta.words && meta.words.length)) meta = { kind: 'word', cluster: tpl.cluster };
       vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster);
     }
     if (over) for (k in over) if (Object.prototype.hasOwnProperty.call(over, k)) vals[k] = over[k];
@@ -950,7 +954,7 @@
     var vals = {}, k;
     for (k in slots) if (Object.prototype.hasOwnProperty.call(slots, k)) {
       var meta = slots[k] || {};
-      if (meta.kind === 'word' && !meta.cluster) meta = { kind: 'word', cluster: tpl.cluster };
+      if (meta.kind === 'word' && !meta.cluster && !(meta.words && meta.words.length)) meta = { kind: 'word', cluster: tpl.cluster };
       vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster);
     }
     return vals;

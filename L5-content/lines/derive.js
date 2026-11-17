@@ -59,9 +59,11 @@
       ]
     },
     /* 3.1.3 关键人物·落马关联事件（people.js 注入）：被牵连对象指名到人，
-     * 三选一＝切割避嫌 / 配合交代 / 保持沉默观望 */
+     * 三选一＝切割避嫌 / 配合交代 / 保持沉默观望。
+     * noDerive（2026-11-18 语料纠偏）：本模板由落马钩子直注入（generate.js fd*），
+     * 不进「久拖恶化」派生池——拖一件民生事不该滚出「熟人被查」。 */
     {
-      id: 'drv.C5.b', affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'justice',
+      id: 'drv.C5.b', noDerive: true, affair: 'executive', phase: 5, roles: ['C', 'D', 'E', 'M'], size: 1.0, cluster: 'justice',
       source: 'bureau', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '你共事过的{cadre}被查了，组织上让你说几句',
@@ -207,14 +209,16 @@
       id: 'drv.E5.a', affair: 'executive', phase: 5, roles: ['E'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
-      title: '纪检部门发来函询通知',
-      body: '因那件事久拖不决，纪检部门向你发出函询，要求 {days}内就列明的三个问题作出书面说明，说明材料须本人签字。',
+      /* 2026-11-18 用户语料纠偏：久拖不决是履职问题，后果走督办/问责，
+       * 不走纪检函询——函询是违纪线索程序，拖延本身不构成。 */
+      title: '那件久拖不决的事被上级挂牌督办',
+      body: '因为那件事拖了太久，上级把它列为挂牌督办件，要求 {days}内报送整改方案和责任人名单，督办结果要书面反馈。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '逐条据实说明，附本人签批件与会议记录' },
-        { tier: 'good', mods: {}, text: '如实说明，个别环节写「记忆不确」' },
-        { tier: 'pass', mods: {}, text: '按程序统一答复，只说流程不说细节' },
-        { tier: 'poor', mods: {}, text: '找经办人「对一下口径」，把责任往下压' }
+        { tier: 'great', mods: {}, text: '当场定整改专班和时间表，拖延原因据实写，责任人落到具体岗位' },
+        { tier: 'good', mods: {}, text: '按期报整改方案，措施写实，原因写客观一些' },
+        { tier: 'pass', mods: {}, text: '把督办件转给经办科室按流程答复' },
+        { tier: 'poor', mods: {}, text: '把责任推给已经调走的经办人，先应付过去' }
       ]
     },
     {

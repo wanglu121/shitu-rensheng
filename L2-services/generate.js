@@ -475,6 +475,15 @@
       fit = pool.filter(function (t) { return (t.phase || 1) <= mx; });
     }
     if (!fit.length) fit = pool;
+    /* 用户 2026-11-18 语料纠偏：纯拖延（搁置恶化）是履职问题，后果应是舆情、
+     * 督办、问责、考核——不是纪检函询、巡视移交、立案，那是有违纪线索才走的
+     * 程序。noDerive 标记的模板只在原事件确带 corrupt 标记时可选；
+     * 落马关联（drv.C5.b）有专属注入通道，也不从拖延池出。 */
+    var orgCorrupt = !!(oTpl && oTpl.flags && oTpl.flags.corrupt);
+    if (!orgCorrupt) {
+      var nd = fit.filter(function (t) { return !t.noDerive; });
+      if (nd.length) fit = nd;
+    }
     /* 用户 2026-11-17：恶化后果跟着原事件的来源类型走——
      * 民生拖久了变舆情上访、上级盯的事变问责整改、跨部门的变协调破裂、
      * 本部门的变内部松动。先按来源白名单收窄后果池；收窄后为空，

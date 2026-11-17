@@ -70,6 +70,13 @@ function buildTpl(line, cell, frame, cluster, source, letter) {
     if (o.mods && o.mods.overreach) flags.overreach = true;
     if (o.mods && o.mods.corrupt) flags.corrupt = true;
   });
+  const slots = JSON.parse(JSON.stringify(frame.slots));
+  /* 语义敏感框架的专属词表（2026-11-18 用户语料纠偏）：框架可给 subjectWords
+   * （数组，或按簇给对象），生成时写进 subject 槽 meta.words——
+   * 「粮食烘干仓储设施的补偿标准」这类簇词错配从生成端断掉。 */
+  const sw = frame.subjectWords && (Array.isArray(frame.subjectWords)
+    ? frame.subjectWords : frame.subjectWords[cluster]);
+  if (sw && slots.subject) slots.subject = { kind: 'word', words: sw.slice() };
   return {
     id: line + '.' + cell + '.' + letter,
     line, affair: frame.affair, phase, roles: [role],
@@ -77,7 +84,7 @@ function buildTpl(line, cell, frame, cluster, source, letter) {
     urgency: frame.u, priority: frame.p, decay: frame.d,
     scope: frame.scope, flags,
     title: frame.title, body: frame.body,
-    slots: JSON.parse(JSON.stringify(frame.slots)), opts
+    slots, opts
   };
 }
 
