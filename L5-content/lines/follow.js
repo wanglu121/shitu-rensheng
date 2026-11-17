@@ -288,6 +288,228 @@
         { tier: 'pass', mods: {}, text: '把责任归到承办科室，自己做补充说明' },
         { tier: 'poor', mods: {}, text: '质疑督查标准，试图淡化问题' }
       ]
+    },
+
+    /* ================= 2026-11-18 补充：后续链缺口（16→34 张） ================= */
+
+    /* ---- exec 族 · ring2 补充 ---- */
+    {
+      id: 'flw.A2.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：落实中卡了资源，领导要听一次专报',
+      body: '{subject}进入落实阶段后，最紧的口卡在资源和权限上：钱从哪出、人往哪调、跨部门的口子谁来协调。主要领导点名要听一次专题汇报，汇报的口径和要支持的力度，得提前拿方案。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '带着两套比选方案去汇报，把资源缺口算清楚' },
+        { tier: 'good', mods: {}, text: '先和财政、编制沟通，再带着初步意见上会' },
+        { tier: 'pass', mods: {}, text: '如实汇报困难，请领导定夺' },
+        { tier: 'poor', mods: {}, text: '汇报里只讲成绩，资源问题往后拖' }
+      ]
+    },
+    {
+      id: 'flw.A3.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：落实得漂亮，上级要来开现场会',
+      body: '{subject}的落实情况被上级看中，决定在你这里开现场会，各条线都要来人。是露脸的机会，也是压力：会怎么开、点怎么看、经验怎么讲，都要经得起问。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '把现场和台账都过一遍，讲实在做法不堆辞藻' },
+        { tier: 'good', mods: {}, text: '让业务科室准备材料，自己把关口径' },
+        { tier: 'pass', mods: {}, text: '按上级下发的观摩流程走一遍' },
+        { tier: 'poor', mods: {}, text: '突击粉饰现场，材料注水拔高' }
+      ]
+    },
+    {
+      id: 'flw.B3.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：阻力上报后，领导给了支持也给了时限',
+      body: '你把{subject}的阻力和盘托出，领导拍了板：该协调的协调，该增派的增派——但时限没有松。支持到了位，剩下的就是拿结果说话。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '把支持逐项落到节点，倒排到周' },
+        { tier: 'good', mods: {}, text: '先攻最卡的一环，再全面铺开' },
+        { tier: 'pass', mods: {}, text: '按新条件推进，进度顺其自然' },
+        { tier: 'poor', mods: {}, text: '支持先揣着，等领导再问再说' }
+      ]
+    },
+
+    /* ---- crisis 族 · ring2 补充 ---- */
+    {
+      id: 'flw.I4.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'bureau', urgency: 2, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：善后补偿谈不拢，家属要讨说法',
+      body: '{subject}的善后卡在补偿上：家属的诉求和政策口径之间有差距，情绪激动，已经放出话要越级反映。接访、核算、救助渠道怎么组合，直接决定这事是平息还是升级。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '亲自接待，政策讲透，救助渠道一并摆开' },
+        { tier: 'good', mods: {}, text: '安排专班对接，先解决生活困难再谈补偿' },
+        { tier: 'pass', mods: {}, text: '按政策口径书面答复，等家属回应' },
+        { tier: 'poor', mods: {}, text: '让信访科应付，避而不见' }
+      ]
+    },
+    {
+      id: 'flw.I5.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'bureau', urgency: 1, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：追责结果下来了，处分决定要宣布',
+      body: '{subject}的追责结果定了：相关责任人分别受到处理，处分决定要在一定范围宣布。谁来宣读、怎么表态、队伍情绪怎么稳，都是要过脑子的环节。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '严肃宣布处分，同步讲清整改方向，稳住队伍' },
+        { tier: 'good', mods: {}, text: '按程序宣布，逐人开展谈心谈话' },
+        { tier: 'pass', mods: {}, text: '念完处分决定，散会' },
+        { tier: 'poor', mods: {}, text: '私下透露处理结果，让当事人自己消化' }
+      ]
+    },
+    {
+      id: 'flw.I6.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'own', urgency: 1, priority: 0, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：整改清单报上去了，等复核销号',
+      body: '{subject}的整改清单已经上报，复核组下周进场。台账、现场、制度三样都要对得上——复核销了号，这一页才算真正翻过去。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '对照清单逐项自验，缺一样补一样' },
+        { tier: 'good', mods: {}, text: '先抓现场和台账，制度补在报审路上' },
+        { tier: 'pass', mods: {}, text: '把材料备齐，等复核组提意见' },
+        { tier: 'poor', mods: {}, text: '台账做得漂亮些，现场先放一放' }
+      ]
+    },
+
+    /* ---- disc 族 · ring2 补充 ---- */
+    {
+      id: 'flw.D4.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'bureau', urgency: 2, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：写说明时想起别的往来，要不要一并交代',
+      body: '就{subject}写说明材料时，你翻出了另一笔可能越界的往来：数额不大，但经不起细看。函询在即，是主动一并交代，还是按下不表，影响的是组织对你的整体判断。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '主动一并交代，附上退款和佐证' },
+        { tier: 'good', mods: {}, text: '先纠正退款，在说明里如实提及' },
+        { tier: 'pass', mods: {}, text: '只答函询所列问题，不多展开' },
+        { tier: 'poor', mods: {}, text: '只要没人问就不提，把材料做干净' }
+      ]
+    },
+    {
+      id: 'flw.D5.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 0, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：澄清之后，有人开始重新跟你走动',
+      body: '{subject}的函询了结后，风言风语散了，之前疏远你的人又开始热络起来。这时候的分寸感，比风声正紧时更考验人。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '往来照旧按规矩来，界限当面讲清' },
+        { tier: 'good', mods: {}, text: '工作接触照常，私人饭局一概推掉' },
+        { tier: 'pass', mods: {}, text: '不多想，按习惯相处' },
+        { tier: 'poor', mods: {}, text: '觉得亏欠自己，把过去推掉的局补回来' }
+      ]
+    },
+    {
+      id: 'flw.D6.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'bureau', urgency: 1, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：初核谈话通知到了，陪同的人被换成了纪委的',
+      body: '关于{subject}的初核进入谈话环节：通知由办公室转来，谈话地点不在单位。去之前把情况在脑子里过一遍——哪句是事实、哪句是推断，谈话时一个字都不能错位。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '只讲事实，不猜不瞒，需要材料次日就交' },
+        { tier: 'good', mods: {}, text: '按通知要求准备书面材料，逐条对应' },
+        { tier: 'pass', mods: {}, text: '到了再按提问回答，不做准备' },
+        { tier: 'poor', mods: {}, text: '提前和当事人对口供' }
+      ]
+    },
+
+    /* ---- ovr 族 · ring2 补充 ---- */
+    {
+      id: 'flw.O3.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'own', urgency: 1, priority: 0, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：补齐的程序过了审，事项重回正轨',
+      body: '{subject}补走的程序通过了审核，事项重新进入正常轨道。上级在批复里留了一句「下不为例」——程序上的欠账补上了，规矩上的弦不能松。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '把这次程序教训写进班子议事规则' },
+        { tier: 'good', mods: {}, text: '在办公会上提醒班子成员引以为戒' },
+        { tier: 'pass', mods: {}, text: '收好批复，按新程序继续推进' },
+        { tier: 'poor', mods: {}, text: '觉得上级小题大做，私下发牢骚' }
+      ]
+    },
+    {
+      id: 'flw.O4.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：重新研究后，原方案被大改',
+      body: '{subject}按程序重新研究后，原方案被改得面目全非：预算砍了、范围缩了、时限延了。程序是补上了，但怎么面对「早知如此」的议论和既定进度的落空，得有个说法。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '按新方案重排计划，向各方说明调整理由' },
+        { tier: 'good', mods: {}, text: '先执行已定部分，争议项再行报告' },
+        { tier: 'pass', mods: {}, text: '执行新方案，旧账不再提' },
+        { tier: 'poor', mods: {}, text: '消极应付，等着看新方案办不成' }
+      ]
+    },
+    {
+      id: 'flw.O5.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'own', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：督办验收通过，问题销号',
+      body: '{subject}的整改通过了督办验收，问题正式销号。督办组临走时提了两句「程序意识还要再强」——话不重，但值得记在本子上。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '把督办意见纳入年度依法行政培训' },
+        { tier: 'good', mods: {}, text: '在班子会上传达督办意见' },
+        { tier: 'pass', mods: {}, text: '销号归档，工作继续' },
+        { tier: 'poor', mods: {}, text: '觉得总算过关，材料随手一丢' }
+      ]
+    },
+
+    /* ---- key 族 · ring2 补充 ---- */
+    {
+      id: 'flw.K4.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：回头看通过，转入常态监管',
+      body: '{subject}的督查回头看顺利通过，不再挂牌、不再周报，转入常态监管。专班可以散了，但责任要落进日常——常态化的第一月最容易松，也是最容易被抽查的一个月。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '把专班机制转成月度调度，责任到人' },
+        { tier: 'good', mods: {}, text: '明确常态监管分工，保留抽查台账' },
+        { tier: 'pass', mods: {}, text: '按上级要求转入常规报表' },
+        { tier: 'poor', mods: {}, text: '人一散、账一封，恢复老样子' }
+      ]
+    },
+    {
+      id: 'flw.K5.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：通报批评之后，要向督查组报整改承诺',
+      body: '{subject}被督查通报点名的第三天，督查组要一份带时限的整改承诺书。写轻了过不了关，写重了兑现不了——每个承诺都得能对账。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '逐条承诺、逐条定时限，附责任清单' },
+        { tier: 'good', mods: {}, text: '先报主要问题的整改承诺，其余分批报' },
+        { tier: 'pass', mods: {}, text: '按通报口径原样抄一遍' },
+        { tier: 'poor', mods: {}, text: '找熟人打听督查组口风，再决定写多少' }
+      ]
+    },
+    {
+      id: 'flw.K6.a', affair: 'executive', phase: 3, roles: ROLES, size: 0.5, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '{subject}：督查整改带动了面上排查',
+      body: '{subject}的整改做法被上级转发，要求各条线举一反三开展面上排查。自己的问题变成全区的考题——排查方案怎么定、标准怎么统一，别人都会看着你这份卷子。',
+      slots: SLOTS,
+      opts: [
+        { tier: 'great', mods: {}, text: '牵头制定排查标准，把整改经验写进去' },
+        { tier: 'good', mods: {}, text: '按条线分发自查表，汇总后统一把关' },
+        { tier: 'pass', mods: {}, text: '转发上级要求，等各单位自查上报' },
+        { tier: 'poor', mods: {}, text: '把排查任务压给新来的副职，自己不出面' }
+      ]
     }
   ], 'follow');
 })();

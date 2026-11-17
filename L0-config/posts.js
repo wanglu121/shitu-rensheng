@@ -603,6 +603,17 @@
   P.concurrentOf = function (o) {
     return P.boundReqOf(o || {});
   };
+
+  /* 部门池按来源职级过滤绑定前置岗（单一真源，offers 与 candidate 共用）：
+   * 公安局长=副县长兼任（county lv4）、常委兼部长（lv4）这类 REQUIRES 正职，
+   * 来源格位够不到时不得出现在候选部门池里（2026-11-18 用户测试题：
+   * lv3 县局长重用池出「局长@县公安局」、lv2 副局长晋升池出同款——均为越级）。 */
+  P.deptPoolFit = function (band, pool, lv) {
+    return (pool || []).filter(function (d) {
+      var req = P.boundReqOf({ band: band, kind: 'chief', deptName: d });
+      return !req || !req.lv || req.lv <= lv;
+    });
+  };
   /* 职位本身建制级（区别于晋升格位）；无绑定的岗位两者相同。 */
   P.baseGradeOf = function (o) {
     var g = P.gradeOf(o);
@@ -852,7 +863,8 @@
        * 乡镇（r=0）不设；内设副职（副处长等）不在本表，仍不设。 */
       return null;
     }
-    if (s === 'police' || s === 'court' || s === 'procuratorate' || s === 'supervision') {
+    if (s === 'police' || s === 'court' || s === 'procuratorate' ||
+        s === 'supervision' || s === 'supervisory') {
       return r >= 1
         ? '法检监/公安：正职由同级政府副职兼任而高配，设常务副职（P0105/P0110/P0115/P0124）'
         : null;                                       // 派出所、乡镇法庭/检察室不设

@@ -1016,11 +1016,22 @@
 
     var org = { top: '', mid: '', sec: '', sub: '' };
     /* 兼任本职的机关名由 GRADE_SPEC.REQUIRES 给出，保证事务归口按实质任职。 */
+    /* 部门抽取统一过绑定闸：chief 候选的部门池按目标格位（o.lv）剔除
+     * REQUIRES 前置岗——副县长兼公安局长 lv4、常委兼部长 lv4，lv3 来源的
+     * 晋升/重用池不得出现「局长@县公安局」（2026-11-18 全面审计）。
+     * o.dept 钉死（本机关内部晋升槽）不过滤；过滤后池空则回落原池。 */
+    var deptPick = function (pool) {
+      var p = pool;
+      if (kind === 'chief' && o.lv != null && C.deptPoolFit && p && p.length) {
+        p = C.deptPoolFit(band, p, o.lv);
+      }
+      return (p && p.length) ? rng.pick(p) : rng.pick(pool);
+    };
     /* o.deptPool：调用方给定的部门候选池（来源口亲和，2026-11-16）——
      * 未钉死 o.dept 时从池里抽，替代「全部门随机」，避免政法干部的候选
      * 里冒出发改/财政这类跨系统岗位。 */
     var dept = o.dept || bindDept ||
-      (o.deptPool && o.deptPool.length ? rng.pick(o.deptPool) : null);
+      (o.deptPool && o.deptPool.length ? deptPick(o.deptPool) : null);
     /* 副秘书长兼办公厅主任挂**省政府办公厅**（政府工作机关），不挂本级政府——
      * 任命程序由此分流：办公厅主任顶走 A₁p+B₂（省长提请、常委会决定任命），
      * 副秘书长顶走 C（省政府任免），组委会（党组）挂办公厅（2026-11-14）。 */
@@ -1063,18 +1074,18 @@
       if (/^(committee|party)$/.test(cSys) && /委员会|政议局|纪律委员会|民大常委会/.test(title)) {
         org.top = '委员会中央';
       } else {
-        org.top = dept || rng.pick(O.ministry);
+        org.top = dept || deptPick(O.ministry);
       }
       org.mid = rng.pick(O.bureau);
       if (depth >= 3) org.sec = rng.pick(O.division);
     } else if (band === 'province') {
-      org.top = dept || rng.pick(N.provinceDept);
+      org.top = dept || deptPick(N.provinceDept);
       if (depth >= 2) org.mid = rng.pick(O.provSection);
     } else if (band === 'city') {
-      org.top = dept || rng.pick(N.cityDept);
+      org.top = dept || deptPick(N.cityDept);
       if (depth >= 2) org.mid = rng.pick(O.citySection);
     } else if (band === 'county') {
-      org.top = dept || rng.pick(N.countyDept);
+      org.top = dept || deptPick(N.countyDept);
       if (depth >= 2) org.mid = rng.pick(O.countySection);
     } else {
       /* 乡镇：指定了机关（o.dept/deptPool，如镇派出所）就挂站所本级，
@@ -1109,19 +1120,36 @@
     if (sysI !== 'gov' && sysI !== 'police') {
       var lead = null;
       if (kind === 'chief' || kind === 'deputy' || kind === 'exec') {
-        var spx = C.sysPosts(band, lv) || [];
         var wantK = (kind === 'deputy' || kind === 'exec') ? 'deputy' : 'chief';
-        for (var sxi = 0; sxi < spx.length; sxi++) {
-          var ex = spx[sxi];
-          /* 部门名匹配：sysPosts 里是短名（县委办公室），org.top 可能是带辖区的
-           * 全称（随云县委办公室，内部晋升沿用玩家现机关名）。两个方向都要认，
-           * 否则「县委办副主任」会匹配失败、回落成政府阶梯的「副局长」。 */
-          var dMatch = ex.dept === org.top || (ex.dept && org.top &&
-            (org.top.indexOf(ex.dept) >= 0 || ex.dept.indexOf(org.top) >= 0));
-          if (ex.sys === sysI && ex.kind === wantK && dMatch) { lead = ex; break; }
+        /* 系统机关建制格位与政府阶梯不同档（县法院院长=副处 lv4、市检察院
+         * 检察长=副厅 lv6，而政府阶梯 lv3/lv5 是局长档）：先按目标格位精确
+         * 匹配；未命中时按该系统全部建制格位就近对齐 lv 并取条目职务名——
+         * 杜绝「局长@法院」「厅长@检察院」这类政府阶梯名漏进系统机关
+         * （2026-11-18 全面审计发现的高频错配）。对齐后 lv 若与晋升过滤
+         * （lv+1）不符会被外层自然淘汰，不会产生跳级候选。 */
+        var lvTry = kind === 'exec' ? [lv, lv - 1, lv + 1, lv - 2, lv + 2] : [lv, lv + 1, lv - 1, lv + 2, lv - 2];
+        for (var ti = 0; ti < lvTry.length && !lead; ti++) {
+          if (lvTry[ti] < 0) continue;
+          var spx = C.sysPosts(band, lvTry[ti]) || [];
+          for (var sxi = 0; sxi < spx.length; sxi++) {
+            var ex = spx[sxi];
+            if (ex.sys !== sysI) continue;
+            /* exec 候选优先匹配建制「常务副职」条目（常务副院长/常务副检察长），
+             * 无 exec 条目（党委工作部门）再退普通副职——由落定层 fixExec 加「常务」 */
+            if (kind === 'exec') {
+              if (ex.kind !== 'exec' && ex.kind !== 'deputy') continue;
+            } else if (ex.kind !== wantK) continue;
+            /* 部门名匹配：sysPosts 里是短名（县委办公室），org.top 可能是带辖区的
+             * 全称（随云县委办公室，内部晋升沿用玩家现机关名）。两个方向都要认，
+             * 否则「县委办副主任」会匹配失败、回落成政府阶梯的「副局长」。 */
+            var dMatch = ex.dept === org.top || (ex.dept && org.top &&
+              (org.top.indexOf(ex.dept) >= 0 || ex.dept.indexOf(org.top) >= 0));
+            if (dMatch) { lead = ex; break; }
+          }
         }
       }
       if (lead) {
+        lv = lead.lv;   /* 职级对齐建制格位（如法院院长 lv4 ≠ 政府阶梯局长档 lv3） */
         title = lead.title;
         kind = (o.kind === 'exec') ? 'exec' : lead.kind;
         /* 常务副职门槛按机关复核（部门名此时已定）：县区委办不设常务副主任等
@@ -1145,6 +1173,20 @@
     if (depth >= 2 && org.mid && /办公室$/.test(org.mid) &&
         /^(副)?(?:科长|处长|股长|主任)$/.test(title)) {
       title = (title.charAt(0) === '副' ? '副主任' : '主任');
+    }
+
+    /* 常务副职格位与门槛复核（2026-11-18 全面审计）：exec 的建制格位=正职格位
+     * -1，与候选 lv 不符（如 lv2 来源重用池出「常务副局长@县公安局」——其格位
+     * 是 lv3）时降回普通副职；目标机关不设常务（政府条线部门/县区委办/人大等）
+     * 也一并降级并剥掉「常务」前缀——907 行预检按**来源系统**放行，这里按
+     * **目标机关**最终把关。 */
+    if (kind === 'exec') {
+      var baseX = String(title).replace(/^常务/, '');
+      var gE = (C.gradeOf && sysI !== 'gov') ? C.gradeOf({ band: band, kind: 'exec',
+        sys: sysI, title: baseX, deptName: org.top || '' }) : null;
+      var lvOk = !gE || gE.careerLv === lv;
+      if (lvOk && C.execGate) lvOk = !!C.execGate(band, sysI, baseX, org.top || '');
+      if (!lvOk) { kind = 'deputy'; title = baseX; }
     }
 
     /* 常委副县长/常委副市长（用户 2026-11-17：政府一般有 2-3 人入常——正职、

@@ -212,8 +212,11 @@
     var req = P.boundReqOf({ band: band, kind: 'chief', sys: sys, deptName: deptName });
     return req ? (req.lv || 0) : 0;
   };
-  /* 按来源职级过滤部门池：剔掉「chief 岗绑定格位 > 来源职级」的机关 */
+  /* 按来源职级过滤部门池：剔掉「chief 岗绑定格位 > 来源职级」的机关。
+   * 单一真源在 P.deptPoolFit（candidate 的全部门池兜底也走同一过滤）。 */
   OF.deptPoolFit = function (band, pool, lv) {
+    var P = ST.cfg.posts;
+    if (P && P.deptPoolFit) return P.deptPoolFit(band, pool, lv);
     return (pool || []).filter(function (d) { return OF.boundLv(band, d) <= lv; });
   };
 
@@ -390,15 +393,16 @@
      * 含量相当的重用）。掷骰走独立子流，不扰动主候选流。 */
     /* 异地交流分档（2026-11-18 用户：常务副职/部门正职本市有岗就不必跨市——
      * 现实异地交流全覆盖的是正职：纪委书记/法院院长/检察长/公安局长；
-     * 常务副职、副职、党委部门正职以本市本省为主）。 */
+     * 常务副职、副职、党委部门正职以本市本省为主。二次下调：正职
+     * 法检监 0.55/其他 0.40，非正职 0.15——整体异地含量再降一档）。 */
     var isTopJob = pick.standing ||
       /^(书记|院长|检察长|监察长|主席)$/.test(String(pick.title || ''));
     var lawSys = (pick.sys === 'disc' || pick.sys === 'court' ||
       pick.sys === 'procuratorate' || pick.sys === 'police');
-    var moveP = isTopJob ? (lawSys ? 0.65 : 0.45) : 0.20;
+    var moveP = isTopJob ? (lawSys ? 0.55 : 0.40) : 0.15;
     /* 科级及以下（lv≤3）系统口交流同样「大部分留本县」（2026-11-18 用户：
-     * 县直干部跨县交流是少数）——异地率对齐政府口 crossPR 上限 0.25 */
-    if ((o.lv || 0) <= 3) moveP = Math.min(moveP, 0.25);
+     * 县直干部跨县交流是少数）——异地率对齐政府口 crossPR 上限 0.20 */
+    if ((o.lv || 0) <= 3) moveP = Math.min(moveP, 0.20);
     var mv = o.rePlaces;
     /* o.noMove：调用方显式要求留原地（2026-11-18 下派乡镇席——县内部门→本县乡镇
      * 是基层履历重用的主通道，不吃系统口异地交流骰）。 */
@@ -443,7 +447,7 @@
   }
 
   function dedupe(list) {
-    var seen = {}, out = [];
+    var seen = {}, jw = {}, out = [];
     list.forEach(function (c) {
       /* 去重键要含辖区，否则「同名的副县长」会被当成重复而漏岗。
        * 辖区按岗位居级截断：city 岗比到市（county/town 是住居地噪声——
@@ -451,6 +455,14 @@
        * 各留一份，2026-11-18 用户实测）；town 仅乡镇层级参与。 */
       var k = dupKey(c);
       if (seen[k]) return;
+      /* 纪委监委合署办公（一套班子两块牌子，2026-11-18 用户口径）：纪委书记
+       * ＝监察长、纪委副书记＝常务副监察长/副监察长是同一批人兼任，同层级
+       * 的合署岗位在同批候选里只出其一，不再作为两个独立系统口席位。 */
+      if (c.sys === 'disc' || c.sys === 'supervisory') {
+        var gk = 'jw|' + (c.band || '') + '|' + (c.kind === 'chief' ? 'chief' : 'deputy');
+        if (jw[gk]) return;
+        jw[gk] = 1;
+      }
       seen[k] = 1;
       out.push(c);
     });
@@ -656,10 +668,10 @@
            * 县级及以下岗位变化大部分在原地区，副处级之后才逐步跨地区交流。
            * 现改为：一级政府主官（县长/市长/镇长）仍强制换辖区（同层级候选
            * 撞同一辖区的硬保护），其余岗位按目标职级掷异地概率——
-           * 科级 20%、处级 45%、厅级以上 70%。 */
+           * 科级 15%、处级 35%、厅级以上 55%（2026-11-18 二次下调）。 */
           rePlaces: force ? true
             : ((kd === 'chief' && C.GOV_CHIEF.test(PP.titleAt(bd, to))) ? true
-              : (rng.next() < (to >= 6 ? 0.70 : (to >= 4 ? 0.45 : 0.20)))),
+              : (rng.next() < (to >= 6 ? 0.55 : (to >= 4 ? 0.35 : 0.15)))),
           /* 同批次多个政府口候选各自掷「政府秘书长」骰（2026-11-14） */
           vary: attempt
         };
@@ -800,9 +812,11 @@
        * 此前按 gIdx%5 顺转，而政府口通常只分到 2~3 席，跨地区的两类几乎轮不到
        * （实测「转任更重要平台」仅 2~21%、「条块互换」≈0）。
        * 2026-11-17：改为每席独立随机抽（独立子流，不扰动主候选流）——四类
-       * 重用向都有机会出现，符合现实重用去向的多样性。 */
-      var KIND_SEQ = [0, 2, 3, 4];
-      if (lv <= 3) KIND_SEQ = [0, 2, 3, 4, 5];   /* 科级开放「下派乡镇」席 */
+       * 重用向都有机会出现，符合现实重用去向的多样性。
+       * 2026-11-18 用户：加强条线-地方的交流——「条块互换」提权到与「要害
+       * 部门」并列（部门副职↔地方政府办/ other 条线部门是常规交流路径）。 */
+      var KIND_SEQ = [0, 2, 3, 4, 4];
+      if (lv <= 3) KIND_SEQ = [0, 2, 3, 4, 4, 5];   /* 科级开放「下派乡镇」席 */
       /* 重用池也按来源口取配额与部门亲和（同晋升池，2026-11-16） */
       var lawClsR = OF.isLawSrc(s) ? OF.srcClass(s) : null;
       var lawWideR = !!lawClsR && OF.hadGovBoardExp(s) && rng.next() < 0.30;
@@ -863,8 +877,9 @@
           gIdx++;
           /* 重用向要真的换平台：辖区与机关都变，否则就是原地不动。
            * 异地概率按层级（2026-11-18 用户口径：县级及以下重用大部分留本县，
-           * 副处级之后才逐步跨地区交流；「A 地部门副职→B 地部门副职」要少）。 */
-          var crossPR = lv >= 6 ? 0.75 : (lv >= 4 ? 0.50 : 0.25);
+           * 副处级之后才逐步跨地区交流；「A 地部门副职→B 地部门副职」要少）。
+           * 2026-11-18 二次下调：整体异地含量再降一档（厅级 0.60/处级 0.35/科级 0.20）。 */
+          var crossPR = lv >= 6 ? 0.60 : (lv >= 4 ? 0.35 : 0.20);
           var doMove = kR.rePlaces ? (rng.next() < crossPR) : false;
           /* 下派乡镇席（kR.toTown，2026-11-18 用户：基层履历被看重——县住建局长→
            * 镇镇长、发改委主任→乡党委书记、部门副职→副镇长都是常规重用路径）。
@@ -909,7 +924,11 @@
              * 常委兼部长 lv4——lv3 来源重用池不得出现，2026-11-18）。
              * exec 席（升任常务副职）落本系统机关，不受 chief 绑定表约束——
              * 市公安局副局长→常务副局长是现实路径，公安局不能被滤掉。 */
-            var dpR = (lawClsR && !lawWideR && kR.tag !== '转任要害部门')
+            /* 专业口不轻易跨（2026-11-18 用户）：政法/纪检来源的政府席一律钉
+             * 政法系统部门池（公安/司法行政），「转任要害部门」席不再豁免——
+             * 公安副局长「转任要害部门」出在发改/财政是跨口硬跳。任过政府
+             * 主官/班子成员（lawWideR）才放开全部门。 */
+            var dpR = (lawClsR && !lawWideR)
               ? OF.lawDeptPool(bR, lawClsR) : OF.bandDeptPool(bR);
             if (kindR === 'chief') dpR = OF.deptPoolFit(bR, dpR, lv);
             return PP.candidate(s, rng, {

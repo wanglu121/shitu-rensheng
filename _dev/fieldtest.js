@@ -192,15 +192,22 @@ for (var i5 = 1; i5 <= 60; i5++) {
 }
 ok('副总理（国家层）晋升池仍出现总理（豁免台阶闸门）', pmOk > 0, '总理候选 ' + pmOk + ' 次');
 
-/* 市公安局副局长平级重用：可升本市/邻市常务副局长（公安系统设常务） */
-var execHits = 0;
+/* 市公安局副局长平级重用：重用=平级——出本市/邻市公安系统平级副局长；
+ * 「常务副局长」格位是 lv5（局长=副市长兼任 lv6，常务=chief-1），lv4 来源
+ * 任常务是升格——2026-11-18 格位复核后重用池不再出 exec 席（升常务走晋升池：
+ * 副局长 lv4 → 晋升 lv5 常务副局长，见 promote 探针）。 */
+var execHits = 0, execBad = 0;
 for (var i4 = 1; i4 <= 100; i4++) {
   var s5 = mkBand(9301 + i4 * 19, 'city', 4, '副局长', '市公安局', 'police');
   OF.build(s5, 'reuse').forEach(function (c) {
-    if (c.kind === 'exec' && /公安/.test((c.org && c.org.top) || '')) execHits++;
+    if (/公安/.test((c.org && c.org.top) || '')) {
+      if (c.kind === 'exec' || c.lv !== 4) execBad++;
+      else execHits++;
+    }
   });
 }
-ok('市公安局副局长重用池出现常务副局长（本级/跨市）', execHits > 0, execHits + ' 次');
+ok('市公安局副局长重用池出平级公安副局长（本级/跨市）', execHits > 0, execHits + ' 次');
+ok('市公安局副局长重用池不出升格常务副局长（格位复核）', execBad === 0, execBad + ' 次');
 
 console.log(bad === 0 ? '\n探针全部通过 (' + total + ' 项)' : '\n探针失败 ' + bad + '/' + total + ' 项');
 process.exit(bad === 0 ? 0 : 1);
