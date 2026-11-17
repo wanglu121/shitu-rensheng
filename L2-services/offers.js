@@ -171,9 +171,11 @@
     return false;
   };
   /* 按来源口的四口配额（gov/party/npc/legal）。数字是贴合现实的方向性设计值：
-   * 系统内目标口加重、跨系统目标口压低；政府来源维持全局 50/30/8/12。 */
+   * 系统内目标口加重、跨系统目标口压低；政府来源维持全局 50/30/8/12。
+   * legal 0.12→0.04（2026-11-18 用户：有口的限制，政府口一般不轻易跨政法口——
+   * 法检监领导需司法职业资格，政府局长平调法检监是罕见安排，不再强制保席）。 */
   var SRC_POOL_W = {
-    gov:    { gov: 0.50, party: 0.30, npc: 0.08, legal: 0.12 },
+    gov:    { gov: 0.50, party: 0.30, npc: 0.08, legal: 0.04 },
     party:  { gov: 0.35, party: 0.45, npc: 0.05, legal: 0.15 },
     npc:    { gov: 0.35, party: 0.30, npc: 0.20, legal: 0.15 },
     police: { gov: 0.45, party: 0.10, npc: 0.05, legal: 0.40 },
@@ -389,6 +391,9 @@
     var moveP = (pick.sys === 'disc' || pick.sys === 'court' ||
       pick.sys === 'procuratorate' || pick.sys === 'police') ? 0.65
       : (pick.sys === 'party') ? 0.45 : 0.25;
+    /* 科级及以下（lv≤3）系统口交流同样「大部分留本县」（2026-11-18 用户：
+     * 县直干部跨县交流是少数）——异地率对齐政府口 crossPR 上限 0.25 */
+    if ((o.lv || 0) <= 3) moveP = Math.min(moveP, 0.25);
     var mv = o.rePlaces;
     /* o.noMove：调用方显式要求留原地（2026-11-18 下派乡镇席——县内部门→本县乡镇
      * 是基层履历重用的主通道，不吃系统口异地交流骰）。 */

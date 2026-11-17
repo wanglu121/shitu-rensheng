@@ -761,12 +761,16 @@
       add('peoplecongress', grade('deputy', 'peoplecongress'), band === 'town' ? '副主席' : '副主任', 'deputy', pc);
     }
     if (band !== 'town') {
+      /* 法检监副职称谓与 SYS_POST 建制表对齐（2026-11-18 用户纠错：候选池
+       * 曾出「常务检察长/常务监察长」——常务副职是「常务副+正职名」，
+       * 即常务副院长/常务副检察长/常务副监察长，副职为副院长/副检察长/副监察长） */
       ['court', 'procuratorate', 'supervisory'].forEach(function (sy) {
         var organ = P.sysOrganLabel(sy, band);
         var chief = sy === 'court' ? '院长' : sy === 'procuratorate' ? '检察长' : '监察长';
+        var depN = sy === 'court' ? '副院长' : sy === 'procuratorate' ? '副检察长' : '副监察长';
         add(sy, grade('chief', 'legal'), chief, 'chief', organ);
-        add(sy, grade('exec', 'legal'), '常务' + chief, 'exec', organ);
-        add(sy, grade('deputy', 'legal'), '副' + chief, 'deputy', organ);
+        add(sy, grade('exec', 'legal'), '常务' + depN, 'exec', organ);
+        add(sy, grade('deputy', 'legal'), depN, 'deputy', organ);
       });
     }
     {

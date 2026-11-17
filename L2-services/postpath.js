@@ -1024,6 +1024,21 @@
     /* 公安/法院/检察院岗位：本机关是系统机关（公安局/人民法院/人民检察院），
      * 不参与业务局随机池——否则会出现「法院院长」挂「农业农村局组委会」这种硬伤。 */
     var cSys = o.sys || o.system || 'gov';
+    /* 公安建制纠正（2026-11-18 用户测试题：市公安局副局长晋升池出「局长@市
+     * 公安局 lv5」）：公安正职由同级政府副职兼任＝高配（REQUIRES.police），
+     * 来源职级够不到正职格位时，本系统同格位岗位是「常务副职」——lv4 市局
+     * 副局长升 lv5 落「常务副局长」，不得出「局长」（局长=副市长兼任 lv6）。
+     * 按目标机关名判定（候选调用方多不传 o.sys，晋升池政府席 cSys 恒为 gov）。 */
+    if (kind === 'chief' && band !== 'town' && lv >= 1 && C.gradeOf &&
+        /公安局|公安厅|公安部|派出所/.test(dept || '')) {
+      var gPol = C.gradeOf({ band: band, kind: 'chief', orgClass: 'police' });
+      var depBase = PP.titleAt(band, lv - 1);   /* 常务副职的法定名=低一格副职（副局长） */
+      if (gPol && lv < gPol.careerLv && C.isExecBase(depBase) &&
+          C.execGate(band, 'police', depBase, o.deptName || dept || '')) {
+        kind = 'exec';
+        title = C.execName(depBase);
+      }
+    }
     if (!dept && (cSys === 'police' || cSys === 'court' || cSys === 'procuratorate') && C.sysOrgan) {
       dept = C.organInTitle(title, cSys) || C.sysOrgan(cSys, band);
     }
@@ -1146,9 +1161,12 @@
     var ret = {
       band: band, lv: lv, kind: kind, title: title,
       /* base 是「法定职务名」。政府口 exec 用职级表法定名（副县长）以便 fixExec 加
-       * 「常务」；系统口（已改写称谓）一律以改写后的 title 为 base，否则落定后
-       * fixExec 会用政府阶梯名（县长）把系统称谓（主任）顶回来。 */
-      base: (kind === 'exec' && sysI === 'gov') ? PP.titleAt(band, lv) : title, depth: depth,
+       * 「常务」；公安 exec（常务副局长）的法定名是低一格的「副局长」；其余系统口
+       * （已改写称谓）一律以改写后的 title 为 base，否则落定后 fixExec 会用政府
+       * 阶梯名（县长）把系统称谓（主任）顶回来。 */
+      base: (kind === 'exec' && sysI === 'police') ? PP.titleAt(band, Math.max(0, lv - 1))
+        : (kind === 'exec' && sysI === 'gov') ? PP.titleAt(band, lv) : title,
+      depth: depth,
       core: (typeof o.core === 'number' ? o.core : 0.70),
       circle: (typeof o.circle === 'number' ? o.circle : (kind === 'staff' ? 0 : 0.50)),
       /* sys 跟随机关真实归属：县委办公室是党委机关（sysOf 认出 party），
