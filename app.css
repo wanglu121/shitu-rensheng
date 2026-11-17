@@ -537,6 +537,28 @@ html, body {
 }
 .evc-prog-t { margin-top: 4px; font-size: 10.5px; color: var(--gold); letter-spacing: .01em; }
 
+/* 项目链阶段灯（2026-11-18 用户建议「红绿灯制」）：
+ * 已完成阶段=绿灯、当前阶段=红灯（呼吸提示）、未到阶段=灰圈；
+ * 灯排右侧亮出上一阶段选择把链带进的那条线（稳妥线/冒进线），
+ * 让「选项→分支」在卡面上看得见，不再只是正文里换几句描述。 */
+.evc-lights { display: flex; align-items: center; gap: 4px; margin-bottom: 5px; }
+.evc-lamp { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.evc-lamp.done { background: #3E8E52; box-shadow: 0 0 0 2px #DCEBDF; }
+.evc-lamp.cur {
+  background: #B2402F; box-shadow: 0 0 0 2px #F3D9D4;
+  animation: evcLampPulse 1.6s ease-in-out infinite;
+}
+.evc-lamp.todo { background: transparent; border: 1.5px solid #C9C2B4; width: 9px; height: 9px; }
+.evc-lamp-line { flex: none; width: 14px; height: 1.5px; background: #CFC8BA; }
+.evc-lamp-line.done { background: #3E8E52; }
+@keyframes evcLampPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+.evc-side {
+  margin-left: auto; font-size: 10.5px; line-height: 1; padding: 2.5px 6px;
+  border-radius: 4px; font-weight: 600; letter-spacing: .02em;
+}
+.evc-side.good { color: #2F6E42; background: #E7F1E9; border: 1px solid #C4DCC9; }
+.evc-side.bad  { color: #A03A28; background: #F9E7E3; border: 1px solid #E7C4BC; }
+
 .evc-ft { display: flex; justify-content: flex-end; margin-top: 6px; }
 .evc-go { font-size: 11.5px; color: var(--red); font-weight: 600; }
 .evc-done-tag { font-size: 11px; color: var(--ink-3); }
@@ -806,6 +828,10 @@ html, body {
 .ev-grid3 .evc-prog{margin-top:5px;}
 .ev-grid3 .evc-prog-bar{height:3px;}
 .ev-grid3 .evc-prog-t{font-size:9.5px;line-height:1.4;margin-top:3px;}
+.ev-grid3 .evc-lamp{width:8px;height:8px;}
+.ev-grid3 .evc-lamp.todo{width:7px;height:7px;}
+.ev-grid3 .evc-lamp-line{width:10px;}
+.ev-grid3 .evc-side{font-size:9.5px;padding:1.5px 4px;}
 
 /* ---- 开局立名（用户 m05689 ⑧） ---- */
 .namelab{font-size:12px;color:var(--ink-3);margin:10px 0 6px;}
@@ -1691,6 +1717,7 @@ span.seg {
  * #app 前缀保证压过 899px 媒体查询内的 .ev-grid3 小字规则；弹窗内不受影响。 */
 #app .evc-src, #app .evc-urg, #app .evc-pri, #app .evc-decay, #app .evc-when,
 #app .evc-go, #app .evc-done-tag, #app .evc-lock-tag, #app .evc-prog-t,
+#app .evc-side,
 #app .tab .tl, #app .namelab, #app .st-more, #app .st-k {
   font-size: 13px;
 }
@@ -1701,7 +1728,7 @@ span.seg {
 #app .ev-grid3 .evc { padding: 7px 9px; }
 #app .ev-grid3 .evc-title { line-height: 1.38; }
 #app .ev-grid3 .evc-sum { line-height: 1.4; }
-#app .evc-src, #app .evc-urg, #app .evc-pri, #app .evc-decay { padding: 2px 6px; line-height: 1.3; }
+#app .evc-src, #app .evc-urg, #app .evc-pri, #app .evc-decay, #app .evc-side { padding: 2px 6px; line-height: 1.3; }
 
 /* ---- 7.6 对比度（team-lead P1/P2）----
  * --ink-3 是 :root 现有令牌，这里只覆盖其取值（未新增变量）：

@@ -529,6 +529,9 @@
       stagePct: pr.stagePct,
       projPct: pr.pct,
       progText: pr.label,
+      /* 分支标（2026-11-18 用户反馈「因选项导致的变化不明显」）：把上一阶段
+       * 选项把这条链带进了哪条线，直接亮在卡面上——稳妥线/冒进线。 */
+      sideTag: side === 'good' ? '稳妥线' : side === 'bad' ? '冒进线' : '',
       title: render(t.title),
       body: bodyOut,
       values: vals,

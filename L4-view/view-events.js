@@ -219,8 +219,10 @@
 
   /* 属性标签徽章（用户 2026-11-11 扩容）：
    *   紧急度 2「急」/ 1「催」；重要度 2「头等」/ 1「重点」（source key 已有重点
-   *   徽章，不重复出）；易恶化沿用旧徽章。列表卡与详情弹窗共用。 */
-  function attrBadges(ev) {
+   *   徽章，不重复出）；易恶化沿用旧徽章。列表卡与详情弹窗共用。
+   *   done（2026-11-18 用户反馈）：已办结的事不再显示「恶化中/濒临恶化/易恶化」
+   *   ——事都处理完了，不存在「还剩几个月恶化」。 */
+  function attrBadges(ev, done) {
     var out = [];
     if (ev.urgency >= 2) out.push(['evc-urg', '急']);
     else if (ev.urgency === 1) out.push(['evc-urg soft', '催']);
@@ -228,13 +230,43 @@
       if ((ev.priority || 0) >= 2) out.push(['evc-pri top', '头等']);
       else if ((ev.priority || 0) === 1) out.push(['evc-pri', '重点']);
     }
-    if (ev.escProg != null && (ev.escProg || 0) > 0) {
-      /* 搁置恶化进度（2026-11-17）：实例上带 escProg/escAt（generate.instances 注入），
-       * 徽章随拖沓月数实时变化，不再只有静态的「易恶化」。 */
-      var at2 = ev.escAt || '?';
-      out.push(['evc-decay', (ev.escProg >= at2 ? '濒临恶化' : '恶化中') + '·' + ev.escProg + '/' + at2 + '月']);
-    } else if (ev.decay || (ev.decayLvl || 0) >= 1) out.push(['evc-decay', '易恶化']);
+    if (!done) {
+      if (ev.escProg != null && (ev.escProg || 0) > 0) {
+        /* 搁置恶化进度（2026-11-17）：实例上带 escProg/escAt（generate.instances 注入），
+         * 徽章随拖沓月数实时变化，不再只有静态的「易恶化」。 */
+        var at2 = ev.escAt || '?';
+        out.push(['evc-decay', (ev.escProg >= at2 ? '濒临恶化' : '恶化中') + '·' + ev.escProg + '/' + at2 + '月']);
+      } else if (ev.decay || (ev.decayLvl || 0) >= 1) out.push(['evc-decay', '易恶化']);
+    }
     return out;
+  }
+
+  /* 项目链进度盒（2026-11-18 用户建议「红绿灯制」）：
+   *   阶段灯一排——已完成的阶段绿灯、当前阶段红灯（呼吸提示）、未到的阶段灰圈；
+   *   下面保留全程进度条与阶段文案；上一阶段的选择把链带进哪条线
+   *   （稳妥线/冒进线）直接亮在灯排右侧，让「选项→分支」看得见。
+   *   列表卡与详情弹窗共用。 */
+  function chainBox(ev) {
+    var box = h('div', 'evc-prog');
+    var row = h('div', 'evc-lights');
+    var total = ev.stageTotal || 4, cur = ev.stageNo || 1, i;
+    for (i = 1; i <= total; i++) {
+      row.appendChild(h('i', 'evc-lamp' +
+        (i < cur ? ' done' : i === cur ? ' cur' : ' todo')));
+      if (i < total) row.appendChild(h('i', 'evc-lamp-line' + (i < cur ? ' done' : '')));
+    }
+    if (ev.sideTag) {
+      row.appendChild(h('span', 'evc-side ' + (ev.sideTag === '稳妥线' ? 'good' : 'bad'), ev.sideTag));
+    }
+    box.appendChild(row);
+    var prBar = h('div', 'evc-prog-bar');
+    var prFill = h('i');
+    prFill.style.width = Math.max(2, Math.min(100, ev.projPct || 0)) + '%';
+    prBar.appendChild(prFill);
+    box.appendChild(prBar);
+    box.appendChild(h('div', 'evc-prog-t',
+      '重点项目 · ' + (ev.stageName || '') + '　' + (ev.progText || '')));
+    return box;
   }
 
   function eventCard(s, ev, onOpen) {
@@ -264,7 +296,7 @@
      * 突发(incident)不进列表卡（EV.card 已过滤），此处不再为其输出标签。 */
     if (isHard) top.appendChild(h('span', 'evc-urg key', '必办'));
     else if (isKey) top.appendChild(h('span', 'evc-urg', '重点'));
-    attrBadges(ev).forEach(function (b) {
+    attrBadges(ev, done).forEach(function (b) {
       if (isKey && b[0].indexOf('evc-pri') >= 0) return;   /* key 源已有「重点」徽章 */
       top.appendChild(h('span', b[0], b[1]));
     });
@@ -274,18 +306,8 @@
     card.appendChild(h('div', 'evc-title', ev.title));
     card.appendChild(h('div', 'evc-sum', ev.body));
 
-    /* 重点项目（3.5.17）：链节点卡上给出阶段与进度，让玩家看见这一节走到了哪 */
-    if (ev.chain) {
-      var prBox = h('div', 'evc-prog');
-      var prBar = h('div', 'evc-prog-bar');
-      var prFill = h('i');
-      prFill.style.width = Math.max(2, Math.min(100, ev.projPct || 0)) + '%';
-      prBar.appendChild(prFill);
-      prBox.appendChild(prBar);
-      prBox.appendChild(h('div', 'evc-prog-t',
-        '重点项目 · ' + (ev.stageName || '') + '　' + (ev.progText || '')));
-      card.appendChild(prBox);
-    }
+    /* 重点项目（3.5.17）：链节点卡上给出阶段红绿灯与进度，让玩家看见这一节走到了哪 */
+    if (ev.chain) card.appendChild(chainBox(ev));
 
     var ft = h('div', 'evc-ft');
     if (done) {
@@ -453,7 +475,7 @@
     function buildDesc(pane) {
       var tags = h('div', 'ev-detail-tags');
       tags.appendChild(h('span', 'evc-src ' + src.cls, src.name));
-      attrBadges(ev).forEach(function (b) {
+      attrBadges(ev, false).forEach(function (b) {
         if (ev.source === 'key' && b[0].indexOf('evc-pri') >= 0) return;
         tags.appendChild(h('span', b[0], b[1]));
       });
@@ -464,17 +486,7 @@
       }
       pane.appendChild(tags);
       pane.appendChild(h('div', 'ev-detail-body', ev.body));
-      if (ev.chain) {
-        var prBox = h('div', 'evc-prog');
-        var prBar = h('div', 'evc-prog-bar');
-        var prFill = h('i');
-        prFill.style.width = Math.max(2, Math.min(100, ev.projPct || 0)) + '%';
-        prBar.appendChild(prFill);
-        prBox.appendChild(prBar);
-        prBox.appendChild(h('div', 'evc-prog-t',
-          '重点项目 · ' + (ev.stageName || '') + '　' + (ev.progText || '')));
-        pane.appendChild(prBox);
-      }
+      if (ev.chain) pane.appendChild(chainBox(ev));
     }
 
     /* 段二「处理选项」：点击即执行，选项结果逻辑保持原样 */
