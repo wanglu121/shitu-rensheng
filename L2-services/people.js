@@ -165,8 +165,7 @@
   /* 旧档兜底：老记录没有 off，按关系类型重推相对位置 */
   function legacyOff(p) {
     if (p.rel === 'subordinate') return -1;
-    if (p.rel === 'kin') return 0;
-    return 1;
+    return 1;   /* 2026-11-18：亲戚也是高职纽带（亲朋中的高级干部），不再 off=0 */
   }
 
   /* 显示职级 = 玩家当前职级 + 相对偏移（同步的根基） */
@@ -191,9 +190,37 @@
   function postOf(p, s) {
     var C = ST.cfg.posts;
     var PP = ST.svc.postpath;
-    if (p.rel === 'kin') return '（家眷）';
     var lv = lvOf(p, s);
     var curBand = (s.post && s.post.band) || 'county';
+    /* 2026-11-18：亲戚＝亲朋中任高级干部者，按普通高职纽带现算职务，
+     * 不再显示「（家眷）」（旧档仍兼容下方 post 快照）。 */
+    /* 直属领导·本机关正职（部门副职/科员的上级）：如民政部副部长→民政部部长、
+     * 县教育局副局长→县教育局局长、县委办副主任→县委办主任。部门名随玩家现机关。 */
+    if (p.role === 'lead-same') {
+      var sp = s.post || {};
+      var sd = sp.deptName || (sp.org && sp.org.top) || '';
+      /* 部门副职→本部门正职（副局长 lv2→局长 lv3）用玩家职级 +1；
+       * 科员/主任科员无固定部门正职档，才保底到 BAND_LEAD-2（县局长档）。 */
+      var slv = (s.lv || 0) >= 2 ? ((s.lv || 0) + 1)
+        : Math.max(0, ((C.GRADE_SPEC && C.GRADE_SPEC.BAND_LEAD &&
+          C.GRADE_SPEC.BAND_LEAD[curBand]) || 3) - 2);
+      var st = PP.titleAt(curBand, slv) || '';
+      var pd = (C.PARTY_DEPTS || []).filter(function (d) { return sd.indexOf(d.name) >= 0; })[0];
+      if (pd) return sd + pd.chief;             /* 党委部门：县委办公室主任/组织部长 */
+      if (C.GOV_CHIEF.test(st) || C.GOV_DEPUTY.test(st)) return govOf(curBand, sp) + st;
+      return sd + st;                            /* 政府部门：教育局局长 */
+    }
+    /* 直属领导·本级政府分管副职（部门正职的上级）：省民政厅厅长→分管民政的
+     * 副省长、市民政局局长→分管民政的副市长——同为**本级**政府副职档，
+     * 不是上浮一级（上浮会变成「厅长→副总理」，错）。 */
+    if (p.role === 'lead-up') {
+      var ub = curBand;
+      var BLu = (C.GRADE_SPEC && C.GRADE_SPEC.BAND_LEAD) || {};
+      var govDepLv = Math.max(0, (BLu[ub] || 5) - 1);   /* 本级政府副职档 */
+      var ut = PP.titleAt(ub, govDepLv) || '';
+      if (!C.GOV_DEPUTY.test(ut)) ut = PP.titleAt(ub, Math.max(0, govDepLv - 1)) || '';
+      return govOf(ub, s.post || {}) + ut;
+    }
     /* 直属领导·党委正职（县委书记/市委书记/省委书记）：党口不走政府职级表 */
     if (p.role === 'chief-party') {
       return partyOrgOf(fitBand(curBand, lv), s) + '书记';
@@ -230,6 +257,7 @@
   /* 开局：按种子流建名单（人脉：直属领导+纽带上级；僚属：同僚+直管） */
   PE.init = function (s) {
     var rng = ST.svc.rng.at(s.seed, 'people');
+    var C = ST.cfg.posts;
     s.lastPeopleYear = -1;
     var band = (s.post && s.post.band) || 'county';
     var clusters = (s.post && s.post.clusters && s.post.clusters.length)
@@ -253,26 +281,48 @@
       return a;
     }
 
-    /* ---- 人脉 ①：直属领导（同班子正职）——政府正职必有，党委正职 70% ---- */
-    var lg = { rel: 'leader', label: REL_LABEL.leader, name: nm(),
-      role: 'chief-gov', off: 1, band: band, alive: true };
-    lg.post = postOf(lg, s);
-    people.push(lg);
-    if (rng.chance(0.7)) {
-      var lp = { rel: 'leader', label: REL_LABEL.leader, name: nm(),
-        role: 'chief-party', off: 1, band: band, alive: true };
-      lp.post = postOf(lp, s);
-      people.push(lp);
+    /* ---- 人脉 ①：直属领导（按真实上下级关系，用户 2026-11-18）----
+     *   · 政府班子正副职（县长/副县长…）→ 政府正职 + 党委书记（同班子）；
+     *   · 部门正职（民政部副部长? 不——部长；省民政厅厅长）→ 上级分管副职
+     *     （分管民政的副省长/副市长）；
+     *   · 部门副职/科员 → 本机关正职（民政部副部长→民政部部长）。
+     * 「上级发起不受年限」此处无关——这是关系网，不是调动。 */
+    var p0 = s.post || {};
+    var t0 = String(p0.title || '');
+    var k0 = p0.kind || 'staff';
+    var govBoard = !!(C.GOV_CHIEF && C.GOV_CHIEF.test(t0)) ||
+      !!(C.GOV_DEPUTY && C.GOV_DEPUTY.test(t0));
+    var sd0 = p0.deptName || (p0.org && p0.org.top) || '';
+    var partyDept = (C.PARTY_DEPTS || []).some(function (d) { return sd0.indexOf(d.name) >= 0; });
+    var deptChief = (k0 === 'chief' && !govBoard);
+    function addLeader(role, rel, off) {
+      var q = { rel: rel, label: REL_LABEL[rel], name: nm(), role: role,
+        off: off, band: band, alive: true };
+      q.post = postOf(q, s);
+      people.push(q);
+    }
+    if (partyDept && deptChief) {
+      /* 党委工作部门正职（县委办主任/组织部长）→ 本级党委书记 */
+      addLeader('chief-party', 'leader', 1);
+    } else if (deptChief) {
+      /* 政府组成部门正职（民政厅长/教育局长）→ 本级政府分管副职 */
+      addLeader('lead-up', 'leader', 1);
+    } else if (govBoard) {
+      addLeader('chief-gov', 'leader', 1);
+      if (rng.chance(0.7)) addLeader('chief-party', 'leader', 1);
+    } else {
+      addLeader('lead-same', 'leader', 1);
+      if (rng.chance(0.5)) addLeader('chief-party', 'leader', 1);
     }
 
-    /* ---- 人脉 ②：纽带上级 1~3（师生/同门/同乡/旧友/亲戚），职务=上级机关
-     *     部门正职（band 上浮一级，部门按分管条线对口） ---- */
+    /* ---- 人脉 ②：纽带上级 1~3（师生/同门/同乡/旧友/亲朋）——
+     * 用户口径：有这些关系的人职务可不固定、职级更高即可；
+     * 「亲戚」= 亲朋中有人任高级干部（不是把家眷当人脉），一样给高职、标签为亲戚。 */
     var bonds = shuffle(['mentor', 'tongmen', 'tongxiang', 'friend', 'kin']).slice(0, 1 + rng.int(3));
     bonds.forEach(function (rel) {
       var p = { rel: rel, label: REL_LABEL[rel], name: nm(), alive: true };
-      if (rel === 'kin') { p.post = '（家眷）'; people.push(p); return; }
       p.role = 'bureau';
-      p.off = 1 + rng.int(2);          /* +1~+2：市局局长~副市长档 */
+      p.off = 1 + rng.int(2);          /* +1~+2：上级机关部门正职档，职级必高于玩家 */
       p.band = upBand(band);
       p.dept = deptForKeys(deptKeys, p.band, p.name, usedDepts);
       p.post = postOf(p, s);
@@ -314,16 +364,35 @@
     }
     var deptName = p.deptName || (p.org && p.org.top) || '';
     var isPureGov = !deptName || /人民政府$/.test(deptName);
+    /* 党委工作部门（办公室/组织部/宣传部…）有自己的正副职称谓（主任/副主任、
+     * 部长/副部长），不套政府职级表的「局长/副局长」（用户 2026-11-18 截图：
+     * 县委办主任的僚属写成「县委办公室副局长」——办公室副职应叫副主任）。
+     * 主官（正职＝玩家本人）不进僚属，同僚只取副职档。 */
+    var C2 = ST.cfg.posts;
+    var pDept = (C2.PARTY_DEPTS || []).filter(function (d) {
+      return deptName.indexOf(d.name) >= 0;
+    })[0] || null;
+    var isPartyDept = !!pDept && !!pDept.deputy;
+    function peerTitle(lv, chiefOk) {
+      if (isPartyDept) {
+        /* 党委部门正副职：低于/等于玩家档取 deputy，主官档才用 chief（不进僚属） */
+        return chiefOk ? pDept.chief : pDept.deputy;
+      }
+      return PP.titleAt(band, lv);
+    }
     var peerLv = Math.max(0, (s.lv || 0) - (isChief ? 1 : 0));
     var out = [];
     var i;
 
-    /* 同僚：同级合作的同事——同班子其他副职（政府班子成员）或同机关同级 */
+    /* 同僚：同级合作的同事——同班子其他副职（政府班子成员）或同机关同级。
+     * 党委工作部门：同僚＝本机关副职（副主任/副部长），不重复玩家正职。 */
     var nPeer = 1 + rng.int(2);        /* 1~2 */
     for (i = 0; i < nPeer; i++) {
-      var t = PP.titleAt(band, peerLv);
+      var t = peerTitle(peerLv, false);
       var post;
-      if (isGovBoard && (C.GOV_DEPUTY.test(t) || C.GOV_CHIEF.test(t))) {
+      if (isPartyDept) {
+        post = deptName + t;           /* 县委办公室副主任 */
+      } else if (isGovBoard && (C.GOV_DEPUTY.test(t) || C.GOV_CHIEF.test(t))) {
         post = govOf(band, p) + t;     /* 同班子副职：随云县人民政府副县长 */
       } else if (!isPureGov) {
         post = deptName + t;           /* 同机关同级：市××局的另一位副局长/科长 */
@@ -347,9 +416,16 @@
       nDirect = 2 + rng.int(2);
     }
     for (i = 0; i < nDirect; i++) {
-      var dt = PP.titleAt(band, dl) || '';
+      var dt = isPartyDept ? '' : (PP.titleAt(band, dl) || '');
       var dpost;
-      if (band === 'town') {
+      if (isPartyDept && band !== 'town') {
+        /* 党委工作部门的直管＝本机关内设科室负责人（县委办综合股、组织干部股…），
+         * 不再生成第二个「副主任」（那是同僚档），也不套政府的「副局长」。 */
+        var secs = (ST.content.orgs && (ST.content.orgs[band + 'Section'] ||
+          ST.content.orgs.countySection)) || [];
+        var sec = secs.length ? secs[hashStr(nm() + '|sec|' + band) % secs.length] : '';
+        dpost = (sec && sec !== '办公室') ? (deptName + sec + '负责人') : (deptName + '办公室负责人');
+      } else if (band === 'town') {
         /* 乡镇不设业务局：直管=站所/中心负责人 */
         var tp = deptPool('town') || [];
         var td = tp.length ? tp[hashStr(nm() + '|town') % tp.length] : '';
@@ -397,9 +473,9 @@
         }
       }
 
-      /* 落马按显示职级掷；落马后不再变动 */
+      /* 落马按显示职级掷；落马后不再变动（亲戚也是高职纽带，一并参与） */
       var dlv = lvOf(p, s);
-      if (p.rel !== 'kin' && dlv >= 3 && !s.peopleFallenDone) {
+      if (dlv >= 3 && !s.peopleFallenDone) {
         var fc = 0.02 + (dlv >= 7 ? 0.02 : dlv >= 5 ? 0.01 : 0);
         if (rng.chance(fc)) {
           p.alive = false;
@@ -410,7 +486,7 @@
           if (ST.svc.gen && ST.svc.gen.fallenHook) ST.svc.gen.fallenHook(s, p);
         }
       }
-      if (p.rel !== 'kin') p.post = postOf(p, s);   /* 刷新缓存（engine 落马日志读） */
+      p.post = postOf(p, s);   /* 刷新缓存（engine 落马日志读） */
     });
   };
 
@@ -420,11 +496,11 @@
     if (!s.people || !s.people.length) return [];
     return s.people.map(function (p) {
       p.rel = LEGACY_REL[p.rel] || p.rel;
-      if (p.rel !== 'kin') p.post = postOf(p, s);
+      p.post = postOf(p, s);
       p.label = REL_LABEL[p.rel] || p.label;
       return {
         name: p.name,
-        post: p.post || (p.rel === 'kin' ? '（家眷）' : '—'),
+        post: p.post || '—',
         rel: p.label || p.rel,
         relKey: p.rel,
         alive: !!p.alive,

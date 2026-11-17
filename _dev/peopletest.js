@@ -70,9 +70,10 @@ function mkState(lv, band) {
   A(rels.indexOf('leader') >= 0, 'A2 必有直属领导 seed=' + seed, rels);
   A(rels.indexOf('subordinate') < 0, 'A2 僚属改派生、不进 s.people seed=' + seed, rels);
   s.people.forEach(function (p) {
-    if (p.rel === 'kin') { A(p.post === '（家眷）', 'A1 亲属家眷占位 seed=' + seed, p.post); return; }
+    /* 2026-11-18：亲戚＝亲朋中任高级干部者，不再「（家眷）」占位，同样职级高于玩家 */
     A(typeof p.off === 'number', 'A2 off 已记 seed=' + seed, p.rel);
-    A(p.off >= 1, 'A2 人脉高于玩家 seed=' + seed, p.rel + ':' + p.off);
+    A(p.off >= 1, 'A2 人脉高于玩家（含亲戚） seed=' + seed, p.rel + ':' + p.off);
+    A(p.post !== '（家眷）', 'A2 亲戚不再家眷占位 seed=' + seed, p.post);
   });
 });
 
@@ -105,6 +106,42 @@ A(netsB.every(function (p) { return ['领导', '师生', '同门', '同乡', '�
 A(aidesB.filter(function (p) { return /局长/.test(p.post); }).every(function (p) {
   return /公安|自然资源|住房|发改|财政|卫生健康|民政|市场监督|农业农村|交通运输|生态环境|教育/.test(p.post);
 }), 'B3 直管局来自机关池', aidesB.map(function (p) { return p.post; }));
+
+/* ---- B4（2026-11-18）：直属领导按真实上下级；亲戚是高级干部；僚属办公室称谓 ---- */
+function mkPostState(kind, title, dept, band, lv, sys) {
+  return {
+    seed: 20261118, lv: lv, date: { y: 2033, m: 7 },
+    post: { kind: kind, title: title, base: title, deptName: dept, band: band,
+      sys: sys || 'gov', clusters: ['livelihood'], core: 0.6,
+      prov: '河东省', city: '青川市', county: '柳塘县', town: '柳塘镇', place: '柳塘县' },
+    attrs: { rep: 50, sub: 50, net: 50, health: 90 }
+  };
+}
+function leadersOf(st) { PE.init(st); return PE.describe(st).filter(function (p) { return p.rel === '领导'; }); }
+A(/柳塘县委书记/.test(leadersOf(mkPostState('chief', '主任', '柳塘县委办公室', 'county', 3, 'party'))[0].post),
+  'B4 党委部门正职（县委办主任）直属=党委书记');
+A(/副县长/.test(leadersOf(mkPostState('chief', '局长', '柳塘县教育局', 'county', 3))[0].post),
+  'B4 政府部门正职（县教育局长）直属=分管副县长');
+A(/副省长/.test(leadersOf(mkPostState('chief', '厅长', '河东省民政厅', 'province', 7))[0].post),
+  'B4 省厅长直属=分管副省长');
+A(/教育局局长/.test(leadersOf(mkPostState('deputy', '副局长', '柳塘县教育局', 'county', 2))[0].post),
+  'B4 部门副职直属=本部门正职（副局长→局长）');
+A(/民政厅厅长/.test(leadersOf(mkPostState('deputy', '副厅长', '河东省民政厅', 'province', 6))[0].post),
+  'B4 副厅长直属=本部门正职（副厅长→厅长）');
+/* 亲戚是高级干部（有高职、非家眷占位） */
+var sKin = mkPostState('deputy', '副局长', '柳塘县教育局', 'county', 2);
+PE.init(sKin);
+var kinList = PE.describe(sKin).filter(function (p) { return p.rel === '亲戚'; });
+A(kinList.every(function (p) { return p.post && p.post !== '（家眷）'; }), 'B4 亲戚为高级干部、非家眷占位', kinList);
+/* 僚属：党委办公室不出现主官/副局长，副职称副主任、直管为内设股负责人 */
+var sOffice = mkPostState('chief', '主任', '柳塘县委办公室', 'county', 3, 'party');
+var officePeers = PE.peers(sOffice);
+A(officePeers.every(function (p) { return !/办公室局长|办公室主任$/.test(p.post); }),
+  'B4 办公室僚属无「局长/主官」', officePeers.map(function (p) { return p.post; }));
+A(officePeers.every(function (p) { return !/副局长/.test(p.post); }), 'B4 办公室僚属无副局长',
+  officePeers.map(function (p) { return p.post; }));
+A(officePeers.some(function (p) { return /副主任/.test(p.post); }), 'B4 办公室同僚称副主任',
+  officePeers.map(function (p) { return p.post; }));
 /* 玩家升任县长后：同僚仍是副县长、直管局长仍是局长（建制不随玩家上移） */
 sB.lv = 5; sB.post.title = '县长'; sB.post.kind = 'chief'; sB.post.base = '县长';
 var aidesB2 = PE.peers(sB);
@@ -168,7 +205,7 @@ PE.tick(s7);
 A(s7.lastPeopleYear === 2031, 'A7 tick 记年');
 PE.tick(s7);                      /* 同年再掷应被年锁拦下 */
 A(s7.lastPeopleYear === 2031, 'A7 同年只掷一次');
-s7.people.forEach(function (p) { if (p.rel !== 'kin') A(!!p.post, 'A7 tick 后职务缓存非空', p.rel); });
+s7.people.forEach(function (p) { A(!!p.post, 'A7 tick 后职务缓存非空（含亲戚）', p.rel); });
 /* 落马记录不被 tick 复活/改动 */
 var s8 = mkState(7);
 PE.init(s8);

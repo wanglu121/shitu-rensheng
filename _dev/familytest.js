@@ -146,6 +146,12 @@ ok(f5.kids === 3, '连生 3 个成功', String(f5.kids));
 ok(F.canChild(s5) === false, '第 4 个被 canChild 拦下');
 ok(F.haveChild(s5) === null, 'haveChild 第 4 次返回 null');
 ok(F.actLeft(s5.family, s5) === true, '要孩子不占每月维护槽');
+/* 2026-11-18：家庭成员要显示年龄/姓名——配偶有 age、每个孩子有 name+出生年月 */
+ok(typeof f5.spouse.age === 'number' && f5.spouse.age >= 22, '配偶有年龄字段', String(f5.spouse.age));
+ok(Array.isArray(f5.kidAt) && f5.kidAt.length === 3, 'kidAt 记了 3 个孩子的出生', JSON.stringify(f5.kidAt));
+ok(f5.kidAt.every(function (k) { return k.name && typeof k.y === 'number' && typeof k.m === 'number'; }),
+  '每个孩子有姓名与出生年月', JSON.stringify(f5.kidAt));
+ok(typeof F.offers(s5, 1)[0].age === 'number', '相亲候选人带年龄字段');
 
 console.log('\n合计：' + pass + ' PASS / ' + fail + ' FAIL');
 process.exit(fail ? 1 : 0);

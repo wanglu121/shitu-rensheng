@@ -86,6 +86,13 @@ html, body {
   color: var(--ink);
 }
 .card-hd .aside { font-size: 12px; color: var(--ink-3); }
+/* 家庭卡「成员 · 好感」按钮：视觉同 aside，可点击弹出全部家庭成员 */
+.card-hd .card-aside-btn {
+  margin-left: auto; font-size: 12px; color: var(--ink-3);
+  background: transparent; border: 0; padding: 2px 0 2px 8px;
+  cursor: pointer; white-space: nowrap;
+}
+.card-hd .card-aside-btn:hover { color: var(--red); }
 
 /* ---------------- 顶部身份条 ---------------- */
 .hero {

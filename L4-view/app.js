@@ -3220,7 +3220,7 @@
       tbl.appendChild(row);
     });
     sh.body.appendChild(tbl);
-    var note = muted('人脉是位置在你之上的人：本班子的县长、县委书记等直属领导，与有师生、同门、同乡、旧友、亲戚纽带的上级；名单职务随你的任职实时同步。');
+    var note = muted('人脉是位置在你之上的人：直属领导按真实上下级（部门副职的上级是本部门正职，部门正职的上级是分管副职/党委书记），另有师生、同门、同乡、旧友、亲朋中担任高级干部者；职务随你的任职实时同步。');
     note.style.cssText = 'font-size:11.5px;margin-top:8px;line-height:1.7;';
     sh.body.appendChild(note);
     return sh;
@@ -3289,6 +3289,53 @@
     row.appendChild(h('span', 'fam-love', '好感 ' + love));
     return row;
   }
+  /* 家庭成员弹窗（用户 2026-11-18）：点家庭卡「成员 · 好感」打开，
+   * 列出全部成员——配偶、孩子，各带年龄与好感；旧档缺名/缺龄按婚年与排行兜底。 */
+  function familyMembersModal() {
+    var sh = sheet('家庭成员');
+    var F = ST.svc.family;
+    var f = F ? F.init(S) : null;
+    if (!f) { sh.body.appendChild(muted('家庭系统未接入。')); return sh; }
+    var members = [];
+    if (f.married && f.spouse) {
+      var spAge = f.spouse.age;
+      if (spAge == null && f.since && f.since.y != null) {
+        /* 旧档无年龄：按婚年推算（结婚时约等于玩家当年年龄，之后按年增） */
+        spAge = Math.max(22, (S.age || 30) - Math.max(0, (S.date ? S.date.y : 0) - f.since.y));
+      }
+      members.push({ name: f.spouse.name, rel: '配偶', age: spAge, love: Math.round(f.love) });
+    }
+    var kidAt = Array.isArray(f.kidAt) ? f.kidAt : [];
+    var ordinal = ['长', '次', '三'];
+    kidAt.forEach(function (k, i) {
+      var by = k && k.y != null ? (S.date ? S.date.y : 0) - k.y : null;
+      members.push({
+        name: (k && k.name) || ((ordinal[i] || (i + 1) + '') + '子女'),
+        rel: '子女', age: by != null ? Math.max(0, by) : null,
+        love: Math.round((k && k.love != null) ? k.love : f.love)
+      });
+    });
+    if (!members.length) {
+      sh.body.appendChild(muted('还没有家庭成员。成家立业后这里会列出配偶与子女。'));
+      return sh;
+    }
+    var wrap = h('div', 'ppl-list');
+    members.forEach(function (m) {
+      var row = h('div', 'ppl');
+      row.appendChild(h('span', 'ppl-dot'));
+      var mid = h('div', 'ppl-mid');
+      mid.appendChild(h('b', null, m.name + (m.age != null ? '　' + m.age + ' 岁' : '')));
+      mid.appendChild(h('span', null, m.rel));
+      row.appendChild(mid);
+      row.appendChild(h('span', 'ppl-rel', '好感 ' + m.love));
+      wrap.appendChild(row);
+    });
+    sh.body.appendChild(wrap);
+    var foot = muted('孩子出生年按档内记录推算；好感随家庭维护浮动。');
+    foot.style.cssText = 'font-size:11.5px;line-height:1.7;margin-top:8px;color:var(--ink-3);';
+    sh.body.appendChild(foot);
+    return sh;
+  }
   function loveBarBtn(love, onclick) {
     var b = h('button', 'love-btn');
     b.setAttribute('type', 'button');
@@ -3301,15 +3348,22 @@
     var card = h('div', 'card');
     var hd = h('div', 'card-hd');
     hd.appendChild(h('h2', null, '家庭'));
-    hd.appendChild(h('span', 'aside', '成员 · 好感'));
+    /* 用户 2026-11-18：成员角改成按钮，点开看全部家庭成员（配偶/孩子/年龄）。 */
+    var mBtn = h('button', 'card-aside-btn', '成员 · 好感 ›');
+    mBtn.setAttribute('type', 'button');
+    mBtn.addEventListener('click', function () { familyMembersModal(); });
+    hd.appendChild(mBtn);
     card.appendChild(hd);
     var F = ST.svc.family;
     var f = F ? F.init(S) : null;
     if (!f) { card.appendChild(muted('家庭系统未接入。')); return card; }
     if (f.married && f.spouse) {
       card.appendChild(famMember(f.spouse.name, '配偶', Math.round(f.love)));
-      (f.children || []).forEach(function (c) {
-        card.appendChild(famMember(c.name, '子女', Math.round(c.love != null ? c.love : f.love)));
+      /* 2026-11-18：孩子从 f.kidAt 读（旧 f.children 字段不存在，卡片从来不显示孩子）。
+       * 详细成员（姓名+年龄）点右上「成员 · 好感」按钮看 familyMembersModal。 */
+      (Array.isArray(f.kidAt) ? f.kidAt : []).forEach(function (k, i) {
+        card.appendChild(famMember(k.name || ('子女' + (i + 1)), '子女',
+          Math.round(k.love != null ? k.love : f.love)));
       });
       card.appendChild(loveBarBtn(Math.round(f.love), function () { openFamily(); }));
       /* 家庭助力不单开面板（用户 2026-11-14）：家业页家庭卡留一行乘数提示，

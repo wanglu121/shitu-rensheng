@@ -139,6 +139,8 @@
       var c = {
         id: 'sp' + i,
         name: ST.content.personName(r),
+        /* 配偶年龄：与玩家相仿或略小（婚礼/家庭卡要显示），确定性取。 */
+        age: Math.max(22, (s.age || 30) - r.int(6)),
         bg: bg, trait: tr, fam: fb,
         net: (bg.net || 0) + (tr.netBonus || 0) + (fb.net || 0),
         rep: (bg.rep || 0) + (tr.repBonus || 0) + (fb.rep || 0),
@@ -270,7 +272,11 @@
     f.childAt = { y: s.date.y, m: s.date.m };
     /* 每个孩子各自的出生月份：支出要按年龄分档（用户 m14808）*/
     if (!Array.isArray(f.kidAt)) f.kidAt = [];
-    f.kidAt.push({ y: s.date.y, m: s.date.m });
+    var kidNo = f.kidAt.length;
+    f.kidAt.push({
+      y: s.date.y, m: s.date.m,
+      name: (ST.content.personName ? ST.content.personName(r) : '') || ('孩子' + (kidNo + 1))
+    });
     /* 养育是一笔长期开销：这里只记一次性，年度再有零星支出 */
     var cost = 4000 + Math.round(r.next() * 6000);
     s.money = (s.money || 0) - cost;
