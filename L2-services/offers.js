@@ -427,12 +427,24 @@
     town: ['镇民众代表大会主席团办公室']
   };
 
+  /* 候选去重键：按岗位居级截断辖区（dedupe 与晋升池 top-up 补足共用） */
+  function dupKey(c) {
+    var place = c.band === 'national' ? ''
+      : c.band === 'province' ? String(c.prov || '')
+      : c.band === 'city' ? (String(c.prov || '') + '|' + String(c.city || ''))
+      : (String(c.prov || '') + '|' + String(c.city || '') + '|' + String(c.county || ''));
+    if (c.band === 'town') place += '|' + String(c.town || '');
+    return [c.band, c.body || '', c.org.top, c.title, place].join('|');
+  }
+
   function dedupe(list) {
     var seen = {}, out = [];
     list.forEach(function (c) {
-      /* 去重键要含辖区，否则「同名的副县长」会被当成重复而漏岗 */
-      var k = [c.band, c.body || '', c.org.top, c.title,
-               c.prov, c.city, c.county, c.town].join('|');
+      /* 去重键要含辖区，否则「同名的副县长」会被当成重复而漏岗。
+       * 辖区按岗位居级截断：city 岗比到市（county/town 是住居地噪声——
+       * 「市公安局常务副局长」内部晋升席与政府口席曾因随机 county 不同
+       * 各留一份，2026-11-18 用户实测）；town 仅乡镇层级参与。 */
+      var k = dupKey(c);
       if (seen[k]) return;
       seen[k] = 1;
       out.push(c);
@@ -738,15 +750,14 @@
          * 才放弃，给 national 政务委员/部委正职留足补位机会（2026-11-18）。 */
         if (!tc) { if (++topNull >= 12) break; continue; }
         topNull = 0;
-        var tk = [tc.band, tc.org && tc.org.top, tc.title,
-          tc.prov, tc.city, tc.county, tc.town].join('|');
+        /* 撞重检查与 dedupe 同口径（按居级截断辖区）——全字段比对会让
+         * 「市公安局常务副局长」补足席因随机 county 不同而与内部晋升席
+         * 重复入池（2026-11-18 用户实测 seed 7919 席 3/4 同机关同职务）。 */
+        var tk = dupKey(tc);
         if (usedK[tk]) continue;
-        if (list.some(function (c) {
-          return c.band === tc.band && (c.org && c.org.top) === (tc.org && tc.org.top) &&
-            c.title === tc.title && c.prov === tc.prov && c.city === tc.city &&
-            c.county === tc.county && c.town === tc.town;
-        })) continue;
+        if (list.some(function (c) { return dupKey(c) === tk; })) continue;
         usedK[tk] = 1; tc.type = 'promote'; list.push(tc);
+        list = dedupe(list);
       }
       if (isColdRevive) list.coldRevive = true;
     } else if (type === 'reuse') {
