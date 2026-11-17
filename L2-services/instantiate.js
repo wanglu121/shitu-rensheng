@@ -77,204 +77,54 @@
            tpl.variants[role + '@' + sysCls] || tpl.variants[role] || null;
   };
 
-  /* ---- 职级处置姿态（升官差异机制层保底，2026-11-16；四档改造 2026-11-17）----
-   * 同一件事务，各职级在上/良/中/差四档上看到的处置句都不同——角色判断
-   * **内化在动作里**（「你签批纪要」「你把口子把住」「你分派科室」），
-   * 不再外贴【中层】【主官】标签（用户 2026-11-17：判断外化不能接受）。
-   *
-   * 硬性约束：
-   *   ① 姿态句自带「：」引出模板原文（原文是被安排的具体任务，一字不动）——
-   *      中层「你分派专人、照这个办：先到窗口安抚…」读起来就是安排人去做，
-   *      不再出现「你分派把关——先到窗口安抚」那种主语断裂。
-   *   ② 四档全覆盖（great/good/pass/poor）——此前只改 great 一档，
-   *      其余三档仍是科员口吻（用户：改造不彻底）。
-   *   ③ 短语取自 ST.cfg.fitness.leadBrief[role]（与 leadership 一一对应的
-   *      短式真源，2026-11-17）——长术语塞选项会让一档近百字、手机窄屏看半天，
-   *      短式只留领域核心动作（上会/签批/把口/拟办…）；用 {词} 标记映射回真源。
-   *      档位差异靠态度词（担责/照章/走过场/甩手）。选项总长回到 35~50 字。
-   *   ④ 每档 3 条语义同档、措辞不同的句式，由独立子流 'stance:'+uid+':'+tier
-   *      选一条——防套话；不落盘、不碰 s.rng、与 fill:/optorder: 互不相同。 */
-  var st = function (text) {
-    return function (p) {
-      return text.replace(/\{([^}]+)\}/g, function (m, w) { return p(w); });
-    };
-  };
-  var STANCE_SETS = {
-    C: {
-      great: [
-        st('你亲手{经办}、照这个办：'),
-        st('你亲手把这事{核实}：'),
-        st('你逐件{经办}、照这样：')
-      ],
-      good: [
-        st('你照章{经办}、按这个做：'),
-        st('你按流程{核实}、就这么办：'),
-        st('你{经办}完、如实{上报}：')
-      ],
-      pass: [
-        st('你照旧{经办}、走个过场：'),
-        st('你按老套路{经办}、随大流：'),
-        st('你{经办}敷衍、照旧走：')
-      ],
-      poor: [
-        st('你{经办}胡乱、应付了事：'),
-        st('你把{经办}撂一边、不管：'),
-        st('你{核实}也省了、随它去：')
-      ]
-    },
-    /* C 档按座位细分：staff＝科员亲手经办；inner＝科长/处处分派下去。 */
-    'C.inner': {
-      great: [
-        st('你{分派}专人、照这个办：'),
-        st('你安排人、按这个{复核}：'),
-        st('你把活{分派}下去、盯住：')
-      ],
-      good: [
-        st('你{分派}下去、让他们照办：'),
-        st('你安排人办、自己{把关}：'),
-        st('你{分派}完、盯一下节点：')
-      ],
-      pass: [
-        st('你随口{分派}、没再盯：'),
-        st('你把活{分派}下去、不管了：'),
-        st('你只{分派}、没去盯：')
-      ],
-      poor: [
-        st('你甩手{分派}、随他们去：'),
-        st('你{把关}也不管、随下面：'),
-        st('你{分派}了就撒手、不问：')
-      ]
-    },
-    D: {
-      great: [
-        st('你{把口}、让他们照这个办：'),
-        st('你{审核}把关、按这个来：'),
-        st('你守住{把口}、照章办：')
-      ],
-      good: [
-        st('你{把口}、让他们这么办：'),
-        st('你{审核}一遍、照章办：'),
-        st('你按{审核}、惯例办：')
-      ],
-      pass: [
-        st('你{把口}走形式、随他们：'),
-        st('你没细看、{审核}照旧：'),
-        st('你{审核}走过场、随下面：')
-      ],
-      poor: [
-        st('你根本没{把口}、随下面：'),
-        st('你{把口}不管、全推下面：'),
-        st('你{退回}也不管、随它去：')
-      ]
-    },
-    E: {
-      great: [
-        st('你{牵头}调度、让他们照办：'),
-        st('你{牵头}配齐资源、这么干：'),
-        st('你{调度}各方、盯住进度：')
-      ],
-      good: [
-        st('你{调度}各方、按这个来：'),
-        st('你出面{牵头}、让他们这么办：'),
-        st('你按{督办}、照这个走：')
-      ],
-      pass: [
-        st('你{调度}只说不做、随他们：'),
-        st('你把{调度}推给办公室：'),
-        st('你{调度}协调一半、没跟：')
-      ],
-      poor: [
-        st('你没{调度}、随下面去：'),
-        st('你甩手、没人{牵头}：'),
-        st('你{督办}也不管、随它去：')
-      ]
-    },
-    M: {
-      great: [
-        st('你{定盘子}、交下面照办：'),
-        st('你拿方案{定盘子}、让他们干：'),
-        st('你{定盘子}、本级{担责}：')
-      ],
-      good: [
-        st('你{定盘子}、让分管去办：'),
-        st('你{签批}后、交下面落实：'),
-        st('你听汇报后{签批}、交办：')
-      ],
-      pass: [
-        st('你照例{签批}、转下去算：'),
-        st('你{签批}签个字、随他们：'),
-        st('你{签批}照旧、不揽责：')
-      ],
-      poor: [
-        st('你没{定盘子}、随下面去：'),
-        st('你甩手让下面定、不{担责}：'),
-        st('你{签批}胡乱、随它去：')
-      ]
-    },
-    P: {
-      great: [
-        st('你{议方向}、交下面照办：'),
-        st('你{把关}定调、让他们这么干：'),
-        st('你{议方向}、本级把方向：')
-      ],
-      good: [
-        st('你{议方向}、让下面去办：'),
-        st('你{把关}后、交下面落实：'),
-        st('你{议方向}定了、听汇报：')
-      ],
-      pass: [
-        st('你{议方向}泛泛、随他们：'),
-        st('你{把关}走形式、没再问：'),
-        st('你{监督}列席、没多说：')
-      ],
-      poor: [
-        st('你没{议方向}、随下面去：'),
-        st('你把{议方向}当形式：'),
-        st('你撒手{把关}、不管：')
-      ]
-    }
-  };
-  /* 科员座位（staff）与 C 基档同句库：科员＝亲手经办。 */
-  STANCE_SETS['C.staff'] = STANCE_SETS.C;
+  /* ---- 职级施事改写（2026-11-17 用户第三轮定稿）--------------------------
+   * 选项不再「姿态句：原文」两段拼接，而是把**施事短语直接接到原文动词上**，
+   * 一句话说清「谁、怎么做」：科员「你亲自到窗口安抚，把积压号逐个过」、
+   * 中层「你安排人到窗口安抚…」、主官「你拍板让人到窗口安抚…」。
+   * 严格按 affair 分三类框架（dispatch 执行 / decide 决策 / review 监督），
+   * 不同性质的事用不同处置方式，不能完全照搬（用户口径）。
+   * 短语取自 ST.cfg.fitness.stanceMode.leads（affair×role×3变体），
+   * 独立子流 'stance:'+uid 选变体防套话，不碰 s.rng、不落盘。 */
   var TIERS = ['great', 'good', 'pass', 'poor'];
-  /* 该 key 该档的全部候选姿态句（纯函数，供红线自检与测试用）。
-   * 短语优先从 fitness.leadBrief[role] 短式真源取（长术语塞选项太长），
-   * 缺项回退长式 leadership；回退值仍取自候选参数本身，不造词。
-   * 键支持座位细分：'C.staff'/'C.inner'，真源一律取 C。 */
-  I.stanceSetForKey = function (key, tier) {
-    var baseRole = String(key || 'C').charAt(0);
-    var set = STANCE_SETS[key] || STANCE_SETS[baseRole];
-    if (!set) return [];
-    var lines = set[tier || 'great'] || set.great || [];
-    var F = ST.cfg && ST.cfg.fitness;
-    var brief = (F && F.leadBrief) || {};
-    var long = (F && F.leadership) || {};
-    var L = (brief[key] || brief[baseRole] || long[baseRole]) || [];
-    var p = function () {
-      var cands = Array.prototype.slice.call(arguments);
-      for (var i = 0; i < cands.length; i++) if (L.indexOf(cands[i]) >= 0) return cands[i];
-      return cands[cands.length - 1];
-    };
-    return lines.map(function (f) { return f(p); });
-  };
-  I.roleStanceSet = function (role, tier) {
-    return I.stanceSetForKey(role, tier);
-  };
-  /* 选一句：无 uid 时返回首条（兼容旧调用）；有 uid 时用独立子流
-   * 'stance:'+uid+':'+tier 选，不同档位各掷各的（同档同 uid 稳定、跨档不同句）。
-   * 不落盘、不碰 s.rng、不扰动 fill:/optorder: 主随机流。
-   * C 档按座位细分：科员（staff）与科长/处长（inner）姿态不同。 */
-  I.roleStance = function (s, uid, tier) {
+  I.roleKey = function (s) {
     var role = I.roleOf(s);
-    var key = role;
-    if (role === 'C') key = 'C.' + (I.seatOf(s) === 'staff' ? 'staff' : 'inner');
-    var lines = I.stanceSetForKey(key, tier);
-    if (!lines.length) return '';
-    if (uid == null) return lines[0];
-    var t = tier || 'great';
-    var r = ST.svc.rng.at(s.seed, 'stance:' + uid + ':' + t);
-    return lines[r.int(lines.length)] || lines[0];
+    return role === 'C' ? ('C.' + (I.seatOf(s) === 'staff' ? 'staff' : 'inner')) : role;
   };
+  /* 取该 state 在该事件类型下的施事短语（一条）；affair 可传字符串或从 tpl 推。 */
+  I.stanceLead = function (s, uid, affair) {
+    var SM = ST.cfg && ST.cfg.fitness && ST.cfg.fitness.stanceMode;
+    if (!SM) return '';
+    var mode = (SM.modeOf && SM.modeOf[affair]) || 'dispatch';
+    var set = (SM.leads && SM.leads[mode] && (SM.leads[mode][I.roleKey(s)] || SM.leads[mode][I.roleOf(s)])) || [];
+    if (!set.length) return '';
+    if (uid == null) return set[0];
+    var r = ST.svc.rng.at(s.seed, 'stance:' + uid);
+    return set[r.int(set.length)] || set[0];
+  };
+  /* 兼容旧调用：roleStance/stanceSetForKey/roleStanceSet 返回施事短语集合，
+   * 供测试红线自检与防套话断言用（不再是独立姿态句）。 */
+  I.stanceSetForKey = function (key, tier) {
+    var SM = ST.cfg && ST.cfg.fitness && ST.cfg.fitness.stanceMode;
+    if (!SM) return [];
+    var out = [];
+    Object.keys(SM.leads || {}).forEach(function (m) {
+      var set = SM.leads[m][key] || SM.leads[m][String(key || 'C').charAt(0)] || [];
+      out = out.concat(set);
+    });
+    return out;
+  };
+  I.roleStanceSet = function (role, tier) { return I.stanceSetForKey(I.roleKey({ post: { kind: ({ C: 'staff', D: 'deputy', E: 'exec', M: 'chief', P: 'chair' })[role] } }), tier); };
+  I.roleStance = function (s, uid, tier) { return I.stanceLead(s, uid, null); };
+  /* 把施事短语接到原文动词上：去开头「先」；施事短语本身已含「让人/让下面/
+   * 让科室」时，原文再以「让」开头会叠字（「你让下面让保安维持秩序」），
+   * 去掉原文那个「让」→「你让下面保安维持秩序」。 */
+  I.rewriteText = function (lead, text) {
+    if (!lead) return text;
+    var body = String(text || '').replace(/^先/, '');
+    if (/让人$|让(下面|科室|分管|各方)$|安排人$|派专人去$/.test(lead) && body.indexOf('让') === 0) body = body.slice(1);
+    return lead + body;
+  };
+
 
   /* ---- 职级 → 可触及阶段（slot.stageGate）---- */
   I.gateOf = function (lv) {
@@ -1009,16 +859,14 @@
     }
     if (over) for (k in over) if (Object.prototype.hasOwnProperty.call(over, k)) vals[k] = over[k];
 
-    /* ---- 职级处置姿态注入（升官差异保底；2026-11-17 四档全覆盖）----------
-     * 同一件事务，各职级在上/良/中/差四档各看到一句本级处置姿态——角色
-     * 判断内化在动作里，不外贴标签。姿态句自带「：」引出原文作为被安排的
-     * 具体任务（中层「你分派专人、照这个办：」→ 原文「先到窗口安抚…」，
-     * 读起来就是「安排人去窗口安抚」），原文一字不动。
-     * 只改显示文本：不动 tier/mods/d，不碰任何 rng 流（姿态只依赖 role+seat+tier，
-     * 每档独立子流 'stance:'+uid+':'+tier）。
-     * 跳过：有变体 / optBanned 命中（逐档判定）/ affair=clerical 且 role∈{M,P}
+    /* ---- 职级施事改写（2026-11-17 第三轮定稿）----------------------------
+     * 把施事短语直接接到原文动词上，一句话说清「谁、怎么做」——
+     * 科员「你亲自到窗口安抚…」、中层「你安排人到窗口安抚…」、
+     * 主官「你拍板让人到窗口安抚…」。严格按 affair 分三类框架，不照搬。
+     * 只改显示文本：不动 tier/mods/d，不碰 s.rng（施事只依赖 seed+uid+affair）。
+     * 跳过：有变体 / optBanned 命中 / affair=clerical 且 role∈{M,P}
      *       / 特殊线 trap/crisis/derive/link/follow。 */
-    var stances = {};
+    var lead = '';
     if (!tpl.variants) {
       var F2 = ST.cfg && ST.cfg.fitness;
       var role2 = I.roleOf(s);
@@ -1026,25 +874,24 @@
       var SKIP2 = { trap: 1, crisis: 1, derive: 1, link: 1, follow: 1 };
       if (!(af2 === 'clerical' && (role2 === 'M' || role2 === 'P')) && !SKIP2[tpl.line || '']) {
         var banned2 = F2 && F2.optBanned && F2.optBanned[role2];
-        var srcOpts = ((vv && vv.opts) || tpl.opts || []);
-        /* 逐档取姿态句 + 逐档红线自检：某档命中越权正则就只跳过该档，
-         * 不再因 great 一档命中而整题不注入。 */
-        TIERS.forEach(function (tier) {
-          var s0 = I.roleStance(s, uid, tier);
-          if (!s0) return;
-          var o0 = srcOpts.filter(function (o) { return o.tier === tier; })[0];
-          var text0 = o0 ? I.render(I.bandFix(o0.text, band), vals) : '';
-          if (!banned2 || !banned2.test(s0 + text0)) stances[tier] = s0;
-        });
+        var lead0 = I.stanceLead(s, uid, af2);
+        if (lead0) {
+          /* 红线自检：改写后的整句（每档原文）都不过 optBanned 才采用。 */
+          var clean = ((vv && vv.opts) || tpl.opts || []).every(function (o) {
+            var t0 = I.render(I.bandFix(o.text, band), vals);
+            return !banned2 || !banned2.test(I.rewriteText(lead0, t0));
+          });
+          if (clean) lead = lead0;
+        }
       }
     }
 
     /* 选项先按模板原序实例化，再做确定性洗牌（见下）。
-     * 四档各自前置本级姿态句；同档同 uid 稳定、跨档不同句。 */
+     * 施事短语接到原文动词上（去「先」、叠「让」去重）；四档原文动作本身
+     * 已按质量递减（安抚分流 / 保安维持 / 拉卷帘门），档位差异不丢。 */
     var rawOpts = ((vv && vv.opts) || tpl.opts || []).map(function (o) {
       var text = I.render(I.bandFix(o.text, band), vals);
-      var stance = stances[o.tier];
-      if (stance && text.indexOf(stance) !== 0) text = stance + text;
+      if (lead) text = I.rewriteText(lead, text);
       return {
         tier: o.tier,
         text: text,

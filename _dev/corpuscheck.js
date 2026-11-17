@@ -75,15 +75,17 @@ const sStaff = mkPost({ kind:'staff', title:'科员', deptName:'随云县教育�
 const sInner = mkPost({ kind:'inner', title:'科长', deptName:'随云县教育局', band:'county', sys:'gov', core:0.7, county:'随云县' });
 const TIERS_C = ['great','good','pass','poor'];
 TIERS_C.forEach(function (tier) {
-  ok('C.staff/C.inner 姿态不同（' + tier + '）',
-    I.roleStance(sStaff, 'cc', tier) !== I.roleStance(sInner, 'cc', tier));
-  /* 无外显标签：该档全部候选句都不含【】；内化语义由 treatmenttest 详测。 */
-  ok('C.staff 四档候选无外显标签（' + tier + '）',
-    I.roleStanceSet('C.staff', tier).every(function (x) { return x.indexOf('【') < 0; }));
-  ok('C.inner 四档候选无外显标签（' + tier + '）',
-    I.roleStanceSet('C.inner', tier).every(function (x) { return x.indexOf('【') < 0; }));
+  ok('C.staff/C.inner 施事短语不同（' + tier + '）',
+    I.stanceLead(sStaff, 'cc', 'service') !== I.stanceLead(sInner, 'cc', 'service'));
 });
-/* 抽样：可达 (模板×角色) 的 great 前缀 = 该角色姿态句 */
+/* 无外显标签：全部施事短语不含【】。 */
+['dispatch','decide','review'].forEach(function (mode) {
+  Object.keys(F.stanceMode.leads[mode]).forEach(function (k) {
+    ok(mode + '/' + k + ' 施事短语无外显标签',
+      F.stanceMode.leads[mode][k].every(function (x) { return x.indexOf('【') < 0; }));
+  });
+});
+/* 抽样：可达 (模板×角色) 的 great 前缀 = 该角色按 affair 取的施事短语 */
 let stanceMiss = 0, stanceChecked = 0;
 ALL.forEach(function (t, i) {
   if (t.variants || SKIP_LINE[t.line || '']) return;
@@ -92,17 +94,17 @@ ALL.forEach(function (t, i) {
     const s = mkPost({ kind: KIND[r], title: { C:'科员',D:'副县长',E:'常务副县长',M:'局长',P:'县长' }[r],
       deptName: '随云县教育局', band: 'county', sys: 'gov', core: 0.7, county: '随云县' });
     const af = I.affairOf(t, null);
-    if ((t.roles || []).indexOf(r) < 0) return; /* runtime 不可达的 (模板×角色) 不在断言口径内 */
+    if ((t.roles || []).indexOf(r) < 0) return;
     if (F.matrix[r][af] === 'no') return;
     if (af === 'clerical' && (r === 'M' || r === 'P')) return;
     stanceChecked++;
     const uid = 'sc' + i + r;
     const g = (I.build(t, s, uid).opts || []).find(function (o) { return o.tier === 'great'; });
-    const want = I.roleStance(s, uid);
+    const want = I.stanceLead(s, uid, af);
     if (!g || g.text.indexOf(want) !== 0) stanceMiss++;
   });
 });
-ok('抽样姿态前缀全部命中（' + stanceChecked + ' 对）', stanceMiss === 0, stanceMiss + ' 例缺失');
+ok('抽样施事前缀全部命中（' + stanceChecked + ' 对）', stanceMiss === 0, stanceMiss + ' 例缺失');
 
 /* ---------- ③ 语料校验：越级残留 ---------- */
 console.log('[3] 越级残留（本辖区名剔除后）');
