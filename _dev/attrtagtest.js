@@ -66,7 +66,8 @@ var rA = skipOnce(u0, 0), rB = skipOnce(u0, 2);
 var src = u0.source || 'bureau';
 ok(near(rA.led[src], 1, 0.001), 'u=0 拖一件 size1 记 1 格', rA.led[src]);
 ok(near(rB.led[src], 2, 0.001), 'u=2 拖同一件记 2 格（拖一次顶两次）', rB.led[src]);
-/* 件数触发：u2 连拖两件即越过 acc=4，u0 连拖两件不越过 */
+/* 件数触发：acc 已提至 6（2026-11-18 搁置人头税整改）——u2 连拖三件（3×2=6 格）越过，
+ * u2 连拖两件（4 格）与 u0 连拖两件都在阈值内不扣 */
 function skipN(tpl, u, n) {
   var old = tpl.urgency; tpl.urgency = u;
   var s = ST.rt.engine.newRun(1, {});
@@ -77,9 +78,9 @@ function skipN(tpl, u, n) {
   tpl.urgency = old;
   return { net: s.attrs.net - net0, trace: s._lastSkipTrace };
 }
-var two0 = skipN(u0, 0, 2), two2 = skipN(u0, 2, 2);
-ok(two2.net < 0 && two0.net === 0, '紧急事连拖两件就扣人脉、常规两件不扣',
-  'u2 netΔ=' + two2.net + ' u0 netΔ=' + two0.net);
+var two0 = skipN(u0, 0, 2), two2 = skipN(u0, 2, 2), three2 = skipN(u0, 2, 3);
+ok(three2.net < 0 && two2.net === 0 && two0.net === 0, '紧急事连拖三件才扣人脉、两件以内不扣（acc=6）',
+  'u2×3 netΔ=' + three2.net + ' u2×2 netΔ=' + two2.net + ' u0×2 netΔ=' + two0.net);
 
 /* ---------- 4. 重要度 → 拖了挂账 ---------- */
 console.log('\n[4] priority 挂账');

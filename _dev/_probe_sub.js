@@ -158,11 +158,15 @@ function run() {
         });
         var afterReg = s.attrs.sub, reg = afterReg - beforeReg;
         // 办 DONE 件：随机真实模板 + 真实 optDelta/apply.delta
+        // 2026-11-18 修正：按档位选到具体选项，带上选项级 attr（oattr）——
+        // 旧版漏传第 6 参，82 处得罪人/体恤标注没进仿真，结论失真。
         for (var j = 0; j < DONE; j++) {
           var tpl = POOL[Math.floor(rnd() * POOL.length)];
           var size = 0.5 + rnd() * 1.0;
           var tier = pickTier(mode, rnd);
-          var d = T.optDelta(s, tier, size, {}, tpl);
+          var cands = (tpl.opts || []).filter(function (o) { return o.tier === tier; });
+          var o = cands.length ? cands[Math.floor(rnd() * cands.length)] : null;
+          var d = T.optDelta(s, tier, size, (o && o.mods) || {}, tpl, o && o.attr);
           AP.delta(s, d, { tier: tier });
         }
         addSample(stats[mode], s.attrs.sub, reg, s.attrs.sub - afterReg);
