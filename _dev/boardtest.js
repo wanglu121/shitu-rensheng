@@ -226,5 +226,57 @@ var s = E.newRun(20261031);
   var ro2 = PP.boardRoster(st2);
   check('J5 同种子名单可复现', JSON.stringify(ro2.seats) === JSON.stringify(ro.seats));
 })();
+
+/* ---------- K. 入常（①段常委）正确性：部门正职不入常 ----------
+ * 用户 2026-11-18：晋升正科池出一堆「县委常委，××局组委会书记、局长」——
+ * 既越级（常委副处 lv4、部门正职正科 lv3）也不合现实（常委不兼政府部门正职）。
+ * 旧代码 `want = isGovChief || depTap < 40` 让部门正职 40% 随机入常，已删。 */
+(function testCommitteeEntry() {
+  function rolesOf(title, band, lv, sys, dept, kind) {
+    var st = { seed: 7, lv: lv, post: { kind: kind || 'chief', title: title, band: band,
+      sys: sys || 'gov', deptName: dept || '', county: '青川县' },
+      stats: {}, date: {}, entry: {} };
+    return PP.roles(st);
+  }
+  /* K1 政府组成部门正职（局长/委员会主任）一律不入常。 */
+  var govChiefs = [
+    ['教育局长', '青川县教育局'],
+    ['发展改革委员会主任', '青川县发展改革委员会'],
+    ['卫生健康委员会主任', '青川县卫生健康委员会'],
+    ['农业农村局长', '青川县农业农村局'],
+    ['民政局长', '青川县民政局']
+  ];
+  govChiefs.forEach(function (c) {
+    var r = rolesOf(c[0], 'county', 3, 'gov', c[1]);
+    check('K1 ' + c[0] + ' 不入常委', !r.committee, String(r.committee));
+  });
+  /* K2 政府本级正职（县长）仍入常（任副书记）。 */
+  var county = rolesOf('县长', 'county', 4, 'gov', '');
+  check('K2 县长入常', !!county.committee && /副书记|常委/.test(county.committee), String(county.committee));
+  /* K3 党委工作部门正职（组织部长）由常委兼任，仍入常。 */
+  var org = rolesOf('组织部长', 'county', 4, 'party', '青川县委组织部');
+  check('K3 组织部长入常', !!org.committee && /常委/.test(org.committee), String(org.committee));
+  /* K4 纪委书记、常务副县长仍入常。 */
+  var disc = rolesOf('纪委书记', 'county', 4, 'disc', '青川县纪委');
+  check('K4 纪委书记入常', !!disc.committee && /常委/.test(disc.committee), String(disc.committee));
+  var exec = rolesOf('常务副县长', 'county', 4, 'gov', '', 'exec');
+  check('K4 常务副县长入常', !!exec.committee && /常委/.test(exec.committee), String(exec.committee));
+  /* K5 全 seed 扫描：正科晋升池里政府部门正职 0 个带常委。 */
+  var bad = 0, n = 0;
+  for (var seed = 1; seed <= 40; seed++) {
+    var s2 = E.newRun(seed * 104729);
+    s2.lv = 2;
+    s2.post = { kind: 'deputy', title: '副局长', deptName: '青川县教育局', band: 'county',
+      sys: 'gov', core: 0.6, circle: 0.5, county: '青川县', prov: '河东省' };
+    s2.stats.months = 60; s2.lastMoveMonth = 48; s2.lastPromoMonth = 36;
+    OF.build(s2, 'promote').forEach(function (c) {
+      if (c.lv !== 3 || c.sys !== 'gov') return;
+      n++;
+      var txt = PP.candText(s2, c);
+      if (/常委/.test(txt)) bad++;
+    });
+  }
+  check('K5 正科晋升池政府部门正职带常委 = 0', bad === 0, bad + '/' + n);
+})();
 console.log('\n' + (BAD === 0 ? '✅ 全通过' : '❌ 失败') + '（' + (OK + BAD) + ' 项，失败 ' + BAD + '）');
 process.exit(BAD === 0 ? 0 : 1);

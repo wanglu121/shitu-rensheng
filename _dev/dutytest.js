@@ -58,22 +58,27 @@ function stub(band, lv, kind, title, line, seed) {
   check('testDutyText non-deputy empty', PP.dutyText(stub('county', 4, 'chief', '局长', 'fin', 1)) === '');
 })();
 
-/* ③ 副职进常委少数；常务/正职常规 */
+/* ③ 副职进常委少数；常务/政府本级正职常规；政府部门正职不入常
+ * （2026-11-18 用户订正：晋升正科池的一堆「县委常委，××局长」既越级也不合现实） */
 (function testCommittee() {
   var dep = 0, depC = 0, exec = 0, execC = 0, chi = 0, chiC = 0;
+  var govChi = 0, govChiC = 0;
   for (var i = 0; i < 300; i++) {
     var sa = stub('county', 3, 'deputy', '副局长', 'fin', 1000 + i);
     var se = stub('county', 3, 'exec', '常务副县长', 'gov', 1000 + i);
     var sc = stub('county', 4, 'chief', '局长', 'fin', 1000 + i);
+    var sg = stub('county', 4, 'chief', '县长', 'gov', 1000 + i);
     dep++; if (PP.roles(sa).committee) depC++;
     exec++; if (PP.roles(se).committee) execC++;
     chi++; if (PP.roles(sc).committee) chiC++;
+    govChi++; if (PP.roles(sg).committee) govChiC++;
   }
   var ratio = depC / dep;
   check('testCommittee deputy minority', dep > 0 && ratio <= 0.25, 'dep=' + dep + ' depC=' + depC + ' ratio=' + ratio.toFixed(2));
   check('testCommittee deputy has some', depC > 0, 'depC=' + depC);
   check('testCommittee exec always committee', execC === exec, execC + '/' + exec);
-  check('testCommittee chief committee', chiC === chi, chiC + '/' + chi);
+  check('testCommittee gov chief (县长) committee', govChiC === govChi, govChiC + '/' + govChi);
+  check('testCommittee dept chief (局长) NOT committee', chiC === 0, chiC + '/' + chi);
 })();
 
 /* ④ 同 seed 复现 */

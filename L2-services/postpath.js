@@ -678,7 +678,14 @@
         else if (kind === 'deputy' && PP.govDeputy.test(p.title)) {
           want = (p.standing != null) ? !!p.standing : (depTap < 0.20);
         }
-        else want = isGovChief || depTap < 40;
+        /* 兜底（走到这里的只剩 chief 正职）：
+         *   · 政府本级正职（县长/市长/省长/镇长）→ 入常（3.3.2）；
+         *   · 政府组成部门正职（发改/教育/卫健局长、委员会主任）→ **不入常**。
+         * 旧的 `|| depTap < 40` 让部门正职有 40% 概率随机戴上「县委常委」帽子——
+         * 既越级（县委常委是副处 lv4，部门正职才正科 lv3）也不合现实（常委不兼
+         * 政府部门正职）。党委工作部门正职由常委兼任已在上面 sysNow==='party'
+         * 分支处理，与此互斥（用户 2026-11-18：晋升正科池出一堆县委常委）。 */
+        else want = isGovChief;
         if (want) out.committee = PP.committeePost(s, kind, p.title);
       }
     }
