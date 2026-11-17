@@ -374,7 +374,9 @@
       pick.sys === 'procuratorate' || pick.sys === 'police') ? 0.65
       : (pick.sys === 'party') ? 0.45 : 0.25;
     var mv = o.rePlaces;
-    if (!mv) {
+    /* o.noMove：调用方显式要求留原地（2026-11-18 下派乡镇席——县内部门→本县乡镇
+     * 是基层履历重用的主通道，不吃系统口异地交流骰）。 */
+    if (!mv && !o.noMove) {
       var mRng = ST.svc.rng.at((s.seed || 1) ^ 0x51d3,
         'sys-move|' + pick.band + '|' + pick.sys + '|' + pick.dept + '|' + pick.title);
       mv = mRng.next() < moveP;
@@ -611,8 +613,15 @@
            * 来源的县长候选」挂 party 标签、任命文书走错程序。
            * execSys 只供 exec 预检：公安来源的副职候选可开常务副局长。 */
           execSys: srcSysG,
-          /* 政府主官必须换辖区，否则会出现三个「县长·同一个县」 */
-          rePlaces: force ? true : ((kd === 'chief') ? true : (attempt > 12 && rng.next() < 0.6)),
+          /* 异地辖区（2026-11-18 用户口径）：过去 kd==='chief' 一刀切强制异地，
+           * 把「县住建局长→外县住建局长」这类部门正职晋升全赶到外县——现实里
+           * 县级及以下岗位变化大部分在原地区，副处级之后才逐步跨地区交流。
+           * 现改为：一级政府主官（县长/市长/镇长）仍强制换辖区（同层级候选
+           * 撞同一辖区的硬保护），其余岗位按目标职级掷异地概率——
+           * 科级 20%、处级 45%、厅级以上 70%。 */
+          rePlaces: force ? true
+            : ((kd === 'chief' && C.GOV_CHIEF.test(PP.titleAt(bd, to))) ? true
+              : (rng.next() < (to >= 6 ? 0.70 : (to >= 4 ? 0.45 : 0.20)))),
           /* 同批次多个政府口候选各自掷「政府秘书长」骰（2026-11-14） */
           vary: attempt
         };
@@ -699,10 +708,15 @@
        * （syspooltest 实测 lv3/5/6/7 出现 7≠8）。这里再生成不重复候选填满，
        * 避免「晋升池永远少一岗」。top-up 仍走 govCand，inner-born 受 crossLeft
        * 约束、不会借机抬高跨层级率。 */
-      var topGuard = 0;
+      var topGuard = 0, topNull = 0;
       while (list.length < capN && topGuard++ < 48) {
         var tc = govCand(topGuard);
-        if (!tc) break;
+        /* 原「一遇 null 即弃」在高层级薄池（lv8→lv9 正部级：未入常来源的省长
+         * 候选被台阶闸门拦下，national 部委又有限）会让补足循环几乎必然在
+         * 第一次抽中省级主官时就空手退出——稳定少 1 岗。改为连续 12 次失败
+         * 才放弃，给 national 政务委员/部委正职留足补位机会（2026-11-18）。 */
+        if (!tc) { if (++topNull >= 12) break; continue; }
+        topNull = 0;
         var tk = [tc.band, tc.org && tc.org.top, tc.title,
           tc.prov, tc.city, tc.county, tc.town].join('|');
         if (usedK[tk]) continue;
@@ -730,7 +744,12 @@
         { tag: '进入委员会常委会', kind: 'deputy', circle: 1.00, core: 0.70 },
         { tag: '转任要害部门', kind: 'deputy', circle: 0.70, core: 1.00 },
         { tag: '转任更重要平台', kind: 'deputy', circle: 0.50, core: 0.70, rePlaces: true },
-        { tag: '条块互换', kind: 'deputy', circle: 0.50, core: 0.45, rePlaces: true }
+        { tag: '条块互换', kind: 'deputy', circle: 0.50, core: 0.45, rePlaces: true },
+        /* 下派乡镇（2026-11-18 用户：基层履历被看重——县住建局长→镇镇长、
+         * 发改委主任→乡党委书记、部门副职→副镇长，都是常规重用路径，此前
+         * 被异地重抽+层级池整体冲掉）。仅科级（lv≤3）开放：副处级以上不再
+         * 落乡镇（BAND_POOL 无合法岗位）。乡镇正副职与镇委员会书记见 toTown 分支。 */
+        { tag: '下派乡镇', kind: 'chief', circle: 0.50, core: 0.45, toTown: true }
       ];
       /* 平级重用池 6 岗（用户 2026-11-08）：6 席**全部**按四口 60/20/8/12 逐席抽。
        * 抽到政府口的席位轮流套 6.6 的四类重用向（常务副职／进班子／要害部门／上平台／
@@ -738,6 +757,7 @@
        * 都是常规安排。此前前 4 席先塞政府口、末 2 席才抽四口，政府口实测占到 81%，
        * 与 60% 差太远。 */
       var capR = (OF.CAP && OF.CAP.reuse) || 6;
+      s._reuseSeq = (s._reuseSeq || 0) + 1;   /* 重用向抽样批号（见 gov 席 ksRng） */
       var govKinds = kinds;
       /* 政府口席位轮转序：常务/要害 → 要害 → 更重要平台（跨地区）→ 条块互换。
        * 此前按 gIdx%5 顺转，而政府口通常只分到 2~3 席，跨地区的两类几乎轮不到
@@ -745,6 +765,7 @@
        * 2026-11-17：改为每席独立随机抽（独立子流，不扰动主候选流）——四类
        * 重用向都有机会出现，符合现实重用去向的多样性。 */
       var KIND_SEQ = [0, 2, 3, 4];
+      if (lv <= 3) KIND_SEQ = [0, 2, 3, 4, 5];   /* 科级开放「下派乡镇」席 */
       /* 重用池也按来源口取配额与部门亲和（同晋升池，2026-11-16） */
       var lawClsR = OF.isLawSrc(s) ? OF.srcClass(s) : null;
       var lawWideR = !!lawClsR && OF.hadGovBoardExp(s) && rng.next() < 0.30;
@@ -796,11 +817,37 @@
           else { seqR[i] = 'gov'; clR = 'gov'; }   /* 兜底：该席转普通政府口 */
         }
         if (clR === 'gov') {
-          var ksRng = ST.svc.rng.at((s.seed || 1) ^ 0x3c6f, 'kind-seq|' + lv + '|' + gIdx);
+          /* kind-seq 子流带批次号：旧 tag 只含 lv+gIdx，rng.at 对同一 gIdx 每批
+           * 重放同一序列——重用向变成「固定模式」（部分来源永远抽不到下派
+           * 乡镇席）。s._reuseSeq 每次组池 +1，让每批重洗（2026-11-18）。 */
+          var ksRng = ST.svc.rng.at((s.seed || 1) ^ 0x3c6f,
+            'kind-seq|' + lv + '|' + gIdx + '|' + (s._reuseSeq || 0));
           var kR = govKinds[KIND_SEQ[Math.floor(ksRng.next() * KIND_SEQ.length)]];
           gIdx++;
-          /* 重用向要真的换平台：辖区与机关都变，否则就是原地不动 */
-          var bR = kR.rePlaces ? (PP.bandPool(lv)[i % PP.bandPool(lv).length]) : bandNow;
+          /* 重用向要真的换平台：辖区与机关都变，否则就是原地不动。
+           * 异地概率按层级（2026-11-18 用户口径：县级及以下重用大部分留本县，
+           * 副处级之后才逐步跨地区交流；「A 地部门副职→B 地部门副职」要少）。 */
+          var crossPR = lv >= 6 ? 0.75 : (lv >= 4 ? 0.50 : 0.25);
+          var doMove = kR.rePlaces ? (rng.next() < crossPR) : false;
+          /* 下派乡镇席（kR.toTown，2026-11-18 用户：基层履历被看重——县住建局长→
+           * 镇镇长、发改委主任→乡党委书记、部门副职→副镇长都是常规重用路径）。
+           * 一半出镇委员会书记（党委口 sysOffer），一半出镇长/副镇长（政府口）；
+           * 本县为主（85%），少数跨县交流。lv≥4 无乡镇合法岗位，KIND_SEQ 已关。 */
+          if (kR.toTown) {
+            var ttMove = rng.next() < 0.15;
+            if (rng.next() < 0.5) {
+              cR = OF.sysOffer(s, rng, { lv: lv, cls: 'party', band: 'town', core: kR.core, circle: kR.circle, noMove: !ttMove });
+              if (cR) cR.tag = kR.tag;
+            }
+            if (!cR) {
+              cR = PP.candidate(s, rng, {
+                band: 'town', lv: lv, kind: PP.kindAt('town', lv, PP.titleAt('town', lv)),
+                circle: kR.circle, core: kR.core, rePlaces: ttMove || undefined, vary: 'r' + i
+              });
+              if (cR) cR.tag = kR.tag;
+            }
+          } else {
+          var bR = kR.rePlaces ? (doMove ? PP.bandPool(lv)[Math.floor(rng.next() * PP.bandPool(lv).length)] : bandNow) : bandNow;
           /* 「转任要害部门」的部门池按来源口亲和，**不排除本部门**——
            * 异地（更发达地方）的本部门也是常规重用路径（用户 2026-11-16）。
            * 同地同机关只换称谓的假调动由下方 sameAsCur 强制异地重抽剔除。 */
@@ -825,16 +872,17 @@
               dept: kR.tag === '转任要害部门' ? keyR : undefined,
               deptPool: (lawClsR && !lawWideR && kR.tag !== '转任要害部门')
                 ? OF.lawDeptPool(bR, lawClsR) : undefined,
-              rePlaces: forceMove || kR.rePlaces || undefined,
+              rePlaces: forceMove || doMove || undefined,
               /* 异地重用择向更发达地方（用户 2026-11-16）——只用于「含量相当」的
                * 平调（条块互换、异地要害部门同岗重用）；含量提升的重用（升任常务、
                * 转任更重要平台）不按地区压制：发达县县长去欠发达县任县委书记
                * 也是重用，含量更高更说明是重用（用户 2026-11-17）。 */
-              developed: (kR.tag === '条块互换' || kR.tag === '转任要害部门') || undefined,
+              developed: doMove && (kR.tag === '条块互换' || kR.tag === '转任要害部门') || undefined,
               vary: vy
             });
           };
           cR = mkR('r' + i);
+          }
           /* 假调动强制异地重抽：同职级同名机关（含跨省重名县，屏幕上仍是
            * 本单位）或同地同线根机关（只换称谓）都算。异地同部门是常规
            * 重用路径（用户 2026-11-16）；仍失败则弃席，由补足循环填真岗。 */
@@ -849,8 +897,11 @@
             return sameAsCur(c);
           };
           var fk = 0;
-          while (isFakeR(cR) && fk++ < 5) cR = mkR('r' + i + 'f' + fk, true);
-          if (isFakeR(cR)) cR = null;
+          /* 下派乡镇席不走 mkR 重抽（其生成参数在 toTown 分支内）；撞假调动
+           * （玩家已是同镇同职）直接弃席，由补足循环填真岗。 */
+          while (cR && !kR.toTown && isFakeR(cR) && fk++ < 5) cR = mkR('r' + i + 'f' + fk, true);
+          if (cR && !kR.toTown && isFakeR(cR)) cR = null;
+          if (cR && kR.toTown && isFakeR(cR)) cR = null;
           if (cR) cR.tag = kR.tag;
         } else if (clR !== 'standing') {
           cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng) });
@@ -858,7 +909,7 @@
           while (cR && sameAsCur(cR) && sy2++ < 5) {
             cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng), rePlaces: true });
           }
-          if (cR) { cR.tag = '转任系统口'; sysR++; }
+          if (cR) { cR.tag = cR.band === 'town' ? '下派乡镇' : '转任系统口'; sysR++; }
         }
         if (!cR || sameAsCur(cR)) continue;   /* 假调动不占席，弃席由补足循环填真岗 */
         cR.type = 'reuse';
