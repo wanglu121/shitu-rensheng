@@ -388,9 +388,14 @@
      * 重用候选按系统掷跨区：政法/纪委 0.65、党委部门 0.45、其他 0.25；异地时
      * 辖区按经济档择向（同 PP.candidate 的 developed 口径——部长平调同为
      * 含量相当的重用）。掷骰走独立子流，不扰动主候选流。 */
-    var moveP = (pick.sys === 'disc' || pick.sys === 'court' ||
-      pick.sys === 'procuratorate' || pick.sys === 'police') ? 0.65
-      : (pick.sys === 'party') ? 0.45 : 0.25;
+    /* 异地交流分档（2026-11-18 用户：常务副职/部门正职本市有岗就不必跨市——
+     * 现实异地交流全覆盖的是正职：纪委书记/法院院长/检察长/公安局长；
+     * 常务副职、副职、党委部门正职以本市本省为主）。 */
+    var isTopJob = pick.standing ||
+      /^(书记|院长|检察长|监察长|主席)$/.test(String(pick.title || ''));
+    var lawSys = (pick.sys === 'disc' || pick.sys === 'court' ||
+      pick.sys === 'procuratorate' || pick.sys === 'police');
+    var moveP = isTopJob ? (lawSys ? 0.65 : 0.45) : 0.20;
     /* 科级及以下（lv≤3）系统口交流同样「大部分留本县」（2026-11-18 用户：
      * 县直干部跨县交流是少数）——异地率对齐政府口 crossPR 上限 0.25 */
     if ((o.lv || 0) <= 3) moveP = Math.min(moveP, 0.25);

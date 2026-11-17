@@ -1002,9 +1002,13 @@
     var town = base.town || rng.pick(N.town);
     if (o.rePlaces) {
       /* 异地择向更发达地方（o.developed，用户 2026-11-16）：对应当前层级的
-       * 辖区名按经济档加权抽，其余辖区名仍平抽（与既有行为一致）。 */
+       * 辖区名按经济档加权抽，其余辖区名仍平抽（与既有行为一致）。
+       * 跨省交流自 lv6（厅级）起（2026-11-18 用户：处级干部跨省级别不够——
+       * lv<6 异地只在同省内换市/换县，省厅/部委内设岗留本省）。 */
+      var crossProv = lv >= 6;
       var curTier = o.developed ? PP.placeTier(base.county || base.city || base.prov || '') : null;
-      prov = (o.developed && band === 'province') ? PP.pickDeveloped(rng, N.prov, curTier) : rng.pick(N.prov);
+      prov = (o.developed && band === 'province') ? PP.pickDeveloped(rng, N.prov, curTier)
+        : crossProv ? rng.pick(N.prov) : (base.prov || rng.pick(N.prov));
       city = (o.developed && band === 'city') ? PP.pickDeveloped(rng, N.city, curTier) : rng.pick(N.city);
       county = (o.developed && band === 'county') ? PP.pickDeveloped(rng, N.county, curTier) : rng.pick(N.county);
       town = (o.developed && band === 'town') ? PP.pickDeveloped(rng, N.town, curTier) : rng.pick(N.town);
@@ -1236,10 +1240,13 @@
     var town = base.town || rng.pick(N.town);
     if (o.rePlaces) {
       /* 异地辖区（独立子流，不扰动主候选流）：o.developed 时当前层级辖区名
-       * 按经济档择向更发达（同 PP.candidate 的 rePlaces+developed 口径）。 */
+       * 按经济档择向更发达（同 PP.candidate 的 rePlaces+developed 口径）。
+       * 跨省自 lv6 起（同 candidate 口径，2026-11-18 用户）。 */
       var pRng = ST.svc.rng.at((s.seed || 1) ^ 0x27d4, 'sys-place|' + band + '|' + e.dept + '|' + e.title);
       var curTierS = o.developed ? PP.placeTier(base.county || base.city || base.prov || '') : null;
-      prov = (o.developed && band === 'province') ? PP.pickDeveloped(pRng, N.prov, curTierS) : pRng.pick(N.prov);
+      var crossProvS = (o.lv || 0) >= 6;
+      prov = (o.developed && band === 'province') ? PP.pickDeveloped(pRng, N.prov, curTierS)
+        : crossProvS ? pRng.pick(N.prov) : (base.prov || pRng.pick(N.prov));
       city = (o.developed && band === 'city') ? PP.pickDeveloped(pRng, N.city, curTierS) : pRng.pick(N.city);
       county = (o.developed && band === 'county') ? PP.pickDeveloped(pRng, N.county, curTierS) : pRng.pick(N.county);
       town = (o.developed && band === 'town') ? PP.pickDeveloped(pRng, N.town, curTierS) : pRng.pick(N.town);
