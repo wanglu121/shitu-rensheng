@@ -209,6 +209,12 @@
   I.fitGate = function (tpl, vv, s) {
     var F = ST.cfg && ST.cfg.fitness;
     if (!F) return true;
+    /* 视角闸（用户 2026-11-18）：少数模板自带明确的层级/座位立场，
+     * 不能靠 matrix 降权放给所有角色——「夜里抽查八个乡镇」是县以上政府办
+     * 视角，乡镇长本人就在被查的那一档，投给他就成了「查到自己」。
+     * bandGate/seatGate 只写在确实需要钉视角的模板上，无声明的不受影响。 */
+    if (tpl.bandGate && tpl.bandGate.indexOf(I.bandOf(s)) < 0) return false;
+    if (tpl.seatGate && tpl.seatGate.indexOf(I.seatOf(s)) < 0) return false;
     var role = I.roleOf(s);
     var af = I.affairOf(tpl, vv);
     var tier = (F.matrix[role] || {})[af];

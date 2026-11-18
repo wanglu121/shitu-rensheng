@@ -1668,7 +1668,13 @@
         else if (doneTpl.flags && doneTpl.flags.overreach) fwK = 'ovr';
         else if (doneTpl.source === 'key' || doneTpl.key) fwK = 'key';
         if (fwK) {
-          var fSubj = (ins.values && (ins.values.subject || ins.values.matter || ins.values.person || ins.values.project)) || ins.title || '';
+          /* 后续链的 subject 必须是**父事件真正的事项**，不是词槽随机词。
+           * 旧实现取 ins.values.subject（word 槽随机填的词，如「地质灾害应急演练」），
+           * 与父标题「上级来检查，接待标准和用车怎么安排」毫不相干，导致后续卡
+           * 「地质灾害应急演练：纪委的函询」配上情「接待标准」——主题串味。
+           * 改为取父标题第一个逗号前的事项主干：标题本身就是最准的事项概括。 */
+          var pTitle = String(ins.title || '');
+          var fSubj = pTitle.split(/[，,、;；]/)[0].trim() || pTitle || '该事项';
           pushFw({
             ring: 1, kind: fwK,
             origin: ins.title || '',

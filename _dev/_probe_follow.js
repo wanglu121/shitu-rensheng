@@ -23,7 +23,7 @@ console.log('模板总数', all.length);
 (function () {
   console.log('[A] follow 线加载与隔离');
   var flw = all.filter(function (t) { return (t.line || '') === 'follow'; });
-  ok(flw.length === 16, 'follow 线 16 张模板（实际 ' + flw.length + '）');
+  ok(flw.length === 31, 'follow 线 31 张模板（实际 ' + flw.length + '）');
   var s = E.newRun(5100); EN.accept(s);
   var pick = I.pickable(s, all);
   ok(pick.every(function (t) { return (t.line || '') !== 'follow'; }), '日常池抽不到 follow 线');
