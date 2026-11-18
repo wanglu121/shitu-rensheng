@@ -357,6 +357,20 @@
           standing: !!e.standing, w: SYS_W[e.sys] || 0.30 });
       }
     });
+    /* 地方党委主官兼任本级民大常委会主任（用户 2026-11-19：现实省委书记兼省人大
+     * 主任）。sysPosts 在县/市/省三级把「书记」与「人大主任」列成两个独立岗，
+     * 同批候选里双双出现等于同一顶帽子拆开卖。书记岗的头衔已自带兼任
+     * （postpath.fullTitle 的 congress 段），这里去掉同层级独立主任席。
+     * 中央层不在此列（全国民大主任由政议局常委兼，非地方书记兼任）。 */
+    var secBands = {};
+    out.forEach(function (p) {
+      if (p.sys === 'party' && p.title === '书记') secBands[p.band] = 1;
+    });
+    if (Object.keys(secBands).length) {
+      out = out.filter(function (p) {
+        return !(p.sys === 'peoplecongress' && p.title === '主任' && secBands[p.band]);
+      });
+    }
     return out;
   };
 

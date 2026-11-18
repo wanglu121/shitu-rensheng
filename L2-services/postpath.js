@@ -774,6 +774,7 @@
       committee: r.committee || '',
       board: r.board || '',
       admin: r.admin || '',
+      congress: r.congress || '',
       qualifier: PP.qualifier(s),
       full: PP.fullTitle(s)
     };
@@ -879,6 +880,10 @@
     var r = PP.roles(s);
     var segs = [];
     if (r.committee) segs.push([r.committee]);
+    /* 地方党委主官兼任本级民大常委会主任（用户 2026-11-19：参考现实省委书记
+     * 兼省人大常委会主任）。roles() 早已算出 congress，但旧版 fullTitle 漏拼，
+     * 导致玩家在职务行/文书里都看不到这顶帽子——在此接入真实头衔串。 */
+    if (r.congress) segs.push([r.congress]);
     var gov = [];
     if (r.board) gov.push(r.board);
     if (r.admin) gov.push(r.admin);
