@@ -490,19 +490,56 @@
     });
   };
 
+  /* 同位回避（用户 2026-11-18 截图）：关系人职务按玩家**当前**状态现算，
+   * 玩家升到「关系人所在岗位」时会撞车——自己已是镇委书记，人脉里还挂着
+   * 一个同名的「书记·领导」；自己已是县委办主任，人脉里还有同名主任。
+   * 旧档 off=0 的关系人尤其容易撞。撞车的领导一律上移到玩家之上：
+   *   · 党委正职（书记）→ 上一级党委书记；
+   *   · 其余（部门正职/政府正职）→ 本级党委书记；
+   *   · 目标若已被同名关系人占用，再上移一档，避免堆同一顶帽子。
+   * 只动显示串，不改存档里的 off/role，升职同步机制保持原样。 */
+  function avoidSamePost(p, s, out, allPosts) {
+    var sp = s.post || {};
+    var PP = ST.svc.postpath;
+    var band = sp.band || 'county';
+    var title = String(sp.title || '');
+    var dept = String(sp.deptName || '');
+    var myFull = (PP && PP.fullTitle) ? PP.fullTitle(s) : '';
+    if (out !== (dept + title) && out !== myFull) return out;   /* 未撞车，原样 */
+    var target;
+    if (/书记$/.test(title) && /委员会|工委|党委/.test(dept)) {
+      target = partyOrgOf(upBand(band), s) + '书记';
+      if (allPosts.indexOf(target) >= 0) target = partyOrgOf(upBand(upBand(band)), s) + '书记';
+    } else {
+      target = partyOrgOf(band, s) + '书记';
+      if (allPosts.indexOf(target) >= 0) target = partyOrgOf(upBand(band), s) + '书记';
+    }
+    return target;
+  }
+
   /* 档案页展示：姓名 / 职务 / 关系 / 是否在位。
    * 职务串按玩家**当前**职级现算并写回缓存——职位变动即时同步。 */
   PE.describe = function (s) {
     if (!s.people || !s.people.length) return [];
-    return s.people.map(function (p) {
+    /* 先算一遍全部职务，供同位回避查重（目标是唯一的一顶帽子） */
+    var raw = s.people.map(function (p) {
       p.rel = LEGACY_REL[p.rel] || p.rel;
-      p.post = postOf(p, s);
-      p.label = REL_LABEL[p.rel] || p.label;
+      return { name: p.name, post: postOf(p, s), rel: p.rel, p: p };
+    });
+    var allPosts = raw.map(function (r) { return r.post; });
+    return raw.map(function (r) {
+      var p = r.p;
+      /* 任何关系人与玩家完全同名都不合理（截图：书记/主任），不限「领导」关系。
+       * 回避后的新目标也记入 allPosts，避免两位关系人都被改成同一顶帽子。 */
+      var escaped = avoidSamePost(p, s, r.post, allPosts);
+      if (escaped !== r.post) { r.post = escaped; allPosts.push(escaped); }
+      p.post = r.post;                      /* 写回缓存，保持与旧逻辑一致 */
+      p.label = REL_LABEL[r.rel] || p.label;
       return {
-        name: p.name,
-        post: p.post || '—',
-        rel: p.label || p.rel,
-        relKey: p.rel,
+        name: r.name,
+        post: r.post || '—',
+        rel: p.label || r.rel,
+        relKey: r.rel,
         alive: !!p.alive,
         fallen: p.fallen ? p.fallenYear : null
       };

@@ -519,9 +519,24 @@
    * 用户 m05689 ③⑤：市直部门看到的是「部门那套」，不是辖区政府那套。
    * 3.4.2：环境/债务/地块 三格替换为 部门预算 / 年度重大项目·专项 / 条线专项指标；
    * GDP、财政收入、人口、收入、地价、融资成本 沿用辖区口径作背景。 */
+  /* 党的领导机关本身（镇/县/市/省委员会、街道工委、纪委）不是政府组成部门，
+   * 没有「部门预算 / 编制」这套条线口径——治理页部门条、地方看板部门页签都
+   * 应像政府正副职一样不展示（用户 2026-11-18 截图：「部门 · 青坪镇委员会」）。
+   * 党委工作部门（县委办/组织部等）不在此列，它们有独立预算口径，照常展示。 */
+  function isPartyOrganPost() {
+    var P = ST.cfg.posts, post = S.post || {};
+    var dept = String(post.deptName || (post.org && post.org.top) || '');
+    var title = String(post.title || '');
+    var sys = P && P.sysOf ? P.sysOf({ title: title, deptName: dept, sys: post.sys }) : (post.sys || '');
+    var organ = /委员会$|工委$|纪委$|纪律检查/.test(dept);
+    var leader = /^(?:书记|副书记|常委)$/.test(title);
+    return sys === 'party' && (organ || leader);
+  }
+
   function deptLineName() {
     var P = ST.cfg.panel;
     if (!P || !P.lineKeyOfDept) return null;
+    if (isPartyOrganPost()) return null;      // 党委机关本身不挂部门条线面板
     /* 主口径必须是 lineKeyOfDept（3.5.7 总册），不是 lineOfDept（旧的粗别名表）：
      * 「县人民政府」里跨词边界出现了「民政」二字，走粗表会被判成民政条线并
      * 错出一张民政的部门面板（用户 m07406③）。 */
@@ -4123,7 +4138,8 @@
      * 局长/厅长/部长是部门主官，不在其列；复合头衔（副县长兼公安局长）全串
      * 匹配不命中，照常显示。存量档读档渲染一并生效。 */
     var bareT = String((S.post && (S.post.title || S.post.base)) || '');
-    var hideDeptRow = /^(?:县长|市长|省长|总理|镇长|政务委员)$/.test(bareT) ||
+    var hideDeptRow = isPartyOrganPost() ||      /* 党委机关本身无部门预算口径（用户 2026-11-18） */
+      /^(?:县长|市长|省长|总理|镇长|政务委员)$/.test(bareT) ||
       !!(ST.cfg.posts && ST.cfg.posts.GOV_DEPUTY && ST.cfg.posts.GOV_DEPUTY.test(bareT));
 
     /* 用户 2026-11-13：治理页行序固定为 项目 → 部门 → 地方（考核在卡片上方，不在此卡内） */
