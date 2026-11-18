@@ -84,18 +84,23 @@
     var bandKey = (destBand === 'town' || destBand === 'county' || destBand === 'city') ? destBand
       : (destBand === 'province' ? 'province' : 'ministry');
 
-    SAL.init(s, rng);
+    /* 用户 2026-11-18：调动只换「单位层级」，地区经济档与加成结构都必须沿用原值——
+     * 旧实现调 SAL.init 会重抽 region（40 局 19 次档位漂移）并清零绩效/职务加成，
+     * 工资看似等于「原月薪×系数」，实则是虚高 base 伪装出来的，下次涨薪即崩。
+     * 约定：新月薪 = 原月薪 ×（目的地层级 × 原地区档）系数，加成原样保留。 */
+    var region = s.pay.region || 'T2';
+    var bonus = (s.pay.perfBonus || 0) + (s.pay.postBonus || 0);
+    var daysPaid = s.pay.daysPaid;
     s.pay.unitBand = bandKey;             /* 目的地层级才是实付口径 */
-    s.pay.base = C.unitBase[s.pay.unitBand];
+    s.pay.region = region;                /* 地区档沿用，不重抽 */
 
-    var ratio = t.table && t.table[bandKey] ? (t.table[bandKey][s.pay.region] || 1) : 1;
+    var ratio = t.table && t.table[bandKey] ? (t.table[bandKey][region] || 1) : 1;
     if (typeof ratio !== 'number' || !(ratio > 0)) ratio = 1;
     ratio = Math.min(t.max || 1.2, Math.max(t.min || 0.6, ratio));
 
     var target = Math.round(oldMonthly * ratio);
     var regionCoef = (s.pay.unitBand === 'ministry' && C.anchor.ministryNoRegionCoef)
-      ? 1 : (C.salaryCoef[s.pay.region] || 1);
-    var bonus = (s.pay.perfBonus || 0) + (s.pay.postBonus || 0);
+      ? 1 : (C.salaryCoef[region] || 1);
     /* 基数只作为「月薪 = 基数 × 地区系数 × (1+加成)」的反推锚点：
      * 用户 m18906④ 要求实发严格等于「原月薪 × 系数」（钳 60%~120%）。
      * 旧实现 `Math.max(unitBase[目的地], base)` 会在「低层级 → 高层级」
@@ -103,6 +108,7 @@
      * 月薪一下翻到原值的 2 倍、突破 120% 上限——所以反向调动必须去垫底。 */
     var base = Math.round(target / (regionCoef * (1 + bonus)));
     s.pay.base = Math.max(200, base);
+    if (daysPaid != null) s.pay.daysPaid = daysPaid;   /* 已发月数跨调动延续 */
     s.pay.transfer = {
       fromUnit: '换算前原月薪 ' + oldMonthly, ratio: ratio,
       text: '调动后月薪 = 原月薪 ' + oldMonthly + ' × ' + ratio.toFixed(2)

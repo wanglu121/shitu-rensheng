@@ -858,7 +858,11 @@
         : band === 'county' ? (p.county || '')
           : (p.town || '');
     if (!subj) subj = PP.placePath({ post: p, seed: s.seed }) || '';
-    var tier = PP.tierOfPlace(subj || p.deptName || band);
+    /* 经济档以「工资地区档」为单一真源（用户 2026-11-18：工资按 1.3 发达算、
+     * 风味却写欠发达的矛盾）。s.pay.region 同时驱动工资系数与 worldAxis 成因轴，
+     * 风味描述必须跟它走；候选岗尚未定薪（无 s.pay.region 可用）时才回落到地名哈希。 */
+    var tier = (s.pay && s.pay.region) ? s.pay.region
+      : PP.tierOfPlace(subj || p.deptName || band);
     var tierLine = tier === 'T1' ? '经济发达' : (tier === 'T3' ? '欠发达' : '经济中等');
     var M = {
       coastal: '沿海开放早，商贸与港口物流活跃，外资外贸日盛',
