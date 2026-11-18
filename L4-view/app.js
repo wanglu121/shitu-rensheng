@@ -207,7 +207,7 @@
         ['决策身份', r.committee],
         ['组委会', r.board],
         ['行政职务', r.admin],
-        ['兼任', r.congress]
+        ['人大职务', r.congress]
       ];
       var any = false;
       var list = h('div', 'ft-segs');

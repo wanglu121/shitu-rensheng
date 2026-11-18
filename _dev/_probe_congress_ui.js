@@ -99,7 +99,8 @@ async function main() {
 
   var hero = J(await tab.ev("(function(){var e=document.querySelector('.hero .hero-ttl b');return{txt:e?e.textContent:''}})()"));
   console.log('主页职务行:', hero.txt);
-  check('主页职务行含「民大常委会主任（兼任）」', /民大常委会主任.*兼任/.test(hero.txt || ''), hero.txt);
+  check('主页职务行含「民大常委会主任」', /民大常委会主任/.test(hero.txt || ''), hero.txt);
+  check('平级并列不写「兼任」字样', !/兼任/.test(hero.txt || ''), hero.txt);
   check('主页职务行去地名（省/省委）', /省委书记/.test(hero.txt || ''), hero.txt);
 
   /* 点全文浮层 */
@@ -108,7 +109,7 @@ async function main() {
   var ft = J(await tab.ev("(function(){var sh=document.querySelectorAll('.cfg-sheet');var l=sh[sh.length-1];if(!l)return{opened:false};return{opened:true,txt:l.querySelector('.st-pane.on')?l.querySelector('.st-pane.on').textContent:''}})()"));
   check('全文浮层可打开', ft.opened);
   check('浮层含带地名全称「河北省民大常委会主任」', /河北省民大常委会主任/.test(ft.txt || ''));
-  check('浮层「兼任」段存在', /兼任/.test(ft.txt || ''));
+  check('浮层「人大职务」段存在且不写兼任', /人大职务/.test(ft.txt || '') && !/河北省民大常委会主任（兼任）/.test(ft.txt || ''));
   check('全程无 JS 异常', tab.exceptions.length === 0, tab.exceptions.slice(0, 3));
 
   tab.close(); edge.kill();

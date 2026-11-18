@@ -47,7 +47,12 @@ cases.forEach(function (c) {
     if (!hasCongress) { console.log('  !! 未算出兼任'); FAIL++; }
     if (!fullHas) { console.log('  !! fullTitle 漏掉兼任（用户看不到的根因）'); FAIL++; }
     if (!identHas) { console.log('  !! identities 漏掉兼任'); FAIL++; }
-    if (!briefHas) { console.log('  !! heroTitle 漏掉兼任'); FAIL++; }
+    if (!briefHas) { console.log('  !! heroTitle 漏掉人大职务'); FAIL++; }
+  }
+  /* 用户 2026-11-19 口径：平级职务（书记/人大主任、中央主席/国家元首）
+   * 并列表述即可，不写「兼任」「兼」字样——上兼下才显示。 */
+  if (/兼任|兼/.test(full) || /兼任|兼/.test(brief)) {
+    console.log('  !! 平级职务误写「兼」：' + full); FAIL++;
   }
 });
 console.log('\n' + (FAIL ? ('FAIL ' + FAIL) : 'OK: 全链路已实现'));
