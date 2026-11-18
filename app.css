@@ -756,6 +756,28 @@ html, body {
 
 .hero-ttl{display:block;font-size:15px;}
 .hero-ttl b{font-family:var(--font-serif);font-size:17px;}
+
+/* 用户 2026-11-18：职务行可点开「完整头衔」浮层。去地名后换行完整展示，
+ * 「全文 ›」是低干扰的可点提示；职务本体在任何屏宽都不再被省略号截断。 */
+.hero-ttl-open{cursor:pointer;}
+.hero-ttl-open:hover b{color:var(--red);}
+.hero-ttl-open:focus-visible{outline:2px solid var(--red);outline-offset:2px;border-radius:4px;}
+.hero-ttl-more{
+  font-style:normal;font-size:10.5px;color:var(--ink-3);
+  margin-left:5px;vertical-align:baseline;white-space:nowrap;opacity:.85;
+}
+/* 完整头衔浮层：全称 + 三段身份逐行，长头衔在窄屏逐行换行而非单行截断 */
+.ft-box{padding:2px 0 6px;}
+.ft-lead{padding:10px 12px;background:#FBF8EE;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;}
+.ft-lead .ft-v{font-family:var(--font-serif);font-size:15.5px;line-height:1.7;color:var(--ink);margin-top:5px;overflow-wrap:anywhere;}
+.ft-segs{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+.ft-seg{display:flex;gap:10px;align-items:baseline;padding-bottom:8px;border-bottom:1px dashed var(--line);}
+.ft-seg:last-child{border-bottom:0;padding-bottom:0;}
+.ft-k{flex:0 0 auto;font-size:11.5px;color:var(--ink-3);letter-spacing:.04em;}
+.ft-v2{flex:1 1 auto;font-size:13px;line-height:1.6;color:var(--ink);overflow-wrap:anywhere;}
+.ft-post{font-size:12px;color:var(--ink-2);line-height:1.7;overflow-wrap:anywhere;}
+.ft-note{font-size:11.5px;color:var(--ink-3);line-height:1.7;margin-top:12px;}
+
 .hero-post2{font-size:12px;color:var(--ink-3);margin-top:2px;line-height:1.5;}
 
 /* 仕途进度条（主页一行，点开看清单）
@@ -1589,7 +1611,8 @@ span.seg {
  * 超长职务 / 地名 / 文书标题会撑破定版并溢出到不可见、不可滚的区域。
  * 钳制只作用于主屏（#app 内）：主屏作摘要一眼看尽，全文由弹窗承载。
  * 弹层 append 在 body 下、不在 #app 内，故 .st-pane / .cfg-sheet 内仍是全文展示。 */
-#app .hero-post,
+/* 用户 2026-11-18：职务行不再单行省略——长头衔必须完整展示（去地名后换行）。
+ * 岗位行仍单行省略（辖区全称固定、一般够短）；文书标题/机关名维持原钳制。 */
 #app .hero-post2,
 #app .doc-org,
 #app .doc-title {
@@ -1598,6 +1621,13 @@ span.seg {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+#app .hero-post {
+  min-width: 0;
+  position: relative;   /* 文字盖在右上印章之上，杜绝圆形轮廓压字（用户 2026-11-18） */
+  z-index: 1;
+}
+#app .hero-ttl { white-space: normal; overflow-wrap: anywhere; }
+#app .hero-ttl b { overflow-wrap: anywhere; }
 #app .evc-title,
 #app .evc-sum,
 #app .ppl-mid span,

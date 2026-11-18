@@ -132,13 +132,25 @@
         var rk2 = (S.post && S.post.kind) || 'inner';
         full = (rk2 === 'exec' || rk2 === 'chief') ? pp.fullTitle(S) : (pp.shortTitle ? pp.shortTitle(S) : '');
       }
+      /* 用户 2026-11-18：职务名带地名又长，单行省略号把头衔截断。
+       * 显示层用 heroTitle（去地名），允许换行完整展示；点按整行弹浮层看带地名的
+       * 完整头衔——辖区全称已在紧邻的「岗位」行给出，两行互为表里。 */
+      var brief = (pp.heroTitle ? pp.heroTitle(S) : '') || full || ttl;
       /* 不挂「退居二线／闲职」徽标（用户 2026-11-09）：闲职是玩家自己触发的调动结果，
        * 任命文书里的 tag 已经说明过来龙去脉，主页再贴一枚标签既冗余又像判决书。
        * 健康跌破履职线这件事，属性面板本来就会把健康数值标红，不需要重复提示。 */
       post.textContent = '';
-      var ttlSp = h('span', 'hero-ttl');
+      var ttlSp = h('span', 'hero-ttl hero-ttl-open');
+      ttlSp.setAttribute('role', 'button');
+      ttlSp.setAttribute('tabindex', '0');
+      ttlSp.setAttribute('aria-label', '查看完整头衔');
       ttlSp.appendChild(document.createTextNode('职务　'));
-      ttlSp.appendChild(h('b', null, full || ttl));
+      ttlSp.appendChild(h('b', null, brief));
+      ttlSp.appendChild(h('i', 'hero-ttl-more', '全文 ›'));
+      ttlSp.addEventListener('click', function () { openFullTitle(); });
+      ttlSp.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openFullTitle(); }
+      });
       post.appendChild(ttlSp);
       var post2 = h('div', 'hero-post2');
       post2.textContent = '岗位　' + placePath + (chief || !orgPath ? '' : '　' + orgPath);
@@ -174,6 +186,54 @@
     card.appendChild(tip);
 
     return card;
+  }
+
+  /* 完整头衔浮层（用户 2026-11-18）：主页职务行去地名、可换行，
+   * 要看带地名的正式全称点这里。三段身份逐行列出，避免一长串挤在单行被截断。 */
+  function openFullTitle() {
+    var pp = ST.svc.postpath;
+    var sh = sheet('完整头衔', { level: 'L3' });
+    var box = h('div', 'ft-box');
+
+    var lead = h('div', 'ft-lead');
+    lead.appendChild(h('span', 'ft-k', '全称'));
+    var fullName = (pp && pp.fullTitle) ? pp.fullTitle(S) : (S.post && S.post.title) || '';
+    lead.appendChild(h('div', 'ft-v', fullName));
+    box.appendChild(lead);
+
+    if (pp && pp.roles) {
+      var r = pp.roles(S) || {};
+      var segs = [
+        ['决策身份', r.committee],
+        ['组委会', r.board],
+        ['行政职务', r.admin],
+        ['兼任', r.congress]
+      ];
+      var any = false;
+      var list = h('div', 'ft-segs');
+      segs.forEach(function (p) {
+        if (!p[1]) return;
+        any = true;
+        var row = h('div', 'ft-seg');
+        row.appendChild(h('span', 'ft-k', p[0]));
+        row.appendChild(h('span', 'ft-v2', p[1]));
+        list.appendChild(row);
+      });
+      if (any) box.appendChild(list);
+    }
+
+    var post = h('div', 'ft-post');
+    var place = (pp && pp.placePath) ? pp.placePath(S) : '';
+    var org = (pp && pp.orgPath) ? pp.orgPath(S) : '';
+    post.textContent = '岗位　' + place + (org ? '　' + org : '');
+    box.appendChild(post);
+
+    var note = h('div', 'ft-note');
+    note.textContent = '主页职务行省略了重复的地名（辖区已在「岗位」行完整给出）；此处为正式全称。';
+    box.appendChild(note);
+
+    sh.body.appendChild(box);
+    return sh;
   }
 
   /* ---------------- 功能入口（两套范式共用的同一份清单） ----------------

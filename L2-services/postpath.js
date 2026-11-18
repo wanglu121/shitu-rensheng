@@ -882,6 +882,27 @@
     return segs.map(function (g) { return g.join('、'); }).join('，');
   };
 
+  /* 主页职务行显示用（用户 2026-11-18 截图：长头衔被省略号截断）。
+   * 与 fullTitle 同三段口径，但去掉每段里的地名专名（青坪镇→镇、河县→县、安平市→市…），
+   * 因为紧邻的「岗位」行已给出辖区全称，职务行里重复一遍纯属占位。
+   * 只动显示层：任命文书 / 候选行 / 存档仍用带地名的 fullTitle，本函数不落盘。
+   * 层级词（省/市/县/区/镇/乡/街道）保留——它是职务实体的一部分（镇长/县长之别）。 */
+  PP.heroTitle = function (s) {
+    var p = (s && s.post) || {};
+    var kind = p.kind || 'inner';
+    var base = (kind === 'exec' || kind === 'chief')
+      ? PP.fullTitle(s)
+      : (PP.shortTitle ? PP.shortTitle(s) : (p.title || ''));
+    if (!base) return '';
+    var out = String(base);
+    [p.prov, p.city, p.county, p.town].forEach(function (place) {
+      if (!place) return;
+      var m = String(place).match(/^(.*?)(省|市|县|区|镇|乡|街道)$/);
+      if (m && m[1]) out = out.split(String(place)).join(m[2]);
+    });
+    return out;
+  };
+
   PP.shortTitle = function (s) {
     var t = (s.post && s.post.title) || PP.titleOf(s);
     /* 股长（m15059）：主任科员兼任本部门内设股长，职级显示不变、头衔带出 */
