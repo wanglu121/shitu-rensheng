@@ -839,6 +839,15 @@
         if ((c.lv || 0) !== (p.lv || 0) || (c.kind || '') !== (p.kind || '')) return false;
         var topC = (c.org && c.org.top) || '', topP = p.deptName || (p.org && p.org.top) || '';
         if (topC === topP) return true;
+        /* 乡镇主官互斥（用户 2026-11-18 截图：镇委书记的重用池又出了「条块互换·
+         * 镇长@本镇人民政府」）。镇委书记与镇长是同一乡镇班子的两顶正职帽子，
+         * 头衔甚至串成「委员会副书记、政府组委会书记、镇长」——同辖区同职级
+         * 同为 chief、机关又是本镇政府/镇委员会时视为同岗，不能当重用去向。
+         * 县级及以上不套此规：县委办主任↔县局局长是合法条块互换。 */
+        if ((c.band === 'town' || p.band === 'town') && (c.kind || '') === 'chief') {
+          var chiefOrg = /人民政府$|委员会$|党委$|工委$/;
+          if (chiefOrg.test(topC) && chiefOrg.test(topP)) return true;
+        }
         return OF.deptLineMatch(OF.deptRoot(topC, c), OF.deptRoot(topP, p));
       };
       var qR = OF.quota(capR, rng, OF.poolWFor(s)), seqR = [];
@@ -998,6 +1007,7 @@
           core: pickCore(rng), rePlaces: true, vary: 'rt' + i,
           deptPool: dpT.length ? dpT : undefined
         });
+        if (!cT || sameAsCur(cT)) continue;   /* 补足也不得推当前岗（与主循环同口径） */
         cT.type = 'reuse';
         cT.tag = '转任更重要平台';
         list.push(cT);
