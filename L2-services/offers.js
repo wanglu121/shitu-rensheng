@@ -460,8 +460,8 @@
     return [c.band, c.body || '', c.org.top, c.title, place].join('|');
   }
 
-  function dedupe(list) {
-    var seen = {}, jw = {}, out = [];
+  function dedupe(list, s) {
+    var seen = {}, jw = {}, out = [], dutySeen = {};
     list.forEach(function (c) {
       /* 去重键要含辖区，否则「同名的副县长」会被当成重复而漏岗。
        * 辖区按岗位居级截断：city 岗比到市（county/town 是住居地噪声——
@@ -476,6 +476,20 @@
         var gk = 'jw|' + (c.band || '') + '|' + (c.kind === 'chief' ? 'chief' : 'deputy');
         if (jw[gk]) return;
         jw[gk] = 1;
+      }
+      /* 同机关+同职务的副职分管去重（2026-11-20 实测：同批出现两个
+       * 「望江县人民政府副县长（分管文化旅游、农业农村）」——分管领域
+       * 由 dutyText 按 seed+band+lv 派生，同机关同职务必然撞车。
+       * 这里用 PP.dutyText 现算分管串，同键只留一席；不同机关/不同职务
+       * 不受影响（两个县的副县长分管相同是合法的）。 */
+      if (c.kind === 'deputy' && ST.svc.postpath && ST.svc.postpath.dutyText) {
+        try {
+          var duty = ST.svc.postpath.dutyText({ post: c, seed: s && s.seed || 0 }, c);
+          var orgKey = String((c.org && c.org.top) || c.deptName || '');
+          var dk = orgKey + '|' + c.title + '|' + duty;
+          if (duty && dutySeen[dk]) return;
+          if (duty) dutySeen[dk] = 1;
+        } catch (e) { /* 去重失败不阻断出池 */ }
       }
       seen[k] = 1;
       out.push(c);
@@ -530,16 +544,20 @@
        * （org/dept 沿用当前岗位），再补跨部门候选。 */
       var own = null;
       var curBand = (s.post && s.post.band) || 'county';
-      /* 用户 m20348：内部晋升 = 大体系不变——在中央发改委晋升后还在中央发改委，
+      /* 用 TITLE 原表判断该层级是否真设有这个职级（titleAt 会回退上一档，不能用来判）。
+       * 用户 m20348：内部晋升 = 大体系不变——在中央发改委晋升后还在中央发改委，
        * 从中央发改委到某某市发改委，那不叫内部晋升。所以内部候选必须同时满足
        * 同层级、同辖区、同机关（dept 不变）；且晋升候选里至少要有一个。
-       * 用 TITLE 原表判断该层级是否真设有这个职级（titleAt 会回退上一档，不能用来判）。 */
+       * 2026-11-20：政府副职内部晋升（科长→副县长）挂本级人民政府，不是
+       * 原部门——atGovOwn 需含 deputy，否则下一行把 org.top 覆回住建局，
+       * 出现「副县长挂住建局」。但玩家在业务局（民政局副局长）升副县长
+       * 并非内部晋升（跨机关），仍走同机关逻辑（m20348 D3 守护）。 */
       var rawTitle = (C.TITLE && C.TITLE[curBand]) ? C.TITLE[curBand][to] : null;
       if (rawTitle) {
         try {
           var ownKind = PP.kindAt(curBand, to, rawTitle);
           var atGovOwn = (ownKind === 'chief' && C.GOV_CHIEF.test(rawTitle)) ||
-                         (ownKind === 'exec' && C.GOV_DEPUTY.test(rawTitle));
+                         ((ownKind === 'exec' || ownKind === 'deputy') && C.GOV_DEPUTY.test(rawTitle));
           own = PP.candidate(s, rng, {
             band: curBand, lv: to, kind: ownKind,
             core: Math.min(1, (s.post.core || 0.70) + 0.05),
@@ -565,7 +583,7 @@
        * 身份随任命授予（postpath REQUIRES gate=false），不设前置。 */
       if (own && own.band !== 'national' && ownKind === 'chief' &&
           C.GOV_CHIEF.test(rawTitle)) own = null;
-      if (own) { own.tag = '本机关内部晋升'; list = dedupe([own].concat(list)); }
+      if (own) { own.tag = '本机关内部晋升'; list = dedupe([own].concat(list), s); }
       /* 用户 m22027：部门内设处室（部内设司/厅内设处/局内设科）的干部，
        * 「想去地方任职机会还是比较少」——现实里央地交流是小规模、
        * 有计划的（中组部 2010 年组织 66 名、2016 年新一轮 54 名中央司局级
@@ -766,7 +784,7 @@
         else if (cl !== 'gov') got.tag = '跨条块·系统口';
         list.push(got);
       });
-      list = dedupe(list).slice(0, capN);
+      list = dedupe(list, s).slice(0, capN);
       /* 补足：系统口席位（如低职级本层级没有 court/proc 岗位）回退政府后，
        * 生成的政府候选可能与既有政府岗撞重被 dedupe 去掉，导致不足 capN
        * （syspooltest 实测 lv3/5/6/7 出现 7≠8）。这里再生成不重复候选填满，
@@ -788,7 +806,7 @@
         if (usedK[tk]) continue;
         if (list.some(function (c) { return dupKey(c) === tk; })) continue;
         usedK[tk] = 1; tc.type = 'promote'; list.push(tc);
-        list = dedupe(list);
+        list = dedupe(list, s);
       }
       if (isColdRevive) list.coldRevive = true;
     } else if (type === 'reuse') {
@@ -1001,13 +1019,13 @@
         if (!cR || sameAsCur(cR)) continue;   /* 假调动不占席，弃席由补足循环填真岗 */
         cR.type = 'reuse';
         list.push(cR);
-        list = dedupe(list);
+        list = dedupe(list, s);
       }
       if (!sysR && list.length) {
         var scR = OF.sysOffer(s, rng, { lv: lv });
         if (scR && !sameAsCur(scR)) { scR.type = 'reuse'; scR.tag = '转任系统口'; list[list.length - 1] = scR; }
       }
-      list = dedupe(list).slice(0, capR);
+      list = dedupe(list, s).slice(0, capR);
       /* 6.5 T21：平级重用固定岗数。两个「转任要害部门」若抽到同一机关会被去重掉，
        * 会少一岗，这里补足。 */
       for (i = 0; list.length < capR && i < 20; i++) {
@@ -1025,7 +1043,7 @@
         cT.type = 'reuse';
         cT.tag = '转任更重要平台';
         list.push(cT);
-        list = dedupe(list);
+        list = dedupe(list, s);
       }
     } else if (type === 'idle') {
       var b2 = (s.post && s.post.band) || 'county';
@@ -1101,7 +1119,7 @@
         }
         if (!cT3) continue;
         list.push(cT3);
-        list = dedupe(list);
+        list = dedupe(list, s);
       }
       /* 撞车（同层级同机关同职务）被去重掉时用政府口补足 4 岗 */
       for (i = 0; list.length < capT && i < 40; i++) {
@@ -1114,7 +1132,7 @@
         cTf.type = 'rotate';
         cTf.tag = '交流轮岗';
         list.push(cTf);
-        list = dedupe(list);
+        list = dedupe(list, s);
       }
       if (!sysT && list.length) {
         var scT = OF.sysOffer(s, rng, { lv: lv });

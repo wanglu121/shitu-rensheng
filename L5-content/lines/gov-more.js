@@ -344,11 +344,11 @@
       id: 'gov.D6.d', affair: 'clerical', phase: 6, roles: ['D'], size: 0.5, cluster: 'statistics',
       source: 'own', urgency: 0, priority: 2, decay: 0, scope: 'internal',
       flags: {},
-      title: '{dept}的自评表十项全填优秀',
-      body: '各科室交上来的年终自评，{dept}十项全填「优秀」，附的材料只有两页。考核组下周来，照这么报上去，别的科室肯定有意见。',
-      slots: { dept: { kind: 'dept' } },
+      title: '{unit}的自评表十项全填优秀',
+      body: '各科室交上来的年终自评，{unit}十项全填「优秀」，附的材料只有两页。考核组下周来，照这么报上去，别的科室肯定有意见。',
+      slots: { unit: { kind: 'word', words: ['本机关', '本科室', '本股', '内设科室'] } },
       opts: [
-        { tier: 'great', mods: {}, text: '照材料逐项核，够不上的当面降档、让{dept}签字确认后再报考核组' },
+        { tier: 'great', mods: {}, text: '照材料逐项核，够不上的当面降档、让{unit}签字确认后再报考核组' },
         { tier: 'good', mods: {}, text: '按材料逐项核，够不上的降档，把理由当面说清' },
         { tier: 'pass', mods: {}, text: '大体照报，把两三项明显不够的调到「良好」' },
         { tier: 'poor', mods: {}, text: '全照报，反正是他们自己评的' }

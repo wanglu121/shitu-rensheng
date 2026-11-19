@@ -1243,6 +1243,16 @@
       var gcRng = ST.svc.rng.at((s.seed || 1) ^ 0x9e37, 'gov-cmt|' + band + '|' + (o.vary || '') + '|' + s._cmtSeq);
       govCmt = gcRng.next() < 0.20;
     }
+    /* 政府主官/副职的机关终检（2026-11-20 实测：本机关内部晋升席的副县长
+     * org.top 停在「县住房和城乡建设局」，而 lineOrg 已是「县人民政府」——
+     * 两个字段不一致，候选行把副县长挂到住建局；更早的 atGov 修正被后续
+     * 钉死部门路径覆盖。这里以 lineOrg 为权威统一收口，任何政府正副职
+     * 的 org.top 都必须是本级人民政府，不挂业务局。 */
+    if ((kind === 'chief' || kind === 'exec' || kind === 'deputy') &&
+        ((C.GOV_CHIEF && C.GOV_CHIEF.test(title)) || (C.GOV_DEPUTY && C.GOV_DEPUTY.test(title)))) {
+      var govTop = (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
+      if (org.top !== govTop) { org.top = govTop; org.mid = ''; }
+    }
     var ret = {
       band: band, lv: lv, kind: kind, title: title,
       /* base 是「法定职务名」。政府口 exec 用职级表法定名（副县长）以便 fixExec 加
@@ -1276,6 +1286,14 @@
      * 会被当旧档再掷一次 20% 回落，入常率复合成 ~36%（m20669test B1 越界），
      * 且乡镇副镇长（不掷骰）也会被回落掷骰错标常委。真正旧档仍无此字段、照旧回落。 */
     ret.standing = !!govCmt;
+    /* 返回前再收口一次（2026-11-20）：本机关内部晋升席的 dept 钉死路径可能在
+     * ret 构造后又被 offers 侧重建 org，故直接以 ret 自身字段为准校验。 */
+    if (ret && (kind === 'chief' || kind === 'exec' || kind === 'deputy') &&
+        ((C.GOV_CHIEF && C.GOV_CHIEF.test(ret.title)) || (C.GOV_DEPUTY && C.GOV_DEPUTY.test(ret.title)))) {
+      var govTop2 = (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
+      if (ret.org && ret.org.top !== govTop2) { ret.org.top = govTop2; ret.org.mid = ''; }
+      ret.lineOrg = govTop2;
+    }
     return ret;
   };
 

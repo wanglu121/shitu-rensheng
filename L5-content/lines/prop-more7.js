@@ -129,7 +129,7 @@
       flags: { frontline: true },
       title: '报道说「全套免费」，{person}交了{amount}培训费',
       body: '本地公号推文写「政府公益培训全套免费」，{person}报名后被收了{amount}「材料费」——培训是政府补贴项目，机构借名收费。{person}拿着推文截图讨说法，阅读量还在涨。',
-      slots: { person: { kind: 'person' }, amount: { kind: 'money' } },
+      slots: { person: { kind: 'person' }, amount: { kind: 'money', base: 'petty' } },
       opts: [
         { tier: 'great', mods: {}, text: '推文立即更正声明，涉事机构线索移交市监查处，{person}的费用协调退还，公益项目名录挂网防冒名' },
         { tier: 'good', mods: {}, text: '推文更正并澄清，机构问题转主管部门' },

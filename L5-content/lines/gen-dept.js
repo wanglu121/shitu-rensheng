@@ -2913,7 +2913,7 @@
         "corrupt": false,
         "frontline": false
       },
-      "title": "{subject}的干军事，两位候选摆不平",
+      "title": "{subject}的人选，两位候选摆不平",
       "body": "{subject}的负责人空缺，组织部门报来两个人选：一个资历老、稳；一个能力强、有争议。会前的意见已经分成两拨。",
       "slots": {
         "subject": {
@@ -2939,7 +2939,7 @@
         {
           "tier": "poor",
           "mods": {},
-          "text": "按谁活动得积极定谁"
+          "text": "看谁活动得勤就定谁"
         }
       ]
     },
@@ -3881,7 +3881,7 @@
         "corrupt": false,
         "frontline": false
       },
-      "title": "{subject}的干军事，两位候选摆不平",
+      "title": "{subject}的人选，两位候选摆不平",
       "body": "{subject}的负责人空缺，组织部门报来两个人选：一个资历老、稳；一个能力强、有争议。会前的意见已经分成两拨。",
       "slots": {
         "subject": {
@@ -3907,7 +3907,7 @@
         {
           "tier": "poor",
           "mods": {},
-          "text": "按谁活动得积极定谁"
+          "text": "看谁活动得勤就定谁"
         }
       ]
     },

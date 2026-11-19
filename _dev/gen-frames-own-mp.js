@@ -80,14 +80,14 @@ module.exports = [
     ] },
 
   { cell: 'P2', affair: 'deliberative', size: 2.0, scope: 'internal', u: 0, p: 2, d: 0,
-    title: '{subject}的干军事，两位候选摆不平',
+    title: '{subject}的人选，两位候选摆不平',
     body: '{subject}的负责人空缺，组织部门报来两个人选：一个资历老、稳；一个能力强、有争议。会前的意见已经分成两拨。',
     slots: { subject: { kind: 'word' } },
     opts: [
       { tier: 'great', mods: {}, text: '把两人的实绩和反映逐条核实，按程序先议干部再定，争议点摆到桌面' },
       { tier: 'good', mods: {}, text: '按程序上会表决，会前逐一听取班子成员意见' },
       { tier: 'pass', mods: {}, text: '先明确一位主持工作，观察半年' },
-      { tier: 'poor', mods: {}, text: '按谁活动得积极定谁' }
+      { tier: 'poor', mods: {}, text: '看谁活动得勤就定谁' }
     ] },
 
   { cell: 'P3', affair: 'deliberative', size: 1.5, scope: 'internal', u: 0, p: 2, d: 0,

@@ -102,12 +102,17 @@ var base = { post: { band: 'city', prov: '岳湾省', city: '随云市', county:
     for (var k = 0; k < list.length; k++) if (list[k] && list[k].internal) { own = list[k]; break; }
     if (!own) { noInternal++; continue; }
     if (own.band !== 'county') bandMismatch++;
-    if ((own.deptName || '') !== '随云县民政局') deptMismatch++;
+    /* 2026-11-20 口径修正：目标是政府正副职（副县长）时，机关挂本级人民政府，
+     * 不挂原业务局——用户实测「副县长@住建局」为硬伤。旧口径「同机关=民政局」
+     * 已作废；同机关规则只对部门内部职务（局长→副局长等）成立。 */
+    var wantDept = /^(?:常务)?(?:副县长|县长)$/.test(own.title || '')
+      ? (own.county + '人民政府') : '随云县民政局';
+    if ((own.deptName || '') !== wantDept) deptMismatch++;
   }
   console.log('  晋升样本 ' + total + ' 局：无内部晋升 ' + noInternal + '，层级不符 ' + bandMismatch + '，机关不符 ' + deptMismatch);
   check('D1 每局都有内部晋升候选', noInternal === 0, 'noInternal=' + noInternal);
   check('D2 内部晋升同层级', bandMismatch === 0, 'bandMismatch=' + bandMismatch);
-  check('D3 内部晋升同机关', deptMismatch === 0, 'deptMismatch=' + deptMismatch);
+  check('D3 内部晋升同机关（政府正副职挂本级政府）', deptMismatch === 0, 'deptMismatch=' + deptMismatch);
   check('D4 构建无异常', bad === 0, 'bad=' + bad);
 })();
 

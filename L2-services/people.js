@@ -349,7 +349,11 @@
     var p = s.post || {};
     var band = p.band || 'county';
     var title0 = String(p.title || '');
-    var isChief = !!(C.GOV_CHIEF && C.GOV_CHIEF.test(title0));
+    var isChief = !!(C.GOV_CHIEF && C.GOV_CHIEF.test(title0)) ||
+      /* 党委主官（县委书记/市委书记…）：虽非政府职务，但在本级班子中居首，
+       * 同僚应取政府条线的副职（县长/副县长），不能把「县委」当机关名
+       * 直接拼出「县委县长」——2026-11-20 用户截图。 */
+      /书记$/.test(title0);
     var isGovBoard = isChief || !!(C.GOV_DEPUTY && C.GOV_DEPUTY.test(title0));
     var clusters = (p.clusters && p.clusters.length) ? p.clusters : ['office_affairs'];
     var deptKeys = pickDeptKeys(clusters);
