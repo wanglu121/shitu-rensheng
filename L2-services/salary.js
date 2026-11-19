@@ -45,8 +45,20 @@
   SAL.updateBaseOnPromo = function (s, newLv) {
     if (!s.pay) return;
     /* 涨幅累加而非乘法：假设每升一级基数增加原基数的 15%（此处需根据文档具体数字调整，暂定 15%） */
-    var promoRaise = 0.15; 
+    var promoRaise = 0.15;
     s.pay.base = Math.round(s.pay.base * (1 + promoRaise));
+    /* 基数封顶（用户 2026-11-25 薪资调控）：晋升跳档也不例外 */
+    var cap = SAL.baseCap(s);
+    if (cap > 0 && s.pay.base > cap) s.pay.base = cap;
+  };
+
+  /* 基数封顶：base ≤ 入职单位层级基数 × baseCapRatio（用户 2026-11-25）。
+   * 年度调薪与晋升累加都是乘法复利，无封顶时三十年优秀路线月薪会破 5 万；
+   * 两个增长点之后统一钳在这里，调动系数口径（SAL.relocate）不受影响。 */
+  SAL.baseCap = function (s) {
+    var C = cfg();
+    if (!s.pay || !C.unitBase[s.pay.unitBand]) return 0;
+    return Math.round(C.unitBase[s.pay.unitBand] * (C.baseCapRatio || 2.5));
   };
 
   SAL.init = function (s, rng) {
@@ -211,7 +223,7 @@
 
   /* 每年 1 月：结算上一年年终补贴 + 更新加成（4.3「次年 1 月执行」）*/
   SAL.newYear = function (s) {
-    var C = cfg(), out = { subsidy: 0, bonusBefore: 0, bonusAfter: 0, frozen: false };
+    var C = cfg(), out = { subsidy: 0, bonusBefore: 0, bonusAfter: 0, frozen: false, capped: false };
 
     /* 上一年年终补贴 */
     out.subsidy = SAL.yearEndSubsidy(s);
@@ -228,13 +240,20 @@
     out.frozen = bad || payFrozen;
 
     if (!bad && !payFrozen) {
-      s.pay.perfBonus = C.perfBonus[band] != null ? C.perfBonus[band] : 0;
+      /* 绩效加成查表：s.perf.band 用 fail/pass/good/excellent 词表（score.bands），
+       * perfBonus 表按事件档位词表 bad/pass/good/great 标键——此处做一次映射，
+       * 否则优秀档（excellent）查不到键、绩效加成恒为 0。 */
+      var pbKey = band === 'excellent' ? 'great' : (band === 'fail' ? 'bad' : band);
+      s.pay.perfBonus = C.perfBonus[pbKey] != null ? C.perfBonus[pbKey] : 0;
       s.pay.postBonus = s.pay.pendingPost || 0;
       s.pay.pendingPost = 0;
-      
-      /* 4.3 绩效与涨幅联动：基数随年度递增 (3%, 6%, 10%) */
+
+      /* 4.3 绩效与涨幅联动：基数随年度递增 (3%, 6%, 10%)，
+       * 之后钳在「入职单位层级基数 × baseCapRatio」（用户 2026-11-25 薪资调控） */
       var raise = (band === 'excellent') ? 0.10 : (band === 'good' ? 0.06 : 0.03);
       s.pay.base = Math.round(s.pay.base * (1 + raise));
+      var cap = SAL.baseCap(s);
+      if (cap > 0 && s.pay.base > cap) { s.pay.base = cap; out.capped = true; }
     }
     out.bonusAfter = s.pay.perfBonus + s.pay.postBonus;
     return out;

@@ -324,8 +324,11 @@
       source: 'bureau', urgency: 1, priority: 2, decay: 1,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '巡察说我们「执法随意」，整改要见人',
-      body: '巡察反馈{dept}存在{subject}问题，举了两个例子：一起该拘没拘，一起不该罚罚了。整改报告要写「对相关责任人作出处理」，可两个案子的经办人，一个已调走、一个快退休。',
-      slots: { dept: { kind: 'dept' }, subject: { kind: 'word' } },
+      /* 2026-11-20：{dept}/{subject} 原走通用词表，公安局长会读到
+       * 「巡察反馈县财政局存在人民调解问题」——部门与事项双双串线。
+       * 此件是本系统巡察反馈的自指事件，两个槽写死为本系统执法口径。 */
+      body: '巡察反馈县局存在执法不规范问题，举了两个例子：一起该拘没拘，一起不该罚罚了。整改报告要写「对相关责任人作出处理」，可两个案子的经办人，一个已调走、一个快退休。',
+      slots: {},
       opts: [
         { tier: 'great', mods: {}, text: '案子逐起复查纠正，责任人按当时情形分类处理，制度上补一道审核' },
         { tier: 'good', mods: {}, text: '复查纠正，责任人诫勉谈话，审核环节补上' },

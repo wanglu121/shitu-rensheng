@@ -25,6 +25,7 @@
     {
       id: 'xsys.C1.a', affair: 'supervisory', phase: 1, roles: ['C', 'D'], size: 1, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 1, decay: 0,
+      seatGate: ['head'],   /* 政府口整体事务：督办单打包转政府办公室，只投政府班子/政府办 */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会办公室转来{cnt}件督办单，件件要政府口答复',
       body: '委员会督查室把{cnt}件督办单打包转到政府办公室，要求逐件书面答复、附佐证材料。有几件的口径当年就没对齐，现在翻出来重说，谁来牵头都没写明。',
@@ -53,6 +54,7 @@
     {
       id: 'xsys.C1.c', affair: 'clerical', phase: 4, roles: ['C'], size: 1, cluster: 'livelihood',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
+      seatGate: ['head'],   /* 政府口专项汇报，政府班子视角 */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会全会要听政府口专项汇报，材料还没对齐',
       body: '委员会全会{days}后听取专项工作汇报，汇报稿要政府与委员会两家口径一致。初稿里几处数字两家各有一套，谁的说法为准没人拍板。',
@@ -83,6 +85,7 @@
     {
       id: 'xsys.P1.b', affair: 'deliberative', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'cross', urgency: 0, priority: 2, decay: 0,
+      seatGate: ['head'],   /* 政府专项报告被审议，政府班子视角 */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '民大常委会要审议政府专项报告，初稿被退回两次',
       body: '专项报告初稿送民大常委会工作机构征求意见，两次被退：一次说成绩写太满，一次说问题部分只有半页。{days}后就要上会，报告再不过审就得换议题。',
@@ -145,6 +148,7 @@
     {
       id: 'xsys.J2.a', affair: 'clerical', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
+      seatGate: ['head'],   /* 政府决定被诉、政府口应诉，政府班子视角 */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '政府项目被诉，应诉材料散在各科室',
       body: '一纸诉状把政府的{subject}决定告了，应诉举证责任在政府口。证据散在几个科室，有的原始记录找不到，答辩期只剩{days}。',
@@ -173,6 +177,7 @@
     {
       id: 'xsys.J2.c', affair: 'executive', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 1,
+      seatGate: ['head'],   /* 职工安置政府兜底方案，政府班子视角 */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '破产处置府院联动会，政府的口子和法院的程序对不上',
       body: '辖区一家企业进入破产程序，府院联动会{days}后开：职工安置要政府兜底方案，资产处置要法院主导，税务、社保的欠账口径三家各说一套。',
@@ -235,6 +240,7 @@
     {
       id: 'xsys.X1.a', affair: 'executive', phase: 3, roles: ['M'], size: 1, cluster: 'livelihood',
       source: 'cross', urgency: 1, priority: 2, decay: 2,
+      seatGate: ['head'],   /* 三线材料统一口径，牵头统筹视角 */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一件欠薪案牵出三方，政府、法院、委员会都要材料',
       body: '一起欠薪纠纷同时走了三条线：人社在调解、法院在立案、委员会信访室在督办。三个口子各要一套材料，口径不一致马上就会互相打架，{days}内都要交。',
@@ -249,6 +255,7 @@
     {
       id: 'xsys.X1.b', affair: 'executive', phase: 5, roles: ['D', 'M'], size: 1.5, cluster: 'urban',
       source: 'cross', urgency: 1, priority: 2, decay: 0,
+      seatGate: ['head'],   /* 「政府这边要回应工期与就业」，政府班子视角 */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '重点项目的听证会，人大、政府、监察院都派了人',
       body: '{place}重点项目听证会{days}后开，民大代表要问征地补偿标准，监察院关注程序合规，政府这边要回应工期与就业。三家的关注点写在一张议程上。',
@@ -263,6 +270,7 @@
     {
       id: 'xsys.X1.c', affair: 'executive', phase: 6, roles: ['M'], size: 1, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 2, decay: 0,
+      seatGate: ['head'],   /* 四系统考核牵头汇总，政府班子/综合协调视角 */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '四系统联席的年度考核指标要会签，谁牵头定不下来',
       body: '年度跨系统考核指标表{days}后会签，委员会、政府、民大、监察院各有各的口径，牵头栏空着，谁牵头谁就要担汇总责任。',

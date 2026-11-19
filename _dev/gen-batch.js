@@ -62,6 +62,16 @@ function nextLetter(used, key) {
 }
 
 /* ---- 组装一张模板 ---- */
+/* 线级专属词表（2026-11-20 用户语料纠偏）：教育等条线注册的 clusters 里没有
+ * 本线专属簇（edu 线挂 livelihood），subject 从簇池抽词会串到「医保基金使用
+ * 摸底表」——生成端按线写死 subject 专属词表，从根上断掉跨线抽词。 */
+const LINE_SUBJECT_WORDS = {
+  edu: ['义务教育经费保障', '校舍安全改造', '学生营养改善计划', '教师编制核定',
+        '校外培训机构监管', '学生资助资金发放', '校园食品安全检查', '义务教育优质均衡',
+        '学前教育普及普惠', '职业教育产教融合', '学校体育场馆开放', '中小学生研学实践',
+        '控辍保学台账', '校园安全防线', '教育信息化装备', '民办学校规范管理',
+        '教师减负清单', '学生心理健康教育', '乡村小规模学校', '招生计划编制']
+};
 function buildTpl(line, cell, frame, cluster, source, letter) {
   const role = cell[0], phase = parseInt(cell.slice(1), 10);
   const opts = frame.opts.map(o => ({ tier: o.tier, mods: Object.assign({}, o.mods), text: o.text }));
@@ -77,6 +87,11 @@ function buildTpl(line, cell, frame, cluster, source, letter) {
   const sw = frame.subjectWords && (Array.isArray(frame.subjectWords)
     ? frame.subjectWords : frame.subjectWords[cluster]);
   if (sw && slots.subject) slots.subject = { kind: 'word', words: sw.slice() };
+  /* 线级词表兜底：框架未给词表而线有专属词表时，按线注入 */
+  const lw = LINE_SUBJECT_WORDS[line];
+  if (lw && slots.subject && slots.subject.kind === 'word' && !(slots.subject.words && slots.subject.words.length)) {
+    slots.subject.words = lw.slice();
+  }
   return {
     id: line + '.' + cell + '.' + letter,
     line, affair: frame.affair, phase, roles: [role],

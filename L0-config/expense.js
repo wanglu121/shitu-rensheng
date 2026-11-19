@@ -48,6 +48,15 @@
     /* ---- 人情往来：随职级递增（请客、随礼、下级的红白事），元/月 ---- */
     social: [100, 150, 200, 250, 300, 400, 500, 650, 800, 1000, 1200, 1500],
 
+    /* ---- 物价上涨（用户 2026-11-25：「不能 20 年前支出是这个数，20 年后还是这个数」）----
+     * 第 n 年物价因子 = min(cap, 1 + rate×(n−1))；n 是局内年序号（1=入职首年，因子为 1）。
+     * 月度常规支出与年度一次性（年货/住院/升学）统一乘该因子。 */
+    inflation: { rate: 0.02, cap: 2.0 },
+
+    /* ---- 职级体面：职级越高吃用越体面（应酬、穿着、烟茶），日常吃用再乘 (1 + lv×rankLiving)，
+     * lv0 科员不变，副厅 lv6 ×1.18、正省 lv9 ×1.27 ---- */
+    rankLiving: 0.03,
+
     /* ---- 孩子教育（元/月，T2 基准，再乘地域系数）---- */
     kidStage: [
       { key: 'baby',       name: '婴幼儿',   ageMax: 2,  cost: 500,  note: '奶粉尿布' },
@@ -95,6 +104,9 @@
         last = v;
       });
       if (!E.kidStage || !E.kidStage.length) e.push('kidStage 为空');
+      if (!(E.inflation && E.inflation.rate > 0 && E.inflation.rate < 0.1)) e.push('inflation.rate 应在 (0,0.1)');
+      if (!(E.inflation && E.inflation.cap >= 1)) e.push('inflation.cap 应不小于 1');
+      if (!(E.rankLiving >= 0 && E.rankLiving < 0.2)) e.push('rankLiving 应在 [0,0.2)');
       last = 0;
       (E.kidStage || []).forEach(function (k) {
         if (!(k.ageMax > last)) e.push('kidStage.ageMax 应递增');

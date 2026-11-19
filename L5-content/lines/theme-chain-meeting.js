@@ -181,7 +181,7 @@
       'M@gov.head': {
         phase: 3, size: 2.0, source: 'bureau',
         urgency: 1, priority: 2, decay: 2, affair: 'deliberative',
-        title: '{meeting}议{subject}，纪要今天要签',
+        title: '{meeting}研究{subject}，纪要今天要签',
         body: '{meeting}上讨论{subject}：用途、投入、安置与配套都摆上了桌，分歧集中在要不要为赶进度把条件放宽一点。有人提醒{place}那几处还没谈妥。纪要是本级政府签，签下去这一轮就定死了。',
         slots: {
           meeting: { kind: 'meeting', meeting: 'standing' },

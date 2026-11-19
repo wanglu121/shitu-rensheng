@@ -65,6 +65,7 @@
       id: 'xsys.J2.f', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 0, priority: 1, decay: 1,
       flags: {},
+      seatGate: ['head'],   /* 主要领导日程统筹，政府班子/政府办视角 */
       title: '政府常务会与民大常委会撞期，主要领导「分身乏术」',
       body: '{place}政府常务会与民大常委会审议同一议题撞在同一天上午——议题相关：政府要听汇报、民大要审议政府专项报告。两边办公室各发了通知，主要领导分身乏术，方案要你出。',
       slots: { place: { kind: 'place' } },
@@ -231,6 +232,7 @@
       id: 'xsys.D2.a', affair: 'deliberative', phase: 2, roles: ['D'], size: 1.0, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 0, priority: 2, decay: 1,
       flags: {},
+      seatGate: ['head'],   /* 政府办汇报稿把关，政府班子/政府办视角 */
       title: '委员会定调的重大决策要「过民大」，政府办的汇报稿「避重就轻」',
       body: '委员会常委会定调的{subject}重大决策，按程序要经民大审议形成决议。政府办拟的汇报稿只讲成效不讲资金缺口与风险点——民大代表审议时问深了，政府答不上来更被动。汇报稿要你把关。',
       slots: { subject: { kind: 'word', cluster: 'office_affairs' }, days: { kind: 'days' } },

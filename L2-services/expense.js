@@ -46,6 +46,17 @@
     return 'T2';
   };
 
+  /* 物价因子（用户 2026-11-25：生活成本要随年份上涨）。
+   * s.date.y 是局内年序号（1 = 入职第 1 年），第 n 年因子 = min(cap, 1 + rate×(n−1))；
+   * 首年为 1，之后每年 +rate，20 年 ×1.4、30 年 ×1.6，封顶 cap。纯函数不落盘。 */
+  X.inflationOf = function (s) {
+    var I = cfg().inflation || {};
+    var rate = I.rate || 0, cap = I.cap || 2.0;
+    if (!(rate > 0)) return 1;
+    var yrs = Math.max(0, ((s.date && s.date.y) || 1) - 1);
+    return Math.min(cap, 1 + rate * yrs);
+  };
+
   /* 孩子的出生月份表：老存档只有 childAt（最后一个），据此兜底重建 */
   function kidBirths(s) {
     var f = s.family || {};
@@ -82,6 +93,7 @@
     var kids = Math.max(0, f.kids || 0);
     var a = ST.svc.asset;
     var d = a && a.detail ? a.detail(s) : null;
+    var infl = X.inflationOf(s);          /* 物价因子：随局内年份上涨 */
 
     /* 22 岁以上算自立，不再计入吃用与教育 */
     var births = kids ? kidBirths(s) : [];
@@ -90,26 +102,28 @@
       return yrs <= 22;
     });
 
-    /* ① 日常吃用 */
-    var living = C.base[band] * rc * (1 + (married ? C.spouseExtra : 0) + dep.length * C.kidLiving);
+    /* ① 日常吃用（职级体面：吃用随职级水涨船高；再乘物价因子） */
+    var rankF = 1 + Math.max(0, s.lv || 0) * (C.rankLiving || 0);
+    var living = C.base[band] * rc * rankF * (1 + (married ? C.spouseExtra : 0) + dep.length * C.kidLiving) * infl;
     out.push({
       key: 'living', name: '日常吃用',
       amount: Math.round(living),
-      note: band === 'town' ? '乡镇' : '柴米油盐'
+      note: (band === 'town' ? '乡镇' : '柴米油盐')
+        + (infl > 1.005 ? '·物价' + Math.round((infl - 1) * 100) + '%' : '')
     });
 
     /* ② 住房 */
     if (d && d.house) {
-      var upkeep = Math.round(d.houseVal * C.upkeepRate / 12);
+      var upkeep = Math.round(d.houseVal * C.upkeepRate / 12 * infl);
       out.push({ key: 'house', name: '住房养维', amount: upkeep, note: d.house.name });
     } else {
-      out.push({ key: 'rent', name: '房租', amount: Math.round(C.rent[band] * rc), note: '还没买房' });
+      out.push({ key: 'rent', name: '房租', amount: Math.round(C.rent[band] * rc * infl), note: '还没买房' });
     }
 
     /* ③ 养车 */
     if (d && d.car) {
       var cu = C.carUpkeep[d.car.key] || C.carUpkeep.car_a;
-      out.push({ key: 'car', name: '养车', amount: cu, note: d.car.name });
+      out.push({ key: 'car', name: '养车', amount: Math.round(cu * infl), note: d.car.name });
     }
 
     /* ④ 养孩子（每个孩子按年龄各计一档）*/
@@ -124,7 +138,7 @@
       });
       Object.keys(byStage).forEach(function (k) {
         var g = byStage[k];
-        var amt = Math.round(g.st.cost * rc) * g.n;
+        var amt = Math.round(g.st.cost * rc * infl) * g.n;
         out.push({
           key: 'kid-' + k, name: '孩子·' + g.st.name, amount: amt,
           note: g.n > 1 ? (g.n + ' 个') : g.st.note
@@ -134,11 +148,11 @@
 
     /* ⑤ 赡养 */
     var par = married ? C.parents.married : C.parents.single;
-    out.push({ key: 'parents', name: '赡养老人', amount: Math.round(par * rc), note: married ? '两边老人' : '给老家寄' });
+    out.push({ key: 'parents', name: '赡养老人', amount: Math.round(par * rc * infl), note: married ? '两边老人' : '给老家寄' });
 
     /* ⑥ 人情往来 */
     var soc = C.social[Math.min(C.social.length - 1, Math.max(0, s.lv || 0))];
-    out.push({ key: 'social', name: '人情往来', amount: Math.round(soc * rc), note: '随礼请客' });
+    out.push({ key: 'social', name: '人情往来', amount: Math.round(soc * rc * infl), note: '随礼请客' });
 
     return out;
   };
@@ -149,16 +163,17 @@
   };
 
   /* 年度一次性：过年人情 / 孩子升学 / 老人住院
-   * 只在该月返回，纯函数（随机走 at(seed) 子流，不落盘）*/
+   * 只在该月返回，纯函数（随机走 at(seed) 子流，不落盘）；金额随物价因子上涨 */
   X.extra = function (s) {
     var C = cfg(), out = [];
     var band = X.bandOf(s), rc = C.regionCoef[X.regionOf(s)] || 1;
+    var infl = X.inflationOf(s);
     var m = s.date.m, y = s.date.y;
     var f = s.family || {};
 
     /* 1 月：过年人情（按当月人情 ×3）*/
     if (m === 1) {
-      var soc = C.social[Math.min(C.social.length - 1, Math.max(0, s.lv || 0))] * rc;
+      var soc = C.social[Math.min(C.social.length - 1, Math.max(0, s.lv || 0))] * rc * infl;
       out.push({
         key: 'newyear', name: '过年人情',
         amount: Math.round(soc * C.yearly.newYearSocialMul),
@@ -167,7 +182,7 @@
       /* 老人住院：每年一次掷骰 */
       var r = rngAt(s, 'elder|' + s.seed + '|' + y);
       if (r.next() < C.yearly.elderSick.chance) {
-        var amt = Math.round(r.range(C.yearly.elderSick.min, C.yearly.elderSick.max) * rc / 100) * 100;
+        var amt = Math.round(r.range(C.yearly.elderSick.min, C.yearly.elderSick.max) * rc * infl / 100) * 100;
         out.push({ key: 'eldersick', name: '老人住院', amount: amt, note: '医药与陪护' });
       }
     }
@@ -181,7 +196,7 @@
         if (!key) return;
         out.push({
           key: 'entrance-' + key, name: '开学（' + (stageOf(yrs) ? stageOf(yrs).name : key) + '）',
-          amount: Math.round(C.yearly.entrance[key] * rc),
+          amount: Math.round(C.yearly.entrance[key] * rc * infl),
           note: '书本校服住校'
         });
       });
