@@ -756,11 +756,16 @@
         P.PARTY_DEPTS.forEach(function (d) {
           /* 秘书长只在设秘书长的层级（市/省/中央）出现；县/乡镇无秘书长 */
           if (d.secretary && !(band === 'city' || band === 'province' || band === 'national')) return;
-          var lab = P.partyDeptLabel(band, d.name);
+          /* 党委办公厅（室）名与正职称谓（2026-11-20 用户口径）：
+           * 市/省设「办公厅」，正职由副秘书长兼任（复合岗一人一岗）；
+           * 县/乡镇仍叫「办公室」，正职直称「主任」（县不设秘书长）。 */
+          var isOffice = d.name === '办公室';
+          var secBand = isOffice && (band === 'city' || band === 'province');
+          var lab = P.partyDeptLabel(band, isOffice && secBand ? '办公厅' : d.name);
           var standing = P.partyDeptStanding(d.name, band);
           var cls = (band === 'national' && /办公室|办公厅/.test(d.name)) ? 'partyOfficeNat'
             : standing ? 'partyStanding' : 'partyPlain';
-          add('party', grade('chief', cls), d.chief, 'chief', lab, standing);
+          add('party', grade('chief', cls), secBand ? '副秘书长兼办公厅主任' : d.chief, 'chief', lab, standing);
           if (d.deputy) add('party', grade('deputy', cls), d.deputy, 'deputy', lab, false);
         });
       }
@@ -1032,6 +1037,32 @@
   };
   /* 该层级是否设「副秘书长兼办公厅（室）主任」；设则返回 { lv, title, dept } */
   P.govDeputySecOf = function (band) { return P.GOV_DEPUTY_SEC[band] || null; };
+
+  /* 党委序列同级复合岗（2026-11-20 用户口径）：市/省党委办公厅（室）主任由
+   * **副秘书长兼任**——「市委副秘书长，市委办公厅主任」「省委副秘书长，
+   * 省委办公厅主任」是现实普遍配置（与政府侧「省政府副秘书长兼办公厅主任」
+   * 同构）。秘书长（市委常委，入常）是另一人、另一岗；县委办主任保持独立
+   * （县不设秘书长，2026-11-14 裁定县委办主任不入常）。
+   * 级别按办公厅（室）正职建制不变：市委办公厅主任 lv5（正处）、省委办公厅
+   * 主任 lv7（正厅）——「副秘书长」是党内职务兼名，不因兼职抬级。
+   * title 不带辖区字（与 sysPosts 其余条目口径一致，机关名由 dept 承载）。 */
+  P.PARTY_DEPUTY_SEC = {
+    city:     { lv: 5, title: '副秘书长兼办公厅主任', dept: '市委办公厅' },
+    province: { lv: 7, title: '副秘书长兼办公厅主任', dept: '省委办公厅' }
+  };
+  /* 该层级是否设党委「副秘书长兼办公厅主任」；设则返回 { lv, title, dept } */
+  P.partyDeputySecOf = function (band) { return P.PARTY_DEPUTY_SEC[band] || null; };
+  /* 判定岗位是否党委副秘书长兼办公厅主任（兼容带/不带层级字的写法；
+   * band 必须匹配——市级岗不得挂省字，防跨层级误判） */
+  P.isPartyDeputySec = function (o) {
+    o = o || {};
+    var band = o.band || (o.post && o.post.band) || '';
+    if (!P.PARTY_DEPUTY_SEC[band]) return false;
+    var t = String(o.title || '');
+    if (t.indexOf('副秘书长') < 0 || t.indexOf('办公厅主任') < 0) return false;
+    var other = band === 'city' ? '省' : '市';
+    return t.indexOf(other + '委副秘书长') < 0 && t.indexOf(other + '委办公厅') < 0;
+  };
   /* 判定岗位是否省级副秘书长兼办公厅主任（接受全称与去层级字写法；band 必须匹配，
    * 防止把市级「副秘书长兼办公室主任」误判成省级建制） */
   P.isGovDeputySec = function (o) {
@@ -1367,9 +1398,31 @@
     });
     /* 2026-11-13 体系重构：党委办/秘书长分级入常 + 公安/法检监职级高配 */
     if (P.isStandingPartyDept('随云县委办公室', 'county')) probs.push('县委办（县区）不应入常（用户 2026-11-14 裁定）');
-    if (P.isStandingPartyDept('潮阳市委办公室', 'city')) probs.push('市委办（市州）不应入常（由秘书长入常）');
+    if (P.isStandingPartyDept('潮阳市委办公厅', 'city')) probs.push('市委办（市州）不应入常（由秘书长入常）');
     if (!P.isStandingPartyDept('潮阳市委秘书长', 'city')) probs.push('市委秘书长（市州）应入常');
     if (P.isStandingPartyDept('随云县委秘书长', 'county')) probs.push('县委秘书长（县区）不应存在（县区无秘书长）');
+    /* 2026-11-20 党委复合岗：市/省办公厅主任由副秘书长兼任（用户口径） */
+    (function () {
+      var c5 = P.sysPosts('city', 5).filter(function (e) { return e.sys === 'party' && e.dept === '市委办公厅'; });
+      var chief = c5.filter(function (e) { return e.kind === 'chief'; })[0];
+      var dep = P.sysPosts('city', 4).filter(function (e) { return e.sys === 'party' && e.dept === '市委办公厅' && e.kind === 'deputy'; })[0];
+      if (!chief || chief.title !== '副秘书长兼办公厅主任') probs.push('市委办公厅正职应为复合岗「副秘书长兼办公厅主任」，实得 ' + (chief && chief.title));
+      if (chief && chief.standing) probs.push('市委副秘书长兼办公厅主任不应入常（办公厅非常委部门）');
+      if (!dep || dep.title !== '副主任') probs.push('市委办公厅副职仍应「副主任」，实得 ' + (dep && dep.title));
+      var p7 = P.sysPosts('province', 7).filter(function (e) { return e.sys === 'party' && e.kind === 'chief' && /办公厅/.test(e.dept); })[0];
+      if (!p7 || p7.title !== '副秘书长兼办公厅主任' || p7.dept !== '省委办公厅') probs.push('省委办公厅正职应为复合岗（lv7），实得 ' + (p7 && p7.dept + p7.title));
+      var cty = P.sysPosts('county', 3).filter(function (e) { return e.sys === 'party' && e.kind === 'chief' && /办公室/.test(e.dept); })[0];
+      if (!cty || cty.title !== '主任' || cty.dept !== '县委办公室') probs.push('县委办主任保持「主任」独立岗（县不设秘书长），实得 ' + (cty && cty.dept + cty.title));
+      var sec6 = P.sysPosts('city', 6).filter(function (e) { return e.sys === 'party' && e.kind === 'chief' && /秘书长/.test(e.title); })[0];
+      if (!sec6 || sec6.dept !== '市委秘书长') probs.push('市委秘书长仍为独立入常岗（lv6），实得 ' + (sec6 && sec6.dept));
+      if (!P.isPartyDeputySec({ title: '副秘书长兼办公厅主任', band: 'city' })) probs.push('isPartyDeputySec 应认复合岗');
+      if (!P.isPartyDeputySec({ title: '市委副秘书长兼市委办公厅主任', band: 'city' })) probs.push('isPartyDeputySec 应认带层级字写法');
+      if (P.isPartyDeputySec({ title: '省委副秘书长兼办公厅主任', band: 'city' })) probs.push('isPartyDeputySec band 校验：市岗不得挂省字');
+      if (P.isPartyDeputySec({ title: '办公室主任', band: 'city' })) probs.push('isPartyDeputySec 不应认普通办公室主任');
+      if (P.partyDeputySecOf('county') || P.partyDeputySecOf('town') || P.partyDeputySecOf('national')) probs.push('党委复合岗仅市/省设置');
+      if (P.boardSeat({ kind: 'chief', title: '副秘书长兼办公厅主任', band: 'city', sys: 'party', deptName: '潮阳市委办公厅' }) !== null)
+        probs.push('党委办公厅不设组委会，复合岗不应有 ②段席位');
+    })();
     if (P.sysGrade({ band: 'county', kind: 'chief', sys: 'police', title: '公安局局长', deptName: '随云县公安局' }) !== 4)
       probs.push('县公安局长应高配为副处级（lv4）');
     if (P.sysGrade({ band: 'city', kind: 'chief', sys: 'police', title: '公安局局长', deptName: '潮阳市公安局' }) !== 6)

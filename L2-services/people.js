@@ -152,6 +152,16 @@
     return pool.length ? pool[hashStr(bare + '|' + band) % pool.length] : p.dept;
   }
 
+  /* 党委工作部门匹配：市/省党委办叫「办公厅」（复合岗口径，2026-11-20），
+   * 其余按部门短名子串匹配。县委办/市委办/组织部/宣传部…统一走这里。 */
+  function matchPartyDept(deptName) {
+    var d0 = String(deptName || '');
+    return (ST.cfg.posts.PARTY_DEPTS || []).filter(function (d) {
+      if (d.name === '办公室') return /办公室|办公厅/.test(d0);
+      return d0.indexOf(d.name) >= 0;
+    })[0] || null;
+  }
+
   /* 玩家分管簇 → 部门池匹配子串（生成时定死在人物上，任职延续不随换岗漂移） */
   function pickDeptKeys(clusters) {
     var keys = [];
@@ -205,8 +215,15 @@
         : Math.max(0, ((C.GRADE_SPEC && C.GRADE_SPEC.BAND_LEAD &&
           C.GRADE_SPEC.BAND_LEAD[curBand]) || 3) - 2);
       var st = PP.titleAt(curBand, slv) || '';
-      var pd = (C.PARTY_DEPTS || []).filter(function (d) { return sd.indexOf(d.name) >= 0; })[0];
-      if (pd) return sd + pd.chief;             /* 党委部门：县委办公室主任/组织部长 */
+      var pd = matchPartyDept(sd);
+      if (pd) {
+        /* 党委办公厅（室）正职（2026-11-20 复合岗口径）：市/省由副秘书长兼任，
+         * 直属领导显示「××市委副秘书长兼办公厅主任」；县/乡镇仍「××委办主任」。 */
+        if (pd.name === '办公室' && (curBand === 'city' || curBand === 'province')) {
+          return partyOrgOf(curBand, sp) + '副秘书长兼办公厅主任';
+        }
+        return sd + pd.chief;             /* 党委部门：县委办公室主任/组织部长 */
+      }
       if (C.GOV_CHIEF.test(st) || C.GOV_DEPUTY.test(st)) return govOf(curBand, sp) + st;
       return sd + st;                            /* 政府部门：教育局局长 */
     }
@@ -224,6 +241,12 @@
     /* 直属领导·党委正职（县委书记/市委书记/省委书记）：党口不走政府职级表 */
     if (p.role === 'chief-party') {
       return partyOrgOf(fitBand(curBand, lv), s) + '书记';
+    }
+    /* 直属领导·党委秘书长（2026-11-20 用户纠错）：市委办主任的直属领导是
+     * 市委秘书长（由市委常委兼任），不是市委书记——办公室主任服务秘书长。
+     * 本级职务，不按纽带越界上浮。 */
+    if (p.role === 'chief-sec') {
+      return partyOrgOf(curBand, s) + '秘书长';
     }
     /* 直属领导·政府正职（县长/市长/省长）跟随玩家当前辖区（同班子）；
      * 低职级玩家（科员）的直属领导保底到本层级正职档（BAND_LEAD）——
@@ -293,7 +316,7 @@
     var govBoard = !!(C.GOV_CHIEF && C.GOV_CHIEF.test(t0)) ||
       !!(C.GOV_DEPUTY && C.GOV_DEPUTY.test(t0));
     var sd0 = p0.deptName || (p0.org && p0.org.top) || '';
-    var partyDept = (C.PARTY_DEPTS || []).some(function (d) { return sd0.indexOf(d.name) >= 0; });
+    var partyDept = !!matchPartyDept(sd0);
     var deptChief = (k0 === 'chief' && !govBoard);
     function addLeader(role, rel, off) {
       var q = { rel: rel, label: REL_LABEL[rel], name: nm(), role: role,
@@ -302,8 +325,15 @@
       people.push(q);
     }
     if (partyDept && deptChief) {
-      /* 党委工作部门正职（县委办主任/组织部长）→ 本级党委书记 */
-      addLeader('chief-party', 'leader', 1);
+      /* 党委工作部门正职的直属领导分两类（2026-11-20 用户纠错）：
+       *   · 办公室系统（市委办/省委办主任）→ 本级党委**秘书长**
+       *     （现实：市委办主任服务市委秘书长，秘书长由市委常委担任）；
+       *     县/乡镇不设秘书长（2026-11-14 裁定），县委办主任直属领导是
+       *     本级党委书记；
+       *   · 组织部/宣传部/统战部/政法委等（正职常由常委兼任）→ 本级党委书记。 */
+      var isPartyOffice = /办公室|办公厅/.test(sd0) &&
+        (band === 'city' || band === 'province' || band === 'national');
+      addLeader(isPartyOffice ? 'chief-sec' : 'chief-party', 'leader', 1);
     } else if (deptChief) {
       /* 政府组成部门正职（民政厅长/教育局长）→ 本级政府分管副职 */
       addLeader('lead-up', 'leader', 1);
@@ -372,10 +402,7 @@
      * 部长/副部长），不套政府职级表的「局长/副局长」（用户 2026-11-18 截图：
      * 县委办主任的僚属写成「县委办公室副局长」——办公室副职应叫副主任）。
      * 主官（正职＝玩家本人）不进僚属，同僚只取副职档。 */
-    var C2 = ST.cfg.posts;
-    var pDept = (C2.PARTY_DEPTS || []).filter(function (d) {
-      return deptName.indexOf(d.name) >= 0;
-    })[0] || null;
+    var pDept = matchPartyDept(deptName);
     var isPartyDept = !!pDept && !!pDept.deputy;
     function peerTitle(lv, chiefOk) {
       if (isPartyDept) {
@@ -492,6 +519,27 @@
       }
       p.post = postOf(p, s);   /* 刷新缓存（engine 落马日志读） */
     });
+  };
+
+  /* 岗位变动换血（2026-11-20 用户口径）：被牵连/落马的熟人先置灰显示，
+   * 下次岗位变动后名单出新人——新名字、新职务（关系类型与职级档保留，
+   * 现算职务见 postOf）。僚属本就是派生式（换岗自动换血），灰名单随之失效。 */
+  PE.refreshFallen = function (s) {
+    if (!s.people || !s.people.length) { s.implicatedPeer = null; return; }
+    var rng = ST.svc.rng.at(s.seed, 'people-refresh|' + ((s.date && s.date.y) || 0));
+    var used = {};
+    s.people.forEach(function (p) { if (p && p.alive && p.name) used[p.name] = 1; });
+    s.people.forEach(function (p) {
+      if (!p || !p.fallen) return;
+      var n, g = 0;
+      do { n = ST.content.personName(rng); } while (used[n] && g++ < 9);
+      used[n] = 1;
+      p.name = n;
+      p.alive = true;
+      p.fallen = false;
+      p.post = null;          /* 让 postOf 按新人现算职务 */
+    });
+    s.implicatedPeer = null;
   };
 
   /* 同位回避（用户 2026-11-18 截图）：关系人职务按玩家**当前**状态现算，

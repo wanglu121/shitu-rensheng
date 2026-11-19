@@ -452,7 +452,7 @@
   var KEY_DEPTS = {
     national: ['发展改革委员会', '财政部', '公安部', '商务部', '组织部', '办公厅'],
     province: ['省发展改革委员会', '省财政厅', '省公安厅', '省委组织部', '省委办公厅'],
-    city: ['市发展改革委员会', '市财政局', '市公安局', '市委组织部', '市委办公室'],
+    city: ['市发展改革委员会', '市财政局', '市公安局', '市委组织部', '市委办公厅'],
     county: ['县发展改革委员会', '县财政局', '县公安局', '县委组织部', '县委办公室'],
     town: []
   };
@@ -1296,6 +1296,9 @@
     if (ST.rt && ST.rt.engine && ST.rt.engine.reinitPanels && oldBand !== c.band) {
       ST.rt.engine.reinitPanels(s, true);
     }
+    /* 岗位变动 → 人脉名单换血（2026-11-20 用户口径）：被牵连/落马的熟人
+     * 先置灰，换岗后出新人名；僚属灰名单随之失效（僚属本就随任职派生）。 */
+    if (ST.svc.people && ST.svc.people.refreshFallen) ST.svc.people.refreshFallen(s);
 
     /* 薪酬锚点（m03583）：band 变了（如 town→city）必须按新手下重算 base，否则
      * `s.pay.base` 还停在旧 band 的 4000，月薪永远跟新岗位不对齐。

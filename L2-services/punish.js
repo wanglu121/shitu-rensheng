@@ -338,6 +338,16 @@
       if (pple[j] && pple[j].fallen) { rel = pple[j]; break; }
     }
     var kind = rel ? 'implicate' : 'evidence';
+    /* 牵连审查发生 → 僚属名单里随机一人也被带走调查（先置灰显示，
+     * 下次岗位变动名单换血后自动出新人——2026-11-20 用户口径） */
+    if (kind === 'implicate' && ST.svc.people && ST.svc.people.peers) {
+      var peers = ST.svc.people.peers(s);
+      if (peers && peers.length) {
+        var pr = ST.svc.rng.at(s.seed, 'implicate-peer');
+        var pick = peers[pr.int(peers.length)];
+        s.implicatedPeer = { name: pick.name, post: pick.post || '' };
+      }
+    }
     return {
       y: s.date.y, m: s.date.m,
       kind: kind,

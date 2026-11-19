@@ -2604,14 +2604,19 @@
     if (ppl.length) {
       var list = h('div', 'ppl-list');
       function prow(p) {
-        var row = h('div', 'ppl' + (p.alive ? '' : ' dead'));
+        /* 被牵连的僚属置灰（2026-11-20 用户口径）：牵连审查发生时记录在
+         * S.implicatedPeer，同名人灰显「被带走调查」；换岗换血后自动消失。 */
+        var isAide = (p.relKey === 'subordinate') || p.rel === 'subordinate';
+        var imp = isAide && S.implicatedPeer && S.implicatedPeer.name === p.name;
+        var row = h('div', 'ppl' + ((!p.alive || imp) ? ' dead' : ''));
         row.appendChild(h('span', 'ppl-dot'));
         var mid = h('div', 'ppl-mid');
         mid.appendChild(h('b', null, p.name));
         mid.appendChild(h('span', null, p.post || '—'));
         row.appendChild(mid);
         row.appendChild(h('span', 'ppl-rel', p.rel));
-        row.appendChild(h('span', 'ppl-st', p.alive ? '在位' : ('落马' + (p.fallen ? '·' + p.fallen : ''))));
+        row.appendChild(h('span', 'ppl-st', !p.alive ? ('落马' + (p.fallen ? '·' + p.fallen : ''))
+          : (imp ? '被带走调查' : '在位')));
         return row;
       }
       function groupRow(txt) {
@@ -3255,13 +3260,15 @@
     var list = h('div', 'ppl-list');
     ppl.forEach(function (p, i) {
       var fav = clamp01(sub + (hash01(S.seed, i + 53) * 30 - 15), 0, 100);
-      var row = h('div', 'ppl');
+      /* 被牵连的僚属置灰（2026-11-20）：牵连审查发生时记录，换岗换血后失效 */
+      var imp = S.implicatedPeer && S.implicatedPeer.name === p.name;
+      var row = h('div', 'ppl' + (imp ? ' dead' : ''));
       row.appendChild(h('span', 'ppl-dot'));
       var mid = h('div', 'ppl-mid');
       mid.appendChild(h('b', null, p.name + (p.alive ? '' : '（落马）')));
       mid.appendChild(h('span', null, p.post || '—'));
       row.appendChild(mid);
-      row.appendChild(h('span', 'ppl-rel', '好感 ' + fav));
+      row.appendChild(h('span', 'ppl-rel', imp ? '被带走调查' : ('好感 ' + fav)));
       list.appendChild(row);
     });
     sh.body.appendChild(list);
@@ -3386,7 +3393,9 @@
       var by = k && k.y != null ? (S.date ? S.date.y : 0) - k.y : null;
       members.push({
         name: (k && k.name) || ((ordinal[i] || (i + 1) + '') + '子女'),
-        rel: '子女', age: by != null ? Math.max(0, by) : null,
+        /* 儿子就是儿子，女儿就写女儿（2026-11-20 用户口径）；旧档无 sex 记「子女」 */
+        rel: (k && k.sex === 'f') ? '女儿' : (k && k.sex === 'm') ? '儿子' : '子女',
+        age: by != null ? Math.max(0, by) : null,
         love: Math.round((k && k.love != null) ? k.love : f.love)
       });
     });
@@ -4081,13 +4090,35 @@
         else if (generic0) sharePct0 = 1.5;              /* 综合办公条线常规占比 */
         else sharePct0 = 2;                              /* 具名条线缺省 */
         var budget = countyBud > 0 ? (countyBud * sharePct0 / 100).toFixed(2) + ' 亿元' : '—';
-        var staff = dept ? (20 + h32(dept + '|staff') % 180) : null;   /* 编制，确定性派生 */
+        /* 编制：按辖区层级给基数区间，再按部门类型修正（2026-11-20 用户实测
+         * 「市发改委编制还没有县委办多」——纯哈希不分层级与部门体量，会倒挂）。
+         * 口径：部委机关数百人、省厅上百、市局几十、县局十几到几十、乡镇含站所；
+         * 党委办/政府办等综合小机关 ×0.45，公安 ×2.4（编制大局），
+         * 发改/财政/自然资源/住建/交通等政府大头 ×1.35。 */
+        var band0 = (S.post && S.post.band) || 'county';
+        var B0 = { national: [250, 700], province: [70, 180], city: [40, 110],
+          county: [16, 55], town: [25, 65] }[band0] || [20, 60];
+        function staffOf(d) {
+          var v = B0[0] + h32(d + '|staff') % (B0[1] - B0[0]);
+          if (/县委办|市委办|省委办|委办|办公室|政研室|机关事务|机关党委|编办|老干/.test(d)) v = Math.round(v * 0.45);
+          else if (/公安/.test(d)) v = Math.round(v * 2.4);
+          else if (/发展和改革|发展改革|财政|自然资源|交通运输|住房和城乡建设|住房保障|农业农村|水利/.test(d)) v = Math.round(v * 1.35);
+          return v;
+        }
+        var staff = dept ? staffOf(dept) : null;
+        /* 项目数按**归属部门**统计（项目跟部门不跟人）——旧档项目无 deptName
+         * 字段时回落按条线匹配（本部门条线的事件起的项目算本部门）。 */
+        var myLn0 = (ST.svc.inst && ST.svc.inst.lineOf) ? ST.svc.inst.lineOf(S) : 'gov';
+        var deptProjN = projects.filter(function (p) {
+          if (p.deptName) return p.deptName === dept;
+          return (p.line || 'gov') === myLn0;
+        }).length;
         var yEnd = (ST.svc.salary && ST.svc.salary.yearEndSubsidy)
           ? fmtMoney(ST.svc.salary.yearEndSubsidy(S)) : '—';
         pane.appendChild(cell4([
           ['部门预算', budget],
           ['编制数量', staff != null ? staff + ' 人' : '—'],
-          ['项目数量', projects.length + ' 项'],
+          ['项目数量', deptProjN + ' 项'],
           ['年终补贴', yEnd]
         ]));
       });

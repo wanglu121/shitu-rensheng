@@ -91,6 +91,29 @@
     return s + rng.pick(n.given1) + rng.pick(n.given2);
   };
 
+  /* 女性名用字（2026-11-20 用户口径：玩家默认男性，配偶名字要像女名） */
+  C.names.fgiven1 = ('婷娟丽静燕芳娜敏霞雪梅琳莉萍玲倩妍婧媛薇洁慧颖珊妮佳怡欣悦菲蕾璐璇丹芸琪婉嫣翠绮春兰凤红月英菊妮婵莎蔓菱芸霞').split('');
+  C.names.fgiven2 = ('婷娟丽静芳娜霞雪梅琳莉萍玲倩妍媛薇洁慧颖珊妮佳怡欣悦菲蕾璐璇芸琪婉嫣翠绮兰凤红月华英菊嫣然晴朗玥晗汐悦彤').split('');
+
+  /* 女性人名 */
+  C.femaleName = function (rng) {
+    var n = C.names;
+    var s = rng.pick(n.surnames);
+    if (rng.chance(0.30)) return s + rng.pick(n.fgiven1) + rng.pick(n.fgiven1);   /* 叠字风 */
+    return s + rng.pick(n.fgiven1) + (rng.chance(0.6) ? rng.pick(n.fgiven2) : '');
+  };
+
+  /* 子女名：随父姓（玩家默认男性，一家同姓——用户 2026-11-20「一家四口四个姓」纠偏），
+   * 名按性别取字：儿子用 given 库、女儿用女名库。 */
+  C.childName = function (rng, surname, female) {
+    var n = C.names;
+    var g1 = female ? n.fgiven1 : n.given1;
+    var g2 = female ? n.fgiven2 : n.given2;
+    var s = surname || rng.pick(n.surnames);
+    if (rng.chance(0.55)) return s + rng.pick(g1);
+    return s + rng.pick(g1) + rng.pick(g2);
+  };
+
 })(typeof window !== 'undefined'
    ? (window.ST = window.ST || {})
    : (global.ST = global.ST || {}));

@@ -831,6 +831,28 @@
     rules.forEach(function (r) { if (out.indexOf(r[0]) >= 0) out = out.split(r[0]).join(r[1]); });
     return out;
   };
+
+  /* 内设层级词适配（2026-11-20 用户实测：厅长事件里出现「科里」）——
+   * 模板正文与 {unit} 类槽位词表里写死的「科里/处里/股里/科室」是作者按
+   * 某一层级写的，玩家所在层级的内设机构称谓不同：部委设司、省厅设处、
+   * 市局设科、县局设股、乡镇是站所。**在 render 之后**做纯文本替换——
+   * 这样槽位值里的层级词（如「内设科室」「本科室」）也一并收敛；
+   * 只改称谓词，不动方向词、不动辖区词（那是 bandFix 的职责，在 render 前）。 */
+  var UNIT_RULES = {
+    national: [['科里','司里'],['处里','司里'],['股里','处里'],['科室','司局'],['处室','司局']],
+    province: [['科里','处里'],['股里','处里'],['科室','处室']],
+    city: [['处里','科里'],['处室','科室']],
+    county: [['科里','股里'],['处里','股里'],['科室','股室']],
+    town: [['科里','所里'],['处里','所里'],['股里','所里'],['科室','所里']]
+  };
+  I.unitFix = function (text, band) {
+    if (!text) return text;
+    var rules = UNIT_RULES[band];
+    if (!rules) return text;
+    var out = String(text);
+    rules.forEach(function (r) { if (out.indexOf(r[0]) >= 0) out = out.split(r[0]).join(r[1]); });
+    return out;
+  };
   I.bandOf = function (s) { return (s && s.post && s.post.band) || 'county'; };
 
   /* ---- 生效模板：把当前格位变体的字段覆盖到顶层 ----
@@ -888,7 +910,7 @@
         if (lead0) {
           /* 红线自检：改写后的整句（每档原文）都不过 optBanned 才采用。 */
           var clean = ((vv && vv.opts) || tpl.opts || []).every(function (o) {
-            var t0 = I.render(I.bandFix(o.text, band), vals);
+            var t0 = I.unitFix(I.render(I.bandFix(o.text, band), vals), band);
             return !banned2 || !banned2.test(I.rewriteText(lead0, t0));
           });
           if (clean) lead = lead0;
@@ -900,7 +922,7 @@
      * 施事短语接到原文动词上（去「先」、叠「让」去重）；四档原文动作本身
      * 已按质量递减（安抚分流 / 保安维持 / 拉卷帘门），档位差异不丢。 */
     var rawOpts = ((vv && vv.opts) || tpl.opts || []).map(function (o) {
-      var text = I.render(I.bandFix(o.text, band), vals);
+      var text = I.unitFix(I.render(I.bandFix(o.text, band), vals), band);
       if (lead) text = I.rewriteText(lead, text);
       return {
         tier: o.tier,
@@ -938,8 +960,8 @@
        * 县/市级视角写「省里」），槽位值是按玩家层级现算的（如 juris=本级辖区），
        * 不得再被盲替换改写——否则省级玩家 {juris}=省里 会被错改成「中央」
        * （用户 2026-11-14：人在县委办，事件却写「要来镇里看」的同源问题）。 */
-      title: I.render(I.bandFix(vv ? vv.title : tpl.title, band), vals),
-      body: I.render(I.bandFix(vv ? vv.body : tpl.body, band), vals),
+      title: I.unitFix(I.render(I.bandFix(vv ? vv.title : tpl.title, band), vals), band),
+      body: I.unitFix(I.render(I.bandFix(vv ? vv.body : tpl.body, band), vals), band),
       tags: [tpl.cluster],
       values: vals,
       opts: rawOpts

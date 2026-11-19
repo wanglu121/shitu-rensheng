@@ -60,6 +60,7 @@
       line: opt.line || 'gov',
       cluster: opt.cluster || 'commerce_soe',
       deptKey: opt.deptKey || (s.post && s.post.deptKey),
+      deptName: opt.deptName || (s.post && s.post.deptName) || '',   /* 归属部门：项目跟部门不跟人（2026-11-20 用户口径），部门面板按此统计 */
       place: opt.place || (s.post && s.post.place) || '',
       stages: stages.map(function (x) { return x.id; }),
       stageIdx: 0,

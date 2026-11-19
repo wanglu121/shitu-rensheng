@@ -138,7 +138,9 @@
       var tr = r.pick(F.TRAITS);
       var c = {
         id: 'sp' + i,
-        name: ST.content.personName(r),
+        /* 玩家默认男性（用户 2026-11-20）：相亲对象固定女性，名字用女名库 */
+        sex: 'f',
+        name: (ST.content.femaleName ? ST.content.femaleName(r) : ST.content.personName(r)),
         /* 配偶年龄：与玩家相仿或略小（婚礼/家庭卡要显示），确定性取。 */
         age: Math.max(22, (s.age || 30) - r.int(6)),
         bg: bg, trait: tr, fam: fb,
@@ -273,9 +275,15 @@
     /* 每个孩子各自的出生月份：支出要按年龄分档（用户 m14808）*/
     if (!Array.isArray(f.kidAt)) f.kidAt = [];
     var kidNo = f.kidAt.length;
+    /* 性别各半（2026-11-20 用户口径：儿子就是儿子，女儿就写女儿）；
+     * 随父姓（玩家默认男性）——不再「一家四口四个姓」。 */
+    var female = r.chance(0.5);
+    var sn = String(s.name || '').charAt(0) || '';
     f.kidAt.push({
       y: s.date.y, m: s.date.m,
-      name: (ST.content.personName ? ST.content.personName(r) : '') || ('孩子' + (kidNo + 1))
+      sex: female ? 'f' : 'm',
+      name: (ST.content.childName ? ST.content.childName(r, sn, female)
+        : (ST.content.personName ? ST.content.personName(r) : '')) || ('孩子' + (kidNo + 1))
     });
     /* 养育是一笔长期开销：这里只记一次性，年度再有零星支出 */
     var cost = 4000 + Math.round(r.next() * 6000);
