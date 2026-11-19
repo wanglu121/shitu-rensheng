@@ -747,6 +747,24 @@
     if (out.admin && out.committee && out.admin === out.committee) out.admin = null;
     /* 地方委员会书记：①段已是「××委员会书记」，③段不再重复同一顶帽子 */
     if (out.committee && /书记$/.test(out.committee) && out.admin && /书记$/.test(out.admin)) out.admin = null;
+
+    /* 纪委监委合署显示（2026-11-20 用户口径）：纪委书记＝监察长、纪委副书记＝
+     * 副监察长是**常见但不绝对**——有的副书记不兼监察院职务，也有的副监察长
+     * 不是副书记。这里只管显示串接：纪检岗位按确定性子流决定是否在行政段
+     * 并列监察院头衔（默认 80% 合署）；监察院岗位若对应层级已有纪委职务则不重复。
+     * 用 rng.at 独立子流，不扰动主 rng；tag 含机关+职务+种子，同岗同串可复现。 */
+    var jwSys = (sysNow === 'disc' || sysNow === 'supervisory');
+    if (jwSys && band !== 'national' && out.admin) {
+      var jwRng = ST.svc.rng.at((s.seed || 1) ^ 0x2d1c,
+        'jw-merge|' + band + '|' + (p.deptName || p.org && p.org.top || '') + '|' + p.title);
+      var merged = jwRng.next() < 0.80;
+      var jwName = PP.nearName(s);
+      if (sysNow === 'disc' && merged && /^(纪委)?书记$/.test(String(p.title))) {
+        out.admin = out.admin + '，' + jwName + '监察院监察长';
+      } else if (sysNow === 'disc' && merged && /^(纪委)?副书记$/.test(String(p.title))) {
+        out.admin = out.admin + '，' + jwName + '监察院副监察长';
+      }
+    }
     return out;
   };
 
