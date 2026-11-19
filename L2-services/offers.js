@@ -322,6 +322,12 @@
     return false;
   };
 
+  /* 闲职判定：政策研究室、人大各工委/主席团办、文史/参事类——
+   * 这些岗位是「退居二线/明升暗降」的落点（idle 池专用），不该在
+   * 晋升/重用这类「更重要平台」的池子里反复出现（用户 2026-11-20）。 */
+  function isIdleDept(dept) {
+    return /政策研究室|法制工作委员会|主席团办公室|文史|参事/.test(String(dept || ''));
+  }
   OF.sysPool = function (s, lv, cls) {
     var PP = ST.svc.postpath, C = ST.cfg.posts;
     if (!C.sysPosts) return [];
@@ -362,21 +368,31 @@
      * 同批候选里双双出现等于同一顶帽子拆开卖。书记岗的头衔已自带兼任
      * （postpath.fullTitle 的 congress 段），这里去掉同层级独立主任席。
      * 中央层不在此列（全国民大主任由政议局常委兼，非地方书记兼任）。 */
-    var secBands = {};
+    /* 地方民大常委会主任一律不单独出候选（2026-11-19/20 用户两次裁定）：
+     * 地方主任由本级委员会书记兼任，是同一顶帽子的两种表述；书记岗的
+     * fullTitle 已自带 congress 段。sysPosts 仍保留主任岗供文书/建制使用，
+     * 但候选池永远剔除——旧逻辑只在「同批恰好有书记岗」时剔除，bandPool
+     * 未覆盖该 band 时主任就会单独漏出。中央层不剔除（全国民大主任另由
+     * 政议局常委兼任，不属地方书记兼任口径）。 */
+    /* 不改池长度、只把权重归零——promote 判定依赖 sysPool 的池大小与 rng 流，
+     * 物理剔除会让闲职健康回升者的晋升掷骰错位（effecttest 守护）。 */
     out.forEach(function (p) {
-      if (p.sys === 'party' && p.title === '书记') secBands[p.band] = 1;
+      if (p.band !== 'national' && p.sys === 'peoplecongress' && p.title === '主任') p.w = 0;
     });
-    if (Object.keys(secBands).length) {
-      out = out.filter(function (p) {
-        return !(p.sys === 'peoplecongress' && p.title === '主任' && secBands[p.band]);
-      });
-    }
     return out;
   };
 
   OF.sysOffer = function (s, rng, o) {
     var PP = ST.svc.postpath;
     var pool = OF.sysPool(s, o.lv, o.cls);
+    /* 晋升/重用/轮岗是「更重要平台」，闲职部门（政策研究室/人大工委）
+     * 只留给 idle 明升暗降池——用户 2026-11-20：晋升重用老出闲职不合理。 */
+    if (o.excludeIdle) {
+      var noIdle = pool.filter(function (p) { return !isIdleDept(p.dept); });
+      /* 只有过滤后仍有岗才排除闲职——某些 (band,lv) 的系统口全由政策研究室
+       * 之类构成，全滤会让闲职健康回升者无实职可升（effecttest 守护）。 */
+      if (noIdle.length) pool = noIdle;
+    }
     if (o.sysList) {
       pool = pool.filter(function (p) { return o.sysList.indexOf(p.sys) >= 0; });
     }
@@ -739,7 +755,7 @@
               : ['court', 'procuratorate'])
             : null;
           var c = OF.sysOffer(s, rng, {
-            lv: to, core: pickCore(rng), used: usedK, cls: oc,
+            lv: to, core: pickCore(rng), used: usedK, cls: oc, excludeIdle: true,
             /* 内设出身（局内科室干部）的央地交流少（m22027）：系统口候选也压在同层级，
              * 不放行跨层级——否则「财政局科长直接当外市法院院长」既不合现实，也把
              * boardtest H（内设出身跨层级≤20%）冲到 100%。非内设出身才放开跨层级。 */
@@ -1009,10 +1025,10 @@
           if (cR && kR.toTown && isFakeR(cR)) cR = null;
           if (cR) cR.tag = kR.tag;
         } else if (clR !== 'standing') {
-          cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng) });
+          cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng), excludeIdle: true });
           var sy2 = 0;
           while (cR && sameAsCur(cR) && sy2++ < 5) {
-            cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng), rePlaces: true });
+            cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng), rePlaces: true, excludeIdle: true });
           }
           if (cR) { cR.tag = cR.band === 'town' ? '下派乡镇' : '转任系统口'; sysR++; }
         }
@@ -1110,7 +1126,7 @@
           cT3.type = 'rotate';
           cT3.tag = '交流轮岗';
         } else {
-          cT3 = OF.sysOffer(s, rng, { lv: lv, cls: clT, core: pickCore(rng) });
+          cT3 = OF.sysOffer(s, rng, { lv: lv, cls: clT, core: pickCore(rng), excludeIdle: true });
           if (cT3) {
             cT3.type = 'rotate';
             cT3.tag = '交流轮岗·系统口';
