@@ -212,10 +212,14 @@
     /* 政议局是委员会的核心机构，委员会系统不设组委会（用户 m22897），
      * 所以政议局常委/委员没有 ②段。 */
     /* 公安/法院/检察院：本机关就是该系统机关，不能挂到随机业务局上
-     * （用户 m20849：组委会＝现实组委会，挂的是「本机关」） */
+     * （用户 m20849：组委会＝现实组委会，挂的是「本机关」）。
+     * 纪委/监察院不在此列——纪委监委是委员会机构，不设组委会
+     * （boardSeat 已裁定返回 null，2026-11-20 用户口径），②段恒空。 */
     if (sys === 'peoplecongress') return PP.nearName(s) + '民大常委会';
     if (sys === 'police' || sys === 'court' || sys === 'procuratorate') {
-      var organ = (C.organInTitle && C.organInTitle(t, sys)) || (C.sysOrgan && C.sysOrgan(sys, p.band));
+      var organ = (C.organInTitle && C.organInTitle(t, sys)) ||
+        (C.sysOrgan && C.sysOrgan(sys, p.band)) ||
+        (p.org && p.org.top) || '';
       if (organ) return PP.unitFull(s, organ);
     }
     return PP.unitFull(s, (p.org && p.org.top) || '') || PP.govName(s);
@@ -644,7 +648,8 @@
      * 常委会主任）是政议局常委，故国家层不排除。纪委只有正职（书记）以常委身份进班子。 */
     var committeeOk = !(sysNow === 'peoplecongress' && band !== 'national') &&
       !(sysNow === 'disc' && kind !== 'chief');
-    if (nationalOk && committeeOk && (kind === 'chief' || kind === 'exec' || (kind === 'deputy' && PP.govDeputy.test(p.title)))) {
+    if (nationalOk && committeeOk && (kind === 'chief' || kind === 'exec' ||
+        (kind === 'deputy' && PP.govDeputy.test(p.title)))) {
       /* 3.3.7：公安、法院、检察院正副职一律不进委员会常委会（只进组委会）；
        * 监察院因与纪律委员会合署，其正职按常委担任，故不在此列。 */
       if (!/^(police|court|procuratorate)$/.test(sysNow)) {
@@ -663,6 +668,8 @@
          * （办公厅主任进的是办公厅组委会并任书记，不是同级党委常委）。 */
         else if (ST.cfg.posts.isGovDeputySec && ST.cfg.posts.isGovDeputySec({ title: p.title, band: band })) want = false;
         else if (sysNow === 'disc' && kind === 'chief' && band !== 'national') want = true;
+        /* 监察长＝纪委书记（合署同一人），同为常委会成员 → ①段常委 */
+        else if (sysNow === 'supervisory' && kind === 'chief' && band !== 'national') want = true;
         else if (sysNow === 'party' && kind === 'chief' && band !== 'national') {
           want = Ps.isStandingPartyDept(p.deptName || (p.org && p.org.top) || '', band);
         }
@@ -748,22 +755,28 @@
     /* 地方委员会书记：①段已是「××委员会书记」，③段不再重复同一顶帽子 */
     if (out.committee && /书记$/.test(out.committee) && out.admin && /书记$/.test(out.admin)) out.admin = null;
 
-    /* 纪委监委合署显示（2026-11-20 用户口径）：纪委书记＝监察长、纪委副书记＝
-     * 副监察长是**常见但不绝对**——有的副书记不兼监察院职务，也有的副监察长
-     * 不是副书记。这里只管显示串接：纪检岗位按确定性子流决定是否在行政段
-     * 并列监察院头衔（默认 80% 合署）；监察院岗位若对应层级已有纪委职务则不重复。
-     * 用 rng.at 独立子流，不扰动主 rng；tag 含机关+职务+种子，同岗同串可复现。 */
+    /* 纪委监委合署显示（2026-11-20 用户四形态）：
+     * ①「县委常委，县纪委书记，监察院监察长」——正职必合署（同一人两块牌子）；
+     * ②「县纪委副书记，监察院常务副监察长」——常务副职合署（同一人）；
+     * ③「县纪委副书记」——副书记不兼监察院职务（20% 掷骰）；
+     * ④「监察院副监察长」——普通副监察长独立设岗，不是副书记。
+     * 纪委监委是委员会机构，不设组委会（②段恒空，boardSeat 已裁定）。 */
     var jwSys = (sysNow === 'disc' || sysNow === 'supervisory');
     if (jwSys && band !== 'national' && out.admin) {
-      var jwRng = ST.svc.rng.at((s.seed || 1) ^ 0x2d1c,
-        'jw-merge|' + band + '|' + (p.deptName || p.org && p.org.top || '') + '|' + p.title);
-      var merged = jwRng.next() < 0.80;
       var jwName = PP.nearName(s);
-      if (sysNow === 'disc' && merged && /^(纪委)?书记$/.test(String(p.title))) {
-        out.admin = out.admin + '，' + jwName + '监察院监察长';
-      } else if (sysNow === 'disc' && merged && /^(纪委)?副书记$/.test(String(p.title))) {
-        out.admin = out.admin + '，' + jwName + '监察院副监察长';
+      if (kind === 'chief') {
+        out.admin = jwName + '纪委书记，' + jwName + '监察院监察长';
+      } else if (kind === 'exec' && sysNow === 'supervisory') {
+        out.admin = jwName + '纪委副书记，' + jwName + '监察院常务副监察长';
+      } else if (kind === 'deputy' && sysNow === 'disc') {
+        var jwRng = ST.svc.rng.at((s.seed || 1) ^ 0x2d1c,
+          'jw-merge|' + band + '|' + (p.deptName || p.org && p.org.top || '') + '|' + p.title);
+        if (jwRng.next() < 0.80) {
+          out.admin = jwName + '纪委副书记，' + jwName + '监察院常务副监察长';
+        }
+        /* 20%：这位副书记不兼监察院职务，保持「纪委副书记」光杆（形态③） */
       }
+      /* supervisory deputy（副监察长）恒光杆——形态④ */
     }
     return out;
   };

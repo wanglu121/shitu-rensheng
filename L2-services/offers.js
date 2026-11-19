@@ -485,14 +485,20 @@
        * 各留一份，2026-11-18 用户实测）；town 仅乡镇层级参与。 */
       var k = dupKey(c);
       if (seen[k]) return;
-      /* 纪委监委合署（2026-11-18 定、2026-11-20 用户细化）：
-       * 正职同层级「纪委书记＝监察长」是同一人，同批只出一席（合署显示由
-       * postpath.roles 并列双帽）；**副职允许分设**——有的纪委副书记不兼
-       * 副监察长，也有的副监察长不是副书记，故副职不再互斥。 */
-      if ((c.sys === 'disc' || c.sys === 'supervisory') && c.kind === 'chief') {
-        var gk = 'jw|' + (c.band || '');
-        if (jw[gk]) return;
-        jw[gk] = 1;
+      /* 纪委监委合署（2026-11-20 用户四形态）：同一人两块牌子的岗位同批只出一席——
+       * 正职组「纪委书记↔监察长」、常务副组「纪委副书记↔常务副监察长」。
+       * 普通副监察长（deputy）独立设岗，与纪委副职可同批（形态③④并存）。 */
+      if (c.sys === 'disc' || c.sys === 'supervisory') {
+        var gk = null;
+        if (c.kind === 'chief') gk = 'jwC|' + (c.band || '');
+        else if ((c.sys === 'disc' && c.kind === 'deputy') ||
+                 (c.sys === 'supervisory' && c.kind === 'exec')) {
+          gk = 'jwE|' + (c.band || '');
+        }
+        if (gk) {
+          if (jw[gk]) return;
+          jw[gk] = 1;
+        }
       }
       /* 同机关+同职务的副职分管去重（2026-11-20 实测：同批出现两个
        * 「望江县人民政府副县长（分管文化旅游、农业农村）」——分管领域
