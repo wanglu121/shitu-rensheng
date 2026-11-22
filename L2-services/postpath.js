@@ -635,6 +635,12 @@
      * 只改显示名，不动 p.title（任命文书、存档、职级判定仍用原职务名）。 */
     var dispTitle = String(p.title || '');
     if (sysNow === 'disc' && /^副?书记$/.test(dispTitle)) dispTitle = '纪委' + dispTitle;
+    /* 政府序列委员会部门（发改委/卫健委等）显示名兜底：存档若落了「局长」，
+     * 这里也按真源改「主任」——根治「发改委组委会书记、局长」错显。
+     * 注意组委会书记（党组）保留，只改行政职务名。 */
+    if (C.isGovCommitteeOrg && C.isGovCommitteeOrg(p.deptName || (p.org && p.org.top) || '')) {
+      dispTitle = C.govCommitteeTitle(dispTitle);
+    }
     out.admin = dispTitle;
 
     /* ①段常委：正职、常务副职与副职中的一席进决策班子
@@ -954,6 +960,12 @@
 
   PP.shortTitle = function (s) {
     var t = (s.post && s.post.title) || PP.titleOf(s);
+    /* 政府委员会部门显示兜底（同 fullTitle，根治存档旧「局长」错显） */
+    var p = s.post || {};
+    var C = CFG();
+    if (C.isGovCommitteeOrg && C.isGovCommitteeOrg(p.deptName || (p.org && p.org.top) || '')) {
+      t = C.govCommitteeTitle(t);
+    }
     /* 股长（m15059）：主任科员兼任本部门内设股长，职级显示不变、头衔带出 */
     if (s.post && s.post.guizhang) return s.post.guizhang + '股长（' + t + '）';
     /* 副职带分管领域（用户 m19446：副职头衔后括号写「分管XX」） */
@@ -1234,10 +1246,9 @@
      * 2026-11-20：不再依赖 sysI——sysOf 见「委员会」易误判为 party，
      * 导致「发改委局长」漏改；政府序列委员会按部门名直接判定。
      * 排除党委口（组织部/宣传部/统战部/政法部/纪律检查委员会）与人大/法检。 */
-    var govCmtOrg = /委员会$|发改委/.test(String(org.top || '')) &&
-      !/纪律检查委员会|监察委员会|民众代表大会|人民代表大会|政法委员会|组织部|宣传部|统战部/.test(String(org.top || ''));
-    if ((sysI === 'gov' || govCmtOrg) && govCmtOrg) {
-      title = String(title).replace(/^(常务)?(副)?(?:局长|厅长|部长)$/, '$1$2主任');
+    /* 2026-11-22 改用 posts.js 真源（文书/候选/显示共用，根治发改委局长） */
+    if (C.isGovCommitteeOrg && C.isGovCommitteeOrg(org.top || '')) {
+      title = C.govCommitteeTitle(title);
     }
 
     /* 内设机构头衔按单位类型（用户 2026-11-14）：「市教育局办公室」的正副职

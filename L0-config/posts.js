@@ -323,14 +323,35 @@
     { sys: 'court',  re: /./, chief: '院长', deputy: '副院长', exec: '常务副院长' },
     { sys: 'procuratorate', re: /./, chief: '检察长', deputy: '副检察长', exec: '常务副检察长' },
   ];
+  /* 政府序列的「委员会」建制（发展改革/卫生健康/市场监管等）：
+   * 正职称主任、副职称副主任，不沿用政府阶梯的局长/厅长/部长。
+   * 2026-11-22 提炼为真源——候选生成(postpath)、文书(appoint legalTitle)、
+   * UI 显示共用，根治「发改委局长」（用户多轮反馈）。
+   * 注意：这类部门**设组委会（党组）**，正职＝组委会书记＋主任双身份，
+   * 这是对的（现实发改委党组书记+主任），不能当成错配去掉。
+   * 排除党委口（组织/宣传/统战/政法/纪委）与人大/法检/监察。 */
+  P.isGovCommitteeOrg = function (dept) {
+    var d = String(dept || '');
+    return /委员会$|发改委/.test(d) &&
+      !/纪律检查委员会|监察委员会|民众代表大会|人民代表大会|政法委员会|组织部|宣传部|统战部/.test(d);
+  };
+  /* 政府序列委员会的职务名改写：局长/厅长/部长 → 主任（保留常务/副前缀）。 */
+  P.govCommitteeTitle = function (title) {
+    return String(title || '').replace(/^(常务)?(副)?(?:局长|厅长|部长)$/, '$1$2主任');
+  };
   /* 返回该岗位在所属系统里的职务名；已是本系统称谓或不需改写时返回 null。 */
   P.postTitleOf = function (o) {
     o = o || {};
     var sys = P.sysOf(o);
-    if (sys === 'gov' || sys === 'police') return null;
     var d = String(o.deptName || '');
     if (!d && o.org) d = String(o.org.top || o.org.deptName || o.org.mid || '');
     var t = String(o.title || '').replace(/^常务/, '').replace(/（兼）$/, '');
+    /* 政府序列的委员会部门（发改委/卫健委等）：局长→主任（真源改写） */
+    if ((sys === 'gov' || P.isGovCommitteeOrg(d)) && P.isGovCommitteeOrg(d)) {
+      var fixed = P.govCommitteeTitle(String(o.title || ''));
+      return fixed !== String(o.title || '') ? fixed : null;
+    }
+    if (sys === 'gov' || sys === 'police') return null;
     /* 已是本系统称谓（书记/部长/主任/院长/检察长/监察长/主席/常委/委员/庭长/队长…）不动 */
     if (/书记|部长|主任|院长|检察长|监察长|主席|常委|委员|秘书长|庭长|队长|科长|处长|股长/.test(t)) return null;
     var kind = o.kind || '';

@@ -407,6 +407,19 @@
   function orgTitle(org, title) {
     org = String(org || ''); title = String(title || '');
     if (!title || org.slice(-title.length) === title) return org;
+    /* 机关尾部词与职务名开头重复（2026-11-22：「潮阳市委办公厅」＋
+     * 「办公厅主任」→「…办公厅办公厅主任」）。剥掉职务名里重复的机关词，
+     * 保留一个。复合岗「副秘书长兼办公厅主任」的机关词在「兼」后，
+     * 也要就地剥一次。 */
+    var tailM = /(办公室|办公厅)$/.exec(org);
+    if (tailM) {
+      var w = tailM[1];
+      if (title.indexOf(w) === 0) title = title.slice(w.length);
+      else {
+        var afterJian = new RegExp('(兼)' + w + '(?=主任$)');
+        if (afterJian.test(title)) title = title.replace(afterJian, '$1');
+      }
+    }
     return org + title;
   }
 
