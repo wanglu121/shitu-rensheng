@@ -102,7 +102,7 @@
   };
   function POOL_W() {
     return (ST.cfg.posts && ST.cfg.posts.POOL_W) ||
-      { gov: 0.60, party: 0.20, npc: 0.08, legal: 0.12 };
+      { gov: 0.50, party: 0.30, npc: 0.08, legal: 0.12 };
   }
   function clsOf(sys) {
     var P = ST.cfg.posts;
@@ -154,6 +154,17 @@
     if (sys === 'peoplecongress') return 'npc';
     /* 司法局/政法委归政法口，按最贴近的子口处理 */
     if (OF.isLawSrc(s)) return 'police';
+    return 'gov';
+  };
+  /* 候选的 sys → 四口池键（久缺保底用）。候选 sys 可能是细类
+   * （police/court/procuratorate/disc/supervisory/peoplecongress），
+   * 归并到配额四口：政法→legal，纪监→party（监察院与纪委合署，并入党口），
+   * 民代会→npc，其余（gov/部门正职等）→gov。 */
+  OF.poolKeyOf = function (sys) {
+    if (sys === 'court' || sys === 'procuratorate' || sys === 'police' ||
+        sys === 'supervisory') return 'legal';
+    if (sys === 'disc') return 'party';
+    if (sys === 'peoplecongress') return 'npc';
     return 'gov';
   };
   /* 任过一级政府主官或政府班子成员（县长/镇长正职、副县长等副职都算——
@@ -266,12 +277,22 @@
 
   /* 按四口比例把 n 个席位分下去：先取整，余额按小数部分做无放回加权抽
    * （最大余额法），长期比例精确等于 W，不会像「逐席独立掷」那样
-   * 被保底逻辑拉偏，也不会出现整批全是政府口。W 缺省用全局 POOL_W。 */
-  OF.quota = function (n, rng, W) {
+   * 被保底逻辑拉偏，也不会出现整批全是政府口。W 缺省用全局 POOL_W。
+   * Wboost（2026-11-22 用户口径）：某系统口**连续多批缺席**时临时抬高其权重，
+   * 让久未出现的口在本批有机会冒头——但只「抬概率」不「强制占位」，
+   * 偶尔缺席仍是自然分布（用户「各个系统都有机会从事，不是强制」）。
+   * 久缺计数由 OF.trackSysPity 在成池后维护，本函数只读不算，不碰 rng 流，
+   * 回归测试的确定性锚不受影响。 */
+  OF.quota = function (n, rng, W, Wboost) {
     W = W || POOL_W();
-    var keys = Object.keys(W), base = {}, rem = [], sum = 0;
+    /* 生效权重 = 基础权重 × 久缺抬升（缺省 1，即不抬升）。 */
+    var Weff = {};
+    Object.keys(W).forEach(function (k) {
+      Weff[k] = (W[k] || 0) * (Wboost && Wboost[k] ? Wboost[k] : 1);
+    });
+    var keys = Object.keys(Weff), base = {}, rem = [], sum = 0;
     keys.forEach(function (k) {
-      var exact = W[k] * n;
+      var exact = Weff[k] * n;
       base[k] = Math.floor(exact + 1e-9);
       rem.push({ k: k, r: exact - base[k] });
       sum += base[k];
@@ -287,21 +308,41 @@
       rem.splice(idx, 1);
       left--;
     }
-    /* 小池保障：权重≥0.05 的系统口若在 n 较小的池里被最大余额法挤到 0 席
-     * （4 席轮岗池里 8% 的民大必为 0、6 席重用池里也常被挤掉），强制给 1 席以保证
-     * 「各系统都偶尔出现」，从席位最多的口（通常是政府）扣 1 席。n≥8 的主晋升池各
-     * 口本就有席，不受影响（用户 2026-11-11：调动择岗里委员会/法检/民大都要出现，
-     * 不能整局轮不到系统口）。 */
-    if (n >= 4) {
-      keys.forEach(function (k) {
-        if (W[k] >= 0.05 && base[k] === 0) {
-          var donor = null, maxv = -1;
-          keys.forEach(function (d) { if (base[d] > maxv) { maxv = base[d]; donor = d; } });
-          if (donor && base[donor] > 0) { base[donor]--; base[k]++; }
-        }
-      });
-    }
     return base;
+  };
+
+  /* 久缺保底（2026-11-22 用户口径「各个系统都有机会从事，不是强制」）：
+   * 每个系统口（gov/party/npc/legal）记录**连续未进池**的批次数。成池后调用，
+   * 实际出现的口清零，缺席的口 +1。下一次成池前据此算权重抬升：连续缺席达
+   * PITY_START 批后开始抬，每多缺席一批再抬一档，封顶 PITY_CAP 倍。
+   * 效果——小权重口（如 8% 的民大）大多数批次按自然分布出现（约半数批次有），
+   * 只有**连着五六批都没影**时才被强制拉回来，既不消失也不每批强行占位。
+   * 纯计数、不碰 rng，回归测试确定性不受影响；状态不存在时（探针直调 build）
+   * 退化为不抬升（自然分布）。 */
+  var PITY_START = 3, PITY_STEP = 0.5, PITY_CAP = 3;
+  OF.sysPityOf = function (s) {
+    return (s && s._sysPity) || null;
+  };
+  OF.boostForPity = function (s, W) {
+    var p = OF.sysPityOf(s), out = {};
+    if (!p) return out;
+    Object.keys(W || {}).forEach(function (k) {
+      var miss = p[k] || 0;
+      if (miss >= PITY_START) {
+        out[k] = Math.min(PITY_CAP, 1 + (miss - PITY_START + 1) * PITY_STEP);
+      }
+    });
+    return out;
+  };
+  /* 成池后：按本批**实际出现**的系统口更新久缺计数。sysList 为本批候选的
+   * 系统口集合（如 {'gov','party'}），未出现的口累加，出现的清零。 */
+  OF.trackSysPity = function (s, sysList) {
+    if (!s) return;
+    var p = (s._sysPity = s._sysPity || {});
+    ['gov', 'party', 'npc', 'legal'].forEach(function (k) {
+      if (sysList && sysList[k]) p[k] = 0;
+      else p[k] = (p[k] || 0) + 1;
+    });
   };
 
   /* 该职级在各层级上的系统口岗位全表（bandPool 的重复项自带层级权重）。
@@ -342,7 +383,9 @@
     /* 「进常委会」低频（2026-11-16 用户：科长直接进常委的也有，但很少）：
      * 来源未进班子（srcCmt）且不是政府班子成员（副县长转任常委是常规路径，
      * 不降频）时，standing 的党委部门正职（组织/宣传/统战/政法部部长、秘书长）
-     * 按 15% 保留。用独立子流掷骰（同岗同骰，不扰动主候选流）。 */
+     * 按 10% 保留（2026-11-22 从 15% 下调：party 口配额 20%→30% 后同门多出
+     * 站立岗，15% 会把「未入常局长直进常委」顶到 26%，贴住 25% 红线；10% 与
+     * 新配额脱钩，恢复「低频」本意）。用独立子流掷骰（同岗同骰，不扰动主候选流）。 */
     var srcBoard = !!(s && s.post && C.GOV_CHIEF &&
       (C.GOV_CHIEF.test(s.post.title || '') || C.GOV_DEPUTY.test(s.post.title || '')));
     var out = [], seen = {};
@@ -354,7 +397,7 @@
         if (!srcCmt && e.sys === 'party' && BOARD_TITLE.test(e.title)) continue;
         if (!srcCmt && !srcBoard && e.standing && e.sys === 'party') {
           var gRng = ST.svc.rng.at((s.seed || 1) ^ 0x51b7, 'standing-gate|' + b + '|' + e.dept + '|' + e.title);
-          if (gRng.next() >= 0.15) continue;
+          if (gRng.next() >= 0.10) continue;
         }
         var k = b + '|' + e.sys + '|' + e.dept + '|' + e.title;
         if (seen[k]) continue;
@@ -663,7 +706,7 @@
        * 判据：机构深度 ≥2（内设一级/二级）或当前就是内设机构负责人。 */
       var innerBorn = !!((s.post && ((s.post.depth || 1) >= 2 || s.post.kind === 'inner')));
       var crossLeft = innerBorn ? (rng.next() < 0.12 ? 1 : 0) : 99;
-      /* 席位分配（用户 2026-11-08）：晋升池 8 岗，按四口 60/20/8/12 逐席抽，
+      /* 席位分配（用户 2026-11-08）：晋升池 8 岗，按四口 50/30/8/12 逐席抽，
        * 每个权重非零的口至少留 1 席——8% 的人大若逐席独立抽，单批里有近三成
        * 一个都不出现，玩家会以为这口根本没开。
        * 内设出身（局内科室干部）跨条块机会少：政府 3 席 + 系统口 1 席，且系统口
@@ -688,7 +731,8 @@
       var srcCmtGov = !!(ST.svc.appoint && ST.svc.appoint.orgMembership &&
         ST.svc.appoint.orgMembership(null, s.post || {}).committee);
       var srcSysG = OF.srcSys(s);
-      var q = OF.quota(capN, rng, OF.poolWFor(s));
+      /* 久缺保底：连续多批未进池的系统口临时抬权（只抬概率不强制，2026-11-22 用户口径） */
+      var q = OF.quota(capN, rng, OF.poolWFor(s), OF.boostForPity(s, OF.poolWFor(s)));
       var slots = [];
       Object.keys(q).forEach(function (cl) {
         for (var j = 0; j < q[cl]; j++) slots.push(cl);
@@ -724,7 +768,11 @@
         });
         /* 只要有更高层级部门表即开「上移」席；是否同线在取岗时再定
          * （晋升不一定留在同业务，用户 2026-11-16）。 */
-        var hasUp = higherBands.length > 0 && OF.bandDeptPool(higherBands[0]).length > 0;
+        /* 条线上移席（2026-11-16）：低层级（to≤3）让位本部门晋升——
+         * 用户 2026-11-22「低层级以本部门为主」，lineup 会把一个 gov 席
+         * 改成跨层级上移，挤占本部门席（县直 lv1→2 本部门仅 38%）。
+         * 处级以上才开上移席（那时本部门优先口径已不适用）。 */
+        var hasUp = to >= 4 && higherBands.length > 0 && OF.bandDeptPool(higherBands[0]).length > 0;
         if (hasUp) {
           var li2 = slots.lastIndexOf('gov');
           if (li2 >= 0) slots[li2] = 'lineup';
@@ -934,7 +982,7 @@
          * 落乡镇（BAND_POOL 无合法岗位）。乡镇正副职与镇委员会书记见 toTown 分支。 */
         { tag: '下派乡镇', kind: 'chief', circle: 0.50, core: 0.45, toTown: true }
       ];
-      /* 平级重用池 6 岗（用户 2026-11-08）：6 席**全部**按四口 60/20/8/12 逐席抽。
+      /* 平级重用池 6 岗（用户 2026-11-08）：6 席**全部**按四口 50/30/8/12 逐席抽。
        * 抽到政府口的席位轮流套 6.6 的四类重用向（常务副职／进班子／要害部门／上平台／
        * 条块互换），抽到系统口的就是「转任系统口」——县长转人大主任、副县长转法院院长
        * 都是常规安排。此前前 4 席先塞政府口、末 2 席才抽四口，政府口实测占到 81%，
@@ -984,7 +1032,7 @@
         }
         return OF.deptLineMatch(OF.deptRoot(topC, c), OF.deptRoot(topP, p));
       };
-      var qR = OF.quota(capR, rng, OF.poolWFor(s)), seqR = [];
+      var qR = OF.quota(capR, rng, OF.poolWFor(s), OF.boostForPity(s, OF.poolWFor(s))), seqR = [];
       Object.keys(qR).forEach(function (cl) {
         for (var j = 0; j < qR[cl]; j++) seqR.push(cl);
       });
@@ -1179,13 +1227,13 @@
     } else if (type === 'rotate') {
       var b3 = (s.post && s.post.band) || 'county';
       /* 交流轮岗池 4 岗（用户 2026-11-08）：现实里党委、人大、法检监与政府部门
-       * 之间定期互调（6.7 跨条块交流），故四席都按四口 60/20/8/12 抽；
+       * 之间定期互调（6.7 跨条块交流），故四席都按四口 50/30/8/12 抽；
        * 一个系统口都没抽到时保底换一席，否则玩家在整局里可能一直轮不到系统口。 */
       var capT = (OF.CAP && OF.CAP.rotate) || 4, sysT = 0;
       /* 轮岗池也按来源口取配额与部门亲和（2026-11-16） */
       var lawClsT = OF.isLawSrc(s) ? OF.srcClass(s) : null;
       var lawWideT = !!lawClsT && OF.hadGovBoardExp(s) && rng.next() < 0.30;
-      var qT = OF.quota(capT, rng, OF.poolWFor(s)), seqT = [];
+      var qT = OF.quota(capT, rng, OF.poolWFor(s), OF.boostForPity(s, OF.poolWFor(s))), seqT = [];
       Object.keys(qT).forEach(function (cl) {
         for (var j = 0; j < qT[cl]; j++) seqT.push(cl);
       });
@@ -1274,6 +1322,18 @@
     if (type === 'promote') list = list.filter(function (c) { return c.lv === lv + 1; });
     /* 含金量从高到低排，玩家一眼看出哪个是「要害」 */
     list.sort(function (a, b) { return b.pv - a.pv; });
+
+    /* 久缺保底（2026-11-22 用户「各系统都有机会从事，不是强制」）：本批成池后
+     * 按**实际出现**的系统口更新久缺计数。只统计走四口配额的三池（晋升/重用/轮岗），
+     * 单岗降级/闲职不属配额分配，不计。候选 sys 归一为四口（gov/party/npc/legal）。 */
+    if (type === 'promote' || type === 'reuse' || type === 'rotate') {
+      var appeared = {};
+      list.forEach(function (c) {
+        var sy = OF.poolKeyOf ? OF.poolKeyOf(c.sys) : c.sys;
+        if (sy) appeared[sy] = 1;
+      });
+      OF.trackSysPity(s, appeared);
+    }
     return list;
   };
 
