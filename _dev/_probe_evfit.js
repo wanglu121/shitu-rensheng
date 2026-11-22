@@ -1,10 +1,20 @@
 'use strict';
 /* 探针：事件语料层级错配——县长/厅长事件里出现「科里/处里」等内设层级词
  * A. 静态：全库扫描含「科里|处里|股里」的模板，按 line/roles/affair 分布
- * B. 动态：县长/省厅长/市局长 各 60 seeds 月度事件，统计错配出现率与来源 */
+ * B. 动态：县长/省厅长/市局长 各 60 seeds 月度事件，统计错配出现率与来源
+ *
+ * ⚠ 2026-11-22 修正：本探针有两个构造失真，结论不可直接采信。
+ *   ① 配置数组漏了 fitness.js / deptprofiles.js / effect.js —— 缺 fitness 会让
+ *      fitGate 直接 return true（seatGate/bandGate/affair 矩阵全失效），跨线率虚高；
+ *   ② B 段设置岗位后调 PP.refresh(s,false)，该函数按种子**重抽部门**
+ *      （实测：市住建局 → 自然资源局/民政局/财政局），统计对象已经不是原岗位。
+ *   正确结论见 _probe_evfit6.js（补齐配置 + 不重抽部门）：具名条线跨线率 0%，
+ *   xsys 占 17~23%（设计内）。本文件仅保留 A 段静态扫描用途。 */
 var path = require('path'); var ROOT = path.resolve(__dirname, '..');
 global.window = global;
-['index','calendar','ranks','panel','settle','score','scale','slot','matrix','chain','posts','move','powers','perf','salary','doc','econ','ending','asset'].forEach(function(n){require(path.join(ROOT,'L0-config',n+'.js'));});
+['index','calendar','ranks','deptprofiles','panel','settle','effect','score','scale','slot',
+ 'matrix','chain','posts','move','powers','perf','salary','doc','econ','ending','asset',
+ 'expense','fitness'].forEach(function(n){require(path.join(ROOT,'L0-config',n+'.js'));});
 ['L1-model/state.js','L2-services/rng.js','L2-services/template.js','L2-services/instantiate.js','L2-services/pool.js','L2-services/worldaxis.js','L2-services/generate.js','L2-services/project.js','L2-services/apply.js','L2-services/panel.js','L2-services/perf.js','L2-services/punish.js','L2-services/worldtree.js','L2-services/postpath.js','L2-services/people.js','L2-services/entry.js','L2-services/offers.js','L2-services/appoint.js','L2-services/family.js','L2-services/expense.js','L3-runtime/engine.js'].forEach(function(f){require(path.join(ROOT,f));});
 require(path.join(ROOT,'L5-content/names.js'));require(path.join(ROOT,'L5-content/orgs.js'));
 /* 按 index.html 的 <script> 顺序加载全部条线（与游戏一致） */
