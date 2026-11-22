@@ -115,7 +115,11 @@ for (var lv = 1; lv <= 10; lv++) {
     var seen = {}, nsys = 0;
     pend.list.forEach(function (c) {
       chk(c.lv === lv + 1, 'lv' + lv + ' 候选职级 ' + c.lv + ' ≠ ' + (lv + 1));
-      var key = [c.band, c.org && c.org.top, c.title, c.prov, c.city, c.county, c.town].join('|');
+      /* 2026-11-22：内设机构（司/处）纳入去重键——同部门不同司局的同名职务
+       * 是真岗位（本部门晋升为主，8 席里 6 席可能同部门副科长@不同司），
+       * 与 offers.dupKey 口径一致。旧键不含 mid 会把这些误判为重复。 */
+      var key = [c.band, c.org && c.org.top, c.org && (c.org.mid || c.org.sec),
+        c.title, c.prov, c.city, c.county, c.town].join('|');
       if (!top) chk(!seen[key], 'lv' + lv + ' 候选完全重复：' + key);
       seen[key] = 1;
       if (sysOf(c) !== 'gov') nsys++;

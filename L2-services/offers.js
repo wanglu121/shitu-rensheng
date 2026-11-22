@@ -483,7 +483,14 @@
       : c.band === 'city' ? (String(c.prov || '') + '|' + String(c.city || ''))
       : (String(c.prov || '') + '|' + String(c.city || '') + '|' + String(c.county || ''));
     if (c.band === 'town') place += '|' + String(c.town || '');
-    return [c.band, c.body || '', c.org.top, c.title, place].join('|');
+    /* 内设机构（司/处/科）纳入去重键：同一部门不同司局的同名职务是真岗位
+     * （农业农村部种植业管理司副科长 vs 财务司副科长），不能判重。
+     * 2026-11-22 用户口径「低层级本部门晋升为主」需要本部门多席，
+     * 旧键只看 org.top 会把不同司局的岗误剔。
+     * 注意：这与 sameAsCur 的假调动判定不同——后者有意忽略内设机构
+     * （「只换称谓不算调动」），两者职责不同。 */
+    var inner = (c.org && (c.org.mid || c.org.sec)) || '';
+    return [c.band, c.body || '', c.org.top, inner, c.title, place].join('|');
   }
 
   function dedupe(list, s) {
@@ -695,10 +702,21 @@
       }
       /* 政府口候选：6.5 规则①，职级恒为 lv+1。force=必须换辖区（补位去重用）。
        * deptPoolOverride：条线上移席位钉同线部门池（2026-11-16）。 */
+      var localCount = 0;   /* 低层级已产出的本部门席数（上限 6，见 govCand） */
       var govCand = function (attempt, force, deptPoolOverride) {
+        /* 低层级本部门优先（用户 2026-11-22：县直/市直/省直/部委在部门副职
+         * 以下/处级以下以本部门晋升为主，8 席约 6 席本部门，其余借调/下乡）。
+         * 用产出计数器保证「本部门恰好约 6 席」——attempt 序号会被 lineup/
+         * 系统口席消耗，不能直接当席次。本部门席钉来源部门，内设司局由
+         * candidate 随机（不同司局是真岗位，dupKey 已纳入 org.mid 区分）。 */
+        var aimLower = to <= 3;
+        var srcDeptLow = (s.post && (s.post.deptName || (s.post.org && s.post.org.top))) || '';
+        var localLow = aimLower && !force && !deptPoolOverride &&
+          localCount < 6 && srcDeptLow && !lawWide;
+        if (localLow) localCount++;
         var cross = true;
         if (innerBorn && crossLeft <= 0) cross = false;
-        var bd = cross ? pool[Math.floor(rng.next() * pool.length)] : curBand;
+        var bd = localLow ? curBand : (cross ? pool[Math.floor(rng.next() * pool.length)] : curBand);
         if (innerBorn && bd !== curBand) crossLeft--;
         var kd = PP.kindAt(bd, to);
         /* 主官正职台阶闸门：未入常来源的晋升候选不出一级政府正职
@@ -730,6 +748,9 @@
         if (kd === 'deputy' && PP.canExec && PP.canExec(bd, srcSysG, to) && rng.next() < 0.30) kd = 'exec';
         var cOpt = {
           band: bd, lv: to, kind: kd, core: pickCore(rng),
+          /* 低层级本部门席：钉来源部门（不同司局由 candidate 随机生成），
+           * 不换辖区、不跨部门——这是「本部门晋升为主」的落地。 */
+          dept: localLow ? srcDeptLow : undefined,
           /* 不传 sys：候选 sys 必须跟随**目标机关**真实归属（县长=gov、
            * 公安局=police，见 PP.candidate），按来源写 sys 会让「组织部长
            * 来源的县长候选」挂 party 标签、任命文书走错程序。
@@ -741,9 +762,12 @@
            * 现改为：一级政府主官（县长/市长/镇长）仍强制换辖区（同层级候选
            * 撞同一辖区的硬保护），其余岗位按目标职级掷异地概率——
            * 科级 15%、处级 35%、厅级以上 55%（2026-11-18 二次下调）。 */
-          rePlaces: force ? true
-            : ((kd === 'chief' && C.GOV_CHIEF.test(PP.titleAt(bd, to))) ? true
-              : (rng.next() < (to >= 6 ? 0.55 : (to >= 4 ? 0.35 : 0.15)))),
+          rePlaces: (function () {
+            var dice = force ? true
+              : ((kd === 'chief' && C.GOV_CHIEF.test(PP.titleAt(bd, to))) ? true
+                : (rng.next() < (to >= 6 ? 0.55 : (to >= 4 ? 0.35 : 0.15))));
+            return localLow ? false : dice;   /* 照常掷骰保持 rng 流，本部门席不异地 */
+          })(),
           /* 同批次多个政府口候选各自掷「政府秘书长」骰（2026-11-14） */
           vary: attempt
         };
@@ -755,6 +779,14 @@
         else if (deptPoolOverride && deptPoolOverride.length) cOpt.deptPool = deptPoolOverride;
         var cd = PP.candidate(s, rng, cOpt);
         cd.type = 'promote';
+        /* 低层级非本部门席 = 现实流动（用户 2026-11-22：8 席里约 2 席
+         * 「被其他部门借调走」或「下乡三支一扶/基层锻炼」）。永久转岗语义
+         * （用户裁定），只是标签不同——换 band 到乡镇=基层锻炼，
+         * 同 band 换部门=借调转正。打 tag 供 UI 与文书识别。 */
+        if (aimLower && !localLow && !deptPoolOverride && !force) {
+          if (bd === 'town') cd.tag = '基层锻炼';
+          else if (bd === curBand) cd.tag = '借调';
+        }
         return cd;
       };
 
