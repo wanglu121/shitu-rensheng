@@ -67,7 +67,7 @@ scenes.forEach(function (sc) {
   var net = inc - exp;
   var rate = Math.round(net / inc * 100);
   rows.push({ name: sc.name, inc: inc, exp: exp, net: net, rate: rate });
-  var okLine = net >= 0 && net >= inc * 0.05;   /* 靠工资能活，且至少留 5% 储蓄余量 */
+  var okLine = net >= 0 && net >= inc * 0.10;   /* 靠工资能活，且至少留 10% 储蓄余量（用户口径：结余率全≥10%） */
   if (!okLine) { bad++; }
   console.log((okLine ? '  ✓ ' : '  ✗ ') + sc.name +
     '  月薪 ' + inc + ' − 支出 ' + exp + ' = 结余 ' + net + '（' + rate + '%）');

@@ -307,7 +307,7 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   chk(ST.cfg.posts.sysGrade({ band: 'city',   kind: 'deputy', sys: 'procuratorate', title: '副检察长',   deptName: '潮阳市人民检察院' }) === 4, '市州副检察长应副处级 lv4');
   chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'court',        title: '常务副院长', deptName: '随云县人民法院' }) === 3, '县常务副院长应正科级 lv3');
   chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'court',        title: '副院长',     deptName: '随云县人民法院' }) === 2, '县副院长应副科级 lv2');
-  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'supervisory',  title: '常务副监察长', deptName: '随云县监察院' }) === 3, '县常务副监察长应正科级 lv3');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'supervisory',  title: '第一副监察长', deptName: '随云县监察院' }) === 3, '县第一副监察长应正科级 lv3');
   chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'supervisory',  title: '副监察长',   deptName: '随云县监察院' }) === 2, '县副监察长应副科级 lv2');
 
   /* —— 中央两办高配（用户 m：中央办公厅高配政治局委员，国务院办公厅高配国务委员）——

@@ -1,10 +1,12 @@
 'use strict';
-/* 探针：纪委监委合署四形态（2026-11-20 用户口径）
- * ①「县委常委，县纪委书记，监察院监察长」——正职必合署（同一人两块牌子）
- * ②「县纪委副书记，监察院常务副监察长」——常务副职合署（同一人）
- * ③「县纪委副书记」——副书记不兼监察院职务（20% 掷骰）
- * ④「监察院副监察长」——普通副监察长独立设岗，不是副书记
- * 互斥：书记↔监察长同批一席；副书记↔常务副监察长同批一席；副监察长可与副书记同批
+/* 探针：纪委监委合署（2026-11-22 按现实 + 用户裁定「副书记一律双帽」重构）
+ * 现实（中央纪委国家监委网站）监委主任由纪委书记兼、副主任一律由纪委副书记兼，
+ * 无「不兼监委副主任的副书记」、无「不是副书记的独立副监察长」、无常务副监察长。
+ * 三形态全部双帽：
+ * ①「县委常委，县纪委书记，监察院监察长」——正职（同一人两块牌子）
+ * ②「县纪委第一副书记，监察院第一副监察长」——资深副职（exec，分管日常工作）
+ * ③「县纪委副书记，监察院副监察长」——普通副职（deputy，disc/supervisory 同一人）
+ * 互斥：书记同批一席；普通副职同批一席；第一副(exec)可与普通副职同批并存
  * 另验证：纪委监委不设组委会（②段恒空）、无「纪律委员会负责人/委员」职务牌 */
 var path = require('path'); var ROOT = path.resolve(__dirname, '..');
 global.window = global;
@@ -25,10 +27,10 @@ var cases = [
   ['disc书记(正职)', mk('disc','书记','chief',4)],
   ['supervisory监察长(正职)', mk('supervisory','监察长','chief',4)],
   ['disc副书记', mk('disc','副书记','deputy',5)],
-  ['supervisory常务副监察长', mk('supervisory','常务副监察长','exec',5)],
+  ['supervisory第一副监察长', mk('supervisory','第一副监察长','exec',5)],
   ['supervisory副监察长(普通)', mk('supervisory','副监察长','deputy',4)]
 ];
-var mergedDep=0, bareDep=0, samples={};
+var samples={};
 cases.forEach(function(cs){
   var name=cs[0], post=cs[1];
   for (var seed=1; seed<=50; seed++){
@@ -43,32 +45,23 @@ cases.forEach(function(cs){
       if (!(/纪委书记/.test(full) && /监察长/.test(full))) flag('正职未双帽合署', name+' '+full);
       if (!/常委/.test(full)) flag('正职①段无常委', name+' '+full);
     } else if (post.sys==='supervisory' && post.kind==='exec'){
-      if (!(/纪委副书记/.test(full) && /常务副监察长/.test(full))) flag('常务副未双帽合署', name+' '+full);
-      if (/常委/.test(full)) flag('常务副监察长不该入常', name+' '+full);
-      if (!mergedDep) samples['exec']=full;
-    } else if (post.sys==='disc' && post.kind==='deputy'){
-      if (/常务副监察长/.test(full)){
-        mergedDep++;
-        if (!/纪委副书记/.test(full)) flag('合署串缺副书记主体', name+' '+full);
-        if (!samples.depMerged) samples.depMerged=full;
-      } else {
-        bareDep++;
-        if (!/纪委副书记/.test(full)) flag('光杆形态缺「纪委副书记」', name+' '+full);
-        if (/监察/.test(full)) flag('光杆副书记带监察头衔', name+' '+full);
-        if (!samples.depBare) samples.depBare=full;
-      }
-    } else if (post.sys==='supervisory' && post.kind==='deputy'){
-      if (/纪委|书记/.test(full)) flag('普通副监察长带纪委帽', name+' '+full);
-      if (!/副监察长/.test(full)) flag('副监察长称谓缺失', name+' '+full);
-      if (!samples.depPlain) samples.depPlain=full;
+      if (!(/纪委第一副书记/.test(full) && /第一副监察长/.test(full))) flag('资深副未双帽合署', name+' '+full);
+      if (/常委/.test(full)) flag('第一副监察长不该入常', name+' '+full);
+      if (!samples.exec) samples['exec']=full;
+    } else if (post.kind==='deputy'){
+      /* 2026-11-22 用户裁定「副书记一律双帽」：disc/supervisory 两侧的普通副职
+       * 都必须是「纪委副书记，监察院副监察长」，无光杆副书记、无独立副监察长 */
+      if (!(/纪委副书记/.test(full) && /副监察长/.test(full))) flag('普通副职未双帽合署', name+' '+full);
+      if (/第一副/.test(full)) flag('普通副职误用资深档称谓(第一)', name+' '+full);
+      if (!samples.depDual) samples.depDual=full;
     }
   }
 });
-console.log('A. 显示形态：副书记合署 '+mergedDep+' / 光杆 '+bareDep+'（期望约 8:2）');
+console.log('A. 三形态全部双帽（书记/第一副书记/副书记），无光杆无独立副监察长');
 Object.keys(samples).forEach(function(k){ console.log('   样例['+k+'] '+samples[k]); });
 
 /* ---------- B. 候选池互斥 ---------- */
-var chiefPair=0, execPair=0, depCoexist=0, chiefMergedSeen=0;
+var chiefPair=0, depPair=0, execDeputyCoexist=0, chiefMergedSeen=0;
 for (var seed=101; seed<=300; seed++) for (var lv=4; lv<=8; lv++){
   var s=ST.model.create(seed,{}); s.lv=lv; s.postYears=3;
   PP.init(s, ST.svc.rng.at(seed,'t')); PP.refresh(s,false);
@@ -87,11 +80,13 @@ for (var seed=101; seed<=300; seed++) for (var lv=4; lv<=8; lv++){
     Object.keys(byBand).forEach(function(b){
       var t=byBand[b];
       if (t['disc/chief'] && t['supervisory/chief']) chiefPair++;
-      if (t['disc/deputy'] && t['supervisory/exec']) execPair++;
-      if (t['disc/deputy'] && t['supervisory/deputy']) depCoexist++;
+      /* 普通副职组（disc副书记↔supervisory副监察长）现也互斥：同批只出一席 */
+      if (t['disc/deputy'] && t['supervisory/deputy']) depPair++;
+      /* exec 第一副监察长可与普通副职（副书记）同批并存——班子里的第一副书记 + 其他副书记 */
+      if (t['supervisory/exec'] && (t['disc/deputy'] || t['supervisory/deputy'])) execDeputyCoexist++;
     });
   });
 }
-console.log('B. 互斥：正职同批双出 '+chiefPair+' 批（须0）；副书记/常务副同批双出 '+execPair+' 批（须0）；副书记与普通副监察长同批共存 '+depCoexist+' 批（合法）；候选行正职双帽 '+chiefMergedSeen+' 例');
-console.log(bad ? ('❌ '+bad+' 类问题') : '✅ 四形态 + 互斥 + 无组委会 全部符合口径');
+console.log('B. 互斥：正职同批双出 '+chiefPair+' 批（须0）；普通副职同批双出 '+depPair+' 批（须0）；第一副(exec)与普通副职同批并存 '+execDeputyCoexist+' 批（合法）；候选行正职双帽 '+chiefMergedSeen+' 例');
+console.log(bad ? ('❌ '+bad+' 类问题') : '✅ 三形态双帽 + 互斥 + 无光杆/独立副监察长 全部符合口径');
 process.exit(0);

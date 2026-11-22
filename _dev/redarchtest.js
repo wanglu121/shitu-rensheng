@@ -113,9 +113,12 @@ if (!pend3 || pend3.type !== 'demote' || pend3.list.length !== 1) {
   if (!red3.length) { console.log('!! 降级择岗没有红头入档'); fails++; }
 }
 
-/* b) 占道时排队：晋升择岗未选时记大过，不许顶掉玩家选择权；下月落弹 */
+/* b) 占道时排队：晋升择岗未选时记大过，不许顶掉玩家选择权；下月落弹
+ * 构造用 lv=2（副局长→局长）而非 lv=4（副县长→县长）：2026-11-16 用户口径
+ * 「未入常不升一级政府正职」台阶闸门会拦下 lv4→lv5（县长）的晋升池，
+ * 池空则 makePending(promote) 返回 null、无占道可排，测不到排队逻辑。 */
 var s4 = ENG.newRun(5502);
-s4.lv = 4; s4.post.kind = 'deputy';
+s4.lv = 2; s4.post.kind = 'deputy';
 ST.svc.offers.makePending(s4, 'promote');
 PUN.add(s4, 'major', {});
 console.log('占道降级：待择岗=' + s4.pendingOffer.type + '（未被顶掉）  排队=' + (s4._pendingDemote ? '"' + s4._pendingDemote.why + '"' : '无'));
