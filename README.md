@@ -1,6 +1,22 @@
-# 仕途人生（v0.67 试玩版）
+# 仕途人生（v0.68 试玩版）
 
 Windows（.NET 8 + WebView2 薄壳）与 Android（WebView 壳）双端安装包，规则层同源（sync-assets 228 文件两端 identical）。规则层为纯前端单页，`index.html` 可直接打开即玩；存档 Windows 在 `%LOCALAPPDATA%\ShituRensheng\`、Android 在应用私有目录，两端独立、不跨端迁移。
+
+## v0.68 项目跟部门不跟人 · 晋升调动池修正 · 部门面板实统（2026-11-21~23）
+
+**项目跟部门不跟人**（用户 2026-11-23 口径）：换岗后原部门项目与玩家无关——链节点注入（`P.due`）与财政扣减（`monthFinance`）按当前部门过滤，原部门项目不进新部门事件池、不再结算给玩家、财政不再感知；换地方（新区域）自然不体现原项目；已结算政绩保留；未完成项目经 `onTransfer` 移交（k 清零、记 former，调回原部门后从零累进），接线 `offers.apply` 择岗落地 + engine rotate/marginal/doTransfer 三处直改。顺带修复建成项目投产期财政回流断档（建成项目归入 earn 表：budget 回流、gdp 受益）。
+
+**部门面板**：「年度重大项目·专项」从哈希派生改为按当前部门在手未完成项目实际统计（老存档无 projects 时为 0）。
+
+**晋升/调动池**：低层级晋升本部门优先（8 席约 6 席本部门）；高层级下地方只去主官岗、按系统口分别允许；久缺保底替代硬保底 + 四口比例 50/30/8/12（用户 2026-11-22 口径）。
+
+**职称错配根治**：政府委员会职称三路（候选池/任命文书/面板显示）共用真源，根治「局长@县人民法院」类错配。
+
+**人脉/僚属**：僚属跨系统错配修正；新增独立人大主任/乡镇人大主席岗。
+
+**测试与探针**：windowtest 窗口断言同步随机年度窗口口径（逐局按当年 `_windowMonths` 校验，新年公告日志单独排除）；redarchtest 降级择岗构造改 lv=2 避开「未入常不升一级政府正职」台阶闸门；新增项目绑定移交探针 `_probe_transfer_bind`（20 项）与项目审计探针 `_probe_project_audit`（②段按新口径断言：换部门后原部门链节点不进事件池、不渲染、onTransfer 已接线）。
+
+验证：一键验收 48/48；`_dev` 全量 33 套件全绿（appointtest/systemtest/offertest/fieldtest/reusetest/laddertest/boardtest/exectest/chiefdoctest/transferaudit/syspooltest/effecttest/eventsupplytest/paneltest/moneytest/peopletest/tenuretest/varianttest/linktest/linetest/pooltest/sectest/toptest/traptest/treatmenttest/dutytest/entrytest/expensetest/inctest/attrtagtest/assettest/calendartest/windowtest/redarchtest）；双端 sync-assets 228 文件 identical；Windows Release 0 警告 0 错误、Android v0.68（versionCode 10）构建成功。
 
 ## v0.67 事件身份错配修复 · 薪资调控（2026-11-20）
 
