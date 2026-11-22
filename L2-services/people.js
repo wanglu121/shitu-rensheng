@@ -404,12 +404,28 @@
      * 主官（正职＝玩家本人）不进僚属，同僚只取副职档。 */
     var pDept = matchPartyDept(deptName);
     var isPartyDept = !!pDept && !!pDept.deputy;
+    /* 系统机关（人大/法院/检察院/监察院/纪委）：僚属称谓必须按本系统建制取，
+     * 不能套政府阶梯的「县长/局长」（用户 2026-11-22 截图：县人大主任的僚属
+     * 全是「望江县民众代表大会常务委员会县长/副县长」——机关名对、职务名错）。
+     * 真源用 posts.SYS_POST / postTitleOf，不另建词表。 */
+    var sysOrg = (function () {
+      var sys = C.sysOf ? C.sysOf({ deptName: deptName, title: title0 }) : '';
+      if (!sys || sys === 'gov' || sys === 'police' || sys === 'party') return null;
+      return sys;
+    })();
     function peerTitle(lv, chiefOk) {
       if (isPartyDept) {
         /* 党委部门正副职：低于/等于玩家档取 deputy，主官档才用 chief（不进僚属） */
         return chiefOk ? pDept.chief : pDept.deputy;
       }
-      return PP.titleAt(band, lv);
+      var govTitle = PP.titleAt(band, lv);
+      if (sysOrg && C.postTitleOf) {
+        /* 僚属恒为本机关副职（同班子其他副职 / 分管部门副职），主官档不进僚属。
+         * 故不论 govTitle 是正是副，系统称谓一律取 deputy。 */
+        var sysTitle = C.postTitleOf({ sys: sysOrg, deptName: deptName, kind: 'deputy' });
+        if (sysTitle) return sysTitle;
+      }
+      return govTitle;
     }
     var peerLv = Math.max(0, (s.lv || 0) - (isChief ? 1 : 0));
     var out = [];
@@ -447,7 +463,9 @@
       nDirect = 2 + rng.int(2);
     }
     for (i = 0; i < nDirect; i++) {
-      var dt = isPartyDept ? '' : (PP.titleAt(band, dl) || '');
+      /* 直管也走同一称谓闸门：系统机关按本系统副职称，不套政府「局长/副县长」
+       * （2026-11-22 用户截图：人大主任直管也是「常务委员会副县长」）。 */
+      var dt = isPartyDept ? '' : (peerTitle(dl, false) || '');
       var dpost;
       if (isPartyDept && band !== 'town') {
         /* 党委工作部门的直管＝本机关内设科室负责人（县委办综合股、组织干部股…），

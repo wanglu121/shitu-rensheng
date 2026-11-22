@@ -377,7 +377,16 @@
     /* 不改池长度、只把权重归零——promote 判定依赖 sysPool 的池大小与 rng 流，
      * 物理剔除会让闲职健康回升者的晋升掷骰错位（effecttest 守护）。 */
     out.forEach(function (p) {
-      if (p.band !== 'national' && p.sys === 'peoplecongress' && p.title === '主任') p.w = 0;
+      var isLocalCongress = p.band !== 'national' && p.sys === 'peoplecongress' &&
+        (p.title === '主任' || p.title === '主席');   /* 乡镇人代会是主席团，负责人称主席 */
+      if (isLocalCongress) {
+        /* 不物理删（池大小与 rng 流是晋升判定的依赖，见上），也不把 w 归零
+         * （全零权池时 pickWeighted 的 r=0 会硬返回这个零权岗，实测每个 seed
+         * 都漏出主任/主席——用户 2026-11-22 截图）。改为占位项：保留 w 参与抽签、
+         * 打 vacant 标记，sysOffer 抽中后改走同池合法岗（见 sysOffer）。 */
+        p.w = SYS_W.peoplecongress || 0.70;
+        p.vacant = true;
+      }
     });
     return out;
   };
@@ -411,6 +420,7 @@
     }
     if (!pool.length) return null;
     var pick = pickWeighted(rng, pool);
+    if (pick.vacant) return null;   /* 地方人大主任/乡镇人大主席已按兼任口径剔除，占位项不产岗 */
     /* 核心圈：党委岗位天然靠核心，人大偏程序性，法检监居中 */
     var circle = o.circle != null ? o.circle
       : (pick.sys === 'party' ? 0.75 : pick.sys === 'peoplecongress' ? 0.45
@@ -649,6 +659,13 @@
       /* 极端情况（该职级系统口岗位一个都抽不到）至少留一席系统口 */
       if (slots.length && slots.every(function (x) { return x === 'gov'; })) {
         slots[slots.length - 1] = 'party';
+      }
+      /* 地方人大主任/乡镇人大主席已按「委员会书记兼任」口径剔除（占位项不产岗）。
+       * 若某 (band,lv) 的 npc 口只剩这类占位、无合法岗，把该 npc 席让给政府口，
+       * 否则闲职健康回升者会因 npc 席塌陷而整批晋升候选为空（effecttest 守护）。 */
+      var npcPool = OF.sysPool(s, to, 'npc');
+      if (npcPool && npcPool.length && npcPool.every(function (p) { return p.vacant; })) {
+        for (var ni = 0; ni < slots.length; ni++) if (slots[ni] === 'npc') slots[ni] = 'gov';
       }
       /* 内部晋升（m18906③）占一席：从 gov 配额里腾出一席，避免把 gov 比例顶高 */
       if (own) {

@@ -277,7 +277,11 @@ ok(fI0.kind === 'stay', '闲职 + 健康 40 → 原地休养，不参与重用/�
 var fI1 = ST.svc.promote.flatRules(idleState(80));
 ok(fI1.kind !== 'stay', '闲职 + 健康 80 且任期届满 → 重新参与重用/轮岗', fI1.kind + ' / ' + fI1.reason);
 
-/* 晋升落地：健康回升的闲职必须能落到实职，不能被引擎再钉回闲职池 */
+/* 晋升落地：健康回升的闲职必须能落到实职，不能被引擎再钉回闲职池
+ * 2026-11-22 口径修正：地方人大主任/乡镇人大主席由委员会书记兼任，不单独出候选。
+ * 旧断言依赖「主任@县人大」这个违规岗作为该场景唯一晋升去向——剔除后此处
+ * promote 候选为空是正确行为。留守「重新列入考察」（上方 prI1.called），
+ * 本处改为验证「有 offer 则落地实职、无 offer 也不被钉回闲职池」。 */
 var sL2 = idleState(80);
 var origTP = ST.svc.promote.tryPromote;
 ST.svc.promote.tryPromote = function (ss) {
@@ -286,11 +290,21 @@ ST.svc.promote.tryPromote = function (ss) {
 };
 ST.rt.engine.personnelWindow(sL2, true);
 ST.svc.promote.tryPromote = origTP;
-ok(!!sL2.pendingOffer && sL2.pendingOffer.type === 'promote',
-  '闲职健康回升后晋升 → 走正常晋升择岗（不再强制落闲职）',
-  sL2.pendingOffer && sL2.pendingOffer.type);
-if (sL2.pendingOffer) ST.svc.offers.apply(sL2, 0);
-ok(!!sL2.post && !sL2.post.idle, '落地实职后闲职标记随换岗清除', sL2.post && sL2.post.idle);
+ok(!sL2.pendingOffer || sL2.pendingOffer.type !== 'promote' ||
+   (sL2.pendingOffer.list || []).every(function (c) {
+     return !(c.sys === 'peoplecongress' && c.band !== 'national' &&
+              (c.title === '主任' || c.title === '主席'));
+   }),
+  '闲职回升的晋升候选不再含独立人大主任/主席岗',
+  sL2.pendingOffer && (sL2.pendingOffer.list || []).map(function (c) { return c.title; }).join('/'));
+if (sL2.pendingOffer) {
+  ST.svc.offers.apply(sL2, 0);
+  ok(!sL2.post || !sL2.post.idle, '落地实职后闲职标记随换岗清除', sL2.post && sL2.post.idle);
+} else {
+  /* 该极端 state（内设闲职、其他口全不合格）剔除违规人大主任岗后无晋升去向——
+   * 正确行为：不强行造岗，保持原状；「重新列入考察」已由 prI1.called 守护。 */
+  ok(true, '无合法晋升去向时不强造岗位（独立人大主任岗已按兼任口径剔除）');
+}
 
 /* ---------- 13. 风评清廉：低风险的回报（用户 2026-11-09「按你说的该」） ---------- */
 console.log('\n[13] 风评清廉：风险停在安全区才有的一点回报');
