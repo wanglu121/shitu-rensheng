@@ -405,6 +405,29 @@
     if (o.sysList) {
       pool = pool.filter(function (p) { return o.sysList.indexOf(p.sys) >= 0; });
     }
+    /* 高层级下地方只去主官岗（用户 2026-11-22：部委/省厅下地方担任主官，
+     * 政府副职起步、委员会常委常见——不是去当人大副主任/法检副职空转）。
+     * 白名单：政府正副职（市长/副市长/县长/副县长/镇长）、党委书记/副书记/
+     * 常委（standing）；人大/法检/监察系统岗下地方一律不进此通道。
+     * 过滤后仍有岗才生效（避免某些 (lv,cls) 全被滤空导致候选塌陷）。 */
+    if (o.downChief && o.srcBand) {
+      var PC = ST.cfg.posts || {};
+      var srcRank = (PC.BAND_RANK && PC.BAND_RANK[o.srcBand]) || 0;
+      var chiefPool = pool.filter(function (p) {
+        if ((PC.BAND_RANK && PC.BAND_RANK[p.band] || 0) >= srcRank) return true;
+        var t = String(p.title || '');
+        if (p.sys === 'gov' || p.sys === 'police') {
+          return !!(PC.GOV_CHIEF && PC.GOV_CHIEF.test(t)) ||
+                 !!(PC.GOV_DEPUTY && PC.GOV_DEPUTY.test(t));
+        }
+        if (p.sys === 'party' || p.sys === 'disc') {
+          return !!p.standing || /书记$|常委/.test(t);
+        }
+        return false;   /* npc/court/procuratorate/supervisory 下地方不走主官通道 */
+      });
+      if (chiefPool.length) pool = chiefPool;
+      else return null;   /* 该口下地方无主官岗——不拿副职空转凑数，让 gov 口补足 */
+    }
     /* 内设出身的干部跨层级机会少（m22027），系统口候选也压在同层级里 */
     if (o.band) {
       pool = pool.filter(function (p) { return p.band === o.band; });
@@ -1081,10 +1104,14 @@
           if (cR && kR.toTown && isFakeR(cR)) cR = null;
           if (cR) cR.tag = kR.tag;
         } else if (clR !== 'standing') {
-          cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng), excludeIdle: true });
+          /* 高层级下地方只去主官岗（见 sysOffer.downChief） */
+          var srcBandR = (s.post && s.post.band) || bandNow;
+          cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng),
+            excludeIdle: true, downChief: true, srcBand: srcBandR });
           var sy2 = 0;
           while (cR && sameAsCur(cR) && sy2++ < 5) {
-            cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng), rePlaces: true, excludeIdle: true });
+            cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng),
+              rePlaces: true, excludeIdle: true, downChief: true, srcBand: srcBandR });
           }
           if (cR) { cR.tag = cR.band === 'town' ? '下派乡镇' : '转任系统口'; sysR++; }
         }
