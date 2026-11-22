@@ -21,8 +21,11 @@ load('L5-content/names.js'); load('L5-content/orgs.js'); load('L5-content/matter
 load('L3-runtime/engine.js');
 
 var ST = global.ST, E = ST.rt.engine, OF = ST.svc.offers, C = ST.cfg.posts;
-/* 下地方空转岗：人大/法检/监察的副职、网信办/政策研究室等二线 */
-var IDLE_DOWN = /副主任@.*民众代表大会|副检察长|副院长|副监察长|网信办主任|政策研究室/;
+/* 下地方不合理岗（用户 2026-11-22 现实口径）：
+ *   - 人大系统：现实无「人大→地方」常规路径（多为地方→人大），全部剔除；
+ *   - 二线部门：网信办/政策研究室等非常委部门正职；
+ *   - 法检副职/纪委书记/政府副职/公安所长是合理去向（现实常见），不算异常。 */
+var IDLE_DOWN = /民众代表大会|网信办主任|政策研究室/;
 var bad = 0;
 [{ name: '省直', band: 'province', dept: '农业农村厅' },
  { name: '部委', band: 'national', dept: '农业农村部' }].forEach(function (src) {

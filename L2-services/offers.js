@@ -405,28 +405,35 @@
     if (o.sysList) {
       pool = pool.filter(function (p) { return o.sysList.indexOf(p.sys) >= 0; });
     }
-    /* 高层级下地方只去主官岗（用户 2026-11-22：部委/省厅下地方担任主官，
-     * 政府副职起步、委员会常委常见——不是去当人大副主任/法检副职空转）。
-     * 白名单：政府正副职（市长/副市长/县长/副县长/镇长）、党委书记/副书记/
-     * 常委（standing）；人大/法检/监察系统岗下地方一律不进此通道。
-     * 过滤后仍有岗才生效（避免某些 (lv,cls) 全被滤空导致候选塌陷）。 */
+    /* 高层级下地方：按系统口分别允许（用户 2026-11-22 现实口径修正）：
+     *   gov/公安  → 政府正副职 + 派出所所长/副职兼公安局长（剔部门局长）
+     *   party     → 书记/副书记/常委 + 政府副职（常委不是唯一去向）
+     *   disc      → 下级纪委书记
+     *   法检      → 法院/检察院正副职（省高院→基层副院长/副检察长常见）
+     *   npc       → 现实无「人大→地方」常规路径（多为地方→人大），全部剔除
+     * 过滤后仍有岗才生效；某口下地方无合法岗时 return null 让 gov 补足。 */
     if (o.downChief && o.srcBand) {
       var PC = ST.cfg.posts || {};
       var srcRank = (PC.BAND_RANK && PC.BAND_RANK[o.srcBand]) || 0;
       var chiefPool = pool.filter(function (p) {
         if ((PC.BAND_RANK && PC.BAND_RANK[p.band] || 0) >= srcRank) return true;
         var t = String(p.title || '');
+        var isGovPost = !!(PC.GOV_CHIEF && PC.GOV_CHIEF.test(t)) ||
+                        !!(PC.GOV_DEPUTY && PC.GOV_DEPUTY.test(t));
         if (p.sys === 'gov' || p.sys === 'police') {
-          return !!(PC.GOV_CHIEF && PC.GOV_CHIEF.test(t)) ||
-                 !!(PC.GOV_DEPUTY && PC.GOV_DEPUTY.test(t));
+          return isGovPost || /派出所所长/.test(t);
         }
-        if (p.sys === 'party' || p.sys === 'disc') {
-          return !!p.standing || /书记$|常委/.test(t);
+        if (p.sys === 'party') return !!p.standing || /书记$|常委/.test(t) || isGovPost;
+        if (p.sys === 'disc') return /书记/.test(t);
+        if (p.sys === 'court' || p.sys === 'procuratorate') {
+          return /^(?:常务)?(?:副院长|副检察长|院长|检察长)$/.test(t) ||
+                 /政法委书记|常委/.test(t) || !!p.standing;
         }
-        return false;   /* npc/court/procuratorate/supervisory 下地方不走主官通道 */
+        if (p.sys === 'peoplecongress' || p.sys === 'npc') return false;
+        return false;
       });
       if (chiefPool.length) pool = chiefPool;
-      else return null;   /* 该口下地方无主官岗——不拿副职空转凑数，让 gov 口补足 */
+      else return null;   /* 该口下地方无合法岗，不拿空转副职凑数 */
     }
     /* 内设出身的干部跨层级机会少（m22027），系统口候选也压在同层级里 */
     if (o.band) {
