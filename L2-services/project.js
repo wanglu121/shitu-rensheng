@@ -86,9 +86,13 @@
     return (y2 * 12 + m2) - (y1 * 12 + m1);
   }
 
-  /* 最早到期待推的下一阶段（一月最多推一个链节点） */
+  /* 最早到期待推的下一阶段（一月最多推一个链节点）
+   * 项目跟部门不跟人（2026-11-23 用户口径）：只推当前部门的未完成项目——
+   * 换岗后原部门项目不再出现在新部门事件池（项目留在原部门，推进与否与玩家无关；
+   * 已结算的政绩保留，不再结算给玩家）。 */
   P.due = function (s) {
-    var list = (s.projects || []).filter(function (p) { return !p.done; });
+    var curDept = (s.post && s.post.deptName) || '';
+    var list = (s.projects || []).filter(function (p) { return !p.done && p.deptName === curDept; });
     var best = null, bestAt = null;
     list.forEach(function (p) {
       var st = p.stageIdx;
@@ -578,10 +582,16 @@
     return { project: p, pol: pol };
   };
 
-  /* ---------------- 调离：保留已结算，转交未完成 ---------------- */
+  /* ---------------- 调离：保留已结算，转交未完成 ----------------
+   * 项目跟部门不跟人（2026-11-23 用户口径）：玩家换岗后，原部门项目与玩家无关——
+   * 已结算的 settled 全保留，未完成且**不属于当前部门**的项目移交（k 清零，
+   * 调回原部门后从零累进贡献）。调用点：offers.apply 择岗落地、applyOutcome
+   * 直改兜底、绩效不合格 doTransfer。 */
   P.onTransfer = function (s, reason) {
+    var curDept = (s.post && s.post.deptName) || '';
     (s.projects || []).forEach(function (p) {
       if (p.done) return;
+      if (p.deptName === curDept) return;   /* 仍在本项目归属部门，不移交 */
       p.former = p.former || [];
       p.former.push({ k: p.k, n: p.n, y: s.date.y, reason: reason || '调离' });
       p.k = 0;                       /* 接手者从零累进贡献 */
@@ -623,15 +633,21 @@
     return v;
   }
 
-  /* 每月调一次（engine.nextMonth）：返回本月由项目引起的现金流 */
+  /* 每月调一次（engine.nextMonth）：返回本月由项目引起的现金流
+   * 项目跟部门不跟人（2026-11-23 用户口径）：只对**当前部门**的项目做财政联动——
+   * 换部门后玩家不再感知原部门项目的财政影响；换地方（新区域）时原项目
+   * deptName 自然不匹配，新区域不体现。
+   * 建成项目不再被排除：旧过滤 !p.done 使投产期回流（FIN.earn）断档，
+   * 建成即财政影响归零；现按阶段走 earn 表（budget 回流、gdp 受益）。 */
   P.monthFinance = function (s) {
     var out = [];
     if (!s || !s.panels) return out;
-    var list = (s.projects || []).filter(function (p) { return !p.done; });
+    var curDept = (s.post && s.post.deptName) || '';
+    var list = (s.projects || []).filter(function (p) { return p.deptName === curDept; });
     if (!list.length) return out;
     list.forEach(function (p) {
       var st = P.stageOf(p);
-      var building = (st.id === 'init' || st.id === 'build');
+      var building = !p.done && (st.id === 'init' || st.id === 'build');
       var f = FIN[P.sizeKey(p.size)] || FIN['1.5'];
       var tbl = building ? f.build : f.earn;
       Object.keys(tbl).forEach(function (k) {
@@ -650,10 +666,11 @@
     return out;
   };
 
-  /* 单个项目当前的财务口径（给「项目」面板做说明用） */
+  /* 单个项目当前的财务口径（给「项目」面板做说明用）
+   * 建成项目（done）归入投产期口径，与 monthFinance 一致。 */
   P.finOf = function (p) {
     var st = P.stageOf(p);
-    var building = (st.id === 'init' || st.id === 'build');
+    var building = !p.done && (st.id === 'init' || st.id === 'build');
     var f = FIN[P.sizeKey(p.size)] || FIN['1.5'];
     var tbl = building ? f.build : f.earn;
     return {

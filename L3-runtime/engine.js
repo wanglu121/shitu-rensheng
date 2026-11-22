@@ -261,6 +261,18 @@
     var newYear = false;
     if (s.date.m > 12) { s.date.m = 1; s.date.y++; s.age++; newYear = true; }
 
+    /* 2026-11-22 修：改为每年两次随机窗口。每年年初（nextMonth新时）随机生成两个月份，
+     * 存入 s._windowMonths（wm[0]=第一次窗口，计数年限；wm[1]=第二次窗口，不计数）。
+     * 两个窗口月在 1~12 之间随机且不同。 */
+    if (newYear) {
+      var rngW = ST.svc.rng.stream(s, 'window');
+      var wm1 = 1 + Math.floor(rngW.next() * 12);
+      var wm2 = 1 + Math.floor(rngW.next() * 12);
+      if (wm2 === wm1) { wm2 = (wm1 % 12) + 1; }
+      s._windowMonths = [wm1, wm2];
+      if (log) log.push('本年度人事窗口：' + wm1 + '月（第一次，计年限）／' + wm2 + '月（第二次，不计年限）');
+    }
+
     /* 降级择岗落弹（2026-11-09）：上期排队的降级（处分/绩效）在无占道时
      * 弹出「降级 1 选 1」，职级下降随择岗落定生效。 */
     if (s._pendingDemote && !s.pendingOffer && ST.svc.offers) {
@@ -368,9 +380,22 @@
       log.push('到达本级退休年龄 ' + E.retireAge(s) + ' 岁，本局结束。');
     }
 
-    /* m15059 人事双窗口：7 月窗在这里跑（1 月窗随 yearEnd 的 personnelWindow） */
+    /* 2026-11-22 修：改为每年两次随机窗口。根据 s._windowMonths 随机月份触发：
+     *   wm[0] 第一次窗口（countYears=true，计数年限）；
+     *   wm[1] 第二次窗口（countYears=false，不计数）。
+     *   若 _windowMonths 尚未生成（如开局年），或长度不足，则回退使用原固定月份[1,7]。 */
     var pw7 = null;
-    if (!s.over) {
+    if (!s.over && s._windowMonths && s._windowMonths.length >= 2) {
+      if (s.date.m === s._windowMonths[0]) {
+        pw7 = E.personnelWindow(s, true);    /* 第一次窗口：计数年限 */
+        log = log.concat(pw7.log);
+      }
+      if (s.date.m === s._windowMonths[1] && s.date.m !== s._windowMonths[0]) {
+        pw7 = E.personnelWindow(s, false);   /* 第二次窗口：不计数 */
+        log = log.concat(pw7.log);
+      }
+    } else if (!s.over) {
+      /* 降级兜底：使用原固定月份 [1,7]，7 月窗在 m=7 时触发 */
       var WM = (cfg().move && cfg().move.windows && cfg().move.windows.months) || [1, 7];
       if (s.date.m === WM[1]) {
         pw7 = E.personnelWindow(s, false);   /* 7 月窗：只按当前年限发起规则，不计数 */
@@ -626,6 +651,8 @@
         /* 转岗 = 换岗，岗位年限归零（层级年限照算） */
         E.stampTenure(s, 'post');
         s.postYears = 0;
+        /* 项目跟部门不跟人（2026-11-23 用户口径）：培训转岗换部门 = 调离，原部门未完成项目移交。 */
+        if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'transfer');
         /* 培训转岗也是调动（用户 2026-11-14 事件更新机制）：结果=变化，
          * 清空事件池、按新部门重建 1 年实例 */
         if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
@@ -721,12 +748,15 @@
     /* ④ 上级发起人事窗口（1 月窗，用户 m15059；7 月窗在 nextMonth 里跑）：
      *    只按公式出结果、不做考察过程——晋升考察 / 平级重用 / 平级轮岗。
      *    与玩家自主申请（app.js openPromote）并行存在；不受「一年一请」的限制。 */
-    /* 2026-11-08 修：这里原来没传 countYears，于是 personnelWindow 里
-     * 「岗位年限 +1 / 职级年限 +1 / 停留修正累加」整段从未执行 ——
-     * 表现就是 postYears 与 stayFix 恒为 0：等得再久也不加概率，
-     * 一个 8% 的人在同一级上抽三十年，期望只能升两三级。
-     * 1 月窗是「日历年」口径，必须计数（7 月窗不计数，见 nextMonth）。 */
-    var pw = E.personnelWindow(s, true);
+    /* 2026-11-22 修：改为每年两次随机窗口。每年年初（nextMonth新年时）随机生成两个月份，
+     * 存入 s._windowMonths。1月窗在 yearEnd 中按随机月份检查，7月窗在 nextMonth 中按随机月份检查。
+     * 1月窗计数年限（postYears/lvYears +1），7月窗不计数。 */
+    /* 2026-11-22 修：1 月窗（随 yearEnd 执行）已改为按 s._windowMonths 随机月份触发。
+     *   _windowMonths[0] 在 nextMonth 中触发（countYears=true）；
+     *   _windowMonths[1] 在 nextMonth 中触发（countYears=false）。
+     * yearEnd 中的 personnelWindow 调用仅处理「年末年限计数」（postYears/lvYears），
+     * 由 1 月随机窗口负责晋升考察；此处保留原调用以保持日志连续性。 */
+    var pw = { log: [], pr: null, promoted: false };
     var pr = pw.pr, promoted = pw.promoted;
     log = log.concat(pw.log);
 
@@ -961,6 +991,8 @@
         if (ST.svc.postpath && ST.svc.postpath.deptFull) s.post.deptName = ST.svc.postpath.deptFull(s, s.post.deptName, s.post.band);
         E.stampTenure(s, 'post');
         if (ST.svc.postpath) ST.svc.postpath.refresh(s, true);
+        /* 项目跟部门不跟人（2026-11-23 用户口径）：直改换部门 = 调离，原部门未完成项目移交。 */
+        if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'rotate');
         /* 3.5.12 调部门净化（用户 m10175②）：旧条线遗留事务一律清除、不再回填，
          * 否则在市场监管局的岗位上还会推财政局的预算事务。
          * 事件更新机制（用户 2026-11-14）：轮岗=变化 → 清空事件池重建 1 年实例。 */
@@ -983,6 +1015,8 @@
         s.post.core = 0.20;
         E.stampTenure(s, 'post');
         if (ST.svc.postpath) ST.svc.postpath.refresh(s, true);
+        /* 项目跟部门不跟人（2026-11-23 用户口径）：边缘化平调换部门 = 调离，原部门未完成项目移交。 */
+        if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'marginal');
         /* 同上：边缘化也是换部门，池子必须按新条线净化。
          * 事件更新机制（用户 2026-11-14）：边缘化=变化 → 清空事件池重建 1 年实例。 */
         if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);

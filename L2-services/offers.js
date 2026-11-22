@@ -126,7 +126,7 @@
    *   ① 四口配额按来源口动态化（poolWFor），系统内目标口加权；
    *   ② 政法来源的政府口候选钉政法系统部门池（lawDeptPool），任过政府
    *      主官/班子成员才按小概率放开全部门；
-   *   ③ 「进常委会」的党委部门正职（组织部/宣传部/统战部/政法部/秘书长，
+   *   ③ 「进常委会」的党委部门正职（组织部/宣传部/统战部/政法委员会/秘书长，
    *      standing=true）对未进过班子的来源按 15% 低频保留（sysPool 内）。
    * ------------------------------------------------------------------------ */
   function postDeptName(p) {
@@ -137,19 +137,22 @@
     var p = (s && s.post) || {}, C = ST.cfg.posts;
     return p.sys || (C.sysOf ? C.sysOf({ title: p.title, deptName: postDeptName(p) }) : 'gov');
   };
-  /* 来源是否政法口：公安/法院/检察院/监察院/纪委 + 司法行政 + 政法委（政法部） */
+  /* 来源是否政法口：公安/法院/检察院/监察院/纪委 + 司法行政 + 政法委（政法委员会） */
   OF.isLawSrc = function (s) {
     var sys = OF.srcSys(s);
     if (sys === 'police' || sys === 'court' || sys === 'procuratorate' ||
         sys === 'supervisory' || sys === 'disc') return true;
     return /司法局|司法厅|司法部|政法部|政法委员会|政法委/.test(postDeptName(s && s.post));
   };
-  /* 来源细分：police（公安）/ legal（法检）/ disc（纪监）/ party / npc / gov */
+  /* 来源细分：police（公安）/ legal（法检）/ disc（纪监）/ zhengwei（政法委）/ party / npc / gov */
   OF.srcClass = function (s) {
     var sys = OF.srcSys(s);
     if (sys === 'police') return 'police';
     if (sys === 'court' || sys === 'procuratorate') return 'legal';
     if (sys === 'disc' || sys === 'supervisory') return 'disc';
+    /* 政法委（政法委员会）单列：政法口内跨系统流动的专门通道（2026-11-22 用户裁定）——
+     * 政法委与公检法同属政法口，相互流动是现实常规路径，与组织/宣传/统战等党委部门区分 */
+    if (sys === 'party' && /政法委员会|政法部/.test(postDeptName(s && s.post))) return 'zhengwei';
     if (sys === 'party') return 'party';
     if (sys === 'peoplecongress') return 'npc';
     /* 司法局/政法委归政法口，按最贴近的子口处理 */
@@ -184,13 +187,21 @@
   /* 按来源口的四口配额（gov/party/npc/legal）。数字是贴合现实的方向性设计值：
    * 系统内目标口加重、跨系统目标口压低；政府来源维持全局 50/30/8/12。
    * legal 0.12→0.04（2026-11-18 用户：有口的限制，政府口一般不轻易跨政法口——
-   * 法检监领导需司法职业资格，政府局长平调法检监是罕见安排，不再强制保席）。 */
+   * 法检监领导需司法职业资格，政府局长平调法检监是罕见安排，不再强制保席）。
+   *
+   * 政法口内跨系统通道（2026-11-22 用户裁定）：政法委（政法委员会）与公检法
+   * 同属政法口，相互流动是现实常规路径——
+   *   · 政法委来源单列 zhengwei：party 口为主（本系统），legal 提到 0.20
+   *     （政法委干部转公检法是常规安排）；
+   *   · 公检法来源（police/legal）的 party 提到 0.20：公安/法检干部转任
+   *     政法委书记/副书记是现实常见路径（公安局长转政法委书记尤为普遍）。 */
   var SRC_POOL_W = {
     gov:    { gov: 0.50, party: 0.30, npc: 0.08, legal: 0.04 },
     party:  { gov: 0.35, party: 0.45, npc: 0.05, legal: 0.15 },
+    zhengwei: { gov: 0.30, party: 0.45, npc: 0.05, legal: 0.20 },
     npc:    { gov: 0.35, party: 0.30, npc: 0.20, legal: 0.15 },
-    police: { gov: 0.45, party: 0.10, npc: 0.05, legal: 0.40 },
-    legal:  { gov: 0.15, party: 0.10, npc: 0.05, legal: 0.70 },
+    police: { gov: 0.35, party: 0.20, npc: 0.05, legal: 0.40 },
+    legal:  { gov: 0.15, party: 0.20, npc: 0.05, legal: 0.60 },
     disc:   { gov: 0.10, party: 0.55, npc: 0.05, legal: 0.30 }
   };
   OF.poolWFor = function (s) {
@@ -214,7 +225,7 @@
 
   /* 绑定岗位的法定格位（2026-11-18 用户纠错：公安局长与政府副职绑定——
    * GRADE_SPEC.REQUIRES.police.county = 副县长兼公安局局长 lv4；县委常委兼
-   * 组织/宣传/统战/政法部长也是 lv4）。来源职级低于该格位时，重用/轮岗池
+   * 组织/宣传/统战/政法委书记也是 lv4）。来源职级低于该格位时，重用/轮岗池
    * 不得把该机关的 chief 岗塞进候选——lv3 县局局长重用出「县公安局局长」
    * 是越级任命硬伤。无绑定前置的机关返回 0（恒放行）。 */
   OF.boundLv = function (band, deptName, sys) {
@@ -382,22 +393,35 @@
       ST.svc.appoint.orgMembership(null, s.post).committee);
     /* 「进常委会」低频（2026-11-16 用户：科长直接进常委的也有，但很少）：
      * 来源未进班子（srcCmt）且不是政府班子成员（副县长转任常委是常规路径，
-     * 不降频）时，standing 的党委部门正职（组织/宣传/统战/政法部部长、秘书长）
+     * 不降频）时，standing 的党委部门正职（组织/宣传/统战/政法委书记、秘书长）
      * 按 10% 保留（2026-11-22 从 15% 下调：party 口配额 20%→30% 后同门多出
      * 站立岗，15% 会把「未入常局长直进常委」顶到 26%，贴住 25% 红线；10% 与
-     * 新配额脱钩，恢复「低频」本意）。用独立子流掷骰（同岗同骰，不扰动主候选流）。 */
+     * 新配额脱钩，恢复「低频」本意）。用独立子流掷骰（同岗同骰，不扰动主候选流）。
+     *
+     * 政法口来源例外（2026-11-22 用户裁定：政法口内跨系统是常规路径）：
+     * 公检法/政法委干部转任政法委书记（standing 岗）是现实常见安排
+     * （公安局长转政法委书记尤为普遍），对政法口来源把 standing 低频提到 30%，
+     * 与「低频」本意不冲突——政法口来源本身是少数，且这正是专门通道的落地。 */
     var srcBoard = !!(s && s.post && C.GOV_CHIEF &&
       (C.GOV_CHIEF.test(s.post.title || '') || C.GOV_DEPUTY.test(s.post.title || '')));
+    var srcLawCls = OF.isLawSrc(s) ? OF.srcClass(s) : null;
+    var standGateP = srcLawCls ? 0.30 : 0.10;
     var out = [], seen = {};
     PP.bandPool(lv).forEach(function (b) {
       var ps = C.sysPosts(b, lv);
       for (var i = 0; i < ps.length; i++) {
         var e = ps[i];
         if (cls && cls !== 'gov' && clsOf(e.sys) !== cls) continue;
-        if (!srcCmt && e.sys === 'party' && BOARD_TITLE.test(e.title)) continue;
+        /* BOARD_TITLE 拦截「党委班子正副职」（书记/副书记/主席/副主席）——未入常来源
+         * 不能直接当委员会正副职。但政法委书记（2026-11-22 改建制称谓后 title 也是
+         * 「书记」）是党委工作部门正职、standing=true，本身就是入常路径，不应被此闸
+         * 拦死——否则永远走不到下面的 standing 低频闸门，政法口转政法委书记的专门
+         * 通道会被彻底堵死。故加 !e.standing 豁免：standing=true 的党委工作部门正职
+         * 放行到 standing 闸门，委员会正副职与政法委副书记（standing=false）仍拦截。 */
+        if (!srcCmt && e.sys === 'party' && BOARD_TITLE.test(e.title) && !e.standing) continue;
         if (!srcCmt && !srcBoard && e.standing && e.sys === 'party') {
           var gRng = ST.svc.rng.at((s.seed || 1) ^ 0x51b7, 'standing-gate|' + b + '|' + e.dept + '|' + e.title);
-          if (gRng.next() >= 0.10) continue;
+          if (gRng.next() >= standGateP) continue;
         }
         var k = b + '|' + e.sys + '|' + e.dept + '|' + e.title;
         if (seen[k]) continue;
@@ -483,7 +507,7 @@
       pool = pool.filter(function (p) { return p.band === o.band; });
     }
     /* 只留「进班子」岗位：党委班子正副职（书记/副书记，已按入常门槛过滤）
-     * 与 standing 的党委部门正职（组织部/宣传部/统战部/政法部/秘书长）。
+     * 与 standing 的党委部门正职（组织部/宣传部/统战部/政法委员会/秘书长）。
      * 供重用池「进入委员会常委会」专席取岗。 */
     if (o.standingOnly) {
       pool = pool.filter(OF.isCmtPoolEntry);
@@ -531,7 +555,7 @@
     });
   };
 
-  /* 要害部门（6.6）：委员会组织部/政法部/办公厅；政府发改/财政/公安 */
+  /* 要害部门（6.6）：委员会组织部/政法委员会/办公厅；政府发改/财政/公安 */
   var KEY_DEPTS = {
     national: ['发展改革委员会', '财政部', '公安部', '商务部', '组织部', '办公厅'],
     province: ['省发展改革委员会', '省财政厅', '省公安厅', '省委组织部', '省委办公厅'],
@@ -575,16 +599,15 @@
        * 各留一份，2026-11-18 用户实测）；town 仅乡镇层级参与。 */
       var k = dupKey(c);
       if (seen[k]) return;
-      /* 纪委监委合署（2026-11-20 用户四形态）：同一人两块牌子的岗位同批只出一席——
-       * 正职组「纪委书记↔监察长」、常务副组「纪委副书记↔常务副监察长」。
-       * 普通副监察长（deputy）独立设岗，与纪委副职可同批（形态③④并存）。 */
+      /* 纪委监委合署（2026-11-22 按现实重构）：同一人两块牌子的岗位同批只出一席——
+       * 正职组「纪委书记↔监察长」、普通副职组「纪委副书记↔副监察长」（同一人双帽，
+       * 现实副书记一律兼监委副主任，无光杆副书记、无独立副监察长）。
+       * exec「纪委第一副书记↔第一副监察长」是独立的资深副职，不并入普通副职组，
+       * 可与普通副职（副书记/副监察长）同批并存（＝班子里的第一副书记 + 其他副书记）。 */
       if (c.sys === 'disc' || c.sys === 'supervisory') {
         var gk = null;
         if (c.kind === 'chief') gk = 'jwC|' + (c.band || '');
-        else if ((c.sys === 'disc' && c.kind === 'deputy') ||
-                 (c.sys === 'supervisory' && c.kind === 'exec')) {
-          gk = 'jwE|' + (c.band || '');
-        }
+        else if (c.kind === 'deputy') gk = 'jwE|' + (c.band || '');
         if (gk) {
           if (jw[gk]) return;
           jw[gk] = 1;
@@ -1039,7 +1062,7 @@
       if (seqR.every(function (x) { return x === 'gov'; })) seqR[seqR.length - 1] = 'party';
       /* 「进入委员会常委会」专席（2026-11-16 用户：副县长→县委常委兼部长是
        * 平级正路，不能靠「转任系统口」碰运气）。按**是否带常委会身份**取岗、
-       * 不按来源系统设卡：本级党委常委兼部门正职（组织/宣传/统战/政法部长）、
+       * 不按来源系统设卡：本级党委常委兼部门正职（组织/宣传/统战/政法委书记）、
        * 纪委书记，已入常者另见书记/副书记——入常门槛统一由 sysPool 把关。
        * 来源未到班子级（科长/局长）时本级无此岗，该席自动回落政府口。 */
       if (seqR.indexOf('gov') >= 0) {
@@ -1434,6 +1457,13 @@
      * 会被误当成「明升暗降」而上抬一级。 */
     delete s._nearRetirePlacing;
     delete s._idleLvUp;
+
+    /* 项目跟部门不跟人（2026-11-23 用户口径）：择岗落地 = 真正换部门，
+     * 原部门未完成项目移交（k 清零、记 former，调回后从零累进）。
+     * s.post 已更新为新岗位，onTransfer 只清不属于新部门的项目，同部门内晋升不误伤。 */
+    if (ST.svc.project && ST.svc.project.onTransfer) {
+      ST.svc.project.onTransfer(s, pend.type);
+    }
 
     /* 换了辖区/层级 → 面板基本面按新本级重取（3.4.3）。同辖区内调动保留既有值。 */
     if (ST.rt && ST.rt.engine && ST.rt.engine.reinitPanels && oldBand !== c.band) {

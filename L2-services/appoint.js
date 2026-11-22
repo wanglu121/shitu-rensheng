@@ -145,7 +145,7 @@
     var bareT = String(c.title || '').replace(/^常务/, '');
     var isGovLead = !!(P && P.CHIEF && P.CHIEF.test(bareT));
     /* 委员会常委会身份（2026-11-13 体系重构）：党委正副职（书记/副书记）、党委常委
-     * 兼任部门的正职（组织/宣传/统战/政法部、县区/乡镇党委办、市省党委秘书长）、
+     * 兼任部门的正职（组织/宣传/统战/政法委员会、县区/乡镇党委办、市省党委秘书长）、
      * 纪委书记、政府正职与常务副职进常委会；党委部门常务副职（常务副部长/常务副主任）
      * 由高配部长兼任、本身不进常委会。 */
     var isPartySec = (sys === 'party') && /^(副)?书记$/.test(bareT);
@@ -675,10 +675,12 @@
       (c && c.deptName) || deptFallback || '本机关';
     var sysC = sysOf(c);
     var isCommittee = (sysC === 'committee' || sysC === 'party');
-    /* 内设机构名：机关内设单位的通用后缀（科/处/庭/司/股）不能少——
-     * 「治安管理」+「科长」要成「治安管理科科长」，「民事审判」+「庭长」成「民事审判庭庭长」；
-     * 若 mid 本身已带后缀（干部一处）则不重复添加。 */
-    var midRaw = (c.org && c.org.mid) ? String(c.org.mid) : '';
+    /* 内设机构名：机关内设单位成链（司→处→科…），取到与职务后缀匹配的那一级为止。
+     * 「社会司」+「综合处」+「处长」→「社会司综合处处长」，司长取到司、科长取到科。
+     * 旧逻辑只用 org.mid 且在缺后缀时把后缀硬叠上去——部委处长因处室名
+     * （org.sec）没参与拼接，被拼成「社会司处副处长」（用户截图 bug）。 */
+    var og = c.org || {};
+    var chain = [og.mid, og.sec, og.sub].filter(Boolean);
     var uSuf = function (t) {
       var tt = String(t || '');
       /* 只有「长」类与「主任」类职务才需要给内设单位名补「科/股/处…」后缀；
@@ -691,7 +693,22 @@
       return m ? m[1] : '';
     };
     var suf = uSuf(c.title || '');
-    if (midRaw && suf && !(new RegExp(suf + '$')).test(midRaw)) midRaw += suf;
+    var midRaw = '';
+    if (suf && chain.length) {
+      var uIdx = -1;
+      for (var ui = chain.length - 1; ui >= 0; ui--) {
+        if (new RegExp(suf + '$').test(chain[ui])) { uIdx = ui; break; }
+      }
+      if (uIdx >= 0) midRaw = chain.slice(0, uIdx + 1).join('');
+      else {
+        /* 无匹配后缀的内设名（如「治安管理」配「科长」、「执法监督局」配「司长」）：
+         * 取最外级并在缺后缀时补上，保留旧逻辑的补后缀能力。 */
+        midRaw = String(chain[0]);
+        if (!(new RegExp(suf + '$')).test(midRaw)) midRaw += suf;
+      }
+    } else if (chain.length) {
+      midRaw = String(chain[0]);   /* 非长/主任类（科员等）沿用 org.mid，不补后缀 */
+    }
     var innerName = midRaw + (c.title || '');
     /* 用户 2026-11-09 股长用例：title 本身已从 mid 写起（mid=综合股、
      * title=综合股股长）时直接拼接会叠成「综合股综合股股长」，
@@ -1096,8 +1113,8 @@
     var legal = sys === 'court' || sys === 'procuratorate' || sys === 'supervisory';
 
     /* 3.6.6 国家级公告（B4：P₂ 双段＝会议公告＋元首令；主席兼元首两段分记）
-     * 例外：中央委员会**工作部门**（中央组织部/宣传部/统战部/政法部/办公厅…）的
-     * 部长、副部长是党职，不是国务院组成人员——它们由委员会中央任命（A₁′），
+     * 例外：中央委员会**工作部门**（中央组织部/宣传部/统战部/政法委员会/办公厅…）的
+     * 书记、副书记是党职，不是国务院组成人员——它们由委员会中央任命（A₁′），
      * 不进全国民代会、不发元首令。故落到下面的 party 分支处理。 */
     var partyDeptPost = (sys === 'party' || sys === 'committee') &&
       /部长|副部长|主任|副主任/.test(String(c.title || ''));

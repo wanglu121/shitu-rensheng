@@ -580,9 +580,15 @@
       budgetTxt = '无固定占比（按项目审批）';
     }
 
-    /* 年度重大项目·专项数：本部门当年在手事项量级（确定性派生） */
+    /* 年度重大项目·专项数：按本部门实际在手项目统计（用户 2026-11-23 口径：
+     * 项目跟部门不跟人——只统计**当前部门**的未完成项目；换岗后原部门项目
+     * 不再计入新部门面板，换地方则新区域自然不体现。已建成（done）的不再
+     * 算在手专项。老存档无 projects 时为 0。 */
     var lineLabel = generic ? ((S.post && S.post.deptName) || '本部门') : line;
-    var nProj = 4 + Math.floor(h32([S.seed, S.date.y, lineLabel, 'proj'].join('|')) % 11);
+    var curDept = (S.post && S.post.deptName) || '';
+    var nProj = (S.projects || []).filter(function (p) {
+      return p.deptName === curDept && !p.done;
+    }).length;
 
     var summary = '部门预算 ' + (sharePct ? sharePct.toFixed(0) + '%' : '—') +
       ' · 年度专项 ' + nProj + ' 项';
@@ -3380,11 +3386,16 @@
     if (!f) { sh.body.appendChild(muted('家庭系统未接入。')); return sh; }
     var members = [];
     if (f.married && f.spouse) {
-      var spAge = f.spouse.age;
-      if (spAge == null && f.since && f.since.y != null) {
-        /* 旧档无年龄：按婚年推算（结婚时约等于玩家当年年龄，之后按年增） */
-        spAge = Math.max(22, (S.age || 30) - Math.max(0, (S.date ? S.date.y : 0) - f.since.y));
+      /* 配偶年龄动态算（2026-11-22 用户实测修复）：按出生年随游戏年份增长，
+       * 与孩子同口径。新档记 f.spouseBornY；旧档无则按婚年反推出生年再算。 */
+      var curY = S.date ? S.date.y : 0;
+      var spBorn = f.spouseBornY;
+      if (spBorn == null && f.since && f.since.y != null) {
+        /* 旧档：结婚时配偶约等于玩家当年年龄，反推出生年 */
+        var spAgeAtMarry = (f.spouse.age != null) ? f.spouse.age : Math.max(22, (S.age || 30) - 3);
+        spBorn = f.since.y - spAgeAtMarry;
       }
+      var spAge = spBorn != null ? Math.max(22, curY - spBorn) : (f.spouse.age != null ? f.spouse.age : null);
       members.push({ name: f.spouse.name, rel: '配偶', age: spAge, love: Math.round(f.love) });
     }
     var kidAt = Array.isArray(f.kidAt) ? f.kidAt : [];

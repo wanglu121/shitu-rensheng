@@ -253,20 +253,40 @@
       post.town = post.town || rng.pick(N.town);
     }
 
+    /* 内设单位名按职务单位后缀挑（用户 2026-11-22 补充）：
+     * 通用内设阶梯岗（处长/科长/股长）要落带对应后缀的单位——处长落「X处」、
+     * 科长落「X科」。内设池里混了「办公室」（一把手按现实是主任，不是处长/科长），
+     * 被通用阶梯岗抽中会错配出「办公室处」「办公室科」。故按 title 的单位后缀过滤，
+     * 过滤后为空（如全部不匹配）再退回随机，保证不产空单位。 */
+    var pickUnit = function (opts, t) {
+      var tt = String(t || '');
+      if (!/(长|主任)$/.test(tt)) return rng.pick(opts);
+      var m = /(司|处|科|股|庭|室)/.exec(tt);
+      if (!m) return rng.pick(opts);
+      var hit = opts.filter(function (x) {
+        return new RegExp(m[1] + '$').test(String(x));
+      });
+      return hit.length ? rng.pick(hit) : rng.pick(opts);
+    };
     var org = { top: '', mid: '', sec: '', sub: '' };
     if (band === 'national') {
       org.top = rng.pick(O.ministry);
       org.mid = rng.pick(O.bureau);
-      if (depth >= 3) org.sec = rng.pick(O.division);
+      /* 司（depth1）→处室（depth2）→科（depth3）逐级生成内设单位名：
+       * 处长/副处长(depth2)要落具体处室、科长/副科长(depth3)再落科。
+       * 旧逻辑只在 depth>=3 才生成处室名，导致处长拿不到处室名，
+       * 文书/显示把「社会司」+「处」硬拼成「社会司处」（用户截图 bug）。 */
+      if (depth >= 2) org.sec = pickUnit(O.division, post.title);
+      if (depth >= 3) org.sub = pickUnit(O.section, post.title);
     } else if (band === 'province') {
       org.top = rng.pick(N.provinceDept);
-      if (depth >= 2) org.mid = rng.pick(O.provSection);
+      if (depth >= 2) org.mid = pickUnit(O.provSection, post.title);
     } else if (band === 'city') {
       org.top = rng.pick(N.cityDept);
-      if (depth >= 2) org.mid = rng.pick(O.citySection);
+      if (depth >= 2) org.mid = pickUnit(O.citySection, post.title);
     } else if (band === 'county') {
       org.top = rng.pick(N.countyDept);
-      if (depth >= 2) org.mid = rng.pick(O.countySection);
+      if (depth >= 2) org.mid = pickUnit(O.countySection, post.title);
     } else {
       /* 3.3 P0103：乡镇不设业务局，由政府统一调度 */
       org.top = post.town + '人民政府';
@@ -663,7 +683,7 @@
         var depTap = stablePick(s.seed + ':' + band + ':' + s.lv + (kind === 'deputy' ? ':dep' : ':chi'), 100);
         var want;
         /* 纪委书记由同级委员会常委兼任——不掷骰子；
-         * 党委工作部门正职：只有「常委兼任」的部门（组织/宣传/统战/政法部）才是常委，
+         * 党委工作部门正职：只有「常委兼任」的部门（组织/宣传/统战/政法委员会）才是常委，
          * 非常委部门（办公室/政策研究室/网信办）正职只是部门正职，不进常委会
          * （2026-11-11：避免「市委政策研究室主任」被误标为市委常委）。 */
         /* 政府秘书长/办公室主任（2026-11-14）：只进本级政府组委会（②段），
@@ -761,11 +781,14 @@
     /* 地方委员会书记：①段已是「××委员会书记」，③段不再重复同一顶帽子 */
     if (out.committee && /书记$/.test(out.committee) && out.admin && /书记$/.test(out.admin)) out.admin = null;
 
-    /* 纪委监委合署显示（2026-11-20 用户四形态）：
-     * ①「县委常委，县纪委书记，监察院监察长」——正职必合署（同一人两块牌子）；
-     * ②「县纪委副书记，监察院常务副监察长」——常务副职合署（同一人）；
-     * ③「县纪委副书记」——副书记不兼监察院职务（20% 掷骰）；
-     * ④「监察院副监察长」——普通副监察长独立设岗，不是副书记。
+    /* 纪委监委合署显示（2026-11-22 按现实 + 用户裁定重构）：
+     * 现实（中央纪委国家监委网站）监委主任由纪委书记兼、**副主任一律由纪委副书记兼**，
+     * 无「常务副监察长」，也没有「不兼监委副主任的副书记」或「不是副书记的监委副主任」。
+     * 故只有两种形态，全部双帽：
+     * ①「县委常委，县纪委书记，监察院监察长」——正职（同一人两块牌子）；
+     * ②「县纪委第一副书记，监察院第一副监察长」——资深副职（exec 档，分管日常工作）；
+     * ③「县纪委副书记，监察院副监察长」——普通副书记/副主任（deputy 档，一律双帽）。
+     * 取消旧「20% 光杆副书记」「独立副监察长（不是副书记）」两种反现实形态。
      * 纪委监委是委员会机构，不设组委会（②段恒空，boardSeat 已裁定）。 */
     var jwSys = (sysNow === 'disc' || sysNow === 'supervisory');
     if (jwSys && band !== 'national' && out.admin) {
@@ -773,16 +796,11 @@
       if (kind === 'chief') {
         out.admin = jwName + '纪委书记，' + jwName + '监察院监察长';
       } else if (kind === 'exec' && sysNow === 'supervisory') {
-        out.admin = jwName + '纪委副书记，' + jwName + '监察院常务副监察长';
-      } else if (kind === 'deputy' && sysNow === 'disc') {
-        var jwRng = ST.svc.rng.at((s.seed || 1) ^ 0x2d1c,
-          'jw-merge|' + band + '|' + (p.deptName || p.org && p.org.top || '') + '|' + p.title);
-        if (jwRng.next() < 0.80) {
-          out.admin = jwName + '纪委副书记，' + jwName + '监察院常务副监察长';
-        }
-        /* 20%：这位副书记不兼监察院职务，保持「纪委副书记」光杆（形态③） */
+        out.admin = jwName + '纪委第一副书记，' + jwName + '监察院第一副监察长';
+      } else if (kind === 'deputy') {
+        /* 普通副书记＝监委副主任（副监察长），disc/supervisory 两侧同一人，一律双帽 */
+        out.admin = jwName + '纪委副书记，' + jwName + '监察院副监察长';
       }
-      /* supervisory deputy（副监察长）恒光杆——形态④ */
     }
     return out;
   };
@@ -1151,6 +1169,16 @@
                 (kind === 'chief' && C.GOV_CHIEF.test(title)) ||
                 ((kind === 'exec' || kind === 'deputy') && C.GOV_DEPUTY.test(title));
     if (atGov && band !== 'national') dept = null;
+    /* 内设单位名按职务单位后缀挑（同 genPost）：通用内设阶梯岗（处长/科长/股长）
+     * 只落带对应后缀的单位，避免抽到「办公室」错配成「办公室处/科」。 */
+    var pickUnit = function (opts, t) {
+      var tt = String(t || '');
+      if (!/(长|主任)$/.test(tt)) return rng.pick(opts);
+      var m = /(司|处|科|股|庭|室)/.exec(tt);
+      if (!m) return rng.pick(opts);
+      var hit = opts.filter(function (x) { return new RegExp(m[1] + '$').test(String(x)); });
+      return hit.length ? rng.pick(hit) : rng.pick(opts);
+    };
     if (band === 'national') {
       /* 委员会系统正副职挂在「委员会中央」 */
       if (/^(committee|party)$/.test(cSys) && /委员会|政议局|纪律委员会|民大常委会/.test(title)) {
@@ -1159,16 +1187,19 @@
         org.top = dept || deptPick(O.ministry);
       }
       org.mid = rng.pick(O.bureau);
-      if (depth >= 3) org.sec = rng.pick(O.division);
+      /* 同 genPost：处长落处室名、科长再落科名，避免「社会司处」硬拼；
+       * 处室/科按职务后缀挑（处长落「X处」、科长落「X科」），不落「办公室」。 */
+      if (depth >= 2) org.sec = pickUnit(O.division, title);
+      if (depth >= 3) org.sub = pickUnit(O.section, title);
     } else if (band === 'province') {
       org.top = dept || deptPick(N.provinceDept);
-      if (depth >= 2) org.mid = rng.pick(O.provSection);
+      if (depth >= 2) org.mid = pickUnit(O.provSection, title);
     } else if (band === 'city') {
       org.top = dept || deptPick(N.cityDept);
-      if (depth >= 2) org.mid = rng.pick(O.citySection);
+      if (depth >= 2) org.mid = pickUnit(O.citySection, title);
     } else if (band === 'county') {
       org.top = dept || deptPick(N.countyDept);
-      if (depth >= 2) org.mid = rng.pick(O.countySection);
+      if (depth >= 2) org.mid = pickUnit(O.countySection, title);
     } else {
       /* 乡镇：指定了机关（o.dept/deptPool，如镇派出所）就挂站所本级，
        * 否则挂乡镇人民政府；站所无内设机构。 */
@@ -1245,7 +1276,7 @@
      * 正职称「主任」、副职称「副主任」，不沿用政府阶梯的「局长/厅长/部长」。
      * 2026-11-20：不再依赖 sysI——sysOf 见「委员会」易误判为 party，
      * 导致「发改委局长」漏改；政府序列委员会按部门名直接判定。
-     * 排除党委口（组织部/宣传部/统战部/政法部/纪律检查委员会）与人大/法检。 */
+     * 排除党委口（组织部/宣传部/统战部/政法委员会/纪律检查委员会）与人大/法检。 */
     /* 2026-11-22 改用 posts.js 真源（文书/候选/显示共用，根治发改委局长） */
     if (C.isGovCommitteeOrg && C.isGovCommitteeOrg(org.top || '')) {
       title = C.govCommitteeTitle(title);
@@ -1541,12 +1572,31 @@
     return [p.prov, p.city, p.county].filter(Boolean).join('·');
   };
 
+  /* 职务对应的内设单位级后缀：司长→司、处长→处、科长→科、股长→股、
+   * 庭长→庭、主任→室（办公室）。非「长/主任」类（科员/主任科员）返回 ''。 */
+  PP.unitSuf = function (title) {
+    var tt = String(title || '');
+    if (!/(长|主任)$/.test(tt)) return '';
+    var m = /(司|处|科|股|庭|室)/.exec(tt);
+    return m ? m[1] : '';
+  };
+
   PP.orgPath = function (s) {
     var p = s.post || {}, o = p.org || {};
-    var depth = p.depth || 1;
     var top = PP.deptFull(s, o.top, p.band);
-    var parts = [top, o.mid, o.sec, o.sub].slice(0, Math.max(1, depth)).filter(Boolean);
-    return parts.join('');
+    var chain = [top, o.mid, o.sec, o.sub].filter(Boolean);
+    /* 取到与职务匹配的那一级内设单位为止（处长取到处室、科长取到科）：
+     * 旧逻辑按 depth 截断，处长(depth2)会把刚生成的处室名 slice 掉，
+     * 显示仍缺处室名。找不到匹配后缀（如「执法监督局」配「司长」）就取全链。 */
+    var suf = PP.unitSuf(p.title);
+    if (suf) {
+      var idx = -1;
+      for (var i = chain.length - 1; i >= 0; i--) {
+        if (new RegExp(suf + '$').test(chain[i])) { idx = i; break; }
+      }
+      if (idx >= 0) return chain.slice(0, idx + 1).join('');
+    }
+    return chain.join('');
   };
 
   PP.display = function (s) {

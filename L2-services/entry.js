@@ -71,7 +71,7 @@
     { name: '组织部',         short: true, w: 0.90 },
     { name: '宣传部',         short: true, w: 0.70 },
     { name: '统一战线工作部', short: true, w: 0.50 },
-    { name: '政法部',         short: true, w: 0.50 },
+    { name: '政法委员会',     short: true, w: 0.50 },
     { name: '办公室',         short: true, w: 0.80 },
     { name: '政策研究室',     short: true, w: 0.30 },
     { name: '纪律检查委员会', sys: 'disc',          w: 0.55 },

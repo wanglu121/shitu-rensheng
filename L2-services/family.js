@@ -229,6 +229,11 @@
     if (!c) return f;
     f.married = true;
     f.spouse = c;
+    /* 配偶出生年（2026-11-22 用户实测：配偶年龄原来读相亲时的静态 age，婚后不增长，
+     * 玩 20 年后孩子按出生年长大、配偶还停在相亲岁数，越玩越离谱）。
+     * 这里按结婚当年把出生年钉下来，UI 再按「当前年 − 出生年」动态算，与孩子同口径。 */
+    var spAgeAtMarry = (c.age != null) ? c.age : Math.max(22, (s.age || 30) - 3);
+    f.spouseBornY = s.date.y - spAgeAtMarry;
     /* 感情延续接触期处出来的那个数；直接结婚（调试/旧档）才给默认值 */
     if (!f.love) f.love = 64 + Math.round((c.net + c.rep) / 6);
     f.since = { y: s.date.y, m: s.date.m };
