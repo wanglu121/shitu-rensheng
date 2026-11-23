@@ -153,7 +153,11 @@
       });
       post.appendChild(ttlSp);
       var post2 = h('div', 'hero-post2');
-      post2.textContent = '岗位　' + placePath + (chief || !orgPath ? '' : '　' + orgPath);
+      /* 国家层党委部门（中央组织部）orgPath 自带「中央」，placePath(national) 也是
+       * 「中央」，直接拼会出「中央　中央组织部」——同 candSummary 口径去重。 */
+      var orgDisp = orgPath;
+      if (placePath === '中央' && orgDisp && orgDisp.indexOf('中央') === 0) placePath = '';
+      post2.textContent = '岗位　' + placePath + (chief || !orgDisp ? '' : '　' + orgDisp);
       post.appendChild(post2);
       /* 地方风土 2026-11-11 起从 hero 移除（用户要求）：hero 只留
        * 姓名 / 徽章 / 职务 / 岗位 / 在职任期；风土全文移到「地方 & 部门 &

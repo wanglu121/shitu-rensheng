@@ -349,12 +349,32 @@
      * 用户口径：有这些关系的人职务可不固定、职级更高即可；
      * 「亲戚」= 亲朋中有人任高级干部（不是把家眷当人脉），一样给高职、标签为亲戚。 */
     var bonds = shuffle(['mentor', 'tongmen', 'tongxiang', 'friend', 'kin']).slice(0, 1 + rng.int(3));
+    var usedDeptsB = {};         /* 纽带批内部门去重 */
+    var usedTitlesB = {};        /* 纽带批内职务名去重（2026-11-24 用户截图：
+                                  * 同乡+同门都 off=+2 → 都到 lv11 → 出现两个「总理」，
+                                  * 全国正职只能有一人，岗位名不得重复） */
     bonds.forEach(function (rel) {
       var p = { rel: rel, label: REL_LABEL[rel], name: nm(), alive: true };
       p.role = 'bureau';
       p.off = 1 + rng.int(2);          /* +1~+2：上级机关部门正职档，职级必高于玩家 */
       p.band = upBand(band);
-      p.dept = deptForKeys(deptKeys, p.band, p.name, usedDepts);
+      /* 岗位唯一性：先解出实际 (band, lv) 的职务名，若批内已有人同名（尤其
+       * 都顶到「总理」「省长」这类唯一正职），换一档 off 重解；仍撞顶时降
+       * 半档兜底，绝不出两个同名正职。 */
+      var b2 = fitBand(p.band, Math.max(0, Math.min(LVMAX(), (s.lv || 0) + p.off)));
+      var l2 = Math.max(0, Math.min(LVMAX(), (s.lv || 0) + p.off));
+      var t2 = C.TITLE[b2] ? C.TITLE[b2][l2] : null;
+      if (usedTitlesB[t2 || '']) {
+        for (var d = 1; d <= 2 && usedTitlesB[t2 || '']; d++) {
+          var lo = Math.max(1, p.off - d);
+          var bl = fitBand(p.band, Math.max(0, Math.min(LVMAX(), (s.lv || 0) + lo)));
+          var ll = Math.max(0, Math.min(LVMAX(), (s.lv || 0) + lo));
+          var tl = C.TITLE[bl] ? C.TITLE[bl][ll] : null;
+          if (!usedTitlesB[tl || '']) { p.off = lo; t2 = tl; }
+        }
+      }
+      usedTitlesB[t2 || ''] = 1;
+      p.dept = deptForKeys(deptKeys, p.band, p.name, usedDeptsB);
       p.post = postOf(p, s);
       people.push(p);
     });

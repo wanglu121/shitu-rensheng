@@ -1326,7 +1326,12 @@
      * 的 org.top 都必须是本级人民政府，不挂业务局。 */
     if ((kind === 'chief' || kind === 'exec' || kind === 'deputy') &&
         ((C.GOV_CHIEF && C.GOV_CHIEF.test(title)) || (C.GOV_DEPUTY && C.GOV_DEPUTY.test(title)))) {
-      var govTop = (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
+      /* 国家层政府正副职（总理/副总理）机关就是「政务院」，不带辖区名——
+       * 此前三元表达式在 national 落到 prov 分支，拼成「{省}政务院」（副总理
+       * 被挂到「中州省政务院」的根源，2026-11-24 用户截图）。与 1213 行 atGov
+       * 分支口径对齐：national 用 GOV_NAME.national，不加省名。 */
+      var govTop = band === 'national' ? C.GOV_NAME.national
+        : (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
       if (org.top !== govTop) { org.top = govTop; org.mid = ''; }
     }
     var ret = {
@@ -1366,7 +1371,8 @@
      * ret 构造后又被 offers 侧重建 org，故直接以 ret 自身字段为准校验。 */
     if (ret && (kind === 'chief' || kind === 'exec' || kind === 'deputy') &&
         ((C.GOV_CHIEF && C.GOV_CHIEF.test(ret.title)) || (C.GOV_DEPUTY && C.GOV_DEPUTY.test(ret.title)))) {
-      var govTop2 = (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
+      var govTop2 = band === 'national' ? C.GOV_NAME.national
+        : (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
       if (ret.org && ret.org.top !== govTop2) { ret.org.top = govTop2; ret.org.mid = ''; }
       ret.lineOrg = govTop2;
     }
@@ -1468,10 +1474,17 @@
     };
     var r = PP.roles(probe);
     var title = PP.shortTitle(probe);
+    /* 候选行「部门串」= place + org。国家层党委工作部门（中央组织部/中央政法委）
+     * 全名自带「中央」，placePath(national) 又恒为「中央」，直接拼会出「中央中央
+     * 组织部」（2026-11-24 用户截图）。仅对 place 恰为「中央」且 org 也以「中央」
+     * 开头的场合去重，省/市/县不受影响（那里 place 是辖区名、org 是「辖区+部门」）。 */
+    var placeS = PP.placePath(probe) || '';
+    var orgS = PP.orgPath(probe);
+    if (placeS === '中央' && orgS && orgS.indexOf('中央') === 0) placeS = '';
     return {
-      place: PP.placePath(probe) || '',
-      org: PP.orgPath(probe),
-      placeFull: PP.placePath(probe) + ' ' + PP.orgPath(probe),
+      place: placeS,
+      org: orgS,
+      placeFull: (placeS ? placeS + ' ' : '') + orgS,
       ft: PP.fullTitle(probe),
       qualifier: PP.qualifier(probe),
       duty: PP.dutyText(probe, probe.post || {}),
