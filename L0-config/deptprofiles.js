@@ -204,7 +204,9 @@
       typical: ['重大疑难复杂案件协调', '政法队伍教育整顿', '群体性事件的政法口统筹协调'] },
 
     { id: 'office', ref: 28, name: '办公厅', tier: 'core', hand: 'normal',
-      depts: ['委员会办公厅', '委员会常委会办公厅'],
+      /* 秘书长主持办公厅（市/省/中央设秘书长且入常），归综合口 core——
+       * 否则 coreWeightOf 查不到「秘书长」会回落 minor 0.45，含金量算低（#304）。 */
+      depts: ['委员会办公厅', '委员会常委会办公厅', '秘书长'],
       duties: '委员会常委会综合协调与日常运转中枢：主持办公、统筹督查督办、重要文稿服务',
       typical: ['重要文稿起草', '专项督查督办', '综合协调与日常运转'] },
 
@@ -304,6 +306,24 @@
     return r;
   };
   function byDeptRaw(name) {
+    var best = matchLine(name);
+    /* 办公厅/政策研究室属「综合口」（用户口径：地方主官与办公厅就是日常运转），
+     * 其内容模板统一并入 gov 线，故这里把 id 归到 gov。
+     * 纪委与监察院合署办公、一体履职（《监察法》与纪委合署），内容共用监察线，
+     * 故 disc 归 superv——否则纪委岗位会拿到空事件池（用户 2026-11-08 起纪委岗位
+     * 已进入入职与晋升候选池）。 */
+    if (best === 'office' || best === 'policy') return 'gov';
+    if (best === 'disc') return 'superv';
+    return best || 'dept';
+  };
+
+  /* 原始条线匹配（不做内容重映射）：只做「部门名 → 条线 id」的最长别名匹配，
+   * 返回 LINES 里的原始 id（纪委=disc、政策研究室=policy、办公厅=office）。
+   * byDept 在此之上做事件路由重映射（disc→superv、policy/office→gov），
+   * 那套映射是为「内容/事件池」服务的；部门核心度（6.10.7）要按部门本身分量取档，
+   * 不能被并线——纪委书记该是 disc 的 core、政策研究室主任该是 policy 的 second。
+   * 故 core 查表走本函数 + tierOf/tierWeight，不走 byDept。 */
+  function matchLine(name) {
     if (!ORDER) buildOrder();
     var n = String(name).replace(/[\s\u3000]/g, '');
     /* 取「最长命中的别名」而不是首个命中：
@@ -331,14 +351,18 @@
         }
       }
     }
-    /* 办公厅/政策研究室属「综合口」（用户口径：地方主官与办公厅就是日常运转），
-     * 其内容模板统一并入 gov 线，故这里把 id 归到 gov。
-     * 纪委与监察院合署办公、一体履职（《监察法》与纪委合署），内容共用监察线，
-     * 故 disc 归 superv——否则纪委岗位会拿到空事件池（用户 2026-11-08 起纪委岗位
-     * 已进入入职与晋升候选池）。 */
-    if (best === 'office' || best === 'policy') return 'gov';
-    if (best === 'disc') return 'superv';
-    return best || 'dept';
+    return best;
+  };
+
+  /* 部门核心度查表（6.10.7 四档：核心1.00/重要0.70/一般0.45/二线0.25）。
+   * 按部门名（机关全称或短名）原始条线取 tier 权重，**不做内容重映射**。
+   * 未匹配到具名条线时回落「部门事务（通用）」minor 0.45。
+   * 供 postpath 的 candidate/sysCandidate 给候选岗定 core，取代随机 pickCore。 */
+  DP.coreWeightOf = function (name) {
+    if (!name) return DP.TIER_W.minor;
+    var best = matchLine(name);
+    if (!best) return DP.TIER_W.minor;
+    return DP.TIER_W[DP.tierOf(best)] || DP.TIER_W.minor;
   };
 
   /* 是否为「有专属事件档案」的具名条线（3.5.7 P0325） */

@@ -76,7 +76,9 @@
     if (!entries.length) return null;
     var e = rng.pick(entries);
     return PP.sysCandidate(s, rng, {
-      band: o.band, lv: o.lv, entry: e, core: o.core, circle: o.circle, tag: o.tag
+      band: o.band, lv: o.lv, entry: e, core: o.core, circle: o.circle, tag: o.tag,
+      /* coreOverride 透传：闲职（明升暗降）显式低 core 经此传给 sysCandidate（#304） */
+      coreOverride: o.coreOverride
     });
   }
 
@@ -551,6 +553,9 @@
     return PP.sysCandidate(s, rng, {
       band: pick.band, lv: o.lv, sys: pick.sys, dept: pick.dept, title: pick.title,
       core: o.core, circle: circle, tag: o.tag || '',
+      /* coreOverride 透传：闲职等设计显式低 core（明升暗降）经此传给 sysCandidate，
+       * 其余岗 sysCandidate 忽略 core 改用 PP.deptCore 部门查表（2026-11-25 #304）。 */
+      coreOverride: o.coreOverride,
       rePlaces: mv || undefined, developed: true
     });
   };
@@ -1237,9 +1242,9 @@
         /* 系统机关（政策研究室/民大常委会法制工委）按真实建制阶梯生成
          * （副主任/主任），避免出现「县委政策研究室副局长」这类政府职务名污染；
          * 该 (band, lv) 下机关无对应系统岗位时回退普通闲职。 */
-        cand = sysOrgCandidate(s, rng, { band: b2, lv: lvIdle, dept: idepI, core: 0.20, circle: 0 })
+        cand = sysOrgCandidate(s, rng, { band: b2, lv: lvIdle, dept: idepI, coreOverride: 0.20, circle: 0 })
           || PP.candidate(s, rng, {
-            band: b2, lv: lvIdle, kind: 'inner', circle: 0, core: 0.20, dept: idepI
+            band: b2, lv: lvIdle, kind: 'inner', circle: 0, coreOverride: 0.20, dept: idepI
           });
         cand.type = 'idle';
         cand.tag = s._idleLvUp

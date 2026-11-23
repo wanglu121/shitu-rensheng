@@ -1003,6 +1003,35 @@
     return duty ? (t + '（' + duty + '）') : t;
   };
 
+  /* 部门核心度（pv 第二因子 core）确定值（2026-11-25 #304 用户裁定）：
+   * 取代旧的随机 pickCore——政法委书记/组织部长这些常委级岗曾被掷成 0.45/0.2、
+   * 普通局长被掷成 1.0，含金量算错。现按「机关本身分量」确定性取档：
+   *   ① 党委会本级（县委/市委/省委/镇委员会/委员会中央本身）：1.00——党委会是
+   *      核心中的核心（deptprofiles 无此条线，按机关名特判，dept===cmtLabel）。
+   *   ② 其余机关按 deptprofiles 四档查表（coreWeightOf，绕开事件路由重映射）：
+   *      组织/宣传/统战/政法/办公厅/纪委/发改/财政/公安/法院/检察/监察=1.00；
+   *      民政/卫健/市监/审计等=0.70；税务/金融监管=0.45；政策研究室=0.25。
+   * isTopChief（政府正职主官 + 委员会本级书记/主席）由 candidate/sysCandidate
+   * 在调用本函数前先行强制 1.00。dept 用机关名（org.top 或 sysPosts 的 e.dept）。 */
+  PP.deptCore = function (dept, band) {
+    var C = ST.cfg.posts, DP = ST.cfg.deptprofiles;
+    var d = String(dept || '');
+    if (!d) return 0.45;
+    /* 党委会本级机关本身：核心中的核心。dept 可能是短名（县委）或带辖区全称
+     * （随云县委）——用 cmtLabel 判定「机关名以本级委员会名结尾且不含工作部门
+     * 后缀（组织部/政法委等）」。coreWeightOf 对纯委员会名会回落 minor，这里先行拦下。 */
+    if (C.cmtLabel && band && C.sysOf && C.sysOf({ deptName: d }) === 'party') {
+      var cl = C.cmtLabel(band);
+      if (cl && d.indexOf(cl) >= 0) {
+        /* 排除党委工作部门：随云县委政法委员会/县委组织部都含「县委」，但它们是
+         * 工作部门，core 由 deptprofiles 条线（polaff/org）定，不走本特判。 */
+        var workDept = (C.PARTY_DEPTS || []).some(function (pd) { return d.indexOf(pd.name) >= 0; });
+        if (!workDept) return 1.00;
+      }
+    }
+    return (DP && DP.coreWeightOf) ? DP.coreWeightOf(d) : 0.70;
+  };
+
   /* 生成一个「候选岗位」但不改动玩家状态 —— 6.5 推 6 岗、6.6 推 4 岗要用 */
   PP.candidate = function (s, rng, o) {
     var N = ST.content.names, O = ST.content.orgs;
@@ -1355,12 +1384,17 @@
       base: (kind === 'exec' && sysI === 'police') ? PP.titleAt(band, Math.max(0, lv - 1))
         : (kind === 'exec' && sysI === 'gov') ? PP.titleAt(band, lv) : title,
       depth: depth,
-      /* 一把手主官 core 恒为最高档 1.00（2026-11-25 #304）：政府正职主官与委员会
-       * 本级书记本身就是核心中的核心，不随 pickCore 掷骰（现实中市委书记含金量高
-       * 是因为它是一把手，不是兼任）。判定用改写后的 title + 实质机关 org.top。 */
+      /* 部门核心度 core（pv 第二因子）确定值（2026-11-25 #304 用户裁定）：
+       * 取代旧随机 pickCore——按机关本身分量取档。优先级：
+       *   ① 一把手主官（政府正职主官 + 委员会本级书记/主席）恒 1.00；
+       *   ② coreOverride（设计意图显式低值，如闲职/明升暗降 0.20）；
+       *   ③ 其余按部门四档查表 PP.deptCore（政法委/组织/发改=1.0、民政/卫健=0.7、
+       *      政策研究室=0.25…），不再随机。
+       * 判定用改写后的 title + 实质机关 org.top。 */
       core: (C.isTopChief && C.isTopChief({ band: band, kind: kind, title: title,
               sys: sysI, dept: org.top })) ? 1.00
-        : (typeof o.core === 'number' ? o.core : 0.70),
+        : (typeof o.coreOverride === 'number') ? o.coreOverride
+        : PP.deptCore(org.top, band),
       circle: (typeof o.circle === 'number' ? o.circle : (kind === 'staff' ? 0 : 0.50)),
       /* sys 跟随机关真实归属：县委办公室是党委机关（sysOf 认出 party），
        * 不能因为走了政府阶梯生成就把 sys 记成 gov——否则分管、任命程序
@@ -1459,12 +1493,15 @@
       band: band, lv: lv, kind: e.kind, title: e.title, base: e.title,
       /* 系统口候选都是单位本级领导班子，不是内设机构（depth=1） */
       depth: 1,
-      /* 一把手主官 core 恒为最高档 1.00（2026-11-25 #304）：委员会本级书记/主席
-       * （dept===cmtLabel）是一把手，政法委书记等党委工作部门正职（dept 是复合机关
-       * 名）不算，不会被误抬。 */
+      /* 部门核心度 core 确定值（2026-11-25 #304）：①一把手主官（委员会本级书记/
+       * 主席 dept===cmtLabel）恒 1.00；②coreOverride（设计意图低值）；③按部门四档
+       * 查表 PP.deptCore（政法委/组织/纪委=1.0、民大=0.7、政策研究室=0.25…），
+       * 取代旧随机 pickCore。政法委书记等党委工作部门正职 dept 是复合机关名，按
+       * 其条线（polaff 等）定档，不会被误抬成一把手。 */
       core: (C.isTopChief && C.isTopChief({ band: band, kind: e.kind, title: e.title,
               sys: e.sys, dept: e.dept })) ? 1.00
-        : (typeof o.core === 'number' ? o.core : 0.70),
+        : (typeof o.coreOverride === 'number') ? o.coreOverride
+        : PP.deptCore(e.dept, band),
       circle: (typeof o.circle === 'number' ? o.circle : 0.50),
       sys: e.sys,
       prov: prov, city: city, county: county, town: town,
