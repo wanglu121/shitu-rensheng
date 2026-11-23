@@ -787,7 +787,10 @@
     if (typeof L === 'number') {
       /* 中央层委员会的负责人称「主席」（委员会中央主席），地方称书记（3.3.7 / m23556） */
       add('party', grade('chief', 'committee'), band === 'national' ? '主席' : '书记', 'chief', P.cmtLabel(band));
-      add('party', grade('deputy', 'committee'), band === 'national' ? '副主席' : '副书记', 'deputy', P.cmtLabel(band));
+      /* 中央层委员会不设副主席——政议局只有常委和委员、委员会中央只设主席，没有副主席
+       * （2026-11-24 用户：截图「政议局副主席，副主席」职务建制不存在）。地方仍设副书记
+       * （县委副书记/省委副书记等，是正常班子副职）。 */
+      if (band !== 'national') add('party', grade('deputy', 'committee'), '副书记', 'deputy', P.cmtLabel(band));
       if (band !== 'town') {
         /* 党委工作部门：机关类由「是否常委兼任 + 是否中央办公厅」判定，
          * 职级阶（含常务副职联动）全部读 GRADE_SPEC，不再与 sysGrade 各写一遍。
@@ -1145,7 +1148,12 @@
     var isChair   = /委员会中央主席|国家元首/.test(t);                              /* 主席（兼国家元首） */
     var isPremier = /^总理$|政务院总理/.test(t);                                    /* 总理（不含副总理） */
     var isNpcChair = /民大常委会主任/.test(t) || (lv === 11 && t === '主任');       /* 全国民大常委会主任（lv11 民代会峰值；副主任 lv10 不匹配） */
-    var isDiscSec  = /纪律委员会书记/.test(t) || t === '书记';                     /* 中央纪律委员会书记（国家层书记只此一岗；副书记不匹配） */
+    /* 中央纪律委员会书记是政议局常委；但政法委书记（dept 含「政法」）只是委员。
+     * 2026-11-24 用户：截图中央政法委书记被误判成政议局常委——裸'书记'须靠 dept
+     * 区分（纪委书记 dept=中央纪律检查委员会，政法委书记 dept=中央政法委员会）。
+     * 故 isDiscSec 只认 title 明含「纪律委员会书记」或 dept 含「纪律」，不再裸'书记'兜底。 */
+    var deptS = String(o.dept || '');
+    var isDiscSec  = /纪律委员会书记/.test(t) || (deptS && /纪律/.test(deptS));    /* 中央纪律委员会书记（国家层书记只此一岗；政法委书记不匹配） */
     if (isChair || isPremier || isNpcChair || isDiscSec) return '常委';           /* 四常委 */
     if (lv >= 10) return '委员';                    /* 副总理、委员会工作部门正职等由政议局委员兼任 */
     return null;
@@ -1247,8 +1255,16 @@
      * 仅机关内设机构（办公厅/工作委员会等）与 national 层（民大常委会主任
      * 由政议局常委兼任，toptest C8 既有裁定）不发。 */
     if (sys === 'peoplecongress') {
-      if (o.band === 'national' ||
-          (kind !== 'chief' && kind !== 'deputy' && kind !== 'exec')) return null;
+      /* 民大常委会**主任**（本级人大常委会一把手）自身即机关主要负责人，不再兼任
+       * 本机关组委会副书记/成员（现实如此；toptest C8 既有裁定：主任①段已是政议局
+       * 常委、无②段）。lv11 national 主任 kindAt 会判成 exec（常务副职高配），故
+       * 锚定 title 而非 kind——title 是「民大常委会主任」就一律不发席位。 */
+      if (/^民大常委会主任$/.test(bare)) return null;
+      /* 2026-11-24 用户：全国民大常委会副主任漏了②段。全国人大常委会（现实人大
+       * 常委会）领导班子设党组——**副主任**（lv10，非政议局常委）是党组成员，须发
+       * 本级「民大常委会组委会成员／副书记」②段。故 national 只豁免主任，副主任/
+       * 常务副主任照地方口径发席位；内设机构（办公厅/工作委员会）仍不发。 */
+      if (kind !== 'chief' && kind !== 'deputy' && kind !== 'exec') return null;
     }
 
     /* ①② 内设机构与非领导职务没有席位；③ 例外职务给委员 */

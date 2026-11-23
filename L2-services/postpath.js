@@ -617,7 +617,8 @@
       var P0 = CFG();
       var lvN = (s.lv != null) ? s.lv : (p.lv || 0);
       var seat = P0.politburoSeat
-        ? P0.politburoSeat({ band: band, lv: lvN, circle: (typeof p.circle === 'number' ? p.circle : 0.5), title: t })
+        ? P0.politburoSeat({ band: band, lv: lvN, circle: (typeof p.circle === 'number' ? p.circle : 0.5), title: t,
+            dept: (p.deptName || (p.org && p.org.top) || '') })
         : null;
       if (seat === '常委') return '政议局常委';
       return '政议局委员';
@@ -701,8 +702,11 @@
         }
         else if (band === 'national') {
           /* 副国级以上（副总理/总理）是政议局当然成员，不掷骰子；
-           * 正部级（lv9 部长）already 被 nationalOk 挡住。 */
-          want = lvNow >= 10;
+           * 正部级（lv9 部长）already 被 nationalOk 挡住。
+           * 但政务委员／国务委员不是政治局委员（政议局委员）——2026-11-24 用户：
+           * 现实国务委员不一定是政治局委员，副总理才是。故政务委员/国务委员不进
+           * ①段政议局（副总理仍进）。 */
+          want = lvNow >= 10 && !/政务委员|国务委员/.test(String(p.title || ''));
         } else if (kind === 'exec') want = (sysNow === 'gov');
         /* 副职只有少数进常委会（用户 m19446，现实：政府副职一般只有常务副 + 个别进入）；
          * 党委部门常务副职（常务副部长/常务副主任）由高配部长兼任、本身不进常委会。
@@ -732,10 +736,18 @@
      * 「兼任」留给上兼下（市委常委兼组织部长、副县长兼公安局长）。
      * 中央层不在此列（全国民大主任由政议局常委兼）。 */
     if (band !== 'national' && sysNow === 'party' && kind === 'chief' && /^书记$/.test(String(p.title || ''))) {
-      var cmc = PP.cmtOrg(s);
-      var hc = PP.highConfigSecretary(s);
-      out.committee = hc ? (hc.label + '、' + cmc + '书记') : (cmc + '书记');
-      out.congress = PP.nearName(s) + '民大常委会主任';
+      /* 只有**本级委员会**书记（县委/市委/省委书记）才兼民大主任、①段记本级书记。
+       * 党委工作部门书记（政法委书记，dept 含部门名如「政法委员会」）是常委兼部门正职，
+       * ①段应是常委（committeePost 的 cm+'常委'）、不兼民大主任——不能被这里覆盖成本级
+       * 书记（2026-11-24 用户：地方政法委书记①段被误判成县委书记、还多了民大主任）。 */
+      var deptL = String(p.deptName || (p.org && p.org.top) || '');
+      var isWorkDeptSec = (Ps.PARTY_DEPTS || []).some(function (pd) { return deptL.indexOf(pd.name) >= 0; });
+      if (!isWorkDeptSec) {
+        var cmc = PP.cmtOrg(s);
+        var hc = PP.highConfigSecretary(s);
+        out.committee = hc ? (hc.label + '、' + cmc + '书记') : (cmc + '书记');
+        out.congress = PP.nearName(s) + '民大常委会主任';
+      }
     }
     /* ②段组委会（＝现实组委会，席位规则见 L0-config/posts.js 的 P.boardSeat，
      * 依据《组委会工作条例》第十四条 + 用户 m20849）：

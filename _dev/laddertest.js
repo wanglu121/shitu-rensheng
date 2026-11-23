@@ -37,7 +37,7 @@ var R=[
  ['法院庭长（常代会任免）','B2',{kind:'inner',title:'庭长',lv:3,band:'county',sys:'court',deptName:'人民法院',display:'庭长',org:{mid:'民事审判'}}],
  ['检察员（常代会任免）','B2',{kind:'inner',title:'检察员',lv:3,band:'county',sys:'procuratorate',deptName:'人民检察院',display:'检察员'}],
  ['部长（总理提名+民代会决定）','P2+P2d',{kind:'chief',title:'部长',lv:9,band:'national',sys:'gov',deptName:'财政部',display:'部长'}],
- ['副总理（民代会决定）','P2+P2d',{kind:'deputy',title:'副总理',lv:10,band:'national',sys:'gov',deptName:'政务院',display:'副总理'}],
+ ['副总理（政议局委员确认+民代会决定）','P1+P2+P2d',{kind:'deputy',title:'副总理',lv:10,band:'national',sys:'gov',deptName:'政务院',display:'副总理'}],
  ['总理（元首提名+民代会决定）','P2+P2d',{kind:'chief',title:'总理',lv:11,band:'national',sys:'gov',deptName:'政务院',display:'总理'}],
  ['政议局副主席（委员会选举）','P1+P2',{kind:'exec',title:'政议局副主席',lv:11,band:'national',sys:'committee',deptName:'政议局',display:'政议局副主席'}],
  ['副检察长（县级，检察长提请常代会）','B2',{kind:'deputy',title:'副检察长',lv:3,band:'county',sys:'procuratorate',deptName:'人民检察院',display:'副检察长'}],
