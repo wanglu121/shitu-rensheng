@@ -129,7 +129,7 @@
       flags: {},
       title: '赢了官司拿不到钱，{person}申请执行被告知「查无财产」',
       body: '{person}胜诉{days}后申请强制执行，网络查控反馈「被执行人名下无财产」。可他亲眼见对方开着新车住着新房——财产在亲属名下。{person}把判决书贴在了执行局门口。',
-      slots: { person: { kind: 'person' }, days: { kind: 'days' } },
+      slots: { person: { kind: 'person' }, days: { kind: 'soon' } },
       opts: [
         { tier: 'great', mods: {}, text: '启动财产线索核查：接受{person}提供的线索逐条查证，对明显规避执行的依法采取限高、失信措施并约谈被执行人，进度书面反馈' },
         { tier: 'good', mods: {}, text: '约谈被执行人申报财产，限期不报即采取强制措施' },

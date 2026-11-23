@@ -81,7 +81,7 @@
       flags: {},
       title: '文旅融合规划定稿，{place}古镇的「民宿热」烧到了文保红线上',
       body: '规划初稿把{place}古镇定为民宿集聚区，招商预签约{amount}家。可文保部门的保护规划里，核心区老宅是不可移动文物，「民宿改造」直接踩线。两本规划的口子要你缝合，{days}后报市里。',
-      slots: { days: { kind: 'days' }, place: { kind: 'place' }, amount: { kind: 'count' } },
+      slots: { days: { kind: 'soon' }, place: { kind: 'place' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '按保护规划重划片区：核心区只做展陈与公共体验，风貌协调区做民宿，预签约项目逐一核对红线，红线内的约谈置换选址' },
         { tier: 'good', mods: {}, text: '核心区民宿全部退出，协调区先行试点再铺开' },

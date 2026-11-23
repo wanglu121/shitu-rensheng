@@ -113,7 +113,7 @@
       flags: {},
       title: '集资案开庭前夜，{amount}名参与人约好「一起去要钱」',
       body: '非法集资案{days}后开庭，{amount}名集资参与人在群里约好开庭当天「一起去把本金要回来」。公安说按事件等级要预案，信访说要台账，法院说开庭照常。稳控方案你牵头定。',
-      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'soon' } },
       opts: [
         { tier: 'great', mods: {}, text: '按预案分级管控：重点人头逐一见面，开庭设专门接待与释法答疑点，资产清退进展同步公开——把「要钱」引导到「看进度」' },
         { tier: 'good', mods: {}, text: '公安定预案，信访建台账，法院走程序' },

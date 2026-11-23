@@ -129,7 +129,7 @@
       flags: {},
       title: '省厅外贸月度调度，{amount}降幅「怎么写」成了难题',
       body: '省厅外贸调度会{days}后开，本地出口降幅{amount}排在全区末位。报实数要在会上作说明，改口径又怕被复核打回。数据与说明材料{days}内要报。',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'money' }, days: { kind: 'soon' } },
       opts: [
         { tier: 'great', mods: {}, text: '实数上报并备好分析：降幅主因、企业订单变化、下一步稳外贸措施三段式说明，把「末位」变成「有底数的困难」' },
         { tier: 'good', mods: {}, text: '实数上报，说明材料从简' },

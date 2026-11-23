@@ -188,6 +188,67 @@ console.log('  乡镇=' + aTown + ' 县=' + aCty + ' 市=' + aCity + ' 省=' + a
 ok(aTown && aCty, '乡镇/县长可接乡镇问责（本级或下一级）');
 ok(!aCity && !aProv, '市长/省长不接乡镇问责（隔级）');
 
+/* ---------- H. 办理时限按事项分档（不再随 band 放大到半年） ---------- */
+console.log('\n[H] 办理时限按事项分档');
+var dState = mkInc(7801, 'national', '部长', '国家发改委', 'chief', 9, 'gov');
+/* 全量枚举含 days 槽的模板逐张渲染校验（仿真文案句式多样，抽样匹配会假通过）。 */
+var DAY_RANGE = { clerical: [3, 10], service: [3, 10], executive: [5, 20],
+                  supervisory: [10, 30], deliberative: [15, 30] };
+var dayBad = [], dayCount = 0;
+all.forEach(function (t) {
+  if (!t || !t.slots || !Object.keys(t.slots).some(function (k) {
+    return t.slots[k] && t.slots[k].kind === 'days';
+  })) return;
+  var ins = I.build(t, dState, 'd:' + t.id);
+  var mm = String(ins.body).match(/(\d+)\s*个工作日/) || String(ins.body).match(/办理时限是(\d+)/);
+  if (!mm) return;
+  dayCount++;
+  /* 变体族模板：渲染时按玩家角色取变体，affair 以变体为准（顶层字段只是 C 档原文）。 */
+  var vv = I.variantOf(t, dState);
+  var aff = I.affairOf(t, vv);
+  var r = DAY_RANGE[aff] || [5, 20];
+  if (+mm[1] < r[0] || +mm[1] > r[1]) dayBad.push(t.id + '(' + aff + ')=' + mm[1] + ' 区间' + r.join('-'));
+});
+console.log('  含 days 槽渲染出时限值的模板=' + dayCount + '，越界=' + dayBad.length);
+ok(dayCount > 0, '办理时限样本非空（防止抽样假通过）');
+ok(dayBad.length === 0, '办理时限全部落在事项分档区间（无 60/68 工作日懒政值，上限 30）');
+/* soon 槽位：未来时点用短周期 */
+var hearing = all.filter(function (t) { return t.id === 'xsys.X1.b'; })[0];
+var hIns = I.build(hearing, govM, 'hearing-probe');
+var hm = String(hIns.body).match(/听证会(\d+)个工作日?后开/);
+console.log('  听证会提前=' + (hm ? hm[1] : '?') + ' 工作日');
+ok(hm && +hm[1] <= 12, '听证会提前不超过 12 工作日（不再是 39 天未卜先知）');
+
+/* ---------- I. 向上汇报层级倒挂（主官不报分管） ---------- */
+console.log('\n[I] 向上汇报层级倒挂');
+var fakeUp = { id: 'fake.up', affair: 'executive', phase: 5, roles: ['D'], size: 1.5,
+               cluster: 'gov', source: 'own', title: 'x', body: '', slots: {},
+               opts: [{ tier: 'great', mods: {}, text: '把两案列成对照表，提请主要领导上会定，再报分管审定' }] };
+var upChief = I.build(fakeUp, mkInc(7901, 'city', '市长', '市政府办公室', 'chief', 6, 'gov'), 'up1').opts[0].text;
+var upDep = I.build(fakeUp, mkInc(7902, 'city', '副市长', '市政府办公室', 'deputy', 5, 'gov'), 'up2').opts[0].text;
+console.log('  市长(derived): ' + upChief.slice(0, 42));
+console.log('  副市长(native): ' + upDep.slice(0, 42));
+ok(!/提请主要领导|报分管/.test(upChief), 'derived 给主官的模板已替换向上汇报动作');
+ok(/提请主要领导|报分管/.test(upDep), '原生副职模板保留合理上下级汇报');
+
+/* ---------- J. 会议类小题大做（议题词表） ---------- */
+console.log('\n[J] 会议议题词表');
+var p2c = all.filter(function (t) { return t.id === 'gov.P2.c'; })[0];
+var agendaWords = p2c.slots && p2c.slots.subject && p2c.slots.subject.words;
+ok(!!(agendaWords && agendaWords.length), 'gov.P2.c 的 subject 已改为重大议题词表');
+var meetingTpl = all.filter(function (t) {
+  return t && /常委会|组委会|审议/.test(String(t.title || '') + ' ' + String(t.body || ''));
+});
+var stillPetty = meetingTpl.filter(function (t) {
+  var sl = t.slots || {};
+  return Object.keys(sl).some(function (k) {
+    var m = sl[k];
+    return m && m.kind === 'word' && !m.words && /office_affairs/.test(m.cluster || t.cluster || '');
+  });
+});
+console.log('  会议类模板=' + meetingTpl.length + '，仍用机关事务词表的=' + stillPetty.length);
+ok(stillPetty.length === 0, '会议类模板不再用机关事务琐事词表填议题');
+
 console.log('\n--- 汇总 ---');
 console.log(fails === 0 ? '\n探针断言全过' : '\n断言失败：' + fails + ' 项');
 process.exit(fails ? 1 : 0);

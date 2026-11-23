@@ -49,7 +49,7 @@
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '预算报告要上会，你先定调',
       body: '预算草案财政已过，{days}后报民大。常务会还没开，差口{money}要靠压{word}那几项支出抹平。管财的副职说时间来不及，建议先报上去、会后再调，几个部门都在催。会开不开、按什么口径报，主持会议的是你。',
-      slots: { days: { kind: 'days' }, money: { kind: 'money' }, word: { kind: 'word' } },
+      slots: { days: { kind: 'soon' }, money: { kind: 'money' }, word: { kind: 'word' } },
       opts: [
         { tier: 'great', mods: {}, text: '常务会先议透，压下来的支出逐条列进报告，报民大的同时把调整理由附清单送各专委会，往后立下规矩：未经常务会研究的预算不得外报' },
         { tier: 'good', mods: {}, text: '按程序开常务会研究，形成草案后依法报民大初审，给审议留出修改时间' },
@@ -69,7 +69,7 @@
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '审议预算，你坐的是末位表态那把椅子',
       body: '民大常委会审议预算报告，会前政府方面托人递话：时间紧，争取一次过。你是主持人，按规矩末位表态。两位委员备了问题清单，问的是{word}那笔{money}的支出依据。清单发不发、举手还是票决，都在你手里。',
-      slots: { word: { kind: 'word' }, money: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { word: { kind: 'word', words: ['市政道路改造', '老旧小区更新', '教育均衡发展', '医疗卫生服务', '乡村振兴示范', '生态环保工程', '产业园区配套', '防洪排涝设施'] }, money: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '问题清单当场转部门，限{days}内书面答复，报告按一人一票票决，审议意见交政府研究并到期报告处理结果' },
         { tier: 'good', mods: {}, text: '组织分组审议，意见逐条记录汇总，交政府限期书面答复，程序一步不少' },

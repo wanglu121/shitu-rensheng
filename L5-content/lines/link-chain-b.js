@@ -104,7 +104,7 @@
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '审查意见初稿，先别替你开口',
       body: '民大常委会下周初审{word}专项预算，涉及{money}。你替{dept}准备说明材料，差三块：支出依据、绩效目标、上年整改情况。主任交代了一句：材料给代表看可以，话不要替代表说。',
-      slots: { money: { kind: 'money' }, dept: { kind: 'dept' }, word: { kind: 'word' } },
+      slots: { money: { kind: 'money' }, dept: { kind: 'dept' }, word: { kind: 'word', words: ['市政道路改造', '老旧小区更新', '教育均衡发展', '医疗卫生服务', '乡村振兴示范', '生态环保工程', '产业园区配套', '防洪排涝设施'] } },
       opts: [
         { tier: 'great', mods: {}, text: '三块短板补齐，再按代表关注点整理问询清单，附数据出处，让审查自己对得上账' },
         { tier: 'good', mods: {}, text: '组织部门过一遍材料，疑点先挑出来，补齐后再送' },

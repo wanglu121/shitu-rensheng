@@ -49,7 +49,7 @@
       flags: {},
       title: '工资保证金台账，{amount}的保函快到期了',
       body: '在建项目农民工工资保证金台账里，{dept}一个项目用的银行保函{days}后到期，施工方申请续保的材料还没交。工地现在干到主体一半，一旦脱保，欠薪就没有兜底。',
-      slots: { dept: { kind: 'dept' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      slots: { dept: { kind: 'dept' }, amount: { kind: 'money' }, days: { kind: 'soon' } },
       opts: [
         { tier: 'great', mods: {}, text: '到期前书面催告施工方续保，未续的按规程责令整改并函告银行暂停拨付工程进度款' },
         { tier: 'good', mods: {}, text: '催告续保并约谈总包，续保承诺书先行备案' },

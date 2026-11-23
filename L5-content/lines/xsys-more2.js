@@ -51,7 +51,7 @@
       flags: {},
       title: '民大常委会专题询问定了题，{place}部门连夜「备标准答案」',
       body: '民大常委会就{subject}开展专题询问，{place}部门连夜准备「标准答案」——问什么答什么都排练好了。民大那边放出话来：本次询问「不预审答案」。口径要你定：是照稿念，还是如实说?',
-      slots: { place: { kind: 'place' }, subject: { kind: 'word', cluster: 'office_affairs' } },
+      slots: { place: { kind: 'place' }, subject: { kind: 'word', cluster: 'office_affairs' , words: ['重大政策调整', '发展规划修订', '机构改革方案', '干部人事安排', '重大项目立项', '财政预算调整', '民生实事工程', '基层治理改革', '生态治理方案', '公共安全预案']} },
       opts: [
         { tier: 'great', mods: {}, text: '定「数据真实、问题如实」口径：现场答不上的记录在案并承诺时限书面补充，备答材料里删掉粉饰表述——询问是监督不是走场' },
         { tier: 'good', mods: {}, text: '保留真实数据底线，敏感问题答「已在研究」并注明时限' },
@@ -118,7 +118,7 @@
       flags: {},
       title: '政府起草的{subject}管理办法送民大审议，「罚则」写粗了',
       body: '政府起草的{subject}管理办法提请民大常委会审议，民大法工口反馈：罚则条款上位法依据不足、自由裁量幅度过大——「照这样通过，执行起来就是我们自己违法」。退回修改的意见要不要如实转，{days}内要答复。',
-      slots: { subject: { kind: 'word', cluster: 'office_affairs' }, days: { kind: 'days' } },
+      slots: { subject: { kind: 'word', cluster: 'office_affairs' , words: ['重大政策调整', '发展规划修订', '机构改革方案', '干部人事安排', '重大项目立项', '财政预算调整', '民生实事工程', '基层治理改革', '生态治理方案', '公共安全预案']}, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '如实转达并附法工口逐条意见，政府起草组按意见修改后再报——审议机关把住合法性关是帮政府挡住执行风险' },
         { tier: 'good', mods: {}, text: '转达意见，建议起草组与法工口当面沟通一轮再改' },
@@ -134,7 +134,7 @@
       flags: {},
       title: '民大审议意见「干货不少」，政府承办部门挑软的改',
       body: '民大常委会对{subject}专项报告的审议意见交办下来：{amount}条意见里三条涉及资金与考核调整。承办部门整改方案只认领了软性条款，硬的两条写「条件尚不成熟」。整改报告要你审。',
-      slots: { subject: { kind: 'word', cluster: 'office_affairs' }, amount: { kind: 'count' } },
+      slots: { subject: { kind: 'word', cluster: 'office_affairs' , words: ['重大政策调整', '发展规划修订', '机构改革方案', '干部人事安排', '重大项目立项', '财政预算调整', '民生实事工程', '基层治理改革', '生态治理方案', '公共安全预案']}, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '退回重报：审议意见是集体决定的监督事项，「不成熟」要附不成熟的具体依据与时限，重报前承办部门负责人到会说明' },
         { tier: 'good', mods: {}, text: '硬条款限期补方案，「成熟一条落实一条」分步认可' },
@@ -235,7 +235,7 @@
       seatGate: ['head'],   /* 政府办汇报稿把关，政府班子/政府办视角 */
       title: '委员会定调的重大决策要「过民大」，政府办的汇报稿「避重就轻」',
       body: '委员会常委会定调的{subject}重大决策，按程序要经民大审议形成决议。政府办拟的汇报稿只讲成效不讲资金缺口与风险点——民大代表审议时问深了，政府答不上来更被动。汇报稿要你把关。',
-      slots: { subject: { kind: 'word', cluster: 'office_affairs' }, days: { kind: 'days' } },
+      slots: { subject: { kind: 'word', cluster: 'office_affairs' , words: ['重大政策调整', '发展规划修订', '机构改革方案', '干部人事安排', '重大项目立项', '财政预算调整', '民生实事工程', '基层治理改革', '生态治理方案', '公共安全预案']}, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '汇报稿「实打实」：成效、缺口、风险、下一步四段全写，资金与风险附专页，先送委员会那边确认口径再报民大——向民大报告就是接受监督' },
         { tier: 'good', mods: {}, text: '缺口与风险如实写，表述上突出「可控」与应对安排' },

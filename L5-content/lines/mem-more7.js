@@ -33,7 +33,7 @@
       flags: {},
       title: '应急物资台账，{amount}件救生衣「十年没开封」',
       body: '物资库盘点：{amount}件救生衣库存十年未动，抽查两件浮力测试不合格；同批采购的发电机缺油锈死。汛期{days}后开始，台账{days}内要出补充采购与报废方案。',
-      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'soon' } },
       opts: [
         { tier: 'great', mods: {}, text: '报废检测不合格批次并列明责任，按「最小必要+可轮换」原则补采，轮换协议挂钩企业更新机制，台账全公开' },
         { tier: 'good', mods: {}, text: '先报废不合格的，救生衣与发电机加急补采' },
@@ -129,7 +129,7 @@
       flags: {},
       title: '上级防汛督查{days}后到，{amount}处「竣工未验收」的工程是雷',
       body: '上级防汛督查{days}后进场，自查发现{amount}处水毁修复工程「已竣工未验收」，其中两处还是去年督查点过名的问题工程。迎检与整改{days}内要两手抓。',
-      slots: { days: { kind: 'days' }, amount: { kind: 'count' } },
+      slots: { days: { kind: 'soon' }, amount: { kind: 'count' } },
       opts: [
         { tier: 'great', mods: {}, text: '验收程序加急但一步不省：能完工验收的赶在督查前闭环，不能的如实报「在验收」并附进度表，绝不造验收签字' },
         { tier: 'good', mods: {}, text: '两处点名工程先行验收，其余分批' },
@@ -177,7 +177,7 @@
       flags: {},
       title: '强降雨临近，{dept}说「水库不能预泄」',
       body: '强降雨{days}后到，会商会上{dept}坚持水库「保蓄水不能预泄」，下游乡镇问「淹了算谁的」。水位线上下就是{amount}的风险差。调度方案要你现场拍板。',
-      slots: { dept: { kind: 'dept' }, days: { kind: 'days' }, amount: { kind: 'money' } },
+      slots: { dept: { kind: 'dept' }, days: { kind: 'soon' }, amount: { kind: 'money' } },
       opts: [
         { tier: 'great', mods: {}, text: '按规程「人身安全优先」拍板：分时段预泄到汛限水位并提前{days}通知下游转移准备，调度令书面化、全程留痕报政府备案' },
         { tier: 'good', mods: {}, text: '小流量预泄试验，同步通知下游' },

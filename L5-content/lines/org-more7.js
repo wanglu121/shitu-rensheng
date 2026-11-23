@@ -17,7 +17,7 @@
       flags: {},
       title: '干部档案数字化台账，{amount}卷档案「缺页待补」拖了一年',
       body: '档案数字化进度台账：{amount}卷档案标注「缺页待补」，最久的拖了一年——借出去的考核表没还，离职干部的处分决定缺联。数字化验收{days}后开始。',
-      slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
+      slots: { amount: { kind: 'count' }, days: { kind: 'soon' } },
       opts: [
         { tier: 'great', mods: {}, text: '逐卷列缺口清单发函追索，实在无法补的按档案管理规定出具情况说明，绝不做「手工补一张」' },
         { tier: 'good', mods: {}, text: '缺口发函限期追补，验收前能补多少补多少' },

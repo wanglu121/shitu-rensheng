@@ -209,7 +209,7 @@
       flags: {},
       title: '上游超标排放团顺流而下，{place}的取水口{days}后受影响',
       body: '邻市化工园区事故泄漏，污染团{days}后到达{place}取水口——监测数据每{days}更新一次，浓度在涨。上游说「已切断」，可峰值还没到。提前停水是「自乱阵脚」，等污染到了再停是「反应迟缓」。常委会等你定调。',
-      slots: { place: { kind: 'place' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, days: { kind: 'soon' } },
       opts: [
         { tier: 'great', mods: {}, text: '按「最坏预案」拍板：启用备用水源提前切换、主水源停取待峰值过境，净水药剂与活性炭足量预置，每{days}发布水质数据，与上游建立数据直通' },
         { tier: 'good', mods: {}, text: '备用水源热备、药品预置，取水口加密监测到临界即切' },

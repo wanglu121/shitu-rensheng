@@ -181,7 +181,7 @@
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '破产处置府院联动会，政府的口子和法院的程序对不上',
       body: '辖区一家企业进入破产程序，府院联动会{days}后开：职工安置要政府兜底方案，资产处置要法院主导，税务、社保的欠账口径三家各说一套。',
-      slots: { days: { kind: 'days' } },
+      slots: { days: { kind: 'soon' } },
       opts: [
         { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '会前与法院、税务、社保逐家对口径，职工安置先出兜底草案，会上只定分歧项' },
         { tier: 'good', mods: {}, text: '按各自职责准备材料，会上指定牵头单位再合口径' },
@@ -259,7 +259,7 @@
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '重点项目的听证会，人大、政府、监察院都派了人',
       body: '{place}重点项目听证会{days}后开，民大代表要问征地补偿标准，监察院关注程序合规，政府这边要回应工期与就业。三家的关注点写在一张议程上。',
-      slots: { place: { kind: 'place' }, days: { kind: 'days' } },
+      slots: { place: { kind: 'place' }, days: { kind: 'soon' } },
       opts: [
         { tier: 'great', mods: {}, text: '按三家关注点分别备材料，补偿标准逐条带依据，程序瑕疵提前自纠并在会上如实说明' },
         { tier: 'good', mods: {}, text: '准备好本部门职能范围的答问口径，其余如实记录带回研究' },

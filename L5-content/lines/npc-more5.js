@@ -82,7 +82,7 @@
       flags: {},
       title: '年度监督计划编制，政府「怕什么」与群众「盼什么」对不上',
       body: '年度监督计划征集议题：政府部门报的选题全是「取得成效的领域」，群众来信与代表建议集中的却是{subject}等老大难。计划要上常委会定盘，{days}内成稿——「挑软柿子」还是「啃硬骨头」，基调要你定。',
-      slots: { subject: { kind: 'word', cluster: 'office_affairs' }, days: { kind: 'days' } },
+      slots: { subject: { kind: 'word', cluster: 'office_affairs' , words: ['重大政策调整', '发展规划修订', '机构改革方案', '干部人事安排', '重大项目立项', '财政预算调整', '民生实事工程', '基层治理改革', '生态治理方案', '公共安全预案']}, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '「群众盼的优先」：硬骨头议题立项两项，成效领域合并听一次，计划附议题来源说明——监督力量有限，先花在刀刃上' },
         { tier: 'good', mods: {}, text: '硬骨头列一项先试水，其余按政府建议安排' },

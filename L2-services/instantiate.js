@@ -493,12 +493,19 @@
   };
 
   /* ---- 工作日 ---- */
-  I.days = function (s, rng, size) {
-    var SC = ST.cfg.scale;
-    var band = (s.post && s.post.band) || 'county';
-    var r = (SC.levelBase.days || {})[band] || [5, 20];
+  I.days = function (s, rng, size, affair) {
+    /* 办理时限按事项性质分档（2026-11-24 用户口径）：时限由「什么事」决定，
+     * 不由「多大的官」决定。旧实现按 band 放大（省级[15,60]、中央[15,90]再乘
+     * size），得出 68~72 工作日甚至 180 天——那是懒政不是「给足时间」。
+     * 现实基准：一般经办/民生 3~10 工作日，执行审批 5~20，监督整改 10~30，
+     * 议事决策 15~30（法定长周期如信访60日属特例，另行声明）。 */
+    var RANGE = {
+      clerical: [3, 10], service: [3, 10],
+      executive: [5, 20], supervisory: [10, 30], deliberative: [15, 30]
+    };
+    var r = (affair && RANGE[affair]) || [5, 20];
     var v = Math.round(r[0] + rng.next() * (r[1] - r[0]));
-    return Math.max(3, Math.round(v * Math.max(0.6, size)));
+    return Math.max(3, Math.min(30, v));
   };
 
   /* ---- 人名：关键人物优先，其次普通命名池 ---- */
@@ -509,7 +516,7 @@
   };
 
   /* ---- 填一个槽位 ---- */
-  I.fillSlot = function (s, rng, kind, meta, size, cluster) {
+  I.fillSlot = function (s, rng, kind, meta, size, cluster, affair) {
     var SL = ST.cfg.slot;
     switch (kind) {
       case 'word': {
@@ -663,7 +670,14 @@
       case 'count':
         return I.count(s, rng, size);
       case 'days':
-        return I.days(s, rng, size) + '个工作日';
+        /* 办理时限按事项性质分档；affair 从当前模板取（不按 band 放大） */
+        return I.days(s, rng, size, affair) + '个工作日';
+      case 'soon':
+        /* 未来时点专用（2026-11-24）：「听证会N天后开」「验收N天后开始」用短周期。
+         * 与 kind:'days'（办理时限，省级可到60工作日）分开——同一 I.days 基准
+         * 套到「{days}后开」会得出 39 个工作日（约两个月）才开听证会的荒谬文本。
+         * 固定 3~12 工作日：既留出准备时间，又不至于未卜先知提前半年。 */
+        return (3 + (rng.int ? rng.int(0, 9) : Math.floor(rng.next() * 10))) + '个工作日';
       case 'date': {
         /* 3.5.11 date 槽：落在当月或下月的某个自然日（突发与节点都要有日期感） */
         var dm = (s.date && s.date.m) || 6;
@@ -972,7 +986,7 @@
     for (k in slots) if (Object.prototype.hasOwnProperty.call(slots, k)) {
       var meta = slots[k] || {};
       if (meta.kind === 'word' && !meta.cluster && !(meta.words && meta.words.length)) meta = { kind: 'word', cluster: tpl.cluster };
-      vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster);
+      vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster, I.affairOf(tpl, vv));
     }
     if (over) for (k in over) if (Object.prototype.hasOwnProperty.call(over, k)) vals[k] = over[k];
 
@@ -1018,8 +1032,17 @@
       var filtered = rawAll.filter(function (o) { return !SUBORDINATE.test(String(o.text || '')); });
       if (filtered.length >= 2) viewOpts = filtered;
     }
+    var isDerivedChief = (role2 === 'M' || role2 === 'P') &&
+                         I.roleAllows(s, tpl) === 'derived';
     var rawOpts = viewOpts.map(function (o) {
       var text = I.unitFix(I.render(I.bandFix(o.text, band), vals), band);
+      /* 向上汇报动作 → 主官视角（2026-11-24）：derived 给 M/P 的模板，
+       * 原文「报分管/送主任/提请主要领导定」是 C/D/E 视角，直接给主官会
+       * 层级倒挂（市长向自己的分管汇报）。只替换本级上级动作，政府间
+       * 「报上级/报省里」保留（那是真实报备关系）。 */
+      if (isDerivedChief && F2 && F2.upwardToChief) {
+        F2.upwardToChief.forEach(function (pair) { text = text.replace(pair[0], pair[1]); });
+      }
       if (lead) text = I.rewriteText(lead, text);
       return {
         tier: o.tier,
@@ -1080,7 +1103,7 @@
     for (k in slots) if (Object.prototype.hasOwnProperty.call(slots, k)) {
       var meta = slots[k] || {};
       if (meta.kind === 'word' && !meta.cluster && !(meta.words && meta.words.length)) meta = { kind: 'word', cluster: tpl.cluster };
-      vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster);
+      vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster, I.affairOf(tpl, vv));
     }
     return vals;
   };
