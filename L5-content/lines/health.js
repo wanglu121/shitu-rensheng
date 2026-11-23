@@ -140,6 +140,38 @@
       ]
     },
 
+    /* --- M5 体系运转（正职：公共卫生服务体系）--- */
+    {
+      id: 'health.M5.a', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'livelihood',
+      source: 'own', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '公共卫生的活越来越重，服务体系该建起来了',
+      body: '慢病管理、传染病监测、基层的预防保健，这些活都在涨，但机构各管一摊，经费和人没跟着走。上面要求建{subject}，框架有了，运转起来还得正职定机制。',
+      slots: { subject: { kind: 'word', words: ['公共卫生服务体系', '基层医疗卫生服务体系', '疾病预防控制体系', '慢病管理服务体系', '医防融合机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定服务体系框架：明确机构分工、经费和人员按服务量配置，医防融合的机制写死' },
+        { tier: 'good', mods: {}, text: '先把基层慢病管理网络建起来，监测和分工分步完善' },
+        { tier: 'pass', mods: {}, text: '把框架发到各机构，让他们按职责自己理' },
+        { tier: 'poor', mods: {}, text: '建个名义体系，各机构照旧各管一摊' }
+      ]
+    },
+
+    /* --- M6 机制监督（正职：医疗服务监管机制）--- */
+    {
+      id: 'health.M6.b', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'supply',
+      source: 'own', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '医疗行为监管靠投诉，该把监管机制固定下来',
+      body: '对医疗机构的监管，主要靠投诉和检查，发现问题时紧时松。{subject}还没有形成机制，各科室对同一类问题处置口径不一，正职要盯这个机制。 这件事的办理时限是{days}。',
+      slots: { subject: { kind: 'word', words: ['医疗服务监管机制', '医疗行为监督体系', '医疗质量监管机制', '医疗机构巡查机制', '医疗服务评估体系'] }, days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定监管机制：日常巡查、专项检查和投诉分析结合，问题分级处置、定期通报' },
+        { tier: 'good', mods: {}, text: '先统一处置口径，把医疗质量监管的频次和标准定下来' },
+        { tier: 'pass', mods: {}, text: '按老办法继续查，发现问题再处理' },
+        { tier: 'poor', mods: {}, text: '监管机制写个文件，实际还是靠投诉驱动' }
+      ]
+    },
+
     /* --- P2 调研论证（委员会正职：信息发布口径）--- */
     {
       id: 'health.P2.a', affair: 'supervisory', phase: 2, roles: ['P'], size: 1.5, cluster: 'livelihood',

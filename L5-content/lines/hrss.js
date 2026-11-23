@@ -139,6 +139,38 @@
       ]
     },
 
+    /* --- M5 体系运转（正职：就业服务体系）--- */
+    {
+      id: 'hrss.M5.a', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'livelihood',
+      source: 'people', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '求职的人和企业各找各的，就业服务该建体系了',
+      body: '求职的、招工的各找各的门，信息散在各窗口和各平台，培训和岗位对接不上。{subject}的框架要正职定，岗位归集、供需匹配、培训跟进怎么连起来，没有机制就转不起来。',
+      slots: { subject: { kind: 'word', words: ['就业服务体系', '公共就业服务网络', '岗位归集匹配机制', '就业创业服务体系', '用工供需对接机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定服务体系：岗位统一归集、技能培训与岗位匹配挂钩，线上线下一体，按服务量配人配经费' },
+        { tier: 'good', mods: {}, text: '先把岗位归集和匹配机制建起来，培训跟进分步完善' },
+        { tier: 'pass', mods: {}, text: '把岗位信息发到各窗口，让他们自己对接' },
+        { tier: 'poor', mods: {}, text: '建个名义体系，信息照旧散在各窗口' }
+      ]
+    },
+
+    /* --- M6 机制监督（正职：社保基金监管机制）--- */
+    {
+      id: 'hrss.M6.b', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'statistics',
+      source: 'own', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '基金监管靠抽查，该把监管机制固定下来',
+      body: '社保基金的监管主要靠年中抽查和举报，数据比对没有常态机制，经办各环节口径不一。{subject}要正职定，不形成机制，基金安全就靠运气。 这件事的办理时限是{days}。',
+      slots: { subject: { kind: 'word', words: ['社保基金监管机制', '基金风险防控体系', '基金数据比对机制', '基金稽核监督体系', '基金安全运行机制'] }, days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定常态监管机制：数据按月比对、稽核常态化，风险分级处置，问题台账按季过' },
+        { tier: 'good', mods: {}, text: '先建数据比对机制，稽核频次和标准定下来' },
+        { tier: 'pass', mods: {}, text: '维持抽查做法，发现问题再处理' },
+        { tier: 'poor', mods: {}, text: '监管机制写个文件，实际还是靠举报驱动' }
+      ]
+    },
+
     /* --- E5 要素与资金配置（常务：补助资金怎么分）--- */
     {
       id: 'hrss.E5.a', affair: 'deliberative', phase: 5, roles: ['E'], size: 1.5, cluster: 'livelihood',

@@ -141,6 +141,38 @@
       ]
     },
 
+    /* --- M3 体系设计（正职：商贸流通体系）--- */
+    {
+      id: 'commerce.M3.c', affair: 'deliberative', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
+      source: 'own', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '商超和农批各管各的，该把商贸流通体系建起来了',
+      body: '商超、农批、物流各管一段，流通成本降不下来，农产品进城和工业品下乡都卡在中间环节。{subject}要正职定：流通网络怎么布、节点怎么连，不形成体系，流通成本总在环节里耗。',
+      slots: { subject: { kind: 'word', words: ['商贸流通体系', '商品流通网络体系', '现代流通体系', '商贸流通基础设施体系', '流通骨干网络'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定流通体系框架：骨干节点和城乡网络分级布点，冷链、配送衔接写进规划，按节点推进' },
+        { tier: 'good', mods: {}, text: '先建骨干节点和城乡配送衔接，冷链等配套分步完善' },
+        { tier: 'pass', mods: {}, text: '把任务分到各科室，让他们按惯例推' },
+        { tier: 'poor', mods: {}, text: '建个名义体系，各环节照旧各管一段' }
+      ]
+    },
+
+    /* --- M5 体系运转（正职：消费促进与市场运行机制）--- */
+    {
+      id: 'commerce.M5.b', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'statistics',
+      source: 'people', urgency: 1, priority: 1, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '消费数据各渠道对不上，市场运行机制该运转起来了',
+      body: '社零数据、平台数据、重点企业数据各报各的，市场运行的判断总差一截，促消费的措施也缺少依据。{subject}的框架有了，监测、分析、促消费怎么连起来运转，还要正职盯。',
+      slots: { subject: { kind: 'word', words: ['市场运行监测机制', '消费促进运行机制', '商贸运行分析体系', '市场运行监测体系', '消费市场运行机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定运行机制：多渠道数据统一归集分析，运行情况按月研判，促消费措施按研判结果投放' },
+        { tier: 'good', mods: {}, text: '先统一数据归集和月度研判，促消费按分析结果调整' },
+        { tier: 'pass', mods: {}, text: '把数据汇总发给各科室，让他们自行分析' },
+        { tier: 'poor', mods: {}, text: '机制只写在文件里，数据照旧各报各的' }
+      ]
+    },
+
     /* --- P2 前置把关（委员会正职：政策方向）--- */
     {
       id: 'commerce.P2.a', affair: 'executive', phase: 2, roles: ['P'], size: 2.0, cluster: 'commerce_soe',

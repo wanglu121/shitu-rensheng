@@ -656,6 +656,38 @@
       ]
     },
 
+    /* --- M5 体系运转（正职：预算绩效管理体系）--- */
+    {
+      id: 'fin.M5.h', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'statistics',
+      source: 'own', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '钱花得好不好没人说得清，预算绩效体系该建了',
+      body: '各{dept}的项目干完，效果说不清，评价流于打分。{subject}的框架要正职定：预算怎么编、绩效怎么评、评价结果怎么用，不形成体系，钱花多少都像拍脑袋。',
+      slots: { dept: { kind: 'dept' }, subject: { kind: 'word', words: ['预算绩效管理体系', '绩效评价机制', '预算绩效管理框架', '资金绩效评价体系', '预算绩效运行机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定绩效管理闭环：预算前定目标、执行中监控、事后评价，评价结果与下年预算硬挂钩' },
+        { tier: 'good', mods: {}, text: '先对重点项目做绩效评价，评价结果作为预算调整依据' },
+        { tier: 'pass', mods: {}, text: '把绩效表发给各{dept}，让他们自己评自己' },
+        { tier: 'poor', mods: {}, text: '建个名义体系，绩效打分走个过场，预算照旧' }
+      ]
+    },
+
+    /* --- M6 机制监督（正职：财政监督机制）--- */
+    {
+      id: 'fin.M6.f', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      source: 'own', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '财政监督靠审计倒查，该把监督机制固定下来',
+      body: '财政监督主要是事后审计倒查，资金分配和拨付环节的日常监督没有机制，问题发现总滞后一步。{subject}要正职定，不形成常态机制，监督就总在事后。 这件事的办理时限是{days}。',
+      slots: { subject: { kind: 'word', words: ['财政监督机制', '财政资金监管体系', '资金分配监督机制', '财政全过程监督体系', '财政风险防控机制'] }, days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定常态监督机制：预算编制、执行、决算全链条有监督，重点资金按季核查，问题台账销号管理' },
+        { tier: 'good', mods: {}, text: '先把重点资金和拨付环节纳入常态监督，其余分步覆盖' },
+        { tier: 'pass', mods: {}, text: '维持审计倒查做法，发现问题再处理' },
+        { tier: 'poor', mods: {}, text: '监督机制写个文件，实际还是靠事后倒查' }
+      ]
+    },
+
     /* --- P2 前置把关（主席：管人、管方向）--- */
     {
       id: 'fin.P2.b', affair: 'executive', phase: 2, roles: ['P'], size: 1, cluster: 'commerce_soe',

@@ -140,6 +140,38 @@
       ]
     },
 
+    /* --- M5 体系运转（正职：监管体系建设）--- */
+    {
+      id: 'samr.M5.b', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
+      source: 'own', urgency: 1, priority: 1, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '监管对象越管越多，该把监管体系建起来了',
+      body: '辖区经营主体一年比一年多，监管还靠人海战术和临时突击，检查记录散在各所，投诉办结的标准各所也不一样。上面反复提要建{subject}，经费和人员都还没着落，正职要定方向。',
+      slots: { subject: { kind: 'word', words: ['信用监管体系', '食品安全全链条监管体系', '特种设备安全监管体系', '价格监管机制', '反垄断监管体系'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定监管体系框架：信用分级、双随机检查、投诉闭环，经费人员按体系配置，先试点再推开' },
+        { tier: 'good', mods: {}, text: '先把投诉闭环和信用分级建起来，其余分步推进' },
+        { tier: 'pass', mods: {}, text: '给各所下个文，让他们自己把记录规范起来' },
+        { tier: 'poor', mods: {}, text: '建个名义体系，方案写得好看，实际还是各所自己干' }
+      ]
+    },
+
+    /* --- M6 机制监督（正职：执法监督机制化）--- */
+    {
+      id: 'samr.M6.e', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'commerce_soe',
+      source: 'own', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '执法数据各所口径不一，监督得有机制',
+      body: '各所的执法数据报上来口径不一，有的只报处罚数，有的把调解也算进去，案卷抽查时紧时松。要建{subject}，把数据研判和案卷监督固定下来。 这件事的办理时限是{days}。',
+      slots: { subject: { kind: 'word', words: ['执法监督机制', '案卷评查机制', '执法数据研判机制', '执法公示机制', '执法考核机制'] }, days: { kind: 'days' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定统一数据口径和案卷评查标准，按季研判通报，问题所挂牌督办' },
+        { tier: 'good', mods: {}, text: '先统一报表口径，案卷抽查按制度固定下来' },
+        { tier: 'pass', mods: {}, text: '让各所按老规矩报，抽查看时间安排' },
+        { tier: 'poor', mods: {}, text: '数据口径先凑齐就行，评查留个形式' }
+      ]
+    },
+
     /* --- E5 要素与资金配置（常务副职：迎检与保障）--- */
     {
       id: 'samr.E5.a', affair: 'supervisory', phase: 5, roles: ['E'], size: 1.5, cluster: 'supply',

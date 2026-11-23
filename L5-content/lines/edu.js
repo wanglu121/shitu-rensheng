@@ -382,6 +382,38 @@
       ]
     },
 
+    /* --- M3 体系设计（主官：定评价体系）--- */
+    {
+      id: 'edu.M3.d', affair: 'deliberative', phase: 3, roles: ['M'], size: 2.0, cluster: 'statistics',
+      source: 'own', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '各校办学质量各说各话，该把评价体系建起来了',
+      body: '不同学校报上来的质量口径各说各话，有的只看分数，有的只讲活动。上面要求建{subject}，指标怎么设、谁来评、结果怎么用，都要会上定下来，定完各校照着走。',
+      slots: { subject: { kind: 'word', words: ['办学质量评价体系', '教育质量监测体系', '学校考核评价体系', '教育督导评估体系', '办学水平评价机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定评价指标体系：过程性指标与结果性指标结合，评价结果与经费、编制挂钩，形成完整闭环' },
+        { tier: 'good', mods: {}, text: '先把核心指标和评价主体定下来，分步完善指标细节' },
+        { tier: 'pass', mods: {}, text: '照上级指标转发到各校，让他们自己对照' },
+        { tier: 'poor', mods: {}, text: '建个名义体系，指标写在纸上，实际还是各校各报' }
+      ]
+    },
+
+    /* --- M5 体系运转（主官：均衡配置体系）--- */
+    {
+      id: 'edu.M5.b', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'livelihood',
+      source: 'people', urgency: 1, priority: 1, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '城乡学校差距越拉越大，均衡配置的机制要运转起来',
+      body: '城里学校条件好、师资强，乡下学校留不住人，家长用脚投票。{subject}定了框架，但经费、师资、编制怎么往薄弱校流，运转起来没有着落，正职要盯这个机制。',
+      slots: { subject: { kind: 'word', words: ['教育资源均衡配置体系', '城乡学校结对帮扶机制', '教师交流轮岗体系', '薄弱学校提升机制', '教育资源调配机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '把经费、师资、编制向薄弱校倾斜写死，结对帮扶和轮岗按年落实，年底看流动台账' },
+        { tier: 'good', mods: {}, text: '先落实教师轮岗和结对帮扶，经费倾斜分步到位' },
+        { tier: 'pass', mods: {}, text: '把框架发给各校，让他们自己提需求，汇总上去' },
+        { tier: 'poor', mods: {}, text: '体系只写在文件里，实际配置还是按老办法' }
+      ]
+    },
+
     /* --- P2 动议酝酿（一把手：定调）--- */
     {
       id: 'edu.P2.a', affair: 'executive', phase: 2, roles: ['P'], size: 2, cluster: 'livelihood',

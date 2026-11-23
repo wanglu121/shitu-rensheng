@@ -141,6 +141,38 @@
       ]
     },
 
+    /* --- M3 体系设计（正职：电网建设与保供体系）--- */
+    {
+      id: 'power.M3.d', affair: 'deliberative', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
+      source: 'own', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '用电需求年年涨，该把电网建设与保供体系建起来了',
+      body: '负荷年年涨，网架却还是老底子，迎峰度夏全靠硬扛。{subject}要正职定：网架怎么布、项目怎么排、保供责任怎么落，不形成体系，每年保供都是临时救火。',
+      slots: { subject: { kind: 'word', words: ['电网建设体系', '电力保供体系', '配电网建设体系', '电网规划运行体系', '供电保障体系'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定规划与保供体系：网架按负荷增长分期排项目，保供责任分片区到人，项目资金按规划走' },
+        { tier: 'good', mods: {}, text: '先把重过载线路的改造排进规划，保供责任分步落实' },
+        { tier: 'pass', mods: {}, text: '把任务分到各科室，让他们按老计划推' },
+        { tier: 'poor', mods: {}, text: '建个名义体系，规划照旧，保供照旧硬扛' }
+      ]
+    },
+
+    /* --- M5 体系运转（正职：供电服务与运维机制）--- */
+    {
+      id: 'power.M5.b', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'supply',
+      source: 'people', urgency: 1, priority: 1, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '报修响应时快时慢，服务与运维机制该运转起来了',
+      body: '报修、抢修、投诉各走各的流程，响应时快时慢，同一类故障不同片区口径不一。{subject}的框架有了，从报修到回访怎么连起来运转，还要正职盯，否则服务总靠人盯人。',
+      slots: { subject: { kind: 'word', words: ['供电服务机制', '抢修运维体系', '供电服务运转机制', '配网运维管理体系', '供电服务闭环机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定闭环机制：报修、抢修、回访一链打通，响应时限和流程统一，运维按片区定责任' },
+        { tier: 'good', mods: {}, text: '先统一响应时限和流程，运维责任分区落实' },
+        { tier: 'pass', mods: {}, text: '把流程发到各班组，让他们自行衔接' },
+        { tier: 'poor', mods: {}, text: '机制只写在文件里，响应快慢照旧靠人盯' }
+      ]
+    },
+
     /* --- E5 要素与资金配置（常务副职：保供迎检）--- */
     {
       id: 'power.E5.a', affair: 'executive', phase: 5, roles: ['E'], size: 1.5, cluster: 'supply',

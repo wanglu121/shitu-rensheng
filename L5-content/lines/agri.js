@@ -142,6 +142,38 @@
       ]
     },
 
+    /* --- M3 体系设计（正职：农业产业与服务体系）--- */
+    {
+      id: 'agri.M3.e', affair: 'deliberative', phase: 3, roles: ['M'], size: 2.0, cluster: 'agri_water',
+      source: 'own', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '农户想要的和能落地的差一截，该把服务体系建起来了',
+      body: '农户要技术、要市场、要保险，各站所各管一段，农技、农机、畜牧的活都压在几个人身上。{subject}要正职定：服务怎么连、队伍怎么配，不形成体系，好政策到田头就剩一半。',
+      slots: { subject: { kind: 'word', words: ['农业社会化服务体系', '农技推广服务体系', '农业产业服务体系', '为农服务综合体系', '农业经营服务体系'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定服务体系框架：农技、农机、畜牧、市场信息一体调度，服务队伍按产业片区配置，到田到户有台账' },
+        { tier: 'good', mods: {}, text: '先把农技推广和信息服务连起来，队伍配置分步完善' },
+        { tier: 'pass', mods: {}, text: '把任务分到各站所，让他们按老办法推' },
+        { tier: 'poor', mods: {}, text: '建个名义体系，各站所照旧各管一段' }
+      ]
+    },
+
+    /* --- M5 体系运转（正职：农产品质量安全监管体系）--- */
+    {
+      id: 'agri.M5.b', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'supply',
+      source: 'people', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '从田头到餐桌的监管断档，体系该运转起来了',
+      body: '产地准出、市场准入各管一段，抽检数据各环节各报各的，出了问题追溯不到源头。{subject}的框架有了，产地、检测、追溯怎么连起来运转，还要正职盯机制。',
+      slots: { subject: { kind: 'word', words: ['农产品质量安全监管体系', '农产品追溯体系', '产地准出监管机制', '农产品抽检监测体系', '农产品质量安全监测网络'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定全流程监管机制：产地准出、检测、追溯一链打通，抽检数据统一汇总，问题产品按溯源处置' },
+        { tier: 'good', mods: {}, text: '先统一抽检和准出口径，追溯机制分步覆盖主要品类' },
+        { tier: 'pass', mods: {}, text: '把框架发到各环节，让他们自行衔接' },
+        { tier: 'poor', mods: {}, text: '体系只写在文件里，各环节照旧各管一段' }
+      ]
+    },
+
     /* --- E7 结果回写（常务副职：资产清查与收益）--- */
     {
       id: 'agri.E7.a', affair: 'executive', phase: 7, roles: ['E'], size: 1.5, cluster: 'agri_water',

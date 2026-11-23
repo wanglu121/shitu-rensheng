@@ -134,6 +134,38 @@
       ]
     },
 
+    /* --- M3 体系设计（正职：生态环境监测监管体系）--- */
+    {
+      id: 'mee.M3.d', affair: 'deliberative', phase: 3, roles: ['M'], size: 2.0, cluster: 'agri_water',
+      source: 'own', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '监测数据各站点各报各的，该把监测监管体系建起来了',
+      body: '空气、水、土壤的监测站点分属不同科室，数据口径和发布节奏不统一，出了问题说不清来源。{subject}要正职定：监测怎么布、数据怎么用、监管怎么接，不形成体系，数据就是各说各话。',
+      slots: { subject: { kind: 'word', words: ['生态环境监测体系', '生态环境监管体系', '环境监测监管一体化体系', '生态环境监测网络', '环境数据监管体系'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定一体化框架：监测站点统一规划、数据统一口径和发布，监测结果与监管执法联动，形成闭环' },
+        { tier: 'good', mods: {}, text: '先统一数据口径和发布机制，监测站点整合分步实施' },
+        { tier: 'pass', mods: {}, text: '把站点和科室的分工发个文，让他们自行衔接' },
+        { tier: 'poor', mods: {}, text: '建个名义体系，数据照旧各报各的' }
+      ]
+    },
+
+    /* --- M5 体系运转（正职：污染防治长效机制）--- */
+    {
+      id: 'mee.M5.b', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'urban',
+      source: 'own', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '治污治一阵好一阵，长效机制该运转起来了',
+      body: '黑臭水体、扬尘、散煤，治理一紧就好转，一松就反弹，没有常态机制。{subject}的框架有了，巡查、考核、问责怎么连起来运转，还要正职盯，否则治污总在运动式里打转。',
+      slots: { subject: { kind: 'word', words: ['污染防治长效机制', '污染治理常态机制', '生态环境治理运行机制', '治污巡查考核机制', '污染防治闭环机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定常态运行机制：巡查常态化、考核与问责挂钩、问题清单销号，反弹即倒查' },
+        { tier: 'good', mods: {}, text: '先把巡查和考核机制建起来，问责按问题分级启动' },
+        { tier: 'pass', mods: {}, text: '把框架发到各科室，让他们按任务推' },
+        { tier: 'poor', mods: {}, text: '机制只写在文件里，治污照旧一阵风' }
+      ]
+    },
+
     /* --- P2 前置把关（委员会正职：项目落地）--- */
     {
       id: 'mee.P2.a', affair: 'deliberative', phase: 2, roles: ['P'], size: 2.0, cluster: 'urban',

@@ -876,6 +876,401 @@
         { tier: 'pass', mods: {}, text: '按报表通报，回头再改口径' },
         { tier: 'poor', mods: {}, text: '让他们把报表改一版，别在会上难看' }
       ]
+    },
+
+    /* ============================================================================
+     * 2026-11-24 补写：省级 M/P 体系视角与制度设计模板（Task #287-289）
+     * 用户口径「忠于设定」：同一件事各级都有，但看的东西不同——
+     *   省级政府正职（M）看体系搭建、机制运转；
+     *   省级委员会主席（P）看制度设计、把关定向；
+     *   全国委员会主席（P）看制度顶层设计。
+     * bandGate 限定层级，确保体系视角模板只出现在对应层级，不被基层抽到。
+     * 注：变体字母避开 gen-gov.js 已占用的 gov.M3.e/f、gov.M5.e/f/g、
+     *     gov.P3.e/f、gov.P6.e~k，从空闲字母起编。
+     * ========================================================================== */
+
+    /* ======================= 省级 M 政府正职·体系视角 ======================= */
+
+    /* --- M3 决策拍板（省级正职：体系搭建的决策）--- */
+    {
+      id: 'gov.M3.g', affair: 'executive', phase: 3, roles: ['M'], size: 2.0, cluster: 'livelihood',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '民生诉求年年有，该建个体系了',
+      body: '各类民生诉求源源不断：有热线工单，有来信来访，有网络留言，各去各的部门，各办各的，成效参差。你觉得该建一个统一的民生体系，但建体系要定职责、要配资源，各部门各有各的主张。',
+      slots: { subject: { kind: 'word', words: ['民生诉求体系', '热线工单体系', '民生反馈机制', '诉求办理机制', '民生服务体系'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '统一入口、统一督办、统一反馈，先定职责分工，把民生体系立起来' },
+        { tier: 'good', mods: {}, text: '先在几个领域试点，体系成型后再推开' },
+        { tier: 'pass', mods: {}, text: '各部门照旧各办，政府办只做统筹协调' },
+        { tier: 'poor', mods: {}, text: '建个名义上的体系，多开个会、多发个文就算' }
+      ]
+    },
+    {
+      id: 'gov.M3.h', affair: 'executive', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '改革试点要推开，制度得先立起来',
+      body: '改革试点方案即将全省推开。试点好做，但试点之后如何转化为常态制度、如何界定权责边界、如何防止试点成了一次性动作，这些得在推开前先立好。',
+      slots: { subject: { kind: 'word', words: ['改革试点制度', '审批改革体系', '营商环境机制', '政务服务体系', '监管改革机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '先设计转化机制，定好试点退出标准与转化后的制度安排，再推开' },
+        { tier: 'good', mods: {}, text: '边推试点边起草制度转化方案，同步推进' },
+        { tier: 'pass', mods: {}, text: '先把试点推开，制度等试点结束再说' },
+        { tier: 'poor', mods: {}, text: '直接推开，制度以后再补' }
+      ]
+    },
+    {
+      id: 'gov.M3.i', affair: 'executive', phase: 3, roles: ['M'], size: 2.0, cluster: 'agri_water',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '乡村振兴是长期的事，不能靠一阵风',
+      body: '乡村振兴工作干了一段时间，但多是运动式：检查来了一阵风，检查过了又散了。你觉得该建一个长效机制，但农村情况复杂，各村条件不一，统一模式不好设计。',
+      slots: { subject: { kind: 'word', words: ['乡村振兴体系', '乡村治理机制', '产业帮扶体系', '驻村帮扶机制', '乡村建设体系'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '建长效机制，定常态投入与考核标准，一年接着一年干' },
+        { tier: 'good', mods: {}, text: '先建体系框架，再按各村条件分类完善' },
+        { tier: 'pass', mods: {}, text: '继续运动式推进，补一个常态安排' },
+        { tier: 'poor', mods: {}, text: '先放一放，检查来了再抓' }
+      ]
+    },
+    {
+      id: 'gov.M3.j', affair: 'executive', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
+      source: 'own', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '项目监管不能靠人盯着人',
+      body: '全省重点项目不少，监管一直靠人到现场去看，效率不高，也容易掺进人为因素。你觉得该建一个项目监管体系，但建体系要定标准、定流程、定责任，会动到一些人的奶酪。',
+      slots: { subject: { kind: 'word', words: ['项目监管体系', '重点项目机制', '工程督办体系', '项目审批机制', '项目调度体系'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '建全过程监管体系，标准、流程、责任一并立起来，靠体系管项目' },
+        { tier: 'good', mods: {}, text: '先建监管台账与流程，逐步向体系化过渡' },
+        { tier: 'pass', mods: {}, text: '继续靠人监管，补一个台账安排' },
+        { tier: 'poor', mods: {}, text: '不建体系，照旧人盯人' }
+      ]
+    },
+
+    /* --- M5 要素与资金（省级正职：体系运转的投入）--- */
+    {
+      id: 'gov.M5.h', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'livelihood',
+      source: 'people', urgency: 1, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '热线工单越积越多，该建体系了',
+      body: '热线工单一年比一年多，现在办理靠各部门自觉，有的工单被转来转去，有的办了没回音，群众对热线的信任在磨损。你觉得该建一个热线体系，但建体系要经费、要人员、要定职责。',
+      slots: { subject: { kind: 'word', words: ['热线体系建设', '工单督办体系', '热线办理机制', '诉求反馈体系', '热线运行机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '建闭环热线体系，定工单督办、反馈、问责，经费人员一并落实' },
+        { tier: 'good', mods: {}, text: '先建督办与反馈机制，体系逐步完善' },
+        { tier: 'pass', mods: {}, text: '各部门照旧办理，补一个督办机制' },
+        { tier: 'poor', mods: {}, text: '建个名义体系，多开一条热线就算' }
+      ]
+    },
+    {
+      id: 'gov.M5.i', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'supply',
+      source: 'own', urgency: 2, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '应急处置不能每次都靠临时动员',
+      body: '上一轮应急处置，靠临时动员顶上去，物资、人员、指挥都打了折扣。你觉得该建一个常态应急体系，但建体系要经费投物资储备、要人员训练、要定指挥机制。',
+      slots: { subject: { kind: 'word', words: ['应急体系', '应急处置机制', '应急储备体系', '应急指挥机制', '应急救援体系'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '建常态应急体系，定物资储备、人员备勤、指挥流程，经费落实' },
+        { tier: 'good', mods: {}, text: '先建物资储备与人员备勤，体系逐步完善' },
+        { tier: 'pass', mods: {}, text: '继续临时动员，补一个储备方案' },
+        { tier: 'poor', mods: {}, text: '不建体系，出事再说' }
+      ]
+    },
+    {
+      id: 'gov.M5.j', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'tech',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '数字政府不能只是多一个系统',
+      body: '各种系统建了不少，但彼此不打通，数据散在各部门，想摸清全貌得一个个部门去问。你觉得该建一个统一的数字政府体系，但建体系要打破部门壁垒，数据标准不好定。',
+      slots: { subject: { kind: 'word', words: ['数字政府体系', '数据共享机制', '政务服务系统', '数字治理体系', '数据协同机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '建统一数字体系，定数据标准与共享机制，打破壁垒' },
+        { tier: 'good', mods: {}, text: '先建数据共享机制，逐步走向统一体系' },
+        { tier: 'pass', mods: {}, text: '各系统照旧运行，补一个协同机制' },
+        { tier: 'poor', mods: {}, text: '不建统一体系，各干各的' }
+      ]
+    },
+    {
+      id: 'gov.M5.k', affair: 'executive', phase: 5, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      source: 'own', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '民生体系要运转，钱得跟上',
+      body: '民生体系建起来了，但运转经费没着落，体系有而不行，工单依旧积压。得把经费安排下去，但财政紧张，钱得花在最需要的地方。',
+      slots: { subject: { kind: 'word', words: ['民生体系运转', '热线运行经费', '诉求办理经费', '民生服务运转', '体系运维经费'] }, amount: { kind: 'money' } },
+      opts: [
+        { tier: 'great', mods: {}, text: '按体系运转需要安排经费，定投入优先级，确保体系转起来' },
+        { tier: 'good', mods: {}, text: '分步安排经费，先保最关键的运转需求' },
+        { tier: 'pass', mods: {}, text: '安排有限经费，体系能转多少算多少' },
+        { tier: 'poor', mods: {}, text: '不安排经费，体系搁着' }
+      ]
+    },
+
+    /* --- M6 监督问责（省级正职：体系运转的监督）--- */
+    {
+      id: 'gov.M6.e', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '工单督办得制度化',
+      body: '工单督办一直靠催、靠压，紧的时候部门动得快，松的时候就滑过去。你觉得该把督办制度化，但制度化要定督办标准、督办流程、督办责任，有的部门会觉得不自在。',
+      slots: { subject: { kind: 'word', words: ['工单督办机制', '督办制度', '工单办理督办', '诉求督办体系', '督办运转机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '督办制度化，定标准、流程、责任，靠制度督办' },
+        { tier: 'good', mods: {}, text: '先建督办台账与定期通报，逐步制度化' },
+        { tier: 'pass', mods: {}, text: '继续靠催办，补一个常态安排' },
+        { tier: 'poor', mods: {}, text: '不制度化，照旧催' }
+      ]
+    },
+    {
+      id: 'gov.M6.f', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'statistics',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '数据有了，却没用来研判',
+      body: '各种数据天天报，但多是报了就算，少有人分析，更少有人用来研判。出了问题，还是靠报表和检查才发现。你觉得该建一个数据分析研判机制，但数据散在各部门，口径不一。',
+      slots: { subject: { kind: 'word', words: ['数据分析研判', '数据研判机制', '数据监测体系', '数据研判分析', '数据预警机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '建数据分析研判机制，汇总数据、定研判标准，用数据辅助决策与监督' },
+        { tier: 'good', mods: {}, text: '先建数据汇总与分析机制，逐步走向研判' },
+        { tier: 'pass', mods: {}, text: '继续报表式，补一个简单分析' },
+        { tier: 'poor', mods: {}, text: '不建机制，数据照报' }
+      ]
+    },
+    {
+      id: 'gov.M6.g', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '监督不能靠一阵风',
+      body: '监督工作一直靠一阵风：领导关注时严，领导不关注时松。你觉得该建一个机制化监督体系，但制度化要定监督主体、监督对象、监督流程，需要长期运转。',
+      slots: { subject: { kind: 'word', words: ['机制化监督', '监督机制', '常态监督体系', '监督运转机制', '监督闭环机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '建机制化监督体系，定主体、对象、流程，靠机制运转' },
+        { tier: 'good', mods: {}, text: '先建监督机制框架，在运转中完善' },
+        { tier: 'pass', mods: {}, text: '继续一阵风式，补一个常态安排' },
+        { tier: 'poor', mods: {}, text: '不建机制，靠一阵风' }
+      ]
+    },
+    {
+      id: 'gov.M6.h', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      source: 'bureau', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '政策落地得有制度来督',
+      body: '各项政策出了不少，落地却参差：有的快、有的慢、有的名义上落地。你觉得该建一个政策落地监督体系，但制度化要定落地标准、监督流程、问责安排。',
+      slots: { subject: { kind: 'word', words: ['政策落地监督', '政策落实机制', '政策督办体系', '落地监督机制', '政策执行监督'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '建政策落地监督体系，定标准、流程、问责，确保落地' },
+        { tier: 'good', mods: {}, text: '先建落地台账与监督机制，逐步制度化' },
+        { tier: 'pass', mods: {}, text: '继续靠推进，补一个常态监督' },
+        { tier: 'poor', mods: {}, text: '不建体系，各落地各的' }
+      ]
+    },
+
+    /* ======================= 省级 P 委员会主席·制度设计 ======================= */
+
+    /* --- P2 前置把关（省级主席：制度方向把关）--- */
+    {
+      id: 'gov.P2.e', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '制度设计方案上来前，先过你这一关',
+      body: '这次制度设计方案已经拟好，上会前先到你这儿把关。方案涉及制度的方向：建什么、怎么建、职责怎么定。方向对了，后面顺；方向偏了，整个都得返工。',
+      slots: { subject: { kind: 'word', words: ['制度设计方案', '体系建设方案', '机制设计方案', '制度框架方案', '体系设计方案'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '把关方向，定制度目标与职责边界，确保方向正' },
+        { tier: 'good', mods: {}, text: '审阅方案，提出方向性修改意见' },
+        { tier: 'pass', mods: {}, text: '同意方案，上会' },
+        { tier: 'poor', mods: {}, text: '不审，直接上会' }
+      ]
+    },
+    {
+      id: 'gov.P2.f', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.0, cluster: 'commerce_soe',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '改革试点框架上来前，方向得先把关',
+      body: '这次改革试点框架已经拟好，上会前先到你这儿把关。框架涉及改革的方向：怎么试、权责边界怎么定、如何防止试点成了一次性动作。',
+      slots: { subject: { kind: 'word', words: ['改革试点框架', '改革方案', '试点制度框架', '改革设计框架', '试点方案'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '把关方向，定试点目标与边界，确保方向正' },
+        { tier: 'good', mods: {}, text: '审阅框架，提出方向性修改意见' },
+        { tier: 'pass', mods: {}, text: '同意框架，上会' },
+        { tier: 'poor', mods: {}, text: '不审，直接上会' }
+      ]
+    },
+    {
+      id: 'gov.P2.g', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.0, cluster: 'livelihood',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '热线体系制度框架上来前，方向得先把关',
+      body: '这次热线体系制度框架已经拟好，上会前先到你这儿把关。框架涉及热线体系的方向：职责怎么定、督办流程怎么定、闭环怎么保证。',
+      slots: { subject: { kind: 'word', words: ['热线体系框架', '热线制度设计', '热线体系方案', '热线机制框架', '热线制度框架'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '把关方向，定体系目标与职责，确保方向正' },
+        { tier: 'good', mods: {}, text: '审阅框架，提出方向性修改意见' },
+        { tier: 'pass', mods: {}, text: '同意框架，上会' },
+        { tier: 'poor', mods: {}, text: '不审，直接上会' }
+      ]
+    },
+
+    /* --- P3 议事定案（省级主席：制度设计议定）--- */
+    {
+      id: 'gov.P3.g', affair: 'deliberative', phase: 3, roles: ['P'], size: 1.5, cluster: 'livelihood',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '民生体系制度设计，委员会得议一议',
+      body: '民生体系制度设计已经拟好，该委员会议定。制度设计涉及职责划分、资源配置、体系成效，委员们各有看法，有的强调投入，有的强调职责，有的强调落地。',
+      slots: { subject: { kind: 'word', words: ['民生体系制度', '民生制度设计', '民生服务体系', '诉求办理制度', '民生机制设计'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '深入议定，平衡各方意见，形成可落地的制度设计' },
+        { tier: 'good', mods: {}, text: '议定制度设计，提出修改意见' },
+        { tier: 'pass', mods: {}, text: '同意制度设计，推进' },
+        { tier: 'poor', mods: {}, text: '不议，直接通过' }
+      ]
+    },
+    {
+      id: 'gov.P3.h', affair: 'deliberative', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '监督机制制度设计，委员会得议一议',
+      body: '监督机制制度设计已经拟好，该委员会议定。制度设计涉及监督主体、监督对象、监督流程，委员们各有看法，有的强调从严，有的强调可行，有的强调长期运转。',
+      slots: { subject: { kind: 'word', words: ['监督机制制度', '监督制度设计', '监督体系设计', '督办制度设计', '监督机制设计'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '深入议定，平衡各方意见，形成可落地的制度设计' },
+        { tier: 'good', mods: {}, text: '议定制度设计，提出修改意见' },
+        { tier: 'pass', mods: {}, text: '同意制度设计，推进' },
+        { tier: 'poor', mods: {}, text: '不议，直接通过' }
+      ]
+    },
+
+    /* --- P6 监督（省级主席：制度落实监督）--- */
+    {
+      id: 'gov.P6.l', affair: 'supervisory', phase: 6, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '制度设计发了文，落实得督',
+      body: '制度设计已经发文，但落实参差：有的部门认真落地，有的部门流于形式。你觉得委员会得督制度落实，但督导要定督导标准、督导流程。',
+      slots: { subject: { kind: 'word', words: ['制度落实', '制度执行监督', '制度落地', '制度督导', '制度实施监督'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '督导制度落实，定标准、流程，确保制度落地' },
+        { tier: 'good', mods: {}, text: '建立督导机制，常态化督导落实' },
+        { tier: 'pass', mods: {}, text: '各部门自行落实，补一个督导' },
+        { tier: 'poor', mods: {}, text: '不督，随它去' }
+      ]
+    },
+    {
+      id: 'gov.P6.m', affair: 'supervisory', phase: 6, roles: ['P'], size: 1.0, cluster: 'statistics',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['province'],
+      title: '制度成效得评一评，委员会得督',
+      body: '体系运转了一段时间，成效却不清楚：有的体系真见效，有的名义上运转，有的还藏着问题。你觉得委员会得督制度成效评估，但评估要定评估标准、评估流程。',
+      slots: { subject: { kind: 'word', words: ['制度成效评估', '体系成效评价', '制度效果评估', '成效评价机制', '制度评估'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '督导成效评估，定标准、流程，以成效促改进' },
+        { tier: 'good', mods: {}, text: '建立成效评估机制，常态化评估' },
+        { tier: 'pass', mods: {}, text: '各部门自行评估，补一个督导' },
+        { tier: 'poor', mods: {}, text: '不评，体系照转' }
+      ]
+    },
+
+    /* ======================= 全国 P 委员会主席·制度顶层设计 ======================= */
+
+    /* --- P2 前置把关（全国主席：顶层设计方向把关）--- */
+    {
+      id: 'gov.P2.h', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['national'],
+      title: '顶层设计方案上来前，方向得先把关',
+      body: '这次全国层面制度顶层设计方案已经拟好，上会前先到你这儿把关。顶层设计决定制度的总体方向：建什么、怎么建、各层级职责怎么定。方向对了，全国照着走；方向偏了，代价很大。',
+      slots: { subject: { kind: 'word', words: ['顶层设计方案', '顶层制度设计', '总体制度方案', '顶层体系设计', '制度顶层设计'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '把关方向，定顶层设计目标与职责，确保方向正' },
+        { tier: 'good', mods: {}, text: '审阅方案，提出方向性修改意见' },
+        { tier: 'pass', mods: {}, text: '同意方案，上会' },
+        { tier: 'poor', mods: {}, text: '不审，直接上会' }
+      ]
+    },
+    {
+      id: 'gov.P2.i', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.0, cluster: 'commerce_soe',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['national'],
+      title: '全国改革框架上来前，方向得先把关',
+      body: '这次全国层面改革框架已经拟好，上会前先到你这儿把关。框架涉及改革的总体方向：怎么推进、权责边界怎么定、如何统筹顶层设计与基层灵活。',
+      slots: { subject: { kind: 'word', words: ['全国改革框架', '顶层改革方案', '改革顶层设计', '改革总体框架', '顶层改革设计'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '把关方向，定改革目标与边界，确保方向正' },
+        { tier: 'good', mods: {}, text: '审阅框架，提出方向性修改意见' },
+        { tier: 'pass', mods: {}, text: '同意框架，上会' },
+        { tier: 'poor', mods: {}, text: '不审，直接上会' }
+      ]
+    },
+
+    /* --- P3 议事定案（全国主席：顶层制度议定）--- */
+    {
+      id: 'gov.P3.i', affair: 'deliberative', phase: 3, roles: ['P'], size: 1.5, cluster: 'livelihood',
+      source: 'own', urgency: 0, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['national'],
+      title: '全国体系制度设计，委员会得议一议',
+      body: '全国层面体系制度设计已经拟好，该委员会议定。制度设计涉及中央与地方职责划分、资源配置、体系成效，委员们各有看法，有的强调顶层设计，有的强调基层灵活，有的强调落地。',
+      slots: { subject: { kind: 'word', words: ['全国体系制度', '顶层制度设计', '全国制度设计', '顶层体系制度', '全国制度框架'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '深入议定，平衡各方意见，形成可落地的制度设计' },
+        { tier: 'good', mods: {}, text: '议定制度设计，提出修改意见' },
+        { tier: 'pass', mods: {}, text: '同意制度设计，推进' },
+        { tier: 'poor', mods: {}, text: '不议，直接通过' }
+      ]
+    },
+    {
+      id: 'gov.P3.j', affair: 'deliberative', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['national'],
+      title: '全国监督体系制度设计，委员会得议一议',
+      body: '全国层面监督体系制度设计已经拟好，该委员会议定。制度设计涉及全国层面监督主体、监督对象、监督流程，委员们各有看法，有的强调从严，有的强调可行，有的强调长期运转。',
+      slots: { subject: { kind: 'word', words: ['全国监督体系', '顶层监督制度', '监督体系设计', '全国监督制度', '顶层监督设计'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '深入议定，平衡各方意见，形成可落地的制度设计' },
+        { tier: 'good', mods: {}, text: '议定制度设计，提出修改意见' },
+        { tier: 'pass', mods: {}, text: '同意制度设计，推进' },
+        { tier: 'poor', mods: {}, text: '不议，直接通过' }
+      ]
+    },
+
+    /* --- P6 监督（全国主席：顶层制度落实监督）--- */
+    {
+      id: 'gov.P6.n', affair: 'supervisory', phase: 6, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['national'],
+      title: '顶层设计发了文，各地落实得督',
+      body: '顶层设计已经发文，但各地落实参差：有的地区认真落地，有的地区流于形式。你觉得委员会得督各地制度落实，但督导要定督导标准、督导流程。',
+      slots: { subject: { kind: 'word', words: ['各地落实', '制度落实监督', '顶层落实', '落实督导', '制度实施监督'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '督导各地落实，定标准、流程，确保制度落地' },
+        { tier: 'good', mods: {}, text: '建立督导机制，常态化督导落实' },
+        { tier: 'pass', mods: {}, text: '各地自行落实，补一个督导' },
+        { tier: 'poor', mods: {}, text: '不督，随它去' }
+      ]
     }
 
   ], 'gov');

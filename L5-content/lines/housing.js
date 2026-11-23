@@ -137,6 +137,38 @@
       ]
     },
 
+    /* --- M3 体系设计（正职：住房保障体系）--- */
+    {
+      id: 'housing.M3.d', affair: 'deliberative', phase: 3, roles: ['M'], size: 2.0, cluster: 'urban',
+      source: 'people', urgency: 1, priority: 2, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '保障房的缺口年年说，该把住房保障体系建起来了',
+      body: '新就业的、外来务工的、住房困难的家庭，需求各不一样，保障房供应却只有一种口径。{subject}要正职定：哪类人进保障、房源怎么筹、分配怎么管，不形成体系，缺口只会年年说年年缺。',
+      slots: { subject: { kind: 'word', words: ['住房保障体系', '保障性住房供应机制', '住房保障分配体系', '保障性租赁住房机制', '住房救助保障体系'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定分层保障框架：按困难程度分类配房，房源筹集与分配规则公开，准入退出一套标准' },
+        { tier: 'good', mods: {}, text: '先定准入标准和房源筹集办法，分配机制分步完善' },
+        { tier: 'pass', mods: {}, text: '把保障任务分到各科室，让他们按惯例推' },
+        { tier: 'poor', mods: {}, text: '建个名义体系，房源和分配还是老一套' }
+      ]
+    },
+
+    /* --- M5 体系运转（正职：城市建设管理机制）--- */
+    {
+      id: 'housing.M5.b', affair: 'executive', phase: 5, roles: ['M'], size: 2.0, cluster: 'supply',
+      source: 'own', urgency: 1, priority: 1, decay: 1,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      title: '城建项目建一个乱一个，管理机制该运转起来了',
+      body: '项目批了、建了，竣工后的管理却没人接：管网、路灯、绿化各管一段，出了问题找不到责任主体。{subject}定了框架，但从建设到移交到管护怎么连起来，机制还没转起来，正职要盯。',
+      slots: { subject: { kind: 'word', words: ['城市建设管理机制', '建管交接机制', '市政设施管护体系', '城市更新运行机制', '建设项目全周期管理机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定全周期管理机制：建设、移交、管护责任一路写清，竣工即交接，管护单位按清单接' },
+        { tier: 'good', mods: {}, text: '先把移交和管护环节的机制建起来，建设过程管理分步完善' },
+        { tier: 'pass', mods: {}, text: '把框架发到各科室，让他们自行衔接' },
+        { tier: 'poor', mods: {}, text: '机制只写在文件里，建管脱节照旧' }
+      ]
+    },
+
     /* --- P2 前置把关（委员会正职：城建盘子）--- */
     {
       id: 'housing.P2.a', affair: 'deliberative', phase: 2, roles: ['P'], size: 2.0, cluster: 'office_affairs',
