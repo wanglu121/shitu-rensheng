@@ -233,15 +233,27 @@
         if (BA.denyAf && BA.denyAf.indexOf(af) >= 0) return false;
         if (BA.minSize && sz < BA.minSize && (af === 'service' || af === 'executive')) return false;
         if (BA.sceneWord) {
-          /* 只扫标题+正文原文（bandFix 前的原始层级词）；省/中央的「大厅/乡镇/台账」等基层现场 */
+          /* 省/中央主官不接基层现场词（大厅/乡镇/值班/台账…）。
+           * 例外：affair=supervisory/deliberative 且选项含高层决策动词
+           * （「报实数还是抹平差额得你拿主意」）是高层该拍板的监督大事，放行。
+           * 纯执行性的「乡镇值班没人接电话」虽标 supervisory 也拦。 */
           var sceneTxt = String((vv && vv.title) || tpl.title || '') + ' ' +
                          String((vv && vv.body) || tpl.body || '');
-          if (BA.sceneWord.test(sceneTxt)) return false;
+          if (BA.sceneWord.test(sceneTxt)) {
+            var highDecision = /拿主意|拍板|定调|决定要不要|如何处置|怎么定|追责|问责|立案|约谈/;
+            var optTxt = ((vv && vv.opts) || tpl.opts || []).map(function (o) { return o.text || ''; }).join(' ');
+            if (!(af === 'supervisory' || af === 'deliberative') ||
+                !highDecision.test(optTxt + sceneTxt)) return false;
+          }
         }
       }
-      /* 标题级经办特征兜底：不管 affair 标什么，M/P 标题命中经办词即拦（防误标绕闸） */
+      /* 标题级经办特征兜底：affair 标 executive/service 但标题是经办琐事的
+       * （误标绕闸）一律拦 M/P。affair=supervisory/deliberative 的不拦——
+       * 「资金台账对不上，报实数还是抹平差额得你拿主意」是高层该管的监督
+       * 决策，只看标题词会误伤。 clerical 已由 matrix denyAf 拦。 */
       var ct = F.clericalTitleGate;
-      if (ct && ct.test(String((vv && vv.title) || tpl.title || ''))) return false;
+      if (ct && (af === 'executive' || af === 'service') &&
+          ct.test(String((vv && vv.title) || tpl.title || ''))) return false;
     }
     if (!I.meetingFits(tpl, vv, s)) return false;
     /* 派生档文本红线（2026-11-16 通用性开放配套）：跨级开放的模板，若其 great

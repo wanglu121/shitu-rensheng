@@ -56,7 +56,12 @@ ok(mis.length === 0, '强经办特征模板均已标 clerical 或属 E 格原生
 
 /* ---------- B. 机制层 fitGate ---------- */
 console.log('\n[B] fitGate band 分档');
-var samples = all.filter(function (t) { return t && CLER.test(t.title || '') && (t.roles || []).indexOf('C') >= 0; }).slice(0, 30);
+var samples = all.filter(function (t) {
+  if (!t || !CLER.test(t.title || '') || (t.roles || []).indexOf('C') < 0) return false;
+  /* 监督追责类（票据丢失要登报+追责）是高层该管的，不算纯经办琐事 */
+  if (t.affair === 'supervisory' || t.affair === 'deliberative') return false;
+  return true;
+}).slice(0, 30);
 function passCount(s) { return samples.filter(function (t) { return I.fitGate(t, null, s); }).length; }
 var govM   = mkState(7301, 'province', '省长', '省政府办公厅', 'chief', 8);
 var natM   = mkState(7302, 'national', '部长', '国家发改委', 'chief', 9);
@@ -82,6 +87,12 @@ ok(passSvcCount(townM) >= passSvcCount(govM), '乡镇主官对基层现场服务
 var fake = { id: 'fake.clerical', affair: 'executive', phase: 5, roles: ['C'],
              size: 1.0, title: '低保公示名单写错了两个重名的人', body: '', source: 'own', opts: [] };
 ok(I.fitGate(fake, null, govM) === false, '标题兜底闸：affair 误标 executive 的经办琐事仍被省级主官拦截');
+/* 反向确认：监督/议事类即使标题含经办词也不拦（「资金台账对不上，报实数还是
+ * 抹平差额得你拿主意」是省级该管的监督决策，不能一刀切误伤）。 */
+var fake2 = { id: 'fake.supervise', affair: 'supervisory', phase: 5, roles: ['M'],
+              size: 1.5, title: '营养改善计划资金台账对不上，报实数还是抹平差额得你拿主意',
+              body: '', source: 'own', opts: [] };
+ok(I.fitGate(fake2, null, govM) === true, '标题兜底闸不误伤高层监督/议事类（affair=supervisory）');
 ok(I.fitGate(fake, null, townM) === true || I.fitGate(fake, null, ctyM) === true,
    '标题兜底闸不误伤乡镇/县（低层保留经办）');
 
