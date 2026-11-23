@@ -71,8 +71,12 @@
      * 未列出的 band 沿用 matrix 原判（town/county 不收窄）。 */
     bandAffair: {
       city: {
-        M: { minSize: 1.0, denyAf: [], sceneWord: null },
-        P: { minSize: 1.0, denyAf: [], sceneWord: null }
+        M: { minSize: 1.0, denyAf: [],
+             /* 市级督查对象是县区/部门，不是乡镇值班点名——后者是县乡职权。
+              * sceneWord 只拦基层现场词，保留「市督查县区」「对县局问责」类。 */
+             sceneWord: /乡镇|各村|村里|村委会|村干部|镇里|值班.*没人接|夜.*抽查/ },
+        P: { minSize: 1.0, denyAf: [],
+             sceneWord: /乡镇|各村|村里|村委会|村干部|镇里|值班.*没人接|夜.*抽查/ }
       },
       province: {
         M: { minSize: 1.5, denyAf: ['clerical'],
@@ -91,6 +95,55 @@
     /* 标题级经办特征兜底（不依赖 affair 字段，防误标漏网）：M/P 格标题命中即拦。
      * 与 affairWords.clerical 同源，但多了「摸底表/台账/催第三回/记录本」等实证词。 */
     clericalTitleGate: /报销|票据|凭证|归档|盖章|装订|复印|签到表|办公用品|考勤|差旅|值班表|录入台账|摸底表|材料缺|台账入账|记录本|缺了三页|催到第三回|补开|发票|核销|报账|对不上/,
+
+    /* ---- ②‴ 突发事件的一线处置场景词（2026-11-24 用户口径：财政厅长不去一线救灾）----
+     * 高层主官/书记（province/national）的突发池不接「亲自到现场」类场景，
+     * 只保留统筹/问责/资金保障类。低层与执行层不受限。 */
+    incSceneWord: {
+      province: /村口|手电|到村|冲进|现场救|逐户|转移到|拉起警戒|扛|挖|抬伤员/,
+      national: /村口|手电|到村|冲进|现场救|逐户|转移到|拉起警戒|扛|挖|抬伤员/
+    },
+
+    /* ---- ②⁗ 突发事件的条线适配（2026-11-24 用户口径：不同职位的事件不一样，
+     * 财政厅长的突发应是资金保障而非一线救灾）------------------------------
+     * ID → 适配条线数组。只列明确专业领域的安全/事故/专业突发；
+     * 未列入的（体检/矿难问责/群体性通用）保持全条线开放。
+     * 玩家 lineOf 命中数组之一才入突发池；'gov' 是综合线（乡镇/政府办）。 */
+    incLineScope: {
+      'crisis.C1.a': ['gov', 'natres', 'power', 'transport'],  // 护坡塌方
+      'crisis.C4.a': ['gov', 'pub', 'housing'],                // 拆迁横幅
+      'crisis.D4.a': ['transport', 'pub'],                     // 枢纽站起火
+      'crisis.D5.a': ['fin', 'dev', 'samr'],                   // 纳税大户关门
+      'crisis.C1.b': ['pub', 'natres', 'mee'],                 // 化工厂爆炸
+      'crisis.C5.a': ['edu', 'health', 'medins'],              // 学校食堂中毒
+      'crisis.C7.a': ['gov', 'natres', 'power', 'transport'],  // 山火
+      'crisis.D1.a': ['pub', 'natres', 'mee'],                 // 危化品侧翻
+      'crisis.D2.a': ['pub', 'natres', 'mee'],                 // 燃气泄漏
+      'crisis.D4.b': ['transport', 'pub'],                     // 大巴侧翻
+      'crisis.D5.b': ['fin', 'dev', 'samr'],                   // 工人讨薪
+      'crisis.D6.a': ['gov', 'natres', 'power', 'transport'],  // 水库渗漏
+      'crisis.E2.a': ['housing', 'dev'],                       // 塔吊砸工地
+      'crisis.E3.a': ['gov', 'natres', 'power', 'transport'],  // 冻雨压垮线路
+      'crisis.M5.a': ['gov', 'natres', 'power', 'transport'],  // 大桥垮塌
+      'crisis.M6.b': ['edu', 'health', 'medins'],              // 学校聚集疫情
+      'crisis.P2.a': ['mee', 'natres'],                        // 上游超标排放
+      'crisis.P3.a': ['gov', 'natres', 'power', 'transport']   // 洪峰重建
+    },
+
+    /* ---- ②⁵ 问责对象层级对等（2026-11-24 用户口径：省长不该问责乡镇）-------
+     * 层级序 national(4) > province(3) > city(2) > county(1) > town(0)。
+     * 玩家 band 与问责对象层级差 >1（隔级问责）即拦——
+     * 省长(3)问责乡镇(0)差3 → 拦；县长(1)问责乡镇(0)差1 → 允许。
+     * 只在文本含明确问责动词 + 明确层级对象时生效，避免误伤。 */
+    accountLevel: { town: 0, county: 1, city: 2, province: 3, national: 4 },
+    accountVerb: /问责|约谈|通报|督查|整改|追责|督办/,
+    accountObj: [
+      { lv: 4, re: /政务院|中央|部委/ },
+      { lv: 3, re: /省委|省政府|省长|省厅|省局|厅长/ },
+      { lv: 2, re: /市委|市政府|市长|市局/ },
+      { lv: 1, re: /县委|县政府|县长|县局|副县长/ },
+      { lv: 0, re: /乡镇|镇里|各村|村里|村委会|村干部|驻村|村口/ }
+    ],
 
     /* ---- ③ 事务性质词表 --------------------------------------------------
      * 只收「明确指向玩家要做的那件事」的强特征，且只扫 title。

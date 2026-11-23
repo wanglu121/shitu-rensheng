@@ -256,6 +256,27 @@
           ct.test(String((vv && vv.title) || tpl.title || ''))) return false;
     }
     if (!I.meetingFits(tpl, vv, s)) return false;
+
+    /* ---- 问责对象层级对等（2026-11-24 用户口径：省长不该问责乡镇）----------
+     * 文本含明确问责动词 + 明确层级对象时，玩家 band 与对象层级差 >1 则拦。
+     * 只拦隔级问责；本级、下一级都合法（县长问责乡镇、省长问责市局）。 */
+    if (role === 'M' || role === 'P') {
+      var AL = F.accountLevel, AV = F.accountVerb, AOBJ = F.accountObj;
+      if (AL && AV && AOBJ) {
+        var aTxt = String((vv && vv.title) || tpl.title || '') + ' ' +
+                   String((vv && vv.body) || tpl.body || '');
+        if (AV.test(aTxt)) {
+          var myLv = AL[I.bandOf(s)];
+          if (typeof myLv === 'number') {
+            /* 取文本中出现的最高层级对象（避免「县里报乡镇」被误判为问责乡镇） */
+            var objLv = null;
+            AOBJ.forEach(function (o) { if (o.re.test(aTxt)) objLv = Math.max(objLv == null ? -1 : objLv, o.lv); });
+            if (objLv != null && myLv - objLv > 1) return false;
+          }
+        }
+      }
+    }
+
     /* 派生档文本红线（2026-11-16 通用性开放配套）：跨级开放的模板，若其 great
      * 选项含该角色的越权动词（如 C 档看到「拍板…」），该 (模板×角色) 组合不投放
      * ——原文不改写（病句规避），只是不对该角色开放。原生档不拦
@@ -369,12 +390,34 @@
   I.incidentPool = function (s) {
     var all = (ST.content && ST.content.templates) || [];
     var lv = s.lv || 0;
+    var role = I.roleOf(s);
+    var band = I.bandOf(s);
+    var F = ST.cfg && ST.cfg.fitness;
+    var line = I.lineOf(s);
     return all.filter(function (t) {
       if (t.source !== 'incident') return false;
       var l = t.line || 'gov';
       if (l !== 'trap' && l !== 'crisis') return false;
       if (typeof t.lvMin === 'number' && lv < t.lvMin) return false;
       if (typeof t.lvMax === 'number' && lv > t.lvMax) return false;
+      /* 角色位适配（2026-11-24 用户口径：财政厅长不该去一线救灾）：
+       * 突发模板已按 roles 声明适配角色（C/D/E/M/P），旧实现无视该字段导致
+       * 财政厅长(E)抽到 roles=C/D 的「护坡塌了」「枢纽站起火」一线场景。
+       * 61 张突发模板 100% 有 roles 声明，过滤后每角色仍有 17~41 张。 */
+      if ((t.roles || []).length && (t.roles || []).indexOf(role) < 0) return false;
+      /* 条线分派（2026-11-24 用户口径）：财政厅长的突发不该是「塔吊砸工地」
+       * ——专业领域事故只投给对应条线；通用事件（体检/矿难问责）不标 lineScope，
+       * 保持全条线开放。配置在 fitness.incLineScope。 */
+      var ILS = F && F.incLineScope && F.incLineScope[t.id];
+      if (ILS && ILS.indexOf(line) < 0) return false;
+      /* band 场景适配：高层（province/national）的一线处置词（村口/手电/到现场）
+       * 不在其职责视角——该层突发只保留统筹/问责/资金保障语义。
+       * 用 fitness 的 incSceneWord 配置，未声明的不拦。 */
+      var ISW = F && F.incSceneWord && F.incSceneWord[band];
+      if (ISW && (role === 'M' || role === 'P')) {
+        var txt = String(t.title || '') + ' ' + String(t.body || '');
+        if (ISW.test(txt)) return false;
+      }
       return true;
     });
   };
@@ -939,13 +982,16 @@
      * 主官「你拍板让人到窗口安抚…」。严格按 affair 分三类框架，不照搬。
      * 只改显示文本：不动 tier/mods/d，不碰 s.rng（施事只依赖 seed+uid+affair）。
      * 跳过：有变体 / optBanned 命中 / affair=clerical 且 role∈{M,P}
-     *       / 特殊线 trap/crisis/derive/link/follow。 */
+     *       / derive/link/follow / trap（围猎不涉及处置视角）。
+     * 2026-11-24 起 crisis 不再跳过：突发事件也要按身份改写处置视角——
+     * 省长看到「你定盘子让人多线并调」，科员看到「你亲手…」（用户口径：
+     * 不同职位出现的事件不一样，财政厅长不去一线救灾）。 */
     var lead = '';
     if (!tpl.variants) {
       var F2 = ST.cfg && ST.cfg.fitness;
       var role2 = I.roleOf(s);
       var af2 = I.affairOf(tpl, null);
-      var SKIP2 = { trap: 1, crisis: 1, derive: 1, link: 1, follow: 1 };
+      var SKIP2 = { trap: 1, derive: 1, link: 1, follow: 1 };
       if (!(af2 === 'clerical' && (role2 === 'M' || role2 === 'P')) && !SKIP2[tpl.line || '']) {
         var banned2 = F2 && F2.optBanned && F2.optBanned[role2];
         var lead0 = I.stanceLead(s, uid, af2);
@@ -963,7 +1009,16 @@
     /* 选项先按模板原序实例化，再做确定性洗牌（见下）。
      * 施事短语接到原文动词上（去「先」、叠「让」去重）；四档原文动作本身
      * 已按质量递减（安抚分流 / 保安维持 / 拉卷帘门），档位差异不丢。 */
-    var rawOpts = ((vv && vv.opts) || tpl.opts || []).map(function (o) {
+    /* 高 band 视角过滤（2026-11-24）：省/中央主官不该看到「报上去请市里拍板」
+     * 这类下级视角选项——层级倒挂。过滤后不足两档时保留原样（避免无可选）。 */
+    var SUBORDINATE = /报上去|请市里|请县里|等上级|等市里|本地先做|向.{0,4}汇报后|等指挥部/;
+    var rawAll = ((vv && vv.opts) || tpl.opts || []);
+    var viewOpts = rawAll;
+    if ((band === 'province' || band === 'national') && (role2 === 'M' || role2 === 'P')) {
+      var filtered = rawAll.filter(function (o) { return !SUBORDINATE.test(String(o.text || '')); });
+      if (filtered.length >= 2) viewOpts = filtered;
+    }
+    var rawOpts = viewOpts.map(function (o) {
       var text = I.unitFix(I.render(I.bandFix(o.text, band), vals), band);
       if (lead) text = I.rewriteText(lead, text);
       return {

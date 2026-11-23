@@ -128,6 +128,66 @@ var tLine = I.lineOf(townClerk), nLine = I.lineOf(natClerk);
 console.log('  乡镇科员 line=' + tLine + '，部委科员 line=' + nLine);
 ok(tLine !== nLine, '乡镇科员与部委科员分属不同条线（事务池不同）');
 
+/* ---------- E. 突发池按角色 + 条线适配 ---------- */
+console.log('\n[E] 突发事件按身份适配（用户：财政厅长不去一线救灾）');
+function mkInc(seed, band, title, dept, kind, lv, line) {
+  var s = E.newRun(seed);
+  s.lv = lv;
+  s.post = mkPost(band, title, dept, kind, lv, line);
+  s.post.org = { top: dept, mid: '', sec: '', sub: '' };
+  return s;
+}
+var finExec = mkInc(7601, 'province', '财政厅厅长', '省财政厅', 'exec', 6, 'fin');
+var housExec = mkInc(7602, 'province', '住建厅厅长', '省住建厅', 'exec', 6, 'housing');
+var govChief = mkInc(7603, 'province', '省长', '省政府办公厅', 'chief', 8, 'gov');
+function incIds(s) { return I.incidentPool(s).map(function (t) { return t.id; }); }
+var finInc = incIds(finExec), housInc = incIds(housExec), govInc = incIds(govChief);
+/* ① roles 过滤：突发池不含角色不匹配的模板 */
+function roleMismatch(s) {
+  var role = I.roleOf(s);
+  return incIds(s).filter(function (id) {
+    var t = all.filter(function (x) { return x.id === id; })[0];
+    return t && (t.roles || []).length && (t.roles || []).indexOf(role) < 0;
+  });
+}
+ok(roleMismatch(finExec).length === 0, '财政厅长(E)突发池无角色不匹配模板');
+/* ② 条线分派：财政厅长不接塔吊/冻雨（housing/power），住建厅长不接纳税大户(fin) */
+ok(finInc.indexOf('crisis.E2.a') < 0, '财政厅长突发池不含「塔吊砸工地」(housing 专属)');
+ok(finInc.indexOf('crisis.E3.a') < 0, '财政厅长突发池不含「冻雨压垮线路」(power 专属)');
+ok(finInc.indexOf('crisis.D5.a') >= 0, '财政厅长突发池含「纳税大户关门」(fin 适配)');
+ok(housInc.indexOf('crisis.E2.a') >= 0, '住建厅长突发池含「塔吊砸工地」(housing 适配)');
+console.log('  财政厅长突发池=' + finInc.length + '（crisis=' + finInc.filter(function(i){return /^crisis/.test(i);}).length +
+            '），住建厅长=' + housInc.length + '，省长=' + govInc.length);
+
+/* ---------- F. 突发处置视角按身份改写 ---------- */
+console.log('\n[F] 突发处置视角改写（省长统筹 vs 科员亲办）');
+var crisisTpl = all.filter(function (t) { return t.id === 'crisis.M3.a'; })[0];
+function renderLead(s, tpl) {
+  var ins = I.build(tpl, s, 'probe:' + s.seed);
+  return (ins.opts[0] || {}).text || '';
+}
+var chiefTxt = renderLead(govChief, crisisTpl);
+var clerkTxt = renderLead(mkInc(7604, 'county', '科员', '县政府办', 'staff', 3, 'gov'), crisisTpl);
+console.log('  省长选项: ' + chiefTxt.slice(0, 30));
+console.log('  科员选项: ' + clerkTxt.slice(0, 30));
+ok(/你定盘子让人|你把方向让人/.test(chiefTxt), '省长突发选项为统筹视角（你定盘子让人…）');
+ok(/你亲手|你亲自/.test(clerkTxt), '科员突发选项为亲办视角（你亲手/你亲自…）');
+/* 下级视角选项（报请市里拍板）不对省/中央展示 */
+ok(chiefTxt.indexOf('请市里') < 0, '省长突发选项已过滤「请市里拍板」下级视角');
+
+/* ---------- G. 问责对象层级对等 ---------- */
+console.log('\n[G] 问责对象层级对等（省长不问责乡镇）');
+var accTpl = all.filter(function (t) { return t.id === 'mca.D2.a'; })[0];
+var accTown = mkInc(7701, 'town', '镇长', '青坪镇政府', 'chief', 3, 'gov');
+var accCty  = mkInc(7702, 'county', '县长', '县政府办公室', 'chief', 5, 'gov');
+var accCity = mkInc(7703, 'city', '市长', '市政府办公室', 'chief', 6, 'gov');
+var accProv = mkInc(7704, 'province', '省长', '省政府办公厅', 'chief', 8, 'gov');
+var aTown = I.fitGate(accTpl, null, accTown), aCty = I.fitGate(accTpl, null, accCty);
+var aCity = I.fitGate(accTpl, null, accCity), aProv = I.fitGate(accTpl, null, accProv);
+console.log('  乡镇=' + aTown + ' 县=' + aCty + ' 市=' + aCity + ' 省=' + aProv);
+ok(aTown && aCty, '乡镇/县长可接乡镇问责（本级或下一级）');
+ok(!aCity && !aProv, '市长/省长不接乡镇问责（隔级）');
+
 console.log('\n--- 汇总 ---');
 console.log(fails === 0 ? '\n探针断言全过' : '\n断言失败：' + fails + ' 项');
 process.exit(fails ? 1 : 0);
