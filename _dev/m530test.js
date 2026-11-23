@@ -91,13 +91,23 @@ var r6 = tryR(s2, 'rest');
 if (r6.ok) console.log('  ✅ ⑥ 次月恢复可用（' + r6.gained + '）'); else { console.log('  ❌ ⑥ 次月不可用: ' + r6.why); fail++; }
 
 /* ---------- ⑧ 上级年度考核文案 ---------- */
+/* 2026-11-22 窗口机制改造后：考核文案随 nextMonth 的随机人事窗口（s._windowMonths）
+ * 产生，yearEnd 只做年末年限计数、不再出考核文案。故须跑满一年收集全部 log，
+ * 才能覆盖随机窗口月份（开局年回退 [1,7]，之后每年随机两月）。 */
 console.log('===\n⑧ 上级年度考核通道文案 ===');
 var s3 = E.newRun(2026);
 s3.attrs.health = 50;
-E.nextMonth(s3);
+var allLog = [];
+for (var mi = 0; mi < 14; mi++) {
+  var mr = E.nextMonth(s3);
+  if (mr && mr.log) allLog = allLog.concat(mr.log);
+  if (s3.over) break;
+}
 var ye = E.yearEnd(s3);
-var hasReview = (ye.log || []).some(function (x) { return /上级年度考核|上级发起考核|考核通过|考核未通过/.test(x); });
-console.log('  ' + (ye.log || []).filter(function (x) { return /考核|晋升|提拔/.test(x); }).join(' | '));
+if (ye && ye.log) allLog = allLog.concat(ye.log);
+var hasReview = allLog.some(function (x) { return /上级年度考核|上级发起考核|考核通过|考核未通过/.test(x); });
+console.log('  人事窗口月=' + JSON.stringify(s3._windowMonths) + '；考核相关：' +
+  allLog.filter(function (x) { return /考核|晋升|提拔/.test(x); }).join(' | '));
 if (hasReview) console.log('  ✅ ⑧ 上级考核通道已呈现'); else { console.log('  ❌ ⑧ 无考核文案'); fail++; }
 
 /* ---------- ⑤ 面板可见性 ---------- */

@@ -19,9 +19,14 @@ global.window = global;
 var ST = global.ST, PP = ST.svc.postpath, OF = ST.svc.offers, AP = ST.svc.appoint, P = ST.cfg.posts;
 var bad = 0;
 function chk(cond, msg) { if (!cond) { console.log('  !! ' + msg); bad++; } }
-/* 党委班子正副职（本级委员会班子，非工作部门岗位） */
+/* 党委班子正副职（本级委员会班子，非工作部门岗位）
+ * 2026-11-24 修判定：政法委书记（standing=true，入常路径岗）与纪委书记（standing=true）
+ * title 也是「书记」，但属党委工作部门正职、是入常路径，不是委员会班子正副职。
+ * 未入常来源经 offers.js standing 低频闸（政法口30%/其他10%）可达，不应判为班子岗。
+ * 只有 standing=false 的委员会正副职（书记/副书记/主席/副主席）才是班子岗。 */
 function isBoard(c) {
-  return P.sysOf(c || {}) === 'party' && /^(?:书记|副书记|主席|副主席)$/.test(String((c && c.title) || ''));
+  return P.sysOf(c || {}) === 'party' && !c.standing &&
+    /^(?:书记|副书记|主席|副主席)$/.test(String((c && c.title) || ''));
 }
 
 /* 造一个带指定岗位的状态（岗位字段手工给定，辖区用固定值） */
@@ -72,9 +77,10 @@ console.log('=== ② sysPool 直查：副市长无班子岗、常务副市长有
 var sA = mkState(seed0 + 900, 6, '临江市人民政府', '副市长', 'deputy');
 var poolA = OF.sysPool(sA, 6, 'party');
 chk(poolA.length > 0, '副市长 party 池为空（应仍有常委部门正职可转）');
-/* 只拦党委班子正副职；纪委书记是入常路径岗位（副市长→常委、纪委书记现实常见），不拦 */
-chk(!poolA.some(function (e) { return e.sys === 'party' && /^(?:书记|副书记)$/.test(e.title); }),
-  '副市长 party 池仍含班子岗位: ' + JSON.stringify(poolA.map(function (e) { return e.sys + '/' + e.title; })));
+/* 只拦党委班子正副职（standing=false）；政法委书记/纪委书记是入常路径岗位
+ * （standing=true，副市长→常委兼政法委书记/纪委书记现实常见），不拦 */
+chk(!poolA.some(function (e) { return e.sys === 'party' && !e.standing && /^(?:书记|副书记)$/.test(e.title); }),
+  '副市长 party 池仍含班子岗位: ' + JSON.stringify(poolA.map(function (e) { return e.sys + '/' + e.title + (e.standing ? '(入常)' : '') })));
 chk(poolA.some(function (e) { return e.sys === 'party' && e.title === '部长'; }),
   '副市长 party 池缺常委部门正职（部长）');
 var sB = mkState(seed0 + 901, 6, '临江市人民政府', '常务副市长', 'exec');

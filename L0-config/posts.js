@@ -503,6 +503,16 @@
     if (sys === 'peoplecongress') return 'peoplecongress';
     if (sys === 'disc') return 'disc';
     if (sys === 'party' || sys === 'committee') {
+      /* 党委**工作部门**（组织部/宣传部/统战/政法委员会/办公室…）优先按部门名判定，
+       * 不落入下面的「书记」分支——政法委 2026-11-22 改称「书记/副书记」后，其
+       * title「书记」曾被这里误判成 committee（党委书记类），与 sysPosts 生成时
+       * 显式传入的 partyStanding 不一致（postrolecheck ① 报 6 处不符的根因）。
+       * 党委工作部门的 deptName 带「政法委/组织部…」等后缀，与委员会本身（县委/
+       * 市委/省委/委员会中央/镇委员会）不同。 */
+      var isCmtDept = P.PARTY_DEPTS.some(function (pd) { return d.indexOf(pd.name) >= 0; });
+      if (band !== 'national' && isCmtDept) {
+        return P.partyDeptStanding(d, band) ? 'partyStanding' : 'partyPlain';
+      }
       if (/^(副)?书记$|常委|主席|副主席/.test(t)) return 'committee';
       if (band === 'national' && /办公室|办公厅/.test(d)) return 'partyOfficeNat';
       return P.partyDeptStanding(d, band) ? 'partyStanding' : 'partyPlain';
