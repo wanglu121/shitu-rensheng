@@ -45,7 +45,7 @@ const SEQ = [
   ['政府·内设科长', { sys:'gov', deptName:'财政局', title:'科长', kind:'inner', band:'county', lv:3, org:{mid:'预算'} }, 'E1'],
   ['政府·科员',     { sys:'gov', deptName:'财政局', title:'科员', kind:'staff', band:'county', lv:0 },              'E1'],
   ['政府·主任科员', { sys:'gov', deptName:'财政局', title:'主任科员', kind:'staff', band:'county', lv:1 },           'E1'],
-  ['党委·书记',     { sys:'party', deptName:'河东县委员会', title:'书记', kind:'chief', band:'county', lv:6 },       'A1,A1p'],
+  ['党委·书记',     { sys:'party', deptName:'河东县委员会', title:'书记', kind:'chief', band:'county', lv:6 },       'A1,A1p,B1'],
   ['党委·副书记',   { sys:'party', deptName:'河东县委员会', title:'副书记', kind:'deputy', band:'county', lv:5 },    'A1,A1p'],
   ['党委·部门正职', { sys:'party', deptName:'组织部', title:'部长', kind:'chief', band:'county', lv:5 },            'A1,A1p'],
   ['党委·部门副职', { sys:'party', deptName:'组织部', title:'副部长', kind:'deputy', band:'county', lv:4 },          'A1p'],

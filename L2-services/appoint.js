@@ -956,10 +956,18 @@
             pkPlace(self, national) + '第' + jie + '届民众代表大会第' + ci +
             '次会议' + date + '通过）选举：' + name + '为' + elected + '。';
         }
-        return '（根据' + pkPlace(self, national) + '第' + jie + '届民众代表大会主席团提名，' +
-          pkPlace(self, national) + '第' + jie + '届民众代表大会第' + ci +
-          '次会议' + date + '通过）' + (isCmtPass ? '通过：' : '选举：') + name + '为' +
-          legalPostName(self, c, national) + '。';
+    /* 地方委员会书记兼民大常委会主任（#294）：B₁ 是民大主任的选举文书，
+     * 当选职务是民大常委会主任（本级民代会选举产生），不是书记——书记走 A₁/A₁′
+     * 党委程序，与民大主任选举职务分记、各发各的文（2026-11-24 用户拍板）。 */
+    if (sysOf(c) === 'party' && c.kind === 'chief' && /^书记$/.test(String(c.title || '')) && !national) {
+      return '（根据' + pkPlace(self, national) + '第' + jie + '届民众代表大会主席团提名，' +
+        pkPlace(self, national) + '第' + jie + '届民众代表大会第' + ci +
+        '次会议' + date + '通过）选举：' + name + '为' + self + '民大常委会主任。';
+    }
+    return '（根据' + pkPlace(self, national) + '第' + jie + '届民众代表大会主席团提名，' +
+      pkPlace(self, national) + '第' + jie + '届民众代表大会第' + ci +
+      '次会议' + date + '通过）' + (isCmtPass ? '通过：' : '选举：') + name + '为' +
+      legalPostName(self, c, national) + '。';
       }
 
       case 'B2': {
@@ -1345,9 +1353,22 @@
        * （2026-11-14 用户结合现实校准，如市委常委兼政法委书记 → 市委副书记）。 */
       if (/^(副)?书记$/.test(barePT) && !isStandingDept(c)) {
         if (c.type === 'reuse' || c.type === 'promote') {
-          return { seq: ['A1'], note: '上级管理的党委副职：本级只研究任用方向，具体职务由上级委员会决定，只发上级一份（无本级后续文书）' };
+          /* 地方正职书记兼民大主任（#294）：即使党委程序下管一级（本级不发党委任免文书），
+           * 民大主任仍是本级民代会选举职务，独立发 B₁（选举程序与党委任免并行，职务分记）。 */
+          var localChiefSecR = !national && kind === 'chief' && /^书记$/.test(String(c.title || ''));
+          return { seq: localChiefSecR ? ['A1', 'B1'] : ['A1'], note: localChiefSecR
+            ? '上级管理的党委正职兼民大主任：上级党委决定书记（A₁），本级民代会选举民大常委会主任（B₁），党职与选举职务分别行文'
+            : '上级管理的党委副职：本级只研究任用方向，具体职务由上级委员会决定，只发上级一份（无本级后续文书）' };
         }
-        return { seq: ['A1', 'A1p'], note: '党委正副职：上级党委决定 → 本级党委全会通过' };
+        /* 地方正职书记兼民大常委会主任（postpath.js:734 roles 双帽）：民大主任由本级
+         * 民众代表大会选举（B₁），与书记（上级党委决定 A₁→本级全会通过 A₁′）是两套
+         * 程序、两份文书，职务分记（2026-11-24 用户拍板贴现实）。
+         * 中央层书记不兼民大主任（全国民大主任由政议局常委兼，postpath.js:733），
+         * 副书记不兼民大主任（postpath.js:728 纪委书记是常委不兼人大主任）。 */
+        var localChiefSec = !national && kind === 'chief' && /^书记$/.test(String(c.title || ''));
+        return { seq: localChiefSec ? ['A1', 'A1p', 'B1'] : ['A1', 'A1p'], note: localChiefSec
+          ? '地方委员会书记兼民大常委会主任：上级党委决定书记（A₁）→本级党委全会通过（A₁′）→本级民代会选举民大常委会主任（B₁），党职与选举职务分别行文'
+          : '党委正副职：上级党委决定 → 本级党委全会通过' };
       }
       if (kind === 'chief') {
         /* 已是本级委员会常委的人（市委副书记/常委）兼任组织部部长、政法委书记等
