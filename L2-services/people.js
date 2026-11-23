@@ -408,7 +408,13 @@
     var clusters = (p.clusters && p.clusters.length) ? p.clusters : ['office_affairs'];
     var deptKeys = pickDeptKeys(clusters);
     var usedDepts = {};
-    var rng = ST.svc.rng.at((s.seed || 1) ^ 0x5eed, 'peers|' + band + '|' + String(p.deptName || p.place || ''));
+    /* 名字流绑**完整岗位标识**（band+deptName+title+lv）——岗位一变动，名字和职务
+     * 一起重新生成（2026-11-24 用户：只要岗位发生变动，人名和职务都要重新生成）。
+     * 同岗位稳定（两次调用一致），换岗即换一批全新的人，不会出现「同一个名字从
+     * 财政局长变成公安局长」。 */
+    var postKey = band + '|' + String(p.deptName || (p.org && p.org.top) || '') + '|' +
+      title0 + '|' + (s.lv || 0);
+    var rng = ST.svc.rng.at((s.seed || 1) ^ 0x5eed, 'peers|' + postKey);
     var usedNames = {};
     function nm() {
       var n = ST.content.personName(rng), g = 0;
