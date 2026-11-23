@@ -8,7 +8,7 @@
     {
       "id": "dev.C1.g",
       "line": "dev",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "dev.C4.h",
       "line": "dev",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"
@@ -987,7 +987,7 @@
     {
       "id": "dev.C1.h",
       "line": "dev",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -1040,7 +1040,7 @@
     {
       "id": "dev.C4.i",
       "line": "dev",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"
@@ -1966,7 +1966,7 @@
     {
       "id": "dev.C1.i",
       "line": "dev",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -2019,7 +2019,7 @@
     {
       "id": "dev.C4.j",
       "line": "dev",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"
@@ -2945,7 +2945,7 @@
     {
       "id": "dev.C1.j",
       "line": "dev",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -2998,7 +2998,7 @@
     {
       "id": "dev.C4.k",
       "line": "dev",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"
@@ -3924,7 +3924,7 @@
     {
       "id": "dev.C1.k",
       "line": "dev",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -3977,7 +3977,7 @@
     {
       "id": "dev.C4.l",
       "line": "dev",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

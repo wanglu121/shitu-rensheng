@@ -9,7 +9,7 @@
     {
       "id": "edu.C1.c",
       "line": "edu",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -94,7 +94,7 @@
     {
       "id": "edu.C4.d",
       "line": "edu",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

@@ -8,7 +8,7 @@
     {
       "id": "power.C1.f",
       "line": "power",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "power.C4.f",
       "line": "power",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

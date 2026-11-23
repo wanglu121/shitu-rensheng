@@ -8,7 +8,7 @@
     {
       "id": "samr.C1.f",
       "line": "samr",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "samr.C4.f",
       "line": "samr",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

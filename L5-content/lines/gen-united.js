@@ -8,7 +8,7 @@
     {
       "id": "united.C1.f",
       "line": "united",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "united.C4.f",
       "line": "united",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

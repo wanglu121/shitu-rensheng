@@ -8,7 +8,7 @@
     {
       "id": "hrss.C1.f",
       "line": "hrss",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "hrss.C4.g",
       "line": "hrss",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

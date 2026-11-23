@@ -223,6 +223,26 @@
     var hint = F.sizeHint[role] || { min: 0.5, max: 2 };
     /* 小而琐：S<=0.5 的经办/民生琐事不投给 M/P（议事类 S0.5 合法，见矩阵） */
     if (sz <= 0.5 && (af === 'clerical' || af === 'service') && (role === 'M' || role === 'P')) return false;
+
+    /* ---- band 分档闸（2026-11-23 用户口径：乡长→县长→市长→省长→中央的事不一样）----
+     * 高层主官/书记不再接基层经办琐事与现场应急；town/county 不收窄（直面群众）。 */
+    if (role === 'M' || role === 'P') {
+      var band = I.bandOf(s);
+      var BA = F.bandAffair && F.bandAffair[band] && F.bandAffair[band][role];
+      if (BA) {
+        if (BA.denyAf && BA.denyAf.indexOf(af) >= 0) return false;
+        if (BA.minSize && sz < BA.minSize && (af === 'service' || af === 'executive')) return false;
+        if (BA.sceneWord) {
+          /* 只扫标题+正文原文（bandFix 前的原始层级词）；省/中央的「大厅/乡镇/台账」等基层现场 */
+          var sceneTxt = String((vv && vv.title) || tpl.title || '') + ' ' +
+                         String((vv && vv.body) || tpl.body || '');
+          if (BA.sceneWord.test(sceneTxt)) return false;
+        }
+      }
+      /* 标题级经办特征兜底：不管 affair 标什么，M/P 标题命中经办词即拦（防误标绕闸） */
+      var ct = F.clericalTitleGate;
+      if (ct && ct.test(String((vv && vv.title) || tpl.title || ''))) return false;
+    }
     if (!I.meetingFits(tpl, vv, s)) return false;
     /* 派生档文本红线（2026-11-16 通用性开放配套）：跨级开放的模板，若其 great
      * 选项含该角色的越权动词（如 C 档看到「拍板…」），该 (模板×角色) 组合不投放

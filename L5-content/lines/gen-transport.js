@@ -8,7 +8,7 @@
     {
       "id": "transport.C1.e",
       "line": "transport",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "transport.C4.e",
       "line": "transport",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

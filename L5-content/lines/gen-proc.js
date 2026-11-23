@@ -8,7 +8,7 @@
     {
       "id": "proc.C1.f",
       "line": "proc",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "proc.C4.f",
       "line": "proc",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

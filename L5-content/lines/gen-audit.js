@@ -8,7 +8,7 @@
     {
       "id": "audit.C1.c",
       "line": "audit",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "audit.C4.d",
       "line": "audit",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

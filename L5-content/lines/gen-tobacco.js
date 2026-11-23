@@ -8,7 +8,7 @@
     {
       "id": "tobacco.C1.g",
       "line": "tobacco",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "tobacco.C4.g",
       "line": "tobacco",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"
@@ -987,7 +987,7 @@
     {
       "id": "tobacco.C1.h",
       "line": "tobacco",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -1040,7 +1040,7 @@
     {
       "id": "tobacco.C4.h",
       "line": "tobacco",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

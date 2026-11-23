@@ -8,7 +8,7 @@
     {
       "id": "natres.C1.f",
       "line": "natres",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "natres.C4.f",
       "line": "natres",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

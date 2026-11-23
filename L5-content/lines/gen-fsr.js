@@ -8,7 +8,7 @@
     {
       "id": "fsr.C1.f",
       "line": "fsr",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "fsr.C4.g",
       "line": "fsr",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"
@@ -987,7 +987,7 @@
     {
       "id": "fsr.C1.g",
       "line": "fsr",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"

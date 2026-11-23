@@ -8,7 +8,7 @@
     {
       "id": "pub.C1.g",
       "line": "pub",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "pub.C4.g",
       "line": "pub",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"
@@ -987,7 +987,7 @@
     {
       "id": "pub.C1.h",
       "line": "pub",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -1040,7 +1040,7 @@
     {
       "id": "pub.C4.h",
       "line": "pub",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"
@@ -1966,7 +1966,7 @@
     {
       "id": "pub.C1.i",
       "line": "pub",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -2019,7 +2019,7 @@
     {
       "id": "pub.C4.i",
       "line": "pub",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

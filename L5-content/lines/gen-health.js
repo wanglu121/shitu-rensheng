@@ -8,7 +8,7 @@
     {
       "id": "health.C1.b",
       "line": "health",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "health.C4.b",
       "line": "health",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

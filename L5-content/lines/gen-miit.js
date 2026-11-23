@@ -8,7 +8,7 @@
     {
       "id": "miit.C1.b",
       "line": "miit",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "miit.C4.b",
       "line": "miit",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

@@ -8,7 +8,7 @@
     {
       "id": "court.C1.f",
       "line": "court",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "court.C4.f",
       "line": "court",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

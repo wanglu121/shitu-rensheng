@@ -8,7 +8,7 @@
     {
       "id": "medins.C1.b",
       "line": "medins",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "medins.C4.b",
       "line": "medins",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

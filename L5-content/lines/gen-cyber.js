@@ -8,7 +8,7 @@
     {
       "id": "cyber.C1.b",
       "line": "cyber",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "cyber.C4.b",
       "line": "cyber",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

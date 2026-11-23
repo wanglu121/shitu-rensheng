@@ -8,7 +8,7 @@
     {
       "id": "org.C1.c",
       "line": "org",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "org.C4.c",
       "line": "org",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

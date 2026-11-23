@@ -84,7 +84,7 @@
 
     /* --- C5 要素与资金配置（科员：报账、核拨材料）--- */
     {
-      id: 'gov.C5.a', affair: 'executive', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
+      id: 'gov.C5.a', affair: 'clerical', phase: 5, roles: ['C'], size: 1.0, cluster: 'agri_water',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '{subject}专项{amount}的报账资料对不上',

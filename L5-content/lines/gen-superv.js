@@ -8,7 +8,7 @@
     {
       "id": "superv.C1.f",
       "line": "superv",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "superv.C4.f",
       "line": "superv",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

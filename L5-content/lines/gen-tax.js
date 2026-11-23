@@ -8,7 +8,7 @@
     {
       "id": "tax.C1.g",
       "line": "tax",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "tax.C4.g",
       "line": "tax",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"
@@ -987,7 +987,7 @@
     {
       "id": "tax.C1.h",
       "line": "tax",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -1040,7 +1040,7 @@
     {
       "id": "tax.C4.h",
       "line": "tax",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

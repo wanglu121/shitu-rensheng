@@ -117,7 +117,7 @@
 
     /* --- C5 要素与资金配置：报账、维修、采购、付款 --- */
     {
-      id: 'gov.C5.f', affair: 'executive', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'gov.C5.f', affair: 'clerical', phase: 5, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '接待的{amount}，发票开的是「办公用品」',
@@ -189,7 +189,7 @@
       ]
     },
     {
-      id: 'gov.C7.g', affair: 'executive', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
+      id: 'gov.C7.g', affair: 'clerical', phase: 7, roles: ['C'], size: 0.5, cluster: 'archive',
       source: 'bureau', urgency: 0, priority: 0, decay: 0, scope: 'internal',
       flags: { overreach: true },
       title: '{subject}那几次会的记录本不见了',

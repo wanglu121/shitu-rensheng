@@ -8,7 +8,7 @@
     {
       "id": "mee.C1.f",
       "line": "mee",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "mee.C4.f",
       "line": "mee",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

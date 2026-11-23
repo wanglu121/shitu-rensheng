@@ -8,7 +8,7 @@
     {
       "id": "npc.C1.f",
       "line": "npc",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "npc.C4.f",
       "line": "npc",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"
@@ -385,7 +385,7 @@
     {
       "id": "npc.C1.i",
       "line": "npc",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -438,7 +438,7 @@
     {
       "id": "npc.C4.i",
       "line": "npc",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

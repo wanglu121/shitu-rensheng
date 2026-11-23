@@ -8,7 +8,7 @@
     {
       "id": "agri.C1.d",
       "line": "agri",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "agri.C4.e",
       "line": "agri",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

@@ -8,7 +8,7 @@
     {
       "id": "culture.C1.f",
       "line": "culture",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "culture.C4.f",
       "line": "culture",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

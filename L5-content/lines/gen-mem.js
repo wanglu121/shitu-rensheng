@@ -8,7 +8,7 @@
     {
       "id": "mem.C1.b",
       "line": "mem",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "mem.C4.b",
       "line": "mem",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

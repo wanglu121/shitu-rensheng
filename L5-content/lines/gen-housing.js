@@ -8,7 +8,7 @@
     {
       "id": "housing.C1.f",
       "line": "housing",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "housing.C4.f",
       "line": "housing",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

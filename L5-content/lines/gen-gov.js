@@ -8,7 +8,7 @@
     {
       "id": "gov.C1.i",
       "line": "gov",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "gov.C4.k",
       "line": "gov",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

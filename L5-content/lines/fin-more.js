@@ -89,7 +89,7 @@
       ]
     },
     {
-      id: 'fin.C4.e', affair: 'executive', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
+      id: 'fin.C4.e', affair: 'clerical', phase: 4, roles: ['C'], size: 0.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 0, decay: 0, scope: 'external',
       flags: {},
       title: '跨年的发票拿来报账，日期是去年十二月的',

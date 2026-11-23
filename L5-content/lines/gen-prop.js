@@ -8,7 +8,7 @@
     {
       "id": "prop.C1.f",
       "line": "prop",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "prop.C4.g",
       "line": "prop",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

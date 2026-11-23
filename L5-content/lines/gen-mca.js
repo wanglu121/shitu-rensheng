@@ -8,7 +8,7 @@
     {
       "id": "mca.C1.c",
       "line": "mca",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 1,
       "roles": [
         "C"
@@ -61,7 +61,7 @@
     {
       "id": "mca.C4.c",
       "line": "mca",
-      "affair": "executive",
+      "affair": "clerical",
       "phase": 4,
       "roles": [
         "C"

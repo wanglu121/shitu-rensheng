@@ -474,7 +474,7 @@
       ]
     },
     {
-      id: 'trap.C5.c', affair: 'executive', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
+      id: 'trap.C5.c', affair: 'clerical', phase: 5, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       source: 'incident', urgency: 0, priority: 0, decay: 0, lvMin: 0, lvMax: 4,
       flags: { overreach: false, corrupt: true, frontline: false },
       title: '报销单里混着私人消费，同事说「大家都这样」',
