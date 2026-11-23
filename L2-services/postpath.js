@@ -1355,7 +1355,12 @@
       base: (kind === 'exec' && sysI === 'police') ? PP.titleAt(band, Math.max(0, lv - 1))
         : (kind === 'exec' && sysI === 'gov') ? PP.titleAt(band, lv) : title,
       depth: depth,
-      core: (typeof o.core === 'number' ? o.core : 0.70),
+      /* 一把手主官 core 恒为最高档 1.00（2026-11-25 #304）：政府正职主官与委员会
+       * 本级书记本身就是核心中的核心，不随 pickCore 掷骰（现实中市委书记含金量高
+       * 是因为它是一把手，不是兼任）。判定用改写后的 title + 实质机关 org.top。 */
+      core: (C.isTopChief && C.isTopChief({ band: band, kind: kind, title: title,
+              sys: sysI, dept: org.top })) ? 1.00
+        : (typeof o.core === 'number' ? o.core : 0.70),
       circle: (typeof o.circle === 'number' ? o.circle : (kind === 'staff' ? 0 : 0.50)),
       /* sys 跟随机关真实归属：县委办公室是党委机关（sysOf 认出 party），
        * 不能因为走了政府阶梯生成就把 sys 记成 gov——否则分管、任命程序
@@ -1454,7 +1459,12 @@
       band: band, lv: lv, kind: e.kind, title: e.title, base: e.title,
       /* 系统口候选都是单位本级领导班子，不是内设机构（depth=1） */
       depth: 1,
-      core: (typeof o.core === 'number' ? o.core : 0.70),
+      /* 一把手主官 core 恒为最高档 1.00（2026-11-25 #304）：委员会本级书记/主席
+       * （dept===cmtLabel）是一把手，政法委书记等党委工作部门正职（dept 是复合机关
+       * 名）不算，不会被误抬。 */
+      core: (C.isTopChief && C.isTopChief({ band: band, kind: e.kind, title: e.title,
+              sys: e.sys, dept: e.dept })) ? 1.00
+        : (typeof o.core === 'number' ? o.core : 0.70),
       circle: (typeof o.circle === 'number' ? o.circle : 0.50),
       sys: e.sys,
       prov: prov, city: city, county: county, town: town,
