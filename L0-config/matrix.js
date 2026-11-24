@@ -1,11 +1,14 @@
 /* ============================================================================
- * L0-config / matrix.js —— 事件纵横组合建模法：7 阶段 × 5 角色位 = 19 个合法格
+ * L0-config / matrix.js —— 事件纵横组合建模法：7 阶段 × 5 角色位 = 22 个合法格（2026-11-25 P 格放宽后）
  * _src: 3.5.14（P0478–P0487，表 T17 / T18 / T19）
  * ----------------------------------------------------------------------------
  * · phases = 纵轴七阶段（T17），名称取 3.5.14 原文。
  * · roles  = 横轴五角色位（T18），与 slot.js 的 roles 对应。
- * · legal = 有效格白名单（T19）。C 4 + D 5 + E 4 + M 3 + P 3 = 19。
- * · cells = legal 展开后的 19 个格，key = 角色位字母 + 阶段号（如 'C1'，
+ * · legal = 有效格白名单（T19）。C 4 + D 5 + E 4 + M 3 + P 6 = 22。
+ *   2026-11-25 用户拍板：P 格放宽，补 P1/P4/P5（动议/审批执行/要素资金）——
+ *   乡镇委员会书记固定 lv3、stageGate=[1,4,5]，原 P 格只有 2/3/6 与之无交集，
+ *   书记拿不到任何专属事件。放宽后乡镇书记可按本级阶段取模板，bandGate 限层级。
+ * · cells = legal 展开后的 22 个格，key = 角色位字母 + 阶段号（如 'C1'，
  *   与冷岗模板 C1–C6 同形但语义不同，勿混用）；meta 为模板元数据声明槽位，
  *   按 P0487「模板只需声明所属领域 + 事件大小 S + 是否含越权／涉腐／亲赴一线分支」，
  *   具体取值在事件实例化时填充，故此处留空。
@@ -30,20 +33,20 @@
     /* ---- 横轴：五角色位（T18，字母序与 slot.js 一致）---- */
     roles: ['C', 'D', 'E', 'M', 'P'],
 
-    /* ---- 有效格白名单（T19）：值为 1-based 阶段号 ---- */
-    legal: { C: [1, 4, 5, 7], D: [1, 2, 4, 5, 6], E: [2, 3, 5, 7], M: [3, 5, 6], P: [2, 3, 6] },
+    /* ---- 有效格白名单（T19 + 2026-11-25 P 格放宽）：值为 1-based 阶段号 ---- */
+    legal: { C: [1, 4, 5, 7], D: [1, 2, 4, 5, 6], E: [2, 3, 5, 7], M: [3, 5, 6], P: [1, 2, 3, 4, 5, 6] },
 
-    /* ---- 剔除规则（T19 下方条文，逐条对应上面缺席的格）---- */
+    /* ---- 剔除规则（T19 下方条文，逐条对应上面缺席的格）----
+     * 2026-11-25：P 格审批执行(4)/要素资金(5) 两条剔除按用户拍板解除，
+     * 使乡镇书记（lv3 只开 1/4/5）能有自己的专属事件；结果回写(7) 仍剔除。 */
     exclusions: [
       { rule: '科员不出现在决策拍板行', role: 'C', phases: [2, 3, 6] },
       { rule: '政府正职不参与前置把关', role: 'M', phases: [2] },
       { rule: '政府正职不参与结果回写', role: 'M', phases: [7] },
-      { rule: '委员会中央主席不参与审批执行', role: 'P', phases: [4] },
-      { rule: '委员会中央主席不参与要素与资金配置', role: 'P', phases: [5] },
-      { rule: '委员会中央主席不参与结果回写', role: 'P', phases: [7] }
+      { rule: '委员会正职不参与结果回写', role: 'P', phases: [7] }
     ],
 
-    /* ---- 19 个格（legal 的显式展开）---- */
+    /* ---- 22 个格（legal 的显式展开）---- */
     cells: [
       { role: 'C', phase: 1, key: 'C1', meta: { cluster: null, size: null, flags: [] } },
       { role: 'C', phase: 4, key: 'C4', meta: { cluster: null, size: null, flags: [] } },
@@ -61,6 +64,9 @@
       { role: 'M', phase: 3, key: 'M3', meta: { cluster: null, size: null, flags: [] } },
       { role: 'M', phase: 5, key: 'M5', meta: { cluster: null, size: null, flags: [] } },
       { role: 'M', phase: 6, key: 'M6', meta: { cluster: null, size: null, flags: [] } },
+      { role: 'P', phase: 1, key: 'P1', meta: { cluster: null, size: null, flags: [] } },
+      { role: 'P', phase: 4, key: 'P4', meta: { cluster: null, size: null, flags: [] } },
+      { role: 'P', phase: 5, key: 'P5', meta: { cluster: null, size: null, flags: [] } },
       { role: 'P', phase: 2, key: 'P2', meta: { cluster: null, size: null, flags: [] } },
       { role: 'P', phase: 3, key: 'P3', meta: { cluster: null, size: null, flags: [] } },
       { role: 'P', phase: 6, key: 'P6', meta: { cluster: null, size: null, flags: [] } }
@@ -103,7 +109,7 @@
 
     /* legal：五键齐全、值在 1..7 且升序无重复 */
     e = e.concat(U.has(M.legal, keys, 'legal 白名单'));
-    var counts = { C: 4, D: 5, E: 4, M: 3, P: 3 }, total = 0;
+    var counts = { C: 4, D: 5, E: 4, M: 3, P: 6 }, total = 0;
     for (i = 0; i < keys.length; i++) {
       var k = keys[i], arr = M.legal[k] || [];
       total += arr.length;
@@ -113,17 +119,17 @@
         if (j > 0 && arr[j] <= arr[j - 1]) e.push('legal.' + k + ' 阶段号未严格升序');
       }
     }
-    if (total !== 19) e.push('legal 展开总格数应为 19，实为 ' + total);
+    if (total !== 22) e.push('legal 展开总格数应为 22，实为 ' + total);
 
     /* 与原文定稿逐格比对 */
     if (M.legal.C.join() !== '1,4,5,7') e.push('legal.C 应为 1,4,5,7');
     if (M.legal.D.join() !== '1,2,4,5,6') e.push('legal.D 应为 1,2,4,5,6');
     if (M.legal.E.join() !== '2,3,5,7') e.push('legal.E 应为 2,3,5,7');
     if (M.legal.M.join() !== '3,5,6') e.push('legal.M 应为 3,5,6');
-    if (M.legal.P.join() !== '2,3,6') e.push('legal.P 应为 2,3,6');
+    if (M.legal.P.join() !== '1,2,3,4,5,6') e.push('legal.P 应为 1,2,3,4,5,6（2026-11-25 P 格放宽）');
 
-    /* cells：19 个、(role,phase) 无重复、与 legal 双向一致、key 与格一致 */
-    e = e.concat(U.len(M.cells, 19, '矩阵格'));
+    /* cells：22 个、(role,phase) 无重复、与 legal 双向一致、key 与格一致 */
+    e = e.concat(U.len(M.cells, 22, '矩阵格'));
     var seen = {}, seenKey = {}, cellCount = { C: 0, D: 0, E: 0, M: 0, P: 0 };
     for (i = 0; i < M.cells.length; i++) {
       var c = M.cells[i], tag = c.role + ':' + c.phase;

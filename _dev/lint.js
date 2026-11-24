@@ -1,4 +1,4 @@
-/* 内容层校验：模板结构 + 19 格覆盖率 + 选项档位分布
+/* 内容层校验：模板结构 + 22 格覆盖率 + 选项档位分布
  * 用法：node _dev/lint.js
  * 退出码 0＝全绿，1＝有问题 */
 var path = require('path');
@@ -71,7 +71,7 @@ errs = errs.concat(res.errors);
 /* 2b) 联动链（3.5.16）：链上每个模板 id、每个触发串都必须真实存在 */
 if (ST.svc.linkage && ST.svc.linkage.check) errs = errs.concat(ST.svc.linkage.check());
 
-/* 3) 19 格覆盖：每个合法格至少 1 张，目标 2 张 */
+/* 3) 22 格覆盖：每个合法格至少 1 张，目标 2 张 */
 var M = ST.cfg.matrix;
 var cells = M.cells.map(function (c) { return { key: c.key, role: c.role, phase: c.phase }; });
 var cover = [], missing = [];
@@ -101,7 +101,7 @@ console.log('[选项档位] ' + ST.cfg.settle.tiers.map(function (t) {
   return t + ':' + (st.byTier[t] || 0);
 }).join('  '));
 
-console.log('\n[19 格覆盖]（每格目标 2 张）');
+console.log('\n[22 格覆盖]（每格目标 2 张）');
 var line = '';
 cover.forEach(function (c, i) {
   var mark = c.n === 0 ? '✗' : (c.n >= 2 ? '✓' : '·');

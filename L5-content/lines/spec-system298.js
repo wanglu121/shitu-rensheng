@@ -312,6 +312,94 @@
         { tier: 'pass', mods: {}, text: '让政府办自己报进展' },
         { tier: 'poor', mods: {}, text: '定了就不管，等下次会上再说' }
       ]
+    },
+
+    /* ============================================================================
+     * 2026-11-25 补写 #298②（续）：乡镇委员会书记专属模板
+     * 用户拍板放宽 P 格 phase 白名单（matrix.legal.P 由 2/3/6 → 1/2/3/4/5/6），
+     * 乡镇书记固定 lv3、stageGate=[1,4,5] 终于有可用的 P 格阶段。
+     * bandGate:['town'] 限本级；sysGate:['party'] 隔离政府正职（镇长 gov 口推不到）。
+     * ========================================================================== */
+
+    /* 书记 P1 动议酝酿：村级班子换届人选谋划 */
+    {
+      id: 'gov.P1.a', affair: 'deliberative', line: 'gov', phase: 1, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['town'], sysGate: ['party'],
+      title: '村里的班子要换届，人选得先琢磨',
+      body: '几个村的班子任期届满，候选人各路人马都在活动。村委会换届是村民的事，但村党组织的人选和导向，得镇党委先琢磨清楚。',
+      slots: { subject: { kind: 'word', words: ['村党组织人选', '村级班子导向', '换届人选把关', '带头人选拔', '村级组织建设'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '先定人选标准与考察方向，把导向立起来，依法依规交村民选举' },
+        { tier: 'good', mods: {}, text: '先摸清各村情况与候选人，人选逐村研究' },
+        { tier: 'pass', mods: {}, text: '等上报名单来了再看' },
+        { tier: 'poor', mods: {}, text: '谁活动得厉害就倾向谁' }
+      ]
+    },
+    /* 书记 P4 审批执行：镇村干部调配 */
+    {
+      id: 'gov.P4.a', affair: 'supervisory', line: 'gov', phase: 4, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['town'], sysGate: ['party'],
+      title: '镇上的事都压给几个干部，得调一调',
+      body: '镇里人手紧，几件大事都压在同一批干部身上，有的岗位长期兼着。镇党委要把干部用在刀刃上，还得顾着年轻人的培养。',
+      slots: { subject: { kind: 'word', words: ['干部分工调整', '岗位配备机制', '年轻干部使用', '镇村干部分工', '干部培养安排'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '重新定分工与轮岗安排，重点岗位配强、年轻人压担子培养' },
+        { tier: 'good', mods: {}, text: '先摸清担子分布，分工逐步调整' },
+        { tier: 'pass', mods: {}, text: '谁手上空就分给谁' },
+        { tier: 'poor', mods: {}, text: '能人一直用，别人闲着没人管' }
+      ]
+    },
+    /* 书记 P5 要素资金：村级运转经费 */
+    {
+      id: 'gov.P5.a', affair: 'supervisory', line: 'gov', phase: 5, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      source: 'own', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['town'], sysGate: ['party'],
+      title: '村里的运转经费怎么分，得有个说法',
+      body: '各村报来的运转经费用途差别很大：有的修路、有的发补贴、有的账上趴着。钱怎么分、按什么标准分，村民盯着，镇党委得拿个公道办法。',
+      slots: { subject: { kind: 'word', words: ['村级经费分配', '运转经费标准', '经费使用监督', '村级财务公开', '以奖代补机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定分配标准与公开制度，按事定额、结果公示，专款专用留痕可查' },
+        { tier: 'good', mods: {}, text: '先明确使用范围与公示要求，标准逐步细化' },
+        { tier: 'pass', mods: {}, text: '按各村上报数分下去' },
+        { tier: 'poor', mods: {}, text: '账上趴着就先放着，谁要谁再申请' }
+      ]
+    },
+    /* 书记 P1 动议：全镇发展思路 */
+    {
+      id: 'gov.P1.b', affair: 'deliberative', line: 'gov', phase: 1, roles: ['P'], size: 1.5, cluster: 'agri_water',
+      source: 'own', urgency: 0, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['town'], sysGate: ['party'],
+      title: '各村发展路子不一，镇里得有个总的考虑',
+      body: '有的村靠种植、有的村想办旅游、有的村守着老厂房。各村都想上项目，镇党委要从全镇角度琢磨个方向，不能村村都走一条路。',
+      slots: { subject: { kind: 'word', words: ['全镇发展思路', '村级产业定位', '因地制宜布局', '镇域发展规划', '一村一策'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '按各村资源禀赋定发展定位，分类施策，镇里统筹项目与基础设施' },
+        { tier: 'good', mods: {}, text: '先梳理各村条件，思路逐步明确' },
+        { tier: 'pass', mods: {}, text: '各村自己报项目，镇里汇总' },
+        { tier: 'poor', mods: {}, text: '哪个村喊得响就支持哪个' }
+      ]
+    },
+    /* 书记 P4 监督：村干部问题追责边界 */
+    {
+      id: 'gov.P4.b', affair: 'supervisory', line: 'gov', phase: 4, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['town'], sysGate: ['party'],
+      title: '村里的干部出了问题，追到哪一层',
+      body: '一个村的干部被反映有问题，镇里查了，有人说是村里的私事，有人追问镇里的指导责任。追责的边界和程序得有个说法。',
+      slots: { subject: { kind: 'word', words: ['村级干部监督', '追责边界', '镇村责任划分', '问题线索处置', '监督程序'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '按权责边界厘清责任，该村里的归村里、该镇里担的担起来，程序公开' },
+        { tier: 'good', mods: {}, text: '先查清事实与职责关系，再定处理' },
+        { tier: 'pass', mods: {}, text: '交给村里自己处理' },
+        { tier: 'poor', mods: {}, text: '都是村里的事，镇里不插手' }
+      ]
     }
 
   ]);
