@@ -168,11 +168,12 @@
      *      到任期但绩效不合格 → 边缘化平调（承接原 decideMove 里「届满必居其一」的口径）
      * 都不满足则原地不动。非领导职务（lim=0）不参与 ②③。 */
     windows: {
-      months: [1, 7],
+      months: [1, 7],          /* 旧「双窗口」配置：#297 起不再用于触发，仅留兼容 */
+      monthlyChance: 0.09,     /* #297：2~12 月每月发起人事考察的掷骰概率（1 月固定计数窗另计） */
       reusePostYears: 2,       /* 「职位年限满足」用于平级重用：当前岗满 2 年 */
       reuseBand: 'good',       /* 重用绩效门槛：良好及以上 */
       rotateBand: 'pass',      /* 轮岗绩效门槛：合格及以上 */
-      note: '上级发起调动每年两窗口，只按公式出结果不做考察过程（m15059）'
+      note: '调动发起逐月随机（#297）：1 月固定计数窗 + 2~12 月每月掷骰 monthlyChance，满足在岗年限即可随时发起（期望约 2 次考察/年，与原双窗持平）'
     },
 
     /* ---- 股长任用（用户 m15059，2026-11-03 调整为 5 年）----
@@ -303,8 +304,8 @@
     if (C.demote.stepLevels !== 1) e.push('降级应降一级职级（P0596）');
     if (C.demote.resetNewLevelYears !== true) e.push('降级后新职级任职年限清零（P0596）');
 
-    /* 双窗口与股长（m15059） */
-    if (!C.windows || !Array.isArray(C.windows.months) || C.windows.months.length !== 2) e.push('上级发起调动应为每年两窗口（m15059）');
+    /* 逐月掷骰发起（#297）与股长（m15059） */
+    if (!C.windows || !(C.windows.monthlyChance >= 0)) e.push('调动发起应逐月掷骰（#297：windows.monthlyChance 必填）');
     if (C.windows && !(C.windows.reusePostYears >= 1)) e.push('重用的职位年限门槛应 ≥1');
     if (!C.guizhang || C.guizhang.lv !== 1 || !(C.guizhang.minLvYears >= 5)) e.push('股长任用配置缺失或门槛异常（m15059）');
 

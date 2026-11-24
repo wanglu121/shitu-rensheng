@@ -78,7 +78,11 @@
     /* M1：岗位类型与年度累加器 */
     s.post.kind = postKindFor(s, 0);
     settleExec(s);
-    s.post.core = pickCore(s);
+    /* #297 职位含量错配收口：开局岗位核心度按部门四档查表（deptCore），
+     * 不再随机抽档——组织/政法/发改等要害部门 1.00、政策研究室 0.25，
+     * 与候选岗（candidate/sysCandidate）同源同口径。 */
+    s.post.core = (ST.svc.postpath && ST.svc.postpath.deptCore)
+      ? ST.svc.postpath.deptCore(s.post.deptName, s.post.band) : pickCore(s);
     s.lvYears = 0;
     s.stayFix = 0;
     s.lastPromoMonth = 0;
@@ -261,17 +265,9 @@
     var newYear = false;
     if (s.date.m > 12) { s.date.m = 1; s.date.y++; s.age++; newYear = true; }
 
-    /* 2026-11-22 修：改为每年两次随机窗口。每年年初（nextMonth新时）随机生成两个月份，
-     * 存入 s._windowMonths（wm[0]=第一次窗口，计数年限；wm[1]=第二次窗口，不计数）。
-     * 两个窗口月在 1~12 之间随机且不同。 */
-    if (newYear) {
-      var rngW = ST.svc.rng.stream(s, 'window');
-      var wm1 = 1 + Math.floor(rngW.next() * 12);
-      var wm2 = 1 + Math.floor(rngW.next() * 12);
-      if (wm2 === wm1) { wm2 = (wm1 % 12) + 1; }
-      s._windowMonths = [wm1, wm2];
-      if (log) log.push('本年度人事窗口：' + wm1 + '月（第一次，计年限）／' + wm2 + '月（第二次，不计年限）');
-    }
+    /* 2026-11-25 修（#297）：调动发起时机逐月随机化。旧「年初预抽两个固定窗口月」
+     * 的 _windowMonths 不再生成/触发——玩家只要满足在岗时间要求，任何月份都可能
+     * 被发起人事调整（触发见下方月度掷骰）。 */
 
     /* 降级择岗落弹（2026-11-09）：上期排队的降级（处分/绩效）在无占道时
      * 弹出「降级 1 选 1」，职级下降随择岗落定生效。 */
@@ -380,25 +376,26 @@
       log.push('到达本级退休年龄 ' + E.retireAge(s) + ' 岁，本局结束。');
     }
 
-    /* 2026-11-22 修：改为每年两次随机窗口。根据 s._windowMonths 随机月份触发：
-     *   wm[0] 第一次窗口（countYears=true，计数年限）；
-     *   wm[1] 第二次窗口（countYears=false，不计数）。
-     *   若 _windowMonths 尚未生成（如开局年），或长度不足，则回退使用原固定月份[1,7]。 */
+    /* 2026-11-25 修（#297 用户口径「只要满足在岗时间要求（晋升要同时满足层级年限），
+     * 任何时间都可能发起调动」）：调动发起时机逐月随机化——
+     *   · 1 月：固定跑一次计数窗（countYears=true）。postYears/lvYears 的日历年
+     *     口径不变：仍每年恰好 +1、仍「先按当前年限考察、后 +1」（同原第一窗）；
+     *   · 2~12 月：每月掷骰 move.windows.monthlyChance（默认 0.09，期望约
+     *     2 次考察/年，与原双窗口持平），命中即跑一次不计数窗口（同原第二窗）；
+     *   · 年限门槛不在这里预拦：tryPromote（岗位满 1 年＋层级年限＋冻结期＋
+     *     政绩门槛＋退休截断）与 flatRules（reusePostYears/tenureLimit）内部
+     *     自会判定，不达标时本窗自然「空手而归」，不会硬发起；
+     *   · pendingOffer（待择岗）期间不发起新调整，年限计数照常（窗口内自拦）；
+     *   · 掷骰用独立子流 'moveWin'，不扰动晋升/调动/事件等既有随机流。 */
     var pw7 = null;
-    if (!s.over && s._windowMonths && s._windowMonths.length >= 2) {
-      if (s.date.m === s._windowMonths[0]) {
-        pw7 = E.personnelWindow(s, true);    /* 第一次窗口：计数年限 */
-        log = log.concat(pw7.log);
-      }
-      if (s.date.m === s._windowMonths[1] && s.date.m !== s._windowMonths[0]) {
-        pw7 = E.personnelWindow(s, false);   /* 第二次窗口：不计数 */
-        log = log.concat(pw7.log);
-      }
-    } else if (!s.over) {
-      /* 降级兜底：使用原固定月份 [1,7]，7 月窗在 m=7 时触发 */
-      var WM = (cfg().move && cfg().move.windows && cfg().move.windows.months) || [1, 7];
-      if (s.date.m === WM[1]) {
-        pw7 = E.personnelWindow(s, false);   /* 7 月窗：只按当前年限发起规则，不计数 */
+    if (!s.over && s.date.m === 1) {
+      pw7 = E.personnelWindow(s, true);    /* 1 月计数窗：年限 +1（口径同原第一窗） */
+      log = log.concat(pw7.log);
+    } else if (!s.over && s.date.m >= 2) {
+      var WCD = (cfg().move && cfg().move.windows) || {};
+      var mp = (typeof WCD.monthlyChance === 'number') ? WCD.monthlyChance : 0.09;
+      if (ST.svc.rng.stream(s, 'moveWin').next() < mp) {
+        pw7 = E.personnelWindow(s, false); /* 随机考察窗：只按当前年限发起，不计数 */
         log = log.concat(pw7.log);
       }
     }
@@ -745,17 +742,9 @@
      * 1 月窗与 7 月窗共用同一个结果（同一年的风评不该掷两遍）。 */
     E.rollFame(s, log);
 
-    /* ④ 上级发起人事窗口（1 月窗，用户 m15059；7 月窗在 nextMonth 里跑）：
-     *    只按公式出结果、不做考察过程——晋升考察 / 平级重用 / 平级轮岗。
-     *    与玩家自主申请（app.js openPromote）并行存在；不受「一年一请」的限制。 */
-    /* 2026-11-22 修：改为每年两次随机窗口。每年年初（nextMonth新年时）随机生成两个月份，
-     * 存入 s._windowMonths。1月窗在 yearEnd 中按随机月份检查，7月窗在 nextMonth 中按随机月份检查。
-     * 1月窗计数年限（postYears/lvYears +1），7月窗不计数。 */
-    /* 2026-11-22 修：1 月窗（随 yearEnd 执行）已改为按 s._windowMonths 随机月份触发。
-     *   _windowMonths[0] 在 nextMonth 中触发（countYears=true）；
-     *   _windowMonths[1] 在 nextMonth 中触发（countYears=false）。
-     * yearEnd 中的 personnelWindow 调用仅处理「年末年限计数」（postYears/lvYears），
-     * 由 1 月随机窗口负责晋升考察；此处保留原调用以保持日志连续性。 */
+    /* ④ 上级发起人事考察（#297 逐月随机化）：考察窗已从 yearEnd/固定月份
+     *    改为 nextMonth 里逐月掷骰发起（1 月固定计数窗 + 2~12 月 monthlyChance），
+     *    yearEnd 不再发起考察，仅保留返回结构兼容（pr/promoted 恒空）。 */
     var pw = { log: [], pr: null, promoted: false };
     var pr = pw.pr, promoted = pw.promoted;
     log = log.concat(pw.log);
@@ -782,16 +771,16 @@
     return { perf: r, promote: pr, promoted: promoted, log: log };
   };
 
-  /* ============================ 人事双窗口（用户 m15059）============================
-   * 每年两个窗口：1 月窗由 yearEnd 调这里，7 月窗由 nextMonth 调这里。
-   * 只按公式出结果、不做考察过程：
+  /* ============================ 人事考察窗（#297 逐月随机化）============================
+   * 1 月计数窗由 nextMonth 固定调这里（countYears=true）；2~12 月掷骰命中时
+   * 调这里（countYears=false）。只按公式出结果、不做考察过程：
    *   ① tryPromote（层级年限+职位年限+冻结期+政绩门槛+退休截断都在里面）→ 晋升候选池；
    *   ② 未晋升：职位年限满足（windows.reusePostYears）且绩效良好以上 → 平级重用；
    *   ③ 到任期：绩效合格以上 → 平级轮岗；不合格 → 边缘化平调（承接原 decideMove 口径）。
    * 股长（m15059）：主任科员年限久未晋升且绩效合格以上 → 部门自任股长，职级不变。
-   * 口径说明：postYears/lvYears 的无条件 +1 只在 1 月窗做（countYears=true，
-   * 日历年口径，与原 yearEnd 一致）；7 月窗只按当前年限发起平级/晋升规则，不再计数。
-   * 有 pendingOffer（待择岗）时本窗不发起新调整，但 1 月窗的年限照常累加。 */
+   * 口径说明：postYears/lvYears 的无条件 +1 只在 1 月计数窗做（countYears=true，
+   * 日历年口径）；随机考察窗只按当前年限发起平级/晋升规则，不再计数。
+   * 有 pendingOffer（待择岗）时本窗不发起新调整，但 1 月计数窗的年限照常累加。 */
   E.personnelWindow = function (s, countYears) {
     var log = [];
     if (s.pendingOffer) {
@@ -868,7 +857,9 @@
         /* 兜底：没有 offers 服务时退回直接升 */
         s.lv += 1; s.stayFix = 0; E.stampTenure(s, 'rank');
         s.post.kind = postKindFor(s, s.lv);
-        s.post.core = pickCore(s);
+        /* #297：兜底落岗核心度同样按部门查表，不再随机 */
+        s.post.core = (ST.svc.postpath && ST.svc.postpath.deptCore)
+          ? ST.svc.postpath.deptCore(s.post.deptName, s.post.band) : pickCore(s);
         s.post.circle = ['staff', 'clerk'].indexOf(s.post.kind) >= 0 ? 0 : 0.50;
         if (ST.svc.postpath) { ST.svc.postpath.reband(s, ST.svc.rng.stream(s, 'reband'), false); ST.svc.postpath.refresh(s, false); }
         s.post.title = ST.svc.postpath ? ST.svc.postpath.titleOf(s) : cfg().ranks.byLv(s.lv).name;
