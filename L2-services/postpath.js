@@ -1032,6 +1032,100 @@
     return (DP && DP.coreWeightOf) ? DP.coreWeightOf(d) : 0.70;
   };
 
+  /* 核心圈 circle 确定值（2026-11-25 #304 用户完整拍板）：按岗位决策层级确定性
+   * 赋值，取代旧随机/默认 0.50。**兼任多职按最高值计算**（用户口径）。
+   * 档位梯度（用户 2026-11-25 最终口径）：
+   *   书记/市长（政府正职主官）        → 1.00
+   *   常委会专职副书记（委员会副职）    → 0.90
+   *   普通常委（其余入常者）            → 0.80
+   *   政府副职(不入常)/民大常委会副职/法院/监察院/检察院正职 → 0.70
+   *   秘书长/办公厅（室）主任           → 0.65
+   *   政府部门正职/民大工委正职/法院常务副/检察院常务副/监察院副职/委员会部门常务副 → 0.60
+   *   政府部门副职/民大工委副职/法院普通副职/检察院普通副职/监察院下设室/委员会普通副职 → 0.50
+   *   无席位（内设/非领导）            → 0.00
+   * 入常判定走 gradeOf 权威派生（committee 类 → true、绑定常委 → true），不直接
+   * 读 o.standing——sysPosts 对委员会书记/副书记的 standing 字段不完整（会错算
+   * 成不入常），必须用 gradeOf 单一真源。o.standing 仅补充政府副职入常（govCmt
+   * 掷骰）等 gradeOf 覆盖不到的显式标记。
+   * o: { band, kind, title, sys, dept/deptName, org?, standing? } */
+  PP.circleOf = function (o) {
+    o = o || {};
+    var C = ST.cfg.posts;
+    var kind = o.kind || '';
+    var title = String(o.title || '');
+    var sys = o.sys || '';
+    var dept = String(o.deptName || o.dept || (o.org && o.org.top) || '');
+    var band = o.band;
+
+    /* 权威入常判定：gradeOf 派生（committee 类、绑定常委 → true） */
+    var standing = false;
+    if (C.gradeOf) {
+      var g = C.gradeOf({
+        band: band, kind: kind, sys: sys, title: title,
+        deptName: dept, org: o.org
+      });
+      if (g && g.standing) standing = true;
+    }
+    if (o.standing) standing = true;   /* 政府副职入常 govCmt 等显式标记 */
+    /* 政府常务副职入常（用户口径）：常务副市长/副县长等是常委，走常委档 0.8 */
+    if (sys === 'gov' && kind === 'exec' &&
+        C.GOV_DEPUTY && C.GOV_DEPUTY.test(title)) standing = true;
+
+    /* 用 Math.max 收集所有身份取最高（兼任多职按最高值，用户口径） */
+    var v = 0;
+
+    /* ① 书记/主席 + 政府正职主官 → 1.00 */
+    if (C.isTopChief && C.isTopChief({
+      band: band, kind: kind, title: title, sys: sys, dept: dept
+    })) v = Math.max(v, 1.00);
+
+    /* ② 入常：专职副书记 0.9，普通常委 0.8 */
+    if (standing) {
+      /* 专职副书记：委员会本级副职（书记的副手），sys=party 且 dept 是委员会本级 */
+      if (sys === 'party' && kind === 'deputy' &&
+          C.cmtLabel && band && String(dept) === C.cmtLabel(band)) v = Math.max(v, 0.90);
+      else v = Math.max(v, 0.80);
+    }
+
+    /* ③ 不入常身份（用户 2026-11-25 完整拍板档位） */
+    /* 法检正职（法院/检察院/监察院正职）→ 0.70 */
+    if ((sys === 'court' || sys === 'procuratorate' || sys === 'supervisory') &&
+        kind === 'chief') v = Math.max(v, 0.70);
+    /* 政府副职（不入常）→ 0.70
+     * org 须是本级人民政府/政务院（非业务局），title 须匹配 GOV_DEPUTY */
+    if (sys === 'gov' && (kind === 'deputy' || kind === 'exec') &&
+        C.GOV_DEPUTY && C.GOV_DEPUTY.test(title) &&
+        /政务院|人民政府$/.test(dept)) v = Math.max(v, 0.70);
+    /* 民大常委会副职 → 0.70（区别于民大工委副职 0.50：dept 是常务委员会/主席团） */
+    if (sys === 'peoplecongress' && kind === 'deputy' &&
+        /常务委员会|主席团/.test(dept)) v = Math.max(v, 0.70);
+
+    /* 秘书长/办公厅（室）主任 → 0.65 */
+    if (/秘书长|办公厅主任|办公室主任/.test(title)) v = Math.max(v, 0.65);
+
+    /* 监察院副职 → 0.60（用户口径：区别于法院/检察院普通副职 0.50） */
+    if (sys === 'supervisory' && kind === 'deputy') v = Math.max(v, 0.60);
+    /* 常务副职（不入常）：公法检常务副、委员会部门常务副、政府条线部门
+     * 常务副 → 0.60（政府本级常务副职已在上面判为入常走 0.8，不会落此处） */
+    if (kind === 'exec') v = Math.max(v, 0.60);
+    /* 正职（政府部门/委员会部门/民大工委正职）→ 0.60 */
+    if (kind === 'chief') v = Math.max(v, 0.60);
+
+    /* 副职（政府部门/委员会部门/民大工委副职/法院/检察院普通副职/
+     * 监察院下设室/委员会普通副职）→ 0.50 */
+    if (kind === 'deputy') v = Math.max(v, 0.50);
+
+    /* 兼任取最高（用户口径）：title 含政府副职名但 sys 非 gov，
+     * 如公安局局长兼副县长——公安正职本身 0.6，兼任政府副职 0.7，取 0.7。
+     * 不要求 dept 是人民政府：兼任的政府副职是名义身份，机关挂业务局。 */
+    if (C.GOV_DEPUTY && C.GOV_DEPUTY.test(title) && sys !== 'gov') {
+      v = Math.max(v, 0.70);
+    }
+
+    /* 无席位（内设机构/非领导/委员会系统不设组委会）→ 0.00（默认） */
+    return v;
+  };
+
   /* 生成一个「候选岗位」但不改动玩家状态 —— 6.5 推 6 岗、6.6 推 4 岗要用 */
   PP.candidate = function (s, rng, o) {
     var N = ST.content.names, O = ST.content.orgs;
@@ -1395,7 +1489,11 @@
               sys: sysI, dept: org.top })) ? 1.00
         : (typeof o.coreOverride === 'number') ? o.coreOverride
         : PP.deptCore(org.top, band),
-      circle: (typeof o.circle === 'number' ? o.circle : (kind === 'staff' ? 0 : 0.50)),
+      circle: (typeof o.circle === 'number') ? o.circle
+        : (kind === 'staff' ? 0 : PP.circleOf({
+          band: band, kind: kind, title: title, sys: sysI,
+          dept: org.top, standing: govCmt
+        })),
       /* sys 跟随机关真实归属：县委办公室是党委机关（sysOf 认出 party），
        * 不能因为走了政府阶梯生成就把 sys 记成 gov——否则分管、任命程序
        * 都会按政府口走（县委办副局长被写成县政府任免的根源）。 */
@@ -1502,7 +1600,9 @@
               sys: e.sys, dept: e.dept })) ? 1.00
         : (typeof o.coreOverride === 'number') ? o.coreOverride
         : PP.deptCore(e.dept, band),
-      circle: (typeof o.circle === 'number' ? o.circle : 0.50),
+      circle: (typeof o.circle === 'number') ? o.circle
+        : PP.circleOf({ band: band, kind: e.kind, title: e.title,
+          sys: e.sys, dept: e.dept, standing: e.standing }),
       sys: e.sys,
       prov: prov, city: city, county: county, town: town,
       org: { top: e.dept, mid: '', sec: '', sub: '' },

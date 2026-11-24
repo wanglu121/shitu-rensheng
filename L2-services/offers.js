@@ -429,7 +429,7 @@
         if (seen[k]) continue;
         seen[k] = 1;
         out.push({ band: b, sys: e.sys, dept: e.dept, title: e.title,
-          standing: !!e.standing, w: SYS_W[e.sys] || 0.30 });
+          kind: e.kind, standing: !!e.standing, w: SYS_W[e.sys] || 0.30 });
       }
     });
     /* 地方党委主官兼任本级民大常委会主任（用户 2026-11-19：现实省委书记兼省人大
@@ -520,10 +520,13 @@
     if (!pool.length) return null;
     var pick = pickWeighted(rng, pool);
     if (pick.vacant) return null;   /* 地方人大主任/乡镇人大主席已按兼任口径剔除，占位项不产岗 */
-    /* 核心圈：党委岗位天然靠核心，人大偏程序性，法检监居中 */
+    /* 核心圈 circle 确定值（2026-11-25 #304）：不再按系统粗估
+     * （party 0.75 / peoplecongress 0.45 / disc 0.60 / 其他 0.50），
+     * 改走 PP.circleOf 按入常/组委会身份确定性赋值（兼任取最高）。
+     * o.circle 显式指定时仍优先（调用方设计意图）。 */
     var circle = o.circle != null ? o.circle
-      : (pick.sys === 'party' ? 0.75 : pick.sys === 'peoplecongress' ? 0.45
-        : pick.sys === 'disc' ? 0.60 : 0.50);
+      : PP.circleOf({ band: pick.band, kind: pick.kind, title: pick.title,
+        sys: pick.sys, dept: pick.dept, standing: pick.standing });
     /* 异地交流（2026-11-17 用户，联网核实《干部任用条例》第51条、《党政领导干部
      * 交流工作规定》第6条：纪检监察、组织、公安、法检正职新提拔一般应易地交流；
      * 市县纪委书记/组织部长/法检两长/公安局长异地交流全覆盖常态化）。系统口
@@ -702,7 +705,8 @@
           own = PP.candidate(s, rng, {
             band: curBand, lv: to, kind: ownKind,
             core: Math.min(1, (s.post.core || 0.70) + 0.05),
-            circle: (s.post.circle || 0.50),
+            /* circle 不沿用旧岗位值：内部晋升到更高层级新岗位，circle 由新岗位
+             * 身份经 PP.circleOf 确定性赋值（2026-11-25 #304 用户口径）。 */
             dept: atGovOwn ? undefined
               : ((s.post && (s.post.deptName || (s.post.org && s.post.org.top))) || undefined)
           });
@@ -998,17 +1002,20 @@
        * 政府条线部门不设常务，仍为 false。 */
       var hasExec = PP.canExec ? PP.canExec(bandNow, srcSysR, lv) : ([4, 6, 8, 10].indexOf(lv) >= 0);
       var kinds = [
-        hasExec ? { tag: '升任常务副职', kind: 'exec', circle: 1.00, core: 0.70 }
-                : { tag: '转任要害部门', kind: 'deputy', circle: 0.70, core: 1.00 },
-        { tag: '进入委员会常委会', kind: 'deputy', circle: 1.00, core: 0.70 },
-        { tag: '转任要害部门', kind: 'deputy', circle: 0.70, core: 1.00 },
-        { tag: '转任更重要平台', kind: 'deputy', circle: 0.50, core: 0.70, rePlaces: true },
-        { tag: '条块互换', kind: 'deputy', circle: 0.50, core: 0.45, rePlaces: true },
+        /* circle 不在此硬编码（2026-11-25 #304）：重用向的含金量由落到具体
+         * 岗位后 PP.circleOf 按入常/组委会身份确定性赋值，设计意图硬编码
+         * （如「升任常务副职」1.00）会与新口径冲突。core 仍为设计意图值。 */
+        hasExec ? { tag: '升任常务副职', kind: 'exec', core: 0.70 }
+                : { tag: '转任要害部门', kind: 'deputy', core: 1.00 },
+        { tag: '进入委员会常委会', kind: 'deputy', core: 0.70 },
+        { tag: '转任要害部门', kind: 'deputy', core: 1.00 },
+        { tag: '转任更重要平台', kind: 'deputy', core: 0.70, rePlaces: true },
+        { tag: '条块互换', kind: 'deputy', core: 0.45, rePlaces: true },
         /* 下派乡镇（2026-11-18 用户：基层履历被看重——县住建局长→镇镇长、
          * 发改委主任→乡党委书记、部门副职→副镇长，都是常规重用路径，此前
          * 被异地重抽+层级池整体冲掉）。仅科级（lv≤3）开放：副处级以上不再
          * 落乡镇（BAND_POOL 无合法岗位）。乡镇正副职与镇委员会书记见 toTown 分支。 */
-        { tag: '下派乡镇', kind: 'chief', circle: 0.50, core: 0.45, toTown: true }
+        { tag: '下派乡镇', kind: 'chief', core: 0.45, toTown: true }
       ];
       /* 平级重用池 6 岗（用户 2026-11-08）：6 席**全部**按四口 50/30/8/12 逐席抽。
        * 抽到政府口的席位轮流套 6.6 的四类重用向（常务副职／进班子／要害部门／上平台／
