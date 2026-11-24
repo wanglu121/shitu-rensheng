@@ -1043,9 +1043,40 @@
        * （用户 2026-11-16：可以考虑异地更发达地方的本部门），不在此列。 */
       var sameAsCur = function (c) {
         var p = s.post || {};
+        /* 常务降普通副职（exec→deputy）：title 去常务前缀相同视为同岗候选
+         * （2026-11-25 用户：重用池把现任常务岗再出一遍，剥掉常务前缀的普通
+         * 副职是假调动，不因 kind 不同放行）。须先于 standing 豁免判定——
+         * 候选副职掷出 standing 也只是副职掷骰，不是「追加常委身份」的真重用。 */
+        var execDown = p.kind === 'exec' && (c.kind || '') === 'deputy' &&
+          String(c.title || '').replace(/^常务/, '') === String(p.title || '').replace(/^常务/, '');
         /* 入常重用豁免（用户 2026-11-17 例：副市长→市委常委兼副市长，分管领域
-         * 不变）：候选新带常委身份（standing）而现任不带时，同岗同地也是真重用。 */
-        if (c.standing && !p.standing) return false;
+         * 不变）：候选新带常委身份（standing）而现任不带、且候选头衔体现新身份
+         * （title 与现任不同）时，同岗同地也是真重用。头衔与现任完全相同的
+         * （如「副县长」候选仅 standing 掷骰不同）不豁免——那是同岗换掷骰，
+         * 不是追加常委身份（2026-11-25 用户：重用池把现任岗再出一遍）。
+         * execDown（常务降普通副职）不豁免——那是降级，standing 只是副职掷骰。 */
+        if (!execDown && c.standing && !p.standing && String(c.title || '') !== String(p.title || '')) return false;
+        var topC = (c.org && c.org.top) || '', topP = p.deptName || (p.org && p.org.top) || '';
+        if ((c.lv || 0) !== (p.lv || 0)) return false;
+        if (!execDown && (c.kind || '') !== (p.kind || '')) return false;
+        /* 机关名全等 = 同地同机关，优先于辖区字段判定。政府主官 org.top 已含
+         * 辖区（「石鼓市人民政府」），异地重抽只改 prov/county 字段、机关名仍
+         * 与现任全等时，不能因字段异地漏判同岗（2026-11-25 用户石鼓市长实例：
+         * 候选 city=石鼓市 但 prov/county 被重抽，sameAsCur 误判异地放行）。 */
+        if (topC && topC === topP) return true;
+        /* 乡镇主官互斥（用户 2026-11-18 截图：镇委书记的重用池又出了「条块互换·
+         * 镇长@本镇人民政府」）。镇委书记与镇长是同一乡镇班子的两顶正职帽子，
+         * 头衔甚至串成「委员会副书记、政府组委会书记、镇长」——同辖区同职级
+         * 同为 chief、机关又是本镇政府/镇委员会时视为同岗，不能当重用去向。
+         * 县级及以上不套此规：县委办主任↔县局局长是合法条块互换。 */
+        if ((c.band === 'town' || p.band === 'town') && (c.kind || '') === 'chief' && (p.kind || '') === 'chief') {
+          var chiefOrg = /人民政府$|委员会$|党委$|工委$/;
+          if (chiefOrg.test(topC) && chiefOrg.test(topP)) {
+            var spT = c.prov === p.prov && c.city === p.city && c.county === p.county;
+            if ((c.band === 'town' || p.band === 'town') && c.town && p.town) spT = spT && c.town === p.town;
+            if (spT) return true;
+          }
+        }
         var samePlace = c.prov === p.prov && c.city === p.city && c.county === p.county;
         /* 乡镇级才看 town；county 及以上候选的 town 只是住居地噪声
          * （玩家 post 可能没有 town 字段，不能因它漏判同地） */
@@ -1053,18 +1084,6 @@
           samePlace = c.town === p.town;
         }
         if (!samePlace) return false;
-        if ((c.lv || 0) !== (p.lv || 0) || (c.kind || '') !== (p.kind || '')) return false;
-        var topC = (c.org && c.org.top) || '', topP = p.deptName || (p.org && p.org.top) || '';
-        if (topC === topP) return true;
-        /* 乡镇主官互斥（用户 2026-11-18 截图：镇委书记的重用池又出了「条块互换·
-         * 镇长@本镇人民政府」）。镇委书记与镇长是同一乡镇班子的两顶正职帽子，
-         * 头衔甚至串成「委员会副书记、政府组委会书记、镇长」——同辖区同职级
-         * 同为 chief、机关又是本镇政府/镇委员会时视为同岗，不能当重用去向。
-         * 县级及以上不套此规：县委办主任↔县局局长是合法条块互换。 */
-        if ((c.band === 'town' || p.band === 'town') && (c.kind || '') === 'chief') {
-          var chiefOrg = /人民政府$|委员会$|党委$|工委$/;
-          if (chiefOrg.test(topC) && chiefOrg.test(topP)) return true;
-        }
         return OF.deptLineMatch(OF.deptRoot(topC, c), OF.deptRoot(topP, p));
       };
       var qR = OF.quota(capR, rng, OF.poolWFor(s), OF.boostForPity(s, OF.poolWFor(s))), seqR = [];
@@ -1180,8 +1199,15 @@
           var isFakeR = function (c) {
             if (!c) return false;
             var p = s.post || {};
-            if (c.standing && !p.standing) return false;   /* 入常重用豁免（同 sameAsCur） */
-            if ((c.lv || 0) !== (p.lv || 0) || (c.kind || '') !== (p.kind || '')) return false;
+            /* 常务降普通副职（exec→deputy）：title 去常务前缀相同视为同岗（同 sameAsCur）。
+             * 须先于 standing 豁免判定——候选副职掷出 standing 也只是副职掷骰。 */
+            var execDownR = p.kind === 'exec' && (c.kind || '') === 'deputy' &&
+              String(c.title || '').replace(/^常务/, '') === String(p.title || '').replace(/^常务/, '');
+            /* 入常重用豁免（同 sameAsCur）：仅候选头衔体现新身份（title 与现任
+             * 不同）时才豁免，同头衔仅 standing 掷骰不同不豁免；execDown 不豁免。 */
+            if (!execDownR && c.standing && !p.standing && String(c.title || '') !== String(p.title || '')) return false;
+            if ((c.lv || 0) !== (p.lv || 0)) return false;
+            if (!execDownR && (c.kind || '') !== (p.kind || '')) return false;
             var topC = (c.org && c.org.top) || '';
             if (topC && topC === topCurR) return true;
             return sameAsCur(c);
