@@ -97,7 +97,8 @@
       flags: {},
       title: '「纸面技改」骗补{amount}，{person}的公司连厂房都是租的',
       body: '「纸面技改」骗补查实{amount}：{person}的公司租厂房摆旧设备拍照、项目书抄袭隔壁企业。资金已拨付{days}。追回、移送、堵漏，{days}内要出方案。',
-      slots: { person: { kind: 'person' }, amount: { kind: 'money' }, days: { kind: 'days' } },
+      /* 2026-11-25 金额修复：骗补金额为巨额语义，显式走 govInvest 档（见 superv.P2.a 同口径） */
+      slots: { person: { kind: 'person' }, amount: { kind: 'money', base: 'govInvest' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '全额追回并移送：资金追缴、取消资格、按骗取补贴性质移交处置，申报环节增加「设备联网核验」，堵住纸面申报漏洞' },
         { tier: 'good', mods: {}, text: '追回资金，取消后续申报资格' },

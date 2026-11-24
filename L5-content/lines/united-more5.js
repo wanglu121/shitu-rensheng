@@ -97,7 +97,8 @@
       flags: {},
       title: '少数民族发展资金{amount}被挪去修政府院子，乡里求「下不为例」',
       body: '审计移交：{place}把少数民族发展任务资金{amount}挪用于政府院落修缮，项目台账写的「文化广场」，实地是院内绿化。乡里解释「资金在账上转了一圈，广场明年真修」。处理意见要你出。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      /* 2026-11-25 金额修复：挪用资金为巨额语义，显式走 govInvest 档（见 superv.P2.a 同口径） */
+      slots: { place: { kind: 'place' }, amount: { kind: 'money', base: 'govInvest' } },
       opts: [
         { tier: 'great', mods: {}, text: '按虚报项目套取资金定性：追回资金、原项目限期真实实施，责任人员线索移送纪检监察，处理结果报上级备案' },
         { tier: 'good', mods: {}, text: '追回资金并责令文化广场限期开工，责任人诫勉建议一并提出' },

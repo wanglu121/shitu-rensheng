@@ -1271,6 +1271,205 @@
         { tier: 'pass', mods: {}, text: '各地自行落实，补一个督导' },
         { tier: 'poor', mods: {}, text: '不督，随它去' }
       ]
+    },
+
+    /* ============================================================================
+     * 2026-11-25 补写：县级 / 市级主官体系视角模板（Task #298①）
+     * 用户「忠于设定」分层口径：同一件事各级都有，但看的东西不同——
+     *   县级政府正职（M）看县乡联动、具体办理率与处理率（12315 热线县乡看接线率）；
+     *   县级委员会书记（P）看基层治理体系、干部梯队与县域全局；
+     *   市级政府正职（M）看市区统筹、反馈通畅与跨区协同（市级看反馈通畅）；
+     *   市级委员会书记（P）看党建引领、干部规划与区域协同制度。
+     * 与省级（体系建设）/全国（制度顶层设计）拉开层次：县市两层更贴办理与统筹。
+     * bandGate 限定层级，id 避开主文件+扩展+gen-gov 三方占用。
+     * ========================================================================== */
+
+    /* ======================= 县级 M 政府正职·县乡联动 ======================= */
+    {
+      id: 'gov.M3.l', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['county'],
+      title: '热线工单转下去就没人管，县里得有个说法',
+      body: '县里的热线工单转给乡镇和部门后，有的办了没回音，有的被转来转去。群众盯的是接线率和处理率——号码打得通、事有人办、办完有回话。你要把这套闭环在全县立起来。',
+      slots: { subject: { kind: 'word', words: ['热线办理闭环', '工单转办机制', '诉求回访制度', '县乡联动办理', '接诉即办机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定县乡两级办理时限与回访规则，接线率、处理率按月通报，久拖工单提级督办' },
+        { tier: 'good', mods: {}, text: '先把回访和通报建起来，办理时限分步明确' },
+        { tier: 'pass', mods: {}, text: '给乡镇和部门发个文，让他们自己抓' },
+        { tier: 'poor', mods: {}, text: '建个台账应付检查，工单照旧转来转去' }
+      ]
+    },
+    {
+      id: 'gov.M3.m', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'agri_water',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['county'],
+      title: '涉农资金撒在十几个口子，凑不成一件事',
+      body: '涉农资金分布在农业、水利、交通、扶贫等多个口子，各管一摊、各记一本账。村里的路和渠要一起修，钱却凑不到一处。你要定一个县里统筹的办法，让资金跟着项目走。',
+      slots: { subject: { kind: 'word', words: ['涉农资金统筹', '资金跟着项目走', '县级资金整合', '涉农项目整合机制', '支农资金协同'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定统筹规则：按项目归集资金、统一台账、联合验收，先选两个乡镇试点再铺开' },
+        { tier: 'good', mods: {}, text: '先建共享台账，明确归集口径，逐步统筹' },
+        { tier: 'pass', mods: {}, text: '各口子照旧管，补一张汇总表' },
+        { tier: 'poor', mods: {}, text: '资金先放着，谁要谁再单独申请' }
+      ]
+    },
+    {
+      id: 'gov.M5.n', affair: 'executive', phase: 5, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      source: 'people', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['county'],
+      title: '群众办事还是要跑好几趟，县里该理一理',
+      body: '群众办一件事，还是要村、乡、县跑好几趟，材料重复交、证明来回开。你想把县乡村三级的办事环节理顺，但每个环节都牵着部门和乡镇的事权。',
+      slots: { subject: { kind: 'word', words: ['县乡村三级代办', '办事环节精简', '一次性告知', '就近办机制', '办事流程再造'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '梳理高频事项，定县乡村三级职责与代办清单，一窗受理、内部流转' },
+        { tier: 'good', mods: {}, text: '先挑几件高频事做流程精简，跑通再扩' },
+        { tier: 'pass', mods: {}, text: '让各部门自己简化，县里做统筹' },
+        { tier: 'poor', mods: {}, text: '挂个代办牌子，流程照旧' }
+      ]
+    },
+
+    /* ======================= 县级 P 委员会书记·基层治理制度 ======================= */
+    {
+      id: 'gov.P2.j', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['county'],
+      title: '基层治理靠突击，得定个常态的规矩',
+      body: '县里的基层治理多是运动式：检查来了抓一阵，过后又散。村里的事、网格的事、矛盾调解的事，各干各的。你觉得委员会得定一套常态治理的制度框架。',
+      slots: { subject: { kind: 'word', words: ['基层治理体系', '网格化治理机制', '县乡村治理框架', '常态治理制度', '矛盾化解机制'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定县级治理框架：明责、赋能、考核一体，先试点再推广' },
+        { tier: 'good', mods: {}, text: '先定职责清单与议事规则，制度逐步完善' },
+        { tier: 'pass', mods: {}, text: '发个方案让乡镇自己落实' },
+        { tier: 'poor', mods: {}, text: '照旧突击抓，检查来了再说' }
+      ]
+    },
+    {
+      id: 'gov.P2.k', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['county'],
+      title: '乡镇班子配不齐，后备干部得成体系',
+      body: '几个乡镇的班子岗位空缺，临时抽调顶上，懂农村工作的干部越来越少。选人用人不能临时抱佛脚，后备干部的选、育、用得有个长远安排。',
+      slots: { subject: { kind: 'word', words: ['后备干部梯队', '乡镇干部培养', '干部选育用机制', '基层干部储备', '年轻干部锻炼'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '建后备干部库与培养锻炼机制，缺岗从梯队里有序补充' },
+        { tier: 'good', mods: {}, text: '先摸清缺口、建立后备名单，培养逐步跟上' },
+        { tier: 'pass', mods: {}, text: '缺岗临时抽调，名单先记着' },
+        { tier: 'poor', mods: {}, text: '谁方便派谁，梯队以后再说' }
+      ]
+    },
+    {
+      id: 'gov.P3.l', affair: 'deliberative', phase: 3, roles: ['P'], size: 1.5, cluster: 'commerce_soe',
+      source: 'own', urgency: 0, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['county'],
+      title: '县域发展路径会上争起来，方向得先定',
+      body: '县里的发展思路分成两派：一派要上工业项目，一派要保生态农业。两个方案都能说出道理，部门各站一边。作为书记，你要先把方向定下来，再让政府去出方案。',
+      slots: { subject: { kind: 'word', words: ['县域发展定位', '产业方向', '发展与保护取舍', '县域功能定位', '主导产业选择'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定功能区与发展底线：宜工则工、宜农则农，把方向写清再让政府细化方案' },
+        { tier: 'good', mods: {}, text: '两个方案都上会充分议，议定方向后再细化' },
+        { tier: 'pass', mods: {}, text: '让政府先拿个折中方案' },
+        { tier: 'poor', mods: {}, text: '按你个人倾向拍一个，不必再议' }
+      ]
+    },
+
+    /* ======================= 市级 M 政府正职·市区统筹 ======================= */
+    {
+      id: 'gov.M3.o', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['city'],
+      title: '市区两级权责说不清，一件事两头推',
+      body: '市里和区里的权责边界模糊：有的事两个都要管，有的事两个都不管。群众和企业办事，被在市区之间推来推去。你要把两级的事权和责任划清楚。',
+      slots: { subject: { kind: 'word', words: ['市区事权划分', '两级权责清单', '市区分工机制', '权责边界厘清', '属地责任清单'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定市区两级权责清单，一件事一个责任主体，配套转移支付与考核' },
+        { tier: 'good', mods: {}, text: '先厘清争议最多的事项，清单逐步覆盖' },
+        { tier: 'pass', mods: {}, text: '让两方自己协商，市里做协调' },
+        { tier: 'poor', mods: {}, text: '维持现状，谁碰到谁办' }
+      ]
+    },
+    {
+      id: 'gov.M3.p', affair: 'executive', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
+      source: 'bureau', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['city'],
+      title: '城市更新零敲碎打，得有个整体机制',
+      body: '各区都在做城市更新，但各干各的：路修到区界就断了，管网改造各定各的标准。你想把全市的更新统筹起来，但涉及各区的利益和既有的项目安排。',
+      slots: { subject: { kind: 'word', words: ['城市更新统筹', '更新项目协同机制', '市区更新衔接', '整体更新规划', '基础设施一体推进'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定全市更新一张图，标准统一、项目衔接、时序协同，区里按框架实施' },
+        { tier: 'good', mods: {}, text: '先统一标准与接口，项目统筹分步推进' },
+        { tier: 'pass', mods: {}, text: '各区照旧更新，市里补个规划' },
+        { tier: 'poor', mods: {}, text: '不统筹，各区自己报项目' }
+      ]
+    },
+    {
+      id: 'gov.M5.q', affair: 'executive', phase: 5, roles: ['M'], size: 1.5, cluster: 'livelihood',
+      source: 'people', urgency: 1, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['city'],
+      title: '各区热线各接各的，全市反馈对不上',
+      body: '市民诉求分散在各区各局的热线里，同一类问题各区口径不一、办结标准不同。市里想摸清全市的办理情况，报上来的数对不上。反馈是否通畅，成了市里要抓的事。',
+      slots: { subject: { kind: 'word', words: ['全市热线统筹', '诉求反馈机制', '跨区工单协同', '统一办理口径', '市民诉求闭环'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '建全市统一受理与反馈口径，工单跨区流转、办理结果统一回告' },
+        { tier: 'good', mods: {}, text: '先统一分类与办结标准，反馈平台逐步打通' },
+        { tier: 'pass', mods: {}, text: '各区继续自办，市里做汇总' },
+        { tier: 'poor', mods: {}, text: '汇总一下数字就行，口径不强求' }
+      ]
+    },
+
+    /* ======================= 市级 P 委员会书记·党建引领与区域协同 ======================= */
+    {
+      id: 'gov.P2.m', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['city'],
+      title: '党建引领基层治理，制度怎么落到区里',
+      body: '市里提出党建引领基层治理，但各区理解不一：有的停留在挂牌子，有的真把组织和资源沉下去了。你要定一个可落地的制度框架，让引领不流于形式。',
+      slots: { subject: { kind: 'word', words: ['党建引领治理机制', '基层组织体系建设', '治理资源下沉', '党建引领制度', '市区联动治理'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定引领机制与考核标准：组织覆盖、资源下沉、事项认领一体推进' },
+        { tier: 'good', mods: {}, text: '先明确职责与试点区，制度逐步推开' },
+        { tier: 'pass', mods: {}, text: '发个指导意见，各区自己落实' },
+        { tier: 'poor', mods: {}, text: '挂牌子、补材料，算落实了' }
+      ]
+    },
+    {
+      id: 'gov.P2.n', affair: 'deliberative', phase: 2, roles: ['P'], size: 1.0, cluster: 'office_affairs',
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['city'],
+      title: '全市干部一盘棋，得有个长远规划',
+      body: '市直和区县的干部流动不畅：市直不愿下、区县上不来，专业干部和综合干部各成一块。干部资源要统筹，选育用的规划得先立起来。',
+      slots: { subject: { kind: 'word', words: ['干部统筹规划', '干部交流机制', '市县干部流动', '干部梯队建设', '选育用体系'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '定全市干部规划：常态交流、梯队培养、专业与综合干部统筹使用' },
+        { tier: 'good', mods: {}, text: '先建交流机制和后备名单，规划逐步完善' },
+        { tier: 'pass', mods: {}, text: '按缺岗情况个别调配' },
+        { tier: 'poor', mods: {}, text: '各管各的，规划以后再说' }
+      ]
+    },
+    {
+      id: 'gov.P3.o', affair: 'deliberative', phase: 3, roles: ['P'], size: 1.5, cluster: 'commerce_soe',
+      source: 'own', urgency: 0, priority: 2, decay: 0,
+      flags: { overreach: false, corrupt: false, frontline: false },
+      bandGate: ['city'],
+      title: '相邻市县各画各的圈，区域协同没人牵头',
+      body: '周边的市县在产业、交通、环保上各有规划，接壤地带的项目对不上、标准不统一。单个地方都解决不了，需要市里牵头把协同的机制搭起来。',
+      slots: { subject: { kind: 'word', words: ['区域协同机制', '跨区域议事', '毗邻地区协作', '都市圈协同', '流域治理协同'] } },
+      opts: [
+        { tier: 'great', mods: {}, text: '牵头建跨区域议事与协同机制，先易后难推产业、交通、环保对接' },
+        { tier: 'good', mods: {}, text: '先与毗邻地区建立会商，议题逐步扩展' },
+        { tier: 'pass', mods: {}, text: '由各部门自行对接' },
+        { tier: 'poor', mods: {}, text: '各画各的圈，协同以后再说' }
+      ]
     }
 
   ], 'gov');

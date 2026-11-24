@@ -178,7 +178,9 @@
       flags: {},
       title: '「小官巨贪」线索上会，{amount}的涉案金额在基会引起了安静',
       body: '排查发现{place}一名股级干部涉案金额{amount}——职位小、数字大。会上两种意见：快查快办回应民愤，还是先深挖「上面有没有人」?深挖会拖时间，村民那边的舆情已经起来了。处置基调要你定。',
-      slots: { place: { kind: 'place' }, amount: { kind: 'money' } },
+      /* 2026-11-25 金额修复：涉案金额是巨额语义，不能因 cluster=office_affairs 被压成零星小额（几万块）；
+       * 显式 base:'govInvest' 走项目投资档（县千万级/市亿级/省十亿级），符合「小官巨贪」。 */
+      slots: { place: { kind: 'place' }, amount: { kind: 'money', base: 'govInvest' } },
       opts: [
         { tier: 'great', mods: {}, text: '「查人」与「挖网」并行：本案先按已掌握事实立案处置并对外通报稳舆情，关联线索另案深挖不设时限——两不耽误，全程保密分级' },
         { tier: 'good', mods: {}, text: '先立案控制人，深挖交给后续专项，对外统一口径' },

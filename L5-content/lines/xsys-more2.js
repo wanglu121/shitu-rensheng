@@ -168,7 +168,8 @@
       sysGate: ['party'],
       title: '党委督查室发现干部问题线索，涉案{amount}的是「顺手转来」的',
       body: '党委督查室在督查中发现了涉案{amount}的干部问题线索，随手打包转给监察院——没有正式移交手续，线索原始载体还在督查室的案卷里。按规程线索移交要正式程序与保密交接，{days}内补手续还是退回重转?',
-      slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
+      /* 2026-11-25 金额修复：涉案金额为巨额语义，显式走 govInvest 档（见 superv.P2.a 同口径） */
+      slots: { amount: { kind: 'money', base: 'govInvest' }, days: { kind: 'days' } },
       opts: [
         { tier: 'great', mods: {}, text: '补办正式移交：逐条登记造册、原始载体密封交接、专人签收入台账——程序补齐的同时向督查室通报规范移交要求，不退回不影响保密' },
         { tier: 'good', mods: {}, text: '先书面确认接收并隔离管理，手续限期补齐' },

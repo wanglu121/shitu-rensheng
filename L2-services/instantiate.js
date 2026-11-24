@@ -215,6 +215,11 @@
      * bandGate/seatGate 只写在确实需要钉视角的模板上，无声明的不受影响。 */
     if (tpl.bandGate && tpl.bandGate.indexOf(I.bandOf(s)) < 0) return false;
     if (tpl.seatGate && tpl.seatGate.indexOf(I.seatOf(s)) < 0) return false;
+    /* 系统口闸（2026-11-25 #298②）：sysGate 原先只在 xsys 线旁路生效；
+     * 现提升为通用闸——中央主席（party）/国家元首（同一人党务身份）与政务院总理
+     * （gov）分别投放自己的视角模板。存量声明 sysGate 的 12 张均为 xsys，
+     * 在旁路已判过一次，这里再判同值无副作用；非 xsys 新增声明才真正受益。 */
+    if (tpl.sysGate && tpl.sysGate.indexOf(I.sysClsOf(s)) < 0) return false;
     var role = I.roleOf(s);
     var af = I.affairOf(tpl, vv);
     var tier = (F.matrix[role] || {})[af];
