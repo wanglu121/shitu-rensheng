@@ -77,6 +77,25 @@
   };
   OF.signalName = function (sig) { return SIG_NAME[sig] || ''; };
 
+  /* 党委主官 → 同级政府主官 的烂活拦截（2026-11-25 #295 用户红线）。
+   * 书记（委员会书记/主席）与市长/县长/省长/镇长同 band 同 lv 同为 chief，
+   * 但机关不同（委员会 vs 人民政府），sameAsCur 不拦，重用/轮岗池的 gov 席
+   * 按 titleAt(band,lv) 生成政府主官，于是出现「市委书记重用去当市长」——
+   * 现实中书记是本级最高党务主官，平调去当政府主官是降含金量的烂活。
+   * 判定：来源是党委口 chief（书记/主席）且候选是同 band 同 lv 的政府主官
+   * （GOV_CHIEF）→ 拦截。反向（市长→书记）是正常重用路径，不拦。 */
+  OF.chiefToGovChief = function (s, c) {
+    if (!s || !s.post || !c) return false;
+    var p = s.post;
+    if ((p.sys || '') !== 'party') return false;
+    if ((p.kind || '') !== 'chief') return false;
+    if (!/^(?:书记|主席)$/.test(String(p.title || ''))) return false;
+    if (!ST.cfg.posts.GOV_CHIEF.test(String(c.title || ''))) return false;
+    if (c.band !== p.band) return false;
+    if ((c.lv || 0) !== (p.lv || 0)) return false;
+    return true;
+  };
+
   function pickCore(rng) {
     var r = rng.next(), acc = 0;
     for (var i = 0; i < CORES.length; i++) {
@@ -1262,7 +1281,7 @@
           }
           if (cR) { cR.tag = cR.band === 'town' ? '下派乡镇' : '转任系统口'; sysR++; }
         }
-        if (!cR || sameAsCur(cR)) continue;   /* 假调动不占席，弃席由补足循环填真岗 */
+        if (!cR || sameAsCur(cR) || OF.chiefToGovChief(s, cR)) continue;   /* 假调动/书记→政府主官不占席，弃席由补足循环填真岗 */
         cR.type = 'reuse';
         list.push(cR);
         list = dedupe(list, s);
@@ -1285,7 +1304,7 @@
           core: pickCore(rng), rePlaces: true, vary: 'rt' + i,
           deptPool: dpT.length ? dpT : undefined
         });
-        if (!cT || sameAsCur(cT)) continue;   /* 补足也不得推当前岗（与主循环同口径） */
+        if (!cT || sameAsCur(cT) || OF.chiefToGovChief(s, cT)) continue;   /* 补足也不得推当前岗或书记→政府主官（与主循环同口径） */
         cT.type = 'reuse';
         cT.tag = '转任更重要平台';
         list.push(cT);
@@ -1363,7 +1382,7 @@
             sysT++;
           }
         }
-        if (!cT3) continue;
+        if (!cT3 || OF.chiefToGovChief(s, cT3)) continue;   /* 书记→政府主官不占轮岗席 */
         list.push(cT3);
         list = dedupe(list, s);
       }
@@ -1375,6 +1394,7 @@
           band: b3, lv: lv, core: 0.45, rePlaces: true, vary: 'tf' + i,
           deptPool: dpTf.length ? dpTf : undefined
         });
+        if (!cTf || OF.chiefToGovChief(s, cTf)) continue;   /* 补足也不得出书记→政府主官 */
         cTf.type = 'rotate';
         cTf.tag = '交流轮岗';
         list.push(cTf);
