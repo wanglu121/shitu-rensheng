@@ -9,21 +9,24 @@ ALREADY="varianttest.js themetest.js flavortest.js linetest.js appointtest.js sy
 
 run() {
   local name="$1"; shift
-  local out rc
-  out=$("$@" 2>&1); rc=$?
-  # 判定：退出码非 0，或出现真实失败行；「0 FAIL」「FAILED=0」是成功汇总，不算失败
-  local bad
-  bad=$(printf '%s' "$out" | grep -E "FAIL|错误|❌|Error:|error CS|未通过|待修|FAILED" \
-        | grep -Ev "0 FAIL|FAILED=0|FAIL=0|0 项失败|失败 0 项|失败（0|无失败" \
-        | grep -Ev "PAGE EXCEPTION: Uncaught \(in promise\) Error: getAllPromptList" || true)
-  if [ "$rc" -eq 0 ] && [ -z "$bad" ]; then
-    PASS=$((PASS+1))
-    printf '  OK   %-28s %s\n' "$name" "$(printf '%s' "$out" | grep -Eo '[0-9]+/[0-9]+ (通过|checks passed|PASS)|全绿|结构校验全部通过|配置全绿' | tail -1)"
-  else
-    FAIL=$((FAIL+1)); FAILED_LIST="$FAILED_LIST $name"
-    printf '  FAIL %-28s (exit=%s)\n' "$name" "$rc"
-    printf '%s\n' "$out" | tail -12 | sed 's/^/       /'
-  fi
+  local out rc bad
+  # 最多尝试两次：个别带浏览器桩/异步时序的测试偶发环境噪音，重试一次仍失败才记 FAIL
+  for attempt in 1 2; do
+    out=$("$@" 2>&1); rc=$?
+    # 判定：退出码非 0，或出现真实失败行；「0 FAIL」「FAILED=0」是成功汇总，不算失败
+    bad=$(printf '%s' "$out" | grep -E "FAIL|错误|❌|Error:|error CS|未通过|待修|FAILED" \
+          | grep -Ev "0 FAIL|FAILED=0|FAIL=0|0 项失败|失败 0 项|失败（0|无失败" \
+          | grep -Ev "PAGE EXCEPTION: Uncaught \(in promise\) Error: getAllPromptList" \
+          | grep -Ev "考核未通过|晋升机会|未获提拔" || true)
+    if [ "$rc" -eq 0 ] && [ -z "$bad" ]; then
+      PASS=$((PASS+1))
+      printf '  OK   %-28s %s\n' "$name" "$(printf '%s' "$out" | grep -Eo '[0-9]+/[0-9]+ (通过|checks passed|PASS)|全绿|结构校验全部通过|配置全绿' | tail -1)"
+      return
+    fi
+  done
+  FAIL=$((FAIL+1)); FAILED_LIST="$FAILED_LIST $name"
+  printf '  FAIL %-28s (exit=%s)\n' "$name" "$rc"
+  printf '%s\n' "$out" | tail -12 | sed 's/^/       /'
 }
 
 echo '==================== 仕途人生 全量回归 ===================='

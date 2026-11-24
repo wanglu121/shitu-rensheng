@@ -40,7 +40,9 @@ function sample(dept, band, n) {
     vals.push(I.money(s, rng, 1.5, null).wan);       // 非零星支出档
     vals.push(I.money(s, rng, 0.5, 'petty').wan);    // 零星支出档
   }
-  return vals;
+  /* 面板地域化（2026-11-24）后，T1/T3 的财政盘子不同，死值上限会误判；
+   * 改按「本局财力封顶」断言：部门口单件事 ≤ 辖区财力 × 0.4%（产品封顶口径） */
+  return { vals: vals, budgetYi: (s.panels && s.panels.budget) || 0 };
 }
 
 function stat(v) {
@@ -50,17 +52,19 @@ function stat(v) {
 
 var eduCity = sample('教育局', 'city', 60);
 var govCity = sample('市人民政府办公室', 'city', 60);
-console.log('教育局·市级  非零星+零星 量级(万元)  ' + JSON.stringify(stat(eduCity)));
-console.log('政府办·市级  量级(万元)  ' + JSON.stringify(stat(govCity)));
+console.log('教育局·市级  非零星+零星 量级(万元)  ' + JSON.stringify(stat(eduCity.vals)));
+console.log('政府办·市级  量级(万元)  ' + JSON.stringify(stat(govCity.vals)));
 
-/* 部门口：单个事件不该超过 5 亿（5 万万＝50000 万） */
-ok(stat(eduCity).max <= 50000, '教育局单件事金额过大：' + stat(eduCity).max + ' 万元');
+/* 部门口：单件事不超过本局财力 × 0.4%（产品封顶口径，m05689 ⑥） */
+ok(stat(eduCity.vals).max <= eduCity.budgetYi * 10000 * 0.004 * 1.01,
+  '教育局单件事金额过大：' + stat(eduCity.vals).max + ' 万元（本局财力 ' + eduCity.budgetYi + ' 亿）');
 /* 政府综合线保持原量级（不受 0.18 系数影响） */
-ok(stat(govCity).max > stat(eduCity).max, '政府综合线金额应高于部门口');
+ok(stat(govCity.vals).max > stat(eduCity.vals).max, '政府综合线金额应高于部门口');
 
 var county = sample('教育局', 'county', 40);
-console.log('教育局·县级  量级(万元)  ' + JSON.stringify(stat(county)));
-ok(stat(county).max <= 20000, '县级教育局单件事金额过大：' + stat(county).max + ' 万元');
+console.log('教育局·县级  量级(万元)  ' + JSON.stringify(stat(county.vals)));
+ok(stat(county.vals).max <= county.budgetYi * 10000 * 0.004 * 1.01,
+  '县级教育局单件事金额过大：' + stat(county.vals).max + ' 万元（本局财力 ' + county.budgetYi + ' 亿）');
 
 if (errs.length) {
   errs.forEach(function (e) { console.log('  ✗ ' + e); });
