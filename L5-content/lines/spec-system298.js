@@ -342,6 +342,7 @@
       id: 'gov.P4.a', affair: 'supervisory', line: 'gov', phase: 4, roles: ['P'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
+      /* 口径：议干部（定分工、压担子）是 P 格 authority 明写的职权，非「代替行政」 */
       bandGate: ['town'], sysGate: ['party'],
       title: '镇上的事都压给几个干部，得调一调',
       body: '镇里人手紧，几件大事都压在同一批干部身上，有的岗位长期兼着。镇党委要把干部用在刀刃上，还得顾着年轻人的培养。',
@@ -358,6 +359,8 @@
       id: 'gov.P5.a', affair: 'supervisory', line: 'gov', phase: 5, roles: ['P'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 1, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
+      /* 口径（2026-11-25 用户裁定）：乡镇党委与村同属基层治理组织，
+       * 对村级经费「定分配标准+建公开制度+督专款专用」是把方向建机制，非个案批钱签批 */
       bandGate: ['town'], sysGate: ['party'],
       title: '村里的运转经费怎么分，得有个说法',
       body: '各村报来的运转经费用途差别很大：有的修路、有的发补贴、有的账上趴着。钱怎么分、按什么标准分，村民盯着，镇党委得拿个公道办法。',
@@ -390,6 +393,7 @@
       id: 'gov.P4.b', affair: 'supervisory', line: 'gov', phase: 4, roles: ['P'], size: 1.0, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
+      /* 口径：追责边界＝监督问责（affair=supervisory），phase4 仅为乡镇 lv3 可达性适配 */
       bandGate: ['town'], sysGate: ['party'],
       title: '村里的干部出了问题，追到哪一层',
       body: '一个村的干部被反映有问题，镇里查了，有人说是村里的私事，有人追问镇里的指导责任。追责的边界和程序得有个说法。',
