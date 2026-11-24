@@ -49,9 +49,11 @@
     social: [100, 150, 200, 250, 300, 400, 500, 650, 800, 1000, 1200, 1500],
 
     /* ---- 物价上涨（用户 2026-11-25：「不能 20 年前支出是这个数，20 年后还是这个数」）----
-     * 第 n 年物价因子 = min(cap, 1 + rate×(n−1))；n 是局内年序号（1=入职首年，因子为 1）。
-     * 月度常规支出与年度一次性（年货/住院/升学）统一乘该因子。 */
-    inflation: { rate: 0.02, cap: 2.0 },
+     * 第 n 年物价因子 = min(cap, 1 + rate×regionRate[地区档]×(n−1))；n 是局内年序号（1=入职首年，因子为 1）。
+     * 月度常规支出与年度一次性（年货/住院/升学）统一乘该因子。
+     * regionRate（用户 2026-11-24「时间也要和地域联动」）：通胀速率按地区档分——
+     * 发达地区涨得快、欠发达涨得慢，与支出基数的地域系数（regionCoef）叠加。 */
+    inflation: { rate: 0.02, cap: 2.0, regionRate: { T1: 1.2, T2: 1.0, T3: 0.8 } },
 
     /* ---- 职级体面：职级越高吃用越体面（应酬、穿着、烟茶），日常吃用再乘 (1 + lv×rankLiving)，
      * lv0 科员不变，副厅 lv6 ×1.18、正省 lv9 ×1.27 ---- */
@@ -106,6 +108,12 @@
       if (!E.kidStage || !E.kidStage.length) e.push('kidStage 为空');
       if (!(E.inflation && E.inflation.rate > 0 && E.inflation.rate < 0.1)) e.push('inflation.rate 应在 (0,0.1)');
       if (!(E.inflation && E.inflation.cap >= 1)) e.push('inflation.cap 应不小于 1');
+      if (E.inflation && E.inflation.regionRate) {
+        ['T1', 'T2', 'T3'].forEach(function (k) {
+          var v = E.inflation.regionRate[k];
+          if (!(v > 0 && v <= 3)) e.push('inflation.regionRate.' + k + ' 应在 (0,3]');
+        });
+      }
       if (!(E.rankLiving >= 0 && E.rankLiving < 0.2)) e.push('rankLiving 应在 [0,0.2)');
       last = 0;
       (E.kidStage || []).forEach(function (k) {

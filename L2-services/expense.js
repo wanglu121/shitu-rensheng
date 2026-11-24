@@ -48,13 +48,20 @@
 
   /* 物价因子（用户 2026-11-25：生活成本要随年份上涨）。
    * s.date.y 是局内年序号（1 = 入职第 1 年），第 n 年因子 = min(cap, 1 + rate×(n−1))；
-   * 首年为 1，之后每年 +rate，20 年 ×1.4、30 年 ×1.6，封顶 cap。纯函数不落盘。 */
+   * 首年为 1，之后每年 +rate，20 年 ×1.4、30 年 ×1.6，封顶 cap。纯函数不落盘。
+   * 时间 × 地域联动（用户 2026-11-24「薪资，时间也是能和地域联动的哦」）：
+   * 通胀速率按地区档分——发达地区物价涨得快、欠发达涨得慢
+   * （inflation.regionRate：T1 1.2 / T2 1.0 / T3 0.8），与支出基数的地域系数
+   *（regionCoef）叠加：欠发达地区「基数低 + 涨得慢」，发达地区「基数高 + 涨得快」。 */
   X.inflationOf = function (s) {
     var I = cfg().inflation || {};
     var rate = I.rate || 0, cap = I.cap || 2.0;
     if (!(rate > 0)) return 1;
     var yrs = Math.max(0, ((s.date && s.date.y) || 1) - 1);
-    return Math.min(cap, 1 + rate * yrs);
+    var rm = I.regionRate || {};
+    var m = { T1: rm.T1 != null ? rm.T1 : 1.2, T2: rm.T2 != null ? rm.T2 : 1.0, T3: rm.T3 != null ? rm.T3 : 0.8 }[X.regionOf(s)];
+    if (!(m > 0)) m = 1;
+    return Math.min(cap, 1 + rate * m * yrs);
   };
 
   /* 孩子的出生月份表：老存档只有 childAt（最后一个），据此兜底重建 */
