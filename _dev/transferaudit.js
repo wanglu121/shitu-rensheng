@@ -75,17 +75,30 @@ POSTS.forEach(function (from) {
       chk(seq && seq.seq && seq.seq.length, tag, '序列为空');
       chk(pk.files.length >= 1, tag, '无文件');
       var toSys = P.sysOf({ deptName: to.deptName, title: to.title });
+      /* #294（2026-11-24 用户拍板）：地方委员会书记兼任本级民大常委会主任，
+       * 书记走党委程序（A₁/A₁′），民大主任走本级民代会选举（B₁），两套程序、
+       * 两份文书、职务分记——书记岗位的 B₁ 正文出现民大机关名属正常，豁免。 */
+      var isPartyChiefTo = toSys === 'party' && to.kind === 'chief' && /^书记$/.test(String(to.title || '')) &&
+        isPartyCmt(String(to.deptName || '')); /* 委员会本级书记；政法委书记等常委部门正职不算 */
       pk.files.forEach(function (f) {
         chk(f.org && f.docTitle && f.docNo && f.body, tag, '文件字段缺失: ' + f.type);
         chk(!/undefined|NaN|\{|\}|【待/.test(f.body), tag, '占位残留: ' + String(f.body).slice(0, 60));
         chk(!AP.checkRedline(f.type, f.body), tag, '红线: ' + f.type + ' ' + AP.checkRedline(f.type, f.body));
         chk(!/江南省民众代表大会|民大常委会|人民政府|人民法院|人民检察院/.test(f.body) ||
-            toSys !== 'party' || /政法委员会|办公厅|组织部|宣传部|统战部/.test(to.deptName) === false && false,
+            toSys !== 'party' || (isPartyChiefTo && f.type === 'B1') ||
+            /政法委员会|办公厅|组织部|宣传部|统战部/.test(to.deptName) === false && false,
           tag, 'party 岗位文书出现人大/政府机关名: ' + String(f.body).slice(0, 60));
       });
       /* 系统越界 */
       if (toSys === 'party') {
-        chk(!/(^|\+)(B1|B2|C|P1|P2)(\+|$)/.test(types), tag, '党委职务走了人大/政府程序: ' + types);
+        if (isPartyChiefTo) {
+          /* 书记：promote/reuse A₁（上级决定书记）+B₁（民大主任选举）；
+           * rotate 再加 A₁′（本级党委全会通过书记）。副书记仍严禁 B₁。 */
+          chk(types === (type === 'rotate' ? 'A1+A1p+B1' : 'A1+B1'), tag,
+            '书记应 ' + (type === 'rotate' ? 'A1+A1p+B1' : 'A1+B1') + '（#294 职务分记）: ' + types);
+        } else {
+          chk(!/(^|\+)(B1|B2|C|P1|P2)(\+|$)/.test(types), tag, '党委职务走了人大/政府程序: ' + types);
+        }
         chk(!pk.board, tag, '党委本级发了党组文书');
       }
       if (toSys === 'peoplecongress') chk(!/(^|\+)C(\+|$)/.test(types), tag, '人大职务走了政府任免: ' + types);
@@ -96,7 +109,7 @@ POSTS.forEach(function (from) {
       if (to.k === '财政局长' || to.k === '发改主任') chk(/(^|\+)B2(\+|$)/.test(types), tag, '部门正职应经民大常委会(B₂): ' + types);
       if (to.k === '人大主任' || to.k === '人大副主任') chk(types === 'B1' || types === 'B1+GB', tag, '人大正副职应本级民代会选举(B₁)±党组: ' + types);
       if (to.k === '纪委书记' && type !== 'rotate') chk(types === 'A1+A1p', tag, '纪委书记应 A₁+A₁p: ' + types);
-      if ((to.k === '党委书记' || to.k === '党委副书记') && type !== 'rotate')
+      if (to.k === '党委副书记' && type !== 'rotate')
         chk(types === 'A1' && pk.files.length === 1, tag, '副书记任免按下管一级只发上级一份: ' + types);
       if ((to.k === '组织部长' || to.k === '政法委书记') && type !== 'rotate' &&
           (from.k === '党委副书记' || from.k === '党委书记' || from.k === '组织部长' || from.k === '政法委书记'))
