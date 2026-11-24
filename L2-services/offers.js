@@ -46,6 +46,37 @@
     };
   };
 
+  /* signal：目标岗位的「培养价值/变动信号」四档（用户 2026-11-25 拍板）。
+   * 独立于 pv、不进 pv——pv 量的是岗位含金量数值，signal 量的是「这次变动
+   * 对玩家意味着什么态度」。判定依据是**目标岗位本身**（条线含金量 + 岗位
+   * 核心度 + 变动性质），不按重用倾向 tag。四档：
+   *   重用：去的是核心岗位（含金量高），属重点使用
+   *   历练：去的岗位有一定分量但非核心，属培养锻炼
+   *   平调：去的是一般岗位，职级不变、含金量相当，属常规平移
+   *   边缘：闲职/降级，属搁置信号（无论岗位含金量，变动性质本身即表态）
+   * 目标岗位含金量 v = (条线权重 + 核心度) / 2，条线权重取 deptprofiles
+   * tier（core 1.0 / major 0.7 / minor 0.45 / second 0.25）。 */
+  var SIG_NAME = { reuse: '重用', train: '历练', level: '平调', edge: '边缘' };
+  OF.signalOf = function (c) {
+    if (!c) return 'edge';
+    var t = c.type || '';
+    /* 闲职/降级：变动性质本身即搁置信号，直接边缘，不参含量 */
+    if (t === 'idle' || t === 'demote') return 'edge';
+    var DP = ST.cfg.deptprofiles;
+    /* 条线权重：c.line 是 entry.lineOf 的条线 id（事件路由重映射后，如
+     * superv/gov/edu），这些 id 都在 deptprofiles LINES 里，tierWeight 可查；
+     * 空/查不到时 tierWeight 回落 minor 0.45，安全。 */
+    var lineW = (DP && DP.tierWeight) ? DP.tierWeight(c.line) : 0.45;
+    var core = typeof c.core === 'number' ? c.core : 0.70;
+    var v = (lineW + core) / 2;
+    if (t === 'promote') return v >= 0.70 ? 'reuse' : 'train';
+    if (t === 'reuse') return v >= 0.70 ? 'reuse' : (v >= 0.45 ? 'train' : 'level');
+    if (t === 'rotate') return v >= 0.70 ? 'reuse' : 'level';
+    /* 无 type 兜底：按含量定，高=重用、中=历练、低=平调 */
+    return v >= 0.70 ? 'reuse' : (v >= 0.45 ? 'train' : 'level');
+  };
+  OF.signalName = function (sig) { return SIG_NAME[sig] || ''; };
+
   function pickCore(rng) {
     var r = rng.next(), acc = 0;
     for (var i = 0; i < CORES.length; i++) {
@@ -1377,6 +1408,9 @@
       c.pv = rotBias !== 1 ? Math.min(1, Math.round(r.pv * rotBias * 100) / 100) : r.pv;
       c.pvParts = r.parts;
       c.coreName = OF.coreName(c.core);
+      /* signal：目标岗位的培养价值/变动信号四档，独立于 pv、不进 pv，
+       * 仅作候选的判定属性 + 显示标注（用户 2026-11-25 拍板）。 */
+      c.signal = OF.signalOf(c);
     });
 
     /* 6.5 规则①：晋升类必须严格高一职级 */

@@ -4561,6 +4561,13 @@
       b.appendChild(t);
       var meta = h('div');
       meta.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;';
+      /* signal：目标岗位的培养价值/变动信号四档（重用/历练/平调/边缘）。
+       * 独立于 pv、不进 pv，是「这次变动意味着什么态度」的标注，对所有类型
+       * 都有意义（晋升也分重用/历练），故不受「晋升不显示含量」限制。 */
+      if (c.signal) {
+        var sigName = ST.svc.offers.signalName ? ST.svc.offers.signalName(c.signal) : c.signal;
+        meta.appendChild(h('span', 'badge sig-' + c.signal, sigName));
+      }
       /* 晋升不显示含量：不给 pv 数值、不给部门核心度档；平级重用等仍标 6.6 重用向 */
       if (pend.type !== 'promote') {
         meta.appendChild(h('span', 'badge', c.coreName + '部门'));

@@ -152,6 +152,11 @@ html, body {
 .badge.rank { color: #7A5A10; background: var(--gold-soft); border-color: #E3D2A2; font-weight: 600; }
 .badge.red  { color: var(--red); background: var(--red-soft); border-color: #E7C9C6; }
 .badge.blue { color: var(--blue); background: var(--blue-soft); border-color: #CBD8E6; }
+/* signal 四档：目标岗位的培养价值/变动信号（独立于 pv，仅显示标注） */
+.badge.sig-reuse { color: var(--red); background: var(--red-soft); border-color: #E7C9C6; font-weight: 600; }
+.badge.sig-train { color: var(--blue); background: var(--blue-soft); border-color: #CBD8E6; }
+.badge.sig-level { color: var(--ink-3); background: #F3EFE3; border-color: var(--line-2); }
+.badge.sig-edge  { color: #8A8578; background: #ECE9E0; border-color: #D8D3C6; font-style: italic; }
 
 /* 任期进度 */
 .tenure { margin-top: 12px; }
