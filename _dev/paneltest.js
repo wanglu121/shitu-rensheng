@@ -40,6 +40,7 @@ load('L5-content/lines/gov-inner.js');
 load('L3-runtime/engine.js');
 
 var ST = global.ST, E = ST.rt.engine, P = ST.cfg.panel;
+var ECO = ST.cfg.econ;
 var errs = [], notes = [];
 
 function rangeOf(key, band) {
@@ -47,6 +48,20 @@ function rangeOf(key, band) {
     if (P.panels[i].key === key) return P.panels[i].initByLevel[band];
   }
   return null;
+}
+
+/* #面板地域化：key 在 (band, region) 下的合法初值域 = 层级基准区间 × 地域系数。
+ * national 不应用地域系数。 */
+function regionDomain(band, region, key) {
+  var r = rangeOf(key, band);
+  if (!r || r.length !== 2) return null;
+  var pb = (ST.cfg.econ.regionCoef || {}).panelByBand || {};
+  var t = (band === 'national') ? {}
+    : (band === 'province') ? (pb.provinceNational || {})
+    : (pb.townCountyCity || {});
+  var rc = t[key] && t[key][region];
+  if (rc && rc.length === 2) return [r[0] * rc[0], r[1] * rc[1]];
+  return [r[0], r[1]];
 }
 
 var BANDS = ['town', 'county', 'city', 'province', 'national'];
@@ -63,13 +78,42 @@ BANDS.forEach(function (band) {
     s.post.band = band;
     E.reinitPanels(s, true);
 
+    /* #面板地域化：初值合法域 = 层级基准区间 × 地域系数（econ.regionCoef.panelByBand）。
+     * 系数本身是区间随机，合法域取 [lo×rcMin, hi×rcMax] 最宽界；national 不缩放。
+     * budget/debt 是推算格（GDP×占比、财政×倍数），合法域按推算链极值算。
+     * 样本的 region 由 newRun→salary.init 随机抽（T1/T2/T3 混合），逐样本按实际档判。 */
+    var rcT = (band === 'national') ? {}
+      : (band === 'province') ? ((ECO.regionCoef.panelByBand || {}).provinceNational || {})
+      : ((ECO.regionCoef.panelByBand || {}).townCountyCity || {});
+    var region = (s.pay && s.pay.region) || 'T2';
+    function rcOf(key) {
+      var t = rcT[key], rc = t && t[region];
+      return (rc && rc.length === 2) ? rc : null;
+    }
+    /* GDP 合法域（含地域系数） */
+    var rG0 = rangeOf('gdp', band), rcG = rcOf('gdp');
+    var gLo = rG0 ? rG0[0] * (rcG ? rcG[0] : 1) : 0;
+    var gHi = rG0 ? rG0[1] * (rcG ? rcG[1] : 1) : Infinity;
+    /* 财政合法域 = GDP 域 × gdpShare */
+    var pB = P.panels.find(function (x) { return x.key === 'budget'; });
+    var sh = (pB && pB.gdpShareByBand && pB.gdpShareByBand[band]) || (pB && pB.gdpShare) || [0.06, 0.12];
+    var bLo = gLo * sh[0], bHi = gHi * sh[1];
+    /* 债务合法域 = 财政域 × debtToBudget */
+    var pD = P.panels.find(function (x) { return x.key === 'debt'; });
+    var dR = (pD && pD.debtToBudget) || [1, 5];
+    var dLo = bLo * dR[0], dHi = bHi * dR[1];
+
     P.panels.forEach(function (p) {
       var v = s.panels[p.key];
       if (typeof v !== 'number' || !isFinite(v)) { errs.push(band + ' ' + p.key + ' 非数字'); return; }
       var r = p.initByLevel && p.initByLevel[band];
       if (r && r.length === 2) {
-        if (v < r[0] - 1e-6 || v > r[1] + 1e-6) {
-          errs.push(band + ' ' + p.key + '=' + v + ' 越出区间 [' + r[0] + ',' + r[1] + ']');
+        var lo = r[0], hi = r[1], tag = '';
+        if (p.key === 'budget') { lo = bLo; hi = bHi; tag = '（推算域）'; }
+        else if (p.key === 'debt') { lo = dLo; hi = dHi; tag = '（推算域）'; }
+        else { var rc = rcOf(p.key); if (rc) { lo *= rc[0]; hi *= rc[1]; } }
+        if (v < lo - 1e-6 || v > hi + 1e-6) {
+          errs.push(band + ' ' + p.key + '=' + v + ' 越出区间 [' + lo + ',' + hi + ']（' + region + '）' + tag);
         }
       }
       if (typeof p.min === 'number' && v < p.min) errs.push(band + ' ' + p.key + ' 低于 min');
@@ -90,18 +134,24 @@ BANDS.forEach(function (band) {
   }
 });
 
-/* ④ 县区级硬指标 */
+/* ④ 县区级硬指标（#面板地域化：样本混 T1/T2/T3 三档，按各档合法域并集判） */
 var c = stat.county;
 function mm(k) { var a = c[k]; return [Math.min.apply(null, a), Math.max.apply(null, a)]; }
 var g = mm('gdp'), b = mm('budget'), p2 = mm('pop');
 notes.push('县区 GDP ' + g[0].toFixed(0) + '~' + g[1].toFixed(0) + ' 亿');
 notes.push('县区 财政收入 ' + b[0].toFixed(1) + '~' + b[1].toFixed(1) + ' 亿');
 notes.push('县区 常住人口 ' + p2[0].toFixed(1) + '~' + p2[1].toFixed(1) + ' 万');
-if (g[0] < 99 || g[1] > 401) errs.push('县区 GDP 区间未落在 100~400 亿');
-if (b[0] < 9.9 || b[1] > 30.1) errs.push('县区财政收入未落在 10~30 亿');
-if (p2[0] < 29.9 || p2[1] > 100.1) errs.push('县区常住人口未落在 30~100 万');
+['T1', 'T2', 'T3'].forEach(function (rg) {
+  var dg = regionDomain('county', rg, 'gdp');
+  var inRg = c.gdp.some(function (v) { return v >= dg[0] - 1e-6 && v <= dg[1] + 1e-6; });
+  if (!inRg) errs.push('县区 GDP 无任何样本落在 ' + rg + ' 合法域 [' + dg[0] + ',' + dg[1] + ']');
+});
+if (g[0] < 29.9 || g[1] > 1601) errs.push('县区 GDP 越出三档并集 30~1600 亿');
+if (b[0] < 1.7 || b[1] > 192.1) errs.push('县区财政收入越出三档推算并集');
+if (p2[0] < 17.9 || p2[1] > 180.1) errs.push('县区常住人口越出三档并集 18~180 万');
 
-/* ⑤ 逐级上推 */
+/* ⑤ 逐级上推（#面板地域化：同层级混地域后「下级发达 > 上级欠发达」是现实，
+ * 改用中位数判——T2 占样本一半，中位数跟随 T2 基准，应严格逐级上推） */
 ['town', 'county', 'city', 'province', 'national'].forEach(function (band) {
   var k = stat[band];
   notes.push(band + ': GDP ' + Math.min.apply(null, k.gdp).toFixed(0) + '~' + Math.max.apply(null, k.gdp).toFixed(0) +
@@ -109,9 +159,10 @@ if (p2[0] < 29.9 || p2[1] > 100.1) errs.push('县区常住人口未落在 30~100
     ' / 人口 ' + Math.min.apply(null, k.pop).toFixed(0) + '~' + Math.max.apply(null, k.pop).toFixed(0) +
     ' / 债务 ' + Math.min.apply(null, k.debt).toFixed(0) + '~' + Math.max.apply(null, k.debt).toFixed(0));
 });
+function med(a) { var b2 = a.slice().sort(function (x, y) { return x - y; }); return b2[Math.floor(b2.length / 2)]; }
 for (var i = 1; i < BANDS.length; i++) {
-  var lo = Math.min.apply(null, stat[BANDS[i]].gdp), prevHi = Math.max.apply(null, stat[BANDS[i - 1]].gdp);
-  if (lo <= prevHi) errs.push('GDP 未逐级上推：' + BANDS[i] + ' 下沿 ' + lo + ' ≤ ' + BANDS[i - 1] + ' 上沿 ' + prevHi);
+  var lo = med(stat[BANDS[i]].gdp), prevHi = med(stat[BANDS[i - 1]].gdp);
+  if (lo <= prevHi) errs.push('GDP 中位数未逐级上推：' + BANDS[i] + ' ' + lo + ' ≤ ' + BANDS[i - 1] + ' ' + prevHi);
 }
 
 /* ⑥ 换层级后重算：县级 → 市级择岗落定，面板应切到市级量级 */
@@ -128,7 +179,11 @@ for (var i = 1; i < BANDS.length; i++) {
   ST.svc.offers.apply(s, 0);
   var g1 = s.panels.gdp;
   notes.push('换层级：' + band0 + ' GDP ' + Math.round(g0) + ' → ' + s.post.band + ' GDP ' + Math.round(g1));
-  if (band0 === 'city' || g1 < 2000) errs.push('换到市级后面板未按市级重算（GDP=' + Math.round(g1) + '）');
+  /* #面板地域化：按落定后实际地域档的市级合法域判（T3 市 600 亿起合法） */
+  var dom1 = regionDomain('city', (s.pay && s.pay.region) || 'T2', 'gdp');
+  if (band0 === 'city' || g1 < dom1[0] - 1e-6 || g1 > dom1[1] + 1e-6) {
+    errs.push('换到市级后面板未按市级重算（GDP=' + Math.round(g1) + '，' + ((s.pay && s.pay.region) || 'T2') + ' 合法域 ' + dom1[0] + '~' + dom1[1] + '）');
+  }
 })();
 
 /* ⑦ 重摇/入职分配换层级 → 面板必须跟着新层级重取（用户 2026-11-14：
@@ -139,15 +194,16 @@ for (var i = 1; i < BANDS.length; i++) {
   for (var i = 0; i < 60; i++) {
     var s = E.newRun(770000 + i * 131);
     var band = s.post.band;
-    var r = P.panels.find(function (p) { return p.key === 'gdp'; }).initByLevel[band];
     var g = s.panels.gdp, pp = s.panels.pop;
-    if (g < r[0] - 1e-6 || g > r[1] + 1e-6) {
-      errs.push('⑦ roll 后 GDP=' + g + ' 越出 ' + band + ' 区间 [' + r[0] + ',' + r[1] + ']');
+    /* #面板地域化：按实际地域档的合法域判 */
+    var dg = regionDomain(band, (s.pay && s.pay.region) || 'T2', 'gdp');
+    if (g < dg[0] - 1e-6 || g > dg[1] + 1e-6) {
+      errs.push('⑦ roll 后 GDP=' + g + ' 越出 ' + band + ' ' + ((s.pay && s.pay.region) || 'T2') + ' 合法域 [' + dg[0] + ',' + dg[1] + ']');
       break;
     }
-    var rp = P.panels.find(function (p) { return p.key === 'pop'; }).initByLevel[band];
-    if (pp < rp[0] - 1e-6 || pp > rp[1] + 1e-6) {
-      errs.push('⑦ roll 后 人口=' + pp + ' 越出 ' + band + ' 区间 [' + rp[0] + ',' + rp[1] + ']');
+    var dp = regionDomain(band, (s.pay && s.pay.region) || 'T2', 'pop');
+    if (pp < dp[0] - 1e-6 || pp > dp[1] + 1e-6) {
+      errs.push('⑦ roll 后 人口=' + pp + ' 越出 ' + band + ' ' + ((s.pay && s.pay.region) || 'T2') + ' 合法域 [' + dp[0] + ',' + dp[1] + ']');
       break;
     }
   }
@@ -163,15 +219,17 @@ for (var i = 1; i < BANDS.length; i++) {
   s.post.band = 'county';             /* 模拟旧版 bug：层级改了、面板没重取 */
   if (s.panels.gdp !== cityGdp) errs.push('⑧ 前置：面板竟被别处改动');
   E.normalizePanels(s);               /* 对账 → 应整体按县级重取 */
-  var rg = P.panels.find(function (p) { return p.key === 'gdp'; }).initByLevel.county;
-  var rp2 = P.panels.find(function (p) { return p.key === 'pop'; }).initByLevel.county;
-  if (s.panels.gdp < rg[0] - 1e-6 || s.panels.gdp > rg[1] + 1e-6) {
-    errs.push('⑧ 修复后 GDP=' + s.panels.gdp + ' 仍越出县级区间 [' + rg[0] + ',' + rg[1] + ']');
+  /* #面板地域化：normalizePanels 按 (county, 实际地域档) 重取，合法域随之缩放 */
+  var rgD = regionDomain('county', (s.pay && s.pay.region) || 'T2', 'gdp');
+  var rpD = regionDomain('county', (s.pay && s.pay.region) || 'T2', 'pop');
+  if (s.panels.gdp < rgD[0] - 1e-6 || s.panels.gdp > rgD[1] + 1e-6) {
+    errs.push('⑧ 修复后 GDP=' + s.panels.gdp + ' 仍越出县级 ' + ((s.pay && s.pay.region) || 'T2') + ' 合法域 [' + rgD[0] + ',' + rgD[1] + ']');
   }
-  if (s.panels.pop < rp2[0] - 1e-6 || s.panels.pop > rp2[1] + 1e-6) {
-    errs.push('⑧ 修复后 人口=' + s.panels.pop + ' 仍越出县级区间 [' + rp2[0] + ',' + rp2[1] + ']');
+  if (s.panels.pop < rpD[0] - 1e-6 || s.panels.pop > rpD[1] + 1e-6) {
+    errs.push('⑧ 修复后 人口=' + s.panels.pop + ' 仍越出县级 ' + ((s.pay && s.pay.region) || 'T2') + ' 合法域 [' + rpD[0] + ',' + rpD[1] + ']');
   }
   /* 正常成长档不得误伤：县级 GDP 涨到上界 9 倍（设计口径「三十年 2.5~9 倍」）应保留 */
+  var rg = P.panels.find(function (p) { return p.key === 'gdp'; }).initByLevel.county;
   var s2 = E.newRun(909090);
   s2.post.band = 'county';
   E.reinitPanels(s2, true);

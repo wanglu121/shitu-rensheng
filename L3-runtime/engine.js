@@ -100,24 +100,41 @@
   /* 9 格政府面板初值。层级 → 区间；无区间时退回 init。
    * 一致性口径（用户 m05026）：GDP 为锚 → 财政收入按 gdpShare 推得并夹到本级区间 →
    * 债务余额按 debtToBudget 推得并夹到本级区间，避免各格独立取样出现
-   * 「GDP 100 亿、财政收入 40 亿、债务 0.5 亿」这类互相矛盾的组合。 */
+   * 「GDP 100 亿、财政收入 40 亿、债务 0.5 亿」这类互相矛盾的组合。
+   * #面板地域化（2026-11-25 用户反馈「欠发达省 GDP 10 几万亿、欠发达市近万亿」）：
+   * 旧实现只按层级区间采样、从不应用 econ.regionCoef 地域系数——欠发达（T3）
+   * 与发达（T1）同区间取值，抽到高段即失真。现按「层级组 × 面板格 × 地域档」
+   * 系数表缩放（econ.regionCoef.panelByBand）：T3 省 0.4~0.7 → 1.2~8.4 万亿、
+   * T3 市 0.3~0.6 → 600~4800 亿；T1 市可达 2~4 倍（强市量级）；全国盘不缩放。 */
   function initPanels(s) {
     var P = cfg().panel;
     if (!P || !P.panels) return;
     var band = (s.post && s.post.band) || 'county';
     var rp = ST.svc.rng.stream(s, 'panel');
 
+    var ECO = cfg().econ || {};
+    var RCT = (ECO.regionCoef && ECO.regionCoef.panelByBand) || {};
+    var rcT = (band === 'national') ? {}
+      : (band === 'province') ? (RCT.provinceNational || {})
+      : (RCT.townCountyCity || {});
+    var region = (s.pay && s.pay.region) || 'T2';
+
+    function coefOf(key) {
+      var t = rcT[key];
+      if (!t) return 1;
+      var r = t[region];
+      if (!r || r.length !== 2) return 1;
+      return (r[0] === r[1]) ? r[0] : r[0] + rp.next() * (r[1] - r[0]);
+    }
     function pick(p) {
       var r = p.initByLevel && p.initByLevel[band];
-      if (r && r.length === 2) return r[0] + rp.next() * (r[1] - r[0]);
+      if (r && r.length === 2) return (r[0] + rp.next() * (r[1] - r[0])) * coefOf(p.key);
       return typeof p.init === 'number' ? p.init : 60;
     }
     function clampTo(p, v) {
-      var r = p.initByLevel && p.initByLevel[band];
-      if (r && r.length === 2) {
-        if (v < r[0]) v = r[0];
-        if (v > r[1]) v = r[1];
-      }
+      /* 只按面板全局 min/max 夹取——层级区间是 T2 基准，T1/T3 缩放后越出
+       * 基准区间是设计内结果（强市 3 万亿 / 欠发达县 30 亿财政），
+       * 不得按基准区间夹回，否则地域化失效（T3 全被抬回下限）。 */
       if (typeof p.max === 'number' && v > p.max) v = p.max;
       if (typeof p.min === 'number' && v < p.min) v = p.min;
       return Math.round(v * 100) / 100;
