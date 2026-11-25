@@ -99,44 +99,84 @@ test('legal 玩家能收到 sysGate=legal 事件（如量刑建议/抗诉调卷�
   assert(sawLegal, 'legal 玩家未收到任何 legal 专属事件（闸过严）');
 });
 
-/* 5.（2026-11-25 用户裁定回归）legal 玩家不得收到任何 gov 口专属事件——
- * 原始穿帮：法院科员收到 xsys.X1.f「民大审议意见，政府承办部门挑软的改」。 */
-test('legal 玩家不出现任何 gov 口专属事件（含原始穿帮 X1.f）', function () {
-  for (var lv = 1; lv <= 30; lv++) {
-    var s = baseState({ lv: lv, post: { kind: 'staff', title: '科员',
-      deptName: '人民法院', band: 'city', sys: 'court',
-      org: { top: '人民法院', band: 'city' } } });
-    var ids = pickIds(s);
-    var hit = ids.filter(function (id) { return GOV_GATED.indexOf(id) >= 0; });
-    assert(hit.length === 0, 'legal 玩家（lv' + lv + '）抽到 gov 口事件：' + hit.join(','));
-  }
-});
+/* 5.（2026-11-25 用户裁定回归·全系统口矩阵）
+ * 用户口径：不是只盯法院/检察院/监察院三家——「各个部门都一样」。
+ * 游戏内全部系统口取值（gov/police/party/disc/supervisory/peoplecongress/
+ * court/procuratorate）逐一验证：任何带 sysGate 的 xsys 模板，只有归类
+ * 命中的系统口玩家能收到；归类单一真源 = posts.poolClass。 */
+var ALL_SYS = [
+  ['gov',            '潮阳市文化和旅游局'],
+  ['police',         '潮阳市公安局'],
+  ['party',          '潮阳县委组织部'],
+  ['disc',           '潮阳县纪律检查委员会'],
+  ['supervisory',    '潮阳县监察院'],
+  ['peoplecongress', '潮阳县民大常委会'],
+  ['court',          '潮阳县人民法院'],
+  ['procuratorate',  '潮阳县人民检察院']
+];
 
-/* 6. npc / party 玩家同样不得收到 gov 口专属事件 */
-test('npc/party 玩家不出现任何 gov 口专属事件', function () {
-  [['民大常委会', 'npc', 'standing'], ['委员会办公室', 'party', 'office']].forEach(function (cfg) {
+test('全系统口矩阵：任何 sysGate 模板只投给归类命中的系统口（8 口 × lv1-30）', function () {
+  ALL_SYS.forEach(function (cfg) {
     for (var lv = 1; lv <= 30; lv++) {
-      var s = baseState({ lv: lv, post: { kind: 'staff', title: '主任科员',
-        deptName: cfg[0], band: 'city', sys: cfg[1],
-        org: { top: cfg[0], band: 'city' } } });
+      var s = baseState({ lv: lv, post: { kind: 'staff', title: '科员',
+        deptName: cfg[1], band: 'city', sys: cfg[0],
+        org: { top: cfg[1], band: 'city' } } });
+      var cls = INST.sysClsOf(s);
       var ids = pickIds(s);
-      var hit = ids.filter(function (id) { return GOV_GATED.indexOf(id) >= 0; });
-      assert(hit.length === 0, cfg[1] + ' 玩家（lv' + lv + '）抽到 gov 口事件：' + hit.join(','));
+      ids.forEach(function (id) {
+        var tpl = TPLS.filter(function (t) { return t.id === id; })[0];
+        if (!tpl || tpl.line !== 'xsys' || !tpl.sysGate) return;
+        assert(tpl.sysGate.indexOf(cls) >= 0,
+          cfg[0] + '（归类 ' + cls + '，lv' + lv + '）抽到不该收的 ' + id +
+          '（sysGate=' + tpl.sysGate.join('/') + '）');
+      });
     }
   });
 });
 
-/* 7. gov 玩家仍能收到补挂 gov 口的事件（闸不能过严） */
-test('gov 玩家仍能收到 gov 口专属事件（如督办单/代表建议）', function () {
-  var saw = false;
-  for (var lv = 1; lv <= 30; lv++) {
-    var s = baseState({ lv: lv, post: { kind: 'staff', title: '主任科员',
-      deptName: '潮阳市文化和旅游局', band: 'city', sys: 'gov',
-      org: { top: '潮阳市文化和旅游局', band: 'city' } } });
-    var ids = pickIds(s);
-    if (GOV_GATED.some(function (id) { return ids.indexOf(id) >= 0; })) { saw = true; break; }
-  }
-  assert(saw, 'gov 玩家未收到任何 gov 口专属事件（闸过严）');
+/* 6. 闸不能过严：每个 sysGate 组，其归类内的系统口至少有一个能收到该组事件 */
+test('每个 sysGate 组对归类内系统口可达（闸不过严）', function () {
+  var groups = {};
+  TPLS.forEach(function (t) {
+    if (t.line === 'xsys' && t.sysGate) {
+      var k = t.sysGate.slice().sort().join('+');
+      (groups[k] = groups[k] || []).push(t.id);
+    }
+  });
+  Object.keys(groups).forEach(function (k) {
+    var allow = k.split('+');
+    var saw = false;
+    ALL_SYS.forEach(function (cfg) {
+      if (saw) return;
+      for (var lv = 1; lv <= 30 && !saw; lv++) {
+        var s = baseState({ lv: lv, post: { kind: 'staff', title: '科员',
+          deptName: cfg[1], band: 'city', sys: cfg[0],
+          org: { top: cfg[1], band: 'city' } } });
+        if (allow.indexOf(INST.sysClsOf(s)) < 0) continue;
+        var ids = pickIds(s);
+        if (groups[k].some(function (id) { return ids.indexOf(id) >= 0; })) saw = true;
+      }
+    });
+    assert(saw, 'sysGate=[' + k + '] 组（' + groups[k].length + ' 张）对归类内系统口全部不可达（闸过严）');
+  });
+});
+
+/* 7. crossAll 四方通用：四类系统口都至少能收到一张 crossAll 模板 */
+test('crossAll 模板对四类系统口均可达', function () {
+  var cross = TPLS.filter(function (t) { return t.line === 'xsys' && t.crossAll; }).map(function (t) { return t.id; });
+  assert(cross.length >= 9, 'crossAll 模板不足 9 张，口径回退');
+  ['gov', 'party', 'npc', 'legal'].forEach(function (cls) {
+    var cfg = ALL_SYS.filter(function (c) { return INST.sysClsOf(baseState({ post: { kind: 'staff', title: '科员', deptName: c[1], band: 'city', sys: c[0], org: { top: c[1], band: 'city' } } })) === cls; })[0];
+    var saw = false;
+    for (var lv = 1; lv <= 30 && !saw; lv++) {
+      var s = baseState({ lv: lv, post: { kind: 'staff', title: '科员',
+        deptName: cfg[1], band: 'city', sys: cfg[0],
+        org: { top: cfg[1], band: 'city' } } });
+      var ids = pickIds(s);
+      if (cross.some(function (id) { return ids.indexOf(id) >= 0; })) saw = true;
+    }
+    assert(saw, cls + ' 口玩家收不到任何 crossAll 四方通用事件');
+  });
 });
 
 var failed = results.filter(function (r) { return !r.ok; }).length;
