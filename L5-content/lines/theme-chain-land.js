@@ -25,6 +25,7 @@
     id: 'xsys.L3.a', affair: 'executive', line: 'xsys', phase: 3, size: 1.5,
     cluster: 'urban', source: 'own', urgency: 1, priority: 1, decay: 1,
     scope: 'external', flags: {},
+    crossAll: true,   /* variants 按四方系统口各出视角，天然通用（用户 2026-11-25 裁定） */
     /* 主题元数据：一条故事线，供文档与探针按主题检索 */
     theme: { key: 'land', name: '一宗地的出让', stages: ['摸底数', '审配套', '调指标', '出方案', '上会拍板', '前置把关', '监督回写'] },
 

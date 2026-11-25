@@ -6,6 +6,10 @@
  * （pickable 白名单并入，不算「穿错制服」——这件事本来就跨系统）。
  * 来源一律 cross（跨部门/跨系统转交），语料遵守架空设定：
  * 委员会（党委）/ 民众代表大会（人大）/ 政务院与各级政府 / 法院·检察院·监察院。
+ * 挂闸口径（用户 2026-11-25 裁定）：xsys 模板若事务实质上只属于某一系统口
+ * （如民大→政府的监督链、法院→政府的司法建议），必须声明 sysGate 限定投放口；
+ * 确实四方通用的（X1.a/b/c/d 及 theme 主题族）须显式声明 crossAll: true，
+ * 由 _dev/lint.js 校验，二者必居其一。
  * ========================================================================== */
 (function (ST) {
   'use strict';
@@ -26,6 +30,7 @@
       id: 'xsys.C1.a', affair: 'supervisory', phase: 1, roles: ['C', 'D'], size: 1, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 1, decay: 0,
       seatGate: ['head'],   /* 政府口整体事务：督办单打包转政府办公室，只投政府班子/政府办 */
+      sysGate: ['gov'],   /* 委员会督办单的接收方是政府办（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会办公室转来{cnt}件督办单，件件要政府口答复',
       body: '委员会督查室把{cnt}件督办单打包转到政府办公室，要求逐件书面答复、附佐证材料。有几件的口径当年就没对齐，现在翻出来重说，谁来牵头都没写明。',
@@ -40,6 +45,7 @@
     {
       id: 'xsys.C1.b', affair: 'executive', phase: 2, roles: ['D'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
+      sysGate: ['gov'],   /* 抽调的是政府口骨干，被抽单位必是政府部门（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会要抽调政府口的骨干进专班，点名要你们的人',
       body: '专项工作专班组建，委员会组织部点名要你们{cnt}名业务骨干，一去至少半年。人走了手里的摊子没人接；不去，专班牵头单位的面子挂不住。',
@@ -55,6 +61,7 @@
       id: 'xsys.C1.c', affair: 'clerical', phase: 4, roles: ['C'], size: 1, cluster: 'livelihood',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       seatGate: ['head'],   /* 政府口专项汇报，政府班子视角 */
+      sysGate: ['gov'],   /* 汇报主体是政府口（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '委员会全会要听政府口专项汇报，材料还没对齐',
       body: '委员会全会{days}后听取专项工作汇报，汇报稿要政府与委员会两家口径一致。初稿里几处数字两家各有一套，谁的说法为准没人拍板。',
@@ -71,6 +78,7 @@
     {
       id: 'xsys.P1.a', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1, cluster: 'livelihood',
       source: 'cross', urgency: 1, priority: 1, decay: 1,
+      sysGate: ['gov'],   /* 代表建议的承办方是政府部门（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '民大主席团转来代表建议{cnt}件，办结时限卡在两个月',
       body: '民大主席团交办代表建议{cnt}件，其中几件连续两年提出、答复年年一样。代表联名要求当面答复，办理方案还没影。',
@@ -86,6 +94,7 @@
       id: 'xsys.P1.b', affair: 'deliberative', phase: 3, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'cross', urgency: 0, priority: 2, decay: 0,
       seatGate: ['head'],   /* 政府专项报告被审议，政府班子视角 */
+      sysGate: ['gov'],   /* 被审议的报告是政府专项报告（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '民大常委会要审议政府专项报告，初稿被退回两次',
       body: '专项报告初稿送民大常委会工作机构征求意见，两次被退：一次说成绩写太满，一次说问题部分只有半页。{days}后就要上会，报告再不过审就得换议题。',
@@ -100,6 +109,7 @@
     {
       id: 'xsys.P1.c', affair: 'executive', phase: 5, roles: ['M'], size: 1, cluster: 'office_affairs',
       source: 'cross', urgency: 1, priority: 2, decay: 0,
+      sysGate: ['gov'],   /* 被视察的是政府重点项目（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '代表视察点定了你们的项目，现场还有一处没完工',
       body: '民大视察{days}后来看你们的重点项目，路线定死了。现场有一处附属工程还差收尾，围挡一拆就是工地裸露，代表要是问进度计划，数字得对得上。',
@@ -149,6 +159,7 @@
       id: 'xsys.J2.a', affair: 'clerical', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 0,
       seatGate: ['head'],   /* 政府决定被诉、政府口应诉，政府班子视角 */
+      sysGate: ['gov'],   /* 被诉的是政府决定，应诉责任在政府口（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '政府项目被诉，应诉材料散在各科室',
       body: '一纸诉状把政府的{subject}决定告了，应诉举证责任在政府口。证据散在几个科室，有的原始记录找不到，答辩期只剩{days}。',
@@ -163,6 +174,7 @@
     {
       id: 'xsys.J2.b', affair: 'supervisory', phase: 3, roles: ['M'], size: 1, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
+      sysGate: ['gov'],   /* 司法建议书的接收方是政府部门（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '司法建议书又来了，去年那份还没整改完',
       body: '法院就{subject}的合规问题发来司法建议书，要求{days}内书面回复。去年同类建议的整改只做了半截，台账还在，这次回复绕不开上次的旧账。',
@@ -178,6 +190,7 @@
       id: 'xsys.J2.c', affair: 'executive', phase: 5, roles: ['M'], size: 1.5, cluster: 'justice',
       source: 'cross', urgency: 0, priority: 1, decay: 1,
       seatGate: ['head'],   /* 职工安置政府兜底方案，政府班子视角 */
+      sysGate: ['gov'],   /* 府院联动里政府是兜底与协调方（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '破产处置府院联动会，政府的口子和法院的程序对不上',
       body: '辖区一家企业进入破产程序，府院联动会{days}后开：职工安置要政府兜底方案，资产处置要法院主导，税务、社保的欠账口径三家各说一套。',
@@ -192,6 +205,7 @@
     {
       id: 'xsys.J2.d', affair: 'executive', phase: 6, roles: ['D'], size: 0.5, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 1,
+      sysGate: ['gov'],   /* 监察建议书点名的是政府审批环节（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '监察院发来监察建议书，点名一个审批环节',
       body: '监察院在案件调查中发现{subject}的审批环节有制度漏洞，发来监察建议书要求{days}内书面反馈整改情况。整改就要动审批流程，牵涉好几个科室。',
@@ -241,6 +255,7 @@
       id: 'xsys.X1.a', affair: 'executive', phase: 3, roles: ['M'], size: 1, cluster: 'livelihood',
       source: 'cross', urgency: 1, priority: 2, decay: 2,
       seatGate: ['head'],   /* 三线材料统一口径，牵头统筹视角 */
+      crossAll: true,   /* 欠薪案三方（政府/法院/委员会信访）都可能是玩家所在口（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '一件欠薪案牵出三方，政府、法院、委员会都要材料',
       body: '一起欠薪纠纷同时走了三条线：人社在调解、法院在立案、委员会信访室在督办。三个口子各要一套材料，口径不一致马上就会互相打架，{days}内都要交。',
@@ -256,6 +271,7 @@
       id: 'xsys.X1.b', affair: 'executive', phase: 5, roles: ['D', 'M'], size: 1.5, cluster: 'urban',
       source: 'cross', urgency: 1, priority: 2, decay: 0,
       seatGate: ['head'],   /* 「政府这边要回应工期与就业」，政府班子视角 */
+      crossAll: true,   /* 听证会民大/政府/监察院都派人，四方通用（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '重点项目的听证会，人大、政府、监察院都派了人',
       body: '{place}重点项目听证会{days}后开，民大代表要问征地补偿标准，监察院关注程序合规，政府这边要回应工期与就业。三家的关注点写在一张议程上。',
@@ -271,6 +287,7 @@
       id: 'xsys.X1.c', affair: 'executive', phase: 6, roles: ['M'], size: 1, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 2, decay: 0,
       seatGate: ['head'],   /* 四系统考核牵头汇总，政府班子/综合协调视角 */
+      crossAll: true,   /* 会签四方都可能轮到牵头（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '四系统联席的年度考核指标要会签，谁牵头定不下来',
       body: '年度跨系统考核指标表{days}后会签，委员会、政府、民大、监察院各有各的口径，牵头栏空着，谁牵头谁就要担汇总责任。',
@@ -285,6 +302,7 @@
     {
       id: 'xsys.X1.d', affair: 'executive', phase: 7, roles: ['C'], size: 1, cluster: 'justice',
       source: 'cross', urgency: 1, priority: 0, decay: 0,
+      crossAll: true,   /* 对账会上四方都要逐项说明（用户 2026-11-25 裁定） */
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '年终四系统工作对账，你们有{cnt}项进度对不上',
       body: '跨系统年度对账会前，对照表上你们有{cnt}项进度与年初承诺对不上：有的口径变了，有的确实没做完。对账会上要逐项说明。',

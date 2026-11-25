@@ -19,6 +19,7 @@
     id: 'xsys.R1.a', affair: 'service', line: 'xsys', phase: 3, size: 1.5,
     cluster: 'livelihood', source: 'people', urgency: 1, priority: 1, decay: 2,
     scope: 'external', flags: {},
+    crossAll: true,   /* variants 按四方系统口各出视角，天然通用（用户 2026-11-25 裁定） */
     theme: {
       key: 'complaint', name: '一件群众投诉',
       stages: ['接件核实', '核答复稿', '排办理', '断推诿', '定答复', '签重点件', '回访问效']

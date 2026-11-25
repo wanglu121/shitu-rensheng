@@ -71,6 +71,28 @@ errs = errs.concat(res.errors);
 /* 2b) 联动链（3.5.16）：链上每个模板 id、每个触发串都必须真实存在 */
 if (ST.svc.linkage && ST.svc.linkage.check) errs = errs.concat(ST.svc.linkage.check());
 
+/* 2c) xsys 挂闸口径（用户 2026-11-25 裁定）：跨系统线模板必须二选一——
+ * 要么声明 sysGate 限定投放系统口，要么显式声明 crossAll: true（四方通用）。
+ * 防止「民大审议意见整改」这类单口事务再敞开投给所有系统口（法院科员收到政府口整改单的穿帮）。 */
+(function xsysGateCheck() {
+  var SYS = ['gov', 'party', 'npc', 'legal'];
+  list.forEach(function (t) {
+    if (t.line !== 'xsys') return;
+    if (t.sysGate) {
+      if (!Array.isArray(t.sysGate) || !t.sysGate.length) {
+        errs.push(t.id + '：sysGate 必须是非空数组');
+      } else {
+        t.sysGate.forEach(function (g) {
+          if (SYS.indexOf(g) < 0) errs.push(t.id + '：sysGate 含未知系统口「' + g + '」（合法：' + SYS.join('/') + '）');
+        });
+      }
+      if (t.crossAll) errs.push(t.id + '：sysGate 与 crossAll 同时声明，口径矛盾');
+    } else if (!t.crossAll) {
+      errs.push(t.id + '：xsys 模板既无 sysGate 也无 crossAll——单口事务须挂 sysGate，四方通用须显式 crossAll: true');
+    }
+  });
+})();
+
 /* 3) 22 格覆盖：每个合法格至少 1 张，目标 2 张 */
 var M = ST.cfg.matrix;
 var cells = M.cells.map(function (c) { return { key: c.key, role: c.role, phase: c.phase }; });

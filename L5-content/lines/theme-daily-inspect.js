@@ -19,6 +19,7 @@
     id: 'xsys.G1.a', affair: 'executive', line: 'xsys', phase: 3, size: 1.5,
     cluster: 'office_affairs', source: 'bureau', urgency: 1, priority: 1, decay: 1,
     scope: 'internal', flags: {},
+    crossAll: true,   /* variants 按四方系统口各出视角，天然通用（用户 2026-11-25 裁定） */
     theme: {
       key: 'inspect', name: '一轮督查检查',
       stages: ['收底数', '核台账', '排迎检', '认问题', '定整改', '统筹口径', '问效回访']

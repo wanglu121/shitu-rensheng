@@ -48,6 +48,7 @@
     {
       id: 'xsys.J2.e', affair: 'clerical', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 1, priority: 1, decay: 1,
+      sysGate: ['gov'],   /* 被专题询问的是政府部门（用户 2026-11-25 裁定） */
       flags: {},
       title: '民大常委会专题询问定了题，{place}部门连夜「备标准答案」',
       body: '民大常委会就{subject}开展专题询问，{place}部门连夜准备「标准答案」——问什么答什么都排练好了。民大那边放出话来：本次询问「不预审答案」。口径要你定：是照稿念，还是如实说?',
@@ -66,6 +67,7 @@
       line: 'xsys', source: 'cross', urgency: 0, priority: 1, decay: 1,
       flags: {},
       seatGate: ['head'],   /* 主要领导日程统筹，政府班子/政府办视角 */
+      sysGate: ['gov'],   /* 撞期的是政府常务会（用户 2026-11-25 裁定） */
       title: '政府常务会与民大常委会撞期，主要领导「分身乏术」',
       body: '{place}政府常务会与民大常委会审议同一议题撞在同一天上午——议题相关：政府要听汇报、民大要审议政府专项报告。两边办公室各发了通知，主要领导分身乏术，方案要你出。',
       slots: { place: { kind: 'place' } },
@@ -115,6 +117,7 @@
     {
       id: 'xsys.X1.e', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.5, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 0, priority: 2, decay: 1,
+      sysGate: ['gov'],   /* 起草方是政府，被退回修改的也是政府（用户 2026-11-25 裁定） */
       flags: {},
       title: '政府起草的{subject}管理办法送民大审议，「罚则」写粗了',
       body: '政府起草的{subject}管理办法提请民大常委会审议，民大法工口反馈：罚则条款上位法依据不足、自由裁量幅度过大——「照这样通过，执行起来就是我们自己违法」。退回修改的意见要不要如实转，{days}内要答复。',
@@ -131,6 +134,7 @@
     {
       id: 'xsys.X1.f', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 1, priority: 1, decay: 1,
+      sysGate: ['gov'],   /* 整改主体是政府承办部门（用户 2026-11-25 裁定） */
       flags: {},
       title: '民大审议意见「干货不少」，政府承办部门挑软的改',
       body: '民大常委会对{subject}专项报告的审议意见交办下来：{amount}条意见里三条涉及资金与考核调整。承办部门整改方案只认领了软性条款，硬的两条写「条件尚不成熟」。整改报告要你审。',
@@ -199,6 +203,7 @@
     {
       id: 'xsys.J2.g', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 1, priority: 1, decay: 2,
+      sysGate: ['gov'],   /* 司法建议书的接收与催办落点在政府办（用户 2026-11-25 裁定） */
       flags: {},
       title: '法院司法建议书发到{dept}，{days}了回复还是「高度重视」',
       body: '法院就{subject}类案问题向{dept}发出司法建议书，{days}过去回复只有「高度重视、认真研究」四句套话——建议书要的是具体整改措施与时限。法院再发催办函，落款前把球踢给了政府办。',
@@ -234,6 +239,7 @@
       line: 'xsys', source: 'cross', urgency: 0, priority: 2, decay: 1,
       flags: {},
       seatGate: ['head'],   /* 政府办汇报稿把关，政府班子/政府办视角 */
+      sysGate: ['gov'],   /* 拟稿与被审议的都是政府（用户 2026-11-25 裁定） */
       title: '委员会定调的重大决策要「过民大」，政府办的汇报稿「避重就轻」',
       body: '委员会常委会定调的{subject}重大决策，按程序要经民大审议形成决议。政府办拟的汇报稿只讲成效不讲资金缺口与风险点——民大代表审议时问深了，政府答不上来更被动。汇报稿要你把关。',
       slots: { subject: { kind: 'word', cluster: 'office_affairs' , words: ['重大政策调整', '发展规划修订', '机构改革方案', '干部人事安排', '重大项目立项', '财政预算调整', '民生实事工程', '基层治理改革', '生态治理方案', '公共安全预案']}, days: { kind: 'days' } },

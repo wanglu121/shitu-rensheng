@@ -28,6 +28,7 @@
     id: 'xsys.M3.a', line: 'xsys', phase: 3, size: 1.5,
     cluster: 'office_affairs', source: 'own', urgency: 1, priority: 2, decay: 1,
     scope: 'external', flags: {},
+    crossAll: true,   /* variants 按四方系统口各出视角，天然通用（用户 2026-11-25 裁定） */
     affair: 'deliberative',
     theme: {
       key: 'meeting', name: '一次专题议事',

@@ -25,6 +25,7 @@
     id: 'xsys.B3.a', affair: 'executive', line: 'xsys', phase: 3, size: 1.5,
     cluster: 'office_affairs', source: 'own', urgency: 1, priority: 1, decay: 1,
     scope: 'internal', flags: {},
+    crossAll: true,   /* variants 按四方系统口各出视角，天然通用（用户 2026-11-25 裁定） */
     theme: {
       key: 'budget', name: '一份部门预算',
       stages: ['编底表', '核口径', '定科室盘子', '审配套', '定机关方案', '前置把关', '审议监督']
