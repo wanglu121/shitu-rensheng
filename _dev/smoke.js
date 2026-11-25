@@ -11,7 +11,11 @@ global.window = global;
 function load(rel) { require(path.join(ROOT, rel)); }
 
 ['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
- 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending', 'asset'
+ 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending', 'asset',
+ /* 2026-11-25：补载 effect/fitness——此前装载清单漏了这两个文件，配置自检
+  * 每次都报「19/21 有失败项」（效应层/事件准入规则显示配置缺失），观感像出了
+  * 问题，其实是烟雾装载路径不全；全量 lint 路径一直是 22/22 全绿。 */
+ 'effect', 'fitness'
 ].forEach(function (n) { load('L0-config/' + n + '.js'); });
 load('L1-model/state.js');
 load('L2-services/rng.js');
