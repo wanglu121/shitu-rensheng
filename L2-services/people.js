@@ -486,9 +486,10 @@
       } else if (isGovBoard && (C.GOV_DEPUTY.test(t) || C.GOV_CHIEF.test(t))) {
         post = govOf(band, p) + t;     /* 同班子副职：随云县人民政府副县长 */
       } else if (!isPureGov) {
-        post = deptName + t;           /* 同机关同级：市××局的另一位副局长/科长 */
+        post = postT(deptName + t, deptName, s);   /* 同机关同级：市××局的另一位副局长/科长 */
       } else {
-        post = deptForKeys(deptKeys, band, nm(), usedDepts) + t;
+        var pdd = deptForKeys(deptKeys, band, nm(), usedDepts);
+        post = postT(pdd + t, pdd, s);             /* 过闸：委员会部门局长→主任 */
       }
       out.push({ rel: 'subordinate', label: REL_LABEL.subordinate, name: nm(), post: post, alive: true });
     }
@@ -524,9 +525,11 @@
         var td = tp.length ? tp[hashStr(nm() + '|town') % tp.length] : '';
         dpost = td + '负责人';
       } else if (isGovBoard) {
-        dpost = deptForKeys(deptKeys, band, nm(), usedDepts) + dt;
+        var ddd = deptForKeys(deptKeys, band, nm(), usedDepts);
+        dpost = postT(ddd + dt, ddd, s);           /* 过闸：委员会部门局长→主任 */
       } else {
-        dpost = (deptName || deptForKeys(deptKeys, band, nm(), usedDepts)) + dt;
+        var ddd2 = (deptName || deptForKeys(deptKeys, band, nm(), usedDepts));
+        dpost = postT(ddd2 + dt, ddd2, s);         /* 过闸：委员会部门局长→主任 */
       }
       out.push({ rel: 'subordinate', label: REL_LABEL.subordinate, name: nm(), post: dpost, alive: true });
     }
@@ -534,9 +537,10 @@
     if (!nDirect) {
       var nMate = 2 + rng.int(2);
       for (i = 0; i < nMate; i++) {
-        var mt = PP.titleAt(band, peerLv) || '';
-        out.push({ rel: 'subordinate', label: REL_LABEL.subordinate, name: nm(),
-          post: (isPureGov ? '' : deptName) + mt, alive: true });
+      var mt = PP.titleAt(band, peerLv) || '';
+      var mb = isPureGov ? '' : deptName;
+      out.push({ rel: 'subordinate', label: REL_LABEL.subordinate, name: nm(),
+        post: mb ? postT(mb + mt, mb, s) : (mb + mt), alive: true });
       }
     }
     return out;
@@ -658,6 +662,52 @@
     return null;
   }
 
+  /* 改派到同级部门正职（2026-11-26 用户口径「改法A」）：撞唯一正职时，
+   * 同级有几十条线部门，先换一条空部门当局长（同级平移、不越级）。确定性哈希在
+   * **空闲**部门里选，同批不重复、同岗稳定不重掷。
+   * 关键①：拼串走 govOf(band,s.post)+d+职务（与 postOf chief-gov 分支 285 行同格式），
+   *   直接和 seen 里的完整串比对——之前用裸串比对格式对不上，已占部门被重复选中。
+   * 关键②：过闸（postTitleOf）的 title 必须传**纯职务名**，不能传「部门+职务」完整串
+   *   ——govCommitteeTitle 正则 ^(常务)?(副)?(?:局长|厅长|部长)$ 只认纯名，传完整串匹配
+   *   失败（委员会局长改不成主任）。故先 postT('局长', d) 得纯名（委员会→主任），再拼。 */
+  function freeDeptChief(name, band, s, seen) {
+    var pool = deptPool(band) || [];
+    var gov = govOf(band, s.post || {});
+    function fullOf(d) {
+      var t = postT('局长', d, s) || '局长';      /* 委员会部门→主任，其余→局长 */
+      return gov + d + t;
+    }
+    var free = pool.filter(function (d) { return seen.indexOf(fullOf(d)) < 0; });
+    if (!free.length) return '';
+    return fullOf(free[hashStr(name + '|' + band + '|dept') % free.length]);
+  }
+
+  /* 同级换地名（2026-11-26 用户口径：部门也顶满就随机换个地名，不升辖区）：
+   * 职务串前缀是本级辖区地名（如「随云市人民政府市长」），撞唯一正职且同级部门
+   * 也全被占时，从本级地名池换一个空闲地名拼同职务（随云市…市长→潮阳市…市长），
+   * 同级平移不越级。national 无上级地名池不换。确定性哈希选空闲地名。
+   * 前缀格式：地名+GOV_NAME[band]+职务（与 govOf 72-75 行同口径），换名时用正则
+   * 剥掉旧地名只留「人民政府市长」，避免出现「临江市随云市…」双地名。 */
+  function swapPlace(name, band, oldPost, seen) {
+    var N = ST.content.names, C = ST.cfg.posts;
+    if (band === 'national' || !C.GOV_NAME) return '';
+    var pool = band === 'province' ? N.prov : band === 'city' ? N.city
+      : band === 'county' ? N.county : N.town;
+    var gov = C.GOV_NAME[band] || '';
+    if (!pool || !pool.length || !gov) return '';
+    var str = String(oldPost || '');
+    var cur = null;                            /* 现职务串里的本级地名 */
+    pool.forEach(function (pl) { if (cur === null && str.indexOf(pl) >= 0) cur = pl; });
+    if (!cur) return '';
+    var tail = str.replace(cur, '');           /* 剥掉旧地名 →「人民政府市长」 */
+    var free = pool.filter(function (pl) {
+      return pl !== cur && seen.indexOf(pl + tail) < 0;
+    });
+    if (!free.length) return '';
+    var nu = free[hashStr(name + '|' + band + '|place') % free.length];
+    return nu + tail;                          /* 随云市人民政府市长→潮阳市人民政府市长 */
+  }
+
   /* 档案页展示：姓名 / 职务 / 关系 / 是否在位。
    * 职务串按玩家**当前**职级现算并写回缓存——职位变动即时同步。 */
   PE.describe = function (s) {
@@ -685,13 +735,23 @@
       var bare = String(r.post || '').replace(/.*人民政府|.*委员会/, '');
       var isUniq = (C.GOV_CHIEF && C.GOV_CHIEF.test(bare)) || /书记$/.test(bare);
       if (isUniq && seen.indexOf(r.post) >= 0) {
-        var guard = 0, bumped = r.post;
-        while (guard++ < 2) {
-          bumped = bumpBandPost(bumped, s);
-          if (!bumped || seen.indexOf(bumped) < 0) break;
+        /* 改法A + 同级换地名（2026-11-26 用户）：撞唯一正职时依次尝试——
+         * ① 换同级**部门局长**（几十条线、同级平移不越级）；
+         * ② 部门也全被占 → 同级**换地名**（随云市市长→潮阳市市长，不升辖区）；
+         * ③ 两者都满（极端：小 band 部门/地名池小）→ 才沿辖区升一级（市长→省长）。
+         * 辖区顶到中央只有一顶帽，放首选极易「顶到头没帽戴」；同级分流命中率高。 */
+        var band = (s.post && s.post.band) || 'county';
+        var bumped = freeDeptChief(p.name, band, s, seen);
+        if (!bumped) bumped = swapPlace(p.name, band, r.post, seen);
+        if (!bumped) {
+          var up = r.post, guard = 0;
+          while (guard++ < 2) {
+            up = bumpBandPost(up, s);
+            if (!up || seen.indexOf(up) < 0) { bumped = up || ''; break; }
+          }
         }
         if (bumped && seen.indexOf(bumped) < 0) r.post = bumped;
-        else r.post = deptFor(p.name, (s.post && s.post.band) || 'county') + '局长';  /* 两级仍撞→部门正职兜底 */
+        /* 部门/地名/辖区全占满（极端小池），保留原职务兜底 */
       }
       seen.push(r.post);
       p.post = r.post;                      /* 写回缓存，保持与旧逻辑一致 */
