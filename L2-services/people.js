@@ -194,6 +194,24 @@
     [/^(?:常务)?副?(?:总理|政务委员)$/, 'national']
   ];
 
+  /* 统一称谓闸门（2026-11-26 用户截图：僚属「县发展改革委员会局长」、人脉
+   * 「人民法院局长」——委员会正副职称主任/副主任、法院院长/副院长、检察院
+   * 检察长/副检察长，不套政府阶梯的局长/副局长）。真源＝posts.postTitleOf
+   * （单一真源，候选/文书/UI 共用），此处只补 people.js 漏走这道闸的三处：
+   *   · postOf 各分支拼「部门＋titleAt」后过闸（发改局长→主任、法院局长→院长）；
+   *   · PE.peers 同僚/直管拼串后过闸。
+   * postTitleOf 对已是本系统称谓（院长/主任/书记…）返回 null，幂等、不误改。 */
+  function postT(title, deptName, s) {
+    var C = ST.cfg.posts;
+    if (!C.postTitleOf) return title;
+    var fixed = C.postTitleOf({
+      title: title,
+      deptName: deptName || '',
+      org: (s && s.post && s.post.org) || null
+    });
+    return fixed || title;
+  }
+
   /* 拼关系人的「机关职务」显示串。全部由当前玩家状态现算——升职即同步。
    * 僚属（subordinate）是玩家自己班子里的人，跟随玩家当前层级；
    * 人脉保留各自建制的层级（-fitBand 兜底越界）。 */
@@ -222,10 +240,10 @@
         if (pd.name === '办公室' && (curBand === 'city' || curBand === 'province')) {
           return partyOrgOf(curBand, sp) + '副秘书长兼办公厅主任';
         }
-        return sd + pd.chief;             /* 党委部门：县委办公室主任/组织部长 */
+        return postT(sd + pd.chief, sd, s);   /* 党委部门：县委办公室主任/组织部长 */
       }
       if (C.GOV_CHIEF.test(st) || C.GOV_DEPUTY.test(st)) return govOf(curBand, sp) + st;
-      return sd + st;                            /* 政府部门：教育局局长 */
+      return postT(sd + st, sd, s);              /* 政府部门：教育局局长 → 过闸（发改→主任） */
     }
     /* 直属领导·本级政府分管副职（部门正职的上级）：省民政厅厅长→分管民政的
      * 副省长、市民政局局长→分管民政的副市长——同为**本级**政府副职档，
@@ -269,9 +287,9 @@
     if (band === 'town') return govOf('town', s.post || {}) + title;
     /* 直管部门负责人与对口上级部门正职：生成时定死的部门对齐当前层级 */
     if (p.role === 'direct' || p.role === 'bureau') {
-      return deptOf(p, band) + title;
+      return postT(deptOf(p, band) + title, deptOf(p, band), s);
     }
-    return deptFor(p.name, band) + title;
+    return postT(deptFor(p.name, band) + title, deptFor(p.name, band), s);
   }
 
   /* _used 去重账本要跟着人物存档（同批直管不同部门），但不能进存档 JSON——
@@ -613,22 +631,69 @@
     return target;
   }
 
+  /* 唯一正职撞车让位：把「××人民政府市长」这类政府正职升一级辖区重算
+   * （市长→省长），「××委书记」党委正职升一级辖区（市委书记→省委书记）。
+   * 供 describe 关系人职务互斥用——同名唯一正职全国/全区只能一人。 */
+  function bumpBandPost(post, s) {
+    var str = String(post || '');
+    /* 政府正职：取职务名，按 GOV_BAND 找当前层，升一级辖区拼同职务 */
+    for (var i = 0; i < GOV_BAND.length; i++) {
+      var m = str.match(new RegExp('^(.*)' + GOV_BAND[i][0].source + '$'));
+      if (!m) continue;
+      var cur = GOV_BAND[i][1];
+      var up = upBand(cur);
+      if (up === cur) return null;            /* 已顶到中央，无法再升 */
+      /* 上移一级辖区后，职务名换成该层级的同档正职（市长→省长） */
+      var chiefTitle = String(GOV_BAND[i][0].source).replace(/\^\(\?:常务\)\?副\?|\$/g, '');
+      var PP = ST.svc.postpath;
+      var BL = (ST.cfg.posts.GRADE_SPEC && ST.cfg.posts.GRADE_SPEC.BAND_LEAD) || {};
+      var t = PP.titleAt(up, BL[up] || 0);
+      return t ? (govOf(up, s.post || {}) + t) : null;
+    }
+    /* 党委正职（书记）：升一级辖区 */
+    if (/书记$/.test(str)) {
+      var b = (s.post && s.post.band) || 'county';
+      return partyOrgOf(upBand(b), s) + '书记';
+    }
+    return null;
+  }
+
   /* 档案页展示：姓名 / 职务 / 关系 / 是否在位。
    * 职务串按玩家**当前**职级现算并写回缓存——职位变动即时同步。 */
   PE.describe = function (s) {
     if (!s.people || !s.people.length) return [];
+    var C = ST.cfg.posts;
     /* 先算一遍全部职务，供同位回避查重（目标是唯一的一顶帽子） */
     var raw = s.people.map(function (p) {
       p.rel = LEGACY_REL[p.rel] || p.rel;
       return { name: p.name, post: postOf(p, s), rel: p.rel, p: p };
     });
     var allPosts = raw.map(function (r) { return r.post; });
+    /* 关系人职务互斥（2026-11-26 用户截图：人脉出三个「市人民政府市长」）：
+     * 旧档多位关系人经 fitBand/GOV_BAND 现算后堆到同一顶**唯一正职帽**
+     * （市长/省长/县长/书记…全区只能有一人）。按序扫描，同名唯一正职首个
+     * 保留、后续撞车的升一级辖区重算（市长→省长），仍撞再升，最多两级。
+     * 只动显示串，不改存档 off/role（升职同步机制不变）。 */
+    var seen = [];
     return raw.map(function (r) {
       var p = r.p;
       /* 任何关系人与玩家完全同名都不合理（截图：书记/主任），不限「领导」关系。
        * 回避后的新目标也记入 allPosts，避免两位关系人都被改成同一顶帽子。 */
       var escaped = avoidSamePost(p, s, r.post, allPosts);
       if (escaped !== r.post) { r.post = escaped; allPosts.push(escaped); }
+      /* 唯一正职互斥：政府正职（GOV_CHIEF 命中）或党委书记，全区只能一人 */
+      var bare = String(r.post || '').replace(/.*人民政府|.*委员会/, '');
+      var isUniq = (C.GOV_CHIEF && C.GOV_CHIEF.test(bare)) || /书记$/.test(bare);
+      if (isUniq && seen.indexOf(r.post) >= 0) {
+        var guard = 0, bumped = r.post;
+        while (guard++ < 2) {
+          bumped = bumpBandPost(bumped, s);
+          if (!bumped || seen.indexOf(bumped) < 0) break;
+        }
+        if (bumped && seen.indexOf(bumped) < 0) r.post = bumped;
+        else r.post = deptFor(p.name, (s.post && s.post.band) || 'county') + '局长';  /* 两级仍撞→部门正职兜底 */
+      }
+      seen.push(r.post);
       p.post = r.post;                      /* 写回缓存，保持与旧逻辑一致 */
       p.label = REL_LABEL[r.rel] || p.label;
       return {

@@ -393,6 +393,14 @@
       if (kind === 'chief') return r.chief;
       if (kind === 'exec') return r.exec || ('常务' + r.deputy);
       if (kind === 'deputy') return r.deputy;
+      /* 未传 kind 时兜底：title 若是政府阶梯名（局长/副局长/厅长/科长…），
+       * 说明调用方拿政府职级表套了本系统机关（people.js postOf 拿 titleAt
+       * 拼法院/检察院/人大部门），按副职前缀改写成本系统称谓——
+       * 「人民法院局长」→院长、「人民法院副局长」→副院长（用户 2026-11-26 截图）。
+       * 已是本系统称谓（院长/检察长/主任…）在上方 386 行幂等返回 null，不会到这。 */
+      if (/^(?:常务)?副?(?:局长|厅长|部长|处长|科长|股长|队长|县长|乡长|镇长|区长|市长|省长)$/.test(t)) {
+        return /^(?:常务)?副/.test(t) ? r.deputy : r.chief;
+      }
       return null;
     }
     return null;

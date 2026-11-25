@@ -144,6 +144,39 @@
     return placeName + base;
   };
 
+  /* 批内辖区专名避让（2026-11-26 用户截图：晋升/重用批出两个「东岭市人民政府市长」
+   * ——两个候选分属不同省，抽名对不同的省算出**同名市**，dupKey 含省判为不同岗都留下，
+   * 但显示串只到本级名，玩家看到两个同名市长；同理晋升批两个「南岭县局局长」）。
+   * 同 band 撞**本级显示专名**（city band 避市名、county 避县名、town 避镇名、
+   * province 避省名）时换一个未用的重抽，并同步 org.top / deptName（政府口机关名
+   * 带辖区）。用 placeRng 独立子流，不扰动主候选流。返回是否改过。
+   * 不同市的同名县若不在同一 band 不算撞（显示带市前缀可区分）；此处只按同 band 去重。 */
+  PP.avoidPlaceClash = function (c, used, placeRng) {
+    if (!c || !c.band || c.band === 'national') return false;
+    var N = ST.content.names;
+    var band = c.band;
+    var pool = band === 'province' ? N.prov : band === 'city' ? N.city
+      : band === 'county' ? N.county : N.town;
+    if (!pool || !pool.length) return false;
+    var fld = band === 'province' ? 'prov' : band === 'city' ? 'city'
+      : band === 'county' ? 'county' : 'town';
+    var key = band + '|' + c[fld];
+    if (!c[fld] || !used[key]) return false;          /* 未撞，原样 */
+    var free = pool.filter(function (n) { return !used[band + '|' + n]; });
+    if (!free.length) return false;                    /* 池尽，保留原名 */
+    var nu = placeRng.pick(free);
+    var old = c[fld];
+    c[fld] = nu;
+    /* 同步政府口机关名/部门名里嵌的辖区（东岭市人民政府→新名市人民政府） */
+    var fix = function (s) {
+      s = String(s || '');
+      return (s.indexOf(old) === 0) ? nu + s.slice(old.length) : s;
+    };
+    if (c.org && c.org.top) c.org.top = fix(c.org.top);
+    if (c.deptName) c.deptName = fix(c.deptName);
+    return true;
+  };
+
   /* 单位名（isFull 缺省补全为辖区全称；3.3.8 组委会挂在「本机关」上） */
   PP.unitFull = function (s, name, c) {
     var band = (c && c.band) || (s.post && s.post.band) || 'county';
@@ -1671,8 +1704,23 @@
       title: title,
       kind: (c.kind || ''),
       roles: r,
-      /* 给候选行用的主标题：三段齐全时直接用 fullTitle，缺段时回落到 titleAt */
-      main: PP.fullTitle(probe) || (PP.titleAt(c.band, (c.lv == null ? s.lv : c.lv))),
+      /* 给候选行用的主标题：三段齐全时用 fullTitle，缺段时回落到 titleAt。
+       * 用户 2026-11-26 截图：候选行只出「副部长」「副主任」，缺机构名——
+       * fullTitle 的③段 admin 只是纯职务（roles.admin=p.title），机构在 orgPath
+       * 里没拼进主标题。此处把机构名前置到③段职务前（市委办公厅+副主任=
+       * 市委办公厅副主任）；①②段（常委/人大常委会）本就自带辖区机关名不重复。
+       * 国家层 org 自带「中央」时 placeS 已去重为空，此处 org 原样前置。 */
+      main: (function () {
+        var ft = PP.fullTitle(probe);
+        var org = orgS || '';
+        var adm = r.admin || '';
+        if (ft && adm && org && ft.indexOf(org + adm) < 0) {
+          /* 把③段纯职务替换成「机构＋职务」；①②段原样保留 */
+          ft = ft.replace(adm, org + adm);
+          return ft;
+        }
+        return ft || PP.titleAt(c.band, (c.lv == null ? s.lv : c.lv));
+      })(),
       ax: s.worldAxis
     };
   };

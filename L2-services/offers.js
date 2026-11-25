@@ -1438,6 +1438,22 @@
     /* 含金量从高到低排，玩家一眼看出哪个是「要害」 */
     list.sort(function (a, b) { return b.pv - a.pv; });
 
+    /* 批内辖区专名避让（2026-11-26 用户截图：晋升/重用批出两个「东岭市人民政府市长」
+     * ——两个候选分属不同省，抽名对不同的省算出**同名市/县**，dupKey 含省判为不同岗
+     * 都留下，但显示串只到本级名，玩家看到两个同名市长/局长）。同 band 撞本级专名
+     * （市/县/镇）就换名重抽（PP.avoidPlaceClash，独立子流不扰动主候选流，同步
+     * org.top/deptName）。不剔席——所以 offertest 的 8 岗/promote 职级过滤不受影响，
+     * 只是撞名的那个换成本批未用的市/县名。 */
+    if (PP.avoidPlaceClash) {
+      var usedPl = {}, plRng = ST.svc.rng.at((s.seed || 1) ^ 0x51a7e, 'place-clash|' + type + '|' + lv);
+      list.forEach(function (c) {
+        PP.avoidPlaceClash(c, usedPl, plRng);
+        var b = c.band, fld = b === 'province' ? 'prov' : b === 'city' ? 'city'
+          : b === 'county' ? 'county' : b === 'town' ? 'town' : null;
+        if (fld && c[fld]) usedPl[b + '|' + c[fld]] = 1;
+      });
+    }
+
     /* 久缺保底（2026-11-22 用户「各系统都有机会从事，不是强制」）：本批成池后
      * 按**实际出现**的系统口更新久缺计数。只统计走四口配额的三池（晋升/重用/轮岗），
      * 单岗降级/闲职不属配额分配，不计。候选 sys 归一为四口（gov/party/npc/legal）。 */
