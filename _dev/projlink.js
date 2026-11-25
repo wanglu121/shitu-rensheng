@@ -84,7 +84,14 @@ ok(JSON.stringify(s2.panels) === snap, 'E2 无项目时面板不动');
 p.stageIdx = p.n; p.done = true; p.k = p.n;
 var prF = PJ.progress(s, p);
 ok(prF.pct === 100 && prF.label === '已建成', 'F1 建成后全程 100%', prF.label);
-ok(PJ.monthFinance(s).length === 0, 'F2 建成后不再有月度现金流（只有启动者贡献分）');
+/* 建成不等于财政影响归零（2026-11-2x 口径）：旧过滤 !p.done 会让投产期回流断档，
+ * 现按阶段走 earn 表——建成后继续每月回流、GDP 受益，且不再抬债务。 */
+var dB = s.panels.debt;
+var flowF = PJ.monthFinance(s);
+ok(flowF.length > 0 && flowF.every(function (x) { return x.phase === 'earn'; }),
+   'F2 建成后仍按投产期回流（earn）', JSON.stringify(flowF));
+ok(!flowF.some(function (x) { return x.phase === 'build'; }) && s.panels.debt === dB,
+   'F2b 建成后不再有建设期支出/抬债务', 'debt ' + dB.toFixed(2));
 ok(PJ.stats(s).done === 1, 'F3 stats 认出已建成', JSON.stringify(PJ.stats(s)));
 
 console.log('\n' + (fails ? ('❌ ' + fails + ' / ' + checks + ' 项失败') : ('✅ 全部通过（' + checks + ' 项）')));

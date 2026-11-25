@@ -29,23 +29,21 @@ ok('认识月数 0', F.courtMonths(s) === 0);
 ok('此刻不能登记', F.canMarry(s) === false, 'love=' + f.love + ' months=' + F.courtMonths(s));
 ok('summary 显示接触中', /接触中/.test(F.summary(s)), F.summary(s));
 
-console.log('—— 二、每月每样各一次 ——');
+console.log('—— 二、每月只能选一次三选一（2026-11-16 定稿）——');
 var m0 = s.money;
-var r1 = F.act(s, 'movie');
-ok('看场电影成功', r1.ok === true, r1.ok ? ('+' + r1.add + ' → ' + r1.love) : r1.msg);
-ok('扣了钱', s.money === m0 - 200, 'money ' + m0 + '→' + s.money);
-var r2 = F.act(s, 'movie');
-ok('同月不可重复', r2.ok === false && /本月/.test(r2.msg), r2.msg);
-ok('actLeft 已置灰', F.actLeft(f, s, 'movie') === false);
-ok('别的项目还能做', F.act(s, 'meal').ok === true);
+var r1 = F.act(s, 'date');
+ok('约会成功（吃饭看电影）', r1.ok === true, r1.ok ? ('+' + r1.add + ' → ' + r1.love) : r1.msg);
+ok('扣了钱', s.money === m0 - 800, 'money ' + m0 + '→' + s.money);
+var r2 = F.act(s, 'walk');
+ok('同月不可再做（每月一次）', r2.ok === false && /本月|这个月/.test(r2.msg), r2.msg);
+ok('actLeft 已置灰', F.actLeft(f, s) === false);
 
 console.log('—— 三、换月重置、感情累积到可登记 ——');
 var guard = 0;
-while (!F.canMarry(s) && guard++ < 30) {
+while (!F.canMarry(s) && guard++ < 40) {
   s.date.m++;
   if (s.date.m > 12) { s.date.m = 1; s.date.y++; }
-  F.act(s, 'movie'); F.act(s, 'meal');
-  if (s.money > 20000) F.act(s, 'trip');
+  F.act(s, 'date');        // 每月一次：吃饭看电影
 }
 ok('攒到可登记', F.canMarry(s) === true, 'love=' + f.love + ' months=' + F.courtMonths(s));
 ok('满 3 个月才可登记', F.courtMonths(s) >= 3, 'months=' + F.courtMonths(s));
@@ -59,14 +57,26 @@ ok('感情延续接触期数值', f.love === loveBefore, loveBefore + ' → ' + 
 ok('summary 变配偶', !/接触中/.test(F.summary(s)), F.summary(s));
 
 console.log('—— 五、婚后日常与生育 ——');
-ok('婚后用 HOME 按钮', F.ACT_KEYS_UNDEF === undefined);
-var r3 = F.act(s, 'chore');
-ok('分担家务不花钱', r3.ok === true && r3.cost === 0, r3.ok ? ('+' + r3.add) : r3.msg);
-ok('婚后不能再用约会项目', F.act(s, 'movie').ok === false, F.act(s, 'movie').msg);
-ok('可谈孩子（感情≥50）', F.canChild(s) === true, 'love=' + f.love + ' age=' + s.age);
+/* 婚后按钮组换成 F.HOME（聚餐/全家出游/冷淡），接触期的约会项目一律失效。 */
+ok('婚后有独立按钮组', Array.isArray(F.HOME) && F.HOME.length === 3,
+  F.HOME.map(function (x) { return x.key; }).join('/'));
+s.date.m++; if (s.date.m > 12) { s.date.m = 1; s.date.y++; }   // 跨月：上月维护槽已用掉
+var m3 = s.money;
+var r3 = F.act(s, 'feast');
+ok('家庭聚餐花钱经营', r3.ok === true && r3.cost === 1000 && s.money === m3 - 1000,
+  r3.ok ? ('+' + r3.add + ' love=' + r3.love) : r3.msg);
+ok('婚后不能再用约会项目', F.act(s, 'date').ok === false, F.act(s, 'date').msg);
+ok('婚后同月也只能维护一次', F.act(s, 'outing').ok === false && F.actLeft(f, s) === false);
+s.date.m++; if (s.date.m > 12) { s.date.m = 1; s.date.y++; }
+var lvCold = f.love;
+var rCold = F.act(s, 'cold');
+ok('冷淡全家感情下降', rCold.ok === true && f.love < lvCold, lvCold + ' → ' + f.love);
+ok('可谈孩子（感情≥60）', F.canChild(s) === true, 'love=' + f.love + ' age=' + s.age);
 var k = F.haveChild(s);
 ok('添了孩子', k && f.kids === 1, k ? ('花费 ' + (k.cost / 10000).toFixed(2) + ' 万') : 'null');
 ok('孩子有记录时序', !!f.childAt, JSON.stringify(f.childAt));
+ok('孩子有姓名性别', !!(f.kidAt && f.kidAt[0] && f.kidAt[0].name && f.kidAt[0].sex),
+  f.kidAt && f.kidAt[0] ? (f.kidAt[0].name + '（' + (f.kidAt[0].sex === 'f' ? '女' : '男') + '）') : '无');
 
 console.log('—— 六、处太久没结果 → 淡了 ——');
 var s2 = ST.rt.engine.newRun(20261101);
