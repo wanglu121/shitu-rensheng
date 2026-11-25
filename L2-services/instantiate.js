@@ -532,12 +532,24 @@
         var cl = null, arr = SL.clusters || [];
         for (var i = 0; i < arr.length; i++) if (arr[i].key === (meta && meta.cluster)) cl = arr[i];
         if (!cl) cl = arr[Math.floor(rng.next() * arr.length)];
-        /* 地方风味语料（用户 2026-11-10）：word 槽生成时结合地区风味取词——
-         * flavorWords[flavor][cluster] 命中才启用（契合条线的事件天然说地方话），
-         * 未命中走原簇词表。不新增条线、不改出池权重。 */
+        /* 条线专属词表（2026-11-25 治本，用户裁定「所有部门都应该对齐」）：
+         * gen 框架的 {subject} 先查 lineWords[条线][簇]——组织部的「两个方案」
+         * 说的是干部档案，不是机关事务，更不是草原防火。 */
+        var lwTab = (ST.content.lineWords) ? ST.content.lineWords[I.lineOf(s)] : null;
+        var lw = (lwTab && meta && meta.cluster) ? lwTab[meta.cluster] : null;
+        if (lw && lw.length) return rng.pick(lw);
+        /* 地方风味语料（用户 2026-11-10）：word 槽生成时结合地区风味取词。
+         * 2026-11-25 补 flavorFit 闸门，兑现 flavorwords.js 注释的原设计——
+         * 词表只对风味契合条线（flavorFit）启用，其余条线保持中性：
+         * 组织部不在 grassland 契合名单里，本就不该吃到「草原防火值班物资」。 */
         var fw = (ST.content.flavorWords && s.worldAxis && s.worldAxis.flavor)
           ? ST.content.flavorWords[s.worldAxis.flavor] : null;
-        var fwl = (fw && meta && meta.cluster) ? fw[meta.cluster] : null;
+        var fwl = null;
+        if (fw && meta && meta.cluster) {
+          var CO = ST.cfg && ST.cfg.econ && ST.cfg.econ.coupling;
+          var fit = CO && CO.flavorFit && CO.flavorFit[s.worldAxis.flavor];
+          if (!fit || fit.indexOf(I.lineOf(s)) >= 0) fwl = fw[meta.cluster];
+        }
         if (fwl && fwl.length) return rng.pick(fwl);
         return rng.pick(cl.words || ['专项事务']);
       }

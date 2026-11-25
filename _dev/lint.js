@@ -39,6 +39,7 @@ var FILES = [
   'L0-config/ending',
   'L1-model/state', 'L2-services/rng', 'L2-services/template', 'L2-services/linkage',
   'L5-content/names', 'L5-content/orgs', 'L5-content/matters',
+  'L5-content/flavorwords', 'L5-content/linewords',
   'L5-content/lines/index', 'L5-content/lines/gov', 'L5-content/lines/gov-inner','L5-content/lines/dev','L5-content/lines/fin','L5-content/lines/pub','L5-content/lines/edu','L5-content/lines/dept', 'L5-content/lines/mca', 'L5-content/lines/hrss', 'L5-content/lines/medins', 'L5-content/lines/health', 'L5-content/lines/natres', 'L5-content/lines/housing', 'L5-content/lines/mee', 'L5-content/lines/mem', 'L5-content/lines/samr', 'L5-content/lines/tax', 'L5-content/lines/tobacco', 'L5-content/lines/fsr', 'L5-content/lines/power', 'L5-content/lines/transport', 'L5-content/lines/commerce', 'L5-content/lines/agri', 'L5-content/lines/miit', 'L5-content/lines/org', 'L5-content/lines/prop', 'L5-content/lines/polaff', 'L5-content/lines/united', 'L5-content/lines/cyber', 'L5-content/lines/office', 'L5-content/lines/policy', 'L5-content/lines/justice', 'L5-content/lines/culture', 'L5-content/lines/audit', 'L5-content/lines/npc', 'L5-content/lines/court', 'L5-content/lines/proc', 'L5-content/lines/superv','L5-content/lines/gov-more','L5-content/lines/dev-more','L5-content/lines/fin-more','L5-content/lines/pub-more'
 ];
 
@@ -90,6 +91,28 @@ if (ST.svc.linkage && ST.svc.linkage.check) errs = errs.concat(ST.svc.linkage.ch
     } else if (!t.crossAll) {
       errs.push(t.id + '：xsys 模板既无 sysGate 也无 crossAll——单口事务须挂 sysGate，四方通用须显式 crossAll: true');
     }
+  });
+})();
+
+/* 2d) 条线专属词表口径（2026-11-25 治本）：lineWords 的条线必须已注册、
+ * 簇必须合法、词必须是非空字符串数组——防止词表键名打错后静默失效。 */
+(function lineWordsCheck() {
+  var LW = C.lineWords;
+  if (!LW) { errs.push('lineWords 未定义（L5-content/linewords.js 未加载？）'); return; }
+  var CL = (ST.cfg.slot.clusters || []).map(function (c) { return c.key; });
+  Object.keys(LW).forEach(function (ln) {
+    if (!C.lines[ln]) { errs.push('lineWords[' + ln + ']：条线未注册'); return; }
+    var tab = LW[ln];
+    Object.keys(tab).forEach(function (ck) {
+      if (CL.indexOf(ck) < 0) { errs.push('lineWords[' + ln + '][' + ck + ']：未知领域簇'); return; }
+      if (!Array.isArray(tab[ck]) || !tab[ck].length) {
+        errs.push('lineWords[' + ln + '][' + ck + ']：必须是非空词数组');
+        return;
+      }
+      tab[ck].forEach(function (w) {
+        if (typeof w !== 'string' || !w.trim()) errs.push('lineWords[' + ln + '][' + ck + ']：含非字符串或空词');
+      });
+    });
   });
 })();
 
