@@ -277,9 +277,12 @@
     var pc = C.priceCoef || {};
     if (kind === 'car') return Math.round(def.priceWan * 10) / 10;
     var band = (s.post && s.post.band) || 'county';
-    /* 部委薪不乘地区经济系数（salary.ministryNoRegionCoef），房价同样不乘——
-     * 否则最贵房会突破「当地月薪×2.5×120」的锚（部委月薪 8000 → 封顶 240 万）。 */
-    var tier = (band === 'ministry') ? 'T2' : ((s.pay && s.pay.region) || 'T2');
+    /* 中央薪不乘地区经济系数（salary.centralNoRegionCoef），房价同样不乘——
+     * 中央单位多在北京、不存在「欠发达地区中央机关」这种组合，
+     * 否则最贵房会突破「当地月薪×2.5×120」的锚（中央月薪 8000 → 封顶 240 万）。
+     * ⚠ 遗留：band 值实际是 'national'（非层级键），故此判断恒不命中——1a 仅改名不改行为，
+     *   待 1c（band 的 national→central 平移）一并修正为命中 'national'。 */
+    var tier = (band === 'central') ? 'T2' : ((s.pay && s.pay.region) || 'T2');
     var k = ((pc.band && pc.band[band]) || 1) * ((pc.tier && pc.tier[tier]) || 1);
     return Math.round(def.priceWan * k * 10) / 10;
   };

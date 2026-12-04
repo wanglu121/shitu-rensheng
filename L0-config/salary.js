@@ -19,10 +19,10 @@
       county: 4500,      /* 县直（区直）*/
       city: 5500,        /* 市直 */
       province: 6500,    /* 省直 */
-      ministry: 8000     /* 全国部委（不乘经济系数）*/
+      central: 8000      /* 中央（原 ministry，不乘经济系数）*/
     },
     unitNames: {
-      town: '乡镇', county: '县直（区直）', city: '市直', province: '省直', ministry: '全国部委'
+      town: '乡镇', county: '县直（区直）', city: '市直', province: '省直', central: '中央'
     },
     /** 月薪基数锚定规则 */
     anchor: {
@@ -30,7 +30,7 @@
       fixedOnEntry: true,      /* 一经入职即锚定 */
       levelIrrelevant: true,   /* 与职级无关 */
       changeOnlyInJanuary: true,   /* 仅每年 1 月变更 */
-      ministryNoRegionCoef: true   /* 部委不乘地区经济系数 */
+      centralNoRegionCoef: true   /* 中央不乘地区经济系数（原 ministryNoRegionCoef）*/
     },
 
     /* ---- 地区经济系数（salaryCoef）---- 4.3 市场系数：T1 发达 1.3 / T2 普通 1.0 / T3 欠发达 0.8 */
@@ -70,8 +70,8 @@
         lv11: 2.0    /* 正国家级 */
       },
       /** 地区系数（与 salaryCoef 不同：年终补贴另一套）
-       * 4.3 规格：部委 1.6 / T1 发达 1.3 / T2 普通 1.0 / T3 欠发达 0.7 */
-      regionCoef: { ministry: 1.6, T1: 1.3, T2: 1.0, T3: 0.7 }
+       * 4.3 规格：中央 1.6 / T1 发达 1.3 / T2 普通 1.0 / T3 欠发达 0.7 */
+      regionCoef: { central: 1.6, T1: 1.3, T2: 1.0, T3: 0.7 }
     },
 
     /* ---- 年度绩效加成：次年 1 月执行，只作用于月薪基数，不连乘 ---- */
@@ -104,7 +104,7 @@
       max: 1.20,
       /* 目的地层级 × 目的地地区档 */
       table: {
-        ministry: { T1: 1.18, T2: 1.05, T3: 0.96 },
+        central:  { T1: 1.18, T2: 1.05, T3: 0.96 },
         province: { T1: 1.20, T2: 1.02, T3: 0.90 },
         city:     { T1: 1.05, T2: 0.92, T3: 0.82 },
         county:   { T1: 0.88, T2: 0.78, T3: 0.66 },
@@ -157,8 +157,8 @@
     var S = ST.cfg.salary;
 
     /* 月薪基数五档，与 4.3 表逐项一致 */
-    e = e.concat(U.has(S.unitBase, ['town', 'county', 'city', 'province', 'ministry'], '月薪基数'));
-    var want = { town: 4000, county: 4500, city: 5500, province: 6500, ministry: 8000 };
+    e = e.concat(U.has(S.unitBase, ['town', 'county', 'city', 'province', 'central'], '月薪基数'));
+    var want = { town: 4000, county: 4500, city: 5500, province: 6500, central: 8000 };
     for (var k in want) {
       if (!Object.prototype.hasOwnProperty.call(want, k)) continue;
       if (S.unitBase[k] !== want[k]) e.push('月薪基数 ' + k + ' 应为 ' + want[k] + '，实为 ' + S.unitBase[k]);
@@ -182,8 +182,8 @@
       e.push('层级系数 lv10/lv11（副国/正国）应为 2.0，实为 ' + lc.lv10 + '/' + lc.lv11);
     }
     var rc = S.yearEnd.regionCoef;
-    if (rc.ministry !== 1.6 || rc.T1 !== 1.3 || rc.T2 !== 1.0 || rc.T3 !== 0.7) {
-      e.push('地区系数应为 部委1.6／T1 1.3／T2 1.0／T3 0.7');
+    if (rc.central !== 1.6 || rc.T1 !== 1.3 || rc.T2 !== 1.0 || rc.T3 !== 0.7) {
+      e.push('地区系数应为 中央1.6／T1 1.3／T2 1.0／T3 0.7');
     }
     if (!S.yearEnd.deptBase.govGeneral || !S.yearEnd.deptBase.police) e.push('部门基数缺少示例项');
 
@@ -230,7 +230,7 @@
       return e;
     }
     if (T.min !== 0.60 || T.max !== 1.20) e.push('调用系数应为 60%~120%');
-    var bands = ['town', 'county', 'city', 'province', 'ministry'];
+    var bands = ['town', 'county', 'city', 'province', 'central'];
     var tiers = ['T1', 'T2', 'T3'];
     for (var i = 0; i < bands.length; i++) {
       if (!T.table[bands[i]]) { e.push('transfer.table 缺 ' + bands[i]); continue; }

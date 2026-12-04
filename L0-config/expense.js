@@ -24,7 +24,7 @@
       county: 1500,      /* 县直（区直）*/
       city: 2000,        /* 市直 */
       province: 2500,    /* 省直 */
-      ministry: 3500     /* 全国部委（北京物价极高）*/
+      central: 3500      /* 中央（原 ministry，北京物价极高）*/
     },
     /* 地域系数：与 4.3 的 salaryCoef 同档但**独立标定**（物价涨幅没工资那么陡）*/
     regionCoef: { T1: 1.30, T2: 1.0, T3: 0.75 },
@@ -35,7 +35,7 @@
 
     /* ---- 住房 ---- */
     rent: {              /* 名下没房时租房，元/月 */
-      town: 250, county: 350, city: 600, province: 800, ministry: 1200
+      town: 250, county: 350, city: 600, province: 800, central: 1200
     },
     upkeepRate: 0.005,   /* 有房：物业/取暖/维修 = 房价 × 0.5%/年，折算到月 */
 
@@ -90,7 +90,7 @@
     _check: function () {
       var e = [], E = ST.cfg.expense;
       if (!E) return ['expense 配置缺失'];
-      ['town', 'county', 'city', 'province', 'ministry'].forEach(function (k) {
+      ['town', 'county', 'city', 'province', 'central'].forEach(function (k) {
         if (!(E.base[k] > 0)) e.push('base.' + k + ' 应为正数');
         if (!(E.rent[k] >= 0)) e.push('rent.' + k + ' 不应为负');
       });

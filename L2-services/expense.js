@@ -37,7 +37,7 @@
     if (s.pay && s.pay.unitBand) return s.pay.unitBand;
     var b = (s.post && s.post.band) || 'county';
     if (b === 'town' || b === 'county' || b === 'city') return b;
-    return b === 'province' ? 'province' : 'ministry';
+    return b === 'province' ? 'province' : 'central';
   };
 
   /* 地域经济档（T1 发达 / T2 普通 / T3 欠发达）*/
