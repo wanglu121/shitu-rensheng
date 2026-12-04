@@ -508,7 +508,7 @@
       source: 'own', urgency: 1, priority: 0, decay: 1, scope: 'internal',
       /* 视角闸（用户 2026-11-18）：连查八个乡镇、通报到乡镇是县以上政府办
        * 的督查视角；乡镇长本人就在被查的那一档，投给他会变成「查到自己」。 */
-      bandGate: ['county', 'city', 'province', 'national'],
+      bandGate: ['county', 'city', 'province', 'central'],
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '夜里抽查值班，三个乡镇没人接电话',
       body: '按惯例夜里抽查值班，打了八个乡镇，三个没人接，一个接了说是「门卫，值班的回家了」。台账上这些乡镇昨天都报了「值班人员在岗」。 这件事的办理时限是{days}。',

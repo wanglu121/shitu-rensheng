@@ -56,7 +56,7 @@ function regionDomain(band, region, key) {
   var r = rangeOf(key, band);
   if (!r || r.length !== 2) return null;
   var pb = (ST.cfg.econ.regionCoef || {}).panelByBand || {};
-  var t = (band === 'national') ? {}
+  var t = (band === 'central') ? {}
     : (band === 'province') ? (pb.provinceNational || {})
     : (pb.townCountyCity || {});
   var rc = t[key] && t[key][region];
@@ -64,7 +64,7 @@ function regionDomain(band, region, key) {
   return [r[0], r[1]];
 }
 
-var BANDS = ['town', 'county', 'city', 'province', 'national'];
+var BANDS = ['town', 'county', 'city', 'province', 'central'];
 var SAMPLE = 40;
 var stat = {};
 
@@ -82,7 +82,7 @@ BANDS.forEach(function (band) {
      * 系数本身是区间随机，合法域取 [lo×rcMin, hi×rcMax] 最宽界；national 不缩放。
      * budget/debt 是推算格（GDP×占比、财政×倍数），合法域按推算链极值算。
      * 样本的 region 由 newRun→salary.init 随机抽（T1/T2/T3 混合），逐样本按实际档判。 */
-    var rcT = (band === 'national') ? {}
+    var rcT = (band === 'central') ? {}
       : (band === 'province') ? ((ECO.regionCoef.panelByBand || {}).provinceNational || {})
       : ((ECO.regionCoef.panelByBand || {}).townCountyCity || {});
     var region = (s.pay && s.pay.region) || 'T2';
@@ -125,7 +125,7 @@ BANDS.forEach(function (band) {
     /* 一致性 */
     var gdp = s.panels.gdp, bud = s.panels.budget, debt = s.panels.debt;
     var share = bud / gdp;
-    var lo = (band === 'national') ? 0.12 : 0.05, hi = (band === 'national') ? 0.18 : 0.13;
+    var lo = (band === 'central') ? 0.12 : 0.05, hi = (band === 'central') ? 0.18 : 0.13;
     if (share < lo || share > hi) {
       errs.push(band + ' 财政/GDP=' + (share * 100).toFixed(1) + '% 偏离 ' + (lo * 100) + '–' + (hi * 100) + '%');
     }
@@ -152,7 +152,7 @@ if (p2[0] < 17.9 || p2[1] > 180.1) errs.push('县区常住人口越出三档并�
 
 /* ⑤ 逐级上推（#面板地域化：同层级混地域后「下级发达 > 上级欠发达」是现实，
  * 改用中位数判——T2 占样本一半，中位数跟随 T2 基准，应严格逐级上推） */
-['town', 'county', 'city', 'province', 'national'].forEach(function (band) {
+['town', 'county', 'city', 'province', 'central'].forEach(function (band) {
   var k = stat[band];
   notes.push(band + ': GDP ' + Math.min.apply(null, k.gdp).toFixed(0) + '~' + Math.max.apply(null, k.gdp).toFixed(0) +
     ' / 财政 ' + Math.min.apply(null, k.budget).toFixed(1) + '~' + Math.max.apply(null, k.budget).toFixed(1) +

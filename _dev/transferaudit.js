@@ -136,8 +136,8 @@ POSTS.forEach(function (from) {
 })();
 
 /* ---- 职位生成全条线 × 调动类型：deptprofiles.LINES × band × lv × promote/reuse/rotate ---- */
-var BANDS = ['town', 'county', 'city', 'province', 'national'];
-var LV = { town: [0, 2, 3], county: [0, 2, 3, 4, 5], city: [0, 3, 4, 5, 6], province: [0, 3, 5, 6, 7, 8], national: [0, 5, 7, 9, 10] };
+var BANDS = ['town', 'county', 'city', 'province', 'central'];
+var LV = { town: [0, 2, 3], county: [0, 2, 3, 4, 5], city: [0, 3, 4, 5, 6], province: [0, 3, 5, 6, 7, 8], central: [0, 5, 7, 9, 10] };
 var D = ST.cfg.deptprofiles;
 D.LINES.forEach(function (L) {
   var deptBase = L.depts[0];
@@ -163,7 +163,7 @@ D.LINES.forEach(function (L) {
           chk(!/undefined|NaN|\{|\}|【待/.test(f.body), tag, '占位残留: ' + String(f.body).slice(0, 60));
           chk(!AP.checkRedline(f.type, f.body), tag, '红线: ' + f.type + ' ' + AP.checkRedline(f.type, f.body));
         });
-        if (band !== 'national' && toSys === 'party' &&
+        if (band !== 'central' && toSys === 'party' &&
             /(^|\+)(B1|B2|C|P1|P2)(\+|$)/.test(types)) {
           /* national 层的 P₁/P₂ 是既有国家级公告轨道（3.6.6），不按越界判罚 */
           bad.push('[' + tag + '] 党委职务走了人大/政府程序: ' + types);

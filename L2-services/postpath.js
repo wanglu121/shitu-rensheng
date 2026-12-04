@@ -129,7 +129,7 @@
     if (!str) return str;
     var p = (s && s.post) || {};
     var b = band || p.band || 'county';
-    if (b === 'national') return str;          /* 中央用部委法定全名，不加辖区 */
+    if (b === 'central') return str;          /* 中央用部委法定全名，不加辖区 */
     var placeName = place || (b === 'province' ? p.prov : b === 'city' ? p.city
       : b === 'county' ? p.county : p.town) || '';
     if (!placeName) return str;
@@ -269,7 +269,7 @@
       return hit.length ? rng.pick(hit) : rng.pick(opts);
     };
     var org = { top: '', mid: '', sec: '', sub: '' };
-    if (band === 'national') {
+    if (band === 'central') {
       org.top = rng.pick(O.ministry);
       /* #296（用户「厅局司下面处科直接拼接」）：部委本级领导（lv≥8 副部长/部长，
        * 含委员会部门改称的副主任/主任）不挂司局——司局名只属于司局本级及以下
@@ -321,7 +321,7 @@
    * 街道办事处一级的委员会（用户 m23734）一律简作「街道工委」。 */
   PP.cmtOrg = function (s) {
     var p = (s && s.post) || {}, band = p.band || 'county';
-    if (band === 'national') return '委员会中央';
+    if (band === 'central') return '委员会中央';
     var near = PP.nearName(s);
     var street = '';
     String(p.deptName || (p.org && p.org.top) || '').replace(/^(.{1,6}?街道)/, function (m, g) { street = g; });
@@ -333,7 +333,7 @@
 
   PP.nearName = function (s) {
     var p = s.post || {}, band = p.band || 'county';
-    if (band === 'national') return '全国';
+    if (band === 'central') return '全国';
     if (band === 'province') return p.prov || '本省';
     if (band === 'city') return p.city || '本市';
     if (band === 'town') return p.town || '本镇';
@@ -381,7 +381,7 @@
     if (band === 'county') return (p.county || '') + C.GOV_NAME.county;
     if (band === 'city') return (p.city || '') + C.GOV_NAME.city;
     if (band === 'province') return (p.prov || '') + C.GOV_NAME.province;
-    return C.GOV_NAME.national;
+    return C.GOV_NAME.central;
   };
 
   function stablePick(seed, mod) {
@@ -463,7 +463,7 @@
     '人力资源', '民政保障', '自然资源', '生态环境'
   ];
   PP.nationalAssist = function (s, c, n) {
-    var band = (c && c.band) || (s.post && s.post.band) || 'national';
+    var band = (c && c.band) || (s.post && s.post.band) || 'central';
     var lvNow = (c && c.lv != null) ? c.lv : (s.lv || 0);
     var seed = String(s.seed) + ':' + band + ':' + lvNow + ':assist';
     var pool = NATIONAL_ASSIST.slice(), picks = [];
@@ -539,7 +539,7 @@
     var lvNow = (c && c.lv != null) ? c.lv : (s.lv || 0);
     /* 国务院领导（副总理级）：写「协助总理分管××、××」（用户 m22031），
      * 不再空着，也不写司局粒度的小口径。副部长及以下照常写「分管」。 */
-    if (band === 'national' && lvNow >= 10) {
+    if (band === 'central' && lvNow >= 10) {
       var a = PP.nationalAssist(s, { band: band, lv: lvNow }, 2);
       return a.length ? ('协助总理分管' + a.join('、')) : '';
     }
@@ -549,7 +549,7 @@
      * 副职——分管政法的通常是兼任公安局长的那位（公安岗 sys=police 走上面的
      * 固定分工），与本口径一致。 */
     var Pc = ST.cfg.posts;
-    if (band !== 'national' && Pc && Pc.GOV_DEPUTY &&
+    if (band !== 'central' && Pc && Pc.GOV_DEPUTY &&
         Pc.GOV_DEPUTY.test(String((c && c.title) || p.title || ''))) {
       var LD = ['农业农村', '水利建设', '工业经济', '商务流通', '财政国资', '教育科技',
         '卫生健康', '城乡建设', '自然资源', '交通运输', '文化旅游', '生态环境',
@@ -622,7 +622,7 @@
   PP.committeePost = function (s, kind, title) {
     var p = s.post || {}, band = p.band || 'county';
     var t = title || p.title || '';
-    if (band === 'national') {
+    if (band === 'central') {
       if (/^(主席|副主席)$/.test(t)) return '政议局' + t;
       /* 用户 m22263：主席/副主席此前没有入口。席位由 P.politburoSeat 决定——
        * 总理（lv11）为政议局当然副主席，核心圈≥0.60 者任委员会中央主席。 */
@@ -682,10 +682,10 @@
      * 中央层面门槛更高（用户 m20331「有级别差呢」）：政议局＝政治局，
      * 进入者是副国级以上，正部级（lv9）以下不进。 */
     var lvNow = (s.lv != null) ? s.lv : (p.lv || 0);
-    var nationalOk = band !== 'national' || lvNow >= 10;
+    var nationalOk = band !== 'central' || lvNow >= 10;
     /* 民代会：地方人大常委会主任是同级正职，不进委员会常委会；中央层（全国民大
      * 常委会主任）是政议局常委，故国家层不排除。纪委只有正职（书记）以常委身份进班子。 */
-    var committeeOk = !(sysNow === 'peoplecongress' && band !== 'national') &&
+    var committeeOk = !(sysNow === 'peoplecongress' && band !== 'central') &&
       !(sysNow === 'disc' && kind !== 'chief');
     if (nationalOk && committeeOk && (kind === 'chief' || kind === 'exec' ||
         (kind === 'deputy' && PP.govDeputy.test(p.title)))) {
@@ -706,13 +706,13 @@
         /* 省政府副秘书长兼办公厅主任（2026-11-14）：政府中层复合岗，不进党委常委会
          * （办公厅主任进的是办公厅组委会并任书记，不是同级党委常委）。 */
         else if (ST.cfg.posts.isGovDeputySec && ST.cfg.posts.isGovDeputySec({ title: p.title, band: band })) want = false;
-        else if (sysNow === 'disc' && kind === 'chief' && band !== 'national') want = true;
+        else if (sysNow === 'disc' && kind === 'chief' && band !== 'central') want = true;
         /* 监察长＝纪委书记（合署同一人），同为常委会成员 → ①段常委 */
-        else if (sysNow === 'supervisory' && kind === 'chief' && band !== 'national') want = true;
-        else if (sysNow === 'party' && kind === 'chief' && band !== 'national') {
+        else if (sysNow === 'supervisory' && kind === 'chief' && band !== 'central') want = true;
+        else if (sysNow === 'party' && kind === 'chief' && band !== 'central') {
           want = Ps.isStandingPartyDept(p.deptName || (p.org && p.org.top) || '', band);
         }
-        else if (band === 'national') {
+        else if (band === 'central') {
           /* 副国级以上（副总理/总理）是政议局当然成员，不掷骰子；
            * 正部级（lv9 部长）already 被 nationalOk 挡住。
            * 但政务委员／国务委员不是政治局委员（政议局委员）——2026-11-24 用户：
@@ -747,7 +747,7 @@
      * 职务，现实表述「省委书记、省人大常委会主任」并列即可，不写「兼任」——
      * 「兼任」留给上兼下（市委常委兼组织部长、副县长兼公安局长）。
      * 中央层不在此列（全国民大主任由政议局常委兼）。 */
-    if (band !== 'national' && sysNow === 'party' && kind === 'chief' && /^书记$/.test(String(p.title || ''))) {
+    if (band !== 'central' && sysNow === 'party' && kind === 'chief' && /^书记$/.test(String(p.title || ''))) {
       /* 只有**本级委员会**书记（县委/市委/省委书记）才兼民大主任、①段记本级书记。
        * 党委工作部门书记（政法委书记，dept 含部门名如「政法委员会」）是常委兼部门正职，
        * ①段应是常委（committeePost 的 cm+'常委'）、不兼民大主任——不能被这里覆盖成本级
@@ -815,7 +815,7 @@
      * 取消旧「20% 光杆副书记」「独立副监察长（不是副书记）」两种反现实形态。
      * 纪委监委是委员会机构，不设组委会（②段恒空，boardSeat 已裁定）。 */
     var jwSys = (sysNow === 'disc' || sysNow === 'supervisory');
-    if (jwSys && band !== 'national' && out.admin) {
+    if (jwSys && band !== 'central' && out.admin) {
       var jwName = PP.nearName(s);
       if (kind === 'chief') {
         out.admin = jwName + '纪委书记，' + jwName + '监察院监察长';
@@ -870,7 +870,7 @@
 
   /* 平台层级名（2.2 五档起点） */
   PP.bandLabel = function (band) {
-    return { town: '乡镇', county: '县直（含街道）', city: '市直', province: '省直', national: '中央部委' }[band] || '';
+    return { town: '乡镇', county: '县直（含街道）', city: '市直', province: '省直', central: '中央部委' }[band] || '';
   };
 
   /* 经济档中文（3.1.2） */
@@ -937,7 +937,7 @@
     var p = (c && c.band) ? c : (s.post || {});
     var band = p.band || 'county';
     /* 中央不写风土（用户 m20315）：在部委上班说「沿海/山区」没有意义 */
-    if (band === 'national') return '';
+    if (band === 'central') return '';
     var fav = (s.worldAxis && s.worldAxis.flavor) || PP.flavorOf(s.seed, band);
     var ft = PP.flavorLabel(fav);
     /* 用词要和岗位所在层级一致（用户 m20315）：在随云县民政局就是「随云县…」，
@@ -1162,7 +1162,7 @@
      *   委员会系统正职（全国委员会中央主席）＝政议局常委，兼国家元首；
      *   政务院正职＝总理，由政议局常委兼任。
      * 所以同一个 lv11，走委员会口给「国家元首」（政议局常委兼），走政府口仍是「总理」。 */
-    if (band === 'national' && lv >= 11 && /^(committee|party)$/.test(o.sys || 'gov')) {
+    if (band === 'central' && lv >= 11 && /^(committee|party)$/.test(o.sys || 'gov')) {
       title = '委员会中央主席';
       kind = 'chief';
     }
@@ -1174,11 +1174,11 @@
      *     本职带机关名 → deptName/lineOf 仍按实质任职机关，事务不随兼任头衔切换
      *     （panel.concurrentRule='substantiveOnly'）。 */
     var bindReq = null, bindDept = null;
-    if (band === 'national' && lv === 10 && (o.sys || 'gov') === 'gov') {
+    if (band === 'central' && lv === 10 && (o.sys || 'gov') === 'gov') {
       var GS = C.GRADE_SPEC, bound = [];
       if (GS && GS.REQUIRES) {
         Object.keys(GS.REQUIRES).forEach(function (k) {
-          var r = GS.REQUIRES[k] && GS.REQUIRES[k].national;
+          var r = GS.REQUIRES[k] && GS.REQUIRES[k].central;
           if (r && r.post === '政务委员' && r.title) bound.push(r);
         });
       }
@@ -1216,7 +1216,7 @@
      * 秘书长挂本级政府、副秘书长兼办公厅主任挂省政府办公厅，机关按建制固定，
      * 与「留在本机关」的语义互斥——否则会被内部晋升的机关覆盖成
      * 「民政厅办公厅主任」这类硬伤（2026-11-14 端到端探针实测）。 */
-    if (!o.noSecretary && !o.dept && band !== 'town' && band !== 'national' &&
+    if (!o.noSecretary && !o.dept && band !== 'town' && band !== 'central' &&
         (kind === 'chief' || kind === 'deputy') && (o.sys || o.system || 'gov') === 'gov' &&
         C.govSecretaryOf && C.isGovSecretary) {
       var secRow = C.govSecretaryOf(band);
@@ -1238,7 +1238,7 @@
     }
     if (govSec) { title = govSec.title; kind = 'chief'; }
     else if (depSec) { title = depSec.title; kind = 'chief'; }
-    var isGovHigh = (band === 'national' && (title === '政务委员' || title === '政务院秘书长')) || !!govSec;
+    var isGovHigh = (band === 'central' && (title === '政务委员' || title === '政务院秘书长')) || !!govSec;
     var depth = (C.DEPTH[band] || {})[lv] || 1;
     var base = s.post || {};
 
@@ -1298,7 +1298,9 @@
       if (gPol && lv < gPol.careerLv && C.isExecBase(depBase) &&
           C.execGate(band, 'police', depBase, o.deptName || dept || '')) {
         kind = 'exec';
-        title = C.execName(depBase);
+        /* M0 1c 方案A：优先取 SYSTEM_OVERRIDE 专名（如中央公安
+         * 「常务副部长(正部长级)」），无专名才回落通用 execName 拼法。 */
+        title = (C.systemTitle ? C.systemTitle('police', band, 'exec') : null) || C.execName(depBase);
       }
     }
     if (!dept && (cSys === 'police' || cSys === 'court' || cSys === 'procuratorate') && C.sysOrgan) {
@@ -1307,7 +1309,7 @@
     /* 委员会系统正副职（委员会中央主席、纪律委员会书记、民大常委会主任、政议局委员等）：
      * 挂在「委员会中央」上，不挂业务局——否则出现「委员会中央主席挂市场监督管理总局」 */
     if (!dept && /^(committee|party)$/.test(cSys) && /委员会|政议局|纪律委员会|民大常委会/.test(title)) {
-      dept = band === 'national' ? '委员会中央' : C.cmtOrg ? C.cmtOrg({ post: { band: band }, seed: s.seed }) : null;
+      dept = band === 'central' ? '委员会中央' : C.cmtOrg ? C.cmtOrg({ post: { band: band }, seed: s.seed }) : null;
     }
     /* 政府主官／政府副职（含常务副，副县长/副市长/副省长/副镇长）挂在政府本级，
      * 不挂某个局——否则出现「副县长挂发展改革委员会」这类单位错配（用户 2026-11-16）；
@@ -1315,7 +1317,7 @@
     var atGov = !!govSec ||
                 (kind === 'chief' && C.GOV_CHIEF.test(title)) ||
                 ((kind === 'exec' || kind === 'deputy') && C.GOV_DEPUTY.test(title));
-    if (atGov && band !== 'national') dept = null;
+    if (atGov && band !== 'central') dept = null;
     /* 内设单位名按职务单位后缀挑（同 genPost）：通用内设阶梯岗（处长/科长/股长）
      * 只落带对应后缀的单位，避免抽到「办公室」错配成「办公室处/科」。 */
     var pickUnit = function (opts, t) {
@@ -1326,7 +1328,7 @@
       var hit = opts.filter(function (x) { return new RegExp(m[1] + '$').test(String(x)); });
       return hit.length ? rng.pick(hit) : rng.pick(opts);
     };
-    if (band === 'national') {
+    if (band === 'central') {
       /* 委员会系统正副职挂在「委员会中央」 */
       if (/^(committee|party)$/.test(cSys) && /委员会|政议局|纪律委员会|民大常委会/.test(title)) {
         org.top = '委员会中央';
@@ -1364,8 +1366,8 @@
     /* 政府主官：单位就是本级政府。
      * 中央层（总理/副总理）同样挂在政务院上——此前 `band !== 'national'` 把它排除了，
      * 结果出现「民政部 · 总理」「生态环境部 · 副总理」这种岗位。 */
-    if (atGov || (band === 'national' && (C.GOV_CHIEF.test(title) || C.GOV_DEPUTY.test(title) || isGovHigh))) {
-      if (band === 'national') { org.top = C.GOV_NAME.national; org.mid = ''; }
+    if (atGov || (band === 'central' && (C.GOV_CHIEF.test(title) || C.GOV_DEPUTY.test(title) || isGovHigh))) {
+      if (band === 'central') { org.top = C.GOV_NAME.central; org.mid = ''; }
       else {
         org.top = (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
         org.mid = '';
@@ -1485,7 +1487,7 @@
        * 此前三元表达式在 national 落到 prov 分支，拼成「{省}政务院」（副总理
        * 被挂到「中州省政务院」的根源，2026-11-24 用户截图）。与 1213 行 atGov
        * 分支口径对齐：national 用 GOV_NAME.national，不加省名。 */
-      var govTop = band === 'national' ? C.GOV_NAME.national
+      var govTop = band === 'central' ? C.GOV_NAME.central
         : (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
       if (org.top !== govTop) { org.top = govTop; org.mid = ''; }
     }
@@ -1540,7 +1542,7 @@
      * ret 构造后又被 offers 侧重建 org，故直接以 ret 自身字段为准校验。 */
     if (ret && (kind === 'chief' || kind === 'exec' || kind === 'deputy') &&
         ((C.GOV_CHIEF && C.GOV_CHIEF.test(ret.title)) || (C.GOV_DEPUTY && C.GOV_DEPUTY.test(ret.title)))) {
-      var govTop2 = band === 'national' ? C.GOV_NAME.national
+      var govTop2 = band === 'central' ? C.GOV_NAME.central
         : (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
       if (ret.org && ret.org.top !== govTop2) { ret.org.top = govTop2; ret.org.mid = ''; }
       ret.lineOrg = govTop2;
@@ -1686,7 +1688,7 @@
   /* ---------------- 四、晋升换层级（6.5 / 6.7） ---------------- */
   PP.bandPool = function (lv) {
     var C = CFG();
-    var pool = C.BAND_POOL[lv] || C.BAND_POOL[11];
+    var pool = C.BAND_POOL[lv] || C.BAND_POOL[(ST.cfg.ranks && ST.cfg.ranks.count ? ST.cfg.ranks.count - 1 : 13)];
     var list = [];
     Object.keys(pool).forEach(function (b) {
       for (var i = 0; i < pool[b]; i++) list.push(b);
@@ -1743,7 +1745,12 @@
       (C.appointmentParts ? C.appointmentParts(s.post).length > 1 : false);
     /* 政府秘书长/办公室主任（2026-11-14）：职务名不在职级表里，照表重算会把
      * 「市政府秘书长」改回「局长」，一并保留。 */
+    /* M0 1c 方案A：系统专名（含公安括注式 exec）须保留，不当政府阶梯名重算。
+     * 此前 police 被 keep 首项排除，中央「常务副部长(正部长级)」落定后
+     * 被重算成「部长」——专名定义了却落不到岗位。 */
+    var sysOverridden = C.isSystemTitle ? C.isSystemTitle(s.post.title, sys) : false;
     var keep = ((sys !== 'gov' && sys !== 'police') && sysTitle) || boundTitle ||
+      sysOverridden ||
       (C.isGovSecretary ? C.isGovSecretary(s.post) : false);
     if (!keep) {
       s.post.kind = PP.kindAt(band, s.lv || 0);
@@ -1757,7 +1764,7 @@
   /* ---------------- 六、显示 ---------------- */
   PP.placePath = function (s) {
     var p = s.post || {}, band = p.band || 'county';
-    if (band === 'national') return '中央';
+    if (band === 'central') return '中央';
     if (band === 'province') return p.prov || '';
     if (band === 'city') return [p.prov, p.city].filter(Boolean).join('·');
     if (band === 'town') return [p.prov, p.city, p.county, p.town].filter(Boolean).join('·');

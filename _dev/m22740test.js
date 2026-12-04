@@ -23,7 +23,7 @@ var gov=e1({kind:'staff',title:'主任科员',lv:1,band:'county',sys:'gov',deptN
 chk('A1 职级晋升→组织部部务会议', /经.+组织部部务会议研究审批：/.test(gov.body), gov.body);
 chk('A2 不含局务会议', !/局务会议/.test(gov.body), gov.body);
 chk('A3 不写组委会（非领导职务任免）', !/组委会/.test(gov.body), gov.body);
-chk('A4 写「晋升为」职级', /晋升为主任科员/.test(gov.body), gov.body);
+chk('A4 写「晋升为」职级', /晋升为(四级)?主任科员/.test(gov.body), gov.body);
 
 var pol=e1({kind:'inner',title:'科长',lv:3,band:'county',sys:'police',deptName:'公安局',display:'科长'});
 chk('B1 公安内设→组委会', /经.+组委会研究决定：/.test(pol.body), pol.body);
@@ -52,7 +52,7 @@ var town=e1({kind:'staff',title:'主任科员',lv:1,band:'town',sys:'gov',deptNa
 chk('G1 乡镇不设组织部→县委组织部', /经.+县委组织部部务会议研究审批：/.test(town.body), town.body);
 chk('G1b 不拼出不存在的镇组织部', !/镇委员会组织部|乡委员会组织部/.test(town.body), town.body);
 
-var nat=e1({kind:'inner',title:'处长',lv:5,band:'national',sys:'gov',deptName:'财政部',display:'处长'});
+var nat=e1({kind:'inner',title:'处长',lv:5,band:'central',sys:'gov',deptName:'财政部',display:'处长'});
 chk('H1 部委内设→组委会', /经.+组委会研究决定：/.test(nat.body), nat.body);
 
 
@@ -64,7 +64,7 @@ var com2 = e1({kind:'inner',title:'处长',lv:5,band:'province',sys:'committee',
 chk('I3 省委组织部处长→部务会议', /部务会议研究决定：/.test(com2.body), com2.body);
 chk('I4 处室后缀不重复', /干部一处处长/.test(com2.body) && !/干部一处处处长/.test(com2.body), com2.body);
 var staff2 = e1({kind:'staff',title:'主任科员',lv:1,band:'county',sys:'gov',deptName:'财政局',display:'主任科员'});
-chk('I5 非领导职务写「晋升为」职级', /晋升为主任科员/.test(staff2.body), staff2.body);
+chk('I5 非领导职务写「晋升为」职级', /晋升为(四级)?主任科员/.test(staff2.body), staff2.body);
 chk('I6 非领导不挂机关名', !/人民政府主任科员|财政局主任科员/.test(staff2.body), staff2.body);
 chk('I7 领导职务有「免去：」段', /免去：/.test(pol2.body), pol2.body);
 chk('I8 文号不带「第」', !/〔\d{4}〕第/.test(pol2.docNo), pol2.docNo);

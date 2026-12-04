@@ -50,8 +50,23 @@
 
   /* 读档后准备：重算岗位显示；只有老档（无当月事件）才补放兜底。
    * 正常档的 monthEvents / pool 已随存档保留，绝不清空、绝不重抽。 */
+  /* M0 1c：band 标识 national→central。老档（存档 v1）里仍存旧值 'national'，
+   * 读档时统一映射到新值，避免老档打不开/岗位显示错乱（存档兼容 DoD）。
+   * 只改 band 字段且仅当值恰为 'national'；递归覆盖 post / pending / 候选等嵌套对象。 */
+  function migrateBand(v) {
+    if (!v || typeof v !== 'object') return;
+    if (Array.isArray(v)) { v.forEach(migrateBand); return; }
+    if (v.band === 'national') v.band = 'central';
+    Object.keys(v).forEach(function (k) {
+      if (k === 'band') return;
+      var child = v[k];
+      if (child && typeof child === 'object') migrateBand(child);
+    });
+  }
+
   function prepare(s) {
     if (!s || typeof s !== 'object') return null;
+    migrateBand(s);
     s.evSkip = {};
     /* 老档补齐（2026-11-08）：属性由「廉洁」（高＝干净）改为「风险」（高＝危险）。
      * 旧档里存的是 clean，语义相反，必须换算：risk = 100 − clean。

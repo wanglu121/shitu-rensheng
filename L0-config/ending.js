@@ -59,7 +59,7 @@
         cond: {
           text: '正常退休，终局职级在处级及以下，无记过及以上处分',
           normalRetire: true,
-          lvMax: 5,                         /* 处级及以下：lv0–lv5 */
+          lvMax: 6,                         /* M0 1c 新体系：处级及以下 = lv0–lv6（副处5/正处6） */
           maxDiscipline: null               /* 无记过及以上 */
         },
         phrase: '一辈子没出大错，也没出大名'
@@ -69,8 +69,8 @@
         cond: {
           text: '正常退休，终局职级厅局级至副省部级，无记过及以上处分，口碑 ≥ 70',
           normalRetire: true,
-          lvMin: 6,                         /* 厅局级：lv6 */
-          lvMax: 7,                         /* 至副省部级：lv7（上界收在此处，使第七档可达） */
+          lvMin: 7,                         /* M0 1c 新体系：厅局级 lv7（副厅7/正厅8） */
+          lvMax: 9,                         /* 至副省部级 lv9（副省9，上界收在此处使第七档可达） */
           maxDiscipline: null,
           reputationMin: 70
         },
@@ -81,7 +81,7 @@
         cond: {
           text: '正常退休，终局职级省部级及以上，处分清白，口碑 ≥ 85',
           normalRetire: true,
-          lvMin: 8,                         /* 省部级及以上：lv8–lv11 */
+          lvMin: 10,                        /* M0 1c 新体系：省部级及以上 = lv10–lv13（正省10/副国11/正国12/主席13） */
           maxDiscipline: null,              /* 处分清白 */
           reputationMin: 85
         },
@@ -96,9 +96,9 @@
       lvBasis: '退休当月或出局当月的职级',
       /** 职级分层口径（对齐 ranks.js 的 lv 命名）*/
       lvBands: {
-        sectionAndBelow: { max: 5, name: '处级及以下' },   /* lv0–lv5 */
-        bureauAndAbove: { min: 6, name: '厅局级及以上' },  /* lv6–lv11 */
-        provinceAndAbove: { min: 8, name: '省部级及以上' } /* lv8–lv11 */
+        sectionAndBelow: { max: 6, name: '处级及以下' },   /* M0 1c 新体系 lv0–lv6 */
+        bureauAndAbove: { min: 7, name: '厅局级及以上' },  /* lv7–lv13 */
+        provinceAndAbove: { min: 10, name: '省部级及以上' } /* lv10–lv13 */
       },
       /** 「任内有记过及以上」的档位门槛（含本档及更重）*/
       demeritOrAbove: ['demerit', 'major', 'dismiss', 'expel'],
@@ -171,20 +171,21 @@
     if (E.tiers[2].cond.pendingDiscipline !== false) e.push('鞠躬尽瘁须「无待处理处分」');
     if (E.tiers[3].cond.normalRetire !== true) e.push('履薄而终须为「正常退休」');
     if (E.tiers[3].cond.maxDiscipline !== 'demerit') e.push('履薄而终须「任内有记过及以上处分」');
-    if (E.tiers[4].cond.lvMax !== 5) e.push('平安落地须「处级及以下」');
-    if (E.tiers[5].cond.lvMin !== 6) e.push('功成身退须「厅局级及以上」');
-    if (E.tiers[5].cond.lvMax !== 7) e.push('功成身退上界须收在副省部级（lv7），否则第七档不可达');
+    /* M0 1c 新体系边界：处级及以下 lv0–6 / 厅级起 lv7 / 省部级起 lv10 */
+    if (E.tiers[4].cond.lvMax !== 6) e.push('平安落地须「处级及以下」（新体系 lvMax=6）');
+    if (E.tiers[5].cond.lvMin !== 7) e.push('功成身退须「厅局级及以上」（新体系 lvMin=7）');
+    if (E.tiers[5].cond.lvMax !== 9) e.push('功成身退上界须收在副省部级（lv9），否则第七档不可达');
     if (E.tiers[5].cond.reputationMin !== 70) e.push('功成身退口碑门槛应为 70');
-    if (E.tiers[6].cond.lvMin !== 8) e.push('青史留名须「省部级及以上」');
+    if (E.tiers[6].cond.lvMin !== 10) e.push('青史留名须「省部级及以上」（新体系 lvMin=10）');
     if (E.tiers[6].cond.reputationMin !== 85) e.push('青史留名口碑门槛应为 85');
-    /* 可达性：档位区间不得重叠覆盖上档 —— 第 6 档 lvMax(7) + 1 必须等于第 7 档 lvMin(8) */
-    if (E.tiers[5].cond.lvMax + 1 !== E.tiers[6].cond.lvMin) e.push('第六档上界与第七档下界不连续，必有玩家落不进任何一档或上档恒不可达');
+    /* 可达性：档位区间不得重叠覆盖上档 —— 第 6 档 lvMax(9) + 1 必须等于第 7 档 lvMin(10) */
+    if (E.tiers[5].cond.lvMax + 1 !== E.tiers[6].cond.lvMin) e.push('第六档上界与第七档下界不连续,必有玩家落不进任何一档或上档恒不可达');
 
     /* 判定条件须与 ranks.js 的职级口径自洽 */
     if (ST.cfg.ranks && ST.cfg.ranks.byLv) {
-      if (!ST.cfg.ranks.byLv(5) || ST.cfg.ranks.byLv(5).name.indexOf('处') < 0) e.push('平安落地 lvMax=5 与 ranks.js 处级口径不一致');
-      if (!ST.cfg.ranks.byLv(6) || ST.cfg.ranks.byLv(6).name.indexOf('厅') < 0) e.push('功成身退 lvMin=6 与 ranks.js 厅级口径不一致');
-      if (!ST.cfg.ranks.byLv(8) || ST.cfg.ranks.byLv(8).name.indexOf('省') < 0) e.push('青史留名 lvMin=8 与 ranks.js 省级口径不一致');
+      if (!ST.cfg.ranks.byLv(6) || ST.cfg.ranks.byLv(6).name.indexOf('处') < 0) e.push('平安落地 lvMax=6 与 ranks.js 处级口径不一致');
+      if (!ST.cfg.ranks.byLv(7) || ST.cfg.ranks.byLv(7).name.indexOf('厅') < 0) e.push('功成身退 lvMin=7 与 ranks.js 厅级口径不一致');
+      if (!ST.cfg.ranks.byLv(10) || ST.cfg.ranks.byLv(10).name.indexOf('省') < 0) e.push('青史留名 lvMin=10 与 ranks.js 省级口径不一致');
     }
 
     /* 结局页 6 项 */

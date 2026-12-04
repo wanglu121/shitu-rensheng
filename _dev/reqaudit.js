@@ -23,7 +23,7 @@ function mkProfile(name, band, kind, title, dept, lv, budgetYi) {
   s.pay = s.pay || {}; s.pay.region = 'T2';
   return s;
 }
-var GOV_BUDGET = { town: 1, county: 40, city: 400, province: 20000, national: 200000 };
+var GOV_BUDGET = { town: 1, county: 40, city: 400, province: 20000, central: 200000 };
 var PROFILES = [
   ['科员@县教育局', 'county', 'staff', '科员', '县教育局', 1],
   ['股长@县教育局', 'county', 'inner', '教育股股长', '县教育局', 2],
@@ -41,10 +41,10 @@ var PROFILES = [
   ['处长@省教育厅', 'province', 'inner', '处长', '省教育厅', 5],
   ['厅长@省教育厅', 'province', 'chief', '厅长', '省教育厅', 8],
   ['省长', 'province', 'chief', '省长', '岳湾省人民政府', 11],
-  ['科员@财政部', 'national', 'staff', '科员', '财政部', 4],
-  ['处长@财政部', 'national', 'inner', '处长', '财政部', 6],
-  ['司长@财政部', 'national', 'chief', '司长', '财政部', 8],
-  ['部长', 'national', 'chief', '部长', '财政部', 12]
+  ['科员@财政部', 'central', 'staff', '科员', '财政部', 4],
+  ['处长@财政部', 'central', 'inner', '处长', '财政部', 6],
+  ['司长@财政部', 'central', 'chief', '司长', '财政部', 8],
+  ['部长', 'central', 'chief', '部长', '财政部', 12]
 ];
 var states = {};
 PROFILES.forEach(function (p) {
@@ -112,7 +112,7 @@ var FORBID = {
   /* 市：条线上级是省厅（合法）；直接出现国家部委即越级 */
   city: /中央|部委|国家(?!级)|财政部|教育部|公安部|司法部|民政部|农业农村部|住房和城乡建设部|交通运输部|水利部|商务部|科学技术部|审计署/,
   /* 部委：不应再向下指挥具体县市政府 */
-  national: /县委|市委|县里|市里|县政府|市政府|县级|市级|县财政局|县教育局|县公安局|市教育局|市发展和改革委员会/
+  central: /县委|市委|县里|市里|县政府|市政府|县级|市级|县财政局|县教育局|县公安局|市教育局|市发展和改革委员会/
 };
 PROFILES.forEach(function (p) {
   var band = p[1];

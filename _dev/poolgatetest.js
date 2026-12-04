@@ -53,7 +53,7 @@ var N = 120, seed0 = 30100;
 console.log('=== ① 副市长（未入常）：三池不得出现党委班子岗位 ===');
 var fB = { reuse: 0, promote: 0, rotate: 0 }, partySeen = {};
 for (var i = 0; i < N; i++) {
-  var s = mkState(seed0 + i, 6, '临江市人民政府', '副市长', 'deputy');
+  var s = mkState(seed0 + i, 7, '临江市人民政府', '副市长', 'deputy');
   chk(AP.orgMembership(null, s.post).committee === false, '副市长应判为未入常');
   ['reuse', 'promote', 'rotate'].forEach(function (t) {
     var pool = OF.build(s, t);
@@ -74,8 +74,8 @@ console.log('   副市长池中党委口候选分布：' + JSON.stringify(partyS
 
 /* ---------------- ② sysPool 直查：门槛两侧对比 ---------------- */
 console.log('=== ② sysPool 直查：副市长无班子岗、常务副市长有 ===');
-var sA = mkState(seed0 + 900, 6, '临江市人民政府', '副市长', 'deputy');
-var poolA = OF.sysPool(sA, 6, 'party');
+var sA = mkState(seed0 + 900, 7, '临江市人民政府', '副市长', 'deputy');
+var poolA = OF.sysPool(sA, 7, 'party');
 chk(poolA.length > 0, '副市长 party 池为空（应仍有常委部门正职可转）');
 /* 只拦党委班子正副职（standing=false）；政法委书记/纪委书记是入常路径岗位
  * （standing=true，副市长→常委兼政法委书记/纪委书记现实常见），不拦 */
@@ -83,9 +83,9 @@ chk(!poolA.some(function (e) { return e.sys === 'party' && !e.standing && /^(?:�
   '副市长 party 池仍含班子岗位: ' + JSON.stringify(poolA.map(function (e) { return e.sys + '/' + e.title + (e.standing ? '(入常)' : '') })));
 chk(poolA.some(function (e) { return e.sys === 'party' && e.title === '部长'; }),
   '副市长 party 池缺常委部门正职（部长）');
-var sB = mkState(seed0 + 901, 6, '临江市人民政府', '常务副市长', 'exec');
+var sB = mkState(seed0 + 901, 7, '临江市人民政府', '常务副市长', 'exec');
 chk(AP.orgMembership(null, sB.post).committee === true, '常务副市长应判为已入常');
-var poolB = OF.sysPool(sB, 6, 'party');
+var poolB = OF.sysPool(sB, 7, 'party');
 chk(poolB.some(function (e) { return e.sys === 'party' && e.title === '副书记'; }),
   '常务副市长 party 池缺副书记: ' + JSON.stringify(poolB.map(function (e) { return e.sys + '/' + e.title; })));
 
@@ -104,18 +104,18 @@ function boardHit(mk, type, wantTitleRe, label) {
   console.log('   ' + label + ' ' + type + '：班子候选 ' + hit + ' / ' + total + ' 个党委口候选');
   return hit;
 }
-chk(boardHit(function (sd) { return mkState(sd, 6, '临江市人民政府', '常务副市长', 'exec'); },
+chk(boardHit(function (sd) { return mkState(sd, 7, '临江市人民政府', '常务副市长', 'exec'); },
   'reuse', /副书记/, '常务副市长') > 0, '常务副市长重用池从未出现副书记');
-chk(boardHit(function (sd) { return mkState(sd, 6, '临江市委员会组织部', '部长', 'chief'); },
+chk(boardHit(function (sd) { return mkState(sd, 7, '临江市委员会组织部', '部长', 'chief'); },
   'reuse', /副书记/, '组织部长') > 0, '组织部长重用池从未出现副书记');
-chk(boardHit(function (sd) { return mkState(sd, 4, '河县委员会', '副书记', 'deputy', 'county'); },
+chk(boardHit(function (sd) { return mkState(sd, 5, '河县委员会', '副书记', 'deputy', 'county'); },
   'promote', /书记/, '县委副书记') > 0, '县委副书记晋升池从未出现县委书记');
 
 /* ---------------- ④ 未入常来源：县委书记不可直达 ---------------- */
 console.log('=== ④ 普通副县长（未入常）：晋升池不得出现县委书记 ===');
 var hitD = 0;
 for (var j = 0; j < N; j++) {
-  var s4 = mkState(seed0 + 2000 + j, 4, '河县人民法院', '副县长', 'deputy', 'county');
+  var s4 = mkState(seed0 + 2000 + j, 5, '河县人民法院', '副县长', 'deputy', 'county');
   chk(AP.orgMembership(null, s4.post).committee === false, '副县长应判为未入常');
   OF.build(s4, 'promote').forEach(function (c) {
     if (isBoard(c)) {
@@ -128,7 +128,7 @@ chk(hitD === 0, '普通副县长晋升池出现班子岗位 ' + hitD + ' 次');
 
 /* ---------------- ⑤ 纪委书记（入常岗位）转副书记可达 ---------------- */
 console.log('=== ⑤ 纪委书记（已入常）：重用池副书记可达 ===');
-chk(boardHit(function (sd) { return mkState(sd, 6, '临江市纪律检查委员会', '书记', 'chief'); },
+chk(boardHit(function (sd) { return mkState(sd, 7, '临江市纪律检查委员会', '书记', 'chief'); },
   'reuse', /副书记/, '纪委书记') > 0, '纪委书记重用池从未出现副书记');
 
 console.log(bad ? ('❌ 入常门槛校验 ' + bad + ' 处不符') : '✅ 入常门槛校验全部通过');

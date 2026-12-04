@@ -81,7 +81,7 @@ ok('空名单不崩溃', PP.pickDeveloped(rng, [], 'T3') === undefined);
 var s = ST.model.create(2030, {});
 s.seed = 4242; s.name = '韩正'; s.lv = 3;
 s.post = { band: 'county', prov: '北原省', city: '潮阳市', county: '随云县',
-  deptName: '随云县发展改革委员会', title: '局长', kind: 'chief', lv: 3, sys: 'gov',
+  deptName: '随云县发展改革委员会', title: '主任', kind: 'chief', lv: 3, sys: 'gov',
   org: { band: 'county', top: '随云县发展改革委员会', mid: '', sec: '', sub: '' },
   depth: 1, core: 0.7, circle: 0.5 };
 s.postYears = 2; s.postHis = [];
@@ -102,7 +102,7 @@ ok('developed 候选辖区合法', up.every(function (n) { return names.county.i
 var s2 = ST.model.create(2030, {});
 s2.seed = 31337; s2.name = '韩正'; s2.lv = 3;
 s2.post = { band: 'county', prov: '北原省', city: '潮阳市', county: '随云县',
-  deptName: '随云县发展改革委员会', title: '局长', kind: 'chief', lv: 3, sys: 'gov',
+  deptName: '随云县发展改革委员会', title: '主任', kind: 'chief', lv: 3, sys: 'gov',
   org: { band: 'county', top: '随云县发展改革委员会', mid: '', sec: '', sub: '' },
   depth: 1, core: 0.7, circle: 0.5 };
 s2.postYears = 2; s2.postHis = [];

@@ -32,7 +32,7 @@ s0.lv = 4; s0.post.band = 'county';
 PP.init(s0, ST.svc.rng.at(s0.seed, 'g0')); PP.refresh(s0, false);
 var cmtN = 0, tot = 0;
 for (var i = 0; i < 300; i++) {
-  var c = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g1'), { band: 'county', lv: 4, kind: 'deputy', vary: 'v' + i });
+  var c = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g1'), { band: 'county', lv: 5, kind: 'deputy', vary: 'v' + i });
   if (c.sys !== 'gov' || c.title !== '副县长') continue;
   tot++;
   if (c.standing) cmtN++;
@@ -41,13 +41,13 @@ ok('副县长候选样本足够', tot >= 200, tot + ' 个');
 ok('常委副县长约 20%（10%~35%）', tot > 0 && cmtN / tot > 0.10 && cmtN / tot < 0.35, (cmtN / tot * 100).toFixed(1) + '%');
 ok('同起点计数器可复现（重置 _cmtSeq 后同骰同果）', (function () {
   s0._cmtSeq = 0;
-  var a = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g1'), { band: 'county', lv: 4, kind: 'deputy', vary: 'v0' });
+  var a = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g1'), { band: 'county', lv: 5, kind: 'deputy', vary: 'v0' });
   s0._cmtSeq = 0;
-  var b = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g1'), { band: 'county', lv: 4, kind: 'deputy', vary: 'v0' });
+  var b = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g1'), { band: 'county', lv: 5, kind: 'deputy', vary: 'v0' });
   return !!a.standing === !!b.standing;
 })());
 ok('常务副县长不走副职掷骰（exec 本就入常）', !(function () {
-  var e = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g2'), { band: 'county', lv: 4, kind: 'exec', vary: 'x1' });
+  var e = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g2'), { band: 'county', lv: 5, kind: 'exec', vary: 'x1' });
   return e.standing;
 })());
 ok('乡镇副镇长不入常', !(function () {
@@ -55,7 +55,7 @@ ok('乡镇副镇长不入常', !(function () {
   return t.standing;
 })(), '');
 ok('国家层副职不掷（另设 lv>=10 门槛）', !(function () {
-  var n = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g4'), { band: 'national', lv: 8, kind: 'deputy', vary: 'x3' });
+  var n = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g4'), { band: 'central', lv: 9, kind: 'deputy', vary: 'x3' });
   return n.standing;
 })());
 
@@ -68,7 +68,7 @@ ok('常委副县长仍算政府班子成员（board）', mShip({ band: 'county',
 
 console.log('—— 三、PP.roles 显示 ——');
 function mkS(seed, standing) {
-  return { seed: seed, lv: 4, name: '测试', post: {
+  return { seed: seed, lv: 5, name: '测试', post: {
     band: 'county', kind: 'deputy', title: '副县长', sys: 'gov', base: '副县长',
     org: { top: '随云县人民政府' }, deptName: '随云县人民政府',
     prov: '江南省', city: '潮阳市', county: '随云县',
@@ -90,7 +90,7 @@ s3.lv = 3; s3.post.band = 'county';
 PP.init(s3, ST.svc.rng.at(s3.seed, 'h1')); PP.refresh(s3, false);
 var cc = null;
 for (var k = 0; k < 400 && !cc; k++) {
-  var cx = PP.candidate(s3, ST.svc.rng.at(s3.seed, 'h2'), { band: 'county', lv: 4, kind: 'deputy', vary: 'u' + k });
+  var cx = PP.candidate(s3, ST.svc.rng.at(s3.seed, 'h2'), { band: 'county', lv: 5, kind: 'deputy', vary: 'u' + k });
   if (cx.standing && cx.title === '副县长' && cx.sys === 'gov') cc = cx;
 }
 ok('找到常委副县长候选', !!cc, cc && cc.title);
@@ -109,7 +109,7 @@ s4.lv = 4; s4.name = '张启明';
 PP.init(s4, ST.svc.rng.at(s4.seed, 'd0')); PP.refresh(s4, false);
 var c4 = null, c5 = null;
 for (var m = 0; m < 400; m++) {
-  var cy = PP.candidate(s4, ST.svc.rng.at(s4.seed, 'd1'), { band: 'county', lv: 4, kind: 'deputy', vary: 'w' + m });
+  var cy = PP.candidate(s4, ST.svc.rng.at(s4.seed, 'd1'), { band: 'county', lv: 5, kind: 'deputy', vary: 'w' + m });
   if (cy.title !== '副县长' || cy.sys !== 'gov') continue;
   if (cy.standing && !c4) c4 = cy;
   if (!cy.standing && !c5) c5 = cy;

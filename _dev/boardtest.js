@@ -34,7 +34,7 @@ var s = E.newRun(20261031);
     check('A 内设「' + t + '」无席位', seat('inner', t) === null, String(seat('inner', t)));
   });
   /* 部内设司司长（national）也不进部党组 */
-  check('A 中央司长不进部党组', seat('inner', '司长', 'national') === null);
+  check('A 中央司长不进部党组', seat('inner', '司长', 'central') === null);
   /* 非领导职务无席位 */
   check('A 科员无席位', seat('staff', '科员') === null);
   check('A 主任科员无席位', seat('staff', '主任科员') === null);
@@ -72,8 +72,8 @@ var s = E.newRun(20261031);
 /* ---------- E. 全量岗位扫描：内设机构出身的岗位永不出现「组委会」 ---------- */
 (function testScan() {
   var bad = [];
-  ['national', 'province', 'city', 'county', 'town'].forEach(function (b) {
-    for (var lv = 0; lv <= 11; lv++) {
+  ['central', 'province', 'city', 'county', 'town'].forEach(function (b) {
+    for (var lv = 0; lv <= 13; lv++) {   /* M0 1c：新 14 级 */
       var t = (C.TITLE[b] || [])[lv];
       if (!t) continue;
       var kd = PP.kindAt(b, lv, t);
@@ -111,7 +111,7 @@ var s = E.newRun(20261031);
 /* ---------- G. 副总理「协助总理分管」 ---------- */
 (function testAssist() {
   var st = E.newRun(20261102);
-  st.lv = 10; st.post.band = 'national'; st.post.kind = 'deputy'; st.post.title = '副总理'; st.post.sys = 'gov';
+  st.lv = 11; st.post.band = 'central'; st.post.kind = 'deputy'; st.post.title = '副总理'; st.post.sys = 'gov';  /* M0 1c：旧 lv10→新 lv11 */
   var d = PP.dutyText(st);
   check('G 副总理写「协助总理分管」', /^协助总理分管/.test(d), d);
   var again = PP.dutyText(st);
@@ -120,7 +120,7 @@ var s = E.newRun(20261031);
   check('G 副总理②段成员', /组委会成员$/.test(r.board || ''), String(r.board));
   /* 副部长仍写「分管」 */
   var st2 = E.newRun(20261102);
-  st2.lv = 8; st2.post.band = 'national'; st2.post.kind = 'deputy'; st2.post.title = '副部长';
+  st2.lv = 9; st2.post.band = 'central'; st2.post.kind = 'deputy'; st2.post.title = '副部长';  /* M0 1c：旧 lv8→新 lv9 */
   st2.post.line = 'gov'; st2.post.sys = 'gov';
   var d2 = PP.dutyText(st2);
   check('G 副部长仍写「分管」', /^分管/.test(d2), d2);
@@ -157,16 +157,16 @@ var s = E.newRun(20261031);
 /* ---------- I. 政议局常委/委员入口（m23556：四名常委＋若干委员） ---------- */
 (function testPolitburo() {
   var C0 = ST.cfg.posts;
-  /* 用户 m22775：职级仍十二级，主席/副主席按**职务**判（3.3.1） */
-  check('I 委员会中央主席→政议局常委', C0.politburoSeat({ band: 'national', lv: 11, title: '委员会中央主席' }) === '常委');
-  check('I 总理→政议局常委（兼任）', C0.politburoSeat({ band: 'national', lv: 11, title: '总理' }) === '常委');
-  check('I 副总理→政议局委员', C0.politburoSeat({ band: 'national', lv: 10, title: '副总理' }) === '委员');
+  /* 用户 m22775：主席/副主席按**职务**判（3.3.1）。M0 1c 新体系：副国 lv11 / 正国 lv12 / 主席 lv13 */
+  check('I 委员会中央主席→政议局常委', C0.politburoSeat({ band: 'central', lv: 13, title: '委员会中央主席' }) === '常委');
+  check('I 总理→政议局常委（兼任）', C0.politburoSeat({ band: 'central', lv: 12, title: '总理' }) === '常委');
+  check('I 副总理→政议局委员', C0.politburoSeat({ band: 'central', lv: 11, title: '副总理' }) === '委员');
 
-  check('I lv11 总理 → 政议局常委', C0.politburoSeat({ band: 'national', lv: 11, title: '总理', circle: 0.9 }) === '常委');
-  check('I lv10 副总理 → 政议局委员', C0.politburoSeat({ band: 'national', lv: 10, title: '副总理', circle: 0.9 }) === '委员');
-  check('I 地方无政议局席位', C0.politburoSeat({ band: 'province', lv: 9, circle: 1 }) === null);
+  check('I lv12 总理 → 政议局常委', C0.politburoSeat({ band: 'central', lv: 12, title: '总理', circle: 0.9 }) === '常委');
+  check('I lv11 副总理 → 政议局委员', C0.politburoSeat({ band: 'central', lv: 11, title: '副总理', circle: 0.9 }) === '委员');
+  check('I 地方无政议局席位', C0.politburoSeat({ band: 'province', lv: 10, circle: 1 }) === null);
   var st = E.newRun(20261103);
-  st.lv = 11; st.post.band = 'national'; st.post.kind = 'chief'; st.post.title = '委员会中央主席';
+  st.lv = 13; st.post.band = 'central'; st.post.kind = 'chief'; st.post.title = '委员会中央主席';
   st.post.base = '总理'; st.post.sys = 'gov'; st.post.circle = 0.75;
   check('I 委员会中央主席头衔串出政议局常委', /政议局常委/.test(PP.roles(st).committee || ''), String(PP.roles(st).committee));
   st.post.title = '民大常委会主任';
@@ -179,14 +179,14 @@ var s = E.newRun(20261031);
   var C0 = ST.cfg.posts, AP = ST.svc.appoint;
   /* J1 名额：副省部级以上 ≤9，其余 3–7 */
   check('J1 省级名额 9', C0.boardQuota('province') === 9, String(C0.boardQuota('province')));
-  check('J1 中央名额 9', C0.boardQuota('national') === 9, String(C0.boardQuota('national')));
+  check('J1 中央名额 9', C0.boardQuota('central') === 9, String(C0.boardQuota('central')));
   check('J1 县级名额 7', C0.boardQuota('county') === 7, String(C0.boardQuota('county')));
   check('J1 乡镇名额 7', C0.boardQuota('town') === 7, String(C0.boardQuota('town')));
 
   /* J2 批准设立的党组织：本级地方党委；乡镇是镇党委 */
   check('J2 县级批准机关', C0.boardApprover('county', '河东县') === '河东县委', C0.boardApprover('county', '河东县'));
   check('J2 市级批准机关', C0.boardApprover('city', '临水市') === '临水市委', C0.boardApprover('city', '临水市'));
-  check('J2 中央批准机关', C0.boardApprover('national', '中央') === '委员会中央', C0.boardApprover('national', '中央'));
+  check('J2 中央批准机关', C0.boardApprover('central', '中央') === '委员会中央', C0.boardApprover('central', '中央'));
   check('J2 乡镇批准机关', C0.boardApprover('town', '白沙镇') === '白沙镇委员会', C0.boardApprover('town', '白沙镇'));
 
   /* J3 应设/不设（第七条、第九条） */

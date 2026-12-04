@@ -69,7 +69,7 @@
    * 越级的协作方（用户 m07406②）。 */
   C.deptOf = function (band) {
     var n = C.names;
-    if (band === 'province' || band === 'national') return n.provinceDept;
+    if (band === 'province' || band === 'central') return n.provinceDept;
     if (band === 'city') return n.cityDept;
     if (band === 'town') return n.townDept;
     return n.countyDept;

@@ -4,7 +4,7 @@
  * _src:
  *   · 6.9 晋升与调动结果计算模型（P0614–P0640）
  *   · 6.10 岗位分与同级岗位差异模型（P0641–P0672）
- *   · T36 属性权重表（11 行 × 7 列，正文 P0625/P0626/P0627）
+ *   · T36 属性权重表（12 行 × 7 列；M0 1c 新增 lv1→lv2 四主→二主过渡档，正文 P0625/P0626/P0627）
  *   · T37 基础概率与停留修正末段（P0628–P0635，12x6 表）
  *   · T39 pv 验算锚点（P0648/P0649，9x7 表）
  *   · 6.9 旁注：f₂ 归一化与 Bz（P0618）、其余六项归一化（P0620）、
@@ -48,61 +48,60 @@
    * 原表（perf 0.72 起、net 0.04、sub 0.05）的问题：基层只认绩效，
    * 而绩效被事件规模压低到 28 分（见 perf.js），于是「全选合格」这条路
    * 三十年连一级都升不上去 —— 那不是设计，是记账错。 */
+  /* M0 1c：新 13 级坐标系。旧「主任科员→副科」（1→2）拆成两段：
+   * 新 1→2（四级→二级主任科员，股长级）取过渡值；新 2→3 沿用旧 1→2 值；其后各档 from/to +1。
+   * 保留所有旧档位数值（几十轮调平的资产，四句准则「好的继承」），只新增 lv2 一档。 */
   var W = [
-    { from: 0,  to: 1,  label: '科员→主任科员', w: { perf: 0.44, pol: 0.08, net: 0.16, sub: 0.16, rep: 0.10, health: 0.06, clean: 0.00 } },
-    { from: 1,  to: 2,  label: '主任科员→副科', w: { perf: 0.38, pol: 0.16, net: 0.16, sub: 0.15, rep: 0.09, health: 0.06, clean: 0.00 } },
-    { from: 2,  to: 3,  label: '副科→正科',     w: { perf: 0.30, pol: 0.24, net: 0.14, sub: 0.14, rep: 0.08, health: 0.06, clean: 0.04 } },
-    { from: 3,  to: 4,  label: '正科→副处',     w: { perf: 0.22, pol: 0.30, net: 0.12, sub: 0.12, rep: 0.12, health: 0.04, clean: 0.08 } },
-    { from: 4,  to: 5,  label: '副处→正处',     w: { perf: 0.16, pol: 0.32, net: 0.10, sub: 0.10, rep: 0.16, health: 0.02, clean: 0.14 } },
-    { from: 5,  to: 6,  label: '正处→副厅',     w: { perf: 0.10, pol: 0.34, net: 0.10, sub: 0.08, rep: 0.18, health: 0.02, clean: 0.18 } },
+    { from: 0,  to: 1,  label: '科员→四级主任科员', w: { perf: 0.44, pol: 0.08, net: 0.16, sub: 0.16, rep: 0.10, health: 0.06, clean: 0.00 } },
+    { from: 1,  to: 2,  label: '四级→二级主任科员', w: { perf: 0.41, pol: 0.12, net: 0.16, sub: 0.15, rep: 0.10, health: 0.06, clean: 0.00 } },
+    { from: 2,  to: 3,  label: '二级主任科员→副科', w: { perf: 0.38, pol: 0.16, net: 0.16, sub: 0.15, rep: 0.09, health: 0.06, clean: 0.00 } },
+    { from: 3,  to: 4,  label: '副科→正科',     w: { perf: 0.30, pol: 0.24, net: 0.14, sub: 0.14, rep: 0.08, health: 0.06, clean: 0.04 } },
+    { from: 4,  to: 5,  label: '正科→副处',     w: { perf: 0.22, pol: 0.30, net: 0.12, sub: 0.12, rep: 0.12, health: 0.04, clean: 0.08 } },
+    { from: 5,  to: 6,  label: '副处→正处',     w: { perf: 0.16, pol: 0.32, net: 0.10, sub: 0.10, rep: 0.16, health: 0.02, clean: 0.14 } },
+    { from: 6,  to: 7,  label: '正处→副厅',     w: { perf: 0.10, pol: 0.34, net: 0.10, sub: 0.08, rep: 0.18, health: 0.02, clean: 0.18 } },
     /* 2026-11-09（用户裁定「还是让他摸到正厅吧」）：副厅→正厅这一行把风险 0.02、
      * 政绩 0.02 让给口碑，使圆融路线（口碑高、政绩空、风险中等）在这一步
      * 不再被三项同时压死 —— 但政绩主项仍是 0.32，干事型照旧占优。 */
-    { from: 6,  to: 7,  label: '副厅→正厅',     w: { perf: 0.06, pol: 0.32, net: 0.10, sub: 0.08, rep: 0.22, health: 0.02, clean: 0.20 } },
-    { from: 7,  to: 8,  label: '正厅→副省',     w: { perf: 0.03, pol: 0.30, net: 0.10, sub: 0.06, rep: 0.20, health: 0.03, clean: 0.28 } },
-    { from: 8,  to: 9,  label: '副省→正省',     w: { perf: 0.02, pol: 0.32, net: 0.08, sub: 0.05, rep: 0.18, health: 0.03, clean: 0.32 } },
-    { from: 9,  to: 10, label: '正省→副国',     w: { perf: 0.02, pol: 0.28, net: 0.08, sub: 0.05, rep: 0.16, health: 0.03, clean: 0.38 } },
-    { from: 10, to: 11, label: '副国→正国',     w: { perf: 0.00, pol: 0.26, net: 0.06, sub: 0.04, rep: 0.16, health: 0.03, clean: 0.45 } }
+    { from: 7,  to: 8,  label: '副厅→正厅',     w: { perf: 0.06, pol: 0.32, net: 0.10, sub: 0.08, rep: 0.22, health: 0.02, clean: 0.20 } },
+    { from: 8,  to: 9,  label: '正厅→副省',     w: { perf: 0.03, pol: 0.30, net: 0.10, sub: 0.06, rep: 0.20, health: 0.03, clean: 0.28 } },
+    { from: 9,  to: 10, label: '副省→正省',     w: { perf: 0.02, pol: 0.32, net: 0.08, sub: 0.05, rep: 0.18, health: 0.03, clean: 0.32 } },
+    { from: 10, to: 11, label: '正省→副国',     w: { perf: 0.02, pol: 0.28, net: 0.08, sub: 0.05, rep: 0.16, health: 0.03, clean: 0.38 } },
+    { from: 11, to: 12, label: '副国→正国',     w: { perf: 0.00, pol: 0.26, net: 0.06, sub: 0.04, rep: 0.16, health: 0.03, clean: 0.45 } }
+    /* lv12（正国）与 lv13（主席）同为正国级、无晋升关系（FOUNDATION F11 / 晋升年限链），
+     * 故不设 12→13 晋升权重行；lv12/lv13 的 S 由 promote.js 的末行 fallback 取得。 */
   ];
 
   /* T37 base 表（P0628 起的 12x6 表）：base＝基础概率，mode＝结果模式（6.10.5），
    * step＝每停留一次的晋升概率累加步长，cap＝累加上限，minYears 引 3.2（T37 末列）。
    * 结果模式对应：upOrNot＝升／不升（仅科员→主任科员）；threeTracks＝三轨
    * （主任科员→副科、副科→正科）；fiveWays＝五路（正科及以上）。 */
+  /* M0 1c：新 12 次晋升（0→1 … 11→12，lv12 正国封顶、lv13 主席不进晋升链）。
+   * 新增 lv1→lv2「四主→二主（股长级）」过渡档：base 取 0.90（介于科员 0.92 与
+   * 二主→副科 0.85 之间——给位置、顺畅，对应年限链 lv1=2→lv2 满 1 年提副科）。
+   * minYears 改用 ranks.minYearsChain 新值 [2,2,1,2,3,3,5,3,5,3,5,5]（设定真源，
+   * 取代旧 [1,2,3,4,4,6,4,3,3,3,5]），与 punish.js 读的 ranks 链保持同一口径。 */
   var B = [
-    { from: 0,  to: 1,  base: 0.92, mode: 'upOrNot',     step: 0.08, cap: 0.08, minYears: 1 },
-    { from: 1,  to: 2,  base: 0.85, mode: 'threeTracks', step: 0.08, cap: 0.16, minYears: 2 },
-    { from: 2,  to: 3,  base: 0.80, mode: 'threeTracks', step: 0.10, cap: 0.20, minYears: 3 },
-    { from: 3,  to: 4,  base: 0.70, mode: 'fiveWays',    step: 0.08, cap: 0.24, minYears: 4 },
-    { from: 4,  to: 5,  base: 0.64, mode: 'fiveWays',    step: 0.07, cap: 0.28, minYears: 4 },
-    { from: 5,  to: 6,  base: 0.54, mode: 'fiveWays',    step: 0.06, cap: 0.30, minYears: 6 },
-    { from: 6,  to: 7,  base: 0.46, mode: 'fiveWays',    step: 0.06, cap: 0.30, minYears: 4 },
-    /* 2026-11-09 第一轮上调（用户：「国家级…概率还只有 4% 会不会有点太低」）：
-     * 中段 lv2~lv6 由 0.72/0.55/0.50/0.40/0.38 抬到 0.80/0.70/0.64/0.54/0.46，
-     * 高层 lv7~lv10 由 0.32/0.28/0.18/0.10 抬到 0.48/0.50/0.70/0.65。
-     * ⚠ 当时据此报告的「较真 副省 19%/正省 10%/副国 4%/正国 3%」是 80 局小样本，
-     *   5% 量级的事件在 80 局里误差可达一倍以上；200 局复测旧配置实为
-     *   副省 7%/正省 3%/副国 1%/正国 0%，这组数字不能作为调参依据。 */
-    /* 2026-11-09 二次校准（用户：「国家级概率还是太低，稍微再高点」）
-     * 先做过杠杆扫描（120 局/路线，只跑较真）：
-     *   · lv9/lv10 的 minYears 5→3：副国 2.5%→2.5%，**完全无效** —— 卡的不是年限；
-     *   · 中层 base 再提（lv5~lv7 各 +0.12）：正厅 51.7%→54%，副国仍 2% —— 卡的不是中段；
-     *   · 省部退休 63/65→65/68：副国 2.5%→10%，有效，但那是现实退休年龄，不动；
-     *   → 真正卡的是「过了正厅之后还剩几次考察」。正厅 60 岁退休、副省需 3 年，
-     *     中间只够掷 2~3 次骰子；基数 0.48 时每次 10% 左右，三步连过就成了 1~2%。
-     * 故把正厅以上四档的 base 抬到 0.75~0.85（内层仍有 0.85 上限，不会失控）。
-     * 实测（120 局较真）：副国 2.5%→5.8%、正国 1.7%→4.2%，正厅 51.7% 不变 ——
-     * 只放松了「已经站在正厅的人」的最后几步，入口没放水。 */
-    { from: 7,  to: 8,  base: 0.75, mode: 'fiveWays',    step: 0.05, cap: 0.25, minYears: 3 },
-    { from: 8,  to: 9,  base: 0.75, mode: 'fiveWays',    step: 0.06, cap: 0.30, minYears: 3 },
-    { from: 9,  to: 10, base: 0.85, mode: 'fiveWays',    step: 0.06, cap: 0.28, minYears: 3 },
-    { from: 10, to: 11, base: 0.80, mode: 'fiveWays',    step: 0.06, cap: 0.28, minYears: 5 }
+    { from: 0,  to: 1,  base: 0.92, mode: 'upOrNot',     step: 0.08, cap: 0.08, minYears: 2 },
+    { from: 1,  to: 2,  base: 0.90, mode: 'threeTracks', step: 0.08, cap: 0.16, minYears: 2 },
+    { from: 2,  to: 3,  base: 0.85, mode: 'threeTracks', step: 0.08, cap: 0.16, minYears: 1 },
+    { from: 3,  to: 4,  base: 0.80, mode: 'threeTracks', step: 0.10, cap: 0.20, minYears: 2 },
+    { from: 4,  to: 5,  base: 0.70, mode: 'fiveWays',    step: 0.08, cap: 0.24, minYears: 3 },
+    { from: 5,  to: 6,  base: 0.64, mode: 'fiveWays',    step: 0.07, cap: 0.28, minYears: 3 },
+    { from: 6,  to: 7,  base: 0.54, mode: 'fiveWays',    step: 0.06, cap: 0.30, minYears: 5 },
+    { from: 7,  to: 8,  base: 0.46, mode: 'fiveWays',    step: 0.06, cap: 0.30, minYears: 3 },
+    /* 2026-11-09 二次校准（用户：「国家级概率还是太低，稍微再高点」）：正厅以上四档
+     * base 抬到 0.75~0.85（内层仍有 0.85 上限）。杠杆扫描证明卡的不是年限也不是中段，
+     * 而是「过了正厅之后还剩几次考察」。此调平数值按「好的继承」原样保留，仅索引后移一位。 */
+    { from: 8,  to: 9,  base: 0.75, mode: 'fiveWays',    step: 0.05, cap: 0.25, minYears: 5 },
+    { from: 9,  to: 10, base: 0.75, mode: 'fiveWays',    step: 0.06, cap: 0.30, minYears: 3 },
+    { from: 10, to: 11, base: 0.85, mode: 'fiveWays',    step: 0.06, cap: 0.28, minYears: 5 },
+    { from: 11, to: 12, base: 0.80, mode: 'fiveWays',    step: 0.06, cap: 0.28, minYears: 5 }
   ];
 
   ST.cfg.score = {
     _src: '6.9 (P0614–P0640) / 6.10 (P0641–P0672) / T36 / T37 末段 / T39 / 6.9 旁注 P0618–P0622、P0627',
 
-    /* ---- ① T36 属性权重表：11 行，每行七项合计 1.00 ---- */
+    /* ---- ① T36 属性权重表：12 行（12 次晋升），每行七项合计 1.00 ---- */
     colLabels: {
       perf: '绩效', pol: '政绩', net: '人脉', sub: '僚属',
       rep: '口碑', health: '健康', clean: '风险（处分折减）'
@@ -237,7 +236,7 @@
        * 所以「只办日常、不挑项目」的人会停在副处/正处，
        * 挑项目且办得好的人才能过线 —— 这是区分「熬年头」和「真干事」的主闸门。
        * 键是「晋升前的职级」，值是要求的最低累计政绩（已按年数折权后的 polPts）。 */
-      polGate: { 6: 60, 7: 150, 8: 320, 9: 520, 10: 700 },
+      polGate: { 7: 60, 8: 150, 9: 320, 10: 520, 11: 700 },
       /* 政绩门槛按 Bz 的占比表达：Bz 一旦重标定，门槛自动跟随，
        * 不会出现「Bz 调大后门槛变成摆设」的脱钩事故。
        *
@@ -249,12 +248,17 @@
        *   · lv8~10 也小幅下调（0.48/0.50/0.52 → 0.42/0.42/0.44），
        *     让国家级不再被「政绩闸门 + 年龄截断」双重卡死（用户 2026-11-09：
        *     「国家级干部要全部做出务实选择概率还只有 4% 会不会有点太低」）。 */
-      polGateRatio: { 6: 0.18, 7: 0.42, 8: 0.42, 9: 0.42, 10: 0.44 },
+      polGateRatio: { 7: 0.18, 8: 0.42, 9: 0.42, 10: 0.42, 11: 0.44 },
       competition: {
         /* 2026-11-09：lv7 以上（正厅→正国）的空缺紧张度下调，
          * 0.16/0.12/0.09/0.06 → 0.18/0.15/0.12/0.09。低职级形状不动。 */
-        curve: [0.75, 0.65, 0.55, 0.45, 0.35, 0.28, 0.22, 0.22, 0.20, 0.20, 0.18],
-        k0: 0.25,
+        curve: [0.75, 0.70, 0.65, 0.55, 0.45, 0.35, 0.28, 0.22, 0.22, 0.20, 0.20, 0.18],
+        /* M0 1c 温和调平（用户 2026-12-05 拍板）：0.25→0.30。
+         * great 策略 30 年实测：k0=0.25 平均 lv8（正厅）、0/3 摸到副省；
+         * k0=0.30 平均 8.33、1/3 摸到副省。让认真玩的人有机会摸到省部级，
+         * 同时多数人仍止步正厅——保住「30年优秀止步副厅」的诚实感。
+         * 继续上调到 0.35 边际递减（政绩门槛 polGateRatio 接手卡位），故取 0.30。 */
+        k0: 0.30,
         /* 相对竞争力：同一个空缺，谁更硬谁上。competition 再乘 (g(S)/g(0.5))^contrast，
          * 即「竞争力相对同僚平均水平」的倍数。contrast=1 时，S=0.9 的人竞争系数是
          * S=0.5 的 1.41 倍、S=0.3 的 0.72 倍 —— 高能力者不被一律压平。
@@ -319,8 +323,8 @@
     var C = ST.cfg.score;
     var COLS = ['perf', 'pol', 'net', 'sub', 'rep', 'health', 'clean'];
 
-    /* ---- T36 11 行 × 每行七项合计 1.00 ---- */
-    e = e.concat(U.len(C.weights, 11, 'T36 权重表'));
+    /* ---- T36 12 行 × 每行七项合计 1.00 ---- */
+    e = e.concat(U.len(C.weights, 12, 'T36 权重表'));
     for (i = 0; i < C.weights.length; i++) {
       r = C.weights[i];
       if (r.from !== i) e.push('T36 第 ' + (i + 1) + ' 行 from 应为 ' + i + '，实为 ' + r.from);
@@ -451,9 +455,10 @@
       e.push('绩效四档应覆盖 0~100（4.2）');
     }
 
-    /* ---- base 11 行齐全，base ∈ (0,1)，结果模式与 T37 末段一致 ---- */
-    e = e.concat(U.len(C.base, 11, '晋升 base 表'));
-    var MINY = [1, 2, 3, 4, 4, 6, 4, 3, 3, 3, 5];
+    /* ---- base 12 行齐全，base ∈ (0,1)，结果模式与 T37 末段一致 ---- */
+    e = e.concat(U.len(C.base, 12, '晋升 base 表'));
+    /* M0 1c：minYears 直接取设定真源 ranks.minYearsChain（单一真源，不在此重复硬编码） */
+    var MINY = (ST.cfg.ranks && ST.cfg.ranks.minYearsChain) || [2, 2, 1, 2, 3, 3, 5, 3, 5, 3, 5, 5];
     for (i = 0; i < C.base.length; i++) {
       r = C.base[i];
       if (r.from !== i || r.to !== i + 1) e.push('base 第 ' + (i + 1) + ' 行 from/to 不连续');
@@ -466,9 +471,12 @@
       if (!(r.cap >= r.step)) e.push('base 第 ' + (i + 1) + ' 行停留上限应不小于步长');
       if (r.minYears !== MINY[i]) e.push('base 第 ' + (i + 1) + ' 行最低年限应为 ' + MINY[i] + '（引 3.2）');
     }
-    if (C.base[0].mode !== 'upOrNot') e.push('科员→主任科员应为「升／不升」（P0630）');
-    if (C.base[1].mode !== 'threeTracks' || C.base[2].mode !== 'threeTracks') e.push('主任科员→副科、副科→正科应为三轨（P0631）');
-    for (i = 3; i < C.base.length; i++) if (C.base[i].mode !== 'fiveWays') e.push('正科及以上第 ' + (i + 1) + ' 行应为五路（P0632）');
+    if (C.base[0].mode !== 'upOrNot') e.push('科员→四级主任科员应为「升／不升」（P0630）');
+    /* M0 1c：三轨段扩为 1→2（四主→二主）、2→3（二主→副科）、3→4（副科→正科）三段 */
+    if (C.base[1].mode !== 'threeTracks' || C.base[2].mode !== 'threeTracks' || C.base[3].mode !== 'threeTracks') {
+      e.push('四主→二主、二主→副科、副科→正科应为三轨（P0631）');
+    }
+    for (i = 4; i < C.base.length; i++) if (C.base[i].mode !== 'fiveWays') e.push('正科及以上第 ' + (i + 1) + ' 行应为五路（P0632）');
 
     /* ---- 公式常数与 6.9 / 6.10 正文一致 ---- */
     if (C.formula.g.a !== 0.55 || C.formula.g.b !== 1.15) e.push('g(S) 应为 0.55 + 1.15×S（P0623）');
@@ -478,7 +486,7 @@
 
     /* ---- 竞争系数（规格外参数量，见 formula.competition 注释） ---- */
     var cp = C.formula.competition;
-    if (!cp || !cp.curve || cp.curve.length !== 11) e.push('竞争系数 curve 应为 11 段（对应 11 次晋升）');
+    if (!cp || !cp.curve || cp.curve.length !== 12) e.push('竞争系数 curve 应为 12 段（对应 12 次晋升）');
     else {
       for (i = 1; i < cp.curve.length; i++) {
         if (cp.curve[i] > cp.curve[i - 1]) { e.push('竞争系数 curve 必须随职级不增（第' + (i + 1) + '段反弹）'); break; }

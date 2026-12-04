@@ -21,7 +21,7 @@
   function CFG() { return ST.cfg.score.pv; }
   function half2(v) { return Math.round(v * 100) / 100; }
 
-  var LEVEL = { national: 1.00, province: 0.85, city: 0.65, county: 0.45, town: 0.30 };
+  var LEVEL = { central: 1.00, province: 0.85, city: 0.65, county: 0.45, town: 0.30 };
   var KIND_POST = { chief: 1.00, exec: 0.80, deputy: 0.55 };
   var CORES = [1.00, 0.70, 0.45, 0.20];
   var CORE_W = [0.25, 0.35, 0.28, 0.12];
@@ -263,7 +263,7 @@
    * 公安来源含公安+司法行政；法检/纪监来源的政府口候选只给司法行政
    * （法院院长转任司法局长是现实常见的政法口内安排）或地方主官。 */
   var LAW_DEPTS = {
-    national: [['公安部', '司法部'], ['司法部']],
+    central: [['公安部', '司法部'], ['司法部']],
     province: [['省公安厅', '省司法厅'], ['省司法厅']],
     city:     [['市公安局', '市司法局'], ['市司法局']],
     county:   [['县公安局', '县司法局'], ['县司法局']],
@@ -321,7 +321,7 @@
    * 党委部门不进政府表（组织/宣传等走系统口 sysPool）。 */
   OF.bandDeptPool = function (band) {
     var CT = ST.content || {};
-    return band === 'national' ? ((CT.orgs && CT.orgs.ministry) || [])
+    return band === 'central' ? ((CT.orgs && CT.orgs.ministry) || [])
       : (typeof CT.deptOf === 'function' ? (CT.deptOf(band) || []) : []);
   };
   /* 某层级上与 srcDeptName 同线的部门短名池（上移席的同线偏好池）。
@@ -496,7 +496,7 @@
     /* 不改池长度、只把权重归零——promote 判定依赖 sysPool 的池大小与 rng 流，
      * 物理剔除会让闲职健康回升者的晋升掷骰错位（effecttest 守护）。 */
     out.forEach(function (p) {
-      var isLocalCongress = p.band !== 'national' && p.sys === 'peoplecongress' &&
+      var isLocalCongress = p.band !== 'central' && p.sys === 'peoplecongress' &&
         (p.title === '主任' || p.title === '主席');   /* 乡镇人代会是主席团，负责人称主席 */
       if (isLocalCongress) {
         /* 不物理删（池大小与 rng 流是晋升判定的依赖，见上），也不把 w 归零
@@ -615,7 +615,7 @@
 
   /* 要害部门（6.6）：委员会组织部/政法委员会/办公厅；政府发改/财政/公安 */
   var KEY_DEPTS = {
-    national: ['发展改革委员会', '财政部', '公安部', '商务部', '组织部', '办公厅'],
+    central: ['发展改革委员会', '财政部', '公安部', '商务部', '组织部', '办公厅'],
     province: ['省发展改革委员会', '省财政厅', '省公安厅', '省委组织部', '省委办公厅'],
     city: ['市发展改革委员会', '市财政局', '市公安局', '市委组织部', '市委办公厅'],
     county: ['县发展改革委员会', '县财政局', '县公安局', '县委组织部', '县委办公室'],
@@ -624,7 +624,7 @@
 
   /* 闲职池：民代会机关及专门委员会、政策研究室 */
   var IDLE_DEPTS = {
-    national: ['政策研究室', '民众代表大会法制工作委员会'],
+    central: ['政策研究室', '民众代表大会法制工作委员会'],
     province: ['省委政策研究室', '省民众代表大会法制工作委员会'],
     city: ['市委政策研究室', '市民众代表大会法制工作委员会'],
     county: ['县委政策研究室', '县民众代表大会法制工作委员会'],
@@ -633,7 +633,7 @@
 
   /* 候选去重键：按岗位居级截断辖区（dedupe 与晋升池 top-up 补足共用） */
   function dupKey(c) {
-    var place = c.band === 'national' ? ''
+    var place = c.band === 'central' ? ''
       : c.band === 'province' ? String(c.prov || '')
       : c.band === 'city' ? (String(c.prov || '') + '|' + String(c.city || ''))
       : (String(c.prov || '') + '|' + String(c.city || '') + '|' + String(c.county || ''));
@@ -776,7 +776,7 @@
        * 副县长→县长须经县委常委（或转市直部门正职/省厅处长后再回任）。
        * 国家层豁免：总理人选在现实与游戏设定里都来自副总理池，政议局常委
        * 身份随任命授予（postpath REQUIRES gate=false），不设前置。 */
-      if (own && own.band !== 'national' && ownKind === 'chief' &&
+      if (own && own.band !== 'central' && ownKind === 'chief' &&
           C.GOV_CHIEF.test(rawTitle)) own = null;
       if (own) { own.tag = '本机关内部晋升'; list = dedupe([own].concat(list), s); }
       /* 用户 m22027：部门内设处室（部内设司/厅内设处/局内设科）的干部，
@@ -885,13 +885,13 @@
          * 国家层豁免：副总理→总理是现实常规路径（常委身份随任命授予），
          * 且国家层岗位本就极少，不豁免会把终局择岗压到 1 个。 */
         var guard = 0;
-        while (!srcCmtGov && cross && bd !== 'national' && kd === 'chief' &&
+        while (!srcCmtGov && cross && bd !== 'central' && kd === 'chief' &&
                C.GOV_CHIEF.test(PP.titleAt(bd, to)) && guard++ < 6) {
           bd = pool[Math.floor(rng.next() * pool.length)];
           if (innerBorn && bd !== curBand) crossLeft--;
           kd = PP.kindAt(bd, to);
         }
-        if (!srcCmtGov && bd !== 'national' && kd === 'chief' &&
+        if (!srcCmtGov && bd !== 'central' && kd === 'chief' &&
             C.GOV_CHIEF.test(PP.titleAt(bd, to))) return null;
         /* 岗位类型档由职级阶梯天然决定：副局长/副县长等副职档 kindAt 即为 deputy，
          * 局长/县长等正职档为 chief。不再把部门正职人为降成「副职」——局长这一档
@@ -932,7 +932,7 @@
           vary: attempt
         };
         /* 政法来源：政府口候选钉政法系统部门池（公安+司法行政/司法行政）——
-         * 「公安局副局长候选里冒出发改局长」这类跨系统硬跳不出现。任过
+         * 「公安局副局长候选里冒出发改委主任」这类跨系统硬跳不出现。任过
          * 政府主官/班子成员（lawWide）才放开全部门。主官岗（县长/副县长）
          * 不受部门池影响（org 挂本级政府）。 */
         if (lawCls && !lawWide) cOpt.deptPool = OF.lawDeptPool(bd, lawCls);
@@ -1088,7 +1088,7 @@
       var lawClsR = OF.isLawSrc(s) ? OF.srcClass(s) : null;
       var lawWideR = !!lawClsR && OF.hadGovBoardExp(s) && rng.next() < 0.30;
       /* 与现任同地同机关同职级的候选是「假调动」（只换称谓/头衔），不占席——
-       * 副县长重用池曾出现「副县长@随云县人民政府」自己顶自己、发改局长
+       * 副县长重用池曾出现「副县长@随云县人民政府」自己顶自己、发改主任
        * 重用池出现「主任@县发展改革委员会」。同机关**异地**是常规重用
        * （用户 2026-11-16：可以考虑异地更发达地方的本部门），不在此列。 */
       var sameAsCur = function (c) {
@@ -1209,7 +1209,7 @@
           if (!keyR) keyR = keyPool[i % Math.max(1, keyPool.length)];
           if (keyR) usedKeyR[keyR] = 1;
           /* 平级重用的岗位身份按目标层级阶梯取，不能硬编码 deputy——
-           * 局长平级转任要害部门仍是正职（县发改局长→县财政局长），硬编码 deputy
+           * 正职平级转任要害部门仍是正职（县发改主任→县财政局长），硬编码 deputy
            * 会产出「kind=deputy 却顶着局长头衔」的错配候选，落地成「经××人民政府
            * 研究决定：任××局长」的越权文书（政府组成部门正职须经本级党委提名→
            * 民大常委会决定任命，2026-11-16 用户对照《地方组织法》核实）。 */
@@ -1353,7 +1353,8 @@
        * 派出所所长）：公安来源、科级及以下，轮岗池给一席镇派出所所长（平级
        * 下放，职级不变）。现实依据：新提任派出所所长实行系统内异地交流任职，
        * 年轻干警下派基层派出所锻炼是常规安排。 */
-      if (lawClsT === 'police' && lv <= 2) {
+      /* M0 1c：副科旧 lv2 → 新 lv3，下放门槛随新职级平移为 lv<=3。 */
+      if (lawClsT === 'police' && lv <= 3) {
         var cDown = PP.candidate(s, rng, {
           band: 'town', lv: lv, kind: 'chief', title: '派出所所长',
           sys: 'police', core: 0.45, circle: 0.50, rePlaces: true, vary: 'down'

@@ -25,7 +25,7 @@
     { band: 'county', w: 0.26 },
     { band: 'city', w: 0.29 },
     { band: 'province', w: 0.20 },
-    { band: 'national', w: 0.10 }
+    { band: 'central', w: 0.10 }
   ];
 
   /* Q6.1（用户裁定）：入职池 = 全部部门。上手度加权只**改变出现概率**，不设排除，
@@ -61,10 +61,10 @@
    * 类内权重只决定「同一口里各单位出现概率」，不影响口与口的比例。
    * ------------------------------------------------------------------------ */
   EN.CLASS_BANDS = {
-    gov: ['town', 'county', 'city', 'province', 'national'],
-    party: ['county', 'city', 'province', 'national'],
-    npc: ['county', 'city', 'province', 'national'],
-    legal: ['county', 'city', 'province', 'national']
+    gov: ['town', 'county', 'city', 'province', 'central'],
+    party: ['county', 'city', 'province', 'central'],
+    npc: ['county', 'city', 'province', 'central'],
+    legal: ['county', 'city', 'province', 'central']
   };
   /* 委员会口：党委工作部门给简称（辖区前缀由 PP.deptFull 补），纪委/监察院给全称 */
   EN.CLASS_PARTY = [
@@ -89,7 +89,7 @@
   function partyLabel(band, short) {
     var C = ST.cfg && ST.cfg.posts;
     if (C && C.partyDeptLabel) return C.partyDeptLabel(band, short);
-    if (band === 'national') return '中央' + short;
+    if (band === 'central') return '中央' + short;
     return ({ province: '省委', city: '市委', county: '县委' }[band] || '县委') + short;
   }
 
@@ -229,7 +229,7 @@
     }
     var it = pickWeighted(rng, EN.classItems(cls, band));
     var base = it.name;
-    if (band === 'national' && it.sys === 'gov') base = EN.NAT_ALIAS[base] || base;
+    if (band === 'central' && it.sys === 'gov') base = EN.NAT_ALIAS[base] || base;
     /* 已是全称（委员会/总局/局/厅/部/室/馆/社/中心/队/办/院）不再加后缀，否则会出现
      * 「公安局局」「政策研究室局」「人民法院局」这类拼错。Q6.1 新增二线档后扩充了后缀集，
      * 2026-11-08 又因系统口入池补了「院」（人民法院／人民检察院／监察院）。 */

@@ -96,7 +96,7 @@
         }
       },
       salary: { T1: 1.3, T2: 1.0, T3: 0.8 },
-      subsidy: { national: 1.6, T1: 1.3, T2: 1.0, T3: 0.7 }
+      subsidy: { central: 1.6, T1: 1.3, T2: 1.0, T3: 0.7 }
     },
 
     /* 金额基准（万元）。
@@ -196,7 +196,7 @@
     if (E.regionCoef.salary.T1 !== 1.3 || E.regionCoef.salary.T2 !== 1.0 || E.regionCoef.salary.T3 !== 0.8) {
       e.push('regionCoef.salary 应为 1.3/1.0/0.8');
     }
-    if (E.regionCoef.subsidy.national !== 1.6) e.push('regionCoef.subsidy.national 应为 1.6');
+    if (E.regionCoef.subsidy.central !== 1.6) e.push('regionCoef.subsidy.central 应为 1.6');
     if (E.regionCoef.subsidy.T1 !== 1.3) e.push('regionCoef.subsidy.T1 应为 1.3');
     if (E.regionCoef.subsidy.T2 !== 1.0) e.push('regionCoef.subsidy.T2 应为 1.0');
     if (E.regionCoef.subsidy.T3 !== 0.7) e.push('regionCoef.subsidy.T3 应为 0.7');

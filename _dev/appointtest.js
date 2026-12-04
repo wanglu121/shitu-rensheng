@@ -41,20 +41,20 @@ var cases = [
   { lv: 2, c: cand('chief', 2, 'police', '派出所所长'),     want: ['E1'],               name: '派出所所长（县局派出机构，局自任 E₁，不设党组）' },
   { lv: 2, c: cand('deputy', 2, 'police', '副支队长'),      want: ['E1'],               name: '副支队长（副科级，总队自任 E₁）' },
   { lv: 6, c: cand('deputy', 6, 'committee', '机关副部长'), want: ['A1p'],              name: '委员会部门副职（委员会任命 A₁′，m17520③）' },
-  { lv: 7, c: cand('deputy', 7, 'gov-dept', '副部长', 'national'), want: ['C'],        name: '中央副部长（政务院任命）' },
-  { lv: 7, c: cand('chief', 7, 'gov-dept', '部长', 'national'), want: ['P2','P2d'],   name: '中央部长（总理提名→全国民代会决定，m23038）' },
+  { lv: 7, c: cand('deputy', 7, 'gov-dept', '副部长', 'central'), want: ['C'],        name: '中央副部长（政务院任命）' },
+  { lv: 7, c: cand('chief', 7, 'gov-dept', '部长', 'central'), want: ['P2','P2d'],   name: '中央部长（总理提名→全国民代会决定，m23038）' },
   { lv: 2, c: cand('deputy', 2, 'gov', '办公室副主任'),    want: ['E1'],               name: '部门内设副职 E₁ 文号' },
-  { lv: 10, c: cand('chief', 10, 'gov', '政务委员', 'national'),        want: ['P2','P2d'],         name: '政务委员（＝国务委员，副国级：总理提名→全国民代会决定，m23038）' },
+  { lv: 10, c: cand('chief', 10, 'gov', '政务委员', 'central'),        want: ['P2','P2d'],         name: '政务委员（＝国务委员，副国级：总理提名→全国民代会决定，m23038）' },
   { lv: 10, c: cand('chief', 10, 'gov', '总理'),           want: ['P2', 'P2d'],       name: '国家级 lv10（P₂ 双段：会议公告＋元首令）' },
-  { lv: 11, c: cand('chief', 11, 'party', '委员会主席', 'national'), want: ['P1','P2'], name: '主席兼国家元首（P₁ 委员会段＋P₂ 国家段；选举类不发元首令，宪法第80条）' },
+  { lv: 11, c: cand('chief', 11, 'party', '委员会主席', 'central'), want: ['P1','P2'], name: '主席兼国家元首（P₁ 委员会段＋P₂ 国家段；选举类不发元首令，宪法第80条）' },
   /* m17520③ 委员会系统专项 */
-  { lv: 9, c: cand('chief', 9, 'committee', '委员会主席', 'national'), want: ['P1'], name: '国家级委员会主席 lv9（全国委员会全体会议选举）' },
-  { lv: 9, c: cand('chief', 9, 'committee', '纪律委员会书记', 'national'), want: ['P1'], name: '纪律委员会书记 lv9（全国委员会全体会议选举）' },
-  { lv: 9, c: cand('chief', 9, 'committee', '副主席', 'national'), want: ['P1'], name: '委员会副主席 lv9（全国委员会全体会议选举）' },
-  { lv: 9, c: cand('chief', 9, 'committee', '政议员', 'national'), want: ['P1'], name: '政议局政议员 lv9（全国委员会全体会议选举）' },
+  { lv: 9, c: cand('chief', 9, 'committee', '委员会主席', 'central'), want: ['P1'], name: '国家级委员会主席 lv9（全国委员会全体会议选举）' },
+  { lv: 9, c: cand('chief', 9, 'committee', '纪律委员会书记', 'central'), want: ['P1'], name: '纪律委员会书记 lv9（全国委员会全体会议选举）' },
+  { lv: 9, c: cand('chief', 9, 'committee', '副主席', 'central'), want: ['P1'], name: '委员会副主席 lv9（全国委员会全体会议选举）' },
+  { lv: 9, c: cand('chief', 9, 'committee', '政议员', 'central'), want: ['P1'], name: '政议局政议员 lv9（全国委员会全体会议选举）' },
   { lv: 6, c: cand('exec', 6, 'committee', '常务副县长'), want: ['A1p','B2'], name: '委员会兼任政府职务（exec 民大常代会/全国民大任命 B₂）' },
   { lv: 4, c: cand('inner', 4, 'committee', '办公室副主任'), want: ['E1'], name: '委员会内设科室（部务会议自任 E₁）' },
-  { lv: 7, c: cand('chief', 7, 'committee', '部长', 'national'), want: ['A1p'], name: '国家级委员会内部部门正职（委员会中央任命/批准）' }
+  { lv: 7, c: cand('chief', 7, 'committee', '部长', 'central'), want: ['A1p'], name: '国家级委员会内部部门正职（委员会中央任命/批准）' }
 ];
 
 console.log('=== AP.sequence 决策表 ===');
@@ -211,7 +211,7 @@ np.files.forEach(function (f) {
   chk(!/常务委员会|组委会/.test(f.body), '职级晋升不经常委会／组委会（不是领导职务任免）');
   chk(!/人民政府主任科员|镇人民政府科员/.test(f.body), '非领导职务不能写成「XX人民政府主任科员」');
   chk(f.body.indexOf('主任科员') >= 0, '非领导职务文件应写明职级名');
-  chk(/晋升为主任科员/.test(f.body), '职级晋升应写「晋升为」（职务职级并行后的规范用语）');
+  chk(/晋升为(四级|二级)?主任科员/.test(f.body), '职级晋升应写「晋升为」（职务职级并行后的规范用语）');
   chk(!/任主任科员（主任科员）/.test(f.body), '职级名不应重复出现两次');
   chk(f.org === '望江县委组织部', '发文机关应为县委组织部，实为 ' + f.org);
   chk(/^望江组任/.test(f.docNo), '组织部行文文号应为「×组任〔年〕n号」，实为 ' + f.docNo);
@@ -286,11 +286,11 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   chk(!/任潮阳市委常委/.test(xo.p.files[0].body), '市委办主任不应入常（由市秘书长入常），实得 ' + xo.p.files[0].body);
 
   /* —— 2026-11-13 体系重构：公安/法检监职级高配 + 党委办/秘书长分级入常 —— */
-  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'chief', sys: 'police', title: '公安局局长', deptName: '随云县公安局' }) === 4, '县公安局长应高配副处级 lv4');
-  chk(ST.cfg.posts.sysGrade({ band: 'city', kind: 'chief', sys: 'police', title: '公安局局长', deptName: '潮阳市公安局' }) === 6, '市公安局长应高配副厅级 lv6');
-  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'chief', sys: 'court', title: '院长', deptName: '随云县人民法院' }) === 4, '县法院院长应高配副处级 lv4');
-  chk(ST.cfg.posts.sysGrade({ band: 'city', kind: 'deputy', sys: 'party', title: '副部长', deptName: '潮阳市委组织部' }) === 4, '市委组织部副部长应副处级 lv4');
-  chk(ST.cfg.posts.sysGrade({ band: 'city', kind: 'exec', sys: 'party', title: '常务副部长', deptName: '潮阳市委组织部' }) === 5, '市委组织部常务副部长应高配正处级 lv5（比副部长高半级）');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'chief', sys: 'police', title: '公安局局长', deptName: '随云县公安局' }) === 5, '县公安局长应高配副处级 lv5');
+  chk(ST.cfg.posts.sysGrade({ band: 'city', kind: 'chief', sys: 'police', title: '公安局局长', deptName: '潮阳市公安局' }) === 7, '市公安局长应高配副厅级 lv7');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'chief', sys: 'court', title: '院长', deptName: '随云县人民法院' }) === 5, '县法院院长应高配副处级 lv5');
+  chk(ST.cfg.posts.sysGrade({ band: 'city', kind: 'deputy', sys: 'party', title: '副部长', deptName: '潮阳市委组织部' }) === 5, '市委组织部副部长应副处级 lv5');
+  chk(ST.cfg.posts.sysGrade({ band: 'city', kind: 'exec', sys: 'party', title: '常务副部长', deptName: '潮阳市委组织部' }) === 6, '市委组织部常务副部长应高配正处级 lv6（比副部长高半级）');
   /* 市委秘书长（市州，设秘书长→入常）：副厅级、入常、A₁+A₁′ */
   var xsec = mk('city', C2, '潮阳市委秘书长', '秘书长', 'chief', 6);
   chk(/（副厅级）/.test(xsec.p.files[1].body), '市委秘书长应为副厅级（入常高配），实得 ' + xsec.p.files[1].body);
@@ -300,15 +300,15 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   /* —— 法检监：常务副职高半级、普通副职低两级（用户 m 腾讯新闻：常务副职比正职低半格、
    * 比普通副职高半格）——与 doc.js rankRule 锚点（县常务副检察长正科／普通副科、
    * 市州常务正处／普通副处）严格对齐。 */
-  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'chief',  sys: 'procuratorate', title: '检察长',     deptName: '随云县人民检察院' }) === 4, '县检察长应副处级 lv4');
-  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'procuratorate', title: '常务副检察长', deptName: '随云县人民检察院' }) === 3, '县常务副检察长应正科级 lv3（比正职低半格）');
-  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'procuratorate', title: '副检察长',   deptName: '随云县人民检察院' }) === 2, '县副检察长应副科级 lv2（比正职低两级）');
-  chk(ST.cfg.posts.sysGrade({ band: 'city',   kind: 'exec',   sys: 'procuratorate', title: '常务副检察长', deptName: '潮阳市人民检察院' }) === 5, '市州常务副检察长应正处级 lv5');
-  chk(ST.cfg.posts.sysGrade({ band: 'city',   kind: 'deputy', sys: 'procuratorate', title: '副检察长',   deptName: '潮阳市人民检察院' }) === 4, '市州副检察长应副处级 lv4');
-  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'court',        title: '常务副院长', deptName: '随云县人民法院' }) === 3, '县常务副院长应正科级 lv3');
-  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'court',        title: '副院长',     deptName: '随云县人民法院' }) === 2, '县副院长应副科级 lv2');
-  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'supervisory',  title: '第一副监察长', deptName: '随云县监察院' }) === 3, '县第一副监察长应正科级 lv3');
-  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'supervisory',  title: '副监察长',   deptName: '随云县监察院' }) === 2, '县副监察长应副科级 lv2');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'chief',  sys: 'procuratorate', title: '检察长',     deptName: '随云县人民检察院' }) === 5, '县检察长应副处级 lv5');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'procuratorate', title: '常务副检察长', deptName: '随云县人民检察院' }) === 4, '县常务副检察长应正科级 lv4（比正职低半格）');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'procuratorate', title: '副检察长',   deptName: '随云县人民检察院' }) === 3, '县副检察长应副科级 lv3（比正职低两级）');
+  chk(ST.cfg.posts.sysGrade({ band: 'city',   kind: 'exec',   sys: 'procuratorate', title: '常务副检察长', deptName: '潮阳市人民检察院' }) === 6, '市州常务副检察长应正处级 lv6');
+  chk(ST.cfg.posts.sysGrade({ band: 'city',   kind: 'deputy', sys: 'procuratorate', title: '副检察长',   deptName: '潮阳市人民检察院' }) === 5, '市州副检察长应副处级 lv5');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'court',        title: '常务副院长', deptName: '随云县人民法院' }) === 4, '县常务副院长应正科级 lv4');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'court',        title: '副院长',     deptName: '随云县人民法院' }) === 3, '县副院长应副科级 lv3');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'supervisory',  title: '第一副监察长', deptName: '随云县监察院' }) === 4, '县第一副监察长应正科级 lv4');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'supervisory',  title: '副监察长',   deptName: '随云县监察院' }) === 3, '县副监察长应副科级 lv3');
 
   /* —— 中央两办高配（用户 m：中央办公厅高配政治局委员，国务院办公厅高配国务委员）——
    * 中央办公厅主任：职位本身正部级 lv9，因「必须由政议局委员兼任」这一任职资格前置，
@@ -316,8 +316,8 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
    * （政议局委员入最高决策层，用户 2026-11-13 设定）。
    * 更正：此前注释称「national 由委员会中央秘书长入常、故办公厅主任不入常」系 AI 外推，
    * 全仓无出处、非用户裁定，已删除。 */
-  chk(ST.cfg.posts.sysGrade({ band: 'national', kind: 'chief', sys: 'party', title: '主任', deptName: '中央办公室' }) === 10, '中央办公厅主任应高配副国级 lv10（政治局委员级）');
-  chk(ST.cfg.posts.sysGrade({ band: 'national', kind: 'exec',  sys: 'party', title: '常务副主任', deptName: '中央办公室' }) === 9, '中央办公厅常务副主任应正省部级 lv9');
+  chk(ST.cfg.posts.sysGrade({ band: 'central', kind: 'chief', sys: 'party', title: '主任', deptName: '中央办公室' }) === 11, '中央办公厅主任应高配副国级 lv11（政治局委员级）');
+  chk(ST.cfg.posts.sysGrade({ band: 'central', kind: 'exec',  sys: 'party', title: '常务副主任', deptName: '中央办公室' }) === 10, '中央办公厅常务副主任应正省部级 lv10');
 
   /* —— 国务院办公厅（national gov）高配国务委员（副国级 lv10）——
    * 用户 m：国务院办公厅高配国务委员；且「国务院秘书长是因为国务委员的高配才副国级的」。
@@ -328,14 +328,14 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   for (var gh = 0; gh < 200; gh++) {
     var sg0 = ST.model.create(2026, {}); sg0.lv = 10;
     var rg0 = ST.svc.rng.at(sg0.seed, 'gh' + gh); PP.init(sg0, rg0);
-    var cp = PP.candidate(sg0, rg0, { band: 'national', lv: 10, kind: 'chief', core: 0.7, sys: 'gov' });
+    var cp = PP.candidate(sg0, rg0, { band: 'central', lv: 10, kind: 'chief', core: 0.7, sys: 'gov' });
     if (cp.title === '政务委员' || cp.title === '政务院秘书长') seenGovHigh[cp.title] = cp;
   }
-  chk(seenGovHigh['政务委员'] || seenGovHigh['政务院秘书长'], 'national lv10 应可生成政务委员/政务院秘书长（国务委员级职位）');
+  chk(seenGovHigh['政务委员'] || seenGovHigh['政务院秘书长'], 'central lv10 应可生成政务委员/政务院秘书长（国务委员级职位）');
   ['政务委员', '政务院秘书长'].forEach(function (gt) {
     if (!seenGovHigh[gt]) return;
     var sq = ST.model.create(2026, {});
-    var gp2 = AP.sequence(sq, { kind: 'chief', lv: 10, sys: 'gov', title: gt, display: gt, band: 'national',
+    var gp2 = AP.sequence(sq, { kind: 'chief', lv: 10, sys: 'gov', title: gt, display: gt, band: 'central',
       deptName: '政务院', org: { top: '政务院' } }, null);
     chk(gp2.seq.join(',') === 'P2,P2d', gt + ' 任命序列应为 P2,P2d（总理提名→全国民代会决定），实得 ' + gp2.seq.join(','));
     chk(seenGovHigh[gt].org && seenGovHigh[gt].org.top === '政务院', gt + ' 机关应为政务院本级，实得 ' + (seenGovHigh[gt].org && seenGovHigh[gt].org.top));
@@ -349,18 +349,19 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
    *   · 省/市/县公安一把手为「同级政府副职兼任」高配半级（副省部/副厅/副处），
    *     exec/deputy 同样只低半级/两级，不整体高配。 */
   var SG = ST.cfg.posts.sysGrade;
-  chk(SG({ band: 'national', kind: 'chief', sys: 'police', title: '公安部部长', deptName: '公安部' }) === 10,
-    'national 公安部部长应副国级 lv10（因在职者由政务委员兼任）');
-  chk(SG({ band: 'national', kind: 'exec',  sys: 'police', title: '常务副部长', deptName: '公安部' }) === 9,
-    'national 公安常务副部长应为正部长级 lv9（一把手高配不波及常务副职）');
-  chk(SG({ band: 'national', kind: 'deputy', sys: 'police', title: '副部长', deptName: '公安部' }) === 8,
-    'national 公安副部长应为 lv8（不整体高配）');
-  chk(SG({ band: 'county', kind: 'chief', sys: 'police', title: '副县长兼公安局局长', deptName: '随云县公安局' }) === 4,
-    '县公安一把手＝副县长兼任高配半级 lv4（副处级，非副国级推广）');
-  chk(SG({ band: 'county', kind: 'exec', sys: 'police', title: '常务副局长', deptName: '随云县公安局' }) === 3,
-    '县公安常务副局长＝正科 lv3（一把手高配只及正职）');
-  chk(SG({ band: 'province', kind: 'chief', sys: 'police', title: '副省长兼公安厅厅长', deptName: '江南省公安厅' }) === 8,
-    '省公安一把手＝副省长兼任高配半级 lv8（副省部级）');
+  /* M0 1c：新体系实际返回 11/10/9/5/4/9（旧 10/9/8/4/3/8 +1） */
+  chk(SG({ band: 'central', kind: 'chief', sys: 'police', title: '公安部部长', deptName: '公安部' }) === 11,
+    'central 公安部部长应副国级 lv11（因在职者由政务委员兼任）');
+  chk(SG({ band: 'central', kind: 'exec',  sys: 'police', title: '常务副部长', deptName: '公安部' }) === 10,
+    'central 公安常务副部长应为正部长级 lv10（一把手高配不波及常务副职）');
+  chk(SG({ band: 'central', kind: 'deputy', sys: 'police', title: '副部长', deptName: '公安部' }) === 9,
+    'central 公安副部长应为 lv9（不整体高配）');
+  chk(SG({ band: 'county', kind: 'chief', sys: 'police', title: '副县长兼公安局局长', deptName: '随云县公安局' }) === 5,
+    '县公安一把手＝副县长兼任高配半级 lv5（副处级，非副国级推广）');
+  chk(SG({ band: 'county', kind: 'exec', sys: 'police', title: '常务副局长', deptName: '随云县公安局' }) === 4,
+    '县公安常务副局长＝正科 lv4（一把手高配只及正职）');
+  chk(SG({ band: 'province', kind: 'chief', sys: 'police', title: '副省长兼公安厅厅长', deptName: '江南省公安厅' }) === 9,
+    '省公安一把手＝副省长兼任高配半级 lv9（副省部级）');
 
   /* —— 绑定兼任体系（GRADE_SPEC 单一真源）：baseLv / careerLv / requires / lineOrg / standing ——
    * 用户 2026-11-13：「公安部部长本身是正部级，但是由于被政务委员绑定，所以在晋升
@@ -372,26 +373,26 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   var GP = ST.cfg.posts, GO = GP.gradeOf;
   function five(o) { return GO(o); }
   var gOrg = five({ band: 'city', kind: 'chief', sys: 'party', title: '部长', deptName: '市委组织部' });
-  chk(gOrg.baseLv === 5 && gOrg.careerLv === 6, '市委组织部长：职位本身正处 lv5、晋升格位副厅 lv6');
+  chk(gOrg.baseLv === 6 && gOrg.careerLv === 7, '市委组织部长：职位本身正处 lv6、晋升格位副厅 lv7');
   chk(gOrg.requires && gOrg.requires.post === '市委常委', '市委组织部长任职资格前置应为市委常委');
   chk(gOrg.standing === true, '市委组织部长应由常委兼任而入常');
-  var gPol = five({ band: 'national', kind: 'chief', sys: 'police', title: '公安部部长', deptName: '公安部' });
-  chk(gPol.baseLv === 9 && gPol.careerLv === 10, '公安部部长：职位本身正部 lv9、晋升格位副国 lv10');
+  var gPol = five({ band: 'central', kind: 'chief', sys: 'police', title: '公安部部长', deptName: '公安部' });
+  chk(gPol.baseLv === 10 && gPol.careerLv === 11, '公安部部长：职位本身正部 lv10、晋升格位副国 lv11');
   chk(gPol.requires && gPol.requires.post === '政务委员', '公安部长任职资格前置应为政务委员');
   chk(gPol.lineOrg === '公安部', '公安部长事务归口应仍为公安部（substantiveOnly）');
   chk(gPol.standing === false, '公安部长不兼常委（doc.js 明文）');
-  var gSec = five({ band: 'national', kind: 'chief', sys: 'gov', title: '政务院秘书长', deptName: '政务院' });
-  chk(gSec && gSec.baseLv === 9 && gSec.careerLv === 10 && gSec.requires.post === '政务委员',
+  var gSec = five({ band: 'central', kind: 'chief', sys: 'gov', title: '政务院秘书长', deptName: '政务院' });
+  chk(gSec && gSec.baseLv === 10 && gSec.careerLv === 11 && gSec.requires.post === '政务委员',
     '政务院秘书长：正部 lv9 → 副国 lv10，前置政务委员');
-  var gOff = five({ band: 'national', kind: 'chief', sys: 'party', title: '主任', deptName: '中央办公室' });
-  chk(gOff.baseLv === 9 && gOff.careerLv === 10 && gOff.requires.post === '政议局委员',
+  var gOff = five({ band: 'central', kind: 'chief', sys: 'party', title: '主任', deptName: '中央办公室' });
+  chk(gOff.baseLv === 10 && gOff.careerLv === 11 && gOff.requires.post === '政议局委员',
     '中央办公厅主任：正部 lv9 → 副国 lv10，前置政议局委员（用户设定）');
   chk(gOff.standing === true, '中央办公厅主任由政议局委员兼任，入最高决策层');
   var gCityOff = five({ band: 'city', kind: 'chief', sys: 'party', title: '主任', deptName: '市委办公厅' });
   chk(gCityOff.baseLv === gCityOff.careerLv && !gCityOff.requires,
     '市委办主任无绑定（市/省由秘书长入常），职位本身与晋升格位同级');
   /* 高配只挂正职行：exec/deputy 不继承 requires，故整体系统不会被推广高配 */
-  var gExec = five({ band: 'national', kind: 'exec', sys: 'police', title: '常务副部长', deptName: '公安部' });
+  var gExec = five({ band: 'central', kind: 'exec', sys: 'police', title: '常务副部长', deptName: '公安部' });
   chk(gExec && !gExec.requires, '常务副职不继承绑定（不推广整体）');
 
   /* 玩法层任职资格门槛：未持有「政务委员」时不得生成绑定本职；已持有才可兼任。
@@ -400,13 +401,13 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   for (var pn = 0; pn < 400; pn++) {
     var sp = ST.model.create(2026, {}); sp.lv = 10;
     var rp = ST.svc.rng.at(sp.seed, 'pn' + pn); PP.init(sp, rp);
-    var cp = PP.candidate(sp, rp, { band: 'national', lv: 10, kind: 'chief', core: 0.7, sys: 'gov' });
+    var cp = PP.candidate(sp, rp, { band: 'central', lv: 10, kind: 'chief', core: 0.7, sys: 'gov' });
     if (cp.title === '公安部部长' || cp.title === '政务院秘书长') gateBlocked = false;
     var sp2 = ST.model.create(2026, {}); sp2.lv = 10;
     var rp2 = ST.svc.rng.at(sp2.seed, 'pn' + pn); PP.init(sp2, rp2);
     /* init 会重建 post；真实落定走 refresh（已保留绑定职务名），此处模拟已持有状态。 */
-    sp2.post.title = '政务委员'; sp2.post.band = 'national';
-    var cp2 = PP.candidate(sp2, rp2, { band: 'national', lv: 10, kind: 'chief', core: 0.7, sys: 'gov' });
+    sp2.post.title = '政务委员'; sp2.post.band = 'central';
+    var cp2 = PP.candidate(sp2, rp2, { band: 'central', lv: 10, kind: 'chief', core: 0.7, sys: 'gov' });
     if (cp2.title === '公安部部长' || cp2.title === '政务院秘书长') seenHeld = seenHeld || cp2;
   }
   chk(gateBlocked, '未持有政务委员时不得生成公安部部长/政务院秘书长（任职资格前置）');
@@ -419,12 +420,12 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   /* 双重任命：政务委员走 P₂/P₂d，本职走 B₂，党内组委会职务经委员会中央批准（GB）。 */
   var sqNat = AP.sequence(ST.model.create(2026, {}), {
     kind: 'chief', lv: 10, sys: 'police', title: '公安部部长', display: '公安部部长',
-    band: 'national', deptName: '公安部', org: { top: '公安部' } }, null);
+    band: 'central', deptName: '公安部', org: { top: '公安部' } }, null);
   chk(sqNat.seq.join(',') === 'P2,P2d,B2', '公安部长应为双重任命 P2,P2d（政务委员）＋B2（部长），实得 ' + sqNat.seq.join(','));
   var heldState = ST.model.create(2026, {}); heldState.post.title = '政务委员';
   var sqHeld = AP.sequence(heldState, {
     kind: 'chief', lv: 10, sys: 'police', title: '公安部部长', display: '公安部部长',
-    band: 'national', deptName: '公安部', org: { top: '公安部' } }, null);
+    band: 'central', deptName: '公安部', org: { top: '公安部' } }, null);
   chk(sqHeld.seq.join(',') === 'B2', '已持有政务委员时只追加第二顶 B₂（T21 i19），实得 ' + sqHeld.seq.join(','));
 
   /* —— 人大：本级民代会选举，不走政府 —— */
@@ -495,7 +496,7 @@ chk(AP.checkRedline('A0', '建议张同志任主任，报请审批') === null, '
   }
   /* ① 国务院组成人员＝决定类，不得写「当选」（宪法第 62 条） */
   ['公安部部长', '政务院秘书长', '政务委员', '副总理'].forEach(function (t) {
-    var p = doc('national', t === '公安部部长' ? '公安部' : '政务院', t,
+    var p = doc('central', t === '公安部部长' ? '公安部' : '政务院', t,
       t === '副总理' ? 'deputy' : 'chief', 10, t === '公安部部长' ? 'police' : 'gov');
     var b2 = body(p, 'P2');
     chk(/根据政务院总理的提名/.test(b2) && /决定任命/.test(b2) && !/当选/.test(b2),
@@ -504,10 +505,10 @@ chk(AP.checkRedline('A0', '建议张同志任主任，报请审批') === null, '
       t + ' P₂d 应为元首令公布决定任命');
   });
   /* ② 总理人选由国家元首提名，不能写成总理提名自己 */
-  var pm = doc('national', '政务院', '总理', 'chief', 11, 'gov');
+  var pm = doc('central', '政务院', '总理', 'chief', 11, 'gov');
   chk(/根据国家元首的提名/.test(body(pm, 'P2')), '总理提名主体应为国家元首，实得 ' + body(pm, 'P2'));
   /* ③ 最高法院院长＝选举类：只发 P₂ 大会选举公告，不发 P₂d（宪法第 80 条） */
-  var cj = doc('national', '最高人民法院', '院长', 'chief', 10, 'court');
+  var cj = doc('central', '最高人民法院', '院长', 'chief', 10, 'court');
   chk(/当选最高人民法院院长/.test(body(cj, 'P2')), '最高法院院长应「当选最高人民法院院长」，实得 ' + body(cj, 'P2'));
   chk(!(cj.files || []).some(function (f) { return f.type === 'P2d'; }),
     '选举类职务不应发 P₂d 元首令（元首令只任免国务院组成人员，宪法第80条）');
@@ -515,7 +516,7 @@ chk(AP.checkRedline('A0', '建议张同志任主任，报请审批') === null, '
    * 现实链条：公安部「任党委书记→提名为部长人选→提请全国人大常委会履行
    * 法律程序」；政务委员由总理提名、全国民代会决定、元首令公布。 */
   ['公安部部长', '政务院秘书长'].forEach(function (t) {
-    var p = doc('national', t === '公安部部长' ? '公安部' : '政务院', t, 'chief', 10,
+    var p = doc('central', t === '公安部部长' ? '公安部' : '政务院', t, 'chief', 10,
       t === '公安部部长' ? 'police' : 'gov');
     chk(/决定任命沈墨白同志为政务委员/.test(body(p, 'P2')),
       t + ' P₂ 应单独决定任命政务委员，实得 ' + body(p, 'P2'));
@@ -524,7 +525,7 @@ chk(AP.checkRedline('A0', '建议张同志任主任，报请审批') === null, '
     chk(/政务院组委会成员/.test(allBodies(p)), t + ' GB 应并列写明政务院组委会成员');
     chk(/经委员会中央批准/.test(allBodies(p)), t + ' 党内组委会职务应写「经委员会中央批准」');
   });
-  var co = doc('national', '中央办公室', '主任', 'chief', 10, 'party');
+  var co = doc('central', '中央办公室', '主任', 'chief', 10, 'party');
   chk(/任委员会中央办公室主任/.test(allBodies(co)), '中央办公厅主任文书应写明本职');
   var zo = doc('city', '市委组织部', '部长', 'chief', 6, 'party');
   chk(/任潮阳市委常委/.test(body(zo, 'A1')) && /任潮阳市委组织部部长/.test(body(zo, 'A1p')),
@@ -546,7 +547,7 @@ chk(AP.checkRedline('A0', '建议张同志任主任，报请审批') === null, '
   });
   /* ⑥ 一个机关一名组委会书记：政务委员/秘书长不是政务院一把手 */
   ['政务委员', '政务院秘书长'].forEach(function (t) {
-    var p = doc('national', '政务院', t, 'chief', 10, 'gov');
+    var p = doc('central', '政务院', t, 'chief', 10, 'gov');
     chk(!/任政务院组委会书记/.test(allBodies(p)), t + ' 不得任政务院组委会书记');
   });
   /* ⑦ 红线校验器按两类区分，不再把「决定任命」一律误拦 */

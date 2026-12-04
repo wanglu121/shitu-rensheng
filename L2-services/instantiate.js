@@ -333,7 +333,7 @@
         var vr = I.variantOf(t, s);
         if (!vr) return false;
         if (gate.indexOf((typeof vr.phase === 'number') ? vr.phase : t.phase) < 0) return false;
-        if (band === 'national' &&
+        if (band === 'central' &&
             GRASS.test(String(vr.title || '') + String(vr.body || ''))) return false;
         return I.fitGate(t, vr, s);
       }
@@ -341,7 +341,7 @@
        * 由 pool.draw 的 DERIVED_W 降权控制构成；matrix=no 在 fitGate 再拦一道。 */
       if (!I.roleAllows(s, t)) return false;
       if (gate.indexOf(t.phase) < 0) return false;
-      if (band === 'national' &&
+      if (band === 'central' &&
           GRASS.test(String(t.title || '') + String(t.body || ''))) return false;
       return I.fitGate(t, null, s);
     });
@@ -492,7 +492,7 @@
      * 同一类对象的量随辖区层级放大（县级 12 家 → 部委级 30 家），
      * 温和放大避免失真（「中毒 3 人」到中央档也只是「8 人」量级）。 */
     var band = (s.post && s.post.band) || 'county';
-    var bf = { town: 0.6, county: 1, city: 1.5, province: 2, national: 2.5 }[band] || 1;
+    var bf = { town: 0.6, county: 1, city: 1.5, province: 2, central: 2.5 }[band] || 1;
     base = Math.max(2, Math.round(base * bf));
     return String(base);
   };
@@ -598,7 +598,7 @@
         var mname = row[mtype] || row.standing;
         var bd = I.bandOf(s);
         var pp = s.post || {};
-        var place = bd === 'national' ? '中央'
+        var place = bd === 'central' ? '中央'
           : bd === 'town' ? (pp.town || '本级')
           : bd === 'province' ? (pp.prov || '本省')
           : bd === 'city' ? (pp.city || '本市') : (pp.county || '本县');
@@ -610,7 +610,7 @@
          *   法检监   → 河东县人民法院审判委员会
          * 「谁参加什么会」由系统口决定，不能混。 */
         var cmt = (P && P.cmtLabel) ? P.cmtLabel(bd) : '';
-        if (bd === 'national') return '中央' + mname;
+        if (bd === 'central') return '中央' + mname;
         if (sysc === 'party') {
           if (mtype === 'plenary') return bare + cmt + '全体会议';
           return bare + cmt + mname;
@@ -643,7 +643,7 @@
         var p = s.post || {};
         var own = pb2 === 'town' ? (p.town || '澄江镇')
           : pb2 === 'city' ? (p.city || '临水市')
-          : (pb2 === 'province' || pb2 === 'national') ? (p.prov || '岳湾省')
+          : (pb2 === 'province' || pb2 === 'central') ? (p.prov || '岳湾省')
           : (p.county || '随云县');
         if (pb2 === 'town' && rng.chance(0.45)) return own + '某村';
         return own;
@@ -656,7 +656,7 @@
         return pbj === 'town' ? '镇里'
           : pbj === 'city' ? '市里'
           : pbj === 'province' ? '省里'
-          : pbj === 'national' ? '部里'
+          : pbj === 'central' ? '部里'
           : '县里';
       }
       case 'refplace': {
@@ -923,7 +923,7 @@
                ['部委', '市里'], ['部里', '市里'], ['中央', '市里'], ['国家', '市里']],
       city: [['部委', '省里'], ['部里', '省里'], ['国家', '省里'], ['中央', '省里']],
       province: [['省里', '中央'], ['省级', '中央级'], ['省政府', '政务院'], ['省督查', '政务院督查']],
-      national: [
+      central: [
         /* 上级词：中央部委的上级是政务院（架构正式名，posts.js GOV_NAME.national）——
          * 「上报部里」= 向自身/部内上报，越位；正确去向是政务院（用户 2026-11-10 纠正）。 */
         ['省里', '政务院'], ['省级', '国家级'], ['省政府', '政务院'], ['省督查', '政务院督查'],
@@ -950,7 +950,7 @@
    * 这样槽位值里的层级词（如「内设科室」「本科室」）也一并收敛；
    * 只改称谓词，不动方向词、不动辖区词（那是 bandFix 的职责，在 render 前）。 */
   var UNIT_RULES = {
-    national: [['科里','司里'],['处里','司里'],['股里','处里'],['科室','司局'],['处室','司局'],
+    central: [['科里','司里'],['处里','司里'],['股里','处里'],['科室','司局'],['处室','司局'],
                /* 中层人称（2026-11-20 用户实测：镇长收到「科长」）——
                 * 部委无科长，最近的对应中层是处长；下同，逐级坍缩。 */
                ['科长','处长']],
@@ -1045,7 +1045,7 @@
     var SUBORDINATE = /报上去|请市里|请县里|等上级|等市里|本地先做|向.{0,4}汇报后|等指挥部/;
     var rawAll = ((vv && vv.opts) || tpl.opts || []);
     var viewOpts = rawAll;
-    if ((band === 'province' || band === 'national') && (role2 === 'M' || role2 === 'P')) {
+    if ((band === 'province' || band === 'central') && (role2 === 'M' || role2 === 'P')) {
       var filtered = rawAll.filter(function (o) { return !SUBORDINATE.test(String(o.text || '')); });
       if (filtered.length >= 2) viewOpts = filtered;
     }

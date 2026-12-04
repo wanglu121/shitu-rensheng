@@ -31,8 +31,8 @@ const POSTS = [
   ['省厅处长', { kind:'inner', title:'处长',  deptName:'岳湾省教育厅',   band:'province', sys:'gov', core:0.7, prov:'岳湾省', city:'临水市', county:'随云县' }],
   ['省厅长',   { kind:'chief', title:'厅长',  deptName:'岳湾省教育厅',   band:'province', sys:'gov', core:0.7, prov:'岳湾省' }],
   ['省长',     { kind:'chair', title:'省长',  deptName:'岳湾省人民政府', band:'province', sys:'gov', core:1.0, prov:'岳湾省' }],
-  ['部委司长', { kind:'inner', title:'司长',  deptName:'教育部',         band:'national', sys:'gov', core:0.7, prov:'岳湾省' }],
-  ['部长',     { kind:'chair', title:'部长',  deptName:'教育部',         band:'national', sys:'gov', core:1.0, prov:'岳湾省' }]
+  ['部委司长', { kind:'inner', title:'司长',  deptName:'教育部',         band:'central', sys:'gov', core:0.7, prov:'岳湾省' }],
+  ['部长',     { kind:'chair', title:'部长',  deptName:'教育部',         band:'central', sys:'gov', core:1.0, prov:'岳湾省' }]
 ].map(function (x) { return [x[0], mkPost(x[1])]; });
 
 const ROLES = ['C', 'D', 'E', 'M', 'P'];
@@ -103,7 +103,7 @@ const LEAK = {
   county:   /(省委|省政府|省里|省厅|中央|部委|部里)/,
   city:     /(中央|部委|部里|政务院)/,
   province: /(省里|省政府)/,
-  national: /(县里|县政府|市里|市政府)/
+  central: /(县里|县政府|市里|市政府)/
 };
 POSTS.forEach(function (pr) {
   const band = bandOfS(pr[1]), re = LEAK[band];

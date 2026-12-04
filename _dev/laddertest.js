@@ -36,15 +36,15 @@ var R=[
  ['检察长（上级党委提名+选举+上级批准）','A1+B1+D',{kind:'chief',title:'检察长',lv:5,band:'county',sys:'procuratorate',deptName:'人民检察院',display:'检察长'}],
  ['法院庭长（常代会任免）','B2',{kind:'inner',title:'庭长',lv:3,band:'county',sys:'court',deptName:'人民法院',display:'庭长',org:{mid:'民事审判'}}],
  ['检察员（常代会任免）','B2',{kind:'inner',title:'检察员',lv:3,band:'county',sys:'procuratorate',deptName:'人民检察院',display:'检察员'}],
- ['部长（总理提名+民代会决定）','P2+P2d',{kind:'chief',title:'部长',lv:9,band:'national',sys:'gov',deptName:'财政部',display:'部长'}],
- ['副总理（政议局委员确认+民代会决定）','P1+P2+P2d',{kind:'deputy',title:'副总理',lv:10,band:'national',sys:'gov',deptName:'政务院',display:'副总理'}],
- ['总理（元首提名+民代会决定）','P2+P2d',{kind:'chief',title:'总理',lv:11,band:'national',sys:'gov',deptName:'政务院',display:'总理'}],
- ['政议局副主席（委员会选举）','P1+P2',{kind:'exec',title:'政议局副主席',lv:11,band:'national',sys:'committee',deptName:'政议局',display:'政议局副主席'}],
+ ['部长（总理提名+民代会决定）','P2+P2d',{kind:'chief',title:'部长',lv:9,band:'central',sys:'gov',deptName:'财政部',display:'部长'}],
+ ['副总理（政议局委员确认+民代会决定）','P1+P2+P2d',{kind:'deputy',title:'副总理',lv:10,band:'central',sys:'gov',deptName:'政务院',display:'副总理'}],
+ ['总理（元首提名+民代会决定）','P2+P2d',{kind:'chief',title:'总理',lv:11,band:'central',sys:'gov',deptName:'政务院',display:'总理'}],
+ ['政议局副主席（委员会选举）','P1+P2',{kind:'exec',title:'政议局副主席',lv:11,band:'central',sys:'committee',deptName:'政议局',display:'政议局副主席'}],
  ['副检察长（县级，检察长提请常代会）','B2',{kind:'deputy',title:'副检察长',lv:3,band:'county',sys:'procuratorate',deptName:'人民检察院',display:'副检察长'}],
  ['副检察长（省级）','B2',{kind:'deputy',title:'副检察长',lv:7,band:'province',sys:'procuratorate',deptName:'人民检察院',display:'副检察长'}],
- ['副检察长（最高检）','B2',{kind:'deputy',title:'副检察长',lv:9,band:'national',sys:'procuratorate',deptName:'人民检察院',display:'副检察长'}],
+ ['副检察长（最高检）','B2',{kind:'deputy',title:'副检察长',lv:9,band:'central',sys:'procuratorate',deptName:'人民检察院',display:'副检察长'}],
  ['法院副院长（院长提请）','B2',{kind:'deputy',title:'副院长',lv:4,band:'county',sys:'court',deptName:'人民法院',display:'副院长'}],
- ['政议局主席（委员会+国家两段）','P1+P2',{kind:'chief',title:'政议局主席',lv:11,band:'national',sys:'committee',deptName:'政议局',display:'政议局主席'}]
+ ['政议局主席（委员会+国家两段）','P1+P2',{kind:'chief',title:'政议局主席',lv:11,band:'central',sys:'committee',deptName:'政议局',display:'政议局主席'}]
 ];
 R.forEach(function(r){ var got=seq(r[2]); chk('链路 '+r[0]+' → '+r[1], got===r[1], '实得 '+got); });
 
@@ -67,7 +67,7 @@ R.forEach(function(r){ var got=seq(r[2]); chk('链路 '+r[0]+' → '+r[1], got==
   chk('副检察长文书：机关全称', /人民检察院副检察长/.test(b.body), b.body);
   chk('副检察长文书：不写组委会提请', !/组委会提请/.test(b.body), b.body);
   chk('副检察长文书：标题为「任免」', /关于任免/.test(b.docTitle), b.docTitle);
-  var c2={kind:'deputy',title:'副检察长',lv:9,band:'national',sys:'procuratorate',deptName:'人民检察院',display:'副检察长'};
+  var c2={kind:'deputy',title:'副检察长',lv:9,band:'central',sys:'procuratorate',deptName:'人民检察院',display:'副检察长'};
   var pk2=AP.appointPack(s,c2,'promote');
   chk('最高检副检察长：最高人民检察院', /最高人民检察院副检察长/.test(pk2.files[0].body), pk2.files[0].body);
   chk('最高检副检察长：文号为全国民大常', /^全国民大常〔/.test(pk2.files[0].docNo), pk2.files[0].docNo);

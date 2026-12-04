@@ -5,8 +5,8 @@ var path=require('path');var ROOT=path.resolve(__dirname,'..');global.window=glo
 var ST=global.ST,AP=ST.svc.appoint,D=ST.cfg.deptprofiles,P=ST.cfg.posts;
 var bad=[], n=0, sysCount={};
 function note(m,c){ if(bad.length<50) bad.push(m+'  ← '+c); }
-var BANDS=['town','county','city','province','national'];
-var LV={town:[0,2,3],county:[0,2,3,4,5],city:[0,3,4,5,6],province:[0,3,5,6,7,8],national:[0,5,7,9,10]};
+var BANDS=['town','county','city','province','central'];
+var LV={town:[0,2,3],county:[0,2,3,4,5],city:[0,3,4,5,6],province:[0,3,5,6,7,8],central:[0,5,7,9,10]};
 D.LINES.forEach(function(L){
   var deptBase=L.depts[0];
   BANDS.forEach(function(band){

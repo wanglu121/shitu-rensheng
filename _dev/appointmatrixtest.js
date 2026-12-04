@@ -115,9 +115,9 @@ ok('公安局长任职文书带机关全称（B₂ 决定任命写「河东县�
 /* 中央层按第 20 条前半段由本机关自任，不套用组织部主体 */
 const natRank = AP.appointPack(
   { name: '韦兴', lv: 1, seed: 1,
-    post: { band: 'national', deptName: '财政部', title: '处长', kind: 'inner' },
+    post: { band: 'central', deptName: '财政部', title: '处长', kind: 'inner' },
     date: { y: 1, m: 1, d: 15 } },
-  { kind: 'staff', title: '主任科员', lv: 1, band: 'national', sys: 'gov', deptName: '财政部', display: '主任科员' },
+  { kind: 'staff', title: '主任科员', lv: 1, band: 'central', sys: 'gov', deptName: '财政部', display: '主任科员' },
   'promote').files[0];
 ok('中央层职级晋升本机关自任', /财政部/.test(natRank.org) && !/组织部/.test(natRank.body), natRank.body);
 /* 乡镇不设组织部，归县级 */

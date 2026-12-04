@@ -55,15 +55,18 @@
     return typeof G[lv] === 'number' ? G[lv] : null;
   }
 
-  /* 按职级取 Bz 分母 */
+  /* 按职级取 Bz 分母 —— M0 1c 新 14 级坐标系（新边界见 FOUNDATION 第20行）：
+   * lv0 科员 / lv1 四主 / lv2 二主 → 科员主任科员档；lv3 副科 / lv4 正科 → 科级；
+   * lv5 副处 / lv6 正处 → 处级；lv7 副厅 / lv8 正厅 → 厅级；lv9 副省 / lv10 正省 → 省级；
+   * lv11 副国 / lv12 正国 / lv13 主席 → 国家级。 */
   function bzOf(lv) {
     var b = S0().bz;
-    if (lv <= 1) return b[0].bz;          // 科员、主任科员
-    if (lv <= 3) return b[1].bz;          // 科级
-    if (lv <= 5) return b[2].bz;          // 处级
-    if (lv <= 7) return b[3].bz;          // 厅级
-    if (lv <= 9) return b[4].bz;          // 省级
-    return b[5].bz;                       // 国家级
+    if (lv <= 2) return b[0].bz;          // 科员、四级主任科员、二级主任科员
+    if (lv <= 4) return b[1].bz;          // 科级（副科、正科）
+    if (lv <= 6) return b[2].bz;          // 处级（副处、正处）
+    if (lv <= 8) return b[3].bz;          // 厅级（副厅、正厅）
+    if (lv <= 10) return b[4].bz;         // 省级（副省、正省）
+    return b[5].bz;                        // 国家级（副国、正国、主席）
   }
 
   /* 处分折减档位：取任内最重的一档 */
@@ -127,7 +130,7 @@
   PR.pv = function (s) {
     var C = S0().pv;
     var band = (s.post && s.post.band) || 'county';
-    var level = { national: 1.00, province: 0.85, city: 0.65, county: 0.45, town: 0.30 }[band];
+    var level = { central: 1.00, province: 0.85, city: 0.65, county: 0.45, town: 0.30 }[band];
     if (!level) level = 0.45;
 
     var kind = (s.post && s.post.kind) || 'staff';

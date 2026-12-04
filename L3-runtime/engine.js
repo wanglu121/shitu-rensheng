@@ -114,7 +114,7 @@
 
     var ECO = cfg().econ || {};
     var RCT = (ECO.regionCoef && ECO.regionCoef.panelByBand) || {};
-    var rcT = (band === 'national') ? {}
+    var rcT = (band === 'central') ? {}
       : (band === 'province') ? (RCT.provinceNational || {})
       : (RCT.townCountyCity || {});
     var region = (s.pay && s.pay.region) || 'T2';

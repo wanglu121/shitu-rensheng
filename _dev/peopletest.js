@@ -81,7 +81,7 @@ function mkState(lv, band) {
  * 僚属（PE.peers 派生）= 同县其他副县长 + 分管的局局长（不再出现科员/主任科员）；
  * 人脉 = 县长/县委书记等直属领导 + 市局局长等有纽带（师生/同门/同乡/旧友）的上级；
  * 「协作」「上级」旧标注消失。 */
-var sB = mkState(4, 'county');        /* lv4 = 副县长 */
+var sB = mkState(5, 'county');        /* M0 1c：新体系副县长 = lv5（旧 lv4） */
 sB.seed = 20261117;
 sB.post.title = '副县长'; sB.post.kind = 'deputy'; sB.post.base = '副县长';
 sB.post.deptName = '随云县人民政府';
@@ -124,10 +124,10 @@ A(/副县长/.test(leadersOf(mkPostState('chief', '局长', '柳塘县教育局'
   'B4 政府部门正职（县教育局长）直属=分管副县长');
 A(/副省长/.test(leadersOf(mkPostState('chief', '厅长', '河东省民政厅', 'province', 7))[0].post),
   'B4 省厅长直属=分管副省长');
-A(/教育局局长/.test(leadersOf(mkPostState('deputy', '副局长', '柳塘县教育局', 'county', 2))[0].post),
-  'B4 部门副职直属=本部门正职（副局长→局长）');
-A(/民政厅厅长/.test(leadersOf(mkPostState('deputy', '副厅长', '河东省民政厅', 'province', 6))[0].post),
-  'B4 副厅长直属=本部门正职（副厅长→厅长）');
+A(/教育局局长/.test(leadersOf(mkPostState('deputy', '副局长', '柳塘县教育局', 'county', 3))[0].post),
+  'B4 部门副职直属=本部门正职（副局长→局长）'); /* M0 1c：旧副科 lv2→新 lv3 */
+A(/民政厅厅长/.test(leadersOf(mkPostState('deputy', '副厅长', '河东省民政厅', 'province', 7))[0].post),
+  'B4 副厅长直属=本部门正职（副厅长→厅长）'); /* M0 1c：旧副厅 lv6→新 lv7 */
 /* 亲戚是高级干部（有高职、非家眷占位） */
 var sKin = mkPostState('deputy', '副局长', '柳塘县教育局', 'county', 2);
 PE.init(sKin);
@@ -143,7 +143,7 @@ A(officePeers.every(function (p) { return !/副局长/.test(p.post); }), 'B4 办
 A(officePeers.some(function (p) { return /副主任/.test(p.post); }), 'B4 办公室同僚称副主任',
   officePeers.map(function (p) { return p.post; }));
 /* 玩家升任县长后：同僚仍是副县长、直管局长仍是局长（建制不随玩家上移） */
-sB.lv = 5; sB.post.title = '县长'; sB.post.kind = 'chief'; sB.post.base = '县长';
+sB.lv = 6; sB.post.title = '县长'; sB.post.kind = 'chief'; sB.post.base = '县长'; /* M0 1c：旧县长 lv5→新 lv6 */
 var aidesB2 = PE.peers(sB);
 A(aidesB2.filter(function (p) { return /副县长/.test(p.post); }).length >= 1, 'B4 县长班子的同僚仍是副县长', aidesB2.map(function (p) { return p.post; }));
 A(aidesB2.some(function (p) { return /局长/.test(p.post); }), 'B4 县长的直管仍是局长', aidesB2.map(function (p) { return p.post; }));
@@ -165,15 +165,17 @@ A(/县长|局长/.test(desc[2].post), 'A3 lv6 玩家的僚属落到县处档', d
 s3.lv = 0;
 var desc0 = PE.describe(s3);
 A(/科员/.test(desc0[2].post), 'A3 lv0 时僚属落回科员档', desc0[2].post);
-A(/副局长|局长|副县长/.test(desc0[0].post), 'A3 lv0 时人脉仍是领导职务', desc0[0].post);
+/* M0 1c：新 lv2 二级主任科员在县乡显示「股长」，是合法股级领导职务（非科员） */
+A(/副局长|局长|副县长|股长/.test(desc0[0].post), 'A3 lv0 时人脉仍是领导职务', desc0[0].post);
 
 /* ---- A4：层级纠偏——县级建制的人随档位上行落到省级口径 ---- */
-var s4 = mkState(6);
+/* M0 1c：旧副省 lv8→新 lv9（玩家 7 + off 2 = 9） */
+var s4 = mkState(7);
 PE.init(s4);
 s4.people = [{ rel: 'superior', label: '上级', name: '沈延年', off: 2, band: 'county', alive: true }];
 var d4 = PE.describe(s4)[0];
 A(d4.post.indexOf('县人民政府') < 0, 'A4 不出现「县人民政府」错位前缀', d4.post);
-A(/副省长|厅长|部长/.test(d4.post), 'A4 lv8 上行落到省/部口径', d4.post);
+A(/副省长|厅长|部长/.test(d4.post), 'A4 lv9 上行落到省/部口径', d4.post);
 
 /* ---- A5：旧档僚属（subordinate）迁移为旧友，按原建制显示、不落科员 ---- */
 var s5 = mkState(6, 'city');

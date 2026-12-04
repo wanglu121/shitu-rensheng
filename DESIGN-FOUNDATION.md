@@ -111,11 +111,11 @@
 | 县（区） | `county` | 设局 |
 | 市 | `city` | 设局 |
 | 省 | `province` | 设厅 |
-| 中央 | `national` | 最高层级 |
+| 中央 | `central` | 最高层级（M0 1c：`national` 退役） |
 
 - **这是地域行政层级（band），与干部职级档位（lv 0–13）是两个维度**，勿混。五级决定机关称谓/部门后缀（乡镇无后缀、县市「局」、省「厅」、中央「部」）；职级档位决定个人级别。
-- **与现有代码的关系**：`posts.js` 已有 `P.BANDS=['town','county','city','province','national']`，结构完全一致，可沿用五级骨架；但下面两处不统一：
-  1. **最高层中文名统一为「中央」（用户 2026-11-25 裁定）**：`posts.js` 的 `BAND_NAME.national='全国'`、`panel.js` 的 `'全国'`、`fitness.js` 的 `'中央'` 等，重构时一律统一显示/文案/注释为「中央」。代码 band 值仍为 `national`，不改内部取值。
+- **与现有代码的关系**（M0 1c 已落地）：`posts.js` 的 `P.BANDS=['town','county','city','province','central']`，五级骨架一致。
+  1. **最高层 band 值与中文名（原 2026-11-25 裁定，M0 1c 修订单）**：band 内部取值按退役词表统一为 `central`（旧 `national` 退役，全库 grep 作 band=0）；显示文案统一为「中央」。`posts.js` 的 `BAND_NAME.central`、`panel.js`、`fitness.js` 注释/显示一律「中央」。注意**中文机关名不随之改动**——民政部/最高人民法院/政务院/全国民大等是现实正式名称，与 band token 无关（用户 2026-12-04 口径："民政部不可能叫中央民政部"）。
   2. **资产/支出配置的 `ministry`／四级问题（2026-11-27 已解决）**：旧 `asset.js`/`expense.js` 用 `ministry`、`econ.js` 只四级；用户裁定 `ministry` 改名 `central` 对齐新五级，数值不变只改键名——详见第五章「重构改动：层级映射」。
 - **不沿用旧细分口径**（同 F2 裁定）：层级相关的具体取值/用途分流，重构时按新设定重新设计，不默认继承。
 

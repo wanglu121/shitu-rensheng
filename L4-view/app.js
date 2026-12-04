@@ -153,7 +153,7 @@
       });
       post.appendChild(ttlSp);
       var post2 = h('div', 'hero-post2');
-      /* 国家层党委部门（中央组织部）orgPath 自带「中央」，placePath(national) 也是
+      /* 国家层党委部门（中央组织部）orgPath 自带「中央」，placePath(central) 也是
        * 「中央」，直接拼会出「中央　中央组织部」——同 candSummary 口径去重。 */
       var orgDisp = orgPath;
       if (placePath === '中央' && orgDisp && orgDisp.indexOf('中央') === 0) placePath = '';
@@ -622,10 +622,10 @@
     /* 用户 m05689⑤ + m08530⑤：科员/主任科员没有审批权、对地方影响小 → 两项面板都不显示；
      * 副科级（lv≥2）起才展示基本面。
      * 用户 2026-11-10：中央任职时右侧面板以全国为维度——面板配置本就有全国档区间
-     * （GDP／财政／人口 initByLevel.national），不再整卡跳过，标题换成「全国基本面」。 */
+     * （GDP／财政／人口 initByLevel.central），不再整卡跳过，标题换成「全国基本面」。 */
     if ((S.lv || 0) < 2) return null;
     var band = (S.post && S.post.band) || 'county';
-    var isNat = band === 'national';
+    var isNat = band === 'central';
     var keys = cfgPanels().slice(0, 3).map(function (p) {
       return p.short + ' ' + panelShow(p, S.panels[p.key]);
     }).join(' · ');
@@ -2676,7 +2676,7 @@
       try { flavor = PP.placeFlavor(S) || ''; } catch (e) { flavor = ''; }
     }
     /* 用户 2026-11-10：中央任职以全国为维度——摘要行不再叫「地方」 */
-    var isNat = (S.post && S.post.band) === 'national';
+    var isNat = (S.post && S.post.band) === 'central';
     var txt = (isNat ? '全国' : '地方') + (place ? ' · ' + place : '') + (flavor ? ' · ' + flavor : '');
     var line = h('button', 'sumline' + (locked ? ' locked' : ''));
     line.setAttribute('type', 'button');
@@ -2713,7 +2713,7 @@
    * 中央任职（用户 2026-11-10）：标题叫「全国看板 · 中央」，不再挂「地方」。 */
   function openBoard() {
     var band = (S.post && S.post.band) || 'county';
-    var isNat = band === 'national';
+    var isNat = band === 'central';
     var nm = (ST.cfg.panel && ST.cfg.panel.levelName && ST.cfg.panel.levelName[band]) || '';
     var place = (S.post && S.post.place) || '';
     var panes = [
@@ -2738,7 +2738,7 @@
       empty.textContent = which === 'fin'
         ? '本级没有地方财政口径（部委办的是全国的事，不归某一地管），改看「部门」那一格。'
         : which === 'dept' ? '当前岗位没有可看的部门条线面板。'
-          : ((S.post && S.post.band) === 'national'
+          : ((S.post && S.post.band) === 'central'
             ? '中央机关不刮地方风土——全国的经济、财政、人口账在「财政」页签里。'
             : '这一局没有生成地方风土。');
       pane.appendChild(empty);
@@ -2814,7 +2814,7 @@
     });
     card.appendChild(box);
 
-    function band() { return (S.post && S.post.band) !== 'national'; }
+    function band() { return (S.post && S.post.band) !== 'central'; }
 
     var foot = h('div', 'muted');
     foot.style.cssText = 'font-size:11.5px;line-height:1.75;margin-top:8px;color:var(--ink-3);';
@@ -4111,7 +4111,7 @@
          * 党委办/政府办等综合小机关 ×0.45，公安 ×2.4（编制大局），
          * 发改/财政/自然资源/住建/交通等政府大头 ×1.35。 */
         var band0 = (S.post && S.post.band) || 'county';
-        var B0 = { national: [250, 700], province: [70, 180], city: [40, 110],
+        var B0 = { central: [250, 700], province: [70, 180], city: [40, 110],
           county: [16, 55], town: [25, 65] }[band0] || [20, 60];
         function staffOf(d) {
           var v = B0[0] + h32(d + '|staff') % (B0[1] - B0[0]);
@@ -4898,7 +4898,7 @@
         }
       }
 
-      /* ?band=county|city|province|national 强制层级并重算面板初值（验收用） */
+      /* ?band=county|city|province|central 强制层级并重算面板初值（验收用） */
       var bandQ = qs.get('band');
       if (bandQ && ST.rt.engine.reinitPanels) {
         S.post.band = bandQ;

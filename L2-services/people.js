@@ -68,7 +68,7 @@
   /* 辖区 → 政府名（与 postpath.govName 同一口径，但不依赖玩家状态） */
   function govOf(band, p) {
     var C = ST.cfg.posts;
-    if (band === 'national') return C.GOV_NAME.national;
+    if (band === 'central') return C.GOV_NAME.central;
     if (band === 'province') return (p.prov || '') + C.GOV_NAME.province;
     if (band === 'city') return (p.city || '') + C.GOV_NAME.city;
     if (band === 'county') return (p.county || '') + C.GOV_NAME.county;
@@ -78,7 +78,7 @@
   /* 同辖区党委机关名（与 PP.cmtOrg 同一口径，但按指定 band 拼） */
   function partyOrgOf(band, s) {
     var p = (s && s.post) || {};
-    if (band === 'national') return '委员会中央';
+    if (band === 'central') return '委员会中央';
     var near = band === 'province' ? (p.prov || '') : band === 'city' ? (p.city || '')
       : band === 'county' ? (p.county || '') : (p.town || '');
     var bare = String(near).replace(/(省|市|县|区|镇|乡)$/, '');
@@ -89,7 +89,7 @@
   /* 取 band 的部门名池 */
   function deptPool(band) {
     var N = ST.content.names, O = ST.content.orgs;
-    if (band === 'national') return O.ministry;
+    if (band === 'central') return O.ministry;
     if (band === 'province') return N.provinceDept;
     if (band === 'city') return N.cityDept;
     if (band === 'county') return N.countyDept;
@@ -98,13 +98,13 @@
   }
 
   function upBand(band) {
-    return { town: 'county', county: 'city', city: 'province', province: 'national', national: 'national' }[band] || band;
+    return { town: 'county', county: 'city', city: 'province', province: 'central', central: 'central' }[band] || band;
   }
 
   /* band 的职级表在该档没有职务时逐级上浮（县表 lv8 起为 null → 升到市/省表） */
   function fitBand(band, lv) {
     var T = ST.cfg.posts.TITLE, guard = 0;
-    while (band !== 'national' && !(T[band] && T[band][lv]) && guard++ < 4) band = upBand(band);
+    while (band !== 'central' && !(T[band] && T[band][lv]) && guard++ < 4) band = upBand(band);
     return band;
   }
 
@@ -191,7 +191,7 @@
     [/^(?:常务)?副?县长$/, 'county'],
     [/^(?:常务)?副?市长$/, 'city'],
     [/^(?:常务)?副?省长$/, 'province'],
-    [/^(?:常务)?副?(?:总理|政务委员)$/, 'national']
+    [/^(?:常务)?副?(?:总理|政务委员)$/, 'central']
   ];
 
   /* 拼关系人的「机关职务」显示串。全部由当前玩家状态现算——升职即同步。
@@ -332,7 +332,7 @@
        *     本级党委书记；
        *   · 组织部/宣传部/统战部/政法委等（正职常由常委兼任）→ 本级党委书记。 */
       var isPartyOffice = /办公室|办公厅/.test(sd0) &&
-        (band === 'city' || band === 'province' || band === 'national');
+        (band === 'city' || band === 'province' || band === 'central');
       addLeader(isPartyOffice ? 'chief-sec' : 'chief-party', 'leader', 1);
     } else if (deptChief) {
       /* 政府组成部门正职（民政厅长/教育局长）→ 本级政府分管副职 */
@@ -543,7 +543,7 @@
       if (p.rel === 'mentor' || p.rel === 'tongmen' || p.rel === 'tongxiang' || p.rel === 'friend') {
         if (rng.chance(0.25)) {
           p.off = Math.min(3, (typeof p.off === 'number' ? p.off : 1) + 1);
-          if (p.band !== 'national' && rng.chance(0.3)) p.band = upBand(p.band);
+          if (p.band !== 'central' && rng.chance(0.3)) p.band = upBand(p.band);
           p.promotedFirst = true;
         }
       }
