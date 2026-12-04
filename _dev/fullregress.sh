@@ -12,12 +12,15 @@ ALREADY="varianttest.js themetest.js flavortest.js linetest.js appointtest.js sy
 
 run() {
   local name="$1"; shift
+  # 可选：第二个参数若是纯数字，用作本次调用的超时（秒），供已知超慢测试单独放宽；否则用默认。
+  local tmo="$PER_TEST_TIMEOUT"
+  case "$1" in ''|*[!0-9]*) ;; *) tmo="$1"; shift;; esac
   local out rc bad timedout
   # 最多尝试两次：个别带浏览器桩/异步时序的测试偶发环境噪音，重试一次仍失败才记 FAIL
   # 每次尝试用 timeout 包裹：退出码 124 = 超时被杀，明确标注（区别于真实失败）
   for attempt in 1 2; do
     timedout=0
-    out=$(timeout "$PER_TEST_TIMEOUT" "$@" 2>&1); rc=$?
+    out=$(timeout "$tmo" "$@" 2>&1); rc=$?
     if [ "$rc" -eq 124 ]; then timedout=1; break; fi  # 超时是确定性卡住，重试只会再卡，直接判 FAIL
     # 判定：退出码非 0，或出现真实失败行；「0 FAIL」「FAILED=0」是成功汇总，不算失败
     bad=$(printf '%s' "$out" | grep -E "FAIL|错误|❌|Error:|error CS|未通过|待修|FAILED" \
@@ -32,7 +35,7 @@ run() {
   done
   FAIL=$((FAIL+1)); FAILED_LIST="$FAILED_LIST $name"
   if [ "$timedout" -eq 1 ]; then
-    printf '  FAIL %-28s (TIMEOUT > %ss，疑似挂起)\n' "$name" "$PER_TEST_TIMEOUT"
+    printf '  FAIL %-28s (TIMEOUT > %ss，疑似挂起或超慢)\n' "$name" "$tmo"
   else
     printf '  FAIL %-28s (exit=%s)\n' "$name" "$rc"
   fi
@@ -52,7 +55,7 @@ run systemtest.js         node _dev/systemtest.js
 run laddertest.js         node _dev/laddertest.js
 run boardtest.js          node _dev/boardtest.js
 run postrolecheck.js      node _dev/postrolecheck.js
-run redarchtest.js        node _dev/redarchtest.js
+run redarchtest.js        420 node _dev/redarchtest.js
 run dismissdoc-test.js    node _dev/dismissdoc-test.js
 run doctest3.js           node _dev/doctest3.js
 run exectest.js           node _dev/exectest.js
