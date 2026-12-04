@@ -74,6 +74,10 @@
       if (s.attrs[k] > guard.attrMax) s.attrs[k] = guard.attrMax;
     });
     if (s.attrs.health < guard.healthMin) s.attrs.health = guard.healthMin;
+    /* 出身护栏（DESIGN-PERSON）：全局保护线之后再按出身夹一次下限/上限，
+     * 让每类出身的「长板」长期高于常人（如做题家 rep≥65、军人 health≥65）。
+     * 逻辑单一真源在 M.clampToOrigin；无出身/老档 no-op。 */
+    if (M.clampToOrigin) M.clampToOrigin(s);
 
     /* ---- 政绩 ----
      * 内务（scope:'internal'）不产生政绩：办公用品、值班表、会议纪要办得再好，

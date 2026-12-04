@@ -347,6 +347,10 @@
         if (typeof v !== 'number') return;
         s.attrs[k] = Math.round((v + (E.NEUTRAL_ATTR - v) * 0.02) * 10) / 10;
       });
+      /* 出身护栏（DESIGN-PERSON）：月度回归把属性值往中性 60 拉，会侵蚀出身长板
+       * （如做题家 rep 下限 65 高于中性 60，回归两年就跌破）。故回归后按出身再夹一次，
+       * 与 apply.delta 的结算后钳制共用 M.clampToOrigin 单一真源。 */
+      if (ST.model && ST.model.clampToOrigin) ST.model.clampToOrigin(s);
     }
     /* 廉政风险（2026-11-08，用户定稿：累积型，数值越大越危险）。
      *   ① 场合漂移：人脉越广，饭局/请托/代收的场合越多，风险向基线靠拢

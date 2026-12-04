@@ -43,7 +43,12 @@
       date: { y: 1, m: 1 },
       baseYear: opt.baseYear ||
         ((ST.cfg && ST.cfg.calendar && ST.cfg.calendar.BASE_YEAR) || 2026),
-      age: opt.age || 22,
+      /* 学历与出身（DESIGN-PERSON，M0 批次1b）。起始年龄按学历绑定；老档无此字段时
+       * education 回落 bachelor、origin 回落 null（＝无出身、走默认基线，无护栏）。 */
+      education: opt.education || 'bachelor',   /* bachelor / master / doctor */
+      origin: opt.origin || null,                /* ruralScholar/countyOfficial/veteran/merchant/null */
+      age: opt.age || ((ST.cfg && ST.cfg.ranks && ST.cfg.ranks.educationStartAge &&
+        ST.cfg.ranks.educationStartAge[opt.education || 'bachelor']) || 22),
 
       /* 职级（索引见 L0-config/ranks.js）与岗位 */
       lv: opt.lv || 0,
@@ -110,7 +115,40 @@
       assetLog: [],            /* 资产往来流水 */
       over: null
     };
+
+    /* 出身起始覆盖（DESIGN-PERSON「起始更优」）：在默认基线上叠加四类出身的 start 值。
+     * 干部子弟 net45 仅县/乡镇 band 生效（countyOnly）；其余三类不分 band。
+     * 下限/上限护栏不在这里——那是运行期（apply.delta / engine 月度回归）的事，见 clampToOrigin。 */
+    if (s.origin && ST.cfg && ST.cfg.settle && ST.cfg.settle.origins) {
+      var O = ST.cfg.settle.origins[s.origin];
+      if (O && O.start) {
+        var band = (s.post && s.post.band) || 'county';
+        var localBand = (band === 'town' || band === 'county');
+        Object.keys(O.start).forEach(function (k) {
+          if (O.countyOnly && k === 'net' && !localBand) return;  /* 干部子弟门路仅县/乡镇 */
+          s.attrs[k] = O.start[k];
+        });
+      }
+    }
     return s;
+  };
+
+  /* 出身护栏夹取（运行期，apply.delta 与 engine 月度回归共用）——按 s.origin 查表，
+   * 把 attrs 各键夹回该出身的 [min, max]。无出身/无配置时 no-op，老档行为不变。
+   * 这是护栏逻辑的单一真源，避免 L2/L3 各写一份导致漂移。 */
+  M.clampToOrigin = function (s) {
+    if (!s || !s.attrs || !s.origin || !ST.cfg || !ST.cfg.settle) return;
+    var O = ST.cfg.settle.origins && ST.cfg.settle.origins[s.origin];
+    if (!O) return;
+    ['min', 'max'].forEach(function (side) {
+      var table = O[side] || {};
+      Object.keys(table).forEach(function (k) {
+        if (typeof s.attrs[k] !== 'number') return;
+        s.attrs[k] = (side === 'min')
+          ? Math.max(table[k], s.attrs[k])
+          : Math.min(table[k], s.attrs[k]);
+      });
+    });
   };
 
   /* 取下一个 id（形如 'e12'） */

@@ -37,6 +37,11 @@
     count: LIST.length,
     startAge: 22,
 
+    /* 学历 → 起始年龄（DESIGN-PERSON「学历与起始年龄」2026-11-27；M0 批次1b）。
+     * 取代单一 startAge22；晋升年限链核算（22 岁入职 39 年到正国）按所选学历起算年龄顺延。
+     * startAge 保留为默认（老档无 education 字段时回落 22）。学历本身不带属性影响。 */
+    educationStartAge: { bachelor: 22, master: 24, doctor: 27 },
+
     /* 3.2 晋升年限链（按 lv 索引；最后一项 null） */
     minYearsChain: [1, 2, 3, 4, 4, 6, 4, 3, 3, 3, 5, null],
 
@@ -86,6 +91,11 @@
     /* 退休年龄逐级不减 */
     for (i = 1; i < LIST.length; i++) {
       if (LIST[i].retireAge < LIST[i - 1].retireAge) e.push('lv=' + i + ' 退休年龄低于上一级');
+    }
+    /* 学历→起始年龄（DESIGN-PERSON）：本科22/硕士24/博士27 */
+    var ea = ST.cfg.ranks.educationStartAge;
+    if (!ea || ea.bachelor !== 22 || ea.master !== 24 || ea.doctor !== 27) {
+      e.push('educationStartAge 应为 本科22/硕士24/博士27');
     }
     return e;
   };

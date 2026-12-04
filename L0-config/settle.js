@@ -140,7 +140,42 @@
     },
 
     /* ⑦保护线：任何单次结算后 健康≥10、口碑/僚属/人脉≥5、任一属性≤100 */
-    guard: { healthMin: 10, attrMin: 5, attrMax: 100 }
+    guard: { healthMin: 10, attrMin: 5, attrMax: 100 },
+
+    /* ⑧出身护栏（DESIGN-PERSON「入职身份」2026-11-27；M0 批次1b）。
+     * 核心＝起始更优 + 下限/上限护栏：每类影响多属性，护栏是结算后钳制（apply.delta 与 engine
+     * 月度回归后各夹一次），不是一次性加成。start=起始覆盖、min=下限、max=上限、countyOnly=
+     * 起始覆盖是否仅限县/乡镇 band（干部子弟 net45 特有，下限终身）。pol 不由出身给。 */
+    origins: {
+      ruralScholar: {
+        name: '农村做题家',
+        start: { rep: 70, net: 15, risk: 10 },
+        min:  { rep: 65, net: 10 },
+        max:  {},
+        countyOnly: false
+      },
+      countyOfficial: {
+        name: '县城干部子弟',
+        start: { net: 45, sub: 65, risk: 15 },
+        min:  { net: 35, sub: 55 },
+        max:  {},
+        countyOnly: true   /* net45 起始加成仅县/乡镇 band；下限 net35 终身 */
+      },
+      veteran: {
+        name: '退伍军人',
+        start: { health: 100, risk: 15, rep: 65 },
+        min:  { health: 65, rep: 55 },
+        max:  { risk: 70 },   /* 70 仍远超各级审查阈值，不是免罪符 */
+        countyOnly: false
+      },
+      merchant: {
+        name: '城市商人子弟',
+        start: { sub: 70, net: 30, risk: 15 },
+        min:  { sub: 60, net: 25 },
+        max:  {},
+        countyOnly: false
+      }
+    }
   };
 
   /* ---------------- 自检 ---------------- */
@@ -246,6 +281,27 @@
     if (!(typeof g.attrMax === 'number' && g.attrMax > 0)) e.push('guard.attrMax 非法');
     if (!(g.healthMin < g.attrMax)) e.push('guard.healthMin 应小于 attrMax');
     if (!(g.attrMin < g.attrMax)) e.push('guard.attrMin 应小于 attrMax');
+
+    /* 出身护栏表完整性（DESIGN-PERSON 四类） */
+    var O = S.origins || {};
+    ['ruralScholar', 'countyOfficial', 'veteran', 'merchant'].forEach(function (key) {
+      var o = O[key];
+      if (!o) { e.push('origins 缺少 ' + key); return; }
+      if (!o.name) e.push('origins.' + key + ' 缺 name');
+      if (!o.start || !o.min || !o.max) e.push('origins.' + key + ' 缺 start/min/max');
+      /* 护栏下限/上限必须落在属性合法区间内 */
+      Object.keys(o.min || {}).forEach(function (a) {
+        if (!(o.min[a] >= 0 && o.min[a] <= 100)) e.push('origins.' + key + '.min.' + a + ' 越界');
+      });
+      Object.keys(o.max || {}).forEach(function (a) {
+        if (!(o.max[a] >= 0 && o.max[a] <= 100)) e.push('origins.' + key + '.max.' + a + ' 越界');
+      });
+    });
+    /* 关键数值锚点（防误改） */
+    if (O.ruralScholar && O.ruralScholar.start.rep !== 70) e.push('农村做题家 rep 起始应为 70');
+    if (O.countyOfficial && O.countyOfficial.start.net !== 45) e.push('县城干部子弟 net 起始应为 45');
+    if (O.veteran && O.veteran.max.risk !== 70) e.push('退伍军人 risk 上限应为 70');
+    if (O.merchant && O.merchant.start.sub !== 70) e.push('城市商人子弟 sub 起始应为 70');
 
     return e;
   };
