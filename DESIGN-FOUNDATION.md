@@ -83,6 +83,16 @@
 
 **重构落点**：`posts.js` 的 sysOf 改 5 取值 + 新增 poolClass 五口映射（含 disc 拆出口）；`instantiate.js` 的 sysClsOf 对齐五口；事件模板 `sysGate` 标注从四口扩到五口（含 disc，法检仍用 legal）；池比例改 45/30/12/10/3。改完必跑事件/候选池相关 suites + 探针验证（条线闸、sysGate 隔离不回退）。本阶段定口径，重构落地。
 
+### 退役词表（用户 2026-12-04 补，锚定新五级体系，12 锚点之"退役词"的定义真源）
+
+> **为什么单列**：下列旧词是旧体系遗留，重构后**禁止再作为新值出现**，须统一替换或并入新体系对应词。锚点清单（`DESIGN-MATTER` 第 133 行）点名"退役词"，但此前四份设定文件无其定义、只散在工作记忆转述，此处补齐——**每条给出旧词 → 新词/处理**，供代码迁移与红线 grep 直接照用。判定基准：**新五级 = 乡镇 `town` / 县 `county` / 市 `city`（地级市）/ 省 `province` / 中央 `central`**（F3 单一真源）。
+
+- **band 层级词**：旧 `national` 退役 → 中央用 `central`。这是最硬的一条——旧 band 词表为 `town/county/city/province/national`（见 `entry.js` 出生权重、旧 `ranks.js`），新体系 `central` 取代 `national`，涉及 econ/salary/expense 层级键、`ministry`→`central` 改名（F3 已定）、所有 `band==='national'` 判断。`city` 含义由旧"县级市/不设区县的市"**漂移为"地级市"**（下辖县），迁移时须复核旧 city 数据是否实为县级、若是则归 `county`。
+- **sysOf 系统分类词**：旧 8 取值中的 `police`（公安）、`disc`（纪委）、`supervisory`（监察）三值**退役**——公安归 `gov`、纪委与监察院归 `committee`（F2 已定，取消该三值）。新 5 取值仅 `committee/gov/court/procuratorate/npc`。poolClass 五口 `gov/party/legal/disc/npc` 是抽样分类、不等于 sysOf，其中 `disc` 口虽从 committee 拆出、但底层 sysOf 无独立 disc 值。
+- **职级 id 词**：`ranks.js` 旧 id（`depsec`/`sec`/`div`/`depdiv`/`depbureau`/`bureau`/`depprov`/`prov`/`depnation`/`nation`）随新 13 级体系整体替换（F6 编号 + 年限链 + 退休 66 已定）——旧的"部级65退休"等数值与 id 一并退役，以 F7/F8 新链为准。
+- **称谓/档位词**：薪资/事件金额"回退到几万级"的旧量级词退役（F 经济已定，接 econ.js 涉案金额档按职级+经济档缩放）；词表错位（薪资封顶词与职级档位显示不符）在 `salary.js`/词表迁移时逐项对齐，不留旧词。
+- **迁移纪律**：退役词不是"删掉"——旧档（存档 v1/legacy）里的 band/sysOf 旧值必须能被正确读取并映射到新值，不得因改键名导致老档打不开（与存档兼容 DoD 一致）。红线自检：重构后全库 grep `national`（作 band）、`'police'/'disc'/'supervisory'`（作 sysOf）应为 0 命中（poolClass 的 disc、文书措辞的"纪律检查委员会"等合法用法除外）。
+
 - **现实参考·各国监察机构三种设置模式（2026-11-25 查证，仅作佐证非裁定）**（来源：人民网/云南网/人民论坛比较制度资料）：
   - **议会监察专员**（瑞典、英国、丹麦、荷兰等，1809 瑞典起始）：议会选举/任命，只对议会负责，职权为调查·建议·批评·（重大违法）起诉，独立于政府，超 120 国设立。
   - **行政机关内设**（美国、日本、新加坡）：首长任命，对首长与议会负责；美国监察长审财政支出防诈欺，新加坡贪污调查局直接向总理负责。
