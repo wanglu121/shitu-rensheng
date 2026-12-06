@@ -194,6 +194,16 @@
       netBoost = Math.max(NP.cap[0], Math.min(NP.cap[1], netBoost));
     }
     p *= netBoost;
+    /* 学历对提拔的助力（DESIGN-PERSON 2026-12-06）：随考察所在平台的层级递增——
+     * 基层近于零、越高越看履历素养。乘在过会率上，不碰政绩/年限门槛（敲门砖非通行证）。 */
+    var EP = ST.cfg.score && ST.cfg.score.eduPromo;
+    var eduBoost = 1;
+    if (EP && s.education) {
+      var eband = (s.post && s.post.band) || 'county';
+      var erow = EP[eband];
+      if (erow && typeof erow[s.education] === 'number') eduBoost = erow[s.education];
+      p *= eduBoost;
+    }
     /* 退居二线的闲职务（用户 2026-11-09：「闲职 + 健康差，晋升可能就较低」）：
      * 闲职在岗期间晋升概率折减，这是**岗位属性**的折扣，与健康无关。
      * 注意这是**乘性**折减 —— 它叠加在 f6（健康）之上：健康差先压低 S，
@@ -212,7 +222,7 @@
     return {
       from: s.lv, to: s.lv + 1, mode: row.mode, minYears: row.minYears,
       S: +sc.S.toFixed(3), g: +g.toFixed(3), pv: pv, bias: +bias.toFixed(3),
-      comp: comp, stayFix: stay, netBoost: +netBoost.toFixed(3), p: +p.toFixed(4),
+      comp: comp, stayFix: stay, netBoost: +netBoost.toFixed(3), eduBoost: +eduBoost.toFixed(3), p: +p.toFixed(4),
       famBoost: +famBoost.toFixed(3),
       fame: fameHit,
       f: sc.f, w: sc.w, norms: nm

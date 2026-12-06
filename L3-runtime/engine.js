@@ -55,6 +55,12 @@
     s.attrs.net = 25 + ST.svc.rng.stream(s, 'world').int(11);
     s.attrs.health = 90;
 
+    /* 出身起始覆盖（2026-12-06 bug 修复）：M.create 里的 start 覆盖会被上面的随机赋值冲掉，
+     * 且干部子弟 band 判定需真实岗位（entry.roll 已执行）。故在此重新应用一次——
+     * 此时 band 已定、随机已写，覆盖才落到最终开局值。定级（educationStartLv）在 M.create
+     * 已按学历设好，不随属性随机变动，无需重设。applyOriginStart 幂等，直调 M.create 不受影响。 */
+    if (ST.model && ST.model.applyOriginStart) ST.model.applyOriginStart(s);
+
     /* 薪酬：入职时按单位层级锚定月薪基数、抽地区经济档（4.3）。
      * 用户 m20265：`entry.roll` 已用 'pay' 流算过一次，这里若再算会把岗位与薪资/收支
      * 拧成两套随机（重摇后更明显），所以只在还没算过时兜底。 */

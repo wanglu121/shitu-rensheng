@@ -142,38 +142,58 @@
     /* ⑦保护线：任何单次结算后 健康≥10、口碑/僚属/人脉≥5、任一属性≤100 */
     guard: { healthMin: 10, attrMin: 5, attrMax: 100 },
 
-    /* ⑧出身护栏（DESIGN-PERSON「入职身份」2026-11-27；M0 批次1b）。
-     * 核心＝起始更优 + 下限/上限护栏：每类影响多属性，护栏是结算后钳制（apply.delta 与 engine
-     * 月度回归后各夹一次），不是一次性加成。start=起始覆盖、min=下限、max=上限、countyOnly=
-     * 起始覆盖是否仅限县/乡镇 band（干部子弟 net45 特有，下限终身）。pol 不由出身给。 */
+    /* ⑧出身（DESIGN-PERSON「入职身份」，2026-11-27 定四类，2026-12-06 重设计）。
+     * 出身＝这台机器怎么对待你，不只给数值：起始覆盖 + 情境锚点 + 矛盾机制钩子。
+     * 2026-12-06 三处改造：①四类 risk 统一基线 12（原 10/15 差异会被月度漂移抹平，是装饰；
+     * 取消军人 risk 上限 70 的虚假承诺）——差异改由围猎/审查事件权重体现；
+     * ②下限改"情境锚点、可击穿"——商人 sub 随 risk 下滑、无永久托底，"买来的忠诚会散"；
+     * ③四条核心矛盾各挂一个机制出口（hooks），设定层定方向、数值在此标定。
+     * 字段：start=起始覆盖 / anchor=回归锚点 / countyOnly=net45 仅限县乡 /
+     *       bandFade=离县后锚点衰减目标 / hooks=矛盾→玩法出口参数。 */
     origins: {
       ruralScholar: {
         name: '农村做题家',
-        start: { rep: 70, net: 15, risk: 10 },
-        min:  { rep: 65, net: 10 },
-        max:  {},
-        countyOnly: false
+        start: { rep: 70, net: 15 },
+        anchor: { rep: 65, net: 10 },
+        countyOnly: false,
+        hooks: {
+          /* 矛盾"功被记在领导头上"：拟升到市及以上(toBand 序≥2)时，
+           * 上级交办/重点事项(bureau/key)的 net 增益打折——基层信任带不进高层。 */
+          seniorNetGain: { fromBandOrder: 2, sources: { bureau: 0.7, key: 0.7 } }
+        }
       },
       countyOfficial: {
         name: '县城干部子弟',
-        start: { net: 45, sub: 65, risk: 15 },
-        min:  { net: 35, sub: 55 },
-        max:  {},
-        countyOnly: true   /* net45 起始加成仅县/乡镇 band；下限 net35 终身 */
+        start: { net: 45, sub: 65 },
+        anchor: { net: 35, sub: 55 },
+        countyOnly: true,   /* net45 起始仅县/乡镇 band */
+        /* 矛盾"面子给的是他家不是他"：升离县/乡镇后 net 锚点衰减到 20（重新挣），
+         * 且起始的 net45 不回溯——把"家里的势"与"他自己的底子"分开。 */
+        bandFade: { whenNotLocal: true, net: 20 },
+        hooks: {}
       },
       veteran: {
         name: '退伍军人',
-        start: { health: 100, risk: 15, rep: 65 },
-        min:  { health: 65, rep: 55 },
-        max:  { risk: 70 },   /* 70 仍远超各级审查阈值，不是免罪符 */
-        countyOnly: false
+        start: { health: 100, rep: 65 },
+        anchor: { health: 65, rep: 55 },
+        countyOnly: false,
+        hooks: {
+          /* 矛盾"太直走不远"：圆融类选项(round)的 sub 收益减半、耿直(forthright)的 rep 收益加倍。
+           * 让"要不要拧着性子"成为玩家选择，不是系统替他决定。 */
+          styleGain: { round: { sub: 0.5 }, forthright: { rep: 2.0 } }
+        }
       },
       merchant: {
         name: '城市商人子弟',
-        start: { sub: 70, net: 30, risk: 15 },
-        min:  { sub: 60, net: 25 },
-        max:  {},
-        countyOnly: false
+        start: { sub: 70, net: 30 },
+        anchor: { sub: 60, net: 25 },
+        countyOnly: false,
+        hooks: {
+          /* 矛盾"买来的忠诚"：sub 锚点随 risk 动态下滑——risk 每高于基线 12 一点，
+           * sub 锚点降 anchorDropPerRisk 点，最低降到 subFloor；无永久托底。
+           * 钱出问题(risk↑)→下属真的散了，不是数值警告。 */
+          loyalty: { riskBase: 12, anchorDropPerRisk: 0.6, subFloor: 20 }
+        }
       }
     }
   };
@@ -282,26 +302,29 @@
     if (!(g.healthMin < g.attrMax)) e.push('guard.healthMin 应小于 attrMax');
     if (!(g.attrMin < g.attrMax)) e.push('guard.attrMin 应小于 attrMax');
 
-    /* 出身护栏表完整性（DESIGN-PERSON 四类） */
+    /* 出身表完整性（DESIGN-PERSON 四类，2026-12-06 重设计：anchor + hooks） */
     var O = S.origins || {};
     ['ruralScholar', 'countyOfficial', 'veteran', 'merchant'].forEach(function (key) {
       var o = O[key];
       if (!o) { e.push('origins 缺少 ' + key); return; }
       if (!o.name) e.push('origins.' + key + ' 缺 name');
-      if (!o.start || !o.min || !o.max) e.push('origins.' + key + ' 缺 start/min/max');
-      /* 护栏下限/上限必须落在属性合法区间内 */
-      Object.keys(o.min || {}).forEach(function (a) {
-        if (!(o.min[a] >= 0 && o.min[a] <= 100)) e.push('origins.' + key + '.min.' + a + ' 越界');
+      if (!o.start || !o.anchor) e.push('origins.' + key + ' 缺 start/anchor');
+      ['start', 'anchor'].forEach(function (side) {
+        Object.keys(o[side] || {}).forEach(function (a) {
+          if (!(o[side][a] >= 0 && o[side][a] <= 100)) e.push('origins.' + key + '.' + side + '.' + a + ' 越界');
+        });
       });
-      Object.keys(o.max || {}).forEach(function (a) {
-        if (!(o.max[a] >= 0 && o.max[a] <= 100)) e.push('origins.' + key + '.max.' + a + ' 越界');
-      });
+      /* risk 不得出现在 start/anchor（四类统一基线 12，差异交给事件权重） */
+      if ((o.start && o.start.risk != null) || (o.anchor && o.anchor.risk != null)) {
+        e.push('origins.' + key + ' 不应再设 risk 起始/锚点（统一基线12）');
+      }
     });
     /* 关键数值锚点（防误改） */
     if (O.ruralScholar && O.ruralScholar.start.rep !== 70) e.push('农村做题家 rep 起始应为 70');
     if (O.countyOfficial && O.countyOfficial.start.net !== 45) e.push('县城干部子弟 net 起始应为 45');
-    if (O.veteran && O.veteran.max.risk !== 70) e.push('退伍军人 risk 上限应为 70');
     if (O.merchant && O.merchant.start.sub !== 70) e.push('城市商人子弟 sub 起始应为 70');
+    if (O.merchant && (!O.merchant.hooks || !O.merchant.hooks.loyalty)) e.push('城市商人子弟缺 loyalty 钩子（买来的忠诚要会散）');
+    if (O.veteran && O.veteran.max && O.veteran.max.risk != null) e.push('退伍军人 risk 上限已取消（2026-12-06），不应残留');
 
     return e;
   };

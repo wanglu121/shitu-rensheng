@@ -27,7 +27,7 @@ module.exports = function (ST) {
       var idx = ev.opts.indexOf(pick);
       var rec = ST.svc.gen.markDone(s, ev.uid, idx);
       if (!rec) return;
-      ST.svc.apply.delta(s, rec.d, { tier: rec.tier });
+      ST.svc.apply.delta(s, rec.d, { tier: rec.tier, source: rec.source, style: rec.style });
       done++;
     });
     return done;

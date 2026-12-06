@@ -269,6 +269,18 @@
       }
     },
 
+    /* 学历对提拔的助力（DESIGN-PERSON 2026-12-06）：随层级递增的信号价值——
+     * 基层看实干（近于零），越高越看履历/素养。乘在晋升过会概率 p 上（与 netBoost 同类），
+     * 不碰政绩门槛 polGate 与年限硬门槛——"敲门砖不是通行证"。
+     * 键＝当前职级 band（用岗位层级），值＝各学历乘数；本科恒 1.0（基线）。 */
+    eduPromo: {
+      town:     { bachelor: 1.00, master: 1.00, doctor: 1.00 },
+      county:   { bachelor: 1.00, master: 1.01, doctor: 1.01 },
+      city:     { bachelor: 1.00, master: 1.03, doctor: 1.04 },
+      province: { bachelor: 1.00, master: 1.05, doctor: 1.07 },
+      central:  { bachelor: 1.00, master: 1.06, doctor: 1.09 }
+    },
+
     /* ---- ⑧ pv 四因子权重与档位（6.10 / T39） ---- */
     pv: {
       _src: '6.10.1（P0645 式）／6.10.2（P0648 T39 锚点）／6.10.3（P0651–P0653）',

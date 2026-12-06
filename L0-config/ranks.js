@@ -43,10 +43,13 @@
     count: LIST.length,
     startAge: 22,
 
-    /* 学历 → 起始年龄（DESIGN-PERSON「学历与起始年龄」2026-11-27；M0 批次1b）。
-     * 取代单一 startAge22；晋升年限链核算（22 岁入职 39 年到正国）按所选学历起算年龄顺延。
-     * startAge 保留为默认（老档无 education 字段时回落 22）。学历本身不带属性影响。 */
+    /* 学历 → 起始年龄（DESIGN-PERSON；M0 批次1b，2026-12-06 定级补齐）。
+     * startAge 保留为默认（老档无 education 字段时回落 22）。 */
     educationStartAge: { bachelor: 22, master: 24, doctor: 27 },
+
+    /* 学历 → 起始职级（DESIGN-PERSON 2026-12-06）：本科科员 lv0 / 硕士四主 lv1 / 博士二主 lv2。
+     * 补偿多读书的时间：到正国年龄 61/61/62（不定级则博士 66）。老档无 education 回落 lv0。 */
+    educationStartLv: { bachelor: 0, master: 1, doctor: 2 },
 
     /* 晋升年限链（M0 1c，DESIGN-FOUNDATION「晋升年限链」节；按 lv 索引，lv12/13 封顶 null）。
      * 取代旧 12 级 [1,2,3,4,4,6,4,3,3,3,5,null]。2/2/1 的设计意图见 FOUNDATION：
@@ -85,17 +88,36 @@
       if (r.preRetire !== r.retireAge - 1) e.push('lv=' + i + ' preRetire 应为 retireAge-1');
     }
 
-    /* 最快路径 22 岁入职逐级卡点 → 升到正国级 lv12 时的年龄（新链 61 岁，早于 75 上限）。
-     * lv12/lv13 封顶 null，循环只走到 lv11（晋升到 lv12 的最后一段）。 */
-    var age = ST.cfg.ranks.startAge, total = 0, lv;
+    /* 逐级卡点年龄链：每级按 minYears 累加，守两条真护栏——
+     *   ① 每级升迁年龄不超本级退休；② 最短路径不超正国退休。
+     * 旧版有 `age !== 61` 硬编码快照（22 入职+39 年），定级后三学历到顶 61/61/62，
+     * 必然失效且逻辑冗余（年龄是算出来的结果，不需钉死）——2026-12-06 删除。 */
+    var total = 0, lv;
     for (lv = 0; lv < 12; lv++) {
       var y = LIST[lv].minYears;
       if (typeof y !== 'number') { e.push('lv=' + lv + ' 缺少年限，链路断点'); break; }
-      total += y; age += y;
-      if (age > LIST[lv].retireAge) e.push('按最低年限 lv=' + lv + ' 升迁年龄 ' + age + ' 已超过本级退休 ' + LIST[lv].retireAge);
+      total += y;
     }
-    if (age !== 61) e.push('按新年限链卡点应为 61 岁到正国级（22 入职+39 年），实算 ' + age + ' 岁（累计 ' + total + ' 年）');
-    if (age > LIST[12].retireAge) e.push('最短路径 ' + age + ' 岁超过正国级退休 ' + LIST[12].retireAge);
+    var ea0 = ST.cfg.ranks.educationStartAge || {};
+    var elv = ST.cfg.ranks.educationStartLv || {};
+    ['bachelor', 'master', 'doctor'].forEach(function (ed) {
+      var startAge = ea0[ed], startLv = elv[ed];
+      if (typeof startAge !== 'number' || typeof startLv !== 'number') {
+        e.push('学历 ' + ed + ' 缺起始年龄或起始职级'); return;
+      }
+      var age = startAge, i, y;
+      for (i = startLv; i < 12; i++) {
+        y = LIST[i].minYears;
+        if (typeof y !== 'number') { e.push('学历 ' + ed + ' 年限链断点 lv=' + i); break; }
+        age += y;
+        if (age > LIST[i].retireAge) {
+          e.push('学历 ' + ed + ' 按最低年限 lv=' + i + ' 升迁年龄 ' + age + ' 超本级退休 ' + LIST[i].retireAge);
+        }
+      }
+      if (age > LIST[12].retireAge) {
+        e.push('学历 ' + ed + ' 最短路径 ' + age + ' 岁超过正国退休 ' + LIST[12].retireAge);
+      }
+    });
     /* lv12 与 lv13 同为正国级、均无晋升（minYears=null） */
     if (LIST[12].minYears !== null || LIST[13].minYears !== null) e.push('lv12/lv13 应封顶 minYears=null');
 

@@ -24,6 +24,9 @@
     d = d || {};
     opt = opt || {};
     var M = ST.model;
+    /* 出身矛盾钩子（DESIGN-PERSON 2026-12-06）：落值前按出身改增益方向/幅度。
+     * opt.source/style 由调用方逐步补传；未传则不触发对应钩子、行为不变。 */
+    if (M && M.originGain) M.originGain(s, d, opt);
     var cap = opt.cap || (ST.cfg.settle && ST.cfg.settle.attrCap) || {};
     var guard = (ST.cfg.settle && ST.cfg.settle.guard) || { healthMin: 10, attrMin: 5, attrMax: 100 };
     s._flash = s._flash || { attr: {}, panel: {} };

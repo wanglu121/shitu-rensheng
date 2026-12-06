@@ -28,8 +28,14 @@
   /* ---------------- 结算（M1 起换成 settle.js 的统一入口） ---------------- */
   /* 结算：属性 + 面板一起动。
    * 面板Δ：取 cfg.settle.panelDelta[tier]（3.4.5 方向 × 档位强度 × S），S=1 时即样例量级。 */
-  function applyDelta(s, d, cap, tier) {
-    if (ST.svc.apply) { ST.svc.apply.delta(s, d, { cap: cap || {}, tier: tier }); return; }
+  function applyDelta(s, d, cap, tier, ctx) {
+    ctx = ctx || {};
+    if (ST.svc.apply) {
+      /* 出身钩子上下文（DESIGN-PERSON 2026-12-06）：source/style 由 markDone 的 rec 透传；
+       * 未传时 apply.originGain 自动 no-op，旧调用方不受影响。 */
+      ST.svc.apply.delta(s, d, { cap: cap || {}, tier: tier, source: ctx.source, style: ctx.style });
+      return;
+    }
     var M = ST.model;
     ['rep', 'sub', 'net'].forEach(function (k) {
       if (typeof d[k] !== 'number') return;
@@ -82,11 +88,11 @@
     var head = tier ? (TIER_NAME[tier] || '') + '：' : '';
     ST.view.toast(head + parts.join(' · '));
   }
-  function applyAndReport(s, d, tier) {
+  function applyAndReport(s, d, tier, ctx) {
     /* 用户 2026-11-09：不再把选择结果逐项抛出来——增减直接反映在
      * 人脉/僚属/健康/口碑与地方/部门面板（如有）的即时变化上，
      * 怎么选、结果如何由玩家自己体会。 */
-    applyDelta(s, d, null, tier);
+    applyDelta(s, d, null, tier, ctx);
   }
 
   /* 履历沉淀（2026-11-09 用户定稿：档案「履历」要能看到每月办结的事）。
@@ -500,7 +506,7 @@
           closeSheet();
           var rec = ST.svc.gen.markDone(s, ev.uid, i);
           if (!rec) { onChanged && onChanged(); return; }
-          applyAndReport(s, o.d || {}, o.tier);
+          applyAndReport(s, o.d || {}, o.tier, rec);
           recordCv(s, ev, o.text, rec.tier);
           onChanged && onChanged();
         });
@@ -544,7 +550,7 @@
       var opts = ev.opts.slice().sort(function (a, b) { return TIER[b.tier] - TIER[a.tier]; });
       var pick = mode === 'lazy' ? opts[opts.length - 1] : opts[0];
       var rec = ST.svc.gen.markDone(s, ev.uid, ev.opts.indexOf(pick));
-      if (rec) applyDelta(s, rec.d, null, rec.tier);
+      if (rec) applyDelta(s, rec.d, null, rec.tier, rec);
     });
     var list = ST.svc.gen.instances(s);
     var n = 0;
@@ -556,7 +562,7 @@
         : opts[Math.floor(rng.next() * opts.length)];
       var rec = ST.svc.gen.markDone(s, ev.uid, ev.opts.indexOf(pick));
       if (!rec) return;
-      applyDelta(s, rec.d, null, rec.tier);
+      applyDelta(s, rec.d, null, rec.tier, rec);
       recordCv(s, ev, pick.text, rec.tier);
       n++;
     });
@@ -667,7 +673,7 @@
           closeSheet();
           var rec = ST.svc.gen.markDone(s, ev.uid, i);
           if (!rec) { onChanged && onChanged(); return; }
-          applyAndReport(s, o.d || {}, o.tier);
+          applyAndReport(s, o.d || {}, o.tier, rec);
           recordCv(s, ev, o.text, rec.tier);
           onChanged && onChanged();
         });
@@ -833,7 +839,7 @@
       if (got >= n || slotsLeft(s) <= 0 || isDone(s, ev.uid)) return;
       var rec = ST.svc.gen.markDone(s, ev.uid, 0);
       if (!rec) return;
-      applyDelta(s, rec.d || {}, null, rec.tier);
+      applyDelta(s, rec.d || {}, null, rec.tier, rec);
       recordCv(s, ev, (ev.opts[0] || {}).text, rec.tier);
       got++;
     });

@@ -1589,10 +1589,16 @@
     var ins = G.byUid(s, uid);
     if (!ins) return null;
     var opt = ins.opts[optIdx] || ins.opts[0];
+    /* 出身钩子所需上下文（DESIGN-PERSON 2026-12-06）：source 透传事件来源，
+     * style 由选项文本按配置词表推断（只认明确词、匹配不到为 null）。
+     * UI 与跑批的结算都读 rec，故在这一处写入即可让两条链都带上。 */
+    var source = ins.source || null;
+    var style = (ST.model && ST.model.styleOf) ? ST.model.styleOf(opt.text) : null;
     var rec = {
       uid: uid, tplId: it.tplId, opt: optIdx,
       tier: opt.tier, text: opt.text,
       title: ins.title, d: opt.d,
+      source: source, style: style,
       required: !!it.required,
       noSlot: !!it.noSlot
     };

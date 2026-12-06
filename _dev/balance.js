@@ -51,7 +51,7 @@ function play(mode, seed, years) {
       if (!pick) pick = ev.opts[0];
       var rec = ST.svc.gen.markDone(s, ev.uid, ev.opts.indexOf(pick));
       if (!rec) continue;
-      ST.svc.apply.delta(s, rec.d || {}, { tier: rec.tier });
+      ST.svc.apply.delta(s, rec.d || {}, { tier: rec.tier, source: rec.source, style: rec.style });
       left--;
     }
     ST.rt.engine.nextMonth(s);

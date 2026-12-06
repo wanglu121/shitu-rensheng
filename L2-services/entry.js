@@ -27,6 +27,29 @@
     { band: 'province', w: 0.20 },
     { band: 'central', w: 0.10 }
   ];
+  /* 学历 → 起点层级权重（DESIGN-PERSON 2026-12-06 用户定稿）：
+   * 本科只乡镇+县；硕士 市60/省30/县10；博士 省40/部委40/市20。
+   * "多读书换平台"——硕博乡镇归零，本科是基层起点、向上靠后续晋升/调动。 */
+  EN.BANDS_BY_EDU = {
+    bachelor: [
+      { band: 'town', w: 0.40 },
+      { band: 'county', w: 0.60 }
+    ],
+    master: [
+      { band: 'county', w: 0.10 },
+      { band: 'city', w: 0.60 },
+      { band: 'province', w: 0.30 }
+    ],
+    doctor: [
+      { band: 'city', w: 0.20 },
+      { band: 'province', w: 0.40 },
+      { band: 'central', w: 0.40 }
+    ]
+  };
+  EN.bandsFor = function (s) {
+    var ed = s && s.education;
+    return (ed && EN.BANDS_BY_EDU[ed]) || EN.BANDS;
+  };
 
   /* Q6.1（用户裁定）：入职池 = 全部部门。上手度加权只**改变出现概率**，不设排除，
    * 因此二线档与未具名部门也在池内（低权重、非零），不再是「不进职池」。
@@ -208,10 +231,14 @@
     return pickWeighted(rng, arr).cls;
   };
 
-  /* 抽一个层级：口内可用层级按 EN.BANDS 权重重归一化 */
-  EN.pickBand = function (rng, cls) {
+  /* 抽一个层级：口内可用层级按学历对应权重表重归一化（DESIGN-PERSON 2026-12-06）。
+   * 学历收窄了可选层级（本科无市/省/部委），须在口内 allow 与学历表取交集后重归一化，
+   * 否则本科仍可能抽到被排除的层级。 */
+  EN.pickBand = function (rng, cls, s) {
     var allow = EN.CLASS_BANDS[cls] || EN.CLASS_BANDS.gov;
-    var arr = EN.BANDS.filter(function (b) { return allow.indexOf(b.band) >= 0; });
+    var table = EN.bandsFor(s);
+    var arr = table.filter(function (b) { return allow.indexOf(b.band) >= 0; });
+    if (!arr.length) arr = EN.BANDS.filter(function (b) { return allow.indexOf(b.band) >= 0; });
     return pickWeighted(rng, arr).band;
   };
 
@@ -245,7 +272,7 @@
     /* 先抽口（政府 60／委员会 20／民代会 8／法检 12），再在口内抽层级，
      * 这样四项概率是精确的；乡镇档只对政府口开放（见 EN.CLASS_BANDS）。 */
     var cls = EN.pickClass(rng);
-    var band = EN.pickBand(rng, cls);
+    var band = EN.pickBand(rng, cls, s);
     var dept = EN.pickDept(rng, band, cls);
     var entry = s.entry || (s.entry = {});
 
