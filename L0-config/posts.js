@@ -201,12 +201,18 @@
     return /纪律检查委员会|纪律委员会|纪律检查/.test(d);
   };
 
-  /* 纪委书记的建制职级（＝同级党委常委级，与政府副职同级）：
-   * 中央副国级、省副省部级、市副厅级、县副处级、镇副科级。M0 1c 新体系 +1。 */
+  /* 纪委「院长档」建制职级（地方＝书记兼院长同一人，故也等于书记档）：
+   * 中央 11 = 国家监察院院长/第一副书记（书记另为 lv13 政议局常委兼，见 disciplineGrade 中央分支）、
+   * 省 9 副省、市 7 副厅、县 5 副处、镇 3 副科。M0 1c 新体系 +1。
+   * 2026-12-06 批次2：中央值语义由「书记」改为「院长」，书记不再由此表派生。 */
   P.DISCIPLINE_LEAD_LV = { central: 11, province: 9, city: 7, county: 5, town: 3 };
 
-  /* 纪委岗位建制职级：书记＝领导级；副书记/常委/委员＝低一级
-   * （省纪委副书记＝正厅级，市＝正处级，县＝正科级）。 */
+  /* 纪委岗位建制职级（2026-12-06 批次2 重排，真源 DESIGN-FOUNDATION F6.3）：
+   * 地方三级「书记兼监察院院长」，故 室主任/常委/驻组组长 = 副院长低一档：
+   *   县 书记lv5/副院长lv4/室主任·常委·驻组lv3/内设副职lv2
+   *   市 lv7/lv6/lv5/lv4，省 lv9/lv8/lv7/lv6。
+   * 中央多「第一副书记＝院长」一层，书记 lv13（政议局常委兼）、院长 lv11、
+   *   副院长 lv10、室主任·常委·驻组 lv9、内设副职 lv8——中央不能套 lead-1。 */
   P.disciplineGrade = function (o) {
     o = o || {};
     if (!P.isDiscipline(o)) return null;
@@ -214,29 +220,47 @@
     var band = o.band || (o.post && o.post.band) || 'county';
     var lead = P.DISCIPLINE_LEAD_LV[band];
     if (typeof lead !== 'number') return null;
-    if (/副书记|常委|委员/.test(t)) return Math.max(0, lead - 1);
-    if (/书记/.test(t)) return lead;
+    if (band === 'central') {
+      /* 中央特例：书记(政议局常委兼)lv13；第一副书记=院长lv11；其他副书记=副院长lv10；
+       * 常委/室主任/驻组组长 lv9；内设副职 lv8。lead 保留 11 作院长档。 */
+      if (/书记/.test(t) && !/副书记/.test(t)) return 13;
+      if (/第一副书记/.test(t)) return lead;              // 11 = 院长
+      if (/副书记/.test(t)) return lead - 1;               // 10 = 副院长
+      if (/副主任/.test(t)) return lead - 3;               // 8 = 内设副职
+      if (/常委|委员|室主任|组长|主任/.test(t)) return lead - 2; // 9
+      return null;
+    }
+    // 地方三级：书记 lead；副书记/副院长 lead-1；常委/室主任/驻组 lead-2；内设副职 lead-3
+    if (/书记/.test(t) && !/副书记/.test(t)) return lead;
+    if (/副书记/.test(t)) return Math.max(0, lead - 1);
+    if (/副主任/.test(t)) return Math.max(0, lead - 3);
+    if (/常委|委员|室主任|组长|主任/.test(t)) return Math.max(0, lead - 2);
     return null;
   };
 
   /* 纪委系统职称（按 lv 对应建制）：游戏内的岗位名走通用职称池（「副厅长」），
    * 挂在纪委时文书要改写成纪委称谓（书记／副书记／常委／室主任），
    * 否则会出现「××省纪律检查委员会副厅长」这种不存在的职务（m24110）。
-   * 现实对照：省纪委设书记（副省）、副书记（正厅）、常委、室主任（正处）各层。 */
-  /* M0 1c：键按新职级体系 +1（旧 lv1 室主任→新 lv2 等；旧 lv0 纪检委员保留 lv0）。 */
+   * 2026-12-06 批次2 重排（真源 F6.3）：室主任/常委/驻组组长 = 副院长低一档，
+   *   地方 县lv3/市lv5/省lv7，内设副职 县lv2/市lv4/省lv6。三者同档、同一批人
+   *   （室主任兼常委），故同档只给一个默认称谓「室主任」，岗位本身已写明称谓的
+   *   由 disciplineTitle 原样保留，不会互相覆盖。 */
   P.DISC_TITLE = {
-    province: { 6: '室主任', 7: '常委', 8: '副书记', 9: '书记' },
-    city: { 4: '室主任', 5: '常委', 6: '副书记', 7: '书记' },
-    county: { 2: '室主任', 3: '常委', 4: '副书记', 5: '书记' },
+    province: { 6: '室副主任', 7: '室主任', 8: '副书记', 9: '书记' },
+    city: { 4: '室副主任', 5: '室主任', 6: '副书记', 7: '书记' },
+    county: { 2: '室副主任', 3: '室主任', 4: '副书记', 5: '书记' },
     town: { 0: '纪检委员', 2: '纪委委员', 3: '副书记' }
   };
-  /* 返回该岗位在纪委建制下的称谓；已是纪委称谓（或非纪委岗位）返回 null。 */
+  /* 返回该岗位在纪委建制下的称谓；已是纪委称谓（或非纪委岗位）返回 null。
+   * 2026-12-06：室主任/常委/驻组同档，故先按岗位已有 title 区分——
+   * 已写明「常委/室主任/组长/书记/副书记/副主任/委员」的保留原称，
+   * 只有通用职称（副厅长/科长…）才按 lv 映射为默认称谓（同档取「室主任」）。 */
   P.disciplineTitle = function (o) {
     o = o || {};
     if (!P.isDiscipline(o)) return null;
     var t = String(o.title || '');
-    /* 已经写明纪委建制的（书记/副书记/常委/委员/室主任）原样保留 */
-    if (/书记|常委|委员|主任/.test(t)) return null;
+    /* 已经写明纪委建制的（书记/副书记/常委/委员/室主任/组长/副主任）原样保留 */
+    if (/书记|常委|委员|主任|组长/.test(t)) return null;
     var band = o.band || (o.post && o.post.band) || 'county';
     var row = P.DISC_TITLE[band];
     if (!row) return null;
@@ -357,9 +381,10 @@
       chief: '部长', deputy: '副部长', exec: '常务副部长' },
     { sys: 'party',  re: /./, chief: '主任', deputy: '副主任', exec: '常务副主任' },
     { sys: 'peoplecongress', re: /./, chief: '主任', deputy: '副主任', exec: '常务副主任' },
-    /* 监委资深副职＝第一副监察长（现实监委主任由纪委书记兼、副主任由纪委副书记兼，
-     * 无「常务副监察长」这一职务，2026-11-22 纠正）；法检仍为常务副院长/常务副检察长。 */
-    { sys: 'supervisory', re: /./, chief: '监察长', deputy: '副监察长', exec: '第一副监察长' },
+    /* 监察院称谓（2026-12-06 批次2 改，真源 F11）：正职=院长（第一副书记兼），
+     * 副职=副院长，资深副职=第一副院长；废「院长/副院长/第一副院长」旧词。
+     * 纪委仍为书记/副书记/常委/室主任，与监察院院长一套人马两块牌子。 */
+    { sys: 'supervisory', re: /./, chief: '院长', deputy: '副院长', exec: '第一副院长' },
     { sys: 'court',  re: /./, chief: '院长', deputy: '副院长', exec: '常务副院长' },
     { sys: 'procuratorate', re: /./, chief: '检察长', deputy: '副检察长', exec: '常务副检察长' },
   ];
@@ -392,8 +417,8 @@
       return fixed !== String(o.title || '') ? fixed : null;
     }
     if (sys === 'gov' || sys === 'police') return null;
-    /* 已是本系统称谓（书记/部长/主任/院长/检察长/监察长/主席/常委/委员/庭长/队长…）不动 */
-    if (/书记|部长|主任|院长|检察长|监察长|主席|常委|委员|秘书长|庭长|队长|科长|处长|股长/.test(t)) return null;
+    /* 已是本系统称谓（书记/部长/主任/院长/检察长/院长/主席/常委/委员/庭长/队长…）不动 */
+    if (/书记|部长|主任|院长|检察长|院长|主席|常委|委员|秘书长|庭长|队长|科长|处长|股长/.test(t)) return null;
     var kind = o.kind || '';
     var i;
     for (i = 0; i < P.SYS_POST.length; i++) {
@@ -716,7 +741,7 @@
    * 职级一律按**建制**套算（同 P.sysGrade 口径，3.3.7），不沿用职级表的政府职称：
    *   县委书记＝正处(5)、县委副书记／组织部长＝副处(4)、副部长＝正科(3)；
    *   县民大常委会主任＝正处(5)、副主任＝副处(4)；
-   *   县法院院长／检察长／监察长／纪委书记＝副处(4)，其副职＝正科(3)；
+   *   县法院院长／检察长／院长／纪委书记＝副处(4)，其副职＝正科(3)；
    *   乡镇：书记／人大主席＝正科(3)，法院、检察院、监察院在乡镇只设法庭/检察室，
    *   没有院级机构，故不入池。
    * 本表以「同级委员会正职」为基准 L，其余按建制逐级递减，与 P.sysGrade 完全对齐。
@@ -791,7 +816,7 @@
   P.sysOrganLabel = function (sys, band) {
     if (sys === 'court') return P.sysOrgan('court', band) || '人民法院';
     if (sys === 'procuratorate') return P.sysOrgan('procuratorate', band) || '人民检察院';
-    if (sys === 'supervisory') return band === 'central' ? '最高监察院' : '监察院';
+    if (sys === 'supervisory') return band === 'central' ? '国家监察院' : '监察院';
     if (sys === 'disc') return band === 'central' ? '中央纪律检查委员会' : '纪律检查委员会';
     if (sys === 'peoplecongress') {
       if (band === 'central') return '全国民众代表大会常务委员会';
@@ -856,17 +881,16 @@
     }
     if (band !== 'town') {
       /* 法检监副职称谓与 SYS_POST 建制表对齐（2026-11-18 用户纠错：候选池
-       * 曾出「常务检察长/常务监察长」——常务副职是「常务副+正职名」，
-       * 即常务副院长/常务副检察长，副职为副院长/副检察长）。
-       * 2026-11-22 按现实纠正：**监委不设常务**（现实监委主任由纪委书记兼、
-       * 副主任由纪委副书记兼，无「常务副监察长」这一职务），监委资深副职称
-       * 「第一副监察长」（对应纪委第一副书记），法检两系统保留「常务」。 */
+       * 曾出「常务检察长/常务院长」——常务副职是「常务副+正职名」。
+       * 2026-11-22：监委不设常务，资深副职称「第一副院长」。
+       * 2026-12-06 批次2（真源 F11）：监察院正职称「院长」（第一副书记兼）、
+       * 副职「副院长」、资深副职「第一副院长」；废「院长」系列旧词。法检不变。 */
       ['court', 'procuratorate', 'supervisory'].forEach(function (sy) {
         var organ = P.sysOrganLabel(sy, band);
-        var chief = sy === 'court' ? '院长' : sy === 'procuratorate' ? '检察长' : '监察长';
-        var depN = sy === 'court' ? '副院长' : sy === 'procuratorate' ? '副检察长' : '副监察长';
+        var chief = sy === 'court' ? '院长' : sy === 'procuratorate' ? '检察长' : '院长';
+        var depN = sy === 'court' ? '副院长' : sy === 'procuratorate' ? '副检察长' : '副院长';
         add(sy, grade('chief', 'legal'), chief, 'chief', organ);
-        /* 监委资深副职＝第一副监察长（现实监委无常务），法检＝常务副院长/常务副检察长 */
+        /* 监委资深副职＝第一副院长（不设常务），法检＝常务副院长/常务副检察长 */
         add(sy, grade('exec', 'legal'), sy === 'supervisory' ? ('第一' + depN) : ('常务' + depN), 'exec', organ);
         add(sy, grade('deputy', 'legal'), depN, 'deputy', organ);
       });
@@ -927,7 +951,7 @@
 
   /* 可以加「常务」的法定职务名（3.3.7 五种副职名号 + 法检监/民大常委会副职） */
   P.EXEC_BASE = new RegExp('^(?:副县长|副市长|副省长|副总理|副局长|副厅长|副部长'
-    + '|副院长|副检察长|副监察长|副主任|副主席|副镇长)$');
+    + '|副院长|副检察长|副院长|副主任|副主席|副镇长)$');
 
   P.isExecBase = function (title) { return P.EXEC_BASE.test(String(title || '')); };
 
@@ -1503,7 +1527,7 @@
     if (!hasPost('party', '部长')) probs.push('sysPosts(county,4) 缺县委工作部门正职（部长）');
     if (!hasPost('court', '院长')) probs.push('sysPosts(county,4) 缺县法院院长');
     if (!hasPost('procuratorate', '检察长')) probs.push('sysPosts(county,4) 缺县检察院检察长');
-    if (!hasPost('supervisory', '监察长')) probs.push('sysPosts(county,4) 缺县监察院监察长');
+    if (!hasPost('supervisory', '院长')) probs.push('sysPosts(county,4) 缺县监察院院长');
     if (!hasPost('disc', '书记')) probs.push('sysPosts(county,4) 缺县纪委书记');
     var sp5 = P.sysPosts('county', 6);   /* M0 1c：旧 lv5 正处（县委书记）→ 新 lv6 */
     if (!sp5.some(function (e) { return e.sys === 'party' && e.title === '书记'; }))

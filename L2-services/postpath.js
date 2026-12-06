@@ -54,7 +54,7 @@
     if (/^书记$|^纪委书记$|^党委书记$/.test(t)) return 'chief';
     if (/^副书记$|^常委$|^常务委员会委员$/.test(t)) return 'deputy';
     /* 单位本级副职（法检监/民大常委会的副职也算，见 P.EXEC_BASE） */
-    if (/^(副县长|副市长|副省长|副总理|副局长|副厅长|副部长|副镇长|副院长|副检察长|副监察长|副主任|副主席)$/.test(t)) return 'deputy';
+    if (/^(副县长|副市长|副省长|副总理|副局长|副厅长|副部长|副镇长|副院长|副检察长|副院长|副主任|副主席)$/.test(t)) return 'deputy';
     /* 内设机构正职：司长/处长/科长/股长（3.3 阶梯里属「内设」，不是单位主官） */
     return 'inner';
   };
@@ -519,7 +519,7 @@
       return pd[i1] + '、' + pd[i2];
     }
     /* 法检监也有固定分工（不是政府业务口）：法院副院长分管审判/执行/立案，
-     * 检察院副检察长分管公诉/侦查监督，监察院副监察长分管监督检查/审查调查。 */
+     * 检察院副检察长分管公诉/侦查监督，监察院副院长分管监督检查/审查调查。 */
     var sysD = ST.cfg.posts && ST.cfg.posts.sysOf ? ST.cfg.posts.sysOf({ title: p.title, deptName: p.deptName || (p.org && p.org.top) })
       : (p.sys || 'gov');
     var SYS_DUTY = {
@@ -707,7 +707,7 @@
          * （办公厅主任进的是办公厅组委会并任书记，不是同级党委常委）。 */
         else if (ST.cfg.posts.isGovDeputySec && ST.cfg.posts.isGovDeputySec({ title: p.title, band: band })) want = false;
         else if (sysNow === 'disc' && kind === 'chief' && band !== 'central') want = true;
-        /* 监察长＝纪委书记（合署同一人），同为常委会成员 → ①段常委 */
+        /* 院长＝纪委书记（合署同一人），同为常委会成员 → ①段常委 */
         else if (sysNow === 'supervisory' && kind === 'chief' && band !== 'central') want = true;
         else if (sysNow === 'party' && kind === 'chief' && band !== 'central') {
           want = Ps.isStandingPartyDept(p.deptName || (p.org && p.org.top) || '', band);
@@ -807,23 +807,23 @@
 
     /* 纪委监委合署显示（2026-11-22 按现实 + 用户裁定重构）：
      * 现实（中央纪委国家监委网站）监委主任由纪委书记兼、**副主任一律由纪委副书记兼**，
-     * 无「常务副监察长」，也没有「不兼监委副主任的副书记」或「不是副书记的监委副主任」。
+     * 无「常务副院长」，也没有「不兼监委副主任的副书记」或「不是副书记的监委副主任」。
      * 故只有两种形态，全部双帽：
-     * ①「县委常委，县纪委书记，监察院监察长」——正职（同一人两块牌子）；
-     * ②「县纪委第一副书记，监察院第一副监察长」——资深副职（exec 档，分管日常工作）；
-     * ③「县纪委副书记，监察院副监察长」——普通副书记/副主任（deputy 档，一律双帽）。
-     * 取消旧「20% 光杆副书记」「独立副监察长（不是副书记）」两种反现实形态。
+     * ①「县委常委，县纪委书记，监察院院长」——正职（同一人两块牌子）；
+     * ②「县纪委第一副书记，监察院第一副院长」——资深副职（exec 档，分管日常工作）；
+     * ③「县纪委副书记，监察院副院长」——普通副书记/副主任（deputy 档，一律双帽）。
+     * 取消旧「20% 光杆副书记」「独立副院长（不是副书记）」两种反现实形态。
      * 纪委监委是委员会机构，不设组委会（②段恒空，boardSeat 已裁定）。 */
     var jwSys = (sysNow === 'disc' || sysNow === 'supervisory');
     if (jwSys && band !== 'central' && out.admin) {
       var jwName = PP.nearName(s);
       if (kind === 'chief') {
-        out.admin = jwName + '纪委书记，' + jwName + '监察院监察长';
+        out.admin = jwName + '纪委书记，' + jwName + '监察院院长';
       } else if (kind === 'exec' && sysNow === 'supervisory') {
-        out.admin = jwName + '纪委第一副书记，' + jwName + '监察院第一副监察长';
+        out.admin = jwName + '纪委第一副书记，' + jwName + '监察院第一副院长';
       } else if (kind === 'deputy') {
-        /* 普通副书记＝监委副主任（副监察长），disc/supervisory 两侧同一人，一律双帽 */
-        out.admin = jwName + '纪委副书记，' + jwName + '监察院副监察长';
+        /* 普通副书记＝监委副主任（副院长），disc/supervisory 两侧同一人，一律双帽 */
+        out.admin = jwName + '纪委副书记，' + jwName + '监察院副院长';
       }
     }
     return out;
@@ -1563,7 +1563,7 @@
 
   /* 生成一个「系统口候选岗位」（委员会/民代会/法检监/纪委），不改动玩家状态。
    * 与 PP.candidate 的区别：职称不取职级表的政府职称（局长/副县长），而取该系统
-   * 真实称谓（书记/副书记/部长/主任/院长/检察长/监察长），职级按建制套算
+   * 真实称谓（书记/副书记/部长/主任/院长/检察长/院长），职级按建制套算
    * （L0-config/posts.js 的 P.sysPosts）。appoint.js 的 sysOf 据部门名认出系统，
    * 于是自动走党内程序（A₁/A₁′）、民代会选举（B₁）、民大常委会任命（B₂）。 */
   PP.sysCandidate = function (s, rng, o) {
@@ -1737,7 +1737,7 @@
      * 把「县委书记」改成「县长」。凡当前职名已是系统称谓的，一律保留，只重算机构深度。 */
     var sys = (CFG().sysOf ? CFG().sysOf(s.post) : 'gov');
     var C = CFG();
-    var sysTitle = /书记|院长|检察长|监察长|部长|主任|主席|委员|庭长|秘书长|常委|副书记|副主席|副委员长/.test(String(s.post.title || ''));
+    var sysTitle = /书记|院长|检察长|院长|部长|主任|主席|委员|庭长|秘书长|常委|副书记|副主席|副委员长/.test(String(s.post.title || ''));
     /* 绑定体系自定义职务名（政务委员／政务院秘书长／公安部部长…）不在职级表里，
      * 必须保留：否则玩家落定或读档后「政务委员」被重算成政府阶梯名，
      * 玩法层的任职资格前置（是否已持有前置职务）就读不到了。 */

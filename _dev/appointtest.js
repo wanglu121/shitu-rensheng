@@ -191,6 +191,28 @@ var rE1 = pr.files.filter(function (f) { return f.type === 'E1'; })[0];
 chk(rE1 && /委务会议研究决定/.test(rE1.body), '纪委机关内部职务应由「委务会议」研究决定，不得写「组委会」，实得 ' + (rE1 && rE1.body.slice(0, 40)));
 chk(rE1 && /^北原纪〔/.test(rE1.docNo), '纪委 E₁ 文号应为「北原纪〔年〕n号」（不用党组「组」字），实得 ' + (rE1 && rE1.docNo));
 
+/* 2026-12-06 批次2：纪委/监察院建制档位按 DESIGN-FOUNDATION F6.3 重排，
+ * 室主任/常委/驻组组长 = 副院长再低一档；中央书记 lv13（政议局常委兼）与院长 lv11 分设。 */
+(function () {
+  var Po = ST.cfg.posts;
+  function g(band, title) { return Po.disciplineGrade({ band: band, title: title, deptName: '纪律检查委员会' }); }
+  var want = {
+    county:   { 书记: 5, 副书记: 4, 室主任: 3, 副主任: 2 },
+    city:     { 书记: 7, 副书记: 6, 室主任: 5, 副主任: 4 },
+    province: { 书记: 9, 副书记: 8, 室主任: 7, 副主任: 6 },
+    central:  { 书记: 13, 第一副书记: 11, 副书记: 10, 室主任: 9, 副主任: 8 }
+  };
+  Object.keys(want).forEach(function (band) {
+    Object.keys(want[band]).forEach(function (title) {
+      chk(g(band, title) === want[band][title],
+        band + ' ' + title + ' 建制档位应为 lv' + want[band][title] + '，实得 lv' + g(band, title));
+    });
+  });
+  var sp = Po.SYS_POST.filter(function (r) { return r.sys === 'supervisory'; })[0];
+  chk(sp && sp.chief === '院长' && sp.deputy === '副院长' && sp.exec === '第一副院长',
+    '监察院称谓应为 院长/副院长/第一副院长，实得 ' + JSON.stringify(sp));
+})();
+
 /* 2026-11-10 按现实校准：非领导职级是「职级晋升」不是「领导职务任免」。
  * 地方层由本级委员会组织部部务会议研究审批、组织部行文（绿春县方案、
  * 陵川县职级并行、《公务员职务与职级并行规定》第 20 条授权省级细化）；
@@ -239,7 +261,7 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   chk(P.sysOf({ deptName: '随云县委组织部', title: '局长', kind: 'chief' }) === 'party', '县委组织部应识别为委员会系统');
   chk(P.sysOf({ deptName: '北原省委', title: '副书记', kind: 'deputy' }) === 'party', '省委应识别为委员会系统');
   chk(P.sysOf({ deptName: '随云县民众代表大会', title: '局长', kind: 'chief' }) === 'peoplecongress', '民代会应识别为人大系统');
-  chk(P.sysOf({ deptName: '随云县监察院', title: '监察长', kind: 'chief' }) === 'supervisory', '监察院应识别为监察系统');
+  chk(P.sysOf({ deptName: '随云县监察院', title: '院长', kind: 'chief' }) === 'supervisory', '监察院应识别为监察系统');
   chk(P.sysOf({ deptName: '随云县人民法院', title: '法院院长', kind: 'chief' }) === 'court', '法院应识别为法院系统');
   chk(P.sysOf({ deptName: '随云县公安局', title: '副局长', kind: 'deputy' }) === 'police', '公安局应识别为公安系统');
   chk(P.sysOf({ deptName: '随云县教育局', title: '局长', kind: 'chief' }) === 'gov', '教育局应识别为政府系统');
@@ -307,8 +329,8 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   chk(ST.cfg.posts.sysGrade({ band: 'city',   kind: 'deputy', sys: 'procuratorate', title: '副检察长',   deptName: '潮阳市人民检察院' }) === 5, '市州副检察长应副处级 lv5');
   chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'court',        title: '常务副院长', deptName: '随云县人民法院' }) === 4, '县常务副院长应正科级 lv4');
   chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'court',        title: '副院长',     deptName: '随云县人民法院' }) === 3, '县副院长应副科级 lv3');
-  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'supervisory',  title: '第一副监察长', deptName: '随云县监察院' }) === 4, '县第一副监察长应正科级 lv4');
-  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'supervisory',  title: '副监察长',   deptName: '随云县监察院' }) === 3, '县副监察长应副科级 lv3');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'exec',   sys: 'supervisory',  title: '第一副院长', deptName: '随云县监察院' }) === 4, '县第一副院长应正科级 lv4');
+  chk(ST.cfg.posts.sysGrade({ band: 'county', kind: 'deputy', sys: 'supervisory',  title: '副院长',   deptName: '随云县监察院' }) === 3, '县副院长应副科级 lv3');
 
   /* —— 中央两办高配（用户 m：中央办公厅高配政治局委员，国务院办公厅高配国务委员）——
    * 中央办公厅主任：职位本身正部级 lv9，因「必须由政议局委员兼任」这一任职资格前置，
@@ -435,8 +457,8 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   chk(n.p.files[0].org === '随云县民众代表大会', 'B₁ 发文机关应为本级民代会，实得 ' + n.p.files[0].org);
 
   /* —— 监察院：与纪委合署，不设党组 —— */
-  var m = mk('county', C, '随云县监察院', '监察长', 'chief', 4);
-  chk(types(m.p) === 'A1+B1', '监察长应为 A₁+B₁，实得 ' + types(m.p));
+  var m = mk('county', C, '随云县监察院', '院长', 'chief', 4);
+  chk(types(m.p) === 'A1+B1', '院长应为 A₁+B₁，实得 ' + types(m.p));
   chk(!m.p.board, '监察院与纪委合署，不设党组，不应产生 GB 文书');
 
   /* —— 法院／检察院：设党组，正职党委提名＋民代会选举 —— */

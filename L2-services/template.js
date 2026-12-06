@@ -83,7 +83,7 @@
    *   'M@gov'       政府口正职通用
    *   'M@gov.head'  只给一级政府主官（县长／市长／省长／镇长／总理）
    *   'M@gov.dept'  只给政府部门正职（局长／厅长／主任）
-   *   'M@legal'     法院院长／检察长／监察长
+   *   'M@legal'     法院院长／检察长／院长
    *   'P@party'     委员会主席／书记
    *   'D@party'     委员会专职副书记；'D@npc' 民大常委会专职副主任
    *   'D@gov.inner' 科室副科长；'C@gov.inner' 科长；'C@gov.staff' 科员

@@ -212,7 +212,7 @@
   /* 法定职务（B₁/B₂ 只写法定职务，不写「常务」） */
   function legalTitle(c) {
     var t = (c.title || '').replace(/^常务/, '').replace(/（兼）$/, '');
-    /* 职位名本身带机关名（「法院院长」「检察院副检察长」「监察院监察长」）时，
+    /* 职位名本身带机关名（「法院院长」「检察院副检察长」「监察院院长」）时，
      * 文书前缀已经写了机关全称，必须去重——否则出现「××人民法院法院院长」。 */
     t = t.replace(/^(人民法院|法院)/, '').replace(/^(人民检察院|检察院)/, '').replace(/^(监察院|监察委员会)/, '');
     if (!t) t = (c.title || '').replace(/^常务/, '');
@@ -248,7 +248,7 @@
   function legalOrgan(self, central, sys) {
     if (sys === 'court') return central ? '最高人民法院' : self + '人民法院';
     if (sys === 'procuratorate') return central ? '最高人民检察院' : self + '人民检察院';
-    if (sys === 'supervisory') return central ? '最高监察院' : self + '监察院';
+    if (sys === 'supervisory') return central ? '国家监察院' : self + '监察院';
     return self;
   }
 
@@ -293,7 +293,7 @@
     var sys = sysOf(c);
     if (sys === 'court') return legalOrgan(self, central, sys) + '院长';
     if (sys === 'procuratorate') return legalOrgan(self, central, sys) + '检察长';
-    if (sys === 'supervisory') return legalOrgan(self, central, sys) + '监察长';
+    if (sys === 'supervisory') return legalOrgan(self, central, sys) + '院长';
     /* 民大常委会工作机构负责人（法制工作委员会主任等）：由主任会议提请常委会任免，
      * 不是政府正职提名——此前统一落到「××人民政府市长」，把人大机关干部写成
      * 政府提名，程序主体不对（2026-11-09 用户测试发现）。 */
@@ -1292,9 +1292,9 @@
       if (kind === 'chief') {
         /* m 对齐 T21 第 9/11 行：法检正职由本级委员会提名（A₁）→ 本级民众代表大会选举（B₁）；
          * 检察长选出后还须报上一级人大常委会批准（D）；
-         * 监察长（与纪委合署）由本级民代会选举，选出后报上一级备案（不发 D）。 */
+         * 院长（与纪委合署）由本级民代会选举，选出后报上一级备案（不发 D）。 */
         if (sys === 'procuratorate') return { seq: ['A1', 'B1', 'D'], note: '检察长：上级委员会提名 → 本级民众代表大会选举 → 报上级民大常委会批准' };
-        if (sys === 'supervisory') return { seq: ['A1', 'B1'], note: '监察长：上级委员会提名 → 本级民众代表大会选举（与纪律委员会合署）' };
+        if (sys === 'supervisory') return { seq: ['A1', 'B1'], note: '院长：上级委员会提名 → 本级民众代表大会选举（与纪律委员会合署）' };
         return { seq: ['A1', 'B1'], note: '法院院长：上级委员会提名 → 本级民众代表大会选举' };
       }
       if (/庭长|副庭长|审判长|审判员|检察员|监察官/.test(c.title || ''))
@@ -1826,7 +1826,7 @@
         if (sub.org) sub.org = { mid: '', top: sub.deptName };
       }
       sub.kind = /副/.test(pt.post) ? 'deputy'
-        : /(?:主任|局长|部长|厅长|院长|检察长|监察长|主席|书记|秘书长|县长|市长|省长|镇长|总理)$/.test(String(pt.post).replace(/^常务/, '')) ? 'chief' : c.kind;
+        : /(?:主任|局长|部长|厅长|院长|检察长|院长|主席|书记|秘书长|县长|市长|省长|镇长|总理)$/.test(String(pt.post).replace(/^常务/, '')) ? 'chief' : c.kind;
       var one = AP.appointPack(s, sub, from);   /* 单职务递归，不再含「兼」 */
       if (one && one.note) notes.push(pt.post + '：' + one.note);
       ((one && one.files) || []).forEach(function (f) {

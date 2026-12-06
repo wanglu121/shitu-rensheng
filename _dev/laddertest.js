@@ -109,13 +109,13 @@ R.forEach(function(r){ var got=seq(r[2]); chk('链路 '+r[0]+' → '+r[1], got==
   chk('纪检组长：不由组委会发文', !/组委会研究决定/.test(jw.body), jw.body);
 })();
 (function checkMoreSystems(){
-  /* 监察院：正职由本级民代会选举；副职由监察长提请常议会任免（监察法第九条口径） */
-  var s1={kind:'chief',title:'监察长',lv:5,band:'county',sys:'supervisory',deptName:'监察院',display:'监察长'};
-  chk('监察长：党委提名+民代会选举', seq(s1)==='A1+B1', seq(s1));
-  var s2={kind:'deputy',title:'副监察长',lv:4,band:'county',sys:'supervisory',deptName:'监察院',display:'副监察长'};
-  chk('副监察长：常议会任免', seq(s2)==='B2', seq(s2));
+  /* 监察院：正职由本级民代会选举；副职由院长提请常议会任免（监察法第九条口径） */
+  var s1={kind:'chief',title:'院长',lv:5,band:'county',sys:'supervisory',deptName:'监察院',display:'院长'};
+  chk('院长：党委提名+民代会选举', seq(s1)==='A1+B1', seq(s1));
+  var s2={kind:'deputy',title:'副院长',lv:4,band:'county',sys:'supervisory',deptName:'监察院',display:'副院长'};
+  chk('副院长：常议会任免', seq(s2)==='B2', seq(s2));
   var pkS2=AP.appointPack(s,s2,'promote');
-  chk('副监察长：监察长提请', /监察院监察长提请/.test(pkS2.files[0].body), pkS2.files[0].body);
+  chk('副院长：院长提请', /监察院院长提请/.test(pkS2.files[0].body), pkS2.files[0].body);
   /* 常议会正副职：由本级民代会选举（不是自己任命） */
   var p1={kind:'chief',title:'常议会主任',lv:6,band:'city',sys:'peoplecongress',deptName:'常议会',display:'常议会主任'};
   var p2={kind:'deputy',title:'常议会副主任',lv:4,band:'county',sys:'peoplecongress',deptName:'常议会',display:'常议会副主任'};

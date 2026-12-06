@@ -61,8 +61,8 @@ const SEQ = [
   ['法院·科员',     { sys:'court', deptName:'人民法院', title:'科员', kind:'staff', band:'county', lv:0 },           'E1'],
   ['检察·检察长',   { sys:'procuratorate', deptName:'人民检察院', title:'检察长', kind:'chief', band:'county', lv:6 }, 'A1,B1,D'],
   ['检察·副检察长', { sys:'procuratorate', deptName:'人民检察院', title:'副检察长', kind:'deputy', band:'county', lv:5 }, 'B2'],
-  ['监察·监察长',   { sys:'supervisory', deptName:'监察院', title:'监察长', kind:'chief', band:'county', lv:6 },     'A1,B1'],
-  ['监察·副监察长', { sys:'supervisory', deptName:'监察院', title:'副监察长', kind:'deputy', band:'county', lv:5 },   'B2'],
+  ['监察·院长',   { sys:'supervisory', deptName:'监察院', title:'院长', kind:'chief', band:'county', lv:6 },     'A1,B1'],
+  ['监察·副院长', { sys:'supervisory', deptName:'监察院', title:'副院长', kind:'deputy', band:'county', lv:5 },   'B2'],
   ['纪委·书记',     { sys:'disc', deptName:'纪律检查委员会', title:'书记', kind:'chief', band:'county', lv:5 },       'A1,A1p'],
   ['纪委·副书记',   { sys:'disc', deptName:'纪律检查委员会', title:'副书记', kind:'deputy', band:'county', lv:4 },    'A1,A1p'],
   ['纪委·内设室主任',{ sys:'disc', deptName:'纪律检查委员会', title:'室主任', kind:'inner', band:'county', lv:3 },    'E1'],
@@ -90,7 +90,7 @@ ok('法院副院长：院长提请、常委会「任免」',
 ok('法院庭长：院长提请常委会任免（《法院组织法》第43条）',
   /人民法院院长提请/.test(P['法院·庭长'].body) && /）任免：/.test(P['法院·庭长'].body));
 ok('副检察长：检察长提请常委会任免', /人民检察院检察长提请/.test(P['检察·副检察长'].body));
-ok('副监察长：监察长提名、常委会任免', /监察院监察长提请/.test(P['监察·副监察长'].body));
+ok('副院长：院长提名、常委会任免', /监察院院长提请/.test(P['监察·副院长'].body));
 ok('民大机关内设：主任会议提请、常委会「任免」',
   /民大常委会主任会议提请/.test(P['民大·机关内设'].body) && /）任免：/.test(P['民大·机关内设'].body));
 ok('纪委书记：不进人大、不发组委会文书',
@@ -132,7 +132,7 @@ ok('不拼出镇委员会组织部', !/镇委员会组织部|乡委员会组织�
 
 /* ---- ④ 会议名称规范：日期在「经」后，常委会会议连写 ---- */
 const CMT_CASES = ['政府·正职', '政府·副职', '政府·部门正职', '党委·书记', '党委·部门副职',
-                   '法院·院长', '监察·监察长', '纪委·书记'];
+                   '法院·院长', '监察·院长', '纪委·书记'];
 CMT_CASES.forEach(k => {
   ok('会议名称规范 ' + k, !/常委会\d+年|常委会' \+ date/.test(P[k].body) && /常委会会议研究决定/.test(P[k].body),
     P[k].body.slice(0, 55));
