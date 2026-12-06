@@ -202,7 +202,7 @@
   };
 
   /* 纪委「院长档」建制职级（地方＝书记兼院长同一人，故也等于书记档）：
-   * 中央 11 = 国家监察院院长/第一副书记（书记另为 lv13 政议局常委兼，见 disciplineGrade 中央分支）、
+   * 中央 11 = 国家监察院院长/第一副书记（书记另为 lv12 政议局常委兼——主席才是 lv13，见 disciplineGrade 中央分支）、
    * 省 9 副省、市 7 副厅、县 5 副处、镇 3 副科。M0 1c 新体系 +1。
    * 2026-12-06 批次2：中央值语义由「书记」改为「院长」，书记不再由此表派生。 */
   P.DISCIPLINE_LEAD_LV = { central: 11, province: 9, city: 7, county: 5, town: 3 };
@@ -211,7 +211,7 @@
    * 地方三级「书记兼监察院院长」，故 室主任/常委/驻组组长 = 副院长低一档：
    *   县 书记lv5/副院长lv4/室主任·常委·驻组lv3/内设副职lv2
    *   市 lv7/lv6/lv5/lv4，省 lv9/lv8/lv7/lv6。
-   * 中央多「第一副书记＝院长」一层，书记 lv13（政议局常委兼）、院长 lv11、
+   * 中央多「第一副书记＝院长」一层，书记 lv12（政议局常委兼，主席才是 lv13）、院长 lv11、
    *   副院长 lv10、室主任·常委·驻组 lv9、内设副职 lv8——中央不能套 lead-1。 */
   P.disciplineGrade = function (o) {
     o = o || {};
@@ -221,9 +221,10 @@
     var lead = P.DISCIPLINE_LEAD_LV[band];
     if (typeof lead !== 'number') return null;
     if (band === 'central') {
-      /* 中央特例：书记(政议局常委兼)lv13；第一副书记=院长lv11；其他副书记=副院长lv10；
-       * 常委/室主任/驻组组长 lv9；内设副职 lv8。lead 保留 11 作院长档。 */
-      if (/书记/.test(t) && !/副书记/.test(t)) return 13;
+      /* 中央特例：书记(政议局常委兼)lv12（主席/元首才是 lv13，纪委书记非主席）；
+       * 第一副书记=院长lv11；其他副书记=副院长lv10；常委/室主任/驻组组长 lv9；内设副职 lv8。
+       * lead 保留 11 作院长档。 */
+      if (/书记/.test(t) && !/副书记/.test(t)) return 12;
       if (/第一副书记/.test(t)) return lead;              // 11 = 院长
       if (/副书记/.test(t)) return lead - 1;               // 10 = 副院长
       if (/副主任/.test(t)) return lead - 3;               // 8 = 内设副职

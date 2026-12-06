@@ -192,7 +192,7 @@ chk(rE1 && /委务会议研究决定/.test(rE1.body), '纪委机关内部职务�
 chk(rE1 && /^北原纪〔/.test(rE1.docNo), '纪委 E₁ 文号应为「北原纪〔年〕n号」（不用党组「组」字），实得 ' + (rE1 && rE1.docNo));
 
 /* 2026-12-06 批次2：纪委/监察院建制档位按 DESIGN-FOUNDATION F6.3 重排，
- * 室主任/常委/驻组组长 = 副院长再低一档；中央书记 lv13（政议局常委兼）与院长 lv11 分设。 */
+ * 室主任/常委/驻组组长 = 副院长再低一档；中央书记 lv12（政议局常委兼，主席才是 lv13）与院长 lv11 分设。 */
 (function () {
   var Po = ST.cfg.posts;
   function g(band, title) { return Po.disciplineGrade({ band: band, title: title, deptName: '纪律检查委员会' }); }
@@ -200,7 +200,7 @@ chk(rE1 && /^北原纪〔/.test(rE1.docNo), '纪委 E₁ 文号应为「北原�
     county:   { 书记: 5, 副书记: 4, 室主任: 3, 副主任: 2 },
     city:     { 书记: 7, 副书记: 6, 室主任: 5, 副主任: 4 },
     province: { 书记: 9, 副书记: 8, 室主任: 7, 副主任: 6 },
-    central:  { 书记: 13, 第一副书记: 11, 副书记: 10, 室主任: 9, 副主任: 8 }
+    central:  { 书记: 12, 第一副书记: 11, 副书记: 10, 室主任: 9, 副主任: 8 }
   };
   Object.keys(want).forEach(function (band) {
     Object.keys(want[band]).forEach(function (title) {
