@@ -352,19 +352,54 @@
    * 用户 2026-11-11 口径：政府（含公安）50% / 委员会（含纪委、监察院）30% /
    * 民众代表大会 8% / 法检（法院、检察院）12%。此前误写为 60/20/8/12，
    * 导致政府占近 6 成、其余系统很少出现，已改回约定值。 */
-  P.POOL_W = { gov: 0.50, party: 0.30, npc: 0.08, legal: 0.12 };
-  P.POOL_NAME = { gov: '政府部门', party: '委员会系统', npc: '民众代表大会', legal: '法检' };
+  /* 2026-12-06 批次2：五口 45/30/12/10/3（用户 2026-11-27 定，真源 F2.1）。
+   * gov45 含公安 / party30 委员会本级+工作部门 / legal12 法检半合并 /
+   * disc10 纪委+监察院（从 committee 按机关名拆）/ npc3 民大（原8大幅削弱）。
+   * 旧四口 50/30/8/12 作废。池口只改抽样，不改任免主体（F2.1）。 */
+  P.POOL_W = { gov: 0.45, party: 0.30, legal: 0.12, disc: 0.10, npc: 0.03 };
+  P.POOL_NAME = { gov: '政府部门', party: '委员会系统', legal: '法检', disc: '纪检', npc: '民众代表大会' };
 
-  P.poolClass = function (sys) {
-    var s = String(sys || 'gov');
-    /* 纪委、监察院与党委同口（合署） */
-    if (s === 'party' || s === 'committee' || s === 'disc' || s === 'supervisory') return 'party';
+  /* 系统分类层（5 取值，真源 F2.1）：committee/gov/court/procuratorate/npc。
+   * 公安归 gov、纪委+监察院归 committee、党委归 committee、人大为 npc。
+   * 与旧 sysOf（8 值细分）分离——本函数只做机构身份分类，不含任免功能。
+   * 过渡期：先新增跑通，待任命体系改完后移除旧 sysOf 8 值实现（绞杀式）。 */
+  P.sysClassOf = function (o) {
+    var s = P.sysOf(o); // 暂借旧细分值投影；移除旧 sysOf 后此处改直读机关名
+    if (s === 'police' || s === 'gov') return 'gov';
+    if (s === 'party' || s === 'committee' || s === 'disc' || s === 'supervisory') return 'committee';
+    if (s === 'court') return 'court';
+    if (s === 'procuratorate') return 'procuratorate';
     if (s === 'peoplecongress' || s === 'npc') return 'npc';
-    if (s === 'court' || s === 'procuratorate') return 'legal';
-    /* gov / police / dev / fin / pub / edu / dept 等业务条线一律算政府部门 */
     return 'gov';
   };
-  P.poolClassOf = function (o) { return P.poolClass(P.sysOf(o)); };
+
+  /* 池口分类（5 口）：先按系统分类，再从 committee 按机关名拆出 disc 口。
+   * disc 口含纪委与监察院（合署两块牌子），不能只从 sysClassOf 5 值直接派生。 */
+  P.poolClass = function (sys) {
+    var s = String(sys || 'gov');
+    if (s === 'party' || s === 'committee') return 'party';
+    if (s === 'disc') return 'disc';           // 兼容旧细分值直接传入
+    if (s === 'supervisory') return 'disc';    // 监察院拆出 disc 口
+    if (s === 'peoplecongress' || s === 'npc') return 'npc';
+    if (s === 'court' || s === 'procuratorate') return 'legal';
+    return 'gov';
+  };
+  /* 从岗位对象取池口：用系统分类 5 值，再按机关名/旧细分值拆 disc。
+   * 支持两个来源：①机关名含纪委/监察院；②旧 sysOf 细分值为 disc/supervisory。 */
+  P.poolClassOf = function (o) {
+    o = o || {};
+    var d = String(o.deptName || (o.org && (o.org.top || o.org.deptName || o.org.mid)) || '');
+    var t = String(o.title || '');
+    if (/纪律检查委员会|纪委|监察院|监察委员会/.test(d + '|' + t)) return 'disc';
+    var cls = P.sysClassOf(o);
+    if (cls === 'committee') {
+      /* 委员会本级/工作部门=party；纪委/监察院已在上面拆出 */
+      return 'party';
+    }
+    if (cls === 'court' || cls === 'procuratorate') return 'legal';
+    if (cls === 'npc') return 'npc';
+    return 'gov';
+  };
 
   /* --------------------------------------------------------------------------
    * 系统内职务名：职级表给的是通用政府职称（局长/副局长/厅长/副厅长），落在

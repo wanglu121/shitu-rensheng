@@ -84,7 +84,7 @@
       id: 'xsys.J3.c', affair: 'clerical', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
       line: 'xsys', source: 'cross', urgency: 1, priority: 1, decay: 1,
       flags: {},
-      sysGate: ['party'],
+      sysGate: ['disc'],   /* F2.1 拆口：监察院办案组视角归纪检口（旧口径并党委口 party） */
       title: '案件第三次退回补充调查，检察机关的补证清单「越来越细」',
       body: '{place}职务犯罪案第三次被退回补充调查，补证清单细化到「每一笔款的流转轨迹」。办案组嘀咕「法院要的证据标准我们够不着了」，可清单上的缺口是实打实的。补证策略要你定。',
       slots: { place: { kind: 'place' } },
@@ -101,7 +101,7 @@
       id: 'xsys.J3.d', affair: 'supervisory', phase: 1, roles: ['C', 'D'], size: 1.0, cluster: 'justice',
       line: 'xsys', source: 'cross', urgency: 0, priority: 1, decay: 1,
       flags: {},
-      sysGate: ['party'],
+      sysGate: ['disc'],   /* F2.1 拆口：监察院重启调查视角归纪检口（旧口径并党委口 party） */
       title: '判决书里的「行贿人未被追诉」，判决生效后线索回来了',
       body: '{place}受贿案判决生效，判决书里点名的行贿人却没被追诉——当时证据薄。判决后检方移送了新线索，监察院要不要重启对行贿人的调查?重启就是自我纠错，不重启就是判决书自己打脸。',
       slots: { place: { kind: 'place' } },
@@ -187,7 +187,7 @@
       id: 'xsys.C1.d', affair: 'executive', phase: 1, roles: ['C', 'D'], size: 0.5, cluster: 'office_affairs',
       line: 'xsys', source: 'cross', urgency: 1, priority: 0, decay: 2,
       flags: {},
-      sysGate: ['party'],
+      sysGate: ['disc'],   /* F2.1 拆口：纪委/监察员直报机制归纪检口（旧口径并党委口 party） */
       title: '村级监察联络员直报了{amount}条线索，乡镇「不满」越级',
       body: '村级监察联络员直报机制上线首月，{amount}条线索直达{dept}——乡镇纪委有意见：村的问题不经过我，我的台账空了；联络员委屈：直报是文件赋予的权利。机制要完善，关系要摆平。',
       slots: { amount: { kind: 'count' }, dept: { kind: 'dept' } },

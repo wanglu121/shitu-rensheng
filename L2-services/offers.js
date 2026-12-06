@@ -211,14 +211,14 @@
     if (OF.isLawSrc(s)) return 'police';
     return 'gov';
   };
-  /* 候选的 sys → 四口池键（久缺保底用）。候选 sys 可能是细类
-   * （police/court/procuratorate/disc/supervisory/peoplecongress），
-   * 归并到配额四口：政法→legal，纪监→party（监察院与纪委合署，并入党口），
-   * 民代会→npc，其余（gov/部门正职等）→gov。 */
+  /* 候选的 sys → 五口池键（久缺保底用）。候选 sys 可能是细类
+   * （police/court/procuratorate/disc/supervisory/peoplecongress），归并到配额五口
+   * （真源 F2.1，2026-12-06 批次2）：法检→legal，纪监→disc（纪委+监察院
+   * 合署单列，不再并入党口）、公安→gov（公安是政府组成部门）、民代会→npc，
+   * 其余（gov/部门正职等）→gov。poolClassOf 已按机关名拆 disc，此处按 sys 归并。 */
   OF.poolKeyOf = function (sys) {
-    if (sys === 'court' || sys === 'procuratorate' || sys === 'police' ||
-        sys === 'supervisory') return 'legal';
-    if (sys === 'disc') return 'party';
+    if (sys === 'disc' || sys === 'supervisory') return 'disc';
+    if (sys === 'court' || sys === 'procuratorate') return 'legal';
     if (sys === 'peoplecongress') return 'npc';
     return 'gov';
   };
@@ -236,25 +236,27 @@
     }
     return false;
   };
-  /* 按来源口的四口配额（gov/party/npc/legal）。数字是贴合现实的方向性设计值：
-   * 系统内目标口加重、跨系统目标口压低；政府来源维持全局 50/30/8/12。
-   * legal 0.12→0.04（2026-11-18 用户：有口的限制，政府口一般不轻易跨政法口——
-   * 法检监领导需司法职业资格，政府局长平调法检监是罕见安排，不再强制保席）。
+  /* 按来源口的五口配额（gov/party/legal/disc/npc，真源 F2.1；2026-12-06 批次2
+   * 拆出 disc 口）。数字是贴合现实的方向性设计值：系统内目标口加重、跨系统压低。
+   * 相对旧四口表，每行只从 party/legal 切一小份给 disc（纪委+监察院单列），
+   * 其余键保持原值，尽量少扰动既有候选分布；每行总和仍与旧表一致。
+   * 政府来源 legal 0.04（2026-11-18 用户：政府口一般不轻易跨法检——法检领导
+   * 需司法职业资格，政府局长平调法检是罕见安排，不再强制保席）。
    *
    * 政法口内跨系统通道（2026-11-22 用户裁定）：政法委（政法委员会）与公检法
    * 同属政法口，相互流动是现实常规路径——
-   *   · 政法委来源单列 zhengwei：party 口为主（本系统），legal 提到 0.20
-   *     （政法委干部转公检法是常规安排）；
-   *   · 公检法来源（police/legal）的 party 提到 0.20：公安/法检干部转任
-   *     政法委书记/副书记是现实常见路径（公安局长转政法委书记尤为普遍）。 */
+   *   · 政法委来源单列 zhengwei：party 口为主（本系统），legal 0.20
+   *     （政法委干部转公检法是常规安排），disc 0.07（转纪委亦常见）；
+   *   · 公检法来源（police/legal）的 party/disc 保留：公安/法检干部转任
+   *     政法委书记/副书记或纪委副书记是现实常见路径。 */
   var SRC_POOL_W = {
-    gov:    { gov: 0.50, party: 0.30, npc: 0.08, legal: 0.04 },
-    party:  { gov: 0.35, party: 0.45, npc: 0.05, legal: 0.15 },
-    zhengwei: { gov: 0.30, party: 0.45, npc: 0.05, legal: 0.20 },
-    npc:    { gov: 0.35, party: 0.30, npc: 0.20, legal: 0.15 },
-    police: { gov: 0.35, party: 0.20, npc: 0.05, legal: 0.40 },
-    legal:  { gov: 0.15, party: 0.20, npc: 0.05, legal: 0.60 },
-    disc:   { gov: 0.10, party: 0.55, npc: 0.05, legal: 0.30 }
+    gov:      { gov: 0.50, party: 0.25, npc: 0.08, legal: 0.04, disc: 0.05 },
+    party:   { gov: 0.35, party: 0.38, npc: 0.05, legal: 0.15, disc: 0.07 },
+    zhengwei: { gov: 0.30, party: 0.38, npc: 0.05, legal: 0.20, disc: 0.07 },
+    npc:      { gov: 0.35, party: 0.25, npc: 0.20, legal: 0.15, disc: 0.05 },
+    police:  { gov: 0.35, party: 0.15, npc: 0.05, legal: 0.35, disc: 0.10 },
+    legal:   { gov: 0.15, party: 0.15, npc: 0.05, legal: 0.55, disc: 0.10 },
+    disc:     { gov: 0.10, party: 0.45, npc: 0.05, legal: 0.10, disc: 0.30 }
   };
   OF.poolWFor = function (s) {
     return SRC_POOL_W[OF.srcClass(s)] || SRC_POOL_W.gov;
@@ -402,7 +404,7 @@
   OF.trackSysPity = function (s, sysList) {
     if (!s) return;
     var p = (s._sysPity = s._sysPity || {});
-    ['gov', 'party', 'npc', 'legal'].forEach(function (k) {
+    ['gov', 'party', 'legal', 'disc', 'npc'].forEach(function (k) {
       if (sysList && sysList[k]) p[k] = 0;
       else p[k] = (p[k] || 0) + 1;
     });

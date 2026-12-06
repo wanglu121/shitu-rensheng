@@ -52,11 +52,11 @@ Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; }).forEach
   chk(tally[k] > 0, '入职池未出现 ' + k);
   chk(tally[k] >= N * 0.008, k + ' 出现比例过低：' + tally[k] + ' / ' + N);
 });
-/* 四大口合计应当落在 50 / 30 / 8 / 12 附近（目标取自 P.POOL_W，容差 4 个点） */
-var clsT = { gov: 0, party: 0, npc: 0, legal: 0 };
-Object.keys(tally).forEach(function (k) { clsT[P.poolClass(k)] += tally[k]; });
+/* 五大口合计应当落在 45 / 30 / 12 / 10 / 3 附近（真源 F2.1，目标取自 P.POOL_W，容差 4 个点） */
+var clsT = { gov: 0, party: 0, legal: 0, disc: 0, npc: 0 };
+Object.keys(tally).forEach(function (k) { var cl = P.poolClass(k); clsT[cl] = (clsT[cl] || 0) + tally[k]; });
 var WANT = P.POOL_W;
-console.log('   四大口合计：' + Object.keys(clsT).map(function (k) {
+console.log('   五大口合计：' + Object.keys(clsT).map(function (k) {
   return P.POOL_NAME[k] + ' ' + (clsT[k] * 100 / N).toFixed(1) + '%（目标 ' + (WANT[k] * 100) + '%）';
 }).join(' / '));
 Object.keys(clsT).forEach(function (k) {
@@ -163,7 +163,7 @@ Object.keys(clsTally).forEach(function (k) {
   var t = clsTally[k], tot = 0;
   Object.keys(t).forEach(function (x) { tot += t[x]; });
   if (!tot) return;
-  console.log('   ' + k + ' 池四口分布：' + Object.keys(t).sort(function (a, b) { return t[b] - t[a]; })
+  console.log('   ' + k + ' 池五口分布：' + Object.keys(t).sort(function (a, b) { return t[b] - t[a]; })
     .map(function (x) { return x + ' ' + (t[x] * 100 / tot).toFixed(1) + '%'; }).join(' / '));
 });
 console.log('   重用含系统口 ' + reuseSys + '/' + RN + '，轮岗含系统口 ' + rotSys + '/' + RN);

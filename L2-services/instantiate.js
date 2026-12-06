@@ -43,7 +43,7 @@
       var c = P.poolClassOf({
         title: post.title, deptName: post.deptName, sys: post.sys, org: post.org
       });
-      return (['gov', 'party', 'npc', 'legal'].indexOf(c) >= 0) ? c : 'gov';
+      return (['gov', 'party', 'legal', 'disc', 'npc'].indexOf(c) >= 0) ? c : 'gov';
     } catch (e) { return 'gov'; }
   };
 
