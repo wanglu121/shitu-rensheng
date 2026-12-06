@@ -61,7 +61,7 @@ for (var seed = 1; seed <= 80 && !(hitCmt && hitBureau); seed++) {
   list.forEach(function (c) {
     if (c.band !== 'county' || c.lv !== 4 || c.kind !== 'chief') return;
     var d = c.deptName || (c.org && c.org.top) || '';
-    if (!hitCmt && /委员会$/.test(d) && P.sysOf({ deptName: d, title: c.title }) === 'gov') hitCmt = { s: s, c: c };
+    if (!hitCmt && /委员会$/.test(d) && P.postSys({ deptName: d, title: c.title }) === 'gov') hitCmt = { s: s, c: c };
     if (!hitBureau && /局$/.test(d) && c.title === '局长') hitBureau = { s: s, c: c };
     scanned++;
   });
@@ -95,7 +95,7 @@ for (var sd = 1; sd <= 120; sd++) {
     n3++;
     var t = String(cc.title || '');
     var d = cc.deptName || (cc.org && cc.org.top) || '';
-    var isGovCmt = /委员会$/.test(d) && P.sysOf({ deptName: d, title: t }) === 'gov';
+    var isGovCmt = /委员会$/.test(d) && P.postSys({ deptName: d, title: t }) === 'gov';
     if (t === '局长' && cc.kind !== 'chief') badKind++;
     if (isGovCmt && cc.kind === 'chief' && t !== '主任') badTitle++;
     if (t === '副局长') badKind++;   /* 晋升到局长档不应出现低一档副职名号 */

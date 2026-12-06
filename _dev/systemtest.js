@@ -18,7 +18,7 @@ D.LINES.forEach(function(L){
         deptName:deptBase,org:{band:band,deptName:deptBase,top:deptBase}};
       var c={kind:kind,lv:lv,title:title,display:title,band:band,deptName:deptBase,
         prov:'北原省',city:'潮阳市',county:'随云县',town:'云溪镇',org:{top:deptBase}};
-      var sys=P.sysOf(c); sysCount[sys]=(sysCount[sys]||0)+1;
+      var sys=P.postSys(c); sysCount[sys]=(sysCount[sys]||0)+1;
       var pack;
       try{ pack=AP.appointPack(s,c,'promote'); }catch(e){ note('抛异常 '+e.message, deptBase+'|'+title+'|'+band); return; }
       n+=pack.files.length;

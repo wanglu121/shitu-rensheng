@@ -362,7 +362,7 @@
     var p = s.post || {}, band = p.band || 'county';
     if (band !== 'city' && band !== 'county') return null;
     var Ps = ST.cfg.posts;
-    var sysNow = (Ps && Ps.sysOf) ? Ps.sysOf({ title: p.title, deptName: p.deptName || (p.org && p.org.top) }) : (p.sys || 'gov');
+    var sysNow = (Ps && Ps.postSys) ? Ps.postSys({ title: p.title, deptName: p.deptName || (p.org && p.org.top) }) : (p.sys || 'gov');
     if (sysNow !== 'party' || (p.kind || '') !== 'chief' || !/^书记$/.test(String(p.title || ''))) return null;
     var place = PP.nearName(s);
     var tier = PP.tierOfPlace(place);
@@ -520,7 +520,7 @@
     }
     /* 法检监也有固定分工（不是政府业务口）：法院副院长分管审判/执行/立案，
      * 检察院副检察长分管公诉/侦查监督，监察院副院长分管监督检查/审查调查。 */
-    var sysD = ST.cfg.posts && ST.cfg.posts.sysOf ? ST.cfg.posts.sysOf({ title: p.title, deptName: p.deptName || (p.org && p.org.top) })
+    var sysD = ST.cfg.posts && ST.cfg.posts.postSys ? ST.cfg.posts.postSys({ title: p.title, deptName: p.deptName || (p.org && p.org.top) })
       : (p.sys || 'gov');
     var SYS_DUTY = {
       court: ['民事审判', '刑事审判', '执行工作', '立案信访'],
@@ -658,7 +658,7 @@
      *   · 党委工作部门正职由常委兼任，①段必为常委（不是掷骰子）。
      * p.sys 在存档里恒为 'gov'，故一律按名称推断（同 appoint 的 sysOf）。 */
     var Ps = ST.cfg.posts;
-    var sysNow = (Ps && Ps.sysOf) ? Ps.sysOf({
+    var sysNow = (Ps && Ps.postSys) ? Ps.postSys({
       title: p.title, deptName: p.deptName || (p.org && p.org.top), sys: p.sys
     }) : (p.sys || 'gov');
 
@@ -1032,7 +1032,7 @@
     /* 党委会本级机关本身：核心中的核心。dept 可能是短名（县委）或带辖区全称
      * （随云县委）——用 cmtLabel 判定「机关名以本级委员会名结尾且不含工作部门
      * 后缀（组织部/政法委等）」。coreWeightOf 对纯委员会名会回落 minor，这里先行拦下。 */
-    if (C.cmtLabel && band && C.sysOf && C.sysOf({ deptName: d }) === 'party') {
+    if (C.cmtLabel && band && C.postSys && C.postSys({ deptName: d }) === 'party') {
       var cl = C.cmtLabel(band);
       if (cl && d.indexOf(cl) >= 0) {
         /* 排除党委工作部门：随云县委政法委员会/县委组织部都含「县委」，但它们是
@@ -1386,7 +1386,7 @@
      *   · 内设/非领导职务：沿用本级阶梯通用职级名（科员/副科长/科长/副处长/处长/
      *     副司长/司长），不再硬套「主任」，避免低级别干部顶着单位正职头衔。
      * （旧逻辑把任何级别的党委/人大内设岗都叫「主任」，是「副科级主任」错配的根源。） */
-    var sysI = C.sysOf ? C.sysOf({ title: title, deptName: org.top || '' }) : 'gov';
+    var sysI = C.postSys ? C.postSys({ title: title, deptName: org.top || '' }) : 'gov';
     if (sysI !== 'gov' && sysI !== 'police') {
       var lead = null;
       if (kind === 'chief' || kind === 'deputy' || kind === 'exec') {
@@ -1735,7 +1735,7 @@
     /* 系统口岗位（委员会/民代会/法检监/纪委）的职务名不在职级表里——职级表只有
      * 政府职称（县长/局长/副县长…），照表重算会把「院长」改成「副县长」、
      * 把「县委书记」改成「县长」。凡当前职名已是系统称谓的，一律保留，只重算机构深度。 */
-    var sys = (CFG().sysOf ? CFG().sysOf(s.post) : 'gov');
+    var sys = (CFG().postSys ? CFG().postSys(s.post) : 'gov');
     var C = CFG();
     var sysTitle = /书记|院长|检察长|院长|部长|主任|主席|委员|庭长|秘书长|常委|副书记|副主席|副委员长/.test(String(s.post.title || ''));
     /* 绑定体系自定义职务名（政务委员／政务院秘书长／公安部部长…）不在职级表里，

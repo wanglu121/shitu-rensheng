@@ -435,7 +435,7 @@
      * 全是「望江县民众代表大会常务委员会县长/副县长」——机关名对、职务名错）。
      * 真源用 posts.SYS_POST / postTitleOf，不另建词表。 */
     var sysOrg = (function () {
-      var sys = C.sysOf ? C.sysOf({ deptName: deptName, title: title0 }) : '';
+      var sys = C.postSys ? C.postSys({ deptName: deptName, title: title0 }) : '';
       if (!sys || sys === 'gov' || sys === 'police' || sys === 'party') return null;
       return sys;
     })();

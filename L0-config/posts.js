@@ -299,7 +299,13 @@
    * 政府部门的「委员会」——它们「委员会」前一个字不是省/市/县/区/镇/州。 */
   P.PARTY_ORG = /(?:省|市|县|区|镇|州|盟|旗)(?:委员会|委)$/;
 
-  P.sysOf = function (o) {
+  /* 岗位细分标签（postSys）——原 sysOf 8 值细分逻辑，2026-12-06 批次2 绞杀式迁移
+   * 真源 F2.1：系统分类层对外收敛为 5 值（sysOf），但任命程序仍需细分
+   * （公安/纪委/监察院/人大各走不同文书序列），故细分逻辑整体迁到本函数，
+   * 供岗位标签与任命谓词使用——不再对外冒充"系统分类"。
+   * 退役词 police/disc/supervisory 只在本函数作为内部细分标签出现，
+   * 不作 sysOf 返回值（全库 grep 红线见 F2.1）。 */
+  P.postSys = function (o) {
     o = o || {};
     var t = String(o.title || o.display || '');
     var d = String(o.deptName || '');
@@ -332,7 +338,28 @@
     if (s && s !== 'gov') return s;
     return 'gov';
   };
-  P.isParty = function (o) { return P.sysOf(o) === 'party'; };
+
+ /* 系统分类（sysOf）——5 取值身份分类，真源 F2.1（2026-12-06 批次2）。
+   * committee（委员会：含纪委+监察院合署）/ gov（政府，含公安）/ npc（民大）/
+   * court（法院）/ procuratorate（检察院）。细分标签走 postSys，抽样口走 poolClassOf。
+   * 外层 sysOf 只做身份分类，不再承担任命程序细分（那是 postSys + 谓词的职责）。 */
+  P.sysOf = function (o) {
+    var sub = P.postSys(o);
+    if (sub === 'police' || sub === 'gov') return 'gov';
+    if (sub === 'party' || sub === 'committee' || sub === 'disc' || sub === 'supervisory') return 'committee';
+    if (sub === 'court') return 'court';
+    if (sub === 'procuratorate') return 'procuratorate';
+    if (sub === 'peoplecongress') return 'npc';
+    return 'gov';
+  };
+
+  /* 任命程序细分谓词（基于 postSys 标签 / 机关名，取代 sysOf 细分值比较） */
+  P.isPolice = function (o) { return P.postSys(o) === 'police'; };
+  P.isSupervisory = function (o) { return P.postSys(o) === 'supervisory'; };
+  P.isCongress = function (o) { return P.postSys(o) === 'peoplecongress'; };
+  P.isCourt = function (o) { return P.postSys(o) === 'court'; };
+  P.isProcuratorate = function (o) { return P.postSys(o) === 'procuratorate'; };
+  P.isParty = function (o) { var s = P.postSys(o); return s === 'party'; };
 
   /* --------------------------------------------------------------------------
    * 候选池四大口（用户 2026-11-08 口径）
@@ -361,16 +388,10 @@
 
   /* 系统分类层（5 取值，真源 F2.1）：committee/gov/court/procuratorate/npc。
    * 公安归 gov、纪委+监察院归 committee、党委归 committee、人大为 npc。
-   * 与旧 sysOf（8 值细分）分离——本函数只做机构身份分类，不含任免功能。
-   * 过渡期：先新增跑通，待任命体系改完后移除旧 sysOf 8 值实现（绞杀式）。 */
+   * 由细分标签 postSys 投影得到（sysOf 已是 5 值、是分类结果而非细分来源）；
+   * 本函数只做机构身份分类，不含任免功能。 */
   P.sysClassOf = function (o) {
-    var s = P.sysOf(o); // 暂借旧细分值投影；移除旧 sysOf 后此处改直读机关名
-    if (s === 'police' || s === 'gov') return 'gov';
-    if (s === 'party' || s === 'committee' || s === 'disc' || s === 'supervisory') return 'committee';
-    if (s === 'court') return 'court';
-    if (s === 'procuratorate') return 'procuratorate';
-    if (s === 'peoplecongress' || s === 'npc') return 'npc';
-    return 'gov';
+    return P.sysOf(o);   /* 5 值身份分类单一真源 = sysOf（F2.1）；细分投影已内聚在 sysOf 内 */
   };
 
   /* 池口分类（5 口）：先按系统分类，再从 committee 按机关名拆出 disc 口。
@@ -443,7 +464,7 @@
   /* 返回该岗位在所属系统里的职务名；已是本系统称谓或不需改写时返回 null。 */
   P.postTitleOf = function (o) {
     o = o || {};
-    var sys = P.sysOf(o);
+    var sys = P.postSys(o);
     var d = String(o.deptName || '');
     if (!d && o.org) d = String(o.org.top || o.org.deptName || o.org.mid || '');
     var t = String(o.title || '').replace(/^常务/, '').replace(/（兼）$/, '');
@@ -591,7 +612,7 @@
   /* 机关类判定：sys + 部门名 + 层级 → ORG_RULES 的一行。 */
   P.orgClassOf = function (o) {
     o = o || {};
-    var sys = P.sysOf(o), band = o.band || 'county';
+    var sys = P.postSys(o), band = o.band || 'county';
     var d = String(o.deptName || (o.org && (o.org.top || o.org.deptName || o.org.mid)) || '');
     var t = String(o.title || '').replace(/^常务/, '');
     if (sys === 'police') return 'police';
@@ -706,7 +727,7 @@
     if (!rule || typeof lead !== 'number') {
       if (!req) return null;
       return {
-        orgClass: null, kind: kind, band: band, sys: P.sysOf(o),
+        orgClass: null, kind: kind, band: band, sys: P.postSys(o),
         baseLv: Math.max(0, req.lv - 1), careerLv: req.lv, requires: req,
         lineOrg: String(o.deptName || (o.org && o.org.top) || ''),
         standing: /常委|政议局委员/.test(req.post)
@@ -721,7 +742,7 @@
     else if (kind === 'deputy') careerLv = Math.max(0, chief - (rule.highGrade ? 2 : 1));
     else return null;
     return {
-      orgClass: cls, kind: kind, band: band, sys: P.sysOf(o),
+      orgClass: cls, kind: kind, band: band, sys: P.postSys(o),
       baseLv: req ? Math.max(0, careerLv - 1) : careerLv,
       careerLv: careerLv,
       requires: req,
@@ -760,7 +781,7 @@
    * gov 口走 TITLE 职级表、纪委由 disciplineGrade 单独套算，二者仍返回 null。 */
   P.sysGrade = function (o) {
     o = o || {};
-    var sys = P.sysOf(o);
+    var sys = P.postSys(o);
     if (sys === 'gov' || sys === 'disc') return null;
     var g = P.gradeOf(o);
     return g ? g.careerLv : null;
@@ -1351,9 +1372,9 @@
   P.boardSeat = function (o) {
     o = o || {};
     var kind = o.kind || 'inner';
-    /* sys 统一走 P.sysOf 推断（数据里 post.sys 恒为 'gov'，照传入值判会把
+    /* sys 走 P.postSys 细分标签（数据里 post.sys 恒为 'gov'，照传入值判会把
      * 党委/法检职位当成政府部门，给它们发出不存在的组委会文书）。 */
-    var sys = P.sysOf(o);
+    var sys = P.postSys(o);
     var t = (o.title || '');
     var bare = t.replace(/^常务/, '').replace(/（兼）$/, '');
 

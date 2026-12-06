@@ -25,7 +25,7 @@ function chk(cond, msg) { if (!cond) { console.log('  !! ' + msg); bad++; } }
  * 未入常来源经 offers.js standing 低频闸（政法口30%/其他10%）可达，不应判为班子岗。
  * 只有 standing=false 的委员会正副职（书记/副书记/主席/副主席）才是班子岗。 */
 function isBoard(c) {
-  return P.sysOf(c || {}) === 'party' && !c.standing &&
+  return P.postSys(c || {}) === 'party' && !c.standing &&
     /^(?:书记|副书记|主席|副主席)$/.test(String((c && c.title) || ''));
 }
 
@@ -39,7 +39,7 @@ function mkState(seed, lv, deptName, title, kind, band) {
   s.post = {
     band: band || 'city', lv: lv, kind: kind, title: title,
     deptName: deptName, display: title,
-    sys: P.sysOf({ deptName: deptName, title: title }) || 'gov',
+    sys: P.postSys({ deptName: deptName, title: title }) || 'gov',
     org: { band: band || 'city', top: deptName, mid: '', sec: '', sub: '' },
     prov: '江南省', city: '临江市', county: '', town: '',
     core: 0.70, circle: 0.50, depth: 1
@@ -64,7 +64,7 @@ for (var i = 0; i < N; i++) {
         fB[t]++;
         console.log('     !! ' + t + ' 池出现班子岗位：' + c.title + ' @ ' + c.deptName);
       }
-      if (P.sysOf(c) === 'party') partySeen[c.title] = (partySeen[c.title] || 0) + 1;
+      if (P.postSys(c) === 'party') partySeen[c.title] = (partySeen[c.title] || 0) + 1;
     });
   });
 }

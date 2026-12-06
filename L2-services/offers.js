@@ -120,7 +120,7 @@
   function sysOrgCandidate(s, rng, o) {
     var PP = ST.svc.postpath;
     var C = ST.cfg.posts;
-    var sys = C.sysOf ? C.sysOf({ deptName: o.dept }) : 'gov';
+    var sys = C.postSys ? C.postSys({ deptName: o.dept }) : 'gov';
     if (sys === 'gov' || sys === 'police') return null;
     var entries = PP.sysPostsOfDept(o.band, o.lv, o.dept);
     if (!entries.length) return null;
@@ -187,7 +187,7 @@
   /* 来源岗位的系统归属（post.sys 优先，缺失按机关名现算） */
   OF.srcSys = function (s) {
     var p = (s && s.post) || {}, C = ST.cfg.posts;
-    return p.sys || (C.sysOf ? C.sysOf({ title: p.title, deptName: postDeptName(p) }) : 'gov');
+    return p.sys || (C.postSys ? C.postSys({ title: p.title, deptName: postDeptName(p) }) : 'gov');
   };
   /* 来源是否政法口：公安/法院/检察院/监察院/纪委 + 司法行政 + 政法委（政法委员会） */
   OF.isLawSrc = function (s) {

@@ -240,8 +240,9 @@ np.files.forEach(function (f) {
 });
 
 console.log('=== 系统归属（委员会／政府／民大／法检监）——按现实规则逐类核验 ===');
-/* 现状：游戏数据 post.sys 恒为 'gov'，系统必须由部门名/职务名推断（P.sysOf）。
- * 这段锁住四类系统的任免口径与发文机关，防止再退回「政府一口通吃」。 */
+/* 现状：游戏数据 post.sys 恒为 'gov'，系统必须由部门名/职务名推断。
+ * F2.1（2026-12-06）：sysOf 收敛为 5 值身份分类，细分识别迁到 P.postSys；
+ * 任免口径依赖细分（公安/纪委/监察/人大各走不同程序），故断言改锁 postSys。 */
 (function () {
   var P = ST.cfg.posts;
   function mk(band, place, dept, title, kind, lv) {
@@ -257,22 +258,22 @@ console.log('=== 系统归属（委员会／政府／民大／法检监）——
   function types(p) { return p.files.filter(function (f) { return f.type !== 'GB'; }).map(function (f) { return f.type; }).join('+'); }
   var C = { prov: '北原省', city: '潮阳市', county: '随云县' };
 
-  /* —— 系统识别 —— */
-  chk(P.sysOf({ deptName: '随云县委组织部', title: '局长', kind: 'chief' }) === 'party', '县委组织部应识别为委员会系统');
-  chk(P.sysOf({ deptName: '北原省委', title: '副书记', kind: 'deputy' }) === 'party', '省委应识别为委员会系统');
-  chk(P.sysOf({ deptName: '随云县民众代表大会', title: '局长', kind: 'chief' }) === 'peoplecongress', '民代会应识别为人大系统');
-  chk(P.sysOf({ deptName: '随云县监察院', title: '院长', kind: 'chief' }) === 'supervisory', '监察院应识别为监察系统');
-  chk(P.sysOf({ deptName: '随云县人民法院', title: '法院院长', kind: 'chief' }) === 'court', '法院应识别为法院系统');
-  chk(P.sysOf({ deptName: '随云县公安局', title: '副局长', kind: 'deputy' }) === 'police', '公安局应识别为公安系统');
-  chk(P.sysOf({ deptName: '随云县教育局', title: '局长', kind: 'chief' }) === 'gov', '教育局应识别为政府系统');
-  chk(P.sysOf({ deptName: '随云县发展和改革局', title: '局长', kind: 'chief' }) === 'gov', '发改局不得因「委员会/改革」被误判为党委');
+  /* —— 系统识别（细分标签 postSys）—— */
+  chk(P.postSys({ deptName: '随云县委组织部', title: '局长', kind: 'chief' }) === 'party', '县委组织部应识别为委员会系统');
+  chk(P.postSys({ deptName: '北原省委', title: '副书记', kind: 'deputy' }) === 'party', '省委应识别为委员会系统');
+  chk(P.postSys({ deptName: '随云县民众代表大会', title: '局长', kind: 'chief' }) === 'peoplecongress', '民代会应识别为人大系统');
+  chk(P.postSys({ deptName: '随云县监察院', title: '院长', kind: 'chief' }) === 'supervisory', '监察院应识别为监察系统');
+  chk(P.postSys({ deptName: '随云县人民法院', title: '法院院长', kind: 'chief' }) === 'court', '法院应识别为法院系统');
+  chk(P.postSys({ deptName: '随云县公安局', title: '副局长', kind: 'deputy' }) === 'police', '公安局应识别为公安系统');
+  chk(P.postSys({ deptName: '随云县教育局', title: '局长', kind: 'chief' }) === 'gov', '教育局应识别为政府系统');
+  chk(P.postSys({ deptName: '随云县发展和改革局', title: '局长', kind: 'chief' }) === 'gov', '发改局不得因「委员会/改革」被误判为党委');
 
   /* —— 党委办公机构（用户 2026-11-13 实测 bug：县委办被县政府任命）—— */
-  chk(P.sysOf({ deptName: '随云县委办公室', title: '副局长', kind: 'deputy' }) === 'party', '县委办公室（党委办）应识别为委员会系统，不得归政府');
-  chk(P.sysOf({ deptName: '潮阳市委办公室', title: '主任', kind: 'chief' }) === 'party', '市委办公室应识别为委员会系统');
-  chk(P.sysOf({ deptName: '北原省委办公厅', title: '主任', kind: 'chief' }) === 'party', '省委办公厅应识别为委员会系统');
-  chk(P.sysOf({ deptName: '随云县人民政府办公室', title: '主任', kind: 'chief' }) === 'gov', '政府办公室（政府组成部门）不得被误判为党委');
-  chk(P.sysOf({ deptName: '县发展和改革委员会办公室', title: '副主任', kind: 'deputy' }) === 'gov', '政府部门办公室不得因「委员会」被误判为党委');
+  chk(P.postSys({ deptName: '随云县委办公室', title: '副局长', kind: 'deputy' }) === 'party', '县委办公室（党委办）应识别为委员会系统，不得归政府');
+  chk(P.postSys({ deptName: '潮阳市委办公室', title: '主任', kind: 'chief' }) === 'party', '市委办公室应识别为委员会系统');
+  chk(P.postSys({ deptName: '北原省委办公厅', title: '主任', kind: 'chief' }) === 'party', '省委办公厅应识别为委员会系统');
+  chk(P.postSys({ deptName: '随云县人民政府办公室', title: '主任', kind: 'chief' }) === 'gov', '政府办公室（政府组成部门）不得被误判为党委');
+  chk(P.postSys({ deptName: '县发展和改革委员会办公室', title: '副主任', kind: 'deputy' }) === 'gov', '政府部门办公室不得因「委员会」被误判为党委');
   var xb = mk('county', C, '随云县委办公室', '副局长', 'deputy', 2);
   chk(types(xb.p) === 'A1p', '县委办公室副主任应为本级党委决定 A₁′，实得 ' + types(xb.p));
   chk(!xb.p.board, '党委办不设党组，不应产生 GB 文书');

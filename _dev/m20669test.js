@@ -67,7 +67,7 @@ var s = E.newRun(20261031);
       var p = PP.candidate(s, rng, { band: band, lv: lv, kind: kind, title: title });
       p.kind = kind; p.title = title;
       var probe = { post: p, lv: lv, seed: s.seed + ':' + i + kind, worldAxis: s.worldAxis, entry: { line: p.line } };
-      var sysNow = ST.cfg.posts.sysOf({ title: p.title, deptName: p.deptName, sys: p.sys });
+      var sysNow = ST.cfg.posts.postSys({ title: p.title, deptName: p.deptName, sys: p.sys });
       return { in: !!PP.roles(probe).committee, sys: sysNow, dept: p.deptName };
     };
     if (mk('deputy', band === 'town' ? '副镇长' : '副市长').in) { depIn++; }

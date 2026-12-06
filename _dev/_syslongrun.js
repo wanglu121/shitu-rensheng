@@ -37,7 +37,7 @@ for (var g = 0; g < 60; g++) {
        * 政研室这类二线岗位，不参与偏好，否则统计会被「转任闲职」灌满。 */
       if (s.pendingOffer.type !== 'idle') {
         s.pendingOffer.list.forEach(function (c, j) {
-          if (ST.cfg.posts.sysOf(c) !== 'gov') idx = j;
+          if (ST.cfg.posts.postSys(c) !== 'gov') idx = j;
         });
       }
       var c = s.pendingOffer.list[idx];
@@ -51,7 +51,7 @@ for (var g = 0; g < 60; g++) {
         }
       });
       OF.apply(s, idx);
-      var sy = ST.cfg.posts.sysOf(s.post);
+      var sy = ST.cfg.posts.postSys(s.post);
       if (sy !== 'gov' && sy !== 'police') {
         sysSeen[sy] = (sysSeen[sy] || 0) + 1;
         maxLvSys[sy] = Math.max(maxLvSys[sy] || 0, s.lv);

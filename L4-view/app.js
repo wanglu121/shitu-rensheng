@@ -531,7 +531,7 @@
     var P = ST.cfg.posts, post = S.post || {};
     var dept = String(post.deptName || (post.org && post.org.top) || '');
     var title = String(post.title || '');
-    var sys = P && P.sysOf ? P.sysOf({ title: title, deptName: dept, sys: post.sys }) : (post.sys || '');
+    var sys = P && P.sysOf ? P.postSys({ title: title, deptName: dept, sys: post.sys }) : (post.sys || '');
     var organ = /委员会$|工委$|纪委$|纪律检查/.test(dept);
     var leader = /^(?:书记|副书记|常委)$/.test(title);
     return sys === 'party' && (organ || leader);
