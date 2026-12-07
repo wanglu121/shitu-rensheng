@@ -1,0 +1,251 @@
+/* ============================================================================
+ * L2-services / matter.js —— 事项（Matter）编排器骨架
+ * ----------------------------------------------------------------------------
+ * 真源：DESIGN-MATTER「事项即故事线」「关注方模型」「三源生成」+
+ *      REDESIGN 5.1 Matter 协议（title/domain/stages/cast/slices/transitions）
+ * 2026-12-07 批次3-1 落地。绞杀式：新通道并存，存量三协议(link/derive/follow)不动。
+ *
+ * 一个 Matter = 一条完整故事线，不是一张卡：
+ *   · 多阶段 stages：玩家在不同阶段身份不同（拍板/执行/被调查）；
+ *   · 格位 cast：role@sysCls.seat（复用 template.variantFor 同一套键）；
+ *   · 切片 slices：职责骨架（affair×seat 动作原型）× 事实血肉（本事项人/钱/地/时限）；
+ *   · 转移表 transitions：档位/属性 → 下一阶段或分支（follow/项目链/危机链归并特例）。
+ *
+ * 三源发生学（事件从世界状态长出来）：
+ *   mechanism 机制互动后果 / threshold 状态阈值突破 / stage 事项推进到阶段。
+ * 关注方结算学（后果从谁在盯算，不是从标签算）：
+ *   发起方 initiator + 关注方 watchers[{type,strength}] + 责任归属 liability；
+ *   旧 effect.js 的 source 固定系数降级为兜底基线（信息不足才查）。
+ *
+ * 世界真理（不得丢）：事项自主生命（玩家不办也按月推进）、处境改变不改写已发生
+ * 事实（调动后以新格位继续/退居背景）、条线硬闸/分层/P格等仍由既有模块守。
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  var M = {};
+  M.matters = M.matters || {};
+  M.order = M.order || [];
+
+  /* 合法格位：role@sysCls.seat（sysCls/seat 可省，逐级退回，同 template.variantFor） */
+  var ROLES = ['C', 'D', 'E', 'M', 'P'];
+  var SYSCLS = ['gov', 'party', 'legal', 'disc', 'npc'];
+  var SEATS = ['staff', 'inner', 'dept', 'head'];
+  /* 三源 */
+  var SOURCES = ['mechanism', 'threshold', 'stage'];
+  /* 关注方类型（旧四来源是其中四类，现可多、带强度） */
+  var WATCHERS = ['upper', 'mass', 'peer', 'sub', 'disc', 'self'];
+
+  function isArr(x) { return Object.prototype.toString.call(x) === '[object Array]'; }
+  function ym(s) { var d = (s && s.date) || { y: 1, m: 1 }; return (d.y || 1) * 12 + (d.m || 1); }
+
+  /* 格位键解析：'M@gov.head' → {role:'M',sysCls:'gov',seat:'head'}；'C' → 仅 role */
+  M.parseCast = function (key) {
+    var k = String(key || ''), at = k.indexOf('@'), dot;
+    var role = at < 0 ? k : k.slice(0, at);
+    var rest = at < 0 ? '' : k.slice(at + 1);
+    dot = rest.indexOf('.');
+    return {
+      role: role,
+      sysCls: dot < 0 ? rest : rest.slice(0, dot),
+      seat: dot < 0 ? '' : rest.slice(dot + 1)
+    };
+  };
+
+  /* 校验一个格位键是否合法（role 必填且合法；sysCls/seat 可空但取值合法） */
+  function validCast(key) {
+    var c = M.parseCast(key);
+    if (ROLES.indexOf(c.role) < 0) return false;
+    if (c.sysCls && SYSCLS.indexOf(c.sysCls) < 0) return false;
+    if (c.seat && SEATS.indexOf(c.seat) < 0) return false;
+    return true;
+  }
+
+  /* 注册期校验闸：不合法直接 throw，进不了注册表（同 content.addTemplates 风格） */
+  function validate(id, def) {
+    var errs = [], i, k;
+    if (!id || !/^[a-z0-9][a-z0-9-]*$/.test(id)) errs.push('id 应为小写下划线/连字符标识');
+    if (!def || typeof def !== 'object') return ['缺少事项声明'];
+    if (!def.title) errs.push('缺 title');
+    if (!isArr(def.stages) || !def.stages.length) errs.push('stages 应是非空数组');
+    if (!isArr(def.cast) || !def.cast.length) errs.push('cast 应是非空数组');
+    else def.cast.forEach(function (c) { if (!validCast(c)) errs.push('cast 格位非法：' + c); });
+    if (def.source && SOURCES.indexOf(def.source) < 0) errs.push('source 非三源之一：' + def.source);
+    if (def.slices && typeof def.slices !== 'object') errs.push('slices 应为对象');
+    if (def.transitions && typeof def.transitions !== 'object') errs.push('transitions 应为对象');
+    /* slices 键必须是 阶段|格位（或阶段|格位.退片），且阶段/格位在声明内 */
+    if (def.slices) {
+      Object.keys(def.slices).forEach(function (sk) {
+        var parts = sk.split('|');
+        if (parts.length !== 2) { errs.push('slice 键应为 阶段|格位：' + sk); return; }
+        if (def.stages.indexOf(parts[0]) < 0) errs.push('slice 阶段未声明：' + parts[0]);
+        var base = parts[1].split('.')[0];
+        if (def.cast.indexOf(base) < 0 && def.cast.indexOf(parts[1]) < 0) {
+          errs.push('slice 格位未在 cast 声明：' + parts[1]);
+        }
+      });
+    }
+    /* 关注方：watchers 类型合法、强度 0~1 */
+    if (def.watchers) {
+      if (!isArr(def.watchers)) errs.push('watchers 应为数组');
+      else def.watchers.forEach(function (w) {
+        if (WATCHERS.indexOf(w.type) < 0) errs.push('关注方类型非法：' + w.type);
+        if (typeof w.strength !== 'number' || w.strength < 0 || w.strength > 1) {
+          errs.push('关注方强度应为 0~1：' + w.type);
+        }
+      });
+    }
+    /* transitions 的 from 阶段必须已声明 */
+    if (def.transitions) Object.keys(def.transitions).forEach(function (from) {
+      if (def.stages.indexOf(from) < 0) errs.push('transition 起点阶段未声明：' + from);
+    });
+    return errs;
+  }
+
+  /* 注册一个 Matter */
+  M.define = function (id, def) {
+    var errs = validate(id, def);
+    if (errs.length) throw new Error('Matter ' + id + ' 校验失败：' + errs.join('；'));
+    def.id = id;
+    def.slices = def.slices || {};
+    def.transitions = def.transitions || {};
+    def.watchers = def.watchers || [];
+    def.source = def.source || 'stage';
+    M.matters[id] = def;
+    if (M.order.indexOf(id) < 0) M.order.push(id);
+    return def;
+  };
+
+  /* 全库注册期自检（lint 调用） */
+  M.check = function () {
+    var out = [];
+    M.order.forEach(function (id) {
+      validate(id, M.matters[id]).forEach(function (e) { out.push('matter ' + id + '：' + e); });
+    });
+    return out;
+  };
+
+  /* ---- 运行时实例：落在 s.matterState，随存档走 ---- */
+  M.begin = function (s, id, opt) {
+    var def = M.matters[id];
+    if (!def) throw new Error('未注册的 Matter：' + id);
+    opt = opt || {};
+    s.matterState = s.matterState || {};
+    s.matterState[id] = {
+      stage: def.stages[0],
+      at: ym(s),
+      tier: {},                 /* 已办切片档位（跨切片共享进度） */
+      watchers: (def.watchers || []).map(function (w) { return { type: w.type, strength: w.strength }; }),
+      source: def.source,
+      domain: def.domain || [],
+      background: false,        /* 玩家调动后是否退居背景 */
+      initiator: def.initiator || null,
+      liability: def.liability || null
+    };
+    return s.matterState[id];
+  };
+
+  M.active = function (s, id) {
+    return !!(s && s.matterState && s.matterState[id]);
+  };
+
+  /* 取片：按玩家当前格位（role/sysCls/seat）从当前阶段取最贴的切片。
+   * 逐级退回：完整键 → 去 seat → 去 sysCls → 仅 role → null（该格位本阶段无切面）。
+   * 与 template.variantFor 同构，保证格位语义单一真源。 */
+  M.sliceFor = function (s, id, actor) {
+    var def = M.matters[id], inst = s && s.matterState && s.matterState[id];
+    if (!def || !inst) return null;
+    actor = actor || {};
+    var stage = inst.stage;
+    var tries = [];
+    if (actor.role && actor.sysCls && actor.seat) tries.push(stage + '|' + actor.role + '@' + actor.sysCls + '.' + actor.seat);
+    if (actor.role && actor.sysCls) tries.push(stage + '|' + actor.role + '@' + actor.sysCls);
+    if (actor.role) tries.push(stage + '|' + actor.role);
+    for (var i = 0; i < tries.length; i++) {
+      if (def.slices[tries[i]]) return { key: tries[i], slice: def.slices[tries[i]], matter: id, stage: stage };
+    }
+    return null;
+  };
+
+  /* 推进：按转移表把当前阶段推向下一阶段/分支。
+   * tier 为玩家该切面的处置档位（great/good/pass/poor）；转移表用 outcome 键，
+   * 支持 'any' 兜底。无转移即事项自然收束（生命周期走完）。 */
+  M.advance = function (s, id, tier) {
+    var def = M.matters[id], inst = s && s.matterState && s.matterState[id];
+    if (!inst || !def) return null;
+    var table = def.transitions[inst.stage] || {};
+    var next = table[tier] || table.any;
+    if (!next) { delete s.matterState[id]; return null; }
+    inst.tier[inst.stage] = tier;
+    inst.stage = (typeof next === 'string') ? next : (next.stage || inst.stage);
+    if (next && next.watchers) {
+      next.watchers.forEach(function (w) {
+        var found = inst.watchers.filter(function (x) { return x.type === w.type; })[0];
+        if (found) found.strength = w.strength;
+        else inst.watchers.push({ type: w.type, strength: w.strength });
+      });
+    }
+    inst.at = ym(s);
+    return inst.stage;
+  };
+
+  /* 放一放：事项自主推进——玩家不办，切面不再递到面前，但事项仍在世界里走。
+   * 按 idle advance 转移（无则自然推进到下一阶段，强度衰减），不结算代价。 */
+  M.tick = function (s, id, months) {
+    var def = M.matters[id], inst = s && s.matterState && s.matterState[id];
+    if (!inst || !def) return null;
+    var n = months || 1;
+    for (var i = 0; i < n; i++) {
+      var table = def.transitions[inst.stage] || {};
+      var next = table.idle || table.any;
+      inst.watchers.forEach(function (w) { w.strength = Math.max(0, w.strength - 0.05); });
+      if (next) {
+        inst.tier[inst.stage] = inst.tier[inst.stage] || 'idle';
+        inst.stage = (typeof next === 'string') ? next : (next.stage || inst.stage);
+      }
+    }
+    return inst.stage;
+  };
+
+  /* 处境改变：调动/晋升后同一事项以新格位继续或退居背景——不改写已发生事实。 */
+  M.onTransfer = function (s) {
+    if (!s || !s.matterState) return;
+    Object.keys(s.matterState).forEach(function (id) {
+      var inst = s.matterState[id], def = M.matters[id];
+      if (!def || !inst) return;
+      /* 新格位若还在 cast 里 → 继续；否则退居背景（仍按月推进，只是不取片） */
+      var keep = !!(def.domain && def.domain.length);
+      inst.background = !keep;
+    });
+  };
+
+  /* 后果从关注方算（结算学）：强度 × 类型默认属性 → mods；source 固定系数兜底。
+   * 这是"代价由具体的人与情境算"的落点——关注方强弱决定权重，不是标签决定。 */
+  var WATCH_MOD = {
+    upper: 'net', mass: 'rep', peer: 'net', sub: 'sub', disc: 'risk', self: 'pol'
+  };
+  M.consequence = function (s, id, tier, fallback) {
+    var inst = s && s.matterState && s.matterState[id];
+    var mods = {}, sign = (tier === 'poor') ? -1 : (tier === 'pass' ? 0.2 : 1);
+    if (inst) {
+      inst.watchers.forEach(function (w) {
+        var attr = WATCH_MOD[w.type];
+        if (!attr || !w.strength) return;
+        mods[attr] = (mods[attr] || 0) + sign * w.strength;
+      });
+    }
+    /* 无关注方建模信息时查兜底表（effect.js source 系数由调用方传入） */
+    if (!Object.keys(mods).length && fallback) return fallback;
+    return mods;
+  };
+
+  /* 三源查询：某 Matter 的发生学类别（机制/阈值/阶段） */
+  M.sourceOf = function (id) {
+    var def = M.matters[id];
+    return def ? def.source : null;
+  };
+
+  ST.svc = ST.svc || {};
+  ST.svc.matter = M;
+})((typeof window !== 'undefined' ? window : global).ST =
+   (typeof window !== 'undefined' ? window : global).ST || {});

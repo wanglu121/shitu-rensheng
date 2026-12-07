@@ -338,6 +338,15 @@
     /* 在建项目的月度财政影响：建设期出钱、建成后才回流（3.5.17） */
     if (ST.svc.project && ST.svc.project.monthFinance) ST.svc.project.monthFinance(s);
 
+    /* 事项自主生命（批次3 Matter，真源 DESIGN-MATTER 四条实施原则其一）：
+     * 已登记的事项按月推进——玩家不办也在世界里走，切面不再递到面前不等于事消失。
+     * 第一刀只挂"推进"，取片投放仍走旧三协议（绞杀式并存，不改月度卡数）。 */
+    if (ST.svc.matter && s.matterState) {
+      Object.keys(s.matterState).forEach(function (mid) {
+        ST.svc.matter.tick(s, mid, 1);
+      });
+    }
+
     // [M2] 月初：补投放事件、插入项目链节点
 
     /* [M1] 月初：属性月度回归（原规划里写着、此前一直未实现）。
@@ -677,6 +686,8 @@
         s.postYears = 0;
         /* 项目跟部门不跟人（2026-11-23 用户口径）：培训转岗换部门 = 调离，原部门未完成项目移交。 */
         if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'transfer');
+        /* 事项处境改变：同样以新格位继续/退居背景，已发生事实不改写 */
+        if (ST.svc.matter && ST.svc.matter.onTransfer) ST.svc.matter.onTransfer(s);
         /* 培训转岗也是调动（用户 2026-11-14 事件更新机制）：结果=变化，
          * 清空事件池、按新部门重建 1 年实例 */
         if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);

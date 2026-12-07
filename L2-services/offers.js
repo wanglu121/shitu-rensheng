@@ -1559,6 +1559,9 @@
     if (ST.svc.project && ST.svc.project.onTransfer) {
       ST.svc.project.onTransfer(s, pend.type);
     }
+    /* 事项处境改变（真源 DESIGN-MATTER）：调动后同一事项以新格位继续或退居背景，
+     * 不改写已发生事实（已办档位/关注方强度保留）。与项目移交同理，挂在择岗落地。 */
+    if (ST.svc.matter && ST.svc.matter.onTransfer) ST.svc.matter.onTransfer(s);
 
     /* 换了辖区/层级 → 面板基本面按新本级重取（3.4.3）。同辖区内调动保留既有值。 */
     if (ST.rt && ST.rt.engine && ST.rt.engine.reinitPanels && oldBand !== c.band) {
