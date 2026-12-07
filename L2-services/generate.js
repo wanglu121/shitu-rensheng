@@ -1647,10 +1647,25 @@
     if (it.link && ST.svc.linkage) {
       ST.svc.linkage.note(s, it.link.nodeId, it.link.linkId, rec);
     }
-    /* Matter 转移表：以本切面的处置档位推进事项到下一阶段（或分支），
-     * 关注方强度随档位变（poor 触发上级盯紧/纪检介入）——后果从关注方算。 */
+    /* Matter 关注方后果（结算学）：后果从"谁在盯、盯多紧"算，不是从标签算。
+     * 必须在 advance 之前算——advance 会改关注方强度（poor 上级 0.3→0.7）、
+     * 甚至收束删除事项，之后再算就会拿错强度或拿不到事项。
+     * 叠加（不是覆盖）到 rec.d：模板选项自带的 pol/rep/risk 保留，关注方后果作为
+     * 附加维度进同一份 d，浏览器 view-events 与 Node _play 两条结算链都读它，
+     * 故一次写入两条链自动一致；rec.d 先浅拷贝避免污染模板实例的 opt.d。 */
     if (it.matter && ST.svc.matter) {
-      ST.svc.matter.advance(s, it.matter.matterId, opt.tier);
+      var MT0 = ST.svc.matter;
+      var mid = it.matter.matterId;
+      if (MT0.consequence) {
+        var cq = MT0.consequence(s, mid, opt.tier);
+        if (cq && Object.keys(cq).length) {
+          var d0 = Object.assign({}, rec.d || {});
+          Object.keys(cq).forEach(function (k) { d0[k] = (d0[k] || 0) + cq[k]; });
+          rec.d = d0;
+          rec.matterConsequence = cq;   /* 回执/探针可读，不改 attr 结算本身 */
+        }
+      }
+      ST.svc.matter.advance(s, mid, opt.tier);
     }
     if (!it.chain) ST.svc.pool.markPlayed(s, it.tplId);
     /* 用户 m13510：衍生事件办完 → 原事件解除「让位」，decay 从零重新计

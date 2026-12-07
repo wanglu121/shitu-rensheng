@@ -230,21 +230,34 @@
     });
   };
 
-  /* 后果从关注方算（结算学）：强度 × 类型默认属性 → mods；source 固定系数兜底。
-   * 这是"代价由具体的人与情境算"的落点——关注方强弱决定权重，不是标签决定。 */
+  /* 后果从关注方算（结算学）：谁在盯、盯多紧 → 后果权重，不是标签决定。
+   * 真源 DESIGN-MATTER 第18节：上级盯紧→人脉、群众意见→口碑、纪检介入→风险；
+   * 强度决定后果权重。旧 effect.js 的 source 固定系数降级为信息不足时的兜底。
+   *
+   * 量纲（满额，对齐 L0-config/effect.js SRC 表既有量级，不另拍比例）：
+   *   upper→net 1.5（bureau.good .7 ~ key.great 1.4）· mass→rep 1.6（people.great 1.6）
+   *   peer→net 0.9（cross.good .9）· sub→sub 0.9（own.pass .9）
+   *   disc→risk 2.0（key.poor risk 2.0）· self→sub 0.9（本职责任=僚属配合；政绩由选项/项目链产出）
+   * 档位方向：poor 负向按真源 poor/great 比（1.33~1.7）取 -1.5，pass +0.2，good/great +1。 */
   var WATCH_MOD = {
-    upper: 'net', mass: 'rep', peer: 'net', sub: 'sub', disc: 'risk', self: 'pol'
+    upper: { attr: 'net', full: 1.5 }, mass: { attr: 'rep', full: 1.6 },
+    peer: { attr: 'net', full: 0.9 },  sub: { attr: 'sub', full: 0.9 },
+    disc: { attr: 'risk', full: 2.0 },  self: { attr: 'sub', full: 0.9 }
   };
+  M.WATCH_MOD = WATCH_MOD;   /* 供 lint/探针取用，避免口径两处写 */
   M.consequence = function (s, id, tier, fallback) {
     var inst = s && s.matterState && s.matterState[id];
-    var mods = {}, sign = (tier === 'poor') ? -1 : (tier === 'pass' ? 0.2 : 1);
+    var mods = {};
+    var sign = (tier === 'poor') ? -1.5 : (tier === 'pass' ? 0.2 : 1);
     if (inst) {
       inst.watchers.forEach(function (w) {
-        var attr = WATCH_MOD[w.type];
-        if (!attr || !w.strength) return;
-        mods[attr] = (mods[attr] || 0) + sign * w.strength;
+        var m = WATCH_MOD[w.type];
+        if (!m || !w.strength) return;
+        mods[m.attr] = (mods[m.attr] || 0) + sign * w.strength * m.full;
       });
     }
+    /* 四舍五入到 0.01，避免浮点尾数进存档/回执 */
+    Object.keys(mods).forEach(function (k) { mods[k] = Math.round(mods[k] * 100) / 100; });
     /* 无关注方建模信息时查兜底表（effect.js source 系数由调用方传入） */
     if (!Object.keys(mods).length && fallback) return fallback;
     return mods;
