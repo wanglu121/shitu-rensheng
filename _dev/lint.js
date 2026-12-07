@@ -76,7 +76,9 @@ if (ST.svc.linkage && ST.svc.linkage.check) errs = errs.concat(ST.svc.linkage.ch
  * 要么声明 sysGate 限定投放系统口，要么显式声明 crossAll: true（四方通用）。
  * 防止「民大审议意见整改」这类单口事务再敞开投给所有系统口（法院科员收到政府口整改单的穿帮）。 */
 (function xsysGateCheck() {
-  var SYS = ['gov', 'party', 'npc', 'legal'];
+  /* 五口（真源 F2.1，2026-12-06 批次2）：新增 disc（纪委+监察院从 committee 拆出）。
+   * 3 张纪监跨系统卡 sysGate=['disc'] 合法。 */
+  var SYS = ['gov', 'party', 'legal', 'disc', 'npc'];
   list.forEach(function (t) {
     if (t.line !== 'xsys') return;
     if (t.sysGate) {
