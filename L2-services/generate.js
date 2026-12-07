@@ -1145,9 +1145,18 @@
      * 不占突发通道）。链首按月度概率开链；后继环要前驱以指定档办结且隔够 GAP。
      * 与派生/项目链同理绕过线闸门——这件事本来就该跨部门跨角色地找到玩家。 */
     var lkNode = null, LK = ST.svc.linkage;
+    /* 批次3 Matter（真源 DESIGN-MATTER 三源之一「事项推进到阶段」）：事项按格位
+     * 走到玩家面前，复用 lkNode 那一个额外必办席（每月至多 1 件，卡数不变）。
+     * 绞杀式：Matter 优先；本月无 Matter 切面才回退旧联动链，旧协议不删。 */
+    var matterNode = null;
+    var MT = ST.svc.matter;
+    if (MT && !derived.length) {
+      matterNode = MT.nextFor(s);
+      if (matterNode) nDraw = Math.max(1, nDraw - 1);
+    }
     /* 用户 2026-11-10：衍生/关联合计 ≤ 1/4——派生（必办恶化后账）与链节点
-     * 同月互斥，本月已派生就不再放链节点；两者合计每月至多 1 件（6 席 × 1/4）。 */
-    if (LK && !derived.length) {
+     * 同月互斥，本月已派生或已有 Matter 切面就不再放链节点。 */
+    if (LK && !derived.length && !matterNode) {
       lkNode = LK.nextFor(s);
       if (lkNode) nDraw = Math.max(1, nDraw - 1);
     }
@@ -1156,7 +1165,7 @@
      * 按所选档位接续下文（报领导定→安排落实；自己拍板→执行遇阻力）。
      * 与派生/链节点同月互斥——额外必办卡每月至多 1 张，轮不到就顺延下月
      * （队列保留在 s.followQueue，不丢）。 */
-    if (G.FOLLOW_PER_MONTH && !derived.length && !due && !lkNode &&
+    if (G.FOLLOW_PER_MONTH && !derived.length && !due && !lkNode && !matterNode &&
         s.followQueue && s.followQueue.length) {
       var fwItem = s.followQueue.shift();
       var ftid = G.followTplOf(fwItem);
@@ -1343,6 +1352,20 @@
         items.push({ uid: 'lk' + s.seq, tplId: lkNode.tplId, link: { linkId: lkNode.linkId, nodeId: lkNode.nodeId } });
       }
     }
+    /* Matter 切面落位（与 lkNode 互斥，共享那一个额外席）：标记 matter 上下文，
+     * instances 构造时挂到实例上（界面可显示事项名/阶段），办结后由 markDone 推进转移表。 */
+    if (matterNode) {
+      var filledMt = items.filter(function (x) { return x && !x.incident; }).length;
+      if (filledMt < G.SLOTS &&
+          !items.some(function (x) { return x && x.tplId === matterNode.tplId; })) {
+        s.seq = (s.seq || 0) + 1;
+        items.push({
+          uid: 'mt' + s.seq, tplId: matterNode.tplId,
+          matter: { matterId: matterNode.matterId, stage: matterNode.stage, sliceKey: matterNode.sliceKey }
+        });
+        if (MT && MT.markShown) MT.markShown(s, matterNode.matterId);
+      }
+    }
     /* 名额兜底（用户 m10955③）：池子再薄、冷却再紧，本月清单也不得少于 8 件
      * （派生/链节点照常占位，突发不占）。挑最久没露面、且不是上月刚出过的旧事补上。 */
     var filled = items.filter(function (x) { return x && !x.incident; }).length;
@@ -1426,6 +1449,16 @@
     s.monthEvents.incidentQueue = items.filter(function (it) { return it.incident; })
       .map(function (it) { return it.uid; });
     s.monthEvents.incidentShown = false;
+    /* 事项自主生命（真源 DESIGN-MATTER「放一放」）：本月**没有被投放**的活跃事项
+     * 自行推进一格——切面不再递到玩家面前，但事情仍在世界里走（不是凭空消失）。
+     * 本月投了的（_matterShown）不 tick，玩家正在参与该阶段。 */
+    if (ST.svc.matter && s.matterState) {
+      var shown = s._matterShown || '';
+      Object.keys(s.matterState).forEach(function (mid) {
+        if (shown === ((s.date.y * 12 + s.date.m) + '|' + mid)) return;
+        ST.svc.matter.tick(s, mid, 1);
+      });
+    }
     return s.monthEvents;
   };
 
@@ -1566,6 +1599,13 @@
         var LKN = ST.svc.linkage.LINKAGE_MAP[it.link.linkId];
         if (LKN) { ins.linkName = LKN.name; ins.assists = LKN.assists || []; }
       }
+      /* Matter 切面：挂事项名/阶段到实例（世界的一个切面，不是独立卡），
+       * 后果从关注方算由 matter.consequence 在结算处消费（下一步接 apply）。 */
+      if (it.matter) {
+        ins.matter = it.matter;
+        var MD = (ST.svc.matter && ST.svc.matter.matters) ? ST.svc.matter.matters[it.matter.matterId] : null;
+        if (MD) ins.matterName = MD.title;
+      }
       if (it.incident) { ins.incident = true; ins.required = true; ins.noSlot = true; ins.source = 'incident'; ins.urgency = 2; }
       ins.done = (me.done || []).filter(function (d) { return (d.uid || d.id) === it.uid; })[0] || null;
       return ins;
@@ -1606,6 +1646,11 @@
     /* 联动链：这一环以什么档位、在哪个月办结，决定下一环是否放行（3.5.16） */
     if (it.link && ST.svc.linkage) {
       ST.svc.linkage.note(s, it.link.nodeId, it.link.linkId, rec);
+    }
+    /* Matter 转移表：以本切面的处置档位推进事项到下一阶段（或分支），
+     * 关注方强度随档位变（poor 触发上级盯紧/纪检介入）——后果从关注方算。 */
+    if (it.matter && ST.svc.matter) {
+      ST.svc.matter.advance(s, it.matter.matterId, opt.tier);
     }
     if (!it.chain) ST.svc.pool.markPlayed(s, it.tplId);
     /* 用户 m13510：衍生事件办完 → 原事件解除「让位」，decay 从零重新计

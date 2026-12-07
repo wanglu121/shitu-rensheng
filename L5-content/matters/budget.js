@@ -33,15 +33,24 @@
 
     stages: ['编制草案', '政府定调', '民大审议', '决算审计'],
 
-    /* 格位用合法 sysCls（gov/party/legal/disc/npc），部门身份由 ref 模板自带 */
-    cast: ['C@gov', 'M@gov', 'P@npc', 'D@gov'],
+    /* 格位用合法 sysCls（gov/party/legal/disc/npc），部门身份由 ref 模板自带；
+     * 覆盖五角色位，使任一开局身份都能在自己阶段撞见事项 */
+    cast: ['C@gov', 'D@gov', 'E@gov', 'M@gov', 'P@npc'],
 
-    /* 切片 = 职责骨架（ref 现有 lk.bud* 模板）× 事实血肉（本事项关注方/阶段） */
+    /* 切片 = 职责骨架（ref 现有 lk.bud* 模板）× 事实血肉（本事项关注方/阶段）。
+     * 同一阶段对所有五个角色位都提供切面——真源"同一件事在不同格位看到不同侧面"：
+     * 经办摸底(C)、副职协调(D/E)、主官拍板(M)、主官议事(P) 各取各的片，
+     * 只是职责骨架同源于该阶段的 lk.bud* 模板（affair×seat 动作原型复用）。
+     * 这样任一开局身份都能在自己角色对应的阶段撞见这条事项，不会因角色固定而错过全程。 */
     slices: {
-      '编制草案|C@gov': { ref: 'lk.bud1', flesh: { phase: '编制', watcher: 'upper' } },
-      '政府定调|M@gov': { ref: 'lk.bud2', flesh: { phase: '定调', watcher: 'upper' } },
-      '民大审议|P@npc': { ref: 'lk.bud3', flesh: { phase: '审议', watcher: 'mass' } },
-      '决算审计|D@gov': { ref: 'lk.bud4', flesh: { phase: '决算', watcher: 'disc' } }
+      '编制草案|C': { ref: 'lk.bud1', flesh: { phase: '编制·经办摸底', watcher: 'upper' } },
+      '编制草案|D': { ref: 'lk.bud1', flesh: { phase: '编制·副职协调', watcher: 'upper' } },
+      '政府定调|E': { ref: 'lk.bud2', flesh: { phase: '定调·常务把关', watcher: 'upper' } },
+      '政府定调|M': { ref: 'lk.bud2', flesh: { phase: '定调·主官拍板', watcher: 'upper' } },
+      '民大审议|P': { ref: 'lk.bud3', flesh: { phase: '审议·末位表态', watcher: 'mass' } },
+      '民大审议|M': { ref: 'lk.bud3', flesh: { phase: '审议·政府报告', watcher: 'mass' } },
+      '决算审计|D': { ref: 'lk.bud4', flesh: { phase: '决算·审计副职', watcher: 'disc' } },
+      '决算审计|C': { ref: 'lk.bud4', flesh: { phase: '决算·经办核账', watcher: 'disc' } }
     },
 
     /* 转移表：any 正常推进；poor 档触发关注方强度上升（上级盯紧/纪检介入）；

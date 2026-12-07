@@ -18,7 +18,7 @@ var s = mk();
 M.begin(s, 'budget-cycle');
 chk(M.active(s, 'budget-cycle'), 'begin 后事项活跃');
 var st0 = s.matterState['budget-cycle'].stage;
-M.tick(s, 'budget-cycle', 1);
+M.tick(s, 'budget-cycle', M.STAGE_GAP);   /* 放一放满一个阶段间隔 */
 chk(s.matterState['budget-cycle'].stage !== st0, '放一放（idle）后事项仍推进到下一阶段');
 chk(s.matterState['budget-cycle'].tier[st0] === 'idle', '未办阶段标记为 idle 而非消失');
 

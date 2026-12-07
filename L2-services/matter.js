@@ -73,16 +73,18 @@
     if (def.source && SOURCES.indexOf(def.source) < 0) errs.push('source 非三源之一：' + def.source);
     if (def.slices && typeof def.slices !== 'object') errs.push('slices 应为对象');
     if (def.transitions && typeof def.transitions !== 'object') errs.push('transitions 应为对象');
-    /* slices 键必须是 阶段|格位（或阶段|格位.退片），且阶段/格位在声明内 */
+    /* slices 键必须是 阶段|格位；格位可为完整 role@sysCls.seat、role@sysCls 或
+     * 通用 role（同 role 兜底片，见 sliceFor 逐级退回）。role 须在 cast 里出现过。 */
     if (def.slices) {
+      var castRoles = def.cast.map(function (c) { return M.parseCast(c).role; });
       Object.keys(def.slices).forEach(function (sk) {
         var parts = sk.split('|');
         if (parts.length !== 2) { errs.push('slice 键应为 阶段|格位：' + sk); return; }
         if (def.stages.indexOf(parts[0]) < 0) errs.push('slice 阶段未声明：' + parts[0]);
-        var base = parts[1].split('.')[0];
-        if (def.cast.indexOf(base) < 0 && def.cast.indexOf(parts[1]) < 0) {
-          errs.push('slice 格位未在 cast 声明：' + parts[1]);
-        }
+        var slot = parts[1], base = slot.split('.')[0].split('@')[0];
+        var exact = (def.cast.indexOf(slot) >= 0) ||
+          def.cast.some(function (c) { return c.indexOf(base + '@') === 0 || c === base; });
+        if (!exact || castRoles.indexOf(base) < 0) errs.push('slice 格位未在 cast 声明：' + slot);
       });
     }
     /* 关注方：watchers 类型合法、强度 0~1 */
@@ -190,11 +192,20 @@
   };
 
   /* 放一放：事项自主推进——玩家不办，切面不再递到面前，但事项仍在世界里走。
-   * 按 idle advance 转移（无则自然推进到下一阶段，强度衰减），不结算代价。 */
+   * 按 idle advance 转移（无则自然推进到下一阶段，强度衰减），不结算代价。
+   * STAGE_GAP 控制阶段推进节奏（类似 link 链 GAP_MONTHS）：事项不是每月跳一阶段，
+   * 否则生命周期太短、玩家的格位窗口还没到事就走完了（真源"事项有自主生命"≠瞬移）。 */
+  M.STAGE_GAP = 2;
   M.tick = function (s, id, months) {
     var def = M.matters[id], inst = s && s.matterState && s.matterState[id];
     if (!inst || !def) return null;
     var n = months || 1;
+    var now = ym(s);
+    /* 间隔按"累计经过月数"算：真实调度每月调一次（n=1）看日期差；
+     * 探针/回放直传 n>1 时按 n 累计，便于一次验证多步推进。 */
+    var elapsed = (n > 1) ? n : (now - (inst.lastTick || inst.at));
+    if (elapsed < M.STAGE_GAP) return inst.stage;
+    inst.lastTick = now;
     for (var i = 0; i < n; i++) {
       var table = def.transitions[inst.stage] || {};
       var next = table.idle || table.any;
@@ -243,6 +254,35 @@
   M.sourceOf = function (id) {
     var def = M.matters[id];
     return def ? def.source : null;
+  };
+
+  /* 本月投放： Matter 事项走到玩家格位面前，取一个可投切面。
+   * 与 linkage.nextFor 同构、共享"每月至多 1 张额外必办卡"的席位（由 generate 协调）。
+   * 概率 MATTER_ODDS 控制节奏（不是每月必有——事项推进有呼吸感）；
+   * 玩家格位由 instantiate 的 roleOf/sysClsOf/seatOf 取，格位语义单一真源。 */
+  M.MATTER_ODDS = 0.35;
+  M.nextFor = function (s) {
+    if (!s || !s.matterState || !ST.svc.inst) return null;
+    var ids = Object.keys(s.matterState);
+    if (!ids.length) return null;
+    var I = ST.svc.inst;
+    var actor = { role: I.roleOf(s), sysCls: I.sysClsOf(s), seat: I.seatOf(s) };
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i], inst = s.matterState[id];
+      if (!inst || inst.background) continue;   /* 退居背景的不取片 */
+      var got = M.sliceFor(s, id, actor);
+      if (!got || !got.slice || !got.slice.ref) continue;
+      var key = 'matter-roll|' + (s.seed || 1) + '|' + (s.date ? s.date.y : 1) + '|' + (s.date ? s.date.m : 1) + '|' + id;
+      var rng = ST.svc.rng ? ST.svc.rng.at(ST.svc.rng.hash(key), 'matter-odds') : null;
+      if (rng && rng.next() >= M.MATTER_ODDS) continue;
+      /* 同月同事项只投一次 */
+      if (s._matterShown === ym(s) + '|' + id) continue;
+      return { matterId: id, stage: inst.stage, cast: actor, tplId: got.slice.ref, sliceKey: got.key };
+    }
+    return null;
+  };
+  M.markShown = function (s, id) {
+    s._matterShown = ym(s) + '|' + id;
   };
 
   ST.svc = ST.svc || {};

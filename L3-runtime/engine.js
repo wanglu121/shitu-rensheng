@@ -338,14 +338,9 @@
     /* 在建项目的月度财政影响：建设期出钱、建成后才回流（3.5.17） */
     if (ST.svc.project && ST.svc.project.monthFinance) ST.svc.project.monthFinance(s);
 
-    /* 事项自主生命（批次3 Matter，真源 DESIGN-MATTER 四条实施原则其一）：
-     * 已登记的事项按月推进——玩家不办也在世界里走，切面不再递到面前不等于事消失。
-     * 第一刀只挂"推进"，取片投放仍走旧三协议（绞杀式并存，不改月度卡数）。 */
-    if (ST.svc.matter && s.matterState) {
-      Object.keys(s.matterState).forEach(function (mid) {
-        ST.svc.matter.tick(s, mid, 1);
-      });
-    }
+    /* 事项自主生命（批次3 Matter）的推进在 generate.monthly 里做——
+     * 依据"本月是否投了该事项切面"决定是否 tick（投了=玩家在参与，不投=放一放自行推进）。
+     * 见 generate.js 月度投放末尾的 Matter.tick 调用。 */
 
     // [M2] 月初：补投放事件、插入项目链节点
 
