@@ -564,6 +564,27 @@
     if (o.standingOnly) {
       pool = pool.filter(OF.isCmtPoolEntry);
     }
+    /* 副书记来源不回常委（2026-12-09 用户）：副书记是班子第二/三把手，重用/
+     * 轮岗不得推「常委兼部长/秘书长/政法委书记/纪委书记」——那是降序使用，
+     * 不是重用。副书记本人（异地平级交流）与上级纪委副书记保留。 */
+    if (o.noCmtChief) {
+      var noCmtC = pool.filter(function (p) { return !(p.standing && p.kind === 'chief'); });
+      if (noCmtC.length) pool = noCmtC;
+    }
+    /* 入常来源的党委席加权副书记（2026-12-09 用户：常委→副书记是现实主线——
+     * 组织部长/常务副市长/秘书长接副书记，副县长→县委副书记同理。副书记与
+     * 常委同职级、属平级重用，此前与同池常委岗均权，市委常委池里副书记仅
+     * ~3%，被省厅岗稀释。只加权本级（secBand）副书记，上级纪委副书记等
+     * 晋升岗不挤占。掷骰流不变（pickWeighted 一次消费）。 */
+    if (o.secBoost > 1) {
+      pool = pool.map(function (p) {
+        if (p.sys === 'party' && p.title === '副书记' &&
+            (!o.secBand || p.band === o.secBand)) {
+          return Object.assign({}, p, { w: (p.w || 0.30) * o.secBoost });
+        }
+        return p;
+      });
+    }
     if (o.used) {
       pool = pool.filter(function (p) { return !o.used[p.band + '|' + p.dept + '|' + p.title]; });
     }
@@ -1055,15 +1076,32 @@
        * P.execGate 按 band 判，市局、县局、乡镇不设常务，故不能凭职级硬开。 */
       var bandNow = (s.post && s.post.band) || 'county';
       var srcSysR = OF.srcSys(s);
+      /* 副书记来源判定（2026-12-09 用户）：现任是委员会本级副书记（班子第二/
+       * 三把手）。其重用/轮岗不得回普通常委（常委兼部长/秘书长/政法委书记/
+       * 纪委书记）——降序使用；gov 副职也不再带常委身份，「升任常务副职」席
+       * 同关（副书记→常务副职是降序，不是升任）。副书记的现实去向：异地
+       * 副书记（平级交流）、上级正副职（晋升向），本级政府正职（县长/市长，
+       * 晋升向）。须先于 hasExec 定义（常务席按它关）。 */
+      var srcIsSec = (function () {
+        var p = s.post || {};
+        if (String(p.title || '') !== '副书记' || (p.kind || '') !== 'deputy') return false;
+        var sys = OF.srcSys(s);
+        if (sys !== 'party' && sys !== 'committee') return false;
+        var d = postDeptName(p), cl = C.cmtLabel ? C.cmtLabel(p.band) : '';
+        return !!(cl && d && d.indexOf(cl) >= 0 &&
+          !(C.PARTY_DEPTS || []).some(function (pd) { return d.indexOf(pd.name) >= 0; }));
+      })();
       /* 「升任常务副职」按**落点系统**判可设（2026-12-09 用户主线审查修正）：
        * 该席的落点是政府本级副职（常务副县长/副市长/副省长）或公安系统
        * 常务副局长——能否设常务由落点机关的编制口径定，不是来源系统。
        * 旧写法按来源系统判，市委常委（party）被 party 机关「不设常务」
        * 挡死，出不了常务副市长——现实里「常委→常务副市长」是常规重用
        * 路径（常务副的落点是政府副职）。公安来源保留 police 口径
-       * （市公安局副局长→常务副局长）；其余来源落点都是政府副职，按 gov 判。 */
-      var hasExec = PP.canExec ? PP.canExec(bandNow, srcSysR === 'police' ? 'police' : 'gov', lv)
-        : ([4, 6, 8, 10].indexOf(lv) >= 0);
+       * （市公安局副局长→常务副局长）；其余来源落点都是政府副职，按 gov 判。
+       * 副书记来源不开此席（2026-12-09 用户）：副书记→常务副职是降序使用。 */
+      var hasExec = !srcIsSec &&
+        (PP.canExec ? PP.canExec(bandNow, srcSysR === 'police' ? 'police' : 'gov', lv)
+          : ([4, 6, 8, 10].indexOf(lv) >= 0));
       /* exec 席的候选生成同口径（2026-12-09 用户主线审查）：mkR 里 execSys
        * 原样传来源系统，市委常委的常务预检仍被 party 机关「不设常务」退回
        * 普通副职——席开了、候选出不来。落点系统统一：公安来源落公安常务，
@@ -1177,6 +1215,23 @@
           samePlace = c.town === p.town;
         }
         if (!samePlace) return false;
+        /* 委员会本级短名 vs 全称（「市委」vs「临州市委员会」）：同地同头衔、
+         * 双方机关都是本级委员会本身时是同一顶帽子（2026-12-09：市委副书记
+         * 重用池出自己——sysPosts 的 dept 是 cmtLabel 短名，与玩家 post 的
+         * 全称 deptName 对不上，deptRoot 对纯委员会名双双归空，
+         * deptLineMatch 判不出）。政法委副书记等党委工作部门含部门名，
+         * 不被误判（PARTY_DEPTS 排除）。 */
+        if ((c.title || '') === (p.title || '') && C.cmtLabel) {
+          var clS = C.cmtLabel(c.band || p.band);
+          if (clS) {
+            var isCmtOrg = function (n) {
+              n = String(n || '');
+              return n.indexOf(clS) >= 0 &&
+                !(C.PARTY_DEPTS || []).some(function (pd) { return n.indexOf(pd.name) >= 0; });
+            };
+            if (isCmtOrg(topC) && isCmtOrg(topP)) return true;
+          }
+        }
         return OF.deptLineMatch(OF.deptRoot(topC, c), OF.deptRoot(topP, p));
       };
       var qR = OF.quota(capR, rng, OF.poolWFor(s), OF.boostForPity(s, OF.poolWFor(s))), seqR = [];
@@ -1188,8 +1243,10 @@
        * 平级正路，不能靠「转任系统口」碰运气）。按**是否带常委会身份**取岗、
        * 不按来源系统设卡：本级党委常委兼部门正职（组织/宣传/统战/政法委书记）、
        * 纪委书记，已入常者另见书记/副书记——入常门槛统一由 sysPool 把关。
-       * 来源未到班子级（科长/局长）时本级无此岗，该席自动回落政府口。 */
-      if (seqR.indexOf('gov') >= 0) {
+       * 来源未到班子级（科长/局长）时本级无此岗，该席自动回落政府口。
+       * 副书记来源不开此席（2026-12-09 用户）：已在常委会内，「进常委会」
+       * 不成立，回常委岗又是降序——该席直接留政府口。 */
+      if (seqR.indexOf('gov') >= 0 && !srcIsSec) {
         var stAvail = OF.sysPool(s, lv).some(function (p) {
           return p.band === bandNow && OF.isCmtPoolEntry(p);
         });
@@ -1201,7 +1258,9 @@
         var clR = seqR[i];
         var cR = null;
         if (clR === 'standing') {
-          cR = OF.sysOffer(s, rng, { lv: lv, band: bandNow, standingOnly: true, core: pickCore(rng) });
+          cR = OF.sysOffer(s, rng, { lv: lv, band: bandNow, standingOnly: true, core: pickCore(rng),
+            /* 入常来源的专席同样加权本级副书记（常委→副书记是主线，2026-12-09） */
+            secBoost: srcCmtR ? 4 : undefined, secBand: bandNow });
           if (cR) { cR.tag = '进入委员会常委会'; }
           else { seqR[i] = 'gov'; clR = 'gov'; }   /* 兜底：该席转普通政府口 */
         }
@@ -1283,8 +1342,11 @@
             return PP.candidate(s, rng, {
               band: bR, lv: lv, kind: kindR, circle: kR.circle, core: kR.core,
               execSys: execSysR,
-              /* 入常来源的政府副职候选强制带常委身份（不掉帽子，2026-12-09） */
-              cmtKeep: srcCmtR && kindR === 'deputy' || undefined,
+              /* 入常来源的政府副职候选强制带常委身份（不掉帽子，2026-12-09）；
+               * 副书记来源除外——回常委级副职是降序使用，20% 入常掷骰同关
+               * （noCmt，2026-12-09 用户） */
+              cmtKeep: srcCmtR && !srcIsSec && kindR === 'deputy' || undefined,
+              noCmt: srcIsSec || undefined,
               dept: kR.tag === '转任要害部门' ? keyR : undefined,
               deptPool: dpR.length ? dpR : undefined,
               rePlaces: forceMove || doMove || undefined,
@@ -1328,12 +1390,18 @@
         } else if (clR !== 'standing') {
           /* 高层级下地方只去主官岗（见 sysOffer.downChief） */
           var srcBandR = (s.post && s.post.band) || bandNow;
+          /* 副书记来源不回常委（noCmtChief，2026-12-09 用户）；入常来源加权
+           * 本级副书记（常委→副书记是主线，secBoost）。 */
           cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng),
-            excludeIdle: true, downChief: true, srcBand: srcBandR });
+            excludeIdle: true, downChief: true, srcBand: srcBandR,
+            noCmtChief: srcIsSec || undefined,
+            secBoost: srcCmtR ? 4 : undefined, secBand: bandNow });
           var sy2 = 0;
           while (cR && sameAsCur(cR) && sy2++ < 5) {
             cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng),
-              rePlaces: true, excludeIdle: true, downChief: true, srcBand: srcBandR });
+              rePlaces: true, excludeIdle: true, downChief: true, srcBand: srcBandR,
+              noCmtChief: srcIsSec || undefined,
+              secBoost: srcCmtR ? 4 : undefined, secBand: bandNow });
           }
           if (cR) { cR.tag = cR.band === 'town' ? '下派乡镇' : '转任系统口'; sysR++; }
         }
@@ -1366,7 +1434,8 @@
            * 不再无条件强制（2026-12-09 用户：异地比例过高）。
            * 入常来源副职保留常委身份（不掉帽子，同主循环口径）。 */
           core: pickCore(rng), rePlaces: mvT, vary: 'rt' + i,
-          cmtKeep: srcCmtR || undefined,
+          cmtKeep: srcCmtR && !srcIsSec || undefined,
+          noCmt: srcIsSec || undefined,
           deptPool: dpT.length ? dpT : undefined
         });
         if (!cT || sameAsCur(cT) || OF.chiefToGovChief(s, cT)) continue;   /* 补足也不得推当前岗或书记→政府主官（与主循环同口径） */
@@ -1412,6 +1481,17 @@
       /* 来源入常判定（2026-12-09：入常干部轮岗不掉帽子，同重用池口径） */
       var srcCmtT = !!(ST.svc.appoint && ST.svc.appoint.orgMembership &&
         ST.svc.appoint.orgMembership(null, s.post || {}).committee);
+      /* 副书记来源判定（2026-12-09 用户，同重用池 srcIsSec 口径）：
+       * 轮岗同样不得回普通常委，gov 副职不再带常委身份。 */
+      var srcIsSecT = (function () {
+        var p = s.post || {};
+        if (String(p.title || '') !== '副书记' || (p.kind || '') !== 'deputy') return false;
+        var sys = OF.srcSys(s);
+        if (sys !== 'party' && sys !== 'committee') return false;
+        var d = postDeptName(p), cl = C.cmtLabel ? C.cmtLabel(p.band) : '';
+        return !!(cl && d && d.indexOf(cl) >= 0 &&
+          !(C.PARTY_DEPTS || []).some(function (pd) { return d.indexOf(pd.name) >= 0; }));
+      })();
       var qT = OF.quota(capT, rng, OF.poolWFor(s), OF.boostForPity(s, OF.poolWFor(s))), seqT = [];
       Object.keys(qT).forEach(function (cl) {
         for (var j = 0; j < qT[cl]; j++) seqT.push(cl);
@@ -1443,14 +1523,17 @@
             (lawClsT && !lawWideT) ? OF.lawDeptPool(b3, lawClsT) : OF.bandDeptPool(b3), lv);
           cT3 = PP.candidate(s, rng, {
             band: b3, lv: lv, core: 0.45, rePlaces: rng.next() < crossT, vary: 't' + i,
-            /* 入常来源轮岗副职保留常委身份（不掉帽子，2026-12-09） */
-            cmtKeep: srcCmtT || undefined,
+            /* 入常来源轮岗副职保留常委身份（不掉帽子，2026-12-09）；
+             * 副书记来源除外——回常委级副职是降序使用，掷骰同关（2026-12-09 用户） */
+            cmtKeep: srcCmtT && !srcIsSecT || undefined,
+            noCmt: srcIsSecT || undefined,
             deptPool: dpT3.length ? dpT3 : undefined
           });
           cT3.type = 'rotate';
           cT3.tag = '交流轮岗';
         } else {
-          cT3 = OF.sysOffer(s, rng, { lv: lv, cls: clT, core: pickCore(rng), excludeIdle: true });
+          cT3 = OF.sysOffer(s, rng, { lv: lv, cls: clT, core: pickCore(rng), excludeIdle: true,
+            noCmtChief: srcIsSecT || undefined });
           if (cT3) {
             cT3.type = 'rotate';
             cT3.tag = '交流轮岗·系统口';
@@ -1468,8 +1551,10 @@
         /* 补足席异地同轮岗主循环口径（掷骰，不再强制，2026-12-09） */
         var cTf = PP.candidate(s, rng, {
           band: b3, lv: lv, core: 0.45, rePlaces: rng.next() < crossT, vary: 'tf' + i,
-          /* 补足席同主循环：入常来源副职保留常委身份（2026-12-09） */
-          cmtKeep: srcCmtT || undefined,
+          /* 补足席同主循环：入常来源副职保留常委身份（2026-12-09）；
+           * 副书记来源除外（降序使用，掷骰同关，2026-12-09 用户） */
+          cmtKeep: srcCmtT && !srcIsSecT || undefined,
+          noCmt: srcIsSecT || undefined,
           deptPool: dpTf.length ? dpTf : undefined
         });
         if (!cTf || OF.chiefToGovChief(s, cTf)) continue;   /* 补足也不得出书记→政府主官 */
