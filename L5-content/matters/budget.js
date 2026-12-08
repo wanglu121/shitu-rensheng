@@ -74,4 +74,6 @@
       '决算审计': { any: null }   /* 走完自然收束 */
     }
   });
-})(window.ST);
+})(typeof window !== 'undefined'
+   ? (window.ST = window.ST || {})
+   : (global.ST = global.ST || {}));
