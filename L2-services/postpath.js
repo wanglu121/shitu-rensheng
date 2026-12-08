@@ -1523,11 +1523,18 @@
      * 「副市长→常委副市长」这类入常重用在部分 seed 下永不出现（2026-11-17）。
      * 乡镇不设常委会、国家层另有门槛（lv>=10），均不掷。 */
     var govCmt = false;
-    if (kind === 'deputy' && sysI === 'gov' && C.GOV_DEPUTY && C.GOV_DEPUTY.test(title) &&
+    if ((kind === 'deputy' || kind === 'exec') && sysI === 'gov' && C.GOV_DEPUTY && C.GOV_DEPUTY.test(title) &&
         (band === 'county' || band === 'city' || band === 'province')) {
       s._cmtSeq = (s._cmtSeq || 0) + 1;
       var gcRng = ST.svc.rng.at((s.seed || 1) ^ 0x9e37, 'gov-cmt|' + band + '|' + (o.vary || '') + '|' + s._cmtSeq);
-      govCmt = gcRng.next() < 0.20;
+      /* cmtKeep（2026-12-09 用户：入常干部重用不掉帽子）：来源已入常时，政府副职
+       * 候选强制带常委身份（市委常委→常委兼副市长、县委常委→常委兼副县长），
+       * 不再按 20% 独立掷骰出「未入常的普通副职」——常委平级重用掉出常委会
+       * 是明显的使用降格。掷骰照常执行（保持 rng 流稳定），仅覆盖结果。
+       * exec（常务副县长/副市长/副省长）现实必入常（正职、常务副、分管要务
+       * 副职是常委三来源），恒带常委身份，不掷 20%。 */
+      var gcRoll = gcRng.next();
+      govCmt = (kind === 'exec' || o.cmtKeep) ? true : gcRoll < 0.20;
     }
     /* 政府主官/副职的机关终检（2026-11-20 实测：本机关内部晋升席的副县长
      * org.top 停在「县住房和城乡建设局」，而 lineOrg 已是「县人民政府」——

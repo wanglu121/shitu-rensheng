@@ -349,6 +349,15 @@
   function isStandingDept(c) {
     var d = String((c && c.deptName) || (c && c.org && (c.org.top || c.org.deptName)) || '');
     var P0 = (ST.cfg && ST.cfg.posts) || null;
+    /* 秘书长本人入常（市/省/中央，partyDeptStanding 的 /秘书长/ 分支口径）：
+     * 秘书长岗位的机关是办公厅，而办公厅主任不入常（2026-11-14 裁定）——
+     * 判定必须按岗位名（秘书长）而不是机关名（办公厅），否则市委秘书长
+     * 被判成不入常，重用池按未入常口径出普通副职（2026-12-09 用户实测）。 */
+    var tSd = String((c && c.title) || '').replace(/^常务/, '');
+    if (tSd === '秘书长') {
+      var bSd = (c && c.band) || 'county';
+      return bSd === 'city' || bSd === 'province' || bSd === 'national';
+    }
     if (!P0 || !P0.isStandingPartyDept) return /组织部|宣传部|统战部|统一战线工作部|政法部|政法委员会/.test(d);
     return P0.isStandingPartyDept(d, (c && c.band) || 'county');
   }
