@@ -302,6 +302,108 @@
     s._matterShown = ym(s) + '|' + id;
   };
 
+  /* ============================================================================
+   * 两源生成（真源 DESIGN-MATTER「事件从世界状态长出来」）：
+   *   ① mechanism 机制互动后果——玩家做事（办项目/考察干部/结亲）积累信号，达阈值起事项；
+   *   ② threshold 世界状态阈值——风险/审查/家庭不睦/地方财政越线，起对应事项。
+   * stage 源已由 begin/tick/advance 实现（事项自主推进），此处补齐另两源。
+   * 绞杀式：只新增"起事项"的生成入口，不改存量模板/卡数；现有 8 条链作候选载体。
+   * 保护：同 Matter 活跃时不重起；每条规则有冷却（月），避免同一状态反复触发。
+   * ========================================================================== */
+  var GEN = M.generation = {};
+  /* 规则表：when(s) 为纯读状态的触发条件；signal 规则另需 kind 匹配；
+   * matterId 指向已注册 Matter；cooldown 为月数；minGap 是同类信号起事项的累积阈值。 */
+  GEN.rules = [
+    /* —— 机制互动后果：玩家办结特定事项 → 世界起新的相关事项 —— */
+    { source: 'mechanism', id: 'sup-by-project', kind: 'project', matterId: 'sup-cycle',
+      cooldown: 18, minGap: 2 },
+    { source: 'mechanism', id: 'cms-by-examine', kind: 'examine', matterId: 'cms-cycle',
+      cooldown: 18, minGap: 2 },
+    { source: 'mechanism', id: 'criminal-by-justice', kind: 'justice', matterId: 'criminal-cycle',
+      cooldown: 24, minGap: 2 },
+    /* —— 世界状态阈值：内部量越线 → 爆发为事项 —— */
+    /* 阈值经真实跑批校准（60 月实测：risk 12~25、review ~22、env 78、debt/fin≈1）：
+     * 线设在正常波动上沿之外、但可达处——避免"永不触发"或"月月触发"两种失衡。 */
+    { source: 'threshold', id: 'jsd-by-risk', matterId: 'jsd-cycle', cooldown: 24,
+      /* 120 月实测 risk/review 峰值约 30、常态 12~25；线设 26 使长局后期偶发越线
+       * （真源"内部量积累过线才爆发"），不会开局即触发、也不会永不触发。 */
+      when: function (s) { return (s.attrs && s.attrs.risk >= 26) ||
+        (typeof s.reviewRisk === 'number' && s.reviewRisk >= 26); } },
+    { source: 'threshold', id: 'pet-by-unrest', matterId: 'pet-cycle', cooldown: 18,
+      /* 家庭字段真源在 family.js：quarrel（争吵次数）/ love（配偶感情），无 tension/members */
+      when: function (s) { var f = s.family;
+        return !!(f && ((f.quarrel || 0) >= 2 || (f.spouse && (f.love || 100) <= 30))); } },
+    { source: 'threshold', id: 'pil-by-env', matterId: 'pil-cycle', cooldown: 18,
+      /* env 是环境指数，越线是"恶化"=下降（实测常态 78），不是上升 */
+      when: function (s) { var e = s.panels && s.panels.env;
+        return typeof e === 'number' && e <= 60; } },
+    { source: 'threshold', id: 'budget-by-debt', matterId: 'budget-cycle', cooldown: 18,
+      /* 债务率口径见 panel.js：县区债务≈财政收入 1~5 倍，越线取 4 倍 */
+      when: function (s) { var d = s.panels && s.panels.debt, f = s.panels && s.panels.fin;
+        return typeof d === 'number' && typeof f === 'number' && f > 0 && d / f >= 4; } }
+  ];
+
+  GEN.check = function () {
+    var errs = [], seen = {};
+    GEN.rules.forEach(function (r) {
+      if (r.source !== 'mechanism' && r.source !== 'threshold')
+        errs.push('生成规则 source 非法：' + r.id);
+      if (!M.matters[r.matterId]) errs.push('生成规则指向未注册 Matter：' + r.id);
+      if (seen[r.id]) errs.push('生成规则 id 重复：' + r.id);
+      seen[r.id] = 1;
+      if (r.source === 'mechanism' && !r.kind) errs.push('机制规则缺 kind：' + r.id);
+      if (r.source === 'mechanism' && typeof r.minGap !== 'number') errs.push('机制规则缺 minGap：' + r.id);
+      if (r.source === 'threshold' && typeof r.when !== 'function') errs.push('阈值规则缺 when：' + r.id);
+      if (typeof r.cooldown !== 'number') errs.push('生成规则缺 cooldown：' + r.id);
+    });
+    return errs;
+  };
+
+  /* 机制信号：由 markDone 办结时打，累积在 s.matterSignals[kind]。 */
+  GEN.signal = function (s, kind) {
+    if (!s || !kind) return;
+    s.matterSignals = s.matterSignals || {};
+    s.matterSignals[kind] = (s.matterSignals[kind] || 0) + 1;
+  };
+
+  function canStart(s, r) {
+    if (s.matterState && s.matterState[r.matterId]) return false;   /* 活跃不重起 */
+    s.matterGenerated = s.matterGenerated || {};
+    var last = s.matterGenerated[r.id];
+    return typeof last !== 'number' || (ym(s) - last) >= r.cooldown;
+  }
+  function fire(s, r) {
+    M.begin(s, r.matterId);
+    /* 发生学标签写进实例：声明的 source 是该事项的"典型来路"，实际由哪源生成
+     * 要如实记录（真源"一件事同时有两维标签：怎么来的 + 谁在盯"）。 */
+    s.matterState[r.matterId].source = r.source;
+    s.matterState[r.matterId].generatedBy = r.id;
+    s.matterGenerated = s.matterGenerated || {};
+    s.matterGenerated[r.id] = ym(s);
+    return r.matterId;
+  }
+
+  /* 月度统一生成入口：跑两源，返回本次新起的事项 id 列表。 */
+  GEN.generate = function (s) {
+    if (!s) return [];
+    var out = [];
+    /* ① 机制源：信号累积达阈值 → 起事项，并清零该信号 */
+    GEN.rules.forEach(function (r) {
+      if (r.source !== 'mechanism') return;
+      var sig = s.matterSignals && s.matterSignals[r.kind];
+      if (typeof sig === 'number' && sig >= r.minGap && canStart(s, r)) {
+        out.push(fire(s, r));
+        s.matterSignals[r.kind] = 0;
+      }
+    });
+    /* ② 阈值源：状态越线 → 起事项 */
+    GEN.rules.forEach(function (r) {
+      if (r.source !== 'threshold') return;
+      if (r.when(s) && canStart(s, r)) out.push(fire(s, r));
+    });
+    return out;
+  };
+
   ST.svc = ST.svc || {};
   ST.svc.matter = M;
 })((typeof window !== 'undefined' ? window : global).ST =

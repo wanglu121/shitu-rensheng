@@ -341,6 +341,12 @@
     /* 事项自主生命（批次3 Matter）的推进在 generate.monthly 里做——
      * 依据"本月是否投了该事项切面"决定是否 tick（投了=玩家在参与，不投=放一放自行推进）。
      * 见 generate.js 月度投放末尾的 Matter.tick 调用。 */
+    /* 两源生成（真源 DESIGN-MATTER）：机制互动后果 + 世界状态阈值 → 起新事项。
+     * 挂在月度推进、事件投放之前，使本月新起事项即可进入投放候选；
+     * 绞杀式：不改存量随机池、不改卡数，只新增"从世界状态长事项"的入口。 */
+    if (ST.svc.matter && ST.svc.matter.generation && ST.svc.matter.generation.generate) {
+      ST.svc.matter.generation.generate(s);
+    }
 
     // [M2] 月初：补投放事件、插入项目链节点
 

@@ -1667,6 +1667,23 @@
       }
       ST.svc.matter.advance(s, mid, opt.tier);
     }
+    /* 机制源信号（真源 DESIGN-MATTER 三源之一）：玩家办结某类事 → 世界记住"你在做事"，
+     * 累积到阈值后由 matter.generation.generate 起一条新的相关事项。
+     * 只按已有字段判类（it.chain/cluster/affair），不另造标记；非 Matter 卡也打信号，
+     * 因为机制后果来自"你做了什么"，不限于事项切片。 */
+    if (ST.svc.matter && ST.svc.matter.generation && ST.svc.matter.generation.signal) {
+      var GS = ST.svc.matter.generation;
+      var tpl0 = tplById(it.tplId) || {};
+      var fl = ins.flags || {};
+      /* 结构化字段判类（不靠标题正则）：项目/建设、司法纪检、上级交办（含考察）。
+       * 一件事可同时打多个信号——真源"同一件事可同时被多方关注"。 */
+      if (it.chain || fl.chainStarter ||
+          ['urban', 'commerce_soe', 'transport'].indexOf(ins.cluster) >= 0) GS.signal(s, 'project');
+      if (ins.cluster === 'justice' || fl.corrupt || fl.overreach ||
+          tpl0.affair === 'justice') GS.signal(s, 'justice');
+      if (ins.source === 'bureau' || (ins.source === 'key' && ins.cluster === 'office_affairs'))
+        GS.signal(s, 'examine');
+    }
     if (!it.chain) ST.svc.pool.markPlayed(s, it.tplId);
     /* 用户 m13510：衍生事件办完 → 原事件解除「让位」，decay 从零重新计
      * （DERIVE_MAX_PER_ITEM 已保证同一件事不会再演化第二次）。 */
