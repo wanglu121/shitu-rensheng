@@ -63,6 +63,18 @@
     var r = ST.cfg.ranks && ST.cfg.ranks.byLv(lv);
     return r ? r.name : '科员';
   }
+  /* 玩家级别显示（用户 2026-12-08）：跨级高配常委席位自带上一级班子副职级
+   * （市委常委＝副厅、省委常委＝副省），徽章取「个人 lv 与席位级」的高者，
+   * 消除「正处级」徽章配「市委常委、县委书记」职务的错配。 */
+  function playerRankName() {
+    var lv = S.lv;
+    var PP = ST.svc && ST.svc.postpath;
+    if (PP && PP.highConfigLv) {
+      var hcLv = PP.highConfigLv(S);
+      if (typeof hcLv === 'number' && hcLv > lv) lv = hcLv;
+    }
+    return rankName(lv);
+  }
   function cfgPanels() {
     var p = ST.cfg.panel;
     if (p && p.panels && p.panels.length) return p.panels;
@@ -112,7 +124,7 @@
     top.appendChild(h('div', 'hero-name', S.name || '—'));
     /* 用户 2026-11-13：个人信息要能直接看到年龄（此前只在档案卡/终局卡里） */
     top.appendChild(h('span', 'hero-age', (S.age != null ? S.age : '—') + ' 岁'));
-    top.appendChild(h('span', 'badge rank', rankName(S.lv)));
+    top.appendChild(h('span', 'badge rank', playerRankName()));
 
     card.appendChild(top);
 
@@ -404,7 +416,7 @@
   function openPromo() {
     var PR = ST.svc.promote;
     var ca = PR.canApply(S);
-    var sh = sheet('仕途进度 · ' + rankName(S.lv));
+    var sh = sheet('仕途进度 · ' + playerRankName());
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 10px;';
     tip.textContent = ca.max ? '已经到最高职级。'
@@ -802,7 +814,7 @@
     card.appendChild(h('div', 'tier', e ? e.name : '本局结束'));
     card.appendChild(h('div', 'phrase', (e && e.phrase) || '到点下车。'));
     var lines = [
-      '终局职级：' + rankName(S.lv),
+      '终局职级：' + playerRankName(),
       '入职 ' + (cal() ? cal().baseOf(S) : 2026) + ' 年 · 在职 ' + S.date.y + ' 年 · ' + S.age + ' 岁',
       '政绩累计：' + ST.model.polTotal(S),
       '口碑 ' + Math.round(S.attrs.rep) + ' · 僚属 ' + Math.round(S.attrs.sub) +

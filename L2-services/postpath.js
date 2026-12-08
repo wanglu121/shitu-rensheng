@@ -397,6 +397,11 @@
     var Ps = ST.cfg.posts;
     var sysNow = (Ps && Ps.sysOf) ? Ps.sysOf({ title: p.title, deptName: p.deptName || (p.org && p.org.top) }) : (p.sys || 'gov');
     if (sysNow !== 'party' || (p.kind || '') !== 'chief' || !/^书记$/.test(String(p.title || ''))) return null;
+    /* 党委工作部门书记（政法委/组织部/宣传部…书记）是本级常委兼部门正职，
+     * 不吃跨级高配——与 fullTitle ①段的 isWorkDeptSec 闸同口径
+     * （2026-12-08 审计：县政法委书记曾被误判高配、徽章跳副厅）。 */
+    var deptL0 = String(p.deptName || (p.org && p.org.top) || '');
+    if ((Ps.PARTY_DEPTS || []).some(function (pd) { return deptL0.indexOf(pd.name) >= 0; })) return null;
     var place = PP.nearName(s);
     var tier = PP.tierOfPlace(place);
     var prob = (band === 'city')
@@ -405,6 +410,23 @@
     return stablePick(band + ':' + place + ':hc', 1000) < prob
       ? { seat: '常委', label: PP.parentCmtOrg(s) + '常委' }
       : null;
+  };
+
+  /* 跨级高配常委的级别（用户 2026-12-08：主页级别徽章须与职务对齐）：
+   * 上级常委会成员＝上一级班子的副职格位——市委常委＝副厅（BAND_LEAD.city-1）、
+   * 省委常委＝副省（BAND_LEAD.province-1）。hc 未命中返回 null；
+   * 显示层取「个人 lv 与常委席位级」的高者，消除「正处级」徽章配
+   * 「市委常委」职务的错配。级别跟岗走（s.lv=c.lv 口径）：调离高配辖区
+   * 席位自然消失，徽章随之回落，与现有降级逻辑同构。 */
+  PP.highConfigLv = function (s) {
+    var hc = PP.highConfigSecretary(s);
+    if (!hc) return null;
+    var band = (s.post && s.post.band) || 'county';
+    var Ps = ST.cfg.posts;
+    var lead = Ps && Ps.GRADE_SPEC && Ps.GRADE_SPEC.BAND_LEAD;
+    if (!lead) return null;
+    var parentBand = band === 'county' ? 'city' : (band === 'city' ? 'province' : null);
+    return parentBand ? (lead[parentBand] - 1) : null;
   };
 
   PP.govName = function (s) {

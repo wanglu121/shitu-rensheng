@@ -42,7 +42,14 @@
   P.START_CHANCE = 0.45; /* 摸到立项类事件时起的概率。0.08 时一局只起 2~3 条链，
                           * 政绩中位数被压在个位数，f₂ 恒为 0，政绩维度等于不存在。 */
   P.canStart = function (s) {
-    var active = (s.projects || []).filter(function (p) { return !p.done; }).length;
+    /* 只数当前部门的在建项目（用户 2026-12-08：副处及以上轮岗频繁，旧部门
+     * 未完成项目按「跟部门不跟人」口径与玩家无关，却一直占着 MAX_ACTIVE——
+     * 轮岗两轮后 canStart 永久 false，项目事件从此绝迹。旧部门项目照旧
+     * 留在原部门（P.due/monthFinance 均已按 curDept 过滤），不再计入上限。 */
+    var curDept = (s.post && s.post.deptName) || '';
+    var active = (s.projects || []).filter(function (p) {
+      return !p.done && p.deptName === curDept;
+    }).length;
     if (active >= P.MAX_ACTIVE) return false;
     return ST.svc.rng.stream(s, 'chainStart').chance(P.START_CHANCE);
   };
