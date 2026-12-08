@@ -23,109 +23,19 @@
 (function (ST) {
   'use strict';
 
-  var M = {};
-  M.matters = M.matters || {};
-  M.order = M.order || [];
+  /* 架构正位（2026-12-09）：注册表已拆到 L0-config/matter-registry.js（ST.matter），
+   * 编排器与注册表共享同一份 matters/order 对象；parseCast/define/check 亦在 L0。
+   * 本文件只保留编排逻辑（begin/sliceFor/tick/advance/consequence/generation）。 */
+  var R = ST.matter;
+  if (!R) throw new Error('L2/matter.js 需要 L0-config/matter-registry.js 先加载');
+  var M = ST.svc.matter = ST.svc.matter || {};
+  M.matters = R.matters;   /* 共享引用，不拷贝 */
+  M.order = R.order;
+  M.parseCast = R.parseCast;
+  M.define = R.define;
+  M.check = R.check;
 
-  /* 合法格位：role@sysCls.seat（sysCls/seat 可省，逐级退回，同 template.variantFor） */
-  var ROLES = ['C', 'D', 'E', 'M', 'P'];
-  var SYSCLS = ['gov', 'party', 'legal', 'disc', 'npc'];
-  var SEATS = ['staff', 'inner', 'dept', 'head'];
-  /* 三源 */
-  var SOURCES = ['mechanism', 'threshold', 'stage'];
-  /* 关注方类型（旧四来源是其中四类，现可多、带强度） */
-  var WATCHERS = ['upper', 'mass', 'peer', 'sub', 'disc', 'self'];
-
-  function isArr(x) { return Object.prototype.toString.call(x) === '[object Array]'; }
   function ym(s) { var d = (s && s.date) || { y: 1, m: 1 }; return (d.y || 1) * 12 + (d.m || 1); }
-
-  /* 格位键解析：'M@gov.head' → {role:'M',sysCls:'gov',seat:'head'}；'C' → 仅 role */
-  M.parseCast = function (key) {
-    var k = String(key || ''), at = k.indexOf('@'), dot;
-    var role = at < 0 ? k : k.slice(0, at);
-    var rest = at < 0 ? '' : k.slice(at + 1);
-    dot = rest.indexOf('.');
-    return {
-      role: role,
-      sysCls: dot < 0 ? rest : rest.slice(0, dot),
-      seat: dot < 0 ? '' : rest.slice(dot + 1)
-    };
-  };
-
-  /* 校验一个格位键是否合法（role 必填且合法；sysCls/seat 可空但取值合法） */
-  function validCast(key) {
-    var c = M.parseCast(key);
-    if (ROLES.indexOf(c.role) < 0) return false;
-    if (c.sysCls && SYSCLS.indexOf(c.sysCls) < 0) return false;
-    if (c.seat && SEATS.indexOf(c.seat) < 0) return false;
-    return true;
-  }
-
-  /* 注册期校验闸：不合法直接 throw，进不了注册表（同 content.addTemplates 风格） */
-  function validate(id, def) {
-    var errs = [], i, k;
-    if (!id || !/^[a-z0-9][a-z0-9-]*$/.test(id)) errs.push('id 应为小写下划线/连字符标识');
-    if (!def || typeof def !== 'object') return ['缺少事项声明'];
-    if (!def.title) errs.push('缺 title');
-    if (!isArr(def.stages) || !def.stages.length) errs.push('stages 应是非空数组');
-    if (!isArr(def.cast) || !def.cast.length) errs.push('cast 应是非空数组');
-    else def.cast.forEach(function (c) { if (!validCast(c)) errs.push('cast 格位非法：' + c); });
-    if (def.source && SOURCES.indexOf(def.source) < 0) errs.push('source 非三源之一：' + def.source);
-    if (def.slices && typeof def.slices !== 'object') errs.push('slices 应为对象');
-    if (def.transitions && typeof def.transitions !== 'object') errs.push('transitions 应为对象');
-    /* slices 键必须是 阶段|格位；格位可为完整 role@sysCls.seat、role@sysCls 或
-     * 通用 role（同 role 兜底片，见 sliceFor 逐级退回）。role 须在 cast 里出现过。 */
-    if (def.slices) {
-      var castRoles = def.cast.map(function (c) { return M.parseCast(c).role; });
-      Object.keys(def.slices).forEach(function (sk) {
-        var parts = sk.split('|');
-        if (parts.length !== 2) { errs.push('slice 键应为 阶段|格位：' + sk); return; }
-        if (def.stages.indexOf(parts[0]) < 0) errs.push('slice 阶段未声明：' + parts[0]);
-        var slot = parts[1], base = slot.split('.')[0].split('@')[0];
-        var exact = (def.cast.indexOf(slot) >= 0) ||
-          def.cast.some(function (c) { return c.indexOf(base + '@') === 0 || c === base; });
-        if (!exact || castRoles.indexOf(base) < 0) errs.push('slice 格位未在 cast 声明：' + slot);
-      });
-    }
-    /* 关注方：watchers 类型合法、强度 0~1 */
-    if (def.watchers) {
-      if (!isArr(def.watchers)) errs.push('watchers 应为数组');
-      else def.watchers.forEach(function (w) {
-        if (WATCHERS.indexOf(w.type) < 0) errs.push('关注方类型非法：' + w.type);
-        if (typeof w.strength !== 'number' || w.strength < 0 || w.strength > 1) {
-          errs.push('关注方强度应为 0~1：' + w.type);
-        }
-      });
-    }
-    /* transitions 的 from 阶段必须已声明 */
-    if (def.transitions) Object.keys(def.transitions).forEach(function (from) {
-      if (def.stages.indexOf(from) < 0) errs.push('transition 起点阶段未声明：' + from);
-    });
-    return errs;
-  }
-
-  /* 注册一个 Matter */
-  M.define = function (id, def) {
-    var errs = validate(id, def);
-    if (errs.length) throw new Error('Matter ' + id + ' 校验失败：' + errs.join('；'));
-    def.id = id;
-    def.slices = def.slices || {};
-    def.transitions = def.transitions || {};
-    def.watchers = def.watchers || [];
-    def.source = def.source || 'stage';
-    M.matters[id] = def;
-    if (M.order.indexOf(id) < 0) M.order.push(id);
-    return def;
-  };
-
-  /* 全库注册期自检（lint 调用） */
-  M.check = function () {
-    var out = [];
-    M.order.forEach(function (id) {
-      validate(id, M.matters[id]).forEach(function (e) { out.push('matter ' + id + '：' + e); });
-    });
-    return out;
-  };
 
   /* ---- 运行时实例：落在 s.matterState，随存档走 ---- */
   M.begin = function (s, id, opt) {

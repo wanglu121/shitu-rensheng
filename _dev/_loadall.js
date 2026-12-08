@@ -11,6 +11,7 @@ module.exports = function load() {
     'L0-config/chain', 'L0-config/posts', 'L0-config/move', 'L0-config/powers',
     'L0-config/perf', 'L0-config/salary', 'L0-config/doc', 'L0-config/econ',
     'L0-config/ending', 'L0-config/asset', 'L0-config/expense', 'L0-config/fitness',
+    'L0-config/matter-registry',
     'L1-model/state', 'L2-services/rng', 'L5-content/names',
     'L2-services/template', 'L2-services/matter', 'L2-services/instantiate', 'L2-services/pool',
     'L2-services/generate', 'L2-services/linkage', 'L2-services/project', 'L2-services/apply',
@@ -18,9 +19,6 @@ module.exports = function load() {
     'L2-services/punish', 'L2-services/rest', 'L2-services/salary', 'L2-services/offers',
     'L2-services/entry', 'L2-services/asset', 'L2-services/family',
     'L2-services/people', 'L2-services/postpath', 'L2-services/appoint',
-    'L5-content/matters/budget', 'L5-content/matters/invest',
-    'L5-content/matters/criminal', 'L5-content/matters/jsd', 'L5-content/matters/pil',
-    'L5-content/matters/sup', 'L5-content/matters/pet', 'L5-content/matters/cms',
     'L5-content/orgs',
     'L5-content/linewords', 'L5-content/flavorwords',
     'L5-content/lines/index',
@@ -32,6 +30,12 @@ module.exports = function load() {
   fs.readdirSync(path.join(ROOT, 'L5-content', 'lines')).forEach(function (f) {
     if (!/\.js$/.test(f) || f === 'index.js') return;
     try { require(path.join(ROOT, 'L5-content', 'lines', f)); } catch (e) { }
+  });
+  /* Matter 事项声明（架构正位后置于 L5 段末）：注册表在 L0 已就位，
+   * ref 模板由上面 lines 注册，按文件名排序保证 order 稳定。 */
+  fs.readdirSync(path.join(ROOT, 'L5-content', 'matters')).sort().forEach(function (f) {
+    if (!/\.js$/.test(f)) return;
+    try { require(path.join(ROOT, 'L5-content', 'matters', f)); } catch (e) { }
   });
   return global.ST || (typeof window !== 'undefined' ? window.ST : null);
 };

@@ -8,7 +8,7 @@
  * ========================================================================== */
 (function (ST) {
   'use strict';
-  var M = ST.svc && ST.svc.matter;
+  var M = ST.matter;   /* L0 注册表，架构正位后不再依赖 L2 服务层 */
   if (!M) return;
 
   M.define('cms-cycle', {

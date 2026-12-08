@@ -47,6 +47,7 @@
 <script src="L0-config/asset.js"></script>
 <script src="L0-config/expense.js"></script>
 <script src="L0-config/fitness.js"></script>
+<script src="L0-config/matter-registry.js"></script>
 
 <!-- L1 数据模型 -->
 <script src="L1-model/state.js"></script>
@@ -218,11 +219,7 @@
   <script src="L5-content/lines/theme-daily-inspect.js"></script>
   <script src="L5-content/lines/theme-daily-complaint.js"></script>
 
-<!-- L3 运行时 -->
-<script src="L2-services/template.js"></script>
-<script src="L2-services/instantiate.js"></script>
-<script src="L2-services/pool.js"></script>
-<script src="L2-services/matter.js"></script>
+<!-- Matter 事项声明（L0 注册表已就位；ref 模板由上面 lines 注册，故置于 L5 段末） -->
 <script src="L5-content/matters/budget.js"></script>
 <script src="L5-content/matters/invest.js"></script>
 <script src="L5-content/matters/criminal.js"></script>
@@ -231,6 +228,12 @@
 <script src="L5-content/matters/sup.js"></script>
 <script src="L5-content/matters/pet.js"></script>
 <script src="L5-content/matters/cms.js"></script>
+
+<!-- L3 运行时 -->
+<script src="L2-services/template.js"></script>
+<script src="L2-services/instantiate.js"></script>
+<script src="L2-services/pool.js"></script>
+<script src="L2-services/matter.js"></script>
 <script src="L2-services/linkage.js"></script>
 <script src="L2-services/generate.js"></script>
   <script src="L2-services/project.js"></script>
