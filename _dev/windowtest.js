@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* _dev/windowtest.js —— 事项① m15059 人事窗口 + 股长 探针
- * 2026-11-24 #297 改逐月掷骰后重写 A/D：
- *  A. 1 月固定计数窗必触发；2~12 月每月以 move.windows.monthlyChance 掷骰，
- *     12 个月都可能出现（不再有「非窗口月」概念）
+ * 2026-11-24 #297 改逐月掷骰；2026-12-09 真随机再修后重写 A/D：
+ *  A. 1 月只做年限计数、不再固定发起；2~12 月每月以 move.windows.monthlyChance
+ *     掷骰，命中且够格才发起（年度实际上限 2 次）
  *  B. 主任科员 lv=1 年限满 guizhang.minLvYears 未晋升 → post.guizhang 出现，且换岗后消失
  *  C. flatRules 口径：任期未满不 rotate；到任期 band>=pass → rotate；绩效 fail → 不 reuse
- *  D. 年均触发约 2 次（1 固定 + 11×0.09），多数年份 ≥2 次
+ *  D. 年均发起约 1 次（11×0.09），约四分之一年份 ≥2 次
  */
 'use strict';
 var path = require('path');
@@ -35,9 +35,9 @@ var ST = global.ST;
 var E = ST.rt.engine;
 var fail = 0;
 
-/* ---------- A + D：窗口月分布（#297 逐月掷骰口径） ---------- */
-console.log('=== A/D 窗口逐月随机发起（1 月固定计数窗 + 2~12 月掷骰） ===');
-var monthsSeen = {}, multiYears = 0, totalRuns = 0, totalTriggers = 0, totalYears = 0, janMissing = 0;
+/* ---------- A + D：窗口月分布（2026-12-09 真随机口径） ---------- */
+console.log('=== A/D 窗口逐月随机发起（1 月仅计数，2~12 月掷骰） ===');
+var monthsSeen = {}, multiYears = 0, totalRuns = 0, totalTriggers = 0, totalYears = 0, janFired = 0;
 /* 窗口触发日志词：「上级发起考核」（考核/平级规则）与「人事窗口：待择岗未定」
  * （窗口被待择岗占用，仍是窗口月触发）。新年公告「本年度人事窗口：X月…」
  * 是年初提示、不是窗口触发，单独排除、不计入触发月。 */
@@ -48,7 +48,6 @@ for (var seed = 2026; seed < 2046; seed++) {
   var guard = 0;
   var yTrigger = {};
   totalRuns++;
-  var jan = false;
   while (!s.over && guard++ < 1200) {
     var r = E.nextMonth(s);
     var logs = (r && r.log) || [];
@@ -59,11 +58,10 @@ for (var seed = 2026; seed < 2046; seed++) {
         monthsSeen[s.date.m] = (monthsSeen[s.date.m] || 0) + 1;
         yTrigger[y] = (yTrigger[y] || 0) + 1;
         totalTriggers++;
-        if (s.date.m === 1) jan = true;
+        if (s.date.m === 1) janFired++;
       }
     });
   }
-  if (!jan) janMissing++;
   totalYears += Math.max(1, s.date.y);
   /* 触发≥2次的年份占比 */
   Object.keys(yTrigger).forEach(function (y) { if (yTrigger[y] >= 2) multiYears++; });
@@ -72,14 +70,14 @@ console.log('  窗口触发月份分布:', JSON.stringify(monthsSeen));
 var covered = Object.keys(monthsSeen).length;
 var avg = totalTriggers / Math.max(1, totalYears);
 var multiRate = multiYears / Math.max(1, totalYears);
-if (janMissing) { console.log('  ❌ 有局 1 月计数窗未触发: ' + janMissing + ' 局'); fail++; }
-else console.log('  ✅ 1 月计数窗全部触发（' + totalRuns + ' 局）');
-if (covered < 12) { console.log('  ❌ 触发月未覆盖 12 个月: ' + covered); fail++; }
-else console.log('  ✅ 12 个月都可能出现窗口触发（逐月掷骰生效）');
-if (avg < 1.5 || avg > 3) { console.log('  ❌ 年均触发次数异常: ' + avg.toFixed(2)); fail++; }
-else console.log('  ✅ 年均触发 ' + avg.toFixed(2) + ' 次（期望 ≈2）');
-if (multiRate < 0.3) { console.log('  ❌ 触发≥2次的年份占比太低: ' + (multiRate * 100).toFixed(1) + '%'); fail++; }
-else console.log('  ✅ 触发≥2次的年份占 ' + (multiRate * 100).toFixed(1) + '%（' + multiYears + '/' + totalYears + '）');
+if (janFired) { console.log('  ❌ 有 ' + janFired + ' 次 1 月发起（应只计数不发起）'); fail++; }
+else console.log('  ✅ 1 月不再固定发起（' + totalRuns + ' 局）');
+if (covered < 11) { console.log('  ❌ 触发月未覆盖 2~12 月: ' + covered); fail++; }
+else console.log('  ✅ 2~12 月都可能出现窗口触发（逐月掷骰生效）');
+if (avg < 0.5 || avg > 2) { console.log('  ❌ 年均发起次数异常: ' + avg.toFixed(2)); fail++; }
+else console.log('  ✅ 年均发起 ' + avg.toFixed(2) + ' 次（期望 ≈1，11×0.09）');
+if (multiRate < 0.15) { console.log('  ❌ 发起≥2次的年份占比太低: ' + (multiRate * 100).toFixed(1) + '%'); fail++; }
+else console.log('  ✅ 发起≥2次的年份占 ' + (multiRate * 100).toFixed(1) + '%（' + multiYears + '/' + totalYears + '）');
 
 /* ---------- B：股长（确定性场景，不靠统计） ---------- */
 console.log('=== B 主任科员年限久未晋升 → 任股长；换岗随岗清除 ===');

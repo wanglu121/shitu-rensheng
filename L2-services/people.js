@@ -53,7 +53,7 @@
   var CLUSTER_DEPT = {
     justice: ['公安'],
     urban: ['自然资源', '住房'],
-    livelihood: ['卫生健康', '民政'],
+    livelihood: ['卫生健康', '民政', '教育'],
     statistics: ['发展改革', '财政'],
     commerce_soe: ['市场监督'],
     agri_water: ['农业农村'],
@@ -227,6 +227,13 @@
     if (p.role === 'lead-same') {
       var sp = s.post || {};
       var sd = sp.deptName || (sp.org && sp.org.top) || '';
+      /* 党委委员会机关（县委/市委本身，非工作部门）的「本机关正职」＝书记，
+       * 不套政府职级表（2026-12-09：县委副书记的直属领导应是县委书记，
+       * 不是「河东县人民政府县长」）。工作部门（政法委等）仍走原逻辑。 */
+      if (/委员会$/.test(sd) && !matchPartyDept(sd) &&
+          C.sysOf && C.sysOf({ deptName: sd, title: sp.title }) === 'party') {
+        return partyOrgOf(curBand, s) + '书记';
+      }
       /* 部门副职→本部门正职（副局长 lv2→局长 lv3）用玩家职级 +1；
        * 科员/主任科员无固定部门正职档，才保底到 BAND_LEAD-2（县局长档）。 */
       var slv = (s.lv || 0) >= 2 ? ((s.lv || 0) + 1)
@@ -255,6 +262,11 @@
       var ut = PP.titleAt(ub, govDepLv) || '';
       if (!C.GOV_DEPUTY.test(ut)) ut = PP.titleAt(ub, Math.max(0, govDepLv - 1)) || '';
       return govOf(ub, s.post || {}) + ut;
+    }
+    /* 直属领导·上级党委书记（镇委书记→县委书记、县委书记→市委书记）：
+     * 党口职务串走 partyOrgOf，不经政府职级表（2026-12-09 新增 role）。 */
+    if (p.role === 'chief-party-up') {
+      return partyOrgOf(upBand(curBand), s) + '书记';
     }
     /* 直属领导·党委正职（县委书记/市委书记/省委书记）：党口不走政府职级表 */
     if (p.role === 'chief-party') {
@@ -295,9 +307,11 @@
   /* _used 去重账本要跟着人物存档（同批直管不同部门），但不能进存档 JSON——
    * 挂在人物对象上序列化无害（幂等），直接用人物级对象即可。 */
 
-  /* 开局：按种子流建名单（人脉：直属领导+纽带上级；僚属：同僚+直管） */
+  /* 开局：按种子流建名单（人脉：直属领导+纽带上级；僚属：同僚+直管）。
+   * 随机流按 peopleGen 代次派生（2026-12-09 换岗换血）：旧档无 peopleGen
+   * 时流不变，兼容原名单。 */
   PE.init = function (s) {
-    var rng = ST.svc.rng.at(s.seed, 'people');
+    var rng = ST.svc.rng.at(s.seed, 'people' + (s.peopleGen ? '|' + s.peopleGen : ''));
     var C = ST.cfg.posts;
     s.lastPeopleYear = -1;
     var band = (s.post && s.post.band) || 'county';
@@ -353,14 +367,26 @@
         (band === 'city' || band === 'province' || band === 'national');
       addLeader(isPartyOffice ? 'chief-sec' : 'chief-party', 'leader', 1);
     } else if (deptChief) {
-      /* 政府组成部门正职（民政厅长/教育局长）→ 本级政府分管副职 */
-      addLeader('lead-up', 'leader', 1);
+      /* 党委委员会机关正职（镇委书记/县委书记——部门是委员会本身，不匹配
+       * 工作部门表）：直属领导＝上级党委书记（2026-12-09：镇委书记的领导
+       * 不再出「青坪镇人民政府副镇长」）。 */
+      if (/委员会$/.test(sd0) && /书记$/.test(t0) &&
+          C.sysOf && C.sysOf({ deptName: sd0, title: t0 }) === 'party') {
+        addLeader('chief-party-up', 'leader', 1);
+      } else {
+        /* 政府组成部门正职（民政厅长/教育局长）→ 本级政府分管副职 */
+        addLeader('lead-up', 'leader', 1);
+      }
     } else if (govBoard) {
       addLeader('chief-gov', 'leader', 1);
       if (rng.chance(0.7)) addLeader('chief-party', 'leader', 1);
     } else {
       addLeader('lead-same', 'leader', 1);
-      if (rng.chance(0.5)) addLeader('chief-party', 'leader', 1);
+      /* 委员会机关副职（县委副书记）的 lead-same 已是本机关正职（书记），
+       * 不再重复掷党委书记（2026-12-09） */
+      var isCmtSub = /委员会$/.test(sd0) && !matchPartyDept(sd0) &&
+        C.sysOf && C.sysOf({ deptName: sd0, title: t0 }) === 'party';
+      if (!isCmtSub && rng.chance(0.5)) addLeader('chief-party', 'leader', 1);
     }
 
     /* ---- 人脉 ②：纽带上级 1~3（师生/同门/同乡/旧友/亲朋）——
@@ -375,6 +401,9 @@
       var p = { rel: rel, label: REL_LABEL[rel], name: nm(), alive: true };
       p.role = 'bureau';
       p.off = 1 + rng.int(2);          /* +1~+2：上级机关部门正职档，职级必高于玩家 */
+      /* 职级下限（2026-12-09 用户「人脉职位要肯定比自己高」）：低职级玩家的
+       * 纽带至少到部门正职档（lv3 局长级），不再出「市××局主任科员」 */
+      if ((s.lv || 0) + p.off < 3) p.off = 3 - (s.lv || 0) + rng.int(2);
       p.band = upBand(band);
       /* 岗位唯一性：先解出实际 (band, lv) 的职务名，若批内已有人同名（尤其
        * 都顶到「总理」「省长」这类唯一正职），换一档 off 重解；仍撞顶时降
@@ -420,8 +449,10 @@
     var isChief = !!(C.GOV_CHIEF && C.GOV_CHIEF.test(title0)) ||
       /* 党委主官（县委书记/市委书记…）：虽非政府职务，但在本级班子中居首，
        * 同僚应取政府条线的副职（县长/副县长），不能把「县委」当机关名
-       * 直接拼出「县委县长」——2026-11-20 用户截图。 */
-      /书记$/.test(title0);
+       * 直接拼出「县委县长」——2026-11-20 用户截图。
+       * 2026-12-09 排除副书记：「县委副书记」也以书记结尾，误判成主官后
+       * 同僚取低一档，出「委员会局长」怪串。 */
+      /(?:^|[^副])书记$/.test(title0);
     var isGovBoard = isChief || !!(C.GOV_DEPUTY && C.GOV_DEPUTY.test(title0));
     var clusters = (p.clusters && p.clusters.length) ? p.clusters : ['office_affairs'];
     var deptKeys = pickDeptKeys(clusters);
@@ -457,10 +488,23 @@
       if (!sys || sys === 'gov' || sys === 'police' || sys === 'party') return null;
       return sys;
     })();
+    /* 党委委员会机关本身（县委/市委/镇委员会，非工作部门）：正职书记、
+     * 副职副书记，不套政府职级表（2026-12-09：县委副书记的同僚不再出
+     * 「委员会副县长」这类怪串）。 */
+    var isCmtOrgan = !isPartyDept && /委员会$/.test(deptName) &&
+      C.sysOf && C.sysOf({ deptName: deptName, title: title0 }) === 'party';
+    /* 政府部门正职（局长/厅长，非政府班子）：同僚取跨部门同级正职，
+     * 不再本部门重复生成一个正职（2026-12-09：县财政局局长的同僚出
+     * 两个「河东县财政局局长」——玩家本人就是局长）。 */
+    var isDeptChief = (p.kind === 'chief') && !isGovBoard && !isPartyDept && !isCmtOrgan;
     function peerTitle(lv, chiefOk) {
       if (isPartyDept) {
         /* 党委部门正副职：低于/等于玩家档取 deputy，主官档才用 chief（不进僚属） */
         return chiefOk ? pDept.chief : pDept.deputy;
+      }
+      if (isCmtOrgan) {
+        /* 委员会机关的副职＝副书记（县委副书记的同僚是另一位副书记） */
+        return '副书记';
       }
       var govTitle = PP.titleAt(band, lv);
       if (sysOrg && C.postTitleOf) {
@@ -476,13 +520,17 @@
     var i;
 
     /* 同僚：同级合作的同事——同班子其他副职（政府班子成员）或同机关同级。
-     * 党委工作部门：同僚＝本机关副职（副主任/副部长），不重复玩家正职。 */
+     * 党委工作部门：同僚＝本机关副职（副主任/副部长），不重复玩家正职。
+     * 部门正职：同僚＝跨部门同级正职（其他局局长），不落在本部门。 */
     var nPeer = 1 + rng.int(2);        /* 1~2 */
+    if (isDeptChief) usedDepts[deptName] = 1;
     for (i = 0; i < nPeer; i++) {
       var t = peerTitle(peerLv, false);
       var post;
       if (isPartyDept) {
         post = deptName + t;           /* 县委办公室副主任 */
+      } else if (isDeptChief) {
+        post = deptForKeys(deptKeys, band, nm(), usedDepts) + t;   /* 跨部门同级正职 */
       } else if (isGovBoard && (C.GOV_DEPUTY.test(t) || C.GOV_CHIEF.test(t))) {
         post = govOf(band, p) + t;     /* 同班子副职：随云县人民政府副县长 */
       } else if (!isPureGov) {
@@ -510,9 +558,21 @@
     for (i = 0; i < nDirect; i++) {
       /* 直管也走同一称谓闸门：系统机关按本系统副职称，不套政府「局长/副县长」
        * （2026-11-22 用户截图：人大主任直管也是「常务委员会副县长」）。 */
-      var dt = isPartyDept ? '' : (peerTitle(dl, false) || '');
+      var dt = (isPartyDept || isCmtOrgan) ? '' : (peerTitle(dl, false) || '');
       var dpost;
-      if (isPartyDept && band !== 'town') {
+      if (isCmtOrgan && band !== 'town') {
+        /* 委员会机关（县委/市委）的直管＝党委工作部门负责人（县委副书记
+         * 分管党群口：组织部部长、政法委书记…），不再出「委员会副书记」
+         * 同档怪串（2026-12-09）。 */
+        var pds = (C.PARTY_DEPTS || []).filter(function (d) { return d.name !== '秘书长'; });
+        var pdn = null, g2 = 0;
+        do {
+          pdn = pds.length ? pds[hashStr(nm() + '|cmt|' + band) % pds.length] : null;
+        } while (pdn && usedDepts[pdn.name] && g2++ < 6);
+        if (pdn) usedDepts[pdn.name] = 1;
+        dpost = pdn ? ((C.partyDeptLabel ? C.partyDeptLabel(band, pdn.name) : deptName + pdn.name) + pdn.chief)
+                    : (deptName + '办公室负责人');
+      } else if (isPartyDept && band !== 'town') {
         /* 党委工作部门的直管＝本机关内设科室负责人（县委办综合股、组织干部股…），
          * 不再生成第二个「副主任」（那是同僚档），也不套政府的「副局长」。 */
         var secs = (ST.content.orgs && (ST.content.orgs[band + 'Section'] ||
@@ -606,6 +666,16 @@
       p.post = null;          /* 让 postOf 按新人现算职务 */
     });
     s.implicatedPeer = null;
+  };
+
+  /* 岗位变动全量换血（2026-12-09 用户口径，与僚属派生式对齐）：人脉名单
+   * 整批重新生成——新名字、新职务、新纽带。init 随机流按 peopleGen 代次
+   * 派生，旧档（无 peopleGen）流不变。 */
+  PE.refreshAll = function (s) {
+    s.peopleGen = (s.peopleGen || 0) + 1;
+    s.peopleFallenDone = false;
+    s.implicatedPeer = null;
+    PE.init(s);
   };
 
   /* 同位回避（用户 2026-11-18 截图）：关系人职务按玩家**当前**状态现算，

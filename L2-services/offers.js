@@ -1740,9 +1740,10 @@
     if (ST.rt && ST.rt.engine && ST.rt.engine.reinitPanels && oldBand !== c.band) {
       ST.rt.engine.reinitPanels(s, true);
     }
-    /* 岗位变动 → 人脉名单换血（2026-11-20 用户口径）：被牵连/落马的熟人
-     * 先置灰，换岗后出新人名；僚属灰名单随之失效（僚属本就随任职派生）。 */
-    if (ST.svc.people && ST.svc.people.refreshFallen) ST.svc.people.refreshFallen(s);
+    /* 岗位变动 → 人脉名单全量换血（2026-12-09 用户口径：与僚属派生式对齐，
+     * 换岗即整批换新名字新职务；旧版只换落马者）。 */
+    if (ST.svc.people && ST.svc.people.refreshAll) ST.svc.people.refreshAll(s);
+    else if (ST.svc.people && ST.svc.people.refreshFallen) ST.svc.people.refreshFallen(s);
 
     /* 薪酬锚点（m03583）：band 变了（如 town→city）必须按新手下重算 base，否则
      * `s.pay.base` 还停在旧 band 的 4000，月薪永远跟新岗位不对齐。

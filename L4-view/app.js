@@ -479,12 +479,16 @@
         sh.close(); alertBox(r.reason || '本次不能申请'); return;
       }
       if (r.ok) {
-        /* 6.5：晋升成功不是直接上任，先推 6 个岗位让玩家挑 */
-        if (ST.svc.offers) ST.svc.offers.makePending(S, 'promote');
+        /* 6.5：晋升成功不是直接上任，先推 6 个岗位让玩家挑。
+         * 空池兜底（2026-12-09）：makePending 空池返回 null 时此前既不升职级
+         * 也不出浮层，掷骰成功被静默吞掉；现退回引擎直改落岗。 */
+        var pendOk = ST.svc.offers && ST.svc.offers.makePending(S, 'promote');
+        if (!pendOk && ST.rt.engine && ST.rt.engine.directPromote) ST.rt.engine.directPromote(S);
         ST.rt.save.write(S);
         sh.close();
         render();
-        openOffer();
+        if (pendOk) openOffer();
+        else alertBox('晋升已生效：' + ((S.post && S.post.title) || '职级 +1'));
       } else {
         /* 没通过：给出明确的反馈，并累计停留修正 */
         PR.bumpStay(S, false);

@@ -395,19 +395,24 @@
 
     /* 2026-11-25 修（#297 用户口径「只要满足在岗时间要求（晋升要同时满足层级年限），
      * 任何时间都可能发起调动」）：调动发起时机逐月随机化——
-     *   · 1 月：固定跑一次计数窗（countYears=true）。postYears/lvYears 的日历年
-     *     口径不变：仍每年恰好 +1、仍「先按当前年限考察、后 +1」（同原第一窗）；
+     *   · 1 月：只做计数（2026-12-09 用户「考核调动要真随机」再修）：原 1 月
+     *     固定窗会跑 tryPromote+flatRules，岗位满 2 年后每年 1 月必发重用 →
+     *     每两年必发调动。现在发起时机全部交给 2~12 月掷骰窗；1 月只累加
+     *     日历年口径的年限、停留修正，并清零年度考核计数器（_pwAttempts）；
      *   · 2~12 月：每月掷骰 move.windows.monthlyChance（默认 0.09，期望约
-     *     2 次考察/年，与原双窗口持平），命中即跑一次不计数窗口（同原第二窗）；
+     *     2 次考察/年），命中即跑考察窗（不计数）；
      *   · 年限门槛不在这里预拦：tryPromote（岗位满 1 年＋层级年限＋冻结期＋
      *     政绩门槛＋退休截断）与 flatRules（reusePostYears/tenureLimit）内部
      *     自会判定，不达标时本窗自然「空手而归」，不会硬发起；
-     *   · pendingOffer（待择岗）期间不发起新调整，年限计数照常（窗口内自拦）；
+     *   · pendingOffer（待择岗）期间不发起新调整，年限计数照常（1 月内联计数）；
      *   · 掷骰用独立子流 'moveWin'，不扰动晋升/调动/事件等既有随机流。 */
     var pw7 = null;
     if (!s.over && s.date.m === 1) {
-      pw7 = E.personnelWindow(s, true);    /* 1 月计数窗：年限 +1（口径同原第一窗） */
-      log = log.concat(pw7.log);
+      s.postYears = (s.postYears || 0) + 1;
+      s.lvYears = (s.lvYears || 0) + 1;
+      ST.svc.promote.bumpStay(s, false);
+      s._pwAttempts = 0;   /* 年度考核计数器清零（一年最多两次考核机会） */
+      log.push('年度人事计数：岗位任职 ' + s.postYears + ' 年、现职级 ' + s.lvYears + ' 年');
     } else if (!s.over && s.date.m >= 2) {
       var WCD = (cfg().move && cfg().move.windows) || {};
       var mp = (typeof WCD.monthlyChance === 'number') ? WCD.monthlyChance : 0.09;
@@ -788,29 +793,47 @@
     return { perf: r, promote: pr, promoted: promoted, log: log };
   };
 
+  /* 择岗池为空/无 offers 服务时的直改落岗兜底（原 personnelWindow 内联分支抽出，
+   * 供 UI 自主申请路径复用——2026-12-09 吞晋升修复）。职务变了，红头照发。 */
+  E.directPromote = function (s) {
+    s.lv += 1; s.stayFix = 0; E.stampTenure(s, 'rank');
+    s.post.kind = postKindFor(s, s.lv);
+    /* #297：兜底落岗核心度同样按部门查表，不再随机 */
+    s.post.core = (ST.svc.postpath && ST.svc.postpath.deptCore)
+      ? ST.svc.postpath.deptCore(s.post.deptName, s.post.band) : pickCore(s);
+    s.post.circle = ['staff', 'clerk'].indexOf(s.post.kind) >= 0 ? 0 : 0.50;
+    if (ST.svc.postpath) { ST.svc.postpath.reband(s, ST.svc.rng.stream(s, 'reband'), false); ST.svc.postpath.refresh(s, false); }
+    s.post.title = ST.svc.postpath ? ST.svc.postpath.titleOf(s) : cfg().ranks.byLv(s.lv).name;
+    s.post.base = s.post.title;
+    settleExec(s);
+    if (ST.svc.salary) ST.svc.salary.markPostChange(s, 'promote');
+    archiveRedDocs(s, 'promote');
+  };
+
   /* ============================ 人事考察窗（#297 逐月随机化）============================
-   * 1 月计数窗由 nextMonth 固定调这里（countYears=true）；2~12 月掷骰命中时
-   * 调这里（countYears=false）。只按公式出结果、不做考察过程：
+   * 1 月计数已内联到 nextMonth（2026-12-09「考核调动要真随机」）；本窗只由
+   * 2~12 月掷骰命中时调用。只按公式出结果、不做考察过程：
    *   ① tryPromote（层级年限+职位年限+冻结期+政绩门槛+退休截断都在里面）→ 晋升候选池；
    *   ② 未晋升：职位年限满足（windows.reusePostYears）且绩效良好以上 → 平级重用；
    *   ③ 到任期：绩效合格以上 → 平级轮岗；不合格 → 边缘化平调（承接原 decideMove 口径）。
    * 股长（m15059）：主任科员年限久未晋升且绩效合格以上 → 部门自任股长，职级不变。
-   * 口径说明：postYears/lvYears 的无条件 +1 只在 1 月计数窗做（countYears=true，
-   * 日历年口径）；随机考察窗只按当前年限发起平级/晋升规则，不再计数。
-   * 有 pendingOffer（待择岗）时本窗不发起新调整，但 1 月计数窗的年限照常累加。 */
+   * 年度上限（2026-12-09 用户口径）：一年内最多发起两次考核，第一次不通过允许
+   * 发起第二次。只有实际发起（晋升考察、平级三规则落地、闲职安置）才计次
+   * （s._pwAttempts，1 月清零）；不达标空过窗不计次、不刷「未满最低任职年限」日志。
+   * 有 pendingOffer（待择岗）时本窗不发起新调整。 */
   E.personnelWindow = function (s, countYears) {
     var log = [];
     if (s.pendingOffer) {
       if (countYears) { s.postYears = (s.postYears || 0) + 1; s.lvYears = (s.lvYears || 0) + 1; }
       return { log: ['人事窗口：待择岗未定，本轮不再发起新的调整'], promoted: false, pr: null };
     }
+    if ((s._pwAttempts || 0) >= 2) return { log: log, promoted: false, pr: null };
 
-    /* ① 晋升考察（+1 之前判，与原 yearEnd 同口径：年中自主申请成功的那一年自然落选） */
+    /* ① 晋升考察（与原 yearEnd 同口径：年中自主申请成功的那一年自然落选） */
     var pr = ST.svc.promote.tryPromote(s, { org: true });
     var promoted = !!(pr.called && pr.ok);
-    if (!pr.called) {
-      log.push('上级发起考核：' + (pr.reason || '本年未列入考核范围'));
-    } else {
+    if (pr.called) s._pwAttempts = (s._pwAttempts || 0) + 1;
+    if (pr.called) {
       var _R = cfg().ranks.byLv(s.lv + 1);
       log.push('上级发起考核：综合评价 S=' + pr.info.S.toFixed(2) + '，' +
         _R.name + '晋升机会 p=' + (pr.info.p * 100).toFixed(0) + '%' +
@@ -868,23 +891,11 @@
         pushDoc(s, { kind: '晋升', title: '明升暗降', summary: '职级升，落点闲职（' + why + '）' });
         return { log: log, promoted: true, pr: pr };
       }
-      if (ST.svc.offers) {
-        ST.svc.offers.makePending(s, 'promote');
-      } else {
-        /* 兜底：没有 offers 服务时退回直接升 */
-        s.lv += 1; s.stayFix = 0; E.stampTenure(s, 'rank');
-        s.post.kind = postKindFor(s, s.lv);
-        /* #297：兜底落岗核心度同样按部门查表，不再随机 */
-        s.post.core = (ST.svc.postpath && ST.svc.postpath.deptCore)
-          ? ST.svc.postpath.deptCore(s.post.deptName, s.post.band) : pickCore(s);
-        s.post.circle = ['staff', 'clerk'].indexOf(s.post.kind) >= 0 ? 0 : 0.50;
-        if (ST.svc.postpath) { ST.svc.postpath.reband(s, ST.svc.rng.stream(s, 'reband'), false); ST.svc.postpath.refresh(s, false); }
-        s.post.title = ST.svc.postpath ? ST.svc.postpath.titleOf(s) : cfg().ranks.byLv(s.lv).name;
-        s.post.base = s.post.title;
-        settleExec(s);
-        if (ST.svc.salary) ST.svc.salary.markPostChange(s, 'promote');
-        /* 兜底：没有 offers 服务时退回直接升——职务变了，红头照发（2026-11-09） */
-        archiveRedDocs(s, 'promote');
+      /* 空池兜底（2026-12-09「主动晋升基本都失败」排查）：makePending 空池返回
+       * null，此前这里不判返回值——掷骰成功却既不升职级也不出择岗浮层，晋升被
+       * 静默吞掉。现在空池/无服务统一退回直改落岗。 */
+      if (!(ST.svc.offers && ST.svc.offers.makePending(s, 'promote'))) {
+        E.directPromote(s);
       }
       return { log: log, promoted: true, pr: pr };
     }
@@ -912,6 +923,7 @@
         s._nearRetirePlacing = severe ? '健康失能' : '健康欠佳';
         s._idleLvUp = false;                 /* 平调闲职：职级不变，不上抬 */
         if (ST.svc.offers.makePending(s, 'idle')) {
+          s._pwAttempts = (s._pwAttempts || 0) + 1;
           log.push('健康 ' + hNow + ' 低于履职线 ' + RP0.unfitHealth +
             (severe ? '（严重失能）' : '，任期已届满') + ' → 转任闲职等待退休（职级不变）');
           pushDoc(s, { kind: '调动', title: '退居二线',
@@ -944,13 +956,17 @@
     }
 
     /* m16562③：临退休无法晋升者 → 平调闲职部门（职级不变、只换闲职；
-     * 必须在平级三规则之前判，否则会被 flatRules 的 reuse/rotate 抢先走掉） */
+     * 必须在平级三规则之前判，否则会被 flatRules 的 reuse/rotate 抢先走掉）
+     * 2026-12-09 修（用户「临退休闲职重复触发」）：原条件提前 nearRetireAgeGap(2)+1
+     * 年、年年命中，且不查 post.idle——已进闲职还会反复触发。改为只在退休前
+     * 一年触发，并加 idle 守卫。 */
     if (RP0.nearRetireUnpromoted && ST.svc.offers) {
       var ret0 = E.retireAge(s);
-      if ((s.age + 1) >= (ret0 - (RP0.nearRetireAgeGap != null ? RP0.nearRetireAgeGap : 2))) {
+      if ((s.age + 1) >= ret0 && !(s.post && s.post.idle)) {
         s._nearRetirePlacing = '临退休未获晋升';
         s._idleLvUp = false;   /* 平调闲职：职级不变 */
         if (ST.svc.offers.makePending(s, 'idle')) {
+          s._pwAttempts = (s._pwAttempts || 0) + 1;
           log.push('距退休已近、本年未获晋升 → 平调闲职部门（职级不变）');
           pushDoc(s, { kind: '调动', title: '临退休平调', summary: '平调至闲职部门（职级不变）' });
           return { log: log, promoted: false, pr: pr };
@@ -958,9 +974,11 @@
       }
     }
 
-    /* ②③ 平级三规则（只按公式） */
+    /* ②③ 平级三规则（只按公式；年度考核已满两次则不再发起，2026-12-09） */
     var fw = ST.svc.promote.flatRules(s);
-    if (fw.kind === 'reuse' || fw.kind === 'rotate' || fw.kind === 'marginal') {
+    if ((fw.kind === 'reuse' || fw.kind === 'rotate' || fw.kind === 'marginal') &&
+        (s._pwAttempts || 0) < 2) {
+      s._pwAttempts = (s._pwAttempts || 0) + 1;
       applyOutcome(s, { outcome: fw.kind, info: null, reason: fw.reason }, log);
     }
     return { log: log, promoted: false, pr: pr };
