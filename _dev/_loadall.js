@@ -18,7 +18,10 @@ module.exports = function load() {
     'L2-services/punish', 'L2-services/rest', 'L2-services/salary', 'L2-services/offers',
     'L2-services/entry', 'L2-services/asset', 'L2-services/family',
     'L2-services/people', 'L2-services/postpath', 'L2-services/appoint',
-    'L5-content/matters/budget', 'L5-content/matters/invest', 'L5-content/orgs',
+    'L5-content/matters/budget', 'L5-content/matters/invest',
+    'L5-content/matters/criminal', 'L5-content/matters/jsd', 'L5-content/matters/pil',
+    'L5-content/matters/sup', 'L5-content/matters/pet', 'L5-content/matters/cms',
+    'L5-content/orgs',
     'L5-content/linewords', 'L5-content/flavorwords',
     'L5-content/lines/index',
     'L3-runtime/engine'

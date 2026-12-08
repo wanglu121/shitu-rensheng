@@ -280,8 +280,12 @@
     if (!ids.length) return null;
     var I = ST.svc.inst;
     var actor = { role: I.roleOf(s), sysCls: I.sysClsOf(s), seat: I.seatOf(s) };
-    for (var i = 0; i < ids.length; i++) {
-      var id = ids[i], inst = s.matterState[id];
+    /* 公平轮询：多链同时活跃时共享那 1 个额外席，固定遍历顺序会让先 begin 的链
+     * 永远先掷骰、后几条饿死（实测 8 链同时 begin 时后 4 条 0 命中）。按月份轮转
+     * 起点，让每条链轮流先掷；不改概率、不改卡数，只是机会均分。 */
+    var start = ym(s) % ids.length;
+    for (var j = 0; j < ids.length; j++) {
+      var id = ids[(start + j) % ids.length], inst = s.matterState[id];
       if (!inst || inst.background) continue;   /* 退居背景的不取片 */
       var got = M.sliceFor(s, id, actor);
       if (!got || !got.slice || !got.slice.ref) continue;

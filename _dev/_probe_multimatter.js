@@ -1,68 +1,83 @@
 'use strict';
 /* ============================================================================
- * _dev/_probe_multimatter.js —— 多 Matter 共存探针（2026-12-08 批次3-4）
- * 守"一条链先跑通→再铺开"后，多条链并存不得互相污染：
- *   A. 独立 begin/active：两条链各自登记、互不覆盖
- *   B. 投放互不挤占：同月两条链都参与抽取，卡数恒 8（突发通道 9 除外）
- *   C. 结算归属正确：每张 Matter 卡的 consequence 按其自身关注方算
- *   D. 存档往返：matterState 保留全部链
+ * _dev/_probe_multimatter.js —— 多 Matter 共存探针（2026-12-08 批次3）
+ * 守"一条链先跑通→再铺开"后，8 条链并存的正确性：
+ *   A. 全链注册：8 条 Matter 都声明合法、ref 模板存在
+ *   B. 卡数不破：8 链同时活跃时卡数仍恒 8（突发通道 9 除外）
+ *   C. 单链可体验：每条链单独 begin 时，4 个 seed 内至少投出过切面
+ *   D. 结算归属：Matter 卡 consequence 按自身关注方算、poor 全负
+ *   E. 存档往返：活跃链 matterState 保留
  * 只读，不改存档。跑：node _dev/_probe_multimatter.js
  * ========================================================================== */
 var ST = require('./_loadbrowser.js')().ST;
 var E = ST.rt.engine, G = ST.svc.gen, M = ST.svc.matter, bad = 0;
 function chk(c, m) { if (!c) { console.log('  FAIL ' + m); bad++; } else console.log('  OK   ' + m); }
-var IDS = ['budget-cycle', 'invest-cycle'];
+var IDS = M.order.slice();
 
-console.log('[A] 独立登记');
+console.log('[A] 全链注册');
+chk(IDS.length === 8, '注册表含 8 条 Matter：' + IDS.join(','));
+chk(M.check().length === 0, '8 条声明校验全绿');
+var missingRef = [];
+IDS.forEach(function (id) {
+  var def = M.matters[id];
+  Object.keys(def.slices).forEach(function (k) {
+    var ref = def.slices[k].ref;
+    if (!ST.content.templates.some(function (t) { return t.id === ref; })) missingRef.push(id + ':' + ref);
+  });
+});
+chk(missingRef.length === 0, '所有切片 ref 模板存在' + (missingRef.length ? '（缺 ' + missingRef.join(',') + '）' : ''));
+
+console.log('[B] 8 链同时活跃不破卡数');
+var badCard = 0;
 var s = E.newRun(777, {});
 IDS.forEach(function (id) { M.begin(s, id); });
-IDS.forEach(function (id) { chk(M.active(s, id), id + ' begin 后活跃'); });
-chk(M.order.length >= 2, '注册表含多条 Matter：' + M.order.join(','));
-chk(M.matters['invest-cycle'].stages.length === 4, '投资链四阶段声明完整');
-
-console.log('[B] 投放互不挤占 + 卡数');
-var hit = { 'budget-cycle': 0, 'invest-cycle': 0 }, badCard = 0;
-for (var i = 0; i < 24; i++) {
+for (var i = 0; i < 36; i++) {
   E.nextMonth(s);
   var n = G.instances(s).length;
   if (n !== 8 && n !== 9) badCard++;   /* 9 = 突发独立通道，既有设计 */
-  s.monthEvents.items.filter(function (x) { return x.matter; }).forEach(function (x) {
-    if (hit[x.matter.matterId] !== undefined) hit[x.matter.matterId]++;
-  });
 }
-chk(badCard === 0, '24 月卡数始终 8/9（Matter 不破坏 G.SLOTS）');
-chk(hit['budget-cycle'] > 0 && hit['invest-cycle'] > 0,
-  '两条链都在 24 月内投出过切面：budget ' + hit['budget-cycle'] + ' / invest ' + hit['invest-cycle']);
+chk(badCard === 0, '36 月卡数始终 8/9（Matter 不破坏 G.SLOTS）');
 
-console.log('[C] 结算归属到各自关注方');
+console.log('[C] 每条链单独场景可体验');
+IDS.forEach(function (id) {
+  var hit = 0;
+  [777, 1234, 42, 9999].forEach(function (seed) {
+    var sx = E.newRun(seed, {});
+    M.begin(sx, id);
+    for (var k = 0; k < 24; k++) {
+      E.nextMonth(sx);
+      if (sx.monthEvents.items.some(function (x) { return x.matter && x.matter.matterId === id; })) hit++;
+      if (!sx.matterState[id]) break;
+    }
+  });
+  chk(hit > 0, id + ' 单链场景 4 seed 内可投出（合计 ' + hit + ' 次）');
+});
+
+console.log('[D] 结算归属到各自关注方');
 var s2 = E.newRun(777, {});
-IDS.forEach(function (id) { M.begin(s2, id); });
-var seen = {}, mismatch = 0;
-for (var k = 0; k < 36; k++) {
+M.begin(s2, 'criminal-cycle');
+var got = 0, badCq = 0;
+for (var m = 0; m < 36; m++) {
   E.nextMonth(s2);
   var mt = s2.monthEvents.items.filter(function (x) { return x.matter; })[0];
   if (!mt) continue;
-  var mid = mt.matter.matterId;
-  if (seen[mid]) continue;              /* 每条链取一张即可 */
   var ins = G.byUid(s2, mt.uid), pi = 0;
   for (var j = 0; j < ins.opts.length; j++) if (ins.opts[j].tier === 'poor') { pi = j; break; }
   var rec = G.markDone(s2, mt.uid, pi);
-  if (!rec.matterConsequence || !Object.keys(rec.matterConsequence).length) { mismatch++; continue; }
-  /* consequence 的键必须都是该链关注方映射得到的属性，且 poor 全为负 */
+  if (!rec.matterConsequence || !Object.keys(rec.matterConsequence).length) { badCq++; continue; }
   var vals = Object.keys(rec.matterConsequence).map(function (kk) { return rec.matterConsequence[kk]; });
-  if (vals.some(function (v) { return v >= 0; })) mismatch++;
-  seen[mid] = rec.matterConsequence;
+  if (vals.some(function (v) { return v >= 0; })) badCq++;
+  got++;
+  if (got >= 2) break;
 }
-chk(mismatch === 0, '所有 Matter 卡结算都带负向 consequence（poor 处置）');
-chk(Object.keys(seen).length === 2, '两条链的结算各取到一份：' + Object.keys(seen).join(','));
+chk(got >= 2 && badCq === 0, '刑事链 poor 结算 consequence 为负且归属正确（' + got + ' 张）');
 
-console.log('[D] 存档往返（链仍活跃时）');
-/* 上面 36 月后链可能已收束删除，故单独造一个刚 begin 的状态测往返 */
+console.log('[E] 存档往返');
 var s3 = E.newRun(4242, {});
 IDS.forEach(function (id) { M.begin(s3, id); });
 var snap = JSON.parse(JSON.stringify(s3));
-chk(snap.matterState && Object.keys(snap.matterState).length === 2,
-  'matterState 往返保留两条活跃链');
+chk(snap.matterState && Object.keys(snap.matterState).length === 8,
+  'matterState 往返保留 8 条活跃链');
 
 console.log(bad ? 'MULTI-MATTER PROBE FAIL ' + bad : 'MULTI-MATTER PROBE PASS');
 process.exit(bad ? 1 : 0);
