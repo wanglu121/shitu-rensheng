@@ -1,12 +1,12 @@
 /* ============================================================================
- * L3-runtime / engine.js —— 时钟推进（M0 最小版）
+ * L3-runtime / engine.js —— 时钟推进
  * ----------------------------------------------------------------------------
  * 职责边界（DEV-PLAN §8）：本层只负责「什么时候该发生什么」，
  * 具体算数值交给 L2-services，渲染交给 L4-view。
  *
- * M0 已实现：开局、月推进、年结（占位）、到龄退休结束。
- * M1 接入：绩效结算、晋升判定；M2 接入：事件池与项目链。
- * 每个扩展点都留了 `// [M1]` `// [M2]` 标记，避免后面改乱。
+ * 已实现：开局、月推进、年结（绩效结算与不合格处置、治理成效折政绩、处分解除）、
+ * 人事考察窗（每年两次）、审查触发、事件投放、到龄退休结束。
+ * 代码里的 `// [M1]` `// [M2]` 是当初的扩展点标记，保留作索引。
  * ========================================================================== */
 (function (ST) {
   'use strict';
@@ -87,6 +87,8 @@
     s.stayFix = 0;
     s.lastPromoMonth = 0;
     s.lastMoveMonth = 0;
+    /* 开局年度的考察窗口同样随机抽取（此前开局年固定回退 1 月、7 月） */
+    drawWindows(s, null);
     ST.svc.perf.resetYear(s);
 
     /* 事件更新机制（用户 2026-11-14）：开局岗位生成后先建 1 年事件实例，
@@ -273,6 +275,21 @@
   E.yearsToRetire = function (s) { return Math.max(0, E.retireAge(s) - s.age); };
 
   /* ---------------- 月推进 ---------------- */
+  /* 抽本年度的两个考察窗口月（用户 2026-12-08 口径：每年随机两次，不固定月份）：
+   * 两个月份在 1~12 之间随机且互不相同；两个月各考察一次，规则相同。
+   * 现实里干部考察与调整没有固定日历，有的年份集中在年前后，有的在年中。
+   * 用独立随机子流 'window'，不扰动晋升、调动、事件等既有随机流。 */
+  function drawWindows(s, log) {
+    var rngW = ST.svc.rng.stream(s, 'window');
+    var wm1 = 1 + Math.floor(rngW.next() * 12);
+    var wm2 = 1 + Math.floor(rngW.next() * 12);
+    if (wm2 === wm1) wm2 = (wm1 % 12) + 1;
+    s._windowMonths = [wm1, wm2];
+    if (log) log.push('本年度人事窗口：' + wm1 + ' 月、' + wm2 + ' 月（各考察一次）');
+    return s._windowMonths;
+  }
+  E.drawWindows = drawWindows;
+
   E.nextMonth = function (s) {
     var log = [];
     if (s.over) return { state: s, log: log, yearEnd: null, over: s.over };
@@ -282,9 +299,9 @@
     var newYear = false;
     if (s.date.m > 12) { s.date.m = 1; s.date.y++; s.age++; newYear = true; }
 
-    /* 2026-11-25 修（#297）：调动发起时机逐月随机化。旧「年初预抽两个固定窗口月」
-     * 的 _windowMonths 不再生成/触发——玩家只要满足在岗时间要求，任何月份都可能
-     * 被发起人事调整（触发见下方月度掷骰）。 */
+    /* 年度考察窗口（用户 2026-12-08 口径：每年两次上级考察，月份每年随机）：
+     * 跨入新年时抽两个不同月份存入 s._windowMonths，本年度的考察只在这两个月发起。 */
+    if (newYear && !s.over) drawWindows(s, log);
 
     /* 降级择岗落弹（2026-11-09）：上期排队的降级（处分/绩效）在无占道时
      * 弹出「降级 1 选 1」，职级下降随择岗落定生效。 */
@@ -393,26 +410,21 @@
       log.push('到达本级退休年龄 ' + E.retireAge(s) + ' 岁，本局结束。');
     }
 
-    /* 2026-11-25 修（#297 用户口径「只要满足在岗时间要求（晋升要同时满足层级年限），
-     * 任何时间都可能发起调动」）：调动发起时机逐月随机化——
-     *   · 1 月：固定跑一次计数窗（countYears=true）。postYears/lvYears 的日历年
-     *     口径不变：仍每年恰好 +1、仍「先按当前年限考察、后 +1」（同原第一窗）；
-     *   · 2~12 月：每月掷骰 move.windows.monthlyChance（默认 0.09，期望约
-     *     2 次考察/年，与原双窗口持平），命中即跑一次不计数窗口（同原第二窗）；
-     *   · 年限门槛不在这里预拦：tryPromote（岗位满 1 年＋层级年限＋冻结期＋
-     *     政绩门槛＋退休截断）与 flatRules（reusePostYears/tenureLimit）内部
-     *     自会判定，不达标时本窗自然「空手而归」，不会硬发起；
-     *   · pendingOffer（待择岗）期间不发起新调整，年限计数照常（窗口内自拦）；
-     *   · 掷骰用独立子流 'moveWin'，不扰动晋升/调动/事件等既有随机流。 */
+    /* 人事考察窗（用户 2026-12-08 口径：每年随机两次上级考察，月份每年抽定）：
+     *   · 在当年抽出的两个月份各考察一次（见 drawWindows）；存档里没有当年窗口时，
+     *     回退到 move.windows.months 列出的月份；
+     *   · 两次考察规则完全相同，都是独立的一次机会：第一次没通过，第二次再来；
+     *     任职年限的年度读数在年结时累加（见 yearEnd），与考察窗口无关；
+     *   · 一年最多调动一次，由「晋升须层级年限已满且岗位任职满 1 年、平级调动须岗位
+     *     任职满 1 年」的硬约束保证（tryPromote、flatRules、下方闲职平调里判定）；
+     *   · 年限门槛不在这里预拦：不达标时本次考察自然「空手而归」；
+     *   · pendingOffer（待择岗）期间不发起新调整。 */
     var pw7 = null;
-    if (!s.over && s.date.m === 1) {
-      pw7 = E.personnelWindow(s, true);    /* 1 月计数窗：年限 +1（口径同原第一窗） */
-      log = log.concat(pw7.log);
-    } else if (!s.over && s.date.m >= 2) {
-      var WCD = (cfg().move && cfg().move.windows) || {};
-      var mp = (typeof WCD.monthlyChance === 'number') ? WCD.monthlyChance : 0.09;
-      if (ST.svc.rng.stream(s, 'moveWin').next() < mp) {
-        pw7 = E.personnelWindow(s, false); /* 随机考察窗：只按当前年限发起，不计数 */
+    if (!s.over) {
+      var WM = (Array.isArray(s._windowMonths) && s._windowMonths.length >= 2)
+        ? s._windowMonths : ((cfg().move && cfg().move.windows && cfg().move.windows.months) || [1, 7]);
+      if (s.date.m === WM[0] || s.date.m === WM[1]) {
+        pw7 = E.personnelWindow(s);
         log = log.concat(pw7.log);
       }
     }
@@ -424,7 +436,7 @@
       log = log.concat(ye.log);
     }
 
-    /* [M2] 新月份：重新投放 6 件事 */
+    /* [M2] 新月份：重新投放当月事件 */
     if (!s.over) {
       refreshEvents(s);
       /* 审查顺延的突发事件并入当月队列前部（用户 2026-11-11：审查优先级
@@ -590,6 +602,16 @@
   /* 年终：绩效 → 晋升判定 → 落点分配（五路） */
   E.yearEnd = function (s) {
     var log = [];
+
+    /* 任职年限的年度读数各加 1（日历年口径；与考察窗口无关，两次考察共用同一套年限），
+     * 并推进「未晋升停留修正」。此前挂在每年第一个考察窗口上，容易被读成两次考察规则不同。 */
+    s.postYears = (s.postYears || 0) + 1;
+    s.lvYears = (s.lvYears || 0) + 1;
+    if (ST.svc.promote && ST.svc.promote.bumpStay) ST.svc.promote.bumpStay(s, false);
+    /* 「当年有效」的晋升加成标记清零（大事优秀办结、招商重大成果；P0637）。
+     * 1 月考察窗先于年结执行，用到的是刚结束这一年的标记。 */
+    s.yearGreat = 0;
+    s.yearInvest = false;
 
     /* ① 处分解除（5.3）：期满自动解除，记录永久留存；风险先做自然衰减 */
     if (ST.svc.punish) {
@@ -759,9 +781,7 @@
      * 1 月窗与 7 月窗共用同一个结果（同一年的风评不该掷两遍）。 */
     E.rollFame(s, log);
 
-    /* ④ 上级发起人事考察（#297 逐月随机化）：考察窗已从 yearEnd/固定月份
-     *    改为 nextMonth 里逐月掷骰发起（1 月固定计数窗 + 2~12 月 monthlyChance），
-     *    yearEnd 不再发起考察，仅保留返回结构兼容（pr/promoted 恒空）。 */
+    /* ④ 上级发起人事考察：考察窗在 nextMonth 里按当年随机抽出的两个月份发起（见 drawWindows）。yearEnd 不发起考察，仅保留返回结构兼容（pr/promoted 恒空）。 */
     var pw = { log: [], pr: null, promoted: false };
     var pr = pw.pr, promoted = pw.promoted;
     log = log.concat(pw.log);
@@ -788,24 +808,24 @@
     return { perf: r, promote: pr, promoted: promoted, log: log };
   };
 
-  /* ============================ 人事考察窗（#297 逐月随机化）============================
-   * 1 月计数窗由 nextMonth 固定调这里（countYears=true）；2~12 月掷骰命中时
-   * 调这里（countYears=false）。只按公式出结果、不做考察过程：
+  /* ============================ 人事考察窗（每年两次，月份随机）============================
+   * 由 nextMonth 在当年抽出的两个月份各调用一次，两次规则完全相同。只按公式出结果、不做考察过程：
    *   ① tryPromote（层级年限+职位年限+冻结期+政绩门槛+退休截断都在里面）→ 晋升候选池；
-   *   ② 未晋升：职位年限满足（windows.reusePostYears）且绩效良好以上 → 平级重用；
+   *   ② 未晋升、未届满：职位年限满足（windows.reusePostYears 满）、绩效良好以上且调动
+   *      综合分达到重用线 → 按概率平级重用（见 promote.flatRules）；
    *   ③ 到任期：绩效合格以上 → 平级轮岗；不合格 → 边缘化平调（承接原 decideMove 口径）。
    * 股长（m15059）：主任科员年限久未晋升且绩效合格以上 → 部门自任股长，职级不变。
-   * 口径说明：postYears/lvYears 的无条件 +1 只在 1 月计数窗做（countYears=true，
-   * 日历年口径）；随机考察窗只按当前年限发起平级/晋升规则，不再计数。
-   * 有 pendingOffer（待择岗）时本窗不发起新调整，但 1 月计数窗的年限照常累加。 */
-  E.personnelWindow = function (s, countYears) {
+   * 硬约束（用户 2026-12-08）：晋升须层级年限已满且岗位任职满 1 年；平级调动（含转任闲职）
+   * 须岗位任职满 1 年。任职年限的年度读数（postYears/lvYears）在 yearEnd 年结时各加 1，
+   * 与考察窗口无关；晋升判定另按实际月数核对（engine.getTenure）。
+   * 有 pendingOffer（待择岗）时本窗不发起新调整。 */
+  E.personnelWindow = function (s) {
     var log = [];
     if (s.pendingOffer) {
-      if (countYears) { s.postYears = (s.postYears || 0) + 1; s.lvYears = (s.lvYears || 0) + 1; }
       return { log: ['人事窗口：待择岗未定，本轮不再发起新的调整'], promoted: false, pr: null };
     }
 
-    /* ① 晋升考察（+1 之前判，与原 yearEnd 同口径：年中自主申请成功的那一年自然落选） */
+    /* ① 晋升考察（与原 yearEnd 同口径：年中自主申请成功的那一年自然落选） */
     var pr = ST.svc.promote.tryPromote(s, { org: true });
     var promoted = !!(pr.called && pr.ok);
     if (!pr.called) {
@@ -816,15 +836,19 @@
         _R.name + '晋升机会 p=' + (pr.info.p * 100).toFixed(0) + '%' +
         (pr.info.netBoost && pr.info.netBoost !== 1
           ? '（人脉 ' + Math.round(s.attrs.net) + ' → 过会系数 ×' + pr.info.netBoost.toFixed(2) + '）' : ''));
-      if (promoted) log.push('考核通过，予以提拔：晋升' + _R.name + '——待择岗');
+      if (promoted && pr.skip) {
+        /* 破格提拔（P0637）：政绩与综合评价都过硬，再掷一次命中 → 越一级 */
+        var _R2 = cfg().ranks.byLv(s.lv + 2);
+        log.push('考核通过，破格提拔：越级晋升' + (_R2 ? _R2.name : '') + '——待择岗');
+      }
+      else if (promoted) log.push('考核通过，予以提拔：晋升' + _R.name + '——待择岗');
       else log.push('考核未通过（未获提拔）');
     }
 
-    /* 无论升不升，岗位任职年数都 +1（仅 1 月窗：6.2 任期届满按同一岗位连续任职算） */
-    if (countYears) s.postYears = (s.postYears || 0) + 1;
+    /* 无论升不升，都进入下方的平级规则；任职年限的年度读数在 yearEnd 年结时累加 */
 
     if (promoted) {
-      /* 6.5：晋升不是直接落定，而是「推 6 岗、择 1」——这里只生成候选池，
+      /* 6.5：晋升不是直接落定，而是「推 8 岗、择 1」——这里只生成候选池，
        * 真正生效在玩家选岗之后（ST.svc.offers.apply）。
        * m16562③：明升暗降两个特例场景——临退休前晋升 / 健康差无力承担核心职责，
        * 候选池改推 2 闲职（职级照升、落点闲职）；临退休仍无法晋升者由下方
@@ -869,6 +893,8 @@
         return { log: log, promoted: true, pr: pr };
       }
       if (ST.svc.offers) {
+        /* 破格提拔时告知候选池按高一级生成；offers.makePending 用完即清 */
+        s._skipLevel = !!pr.skip;
         ST.svc.offers.makePending(s, 'promote');
       } else {
         /* 兜底：没有 offers 服务时退回直接升 */
@@ -889,7 +915,7 @@
       return { log: log, promoted: true, pr: pr };
     }
 
-    if (countYears) { s.lvYears += 1; ST.svc.promote.bumpStay(s, false); }
+    /* 未晋升：停留修正（每多停留一年未晋升，下次晋升概率累加一步）在 yearEnd 年结时推进 */
 
     /* ---- 履职体检（用户 2026-11-09 原文口径）----
      * 「健康 60 以下就会认为无法履职……不符合晋升条件的，就让他在任期满的时候
@@ -944,8 +970,12 @@
     }
 
     /* m16562③：临退休无法晋升者 → 平调闲职部门（职级不变、只换闲职；
-     * 必须在平级三规则之前判，否则会被 flatRules 的 reuse/rotate 抢先走掉） */
-    if (RP0.nearRetireUnpromoted && ST.svc.offers) {
+     * 必须在平级三规则之前判，否则会被 flatRules 的 reuse/rotate 抢先走掉）。
+     * 已在闲职岗位的不再重复平调（2026-12-08 修）：旧写法每个考察窗都会再发起一次
+     * 闲职平调，临退休几年里一年被连调数次。平级调动同样须岗位任职满 1 年（硬约束），
+     * 按实际任职月数判断（engine.getTenure），年度读数粒度太粗。 */
+    if (RP0.nearRetireUnpromoted && ST.svc.offers && !(s.post && s.post.idle) &&
+        E.getTenure(s, 'post') >= 1) {
       var ret0 = E.retireAge(s);
       if ((s.age + 1) >= (ret0 - (RP0.nearRetireAgeGap != null ? RP0.nearRetireAgeGap : 2))) {
         s._nearRetirePlacing = '临退休未获晋升';
@@ -962,6 +992,9 @@
     var fw = ST.svc.promote.flatRules(s);
     if (fw.kind === 'reuse' || fw.kind === 'rotate' || fw.kind === 'marginal') {
       applyOutcome(s, { outcome: fw.kind, info: null, reason: fw.reason }, log);
+    } else if (fw.reason) {
+      /* 进入过重用判定但未命中：把综合分与结论写进月报，玩家看得到为什么原地不动 */
+      log.push('平级考察：' + fw.reason + '，原地不动');
     }
     return { log: log, promoted: false, pr: pr };
   };
@@ -975,11 +1008,11 @@
     var band = s.post.band || 'county';
 
     if (mv.outcome === 'reuse') {
-      /* 6.6：平级重用推 4 岗（常务副职/常委/要害部门/更重要平台/条块互换），择 1。
+      /* 6.6：平级重用推 6 岗（常务副职/常委/要害部门/更重要平台/条块互换），择 1。
        * 年限归零放在 offers.apply（真正上任那一刻），不在这里提前动（用户 m02945）。 */
       delete s.post.guizhang;   /* 重用换部门，原部门内设股长随岗消失（m15059） */
       if (ST.svc.offers && ST.svc.offers.makePending(s, 'reuse')) {
-        log.push('平级重用（' + mv.reason + '）：待择岗 4 选 1');
+        log.push('平级重用（' + mv.reason + '）：待择岗 ' + ((ST.svc.offers.CAP && ST.svc.offers.CAP.reuse) || 6) + ' 选 1');
       } else {
         s.post.core = Math.min(1.00, +(s.post.core + 0.25).toFixed(2));
         E.stampTenure(s, 'post');
@@ -1143,7 +1176,7 @@
   }
   E.archiveDismissDocs = archiveDismissDocs;
 
-  /* 本月 6 件事。M2 起改成 3.5.5 生成引擎按 pushable 投放。 */
+  /* 本月事件。M2 起由 3.5.5 生成引擎按 pushable 投放。 */
   function refreshEvents(s) {
     if (!ST.svc || !ST.svc.gen) { s.monthEvents = null; return; }
     ST.svc.gen.monthly(s);          // M2-3：月初投放（含上月未办项的「放一放」累计）

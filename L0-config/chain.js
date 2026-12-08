@@ -14,7 +14,7 @@
  *   · 每阶段按 3.4 四档结算：差−2／合格+2／良好+6／优秀+11，再乘事件大小 S 与 panelCoef。
  *   · 阶段按顺序解锁；下一阶段最早可推送月 ＝ 上一阶段结算月 ＋ 最小间隔
  *     （最小间隔按项目类型取 1～6 个月）。
- *   · 链上节点必做，占当月三件日常事务的一个名额；不进六件自选列表，不可跳过、
+ *   · 链上节点必做，占当月四件日常事务的一个名额；不进八件自选列表，不可跳过、
  *     不可搁置、不累积恶化值。
  *   · 启动者贡献分 ＝ 落成阶段结算额 × (0.20 ＋ 0.20×k/n)，落成时结算、永久保留、
  *     不受时效折权；k＝任内推进完成的阶段数，n＝项目总阶段数。
@@ -94,9 +94,9 @@
 
     /* ---- 链上节点必做，占当月名额（P0511 硬约束二） ---- */
     occupySlot: true,
-    slotPerMonth: 3,              /* 当月三件日常事务，链上节点占其一，该月只能再自选两件 */
+    slotPerMonth: 4,              /* 当月四件日常事务（2026-12-08 与 view-events 的 EV.SLOTS 对齐，原为 3），链上节点占其一，该月只能再自选三件 */
     noStack: { skip: false, shelve: false, worsen: false }, /* 不可跳过、不可搁置、不累积恶化值 */
-    fixedPush: true,              /* 不进六件自选列表，以「待办重点事项」固定推送 */
+    fixedPush: true,              /* 不进八件自选列表，以「待办重点事项」固定推送 */
     chainId: 'pendingKeyTask',    /* 固定推送的类型标记 */
 
     /* ---- 调离时的结算（P0510） ---- */
@@ -181,8 +181,8 @@
     if (C.starter.valueRange[0] !== 0.20 || C.starter.valueRange[1] !== 0.40) e.push('启动者贡献分取值应落在 0.20～0.40（P0510）');
 
     /* 链上节点必做（P0511 硬约束二） */
-    if (C.occupySlot !== true) e.push('项目链节点应占当月三件名额之一（P0511）');
-    if (C.slotPerMonth !== 3) e.push('当月日常事务名额应为 3（2.3/P0511）');
+    if (C.occupySlot !== true) e.push('项目链节点应占当月四件名额之一（P0511）');
+    if (C.slotPerMonth !== 4) e.push('当月日常事务名额应为 4（与 view-events 的 EV.SLOTS 一致）');
     if (C.noStack.skip !== false || C.noStack.shelve !== false || C.noStack.worsen !== false) {
       e.push('链上节点不可跳过、不可搁置、不累积恶化值（P0511）');
     }

@@ -110,6 +110,19 @@
      * 这是低风险在安全区里唯一还剩下的回报（用户口径「风险越低、小概率获得加成」）。 */
     var FM = ST.cfg.effect && ST.cfg.effect.fame;
     if (FM && PR.fameOn(s)) S += (FM.sBonus || 0);
+    /* 特殊情况直接加成到 S（P0637，cfg.score.formula.special；2026-12-08 接入）：
+     *   · 连续三年绩效优秀 → S + threeYearsExcellent（看最近三个已结算年度的等次）；
+     *   · 当年有大事以优秀档办结 → S + greatSettle（apply.delta 记 s.yearGreat）；
+     *   · 当年有招商引资重大成果 → S + invest（project.settle 记 s.yearInvest）。
+     * 后两项「当年发生、当年有效」，由 engine.yearEnd 年终清零。 */
+    var SP = C.formula && C.formula.special;
+    if (SP) {
+      var log3 = (s.perfLog || []).slice(-3);
+      if (SP.threeYearsExcellent && log3.length === 3 &&
+          log3.every(function (x) { return x.band === 'excellent'; })) S += SP.threeYearsExcellent;
+      if (SP.greatSettle && (s.yearGreat || 0) > 0) S += SP.greatSettle;
+      if (SP.invest && s.yearInvest) S += SP.invest;
+    }
     return { S: S, f: f, w: w };
   };
 
@@ -288,14 +301,23 @@
     var rng = ST.svc.rng.stream(s, 'promo');
     var roll = rng.next();
     var ok = roll < info.p;
-    
+    /* 破格提拔（P0637，cfg.score.formula.special.breakGlass；2026-12-08 接入）：
+     * 晋升已通过、无未解除处分、政绩单项（f₂）不低于 polGE、S 不低于 SGE 时，
+     * 再以 prob 的概率跳过一级——晋升候选按 lv+2 生成（engine 置 s._skipLevel）。 */
+    var skip = false;
+    var BG = S0().formula && S0().formula.special && S0().formula.special.breakGlass;
+    if (ok && BG && BG.prob > 0) {
+      var noOpen = !(BG.noOpenPunish && ST.svc.punish && ST.svc.punish.frozen(s));
+      var sc2 = PR.S(s);
+      if (noOpen && sc2.f.f2 >= BG.polGE && sc2.S >= BG.SGE) skip = rng.next() < BG.prob;
+    }
     if (ok) {
       /* 职级提升：薪资基数累加更新 (m01747) */
       if (ST.svc.salary && ST.svc.salary.updateBaseOnPromo) {
-        ST.svc.salary.updateBaseOnPromo(s, info.to);
+        ST.svc.salary.updateBaseOnPromo(s, info.to + (skip ? 1 : 0));
       }
     }
-    return { called: true, roll: +roll.toFixed(4), ok: ok, info: info };
+    return { called: true, roll: +roll.toFixed(4), ok: ok, skip: skip, info: info };
 
   };
 
@@ -383,13 +405,36 @@
     return { score: +score.toFixed(4), S: +S.toFixed(4), attr: +attr.toFixed(4) };
   };
 
-  /* 任期届满（6.2）：地方领导 5 年、部门（条条）3 年；非领导职务不参与 */
+  /* 是否地方领导班子成员（6.2「地方领导」口径；2026-12-08 订正）：
+   *   · 政府领导班子：正职与副职（含常务副县长／常务副市长）；
+   *   · 党委领导班子：本级书记、副书记、常委，以及常委兼任的部门正职；
+   *   · 民众代表大会领导班子：主任、副主任（乡镇为主席、副主席）。
+   * 其余一律按「部门（条条）」处理：政府工作部门及其内设机构、法检监、闲职等。
+   * 旧实现按层级判断（县、乡 5 年，市及以上 3 年），县局局长与县长同为 5 年、
+   * 市长与省长反而只有 3 年，与配置本意相反。 */
+  PR.isLocalLeader = function (s, post) {
+    var p = post || (s && s.post) || {};
+    var C = ST.cfg.posts || {};
+    var bare = String(p.title || '').replace(/^常务/, '').split('兼')[0];
+    if (!bare) return false;
+    if (C.CHIEF && C.CHIEF.test(bare)) return true;
+    if (p.standing) return true;
+    if (ST.svc.appoint && ST.svc.appoint.orgMembership) {
+      var om = ST.svc.appoint.orgMembership(null, p);
+      if (om && om.committee) return true;
+    }
+    if (C.sysOf && C.sysOf(p) === 'peoplecongress' &&
+        ['chief', 'deputy', 'exec'].indexOf(p.kind) >= 0) return true;
+    return false;
+  };
+
+  /* 任期届满（6.2）：地方领导 5 年、部门（条条）3 年；非领导职务不参与。
+   * 到期换岗时年限重算，故只看现任岗位属于哪一类。 */
   PR.tenureLimit = function (s) {
     var T = (ST.cfg.move && ST.cfg.move.tenure) || {};
     var kind = (s.post && s.post.kind) || 'staff';
     if (T.nonLeadExempt && ['staff', 'clerk'].indexOf(kind) >= 0) return 0;   // 0 = 不参与
-    var isLocal = (s.post && (s.post.band === 'county' || s.post.band === 'town'));
-    return isLocal ? (T.localYears || 5) : (T.deptYears || 3);
+    return PR.isLocalLeader(s) ? (T.localYears || 5) : (T.deptYears || 3);
   };
 
   PR.decideMove = function (s, promoted) {
@@ -406,11 +451,16 @@
     return { outcome: 'marginal', info: ms, reason: base + '综合分 ' + ms.score + ' < ' + OR.stayAt };
   };
 
-  /* ---------------- 平级三规则（用户 m15059：双窗口「只按公式出结果」） ----------------
-   * 窗口月里先跑 tryPromote（晋升考察），未成再跑这里。调用时 postYears/lvYears 已 +1。
-   *   ② 职位年限满足（windows.reusePostYears 满）且绩效良好及以上 → 平级重用
+  /* ---------------- 平级三规则（用户 m15059：「只按公式出结果」） ----------------
+   * 考察窗里先跑 tryPromote（晋升考察），未成再跑这里。
+   *   ② 未届满：职位年限满足（windows.reusePostYears 满）、绩效良好及以上、调动综合分
+   *      达到重用线（move.outcomeRule.reuseAt）→ 按概率重用：
+   *      概率 = reuseChance ×（综合分 − 重用线）÷（1 − 重用线），未命中则原地不动。
+   *      （2026-12-08 订正：旧写法满两年且良好即确定性重用，绩效良好的干部每两年必被平调。）
    *   ③ 到职位任期（postYears ≥ tenureLimit）：绩效合格及以上 → 平级轮岗；否则边缘化平调
-   * 非领导职务 tenureLimit=0，不参与 ②③（6.2：届满强制轮换不含非领导）。 */
+   * 非领导职务 tenureLimit=0，不参与 ②③（6.2：届满强制轮换不含非领导）。
+   * 综合分口径见 PR.moveScore：0.60×S + 0.40×属性加权，即用户口径 m01677
+   * 「口碑/僚属/人脉/健康不进绩效，进调动时的加权」。 */
   PR.flatRules = function (s) {
     var W = (ST.cfg.move && ST.cfg.move.windows) || {};
     /* 退居二线的闲职务（用户 2026-11-09 二次澄清）：
@@ -430,13 +480,35 @@
     var lim = PR.tenureLimit(s);
     var py = s.postYears || 0;
     var frozen = ST.svc.punish && ST.svc.punish.frozen(s);
+    /* 硬约束（用户 2026-12-08）：平级调动须岗位任职满 1 年。
+     * 下面的重用、轮岗门槛本就高于 1 年，这里显式写死，防止以后调低门槛时被绕过。 */
+    if (py < 1) return { kind: 'stay', reason: '岗位任职未满 1 年，不安排平级调动' };
     if (lim > 0 && py >= lim) {
       if (B[band] >= B[W.rotateBand || 'pass'])
         return { kind: 'rotate', reason: '到职位任期（' + lim + ' 年）且绩效合格以上 → 平级轮岗' };
       return { kind: 'marginal', reason: '到职位任期但绩效不合格 → 边缘化平调' };
     }
-    if (lim > 0 && !frozen && py >= (W.reusePostYears || 2) && B[band] >= B[W.reuseBand || 'good'])
-      return { kind: 'reuse', reason: '职位年限满 ' + py + ' 年且绩效良好以上 → 平级重用' };
+    if (lim > 0 && !frozen && py >= (W.reusePostYears || 2) && B[band] >= B[W.reuseBand || 'good']) {
+      var OR = (ST.cfg.move && ST.cfg.move.outcomeRule) || {};
+      var score = PR.moveScore(s).score;
+      var at = OR.reuseAt;
+      var p = 0;
+      if (typeof at === 'number' && score >= at) {
+        p = (W.reuseChance || 0) * (at >= 1 ? 1 : (score - at) / (1 - at));
+        /* 当年有大事以优秀档办结（P0637）：该次重用概率乘 greatReuseX */
+        var SPx = ST.cfg.score && ST.cfg.score.formula && ST.cfg.score.formula.special;
+        if ((s.yearGreat || 0) > 0 && SPx && SPx.greatReuseX) p *= SPx.greatReuseX;
+        p = Math.max(0, Math.min(1, p));
+      }
+      var roll = p > 0 ? ST.svc.rng.stream(s, 'reuse').next() : 1;
+      if (roll < p) {
+        return { kind: 'reuse', reason: '任职 ' + py + ' 年、绩效良好以上，综合分 ' + score.toFixed(2) +
+          ' 达到重用线 ' + at + ' → 平级重用', p: +p.toFixed(3), score: score };
+      }
+      return { kind: 'stay', p: +p.toFixed(3), score: score, reason: p > 0
+        ? '综合分 ' + score.toFixed(2) + ' 达到重用线，本次考察未获重用'
+        : '综合分 ' + score.toFixed(2) + ' 未到重用线 ' + at };
+    }
     return { kind: 'stay' };
   };
 

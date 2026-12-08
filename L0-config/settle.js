@@ -33,9 +33,9 @@
    *   pass  按惯例办  → 谁都不得罪（sub/net 最高），口碑几乎不涨，最省力
    *   poor  糊弄过去  → 省力、不得罪人，但口碑崩，且留下恶化隐患（走已有 derive 机制）
    *
-   * 量级说明：新口径「8 选 4」，一局最多约 1908 件（636 月 × 3 件自选 + 必办/链）。
+   * 量级说明：现行口径「8 选 4」，一局最多约 1824 件（38 年 × 12 月 × 4 件自选，另加必办与链节点）。
    * 单次属性增量压在 ±2 以内（rep/sub/net 边际递减 + attrCap 兜底），
-   * 配合 engine.nextMonth 的 2%/月 向 50 回归，形成稳定画像而非撞天花板。
+   * 配合 engine.nextMonth 的 2%/月 向 60 回归（E.NEUTRAL_ATTR），形成稳定画像而非撞天花板。
    * 设计意图（非精确稳态）：
    *   · great 较真：政绩/口碑大涨，但僚属/人脉微负（取舍落在关系上，不落在健康上）；
    *   · pass 圆融：谁都不得罪，僚属/人脉最高，口碑几乎不涨；
@@ -116,6 +116,27 @@
     panelDelta: PANEL,
     panelUnit: PANEL_UNIT,
 
+    /* ---- 决定类型 → 绩效分与政绩（2026-12-08 用户裁定）----
+     * 选项改写为四种决定后，绩效与政绩按「决定」给，档位只管属性与面板。
+     *   accomplish  办成：依法依规把事办成 —— 绩效 10 分；政绩按规模与重要度给少量
+     *   tradeoff    取舍：折中推进 —— 绩效 8 分；政绩约为办成的六成
+     *   procedural  程序：上报、上会、暂缓、依规不予受理 —— 一般事务绩效 6 分、
+     *               重点事项 4 分（不担当）；不产生政绩
+     *   improper    不当：徇私、放水、违规推进 —— 绩效 2 分；默认不产生政绩；
+     *               选项另标 advance（违规推进让事项快速落地）时，短期政绩高于合规办成，
+     *               风险与审查风险照旧由档位与标记结算
+     * 未声明 decide 的选项按档位对应默认决定类型：优秀→办成、良好→取舍、合格→程序、差→不当。
+     * 政绩 = 系数 × 规模² ×（1 + priBonus × 重要度），只给推进了事项的决定。系数取得很小，
+     * 是为了保住「政绩主要来自项目链」这道晋升主闸门（用户裁定日常事务只给少量政绩）。 */
+    decisions: {
+      accomplish:  { name: '办成', perf: 10, polCoef: 0.08 },
+      tradeoff:    { name: '取舍', perf: 8,  polCoef: 0.05 },
+      procedural:  { name: '程序', perf: 6,  perfKey: 4, polCoef: 0 },
+      improper:    { name: '不当', perf: 2,  polCoef: 0, advancePolCoef: 0.10 },
+      priBonus: 0.5,          /* 重要度每级对政绩的加成比例（重要度 0 常规 / 1 重点 / 2 头等）*/
+      keyPriority: 2          /* 重要度不低于此值即重点事项：程序性决定按 perfKey 记绩效 */
+    },
+
     /* 3.5.4【属性变动幅度·硬性上限】P0211：单次变动上限（special＝特殊情形） */
     attrCap: {
       /* 健康单次上限 12（2026-11-09）：3.5.4 原文的「≤3」是按「一件小事 −1~3」
@@ -150,6 +171,23 @@
     var PANEL_FIELDS = ['gdp', 'fin', 'env', 'debt'];
 
     e = e.concat(U.len(S.tiers, 4, '四档列表'));
+
+    /* 决定类型表（2026-12-08）：四种决定齐全，绩效分在 0~10，政绩系数不为负 */
+    var DC = S.decisions, DK = ['accomplish', 'tradeoff', 'procedural', 'improper'];
+    for (i = 0; i < DK.length; i++) {
+      var dc = DC && DC[DK[i]];
+      if (!dc || !dc.name) { e.push('decisions.' + DK[i] + ' 缺少配置或名称'); continue; }
+      if (!(dc.perf >= 0 && dc.perf <= 10)) e.push('decisions.' + DK[i] + '.perf 应在 0~10');
+      if (dc.perfKey != null && !(dc.perfKey >= 0 && dc.perfKey <= dc.perf)) e.push('decisions.' + DK[i] + '.perfKey 应在 0~perf 之间');
+      if (!(dc.polCoef >= 0)) e.push('decisions.' + DK[i] + '.polCoef 不应为负');
+    }
+    if (DC && DC.improper && DC.accomplish &&
+        !(DC.improper.advancePolCoef > DC.accomplish.polCoef && DC.improper.advancePolCoef > 0)) {
+      e.push('违规推进的短期政绩应高于合规办成（improper.advancePolCoef > accomplish.polCoef）');
+    }
+    if (DC && DC.accomplish && DC.tradeoff && !(DC.tradeoff.polCoef < DC.accomplish.polCoef)) {
+      e.push('取舍的政绩应低于办成（tradeoff.polCoef < accomplish.polCoef）');
+    }
     if (S.tiers.join(',') !== 'poor,pass,good,great') {
       e.push('四档顺序应为 poor,pass,good,great，实为 ' + S.tiers.join(','));
     }

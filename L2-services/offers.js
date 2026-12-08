@@ -161,8 +161,13 @@
     return (P && P.poolClass) ? P.poolClass(sys) : 'gov';
   }
   /* 池子规模（用户 2026-11-08：晋升 8 岗、重用 6 岗、轮岗 4 岗；
-   * 2026-11-09 补定：闲职 2、降级 1——降级也是调动，玩家择 1 岗） */
-  OF.CAP = { promote: 8, reuse: 6, rotate: 4, idle: 2, demote: 1 };
+   * 2026-11-09 补定：闲职 2、降级 1——降级也是调动，玩家择 1 岗）。
+   * 2026-12-08：数值统一取自 move.slots（单一真源），不再在这里另写一份。 */
+  var MS = (ST.cfg.move && ST.cfg.move.slots) || {};
+  OF.CAP = {
+    promote: MS.promote || 8, reuse: MS.reuse || 6, rotate: MS.rotate || 4,
+    idle: MS.promoteIdle || 2, demote: MS.demote || 1
+  };
 
   /* --------------------------------------------------------------------------
    * 调动岗位的来源口亲和（2026-11-16 用户：跨系统流动要贴合现实）
@@ -719,7 +724,8 @@
         tag: '本部门职级晋升', type: 'promote'
       }];
     } else if (type === 'promote') {
-      var to = Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1);
+      /* 破格提拔（s._skipLevel，P0637）时目标职级高两级；否则高一级 */
+      var to = Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1 + (s._skipLevel ? 1 : 0));
       /* A4 冷岗翻身：二线部门（core≤0.20）任满一届且绩效合格以上 → 候选 8→10 */
       var MC = ST.cfg.move;
       var coldTo = (MC && MC.coldRevive && MC.coldRevive.slotsTo) || 10;
@@ -1433,8 +1439,9 @@
       c.signal = OF.signalOf(c);
     });
 
-    /* 6.5 规则①：晋升类必须严格高一职级 */
-    if (type === 'promote') list = list.filter(function (c) { return c.lv === lv + 1; });
+    /* 6.5 规则①：晋升类必须严格高一职级（破格提拔 s._skipLevel 时为高两级） */
+    var toLv = Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1 + (s._skipLevel ? 1 : 0));
+    if (type === 'promote') list = list.filter(function (c) { return c.lv === toLv; });
     /* 含金量从高到低排，玩家一眼看出哪个是「要害」 */
     list.sort(function (a, b) { return b.pv - a.pv; });
 
@@ -1470,6 +1477,12 @@
 
   OF.makePending = function (s, type) {
     var list = OF.build(s, type);
+    /* 破格提拔（s._skipLevel）按高一级生成；该级没有合法候选时退回常规的一级晋升 */
+    if (!list.length && s._skipLevel) {
+      s._skipLevel = false;
+      list = OF.build(s, type);
+    }
+    s._skipLevel = false;
     if (!list.length) return null;
     s.pendingOffer = { type: type, list: list, y: s.date.y, m: s.date.m };
     return s.pendingOffer;

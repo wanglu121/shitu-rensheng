@@ -1,17 +1,16 @@
 /* ============================================================================
- * _dev/_probe_movetiming.js —— #297 调动时机逐月随机化 + 职位含量确定性（2026-11-25）
- * 用户口径：
- *   ① 「调动时机这个感觉还是有点固定，不够随机，只要满足在岗时间要求
- *      （晋升要同时满足层级年限）任何时间都可能发起调动」
- *      → 旧「年初预抽两个固定窗口月」应改为逐月掷骰；
- *   ② 「职位含量错配，调动引擎算的结果也有问题」
- *      → 现任岗位 core 不得随机抽档，须与部门四档（deptCore）一致。
+ * _dev/_probe_movetiming.js —— 调动时机与职位含量确定性
+ * 口径沿革：
+ *   · 2026-11-25（#297）：考察时机由「年初预抽两个固定窗口月」改为逐月掷骰；
+ *   · 2026-12-08（用户订正）：改回每年两次上级考察，月份每年年初随机抽取
+ *     （两个不同月份，存 s._windowMonths），不固定在 1 月、7 月，也不逐月掷骰；
+ *   · 职位含量：现任岗位 core 不得随机抽档，须与部门四档（deptCore）一致。
  *
  * 本探针验证：
  *   A. PP.deptCore 按部门条线取档正确（组织部=1.00、政策研究室=0.25 等）；
  *   B. 开局岗位 core === deptCore(部门名, band)（engine.newRun 不再随机抽）；
- *   C. 多局 × 60 月统计「上级发起考核」触发的月份分布——不再固定两个月，
- *      1 月必现（计数窗），其余月份按 monthlyChance 散布，年均约 2 次；
+ *   C. 多局 × 60 月统计「上级发起考核」触发的月份分布——只落在当年随机抽出的两个月份，
+ *      多年累计覆盖多个不同月份，年均约 2 次；
  *   D. 首年在岗不满 1 年：不得出现任何实际岗位变动（晋升/重用/轮岗）。
  *
  * 跑：node _dev/_probe_movetiming.js
@@ -83,6 +82,7 @@ console.log('== C. 调动考察触发月份分布（20 局 × 60 月） ==');
 (function () {
   var monthHit = {}, monthsSeen = {}, totalWin = 0, years = 0;
   var perYear = {};
+  var offWindow = 0, badWm = 0;
   for (var i = 0; i < 20; i++) {
     var s = E.newRun(92000 + i * 733, {});
     var mcount = 0;
@@ -90,11 +90,14 @@ console.log('== C. 调动考察触发月份分布（20 局 × 60 月） ==');
       mcount++;
       var yIdx = Math.floor((mcount - 1) / 12);
       var r = E.nextMonth(s);
+      var wmNow = s._windowMonths;
+      if (!Array.isArray(wmNow) || wmNow.length !== 2 || wmNow[0] === wmNow[1]) badWm++;
       (r.log || []).forEach(function (line) {
         if (/上级发起考核/.test(String(line))) {
           totalWin++;
           monthHit[s.date.m] = (monthHit[s.date.m] || 0) + 1;
           perYear[yIdx] = (perYear[yIdx] || 0) + 1;
+          if ((s._windowMonths || []).indexOf(s.date.m) < 0) offWindow++;
         }
       });
       if (s.pendingOffer && E.resolvePending) E.resolvePending(s, 'best');
@@ -105,13 +108,15 @@ console.log('== C. 调动考察触发月份分布（20 局 × 60 月） ==');
   console.log('      触发月份覆盖：' + monthsWithHit.join('、') + ' 月');
   console.log('      各月触发次数：' + monthsWithHit.map(function (m) { return m + '月×' + monthHit[m]; }).join('  '));
   var avg = totalWin / (years * 5);
-  console.log('      年均考察次数：' + avg.toFixed(2) + '（期望 ≈1 + 11×0.09 ≈ 1.99）');
-  if (monthsWithHit.length >= 5) ok('触发月份不再固定：覆盖 ' + monthsWithHit.length + ' 个不同月份');
-  else bad('触发月份仅覆盖 ' + monthsWithHit.length + ' 个月：' + monthsWithHit.join(','));
-  if (avg >= 1.2 && avg <= 3.2) ok('年均考察频率正常（' + avg.toFixed(2) + ' 次/年）');
+  console.log('      年均考察次数：' + avg.toFixed(2) + '（每年随机抽两个月份）');
+  if (monthsWithHit.length >= 6) ok('考察月份每年随机：' + years * 5 + ' 个年度累计覆盖 ' + monthsWithHit.length + ' 个不同月份');
+  else bad('考察月份只覆盖 ' + monthsWithHit.length + ' 个月，不像每年随机抽取');
+  if (!offWindow) ok('考察只落在当年抽出的窗口月份');
+  else bad('有 ' + offWindow + ' 次考察落在窗口月份之外');
+  if (avg >= 1.4 && avg <= 2.1) ok('年均考察两次（' + avg.toFixed(2) + ' 次/年）');
   else bad('年均考察频率异常：' + avg.toFixed(2) + ' 次/年');
-  if (monthHit[1] >= years * 5 * 0.9) ok('1 月计数窗稳定触发（' + monthHit[1] + '/' + (years * 5) + ' 年）');
-  else bad('1 月计数窗触发不足：' + (monthHit[1] || 0) + '/' + (years * 5));
+  if (!badWm) ok('每个月份状态下的年度窗口均为两个不同月份');
+  else bad('有 ' + badWm + ' 个时点的年度窗口不是两个不同月份');
 })();
 
 /* ---- D. 实际调动发起时在岗必须已满 1 年 ----
@@ -142,6 +147,48 @@ console.log('== D. 实际调动（待择岗）发起时在岗年限均满 1 年 
   }
   if (!violate) ok('共 ' + checked + ' 次实际调动发起，全部满足在岗满 1 年');
   else bad(violate + '/' + checked + ' 次调动发起时在岗不满 1 年——' + example);
+})();
+
+/* ---- E. 一年最多调动一次（用户 2026-12-08 口径：两次考察是两次机会，不是两次调动）----
+ * 每次实际调动（「待择岗」日志）记下绝对月序：同一日历年内不得出现两次，
+ * 相邻两次间隔不得小于 12 个月。由「岗位任职满 1 年」硬约束保证，这里做回归固化。 */
+console.log('== E. 一年最多调动一次，相邻调动间隔 ≥ 12 个月 ==');
+(function () {
+  var sameYear = 0, tooClose = 0, n = 30, total = 0, example = '';
+  for (var i = 0; i < n; i++) {
+    var s = E.newRun(88000 + i * 613, {});
+    var m2 = 0, moves = [];
+    while (!s.over && m2 < 456) {
+      m2++;
+      var y0 = s.date.y;
+      var r = E.nextMonth(s);
+      (r.log || []).forEach(function (line) {
+        /* 同一次调动可能写多行带「待择岗」的日志（如临退休晋升：提拔一行、安置一行），
+         * 按月去重，一个月至多记一次调动 */
+        if (/待择岗/.test(String(line)) && !(moves.length && moves[moves.length - 1].abs === m2)) {
+          moves.push({ abs: m2, y: y0 });
+        }
+      });
+      if (s.pendingReview && ST.svc.punish && ST.svc.punish.resolveReview) {
+        try { ST.svc.punish.resolveReview(s, 'partial'); } catch (e) { }
+      }
+      if (s.pendingOffer && E.resolvePending) E.resolvePending(s, 'best');
+    }
+    moves.forEach(function (mv, k) {
+      total++;
+      if (k > 0) {
+        if (mv.y === moves[k - 1].y) {
+          sameYear++;
+          if (!example) example = 'seed ' + (88000 + i * 613) + '：第 ' + mv.y + ' 年内两次调动';
+        }
+        if (mv.abs - moves[k - 1].abs < 12) tooClose++;
+      }
+    });
+  }
+  if (!sameYear) ok(n + ' 局共 ' + total + ' 次调动，同一日历年内均至多一次');
+  else bad(sameYear + ' 处同年内两次调动——' + example);
+  if (!tooClose) ok('相邻两次调动间隔均不小于 12 个月');
+  else bad(tooClose + ' 处相邻调动间隔不足 12 个月');
 })();
 
 console.log(fails ? '\n结果：' + fails + ' 项未过' : '\n结果：全部通过');

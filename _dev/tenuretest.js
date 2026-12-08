@@ -120,5 +120,38 @@ ck(E.getTenure(sE, 'rank') === 0 && E.tenureMonths(sE, 'rank') === 0, '层级年
 ck(E.getTenure(sE, 'post') === 0, '岗位年限归零');
 
 PR.tryPromote = _tp;
+
+/* ---------- F：任期届满按「地方领导班子 / 部门」判断（2026-12-08 订正） ---------- */
+console.log('=== F 任期：地方领导班子 5 年、部门（条条）3 年 ===');
+function mkPost(title, deptName, band, kind, extra) {
+  var p = { title: title, deptName: deptName, band: band, kind: kind || 'chief', org: { top: deptName } };
+  if (extra) Object.keys(extra).forEach(function (k) { p[k] = extra[k]; });
+  return p;
+}
+var T = ST.cfg.move.tenure;
+var sT = E.newRun(9107);
+sT.post.kind = 'deputy';
+[/* 岗位, 部门, 层级, kind, 额外字段, 期望任期 */
+  ['县长', '随云县人民政府', 'county', 'chief', null, T.localYears],
+  ['副县长', '随云县人民政府', 'county', 'deputy', null, T.localYears],
+  ['常务副市长', '潮阳市人民政府', 'city', 'exec', null, T.localYears],
+  ['市长', '潮阳市人民政府', 'city', 'chief', null, T.localYears],
+  ['省长', '江南省人民政府', 'province', 'chief', null, T.localYears],
+  ['局长', '随云县财政局', 'county', 'chief', null, T.deptYears],
+  ['副局长', '随云县财政局', 'county', 'deputy', null, T.deptYears],
+  ['局长', '潮阳市教育局', 'city', 'chief', null, T.deptYears],
+  ['厅长', '江南省财政厅', 'province', 'chief', null, T.deptYears],
+  ['部长', '财政部', 'national', 'chief', null, T.deptYears],
+  ['副部长', '财政部', 'national', 'deputy', null, T.deptYears],
+  ['县长兼公安局局长', '随云县人民政府', 'county', 'chief', null, T.localYears]
+].forEach(function (c) {
+  sT.post = mkPost(c[0], c[1], c[2], c[3], c[4]);
+  var got = PR.tenureLimit(sT);
+  ck(got === c[5], c[2] + ' ' + c[0] + ' → 任期 ' + got + ' 年（应为 ' + c[5] + '）');
+});
+/* 非领导职务不参与届满轮换 */
+sT.post = mkPost('科员', '随云县财政局', 'county', 'staff');
+ck(PR.tenureLimit(sT) === 0, '非领导职务不参与届满轮换（任期为 0）');
+PR.tryPromote = _tp;
 console.log('========================================');
 if (fail === 0) console.log('全部通过 ✅'); else { console.log('失败 ' + fail + ' 项 ❌'); process.exit(1); }

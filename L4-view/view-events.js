@@ -120,7 +120,7 @@
     return (s.monthEvents && s.monthEvents.slotN) || EV.SLOTS;
   }
   function slotsLeft(s) { return Math.max(0, slotMax(s) - doneCount(s)); }
-  /* 派生负面事件：强制办，但不占那 3 件自选名额。
+  /* 派生负面事件：强制办，但不占那 4 件自选名额。
    * 两个关键口径（修「必办都办了却还显示先办必办事项」的死锁）：
    *   ① 只数**派生必办**（!ev.incident）——突发事件也是 required，但它走横幅/弹窗通道、
    *      由 incidentPending 单独管，显示口径是「先处置突发事件」。若在这里把它也算进

@@ -5,7 +5,7 @@
  *   · 大项目（S≥1.5）不按一件事件给一笔政绩，而是一条跨年推进的链，
  *     链上每个阶段是一件独立事件、各自结算一次政绩。
  *   · 阶段严格按序解锁，下一阶段最早可推送月 = 上一阶段结算月 + 最小间隔。
- *   · 链上节点必做，占当月三件名额之一，不进六件自选、不可跳过。
+ *   · 链上节点必做，占当月四件名额之一，不进八件自选、不可跳过。
  *   · 调离结算：已结算笔次全保留；未走到的拿不到；
  *     落成时给启动者补「启动者贡献分 = 落成结算额 × (0.20 + 0.20×k/n)」。
  *
@@ -585,6 +585,14 @@
       p.starterBonus = bonus;
       ST.model.addPol(s, bonus, '启动者贡献分·' + p.name, { decayExempt: true });
       p.settled.push({ stage: 'starter', tier: tier, pol: bonus, y: s.date.y, m: s.date.m, note: '启动者贡献分 ×' + ratio.toFixed(2) });
+      /* 招商引资重大成果（P0637，score.formula.special.invest）：商贸类或开放平台类项目
+       * 全程办结、收官阶段办得扎实（良好以上）、且大部分阶段是本人在任推进的，
+       * 记一笔「当年」标记，晋升评估时 S 加 invest；engine.yearEnd 年终清零。 */
+      var SPi = ST.cfg.score && ST.cfg.score.formula && ST.cfg.score.formula.special;
+      if (SPi && SPi.invest && (tier === 'great' || tier === 'good') &&
+          (p.cluster === 'commerce_soe' || p.cluster === 'dev') && p.k / p.n >= 0.75) {
+        s.yearInvest = true;
+      }
     }
     return { project: p, pol: pol };
   };

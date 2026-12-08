@@ -167,8 +167,17 @@
       });
     }
 
-    /* ---- 绩效（一件记一次档位分，按事件规模加权） ---- */
-    if (tier && ST.svc.perf && ST.svc.perf.addTier) ST.svc.perf.addTier(s, tier, d.size);
+    /* ---- 重大事件优秀办结（P0637，score.formula.special.greatSettle）----
+     * 规模 1.5 以上的大事以优秀档办结：记一笔「当年」标记。晋升评估时 S 加 greatSettle，
+     * 平级重用概率乘 greatReuseX；标记在 engine.yearEnd 年终清零。
+     * 此前这组配置只有声明、没有读取方。 */
+    var SPL = ST.cfg.score && ST.cfg.score.formula && ST.cfg.score.formula.special;
+    if (tier === 'great' && SPL && SPL.greatSettle && !d.internal && (typeof d.size === 'number') && d.size >= 1.5) {
+      s.yearGreat = (s.yearGreat || 0) + 1;
+    }
+
+    /* ---- 绩效（一件记一次档位分，按事件规模加权；决策式选项按决定类型给分，见 d.perfScore） ---- */
+    if (tier && ST.svc.perf && ST.svc.perf.addTier) ST.svc.perf.addTier(s, tier, d.size, d.perfScore);
   };
 
   /* 清闪标（视图渲染完调一次） */

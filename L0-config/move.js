@@ -159,21 +159,25 @@
       note: '科员/主任科员不轮换、不计届満、不占岗位数；到年限只走 升／不升 或 平级外调（可选）'
     },
 
-    /* ---- 上级发起调动双窗口（用户 m15059）----
-     * 每年两个窗口：1 月窗（随年度结算执行）+ 7 月窗（随月推进执行）。
+    /* ---- 上级发起考察窗口（用户 m15059；2026-12-08 订正为每年随机两次）----
+     * 每年年初随机抽出两个不同月份（engine.drawWindows），各考察一次；现实里干部考察
+     * 与调整没有固定日历，调动时机也随之不固定。
      * 只按公式出结果、不做考察过程：
      *   ① 层级年限 + 职位年限都满足 → 晋升考察（走 6.9 概率，优先于以下两条）
-     *   ② 职位年限满足（reusePostYears 满）且绩效良好及以上 → 平级重用
+     *   ② 未届满时：职位年限满足（reusePostYears 满）、绩效良好及以上、调动综合分达到
+     *      重用线（outcomeRule.reuseAt）→ 按 reuseChance × 超出重用线的比例掷骰，命中才平级重用
      *   ③ 到职位任期（postYears ≥ tenure）且绩效合格及以上 → 平级轮岗；
      *      到任期但绩效不合格 → 边缘化平调（承接原 decideMove 里「届满必居其一」的口径）
-     * 都不满足则原地不动。非领导职务（lim=0）不参与 ②③。 */
+     * 都不满足则原地不动。非领导职务（lim=0）不参与 ②③。
+     * 2026-12-08 订正②：旧写法「满 2 年且绩效良好即重用」是确定性的，绩效良好的干部
+     * 每两年必被平调一次；现改为综合分达标后按概率重用，其余考察结论为原地不动。 */
     windows: {
-      months: [1, 7],          /* 旧「双窗口」配置：#297 起不再用于触发，仅留兼容 */
-      monthlyChance: 0.09,     /* #297：2~12 月每月发起人事考察的掷骰概率（1 月固定计数窗另计） */
+      months: [1, 7],          /* 回退月份：存档里没有当年随机窗口时使用（正常对局用不到） */
       reusePostYears: 2,       /* 「职位年限满足」用于平级重用：当前岗满 2 年 */
       reuseBand: 'good',       /* 重用绩效门槛：良好及以上 */
+      reuseChance: 0.50,       /* 综合分满 1.0 时的单次重用概率；实际概率随超出重用线的比例线性递减 */
       rotateBand: 'pass',      /* 轮岗绩效门槛：合格及以上 */
-      note: '调动发起逐月随机（#297）：1 月固定计数窗 + 2~12 月每月掷骰 monthlyChance，满足在岗年限即可随时发起（期望约 2 次考察/年，与原双窗持平）'
+      note: '每年随机两次上级考察（年初抽两个月份，两次规则相同；任职年限在年结时累加）；平级重用须综合分达重用线后按概率命中，不再满两年即重用'
     },
 
     /* ---- 股长任用（用户 m15059，2026-11-03 调整为 5 年）----
@@ -304,8 +308,17 @@
     if (C.demote.stepLevels !== 1) e.push('降级应降一级职级（P0596）');
     if (C.demote.resetNewLevelYears !== true) e.push('降级后新职级任职年限清零（P0596）');
 
-    /* 逐月掷骰发起（#297）与股长（m15059） */
-    if (!C.windows || !(C.windows.monthlyChance >= 0)) e.push('调动发起应逐月掷骰（#297：windows.monthlyChance 必填）');
+    /* 考察窗口（每年随机两次；months 只是回退值）与股长（m15059） */
+    var WM = C.windows && C.windows.months;
+    if (!Array.isArray(WM) || !WM.length) {
+      e.push('回退考察月份 months 应为非空数组');
+    } else {
+      for (i = 0; i < WM.length; i++) {
+        if (!(WM[i] >= 1 && WM[i] <= 12 && WM[i] === Math.floor(WM[i]))) e.push('回退考察月份应为 1~12 的整数，实为 ' + WM[i]);
+        if (i > 0 && !(WM[i] > WM[i - 1])) e.push('回退考察月份应严格递增且不重复');
+      }
+    }
+    if (C.windows && !(C.windows.reuseChance > 0 && C.windows.reuseChance <= 1)) e.push('平级重用概率 reuseChance 应在 (0,1] 区间');
     if (C.windows && !(C.windows.reusePostYears >= 1)) e.push('重用的职位年限门槛应 ≥1');
     if (!C.guizhang || C.guizhang.lv !== 1 || !(C.guizhang.minLvYears >= 5)) e.push('股长任用配置缺失或门槛异常（m15059）');
 

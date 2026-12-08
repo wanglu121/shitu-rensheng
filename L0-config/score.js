@@ -309,8 +309,10 @@
       anchorNote: '改权重或改档位取值后须重算此表（P0649）；表中四列为乘积、保留三位，pv 四舍五入两位 half-up'
     },
 
-    /* ---- ⑨ 五路去向岗位数（6.5、6.10 P0661；「晋升闲职」＝临近退休或健康甚差） ---- */
-    outcomes: { promote: 6, promoteIdle: 2, reuse: 4, rotate: 1, demote: 1 }
+    /* ---- ⑨ 五路去向岗位数（6.5、6.10 P0661；「晋升闲职」＝临近退休或健康甚差） ----
+     * 2026-12-08 统一：此前本表仍是规格原值（晋升 6／重用 4／轮岗 1），与 move.slots
+     * 和运行时（offers.CAP）的现行值不一致。现行值以 move.slots 为准，本表与其相同。 */
+    outcomes: { promote: 8, promoteIdle: 2, reuse: 6, rotate: 4, demote: 1 }
   };
 
   /* ---------------- 自检 ---------------- */
@@ -511,10 +513,10 @@
       if (typeof r.lv !== 'number' || r.lv < 0 || r.lv > ((ST.cfg.ranks && ST.cfg.ranks.count || 14) - 1)) e.push('T39 锚点「' + r.name + '」职级非法');
     }
 
-    /* ---- 五路去向岗位数（6.5） ---- */
+    /* ---- 五路去向岗位数（6.5）：与 move.slots 保持一致 ---- */
     var oc = C.outcomes || {};
-    if (oc.promote !== 6 || oc.promoteIdle !== 2 || oc.reuse !== 4 || oc.rotate !== 1 || oc.demote !== 1) {
-      e.push('五路去向岗位数应为 晋升6/晋升闲职2/重用4/轮岗1/降级1（6.5、P0661）');
+    if (oc.promote !== 8 || oc.promoteIdle !== 2 || oc.reuse !== 6 || oc.rotate !== 4 || oc.demote !== 1) {
+      e.push('五路去向岗位数应为 晋升8/晋升闲职2/重用6/轮岗4/降级1（与 move.slots 一致）');
     }
 
     return e;

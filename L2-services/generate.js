@@ -426,7 +426,7 @@
    * 薄条线由现生成/名额兜底保每月 8 件。 */
   G.TARGET = 96;
   /* 3.5.1 / P0187：突发事件以年为周期随机触发，每年最多 3 次，
-   * 独立于日常事务，不占用每月 3 件的处理名额；也不计入 3.5.5 的生成量。
+   * 独立于日常事务，不占用每月 4 件的处理名额；也不计入 3.5.5 的生成量。
    * 用户 m03474：3 次是硬上限，不是常态——见 G.incidentMonths 的权重与月间隔。 */
   G.INCIDENT_MAX = 3;
   /* 年内两次突发的最小月间隔：1＝允许连着两个月（观感就是「怎么又来一件」） */
@@ -1422,7 +1422,7 @@
     s.seq = (s.seq || 0) + 1;
     s.monthEvents = { y: s.date.y, m: s.date.m, items: items, done: [] };
     /* 突发事件（3.5.1 第 2 类）走弹窗，不在待办列表里出现（用户 m07406④）：
-     * 单独记一条队列，界面按队列弹窗；不占那 3 件名额，但未办完不能进下月。 */
+     * 单独记一条队列，界面按队列弹窗；不占那 4 件名额，但未办完不能进下月。 */
     s.monthEvents.incidentQueue = items.filter(function (it) { return it.incident; })
       .map(function (it) { return it.uid; });
     s.monthEvents.incidentShown = false;

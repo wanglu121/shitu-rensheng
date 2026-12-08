@@ -339,7 +339,7 @@
     for (var oi = 0; oi < optTargets.length; oi++) {
       var ot = optTargets[oi], oOpts = ot.opts || [];
       if (!oOpts.length) e.push(ot.id + '：缺少 opts');
-      if (oOpts.length && oOpts.length < 3) e.push(ot.id + '：选项应至少 3 个（六选三的每张卡都是三选一）');
+      if (oOpts.length && oOpts.length < 3) e.push(ot.id + '：选项应至少 3 个（八选四的每张卡都是三选一）');
       var otiers = {};
       for (i = 0; i < oOpts.length; i++) {
         var oo = oOpts[i];

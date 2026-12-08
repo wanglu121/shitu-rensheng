@@ -206,6 +206,12 @@
     return !F.attendDecision.test(txt);
   };
 
+  /* 二线档的部门核心度上界（deptprofiles.TIER_W.second），取不到时按 0.25 */
+  I.secondCore = function () {
+    var DP = ST.cfg && ST.cfg.deptprofiles;
+    return (DP && DP.TIER_W && typeof DP.TIER_W.second === 'number') ? DP.TIER_W.second : 0.25;
+  };
+
   I.fitGate = function (tpl, vv, s) {
     var F = ST.cfg && ST.cfg.fitness;
     if (!F) return true;
@@ -215,6 +221,14 @@
      * bandGate/seatGate 只写在确实需要钉视角的模板上，无声明的不受影响。 */
     if (tpl.bandGate && tpl.bandGate.indexOf(I.bandOf(s)) < 0) return false;
     if (tpl.seatGate && tpl.seatGate.indexOf(I.seatOf(s)) < 0) return false;
+    /* 二线档不生成须亲赴一线的处置类事件（3.5.3.1 生成禁区第三条、3.5.6）：
+     * 模板声明 flags.frontline（须到场）的，不投给部门核心度在二线档及以下的岗位——
+     * 政策研究室、文史参事类岗位不会被叫去塌方现场。此前 flags.frontline 只有声明、
+     * 没有读取方。 */
+    if (s && s.post && (s.post.core || 1) <= I.secondCore()) {
+      var fl = (vv && vv.flags) || (tpl && tpl.flags);
+      if (fl && fl.frontline) return false;
+    }
     /* 系统口闸（2026-11-25 #298②）：sysGate 原先只在 xsys 线旁路生效；
      * 现提升为通用闸——中央主席（party）/国家元首（同一人党务身份）与政务院总理
      * （gov）分别投放自己的视角模板。存量声明 sysGate 的 12 张均为 xsys，
@@ -739,7 +753,16 @@
   /* ---- 合成一个选项的结算 Δ ----
    * 档位基线（S=1.0）× S × 部门核心度，再套 3.5.4 单次硬上限。
    * health 在配置里是「耗损量（正数＝扣）」，这里转成 UI 口径的负数。 */
-  I.optDelta = function (s, tier, size, mods, tpl, oattr) {
+  /* 选项的决定类型：选项显式声明 decide 时用声明的，否则按档位对应默认决定类型
+   * （优秀→办成、良好→取舍、合格→程序、差→不当）。 */
+  I.decisionKey = function (tier, odec) {
+    var DC = (ST.cfg.settle && ST.cfg.settle.decisions) || {};
+    var k = odec && odec.decide;
+    if (typeof k === 'string' && DC[k]) return k;
+    return ({ great: 'accomplish', good: 'tradeoff', pass: 'procedural', poor: 'improper' })[tier] || 'procedural';
+  };
+
+  I.optDelta = function (s, tier, size, mods, tpl, oattr, odec) {
     /* 主题族：结算口径（srcAttr / priority / cluster）必须跟随生效变体——
      * 外部调用方（generate 的「放一放」重算）也传原始模板，这里统一归一。 */
     tpl = I.effectiveTpl(tpl, s);
@@ -871,6 +894,27 @@
       else d.review += (typeof lg.riskNow === 'number' ? lg.riskNow : 2);
       if (EF && EF.risk) d.risk += EF.risk.ledgerHit;
       d.ledger = { kind: lg.kind || 'hidden', coef: typeof lg.coef === 'number' ? lg.coef : 1, note: lg.note || '' };
+    }
+
+    /* ---- 决定类型 → 绩效分与政绩（2026-12-08 用户裁定，cfg.settle.decisions）----
+     * 绩效与政绩按「决定」给，不再只看档位。未声明 decide 的选项按档位对应默认决定类型。
+     * 绩效分经 d.perfScore 交给 perf.addTier 记账；政绩只给推进了事项的决定：
+     * 系数 × 规模² ×（1 + 重要度加成），数值很小，保住「政绩主要来自项目链」的主闸门。
+     * 选项标 advance（违规推进让事项快速落地）时短期政绩高于合规办成。 */
+    var DC = SE.decisions;
+    if (DC && !(tpl && tpl.chainDelta)) {
+      var dk = I.decisionKey(tier, odec);
+      var dc = DC[dk];
+      if (dc) {
+        var pri3 = (tpl && typeof tpl.priority === 'number') ? tpl.priority : 0;
+        var key3 = pri3 >= (DC.keyPriority != null ? DC.keyPriority : 2);
+        d.perfScore = key3 && typeof dc.perfKey === 'number' ? dc.perfKey : dc.perf;
+        var coef3 = dc.polCoef;
+        if (odec && odec.advance && typeof dc.advancePolCoef === 'number') coef3 = dc.advancePolCoef;
+        if (coef3 > 0) {
+          d.pol = Math.round(coef3 * size * size * (1 + (DC.priBonus || 0) * pri3) * 100) / 100;
+        }
+      }
     }
 
     /* 3.5.4 单次硬上限 + 保护线 */
@@ -1066,7 +1110,7 @@
         text: text,
         mods: o.mods || {},
         attr: o.attr || null,
-        d: I.optDelta(s, o.tier, size, o.mods, tpl, o.attr)
+        d: I.optDelta(s, o.tier, size, o.mods, tpl, o.attr, { decide: o.decide, advance: o.advance })
       };
     });
     /* 选项位置随机（用户 2026-11-14）：不要总按 优→良→合→差 从上到下排，

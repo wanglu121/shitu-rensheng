@@ -999,7 +999,7 @@
       ST.view.events.openIncident(S);
       return;
     }
-    /* 2.3 + 3.5.1：3 件既是上限也是下限，没办满不能进下个月 */
+    /* 2.3 + 3.5.1：当月名额（现为 4 件，EV.SLOTS）既是上限也是下限，没办满不能进下个月 */
     var left = ST.view.events ? ST.view.events.slotsLeft(S) : 0;
     var req = ST.view.events && ST.view.events.requiredLeft ? ST.view.events.requiredLeft(S) : 0;
     if (left > 0 || req > 0) {
