@@ -479,12 +479,16 @@
         sh.close(); alertBox(r.reason || '本次不能申请'); return;
       }
       if (r.ok) {
-        /* 6.5：晋升成功不是直接上任，先推 6 个岗位让玩家挑 */
-        if (ST.svc.offers) ST.svc.offers.makePending(S, 'promote');
+        /* 6.5：晋升成功不是直接上任，先推 6 个岗位让玩家挑。
+         * 空池兜底（2026-12-09）：makePending 空池返回 null 时此前既不升职级
+         * 也不出浮层，掷骰成功被静默吞掉；现退回引擎直改落岗。 */
+        var pendOk = ST.svc.offers && ST.svc.offers.makePending(S, 'promote');
+        if (!pendOk && ST.rt.engine && ST.rt.engine.directPromote) ST.rt.engine.directPromote(S);
         ST.rt.save.write(S);
         sh.close();
         render();
-        openOffer();
+        if (pendOk) openOffer();
+        else alertBox('晋升已生效：' + ((S.post && S.post.title) || '职级 +1'));
       } else {
         /* 没通过：给出明确的反馈，并累计停留修正 */
         PR.bumpStay(S, false);
@@ -4741,7 +4745,13 @@
       var fresh = false;
       if (!S) {
         var seed = qs.get('seed');
-        S = ST.rt.engine.newRun(seed ? (parseInt(seed, 10) >>> 0) : 0);
+        /* 2026-12-09 修（用户实测「入职的选择都是同样的5个」）：无 ?seed= 时原来
+         * 显式传 0，而 E.newRun 的约定是「显式传 0 = 就用 0 号种子」（doReset 的
+         * m10955① 注释同款口径）——于是每次全新开局（装新包首启/清存储/卸载重装）
+         * 都是 seed 0：同一个名字、同一条入职重摇序列（文旅→发改→自然资源→
+         * 组织→司法→公安），看起来像「随机坏了」。改为不传参，让引擎按时间取种；
+         * ?seed=0 仍按 0 处理，验收复现不受影响。 */
+        S = ST.rt.engine.newRun(seed == null ? undefined : (parseInt(seed, 10) >>> 0));
         ST.rt.save.write(S);
         fresh = true;
       }

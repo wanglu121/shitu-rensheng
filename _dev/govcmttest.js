@@ -46,7 +46,7 @@ ok('同起点计数器可复现（重置 _cmtSeq 后同骰同果）', (function 
   var b = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g1'), { band: 'county', lv: 4, kind: 'deputy', vary: 'v0' });
   return !!a.standing === !!b.standing;
 })());
-ok('常务副县长不走副职掷骰（exec 本就入常）', !(function () {
+ok('常务副县长恒带常委身份（exec 本就入常，2026-12-09 口径）', (function () {
   var e = PP.candidate(s0, ST.svc.rng.at(s0.seed, 'g2'), { band: 'county', lv: 4, kind: 'exec', vary: 'x1' });
   return e.standing;
 })());

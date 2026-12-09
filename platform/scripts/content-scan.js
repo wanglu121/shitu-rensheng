@@ -44,10 +44,15 @@ function scan() {
     else continue;   // 红线词表仅约束玩家可见的内容层（L5-content）；规则层引擎代码/注释/数据不在其列
     const lower = text.toLowerCase();
     terms.forEach(term => {
-      const idx = lower.indexOf(term.toLowerCase());
-      if (idx < 0) return;
-      const line = text.slice(0, idx).split('\n').length;
-      hits.push({ file: rel, line: line, term: term });
+      /* 全量命中（2026-12-09：旧写法 indexOf 只报每文件每词第一处，
+       * 同文件多处命中会漏报——修「国务院」两处只报一处）。 */
+      const needle = term.toLowerCase();
+      let from = 0, idx;
+      while ((idx = lower.indexOf(needle, from)) >= 0) {
+        const line = text.slice(0, idx).split('\n').length;
+        hits.push({ file: rel, line: line, term: term });
+        from = idx + needle.length;
+      }
     });
   }
 

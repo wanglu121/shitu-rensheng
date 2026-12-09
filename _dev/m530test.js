@@ -91,24 +91,27 @@ var r6 = tryR(s2, 'rest');
 if (r6.ok) console.log('  ✅ ⑥ 次月恢复可用（' + r6.gained + '）'); else { console.log('  ❌ ⑥ 次月不可用: ' + r6.why); fail++; }
 
 /* ---------- ⑧ 上级年度考核文案 ---------- */
-/* 2026-11-22 窗口机制改造后：考核文案随 nextMonth 的随机人事窗口（s._windowMonths）
- * 产生，yearEnd 只做年末年限计数、不再出考核文案。故须跑满一年收集全部 log，
- * 才能覆盖随机窗口月份（开局年回退 [1,7]，之后每年随机两月）。 */
-console.log('===\n⑧ 上级年度考核通道文案 ===');
+/* 2026-12-09 真随机再修后：1 月只做年限计数、不再固定发起考核；发起时机全部
+ * 交给 2~12 月掷骰窗（monthlyChance 0.09）。故本节跑 60 个月并预置年限锚点，
+ * 断言：① 随机窗命中且够格时出考核文案；② 1 月不再固定发起。 */
+console.log('===\n⑧ 上级年度考核通道文案（真随机口径） ===');
 var s3 = E.newRun(2026);
 s3.attrs.health = 50;
-var allLog = [];
-for (var mi = 0; mi < 14; mi++) {
+s3.stats.months = 72; s3.lastPromoMonth = 0; s3.lastMoveMonth = 0;   /* 入职满 6 年 */
+var allLog = [], janFired = false;
+for (var mi = 0; mi < 60; mi++) {
   var mr = E.nextMonth(s3);
-  if (mr && mr.log) allLog = allLog.concat(mr.log);
+  if (mr && mr.log) {
+    allLog = allLog.concat(mr.log);
+    if (s3.date.m === 1 && mr.log.some(function (x) { return /上级发起考核/.test(x); })) janFired = true;
+  }
   if (s3.over) break;
 }
-var ye = E.yearEnd(s3);
-if (ye && ye.log) allLog = allLog.concat(ye.log);
 var hasReview = allLog.some(function (x) { return /上级年度考核|上级发起考核|考核通过|考核未通过/.test(x); });
-console.log('  人事窗口月=' + JSON.stringify(s3._windowMonths) + '；考核相关：' +
-  allLog.filter(function (x) { return /考核|晋升|提拔/.test(x); }).join(' | '));
-if (hasReview) console.log('  ✅ ⑧ 上级考核通道已呈现'); else { console.log('  ❌ ⑧ 无考核文案'); fail++; }
+console.log('  考核相关：' +
+  allLog.filter(function (x) { return /考核|晋升|提拔/.test(x); }).slice(0, 3).join(' | '));
+if (hasReview && !janFired) console.log('  ✅ ⑧ 上级考核通道已呈现（随机发起，1 月不固定）');
+else { console.log('  ❌ ⑧ 无考核文案或 1 月仍固定发起（janFired=' + janFired + '）'); fail++; }
 
 /* ---------- ⑤ 面板可见性 ---------- */
 console.log('===\n⑤ 面板可见性 lv≥2（科员/主任科员不显示） ===');

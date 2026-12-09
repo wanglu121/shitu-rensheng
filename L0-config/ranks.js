@@ -21,7 +21,7 @@
     { lv: 6,  id: 'depbureau',  name: '副厅级',   short: '副厅',   minYears: 4,  retireAge: 60, preRetire: 59, band: 'province' },
     { lv: 7,  id: 'bureau',     name: '正厅级',   short: '正厅',   minYears: 3,  retireAge: 60, preRetire: 59, band: 'province' },
     { lv: 8,  id: 'depprov',    name: '副省部级', short: '副省',   minYears: 3,  retireAge: 63, preRetire: 62, band: 'national' },
-    { lv: 9,  id: 'prov',       name: '正省部级', short: '正省',   minYears: 3,  retireAge: 65, preRetire: 64, band: 'national' },
+    { lv: 9,  id: 'prov',       name: '正省部级', short: '正省',   minYears: 3,  retireAge: 66, preRetire: 65, band: 'national' },
     { lv: 10, id: 'depnation',  name: '副国家级', short: '副国',   minYears: 5,  retireAge: 70, preRetire: 69, band: 'national' },
     { lv: 11, id: 'nation',     name: '正国家级', short: '正国',   minYears: null, retireAge: 75, preRetire: 74, band: 'national' }
   ];
