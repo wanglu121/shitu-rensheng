@@ -4,6 +4,7 @@
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:label="仕途人生"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"

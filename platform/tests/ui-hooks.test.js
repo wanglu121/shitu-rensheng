@@ -25,7 +25,7 @@ function run() {
   try {
     app = read('L4-view/app.js');
     ve  = read('L4-view/view-events.js');
-    css = read('app.css');
+    css = read('app.css') + '\n' + read('ui.css');
     html = read('index.html');
   } catch (e) {
     return [{ name: '读取源文件', ok: false, error: String(e.message || e) }];
@@ -69,7 +69,8 @@ function run() {
     /mask\.setAttribute\('data-level'/.test(app) && /sheetEl\.setAttribute\('data-level'/.test(app));
   t('Escape 全局单点注册', /function\s+sheetEscHandler\s*\(/.test(app)
     && /addEventListener\('keydown'/.test(app)
-    && !/addEventListener\('keydown'/.test(ve));
+    && !/ev?\.key\s*===?\s*['"](?:Escape|Esc)['"]/.test(ve),
+    '事件卡可监听 Enter/Space；Escape 仍由主视图单点处理');
   t('Escape 取 DOM 最顶层并触发 .st-x',
     /querySelectorAll\('\.cfg-panel(?:\[data-level\])?'\)/.test(app) && /\.st-x'\)/.test(app));
   const escBody = (app.match(/function sheetEscHandler[\s\S]*?\n  }/) || [''])[0];

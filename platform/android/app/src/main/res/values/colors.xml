@@ -3,5 +3,5 @@
      取纯色而非图案，保证任何 launcher 形状遮罩裁切后边缘不露底。
      前景纹样为官印金边纹，背景取深朱红，整体观感接近传统官署匾额/印章。 -->
 <resources>
-    <color name="ic_launcher_background">#8C1F26</color>
+    <color name="ic_launcher_background">#A5363B</color>
 </resources>

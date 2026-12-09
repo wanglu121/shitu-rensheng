@@ -53,6 +53,7 @@
     if (toast.length > 3) toast.pop();
     logAll.unshift(t);
     if (logAll.length > LOG_MAX) logAll.pop();
+    if (V.ui && root) V.ui.notice(t);
   }
   /* 对外暴露：事件层办完一件事后要把「这一下到底动了什么」回执给玩家，
    * 否则面板涨跌只体现为一次闪烁，玩家学不会「哪种做法伤哪一项」。 */
@@ -311,10 +312,9 @@
     var idx = Math.min(3, Math.floor((m - 1) / 3));
     var key = ['spring', 'summer', 'autumn', 'winter'][idx];
     document.body.setAttribute('data-season', key);
-    /* theme-color 随季节换：OS / 浏览器外壳色不再一整年都是春米色（2026-11-09） */
-    var themeColors = ['#F3F2E3', '#EEF3EF', '#F7F0DF', '#F0F1F5'];
+    /* Shared paper palette keeps the native shell aligned with the work area. */
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', themeColors[idx]);
+    if (meta) meta.setAttribute('content', '#F8F6F1');
     /* 环境音不再挂季节（用户 2026-11-09）：10 首固定曲目按游戏月轮换，手动切换叠加其上 */
     if (ST.view.amb && ST.view.amb.syncMonths) ST.view.amb.syncMonths(ST.model.monthsInGame(S));
   }
@@ -421,7 +421,7 @@
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 10px;';
     tip.textContent = ca.max ? '已经到最高职级。'
-      : '晋升要同时满足层级年限与岗位年限（6.2）。满足后可自行申请（6.4）；上级也会在每年2—12月随机发起考察。';
+      : '晋升要同时满足层级年限与岗位年限。满足后可自行申请；上级也会在每年2—12月随机发起考察。';
     sh.body.appendChild(tip);
 
     /* 用户 2026-11-13：层级年限 / 岗位年限从主页移到晋升进度这里展示 */
@@ -793,6 +793,7 @@
     var fresh;
     try { fresh = builder(); } catch (e) { return false; }
     if (!fresh) return false;
+    el.className = fresh.className + ' blk';
     el.innerHTML = '';
     while (fresh.firstChild) el.appendChild(fresh.firstChild);
     return true;
@@ -803,11 +804,14 @@
     /* 事件区：六张卡原地重排（办完的卡已不再沉底，位置稳定） */
     var okEvents = rebuildBlock('events', eventCard);
     if (!okEvents) return false;
+    rebuildBlock('hero', hero);
+    rebuildBlock('promo', promoBar);
     rebuildBlock('archive', archiveCard);   /* 履历多一条 */
     rebuildBlock('status', statusCard);     /* 健康/僚属/人脉/口碑 变了 */
     rebuildBlock('perf', perfCard);         /* 绩效可能加档 */
     rebuildBlock('local', localDeptCard);   /* 项目阶段与地方指标即时同步 */
     rebuildBlock('assets', assetCard);      /* 涉腐所得等资产变化即时同步 */
+    rebuildBlock('family', familyCard);
     /* 底部操作条与悬浮主钮：待办数、文案都在变，单独重建 */
     var oldA = $('.actions');
     if (oldA) oldA.parentNode.removeChild(oldA);
@@ -815,6 +819,7 @@
     var oldF = $('.fab-main');
     if (oldF) oldF.parentNode.removeChild(oldF);
     document.body.appendChild(floatMain());
+    updateWorkspace();
     return true;
   }
 
@@ -883,15 +888,19 @@
     return sheet('完整日志', { level: 'L3', panes: panes, foot: '按页翻看，每页一小段，不做一长段滚动。' });
   }
 
-  /* 主操作：结束本月 / 还差几件。桌面放底部操作条，移动端放底部 tab 中格。 */
-  function nextButton(compact) {
+  /* Shared primary action: current blocking task, routine work, then month end. */
+  function nextButton() {
     var next = h('button', 'btn primary');
     var left = ST.view.events ? ST.view.events.slotsLeft(S) : 0;
     var reqN = ST.view.events && ST.view.events.requiredLeft ? ST.view.events.requiredLeft(S) : 0;
-    /* 移动端底栏一格要放下四个页签，文案用短版（用户 2026-11-08：底部固定、该合的合） */
-    next.textContent = S.over ? (compact ? '已结束' : '本局已结束')
-      : (reqN > 0 ? (compact ? '必办 ' + reqN : '先办 ' + reqN + ' 件必办事项')
-      : (left > 0 ? (compact ? '待办 ' + left : '还有 ' + left + ' 件待办') : '结束本月 ›'));
+    var incident = V.events && V.events.incidentPending && V.events.incidentPending(S);
+    next.textContent = S.over ? '本局已结束'
+      : S.pendingOffer ? '选择岗位'
+      : S.pendingReview ? '处理组织审查'
+      : incident ? '处置突发事件'
+      : reqN > 0 ? '办理必办事项 · ' + reqN + ' 件'
+      : left > 0 ? '办理本月事务 · 还需 ' + left + ' 件'
+      : '结束本月，进入下月';
     if (S.over) next.disabled = true;
     if (!S.over && (left > 0 || reqN > 0)) next.classList.add('waiting');
     next.addEventListener('click', step);
@@ -970,20 +979,20 @@
   function actions() {
     var bar = h('div', 'actions');
     var inner = h('div', 'actions-inner');
-    /* 用户 2026-11-09：进入下月居中，存档/重开在右侧，自检/环境音在左侧 */
+    /* Date and progress, one primary action, and a save shortcut. */
     function barBtn(label, fn) {
       var b = h('button', 'btn ghost', label);
       b.addEventListener('click', fn);
       return b;
     }
     var L = h('div', 'act-side act-l');
-    L.appendChild(barBtn('自检', openCfg));
-    L.appendChild(barBtn('环境音', openAmbientSheet));
+    L.appendChild(h('b', 'action-date', ymText(S.date)));
+    var left = V.events ? V.events.slotsLeft(S) : 0;
+    L.appendChild(h('span', 'action-status', S.over ? '本局已结束' : left > 0 ? '本月事务还需办理 ' + left + ' 件' : '本月日常事务已办满'));
     var C = h('div', 'act-c');
     C.appendChild(nextButton());
     var R = h('div', 'act-side act-r');
     R.appendChild(barBtn('存档', openSave));
-    R.appendChild(barBtn('重开', doReset));
     inner.appendChild(L);
     inner.appendChild(C);
     inner.appendChild(R);
@@ -1000,13 +1009,13 @@
     /* 组织审查未处置（用户 2026-11-11）：优先级**高于突发事件**——
      * 审查不处置不放行下月；处置时当月未出的突发自动顺延下月。 */
     if (S.pendingReview && ST.view.events && ST.view.events.openReview) {
-      ST.view.events.openReview(S, function () { render(); });
+      ST.view.events.openReview(S, onEventChanged);
       return;
     }
     /* 突发事件未处置：与必办同理，先处置才能继续（用户裁定 2026-11-09：突发须强制，
      * 不可跳过）。关掉弹窗不解除阻断，故进月前再拦一次并重拉本窗。 */
     if (ST.view.events && ST.view.events.incidentPending && ST.view.events.incidentPending(S)) {
-      ST.view.events.openIncident(S);
+      ST.view.events.openIncident(S, null, onEventChanged);
       return;
     }
     /* 2.3 + 3.5.1：当月名额（现为 4 件，EV.SLOTS）既是上限也是下限，没办满不能进下个月 */
@@ -1015,7 +1024,9 @@
     if (left > 0 || req > 0) {
       pushLog(left > 0 ? ('还有 ' + left + ' 件事没办，办满 4 件才能进入下个月。')
                        : ('还有 ' + req + ' 件已恶化的事务必须处理。'));
-      render();
+      setTab('events');
+      var first = root.querySelector('.evc[tabindex="0"]');
+      if (first) { first.focus(); first.scrollIntoView({ block: 'nearest' }); }
       return;
     }
     var r = ST.rt.engine.nextMonth(S);
@@ -1034,7 +1045,7 @@
     render();
     if (revNow) {
       setTimeout(function () {
-        ST.view.events.openReview(S, function () { render(); });
+        ST.view.events.openReview(S, onEventChanged);
       }, 400);
     } else if (incShown) {
       setTimeout(function () {
@@ -1090,6 +1101,8 @@
   function refreshModalState() {
     var panels = document.querySelectorAll('.cfg-panel');
     var n = panels.length;
+    var notice = document.querySelector('.ui-notice');
+    if (notice) notice.hidden = n > 0;
     /* 底弦主操作：.actions/.tabbar/.fab-main/.app-topbar 挂在 body 下，不在 #app 内，
      * 只靠 #app inert 和容器上的 disabled（对 div 无效）挡不住键盘 Tab。
      * 因此容器加 inert + aria-hidden + pointer-events，并把内部 button 真正 disabled；
@@ -1185,7 +1198,7 @@
       if (document.querySelector('.cfg-panel')) return;     /* 已有弹窗不抢 */
       var t = e.target;
       if (!t || !t.closest) return;
-      if (t.closest('.cfg-panel, .nav-list, .nav-cell, .tabbar, .fab-main, .actions, .inc-bar')) return;
+      if (t.closest('.cfg-panel, .nav-list, .nav-cell, .workspace-nav, .tabbar, .fab-main, .actions, .inc-bar')) return;
       if (!t.closest('#app')) return;                        /* 仅主屏区域 */
       ST.view.openOffer();
     });
@@ -1247,7 +1260,10 @@
     function activate(key) {
       if (tabsEl) {
         Array.prototype.forEach.call(tabsEl.children, function (b) {
-          b.classList.toggle('on', b.getAttribute('data-pane') === key);
+          var on = b.getAttribute('data-pane') === key;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+          b.tabIndex = on ? 0 : -1;
         });
       }
       Array.prototype.forEach.call(panesWrap.children, function (s) {
@@ -1308,6 +1324,7 @@
     refreshModalState();
 
     if (defs && defs.length > 1 && opts.active && paneMap[opts.active]) activate(opts.active);
+    if (V.ui) V.ui.dialog(mask);
     return inst;
   }
 
@@ -2532,12 +2549,18 @@
   }
   function curTab() { return document.body.getAttribute('data-tab') || 'home'; }
   function setTab(t) {
+    if (!TABS.some(function (x) { return x.t === t; })) t = 'home';
+    var scroller = root && root.querySelector('.workspace-content');
+    var oldTab = curTab();
+    if (scroller) pageScroll[oldTab] = scroller.scrollTop;
     document.body.setAttribute('data-tab', t);
     /* 切页签恢复入场动画：事件办结的免动画态只该作用于那次数据刷新 */
     if (root) root.classList.remove('no-anim');
-    var bs = document.querySelectorAll('.tabbar .tab');
+    var bs = document.querySelectorAll('.tab[data-tab]');
     for (var i = 0; i < bs.length; i++) {
       bs[i].classList.toggle('on', bs[i].getAttribute('data-tab') === t);
+      if (bs[i].getAttribute('data-tab') === t) bs[i].setAttribute('aria-current', 'page');
+      else bs[i].removeAttribute('aria-current');
     }
     /* 切页时让新的一页重新播入场动画：class 摘掉再强制回流加回去。
      * 选择器不能限定 .col-c —— 个人页五块在 colL、看板在 colR，限定会漏播动画。 */
@@ -2545,9 +2568,73 @@
     for (var j = 0; j < pgs.length; j++) pgs[j].classList.remove('page-in');
     void document.body.offsetWidth;
     for (var k = 0; k < pgs.length; k++) pgs[k].classList.add('page-in');
-    /* 主屏锁高后 window.scrollTo 已是 no-op；改为把弹窗内容滚动容器归零 */
-    var scrollers = document.querySelectorAll('.cfg-sheet, .st-panes, .st-pane');
-    for (var s = 0; s < scrollers.length; s++) scrollers[s].scrollTop = 0;
+    /* Each work area retains its own scroll position. */
+    if (scroller) scroller.scrollTop = pageScroll[t] || 0;
+    updateWorkspace();
+  }
+  var pageScroll = {};
+  var PAGE_INFO = {
+    home: ['个人档案', '任职信息、仕途进度与自身状态'],
+    events: ['本月事务', '按职责办理事务，每月完成四件日常事项'],
+    estate: ['家庭与资产', '照顾家人，安排收入与生活'],
+    local: ['治理与考核', '查看绩效、地方、部门与项目进展']
+  };
+  function workspaceHead() {
+    var head = h('div', 'workspace-head');
+    var text = h('div');
+    text.appendChild(h('h1', 'workspace-title'));
+    text.appendChild(h('p', 'workspace-sub'));
+    head.appendChild(text);
+    head.appendChild(h('span', 'workspace-month'));
+    return head;
+  }
+  function updateWorkspace() {
+    if (!root || !S) return;
+    var info = PAGE_INFO[curTab()] || PAGE_INFO.home;
+    var title = root.querySelector('.workspace-title');
+    var sub = root.querySelector('.workspace-sub');
+    var month = root.querySelector('.workspace-month');
+    if (title) title.textContent = info[0];
+    if (sub) sub.textContent = info[1];
+    if (month) {
+      var left = V.events ? V.events.slotsLeft(S) : 0;
+      var max = S.monthEvents && S.monthEvents.slotN || 4;
+      month.textContent = ymText(S.date) + (curTab() === 'events' ? ' · 已办 ' + (max - left) + ' / ' + max : '');
+    }
+    var topDate = $('.app-date');
+    if (topDate) topDate.textContent = ymText(S.date);
+    var count = root.querySelector('.nav-count');
+    if (count) count.textContent = String(V.events ? V.events.slotsLeft(S) : 0);
+    var ctx = root.querySelector('.sidebar-context');
+    if (ctx) {
+      var pp = ST.svc.postpath;
+      ctx.querySelector('.sidebar-name').textContent = S.name;
+      ctx.querySelector('.sidebar-rank').textContent = playerRankName() + ' · ' + S.age + ' 岁';
+      ctx.querySelector('.sidebar-post').textContent = pp && pp.heroTitle ? pp.heroTitle(S) : S.post.title;
+      ctx.querySelector('.sidebar-place').textContent = pp ? pp.placePath(S) : '';
+    }
+  }
+  function sidebar() {
+    var aside = h('aside', 'app-sidebar');
+    var nav = h('nav', 'workspace-nav');
+    nav.setAttribute('aria-label', '主要工作区');
+    TABS.forEach(function (x) {
+      var b = tabBtn(x.t, x.label);
+      if (x.t === 'events') b.appendChild(h('span', 'nav-count'));
+      nav.appendChild(b);
+    });
+    aside.appendChild(nav);
+    var context = h('div', 'sidebar-context');
+    context.appendChild(h('div', 'sidebar-name', S.name));
+    context.appendChild(h('span', 'sidebar-rank', playerRankName() + ' · ' + S.age + ' 岁'));
+    var pp = ST.svc.postpath;
+    context.appendChild(h('p', 'sidebar-post', pp && pp.heroTitle ? pp.heroTitle(S) : S.post.title));
+    context.appendChild(h('p', 'sidebar-place', pp ? pp.placePath(S) : ''));
+    var full = h('button', 'sidebar-detail', '查看完整头衔');
+    full.addEventListener('click', openFullTitle);
+    context.appendChild(full);
+    aside.appendChild(context);
+    return aside;
   }
 
   /* 首屏指标条：把家底压成一行，让身份 + 任期 + 本月事件 + 六项属性能同屏看全。
@@ -3023,6 +3110,8 @@
   function tabBtn(t, label) {
     var b = h('button', 'tab' + (curTab() === t ? ' on' : ''));
     b.setAttribute('data-tab', t);
+    b.setAttribute('type', 'button');
+    if (curTab() === t) b.setAttribute('aria-current', 'page');
     var ti = h('span', 'ti');
     ti.innerHTML = ICONS[t] || ICONS.more;
     b.appendChild(ti);
@@ -3034,22 +3123,17 @@
   /* 移动端底栏：四个页签等分。结束本月做悬浮主按钮（见 floatMain），
    * 不插进页签里 —— 插一格会让「第二个是事件、第三个是家业」的预期错位。 */
   function tabBar() {
-    var bar = h('div', 'tabbar');
+    var bar = h('nav', 'tabbar');
+    bar.setAttribute('aria-label', '主要工作区');
     TABS.forEach(function (x) { bar.appendChild(tabBtn(x.t, x.label)); });
     return bar;
   }
 
-  /* 悬浮主操作：本月还没办完时角标显示剩余件数（CSS 用 data-left 画角标）。 */
+  /* Mobile action lives above navigation, with its own reserved layout space. */
   function floatMain() {
-    var left = 0;
-    try { left = ST.view.events ? ST.view.events.slotsLeft(S) : 0; } catch (e) { left = 0; }
-    var btn = nextButton(true);
-    btn.classList.add('fab-main');
-    if (!S.over && left > 0) {
-      btn.classList.add('pending');
-      btn.setAttribute('data-left', String(left));
-    }
-    return btn;
+    var bar = h('div', 'fab-main mobile-action');
+    bar.appendChild(nextButton());
+    return bar;
   }
 
   /* ============ 2026-11-09 晚间重构：左/右栏新卡片 ============
@@ -3237,19 +3321,27 @@
     card.appendChild(hd);
     var grid = h('div', 'status-grid');
     var hp = Math.round(S.attrs.health);
-    grid.appendChild(statusBtn('健康', hp, healthVerdict(hp), openRest));
+    var healthBtn = statusBtn('健康', hp, healthVerdict(hp), openRest);
+    healthBtn.className = 'st-btn ' + (hp < 60 ? 'c-red' : 'c-green');
+    grid.appendChild(healthBtn);
     var sub = Math.round(S.attrs.sub);
     grid.appendChild(statusBtn('僚属', sub, subVerdict(sub), function () { peersModal(); }));
     var net = Math.round(S.attrs.net);
     grid.appendChild(statusBtn('人脉', net, netVerdict(net), function () { peopleModal(); }));
     var rep = Math.round(S.attrs.rep);
     grid.appendChild(statusBtn('口碑', rep, repVerdict(rep),
-      function () { if (ST.view.toast) ST.view.toast('口碑暂无单独操作，风评随办事自然涨落。'); }));
+      function () { alertSheet('口碑 · ' + rep, repVerdict(rep) + '。口碑随事务处置和工作表现自然变化。'); }));
     /* 廉洁风险（用户 2026-11-11）：累积型，数值越大腐败风险越高；
      * 变化跟随已定机制（处置方式/涉腐击中/每月场合漂移），此处只读展示。 */
     var risk = Math.round(S.attrs.risk || 0);
-    grid.appendChild(statusBtn('廉政风险', risk, riskVerdict(risk),
-      function () { if (ST.view.toast) ST.view.toast('廉洁风险是累积账：糊弄办事、涉腐与围猎都会往上堆，较真与时间能压住它。风险高 → 审查风险抬升 → 立案定档上浮。'); }));
+    var riskBtn = statusBtn('廉政风险', risk, riskVerdict(risk),
+      function () { alertSheet('廉政风险 · ' + risk, riskVerdict(risk) + '。风险越高，越容易进入审查视线，立案时定档也可能更重。'); });
+    riskBtn.className = 'st-btn ' + (risk >= 60 ? 'c-red' : risk >= 40 ? 'c-gold' : 'c-green');
+    grid.appendChild(riskBtn);
+    var polBtn = statusBtn('累计政绩', ST.model.polTotal(S), '随事务办理与工作表现累计',
+      function () { alertSheet('累计政绩', '当前政绩 ' + ST.model.polTotal(S) + '。各阶段的工作表现会记入累计政绩，年度考核可在治理页查看。'); });
+    polBtn.className = 'st-btn';
+    grid.appendChild(polBtn);
     card.appendChild(grid);
     return card;
   }
@@ -4287,8 +4379,18 @@
   function topBar() {
     var bar = h('div', 'app-topbar');
     var inn = h('div', 'app-topbar-in');
-    inn.appendChild(h('span', 'app-topbar-t', '仕途人生'));
-    inn.appendChild(settingsBtn());
+    var brand = h('div', 'app-brand');
+    var mark = h('img', 'brand-icon');
+    mark.src = 'assets/branding/app-icon.png';
+    mark.alt = '';
+    mark.width = 36; mark.height = 36;
+    brand.appendChild(mark);
+    brand.appendChild(h('span', 'app-topbar-t', '仕途人生'));
+    inn.appendChild(brand);
+    var right = h('div', 'topbar-right');
+    right.appendChild(h('span', 'app-date', ymText(S.date)));
+    right.appendChild(settingsBtn());
+    inn.appendChild(right);
     bar.appendChild(inn);
     return bar;
   }
@@ -4303,12 +4405,12 @@
       sh.body.appendChild(b);
       return b;
     }
-    setRow('重开一局', '当前进度会丢失', doReset);
     setRow('存档 / 读档', '槽位管理', openSave);
-    setRow('完整日志', '逐月记事 · 按页翻看', function () { sh.close(); openLogFull(); });
-    setRow('配置自检', 'L0 配置体检', openCfg);
+    setRow('完整日志', '最近的操作与通知', function () { sh.close(); openLogFull(); });
+    setRow('配置自检', '检查游戏配置', openCfg);
     /* 环境音：进独立弹窗做开关与切换 */
     setRow('环境音', '开关 · 切换背景音', function () { sh.close(); openAmbientSheet(); });
+    setRow('重开一局', '当前进度会丢失', doReset).classList.add('danger-row');
     return sh;
   }
 
@@ -4316,6 +4418,8 @@
   function render(opts) {
     if (!root) return;
     opts = opts || {};
+    var oldScroller = root.querySelector('.workspace-content');
+    if (oldScroller) pageScroll[curTab()] = oldScroller.scrollTop;
     clear(root);
     /* 事件办结等高频刷新不带入场动画（用户 2026-11-09：频繁整屏闪烁观感差）；
      * 进入下月 / 切页签等低频动作保留动画。 */
@@ -4323,14 +4427,20 @@
     applySeason();
     ensureOfferClick();   /* 绑定「主屏任意位置重拉择岗」一次（幂等） */
 
-    /* 三列容器：桌面是左/中/右三栏全部常显；窄屏 .col 摊平后按
-     * data-page + order 切成四页（个人 / 事件 / 家业 / 地方）。 */
+    /* Keep the block/column contract for partial updates. CSS flattens columns
+     * into a shared work area; both screen sizes show only the selected page. */
     var colL = h('div', 'col col-l');
     var colC = h('div', 'col col-c');
     var colR = h('div', 'col col-r');
-    root.appendChild(colL);
-    root.appendChild(colC);
-    root.appendChild(colR);
+    root.appendChild(sidebar());
+    var main = h('main', 'workspace');
+    main.appendChild(workspaceHead());
+    var content = h('div', 'workspace-content');
+    content.appendChild(colL);
+    content.appendChild(colC);
+    content.appendChild(colR);
+    main.appendChild(content);
+    root.appendChild(main);
 
     function put(node, blk, page, col) {
       node.classList.add('blk');
@@ -4377,6 +4487,8 @@
     document.body.appendChild(topBar());
 
     if (!document.body.getAttribute('data-tab')) document.body.setAttribute('data-tab', 'home');
+    updateWorkspace();
+    content.scrollTop = pageScroll[curTab()] || 0;
 
     /* 闪标只用一次，渲染完清掉 */
     if (S._flash) S._flash = null;

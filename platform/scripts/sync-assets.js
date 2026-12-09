@@ -35,6 +35,13 @@ function collect(root = ROOT) {
       if (files.indexOf(rel) < 0) files.push(rel);
     });
   }
+  const brandingDir = path.join(root, 'assets', 'branding');
+  if (fs.existsSync(brandingDir)) {
+    fs.readdirSync(brandingDir).sort().forEach(f => {
+      const rel = 'assets/branding/' + f;
+      if (files.indexOf(rel) < 0) files.push(rel);
+    });
+  }
   return files;
 }
 
