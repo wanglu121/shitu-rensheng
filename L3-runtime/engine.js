@@ -834,6 +834,7 @@
         ST.svc.punish && ST.svc.punish.frozen(s)) return false;
     var to = Math.min(cfg().ranks.count - 1, s.lv + (skip && !idle ? 2 : 1));
     if (to === s.lv) return false;
+    if (ST.svc.promote.requiresVacancy(to - 1)) return false;
     var type = idle ? 'idle' : 'promote', checkedState = Object.assign({}, s, { _skipLevel: !!skip });
     var rng = ST.svc.rng.stream(s, 'direct-offer'), candidate;
     if (idle) candidate = PP.idleCandidate(s, rng, { lv: to, slot: 0 });
@@ -878,6 +879,15 @@
   /* 自主申请与组织考察共同进入这里，破格标记、健康安置和空池兜底不再分叉。 */
   E.beginPromotion = function (s, result) {
     if (!result || !result.called || !result.ok || s.pendingOffer) return null;
+    var PR = ST.svc.promote;
+    if (PR.requiresVacancy(s.lv)) {
+      var seat = PR.seniorAppointment(s);
+      if (!seat) return null;
+      s.pendingOffer = { type: 'promote', list: [seat], y: s.date.y, m: s.date.m,
+        targetLv: seat.lv, seniorYear: s.date.y, payOnAppointment: true };
+      return { pending: s.pendingOffer, why: '' };
+    }
+    if (PR.requiresVacancy(s.lv + 1) && result.skip) return null;
     var RP = cfg().move.retirePlacing || {};
     var near = (s.age + 1) >= (E.retireAge(s) - (RP.nearRetireAgeGap != null ? RP.nearRetireAgeGap : 2));
     var unfit = RP.unfitHealth && (s.attrs.health || 0) < RP.unfitHealth && s.lv + 1 >= 2;
@@ -925,7 +935,9 @@
     if (pr.called) s._pwAttempts = (s._pwAttempts || 0) + 1;
     if (pr.called) {
       var _R = cfg().ranks.byLv(s.lv + 1);
-      log.push('上级发起考核：综合评价 S=' + pr.info.S.toFixed(2) + '，' +
+      if (pr.info.senior) log.push('上级组织实缺考察：' + pr.seat.deptName + ' · ' + pr.seat.title +
+        '，与' + pr.info.rivals + '名候选人竞争。');
+      else log.push('上级发起考核：综合评价 S=' + pr.info.S.toFixed(2) + '，' +
         _R.name + '晋升机会 p=' + (pr.info.p * 100).toFixed(0) + '%' +
         (pr.info.netBoost && pr.info.netBoost !== 1
           ? '（人脉 ' + Math.round(s.attrs.net) + ' → 过会系数 ×' + pr.info.netBoost.toFixed(2) + '）' : ''));
@@ -934,8 +946,8 @@
         var _R2 = cfg().ranks.byLv(s.lv + 2);
         log.push('考核通过，破格提拔：越级晋升' + (_R2 ? _R2.name : '') + '——待择岗');
       }
-      else if (promoted) log.push('考核通过，予以提拔：晋升' + _R.name + '——待择岗');
-      else log.push('考核未通过（未获提拔）');
+      else if (promoted) log.push('考核通过，予以提拔：晋升' + _R.name + (pr.info.senior ? '——待确认任命' : '——待择岗'));
+      else log.push(pr.reason || '考核未通过（未获提拔）');
     }
 
     /* 无论升不升，都进入下方的平级规则；任职年限的年度读数在 yearEnd 年结时累加 */

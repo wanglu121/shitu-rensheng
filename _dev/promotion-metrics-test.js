@@ -22,7 +22,7 @@ function candidate(lv) {
 for(let lv=0;lv<11;lv++){
   const s=candidate(lv),p=PR.prob(s),base=PR.S(s).S;
   ok(p&&p.p>0&&p.p<=ST.cfg.score.formula.cap.outer,'每个未登顶职级都有正的条件概率');
-  ok(PR.canApply(s).ok,'满足年限、政绩、健康与处分条件时可申请：lv'+lv);
+  ok(PR.canApply(s).qualified,'满足年限、政绩、健康与处分条件时具备候选资格：lv'+lv);
   for(const key of ['health','net','sub','rep']){
     const more=copy(s);more.attrs[key]+=10;
     ok(PR.S(more).S>base,'提高'+key+'增加综合分：lv'+lv);

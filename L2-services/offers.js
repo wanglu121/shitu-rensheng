@@ -1682,7 +1682,31 @@
     return list;
   };
 
+  /* 高层补缺席位来自现有建制表。用独立年度子流和独立辖区起点，不从玩家换岗后的
+   * 推荐池临时补一个，也不推进推荐池随机数或久缺计数。 */
+  OF.seniorSeat = function (s, year) {
+    var PP = ST.svc.postpath, C = ST.cfg.posts, R = ST.svc.rng, to = s.lv + 1;
+    var rng = R.at(s.seed, 'senior-seat|' + year + '|' + to), bands = PP.bandPool(to);
+    if (!bands.length) return null;
+    var world = { seed: R.derive(s.seed, 'senior-place|' + year + '|' + to), post: {} };
+    var baseline = { lv: s.lv, post: {}, date: { y: year, m: 1 } };
+    for (var i = 0; i < 8; i++) {
+      var band = rng.pick(bands), entries = C.sysPosts(band, to);
+      var seat = entries.length && rng.next() < 0.48 ? PP.sysCandidate(world, rng, {
+        band: band, lv: to, entry: rng.pick(entries)
+      }) : PP.candidate(world, rng, { band: band, lv: to, sys: 'gov', noSecretary: true });
+      if (!seat || !ST.svc.office.assess(baseline, seat, 'promote').ok) continue;
+      var pv = OF.pvOf(seat);
+      seat.type = 'promote'; seat.tag = '实缺任命';
+      seat.pv = pv.pv; seat.pvParts = pv.parts;
+      seat.coreName = OF.coreName(seat.core); seat.signal = OF.signalOf(seat);
+      return seat;
+    }
+    return null;
+  };
+
   OF.makePending = function (s, type) {
+    if (type === 'promote' && ST.svc.promote.requiresVacancy(s.lv)) return null;
     var list = OF.build(s, type);
     /* 破格提拔按高两级生成；该级没有合法候选时退回常规的一级晋升。 */
     if (!list.length && type === 'promote' && s._skipLevel) {
@@ -1704,6 +1728,17 @@
     if (!pend) return null;
     var c = pend.list[idx];
     if (!c) return null;
+    if (pend.seniorYear != null) {
+      var seat = ST.svc.promote.seniorAppointment(s);
+      if (!seat || pend.seniorYear !== s.date.y || idx !== 0 ||
+          ['lv', 'band', 'sys', 'kind', 'title', 'deptName', 'prov', 'standing'].some(function (k) {
+            return seat[k] !== c[k];
+          }) || !c.org || seat.org.top !== c.org.top) {
+        OF.lastError = '待任岗位与本年度考察通过的空缺不符';
+        return null;
+      }
+      c = seat;  /* 任命一律取原定席位，不能替换为其他岗位或修改薪资所用字段。 */
+    }
     var from = s.lv;
     /* 旧待选存档也要复核；拒绝时工资、履历、项目和事件全部保持原状。 */
     if (ST.svc.office) {

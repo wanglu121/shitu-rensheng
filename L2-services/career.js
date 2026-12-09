@@ -25,7 +25,7 @@
     var r = month(s);
     if (r.observed) return;
     var ca = eligibility(s);
-    r.observed = true; r.eligible = ca.ok;
+    r.observed = true; r.eligible = ca.qualified != null ? ca.qualified : ca.ok;
     r.blockers = ca.items.filter(function (x) { return !x.ok; }).map(function (x) { return x.label; });
     if (ca.max) r.blockers = ['已到最高职级'];
   };
@@ -59,7 +59,8 @@
       crossMonth: months.reduce(function (n, x) { return n + x.crossMonth; }, 0),
       projectOffers: months.reduce(function (n, x) { return n + x.projectOffers; }, 0),
       blockers: blockers, last: attempts.length ? copy(attempts[attempts.length - 1]) : null,
-      current: !ca ? '本年度资格按月末记录保存' : ca.max ? '已到最高职级' : ca.ok ? '目前资格已满足，等待申请或上级考察' :
+      current: !ca ? '本年度资格按月末记录保存' : ca.max ? '已到最高职级' :
+        ca.vacancy ? '已具备候选资格；' + ca.vacancy.text : ca.ok ? '目前资格已满足，等待申请或上级考察' :
         ca.items.filter(function (x) { return !x.ok; }).map(function (x) { return x.label; }).join('、') };
   };
   /* 调用时已是次年1月，先冻结旧年事实，再执行年结造成的任职和收入变动。 */

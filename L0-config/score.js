@@ -188,6 +188,17 @@
       overCap: false,
       note: '每多停留一次未晋升，下次晋升概率累加一个 step，累计不超过 cap；晋升或重用后清零（P0635）'
     },
+    /* 正厅起：一年最多一个对应职级的模拟实缺。每个席位有一组固定的合格竞争者；
+     * opening 是年度供给，不能混同为有岗时的竞争胜率。参数用于游戏平衡。 */
+    seniorVacancies: {
+      firstMonth: 2, lastMonth: 11, bonusScale: 0.20, bonusCap: 0.05,
+      tiers: {
+        7: { opening: 0.90, rivals: 2, min: 0.65, max: 0.88 },
+        8: { opening: 0.82, rivals: 2, min: 0.66, max: 0.90 },
+        9: { opening: 0.70, rivals: 3, min: 0.68, max: 0.94 },
+        10: { opening: 0.60, rivals: 3, min: 0.70, max: 0.98 }
+      }
+    },
 
     /* ---- ⑦ 公式常数（P0623、P0652、6.10.6/6.10.8） ---- */
     formula: {

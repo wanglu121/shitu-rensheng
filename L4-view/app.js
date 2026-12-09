@@ -400,7 +400,10 @@
     var bar = h('button', 'promobar' + (ca.ok && !asked ? ' ready' : ''));
     bar.setAttribute('data-focus-key', 'promotion');
     var l = h('div', 'pm-l');
-    if (asked) {
+    if (ca.senior && ca.qualified && ca.vacancy) {
+      l.appendChild(h('b', null, ca.ok && !asked ? '高层实缺可参选' : '高层晋升进度'));
+      l.appendChild(h('span', 'pm-s', ca.vacancy.text));
+    } else if (asked) {
       l.appendChild(h('b', null, '本年度已进行晋升申请'));
       l.appendChild(h('span', 'pm-s', '次年重新核算晋升条件后再开放申请'));
     } else {
@@ -422,7 +425,8 @@
     var sh = sheet('仕途进度 · ' + playerRankName());
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 10px;';
-    tip.textContent = ca.max ? '已经到最高职级。'
+    tip.textContent = ca.max ? '已经到最高职级。' : ca.senior ?
+      '先核对任职、绩效和政绩。每年 2—11 月可能开放一处空缺；个人申请与组织考察共用该席位，考察一次后即结案。'
       : '晋升要同时满足层级年限与岗位年限。满足后可自行申请；上级也会在每年2—12月随机发起考察。';
     sh.body.appendChild(tip);
 
@@ -470,7 +474,10 @@
     if (!ca.max) {
       var extra = h('div', 'muted');
       extra.style.cssText = 'font-size:12px;line-height:1.8;margin-top:10px;color:var(--ink-3);';
-      extra.textContent = '当前评估分 S=' + (ca.S || 0).toFixed(2) + '　岗位匹配 pv=' + (ca.pv || 0).toFixed(2) +
+      extra.textContent = ca.senior ? '候选评估分 ' + (ca.S || 0).toFixed(2) +
+        (ca.ok ? ' · 与' + ca.rivals + '名候选人竞争 · 本席位胜出机会 ' + Math.round(ca.p * 100) + '%' :
+          ' · 达到资格且有空缺时才进入竞争') :
+        '当前评估分 S=' + (ca.S || 0).toFixed(2) + '　岗位匹配 pv=' + (ca.pv || 0).toFixed(2) +
         '　本次晋升机会 ' + Math.round((ca.p || 0) * 100) + '%　（同岗多人竞争，S 越高越占优）' +
         (ca.famBoost && Math.round(ca.famBoost * 1000) !== 1000
           ? '\n家庭助力 ×' + (Math.round(ca.famBoost * 1000) / 1000) + '：对象的条件婚后乘在晋升概率上（人脉/口碑已折半入账）。'
@@ -486,7 +493,8 @@
 
     var btn = h('button', 'btn primary');
     btn.style.cssText = 'width:100%;margin-top:14px;';
-    btn.textContent = asked ? '本年度已进行晋升申请，次年可再申请'
+    btn.textContent = ca.senior ? (canAsk ? '申请参加本席位考察' :
+      ca.vacancy ? ca.vacancy.text : '暂未达到候选资格') : asked ? '本年度已进行晋升申请，次年可再申请'
       : (ca.ok ? '申请晋升' : '条件未满足，暂不能申请');
     btn.disabled = !canAsk;
     if (!canAsk) btn.style.opacity = '.45';
@@ -508,6 +516,7 @@
         sh.close();
         render();
         if (pendOk) openOffer();
+        else if (r.info.senior) alertBox('该空缺未能通过任命复核。');
         else alertBox('晋升已生效：' + ((S.post && S.post.title) || '职级 +1'));
       } else {
         /* 没通过：给出明确的反馈，并累计停留修正 */
@@ -519,7 +528,8 @@
         ST.rt.save.write(S);
         sh.close();
         render();
-        alertBox('本次申请未通过（本次机会 ' + Math.round(rp * 100) + '%）。停留时间会累积为下次的优势。');
+        alertBox(r.info.senior ? '本席位已由综合评价排序靠前的候选人获得；本年度不再重复考察。' :
+          '本次申请未通过（本次机会 ' + Math.round(rp * 100) + '%）。停留时间会累积为下次的优势。');
       }
     });
     sh.body.appendChild(btn);
@@ -4804,7 +4814,9 @@
     var trainingMove = pend.reason === '培训期考核不合格，转岗后继续培训';
     var idleRankUp = pend.type === 'idle' && pend.list[0] && pend.list[0].lv > S.lv;
     var targetRank = pend.list[0] && ST.cfg.ranks.byLv(pend.list[0].lv);
-    var sh = sheet((trainingMove ? '培训转岗' : idleRankUp ? '晋升·闲职安置' : ST.svc.offers.label(pend.type)) +
+    var senior = pend.seniorYear != null;
+    var sh = sheet(senior ? '高层实缺 · 确认任命' :
+      (trainingMove ? '培训转岗' : idleRankUp ? '晋升·闲职安置' : ST.svc.offers.label(pend.type)) +
       '（' + pend.list.length + ' 选 1）');
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12px;line-height:1.7;margin:6px 0 12px;color:var(--ink-3);';
@@ -4812,7 +4824,7 @@
      *    科员→主任科员是职级晋升，基本同部门，没有平台可比。 */
     var isRankUp = pend.type === 'promote' && pend.list.length === 1 &&
       pend.list[0] && pend.list[0].tag === '本部门职级晋升';
-    tip.textContent = trainingMove
+    tip.textContent = senior ? '考察已通过，去向为本轮竞得的空缺。确认后下发任命，职级、薪资及任职年限随任命更新。' : trainingMove
       ? '培训期考核仍不合格，转岗后继续培训。选定去向后下发任免通知；新岗位培训从实际就任月份起算，任满一年后按年度考核结果处理。'
       : pend.type === 'rotate'
       ? '上级决定对你进行调动：交流轮岗。选定去向即下发任免通知，职级不变，岗位年限重新计算。'
@@ -4866,8 +4878,10 @@
       b.addEventListener('click', function () {
         var r = ST.svc.offers.apply(S, i);
         if (!r) {
-          pushLog('该去向未通过任职复核：' + (ST.svc.offers.lastError || '岗位信息已变化') + '，已重新生成合法去向。');
-          ST.svc.offers.makePending(S, pend.type);
+          pushLog('该去向未通过任职复核：' + (ST.svc.offers.lastError || '岗位信息已变化') +
+            (senior ? '。本轮不再另派岗位。' : '，已重新生成合法去向。'));
+          if (senior) S.pendingOffer = null;
+          else ST.svc.offers.makePending(S, pend.type);
           ST.rt.save.write(S);
           sh.close(); render(); if (S.pendingOffer) openOffer();
           return;
@@ -4893,7 +4907,7 @@
     });
     var foot = h('div', 'muted');
     foot.style.cssText = 'font-size:11.5px;margin-top:12px;color:var(--ink-3);';
-    foot.textContent = '选定即生效；未选者不消耗、留池（6.5 规则③）。';
+    foot.textContent = senior ? '点击该岗位确认任命。' : '选定即生效；未选者不消耗、留池（6.5 规则③）。';
     sh.body.appendChild(foot);
   }
   /* 暴露给事件层（待择岗横幅）与 ensureOfferClick（主屏任意位置重拉择岗） */

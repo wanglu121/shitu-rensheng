@@ -127,6 +127,7 @@
     var f = PR.norms(s);
     var S = w.perf * f.f1 + w.pol * f.f2 + w.net * f.f3 + w.sub * f.f4 +
             w.rep * f.f5 + w.health * f.f6 + w.clean * f.f7;
+    var baseS = S;
     /* 风评清廉（2026-11-09）：本年被评为「风评清廉」→ S 加一点，
      * 这是低风险在安全区里唯一还剩下的回报（用户口径「风险越低、小概率获得加成」）。 */
     var FM = ST.cfg.effect && ST.cfg.effect.fame;
@@ -144,7 +145,7 @@
       if (SP.greatSettle && (s.yearGreat || 0) > 0) S += SP.greatSettle;
       if (SP.invest && s.yearInvest) S += SP.invest;
     }
-    return { S: S, f: f, w: w };
+    return { S: S, baseS: baseS, f: f, w: w };
   };
 
   /* 本年是否带「风评清廉」——由 engine.rollFame 在年初掷出，跨年作废。
@@ -180,12 +181,85 @@
   };
 
   /* ---------------- 晋升概率 ---------------- */
+  function seniorRule(lv) { return S0().seniorVacancies.tiers[lv]; }
+  PR.requiresVacancy = function (lv) { return !!seniorRule(lv); };
+
+  function seniorCompetition(rule, sc) {
+    var conf = S0().seniorVacancies;
+    var score = +(sc.baseS + Math.min(conf.bonusCap, (sc.S - sc.baseS) * conf.bonusScale)).toFixed(4);
+    return { score: score, rivals: rule.rivals,
+      p: Math.pow(clamp((score - rule.min) / (rule.max - rule.min), 0, 1), rule.rivals) };
+  }
+
+  function seniorQualification(s) {
+    if (!seniorRule(s.lv)) return null;
+    if (s.pendingReview) return { key: 'review', label: '正在核查', cur: '待结案', need: '审查结案' };
+    if (!s.perf || ['good', 'excellent'].indexOf(s.perf.band) < 0)
+      return { key: 'seniorPerformance', label: '高层履职', cur: '未达良好', need: '年度绩效良好' };
+    var health = ST.cfg.move.retirePlacing.unfitHealth || 60;
+    if (s.attrs.health < health)
+      return { key: 'seniorFitness', label: '实职健康', cur: Math.round(s.attrs.health), need: '健康达到 ' + health };
+    return null;
+  }
+
+  function roundRng(s, type, y) {
+    return ST.svc.rng.at(s.seed, 'senior-' + type + '|' + y + '|' + s.lv);
+  }
+  function decisionFor(s) {
+    return (s.seniorRounds || []).filter(function (r) {
+      return r.y === s.date.y && r.lv === s.lv;
+    })[0];
+  }
+  /* 日期和局种子决定哪一年有哪一个缺；查看界面、换岗、读档均不会重抽。 */
+  PR.vacancy = function (s) {
+    var rule = seniorRule(s.lv);
+    if (!rule) return null;
+    var c = S0().seniorVacancies, round = decisionFor(s);
+    if (round) return { status: 'filled', text: round.won ? '本轮已通过考察' : '本席位已由其他候选人获得' };
+    if (s.date.m < c.firstMonth || s.date.m > c.lastMonth)
+      return { status: 'outside', text: '当前不在补缺期' };
+    var y = s.date.y;
+    if (roundRng(s, 'opening', y).next() >= rule.opening)
+      return { status: 'none', text: '本年度无可补缺席位' };
+    var seat = ST.svc.offers.seniorSeat(s, y);
+    if (!seat || !ST.svc.office.assess(s, seat, 'promote').ok)
+      return { status: 'unavailable', text: '暂无可任命的席位' };
+    return { status: 'open', text: '空缺：' + seat.deptName + ' · ' + seat.title, seat: seat };
+  };
+
+  /* 只从本年度已胜出的那一席任命；不接受空池兜底或同年的第二次考察。 */
+  PR.seniorAppointment = function (s) {
+    var round = decisionFor(s);
+    if (!seniorRule(s.lv) || !round || !round.won) return null;
+    var seat = ST.svc.offers.seniorSeat(s, round.y);
+    return seat && ST.svc.office.assess(s, seat, 'promote').ok ? seat : null;
+  };
+
+  function contest(s, info) {
+    var v = PR.vacancy(s);
+    if (v.status !== 'open') return { called: false, reason: v.text, info: info, vacancy: v.status };
+    var rule = seniorRule(s.lv), rng = roundRng(s, 'rivals', s.date.y), best = 0;
+    for (var i = 0; i < rule.rivals; i++) best = Math.max(best, rng.range(rule.min, rule.max));
+    var won = info.S > best;
+    s.seniorRounds = (s.seniorRounds || []).filter(function (r) { return r.lv !== s.lv; });
+    s.seniorRounds.push({ y: s.date.y, lv: s.lv, won: won });
+    return { called: true, ok: won, skip: false, info: info, vacancy: v.status, seat: v.seat,
+      rivalScore: +best.toFixed(4), reason: won ? '' : '本席位由综合评价排序靠前的候选人获得' };
+  }
+
   PR.prob = function (s) {
     var C = S0(), F = C.formula;
     var row = C.base[s.lv];
     if (!row) return null;                            // 已是最高级
     var sc = PR.S(s);
-    var nm = PR.norms(s);
+    var nm = sc.f;
+    var senior = seniorRule(s.lv);
+    if (senior) {
+      var ranking = seniorCompetition(senior, sc);
+      return { from: s.lv, to: s.lv + 1, mode: row.mode, minYears: row.minYears,
+        S: ranking.score, pv: PR.pv(s).pv, p: +ranking.p.toFixed(4), rivals: ranking.rivals,
+        senior: true, stayFix: 0, f: sc.f, w: sc.w, norms: nm };
+    }
     var g = F.g.a + F.g.b * sc.S;
     /* m16562③：股长（虚线领导）——担任后晋升概率 +10%（engine.js 任命时置 s._guizhangBoost） */
     if (s._guizhangBoost) g *= 1.10;
@@ -313,6 +387,11 @@
     /* 到龄前一年不进概率（P0624 退休截断） */
     var E = ST.rt.engine;
     if (s.age >= E.retireAge(s) - 1) return { called: false, reason: '退休截断', info: info };
+    if (info.senior) {
+      var seniorBlocked = seniorQualification(s);
+      if (seniorBlocked) return { called: false, reason: seniorBlocked.label + '：' + seniorBlocked.need, info: info };
+      return contest(s, info);
+    }
 
     var rng = ST.svc.rng.stream(s, 'promo');
     var roll = rng.next();
@@ -322,7 +401,7 @@
      * 再以 prob 的概率跳过一级——晋升候选按 lv+2 生成（engine 置 s._skipLevel）。 */
     var skip = false;
     var BG = S0().formula && S0().formula.special && S0().formula.special.breakGlass;
-    if (ok && BG && BG.prob > 0) {
+    if (ok && !seniorRule(s.lv + 1) && BG && BG.prob > 0) {
       var noOpen = !(BG.noOpenPunish && ST.svc.punish && ST.svc.punish.frozen(s));
       var sc2 = PR.S(s);
       if (noOpen && sc2.f.f2 >= BG.polGE && sc2.S >= BG.SGE) skip = rng.next() < BG.prob;
@@ -389,10 +468,17 @@
     if (PR.fameOn(s)) {
       items.push({ key: 'fame', label: '风评清廉', cur: '本年在册', need: '—', ok: true });
     }
-    var allOk = items.every(function (x) { return x.ok; });
+    var qual = seniorQualification(s);
+    if (qual) items.push(Object.assign({ ok: false }, qual));
+    var qualified = items.every(function (x) { return x.ok; });
+    var vacancy = info.senior && qualified ? PR.vacancy(s) : null;
+    if (vacancy) items.push({ key: 'vacancy', label: '高层席位', cur: vacancy.text,
+      need: '本轮有可任命空缺', ok: vacancy.status === 'open' });
+    var allOk = qualified && (!vacancy || vacancy.status === 'open');
     return {
       ok: allOk, items: items, p: info.p, S: info.S, pv: info.pv,
-      comp: info.comp, to: info.to, fame: !!info.fame,
+      comp: info.comp, to: info.to, fame: !!info.fame, senior: !!info.senior,
+      qualified: qualified, vacancy: vacancy, rivals: info.rivals,
       famBoost: info.famBoost
     };
   };
@@ -542,7 +628,7 @@
   /* 停留修正的推进：未晋升则累加 step（不超过 cap），晋升后清零 */
   PR.bumpStay = function (s, promoted) {
     var C = S0(), row = C.base[s.lv];
-    if (!row) { s.stayFix = 0; return; }
+    if (!row || seniorRule(s.lv)) { s.stayFix = 0; return; }
     if (promoted) { s.stayFix = 0; return; }
     s.stayFix = Math.min((s.stayFix || 0) + row.step, row.cap);
   };

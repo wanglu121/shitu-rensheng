@@ -40,7 +40,8 @@ function run(seed,mode) {
   PR.tryPromote=function(state,opt) {
     const snap=snapshot(state),r=realTry(state,opt);
     row.attempts.push(Object.assign(snap,{org:!!(opt&&opt.org),called:!!r.called,ok:!!r.ok,
-      skip:!!r.skip,reason:r.reason||'',p:r.info&&r.info.p,S:r.info&&r.info.S,f:r.info&&r.info.f}));
+      skip:!!r.skip,reason:r.reason||'',p:r.info&&r.info.p,S:r.info&&r.info.S,f:r.info&&r.info.f,
+      vacancy:r.vacancy,seat:r.seat&&[r.seat.deptName,r.seat.title].join(' · '),rivalScore:r.rivalScore}));
     return r;
   };
   function pending() {
@@ -122,6 +123,9 @@ function run(seed,mode) {
     row.months=s.stats.months;row.ending=s.over.reason;row.final=snapshot(s);
     row.punishments=(s.punish||[]).length;
     row.actualAttempts=row.attempts.filter(x=>x.called).length;
+    const senior=row.attempts.filter(x=>x.called&&x.lv>=7);
+    assert.equal(new Set(senior.map(a=>a.lv+':'+a.year)).size,senior.length,'同级同年只竞争一次');
+    assert(senior.every(a=>!a.skip&&a.vacancy==='open'&&a.seat),'高层考察必须有具体空缺且不得越级');
     row.gatesAtHigh=Object.entries(row.byRank).filter(([lv])=>Number(lv)>=6).map(([lv,r])=>({lv:Number(lv),months:r.months,eligible:r.eligible,blockers:r.blockers,bestPol:r.bestPol}));
     return row;
   } finally {PR.tryPromote=realTry;}

@@ -90,7 +90,7 @@
     if (!objectArrays(s, ['polLedger', 'projects', 'chains', 'punish', 'docs', 'cvLog', 'perfLog',
         'postHis', 'careerPosts', 'dutyLedger', 'reviewLog', 'followQueue', 'followBacklog',
         'followHandover', 'people', 'pool', 'assetLog', 'loans', 'trapLedger', '_deferredIncidents',
-        'decisionCases', 'annualReports', 'disciplineEvidence']) ||
+        'decisionCases', 'annualReports', 'disciplineEvidence', 'seniorRounds']) ||
         !objectFields(s, ['rng', 'pay', 'acc', 'entry', 'asset', 'family', 'skipLedger', 'evSkip',
           'evShow', 'fpShow', 'sceneShow', 'linkState', '_monthSrcUsed', 'panelBase', 'panelY0',
           'worldAxis', 'pendingReview', 'pendingOffer', 'perfPlan', 'over', 'stocks', 'careerDiag', 'riskLedger']) ||
@@ -106,6 +106,18 @@
     function date(v) { return obj(v) && Number.isInteger(v.y) && v.y >= 1 &&
       Number.isInteger(v.m) && v.m >= 1 && v.m <= 12; }
     function numbers(v, keys) { return obj(v) && keys.every(function (k) { return num(v[k]); }); }
+    var roundLevels = {};
+    if (!(s.seniorRounds || []).every(function (r) {
+      if (!Number.isInteger(r.lv) || !ST.svc.promote.requiresVacancy(r.lv) || roundLevels[r.lv] ||
+          !Number.isInteger(r.y) || r.y < 1 || r.y > s.date.y || typeof r.won !== 'boolean') return false;
+      roundLevels[r.lv] = true;
+      return true;
+    })) return false;
+    if (s.pendingOffer && s.pendingOffer.seniorYear != null &&
+        (s.pendingOffer.seniorYear !== s.date.y || s.pendingOffer.type !== 'promote' ||
+          !ST.svc.promote.requiresVacancy(s.lv) || s.pendingOffer.targetLv !== s.lv + 1 ||
+          !(s.seniorRounds || []).some(function (r) { return r.lv === s.lv && r.y === s.date.y && r.won; }) ||
+          !Array.isArray(s.pendingOffer.list) || s.pendingOffer.list.length !== 1)) return false;
     function judgment(v) {
       return obj(v) && ['amount', 'baseMonths', 'months', 'returnedPrincipal', 'outstanding'].every(function (k) {
         return num(v[k]) && Number.isInteger(v[k]) && v[k] >= 0;
