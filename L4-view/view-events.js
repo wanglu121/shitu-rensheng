@@ -238,8 +238,9 @@
     var ft = h('div', 'evc-ft');
     if (done) {
       var rec = (s.monthEvents.done || []).filter(function (r) { return (r.uid || r.id) === ev.uid; })[0] || {};
-      ft.appendChild(h('span', 'evc-done-tag', rec.authority === 'proposed' ? '已送审 · 回执 ›' : '已办 · 回执 ›'));
-      card.setAttribute('aria-label', ev.title + (rec.authority === 'proposed' ? '，已送审，查看回执' : '，已办，查看回执'));
+      var status = receiptStatus(rec);
+      ft.appendChild(h('span', 'evc-done-tag', status + ' · 回执 ›'));
+      card.setAttribute('aria-label', ev.title + '，' + status + '，查看回执');
       if (rec.caseId) {
         var result = h('div', 'evc-result', rec.outcome || '');
         result.style.cssText = 'font-size:12px;line-height:1.6;margin-top:8px;color:var(--ink-2);';
@@ -408,6 +409,11 @@
 
   /* ---------------- 详情层 ---------------- */
   /* A receipt reads the settled record only; it never resolves or saves an event. */
+  function receiptStatus(rec) {
+    if (rec.authority === 'proposed') return '已送审';
+    if (rec.factResult && rec.factResult.status === 'pending') return '已登记待核';
+    return '已办';
+  }
   function openReceipt(s, ev) {
     var rec = (s.monthEvents.done || []).filter(function (r) {
       return (r.uid || r.id) === ev.uid;
@@ -417,7 +423,7 @@
       level: 'L4', title: ev.title,
       foot: function (foot) { foot.appendChild(h('span', 'muted', '已办回执 · 仅供回看')); }
     }, [{ key: 'receipt', tab: '', build: function (pane) {
-      pane.appendChild(h('div', 'receipt-state', rec.authority === 'proposed' ? '已送审' : '已办结'));
+      pane.appendChild(h('div', 'receipt-state', receiptStatus(rec)));
       pane.appendChild(h('h2', 'receipt-label', '当时选择'));
       pane.appendChild(h('div', 'ev-detail-body', rec.text || '此存档未记录选择文本。'));
       pane.appendChild(h('h2', 'receipt-label', '办理结果'));

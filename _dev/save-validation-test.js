@@ -26,6 +26,11 @@ const badInputs = [
   ['项目缺阶段', bad => { bad.projects = [{}]; }],
   ['后续集合', bad => { bad.followQueue = {}; }],
   ['后续空条目', bad => { bad.followQueue = [null]; }],
+  ['后续待核记录', bad => { bad.followQueue = [{ parent:{ choice:{factResult:{ pending:1 }} } }]; }],
+  ['后续案例节点', bad => { bad.followQueue = [{ businessFlow:{key:'heat',step:99} }]; }],
+  ['案例集合', bad => { bad.businessFlows = [{key:'heat',step:0,residual:1}]; }],
+  ['当月事实条件', bad => { bad.monthEvents.items[0].caseFacts = []; }],
+  ['条件冷却记录', bad => { bad.caseFactShown = {sample:'invalid time'}; }],
   ['已办集合', bad => { bad.monthEvents.done = {}; }],
   ['缺少已办集合', bad => { delete bad.monthEvents.done; }],
   ['事务空条目', bad => { bad.monthEvents.items = [null]; }],
@@ -77,4 +82,13 @@ check(old.attrs.risk, 25, '旧版廉洁属性迁移');
 check(old.monthEvents, legacy.monthEvents, '旧版当月事务原样恢复');
 assert.doesNotThrow(() => ST.rt.engine.nextMonth(old));
 checks++;
+const retired = copy(s);
+retired.monthEvents.items[0].tplId = 'gov.C4.b';
+const retiredItem = retired.monthEvents.items[0];
+retired.monthEvents.done.push({uid:retiredItem.uid,tplId:retiredItem.tplId,
+  title:'原报送记录',text:'事后核对原答复',tier:'good',decide:'tradeoff'});
+check(save.importText(save.exportText(retired), 3), true, '退役模板已办记录可导入');
+const oldEvent = ST.svc.gen.byUid(save.slotRead(3), retiredItem.uid);
+check(oldEvent.title, '原报送记录', '退役模板已办内容仍随旧档回放');
+check(oldEvent.opts.length, 0, '旧决定只能查阅，不能重办');
 console.log(checks + '/' + checks + ' PASS: actual runtime save validation');

@@ -215,7 +215,7 @@
       announce(s,c,ST.content.scenarioFill.outcome(c.factResult),log);
       return;
     }
-    if (!p && c.decide === 'procedural') {
+    if (!p && c.decide === 'procedural' && !c.factResult) {
       c.closed = true; c.status = 'awaitingPermission';
       announce(s, c, '主管已确认程序办理意见，未授权实施原业务方案', log);
       return;
@@ -282,17 +282,27 @@
     if (!c) return;
     c.lastFollowRing = Math.max(c.lastFollowRing || 0, fw && fw.ring || 1);
     var dk = opt.decide, same = c.ownerScope === scope(s);
-    if (opt.factResult && same && dk !== 'improper' && c.status !== 'returned') {
+    if (opt.factResult && same && dk !== 'improper') {
+      var returned = c.status === 'returned', fulfilled = c.status === 'fulfilled';
       c.factResult = copy(opt.factResult);
-      if (c.factResult.status === 'verified') {
-        c.resultPol = opt.d.pol || 0;
-        c.originalPan = { pan:copy(ST.cfg.settle.panelDelta[opt.tier]),
-          panW:copy(opt.d.panW),panSize:opt.d.panSize };
+      if (fulfilled) {
+        // 复核既有成果不能再次兑现同一件事的政绩。
+        announce(s,c,'前次成果结算保留；本轮只登记复核意见与新增待核事项');
+      } else {
+        if (c.factResult.status === 'verified') {
+          c.resultPol = opt.d.pol || 0;
+          c.originalPan = { pan:copy(ST.cfg.settle.panelDelta[opt.tier]),
+            panW:copy(opt.d.panW),panSize:opt.d.panSize };
+        }
+        c.closed = false;
+        var needsReview = returned || ST.svc.inst.roleOf(s) === 'C';
+        if (returned) c.revisions = (c.revisions || 0) + 1;
+        c.status = needsReview ? 'proposed' : c.factResult.status === 'pending' ? 'awaitingPermission' : 'implementing';
+        c.dueAt = now(s) + (needsReview ? cfg().authorityDelay : 1);
+        announce(s,c,needsReview ? '本轮核验意见已送主管审定，实际成果尚未兑现' :
+          ST.content.scenarioFill.outcome(c.factResult));
+        alignFollow(s,c);
       }
-      c.closed = false;
-      c.status = c.factResult.status === 'pending' ? 'awaitingPermission' : 'implementing';
-      c.dueAt = now(s) + 1;
-      announce(s,c,ST.content.scenarioFill.outcome(c.factResult));
       rec.caseId = id; rec.authority = c.status;
       rec.outcome = c.history[c.history.length - 1].text;
       return;

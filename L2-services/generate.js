@@ -1279,7 +1279,7 @@
       var rest = (s.pool || []).filter(function (it) {
         /* esc>0：这条事务正在被它的衍生事件顶替，绝不能再从这条兜底路
          * 推上台面（用户 m13510：原事件与它的后账同屏就是从这里漏出来的）。 */
-        return !it.inMonth && !it.esc && !shownCase(s,it) && pushableOne(s, it);
+        return !it.inMonth && !it.esc && !shownCase(s,it) && !PL.wasLast(s,it.tplId) && pushableOne(s, it);
       });
       rest.sort(function (a, b) {
         return P_lastOf(s, a.tplId) - P_lastOf(s, b.tplId);
@@ -1648,7 +1648,7 @@
       var PLas = ST.svc.pool;
       var restA = [], restB = [], restC = [];
       (s.pool || []).forEach(function (it) {
-        if (it.inMonth || it.esc || shownCase(s,it) || !pushableOne(s, it)) return;
+        if (it.inMonth || it.esc || shownCase(s,it) || PLas.wasLast(s,it.tplId) || !pushableOne(s, it)) return;
         var tr = fpTier(s, it.fp);
         if (tr === 2) restC.push(it);
         else if (tr === 1) restB.push(it);
@@ -2024,13 +2024,13 @@
         return dins;
       }
       var tpl = tplById(it.tplId);
-      if (!tpl) return null;
-      if (!ST.svc.inst.authorized(s, tpl, it.person ? 'personal' : it.incident ? 'incident' : it.link ? 'link' : 'daily')) {
+      if (!tpl || !ST.svc.inst.authorized(s, tpl, it.person ? 'personal' : it.incident ? 'incident' : it.link ? 'link' : 'daily')) {
         var archived = (me.done || []).filter(function (d) { return (d.uid || d.id) === it.uid; })[0];
         if (!archived) return null;
         return { uid: it.uid, tplId: it.tplId, title: archived.title || '已办事项',
           body: archived.text || '原决定已归档', bodyFull: (archived.title || '已办事项') + '｜' + (archived.text || ''),
-          source: tpl.source || 'own', cluster: tpl.cluster, size: tpl.size || 1,
+          source: archived.source || (tpl && tpl.source) || 'own', cluster: tpl && tpl.cluster,
+          size: tpl && tpl.size || 1,
           opts: [], done: archived, required: !!it.required, noSlot: !!it.noSlot, incident: !!it.incident };
       }
       if (it.person && ST.svc.office) tpl = ST.svc.office.consequence(s, tpl, true);
@@ -2223,8 +2223,9 @@
       rec.factResult = JSON.parse(JSON.stringify(opt.factResult));
       rec.caseFacts = Object.assign({},ins.values.caseFacts);
       var factOutcome = ST.content.scenarioFill.outcome(rec.factResult);
-      rec.outcome = rec.authority && rec.authority !== 'fulfilled' ?
-        rec.outcome + '；' + factOutcome : factOutcome;
+      if (!rec.authority) rec.outcome = factOutcome;
+      else if (rec.factResult.status !== 'verified' && rec.outcome.indexOf(factOutcome) < 0)
+        rec.outcome += '；' + factOutcome;
     }
     if (rec.consequence) rec.outcome += '；' + rec.consequence;
     var effects = { attrs: {}, panels: {}, cash: (s.money || 0) - before.money,

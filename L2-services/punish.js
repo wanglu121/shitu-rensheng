@@ -264,10 +264,10 @@
           return o.decide === 'improper';
         })[0];
         var mods = opt && opt.mods || {};
-        if (opt && !mods.noViolation) d = {
-          nature: mods.corrupt ? 'integrity' : mods.overreach ? 'style' : 'duty',
-          points: mods.corrupt ? 12 : mods.overreach ? 10 : 8, proven: true, mitigable: false
-        };
+        var nature = opt ? (mods.noViolation ? null : mods.corrupt ? 'integrity' : mods.overreach ? 'style' : 'duty')
+          : ST.content.legacyDecisionNature && ST.content.legacyDecisionNature[c.tplId];
+        if (nature) d = { nature:nature, points:nature === 'integrity' ? 12 : nature === 'style' ? 10 : 8,
+          proven:true, mitigable:false };
       }
       if (d) PUN.recordEvidence(s, d, c.uid, c.body, { y: c.y, m: c.m });
     });

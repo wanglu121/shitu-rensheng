@@ -58,7 +58,7 @@ console.log('=== C 同类事件实例两个月内只出现一次 ===');
     if (!me || !me.items) continue;
     const nowM = s.date.y * 12 + s.date.m;
     me.items.forEach(function (it) {
-      if (!it || !it.tplId || it.tplId === 'chain' || it.incident) return;
+      if (!it || !it.tplId || it.chain || it.incident || it.follow || it.derived || it.link) return;
       const last = seen[it.tplId];
       if (last != null && nowM - last < 2 && !viol) {
         viol = it.tplId + ' 于间隔 ' + (nowM - last) + ' 个月重复（seed ' + seed + '）';

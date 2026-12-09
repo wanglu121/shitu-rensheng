@@ -90,10 +90,11 @@
     if (!objectArrays(s, ['polLedger', 'projects', 'chains', 'punish', 'docs', 'cvLog', 'perfLog',
         'postHis', 'careerPosts', 'dutyLedger', 'reviewLog', 'followQueue', 'followBacklog',
         'followHandover', 'people', 'pool', 'assetLog', 'loans', 'trapLedger', '_deferredIncidents',
-        'decisionCases', 'annualReports', 'disciplineEvidence', 'seniorRounds']) ||
+        'decisionCases', 'annualReports', 'disciplineEvidence', 'seniorRounds', 'businessFlows']) ||
         !objectFields(s, ['rng', 'pay', 'acc', 'entry', 'asset', 'family', 'skipLedger', 'evSkip',
           'evShow', 'fpShow', 'sceneShow', 'linkState', '_monthSrcUsed', 'panelBase', 'panelY0',
-          'worldAxis', 'pendingReview', 'pendingOffer', 'perfPlan', 'over', 'stocks', 'careerDiag', 'riskLedger']) ||
+          'worldAxis', 'pendingReview', 'pendingOffer', 'perfPlan', 'over', 'stocks', 'careerDiag', 'riskLedger',
+          'caseFactShown']) ||
         !textFields(s.post, ['band', 'kind', 'title', 'deptName', 'lineOrg', 'sys', 'line',
           'prov', 'city', 'county', 'town', 'place']) ||
         !objectFields(s.post, ['org']) || !optional(s.post.clusters, strings)) return false;
@@ -106,6 +107,37 @@
     function date(v) { return obj(v) && Number.isInteger(v.y) && v.y >= 1 &&
       Number.isInteger(v.m) && v.m >= 1 && v.m <= 12; }
     function numbers(v, keys) { return obj(v) && keys.every(function (k) { return num(v[k]); }); }
+    function facts(v) {
+      var axes = ST.content.scenarioFill.axes;
+      return obj(v) && Object.keys(axes).every(function (k) { return axes[k].indexOf(v[k]) >= 0; });
+    }
+    function factResult(v) {
+      return obj(v) && ['verified','pending','improper'].indexOf(v.status) >= 0 &&
+        facts(v.caseFacts) && strings(v.pending);
+    }
+    function scene(v) { return obj(v) && typeof v.body === 'string' && strings(v.targetBands); }
+    function episode(v) {
+      var spec = obj(v) && ST.content.businessCases[v.key];
+      return spec && Array.isArray(spec.stages) && Number.isInteger(v.step) &&
+        v.step >= 0 && v.step < spec.stages.length;
+    }
+    function follow(v) {
+      return obj(v) && optional(v.businessFlow, episode) && ['root','parent'].every(function (k) {
+        return optional(v[k], function (ref) {
+          return obj(ref) && optional(ref.scene, scene) &&
+            optional(ref.choice, function (choice) {
+              return obj(choice) && optional(choice.factResult, factResult);
+            });
+        });
+      });
+    }
+    if (!(s.pool || []).every(function (it) {
+      return typeof it.uid === 'string' && typeof it.tplId === 'string' && optional(it.caseFacts, facts);
+    }) || !(s.followQueue || []).concat(s.followBacklog || []).every(follow) ||
+        !(s.businessFlows || []).every(function (f) {
+          return episode(f) && typeof f.id === 'string' && objects(f.history) && Array.isArray(f.residual) &&
+            f.residual.every(function (n) { return Number.isInteger(n) && n >= 0; });
+        }) || s.caseFactShown && !Object.values(s.caseFactShown).every(Number.isInteger)) return false;
     var roundLevels = {};
     if (!(s.seniorRounds || []).every(function (r) {
       var grade = s.rankSystem === 'foundation' ? r.lv : legacyLv(r.lv);
@@ -198,7 +230,10 @@
       if (!obj(me) || !objects(me.items) || !objects(me.done) ||
           !optional(me.incidentQueue, strings) || !me.items.every(function (it) {
             return typeof it.uid === 'string' && typeof it.tplId === 'string' &&
-              objectFields(it, ['fw', 'link']);
+              optional(it.fw, follow) && objectFields(it, ['link']) && optional(it.caseFacts, facts) &&
+              optional(it.originFacts, facts) && optional(it.originScene, function (v) {
+                return scene(v) && objects(v.opts);
+              });
           })) return false;
     }
     if (s.pendingOffer && (!Array.isArray(s.pendingOffer.list) || !s.pendingOffer.list.length ||
@@ -215,7 +250,7 @@
     })) return false;
     return (s.decisionCases || []).every(function (c) {
       return typeof c.id === 'string' && typeof c.uid === 'string' && num(c.size) && num(c.dueAt) &&
-        objects(c.history) && objectFields(c, ['resourceAtChoice', 'originalPan']) &&
+        objects(c.history) && objectFields(c, ['resourceAtChoice', 'originalPan']) && optional(c.factResult, factResult) &&
         optional(c.businessResult, function (x) { return typeof x === 'boolean'; }) &&
         (c.status !== 'irregular' || c.resourceAtChoice && num(c.resourceAtChoice.pressure));
     });
