@@ -803,6 +803,20 @@
     return ({ great: 'accomplish', good: 'tradeoff', pass: 'procedural', poor: 'improper' })[tier] || 'procedural';
   };
 
+  /* 风险线索与实际违规分开：只有所选行为会留下待审结事实。
+   * 程序瑕疵仅在内容明确声明 mitigating 时允许说明后免处分。 */
+  function discipline(d, tier, mods, odec) {
+    mods = mods || {};
+    if (mods.noViolation) return;
+    if (I.decisionKey(tier, odec) !== 'improper' && !mods.corrupt && !mods.overreach && !mods.proceduralFault) return;
+    var R = (ST.cfg.effect && ST.cfg.effect.risk) || {};
+    var hit = mods.corrupt ? (R.corruptHit || 12) :
+      mods.overreach ? (R.overreachHit || 10) : (R.improperHit || 8);
+    d.risk = Math.max(d.risk || 0, hit);
+    d.discipline = { nature: d.nature || 'duty', points: Math.max(hit, d.review || 0),
+      proven: true, mitigable: mods.proceduralFault === true && mods.mitigating === true && !mods.corrupt };
+  }
+
   I.optDelta = function (s, tier, size, mods, tpl, oattr, odec) {
     /* 主题族：结算口径（srcAttr / priority / cluster）必须跟随生效变体——
      * 外部调用方（generate 的「放一放」重算）也传原始模板，这里统一归一。 */
@@ -834,7 +848,13 @@
       else if (mods && mods.overreach) dc.nature = 'style';
       else dc.nature = 'duty';
       if (mods && mods.overreach) { dc.review += 5; if (dc.pol > -1) dc.pol = -1; }
-      if (mods && mods.corrupt && EFc && EFc.risk) dc.risk += EFc.risk.corruptHit;
+      if (mods && mods.corrupt) {
+        dc.review += 12;
+        if (EFc && EFc.risk) dc.risk += EFc.risk.corruptHit;
+        if (!mods.noBenefit && ST.svc.asset) dc.illegal = ST.svc.asset.corruptWan(s, size);
+      }
+      discipline(dc, tier, mods, odec);
+      dc.size = size;
       var Gc = (ST.cfg.settle && ST.cfg.settle.guard) || {};
       var atc = s.attrs || {};
       if (atc.health + dc.health < (Gc.healthMin || 10)) dc.health = (Gc.healthMin || 10) - atc.health;
@@ -936,6 +956,7 @@
       if (EF && EF.risk) d.risk += EF.risk.ledgerHit;
       d.ledger = { kind: lg.kind || 'hidden', coef: typeof lg.coef === 'number' ? lg.coef : 1, note: lg.note || '' };
     }
+    discipline(d, tier, mods, odec);
 
     /* ---- 决定类型 → 绩效分与政绩（2026-12-08 用户裁定，cfg.settle.decisions）----
      * 绩效与政绩按「决定」给，不再只看档位。未声明 decide 的选项按档位对应默认决定类型。

@@ -427,7 +427,7 @@
         pane.appendChild(h('div', 'receipt-note', '此存档未记录逐项变化。'));
         return;
       }
-      var labels = { health: '健康', sub: '僚属', net: '人脉', rep: '口碑', risk: '廉政风险', pol: '政绩' };
+      var labels = { health: '健康', sub: '僚属', net: '人脉', rep: '口碑', risk: '风险', pol: '政绩' };
       var changes = h('dl', 'receipt-changes');
       Object.keys(labels).forEach(function (k) {
         var n = effects.attrs && effects.attrs[k];
@@ -772,11 +772,13 @@
     function buildNotice(pane) {
       var hd = h('div', 'inc-hd');
       hd.appendChild(h('span', 'evc-src src-derive', '组织审查'));
-      hd.appendChild(h('span', 'inc-urg', rk.kind === 'implicate' ? '被牵连' : '凭证据'));
+      hd.appendChild(h('span', 'inc-urg', rk.kind === 'implicate' ? '被牵连' :
+        rk.kind === 'routine' ? '例行核查' : '线索核查'));
       pane.appendChild(hd);
       var txt = (rk.kind === 'implicate')
         ? ('组织谈话。与你共事的' + (rk.relName || '一名干部') + '出了事，案子里有你的名字——有人交代了与你共事期间的往来，组织要求你就有关情况作出说明。')
-        : ('组织根据工作中掌握的证据，对你启动审查。有关事项需要你本人说明，态度会影响认定的性质。');
+        : rk.kind === 'routine' ? '组织开展例行核查，请如实说明有关情况并提供记录。核查将依据事实形成结论。' :
+          '组织根据工作中掌握的线索，对你启动审查。请说明有关行为并提供记录，核实事实后依法作出决定。';
       pane.appendChild(h('div', 'inc-body', txt));
     }
 
@@ -816,18 +818,18 @@
     function openResult(out) {
       openSheet({
         level: 'L4',
-        title: out.outcome === 'none' ? '审查结论：未发现违纪' : ('审查结论：' + out.name),
+        title: out.outcome === 'none' ? '审查结论：无处分' : ('审查结论：' + out.name),
         foot: function (foot) {
           foot.appendChild(h('span', 'muted', out.outcome === 'none'
-            ? '审查通过。线索将随时间淡去，但记录已入档。'
-            : '处分决定已下达并入档；廉洁风险随之大幅回落。'));
+            ? '本次核查结案，结论及说明已入档。'
+            : '处分决定已下达并入档；已审结事实清账，未审结事项继续核查。'));
         }
       }, [
         { key: 'all', tab: '', build: function (pane) {
           pane.appendChild(h('div', 'inc-body',
             out.outcome === 'none'
-              ? '经审查，' + out.note + '。组织与你作了提醒谈话，此事到此为止——但审过一次的档案，永远在。'
-              : ('给予你' + out.name + '处分。' + out.note + '。处分期内不得晋升、不得评优；相关记录可在「处分记录」中查看。')));
+              ? '经审查，' + out.note + '。本次结论已入档。'
+              : ('给予你' + out.name + '处分。' + out.note + '。处分期内不得晋升、不得评优；相关记录可在「处分与审查记录」中查看。')));
           if (s.over) {
             pane.appendChild(h('div', 'ev-detail-div'));
             pane.appendChild(h('div', 'inc-body', '本局结束：' + (s.over.ending ? s.over.ending.name : '职务终止')));
@@ -849,7 +851,7 @@
       level: 'L4',
       title: '组织审查',
       foot: function (foot) {
-        foot.appendChild(h('span', 'muted', '审查须先处置：作出说明前本月无法继续；态度会影响认定的性质与处分档位'));
+        foot.appendChild(h('span', 'muted', '审查须先处置：作出说明前本月无法继续；按核实事实定性，态度影响从宽或从严'));
       }
     }, [
       { key: 'all', tab: '', build: function (pane) {

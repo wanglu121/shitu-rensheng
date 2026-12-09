@@ -73,7 +73,7 @@
       slots: { days: { kind: 'days' },},
       opts: [
         { tier: 'great', mods: {}, decide: 'accomplish', text: "按预案拉通消防医疗与交通分流：救援通道优先保障，公交合法改线，态势定时报告指挥部" },
-        { tier: 'good', mods: {}, decide: 'tradeoff', text: "采用外围换乘和分级医疗转运：暂停危险区交通，区外保留安全线路，以增加乘客换乘换取城市基本出行不全停" },
+        { tier: 'good', mods: { proceduralFault: true, mitigating: true }, decide: 'tradeoff', text: "通信拥塞时先口头协调外围换乘和医疗转运：按预案保障救援，调度留痕暂不齐全，保留通话记录并在恢复后如实补报，以程序瑕疵换取抢救不中断" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "即报火情申请统一指挥：权限内疏散警戒按预案落实，扩大管制与跨部门调度待有权机构决定" },
         { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "怕担责压下火情规模：等伤亡确认才上报，耽误救援与交通处置" }
       ]
@@ -137,7 +137,7 @@
       opts: [
         { tier: 'pass', mods: { heal: 18 }, decide: 'procedural', text: '依规交接两件急件给科长安排、自己请几天假去疗养院静养，回来再补进度' },
         { tier: 'good', mods: { heal: -6 }, decide: 'tradeoff', text: '硬撑着把两件急件亲自盯完，夜里挂水白天开会，先扛过这一阵' },
-        { tier: 'poor', mods: { heal: -10 }, decide: 'improper', text: '假也不请、活也不放，拖着病体硬耗，两件急件都办得磕磕绊绊' }
+        { tier: 'poor', mods: { heal: -10, noViolation: true }, decide: 'improper', text: '假也不请、活也不放，拖着病体硬耗，两件急件都办得磕磕绊绊' }
       ]
     },
     {
@@ -150,7 +150,7 @@
       opts: [
         { tier: 'pass', mods: { heal: 18 }, decide: 'procedural', text: '把项目节点授权给得力下属、自己依规请几天假去疗养院静养，回来再赶进度' },
         { tier: 'good', mods: { heal: -6 }, decide: 'tradeoff', text: '硬撑着把节点亲自盯完，夜里挂水白天开会，先扛过这一阵' },
-        { tier: 'poor', mods: { heal: -10 }, decide: 'improper', text: '既不休假也不授权，项目节点一个个拖过去，身体和进度两头塌' }
+        { tier: 'poor', mods: { heal: -10, noViolation: true }, decide: 'improper', text: '既不休假也不授权，项目节点一个个拖过去，身体和进度两头塌' }
       ]
     },
     {
@@ -163,7 +163,7 @@
       opts: [
         { tier: 'pass', mods: { heal: 18 }, decide: 'procedural', text: '把近期工作授权给班子成员、自己依规请几天假去疗养院静养，回来再抓总' },
         { tier: 'good', mods: { heal: -6 }, decide: 'tradeoff', text: '硬撑着把全局性工作亲自盯完，夜里挂水白天开会，先扛过这一阵' },
-        { tier: 'poor', mods: { heal: -10 }, decide: 'improper', text: '会照开、文照签，人却随时可能倒下，班子里没人敢接你的活' }
+        { tier: 'poor', mods: { heal: -10, noViolation: true }, decide: 'improper', text: '会照开、文照签，人却随时可能倒下，班子里没人敢接你的活' }
       ]
     }
 

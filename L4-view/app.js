@@ -458,11 +458,14 @@
       /* 处分冻结行可点 → 弹出全部处分记录（用户 2026-11-11） */
       if (x.key === 'punish') {
         row.style.cursor = 'pointer';
-        row.title = '点击查看全部处分记录';
+        row.title = '点击查看处分与审查记录';
         row.addEventListener('click', function () { openPunishSheet(); });
       }
       sh.body.appendChild(row);
     });
+    var recordsBtn = h('button', 'btn ghost', '处分与审查记录');
+    recordsBtn.addEventListener('click', function () { openPunishSheet(); });
+    sh.body.appendChild(recordsBtn);
 
     if (!ca.max) {
       var extra = h('div', 'muted');
@@ -952,9 +955,9 @@
         var one = h('div', 'payrow');
         one.appendChild(h('span', 'tag', r.outcome === 'none' ? '无事' : r.name));
         one.appendChild(h('span', null, ymText(r) + ' · ' +
-          (r.kind === 'implicate' ? '被人牵连' : '上级发起') +
+          (r.kind === 'implicate' ? '被人牵连' : r.kind === 'routine' ? '例行核查' : '线索核查') +
           ' · 态度：' + (r.attName || '') +
-          (r.outcome === 'none' ? ' · 未发现违纪' : '')));
+          (r.note ? ' · ' + r.note : r.outcome === 'none' ? ' · 无处分' : '')));
         list.appendChild(one);
       });
     }
@@ -2132,7 +2135,7 @@
       var ob = document.createElement('button');
       ob.className = 'btn primary';
       ob.style.marginTop = '8px';
-      ob.textContent = '收下（审查风险 +2，记一份人情）';
+      ob.textContent = '收下（风险 +12，留下利益往来记录）';
       ob.addEventListener('click', function () {
         var r = A.takeOffer(S);
         if (!r.ok) { notice.textContent = r.msg || '没成。'; return; }
@@ -2681,8 +2684,8 @@
        * 释义也不再只塞 title。 */
       if (c.tag) cell.appendChild(h('span', 'st-tag', c.tag));
       /* 风险是反向指标：数值越大越危险，必须写清楚，否则容易被当成「安全余量」 */
-      if (c.k === '风险') cell.title = '廉政风险 ' + c.v + '：数值越大越危险，' +
-        '越高越容易进审查视线、立案时定档更重';
+      if (c.k === '风险') cell.title = '风险 ' + c.v + '：数值越大越容易进入审查视线，' +
+        '是否处分依据核实的违规事实';
       if (c.k === '人脉') cell.title = '人脉 ' + c.v + '：影响过会概率，也会抬高长期风险';
       b.appendChild(cell);
     });
@@ -3331,7 +3334,7 @@
       label === '人脉' ? ['门路通畅', '往来正常', '点头之交', '门路有限'] :
       label === '口碑' ? ['风评良好', '名声尚可', '褒贬不一', '风评一般'] : null;
     var brief = tiers ? tiers[val >= 75 ? 0 : val >= (label === '健康' ? 60 : 55) ? 1 : val >= (label === '健康' ? 40 : 35) ? 2 : 3] :
-      label === '廉政风险' ? (val >= 80 ? '风险很高' : val >= 60 ? '风险偏高' : val >= 40 ? '有些苗头' : '目前干净') :
+      label === '风险' ? (val >= 80 ? '风险很高' : val >= 60 ? '风险偏高' : val >= 40 ? '有些苗头' : '目前风险较低') :
       label === '累计政绩' ? '随工作累计' : verdict;
     b.appendChild(h('span', 'st-t', brief));
     b.addEventListener('click', onclick);
@@ -3340,10 +3343,10 @@
   /* 廉洁风险口径（用户 2026-11-11：风险值放自身状态，数值越大腐败风险越高）。
    * 档位沿用 effect.js RISK：60/80 两档警戒线，达线即红。 */
   function riskVerdict(v) {
-    if (v >= 80) return '风险很高，随时可能被立案';
+    if (v >= 80) return '风险很高，随时可能被核查';
     if (v >= 60) return '风险偏高，小心涉腐与围猎';
     if (v >= 40) return '有些苗头，办事别太圆滑';
-    return '目前干净，继续保持';
+    return '目前风险较低，继续保持';
   }
   function statusCard() {
     var card = h('div', 'card');
@@ -3366,8 +3369,8 @@
     /* 廉洁风险（用户 2026-11-11）：累积型，数值越大腐败风险越高；
      * 变化跟随已定机制（处置方式/涉腐击中/每月场合漂移），此处只读展示。 */
     var risk = Math.round(S.attrs.risk || 0);
-    var riskBtn = statusBtn('廉政风险', risk, riskVerdict(risk),
-      function () { alertSheet('廉政风险 · ' + risk, riskVerdict(risk) + '。风险越高，越容易进入审查视线，立案时定档也可能更重。'); });
+    var riskBtn = statusBtn('风险', risk, riskVerdict(risk),
+      function () { alertSheet('风险 · ' + risk, riskVerdict(risk) + '。风险越高越容易进入审查视线。是否处分依据核实的违规事实；例行核查及有合理说明的轻微程序瑕疵可无处分结案。'); });
     riskBtn.className = 'st-btn ' + (risk >= 60 ? 'c-red' : risk >= 40 ? 'c-gold' : 'c-green');
     grid.appendChild(riskBtn);
     var polBtn = statusBtn('累计政绩', ST.model.polTotal(S), '随事务办理与工作表现累计',
@@ -3791,7 +3794,7 @@
   /* 处分记录弹窗（用户 2026-11-11）：晋升弹窗「处分冻结」行可点进入，
    * 列出全部处分（含已解除），每条显示档次/生效时间/解除时间/状态/备注。 */
   function openPunishSheet() {
-    var sh = sheet('处分记录');
+    var sh = sheet('处分与审查记录');
     var PUN = ST.svc.punish;
     var recs = PUN ? (PUN.records ? PUN.records(S) : (S.punish || [])) : [];
     if (!recs.length) {
@@ -3805,7 +3808,7 @@
         var top = h('div', 'row-between');
         top.appendChild(h('b', null, p.name || '处分'));
         top.appendChild(h('span', 'badge ' + (active ? 'red' : 'blue'),
-          active ? '处分期内' : '已解除'));
+          p.endY == null ? '已终止职务' : active ? '处分期内' : '已解除'));
         row.appendChild(top);
         var info = h('div', 'muted');
         info.style.cssText = 'font-size:12px;line-height:1.7;margin-top:6px;';
@@ -3820,6 +3823,21 @@
         }
         sh.body.appendChild(row);
       });
+    }
+    var reviews = S.reviewLog || [];
+    if (reviews.length) {
+      sh.body.appendChild(h('h3', null, '审查记录'));
+      reviews.slice().reverse().forEach(function (r) {
+        var row = h('div', 'card');
+        row.style.cssText = 'margin:0 0 10px;padding:10px 12px;';
+        row.appendChild(h('b', null, r.outcome === 'none' ? '无处分' : r.name));
+        row.appendChild(muted(ymText(r) + ' · ' + (r.kind === 'routine' ? '例行核查' :
+          r.kind === 'implicate' ? '牵连核查' : '线索核查') + ' · ' + (r.attName || '')));
+        if (r.note) row.appendChild(muted(r.note));
+        sh.body.appendChild(row);
+      });
+    } else {
+      sh.body.appendChild(muted('尚无审查记录。'));
     }
     var foot = muted('处分期内不得晋升、不得评优；记过 / 记大过只在处分当年封顶与不涨薪。');
     foot.style.cssText = 'font-size:11.5px;line-height:1.7;margin-top:10px;';

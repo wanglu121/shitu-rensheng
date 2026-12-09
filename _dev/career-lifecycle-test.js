@@ -90,9 +90,12 @@ for (const [seed, mode] of cases) {
         fs.writeFileSync('/workspace/shitu-system-audit/offer-boundary.json', JSON.stringify(s, null, 2));
         console.log(JSON.stringify({ seed, date: s.date, type: pend.type, source: s.post, size: pend.list.length }));
       }
-      if (pend.type === 'promote' && oldLv >= 9) {
-        ok(pend.list.length >= (oldLv >= 10 ? 2 : 3) && pend.list.length <= expected,
-          '国家级少量真实岗位不伪造重复席位');
+      if (pend.type === 'promote' && oldLv >= 8 ||
+          ['rotate', 'reuse'].includes(pend.type) && s.post.band === 'national') {
+        ok(pend.list.length >= 1 && pend.list.length <= expected,
+          '国家级任命按真实合法岗位供给，不为了凑满候选伪造职务');
+        eq(new Set(pend.list.map(c => O.describe(s, c).key)).size, pend.list.length,
+          '国家级少量候选来自不同真实席位');
       } else eq(pend.list.length, expected, seed + '/' + E.monthLabel(s) + '/' + pend.type + ' 择岗数符合配置');
       const state = pend.targetLv === oldLv + 2 ? Object.assign({}, s, { _skipLevel: true }) : s;
       ok(pend.list.every(c => O.assess(state, c, pend.type).ok), '整批候选服从当前身份与资格');

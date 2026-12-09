@@ -501,8 +501,8 @@
       opts: [
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟登记上交并如实说明暂存经过：当天上交并说明情况，把退款过程留痕；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟当面退回并留见证记录：约对方当面退回，态度明确；将拟办意见报主管负责人审定" },
-        { tier: 'pass', mods: { corrupt: true, ledger: { kind: 'hidden', coef: 1.1, riskNow: 3, note: '先收后退的信封' } }, decide: 'procedural', text: "拟报请纪检审定退交：封存信封登记来源，等待正式处理意见；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "收信封接受请托：隐瞒受礼事实，以业务关照回报送礼人" }
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请纪检审定退交：封存信封登记来源，等待正式处理意见；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: { corrupt: true, ledger: { kind: 'hidden', coef: 1.1, riskNow: 3, note: '收信封接受请托' } }, decide: 'improper', text: "收信封接受请托：隐瞒受礼事实，以业务关照回报送礼人" }
       ]
     },
     {
@@ -515,8 +515,8 @@
       opts: [
         { tier: 'great', mods: {}, decide: 'accomplish', text: "退回礼卡并报告重复送礼：一概拒收，退回并告知单位纪检渠道" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "限定为公务联系：明确拒收以后任何红包，不接受私人节礼" },
-        { tier: 'pass', mods: { corrupt: true, ledger: { kind: 'drip', coef: 1.35, riskNow: 2, note: '小额多次的节礼' } }, decide: 'procedural', text: "报请纪检核定历史退交：登记每次卡款，待审定处理方式" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "索要更高节礼标准：持续收受小额好处并主动加码" }
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请纪检核定历史退交：登记每次卡款，待审定处理方式" },
+        { tier: 'poor', mods: { corrupt: true, ledger: { kind: 'drip', coef: 1.35, riskNow: 2, note: '持续索要节礼' } }, decide: 'improper', text: "索要更高节礼标准：持续收受小额好处并主动加码" }
       ]
     },
     {
@@ -529,8 +529,8 @@
       opts: [
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拒绝亲属代持并报告利益安排：严词拒绝，并要求对方按程序谈合作" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "终止私人入股洽谈：拒绝受益，通过正式渠道处理企业业务" },
-        { tier: 'pass', mods: { corrupt: true, ledger: { kind: 'proxy', coef: 0.8, riskNow: 2, note: '挂靠亲属名下的干股' } }, decide: 'procedural', text: "报请组织审查亲属利益冲突：提交方案和接触记录，待回避意见" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "通过亲属公司收分红：谈妥比例，用投资名义掩盖利益输送" }
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请组织审查亲属利益冲突：提交方案和接触记录，待回避意见" },
+        { tier: 'poor', mods: { corrupt: true, ledger: { kind: 'proxy', coef: 0.8, riskNow: 2, note: '亲属公司代收分红' } }, decide: 'improper', text: "通过亲属公司收分红：谈妥比例，用投资名义掩盖利益输送" }
       ]
     },
     {
@@ -543,7 +543,7 @@
       opts: [
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟拒绝招生请托并说明统一政策：婉拒，说明招生有统一政策，谁都绕不过；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟提供合法报名和申诉指引：不联系学校要特殊名额，按政策准备材料；将拟办意见报主管负责人审定" },
-        { tier: 'pass', mods: { ledger: { kind: 'favor', coef: 1.15, riskNow: 2, note: '替人打招呼办入学' } }, decide: 'procedural', text: "拟报请审查招生资格疑问：提交手续缺项，待有权教育部门核定；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审查招生资格疑问：提交手续缺项，待有权教育部门核定；将拟办意见报主管负责人审定" },
         { tier: 'poor', mods: { overreach: true, ledger: { kind: 'favor', coef: 1.6, riskNow: 3, note: '违规操作学位' } }, decide: 'improper', text: "协调挤出特殊入学名额：绕过划片政策照顾老领导亲属" }
       ]
     },
@@ -571,7 +571,7 @@
       opts: [
         { tier: 'great', mods: {}, decide: 'accomplish', text: "到场协调依法处置并及时报告：由公安独立开展侦查，统筹家属安抚和信息报送" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "采取远程调度分组处置：公安按职责追查，专人安抚和即时上报，不等到天亮" },
-        { tier: 'pass', mods: { ledger: { kind: 'favor', coef: 1.2, riskNow: 2, note: '刑案报告迟缓' } }, decide: 'procedural', text: "启动预案报请上级协调：立即报告初步事实，未核事项标明待核" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "启动预案报请上级协调：立即报告初步事实，未核事项标明待核" },
         { tier: 'poor', mods: { overreach: true, ledger: { kind: 'favor', coef: 1.7, riskNow: 4, note: '刑案瞒报' } }, decide: 'improper', text: "隐瞒命案影响压住报告：为保考核指示内部处理，妨碍正常处置" }
       ]
     }

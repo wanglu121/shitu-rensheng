@@ -90,10 +90,10 @@
     if (!objectArrays(s, ['polLedger', 'projects', 'chains', 'punish', 'docs', 'cvLog', 'perfLog',
         'postHis', 'careerPosts', 'dutyLedger', 'reviewLog', 'followQueue', 'followBacklog',
         'followHandover', 'people', 'pool', 'assetLog', 'loans', 'trapLedger', '_deferredIncidents',
-        'decisionCases', 'annualReports']) ||
+        'decisionCases', 'annualReports', 'disciplineEvidence']) ||
         !objectFields(s, ['rng', 'pay', 'acc', 'entry', 'asset', 'family', 'skipLedger', 'evSkip',
           'evShow', 'fpShow', 'sceneShow', 'linkState', '_monthSrcUsed', 'panelBase', 'panelY0',
-          'worldAxis', 'pendingReview', 'pendingOffer', 'perfPlan', 'over', 'stocks', 'careerDiag']) ||
+          'worldAxis', 'pendingReview', 'pendingOffer', 'perfPlan', 'over', 'stocks', 'careerDiag', 'riskLedger']) ||
         !textFields(s.post, ['band', 'kind', 'title', 'deptName', 'lineOrg', 'sys', 'line',
           'prov', 'city', 'county', 'town', 'place']) ||
         !objectFields(s.post, ['org']) || !optional(s.post.clusters, strings)) return false;
@@ -106,6 +106,23 @@
     function date(v) { return obj(v) && Number.isInteger(v.y) && v.y >= 1 &&
       Number.isInteger(v.m) && v.m >= 1 && v.m <= 12; }
     function numbers(v, keys) { return obj(v) && keys.every(function (k) { return num(v[k]); }); }
+    if (!optional(s.attrs.risk, function (x) { return num(x) && x >= 0 && x <= 100; }) ||
+        !optional(s.reviewRisk, function (x) { return num(x) && x >= 0 && x <= 100; }) ||
+        s.riskLedger && !Object.keys(s.riskLedger).every(function (n) {
+          return ['integrity', 'style', 'duty', 'loyalty', 'oversight'].indexOf(n) >= 0 &&
+            num(s.riskLedger[n]) && s.riskLedger[n] >= 0;
+        })) return false;
+    var factIds = {};
+    if (!(s.disciplineEvidence || []).every(function (e) {
+      if (typeof e.uid !== 'string' || !e.uid || factIds[e.uid]) return false;
+      factIds[e.uid] = true;
+      return date(e) && ['integrity', 'style', 'duty', 'loyalty', 'oversight'].indexOf(e.nature) >= 0 &&
+        num(e.points) && e.points > 0 && e.points <= 100 &&
+        typeof e.proven === 'boolean' && typeof e.mitigable === 'boolean' &&
+        ['pending', 'handled', 'exempt'].indexOf(e.status) >= 0 &&
+        typeof e.note === 'string' && optional(e.closedAt, date) &&
+        (e.status === 'pending' || date(e.closedAt));
+    }) || s.pendingReview && !optional(s.pendingReview.evidenceIds, strings)) return false;
     function diag(v) {
       return numbers(v, ['year', 'months', 'eligibleMonths', 'orgAttempts', 'ownAttempts',
         'passed', 'crossMonth', 'projectOffers']) && obj(v.blockers) &&
@@ -193,6 +210,7 @@
       }
     }
     if (s.attrs && s.attrs.clean !== undefined) delete s.attrs.clean;
+    if (ST.svc.punish) ST.svc.punish.ensureEvidence(s);
     /* 绩效处置状态（4.4 培训/转岗/劝退阶梯）：老档没有，视为「不在培训期」 */
     if (s.perfPlan === undefined) s.perfPlan = null;
     if (typeof s.failStreak === 'number') delete s.failStreak;

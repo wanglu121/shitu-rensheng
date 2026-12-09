@@ -147,7 +147,11 @@
       suspendDuty: false,               /* 立案审查期间不停职 */
       riskIntoPerf: true,               /* 审查风险计入绩效减分 */
       noExcellentThatYear: true,
-      transferJusticeAsExpel: true      /* 移送司法一律按开除处理、本局结束 */
+      transferJusticeAsExpel: true,     /* 移送司法一律按开除处理、本局结束 */
+      evidenceMonthlyP: 0.45,           /* 有实际违规事实，每月独立核查概率 */
+      evidenceMaxMonths: 6,            /* 从事实发生月起计；期间不因例行审查重置 */
+      evidenceBaseRisk: 12,            /* 未审结事实的风险底线 = 基数 + 事实点数 */
+      evidenceBandBase: 60              /* 定档看事实情节，不拿立案门槛冒充情节分 */
     },
 
     /* ---- 5.6 复核申诉 ---- */

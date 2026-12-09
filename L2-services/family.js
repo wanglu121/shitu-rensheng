@@ -337,6 +337,7 @@
     var p = 0.02 * (f.spouse.risk || 1);
     if (r.chance(p)) {
       var amt = Math.round(2 + r.next() * 18);   // 万元
+      ST.model.addAttr(s, 'risk', 12);  /* 家庭风险与责任待核线索，不能自动认定玩家受贿 */
       /* 配偶收「心意」＝廉政类（m17568 定档算式性质记账） */
       if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, 12, 'integrity');
       else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + 12);

@@ -99,6 +99,10 @@
       if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, d.review, nature);
       else s.reviewRisk = Math.max(0, Math.min(100, (s.reviewRisk || 0) + d.review));
     }
+    if (ST.svc.punish && ST.svc.punish.recordEvidence) {
+      if (d.discipline) ST.svc.punish.recordEvidence(s, d.discipline, opt.uid, opt.text);
+      s.attrs.risk = Math.max(s.attrs.risk || 0, ST.svc.punish.riskFloor(s));
+    }
 
     /* ---- 资产（3.1）：受贿那一档留下的好处不与工资混在一起 ----
      * 现金（d.cash）进 s.money；涉腐金额（d.illegal）走 grantBribe 按
@@ -121,6 +125,8 @@
     if (d.ledger) {
       s.trapLedger = s.trapLedger || [];
       s.trapLedger.push({
+        uid: opt.uid || (s.disciplineEvidence && s.disciplineEvidence.length
+          ? s.disciplineEvidence[s.disciplineEvidence.length - 1].uid : ''),
         kind: d.ledger.kind, coef: d.ledger.coef,
         note: d.ledger.note || (opt.text || '').slice(0, 30),
         y: s.date && s.date.y, wan: (typeof d.illegal === 'number' && d.illegal > 0) ? d.illegal : 0,

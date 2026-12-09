@@ -2116,7 +2116,7 @@
       rec.polNote = '项目链·立项';
       rec.d = Object.assign({}, rec.d, { pol: 0 });
     }
-    if (ST.svc.apply) ST.svc.apply.delta(s, rec.d, { tier: rec.tier, text: rec.text });
+    if (ST.svc.apply) ST.svc.apply.delta(s, rec.d, { tier: rec.tier, text: rec.text, uid: uid });
     if (ST.svc.decision) ST.svc.decision.after(s, item, ins, opt, rec, pending);
     var effects = { attrs: {}, panels: {}, cash: (s.money || 0) - before.money,
       review: (s.reviewRisk || 0) - before.review };
@@ -2131,6 +2131,7 @@
     rec.effects = effects;
     var cv = s.cvLog[s.cvLog.length - 1];
     cv.effects = effects;
+    if (rec.d.discipline) cv.discipline = Object.assign({}, rec.d.discipline);
     return rec;
   };
   G.slotsLeft = function (s) {

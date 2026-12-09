@@ -310,13 +310,12 @@
       }
     }
 
-    /* 审查触发（用户 2026-11-12）：保底间隔随廉洁风险反向——风险低则拉长、
-     * 风险高则缩短——+ 廉洁风险达职级阈值后概率大幅提升。审查不占用突发事件位
-     * （s.pendingReview 独立阻断，由 step() 拦截弹出）。处分期内不叠加（与
-     * fromReview 同口径）。开局不触发：第一次保底审查在开局满半年后。
-     * 这样「廉洁风险个位数却半年一审」不再出现（旧口径保底固定 6 个月，与风险无关）。 */
+    /* 审查节奏由风险与待审行为共同决定。低风险例行核查拉长，有实际违规则
+     * 每月独立核查，最晚六个月；处分期内仍处理新行为。弹窗不占突发事件位。 */
     var RKv = ST.cfg.effect && ST.cfg.effect.risk;
-    if (ST.svc.punish && RKv && !s.over && !s.pendingReview && !ST.svc.punish.active(s).length) {
+    var hasFacts = ST.svc.punish && ST.svc.punish.pendingEvidence(s).length > 0;
+    if (ST.svc.punish && RKv && !s.over && !s.pendingReview &&
+        (hasFacts || !ST.svc.punish.active(s).length)) {
       var lastRev = s._lastReviewAt;
       if (!lastRev) { s._lastReviewAt = { y: s.date.y, m: s.date.m }; lastRev = s._lastReviewAt; }
       var sinceRev = (s.date.y * 12 + s.date.m) - (lastRev.y * 12 + lastRev.m);
@@ -329,7 +328,12 @@
         if (floor > RKv.reviewFloorMax) floor = RKv.reviewFloorMax;
       }
       var fireRev = sinceRev >= floor;
-      if (!fireRev && typeof s.attrs.risk === 'number' &&
+      var Rcfg = ST.cfg.powers.review;
+      /* 六个月上限按最早未审结行为计时，不因其他审查、处分期或风险下降重置。 */
+      if (hasFacts && ST.svc.punish.evidenceAge(s) >= Rcfg.evidenceMaxMonths) fireRev = true;
+      if (!fireRev && hasFacts) {
+        fireRev = ST.svc.rng.stream(s, 'review').next() < Rcfg.evidenceMonthlyP;
+      } else if (!fireRev && typeof s.attrs.risk === 'number' &&
           s.attrs.risk >= ST.svc.punish.reviewAtOf(s)) {
         fireRev = ST.svc.rng.stream(s, 'review').next() < (RKv.reviewHighP || 0.3);
       }
@@ -337,7 +341,8 @@
         s.pendingReview = ST.svc.punish.makeReview(s);
         log.push(s.pendingReview.kind === 'implicate'
           ? ('组织上的谈话来了——' + (s.pendingReview.relName || '关系人') + '案与你有关，要求说明情况')
-          : '组织根据有关证据，对你启动审查');
+          : s.pendingReview.kind === 'routine' ? '组织开展例行核查，要求说明有关情况' :
+            '组织根据有关线索，对你启动审查');
       }
     }
 
@@ -373,6 +378,7 @@
       var rBase = RK.netBase + Math.max(0, (s.attrs.net || 0) - RK.netFrom) * RK.netDrag;
       var rv0 = typeof s.attrs.risk === 'number' ? s.attrs.risk : RK.init;
       s.attrs.risk = Math.round((rv0 + (rBase - rv0) * RK.driftPull) * 10) / 10;
+      if (ST.svc.punish) s.attrs.risk = Math.max(s.attrs.risk, ST.svc.punish.riskFloor(s));
       var rTgt = (s.attrs.risk || 0) * RK.pushCoef;
       if (rTgt > (s.reviewRisk || 0)) {
         var rstep = Math.min(RK.pushStep, (rTgt - (s.reviewRisk || 0)) * RK.pushPull);
@@ -549,6 +555,9 @@
     var rng = ST.svc.rng.stream(s, 'trap');
     var keep = [];
     L.forEach(function (e) {
+      if (e.uid && (s.disciplineEvidence || []).some(function (f) {
+        return f.uid === e.uid && f.status !== 'pending';
+      })) return;  /* 已审结不能再翻同一件事 */
       e.age = (e.age || 0) + 1;
       var p = Math.min(0.55, 0.12 * (e.coef || 1) * e.age);
       if (rng.next() < p) {

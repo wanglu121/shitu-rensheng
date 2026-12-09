@@ -738,8 +738,12 @@
     a.favors += 1;
     a.offY = s.date.y;
     /* 低价接股（人情）＝廉政类（m17568 性质记账） */
-    if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, 2, 'integrity');
-    else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + 2);
+    ST.model.addAttr(s, 'risk', 12);
+    if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, 12, 'integrity', {
+      uid: 'stock-favor:' + s.date.y + ':' + s.date.m + ':' + a.favors,
+      points: 12, proven: true, mitigable: false, note: '接受利益相关人的低价股票'
+    });
+    else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + 12);
     return { ok: true, offer: off, msg: '接了 ' + off.qty + ' 股' + off.name + '，市价八折。这个人情记下了。' };
   };
 
@@ -756,7 +760,11 @@
       var r1 = launderWan * (C.stock.launderRisk || 6);
       r1 = Math.min(30, r1);
       /* 洗白黑钱＝廉政类（m17568 性质记账） */
-      if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, r1, 'integrity');
+      ST.model.addAttr(s, 'risk', 12);
+      if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, r1, 'integrity', {
+        uid: 'launder:' + s.date.y, points: Math.max(12, r1), proven: true,
+        mitigable: false, note: '把非法资金伪装成投资所得'
+      });
       else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + r1);
       out.risk += r1;
       push('【家事】账上多出来的钱，说是做了几笔买卖赚的。（审查风险 +' + r1 + '）');

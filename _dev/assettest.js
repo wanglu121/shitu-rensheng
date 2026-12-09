@@ -126,7 +126,7 @@ ok('收下了', tof.ok, tof.msg);
 ok('黑钱被扣掉票价', Math.round(a.illegal) === 400000 - off.cost, W(a.illegal) + '万');
 ok('票记成持有、且全额算黑的', a.stocks[off.code].qty === 5000 && a.stocks[off.code].dirty === off.cost);
 ok('欠下一份人情', a.favors === 1);
-ok('审查风险 +2', s.reviewRisk === risk0 + 2, risk0 + ' → ' + s.reviewRisk);
+ok('利益股票的审查风险 +12', s.reviewRisk === risk0 + 12, risk0 + ' → ' + s.reviewRisk);
 ok('同年不再递话', A.offer(s) === null);
 var tof2 = A.takeOffer(s);
 ok('再收就没事了', !tof2.ok, tof2.msg);

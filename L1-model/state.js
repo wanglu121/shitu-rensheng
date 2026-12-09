@@ -81,6 +81,7 @@
       chains: [],
       /* 处分记录、任免文书 */
       punish: [],
+      disciplineEvidence: [], /* 可核对的行为事实；审结状态随存档永久保留 */
       docs: [],
 
       /* 本月事件（8 选 4）：{ y, m, items:[模板id], done:[{id,opt,tier,text}] } */

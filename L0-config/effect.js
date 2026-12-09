@@ -52,6 +52,8 @@
 
     /* 涉腐档（mods.corrupt）一次堆一大截，不乘 k：收了就是收了 */
     corruptHit: 12,
+    overreachHit: 10,
+    improperHit: 8,
     /* 围猎中间态（先收后退/代收挂靠）：比直接收轻，但会留在台账上 */
     ledgerHit: 4,
 

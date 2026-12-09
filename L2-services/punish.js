@@ -209,9 +209,10 @@
 
   /* ---------------- 风险性质记账（m17568 定档算式）----------------
    * 每次风险增量按行为性质记入 s.riskLedger（廉政/作风/勤职），
-   * 立案定档时取「积累最多」的性质走 gradeMatrix 对应行。
-   * 各增量点调 PUN.tagRisk(s, delta, nature)；负值只减总分不动台账。 */
-  PUN.tagRisk = function (s, delta, nature) {
+   * 线索台账供核查，不直接代替违规事实；定档取实际核实行为的主导性质。
+   * 负值只减短期线索分，不删除事实。 */
+  PUN.tagRisk = function (s, delta, nature, fact) {
+    PUN.ensureEvidence(s);
     var v = Math.round(delta * 10) / 10;
     s.reviewRisk = Math.max(0, Math.min(100, (s.reviewRisk || 0) + v));
     if (v > 0) {
@@ -219,8 +220,82 @@
       var n = (s.riskLedger[nature] == null) ? 0 : s.riskLedger[nature];
       s.riskLedger[nature] = n + v;
     }
+    if (fact) PUN.recordEvidence(s, Object.assign({}, fact, { nature: nature }), fact.uid, fact.note);
     return s.reviewRisk;
   };
+
+  /* 待核线索不等于违纪。事实独立持久化，只有审结才能关闭；好事和自然漂移
+   * 不会删掉收钱、造假、越权的历史。旧档只恢复明确记录的行为，不凭风险造罪。 */
+  PUN.ensureEvidence = function (s) {
+    if (Array.isArray(s.disciplineEvidence)) return s.disciplineEvidence;
+    s.disciplineEvidence = [];
+    var lastPun = (s.punish || []).reduce(function (at, p) {
+      return p.fromReview ? Math.max(at, p.y * 12 + p.m) : at;
+    }, 0);
+    (s.cvLog || []).forEach(function (c) {
+      if (c.y * 12 + c.m <= lastPun) return;  /* 已经审结处分的旧行为不重办 */
+      var d = c.discipline;
+      if (!d && c.decide === 'improper') {
+        var tpl = (ST.content.templates || []).filter(function (t) { return t.id === c.tplId; })[0];
+        var opt = tpl && (tpl.opts || []).filter(function (o) {
+          return o.decide === 'improper';
+        })[0];
+        var mods = opt && opt.mods || {};
+        if (opt && !mods.noViolation) d = {
+          nature: mods.corrupt ? 'integrity' : mods.overreach ? 'style' : 'duty',
+          points: mods.corrupt ? 12 : mods.overreach ? 10 : 8, proven: true, mitigable: false
+        };
+      }
+      if (d) PUN.recordEvidence(s, d, c.uid, c.body, { y: c.y, m: c.m });
+    });
+    var done = s.monthEvents && s.monthEvents.done || [];
+    done.forEach(function (r) {
+      if (r.d && r.d.discipline) PUN.recordEvidence(s, r.d.discipline, r.uid, r.text);
+    });
+    return s.disciplineEvidence;
+  };
+
+  PUN.recordEvidence = function (s, fact, uid, note, date) {
+    var facts = PUN.ensureEvidence(s);
+    uid = uid || 'fact:' + s.date.y + ':' + s.date.m + ':' + facts.length;
+    if (facts.some(function (e) { return e.uid === uid; })) return null;
+    date = date || s.date;
+    var e = { uid: uid, y: date.y, m: date.m, nature: fact.nature || 'duty',
+      points: Math.max(1, Math.min(100, Math.round((fact.points || 1) * 10) / 10)),
+      proven: fact.proven === true, mitigable: fact.mitigable === true && fact.nature !== 'integrity',
+      status: 'pending', note: note || '' };
+    facts.push(e);
+    return e;
+  };
+  PUN.pendingEvidence = function (s) {
+    return PUN.ensureEvidence(s).filter(function (e) { return e.status === 'pending' && e.proven; });
+  };
+  PUN.riskFloor = function (s) {
+    var es = PUN.pendingEvidence(s);
+    return es.length ? Math.min(100, (cfg().review.evidenceBaseRisk || 12) +
+      es.reduce(function (n, e) { return n + e.points; }, 0)) : 0;
+  };
+  PUN.evidenceAge = function (s) {
+    return PUN.pendingEvidence(s).reduce(function (age, e) {
+      return Math.max(age, (s.date.y - e.y) * 12 + s.date.m - e.m);
+    }, 0);
+  };
+  function reviewedFacts(s, rk) {
+    var ids = rk && rk.evidenceIds;
+    return PUN.pendingEvidence(s).filter(function (e) { return !ids || ids.indexOf(e.uid) >= 0; });
+  }
+  function factNature(facts) {
+    var sums = {}, best = 'duty', max = 0;
+    facts.forEach(function (e) {
+      sums[e.nature] = (sums[e.nature] || 0) + e.points;
+      if (sums[e.nature] > max) { best = e.nature; max = sums[e.nature]; }
+    });
+    return best;
+  }
+  function factScore(facts) {
+    return Math.min(100, (cfg().review.evidenceBandBase || 60) +
+      facts.reduce(function (n, e) { return n + e.points; }, 0));
+  }
 
   /* 主导性质：台账里积累最多的一类；全是零按默认「勤职类」（duty）。 */
   PUN.dominantNature = function (s) {
@@ -237,7 +312,7 @@
 
   /* 定档算式（m17568）：风险分档 × 行为性质 × 领导线上浮 × 累犯升级。
    * 一经触发就是最终结果，无申诉复核（5.6 appeal.stopsExecution=false 口径）。 */
-  PUN.tierOf = function (s, risk) {
+  PUN.tierOf = function (s, risk, nature) {
     var P = cfg();
     var L = P.lines && P.lines.leadership;
     var isLeader = ST.svc.office ? ST.svc.office.describe(s).leader :
@@ -253,7 +328,7 @@
     if (RK && typeof s.attrs.risk === 'number' && s.attrs.risk > RK.bandAt) {
       band = Math.min(3, band + 1);
     }
-    var nature = PUN.dominantNature(s);
+    nature = nature || PUN.dominantNature(s);
     var row = null;
     var rows = P.gradeMatrix || [];
     for (var i = 0; i < rows.length; i++) if (rows[i].key === nature) row = rows[i];
@@ -270,57 +345,25 @@
     return { key: key, nature: nature, band: band, isLeader: isLeader, transfer: transfer };
   };
 
-  /* 立案门槛（分档）：
-   *   风险 < 60       不立案（低于立案线，线索自然衰减）
-   *   60 ≤ 风险 < 80 立案概率 = (风险-60)/20 × 0.6，掷骰（证据坐实层）
-   *   风险 ≥ 80      必然立案
-   * 掷骰用确定性 RNG（rng.stream 'punish' 流），可复现。 */
+  /* 立案核对实际行为记录；风险决定审查节奏，不能凭分数定罪。 */
   PUN.filingGate = function (s, rng) {
-    var risk = s.reviewRisk || 0;
-    if (risk < 60) return false;
-    if (risk >= 80) return true;
-    var p = (risk - 60) / 20 * 0.6;
-    return rng.next() < p;
+    /* 明确行为有可核对记录，审查就核实它；高风险与待核线索本身不能定罪。 */
+    return PUN.pendingEvidence(s).length > 0;
   };
 
-  /* 由审查风险触发（5.5）：立案（掷骰证据坐实层）→ 定档（确定性映射）→ 处分。
-   * 一经触发就是最终结果（无申诉复核，m17568 口径）。 */
+  /* 兼容旧公共入口：与弹窗共用核实、定档、结案，避免两套处分口径。 */
   PUN.fromReview = function (s) {
-    if ((s.reviewRisk || 0) < 60) return null;
-    /* 已在处分期内不再叠加：一次审查给出的是一个处分，不是一个「续杯」 */
-    if (PUN.active(s).length) return null;
-    var rng = ST.svc.rng.stream(s, 'punish');
-    if (!PUN.filingGate(s, rng)) return null;
-    var t = PUN.tierOf(s, s.reviewRisk);
-    var natureName = '违纪';
-    var gmap = cfg().gradeMatrix || [];
-    for (var i = 0; i < gmap.length; i++) if (gmap[i].key === t.nature) natureName = gmap[i].name;
-    var note = '审查发现' + natureName + '类问题（风险 ' + Math.round(s.reviewRisk)
-      + '，情节' + (['较轻', '一般', '较重', '特别严重'][t.band] || '一般') + (t.isLeader ? '，领导职务上浮一档' : '') + '）';
-    /* 关联关键人物：落马支线——有已落马的关系人且性质为廉政类或风险≥85，文书点名（m17593） */
-    var relNote = '';
-    var pple = s.people || [];
-    for (var j = 0; j < pple.length; j++) {
-      var pp = pple[j];
-      if (pp && pp.fallen && (t.nature === 'integrity' || s.reviewRisk >= 85)) {
-        relNote = '与你共事多年的' + pp.name + '（原' + (pp.post || pp.label || pp.label) + '）案牵涉其中';
-        break;
-      }
-    }
-    /* 累犯升级已在 tierOf 内处理（hadMajor+major→dismiss） */
-    var rec = PUN.add(s, t.key, { fromReview: true, note: note, relNote: relNote, transfer: t.transfer });
-    /* 审查把线索「带走」了：主导性质清零，风险清零，残余台账自然衰减 */
-    if (rec) {
-      s.reviewRisk = 0;
-      PUN.clearNature(s, t.nature);
-    }
-    return rec;
+    if (s.over || s.pendingReview || !PUN.filingGate(s)) return null;
+    s.pendingReview = PUN.makeReview(s);
+    var before = (s.punish || []).length;
+    PUN.resolveReview(s, 'partial');
+    return (s.punish || []).length > before ? s.punish[s.punish.length - 1] : null;
   };
 
   /* ---------------- 审查流程（用户 2026-11-11）----------------
    * 口径：审查是**弹窗流程**不是静默结算——半年保底 + 职级阈值达线触发，
-   * 不占用突发事件位（s.pendingReview，独立阻断）；来文两种表述
-   * （被人牵连 / 上级凭证据发起），四档态度影响定档；结果六档
+   * 不占用突发事件位（s.pendingReview，独立阻断）；来文按例行、牵连、
+   * 线索核查区分，四档态度影响定档；结果六档
    * （无事/警告/记过/记大过/撤职/开除）；撤职以下处分下达后
    * 廉洁风险值大幅降低（清账），审查与处分全程记录可查。 */
   var ATT_BAND = { full: -1, partial: 0, shift: 1, refuse: 1 };   /* 态度 → 定档修正 */
@@ -350,13 +393,14 @@
     return RK.reviewAt[i];
   };
 
-  /* 构造一次审查：kind implicate 被人牵连 / evidence 上级凭证据发起 */
+  /* 构造一次审查，锁定本次核查范围；后来发生的行为另行核查。 */
   PUN.makeReview = function (s) {
     var rel = null, pple = s.people || [];
     for (var j = 0; j < pple.length; j++) {
       if (pple[j] && pple[j].fallen) { rel = pple[j]; break; }
     }
-    var kind = rel ? 'implicate' : 'evidence';
+    var facts = PUN.pendingEvidence(s);
+    var kind = rel ? 'implicate' : facts.length || (s.reviewRisk || 0) >= 60 ? 'evidence' : 'routine';
     /* 牵连审查发生 → 僚属名单里随机一人也被带走调查（先置灰显示，
      * 下次岗位变动名单换血后自动出新人——2026-11-20 用户口径） */
     if (kind === 'implicate' && ST.svc.people && ST.svc.people.peers) {
@@ -370,6 +414,7 @@
     return {
       y: s.date.y, m: s.date.m,
       kind: kind,
+      evidenceIds: facts.map(function (e) { return e.uid; }),
       relName: rel ? rel.name : null,
       relPost: rel ? (rel.post || rel.label || '') : ''
     };
@@ -379,7 +424,6 @@
    * 返回 { outcome:'none'|key, name, note }；无处分 outcome='none'。 */
   PUN.resolveReview = function (s, att) {
     if (!s.pendingReview || s.over) return null;
-    var rng = ST.svc.rng.stream(s, 'punish');
     var rk = s.pendingReview;
     /* 审查发生即刷新保底计时（无论结果） */
     s._lastReviewAt = { y: s.date.y, m: s.date.m };
@@ -388,46 +432,68 @@
     var adj = ATT_BAND[attK] || 0;
     var outcome = 'none', name = '审查通过', note = '';
 
-    /* 证据坐实层：reviewRisk 60/80 立案门槛（与 fromReview 同一掷骰流） */
-    var filed = PUN.filingGate(s, rng);
+    var facts = reviewedFacts(s, rk);
+    /* 有合理说明的轻微程序问题可免；受贿、造假、徇私不得靠全部交代抹掉事实。 */
+    var exempt = facts.filter(function (e) {
+      return attK === 'full' && e.mitigable && e.nature !== 'integrity' && e.points <= 10;
+    });
+    var charge = facts.filter(function (e) { return exempt.indexOf(e) < 0; });
+    var filed = charge.length > 0;
     var t = null;
     if (filed) {
-      t = PUN.tierOf(s, s.reviewRisk);
-      t.band = Math.max(-1, Math.min(3, t.band + adj));
-      if (t.band < 0) { filed = false; t = null; }   /* 坦白从宽：轻情节+全部交代 → 无事 */
-      else {
-        /* 态度修正了 band，必须按修正后的档重新映射处分档位
-         * （tierOf 返回的 key 是按原 band 算的，不能直接用） */
-        var rowsG = cfg().gradeMatrix || [], rowG = null;
-        for (var gi = 0; gi < rowsG.length; gi++) if (rowsG[gi].key === t.nature) rowG = rowsG[gi];
-        if (!rowG) rowG = rowsG[0];
-        t.key = rowG.grades[t.band] || 'warn';
-        t.transfer = t.key === 'expel' && !!(rowG.transferJusticeOnExpel ||
-          (cfg().adjust && cfg().adjust.expelAutoTransferJustice));
-      }
+      t = PUN.tierOf(s, factScore(charge), factNature(charge));
+      t.band = Math.max(0, Math.min(3, t.band + adj));
+      /* 态度修正了 band，必须按修正后的档重新映射处分档位
+       * （tierOf 返回的 key 是按原 band 算的，不能直接用） */
+      var rowsG = cfg().gradeMatrix || [], rowG = null;
+      for (var gi = 0; gi < rowsG.length; gi++) if (rowsG[gi].key === t.nature) rowG = rowsG[gi];
+      if (!rowG) rowG = rowsG[0];
+      t.key = rowG.grades[t.band] || 'warn';
+      /* 态度修正后再做累犯升级，避免重新映射覆盖 tierOf 的升级结论。 */
+      if (t.key === 'major' && (s.punish || []).some(function (p) {
+        return p.key === 'major' || p.key === 'dismiss';
+      })) t.key = 'dismiss';
+      t.transfer = t.key === 'expel' && !!(rowG.transferJusticeOnExpel ||
+        (cfg().adjust && cfg().adjust.expelAutoTransferJustice));
     }
 
     if (filed && t) {
       var gmap = cfg().gradeMatrix || [], natureName = '违纪';
       for (var i = 0; i < gmap.length; i++) if (gmap[i].key === t.nature) natureName = gmap[i].name;
-      note = '审查认定' + natureName + '类问题（情节'
+      note = '核实' + charge.length + '项' + natureName + '违规事实（情节'
         + (['较轻', '一般', '较重', '特别严重'][t.band] || '一般')
         + (t.isLeader ? '，领导职务上浮一档' : '') + '；' + ATT_NOTE[attK] + '）';
       outcome = t.key;
       var L = levelOf(t.key);
       name = L ? L.name : t.key;
-      var rec = PUN.add(s, t.key, { fromReview: true, note: note, transfer: t.transfer });
+      PUN.add(s, t.key, { fromReview: true, note: note, transfer: t.transfer });
       /* 撤职以下处分下达 → 廉洁风险值大幅降低（清账） */
       var cf = RISK_CLEAR[t.key];
       if (cf && typeof s.attrs.risk === 'number') s.attrs.risk = Math.round(s.attrs.risk * cf * 10) / 10;
-      s.reviewRisk = 0;
-      PUN.clearNature(s, t.nature);
+      facts.forEach(function (e) {
+        e.status = exempt.indexOf(e) >= 0 ? 'exempt' : 'handled';
+        e.closedAt = { y: s.date.y, m: s.date.m };
+        e.outcome = e.status === 'exempt' ? 'none' : outcome;
+      });
     } else {
-      /* 无事：线索带走一半，风险轻微回落 */
-      note = ATT_NOTE[attK] + '，未发现违纪事实';
-      s.reviewRisk = Math.round((s.reviewRisk || 0) * 0.4 * 10) / 10;
+      note = exempt.length ? '已核实' + exempt.length + '项轻微程序瑕疵，有合理说明且未涉不当利益，免予处分' :
+        '核对记录及有关说明，未发现应予处分的违规事实';
+      exempt.forEach(function (e) {
+        e.status = 'exempt'; e.closedAt = { y: s.date.y, m: s.date.m }; e.outcome = 'none';
+      });
       if (typeof s.attrs.risk === 'number') s.attrs.risk = Math.round(s.attrs.risk * 0.9 * 10) / 10;
     }
+    /* 本次已核实的线索结案；未纳入本次审查的实际违规保留，不被一并清账。 */
+    var remaining = PUN.pendingEvidence(s);
+    s.reviewRisk = remaining.length ? Math.max(80, Math.round((s.reviewRisk || 0) * 0.4 * 10) / 10) :
+      filed ? 0 : Math.round((s.reviewRisk || 0) * 0.4 * 10) / 10;
+    var closedNatures = {};
+    facts.forEach(function (e) { if (e.status !== 'pending') closedNatures[e.nature] = true; });
+    Object.keys(closedNatures).forEach(function (n) {
+      if (!remaining.some(function (e) { return e.nature === n; })) PUN.clearNature(s, n);
+    });
+    if (s.attrs) s.attrs.risk = Math.max(s.attrs.risk || 0, PUN.riskFloor(s));
+    if (exempt.length && filed) note += '；另' + exempt.length + '项有合理说明的轻微程序瑕疵免予处分';
 
     /* 审查记录（晋升页「处分记录」可查） */
     s.reviewLog = s.reviewLog || [];
@@ -435,16 +501,18 @@
       y: s.date.y, m: s.date.m,
       kind: rk.kind, relName: rk.relName || null,
       att: attK, attName: ATT_NAME[attK],
-      outcome: outcome, name: name
+      outcome: outcome, name: name, note: note,
+      evidenceIds: facts.map(function (e) { return e.uid; }), exemptCount: exempt.length
     });
     s.docs = s.docs || [];
     s.docs.push({
       y: s.date.y, m: s.date.m, kind: '审查',
       title: outcome === 'none' ? '审查通过' : ('审查·' + name),
       summary: (rk.kind === 'implicate' ? ('因' + (rk.relName || '关系人') + '案件被牵连审查')
-        : '上级根据有关证据对你发起审查') + '；' + note
+        : rk.kind === 'routine' ? '组织开展例行核查，要求说明有关情况' :
+          '组织根据有关线索对你发起审查') + '；' + note
     });
-    return { outcome: outcome, key: outcome, name: name, note: note };
+    return { outcome: outcome, key: outcome, name: name, note: note, exemptCount: exempt.length };
   };
 
   /* 风险的自然衰减：没有新的违纪线索时，往年的事会慢慢过去（5.x 未给数值，属实现口径） */

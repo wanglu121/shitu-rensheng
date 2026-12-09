@@ -68,6 +68,8 @@ function reviewWith(att, rr) {
   s.post.kind = 'staff';                        /* 非领导职务，不上浮 */
   s.attrs.risk = 40;
   ST.svc.punish.tagRisk(s, rr, 'duty');          /* 累线索 */
+  if (rr >= 60) PUN.recordEvidence(s, { nature: 'duty', points: rr - 60,
+    proven: true, mitigable: false }, 'review-test', '已核对的失职记录');
   s.pendingReview = { y: s.date.y, m: s.date.m, kind: 'evidence' };
   return PUN.resolveReview(s, att);
 }
@@ -108,6 +110,8 @@ var s5 = ST.rt.engine.newRun(1, {});
 s5.post.kind = 'staff';
 s5.attrs.risk = 50;                              /* 低于 bandAt=55，不触发顶风上浮 */
 ST.svc.punish.tagRisk(s5, 78, 'duty');
+PUN.recordEvidence(s5, { nature: 'duty', points: 18, proven: true, mitigable: false },
+  'review-clear-test', '已核对的失职记录');
 s5.pendingReview = { y: s5.date.y, m: s5.date.m, kind: 'evidence' };
 var before = s5.attrs.risk;
 var r5 = PUN.resolveReview(s5, 'partial');
