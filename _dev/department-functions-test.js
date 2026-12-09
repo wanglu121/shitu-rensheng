@@ -1,0 +1,64 @@
+'use strict';
+const assert = require('node:assert/strict');
+const ST = require('./_loadall')(), C = ST.content;
+const { inst:I, gen:G } = ST.svc;
+const seats = [...require('./_scenario-seats')(ST).values()];
+const byId = new Map(C.templates.map(t => [t.id,t]));
+const additions = C.templates.filter(t => t.factFill?.functionKey);
+const allBands = ['town','county','city','province','central'];
+const facts = { evidence:'originalMissing',scope:'sharedPrerequisite',resource:'reviewLate',method:'originals' };
+const decisions = ['accomplish','improper','procedural','tradeoff'];
+const copy = input => JSON.parse(JSON.stringify(input));
+let existing = 0, exercised = 0;
+assert.deepEqual(new Set(Object.values(C.departmentFunctions).map(r=>r.line)),new Set(Object.keys(C.sectorScenarios)));
+assert.equal(byId.size,C.templates.length,'模板ID不冲突');
+assert.equal(C.templates.length-additions.length,1909,'原目录完整保留');
+for (const [key,r] of Object.entries(C.departmentFunctions)) {
+  const id = r.line+'.FN.'+r.key, t = byId.get(id);
+  if (r.existing) {
+    existing++;
+    assert.ok(!t,key+' 已有题材不重复扩充');
+    for (const ref of r.existing) {
+      const prior = byId.get(ref);
+      assert.ok(prior && !prior.factFill?.functionKey && [prior.ownerLine,prior.line].includes(r.line),
+        key+' 必须引用活跃的同职能归口：'+ref);
+    }
+    continue;
+  }
+  assert.equal(t.factFill.functionKey,key);
+  assert.equal(t.ownerLine,r.line);
+  assert.deepEqual(t.bandGate,r.bands);
+  for (const band of allBands) {
+    const own = seats.filter(s=>I.lineOf(s)===r.line && I.bandOf(s)===band);
+    const eligible = own.filter(s=>I.authorized(s,t,'daily'));
+    assert.equal(eligible.length > 0,r.bands.includes(band),key+'/'+band+' 与真实岗位授权一致');
+    if (!eligible.length) continue;
+    const s = copy(eligible.find(s=>I.roleOf(s)==='D') || eligible[0]);
+    const uid = 'department-function-check', item = {uid,tplId:id,caseFacts:facts};
+    s.pool = [];
+    s.monthEvents = { y:s.date.y,m:s.date.m,officeVersion:4,items:[item],done:[] };
+    const ev = G.byUid(s,uid);
+    assert.ok(ev && ev.body.includes(r.scene.defect) && ev.body.includes(r.scene.evidence),key+' 呈现实质矛盾和证据');
+    assert.deepEqual(ev.opts.map(o=>o.decide).sort(),decisions);
+    assert.deepEqual(ev.values.caseFacts,facts,'条件使用当月已保留版本');
+    const complete = ev.opts.find(o=>o.decide==='accomplish');
+    assert.ok(complete.text.includes(r.scene.remedy),'完整办理选择保留职能自己的动作');
+    const phased = ev.opts.find(o=>o.decide==='tradeoff');
+    assert.match(phased.text,/不拆分实施/,'共用前置缺失不靠切分绕过');
+    assert.ok(!ev.opts.some(o=>o.startProject),'内容补缺不越权启动项目');
+    const rec = G.resolve(s,uid,ev.opts.indexOf(complete));
+    assert.equal(rec?.factResult?.status,'pending',key+' 证据不足时原事项继续待核');
+    assert.match(rec.outcome,/未作整体完成结论/);
+    const next = s.followQueue[0] || s.followBacklog[0];
+    assert.ok(next?.root.scene.body.includes(r.scene.evidence),key+' 接续保留部门证据');
+    assert.equal(next.root.tplId,id);
+    assert.deepEqual(next.root.values.caseFacts,facts);
+    exercised++;
+  }
+}
+assert.equal(existing+additions.length,Object.keys(C.departmentFunctions).length,'缺口和新增模板一一对应');
+const FSR = new Set(['securities','bank','insurance','market-access','risk-disposal']);
+const finance = additions.filter(t=>t.line==='fsr');
+assert.deepEqual(new Set(finance.map(t=>t.factFill.functionKey.split('.')[1])),FSR);
+assert.ok(finance.every(t=>t.bandGate.join() === 'central' && !t.portfolio),'专业金融监管仅向中央本部门开放');
+console.log(`PASS: 39 条线，${existing} 项沿用，${additions.length} 张补缺；${exercised} 个真实部门层级实例化、办理和接续`);

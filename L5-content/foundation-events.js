@@ -331,6 +331,30 @@
     });
   });
 
+  function registerScenario(line,profile,bandList,n,id,fill,cluster) {
+    var internal = /^duty-/.test(line), scenes = {};
+    bandList.forEach(function (band) {
+      scenes[band] = C.writeSectorScene(line,band,profile,n,internal);
+      scenes[band].evidence = profile.evidence;
+    });
+    var first = scenes[bandList[0]], t = { id:id,
+      title:first.title, body:first.body, source:first.source, bandScenes:scenes,
+      bandGate:bandList, cluster:cluster || C.lines[line].clusters[0], affair:'executive', scope:internal ? 'internal' : 'external',
+      opts:first.actions.map(function (text,k) { return { tier:R[k], decide:K[k], text:text,
+        mods:k === 3 ? {overreach:1,noBenefit:true} : {} }; }),
+      urgency:n === 4 ? 1 : 0, priority:n === 5 ? 2 : 1, decay:n === 2 ? 1 : 0,
+      flags:{overreach:true}, authoredScenarios:true, factFill:fill };
+    var meta = {rewrite:true,coordinate:!internal && n === 3 && !!I.fieldOf(line) &&
+      !(fill.functionKey && bandList.length === 1 && bandList[0] === 'central')};
+    // F4 旧牌继续保留角色版本；新增中央专业监管卡不进入地方或政府分管池。
+    if (!fill.functionKey && !internal && n === 3) meta.coordinate = I.fieldOf(line) != null;
+    if (internal) { meta.functionOnly = true; meta.deptOwner = line === 'duty-personnel' ? 'org' : 'office'; }
+    daily(t,line,meta);
+    if (n === 1 || n === 5) {
+      G.FOLLOW_PROFILES[t.id] = n === 1 ? 'acceptance' : 'data';
+      t.crossMonthRoot = true;
+    }
+  }
   Object.keys(C.sectorScenarios).forEach(function (line) {
     var internal = /^duty-/.test(line), books = C.sectorScenarios[line];
     var bandList = ['county','city','province','central'];
@@ -339,29 +363,15 @@
       if (line === 'superv') profile = Object.assign({},profile, {
         townTopic:['问题线索登记移送','监督材料移交','纪律教育材料复核','整改监督反馈','廉政风险排查','监督资料保管'][i]
       });
-      for (var n=0;n<6;n++) {
-        var scenes = {};
-        bandList.forEach(function (band) {
-          scenes[band] = C.writeSectorScene(line,band,profile,n,internal);
-          scenes[band].evidence = profile.evidence;
-        });
-        var first = scenes[bandList[0]], t = { id:line + '.F4.' + i + '.' + n,
-          title:first.title, body:first.body, source:first.source, bandScenes:scenes,
-          bandGate:bandList, cluster:C.lines[line].clusters[0], affair:'executive', scope:internal ? 'internal' : 'external',
-          opts:first.actions.map(function (text,k) { return { tier:R[k], decide:K[k], text:text,
-            mods:k === 3 ? {overreach:1,noBenefit:true} : {} }; }),
-          urgency:n === 4 ? 1 : 0, priority:n === 5 ? 2 : 1, decay:n === 2 ? 1 : 0,
-          flags:{overreach:true}, authoredScenarios:true,
-          factFill:{line:line,index:i,kind:n,internal:internal} };
-        var meta = {rewrite:true,coordinate:!internal && n === 3 && I.fieldOf(line) != null};
-        if (internal) { meta.functionOnly = true; meta.deptOwner = line === 'duty-personnel' ? 'org' : 'office'; }
-        daily(t,line,meta);
-        if (n === 1 || n === 5) {
-          G.FOLLOW_PROFILES[t.id] = n === 1 ? 'acceptance' : 'data';
-          t.crossMonthRoot = true;
-        }
-      }
+      for (var n=0;n<6;n++) registerScenario(line,profile,bandList,n,line + '.F4.' + i + '.' + n,
+        {line:line,index:i,kind:n,internal:internal});
     });
+  });
+  Object.keys(C.departmentFunctions).forEach(function (key) {
+    var item = C.departmentFunctions[key];
+    if (!item.scene) return; // 已覆盖的职能只登记证据，不造重复模板。
+    registerScenario(item.line,item.scene,item.bands,item.kind,item.line + '.FN.' + item.key,
+      {line:item.line,functionKey:key,kind:item.kind,internal:/^duty-/.test(item.line)},item.cluster);
   });
 
   // 各层项目入口：只有 M 版本保留批准字段，C 拟办、D 审核、政府分管协调。

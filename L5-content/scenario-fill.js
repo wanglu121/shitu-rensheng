@@ -78,7 +78,8 @@
   };
   F.fill = function (tpl, s, uid, saved) {
     if (!tpl.factFill) return tpl;
-    var meta = tpl.factFill, profile = C.sectorScenarios[meta.line][meta.index];
+    var meta = tpl.factFill, profile = meta.functionKey ? C.departmentFunctions[meta.functionKey].scene :
+      C.sectorScenarios[meta.line][meta.index];
     var band = ST.svc.inst.bandOf(s), scene = tpl.bandScenes[band];
     var facts = F.select(tpl,s,uid,saved), e = axes.evidence.indexOf(facts.evidence),
       q = axes.scope.indexOf(facts.scope), r = axes.resource.indexOf(facts.resource),

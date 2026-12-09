@@ -100,6 +100,7 @@ function createTracker() {
         dailyMonthsWithRepeatedCoreRate: months.length ? Number((duplicateMonths / months.length).toFixed(4)) : 0,
         projectExposures: rows.filter(r => r.project).length,
         businessExposures: rows.filter(r => r.business).length,
+        functionTemplates: [...new Set(daily.map(r => r.rawTemplate).filter(id => id && id.includes('.FN.')))].sort(),
         businessCases: [...new Set(rows.map(r => r.businessKey).filter(Boolean))] };
     }
   };

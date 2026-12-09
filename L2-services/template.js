@@ -223,6 +223,8 @@
     if (!t.id) e.push(id + '：缺少 id');
     else if (/^lk\.[a-z]+\d+$/.test(t.id)) { /* 联动环节：bud1/pet3… 合法 */ }
     else if (/^[a-z][a-zA-Z0-9-]*\.F4\.[0-5]\.[0-5]$/.test(t.id)) { /* 分层业务题：题材 × 来件状态 */ }
+    else if (/^[a-z][a-zA-Z0-9-]*\.FN\.[a-z][a-z0-9-]*$/.test(t.id) && t.factFill &&
+        t.factFill.functionKey === t.id.replace('.FN.','.')) { /* 缺口职能：一职能一题 */ }
     else if (/^project\.[a-z][a-z-]*\.(county|city|province|central)$/.test(t.id) &&
         t.projectType && t.id.split('.')[1] === t.projectType) { /* 明确分层项目入口 */ }
     else if (/^case\.[a-z][a-z-]*$/.test(t.id) && t.caseKey === t.id.slice(5)) { /* 独立业务链 */ }

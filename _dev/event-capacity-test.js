@@ -43,10 +43,12 @@ const runs=specs.map(spec=>({...spec,seed:spec.seed||81900,strategy:spec.strateg
     (!selectedSeeds.length||selectedSeeds.includes(spec.seed)));
 const reportPath=process.env.SHITU_CAPACITY_REPORT||'/workspace/shitu-system-audit/five-year-capacity.json';
 const protocol='five-year-facts-v1';
+const root=path.resolve(__dirname,'..');
+const scriptPaths=[...fs.readFileSync(path.join(root,'index.html'),'utf8')
+  .matchAll(/<script\s+src="([^"]+)"\s*><\/script>/g)].map(m=>path.join(root,m[1]));
 const fingerprint=createHash('sha256').update([
-  __filename, path.join(__dirname,'_event-exposure.js'),path.join(__dirname,'_scenario-seats.js'),
-  ...['L2-services/generate.js','L2-services/pool.js','L2-services/instantiate.js','L2-services/decision.js',
-    'L5-content/scenario-fill.js','L5-content/foundation-events.js'].map(p=>path.resolve(__dirname,'..',p))
+  __filename, ...['_event-exposure.js','_scenario-seats.js','_office-fixture.js','_loadbrowser.js'].map(p=>path.join(__dirname,p)),
+  ...scriptPaths
 ].map(p=>fs.readFileSync(p,'utf8')).join('\n')).digest('hex');
 let results=[],checks=0;
 try {

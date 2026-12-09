@@ -127,7 +127,7 @@ eq(staffReply.rec.d.pol,0,'未审定的后续不能提前入账');
 const moved=copy(s);moved.post=make('fin','D',81900,'city').post;
 G.onTransfer(moved);eq(moved.followQueue.length,0,'待核原业务随岗位移交');
 eq(ST.svc.template.checkAll(all).errors,[]);
-eq(all.length,1909,'模板规模保持');
+eq(all.filter(t=>!t.factFill?.functionKey).length,1909,'既有模板规模保持，职能缺口独立登记');
 const allocated=state(),initial=F.select(t,allocated,'reserve');
 F.mark(t,allocated,initial);
 const fresh=F.allocate(t,allocated,'reserve');

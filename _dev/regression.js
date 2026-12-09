@@ -8,7 +8,7 @@ const suites = [
   'check','lint','appointmatrixtest','boardtest','demotepay-test','docheadtest','doctest3',
   'entrytest','placetest','laddertest','reusetest','sectest','calendartest','familytest',
   'assettest','loantest','expensetest','peopletest','perftest','event-adaptation-test',
-  'event-exposure-test','eventlookup-test','eventsupplytest','eventyeartest','inctest',
+  'department-functions-test','event-exposure-test','eventlookup-test','eventsupplytest','eventyeartest','inctest',
   'reqtest','linktest','skiptest','project-business-test','scenario-fill-test',
   'decisionplaytest','decisionfollowtest','career-iteration-test','discipline-consequence-test','discipline-review-test',
   'justice-review-test','promotion-metrics-test','promotionflow-test','senior-vacancy-test',
