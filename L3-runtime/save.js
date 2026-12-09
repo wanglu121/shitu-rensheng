@@ -67,6 +67,9 @@
   function prepare(s) {
     if (!s || typeof s !== 'object') return null;
     migrateBand(s);
+    /* 履职档案（M1-1）：老档补 s.record 空结构，履历从 postHis 回填；
+     * 账本无法从旧 attrs 还原逐条效果，诚实留空不编造。影子写入不影响结算。 */
+    if (ST.svc.record && ST.svc.record.backfill) ST.svc.record.backfill(s);
     s.evSkip = {};
     /* 老档补齐（2026-11-08）：属性由「廉洁」（高＝干净）改为「风险」（高＝危险）。
      * 旧档里存的是 clean，语义相反，必须换算：risk = 100 − clean。

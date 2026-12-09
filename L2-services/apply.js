@@ -46,6 +46,12 @@
       else if (v < 0) v *= Math.max(0.15, cur / 100);
       M.addAttr(s, k, v);
       if (v) s._flash.attr[k] = v > 0 ? 1 : -1;
+      /* 履职档案（M1-1 影子写入）：按实际生效的 v 入账（衰减/裁剪后），
+       * 使账本投影与 attrs 变化一致；不改现有读点、不改结算行为。 */
+      if (v && ST.svc.record && ST.svc.record.post) {
+        ST.svc.record.post(s, { attr: k, delta: v },
+          { lens: opt.lens, source: opt.source, note: opt.polNote, tier: opt.tier });
+      }
     });
     /* 廉政风险（2026-11-08）：累积型，**不乘衰减**。
      * 口碑/僚属/人脉是「能力与人缘」，越高越难涨；风险是「身上的账」，
@@ -57,6 +63,10 @@
       M.addAttr(s, 'risk', rv);
       /* 风险上升是坏消息：闪红（-1）；只有「较真把事摆平」才闪绿 */
       s._flash.attr.risk = rv > 0 ? -1 : 1;
+      if (ST.svc.record && ST.svc.record.post) {
+        ST.svc.record.post(s, { attr: 'risk', delta: rv },
+          { lens: opt.lens, source: opt.source, note: opt.polNote, tier: opt.tier });
+      }
     }
     if (typeof d.health === 'number') {
       var hlim = typeof cap.health === 'number' ? cap.health : 12;
@@ -94,6 +104,10 @@
       if (DC && tier && typeof DC[tier] === 'number') polv = Math.round(polv * DC[tier] * 100) / 100;
       M.addPol(s, polv, opt.polNote || '事件结算');
       s._flash.attr.pol = polv > 0 ? 1 : -1;
+      if (ST.svc.record && ST.svc.record.post) {
+        ST.svc.record.post(s, { attr: 'pol', delta: polv },
+          { lens: opt.lens, source: opt.source, note: opt.polNote || '事件结算', tier: opt.tier });
+      }
     }
 
     /* ---- 审查风险（m17568 定档算式：按行为性质记账） ----

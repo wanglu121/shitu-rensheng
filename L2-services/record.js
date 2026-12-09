@@ -1,0 +1,146 @@
+/* ============================================================================
+ * L2-services / record.js —— 履职档案（账本层 + 履历层）
+ * ----------------------------------------------------------------------------
+ * 真源：DESIGN-PERSON「履职档案：被世界记住并回收为后果」+ REDESIGN 5.2。
+ * 2026-12-09 M1-1 落地。绞杀式第一刀：影子写入，零行为影响。
+ *
+ * 核心口径（不得违背）：
+ *   · 档案 = 现有 s.attrs 的**本体升级、非平行系统**。本刀不造第二套数值——
+ *     s.attrs 仍是唯一读点（promote/调动/考核继续读它，零改动）；账本只记录
+ *     "效果从哪来、谁在看、什么时候发生、来龙去脉"，供日后按视角投影回读。
+ *   · 两层不混：①履历层 = 任职区间（何地何岗位待多久，不记事件流水）；
+ *     ②账本层 = 效果的分账/衰减/来源（哪件事让我丢了分，不进履历行）。
+ *   · 视角分账：local 本级 / upper 上级 / line 条线——同一效果对不同视角
+ *     可有不同归属（真源"谁在看"）；默认 local，调用方可传 opt.lens。
+ *   · 时间衰减：条目按发生月衰减，衰减后净值由 projection 查询；本刀不消费，
+ *     故对现有结算零影响（M1 后续把考核/晋升/ending 的读点切到 projection）。
+ *
+ * 事件结算只"发布效果"→ record.post 入账；M1 后续所有系统只读账本投影。
+ * 存档向后兼容：老档无 s.record 时由 save.prepare 补空结构，从 postHis 回填履历。
+ * ========================================================================== */
+(function (ST) {
+  'use strict';
+
+  var R = ST.svc.record = {};
+
+  /* 账本条目有效期（月）：超过则投影权重归零，但条目保留（来龙去脉不删）。
+   * 真源"时间衰减不是永久一次加减"——半年后的一次加分不该还满额生效。 */
+  R.DECAY_MONTHS = 18;
+  var LENSES = ['local', 'upper', 'line'];
+  var ATTRS = ['pol', 'rep', 'sub', 'net', 'risk', 'health'];
+
+  function ym(s) {
+    var d = (s && s.date) || { y: 1, m: 1 };
+    return (d.y || 1) * 12 + (d.m || 1);
+  }
+
+  /* 初始化：老档补空结构（幂等） */
+  R.ensure = function (s) {
+    if (!s) return null;
+    if (!s.record || typeof s.record !== 'object') {
+      s.record = { ledger: [], career: [] };
+    }
+    if (!Array.isArray(s.record.ledger)) s.record.ledger = [];
+    if (!Array.isArray(s.record.career)) s.record.career = [];
+    return s.record;
+  };
+
+  /* 发布效果入账（影子写入，不改 s.attrs）。
+   * eff: { attr, delta } 或 { attr:delta, ... }；opt: { lens, source, note, tier }。
+   * 一次结算的多个属性效果可逐条调，或传对象批量。 */
+  R.post = function (s, eff, opt) {
+    if (!s || !eff) return 0;
+    R.ensure(s);
+    opt = opt || {};
+    var lens = LENSES.indexOf(opt.lens) >= 0 ? opt.lens : 'local';
+    var now = ym(s), n = 0;
+    var pairs = [];
+    if (typeof eff === 'object' && typeof eff.attr === 'string') {
+      pairs.push([eff.attr, eff.delta]);
+    } else if (typeof eff === 'object') {
+      Object.keys(eff).forEach(function (k) { pairs.push([k, eff[k]]); });
+    }
+    pairs.forEach(function (p) {
+      var attr = p[0], delta = p[1];
+      if (ATTRS.indexOf(attr) < 0 || typeof delta !== 'number' || !delta) return;
+      s.record.ledger.push({
+        at: now, y: (s.date && s.date.y) || 1, m: (s.date && s.date.m) || 1,
+        lens: lens, attr: attr, delta: delta,
+        source: opt.source || null, note: opt.note || null, tier: opt.tier || null
+      });
+      n++;
+    });
+    /* 账本上限：保留最近 600 条（约 50 年 × 12 条），防止长跑无限膨胀 */
+    if (s.record.ledger.length > 600) s.record.ledger.splice(0, s.record.ledger.length - 600);
+    return n;
+  };
+
+  /* 账本投影：按视角聚合、按时间衰减后的净值（未来考核/晋升/ending 的读点）。
+   * 衰减系数 = max(0, 1 - (now - at)/DECAY_MONTHS)；不同视角分开算。
+   * 本刀只提供查询，不改变任何现有读点。 */
+  R.projection = function (s, lens, attr, atYm) {
+    if (!s || !s.record || !Array.isArray(s.record.ledger)) return 0;
+    var now = typeof atYm === 'number' ? atYm : ym(s), out = 0;
+    s.record.ledger.forEach(function (e) {
+      if (lens && e.lens !== lens) return;
+      if (attr && e.attr !== attr) return;
+      var age = Math.max(0, now - e.at);
+      var w = Math.max(0, 1 - age / R.DECAY_MONTHS);
+      if (w > 0) out += e.delta * w;
+    });
+    return Math.round(out * 100) / 100;
+  };
+
+  /* 来龙去脉：查某属性近期条目（按时间倒序，带来源），供 UI/事件回收 */
+  R.trace = function (s, attr, lens, limit) {
+    if (!s || !s.record || !Array.isArray(s.record.ledger)) return [];
+    var out = s.record.ledger.filter(function (e) {
+      return (!attr || e.attr === attr) && (!lens || e.lens === lens);
+    }).slice().reverse();
+    return typeof limit === 'number' ? out.slice(0, limit) : out;
+  };
+
+  /* 履历区间：从 postHis（点）+ 当前 post 合并为连续区间（何地何岗位待多久）。
+   * 真源"履历只记任职区间，不记事件流水"。连续相同 title/dept 的相邻点合并。 */
+  R.career = function (s) {
+    if (!s) return [];
+    R.ensure(s);
+    var pts = (s.postHis || []).slice();
+    var cur = s.post || {};
+    if (cur.kind && cur.title) {
+      pts.push({ y: (s.date && s.date.y) || 1, m: (s.date && s.date.m) || 1,
+        lv: s.lv, band: cur.band, kind: cur.kind, title: cur.title,
+        dept: cur.deptName, chief: cur.kind === 'chief', current: true });
+    }
+    var out = [];
+    pts.forEach(function (p) {
+      var startY = p.y, startM = p.m || 1;
+      var last = out[out.length - 1];
+      if (last && last.title === p.title && last.dept === p.dept && last.lv === p.lv) {
+        last.endY = startY; last.endM = startM;   /* 连续同岗 → 延长区间 */
+        if (p.current) last.current = true;
+        return;
+      }
+      out.push({
+        startY: startY, startM: startM, endY: startY, endM: startM,
+        lv: p.lv, band: p.band, kind: p.kind, title: p.title,
+        dept: p.dept || null, chief: !!p.chief, current: !!p.current
+      });
+    });
+    s.record.career = out;
+    return out;
+  };
+
+  /* 老档回填：账本从既有 attrs/psvHis 无法还原逐条效果，故账本留空（诚实），
+   * 履历从 postHis 回填。真源"从旧记录回填"——能回填的回填，不能的不编造。 */
+  R.backfill = function (s) {
+    R.ensure(s);
+    R.career(s);
+  };
+
+  ST.svc = ST.svc || {};
+  ST.svc.record = R;
+
+})(typeof window !== 'undefined'
+   ? (window.ST = window.ST || {})
+   : (global.ST = global.ST || {}));
