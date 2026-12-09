@@ -46,6 +46,7 @@
   }
 
   R.can = function (s, key) {
+    if (s.over) return { ok: false, reason: '本局已结束' };
     var c = CFG()[key];
     if (!c) return { ok: false, reason: '未知方式' };
     var info = R.info(key);
@@ -77,6 +78,7 @@
     if (!chk.ok) return chk;
     var info = chk.info;
     s.money = Math.max(0, (s.money || 0) - info.cost);
+    if (info.cost > 0 && ST.svc.asset && ST.svc.asset.spend) ST.svc.asset.spend(s, info.cost);
     s.attrs.health = Math.min(100, (s.attrs.health || 0) + info.health);
 
     var u = uid(s);

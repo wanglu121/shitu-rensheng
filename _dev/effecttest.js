@@ -198,6 +198,9 @@ ok(perfOf('poor', 1) === 0, '全糊弄 → 绩效为 0');
 console.log('\n[11] 绩效不合格：领导降级 / 非领导培训→转岗→劝退');
 /* 直接把当年绩效做成不合格（全 poor 累加器），避免依赖随机事件 */
 function makeFailYear(s) {
+  s.date = { y: s.date.y + 1, m: 1 };
+  s.stats.months += 12;
+  s.age++;
   s.acc = { sum: 0, count: 6, byTier: { poor: 6, pass: 0, good: 0, great: 0 } };
   s.perf = null;
   return ST.rt.engine.yearEnd(s);
@@ -227,6 +230,8 @@ ok(!sN.over, '培训期不结束本局，还留着机会');
 makeFailYear(sN);
 ok(sN.perfPlan && sN.perfPlan.stage === 2, '培训期仍不合格 → 转岗并重新培训（阶段 2）');
 ok(!sN.over, '转岗后仍有最后一次机会');
+ok(sN.pendingOffer && sN.pendingOffer.type === 'rotate', '培训转岗待玩家选定岗位');
+ST.rt.engine.resolvePending(sN, 'best');
 
 makeFailYear(sN);
 ok(!!sN.over && sN.over.reason === 'dismiss', '第二次培训仍不合格 → 劝退，本局结束');
@@ -237,6 +242,7 @@ var sN2 = ST.rt.engine.newRun(43, {});
 sN2.lv = 0; sN2.post.kind = 'staff';
 makeFailYear(sN2);                       /* 进入培训期 */
 sN2.acc = { sum: 60, count: 6, byTier: { poor: 0, pass: 6, good: 0, great: 0 } };
+sN2.date = { y: sN2.date.y + 1, m: 1 }; sN2.stats.months += 12; sN2.age++;
 var okY = ST.rt.engine.yearEnd(sN2);
 ok(!sN2.perfPlan, '培训期内考核合格 → 留任，状态清零');
 ok(!sN2.over, '留任后本局继续');

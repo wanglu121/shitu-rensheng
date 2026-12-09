@@ -218,12 +218,11 @@
   };
   /* 候选的 sys → 四口池键（久缺保底用）。候选 sys 可能是细类
    * （police/court/procuratorate/disc/supervisory/peoplecongress），
-   * 归并到配额四口：政法→legal，纪监→party（监察院与纪委合署，并入党口），
-   * 民代会→npc，其余（gov/部门正职等）→gov。 */
+   * 归并到配额四口：法检→legal，纪监→party，公安→gov，民代会→npc。 */
   OF.poolKeyOf = function (sys) {
-    if (sys === 'court' || sys === 'procuratorate' || sys === 'police' ||
-        sys === 'supervisory') return 'legal';
-    if (sys === 'disc') return 'party';
+    if (ST.cfg.posts.poolClass) return ST.cfg.posts.poolClass(sys);
+    if (sys === 'court' || sys === 'procuratorate') return 'legal';
+    if (sys === 'party' || sys === 'committee' || sys === 'disc' || sys === 'supervisory') return 'party';
     if (sys === 'peoplecongress') return 'npc';
     return 'gov';
   };
@@ -358,9 +357,10 @@
     Object.keys(W).forEach(function (k) {
       Weff[k] = (W[k] || 0) * (Wboost && Wboost[k] ? Wboost[k] : 1);
     });
+    var weightTotal = Object.keys(Weff).reduce(function (total, k) { return total + Weff[k]; }, 0) || 1;
     var keys = Object.keys(Weff), base = {}, rem = [], sum = 0;
     keys.forEach(function (k) {
-      var exact = Weff[k] * n;
+      var exact = Weff[k] / weightTotal * n;
       base[k] = Math.floor(exact + 1e-9);
       rem.push({ k: k, r: exact - base[k] });
       sum += base[k];
@@ -648,15 +648,6 @@
     town: []
   };
 
-  /* 闲职池：民代会机关及专门委员会、政策研究室 */
-  var IDLE_DEPTS = {
-    national: ['政策研究室', '民众代表大会法制工作委员会'],
-    province: ['省委政策研究室', '省民众代表大会法制工作委员会'],
-    city: ['市委政策研究室', '市民众代表大会法制工作委员会'],
-    county: ['县委政策研究室', '县民众代表大会法制工作委员会'],
-    town: ['镇民众代表大会主席团办公室']
-  };
-
   /* 候选去重键：按岗位居级截断辖区（dedupe 与晋升池 top-up 补足共用） */
   function dupKey(c) {
     var place = c.band === 'national' ? ''
@@ -756,8 +747,12 @@
       if (MC && MC.coldRevive && MC.coldRevive.enabled) {
         var thr = (MC.coldRevive.coreMax != null ? MC.coldRevive.coreMax : 0.20);
         var lim = ST.svc.promote ? ST.svc.promote.tenureLimit(s) : 5;
+        /* 非领导免于强制轮换；冷岗扶持仍需任满部门周期，不能把豁免的0当作已届满。 */
+        if (!lim) lim = MC.tenure && MC.tenure.deptYears || 3;
+        var tenureE = ST.rt && ST.rt.engine;
+        var coldYears = tenureE && tenureE.getTenure ? tenureE.getTenure(s, 'post') : (s.postYears || 0);
         isColdRevive = (s.post.core || 0) <= thr &&
-          ((s.postYears || 0) >= lim) &&
+          (coldYears >= lim) &&
           ((s.perf && s.perf.band) || 'pass') !== 'fail';
       }
       var capN = isColdRevive ? coldTo : ((OF.CAP && OF.CAP.promote) || 8);
@@ -1054,6 +1049,8 @@
         list.push(got);
       });
       list = dedupe(list, s).slice(0, capN);
+      /* 先剔除建制职级不符的席位再补足；否则最后校验会把已经“满额”的池删少。 */
+      if (ST.svc.office) list = list.filter(function (c) { return ST.svc.office.assess(s, c, type).ok; });
       /* 补足：系统口席位（如低职级本层级没有 court/proc 岗位）回退政府后，
        * 生成的政府候选可能与既有政府岗撞重被 dedupe 去掉，导致不足 capN
        * （syspooltest 实测 lv3/5/6/7 出现 7≠8）。这里再生成不重复候选填满，
@@ -1067,6 +1064,7 @@
          * 第一次抽中省级主官时就空手退出——稳定少 1 岗。改为连续 12 次失败
          * 才放弃，给 national 政务委员/部委正职留足补位机会（2026-11-18）。 */
         if (!tc) { if (++topNull >= 12) break; continue; }
+        if (ST.svc.office && !ST.svc.office.assess(s, tc, type).ok) continue;
         topNull = 0;
         /* 撞重检查与 dedupe 同口径（按居级截断辖区）——全字段比对会让
          * 「市公安局常务副局长」补足席因随机 county 不同而与内部晋升席
@@ -1453,8 +1451,6 @@
         list = dedupe(list, s);
       }
     } else if (type === 'idle') {
-      var b2 = (s.post && s.post.band) || 'county';
-      var idep = IDLE_DEPTS[b2] || [];
       /* m16562③：明升暗降——由 engine.js 的退休/健康特判触发时（s._idleLvUp=true），
        * 候选闲职的职级要跟着升一级（明升），落点仍是闲职（暗降）。
        * 常规「平调闲职」（任期届满／临退休未晋升／健康失能）则职级不变。
@@ -1463,14 +1459,8 @@
       var lvIdle = s._idleLvUp ? Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1) : lv;
       var capI = (OF.CAP && OF.CAP.idle) || 2;
       for (i = 0; i < capI; i++) {
-        var idepI = idep[i % Math.max(1, idep.length)];
-        /* 系统机关（政策研究室/民大常委会法制工委）按真实建制阶梯生成
-         * （副主任/主任），避免出现「县委政策研究室副局长」这类政府职务名污染；
-         * 该 (band, lv) 下机关无对应系统岗位时回退普通闲职。 */
-        cand = sysOrgCandidate(s, rng, { band: b2, lv: lvIdle, dept: idepI, coreOverride: 0.20, circle: 0 })
-          || PP.candidate(s, rng, {
-            band: b2, lv: lvIdle, kind: 'inner', circle: 0, coreOverride: 0.20, dept: idepI
-          });
+        cand = PP.idleCandidate(s, rng, { lv: lvIdle, slot: i });
+        if (!cand) continue;
         cand.type = 'idle';
         cand.tag = s._idleLvUp
           ? ('明升暗降·' + (s._nearRetirePlacing || '') + '·闲职')
@@ -1688,6 +1678,7 @@
       });
       OF.trackSysPity(s, appeared);
     }
+    if (type === 'promote' && isColdRevive) list.coldRevive = true;
     return list;
   };
 
@@ -1801,6 +1792,11 @@
       : (PP.lineClusters(s.post.line) || ['office_affairs']).slice();
     var disp = PP.display(s);
     s.pendingOffer = null;
+    if (pend.reason === '培训期考核不合格，转岗后继续培训' && s.perfPlan) {
+      s.perfPlan.waitingOffer = false;
+      s.perfPlan.sinceMonth = s.stats.months;
+      s.perfPlan.y = s.date.y;
+    }
     /* 临时标记只对这一次择岗有效，落地即清；否则下一次普通平调闲职
      * 会被误当成「明升暗降」而上抬一级。 */
     delete s._nearRetirePlacing;

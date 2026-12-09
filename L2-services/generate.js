@@ -58,6 +58,8 @@
     var TG = ST.cfg.effect && ST.cfg.effect.tag;
     skipped.forEach(function (it) {
       var t = byId[it.tplId] || {};
+      var version = ST.svc.inst && ST.svc.inst.variantOf(t, s);
+      if (version) t = Object.assign({}, t, version);
       var src = t.source || 'bureau';
       var base = (typeof t.size === 'number' && t.size > 0) ? t.size : 1;
       /* 紧急度加权：拖一件紧急事（u=2）顶两件常规事（u=0）——越急越拖不起 */
@@ -767,7 +769,7 @@
       cross: ['office_affairs'],
       bureau: ['office_affairs']
     };
-    var srcKey = (oTpl && oTpl.source) || 'bureau';
+    var srcKey = ST.svc.pool.sourceOf(s, oTpl);
     var sourcePool = fit.filter(function (t) { return t.source === srcKey; });
     if (sourcePool.length) fit = sourcePool;
     var wl = SRC_POOLS[srcKey];
@@ -1103,7 +1105,7 @@
          * （池子偏科且冷却把别源抽空）才退回全量兜底（不饿腹）。这保证
          * 本部门:跨部门:上级:民生 = 4:1:1:2 的配额真实成立，不会把跨部门/上级推过量。 */
         var room = cand.filter(function (c) {
-          var kk = (tplById(c.tplId) || {}).source || 'bureau';
+          var kk = PL.sourceOf(s, tplById(c.tplId));
           /* 月度配额按固定 8 张基数核算（本部门:跨部门:上级:民生 = 4:1:1:2），
            * 不随本次抽卡数 n 缩放——否则补池大批量抽（need 可达 G.TARGET=96）
            * 会把跨部门上限放大到 4，池子被跨部门撑偏（用户 2026-11-12：跨部门过高）。 */
@@ -1124,7 +1126,7 @@
         for (k = 0; k < room.length; k++) { x -= w[k]; if (x <= 0) break; }
         if (k >= room.length) k = room.length - 1;
         var picked = room[k];
-        var pk = (tplById(picked.tplId) || {}).source || 'bureau';
+        var pk = PL.sourceOf(s, tplById(picked.tplId));
         out.push(picked);
         PL._bumpSrc(s, pk);
         /* 同月不出现同一模板两次：从 cand 移除同模板（含跨来源的同一 tplId）。
@@ -1229,18 +1231,11 @@
         if (vPool.length) {
           var vr2 = ST.svc.rng.stream(s, 'variant_guard');
           var vPick = vPool[Math.floor(vr2.next() * vPool.length)] || vPool[0];
-          var vSrc = (tplById(vPick.tplId) || {}).source || 'bureau';
+          var vSrc = PL.sourceOf(s, tplById(vPick.tplId));
           var swapAt = -1;
           for (var si = 0; si < out.length; si++) {
-            var sSrc = (tplById(out[si].tplId) || {}).source || 'bureau';
+            var sSrc = PL.sourceOf(s, tplById(out[si].tplId));
             if (sSrc === vSrc) { swapAt = si; if (isGenTpl(s, out[si].tplId)) break; }
-          }
-          if (swapAt < 0) {
-            /* 变体卡来源本月已满额：换任意一张非变体卡（来源配额由
-             * 重建账本段以最终清单为准重算，此处不破 4:1:1:2） */
-            for (var sj = 0; sj < out.length; sj++) {
-              if (!PL.isVariant(tplById(out[sj].tplId))) { swapAt = sj; break; }
-            }
           }
           if (swapAt >= 0) out[swapAt] = vPick;
         }
@@ -1249,6 +1244,11 @@
     /* 用户 2026-11-10：来源再平衡统一放在最终清单上（见下方 G.monthly 末尾）。
      * 这里不再单独压一次——派生/链节点/名额兜底都在本函数之后才并入，
      * 提前做会被后续补位冲掉。 */
+    /* 保底旧卡和同来源替换也进入真实来源账，后续现生成不能再次占用同一份额度。 */
+    if (PL && PL.initMonthSrc) {
+      PL.initMonthSrc(s);
+      out.forEach(function (it) { PL._bumpSrc(s, PL.sourceOf(s, tplById(it.tplId))); });
+    }
     return out;
   }
 
@@ -1421,7 +1421,7 @@
           origin: oTitle || '',
           originTplId: it.tplId,
           originUid: it.uid,
-          originSource: (oTpl && oTpl.source) || 'bureau',
+          originSource: ST.svc.pool.sourceOf(s, oTpl),
           originSubject: oSubj,
           skipMonths: draggedM
         });
@@ -1528,23 +1528,15 @@
         if (tier === 0 && PLx && PLx.sceneInCool && PLx.sceneInCool(s, t, coolOf(s))) tier = 1;
         buckets[tier].push(rec);
       });
-      var extra = buckets[0];
       var ordered = buckets[0].concat(buckets[1], buckets[2]);
-      if (extra.length < needN) {
-        ordered.forEach(function (e) {
-          if (extra.length >= needN) return;
-          if (buckets[0].indexOf(e) >= 0) return;
-          if (lastFn(e.t)) return;
-          extra.push(e);
-        });
-      }
-      extra.slice(0, needN).forEach(function (e) {
+      var acceptedExtra = 0;
+      /* 用实际入选数限制补位。先截候选再按来源拒绝，会漏掉后面的合法替补。 */
+      ordered.forEach(function (e) {
+        if (acceptedExtra >= needN || lastFn(e.t) || usedTpl[sceneOfT(e.t)]) return;
         var t = e.t;
-        var tsrc = (t.source || 'bureau');
-        /* 用户 2026-11-12：现生成这一路也要守来源配额（本部门:跨部门:上级:民生 = 4:1:1:2）。
-         * 该来源已满额就直接跳过本件（让位给后面名额兜底从别源补上）——宁可当月少几张，
-         * 也绝不破比例硬抽跨部门（那正是跨部门被反复抽超的根因）。当月真一张都没抽到时，
-         * 由 monthly 末尾的「!poolPicks.length」最后兜底接管，不会饿腹。 */
+        var tsrc = PLx.sourceOf(s, t);
+        /* 现生成仍守4:1:1:2：满额来源让位给后面的合法候选。
+         * 最后按尚缺来源从本岗位真实模板补建，不超配额凑数。 */
         if (ST.svc.pool && ST.svc.pool._srcUsed && ST.svc.pool._srcUsed(s, tsrc) >= ST.svc.pool.srcCap(tsrc, G.SLOTS)) {
           return;
         }
@@ -1555,6 +1547,7 @@
         if (ST.svc.pool && ST.svc.pool._bumpSrc) ST.svc.pool._bumpSrc(s, tsrc);
         s.pool.push(it);
         poolPicks.push(it);
+        acceptedExtra++;
       });
     }
     /* 最后一道保险（用户 m10175④ 的代价上限）：万一池里全是冷却中的旧事、
@@ -1617,8 +1610,8 @@
     if (ST.svc.pool && ST.svc.pool.initMonthSrc) {
       ST.svc.pool.initMonthSrc(s);
       items.forEach(function (x) {
-        if (!x || x.incident || x.derived || x.chain || x.tplId === 'chain') return;
-        ST.svc.pool._bumpSrc(s, ((tplById(x.tplId) || {}).source) || 'bureau');
+        if (!x || x.incident || x.derived || x.follow || x.link || x.chain || x.tplId === 'chain') return;
+        ST.svc.pool._bumpSrc(s, ST.svc.pool.sourceOf(s, tplById(x.tplId)));
       });
     }
     /* 联动环落位（nDraw 已在上文为它预留过位置）：这里只负责真的放进清单，
@@ -1662,7 +1655,7 @@
       for (var tp = 0; tp < restP2.length && needTop > 0; tp++) {
         var ti = restP2[tp];
         if (haveTpl2[sceneOf2(ti.tplId)]) continue;
-        var tsrc = (tplById(ti.tplId) || {}).source || 'bureau';
+        var tsrc = PLy.sourceOf(s, tplById(ti.tplId));
         /* 用户 2026-11-12：名额兜底也要守来源配额（本部门:跨部门:上级:民生 = 4:1:1:2）。
          * 否则池子偏科时，兜底会把跨部门/上级塞过量，破坏比例。
          * 同 pickFromPool.weigh：某来源满额且后面还有别源可补就跳过；
@@ -1678,6 +1671,38 @@
         ti.seen = (ti.seen || 0) + 1;
         items.push({ uid: ti.uid, tplId: ti.tplId });
         needTop--;
+      }
+    }
+    /* 池里没有剩余来源的实例时，从本岗位真实模板补建，仍守来源额度和不连月重现。
+     * 候选抽样只拿到已满额来源、或池内实例全在冷却中，都不能把一月少发当作结果。 */
+    var missingDaily = G.SLOTS - items.filter(function (x) { return !x.incident; }).length;
+    if (missingDaily > 0) {
+      var supplyP = ST.svc.pool, supplySeen = {};
+      items.forEach(function (it) {
+        if (!it.chain) supplySeen[(supplyP.sceneKey && supplyP.sceneKey(tplById(it.tplId))) || it.tplId] = true;
+      });
+      var supply = ST.svc.inst.pickable(s, list()).filter(function (t) {
+        return t.source !== 'incident' && !G.isFollowTpl(t) && !supplyP.wasLast(s, t.id);
+      });
+      supply.sort(function (a, b) {
+        return P_lastOf(s, a.id) - P_lastOf(s, b.id) ||
+          ST.svc.rng.hash(s.seed + '|supply|' + a.id) - ST.svc.rng.hash(s.seed + '|supply|' + b.id);
+      });
+      for (var sp = 0; sp < supply.length && missingDaily > 0; sp++) {
+        var st = supply[sp], supplySrc = supplyP.sourceOf(s, st);
+        var supplyScene = (supplyP.sceneKey && supplyP.sceneKey(st)) || st.id;
+        if (supplySeen[supplyScene] || supplyP._srcUsed(s, supplySrc) >= supplyP.srcCap(supplySrc, G.SLOTS)) continue;
+        var supplyItem = { tplId: st.id };
+        if (!pushableOne(s, supplyItem)) continue;
+        s.seq = (s.seq || 0) + 1; supplyItem.uid = 't' + s.seq;
+        var supplyVals = ST.svc.inst.slotVals(st, s, supplyItem.uid);
+        supplyItem.fp = ST.svc.rng.hash(fpParts(st, supplyVals, ST.svc.inst.roleOf(s)));
+        markNoSlot(s, supplyItem.fp, st);
+        supplyItem.born = { y: s.date.y, m: s.date.m };
+        supplyItem.inMonth = true; supplyItem.seen = 1; supplyItem.decay = 0;
+        s.pool.push(supplyItem);
+        items.push({ uid: supplyItem.uid, tplId: st.id });
+        supplyP._bumpSrc(s, supplySrc); supplySeen[supplyScene] = true; missingDaily--;
       }
     }
     /* 用户 2026-11-10：删最终清单再平衡（策略填充）——来源配额已在
@@ -1708,7 +1733,7 @@
       });
     }
     s.seq = (s.seq || 0) + 1;
-    s.monthEvents = { y: s.date.y, m: s.date.m, items: items, done: [] };
+    s.monthEvents = { y: s.date.y, m: s.date.m, items: items, done: [], officeVersion: 1 };
     /* 突发事件（3.5.1 第 2 类）走弹窗，不在待办列表里出现（用户 m07406④）：
      * 单独记一条队列，界面按队列弹窗；不占那 4 件名额，但未办完不能进下月。 */
     s.monthEvents.incidentQueue = items.filter(function (it) { return it.incident; })
@@ -1759,7 +1784,7 @@
       var t = tplById(it.tplId);
       if (t) seen[scene(t)] = true;
       if (t && !it.incident && !it.follow && !it.derived && !it.link && !it.chain)
-        sources[t.source || 'bureau'] = (sources[t.source || 'bureau'] || 0) + 1;
+        sources[PL.sourceOf(s, t)] = (sources[PL.sourceOf(s, t)] || 0) + 1;
     });
     var candidates = (s.pool || []).filter(function (it) {
       return !it.esc && I.authorized(s, tplById(it.tplId), 'daily') && !PL.wasLast(s, it.tplId);
@@ -1768,7 +1793,7 @@
       return ST.svc.rng.hash(s.seed + '|repair|' + a.uid) - ST.svc.rng.hash(s.seed + '|repair|' + b.uid);
     });
     for (var n = 0; n < candidates.length && me.items.filter(function (it) { return !it.incident; }).length < G.SLOTS; n++) {
-      var it = candidates[n], t = tplById(it.tplId), src = t.source || 'bureau';
+      var it = candidates[n], t = tplById(it.tplId), src = PL.sourceOf(s, t);
       if (seen[scene(t)] || (sources[src] || 0) >= PL.srcCap(src, G.SLOTS)) continue;
       seen[scene(t)] = true; sources[src] = (sources[src] || 0) + 1;
       it.inMonth = true; it.seen = (it.seen || 0) + 1;
@@ -1914,7 +1939,7 @@
         /* 升级路径按来源分四类（2026-11-17 用户口径）：恶化要能看出「事情在变成什么」——
          * 民生变舆情、上级变问责、跨部门变协调破裂、本部门变内部松动。两档：
          * 过半出苗头句，到阈值（当月概率判定未爆）出临爆句。 */
-        var epath = G.escPathOf(tpl.source);
+        var epath = G.escPathOf(ins.source);
         if (dm >= dAt) {
           ins.body = (ins.body || '') + '\n' + epath.full.replace(/\{dm\}/g, dm);
           ins.urgency = Math.max(ins.urgency || 0, 2);

@@ -19,14 +19,19 @@
     var org = p.org || {}, dept = String(org.top || p.lineOrg || p.deptName || '');
     var committee = (sys === 'party' || sys === 'committee') && (C.isCommitteeOrgan(p) ||
       band === 'national' && /^(政议局常委|政议局委员|委员会中央主席)$/.test(title));
-    var govHead = !!(C.GOV_CHIEF.test(title) || C.GOV_DEPUTY.test(title));
+    var govHead = !!(C.GOV_CHIEF.test(title) || C.GOV_DEPUTY.test(title)) &&
+      !(ST.svc.postpath && ST.svc.postpath.invalidGovOffice(p));
     var kind = p.kind || 'staff';
     var grade = C.gradeOf(p), req = C.boundReqOf(p);
     var standing = !!p.standing || !!(grade && grade.standing) ||
       (sys === 'gov' && govHead && kind === 'exec');
     var scope = committee ? 'committee' : govHead ? 'government' :
       kind === 'staff' || kind === 'clerk' ? 'staff' : kind === 'inner' ? 'inner' : 'department';
-    var line = p.line || (ST.svc.entry && ST.svc.entry.lineOf(dept)) || 'dept';
+    var canonicalLine = ST.svc.entry && ST.svc.entry.lineOf(dept);
+    var line = p.line || canonicalLine || 'dept';
+    /* 旧档曾把党委办记作gov；身份读取纠正路由，不改写玩家岗位或已办记录。 */
+    if ((sys === 'party' || sys === 'committee') &&
+        (canonicalLine === 'office' || canonicalLine === 'policy')) line = canonicalLine;
     if (committee) line = 'party-lead';
     var inner = [org.mid, org.sec, org.sub].filter(Boolean).join('·');
     var unitSupport = /人事|干部|组织|党建|机关党委/.test(inner) ? 'personnel' :
@@ -61,9 +66,25 @@
   O.assess = function (s, c, type) {
     if (!c || typeof c.lv !== 'number' || !c.title || !c.org) return { ok: false, reason: '岗位信息不完整' };
     var a = O.describe(s), b = O.describe(s, c), C = cfg();
+    if (s.over) return { ok: false, reason: '本局已结束，不能任命' };
+    if (type === 'promote' || type === 'reuse' || b.lv > a.lv) {
+      if (ST.svc.punish && ST.svc.punish.frozen(s))
+        return { ok: false, reason: '处分期内不得提拔或重用' };
+      if (s.perf && s.perf.band === 'fail')
+        return { ok: false, reason: '绩效不合格，暂缓提拔或重用' };
+      if (s.perfPlan) return { ok: false, reason: '培训尚未期满考核，暂缓提拔或重用' };
+    }
     var expected = type === 'promote' ? Math.min(ST.cfg.ranks.count - 1, a.lv + 1 + (s._skipLevel ? 1 : 0)) :
       type === 'demote' ? Math.max(0, a.lv - 1) : a.lv;
     if (type !== 'idle' && b.lv !== expected) return { ok: false, reason: '目标职级与变动类型不符' };
+    if (type === 'idle' && b.lv !== a.lv && b.lv !== Math.min(ST.cfg.ranks.count - 1, a.lv + 1))
+      return { ok: false, reason: '闲职安置只保留职级或按通过的晋升升一级' };
+    if (ST.svc.postpath && ST.svc.postpath.invalidGovOffice(c))
+      return { ok: false, reason: '政府本级职务不能挂在其他机关' };
+    if (b.lv <= 1 && b.leader) return { ok: false, reason: '科员和主任科员职级不任领导职务' };
+    if (b.band === 'town' && ['court', 'procuratorate', 'supervisory'].indexOf(b.sys) >= 0 &&
+        ['chief', 'exec', 'deputy'].indexOf(b.kind) >= 0)
+      return { ok: false, reason: '乡镇不设法检监院级领导岗位' };
     var grade = C.gradeOf(c);
     if (b.lv < 12 && grade && ['chief', 'exec', 'deputy'].indexOf(b.kind) >= 0 &&
         grade.careerLv !== b.lv) return { ok: false, reason: '职务与机关建制职级不符' };

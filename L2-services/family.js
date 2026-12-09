@@ -143,6 +143,7 @@
         name: (ST.content.femaleName ? ST.content.femaleName(r) : ST.content.personName(r)),
         /* 配偶年龄：与玩家相仿或略小（婚礼/家庭卡要显示），确定性取。 */
         age: Math.max(22, (s.age || 30) - r.int(6)),
+        metY: s.date.y,
         bg: bg, trait: tr, fam: fb,
         net: (bg.net || 0) + (tr.netBonus || 0) + (fb.net || 0),
         rep: (bg.rep || 0) + (tr.repBonus || 0) + (fb.rep || 0),
@@ -171,10 +172,10 @@
   /* ---------------- 接触期 ---------------- */
   F.startCourt = function (s, cand) {
     var f = F.init(s);
-    if (f.married || !cand) return f;
+    if (!F.canMeet(s) || !cand || !cand.trait) return f;
     f.courting = cand;
     f.courtSince = { y: s.date.y, m: s.date.m };
-    f.love = Math.max(f.love || 0, F.COURT.start + (cand.net > 6 ? 4 : 0) + (cand.trait.key === 'gentle' ? 4 : 0));
+    f.love = F.COURT.start + (cand.net > 6 ? 4 : 0) + (cand.trait.key === 'gentle' ? 4 : 0);
     return f;
   };
 
@@ -186,6 +187,7 @@
 
   F.act = function (s, key) {
     var f = F.init(s);
+    if (s.over) return { ok: false, msg: '本局已结束。' };
     var list = f.married ? F.HOME : F.ACTS;
     var def = null;
     for (var i = 0; i < list.length; i++) if (list[i].key === key) def = list[i];
@@ -210,14 +212,14 @@
 
   F.canMarry = function (s) {
     var f = F.init(s);
-    if (f.married || !f.courting) return false;
+    if (s.over || f.married || !f.courting) return false;
     return f.love >= F.COURT.marryLove && F.courtMonths(s) >= F.COURT.minMonths;
   };
 
   /* 什么时候可以相亲：24 岁起、未婚、每两年一次 */
   F.canMeet = function (s) {
     var f = F.init(s);
-    if (f.married) return false;
+    if (s.over || f.married) return false;
     if (f.courting) return false;          // 正在接触中，不再另见
     if (s.age < 24) return false;
     if (f.nextMeetY && s.date.y < f.nextMeetY) return false;
@@ -226,19 +228,13 @@
 
   F.marry = function (s, cand) {
     var f = F.init(s);
-    if (f.married) return f;
-    if (!f.courting && cand) F.startCourt(s, cand);
-    var c = f.courting || cand;
-    if (!c) return f;
+    if (!F.canMarry(s)) return f;
+    var c = f.courting;
     f.married = true;
     f.spouse = c;
-    /* 配偶出生年（2026-11-22 用户实测：配偶年龄原来读相亲时的静态 age，婚后不增长，
-     * 玩 20 年后孩子按出生年长大、配偶还停在相亲岁数，越玩越离谱）。
-     * 这里按结婚当年把出生年钉下来，UI 再按「当前年 − 出生年」动态算，与孩子同口径。 */
-    var spAgeAtMarry = (c.age != null) ? c.age : Math.max(22, (s.age || 30) - 3);
-    f.spouseBornY = s.date.y - spAgeAtMarry;
-    /* 感情延续接触期处出来的那个数；直接结婚（调试/旧档）才给默认值 */
-    if (!f.love) f.love = 64 + Math.round((c.net + c.rep) / 6);
+    /* 年龄记录于见面时；跨年接触不会把配偶的出生年向后挪。旧候选用接触开始年。 */
+    var metY = c.metY != null ? c.metY : f.courtSince.y;
+    f.spouseBornY = metY - (c.age != null ? c.age : Math.max(22, (s.age || 30) - 3));
     f.since = { y: s.date.y, m: s.date.m };
     f.meetCount = (f.meetCount || 0) + 1;
     f.courting = null;
@@ -280,7 +276,7 @@
   };
   F.canChild = function (s) {
     var f = F.init(s);
-    if (!f.married) return false;
+    if (s.over || !f.married) return false;
     if ((f.kids || 0) >= 3) return false;
     if (s.age > 46) return false;
     if (f.love < F.CHILD_LOVE) return false;
@@ -309,6 +305,7 @@
 
   F.skip = function (s) {
     var f = F.init(s);
+    if (!F.canMeet(s)) return f;
     f.meetCount = (f.meetCount || 0) + 1;
     f.nextMeetY = s.date.y + 2;    // 两年后再给机会
     return f;

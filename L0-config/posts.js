@@ -230,7 +230,7 @@
     province: { 5: '室主任', 6: '常委', 7: '副书记', 8: '书记' },
     city: { 3: '室主任', 4: '常委', 5: '副书记', 6: '书记' },
     county: { 1: '室主任', 2: '常委', 3: '副书记', 4: '书记' },
-    town: { 0: '纪检委员', 1: '纪委委员', 2: '副书记' }
+    town: { 0: '纪检委员', 1: '纪委委员', 2: '书记' }
   };
   /* 返回该岗位在纪委建制下的称谓；已是纪委称谓（或非纪委岗位）返回 null。 */
   P.disciplineTitle = function (o) {
@@ -891,7 +891,8 @@
     {
       var dl = P.sysOrganLabel('disc', band);
       add('disc', grade('chief', 'disc'), '书记', 'chief', dl);
-      add('disc', grade('deputy', 'disc'), '副书记', 'deputy', dl);
+      /* 乡镇纪委书记为副科；其余纪检成员不按主任科员职级生成领导副职。 */
+      if (band !== 'town') add('disc', grade('deputy', 'disc'), '副书记', 'deputy', dl);
     }
     return out;
   };

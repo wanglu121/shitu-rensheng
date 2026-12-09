@@ -399,8 +399,8 @@
      * 仍由晋升、平级调动服务判定；随机用独立 'moveWin' 子流。 */
     var pw7 = null;
     if (!s.over && s.date.m === 1) {
-      s.postYears = (s.postYears || 0) + 1;
-      s.lvYears = (s.lvYears || 0) + 1;
+      s.postYears = E.getTenure(s, 'post');
+      s.lvYears = E.getTenure(s, 'rank');
       ST.svc.promote.bumpStay(s, false);
       s._pwAttempts = 0;   /* 年度考核计数器清零（一年最多两次考核机会） */
       log.push('年度人事计数：岗位任职 ' + s.postYears + ' 年、现职级 ' + s.lvYears + ' 年');
@@ -489,7 +489,7 @@
    * 标定依据：_dev/effectdiag.js 实测四档打法的年化增速 —— 较真 +0.8%、圆融 +0.4%、
    * 糊弄 −2.4%，基线取在圆融与较真之间，于是「办得实」才拿得到正分。
    * 政绩单位约本级 Bz 的 1.5%：治理得满分一年约 2% Bz，十年两成，与一条项目链相当。 */
-  E.panelYear = function (s, log) {
+  E.panelYear = function (s, log, year) {
     var P = s.panels || {}, B = s.panelY0;
     var keys = ['gdp', 'budget', 'env', 'debt'];
     var snap = function () {
@@ -504,7 +504,7 @@
      * 再当作其个人治理功劳；调岗前后的归属按真实岗位记录区分。 */
     if (identity && !(identity.govHead && identity.kind === 'chief' ||
         identity.committee && (identity.kind === 'chief' || identity.kind === 'chair'))) {
-      var stats = ST.svc.office.stats(s);
+      var stats = ST.svc.office.stats(s, year);
       s.panelY0 = snap();
       if (log && stats.count) log.push('年度岗位履职：本岗位办理 ' + stats.count + ' 件，提出或落实完整方案 ' +
         stats.accomplish + ' 件，程序处理 ' + stats.procedural + ' 件；项目与整改成果按实际记录结算。');
@@ -619,14 +619,8 @@
     if (ST.svc.family) ST.svc.family.yearEnd(s, log);
 
     /* ③ 绩效结算 + 处分当年封顶（5.1）*/
-    var r = ST.svc.perf.yearScore(s);
-    if (ST.svc.punish) {
-      var cap = ST.svc.punish.perfCapScore(s);
-      if (cap != null && r.score > cap) {
-        log.push('处分当年绩效封顶：' + r.score + ' → ' + cap);
-        r.score = cap; r.band = ST.svc.perf.band(cap);
-      }
-    }
+    var r = ST.svc.perf.yearScore(s, s.date.y - 1);
+    if (r.rawScore > r.score) log.push('考核年度处分限制：' + r.rawScore + ' → ' + r.score);
     s.perf = { year: s.date.y - 1, score: r.score, band: r.band };
     /* 历年考核沉淀（2026-11-09 用户定稿：考核卡点开要能看入职以来历年等次）。
      * 只追加日志数组，不改结算逻辑本身。 */
@@ -646,7 +640,14 @@
       var yearP = (s.punish || []).filter(function (p) { return p.y === py; });
       var punishDemoted = yearP.some(function (p) { return p.demoted; });
       var kindNow = (s.post && s.post.kind) || 'staff';
-      var isLeader = ['chief', 'exec', 'deputy'].indexOf(kindNow) >= 0;
+      var isLeader = ST.svc.office ? ST.svc.office.describe(s).leader :
+        ['chief', 'exec', 'deputy', 'inner', 'chair'].indexOf(kindNow) >= 0;
+      if (s.pendingOffer && (s.pendingOffer.type === 'promote' || s.pendingOffer.type === 'reuse' ||
+          (s.pendingOffer.list || []).some(function (c) { return c.lv > s.lv; }))) {
+        s.pendingOffer = null;
+        delete s._idleLvUp; delete s._nearRetirePlacing;
+        log.push('年度绩效不合格，原待提拔或重用安排取消，按考核结果处理。');
+      }
 
       var doDemote = function () {
         var oldLvD = s.lv;
@@ -660,13 +661,22 @@
         if (ST.svc.salary && ST.svc.salary.onDemote) ST.svc.salary.onDemote(s, oldLvD, s.lv);
       };
       var doTransfer = function () {
+        if (ST.svc.offers && (s.pendingOffer && s.pendingOffer.type === 'rotate' ||
+            ST.svc.offers.makePending(s, 'rotate'))) {
+          s.pendingOffer.reason = '培训期考核不合格，转岗后继续培训';
+          return true;
+        }
         var oldPostT = Object.assign({}, s.post);
         var od = s.post.deptName;
-        s.post.deptName = ST.content.pickDept
+        var nextDept = ST.content.pickDept
           ? ST.content.pickDept(ST.svc.rng.stream(s, 'a7transfer'), (s.post.band || 'county'), od) : od;
         if (ST.svc.postpath && ST.svc.postpath.deptFull) {
-          s.post.deptName = ST.svc.postpath.deptFull(s, s.post.deptName, s.post.band);
+          nextDept = ST.svc.postpath.deptFull(s, nextDept, s.post.band);
         }
+        s.post.deptName = nextDept;
+        s.post.org = { top: nextDept, mid: '业务科', sec: '', sub: '' };
+        s.post.lineOrg = nextDept;
+        if (ST.cfg.posts.sysOf) s.post.sys = ST.cfg.posts.sysOf({ deptName: nextDept });
         /* 转岗 = 换岗，岗位年限归零（层级年限照算） */
         E.stampTenure(s, 'post');
         s.postYears = 0;
@@ -717,16 +727,22 @@
       } else {
         /* 非领导职务（含已经降到最低的领导）：培训 → 转岗再培训 → 劝退 */
         var plan = s.perfPlan;
-        if (!plan || (plan.stage !== 1 && plan.stage !== 2)) {
-          s.perfPlan = { stage: 1, y: s.date.y };
+        var trainingDue = !plan || !plan.waitingOffer &&
+          (plan.sinceMonth == null || s.stats.months - plan.sinceMonth >= 12);
+        if (!trainingDue) {
+          log.push(plan.waitingOffer ? '转岗培训安排尚待择岗，未开始计算新岗位培训期。' :
+            '本培训期尚未满一年，继续培训，期满再处理考核结果。');
+        } else if (!plan || (plan.stage !== 1 && plan.stage !== 2)) {
+          s.perfPlan = { stage: 1, y: s.date.y, sinceMonth: s.stats.months };
           log.push('绩效不合格（能力问题）：进入为期一年的培训期，期满考核合格即留任（4.4）');
           pushDoc(s, { kind: '培训', title: '离岗培训', summary: '年度考核不合格，安排为期一年的培训' });
         } else if (plan.stage === 1) {
           /* 第一个培训期仍不合格 → 转岗，进入第二个培训期 */
           doTransfer();
-          s.perfPlan = { stage: 2, y: s.date.y };
-          log.push('培训期满考核仍不合格：转岗至 ' + s.post.deptName +
-            '，并进入为期一年的新岗位培训期（4.4）');
+          s.perfPlan = { stage: 2, y: s.date.y, waitingOffer: !!s.pendingOffer,
+            sinceMonth: s.pendingOffer ? null : s.stats.months };
+          log.push(s.pendingOffer ? '培训期满考核仍不合格：转岗待择，任命后进入为期一年的新岗位培训期（4.4）' :
+            '培训期满考核仍不合格：转岗至 ' + s.post.deptName + '，并进入为期一年的新岗位培训期（4.4）');
           pushDoc(s, { kind: '平调', title: '培训转岗', summary: '培训期考核不合格，转岗并重新培训一年' });
         } else {
           /* 第二个培训期仍不合格 → 劝退，本局结束（结局归「黯然去职」档） */
@@ -746,8 +762,11 @@
       }
     } else if (s.perfPlan) {
       /* 培训期考核合格：留任（第二个培训期则留在新岗位），状态清零 */
-      log.push('培训期满考核合格，留任' + (s.perfPlan.stage === 2 ? '新岗位' : '现岗位') + '（4.4）');
-      s.perfPlan = null;
+      if (!s.perfPlan.waitingOffer && (s.perfPlan.sinceMonth == null ||
+          s.stats.months - s.perfPlan.sinceMonth >= 12)) {
+        log.push('培训期满考核合格，留任' + (s.perfPlan.stage === 2 ? '新岗位' : '现岗位') + '（4.4）');
+        s.perfPlan = null;
+      } else log.push('本培训期尚未满一年，继续培训，期满再处理考核结果。');
     }
 
     /* 围猎挂账（m15065）：先收后退/小额多次/代收挂靠/违规请托这类中间态，
@@ -756,7 +775,7 @@
 
     /* 年度治理成效 → 政绩（2026-11-08）：把面板账折成发展成果，
      * 放在人事窗口之前，今年的账今年算。 */
-    E.panelYear(s, log);
+    E.panelYear(s, log, s.date.y - 1);
 
     /* 风评清廉（2026-11-09，用户口径「按你说的该」）：风险一直停在安全区
      * （≤20）的人，年初掷一次，小概率被组织部门/纪检评价为「风评清廉」——
@@ -781,7 +800,7 @@
 
     /* ④ 年末薪酬：上一年年终补贴到账 + 次年加成生效（4.3「次年 1 月执行」）*/
     if (ST.svc.salary) {
-      var sa = ST.svc.salary.newYear(s, earnedSubsidy);
+      var sa = ST.svc.salary.newYear(s, earnedSubsidy, s.date.y - 1);
       if (sa.subsidy) log.push('年终补贴 +' + sa.subsidy + ' 元');
       if (sa.frozen) log.push('当年不涨薪（绩效不合格或处分期内）');
     }
@@ -795,37 +814,38 @@
     return { perf: r, promote: pr, promoted: promoted, log: log };
   };
 
-  /* 择岗池为空/无 offers 服务时的直改落岗兜底（原 personnelWindow 内联分支抽出，
-   * 供 UI 自主申请路径复用——2026-12-09 吞晋升修复）。职务变了，红头照发。 */
+  /* 空池兜底仍先找合法岗位，再走统一任命；不把新职级政府称谓套到旧机关。 */
   E.directPromote = function (s, skip, idle) {
-    var from = s.lv, oldBand = s.post.band, oldPost = Object.assign({}, s.post);
-    s.lv = Math.min(cfg().ranks.count - 1, s.lv + (skip ? 2 : 1));
-    if (s.lv === from) return false;
-    s.stayFix = 0; E.stampTenure(s, 'rank');
-    s.post.kind = postKindFor(s, s.lv);
-    /* #297：兜底落岗核心度同样按部门查表，不再随机 */
-    s.post.core = (ST.svc.postpath && ST.svc.postpath.deptCore)
-      ? ST.svc.postpath.deptCore(s.post.deptName, s.post.band) : pickCore(s);
-    s.post.circle = ['staff', 'clerk'].indexOf(s.post.kind) >= 0 ? 0 : 0.50;
-    if (ST.svc.postpath) { ST.svc.postpath.reband(s, ST.svc.rng.stream(s, 'reband'), false); ST.svc.postpath.refresh(s, false); }
-    s.post.title = ST.svc.postpath ? ST.svc.postpath.titleOf(s) : cfg().ranks.byLv(s.lv).name;
-    s.post.base = s.post.title;
-    settleExec(s);
-    if (idle) { s.post.idle = true; s.post.core = 0.20; s.post.circle = 0; }
-    if (ST.svc.salary) {
-      if (oldBand !== s.post.band && ST.svc.salary.relocate)
-        ST.svc.salary.relocate(s, s.post.band, ST.svc.rng.stream(s, 'pay'));
-      if (ST.svc.salary.updateBaseOnPromo) ST.svc.salary.updateBaseOnPromo(s, s.lv);
-      ST.svc.salary.markPostChange(s, 'promote');
+    var PP = ST.svc.postpath, OF = ST.svc.offers, O = ST.svc.office;
+    if (!s || s.over || s.pendingOffer || !PP || !OF || !OF.apply || !O) return false;
+    if (s.perfPlan || s.perf && s.perf.band === 'fail' ||
+        ST.svc.punish && ST.svc.punish.frozen(s)) return false;
+    var to = Math.min(cfg().ranks.count - 1, s.lv + (skip && !idle ? 2 : 1));
+    if (to === s.lv) return false;
+    var type = idle ? 'idle' : 'promote', checkedState = Object.assign({}, s, { _skipLevel: !!skip });
+    var rng = ST.svc.rng.stream(s, 'direct-offer'), candidate;
+    if (idle) candidate = PP.idleCandidate(s, rng, { lv: to, slot: 0 });
+    else {
+      var bands = PP.bandPool(to).filter(function (b, i, all) { return all.indexOf(b) === i; });
+      var current = s.post.band;
+      if (bands.indexOf(current) >= 0) bands = [current].concat(bands.filter(function (b) { return b !== current; }));
+      for (var i = 0; i < bands.length && !candidate; i++) {
+        for (var n = 0; n < 4 && !candidate; n++) {
+          var c = PP.candidate(s, rng, { band: bands[i], lv: to, noSecretary: true, vary: 'direct-' + n });
+          if (O.assess(checkedState, c, type).ok) candidate = c;
+        }
+      }
     }
-    if (oldBand !== s.post.band || (ST.svc.project &&
-        ST.svc.project.jurisdictionOf(oldPost) !== ST.svc.project.jurisdictionOf(s.post))) E.reinitPanels(s, true);
-    if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'promote', oldPost);
-    E.syncPostLine(s);
-    if (ST.svc.people && ST.svc.people.refreshAll) ST.svc.people.refreshAll(s);
-    E.refreshPostEvents(s);
-    archiveRedDocs(s, 'promote');
-    return true;
+    if (!candidate || !O.assess(checkedState, candidate, type).ok) return false;
+    candidate.type = type;
+    var pv = OF.pvOf(candidate);
+    candidate.pv = pv.pv; candidate.pvParts = pv.parts;
+    candidate.coreName = OF.coreName(candidate.core); candidate.signal = OF.signalOf(candidate);
+    s.pendingOffer = { type: type, list: [candidate], y: s.date.y, m: s.date.m,
+      payOnAppointment: true, targetLv: to };
+    var applied = OF.apply(s, 0);
+    if (!applied) s.pendingOffer = null;
+    return !!applied;
   };
 
   /* 落岗后换事件的兜底路径与 offers.apply 保持同一口径，保留本月已办凭据。 */
@@ -881,6 +901,7 @@
    * 有 pendingOffer（待择岗）时本窗不发起新调整。 */
   E.personnelWindow = function (s) {
     var log = [];
+    if (!s || s.over) return { log: log, promoted: false, pr: null };
     if (s.pendingOffer) {
       return { log: ['人事窗口：待择岗未定，本轮不再发起新的调整'], promoted: false, pr: null };
     }
@@ -950,7 +971,7 @@
         (s.attrs.health || 0) < RP0.unfitHealth) {
       var hNow = Math.round(s.attrs.health || 0);
       var severe = (s.attrs.health || 0) < (RP0.severeHealth != null ? RP0.severeHealth : 30);
-      var dueU = (s.postYears || 0) >= limU;
+      var dueU = E.getTenure(s, 'post') >= limU;
       if (ST.svc.offers && (severe || dueU)) {
         s._nearRetirePlacing = severe ? '健康失能' : '健康欠佳';
         s._idleLvUp = false;                 /* 平调闲职：职级不变，不上抬 */
@@ -970,7 +991,7 @@
 
     /* 股长（m15059）：年限久未晋升 → 部门自任内设股长（职级不变）；换岗时随 post 清掉 */
     var G = cfg().move.guizhang;
-    if (G && s.lv === G.lv && (s.lvYears || 0) >= G.minLvYears && !s.post.guizhang &&
+    if (G && s.lv === G.lv && E.getTenure(s, 'rank') >= G.minLvYears && !s.post.guizhang && !s.perfPlan &&
         ((s.perf && s.perf.band) || 'fail') !== 'fail' &&
         !(ST.svc.punish && ST.svc.punish.frozen(s))) {
       var sec = (s.post.org && s.post.org.mid) || '办公室';
@@ -984,7 +1005,7 @@
       /* 部门自任股长也是一纸任命（2026-11-09）：按 E₁ 部门自任补一份红头入档。
        * addon=虚线加挂：正文只写「任」、不写「免去原任职务」。 */
       archiveRedDocs(s, 'reuse', { title: sec + '股长', kind: 'inner', addon: true });
-      log.push('主任科员任职已满 ' + s.lvYears + ' 年未晋升 → 任' + sec + '股长（部门自任，职级不变，pv +10%）');
+      log.push('主任科员任职已满 ' + E.getTenure(s, 'rank') + ' 年未晋升 → 任' + sec + '股长（部门自任，职级不变，pv +10%）');
     }
 
     /* m16562③：临退休无法晋升者 → 平调闲职部门（职级不变、只换闲职；

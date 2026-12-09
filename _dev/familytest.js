@@ -28,6 +28,7 @@ ok(cands.every(function (c) { return c.health >= -3 && c.health <= 6; }),
 /* ---------- 2. 家庭维护每月一次、三选一（2026-11-16 重构） ---------- */
 console.log('\n[2] 家庭维护：接触期三选一，每月只能挑一件，换月重置');
 var s2 = E.newRun(20261114, {});
+s2.age = 26;
 s2.money = 100000;
 var cand2 = F.offers(s2, 4)[0];
 F.startCourt(s2, cand2);
@@ -46,6 +47,7 @@ ok(r3 && r3.ok === true, '换月后另一件成功', JSON.stringify(r3));
 /* ---------- 2b. 婚后三选一：冷淡全家负向可行，也占当月唯一一次 ---------- */
 console.log('\n[2b] 婚后维护：聚餐/出去玩/冷淡全家 三选一');
 var s2b = E.newRun(20261114, {});
+s2b.age = 26;
 s2b.money = 100000;
 var cb = F.offers(s2b, 4)[0];
 F.startCourt(s2b, cb);
@@ -103,6 +105,7 @@ s2f.date = { y: 2027, m: 5 };
 F.monthEnd(s2f);
 ok(!s2f.family.love, '未婚无对象不结算');
 var s2g = E.newRun(20261114, {});
+s2g.age = 26;
 var cg = F.offers(s2g, 4)[0];
 F.startCourt(s2g, cg);
 F.act(s2g, 'walk');
@@ -112,6 +115,7 @@ ok(!!(s2g.family.lastMaint && s2g.family.lastMaint.y === s2g.date.y && s2g.famil
 /* ---------- 3. 家庭助力：未婚无、已婚有、公式与封顶 ---------- */
 console.log('\n[3] 家庭助力 homeBonus/promoBonus');
 var s3 = E.newRun(20261114, {});
+s3.age = 26;
 var hb0 = F.homeBonus(s3);
 ok(hb0.married === false && hb0.mult === 1, '未婚 mult=1', JSON.stringify(hb0));
 var cand = F.offers(s3, 4)[0];

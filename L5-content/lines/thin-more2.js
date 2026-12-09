@@ -377,8 +377,8 @@
       source: 'people', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: true },
       title: '夜里有人反映异味，白天到现场什么也闻不到',
-      body: '群众连续{place}天反映夜里十点后有刺鼻气味。你白天去{place}那家厂，车间正常生产，闻不到异常；厂长说「设备都是好的，你们随便查」。',
-      slots: { place: { kind: 'place' } },
+      body: '群众连续{days}天反映夜里十点后有刺鼻气味。你白天去{place}那家厂，车间正常生产，闻不到异常；厂长说「设备都是好的，你们随便查」。',
+      slots: { place: { kind: 'place' }, days: { kind: 'count', size: 0.5 } },
       opts: [
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟夜查并多源核治污证据：安排夜间突击检查并带便携检测设备，同步核查治污设施运行记录和用电数据，固定证据；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟开展设施夜查再扩展检测：今晚安排一次夜查，先看治污设施开没开；将拟办意见报主管负责人审定" },
@@ -463,8 +463,8 @@
       source: 'own', urgency: 0, priority: 1, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '土地供应率要报，供出去的地有一半还没动工',
-      body: '{place}年度土地供应率要报，台账显示已供地{place}宗，实际开工的不到一半。有的企业拿地两年，围挡一立就没了下文。',
-      slots: { place: { kind: 'place' } },
+      body: '{place}年度土地供应率要报，台账显示已供地{plots}宗，实际开工的不到一半。有的企业拿地两年，围挡一立就没了下文。',
+      slots: { place: { kind: 'place' }, plots: { kind: 'count', size: 0.5 } },
       opts: [
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟逐宗核状态并分类处置闲置：逐宗核实开竣工状态，按闲置原因分类并提出处置意见，报表如实反映并附处置计划；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟电话核开工并报真实调查范围：逐宗打电话核一下，按实际开工数报；将拟办意见报主管负责人审定" },

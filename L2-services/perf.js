@@ -74,15 +74,19 @@
   };
 
   /* 年度绩效分：平均档位分 × 10 */
-  PERF.yearScore = function (s) {
+  PERF.yearScore = function (s, year) {
     var C = cfg();
     var a = (s.acc && typeof s.acc.count === 'number') ? s.acc : freshAcc();
     var avg = a.count > 0 ? (a.sum / a.count) : (C.emptyScore / C.scale);
     /* 年度修正：请假一周等会把当年绩效往下压（3.1.1 ④ 绩效 −3） */
     var pen = (s.acc && typeof s.acc.penalty === 'number') ? s.acc.penalty : 0;
     var score = clamp(Math.round(avg * C.scale) + pen, C.clamp[0], C.clamp[1]);
+    var rawScore = score;
+    var cap = ST.svc.punish && ST.svc.punish.perfCapScore(s, year);
+    if (cap != null) score = Math.min(score, cap);
     return {
       score: score,
+      rawScore: rawScore,
       band: PERF.band(score),
       parts: {
         count: a.count,

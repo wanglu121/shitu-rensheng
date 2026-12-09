@@ -42,6 +42,12 @@
   P.initMonthSrc = function (s) { s._monthSrcUsed = {}; };
   P._srcUsed = function (s, k) { return (s._monthSrcUsed && s._monthSrcUsed[k]) || 0; };
   P._bumpSrc = function (s, k) { s._monthSrcUsed = s._monthSrcUsed || {}; s._monthSrcUsed[k] = (s._monthSrcUsed[k] || 0) + 1; };
+  /* 按当前身份读取生效变体的来源，与实例徽章和结算一致。 */
+  P.sourceOf = function (s, t) {
+    var I = ST.svc.inst;
+    var v = t && t.variants && I && I.variantOf ? I.variantOf(t, s) : null;
+    return v && v.source || t && t.source || 'bureau';
+  };
 
   /* ---- 绝对月序：用于冷却判断 ---- */
   P.monthIndex = function (s) {
@@ -359,7 +365,7 @@
      * 只在 n>=1 且确有变体族候选且该来源未达本轮上限时生效，绝不挤占 4:1:1:2 配额。 */
     if (n >= 1) {
       var vCands = scored.filter(function (x) {
-        var kk = x.t.source || 'bureau';
+        var kk = P.sourceOf(s, x.t);
         return P.isVariant(x.t) && (srcUsed[kk] || 0) < P.srcCap(kk, n);
       });
       if (vCands.length) {
@@ -371,7 +377,8 @@
         }
         picks.push(vPick.t);
         if (vPick._der) derUsed++;
-        srcUsed[vPick.t.source || 'bureau'] = (srcUsed[vPick.t.source || 'bureau'] || 0) + 1;
+        var vSource = P.sourceOf(s, vPick.t);
+        srcUsed[vSource] = (srcUsed[vSource] || 0) + 1;
         var vAt = scored.indexOf(vPick);
         if (vAt >= 0) scored.splice(vAt, 1);
       }
@@ -385,7 +392,7 @@
        * 才放行跨级档（饿死兜底，宁多勿缺）。 */
       var hasNat = scored.some(function (x) { return !x._der; });
       var cands = scored.filter(function (x) {
-        var k = x.t.source || 'bureau';
+        var k = P.sourceOf(s, x.t);
         if ((srcUsed[k] || 0) >= P.srcCap(k, n)) return false;
         if (x._der && derUsed >= derCap && hasNat) return false;
         return true;
@@ -399,7 +406,8 @@
       }
       picks.push(pick.t);
       if (pick._der) derUsed++;
-      srcUsed[pick.t.source || 'bureau'] = (srcUsed[pick.t.source || 'bureau'] || 0) + 1;
+      var pickSource = P.sourceOf(s, pick.t);
+      srcUsed[pickSource] = (srcUsed[pickSource] || 0) + 1;
       var at = scored.indexOf(pick);
       if (at >= 0) scored.splice(at, 1);
     }

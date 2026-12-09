@@ -96,6 +96,9 @@
   /* 部门名 → 条线 key。先按 3.4.2 deptAlias 归到条线口径，
    * 已铺内容的条线（edu/dev/fin/pub）用自己的线，其余落 gov 综合兜底。 */
   EN.lineOf = function (name) {
+    /* 党委办公室与政府办公室职责不同；不能共用政府综合行政事务。 */
+    if (/(?:省委|市委|县委|镇委员会|党委|中央)(?:办公厅|办公室)/.test(name || '')) return 'office';
+    if (/政策研究室/.test(name || '')) return 'policy';
     var P = ST.cfg && ST.cfg.panel;
     /* 用户 m06307 + P0325 归类：gov 综合 / 已铺内容条线 / dept 通用部门事务 */
     if (P && P.lineKeyOfDept) return P.lineKeyOfDept(name);

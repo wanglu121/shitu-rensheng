@@ -28,6 +28,8 @@
     if (typeof a.illegal !== 'number') a.illegal = 0;      /* 非法所得（元） */
     if (typeof a.laundered !== 'number') a.laundered = 0;  /* 已洗白、未申报（元） */
     if (typeof a.spent !== 'number') a.spent = 0;          /* 累计生活支出（元，与 income 配对） */
+    if (!Number.isFinite(a.providentFund)) a.providentFund = 0;
+    if (!Number.isFinite(a.annuity)) a.annuity = 0;
     if (typeof a.favors !== 'number') a.favors = 0;        /* 欠下的人情（笔） */
     if (typeof a.favorY !== 'number') a.favorY = 0;        /* 最近一次「递话」的年份 */
     if (typeof a.line !== 'number') a.line = 0;            /* 上年度财产来源线（元） */
@@ -200,6 +202,7 @@
 
   /* ---- 变现：收来的东西能换成钱。换钱就进未申报池(markDirty)，年终审查要说明 ---- */
   A.sellIllicitStock = function (s) {
+    if (s.over) return { ok: false, msg: '本局已结束。' };
     var a = A.init(s);
     var gross = A.illicitStockValue(s);
     if (!(gross > 0)) return { ok: false, msg: '没有代持的股票可变现。' };
@@ -214,6 +217,7 @@
   };
 
   A.sellIllicitProp = function (s, index) {
+    if (s.over) return { ok: false, msg: '本局已结束。' };
     var a = A.init(s);
     var list = A.illicitList(s);
     if (!(index >= 0) || index >= list.length) return { ok: false, msg: '没有这件违规资产。' };
@@ -230,14 +234,16 @@
 
   /* 正常房/车出售：按当前配置价原价变现（不赚不亏，堵住买卖套利）；有贷款未清不许卖 */
   A.sellProp = function (s, kind) {
+    if (s.over) return { ok: false, msg: '本局已结束。' };
     var a = A.init(s);
     var key = kind === 'house' ? a.house : (kind === 'car' ? a.car : null);
     var def = key ? defOf(kind, key) : null;
     if (!def) return { ok: false, msg: '名下没有这件资产。' };
     var loan = (a.loans || []).filter(function (l) { return l.kind === kind && l.owed > 0; })[0];
     if (loan) return { ok: false, msg: '贷款还没还清，先还完再卖。' };
-    var gross = yuan(A.priceWanOf(s, kind, def));
+    var gross = A.propertyValue(s, kind);
     if (kind === 'house') a.house = null; else a.car = null;
+    if (a.propertyBasis) delete a.propertyBasis[kind];
     s.money = A.cash(s) + gross;
     if (s.assetLog) s.assetLog.push({
       y: s.date.y, m: s.date.m, kind: 'prop-sell', amount: gross,
@@ -255,6 +261,13 @@
 
   A.houseDef = function (s) { var a = A.init(s); return a.house ? defOf('house', a.house) : null; };
   A.carDef = function (s) { var a = A.init(s); return a.car ? defOf('car', a.car) : null; };
+  /* 已购房产留在购买地区；换工作地点不会自动换房或凭空改变房价。 */
+  A.propertyValue = function (s, kind) {
+    var a = A.init(s), def = kind === 'house' ? A.houseDef(s) : A.carDef(s);
+    if (!def) return 0;
+    var basis = a.propertyBasis && a.propertyBasis[kind];
+    return basis && basis.key === def.key ? basis.price : yuan(A.priceWanOf(s, kind, def));
+  };
 
   /* 股价：基准价 × 两段正弦叠加，按「开局至今第几个月」推，确定性 */
   A.priceOf = function (s, code) {
@@ -317,16 +330,17 @@
    * 违规送来的房/车/股票也在这里按行情估值 → 计入身家 → 年终审查核得到。 */
   A.value = function (s) {
     var a = A.init(s), v = 0, hd = A.houseDef(s), cd = A.carDef(s);
-    if (hd) v += yuan(A.priceWanOf(s, 'house', hd));
-    if (cd) v += yuan(A.priceWanOf(s, 'car', cd));
+    if (hd) v += A.propertyValue(s, 'house');
+    if (cd) v += A.propertyValue(s, 'car');
     A.market(s).forEach(function (m) { v += m.value; });
     v += A.illicitPropValue(s) + A.illicitStockValue(s);
     return v;
   };
 
-  /* 全部身家（现金含违法所得 + 市值 － 贷款余额）*/
+  /* 全部身家（现金含违法所得 + 市值 + 专项账户 － 贷款余额）*/
   A.total = function (s) {
-    return A.totalCash(s) + A.value(s) - A.debt(s);
+    var a = A.init(s);
+    return A.totalCash(s) + A.value(s) + a.providentFund + a.annuity - A.debt(s);
   };
 
   A.detail = function (s) {
@@ -339,8 +353,9 @@
       totalCash: A.totalCash(s),       /* 玩家看到的总现金：干净现金 + 违法所得 */
       illegal: a.illegal,              /* 其中：违法所得（已计入 totalCash） */
       house: hd, car: cd,
-      houseVal: hd ? yuan(A.priceWanOf(s, 'house', hd)) : 0,
-      carVal: cd ? yuan(A.priceWanOf(s, 'car', cd)) : 0,
+      houseVal: hd ? A.propertyValue(s, 'house') : 0,
+      carVal: cd ? A.propertyValue(s, 'car') : 0,
+      providentFund: a.providentFund, annuity: a.annuity,
       stockVal: stockVal,
       illicitProps: A.illicitList(s),
       illicitPropVal: A.illicitPropValue(s),
@@ -365,8 +380,8 @@
   /* 提取公积金 (m01890)：允许在购买房产时优先使用公积金账户资金 */
   A.extractProvidentFund = function (s, amount) {
     var a = A.init(s);
-    var available = a.providentFund || 0;
-    var extracted = Math.min(available, amount);
+    if (!Number.isFinite(amount) || amount <= 0 || s.over) return 0;
+    var extracted = Math.min(a.providentFund, Math.round(amount));
     a.providentFund -= extracted;
     return extracted;
   };
@@ -481,6 +496,7 @@
         l.interestSum = (l.interestSum || 0) + interest;
         l.overdue = 0;
         out.paid += due;
+        A.spend(s, interest);                    /* 本金转成资产净值，利息才是支出 */
         if (l.owed <= 0) {
           l.owed = 0;
           out.cleared++;
@@ -493,6 +509,7 @@
       } else {
         /* 逾期：账上的钱先被划走（算利息和罚息），本金不动 */
         s.money = 0;
+        A.spend(s, cash);
         l.overdue = (l.overdue || 0) + 1;
         out.overdue++;
         /* 催收上门，单位会听见：口碑掉、审查风险涨 */
@@ -507,6 +524,7 @@
           /* 收走 */
           if (l.kind === 'house') { if (a.house === l.key) a.house = null; }
           else { if (a.car === l.key) a.car = null; }
+          if (a.propertyBasis) delete a.propertyBasis[l.kind];
           out.repossessed++;
           push('【家事】' + l.name + '连续 ' + l.overdue + ' 个月没还上月供，' +
             (l.kind === 'house' ? '房子被银行收走了。' : '车被开走了。') + '院里已经有人在说这事。');
@@ -527,12 +545,14 @@
 
   A.canBuy = function (s, kind, key, years) {
     var a = A.init(s);
+    if (s.over) return { ok: false, msg: '本局已结束。' };
     var def = defOf(kind, key);
     if (!def) return { ok: false, msg: '没有这件东西。' };
     if (kind === 'house' && a.house) return { ok: false, msg: '已经有房了。' };
     if (kind === 'car' && a.car) return { ok: false, msg: '已经有车了。' };
 
-    var have = A.totalCash(s);
+    var fund = kind === 'house' ? a.providentFund : 0;
+    var have = A.totalCash(s) + fund;
     var q = years ? A.quote(s, kind, key, years) : null;
 
     /* 贷款：只看首付够不够 */
@@ -541,7 +561,7 @@
       if (have < q.down) {
         return { ok: false, msg: '首付不够：' + def.name + '首付要 ' + wan(q.down) + ' 万元，账上只有 ' + wan(have) + ' 万元。' };
       }
-      return { ok: true, def: def, need: q.down, mode: 'loan', quote: q };
+      return { ok: true, def: def, need: q.down, mode: 'loan', quote: q, fromFund: Math.min(fund, q.down) };
     }
 
     var pw = A.priceWanOf(s, kind, def);
@@ -557,7 +577,7 @@
       }
       return { ok: false, msg: '全款不够：' + def.name + '要 ' + pw + ' 万元，账上只有 ' + wan(have) + ' 万元' + hint };
     }
-    return { ok: true, def: def, need: need, mode: 'cash' };
+    return { ok: true, def: def, need: need, mode: 'cash', fromFund: Math.min(fund, need) };
   };
 
   A.buy = function (s, kind, key, years) {
@@ -565,11 +585,16 @@
     var chk = A.canBuy(s, kind, key, years);
     if (!chk.ok) return chk;
     var def = chk.def, need = chk.need, q = chk.quote || null;
-    var use = pay(s, need);
+    var fromFund = chk.fromFund || 0;
+    var use = pay(s, need - fromFund);
     if (!use) return { ok: false, msg: years ? '首付不够。' : '钱不够。' };
+    A.extractProvidentFund(s, fromFund);
     if (use.illegal > 0) markDirty(s, use.illegal);
 
     if (kind === 'house') a.house = def.key; else a.car = def.key;
+    a.propertyBasis = a.propertyBasis || {};
+    a.propertyBasis[kind] = { key: def.key, price: q ? q.price : need, band: s.post.band,
+      region: s.pay && s.pay.region, y: s.date.y, m: s.date.m };
 
     /* 贷款入账 */
     if (q) {
@@ -605,7 +630,7 @@
     }
     return {
       ok: true, def: def, cost: need, price: q ? q.price : need,
-      fromCash: use.cash, fromIllegal: use.illegal,
+      fromCash: use.cash, fromIllegal: use.illegal, fromFund: fromFund,
       loan: q, monthly: q ? q.monthly : 0,
       msg: q
         ? ('置办了' + def.name + '（首付 ' + wan(q.down) + ' 万元，贷款 ' + wan(q.principal) +
@@ -617,6 +642,7 @@
   /* ---------------------------------------------------------------- 股票 */
 
   A.canTrade = function (s, code) {
+    if (s.over) return { ok: false, msg: '本局已结束。' };
     var C = cfg().stock || {};
     var found = null;
     (C.list || []).forEach(function (x) { if (x.code === code) found = x; });
@@ -626,7 +652,9 @@
 
   A.buyStock = function (s, code, lots) {
     var a = A.init(s);
-    lots = Math.max(1, Math.round(lots || 1));
+    if (lots == null) lots = 1;
+    if (!Number.isFinite(lots) || !Number.isInteger(lots) || lots <= 0)
+      return { ok: false, msg: '请输入正整数手数。' };
     var chk = A.canTrade(s, code);
     if (!chk.ok) return chk;
     var price = A.priceOf(s, code);
@@ -650,6 +678,8 @@
 
   A.sellStock = function (s, code, lots) {
     var a = A.init(s);
+    if (!Number.isFinite(lots) || !Number.isInteger(lots) || lots <= 0)
+      return { ok: false, msg: '请输入正整数手数。' };
     var chk = A.canTrade(s, code);
     if (!chk.ok) return chk;
     var h = a.stocks[code];
@@ -678,6 +708,7 @@
 
   /* ---- 「递话」的票：市价八折、五手，只能动黑钱，一年最多一次 ---- */
   A.offer = function (s) {
+    if (s.over) return null;
     var a = A.init(s), C = cfg().stock || {};
     if (!(a.illegal > 0)) return null;
     if (a.offY === s.date.y) return null;             /* 一年只递一次话 */
@@ -720,7 +751,7 @@
     var push = function (t) { out.notes.push(t); if (log && log.push) log.push(t); };
 
     /* ① 洗白的部分：每 10 万元一档 */
-    var launderWan = Math.floor((a.laundered || 0) / 10);
+    var launderWan = Math.floor((a.laundered || 0) / yuan(10));
     if (launderWan > 0) {
       var r1 = launderWan * (C.stock.launderRisk || 6);
       r1 = Math.min(30, r1);

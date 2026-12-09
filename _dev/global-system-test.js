@@ -110,6 +110,7 @@ ok(ST.svc.punish.tierOf(high, 60).isLeader, '最高委员会负责人承担领�
 ok(!ST.svc.punish.tierOf(staff, 60).isLeader, '科员不混入领导处分线');
 const oldMonth = make('fin', 'C');
 G.monthly(oldMonth);
+delete oldMonth.monthEvents.officeVersion; // 真实旧档没有当前权限版本标记。
 const oldDaily = oldMonth.monthEvents.items.filter(it => !it.incident);
 oldDaily[0].tplId = 'gov.M3.a';
 oldDaily[1].tplId = 'gov.M3.a';

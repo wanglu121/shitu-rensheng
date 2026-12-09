@@ -168,8 +168,10 @@
     if (ST.svc.asset && ST.svc.asset.init) {
       var a = ST.svc.asset.init(s);
       /* 假设公积金每月入账到手工资的 12%, 年金 4% (可后续调至 config) */
-      a.providentFund += Math.round(v * 0.12);
-      a.annuity += Math.round(v * 0.04);
+      var fund = Math.round(v * 0.12), annuity = Math.round(v * 0.04);
+      a.providentFund += fund;
+      a.annuity += annuity;
+      ST.svc.asset.income(s, fund + annuity);
     }
     
     return v;
@@ -222,7 +224,7 @@
   };
 
   /* 每年 1 月：结算上一年年终补贴 + 更新加成（4.3「次年 1 月执行」）*/
-  SAL.newYear = function (s, earnedSubsidy) {
+  SAL.newYear = function (s, earnedSubsidy, settledYear) {
     var C = cfg(), out = { subsidy: 0, bonusBefore: 0, bonusAfter: 0, frozen: false, capped: false };
 
     /* 上一年年终补贴 */
@@ -236,7 +238,7 @@
     /* 4.4：绩效不合格当年不涨薪；5.1：记过/记大过当年不涨薪 */
     var band = (s.perf && s.perf.band) || 'pass';
     var bad = (band === 'fail');
-    var payFrozen = ST.svc.punish && ST.svc.punish.payFrozen ? ST.svc.punish.payFrozen(s) : false;
+    var payFrozen = ST.svc.punish && ST.svc.punish.payFrozen ? ST.svc.punish.payFrozen(s, settledYear) : false;
     out.frozen = bad || payFrozen;
 
     if (!bad && !payFrozen) {

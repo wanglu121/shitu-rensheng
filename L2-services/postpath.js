@@ -872,7 +872,7 @@
      * 取消旧「20% 光杆副书记」「独立副监察长（不是副书记）」两种反现实形态。
      * 纪委监委是委员会机构，不设组委会（②段恒空，boardSeat 已裁定）。 */
     var jwSys = (sysNow === 'disc' || sysNow === 'supervisory');
-    if (jwSys && band !== 'national' && out.admin) {
+    if (jwSys && band !== 'national' && band !== 'town' && out.admin) {
       var jwName = PP.nearName(s);
       if (kind === 'chief') {
         out.admin = jwName + '纪委书记，' + jwName + '监察院监察长';
@@ -1707,6 +1707,45 @@
     };
   };
 
+  /* 闲职须有对应建制；无领导岗位时保留职级、承担非领导职责。
+   * 政策研究室只在有该职级主任/副主任的层级落领导岗，民大工委未配置
+   * 领导建制，不能借用政府职称或民大常委会领导格位。 */
+  PP.idleCandidate = function (s, rng, o) {
+    var C = CFG(), lv = o.lv, current = (s.post && s.post.band) || 'county';
+    var bands = PP.bandPool(lv).filter(function (b, i, all) { return all.indexOf(b) === i; });
+    if (bands.indexOf(current) >= 0) bands = [current].concat(bands.filter(function (b) { return b !== current; }));
+    if (!bands.length) return null;
+    var npcDepts = {
+      national: '民众代表大会法制工作委员会', province: '省民众代表大会法制工作委员会',
+      city: '市民众代表大会法制工作委员会', county: '县民众代表大会法制工作委员会',
+      town: '镇民众代表大会主席团办公室'
+    };
+    if (!o.slot) {
+      for (var i = 0; i < bands.length; i++) {
+        var dept = C.partyDeptLabel(bands[i], '政策研究室');
+        var posts = PP.sysPostsOfDept(bands[i], lv, dept);
+        if (posts.length) return PP.sysCandidate(s, rng, {
+          band: bands[i], lv: lv, entry: rng.pick(posts), coreOverride: 0.20, circle: 0
+        });
+      }
+    }
+    var band = !o.slot && bands[0] === 'town' && bands.length > 1 ? bands[1] : bands[0];
+    var name = o.slot ? npcDepts[band] : C.partyDeptLabel(band, '政策研究室');
+    /* 乡镇不设党委政策研究室，非领导安置落民大主席团办公室。 */
+    if (band === 'town') name = npcDepts.town;
+    return PP.sysCandidate(s, rng, { band: band, lv: lv, coreOverride: 0.20, circle: 0,
+      entry: { dept: name, title: lv <= 1 ? ST.cfg.ranks.byLv(lv).name : '非领导干部',
+        kind: 'staff', sys: o.slot || band === 'town' ? 'peoplecongress' : 'party' } });
+  };
+
+  /* 政府本级正副职只能挂政府本级；复合兼任称谓由各自建制另行处理。 */
+  PP.invalidGovOffice = function (p) {
+    var C = CFG(), title = String(p && p.title || '');
+    if (!C.GOV_CHIEF.test(title) && !C.GOV_DEPUTY.test(title)) return false;
+    var dept = String(p && ((p.org && p.org.top) || p.lineOrg || p.deptName) || '');
+    return !/^(?:政务院|.*人民政府)$/.test(dept);
+  };
+
   /* 候选岗位完整说明（不写回 s）
    * return { place, org, ft, full, qualifier, flavor, title, kind }
    *   ft      = 3.3.8 完整串（①段常委，②段组委会、③段行政）
@@ -1819,6 +1858,22 @@
      * 把「县委书记」改成「县长」。凡当前职名已是系统称谓的，一律保留，只重算机构深度。 */
     var sys = (CFG().sysOf ? CFG().sysOf(s.post) : 'gov');
     var C = CFG();
+    /* 修复旧闲职档的“市长@政策研究室”：不改变职级、辖区或历史任命。
+     * 本机关存在对应建制时恢复真实称谓，否则明确为保留职级的非领导干部。 */
+    if (s.post.idle && PP.invalidGovOffice(s.post)) {
+      var top = String(s.post.org.top || '');
+      var matches = (C.sysPosts(band, s.lv) || []).filter(function (e) {
+        return e.dept === top || top.slice(-e.dept.length) === e.dept;
+      });
+      var real = matches[0], p = s.post;
+      p.title = p.base = real ? real.title : s.lv <= 1 ? ST.cfg.ranks.byLv(s.lv).name : '非领导干部';
+      p.kind = real ? real.kind : 'staff';
+      p.postKind = p.kind; p.sys = sys; p.core = 0.20; p.circle = 0; p.standing = false; p.requires = null;
+      p.org = { top: top, mid: '', sec: '', sub: '' }; p.lineOrg = top; p.depth = 1;
+      p.line = ST.svc.entry ? ST.svc.entry.lineOf(top) : p.line;
+      p.clusters = (PP.lineClusters(p.line) || ['office_affairs']).slice();
+      if (s.monthEvents) delete s.monthEvents.officeVersion;
+    }
     var sysTitle = /书记|院长|检察长|监察长|部长|主任|主席|委员|庭长|秘书长|常委|副书记|副主席|副委员长/.test(String(s.post.title || ''));
     /* 绑定体系自定义职务名（政务委员／政务院秘书长／公安部部长…）不在职级表里，
      * 必须保留：否则玩家落定或读档后「政务委员」被重算成政府阶梯名，
@@ -1828,6 +1883,8 @@
     /* 政府秘书长/办公室主任（2026-11-14）：职务名不在职级表里，照表重算会把
      * 「市政府秘书长」改回「局长」，一并保留。 */
     var keep = ((sys !== 'gov' && sys !== 'police') && sysTitle) || boundTitle ||
+      (s.post.idle && ['staff', 'clerk'].indexOf(s.post.kind) >= 0 &&
+        /^(?:非领导干部|科员|主任科员)$/.test(s.post.title)) ||
       (C.isGovSecretary ? C.isGovSecretary(s.post) : false);
     if (!keep && (!s.post.title || s.post.lv !== s.lv)) {
       s.post.kind = PP.kindAt(band, s.lv || 0);

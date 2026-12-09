@@ -8,13 +8,16 @@
 var path = require('path'), fs = require('fs');
 var ROOT = path.join(__dirname, '..');
 
-module.exports = function load() {
+module.exports = function load(opt) {
+  opt = opt || {};
   global.window = global;
   var html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   var re = /<script\s+src="([^"]+)"\s*><\/script>/g, m, seq = [];
   while ((m = re.exec(html))) seq.push(m[1]);
   var ok = 0, bad = [];
   seq.forEach(function (rel) {
+    /* 生涯仿真不执行 DOM 启动器；所有配置、内容及服务仍严格按浏览器顺序加载。 */
+    if (opt.skipBoot && rel === 'boot.js') return;
     var f = path.join(ROOT, rel);
     if (!fs.existsSync(f)) { bad.push('MISSING ' + rel); return; }
     try { require(f); ok++; } catch (e) { bad.push(rel + ': ' + e.message); }

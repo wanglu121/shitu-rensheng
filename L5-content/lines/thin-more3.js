@@ -170,8 +170,8 @@
       source: 'own', urgency: 0, priority: 0, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       title: '检察建议采纳率要报，回复的都算采纳了',
-      body: '年度统计里检察建议采纳率{place}%，实际上有几份回复是「正在研究」。领导说数字要经得起查，让你重新核。',
-      slots: { place: { kind: 'place' } },
+      body: '年度统计里拟报检察建议采纳率100%，实际上有几份回复是「正在研究」。领导说数字要经得起查，让你重新核。',
+      slots: {},
       opts: [
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟按实际采纳与在研究分类统计：按是否采纳整改措施分档统计，正在研究的单列为未采纳，如实报并附原因；将拟办意见报承办负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟剔待研究件重算真实采纳率：把正在研究的剔除，重算一个数报；将拟办意见报承办负责人审定" },

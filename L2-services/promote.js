@@ -27,6 +27,27 @@
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function half2(v) { return Math.round(v * 100) / 100; }
+  function postTenure(s) {
+    var E = ST.rt && ST.rt.engine;
+    return E && E.getTenure ? E.getTenure(s, 'post') : (s.postYears || 0);
+  }
+  function fitnessBlock(s) {
+    if (s.perfPlan) return {
+      key: 'training', label: '培训安排', cur: '尚未期满考核', need: '期满合格',
+      reason: '培训尚未期满考核，暂缓晋升'
+    };
+    if (s.perf && s.perf.band === 'fail') return {
+      key: 'performance', label: '绩效条件', cur: '不合格', need: '合格及以上',
+      reason: '当年绩效不合格，暂缓晋升（4.4）'
+    };
+    var R = ST.cfg.move && ST.cfg.move.retirePlacing || {};
+    var health = R.unfitHealth != null ? R.unfitHealth : 60;
+    if (s.post && s.post.idle && (s.attrs.health || 0) < health) return {
+      key: 'fitness', label: '闲职健康', cur: s.attrs.health || 0, need: health,
+      reason: '现职为闲职、健康未达履职线，暂不列入考察'
+    };
+    return null;
+  }
 
   /* ---------------- f₂：政绩分按时效折权 ---------------- */
   function polDecayed(s) {
@@ -138,6 +159,7 @@
 
   /* ---------------- pv ---------------- */
   PR.pv = function (s) {
+    if (ST.svc.offers && ST.svc.offers.pvOf) return ST.svc.offers.pvOf(s.post || {});
     var C = S0().pv;
     var band = (s.post && s.post.band) || 'county';
     var level = { national: 1.00, province: 0.85, city: 0.65, county: 0.45, town: 0.30 }[band];
@@ -147,8 +169,8 @@
     var nonLeader = ['staff', 'clerk'].indexOf(kind) >= 0;
     var post = nonLeader ? C.nonLeader.post
       : ({ chief: 1.00, exec: 0.80, deputy: 0.55 }[kind] || 0.30);
-    var circle = nonLeader ? C.nonLeader.circle : ((s.post && s.post.circle) || 0.50);
-    var core = (s.post && s.post.core) || 0.70;     // 部门核心度，缺省「重要」档
+    var circle = nonLeader ? C.nonLeader.circle : ((s.post && s.post.circle) || 0);
+    var core = s.post && typeof s.post.core === 'number' ? s.post.core : 0.70;
 
     var raw = C.w.level * level + C.w.core * core + C.w.post * post + C.w.circle * circle;
     return {
@@ -184,7 +206,7 @@
     var p = row.base * comp * g * bias;
     /* B3（P0638）：届满大年（任期届满之年）各项基础概率 ×1.5 */
     var lim = PR.tenureLimit(s);
-    if (lim > 0 && (s.postYears || 0) >= lim) p *= (F.electionYear || 1.5);
+    if (lim > 0 && postTenure(s) >= lim) p *= (F.electionYear || 1.5);
     /* 家庭不睦会影响晋升考量（3.1 P0063）：感情 <60 起折减，<40 折到 0.88 */
     if (ST.svc.family) p *= ST.svc.family.promoPenalty(s);
     /* 家庭助力（2026-11-14 用户需求）：择偶时标的条件（人脉/口碑/健康）婚后
@@ -256,24 +278,18 @@
     opt = opt || {};
     var info = PR.prob(s);
     if (!info) return { called: false, reason: '已到最高职级' };
+    if (s.over) return { called: false, reason: '本局已结束', info: info };
+    if (s.pendingOffer) return { called: false, reason: '已有待择岗安排，先完成任命', info: info };
     /* 处分期内不得晋升（5.3 duringPeriod）*/
     if (ST.svc.punish && ST.svc.punish.frozen(s)) {
       return { called: false, reason: '处分期内不得晋升（尚需 ' + ST.svc.punish.waitYears(s) + ' 年）', info: info };
     }
     /* A7（4.4）：当年绩效不合格 → 暂缓晋升（能力问题亦不例外，先走培训/转岗轨道） */
-    if ((s.perf && s.perf.band) === 'fail') {
-      return { called: false, reason: '当年绩效不合格，暂缓晋升（4.4）', info: info };
-    }
+    var blocked = fitnessBlock(s);
+    if (blocked) return { called: false, reason: blocked.reason, info: info };
     /* 退居二线且健康未恢复（用户 2026-11-09 二次澄清）：健康 <60 只是**当期状态**，
      * 当期无法履职 → 不列考察；健康回到履职线以上即重新纳入考察，按 prob 里
      * 的 idlePromoCoef 折减后照常竞争——闲职只是概率低，不是没机会。 */
-    if (s.post && s.post.idle) {
-      var RPi = (ST.cfg.move && ST.cfg.move.retirePlacing) || {};
-      var unfitH = RPi.unfitHealth != null ? RPi.unfitHealth : 60;
-      if ((s.attrs.health || 0) < unfitH) {
-        return { called: false, reason: '现职为闲职、健康未达履职线，暂不列入考察', info: info };
-      }
-    }
     /* 级别年限判定 */
     var lvTenure = ST.rt.engine && ST.rt.engine.getTenure ? ST.rt.engine.getTenure(s, 'rank') : (s.lvYears || 0);
     if (lvTenure < info.minYears) {
@@ -353,6 +369,10 @@
       { key: 'retire', label: '退休截断', cur: (s.age + ' 岁'), need: '< ' + (E.retireAge(s) - 1) + ' 岁',
         ok: s.age < E.retireAge(s) - 1 }
     ];
+    var blocked = fitnessBlock(s);
+    if (blocked) items.push({ key: blocked.key, label: blocked.label, cur: blocked.cur,
+      need: blocked.need, ok: false });
+    if (s.over) items.push({ key: 'over', label: '本局状态', cur: '已结束', need: '在岗', ok: false });
     if (typeof polNeed === 'number') {
       items.push({ key: 'pol', label: '政绩门槛', cur: Math.round(polGot), need: polNeed, unit: '分',
         ok: polGot >= polNeed });
@@ -409,6 +429,11 @@
    * 市长与省长反而只有 3 年，与配置本意相反。 */
   PR.isLocalLeader = function (s, post) {
     var p = post || (s && s.post) || {};
+    if (ST.svc.office) {
+      var id = ST.svc.office.describe(s, post);
+      return id.band !== 'national' && id.leader && (id.committee || id.govHead ||
+        id.sys === 'peoplecongress' && ['chief', 'chair', 'deputy', 'exec'].indexOf(id.kind) >= 0);
+    }
     var C = ST.cfg.posts || {};
     var bare = String(p.title || '').replace(/^常务/, '').split('兼')[0];
     if (!bare) return false;
@@ -473,7 +498,7 @@
     var B = { fail: 0, pass: 1, good: 2, excellent: 3 };
     var band = (s.perf && s.perf.band) || 'fail';
     var lim = PR.tenureLimit(s);
-    var py = s.postYears || 0;
+    var py = postTenure(s);
     var frozen = ST.svc.punish && ST.svc.punish.frozen(s);
     /* 硬约束（用户 2026-12-08）：平级调动须岗位任职满 1 年。
      * 下面的重用、轮岗门槛本就高于 1 年，这里显式写死，防止以后调低门槛时被绕过。 */

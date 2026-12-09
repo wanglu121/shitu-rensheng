@@ -1,11 +1,11 @@
 'use strict';
 /* 系统口岗位入池校验（用户 2026-11-08：「要的，包括入职候选池里也应该出现」）
  *   ① 入职池：委员会／民代会／法检监／纪委都要能分到，且条线有内容可跑
- *   ② 晋升池：每批 6 岗（内设出身者少些），其中必须出现系统口候选，职级严格 +1
+ *   ② 晋升池：通常每批8岗，最高层级允许少量真实岗位，职级严格+1
  *   ③ 重用／轮岗：系统口也能转进去
  *   ④ 任命文书：系统口候选走对应程序，红头机关名不出现叠字／undefined
  *   ⑤ 落定后：职名不被 PP.refresh 改回政府职称
- * 注意：本脚本只装载与系统口相关的条线内容文件（court/npc/proc/superv/org 等），
+ * 注意：本脚本装载系统口条线及当前岗位职责内容（office-duty），
  * 故条线覆盖检查只对系统口单位做，政府业务线不在此列。 */
 var path = require('path'); var ROOT = path.resolve(__dirname, '..');
 global.window = global;
@@ -18,6 +18,7 @@ global.window = global;
   'L5-content/lines/superv.js', 'L5-content/lines/org.js', 'L5-content/lines/office.js',
   'L5-content/lines/policy.js', 'L5-content/lines/prop.js', 'L5-content/lines/polaff.js',
   'L5-content/lines/united.js', 'L5-content/lines/cyber.js',
+  'L5-content/lines/office-duty.js',
   'L2-services/postpath.js', 'L2-services/entry.js', 'L2-services/offers.js',
   'L2-services/appoint.js']
   .forEach(function (f) { require(path.join(ROOT, f)); });

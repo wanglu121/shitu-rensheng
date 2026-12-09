@@ -421,7 +421,7 @@
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 10px;';
     tip.textContent = ca.max ? '已经到最高职级。'
-      : '晋升要同时满足层级年限与岗位年限（6.2）。满足后可自行申请（6.4）；上级也会在年度评定里提拔。';
+      : '晋升要同时满足层级年限与岗位年限（6.2）。满足后可自行申请（6.4）；上级也会在每年2—12月随机发起考察。';
     sh.body.appendChild(tip);
 
     /* 用户 2026-11-13：层级年限 / 岗位年限从主页移到晋升进度这里展示 */
@@ -1828,6 +1828,7 @@
     specialCard.appendChild(h('h2', null, '🏦 专项账户'));
     specialCard.appendChild(kv('公积金', fmtMoney(a.providentFund || 0), 'c-blue'));
     specialCard.appendChild(kv('年金', fmtMoney(a.annuity || 0), 'c-blue'));
+    specialCard.appendChild(muted('购房付款优先使用公积金，其余由现金补足。'));
     topRow.appendChild(specialCard);
     sh.body.appendChild(topRow);
 
@@ -1932,7 +1933,8 @@
     function doBuy(kind, def, years) {
       var r = A.buy(S, kind, def.key, years);
       if (!r.ok) { notice.textContent = r.msg || '没买成。'; return; }
-      done(r.msg + (r.fromIllegal ? '其中 ' + fmtMoney(r.fromIllegal) + ' 是来路不明的钱。' : ''));
+      done(r.msg + (r.fromFund ? '使用公积金 ' + fmtMoney(r.fromFund) + '。' : '') +
+        (r.fromIllegal ? '其中 ' + fmtMoney(r.fromIllegal) + ' 是来路不明的钱。' : ''));
     }
 
     function buySection(kind, title) {
@@ -3676,7 +3678,7 @@
     box2.appendChild(kv('累计年金', fmtMoney(a.annuity || 0)));
     box2.appendChild(kv('月年金', fmtMoney(mAnnuity)));
     sh.body.appendChild(box2);
-    var note = muted('公积金与年金随每月发薪自动入账（12% / 4%）；买房可优先提取公积金，退休后年金按月发放。');
+    var note = muted('公积金与年金随每月发薪自动入账（12% / 4%），计入总资产；购房全款或首付优先使用公积金。年金保留在专项账户，退休时展示累计余额。');
     note.style.cssText = 'font-size:11.5px;margin-top:10px;';
     sh.body.appendChild(note);
     return sh;
@@ -3852,7 +3854,7 @@
       }
       main.appendChild(h('span', 'fa-t', def.name));
       row1.appendChild(main);
-      row1.appendChild(h('span', 'fa-price', A.priceWanOf(S, kind, def) + ' 万'));
+      row1.appendChild(h('span', 'fa-price', fmtMoney(kind === 'house' ? d.houseVal : d.carVal)));
       cell.appendChild(row1);
 
       /* 剩余期限由「总期数 − 已还期数」推导：paidSum 为累计实付月供，
@@ -3910,13 +3912,14 @@
       try { notice.scrollIntoView({ block: 'nearest' }); } catch (e) {}
     }
     var tip = h('div', 'sd-tip');
-    tip.textContent = '全款按账上余额校验（余额含违法所得）；分期首付三成，选一个年限即成交，之后每月发薪自动扣月供。';
+    tip.textContent = (kind === 'house' ? '购房全款和首付优先使用公积金，其余从现金支付；' :
+      '购车按现金余额校验（余额含违法所得）；') +
+      '分期首付三成，选定年限后成交，每月发薪自动扣月供。';
     sh.body.appendChild(tip);
     sh.body.appendChild(notice);
 
     (ST.cfg.asset[kind] || []).forEach(function (def) {
       var priceWan = A.priceWanOf(S, kind, def);
-      var price = Math.round(priceWan * 10000);
       var card = h('div', 'card');
       card.style.cssText = 'margin:0 0 10px;padding:10px 12px;';
       var head = h('div', 'fa-row');
@@ -3942,11 +3945,8 @@
           y + ' 年 · 首付 ' + fmtMoney(q.down) + ' · 月供 ' + q.monthly + ' 元');
         b.setAttribute('type', 'button');
         b.addEventListener('click', function () {
-          if (A.totalCash(S) < q.down) {
-            say('购买失败：首付不足。' + y + ' 年方案首付要 ' + fmtMoney(q.down) +
-              '，账上余额只有 ' + fmtMoney(A.totalCash(S)) + '。');
-            return;
-          }
+          var chk = A.canBuy(S, kind, def.key, y);
+          if (!chk.ok) { say('购买失败：' + chk.msg); return; }
           finish(A.buy(S, kind, def.key, y));
         });
         plans.appendChild(b);
@@ -3957,12 +3957,8 @@
       var full = h('button', 'opt-btn', '全款购买');
       full.setAttribute('type', 'button');
       full.addEventListener('click', function () {
-        var cash = A.totalCash(S);
-        if (cash < price) {
-          say('购买失败：余额不足。' + def.name + '要 ' + priceWan + ' 万，账上余额只有 ' +
-            fmtMoney(cash) + '，还差 ' + fmtMoney(price - cash) + '。');
-          return;
-        }
+        var chk = A.canBuy(S, kind, def.key, 0);
+        if (!chk.ok) { say('购买失败：' + chk.msg); return; }
         finish(A.buy(S, kind, def.key, 0));
       });
       btns.appendChild(full);
@@ -3982,7 +3978,7 @@
         if (!r.ok) { say('购买失败：' + (r.msg || '没买成。')); return; }
         ST.rt.save.write(S);
         sh.close();
-        onDone(r.msg);
+        onDone(r.msg + (r.fromFund ? '，使用公积金 ' + fmtMoney(r.fromFund) : ''));
       }
     });
     return sh;
@@ -4627,24 +4623,33 @@
     var pend = S.pendingOffer;
     if (!pend || !ST.svc.offers) return;
     var PP = ST.svc.postpath;
-    var sh = sheet(ST.svc.offers.label(pend.type) + '（' + pend.list.length + ' 选 1）');
+    var trainingMove = pend.reason === '培训期考核不合格，转岗后继续培训';
+    var idleRankUp = pend.type === 'idle' && pend.list[0] && pend.list[0].lv > S.lv;
+    var targetRank = pend.list[0] && ST.cfg.ranks.byLv(pend.list[0].lv);
+    var sh = sheet((trainingMove ? '培训转岗' : idleRankUp ? '晋升·闲职安置' : ST.svc.offers.label(pend.type)) +
+      '（' + pend.list.length + ' 选 1）');
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12px;line-height:1.7;margin:6px 0 12px;color:var(--ink-3);';
     /* ⑦ 晋升只显示具体职位，不显示「含量」（pv / 部门核心度 / 平台比较）；
      *    科员→主任科员是职级晋升，基本同部门，没有平台可比。 */
     var isRankUp = pend.type === 'promote' && pend.list.length === 1 &&
       pend.list[0] && pend.list[0].tag === '本部门职级晋升';
-    tip.textContent = pend.type === 'rotate'
+    tip.textContent = trainingMove
+      ? '培训期考核仍不合格，转岗后继续培训。选定去向后下发任免通知；新岗位培训从实际就任月份起算，任满一年后按年度考核结果处理。'
+      : pend.type === 'rotate'
       ? '上级决定对你进行调动：交流轮岗。选定去向即下发任免通知，职级不变，岗位年限重新计算。'
       : pend.type === 'idle'
-        ? '边缘化平调：转任闲职。选定去向即下发任免通知，职级不变，岗位年限重新计算。'
+        ? (idleRankUp
+          ? '晋升至' + targetRank.name + '并转任闲职。选定去向即下发任免通知，职级与岗位年限从任命月份重新计算。'
+          : '边缘化平调：转任闲职。选定去向即下发任免通知，职级不变，岗位年限重新计算。')
         : pend.type === 'demote'
           ? '降级安排：按处分/考核决定降一级任职。只有这一个去向，选定即下发任免通知，职级与岗位年限重新计算。'
           : pend.type !== 'promote'
           ? '平级调整，' + pend.list.length + ' 个去向（6.6 重用向）。选定即任命，岗位年限重新计算。'
           : (isRankUp
             ? '职级晋升：在本部门本机关内由科员晋为主任科员，不跨部门、不换岗。主任科员是职级，不是领导职务。'
-            : '上级推了 ' + pend.list.length + ' 个高一职级岗位，选定即任命（6.5）。层级年限与岗位年限从任命之月重新计算。');
+            : '上级推了 ' + pend.list.length + ' 个' + (targetRank ? targetRank.name : '') +
+              '岗位，选定即任命（6.5）。层级年限与岗位年限从任命之月重新计算。');
     sh.body.appendChild(tip);
 
     pend.list.forEach(function (c, i) {

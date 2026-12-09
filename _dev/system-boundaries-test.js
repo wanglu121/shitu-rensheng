@@ -7,6 +7,14 @@ let checks = 0;
 function eq(a, b, message) { assert.deepStrictEqual(a, b, message); checks++; }
 function ok(value, message) { assert.ok(value, message); checks++; }
 function state(seed = 73116) { const s = E.newRun(seed); ST.svc.entry.accept(s); return s; }
+function marry(s, cand) {
+  F.startCourt(s, cand);
+  while (!F.canMarry(s)) {
+    F.act(s, 'walk');
+    s.date = ST.model.nextDate(s);
+  }
+  F.marry(s);
+}
 const s = state();
 eq(ST.view.events.autoPlay(s, 'good'), 4, '自动办理应办满四件');
 eq(G.slotsLeft(s), 0, '四件名额全部使用');
@@ -44,7 +52,7 @@ eq(ST.model.polTotal(chain) - before, ST.svc.project.polOf(chain, p, option.tier
 
 const home = state(); home.age = 30; home.money = 50000;
 const cand = F.offers(home, 4)[0];
-F.marry(home, cand);
+marry(home, cand);
 const prior = { net: home.attrs.net, rep: home.attrs.rep, meets: home.family.meetCount, spouse: home.family.spouse };
 F.marry(home, F.offers(home, 4)[1]);
 eq({ net: home.attrs.net, rep: home.attrs.rep, meets: home.family.meetCount, spouse: home.family.spouse },
@@ -67,12 +75,12 @@ eq(F.canChild(home), false, '下个月仍在间隔期');
 home.date.y++;
 ok(F.canChild(home), '一年后条件满足可考虑下一孩');
 
-const poor = state(); poor.age = 30; F.marry(poor, F.offers(poor, 4)[0]); poor.family.love = 90;
+const poor = state(); poor.age = 30; marry(poor, F.offers(poor, 4)[0]); poor.family.love = 90;
 poor.money = 3999; const poorBefore = JSON.stringify(poor);
 eq(F.haveChild(poor), null, '资金不足不能扣成负现金');
 eq(JSON.stringify(poor), poorBefore, '失败不写出生记录、不消耗随机流');
 
-const bribe = state(); bribe.age = 30; F.marry(bribe, F.offers(bribe, 4)[0]);
+const bribe = state(); bribe.age = 30; marry(bribe, F.offers(bribe, 4)[0]);
 bribe.family.spouse.risk = 100; // 保证走收礼分支，实际入账逻辑仍用真实服务。
 const cleanCash = bribe.money, illegal = A.init(bribe).illegal;
 F.yearEnd(bribe, []);

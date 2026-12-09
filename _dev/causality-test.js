@@ -154,7 +154,9 @@ ok(!!result.yearEnd, '跨年完成年度绩效');
 eq(year.perf.year, 5, '考核属于刚结束的年度');
 ok(SAL.monthly(year) > 0 && year.pay.postBonus === 0.3, '一月已使用生效加成');
 const gained = ST.svc.asset.init(year).income - income0;
-eq(gained, subsidy + SAL.monthly(year), '年终补贴与一月实际新工资正确入账');
+const monthly = SAL.monthly(year);
+eq(gained, subsidy + monthly + Math.round(monthly * 0.12) + Math.round(monthly * 0.04),
+  '年终补贴、一月实际新工资及专项福利正确入账');
 ok(!result.log.some(t => /生活.*不足|生活.*紧/.test(t)), '先到账补贴不制造假短缺');
 const retire = state(61120, 'fin', 'C');
 retire.age = E.retireAge(retire) - 1; retire.date = { y: 20, m: 12 }; retire.monthEvents = null;

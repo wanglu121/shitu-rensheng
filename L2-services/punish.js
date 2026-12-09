@@ -31,8 +31,15 @@
   PUN.records = function (s) { return (s.punish || []); };
   PUN.active = function (s) {
     var y = s.date.y;
-    return (s.punish || []).filter(function (p) { return !p.released && y < p.endY; });
+    return (s.punish || []).filter(function (p) { return !p.released && p.y <= y && y < p.endY; });
   };
+  /* 年结读取被考核年度的事实，不能因新年已经解除而抹去旧年度限制。 */
+  function inYear(s, year) {
+    if (year == null) return PUN.active(s);
+    return (s.punish || []).filter(function (p) {
+      return p.y <= year && p.endY != null && year < p.endY;
+    });
+  }
 
   /* 处分期内（不得晋升 / 不得评优）*/
   PUN.frozen = function (s) { return PUN.active(s).length > 0; };
@@ -52,20 +59,23 @@
     if (!act.length) return 0;
     var R = ST.cfg.ranks;
     var need = R.minYearsChain[s.lv];
-    var remainLevel = Math.max(0, (need || 0) - (s.lvYears || 0));
+    var E = ST.rt && ST.rt.engine;
+    var tenure = E && E.getTenure ? E.getTenure(s, 'rank') : (s.lvYears || 0);
+    var remainLevel = Math.max(0, (need || 0) - tenure);
     var remainPunish = 0;
     act.forEach(function (p) { remainPunish = Math.max(remainPunish, p.endY - s.date.y); });
     return Math.max(remainLevel, remainPunish);
   };
 
   /* 当年绩效封顶：'good' → 89 / 'pass' → 69（band 上沿减 1，保持左闭右开）*/
-  PUN.perfCapScore = function (s) {
-    var act = PUN.active(s), cap = null;
+  PUN.perfCapScore = function (s, year) {
+    var act = inYear(s, year), cap = null, y = year == null ? s.date.y : year;
     act.forEach(function (p) {
-      if (p.y !== s.date.y) return;                  /* 只封顶处分当年 */
       var L = levelOf(p.key);
-      if (!L || !L.perfCap) return;
-      var b = ST.cfg.score.perf.bands[L.perfCap];
+      if (!L) return;
+      var capBand = p.y === y ? L.perfCap :
+        L.canBeExcellent === false && cfg().freeze.noExcellentDuringPeriod ? 'good' : null;
+      var b = ST.cfg.score.perf.bands[capBand];
       if (!b) return;
       var v = b[1] - 1;
       cap = (cap === null) ? v : Math.min(cap, v);
@@ -74,10 +84,10 @@
   };
 
   /* 当年是否不涨薪（记过 / 记大过，且为处分当年）*/
-  PUN.payFrozen = function (s) {
-    var act = PUN.active(s);
+  PUN.payFrozen = function (s, year) {
+    var act = inYear(s, year), y = year == null ? s.date.y : year;
     for (var i = 0; i < act.length; i++) {
-      if (act[i].y !== s.date.y) continue;
+      if (act[i].y !== y) continue;
       var L = levelOf(act[i].key);
       if (L && L.payFreeze) return true;
     }
@@ -92,6 +102,14 @@
     opts = opts || {};
     var y = s.date.y, m = s.date.m;
     var periodYears = L.periodYears;
+    var pending = s.pendingOffer;
+    if (pending && (pending.type === 'promote' || pending.type === 'reuse' ||
+        (pending.list || []).some(function (c) { return c.lv > s.lv; }))) {
+      s.pendingOffer = null;
+      delete s._idleLvUp;
+      delete s._nearRetirePlacing;
+      opts.note = (opts.note ? opts.note + '；' : '') + '原待提拔或重用安排因处分取消';
+    }
 
     /* 科员无级可降 → 记大过由 3 年延长至 5 年（5.4）*/
     var clerk = cfg().demote.clerkNoLevel;

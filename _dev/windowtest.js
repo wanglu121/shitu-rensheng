@@ -79,6 +79,7 @@ else console.log('  ✅ 发起≥2次的年份占 ' + (multiRate * 100).toFixed(
 console.log('=== B 主任科员年限久未晋升 → 任股长；换岗随岗清除 ===');
 var sB = E.newRun(3000);
 sB.lv = 1; sB.lvYears = ST.cfg.move.guizhang.minLvYears; sB.postYears = 0;
+sB.stats.months = sB.lvYears * 12; sB.lastPromoMonth = 0; sB.lastMoveMonth = sB.stats.months;
 sB.perf = { band: 'pass', score: 60 };
 var _tp = ST.svc.promote.tryPromote;
 ST.svc.promote.tryPromote = function () { return { called: false, ok: false, reason: '测试屏蔽晋升' }; };
@@ -90,6 +91,7 @@ else if (sB.lv !== 1) { console.log('  ❌ 股长伴随职级变化'); fail++; }
 else console.log('  ✅ 股长已任（职级不变，仍主任科员）');
 /* 换岗清除：转领导岗，到任期且合格 → 平级轮岗，guizhang 应随原部门消失 */
 sB.lv = 4; sB.post.kind = 'deputy'; sB.postYears = ST.svc.promote.tenureLimit(sB);
+sB.stats.months = sB.postYears * 12; sB.lastMoveMonth = 0;
 E.personnelWindow(sB, false);
 ST.svc.promote.tryPromote = _tp;
 if (sB.post.guizhang) { console.log('  ❌ 换岗后股长未清除'); fail++; }
@@ -104,15 +106,21 @@ function mk(band, postYears, lim) {
   s.perf = { year: s.date.y - 1, score: band === 'fail' ? 30 : band === 'pass' ? 60 : band === 'good' ? 80 : 95, band: band };
   return s;
 }
+function syncPostMonths(s) {
+  s.stats.months = Math.max(s.stats.months, s.postYears * 12);
+  s.lastMoveMonth = s.stats.months - s.postYears * 12;
+}
 var W = ST.cfg.move.windows;
 function limOf(s) { return ST.svc.promote.tenureLimit(s); }
 /* 到任期 → rotate（按实际算出的任期） */
 var sC = mk('pass', 0, 0); sC.postYears = limOf(sC);
+syncPostMonths(sC);
 var k1 = ST.svc.promote.flatRules(sC);
 /* 未到任期但 reusePostYears 满、good 且综合分达重用线 → 按概率重用（2026-12-08 口径）：
  * 把「重用」随机流的掷骰固定为 0（必中）与 0.99（必不中），验证两端。
  * postYears 取 min(reusePostYears, lim-1) 保证未到任期。 */
 var sD = mk('good', 0, 0); sD.postYears = Math.min(W.reusePostYears, limOf(sD) - 1);
+syncPostMonths(sD);
 sD.attrs.rep = 95; sD.attrs.sub = 95; sD.attrs.net = 95;
 ST.model.addPol(sD, 2000, '测试政绩');
 var _rngStream = ST.svc.rng.stream;
@@ -126,12 +134,15 @@ var k2 = flatWithRoll(sD, 0);
 var k2b = flatWithRoll(sD, 0.99);
 /* 综合分不达重用线的良好干部：不进入重用掷骰 */
 var sD2 = mk('good', 0, 0); sD2.postYears = sD.postYears;
+syncPostMonths(sD2);
 var k2c = ST.svc.promote.flatRules(sD2);
 /* fail 且未到任期 → 不 reuse */
 var sE = mk('fail', 0, 0); sE.postYears = sD.postYears;
+syncPostMonths(sE);
 var k3 = ST.svc.promote.flatRules(sE);
 /* 未到任期不 rotate */
 var sF = mk('pass', 0, 0); sF.postYears = 1;
+syncPostMonths(sF);
 var k4 = ST.svc.promote.flatRules(sF);
 console.log('  tenureLimit=' + limOf(sC) + ' reusePY=' + sD.postYears);
 console.log('  到任期pass→' + k1.kind + ' | 满2年good掷骰0→' + k2.kind + '(p=' + k2.p + ', score=' + (+k2.score).toFixed(2) + ') | 掷骰0.99→' + k2b.kind +
@@ -144,6 +155,7 @@ if (k3.kind === 'reuse') { console.log('  ❌ 绩效不合格不应重用'); fai
 if (k4.kind !== 'stay') { console.log('  ❌ 未到年限不应平调'); fail++; }
 /* 到任期但 fail → marginal */
 var sG = mk('fail', 0, 0); sG.postYears = limOf(sG);
+syncPostMonths(sG);
 var k5 = ST.svc.promote.flatRules(sG);
 if (k5.kind !== 'marginal') { console.log('  ❌ 到任期但绩效不合格应边缘化，实际 ' + k5.kind); fail++; }
 else console.log('  到任期fail→' + k5.kind + ' ✅');
