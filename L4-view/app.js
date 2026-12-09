@@ -4557,7 +4557,7 @@
       sh.body.appendChild(b);
       return b;
     }
-    setRow('存档 / 读档', '槽位管理', openSave);
+    setRow('存档 / 读档', '槽位管理', function () { sh.close(); openSave(); });
     setRow('完整日志', '最近的操作与通知', function () { sh.close(); openLogFull(); });
     setRow('配置自检', '检查游戏配置', openCfg);
     /* 环境音：进独立弹窗做开关与切换 */
