@@ -123,6 +123,112 @@
     return { ok: true, reason: type === 'promote' ? '按目标职级任职' :
       type === 'demote' ? '免去原职，按降低后的职级任职' : '按闲职安置规则任职' };
   };
+  /* 履历只读取任职与处分；办事流水仍供事件责任与后续使用。 */
+  function resumeMonth(r) { return ((r.y || 1) - 1) * 12 + (r.m || 1) - 1; }
+  function resumeDate(n) { return { y: Math.floor(n / 12) + 1, m: n % 12 + 1 }; }
+  function conciseTitle(t) {
+    return String(t || '').replace(/（(?:分管|协助)[^）]*）/g, '').trim();
+  }
+  function resumePost(s) {
+    var PP = ST.svc.postpath, p = s.post || {}, roles = PP && PP.roles ? PP.roles(s) : {};
+    var location = [PP && PP.placePath ? PP.placePath(s) : p.place,
+      PP && PP.orgPath ? PP.orgPath(s) : p.deptName].filter(Boolean).join(' ');
+    var admin = p.guizhang && PP && PP.shortTitle ? PP.shortTitle(s) : roles.admin || p.title;
+    var title = conciseTitle([roles.committee, roles.congress, roles.board, admin].filter(Boolean).join('，'));
+    return { y: s.date.y, m: s.date.m, location: location, position: p.title || '',
+      title: title, key: location + '|' + title };
+  }
+  function compactPosts(rows, now) {
+    var out = [];
+    rows.filter(function (r) {
+      return r && r.title && r.y >= 1 && r.m >= 1 && r.m <= 12 && resumeMonth(r) <= now;
+    }).map(function (r) { return Object.assign({}, r); })
+      .sort(function (a, b) { return resumeMonth(a) - resumeMonth(b); })
+      .forEach(function (r) {
+        var last = out[out.length - 1];
+        r.key = r.key || r.location + '|' + r.title;
+        /* 月份是履历的最小粒度，同月多次调整显示最终任职。 */
+        if (last && resumeMonth(last) === resumeMonth(r)) out.pop();
+        last = out[out.length - 1];
+        if (!last || last.key !== r.key) out.push(r);
+      });
+    return out;
+  }
+  function legacyPosts(s) {
+    var rows = [];
+    (s.docs || []).forEach(function (d) {
+      if (d.kind !== '任免' || !/^任\s/.test(d.title || '') || !d.summary) return;
+      var text = String(d.summary).replace(/（[^（）]*部门，pv [^（）]*）$/, '');
+      var split = text.lastIndexOf(' · ');
+      if (split < 0) return;
+      var title = conciseTitle(text.slice(split + 3));
+      rows.push({ y: d.y || 1, m: d.m || 1, location: text.slice(0, split).trim(),
+        position: title.replace(/（[^）]*）/g, ''), title: title });
+    });
+    rows.sort(function (a, b) { return resumeMonth(a) - resumeMonth(b); });
+    if (rows.length && resumeMonth(rows[0]) > 0) {
+      var old = (s.postHis || [])[0], firstMove = resumeMonth(rows[0]);
+      /* postHis只保留最近40岗；被截掉的首岗不能当作入职机关。 */
+      if (old && old.y !== rows[0].y) old = null;
+      var firstEvent = (s.cvLog || []).filter(function (c) {
+        return c.ownerPlace && resumeMonth(c) < firstMove;
+      })[0];
+      var dept = old && old.dept || s.entry && s.entry.dept;
+      var title0 = old && old.title || (s.docs || []).some(function (d) {
+        return d.kind === '任免' && d.from === 0;
+      }) && '科员';
+      if (dept && title0) rows.unshift({ y: 1, m: 1,
+        location: [firstEvent && firstEvent.ownerPlace, dept].filter(Boolean).join(' '),
+        position: title0, title: title0 });
+    }
+    return rows;
+  }
+  function postStarts(s, changed) {
+    var stored = Array.isArray(s.careerPosts) && s.careerPosts.length;
+    var rows = compactPosts(stored ? s.careerPosts : legacyPosts(s), resumeMonth(s.date));
+    var current = resumePost(s), last = rows[rows.length - 1];
+    var since = Number.isFinite(s.lastMoveMonth) ? Math.max(0, s.lastMoveMonth) : 0;
+    since = Math.min(since, resumeMonth(s.date));
+    if (last && (last.key === current.key || !stored && last.location === current.location &&
+        last.position === current.position)) {
+      current.y = last.y; current.m = last.m;
+      rows[rows.length - 1] = current;
+    } else {
+      var at = changed ? resumeMonth(s.date) : Math.max(since, last ? resumeMonth(last) : 0);
+      Object.assign(current, resumeDate(at));
+      rows.push(current);
+    }
+    return compactPosts(rows, resumeMonth(s.date));
+  }
+  /* 任职时保存独立快照，历史地区、机关和身份不随现岗改变。 */
+  O.recordPost = function (s, changed) { s.careerPosts = postStarts(s, changed); };
+  O.resume = function (s) {
+    var starts = postStarts(s, false), rows = [], punishSeen = {};
+    starts.forEach(function (p, i) {
+      var next = starts[i + 1], end = next ? { y: next.y, m: next.m } :
+        s.over ? { y: s.date.y, m: s.date.m } : null;
+      rows.push({ y: p.y, m: p.m, end: end, active: !next && !s.over, kind: '任职',
+        title: (p.location ? '在' + p.location : '') + '担任' + p.title, body: '' });
+    });
+    function penalty(p) {
+      var name = p.name || p.title || '', key = resumeMonth(p) + '|' + name;
+      if (!name || punishSeen[key]) return;
+      punishSeen[key] = true;
+      rows.push({ y: p.y || 1, m: p.m || 1, kind: '处分',
+        title: '受到' + name + (/处分$/.test(name) ? '' : '处分'), body: p.note || p.summary || '' });
+    }
+    (s.punish || []).forEach(penalty);
+    /* 兼容只有处分文书或审查结论的旧档；同一次处分不重复显示。 */
+    (s.docs || []).forEach(function (d) {
+      if (d.kind === '处分' && /^(警告|记过|记大过|撤职|开除)$/.test(d.title || '')) penalty(d);
+    });
+    (s.reviewLog || []).forEach(function (r) {
+      if (r.outcome && r.outcome !== 'none') penalty(r);
+    });
+    return rows.sort(function (a, b) {
+      return Number(!!a.active) - Number(!!b.active) || resumeMonth(a) - resumeMonth(b);
+    });
+  };
   O.stats = function (s, year) {
     var id = O.describe(s), rows = (s.dutyLedger || []).filter(function (r) {
       return r.y === (year || s.date.y) && r.office === id.key;

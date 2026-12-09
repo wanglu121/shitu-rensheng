@@ -373,6 +373,7 @@
     if (s.post && now) s.post.line = now;
     s.entry.accepted = true;
     s.entry.line = now || before;
+    if (ST.svc.office && s.stats.months === 0) ST.svc.office.recordPost(s, true);
   };
   EN.left = function (s) { return EN.MAX_REROLL - ((s.entry && s.entry.rerolls) || 0); };
 

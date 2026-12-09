@@ -2287,42 +2287,7 @@
 
   /* ---------------- 档案浮层（履历 / 文书） ---------------- */
   function archiveEntries() {
-    var list = [];
-    list.push({
-      y: 1, m: 1, kind: '入职',
-      title: '参加工作',
-      /* place 在立名入职前还没有值（开局即看档案的场景），拼前滤掉空段防 undefined */
-      body: [S.post.place, S.post.deptName, S.post.title].filter(Boolean).join(' · ')
-    });
-    (S.cvLog || []).forEach(function (c) {
-      var details = (c.ownerPlace ? '\n当时辖区：' + c.ownerPlace : '') +
-        (c.outcome ? '\n去向：' + c.outcome : '') +
-        ((c.decisionHistory || []).length ? '\n办理过程：\n' + c.decisionHistory.map(function (r) {
-          return ymText(r) + ' · ' + r.text;
-        }).join('\n') : '');
-      list.push({
-        y: c.y || 1, m: c.m || 1, kind: c.kind || '办事',
-        title: c.title || '办结事项',
-        choice: c.body || '', details: details.trim(),
-        body: (c.body || '') + details
-      });
-    });
-    (S.docs || []).forEach(function (d) {
-      list.push({
-        y: d.y || 1, m: d.m || 1, kind: d.kind || '任免',
-        title: d.title || d.name || '任免',
-        body: d.summary || (d.no ? '文号 ' + d.no : '')
-      });
-    });
-    (S.punish || []).forEach(function (p) {
-      list.push({
-        y: p.y || 1, m: p.m || 1, kind: '处分',
-        title: p.name || '处分',
-        body: p.note || ''
-      });
-    });
-    list.sort(function (a, b) { return (a.y * 12 + a.m) - (b.y * 12 + b.m); });
-    return list;
+    return ST.svc.office ? ST.svc.office.resume(S) : [];
   }
 
   /* 档案三子页签统一口径：履历 / 文书 / 关键人物。 */
@@ -2346,35 +2311,7 @@
 
   function archiveContent(b, cur) {
     if (cur === 'cv') {
-      archiveEntries().forEach(function (e) {
-        var row = h('div');
-        row.style.cssText = 'display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);';
-        var when = h('div');
-        when.style.cssText = 'flex:0 0 62px;font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;';
-        when.textContent = ymText(e);
-        var mid = h('div');
-        mid.style.cssText = 'flex:1;min-width:0;';
-        var t1 = h('div');
-        t1.style.cssText = 'font-size:13px;color:var(--ink);';
-        t1.textContent = e.title;
-        var t2 = h('div', 'muted');
-        t2.style.cssText = 'font-size:11.5px;margin-top:4px;line-height:1.8;white-space:pre-line;overflow-wrap:anywhere;';
-        t2.textContent = e.body;
-        mid.appendChild(t1);
-        mid.appendChild(t2);
-        row.appendChild(when);
-        row.appendChild(mid);
-        /* 处分类/免职类条目（处分、免职、辞退、降级）一律红标，正向任免蓝标 */
-        var badgeCls = (e.kind === '任免') ? ' blue'
-          : (/^(处分|免职|辞退|降级)$/.test(e.kind) ? ' red' : '');
-        var tag = h('span', 'badge' + badgeCls, e.kind);
-        row.appendChild(tag);
-        b.appendChild(row);
-      });
-      var n = h('div', 'muted');
-      n.style.cssText = 'font-size:11.5px;margin-top:10px;';
-      n.textContent = '履历按年月累积：入职、每一次任免、每一次处分都会自动进档。';
-      b.appendChild(n);
+      archiveEntries().slice().reverse().forEach(function (e) { b.appendChild(cvRowEl(e)); });
     } else if (cur === 'docs') {
       var docs = S.docs || [];
       if (!docs.length) {
@@ -3137,35 +3074,28 @@
     return '已亮红灯，履职勉强';
   }
 
-  /* 履历行（档案卡与履历弹窗共用）：时间 + 一句话（事件＋你＋选项）。
-   * 用户 2026-11-10：选项自带谓宾，渲染时补主语「你」直接拼进事件句，
-   * 不再分两行、不写「你选了」这类引语。旧存档的 body 仍以「你选了」开头，
-   * 按旧样分两行渲染，不做二次包装。 */
-  function cvText(e) {
-    /* 只有「办事/突发」条目的 body 是选项原文才拼；入职/任免/处分的 body
-     * 是摘要（地点·部门·职务 / 文号 / 处分说明），维持标题单行。 */
-    var choice = e.choice || e.body;
-    var isChoice = (e.kind === '办事' || e.kind === '突发') &&
-      choice && !/^你选了/.test(choice);
-    if (!isChoice) return e.title;
-    return e.title + '——' + (/^你/.test(choice) ? choice : '你' + choice);
+  /* 履历入口共用任职区间；处分只标实际发生月份。 */
+  function cvWhen(e) {
+    return e.kind === '任职' ? ymText(e) + '—' + (e.end ? ymText(e.end) : '至今') : ymText(e);
   }
-  function cvRowEl(e) {
-    var row = h('div', 'arch-row');
-    row.appendChild(h('span', 'arch-when', ymText(e)));
+  function cvRowEl(e, open) {
+    var row = h(open ? 'button' : 'div', 'arch-row' + (open ? ' link' : '') +
+      (e.kind === '处分' ? ' arch-penalty' : ''));
+    row.appendChild(h('span', 'arch-when', cvWhen(e)));
     var mid = h('div', 'arch-mid');
-    mid.appendChild(h('div', 'arch-t', cvText(e)));
-    /* body 单独成行的情形：非选项类条目（入职/任免/处分摘要）或旧存档「你选了」格式 */
-    if (e.body && ((e.kind !== '办事' && e.kind !== '突发') || /^你选了/.test(e.body))) {
+    mid.appendChild(h('div', 'arch-t', e.title));
+    if (e.body) {
       var body = h('div', 'arch-b', e.body);
       body.style.whiteSpace = 'pre-line';
       mid.appendChild(body);
-    } else if (e.details) {
-      var detail = h('div', 'arch-b', e.details);
-      detail.style.whiteSpace = 'pre-line';
-      mid.appendChild(detail);
     }
     row.appendChild(mid);
+    if (e.kind === '处分') row.appendChild(h('span', 'badge red arch-tag', '处分'));
+    if (open) {
+      row.setAttribute('type', 'button');
+      row.appendChild(h('span', 'arch-go', '全部 ›'));
+      row.addEventListener('click', open);
+    }
     return row;
   }
   /* 任命文书缩略卡（档案卡与文书弹窗共用） */
@@ -3187,7 +3117,7 @@
   /* 履历弹窗：从新到旧，一屏约 6 条、弹窗内一条滚动条（用户 2026-11-09） */
   function openCvSheet() {
     var sh = sheet('履历');
-    var tip = muted('从最新一条往下翻，一直翻到入职。');
+    var tip = muted('任职经历与处分记录，从最新往前查看。');
     tip.style.cssText = 'font-size:11.5px;margin:0 0 8px;';
     sh.body.appendChild(tip);
     /* 滚动直接落在弹窗内容区，不再套内层滚动盒（避免双滚动条） */
@@ -3256,21 +3186,9 @@
       body.innerHTML = '';
       if (cur === 'cv') {
         var list = archiveEntries();
-        var last = list[list.length - 1];
+        var last = list.filter(function (e) { return e.kind === '任职'; }).pop() || list[list.length - 1];
         if (!last) { body.appendChild(muted('尚无履历。')); return; }
-        /* 只展示最新一条：时间 + 一句话（事件＋你＋选项，用户 2026-11-10） */
-        var btn = h('button', 'arch-row link');
-        btn.setAttribute('type', 'button');
-        btn.appendChild(h('span', 'arch-when', ymText(last)));
-        var mid = h('div', 'arch-mid');
-        mid.appendChild(h('div', 'arch-t', cvText(last)));
-        if (last.body && ((last.kind !== '办事' && last.kind !== '突发') || /^你选了/.test(last.body))) {
-          mid.appendChild(h('div', 'arch-b', last.body));
-        }
-        btn.appendChild(mid);
-        btn.appendChild(h('span', 'arch-go', '全部 ›'));
-        btn.addEventListener('click', openCvSheet);
-        body.appendChild(btn);
+        body.appendChild(cvRowEl(last, openCvSheet));
       } else {
         var docs = S.docs || [];
         var lastD = docs[docs.length - 1];

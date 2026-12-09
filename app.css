@@ -1945,17 +1945,19 @@ span.seg {
 .arch-card .card-hd { align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .arch-card .arch-tabs { display: flex; gap: 14px; margin: 0 0 0 auto; }
 .arch-row {
-  display: flex; gap: 8px; padding: 8px 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 10px 0;
   border-bottom: 1px dashed var(--line); font-size: 13px;
-  align-items: flex-start;          /* 不让右侧元素被拉伸成长条 */
+  align-items: start;
 }
 .arch-when {
-  flex: 0 0 auto; white-space: nowrap; padding-top: 1px;
-  color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums;
+  grid-column: 1; min-width: 0; line-height: 1.55;
+  color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
-.arch-mid { flex: 1; min-width: 0; }
+.arch-mid { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
 .arch-t { color: var(--ink); font-size: 13px; line-height: 1.55; }
 .arch-b { font-size: 12px; color: var(--ink-3); margin-top: 2px; line-height: 1.55; }
+.arch-penalty .arch-t { color: var(--red); }
+.arch-tag { grid-column: 2; grid-row: 1; }
 .scroll-prog {
   height: 3px; background: var(--line); border-radius: 2px;
   margin-top: 6px; overflow: hidden;
@@ -2186,7 +2188,10 @@ span.seg {
   padding: 8px 10px; margin-bottom: 4px; font: inherit;
 }
 .arch-row.link:active { transform: scale(.99); }
-.arch-row .arch-go { flex: 0 0 auto; color: var(--ink-3); font-size: 11.5px; white-space: nowrap; }
+.arch-row .arch-go {
+  grid-column: 2; grid-row: 1 / span 2; align-self: center;
+  color: var(--ink-3); font-size: 11.5px; white-space: nowrap;
+}
 .arch-body { max-height: none; overflow: visible; }
 
 /* 考核：左年份、右分数+等次 */

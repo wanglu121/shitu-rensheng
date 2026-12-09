@@ -1145,6 +1145,7 @@
    * 择岗池为空/服务缺席的兜底落岗、部门自任股长、4.4 培训转岗。
    * ov 覆盖伪候选个别字段（股长：{ title:'办公室股长', kind:'inner' }）。 */
   function archiveRedDocs(s, type, ov) {
+    if (ST.svc.office) ST.svc.office.recordPost(s, true);
     var APs = ST.svc && ST.svc.appoint;
     if (!APs || !APs.appointPack) return null;
     var p = s.post || {};

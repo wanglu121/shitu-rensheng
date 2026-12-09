@@ -1713,6 +1713,7 @@
       if (!checked.ok) { OF.lastError = checked.reason; return null; }
     }
     OF.lastError = '';
+    if (ST.svc.office) ST.svc.office.recordPost(s, false);
 
     /* P0664 岗位履历：换岗即把旧岗记入 postHis（基层正职任职记录用） */
     var oldP = s.post || {};
@@ -1916,6 +1917,7 @@
       } catch (e) { pack = null; }   /* 生成失败不阻断落岗，白文 prevDoc 兜底 */
     }
     s.lastOffer = { type: pend.type, tag: c.tag || '', pv: c.pv, text: disp };
+    if (ST.svc.office) ST.svc.office.recordPost(s, true);
     return { post: s.post, display: disp, offer: c, type: pend.type, pack: pack };
   };
 

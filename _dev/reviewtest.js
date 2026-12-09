@@ -99,7 +99,7 @@ var r4b = PUN.resolveReview(s4, 'full');
 ok(s4.reviewLog && s4.reviewLog.length === 1 && s4.reviewLog[0].kind === 'implicate',
   '审查记录入 reviewLog（含来源）');
 ok(s4.docs && s4.docs.some(function (d) { return d.kind === '审查'; }),
-  '审查进履历档案（docs.kind=审查）');
+  '审查结论文书保留（履历仅显示实际处分）');
 ok(s4.pendingReview === null && s4._lastReviewAt, '处置后阻断解除、保底计时刷新');
 
 /* ---------- 5. 处分后廉洁风险大幅回落 ---------- */
