@@ -1,12 +1,12 @@
 /* ============================================================================
  * L2-services / punish.js —— 处分：档位施加 / 冻结 / 降级 / 期满解除
  * ----------------------------------------------------------------------------
- * 规格来源：5.1（五档）、5.2（定档矩阵）、5.3（处分期与解除）、5.4（降级）、5.7（可编辑参数）
+ * 现行口径：六档处分，记过冻结晋升；降级独立，按实际后果定责任。
  * 配置：L0-config/powers.js
  * ----------------------------------------------------------------------------
  * 三条容易读错的地方（照录规格口径）：
  *   1. 撤职 / 开除 = 本局结束，**没有处分期**，periodYears 记 null；
- *   2. 「五年」不是开除的处分期，而是**科员无级可降**时记大过由 3 年延长至 5 年（5.4）；
+ *   2. 「五年」用于科员无级可降时的替代限制；
  *   3. 绩效封顶与不涨薪**只施加于处分当年**；但「处分期内不得晋升、不得评优」覆盖整个处分期。
  * ----------------------------------------------------------------------------
  * 状态：s.punish[] 每条形如
@@ -48,7 +48,8 @@
   PUN.heaviest = function (s) {
     var all = s.punish || [], best = null;
     for (var i = 0; i < all.length; i++) {
-      if (!best || all[i].i > best.i) best = all[i];
+      var current = levelOf(all[i].key), previous = best && levelOf(best.key);
+      if (!best || (current ? current.i : all[i].i) > (previous ? previous.i : best.i)) best = all[i];
     }
     return best;
   };
@@ -111,10 +112,10 @@
       opts.note = (opts.note ? opts.note + '；' : '') + '原待提拔或重用安排因处分取消';
     }
 
-    /* 科员无级可降 → 记大过由 3 年延长至 5 年（5.4）*/
+    /* 科员无级可降 → 降级处分折算为五年限制。 */
     var clerk = cfg().demote.clerkNoLevel;
     var noLevel = (s.lv === 0);
-    if (key === 'major' && noLevel) periodYears = clerk.demoteYears;
+    if (key === 'demote' && noLevel) periodYears = clerk.demoteYears;
 
     var rec = {
       key: key, name: L.name, i: L.i,
@@ -124,10 +125,12 @@
       released: false,
       demoted: false,
       fromReview: !!opts.fromReview,
+      nature: opts.nature || null,
+      evidenceIds: opts.evidenceIds || [],
       note: opts.note || L.note || ''
     };
 
-    /* 降级：记大过同时降级（5.4）；科员无级可降 → 折算为 5 年不得晋升。
+    /* 独立降级处分；科员无级可降 → 折算为 5 年不得晋升。
      * 2026-11-09 定规：降级也是调动，玩家择 1 岗——处分事实立即入档，
      * 职级下降在择岗（offers.apply）落定后生效；有待择岗占道时排队，
      * 下月初由 engine.nextMonth 弹出。 */
@@ -286,6 +289,7 @@
       amount: fact.amount === undefined ? undefined : Math.max(0, Math.round(fact.amount || 0)),
       criminal: fact.criminal === true,
       status: 'pending', note: note || '' };
+    if (fact.consequence) e.consequence = Object.assign({}, fact.consequence);
     facts.push(e);
     return e;
   };
@@ -306,14 +310,6 @@
     var ids = rk && rk.evidenceIds;
     return PUN.pendingEvidence(s).filter(function (e) { return !ids || ids.indexOf(e.uid) >= 0; });
   }
-  function factNature(facts) {
-    var sums = {}, best = 'duty', max = 0;
-    facts.forEach(function (e) {
-      sums[e.nature] = (sums[e.nature] || 0) + e.points;
-      if (sums[e.nature] > max) { best = e.nature; max = sums[e.nature]; }
-    });
-    return best;
-  }
   function factScore(facts) {
     return Math.min(100, (cfg().review.evidenceBandBase || 60) +
       facts.reduce(function (n, e) { return n + e.points; }, 0));
@@ -332,14 +328,14 @@
     s.riskLedger[nature] = 0;
   };
 
-  /* 定档算式（m17568）：风险分档 × 行为性质 × 领导线上浮 × 累犯升级。
+  /* 无明确损失后果的违规，按事实情节点 × 行为性质 × 领导责任定档。
    * 一经触发就是最终结果，无申诉复核（5.6 appeal.stopsExecution=false 口径）。 */
   PUN.tierOf = function (s, risk, nature) {
     var P = cfg();
     var L = P.lines && P.lines.leadership;
     var isLeader = ST.svc.office ? ST.svc.office.describe(s).leader :
       s.post && ['chief', 'exec', 'deputy', 'inner', 'chair'].indexOf(s.post.kind) >= 0;
-    /* 风险 → 情节档：60 较轻 / 75 一般 / 85 较重 / 95 严重（5.2 情节程度 4 档）*/
+    /* 事实情节点 → 情节档：60 较轻 / 75 一般 / 85 较重 / 95 严重。 */
     var band = risk >= 95 ? 3 : (risk >= 85 ? 2 : (risk >= 75 ? 1 : 0));
     /* 领导线同一行为较非领导线上浮一档（5.2 lines.leadership.uplift）*/
     if (isLeader) band = Math.min(3, band + (L && L.uplift ? L.uplift : 1));
@@ -351,13 +347,51 @@
     var key = row.grades[band] || 'warn';
     /* 廉政/忠诚程序类落开除的一律同时移送司法（5.2 adjust.expelAutoTransferJustice）→ 结局落 1 档 */
     var transfer = false;  /* 司法资格独立由核实事实判定，行政开除不自动等于犯罪。 */
-    /* 累犯升级：此前已受过记大过（major），本次再落记大过 → 撤职。
-     * 只有「第二次记大过」才升级，避免一生两次处分必被开除。 */
-    if (key === 'major') {
-      var hadMajor = (s.punish || []).some(function (p) { return p.key === 'major' || p.key === 'dismiss'; });
-      if (hadMajor) key = 'dismiss';
-    }
     return { key: key, nature: nature, band: band, isLeader: isLeader, transfer: transfer };
+  };
+
+  /* 固定后果梯度不吃风险、职级或态度加档，也不凭事故原始损失归责。
+   * c 只能由实际选择产生，含处置引起的新增损失与伤亡。 */
+  PUN.consequenceKey = function (c) {
+    if (!c) return null;
+    var C = cfg().consequences;
+    if (c.loss >= C.catastrophicLoss || c.deaths >= C.majorDeaths ||
+        c.injuries >= C.majorInjuries) return 'dismiss';
+    if (c.loss >= C.largeLoss || c.deaths > 0 || c.injuries > 0) return 'demote';
+    if (c.loss > 0) return 'demerit';
+    return c.kind === 'publicity' ? 'warn' : null;
+  };
+  PUN.disciplineOf = function (s, charge) {
+    var best = null;
+    charge.forEach(function (e) {
+      var consequence = PUN.consequenceKey(e.consequence);
+      var t = consequence ? { key: consequence, nature: e.nature, consequence: true,
+        isLeader: false, transfer: false } : PUN.tierOf(s, factScore([e]), e.nature);
+      if (!best || levelOf(t.key).i > levelOf(best.key).i) best = t;
+    });
+    if (!best) return null;
+    /* 近三年同类再犯逐级加重，永久老处分仍留档但不无限上浮。 */
+    var now = s.date.y * 12 + s.date.m, r = cfg().recidivism;
+    var previous = (s.punish || []).filter(function (p) {
+      return p.fromReview && p.nature === best.nature &&
+        now - (p.y * 12 + p.m) <= r.windowYears * 12;
+    });
+    if (previous.length && best.key !== 'expel' && best.key !== 'dismiss') {
+      var order = ['warn', 'demerit', 'major', 'demote', 'dismiss'];
+      var at = order.indexOf(best.key);
+      previous.forEach(function (p) { at = Math.max(at, order.indexOf(p.key)); });
+      best.key = order[Math.min(order.length - 1, at + r.steps)];
+      best.repeated = true;
+    }
+    return best;
+  };
+  PUN.consequenceNote = function (c) {
+    if (!c) return '';
+    var parts = [];
+    if (c.loss) parts.push('新增财产损失' + (c.loss / 10000).toFixed(2) + '万元');
+    if (c.deaths) parts.push(c.deaths + '人死亡');
+    if (c.injuries) parts.push(c.injuries + '人重伤');
+    return (c.description || '不当处置造成后果') + (parts.length ? '（' + parts.join('、') + '）' : '');
   };
 
   /* 立案核对实际行为记录；风险决定审查节奏，不能凭分数定罪。 */
@@ -378,8 +412,8 @@
   /* ---------------- 审查流程（用户 2026-11-11）----------------
    * 口径：审查是**弹窗流程**不是静默结算——半年保底 + 职级阈值达线触发，
    * 不占用突发事件位（s.pendingReview，独立阻断）；来文按例行、牵连、
-   * 线索核查区分，态度只影响司法刑期；结果六档
-   * （无事/警告/记过/记大过/撤职/开除）；撤职以下处分下达后
+   * 线索核查区分，态度只影响司法刑期；无处分及六档处分均可发生
+   * （无事/警告/记过/记大过/降级/撤职/开除）；撤职以下处分下达后
    * 廉洁风险值大幅降低（清账），审查与处分全程记录可查。 */
   var ATT_NAME = { refuse: '拒不交代', shift: '推卸责任', partial: '部分交代', full: '全部交代' };
   var ATT_NOTE = {
@@ -391,11 +425,11 @@
   /* 处分下达后廉洁风险清账系数（「撤职以下处分后阈值大幅降低」——风险值大幅回落）。
    * 硬约束（用户 2026-11-11）：**不是所有处分都能清账**——
    *   · 撤职 / 开除：本局结束，档案封存，无清账概念（不在本表即不清）；
-   *   · 警告 / 记过 / 记大过：按档递减清账（越重清得越少）；
+   *   · 警告 / 记过 / 记大过 / 降级：按档递减清账（越重清得越少）；
    *   · 无事：只算「线索淡去」（reviewRisk ×0.4、risk ×0.9），不算清账。
    * 但无论结果如何，处分与审查记录全部入档（s.punish / s.reviewLog / docs），
    * 局终开新局前都可查；开新局即新档案。 */
-  var RISK_CLEAR = { warn: 0.60, demerit: 0.55, major: 0.50 };
+  var RISK_CLEAR = { warn: 0.60, demerit: 0.55, major: 0.50, demote: 0.45 };
 
   PUN.ATT_NAME = ATT_NAME;
 
@@ -481,23 +515,14 @@
     var facts = reviewedFacts(s, rk);
     /* 有合理说明的轻微程序问题可免；受贿、造假、徇私不得靠全部交代抹掉事实。 */
     var exempt = facts.filter(function (e) {
-      return attK === 'full' && e.mitigable && e.nature !== 'integrity' && e.points <= 10;
+      return attK === 'full' && e.mitigable && !PUN.consequenceKey(e.consequence) &&
+        !e.criminal && e.nature !== 'integrity' && e.points <= 10;
     });
     var charge = facts.filter(function (e) { return exempt.indexOf(e) < 0; });
     var filed = charge.length > 0;
     var t = null;
     if (filed) {
-      t = PUN.tierOf(s, factScore(charge), factNature(charge));
-      /* 按核实的行为性质映射处分；交代态度不修改情节档。 */
-      var rowsG = cfg().gradeMatrix || [], rowG = null;
-      for (var gi = 0; gi < rowsG.length; gi++) if (rowsG[gi].key === t.nature) rowG = rowsG[gi];
-      if (!rowG) rowG = rowsG[0];
-      t.key = rowG.grades[t.band] || 'warn';
-      /* 保留累犯升级，避免映射覆盖 tierOf 的升级结论。 */
-      if (t.key === 'major' && (s.punish || []).some(function (p) {
-        return p.key === 'major' || p.key === 'dismiss';
-      })) t.key = 'dismiss';
-      t.transfer = false;
+      t = PUN.disciplineOf(s, charge);
     }
 
     var justice = filed ? PUN.justiceOf(s, charge) : null, judgment = null, restitution = null;
@@ -514,9 +539,12 @@
       var gmap = cfg().gradeMatrix || [], natureName = '违纪';
       for (var i = 0; i < gmap.length; i++) if (gmap[i].key === t.nature) natureName = gmap[i].name;
       note = '核实' + charge.length + '项' + natureName + '违规事实' + (judgment ?
-        '（达到游戏司法追责标准；' + ATT_NOTE[attK] + '）' : '（情节'
+        '（达到游戏司法追责标准；' + ATT_NOTE[attK] + '）' : t.consequence ?
+          '（按实际后果定档；' + ATT_NOTE[attK] + '）' : '（情节'
         + (['较轻', '一般', '较重', '特别严重'][t.band] || '一般')
         + (t.isLeader ? '，领导职务上浮一档' : '') + '；' + ATT_NOTE[attK] + '）');
+      charge.forEach(function (e) { if (e.consequence) note += '；' + PUN.consequenceNote(e.consequence); });
+      if (t.repeated) note += '；近三年同类再犯，加重一档';
       outcome = t.key;
       var L = levelOf(t.key);
       name = L ? L.name : t.key;
@@ -529,7 +557,8 @@
           (judgment.fullRestitution ? '，主动足额退赃从宽' : '') +
           '）；未退本金' + (judgment.outstanding / 10000).toFixed(2) + '万元';
       }
-      var penalty = PUN.add(s, t.key, { fromReview: true, note: note, transfer: t.transfer });
+      var penalty = PUN.add(s, t.key, { fromReview: true, note: note, transfer: t.transfer,
+        nature: t.nature, evidenceIds: charge.map(function (e) { return e.uid; }) });
       if (judgment) {
         penalty.judgment = judgment;
         s.over.judgment = judgment;

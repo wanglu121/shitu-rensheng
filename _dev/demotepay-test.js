@@ -6,7 +6,7 @@
  *   · 下限钳在入职单位基数 × 0.5；原基数已低于下限时只降不升
  * 验证：
  *   ① 单元：onDemote 折算 / 加成清理 / 只对真降级生效 / 下限钳 / 只降不升
- *   ② 集成：处分降级择岗（PUN.add major → resolvePending）落地面薪双降
+ *   ② 集成：处分降级择岗（PUN.add demote → resolvePending）落地面薪双降
  *   ③ 集成：兜底直改降级（摘掉 offers）面薪双降
  *   ④ 集成：4.4 绩效降级兜底直改（猴补 perf.yearScore=fail）面薪双降
  *   ⑤ 年终补贴按 lv 查 levelCoef，降级后自动缩水 */
@@ -86,7 +86,7 @@ console.log('='.repeat(72));
 console.log('② 集成：处分降级择岗落地 → 基数折减入账');
 var s2 = mkDeputy(62011, 4);
 var base2 = s2.pay.base, mon2 = SAL.monthly(s2);
-PUN.add(s2, 'major', { note: '测试' });
+PUN.add(s2, 'demote', { note: '测试' });
 if (!s2.pendingOffer || s2.pendingOffer.type !== 'demote') {
   ok(false, '处分降级未弹出择岗');
 } else {
@@ -104,7 +104,7 @@ console.log('③ 集成：兜底直改降级（无择岗服务）→ 基数折�
 var s3 = mkDeputy(62012, 4);
 var base3 = s3.pay.base;
 ST.svc.offers = null;
-var rec3 = PUN.add(s3, 'major', { note: '测试' });
+var rec3 = PUN.add(s3, 'demote', { note: '测试' });
 ST.svc.offers = OF;
 ok(rec3 && rec3.demoted && s3.lv === 3, '兜底直改降一级');
 ok(s3.pay.base < base3, '兜底直改基数折减：' + base3 + ' → ' + s3.pay.base);

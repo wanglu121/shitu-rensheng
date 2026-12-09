@@ -100,7 +100,14 @@
       else s.reviewRisk = Math.max(0, Math.min(100, (s.reviewRisk || 0) + d.review));
     }
     if (ST.svc.punish && ST.svc.punish.recordEvidence) {
-      if (d.discipline) ST.svc.punish.recordEvidence(s, d.discipline, opt.uid, opt.text);
+      if (d.discipline) {
+        ST.svc.punish.recordEvidence(s, d.discipline, opt.uid, opt.text);
+        if (d.discipline.consequence) {
+          s.docs = s.docs || [];
+          s.docs.push({ y: s.date.y, m: s.date.m, kind: '事件后果',
+            title: opt.polNote || '处置情况核实', summary: ST.svc.punish.consequenceNote(d.discipline.consequence) });
+        }
+      }
       s.attrs.risk = Math.max(s.attrs.risk || 0, ST.svc.punish.riskFloor(s));
     }
 

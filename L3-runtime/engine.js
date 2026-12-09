@@ -1235,7 +1235,7 @@
 
     for (i = 0; i < (s.punish || []).length; i++) {
       var p = s.punish[i];
-      if (p && (p.key === 'demerit' || p.key === 'major' || p.key === 'dismiss' || p.key === 'expel')) hasDemerit = true;
+      if (p && (p.key === 'demerit' || p.key === 'major' || p.key === 'demote' || p.key === 'dismiss' || p.key === 'expel')) hasDemerit = true;
     }
 
     /* 到龄退休的档位：履薄而终 / 平安落地 / 功成身退 / 名垂一方（自上而下第一条命中） */

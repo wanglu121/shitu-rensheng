@@ -88,7 +88,7 @@
   }
 
   /* 处分折减档位：取任内最重的一档 */
-  var PUNISH_ORDER = ['clean', 'warn', 'demerit', 'major'];
+  var PUNISH_ORDER = ['clean', 'warn', 'demerit', 'major', 'demote'];
   function cleanTier(s) {
     var worst = 0;
     (s.punish || []).forEach(function (p) {

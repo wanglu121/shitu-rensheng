@@ -45,7 +45,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟提出现场救援与风险户转移方案：即报带班，专业队伍救人排险，组织老人孩子避险和安置，核实进度反馈；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟由专业救援先入场并设外围安置点：普通村民退出塌方区，以增加安置搬运换取救援现场安全与力量集中；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟启动突发险情报告和救援请示：权限内预警与避险照预案组织，工程清障由专业指挥决定；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "压下塌方险情拒派救援：不派救援不报风险，让值班人员替自己担责" }
+        { tier: 'poor', mods: { consequence: { kind: 'accident', loss: 1600000, deaths: 0, injuries: 0, description: '等天亮再组织排险，第二处护坡滑塌，新增三户房屋受损' } }, decide: 'improper', text: "先让村干部守在路口劝人回家，天亮后再安排工程队，等现场照片齐了合并报送" }
       ]
     },
     {
@@ -59,7 +59,24 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟提出停止推搡并组织物业费协商的方案：登记双方收费与合同依据，安排代表谈判，形成书面答复报负责人；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟分开临时秩序维护与费用协商：先核清争议收费项目，复杂账目约专题会议，以较晚全面结算换取当场停止冲突；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟登记业主意见提请社区依法调解：收费结论待合同与账目核定，现场保障正常出入；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "指使保安压制投诉和拍摄：不解决收费争议，以强制清场遮掩推搡事实" }
+        { tier: 'poor', mods: { consequence: { kind: 'publicity', loss: 0, deaths: 0, injuries: 0, description: '保安按你的要求收走手机并清场，现场视频传播，收费争议演变成舆情' } }, decide: 'improper', text: "让物业先把围观的人请出门口、暂存拍摄设备，收费问题等业主代表下午来办公室再谈" }
+      ]
+    },
+
+    {
+      id: 'crisis.C4.b', affair: 'executive', phase: 4, roles: ['C', 'D'], size: 1.0, cluster: 'commerce_soe',
+      source: 'incident', urgency: 2, priority: 1, decay: 1, lvMin: 0, lvMax: 3,
+      flags: { frontline: true },
+      title: '市场后仓冒烟，商户催着开门营业',
+      body: '早市开门前，后仓配电箱冒出白烟，管理员说以前也跳过闸，换个保险丝就能好。消防值班电话已接通，市场经理却催你别把一整天的生意耽误了。仓里堆着纸箱和几家商户的货。',
+      slots: {},
+      opts: [
+        { tier: 'great', mods: {}, decide: 'accomplish', text: '立即报告带班领导并联络消防，按预案疏散后仓人员、隔开危险区，请专业人员断电排查' },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: '关闭后仓和相邻摊位，请消防到场核验；临时引导商户去已确认安全的外围区域，接受客流减少' },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: '报送配电箱冒烟情况，请带班领导协调专业排查，等安全确认后再恢复相关区域营业' },
+        { tier: 'poor', mods: { consequence: { kind: 'accident', loss: 280000, deaths: 0, injuries: 0,
+          description: '让管理员自行换保险丝并恢复送电，短路引燃纸箱，新增商户货物损毁' } },
+          decide: 'improper', text: '请管理员先换保险丝试送电，仓门口备好灭火器，市场按原计划开门；今天过后再请电工全面查一遍' }
       ]
     },
 
@@ -75,7 +92,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "按预案拉通消防医疗与交通分流：救援通道优先保障，公交合法改线，态势定时报告指挥部" },
         { tier: 'good', mods: { proceduralFault: true, mitigating: true }, decide: 'tradeoff', text: "通信拥塞时先口头协调外围换乘和医疗转运：按预案保障救援，调度留痕暂不齐全，保留通话记录并在恢复后如实补报，以程序瑕疵换取抢救不中断" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "即报火情申请统一指挥：权限内疏散警戒按预案落实，扩大管制与跨部门调度待有权机构决定" },
-        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "怕担责压下火情规模：等伤亡确认才上报，耽误救援与交通处置" }
+        { tier: 'poor', mods: { consequence: { kind: 'accident', loss: 700000, deaths: 0, injuries: 0, description: '按你的安排延后封闭通道和调派消防，火势蔓延至设备间，新增设备损毁' } }, decide: 'improper', text: "先让站方自己处理一层火情，进站通道暂照常开放；等站长给出完整情况再统一调度，免得全城停摆" }
       ]
     },
     {
@@ -89,7 +106,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "依法协调工资清偿与企业重整：劳动监察核欠薪，司法程序处理冻结与重整，合法资金渠道确定后告知发薪节点" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "分开工资争议与经营重整处理：已核工资依法申请优先清偿，产能重启另论证，以较晚恢复生产换取员工债权先获保护" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "登记员工诉求转有权机关核处：保留银行冻结和劳动证据，解冻与支付由法定程序确定" },
-        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "推卸依法协调欠薪责任：只派人守门，不登记工资债权也不移送线索" }
+        { tier: 'poor', mods: { consequence: { kind: 'publicity', loss: 0, deaths: 0, injuries: 0, description: '未登记欠薪诉求即要求员工散去，处置视频传播，引发集中投诉' } }, decide: 'improper', text: "先请企业人事把员工劝回去，银行账户的事等老板回来再谈，今天暂不另设登记点" }
       ]
     },
 
@@ -105,7 +122,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "依法采取专家论证的避险调度：立即组织下游转移，报请有权机构决定泄洪、交通管制与救援支援，安置同步落实" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "抢险加固与预转移并行：在专家确认的安全边界内加固，达到触发条件依法申请泄洪，以更多抢险投入换取减少安全农田受淹" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "即报山塘与县城风险请求上级调度：权限内预警和转移照预案实施，军地支援及水库操作由有权主体决定" },
-        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "怕误判拒绝避险与报告：不转移不申请调度，把溃坝危险推给下游群众" }
+        { tier: 'poor', mods: { consequence: { kind: 'accident', loss: 12000000, deaths: 6, injuries: 4, description: '决定继续观望后未落实转移，山塘溃口，未撤离居民伤亡并新增大片房屋损毁' } }, decide: 'improper', text: "请乡镇再盯一轮水位，今晚先维持原来的巡查安排；等裂缝复测结果出来，再决定是否转移" }
       ]
     },
     {
@@ -119,7 +136,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "发布核实后的更正通报并持续救援：如实报被困人数，不把未经查明的原因当结论，向家属定时反馈并依法调查" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "更正数字并分层发布救援事实：先通报已核人数与行动，事故原因另待调查，以较少当次信息换取避免再次发布未核结论" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "报请归口审核更正通报：即报原通报错误和救援事实，现场救助继续，责任结论待法定调查" },
-        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "把真实追问说成谣言全面压制：拒绝纠正错误通报，阻断媒体和家属获得救援情况" }
+        { tier: 'poor', mods: { consequence: { kind: 'publicity', loss: 0, deaths: 0, injuries: 0, description: '沿用未经核实的平安口径，并要求撤下家属发言，错误通报引发舆情' } }, decide: 'improper', text: "救援继续，通报先沿用上一版；让平台把现场零散消息撤下，等矿方名单核齐后统一回应" }
       ]
     },
 

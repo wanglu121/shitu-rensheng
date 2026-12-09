@@ -808,13 +808,20 @@
   function discipline(d, tier, mods, odec) {
     mods = mods || {};
     if (mods.noViolation) return;
-    if (I.decisionKey(tier, odec) !== 'improper' && !mods.corrupt && !mods.overreach && !mods.proceduralFault) return;
+    if (I.decisionKey(tier, odec) !== 'improper' && !mods.corrupt && !mods.overreach &&
+        !mods.proceduralFault && !mods.consequence && !mods.criminal) return;
     var R = (ST.cfg.effect && ST.cfg.effect.risk) || {};
     var hit = mods.corrupt ? (R.corruptHit || 12) :
       mods.overreach ? (R.overreachHit || 10) : (R.improperHit || 8);
-    d.risk = Math.max(d.risk || 0, hit);
+    var P = ST.svc.punish, ck = P && P.consequenceKey(mods.consequence);
+    var points = ck ? ST.cfg.powers.consequences.points[ck] : hit;
+    d.risk = Math.max(d.risk || 0, Math.min(12, points));
+    d.review = Math.max(d.review || 0, points);
+    if (mods.consequence && !mods.corrupt) d.nature = 'duty';
     d.discipline = { nature: d.nature || 'duty', points: Math.max(hit, d.review || 0),
       amount: Math.max(0, Math.round(d.illegal || 0)),
+      criminal: mods.criminal === true,
+      consequence: mods.consequence ? Object.assign({}, mods.consequence) : undefined,
       proven: true, mitigable: mods.proceduralFault === true && mods.mitigating === true && !mods.corrupt };
   }
 

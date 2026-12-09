@@ -120,8 +120,8 @@
       f6_health: { name: '健康', kind: 'div', by: 100, clamp: [0, 1], src: 'P0620：clamp(健康/100,0,1)' },
       f7_clean:  {
         name: '廉洁', kind: 'tier', src: 'P0620：处分折减 × (1 − 0.3×min(审查风险,100)/100)',
-        tiers: { clean: 1.00, warn: 0.92, demerit: 0.80, major: 0.62 },
-        tierName: { clean: '清白', warn: '警告', demerit: '记过', major: '记大过' },
+        tiers: { clean: 1.00, warn: 0.92, demerit: 0.80, major: 0.62, demote: 0.50 },
+        tierName: { clean: '清白', warn: '警告', demerit: '记过', major: '记大过', demote: '降级' },
         riskFactor: { coef: 0.3, cap: 100, floor: 0.7 }
       }
     },

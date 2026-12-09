@@ -790,13 +790,20 @@
         { key: 'partial', k: 'C', t: '部分交代——说一些小问题，大节保住' },
         { key: 'full', k: 'D', t: '全部交代——有一说一，把问题讲透' }
       ];
-      pane.appendChild(h('div', 'muted',
-        '核实事实决定处分和司法结局；如实交代、主动足额退赃只缩短司法刑期。'));
-      var refund = h('label', 'muted'), refundBox = document.createElement('input');
-      refundBox.type = 'checkbox';
-      refund.appendChild(refundBox);
-      refund.appendChild(document.createTextNode(' 主动退还涉案资产，并用现有现金补还已花掉的本金'));
-      pane.appendChild(refund);
+      var P = ST.svc.punish, facts = P.pendingEvidence(s).filter(function (e) {
+        return !rk.evidenceIds || rk.evidenceIds.indexOf(e.uid) >= 0;
+      }), financial = P.justiceOf(s, facts).amount > 0, refundBox = null;
+      pane.appendChild(h('div', 'muted', financial ?
+        '核实事实决定处分和司法结局；如实交代、主动足额退赃只缩短司法刑期。' :
+        '核实你的处置方式及实际后果，依据事实形成责任结论。'));
+      if (financial) {
+        var refund = h('label', 'muted');
+        refundBox = document.createElement('input');
+        refundBox.type = 'checkbox';
+        refund.appendChild(refundBox);
+        refund.appendChild(document.createTextNode(' 主动退还涉案资产，并用现有现金补还已花掉的本金'));
+        pane.appendChild(refund);
+      }
       atts.forEach(function (a) {
         var b = h('button', 'opt-btn');
         b.appendChild(h('span', 'k', a.k));
@@ -804,7 +811,7 @@
         b.addEventListener('click', function () {
           if (done) return;
           done = true;
-          var out = ST.svc.punish.resolveReview(s, a.key, { restitute: refundBox.checked });
+          var out = ST.svc.punish.resolveReview(s, a.key, { restitute: !!(refundBox && refundBox.checked) });
           if (!out) { closeSheet(); if (onChanged) onChanged(); return; }
           /* 审查优先于突发（用户 2026-11-11）：处置审查时，当月未弹出的突发
            * 事件顺延下月，下月再决定是否继续出。 */

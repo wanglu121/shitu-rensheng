@@ -101,7 +101,7 @@
         provinceAndAbove: { min: 8, name: '省部级及以上' } /* lv8–lv11 */
       },
       /** 「任内有记过及以上」的档位门槛（含本档及更重）*/
-      demeritOrAbove: ['demerit', 'major', 'dismiss', 'expel'],
+      demeritOrAbove: ['demerit', 'major', 'demote', 'dismiss', 'expel'],
       /** 「待处理处分」判定依据：未解除的处分（5.3 处分期满自动解除、记录永久留存）*/
       pendingDisciplineBasis: 'unresolved'
     },

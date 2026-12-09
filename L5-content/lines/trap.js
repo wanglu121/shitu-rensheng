@@ -46,7 +46,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟登记上交信封并说明关联事项：原封不动登记上交，把情况写清报给纪检联络员，连同办理事项一并说明；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟当面退回并保留见证记录：当即打电话让人回来取走，全程有第三人在场，事后补一句记录；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审定退交方式：封存登记金额和材料，待纪检联络员指导后处理；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "收受信封换取关照：隐瞒收钱事实，在关联办事中给老乡便利" }
+        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "文件袋先收进抽屉，按老乡说的把那份手续排到今天；下次见面再慢慢谈这份心意" }
       ]
     },
     {
@@ -74,7 +74,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟退还红包并一次告知补正要求：把红包退回去并当场说明缺件清单，一次性告知补正要求，全程留痕；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟依规容缺受理：拒收红包，仅在缺件符合法定容缺条件时限期补正；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟退回缺件材料报审：登记送红包情况，未经主管负责人审定不越权发证；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', advance: true, text: "收红包跳过缺件发证：明知材料不齐仍给企业办出证件" }
+        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', advance: true, text: "先给企业发证，缺的两页让他回头送齐；材料底下的信封等忙完再收拾" }
       ]
     },
     {
@@ -88,7 +88,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟拒绝宴请并正式反馈检查结论：婉拒并说明纪律要求，把检查结论按程序书面反馈给{org}；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟保留公务联系方式：谢绝饭局，后续对接只走正式渠道；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请确认接触纪律：记录邀请，未获合规意见不接受宴请；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "接受宴请和购物卡：收下利益交换条件，承诺以后关照" }
+        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "留下和同行吃顿饭，老板说随餐那张卡是给大家的，就让他放在自己的文件袋里，检查意见回去再细改" }
       ]
     },
     {
@@ -102,7 +102,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟登记上交购物卡并申请回避：把卡登记上交，同时提请在采购环节回避{org}；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟当场退回并要求停止送礼：当场退回，并提醒他以后不要再到办公室来送东西；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请纪检审定退交办法：封存卡片登记来源，等待正式处理意见；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "收受供应商购物卡：隐瞒利益往来，继续参与关联对账采购" }
+        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "年货卡先带回去给家里用，对账还是自己经办；老板也是老合作方，往后的补货继续交给他" }
       ]
     },
     {
@@ -174,7 +174,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟拒绝干股并报告申请回避：当场拒绝，并把这次谈话如实报告组织，随后申请在相关事项上回避；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟断开私人利益往来：明确拒绝分红，关联项目继续由合规流程处理；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请组织审定利益冲突：记录谈话和项目联系，未获意见不参与相关评审；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "安排亲戚代持干股：隐匿受益关系，接受不出资分红" }
+        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "让家里人先代收这份分红，自己不出面登记；项目照旧由自己跟进，老板说的扩股就按这个安排" }
       ]
     },
     {
@@ -188,7 +188,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟拒绝低价房并报告关联接触：拒绝，并书面报告这次接触，涉及该企业的业务一律回避；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟退出私人购房洽谈：拒绝偏离市价交易，业务仍按公开程序办理；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请组织核定回避事项：提交房价和接触记录，待审定后处理业务；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "让家人低价购房收差价：以亲属名义接受企业输送的利益" }
+        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "让家里人去签内部价协议，房款和手续由对方安排；公司项目这边仍由自己接着办" }
       ]
     },
     {
@@ -202,7 +202,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟退费报告并依法组织验收：原样退回并报告，验收按规定组织，必要时申请更换验收人员；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟拒收咨询费按标准核验：先查问题，符合标准才提出验收意见；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审定验收回避：封存送费记录，待主管负责人另定验收安排；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', advance: true, text: "收咨询费无视缺陷通过验收：明知标准未达仍签字，让工程进入交付" }
+        { tier: 'poor', mods: { corrupt: true, criminal: true }, decide: 'improper', advance: true, text: "按施工方整理的验收稿先签，缺项列入交付后整改；专家费用就照纸袋里的安排结算，免得项目错过节点" }
       ]
     },
     {
@@ -230,7 +230,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟拒绝说情并落实回避保密：拒绝并记录在案，评标全程按回避和保密规定办；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟限定为公开招标信息答复：拒绝联系专家，对方按法定渠道提出问题；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审定违规接触处理：登记投标人邀约，待主管负责人和纪检意见；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "收资料费向专家打招呼：通过利益交换干预评标公正" }
+        { tier: 'poor', mods: { corrupt: true, criminal: true }, decide: 'improper', text: "把这家的方案私下转给熟悉的评标专家，请他多看看技术亮点；前期资料费让对方按约定结清" }
       ]
     },
     {

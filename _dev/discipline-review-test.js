@@ -112,10 +112,10 @@ ok(frozen.pendingReview, '处分期的新违规仍触发审查');
 ok(review(frozen).outcome !== 'none', '处分期新违规可以另行处理');
 eq(frozen.punish.length, 2, '新事实追加一次处分');
 const relapse = state(70109);
-P.add(relapse, 'major');
+P.add(relapse, 'major', { fromReview: true, nature: 'duty' });
 P.recordEvidence(relapse, { nature: 'duty', points: 25, proven: true, mitigable: false },
   'new-duty', '新发生的严重失职'); relapse.attrs.risk = 40;
-eq(review(relapse, 'partial').outcome, 'dismiss', '第二次记大过在态度映射后仍升级撤职');
+eq(review(relapse, 'partial').outcome, 'demote', '近三年同类记大过再犯逐级加重到降级');
 const batch = state(70110);
 play(batch, 'trap.P1.h', 'improper', 'first');
 batch.pendingReview = P.makeReview(batch);

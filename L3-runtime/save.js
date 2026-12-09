@@ -113,6 +113,12 @@
         typeof v.confession === 'boolean' && typeof v.fullRestitution === 'boolean' &&
         typeof v.model === 'string';
     }
+    function consequence(v) {
+      return obj(v) && ['publicity', 'accident'].indexOf(v.kind) >= 0 &&
+        ['loss', 'deaths', 'injuries'].every(function (k) {
+          return num(v[k]) && Number.isInteger(v[k]) && v[k] >= 0;
+        }) && typeof v.description === 'string';
+    }
     if (s.over && !optional(s.over.judgment, judgment) ||
         !(s.punish || []).every(function (p) { return optional(p.judgment, judgment); }) ||
         !(s.reviewLog || []).every(function (r) { return optional(r.judgment, judgment); }) ||
@@ -135,6 +141,7 @@
         optional(e.amount, function (v) { return num(v) && v >= 0 && Number.isInteger(v); }) &&
         optional(e.criminal, function (v) { return typeof v === 'boolean'; }) &&
         optional(e.judicialHandled, function (v) { return typeof v === 'boolean'; }) &&
+        optional(e.consequence, consequence) &&
         ['pending', 'handled', 'exempt'].indexOf(e.status) >= 0 &&
         typeof e.note === 'string' && optional(e.closedAt, date) &&
         (e.status === 'pending' || date(e.closedAt));

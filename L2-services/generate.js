@@ -2006,6 +2006,8 @@
       decide: opt.decide || ST.svc.inst.decisionKey(opt.tier, opt),
       advance: opt.advance === true,
       title: ins.title, d: opt.d,
+      consequence: opt.d && opt.d.discipline && opt.d.discipline.consequence
+        ? ST.svc.punish.consequenceNote(opt.d.discipline.consequence) : '',
       ownerScope: ST.svc.project && ST.svc.project.scopeOf(s.post),
       ownerPlace: (ST.svc.project && ST.svc.project.placeOf(s.post)) || '',
       required: !!(it.required || ins.required),
@@ -2116,8 +2118,9 @@
       rec.polNote = '项目链·立项';
       rec.d = Object.assign({}, rec.d, { pol: 0 });
     }
-    if (ST.svc.apply) ST.svc.apply.delta(s, rec.d, { tier: rec.tier, text: rec.text, uid: uid });
+    if (ST.svc.apply) ST.svc.apply.delta(s, rec.d, { tier: rec.tier, text: rec.text, uid: uid, polNote: ins.title });
     if (ST.svc.decision) ST.svc.decision.after(s, item, ins, opt, rec, pending);
+    if (rec.consequence) rec.outcome += '；' + rec.consequence;
     var effects = { attrs: {}, panels: {}, cash: (s.money || 0) - before.money,
       review: (s.reviewRisk || 0) - before.review };
     ['rep', 'sub', 'net', 'pol', 'risk', 'health'].forEach(function (k) {
@@ -2130,6 +2133,7 @@
     });
     rec.effects = effects;
     var cv = s.cvLog[s.cvLog.length - 1];
+    cv.outcome = rec.outcome;
     cv.effects = effects;
     if (rec.d.discipline) cv.discipline = Object.assign({}, rec.d.discipline);
     return rec;

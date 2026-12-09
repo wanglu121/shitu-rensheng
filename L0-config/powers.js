@@ -1,10 +1,9 @@
 /* ============================================================================
- * L0-config / powers.js —— 处分体系：五档处分 / 处分期 / 降级 / 数值参数
+ * L0-config / powers.js —— 处分体系：六档处分 / 处分期 / 独立降级 / 后果定档
  * _src: 5.1（表 6x3 五档处分）× 5.3（处分期计算与解除）× 5.4（降级与职级处理）
  *       × 5.7（可编辑参数）+ 5.2（定档矩阵，供 5.7 参数挂接）
  * ----------------------------------------------------------------------------
- * 注意：5.7 明列「五档处分期年数（1／2／3／5）」——第 5 档指记大过的**特殊情形**
- * （科员无级可降 → 处分期由 3 年延长至 5 年），不是"开除有 5 年处分期"。
+ * 记过冻结晋升两年，记大过与降级分开。无级可降时折算五年限制。
  * 撤职与开除均为本局结束（出局），无解除概念，periodYears 记 null。
  * ========================================================================== */
 (function (ST) {
@@ -13,7 +12,7 @@
   ST.cfg.powers = {
     _src: '5.1 表(6x3) / 5.2 表(6x5) / 5.3 / 5.4 / 5.7',
 
-    /* ---- 5.1 五档处分 ---- */
+    /* ---- 六档处分 ---- */
     levels: [
       {
         i: 1, key: 'warn', name: '警告',
@@ -35,22 +34,29 @@
       },
       {
         i: 3, key: 'major', name: '记大过',
-        periodYears: 3, demote: true, gameOver: false,
+        periodYears: 3, demote: false, gameOver: false,
         perfCap: 'pass',
         payFreeze: true,
         promoteFreeze: true,
         canBeExcellent: false,
-        note: '三年内不得晋升；当年绩效封顶合格、不涨薪；同时予以降级（5.4）。'
+        note: '三年内不得晋升；当年绩效封顶合格、不涨薪；记大过本身不改变职级。'
       },
       {
-        i: 4, key: 'dismiss', name: '撤职',
+        i: 4, key: 'demote', name: '降级',
+        periodYears: 3, demote: true, gameOver: false,
+        perfCap: 'pass', payFreeze: true, promoteFreeze: true,
+        canBeExcellent: false,
+        note: '降低一级并减薪，重新计算任职年限；三年内不得晋升、不得评优。科员无级可降时折算为五年限制。'
+      },
+      {
+        i: 5, key: 'dismiss', name: '撤职',
         periodYears: null, demote: false, gameOver: true,
         perfCap: null, payFreeze: null, promoteFreeze: null,
         canBeExcellent: false,
         note: '撤销现任职务，本局结束（出局）。撤职不设降级前置（5.4）。'
       },
       {
-        i: 5, key: 'expel', name: '开除',
+        i: 6, key: 'expel', name: '开除',
         periodYears: null, demote: false, gameOver: true,
         perfCap: null, payFreeze: null, promoteFreeze: null,
         canBeExcellent: false,
@@ -75,12 +81,12 @@
 
     /* ---- 5.4 降级与职级处理 ---- */
     demote: {
-      onlyAsMajorPunishment: true,        /* 降级专作为记大过的惩罚措施 */
+      onlyAsDemotePunishment: true,       /* 降级为独立处分，不附加于记大过。 */
       steps: 1,                           /* 按十二级职级链降一级 */
       postRule: '职务改任低一级领导职务，或转任非领导职务',
       recalcOnNewLevel: '层级系数、月薪补贴与考核均按新职级重新起算',
       /** 科员无级可降：降级措施折算为五年内不得晋升（5.1 第三档 + 5.4） */
-      clerkNoLevel: { demoteYears: 5, perfCap: 'pass', payFreeze: true, note: '科员为最低职级，无级可降，处分期由三年延长至五年' },
+      clerkNoLevel: { demoteYears: 5, perfCap: 'pass', payFreeze: true, note: '科员为最低职级，降级折算为五年限制' },
       noDemoteBeforeDismiss: true         /* 撤职／开除不设降级前置 */
     },
 
@@ -90,7 +96,7 @@
       {
         key: 'duty', name: '勤职类',
         acts: ['失职渎职', '违规决策', '瞒报漏报', '长期搁置'],
-        grades: ['warn', 'demerit', 'major', 'major']
+        grades: ['warn', 'demerit', 'major', 'demote']
       },
       {
         key: 'integrity', name: '廉政类',
@@ -154,6 +160,15 @@
       evidenceBandBase: 60              /* 定档看事实情节，不拿立案门槛冒充情节分 */
     },
 
+    /* 后果定档只认玩家不当处置造成的增量损失；事故原有损失不计责任。
+     * 数额、人数为游戏分档参数。明确犯罪事实另走司法，事故严重不自动定罪。 */
+    consequences: {
+      largeLoss: 1000000, catastrophicLoss: 10000000,
+      majorDeaths: 3, majorInjuries: 10,
+      points: { warn: 8, demerit: 12, major: 18, demote: 24, dismiss: 36 }
+    },
+    recidivism: { windowYears: 3, steps: 1 },
+
     /* 游戏中的涉腐司法与刑期模型（不作为现实量刑建议）。金额按取得时元数累计，
      * 不因花掉、变现、交代或退赃下降；风险与职级不代替犯罪事实。 */
     justice: {
@@ -174,9 +189,9 @@
     /* ---- 5.7 可编辑数值参数 ---- */
     params: {
       _src: '5.7',
-      periodYearsOptions: [1, 2, 3, 5],     /* 五档处分期年数 */
-      perfCapByLevel: { warn: 'good', demerit: 'pass', major: 'pass', dismiss: null, expel: null },
-      payFreezeYearsByLevel: { warn: 0, demerit: 1, major: 1, dismiss: null, expel: null },
+      periodYearsOptions: [1, 2, 3, 5],     /* 可选处分期年数 */
+      perfCapByLevel: { warn: 'good', demerit: 'pass', major: 'pass', demote: 'pass', dismiss: null, expel: null },
+      payFreezeYearsByLevel: { warn: 0, demerit: 1, major: 1, demote: 1, dismiss: null, expel: null },
       gradeMatrixEditable: true,
       bandShiftRange: [-1, 1],              /* 情节浮动幅度（档位） */
       lineUpliftMin: 1,
@@ -194,11 +209,11 @@
     var U = ST.cfg.util, e = [], i, j;
     var P = ST.cfg.powers;
 
-    /* 五档齐全，顺序与 5.1 一致 */
-    e = e.concat(U.len(P.levels, 5, '处分档位'));
-    var order = ['warn', 'demerit', 'major', 'dismiss', 'expel'];
-    var names = ['警告', '记过', '记大过', '撤职', '开除'];
-    var periods = [1, 2, 3, null, null];
+    /* 六档处分，记大过与降级独立。 */
+    e = e.concat(U.len(P.levels, 6, '处分档位'));
+    var order = ['warn', 'demerit', 'major', 'demote', 'dismiss', 'expel'];
+    var names = ['警告', '记过', '记大过', '降级', '撤职', '开除'];
+    var periods = [1, 2, 3, 3, null, null];
     for (i = 0; i < P.levels.length; i++) {
       var L = P.levels[i];
       if (L.key !== order[i]) e.push('第 ' + (i + 1) + ' 档 key 应为 ' + order[i] + '，实为 ' + L.key);
@@ -206,9 +221,10 @@
       if (L.periodYears !== periods[i]) e.push(L.name + ' 处分期应为 ' + periods[i] + '，实为 ' + L.periodYears);
       if (L.i !== i + 1) e.push(L.name + ' 的 i 应为 ' + (i + 1));
     }
-    if (P.levels[2].demote !== true) e.push('记大过必须同时降级（5.4）');
+    if (P.levels[2].demote !== false) e.push('记大过不得自动降级');
+    if (P.levels[3].demote !== true) e.push('降级处分必须降低一级');
     if (P.levels[0].demote !== false || P.levels[1].demote !== false) e.push('警告／记过不降级');
-    if (P.levels[3].gameOver !== true || P.levels[4].gameOver !== true) e.push('撤职／开除应为本局结束');
+    if (P.levels[4].gameOver !== true || P.levels[5].gameOver !== true) e.push('撤职／开除应为本局结束');
 
     /* 5.3 冻结规则 */
     if (P.freeze.duringPeriod !== true) e.push('处分期内不得晋升（5.3）');
@@ -218,12 +234,12 @@
     /* 5.4 科员无级可降 → 五年 */
     if (!P.demote.clerkNoLevel || P.demote.clerkNoLevel.demoteYears !== 5) e.push('clerkNoLevel.demoteYears 应为 5（5.4）');
     if (P.demote.steps !== 1) e.push('降级应按十二级职级链降一级');
-    if (P.demote.onlyAsMajorPunishment !== true) e.push('降级专作为记大过的惩罚措施（5.4）');
+    if (P.demote.onlyAsDemotePunishment !== true) e.push('降级为独立处分');
 
     /* 5.2 定档矩阵：5 类、每类 4 档、档位 key 合法 */
     e = e.concat(U.len(P.gradeMatrix, 5, '定档矩阵行为类'));
     e = e.concat(U.len(P.bands, 4, '情节程度'));
-    var legalKeys = { warn: 1, demerit: 1, major: 1, dismiss: 1, expel: 1 };
+    var legalKeys = { warn: 1, demerit: 1, major: 1, demote: 1, dismiss: 1, expel: 1 };
     for (i = 0; i < P.gradeMatrix.length; i++) {
       var g = P.gradeMatrix[i];
       if (!g.grades || g.grades.length !== 4) { e.push(g.name + ' 应有 4 个档位'); continue; }

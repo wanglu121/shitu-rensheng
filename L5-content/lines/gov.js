@@ -1470,6 +1470,38 @@
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交跨区域协作议题会商：明确本地与毗邻地区权限，形成合法合作安排再报集体研究" },
         { tier: 'poor', mods: {}, decide: 'improper', text: "拒绝协调让接壤规划继续冲突：各画各的圈，协同以后再说" }
       ]
+    },
+    {
+      id: 'gov.M6.public_service', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5,
+      cluster: 'office_affairs', scope: 'internal', source: 'people', urgency: 1, priority: 1, decay: 1,
+      lvMin: 8, lvMax: 11, bandGate: ['province', 'national'], flags: {},
+      title: '在线服务改版后，申领人找不到补件入口',
+      body: '多地反馈{subject}系统改版后，补件入口被藏进新的页面，客服还在照旧模板答复。申领人反复上传又反复被退回，留言中已有截图。承办单位说先撑过上线考核，下一版再改。整改和责任如何处置，所属单位等你的监督意见。',
+      slots: { subject: { kind: 'word', words: ['资格核验', '补助申领', '异地证明', '服务预约'] } },
+      opts: [
+        { tier: 'great', mods: {}, decide: 'accomplish', text: '责成承办单位核对退件原因，恢复清晰的补件入口和人工通道，先处理已受影响申请，再如实反馈整改结果' },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: '先在首页增加人工登记入口，复杂功能分批修复；承担额外人工核验，保证申请人不必重复提交' },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: '将截图和退件记录转承办单位核验，要求明确临时办理渠道，并报送修改计划' },
+        { tier: 'poor', mods: { consequence: { kind: 'publicity', loss: 0, deaths: 0, injuries: 0,
+          description: '按你的要求清理投诉留言并维持旧答复，申请人截图传播，引发对服务整改造假的质疑' } },
+          decide: 'improper', text: '先让客服清理重复留言，继续按现有模板答复；考核材料照原上线计划报送，入口改动放到下一版' }
+      ]
+    },
+    {
+      id: 'gov.M6.relief_accounts', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5,
+      cluster: 'office_affairs', scope: 'internal', source: 'people', urgency: 1, priority: 1, decay: 1,
+      lvMin: 8, lvMax: 11, bandGate: ['province', 'national'], flags: {},
+      title: '救助拨款台账对不上，受助人还在等到账',
+      body: '{subject}拨款汇总里有一批重复收款账户，承办单位说是合并台账时的格式问题，申请人又在催到账。复核组建议核清差异后拨付无争议部分，项目负责人担心影响全批次的进度考核。款项核查与责任如何处置，所属单位等你的监督意见。',
+      slots: { subject: { kind: 'word', words: ['灾后临时救助', '困难群众救助', '临时生活补贴', '应急安置补助'] } },
+      opts: [
+        { tier: 'great', mods: {}, decide: 'accomplish', text: '要求核对原始申请与收款账户，先依法拨付无争议部分，重复记录暂停并逐笔告知申请人' },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: '安排专人复核差异账户，其余批次先走合法拨付流程，接受分批到账并公开解释时间差' },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: '将账户差异和群众诉求提交财务复核，要求给出合法拨付范围与核查时限' },
+        { tier: 'poor', mods: { consequence: { kind: 'accident', loss: 420000, deaths: 0, injuries: 0,
+          description: '未核重复账户便要求全批拨付，款项错付且部分无法追回，新增公共资金损失' } },
+          decide: 'improper', text: '先按合并后的台账全批拨付，账户差异等月底对账时处理，不能让这次进度考核掉下来' }
+      ]
     }
 
   ], 'gov');
