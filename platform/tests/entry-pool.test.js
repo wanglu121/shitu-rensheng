@@ -17,6 +17,9 @@ function boot() {
              Number: Number, Boolean: Boolean, Math: Math, Date: Date, RegExp: RegExp, Error: Error };
   sb.window = { ST: ST };
   vm.createContext(sb);
+  ['L0-config/deptprofiles.js','L0-config/institution-data.js','L0-config/institutions.js','L0-config/posts.js'].forEach(function (rel) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, rel), 'utf8'), sb, { filename:rel });
+  });
   vm.runInContext(CODE, sb, { filename: 'entry.js' });
   return ST.svc.entry;
 }
@@ -40,9 +43,9 @@ function run() {
 
   test('四档权重均 > 0，且二线档在池中', function () {
     var EN = boot();
+    var pool = EN.govItems('city');
     ['core', 'major', 'minor', 'second'].forEach(function (k) {
-      assert.ok(EN.TIERS[k] && EN.TIERS[k].w > 0, k + ' 档权重应为非零');
-      assert.ok(EN.TIERS[k].list.length > 0, k + ' 档应有部门');
+      assert.ok(pool.some(function (d) { return d.tier === k && d.w > 0; }), k + ' 档应有部门且权重非零');
     });
   });
 

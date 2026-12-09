@@ -47,7 +47,7 @@ function fullPost(p, city) {
     title: p.title, kind: p.kind, lv: p.lv, org: { band: 'city', top: p.deptName } };
 }
 function snap(p) {
-  return { lv: p.lv, kind: p.kind, band: 'city', sys: P.sysOf({ deptName: p.deptName, title: p.title }) || 'gov',
+  return { lv: p.lv, kind: p.kind, band: 'city', sys: P.postSys({ deptName: p.deptName, title: p.title }) || 'gov',
     title: p.title, deptName: p.deptName, org: { band: 'city', top: p.deptName }, display: p.title,
     prov: '江南省', city: '临江市' };
 }
@@ -74,7 +74,7 @@ POSTS.forEach(function (from) {
       var bodies = pk.files.map(function (f) { return String(f.body || ''); }).join(' | ');
       chk(seq && seq.seq && seq.seq.length, tag, '序列为空');
       chk(pk.files.length >= 1, tag, '无文件');
-      var toSys = P.sysOf({ deptName: to.deptName, title: to.title });
+      var toSys = P.postSys({ deptName: to.deptName, title: to.title });
       /* #294（2026-11-24 用户拍板）：地方委员会书记兼任本级民大常委会主任，
        * 书记走党委程序（A₁/A₁′），民大主任走本级民代会选举（B₁），两套程序、
        * 两份文书、职务分记——书记岗位的 B₁ 正文出现民大机关名属正常，豁免。 */
@@ -136,8 +136,8 @@ POSTS.forEach(function (from) {
 })();
 
 /* ---- 职位生成全条线 × 调动类型：deptprofiles.LINES × band × lv × promote/reuse/rotate ---- */
-var BANDS = ['town', 'county', 'city', 'province', 'national'];
-var LV = { town: [0, 2, 3], county: [0, 2, 3, 4, 5], city: [0, 3, 4, 5, 6], province: [0, 3, 5, 6, 7, 8], national: [0, 5, 7, 9, 10] };
+var BANDS = ['town', 'county', 'city', 'province', 'central'];
+var LV = { town: [0, 2, 3], county: [0, 2, 3, 4, 5], city: [0, 3, 4, 5, 6], province: [0, 3, 5, 6, 7, 8], central: [0, 5, 7, 9, 10] };
 var D = ST.cfg.deptprofiles;
 D.LINES.forEach(function (L) {
   var deptBase = L.depts[0];
@@ -151,19 +151,19 @@ D.LINES.forEach(function (L) {
         s.post = { band: band, prov: '北原省', city: '潮阳市', county: '随云县', town: '云溪镇', title: title, kind: kind, deptName: deptBase, org: { band: band, deptName: deptBase, top: deptBase } };
         var c = { kind: kind, lv: lv, title: title, display: title, band: band, deptName: deptBase, type: type,
           prov: '北原省', city: '潮阳市', county: '随云县', town: '云溪镇', org: { top: deptBase } };
-        c.prev = { lv: lv, kind: kind, band: band, sys: P.sysOf(c) || 'gov', title: title, deptName: deptBase,
+        c.prev = { lv: lv, kind: kind, band: band, sys: P.postSys(c) || 'gov', title: title, deptName: deptBase,
           org: { band: band, top: deptBase }, display: title, prov: '北原省', city: '潮阳市', county: '随云县', town: '云溪镇' };
         var pk;
         try { pk = AP.appointPack(s, c, type); }
         catch (e) { bad.push('[' + tag + '] 抛异常: ' + e.message); return; }
-        var toSys = P.sysOf(c);
+        var toSys = P.postSys(c);
         var types = pk.files.map(function (f) { return f.type; }).join('+');
         pk.files.forEach(function (f) {
           chk(f.org && f.docTitle && f.docNo && f.body, tag, '文件字段缺失: ' + f.type);
           chk(!/undefined|NaN|\{|\}|【待/.test(f.body), tag, '占位残留: ' + String(f.body).slice(0, 60));
           chk(!AP.checkRedline(f.type, f.body), tag, '红线: ' + f.type + ' ' + AP.checkRedline(f.type, f.body));
         });
-        if (band !== 'national' && toSys === 'party' &&
+        if (band !== 'central' && toSys === 'party' &&
             /(^|\+)(B1|B2|C|P1|P2)(\+|$)/.test(types)) {
           /* national 层的 P₁/P₂ 是既有国家级公告轨道（3.6.6），不按越界判罚 */
           bad.push('[' + tag + '] 党委职务走了人大/政府程序: ' + types);

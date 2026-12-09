@@ -39,7 +39,7 @@
     sup4: { lines: ['proc'] },
     pet1: { lines: ['gov'], service: true }, pet2: { lines: ['gov'], service: true },
     pet3: { lines: ['gov'], service: true }, pet4: { government: true },
-    cmn1: { lines: ['org'] }, cmn2: { standing: true }, cmn3: { lines: ['polaff'], bands: ['city', 'province', 'national'] },
+    cmn1: { lines: ['org'] }, cmn2: { standing: true }, cmn3: { lines: ['polaff'], bands: ['city', 'province', 'central'] },
     cmn4: { government: true }
   };
   L.officeAllows = function (s, tplId) {

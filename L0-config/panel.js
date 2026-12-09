@@ -30,7 +30,7 @@
        * 省 3万亿~12万亿 / 全国约130万亿。 */
       initByLevel: {
         town: [3, 50], county: [100, 400], city: [2000, 8000],
-        province: [30000, 120000], national: [1200000, 1450000]
+        province: [30000, 120000], central: [1200000, 1450000]
       }
     },
     {
@@ -40,12 +40,12 @@
        * 运行时由「GDP × gdpShare」推得并夹到本区间，避免出现「GDP 100 亿、财政 40 亿」。 */
       initByLevel: {
         town: [0.2, 4], county: [10, 30], city: [150, 600],
-        province: [3000, 9000], national: [180000, 230000]
+        province: [3000, 9000], central: [180000, 230000]
       },
       /* T2 表注「≈GDP6–10%」，留上沿 12% 以覆盖财政强县；
        * 全国口径另计（税收集中度更高，约 13–17%）。 */
       gdpShare: [0.06, 0.12],
-      gdpShareByBand: { national: [0.13, 0.17] }
+      gdpShareByBand: { central: [0.13, 0.17] }
     },
     {
       key: 'pop', name: '常住人口', short: '人口', unit: '万人',
@@ -53,14 +53,14 @@
       /* 乡镇 1~10 / 县区 30~100（用户口径）/ 地市 300~900 / 省 3000~9000 / 全国约 14亿。 */
       initByLevel: {
         town: [1, 10], county: [30, 100], city: [300, 900],
-        province: [3000, 9000], national: [138000, 142000]
+        province: [3000, 9000], central: [138000, 142000]
       }
     },
     {
       key: 'env', name: '环境指数', short: '环境', unit: '指数',   // 0–100
       init: 70, min: 0, max: 100, clamp: true,
       /* T2：乡镇 65–85 / 县区 60–85 / 地市 55–80 / 省 60–80(均) —— 规格原文即数值区间 */
-      initByLevel: { town: [65, 85], county: [60, 85], city: [55, 80], province: [60, 80], national: [62, 78] }
+      initByLevel: { town: [65, 85], county: [60, 85], city: [55, 80], province: [60, 80], central: [62, 78] }
     },
     {
       key: 'debt', name: '政府债务余额', short: '债务', unit: '亿元',
@@ -69,7 +69,7 @@
        * 运行时由「财政收入 × debtToBudget」推得并夹到本区间。 */
       initByLevel: {
         town: [0.5, 15], county: [20, 150], city: [500, 4000],
-        province: [15000, 50000], national: [600000, 800000]
+        province: [15000, 50000], central: [600000, 800000]
       },
       debtToBudget: [1.0, 5.0]
     },
@@ -80,7 +80,7 @@
       /* 省级以上不再按地块数管理，此处取「年度建设用地指标折算亩」，仅供结算量纲一致 */
       initByLevel: {
         town: [500, 6000], county: [8000, 60000], city: [80000, 600000],
-        province: [200000, 800000], national: [600000, 1000000]
+        province: [200000, 800000], central: [600000, 1000000]
       }
     },
     {
@@ -89,7 +89,7 @@
       /* T2：1.6–2.6 / 2.2–3.8 / 3.0–5.0 / 3.5–8.0 —— 规格原文即数值区间 */
       initByLevel: {
         town: [1.5, 2.4], county: [2.4, 4.2], city: [3.6, 6.2],
-        province: [4.0, 7.8], national: [4.2, 5.6]
+        province: [4.0, 7.8], central: [4.2, 5.6]
       }
     },
     {
@@ -98,7 +98,7 @@
       /* T2：5–15 / 10–30 / 20–60 / 40–120 —— 规格原文即数值区间 */
       initByLevel: {
         town: [5, 15], county: [10, 30], city: [20, 60],
-        province: [40, 120], national: [60, 160]
+        province: [40, 120], central: [60, 160]
       }
     },
     {
@@ -107,7 +107,7 @@
       /* T2：各级均 3–8；行政层级越高信用越好、成本越低（用户口径：逐级上推） */
       initByLevel: {
         town: [4.5, 8.0], county: [3.8, 6.5], city: [3.4, 5.6],
-        province: [3.0, 4.6], national: [2.6, 3.6]
+        province: [3.0, 4.6], central: [2.6, 3.6]
       }
     }
   ];
@@ -118,8 +118,8 @@
 
     panels: PANELS,
     count: PANELS.length,
-    levels: ['town', 'county', 'city', 'province', 'national'],
-    levelName: { town: '乡镇', county: '县区', city: '地市', province: '省／直辖', national: '全国' },
+    levels: ['town', 'county', 'city', 'province', 'central'],
+    levelName: { town: '乡镇', county: '县区', city: '地市', province: '省／直辖', central: '全国' },
 
     /* 面板月度口径：3.4.4 / P0172 明确「面板数值的变动全部来源于事件选项的Δ结算」，
      * 无月度自然漂移、无月度回归；本表全为 0，保留结构供后续调平挂接。 */
@@ -250,6 +250,8 @@
   ST.cfg.panel.lineKeyOfDept = function (name) {
     var P = ST.cfg.panel, d = String(name || '').replace(/[\s\u3000]/g, '');
     if (!d) return 'gov';
+    var line = ST.cfg.institutions && ST.cfg.institutions.lineOf(d);
+    if (line) return line;
     /* 主口径：L0-config/deptprofiles.js（3.5.7 第 1～34 条总册） */
     var DP = ST.cfg.deptprofiles;
     if (DP && DP.byDept) return DP.byDept(d);

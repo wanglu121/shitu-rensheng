@@ -27,7 +27,9 @@ var ST = global.ST, PP = ST.svc.postpath, OF = ST.svc.offers, EN = ST.svc.entry,
 var P = ST.cfg.posts;
 var bad = 0;
 function chk(cond, msg) { if (!cond) { console.log('  !! ' + msg); bad++; } }
-function sysOf(c) { return P.sysOf(c || {}); }
+/* 统计用岗位细分标签 postSys（F2.1：postSys 已收敛为 5 值身份分类，
+ * 细分出现频率由 postSys 给出，poolClass 装配不变）。 */
+function postSys(c) { return P.postSys(c || {}); }
 
 /* ---------------- ① 入职池 ---------------- */
 console.log('=== ① 入职池：系统口单位的出现频率与条线可用性 ===');
@@ -36,7 +38,7 @@ for (var i = 0; i < N; i++) {
   var s = ST.model.create(1000 + i, {});
   s.lv = 0;
   EN.roll(s, ST.svc.rng.stream(s, 'entry'));
-  var sys = sysOf(s.post);
+  var sys = postSys(s.post);
   tally[sys] = (tally[sys] || 0) + 1;
   if (!samples[sys]) samples[sys] = PP.display(s);
   if (sys !== 'gov' && sys !== 'police') {
@@ -53,11 +55,11 @@ Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; }).forEach
   chk(tally[k] > 0, '入职池未出现 ' + k);
   chk(tally[k] >= N * 0.008, k + ' 出现比例过低：' + tally[k] + ' / ' + N);
 });
-/* 四大口合计应当落在 50 / 30 / 8 / 12 附近（目标取自 P.POOL_W，容差 4 个点） */
-var clsT = { gov: 0, party: 0, npc: 0, legal: 0 };
-Object.keys(tally).forEach(function (k) { clsT[P.poolClass(k)] += tally[k]; });
+/* 五大口合计应当落在 45 / 30 / 12 / 10 / 3 附近（真源 F2.1，目标取自 P.POOL_W，容差 4 个点） */
+var clsT = { gov: 0, party: 0, legal: 0, disc: 0, npc: 0 };
+Object.keys(tally).forEach(function (k) { var cl = P.poolClass(k); clsT[cl] = (clsT[cl] || 0) + tally[k]; });
 var WANT = P.POOL_W;
-console.log('   四大口合计：' + Object.keys(clsT).map(function (k) {
+console.log('   五大口合计：' + Object.keys(clsT).map(function (k) {
   return P.POOL_NAME[k] + ' ' + (clsT[k] * 100 / N).toFixed(1) + '%（目标 ' + (WANT[k] * 100) + '%）';
 }).join(' / '));
 Object.keys(clsT).forEach(function (k) {
@@ -81,7 +83,7 @@ console.log('=== ② 晋升池：系统口候选是否稳定出现 ===');
 var clsTally = { promote: {}, reuse: {}, rotate: {} };
 function clsOf(c) {
   var P = ST.cfg.posts;
-  return P.poolClass ? P.poolClass(P.sysOf(c)) : 'gov';
+  return P.poolClassOf ? P.poolClassOf(c) : 'gov';
 }
 function tallyCls(kind, list) {
   (list || []).forEach(function (c) {
@@ -123,7 +125,7 @@ for (var lv = 1; lv <= 10; lv++) {
         c.title, c.prov, c.city, c.county, c.town].join('|');
       if (!top) chk(!seen[key], 'lv' + lv + ' 候选完全重复：' + key);
       seen[key] = 1;
-      if (sysOf(c) !== 'gov') nsys++;
+      if (postSys(c) !== 'gov') nsys++;
       chk(c.deptName && !/undefined|NaN/.test(c.deptName), 'lv' + lv + ' deptName 异常：' + c.deptName);
       /* 一级政府主官不得挂在业务局上（atGov 判据必须生效） */
       if (ST.cfg.posts.GOV_CHIEF.test(c.title || '')) {
@@ -164,7 +166,7 @@ Object.keys(clsTally).forEach(function (k) {
   var t = clsTally[k], tot = 0;
   Object.keys(t).forEach(function (x) { tot += t[x]; });
   if (!tot) return;
-  console.log('   ' + k + ' 池四口分布：' + Object.keys(t).sort(function (a, b) { return t[b] - t[a]; })
+  console.log('   ' + k + ' 池五口分布：' + Object.keys(t).sort(function (a, b) { return t[b] - t[a]; })
     .map(function (x) { return x + ' ' + (t[x] * 100 / tot).toFixed(1) + '%'; }).join(' / '));
 });
 console.log('   重用含系统口 ' + reuseSys + '/' + RN + '，轮岗含系统口 ' + rotSys + '/' + RN);
@@ -183,7 +185,7 @@ for (var lv2 = 1; lv2 <= 10; lv2++) {
     var pd = OF.makePending(s4, 'promote');
     if (!pd) continue;
     pd.list.forEach(function (c) {
-      var sy = sysOf(c);
+      var sy = postSys(c);
       if (sy === 'gov') return;
       docs++;
       var pack = AP.build(s4, c, s4.lv);
@@ -223,12 +225,12 @@ for (var lv3 = 1; lv3 <= 9; lv3++) {
   var p5 = OF.makePending(s5, 'promote');
   if (!p5) continue;
   var idx = -1;
-  p5.list.forEach(function (c, j) { if (idx < 0 && sysOf(c) !== 'gov') idx = j; });
+  p5.list.forEach(function (c, j) { if (idx < 0 && postSys(c) !== 'gov') idx = j; });
   if (idx < 0) continue;
   var want = p5.list[idx].title, wantDept = p5.list[idx].deptName;
   OF.apply(s5, idx);
   PP.refresh(s5, false);          /* 读档/月份推进都会走这里 */
-  applied[sysOf(s5.post)] = PP.display(s5);
+  applied[postSys(s5.post)] = PP.display(s5);
   if (s5.post.title !== want) {
     keepBad++;
     console.log('     !! lv' + lv3 + ' 「' + want + '」被 refresh 改成「' + s5.post.title + '」');

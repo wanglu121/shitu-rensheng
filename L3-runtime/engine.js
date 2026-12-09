@@ -55,6 +55,12 @@
     s.attrs.net = 25 + ST.svc.rng.stream(s, 'world').int(11);
     s.attrs.health = 90;
 
+    /* 出身起始覆盖（2026-12-06 bug 修复）：M.create 里的 start 覆盖会被上面的随机赋值冲掉，
+     * 且干部子弟 band 判定需真实岗位（entry.roll 已执行）。故在此重新应用一次——
+     * 此时 band 已定、随机已写，覆盖才落到最终开局值。定级（educationStartLv）在 M.create
+     * 已按学历设好，不随属性随机变动，无需重设。applyOriginStart 幂等，直调 M.create 不受影响。 */
+    if (ST.model && ST.model.applyOriginStart) ST.model.applyOriginStart(s);
+
     /* 薪酬：入职时按单位层级锚定月薪基数、抽地区经济档（4.3）。
      * 用户 m20265：`entry.roll` 已用 'pay' 流算过一次，这里若再算会把岗位与薪资/收支
      * 拧成两套随机（重摇后更明显），所以只在还没算过时兜底。 */
@@ -115,7 +121,7 @@
 
     var ECO = cfg().econ || {};
     var RCT = (ECO.regionCoef && ECO.regionCoef.panelByBand) || {};
-    var rcT = (band === 'national') ? {}
+    var rcT = (band === 'central') ? {}
       : (band === 'province') ? (RCT.provinceNational || {})
       : (RCT.townCountyCity || {});
     var region = (s.pay && s.pay.region) || 'T2';
@@ -365,6 +371,10 @@
         if (typeof v !== 'number') return;
         s.attrs[k] = Math.round((v + (E.NEUTRAL_ATTR - v) * 0.02) * 10) / 10;
       });
+      /* 出身护栏（DESIGN-PERSON）：月度回归把属性值往中性 60 拉，会侵蚀出身长板
+       * （如做题家 rep 下限 65 高于中性 60，回归两年就跌破）。故回归后按出身再夹一次，
+       * 与 apply.delta 的结算后钳制共用 M.clampToOrigin 单一真源。 */
+      if (ST.model && ST.model.clampToOrigin) ST.model.clampToOrigin(s);
     }
     /* 廉政风险（2026-11-08，用户定稿：累积型，数值越大越危险）。
      *   ① 场合漂移：人脉越广，饭局/请托/代收的场合越多，风险向基线靠拢
@@ -531,7 +541,7 @@
     /* 政绩单位 ≈ 本级 Bz 的 1.5%：满分一年约 1.5×2.25×1.5% ≈ 5% Bz，
      * 十年治理得好约三成 Bz，和一条项目链的分量相当，不至于盖过具体做事。 */
     var bzTab = (ST.cfg.score && ST.cfg.score.bz) || [];
-    var idx = s.lv <= 1 ? 0 : (s.lv <= 3 ? 1 : (s.lv <= 5 ? 2 : (s.lv <= 7 ? 3 : (s.lv <= 9 ? 4 : 5))));
+    var idx = s.lv <= 2 ? 0 : (s.lv <= 4 ? 1 : (s.lv <= 6 ? 2 : (s.lv <= 8 ? 3 : (s.lv <= 10 ? 4 : 5))));
     var bz = (bzTab[idx] && bzTab[idx].bz) || 200;
     var add = Math.round(score * bz * 0.015 * 10) / 10;
     if (add) {
@@ -687,7 +697,7 @@
         s.post.deptName = nextDept;
         s.post.org = { top: nextDept, mid: '业务科', sec: '', sub: '' };
         s.post.lineOrg = nextDept;
-        if (ST.cfg.posts.sysOf) s.post.sys = ST.cfg.posts.sysOf({ deptName: nextDept });
+        if (ST.cfg.posts.postSys) s.post.sys = ST.cfg.posts.postSys({ deptName: nextDept });
         /* 转岗 = 换岗，岗位年限归零（层级年限照算） */
         E.stampTenure(s, 'post');
         s.postYears = 0;
@@ -832,8 +842,8 @@
     if (!s || s.over || s.pendingOffer || !PP || !OF || !OF.apply || !O) return false;
     if (s.perfPlan || s.perf && s.perf.band === 'fail' ||
         ST.svc.punish && ST.svc.punish.frozen(s)) return false;
-    var to = Math.min(cfg().ranks.count - 1, s.lv + (skip && !idle ? 2 : 1));
-    if (to === s.lv) return false;
+    var to = Math.min(12, s.lv + (skip && !idle ? 2 : 1));
+    if (to <= s.lv) return false;
     if (ST.svc.promote.requiresVacancy(to - 1)) return false;
     var type = idle ? 'idle' : 'promote', checkedState = Object.assign({}, s, { _skipLevel: !!skip });
     var rng = ST.svc.rng.stream(s, 'direct-offer'), candidate;
@@ -881,10 +891,10 @@
     if (!result || !result.called || !result.ok || s.pendingOffer) return null;
     var PR = ST.svc.promote;
     if (PR.requiresVacancy(s.lv)) {
-      var seat = PR.seniorAppointment(s);
-      if (!seat) return null;
-      s.pendingOffer = { type: 'promote', list: [seat], y: s.date.y, m: s.date.m,
-        targetLv: seat.lv, seniorYear: s.date.y, payOnAppointment: true };
+      var seats = PR.seniorAppointments(s);
+      if (!seats.length) return null;
+      s.pendingOffer = { type: 'promote', list: seats, y: s.date.y, m: s.date.m,
+        targetLv: seats[0].lv, seniorYear: s.date.y, payOnAppointment: true };
       return { pending: s.pendingOffer, why: '' };
     }
     if (PR.requiresVacancy(s.lv + 1) && result.skip) return null;
@@ -935,7 +945,8 @@
     if (pr.called) s._pwAttempts = (s._pwAttempts || 0) + 1;
     if (pr.called) {
       var _R = cfg().ranks.byLv(s.lv + 1);
-      if (pr.info.senior) log.push('上级组织实缺考察：' + pr.seat.deptName + ' · ' + pr.seat.title +
+      if (pr.info.senior) log.push('上级组织实缺考察：' + (pr.seats.length > 1 ? pr.seats.length + ' 个可任命席位' :
+        pr.seat.deptName + ' · ' + pr.seat.title) +
         '，与' + pr.info.rivals + '名候选人竞争。');
       else log.push('上级发起考核：综合评价 S=' + pr.info.S.toFixed(2) + '，' +
         _R.name + '晋升机会 p=' + (pr.info.p * 100).toFixed(0) + '%' +
@@ -996,7 +1007,7 @@
       var hNow = Math.round(s.attrs.health || 0);
       var severe = (s.attrs.health || 0) < (RP0.severeHealth != null ? RP0.severeHealth : 30);
       var dueU = E.getTenure(s, 'post') >= limU;
-      if (ST.svc.offers && (severe || dueU)) {
+      if (s.lv < 11 && ST.svc.offers && (severe || dueU)) {
         s._nearRetirePlacing = severe ? '健康失能' : '健康欠佳';
         s._idleLvUp = false;                 /* 平调闲职：职级不变，不上抬 */
         if (ST.svc.offers.makePending(s, 'idle')) {
@@ -1009,7 +1020,7 @@
         }
       }
       log.push('健康 ' + hNow + ' 低于履职线 ' + RP0.unfitHealth +
-        '：本年原地休养，不再安排重用或轮岗（任期届满转任闲职）');
+        '：本年原地休养，不再安排重用或轮岗' + (s.lv < 11 ? '（任期届满转任闲职）' : ''));
       return { log: log, promoted: false, pr: pr };
     }
 
@@ -1037,7 +1048,7 @@
      * 2026-12-09 修（用户「临退休闲职重复触发」）：原条件提前 nearRetireAgeGap(2)+1
      * 年、年年命中，且不查 post.idle——已进闲职还会反复触发。改为只在退休前
      * 一年触发，并加 idle 守卫。 */
-    if (RP0.nearRetireUnpromoted && ST.svc.offers && E.getTenure(s, 'post') >= 1) {
+    if (s.lv < 11 && RP0.nearRetireUnpromoted && ST.svc.offers && E.getTenure(s, 'post') >= 1) {
       var ret0 = E.retireAge(s);
       if ((s.age + 1) >= ret0 && !(s.post && s.post.idle)) {
         s._nearRetirePlacing = '临退休未获晋升';
@@ -1078,7 +1089,7 @@
        * 年限归零放在 offers.apply（真正上任那一刻），不在这里提前动（用户 m02945）。 */
       delete s.post.guizhang;   /* 重用换部门，原部门内设股长随岗消失（m15059） */
       if (ST.svc.offers && ST.svc.offers.makePending(s, 'reuse')) {
-        log.push('平级重用（' + mv.reason + '）：待择岗 ' + ((ST.svc.offers.CAP && ST.svc.offers.CAP.reuse) || 6) + ' 选 1');
+        log.push('平级重用（' + mv.reason + '）：待择岗 ' + s.pendingOffer.list.length + ' 选 1');
       } else {
         s.post.core = Math.min(1.00, +(s.post.core + 0.25).toFixed(2));
         E.stampTenure(s, 'post');
@@ -1098,6 +1109,10 @@
         log.push('本次无符合任职身份的交流岗位，保留现职，待后续依法安排。');
       }
     } else if (mv.outcome === 'marginal') {
+      if (s.lv >= 11) {
+        if (ST.svc.offers.makePending(s, 'rotate')) log.push('同级分工调整：待择岗 ' + s.pendingOffer.list.length + ' 选 1');
+        return { log:log, promoted:false, pr:pr };
+      }
       /* 边缘化平调：到二线/闲职，核心度降到最低档。同样先择岗再落地（m02947）。 */
       delete s.post.guizhang;
       if (ST.svc.offers && ST.svc.offers.makePending(s, 'idle')) {

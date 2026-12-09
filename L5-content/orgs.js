@@ -48,6 +48,16 @@
                   '综合行政执法队', '农业农村服务中心', '便民服务中心']
   };
 
+  var I = ST.cfg && ST.cfg.institutions;
+  if (I) {
+    C.orgs.ministry = I.pool('central', false);
+    C.orgs.townSection = I.town.slice();
+    ['county','city','province'].forEach(function (band) {
+      C.names[band + 'Dept'] = I.pool(band, false);
+    });
+    C.names.townDept = I.town.concat(I.dispatch.police);
+  }
+
   /* 乡镇名池（虚构）。建制后缀统一为「镇」——同一地名全局只有一种建制，
    * 避免 worldtree 不同 tick/种子抽出同名不同后缀（截图：同局石鼓镇/石鼓乡并存）。
    * 架空世界观乡镇不对应现实建制，统一用「镇」与镇委员会/镇属站所措辞一致。 */

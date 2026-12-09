@@ -83,12 +83,12 @@
    *   'M@gov'       政府口正职通用
    *   'M@gov.head'  只给一级政府主官（县长／市长／省长／镇长／总理）
    *   'M@gov.dept'  只给政府部门正职（局长／厅长／主任）
-   *   'M@legal'     法院院长／检察长／监察长
+   *   'M@legal'     法院院长／检察长／院长
    *   'P@party'     委员会主席／书记
    *   'D@party'     委员会专职副书记；'D@npc' 民大常委会专职副主任
    *   'D@gov.inner' 科室副科长；'C@gov.inner' 科长；'C@gov.staff' 科员
    * 取值顺序：最精确键优先，逐级退回；都没有则该玩家看不到这张卡。 */
-  T.SYS_CLASSES = ['gov', 'party', 'npc', 'legal'];
+  T.SYS_CLASSES = ['gov', 'party', 'legal', 'disc', 'npc'];
   T.SYS_CLASS_NAME = { gov: '政府部门', party: '委员会系统', npc: '民众代表大会', legal: '法检监' };
   T.SEATS = ['head', 'dept', 'inner', 'staff'];
   /* head  本级主官（县长／书记／主任／院长）
@@ -214,7 +214,7 @@
     /* 1. id —— 联动链专属卡（lk.*，linkage.js 强制前缀）走单独格式，其余 线.格.变体 */
     if (!t.id) e.push(id + '：缺少 id');
     else if (/^lk\.[a-z]+\d+$/.test(t.id)) { /* 联动环节：bud1/pet3… 合法 */ }
-    else if (!/^[a-z][a-z0-9]*\.[A-Z]\d\.[a-z]$/.test(t.id)) {
+    else if (!/^[a-z][a-z0-9]*\.[A-Z]\d\.[a-z][a-z0-9_]*$/.test(t.id)) {
       e.push(id + '：id 应形如 线.格.变体，如 gov.C4.a');
     }
 

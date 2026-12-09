@@ -45,9 +45,7 @@
   G.skipCost = function (s, skipped) {
     var EF = ST.cfg.effect;
     if (!EF || !EF.skip || !skipped.length) return [];
-    var SK = EF.skip, all = list(), trace = [];
-    var byId = {};
-    all.forEach(function (t) { byId[t.id] = t; });
+    var SK = EF.skip, trace = [];
 
     var led = s.skipLedger = s.skipLedger || {};
     var hits = {};                       /* source → 触发次数 */
@@ -57,7 +55,7 @@
     var priHits = {};                    /* priority 档 → 触发次数 */
     var TG = ST.cfg.effect && ST.cfg.effect.tag;
     skipped.forEach(function (it) {
-      var t = byId[it.tplId] || {};
+      var t = tplById(it.tplId) || {};
       var version = ST.svc.inst && ST.svc.inst.variantOf(t, s);
       if (version) t = Object.assign({}, t, version);
       var src = t.source || 'bureau';
@@ -722,7 +720,7 @@
       all.forEach(function (t) { templateIndex[t.id] = t; });
       indexedList = all; indexedLength = all.length;
     }
-    return templateIndex[id] || null;
+    return templateIndex[id] || (ST.content.retiredTemplates || {})[id] || null;
   }
 
   /* 通用部门事务线（dept / gov）＝会务、行文、归档、报销、督查这类
@@ -1727,19 +1725,18 @@
     if (ST.svc.pool && ST.svc.pool.markShown) {
       var uidFp = {};
       (s.pool || []).forEach(function (it) { if (it.uid && it.fp) uidFp[it.uid] = it.fp; });
-      var tplOf = {};
-      list().forEach(function (t) { tplOf[t.id] = t; });
       items.forEach(function (x) {
         if (x && x.tplId && x.tplId !== 'chain' && !x.chain) {
+          var tpl = tplById(x.tplId);
           ST.svc.pool.markShown(s, x.tplId);
           /* 场景露面登记（2026-11-17）：同场景跨线副本共享冷却 */
-          ST.svc.pool.markSceneShown(s, tplOf[x.tplId]);
+          ST.svc.pool.markSceneShown(s, tpl);
           var fpx = x.uid && uidFp[x.uid];
           if (fpx) {
             /* 无槽位（正文一个占位符都没有）在这里也补登记一次——建条目那条路径
              * 可能拿到的是别人给的模板引用，只有以注册表里的模板为准才靠谱。 */
-            markNoSlot(s, fpx, tplOf[x.tplId]);
-            if (ST.svc.pool.markFpShown) ST.svc.pool.markFpShown(s, fpx, tplOf[x.tplId]);
+            markNoSlot(s, fpx, tpl);
+            if (ST.svc.pool.markFpShown) ST.svc.pool.markFpShown(s, fpx, tpl);
           }
         }
       });
@@ -1821,7 +1818,6 @@
   G.instances = function (s, uid) {
     var me = s.monthEvents;
     if (!me || !me.items) return [];
-    var all = list();
     var items = uid == null ? me.items : me.items.filter(function (it) { return it.uid === uid; });
     return items.map(function (it) {
       if (it.chain) {
@@ -1837,8 +1833,7 @@
        * 前缀点明「上情」（哪件事办结后有了新进展），并把原事件的当事人/
        * 事项注入 {subject}——与原事件同一个 subject，语境连续。 */
       if (it.follow) {
-        var ftpl = null;
-        for (var fj = 0; fj < all.length; fj++) if (all[fj].id === it.tplId) { ftpl = all[fj]; break; }
+        var ftpl = tplById(it.tplId);
         var fw = it.fw || {};
         var subj = fw.subject || '该事项';
         /* {subject} 用原事件的当事人/事项覆盖注入（build 先填随机值再覆盖） */
@@ -1878,8 +1873,7 @@
         return fins;
       }
       if (it.derived) {
-        var dtpl = null;
-        for (var j = 0; j < all.length; j++) if (all[j].id === it.tplId) { dtpl = all[j]; break; }
+        var dtpl = tplById(it.tplId);
         if (dtpl && ST.svc.office) dtpl = ST.svc.office.consequence(s, dtpl, false);
         var dins = dtpl ? ST.svc.inst.build(dtpl, s, it.uid, { subject: it.originSubject || it.origin || '原事项' }) : null;
         if (!dins) return null;
@@ -1923,8 +1917,7 @@
         dins.done = (me.done || []).filter(function (d) { return (d.uid || d.id) === it.uid; })[0] || null;
         return dins;
       }
-      var tpl = null;
-      for (var i = 0; i < all.length; i++) if (all[i].id === it.tplId) { tpl = all[i]; break; }
+      var tpl = tplById(it.tplId);
       if (!tpl) return null;
       if (!ST.svc.inst.authorized(s, tpl, it.person ? 'personal' : it.incident ? 'incident' : 'daily')) {
         var archived = (me.done || []).filter(function (d) { return (d.uid || d.id) === it.uid; })[0];
@@ -2000,6 +1993,11 @@
     var ins = G.byUid(s, uid);
     if (!ins) return null;
     var opt = ins.opts[optIdx] || ins.opts[0];
+    /* 出身钩子所需上下文（DESIGN-PERSON 2026-12-06）：source 透传事件来源，
+     * style 由选项文本按配置词表推断（只认明确词、匹配不到为 null）。
+     * UI 与跑批的结算都读 rec，故在这一处写入即可让两条链都带上。 */
+    var source = ins.source || null;
+    var style = (ST.model && ST.model.styleOf) ? ST.model.styleOf(opt.text) : null;
     var rec = {
       uid: uid, tplId: it.tplId, opt: optIdx,
       tier: opt.tier, text: opt.text,
@@ -2011,6 +2009,7 @@
       ownerScope: ST.svc.project && ST.svc.project.scopeOf(s.post),
       ownerPlace: (ST.svc.project && ST.svc.project.placeOf(s.post)) || '',
       required: !!(it.required || ins.required),
+      source: source, style: style,
       noSlot: !!it.noSlot
     };
     me.done.push(rec);

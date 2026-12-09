@@ -53,7 +53,8 @@ var FILES = [
       if (FILES.indexOf(rel) < 0) FILES.push(rel);
     });
 })();
-FILES.forEach(function (f) { require(path.join(__dirname, '..', f + '.js')); });
+var browser = require('./_loadbrowser')({ skipBoot:true });
+if (browser.bad.length) throw new Error(browser.bad.join('\n'));
 var ST = global.ST;
 
 var C = ST.content, TPL = ST.svc.template;
@@ -76,7 +77,7 @@ if (ST.svc.linkage && ST.svc.linkage.check) errs = errs.concat(ST.svc.linkage.ch
  * 要么声明 sysGate 限定投放系统口，要么显式声明 crossAll: true（四方通用）。
  * 防止「民大审议意见整改」这类单口事务再敞开投给所有系统口（法院科员收到政府口整改单的穿帮）。 */
 (function xsysGateCheck() {
-  var SYS = ['gov', 'party', 'npc', 'legal'];
+  var SYS = ['gov', 'party', 'legal', 'disc', 'npc'];
   list.forEach(function (t) {
     if (t.line !== 'xsys') return;
     if (t.sysGate) {

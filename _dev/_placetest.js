@@ -34,14 +34,14 @@ var POSTS = {
   county: { band: 'county', town: '澄江镇', county: '望江县', city: '青川市', prov: '河东省' },
   city: { band: 'city', town: '澄江镇', county: '望江县', city: '青川市', prov: '河东省' },
   province: { band: 'province', town: '澄江镇', county: '望江县', city: '青川市', prov: '河东省' },
-  national: { band: 'national', town: '澄江镇', county: '望江县', city: '青川市', prov: '河东省' }
+  central: { band: 'central', town: '澄江镇', county: '望江县', city: '青川市', prov: '河东省' }
 };
 var OWN = {
   town: POSTS.town.town,
   county: POSTS.county.county,
   city: POSTS.city.city,
   province: POSTS.province.prov,
-  national: POSTS.national.prov
+  central: POSTS.central.prov
 };
 /* 本辖区全部地名（用来判 refplace 有没有错指自己） */
 var OWN_ALL = [POSTS.county.town, POSTS.county.county, POSTS.county.city, POSTS.county.prov];
@@ -57,7 +57,7 @@ function stateFor(band) {
   return s;
 }
 
-['town', 'county', 'city', 'province', 'national'].forEach(function (band) {
+['town', 'county', 'city', 'province', 'central'].forEach(function (band) {
   var s = stateFor(band);
   var own = OWN[band];
   all.forEach(function (t) {

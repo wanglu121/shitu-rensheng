@@ -65,7 +65,7 @@
     var C = cfg();
     var band = (s.post && s.post.band) || 'county';
     var unitBand = (band === 'town' || band === 'county' || band === 'city') ? band
-      : (band === 'province' ? 'province' : 'ministry');
+      : (band === 'province' ? 'province' : 'central');
     var region = rng ? rng.pick(['T1', 'T2', 'T2', 'T2', 'T3', 'T3']) : 'T2';   /* 约 T1 1/6、T2 1/2、T3 1/3 */
     s.money = s.money || 0;
     s.pay = {
@@ -94,7 +94,7 @@
 
     var t = C.transfer || {};
     var bandKey = (destBand === 'town' || destBand === 'county' || destBand === 'city') ? destBand
-      : (destBand === 'province' ? 'province' : 'ministry');
+      : (destBand === 'province' ? 'province' : 'central');
 
     /* 用户 2026-11-18：调动只换「单位层级」，地区经济档与加成结构都必须沿用原值——
      * 旧实现调 SAL.init 会重抽 region（40 局 19 次档位漂移）并清零绩效/职务加成，
@@ -111,7 +111,7 @@
     ratio = Math.min(t.max || 1.2, Math.max(t.min || 0.6, ratio));
 
     var target = Math.round(oldMonthly * ratio);
-    var regionCoef = (s.pay.unitBand === 'ministry' && C.anchor.ministryNoRegionCoef)
+    var regionCoef = (s.pay.unitBand === 'central' && C.anchor.centralNoRegionCoef)
       ? 1 : (C.salaryCoef[region] || 1);
     /* 基数只作为「月薪 = 基数 × 地区系数 × (1+加成)」的反推锚点：
      * 用户 m18906④ 要求实发严格等于「原月薪 × 系数」（钳 60%~120%）。
@@ -133,7 +133,7 @@
     var C = cfg(), pay = s.pay;
     if (!pay) return 0;
     var bonus = pay.perfBonus + pay.postBonus;              /* 相加不连乘 */
-    var regionCoef = (pay.unitBand === 'ministry' && C.anchor.ministryNoRegionCoef)
+    var regionCoef = (pay.unitBand === 'central' && C.anchor.centralNoRegionCoef)
       ? 1 : (C.salaryCoef[pay.region] || 1);
     
     var gross = Math.round(pay.base * regionCoef * (1 + bonus));
@@ -151,7 +151,7 @@
       /* lv10/lv11 规格为 2.0（副国/正国），见 salary.js 职责说明；此处为兜底外推版本，不参与正式计算 */
       lc = 1.0 + s.lv * 0.1;
     }
-    var rcKey = (pay.unitBand === 'ministry') ? 'ministry' : pay.region;
+    var rcKey = (pay.unitBand === 'central') ? 'central' : pay.region;
     var rc = C.yearEnd.regionCoef[rcKey] || 1;
     return Math.round(deptBase * lc * rc);
   };

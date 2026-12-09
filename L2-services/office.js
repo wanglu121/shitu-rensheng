@@ -1,7 +1,7 @@
 /* 岗位身份、任职变动和履职记录的共同边界。读取旧档不改写岗位。 */
 (function (ST) {
   'use strict';
-  var O = {}, BAND = { town: 0, county: 1, city: 2, province: 3, national: 4 }, identities = new WeakMap();
+  var O = {}, BAND = { town: 0, county: 1, city: 2, province: 3, central: 4 }, identities = new WeakMap();
   function cfg() { return ST.cfg.posts; }
   function place(p) {
     var fields = ['prov', 'city', 'county', 'town'];
@@ -12,13 +12,14 @@
     var lv = candidate ? p.lv : s && s.lv;
     if (typeof lv !== 'number') lv = typeof p.lv === 'number' ? p.lv : 0;
     var stamp = [lv, p.band, p.sys, p.title, p.kind, p.dept, p.deptName, p.lineOrg, p.orgClass, p.line, p.standing,
-      p.prov, p.city, p.county, p.town, p.org && p.org.top, p.org && p.org.mid, p.org && p.org.sec, p.org && p.org.sub].join('|');
+      p.prov, p.city, p.county, p.town, p.org && p.org.top, p.org && p.org.mid, p.org && p.org.sec, p.org && p.org.sub,
+      p.seat, p.highConfig && p.highConfig.seat].join('|');
     var cached = identities.get(p);
     if (cached && cached.stamp === stamp) return cached.value;
-    var sys = C.sysOf(p), band = p.band || 'county', title = String(p.title || '');
+    var sys = C.postSys(p), band = p.band || 'county', title = String(p.title || '');
     var org = p.org || {}, dept = String(org.top || p.lineOrg || p.deptName || '');
     var committee = (sys === 'party' || sys === 'committee') && (C.isCommitteeOrgan(p) ||
-      band === 'national' && /^(政议局常委|政议局委员|委员会中央主席)$/.test(title));
+      band === 'central' && /^(政议局常委|政议局委员|中央委员会主席)$/.test(title));
     var govHead = !!(C.GOV_CHIEF.test(title) || C.GOV_DEPUTY.test(title)) &&
       !(ST.svc.postpath && ST.svc.postpath.invalidGovOffice(p));
     var kind = p.kind || 'staff';
@@ -29,6 +30,9 @@
       kind === 'staff' || kind === 'clerk' ? 'staff' : kind === 'inner' ? 'inner' : 'department';
     var canonicalLine = ST.svc.entry && ST.svc.entry.lineOf(dept);
     var line = p.line || canonicalLine || 'dept';
+    if (p.band === 'town' && sys === 'gov') line = 'gov';
+    if (canonicalLine && ['commerce','samr','medins','miit','disc','govOffice','tech','data','water','fsr'].indexOf(line) >= 0)
+      line = canonicalLine;
     /* 旧档曾把党委办记作gov；身份读取纠正路由，不改写玩家岗位或已办记录。 */
     if ((sys === 'party' || sys === 'committee') &&
         (canonicalLine === 'office' || canonicalLine === 'policy')) line = canonicalLine;
@@ -49,12 +53,13 @@
         '按班子分工协调分管部门，重大事项提交政府集体决策') :
       kind === 'chief' ? '主持本机关业务，依法决定职责范围内事项' :
         '审核分管业务，组织落实机关班子决定';
-    var value = { lv: lv, band: band, sys: sys, kind: kind, title: title, dept: dept, inner: inner,
+    var areas = p.areas && p.areas.length ? p.areas : ST.svc.postpath && ST.svc.postpath.govAreas(s || {}, p) || [];
+    var value = { lv: lv, band: band, sys: sys, kind: kind, title: title, dept: dept, inner: inner, areas:areas,
       committee: committee, govHead: govHead, standing: standing, requires: req, scope: scope,
       line: line, unitSupport: unitSupport, role: role, authority: authority, duty: duty,
       leader: ['staff', 'clerk'].indexOf(kind) < 0,
-      jurisdiction: band === 'national' ? 'national' : place(Object.assign({}, p, { band: band })),
-      key: [band, place(Object.assign({}, p, { band: band })), dept, inner, title, lv, standing].join('|') };
+      jurisdiction: band === 'central' ? 'central' : place(Object.assign({}, p, { band: band })),
+      key: [band, place(Object.assign({}, p, { band: band })), dept, inner, title, lv, standing, p.seat || ''].join('|') };
     identities.set(p, { stamp: stamp, value: value });
     return value;
   };
@@ -74,10 +79,15 @@
         return { ok: false, reason: '绩效不合格，暂缓提拔或重用' };
       if (s.perfPlan) return { ok: false, reason: '培训尚未期满考核，暂缓提拔或重用' };
     }
-    var expected = type === 'promote' ? Math.min(ST.cfg.ranks.count - 1, a.lv + 1 + (s._skipLevel ? 1 : 0)) :
-      type === 'demote' ? Math.max(0, a.lv - 1) : a.lv;
-    if (type !== 'idle' && b.lv !== expected) return { ok: false, reason: '目标职级与变动类型不符' };
-    if (type === 'idle' && b.lv !== a.lv && b.lv !== Math.min(ST.cfg.ranks.count - 1, a.lv + 1))
+    var lateral = type === 'reuse' || type === 'rotate' || type === 'marginal';
+    var sameRank = lateral && a.lv >= 12 && b.lv >= 12;
+    var expected = type === 'promote' ? a.lv + 1 + (s._skipLevel ? 1 : 0) :
+      type === 'demote' ? Math.max(0, Math.min(12, a.lv) - 1) : a.lv;
+    if (type === 'promote' && (a.lv >= 12 || expected > 12) ||
+        type !== 'idle' && !sameRank && b.lv !== expected) return { ok: false, reason: '目标职级与变动类型不符' };
+    if (type === 'idle' && (a.lv >= 11 || b.lv >= 11))
+      return { ok:false, reason:'中央副国级及以上不另设闲职席位' };
+    if (type === 'idle' && b.lv !== a.lv && b.lv !== Math.min(12, a.lv + 1))
       return { ok: false, reason: '闲职安置只保留职级或按通过的晋升升一级' };
     if (ST.svc.postpath && ST.svc.postpath.invalidGovOffice(c))
       return { ok: false, reason: '政府本级职务不能挂在其他机关' };
@@ -86,8 +96,13 @@
         ['chief', 'exec', 'deputy'].indexOf(b.kind) >= 0)
       return { ok: false, reason: '乡镇不设法检监院级领导岗位' };
     var grade = C.gradeOf(c);
-    if (b.lv < 12 && grade && ['chief', 'exec', 'deputy'].indexOf(b.kind) >= 0 &&
+    if (b.lv < 11 && grade && ['chief', 'exec', 'deputy'].indexOf(b.kind) >= 0 &&
         grade.careerLv !== b.lv) return { ok: false, reason: '职务与机关建制职级不符' };
+    if (lateral && a.lv >= 11 && c.seat) {
+      if (s.post.seat === c.seat || !s.post.seat && a.title === b.title && O.sameOffice(a, b))
+        return { ok:false, reason:'已在该席位任职' };
+      return { ok:true, reason: sameRank ? '正国级常委分工调整' : '副国级同级交流' };
+    }
     if (type === 'reuse' || type === 'rotate') {
       var same = O.sameOffice(a, b);
       var newIdentity = !a.standing && b.standing || a.kind !== 'exec' && b.kind === 'exec';

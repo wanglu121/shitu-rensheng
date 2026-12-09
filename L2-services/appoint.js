@@ -58,7 +58,7 @@
   /* 本级 / 上级 地名（按候选层级上推；bandOpt 可显式指定候选 band） */
   AP.place = function (s, up, bandOpt) {
     var p = s.post || {}, band = bandOpt || bandOf(s), self, upper;
-    if (band === 'national') { self = '中央'; upper = '全国'; }
+    if (band === 'central') { self = '中央'; upper = '全国'; }
     else if (band === 'province') { self = p.prov || '本省'; upper = '中央'; }
     else if (band === 'city') { self = p.city || '本市'; upper = p.prov || '上级'; }
     else if (band === 'county') { self = p.county || '本县'; upper = p.city || '上级'; }
@@ -82,28 +82,31 @@
   AP.orgName = function (s, type, c) {
     var band = bandOfC(s, c);
     var self = AP.place(s, false, band), upper = AP.place(s, true, band);
-    var national = band === 'national';
+    var central = band === 'central';
+    var C = ST.cfg && ST.cfg.posts;
+    if (C && C.centralPost && C.centralPost(c) && (type === 'A1' || type === 'P1'))
+      return '中央委员会';
     var dept = AP.deptFull(s, (c && c.deptName) || (s.post && s.post.deptName) || '本机关', band) || '本机关';
     switch (type) {
       case 'A0':  return self + '组委会';   /* 3.6 文件 A₀ = 本级组委会·建议（文号〔…〕委组〔…〕），此处不动 */
       case 'A1': {
-        var upBand = (band === 'city') ? 'province' : (band === 'county') ? 'city' : (band === 'town') ? 'county' : 'national';
+        var upBand = (band === 'city') ? 'province' : (band === 'county') ? 'city' : (band === 'town') ? 'county' : 'central';
         return cmtNameAt(upBand, upper);
       }
-      case 'A1p': return national ? '委员会中央' : cmtNameAt(band, self);
-      case 'B1':  return national ? '全国民众代表大会' : self + '民众代表大会';
-      case 'B2':  return national ? '全国民大常委会' : self + '民大常委会';
-      case 'C':   return national ? '政务院' : self + '人民政府';
+      case 'A1p': return central ? '委员会中央' : cmtNameAt(band, self);
+      case 'B1':  return central ? '全国民众代表大会' : self + '民众代表大会';
+      case 'B2':  return central ? '全国民大常委会' : self + '民大常委会';
+      case 'C':   return central ? '政务院' : self + '人民政府';
       /* m23090：检察长选出后的「批准」由上一级人大常委会作出——
        * 省级与中央层的批准机关都是全国人大常委会（「最高人民检察院检察长提请」） */
-      case 'D':   return (national || band === 'province') ? '全国民大常委会' : upper + '民大常委会';
+      case 'D':   return (central || band === 'province') ? '全国民大常委会' : upper + '民大常委会';
       case 'E1': {
         /* 非领导职级：地方层由本级委员会组织部行文任命职级（rankApprover）。 */
         var apprOrg = isRankOnly(c) ? rankApprover(s, c, band) : null;
         if (apprOrg) return apprOrg.org;
         /* 公安/法院/检察院内部职务：发文机关是本系统机关（公安厅/公安局/人民法院…），
          * 不是完整内设单位名（如「河西省公安厅禁毒总队一支队」），也不是人民政府。 */
-        var syE = sysOf(c);
+        var syE = postSys(c);
         /* 内设/下属单位（支队/大队/中队/派出所）的干部，由**直接上级单位**发文：
          * 副支队长 → ××总队；总队长/科长 → 本机关（m24009）。 */
         if (syE === 'police' && isUnitPost(c)) return innerParent(s, c, band);
@@ -114,7 +117,7 @@
         }
         return dept;
       }
-      case 'P1':  return sysOf(c) === 'disc' ? '委员会中央' : '全国委员会';
+      case 'P1':  return postSys(c) === 'disc' ? '委员会中央' : '全国委员会';
       case 'P2':  return '全国民众代表大会';
       case 'P2d': return '国家元首';
       default:    return self + '委员会';
@@ -129,8 +132,14 @@
    * 其正职按常委担任。 */
   function orgMembership(s, c) {
     var kind = c.kind;
-    var sys = sysOf(c);
+    var sys = postSys(c);
     var P = (ST.cfg && ST.cfg.posts) || null;
+    var centralPost = P && P.centralPost && P.centralPost(c);
+    if (centralPost) {
+      var boardName = centralPost.boards[0] || '';
+      return { board:!!boardName, committee:centralPost.standing,
+        seat:boardName ? (boardName.slice(-2) === '书记' ? '主任' : '委员') : null };
+    }
     var seat = P && P.boardSeat
       ? P.boardSeat({
         kind: kind, title: c.title, band: c.band, sys: sys,
@@ -189,7 +198,7 @@
     var selfP = AP.place({ post: pv }, false, band);
     var t = String(pv.title || '').replace(/^常务/, '');
     var role;
-    if (sysOf(pv) === 'party' && /^(副)?书记$/.test(t)) role = t.charAt(0) === '副' ? '副书记' : '书记';
+    if (postSys(pv) === 'party' && /^(副)?书记$/.test(t)) role = t.charAt(0) === '副' ? '副书记' : '书记';
     else role = cmtRole(pv);
     return cmtNameAt(band, selfP) + role;
   }
@@ -212,7 +221,7 @@
   /* 法定职务（B₁/B₂ 只写法定职务，不写「常务」） */
   function legalTitle(c) {
     var t = (c.title || '').replace(/^常务/, '').replace(/（兼）$/, '');
-    /* 职位名本身带机关名（「法院院长」「检察院副检察长」「监察院监察长」）时，
+    /* 职位名本身带机关名（「法院院长」「检察院副检察长」「监察院院长」）时，
      * 文书前缀已经写了机关全称，必须去重——否则出现「××人民法院法院院长」。 */
     t = t.replace(/^(人民法院|法院)/, '').replace(/^(人民检察院|检察院)/, '').replace(/^(监察院|监察委员会)/, '');
     if (!t) t = (c.title || '').replace(/^常务/, '');
@@ -245,18 +254,18 @@
   }
 
   /* 法检机关名：中央层是「最高人民法院／最高人民检察院」，不带辖区前缀 */
-  function legalOrgan(self, national, sys) {
-    if (sys === 'court') return national ? '最高人民法院' : self + '人民法院';
-    if (sys === 'procuratorate') return national ? '最高人民检察院' : self + '人民检察院';
-    if (sys === 'supervisory') return national ? '最高监察院' : self + '监察院';
+  function legalOrgan(self, central, sys) {
+    if (sys === 'court') return central ? '最高人民法院' : self + '人民法院';
+    if (sys === 'procuratorate') return central ? '最高人民检察院' : self + '人民检察院';
+    if (sys === 'supervisory') return central ? '国家监察院' : self + '监察院';
     return self;
   }
 
   /* 法检岗位的全称（m23090）：文书中不能只写「××县副检察长」，要写
    * 「××县人民检察院副检察长」；检察长的正职名按现实写作「检察长」。 */
-  function legalPostName(self, c, national) {
-    var sys = sysOf(c), t = legalTitle(c);
-    var organ = legalOrgan(self, national, sys);
+  function legalPostName(self, c, central) {
+    var sys = postSys(c), t = legalTitle(c);
+    var organ = legalOrgan(self, central, sys);
     /* 党委／人大：机关本身没有公检法那样的法定简称，必须写机关全称——
      * 党委用「××县委组织部」，人大用「××县民大常委会」（只写辖区名会成「随云县主任」）。 */
     if (sys === 'peoplecongress') {
@@ -286,25 +295,25 @@
   /* 提请人（现实口径）：政府组成人员由本级政府正职提请人大常委会决定任命；
    * 法院/检察院的审判、检察人员由本院院长／检察长提请任免。 */
   /* 中央层级的行文辖区名是「全国」（「中央」只用于发文机关如中央委员会） */
-  function pkPlace(self, national) { return national ? '全国' : self; }
+  function pkPlace(self, central) { return central ? '全国' : self; }
 
   function petitionerOf(self, band, c) {
-    var national = band === 'national';
-    var sys = sysOf(c);
-    if (sys === 'court') return legalOrgan(self, national, sys) + '院长';
-    if (sys === 'procuratorate') return legalOrgan(self, national, sys) + '检察长';
-    if (sys === 'supervisory') return legalOrgan(self, national, sys) + '监察长';
+    var central = band === 'central';
+    var sys = postSys(c);
+    if (sys === 'court') return legalOrgan(self, central, sys) + '院长';
+    if (sys === 'procuratorate') return legalOrgan(self, central, sys) + '检察长';
+    if (sys === 'supervisory') return legalOrgan(self, central, sys) + '院长';
     /* 民大常委会工作机构负责人（法制工作委员会主任等）：由主任会议提请常委会任免，
      * 不是政府正职提名——此前统一落到「××人民政府市长」，把人大机关干部写成
      * 政府提名，程序主体不对（2026-11-09 用户测试发现）。 */
     if (sys === 'peoplecongress') {
-      return (national ? '全国' : self) + '民大常委会主任会议';
+      return (central ? '全国' : self) + '民大常委会主任会议';
     }
     /* 中央层提请人是「政务院总理」，不是现实专名「中央人民政府总理」
      * （架空命名红线：现实机构全称不得写入游戏文本）。 */
-    if (national) {
+    if (central) {
       var Pn = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
-      return ((Pn && Pn.GOV_NAME && Pn.GOV_NAME.national) || '政务院') + '总理';
+      return ((Pn && Pn.GOV_NAME && Pn.GOV_NAME.central) || '政务院') + '总理';
     }
     var chief = band === 'province' ? '省长'
       : band === 'city' ? '市长' : band === 'county' ? '县长' : '镇长';
@@ -315,7 +324,7 @@
   /* 委员会身份（用户 m23458）：地方＝××省委/市委/县委/镇委员会；中央＝委员会中央。
    * 常委会身份：政府主官＝副书记（3.3.2 兼任），其余进班子的＝常委。 */
   function cmtNameAt(band, place) {
-    if (band === 'national') return '委员会中央';
+    if (band === 'central') return '委员会中央';
     var bare = String(place || '').replace(/(省|市|县|区|镇|乡)$/, '');
     var map0 = { province: '省委', city: '市委', county: '县委', town: '镇委员会' };
     return (bare || '本') + (map0[band] || '县委');
@@ -338,7 +347,7 @@
     else if (/^委(?!员)/.test(bare)) bare = bare.replace(/^委/, '');
     /* 中央层：cmtNameAt 已是「委员会中央」，部门短名又带「中央」（中央办公室），
      * 不去重会拼成「委员会中央中央办公室」。 */
-    if (band === 'national' && /^中央/.test(bare)) bare = bare.slice(2);
+    if (band === 'central' && /^中央/.test(bare)) bare = bare.slice(2);
     if (!bare) return cmtNameAt(band, self);
     return cmtNameAt(band, self) + bare;
   }
@@ -356,27 +365,27 @@
     var tSd = String((c && c.title) || '').replace(/^常务/, '');
     if (tSd === '秘书长') {
       var bSd = (c && c.band) || 'county';
-      return bSd === 'city' || bSd === 'province' || bSd === 'national';
+      return bSd === 'city' || bSd === 'province' || bSd === 'central';
     }
     if (!P0 || !P0.isStandingPartyDept) return /组织部|宣传部|统战部|统一战线工作部|政法部|政法委员会/.test(d);
     return P0.isStandingPartyDept(d, (c && c.band) || 'county');
   }
   /* 上级党委名（「潮阳市委」而不是「潮阳市委员会」）：先把层级跳到上一级再取名 */
-  function upCmtName(band, upper, national) {
-    if (national) return '委员会中央';
-    var up = { province: 'national', city: 'province', county: 'city', town: 'county' }[band] || 'national';
+  function upCmtName(band, upper, central) {
+    if (central) return '委员会中央';
+    var up = { province: 'central', city: 'province', county: 'city', town: 'county' }[band] || 'central';
     return cmtNameAt(up, upper);
   }
   /* 上级党委的行文表述：中央一级不写「常委会」（「委员会中央会议」），
    * 地方一级写「××市委常委会会议」。省级的上级就是中央，故也要排除。 */
-  function upCmtTxt(band, upper, national) {
-    var nm = upCmtName(band, upper, national);
-    return (national || band === 'province') ? nm : (nm + '常委会');
+  function upCmtTxt(band, upper, central) {
+    var nm = upCmtName(band, upper, central);
+    return (central || band === 'province') ? nm : (nm + '常委会');
   }
 
   function cmtOrg(s) {
     var p = (s && s.post) || {}, band = p.band || 'county';
-    if (band === 'national') return '委员会中央';
+    if (band === 'central') return '委员会中央';
     var place = (band === 'province') ? p.prov : (band === 'city') ? p.city
       : (band === 'county') ? p.county : p.town;
     var bare = String(place || '').replace(/(省|市|县|区|镇|乡)$/, '');
@@ -398,8 +407,10 @@
     var R = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.ranks) ? ST.cfg.ranks : null;
     if (!R || !R.byLv) return '';
     var PoR = (ST.cfg && ST.cfg.posts) || null;
-    var grade = (PoR && PoR.innerGrade && PoR.isInnerUnit && PoR.isInnerUnit(c))
-      ? PoR.innerGrade(c) : null;
+    var seat = PoR && PoR.listedPost && PoR.listedPost(c);
+    var grade = seat ? seat.lv : null;
+    if (grade == null && PoR && PoR.innerGrade && PoR.isInnerUnit && PoR.isInnerUnit(c))
+      grade = PoR.innerGrade(c);
     /* 纪委岗位按建制套算职级（省纪委副书记＝正厅级），不沿用调用方传入的 lv（m24110） */
     if (grade == null && PoR && PoR.disciplineGrade) grade = PoR.disciplineGrade(c);
     /* 党委／人大／政协／监察院／群团按各自建制套算（县委组织部部长＝副处级、
@@ -470,7 +481,7 @@
     var isGovSecT = !!(PoN && PoN.isGovSecretary &&
       PoN.isGovSecretary({ title: (c && c.title) || '', band: (c && c.band) || band }));
     if (/兼/.test(t) && !isGovSecT) return (AP.place(st, false, band) || '') + t;
-    if (sysOf(c) === 'police') {
+    if (postSys(c) === 'police') {
       /* 「公安部部长」这类职务名自带机关全称，别拼成「公安部公安部部长」。 */
       var m = /^(公安(?:部|厅|局)?)/.exec(t);
       if (m && m[0] && d.indexOf(m[0]) === d.length - m[0].length) t = t.slice(m[0].length);
@@ -583,7 +594,7 @@
      * dismissPack 在 st 上打标，避免 orgName / docNo / body 三处误判。 */
     if (s && s._dismissPack) return null;
     var b = band || bandOfC(s, c);
-    if (b === 'national') return null;
+    if (b === 'central') return null;
     var Po = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
     if (!Po || !Po.partyDeptLabel) return null;
     /* 乡镇不设组织部：乡镇机关公务员的职级由县级组织部门管理，
@@ -600,7 +611,7 @@
      * 不是任职机关的「×财政」「×教育」。 */
     var apprCode = isRankOnly(c) ? rankApprover(s, c) : null;
     if (apprCode) return apprCode.code;
-    var syD = sysOf(c);
+    var syD = postSys(c);
     var dept;
     /* 纪委：文号代字用「×纪」（现实如「北原纪〔2026〕n号」），不用党组「组」字 */
     if (isDisc(c)) return shortPlace(AP.place(s, false, bandOfC(s, c))) + '纪';
@@ -644,7 +655,7 @@
     /* E₁ 的代字按系统分口（m22947 联网校准）：政府口＝组委会（组委会）→「×组」，
      * 委员会口＝部务会议 →「×务」。这样文号与发文机关口径一致。 */
     if (type === 'E1') {
-      var sy = sysOf(c);
+      var sy = postSys(c);
       /* 职级晋升由组织部行文：文号「×组任〔年〕n号」，与红头机关一致。 */
       if (isRankOnly(c) && rankApprover(s, c)) {
         tpl = '{部}任〔{y}〕{n}号';
@@ -658,12 +669,12 @@
       }
     }
     var bnd0 = bandOfC(s, c);
-    var pSelf = (bnd0 === 'national') ? '全国' : shortPlace(AP.place(s, false, bnd0));
-    var pUp = (bnd0 === 'national') ? '全国' : shortPlace(AP.place(s, true, bnd0));
+    var pSelf = (bnd0 === 'central') ? '全国' : shortPlace(AP.place(s, false, bnd0));
+    var pUp = (bnd0 === 'central') ? '全国' : shortPlace(AP.place(s, true, bnd0));
     /* D（检察长选举结果报批）的发文机关是上一级民大常委会（省级与中央层为全国），
      * 代字必须跟着发文机关走——县级检察院的批准文号是「石鼓民大常〔年〕n号」，
      * 不能写成「全国民大常」，否则文号与红头机关对不上（2026-11-08 修正）。 */
-    if (type === 'D' && (bnd0 === 'national' || bnd0 === 'province')) pUp = '全国';
+    if (type === 'D' && (bnd0 === 'central' || bnd0 === 'province')) pUp = '全国';
     return tpl
       .replace(/\{上地\}/g, pUp)
       .replace(/\{地\}/g, pSelf)
@@ -682,7 +693,7 @@
     var deptC = AP.deptFull(s, (c && c.deptName) || deptFallback ||
       (s.post && s.post.deptName) || '本机关', band) ||
       (c && c.deptName) || deptFallback || '本机关';
-    var sysC = sysOf(c);
+    var sysC = postSys(c);
     var isCommittee = (sysC === 'committee' || sysC === 'party');
     /* 内设机构名：机关内设单位成链（司→处→科…），取到与职务后缀匹配的那一级为止。
      * 「社会司」+「综合处」+「处长」→「社会司综合处处长」，司长取到司、科长取到科。
@@ -755,7 +766,7 @@
   function bodyOf(s, type, c) {
     var name = s.name || '该同志';
     var band = bandOfC(s, c);
-    var national = band === 'national';
+    var central = band === 'central';
     var self = AP.place(s, false, band);
     var upper = AP.place(s, true, band);
     var y = AP.yearOf(s);
@@ -777,22 +788,24 @@
      *    **根据总理提名决定**副总理、国务委员、各部部长、秘书长人选。
      *    宪法第 80 条：元首令只**任免**国务院组成人员，选举类不由元首令任免。 */
     var PoB = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
+    var f11 = PoB && PoB.centralPost && PoB.centralPost(c);
     var reqB = (PoB && PoB.concurrentOf) ? PoB.concurrentOf(c) : null;
     /* 多重任命分解读单一真源 P.appointmentParts：凡含多顶由不同系统任命的职务，
      * 每顶各发一份文书；不在同一句里写「兼任××」。
      * 拆分数据源只有 GRADE_SPEC.REQUIRES 与职务名里的「兼」，覆盖全部岗位，
      * 不针对某个具体职位做特判。 */
     var partsB = (PoB && PoB.appointmentParts) ? PoB.appointmentParts({
-      band: band, kind: c.kind, sys: sysOf(c), title: post,
+      band: band, kind: c.kind, sys: postSys(c), title: post,
       deptName: (c && c.deptName) || (c.org && c.org.top) || ''
     }) : [{ role: 'own', post: post }];
     var prePartB = null, ownPartB = null;
     partsB.forEach(function (p) { if (p.role === 'pre') prePartB = p; else ownPartB = p; });
-    var isDualLocal = !!prePartB && !!prePartB.elect && band !== 'national';
-    var sysNat = sysOf(c);
+    var isDualLocal = !!prePartB && !!prePartB.elect && band !== 'central';
+    var sysNat = postSys(c);
     var isElective = /court|procuratorate|supervisory|peoplecongress|committee|party/.test(sysNat);
     var natPostName = /court|procuratorate|supervisory/.test(sysNat)
-      ? legalPostName(pkPlace(self, national), c, national) : post;
+      ? legalPostName(pkPlace(self, central), c, central) : post;
+    if (f11) natPostName = f11.lv === 13 ? '国家元首' : PoB.centralPostTitle(f11);
     /* 宪法第 62 条：总理人选由「国家元首提名」；副总理、政务委员、各部部长、
      * 秘书长由「政务院总理提名」。不可一律写「总理提名」（总理不能提名自己）。 */
     var nominator = /^总理$/.test(String(post).replace(/^常务/, '')) ? '国家元首' : '政务院总理';
@@ -804,10 +817,13 @@
           '，报请' + upper + '审批。';
 
       case 'A1': {
+        if (f11 && (f11.sys === 'party' || f11.sys === 'disc'))
+          return '经中央委员会研究决定：' + name + '同志任' + PoB.centralPostTitle(f11) + rankTail +
+            '。原任职务按有关规定办理。';
         /* 纪委：上级党委（中央）决定任命，正文只写本级纪委机关全称与建制职级，
          * 不出现「组委会建议」「提名人大人选」等政府/人大口径（m24110）。 */
         if (isDisc(c)) {
-          return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：' +
+          return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：' +
             name + '同志任' + discOrgan(s, c, band) + legalTitle(c) + rankTail +
             '。原任职务按有关规定办理。';
         }
@@ -818,18 +834,18 @@
          *    所以只写「提名…为…候选人（人选）」，不写「任」。 */
         /* 同级重用·进班子（职务不变，如副市长→市委常委兼副市长）：
          * 只发上级党委批准进常委会一份，不重复提名/任命现职。 */
-        if (c.type === 'reuse' && samePostAsPrev(c) && sysOf(c) === 'gov') {
-          return '经' + date + upCmtName(band, upper, national) + '批准，' + name + '同志任' +
+        if (c.type === 'reuse' && samePostAsPrev(c) && postSys(c) === 'gov') {
+          return '经' + date + upCmtName(band, upper, central) + '批准，' + name + '同志任' +
             cmtNameAt(band, self) + (band === 'town' ? '委员' : '委员、常委') + '。';
         }
         /* 跨地区调任常务副职（A市常务副市长→B市常务副市长）：上级党委会议直接
          * 决定两顶（常委＋组委会副书记），新辖区党委不经「研究决定」。 */
         if (c.type === 'reuse' && c.kind === 'exec' && crossRegion(c, s) &&
             PoB && PoB.GOV_DEPUTY && PoB.GOV_DEPUTY.test(String(post))) {
-          return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：' + name + '同志任' +
+          return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：' + name + '同志任' +
             cmtNameAt(band, self) + '委员、常委，' + self + '人民政府组委会副书记。原任职务按有关规定办理。';
         }
-        var syA1 = sysOf(c);
+        var syA1 = postSys(c);
         /* 政法委书记等「书记」称谓的常委部门正职不是党委正职，走下方 isStandingDept 分支 */
         var isSecA1 = /^(副)?书记$/.test(String(post).replace(/^常务/, '')) && !isStandingDept(c);
         if (syA1 === 'party') {
@@ -842,21 +858,21 @@
              * 现实写法「经省委研究决定：××同志任市委委员、常委、副书记」。 */
             var needCmt = (c.type === 'reuse' || c.type === 'promote') && c.prev &&
               !orgMembership(null, c.prev).committee;
-            return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：' + name + '同志任' +
+            return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：' + name + '同志任' +
               cmtNameAt(band, self) + (needCmt ? '委员、常委、' : '') + legal + rankTail + '。原任职务按有关规定办理。';
           }
           /* 党委常委兼任的部门正职：这一份只明确**党内身份**（进常委会），
            * 部门职务由本级党委那一份任免，避免两份文件重复同一句话。 */
           if (isStandingDept(c)) {
-            return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：' + name +
+            return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：' + name +
               '同志任' + cmtNameAt(band, self) + '常委。原任职务按有关规定办理。';
           }
-          return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：' + name + '同志任' +
+          return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：' + name + '同志任' +
             orgTitle(partyOrgan(s, c, band, self), legal) + rankTail + '。原任职务按有关规定办理。';
         }
         if (syA1 === 'court' || syA1 === 'procuratorate' || syA1 === 'supervisory') {
-          return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：提名' + name + '同志为' +
-            legalOrgan(self, national, syA1) + legal + '候选人。原任职务按有关规定办理。';
+          return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：提名' + name + '同志为' +
+            legalOrgan(self, central, syA1) + legal + '候选人。原任职务按有关规定办理。';
         }
         /* m23404：政府正职一律由本级民代会全会选举，不再有「代理」提名口径。
          * 「委员会常委/副书记」分句只在确实进常委会时输出（org.committee）；
@@ -875,7 +891,7 @@
         var isGovChiefA1 = !!(ST.cfg && ST.cfg.posts && ST.cfg.posts.GOV_CHIEF &&
           ST.cfg.posts.GOV_CHIEF.test(String(post).replace(/^常务/, '')));
         if (isGovChiefA1) {
-          return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：' +
+          return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：' +
             (hats.length ? (name + '同志任' + hats.join('、') + '，') : '') +
             '提名为' + self + legal + '候选人。原任职务按有关规定办理。';
         }
@@ -890,7 +906,7 @@
           : (syA1 === 'police' && /局长$/.test(String(post))) ? (dept + post) : (self + legal);
         /* 常委副县长（用户 2026-11-17）：A₁ 与政府正职同款——先写「任××县委常委」
          * 帽（hats，org.committee 时非空），再提名为副县长人选；普通副县长无帽。 */
-        return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：' +
+        return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：' +
           (hats.length ? (name + '同志任' + hats.join('、') + '，') : '') +
           '提名' + name + '同志为' + a1Target + '人选。原任职务按有关规定办理。';
       }
@@ -901,7 +917,7 @@
         if (isDisc(c)) {
           /* 现实程序：纪委全会选举 → 同级党委全会通过 → 报上级党委批准。
            * A₁ 是上级党委的批准/决定文件（在前），A₁′ 是同级党委依此公布的通过结果。 */
-          return '根据' + upCmtName(band, upper, national) + '决定，经' + self +
+          return '根据' + upCmtName(band, upper, central) + '决定，经' + self +
             '纪律检查委员会全体会议选举、' + cmtNameAt(band, self) + '全体会议通过：' + name + '同志任' +
             discOrgan(s, c, band) + legalTitle(c) + rankTail + '。';
         }
@@ -913,7 +929,7 @@
          * 与全库其他文书「日期在动作词前」的惯例一致。
          * 副县长这一选举职务另由民大常委会决定任命（B₂），政府分工再发 C。 */
         if (c.kind === 'exec' && PoB && PoB.GOV_DEPUTY && PoB.GOV_DEPUTY.test(String(post))) {
-          return date + upCmtName(band, upper, national) + '批准，' + name + '同志任' +
+          return date + upCmtName(band, upper, central) + '批准，' + name + '同志任' +
             cmtNameAt(band, self) + (band === 'town' ? '委员' : '委员、常委') +
             '；经' + cmtNameAt(band, self) + '研究决定，' + name + '同志任' +
             self + '人民政府组委会副书记。原任职务按有关规定办理。';
@@ -921,19 +937,19 @@
         /* 党委／群团：本级党委这一份分两种口径——
          *  · 书记/副书记：上级党委决定后，由本级党委全会通过（党内选举/通过程序）；
          *  · 工作部门正副职、群团领导：本级党委常委会会议研究决定。 */
-        var syA1p = sysOf(c);
+        var syA1p = postSys(c);
         if (syA1p === 'party') {
           /* 同 A₁：政法委书记等「书记」称谓的常委部门正职不走党委正职全会通过口径 */
           var isSecP = /^(副)?书记$/.test(String(post).replace(/^常务/, '')) && !isStandingDept(c);
           var ptA1p = isSecP ? (cmtNameAt(band, self) + legal) : orgTitle(partyOrgan(s, c, band, self), legal);
           if (isSecP) {
-            return '根据' + upCmtName(band, upper, national) + '决定，经' +
+            return '根据' + upCmtName(band, upper, central) + '决定，经' +
               cmtNameAt(band, self) + '全体会议通过：' + name + '同志任' + ptA1p + rankTail + '。';
           }
           return '经' + date + cmtNameAt(band, self) + '常委会会议研究决定：' + name + '同志任' +
             ptA1p + rankTail + '。原任职务按有关规定办理。';
         }
-        if (national) return '经' + date + '中央委员会（政议局主持日常工作）会议研究决定：任' + name +
+        if (central) return '经' + date + '中央委员会（政议局主持日常工作）会议研究决定：任' + name +
           '同志为' + joinDeptLegal(dept, legal) + rankTail + '。原任职务按有关规定免去。';
         /* 政府秘书长/办公室主任（2026-11-14）：进本级政府组委会（党组）成员——
          * 党组成员由本级党委任免，故 A₁′ 里先写「任组委会成员」，再提名秘书长
@@ -955,28 +971,28 @@
          * 措辞是「通过」不是「选举」——「选举」只用于政府／法院／检察院正职
          * （2026-11-09 用户手搓测试发现）。 */
         var dB1 = String((c && c.deptName) || '');
-        var isCmtPass = sysOf(c) === 'peoplecongress' &&
+        var isCmtPass = postSys(c) === 'peoplecongress' &&
           dB1.indexOf('常委会') < 0 && /委员会$/.test(dB1);
         /* 地方组织法第 8 条：政府副职（副县长/副市长/副省长）由**本级人大选举**。
          * 「副县长兼公安局局长」里只有副县长这一顶走选举，局长另走 B₂ 决定任命。 */
         if (isDualLocal) {
           var elected = prePartB && prePartB.elect ? (self + prePartB.post) : (self + '政府副职');
-          return '（根据' + pkPlace(self, national) + '第' + jie + '届民众代表大会主席团提名，' +
-            pkPlace(self, national) + '第' + jie + '届民众代表大会第' + ci +
+          return '（根据' + pkPlace(self, central) + '第' + jie + '届民众代表大会主席团提名，' +
+            pkPlace(self, central) + '第' + jie + '届民众代表大会第' + ci +
             '次会议' + date + '通过）选举：' + name + '为' + elected + '。';
         }
     /* 地方委员会书记兼民大常委会主任（#294）：B₁ 是民大主任的选举文书，
      * 当选职务是民大常委会主任（本级民代会选举产生），不是书记——书记走 A₁/A₁′
      * 党委程序，与民大主任选举职务分记、各发各的文（2026-11-24 用户拍板）。 */
-    if (sysOf(c) === 'party' && c.kind === 'chief' && /^书记$/.test(String(c.title || '')) && !national) {
-      return '（根据' + pkPlace(self, national) + '第' + jie + '届民众代表大会主席团提名，' +
-        pkPlace(self, national) + '第' + jie + '届民众代表大会第' + ci +
+    if (postSys(c) === 'party' && c.kind === 'chief' && /^书记$/.test(String(c.title || '')) && !central) {
+      return '（根据' + pkPlace(self, central) + '第' + jie + '届民众代表大会主席团提名，' +
+        pkPlace(self, central) + '第' + jie + '届民众代表大会第' + ci +
         '次会议' + date + '通过）选举：' + name + '为' + self + '民大常委会主任。';
     }
-    return '（根据' + pkPlace(self, national) + '第' + jie + '届民众代表大会主席团提名，' +
-      pkPlace(self, national) + '第' + jie + '届民众代表大会第' + ci +
+    return '（根据' + pkPlace(self, central) + '第' + jie + '届民众代表大会主席团提名，' +
+      pkPlace(self, central) + '第' + jie + '届民众代表大会第' + ci +
       '次会议' + date + '通过）' + (isCmtPass ? '通过：' : '选举：') + name + '为' +
-      legalPostName(self, c, national) + '。';
+      legalPostName(self, c, central) + '。';
       }
 
       case 'B2': {
@@ -984,9 +1000,9 @@
          *  · 法院审判人员：由本院院长提请人大常委会任免；
          *  · 检察院检察人员（含副检察长、检察员）：由本院检察长提请人大常委会任免；
          *  · 政府组成人员：由本级政府正职（县长/市长/省长/总理）提请决定任命。 */
-        var pl = pkPlace(self, national);
+        var pl = pkPlace(self, central);
         var pet = petitionerOf(self, band, c);
-        var syB2 = sysOf(c);
+        var syB2 = postSys(c);
         var isLegal = /court|procuratorate|supervisory/.test(syB2);
         /* 都江堰《任免、决定任免、批准任免用语辨析》：
          *  ·「决定任免」用于行政首长提名的政府组成人员（秘书长/厅长/局长/委员会主任）；
@@ -1003,7 +1019,7 @@
             band: c.band, deptName: c.deptName, sys: c.sys, org: c.org };
         }
         var b2Target = isLegal
-          ? legalPostName(pkPlace(self, national), c, national)
+          ? legalPostName(pkPlace(self, central), c, central)
           : postName(candState(s, cOwn), cOwn, band);
         return '（根据' + pet + '提请，' + pl + '民大常委会第' + jie + '届第' + ci +
           '次会议' + date + '通过）' + b2Verb + '：' + name + '为' + b2Target + '。';
@@ -1034,7 +1050,7 @@
          * 任职通知，不能写「经人民政府研究决定：任…」（把任免权写成政府自任）。
          * 政府组成部门副职、非领导职级才是政府自任（U2），仍用「研究决定」。 */
         var byNpc = !nonLead && c.kind === 'chief' && !isGov &&
-          /^(gov|police)$/.test(sysOf(c));
+          /^(gov|police)$/.test(postSys(c));
         var leadC = byNpc
           ? (isDualLocal
               ? '依据' + self + '民众代表大会选举结果及' + self + '民大常委会的决定，现就任职事项通知如下：'
@@ -1044,11 +1060,11 @@
 
       case 'D':
         /* m23090：检察长选举结果报上一级人大常委会批准，由**上一级检察院检察长提请** */
-        return '（根据' + (national || band === 'province' ? '最高人民检察院检察长'
+        return '（根据' + (central || band === 'province' ? '最高人民检察院检察长'
           : upper + '人民检察院检察长') + '提请，' +
-          (national || band === 'province' ? '全国民大常委会' : upper + '民大常委会') +
+          (central || band === 'province' ? '全国民大常委会' : upper + '民大常委会') +
           '第' + jie + '届第' + ci + '次会议' + date + '通过）批准：' + name + '任' +
-          legalPostName(pkPlace(self, national), c, national) + '。';
+          legalPostName(pkPlace(self, central), c, central) + '。';
 
       case 'E1': {
         /* 部门自任（m15061）：部委内部职位 / 部门内处科室正副职 / 委员会内设科室。
@@ -1081,10 +1097,15 @@
       }
 
       case 'P1':
+        if (f11) {
+          var partyHat = f11.hats.find(function (h) { return /^政议局|^中央纪委第一副书记/.test(h); });
+          if (partyHat) return name + '同志经中央委员会确认，任' + partyHat + '。';
+          return name + '同志经中央委员会选举，当选' + PoB.centralPostTitle(f11) + '。';
+        }
         /* 副总理：政议局委员是副国级当然委员（随副总理当然获得，非选举产生），
          * 措辞用「确认」不用「等额选举当选」——对齐现实「中央政治局委员」的
          * 身份确认语义（2026-11-24 用户拍板 #293）。 */
-        if (national && sysOf(c) === 'gov' && /副总理/.test(String(c.title || ''))) {
+        if (central && postSys(c) === 'gov' && /副总理/.test(String(c.title || ''))) {
           return name + '同志经全国委员会第' + jie + '届第一次全体会议确认，为政议局委员。';
         }
         return name + '同志经全国委员会第' + jie + '届第一次全体会议等额选举，当选' + legal +
@@ -1116,12 +1137,14 @@
     }
   }
 
-  /* 所属系统：统一由 L0-config/posts.js 的 P.sysOf 从部门名/职务名推断。
+  /* 岗位细分系统（8 值内部标签）：任命程序按细分决定文书序列/发文机关/提请人，
+   * 统一由 L0-config/posts.js 的 P.postSys 从部门名/职务名推断（F2.1 绞杀式迁移：
+   * sysOf 已收敛为 5 值身份分类，细分标签迁到 postSys）。
    * 不能直接用 c.sys——游戏数据里它几乎恒为 'gov'，会把党委、法检、监察、人大
    * 职位全部当成政府部门，发出「××县人民政府任××县委组织部部长」这类越权文件。 */
-  function sysOf(c) {
+  function postSys(c) {
     var P = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
-    if (P && P.sysOf) return P.sysOf(c || {});
+    if (P && P.postSys) return P.postSys(c || {});
     return (c && (c.sys || c.system)) || 'gov';
   }
 
@@ -1130,10 +1153,20 @@
 
   AP.sequence = function (s, c, from) {
     var kind = c.kind, lv = c.lv;
-    var sys = sysOf(c);
+    var sys = postSys(c);
     var band = c.band || bandOf(s);
-    var national = band === 'national';
+    var central = band === 'central';
     var legal = sys === 'court' || sys === 'procuratorate' || sys === 'supervisory';
+    var POSTS = ST.cfg && ST.cfg.posts;
+    var seat = POSTS && POSTS.centralPost && POSTS.centralPost(c);
+    if (seat) {
+      var partyHat = seat.hats.some(function (h) { return /^政议局|^中央纪委第一副书记/.test(h); });
+      if (seat.lv === 13) return { seq:['P1','P2'], note:'中央委员会主席、国家元首分别行文' };
+      if (sys === 'party' || sys === 'disc')
+        return { seq:partyHat ? ['P1','A1'] : ['A1'], note:'党内身份与机关任职按席位分别行文' };
+      if (partyHat) return { seq:sys === 'gov' ? ['P1','P2','P2d'] : ['P1','P2'],
+        note:'先确认党内身份，再按国家机关任职程序行文' };
+    }
 
     /* 3.6.6 国家级公告（B4：P₂ 双段＝会议公告＋元首令；主席兼元首两段分记）
      * 例外：中央委员会**工作部门**（中央组织部/宣传部/统战部/政法委员会/办公厅…）的
@@ -1141,7 +1174,7 @@
      * 不进全国民代会、不发元首令。故落到下面的 party 分支处理。 */
     var partyDeptPost = (sys === 'party' || sys === 'committee') &&
       /部长|副部长|主任|副主任/.test(String(c.title || ''));
-    if (lv >= 10 && !partyDeptPost) {
+    if (central && lv >= 10 && !partyDeptPost) {
       var PoG = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
       var reqNat = (PoG && PoG.concurrentOf) ? PoG.concurrentOf(c) : null;
       /* 宪法第 62/80 条：全国人大**选举**的职务只发大会公告 P₂，不发元首令
@@ -1199,7 +1232,7 @@
      * （不是五年一选举）。文书里的「全体会议选举/通过」只是程序性措辞，不构成玩法
      * 门槛——任何任命都不因「全会未召开」而受阻；选举/换届只作事务模板题材
      * （事件），不是主线。P₁ 轨道保持现状，不改任命制。 */
-    if (lv === 9 && national && (sys === 'committee' || sys === 'party' || sys === 'peoplecongress') &&
+    if (lv === 9 && central && (sys === 'committee' || sys === 'party' || sys === 'peoplecongress') &&
         (kind === 'chief' || /主席|副主席|纪律委员会书记|政议局委员/.test(String(c.title || '')))) {
       return { seq: ['P1'], note: '国家级委员会正职（主席/副主席/纪律委员会书记/政议局委员）：全国委员会全体会议选举产生' };
     }
@@ -1235,7 +1268,7 @@
       if (/^(副)?(室主任|处长|科长|股长)$/.test(String(c.title || ''))) {
         return { seq: ['E1'], note: '纪委内设机构（室/处/科）正副职：本机关办公会自任（E₁），纪委不设党组' };
       }
-      if (national) return { seq: ['P1'], note: '中央纪律检查委员会正副职：全国委员会全体会议选举（P₁）' };
+      if (central) return { seq: ['P1'], note: '中央纪律检查委员会正副职：全国委员会全体会议选举（P₁）' };
       return {
         seq: ['A1', 'A1p'],
         note: '纪委正副职：上级党委决定 → 同级党委全会通过（《党章》第45条、《纪律检查委员会工作条例》第16条）；' +
@@ -1266,7 +1299,7 @@
 
     /* 中央级（m15061）：法检监正职→全国民代会选举；法检监副职/部长/全国民大常委会正副职→民大常委会任命；
      * 组委会成员与委员会部门正副职→委员会中央；副部长→政务院；部委内部职位→部委自任。 */
-    if (national) {
+    if (central) {
       if (legal && kind === 'chief') return { seq: ['B1'], note: '中央法检监正职：全国民众代表大会选举' };
       if (legal) return { seq: ['B2'], note: '中央法检监副职：全国民大常委会任命' };
       /* 委员会中央的工作部门（中央组织部/宣传部/统战部/办公厅…）：党职，由委员会中央
@@ -1301,9 +1334,9 @@
       if (kind === 'chief') {
         /* m 对齐 T21 第 9/11 行：法检正职由本级委员会提名（A₁）→ 本级民众代表大会选举（B₁）；
          * 检察长选出后还须报上一级人大常委会批准（D）；
-         * 监察长（与纪委合署）由本级民代会选举，选出后报上一级备案（不发 D）。 */
+         * 院长（与纪委合署）由本级民代会选举，选出后报上一级备案（不发 D）。 */
         if (sys === 'procuratorate') return { seq: ['A1', 'B1', 'D'], note: '检察长：上级委员会提名 → 本级民众代表大会选举 → 报上级民大常委会批准' };
-        if (sys === 'supervisory') return { seq: ['A1', 'B1'], note: '监察长：上级委员会提名 → 本级民众代表大会选举（与纪律委员会合署）' };
+        if (sys === 'supervisory') return { seq: ['A1', 'B1'], note: '院长：上级委员会提名 → 本级民众代表大会选举（与纪律委员会合署）' };
         return { seq: ['A1', 'B1'], note: '法院院长：上级委员会提名 → 本级民众代表大会选举' };
       }
       if (/庭长|副庭长|审判长|审判员|检察员|监察官/.test(c.title || ''))
@@ -1364,7 +1397,7 @@
         if (c.type === 'reuse' || c.type === 'promote') {
           /* 地方正职书记兼民大主任（#294）：即使党委程序下管一级（本级不发党委任免文书），
            * 民大主任仍是本级民代会选举职务，独立发 B₁（选举程序与党委任免并行，职务分记）。 */
-          var localChiefSecR = !national && kind === 'chief' && /^书记$/.test(String(c.title || ''));
+          var localChiefSecR = !central && kind === 'chief' && /^书记$/.test(String(c.title || ''));
           return { seq: localChiefSecR ? ['A1', 'B1'] : ['A1'], note: localChiefSecR
             ? '上级管理的党委正职兼民大主任：上级党委决定书记（A₁），本级民代会选举民大常委会主任（B₁），党职与选举职务分别行文'
             : '上级管理的党委副职：本级只研究任用方向，具体职务由上级委员会决定，只发上级一份（无本级后续文书）' };
@@ -1374,7 +1407,7 @@
          * 程序、两份文书，职务分记（2026-11-24 用户拍板贴现实）。
          * 中央层书记不兼民大主任（全国民大主任由政议局常委兼，postpath.js:733），
          * 副书记不兼民大主任（postpath.js:728 纪委书记是常委不兼人大主任）。 */
-        var localChiefSec = !national && kind === 'chief' && /^书记$/.test(String(c.title || ''));
+        var localChiefSec = !central && kind === 'chief' && /^书记$/.test(String(c.title || ''));
         return { seq: localChiefSec ? ['A1', 'A1p', 'B1'] : ['A1', 'A1p'], note: localChiefSec
           ? '地方委员会书记兼民大常委会主任：上级党委决定书记（A₁）→本级党委全会通过（A₁′）→本级民代会选举民大常委会主任（B₁），党职与选举职务分别行文'
           : '党委正副职：上级党委决定 → 本级党委全会通过' };
@@ -1443,7 +1476,7 @@
       }) : [{ role: 'own', post: String(c.title || '') }];
       /* 凡多重任命岗位（parts>1）且前置职务由本级人大选举，均拆出 B₁，
        * 不只针对「副县长兼公安局长」这一个特例。 */
-      var dualPol = partsS.length > 1 && band !== 'national' &&
+      var dualPol = partsS.length > 1 && band !== 'central' &&
         !!(partsS[0].elect || /副(?:县长|市长|省长|镇长)/.test(partsS[0].post));
       return {
         seq: dualPol ? ['A1', 'B1', 'B2', 'C'] : ['A1', 'B2', 'C'],
@@ -1531,7 +1564,7 @@
       case 'A1p': return '关于' + nm + '同志任职的通知';
       case 'B1':  return '选举结果公告';
       /* m23090：人大常委会对法院/检察院人员是「任免」，对政府组成人员才是「决定任命」 */
-      case 'B2':  return (/court|procuratorate|supervisory/.test(sysOf(c || {}))
+      case 'B2':  return (/court|procuratorate|supervisory/.test(postSys(c || {}))
         ? '关于任免' : '关于决定任命') + nm + '同志职务的通知';
       case 'C':   return '关于' + nm + '等同志任免的通知';
       case 'D':   return '关于' + nm + '同志任职的批复';
@@ -1552,7 +1585,7 @@
   AP.toLine = function (s, type, c) {
     var band = bandOfC(s, c);
     var self = AP.place(s, false, band), upper = AP.place(s, true, band);
-    var national = band === 'national';
+    var central = band === 'central';
     /* 主送机关按**发文层级**映射，不能一律套 county 口径（审计 TOLINE）：
      * county＝各乡镇/县委；city＝各县（市、区）/市委；province＝各市（州）/省委；
      * town＝各村（居）/镇党委；national＝全国委员会/政务院。 */
@@ -1561,22 +1594,22 @@
       city:     '各县（市、区）委员会，市委各部委，市政府各部门：',
       province: '各市（州）委员会，省委各部委，省政府各部门：',
       town:     '各村（居）委员会，镇党委各室：',
-      national: '全国委员会各组成部门：'
+      central: '全国委员会各组成部门：'
     };
     var toC = {
       county:   '各乡镇人民政府，' + self + '人民政府各部门：',
       city:     '各县（市、区）人民政府，市政府各部门：',
       province: '各市（州）人民政府，省政府各部门：',
       town:     '各村（居）民委员会，镇属各站所：',
-      national: '政务院各部门：'
+      central: '政务院各部门：'
     };
     switch (type) {
       case 'E1':  return '机关各科室、各直属单位：';
       case 'C':   return toC[band] || toC.county;
       /* 党委称谓统一走 cmtNameAt/upCmtName 规范简称（审计 CMTNAME），
        * 不再手写 self/upper + '委员会'（避免「随云县委员会：」）。 */
-      case 'A0':  return upCmtName(band, upper, national) + '：';
-      case 'A1':  return (isDisc(c) || sysOf(c) === 'party')
+      case 'A0':  return upCmtName(band, upper, central) + '：';
+      case 'A1':  return (isDisc(c) || postSys(c) === 'party')
         ? (cmtNameAt(band, self) + '：') : (self + '民大常委会：');
       case 'A1p':
         if (isDisc(c)) {
@@ -1584,7 +1617,7 @@
           return subL + '委员会，' + self + '纪律检查委员会各室：';
         }
         return toA1p[band] || toA1p.county;
-      case 'D':   return (band === 'national' || band === 'province') ? '全国民大常委会：' : upper + '民大常委会：';
+      case 'D':   return (band === 'central' || band === 'province') ? '全国民大常委会：' : upper + '民大常委会：';
       default:    return '';
     }
   };
@@ -1669,27 +1702,38 @@
     var self = AP.place(st, false, band);
     var y = AP.yearOf(s);
     var n = 8 + (hash32(String((s.seed || 1) + '|board|' + y + '|' + ((c && c.title) || ''))) % 40);
-    if (band === 'national') return '中委任〔' + y + '〕' + n + '号';
+    if (band === 'central') return '中委任〔' + y + '〕' + n + '号';
     return shortPlace(self) + '委任〔' + y + '〕' + n + '号';
   };
 
   AP.boardDoc = function (s, c) {
     var P = ST.cfg && ST.cfg.posts;
     if (!P || !P.boardSeat) return null;
+    var f11 = P.centralPost && P.centralPost(c);
+    if (f11) {
+      if (!f11.boards.length) return null;
+      var name = s.name || '该同志', org0 = '中央委员会';
+      return { label:'【文件附】', type:'GB', org:org0, docNo:AP.boardDocNo(s,c),
+        docTitle:'关于' + name + '同志组委会任职的通知', seal:'委员会（印章）', red:null,
+        body:'经' + org0 + '批准：\n' + f11.boards.map(function (b) {
+          return '　　' + name + '同志任' + b + '。';
+        }).join('\n'),
+        dateText:AP.yearOf(s) + '年' + ((s.date && s.date.m) || 1) + '月15日' };
+    }
     /* 纪委是党的工作机关，本身不设党组（《党组工作条例》第二、七条）——
      * 正副职都不发 GB 文书（m24110）。此处必须前置判，因为 boardSeat 只拿到
      * kind/title/band，拿不到部门名，单靠称谓认不出「纪委」。 */
     if (isDisc(c)) return null;
     /* 党委机关、监察院（与纪委合署）不设党组——正副职都不发 GB 文书。 */
-    if (/^(party|supervisory)$/.test(sysOf(c || {}))) return null;
+    if (/^(party|supervisory)$/.test(postSys(c || {}))) return null;
     /* 民大常委会：**机关内设机构**不设党组；常委会**领导班子**（主任/副主任/
      * 常务副主任）本身设党组——《党组工作条例》第七条「县级以上人大常委会设
      * 党组」。跨系统调任（如副省长→省民大常委会党组成员、副主任）须有党组
      * 席位文书（用户 2026-11-14）。national 层民大常委会主任由政议局常委兼任，
      * 沿用既有裁定不发党组文书（toptest C8）。 */
-    if (sysOf(c || {}) === 'peoplecongress') {
+    if (postSys(c || {}) === 'peoplecongress') {
       var pcBand = (c && c.band) || bandOf(s);
-      if (pcBand === 'national' || !/^(chief|deputy|exec)$/.test(String((c && c.kind) || ''))) return null;
+      if (pcBand === 'central' || !/^(chief|deputy|exec)$/.test(String((c && c.kind) || ''))) return null;
     }
     /* 政府进班子常务副职（常务副县长/副市长/副省长）：组委会（党组）副书记身份
      * 已并入本级党委的合并任命文书（A₁′），不再单独发 GB（2026-11-14 用户校准）。 */
@@ -1705,7 +1749,7 @@
     /* 同级重用·进班子：职务与组委会席位均延续，不重复发组委会文书 */
     if ((c && c.type) === 'reuse' && samePostAsPrev(c)) return null;
     var band = (c && c.band) || bandOf(s);
-    var sys = sysOf(c || {});
+    var sys = postSys(c || {});
     var seat = P.boardSeat({
       kind: (c && c.kind) || 'chief', title: (c && c.title) || '', band: band, sys: sys,
       deptName: (c && c.deptName) || '', org: (c && c.org) || null
@@ -1736,7 +1780,7 @@
         hatLines += '　　' + nm + '同志任' + h + '；\n';
       });
     }
-    var body = '经' + approver + (band === 'national' ? '批准' : '研究决定') + '：\n' +
+    var body = '经' + approver + (band === 'central' ? '批准' : '研究决定') + '：\n' +
       hatLines +
       '　　' + nm + '同志任' + org + '组委会' + seatText + '；\n' +
       '　　' + org + '组委会由' + approver + '批准设立，由' + quota + '人以内组成，' + nm + '同志' +
@@ -1762,18 +1806,18 @@
     var P = ST.cfg && ST.cfg.posts;
     var band = (c && c.band) || bandOf(s);
     var self = AP.place(s, false, band);
-    var up = (band === 'national') ? '中央' : AP.place(s, true, band);
+    var up = (band === 'central') ? '中央' : AP.place(s, true, band);
     var st = candState(s, c);
     var org = (ST.svc && ST.svc.postpath && ST.svc.postpath.boardOrg)
       ? ST.svc.postpath.boardOrg(st) : (AP.deptFull(st, (c && c.display) || '', band) || '本单位');
-    var approver = (band === 'national') ? '中央纪律检查委员会' : (self + '纪律检查委员会');
+    var approver = (band === 'central') ? '中央纪律检查委员会' : (self + '纪律检查委员会');
     var nm = (c && c.supervisorName) || ST.content.personName(ST.svc.rng.at(s.seed || 1, 'jw|' + org));
     var y = AP.yearOf(s);
     var n = 3 + (hash32(String((s.seed || 1) + '|jw|' + y + '|' + org)) % 40);
     var body = '经' + approver + '研究决定：\n' +
       '　　' + nm + '同志任' + approver + '派驻' + org + '纪检监察组组长；\n' +
       '　　该同志作为驻在单位组委会成员，参加组委会会议，履行监督职责。';
-    var code = (band === 'national') ? '中纪' : shortPlace(self) + '纪';
+    var code = (band === 'central') ? '中纪' : shortPlace(self) + '纪';
     return {
       label: '【文件附】', type: 'JW', org: approver,
       docTitle: '关于' + nm + '同志任' + org + '纪检监察组组长的通知',
@@ -1825,8 +1869,8 @@
          * 重建本级政府全称（××人民政府／政务院，辖区取候选岗自身），防止
          * 「中州省政府省政府副秘书长」这类双层辖区病句（2026-11-14 省级考题：
          * 省级 deptName 剥掉「办公厅」后只剩「省政府」，拼不全称）。 */
-        if (sysOf(sub) === 'gov') {
-          sub.deptName = bandM === 'national'
+        if (postSys(sub) === 'gov') {
+          sub.deptName = bandM === 'central'
             ? '政务院'
             : AP.place(candState(s, c), false, bandM) + '人民政府';
         } else {
@@ -1835,7 +1879,7 @@
         if (sub.org) sub.org = { mid: '', top: sub.deptName };
       }
       sub.kind = /副/.test(pt.post) ? 'deputy'
-        : /(?:主任|局长|部长|厅长|院长|检察长|监察长|主席|书记|秘书长|县长|市长|省长|镇长|总理)$/.test(String(pt.post).replace(/^常务/, '')) ? 'chief' : c.kind;
+        : /(?:主任|局长|部长|厅长|院长|检察长|院长|主席|书记|秘书长|县长|市长|省长|镇长|总理)$/.test(String(pt.post).replace(/^常务/, '')) ? 'chief' : c.kind;
       var one = AP.appointPack(s, sub, from);   /* 单职务递归，不再含「兼」 */
       if (one && one.note) notes.push(pt.post + '：' + one.note);
       ((one && one.files) || []).forEach(function (f) {
@@ -1930,11 +1974,11 @@
   /* 被免职务全称：党委/人大/法检监写机关全称+法定职务（legalPostName 一套），
    * 纪委写 discOrgan，政府主官写「××人民政府××长」，其余写部门全称+职务。 */
   function postTextOf(st, c, band) {
-    var national = band === 'national';
+    var central = band === 'central';
     var self = AP.place(st, false, band);
-    var sys = sysOf(c);
+    var sys = postSys(c);
     if (sys === 'party' || sys === 'peoplecongress' || sys === 'court' ||
-      sys === 'procuratorate' || sys === 'supervisory') return legalPostName(self, c, national);
+      sys === 'procuratorate' || sys === 'supervisory') return legalPostName(self, c, central);
     if (isDisc(c)) return discOrgan(st, c, band) + legalTitle(c);
     var P = (typeof ST !== 'undefined' && ST.cfg && ST.cfg.posts) ? ST.cfg.posts : null;
     var t = String((c && c.title) || '').replace(/^常务/, '');
@@ -1946,7 +1990,7 @@
     opts = opts || {};
     var name = st.name || '该同志';
     var band = bandOfC(st, c);
-    var national = band === 'national';
+    var central = band === 'central';
     var self = AP.place(st, false, band);
     var upper = AP.place(st, true, band);
     var y = AP.yearOf(st);
@@ -1955,7 +1999,7 @@
     /* dismissBodyOf 的状态叫 st（candState），不是 s */
     var jie = (y - AP.baseOf(st)) % 5 + 1;
     var ci = (m % 4) + 1;
-    var sys = sysOf(c);
+    var sys = postSys(c);
     var legal = legalTitle(c);
     var post = postTextOf(st, c, band);
 
@@ -1979,19 +2023,19 @@
         /* 纪委/党内职务：上级党委直接免；法检监按法定程序提议免；
          * 须经常委会决定的（viaB2）只「提名免去」，与任职侧「提名任」对偶。 */
         if (isDisc(c)) {
-          return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：免去' + name + '同志' +
+          return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：免去' + name + '同志' +
             discOrgan(st, c, band) + legal + '职务。';
         }
         if (sys === 'party') {
           var isSecA = /^(副)?书记$/.test(String(c.title || '').replace(/^常务/, ''));
-          return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：免去' + name + '同志' +
+          return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：免去' + name + '同志' +
             (isSecA ? (cmtNameAt(band, self) + legal) : orgTitle(partyOrgan(st, c, band, self), legal)) + '职务。';
         }
         if (sys === 'court' || sys === 'procuratorate' || sys === 'supervisory') {
-          return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：提议免去' + name + '同志' +
+          return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：提议免去' + name + '同志' +
             post + '职务，按法定程序办理。';
         }
-        return '经' + date + upCmtTxt(band, upper, national) + '会议研究决定：' +
+        return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：' +
           (viaB2
             ? ('提名免去' + name + '同志' + post + '职务，按法定程序办理。')
             : ('免去' + name + '同志' + post + '职务。'));
@@ -1999,20 +2043,20 @@
 
       case 'A1p': {
         if (isDisc(c)) {
-          return '根据' + upCmtName(band, upper, national) + '决定，经' + cmtNameAt(band, self) +
+          return '根据' + upCmtName(band, upper, central) + '决定，经' + cmtNameAt(band, self) +
             '全体会议通过：免去' + name + '同志' + discOrgan(st, c, band) + legal + '职务。';
         }
         if (sys === 'party') {
           var isSecP = /^(副)?书记$/.test(String(c.title || '').replace(/^常务/, ''));
           if (isSecP) {
-            return '根据' + upCmtName(band, upper, national) + '决定，经' +
+            return '根据' + upCmtName(band, upper, central) + '决定，经' +
               cmtNameAt(band, self) + '全体会议通过：免去' + name + '同志' +
               cmtNameAt(band, self) + legal + '职务。';
           }
           return '经' + date + cmtNameAt(band, self) + '常委会' + '会议研究决定：免去' + name + '同志' +
             orgTitle(partyOrgan(st, c, band, self), legal) + '职务。';
         }
-        if (national && sys === 'committee') {
+        if (central && sys === 'committee') {
           return '经' + date + '中央委员会（政议局主持日常工作）会议研究决定：免去' + name + '同志' +
             post + '职务。';
         }
@@ -2025,7 +2069,7 @@
       }
 
       case 'B2': {
-        var pl = pkPlace(self, national);
+        var pl = pkPlace(self, central);
         var pet = petitionerOf(self, band, c);
         return '（根据' + pet + '提请，' + pl + '民大常委会第' + jie + '届第' + ci + '次会议' + date +
           '通过）决定免去：' + name + '的' + post + '。';

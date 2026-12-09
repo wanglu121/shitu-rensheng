@@ -19,10 +19,10 @@
       county: 4500,      /* 县直（区直）*/
       city: 5500,        /* 市直 */
       province: 6500,    /* 省直 */
-      ministry: 8000     /* 全国部委（不乘经济系数）*/
+      central: 8000      /* 中央（原 ministry，不乘经济系数）*/
     },
     unitNames: {
-      town: '乡镇', county: '县直（区直）', city: '市直', province: '省直', ministry: '全国部委'
+      town: '乡镇', county: '县直（区直）', city: '市直', province: '省直', central: '中央'
     },
     /** 月薪基数锚定规则 */
     anchor: {
@@ -30,7 +30,7 @@
       fixedOnEntry: true,      /* 一经入职即锚定 */
       levelIrrelevant: true,   /* 与职级无关 */
       changeOnlyInJanuary: true,   /* 仅每年 1 月变更 */
-      ministryNoRegionCoef: true   /* 部委不乘地区经济系数 */
+      centralNoRegionCoef: true   /* 中央不乘地区经济系数（原 ministryNoRegionCoef）*/
     },
 
     /* ---- 地区经济系数（salaryCoef）---- 4.3 市场系数：T1 发达 1.3 / T2 普通 1.0 / T3 欠发达 0.8 */
@@ -52,26 +52,30 @@
            并注明「其他留待调平」，其余部门基数为空白，需在数值调平阶段补全。*/
       },
       deptBasePending: ['农业农村', '水利', '交通运输', '商务', '科技', '卫生', '文旅', '统计', '档案史志', '机关事务', '供销', '园林市政', '司法行政', '退役军人事务', '体育', '医保', '国资监管'],
-      /** 层级系数：按十二级职级链 lv0–lv9（4.3 原文给到正省）
-       * 按用户 m04212 规格：科员 1.0、主任科员 1.1，逐级累加至正省 1.9；
-       * 国家级干部（副国 lv10／正国 lv11）层级系统统一为 2.0 */
+      /** 层级系数：M0 1c 新 14 级坐标系（lv0–lv13）
+       * 按用户 m04212 规格：科员 1.0 起、逐级累加、正省 1.9、国家级统一 2.0。
+       * 平移规则（「好的继承」）：旧职级名的数值完全不动；旧「主任科员 1.1」拆为
+       * 新 lv1 四主 1.05 / lv2 二主 1.1（过渡档，股长级）；新增 lv13 主席与正国同为 2.0
+       * （FOUNDATION：lv12/lv13 同级只分工，同酬）。 */
       levelCoef: {
         lv0: 1.0,    /* 科员 */
-        lv1: 1.1,    /* 主任科员 */
-        lv2: 1.2,    /* 副科 */
-        lv3: 1.3,    /* 正科 */
-        lv4: 1.4,    /* 副处 */
-        lv5: 1.5,    /* 正处 */
-        lv6: 1.6,    /* 副厅 */
-        lv7: 1.7,    /* 正厅 */
-        lv8: 1.8,    /* 副省 */
-        lv9: 1.9,    /* 正省 */
-        lv10: 2.0,   /* 副国家级 */
-        lv11: 2.0    /* 正国家级 */
+        lv1: 1.05,   /* 四级主任科员（过渡档） */
+        lv2: 1.1,    /* 二级主任科员（股长级，继承旧主任科员 1.1） */
+        lv3: 1.2,    /* 副科 */
+        lv4: 1.3,    /* 正科 */
+        lv5: 1.4,    /* 副处 */
+        lv6: 1.5,    /* 正处 */
+        lv7: 1.6,    /* 副厅 */
+        lv8: 1.7,    /* 正厅 */
+        lv9: 1.8,    /* 副省 */
+        lv10: 1.9,   /* 正省 */
+        lv11: 2.0,   /* 副国家级 */
+        lv12: 2.0,   /* 正国家级 */
+        lv13: 2.0    /* 正国家级·主席（与正国同级同酬，只分工） */
       },
       /** 地区系数（与 salaryCoef 不同：年终补贴另一套）
-       * 4.3 规格：部委 1.6 / T1 发达 1.3 / T2 普通 1.0 / T3 欠发达 0.7 */
-      regionCoef: { ministry: 1.6, T1: 1.3, T2: 1.0, T3: 0.7 }
+       * 4.3 规格：中央 1.6 / T1 发达 1.3 / T2 普通 1.0 / T3 欠发达 0.7 */
+      regionCoef: { central: 1.6, T1: 1.3, T2: 1.0, T3: 0.7 }
     },
 
     /* ---- 年度绩效加成：次年 1 月执行，只作用于月薪基数，不连乘 ---- */
@@ -104,7 +108,7 @@
       max: 1.20,
       /* 目的地层级 × 目的地地区档 */
       table: {
-        ministry: { T1: 1.18, T2: 1.05, T3: 0.96 },
+        central:  { T1: 1.18, T2: 1.05, T3: 0.96 },
         province: { T1: 1.20, T2: 1.02, T3: 0.90 },
         city:     { T1: 1.05, T2: 0.92, T3: 0.82 },
         county:   { T1: 0.88, T2: 0.78, T3: 0.66 },
@@ -157,8 +161,8 @@
     var S = ST.cfg.salary;
 
     /* 月薪基数五档，与 4.3 表逐项一致 */
-    e = e.concat(U.has(S.unitBase, ['town', 'county', 'city', 'province', 'ministry'], '月薪基数'));
-    var want = { town: 4000, county: 4500, city: 5500, province: 6500, ministry: 8000 };
+    e = e.concat(U.has(S.unitBase, ['town', 'county', 'city', 'province', 'central'], '月薪基数'));
+    var want = { town: 4000, county: 4500, city: 5500, province: 6500, central: 8000 };
     for (var k in want) {
       if (!Object.prototype.hasOwnProperty.call(want, k)) continue;
       if (S.unitBase[k] !== want[k]) e.push('月薪基数 ' + k + ' 应为 ' + want[k] + '，实为 ' + S.unitBase[k]);
@@ -174,16 +178,17 @@
     if (S.yearEnd.fixedAmount !== true) e.push('年终补贴为固定额、不参与加成');
     var lc = S.yearEnd.levelCoef;
     e = e.concat(U.len(Object.keys(lc), (ST.cfg.ranks && ST.cfg.ranks.count) || 14, '层级系数'));
-    for (i = 0; i <= 9; i++) {
-      var exp = 1.0 + i * 0.1;
-      if (lc['lv' + i] !== Number(exp.toFixed(1))) e.push('层级系数 lv' + i + ' 应为 ' + exp.toFixed(1) + '，实为 ' + lc['lv' + i]);
+    /* M0 1c：lv0 1.0 起、lv1 四主 1.05 过渡、lv2 二主 1.1、正省 lv10 1.9、国家级 lv11~13 统一 2.0 */
+    var EXPECT = [1.0, 1.05, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9];
+    for (i = 0; i <= 10; i++) {
+      if (lc['lv' + i] !== EXPECT[i]) e.push('层级系数 lv' + i + ' 应为 ' + EXPECT[i] + '，实为 ' + lc['lv' + i]);
     }
-    if (lc.lv10 !== 2.0 || lc.lv11 !== 2.0) {
-      e.push('层级系数 lv10/lv11（副国/正国）应为 2.0，实为 ' + lc.lv10 + '/' + lc.lv11);
+    if (lc.lv11 !== 2.0 || lc.lv12 !== 2.0 || lc.lv13 !== 2.0) {
+      e.push('层级系数 lv11/lv12/lv13（副国/正国/主席）应为 2.0，实为 ' + lc.lv11 + '/' + lc.lv12 + '/' + lc.lv13);
     }
     var rc = S.yearEnd.regionCoef;
-    if (rc.ministry !== 1.6 || rc.T1 !== 1.3 || rc.T2 !== 1.0 || rc.T3 !== 0.7) {
-      e.push('地区系数应为 部委1.6／T1 1.3／T2 1.0／T3 0.7');
+    if (rc.central !== 1.6 || rc.T1 !== 1.3 || rc.T2 !== 1.0 || rc.T3 !== 0.7) {
+      e.push('地区系数应为 中央1.6／T1 1.3／T2 1.0／T3 0.7');
     }
     if (!S.yearEnd.deptBase.govGeneral || !S.yearEnd.deptBase.police) e.push('部门基数缺少示例项');
 
@@ -230,7 +235,7 @@
       return e;
     }
     if (T.min !== 0.60 || T.max !== 1.20) e.push('调用系数应为 60%~120%');
-    var bands = ['town', 'county', 'city', 'province', 'ministry'];
+    var bands = ['town', 'county', 'city', 'province', 'central'];
     var tiers = ['T1', 'T2', 'T3'];
     for (var i = 0; i < bands.length; i++) {
       if (!T.table[bands[i]]) { e.push('transfer.table 缺 ' + bands[i]); continue; }

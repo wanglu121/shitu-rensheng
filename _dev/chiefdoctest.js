@@ -56,12 +56,12 @@ function docsFor(s, c, type) {
 console.log('—— 一、重用池：局长平级转任要害部门 ——');
 var hitCmt = null, hitBureau = null, scanned = 0;
 for (var seed = 1; seed <= 80 && !(hitCmt && hitBureau); seed++) {
-  var s = mkState(seed * 7919, 3, '局长', 'chief');
+  var s = mkState(seed * 7919, 4, '局长', 'chief');
   var list = OF.build(s, 'reuse') || [];
   list.forEach(function (c) {
-    if (c.band !== 'county' || c.lv !== 3 || c.kind !== 'chief') return;
+    if (c.band !== 'county' || c.lv !== 4 || c.kind !== 'chief') return;
     var d = c.deptName || (c.org && c.org.top) || '';
-    if (!hitCmt && /委员会$/.test(d) && P.sysOf({ deptName: d, title: c.title }) === 'gov') hitCmt = { s: s, c: c };
+    if (!hitCmt && /委员会$/.test(d) && P.postSys({ deptName: d, title: c.title }) === 'gov') hitCmt = { s: s, c: c };
     if (!hitBureau && /局$/.test(d) && c.title === '局长') hitBureau = { s: s, c: c };
     scanned++;
   });
@@ -88,26 +88,26 @@ if (hitBureau) {
 console.log('—— 二、晋升池：副局长晋升局长档 ——');
 var n3 = 0, badKind = 0, badTitle = 0;
 for (var sd = 1; sd <= 120; sd++) {
-  var s3 = mkState(sd * 104729, 2, '副局长', 'deputy');
+  var s3 = mkState(sd * 104729, 3, '副局长', 'deputy');
   var l3 = OF.build(s3, 'promote') || [];
   l3.forEach(function (cc) {
-    if (cc.band !== 'county' || cc.lv !== 3) return;
+    if (cc.band !== 'county' || cc.lv !== 4) return;
     n3++;
     var t = String(cc.title || '');
     var d = cc.deptName || (cc.org && cc.org.top) || '';
-    var isGovCmt = /委员会$/.test(d) && P.sysOf({ deptName: d, title: t }) === 'gov';
+    var isGovCmt = /委员会$/.test(d) && P.postSys({ deptName: d, title: t }) === 'gov';
     if (t === '局长' && cc.kind !== 'chief') badKind++;
     if (isGovCmt && cc.kind === 'chief' && t !== '主任') badTitle++;
     if (t === '副局长') badKind++;   /* 晋升到局长档不应出现低一档副职名号 */
   });
 }
-ok('晋升池 county lv3 候选 ' + n3 + ' 个', n3 > 0);
+ok('晋升池 county lv4 候选 ' + n3 + ' 个', n3 > 0);
 ok('局长档候选全部 kind=chief 且无低档副职名号', badKind === 0, badKind + ' 个错配');
 ok('政府序列委员会正职全部称「主任」', badTitle === 0, badTitle + ' 个未改');
 
 console.log('—— 三、sequence 决策表锚点 ——');
-var seqC = AP.sequence(mkState(1, 3, '局长', 'chief'),
-  { kind: 'chief', lv: 3, sys: 'gov', title: '主任', display: '主任', band: 'county',
+var seqC = AP.sequence(mkState(1, 4, '局长', 'chief'),
+  { kind: 'chief', lv: 4, sys: 'gov', title: '主任', display: '主任', band: 'county',
     deptName: '县发展改革委员会', org: { mid: '' } }, 'reuse');
 ok('chief 县发改主任 → A1p+B2', seqC.seq.join('+') === 'A1p+B2', seqC.seq.join('+'));
 

@@ -68,7 +68,7 @@
   /* 辖区 → 政府名（与 postpath.govName 同一口径，但不依赖玩家状态） */
   function govOf(band, p) {
     var C = ST.cfg.posts;
-    if (band === 'national') return C.GOV_NAME.national;
+    if (band === 'central') return C.GOV_NAME.central;
     if (band === 'province') return (p.prov || '') + C.GOV_NAME.province;
     if (band === 'city') return (p.city || '') + C.GOV_NAME.city;
     if (band === 'county') return (p.county || '') + C.GOV_NAME.county;
@@ -78,7 +78,7 @@
   /* 同辖区党委机关名（与 PP.cmtOrg 同一口径，但按指定 band 拼） */
   function partyOrgOf(band, s) {
     var p = (s && s.post) || {};
-    if (band === 'national') return '委员会中央';
+    if (band === 'central') return '委员会中央';
     var near = band === 'province' ? (p.prov || '') : band === 'city' ? (p.city || '')
       : band === 'county' ? (p.county || '') : (p.town || '');
     var bare = String(near).replace(/(省|市|县|区|镇|乡)$/, '');
@@ -89,7 +89,7 @@
   /* 取 band 的部门名池 */
   function deptPool(band) {
     var N = ST.content.names, O = ST.content.orgs;
-    if (band === 'national') return O.ministry;
+    if (band === 'central') return O.ministry;
     if (band === 'province') return N.provinceDept;
     if (band === 'city') return N.cityDept;
     if (band === 'county') return N.countyDept;
@@ -98,13 +98,13 @@
   }
 
   function upBand(band) {
-    return { town: 'county', county: 'city', city: 'province', province: 'national', national: 'national' }[band] || band;
+    return { town: 'county', county: 'city', city: 'province', province: 'central', central: 'central' }[band] || band;
   }
 
   /* band 的职级表在该档没有职务时逐级上浮（县表 lv8 起为 null → 升到市/省表） */
   function fitBand(band, lv) {
     var T = ST.cfg.posts.TITLE, guard = 0;
-    while (band !== 'national' && !(T[band] && T[band][lv]) && guard++ < 4) band = upBand(band);
+    while (band !== 'central' && !(T[band] && T[band][lv]) && guard++ < 4) band = upBand(band);
     return band;
   }
 
@@ -191,7 +191,7 @@
     [/^(?:常务)?副?县长$/, 'county'],
     [/^(?:常务)?副?市长$/, 'city'],
     [/^(?:常务)?副?省长$/, 'province'],
-    [/^(?:常务)?副?(?:总理|政务委员)$/, 'national']
+    [/^(?:常务)?副?(?:总理|政务委员)$/, 'central']
   ];
 
   /* 统一称谓闸门（2026-11-26 用户截图：僚属「县发展改革委员会局长」、人脉
@@ -231,10 +231,10 @@
        * 不套政府职级表（2026-12-09：县委副书记的直属领导应是县委书记，
        * 不是「河东县人民政府县长」）。工作部门（政法委等）仍走原逻辑。 */
       if (C.isCommitteeOrgan({ deptName: sd }) && !matchPartyDept(sd) &&
-          C.sysOf && C.sysOf({ deptName: sd, title: sp.title }) === 'party') {
+          C.postSys && C.postSys({ deptName: sd, title: sp.title }) === 'party') {
         return partyOrgOf(curBand, s) + '书记';
       }
-      var ownSys = C.sysOf(sp);
+      var ownSys = C.postSys(sp);
       if (['court', 'procuratorate', 'supervisory', 'disc', 'police', 'peoplecongress'].indexOf(ownSys) >= 0) {
         var head = C.sysPosts(curBand, (C.GRADE_SPEC.BAND_LEAD[curBand] || 5) -
           (ownSys === 'peoplecongress' ? 0 : 1)).filter(function (x) {
@@ -381,14 +381,14 @@
        *     本级党委书记；
        *   · 组织部/宣传部/统战部/政法委等（正职常由常委兼任）→ 本级党委书记。 */
       var isPartyOffice = /办公室|办公厅/.test(sd0) &&
-        (band === 'city' || band === 'province' || band === 'national');
+        (band === 'city' || band === 'province' || band === 'central');
       addLeader(isPartyOffice ? 'chief-sec' : 'chief-party', 'leader', 1);
     } else if (deptChief) {
       /* 党委委员会机关正职（镇委书记/县委书记——部门是委员会本身，不匹配
        * 工作部门表）：直属领导＝上级党委书记（2026-12-09：镇委书记的领导
        * 不再出「青坪镇人民政府副镇长」）。 */
       if (C.isCommitteeOrgan({ deptName: sd0 }) && /书记$/.test(t0) &&
-          C.sysOf && C.sysOf({ deptName: sd0, title: t0 }) === 'party') {
+          C.postSys && C.postSys({ deptName: sd0, title: t0 }) === 'party') {
         addLeader('chief-party-up', 'leader', 1);
       } else {
         /* 政府组成部门正职（民政厅长/教育局长）→ 本级政府分管副职 */
@@ -402,7 +402,7 @@
       /* 委员会机关副职（县委副书记）的 lead-same 已是本机关正职（书记），
        * 不再重复掷党委书记（2026-12-09） */
       var isCmtSub = C.isCommitteeOrgan({ deptName: sd0 }) && !matchPartyDept(sd0) &&
-        C.sysOf && C.sysOf({ deptName: sd0, title: t0 }) === 'party';
+        C.postSys && C.postSys({ deptName: sd0, title: t0 }) === 'party';
       if (!isCmtSub && rng.chance(0.5)) addLeader('chief-party', 'leader', 1);
     }
 
@@ -501,7 +501,7 @@
      * 全是「望江县民众代表大会常务委员会县长/副县长」——机关名对、职务名错）。
      * 真源用 posts.SYS_POST / postTitleOf，不另建词表。 */
     var sysOrg = (function () {
-      var sys = C.sysOf ? C.sysOf({ deptName: deptName, title: title0 }) : '';
+      var sys = C.postSys ? C.postSys({ deptName: deptName, title: title0 }) : '';
       if (!sys || sys === 'gov' || sys === 'police' || sys === 'party') return null;
       return sys;
     })();
@@ -509,7 +509,7 @@
      * 副职副书记，不套政府职级表（2026-12-09：县委副书记的同僚不再出
      * 「委员会副县长」这类怪串）。 */
     var isCmtOrgan = !isPartyDept && C.isCommitteeOrgan(p) &&
-      C.sysOf && C.sysOf({ deptName: deptName, title: title0 }) === 'party';
+      C.postSys && C.postSys({ deptName: deptName, title: title0 }) === 'party';
     /* 政府部门正职（局长/厅长，非政府班子）：同僚取跨部门同级正职，
      * 不再本部门重复生成一个正职（2026-12-09：县财政局局长的同僚出
      * 两个「河东县财政局局长」——玩家本人就是局长）。 */
@@ -645,7 +645,7 @@
       if (p.rel === 'mentor' || p.rel === 'tongmen' || p.rel === 'tongxiang' || p.rel === 'friend') {
         if (rng.chance(0.25)) {
           p.off = Math.min(3, (typeof p.off === 'number' ? p.off : 1) + 1);
-          if (p.band !== 'national' && rng.chance(0.3)) p.band = upBand(p.band);
+          if (p.band !== 'central' && rng.chance(0.3)) p.band = upBand(p.band);
           p.promotedFirst = true;
         }
       }
@@ -780,7 +780,7 @@
    * 剥掉旧地名只留「人民政府市长」，避免出现「临江市随云市…」双地名。 */
   function swapPlace(name, band, oldPost, seen) {
     var N = ST.content.names, C = ST.cfg.posts;
-    if (band === 'national' || !C.GOV_NAME) return '';
+    if (band === 'central' || !C.GOV_NAME) return '';
     var pool = band === 'province' ? N.prov : band === 'city' ? N.city
       : band === 'county' ? N.county : N.town;
     var gov = C.GOV_NAME[band] || '';

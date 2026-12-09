@@ -215,7 +215,7 @@ cases.forEach(function (c) {
     if (bd && f.dateText && bd[0] !== f.dateText) flag('DATE', 'low', c, f, '正文日期(' + bd[0] + ')与落款(' + f.dateText + ')不一致');
 
     /* ---- 层级串味 ---- */
-    const sys = P.sysOf(c);
+    const sys = P.postSys(c);
     const body = f.body || '';
     if (f.type === 'A1p' && sys === 'party' && /人民政府/.test(body)) flag('CROSS', 'high', c, f, '党委 A₁′ 正文出现「人民政府」任党委职务');
     if (f.type === 'C' && /party|peoplecongress|court|procuratorate|supervisory|disc/.test(sys)) flag('CROSS', 'high', c, f, '政府 C 文件任非政府系统职务');

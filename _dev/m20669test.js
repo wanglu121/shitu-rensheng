@@ -67,7 +67,7 @@ var s = E.newRun(20261031);
       var p = PP.candidate(s, rng, { band: band, lv: lv, kind: kind, title: title });
       p.kind = kind; p.title = title;
       var probe = { post: p, lv: lv, seed: s.seed + ':' + i + kind, worldAxis: s.worldAxis, entry: { line: p.line } };
-      var sysNow = ST.cfg.posts.sysOf({ title: p.title, deptName: p.deptName, sys: p.sys });
+      var sysNow = ST.cfg.posts.postSys({ title: p.title, deptName: p.deptName, sys: p.sys });
       return { in: !!PP.roles(probe).committee, sys: sysNow, dept: p.deptName };
     };
     if (mk('deputy', band === 'town' ? '副镇长' : '副市长').in) { depIn++; }
@@ -95,7 +95,7 @@ var s = E.newRun(20261031);
 /* ---------- C. 头衔牌子：中央=政议局，地方=常议会；且无现实违禁词 ---------- */
 (function testCommitteeNaming() {
   var rng = ST.svc.rng.stream(s, 'p2');
-  var natPost = PP.candidate(s, rng, { band: 'national', lv: 10, kind: 'chief', title: '副总理' });
+  var natPost = PP.candidate(s, rng, { band: 'central', lv: 10, kind: 'chief', title: '副总理' });
   natPost.kind = 'chief'; natPost.title = '副总理';
   var nat = { post: natPost, lv: 10, seed: s.seed + ':nat', worldAxis: s.worldAxis, entry: { line: natPost.line } };
   var natR = PP.roles(nat);
@@ -103,21 +103,21 @@ var s = E.newRun(20261031);
   check('C1 中央用政议局', /政议局/.test(natR.committee || ''), natR.committee || '(空)');
   check('C2 中央不出现常议会', !/常议会/.test(natR.committee || ''), natR.committee || '(空)');
 
-  var nat9 = PP.candidate(s, rng, { band: 'national', lv: 9, kind: 'chief', title: '部长' });
+  var nat9 = PP.candidate(s, rng, { band: 'central', lv: 9, kind: 'chief', title: '部长' });
   nat9.kind = 'chief'; nat9.title = '部长';
   var nat9R = PP.roles({ post: nat9, lv: 9, seed: s.seed + ':nat9', worldAxis: s.worldAxis, entry: { line: nat9.line } });
   console.log('  C 中央 lv9 部长 ①段：' + (nat9R.committee || '(无)'));
   check('C3 正部级不进政议局', !nat9R.committee, nat9R.committee || '');
 
   /* 副国级以上：副总理必进政议局，且不写司局粒度的分管 */
-  var vp = PP.candidate(s, rng, { band: 'national', lv: 10, kind: 'deputy', title: '副总理' });
-  vp.kind = 'deputy'; vp.title = '副总理'; vp.band = 'national';
+  var vp = PP.candidate(s, rng, { band: 'central', lv: 10, kind: 'deputy', title: '副总理' });
+  vp.kind = 'deputy'; vp.title = '副总理'; vp.band = 'central';
   var vpProbe = { post: vp, lv: 10, seed: s.seed + ':vp', worldAxis: s.worldAxis, entry: { line: vp.line } };
   var vpR = PP.roles(vpProbe);
   console.log('  C 副总理：' + [vpR.committee, vpR.board, vpR.admin].filter(Boolean).join('，'));
   check('C7 副总理进政议局', /政议局委员|政议局常委/.test(vpR.committee || ''), vpR.committee || '(空)');
   check('C8 副总理写「协助总理分管」', /^副总理（协助总理分管.+）$/.test(vpR.admin || ''), vpR.admin || '(空)');
-  var minDuty = PP.dutyText({ post: { band: 'national', kind: 'deputy', title: '副部长', line: 'fin', clusters: PP.lineClusters('fin') }, lv: 8, seed: s.seed, entry: { line: 'fin' } });
+  var minDuty = PP.dutyText({ post: { band: 'central', kind: 'deputy', title: '副部长', line: 'fin', clusters: PP.lineClusters('fin') }, lv: 8, seed: s.seed, entry: { line: 'fin' } });
   check('C9 副部长照常写分管', /^分管/.test(minDuty), minDuty || '(空)');
 
   var cn = PP.candidate(s, rng, { band: 'county', lv: 5, kind: 'chief', title: '县长' });
@@ -135,7 +135,7 @@ var s = E.newRun(20261031);
 
   /* 全量扫违禁词（用户 m23458 以后：常委是合法称谓，只禁现实机构名） */
   var bad = [];
-  var bands = ['town', 'county', 'city', 'province', 'national'];
+  var bands = ['town', 'county', 'city', 'province', 'central'];
   for (var b = 0; b < bands.length; b++) {
     for (var lv = 0; lv <= 11; lv++) {
       var t = PP.titleAt(bands[b], lv);
@@ -157,13 +157,13 @@ var s = E.newRun(20261031);
 /* ---------- D. 风土：中央为空，地方以辖区名起头 ---------- */
 (function testFlavorPlace() {
   var rng = ST.svc.rng.stream(s, 'p3');
-  var bands = { county: 4, city: 5, province: 6, national: 9 };
+  var bands = { county: 4, city: 5, province: 6, central: 9 };
   Object.keys(bands).forEach(function (band) {
     var t = PP.titleAt(band, bands[band]);
     var p = PP.candidate(s, rng, { band: band, lv: bands[band], kind: PP.kindAt(band, bands[band], t), title: t });
     var probe = { post: p, lv: bands[band], seed: s.seed + ':f' + band, worldAxis: s.worldAxis, entry: { line: p.line } };
     var fl = PP.placeFlavor(probe);
-    if (band === 'national') {
+    if (band === 'central') {
       check('D1 中央无风土', fl === '', fl || '(空)');
     } else {
       var place = band === 'province' ? p.prov : band === 'city' ? p.city : p.county;

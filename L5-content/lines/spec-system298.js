@@ -270,7 +270,7 @@
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       sysGate: ['party'],   /* #298② 只党委口（主席兼国家元首）可推，政务院总理 gov 口不混入 */
-      bandGate: ['national'],
+      bandGate: ['central'],
       title: '元首令的措辞，关系的是国家的体面',
       body: '一批国家职务的任免待公布，元首令的措辞、署名、公布程序都要过一遍。这是国家的名义，与委员会内部的人事程序不是一套文书。',
       slots: { subject: { kind: 'word', words: ['元首令公布', '国家任免程序', '国务文书规范', '国家职务任免', '元首署名'] } },
@@ -286,7 +286,7 @@
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       sysGate: ['party'],   /* #298② 只党委口（主席兼国家元首）可推，政务院总理 gov 口不混入 */
-      bandGate: ['national'],
+      bandGate: ['central'],
       title: '国书递交在即，礼宾和口径都得对',
       body: '几个国家的新任大使要递交国书，礼宾规格、致辞口径、双边关系的表述都要事先审定。这是国家元首的礼节，也是对外释放的信号。',
       slots: { subject: { kind: 'word', words: ['国书递交', '元首礼宾', '外交口径', '对外表态', '国家礼宾规格'] } },
@@ -302,7 +302,7 @@
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: false, corrupt: false, frontline: false },
       sysGate: ['party'],   /* #298② 只党委口（主席兼国家元首）可推，政务院总理 gov 口不混入 */
-      bandGate: ['national'],
+      bandGate: ['central'],
       title: '委员会定的方向，政府那边落实得怎么样',
       body: '委员会常委会定了几项方向性决策，政府那边出了方案、定了措施，但落实的进度和成效如何，需要有人从全局上盯。这是委员会主席该过问的事，不是代替总理去抓行政。',
       slots: { subject: { kind: 'word', words: ['决策落实督导', '方向执行情况', '委员会决策跟踪', '全局落实评估', '议定事项督查'] } },

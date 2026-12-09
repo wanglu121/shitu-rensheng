@@ -5,12 +5,10 @@
 module.exports = function (ST) {
   var TIER = { poor: 0, pass: 1, good: 2, great: 3 };
   return function play(s, mode) {
-    var list = ST.svc.gen.instances(s).sort(function (a, b) {
-      return (b.required ? 1 : 0) - (a.required ? 1 : 0);
-    });
+    var list = ST.svc.gen.instances(s);
     var done = 0;
     list.forEach(function (ev) {
-      if (!ev.noSlot && ST.svc.gen.slotsLeft(s) <= 0) return;
+      if (done >= 3) return;
       var doneRec = (s.monthEvents.done || []).some(function (r) { return (r.uid || r.id) === ev.uid; });
       if (doneRec) return;
       var opts = ev.opts.slice().sort(function (a, b) { return TIER[b.tier] - TIER[a.tier]; });
@@ -27,8 +25,9 @@ module.exports = function (ST) {
             return pool[Math.floor(ST.svc.rng.stream(s, 'pick').next() * pool.length)];
           })();
       var idx = ev.opts.indexOf(pick);
-      var rec = ST.svc.gen.resolve(s, ev.uid, idx);
+      var rec = ST.svc.gen.markDone(s, ev.uid, idx);
       if (!rec) return;
+      ST.svc.apply.delta(s, rec.d, { tier: rec.tier, source: rec.source, style: rec.style });
       done++;
     });
     return done;

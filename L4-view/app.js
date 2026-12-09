@@ -167,7 +167,7 @@
       });
       post.appendChild(ttlSp);
       var post2 = h('div', 'hero-post2');
-      /* 国家层党委部门（中央组织部）orgPath 自带「中央」，placePath(national) 也是
+      /* 国家层党委部门（中央组织部）orgPath 自带「中央」，placePath(central) 也是
        * 「中央」，直接拼会出「中央　中央组织部」——同 candSummary 口径去重。 */
       var orgDisp = orgPath;
       if (placePath === '中央' && orgDisp && orgDisp.indexOf('中央') === 0) placePath = '';
@@ -577,7 +577,7 @@
     var P = ST.cfg.posts, post = S.post || {};
     var dept = String(post.deptName || (post.org && post.org.top) || '');
     var title = String(post.title || '');
-    var sys = P && P.sysOf ? P.sysOf({ title: title, deptName: dept, sys: post.sys }) : (post.sys || '');
+    var sys = P && P.sysOf ? P.postSys({ title: title, deptName: dept, sys: post.sys }) : (post.sys || '');
     var organ = /委员会$|工委$|纪委$|纪律检查/.test(dept);
     var leader = /^(?:书记|副书记|常委)$/.test(title);
     return sys === 'party' && (organ || leader);
@@ -671,10 +671,10 @@
     /* 用户 m05689⑤ + m08530⑤：科员/主任科员没有审批权、对地方影响小 → 两项面板都不显示；
      * 副科级（lv≥2）起才展示基本面。
      * 用户 2026-11-10：中央任职时右侧面板以全国为维度——面板配置本就有全国档区间
-     * （GDP／财政／人口 initByLevel.national），不再整卡跳过，标题换成「全国基本面」。 */
+     * （GDP／财政／人口 initByLevel.central），不再整卡跳过，标题换成「全国基本面」。 */
     if ((S.lv || 0) < 2) return null;
     var band = (S.post && S.post.band) || 'county';
-    var isNat = band === 'national';
+    var isNat = band === 'central';
     var keys = cfgPanels().slice(0, 3).map(function (p) {
       return p.short + ' ' + panelShow(p, S.panels[p.key]);
     }).join(' · ');
@@ -2820,7 +2820,7 @@
       try { flavor = PP.placeFlavor(S) || ''; } catch (e) { flavor = ''; }
     }
     /* 用户 2026-11-10：中央任职以全国为维度——摘要行不再叫「地方」 */
-    var isNat = (S.post && S.post.band) === 'national';
+    var isNat = (S.post && S.post.band) === 'central';
     var txt = (isNat ? '全国' : '地方') + (place ? ' · ' + place : '') + (flavor ? ' · ' + flavor : '');
     var line = h('button', 'sumline' + (locked ? ' locked' : ''));
     line.setAttribute('type', 'button');
@@ -2857,7 +2857,7 @@
    * 中央任职（用户 2026-11-10）：标题叫「全国看板 · 中央」，不再挂「地方」。 */
   function openBoard() {
     var band = (S.post && S.post.band) || 'county';
-    var isNat = band === 'national';
+    var isNat = band === 'central';
     var nm = (ST.cfg.panel && ST.cfg.panel.levelName && ST.cfg.panel.levelName[band]) || '';
     var place = (S.post && S.post.place) || '';
     var panes = [
@@ -2882,7 +2882,7 @@
       empty.textContent = which === 'fin'
         ? '本级没有地方财政口径（部委办的是全国的事，不归某一地管），改看「部门」那一格。'
         : which === 'dept' ? '当前岗位没有可看的部门条线面板。'
-          : ((S.post && S.post.band) === 'national'
+          : ((S.post && S.post.band) === 'central'
             ? '中央机关不刮地方风土——全国的经济、财政、人口账在「财政」页签里。'
             : '这一局没有生成地方风土。');
       pane.appendChild(empty);
@@ -2958,7 +2958,7 @@
     });
     card.appendChild(box);
 
-    function band() { return (S.post && S.post.band) !== 'national'; }
+    function band() { return (S.post && S.post.band) !== 'central'; }
 
     var foot = h('div', 'muted');
     foot.style.cssText = 'font-size:11.5px;line-height:1.75;margin-top:8px;color:var(--ink-3);';
@@ -4347,7 +4347,7 @@
          * 党委办/政府办等综合小机关 ×0.45，公安 ×2.4（编制大局），
          * 发改/财政/自然资源/住建/交通等政府大头 ×1.35。 */
         var band0 = (S.post && S.post.band) || 'county';
-        var B0 = { national: [250, 700], province: [70, 180], city: [40, 110],
+        var B0 = { central: [250, 700], province: [70, 180], city: [40, 110],
           county: [16, 55], town: [25, 65] }[band0] || [20, 60];
         function staffOf(d) {
           var v = B0[0] + h32(d + '|staff') % (B0[1] - B0[0]);
@@ -4815,16 +4815,16 @@
     var idleRankUp = pend.type === 'idle' && pend.list[0] && pend.list[0].lv > S.lv;
     var targetRank = pend.list[0] && ST.cfg.ranks.byLv(pend.list[0].lv);
     var senior = pend.seniorYear != null;
-    var sh = sheet(senior ? '高层实缺 · 确认任命' :
-      (trainingMove ? '培训转岗' : idleRankUp ? '晋升·闲职安置' : ST.svc.offers.label(pend.type)) +
-      '（' + pend.list.length + ' 选 1）');
+    var title = senior ? '高层实缺 · 确认任命' :
+      trainingMove ? '培训转岗' : idleRankUp ? '晋升·闲职安置' : ST.svc.offers.label(pend.type);
+    var sh = sheet(title + (!senior || pend.list.length > 1 ? '（' + pend.list.length + ' 选 1）' : ''));
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12px;line-height:1.7;margin:6px 0 12px;color:var(--ink-3);';
     /* ⑦ 晋升只显示具体职位，不显示「含量」（pv / 部门核心度 / 平台比较）；
      *    科员→主任科员是职级晋升，基本同部门，没有平台可比。 */
     var isRankUp = pend.type === 'promote' && pend.list.length === 1 &&
       pend.list[0] && pend.list[0].tag === '本部门职级晋升';
-    tip.textContent = senior ? '考察已通过，去向为本轮竞得的空缺。确认后下发任命，职级、薪资及任职年限随任命更新。' : trainingMove
+    tip.textContent = senior ? '考察已通过。请从本轮可任命的 ' + pend.list.length + ' 个实缺中选择一岗；确认后下发任命。' : trainingMove
       ? '培训期考核仍不合格，转岗后继续培训。选定去向后下发任免通知；新岗位培训从实际就任月份起算，任满一年后按年度考核结果处理。'
       : pend.type === 'rotate'
       ? '上级决定对你进行调动：交流轮岗。选定去向即下发任免通知，职级不变，岗位年限重新计算。'
@@ -4880,8 +4880,8 @@
         if (!r) {
           pushLog('该去向未通过任职复核：' + (ST.svc.offers.lastError || '岗位信息已变化') +
             (senior ? '。本轮不再另派岗位。' : '，已重新生成合法去向。'));
-          if (senior) S.pendingOffer = null;
-          else ST.svc.offers.makePending(S, pend.type);
+          S.pendingOffer = null;
+          if (!senior) ST.svc.offers.makePending(S, pend.type);
           ST.rt.save.write(S);
           sh.close(); render(); if (S.pendingOffer) openOffer();
           return;
@@ -4907,7 +4907,7 @@
     });
     var foot = h('div', 'muted');
     foot.style.cssText = 'font-size:11.5px;margin-top:12px;color:var(--ink-3);';
-    foot.textContent = senior ? '点击该岗位确认任命。' : '选定即生效；未选者不消耗、留池（6.5 规则③）。';
+    foot.textContent = senior ? '选定一岗后生效。' : '选定即生效；未选者不消耗、留池（6.5 规则③）。';
     sh.body.appendChild(foot);
   }
   /* 暴露给事件层（待择岗横幅）与 ensureOfferClick（主屏任意位置重拉择岗） */
@@ -5217,7 +5217,7 @@
         }
       }
 
-      /* ?band=county|city|province|national 强制层级并重算面板初值（验收用） */
+      /* ?band=county|city|province|central 强制层级并重算面板初值（验收用） */
       var bandQ = qs.get('band');
       if (bandQ && ST.rt.engine.reinitPanels) {
         S.post.band = bandQ;

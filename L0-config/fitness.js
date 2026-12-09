@@ -84,7 +84,7 @@
         P: { minSize: 1.5, denyAf: ['clerical'],
              sceneWord: /大厅|窗口|乡镇|各村|村里|村委会|村干部|镇里|值班|台账|报销单|凭证|归档|摸底表|材料缺|票据/ }
       },
-      national: {
+      central: {
         M: { minSize: 1.5, denyAf: ['clerical'],
              sceneWord: /大厅|窗口|乡镇|各村|村里|村委会|村干部|镇里|值班|台账|报销单|凭证|归档|摸底表|材料缺|票据/ },
         P: { minSize: 1.5, denyAf: ['clerical'],
@@ -101,7 +101,7 @@
      * 只保留统筹/问责/资金保障类。低层与执行层不受限。 */
     incSceneWord: {
       province: /村口|手电|到村|冲进|现场救|逐户|转移到|拉起警戒|扛|挖|抬伤员/,
-      national: /村口|手电|到村|冲进|现场救|逐户|转移到|拉起警戒|扛|挖|抬伤员/
+      central: /村口|手电|到村|冲进|现场救|逐户|转移到|拉起警戒|扛|挖|抬伤员/
     },
 
     /* ---- ②⁗ 突发事件的条线适配（2026-11-24 用户口径：不同职位的事件不一样，
@@ -135,7 +135,7 @@
      * 玩家 band 与问责对象层级差 >1（隔级问责）即拦——
      * 省长(3)问责乡镇(0)差3 → 拦；县长(1)问责乡镇(0)差1 → 允许。
      * 只在文本含明确问责动词 + 明确层级对象时生效，避免误伤。 */
-    accountLevel: { town: 0, county: 1, city: 2, province: 3, national: 4 },
+    accountLevel: { town: 0, county: 1, city: 2, province: 3, central: 4 },
     accountVerb: /问责|约谈|通报|督查|整改|追责|督办/,
     accountObj: [
       { lv: 4, re: /政务院|中央|部委/ },
@@ -196,8 +196,8 @@
      *   · 委员会系统常委会只有 P 与本级班子（进常委的 E/M）可参加表决；
      *     部门主官（dept 座位）只能列席汇报。
      * bandFix 只收敛机关层级词，不管会议主体，故此处另立规则。 */
-    bands: ['town', 'county', 'city', 'province', 'national'],
-    bandName: { town: '乡镇', county: '县', city: '市', province: '省', national: '中央' },
+    bands: ['town', 'county', 'city', 'province', 'central'],
+    bandName: { town: '乡镇', county: '县', city: '市', province: '省', central: '中央' },
     /* 会议名模板：按 系统口 × 会议类型 生成，地方由 band 前缀填（组合维度） */
     meetingBySys: {
       party: { standing: '常委会', plenary: '全体会议', bureau: '组委会', work: '专题会议' },

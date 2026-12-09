@@ -12,7 +12,10 @@ global.window = global;
 function load(rel) { require(path.join(ROOT, rel)); }
 
 ['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
- 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending'
+ 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending',
+/* M0 1c：fitness 的 bandGate central 层现在真正命中，事件池需此配置才投满 SLOTS 件。
+ * 与 index.html 顺序一致（fitness 在 econ/ending 之后）——旧探针漏加载致中央层只投 7/8。 */
+'fitness'
 ].forEach(function (n) { load('L0-config/' + n + '.js'); });
 load('L1-model/state.js');
 ['rng', 'perf', 'punish', 'salary', 'promote', 'project', 'apply', 'panel',
@@ -66,9 +69,9 @@ function ok(c, m) { if (!c) errs.push(m); else okn++; }
   var fn0 = tpls();
   var before = (s.monthEvents && s.monthEvents.items ? s.monthEvents.items.length : 0);
   ok(before === G.SLOTS, '开局当月应有 ' + G.SLOTS + ' 件（实际 ' + before + '）');
-  /* 模拟从县直上部委：直接把岗位改成 ministry（不经 reroll）。 */
-  s.post = PP.genPost(s, 'ministry', ST.svc.rng.at(s.seed, 'moved'));
-  s.entry.band = 'ministry';
+  /* 模拟从县直上部委：直接把岗位改成 central（不经 reroll）。 */
+  s.post = PP.genPost(s, 'central', ST.svc.rng.at(s.seed, 'moved'));
+  s.entry.band = 'central';
   /* EN.accept 只走一次（已 accepted 时不重灌），测试要复现「再次接受」 */
   s.entry.accepted = false;
   EN.accept(s);
@@ -78,7 +81,7 @@ function ok(c, m) { if (!c) errs.push(m); else okn++; }
   var same = Object.keys(fn0).filter(function (k) {
     return fn1[k] && k.indexOf('xsys.') !== 0;
   }).length;
-  ok(s.post.band === 'ministry', '岗位层级应已换为部委');
+  ok(s.post.band === 'central', '岗位层级应已换为部委');
   ok(s.monthEvents && s.monthEvents.items && s.monthEvents.items.length === G.SLOTS,
     '换岗后当月应立即有 ' + G.SLOTS + ' 件');
   ok(same === 0, '换层级后事件池应整体重灌，不应沿用同一批模板（同模板 ' + same + ' 个）');
@@ -106,11 +109,11 @@ function ok(c, m) { if (!c) errs.push(m); else okn++; }
   var serr = ST.cfg._check.salaryTransfer ? ST.cfg._check.salaryTransfer() : [];
   ok(!serr.length, 'salaryTransfer 配置自检应通过：' + serr.join('；'));
   /* 实调 relocate：断言系数钳位 + 海面平正 */
-  ['town', 'county', 'city', 'province', 'ministry'].forEach(function (band) {
+  ['town', 'county', 'city', 'province', 'central'].forEach(function (band) {
     ['T1', 'T2', 'T3'].forEach(function (region) {
       var sc = E.newRun(20260117);
       sc.pay = SAL.init(sc, ST.svc.rng.at(sc.seed, 'a'));
-      sc.pay.unitBand = 'ministry'; sc.pay.base = 8000; sc.pay.region = region;
+      sc.pay.unitBand = 'central'; sc.pay.base = 8000; sc.pay.region = region;
       sc.lv = 2; sc.money = 0;
       var before = SAL.monthly(sc);
       var res = SAL.relocate(sc, band, ST.svc.rng.at(sc.seed, 'b'));
@@ -128,7 +131,7 @@ function ok(c, m) { if (!c) errs.push(m); else okn++; }
 
 /* ---------- ⑤ 双向调动（m18907：地方→直属单位/中央 也要算） ---------- */
 (function () {
-  var bands = ['town', 'county', 'city', 'province', 'ministry'];
+  var bands = ['town', 'county', 'city', 'province', 'central'];
   var bad = 0, overMax = 0, samples = [];
   bands.forEach(function (from) {
     bands.forEach(function (to) {
@@ -136,7 +139,7 @@ function ok(c, m) { if (!c) errs.push(m); else okn++; }
         var sc = E.newRun(20260201 + bands.indexOf(from) * 5 + bands.indexOf(to));
         sc.pay = SAL.init(sc, ST.svc.rng.at(sc.seed, 'from'));
         /* 出发地：把 unitBand/region/base 钉成该层级该档（縣→縣、省→省） */
-        var fb = (from === 'town' || from === 'county' || from === 'city') ? from : (from === 'province' ? 'province' : 'ministry');
+        var fb = (from === 'town' || from === 'county' || from === 'city') ? from : (from === 'province' ? 'province' : 'central');
         sc.pay.unitBand = fb;
         sc.pay.base = ST.cfg.salary.unitBase[fb];
         sc.pay.region = region;

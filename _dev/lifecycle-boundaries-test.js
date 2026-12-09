@@ -219,8 +219,8 @@ for (const n of [2, 4, 6, 8]) {
     { gov: 1, party: 3, npc: 3, legal: 3 });
   eq(Object.values(quota).reduce((sum, v) => sum + v, 0), n, '久缺权重抬升不能增加候选总席数：' + n);
 }
-for (const [system, pool] of [['police', 'gov'], ['supervisory', 'party'], ['disc', 'party'], ['court', 'legal']]) {
-  eq(OF.poolKeyOf(system), pool, '久缺计数与入职四口采用相同分类：' + system);
+for (const [system, pool] of [['police', 'gov'], ['supervisory', 'disc'], ['disc', 'disc'], ['court', 'legal']]) {
+  eq(OF.poolKeyOf(system), pool, '久缺计数与入职五口采用相同分类：' + system);
 }
 const skippedVariant = make('fin', 'D');
 const crossTpl = ST.content.templates.find(t => t.id === 'xsys.B3.a');
@@ -257,6 +257,10 @@ for (let lv = 0; lv < ST.cfg.ranks.count; lv++) {
     const s = qualified(); s.lv = s.post.lv = lv;
     s._idleLvUp = up;
     const offers = OF.build(s, 'idle'), target = Math.min(ST.cfg.ranks.count - 1, lv + Number(up));
+    if (target >= 11) {
+      eq(offers.length, 0, '副国及以上不虚构闲置岗位：' + lv + '/' + up);
+      continue;
+    }
     eq(offers.length, 2, '闲职保留两席真实去向：' + lv + '/' + up);
     eq(new Set(offers.map(c => O.describe(s, c).key)).size, 2, '两席有不同机关或真实岗位');
     for (const c of offers) {
@@ -271,7 +275,7 @@ for (let lv = 0; lv < ST.cfg.ranks.count; lv++) {
   }
 }
 const policy = qualified();
-policy.lv = policy.post.lv = 6; policy.post.band = 'city'; policy._idleLvUp = true;
+policy.lv = policy.post.lv = 7; policy.post.band = 'city'; policy._idleLvUp = true;
 const policyOffer = OF.build(policy, 'idle').find(c => c.line === 'policy');
 ok(policyOffer && policyOffer.band === 'province' && policyOffer.title === '主任',
   '正厅级政策研领导岗落省委政策研究室，不能编造市委政策研究室市长');
@@ -283,7 +287,7 @@ for (let k = 0; k < 18; k++) {
   policy.date = ST.model.nextDate(policy);
 }
 const oldIdle = qualified();
-oldIdle.lv = oldIdle.post.lv = 7; oldIdle.post.band = 'city';
+oldIdle.lv = oldIdle.post.lv = 8; oldIdle.post.band = 'city';
 Object.assign(oldIdle.post, { sys: 'party', kind: 'chair', title: '市长', base: '市长',
   idle: true, line: 'gov', org: { top: '市委政策研究室', mid: '' }, deptName: '东岭市委政策研究室' });
 const oldDocs = JSON.stringify(oldIdle.docs), oldMoney = oldIdle.money;
@@ -292,7 +296,7 @@ eq(O.assess(oldIdle, stale, 'idle').ok, false, '旧待选的市长@政策研究�
 ok(!O.describe(oldIdle).govHead, '非法旧头衔不获得政府行政权限');
 ok(ST.rt.save.slotWrite(oldIdle, 0), '非法旧闲职通过真实存档入口写入');
 const restoredIdle = ST.rt.save.slotRead(0);
-eq(restoredIdle.lv, 7, '修复旧闲职不改变职级');
+eq(restoredIdle.lv, 8, '修复旧闲职不改变职级');
 eq(restoredIdle.post.org.top, oldIdle.post.org.top, '修复旧闲职不暗中调换机关和辖区');
 eq(restoredIdle.post.kind, 'staff', '该机关无正厅级领导建制，恢复保留职级的非领导身份');
 eq(restoredIdle.post.title, '非领导干部', '旧市长头衔被纠正');
@@ -307,7 +311,7 @@ eq(JSON.stringify(restoredIdle), healed, '旧岗位修复幂等');
 const direct = qualified();
 Object.assign(direct.post, { band: 'city', sys: 'party', kind: 'chief', title: '主任', base: '主任',
   idle: true, line: 'policy', org: { top: '市委政策研究室', mid: '' }, deptName: '东岭市委政策研究室' });
-direct.lv = direct.post.lv = 5;
+direct.lv = direct.post.lv = 6;
 const fromDirect = direct.lv;
 ok(E.directPromote(direct, false, false), '闲职恢复实职的空池兜底能够晋升');
 eq(direct.lv, fromDirect + 1, '空池兜底保留通过的晋升级数');

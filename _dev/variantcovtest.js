@@ -68,7 +68,7 @@ withV.forEach(t => {
 });
 
 /* ---------- D. 60 月曝光仿真 ---------- */
-const BUDGET = { town: 1, county: 40, city: 400, province: 20000, national: 200000 };
+const BUDGET = { town: 1, county: 40, city: 400, province: 20000, central: 200000 };
 function mk(band, kind, title, dept, lv) {
   const s = E.newRun(20261116, {});
   s.lv = lv; s.date = { y: 1, m: 1 };

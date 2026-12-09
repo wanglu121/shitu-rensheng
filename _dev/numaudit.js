@@ -221,12 +221,12 @@ function playSample(seed, mode) {
   console.log('  ' + pad('单位层级', 10) + pad('地区', 5) + padL('月薪', 7) + padL('封顶房', 8) +
     AC.house.map(function (h) { return padL(h.name, 9); }).join('') +
     AC.car.map(function (c) { return padL(c.name, 7); }).join(''));
-  ['town', 'county', 'city', 'province', 'ministry'].forEach(function (band) {
+  ['town', 'county', 'city', 'province', 'central'].forEach(function (band) {
     ['T1', 'T2'].forEach(function (rg) {
-      var monthly = Math.round(SC.unitBase[band] * (band === 'ministry' ? 1 : SC.salaryCoef[rg]));
-      var rc = band === 'ministry' ? SC.yearEnd.regionCoef.ministry : SC.yearEnd.regionCoef[rg];
+      var monthly = Math.round(SC.unitBase[band] * (band === 'central' ? 1 : SC.salaryCoef[rg]));
+      var rc = band === 'central' ? SC.yearEnd.regionCoef.ministry : SC.yearEnd.regionCoef[rg];
       var annual = monthly * 12 + Math.round(SC.yearEnd.deptBase.govGeneral * SC.yearEnd.levelCoef.lv0 * rc);
-      var hb = AC.priceCoef.band[band] * (band === 'ministry' ? 1 : AC.priceCoef.tier[rg]);
+      var hb = AC.priceCoef.band[band] * (band === 'central' ? 1 : AC.priceCoef.tier[rg]);
       function yr(pw) { return f1(pw * 10000 * hb / (monthly * 12)) + '年'; }
       function yrCar(pw) { return f1(pw * 10000 / (monthly * 12)) + '年'; }
       var line = '  ' + pad(band, 10) + pad(rg, 5) + padL(monthly, 7) + padL(f1(monthly * 2.5 * 120 / 10000) + '万', 8);

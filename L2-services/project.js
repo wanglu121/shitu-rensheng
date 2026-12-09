@@ -22,7 +22,7 @@
   P.jurisdictionOf = function (post) {
     post = post || {};
     var band = post.band || 'county';
-    var fields = band === 'national' || band === 'ministry' ? []
+    var fields = band === 'central' ? []
       : band === 'province' ? ['prov'] : band === 'city' ? ['prov', 'city']
       : band === 'town' ? ['prov', 'city', 'county', 'town'] : ['prov', 'city', 'county'];
     var names = fields.map(function (k) { return post[k] || ''; });
@@ -35,7 +35,7 @@
   P.placeOf = function (post) {
     post = post || {};
     if (post.place) return post.place;
-    if (post.band === 'national' || post.band === 'ministry') return '全国';
+    if (post.band === 'central') return '中央';
     var n = post.band === 'province' ? 1 : post.band === 'city' ? 2 : post.band === 'town' ? 4 : 3;
     return ['prov', 'city', 'county', 'town'].slice(0, n).map(function (k) {
       return post[k] || '';

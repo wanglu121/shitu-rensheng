@@ -29,7 +29,7 @@ function mk(band, lv, title, kind, deptName, sys) {
     core: 0.5, circle: 0.5, org: { top: deptName || '', mid: '', sec: '', sub: '' } };
   return s;
 }
-['national','province','city','county','town'].forEach(function (b) {
+['central','province','city','county','town'].forEach(function (b) {
   for (var lv = 0; lv <= 11; lv++) {
     var t = C.TITLE[b] && C.TITLE[b][lv]; if (!t) continue;
     var kd = PP.kindAt(b, lv, t); if (kd === 'exec') continue;
@@ -56,12 +56,13 @@ chk(/常务副县长/.test(r.admin || ''), '常务副县长 ③段应为常务�
 /* ⑤ 政议局（国家层）：四常委＋若干委员（用户 2026-11-11 设定）。
  *    四常委＝委员会中央主席（兼国家元首）/政务院总理/全国民大常委会主任/中央纪律委员会书记；
  *    副总理、委员会工作部门正职（组织/宣传/统战/政法部）＝政议局委员。 */
-chk(/政议局常委/.test(PP.roles(mk('national', 12, '委员会中央主席', 'chief', '委员会中央', 'party')).committee || ''), '委员会中央主席 应为政议局常委');
-chk(/政议局常委/.test(PP.roles(mk('national', 11, '总理', 'chief', '政务院', 'gov')).committee || ''), '政务院总理 应为政议局常委');
-chk(/政议局常委/.test(PP.roles(mk('national', 11, '主任', 'chief', '全国民众代表大会常务委员会', 'peoplecongress')).committee || ''), '全国民大常委会主任 应为政议局常委');
-chk(/政议局常委/.test(PP.roles(mk('national', 10, '书记', 'chief', '中央纪律检查委员会', 'disc')).committee || ''), '中央纪律委员会书记 应为政议局常委');
-chk(/政议局委员/.test(PP.roles(mk('national', 10, '副总理', 'deputy', '政务院', 'gov')).committee || ''), '副总理 应为政议局委员（不兼任市委书记）');
-chk(/政议局委员/.test(PP.roles(mk('national', 10, '部长', 'chief', '中央组织部', 'party')).committee || ''), '中央组织部部长 应为政议局委员');
+/* M0 1c：政议局席位按新职级体系（主席 lv13 / 正国 lv12 / 副国 lv11 起）。 */
+chk(/政议局常委/.test(PP.roles(mk('central', 13, '委员会中央主席', 'chief', '委员会中央', 'party')).committee || ''), '委员会中央主席 应为政议局常委');
+chk(/政议局常委/.test(PP.roles(mk('central', 12, '总理', 'chief', '政务院', 'gov')).committee || ''), '政务院总理 应为政议局常委');
+chk(/政议局常委/.test(PP.roles(mk('central', 12, '主任', 'chief', '全国民众代表大会常务委员会', 'peoplecongress')).committee || ''), '全国民大常委会主任 应为政议局常委');
+chk(/政议局常委/.test(PP.roles(mk('central', 11, '书记', 'chief', '中央纪律检查委员会', 'disc')).committee || ''), '中央纪律委员会书记 应为政议局常委');
+chk(/政议局委员/.test(PP.roles(mk('central', 11, '副总理', 'deputy', '政务院', 'gov')).committee || ''), '副总理 应为政议局委员（不兼任市委书记）');
+chk(/政议局委员/.test(PP.roles(mk('central', 11, '部长', 'chief', '中央组织部', 'party')).committee || ''), '中央组织部部长 应为政议局委员');
 
 /* ⑥ 跨级高配：重要市委书记→省委常委；重点县委书记→市委常委；
  *    镇委书记/省委书记 不挂下级常委头衔；副总理等政府副职不兼任市委书记。 */
@@ -70,7 +71,7 @@ chk(/省委常委/.test(rCity.committee || '') || /市委书记$/.test(rCity.com
 chk(!/政议局委员/.test(PP.roles(mk('town', 3, '书记', 'chief', '镇委员会', 'party')).committee || ''), '镇委书记 不应为市委常委');
 chk(!/政议局/.test(PP.roles(mk('province', 9, '书记', 'chief', '省委', 'party')).committee || ''), '省委书记 不应挂政议局下级头衔');
 /* 副总理身份应仅为「政议局委员」且不带任何地方市委书记头衔 */
-var rPrem = PP.roles(mk('national', 10, '副总理', 'deputy', '政务院', 'gov'));
+var rPrem = PP.roles(mk('central', 10, '副总理', 'deputy', '政务院', 'gov'));
 chk(/政议局委员/.test(rPrem.committee || '') && !/市委书记|省委常委/.test(rPrem.committee || ''), '副总理 不应兼任地方市委书记（实际：' + rPrem.committee + '）');
 
 console.log(bad ? ('❌ 职位级别/身份校验 ' + bad + ' 处不符') : '✅ 职位级别与多职务身份校验全部通过');

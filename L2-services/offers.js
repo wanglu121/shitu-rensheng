@@ -21,7 +21,7 @@
   function CFG() { return ST.cfg.score.pv; }
   function half2(v) { return Math.round(v * 100) / 100; }
 
-  var LEVEL = { national: 1.00, province: 0.85, city: 0.65, county: 0.45, town: 0.30 };
+  var LEVEL = { central: 1.00, province: 0.85, city: 0.65, county: 0.45, town: 0.30 };
   var KIND_POST = { chief: 1.00, exec: 0.80, deputy: 0.55 };
   var CORES = [1.00, 0.70, 0.45, 0.20];
   var CORE_W = [0.25, 0.35, 0.28, 0.12];
@@ -120,7 +120,7 @@
   function sysOrgCandidate(s, rng, o) {
     var PP = ST.svc.postpath;
     var C = ST.cfg.posts;
-    var sys = C.sysOf ? C.sysOf({ deptName: o.dept }) : 'gov';
+    var sys = C.postSys ? C.postSys({ deptName: o.dept }) : 'gov';
     if (sys === 'gov' || sys === 'police') return null;
     var entries = PP.sysPostsOfDept(o.band, o.lv, o.dept);
     if (!entries.length) return null;
@@ -192,7 +192,7 @@
   /* 来源岗位的系统归属（post.sys 优先，缺失按机关名现算） */
   OF.srcSys = function (s) {
     var p = (s && s.post) || {}, C = ST.cfg.posts;
-    return p.sys || (C.sysOf ? C.sysOf({ title: p.title, deptName: postDeptName(p) }) : 'gov');
+    return p.sys || (C.postSys ? C.postSys({ title: p.title, deptName: postDeptName(p) }) : 'gov');
   };
   /* 来源是否政法口：公安/法院/检察院/监察院/纪委 + 司法行政 + 政法委（政法委员会） */
   OF.isLawSrc = function (s) {
@@ -216,15 +216,9 @@
     if (OF.isLawSrc(s)) return 'police';
     return 'gov';
   };
-  /* 候选的 sys → 四口池键（久缺保底用）。候选 sys 可能是细类
-   * （police/court/procuratorate/disc/supervisory/peoplecongress），
-   * 归并到配额四口：法检→legal，纪监→party，公安→gov，民代会→npc。 */
+  /* 职位细分 → 五口配额，复用 F2.1 单一映射。 */
   OF.poolKeyOf = function (sys) {
-    if (ST.cfg.posts.poolClass) return ST.cfg.posts.poolClass(sys);
-    if (sys === 'court' || sys === 'procuratorate') return 'legal';
-    if (sys === 'party' || sys === 'committee' || sys === 'disc' || sys === 'supervisory') return 'party';
-    if (sys === 'peoplecongress') return 'npc';
-    return 'gov';
+    return ST.cfg.posts.poolClass(sys);
   };
   /* 任过一级政府主官或政府班子成员（县长/镇长正职、副县长等副职都算——
    * 现实里副县长转任财政局长等政府部门正职是常规路径）。当前岗 + postHis。 */
@@ -240,25 +234,27 @@
     }
     return false;
   };
-  /* 按来源口的四口配额（gov/party/npc/legal）。数字是贴合现实的方向性设计值：
-   * 系统内目标口加重、跨系统目标口压低；政府来源维持全局 50/30/8/12。
-   * legal 0.12→0.04（2026-11-18 用户：有口的限制，政府口一般不轻易跨政法口——
-   * 法检监领导需司法职业资格，政府局长平调法检监是罕见安排，不再强制保席）。
+  /* 按来源口的五口配额（gov/party/legal/disc/npc，真源 F2.1；2026-12-06 批次2
+   * 拆出 disc 口）。数字是贴合现实的方向性设计值：系统内目标口加重、跨系统压低。
+   * 相对旧四口表，每行只从 party/legal 切一小份给 disc（纪委+监察院单列），
+   * 其余键保持原值，尽量少扰动既有候选分布；每行总和仍与旧表一致。
+   * 政府来源 legal 0.04（2026-11-18 用户：政府口一般不轻易跨法检——法检领导
+   * 需司法职业资格，政府局长平调法检是罕见安排，不再强制保席）。
    *
    * 政法口内跨系统通道（2026-11-22 用户裁定）：政法委（政法委员会）与公检法
    * 同属政法口，相互流动是现实常规路径——
-   *   · 政法委来源单列 zhengwei：party 口为主（本系统），legal 提到 0.20
-   *     （政法委干部转公检法是常规安排）；
-   *   · 公检法来源（police/legal）的 party 提到 0.20：公安/法检干部转任
-   *     政法委书记/副书记是现实常见路径（公安局长转政法委书记尤为普遍）。 */
+   *   · 政法委来源单列 zhengwei：party 口为主（本系统），legal 0.20
+   *     （政法委干部转公检法是常规安排），disc 0.07（转纪委亦常见）；
+   *   · 公检法来源（police/legal）的 party/disc 保留：公安/法检干部转任
+   *     政法委书记/副书记或纪委副书记是现实常见路径。 */
   var SRC_POOL_W = {
-    gov:    { gov: 0.50, party: 0.30, npc: 0.08, legal: 0.04 },
-    party:  { gov: 0.35, party: 0.45, npc: 0.05, legal: 0.15 },
-    zhengwei: { gov: 0.30, party: 0.45, npc: 0.05, legal: 0.20 },
-    npc:    { gov: 0.35, party: 0.30, npc: 0.20, legal: 0.15 },
-    police: { gov: 0.35, party: 0.20, npc: 0.05, legal: 0.40 },
-    legal:  { gov: 0.15, party: 0.20, npc: 0.05, legal: 0.60 },
-    disc:   { gov: 0.10, party: 0.55, npc: 0.05, legal: 0.30 }
+    gov:      { gov: 0.50, party: 0.25, npc: 0.08, legal: 0.04, disc: 0.05 },
+    party:   { gov: 0.35, party: 0.38, npc: 0.05, legal: 0.15, disc: 0.07 },
+    zhengwei: { gov: 0.30, party: 0.38, npc: 0.05, legal: 0.20, disc: 0.07 },
+    npc:      { gov: 0.35, party: 0.25, npc: 0.20, legal: 0.15, disc: 0.05 },
+    police:  { gov: 0.35, party: 0.15, npc: 0.05, legal: 0.35, disc: 0.10 },
+    legal:   { gov: 0.15, party: 0.15, npc: 0.05, legal: 0.55, disc: 0.10 },
+    disc:     { gov: 0.10, party: 0.45, npc: 0.05, legal: 0.10, disc: 0.30 }
   };
   OF.poolWFor = function (s) {
     return SRC_POOL_W[OF.srcClass(s)] || SRC_POOL_W.gov;
@@ -267,7 +263,7 @@
    * 公安来源含公安+司法行政；法检/纪监来源的政府口候选只给司法行政
    * （法院院长转任司法局长是现实常见的政法口内安排）或地方主官。 */
   var LAW_DEPTS = {
-    national: [['公安部', '司法部'], ['司法部']],
+    central: [['公安部', '司法部'], ['司法部']],
     province: [['省公安厅', '省司法厅'], ['省司法厅']],
     city:     [['市公安局', '市司法局'], ['市司法局']],
     county:   [['县公安局', '县司法局'], ['县司法局']],
@@ -325,7 +321,7 @@
    * 党委部门不进政府表（组织/宣传等走系统口 sysPool）。 */
   OF.bandDeptPool = function (band) {
     var CT = ST.content || {};
-    return band === 'national' ? ((CT.orgs && CT.orgs.ministry) || [])
+    return band === 'central' ? ((CT.orgs && CT.orgs.ministry) || [])
       : (typeof CT.deptOf === 'function' ? (CT.deptOf(band) || []) : []);
   };
   /* 某层级上与 srcDeptName 同线的部门短名池（上移席的同线偏好池）。
@@ -380,7 +376,7 @@
   };
 
   /* 久缺保底（2026-11-22 用户口径「各个系统都有机会从事，不是强制」）：
-   * 每个系统口（gov/party/npc/legal）记录**连续未进池**的批次数。成池后调用，
+   * 每个系统口（gov/party/legal/disc/npc，F2.1 五口）记录**连续未进池**的批次数。成池后调用，
    * 实际出现的口清零，缺席的口 +1。下一次成池前据此算权重抬升：连续缺席达
    * PITY_START 批后开始抬，每多缺席一批再抬一档，封顶 PITY_CAP 倍。
    * 效果——小权重口（如 8% 的民大）大多数批次按自然分布出现（约半数批次有），
@@ -407,7 +403,7 @@
   OF.trackSysPity = function (s, sysList) {
     if (!s) return;
     var p = (s._sysPity = s._sysPity || {});
-    ['gov', 'party', 'npc', 'legal'].forEach(function (k) {
+    ['gov', 'party', 'legal', 'disc', 'npc'].forEach(function (k) {
       if (sysList && sysList[k]) p[k] = 0;
       else p[k] = (p[k] || 0) + 1;
     });
@@ -468,7 +464,7 @@
       var ps = C.sysPosts(b, lv);
       for (var i = 0; i < ps.length; i++) {
         var e = ps[i];
-        if (cls && cls !== 'gov' && clsOf(e.sys) !== cls) continue;
+        if (cls && clsOf(e.sys) !== cls) continue;
         /* BOARD_TITLE 拦截「党委班子正副职」（书记/副书记/主席/副主席）——未入常来源
          * 不能直接当委员会正副职。但政法委书记（2026-11-22 改建制称谓后 title 也是
          * 「书记」）是党委工作部门正职、standing=true，本身就是入常路径，不应被此闸
@@ -480,11 +476,10 @@
           var gRng = ST.svc.rng.at((s.seed || 1) ^ 0x51b7, 'standing-gate|' + b + '|' + e.dept + '|' + e.title);
           if (gRng.next() >= standGateP) continue;
         }
-        var k = b + '|' + e.sys + '|' + e.dept + '|' + e.title;
+        var k = [b,e.sys,e.dept,e.title,e.unit,e.seat].join('|');
         if (seen[k]) continue;
         seen[k] = 1;
-        out.push({ band: b, sys: e.sys, dept: e.dept, title: e.title,
-          kind: e.kind, standing: !!e.standing, w: SYS_W[e.sys] || 0.30 });
+        out.push(Object.assign({}, e, { w: SYS_W[e.sys] || 0.30 }));
       }
     });
     /* 地方党委主官兼任本级民大常委会主任（用户 2026-11-19：现实省委书记兼省人大
@@ -501,8 +496,8 @@
     /* 不改池长度、只把权重归零——promote 判定依赖 sysPool 的池大小与 rng 流，
      * 物理剔除会让闲职健康回升者的晋升掷骰错位（effecttest 守护）。 */
     out.forEach(function (p) {
-      var isLocalCongress = p.band !== 'national' && p.sys === 'peoplecongress' &&
-        (p.title === '主任' || p.title === '主席');   /* 乡镇人代会是主席团，负责人称主席 */
+      var isLocalCongress = p.band !== 'central' && p.sys === 'peoplecongress' &&
+        p.kind === 'chief' && (p.title === '主任' || p.title === '主席');
       if (isLocalCongress) {
         /* 不物理删（池大小与 rng 流是晋升判定的依赖，见上），也不把 w 归零
          * （全零权池时 pickWeighted 的 r=0 会硬返回这个零权岗，实测每个 seed
@@ -614,7 +609,7 @@
      * 常务副职、副职、党委部门正职以本市本省为主。二次下调：正职
      * 法检监 0.55/其他 0.40，非正职 0.15——整体异地含量再降一档）。 */
     var isTopJob = pick.standing ||
-      /^(书记|院长|检察长|监察长|主席)$/.test(String(pick.title || ''));
+      /^(书记|院长|检察长|院长|主席)$/.test(String(pick.title || ''));
     var lawSys = (pick.sys === 'disc' || pick.sys === 'court' ||
       pick.sys === 'procuratorate' || pick.sys === 'police');
     var moveP = isTopJob ? (lawSys ? 0.55 : 0.40) : 0.15;
@@ -630,7 +625,7 @@
       mv = mRng.next() < moveP;
     }
     return PP.sysCandidate(s, rng, {
-      band: pick.band, lv: o.lv, sys: pick.sys, dept: pick.dept, title: pick.title,
+      band: pick.band, lv: o.lv, entry: pick,
       core: o.core, circle: circle, tag: o.tag || '',
       /* coreOverride 透传：闲职等设计显式低 core（明升暗降）经此传给 sysCandidate，
        * 其余岗 sysCandidate 忽略 core 改用 PP.deptCore 部门查表（2026-11-25 #304）。 */
@@ -641,16 +636,16 @@
 
   /* 要害部门（6.6）：委员会组织部/政法委员会/办公厅；政府发改/财政/公安 */
   var KEY_DEPTS = {
-    national: ['发展改革委员会', '财政部', '公安部', '商务部', '组织部', '办公厅'],
+    central: ['发展改革委员会', '财政部', '公安部', '技术发展部', '中央组织部', '中央办公厅'],
     province: ['省发展改革委员会', '省财政厅', '省公安厅', '省委组织部', '省委办公厅'],
-    city: ['市发展改革委员会', '市财政局', '市公安局', '市委组织部', '市委办公厅'],
+    city: ['市发展改革委员会', '市财政局', '市公安局', '市委组织部', '市委办公室'],
     county: ['县发展改革委员会', '县财政局', '县公安局', '县委组织部', '县委办公室'],
     town: []
   };
 
   /* 候选去重键：按岗位居级截断辖区（dedupe 与晋升池 top-up 补足共用） */
   function dupKey(c) {
-    var place = c.band === 'national' ? ''
+    var place = c.band === 'central' ? ''
       : c.band === 'province' ? String(c.prov || '')
       : c.band === 'city' ? (String(c.prov || '') + '|' + String(c.city || ''))
       : (String(c.prov || '') + '|' + String(c.city || '') + '|' + String(c.county || ''));
@@ -675,10 +670,10 @@
       var k = dupKey(c);
       if (seen[k]) return;
       /* 纪委监委合署（2026-11-22 按现实重构）：同一人两块牌子的岗位同批只出一席——
-       * 正职组「纪委书记↔监察长」、普通副职组「纪委副书记↔副监察长」（同一人双帽，
-       * 现实副书记一律兼监委副主任，无光杆副书记、无独立副监察长）。
-       * exec「纪委第一副书记↔第一副监察长」是独立的资深副职，不并入普通副职组，
-       * 可与普通副职（副书记/副监察长）同批并存（＝班子里的第一副书记 + 其他副书记）。 */
+       * 正职组「纪委书记↔院长」、普通副职组「纪委副书记↔副院长」（同一人双帽，
+       * 现实副书记一律兼监委副主任，无光杆副书记、无独立副院长）。
+       * exec「纪委第一副书记↔第一副院长」是独立的资深副职，不并入普通副职组，
+       * 可与普通副职（副书记/副院长）同批并存（＝班子里的第一副书记 + 其他副书记）。 */
       if (c.sys === 'disc' || c.sys === 'supervisory') {
         var gk = null;
         if (c.kind === 'chief') gk = 'jwC|' + (c.band || '');
@@ -719,7 +714,11 @@
     var lv = s.lv || 0;
     var list = [], i, band, kind, cand, pool;
 
-    if (type === 'promote' && lv === ST.cfg.ranks.count - 1) return [];
+    if (type === 'promote' && lv >= 12) return [];
+    if (type === 'promote' && lv >= 10) return ST.svc.promote.seniorAppointments(s);
+    if (lv >= 11 && ['reuse','rotate','marginal'].indexOf(type) >= 0)
+      return OF.centralTransfer(s, type);
+    if (type === 'idle' && (lv >= 11 || lv >= 10 && s._idleLvUp)) return [];
 
     if (type === 'promote' && lv === 0) {
       /* ⑦ 科员→主任科员是「职级晋升」，不是职务晋升：基本就在本部门本机关，
@@ -806,7 +805,7 @@
        * 副县长→县长须经县委常委（或转市直部门正职/省厅处长后再回任）。
        * 国家层豁免：总理人选在现实与游戏设定里都来自副总理池，政议局常委
        * 身份随任命授予（postpath REQUIRES gate=false），不设前置。 */
-      if (own && own.band !== 'national' && ownKind === 'chief' &&
+      if (own && own.band !== 'central' && ownKind === 'chief' &&
           C.GOV_CHIEF.test(rawTitle)) own = null;
       if (own) { own.tag = '本机关内部晋升'; list = dedupe([own].concat(list), s); }
       /* 用户 m22027：部门内设处室（部内设司/厅内设处/局内设科）的干部，
@@ -893,7 +892,7 @@
       /* 政府口候选：6.5 规则①，职级恒为 lv+1。force=必须换辖区（补位去重用）。
        * deptPoolOverride：条线上移席位钉同线部门池（2026-11-16）。 */
       var localCount = 0;   /* 低层级已产出的本部门席数（上限 6，见 govCand） */
-      var govCand = function (attempt, force, deptPoolOverride) {
+      var govCand = function (attempt, force, deptPoolOverride, bandOverride) {
         /* 低层级本部门优先（用户 2026-11-22：县直/市直/省直/部委在部门副职
          * 以下/处级以下以本部门晋升为主，8 席约 6 席本部门，其余借调/下乡）。
          * 用产出计数器保证「本部门恰好约 6 席」——attempt 序号会被 lineup/
@@ -901,13 +900,15 @@
          * candidate 随机（不同司局是真岗位，dupKey 已纳入 org.mid 区分）。 */
         var aimLower = to <= 3;
         var srcDeptLow = (s.post && (s.post.deptName || (s.post.org && s.post.org.top))) || '';
-        var localLow = aimLower && !force && !deptPoolOverride &&
+        var localLow = aimLower && !force && !deptPoolOverride && pool.indexOf(curBand) >= 0 &&
           localCount < 6 && srcDeptLow && !lawWide;
         if (localLow) localCount++;
         var cross = true;
-        if (innerBorn && crossLeft <= 0) cross = false;
-        var bd = localLow ? curBand : (cross ? pool[Math.floor(rng.next() * pool.length)] : curBand);
-        if (innerBorn && bd !== curBand) crossLeft--;
+        if (innerBorn && crossLeft <= 0 && pool.indexOf(curBand) >= 0) cross = false;
+        var validOverride = bandOverride && pool.indexOf(bandOverride) >= 0 && (cross || bandOverride === curBand);
+        if (bandOverride && !validOverride) return null;
+        var bd = validOverride ? bandOverride : localLow ? curBand :
+          (cross ? pool[Math.floor(rng.next() * pool.length)] : curBand);
         var kd = PP.kindAt(bd, to);
         /* 主官正职台阶闸门：未入常来源的晋升候选不出一级政府正职
          * （副县长→县长须经县委常委；公安副局长→镇长/县长禁止）。
@@ -915,14 +916,14 @@
          * 国家层豁免：副总理→总理是现实常规路径（常委身份随任命授予），
          * 且国家层岗位本就极少，不豁免会把终局择岗压到 1 个。 */
         var guard = 0;
-        while (!srcCmtGov && cross && bd !== 'national' && kd === 'chief' &&
+        while (!srcCmtGov && cross && !bandOverride && bd !== 'central' && kd === 'chief' &&
                C.GOV_CHIEF.test(PP.titleAt(bd, to)) && guard++ < 6) {
           bd = pool[Math.floor(rng.next() * pool.length)];
-          if (innerBorn && bd !== curBand) crossLeft--;
           kd = PP.kindAt(bd, to);
         }
-        if (!srcCmtGov && bd !== 'national' && kd === 'chief' &&
+        if (!srcCmtGov && bd !== 'central' && kd === 'chief' &&
             C.GOV_CHIEF.test(PP.titleAt(bd, to))) return null;
+        if (innerBorn && bd !== curBand) crossLeft--;
         /* 岗位类型档由职级阶梯天然决定：副局长/副县长等副职档 kindAt 即为 deputy，
          * 局长/县长等正职档为 chief。不再把部门正职人为降成「副职」——局长这一档
          * 在阶梯上没有副职名号（副局长是低一档的职级），硬降会产出「kind=deputy
@@ -964,11 +965,11 @@
           vary: attempt
         };
         /* 政法来源：政府口候选钉政法系统部门池（公安+司法行政/司法行政）——
-         * 「公安局副局长候选里冒出发改局长」这类跨系统硬跳不出现。任过
+         * 「公安局副局长候选里冒出发改委主任」这类跨系统硬跳不出现。任过
          * 政府主官/班子成员（lawWide）才放开全部门。主官岗（县长/副县长）
          * 不受部门池影响（org 挂本级政府）。 */
-        if (lawCls && !lawWide) cOpt.deptPool = OF.lawDeptPool(bd, lawCls);
-        else if (deptPoolOverride && deptPoolOverride.length) cOpt.deptPool = deptPoolOverride;
+        if (deptPoolOverride && deptPoolOverride.length) cOpt.deptPool = deptPoolOverride;
+        else if (lawCls && !lawWide) cOpt.deptPool = OF.lawDeptPool(bd, lawCls);
         var cd = PP.candidate(s, rng, cOpt);
         cd.type = 'promote';
         /* 低层级非本部门席 = 现实流动（用户 2026-11-22：8 席里约 2 席
@@ -987,7 +988,7 @@
       /* 系统口候选：优先抽本类；本类抽空时轮询其它系统口，最后才回退政府，
        * 确保「选不到委员会岗位」不会变成「多一个政府岗位」——系统口席位必须真正
        * 落在系统口（用户 2026-11-11）。 */
-      var SYS_FALLBACK = ['party', 'npc', 'legal'];
+      var SYS_FALLBACK = ['party', 'legal', 'disc', 'npc'];
       var attemptN = 0;
       function sysPick(cls) {
         var order = [cls].concat(SYS_FALLBACK.filter(function (x) { return x !== cls; }));
@@ -998,7 +999,8 @@
            * 此前把系统口也锁死在 curBand，导致乡镇/县内系统岗池太薄、几乎全回退政府，
            * 委员会/法检在择岗池里几乎消失（用户 2026-11-11：其含金量不比政府差）。 */
           var sl = innerBorn
-            ? (oc === 'party' ? ['party', 'disc']
+            ? (oc === 'party' ? ['party', 'committee']
+              : oc === 'disc' ? ['disc', 'supervisory']
               : oc === 'npc' ? ['peoplecongress']
               : ['court', 'procuratorate'])
             : null;
@@ -1032,7 +1034,7 @@
           var up2 = (sl2.length && fl2.length && rng.next() < 0.5) ? sl2
             : (fl2.length ? fl2 : sl2);
           if (up2.length) {
-            got = govCand(attemptN++, false, up2);
+            got = govCand(attemptN++, false, up2, lb);
             if (got) got.tag = (up2 === sl2) ? '条线上移' : '跨层级上移';
           }
           if (!got) got = govCand(attemptN++);
@@ -1056,24 +1058,30 @@
        * （syspooltest 实测 lv3/5/6/7 出现 7≠8）。这里再生成不重复候选填满，
        * 避免「晋升池永远少一岗」。top-up 仍走 govCand，inner-born 受 crossLeft
        * 约束、不会借机抬高跨层级率。 */
-      var topGuard = 0, topNull = 0;
-      while (list.length < capN && topGuard++ < 48) {
-        var tc = govCand(topGuard);
-        /* 原「一遇 null 即弃」在高层级薄池（lv8→lv9 正部级：未入常来源的省长
-         * 候选被台阶闸门拦下，national 部委又有限）会让补足循环几乎必然在
-         * 第一次抽中省级主官时就空手退出——稳定少 1 岗。改为连续 12 次失败
-         * 才放弃，给 national 政务委员/部委正职留足补位机会（2026-11-18）。 */
-        if (!tc) { if (++topNull >= 12) break; continue; }
-        if (ST.svc.office && !ST.svc.office.assess(s, tc, type).ok) continue;
-        topNull = 0;
-        /* 撞重检查与 dedupe 同口径（按居级截断辖区）——全字段比对会让
-         * 「市公安局常务副局长」补足席因随机 county 不同而与内部晋升席
-         * 重复入池（2026-11-18 用户实测 seed 7919 席 3/4 同机关同职务）。 */
-        var tk = dupKey(tc);
-        if (usedK[tk]) continue;
-        if (list.some(function (c) { return dupKey(c) === tk; })) continue;
-        usedK[tk] = 1; tc.type = 'promote'; list.push(tc);
-        list = dedupe(list, s);
+      function addPromotion(c) {
+        if (!c || ST.svc.office && !ST.svc.office.assess(s, c, type).ok) return;
+        c.type = 'promote';
+        list = dedupe(list.concat(c), s);
+      }
+      for (var topGuard = 0; list.length < capN && topGuard < 48; topGuard++) {
+        addPromotion(govCand(attemptN++));
+      }
+      /* The real unit list can make the first department's random pool very
+       * small. Walk eligible agencies explicitly before trying new regions. */
+      if (list.length < capN) {
+        var fillBands = Array.from(new Set(pool));
+        if (fillBands.indexOf(curBand) >= 0) {
+          fillBands = [curBand].concat(fillBands.filter(function (b) { return b !== curBand; }));
+        }
+        fillBands.forEach(function (b) {
+          var ds = lawCls && !lawWide ? OF.lawDeptPool(b, lawCls) : OF.bandDeptPool(b);
+          if (PP.kindAt(b, to) === 'chief' && C.deptPoolFit) ds = C.deptPoolFit(b, ds, to);
+          for (var di = 0; list.length < capN && di < ds.length; di++) {
+            var x = govCand(attemptN++, false, [ds[di]], b);
+            if (x && b === curBand && to <= 3) x.tag = '借调';
+            addPromotion(x);
+          }
+        });
       }
       if (isColdRevive) list.coldRevive = true;
     } else if (type === 'reuse') {
@@ -1175,7 +1183,7 @@
         return false;
       })();
       /* 与现任同地同机关同职级的候选是「假调动」（只换称谓/头衔），不占席——
-       * 副县长重用池曾出现「副县长@随云县人民政府」自己顶自己、发改局长
+       * 副县长重用池曾出现「副县长@随云县人民政府」自己顶自己、发改主任
        * 重用池出现「主任@县发展改革委员会」。同机关**异地**是常规重用
        * （用户 2026-11-16：可以考虑异地更发达地方的本部门），不在此列。 */
       var sameAsCur = function (c) {
@@ -1328,7 +1336,7 @@
           if (!keyR) keyR = keyPool[i % Math.max(1, keyPool.length)];
           if (keyR) usedKeyR[keyR] = 1;
           /* 平级重用的岗位身份按目标层级阶梯取，不能硬编码 deputy——
-           * 局长平级转任要害部门仍是正职（县发改局长→县财政局长），硬编码 deputy
+           * 正职平级转任要害部门仍是正职（县发改主任→县财政局长），硬编码 deputy
            * 会产出「kind=deputy 却顶着局长头衔」的错配候选，落地成「经××人民政府
            * 研究决定：任××局长」的越权文书（政府组成部门正职须经本级党委提名→
            * 民大常委会决定任命，2026-11-16 用户对照《地方组织法》核实）。 */
@@ -1499,7 +1507,8 @@
        * 派出所所长）：公安来源、科级及以下，轮岗池给一席镇派出所所长（平级
        * 下放，职级不变）。现实依据：新提任派出所所长实行系统内异地交流任职，
        * 年轻干警下派基层派出所锻炼是常规安排。 */
-      if (lawClsT === 'police' && lv <= 2) {
+      /* M0 1c：副科旧 lv2 → 新 lv3，下放门槛随新职级平移为 lv<=3。 */
+      if (lawClsT === 'police' && lv <= 3) {
         var cDown = PP.candidate(s, rng, {
           band: 'town', lv: lv, kind: 'chief', title: '派出所所长',
           sys: 'police', core: 0.45, circle: 0.50, rePlaces: true, vary: 'down'
@@ -1566,10 +1575,11 @@
         if (scT) { scT.type = 'rotate'; scT.tag = '交流轮岗·系统口'; list[list.length - 1] = scT; }
       }
     } else if (type === 'demote') {
-      var dl = Math.max(0, lv - 1);
+      var dl = Math.max(0, Math.min(lv,12) - 1);
       var b4 = PP.bandPool(dl)[Math.floor(rng.next() * PP.bandPool(dl).length)];
       /* noSecretary：降级落点不应出现「市政府秘书长」这类组成人员正职（2026-11-14） */
-      cand = PP.candidate(s, rng, { band: b4, lv: dl, core: 0.45, noSecretary: true });
+      cand = dl === 11 ? PP.sysCandidate(s,rng,{ band:'central', lv:dl, entry:rng.pick(C.centralSeats(dl)) }) :
+        PP.candidate(s, rng, { band: b4, lv: dl, core: 0.45, noSecretary: true });
       cand.type = 'demote';
       cand.tag = '降级';
       list.push(cand);
@@ -1669,7 +1679,7 @@
 
     /* 久缺保底（2026-11-22 用户「各系统都有机会从事，不是强制」）：本批成池后
      * 按**实际出现**的系统口更新久缺计数。只统计走四口配额的三池（晋升/重用/轮岗），
-     * 单岗降级/闲职不属配额分配，不计。候选 sys 归一为四口（gov/party/npc/legal）。 */
+     * 单岗降级/闲职不属配额分配，不计。候选 sys 归一为五口（gov/party/legal/disc/npc）。 */
     if (type === 'promote' || type === 'reuse' || type === 'rotate') {
       var appeared = {};
       list.forEach(function (c) {
@@ -1705,6 +1715,38 @@
     return null;
   };
 
+  function centralPool(s, year, type, grades, actor) {
+    var PP = ST.svc.postpath, C = ST.cfg.posts, R = ST.svc.rng;
+    var rng = R.at(s.seed, 'central-vacancies|' + year + '|' + type + '|' + grades.join(','));
+    var world = { seed: s.seed, post: {} }, cap = ST.cfg.move.slots.senior;
+    var rows = [];
+    grades.forEach(function (lv) { rows = rows.concat(C.centralSeats(lv)); });
+    /* Ensure each displayed choice is a distinct seat; rebuilding the offer is pure. */
+    var out = [];
+    while (rows.length && out.length < cap) {
+      var idx = rng.int(rows.length), entry = rows.splice(idx, 1)[0];
+      var c = PP.sysCandidate(world, rng, { band:'central', lv:entry.lv, entry:entry });
+      if (!c || !ST.svc.office.assess(actor, c, type).ok) continue;
+      var rating = OF.pvOf(c);
+      c.type = type; c.tag = type === 'promote' ? '实缺任命' : '中央席位交流';
+      c.pv = rating.pv; c.pvParts = rating.parts; c.coreName = OF.coreName(c.core); c.signal = OF.signalOf(c);
+      out.push(c);
+    }
+    return out;
+  }
+  OF.seniorSeats = function (s, year) {
+    if (s.lv < 10) {
+      var single = OF.seniorSeat(s, year);
+      return single ? [single] : [];
+    }
+    if (s.lv > 11) return [];
+    return centralPool(s, year, 'promote', [s.lv + 1],
+      { lv:s.lv, post:{}, attrs:{ health:100 }, date:{ y:year, m:1 } });
+  };
+  OF.centralTransfer = function (s, type) {
+    return centralPool(s, s.date.y, type, s.lv >= 12 ? [12,13] : [11], s);
+  };
+
   OF.makePending = function (s, type) {
     if (type === 'promote' && ST.svc.promote.requiresVacancy(s.lv)) return null;
     var list = OF.build(s, type);
@@ -1729,8 +1771,10 @@
     var c = pend.list[idx];
     if (!c) return null;
     if (pend.seniorYear != null) {
-      var seat = ST.svc.promote.seniorAppointment(s);
-      if (!seat || pend.seniorYear !== s.date.y || idx !== 0 ||
+      var seat = ST.svc.promote.seniorAppointments(s).find(function (item) {
+        return item.seat === c.seat;
+      });
+      if (!seat || pend.seniorYear !== s.date.y ||
           ['lv', 'band', 'sys', 'kind', 'title', 'deptName', 'prov', 'standing'].some(function (k) {
             return seat[k] !== c[k];
           }) || !c.org || seat.org.top !== c.org.top) {
@@ -1738,6 +1782,11 @@
         return null;
       }
       c = seat;  /* 任命一律取原定席位，不能替换为其他岗位或修改薪资所用字段。 */
+    }
+    if (s.lv >= 11 && ['reuse','rotate','marginal'].indexOf(pend.type) >= 0) {
+      var exact = OF.centralTransfer(s, pend.type).find(function (item) { return item.seat === c.seat; });
+      if (!exact) { OF.lastError = '所选岗位不属于本年度的同级调动席位'; return null; }
+      c = exact;
     }
     var from = s.lv;
     /* 旧待选存档也要复核；拒绝时工资、履历、项目和事件全部保持原状。 */
@@ -1796,6 +1845,9 @@
       base: c.base || c.title,
       prov: c.prov, city: c.city, county: c.county, town: c.town,
       org: Object.assign({}, c.org), deptName: c.deptName,
+      seat: c.seat || null, seatNo: c.seatNo || null, hats: (c.hats || []).slice(),
+      areas: (c.areas || []).slice(),
+      highConfig: c.highConfig || null,
       lineOrg: c.lineOrg || (c.org && c.org.top) || c.deptName,
       requires: c.requires || (ST.cfg.posts.boundReqOf && ST.cfg.posts.boundReqOf(c)),
       /* 闲职务标记（2026-11-09）：闲职不是「临时岗位」，而是一条状态——
@@ -1814,9 +1866,10 @@
     /* 年限归零（用户 m02945）：层级真的变了（晋升/降级）→ 层级年限与岗位年限
      * 同时归零；同层级调动（重用/轮岗/闲职）→ 只归零岗位年限。 */
     /* 平级交流不抹掉在现职级等待的修正；晋升、降级或重用才重新计算。 */
-    if (s.lv !== from || pend.type === 'reuse') s.stayFix = 0;
+    var rankChanged = Math.min(12, s.lv) !== Math.min(12, from);
+    if (rankChanged || pend.type === 'reuse') s.stayFix = 0;
     var ENG = ST.rt && ST.rt.engine;
-    if (ENG && ENG.stampTenure) ENG.stampTenure(s, (s.lv !== from) ? 'rank' : 'post');
+    if (ENG && ENG.stampTenure) ENG.stampTenure(s, rankChanged ? 'rank' : 'post');
     else { s.lvYears = 0; s.postYears = 0; }
 
     var PP = ST.svc.postpath;
@@ -1868,7 +1921,7 @@
     }
     /* 旧版待择岗存档已在 tryPromote 时涨过基数；缺此标记时沿用既有基数，
      * 防止升级版本后再涨一次。新提拔统一在任命时计薪。 */
-    if (pend.payOnAppointment && s.lv > from && ST.svc.salary && ST.svc.salary.updateBaseOnPromo) {
+    if (pend.payOnAppointment && rankChanged && s.lv > from && ST.svc.salary && ST.svc.salary.updateBaseOnPromo) {
       ST.svc.salary.updateBaseOnPromo(s, s.lv);
     }
 

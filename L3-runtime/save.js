@@ -108,16 +108,19 @@
     function numbers(v, keys) { return obj(v) && keys.every(function (k) { return num(v[k]); }); }
     var roundLevels = {};
     if (!(s.seniorRounds || []).every(function (r) {
-      if (!Number.isInteger(r.lv) || !ST.svc.promote.requiresVacancy(r.lv) || roundLevels[r.lv] ||
+      var grade = s.rankSystem === 'foundation' ? r.lv : legacyLv(r.lv);
+      if (!Number.isInteger(r.lv) || !ST.svc.promote.requiresVacancy(grade) || roundLevels[r.lv] ||
           !Number.isInteger(r.y) || r.y < 1 || r.y > s.date.y || typeof r.won !== 'boolean') return false;
       roundLevels[r.lv] = true;
       return true;
     })) return false;
     if (s.pendingOffer && s.pendingOffer.seniorYear != null &&
         (s.pendingOffer.seniorYear !== s.date.y || s.pendingOffer.type !== 'promote' ||
-          !ST.svc.promote.requiresVacancy(s.lv) || s.pendingOffer.targetLv !== s.lv + 1 ||
+          !ST.svc.promote.requiresVacancy(s.rankSystem === 'foundation' ? s.lv : legacyLv(s.lv)) ||
+          s.pendingOffer.targetLv !== s.lv + 1 ||
           !(s.seniorRounds || []).some(function (r) { return r.lv === s.lv && r.y === s.date.y && r.won; }) ||
-          !Array.isArray(s.pendingOffer.list) || s.pendingOffer.list.length !== 1)) return false;
+          !Array.isArray(s.pendingOffer.list) || s.pendingOffer.list.length !==
+            (s.rankSystem === 'foundation' && s.lv >= 10 ? ST.cfg.move.slots.senior : 1))) return false;
     function judgment(v) {
       return obj(v) && ['amount', 'baseMonths', 'months', 'returnedPrincipal', 'outstanding'].every(function (k) {
         return num(v[k]) && Number.isInteger(v[k]) && v[k] >= 0;
@@ -230,8 +233,120 @@
 
   /* 读档后准备：重算岗位显示；只有老档（无当月事件）才补放兜底。
    * 正常档的 monthEvents / pool 已随存档保留，绝不清空、绝不重抽。 */
+  /* M0 1c：band 标识 national→central。老档（存档 v1）里仍存旧值 'national'，
+   * 读档时统一映射到新值，避免老档打不开/岗位显示错乱（存档兼容 DoD）。
+   * 只改 band 字段且仅当值恰为 'national'；递归覆盖 post / pending / 候选等嵌套对象。 */
+  function migrateBand(v) {
+    if (!v || typeof v !== 'object') return;
+    if (Array.isArray(v)) { v.forEach(migrateBand); return; }
+    ['band','poolBand','postBand','ownerBand'].forEach(function (k) {
+      if (v[k] === 'national' || v[k] === 'ministry') v[k] = 'central';
+    });
+    Object.keys(v).forEach(function (k) {
+      if (k === 'band') return;
+      var child = v[k];
+      if (child && typeof child === 'object') migrateBand(child);
+    });
+  }
+
+  function legacyLv(n, post) {
+    if (!Number.isInteger(n) || n < 2 || n > 13) return n;
+    if (n >= 11) return post && /国家元首|委员会中央主席|中央委员会主席|^主席$/.test(post.title || '') ? 13 : 12;
+    return n + 1;
+  }
+  function migrateRanks(s) {
+    if (s.rankSystem === 'foundation') return false;
+    // Pre-foundation saves had a single director-clerk grade. Migrate named
+    // grade fields only; times, evidence scores and event IDs keep their meaning.
+    function rank(row, field, post) {
+      if (row && typeof row[field] === 'number') row[field] = legacyLv(row[field], post);
+    }
+    function job(p) {
+      if (!p) return;
+      rank(p, 'lv', p);
+      ['title','base'].forEach(function (k) {
+        if (p[k] === '主任科员') p[k] = '四级主任科员';
+        else if (p[k] === '委员会中央主席') p[k] = '中央委员会主席';
+      });
+      ['deptName','lineOrg','dept'].forEach(function (k) {
+        if (typeof p[k] === 'string') p[k] = p[k].replace(/委员会中央/g, '中央委员会');
+      });
+      if (p.org && p.org.top === '委员会中央') p.org.top = '中央委员会';
+      if (p.requires) rank(p.requires, 'lv');
+    }
+    rank(s, 'lv', s.post);
+    job(s.post);
+    (s.postHis || []).forEach(job);
+    (s.seniorRounds || []).forEach(function (r) { rank(r, 'lv'); });
+    (s.punish || []).forEach(function (r) {
+      ['lv','fromLv','toLv'].forEach(function (k) { rank(r, k); });
+    });
+    (s.docs || []).forEach(function (r) { if (r.kind === '任免') rank(r, 'from'); });
+    if (s.pendingOffer) {
+      (s.pendingOffer.list || []).forEach(job);
+      rank(s.pendingOffer, 'targetLv');
+    }
+    s.rankSystem = 'foundation';
+    return true;
+  }
+
+  function migrateOffice(s) {
+    var I = ST.cfg.institutions, PP = ST.svc.postpath;
+    var p = s.post;
+    if (!I || !PP || !p || !p.org) return;
+    var line = I.lineOf(p.org.top || p.deptName);
+    var name = I.nameOf(line, p.band);
+    if (name && p.org.top && !/人民政府$|^政务院$/.test(p.org.top)) {
+      p.org.top = p.lineOrg = name;
+      p.deptName = PP.deptFull(s, name, p.band);
+    }
+    if (line) p.line = line;
+    if (ST.cfg.posts.isGovCommitteeOrg(p.org.top) && (p.kind === 'chief' || p.kind === 'deputy'))
+      p.title = p.base = ST.cfg.posts.govCommitteeTitle(p.title);
+    if (p.band === 'central' && s.lv >= 11 && !p.seat) {
+      var seats = ST.cfg.posts.centralSeats(s.lv).filter(function (row) {
+        return row.dept === p.org.top && (row.title === p.title ||
+          row.lv === 13 && p.title === '中央委员会主席');
+      });
+      if (seats.length) {
+        var row = ST.svc.rng.at(s.seed, 'foundation-seat-migration').pick(seats);
+        p.title = p.base = row.title; p.sys = row.sys; p.kind = row.kind;
+        p.seat = row.seat; p.seatNo = row.seatNo; p.hats = row.hats.slice(); p.standing = row.standing;
+      }
+    }
+    if (!I.chiefOnly(p.org.top) || p.kind === 'chief')
+      PP.assignUnits(p, s.lv, ST.svc.rng.at(s.seed, 'foundation-office-migration'), p.org);
+    if (s.monthEvents) delete s.monthEvents.officeVersion;
+  }
+
+  function migrateScope(s, oldPost) {
+    var P = ST.svc.project;
+    if (!P || !s.post || !oldPost) return;
+    var normalized = Object.assign({}, oldPost, {
+      band: oldPost.band === 'national' || oldPost.band === 'ministry' ? 'central' : oldPost.band
+    });
+    var scopes = [P.scopeOf(normalized)];
+    if (normalized.band === 'central') scopes.push(JSON.stringify([
+      JSON.stringify([oldPost.band, oldPost.place || '']), oldPost.sys || 'gov', oldPost.deptName || ''
+    ]));
+    var scope = P.scopeOf(s.post);
+    function visit(o) {
+      if (!o || typeof o !== 'object') return;
+      if (scopes.indexOf(o.ownerScope) >= 0) {
+        o.ownerScope = scope;
+        if (o.deptName === oldPost.deptName) o.deptName = s.post.deptName;
+        if (o.ownerPlace === '全国') o.ownerPlace = '中央';
+      }
+      Object.keys(o).forEach(function (k) { if (typeof o[k] === 'object') visit(o[k]); });
+    }
+    visit(s);
+  }
+
   function prepare(s) {
     if (!s || typeof s !== 'object') return null;
+    var oldPost = s.rankSystem !== 'foundation' && s.post && Object.assign({}, s.post);
+    migrateBand(s);
+    var legacy = migrateRanks(s);
     if (!s.evSkip || typeof s.evSkip !== 'object' || Array.isArray(s.evSkip)) s.evSkip = {};
     /* 老档补齐（2026-11-08）：属性由「廉洁」（高＝干净）改为「风险」（高＝危险）。
      * 旧档里存的是 clean，语义相反，必须换算：risk = 100 − clean。
@@ -251,7 +366,19 @@
     if (typeof s.failStreak === 'number') delete s.failStreak;
     if (!s.skipLedger) s.skipLedger = {};
     if (!s.panelY0) s.panelY0 = null;
+    if (legacy) {
+      migrateOffice(s);
+      migrateScope(s, oldPost);
+      if (s.pendingOffer && s.pendingOffer.seniorYear == null) {
+        s.pendingOffer.list.forEach(function (p) { migrateOffice({ post:p, lv:p.lv, seed:s.seed }); });
+      }
+    }
     if (ST.svc.postpath && ST.svc.postpath.refresh) ST.svc.postpath.refresh(s, false);
+    if (legacy && s.pendingOffer && s.pendingOffer.seniorYear != null) {
+      var seats = ST.svc.promote.seniorAppointments(s);
+      if (seats.length) s.pendingOffer.list = seats;
+      else s.pendingOffer = null;
+    }
     /* 读档补放：仅老档（存档里没有当月事件）才走这里。正常档的月事件
      * 已随存档原样保留，绝不能重抽——'draw' 是持久流，重放必换一套
      * （用户 2026-11-09 报告「刷新一次换一次事件」的根因，已改为落盘回放）。 */
@@ -268,7 +395,8 @@
     if (!s || typeof s !== 'object') return null;
     var lvName = '';
     try {
-      if (s.lv != null && typeof ST.cfg.ranks.byLv === 'function') lvName = ST.cfg.ranks.byLv(s.lv).name;
+      if (s.lv != null && typeof ST.cfg.ranks.byLv === 'function')
+        lvName = ST.cfg.ranks.byLv(s.rankSystem === 'foundation' ? s.lv : legacyLv(s.lv, s.post)).name;
     } catch (e) { lvName = ''; }
     var post = s.post || {};
     /* place 是现算串（prov·city·county），旧版 post.place 已不写；worldtree 不在时回退到字面。 */

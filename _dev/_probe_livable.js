@@ -56,7 +56,7 @@ var scenes = [
   { name: '第30年·市·T1·副厅·二孩·低绩效', band: 'city', region: 'T1', base: 13750, lv: 6, y: 30, perfB: 0.05, postB: 0, family: 2 },
   { name: '第30年·县直·副厅·一孩·合格路线', band: 'county', region: 'T2', base: 11250, lv: 6, y: 30, perfB: 0.05, postB: 0, family: 1 },
   /* 部长/部委端（不乘地区系数，但物价高） */
-  { name: '第30年·部委·正厅·一孩', band: 'ministry', region: 'T2', base: 20000, lv: 7, y: 30, perfB: 0.3, postB: 0.3, family: 1 }
+  { name: '第30年·部委·正厅·一孩', band: 'central', region: 'T2', base: 20000, lv: 7, y: 30, perfB: 0.3, postB: 0.3, family: 1 }
 ];
 
 var bad = 0, rows = [];

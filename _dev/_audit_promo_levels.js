@@ -65,7 +65,7 @@ var SOURCES = [
 var LEGAL_TITLES = {
   court: ['院长', '副院长', '常务副院长'],
   procuratorate: ['检察长', '副检察长', '常务副检察长'],
-  supervisory: ['监察长', '副监察长', '第一副监察长']
+  supervisory: ['院长', '副院长', '第一副院长']
 };
 function legalSysOf(dept) {
   var d = String(dept || '');

@@ -6,6 +6,7 @@ var ROOT = path.join(__dirname, '..');
 module.exports = function load() {
   var seq = [
     'L0-config/index', 'L0-config/calendar', 'L0-config/ranks', 'L0-config/deptprofiles',
+    'L0-config/institution-data', 'L0-config/institutions',
     'L0-config/panel', 'L0-config/settle', 'L0-config/decision-play', 'L0-config/effect',
     'L0-config/score', 'L0-config/scale', 'L0-config/slot', 'L0-config/matrix',
     'L0-config/chain', 'L0-config/posts', 'L0-config/move', 'L0-config/powers',
@@ -30,5 +31,6 @@ module.exports = function load() {
     if (!/\.js$/.test(f) || f === 'index.js') return;
     try { require(path.join(ROOT, 'L5-content', 'lines', f)); } catch (e) { }
   });
+  require(path.join(ROOT, 'L5-content/foundation-events.js'));
   return global.ST || (typeof window !== 'undefined' ? window.ST : null);
 };

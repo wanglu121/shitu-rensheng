@@ -47,14 +47,14 @@
     /* ---- 地区房价系数（用户 m15064：房价要贴地方；用户 2026-11-17：锚定当地月薪）----
      * 房价 = 基价(县直·T2) × 层级系数 × 经济档系数。
      * 层级系数 = 各层级月薪基数比（town 4000 / county 4500 / city 5500 /
-     * province 6500 / ministry 8000，对 county 归一）；经济档系数直接取
+     * province 6500 / central 8000，对 county 归一）；经济档系数直接取
      * 薪资经济系数（T1 1.3 / T2 1.0 / T3 0.8）——月薪和房价同乘一个系数，
      * 「最贵房 = 当地月薪×2.5×120」在所有地方都成立。
      * 车价不乘任何系数（一辆车在哪都是一个价），只按车型。 */
     priceCoef: {
-      band: { town: 0.89, county: 1.0, city: 1.22, province: 1.44, ministry: 1.78 },
+      band: { town: 0.89, county: 1.0, city: 1.22, province: 1.44, central: 1.78 },
       tier: { T1: 1.3, T2: 1.0, T3: 0.8 },
-      carBand: { town: 1.0, county: 1.0, city: 1.0, province: 1.0, ministry: 1.0 }
+      carBand: { town: 1.0, county: 1.0, city: 1.0, province: 1.0, central: 1.0 }
     },
     stock: {
       list: [
@@ -133,7 +133,7 @@
         }
       });
       var ub = ST.cfg.salary.unitBase;
-      ['town', 'county', 'city', 'province', 'ministry'].forEach(function (b) {
+      ['town', 'county', 'city', 'province', 'central'].forEach(function (b) {
         var want = Math.round(ub[b] / ub.county * 100) / 100;
         if (Math.abs(A.priceCoef.band[b] - want) > 0.01) {
           e.push('房价层级系数 ' + b + ' 应=月薪基数比 ' + want + '（实为 ' + A.priceCoef.band[b] + '）');

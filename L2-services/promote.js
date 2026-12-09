@@ -79,11 +79,11 @@
   /* 按职级取 Bz 分母 */
   function bzOf(lv) {
     var b = S0().bz;
-    if (lv <= 1) return b[0].bz;          // 科员、主任科员
-    if (lv <= 3) return b[1].bz;          // 科级
-    if (lv <= 5) return b[2].bz;          // 处级
-    if (lv <= 7) return b[3].bz;          // 厅级
-    if (lv <= 9) return b[4].bz;          // 省级
+    if (lv <= 2) return b[0].bz;          // 科员、四主、二主
+    if (lv <= 4) return b[1].bz;          // 科级
+    if (lv <= 6) return b[2].bz;          // 处级
+    if (lv <= 8) return b[3].bz;          // 厅级
+    if (lv <= 10) return b[4].bz;         // 省级
     return b[5].bz;                       // 国家级
   }
 
@@ -163,7 +163,7 @@
     if (ST.svc.offers && ST.svc.offers.pvOf) return ST.svc.offers.pvOf(s.post || {});
     var C = S0().pv;
     var band = (s.post && s.post.band) || 'county';
-    var level = { national: 1.00, province: 0.85, city: 0.65, county: 0.45, town: 0.30 }[band];
+    var level = { central: 1.00, province: 0.85, city: 0.65, county: 0.45, town: 0.30 }[band];
     if (!level) level = 0.45;
 
     var kind = (s.post && s.post.kind) || 'staff';
@@ -221,19 +221,24 @@
     var y = s.date.y;
     if (roundRng(s, 'opening', y).next() >= rule.opening)
       return { status: 'none', text: '本年度无可补缺席位' };
-    var seat = ST.svc.offers.seniorSeat(s, y);
-    if (!seat || !ST.svc.office.assess(s, seat, 'promote').ok)
+    var seats = ST.svc.offers.seniorSeats(s, y).filter(function (seat) {
+      return ST.svc.office.assess(s, seat, 'promote').ok;
+    });
+    if (!seats.length)
       return { status: 'unavailable', text: '暂无可任命的席位' };
-    return { status: 'open', text: '空缺：' + seat.deptName + ' · ' + seat.title, seat: seat };
+    return { status: 'open', text: seats.length === 1 ? '空缺：' + seats[0].deptName + ' · ' + seats[0].title :
+      '本轮有 ' + seats.length + ' 个可任命实缺', seat:seats[0], seats:seats };
   };
 
   /* 只从本年度已胜出的那一席任命；不接受空池兜底或同年的第二次考察。 */
-  PR.seniorAppointment = function (s) {
+  PR.seniorAppointments = function (s) {
     var round = decisionFor(s);
-    if (!seniorRule(s.lv) || !round || !round.won) return null;
-    var seat = ST.svc.offers.seniorSeat(s, round.y);
-    return seat && ST.svc.office.assess(s, seat, 'promote').ok ? seat : null;
+    if (!seniorRule(s.lv) || !round || !round.won) return [];
+    return ST.svc.offers.seniorSeats(s, round.y).filter(function (seat) {
+      return ST.svc.office.assess(s, seat, 'promote').ok;
+    });
   };
+  PR.seniorAppointment = function (s) { return PR.seniorAppointments(s)[0] || null; };
 
   function contest(s, info) {
     var v = PR.vacancy(s);
@@ -243,7 +248,7 @@
     var won = info.S > best;
     s.seniorRounds = (s.seniorRounds || []).filter(function (r) { return r.lv !== s.lv; });
     s.seniorRounds.push({ y: s.date.y, lv: s.lv, won: won });
-    return { called: true, ok: won, skip: false, info: info, vacancy: v.status, seat: v.seat,
+    return { called: true, ok: won, skip: false, info: info, vacancy: v.status, seat: v.seat, seats: v.seats,
       rivalScore: +best.toFixed(4), reason: won ? '' : '本席位由综合评价排序靠前的候选人获得' };
   }
 
@@ -300,6 +305,9 @@
       netBoost = Math.max(NP.cap[0], Math.min(NP.cap[1], netBoost));
     }
     p *= netBoost;
+    var eduRow = (C.eduPromo || {})[(s.post && s.post.band) || 'county'] || {};
+    var eduBoost = eduRow[s.education] || 1;
+    p *= eduBoost;
     /* 退居二线的闲职务（用户 2026-11-09：「闲职 + 健康差，晋升可能就较低」）：
      * 闲职在岗期间晋升概率折减，这是**岗位属性**的折扣，与健康无关。
      * 注意这是**乘性**折减 —— 它叠加在 f6（健康）之上：健康差先压低 S，
@@ -318,7 +326,7 @@
     return {
       from: s.lv, to: s.lv + 1, mode: row.mode, minYears: row.minYears,
       S: +sc.S.toFixed(3), g: +g.toFixed(3), pv: pv, bias: +bias.toFixed(3),
-      comp: comp, stayFix: stay, netBoost: +netBoost.toFixed(3), p: +p.toFixed(4),
+      comp: comp, stayFix: stay, netBoost: +netBoost.toFixed(3), eduBoost: eduBoost, p: +p.toFixed(4),
       famBoost: +famBoost.toFixed(3),
       fame: fameHit,
       f: sc.f, w: sc.w, norms: nm
@@ -524,7 +532,7 @@
     var p = post || (s && s.post) || {};
     if (ST.svc.office) {
       var id = ST.svc.office.describe(s, post);
-      return id.band !== 'national' && id.leader && (id.committee || id.govHead ||
+      return id.band !== 'central' && id.leader && (id.committee || id.govHead ||
         id.sys === 'peoplecongress' && ['chief', 'chair', 'deputy', 'exec'].indexOf(id.kind) >= 0);
     }
     var C = ST.cfg.posts || {};
@@ -536,7 +544,7 @@
       var om = ST.svc.appoint.orgMembership(null, p);
       if (om && om.committee) return true;
     }
-    if (C.sysOf && C.sysOf(p) === 'peoplecongress' &&
+    if (C.postSys && C.postSys(p) === 'peoplecongress' &&
         ['chief', 'deputy', 'exec'].indexOf(p.kind) >= 0) return true;
     return false;
   };

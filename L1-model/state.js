@@ -30,6 +30,7 @@
     opt = opt || {};
     var s = {
       v: 'm0.1',
+      rankSystem: 'foundation',
       seed: seed >>> 0,
       createdAt: Date.now(),
 
@@ -43,7 +44,12 @@
       date: { y: 1, m: 1 },
       baseYear: opt.baseYear ||
         ((ST.cfg && ST.cfg.calendar && ST.cfg.calendar.BASE_YEAR) || 2026),
-      age: opt.age || 22,
+      /* 学历与出身（DESIGN-PERSON，M0 批次1b）。起始年龄按学历绑定；老档无此字段时
+       * education 回落 bachelor、origin 回落 null（＝无出身、走默认基线，无护栏）。 */
+      education: opt.education || 'bachelor',   /* bachelor / master / doctor */
+      origin: opt.origin || null,                /* ruralScholar/countyOfficial/veteran/merchant/null */
+      age: opt.age || ((ST.cfg && ST.cfg.ranks && ST.cfg.ranks.educationStartAge &&
+        ST.cfg.ranks.educationStartAge[opt.education || 'bachelor']) || 22),
 
       /* 职级（索引见 L0-config/ranks.js）与岗位 */
       lv: opt.lv || 0,
@@ -111,7 +117,113 @@
       assetLog: [],            /* 资产往来流水 */
       over: null
     };
+
+    /* 学历定级（DESIGN-PERSON 2026-12-06）：本科 lv0 / 硕士 lv1 / 博士 lv2。
+     * 老档无 education 或显式传 lv 时不覆盖。定级与出身起始一并落地（见 engine.newRun）。 */
+    if (opt.education && opt.lv == null && ST.cfg && ST.cfg.ranks && ST.cfg.ranks.educationStartLv) {
+      var slv = ST.cfg.ranks.educationStartLv[opt.education];
+      if (typeof slv === 'number') s.lv = slv;
+    }
+    /* 出身起始由 applyOriginStart 统一应用——M.create 里调一次（兼容直调），
+     * engine.newRun 在 entry.roll 之后、随机赋值之后再调一次（真实入口，见 bug 挂账）。 */
+    M.applyOriginStart(s);
     return s;
+  };
+
+  /* 出身起始覆盖（DESIGN-PERSON「起始更优」）：把四类 start 写到默认/随机基线之上。
+   * 干部子弟 net45 仅县/乡镇 band 生效（countyOnly）；risk 不在表里（统一基线 12）。
+   * 幂等：可重复调用（M.create 与 newRun 各一次），同一 band 下结果一致。 */
+  M.applyOriginStart = function (s) {
+    if (!s || !s.attrs || !s.origin || !ST.cfg || !ST.cfg.settle) return;
+    var O = ST.cfg.settle.origins && ST.cfg.settle.origins[s.origin];
+    if (!O || !O.start) return;
+    var band = (s.post && s.post.band) || 'county';
+    var localBand = (band === 'town' || band === 'county');
+    Object.keys(O.start).forEach(function (k) {
+      if (O.countyOnly && k === 'net' && !localBand) return;  /* 干部子弟门路仅县/乡镇 */
+      s.attrs[k] = O.start[k];
+    });
+  };
+
+  /* 出身情境锚点（运行期，apply.delta 与 engine 月度回归共用）。
+   * 2026-12-06 从"不可突破下限"改为"情境锚点、可击穿"：
+   *   · 一般长板向 anchor 托底（回归侵蚀时长板托得住，但重大事件仍可先降后被托）；
+   *   · 干部子弟 bandFade：升离县/乡镇后 net 锚点降到普通基线（家里的势带不走）；
+   *   · 商人 loyalty：sub 走双向夹取——上限随 risk 高于基线逐点下滑、下限降到 subFloor，
+   *     所以 risk 一升 sub 会真的往下掉（"买来的忠诚会散"），risk 回落也不会自动涨回，须重新挣。
+   * 无出身/无配置时 no-op，老档行为不变。单一真源，L2/L3 共用。 */
+  M.clampToOrigin = function (s) {
+    if (!s || !s.attrs || !s.origin || !ST.cfg || !ST.cfg.settle) return;
+    var O = ST.cfg.settle.origins && ST.cfg.settle.origins[s.origin];
+    if (!O) return;
+    var band = (s.post && s.post.band) || 'county';
+    var localBand = (band === 'town' || band === 'county');
+    var anchor = {};
+    Object.keys(O.anchor || {}).forEach(function (k) { anchor[k] = O.anchor[k]; });
+    /* 干部子弟离县：net 锚点衰减到普通基线（家里的势带不走） */
+    if (O.bandFade && O.bandFade.whenNotLocal && !localBand && typeof O.bandFade.net === 'number') {
+      anchor.net = O.bandFade.net;
+    }
+    /* 商人 loyalty：sub 双向夹取——上限随 risk 下滑、下限为 subFloor（无永久托底） */
+    var L = O.hooks && O.hooks.loyalty;
+    if (L && typeof s.attrs.risk === 'number' && typeof anchor.sub === 'number') {
+      var excess = Math.max(0, s.attrs.risk - (L.riskBase || 12));
+      var ceiling = Math.max(L.subFloor || 0, (O.start && O.start.sub || anchor.sub) - excess * (L.anchorDropPerRisk || 0));
+      s.attrs.sub = Math.max(L.subFloor || 0, Math.min(ceiling, s.attrs.sub));
+      delete anchor.sub;  /* sub 已按双向夹取处理，不再走下面的托底 */
+    }
+    Object.keys(anchor).forEach(function (k) {
+      if (typeof s.attrs[k] !== 'number') return;
+      s.attrs[k] = Math.max(anchor[k], s.attrs[k]);
+    });
+  };
+
+  /* 出身矛盾钩子：在属性增量落值前，按出身修改 d 的增益方向/幅度（DESIGN-PERSON 2026-12-06）。
+   * 输入 d（本次 Δ）、opt（含可选 source/style/tier），输出改动后的 d（原地改）。
+   * 无出身/无匹配钩子时 no-op。这是"核心矛盾有机制出口"的落点——
+   *   · 做题家 seniorNetGain：升到高层后，上级交办/重点事项的 net 正增益打折（基层信任带不进高层）；
+   *   · 军人 styleGain：圆融(style=round)选项的 sub 正增益减半、耿直(style=forthright)的 rep 正增益加倍。
+   * style 与 source 由调用方（UI/跑批）在 opt 里传入；未传则对应钩子不触发，行为不变。 */
+  M.originGain = function (s, d, opt) {
+    if (!s || !s.attrs || !s.origin || !d || !ST.cfg || !ST.cfg.settle) return d;
+    var O = ST.cfg.settle.origins && ST.cfg.settle.origins[s.origin];
+    if (!O || !O.hooks) return d;
+    opt = opt || {};
+    var H = O.hooks;
+    /* 做题家：高层平台 + 上级来源 → net 正增益打折 */
+    if (H.seniorNetGain && opt.source) {
+      var BAND_ORDER = { town: 0, county: 1, city: 2, province: 3, central: 4 };
+      var cur = BAND_ORDER[(s.post && s.post.band) || 'county'] || 0;
+      var cut = H.seniorNetGain.sources[opt.source];
+      if (cut != null && cur >= (H.seniorNetGain.fromBandOrder || 2) &&
+          typeof d.net === 'number' && d.net > 0) d.net = d.net * cut;
+    }
+    /* 军人：按选项风格改增益方向 */
+    if (H.styleGain && opt.style) {
+      var SG = H.styleGain[opt.style];
+      if (SG) {
+        Object.keys(SG).forEach(function (k) {
+          if (typeof d[k] === 'number' && d[k] > 0) d[k] = d[k] * SG[k];
+        });
+      }
+    }
+    return d;
+  };
+
+  /* 从选项文本识别风格（DESIGN-PERSON 军人钩子）：只匹配配置里的明确词，
+   * 匹配不到返回 null（no-op，不误伤）。优先级 forthright > round（耿直更稀有、更特征）。 */
+  M.styleOf = function (text) {
+    if (!text || !ST.cfg || !ST.cfg.effect) return null;
+    var W = ST.cfg.effect.styleWords;
+    if (!W) return null;
+    var str = String(text);
+    var check = function (list) {
+      for (var i = 0; i < list.length; i++) if (str.indexOf(list[i]) >= 0) return true;
+      return false;
+    };
+    if (check(W.forthright || [])) return 'forthright';
+    if (check(W.round || [])) return 'round';
+    return null;
   };
 
   /* 取下一个 id（形如 'e12'） */

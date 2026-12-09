@@ -269,6 +269,16 @@
                 '迎检与内部运转', '群众投诉办结'] }
   ];
 
+  DP.LINES.push(
+    { id:'govOffice', ref:35, name:'政府办公厅（室）', tier:'core', hand:'normal', depts:['人民政府办公室','政务院办公厅'],
+      duties:'综合政务、信访转办督查、机关事务、政务公开与服务', typical:['信访协调','政务公开','机关事务'] },
+    { id:'water', ref:36, name:'水利', tier:'minor', hand:'normal', depts:['水利局','水利厅','水利部'],
+      duties:'水资源管理、河湖岸线、水旱灾害防御和水利设施', typical:['水量分配','防汛复核','水利工程管理'] },
+    { id:'data', ref:37, name:'数据统计', tier:'second', hand:'low', depts:['数据统计局','数统局'],
+      duties:'数据共享与治理、普查统计、经济核算与统计监督', typical:['调查核验','统计公报','数据共享'] },
+    { id:'tech', ref:38, name:'技术发展', tier:'major', hand:'normal', depts:['技术发展局','技术发展厅','技术发展部'],
+      duties:'工业通信、科技创新、中小企业、知识产权和科普', typical:['技改核验','科技项目','知识产权'] }
+  );
   DP._byId = {};
   DP.LINES.forEach(function (L) { DP._byId[L.id] = L; });
 
@@ -369,7 +379,8 @@
    * 供 postpath 的 candidate/sysCandidate 给候选岗定 core，取代随机 pickCore。 */
   DP.coreWeightOf = function (name) {
     if (!name) return DP.TIER_W.minor;
-    var best = matchLine(name);
+    var I = ST.cfg.institutions;
+    var best = I && I.lineOf(name) || matchLine(name);
     if (!best) return DP.TIER_W.minor;
     return DP.TIER_W[DP.tierOf(best)] || DP.TIER_W.minor;
   };
@@ -394,10 +405,12 @@
      *   条 34 拆为 法院 / 检察院 / 监察院    (+2)
      *   追加未具名部门的通用线 dept          (+1)
      * 合计 34 + 1 + 2 + 1 = 38（条 17 审计单列，统计局并入审计，不增减条目） */
-    if (DP.LINES.length !== 38) e.push('条线条目数应为 38，实为 ' + DP.LINES.length);
+    ['govOffice','water','data','tech'].forEach(function (id) {
+      if (!seen[id]) e.push('缺少建制条线：' + id);
+    });
     /* 内设机构不另立条线（用户 m10175②）：股/科/处/司/室 一律按所属部门业务走 */
     [['县市场监督管理局财务股', 'samr'], ['县市场监督管理局食品经营科', 'samr'], ['县财政局预算股', 'fin'],
-     ['市教育局财务科', 'edu'], ['县人民政府办公室', 'gov'], ['县人民法院办公室', 'court'],
+     ['市教育局财务科', 'edu'], ['县人民政府办公室', 'govOffice'], ['县人民法院办公室', 'court'],
      ['财务股', 'dept']].forEach(function (c) {
       var got = DP.byDept(c[0]);
       if (got !== c[1]) e.push('byDept(' + c[0] + ') 应为 ' + c[1] + '，实为 ' + got);

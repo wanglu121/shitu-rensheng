@@ -1,7 +1,7 @@
 'use strict';
 /* 调动岗位来源口亲和探针（2026-11-16 用户：跨系统流动要贴合现实）：
  *  1) 名字对：政府序列「委员会」建制岗位称谓必须是主任/副主任，不得再出现
- *     「发改委副局长」；系统口岗位称谓按建制。
+ *     把委员会正副职错写成局长/副局长；系统口岗位称谓按建制。
  *  2) 职级对：晋升池恒 lv+1，重用/轮岗池恒平级。
  *  3) 跨系统约束：政法来源（公安/法检/纪监/司法）的政府口候选只出政法系统
  *     部门（公安/司法行政）或地方主官岗，不冒发改/财政/民政；政府来源不受限。
@@ -51,14 +51,14 @@ function isNonLawGovDept(c) {
 }
 
 var cases = [
-  { name: '公安副局长', lv: 2, title: '副局长', dept: '县公安局', sys: 'police' },
-  { name: '法院副院长', lv: 3, title: '副院长', dept: '县人民法院', sys: 'court' },
-  { name: '检察院副检察长', lv: 3, title: '副检察长', dept: '县人民检察院', sys: 'procuratorate' },
-  { name: '纪委副书记', lv: 3, title: '副书记', dept: '县纪律检查委员会', sys: 'disc' },
-  { name: '司法局局长', lv: 3, title: '局长', dept: '县司法局', sys: 'gov' },
-  { name: '组织部副部长', lv: 3, title: '副部长', dept: '县委组织部', sys: 'party' },
-  { name: '民大常委会副主任', lv: 4, title: '副主任', dept: '县民众代表大会常务委员会', sys: 'peoplecongress' },
-  { name: '发改局长(政府来源对照)', lv: 3, title: '局长', dept: '县发展改革委员会', sys: 'gov' }
+  { name: '公安副局长', lv: 3, title: '副局长', dept: '县公安局', sys: 'police' },
+  { name: '法院副院长', lv: 4, title: '副院长', dept: '县人民法院', sys: 'court' },
+  { name: '检察院副检察长', lv: 4, title: '副检察长', dept: '县人民检察院', sys: 'procuratorate' },
+  { name: '纪委副书记', lv: 4, title: '副书记', dept: '县纪律检查委员会', sys: 'disc' },
+  { name: '司法局局长', lv: 4, title: '局长', dept: '县司法局', sys: 'gov' },
+  { name: '组织部副部长', lv: 4, title: '副部长', dept: '县委组织部', sys: 'party' },
+  { name: '民大常委会副主任', lv: 5, title: '副主任', dept: '县民众代表大会常务委员会', sys: 'peoplecongress' },
+  { name: '发改主任(政府来源对照)', lv: 4, title: '主任', dept: '县发展改革委员会', sys: 'gov' }
 ];
 
 var N = 60;
@@ -94,17 +94,17 @@ cases.forEach(function (cs) {
 /* 政法系统内下放：公安副科级轮岗池出现「派出所所长」 */
 var sawDown = 0;
 for (var seed = 1; seed <= 40; seed++) {
-  var s = mkState(seed * 13 + 5, 2, '副局长', '县公安局', 'police');
+  var s = mkState(seed * 13 + 5, 3, '副局长', '县公安局', 'police');
   OF.build(s, 'rotate').forEach(function (c) {
     if ((c.title || '').indexOf('派出所所长') >= 0) sawDown++;
   });
 }
 ok('公安副科轮岗池出现下放派出所所长', sawDown > 0, '出现 ' + sawDown + ' 次');
 
-/* 进常委低频：未进班子的发改局长，晋升池里党委 standing 正职（部长）占比应低 */
+/* 进常委低频：未进班子的发改主任，晋升池里党委 standing 正职（部长）占比应低 */
 var standingCnt = 0, partyCnt = 0, batches = 0;
 for (var seed2 = 1; seed2 <= 100; seed2++) {
-  var s2 = mkState(seed2 * 11 + 3, 3, '局长', '县发展改革委员会', 'gov');
+  var s2 = mkState(seed2 * 11 + 3, 4, '主任', '县发展改革委员会', 'gov');
   var list2 = OF.build(s2, 'promote'); batches++;
   list2.forEach(function (c) {
     if (c.sys === 'party') {
@@ -121,7 +121,7 @@ ok('科长/局长晋升「直接进常委（部长）」低频', standingCnt <= 
  * 部长是常规使用路径（部长为副处级建制，与副县长同格，走平级重用）。 */
 var standingCnt2 = 0;
 for (var seed3 = 1; seed3 <= 100; seed3++) {
-  var s3 = mkState(seed3 * 11 + 3, 4, '副县长', '随云县人民政府', 'gov');
+  var s3 = mkState(seed3 * 11 + 3, 5, '副县长', '随云县人民政府', 'gov');
   OF.build(s3, 'reuse').forEach(function (c) {
     if (c.sys === 'party' && /(组织部|宣传部|统一战线工作部|政法部)$/.test((c.org && c.org.top) || '') &&
         /^部长$/.test(c.title || '')) standingCnt2++;
@@ -162,16 +162,16 @@ function chiefLeak(seedBase, band, lv, title, dept, sys, batches) {
   }
   return { leak: leak, variety: Object.keys(pool2).length };
 }
-var r1 = chiefLeak(9001, 'county', 4, '副县长', '随云县人民政府', 'gov', 100);
+var r1 = chiefLeak(9001, 'county', 5, '副县长', '随云县人民政府', 'gov', 100);
 ok('副县长晋升池不出现县长（须先转县委常委）', r1.leak === 0, '县长候选 ' + r1.leak + ' 次； Variety=' + r1.variety);
-var r2 = chiefLeak(9101, 'county', 2, '副局长', '县公安局', 'police', 100);
+var r2 = chiefLeak(9101, 'county', 3, '副局长', '县公安局', 'police', 100);
 ok('公安局副局长晋升池不出现镇长/县长等地方主官', r2.leak === 0, '主官候选 ' + r2.leak + ' 次； Variety=' + r2.variety);
 ok('公安局副局长晋升池保持多维选择（条线上移/跨地区/系统内）', r2.variety >= 8,
   '不同 band|title 组合仅 ' + r2.variety);
 /* 对照：县委常委（已入常）晋升池应有县长 */
 var chiefOk = 0, chiefSysBad = 0;
 for (var i3 = 1; i3 <= 100; i3++) {
-  var s4 = mkBand(9201 + i3 * 17, 'county', 4, '部长', '县委组织部', 'party');
+  var s4 = mkBand(9201 + i3 * 17, 'county', 5, '部长', '县委组织部', 'party');
   OF.build(s4, 'promote').forEach(function (c) {
     if (P.GOV_CHIEF.test(c.title || '')) {
       chiefOk++;
@@ -185,7 +185,7 @@ ok('县长候选 sys=gov（跟随目标机关，不随来源）', chiefSysBad ==
  * 台阶闸门不适用于 national——否则终局择岗只剩 1 个。 */
 var pmOk = 0;
 for (var i5 = 1; i5 <= 60; i5++) {
-  var s6 = mkBand(9401 + i5 * 13, 'national', 10, '副总理', '发展改革委员会', 'gov');
+  var s6 = mkBand(9401 + i5 * 13, 'central', 11, '副总理', '发展改革委员会', 'gov');
   OF.build(s6, 'promote').forEach(function (c) {
     if (c.title === '总理') pmOk++;
   });

@@ -49,7 +49,7 @@ function reboot(dir) { return boot(dir); }
 
 function fakeState(over) {
   return Object.assign({
-    v: 1, name: '测试员', age: 22, lv: 0, date: { y: 1, m: 1 }, seed: 'seed-x',
+    v: 1, rankSystem: 'foundation', name: '测试员', age: 22, lv: 0, date: { y: 1, m: 1 }, seed: 'seed-x',
     post: { deptName: '公安局', title: '科员', band: 'core' }
   }, over || {});
 }

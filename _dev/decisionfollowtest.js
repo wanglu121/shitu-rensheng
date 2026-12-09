@@ -14,6 +14,7 @@ function tpl(id) { return all.filter(function (t) { return t.id === id; })[0]; }
 var makeOffice = require('./_office-fixture')(ST);
 function state(role, line) {
   var s = makeOffice(line || 'fin', role || 'C');
+  if (role === 'D' && (line || 'fin') === 'fin') s.lv = s.post.lv = 5; // 市财政局副局长
   s.date = { y: 2, m: 11 };
   s.pool = []; s.followQueue = []; s.monthEvents = null;
   s.projects = []; s.linkage = {}; delete s.followLastMonth;
@@ -27,6 +28,7 @@ function event(s, id, uid, extra) {
 }
 function decide(s, uid, key) {
   var ins = G.byUid(s, uid);
+  assert.ok(ins, '当前岗位不能办理：' + s.monthEvents.items.map(function (it) { return it.tplId; }).join(','));
   var idx = ins.opts.findIndex(function (o) { return o.decide === key; });
   ok(idx >= 0, '实例必须有决定类型 ' + key);
   return G.markDone(s, uid, idx);

@@ -40,7 +40,7 @@ ok('乡镇政府不设常务副县长', C.execGate('town', 'gov', '副县长') =
 ok('县区级设常务副县长', C.execGate('county', 'gov', '副县长') === true);
 ok('市州级设常务副市长', C.execGate('city', 'gov', '副市长') === true);
 ok('省级设常务副省长', C.execGate('province', 'gov', '副省长') === true);
-ok('政府部委不设常务副部长（发改委/财政部无此称谓）', C.execGate('national', 'gov', '副部长') === false);
+ok('政府部委不设常务副部长（发改委/财政部无此称谓）', C.execGate('central', 'gov', '副部长') === false);
 ok('县局不设常务副局长（现实政府口只有公安设常务）', C.execGate('county', 'gov', '副局长') === false);
 ok('市局不设常务副局长', C.execGate('city', 'gov', '副局长') === false);
 ok('政府厅局不设常务副厅长', C.execGate('province', 'gov', '副厅长') === false);
@@ -48,14 +48,14 @@ ok('政府厅局不设常务副厅长', C.execGate('province', 'gov', '副厅长
 ok('县区委员会工作部门设常务副部长', C.execGate('county', 'party', '副部长') === true);
 ok('市级委员会工作部门设常务副部长', C.execGate('city', 'party', '副部长') === true);
 ok('省级委员会工作部门设常务副部长', C.execGate('province', 'party', '副部长') === true);
-ok('中央委员会工作部门设常务副部长（中组部/中宣部/统战部）', C.execGate('national', 'party', '副部长') === true);
+ok('中央委员会工作部门设常务副部长（中组部/中宣部/统战部）', C.execGate('central', 'party', '副部长') === true);
 ok('市委员会办公厅设常务副主任', C.execGate('city', 'party', '副主任') === true);
   ok('县区委办不设常务副主任（用户 2026-11-14 裁定）', C.execGate('county', 'party', '副主任', '随云县委办公室') === false);
   ok('县区委组织部仍设常务副部长（传部门名不受影响）', C.execGate('county', 'party', '副部长', '随云县委组织部') === true);
 ok('乡镇委员会不设「部」，故无常务副部长', C.execGate('town', 'party', '副部长') === false);
 ok('委员会本级不设常务副书记', C.execGate('province', 'party', '副书记') === false);
 ok('县区委员会本级不设常务副书记', C.execGate('county', 'party', '副书记') === false);
-ok('委员会本级「常委」不是常务副职', C.execGate('national', 'party', '常委') === false);
+ok('委员会本级「常委」不是常务副职', C.execGate('central', 'party', '常委') === false);
 ok('乡镇派出所不设常务', C.execGate('town', 'police', '副局长') === false);
 ok('县区公安局设常务', C.execGate('county', 'police', '副局长') === true);
 ok('县区法院设常务副院长（P0105）', C.execGate('county', 'court', '副院长') === true);
@@ -66,27 +66,29 @@ ok('内设负责人（副处长）不是常务', C.execGate('province', 'gov', '
 ok('正职不是常务', C.execGate('county', 'gov', '县长') === false);
 
 console.log('—— 二、头衔生成 ——');
-var c1 = cand('county', 4, 'exec');
+/* M0 1c：新职级体系下 常务副县长=county lv5（旧 lv4）、常务副市长=city lv7（旧 lv6）。 */
+var c1 = cand('county', 5, 'exec');
 ok('县政府：常务副县长', c1.kind === 'exec' && c1.title === '常务副县长', c1.title);
 ok('常务副县长挂在政府本级', /人民政府$/.test(c1.org.top) && !/局$/.test(c1.org.top), c1.org.top);
 ok('法定名仍保留在 base', c1.base === '副县长', c1.base);
 
-var c2 = cand('city', 6, 'exec');
+var c2 = cand('city', 7, 'exec');
 ok('市政府：常务副市长', c2.kind === 'exec' && c2.title === '常务副市长', c2.title);
 
-/* 省厅 lv6 = 副厅长；政府条线部门不设常务，exec 请求退回普通副职 */
-var c3 = cand('province', 6, 'exec');
+/* M0 1c：省厅 lv7 = 副厅长（旧 lv6）；政府条线部门不设常务，exec 请求退回普通副职 */
+var c3 = cand('province', 7, 'exec');
 ok('省厅退回副厅长（无常务副厅长）', c3.kind === 'deputy' && c3.title === '副厅长', c3.kind + '/' + c3.title);
 ok('副厅长仍挂在厅本级', /厅$/.test(c3.org.top), c3.org.top);
 
-/* 部委 lv8 = 副部长；同理无「常务副部长」 */
-var c4 = cand('national', 8, 'exec');
+/* M0 1c：部委 lv9 = 副部长（旧 lv8）；同理无「常务副部长」 */
+var c4 = cand('central', 9, 'exec');
 ok('部委退回副部长（无常务副部长）', !/^常务/.test(c4.title) && c4.title === '副部长', c4.kind + '/' + c4.title);
 
 console.log('—— 三、不该出现常务的地方 ——');
-var c5 = cand('county', 2, 'exec', { dept: '县财政局' });
+/* M0 1c：副局长 county lv3（旧 lv2）、city lv5（旧 lv4）。 */
+var c5 = cand('county', 3, 'exec', { dept: '县财政局' });
 ok('县财政局退回副局长（政府组成部门不设常务）', c5.kind === 'deputy' && c5.title === '副局长', c5.kind + '/' + c5.title);
-var c6 = cand('city', 4, 'exec', { dept: '市财政局' });
+var c6 = cand('city', 5, 'exec', { dept: '市财政局' });
 ok('市财政局退回副局长', c6.kind === 'deputy' && c6.title === '副局长', c6.kind + '/' + c6.title);
 var c7 = cand('town', 4, 'exec');
 /* 乡镇序列止于镇长，lv4 在乡镇无合法岗位（P.BAND_POOL 不会派到），这里只验「不得出现常务」 */
@@ -97,27 +99,28 @@ var c8 = cand('province', 4, 'exec');
 ok('省厅内设（副处长）无常务', !/^常务/.test(c8.title), c8.title);
 
 console.log('—— 四、kindAt 认常务 ——');
-ok('常务副县长 → exec', PP.kindAt('county', 4, '常务副县长') === 'exec');
-ok('副县长 → deputy', PP.kindAt('county', 4, '副县长') === 'deputy');
-ok('县长 → chief', PP.kindAt('county', 5, '县长') === 'chief');
-ok('常务副厅长 → exec', PP.kindAt('province', 6, '常务副厅长') === 'exec');
+/* M0 1c：岗位 lv 新体系（旧 county4→5 / county5→6 / province6→7） */
+ok('常务副县长 → exec', PP.kindAt('county', 5, '常务副县长') === 'exec');
+ok('副县长 → deputy', PP.kindAt('county', 5, '副县长') === 'deputy');
+ok('县长 → chief', PP.kindAt('county', 6, '县长') === 'chief');
+ok('常务副厅长 → exec', PP.kindAt('province', 7, '常务副厅长') === 'exec');
 
 console.log('—— 五、fixExec 落地到 s.post ——');
 var p1 = { band: 'county', kind: 'exec', base: '副县长', title: '副县长', sys: 'gov', org: { top: '某县人民政府' } };
-var s1 = { post: p1, lv: 4, seed: 7 };
+var s1 = { post: p1, lv: 5, seed: 7 };
 PP.fixExec(s1);
 ok('县级 exec → 常务副县长', p1.kind === 'exec' && p1.title === '常务副县长', p1.title);
 var p2 = { band: 'county', kind: 'exec', base: '副局长', title: '副局长', sys: 'gov' };
-PP.fixExec({ post: p2, lv: 2, seed: 7 });
+PP.fixExec({ post: p2, lv: 3, seed: 7 });
 ok('县局 exec 请求退回副局长（政府组成部门不设常务）', p2.kind === 'deputy' && p2.title === '副局长', p2.kind + '/' + p2.title);
 var p3 = { band: 'county', kind: 'deputy', base: '副局长', title: '副局长', sys: 'gov' };
-PP.fixExec({ post: p3, lv: 2, seed: 7 });
+PP.fixExec({ post: p3, lv: 3, seed: 7 });
 ok('普通副职不被改名', p3.kind === 'deputy' && p3.title === '副局长');
 
 console.log('—— 六、角色串接（3.3.7 / 3.3.8）——');
 var s2 = ST.model.create(777, {});
 PP.init(s2, ST.svc.rng.at(s2.seed, 'x'));
-s2.lv = 4;
+s2.lv = 5;
 s2.post.band = 'county';
 s2.post.kind = 'exec';
 s2.post.base = '副县长';
@@ -135,7 +138,7 @@ ok('串接串成「X常委，政府组委会副书记、常务副县长」',
 
 console.log('—— 七、推岗里真的会出现 / 不会出现常务 ——');
 var s3 = ST.model.create(31337, {});
-s3.lv = 3;                       /* 3 → 4 即副县长，正是能设常务的那一档 */
+s3.lv = 4;                       /* M0 1c：4 → 5 即副县长，正是能设常务的那一档 */
 s3.post.band = 'county';
 PP.init(s3, ST.svc.rng.at(s3.seed, 'p')); PP.refresh(s3, false);
 var execN = 0, badBand = 0;
@@ -153,9 +156,9 @@ for (var i = 0; i < 40; i++) {
 ok('晋升候选中出现常务副职', execN > 0, execN + ' 个');
 ok('常务只出现在县/市两级（乡镇与省以上不设）', badBand === 0, '异常 ' + badBand);
 
-/* 市局职级（city lv4 = 副局长）不应推出常务（政府组成部门不设常务） */
+/* 市局职级（M0 1c：city lv5 = 副局长）不应推出常务（政府组成部门不设常务） */
 var s4 = ST.model.create(4242, {});
-s4.lv = 4; s4.post.band = 'city';
+s4.lv = 5; s4.post.band = 'city';
 PP.init(s4, ST.svc.rng.at(s4.seed, 'q')); PP.refresh(s4, false);
 var badExec = 0;
 for (var j = 0; j < 20; j++) {

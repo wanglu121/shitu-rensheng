@@ -2,10 +2,10 @@
 /* 政府秘书长 / 办公室主任（2026-11-14 用户裁定 + 联网核实）
  * ----------------------------------------------------------------------------
  * 现实口径（「进班子不进级别」）：
- *   省＝省政府秘书长（正厅级 lv7）→ 省政府党组成员；
- *   市＝市政府秘书长（正处级 lv5，与市直局长同级）→ 市政府党组成员；
- *   县＝县政府办公室主任（正科级 lv3）→ 县政府党组成员；
- *   乡镇不设；中央为政务院秘书长（政务委员兼任，另走 lv10 分支）。
+ *   省＝省政府秘书长（正厅级 lv8）→ 省政府党组成员；
+ *   市＝市政府秘书长（正处级 lv6，与市直局长同级）→ 市政府党组成员；
+ *   县＝县政府办公室主任（正科级 lv4）→ 县政府党组成员；
+ *   乡镇不设；中央为政务院秘书长（政务委员兼任，另走 lv11 分支）。
  * 游戏落地：
  *   · 席位：boardSeat = 成员（不是书记/副主任）；
  *   · ①段：不进党委常委会；②段：进本级政府组委会成员；
@@ -27,10 +27,10 @@ var ok = 0, bad = 0;
 function chk(cond, msg) { if (cond) ok++; else { console.log('  FAIL ' + msg); bad++; } }
 
 /* ---------- A. 建制表 ---------- */
-chk(C.govSecretaryOf('province').lv === 7 && C.govSecretaryOf('province').title === '省政府秘书长', 'A 省秘书长 lv7 正厅（省级与办公厅主任分设）');
-chk(C.govSecretaryOf('city').lv === 5 && C.govSecretaryOf('city').title === '市政府秘书长兼办公室主任', 'A 市秘书长兼办公室主任 lv5 正处');
-chk(C.govSecretaryOf('county').lv === 3 && C.govSecretaryOf('county').title === '县政府办公室主任', 'A 县办公室主任 lv3 正科');
-chk(!C.govSecretaryOf('town') && !C.govSecretaryOf('national'), 'A 乡镇不设；中央为政务院秘书长（另表）');
+chk(C.govSecretaryOf('province').lv === 8 && C.govSecretaryOf('province').title === '省政府秘书长', 'A 省秘书长 lv8 正厅（省级与办公厅主任分设）');
+chk(C.govSecretaryOf('city').lv === 6 && C.govSecretaryOf('city').title === '市政府秘书长兼办公室主任', 'A 市秘书长兼办公室主任 lv6 正处');
+chk(C.govSecretaryOf('county').lv === 4 && C.govSecretaryOf('county').title === '县政府办公室主任', 'A 县办公室主任 lv4 正科');
+chk(!C.govSecretaryOf('town') && !C.govSecretaryOf('central'), 'A 乡镇不设；中央为政务院秘书长（另表）');
 chk(C.isGovSecretary({ title: '市政府秘书长兼办公室主任', band: 'city' }), 'A isGovSecretary 认合并岗全称');
 chk(C.isGovSecretary({ title: '秘书长兼办公室主任', band: 'city' }), 'A isGovSecretary 认去层级字合并岗');
 chk(C.isGovSecretary({ title: '省政府秘书长', band: 'province' }), 'A isGovSecretary 认省政府秘书长');
@@ -56,29 +56,29 @@ chk(C.boardSeat({ kind: 'chief', title: '市政府秘书长兼办公室主任', 
   'B 秘书长不得任组委会书记（书记是本级政府正职）');
 
 /* ---------- C. 候选生成：晋升池小概率出秘书长岗 ---------- */
-var s = ST.model.create(2026, {}); s.lv = 4; s.name = '李文远';
+var s = ST.model.create(2026, {}); s.lv = 5; s.name = '李文远';
 var rng0 = ST.svc.rng.at(s.seed, 'init'); PP.init(s, rng0); PP.refresh(s, false);
 var hit = null;
 for (var v = 0; v < 80 && !hit; v++) {
   var r2 = ST.svc.rng.at(s.seed, 'cand' + v);
-  var cd = PP.candidate(s, r2, { band: 'city', lv: 5, kind: 'chief', vary: v });
+  var cd = PP.candidate(s, r2, { band: 'city', lv: 6, kind: 'chief', vary: v });
   if (C.isGovSecretary({ title: cd.title, band: cd.band })) hit = cd;
 }
 chk(!!hit, 'C 扫 80 个候选应出现「市政府秘书长」');
 if (hit) {
-  chk(hit.lv === 5, 'C 市政府秘书长级别不变：lv=5（正处），实为 ' + hit.lv);
+  chk(hit.lv === 6, 'C 市政府秘书长级别不变：lv=6（正处），实为 ' + hit.lv);
   chk(hit.kind === 'chief', 'C kind=chief，实为 ' + hit.kind);
   chk(hit.sys === 'gov', 'C sys=gov，实为 ' + hit.sys);
   chk(/人民政府$/.test(hit.org.top || ''), 'C 挂本级政府：org.top=' + hit.org.top);
   chk(/人民政府$/.test(hit.deptName || ''), 'C deptName=' + hit.deptName);
   /* 三段身份：不进党委常委会（①段空），进政府组委会成员（②段） */
-  var roles = PP.roles({ post: hit, lv: 5, seed: s.seed, name: '李文远', date: s.date });
+  var roles = PP.roles({ post: hit, lv: 6, seed: s.seed, name: '李文远', date: s.date });
   chk(!roles.committee, 'C ①段不进党委常委会：' + roles.committee);
   chk(!!roles.board && /组委会成员$/.test(roles.board), 'C ②段=××人民政府组委会成员：' + roles.board);
   chk(!!roles.board && !/书记|副主任/.test(roles.board), 'C ②段不是书记/副主任：' + roles.board);
   /* 读档重算保留头衔 */
   var back = JSON.parse(JSON.stringify(hit));
-  var ss = { post: back, lv: 5, seed: s.seed, name: '李文远' };
+  var ss = { post: back, lv: 6, seed: s.seed, name: '李文远' };
   PP.refresh(ss, false);
   chk(ss.post.title === hit.title, 'C refresh 保留秘书长头衔，实为 ' + ss.post.title);
   chk(ss.post.kind === 'chief', 'C refresh 保留 kind=chief，实为 ' + ss.post.kind);
@@ -96,11 +96,11 @@ function scanSec(lv, band, wantTitle, tag) {
   if (found) chk(found.lv === lv, 'D ' + wantTitle + ' lv=' + lv + '，实为 ' + found.lv);
   return found;
 }
-scanSec(3, 'county', '县政府办公室主任', 'csec');
-scanSec(7, 'province', '省政府秘书长', 'psec');
+scanSec(4, 'county', '县政府办公室主任', 'csec');  /* M0 1c：旧 lv3→新 lv4 */
+scanSec(8, 'province', '省政府秘书长', 'psec');   /* M0 1c：旧 lv7→新 lv8 */
 
 /* ---------- E. 任命文书：A₁p（组委会成员＋提名）→ B₂（决定任命），无 GB ---------- */
-var secC = hit || { kind: 'chief', lv: 5, sys: 'gov', title: '市政府秘书长兼办公室主任', display: '市政府秘书长兼办公室主任',
+var secC = hit || { kind: 'chief', lv: 6, sys: 'gov', title: '市政府秘书长兼办公室主任', display: '市政府秘书长兼办公室主任',
   band: 'city', deptName: (s.post.city || '潮阳市') + '人民政府', org: { mid: '', top: (s.post.city || '潮阳市') + '人民政府' },
   prov: s.post.prov, city: s.post.city, county: s.post.county, town: s.post.town };
 var pack = AP.appointPack(s, secC, 'promote');
@@ -125,11 +125,11 @@ pack.files.forEach(function (f) {
 });
 
 /* ---------- F. 级别不变：晋升链继续向上 ---------- */
-var up = C.TITLE.city[6];
-chk(up === '副市长', 'F 秘书长（lv5）晋升下一格是副市长（lv6）：' + up);
+var up = C.TITLE.city[7];   /* M0 1c：副市长由旧 city[6] 移到 city[7] */
+chk(up === '副市长', 'F 秘书长（lv6）晋升下一格是副市长（lv7）：' + up);
 
 /* ---------- G. 降级池不出现秘书长 ---------- */
-var sg = ST.model.create(2026, {}); sg.lv = 6; sg.name = '赵谦';
+var sg = ST.model.create(2026, {}); sg.lv = 7; sg.name = '赵谦';
 var rg = ST.svc.rng.at(sg.seed, 'init'); PP.init(sg, rg); PP.refresh(sg, false);
 var secInDemote = 0;
 for (var d = 0; d < 12; d++) {
@@ -142,7 +142,7 @@ chk(secInDemote === 0, 'G 降级池不应出现秘书长岗，实出现 ' + secI
 /* ---------- H. 晋升池整体扫描：命中即结构合法 ---------- */
 var hits = 0;
 for (var t = 0; t < 40; t++) {
-  var st2 = ST.model.create(900 + t, {}); st2.lv = 4; st2.name = '测试' + t;
+  var st2 = ST.model.create(900 + t, {}); st2.lv = 5; st2.name = '测试' + t;
   var rr2 = ST.svc.rng.at(st2.seed, 'init'); PP.init(st2, rr2); PP.refresh(st2, false);
   var ls = OF.build(st2, 'promote') || [];
   ls.forEach(function (x) {
@@ -222,12 +222,12 @@ chk(C.boardSeat({ kind: 'deputy', title: '办公室副主任', band: 'city', sys
  * 现实依据（联网核实）：省级秘书长与办公厅主任**分设**；办公厅主任由省长提请、
  * 省民大常委会决定任免（贵州省人大任免条例 2026 版第五条），副秘书长由省政府
  * 任免；办公厅主任兼办公厅党组（组委会）书记。两顶常一人兼：
- * 「省政府副秘书长、办公厅主任」（正厅级 lv7，与秘书长同格不同岗）。 */
+ * 「省政府副秘书长、办公厅主任」（正厅级 lv8，与秘书长同格不同岗）。 */
 var PROV = s.post.prov || '岳湾省';
-chk(C.govDeputySecOf('province') && C.govDeputySecOf('province').lv === 7 &&
-    C.govDeputySecOf('province').title === '省政府副秘书长兼办公厅主任', 'J 省级复合岗建制 lv7');
+chk(C.govDeputySecOf('province') && C.govDeputySecOf('province').lv === 8 &&
+    C.govDeputySecOf('province').title === '省政府副秘书长兼办公厅主任', 'J 省级复合岗建制 lv8');
 chk(!C.govDeputySecOf('city') && !C.govDeputySecOf('county') &&
-    !C.govDeputySecOf('town') && !C.govDeputySecOf('national'), 'J 复合岗仅省级设置');
+    !C.govDeputySecOf('town') && !C.govDeputySecOf('central'), 'J 复合岗仅省级设置');
 chk(C.isGovDeputySec({ title: '省政府副秘书长兼办公厅主任', band: 'province' }), 'J isGovDeputySec 认全称');
 chk(C.isGovDeputySec({ title: '政府副秘书长兼办公厅主任', band: 'province' }), 'J isGovDeputySec 认去层级字写法');
 chk(!C.isGovDeputySec({ title: '市政府副秘书长兼办公室主任', band: 'city' }), 'J 市级复合岗不误判成省级建制');
@@ -236,26 +236,26 @@ chk(PP.kindAt('province', 7, '省政府副秘书长兼办公厅主任') === 'chi
 chk(C.boardSeat({ kind: 'chief', title: '省政府副秘书长兼办公厅主任', band: 'province', sys: 'gov',
   deptName: PROV + '人民政府办公厅' }) === '书记', 'J 复合岗任办公厅组委会（党组）书记');
 
-/* J1 候选生成：省级 lv7 独立子流（未命中秘书长时掷出） */
+/* J1 候选生成：省级 lv8 独立子流（未命中秘书长时掷出） */
 var dhit = null;
 for (var w = 0; w < 120 && !dhit; w++) {
   var r3 = ST.svc.rng.at(s.seed, 'dsec' + w);
-  var cd3 = PP.candidate(s, r3, { band: 'province', lv: 7, kind: 'chief', vary: w });
+  var cd3 = PP.candidate(s, r3, { band: 'province', lv: 8, kind: 'chief', vary: w });
   if (C.isGovDeputySec({ title: cd3.title, band: cd3.band })) dhit = cd3;
 }
 chk(!!dhit, 'J1 扫 120 个省级候选应出现「省政府副秘书长兼办公厅主任」');
 if (dhit) {
-  chk(dhit.lv === 7, 'J1 lv=7（正厅级），实为 ' + dhit.lv);
+  chk(dhit.lv === 8, 'J1 lv=8（正厅级），实为 ' + dhit.lv);
   chk(dhit.kind === 'chief', 'J1 kind=chief，实为 ' + dhit.kind);
   chk(dhit.sys === 'gov', 'J1 sys=gov，实为 ' + dhit.sys);
   chk(dhit.org.top === '省人民政府办公厅', 'J1 挂省政府办公厅：org.top=' + dhit.org.top);
   chk(dhit.deptName === PROV + '人民政府办公厅', 'J1 deptName=' + dhit.deptName);
-  var rolesD = PP.roles({ post: dhit, lv: 7, seed: s.seed, name: '李文远', date: s.date });
+  var rolesD = PP.roles({ post: dhit, lv: 8, seed: s.seed, name: '李文远', date: s.date });
   chk(!rolesD.committee, 'J1 ①段不进党委常委会：' + rolesD.committee);
   chk(!!rolesD.board && rolesD.board === PROV + '人民政府办公厅组委会书记',
     'J1 ②段=办公厅组委会书记：' + rolesD.board);
   var backD = JSON.parse(JSON.stringify(dhit));
-  var ssD = { post: backD, lv: 7, seed: s.seed, name: '李文远' };
+  var ssD = { post: backD, lv: 8, seed: s.seed, name: '李文远' };
   PP.refresh(ssD, false);
   chk(ssD.post.title === dhit.title, 'J1 refresh 保留复合岗头衔，实为 ' + ssD.post.title);
   chk(ssD.post.kind === 'chief', 'J1 refresh 保留 kind=chief，实为 ' + ssD.post.kind);
@@ -264,7 +264,7 @@ if (dhit) {
 /* J2 任命文书（逐顶行文，法定顺序）：
  *   A₁p 本级党委提名办公厅主任 → B₂ 省长提请、省民大常委会决定任命办公厅主任
  *   → C 省人民政府任免副秘书长 → GB 办公厅组委会（党组）书记 */
-var pDS = { kind: 'chief', lv: 7, sys: 'gov', title: '省政府副秘书长兼办公厅主任',
+var pDS = { kind: 'chief', lv: 8, sys: 'gov', title: '省政府副秘书长兼办公厅主任',
   display: '省政府副秘书长兼办公厅主任', band: 'province',
   deptName: PROV + '人民政府办公厅', org: { mid: '', top: PROV + '人民政府办公厅' },
   prov: s.post.prov, city: s.post.city, county: s.post.county, town: s.post.town };
@@ -296,7 +296,7 @@ pkDS.files.forEach(function (f) {
 var ownHit = 0;
 for (var u = 0; u < 60; u++) {
   var r4 = ST.svc.rng.at(s.seed, 'ownsec' + u);
-  var cd4 = PP.candidate(s, r4, { band: 'province', lv: 7, kind: 'chief', dept: PROV + '民政厅', vary: u });
+  var cd4 = PP.candidate(s, r4, { band: 'province', lv: 8, kind: 'chief', dept: PROV + '民政厅', vary: u });
   if (C.isGovDeputySec({ title: cd4.title, band: cd4.band }) ||
       C.isGovSecretary({ title: cd4.title, band: cd4.band })) ownHit++;
 }

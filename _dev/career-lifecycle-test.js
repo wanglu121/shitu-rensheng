@@ -16,9 +16,11 @@ const cases = [
   [631205, 'good'], [631207, 'mix'], [631208, 'lazy'],
   [631221, 'good'], [631244, 'mix'], [631211, 'procedural']
 ];
+const requestedSeeds = new Set((process.env.SHITU_CAREER_SEEDS || '').split(',').map(Number).filter(Boolean));
 const results = [];
 const seenSystems = new Set();
 for (const [seed, mode] of cases) {
+  if (requestedSeeds.size && !requestedSeeds.has(seed)) continue;
   let s = E.newRun(seed);
   /* 一局完整方案策略主动承担建设业务，覆盖真实立项与项目链。
    * 仍从当批合法候选及当月实际事务中择取，不改评分、概率或岗位。 */
@@ -51,7 +53,8 @@ for (const [seed, mode] of cases) {
     ok(!ST.svc.postpath.invalidGovOffice(s.post), label + ' 当前职务与实际任职机关一致');
     const grade = ST.cfg.posts.gradeOf(s.post);
     if (grade && ['chief', 'exec', 'deputy'].includes(id.kind))
-      eq(grade.careerLv, s.lv, label + ' 当前领导身份与机关建制职级一致');
+      eq(grade.careerLv, s.lv, label + ' 当前领导身份与机关建制职级一致：' +
+        JSON.stringify({ band:s.post.band, sys:s.post.sys, org:s.post.org, kind:s.post.kind, title:s.post.title, hats:s.post.hats }));
     const list = G.instances(s);
     if (list.filter(x => !x.incident).length !== 8 && process.env.SHITU_CAREER_REPORT) {
       fs.writeFileSync('/workspace/shitu-system-audit/event-boundary.json', JSON.stringify(s, null, 2));
@@ -84,19 +87,17 @@ for (const [seed, mode] of cases) {
     if (s.pendingOffer && !s.over) {
       const pend = s.pendingOffer, oldLv = s.lv;
       const cold = pend.type === 'promote' && pend.list.coldRevive;
-      const expected = pend.type === 'promote' && oldLv === 0 ? 1 :
+      const senior = pend.seniorYear != null || oldLv >= 11 && ['rotate','reuse','marginal'].includes(pend.type);
+      const expected = senior ? (pend.type === 'promote' && pend.targetLv < 11 ? 1 : ST.cfg.move.slots.senior) :
+        pend.type === 'promote' && oldLv === 0 ? 1 :
         cold ? ST.cfg.move.coldRevive.slotsTo : OF.CAP[pend.type];
       if (pend.list.length !== expected && process.env.SHITU_CAREER_REPORT) {
         fs.writeFileSync('/workspace/shitu-system-audit/offer-boundary.json', JSON.stringify(s, null, 2));
         console.log(JSON.stringify({ seed, date: s.date, type: pend.type, source: s.post, size: pend.list.length }));
       }
-      if (pend.type === 'promote' && oldLv >= 8 ||
-          ['rotate', 'reuse'].includes(pend.type) && s.post.band === 'national') {
-        ok(pend.list.length >= 1 && pend.list.length <= expected,
-          '国家级任命按真实合法岗位供给，不为了凑满候选伪造职务');
-        eq(new Set(pend.list.map(c => O.describe(s, c).key)).size, pend.list.length,
-          '国家级少量候选来自不同真实席位');
-      } else eq(pend.list.length, expected, seed + '/' + E.monthLabel(s) + '/' + pend.type + ' 择岗数符合配置');
+      eq(pend.list.length, expected, seed + '/' + E.monthLabel(s) + '/' + pend.type + ' 择岗数符合配置');
+      if (senior && expected === ST.cfg.move.slots.senior)
+        eq(new Set(pend.list.map(c => c.seat)).size, expected, '国家级候选来自不同真实席位');
       const state = pend.targetLv === oldLv + 2 ? Object.assign({}, s, { _skipLevel: true }) : s;
       ok(pend.list.every(c => O.assess(state, c, pend.type).ok), '整批候选服从当前身份与资格');
       function constructionPost(c) {
@@ -210,7 +211,8 @@ for (const [seed, mode] of cases) {
   console.log(JSON.stringify({ seed, mode, months: row.months, events: row.events, moves: row.moves,
     maxLv: row.maxLv, projects: row.projects, reviews: row.reviews, ending: row.ending }));
 }
-eq([...seenSystems].sort(), ['gov', 'legal', 'npc', 'party'], '完整生涯覆盖四个任职系统');
+if (!requestedSeeds.size) {
+eq([...seenSystems].sort(), ['disc', 'gov', 'legal', 'npc', 'party'], '完整生涯覆盖五个任职系统');
 ok(results.some(r => r.projects > 0), '真实办理产生项目');
 ok(results.some(r => r.projectStarts > 0 && r.projectStages > 0), '真实批准立项后推进项目链阶段');
 ok(results.some(r => r.followups > 0), '真实办理产生后续');
@@ -218,8 +220,9 @@ ok(results.some(r => r.purchases > 0), '真实职业收入可用于购房');
 ok(results.some(r => r.marriages > 0 && r.children > 0), '真实推进完成结婚及生育');
 ok(results.some(r => r.ending === 'retire'), '包含实际到龄退休的完整生涯');
 ok(results.some(r => r.ending !== 'retire'), '包含实际负面终局的完整生涯');
+}
 const report = { checks, loadedScripts: loaded.count, cases: results,
   totalMonths: results.reduce((n, r) => n + r.months, 0), totalEvents: results.reduce((n, r) => n + r.events, 0) };
 if (process.env.SHITU_CAREER_REPORT) fs.writeFileSync(process.env.SHITU_CAREER_REPORT, JSON.stringify(report, null, 2));
-console.log(checks + '/' + checks + ' PASS：12局真实完整职业生涯（' + report.totalMonths + '个月，' +
+console.log(checks + '/' + checks + ' PASS：' + report.cases.length + '局真实完整职业生涯（' + report.totalMonths + '个月，' +
   report.totalEvents + '件实际办理）');

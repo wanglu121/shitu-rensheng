@@ -52,7 +52,7 @@ samples.forEach(function (x) { console.log('    例：' + x); });
 
 line('①e 红线抽查：民大常委会不设「常务副主任」、委员会本级不设「常务副书记」');
 var bad1 = 0;
-['town','county','city','province','national'].forEach(function (b) {
+['town','county','city','province','central'].forEach(function (b) {
   P.sysPosts(b, 99).forEach(function (p) {
     if (/常务副主任|常务副书记/.test(p.title)) { console.log('  !! ' + b + ' ' + p.title); bad1++; }
   });
@@ -95,8 +95,8 @@ showPack('县检察院检察长（提名→选举→上级批准）',
     deptName: '望江县人民检察院', org: { band: 'county', top: '望江县人民检察院', mid: '', sec: '', sub: '' } },
   { county: '望江', city: '临水', prov: '岳湾' });
 showPack('政务院秘书长（政务委员兼，国家级双重任命）',
-  { band: 'national', kind: 'chief', lv: 10, sys: 'gov', title: '政务院秘书长', display: '政务院秘书长',
-    deptName: '政务院办公厅', org: { band: 'national', top: '政务院办公厅', mid: '', sec: '', sub: '' } },
+  { band: 'central', kind: 'chief', lv: 10, sys: 'gov', title: '政务院秘书长', display: '政务院秘书长',
+    deptName: '政务院办公厅', org: { band: 'central', top: '政务院办公厅', mid: '', sec: '', sub: '' } },
   {});
 
 console.log('\n核验完成。');

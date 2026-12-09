@@ -5,8 +5,8 @@ var path=require('path');var ROOT=path.resolve(__dirname,'..');global.window=glo
 var ST=global.ST,AP=ST.svc.appoint,D=ST.cfg.deptprofiles,P=ST.cfg.posts;
 var bad=[], n=0, sysCount={};
 function note(m,c){ if(bad.length<50) bad.push(m+'  ← '+c); }
-var BANDS=['town','county','city','province','national'];
-var LV={town:[0,2,3],county:[0,2,3,4,5],city:[0,3,4,5,6],province:[0,3,5,6,7,8],national:[0,5,7,9,10]};
+var BANDS=['town','county','city','province','central'];
+var LV={town:[0,2,3],county:[0,2,3,4,5],city:[0,3,4,5,6],province:[0,3,5,6,7,8],central:[0,5,7,9,10]};
 D.LINES.forEach(function(L){
   var deptBase=L.depts[0];
   BANDS.forEach(function(band){
@@ -18,7 +18,7 @@ D.LINES.forEach(function(L){
         deptName:deptBase,org:{band:band,deptName:deptBase,top:deptBase}};
       var c={kind:kind,lv:lv,title:title,display:title,band:band,deptName:deptBase,
         prov:'北原省',city:'潮阳市',county:'随云县',town:'云溪镇',org:{top:deptBase}};
-      var sys=P.sysOf(c); sysCount[sys]=(sysCount[sys]||0)+1;
+      var sys=P.postSys(c); sysCount[sys]=(sysCount[sys]||0)+1;
       var pack;
       try{ pack=AP.appointPack(s,c,'promote'); }catch(e){ note('抛异常 '+e.message, deptBase+'|'+title+'|'+band); return; }
       n+=pack.files.length;

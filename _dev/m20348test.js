@@ -24,14 +24,14 @@ var base = { post: { band: 'city', prov: '岳湾省', city: '随云市', county:
 (function testDeptFull() {
   var cityFull = PP.deptFull(base, '市市场监督管理局', 'city');
   var countyFull = PP.deptFull(base, '县市场监督管理局', 'county');
-  var national = PP.deptFull(base, '国家发展改革委', 'national');
+  var central = PP.deptFull(base, '国家发展改革委', 'central');
   var idem = PP.deptFull(base, '随云市市场监督管理局', 'city');
   var provFull = PP.deptFull(base, '省发展和改革委员会', 'province');
-  console.log('  市级: ' + cityFull + ' | 县级: ' + countyFull + ' | 省级: ' + provFull + ' | 中央: ' + national);
+  console.log('  市级: ' + cityFull + ' | 县级: ' + countyFull + ' | 省级: ' + provFull + ' | 中央: ' + central);
   check('A1 市级全称无叠市', cityFull === '随云市市场监督管理局', cityFull);
   check('A2 县级全称', countyFull === '随云县市场监督管理局', countyFull);
   check('A3 省级全称', /岳湾省发展和改革委员会/.test(provFull), provFull);
-  check('A4 中央原样', national === '国家发展改革委', national);
+  check('A4 中央原样', central === '国家发展改革委', central);
   check('A5 幂等', idem === '随云市市场监督管理局', idem);
 
   /* 任命文书（m20348 图2）：E1 措辞里的部门名同样不能叠市 */
@@ -68,10 +68,10 @@ var base = { post: { band: 'city', prov: '岳湾省', city: '随云市', county:
 /* ---- C. 风土：中央不写；地方以辖区名起头（m20325） ---- */
 (function testFlavor() {
   var s = E.newRun(20261031);
-  var national = { post: { band: 'national', kind: 'inner', title: '处长', deptName: '国家发展改革委固定资产投资司' }, seed: s.seed, worldAxis: s.worldAxis, date: { y: 2027, m: 1 } };
+  var central = { post: { band: 'central', kind: 'inner', title: '处长', deptName: '国家发展改革委固定资产投资司' }, seed: s.seed, worldAxis: s.worldAxis, date: { y: 2027, m: 1 } };
   var county = { post: { band: 'county', kind: 'inner', title: '科员', deptName: '随云县民政局', county: '随云县', city: '随云市', prov: '岳湾省', town: '' }, seed: s.seed, worldAxis: s.worldAxis, date: { y: 2027, m: 1 } };
   var province = { post: { band: 'province', kind: 'inner', title: '处长', deptName: '岳湾省发展和改革委员会', prov: '岳湾省', city: '随云市', county: '', town: '' }, seed: s.seed, worldAxis: s.worldAxis, date: { y: 2027, m: 1 } };
-  var fn = PP.placeFlavor(national), fc = PP.placeFlavor(county), fp = PP.placeFlavor(province);
+  var fn = PP.placeFlavor(central), fc = PP.placeFlavor(county), fp = PP.placeFlavor(province);
   console.log('  中央: 「' + fn + '」');
   console.log('  县级: ' + fc);
   console.log('  省级: ' + fp);
@@ -118,7 +118,7 @@ var base = { post: { band: 'city', prov: '岳湾省', city: '随云市', county:
 
 /* ---- E. 入职一致：岗位 ↔ 薪资锚 ↔ 引导语（用户 m20265） ---- */
 (function testEntryConsistency() {
-  var map = { town: 'town', county: 'county', city: 'city', province: 'province', national: 'ministry' };
+  var map = { town: 'town', county: 'county', city: 'city', province: 'province', central: 'central' };
   var badUnit = 0, badNarr = 0, badDept = 0, badRegion = 0, n = 0;
   for (var i = 0; i < 30; i++) {
     var s = E.newRun(20261201 + i * 131);

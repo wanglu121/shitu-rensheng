@@ -33,7 +33,7 @@
  *    · 副院长／庭长／审判员：院长提请本级民大常委会任免
  *      —— 《人民法院组织法》第 42、43 条
  *    · 副检察长／检委会委员／检察员：检察长提请本级民大常委会任免
- *    · 监察院副主任／委员：监察长提名，本级民大常委会任免
+ *    · 监察院副主任／委员：院长提名，本级民大常委会任免
  *      —— 《地方组织法》第 50 条第 15 项
  *    · 助理检察员等院内部职位：本院检察长任免
  *  纪委
@@ -88,8 +88,8 @@ const CASES = [
   ['法院·科员',        { sys:'court', deptName:'人民法院', title:'科员', kind:'staff', band:'county', lv:0 }],
   ['检察·检察长',      { sys:'procuratorate', deptName:'人民检察院', title:'检察长', kind:'chief', band:'county', lv:6 }],
   ['检察·副检察长',    { sys:'procuratorate', deptName:'人民检察院', title:'副检察长', kind:'deputy', band:'county', lv:5 }],
-  ['监察·监察长',      { sys:'supervisory', deptName:'监察院', title:'监察长', kind:'chief', band:'county', lv:6 }],
-  ['监察·副监察长',    { sys:'supervisory', deptName:'监察院', title:'副监察长', kind:'deputy', band:'county', lv:5 }],
+  ['监察·院长',      { sys:'supervisory', deptName:'监察院', title:'院长', kind:'chief', band:'county', lv:6 }],
+  ['监察·副院长',    { sys:'supervisory', deptName:'监察院', title:'副院长', kind:'deputy', band:'county', lv:5 }],
   // 纪委
   ['纪委·书记',        { sys:'disc', deptName:'纪律检查委员会', title:'书记', kind:'chief', band:'county', lv:5 }],
   ['纪委·副书记',      { sys:'disc', deptName:'纪律检查委员会', title:'副书记', kind:'deputy', band:'county', lv:4 }],

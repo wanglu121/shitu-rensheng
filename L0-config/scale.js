@@ -47,7 +47,7 @@
 
     /* 薪酬经济档系数 salaryCoef（4.3 市场系数：T1 1.3 / T2 1.0 / T3 0.8，全国部委不乘系数） */
     salaryCoef: { T1: 1.3, T2: 1.0, T3: 0.8 },
-    salaryCoefExempt: { national: true },   // 4.3：全国部委取自身基数、不乘系数
+    salaryCoefExempt: { central: true },   // 4.3：全国部委取自身基数、不乘系数
 
     /* 3.5.13（一）经济档抽样权重 */
     sampleWeight: SAMPLE_WEIGHT,
@@ -56,25 +56,25 @@
      * 单位：invest/govInvest/relief/landSale＝万元；people＝人；days＝工作日。 */
     levelBase: {
       invest: {        // 招商引资项目投资额：乡镇 数百万；县区 数千万–数亿；地市 数亿–数十亿；省 数十亿–数百亿；中央 数十亿–千亿（m15063）
-        town: [100, 1000], county: [1000, 30000], city: [30000, 300000], province: [300000, 3000000], national: [3000000, 100000000]
+        town: [100, 1000], county: [1000, 30000], city: [30000, 300000], province: [300000, 3000000], central: [3000000, 100000000]
       },
       govInvest: {     // 单个政府投资项目：数百万–数千万；数千万–数亿；数亿–数十亿；数十亿以上；中央重大项目百亿量级
-        town: [100, 3000], county: [1000, 30000], city: [30000, 300000], province: [300000, 3000000], national: [3000000, 100000000]  // ⚠待定：省"数十亿以上"无上界
+        town: [100, 3000], county: [1000, 30000], city: [30000, 300000], province: [300000, 3000000], central: [3000000, 100000000]  // ⚠待定：省"数十亿以上"无上界
       },
       relief: {        // 年度民生救助／专项资金：数十万–数百万；数千万–数亿；数亿–数十亿；百亿量级；中央百亿量级
-        town: [30, 300], county: [1000, 30000], city: [30000, 300000], province: [1000000, 3000000], national: [3000000, 30000000]   // ⚠待定：省"百亿量级"无精确区间
+        town: [30, 300], county: [1000, 30000], city: [30000, 300000], province: [1000000, 3000000], central: [3000000, 30000000]   // ⚠待定：省"百亿量级"无精确区间
       },
       landSale: {      // 国有土地出让收入：数百万–数千万；数亿–数十亿；数十亿–数百亿；千亿–万亿；中央按全国口径
-        town: [300, 3000], county: [30000, 300000], city: [300000, 3000000], province: [10000000, 100000000], national: [10000000, 1000000000]
+        town: [300, 3000], county: [30000, 300000], city: [300000, 3000000], province: [10000000, 100000000], central: [10000000, 1000000000]
       },
       petty: {         // 零星支出（size≤0.5）：千元级–十万级
-        town: [0.2, 1.5], county: [0.3, 4], city: [0.8, 8], province: [1.5, 15], national: [2, 30]
+        town: [0.2, 1.5], county: [0.3, 4], city: [0.8, 8], province: [1.5, 15], central: [2, 30]
       },
       people: {        // 事件涉及人数：数百–数千；数千–数万；数万–数十万；数十万–数百万；中央政策覆盖人口亿级
-        town: [100, 1000], county: [1000, 30000], city: [30000, 300000], province: [300000, 3000000], national: [3000000, 300000000]
+        town: [100, 1000], county: [1000, 30000], city: [30000, 300000], province: [300000, 3000000], central: [3000000, 300000000]
       },
       days: {          // 审批／办理时限：5–20；5–20；10–30；15–60；中央 15–90
-        town: [5, 20], county: [5, 20], city: [10, 30], province: [15, 60], national: [15, 90]
+        town: [5, 20], county: [5, 20], city: [10, 30], province: [15, 60], central: [15, 90]
       }
     },
     levelBaseUnit: { invest: '万元', govInvest: '万元', relief: '万元', landSale: '万元', petty: '万元', people: '人', days: '工作日' },
@@ -95,7 +95,7 @@
   /* ---------------- 自检 ---------------- */
   ST.cfg._check.scale = function () {
     var U = ST.cfg.util, e = [], C = ST.cfg.scale, i, k, lv;
-    var LEVELS = ['town', 'county', 'city', 'province', 'national'];
+    var LEVELS = ['town', 'county', 'city', 'province', 'central'];
 
     /* S 四档 */
     e = e.concat(U.len(C.S, 4, 'S 四档'));
