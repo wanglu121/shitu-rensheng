@@ -111,9 +111,14 @@ const queue = state(); queue.post.kind = 'clerk';
 for (let i = 0; i < 7; i++) event(queue, 'fin.C4.c', 'pay-' + i, 'tradeoff');
 eq(queue.followQueue.length, 4, '当前调度窗口有界');
 eq(queue.followBacklog.length, 3, '其余待核事项持久保存');
+queue.date.m++;
+ST.svc.decision.tick(queue, []);
 queue.date.m += 2;
 const roots = [];
-for (let i = 0; i < 7; i++) { const fw = G.takeFollow(queue); roots.push(fw.fw.originUid); queue.date.m++; }
+for (let i = 0; i < 7; i++) {
+  ST.svc.decision.tick(queue, []);
+  const fw = G.takeFollow(queue); roots.push(fw.fw.originUid); queue.date.m++;
+}
 eq(roots, Array.from({ length: 7 }, (_, i) => 'pay-' + i), '接续按顺序消费，七个原决定都不丢');
 const depart = state(); depart.post.kind = 'clerk';
 event(depart, 'fin.C4.c', 'unit-payment', 'tradeoff');
@@ -128,8 +133,12 @@ event(backlogTransfer, 'fin.D2.c', 'personal-backlog', 'improper');
 backlogTransfer.post.county = '另一个县'; G.onTransfer(backlogTransfer);
 eq(backlogTransfer.followQueue.length, 0, '原单位窗口清空');
 eq(backlogTransfer.followBacklog.length, 1, '待接续清单保留个人责任事项');
-backlogTransfer.date.m += 1; backlogTransfer.monthEvents = null;
+backlogTransfer.date.m += 2; backlogTransfer.monthEvents = null;
+ST.svc.decision.tick(backlogTransfer, []);
+const nextLink = ST.svc.linkage.nextFor;
+ST.svc.linkage.nextFor = function () { return null; };
 G.monthly(backlogTransfer);
+ST.svc.linkage.nextFor = nextLink;
 ok(G.instances(backlogTransfer).some(ins => ins.follow && /你已调离/.test(ins.body)),
   '仅待接续清单有责任事项时仍能投放，调离后按本人责任说明');
 

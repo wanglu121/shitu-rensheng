@@ -139,6 +139,7 @@
       if (Object.prototype.hasOwnProperty.call(o, 'decide')) option.decide = o.decide;
       if (Object.prototype.hasOwnProperty.call(o, 'advance')) option.advance = o.advance;
       if (o.startProject) option.startProject = Object.assign({}, o.startProject);
+      if (Object.prototype.hasOwnProperty.call(o, 'policy')) option.policy = o.policy;
       return option;
     }
     t.opts = (tpl.opts || []).map(normOpt);
@@ -391,12 +392,96 @@
       if (noPower) e.push(id + '：涉腐事件不能只挂在科员格（科员无资源可寻租）');
     }
 
+    return e.concat(T.checkOptions(t));
+  };
+
+  /* 决定语义专用校验；保留“档位”作表现与能力评价，但禁止只换认真程度。 */
+  T.checkOptions = function (t) {
+    var errors = [], DC = (ST.cfg.settle && ST.cfg.settle.decisions) || {};
+    var PC = ST.cfg.decisionPlay;
+    var targets = t.variants ? Object.keys(t.variants).map(function (key) {
+      return { id: t.id + '@' + key, v: t.variants[key], roles: [T.splitVariantKey(key).role] };
+    }) : [{ id: t.id, v: t, roles: t.roles || [] }];
+    targets.forEach(function (target) {
+      var options = target.v.opts || [], bland = 0;
+      options.forEach(function (o, i) {
+        var label = target.id + '：选项 ' + (i + 1);
+        if (typeof o.text !== 'string' || !o.text.trim()) errors.push(label + ' 的文案须为非空字符串');
+        if (typeof o.decide !== 'string' || !DC[o.decide] || ['accomplish', 'tradeoff', 'procedural', 'improper'].indexOf(o.decide) < 0)
+          errors.push(label + ' 的 decide 必须显式声明合法决定');
+        if (o.advance != null && typeof o.advance !== 'boolean') errors.push(label + ' 的 advance 必须为布尔值');
+        if (o.advance && o.decide !== 'improper') errors.push(label + ' 的 advance 只允许不当实际推进');
+        if (o.advance && !/开工|施工|建设|推进|落地|签|付|拨|放款|清退|迁|批|调走|挪|过会|发放|建|许诺|答应|占|砍|放行|担保|开业|开放|强推|判决|结案|复工|发证|换证|盖章|接入|选址|招标|补足函|兜底|通过|执行|实施|举债|借一笔|推开|立项|核销|拘|起诉|诉出去|豁免|停产|生产|漏项清单|减排例外|装置|装了|开台|报到|交付|挂展板|专项余额|转出|赊购|合并|复业|成交|继续卖|关入|把车提了|继续绕过程序办理|继续旧法|出车|谈定|核准|免查违法/.test(o.text || ''))
+          errors.push(label + ' 标记 advance 却没有实际推进动作');
+        if (o.startProject && (o.startProject.approved !== true || [1.5, 2].indexOf(o.startProject.size) < 0 ||
+            target.roles.some(function (r) { return r !== 'M'; }) ||
+            ['accomplish', 'tradeoff'].indexOf(o.decide) < 0 || (target.v.scope || t.scope) === 'internal'))
+          errors.push(label + ' 的立项必须是有权主官明确批准的合法实施');
+        if (target.roles.length === 1 && target.roles[0] === 'C' && o.decide !== 'improper' &&
+            /拍板|自行批准|决定开工|签订投资|擅自授权/.test(o.text || '') &&
+            !/拟|报|请|依.*授权/.test(o.text || ''))
+          errors.push(label + ' 的经办选项超出拟办或明确授权范围');
+        var policy = o.policy, keys = PC && PC.options[t.id];
+        if (!policy && keys && keys[i] && keys[i] !== '-') policy = { plan: keys[i] };
+        if (policy) {
+          var p = PC && PC.plans[policy.plan];
+          if (!p || Object.keys(policy).some(function (k) { return k !== 'plan'; }))
+            errors.push(label + ' 的 policy 结构或计划名称非法');
+          else if (o.decide === 'improper' || o.startProject) errors.push(label + ' 的合法资源计划与决定冲突');
+          else if (o.decide === 'procedural' && p.kind !== 'deferred') errors.push(label + ' 的程序决定不得预先实施');
+        }
+        if (/^(?:你)?(?:认真|仔细|尽力|用心|正常|一般|简单|随便|敷衍|草草|全力|努力)(?:处理|办理|应付|去做|做一做|完成)?[。！]*$/.test(o.text || '')) bland++;
+        if (o.decide === 'tradeoff' && /^(?:拟)?(?:认真|仔细|正常|一般|简单|随便|敷衍)/.test(o.text || ''))
+          errors.push(label + ' 的取舍只有认真程度，没有办理边界');
+      });
+      if (bland >= 2) errors.push(target.id + '：选项退回认真程度分档，须声明具体不同决定');
+    });
+    return errors;
+  };
+  T.checkOptionInstance = function (ins, o) {
+    var e = [], valid = ['accomplish', 'tradeoff', 'procedural', 'improper'];
+    if (!o || valid.indexOf(o.decide) < 0) return ['实例缺少合法决定'];
+    if (o.advance != null && typeof o.advance !== 'boolean') e.push('advance 类型非法');
+    if (o.advance && o.decide !== 'improper') e.push('合法阶段推进须用 stageAdvance');
+    if (o.stageAdvance != null && (!ins.chain || typeof o.stageAdvance !== 'boolean')) e.push('stageAdvance 仅用于项目阶段');
+    if (o.startProject && (ins.role !== 'M' || ins.scope === 'internal' ||
+        ['accomplish', 'tradeoff'].indexOf(o.decide) < 0 || o.startProject.approved !== true ||
+        [1.5, 2].indexOf(o.startProject.size) < 0)) e.push('实例立项权限不足');
+    if (o.policy) {
+      var p = ST.cfg.decisionPlay && ST.cfg.decisionPlay.plans[o.policy.plan];
+      if (!p || Object.keys(o.policy).some(function (k) { return k !== 'plan'; }) ||
+          o.decide === 'improper' || (o.decide === 'procedural' && p.kind !== 'deferred')) e.push('实例资源计划与决定冲突');
+    }
+    return e;
+  };
+  T.checkDecisionConfig = function () {
+    var e = [], C = ST.cfg.decisionPlay;
+    if (!C) return e;
+    Object.keys(C.plans).forEach(function (key) {
+      var p = C.plans[key];
+      if (['payment', 'funding', 'preparation', 'settlement', 'verification', 'deferred'].indexOf(p.kind) < 0)
+        e.push(key + '：计划种类非法');
+      if (!Number.isInteger(p.delay) || p.delay < 1 || p.delay > 12) e.push(key + '：兑现期须为1~12月');
+      if (typeof p.load !== 'number' || p.load < 0 || p.load > 1) e.push(key + '：资源负荷非法');
+      ['rep', 'health', 'debt'].forEach(function (k) {
+        if (typeof p[k] !== 'number' || !isFinite(p[k])) e.push(key + '：资源数值非法 ' + k);
+      });
+      if (!p.pan || Object.keys(p.pan).some(function (k) {
+        return ['gdp', 'fin', 'env'].indexOf(k) < 0 || typeof p.pan[k] !== 'number' || !isFinite(p.pan[k]);
+      })) e.push(key + '：面板向量非法');
+      if (p.support && ['funds', 'window', 'land'].indexOf(p.support) < 0) e.push(key + '：支持申请种类非法');
+    });
+    Object.keys(C.followPlans || {}).forEach(function (key) {
+      var plans = C.followPlans[key];
+      if (!Array.isArray(plans) || plans.length !== 2 || plans.some(function (p) { return !C.plans[p]; }))
+        e.push(key + '：后续办理计划非法');
+    });
     return e;
   };
 
   /* ---- 批量校验：返回 {errors:[], byId:{}} ---- */
   T.checkAll = function (list) {
-    var errors = [], seen = {}, i;
+    var errors = T.checkDecisionConfig(), seen = {}, i;
     for (i = 0; i < list.length; i++) {
       var t = list[i];
       if (t && t.id) {

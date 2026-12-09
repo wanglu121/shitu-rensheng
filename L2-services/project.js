@@ -595,7 +595,7 @@
       var advance = typeof o.advance === 'boolean' ? o.advance
         : st.id === 'init' ? o.next !== 'recheck'
         : st.id === 'done' ? o.tier === 'pass' || o.tier === 'poor' : true;
-      return { tier: o.tier, next: o.next, advance: advance,
+      return { tier: o.tier, next: o.next, stageAdvance: advance, advance: advance && o.tier === 'poor',
         decide: o.tier === 'poor' ? 'improper' : advance ? 'accomplish' : 'procedural',
         text: render(o.text), mods: {}, d: { pol: advance ? P.polOf(s, p, o.tier) : 0,
           panelPending: !advance, risk: o.tier === 'poor' ? 3 : 0,
@@ -661,7 +661,8 @@
     var p = P.byUid(s, uid);
     if (!p) return null;
     var stage = P.stageOf(p).id;
-    var advance = opt && typeof opt.advance === 'boolean' ? opt.advance : !(opt && opt.next === 'recheck');
+    var advance = opt && typeof opt.stageAdvance === 'boolean' ? opt.stageAdvance
+      : opt && typeof opt.advance === 'boolean' ? opt.advance : !(opt && opt.next === 'recheck');
     var pol = advance ? P.polOf(s, p, tier) : 0;
     p.settled.push({ stage: stage, tier: tier, pol: pol, y: s.date.y, m: s.date.m,
       next: (opt && opt.next) || '', advanced: advance, text: opt && opt.text || '' });

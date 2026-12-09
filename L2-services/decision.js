@@ -1,0 +1,318 @@
+/* 决定 → 审定 → 实际兑现。只有 resolve 创建案件；markDone 仍是低层记账原语。
+ * 每次兑现留存应用标记。后续卡是处理入口，普通回复自动记月报与档案。 */
+(function (ST) {
+  'use strict';
+  var D = ST.svc.decision = {};
+  function cfg() { return ST.cfg.decisionPlay; }
+  function now(s) { return ST.svc.pool.monthIndex(s); }
+  function scope(s) { return ST.svc.project.scopeOf(s.post); }
+  function find(s, id) { return (s.decisionCases || []).filter(function (c) { return c.id === id; })[0]; }
+  function plan(c) { return cfg().plans[c.executionPlan || c.plan]; }
+  function copy(o) { return JSON.parse(JSON.stringify(o || {})); }
+  D.policyFor = function (tpl, o, index) {
+    if (o.policy) return copy(o.policy);
+    var keys = cfg().options[tpl.id], key = keys && keys[index];
+    return key && key !== '-' ? { plan: key } : null;
+  };
+  /* 债务收入比只衡量承压；同单位同期承诺和在建项目也占用协调能力。
+   * 不把年度财政收入误作本月银行余额。 */
+  D.resources = function (s, owner, except) {
+    var p = s.panels || {}, ratio = Math.max(0, p.debt || 0) / Math.max(1, p.budget || 0);
+    var commitments = 0, projects = 0;
+    (s.decisionCases || []).forEach(function (c) {
+      if (c.id !== except && c.ownerScope === owner && !c.closed && c.status !== 'returned' &&
+          c.status !== 'proposed' && plan(c)) commitments += plan(c).load * c.size;
+    });
+    (s.projects || []).forEach(function (p0) { if (!p0.done && !p0.scheduled && p0.ownerScope === owner) projects++; });
+    return { ratio: +ratio.toFixed(3), commitments: +commitments.toFixed(2), projects: projects,
+      pressure: Math.min(1, ratio / 5 + commitments * 0.075 + projects * 0.07) };
+  };
+  function cv(s, c) { return (s.cvLog || []).filter(function (r) { return r.uid === c.uid; })[0]; }
+  function announce(s, c, text, log) {
+    var entry = { y: s.date.y, m: s.date.m, text: text };
+    (c.history = c.history || []).push(entry);
+    var row = cv(s, c);
+    if (row) { row.outcome = text; row.caseId = c.id; row.decisionHistory = c.history; }
+    if (log) log.push(c.title + '：' + text);
+  }
+  function apply(s, c, d, label) {
+    /* 原业务收益不得进入新单位，个人风险与责任可以跟随本人。 */
+    var same = c.ownerScope === scope(s), delta = copy(d);
+    if (!same) {
+      delta.pol = 0; delta.panelPending = true;
+      delete delta.rep; delete delta.sub; delete delta.net; delete delta.health;
+    }
+    ST.svc.apply.delta(s, delta, { polNote: label });
+    if (same && typeof delta.debtFromRevenue === 'number' && delta.debtFromRevenue) {
+      s.panels.debt = Math.max(0, (s.panels.debt || 0) + (s.panels.budget || 0) * delta.debtFromRevenue / 1000);
+      s._flash.panel.debt = delta.debtFromRevenue > 0 ? -1 : 1;
+      if (ST.svc.panel) ST.svc.panel.derive(s);
+    }
+  }
+  function perfAdjust(s, c, amount) {
+    if (!s.acc) ST.svc.perf.resetYear(s);
+    s.acc.penalty = (s.acc.penalty || 0) + amount;
+    c.perfAdjust = (c.perfAdjust || 0) + amount;
+  }
+  function queues(s, fn) {
+    (s.followQueue || []).concat(s.followBacklog || []).forEach(fn);
+  }
+  function alignFollow(s, c) {
+    queues(s, function (fw) {
+      if (fw.originUid !== c.uid) return;
+      fw.caseId = c.id;
+      fw.dueAt = Math.max(fw.dueAt || 0, c.dueAt);
+      if (c.status === 'proposed') fw.waitingAuthority = true;
+    });
+  }
+  function phaseApply(s, c, factor) {
+    var p = plan(c);
+    if (!p || c.started) return;
+    c.started = true;
+    c.factor = factor;
+    apply(s, c, { rep: p.rep * c.size * factor, health: p.health * c.size,
+      debtFromRevenue: p.debt * c.size * factor }, '依法安排·' + c.title);
+  }
+  D.before = function (s, item, ins, opt) {
+    var errors = ST.svc.template.checkOptionInstance(ins, opt);
+    if (errors.length) return null;
+    if (item.follow && item.fw && item.fw.caseId) return {
+      d: Object.assign(copy(opt.d), { panelPending: true,
+        pol: opt.decide === 'improper' && opt.advance ? opt.d.pol : 0, pendingAuthority: true })
+    };
+    var policy = opt.policy, dk = opt.decide, role = ST.svc.inst.roleOf(s);
+    var needsAuthority = role === 'C' && (ins.scope !== 'internal' || policy) &&
+      dk !== 'improper' && !(opt.mods && typeof opt.mods.heal === 'number') &&
+      !item.incident && !item.chain && !item.follow && !item.link && !item.personal;
+    var violation = dk === 'improper' && opt.advance && !item.chain && !item.follow && !item.link;
+    if (!needsAuthority && !policy && !violation) return { d: opt.d };
+    /* 拟案与分期兑现的经济变化由本服务落值，取消通用按档位面板奖励。 */
+    var d = copy(opt.d);
+    d.panelPending = true;
+    if (needsAuthority || policy) d.pol = 0;
+    d.pendingAuthority = needsAuthority;
+    return { d: d, policy: policy, needsAuthority: needsAuthority, violation: violation };
+  };
+  D.after = function (s, item, ins, opt, rec, pending) {
+    if (item.follow && item.fw && item.fw.caseId) D.respond(s, item.fw.caseId, opt, rec, item.fw);
+    if (!pending.needsAuthority && !pending.policy && !pending.violation) return;
+    var p = pending.policy && cfg().plans[pending.policy.plan];
+    var c = {
+      v: 1, id: 'decision:' + rec.uid, uid: rec.uid, tplId: rec.tplId, title: ins.title,
+      ownerScope: rec.ownerScope, ownerPlace: rec.ownerPlace,
+      size: ins.size, decide: rec.decide, plan: pending.policy && pending.policy.plan || '',
+      createdAt: now(s), dueAt: now(s) + (pending.needsAuthority ? cfg().authorityDelay : p ? p.delay : 2),
+      status: pending.needsAuthority ? 'proposed' : pending.violation ? 'irregular' : 'implementing',
+      violationKind: ST.svc.gen.FOLLOW_PROFILES[rec.tplId] || '',
+      nature: opt.d.nature || 'duty',
+      originPol: opt.d.pol || 0, internal: !!opt.d.internal,
+      initialTier: opt.tier,
+      originalPan: !pending.policy && !pending.violation && rec.decide !== 'procedural' ? {
+        pan: copy(ST.cfg.settle.panelDelta[opt.tier]), panW: copy(opt.d.panW), panSize: opt.d.panSize
+      } : null,
+      resourceAtChoice: D.resources(s, rec.ownerScope),
+      quality: Math.max(0, Math.min(100, Math.round((s.attrs.sub || 0) * 0.55 + (s.attrs.rep || 0) * 0.25 +
+        (s.attrs.net || 0) * 0.2 + (rec.decide === 'accomplish' ? 12 : rec.decide === 'tradeoff' ? 6 : 0) +
+        (ST.svc.rng.at(s.seed, 'authority:' + rec.uid).next() * 20 - 10)))),
+      history: []
+    };
+    (s.decisionCases = s.decisionCases || []).push(c);
+    if (!pending.needsAuthority && p && p.kind !== 'deferred') phaseApply(s, c, 1);
+    announce(s, c, pending.needsAuthority ? '拟办已送主管审定，实施成果尚未兑现'
+      : pending.violation ? '违规推进已留下短期进度，资金与责任将在后续核查'
+      : p.kind === 'deferred' ? p.note + '，等待正式回复'
+      : p.note + '，实际履行结果待到期核对');
+    rec.caseId = c.id; rec.authority = c.status; rec.outcome = cv(s, c).outcome;
+    alignFollow(s, c);
+  };
+  D.isReady = function (s, fw) {
+    var c = fw.caseId && find(s, fw.caseId);
+    return !c || c.status !== 'proposed';
+  };
+  function revisionFollow(s, c) {
+    if ((c.revisions || 0) >= 2 || (c.lastFollowRing || 0) >= 2) return;
+    var exists = false;
+    queues(s, function (fw) {
+      if (fw.originUid !== c.uid) return;
+      exists = true; fw.caseId = c.id; fw.route = fw.kind = 'authorityReturn';
+      fw.authority = 'returned'; fw.dueAt = now(s); fw.waitingAuthority = false;
+    });
+    if (exists) return;
+    var row = cv(s, c), root = {
+      uid: c.uid, tplId: c.tplId, title: c.title,
+      choice: { text: row && row.body || '', decide: c.decide }
+    };
+    var fw = { v: 2, ring: 1, route: 'authorityReturn', kind: 'authorityReturn',
+      caseId: c.id, root: root, parent: root, originUid: c.uid, originTplId: c.tplId,
+      origin: c.title, subject: c.title, profile: '', values: {}, cluster: 'office_affairs',
+      ownerScope: c.ownerScope, ownerPlace: c.ownerPlace, queuedAt: now(s), dueAt: now(s) };
+    s.followQueue = s.followQueue || []; s.followBacklog = s.followBacklog || [];
+    (s.followQueue.length < ST.svc.gen.FOLLOW_QUEUE_MAX ? s.followQueue : s.followBacklog).push(fw);
+  }
+  function authority(s, c, log) {
+    var p = plan(c), same = c.ownerScope === scope(s);
+    /* 调动后不能用新领导/新资源审原单位提案，业务随交接留档。 */
+    if (!same) {
+      c.status = 'handedOver'; c.closed = true;
+      announce(s, c, '拟案已移交原单位审定，本人经办记录保留', log);
+      return;
+    }
+    var r = D.resources(s, c.ownerScope, c.id);
+    c.resourceAtReview = r;
+    c.status = c.quality < 45 || r.pressure >= 0.92 ? 'returned'
+      : c.quality < 60 || r.pressure + (p ? p.load * c.size * 0.09 : 0) >= 0.7 ? 'modified' : 'adopted';
+    queues(s, function (fw) {
+      if (fw.caseId === c.id) { fw.authority = c.status; fw.waitingAuthority = false; }
+    });
+    if (c.status === 'returned') {
+      c.closed = true;
+      perfAdjust(s, c, -1);
+      announce(s, c, '主管退回拟案：材料支撑或资源安排不足，未获实施授权；须补证修订', log);
+      revisionFollow(s, c);
+      return;
+    }
+    c.factor = c.status === 'modified' ? 0.6 : 1;
+    if (p && p.kind !== 'deferred') phaseApply(s, c, c.factor);
+    c.dueAt = now(s) + (p ? p.delay : 1);
+    announce(s, c, c.status === 'modified'
+      ? '主管修改后采纳：收缩本期范围，原拟整体成果尚未兑现'
+      : '主管采纳拟案：按授权进入办理，实际结果待后续核验', log);
+    alignFollow(s, c);
+  }
+  function mature(s, c, log) {
+    var p = plan(c), same = c.ownerScope === scope(s);
+    if (c.status === 'irregular') {
+      c.status = 'accountability'; c.closed = true;
+      var loss = (same ? D.resources(s, c.ownerScope, c.id).pressure : c.resourceAtChoice.pressure);
+      var financial = ['funding', 'payment', 'works', 'settlement'].indexOf(c.violationKind) >= 0 &&
+        c.followIssue !== 'concealment';
+      apply(s, c, { rep: -1.5 * c.size, review: 5 + loss * 5, risk: 2,
+        nature: c.nature, debtFromRevenue: financial ? 2.5 * c.size : 0 },
+      '违规推进后续核查·' + c.title);
+      perfAdjust(s, c, -2);
+      announce(s, c, (financial
+        ? '核查发现绕过前置条件的实施记录，资金安排留下缺口与投诉线索；审计责任待有权机关认定'
+        : c.followIssue === 'concealment'
+          ? '复核发现本次回复隐瞒待核记录，责任线索已登记；原已核结论保留，具体责任待有权机关认定'
+          : '复核发现绕过必要核查或权限的办理记录，投诉与责任线索已登记；具体责任待有权机关认定') +
+        (same ? '' : '。原单位处理业务问题，本人责任线索随档保留'), log);
+      return;
+    }
+    if (!same) {
+      c.status = 'handedOver'; c.closed = true;
+      announce(s, c, '原单位继续核对履行，本人经办与原决定记录保留', log);
+      return;
+    }
+    var r = D.resources(s, c.ownerScope, c.id);
+    c.resourceAtMaturity = r;
+    if (!p && c.decide === 'procedural') {
+      c.closed = true; c.status = 'awaitingPermission';
+      announce(s, c, '主管已确认程序办理意见，未授权实施原业务方案', log);
+      return;
+    }
+    if (p && p.kind === 'deferred') {
+      c.closed = true; c.status = 'awaitingPermission';
+      if (p.support) {
+        c.support = c.quality >= 45 && r.pressure < 0.85 ? 'granted' : 'pending';
+        if (c.support === 'granted') apply(s, c, { net: 0.6 }, '依法申请回复·' + c.title);
+        announce(s, c, c.support === 'granted'
+          ? p.support === 'window' ? '申报部门同意保留补报窗口，正式批复及开工条件仍须齐备'
+            : '上级支持继续核实用地指标需求，须完成法定审批后方可开工'
+          : '上级要求补充论证，申请继续待核，未获实施批准', log);
+      } else announce(s, c, '所选退回、报审或等待程序已复核，仍未形成实施授权', log);
+      return;
+    }
+    var factor = c.factor || 1, supported = p && p.support === 'funds' && c.quality >= 45 && r.pressure < 0.85;
+    var failed = p && r.pressure + p.load * c.size * 0.09 - (supported ? 0.2 : 0) >= 0.83;
+    c.status = failed ? 'shortfall' : 'fulfilled'; c.closed = true;
+    if (failed) {
+      apply(s, c, { rep: -1 * c.size, review: 1.5, nature: 'duty' }, '履行缺口·' + c.title);
+      perfAdjust(s, c, -1);
+      announce(s, c, '本期资源不足，原定范围尚未全部履行；未办任务与诉求登记，须调整安排', log);
+      return;
+    }
+    var d = { pol: p && (p.kind === 'preparation' || p.kind === 'deferred') ? 0
+      : (c.resultPol != null ? c.resultPol : c.originPol) * factor,
+      internal: c.internal };
+    if (p) {
+      d.pan = {};
+      Object.keys(p.pan).forEach(function (k) { d.pan[k] = p.pan[k] * c.size * factor; });
+      if (supported) { d.debtFromRevenue = -0.8 * c.size; c.support = 'granted'; }
+    } else if (c.originalPan) Object.assign(d, c.originalPan);
+    apply(s, c, d, '实际兑现·' + c.title);
+    var special = ST.cfg.score && ST.cfg.score.formula && ST.cfg.score.formula.special;
+    if (special && special.greatSettle && !c.yearGreatRecorded &&
+        (c.executionTier || c.initialTier) === 'great' && c.size >= 1.5 && !c.internal &&
+        (!p || ['payment', 'funding', 'settlement'].indexOf(p.kind) >= 0)) {
+      s.yearGreat = (s.yearGreat || 0) + 1;
+      c.yearGreatRecorded = true;
+    }
+    announce(s, c, (supported ? '上级合法补助已落实，减轻本期筹资压力；' : '') +
+      (p ? p.note : '获准拟办的实际结果已核验') +
+      (c.status === 'fulfilled' && factor < 1 ? '；按主管修改后的范围兑现，其余另列安排' : ''), log);
+  }
+  D.tick = function (s, log) {
+    if (!cfg()) return;
+    (s.decisionCases || []).forEach(function (c) {
+      if (c.closed || c.dueAt > now(s)) return;
+      if (c.status === 'proposed') authority(s, c, log);
+      else mature(s, c, log);
+    });
+  };
+  D.followContext = function (s, fw) {
+    var c = fw.caseId && find(s, fw.caseId);
+    if (!c) return '';
+    return '\n实际办理记录：' + (c.history.length ? c.history[c.history.length - 1].text : '') +
+      (c.status === 'returned' ? '\n本次先补证和修订拟案，未获采纳前不能实施原方案。' : '');
+  };
+  D.respond = function (s, id, opt, rec, fw) {
+    var c = find(s, id);
+    if (!c) return;
+    c.lastFollowRing = Math.max(c.lastFollowRing || 0, fw && fw.ring || 1);
+    var dk = opt.decide, same = c.ownerScope === scope(s);
+    if (dk === 'improper') {
+      c.priorStatus = c.status;
+      c.followIssue = opt.advance ? 'unauthorized' : 'concealment';
+      c.closed = false; c.status = 'irregular'; c.dueAt = now(s) + 2;
+      announce(s, c, opt.advance ? '未获合法授权仍继续实施，原退件与责任记录保留'
+        : '本次回复隐瞒待核材料，原办理事实保留，后续复核责任线索');
+      alignFollow(s, c);
+    } else if (c.status === 'returned' && same) {
+      c.revisions = (c.revisions || 0) + 1;
+      c.closed = false; c.status = 'proposed'; c.dueAt = now(s) + cfg().authorityDelay;
+      c.quality = Math.min(100, c.quality + (dk === 'accomplish' ? 25 : dk === 'tradeoff' ? 15 : 0));
+      announce(s, c, '已提交补证与修订，等待主管重新审定');
+      alignFollow(s, c);
+    } else if (['awaitingPermission', 'shortfall', 'accountability'].indexOf(c.status) >= 0 && same) {
+      if (dk === 'procedural') {
+        c.remedy = 'submitted';
+        announce(s, c, '补充条件与责任材料已报审，原授权边界和未办问题保留');
+      } else {
+        var keys = cfg().followPlans[c.violationKind] || ['data', 'dataStage'];
+        if (c.plan === 'data' || c.plan === 'dataStage') keys = ['data', 'dataStage'];
+        if (c.plan === 'superviseAll' || c.plan === 'superviseStage') keys = ['superviseAll', 'superviseStage'];
+        c.executionPlan = keys[dk === 'tradeoff' ? 1 : 0];
+        c.executionTier = opt.tier;
+        c.resultPol = opt.d.pol || 0;
+        c.remedy = 'rescheduled'; c.started = false; c.factor = 1;
+        c.closed = false; c.followIssue = '';
+        c.status = ST.svc.inst.roleOf(s) === 'C' ? 'proposed' : 'implementing';
+        c.quality = Math.min(100, c.quality + (dk === 'accomplish' ? 20 : 10));
+        c.dueAt = now(s) + (c.status === 'proposed' ? cfg().authorityDelay : plan(c).delay);
+        if (c.status === 'implementing') phaseApply(s, c, 1);
+        announce(s, c, c.status === 'proposed'
+          ? '已按补充条件重拟办理安排，送主管审定；原缺口和责任记录保留'
+          : '已按实际资源重新安排合法办理，待新节点核验；原缺口和责任记录保留');
+        alignFollow(s, c);
+      }
+    } else if (!same) {
+      announce(s, c, '本人说明和原始资料已提交，原业务继续由原单位处理；责任待有权机关核定');
+    }
+    rec.caseId = id;
+    rec.authority = c.status;
+    if (c.history.length) rec.outcome = c.history[c.history.length - 1].text;
+    var reply = (s.cvLog || []).filter(function (row) { return row.uid === rec.uid; })[0];
+    if (reply) { reply.caseId = id; reply.outcome = rec.outcome; }
+  };
+  D.find = find;
+})(typeof window !== 'undefined' ? (window.ST = window.ST || {}) : (global.ST = global.ST || {}));

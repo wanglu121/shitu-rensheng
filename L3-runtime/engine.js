@@ -295,6 +295,9 @@
     }
     if (s.over) return { state: s, log: log, yearEnd: ye, over: s.over };
 
+    /* 到期反馈计入当下年度，不重复记原事件件数；在审查与新月投放前兑现。 */
+    if (ST.svc.decision) ST.svc.decision.tick(s, log);
+
     /* 2026-12-09 远端最新口径：逐月随机发起，旧档 _windowMonths 不再作为触发条件。 */
 
     /* 降级择岗落弹（2026-11-09）：上期排队的降级（处分/绩效）在无占道时

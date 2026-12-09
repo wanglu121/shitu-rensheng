@@ -135,9 +135,9 @@
       body: '单位年度体检，几个箭头飘红：心律、血压、转氨酶都超了。科长当面说「再这么熬下去要出事」。下周有两件急件压着你，但你站都站不稳。 处置时限是{days}。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'pass', mods: { heal: 18 }, text: '把两件急件授权给副手、自己依规请几天假去疗养院静养，回来再补进度' },
-        { tier: 'good', mods: { heal: -6 }, text: '硬撑着把两件急件亲自盯完，夜里挂水白天开会，先扛过这一阵' },
-        { tier: 'poor', mods: { heal: -10 }, text: '假也不请、活也不放，拖着病体硬耗，两件急件都办得磕磕绊绊' }
+        { tier: 'pass', mods: { heal: 18 }, decide: 'procedural', text: '依规交接两件急件给科长安排、自己请几天假去疗养院静养，回来再补进度' },
+        { tier: 'good', mods: { heal: -6 }, decide: 'tradeoff', text: '硬撑着把两件急件亲自盯完，夜里挂水白天开会，先扛过这一阵' },
+        { tier: 'poor', mods: { heal: -10 }, decide: 'improper', text: '假也不请、活也不放，拖着病体硬耗，两件急件都办得磕磕绊绊' }
       ]
     },
     {
@@ -148,9 +148,9 @@
       body: '单位年度体检，几个箭头飘红：心律、血压、转氨酶都超了。分管领导当面说「再这么熬下去要出事」。手头几个项目节点压着你，但你站都站不稳。 处置时限是{days}。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'pass', mods: { heal: 18 }, text: '把项目节点授权给得力下属、自己依规请几天假去疗养院静养，回来再赶进度' },
-        { tier: 'good', mods: { heal: -6 }, text: '硬撑着把节点亲自盯完，夜里挂水白天开会，先扛过这一阵' },
-        { tier: 'poor', mods: { heal: -10 }, text: '既不休假也不授权，项目节点一个个拖过去，身体和进度两头塌' }
+        { tier: 'pass', mods: { heal: 18 }, decide: 'procedural', text: '把项目节点授权给得力下属、自己依规请几天假去疗养院静养，回来再赶进度' },
+        { tier: 'good', mods: { heal: -6 }, decide: 'tradeoff', text: '硬撑着把节点亲自盯完，夜里挂水白天开会，先扛过这一阵' },
+        { tier: 'poor', mods: { heal: -10 }, decide: 'improper', text: '既不休假也不授权，项目节点一个个拖过去，身体和进度两头塌' }
       ]
     },
     {
@@ -161,9 +161,9 @@
       body: '单位年度体检，几个箭头飘红：心律、血压、转氨酶都超了。主要领导当面说「再这么熬下去要出事」。一摊子全局性工作压着你，但你站都站不稳。 处置时限是{days}。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'pass', mods: { heal: 18 }, text: '把近期工作授权给班子成员、自己依规请几天假去疗养院静养，回来再抓总' },
-        { tier: 'good', mods: { heal: -6 }, text: '硬撑着把全局性工作亲自盯完，夜里挂水白天开会，先扛过这一阵' },
-        { tier: 'poor', mods: { heal: -10 }, text: '会照开、文照签，人却随时可能倒下，班子里没人敢接你的活' }
+        { tier: 'pass', mods: { heal: 18 }, decide: 'procedural', text: '把近期工作授权给班子成员、自己依规请几天假去疗养院静养，回来再抓总' },
+        { tier: 'good', mods: { heal: -6 }, decide: 'tradeoff', text: '硬撑着把全局性工作亲自盯完，夜里挂水白天开会，先扛过这一阵' },
+        { tier: 'poor', mods: { heal: -10 }, decide: 'improper', text: '会照开、文照签，人却随时可能倒下，班子里没人敢接你的活' }
       ]
     }
 

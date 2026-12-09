@@ -70,7 +70,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "依法暂缓年检并复查问题公证：整改验收前依权限限制风险业务，明确复核依据与期限" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "分类限制风险业务而保留其他服务：依法纠正三件瑕疵，普通业务继续，限期复核后决定年检结论" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "报请执业检查会审年检结论：附投诉和卷宗问题，审定前不给通过结论" },
-        { tier: 'poor', mods: {}, decide: 'improper', advance: true, text: "照顾关系评为基本合格：掩盖核验缺失，让投诉由机构自行消化" }
+        { tier: 'poor', mods: {}, decide: 'improper', text: "照顾关系评为基本合格：掩盖核验缺失，让投诉由机构自行消化" }
       ]
     },
 

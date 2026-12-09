@@ -70,9 +70,9 @@
       body: '纪委找他谈话前顺路来了你这里。你经手过与他签批交叉的材料，说多说少都可能被拿去做对照。',
       slots: { cadre: { kind: 'cadre' } },
       opts: [
-        { tier: 'great', mods: {}, text: '如实说经过，交叉签批的材料主动列清单交出' },
-        { tier: 'good', mods: { rep: -2 }, text: '只说自己经办环节的常规操作，其余不多讲' },
-        { tier: 'pass', mods: { risk: 4 }, text: '不置一词，等他们正式问话' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: '如实说经过，交叉签批的材料主动列清单交出' },
+        { tier: 'good', mods: { rep: -2 }, decide: 'tradeoff', text: '只说自己经办环节的常规操作，其余不多讲' },
+        { tier: 'pass', mods: { risk: 4 }, decide: 'procedural', text: '不置一词，等他们正式问话' }
       ]
     },
     {

@@ -155,7 +155,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核实提标必要性控制合法预算：把提标的实底摸清，能压的压回预算内，确需提标的逐项论证单独报；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟缩减非急项目保必要规格：在批准预算内减少数量或延后部分配置，保留确有需要的功能，方案经审核后采购；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交提标差额预算审查：列明原规格、必要性及追加需求，获批前不超额采购；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: {}, decide: 'improper', advance: true, text: "超预算报采购后补资金：照单报上去，多出来的钱年底再调" }
+        { tier: 'poor', mods: {}, decide: 'improper', text: "超预算报采购后补资金：照单报上去，多出来的钱年底再调" }
       ]
     },
     {

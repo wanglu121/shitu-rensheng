@@ -164,7 +164,7 @@
      * 平级重用概率乘 greatReuseX；标记在 engine.yearEnd 年终清零。
      * 此前这组配置只有声明、没有读取方。 */
     var SPL = ST.cfg.score && ST.cfg.score.formula && ST.cfg.score.formula.special;
-    if (tier === 'great' && SPL && SPL.greatSettle && !d.internal && (typeof d.size === 'number') && d.size >= 1.5) {
+    if (tier === 'great' && SPL && SPL.greatSettle && !d.internal && !d.panelPending && !d.pendingAuthority && (typeof d.size === 'number') && d.size >= 1.5) {
       s.yearGreat = (s.yearGreat || 0) + 1;
     }
 

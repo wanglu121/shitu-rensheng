@@ -55,9 +55,9 @@ sysCases.forEach(([t, d, k, role, sys, seat]) => {
 const VO = (title, phase) => ({
   phase: phase || 3, size: 1.0, title, body: '正文 ' + title,
   slots: {}, opts: [
-    { tier: 'great', mods: {}, text: '上策' },
-    { tier: 'good', mods: {}, text: '中策' },
-    { tier: 'poor', mods: {}, text: '下策' }
+    { tier: 'great', mods: {}, decide: 'accomplish', text: '核清合法条件后完成本期办理' },
+    { tier: 'good', mods: {}, decide: 'tradeoff', text: '先办已核清部分，其余另列补证期限' },
+    { tier: 'poor', mods: {}, decide: 'improper', text: '隐去未核条件，虚报整体完成' }
   ]
 });
 const demo = {

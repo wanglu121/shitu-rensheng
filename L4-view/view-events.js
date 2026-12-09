@@ -231,7 +231,12 @@
     var ft = h('div', 'evc-ft');
     if (done) {
       var rec = (s.monthEvents.done || []).filter(function (r) { return (r.uid || r.id) === ev.uid; })[0] || {};
-      ft.appendChild(h('span', 'evc-done-tag', '✓ 已办'));
+      ft.appendChild(h('span', 'evc-done-tag', rec.authority === 'proposed' ? '✓ 已送审' : '✓ 已办'));
+      if (rec.caseId) {
+        var result = h('div', 'evc-result', rec.outcome || '');
+        result.style.cssText = 'font-size:12px;line-height:1.6;margin-top:8px;color:var(--ink-2);';
+        card.appendChild(result);
+      }
     } else if (waitInc) {
       ft.appendChild(h('span', 'evc-lock-tag', '先处置突发事件'));
     } else if (waitOffer) {

@@ -86,7 +86,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "清洗字段并修正依据库：组织执法部门按新标准清洗并同步修正处罚依据库，首批报基础字段，存量数据附清洗进度承诺" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "集中清洗本批数据再报：依法复核废止依据涉及的案件，暂不全面改造依据库" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "申请平台对接延期核验：附字段缺口和旧依据问题，按指导清洗后再传" },
-        { tier: 'poor', mods: {}, decide: 'improper', advance: true, text: "放任运维篡改数据过关：不复核执法依据，只要求公司把格式凑到能上传" }
+        { tier: 'poor', mods: {}, decide: 'improper', text: "放任运维篡改数据过关：不复核执法依据，只要求公司把格式凑到能上传" }
       ]
     },
 

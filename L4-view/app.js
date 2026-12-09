@@ -2288,11 +2288,16 @@
       body: [S.post.place, S.post.deptName, S.post.title].filter(Boolean).join(' · ')
     });
     (S.cvLog || []).forEach(function (c) {
+      var details = (c.ownerPlace ? '\n当时辖区：' + c.ownerPlace : '') +
+        (c.outcome ? '\n去向：' + c.outcome : '') +
+        ((c.decisionHistory || []).length ? '\n办理过程：\n' + c.decisionHistory.map(function (r) {
+          return ymText(r) + ' · ' + r.text;
+        }).join('\n') : '');
       list.push({
         y: c.y || 1, m: c.m || 1, kind: c.kind || '办事',
         title: c.title || '办结事项',
-        body: (c.body || '') + (c.ownerPlace ? '\n当时辖区：' + c.ownerPlace : '') +
-          (c.outcome ? '\n去向：' + c.outcome : '')
+        choice: c.body || '', details: details.trim(),
+        body: (c.body || '') + details
       });
     });
     (S.docs || []).forEach(function (d) {
@@ -3132,10 +3137,11 @@
   function cvText(e) {
     /* 只有「办事/突发」条目的 body 是选项原文才拼；入职/任免/处分的 body
      * 是摘要（地点·部门·职务 / 文号 / 处分说明），维持标题单行。 */
+    var choice = e.choice || e.body;
     var isChoice = (e.kind === '办事' || e.kind === '突发') &&
-      e.body && !/^你选了/.test(e.body);
+      choice && !/^你选了/.test(choice);
     if (!isChoice) return e.title;
-    return e.title + '——你' + e.body;
+    return e.title + '——' + (/^你/.test(choice) ? choice : '你' + choice);
   }
   function cvRowEl(e) {
     var row = h('div', 'arch-row');
@@ -3144,7 +3150,13 @@
     mid.appendChild(h('div', 'arch-t', cvText(e)));
     /* body 单独成行的情形：非选项类条目（入职/任免/处分摘要）或旧存档「你选了」格式 */
     if (e.body && ((e.kind !== '办事' && e.kind !== '突发') || /^你选了/.test(e.body))) {
-      mid.appendChild(h('div', 'arch-b', e.body));
+      var body = h('div', 'arch-b', e.body);
+      body.style.whiteSpace = 'pre-line';
+      mid.appendChild(body);
+    } else if (e.details) {
+      var detail = h('div', 'arch-b', e.details);
+      detail.style.whiteSpace = 'pre-line';
+      mid.appendChild(detail);
     }
     row.appendChild(mid);
     return row;

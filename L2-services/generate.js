@@ -427,6 +427,8 @@
   /* route 的叙事只声称该决定必然带来的核对/协调，不凭空宣判违约、事故或表扬。
    * opts 可在实例副本上替换，数值仍由已有模板的 tier/mods/attr 合成。 */
   G.FOLLOW_ROUTES = {
+    authorityReturn: { tplId: 'flw.A2.a', delay: 1, title: '主管退回拟案，材料与资源安排需要修订',
+      body: '主管已退回原拟办意见，尚未形成实施授权。按正式回复补充事实与原始依据，修订办理范围和资源安排，再报主管审定。' },
     payment: { tplId: 'flw.K1.a', delay: 1, title: '支付办理后，到账和未付明细要核对',
       body: '付款办理进入核对阶段。需要将合同、核定依据和银行流水逐笔对照，已付、未付及待核部分分别列明，确认是否按原决定办理。' },
     tranche: { tplId: 'flw.K1.a', delay: 2, title: '分批兑付的节点到了，要核对承诺',
@@ -587,6 +589,7 @@
     for (var i = 0; i < queue.length; i++) {
       var fw = queue[i];
       if (typeof fw.dueAt === 'number' && fw.dueAt > now) continue;
+      if (ST.svc.decision && !ST.svc.decision.isReady(s, fw)) continue;
       var tid = G.followTplOf(fw);
       if (!tid || !tplById(tid)) continue;
       queue.splice(i, 1);
@@ -623,8 +626,20 @@
       if (!route.keepOpts) copy.opts = tpl.opts.map(function (o, idx) {
         return Object.assign({}, o, { text: opts[idx] });
       });
+      if (fw.route === 'authorityReturn') {
+        var revisionOpts = [
+          '补齐原始依据并重拟完整方案：逐项回应退件意见，核实资金与权限边界，再报主管审定',
+          '缩小本期拟办范围重新报审：先列已核清且可承受部分，其余补证后续报，接受范围缩减',
+          '说明待核事实继续申请复核：保留退件意见与原件，未获主管采纳前不实施',
+          '隐去退件意见擅自实施：把未获采纳的拟案当成批准方案办理'
+        ];
+        copy.opts = copy.opts.map(function (o, idx) {
+          return Object.assign({}, o, { text: revisionOpts[idx], advance: o.decide === 'improper' });
+        });
+      }
     }
     var role = ST.svc.inst.roleOf(s), staff = role === 'C' && ST.svc.inst.seatOf(s) === 'staff';
+    if (ST.svc.decision) copy.body += ST.svc.decision.followContext(s, fw);
     if (role === 'C' || role === 'D') {
       copy.roles = [role]; copy.phase = 4; copy.affair = 'executive';
       if (role === 'C') copy.body = String(copy.body || '').replace(/你作为分管领导/g,
@@ -1796,6 +1811,7 @@
           });
           /* 恶化事件的选项文案也要带一点代价感，但不改结算数值 */
           return { tier: nt, text: o.text, decide: o.decide, advance: o.advance,
+            policy: o.policy || null,
             mods: o.mods || {}, attr: o.attr || null, d: nd };
         });
         if (!dins.opts.length) dins.opts = [{ tier: 'poor', text: '硬着头皮收尾', mods: {}, d: {} }];
@@ -1966,13 +1982,20 @@
     if (!item || (!item.noSlot && G.slotsLeft(s) <= 0)) return null;
     if (!item.required && !item.chain && !item.follow && !item.derived &&
         G.instances(s).some(function (ins) { return ins.required && !ins.done; })) return null;
+    var ins = G.byUid(s, uid), opt = ins && ins.opts[optIdx];
+    if (!opt || !Number.isInteger(optIdx)) return null;
+    var pending = ST.svc.decision ? ST.svc.decision.before(s, item, ins, opt) : { d: opt.d };
+    if (!pending) return null;
     var before = {
       attrs: Object.assign({}, s.attrs), panels: Object.assign({}, s.panels),
       money: s.money || 0, review: s.reviewRisk || 0
     };
     var rec = G.markDone(s, uid, optIdx);
     if (!rec) return null;
+    /* 项目阶段结算已经在 markDone 内入账；保留其清零政绩后的 Δ。 */
+    if (!item.chain) rec.d = pending.d;
     if (ST.svc.apply) ST.svc.apply.delta(s, rec.d, { tier: rec.tier, text: rec.text });
+    if (ST.svc.decision) ST.svc.decision.after(s, item, ins, opt, rec, pending);
     var effects = { attrs: {}, panels: {}, cash: (s.money || 0) - before.money,
       review: (s.reviewRisk || 0) - before.review };
     ['rep', 'sub', 'net', 'pol', 'risk', 'health'].forEach(function (k) {

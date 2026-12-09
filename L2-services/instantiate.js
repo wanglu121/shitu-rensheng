@@ -1109,11 +1109,12 @@
       return {
         tier: o.tier,
         text: text,
-        decide: I.decisionKey(o.tier, o),
-        advance: o.advance === true,
+        decide: Object.prototype.hasOwnProperty.call(o, 'decide') ? o.decide : I.decisionKey(o.tier, o),
+        advance: o.advance == null ? false : o.advance,
         startProject: o.startProject || null,
         mods: o.mods || {},
         attr: o.attr || null,
+        policy: ST.svc.decision ? ST.svc.decision.policyFor(tpl, o, rawAll.indexOf(o)) : o.policy || null,
         d: I.optDelta(s, o.tier, size, o.mods, tpl, o.attr, { decide: o.decide, advance: o.advance })
       };
     });
@@ -1128,6 +1129,8 @@
       uid: uid,
       tplId: tpl.id,
       line: tpl.line,
+      scope: tpl.scope || 'external',
+      affair: I.affairOf(tpl, vv),
       role: I.roleOf(s),
       phase: (vv && typeof vv.phase === 'number') ? vv.phase : tpl.phase,
       size: size,
