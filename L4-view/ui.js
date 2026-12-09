@@ -8,6 +8,47 @@
     return !el.disabled && el.getAttribute('tabindex') !== '-1' &&
       !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
   }
+  /* Resolve the trigger again after a synchronous render replaces the workspace. */
+  UI.restoreFocus = function (trigger) {
+    var key = trigger && trigger.getAttribute('data-focus-key');
+    var uid = trigger && trigger.getAttribute('data-event');
+    setTimeout(function () {
+      var masks = document.querySelectorAll('.cfg-panel:not(.ev-closing)');
+      var scope = masks.length ? masks[masks.length - 1] : document;
+      if (masks.length && scope.contains(document.activeElement)) return;
+      var target = trigger && document.body.contains(trigger) && visible(trigger) ? trigger : null;
+      if (target && masks.length && !scope.contains(target)) target = null;
+      if (!target && (key || uid)) {
+        var candidates = scope.querySelectorAll(key ? '[data-focus-key]' : '[data-event]');
+        for (var i = 0; i < candidates.length; i++) {
+          if (candidates[i].getAttribute(key ? 'data-focus-key' : 'data-event') === (key || uid) &&
+              visible(candidates[i])) { target = candidates[i]; break; }
+        }
+      }
+      if (!target) {
+        var fallbacks = scope.querySelectorAll(masks.length ? '.st-x' : '.tab.on');
+        for (var j = 0; j < fallbacks.length; j++) {
+          if (visible(fallbacks[j])) { target = fallbacks[j]; break; }
+        }
+      }
+      if (target) target.focus({ preventScroll: true });
+    }, 0);
+  };
+  UI.feedback = function () {
+    var el = document.createElement('div');
+    el.className = 'form-feedback';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.setAttribute('aria-atomic', 'true');
+    el.hidden = true;
+    return el;
+  };
+  UI.say = function (el, text, state) {
+    el.textContent = text || '';
+    el.setAttribute('data-state', state || 'error');
+    el.hidden = !text;
+    if (text && document.body.contains(el)) el.scrollIntoView({ block: 'nearest' });
+  };
   UI.dialog = function (mask) {
     var title = mask.querySelector('.st-title');
     var id = 'st-dialog-' + (++serial);

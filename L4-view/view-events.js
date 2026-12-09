@@ -209,9 +209,9 @@
       (isHard || isKey || isInc ? ' evc-key' : ''));
     card.setAttribute('data-event', ev.uid);
     card.setAttribute('role', 'button');
-    card.setAttribute('aria-label', ev.title + (done ? '，已办结' : locked ? '，暂不可办理' : '，办理'));
-    card.setAttribute('aria-disabled', done || locked ? 'true' : 'false');
-    card.tabIndex = !done && !locked ? 0 : -1;
+    card.setAttribute('aria-label', ev.title + (done ? '，查看已办回执' : locked ? '，暂不可办理' : '，查看并办理'));
+    card.setAttribute('aria-disabled', locked ? 'true' : 'false');
+    card.tabIndex = !locked ? 0 : -1;
 
     var top = h('div', 'evc-top');
     var tag = h('span', 'evc-src ' + src.cls, src.name);
@@ -238,7 +238,8 @@
     var ft = h('div', 'evc-ft');
     if (done) {
       var rec = (s.monthEvents.done || []).filter(function (r) { return (r.uid || r.id) === ev.uid; })[0] || {};
-      ft.appendChild(h('span', 'evc-done-tag', rec.authority === 'proposed' ? '✓ 已送审' : '✓ 已办'));
+      ft.appendChild(h('span', 'evc-done-tag', rec.authority === 'proposed' ? '已送审 · 回执 ›' : '已办 · 回执 ›'));
+      card.setAttribute('aria-label', ev.title + (rec.authority === 'proposed' ? '，已送审，查看回执' : '，已办，查看回执'));
       if (rec.caseId) {
         var result = h('div', 'evc-result', rec.outcome || '');
         result.style.cssText = 'font-size:12px;line-height:1.6;margin-top:8px;color:var(--ink-2);';
@@ -257,13 +258,19 @@
     } else {
       ft.appendChild(h('span', 'evc-go', '办理 ›'));
     }
+    if (locked) card.setAttribute('aria-label', ev.title + '，暂不可办理：' + ft.textContent);
     card.appendChild(ft);
 
-    if (!done && !locked) {
+    if (!locked) {
+      function open() {
+        if (s.over) openEndingSheet(s);
+        else if (done) openReceipt(s, ev);
+        else onOpen(ev);
+      }
       card.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(ev); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
       });
-      card.addEventListener('click', function () { onOpen(ev); });
+      card.addEventListener('click', open);
     }
     return card;
   }
@@ -290,7 +297,6 @@
     if (!m || !m.parentNode) return;
     /* 焦点还原（§12.8）：关闭后把焦点还给打开前的元素（若仍在文档内）。 */
     var restore = lastFocus;
-    var restoreUid = restore && restore.getAttribute('data-event');
     lastFocus = null;
     m.classList.add('ev-closing');
     var removed = false;
@@ -298,12 +304,7 @@
       if (removed) return;
       removed = true;
       if (m.parentNode) m.parentNode.removeChild(m);
-      setTimeout(function () {
-        var target = restore && document.body.contains(restore) ? restore :
-          restoreUid ? document.querySelector('.evc[data-event="' + restoreUid + '"]') : null;
-        if (!target) target = document.querySelector('.workspace-nav .tab.on, .tabbar .tab.on');
-        if (target && target.focus) target.focus({ preventScroll: true });
-      }, 0);
+      if (V.ui) V.ui.restoreFocus(restore);
     }
     /* 优先等过渡结束再移除，FADE_MS 仅作兜底，避免 CSS 与 JS 时长漂移；
      * 淡出期间遮罩仍覆盖并拦截点击（.ev-closing 请勿设 pointer-events:none），
@@ -406,6 +407,52 @@
    * UI 不预告哪个选项更优；增减直接反映在个人维度与地方/部门面板上。 */
 
   /* ---------------- 详情层 ---------------- */
+  /* A receipt reads the settled record only; it never resolves or saves an event. */
+  function openReceipt(s, ev) {
+    var rec = (s.monthEvents.done || []).filter(function (r) {
+      return (r.uid || r.id) === ev.uid;
+    })[0];
+    if (!rec) return;
+    openSheet({
+      level: 'L4', title: ev.title,
+      foot: function (foot) { foot.appendChild(h('span', 'muted', '已办回执 · 仅供回看')); }
+    }, [{ key: 'receipt', tab: '', build: function (pane) {
+      pane.appendChild(h('div', 'receipt-state', rec.authority === 'proposed' ? '已送审' : '已办结'));
+      pane.appendChild(h('h2', 'receipt-label', '当时选择'));
+      pane.appendChild(h('div', 'ev-detail-body', rec.text || '此存档未记录选择文本。'));
+      pane.appendChild(h('h2', 'receipt-label', '办理结果'));
+      pane.appendChild(h('div', 'ev-detail-body', rec.outcome || '此存档未记录结果文本。'));
+      var effects = rec.effects;
+      if (!effects) {
+        pane.appendChild(h('div', 'receipt-note', '此存档未记录逐项变化。'));
+        return;
+      }
+      var labels = { health: '健康', sub: '僚属', net: '人脉', rep: '口碑', risk: '廉政风险', pol: '政绩' };
+      var changes = h('dl', 'receipt-changes');
+      Object.keys(labels).forEach(function (k) {
+        var n = effects.attrs && effects.attrs[k];
+        if (typeof n !== 'number' || !n) return;
+        var row = h('div');
+        row.appendChild(h('dt', null, labels[k]));
+        row.appendChild(h('dd', null, (n > 0 ? '+' : '') + Math.round(n * 100) / 100));
+        changes.appendChild(row);
+      });
+      if (typeof effects.cash === 'number' && effects.cash) {
+        var cash = h('div');
+        cash.appendChild(h('dt', null, '现金'));
+        cash.appendChild(h('dd', null, (effects.cash > 0 ? '+' : '') + effects.cash + ' 元'));
+        changes.appendChild(cash);
+      }
+      pane.appendChild(h('h2', 'receipt-label', '本次结算变化'));
+      pane.appendChild(changes.children.length ? changes : h('div', 'receipt-note', '本次未产生个人属性或现金变化。'));
+    } }]);
+  }
+  EV.focusPending = function () {
+    var filter = document.querySelector('.ev-filter[data-filter="todo"]');
+    if (filter) filter.click();
+    var first = document.querySelector('.evc:not(.evc-done)[aria-disabled="false"]');
+    if (first) { first.focus(); first.scrollIntoView({ block: 'nearest' }); }
+  };
   /* 验收用：?open=N 直接展开第 N 张卡的选项（N 从 1 起，按当前排序；仅供自检截图） */
   EV.openByIndex = function (s, n, onChanged) {
     if (!s || !s.monthEvents || !s.monthEvents.items) return false;

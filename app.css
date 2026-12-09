@@ -2254,7 +2254,7 @@ span.seg {
 .evc-title { font-size: 15px; line-height: 1.65; }
 .ev-detail-sheet { overscroll-behavior: contain; }
 @media (max-width: 899px) {
-  .ev-grid3 { grid-template-columns: 1fr !important; gap: 12px; }
+  .ev-grid3 { gap: 12px; }
   .evc { padding: 15px; min-height: 0; }
   .evc-title { font-size: 16px !important; line-height: 1.65 !important; }
   #app .ev-grid3 .evc-sum { font-size: 14px; line-height: 1.8; }

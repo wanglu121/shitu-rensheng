@@ -157,6 +157,7 @@
       ttlSp.setAttribute('role', 'button');
       ttlSp.setAttribute('tabindex', '0');
       ttlSp.setAttribute('aria-label', '查看完整头衔');
+      ttlSp.setAttribute('data-focus-key', 'full-title');
       ttlSp.appendChild(document.createTextNode('职务　'));
       ttlSp.appendChild(h('b', null, brief));
       ttlSp.appendChild(h('i', 'hero-ttl-more', '全文 ›'));
@@ -397,6 +398,7 @@
      * 重新按 canApply 计算是否满足晋升条件再展示。入口仍可点进去看进度与年限。 */
     var asked = (S.promoAskY === S.date.y);
     var bar = h('button', 'promobar' + (ca.ok && !asked ? ' ready' : ''));
+    bar.setAttribute('data-focus-key', 'promotion');
     var l = h('div', 'pm-l');
     if (asked) {
       l.appendChild(h('b', null, '本年度已进行晋升申请'));
@@ -891,6 +893,7 @@
   /* Shared primary action: current blocking task, routine work, then month end. */
   function nextButton() {
     var next = h('button', 'btn primary');
+    next.setAttribute('data-focus-key', 'primary-action');
     var left = ST.view.events ? ST.view.events.slotsLeft(S) : 0;
     var reqN = ST.view.events && ST.view.events.requiredLeft ? ST.view.events.requiredLeft(S) : 0;
     var incident = V.events && V.events.incidentPending && V.events.incidentPending(S);
@@ -898,8 +901,8 @@
       : S.pendingOffer ? '选择岗位'
       : S.pendingReview ? '处理组织审查'
       : incident ? '处置突发事件'
-      : reqN > 0 ? '办理必办事项 · ' + reqN + ' 件'
-      : left > 0 ? '办理本月事务 · 还需 ' + left + ' 件'
+      : reqN > 0 ? '查看必办事项 · ' + reqN + ' 件'
+      : left > 0 ? '查看待办 · 还需 ' + left + ' 件'
       : '结束本月，进入下月';
     if (S.over) next.disabled = true;
     if (!S.over && (left > 0 || reqN > 0)) next.classList.add('waiting');
@@ -1025,8 +1028,7 @@
       pushLog(left > 0 ? ('还有 ' + left + ' 件事没办，办满 4 件才能进入下个月。')
                        : ('还有 ' + req + ' 件已恶化的事务必须处理。'));
       setTab('events');
-      var first = root.querySelector('.evc[tabindex="0"]');
-      if (first) { first.focus(); first.scrollIntoView({ block: 'nearest' }); }
+      if (V.events.focusPending) V.events.focusPending();
       return;
     }
     var r = ST.rt.engine.nextMonth(S);
@@ -1208,7 +1210,7 @@
     opts = opts || {};
     var level = opts.level || 'L4';
     var defs = (opts.panes && opts.panes.length) ? opts.panes : null;
-    var trigger = document.activeElement;      /* 打开前的焦点，关闭时还原 */
+    var trigger = opts.trigger || document.activeElement;      /* 打开前的焦点，关闭时还原 */
 
     var mask = h('div', 'cfg-panel');
     mask.setAttribute('data-level', level);
@@ -1293,10 +1295,7 @@
         if (i >= 0) sheetStack.splice(i, 1);
         if (mask.parentNode) mask.parentNode.removeChild(mask);   /* 带守卫，重复关闭不抛 NotFoundError */
         refreshModalState();
-        /* 焦点还原：触发元素仍在文档里才还原 */
-        if (inst.trigger && inst.trigger.focus && document.body && document.body.contains(inst.trigger)) {
-          try { inst.trigger.focus(); } catch (e) {}
-        }
+        if (V.ui) V.ui.restoreFocus(inst.trigger);
         if (typeof opts.onClose === 'function') opts.onClose();
       }
     };
@@ -1682,10 +1681,12 @@
   }
 
   /* ---------------- 3.1.1 健康恢复（玩家主动入口） ---------------- */
-  function openRest() {
+  function openRest(restoreTrigger) {
     var R = ST.svc.rest;
     if (!R) return;
-    var sh = sheet('休整');
+    var sh = sheet('休整', {
+      trigger: restoreTrigger && restoreTrigger.nodeType === 1 ? restoreTrigger : document.activeElement
+    });
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 12px;color:var(--ink-3);';
     tip.textContent = '健康是月度账：每月办 4 件事自然耗 4~6 点（较真更费，圆融最省），' +
@@ -1699,7 +1700,8 @@
       var info = R.info(it.key);
       var chk = R.can(S, it.key);
       var row = h('button', 'offer-row');
-      row.style.opacity = chk.ok ? '1' : '.45';
+      row.disabled = !chk.ok;
+      row.setAttribute('aria-disabled', chk.ok ? 'false' : 'true');
       var t = h('div');
       t.appendChild(h('b', null, it.name));
       var d = h('div', 'muted');
@@ -1727,7 +1729,7 @@
         ST.rt.save.write(S);
         sh.close();
         render();
-        openRest();
+        openRest(sh.trigger);
       });
       sh.body.appendChild(row);
     });
@@ -2594,11 +2596,11 @@
     var title = root.querySelector('.workspace-title');
     var sub = root.querySelector('.workspace-sub');
     var month = root.querySelector('.workspace-month');
+    var left = V.events ? V.events.slotsLeft(S) : 0;
+    var max = S.monthEvents && S.monthEvents.slotN || 4;
     if (title) title.textContent = info[0];
-    if (sub) sub.textContent = info[1];
+    if (sub) sub.textContent = curTab() === 'events' ? '八选四 · 已办 ' + (max - left) + ' / ' + max : info[1];
     if (month) {
-      var left = V.events ? V.events.slotsLeft(S) : 0;
-      var max = S.monthEvents && S.monthEvents.slotN || 4;
       month.textContent = ymText(S.date) + (curTab() === 'events' ? ' · 已办 ' + (max - left) + ' / ' + max : '');
     }
     var topDate = $('.app-date');
@@ -2631,6 +2633,7 @@
     context.appendChild(h('p', 'sidebar-post', pp && pp.heroTitle ? pp.heroTitle(S) : S.post.title));
     context.appendChild(h('p', 'sidebar-place', pp ? pp.placePath(S) : ''));
     var full = h('button', 'sidebar-detail', '查看完整头衔');
+    full.setAttribute('data-focus-key', 'sidebar-title');
     full.addEventListener('click', openFullTitle);
     context.appendChild(full);
     aside.appendChild(context);
@@ -3177,6 +3180,7 @@
     if (e.kind === '处分') row.appendChild(h('span', 'badge red arch-tag', '处分'));
     if (open) {
       row.setAttribute('type', 'button');
+      row.setAttribute('data-focus-key', 'archive-cv');
       row.appendChild(h('span', 'arch-go', '全部 ›'));
       row.addEventListener('click', open);
     }
@@ -3186,6 +3190,7 @@
   function docThumbEl(d) {
     var c = h('button', 'doc-thumb');
     c.setAttribute('type', 'button');
+    c.setAttribute('data-focus-key', 'archive-doc-' + (d.no || d.title || d.name || 'latest'));
     var hd2 = h('div', 'row-between');
     hd2.appendChild(h('div', null, d.title || d.name || '任免'));
     if (d.no) hd2.appendChild(h('span', 'badge', d.no));
@@ -3212,13 +3217,13 @@
 
   /* 任命文书弹窗：列表 ⇄ 原件 两态切换，原件铺满弹窗、返回回列表 */
   function openDocsSheet() {
-    var sh = sheet('任命文书');
+    var sh = sheet('归档文书');
     var docs = (S.docs || []).slice().reverse();   /* 从新到旧 */
     function renderList() {
       clear(sh.body);
       sh.body.classList.add('sheet-scroll');
       if (!docs.length) {
-        sh.body.appendChild(muted('尚无任免文书。晋升、重用、调动后，红头文件会自动归档到这里。'));
+        sh.body.appendChild(muted('尚无文书。任免、调动与处分等文书会自动归档到这里。'));
         return;
       }
       docs.forEach(function (d) {
@@ -3254,7 +3259,9 @@
      * 用户 2026-11-11：页签改普通文字 tab 并与标题同行（省一整行）。 */
     var tabs = h('div', 'arch-tabs');
     var cvBtn = h('button', 'chip on', '履历');
-    var docBtn = h('button', 'chip', '任命');
+    var docBtn = h('button', 'chip', '文书');
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', '档案展示内容');
     cvBtn.setAttribute('type', 'button'); docBtn.setAttribute('type', 'button');
     tabs.appendChild(cvBtn); tabs.appendChild(docBtn);
     hd.appendChild(tabs);
@@ -3267,6 +3274,8 @@
       archTab = cur;
       cvBtn.classList.toggle('on', cur === 'cv');
       docBtn.classList.toggle('on', cur === 'docs');
+      cvBtn.setAttribute('aria-pressed', cur === 'cv' ? 'true' : 'false');
+      docBtn.setAttribute('aria-pressed', cur === 'docs' ? 'true' : 'false');
       body.innerHTML = '';
       if (cur === 'cv') {
         var list = archiveEntries();
@@ -3277,7 +3286,7 @@
         var docs = S.docs || [];
         var lastD = docs[docs.length - 1];
         if (!lastD) {
-          body.appendChild(muted('尚无任免文书。晋升、重用、调动后，红头文件会自动归档到这里。'));
+          body.appendChild(muted('尚无文书。任免、调动与处分等文书会自动归档到这里。'));
           return;
         }
         var c = docThumbEl(lastD);
@@ -3297,11 +3306,20 @@
   function statusBtn(label, val, verdict, onclick) {
     var b = h('button', 'st-btn ' + (val < 35 ? 'c-red' : (val < 60 ? 'c-gold' : 'c-green')));
     b.setAttribute('type', 'button');
+    b.setAttribute('data-focus-key', 'status-' + label);
+    b.setAttribute('aria-label', label + ' ' + val + '，' + verdict + '，查看详情');
     var top = h('span', 'st-top');
     top.appendChild(h('span', 'st-k', label));
     top.appendChild(h('b', 'st-v', String(val)));
     b.appendChild(top);
-    b.appendChild(h('span', 'st-t', verdict));
+    var tiers = label === '健康' ? ['精力旺盛', '身体够用', '注意休养', '履职勉强'] :
+      label === '僚属' ? ['一呼百应', '基本配合', '各有盘算', '配合不畅'] :
+      label === '人脉' ? ['门路通畅', '往来正常', '点头之交', '门路有限'] :
+      label === '口碑' ? ['风评良好', '名声尚可', '褒贬不一', '风评一般'] : null;
+    var brief = tiers ? tiers[val >= 75 ? 0 : val >= (label === '健康' ? 60 : 55) ? 1 : val >= (label === '健康' ? 40 : 35) ? 2 : 3] :
+      label === '廉政风险' ? (val >= 80 ? '风险很高' : val >= 60 ? '风险偏高' : val >= 40 ? '有些苗头' : '目前干净') :
+      label === '累计政绩' ? '随工作累计' : verdict;
+    b.appendChild(h('span', 'st-t', brief));
     b.addEventListener('click', onclick);
     return b;
   }
@@ -3537,6 +3555,7 @@
   function loveBarBtn(love, onclick) {
     var b = h('button', 'love-btn');
     b.setAttribute('type', 'button');
+    b.setAttribute('data-focus-key', 'family-love');
     b.appendChild(h('span', null, '感情 ' + love + ' / 100'));
     b.appendChild(h('span', 'love-go', '维护 ›'));
     b.addEventListener('click', onclick);
@@ -3615,6 +3634,7 @@
   function assetBox(t, v, on) {
     var b = h('button', 'asset-box');
     b.setAttribute('type', 'button');
+    b.setAttribute('data-focus-key', 'asset-' + t);
     b.appendChild(h('span', 'ab-t', t));
     /* v 可为字符串（单行）或数组（多行，逐项一行）——福利金格用两行：
      * 第一行「公积金：累计」、第二行「年金：累计」（用户 2026-11-11）。 */
@@ -3798,12 +3818,12 @@
     var sh = sheet('固定资产');
     var A = ST.svc.asset;
     if (!A) { sh.body.appendChild(muted('资产系统未接入。')); return sh; }
-    var notice = h('div', 'muted');
-    notice.style.cssText = 'font-size:11.5px;margin:10px 0 0;color:var(--red,#8C1F28);min-height:16px;';
-    notice.textContent = initialNotice || '';
+    var notice = V.ui.feedback();
+    V.ui.say(notice, initialNotice, 'success');
 
     function draw() {
       sh.body.textContent = '';
+      sh.body.appendChild(notice);
       var d = A.detail(S);
       var grid = h('div', 'fa-grid');
       grid.appendChild(faCell('house', '房产', '名下无房', d));
@@ -3814,12 +3834,10 @@
        * 用户 2026-11-12：收的东西能用、能增值，年终财产来源说明才核得到。 */
       var isec = h('div', 'sec-t fa-illicit-title', '违规资产');
       isec.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;';
-      sh.body.appendChild(isec);
+      if (d.illicitProps && d.illicitProps.length) sh.body.appendChild(isec);
       var ibox = h('div', 'card');
       ibox.style.cssText = 'margin:0;padding:4px 12px;';
-      if (!d.illicitProps || !d.illicitProps.length) {
-        ibox.appendChild(muted('暂无违规资产。'));
-      } else {
+      if (d.illicitProps && d.illicitProps.length) {
         d.illicitProps.forEach(function (p, idx) {
           var row = h('div', 'fa-row');
           row.style.cssText = 'padding:5px 0;';
@@ -3831,7 +3849,7 @@
           cv.setAttribute('type', 'button');
           cv.addEventListener('click', function () {
             var r = A.sellIllicitProp(S, idx);
-            if (!r.ok) { notice.textContent = r.msg; return; }
+            if (!r.ok) { V.ui.say(notice, r.msg); return; }
             onBought(r.msg);
           });
           right.appendChild(cv);
@@ -3842,8 +3860,7 @@
         ifn.style.cssText = 'font-size:11px;margin:2px 0 6px;';
         ibox.appendChild(ifn);
       }
-      sh.body.appendChild(ibox);
-      sh.body.appendChild(notice);
+      if (d.illicitProps && d.illicitProps.length) sh.body.appendChild(ibox);
     }
 
     function faCell(kind, label, emptyTxt, d) {
@@ -3886,7 +3903,7 @@
       sell.setAttribute('type', 'button');
       sell.addEventListener('click', function () {
         var r = A.sellProp(S, kind);
-        if (!r.ok) { notice.textContent = r.msg; return; }
+        if (!r.ok) { V.ui.say(notice, r.msg); return; }
         onBought(r.msg);
       });
       row2.appendChild(sell);
@@ -3903,8 +3920,8 @@
         openFixedAssetModal(msg);
         return;
       }
-      notice.textContent = msg || '';
       draw();
+      V.ui.say(notice, msg, 'success');
     }
 
     draw();
@@ -3915,11 +3932,9 @@
   function openPurchaseSheet(kind, onDone) {
     var A = ST.svc.asset;
     var sh = sheet(kind === 'house' ? '购房' : '购车');
-    var notice = h('div', 'muted');
-    notice.style.cssText = 'font-size:11.5px;margin:0 0 8px;color:var(--red,#8C1F28);min-height:16px;';
+    var notice = V.ui.feedback();
     function say(t) {
-      notice.textContent = t;
-      try { notice.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+      V.ui.say(notice, t);
     }
     var tip = h('div', 'sd-tip');
     tip.textContent = (kind === 'house' ? '购房全款和首付优先使用公积金，其余从现金支付；' :
@@ -3947,6 +3962,7 @@
       card.appendChild(dd);
 
       var plans = h('div', 'fa-plans');
+      plans.id = 'purchase-plans-' + kind + '-' + def.key;
       plans.style.display = 'none';
       A.loanYears(kind).forEach(function (y) {
         var q = A.quote(S, kind, def.key, y);
@@ -3974,10 +3990,13 @@
       btns.appendChild(full);
       var inst = h('button', 'opt-btn ghost', '分期购买');
       inst.setAttribute('type', 'button');
+      inst.setAttribute('aria-controls', plans.id);
+      inst.setAttribute('aria-expanded', 'false');
       inst.addEventListener('click', function () {
         var open = plans.style.display !== 'none';
         plans.style.display = open ? 'none' : 'flex';
         inst.textContent = open ? '分期购买' : '收起方案';
+        inst.setAttribute('aria-expanded', open ? 'false' : 'true');
       });
       btns.appendChild(inst);
       card.appendChild(btns);
@@ -4001,20 +4020,20 @@
     var sh = sheet('股票');
     var A = ST.svc.asset;
     if (!A) { sh.body.appendChild(muted('资产系统未接入。')); return sh; }
-    var notice = h('div', 'muted');
-    notice.style.cssText = 'font-size:11.5px;margin:8px 0 0;color:var(--red,#8C1F28);min-height:16px;';
+    var notice = V.ui.feedback();
 
     function done(msg) {
       ST.rt.save.write(S);
       render();
       draw();                       /* 就地刷新：买入后卖出按钮立刻显示现值 */
-      notice.textContent = msg || '';
+      V.ui.say(notice, msg, 'success');
     }
     function draw() {
       sh.body.textContent = '';
       var tip = h('div', 'sd-tip');
       tip.textContent = '买入固定 5 手（5000 股），按钮上是实时总价；余额已含违法所得。卖出为全部持仓。';
       sh.body.appendChild(tip);
+      sh.body.appendChild(notice);
       /* 违法股票：受贿送来的代持股票，真资产、随行情增值、计入身家（只报总额） */
       var iv = A.detail(S);
       var illSt = h('div', 'sd-illicit');
@@ -4024,12 +4043,12 @@
         cvs.setAttribute('type', 'button');
         cvs.addEventListener('click', function () {
           var r = A.sellIllicitStock(S);
-          if (!r.ok) { notice.textContent = r.msg; return; }
+          if (!r.ok) { V.ui.say(notice, r.msg); return; }
           done(r.msg);
         });
         illSt.appendChild(cvs);
       }
-      sh.body.appendChild(illSt);
+      if (iv.illicitStock > 0) sh.body.appendChild(illSt);
       var grid = h('div', 'sd-grid');
       A.market(S).forEach(function (m) {
         var c = h('div', 'sd-cell stock');
@@ -4060,12 +4079,12 @@
         bb.addEventListener('click', function () {
           var have = A.totalCash(S);
           if (have < need) {
-            notice.textContent = '余额不足：买入 5 手需 ' + fmtMoney(need) +
-              '，当前余额 ' + fmtMoney(have) + '。';
+            V.ui.say(notice, '余额不足：买入 5 手需 ' + fmtMoney(need) +
+              '，当前余额 ' + fmtMoney(have) + '。');
             return;
           }
           var r = A.buyStock(S, m.code, 5);
-          if (!r.ok) { notice.textContent = '余额不足：' + (r.msg || '没买成。'); return; }
+          if (!r.ok) { V.ui.say(notice, '余额不足：' + (r.msg || '没买成。')); return; }
           done('买进' + m.name + '五手，花 ' + fmtMoney(r.cost) + '。');
         });
         btns.appendChild(bb);
@@ -4075,7 +4094,7 @@
         if (m.qty) {
           sb.addEventListener('click', function () {
             var r = A.sellStock(S, m.code, m.qty / 1000);
-            if (!r.ok) { notice.textContent = r.msg || '没卖成。'; return; }
+            if (!r.ok) { V.ui.say(notice, r.msg || '没卖成。'); return; }
             done('卖出' + m.name + '，得款 ' + fmtMoney(r.gross || 0) +
               '（' + ((r.profit || 0) >= 0 ? '赚' : '亏') + fmtMoney(Math.abs(r.profit || 0)) + '）。');
           });
@@ -4088,7 +4107,6 @@
         grid.appendChild(c);
       });
       sh.body.appendChild(grid);
-      sh.body.appendChild(notice);
     }
     draw();
     return sh;
@@ -4108,9 +4126,14 @@
     var wrap = h('div', 'ld-sec');
     var btn = h('button', 'sumline' + (canOpen ? '' : ' locked'));
     btn.setAttribute('type', 'button');
+    btn.disabled = !canOpen;
+    btn.setAttribute('aria-disabled', canOpen ? 'false' : 'true');
     btn.appendChild(h('span', 'sum-main', label));
     btn.appendChild(h('span', 'sum-tip', tip));
     var pane = h('div', 'ld-pane');
+    pane.id = 'governance-' + label.split(' · ')[0];
+    btn.setAttribute('aria-controls', pane.id);
+    if (canOpen) btn.setAttribute('aria-expanded', 'false');
     pane.style.display = 'none';
     if (canOpen) {
       var openFlag = false;
@@ -4119,6 +4142,7 @@
         if (openFlag && !pane.childNodes.length) onOpen(pane);
         pane.style.display = openFlag ? '' : 'none';
         btn.classList.toggle('on', openFlag);
+        btn.setAttribute('aria-expanded', openFlag ? 'true' : 'false');
       });
     }
     wrap.appendChild(btn);
@@ -4160,6 +4184,9 @@
         var owned = PJ && PJ.belongs(S, p);
         row.appendChild(h('span', 'pj-st', !owned ? '原单位 · 已移交' : p.scheduled ? '已批准 · 待建设排期' : p.done ? '已完成' : (pr.label || pr.pct + '%')));
         var tl = h('div', 'pj-tl');
+        tl.id = 'project-timeline-' + list.indexOf(p);
+        row.setAttribute('aria-controls', tl.id);
+        row.setAttribute('aria-expanded', 'false');
         tl.style.display = 'none';
         var open2 = false;
         row.addEventListener('click', function () {
@@ -4179,6 +4206,7 @@
           }
           tl.style.display = open2 ? '' : 'none';
           row.classList.toggle('on', open2);
+          row.setAttribute('aria-expanded', open2 ? 'true' : 'false');
         });
         rowW.appendChild(row);
         rowW.appendChild(tl);
@@ -4367,9 +4395,10 @@
     var b = h('button', 'settings-btn');
     b.setAttribute('type', 'button');
     b.setAttribute('aria-label', '设置');
+    b.setAttribute('data-focus-key', 'settings');
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
       'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/>' +
-      '<path d="M12 2.8v2.4M12 18.8v2.4M4.1 7.5l2.1 1.2M17.8 15.3l2.1 1.2M4.1 16.5l2.1-1.2M17.8 8.7l2.1-1.2"/></svg>';
+      '<path d="m9.5 3-.5 2-2 1.2-2-.5-2.5 4.3 1.5 1.5v2.4L2.5 15 5 19.3l2-.5L9 20l.5 2h5l.5-2 2-1.2 2 .5 2.5-4.3-1.5-1.1v-2.8l1.5-1.1L19 5.7l-2 .5L15 5l-.5-2z"/></svg>';
     b.addEventListener('click', settingsSheet);
     return b;
   }
@@ -4392,6 +4421,14 @@
     right.appendChild(settingsBtn());
     inn.appendChild(right);
     bar.appendChild(inn);
+    var skip = h('a', 'skip-link', '跳到当前内容');
+    skip.href = '#workspace-main';
+    skip.addEventListener('click', function (e) {
+      e.preventDefault();
+      var main = document.getElementById('workspace-main');
+      if (main) main.focus({ preventScroll: true });
+    });
+    bar.insertBefore(skip, inn);
     return bar;
   }
   function settingsSheet() {
@@ -4434,6 +4471,9 @@
     var colR = h('div', 'col col-r');
     root.appendChild(sidebar());
     var main = h('main', 'workspace');
+    main.id = 'workspace-main';
+    main.tabIndex = -1;
+    main.setAttribute('aria-label', '当前工作区');
     main.appendChild(workspaceHead());
     var content = h('div', 'workspace-content');
     content.appendChild(colL);
@@ -4484,7 +4524,7 @@
 
     var oldTop = $('.app-topbar');
     if (oldTop) oldTop.parentNode.removeChild(oldTop);
-    document.body.appendChild(topBar());
+    document.body.insertBefore(topBar(), document.body.firstChild);
 
     if (!document.body.getAttribute('data-tab')) document.body.setAttribute('data-tab', 'home');
     updateWorkspace();
@@ -4515,22 +4555,30 @@
     var lab1 = h('div', 'namelab', '姓氏');
     sh.body.appendChild(lab1);
     var chips = h('div', 'name-chips');
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', '选择姓氏');
     surnames.forEach(function (sn) {
       var c = h('button', 'name-chip' + (sn === pick ? ' on' : ''), sn);
+      c.setAttribute('aria-pressed', sn === pick ? 'true' : 'false');
       c.addEventListener('click', function () {
         pick = sn;
-        Array.prototype.forEach.call(chips.children, function (x) { x.classList.remove('on'); });
+        Array.prototype.forEach.call(chips.children, function (x) {
+          x.classList.remove('on'); x.setAttribute('aria-pressed', 'false');
+        });
         c.classList.add('on');
+        c.setAttribute('aria-pressed', 'true');
       });
       chips.appendChild(c);
     });
     sh.body.appendChild(chips);
 
-    var lab2 = h('div', 'namelab', '名字');
+    var lab2 = h('label', 'namelab', '名字');
+    lab2.htmlFor = 'given-name';
     sh.body.appendChild(lab2);
     var wrap = h('div', 'name-row');
     var sur = h('span', 'name-sur', pick);
     var inp = h('input', 'name-input');
+    inp.id = 'given-name';
     inp.type = 'text';
     inp.maxLength = 2;
     inp.placeholder = '留空随机';
