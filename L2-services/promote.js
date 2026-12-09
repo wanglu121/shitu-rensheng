@@ -311,12 +311,7 @@
       var sc2 = PR.S(s);
       if (noOpen && sc2.f.f2 >= BG.polGE && sc2.S >= BG.SGE) skip = rng.next() < BG.prob;
     }
-    if (ok) {
-      /* 职级提升：薪资基数累加更新 (m01747) */
-      if (ST.svc.salary && ST.svc.salary.updateBaseOnPromo) {
-        ST.svc.salary.updateBaseOnPromo(s, info.to + (skip ? 1 : 0));
-      }
-    }
+    /* 通过考察只产生提拔结果；职级、工资与任期在实际任命时更新。 */
     return { called: true, roll: +roll.toFixed(4), ok: ok, skip: skip, info: info };
 
   };

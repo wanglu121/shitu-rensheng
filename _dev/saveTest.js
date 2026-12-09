@@ -121,13 +121,13 @@ assert(JSON.stringify(s2.monthEvents) === JSON.stringify(s5.monthEvents),
        '4.3 monthEvents 原样回放');
 assert(JSON.stringify(s2.pool) === JSON.stringify(s5.pool),
        '4.4 pool 原样回放');
-assert(!s2.evSkip || Object.keys(s2.evSkip).length === 0, '4.5 evSkip cleared');
+assert(JSON.stringify(s2.evSkip) === JSON.stringify(s5.evSkip), '4.5 evSkip 原样保留');
 assert(Object.keys(ST.svc.postpath).length > 0, '4.6 postpath refresh ran');
-assert(S.AUTO in global.localStorage || true, '4.7 loadSlot 3 wrote AUTO');
+assert(JSON.parse(global.localStorage.getItem(S.AUTO)).age === s5.age, '4.7 loadSlot 3 wrote AUTO');
 
 /* 只读 auto 不写 AUTO */
 var s3 = S.loadSlot('auto');
-assert(s3 !== null && s3.age === s.age, '4.8 auto loadSlot kept');
+assert(s3 !== null && s3.age === s5.age, '4.8 auto loadSlot kept');
 
 /* ---------------- 5. deleteSlot ---------------- */
 assert(S.deleteSlot(3), '5.1 deleteSlot(3) ok');

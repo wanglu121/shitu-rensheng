@@ -479,11 +479,11 @@
         sh.close(); alertBox(r.reason || '本次不能申请'); return;
       }
       if (r.ok) {
-        /* 6.5：晋升成功不是直接上任，先推 6 个岗位让玩家挑。
+        /* 6.5：晋升成功不是直接上任，先按配置推岗位让玩家挑。
          * 空池兜底（2026-12-09）：makePending 空池返回 null 时此前既不升职级
          * 也不出浮层，掷骰成功被静默吞掉；现退回引擎直改落岗。 */
-        var pendOk = ST.svc.offers && ST.svc.offers.makePending(S, 'promote');
-        if (!pendOk && ST.rt.engine && ST.rt.engine.directPromote) ST.rt.engine.directPromote(S);
+        var transition = ST.rt.engine.beginPromotion(S, r);
+        var pendOk = transition && transition.pending;
         ST.rt.save.write(S);
         sh.close();
         render();
@@ -2115,11 +2115,13 @@
     dd.style.cssText = 'font-size:12px;padding:4px 10px;color:var(--red);';
     dd.addEventListener('click', function () {
       confirmSheet('删除存档', '删除选中的存档格？该格进度不可恢复。', function () {
-        ST.rt.save.deleteSlot(idx);
+        if (!ST.rt.save.deleteSlot(idx)) {
+          alertSheet('删除失败', '存档未能删除，请稍后重试。'); return;
+        }
         d.parentNode.removeChild(d);
       });
     });
-    top.appendChild(dd);
+    if (idx !== 'auto') top.appendChild(dd);
     d.appendChild(top);
     var sub = h('div', 'muted');
     sub.style.cssText = 'font-size:11.5px;line-height:1.8;';
@@ -2174,22 +2176,48 @@
     var row = h('div');
     row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;';
 
+    var manual = h('button', 'btn primary sm', '保存当前进度');
+    manual.addEventListener('click', function () {
+      var chooser = sheet('选择存档格');
+      for (var n = 0; n < ST.rt.save.COUNT; n++) (function (slot) {
+        var info = ST.rt.save.slotInfo(slot);
+        var pick = h('button', 'btn ghost', '第 ' + (slot + 1) + ' 格 · ' +
+          (info ? info.name + ' · ' + info.dateStr : '空档'));
+        pick.style.cssText = 'width:100%;margin-bottom:8px;';
+        function writeSlot() {
+          if (!ST.rt.save.slotWrite(S, slot)) {
+            alertSheet('保存失败', '存档未能写入，请稍后重试。'); return;
+          }
+          chooser.close();
+          sh.close();
+          openSave();
+        }
+        pick.addEventListener('click', function () {
+          if (info) confirmSheet('覆盖存档', '覆盖第 ' + (slot + 1) + ' 格的现有进度？', writeSlot);
+          else writeSlot();
+        });
+        chooser.body.appendChild(pick);
+      })(n);
+    });
+    row.appendChild(manual);
+
     var copy = h('button', 'btn primary sm', '导出当前存档码');
     copy.addEventListener('click', function () {
       var txt = ST.rt.save.exportText(S);
-      var ok = false;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        try { navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
-      }
-      if (!ok) {
+      function showCode() {
         var ta = h('textarea');
         ta.value = txt;
         ta.readOnly = true;
         b.appendChild(ta);
-      } else {
-        copy.textContent = '已复制';
-        setTimeout(function () { copy.textContent = '导出当前存档码'; }, 1600);
       }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          navigator.clipboard.writeText(txt).then(function () {
+            copy.textContent = '已复制';
+            setTimeout(function () { copy.textContent = '导出当前存档码'; }, 1600);
+          }, showCode);
+        } catch (e) { showCode(); }
+      } else showCode();
     });
     row.appendChild(copy);
 
@@ -2198,9 +2226,14 @@
       promptSheet('导入存档', '把导出的存档码粘贴到下面（Android WebView 的 prompt 常被禁用，故用此文本域）：', function (txt) {
         if (!txt || !txt.trim()) return;
         try {
-          ST.rt.save.importText(txt, 0);
-          confirmSheet('覆盖存档', '导入第一格后，确认要覆盖第一格？', function () {
-            location.reload();
+          confirmSheet('覆盖存档', '导入会覆盖第一格手动存档，确认继续？', function () {
+            try {
+              if (!ST.rt.save.importText(txt, 0)) throw new Error('存档写入失败，请稍后重试');
+              sh.close();
+              openSave();
+            } catch (e) {
+              alertSheet('导入失败', '导入失败：' + e.message);
+            }
           });
         } catch (e) {
           alertSheet('导入失败', '导入失败：' + e.message);
@@ -2212,12 +2245,11 @@
     var del = h('button', 'btn ghost sm', '删除所有手动档');
     del.addEventListener('click', function () {
       confirmSheet('删除手动档', '确定删除 9 格手动档？自动存档不删。', function () {
-        for (var i = 0; i < ST.rt.save.COUNT; i++) ST.rt.save.deleteSlot(i);
-        grid.innerHTML = '';
-        var empty = h('div');
-        empty.style.cssText = 'grid-column:1/-1;padding:26px 0;text-align:center;color:var(--ink-3);font-size:13.5px;';
-        empty.textContent = '暂无存档';
-        grid.appendChild(empty);
+        var failed = 0;
+        for (var i = 0; i < ST.rt.save.COUNT; i++) if (!ST.rt.save.deleteSlot(i)) failed++;
+        sh.close();
+        openSave();
+        if (failed) alertSheet('删除失败', failed + ' 格存档未能删除，请稍后重试。');
       });
     });
     row.appendChild(del);
@@ -4837,7 +4869,10 @@
            * （正常玩家不受影响 —— 没人会带着这个参数玩）。 */
           if (qs.get('promote') === '1' && ST.svc.promote && S.date.m === 1) {
             var caV = ST.svc.promote.canApply(S);
-            if (caV && caV.ok && !S.punishFrozen) ST.svc.promote.tryPromote(S);
+            if (caV && caV.ok && !S.punishFrozen) {
+              var qaPromo = ST.svc.promote.tryPromote(S);
+              if (qaPromo.called && qaPromo.ok) ST.rt.engine.beginPromotion(S, qaPromo);
+            }
           }
           ST.rt.engine.nextMonth(S);
           if (S.pendingOffer && ST.rt.engine.resolvePending) {

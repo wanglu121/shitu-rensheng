@@ -1640,14 +1640,14 @@
 
   OF.makePending = function (s, type) {
     var list = OF.build(s, type);
-    /* 破格提拔（s._skipLevel）按高一级生成；该级没有合法候选时退回常规的一级晋升 */
-    if (!list.length && s._skipLevel) {
+    /* 破格提拔按高两级生成；该级没有合法候选时退回常规的一级晋升。 */
+    if (!list.length && type === 'promote' && s._skipLevel) {
       s._skipLevel = false;
       list = OF.build(s, type);
     }
     s._skipLevel = false;
     if (!list.length) return null;
-    s.pendingOffer = { type: type, list: list, y: s.date.y, m: s.date.m };
+    s.pendingOffer = { type: type, list: list, y: s.date.y, m: s.date.m, payOnAppointment: true };
     return s.pendingOffer;
   };
 
@@ -1767,6 +1767,11 @@
     } else if (ST.svc.salary && oldBand !== c.band && ST.svc.salary.init) {
       ST.svc.salary.init(s, ST.svc.rng.stream(s, 'pay'));
     }
+    /* 旧版待择岗存档已在 tryPromote 时涨过基数；缺此标记时沿用既有基数，
+     * 防止升级版本后再涨一次。新提拔统一在任命时计薪。 */
+    if (pend.payOnAppointment && s.lv > from && ST.svc.salary && ST.svc.salary.updateBaseOnPromo) {
+      ST.svc.salary.updateBaseOnPromo(s, s.lv);
+    }
 
     /* 降级减薪（用户 2026-11-09 定口径：月薪按新职级重算）：按层级系数比例折减
      * 基数并清职务变动加成，落地当月生效。跨 band 降级先走 relocate（调动系数管
@@ -1802,7 +1807,7 @@
     /* 降级不标薪酬加成：markPostChange 只有 promote/reuse 两档正向加成，
      * 降级若误标 reuse 等于「被降级反而涨薪」（2026-11-09）。 */
     if (ST.svc.salary && pend.type !== 'demote')
-      ST.svc.salary.markPostChange(s, pend.type === 'promote' ? 'promote' : 'reuse');
+      ST.svc.salary.markPostChange(s, s.lv > from ? 'promote' : pend.type);
     /* ⑦ 晋升文书只写具体职位，不写 pv / 部门核心度这类「含量」 */
     prevDoc.summary = pend.type === 'promote' ? disp : (disp + '（' + OF.coreName(c.core) + '部门，pv ' + c.pv + '）');
     prevDoc.from = from;

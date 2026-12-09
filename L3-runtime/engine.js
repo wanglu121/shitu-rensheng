@@ -787,8 +787,11 @@
 
   /* 择岗池为空/无 offers 服务时的直改落岗兜底（原 personnelWindow 内联分支抽出，
    * 供 UI 自主申请路径复用——2026-12-09 吞晋升修复）。职务变了，红头照发。 */
-  E.directPromote = function (s, skip) {
-    s.lv += skip ? 2 : 1; s.stayFix = 0; E.stampTenure(s, 'rank');
+  E.directPromote = function (s, skip, idle) {
+    var from = s.lv, oldBand = s.post.band;
+    s.lv = Math.min(cfg().ranks.count - 1, s.lv + (skip ? 2 : 1));
+    if (s.lv === from) return false;
+    s.stayFix = 0; E.stampTenure(s, 'rank');
     s.post.kind = postKindFor(s, s.lv);
     /* #297：兜底落岗核心度同样按部门查表，不再随机 */
     s.post.core = (ST.svc.postpath && ST.svc.postpath.deptCore)
@@ -798,8 +801,53 @@
     s.post.title = ST.svc.postpath ? ST.svc.postpath.titleOf(s) : cfg().ranks.byLv(s.lv).name;
     s.post.base = s.post.title;
     settleExec(s);
-    if (ST.svc.salary) ST.svc.salary.markPostChange(s, 'promote');
+    if (idle) { s.post.idle = true; s.post.core = 0.20; s.post.circle = 0; }
+    if (ST.svc.salary) {
+      if (oldBand !== s.post.band && ST.svc.salary.relocate)
+        ST.svc.salary.relocate(s, s.post.band, ST.svc.rng.stream(s, 'pay'));
+      if (ST.svc.salary.updateBaseOnPromo) ST.svc.salary.updateBaseOnPromo(s, s.lv);
+      ST.svc.salary.markPostChange(s, 'promote');
+    }
+    if (oldBand !== s.post.band) E.reinitPanels(s, true);
+    if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'promote');
+    if (ST.svc.people && ST.svc.people.refreshAll) ST.svc.people.refreshAll(s);
+    E.refreshPostEvents(s);
     archiveRedDocs(s, 'promote');
+    return true;
+  };
+
+  /* 落岗后换事件的兜底路径与 offers.apply 保持同一口径，保留本月已办凭据。 */
+  E.refreshPostEvents = function (s) {
+    var done = s.monthEvents && s.monthEvents.done ? s.monthEvents.done.slice() : [];
+    s._deferredIncidents = null;
+    if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
+    s.monthEvents = null;
+    E.refreshEvents(s);
+    if (done.length && s.monthEvents) s.monthEvents.done = done.concat(s.monthEvents.done || []);
+  };
+
+  /* 自主申请与组织考察共同进入这里，破格标记、健康安置和空池兜底不再分叉。 */
+  E.beginPromotion = function (s, result) {
+    if (!result || !result.called || !result.ok || s.pendingOffer) return null;
+    var RP = cfg().move.retirePlacing || {};
+    var near = (s.age + 1) >= (E.retireAge(s) - (RP.nearRetireAgeGap != null ? RP.nearRetireAgeGap : 2));
+    var unfit = RP.unfitHealth && (s.attrs.health || 0) < RP.unfitHealth && s.lv + 1 >= 2;
+    var why = near ? '临近退休' : (unfit ? '健康欠佳无法履职' : '');
+    var pending;
+    if (why) {
+      s._idleLvUp = true;
+      pending = ST.svc.offers && ST.svc.offers.makePending(s, 'idle');
+      if (!pending) {
+        E.directPromote(s, false, true);
+        delete s._idleLvUp;
+      } else s._nearRetirePlacing = why;
+    } else {
+      s._skipLevel = !!result.skip;
+      pending = ST.svc.offers && ST.svc.offers.makePending(s, 'promote');
+      delete s._skipLevel;
+      if (!pending) E.directPromote(s, !!result.skip);
+    }
+    return { pending: pending || null, why: why };
   };
 
   /* ============================ 人事考察窗（#297 逐月随机化）============================
@@ -848,52 +896,21 @@
        * m16562③：明升暗降两个特例场景——临退休前晋升 / 健康差无力承担核心职责，
        * 候选池改推 2 闲职（职级照升、落点闲职）；临退休仍无法晋升者由下方
        * 晋升未成分支平调闲职。 */
-      var RP = cfg().move.retirePlacing || {};
-      var E2 = ST.rt.engine;
-      var retireAt = (E2 && E2.retireAge) ? E2.retireAge(s) : 60;
-      var nearRetire = (s.age + 1) >= (retireAt - (RP.nearRetireAgeGap != null ? RP.nearRetireAgeGap : 2));
       /* 履职体检（用户 2026-11-09）：健康 < 60 即无法履职，够格晋升的照升职级、
        * 但落点只能是闲职（明升暗降，等待退休）。
        * 判据看**拟任职级**而不是现岗位：科员／主任科员不承担领导职责，健康差
        * 只影响提拔（f6 已在 S 里扣分）；但一旦这次晋升要进副科及以上（lv≥2 即
        * 领导职务），健康不到履职线就只能落到闲职 —— 否则会出现「健康 10 的
        * 主任科员直接升副局长」，下一个月才被体检拎去闲职。 */
-      var toLvU = s.lv + 1;
-      var unfit = RP.unfitHealth && (s.attrs.health || 0) < RP.unfitHealth && toLvU >= 2;
       /* 已在闲职但健康已回升（用户 2026-11-09 二次澄清）：「闲职部门只是晋升概率低，
        * 不是没有，不能一入闲职就未来一眼看到头」。故**不再**把闲职当终点站、
        * 也不再把落点强行钉在闲职——健康 ≥ 履职线且考察通过，就按正常择岗走实职；
        * 概率层面的折减在 promote.prob（idlePromoCoef）里已经算过，不重复。 */
-      if (nearRetire || unfit) {
-        var why = nearRetire ? '临近退休' : '健康欠佳无法履职';
-        s._idleLvUp = true;   /* 明升：职级 +1，落点闲职（offers.build 据此抬候选职级） */
-        if (ST.svc.offers && ST.svc.offers.makePending(s, 'idle')) {
-          /* 职级照升（明升），岗位在闲职池（暗降）；真正落定在 offers.apply */
-        } else {
-          s.lv += 1; s.stayFix = 0;
-          if (E2 && E2.stampTenure) E2.stampTenure(s, 'rank');
-          else { s.lvYears = 0; s.postYears = 0; }
-          s.post.core = 0.20; s.post.circle = 0;
-          if (ST.svc.postpath) { ST.svc.postpath.reband(s, ST.svc.rng.stream(s, 'reband'), false); ST.svc.postpath.refresh(s, false); }
-          s.post.title = ST.svc.postpath ? ST.svc.postpath.titleOf(s) : cfg().ranks.byLv(s.lv).name;
-          s.post.base = s.post.title;
-          settleExec(s);
-          if (ST.svc.salary) ST.svc.salary.markPostChange(s, 'promote');
-          /* 闲职池为空、直改落岗：同样要入档红头（2026-11-09 定规） */
-          archiveRedDocs(s, 'promote');
-        }
-        s._nearRetirePlacing = why;
-        log.push('晋升（' + why + '）→ 明升暗降安置，待择岗（闲职）');
-        pushDoc(s, { kind: '晋升', title: '明升暗降', summary: '职级升，落点闲职（' + why + '）' });
-        return { log: log, promoted: true, pr: pr };
-      }
-      s._skipLevel = !!pr.skip;
-      /* 空池兜底（2026-12-09「主动晋升基本都失败」排查）：makePending 空池返回
-       * null，此前这里不判返回值——掷骰成功却既不升职级也不出择岗浮层，晋升被
-       * 静默吞掉。现在空池/无服务统一退回直改落岗。 */
-      if (!(ST.svc.offers && ST.svc.offers.makePending(s, 'promote'))) {
-        E.directPromote(s, !!pr.skip);
-        delete s._skipLevel;
+      var transition = E.beginPromotion(s, pr);
+      if (transition && transition.why) {
+        log.push('晋升（' + transition.why + '）→ 明升暗降安置' +
+          (transition.pending ? '，待择岗（闲职）' : '，任命已生效'));
+        pushDoc(s, { kind: '晋升', title: '明升暗降', summary: '职级升，落点闲职（' + transition.why + '）' });
       }
       return { log: log, promoted: true, pr: pr };
     }

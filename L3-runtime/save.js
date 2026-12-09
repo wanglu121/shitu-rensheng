@@ -4,7 +4,7 @@
  * 槽位分布：
  *   st.save.v1.slot.0 ~ slot.8    手动存档（9 份，一档一格）
  *   st.save.v1.auto             自动存档（每次推进/关键节点写一行，存档页默认续玩）
- *   st.save.v1.legacy           旧版单槽存档（首次读档时自动迁入 slot.0）
+ *   st.save.v1                  旧版单槽存档（首次读档时自动迁入 slot.0）
  *
  * 存档落盘（Engineering §5.4，2026-11-09 修订）：只落 RunState。
  *   - 全保留：人员/岗位/薪酬、资产/负债、等级/日期/种子、绩效/文书/处分、
@@ -28,9 +28,26 @@
   var SLOTS = [];
   for (var i = 0; i < N_SLOTS; i++) SLOTS.push(KEY_PREFIX + '.slot.' + i);
 
-  function _get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
-  function _set(key, value) { try { localStorage.setItem(key, value); return true; } catch (e) { return false; } }
-  function _del(key) { try { localStorage.removeItem(key); return true; } catch (e) { return false; } }
+  /* 所有入口使用同一槽位规则；无效参数不能落到 undefined 键或覆盖别的档。
+   * 浏览器 Storage 成功返回 undefined，原生宿主桥接成功返回 true。 */
+  function slotOfArg(slot, fallback) {
+    if (slot == null) return fallback;
+    if (slot === 'auto') return 'auto';
+    if (typeof slot !== 'number' && typeof slot !== 'string') return null;
+    if (typeof slot === 'string' && !slot.trim()) return null;
+    var n = +slot;
+    return isFinite(n) && Math.floor(n) === n && n >= 0 && n < N_SLOTS ? n : null;
+  }
+  function keyOf(slot, fallback) {
+    var n = slotOfArg(slot, fallback);
+    return n === 'auto' ? AUTO : (n === null ? null : SLOTS[n]);
+  }
+  function _get(key) { if (!key) return null; try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function _set(key, value) { if (!key) return false; try { return localStorage.setItem(key, value) !== false; } catch (e) { return false; } }
+  function _del(key) { if (!key) return false; try { return localStorage.removeItem(key) !== false; } catch (e) { return false; } }
+  function writeState(key, s) {
+    try { return _set(key, JSON.stringify(compact(s))); } catch (e) { return false; }
+  }
 
   /* 格式检查：带 v 标记的状态体才算存档 */
   function _parse(raw) {
@@ -39,6 +56,21 @@
     try { s = JSON.parse(raw); } catch (e) { return null; }
     if (!s || typeof s !== 'object' || !s.v) return null;
     return s;
+  }
+
+  function validImport(s) {
+    function obj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
+    function num(v) { return typeof v === 'number' && isFinite(v); }
+    return obj(s) && s.v && obj(s.post) && obj(s.attrs) && obj(s.panels) &&
+      obj(s.stats) && obj(s.perf) && Array.isArray(s.polLedger) &&
+      obj(s.date) && num(s.date.y) && s.date.y >= 0 && Math.floor(s.date.y) === s.date.y &&
+      num(s.date.m) && s.date.m >= 1 && s.date.m <= 12 && Math.floor(s.date.m) === s.date.m &&
+      num(s.lv) && s.lv >= 0 && s.lv < (ST.cfg.ranks.count || 14) && Math.floor(s.lv) === s.lv &&
+      num(s.age) && num(s.stats.months) && s.stats.months >= 0 &&
+      ['rep', 'sub', 'net', 'health'].every(function (k) { return num(s.attrs[k]); });
+  }
+  function ready(s) {
+    try { return prepare(s); } catch (e) { return null; }
   }
 
   /* 存档序列化。2026-11-09 起 monthEvents / pool 一并保留（见文件头修订说明）：
@@ -52,7 +84,7 @@
    * 正常档的 monthEvents / pool 已随存档保留，绝不清空、绝不重抽。 */
   function prepare(s) {
     if (!s || typeof s !== 'object') return null;
-    s.evSkip = {};
+    if (!s.evSkip || typeof s.evSkip !== 'object' || Array.isArray(s.evSkip)) s.evSkip = {};
     /* 老档补齐（2026-11-08）：属性由「廉洁」（高＝干净）改为「风险」（高＝危险）。
      * 旧档里存的是 clean，语义相反，必须换算：risk = 100 − clean。
      * 直接给初值会让一个干了二十年的老档突然「一身干净」，那是白送。 */
@@ -74,7 +106,7 @@
     /* 读档补放：仅老档（存档里没有当月事件）才走这里。正常档的月事件
      * 已随存档原样保留，绝不能重抽——'draw' 是持久流，重放必换一套
      * （用户 2026-11-09 报告「刷新一次换一次事件」的根因，已改为落盘回放）。 */
-    if (!(s.monthEvents && s.monthEvents.items && s.monthEvents.items.length) &&
+    if (!(s.monthEvents && Array.isArray(s.monthEvents.items)) &&
         ST.svc.gen && ST.svc.gen.monthly) {
       try { ST.svc.gen.monthly(s); } catch (e) { /* 补放失败留空，由下月理论路径兜底 */ }
     }
@@ -118,57 +150,55 @@
 
     /* 本地 key（slot.0 ~ slot.8，'auto' 两组） */
     keyFor: function (slot) {
-      if (slot == null || slot === 'auto') return AUTO;
-      return SLOTS[+slot % N_SLOTS];
+      return keyOf(slot, 'auto');
     },
 
     /* ---- 自动存档（引擎每次推进后写一行，留一个“续玩”故事位） ---- */
-    write: function (s) { return _set(AUTO, JSON.stringify(compact(s))); },
+    write: function (s) { return writeState(AUTO, s); },
 
     /* 读档：读 auto 格，旧版单槽存档首次读档时迁入 slot.0 */
     read: function () {
-      var s = _parse(_get(AUTO));
-      if (!s && _get(LEGACY)) { R.save.migrate(); s = _parse(_get(AUTO)); }
-      if (!s) s = _parse(_get(SLOTS[0]));   /* 给 slot.0 旧存档续命 */
-      if (!s) return null;
-      return prepare(s);
+      var s = ready(_parse(_get(AUTO)));
+      if (!s && _get(LEGACY)) { R.save.migrate(); s = ready(_parse(_get(AUTO))); }
+      if (!s) s = ready(_parse(_get(SLOTS[0])));   /* 给 slot.0 旧存档续命 */
+      return s;
     },
 
     clear: function () { return _del(AUTO); },
 
     /* ---- 手动 slot：写/读/删 ---- */
     slotWrite: function (s, slot) {
-      slot = (slot == null || slot === false) ? 0 : Math.abs(+slot % N_SLOTS);
-      return _set(SLOTS[slot], JSON.stringify(compact(s)));
+      return writeState(keyOf(slot === false ? 0 : slot, 0), s);
     },
 
     slotRead: function (slot) {
-      var s = _parse(_get(SLOTS[+slot % N_SLOTS]));
+      var s = _parse(_get(keyOf(slot, 0)));
       if (!s) return null;
-      return prepare(s);
+      return ready(s);
     },
 
-    slotRemove: function (slot) { return _del(SLOTS[+slot % N_SLOTS]); },
+    slotRemove: function (slot) { return _del(keyOf(slot, 0)); },
 
     /* 读档：把指定槽位的内容作为当前进度（覆盖自动存档），供 mount 续玩 */
     loadSlot: function (slot) {
-      var n = typeof slot === 'number' ? Math.abs(+slot) % N_SLOTS : 'auto';
-      var key = n === 'auto' ? AUTO : SLOTS[n];
+      var n = slotOfArg(slot, 'auto');
+      var key = keyOf(slot, 'auto');
       var raw = _get(key);
       if (!raw) return null;
       var s = _parse(raw);
       if (!s) return null;
-      s = prepare(s);
+      s = ready(s);
+      if (!s) return null;
       if (typeof n === 'number') {          /* 仅手动槽位：落地成 auto 格，接上一局 */
-        if (!_set(AUTO, JSON.stringify(compact(s)))) return null;
+        if (!writeState(AUTO, s)) return null;
       }
       return s;
     },
 
     deleteSlot: function (slot) {
-      if (slot == null || slot === 'auto') return false;
-      slot = Math.abs(+slot % N_SLOTS);
-      return _del(SLOTS[slot]);
+      var n = slotOfArg(slot, null);
+      if (n === null || n === 'auto') return false;
+      return _del(SLOTS[n]);
     },
 
     /* 导出一格信息（UI 用） */
@@ -181,7 +211,7 @@
       var info = slotOf(s);
       info.key = key;
       info.size = raw.length;
-      info.slot = slot === 'auto' ? 'auto' : (+slot % N_SLOTS);
+      info.slot = slotOfArg(slot, 'auto');
       /* 存档里 date.y 是局内年序号，列表要显示真实年月（用户 2026-11-11）。
        * baseOf(s) 让老档（无 baseYear）与新档各自按自己的起点翻译，不串味。 */
       var CAL = ST.cfg && ST.cfg.calendar;
@@ -212,7 +242,7 @@
       if (!s) return false;
       var ok = R.save.slotWrite(s, 0);
       if (ok) {
-        try { localStorage.removeItem(LEGACY); } catch (e) {}
+        return _del(LEGACY);
       }
       return ok;
     },
@@ -223,7 +253,7 @@
       return btoa(unescape(encodeURIComponent(json)));
     },
 
-    /* 导入：把 base64 文本写进指定槽位（默认 slot.0） */
+    /* 导入：把 base64 文本写进指定槽位（默认 auto，UI 可显式指定 slot.0） */
     importText: function (txt, slot) {
       var s;
       try {
@@ -233,6 +263,7 @@
         throw new Error('存档码格式不对');
       }
       if (!s || !s.v) throw new Error('存档格式不对');
+      if (!validImport(s)) throw new Error('存档缺少必要的游戏状态或数值无效');
       if (slot == null) slot = 'auto';
       return R.save.slotWrite(s, slot);
     }
