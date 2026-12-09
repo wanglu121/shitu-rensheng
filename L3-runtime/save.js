@@ -61,13 +61,72 @@
   function validImport(s) {
     function obj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
     function num(v) { return typeof v === 'number' && isFinite(v); }
-    return obj(s) && s.v && obj(s.post) && obj(s.attrs) && obj(s.panels) &&
+    function optional(v, test) { return v == null || test(v); }
+    function objects(v) { return Array.isArray(v) && v.every(obj); }
+    function strings(v) { return Array.isArray(v) && v.every(function (x) { return typeof x === 'string'; }); }
+    function textFields(v, keys) {
+      return keys.every(function (k) { return optional(v[k], function (x) { return typeof x === 'string'; }); });
+    }
+    function objectArrays(v, keys) { return keys.every(function (k) { return optional(v[k], objects); }); }
+    function objectFields(v, keys) { return keys.every(function (k) { return optional(v[k], obj); }); }
+    /* JSON 仍可能含溢出的数值和改变 Object.assign 原型的键。只校验输入，
+     * 不推进游戏、不重抽事件，也不改写现有槽位。 */
+    function safeTree(v, depth) {
+      if (depth > 64) return false;
+      if (typeof v === 'number') return num(v);
+      if (!v || typeof v !== 'object') return true;
+      return Object.keys(v).every(function (k) {
+        return k !== '__proto__' && k !== 'constructor' && k !== 'prototype' && safeTree(v[k], depth + 1);
+      });
+    }
+    var core = obj(s) && s.v && obj(s.post) && obj(s.attrs) && obj(s.panels) &&
       obj(s.stats) && obj(s.perf) && Array.isArray(s.polLedger) &&
       obj(s.date) && num(s.date.y) && s.date.y >= 0 && Math.floor(s.date.y) === s.date.y &&
       num(s.date.m) && s.date.m >= 1 && s.date.m <= 12 && Math.floor(s.date.m) === s.date.m &&
       num(s.lv) && s.lv >= 0 && s.lv < (ST.cfg.ranks.count || 14) && Math.floor(s.lv) === s.lv &&
       num(s.age) && num(s.stats.months) && s.stats.months >= 0 &&
       ['rep', 'sub', 'net', 'health'].every(function (k) { return num(s.attrs[k]); });
+    if (!core || !safeTree(s, 0) || !optional(s.name, function (x) { return typeof x === 'string'; })) return false;
+    if (!objectArrays(s, ['polLedger', 'projects', 'chains', 'punish', 'docs', 'cvLog', 'perfLog',
+        'postHis', 'careerPosts', 'dutyLedger', 'reviewLog', 'followQueue', 'followBacklog',
+        'followHandover', 'people', 'pool', 'assetLog', 'loans', 'trapLedger', '_deferredIncidents',
+        'decisionCases']) ||
+        !objectFields(s, ['rng', 'pay', 'acc', 'entry', 'asset', 'family', 'skipLedger', 'evSkip',
+          'evShow', 'fpShow', 'sceneShow', 'linkState', '_monthSrcUsed', 'panelBase', 'panelY0',
+          'worldAxis', 'pendingReview', 'pendingOffer', 'perfPlan', 'over', 'stocks']) ||
+        !textFields(s.post, ['band', 'kind', 'title', 'deptName', 'lineOrg', 'sys', 'line',
+          'prov', 'city', 'county', 'town', 'place']) ||
+        !objectFields(s.post, ['org']) || !optional(s.post.clusters, strings)) return false;
+    if (s.post.org && !textFields(s.post.org, ['top', 'mid', 'sec', 'sub'])) return false;
+    if (s.acc && !objectFields(s.acc, ['byTier'])) return false;
+    if (s.asset && (!objectArrays(s.asset, ['loans', 'illicitProps', 'illicitStocks']) ||
+        !objectFields(s.asset, ['stocks', 'propertyBasis']))) return false;
+    if (s.family && (!objectArrays(s.family, ['kidAt']) ||
+        !objectFields(s.family, ['spouse', 'courting', 'courtSince', 'since', 'childAt', 'acts']))) return false;
+    if (s.monthEvents != null) {
+      var me = s.monthEvents;
+      if (!obj(me) || !objects(me.items) || !objects(me.done) ||
+          !optional(me.incidentQueue, strings) || !me.items.every(function (it) {
+            return typeof it.uid === 'string' && typeof it.tplId === 'string' &&
+              objectFields(it, ['fw', 'link']);
+          })) return false;
+    }
+    if (s.pendingOffer && (!Array.isArray(s.pendingOffer.list) || !s.pendingOffer.list.length ||
+        ['promote', 'reuse', 'rotate', 'idle', 'demote'].indexOf(s.pendingOffer.type) < 0 ||
+        !s.pendingOffer.list.every(function (p) {
+          return obj(p) && num(p.lv) && typeof p.title === 'string' && obj(p.org);
+        }))) return false;
+    if (!(s.projects || []).every(function (p) {
+      return typeof p.id === 'string' && strings(p.stages) && p.stages.length > 0 &&
+        Number.isInteger(p.n) && p.n === p.stages.length &&
+        Number.isInteger(p.stageIdx) && p.stageIdx >= 0 && p.stageIdx <= p.n &&
+        num(p.size) && p.size > 0 && objectArrays(p, ['settled', 'former']);
+    })) return false;
+    return (s.decisionCases || []).every(function (c) {
+      return typeof c.id === 'string' && typeof c.uid === 'string' && num(c.size) && num(c.dueAt) &&
+        objects(c.history) && objectFields(c, ['resourceAtChoice', 'originalPan']) &&
+        (c.status !== 'irregular' || c.resourceAtChoice && num(c.resourceAtChoice.pressure));
+    });
   }
   function ready(s) {
     try { return prepare(s); } catch (e) { return null; }
