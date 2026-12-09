@@ -25,87 +25,6 @@
 
   EV.SLOTS = 4;
 
-  /* ---------------- 结算（M1 起换成 settle.js 的统一入口） ---------------- */
-  /* 结算：属性 + 面板一起动。
-   * 面板Δ：取 cfg.settle.panelDelta[tier]（3.4.5 方向 × 档位强度 × S），S=1 时即样例量级。 */
-  function applyDelta(s, d, cap, tier) {
-    if (ST.svc.apply) { ST.svc.apply.delta(s, d, { cap: cap || {}, tier: tier }); return; }
-    var M = ST.model;
-    ['rep', 'sub', 'net'].forEach(function (k) {
-      if (typeof d[k] !== 'number') return;
-      M.addAttr(s, k, Math.max(-5, Math.min(5, d[k])));
-    });
-    if (typeof d.health === 'number') M.addAttr(s, 'health', Math.max(-3, Math.min(0, d.health)));
-    if (typeof d.pol === 'number') M.addPol(s, d.pol, '事件结算');
-    if (typeof d.risk === 'number') M.addAttr(s, 'risk', Math.max(-12, Math.min(12, d.risk)));
-    if (typeof d.review === 'number') s.reviewRisk = Math.max(0, Math.min(100, (s.reviewRisk || 0) + d.review));
-    if (tier && ST.svc.perf && ST.svc.perf.addTier) ST.svc.perf.addTier(s, tier);
-  }
-
-  /* 结算 + 回执（2026-11-08）。
-   * 用户口径：每个选项的结果要「最明显地」落在政府面板与个人面板上。
-   * 落值是一层（apply.delta），让玩家看得见是另一层 —— 否则面板只有一个闪烁，
-   * 玩家永远学不会「哪种做法动哪一格」。回执只报事实（增减多少），
-   * 不评判好坏、不排序、不建议选哪一个。 */
-  var ATTR_NAME = { rep: '口碑', sub: '僚属', net: '人脉', risk: '风险', health: '健康' };
-  var PANEL_NAME = { gdp: 'GDP', budget: '财政', env: '环境', debt: '债务' };
-  function snapOf(s) {
-    var o = { attrs: {}, panels: {} };
-    Object.keys(ATTR_NAME).forEach(function (k) { o.attrs[k] = (s.attrs && s.attrs[k]) || 0; });
-    o.attrs.pol = (s.attrs && s.attrs.pol) || 0;
-    Object.keys(PANEL_NAME).forEach(function (k) { o.panels[k] = (s.panels && s.panels[k]) || 0; });
-    return o;
-  }
-  function report(s, before, tier) {
-    if (!ST.view || !ST.view.toast) return;
-    var parts = [];
-    Object.keys(ATTR_NAME).forEach(function (k) {
-      var dv = ((s.attrs[k] || 0) - before.attrs[k]);
-      if (Math.abs(dv) < 0.05) return;
-      parts.push(ATTR_NAME[k] + (dv > 0 ? '+' : '') + (Math.round(dv * 10) / 10));
-    });
-    var polv = (s.attrs.pol || 0) - before.attrs.pol;
-    if (Math.abs(polv) > 0.05) parts.push('政绩' + (polv > 0 ? '+' : '') + (Math.round(polv * 10) / 10));
-    Object.keys(PANEL_NAME).forEach(function (k) {
-      var dv = (s.panels[k] || 0) - before.panels[k];
-      if (Math.abs(dv) < 1e-6) return;
-      var base = before.panels[k] || 0;
-      if (k === 'env') {
-        parts.push('环境' + (dv > 0 ? '+' : '') + (Math.round(dv * 100) / 100));
-      } else if (base > 0) {
-        var pct = dv / base * 100;
-        if (Math.abs(pct) < 0.01) return;
-        parts.push(PANEL_NAME[k] + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%');
-      }
-    });
-    if (!parts.length) return;
-    var head = tier ? (TIER_NAME[tier] || '') + '：' : '';
-    ST.view.toast(head + parts.join(' · '));
-  }
-  function applyAndReport(s, d, tier) {
-    /* 用户 2026-11-09：不再把选择结果逐项抛出来——增减直接反映在
-     * 人脉/僚属/健康/口碑与地方/部门面板（如有）的即时变化上，
-     * 怎么选、结果如何由玩家自己体会。 */
-    applyDelta(s, d, null, tier);
-  }
-
-  /* 履历沉淀（2026-11-09 用户定稿：档案「履历」要能看到每月办结的事）。
-   * 视图层记摘要（有事件标题与所选选项），只追加 s.cvLog，不动结算逻辑；
-   * 所有 markDone 调用点（手动办事 / 突发处置 / 自动验收）都要带一笔。 */
-  function recordCv(s, ev, optText, tier) {
-    try {
-      s.cvLog = s.cvLog || [];
-      s.cvLog.push({
-        y: s.date.y, m: s.date.m,
-        kind: ev && ev.incident ? '突发' : '办事',
-        title: (ev && ev.title) || '办结事项',
-        /* 用户 2026-11-09：履历只记「事件 + 你选了什么」，不记办结等次；
-         * 用户 2026-11-10：只存选项原文（渲染层拼「——你＋选项」成一句） */
-        body: optText || ''
-      });
-    } catch (e) { /* 记录失败不影响结算 */ }
-  }
-
   /* 每月固定办 4 件是硬规则，必办也照常占名额（用户 m06307 纠正）。
    * 必办未办完时把普通事件置灰，只是为了让必办优先，而不是让必办不占名额。
    * 例外：突发事件（3.5.1 第 2 类）不占日常事务名额 → noSlot 的那条不计入。 */
@@ -391,10 +310,17 @@
     var level = opt.level || 'L4';
     sheet.setAttribute('data-level', level);
     mask.setAttribute('data-level', level);
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-labelledby', 'ev-detail-title');
 
     var head = h('div', 'st-head');
-    head.appendChild(h('div', 'st-title', opt.title || ''));
-    var x = h('button', 'st-x', '✕');
+    var title = h('div', 'st-title', opt.title || '');
+    title.id = 'ev-detail-title';
+    head.appendChild(title);
+    var x = h('button', 'st-x', '×');
+    x.setAttribute('aria-label', '关闭');
+    x.style.fontFamily = 'Arial, sans-serif';
     head.appendChild(x);
     sheet.appendChild(head);
 
@@ -498,10 +424,8 @@
         b.appendChild(h('span', 't', o.text));
         b.addEventListener('click', function () {
           closeSheet();
-          var rec = ST.svc.gen.markDone(s, ev.uid, i);
+          var rec = ST.svc.gen.resolve(s, ev.uid, i);
           if (!rec) { onChanged && onChanged(); return; }
-          applyAndReport(s, o.d || {}, o.tier);
-          recordCv(s, ev, o.text, rec.tier);
           onChanged && onChanged();
         });
         opts.appendChild(b);
@@ -543,21 +467,20 @@
     incs.forEach(function (ev) {
       var opts = ev.opts.slice().sort(function (a, b) { return TIER[b.tier] - TIER[a.tier]; });
       var pick = mode === 'lazy' ? opts[opts.length - 1] : opts[0];
-      var rec = ST.svc.gen.markDone(s, ev.uid, ev.opts.indexOf(pick));
-      if (rec) applyDelta(s, rec.d, null, rec.tier);
+      ST.svc.gen.resolve(s, ev.uid, ev.opts.indexOf(pick));
     });
-    var list = ST.svc.gen.instances(s);
+    var list = ST.svc.gen.instances(s).sort(function (a, b) {
+      return (b.required ? 1 : 0) - (a.required ? 1 : 0);
+    });
     var n = 0;
     list.forEach(function (ev) {
-      if (ev.incident || n >= ST.svc.gen.slotsLeft(s) || ev.done) return;
+      if (ev.incident || ST.svc.gen.slotsLeft(s) <= 0 || ev.done) return;
       var opts = ev.opts.slice().sort(function (a, b) { return TIER[b.tier] - TIER[a.tier]; });
       var pick = mode === 'good' ? opts[0]
         : mode === 'lazy' ? opts[opts.length - 1]
         : opts[Math.floor(rng.next() * opts.length)];
-      var rec = ST.svc.gen.markDone(s, ev.uid, ev.opts.indexOf(pick));
+      var rec = ST.svc.gen.resolve(s, ev.uid, ev.opts.indexOf(pick));
       if (!rec) return;
-      applyDelta(s, rec.d, null, rec.tier);
-      recordCv(s, ev, pick.text, rec.tier);
       n++;
     });
     return n;
@@ -665,10 +588,8 @@
         b.appendChild(h('span', 't', o.text));
         b.addEventListener('click', function () {
           closeSheet();
-          var rec = ST.svc.gen.markDone(s, ev.uid, i);
+          var rec = ST.svc.gen.resolve(s, ev.uid, i);
           if (!rec) { onChanged && onChanged(); return; }
-          applyAndReport(s, o.d || {}, o.tier);
-          recordCv(s, ev, o.text, rec.tier);
           onChanged && onChanged();
         });
         opts.appendChild(b);
@@ -735,6 +656,7 @@
           if (done) return;
           done = true;
           var out = ST.svc.punish.resolveReview(s, a.key);
+          if (!out) { closeSheet(); if (onChanged) onChanged(); return; }
           /* 审查优先于突发（用户 2026-11-11）：处置审查时，当月未弹出的突发
            * 事件顺延下月，下月再决定是否继续出。 */
           if (ST.svc.gen && ST.svc.gen.deferIncidents) ST.svc.gen.deferIncidents(s);
@@ -831,10 +753,8 @@
     var got = 0;
     ST.svc.gen.instances(s).forEach(function (ev) {
       if (got >= n || slotsLeft(s) <= 0 || isDone(s, ev.uid)) return;
-      var rec = ST.svc.gen.markDone(s, ev.uid, 0);
+      var rec = ST.svc.gen.resolve(s, ev.uid, 0);
       if (!rec) return;
-      applyDelta(s, rec.d || {}, null, rec.tier);
-      recordCv(s, ev, (ev.opts[0] || {}).text, rec.tier);
       got++;
     });
   };

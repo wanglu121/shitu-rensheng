@@ -114,7 +114,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "依减排清单执行并依法审保供：按绩效评级和减排清单执行，不搞例外；确有保供需要的按程序报批并等量替代减排，记录写清依据" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "保持现有限产并申请保供白名单：要求它先压到限值，同时报上级申请保供白名单，批不下来照常执行" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提请保供请求专项审查：未批准前照清单减排，不以自行报数替代核查" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', advance: true, text: "给纳税大户开减排例外：给它开个口子，年底的账以后再算" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', advance: true, text: "给纳税大户开减排例外：给它开个口子，年底的账以后再算" }
       ]
     },
 

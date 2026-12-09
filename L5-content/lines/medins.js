@@ -135,7 +135,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "按完成率和综合考核结算：严格按完成率和考核得分结算，算法和结果一并公示，打招呼的一律登记在案" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "按完成率单项排序并公示：强调集采履约，不额外提高其他综合指标权重" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提请复核结余留用分配：附申报数与考核依据，审定前暂缓确定争议份额" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "抬高老部下医院档次：借再核考核表改动真实排名" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "抬高老部下医院档次：借再核考核表改动真实排名" }
       ]
     },
 

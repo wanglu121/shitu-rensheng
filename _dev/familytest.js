@@ -81,7 +81,9 @@ f2d.love = 55;
 s2d.age = 30;
 ok(F.canChild(s2d) === false, '感情 55（<60）不能要孩子', String(f2d.love));
 f2d.love = 60;
-ok(F.canChild(s2d) === true, '感情 60 达标可以要孩子', String(f2d.love));
+ok(F.canChild(s2d) === false, '感情达标但未准备开支不能要孩子');
+s2d.money = 10000;
+ok(F.canChild(s2d) === true, '感情与开支条件同时达标可以要孩子', String(f2d.love));
 
 /* ---------- 2e. 月度衰减：不维护感情就掉（2026-11-16 用户要求） ---------- */
 console.log('\n[2e] 月度结算：上月未维护 → 感情 -1（婚后不再只增不减）');
@@ -141,8 +143,11 @@ f5.spouse = F.offers(s5, 1)[0];
 f5.love = 90;
 s5.money = 10000000;
 s5.age = 30;
-F.haveChild(s5); F.haveChild(s5); F.haveChild(s5);
-ok(f5.kids === 3, '连生 3 个成功', String(f5.kids));
+F.haveChild(s5);
+ok(F.haveChild(s5) === null, '不能在同月重复新增孩子');
+s5.date.y++; F.haveChild(s5);
+s5.date.y++; F.haveChild(s5);
+ok(f5.kids === 3, '相隔一年新增 3 个成功', String(f5.kids));
 ok(F.canChild(s5) === false, '第 4 个被 canChild 拦下');
 ok(F.haveChild(s5) === null, 'haveChild 第 4 次返回 null');
 ok(F.actLeft(s5.family, s5) === true, '要孩子不占每月维护槽');

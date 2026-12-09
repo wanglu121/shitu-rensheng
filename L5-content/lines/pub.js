@@ -214,7 +214,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "实行统一公开招录：统一公开招考，条件、分数、名单全程公示，谁打招呼都回一句「按分数来」" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "采用公开笔试与技能考核：依法对岗位所需实操能力设置统一考核，提高技能权重，条件和成绩公开并严格回避" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交招录方案集体审核：将岗位条件、评分规则及回避要求报政治部和有关会议，审定后公告" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "私留辅警招录名额照顾关系人：留几个名额做机动，谁的面子都给一点" }
+        { tier: 'poor', mods: { corrupt: true, noBenefit: true }, decide: 'improper', text: "私留辅警招录名额照顾关系人：留几个名额做机动，谁的面子都给一点" }
       ]
     },
 
@@ -646,7 +646,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "明确需求标准后公开招标：先把需求清单和数据标准写死，按清单招标，验收请省厅和第三方参与" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "分期建设并明确验收指标：分两期建，一期只做数据打通，验收指标写进合同" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交技术需求与采购方案审查：请业务、技术和采购部门审核对接能力、验收标准和预算，再按程序公告" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "操纵招标给熟人虚高合同：让熟人的公司中标，价格虚高一点，其余的你「协调」" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "操纵招标给熟人虚高合同：让熟人的公司中标，价格虚高一点，其余的你「协调」" }
       ]
     },
 

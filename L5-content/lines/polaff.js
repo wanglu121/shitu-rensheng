@@ -134,7 +134,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "按人数装备与执行率配置预算：按各家实有人数、装备年限和上年执行率测算，定分配原则并公示，报班子审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "集中保障急需装备办案经费：先保几家最急的装备和办案经费，其余按比例往下压" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交专项经费方案班子会审：列合法用途与总量缺口，待审定分配" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "给关系近单位多分经费：跟谁关系近多给点，反正都在盘子里" }
+{ tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "给关系近单位多分经费：跟谁关系近多给点，反正都在盘子里" }
       ]
     },
 

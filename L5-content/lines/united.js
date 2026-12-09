@@ -135,7 +135,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "依法核实纾困条件后分配：依据有权部门资金规则核经营和用工，交叉比对推荐名单，按批准程序公示拨付" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "支持符合条件的就业稳定企业：统一审核后在规则允许范围内提高稳岗项目排序，其余分批支持，公开取舍依据" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交纾困名单联合审核：将商会推荐及部门掌握情况交资金主管和集体审议，未核实不拨款" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "按关系轻重分企业纾困资金：按打招呼的先后和轻重给，剩下的明年再说" }
+{ tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "按关系轻重分企业纾困资金：按打招呼的先后和轻重给，剩下的明年再说" }
       ]
     },
 

@@ -401,7 +401,7 @@
     return (h % 2) ? 'flw.O1.b' : 'flw.O1.a';
   };
   G.FOLLOW_PER_MONTH = 1;   /* 每月至多接续 1 条后续（与派生/链节点同月互斥） */
-  G.FOLLOW_QUEUE_MAX = 4;   /* 队列滚动上限：满了丢最旧（事过境迁不再接续） */
+  G.FOLLOW_QUEUE_MAX = 4;   /* 当前调度窗口；其余保留在待接续清单，不丢原决定。 */
 
   /* 业务准入表：不以标题/文案猜测“分期”“强推”。派生卡也能在办理后接续，
    * 但仅限表内业务；这不会改变搁置派生的降档与结算规则。 */
@@ -451,8 +451,8 @@
       body: '数据核查进入下一轮。将已核数据、待核差异和原始凭证逐项对照，更正与责任认定分别办理，不能把暂未核实的内容写成已确认。' },
     dataRepair: { tplId: 'flw.I6.a', delay: 1, title: '数据处理留下疑点，要保全原件重新核查',
       body: '上一次决定未如实处理数据疑点，现在需要保全原始凭证，重新核对报送版本与真实记录，查清改动和遗漏。核查结论由有权机关作出。' },
-    approval: { tplId: 'flw.A2.a', delay: 1, title: '报审事项有了补充要求，权限和条件还要核实',
-      body: '原事项按程序送审后，需要补充依据、条件和权限说明。正式意见尚未作出；把待核问题和可依法办理的工作分别列明，不能将送审视为批准。' },
+    approval: { tplId: 'flw.A2.a', delay: 1, title: '程序处理记录需要复核，权限和条件还要核实',
+      body: '对照前次实际选择，核对登记、退回、报审或等待核定的处理记录。所选程序以原记录为准，不能把退回写成获批，也不能将送审视为批准；待核问题和可依法办理的工作分别列明。' },
     coordination: { tplId: 'flw.A2.a', delay: 2, title: '分步办理到了协调节点，资源和接口要对齐',
       body: '分步办理到了协调节点。已完成部分和剩余任务的资源、职责接口需要对齐，争议事项如实报请协调，不把分步安排写成整体办结。' },
     pick: { tplId: 'flw.A1.a', delay: 1, title: '后续落实要求到了，授权和任务要核对',
@@ -501,7 +501,7 @@
     }
     var profile = G.FOLLOW_PROFILES[tpl.id];
     var flags = tpl.flags || {}, mods = rec.mods || {};
-    if (bad && ((mods.corrupt || 0) > 0 || flags.corrupt)) return 'disc';
+    if (bad && (mods.corrupt || 0) > 0) return 'disc';
     if (bad && (rec.advance || (mods.overreach || 0) > 0)) return G.FOLLOW_VIOLATIONS[tpl.id] || 'ovr';
     if (profile) {
       if (bad) return profile === 'data' ? 'dataRepair' : 'repair';
@@ -547,23 +547,50 @@
         .replace(/（久拖未办，已经恶化）$/, '').split(/[，,、;；]/)[0],
       cluster: prior && prior.cluster || ins.cluster,
       values: Object.assign({}, root.values, parent.values),
+      ownerScope: prior && prior.ownerScope || (ST.svc.project && ST.svc.project.scopeOf(s.post)),
+      ownerPlace: prior && prior.ownerPlace || (ST.svc.project && ST.svc.project.placeOf(s.post)) || '',
+      personal: !!(prior && prior.personal) || ['disc', 'ovr', 'constructionViolation',
+        'settlementViolation', 'repair', 'dataRepair', 'incBad', 'keyBad'].indexOf(route) >= 0,
       queuedAt: followMonth(s), dueAt: followMonth(s) + G.FOLLOW_ROUTES[route].delay
     };
     s.followQueue = s.followQueue || [];
-    if (s.followQueue.length >= G.FOLLOW_QUEUE_MAX) s.followQueue.shift();
-    s.followQueue.push(item);
+    s.followBacklog = s.followBacklog || [];
+    (s.followQueue.length < G.FOLLOW_QUEUE_MAX ? s.followQueue : s.followBacklog).push(item);
+    rec.followRoot = root.uid;
+    rec.followRoute = route;
+  };
+  G.onTransfer = function (s) {
+    var scope = ST.svc.project && ST.svc.project.scopeOf(s.post);
+    function retain(queue) {
+      return (queue || []).filter(function (fw) {
+        if (!fw.ownerScope || fw.ownerScope === scope || fw.personal) return true;
+        var cv = (s.cvLog || []).filter(function (r) { return r.uid === fw.originUid; })[0];
+        if (cv) cv.outcome = '已随原单位移交，原决定与责任记录保留';
+        (s.followHandover = s.followHandover || []).push({
+          uid: fw.originUid, title: fw.origin, ownerScope: fw.ownerScope,
+          y: s.date.y, m: s.date.m
+        });
+        return false;
+      });
+    }
+    s.followQueue = retain(s.followQueue);
+    s.followBacklog = retain(s.followBacklog);
   };
   /* 选择到期条目；队首未到期不会堵住后面的到期项。消费账随存档保留。 */
   G.takeFollow = function (s) {
     var now = followMonth(s);
     if (s.followLastMonth === now) return null;
     var queue = s.followQueue || [];
+    var backlog = s.followBacklog || [];
+    while (queue.length < G.FOLLOW_QUEUE_MAX && backlog.length) queue.push(backlog.shift());
+    s.followQueue = queue;
     for (var i = 0; i < queue.length; i++) {
       var fw = queue[i];
       if (typeof fw.dueAt === 'number' && fw.dueAt > now) continue;
       var tid = G.followTplOf(fw);
       if (!tid || !tplById(tid)) continue;
       queue.splice(i, 1);
+      if (backlog.length) queue.push(backlog.shift());
       s.followLastMonth = now;
       return { tplId: tid, fw: fw };
     }
@@ -610,6 +637,20 @@
         return dk === 'improper' ? o : Object.assign({}, o, {
           text: '拟' + o.text + '；将拟办意见报主管负责人审定'
         });
+      });
+    }
+    if (fw.personal && fw.ownerScope && ST.svc.project &&
+        fw.ownerScope !== ST.svc.project.scopeOf(s.post)) {
+      copy.body += '\n你已调离' + (fw.ownerPlace || '原辖区') +
+        '的原单位。本次处理本人知情情况和责任说明，原业务由接手单位按权限办理。';
+      var explanation = [
+        '提交完整原始记录与本人经办情况，主动配合调查，将纠正建议交有权机关和原单位处理',
+        '先说明已核清的本人经办事实，待核部分列明来源与补证期限，原业务交接手单位办理',
+        '提交本人责任说明和待核材料，请有权机关调查核定，不代替原单位作业务决定',
+        '隐去本人参与的关键记录，把原决定责任推给接手人员'
+      ];
+      copy.opts = (copy.opts || []).map(function (o, idx) {
+        return Object.assign({}, o, { text: explanation[idx] || o.text });
       });
     }
     return copy;
@@ -946,6 +987,7 @@
    * 本月已摊开的月清单（s.monthEvents）不动——在办凭据不换，下月自然重灌。
    * 返回当前池量。 */
   G.ensureYear = function (s, force) {
+    if (force) G.onTransfer(s);
     if (force) s.pool = [];
     var added = G.refill(s);
     if (force) {
@@ -1279,7 +1321,7 @@
      * 上限：3.5.12 只说「可能强制占用**一次**处理名额」→ 每月至多 1 件必办
      * （G.DERIVE_PER_MONTH），不再 min(3, …)。 */
     var derived = [];
-    var capDerive = Math.min(G.DERIVE_PER_MONTH, Math.max(1, G.SLOTS - (due ? 1 : 0) - 1));
+    var capDerive = due ? 0 : Math.min(G.DERIVE_PER_MONTH, Math.max(1, G.SLOTS - 1));
     /* 「可能」不是「一定」：过了恶化阈值的陈账，当月是否真爆按职级概率判定。
      * 用 rng.at 按月取一条派生流，重绘/回看同一月结果稳定。 */
     var oddsKey = 'derive-roll|' + (s.seed || 1) + '|' + s.date.y + '|' + s.date.m;
@@ -1363,7 +1405,7 @@
     var lkNode = null, LK = ST.svc.linkage;
     /* 用户 2026-11-10：衍生/关联合计 ≤ 1/4——派生（必办恶化后账）与链节点
      * 同月互斥，本月已派生就不再放链节点；两者合计每月至多 1 件（6 席 × 1/4）。 */
-    if (LK && !derived.length) {
+    if (LK && !due && !derived.length) {
       lkNode = LK.nextFor(s);
       if (lkNode) nDraw = Math.max(1, nDraw - 1);
     }
@@ -1372,7 +1414,7 @@
      * 与派生/链节点同月互斥——额外必办卡每月至多 1 张，轮不到就顺延下月
      * （队列保留在 s.followQueue，不丢）。 */
     if (G.FOLLOW_PER_MONTH && !derived.length && !due && !lkNode &&
-        s.followQueue && s.followQueue.length) {
+        ((s.followQueue && s.followQueue.length) || (s.followBacklog && s.followBacklog.length))) {
       var readyFollow = G.takeFollow(s);
       if (readyFollow) {
         s.seq = (s.seq || 0) + 1;
@@ -1512,7 +1554,7 @@
       it.seen = (it.seen || 0) + 1;   /* 是否上过台面：搁置计时的起点（3.5.12） */
       return { uid: it.uid, tplId: it.tplId };
     });
-    if (due) items.unshift({ uid: 'ch:' + due.id + ':' + due.stageIdx, tplId: 'chain', chain: true });
+    if (due) items.unshift({ uid: ST.svc.project.uidOf(due), tplId: 'chain', chain: true, required: true });
     /* 3.5.12 恶化衍生（用户 m08530③）：派生已在抽日常之前数好，这里只并进清单，
      * 与日常合计共 8 件——不再叠加。原事件不出池（只清恶化值）。 */
     if (derived.length) items = derived.concat(items);
@@ -1665,6 +1707,8 @@
     var items = uid == null ? me.items : me.items.filter(function (it) { return it.uid === uid; });
     return items.map(function (it) {
       if (it.chain) {
+        var chainDone = (me.done || []).filter(function (d) { return d.uid === it.uid; })[0];
+        if (chainDone && chainDone.event) return Object.assign({}, chainDone.event, { done: chainDone });
         var pp = ST.svc.project && ST.svc.project.byUid(s, it.uid);
         if (!pp) return null;
         var ci = ST.svc.project.makeInstance(s, pp);
@@ -1832,7 +1876,9 @@
       decide: opt.decide || ST.svc.inst.decisionKey(opt.tier, opt),
       advance: opt.advance === true,
       title: ins.title, d: opt.d,
-      required: !!it.required,
+      ownerScope: ST.svc.project && ST.svc.project.scopeOf(s.post),
+      ownerPlace: (ST.svc.project && ST.svc.project.placeOf(s.post)) || '',
+      required: !!(it.required || ins.required),
       noSlot: !!it.noSlot
     };
     me.done.push(rec);
@@ -1861,6 +1907,7 @@
      * opt 一并传入：选项上的 next 分支键由 settle 记进 p.settled，
      * 下一阶段据此取「稳妥线/冒进线」变体（2026-11-17 选择驱动分支）。 */
     if (it.chain && ST.svc.project) {
+      rec.event = ins;
       var r = ST.svc.project.settle(s, uid, opt.tier, opt);
       if (r) {
         rec.pol = r.pol; rec.projectId = r.project.id; rec.projectDone = r.project.done;
@@ -1870,32 +1917,77 @@
         rec.polNote = '项目链·已结算';
       }
     }
-    /* 决策拍板类模板办成 → 起一条新项目链 */
-    /* 起链条件：显式标记的立项事件，或本身就是大项目/特大项目的外务事件（S≥1.5）。
-     * 后者让「几亿元的项目签不签」这类事件天然带出项目链，不必逐张打标。 */
-    /* 3.5.14：项目链是「拍板」以上角色位的活（M/P，lv>=3）；
-     * 科员/副科（经办、分管）只配合承办，不该自立特大项目 ——
-     * 否则科员也能攒出上百政绩，f₂ 在最低层就饱和。 */
-    var bigJob = s.lv >= 3 && ins.scope !== 'internal' &&
-      (ins.size >= 1.5 || (ins.size >= 1 && (ins.phase === 1 || ins.phase === 5)));
-    /* 显式立项标记的事件（小型项目）不受职级限制：科员也能参与办理，
-     * 对应 P0618「科员基本只配合承办，零星几分」（polFactor 第 1 档 0.30）。 */
-    var smallStarter = !!(ins.flags && ins.flags.chainStarter) && ins.size < 1.5;
-    /* 报审、暂缓与程序性不予受理没有启动实施，不能同时凭空生成新项目。 */
-    if (rec.decide !== 'procedural' && !it.chain && !it.follow && ST.svc.project && (smallStarter || bigJob) &&
-        ST.svc.project.canStart(s)) {
-      var name = (ins.values && (ins.values.subject || ins.values.project)) || '重点项目';
+    /* 只有明确批准实施的主官选项才创建项目，容量不足时保存为待建设排期。 */
+    if (opt.startProject && opt.startProject.approved && ins.role === 'M' && ins.scope !== 'internal' &&
+        rec.decide !== 'procedural' && rec.decide !== 'improper' && !it.chain && !it.follow && ST.svc.project) {
+      var name = opt.startProject.name || (ins.values && (ins.values.subject || ins.values.project)) || '重点项目';
       if (!/项目|工程|园区|片区/.test(name)) name += '项目';
       var pj = ST.svc.project.start(s, {
         name: (ins.values && ins.values.place ? ins.values.place : '') + name,
-        size: ins.size >= 2 ? 2.0 : 1.5,
-        line: ins.line, cluster: ins.cluster, place: ins.values && ins.values.place
+        size: opt.startProject.size || (ins.size >= 2 ? 2.0 : 1.5),
+        line: ins.line, cluster: opt.startProject.cluster || ins.cluster, place: ins.values && ins.values.place,
+        approved: true, tier: rec.tier, next: opt.startProject.next,
+        origin: { uid: uid, tplId: it.tplId, title: ins.title, choice: rec.text }
       });
       rec.startProject = pj.id;
     }
+    var project = rec.projectId && ST.svc.project
+      ? (s.projects || []).filter(function (p) { return p.id === rec.projectId; })[0] : null;
+    rec.outcome = rec.startProject ? ((s.projects || []).filter(function (p) { return p.id === rec.startProject; })[0].scheduled
+      ? '已批准立项，待建设排期' : '已批准立项，进入建设安排')
+      : project ? project.done ? '项目已完成' : project.blocked ? '本阶段条件未齐，待继续核验' : '本阶段已推进，后续按期接续'
+      : rec.followRoute ? '已记录决定，后续待核对落实'
+      : rec.decide === 'procedural' ? '已按所选程序处理，未宣称实施完成'
+      : rec.decide === 'tradeoff' ? '已按所选范围办理，取舍计入年度考核'
+      : rec.decide === 'improper' ? '行为与影响已留档，责任线索保留'
+      : '已按所选方案办理，结果计入年度考核';
+    var parentUid = it.fw && it.fw.parent && it.fw.parent.uid;
+    var rootUid = it.fw && it.fw.originUid;
+    if (parentUid || rootUid) (s.cvLog || []).forEach(function (c) {
+      if (c.uid === (parentUid || rootUid)) {
+        c.nextUid = uid; c.outcome = '后续已于第' + s.date.y + '年' + s.date.m + '月处理，决定记录保留';
+      }
+    });
+    (s.cvLog = s.cvLog || []).push({
+      uid: uid, tplId: it.tplId, y: s.date.y, m: s.date.m,
+      kind: it.incident ? '突发' : it.follow ? '后续' : '办事',
+      title: ins.title, body: rec.text, decide: rec.decide,
+      ownerScope: rec.ownerScope, ownerPlace: rec.ownerPlace,
+      parentUid: parentUid || rootUid || '', projectId: rec.startProject || rec.projectId || '',
+      outcome: rec.outcome
+    });
     return rec;
   };
 
+  /* 手动、自动与跑批共用同一结算入口；markDone 保留为兼容的记账原语。 */
+  G.resolve = function (s, uid, optIdx) {
+    if (s.over) return null;
+    var item = ((s.monthEvents && s.monthEvents.items) || []).filter(function (it) { return it.uid === uid; })[0];
+    if (!item || (!item.noSlot && G.slotsLeft(s) <= 0)) return null;
+    if (!item.required && !item.chain && !item.follow && !item.derived &&
+        G.instances(s).some(function (ins) { return ins.required && !ins.done; })) return null;
+    var before = {
+      attrs: Object.assign({}, s.attrs), panels: Object.assign({}, s.panels),
+      money: s.money || 0, review: s.reviewRisk || 0
+    };
+    var rec = G.markDone(s, uid, optIdx);
+    if (!rec) return null;
+    if (ST.svc.apply) ST.svc.apply.delta(s, rec.d, { tier: rec.tier, text: rec.text });
+    var effects = { attrs: {}, panels: {}, cash: (s.money || 0) - before.money,
+      review: (s.reviewRisk || 0) - before.review };
+    ['rep', 'sub', 'net', 'pol', 'risk', 'health'].forEach(function (k) {
+      var v = Math.round(((s.attrs[k] || 0) - (before.attrs[k] || 0)) * 100) / 100;
+      if (v) effects.attrs[k] = v;
+    });
+    ['gdp', 'budget', 'env', 'debt'].forEach(function (k) {
+      var v = Math.round(((s.panels[k] || 0) - (before.panels[k] || 0)) * 100000) / 100000;
+      if (v) effects.panels[k] = v;
+    });
+    rec.effects = effects;
+    var cv = s.cvLog[s.cvLog.length - 1];
+    cv.effects = effects;
+    return rec;
+  };
   G.slotsLeft = function (s) {
     var me = s.monthEvents;
     if (!me) return 4;

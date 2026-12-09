@@ -884,7 +884,7 @@
       /* 收下就是收下：廉政风险直接跳一大截，不乘 k（这一档与「办事方式」无关，是底线问题） */
       if (EF && EF.risk) d.risk += EF.risk.corruptHit;
       /* 3.1 / 3.5.2：接了这一档，钱就留在手里（金额按职级与事件大小给） */
-      if (ST.svc.asset && ST.svc.asset.corruptWan) d.illegal = ST.svc.asset.corruptWan(s, size);
+      if (!mods.noBenefit && ST.svc.asset && ST.svc.asset.corruptWan) d.illegal = ST.svc.asset.corruptWan(s, size);
     }
     /* m15065 围猎中间态（先收后退/小额多次/代收挂靠/违规请托/热点拖延）：
      * 当时不爆——当场只留低风险，挂进 s.trapLedger，由引擎逐年扫描翻旧账。 */
@@ -939,8 +939,9 @@
     ['rep', 'sub', 'net', 'risk', 'health'].forEach(function (kk) {
       d[kk] = Math.round(d[kk] * 10) / 10;
     });
-    /* 内务事件：不产生政绩，面板也只在 apply 里按 15% 计 */
+    /* 内务事件不产生地方发展政绩，也不改变地方经济面板。 */
     if (tpl && tpl.scope === 'internal') { d.pol = 0; d.internal = true; }
+    d.panelPending = I.decisionKey(tier, odec) === 'procedural';
     d.pol = Math.round(d.pol * 100) / 100;
     d.review = Math.round(d.review * 10) / 10;
     return d;
@@ -1110,6 +1111,7 @@
         text: text,
         decide: I.decisionKey(o.tier, o),
         advance: o.advance === true,
+        startProject: o.startProject || null,
         mods: o.mods || {},
         attr: o.attr || null,
         d: I.optDelta(s, o.tier, size, o.mods, tpl, o.attr, { decide: o.decide, advance: o.advance })

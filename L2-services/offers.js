@@ -1746,11 +1746,13 @@
      * 原部门未完成项目移交（k 清零、记 former，调回后从零累进）。
      * s.post 已更新为新岗位，onTransfer 只清不属于新部门的项目，同部门内晋升不误伤。 */
     if (ST.svc.project && ST.svc.project.onTransfer) {
-      ST.svc.project.onTransfer(s, pend.type);
+      ST.svc.project.onTransfer(s, pend.type, oldP);
     }
 
     /* 换了辖区/层级 → 面板基本面按新本级重取（3.4.3）。同辖区内调动保留既有值。 */
-    if (ST.rt && ST.rt.engine && ST.rt.engine.reinitPanels && oldBand !== c.band) {
+    if (ST.rt && ST.rt.engine && ST.rt.engine.reinitPanels &&
+        (oldBand !== c.band || (ST.svc.project &&
+          ST.svc.project.jurisdictionOf(oldP) !== ST.svc.project.jurisdictionOf(s.post)))) {
       ST.rt.engine.reinitPanels(s, true);
     }
     /* 岗位变动 → 人脉名单全量换血（2026-12-09 用户口径：与僚属派生式对齐，

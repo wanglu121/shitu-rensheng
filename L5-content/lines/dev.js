@@ -266,7 +266,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "按评审排序公开定分配：把排序和评审意见原样上会，谁来打招呼记在会议记录里" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "分批保障前列成熟项目：前四按条件安排，其余留备选，不为平均分散资金，接受部分街区延后" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交原排序集体审议：附评审依据和招呼记录，待会议定名单，不提前承诺" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "将关系街区提名次：把领导关注编成优先理由，挤掉评审更高项目" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "将关系街区提名次：把领导关注编成优先理由，挤掉评审更高项目" }
       ]
     },
 
@@ -641,7 +641,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "按投向成熟度公开排序：按项目成熟度和资金投向要求排序，评分表和排序理由一并上会，打招呼的事记进纪要" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "集中保障最成熟领域项目：在国债规定内优先可实施项目，其余留储备，接受领域分布不均" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交五领域分配会审：附评分依据和招呼记录，待班子审定再拨" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "凭招呼抬水利排序：把未获正式政策支持说成上级重点，徇情分配资金" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "凭招呼抬水利排序：把未获正式政策支持说成上级重点，徇情分配资金" }
       ]
     },
     {

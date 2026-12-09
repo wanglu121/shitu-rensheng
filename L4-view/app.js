@@ -605,9 +605,8 @@
      * 不再计入新部门面板，换地方则新区域自然不体现。已建成（done）的不再
      * 算在手专项。老存档无 projects 时为 0。 */
     var lineLabel = generic ? ((S.post && S.post.deptName) || '本部门') : line;
-    var curDept = (S.post && S.post.deptName) || '';
     var nProj = (S.projects || []).filter(function (p) {
-      return p.deptName === curDept && !p.done;
+      return ST.svc.project && ST.svc.project.belongs(S, p) && !p.done;
     }).length;
 
     var summary = '部门预算 ' + (sharePct ? sharePct.toFixed(0) + '%' : '—') +
@@ -802,6 +801,8 @@
     rebuildBlock('archive', archiveCard);   /* 履历多一条 */
     rebuildBlock('status', statusCard);     /* 健康/僚属/人脉/口碑 变了 */
     rebuildBlock('perf', perfCard);         /* 绩效可能加档 */
+    rebuildBlock('local', localDeptCard);   /* 项目阶段与地方指标即时同步 */
+    rebuildBlock('assets', assetCard);      /* 涉腐所得等资产变化即时同步 */
     /* 底部操作条与悬浮主钮：待办数、文案都在变，单独重建 */
     var oldA = $('.actions');
     if (oldA) oldA.parentNode.removeChild(oldA);
@@ -1201,7 +1202,8 @@
     /* 标题行 */
     var head = h('div', 'st-head');
     head.appendChild(h('h3', 'st-title', title));
-    var x = h('button', 'st-x btn ghost sm', '✕');
+    var x = h('button', 'st-x btn ghost sm', '×');
+    x.style.fontFamily = 'Arial, sans-serif';
     x.setAttribute('type', 'button');
     x.setAttribute('aria-label', '关闭');
     head.appendChild(x);
@@ -1538,7 +1540,7 @@
       ['娘家', c.fam.name],
       ['感情', f.love + ' / 100' + (f.love < 40 ? '（不睦，影响晋升）' : f.love < 60 ? '（有点淡）' : '（和睦）')],
       ['成婚', f.since ? ymText(f.since) : '—'],
-      ['带来', '人脉 ' + (c.net > 0 ? '+' : '') + c.net + '　口碑 ' + (c.rep > 0 ? '+' : '') + c.rep +
+      ['助力条件', '人脉 ' + (c.net > 0 ? '+' : '') + c.net + '　口碑 ' + (c.rep > 0 ? '+' : '') + c.rep +
         '　健康 ' + (c.health > 0 ? '+' : '') + (c.health || 0) + '　家人出事概率 ×' + c.risk],
       ['子女', (f.kids || 0) + ' / 3 个']
     ];
@@ -1561,7 +1563,8 @@
     if (F.canChild(S)) {
       var kb = h('button', 'btn primary');
       kb.style.cssText = 'margin-top:12px;width:100%;';
-      kb.textContent = '商量要个孩子';
+      var childPlan = F.childPreview ? F.childPreview(S) : null;
+      kb.textContent = '商量要个孩子' + (childPlan ? ' · 一次性开支 ' + childPlan.cost + ' 元' : '');
       kb.addEventListener('click', function () {
         var r = F.haveChild(S);
         famNotice = r ? ('添了一个孩子，现在 ' + r.kids + ' 个，花费 ' + (r.cost / 10000).toFixed(2) + ' 万元。')
@@ -1582,11 +1585,25 @@
       kmax.style.cssText = 'font-size:11.5px;margin-top:10px;color:var(--ink-3);';
       kmax.textContent = '孩子已经有 3 个了，家里就不再添了。';
       sh.body.appendChild(kmax);
+    } else if ((f.kids || 0) < 3 && S.age <= 46) {
+      var childTip = h('div', 'muted');
+      childTip.style.cssText = 'font-size:11.5px;margin-top:10px;color:var(--ink-3);';
+      var gap = f.childAt ? (S.date.y - f.childAt.y) * 12 + S.date.m - f.childAt.m : 999;
+      if (gap < (F.CHILD_GAP_MONTHS || 12)) {
+        childTip.textContent = '上次添丁后至少间隔一年再考虑下一个孩子，还需 ' +
+          ((F.CHILD_GAP_MONTHS || 12) - gap) + ' 个月。';
+      } else {
+        var plan = F.childPreview ? F.childPreview(S) : null;
+        childTip.textContent = '先准备好添丁的一次性开支' + (plan ? '（' + plan.cost + ' 元）' : '') + '，再一起商量。';
+      }
+      sh.body.appendChild(childTip);
     }
 
     var note = h('div', 'muted');
     note.style.cssText = 'font-size:11.5px;margin-top:10px;line-height:1.7;color:var(--ink-3);';
-    note.textContent = '感情每年会自然变化，事件里对家人的态度也会影响它。感情低于 40 会影响晋升评定；低于 20 有离婚风险。家人收礼会推高审查风险。';
+    note.textContent = '配偶条件持续参与晋升评价，登记时人脉与口碑折半入账，每项最多 5 点。' +
+      '感情受日常相处、月度疏于维护和年度变化影响；低于 60 会减弱晋升评价，低于 40 影响更大，低于 20 有离婚风险。' +
+      '家人收礼会留下审查线索，所得单列并可被追缴。';
     sh.body.appendChild(note);
     return sh;
   }
@@ -1716,7 +1733,7 @@
     if (!list.length) {
       var none = h('div', 'muted');
       none.style.cssText = 'font-size:12.5px;line-height:1.8;margin:6px 0;';
-      none.textContent = '还没有立起来的项目。等手上有了审批权，项目会从日常工作里冒出来。';
+      none.textContent = '暂无已立项项目。明确批准建设的事项会进入这里，招商框架和续建拨款另按原事项接续。';
       sh.body.appendChild(none);
       return sh;
     }
@@ -1727,7 +1744,8 @@
       card.style.cssText = 'margin:10px 0;padding:11px 12px;';
       var hd = h('div', 'card-hd');
       hd.appendChild(h('h2', null, p.name));
-      hd.appendChild(h('span', 'aside', p.done ? '已建成' : '在建 ' + pr.pct + '%'));
+      var owned = PJ.belongs(S, p);
+      hd.appendChild(h('span', 'aside', !owned ? '原单位项目' : p.scheduled ? '待排期' : p.done ? '已完成' : p.blocked ? '待核验' : '在建 ' + pr.pct + '%'));
       card.appendChild(hd);
 
       var bar = h('div', 'progress');
@@ -1742,12 +1760,15 @@
       sub.textContent = (p.done ? '全程已走完' : pr.label) +
         '｜启动于 ' + ymText({ y: p.startY, m: p.startM });
       card.appendChild(sub);
+      card.appendChild(kv('归属单位', [p.ownerPlace, p.deptName].filter(Boolean).join(' · ') || '原档未记录'));
+      if (!owned) card.appendChild(kv('承办状态', '已移交，后续推进与财政不计入当前单位'));
+      if (p.origin) card.appendChild(kv('立项依据', p.origin.choice));
 
       card.appendChild(kv('已结算阶段', (p.k || 0) + ' / ' + p.n));
       var sum = (p.settled || []).reduce(function (a, x) { return a + (x.pol || 0); }, 0);
       sum = Math.round(sum * 10) / 10;
       card.appendChild(kv('累计政绩', (sum > 0 ? '+' : '') + sum));
-      card.appendChild(kv('财务口径', fin.label));
+      card.appendChild(kv('财务口径', owned ? fin.label : '留在原单位，当前岗位不承担项目现金流'));
       var coef = [];
       if (fin.budget) coef.push('财政 ' + (fin.budget > 0 ? '+' : '') + fin.budget + '‰/月');
       if (fin.gdp) coef.push('GDP +' + fin.gdp + '‰/月');
@@ -2270,7 +2291,8 @@
       list.push({
         y: c.y || 1, m: c.m || 1, kind: c.kind || '办事',
         title: c.title || '办结事项',
-        body: c.body || ''
+        body: (c.body || '') + (c.ownerPlace ? '\n当时辖区：' + c.ownerPlace : '') +
+          (c.outcome ? '\n去向：' + c.outcome : '')
       });
     });
     (S.docs || []).forEach(function (d) {
@@ -2324,7 +2346,7 @@
         t1.style.cssText = 'font-size:13px;color:var(--ink);';
         t1.textContent = e.title;
         var t2 = h('div', 'muted');
-        t2.style.cssText = 'font-size:11.5px;margin-top:2px;';
+        t2.style.cssText = 'font-size:11.5px;margin-top:4px;line-height:1.8;white-space:pre-line;overflow-wrap:anywhere;';
         t2.textContent = e.body;
         mid.appendChild(t1);
         mid.appendChild(t2);
@@ -3289,7 +3311,7 @@
     /* 廉洁风险（用户 2026-11-11）：累积型，数值越大腐败风险越高；
      * 变化跟随已定机制（处置方式/涉腐击中/每月场合漂移），此处只读展示。 */
     var risk = Math.round(S.attrs.risk || 0);
-    grid.appendChild(statusBtn('廉洁', risk, riskVerdict(risk),
+    grid.appendChild(statusBtn('廉政风险', risk, riskVerdict(risk),
       function () { if (ST.view.toast) ST.view.toast('廉洁风险是累积账：糊弄办事、涉腐与围猎都会往上堆，较真与时间能压住它。风险高 → 审查风险抬升 → 立案定档上浮。'); }));
     card.appendChild(grid);
     return card;
@@ -4100,7 +4122,8 @@
     var PJ = ST.svc.project;
 
     /* —— 项目条：展开列表，点一条看时间线（用户 2026-11-13：行序调到最前）—— */
-    var pjTip = unlocked ? (projects.length ? projects.length + ' 项 ›' : '暂无项目') : '副科级解锁';
+    var ownedN = projects.filter(function (p) { return PJ && PJ.belongs(S, p); }).length;
+    var pjTip = unlocked ? (projects.length ? '本单位 ' + ownedN + ' 项 · 履历 ' + projects.length + ' 项 ›' : '暂无项目') : '副科级解锁';
     var rowProj = stripRow('项目', pjTip, unlocked && projects.length > 0, function (pane) {
       var list = projects.slice().sort(function (a, b) {
         return (a.done ? 1 : 0) - (b.done ? 1 : 0) || (b.k || 0) - (a.k || 0);
@@ -4111,7 +4134,8 @@
         var row = h('button', 'pj-row');
         row.setAttribute('type', 'button');
         row.appendChild(h('b', null, p.name));
-        row.appendChild(h('span', 'pj-st', p.done ? '已建成' : (pr.label || pr.pct + '%')));
+        var owned = PJ && PJ.belongs(S, p);
+        row.appendChild(h('span', 'pj-st', !owned ? '原单位 · 已移交' : p.scheduled ? '已批准 · 待建设排期' : p.done ? '已完成' : (pr.label || pr.pct + '%')));
         var tl = h('div', 'pj-tl');
         tl.style.display = 'none';
         var open2 = false;
@@ -4119,10 +4143,14 @@
           open2 = !open2;
           if (open2 && !tl.childNodes.length) {
             tl.appendChild(h('div', 'pj-tl-hd', '启动于 ' + ymText({ y: p.startY, m: p.startM })));
+            tl.appendChild(h('div', 'pj-tl-row', '归属：' + [p.ownerPlace, p.deptName].filter(Boolean).join(' · ')));
+            if (p.origin) tl.appendChild(h('div', 'pj-tl-row', '立项决定：' + p.origin.choice));
             (p.settled || []).forEach(function (x) {
-              var lineTxt = ymText(x) + ' · 结算 ' + (x.pol > 0 ? '+' : '') +
+              var lineTxt = ymText(x) + (x.advanced === false ? ' · 条件待核，本阶段未完成' : ' · 阶段已办理') +
+                ' · 结算 ' + (x.pol > 0 ? '+' : '') +
                 Math.round(x.pol * 10) / 10 + ' 政绩' + (x.note ? '（' + x.note + '）' : '');
               tl.appendChild(h('div', 'pj-tl-row', lineTxt));
+              if (x.text) tl.appendChild(h('div', 'pj-tl-row', '当时选择：' + x.text));
             });
             tl.appendChild(h('div', 'pj-tl-row cur', p.done ? '全程已走完' : ('当前：' + (pr.label || ''))));
           }
@@ -4171,10 +4199,8 @@
         var staff = dept ? staffOf(dept) : null;
         /* 项目数按**归属部门**统计（项目跟部门不跟人）——旧档项目无 deptName
          * 字段时回落按条线匹配（本部门条线的事件起的项目算本部门）。 */
-        var myLn0 = (ST.svc.inst && ST.svc.inst.lineOf) ? ST.svc.inst.lineOf(S) : 'gov';
         var deptProjN = projects.filter(function (p) {
-          if (p.deptName) return p.deptName === dept;
-          return (p.line || 'gov') === myLn0;
+          return PJ && PJ.belongs(S, p) && !p.done;
         }).length;
         var yEnd = (ST.svc.salary && ST.svc.salary.yearEndSubsidy)
           ? fmtMoney(ST.svc.salary.yearEndSubsidy(S)) : '—';

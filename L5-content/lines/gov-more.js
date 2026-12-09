@@ -365,7 +365,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "如实判定不达标并设复验节点：到{org}现场把不达标处核实，结论照实写，整改清单和复验节点一并列明" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "分项验收独立合格部分：仅在规则允许且不影响整体安全时分别验收，缺陷部分整改后复验，不把全项目写合格" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提请验收争议技术复核：附两处缺陷及企业意见，交有权验收人员审查，结论未定不签合格" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', advance: true, text: "照顾企业人情虚签项目合格：签「合格」，企业说不会忘了这份情" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', advance: true, text: "照顾企业人情虚签项目合格：签「合格」，企业说不会忘了这份情" }
       ]
     }
 

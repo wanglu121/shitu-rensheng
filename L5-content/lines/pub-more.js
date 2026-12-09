@@ -320,7 +320,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "公开采购并报告说情：按程序公开比价、参数不提前透露，把托人说情的情况报纪检，与{org}的接触一并记录在案" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "选择公开竞争的标准装备：采用满足警务需求的通用参数，降低定制功能投入，按采购程序评审供应商" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "移交采购办审核方案：封存报价及说情记录，由采购部门审查参数和程序后组织采购" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "泄露参数帮助关系供应商中标：给这家透个参数，让他把价压一点，事后再谢" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "泄露参数帮助关系供应商中标：给这家透个参数，让他把价压一点，事后再谢" }
       ]
     },
     {

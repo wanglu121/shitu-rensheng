@@ -138,7 +138,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "督促按结构条件编多套配备方案：按结构要求排出几套方案，把每个位置的条件写清，报前先与几位老同志逐个谈" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "按上级框架报一套实证方案：按上级口径先报一版，人选条件写实，留出调整余地" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交班子配备条件专项审查：附任用资格与争议，获把关意见后再定人选" },
-        { tier: 'poor', mods: { corrupt: true }, decide: 'improper', text: "把关系人全部塞入换届班子：把打招呼的都安排进去，先稳住人心，剩下的以后再说" }
+{ tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "把关系人全部塞入换届班子：把打招呼的都安排进去，先稳住人心，剩下的以后再说" }
       ]
     }
 

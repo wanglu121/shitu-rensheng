@@ -107,7 +107,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟按标准安排接待和工作保障：严格按标准拟，把工作安排做实，不搞额外接待；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟压缩陪同与车辆共用：住宿按标准就近，陪同只留业务联系人，车辆合并调度，减少便利性换节支；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交接待规格与用车方案审批：附来访人数和工作行程，审定后安排住宿及公务车；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "提高接待标准改名报销：悄悄提高一档，账走别的名目" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "提高接待标准改名报销：悄悄提高一档，账走别的名目" }
       ]
     },
 
@@ -390,7 +390,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "按岗位条件组织依法考察比选：先定岗位职责和条件，交组织部门按程序考察比选，全程留痕" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "依法安排临时主持再开展考察：选符合条件人员按程序暂主持，不作为正式任命替代，观察工作衔接后依规比选" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交空岗与候选条件组织审核：按干部管理权限走程序，核实争议事项后再研究" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "安排熟人任职后补程序：先安排自己熟的人顶上，程序后面补" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "安排熟人任职后补程序：先安排自己熟的人顶上，程序后面补" }
       ]
     },
     {

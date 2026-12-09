@@ -183,7 +183,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "按培训质量与就业率分配：按上年培训合格率和就业率排名分配，方案上会、公示，打招呼的那家按分数排" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "按任务量兼顾覆盖面分配：预先公布名额和合格率门槛，允许小机构参与并接受公示监督" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交补助分配方案集体审议：附各家资质和数据，回避打招呼影响，审定前不定名单" },
-        { tier: 'poor', mods: { corrupt: 1 }, attr: { net: 0.5 }, decide: 'improper', text: "照顾打招呼机构：无依据提高分配档次，用办学条件掩饰关系照顾" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, attr: { net: 0.5 }, decide: 'improper', text: "照顾打招呼机构：无依据提高分配档次，用办学条件掩饰关系照顾" }
       ]
     }
 

@@ -138,6 +138,7 @@
       /* 决定标记随归一化保留，后续事件与即时结算使用同一份选择语义。 */
       if (Object.prototype.hasOwnProperty.call(o, 'decide')) option.decide = o.decide;
       if (Object.prototype.hasOwnProperty.call(o, 'advance')) option.advance = o.advance;
+      if (o.startProject) option.startProject = Object.assign({}, o.startProject);
       return option;
     }
     t.opts = (tpl.opts || []).map(normOpt);

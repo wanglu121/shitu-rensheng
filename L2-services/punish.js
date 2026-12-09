@@ -359,8 +359,9 @@
   /* 结算一次审查：att ∈ refuse/shift/partial/full。
    * 返回 { outcome:'none'|key, name, note }；无处分 outcome='none'。 */
   PUN.resolveReview = function (s, att) {
+    if (!s.pendingReview || s.over) return null;
     var rng = ST.svc.rng.stream(s, 'punish');
-    var rk = s.pendingReview || PUN.makeReview(s);
+    var rk = s.pendingReview;
     /* 审查发生即刷新保底计时（无论结果） */
     s._lastReviewAt = { y: s.date.y, m: s.date.m };
     s.pendingReview = null;

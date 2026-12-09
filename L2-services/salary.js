@@ -222,11 +222,11 @@
   };
 
   /* 每年 1 月：结算上一年年终补贴 + 更新加成（4.3「次年 1 月执行」）*/
-  SAL.newYear = function (s) {
+  SAL.newYear = function (s, earnedSubsidy) {
     var C = cfg(), out = { subsidy: 0, bonusBefore: 0, bonusAfter: 0, frozen: false, capped: false };
 
     /* 上一年年终补贴 */
-    out.subsidy = SAL.yearEndSubsidy(s);
+    out.subsidy = typeof earnedSubsidy === 'number' ? earnedSubsidy : SAL.yearEndSubsidy(s);
     s.money = (s.money || 0) + out.subsidy;
     if (ST.svc.asset && ST.svc.asset.income) ST.svc.asset.income(s, out.subsidy);
 

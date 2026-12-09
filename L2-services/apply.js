@@ -78,7 +78,6 @@
     /* ---- 政绩 ----
      * 内务（scope:'internal'）不产生政绩：办公用品、值班表、会议纪要办得再好，
      * 也不是「地方发展成果」。内务只影响绩效档位与口碑僚属。 */
-    if (d.internal) { /* 见下：面板与政绩都按内务口径处理 */ }
     if (typeof d.pol === 'number' && d.pol && !d.internal) {
       /* A4 难度补偿（P0672 / m16562④）：T3 欠发达地区政绩 ×1.30（mods.difficultyComp） */
       var DC = ST.cfg.score && ST.cfg.score.mods && ST.cfg.score.mods.difficultyComp;
@@ -132,16 +131,9 @@
     var tier = opt.tier;
     /* 联动链专属面板Δ（chainDelta.pan，千分比）优先于按档位的通用面板Δ */
     var pd = tier && ST.cfg.settle && ST.cfg.settle.panelDelta && ST.cfg.settle.panelDelta[tier];
-    if (d.pan) {
-      pd = {};
-      var panAlias = { fin: 'budget', gdp: 'gdp', debt: 'debt', env: 'env', land: 'land', pop: 'pop', income: 'income' };
-      Object.keys(d.pan).forEach(function (k0) {
-        var kk = panAlias[k0] || k0;
-        if (typeof s.panels[kk] === 'number' && d.pan[k0]) pd[kk] = s.panels[kk] * d.pan[k0] / 1000;
-      });
-      if (!Object.keys(pd).length) pd = null;
-    }
-    if (pd) {
+    /* 专属面板向量保持千分比，统一在落盘时换算一次，避免 GDP/债务被二次乘基数。 */
+    if (d.pan) pd = d.pan;
+    if (pd && !d.internal && !d.panelPending) {
       var P = (ST.cfg.panel && ST.cfg.panel.panels) || [];
       var unitMap = (ST.cfg.settle && ST.cfg.settle.panelUnit) || {};
       var panW = d.panW || null;          /* 条线取向：cluster → 各面板的倍率 */
@@ -152,19 +144,19 @@
         var def = null;
         for (var i = 0; i < P.length; i++) if (P[i].key === k) { def = P[i]; break; }
         /* 量纲按 settle 的字段名（k0，如 fin）查，不能按面板键（budget）查 */
-        var dv = unitMap[k0] === 'permille' ? s.panels[k] * pd[k0] / 1000 : pd[k0];
+        var unit = unitMap[k0] || unitMap[k === 'budget' ? 'fin' : k];
+        var dv = unit === 'permille' ? s.panels[k] * pd[k0] / 1000 : pd[k0];
         /* 条线取向 × 事件规模（2026-11-08）：招商的 2 亿项目与科室的一纸报表
          * 对同一格面板的影响不该一样；这两层乘子就是「区分度」本身。 */
         if (panW && typeof panW[k0] === 'number') dv *= panW[k0];
         if (typeof d.panSize === 'number') dv *= panSz;
-        /* 内务对面板的影响只有 15%：一场会的纪要对 GDP 本就不该有国民账户级的影响 */
-        if (d.internal) dv *= 0.15;
         var v = s.panels[k] + dv;
         var lo = def && typeof def.min === 'number' ? def.min : 0;
         var hi = def && typeof def.max === 'number' ? def.max : 1e9;
         s.panels[k] = Math.max(lo, Math.min(hi, v));
         if (pd[k0]) s._flash.panel[k] = pd[k0] > 0 ? 1 : -1;
       });
+      if (ST.svc.panel && ST.svc.panel.derive) ST.svc.panel.derive(s);
     }
 
     /* ---- 重大事件优秀办结（P0637，score.formula.special.greatSettle）----

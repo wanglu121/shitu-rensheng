@@ -40,7 +40,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核签收督进展并反馈举报人：调转办单和签收记录，书面催办并要阶段进展，同步向举报人反馈受理情况，办结前每周跟一次；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟催书面阶段进展后如实报待查：打电话催办，要一份书面进展，先给上级报「正在核查」；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟上报转办未回申请督办审定：不虚报办结，按程序说明当前状态；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "删线索让举报人另找公安：让举报人自己去找公安，把线索从台账上销掉" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "删线索让举报人另找公安：让举报人自己去找公安，把线索从台账上销掉" }
       ]
     },
     {
@@ -152,7 +152,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "督核借调期限与真实考核材料：按借调规定核期限和考核归属，超期的办延期或回岗，评优由借用单位出具实绩材料再议" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "要求借用单位评价后按实定级：评优依条件处理，不无依据给优秀" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交借调超期与考核归属审查：待审定后依法签表，不沿用往年评价" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "签无实绩佐证优秀充单位成绩：给他签优秀，反正在外面也算本单位的成绩" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "签无实绩佐证优秀充单位成绩：给他签优秀，反正在外面也算本单位的成绩" }
       ]
     },
 
@@ -196,7 +196,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核实法定条件报有权机关审缓缴：不受说情影响，符合条件依法报批，不符合书面说明并告知救济，不把延期申报当替代延期缴税；将拟办意见报主管负责人审定" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟协调合法债务履行方案：核清真实资金困难，依法申请符合条件的延期缴税及合法担保，不能擅自放宽期限；将拟办意见报主管负责人审定" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交缓缴申请逐级审查：附经营资金和欠税材料，按批准权限上报，未获批准照法定缴纳义务处理；将拟办意见报主管负责人审定" },
-        { tier: 'poor', mods: { corrupt: 1, overreach: 1 }, decide: 'improper', text: "越权给关系企业批准缓缴：批三个月，让他先把欠税压下来别进考核" }
+        { tier: 'poor', mods: { corrupt: 1, overreach: 1, noBenefit: true }, decide: 'improper', text: "越权给关系企业批准缓缴：批三个月，让他先把欠税压下来别进考核" }
       ]
     },
     {
@@ -224,7 +224,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "依法实查异常领票及变更风险：启动实地核查并调法人变更与资金流水，核查期间按规定调整领票额度，涉嫌虚开的移交稽查" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "核营业真实性再审领票额度：核实联系人、地址和交易，符合法定条件才调整额度，保留真实经营的正常供票" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交异常领票风险审查：将变更、空号及顶额记录报风险部门，依法决定核查和必要措施" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "按说情照发存疑发票额度：有人打招呼就照发，出问题再说" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "按说情照发存疑发票额度：有人打招呼就照发，出问题再说" }
       ]
     },
     {
@@ -324,7 +324,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "核查订单配送扫码并依法处理：按内管规程核查订单、配送和落地扫码记录，约谈当事人并调监控，属实的按规定处理并上报" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "对三单差异分线核实当事人：先查可用记录与监控，人物责任按证据认定，其他供货流程另复核" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交客户经理流向异常内管审核：保留原订单和先进评定信息，依法审查，不让本人改掉源数据" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "照顾先进客户经理篡改流向记录：让先进那位把记录改过来，别影响评优" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "照顾先进客户经理篡改流向记录：让先进那位把记录改过来，别影响评优" }
       ]
     },
 
@@ -440,7 +440,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "依法审查质疑并改不合理条件：按质疑处理程序暂停招标，逐条核资质条件的必要性，删除不合理条款后重新公告" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "要求必要性论证再分别处理：有合法依据条件保留，不合理项删改公告，接受重新招标时间成本" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "移交资质质疑正式审核：附唯一匹配条件与质疑函，待有权部门审查后答复" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "替招标人挡合理质疑：不核排他条件，维持量身门槛照顾特定单位" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "替招标人挡合理质疑：不核排他条件，维持量身门槛照顾特定单位" }
       ]
     },
 

@@ -171,6 +171,7 @@
   /* ---------------- 接触期 ---------------- */
   F.startCourt = function (s, cand) {
     var f = F.init(s);
+    if (f.married || !cand) return f;
     f.courting = cand;
     f.courtSince = { y: s.date.y, m: s.date.m };
     f.love = Math.max(f.love || 0, F.COURT.start + (cand.net > 6 ? 4 : 0) + (cand.trait.key === 'gentle' ? 4 : 0));
@@ -201,6 +202,7 @@
       if (tr && tr.loveDrift < 0) add = Math.max(1, add - 1);
     }
     s.money = (s.money || 0) - def.cost;
+    if (def.cost > 0 && ST.svc.asset && ST.svc.asset.spend) ST.svc.asset.spend(s, def.cost);
     f.love = Math.max(0, Math.min(100, Math.round((f.love || 0) + add)));
     maintUse(f, s);
     return { ok: true, add: add, love: f.love, cost: def.cost, name: def.name };
@@ -224,6 +226,7 @@
 
   F.marry = function (s, cand) {
     var f = F.init(s);
+    if (f.married) return f;
     if (!f.courting && cand) F.startCourt(s, cand);
     var c = f.courting || cand;
     if (!c) return f;
@@ -262,37 +265,43 @@
   /* 要孩子也要感情到位（2026-11-16 用户要求）：亲密度 ≥60 才会谈要孩子，
    * 与结婚门槛同标；不足时 UI 明确提示还差多少。 */
   F.CHILD_LOVE = 60;
+  F.CHILD_GAP_MONTHS = 12;
+  /* 费用与新生儿信息按本次决定确定，预览和资金不足的尝试不消耗推进随机流。 */
+  F.childPreview = function (s) {
+    var f = F.init(s), kidNo = (f.kidAt || []).length;
+    var r = ST.svc.rng.at(s.seed, 'child:' + kidNo + ':' + s.date.y + ':' + s.date.m);
+    var female = r.chance(0.5), sn = String(s.name || '').charAt(0) || '';
+    var birth = {
+      y: s.date.y, m: s.date.m, sex: female ? 'f' : 'm',
+      name: (ST.content.childName ? ST.content.childName(r, sn, female)
+        : (ST.content.personName ? ST.content.personName(r) : '')) || ('孩子' + (kidNo + 1))
+    };
+    return { birth: birth, cost: 4000 + Math.round(r.next() * 6000) };
+  };
   F.canChild = function (s) {
     var f = F.init(s);
     if (!f.married) return false;
     if ((f.kids || 0) >= 3) return false;
     if (s.age > 46) return false;
     if (f.love < F.CHILD_LOVE) return false;
+    if (f.childAt && monthsBetween(f.childAt, s.date) < F.CHILD_GAP_MONTHS) return false;
+    if ((s.money || 0) < F.childPreview(s).cost) return false;
     return true;
   };
 
   F.haveChild = function (s) {
     var f = F.init(s);
     if (!F.canChild(s)) return null;
-    var r = rng(s, 'child:' + (f.kids || 0) + ':' + s.date.y);
+    var preview = F.childPreview(s), birth = preview.birth;
+    /* 养育是一笔长期开销：这里只记一次性，年度再有零星支出 */
+    var cost = preview.cost;
+    if ((s.money || 0) < cost) return null;
     f.kids = (f.kids || 0) + 1;
     f.childAt = { y: s.date.y, m: s.date.m };
-    /* 每个孩子各自的出生月份：支出要按年龄分档（用户 m14808）*/
     if (!Array.isArray(f.kidAt)) f.kidAt = [];
-    var kidNo = f.kidAt.length;
-    /* 性别各半（2026-11-20 用户口径：儿子就是儿子，女儿就写女儿）；
-     * 随父姓（玩家默认男性）——不再「一家四口四个姓」。 */
-    var female = r.chance(0.5);
-    var sn = String(s.name || '').charAt(0) || '';
-    f.kidAt.push({
-      y: s.date.y, m: s.date.m,
-      sex: female ? 'f' : 'm',
-      name: (ST.content.childName ? ST.content.childName(r, sn, female)
-        : (ST.content.personName ? ST.content.personName(r) : '')) || ('孩子' + (kidNo + 1))
-    });
-    /* 养育是一笔长期开销：这里只记一次性，年度再有零星支出 */
-    var cost = 4000 + Math.round(r.next() * 6000);
+    f.kidAt.push(birth);
     s.money = (s.money || 0) - cost;
+    if (ST.svc.asset && ST.svc.asset.spend) ST.svc.asset.spend(s, cost);
     f.love = Math.min(100, f.love + 6);
     ensureActs(f, s).used.child = 1;   /* 孩子的事单独记一次，不占每月维护槽 */
     return { kids: f.kids, cost: cost };
@@ -334,7 +343,9 @@
       /* 配偶收「心意」＝廉政类（m17568 定档算式性质记账） */
       if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, 12, 'integrity');
       else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + 12);
-      s.money = (s.money || 0) + amt * 10000;
+      if (ST.svc.asset && ST.svc.asset.addIllegal) {
+        ST.svc.asset.addIllegal(s, amt * 10000, '家人收受心意·' + f.spouse.name);
+      } else s.money = (s.money || 0) + amt * 10000;
       log && log.push('【家事】' + f.spouse.name + '收了朋友 ' + amt + ' 万元的“心意”，审查风险上涨。');
       f.quarrel = (f.quarrel || 0) + 1;
     }

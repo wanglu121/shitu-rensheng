@@ -135,7 +135,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "依捐赠意向与困难程度分配：按捐赠人意向和困难程度排序，方案上会、公示，分配过程全程留痕" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "按属地困难台账分配并公示：按{place}报的困难台账分，方案公示，打招呼的那家按标准给" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交慈善会分配方案审议：让慈善会自己定，局里只出个指导意见" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "给关系院额外多分并隐账：给打招呼那家多分一点，理由写「特殊情况」，账上抹平" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "给关系院额外多分并隐账：给打招呼那家多分一点，理由写「特殊情况」，账上抹平" }
       ]
     },
 

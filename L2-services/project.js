@@ -9,14 +9,55 @@
  *   · 调离结算：已结算笔次全保留；未走到的拿不到；
  *     落成时给启动者补「启动者贡献分 = 落成结算额 × (0.20 + 0.20×k/n)」。
  *
- * 事件实例仍然不落盘：项目里只存 {id, name, size, stageIdx, dates, starter, k, n}，
- * 链节点事件按 (id, stageIdx) 现算重建，与 generate.js 的口径一致。
+ * 未办节点按项目阶段与本阶段处理次数重建；已办节点保留当月快照，
+ * 使阶段推进或待核重试后，原卡仍能显示当时的选择。
  * ========================================================================== */
 (function (ST) {
   'use strict';
 
   var P = ST.svc.project = {};
   var CFG = function () { return ST.cfg.chain; };
+
+  /* 管辖范围只取本级及上级专名；同县换部门保留地方基本面，跨县同名单位不串账。 */
+  P.jurisdictionOf = function (post) {
+    post = post || {};
+    var band = post.band || 'county';
+    var fields = band === 'national' || band === 'ministry' ? []
+      : band === 'province' ? ['prov'] : band === 'city' ? ['prov', 'city']
+      : band === 'town' ? ['prov', 'city', 'county', 'town'] : ['prov', 'city', 'county'];
+    var names = fields.map(function (k) { return post[k] || ''; });
+    return JSON.stringify([band].concat(names.some(Boolean) ? names : [post.place || '']));
+  };
+  P.scopeOf = function (post) {
+    post = post || {};
+    return JSON.stringify([P.jurisdictionOf(post), post.sys || 'gov', post.deptName || '']);
+  };
+  P.placeOf = function (post) {
+    post = post || {};
+    if (post.place) return post.place;
+    if (post.band === 'national' || post.band === 'ministry') return '全国';
+    var n = post.band === 'province' ? 1 : post.band === 'city' ? 2 : post.band === 'town' ? 4 : 3;
+    return ['prov', 'city', 'county', 'town'].slice(0, n).map(function (k) {
+      return post[k] || '';
+    }).filter(Boolean).join(' · ');
+  };
+  P.ensureOwners = function (s, oldPost) {
+    var post = oldPost || s.post || {};
+    (s.projects || []).forEach(function (p) {
+      if (p.ownerScope) {
+        if (!p.ownerPlace && p.ownerScope === P.scopeOf(post)) p.ownerPlace = P.placeOf(post);
+        return;
+      }
+      /* 老档只能补录仍由本人承办的项目；已移交且辖区不明的保留原档，不猜归属。 */
+      p.ownerScope = p.deptName === (post.deptName || '') && !(p.former && p.former.length)
+        ? P.scopeOf(post) : 'legacy:' + JSON.stringify([p.deptName || '', p.place || '', p.id]);
+      p.ownerPlace = p.ownerPlace || (p.ownerScope.indexOf('legacy:') === 0 ? p.place : P.placeOf(post)) || '';
+    });
+  };
+  P.belongs = function (s, p) {
+    P.ensureOwners(s);
+    return p.ownerScope === P.scopeOf(s.post);
+  };
 
   /* ---------------- 读配置 ---------------- */
   /* 规模键：配置里是 '1.5' / '2.0'，而 JS 里 2.0 的 String() 是 '2'，必须先归一 */
@@ -46,9 +87,9 @@
      * 未完成项目按「跟部门不跟人」口径与玩家无关，却一直占着 MAX_ACTIVE——
      * 轮岗两轮后 canStart 永久 false，项目事件从此绝迹。旧部门项目照旧
      * 留在原部门（P.due/monthFinance 均已按 curDept 过滤），不再计入上限。 */
-    var curDept = (s.post && s.post.deptName) || '';
+    P.ensureOwners(s);
     var active = (s.projects || []).filter(function (p) {
-      return !p.done && p.deptName === curDept;
+      return !p.done && !p.scheduled && P.belongs(s, p);
     }).length;
     if (active >= P.MAX_ACTIVE) return false;
     return ST.svc.rng.stream(s, 'chainStart').chance(P.START_CHANCE);
@@ -69,6 +110,8 @@
       deptKey: opt.deptKey || (s.post && s.post.deptKey),
       deptName: opt.deptName || (s.post && s.post.deptName) || '',   /* 归属部门：项目跟部门不跟人（2026-11-20 用户口径），部门面板按此统计 */
       place: opt.place || (s.post && s.post.place) || '',
+      ownerScope: P.scopeOf(s.post),
+      ownerPlace: P.placeOf(s.post),
       stages: stages.map(function (x) { return x.id; }),
       stageIdx: 0,
       monthsPerStage: c.monthsPerStage,
@@ -79,6 +122,18 @@
       settled: [],                          /* [{stage,tier,pol,y,m,next}] */
       done: false
     };
+    if (opt.approved) {
+      p.scheduled = (s.projects || []).filter(function (other) {
+        return !other.done && !other.scheduled && P.belongs(s, other);
+      }).length >= P.MAX_ACTIVE;
+      p.stageIdx = 1;
+      p.k = 1;
+      p.approved = true;
+      p.origin = opt.origin || null;
+      p.settled.push({ stage: 'init', tier: opt.tier || 'good', pol: 0,
+        y: s.date.y, m: s.date.m, next: opt.next || 'cond', advanced: true,
+        note: '立项已随原事项批准，政绩在原事项结算' });
+    }
     /* 竞争链标记（2026-11-17 用户例）：产业类项目按概率出现「两家单位抢牵头」，
      * 后续阶段改走 COMP_TPL（比选/扯皮/履约）。旧档无此字段自动回落常规模板。 */
     if (['commerce_soe', 'miit', 'dev', 'tech'].indexOf(p.cluster) >= 0) {
@@ -98,14 +153,22 @@
    * 换岗后原部门项目不再出现在新部门事件池（项目留在原部门，推进与否与玩家无关；
    * 已结算的政绩保留，不再结算给玩家）。 */
   P.due = function (s) {
-    var curDept = (s.post && s.post.deptName) || '';
-    var list = (s.projects || []).filter(function (p) { return !p.done && p.deptName === curDept; });
+    P.ensureOwners(s);
+    var list = (s.projects || []).filter(function (p) { return !p.done && P.belongs(s, p); });
+    var room = P.MAX_ACTIVE - list.filter(function (p) { return !p.scheduled; }).length;
+    list.forEach(function (p) {
+      if (p.scheduled && room > 0) {
+        p.scheduled = false; p.lastY = s.date.y; p.lastM = s.date.m; room--;
+      }
+    });
     var best = null, bestAt = null;
     list.forEach(function (p) {
+      if (p.scheduled) return;
       var st = p.stageIdx;
       if (st >= p.n) return;
       var gap = 0;
-      if (st > 0) {
+      if (p.blocked) gap = CFG().minGapMonths;
+      else if (st > 0) {
         /* 硬约束一：上一阶段结算月 + 最小间隔（取配置下限，避免 6 月规则把两阶段拉到一年） */
         gap = Math.max(CFG().minGapMonths, p.monthsPerStage - 1);
       }
@@ -120,9 +183,12 @@
 
   /* ---------------- 链节点事件（现算重建，不落盘） ---------------- */
   P.restateKey = 'chain';
+  P.uidOf = function (p) {
+    return 'ch:' + p.id + ':' + p.stageIdx + (p.attempt ? ':' + p.attempt : '');
+  };
 
   P.stageOf = function (p) {
-    var id = p.stages[p.stageIdx];
+    var id = p.stages[Math.min(p.stageIdx, p.stages.length - 1)];
     var all = CFG().stages;
     for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
     return all[0];
@@ -143,12 +209,13 @@
     if (inStage > len) inStage = len;
     var idx = Math.min(p.stageIdx, total - 1);
     var st = P.stageOf(p);
-    var stagePct = Math.round(inStage / len * 100);
-    var pct = Math.round((idx + inStage / len) / total * 100);
+    var stagePct = Math.min(95, Math.round(inStage / len * 100));
+    var pct = Math.min(99, Math.round((idx + stagePct / 100) / total * 100));
     return {
       stageIdx: idx, stageNo: idx + 1, stageTotal: total, stageName: st.name,
       inStage: inStage, stageLen: len, stagePct: stagePct, pct: pct,
-      label: '第' + (idx + 1) + '/' + total + '阶段 · ' + st.name +
+      label: (p.blocked ? (p.blocked === 'partial' ? '部分投用，待整体验收 · ' : '待补齐条件 · ') : '') +
+             '第' + (idx + 1) + '/' + total + '阶段 · ' + st.name +
              '（本阶段第' + Math.min(inStage + 1, len) + '/' + len + '月，全程 ' + pct + '%）'
     };
   };
@@ -487,7 +554,9 @@
      * 下一阶段就是「重新核算后再报」；直接立项，下一阶段就是「推进快但问题
      * 暴露」。竞争项目改走 COMP_TPL（比选/扯皮/履约）。旧档 settled 里没有
      * next 字段时 side 为空，自动回落常规模板。 */
-    var prevRec = (p.stageIdx > 0 && p.settled && p.settled[p.stageIdx - 1]) ? p.settled[p.stageIdx - 1] : null;
+    var prevStage = p.stages[p.stageIdx - 1];
+    var prevRows = (p.settled || []).filter(function (r) { return r.stage === prevStage && r.advanced !== false; });
+    var prevRec = p.stageIdx > 0 ? prevRows[prevRows.length - 1] : null;
     var side = prevRec ? (NEXT_SIDE[prevRec.next] || null) : null;
     var t = null;
     if (p.compete) t = COMP_TPL[st.id + (side ? '_' + side : '')] || null;
@@ -497,6 +566,20 @@
       if (side && vset && vset[st.id + '_' + side]) t = vset[st.id + '_' + side];
     }
     var optsSrc = t.opts || (fam[st.id] || fam.init).opts;
+    if (p.blocked) {
+      t = {
+        title: '{name}：' + (p.blocked === 'partial' ? '剩余部分的验收移交仍待完成' : '前次待核条件重新提交'),
+        body: '前次选择没有完成「' + st.name + '」。' +
+          (p.blocked === 'partial' ? '已验收部分维持投用，剩余部分尚未完成验收。' : '项目仍停留在本阶段，不能把补报材料当作审核通过。') +
+          '本次需核对原始依据和现场条件，再决定是否依法完成本阶段。'
+      };
+      optsSrc = [
+        { tier: 'great', next: 'solid', advance: true, text: '逐项补齐并核验适用条件，依法完成本阶段；原始记录和现场结果一致后转入下一阶段' },
+        { tier: 'good', next: 'recheck', advance: false, text: '先处理已核清部分，剩余条件限期补齐，保持本阶段待核状态' },
+        { tier: 'pass', next: 'recheck', advance: false, text: '列明未核问题继续报审，维持合法工作衔接，不提前宣称完成' },
+        { tier: 'poor', next: 'risky', advance: true, text: '隐去未核条件，按已经完成签字报出，直接推进下一阶段' }
+      ];
+    }
     var rng = ST.svc.rng.at(s.seed, 'chain:' + p.id + ':' + p.stageIdx);
     /* I.money 返回 {wan, text} 对象——取 .wan 数值，别把对象传给 fmtWan（渲染成「NaN元」） */
     var mo = ST.svc.inst ? ST.svc.inst.money(s, rng, p.size, 'invest') : null;
@@ -509,7 +592,14 @@
       });
     }
     var opts = optsSrc.map(function (o) {
-      return { tier: o.tier, next: o.next, text: render(o.text), mods: {}, d: { pol: P.polOf(s, p, o.tier), risk: o.tier === 'poor' ? 3 : 0 } };
+      var advance = typeof o.advance === 'boolean' ? o.advance
+        : st.id === 'init' ? o.next !== 'recheck'
+        : st.id === 'done' ? o.tier === 'pass' || o.tier === 'poor' : true;
+      return { tier: o.tier, next: o.next, advance: advance,
+        decide: o.tier === 'poor' ? 'improper' : advance ? 'accomplish' : 'procedural',
+        text: render(o.text), mods: {}, d: { pol: advance ? P.polOf(s, p, o.tier) : 0,
+          panelPending: !advance, risk: o.tier === 'poor' ? 3 : 0,
+          review: o.tier === 'poor' ? 6 : 0, nature: o.tier === 'poor' ? 'style' : 'duty' } };
     });
     var pr = P.progress(s, p);
     /* 阶段推进衔接（2026-11-17 用户反馈）：链上节点要能看出「推进到哪了」——
@@ -520,11 +610,12 @@
       var pid = p.stages[p.stageIdx - 1];
       (CFG().stages || []).forEach(function (x) { if (x.id === pid) prevName = x.name; });
     }
-    var bodyOut = (prevName ? '上一阶段「' + prevName + '」已收官，' : '') + render(t.body);
+    var bodyOut = (prevName ? '上一阶段「' + prevName + '」已办理，' : '') + render(t.body);
     return {
-      uid: 'ch:' + p.id + ':' + p.stageIdx,
+      uid: P.uidOf(p),
       tplId: 'chain.' + p.id + '.' + st.id,
       chain: true,
+      required: true,
       key: true,
       line: p.line,
       role: 'M',
@@ -553,10 +644,13 @@
 
   /* 找实例对应的项目 */
   P.byUid = function (s, uid) {
-    var m = /^ch:(.+):(\d+)$/.exec(uid || '');
+    var m = /^ch:([^:]+):(\d+)(?::(\d+))?$/.exec(uid || '');
     if (!m) return null;
     var id = m[1], si = parseInt(m[2], 10);
-    var list = (s.projects || []).filter(function (p) { return p.id === id && p.stageIdx === si; });
+    var attempt = parseInt(m[3] || '0', 10);
+    var list = (s.projects || []).filter(function (p) {
+      return !p.done && p.id === id && p.stageIdx === si && (p.attempt || 0) === attempt && P.belongs(s, p);
+    });
     return list[0] || null;
   };
 
@@ -566,15 +660,27 @@
   P.settle = function (s, uid, tier, opt) {
     var p = P.byUid(s, uid);
     if (!p) return null;
-    var pol = P.polOf(s, p, tier);
-    p.settled.push({ stage: p.stages[p.stageIdx], tier: tier, pol: pol, y: s.date.y, m: s.date.m, next: (opt && opt.next) || '' });
+    var stage = P.stageOf(p).id;
+    var advance = opt && typeof opt.advance === 'boolean' ? opt.advance : !(opt && opt.next === 'recheck');
+    var pol = advance ? P.polOf(s, p, tier) : 0;
+    p.settled.push({ stage: stage, tier: tier, pol: pol, y: s.date.y, m: s.date.m,
+      next: (opt && opt.next) || '', advanced: advance, text: opt && opt.text || '' });
 
     /* 自己在任推进：k++ */
-    p.k += 1;
+    if (advance) p.k += 1;
 
     ST.model.addPol(s, pol, '项目链·' + P.stageOf(p).name, { decayExempt: false });
 
     p.lastY = s.date.y; p.lastM = s.date.m;
+    if (!advance) {
+      p.blocked = stage === 'done' && tier === 'good' ? 'partial' : 'conditions';
+      if (p.blocked === 'partial') p.acceptedFraction = 0.5;
+      p.attempt = (p.attempt || 0) + 1;
+      return { project: p, pol: pol, advanced: false };
+    }
+    p.blocked = null; p.attempt = 0;
+    if (stage === 'init') p.approved = true;
+    if (stage === 'done') p.operating = true;
     p.stageIdx += 1;
 
     /* 落成：启动者贡献分 */
@@ -602,14 +708,16 @@
    * 已结算的 settled 全保留，未完成且**不属于当前部门**的项目移交（k 清零，
    * 调回原部门后从零累进贡献）。调用点：offers.apply 择岗落地、applyOutcome
    * 直改兜底、绩效不合格 doTransfer。 */
-  P.onTransfer = function (s, reason) {
-    var curDept = (s.post && s.post.deptName) || '';
+  P.onTransfer = function (s, reason, oldPost) {
+    P.ensureOwners(s, oldPost);
     (s.projects || []).forEach(function (p) {
       if (p.done) return;
-      if (p.deptName === curDept) return;   /* 仍在本项目归属部门，不移交 */
+      if (P.belongs(s, p)) { p.handedOver = false; return; }
+      if (p.handedOver) return;
       p.former = p.former || [];
-      p.former.push({ k: p.k, n: p.n, y: s.date.y, reason: reason || '调离' });
+      p.former.push({ k: p.k, n: p.n, y: s.date.y, m: s.date.m, reason: reason || '调离' });
       p.k = 0;                       /* 接手者从零累进贡献 */
+      p.handedOver = true;
     });
   };
 
@@ -657,14 +765,12 @@
   P.monthFinance = function (s) {
     var out = [];
     if (!s || !s.panels) return out;
-    var curDept = (s.post && s.post.deptName) || '';
-    var list = (s.projects || []).filter(function (p) { return p.deptName === curDept; });
+    P.ensureOwners(s);
+    var list = (s.projects || []).filter(function (p) { return P.belongs(s, p); });
     if (!list.length) return out;
     list.forEach(function (p) {
-      var st = P.stageOf(p);
-      var building = !p.done && (st.id === 'init' || st.id === 'build');
-      var f = FIN[P.sizeKey(p.size)] || FIN['1.5'];
-      var tbl = building ? f.build : f.earn;
+      var fin = P.finOf(p), building = fin.phase === 'build';
+      var tbl = { budget: fin.budget, debt: fin.debt, gdp: fin.gdp };
       Object.keys(tbl).forEach(function (k) {
         var cur = s.panels[k];
         if (typeof cur !== 'number' || !cur) return;
@@ -684,10 +790,20 @@
   /* 单个项目当前的财务口径（给「项目」面板做说明用）
    * 建成项目（done）归入投产期口径，与 monthFinance 一致。 */
   P.finOf = function (p) {
+    if (p.scheduled) {
+      return { phase: 'plan', label: '已批准·待建设排期，尚未投入', budget: 0, gdp: 0, debt: 0 };
+    }
     var st = P.stageOf(p);
-    var building = !p.done && (st.id === 'init' || st.id === 'build');
+    if (!p.done && st.id === 'init') {
+      return { phase: 'plan', label: '立项待核·尚未进入建设投入', budget: 0, gdp: 0, debt: 0 };
+    }
+    var building = !p.done && !p.operating && st.id !== 'yield';
     var f = FIN[P.sizeKey(p.size)] || FIN['1.5'];
-    var tbl = building ? f.build : f.earn;
+    var part = p.acceptedFraction || 0;
+    var tbl = building ? {
+      budget: f.build.budget * (1 - part) + f.earn.budget * part,
+      debt: f.build.debt * (1 - part), gdp: f.earn.gdp * part
+    } : f.earn;
     return {
       phase: building ? 'build' : 'earn',
       label: building ? '建设期·每月财政支出、债务抬升' : '投产期·每月财政回流、GDP 受益',

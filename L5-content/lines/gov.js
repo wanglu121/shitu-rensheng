@@ -318,7 +318,7 @@
             { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核清整改事实提出合法处理拟案：对照卷宗现场和期限，核实能否依法从轻或调整措施，报主管负责人审定；将拟办意见报主管负责人审定" },
             { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟采用合法分段整改：在不延续重大风险且规定允许时分片停业，减少全面中断，拟案报主管审定" },
             { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交整改认定法制复核：完整列负责人请求和现场依据，请有权负责人审核，未审定不签结论" },
-            { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "伪称情况复杂压下已核违法事实：改成「情况复杂、建议再核」压下来" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "伪称情况复杂压下已核违法事实：改成「情况复杂、建议再核」压下来" }
           ]
         },
         'D': { affair: 'executive', phase: 4, size: 1.0,
@@ -329,7 +329,7 @@
             { tier: 'great', mods: {}, decide: 'accomplish', text: "按核查事实和法定裁量确定整改：当面回绝从轻，把卷宗和现场再核一遍，期限按实情定死" },
             { tier: 'good', mods: {}, decide: 'tradeoff', text: "分片整改减轻合法经营影响：符合法规和安全要求时分段停业实施，期限依法审定，不为说情改轻事实" },
             { tier: 'pass', mods: {}, decide: 'procedural', text: "提交整改定性与期限法制审核：保留负责人请求，按核查依据审定后签发" },
-            { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "虚称复杂压住整改结论：改成「情况复杂、建议再核」压下来" }
+            { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "虚称复杂压住整改结论：改成「情况复杂、建议再核」压下来" }
           ]
         },
         'E': { affair: 'executive', phase: 5, size: 1.0,
@@ -340,7 +340,7 @@
             { tier: 'great', mods: {}, decide: 'accomplish', text: "协调停业补救并依法落实整改期限：把整改停业的影响面与替代方案算清楚，期限由核查结论定，涉及多部门的报主官协调" },
             { tier: 'good', mods: {}, decide: 'tradeoff', text: "组织分阶段整改保障合法营业：让有权部门评估分片方案，依法减少全面停业影响，不能靠加期限放任隐患" },
             { tier: 'pass', mods: {}, decide: 'procedural', text: "提交多部门整改方案会审：完整列事实、停业影响及替代措施，报主官协调后依法执行" },
-            { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "借再核名义推迟已查明整改：改成「情况复杂、建议再核」压下来" }
+            { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "借再核名义推迟已查明整改：改成「情况复杂、建议再核」压下来" }
           ]
         },
         'M': { affair: 'executive', phase: 5, size: 1.0,
@@ -351,7 +351,7 @@
             { tier: 'great', mods: {}, decide: 'accomplish', text: "按法定事实裁量明确整改责任：定口径并担责：认定与期限以核查事实为准，回绝从轻，纪要写明依据与责任，本级对执行负总责" },
             { tier: 'good', mods: {}, decide: 'tradeoff', text: "依法分段整改并安排经营补救：确认不损害安全和法定时限后调整施工顺序，承担多批次监督成本" },
             { tier: 'pass', mods: {}, decide: 'procedural', text: "提交整改结论集体及法制复核：保留事实与请求，获合法审定后执行" },
-            { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "改称复杂压案照顾说情负责人：改成「情况复杂、建议再核」压下来" }
+            { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "改称复杂压案照顾说情负责人：改成「情况复杂、建议再核」压下来" }
           ]
         },
         'P': { affair: 'supervisory', phase: 3, size: 1.0,
@@ -362,7 +362,7 @@
             { tier: 'great', mods: {}, decide: 'accomplish', text: "督促有权部门依法整改并跟踪：把依法依规整改作为监督要点提出，要求不得从轻变通，跟踪整改落实，不干预具体个案" },
             { tier: 'good', mods: {}, decide: 'tradeoff', text: "提出分段整改与保障经营原则：要求主管部门依法评估安全、比例和时限，具体个案仍由有权机关办理" },
             { tier: 'pass', mods: {}, decide: 'procedural', text: "移交核查争议依法复核：保留请求和证据，由有权部门决定认定及期限，按程序报告落实情况" },
-            { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "施加领导影响压下已核整改：改成「情况复杂、建议再核」压下来" }
+            { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "施加领导影响压下已核整改：改成「情况复杂、建议再核」压下来" }
           ]
         }
       }
@@ -386,7 +386,7 @@
     {
       id: 'gov.D5.a', affair: 'executive', phase: 5, roles: ['D'], size: 1.5, cluster: 'tech',
       source: 'cross', urgency: 1, priority: 1, decay: 0,
-      flags: { overreach: false, corrupt: false, frontline: false, chainStarter: true },  /* 大项目立项：科级也摸得到 */
+      flags: { overreach: false, corrupt: false, frontline: false },
       title: '两个口子抢同一笔{amount}的专项',
       body: '{dept}和另一个口子都报了{subject}的用款计划，加起来超出{amount}的上限一倍。两边都有领导打过招呼，都说是急事。',
       slots: { subject: { kind: 'word' }, dept: { kind: 'dept' }, amount: { kind: 'money' } },
@@ -508,7 +508,7 @@
     {
       id: 'gov.E5.a', affair: 'service', phase: 5, roles: ['E'], size: 2.0, cluster: 'commerce_soe',
       source: 'own', urgency: 0, priority: 1, decay: 0,
-      flags: { overreach: true, corrupt: false, frontline: false, chainStarter: true },  /* 特大项目立项 */
+      flags: { overreach: true, corrupt: false, frontline: false },
       title: '账上还够发两个月工资，{amount}的项目还上不上',
       body: '{subject}的项目已经开工，后续{amount}的资金没有着落。民生支出和工资是硬支出，项目的钱一旦停，工地就要散。审计上半年刚提过政府债务率。',
       slots: { subject: { kind: 'word' }, org: { kind: 'org' }, amount: { kind: 'money' } },
@@ -569,8 +569,8 @@
     /* --- M3 决策拍板（正职：签发、总责）--- */
     {
       id: 'gov.M3.a', affair: 'executive', phase: 3, roles: ['M'], size: 2.0, cluster: 'commerce_soe',
-      source: 'own', urgency: 0, priority: 1, decay: 0,   /* 特大项目：签订即起一条四阶段项目链 */
-      flags: { overreach: true, corrupt: false, frontline: false, chainStarter: true },
+      source: 'own', urgency: 0, priority: 1, decay: 0,
+      flags: { overreach: true, corrupt: false, frontline: false },
       title: '{amount}的项目，签还是不签',
       body: '{org}要在{place}投{amount}建{subject}，条件是政府先承诺配套的道路和用地。招商部门的意见是「先签下来再说」，财政和自然资源都说配套拿不出来。',
       slots: { org: { kind: 'org' }, place: { kind: 'place' }, subject: { kind: 'project' }, amount: { kind: 'money' } },
@@ -652,7 +652,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "移交纪检说明关系并申请回避：按规定报纪检，主动说明与{person}的过往关系、申请回避" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "由独立承办核查你仅提供客观材料：按程序报告关系，不参与定性，降低熟识干扰，及时交接" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交匿名举报按规程审查：保留细节和来源，交纪检依法决定核查路径，不自行向{person}递话" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "压信并告知熟人躲避调查：把信压下来，告诉他以后小心点" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "压信并告知熟人躲避调查：把信压下来，告诉他以后小心点" }
       ]
     },
 

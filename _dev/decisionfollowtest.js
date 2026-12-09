@@ -82,7 +82,9 @@ try {
     eq(waiting.s.projects.length, 0, id + ' 报审不占项目容量');
   });
   var advancing = routeFor('gov.E5.b', 'accomplish', 'E');
-  ok(!!advancing.rec.startProject, '既有实际推进项目入口保留');
+  ok(!advancing.rec.startProject, '既有续建工程不再次立项');
+  var approved = routeFor('gov.M3.z', 'accomplish', 'M');
+  ok(!!approved.rec.startProject, '明确批准实施才创建新项目');
 } finally { ST.svc.project.START_CHANCE = startChance; }
 
 /* 2. 各业务的合法取舍/报审和实际违规分开，不以整张卡风险标记定罪。 */
@@ -283,7 +285,8 @@ for (var n = 0; n < G.FOLLOW_QUEUE_MAX + 2; n++) {
   event(capped, 'fin.C4.c', 'payment-' + n); decide(capped, 'payment-' + n, 'tradeoff');
 }
 eq(capped.followQueue.length, G.FOLLOW_QUEUE_MAX, '队列有界');
-eq(capped.followQueue[0].root.uid, 'payment-2', '满队列滚动淘汰最旧项');
+eq(capped.followQueue[0].root.uid, 'payment-0', '满队列保留最旧待核事项');
+eq(capped.followBacklog.length, 2, '超出调度窗口的事项保留在待接续清单');
 eq(capped.rng, queueRng, '选择路由不消耗持久随机流');
 var flw = tpl('flw.K1.a');
 eq(flw.title, '{subject}：重点事项被列入督查，回头看就要来了', '实例适配不修改共享内容模板');

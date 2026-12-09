@@ -174,6 +174,8 @@
     }
     initPanels(s);
     if (ST.svc.panel && ST.svc.panel.snapshot) ST.svc.panel.snapshot(s);
+    /* 新辖区不能和旧辖区的年度基线比较增长率。 */
+    if (force) s.panelY0 = null;
     return s.panels;
   };
 
@@ -282,6 +284,16 @@
     s.stats.months++;
     var newYear = false;
     if (s.date.m > 12) { s.date.m = 1; s.date.y++; s.age++; newYear = true; }
+    /* 先结束上月，再结完整旧年度；新月收入与支出使用已生效的新工资。 */
+    if (ST.svc.family && ST.svc.family.monthEnd) ST.svc.family.monthEnd(s);
+    var retiring = s.age >= E.retireAge(s);
+    var ye = newYear ? E.yearEnd(s, { retiring: retiring }) : null;
+    if (ye) log = log.concat(ye.log);
+    if (retiring && !s.over) {
+      s.over = { y: s.date.y, m: s.date.m, reason: 'retire', ending: E.endingFor(s) };
+      log.push('到达本级退休年龄 ' + E.retireAge(s) + ' 岁，本局结束。');
+    }
+    if (s.over) return { state: s, log: log, yearEnd: ye, over: s.over };
 
     /* 2026-12-09 远端最新口径：逐月随机发起，旧档 _windowMonths 不再作为触发条件。 */
 
@@ -325,11 +337,9 @@
       }
     }
 
-    /* 派生面板（收入/地价/人口/举债成本）按当月 GDP 与债务率重算 */
-    if (ST.svc.panel) ST.svc.panel.derive(s);
-
     /* 在建项目的月度财政影响：建设期出钱、建成后才回流（3.5.17） */
     if (ST.svc.project && ST.svc.project.monthFinance) ST.svc.project.monthFinance(s);
+    if (ST.svc.panel) ST.svc.panel.derive(s);
 
     // [M2] 月初：补投放事件、插入项目链节点
 
@@ -381,17 +391,6 @@
      * 放在月供之后：房贷车贷是硬约束，日子过不下去才是弹性项。 */
     if (ST.svc.expense && ST.svc.expense.payMonth && !s.over) ST.svc.expense.payMonth(s, log);
 
-    /* 家庭月度结算（2026-11-16 用户要求）：上个月一次家庭维护都没做，
-     * 感情 -1——婚后感情不能只增不减，否则「要孩子要感情到位」的门槛形同虚设。 */
-    if (ST.svc.family && ST.svc.family.monthEnd && !s.over) ST.svc.family.monthEnd(s);
-
-    /* 到龄退休：到达本级退休年龄仍未晋升 → 本局结束（3.2） */
-    if (s.age >= E.retireAge(s)) {
-      s.over = { y: s.date.y, m: s.date.m, reason: 'retire', ending: null };
-      s.over.ending = E.endingFor(s);
-      log.push('到达本级退休年龄 ' + E.retireAge(s) + ' 岁，本局结束。');
-    }
-
     /* 2026-12-09 最新口径：1 月只累计年限、清零年度考核计数；2~12 月
      * 按 monthlyChance 掷骰，实际发起每年最多两次。岗位/层级任职门槛
      * 仍由晋升、平级调动服务判定；随机用独立 'moveWin' 子流。 */
@@ -409,13 +408,6 @@
         pw7 = E.personnelWindow(s);
         log = log.concat(pw7.log);
       }
-    }
-
-    /* [M1] 跨年：结上一年的绩效 → 试晋升 */
-    var ye = null;
-    if (newYear && !s.over) {
-      ye = E.yearEnd(s);
-      log = log.concat(ye.log);
     }
 
     /* [M2] 新月份：重新投放当月事件 */
@@ -582,8 +574,10 @@
   };
 
   /* 年终：绩效 → 晋升判定 → 落点分配（五路） */
-  E.yearEnd = function (s) {
+  E.yearEnd = function (s, opt) {
+    opt = opt || {};
     var log = [];
+    var earnedSubsidy = ST.svc.salary ? ST.svc.salary.yearEndSubsidy(s) : 0;
 
     /* 「当年有效」的晋升加成标记清零（大事优秀办结、招商重大成果；P0637）。
      * 年限与停留修正由 nextMonth 的 1 月分支统一累计，年结不重复计年。 */
@@ -593,12 +587,7 @@
     /* ① 处分解除（5.3）：期满自动解除，记录永久留存；风险先做自然衰减 */
     if (ST.svc.punish) {
       ST.svc.punish.decayRisk(s, 10);
-    if (ST.svc.family) ST.svc.family.yearEnd(s, log);
       /* 财产来源说明（3.1）：身家与累计合法收入对不上，就得写清楚 */
-      if (ST.svc.asset) {
-        var _as = ST.svc.asset.yearEnd(s, log);
-        if (_as) s.assetYear = _as;
-      }
       ST.svc.punish.releaseDue(s).forEach(function (p) {
         log.push('处分期满解除：' + p.name + '（记录留存）');
       });
@@ -612,6 +601,8 @@
        *   下一次 nextMonth 顶部 `if (s.over) return` 会拦截，无需在此提前 return。 */
       if (s.over) { ST.svc.perf.resetYear(s); return { perf: null, promote: null, promoted: false, log: log }; }
     }
+    /* 新发生的家人收礼在旧线索衰减之后记账，不能当年立刻被冲淡。 */
+    if (ST.svc.family) ST.svc.family.yearEnd(s, log);
 
     /* ③ 绩效结算 + 处分当年封顶（5.1）*/
     var r = ST.svc.perf.yearScore(s);
@@ -636,7 +627,7 @@
      * 与旧实现的差别：旧代码只会「换部门 + 岗位年限清零」，没有阶段、没有终点，
      * 于是「每件都办砸」的人可以年年转岗、三十年不走。这不是宽容，是漏了处置。
      * 培训期用 s.perfPlan = { stage: 1|2, y } 记录，合格一年即清零。 */
-    if (r.band === 'fail') {
+    if (r.band === 'fail' && !opt.retiring) {
       var py = s.date.y - 1;                                  /* 被考核的年度 */
       var yearP = (s.punish || []).filter(function (p) { return p.y === py; });
       var punishDemoted = yearP.some(function (p) { return p.demoted; });
@@ -655,6 +646,7 @@
         if (ST.svc.salary && ST.svc.salary.onDemote) ST.svc.salary.onDemote(s, oldLvD, s.lv);
       };
       var doTransfer = function () {
+        var oldPostT = Object.assign({}, s.post);
         var od = s.post.deptName;
         s.post.deptName = ST.content.pickDept
           ? ST.content.pickDept(ST.svc.rng.stream(s, 'a7transfer'), (s.post.band || 'county'), od) : od;
@@ -665,7 +657,8 @@
         E.stampTenure(s, 'post');
         s.postYears = 0;
         /* 项目跟部门不跟人（2026-11-23 用户口径）：培训转岗换部门 = 调离，原部门未完成项目移交。 */
-        if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'transfer');
+        if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'transfer', oldPostT);
+        E.syncPostLine(s);
         /* 培训转岗也是调动（用户 2026-11-14 事件更新机制）：结果=变化，
          * 清空事件池、按新部门重建 1 年实例 */
         if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
@@ -734,8 +727,7 @@
           s.over = { y: s.date.y, m: s.date.m, reason: 'dismiss', ending: tierD };
           log.push('培训期满仍不合格，且已转过一次岗：按规定予以劝退，本局结束（4.4）');
           pushDoc(s, { kind: '辞退', title: '劝退', summary: '两度培训考核不合格，按 4.4 予以劝退' });
-          ST.svc.perf.resetYear(s);
-          return { perf: r, promote: null, promoted: false, log: log };
+          /* 完整旧年度仍需完成薪酬与资产结算，退休/劝退月份不再发在岗月薪。 */
         }
       }
     } else if (s.perfPlan) {
@@ -775,9 +767,13 @@
 
     /* ④ 年末薪酬：上一年年终补贴到账 + 次年加成生效（4.3「次年 1 月执行」）*/
     if (ST.svc.salary) {
-      var sa = ST.svc.salary.newYear(s);
+      var sa = ST.svc.salary.newYear(s, earnedSubsidy);
       if (sa.subsidy) log.push('年终补贴 +' + sa.subsidy + ' 元');
       if (sa.frozen) log.push('当年不涨薪（绩效不合格或处分期内）');
+    }
+    if (ST.svc.asset) {
+      var assetResult = ST.svc.asset.yearEnd(s, log);
+      if (assetResult) s.assetYear = assetResult;
     }
 
 
@@ -788,7 +784,7 @@
   /* 择岗池为空/无 offers 服务时的直改落岗兜底（原 personnelWindow 内联分支抽出，
    * 供 UI 自主申请路径复用——2026-12-09 吞晋升修复）。职务变了，红头照发。 */
   E.directPromote = function (s, skip, idle) {
-    var from = s.lv, oldBand = s.post.band;
+    var from = s.lv, oldBand = s.post.band, oldPost = Object.assign({}, s.post);
     s.lv = Math.min(cfg().ranks.count - 1, s.lv + (skip ? 2 : 1));
     if (s.lv === from) return false;
     s.stayFix = 0; E.stampTenure(s, 'rank');
@@ -808,8 +804,10 @@
       if (ST.svc.salary.updateBaseOnPromo) ST.svc.salary.updateBaseOnPromo(s, s.lv);
       ST.svc.salary.markPostChange(s, 'promote');
     }
-    if (oldBand !== s.post.band) E.reinitPanels(s, true);
-    if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'promote');
+    if (oldBand !== s.post.band || (ST.svc.project &&
+        ST.svc.project.jurisdictionOf(oldPost) !== ST.svc.project.jurisdictionOf(s.post))) E.reinitPanels(s, true);
+    if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'promote', oldPost);
+    E.syncPostLine(s);
     if (ST.svc.people && ST.svc.people.refreshAll) ST.svc.people.refreshAll(s);
     E.refreshPostEvents(s);
     archiveRedDocs(s, 'promote');
@@ -817,6 +815,11 @@
   };
 
   /* 落岗后换事件的兜底路径与 offers.apply 保持同一口径，保留本月已办凭据。 */
+  E.syncPostLine = function (s) {
+    if (ST.svc.entry && ST.svc.entry.lineOf) s.post.line = ST.svc.entry.lineOf(s.post.deptName) || 'gov';
+    if (ST.svc.postpath && ST.svc.postpath.lineClusters)
+      s.post.clusters = (ST.svc.postpath.lineClusters(s.post.line) || ['office_affairs']).slice();
+  };
   E.refreshPostEvents = function (s) {
     var done = s.monthEvents && s.monthEvents.done ? s.monthEvents.done.slice() : [];
     s._deferredIncidents = null;
@@ -1004,6 +1007,7 @@
 
   /* 平级四路的落点效果（M1 简化：换岗位/换单位 + 核心度调整 + 记档） */
   function applyOutcome(s, mv, log) {
+    var oldPost = Object.assign({}, s.post);
     s.lastOutcome = { outcome: mv.outcome, score: mv.info && mv.info.score, y: s.date.y };
     var M = ST.cfg.move;
     var name = (M.outcomeName && M.outcomeName[mv.outcome]) || mv.outcome;
@@ -1036,7 +1040,8 @@
         E.stampTenure(s, 'post');
         if (ST.svc.postpath) ST.svc.postpath.refresh(s, true);
         /* 项目跟部门不跟人（2026-11-23 用户口径）：直改换部门 = 调离，原部门未完成项目移交。 */
-        if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'rotate');
+        if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'rotate', oldPost);
+        E.syncPostLine(s);
         /* 3.5.12 调部门净化（用户 m10175②）：旧条线遗留事务一律清除、不再回填，
          * 否则在市场监管局的岗位上还会推财政局的预算事务。
          * 事件更新机制（用户 2026-11-14）：轮岗=变化 → 清空事件池重建 1 年实例。 */
@@ -1060,7 +1065,8 @@
         E.stampTenure(s, 'post');
         if (ST.svc.postpath) ST.svc.postpath.refresh(s, true);
         /* 项目跟部门不跟人（2026-11-23 用户口径）：边缘化平调换部门 = 调离，原部门未完成项目移交。 */
-        if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'marginal');
+        if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'marginal', oldPost);
+        E.syncPostLine(s);
         /* 同上：边缘化也是换部门，池子必须按新条线净化。
          * 事件更新机制（用户 2026-11-14）：边缘化=变化 → 清空事件池重建 1 年实例。 */
         if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);

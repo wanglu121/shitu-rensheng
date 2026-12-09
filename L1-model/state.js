@@ -132,9 +132,11 @@
   };
 
   /* 政绩入账（永久累积，不清零；折权在评分时算，不在入账时算） */
-  M.addPol = function (s, amount, note) {
+  M.addPol = function (s, amount, note, opt) {
     if (!amount) return;
-    s.polLedger.push({ y: s.date.y, m: s.date.m, amount: amount, note: note || '' });
+    var entry = { y: s.date.y, m: s.date.m, amount: amount, note: note || '' };
+    if (opt && opt.decayExempt === true) entry.decayExempt = true;
+    s.polLedger.push(entry);
     M.addAttr(s, 'pol', amount);
   };
 

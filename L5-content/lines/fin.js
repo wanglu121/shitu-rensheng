@@ -638,7 +638,7 @@
         { tier: 'great', mods: {}, attr: { sub: -1.5 }, decide: 'accomplish', text: "依法查隐债并封违规出函：按隐性债务问责规定处理，同时把政府出函的口子彻底堵死" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "分开压债整改与人员追责：先停止违规融资并落实合法偿债方案，函件责任交有权机关审查，接受处分稍晚" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交协调函与融资证据审核：保留原始材料，待纪检财政认定责任后处理" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "把担保函伪称业务咨询：隐去新增债务责任，压下报告保护考核" }
+        { tier: 'poor', mods: { corrupt: 1, noBenefit: true }, decide: 'improper', text: "把担保函伪称业务咨询：隐去新增债务责任，压下报告保护考核" }
       ]
     },
     {

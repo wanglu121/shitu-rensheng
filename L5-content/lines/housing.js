@@ -125,7 +125,7 @@
     {
       id: 'housing.M6.a', affair: 'supervisory', phase: 6, roles: ['M'], size: 1.5, cluster: 'urban',
       source: 'own', urgency: 1, priority: 1, decay: 1,
-      flags: { overreach: false, corrupt: true, frontline: false },
+      flags: { overreach: true, corrupt: true, frontline: false },
       title: '监管账户的钱不见了，追责追到哪一层',
       body: '项目停工后查账，监管资金早被开发商挪去填别的窟窿，银行说按指令拨付，监管科室说按银行回单放行。责任像皮球，谁都不接。 住户那边催着{days}内给答复。',
       slots: { days: { kind: 'days' },},
@@ -133,7 +133,7 @@
         { tier: 'great', mods: {}, decide: 'accomplish', text: "核三方指令流水并依法追责：把拨付指令、银行回单和监管台账三方对齐，按审核职责划分责任，涉嫌违法的移送，同时补上封闭管理的漏洞" },
         { tier: 'good', mods: {}, decide: 'tradeoff', text: "分开追款与监管责任调查：先查开发商资金去向，银行和科室责任依证据另核，接受调查分线" },
         { tier: 'pass', mods: {}, decide: 'procedural', text: "提交监管资金异常正式审查：封存拨款指令与回单，待有权机关认定责任" },
-        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "让科室经办独背责任：不查银行与审批指令，把责任压在一个下属身上" }
+        { tier: 'poor', mods: { overreach: 1 }, decide: 'improper', text: "让科室经办独背责任：不查银行与审批指令，把责任压在一个下属身上" }
       ]
     },
 
