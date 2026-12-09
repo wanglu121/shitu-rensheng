@@ -778,7 +778,18 @@
         { tier: 'poor', mods: {}, decide: 'improper', text: "故意挂项目逃责任：不核资金链和占地问题，借等政策长期不处置" }
       ]
     }
-  ], 'dev');
+  ].map(function (t) {
+    if (t.id === 'dev.E2.b') {
+      t.variants = {};
+      ['D', 'E'].forEach(function (role) {
+        var opts = t.opts.map(function (o) { return Object.assign({}, o); });
+        if (role === 'D') opts[0].text = '核齐法定条件并按权限报审：逐项复核用地预审、环评公示和专家意见，法定要件齐备后报有权机关审定，不先批施工';
+        t.variants[role + '@gov'] = { phase: 2, affair: t.affair, size: t.size,
+          title: t.title, body: t.body, slots: t.slots, opts: opts };
+      });
+    }
+    return t;
+  }), 'dev');
 })(typeof window !== 'undefined'
    ? (window.ST = window.ST || {})
    : (global.ST = global.ST || {}));

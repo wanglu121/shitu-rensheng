@@ -793,5 +793,19 @@
         { tier: 'poor', mods: {}, decide: 'improper', text: "改评价等级躲预算压减：为关系部门把中等改高分，架空挂钩办法" }
       ]
     }
-  ], 'fin');
+  ].map(function (t) {
+    if (t.id === 'fin.E3.a') {
+      t.variants = {};
+      ['D', 'M'].forEach(function (role) {
+        var opts = t.opts.map(function (o) { return Object.assign({}, o); });
+        opts[0].text = '在已批准预算和授权内安排资金：核对可压减额度与合法筹资条件，排除违规垫资，权限外事项提交政府集体审议';
+        opts[1].text = '在已批准预算内缩小本期安排：先保障必要部分，其余按法定程序另报，接受整体完工延后';
+        t.variants[role + '@gov'] = { phase: role === 'D' ? 2 : 3,
+          affair: 'executive', size: t.size, title: t.title,
+          body: '项目资金安排已经进入财政审核。已批准预算与授权范围内的支出可以落实，超出额度的筹资和调整须报有权机关。申请方希望整体推进，现有财力只能覆盖部分任务，你须核定可执行安排与需另报事项。',
+          slots: t.slots, opts: opts };
+      });
+    }
+    return t;
+  }), 'fin');
 })(typeof window !== 'undefined' ? (window.ST = window.ST || {}) : (global.ST = global.ST || {}));

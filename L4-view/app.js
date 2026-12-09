@@ -180,6 +180,7 @@
       post.appendChild(document.createTextNode(' · ' + (pp ? pp.orgPath(S) : S.post.deptName)));
     }
     card.appendChild(post);
+    if (ST.svc.office) card.appendChild(h('div', 'hero-duty', ST.svc.office.describe(S).duty));
 
     /* 年龄 2026-11-13 起回到 hero 姓名行（用户要求）；下方 tenure 只放
      * 入职总年限与距退休，层级/岗位年限收进「仕途进度」弹窗。 */
@@ -589,7 +590,7 @@
     var sharePct, budgetTxt;
     if (share && share.length === 2) {
       sharePct = (share[0] + share[1]) / 2;
-      budgetTxt = (budget * sharePct / 100).toFixed(2) + ' 亿元';
+      budgetTxt = (budget * share[0] / 100).toFixed(2) + '～' + (budget * share[1] / 100).toFixed(2) + ' 亿元（参考区间）';
     } else if (share === 'fund') {
       budgetTxt = '走政府性基金口径';
     } else if (share === 'vertical') {
@@ -610,26 +611,30 @@
     }).length;
 
     var summary = '部门预算 ' + (sharePct ? sharePct.toFixed(0) + '%' : '—') +
-      ' · 年度专项 ' + nProj + ' 项';
+      ' · 在手项目 ' + nProj + ' 项';
     var card = foldCard('部门 · ' + lineLabel, summary);
 
     var grid = h('div', 'grid2');
-    grid.appendChild(statRow('部门预算（年度可支配）', budgetTxt,
+    grid.appendChild(statRow('部门预算参考（按条线占比估算）', budgetTxt,
       sharePct ? Math.min(1, sharePct / 25) : 0.3, 'c-blue', null, 0));
-    grid.appendChild(statRow('年度重大项目·专项', String(nProj) + ' 项',
+    grid.appendChild(statRow('当前部门在手项目', String(nProj) + ' 项',
       Math.min(1, nProj / 16), 'c-gold', null, 0));
     card.appendChild(grid);
 
-    /* 条线专项指标：名称 + 本年达成度（按绩效折算，逐条错开避免全一样） */
-    if (metrics.length) {
-      var pf = ST.svc.perf ? ST.svc.perf.yearScore(S) : { score: 60 };
-      var base = Math.max(0, Math.min(100, pf.score));
-      metrics.forEach(function (m, i) {
-        var v = Math.round(Math.max(5, Math.min(99, base + ((i * 7) % 13) - 6)));
-        card.appendChild(statRow(m, v + '%', v / 100,
-          v >= 80 ? 'c-green' : (v >= 60 ? 'c-gold' : 'c-red'), null, 0));
+    var stats = ST.svc.office && ST.svc.office.stats(S);
+    if (stats) {
+      var activity = h('div', 'duty-stats');
+      [['本岗本年办理', stats.count], ['完整方案', stats.accomplish], ['分步取舍', stats.tradeoff],
+        ['程序处理', stats.procedural], ['后续核验', stats.follow], ['项目环节', stats.project]].forEach(function (item) {
+        var cell = h('div', 'duty-stat');
+        cell.appendChild(h('b', null, item[1] + ''));
+        cell.appendChild(h('span', null, item[0]));
+        activity.appendChild(cell);
       });
+      card.appendChild(activity);
+      card.appendChild(h('div', 'duty-note', '按当前岗位的实际办理记录统计。完整方案仍可能待审定或后续核验。'));
     }
+    if (metrics.length) card.appendChild(h('div', 'duty-note', '条线关注事项：' + metrics.join('、')));
     return card;
   }
 
@@ -4188,11 +4193,10 @@
         var ln = deptLineName();
         var generic0 = !ln || ln === '__dept';
         var sh0 = (!generic0 && LO0 && LO0.lineShare) ? LO0.lineShare[ln] : null;
-        var sharePct0;
-        if (sh0 && sh0.length === 2) sharePct0 = (sh0[0] + sh0[1]) / 2;
-        else if (generic0) sharePct0 = 1.5;              /* 综合办公条线常规占比 */
-        else sharePct0 = 2;                              /* 具名条线缺省 */
-        var budget = countyBud > 0 ? (countyBud * sharePct0 / 100).toFixed(2) + ' 亿元' : '—';
+        var shareRange0 = sh0 && sh0.length === 2 ? sh0 : generic0 ? [1, 2] : [1.5, 2.5];
+        var budget = countyBud > 0 ? shareRange0.map(function (pct) {
+          return (countyBud * pct / 100).toFixed(2);
+        }).join('–') + ' 亿元' : '—';
         /* 编制：按辖区层级给基数区间，再按部门类型修正（2026-11-20 用户实测
          * 「市发改委编制还没有县委办多」——纯哈希不分层级与部门体量，会倒挂）。
          * 口径：部委机关数百人、省厅上百、市局几十、县局十几到几十、乡镇含站所；
@@ -4214,14 +4218,16 @@
         var deptProjN = projects.filter(function (p) {
           return PJ && PJ.belongs(S, p) && !p.done;
         }).length;
-        var yEnd = (ST.svc.salary && ST.svc.salary.yearEndSubsidy)
-          ? fmtMoney(ST.svc.salary.yearEndSubsidy(S)) : '—';
+        var duty = ST.svc.office && ST.svc.office.stats(S);
         pane.appendChild(cell4([
-          ['部门预算', budget],
-          ['编制数量', staff != null ? staff + ' 人' : '—'],
+          ['预算参考区间', budget],
+          ['机关规模参考', staff != null ? staff + ' 人' : '—'],
           ['项目数量', deptProjN + ' 项'],
-          ['年终补贴', yEnd]
+          ['本岗位本人已办', duty ? duty.count + ' 件' : '—']
         ]));
+        if (duty) pane.appendChild(muted('本年本岗位：完整办理 ' + duty.accomplish + ' 件，取舍办理 ' +
+          duty.tradeoff + ' 件，程序处理 ' + duty.procedural + ' 件，后续核查 ' + duty.follow + ' 件。'));
+        pane.appendChild(muted('预算与机关规模为模拟参考；办理记录和在手项目按实际状态统计。'));
       });
 
     /* —— 地方条：风土是地方特点的概括，并入本条（用户 2026-11-11）：
@@ -4277,6 +4283,18 @@
     /* 用户 2026-11-13：治理页行序固定为 项目 → 部门 → 地方（考核在卡片上方，不在此卡内） */
     card.appendChild(rowProj);
     if (!hideDeptRow) card.appendChild(rowDept);
+    if ((hideDeptRow || S.lv < 2) && ST.svc.office) {
+      var stats = ST.svc.office.stats(S);
+      var duties = h('div', 'duty-stats');
+      [['本人已办', stats.count], ['完整办理', stats.accomplish], ['后续核查', stats.follow]].forEach(function (pair) {
+        var stat = h('div', 'duty-stat');
+        stat.appendChild(h('b', null, String(pair[1])));
+        stat.appendChild(h('span', null, pair[0]));
+        duties.appendChild(stat);
+      });
+      card.appendChild(duties);
+      card.appendChild(h('div', 'duty-note', '本年本岗位履职记录；辖区治理与项目成果按实际结算，调动前的办理记录保留在档案。'));
+    }
     card.appendChild(rowPlace);
 
     return card;
@@ -4644,6 +4662,8 @@
       if (CS.qualifier) bits.push(CS.qualifier);
       sub.textContent = bits.join(' ｜ ');
       t.appendChild(sub);
+      t.appendChild(h('div', 'offer-reason', (ST.cfg.ranks.byLv(c.lv).name || '') +
+        ' · ' + (c.transitionReason || '按任职条件安排')));
       b.appendChild(t);
       var meta = h('div');
       meta.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;';
@@ -4662,6 +4682,13 @@
       if (meta.childNodes.length) b.appendChild(meta);
       b.addEventListener('click', function () {
         var r = ST.svc.offers.apply(S, i);
+        if (!r) {
+          pushLog('该去向未通过任职复核：' + (ST.svc.offers.lastError || '岗位信息已变化') + '，已重新生成合法去向。');
+          ST.svc.offers.makePending(S, pend.type);
+          ST.rt.save.write(S);
+          sh.close(); render(); if (S.pendingOffer) openOffer();
+          return;
+        }
         ST.rt.save.write(S);
         sh.close();
         /* 年限锚点已在 offers.apply 里盖章，这里立刻把新读数与申请通道状态喊出来 */

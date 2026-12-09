@@ -499,6 +499,17 @@
     };
     /* 首年只落基线，不出结果（否则开局那一年凭空算出一笔政绩） */
     if (!B || typeof B.gdp !== 'number' || !B.gdp) { s.panelY0 = snap(); return null; }
+    var identity = ST.svc.office && ST.svc.office.describe(s);
+    /* 部门和内设干部的业务成果已经进入办理、项目与整改账。全辖区增长不能
+     * 再当作其个人治理功劳；调岗前后的归属按真实岗位记录区分。 */
+    if (identity && !(identity.govHead && identity.kind === 'chief' ||
+        identity.committee && (identity.kind === 'chief' || identity.kind === 'chair'))) {
+      var stats = ST.svc.office.stats(s);
+      s.panelY0 = snap();
+      if (log && stats.count) log.push('年度岗位履职：本岗位办理 ' + stats.count + ' 件，提出或落实完整方案 ' +
+        stats.accomplish + ' 件，程序处理 ' + stats.procedural + ' 件；项目与整改成果按实际记录结算。');
+      return { scope: 'department', pol: 0, count: stats.count };
+    }
     var rel = function (a, b) { return (b > 0 && typeof a === 'number') ? (a - b) / b : 0; };
     var gdpG = rel(P.gdp, B.gdp), finG = rel(P.budget, B.budget);
     var envD = (typeof P.env === 'number' && typeof B.env === 'number') ? P.env - B.env : 0;

@@ -544,6 +544,8 @@
      * 只是内容按党委机关职能，不按政府业务口。 */
     var cSys = (c && (c.sys || c.system)) || p.sys || 'gov';
     if (/^(committee|party)$/.test(cSys)) {
+      if (CFG().isCommitteeOrgan(c || p) && String((c && c.title) || p.title) === '副书记')
+        return '党群协调、组织建设';
       var dn = String(p.deptName || (p.org && p.org.top) || (c && c.deptName) || '');
       var PARTY_DUTY = [
         { re: /组织部/,           d: ['干部管理', '组织建设', '人才工作', '党员教育'] },
@@ -889,6 +891,8 @@
    * 在选职位/看岗位时一次性讲全；且常委副与普通副的含金量差异不得糊掉。 */
   PP.qualifier = function (s) {
     var p = s.post || {}, kind = p.kind || 'inner', t = p.title || '';
+    if (CFG().isCommitteeOrgan(p) && t === '副书记')
+      return '专职副书记（协助书记、协调党群工作）';
     if (kind === 'chief') {
       /* 政府秘书长/办公室主任：政府组成人员、进本级组委会，但级别不变（2026-11-14） */
       var Cq = ST.cfg.posts;
@@ -1150,7 +1154,7 @@
     if (standing) {
       /* 专职副书记：委员会本级副职（书记的副手），sys=party 且 dept 是委员会本级 */
       if (sys === 'party' && kind === 'deputy' &&
-          C.cmtLabel && band && String(dept) === C.cmtLabel(band)) v = Math.max(v, 0.90);
+          C.isCommitteeOrgan({ dept: dept, band: band })) v = Math.max(v, 0.90);
       else v = Math.max(v, 0.80);
     }
 
@@ -1657,7 +1661,7 @@
       /* 异地辖区（独立子流，不扰动主候选流）：o.developed 时当前层级辖区名
        * 按经济档择向更发达（同 PP.candidate 的 rePlaces+developed 口径）。
        * 跨省自 lv6 起（同 candidate 口径，2026-11-18 用户）。 */
-      var pRng = ST.svc.rng.at((s.seed || 1) ^ 0x27d4, 'sys-place|' + band + '|' + e.dept + '|' + e.title);
+      var pRng = ST.svc.rng.at((s.seed || 1) ^ 0x27d4, 'sys-place|' + band + '|' + e.dept + '|' + e.title + (o.placeSalt || ''));
       var curTierS = o.developed ? PP.placeTier(base.county || base.city || base.prov || '') : null;
       var crossProvS = (o.lv || 0) >= 6;
       prov = (o.developed && band === 'province') ? PP.pickDeveloped(pRng, N.prov, curTierS)
@@ -1825,12 +1829,13 @@
      * 「市政府秘书长」改回「局长」，一并保留。 */
     var keep = ((sys !== 'gov' && sys !== 'police') && sysTitle) || boundTitle ||
       (C.isGovSecretary ? C.isGovSecretary(s.post) : false);
-    if (!keep) {
+    if (!keep && (!s.post.title || s.post.lv !== s.lv)) {
       s.post.kind = PP.kindAt(band, s.lv || 0);
       s.post.title = PP.titleAt(band, s.lv || 0);
       s.post.base = s.post.title;
     }
-    s.post.depth = (CFG().DEPTH[band] || {})[s.lv || 0] || 1;
+    s.post.lv = s.lv;
+    if (!s.post.depth) s.post.depth = (CFG().DEPTH[band] || {})[s.lv || 0] || 1;
     return s.post;
   };
 

@@ -36,11 +36,11 @@
 
     /* --- 干部任用链 · 会议表决（常委）--- */
     {
-      id: 'lk.cmn2', affair: 'executive', line: 'link', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'lk.cmn2', affair: 'supervisory', line: 'link', phase: 3, roles: ['D', 'E', 'M', 'P'], size: 1.5, cluster: 'office_affairs',
       source: 'cross', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '酝酿名单上那个有争议的人',
-      body: '常委会酝酿干部任免，名单第三人是书记动议的，可组织部的考察材料里附了{dept}那笔{money}往来款待说明。议长末位表态，前面几位常委已经点了头。一人一票，你的票怎么投、话怎么说。',
+      body: '常委会酝酿干部任免，名单第三人由组织程序形成动议，可组织部的考察材料里附了{dept}那笔{money}往来款待说明。会议按集体议事程序进行，主持人末位表态。每位常委一人一票，你的票怎么投、话怎么说。',
       slots: { person: { kind: 'person' }, dept: { kind: 'dept' }, money: { kind: 'money' } },
       opts: [
         { tier: 'great', mods: {}, decide: 'accomplish', text: "提出暂缓争议人选表决：发言要求就这笔款补充说明后再表决，动议方同意暂缓，程序站得住" },
@@ -100,7 +100,19 @@
       }
     }
 
-  ], 'link');
+  ].map(function (t) {
+    if (t.id === 'lk.cmn2') {
+      t.variants = {};
+      ['D', 'E', 'M', 'P'].forEach(function (role) {
+        ['party', 'gov'].forEach(function (sys) {
+          t.variants[role + '@' + sys] = { phase: role === 'D' ? 4 : 3,
+            affair: 'supervisory', size: t.size, slots: t.slots,
+            title: t.title, body: t.body, opts: t.opts };
+        });
+      });
+    }
+    return t;
+  }), 'link');
 
 })(typeof window !== 'undefined'
    ? (window.ST = window.ST || {})

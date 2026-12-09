@@ -110,6 +110,7 @@
         ST.svc.gen && ST.svc.gen.monthly) {
       try { ST.svc.gen.monthly(s); } catch (e) { /* 补放失败留空，由下月理论路径兜底 */ }
     }
+    if (ST.svc.office && ST.svc.gen && ST.svc.gen.reconcileOffice) ST.svc.gen.reconcileOffice(s);
     return s;
   }
 

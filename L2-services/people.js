@@ -230,9 +230,17 @@
       /* 党委委员会机关（县委/市委本身，非工作部门）的「本机关正职」＝书记，
        * 不套政府职级表（2026-12-09：县委副书记的直属领导应是县委书记，
        * 不是「河东县人民政府县长」）。工作部门（政法委等）仍走原逻辑。 */
-      if (/委员会$/.test(sd) && !matchPartyDept(sd) &&
+      if (C.isCommitteeOrgan({ deptName: sd }) && !matchPartyDept(sd) &&
           C.sysOf && C.sysOf({ deptName: sd, title: sp.title }) === 'party') {
         return partyOrgOf(curBand, s) + '书记';
+      }
+      var ownSys = C.sysOf(sp);
+      if (['court', 'procuratorate', 'supervisory', 'disc', 'police', 'peoplecongress'].indexOf(ownSys) >= 0) {
+        var head = C.sysPosts(curBand, (C.GRADE_SPEC.BAND_LEAD[curBand] || 5) -
+          (ownSys === 'peoplecongress' ? 0 : 1)).filter(function (x) {
+          return x.sys === ownSys && x.kind === 'chief';
+        })[0];
+        if (head) return PP.deptFull(s, head.dept, curBand) + head.title;
       }
       /* 部门副职→本部门正职（副局长 lv2→局长 lv3）用玩家职级 +1；
        * 科员/主任科员无固定部门正职档，才保底到 BAND_LEAD-2（县局长档）。 */
@@ -256,6 +264,15 @@
      * 副省长、市民政局局长→分管民政的副市长——同为**本级**政府副职档，
      * 不是上浮一级（上浮会变成「厅长→副总理」，错）。 */
     if (p.role === 'lead-up') {
+      var current = ST.svc.office && ST.svc.office.describe(s);
+      if (current && ['court', 'procuratorate', 'supervisory', 'disc', 'peoplecongress'].indexOf(current.sys) >= 0) {
+        var nextBand = upBand(curBand);
+        var nextLv = (C.GRADE_SPEC.BAND_LEAD[nextBand] || 11) - (current.sys === 'peoplecongress' ? 0 : 1);
+        var superior = C.sysPosts(nextBand, nextLv).filter(function (x) {
+          return x.sys === current.sys && x.kind === 'chief';
+        })[0];
+        if (superior) return PP.deptFull(s, superior.dept, nextBand) + superior.title;
+      }
       var ub = curBand;
       var BLu = (C.GRADE_SPEC && C.GRADE_SPEC.BAND_LEAD) || {};
       var govDepLv = Math.max(0, (BLu[ub] || 5) - 1);   /* 本级政府副职档 */
@@ -370,7 +387,7 @@
       /* 党委委员会机关正职（镇委书记/县委书记——部门是委员会本身，不匹配
        * 工作部门表）：直属领导＝上级党委书记（2026-12-09：镇委书记的领导
        * 不再出「青坪镇人民政府副镇长」）。 */
-      if (/委员会$/.test(sd0) && /书记$/.test(t0) &&
+      if (C.isCommitteeOrgan({ deptName: sd0 }) && /书记$/.test(t0) &&
           C.sysOf && C.sysOf({ deptName: sd0, title: t0 }) === 'party') {
         addLeader('chief-party-up', 'leader', 1);
       } else {
@@ -384,7 +401,7 @@
       addLeader('lead-same', 'leader', 1);
       /* 委员会机关副职（县委副书记）的 lead-same 已是本机关正职（书记），
        * 不再重复掷党委书记（2026-12-09） */
-      var isCmtSub = /委员会$/.test(sd0) && !matchPartyDept(sd0) &&
+      var isCmtSub = C.isCommitteeOrgan({ deptName: sd0 }) && !matchPartyDept(sd0) &&
         C.sysOf && C.sysOf({ deptName: sd0, title: t0 }) === 'party';
       if (!isCmtSub && rng.chance(0.5)) addLeader('chief-party', 'leader', 1);
     }
@@ -452,7 +469,7 @@
        * 直接拼出「县委县长」——2026-11-20 用户截图。
        * 2026-12-09 排除副书记：「县委副书记」也以书记结尾，误判成主官后
        * 同僚取低一档，出「委员会局长」怪串。 */
-      /(?:^|[^副])书记$/.test(title0);
+      (C.isCommitteeOrgan(p) && /^(书记|主席)$/.test(title0));
     var isGovBoard = isChief || !!(C.GOV_DEPUTY && C.GOV_DEPUTY.test(title0));
     var clusters = (p.clusters && p.clusters.length) ? p.clusters : ['office_affairs'];
     var deptKeys = pickDeptKeys(clusters);
@@ -491,7 +508,7 @@
     /* 党委委员会机关本身（县委/市委/镇委员会，非工作部门）：正职书记、
      * 副职副书记，不套政府职级表（2026-12-09：县委副书记的同僚不再出
      * 「委员会副县长」这类怪串）。 */
-    var isCmtOrgan = !isPartyDept && /委员会$/.test(deptName) &&
+    var isCmtOrgan = !isPartyDept && C.isCommitteeOrgan(p) &&
       C.sysOf && C.sysOf({ deptName: deptName, title: title0 }) === 'party';
     /* 政府部门正职（局长/厅长，非政府班子）：同僚取跨部门同级正职，
      * 不再本部门重复生成一个正职（2026-12-09：县财政局局长的同僚出
@@ -589,7 +606,10 @@
         dpost = postT(ddd + dt, ddd, s);           /* 过闸：委员会部门局长→主任 */
       } else {
         var ddd2 = (deptName || deptForKeys(deptKeys, band, nm(), usedDepts));
-        dpost = postT(ddd2 + dt, ddd2, s);         /* 过闸：委员会部门局长→主任 */
+        /* 本机关领导的直管是内设负责人；不能再复制几个同机关副局长。 */
+        var sections = (ST.content.orgs && (ST.content.orgs[band + 'Section'] || ST.content.orgs.countySection)) || [];
+        var section = sections.length ? sections[(i + hashStr(postKey)) % sections.length] : '业务科室';
+        dpost = ddd2 + section + '负责人';
       }
       out.push({ rel: 'subordinate', label: REL_LABEL.subordinate, name: nm(), post: dpost, alive: true });
     }

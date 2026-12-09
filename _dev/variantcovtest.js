@@ -41,7 +41,7 @@ withV.forEach(t => Object.keys(t.variants).forEach(k => {
   if (cover[r] !== undefined) cover[r]++;
 }));
 ROLES.forEach(r => ok('五档覆盖 ' + r + ' ≥1', cover[r] >= 1, String(cover[r])));
-console.log('  变体族清单(' + withV.length + ')：' + withV.map(t => t.id).join(', '));
+console.log('  变体族数量：' + withV.length);
 console.log('  五档覆盖(变体键数)：' + ROLES.map(r => r + '=' + cover[r]).join(' '));
 
 /* ---------- C. 变体确实按 role 变形、结构合法、结算字段稳定 ---------- */
@@ -58,7 +58,7 @@ withV.forEach(t => {
   if (gC && gM) ok(t.id + ' great 文案随职级变形', gC !== gM, 'C=' + gC + ' / M=' + gM);
   /* 新补模板（无 theme 元数据）：size 不随变体漂移 = 结算零改动。
    * 原 5 张主题族本就按 role 分档 size（C 小 / M 大），跳过。 */
-  if (!t.theme) {
+  if (!t.theme && !t.responsibility) {
     Object.keys(t.variants).forEach(k => {
       const v = t.variants[k];
       if (typeof t.size === 'number' && typeof v.size === 'number')

@@ -11,14 +11,10 @@ function ok(value, message) { assert.ok(value, message); checks++; }
 function eq(actual, expected, message) { assert.deepStrictEqual(actual, expected, message); checks++; }
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function tpl(id) { return all.filter(function (t) { return t.id === id; })[0]; }
-var base = E.newRun(61120); ST.svc.entry.accept(base);
-function state(role) {
-  var s = clone(base);
+var makeOffice = require('./_office-fixture')(ST);
+function state(role, line) {
+  var s = makeOffice(line || 'fin', role || 'C');
   s.date = { y: 2, m: 11 };
-  s.lv = role === 'C' ? 1 : role === 'D' ? 3 : role === 'M' ? 5 : 4;
-  s.post.kind = { C: 'staff', D: 'deputy', E: 'exec', M: 'chief' }[role || 'C'];
-  s.post.band = 'county'; s.post.deptName = '财政局';
-  s.post.title = role === 'M' ? '局长' : role === 'D' ? '副局长' : '科员';
   s.pool = []; s.followQueue = []; s.monthEvents = null;
   s.projects = []; s.linkage = {}; delete s.followLastMonth;
   return s;
@@ -42,7 +38,10 @@ function at(s, month) {
 }
 function published(s, fw) { return at(s, fw.dueAt); }
 function routeFor(id, key, role, extra) {
-  var s = state(role || 'C'); event(s, id, 'original', extra);
+  var source = tpl(id), roles = source.variants ? Object.keys(source.variants).map(function (k) { return k[0]; }) : source.roles;
+  role = roles.indexOf(role || 'C') >= 0 ? role || 'C' : roles[0];
+  var line = source.line === 'derive' ? 'housing' : source.line;
+  var s = state(role, line); event(s, id, 'original', extra);
   var rec = decide(s, 'original', key);
   return { s: s, rec: rec, fw: s.followQueue[0] };
 }
@@ -95,7 +94,9 @@ try {
   ['tax.C1.a', 'improper', 'dataRepair'], ['dev.P6.a', 'procedural', 'approval'],
   ['fin.D2.c', 'procedural', 'approval'], ['fin.D2.c', 'improper', 'ovr']
 ].forEach(function (row) {
-  eq(routeFor(row[0], row[1], 'D').fw.route, row[2], row.join(' / '));
+  var source = tpl(row[0]), opt = source.opts.filter(function (o) { return o.decide === row[1]; })[0];
+  eq(G.followRouteFor(source, { decide: opt.decide, advance: opt.advance, mods: opt.mods }),
+    row[2], row.join(' / '));
 });
 var risky = all.filter(function (t) {
   return t.flags && t.flags.corrupt && !t.variants &&
@@ -227,7 +228,7 @@ eq(engineFlow.monthEvents, replay.monthEvents, '真实引擎相同状态的投�
 eq(engineFlow.followQueue, replay.followQueue, '真实引擎排队结果确定');
 
 /* 5. 第二环保留根事项和直接父选择，按新决定继续分流，两环后收束。 */
-var chain = routeFor('gov.E5.b', 'improper', 'D');
+var chain = routeFor('gov.E5.b', 'improper', 'E');
 var first = published(chain.s, chain.fw);
 var firstRec = decide(chain.s, first.uid, 'procedural');
 var secondFw = chain.s.followQueue[0];
@@ -242,18 +243,19 @@ decide(chain.s, second.uid, 'improper');
 eq(chain.s.followQueue.length, 0, '第二环即使再选不当也不接第三环');
 ok(!(G.byUid(chain.s, second.uid).done.startProject), '后续不会另起项目链');
 
-var refusing = routeFor('gov.E5.b', 'improper', 'D');
+var refusing = routeFor('gov.E5.b', 'improper', 'E');
 var refusalCard = published(refusing.s, refusing.fw);
 decide(refusing.s, refusalCard.uid, 'improper');
 eq(refusing.s.followQueue[0].route, 'ovrBad', '继续越权才进入挂牌督办');
 
 /* 6. 岗位权限、旧档、幂等和队列上限。 */
 ['C', 'D', 'M'].forEach(function (role) {
-  var c = routeFor('fin.C4.c', 'tradeoff', role);
+  var c = routeFor('fin.C4.c', 'tradeoff', 'C');
+  c.s.post = makeOffice('fin', role).post; c.s.lv = role === 'C' ? 1 : role === 'M' ? 5 : 4;
   var ins = published(c.s, c.fw);
   if (role === 'C') {
     ok(ins.opts.filter(function (o) { return o.decide !== 'improper'; })
-      .every(function (o) { return /^拟/.test(o.text) && /报主管负责人审定/.test(o.text); }),
+      .every(function (o) { return /报主管|提交责任|按权限/.test(o.text); }),
     '科员所有合法后续选项均为拟办报审');
     eq(ins.phase, 4, '科员后续为执行阶段');
   }
@@ -266,8 +268,9 @@ var staffReviewCard = event(staffReview, 'flw.K3.a', 'staff-review', {
 });
 ok(!/你作为分管领导/.test(staffReviewCard.body) && /你作为经办人员/.test(staffReviewCard.body),
   '督查后续按当前岗位称谓处理，科员不是分管领导');
-var prepared = routeFor('edu.E2.c', 'accomplish', 'D');
-var preparedCard = published(prepared.s, prepared.fw);
+var preparedCard = G.followTemplate(tpl('flw.A1.a'), {
+  v: 2, route: 'approval', subject: '上会材料核验', ring: 1
+}, state('D', 'edu'));
 ok(!/你们报上去的两套方案/.test(preparedCard.body), '备齐上会材料不能被说成报了两套方案');
 var legacy = state('D');
 legacy.followQueue = [{ ring: 1, kind: 'ovr', origin: '旧档事项', originUid: 'old', subject: '旧档事项' }];

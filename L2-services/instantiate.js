@@ -25,6 +25,7 @@
   I.KIND2ROLE = KIND2ROLE;
 
   I.roleOf = function (s) {
+    if (ST.svc.office) return ST.svc.office.describe(s).role;
     var kind = (s && s.post && s.post.kind) || 'staff';
     return KIND2ROLE[kind] || 'C';
   };
@@ -145,6 +146,12 @@
   /* 只依赖 deptName+band（纯字符串），缓存 —— 每月 pushable/draw 会对整池重复调用 */
   var lineOfCache = {};
   I.lineOf = function (s) {
+    if (ST.svc.office) {
+      var identity = ST.svc.office.describe(s);
+      if (identity.committee) return 'party-lead';
+      if (identity.unitSupport) return 'duty-' + identity.unitSupport;
+      return identity.line;
+    }
     var post = (s && s.post) || {};
     var d = post.deptName || (post.org && post.org.top) || '';
     var band = post.band || (post.org && post.org.band) || '';
@@ -322,13 +329,39 @@
    *   null       matrix 判 no（科员不议事、领导不经办琐事）→ 硬不可用
    * fitGate 仍会按 matrix/sizeHint/会议对等再拦一道，两处口径一致。 */
   I.roleAllows = function (s, tpl) {
-    if (!tpl || tpl.variants) return 'native';   /* 变体族天然全格位供池 */
+    if (!tpl) return null;
+    if (tpl.variants) return I.variantOf(tpl, s) ? 'native' : null;
     var role = I.roleOf(s);
     if ((tpl.roles || []).indexOf(role) >= 0) return 'native';
-    var F = ST.cfg && ST.cfg.fitness;
-    var m = F && F.matrix && F.matrix[role];
-    var af = I.affairOf(tpl, null);
-    return (m && m[af] && m[af] !== 'no') ? 'derived' : null;
+    /* 跨角色投放必须有真实版本；事务性质相同并不意味着处置权限相同。 */
+    return null;
+  };
+
+  I.authorized = function (s, tpl, channel) {
+    if (!tpl) return false;
+    var O = ST.svc.office, id = O && O.describe(s);
+    var vv = I.variantOf(tpl, s);
+    if (channel === 'personal') return true; // 原单位责任说明，业务权限不随人转移
+    if (!I.roleAllows(s, tpl)) return false;
+    var line = I.lineOf(s), tl = tpl.line || 'gov', r = tpl.responsibility;
+    if (r && (r.line && r.line !== line || r.committeeOnly && !(id && id.committee))) return false;
+    if (tl === 'link' && ST.svc.linkage && !ST.svc.linkage.officeAllows(s, tpl.id)) return false;
+    if (tl === 'derive' && channel !== 'personal' && !(r && (r.consequence || r.line === line))) return false;
+    if (id && id.committee && ['party-lead', 'trap', 'link'].indexOf(tl) < 0 && !(r && r.line === line)) return false;
+    if (id && id.unitSupport && tl !== line && tl !== 'trap' && tl !== 'link' && !(r && r.line === line)) return false;
+    if (tl === 'xsys') {
+      /* 跨机关事件须声明本口版本；单角色模板不能旁路部门职责。 */
+      if (!tpl.variants || !vv || !tpl.variants[I.roleOf(s) + '@' + I.sysClsOf(s) + '.' + I.seatOf(s)] &&
+          !tpl.variants[I.roleOf(s) + '@' + I.sysClsOf(s)]) return false;
+    } else if (['derive', 'follow', 'link', 'trap', 'crisis'].indexOf(tl) < 0 && tl !== line) return false;
+    if (tl !== 'trap' && I.gateOf(s.lv || 0).indexOf(vv && typeof vv.phase === 'number' ? vv.phase : tpl.phase) < 0) return false;
+    if (channel !== 'incident' && channel !== 'pool' && !I.fitGate(tpl, vv, s)) return false;
+    var raw = (vv && vv.opts) || tpl.opts || [];
+    var banned = ST.cfg.fitness && ST.cfg.fitness.optBanned && ST.cfg.fitness.optBanned[I.roleOf(s)];
+    if (!tpl.variants && tl !== 'trap' && banned && raw.some(function (o) {
+      return I.decisionKey(o.tier, o) !== 'improper' && banned.test(String(o.text || ''));
+    })) return false;
+    return true;
   };
 
   I.pickable = function (s, list) {
@@ -341,6 +374,7 @@
      * 「乡级排查变省级排查」的放大语感（用户 2026-11-10：越级观感）。 */
     var GRASS = /乡镇|各乡|各村|村里|村委会|村医|村口|田埂|乡里|村干部|驻村干部|乡镇政府|镇里/;
     var base = pool.filter(function (t) {
+      if (!I.authorized(s, t, 'pool')) return false;
       /* variants 主题族（用户 2026-11-10 纵横交叉）：按「等级 × 系统口」解析，
        * 闸门用变体自己的 phase——一个主题天然给全格位供池。 */
       if (t.variants) {
@@ -417,6 +451,7 @@
       if (t.source !== 'incident') return false;
       var l = t.line || 'gov';
       if (l !== 'trap' && l !== 'crisis') return false;
+      if (!I.authorized(s, t, 'incident')) return false;
       if (typeof t.lvMin === 'number' && lv < t.lvMin) return false;
       if (typeof t.lvMax === 'number' && lv > t.lvMax) return false;
       /* 角色位适配（2026-11-24 用户口径：财政厅长不该去一线救灾）：
@@ -593,6 +628,10 @@
         return rng.pick(ST.content.names.subunit || ['城投公司', '自来水公司', '公交集团']);
       }
       case 'unit': {
+        if (meta && meta.ownOffice && ST.svc.office) {
+          var office = ST.svc.office.describe(s);
+          return [office.dept, office.inner].filter(Boolean).join('·');
+        }
         /* 本机关内部单位（科室/中心/下属事业单位）。
          * 用户 m12979：机关事务类事项的对象是自己单位的科室，不是外部委办局
          * —— 「内部资产管理摸底盘」原来配出「到镇司法所实地走一趟」。 */
@@ -1062,8 +1101,8 @@
      * 2026-11-24 起 crisis 不再跳过：突发事件也要按身份改写处置视角——
      * 省长看到「你定盘子让人多线并调」，科员看到「你亲手…」（用户口径：
      * 不同职位出现的事件不一样，财政厅长不去一线救灾）。 */
-    var lead = '';
-    if (!tpl.variants) {
+    var lead = '', role2 = I.roleOf(s), F2 = ST.cfg && ST.cfg.fitness;
+    if (!tpl.variants && I.roleAllows(s, tpl) === 'derived') {
       var F2 = ST.cfg && ST.cfg.fitness;
       var role2 = I.roleOf(s);
       var af2 = I.affairOf(tpl, null);

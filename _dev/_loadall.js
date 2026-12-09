@@ -11,7 +11,7 @@ module.exports = function load() {
     'L0-config/chain', 'L0-config/posts', 'L0-config/move', 'L0-config/powers',
     'L0-config/perf', 'L0-config/salary', 'L0-config/doc', 'L0-config/econ',
     'L0-config/ending', 'L0-config/asset', 'L0-config/expense', 'L0-config/fitness',
-    'L1-model/state', 'L2-services/rng', 'L5-content/names',
+    'L1-model/state', 'L2-services/rng', 'L2-services/office', 'L5-content/names',
     'L2-services/template', 'L2-services/instantiate', 'L2-services/pool',
     'L2-services/generate', 'L2-services/decision', 'L2-services/linkage', 'L2-services/project', 'L2-services/apply',
     'L2-services/panel', 'L2-services/perf', 'L2-services/promote',

@@ -3,12 +3,11 @@ const assert = require('assert');
 const ST = require('./_loadbrowser')().ST, E = ST.rt.engine;
 const P = ST.svc.project, G = ST.svc.gen, AP = ST.svc.apply, SAL = ST.svc.salary;
 let checks = 0;
+const makeOffice = require('./_office-fixture')(ST);
 function eq(a, b, why) { assert.deepStrictEqual(a, b, why); checks++; }
 function ok(a, why) { assert.ok(a, why); checks++; }
-function state(seed = 61120) {
-  const s = E.newRun(seed); ST.svc.entry.accept(s);
-  s.lv = 4; Object.assign(s.post, { band: 'county', kind: 'chief', sys: 'gov',
-    prov: '岳湾省', city: '东岭市', county: '南岭县', deptName: '财政局' });
+function state(seed = 61120, line = 'gov', role = 'M') {
+  const s = makeOffice(line, role, seed);
   ST.svc.postpath.display(s); E.reinitPanels(s, true); return s;
 }
 function event(s, id, key, opt, extra = {}) {
@@ -27,12 +26,12 @@ function chain(s, p, pick) {
   return rec;
 }
 // 同名部门跨辖区移交；同辖区换部门不重抽地方基本面。
-const transfer = state(), oldPost = Object.assign({}, transfer.post);
+const transfer = state(61120, 'fin', 'M'), oldPost = Object.assign({}, transfer.post);
 const old = P.start(transfer, { size: 2, approved: true, name: '南岭县项目' });
 old.k = 2; const oldScope = old.ownerScope;
 const priorPanels = Object.assign({}, transfer.panels), oldBase = transfer.pay.base;
 transfer.pendingOffer = { type: 'rotate', list: [Object.assign({}, transfer.post,
-  { county: '云南县', lv: transfer.lv })] };
+  { city: '云南市', lv: transfer.lv })] };
 ST.svc.offers.apply(transfer, 0);
 eq(old.ownerScope, oldScope, '项目辖区不随玩家改变');
 eq(P.belongs(transfer, old), false, '跨县同名财政局不接原项目');
@@ -44,24 +43,24 @@ eq(transfer.pay.base, oldBase, '保留既定同层级薪资规则');
 P.onTransfer(transfer, '再次调动', oldPost);
 eq(old.former.length, 1, '同一次移交不会重复归档');
 const freshPanels = Object.assign({}, transfer.panels);
-transfer.pendingOffer = { type: 'rotate', list: [Object.assign({}, transfer.post,
-  { deptName: '教育局', lv: transfer.lv })] };
+transfer.pendingOffer = { type: 'rotate', list: [Object.assign({}, makeOffice('edu', 'M').post,
+  { prov: transfer.post.prov, city: transfer.post.city, lv: transfer.lv })] };
 ST.svc.offers.apply(transfer, 0);
 eq(transfer.panels, freshPanels, '同县换部门保留地方基本面');
-const legacy = state(), legacyPost = Object.assign({}, legacy.post);
+const legacy = state(61120, 'fin', 'M'), legacyPost = Object.assign({}, legacy.post);
 const lp = P.start(legacy, { size: 1.5 }); delete lp.ownerScope;
-legacy.post.county = '另一个县'; P.onTransfer(legacy, 'rotate', legacyPost);
+legacy.post.city = '另一个市'; P.onTransfer(legacy, 'rotate', legacyPost);
 eq(lp.ownerScope, P.scopeOf(legacyPost), '旧档在调动前岗位快照上补录辖区');
 eq(P.belongs(legacy, lp), false, '旧档跨县也正确移交');
 
 // 准备、续建和大金额事项不会凭空起新工程；八种真实批准入口保留选择差异。
 for (const [id, role] of [['gov.M3.a', 'chief'], ['gov.E5.a', 'exec'], ['gov.D5.a', 'deputy']]) {
-  const s = state(); s.post.kind = role;
+  const s = state(61120, 'gov', { chief: 'M', exec: 'E', deputy: 'D' }[role]);
   const rec = event(s, id, 'preparation', 'accomplish');
   ok(!rec.startProject && !s.projects.length, id + ' 不以金额或模板旗标启动项目');
 }
 for (const line of ['gov', 'dev', 'health', 'edu', 'housing', 'agri', 'transport', 'culture']) {
-  const full = state(), part = state(), wait = state();
+  const full = state(61120, line), part = state(61120, line), wait = state(61120, line);
   event(full, line + '.M3.z', 'full', 'accomplish');
   event(part, line + '.M3.z', 'part', 'tradeoff');
   event(wait, line + '.M3.z', 'wait', 'procedural');
@@ -107,7 +106,7 @@ const reload = JSON.parse(JSON.stringify(retry));
 eq(reload.projects[0].settled, rp.settled, '阶段决定与待核过程随存档保留');
 
 // 接续调度窗口有界，但原事项不丢；单位业务与个人责任在调动后区分。
-const queue = state(); queue.post.kind = 'clerk';
+const queue = state(61120, 'fin', 'C');
 for (let i = 0; i < 7; i++) event(queue, 'fin.C4.c', 'pay-' + i, 'tradeoff');
 eq(queue.followQueue.length, 4, '当前调度窗口有界');
 eq(queue.followBacklog.length, 3, '其余待核事项持久保存');
@@ -120,17 +119,19 @@ for (let i = 0; i < 7; i++) {
   const fw = G.takeFollow(queue); roots.push(fw.fw.originUid); queue.date.m++;
 }
 eq(roots, Array.from({ length: 7 }, (_, i) => 'pay-' + i), '接续按顺序消费，七个原决定都不丢');
-const depart = state(); depart.post.kind = 'clerk';
+const depart = state(61120, 'fin', 'C');
 event(depart, 'fin.C4.c', 'unit-payment', 'tradeoff');
+depart.post = makeOffice('fin', 'D').post; depart.lv = 4;
 event(depart, 'fin.D2.c', 'personal-violation', 'improper');
-depart.post.county = '另一个县'; G.onTransfer(depart);
+depart.post.city = '另一个市'; G.onTransfer(depart);
 eq(depart.followQueue.length, 1, '业务履约随原单位移交');
 eq(depart.followQueue[0].originUid, 'personal-violation', '个人违规纠正不因调动消失');
 ok(/移交/.test(depart.cvLog[0].outcome), '移交去向写入真实决定记录');
-const backlogTransfer = state(); backlogTransfer.post.kind = 'clerk';
+const backlogTransfer = state(61120, 'fin', 'C');
 for (let i = 0; i < 4; i++) event(backlogTransfer, 'fin.C4.c', 'handover-' + i, 'tradeoff');
+backlogTransfer.post = makeOffice('fin', 'D').post; backlogTransfer.lv = 4;
 event(backlogTransfer, 'fin.D2.c', 'personal-backlog', 'improper');
-backlogTransfer.post.county = '另一个县'; G.onTransfer(backlogTransfer);
+backlogTransfer.post.city = '另一个市'; G.onTransfer(backlogTransfer);
 eq(backlogTransfer.followQueue.length, 0, '原单位窗口清空');
 eq(backlogTransfer.followBacklog.length, 1, '待接续清单保留个人责任事项');
 backlogTransfer.date.m += 2; backlogTransfer.monthEvents = null;
@@ -143,7 +144,7 @@ ok(G.instances(backlogTransfer).some(ins => ins.follow && /你已调离/.test(in
   '仅待接续清单有责任事项时仍能投放，调离后按本人责任说明');
 
 // 年结早于新月收支，退休不发在岗月薪但结完旧年度。
-const year = state(); year.lv = 1; year.post.kind = 'clerk'; year.age = 30;
+const year = state(61120, 'fin', 'C'); year.age = 30;
 year.date = { y: 5, m: 12 }; year.monthEvents = null; year.money = 0; year.pay.pendingPost = 0.3;
 ST.svc.perf.resetYear(year);
 for (let i = 0; i < 4; i++) ST.svc.perf.addTier(year, 'great', 1);
@@ -155,7 +156,7 @@ ok(SAL.monthly(year) > 0 && year.pay.postBonus === 0.3, '一月已使用生效�
 const gained = ST.svc.asset.init(year).income - income0;
 eq(gained, subsidy + SAL.monthly(year), '年终补贴与一月实际新工资正确入账');
 ok(!result.log.some(t => /生活.*不足|生活.*紧/.test(t)), '先到账补贴不制造假短缺');
-const retire = state(); retire.lv = 1; retire.post.kind = 'clerk';
+const retire = state(61120, 'fin', 'C');
 retire.age = E.retireAge(retire) - 1; retire.date = { y: 20, m: 12 }; retire.monthEvents = null;
 const paid = retire.pay.daysPaid, ri0 = ST.svc.asset.init(retire).income, rs = SAL.yearEndSubsidy(retire);
 const ending = E.nextMonth(retire);
@@ -163,7 +164,7 @@ eq(ending.over.reason, 'retire', '沿用原退休年龄');
 ok(ending.yearEnd && retire.perf.year === 20, '退休前完整年度仍有考核');
 eq(retire.pay.daysPaid, paid, '退休月不额外发在岗月薪');
 eq(ST.svc.asset.init(retire).income - ri0, rs, '退休仍到账上一年补贴');
-const quit = state(); quit.lv = 1; quit.post.kind = 'clerk'; quit.age = 30;
+const quit = state(61120, 'fin', 'C'); quit.age = 30;
 quit.date = { y: 6, m: 12 }; quit.monthEvents = null; quit.perfPlan = { stage: 2, y: 6 };
 ST.svc.perf.resetYear(quit);
 for (let i = 0; i < 4; i++) ST.svc.perf.addTier(quit, 'poor', 1);
@@ -180,15 +181,15 @@ eq(JSON.stringify(review), afterReview, '重复审查不改变风险、档案或
 const units = state(); units.panels.env = 50;
 AP.delta(units, { pan: { env: 1 } });
 eq(units.panels.env, 51, '环境专属变化按指数点，不误当千分比');
-for (const [id, kind] of [['gov.D4.a', 'chief'], ['gov.M5.c', 'chief'],
-  ['housing.M6.a', 'chief'], ['pub.E5.a', 'exec'], ['tax.C5.b', 'clerk']]) {
-  const s = state(); s.post.kind = kind;
+for (const [id, role] of [['gov.D4.a', 'D'], ['gov.M5.c', 'M'],
+  ['housing.M6.a', 'M'], ['pub.E5.a', 'E'], ['tax.C5.b', 'C']]) {
+  const s = state(61120, id.split('.')[0], role);
   const illicit0 = ST.svc.asset.init(s).illegal;
   event(s, id, 'misconduct', 'improper');
   eq(s.asset.illegal, illicit0, id + ' 徇私或隐瞒不凭空生成贿款');
   ok(s.reviewRisk > 0, id + ' 行为仍留下责任风险');
 }
-const realBribe = state(); realBribe.post.kind = 'clerk';
+const realBribe = state(61120, 'fin', 'C');
 event(realBribe, 'trap.C1.a', 'receipt', 'improper');
 ok(realBribe.asset.illegal > 0, '明确收受信封仍产生真实非法所得');
 const required = state();

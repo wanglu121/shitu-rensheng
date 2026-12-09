@@ -92,7 +92,7 @@
     if (!/^(?:书记|主席)$/.test(String(p.title || ''))) return false;
     if (!ST.cfg.posts.GOV_CHIEF.test(String(c.title || ''))) return false;
     if (c.band !== p.band) return false;
-    if ((c.lv || 0) !== (p.lv || 0)) return false;
+    if ((c.lv || 0) !== (s.lv || 0)) return false;
     return true;
   };
 
@@ -728,6 +728,8 @@
     var lv = s.lv || 0;
     var list = [], i, band, kind, cand, pool;
 
+    if (type === 'promote' && lv === ST.cfg.ranks.count - 1) return [];
+
     if (type === 'promote' && lv === 0) {
       /* ⑦ 科员→主任科员是「职级晋升」，不是职务晋升：基本就在本部门本机关，
        * 既不该推跨部门岗位，也没有平台可比。只给一个「本部门主任科员」。
@@ -1194,7 +1196,7 @@
          * execDown（常务降普通副职）不豁免——那是降级，standing 只是副职掷骰。 */
         if (!execDown && c.standing && !p.standing && String(c.title || '') !== String(p.title || '')) return false;
         var topC = (c.org && c.org.top) || '', topP = p.deptName || (p.org && p.org.top) || '';
-        if ((c.lv || 0) !== (p.lv || 0)) return false;
+        if ((c.lv || 0) !== (s.lv || 0)) return false;
         if (!execDown && (c.kind || '') !== (p.kind || '')) return false;
         /* 机关名全等 = 同地同机关，优先于辖区字段判定。政府主官 org.top 已含
          * 辖区（「石鼓市人民政府」），异地重抽只改 prov/county 字段、机关名仍
@@ -1380,7 +1382,7 @@
             /* 入常重用豁免（同 sameAsCur）：仅候选头衔体现新身份（title 与现任
              * 不同）时才豁免，同头衔仅 standing 掷骰不同不豁免；execDown 不豁免。 */
             if (!execDownR && c.standing && !p.standing && String(c.title || '') !== String(p.title || '')) return false;
-            if ((c.lv || 0) !== (p.lv || 0)) return false;
+            if ((c.lv || 0) !== (s.lv || 0)) return false;
             if (!execDownR && (c.kind || '') !== (p.kind || '')) return false;
             var topC = (c.org && c.org.top) || '';
             if (topC && topC === topCurR) return true;
@@ -1583,6 +1585,51 @@
       list.push(cand);
     }
 
+    /* 所有生成、替换、补位路径最终必须通过相同资格闸门。 */
+    if (ST.svc.office) {
+      var O = ST.svc.office;
+      list = list.filter(function (c) {
+        var result = O.assess(s, c, type);
+        c.transitionReason = result.reason;
+        return result.ok;
+      });
+      if (type === 'reuse' || type === 'rotate') {
+        var targetN = (OF.CAP && OF.CAP[type]) || (type === 'reuse' ? 6 : 4);
+        for (var repair = 0; list.length < targetN && repair < 120; repair++) {
+          var replacement;
+          if (repair % 3 === 0) replacement = OF.sysOffer(s, rng, { lv: lv, excludeIdle: true });
+          else if (repair % 3 === 1) replacement = PP.candidate(s, rng, {
+            band: PP.bandPool(lv)[Math.floor(rng.next() * PP.bandPool(lv).length)],
+            lv: lv, rePlaces: true, developed: true, noSecretary: false
+          });
+          else {
+            var source = s.post || {};
+            var sourceDept = (source.org && source.org.top) || source.deptName;
+            var sourcePlace = source.band === 'province' ? source.prov : source.band === 'city' ? source.city :
+              source.band === 'county' ? source.county : source.town;
+            if (sourcePlace && sourceDept.indexOf(sourcePlace) === 0) sourceDept = sourceDept.slice(sourcePlace.length);
+            replacement = PP.sysCandidate(s, rng, { band: source.band, lv: lv,
+              entry: { dept: sourceDept,
+                title: source.title, kind: source.kind, sys: source.sys, standing: source.standing },
+              rePlaces: true, developed: true, placeSalt: '|repair|' + repair });
+            if (replacement) {
+              replacement.org = Object.assign({}, source.org, { top: replacement.org.top });
+              replacement.line = source.line || replacement.line;
+              replacement.clusters = (source.clusters || replacement.clusters).slice();
+            }
+          }
+          if (!replacement) continue;
+          replacement.type = type;
+          var assessment = O.assess(s, replacement, type);
+          if (!assessment.ok) continue;
+          replacement.transitionReason = assessment.reason;
+          replacement.tag = '按任职身份交流';
+          if (!list.some(function (c) { return O.describe(s, c).key === O.describe(s, replacement).key; }))
+            list.push(replacement);
+        }
+      }
+    }
+
     /* A4 冷岗·轮岗向核心加权：玩家当前在冷岗（core≤阈值）时，重用/轮岗候选
      * 的 pv × rotateCoreBias（默认 1.2），引导「换出去」而不是原地等晋升。 */
     var biasCold = false;
@@ -1616,6 +1663,11 @@
      * 只是撞名的那个换成本批未用的市/县名。 */
     if (PP.avoidPlaceClash) {
       var usedPl = {}, plRng = ST.svc.rng.at((s.seed || 1) ^ 0x51a7e, 'place-clash|' + type + '|' + lv);
+      if (type === 'reuse' || type === 'rotate') {
+        var current = s.post || {}, currentField = current.band === 'province' ? 'prov' : current.band === 'city' ? 'city' :
+          current.band === 'county' ? 'county' : current.band === 'town' ? 'town' : null;
+        if (currentField && current[currentField]) usedPl[current.band + '|' + current[currentField]] = 1;
+      }
       list.forEach(function (c) {
         PP.avoidPlaceClash(c, usedPl, plRng);
         var b = c.band, fld = b === 'province' ? 'prov' : b === 'city' ? 'city'
@@ -1623,6 +1675,7 @@
         if (fld && c[fld]) usedPl[b + '|' + c[fld]] = 1;
       });
     }
+    if (ST.svc.office) list = list.filter(function (c) { return ST.svc.office.assess(s, c, type).ok; });
 
     /* 久缺保底（2026-11-22 用户「各系统都有机会从事，不是强制」）：本批成池后
      * 按**实际出现**的系统口更新久缺计数。只统计走四口配额的三池（晋升/重用/轮岗），
@@ -1647,7 +1700,8 @@
     }
     s._skipLevel = false;
     if (!list.length) return null;
-    s.pendingOffer = { type: type, list: list, y: s.date.y, m: s.date.m, payOnAppointment: true };
+    s.pendingOffer = { type: type, list: list, y: s.date.y, m: s.date.m, payOnAppointment: true,
+      targetLv: type === 'promote' ? list[0].lv : null };
     return s.pendingOffer;
   };
 
@@ -1660,6 +1714,14 @@
     var c = pend.list[idx];
     if (!c) return null;
     var from = s.lv;
+    /* 旧待选存档也要复核；拒绝时工资、履历、项目和事件全部保持原状。 */
+    if (ST.svc.office) {
+      var assessmentState = pend.type === 'promote' && pend.targetLv === s.lv + 2
+        ? Object.assign({}, s, { _skipLevel: true }) : s;
+      var checked = ST.svc.office.assess(assessmentState, c, pend.type);
+      if (!checked.ok) { OF.lastError = checked.reason; return null; }
+    }
+    OF.lastError = '';
 
     /* P0664 岗位履历：换岗即把旧岗记入 postHis（基层正职任职记录用） */
     var oldP = s.post || {};
@@ -1702,11 +1764,13 @@
     var prevDoc = { kind: '任免', title: '任 ' + c.title };
     var oldBand = (s.post && s.post.band) || '';
     s.post = {
-      band: c.band, kind: c.kind, title: c.title, depth: c.depth,
+      band: c.band, lv: c.lv, kind: c.kind, title: c.title, depth: c.depth,
       core: c.core, circle: c.circle, sys: c.sys || 'gov',
       base: c.base || c.title,
       prov: c.prov, city: c.city, county: c.county, town: c.town,
-      org: c.org, deptName: c.deptName,
+      org: Object.assign({}, c.org), deptName: c.deptName,
+      lineOrg: c.lineOrg || (c.org && c.org.top) || c.deptName,
+      requires: c.requires || (ST.cfg.posts.boundReqOf && ST.cfg.posts.boundReqOf(c)),
       /* 闲职务标记（2026-11-09）：闲职不是「临时岗位」，而是一条状态——
        * 在岗期间晋升概率折减（promote.prob）、不再参与轮岗与重用（flatRules）。
        * 换到任何实职即自动为 false。 */

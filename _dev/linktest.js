@@ -13,27 +13,8 @@
  *   ⑦ 同种子重放：投放决策一致（不写回 state 的确定性骰）
  */
 'use strict';
-var path = require('path');
-var ROOT = path.resolve(__dirname, '..');
-global.window = global;
-function load(rel) { require(path.join(ROOT, rel)); }
-['index', 'calendar', 'ranks', 'deptprofiles', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
- 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending'
-].forEach(function (n) { load('L0-config/' + n + '.js'); });
-load('L1-model/state.js');
-['rng', 'perf', 'punish', 'salary', 'promote'].forEach(function (n) { load('L2-services/' + n + '.js'); });
-load('L5-content/names.js');
-['template', 'instantiate', 'pool', 'generate', 'project', 'apply', 'panel', 'linkage'].forEach(function (n) {
-  load('L2-services/' + n + '.js');
-});
-load('L5-content/lines/index.js');
-require('fs').readdirSync(path.join(ROOT, 'L5-content/lines'))
-  .filter(function (f) { return /\.js$/.test(f) && f !== 'index.js'; })
-  .sort().forEach(function (f) { try { load('L5-content/lines/' + f.replace(/\.js$/, '')); } catch (e) { } });
-load('L5-content/orgs.js');
-['worldtree', 'postpath', 'entry', 'family', 'asset'].forEach(function (n) { try { load('L2-services/' + n + '.js'); } catch (e) { } });
-load('L3-runtime/engine.js');
-var ST = global.ST, E = ST.rt.engine, G = ST.svc.gen, LK = ST.svc.linkage, I = ST.svc.inst;
+var ST = require('./_loadbrowser')().ST, E = ST.rt.engine, G = ST.svc.gen, LK = ST.svc.linkage, I = ST.svc.inst;
+var makeOffice = require('./_office-fixture')(ST);
 var pass = 0, fails = [];
 function ok(c, m) { if (c) pass++; else fails.push(m); }
 function tplById(id) {
@@ -42,8 +23,7 @@ function tplById(id) {
   return null;
 }
 function fresh(seed) {
-  var s = E.newRun(seed || 2026);
-  if (ST.svc.entry) ST.svc.entry.accept(s);
+  var s = makeOffice('fin', 'C', seed || 2026);
   if (ST.svc.asset) ST.svc.asset.init(s);
   return s;
 }
@@ -72,12 +52,7 @@ ok(cand.every(function (n) {
 }), '给玩家端出了坐不下的链首（座位门槛失守）');
 
 /* ---- ③ 档位与间隔门（把玩家临时"扶"到领导座位：seatOk 走 I.roleOf/gateOf，打桩） ---- */
-var realRole = I.roleOf, realGate = I.gateOf;
-function sitAs(role, gate) { I.roleOf = function () { return role; }; I.gateOf = function () { return gate; }; }
-function unsit() { I.roleOf = realRole; I.gateOf = realGate; }
-var ALLG = [1, 2, 3, 4, 5, 6, 7];
-var s3 = fresh(2026);
-sitAs('M', ALLG);                            // bud2 是 M 座位
+var s3 = makeOffice('gov', 'M', 2026);
 LK.note(s3, 'bud1', 'lk_budget', { tier: 'pass' });   // bud2 触发 bud1:any
 ok(!elig(s3, 'bud2'), '前驱刚办完当月就放行第二环（应隔 GAP）');
 s3.date.m += 1;
@@ -88,23 +63,19 @@ var nx = LK.nextFor(s3);
 ok(nx && nx.nodeId === 'bud2' && !nx.start, '有后继可放时没有优先放后继（拿到 ' + (nx && nx.nodeId) + '）');
 ok(!elig(s3, 'bud1'), '链已开过断档，链首却被重新端出');
 /* 座位门槛的反面：不下打桩，bud2（roles M）不该放行给科员 */
-unsit();
-ok(!elig(s3, 'bud2'), '科员座位却放行了 M 角色的 bud2（座位门槛失守）');
-sitAs('M', ALLG);
+ok(!elig(Object.assign({}, s3, { post: fresh(2026).post, lv: 1 }), 'bud2'),
+  '科员座位却放行了 M 角色的 bud2（座位门槛失守）');
 /* 档位不中不放：pet3 触发 pet2:pass|poor，great 不放（pet3 也是 D 座位） */
-sitAs('D', ALLG);
-var s4 = fresh(2026);
+var s4 = makeOffice('gov', 'D', 2026);
 LK.note(s4, 'pet2', 'lk_pet', { tier: 'great' });
 s4.date.m += 6;
 ok(!elig(s4, 'pet3'), '前驱档位不中（great∉pass|poor）却放行 pet3');
 LK.note(s4, 'pet2', 'lk_pet', { tier: 'pass' });
 s4.date.m += 2;
 ok(elig(s4, 'pet3'), 'pet2:pass 且隔够月仍未放行 pet3');
-unsit();
 
 /* ---- ④ 端到端：注入 → 办结 → 记账 ---- */
-var s5 = fresh(2026);
-sitAs('M', ALLG);
+var s5 = makeOffice('gov', 'M', 2026);
 LK.note(s5, 'bud1', 'lk_budget', { tier: 'pass' });
 s5.date.m += 3;
 var me = G.monthly(s5);
@@ -119,7 +90,6 @@ if (lkIt) {
   ok(!!rec, 'markDone 没结算联动环节');
   ok(s5.linkState.bud2 && s5.linkState.bud2.tier === rec.tier, '办结后 linkState.bud2 没记账');
 }
-unsit();
 
 /* ---- ⑤ chainΔ 结算 ---- */
 var cdTpl = null, allT = ST.content.templates;

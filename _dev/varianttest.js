@@ -135,7 +135,7 @@ ok('slotVals 与 build 一致', JSON.stringify(I.slotVals(demo2, sHead, 'u1')) =
 const pool = [demo2];
 ok('pickable 政府主官可见', I.pickable(sHead, pool).length === 1);
 ok('pickable 部门主官可见', I.pickable(sDept, pool).length === 1);
-ok('pickable 科员因 lv 闸门可能不可见（C 相位 1 在 lv6 允许）', I.pickable(state('科员', '随云县教育局', 'staff', 6), pool).length === 1);
+ok('pickable 科员不能借跨系统模板旁路部门职责', I.pickable(state('科员', '随云县教育局', 'staff'), pool).length === 0);
 const onlyHead = Object.assign({}, demo, { variants: { 'M@gov.head': VO('仅主官') } });
 ok('pickable 部门主官看不到只给 head 的卡', I.pickable(sDept, [onlyHead]).length === 0);
 

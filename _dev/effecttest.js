@@ -113,7 +113,8 @@ ok(pHi.p >= pLo.p, '人脉高者总概率不低于人脉低者', pLo.p + ' vs ' 
 
 /* ---------- 7. 面板 → 政绩 ---------- */
 console.log('\n[7] 年度治理成效 → 政绩');
-var s7 = ST.rt.engine.newRun(9, {});
+var governanceOffice = require('./_office-fixture')(ST);
+var s7 = governanceOffice('gov', 'M', 9);
 s7.panelY0 = { gdp: s7.panels.gdp, budget: s7.panels.budget, env: s7.panels.env, debt: s7.panels.debt };
 s7.panels.gdp = s7.panelY0.gdp * 1.05;
 s7.panels.budget = s7.panelY0.budget * 1.05;
@@ -123,7 +124,7 @@ var pol0 = ST.model.polTotal(s7);
 var r7 = ST.rt.engine.panelYear(s7, []);
 ok(r7 && r7.pol > 0, '实实在在的发展 → 政绩为正', r7 && r7.pol);
 ok(ST.model.polTotal(s7) > pol0, '政绩已入账');
-var s7b = ST.rt.engine.newRun(9, {});
+var s7b = governanceOffice('gov', 'M', 9);
 s7b.panelY0 = { gdp: s7b.panels.gdp, budget: s7b.panels.budget, env: s7b.panels.env, debt: s7b.panels.debt };
 s7b.panels.gdp = s7b.panelY0.gdp * 0.90;
 s7b.panels.budget = s7b.panelY0.budget * 0.90;

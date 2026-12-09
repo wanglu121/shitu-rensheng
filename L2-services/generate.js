@@ -338,7 +338,7 @@
       half: '这事拖了{dm}个月，当事人已经在本地论坛发帖，跟帖里有人开始问「部门到底管不管」。',
       full: '这事压了{dm}个月，当事人把经过整理成帖发上社交平台，本地群和论坛都在转，跟帖过百，还有媒体打电话到办公室核实——再拖，要处理的不只是事情，还有舆论。'
     },
-    own: {
+    bureau: {
       label: '问责整改',
       half: '上级机关为这事来了{dm}次电话催办，材料还压在手里没报，对方语气已经不像从前。',
       full: '上级机关就这事下发了督办通知，责令限期整改：不光要把拖了{dm}个月的数据补报上去，还得回函说明为什么拖了这么久。'
@@ -348,7 +348,7 @@
       half: '拖了{dm}个月，协办单位的联络人开始推诿，公函往来明显变慢，电话也不太接了。',
       full: '这事拖了{dm}个月，协办单位正式发函划清责任边界，联合协调会约了两次都没开成——再僵下去，只能提请上级裁断。'
     },
-    bureau: {
+    own: {
       label: '内部松动',
       half: '这事拖了{dm}个月，科室里已经有人私下议论「是不是不办了」，经办人这个月催了不止一回。',
       full: '这事拖了{dm}个月，经办人明确表态再不动就按程序退回，台账上已经把它标成「疑难件」，科室里没人愿意接手。'
@@ -592,6 +592,8 @@
       if (ST.svc.decision && !ST.svc.decision.isReady(s, fw)) continue;
       var tid = G.followTplOf(fw);
       if (!tid || !tplById(tid)) continue;
+      var adapted = G.followTemplate(tplById(tid), fw, s);
+      if (!ST.svc.inst.authorized(s, adapted, fw.personal ? 'personal' : 'follow')) continue;
       queue.splice(i, 1);
       if (backlog.length) queue.push(backlog.shift());
       s.followLastMonth = now;
@@ -668,15 +670,16 @@
         return Object.assign({}, o, { text: explanation[idx] || o.text });
       });
     }
-    return copy;
+    return ST.svc.office ? ST.svc.office.consequence(s, copy, !!fw.personal &&
+      fw.ownerScope !== ST.svc.project.scopeOf(s.post)) : copy;
   };
   /* 衍生事件（已爆）的升级态势段：比预警句更进一步——事情的性质已经变了，
    * 衔在「前情」之后、derive 模板正文之前，构成「前情→升级→后果处置」三段式。 */
   G.ESC_AFTER = {
     people: '舆情已经发酵：当事人在社交平台发布长文细数整个经过，本地论坛热帖置顶，跟帖里出现「相关部门装聋作哑」的评论，有自媒体开始挖掘细节——现在要摆平的不只是事情本身，还有舆论影响。',
-    own: '上级机关的督办通知已经到了：责令限期整改，补报全部数据，并附书面说明解释拖延原因——这已经不只是「进度问题」，而是「态度问题」，再拖就要被约谈。',
+    bureau: '主管机关的督办通知已经到了：责令限期整改，补报落实依据，并附书面说明解释拖延原因；整改与履职情况将被核查。',
     cross: '协办单位已经发函把责任撇清，联合协调会开了一次不欢而散，双方都在等对方先动——这事再僵持下去，就只能提请上级出面裁断，届时主动权就不在自己手里了。',
-    bureau: '科室内部的弦已经松了：经办人把这事挂成「疑难件」，交接时没人愿意接，台账记录开始对不上——再拖下去，内部管理问题会先于事情本身暴露。'
+    own: '原事项在本机关内部反复搁置，办理记录和交接清单出现缺口，接手环节无法确认进度；需要核清事实与实际责任。'
   };
   G.SKIP_COOL = 2;        // 被放一放的事件冷却 2 个月，不立刻重现（用户 m04928）
   /* 具体事件（fp）跨月冷却：同一模板换槽位可以再演（模板≠具体事件，
@@ -699,10 +702,15 @@
   /* 年内两次突发的最小月间隔：1＝允许连着两个月（观感就是「怎么又来一件」） */
   G.INCIDENT_GAP = 2;
 
+  var templateIndex = {}, indexedList = null, indexedLength = -1;
   function tplById(id) {
     var all = list();
-    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
-    return null;
+    if (indexedList !== all || indexedLength !== all.length) {
+      templateIndex = {};
+      all.forEach(function (t) { templateIndex[t.id] = t; });
+      indexedList = all; indexedLength = all.length;
+    }
+    return templateIndex[id] || null;
   }
 
   /* 通用部门事务线（dept / gov）＝会务、行文、归档、报销、督查这类
@@ -728,20 +736,18 @@
    * 选择过程不写回 state.rng：由 (seed, uid) 纯派生，重绘不会漂移。 */
   G.pickDerive = function (s, uid, oTpl) {
     if (!ST.svc.inst) return null;
-    var pool = list().filter(function (t) { return (t.line || 'gov') === 'derive'; });
+    var pool = list().filter(function (t) {
+      return t.line === 'derive' && t.responsibility && t.responsibility.consequence;
+    });
     if (!pool.length) return null;
     var gate = ST.svc.inst.gateOf(s.lv || 0);
     /* 角色开放（2026-11-16）：native/derived 都可作派生源，matrix=no 仍排除 */
     var fit = pool.filter(function (t) {
-      if (!ST.svc.inst.roleAllows(s, t)) return false;
-      return gate.indexOf(t.phase) >= 0;
+      var version = ST.svc.office ? ST.svc.office.consequence(s, t, false) : t;
+      if (!ST.svc.inst.authorized(s, version, 'derive')) return false;
+      return gate.indexOf(version.phase) >= 0;
     });
-    if (!fit.length) {
-      /* 科员头几个月可能一张都不合：放宽到「阶段不超过当前上限」 */
-      var mx = gate.length ? Math.max.apply(null, gate) : 7;
-      fit = pool.filter(function (t) { return (t.phase || 1) <= mx; });
-    }
-    if (!fit.length) fit = pool;
+    if (!fit.length) return null;
     /* 用户 2026-11-18 语料纠偏：纯拖延（搁置恶化）是履职问题，后果应是舆情、
      * 督办、问责、考核——不是纪检函询、巡视移交、立案，那是有违纪线索才走的
      * 程序。noDerive 标记的模板只在原事件确带 corrupt 标记时可选；
@@ -756,12 +762,14 @@
      * 本部门的变内部松动。先按来源白名单收窄后果池；收窄后为空，
      * 再走下面的同簇收窄与全池回落，派生率不受影响。 */
     var SRC_POOLS = {
-      people: ['livelihood', 'justice', 'culture', 'urban'],
-      own: ['statistics', 'office_affairs'],
-      cross: ['statistics', 'office_affairs', 'justice'],
+      people: ['office_affairs'],
+      own: ['office_affairs'],
+      cross: ['office_affairs'],
       bureau: ['office_affairs']
     };
     var srcKey = (oTpl && oTpl.source) || 'bureau';
+    var sourcePool = fit.filter(function (t) { return t.source === srcKey; });
+    if (sourcePool.length) fit = sourcePool;
     var wl = SRC_POOLS[srcKey];
     if (wl) {
       var bySrc = fit.filter(function (t) { return wl.indexOf(t.cluster) >= 0; });
@@ -785,8 +793,9 @@
       var noLast = fit.filter(function (t) { return !P.wasLast(s, t.id); });
       if (!noLast.length && fit.length < pool.length) {
         noLast = pool.filter(function (t) {
-          if (!ST.svc.inst.roleAllows(s, t)) return false;
-          return gate.indexOf(t.phase) >= 0 && !P.wasLast(s, t.id);
+          var version = ST.svc.office ? ST.svc.office.consequence(s, t, false) : t;
+          if (!ST.svc.inst.authorized(s, version, 'derive')) return false;
+          return gate.indexOf(version.phase) >= 0 && !P.wasLast(s, t.id);
         });
       }
       if (!noLast.length) return null;
@@ -825,6 +834,7 @@
   function pushableOne(s, it) {
     var t = tplById(it.tplId);
     if (!t) return false;
+    if (!ST.svc.inst.authorized(s, t, it.person ? 'personal' : 'daily')) return false;
     /* 注意：事务已在池里，就不再受「模板玩过次数」限制——
      * maxPlays 管的是「要不要再生成一条新事务」，不是「已在池里的能不能推」。 */
     var gate = ST.svc.inst.gateOf(s.lv || 0);
@@ -1250,12 +1260,19 @@
   /* 模板正文里真正用到的占位符种类（`{place}`/`{days}`…）。
    * 只认标题/正文/选项里出现过的 —— `slots` 里声明了但正文没用的（dept 线大量如此）
    * 不算「会变化」，否则同一个模板每次都能算出一个新指纹，冷却与一局一次形同虚设。 */
+  var kindCache = new WeakMap();
   function usedKinds(t) {
     var ks = {};
     if (!t) return ks;
+    if (kindCache.has(t)) return kindCache.get(t);
     var txt = String(t.title || '') + String(t.body || '') + JSON.stringify(t.opts || '');
+    if (t.variants) Object.keys(t.variants).forEach(function (key) {
+      var v = t.variants[key];
+      txt += String(v.title || '') + String(v.body || '') + JSON.stringify(v.opts || []);
+    });
     var re = /\{([a-zA-Z]+)\}/g, m;
     while ((m = re.exec(txt))) ks[m[1]] = 1;
+    kindCache.set(t, ks);
     return ks;
   }
   function tplNoSlot(t) { return !Object.keys(usedKinds(t)).length; }
@@ -1714,6 +1731,54 @@
     return left.length;
   };
 
+  /* 旧档只替换尚未办理且与本岗位不相容的卡；已选决定和剩余名额不重算。 */
+  G.reconcileOffice = function (s) {
+    var me = s.monthEvents, I = ST.svc.inst;
+    if (!me || !Array.isArray(me.items) || me.officeVersion === 1) return 0;
+    var done = {};
+    (me.done || []).forEach(function (r) { done[r.uid || r.id] = r; });
+    var removed = {};
+    me.items = me.items.filter(function (it) {
+      if (done[it.uid] || it.chain) return true;
+      var t = tplById(it.tplId);
+      var adapted = it.follow && t ? G.followTemplate(t, it.fw || {}, s) :
+        (it.derived || it.person) && t && ST.svc.office ? ST.svc.office.consequence(s, t, !!it.person) : t;
+      var allow = I.authorized(s, adapted, it.person || it.fw && it.fw.personal ? 'personal' :
+        it.incident ? 'incident' : it.follow ? 'follow' : it.derived ? 'derive' : it.link ? 'link' : 'daily');
+      if (!allow) removed[it.uid] = true;
+      return allow;
+    });
+    var count = Object.keys(removed).length;
+    if (!count) { me.officeVersion = 1; return 0; }
+    s.pool = (s.pool || []).filter(function (it) { return !removed[it.uid]; });
+    me.incidentQueue = (me.incidentQueue || []).filter(function (uid) { return !removed[uid]; });
+    G.refill(s);
+    var PL = ST.svc.pool, seen = {}, sources = {};
+    function scene(t) { return PL.sceneKey(t) || t.id; }
+    me.items.forEach(function (it) {
+      var t = tplById(it.tplId);
+      if (t) seen[scene(t)] = true;
+      if (t && !it.incident && !it.follow && !it.derived && !it.link && !it.chain)
+        sources[t.source || 'bureau'] = (sources[t.source || 'bureau'] || 0) + 1;
+    });
+    var candidates = (s.pool || []).filter(function (it) {
+      return !it.esc && I.authorized(s, tplById(it.tplId), 'daily') && !PL.wasLast(s, it.tplId);
+    });
+    candidates.sort(function (a, b) {
+      return ST.svc.rng.hash(s.seed + '|repair|' + a.uid) - ST.svc.rng.hash(s.seed + '|repair|' + b.uid);
+    });
+    for (var n = 0; n < candidates.length && me.items.filter(function (it) { return !it.incident; }).length < G.SLOTS; n++) {
+      var it = candidates[n], t = tplById(it.tplId), src = t.source || 'bureau';
+      if (seen[scene(t)] || (sources[src] || 0) >= PL.srcCap(src, G.SLOTS)) continue;
+      seen[scene(t)] = true; sources[src] = (sources[src] || 0) + 1;
+      it.inMonth = true; it.seen = (it.seen || 0) + 1;
+      me.items.push({ uid: it.uid, tplId: it.tplId });
+      PL.markShown(s, it.tplId); PL.markSceneShown(s, t);
+    }
+    me.officeVersion = 1;
+    return count;
+  };
+
   /* ---- 取当前月的事件实例（视图与结算共用；确定性重建）---- */
   G.instances = function (s, uid) {
     var me = s.monthEvents;
@@ -1740,6 +1805,7 @@
         var subj = fw.subject || '该事项';
         /* {subject} 用原事件的当事人/事项覆盖注入（build 先填随机值再覆盖） */
         var fcopy = ftpl ? G.followTemplate(ftpl, fw, s) : null;
+        if (!ST.svc.inst.authorized(s, fcopy, fw.personal ? 'personal' : 'follow')) return null;
         var fvals = Object.assign({}, fw.values || {}, { subject: subj });
         var fins = fcopy ? ST.svc.inst.build(fcopy, s, it.uid, fvals) : null;
         if (!fins) return null;
@@ -1776,7 +1842,8 @@
       if (it.derived) {
         var dtpl = null;
         for (var j = 0; j < all.length; j++) if (all[j].id === it.tplId) { dtpl = all[j]; break; }
-        var dins = dtpl ? ST.svc.inst.build(dtpl, s, it.uid) : null;
+        if (dtpl && ST.svc.office) dtpl = ST.svc.office.consequence(s, dtpl, false);
+        var dins = dtpl ? ST.svc.inst.build(dtpl, s, it.uid, { subject: it.originSubject || it.origin || '原事项' }) : null;
         if (!dins) return null;
         dins.uid = it.uid; dins.derived = true; dins.required = true;
         /* 用户 m13510：派生事件原来挂 source='incident'，于是渲染成
@@ -1821,6 +1888,15 @@
       var tpl = null;
       for (var i = 0; i < all.length; i++) if (all[i].id === it.tplId) { tpl = all[i]; break; }
       if (!tpl) return null;
+      if (!ST.svc.inst.authorized(s, tpl, it.person ? 'personal' : it.incident ? 'incident' : 'daily')) {
+        var archived = (me.done || []).filter(function (d) { return (d.uid || d.id) === it.uid; })[0];
+        if (!archived) return null;
+        return { uid: it.uid, tplId: it.tplId, title: archived.title || '已办事项',
+          body: archived.text || '原决定已归档', bodyFull: (archived.title || '已办事项') + '｜' + (archived.text || ''),
+          source: tpl.source || 'own', cluster: tpl.cluster, size: tpl.size || 1,
+          opts: [], done: archived, required: !!it.required, noSlot: !!it.noSlot, incident: !!it.incident };
+      }
+      if (it.person && ST.svc.office) tpl = ST.svc.office.consequence(s, tpl, true);
       var ins = ST.svc.inst.build(tpl, s, it.uid);
       /* 搁置恶化进度注入（2026-11-17 用户反馈）：恶化不能只靠「易恶化」标签——
        * 拖得越久，事情本身要能看出在变。按搁置月数/恶化阈值分两档在正文追加：
@@ -1935,6 +2011,7 @@
     }
     /* 只有明确批准实施的主官选项才创建项目，容量不足时保存为待建设排期。 */
     if (opt.startProject && opt.startProject.approved && ins.role === 'M' && ins.scope !== 'internal' &&
+        (!ST.svc.office || !ST.svc.office.describe(s).committee) &&
         rec.decide !== 'procedural' && rec.decide !== 'improper' && !it.chain && !it.follow && ST.svc.project) {
       var name = opt.startProject.name || (ins.values && (ins.values.subject || ins.values.project)) || '重点项目';
       if (!/项目|工程|园区|片区/.test(name)) name += '项目';
@@ -1972,6 +2049,7 @@
       parentUid: parentUid || rootUid || '', projectId: rec.startProject || rec.projectId || '',
       outcome: rec.outcome
     });
+    if (ST.svc.office) ST.svc.office.note(s, ins, rec);
     return rec;
   };
 

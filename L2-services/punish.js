@@ -222,7 +222,8 @@
   PUN.tierOf = function (s, risk) {
     var P = cfg();
     var L = P.lines && P.lines.leadership;
-    var isLeader = s.post && ['chief', 'exec', 'deputy'].indexOf(s.post.kind) >= 0;
+    var isLeader = ST.svc.office ? ST.svc.office.describe(s).leader :
+      s.post && ['chief', 'exec', 'deputy', 'inner', 'chair'].indexOf(s.post.kind) >= 0;
     /* 风险 → 情节档：60 较轻 / 75 一般 / 85 较重 / 95 严重（5.2 情节程度 4 档）*/
     var band = risk >= 95 ? 3 : (risk >= 85 ? 2 : (risk >= 75 ? 1 : 0));
     /* 领导线同一行为较非领导线上浮一档（5.2 lines.leadership.uplift）*/

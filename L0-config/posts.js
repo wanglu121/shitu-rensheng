@@ -142,8 +142,19 @@
     /* ② 委员会本级书记/主席：机关必须是本级委员会本身（cmtLabel），不是工作部门 */
     if ((o.sys === 'party' || o.sys === 'committee') &&
         (t === '书记' || t === '主席') &&
-        P.cmtLabel && String(o.dept || '') === P.cmtLabel(o.band)) return true;
+        P.isCommitteeOrgan(o)) return true;
     return false;
+  };
+
+  /* 短名、带辖区全称和旧档别名表示同一机关；工作部门始终排除。 */
+  P.isCommitteeOrgan = function (o) {
+    o = o || {};
+    var d = String(o.dept || o.deptName || (o.org && o.org.top) || '');
+    if ((P.PARTY_DEPTS || []).some(function (pd) {
+      return pd.name !== '秘书长' && d.indexOf(pd.name) >= 0;
+    })) return false;
+    return !!d && (/^(?:县委|市委|省委|镇委|镇委员会|委员会中央)$/.test(d) ||
+      /(?:县委|市委|省委|镇委|镇委员会|委员会中央|委员会|党委)$/.test(d));
   };
 
   /* --------------------------------------------------------------------------

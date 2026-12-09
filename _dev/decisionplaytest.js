@@ -3,17 +3,14 @@
 const assert = require('assert');
 const loaded = require('./_loadbrowser')(), ST = loaded.ST;
 const G = ST.svc.gen, D = ST.svc.decision, E = ST.rt.engine, T = ST.svc.template;
+const makeOffice = require('./_office-fixture')(ST);
 let checks = 0;
 function ok(v, text) { assert.ok(v, text); checks++; }
 function eq(a, b, text) { assert.deepStrictEqual(a, b, text); checks++; }
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 eq(loaded.bad.filter(e => e !== 'boot.js: document is not defined'), [], '真实服务与内容脚本全部加载成功');
-function state(role = 'E', seed = 61120) {
-  const s = E.newRun(seed); ST.svc.entry.accept(s);
-  s.lv = role === 'C' ? 1 : role === 'M' ? 5 : 4;
-  Object.assign(s.post, { band: 'county', kind: role === 'C' ? 'staff' : role === 'M' ? 'chief' : 'exec',
-    title: role === 'C' ? '科员' : '局长', sys: 'gov', prov: '岳湾省', city: '东岭市',
-    county: '南岭县', deptName: '财政局' });
+function state(role = 'E', seed = 61120, line = role === 'M' ? 'gov' : 'fin') {
+  const s = makeOffice(line, role === 'E' && line !== 'gov' ? 'D' : role, seed);
   s.date = { y: 2, m: 5 }; s.attrs.sub = s.attrs.rep = s.attrs.net = 80;
   s.panels.gdp = 1000; s.panels.budget = 100; s.panels.debt = 20;
   s.followQueue = []; s.followBacklog = []; s.decisionCases = []; s.projects = [];
@@ -70,7 +67,7 @@ tick(pressured, 3);
 eq(pressured.decisionCases[0].status, 'fulfilled', '缩小安排后实际履行');
 eq(pressured.acc.count, gapCount, '重新安排的到期不重复办件');
 // 保财政与保关键项目分别兑现不同方向，不是全局固定优劣。
-const fiscal = state(), priority = state();
+const fiscal = state('E', 61120, 'gov'), priority = state('E', 61120, 'gov');
 event(fiscal, 'gov.E2.a', 'tradeoff'); event(priority, 'gov.E5.a', 'tradeoff');
 ok(fiscal.panels.debt < 20 && priority.panels.debt > 20, '偿付优先与项目优先债务方向不同');
 tick(fiscal, 3); tick(priority, 3);
@@ -116,12 +113,12 @@ event(rejectThenForce, ret.tplId, 'improper', 'forced-revision', { follow: true,
 eq(rejectThenForce.decisionCases[0].status, 'irregular', '被退回仍实施不能变成采纳');
 tick(rejectThenForce, 2);
 eq(rejectThenForce.decisionCases[0].status, 'accountability', '修订入口的违规也有延期责任');
-const supervise = state('M'); event(supervise, 'agri.M6.c', 'tradeoff'); tick(supervise, 2);
+const supervise = state('M', 61120, 'agri'); event(supervise, 'agri.M6.c', 'tradeoff'); tick(supervise, 2);
 eq(supervise.panels.debt, 20, '企业粮款兑付不会变成政府债务');
-const audit = state('C'); event(audit, 'audit.C4.c', 'accomplish'); tick(audit, 2);
+const audit = state('C', 61120, 'audit'); event(audit, 'audit.C4.c', 'accomplish'); tick(audit, 2);
 eq(audit.panels.debt, 20, '审计整改意见不能代替付款机关举债');
 // 依法退回不是获准施工；法定前期工作也不冒充项目成果。
-const waiting = state(), preparation = state('M'), support = state();
+const waiting = state(), preparation = state('M'), support = state('E', 61120, 'dev');
 event(waiting, 'fin.E3.a', 'procedural'); tick(waiting, 2);
 eq(waiting.decisionCases[0].status, 'awaitingPermission', '程序复核后仍须授权');
 eq(waiting.panels.gdp, 1000, '程序等待不增加GDP');
@@ -153,7 +150,7 @@ event(support, 'dev.E2.b', 'procedural'); tick(support, 2);
 eq(support.decisionCases[0].support, 'granted', '明确申请延期窗口才收到支持回复');
 eq(support.panels.gdp, 1000, '保留申报窗口不等于获准实施');
 ok(/窗口/.test(support.cvLog[0].outcome), '实际回复回写档案');
-const funds = state(); event(funds, 'gov.E5.a', 'accomplish'); tick(funds, 2);
+const funds = state('E', 61120, 'gov'); event(funds, 'gov.E5.a', 'accomplish'); tick(funds, 2);
 eq(funds.decisionCases[0].support, 'granted', '明确上级资金申请能够落实');
 ok(/补助已落实/.test(funds.cvLog[0].outcome), '资金支持的兑现有明确来源');
 // 违规短期收益与延期审计、资金问题分开发生；非资金业务不凭空造债。
@@ -166,7 +163,7 @@ ok(bad.reviewRisk > risk && bad.panels.debt > debt, '到期产生审计线索与
 eq(bad.decisionCases[0].status, 'accountability', '违规实际反馈明确');
 const b2 = clone(bad); D.tick(bad, []);
 eq(bad.acc.penalty, b2.acc.penalty, '责任绩效调整只一次');
-const legal = state('C'); event(legal, 'culture.C4.e', 'improper'); tick(legal, 2);
+const legal = state('C', 61120, 'culture'); event(legal, 'culture.C4.e', 'improper'); tick(legal, 2);
 eq(legal.panels.debt, 20, '发证违规不凭空生成财政债务');
 ok(!/资金安排留下缺口/.test(legal.cvLog[0].outcome), '发证复核不串成工程资金事故');
 // 调动后旧单位业务收益不进入新单位，个人责任跟随本人。
@@ -176,7 +173,7 @@ const newPanels = clone(transfer.panels); tick(transfer, 2);
 eq(transfer.panels, newPanels, '原单位债务与业务影响不带入新县');
 ok(transfer.reviewRisk > 0 && /本人责任/.test(transfer.cvLog[0].outcome), '调动仍须说明个人责任');
 const proposal = state('C'); event(proposal, 'fin.C4.c', 'accomplish');
-proposal.post.deptName = '教育局'; tick(proposal);
+proposal.post = makeOffice('edu', 'C').post; tick(proposal);
 eq(proposal.decisionCases[0].status, 'handedOver', '新领导不审批原单位提案');
 eq(proposal.panels.gdp, 1000, '跨部门旧提案无新单位收益');
 // 跨年：旧年度薪资绩效结完，延期影响属于新年度；原办件不重记。

@@ -23,6 +23,41 @@
   L.START_ODDS = 0.45;   // 链首节点的月度投放概率（不强制开局连环）
   L.GAP_MONTHS = 2;      // 相邻两环的最小间隔（长链路不是一口气连办）
 
+  /* 每一环都有实际主办职责。相同角色只能说明办理层次，不能说明业务归口。 */
+  L.OFFICE_RULES = {
+    bud1: { lines: ['fin'] }, bud2: { government: true }, bud3: { lines: ['npc'], head: true },
+    bud4: { lines: ['audit'] },
+    inv1: { lines: ['dev'] }, inv2: { lines: ['fin'] }, inv3: { government: true },
+    inv4: { lines: ['npc'] },
+    cri1: { lines: ['pub'] }, cri2: { lines: ['proc'] }, cri3: { lines: ['court'] },
+    cri4: { lines: ['court'] },
+    pil1: { lines: ['proc'] }, pil2: { lines: ['mee'] }, pil3: { lines: ['proc'] },
+    pil4: { lines: ['court'] },
+    jsd1: { lines: ['superv'] }, jsd2: { lines: ['proc'] }, jsd3: { lines: ['court'] },
+    jsd4: { lines: ['gov', 'fin', 'dev', 'org', 'pub', 'housing', 'natres', 'audit'] },
+    sup1: { lines: ['npc'] }, sup2: { lines: ['audit'] }, sup3: { lines: ['superv'] },
+    sup4: { lines: ['proc'] },
+    pet1: { lines: ['gov'], service: true }, pet2: { lines: ['gov'], service: true },
+    pet3: { lines: ['gov'], service: true }, pet4: { government: true },
+    cmn1: { lines: ['org'] }, cmn2: { standing: true }, cmn3: { lines: ['polaff'], bands: ['city', 'province', 'national'] },
+    cmn4: { government: true }
+  };
+  L.officeAllows = function (s, tplId) {
+    var rule = L.OFFICE_RULES[String(tplId || '').replace(/^lk\./, '')];
+    if (!rule) return false;
+    var I = ST.svc.inst, O = ST.svc.office, id = O && O.describe(s), p = s.post || {};
+    var line = I.lineOf(s);
+    if (rule.lines && rule.lines.indexOf(line) < 0) return false;
+    if (rule.government && !(id ? id.govHead : ST.cfg.posts.GOV_CHIEF.test(p.title || '') ||
+        ST.cfg.posts.GOV_DEPUTY.test(p.title || ''))) return false;
+    if (rule.head && I.seatOf(s) !== 'head') return false;
+    if (rule.standing && !(id ? id.standing : p.standing)) return false;
+    if (rule.bands && rule.bands.indexOf(p.band) < 0) return false;
+    if (rule.service && p.band !== 'town' &&
+        !/政府|政务服务|热线|信访/.test(String(p.org && p.org.top || p.deptName || ''))) return false;
+    return true;
+  };
+
   /* 协办机关（3.5.16 表"协办·联动机关"列）——随节点带出，界面显示协办徽章 */
   L.LINKAGE_MAP = {
     'lk_budget': {
@@ -123,8 +158,10 @@
   function seatOk(tpl, s) {
     var I = ST.svc.inst;
     if (!I || !tpl) return false;
+    if (!L.officeAllows(s, tpl.id) || !I.authorized(s, tpl, 'link')) return false;
     if ((tpl.roles || []).indexOf(I.roleOf(s)) < 0) return false;
-    if (I.gateOf(s.lv || 0).indexOf(tpl.phase) < 0) return false;
+    var v = I.variantOf(tpl, s);
+    if (I.gateOf(s.lv || 0).indexOf(v ? v.phase : tpl.phase) < 0) return false;
     return true;
   }
 

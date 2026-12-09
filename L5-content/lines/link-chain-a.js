@@ -64,7 +64,7 @@
       }
     },
     {
-      id: 'lk.bud3', affair: 'executive', phase: 3, roles: ['P'], size: 1.5, cluster: 'office_affairs',
+      id: 'lk.bud3', affair: 'deliberative', phase: 3, roles: ['M'], size: 1.5, cluster: 'office_affairs',
       source: 'own', urgency: 0, priority: 2, decay: 0,
       flags: { overreach: true, corrupt: false, frontline: false },
       title: '审议预算，你坐的是末位表态那把椅子',
