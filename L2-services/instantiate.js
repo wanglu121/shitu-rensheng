@@ -345,6 +345,8 @@
     if (!I.roleAllows(s, tpl)) return false;
     var line = I.lineOf(s), tl = tpl.line || 'gov', r = tpl.responsibility;
     if (r && (r.line && r.line !== line || r.committeeOnly && !(id && id.committee))) return false;
+    if (r && r.service && (s.post || {}).band !== 'town' &&
+        !/政府|政务服务|热线|信访/.test(String(id && id.dept || ''))) return false;
     if (tl === 'link' && ST.svc.linkage && !ST.svc.linkage.officeAllows(s, tpl.id)) return false;
     if (tl === 'derive' && channel !== 'personal' && !(r && (r.consequence || r.line === line))) return false;
     if (id && id.committee && ['party-lead', 'trap', 'link'].indexOf(tl) < 0 && !(r && r.line === line)) return false;

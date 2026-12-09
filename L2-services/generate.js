@@ -437,6 +437,14 @@
       body: '分批办理后的核对节点到了。按当时的决定和适用协议核实本期到账、尚欠款项及后续条件；未获核验的款项继续单列。这次核对尚未认定违约，不能把未到期款项写成逾期。' },
     funding: { tplId: 'flw.K1.a', delay: 2, title: '资金安排进入落实阶段，来源和支出要对账',
       body: '原定资金安排进入落实核对阶段。核实预算、资金来源与实际支出是否一致，未落实的指标和任务分别说明，不以拟筹资金当作已到账。' },
+    acceptance: { tplId: 'flw.K1.a', delay: 2, title: '验收整改到了复核节点，检测与交付条件要核清',
+      body: '对照前次验收办理意见，核实整改、检测记录与实际现场是否一致。分段验收范围和未通过部分分别列明，由有权机构依法作出验收结论；不能把整改材料提交写成验收通过。' },
+    acceptanceStage: { tplId: 'flw.K1.a', delay: 2, title: '分段验收后，剩余整改与安全边界要再核对',
+      body: '按原定分段范围核对实际交付和剩余整改，保持未通过部分的安全边界。下一段具备条件后再依法验收，不把首段交付写成整体完成。' },
+    petition: { tplId: 'flw.K1.a', delay: 2, title: '协调期限到了，要回访群众核实兑现',
+      body: '按前次协调记录逐项核对修复与办理进展，回访当事人的实际体验。已解决、仍有争议和未完成部分分别说明，责任依事实核清，不能以撤回诉求代替问题解决。' },
+    petitionStage: { tplId: 'flw.K1.a', delay: 2, title: '分步协调到了回访期，剩余诉求还要跟进',
+      body: '核实本阶段承诺与实际修复，剩余诉求单列责任和期限，并向当事人说明合法办理边界。未经核实的部分不提前报办结。' },
     phased: { tplId: 'flw.A2.a', delay: 2, title: '分期安排到了阶段节点，要核对资源和剩余任务',
       body: '先保必要任务、其余分期办理的安排到了阶段节点。已办部分、剩余任务和合法资金条件需要重新对账，下一阶段须按实际资源安排，不能用新承诺掩盖资金缺口。' },
     works: { tplId: 'flw.K1.a', delay: 2, title: '项目进入条件复核，前置和实施范围要对齐',
@@ -513,6 +521,8 @@
       if (profile === 'payment') return d === 'tradeoff' ? 'tranche' : 'payment';
       if (profile === 'funding') return d === 'tradeoff' ? 'phased' : 'funding';
       if (profile === 'works') return d === 'tradeoff' ? 'preparation' : 'works';
+      if (profile === 'acceptance') return d === 'tradeoff' ? 'acceptanceStage' : 'acceptance';
+      if (profile === 'petition') return d === 'tradeoff' ? 'petitionStage' : 'petition';
       if (profile === 'settlement') return d === 'tradeoff' ? 'settlementStage' : 'settlement';
       return profile;
     }
@@ -1120,6 +1130,8 @@
         for (var i = 0; i < room.length; i++) {
           var w0 = 0.6 + 0.3 * dlOf(room[i].tplId);   /* decay=2 → 每月 +1.2 */
           var ww = (1 + room[i].decay * w0) / (1 + 0.15 * room[i].decay);
+          /* 只加跨月主题权重，不把既有变体提升在出池时再次相乘。 */
+          ww *= PL.crossMonthWeight(tplById(room[i].tplId));
           w.push(ww); total += ww;
         }
         var x = r.next() * total, k = 0;
@@ -1739,6 +1751,7 @@
     s.monthEvents.incidentQueue = items.filter(function (it) { return it.incident; })
       .map(function (it) { return it.uid; });
     s.monthEvents.incidentShown = false;
+    if (ST.svc.career) ST.svc.career.offers(s);
     return s.monthEvents;
   };
 

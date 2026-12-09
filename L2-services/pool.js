@@ -291,8 +291,17 @@
   /* 模板出池总权重：变体族提升 × 跨级降权（抽卡、保底席位、兜底补回统一用它） */
   P.weightOf = function (s, t) {
     var w = P.isVariant(t) ? P.VARIANT_BOOST : 1;
+    /* 跨月业务与合法立项入口提高抽取机会，仍通过原有职责、冷却和来源闸门。 */
+    w *= P.crossMonthWeight(t);
     if (P.isDerived(s, t)) w *= P.DERIVED_W;
     return w;
+  };
+  P.CROSS_MONTH_BOOST = 2;
+  P.PROJECT_ENTRY_BOOST = 4; /* 合法立项每个适岗条线只有一个入口，单独提高机会 */
+  P.crossMonthWeight = function (t) {
+    if (t && (t.opts || []).some(function (o) { return o.startProject && o.startProject.approved; }))
+      return P.PROJECT_ENTRY_BOOST;
+    return t && t.crossMonthRoot ? P.CROSS_MONTH_BOOST : 1;
   };
 
   /* ---- 抽 n 张：纯随机 + 防重复 + 来源配额（用户 2026-11-10）----

@@ -280,6 +280,7 @@
     var log = [];
     if (s.over) return { state: s, log: log, yearEnd: null, over: s.over };
 
+    if (ST.svc.career) ST.svc.career.observe(s);
     s.date.m++;
     s.stats.months++;
     var newYear = false;
@@ -591,6 +592,7 @@
   E.yearEnd = function (s, opt) {
     opt = opt || {};
     var log = [];
+    var annualDraft = ST.svc.career ? ST.svc.career.beginYear(s, s.date.y - 1) : null;
     var earnedSubsidy = ST.svc.salary ? ST.svc.salary.yearEndSubsidy(s) : 0;
 
     /* 「当年有效」的晋升加成标记清零（大事优秀办结、招商重大成果；P0637）。
@@ -775,7 +777,7 @@
 
     /* 年度治理成效 → 政绩（2026-11-08）：把面板账折成发展成果，
      * 放在人事窗口之前，今年的账今年算。 */
-    E.panelYear(s, log, s.date.y - 1);
+    var governance = E.panelYear(s, log, s.date.y - 1);
 
     /* 风评清廉（2026-11-09，用户口径「按你说的该」）：风险一直停在安全区
      * （≤20）的人，年初掷一次，小概率被组织部门/纪检评价为「风评清廉」——
@@ -810,6 +812,7 @@
     }
 
 
+    if (annualDraft) ST.svc.career.finishYear(s, annualDraft, r, governance, earnedSubsidy);
     ST.svc.perf.resetYear(s);
     return { perf: r, promote: pr, promoted: promoted, log: log };
   };

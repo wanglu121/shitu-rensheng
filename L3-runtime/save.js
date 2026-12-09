@@ -90,10 +90,10 @@
     if (!objectArrays(s, ['polLedger', 'projects', 'chains', 'punish', 'docs', 'cvLog', 'perfLog',
         'postHis', 'careerPosts', 'dutyLedger', 'reviewLog', 'followQueue', 'followBacklog',
         'followHandover', 'people', 'pool', 'assetLog', 'loans', 'trapLedger', '_deferredIncidents',
-        'decisionCases']) ||
+        'decisionCases', 'annualReports']) ||
         !objectFields(s, ['rng', 'pay', 'acc', 'entry', 'asset', 'family', 'skipLedger', 'evSkip',
           'evShow', 'fpShow', 'sceneShow', 'linkState', '_monthSrcUsed', 'panelBase', 'panelY0',
-          'worldAxis', 'pendingReview', 'pendingOffer', 'perfPlan', 'over', 'stocks']) ||
+          'worldAxis', 'pendingReview', 'pendingOffer', 'perfPlan', 'over', 'stocks', 'careerDiag']) ||
         !textFields(s.post, ['band', 'kind', 'title', 'deptName', 'lineOrg', 'sys', 'line',
           'prov', 'city', 'county', 'town', 'place']) ||
         !objectFields(s.post, ['org']) || !optional(s.post.clusters, strings)) return false;
@@ -103,6 +103,41 @@
         !objectFields(s.asset, ['stocks', 'propertyBasis']))) return false;
     if (s.family && (!objectArrays(s.family, ['kidAt']) ||
         !objectFields(s.family, ['spouse', 'courting', 'courtSince', 'since', 'childAt', 'acts']))) return false;
+    function date(v) { return obj(v) && Number.isInteger(v.y) && v.y >= 1 &&
+      Number.isInteger(v.m) && v.m >= 1 && v.m <= 12; }
+    function numbers(v, keys) { return obj(v) && keys.every(function (k) { return num(v[k]); }); }
+    function diag(v) {
+      return numbers(v, ['year', 'months', 'eligibleMonths', 'orgAttempts', 'ownAttempts',
+        'passed', 'crossMonth', 'projectOffers']) && obj(v.blockers) &&
+        Object.keys(v.blockers).every(function (k) { return num(v.blockers[k]); }) &&
+        typeof v.current === 'string' && optional(v.since, date) &&
+        optional(v.last, function (a) { return date(a) && num(a.p) && typeof a.ok === 'boolean'; });
+    }
+    if (s.careerDiag && (!date(s.careerDiag.since) || !objects(s.careerDiag.months) ||
+        !objects(s.careerDiag.attempts) || !s.careerDiag.months.every(function (m) {
+          return date(m) && typeof m.observed === 'boolean' && typeof m.eligible === 'boolean' &&
+            strings(m.blockers) && numbers(m, ['crossMonth', 'projectOffers']);
+        }) || !s.careerDiag.attempts.every(function (a) {
+          return date(a) && num(a.p) && typeof a.org === 'boolean' && typeof a.called === 'boolean' &&
+            typeof a.ok === 'boolean' && typeof a.reason === 'string';
+        }))) return false;
+    if (!(s.annualReports || []).every(function (r) {
+      return Number.isInteger(r.year) && r.year >= 1 &&
+        numbers(r, ['pol', 'cash', 'subsidy']) && objects(r.posts) &&
+        r.posts.every(function (p) { return date(p) && optional(p.end, date) && typeof p.title === 'string'; }) &&
+        objects(r.keyItems) && r.keyItems.every(function (it) {
+          return date(it) && textFields(it, ['title', 'body', 'outcome', 'ownerPlace']);
+        }) && objects(r.responsibilities) && r.responsibilities.every(function (it) {
+          return date(it) && textFields(it, ['title', 'outcome']);
+        }) && objects(r.punishments) && r.punishments.every(function (p) {
+          return textFields(p, ['name', 'note']);
+        }) && objects(r.projects) && r.projects.every(function (p) {
+          return numbers(p, ['stage', 'total']) && textFields(p, ['name', 'ownerPlace', 'dept']) &&
+            typeof p.own === 'boolean' && typeof p.done === 'boolean' && typeof p.scheduled === 'boolean';
+        }) && numbers(r.perf, ['score', 'rawScore']) && typeof r.perf.band === 'string' &&
+        numbers(r.duties, ['count']) && obj(r.duties.byTier) && obj(r.panels) && diag(r.diagnosis) &&
+        optional(r.governance, function (g) { return numbers(g, ['pol']); });
+    })) return false;
     if (s.monthEvents != null) {
       var me = s.monthEvents;
       if (!obj(me) || !objects(me.items) || !objects(me.done) ||

@@ -331,6 +331,13 @@
     return { called: true, roll: +roll.toFixed(4), ok: ok, skip: skip, info: info };
 
   };
+  /* 只记录实际调用结果；canApply/prob 等阅读入口不产生诊断记录或掷骰。 */
+  var tryPromotion = PR.tryPromote;
+  PR.tryPromote = function (s, opt) {
+    var result = tryPromotion(s, opt);
+    if (ST.svc.career) ST.svc.career.attempt(s, opt, result);
+    return result;
+  };
 
   /* ---------------- 自主申请晋升的条件清单（6.2 / 6.4） ----------------
    * 玩家要能看见「我离晋升还差什么」，否则整局都不知道自己在哪儿。 */

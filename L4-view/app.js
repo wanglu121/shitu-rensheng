@@ -435,6 +435,20 @@
       E.getTenure(S, 'post') + ' 年 ' +
       (E.tenureMonths ? E.tenureMonths(S, 'post') : 0) + ' 月';
     sh.body.appendChild(tLine);
+    if (ST.svc.career) {
+      var dg = ST.svc.career.diagnose(S);
+      sh.body.appendChild(h('h3', null, '生涯节奏'));
+      sh.body.appendChild(muted(dg.since ? '自' + calYear(dg.since.y) + '年' + dg.since.m +
+        '月开始记录；本年度已观察 ' + dg.months + ' 个月，资格满足 ' + dg.eligibleMonths + ' 个月。' :
+        '从本版本继续游玩后开始记录，不补算旧年度的考察机会。'));
+      sh.body.appendChild(kv('本年实际晋升考察', '上级 ' + dg.orgAttempts + ' 次 · 自请 ' + dg.ownAttempts + ' 次'));
+      sh.body.appendChild(kv('考察通过', dg.passed + ' 次（任职以实际择岗为准）'));
+      sh.body.appendChild(kv('本年事项机会', '跨月接续 ' + dg.crossMonth + ' 件 · 立项入口 ' + dg.projectOffers + ' 件'));
+      var blockText = Object.keys(dg.blockers).map(function (k) { return k + ' ' + dg.blockers[k] + ' 个月'; }).join(' · ');
+      if (blockText) sh.body.appendChild(muted('月末未满足条件：' + blockText + '。同月可有多项限制。'));
+      sh.body.appendChild(muted(dg.current + (dg.last ? '；最近一次实际考察' +
+        (dg.last.ok ? '通过' : '未通过') + '，当时机会 ' + Math.round(dg.last.p * 100) + '%。' : '。本年尚无实际晋升考察。')));
+    }
 
     ca.items.forEach(function (x) {
       var row = h('div', 'pm-row' + (x.ok ? ' ok' : ''));
@@ -3470,7 +3484,67 @@
     row.appendChild(h('span', 'perf-go', '历年 ›'));
     row.addEventListener('click', function () { perfModal(); });
     card.appendChild(row);
+    var review = h('button', 'card-aside-btn', '年度述职 ›');
+    review.setAttribute('type', 'button');
+    review.setAttribute('data-focus-key', 'annual-review');
+    review.addEventListener('click', annualModal);
+    card.appendChild(review);
     return card;
+  }
+  function annualModal() {
+    var sh = sheet('年度述职'), reports = (S.annualReports || []).slice().reverse();
+    if (!reports.length) {
+      sh.body.appendChild(muted('完成本版本第一个年结后，自动保存年度述职。旧年度只保留原有考核记录，不补写当时的成绩和责任。'));
+      return sh;
+    }
+    var select = h('select', 'annual-year');
+    select.setAttribute('aria-label', '述职年度');
+    reports.forEach(function (r, i) {
+      var o = h('option', null, calYear(r.year) + ' 年'); o.value = String(i); select.appendChild(o);
+    });
+    sh.body.appendChild(select);
+    var body = h('div', 'annual-review'); sh.body.appendChild(body);
+    function renderYear() {
+      body.textContent = '';
+      var r = reports[Number(select.value) || 0], d = r.diagnosis;
+      body.appendChild(perfRowEl(calYear(r.year) + ' 年', r.perf.score, bandTxt(r.perf.band)));
+      body.appendChild(kv('全年办理', r.duties.count + ' 件'));
+      body.appendChild(kv('事件与项目政绩入账', r.pol.toFixed(1) + ' 分'));
+      if (r.governance) body.appendChild(kv('年度治理结算', r.governance.pol.toFixed(1) + ' 分'));
+      body.appendChild(kv('年末现金', fmtMoney(r.cash)));
+      body.appendChild(kv('本年度年终补贴', fmtMoney(r.subsidy)));
+      body.appendChild(h('h3', null, '年度任职'));
+      r.posts.forEach(function (p) {
+        body.appendChild(muted(calYear(Math.max(p.y, r.year)) + '年' + (p.y < r.year ? 1 : p.m) +
+          '月—' + calYear(p.end.y) + '年' + p.end.m + '月　' + p.title));
+      });
+      body.appendChild(h('h3', null, '关键事项'));
+      r.keyItems.forEach(function (it) {
+        var item = h('article', 'annual-item');
+        item.appendChild(h('b', null, it.m + '月 · ' + it.title));
+        item.appendChild(muted(it.body || ''));
+        item.appendChild(muted((it.ownerPlace ? it.ownerPlace + ' · ' : '') + (it.outcome || '')));
+        body.appendChild(item);
+      });
+      if (!r.keyItems.length) body.appendChild(muted('本年度没有已记录的办理事项。'));
+      body.appendChild(h('h3', null, '责任与处分'));
+      body.appendChild(muted('不当办理记录 ' + r.responsibilities.length + ' 件；记录是责任线索，处分以实际决定为准。'));
+      r.responsibilities.forEach(function (it) { body.appendChild(muted(it.m + '月 · ' + it.title + ' · ' + (it.outcome || ''))); });
+      r.punishments.forEach(function (p) { body.appendChild(muted((p.name || '') + ' · ' + (p.note || ''))); });
+      if (!r.punishments.length) body.appendChild(muted('本年度无实际处分。'));
+      if (r.projects.length) {
+        body.appendChild(h('h3', null, '年末项目'));
+        r.projects.forEach(function (p) { body.appendChild(muted(p.name + ' · ' + p.dept + ' · ' +
+          (p.done ? '已完成' : p.scheduled ? '待建设排期' : '已推进 ' + p.stage + '/' + p.total + ' 阶段') +
+          (p.own ? '' : ' · 原单位保留'))); });
+      }
+      body.appendChild(h('h3', null, '生涯节奏'));
+      body.appendChild(muted('观察 ' + d.months + ' 个月，资格满足 ' + d.eligibleMonths +
+        ' 个月；上级晋升考察 ' + d.orgAttempts + ' 次、自请 ' + d.ownAttempts + ' 次，通过 ' + d.passed +
+        ' 次；跨月接续 ' + d.crossMonth + ' 件、立项入口 ' + d.projectOffers + ' 件。'));
+      body.appendChild(muted('述职保存于年度结算时，阅读不会重算年度结果。'));
+    }
+    select.addEventListener('change', renderYear); renderYear(); return sh;
   }
   function perfModal() {
     var sh = sheet('历年考核');
