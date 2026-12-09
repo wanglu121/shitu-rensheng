@@ -271,6 +271,8 @@
     }
 
     /* 4. 领域簇 */
+    if (t.achievement != null && ['office', 'business'].indexOf(t.achievement) < 0)
+      e.push(id + '：achievement 必须是 office 或 business');
     if (!t.cluster) e.push(id + '：缺少 cluster');
     else {
       var hit = (SL.clusters || []).some(function (c) { return c.key === t.cluster; });

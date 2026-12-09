@@ -77,10 +77,11 @@
 
     /* ---- 政绩 ----
      * 内务（scope:'internal'）不产生政绩：办公用品、值班表、会议纪要办得再好，
-     * 也不是「地方发展成果」。内务只影响绩效档位与口碑僚属。 */
-    if (typeof d.pol === 'number' && d.pol && !d.internal) {
+     * 也不是「地方发展成果」。明确分类的专业履职可记业务政绩，
+     * 仍按 internal 阻止地方面板变化。 */
+    if (typeof d.pol === 'number' && d.pol && (!d.internal || d.businessResult === true)) {
       /* A4 难度补偿（P0672 / m16562④）：T3 欠发达地区政绩 ×1.30（mods.difficultyComp） */
-      var DC = ST.cfg.score && ST.cfg.score.mods && ST.cfg.score.mods.difficultyComp;
+      var DC = ST.cfg.score && ST.cfg.score.pv && ST.cfg.score.pv.mods && ST.cfg.score.pv.mods.difficultyComp;
       var tier = s.pay && s.pay.region;
       var polv = d.pol;
       if (DC && tier && typeof DC[tier] === 'number') polv = Math.round(polv * DC[tier] * 100) / 100;

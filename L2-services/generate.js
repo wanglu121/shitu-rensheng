@@ -2110,6 +2110,12 @@
     if (!rec) return null;
     /* 项目阶段结算已经在 markDone 内入账；保留其清零政绩后的 Δ。 */
     if (!item.chain) rec.d = pending.d;
+    if (rec.startProject && ST.svc.project) {
+      var approved = (s.projects || []).filter(function (p) { return p.id === rec.startProject; })[0];
+      rec.pol = ST.svc.project.creditApproval(s, approved, rec);
+      rec.polNote = '项目链·立项';
+      rec.d = Object.assign({}, rec.d, { pol: 0 });
+    }
     if (ST.svc.apply) ST.svc.apply.delta(s, rec.d, { tier: rec.tier, text: rec.text });
     if (ST.svc.decision) ST.svc.decision.after(s, item, ins, opt, rec, pending);
     var effects = { attrs: {}, panels: {}, cash: (s.money || 0) - before.money,

@@ -89,6 +89,10 @@
     if (!ST.content.lines[line]) ST.content.defineLine({ key: line, name: d[0], clusters: ['office_affairs'], tier: '重要' });
     var topics = d[2], templates = [];
     topics.forEach(function (topic, n) {
+      /* 专业核验与履职成果不等同于地方经济增长。机关运转及纯文稿流转仍为内务。 */
+      var officeTopics = ['党委议题材料', '机要文件流转', '值班信息报送'];
+      var achievement = /^duty-/.test(line) || line === 'office' && officeTopics.indexOf(topic) >= 0
+        ? 'office' : 'business';
       ['核验', '整改', '受理', '反馈', '回避', '权限', '期限', '交接'].forEach(function (issue, j) {
         var variants = {};
         ['C', 'D', 'E', 'M', 'P'].forEach(function (role) {
@@ -168,6 +172,7 @@
         templates.push({ id: 'duty' + line.replace(/-/g, '') + (n + 1) + '.M3.' + String.fromCharCode(97 + j), line: line,
           affair: 'supervisory', variants: variants, source: ['own', 'bureau', 'people', 'cross', 'own', 'own', 'people', 'own'][j],
           scope: 'internal', cluster: 'office_affairs', urgency: [0, 1, 0, 1, 1, 1, 2, 1][j], priority: 1, decay: 1,
+          achievement: achievement,
           responsibility: { line: line, committeeOnly: line === 'party-lead', unitSupport: /^duty-/.test(line) },
           flags: { overreach: true, corrupt: false, frontline: false } });
       });

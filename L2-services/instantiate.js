@@ -980,8 +980,12 @@
     ['rep', 'sub', 'net', 'risk', 'health'].forEach(function (kk) {
       d[kk] = Math.round(d[kk] * 10) / 10;
     });
-    /* 内务事件不产生地方发展政绩，也不改变地方经济面板。 */
-    if (tpl && tpl.scope === 'internal') { d.pol = 0; d.internal = true; }
+    /* 专业履职按所选决定给业务政绩；机关内务仍为零。两者都不借地方面板记功。 */
+    if (tpl && tpl.achievement === 'business') d.businessResult = true;
+    if (tpl && tpl.scope === 'internal') {
+      if (!d.businessResult) d.pol = 0;
+      d.internal = true;
+    }
     d.panelPending = I.decisionKey(tier, odec) === 'procedural';
     d.pol = Math.round(d.pol * 100) / 100;
     d.review = Math.round(d.review * 10) / 10;

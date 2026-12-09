@@ -132,7 +132,7 @@
       p.origin = opt.origin || null;
       p.settled.push({ stage: 'init', tier: opt.tier || 'good', pol: 0,
         y: s.date.y, m: s.date.m, next: opt.next || 'cond', advanced: true,
-        note: '立项已随原事项批准，政绩在原事项结算' });
+        note: '立项已随原事项批准，阶段政绩随办理结算' });
     }
     /* 竞争链标记（2026-11-17 用户例）：产业类项目按概率出现「两家单位抢牵头」，
      * 后续阶段改走 COMP_TPL（比选/扯皮/履约）。旧档无此字段自动回落常规模板。 */
@@ -538,10 +538,26 @@
     var f = (C.polFactor || [])[polBand(s.lv)];
     if (typeof f !== 'number') f = 1;
     /* A4 难度补偿（P0672 / m16562④）：T3 欠发达地区政绩 ×1.30（mods.difficultyComp） */
-    var DC = ST.cfg.score && ST.cfg.score.mods && ST.cfg.score.mods.difficultyComp;
+    var DC = ST.cfg.score && ST.cfg.score.pv && ST.cfg.score.pv.mods && ST.cfg.score.pv.mods.difficultyComp;
     var tierKey = s.pay && s.pay.region;
     var dc = (DC && tierKey && typeof DC[tierKey] === 'number') ? DC[tierKey] : 1;
     return Math.round(base * f * dc * 10) / 10;
+  };
+  /* 明确批准的立项已经完成首阶段，按项目标准记一次；不叠加日常小额政绩。
+   * 只由本次批准办理调用，读档和后续建设不补算旧项目的立项。 */
+  P.creditApproval = function (s, p, rec) {
+    if (!p || !p.approved || p.approvalPolCredited || !rec ||
+        ['accomplish', 'tradeoff'].indexOf(rec.decide) < 0 || rec.startProject !== p.id ||
+        !p.origin || p.origin.uid !== rec.uid || p.startY !== s.date.y || p.startM !== s.date.m ||
+        p.stageIdx !== 1 || !P.belongs(s, p)) return 0;
+    var initial = (p.settled || []).filter(function (x) { return x.stage === 'init'; })[0];
+    if (!initial) return 0;
+    var pol = P.polOf(s, p, rec.tier);
+    ST.model.addPol(s, pol, '项目链·立项', { decayExempt: false });
+    initial.pol = pol;
+    initial.note = '立项阶段已随批准办理结算';
+    p.approvalPolCredited = true;
+    return pol;
   };
 
   /* 生成链节点实例（形状与 instantiate.build 一致，视图不用区分） */

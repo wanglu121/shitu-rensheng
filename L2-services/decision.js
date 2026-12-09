@@ -81,7 +81,7 @@
         pol: opt.decide === 'improper' && opt.advance ? opt.d.pol : 0, pendingAuthority: true })
     };
     var policy = opt.policy, dk = opt.decide, role = ST.svc.inst.roleOf(s);
-    var needsAuthority = role === 'C' && (ins.scope !== 'internal' || policy) &&
+    var needsAuthority = role === 'C' && (ins.scope !== 'internal' || opt.d.businessResult || policy) &&
       dk !== 'improper' && !(opt.mods && typeof opt.mods.heal === 'number') &&
       !item.incident && !item.chain && !item.follow && !item.link && !item.personal;
     var violation = dk === 'improper' && opt.advance && !item.chain && !item.follow && !item.link;
@@ -106,6 +106,7 @@
       violationKind: ST.svc.gen.FOLLOW_PROFILES[rec.tplId] || '',
       nature: opt.d.nature || 'duty',
       originPol: opt.d.pol || 0, internal: !!opt.d.internal,
+      businessResult: opt.d.businessResult === true,
       initialTier: opt.tier,
       originalPan: !pending.policy && !pending.violation && rec.decide !== 'procedural' ? {
         pan: copy(ST.cfg.settle.panelDelta[opt.tier]), panW: copy(opt.d.panW), panSize: opt.d.panSize
@@ -233,7 +234,7 @@
     }
     var d = { pol: p && (p.kind === 'preparation' || p.kind === 'deferred') ? 0
       : (c.resultPol != null ? c.resultPol : c.originPol) * factor,
-      internal: c.internal };
+      internal: c.internal, businessResult: c.businessResult === true };
     if (p) {
       d.pan = {};
       Object.keys(p.pan).forEach(function (k) { d.pan[k] = p.pan[k] * c.size * factor; });
@@ -294,6 +295,7 @@
         c.executionPlan = keys[dk === 'tradeoff' ? 1 : 0];
         c.executionTier = opt.tier;
         c.resultPol = opt.d.pol || 0;
+        /* 新回复不改变原案所属的业务成果类别，也不把机关内务变成发展成果。 */
         c.remedy = 'rescheduled'; c.started = false; c.factor = 1;
         c.closed = false; c.followIssue = '';
         c.status = ST.svc.inst.roleOf(s) === 'C' ? 'proposed' : 'implementing';

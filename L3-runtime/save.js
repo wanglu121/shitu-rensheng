@@ -155,11 +155,13 @@
       return typeof p.id === 'string' && strings(p.stages) && p.stages.length > 0 &&
         Number.isInteger(p.n) && p.n === p.stages.length &&
         Number.isInteger(p.stageIdx) && p.stageIdx >= 0 && p.stageIdx <= p.n &&
-        num(p.size) && p.size > 0 && objectArrays(p, ['settled', 'former']);
+        num(p.size) && p.size > 0 && objectArrays(p, ['settled', 'former']) &&
+        optional(p.approvalPolCredited, function (x) { return typeof x === 'boolean'; });
     })) return false;
     return (s.decisionCases || []).every(function (c) {
       return typeof c.id === 'string' && typeof c.uid === 'string' && num(c.size) && num(c.dueAt) &&
         objects(c.history) && objectFields(c, ['resourceAtChoice', 'originalPan']) &&
+        optional(c.businessResult, function (x) { return typeof x === 'boolean'; }) &&
         (c.status !== 'irregular' || c.resourceAtChoice && num(c.resourceAtChoice.pressure));
     });
   }
