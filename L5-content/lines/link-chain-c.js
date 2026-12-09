@@ -21,10 +21,10 @@
       body: '委员会常委会近期要动一批干部，部里让你对{person}同志做考察。谈话里有人提到他任{dept}主官时那笔{money}的往来款一直没说明白。考察材料只写测评票数，还是把这一条如实写进去——写进去，这批任免就得缓。',
       slots: { person: { kind: 'person' }, dept: { kind: 'dept' }, money: { kind: 'money' } },
       opts: [
-        { tier: 'great', mods: {}, text: '如实写入并附核实的原始凭证，部务会上按程序提请暂缓' },
-        { tier: 'good', mods: {}, text: '写入考察材料，注明"待说明"，交给部务会定夺' },
-        { tier: 'pass', mods: {}, text: '只写测评和推荐票数，问题口头向部长提一句' },
-        { tier: 'poor', mods: { overreach: true }, text: '私下找{person}打招呼，材料照好话写，账的事烂在自己手里' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核实疑点并提出暂缓任用意见：如实写入并附核实的原始凭证，部务会上按程序提请暂缓；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟分离无争议考察内容：其余事实如实写入，往来款单列待核清单；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请部务会审查疑点：提交原始材料和未核事项，待审定考察结论；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "向考察对象通风报信：私下帮助解释疑点，材料只写好话" }
       ],
       chainDelta: {
         poor: { pol: -1, risk: 10, sub: -2 },
@@ -43,10 +43,10 @@
       body: '常委会酝酿干部任免，名单第三人是书记动议的，可组织部的考察材料里附了{dept}那笔{money}往来款待说明。议长末位表态，前面几位常委已经点了头。一人一票，你的票怎么投、话怎么说。',
       slots: { person: { kind: 'person' }, dept: { kind: 'dept' }, money: { kind: 'money' } },
       opts: [
-        { tier: 'great', mods: {}, text: '发言要求就这笔款补充说明后再表决，动议方同意暂缓，程序站得住' },
-        { tier: 'good', mods: {}, text: '对前三人表决时单独就第三人投弃权并记录在案' },
-        { tier: 'pass', mods: {}, text: '随大流点头，散会后私下找组织部长提一句' },
-        { tier: 'poor', mods: { overreach: true }, text: '会下先替{person}疏通游说，把集体表决变成走过场' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "提出暂缓争议人选表决：发言要求就这笔款补充说明后再表决，动议方同意暂缓，程序站得住" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "单独对争议人选投弃权票：对前三人表决时单独就第三人投弃权并记录在案" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提请补充考察说明：按议事程序登记疑点，待组织部门书面核查" },
+        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "私下游说替人选过关：压下往来款疑点，把集体表决变成走场" }
       ],
       chainDelta: {
         poor: { pol: -2, risk: 12, sub: -2 },
@@ -65,10 +65,10 @@
       body: '两县交界的涉黑案，公安报捕、检察院认为证据有瑕疵、法院还没影，舆情却先起来了。政法委员会前让你召集三机关碰头。会上有人提议"统一认识、限期起诉"，可办案是三家各自的法定职责。',
       slots: { days: { kind: 'days' }, place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '只建台账定督办节点：引导侦查补证，每{days}回报一次进度，办与不办各家自己定' },
-        { tier: 'good', mods: {}, text: '协调解决异地取证、押解这些程序障碍，实体问题不碰' },
-        { tier: 'pass', mods: {}, text: '会开了、纪要发了，各家回去接着磨' },
-        { tier: 'poor', mods: { overreach: true }, text: '以协调会纪要形式定死"限期起诉"，替检察院拍板' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "协调程序障碍保障依法办案：明确异地取证协助节点，各机关独立决定实体处理" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "限定协调为取证押解：先解决具体协作困难，案件方向由法定机关自行审查" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请明确协调权限：汇总三机关分歧，待委员会确定程序协调范围" },
+        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "越权限定起诉结论：用协调纪要替检察机关决定限期起诉" }
       ],
       chainDelta: {
         poor: { pol: -2, risk: 12, pan: { pop: -6 } },
@@ -87,10 +87,10 @@
       body: '{place}化工园区扩建方案常务会已过，涉及移民安置和{money}的投入，属重大事项。企业催着{days}内开工，民大的例会却在半个月后。有同志说：先干起来，报告补个程序就行。',
       slots: { place: { kind: 'place' }, money: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '提请民大常委会专题审议，决议后开工，安置方案同步公开' },
-        { tier: 'good', mods: {}, text: '开工令压住，先向民大常委会报告方案并听取意见' },
-        { tier: 'pass', mods: {}, text: '只给民大专门委员会通个气，报告等例会再补' },
-        { tier: 'poor', mods: { overreach: true }, text: '以行政命令先开工，报告年底一起补' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法完成重大事项审议后开工：提请民大常委会专题审议，决议后开工，安置方案同步公开" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "调整工程时序等待审议：先做合规准备和安置说明，审议通过后下令开工" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提请民大安排专题审议：提交方案及安置依据，未形成决议不启动施工" },
+        { tier: 'poor', mods: { overreach: true }, decide: 'improper', advance: true, text: "绕过重大事项报告直接开工：以行政命令先施工，把报告拖到年底" }
       ],
       chainDelta: {
         poor: { pol: -2, risk: 12, pan: { pop: -8, gdp: 6 } },

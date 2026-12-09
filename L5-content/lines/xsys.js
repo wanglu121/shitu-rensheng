@@ -36,10 +36,10 @@
       body: '委员会督查室把{cnt}件督办单打包转到政府办公室，要求逐件书面答复、附佐证材料。有几件的口径当年就没对齐，现在翻出来重说，谁来牵头都没写明。',
       slots: { cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '逐件核当年口径，能答复的答复，对不齐的列出分歧与依据，约委员会督查室当面碰一次' },
-        { tier: 'good', mods: {}, text: '按各部门现职责分工拆单，限期各自拟稿，办公室统稿后集中答复' },
-        { tier: 'pass', mods: {}, text: '按督办单顺序原样转给相关部门，要求按期交材料，汇总即报' },
-        { tier: 'poor', mods: {}, text: '先拖着，等委员会催第二遍再挑急的答几件' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核清口径协调整体答复：逐件核当年口径，能答复的答复，对不齐的列出分歧与依据，约委员会督查室当面碰一次；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟按职责拆单分批办理：按各部门现职责分工拆单，限期各自拟稿，办公室统稿后集中答复；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请确定争议牵头：提交旧口径和现职责差异，待统一部署；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "故意等二次催办：只挑急件应付，放任其他督办超期" }
       ]
     },
     {
@@ -51,10 +51,10 @@
       body: '专项工作专班组建，委员会组织部点名要你们{cnt}名业务骨干，一去至少半年。人走了手里的摊子没人接；不去，专班牵头单位的面子挂不住。',
       slots: { cnt: { kind: 'count' } },
       opts: [
-        { tier: 'great', mods: {}, text: '和组织部当面商定人选与时间表，抽调与工作交接同步安排，留好AB角' },
-        { tier: 'good', mods: {}, text: '按名单放人，要求专班明确回岗时间，内部先把交接排出来' },
-        { tier: 'pass', mods: {}, text: '报告在岗人手紧张，请组织上考虑换别人' },
-        { tier: 'poor', mods: {}, text: '答应得痛快，人拖着不报到，等专班催再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "协商人选期限并落实交接：和组织部当面商定人选与时间表，抽调与工作交接同步安排，留好AB角" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "采取分批轮换抽调：在专班同意前提下保留必要在岗骨干，衔接岗位职责" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请组织部门调整名单：说明人手约束，等待正式抽调决定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "答应抽调却拖人不报到：表面配合，实际阻挠专班组建" }
       ]
     },
     {
@@ -67,10 +67,10 @@
       body: '委员会全会{days}后听取专项工作汇报，汇报稿要政府与委员会两家口径一致。初稿里几处数字两家各有一套，谁的说法为准没人拍板。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '约两家业务口逐数核对，分歧处注明统计口径，稿子两家分管领导先签再上会' },
-        { tier: 'good', mods: {}, text: '以政府公开数据为准统一口径，差异附脚注，按期送审' },
-        { tier: 'pass', mods: {}, text: '用上次汇报的框架改一改，数字沿用政府年报口径' },
-        { tier: 'poor', mods: {}, text: '把分歧原样写进稿子，让会上现场争' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核对两家数据形成签审稿：约两家业务口逐数核对，分歧处注明统计口径，稿子两家分管领导先签再上会；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟沿政府公开数据编稿并附差异说明：以政府公开数据为准统一口径，差异附脚注，按期送审；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请分管领导核定数据：并列原始来源及疑点，待审定再统一成稿；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "故意把争议丢到会上：不核不报请审定，让会议现场代替经办核对" }
       ]
     },
 
@@ -84,10 +84,10 @@
       body: '民大主席团交办代表建议{cnt}件，其中几件连续两年提出、答复年年一样。代表联名要求当面答复，办理方案还没影。',
       slots: { cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '分类定承办单位，连续两年提的列重点，约领衔代表面对面沟通后再书面答复' },
-        { tier: 'good', mods: {}, text: '按职责分解交办，明确联络员，逐件按期答复并抄送主席团' },
-        { tier: 'pass', mods: {}, text: '按惯例格式答复，能引用政策的多引几段' },
-        { tier: 'poor', mods: {}, text: '答复先写「已列入计划」，措辞模糊一点，先过时限' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟分类交办重点建议并当面沟通：分类定承办单位，连续两年提的列重点，约领衔代表面对面沟通后再书面答复；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟按职责分解逐件书面答复：按职责分解交办，明确联络员，逐件按期答复并抄送主席团；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请确定重复建议办理方案：提交历年答复及争议，待审定后转办；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "虚写已列计划骗过时限：实际无方案却模糊承诺" }
       ]
     },
     {
@@ -100,10 +100,10 @@
       body: '专项报告初稿送民大常委会工作机构征求意见，两次被退：一次说成绩写太满，一次说问题部分只有半页。{days}后就要上会，报告再不过审就得换议题。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '当面向常委会工作机构请教关注点，问题部分写实写透，数据逐条给来源' },
-        { tier: 'good', mods: {}, text: '按两次意见逐条改，问题部分扩到与成绩相当篇幅，按期重报' },
-        { tier: 'pass', mods: {}, text: '文字上再修饰一轮，问题部分加两句「正在研究」' },
-        { tier: 'poor', mods: {}, text: '原稿再送一遍，附一句「已按意见修改」' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "据实修改报告接受监督：当面向常委会工作机构请教关注点，问题部分写实写透，数据逐条给来源" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分批补充深度材料：先补核心问题和数据，其他证明附后续补交时间" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请工作机构明确退回要求：提交差异和待核事项，待审定后再报" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "原稿重送谎称已改：明知未按意见修改，虚假附注蒙混过关" }
       ]
     },
     {
@@ -115,10 +115,10 @@
       body: '民大视察{days}后来看你们的重点项目，路线定死了。现场有一处附属工程还差收尾，围挡一拆就是工地裸露，代表要是问进度计划，数字得对得上。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '调整施工组织抢收尾，同时备一套如实进度表，视察路线加一段未完工说明牌' },
-        { tier: 'good', mods: {}, text: '按现状开放视察，提前准备完整的进度与收尾计划汇报' },
-        { tier: 'pass', mods: {}, text: '把视察动线改到已完工区段，围挡后侧不动' },
-        { tier: 'poor', mods: {}, text: '连夜围彩布把未完工部分挡死，介绍材料只讲已完工段' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "合法调整施工组织并如实展示进度：调整施工组织抢收尾，同时备一套如实进度表，视察路线加一段未完工说明牌" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "按现状开放视察说明收尾计划：按现状开放视察，提前准备完整的进度与收尾计划汇报" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请确认视察安全安排：如实标出未完工程，等待工作机构审定路线" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "彩布遮挡未完工现场：介绍只讲成效，隐瞒真实进度" }
       ]
     },
 
@@ -132,10 +132,10 @@
       body: '民大常委会{days}后专题询问执行工作，要求法院提前报送结案率、到位率等数据。有几组数据内部两个口径，问询现场对不上就是事件。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '逐组数据定口径出说明，专人与常委会工作机构预对一遍，备好典型案件实例' },
-        { tier: 'good', mods: {}, text: '按统一口径重报一遍，标注统计时点，问询前送达' },
-        { tier: 'pass', mods: {}, text: '把去年答问的底稿翻出来改改数据送上去' },
-        { tier: 'poor', mods: {}, text: '数据先照内部通报报，口径问题等现场问起来再解释' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "核实口径如实准备执行答询：逐组数据定口径出说明，专人与常委会工作机构预对一遍，备好典型案件实例" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "限定报送为统一统计数据：注明时点和算法，个案说明依法另补" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审定统计口径：并列内部两组数和来源，待负责人核定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "明知不一致仍直接报数：把核对责任推给询问现场，掩盖数据问题" }
       ]
     },
     {
@@ -147,10 +147,10 @@
       body: '民大组织的旁听活动结束，代表意见函转来：庭审节奏、法言法语太多听不懂、法庭秩序有瑕疵。函上{days}日内要书面反馈整改安排。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '逐条对照整改，回函附具体措施与时限，邀请代表复盘旁听流程' },
-        { tier: 'good', mods: {}, text: '把意见分解到庭室，限期反馈，汇总后书面答复' },
-        { tier: 'pass', mods: {}, text: '回函写「已转相关庭室研究落实」，不展开细节' },
-        { tier: 'poor', mods: {}, text: '回函强调「庭审依法独立进行」，把意见挡回去' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "落实庭审程序整改并逐条反馈：逐条对照整改，回函附具体措施与时限，邀请代表复盘旁听流程" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分庭室分期整改：先改秩序和说明问题，制度调整另报审，不改个案判决" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审定整改边界：整理意见和法定程序依据，待有权审判负责人决定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "借独立审判挡掉全部意见：把合法程序建议也拒之门外" }
       ]
     },
 
@@ -165,10 +165,10 @@
       body: '一纸诉状把政府的{subject}决定告了，应诉举证责任在政府口。证据散在几个科室，有的原始记录找不到，答辩期只剩{days}。',
       slots: { days: { kind: 'days' }, subject: { kind: 'word' } },
       opts: [
-        { tier: 'great', mods: {}, text: '组建应诉专班，逐项列证据清单，找不到的如实说明并补做情况说明，与法院沟通举证安排' },
-        { tier: 'good', mods: {}, text: '指定牵头科室汇齐现有材料，委托法律顾问起草答辩状，按期提交' },
-        { tier: 'pass', mods: {}, text: '把材料堆给法律顾问，答辩状让人家看着写' },
-        { tier: 'poor', mods: {}, text: '申请延期，先拖着，等开庭前再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟归集原始证据依法组织应诉：组建应诉专班，逐项列证据清单，找不到的如实说明并补做情况说明，与法院沟通举证安排；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟由法律顾问集中拟答辩：各科室提供真实现有证据，缺项单列后续核查；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟依法申请举证安排：提交缺项原因和已有材料，等待法院决定；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "借延期故意拖延举证：申请后仍不核不交，赌开庭前再应付" }
       ]
     },
     {
@@ -180,10 +180,10 @@
       body: '法院就{subject}的合规问题发来司法建议书，要求{days}内书面回复。去年同类建议的整改只做了半截，台账还在，这次回复绕不开上次的旧账。',
       slots: { days: { kind: 'days' }, subject: { kind: 'word' } },
       opts: [
-        { tier: 'great', mods: {}, text: '把旧账一并摆上桌，去年未完项定时间表，回函如实说明进度与计划，约法院当面通报' },
-        { tier: 'good', mods: {}, text: '先补齐去年未完项，再对新建议逐条回应，按期回函' },
-        { tier: 'pass', mods: {}, text: '只回应新建议，回函不提去年那份' },
-        { tier: 'poor', mods: {}, text: '回函写「整改正在推进」，不附任何时限与措施' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "合并新旧建议落实整改：把旧账一并摆上桌，去年未完项定时间表，回函如实说明进度与计划，约法院当面通报" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分期先补旧账再纠新问题：如实报告两批进度，新问题不隐瞒" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审定整改资源和期限：提交旧欠项及新建议，待集体方案" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "空称推进掩盖整改停滞：不列时限措施，隐去去年未完成整改" }
       ]
     },
     {
@@ -196,10 +196,10 @@
       body: '辖区一家企业进入破产程序，府院联动会{days}后开：职工安置要政府兜底方案，资产处置要法院主导，税务、社保的欠账口径三家各说一套。',
       slots: { days: { kind: 'soon' } },
       opts: [
-        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '会前与法院、税务、社保逐家对口径，职工安置先出兜底草案，会上只定分歧项' },
-        { tier: 'good', mods: {}, text: '按各自职责准备材料，会上指定牵头单位再合口径' },
-        { tier: 'pass', mods: {}, text: '带部门现有报表参会，会上边听边记' },
-        { tier: 'poor', mods: {}, attr: { net: -0.5 }, text: '先表态「支持法院工作」，具体负担会上再推' }
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, decide: 'accomplish', text: "协调法定职责内口径和安置方案：会前与法院、税务、社保逐家对口径，职工安置先出兜底草案，会上只定分歧项" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "落实职工救助再对资产口径：不干预法院处置，税社保分歧依法另报" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提请府院会研究程序衔接：并列三方依据，未授权不承诺负担" },
+        { tier: 'poor', mods: {}, attr: { net: -0.5 }, decide: 'improper', text: "空表支持私下推卸责任：不准备安置方案，会上把法定负担甩给别人" }
       ]
     },
     {
@@ -211,10 +211,10 @@
       body: '监察院在案件调查中发现{subject}的审批环节有制度漏洞，发来监察建议书要求{days}内书面反馈整改情况。整改就要动审批流程，牵涉好几个科室。',
       slots: { days: { kind: 'days' }, subject: { kind: 'word' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按建议书逐条改流程，修订审批细则，回函附新流程文本，请监察院复核' },
-        { tier: 'good', mods: {}, text: '能改的先改，涉及跨科室的重拟方案报分管定，按期回函' },
-        { tier: 'pass', mods: {}, text: '回函说明「已组织学习、将研究完善」' },
-        { tier: 'poor', mods: {}, text: '回函强调流程「有制度依据」，不改只解释' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "修订审批流程并接受复核：按建议书逐条改流程，修订审批细则，回函附新流程文本，请监察院复核" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分阶段改本岗流程：跨科室争议另报协调，回函说明真实安排" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审定流程修改权限：列建议及职责接口，待有权负责人决定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "用旧制度挡整改：明知漏洞仍只解释不改，放任风险" }
       ]
     },
 
@@ -228,10 +228,10 @@
       body: '委员会政法委{days}后召集程序衔接会：侦查、起诉、审判的期限衔接有堵点，各家都提对家的问题。会议纪要怎么写，写重了就像在定案子。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '只谈流程堵点与数据，纪要写「建议」不写「定论」，涉及个案的一律退出议题' },
-        { tier: 'good', mods: {}, text: '按准备的材料陈述本系统困难，衔接问题认领到岗' },
-        { tier: 'pass', mods: {}, text: '会上多听少说，纪要送审时再把把关' },
-        { tier: 'poor', mods: {}, text: '借会提个别案件的倾向意见，推动「统一认识」' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "协调程序堵点维护独立办案：只谈流程堵点与数据，纪要写「建议」不写「定论」，涉及个案的一律退出议题" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "限定认领为本系统接口：先改职责内衔接问题，不代其他机关定案" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审定会议协调边界：提交流程依据，涉及实体事项依法退出议题" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "借协调会预定个案倾向：推动统一判案认识，干预独立审判" }
       ]
     },
     {
@@ -243,10 +243,10 @@
       body: '委员会政法委要建跨系统的数据台账，法院{days}内要报送首批数据。案件数据涉密范围、报什么不报什么，内部还没定过规矩。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '先与政法委商定数据清单与密级范围，能共享的共享，敏感项说明依据，台账按期建' },
-        { tier: 'good', mods: {}, text: '报统计口径内的公开数据，敏感项暂缓并说明' },
-        { tier: 'pass', mods: {}, text: '把现有报表原样交一份' },
-        { tier: 'poor', mods: {}, text: '以「数据涉密」为由暂不报送，等催再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法确定共享范围和保密责任：先与政法委商定数据清单与密级范围，能共享的共享，敏感项说明依据，台账按期建" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "共享公开统计暂缓敏感项：报统计口径内的公开数据，敏感项暂缓并说明" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审批敏感数据共享：列清密级和用途，待授权后交付" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "泛称涉密拒绝所有报送：明知含公开数据仍整体拖延" }
       ]
     },
 
@@ -261,10 +261,10 @@
       body: '一起欠薪纠纷同时走了三条线：人社在调解、法院在立案、委员会信访室在督办。三个口子各要一套材料，口径不一致马上就会互相打架，{days}内都要交。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '定一套统一事实口径，三份材料同源出具，主动约三家碰一次对齐进度' },
-        { tier: 'good', mods: {}, text: '指定一个科室出底稿，三家要的材料从底稿派生，按期报送' },
-        { tier: 'pass', mods: {}, text: '谁催得急先给谁，各写各的' },
-        { tier: 'poor', mods: {}, text: '每家给的材料都往好看了写，口径不一致以后再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "核实统一事实并协调三方时序：定一套统一事实口径，三份材料同源出具，主动约三家碰一次对齐进度" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "共用底稿分别按职责报送：指定一个科室出底稿，三家要的材料从底稿派生，按期报送" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请确认争议事实和出口：提交三方需求及疑点，待审核后供稿" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "分别编漂亮材料迎合三方：明知口径冲突仍虚报成效" }
       ]
     },
     {
@@ -277,10 +277,10 @@
       body: '{place}重点项目听证会{days}后开，民大代表要问征地补偿标准，监察院关注程序合规，政府这边要回应工期与就业。三家的关注点写在一张议程上。',
       slots: { place: { kind: 'place' }, days: { kind: 'soon' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按三家关注点分别备材料，补偿标准逐条带依据，程序瑕疵提前自纠并在会上如实说明' },
-        { tier: 'good', mods: {}, text: '准备好本部门职能范围的答问口径，其余如实记录带回研究' },
-        { tier: 'pass', mods: {}, text: '带现成项目材料参会，问什么答什么' },
-        { tier: 'poor', mods: {}, text: '让下属单位替会上台，难答的问题往他们身上引' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "核实三方关注点并纠正程序：按三家关注点分别备材料，补偿标准逐条带依据，程序瑕疵提前自纠并在会上如实说明" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "限定本部门答询范围：其他问题完整记录转有权单位，按时补充" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审定听证材料：提交补偿依据与程序疑点，待主管负责人审核" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "推下属上台承担难题：把本岗应回应问题全甩给下属单位" }
       ]
     },
     {
@@ -293,10 +293,10 @@
       body: '年度跨系统考核指标表{days}后会签，委员会、政府、民大、监察院各有各的口径，牵头栏空着，谁牵头谁就要担汇总责任。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '主动承担牵头并限定范围：只汇总不裁定，分歧项列明各家口径报联席会议定' },
-        { tier: 'good', mods: {}, text: '建议按历史惯例确定牵头单位，本系统指标先自查一遍' },
-        { tier: 'pass', mods: {}, text: '本系统部分先签，牵头问题等别人表态' },
-        { tier: 'poor', mods: {}, attr: { net: -1 }, text: '把指标表压在手里不签，等联席会开完再说' }
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, decide: 'accomplish', text: "承担汇总协调并保留各方决定权：主动承担牵头并限定范围：只汇总不裁定，分歧项列明各家口径报联席会议定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "沿惯例分段牵头汇总：本系统先核指标，跨系统争议提请联席会" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请联席会确定牵头：并列各方口径和职责，等待合法分工" },
+        { tier: 'poor', mods: {}, attr: { net: -1 }, decide: 'improper', text: "压住指标表不签：用拖延逼其他单位担责，妨碍会签" }
       ]
     },
     {
@@ -308,10 +308,10 @@
       body: '跨系统年度对账会前，对照表上你们有{cnt}项进度与年初承诺对不上：有的口径变了，有的确实没做完。对账会上要逐项说明。',
       slots: { cnt: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '未完成项如实列原因、补救措施与新的时限，口径变化项附变更依据，会前送各家' },
-        { tier: 'good', mods: {}, text: '能赶的赶一赶，赶不上的写说明，对账会上如实报' },
-        { tier: 'pass', mods: {}, text: '挑说得过去的几项重点讲，其余一笔带过' },
-        { tier: 'poor', mods: {}, text: '对账表先填「基本完成」，细节等人追问再补' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核实差异提出补救时限：未完成项如实列原因、补救措施与新的时限，口径变化项附变更依据，会前送各家；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟集中补齐可完成事项：不能赶完的如实说明，口径变化保留依据；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审定承诺调整：提交未完成原因和变更依据，待主管负责人确认；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "虚填基本完成：隐去欠办事实，等被追问才补细节" }
       ]
     }
 

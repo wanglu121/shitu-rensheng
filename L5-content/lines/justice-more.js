@@ -25,10 +25,10 @@
       body: '上级要求把在册社区矫正人员与人口信息库逐一核对。{place}的报到记录里，有个人两年没露面，档案却标着「正常」。科里让你{days}内把底数核清，漏管的事先别声张。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '逐人比对户籍、住宿、出行信息，联系办案机关核查交付手续，疑似脱管的按程序报批查找' },
-        { tier: 'good', mods: {}, text: '先核明显对不上的几个，约见人，情况成文报科' },
-        { tier: 'pass', mods: {}, text: '按在册名单出个汇总表报上去' },
-        { tier: 'poor', mods: {}, text: '把两年没来的从名册里挪到「其他」，报表就齐了' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟逐人核实交付并报批查找：逐人比对户籍、住宿、出行信息，联系办案机关核查交付手续，疑似脱管的按程序报批查找；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟集中核对失联异常人员：先核明显对不上的几个，约见人，情况成文报科；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请复核矫正在册底数：提交未核实清单和报到记录，不把缺口认作正常；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "篡改名册掩盖漏管：把两年未报到者挪到其他类别逃避核查" }
       ]
     },
 
@@ -41,10 +41,10 @@
       body: '一个在{place}工地摔伤的老人来申请法律援助，没合同，工资是包工头微信转的，时效只剩{days}。法援中心按规矩要经济困难证明加劳动关系证据，他两样都凑不齐。他儿子说办不了就去网上问。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '依规定对农民工工伤免交经济困难证明，指导收集转账和考勤记录，当日受理并指派律师' },
-        { tier: 'good', mods: {}, text: '先登记受理，一次性开补证清单，帮他把材料凑起来' },
-        { tier: 'pass', mods: {}, text: '让他补齐材料再来，窗口不空着' },
-        { tier: 'poor', mods: {}, text: '推荐他找媒体，说我们管不了' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟依法适用免证法援并指派律师：依规定对农民工工伤免交经济困难证明，指导收集转账和考勤记录，当日受理并指派律师；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟容缺登记再补取证资料：先登记受理，一次性开补证清单，帮他把材料凑起来；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交法援资格争议审查：保留申请日期，说明免证政策和材料缺口，请负责人依法审定；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "推责媒体拒绝法援：不审查免证条件，称本中心管不了" }
       ]
     },
 
@@ -57,10 +57,10 @@
       body: '年度普法依法治理验收前汇总，各乡镇报的参考率清一色百分之百。抽查发现{place}的试卷根本没拆封。验收{days}后要现场查台账，报表上那栏还空着。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '如实剔除虚假数据，附抽查记录和补考安排上报，把参考率的统计口径一并说明' },
-        { tier: 'good', mods: {}, text: '要求补考后重新汇总，虚假数据备注说明' },
-        { tier: 'pass', mods: {}, text: '按下面报的数汇总上报' },
-        { tier: 'poor', mods: {}, text: '替他们拆封把答题卡涂满，凑齐台账' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟剔除虚数并报告补考安排：如实剔除虚假数据，附抽查记录和补考安排上报，把参考率的统计口径一并说明；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟补考后报真实覆盖率：要求补考后重新汇总，虚假数据备注说明；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟申请验收延期复核参考率：附未拆卷证据和乡镇报数，待复核后形成结论；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "代涂答题卡伪造参考台账：替他们拆封把答题卡涂满，凑齐台账" }
       ]
     },
 
@@ -73,10 +73,10 @@
       body: '{place}三户因排水沟地界动了手，两家住院。派出所按治安案子办，村里担心民转刑。当事人放话：处理不公就往上闹。{days}内要定由谁牵头、怎么调。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '启动矛盾纠纷联合调解，派出所与法庭同步介入，调解协议当场申请司法确认，全程留痕' },
-        { tier: 'good', mods: {}, text: '组织司法所牵头调解，治安案照办，谈不拢引导诉讼' },
-        { tier: 'pass', mods: {}, text: '让村里先劝，别出人命就行' },
-        { tier: 'poor', mods: {}, text: '先各拘几天的压住火气，其他以后再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "组织联合调解与司法确认：启动矛盾纠纷联合调解，派出所与法庭同步介入，调解协议当场申请司法确认，全程留痕" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "由司法所先调解再衔接诉讼：组织司法所牵头调解，治安案照办，谈不拢引导诉讼" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请联合协调组审定调解安排：治安案件交公安依法办理，冲突风险即时通报" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "要求无差别拘留双方：不核查违法情节便以拘留压住纠纷" }
       ]
     },
 
@@ -89,10 +89,10 @@
       body: '{place}一名被判缓刑的人，判决书下来{days}了，交付执行手续没到司法局，人没人管。法院说法警送了、邮寄无回执，决定书签名那栏是空的。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '牵头开联席会逐案核交付，建立送达签收联单和定期核对台账，明确超期提醒责任，本案先落人头接管' },
-        { tier: 'good', mods: {}, text: '先派人把该人接进矫正程序，手续补办，联单的事下次会再定' },
-        { tier: 'pass', mods: {}, text: '各发一份函提示，案件照旧流转' },
-        { tier: 'poor', mods: {}, text: '说手续不归我们卡，人不来报到就算脱管' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "核清交付并建立签收联单：牵头开联席会逐案核交付，建立送达签收联单和定期核对台账，明确超期提醒责任，本案先落人头接管" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "完成本案交付再试行联单：核实判决和身份后依法接收，暂以专人核对代替全面制度改造" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请联席会审定交付责任：向法院核实送达回执，未获确认不擅自登记已接管" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "把手续遗漏算作对象脱管：不查交付责任便归咎未报到人员" }
       ]
     },
 
@@ -105,10 +105,10 @@
       body: '专项整治前摸底：同一类公证事项，{person}所在的公证处按指导价收，另一处翻倍还加收「加急费」。投诉攒了几件，两家都说不算违规。上级要{days}内报整治情况，方案等你定口径。',
       slots: { person: { kind: 'person' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '统一并公示收费目录清单，超标清退，纳入公证年度考核' },
-        { tier: 'good', mods: {}, text: '责令加价的所清退退费，约谈负责人，暂不公开' },
-        { tier: 'pass', mods: {}, text: '提醒两家按指导价收，不立案' },
-        { tier: 'poor', mods: {}, text: '市场调节价，收多收少都别管' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "统一收费目录并清退超收：统一并公示收费目录清单，超标清退，纳入公证年度考核" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "清退投诉款项再整治目录：责令加价的所清退退费，约谈负责人，暂不公开" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "移送收费合法性专项审查：保存投诉和收费凭证，审定后依法作处理决定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "借市场调价纵容乱收费：对超指导价和违规加急收费不核查" }
       ]
     }
 

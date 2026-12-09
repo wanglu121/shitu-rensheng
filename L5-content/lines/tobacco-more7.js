@@ -19,10 +19,10 @@
       body: '卷烟物流扫码台账月度核对：两车货的码段在三个月前已扫过一次，这回又出现在另一条配送线。要么是设备重读，要么有窜烟。核查意见{days}内要报。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按码段倒查两条线的分拣记录，调车载视频核实，确系窜烟的按流向管理规定立案' },
-        { tier: 'good', mods: {}, text: '先核设备日志排除重读，存疑批次暂停配送待查' },
-        { tier: 'pass', mods: {}, text: '备注「设备偶发异常」，按正常台账报出' },
-        { tier: 'poor', mods: {}, text: '货没少就行，台账把那两行删了' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟倒查重复码段和配送流向：按码段倒查两条线的分拣记录，调车载视频核实，确系窜烟的按流向管理规定立案；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟核设备日志后调查存疑批次：先核设备日志排除重读，存疑批次暂停配送待查；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交重复扫码异常复核：保留两线分拣记录，报内管审查重读或窜货原因和合法处理措施；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "删掉重复码段掩盖流向异常：货没少就行，台账把那两行删了" }
       ]
     },
 
@@ -35,10 +35,10 @@
       body: '延续办理积压{amount}件，最早的一件距许可证到期只剩{days}——证一过期店就断货。积压原因是新系统换库后历史证照调不出来。窗口要个说法。',
       slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '开辟到期件绿色通道按「先受理后补库」办理，系统问题上报并公开办理进度，到期前未办结的书面说明责任在机关' },
-        { tier: 'good', mods: {}, text: '到期件优先人工调档先办，其余按序消化' },
-        { tier: 'pass', mods: {}, text: '让申请人等系统修好，到时候自然快了' },
-        { tier: 'poor', mods: {}, text: '让零售户自己想办法找关系插队办' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟加急核合法延续材料解决系统堵点：及时受理申请，依法调档核验许可条件，按权限协调系统故障处置，期限结果依法确定，不自动放行；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟人工调档办理到期件：到期件优先人工调档先办，其余按序消化；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交延续积压及系统故障报告：列明到期时间和资料缺口，请许可主管审定合法应急办理流程；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "引导零售户找关系插队办理：让零售户自己想办法找关系插队办" }
       ]
     },
 
@@ -51,10 +51,10 @@
       body: '查获假烟{amount}件，案值不小。租客咬定替人代存不知情，可屋里搜出分装工具和记账本，账上记着三家零售店的代号。刑事移送还是行政处罚，定性意见{days}内要报。',
       slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按案值与工具达到刑事标准的口径移送公安，账本代号循线核三家零售户，全链条打掉' },
-        { tier: 'good', mods: {}, text: '主案移送，三家零售户先按程序核查再定' },
-        { tier: 'pass', mods: {}, text: '行政罚款了事，账本上的代号查不动就算了' },
-        { tier: 'poor', mods: {}, text: '货收了罚点款，账本别写进卷宗，省得惹麻烦' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法核查假烟主案及零售关联：按案值、工具和主观事实审查涉嫌犯罪标准，达到移送条件及时移送公安，账本线索继续追查" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "主案移送关联零售分线核查：主案移送，三家零售户先按程序核查再定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交假烟案定性法制审核：附工具、账本和本人说明，依法决定处罚与移送，不因不知情辩解漏证据" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "隐去账本以罚款替刑事移送：货收了罚点款，账本别写进卷宗，省得惹麻烦" }
       ]
     },
 
@@ -67,10 +67,10 @@
       body: '省局部署卷烟市场秩序专项交叉互查，{days}后外市检查组进驻。辖区零售户{amount}家，稽查人手只够覆盖一半。迎检方案要你定：报实情要人，还是硬着头皮排班。',
       slots: { days: { kind: 'days' }, amount: { kind: 'count' } },
       opts: [
-        { tier: 'great', mods: {}, text: '如实上报人手缺口并申请增援，自查按风险分级覆盖：高档场所全查、普通户抽样，不搞纸面覆盖' },
-        { tier: 'good', mods: {}, text: '申请增援同时按风险分级先行自查，重点户先行' },
-        { tier: 'pass', mods: {}, text: '按在岗人手排班，覆盖到哪算哪' },
-        { tier: 'poor', mods: {}, text: '检查台账做厚一点，覆盖比例填好看些' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "报人手缺口并风险分级自查：如实上报人手缺口并申请增援，自查按风险分级覆盖：高档场所全查、普通户抽样，不搞纸面覆盖" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "重点户先自查同时申请增援：申请增援同时按风险分级先行自查，重点户先行" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交迎检覆盖方案审议：分别报已查、待查及警力缺口，获审定后执行，不把计划覆盖写成完成" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "虚填检查覆盖率加厚迎检台账：检查台账做厚一点，覆盖比例填好看些" }
       ]
     },
 
@@ -83,10 +83,10 @@
       body: '情报倒查发现经寄递渠道流入假烟{amount}条。约谈{dept}，企业叫苦：逐件开箱验视成本高、客户流失。可台账显示同一寄件人三个月寄了{amount}单。数据共享和开箱查验的责任线怎么划，联席会等你拿方案。',
       slots: { amount: { kind: 'count' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '拿「数据共享+高风险件查验」方案：寄件大数据比对筛高风险单，寄递企业落地验视并留痕，公安同步介入立案' },
-        { tier: 'good', mods: {}, text: '先与寄递企业建高危名单联合布控，一案一验' },
-        { tier: 'pass', mods: {}, text: '把线索函告寄递行业主管部门，等他们回复' },
-        { tier: 'poor', mods: {}, text: '寄件是人家商业行为，我们管好店堂就得了' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法协同寄递验视与高风险核查：按合法数据共享和邮管权限明确职责，企业履行法定验视义务，高风险件重点核查，涉嫌犯罪及时移送" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "针对异常寄件人重点布控：依法建立联查流程，重点核同人高频寄件，其他寄件仍履行适用验视要求，减少额外集中检查" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交寄递责任联席会审：将批次和寄件数据交邮管、公安等部门按权限审查，明确交接与反馈" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "借商业行为拒查寄递假烟线索：寄件是人家商业行为，我们管好店堂就得了" }
       ]
     },
 
@@ -99,10 +99,10 @@
       body: '{person}的店在车站旁，客流量大，紧俏货源却月月低于隔壁同类店。他查了公开的货源投放政策后来局里问：同一档位，为何差别投放？窗口答不上来，他又去了信访口。',
       slots: { person: { kind: 'person' } },
       opts: [
-        { tier: 'great', mods: {}, text: '调取投放规则与执行记录当面答复，确有偏差的当月纠偏，投放规则在辖区公示接受监督' },
-        { tier: 'good', mods: {}, text: '核对后如实说明政策口径，下月按规则调整' },
-        { tier: 'pass', mods: {}, text: '答复「按系统算法投放」，让他理解一下' },
-        { tier: 'poor', mods: {}, text: '私下给他调一档平息，别声张' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核对投放规则并纠正实际偏差：调取投放规则与执行记录当面答复，确有偏差的当月纠偏，投放规则在辖区公示接受监督；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟核清本户差额后分期复核同类店：按已公布规则纠正合法配货，面上投放偏差另安排核查，不凭投诉加档；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交同档投放差异内管复核：附本户与同类记录，请主管审查算法和人为调整依据；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "私自加档给投诉户换取沉默：私下给他调一档平息，别声张" }
       ]
     },
 
@@ -115,10 +115,10 @@
       body: '{place}的无证烟摊依法取缔，摊主一家搬进铺子里吃住，扬言「要饭也要在这条街要」。周边持证户联名投诉他抢生意，可他家确实困难、罚没款也交不出。处置意见{days}内要定。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '依法处置不变，同步启动困难帮扶：联系民政与就业部门核情，符合条件的协助申请救助与公益岗位，处置全程留痕' },
-        { tier: 'good', mods: {}, text: '限期清场，缓交罚没款，帮其申请正规办证' },
-        { tier: 'pass', mods: {}, text: '暂缓执行，让村里先去做工作' },
-        { tier: 'poor', mods: {}, text: '把货还给他先卖着，等风头过了再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法执行取缔并协调困难帮扶：依法处置不变，同步启动困难帮扶：联系民政与就业部门核情，符合条件的协助申请救助与公益岗位，处置全程留痕" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "安排合法缴罚救济与就业指导：符合条件时依法申请延期或分期缴罚，协助申请救助或合规经营，不允许无证续卖" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交执行困难及救助协作方案：保留违法事实和家庭资料，报主管依法审定执行安排并转民政核实" },
+        { tier: 'poor', mods: {}, decide: 'improper', advance: true, text: "返还涉案货让无证摊继续卖：把货还给他先卖着，等风头过了再说" }
       ]
     }
 

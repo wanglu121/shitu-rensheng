@@ -24,10 +24,10 @@
       body: '往年这份要点都是抄上级文件，今年主任说要写点自己的东西。他把去年要点和今年的上级文件一起丢给你，说{days}内出一稿，别写成决心书。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '把上级文件逐条对成本部门职责，能落的落成指标，落不了的写明理由，再排时间节点' },
-        { tier: 'good', mods: {}, text: '按科室分工列条目，请各科室各报两条，你汇总排序' },
-        { tier: 'pass', mods: {}, text: '照去年框架改改提法，条目顺序不动' },
-        { tier: 'poor', mods: {}, text: '把上级文件的主要精神摘一遍，标题换成「工作要点」' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟按职责形成可执行工作要点：把上级文件逐条对成本部门职责，能落的落成指标，落不了的写明理由，再排时间节点；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟分科室申报重点任务：各科室提出两项能落实的任务，汇总后协调排序，接受跨科室衔接需再会商；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交要点框架请示：列出上级要求与本部门职责疑点，报主任确定年度优先序；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "照搬上级文件冒充落实方案：摘录精神换标题，不明确本部门任务与责任" }
       ]
     },
 
@@ -40,10 +40,10 @@
       body: '流程停在前一个环节，系统里只显示「待审」。办事人来了三趟，说再办不下来就要误了投标。你去问，前一个环节的人说材料没转过来，转材料的人说早就转了。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' }, place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '把系统流转记录和纸质签收都对一遍，找出断在哪一环，先按容缺给办事人办下去，再把断点报给分管' },
-        { tier: 'good', mods: {}, text: '自己去催前一个环节，把材料补转过来，办完给办事人回个话' },
-        { tier: 'pass', mods: {}, text: '告诉办事人系统在走流程，让他再等几天' },
-        { tier: 'poor', mods: {}, text: '说这不归你这个环节管，让他去找前一个环节' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核清流转断点并依法恢复办理：对照系统与纸质签收补转材料，仅在政策允许的缺项范围内提出容缺建议，断点报分管；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟补转材料后依原流程办理：现场催齐前环节签收再续办，接受时限较长但避免容缺争议；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟上报流转争议待协调：附两边记录报负责人确定承办环节，向办事人书面说明待办节点；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "推给前环节拒绝跟踪：明知材料流转争议仍让办事人自行找人，不登记也不协调" }
       ]
     },
 
@@ -56,10 +56,10 @@
       body: '是上个月下乡的差旅，住宿票和一张车票都找不到了。经办人说当时急着回来，票据后来丢了。财务那边说没凭证过不了账，让他自己想办法。',
       slots: { amount: { kind: 'money', size: 0.5 } },
       opts: [
-        { tier: 'great', mods: {}, text: '让他写情况说明并附同行人证明，按实报销，同时把票据留存要求重新通知一遍' },
-        { tier: 'good', mods: {}, text: '让他去住宿地补开一张证明，补齐后再报' },
-        { tier: 'pass', mods: {}, text: '先把单子压着，等他自己找到票再说' },
-        { tier: 'poor', mods: {}, text: '找两张别的票凑上，金额对上就行' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟按财务规则核实遗失凭证：收情况说明、同行证明和可查支付记录，依法补凭后提出报销意见，不以口头证明替代必备票据；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟补取原始票据后报销：联系住宿与运输服务方取得合法补开凭证，接受办理时间延长；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交缺票报销审核：列明遗失凭证与支出证据，请财务负责人审查，审核前暂不支付；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "拼凑他人票据报销：拿无关住宿和车票顶替真实支出骗过账" }
       ]
     },
 
@@ -72,10 +72,10 @@
       body: '不是年度总结，就是这三个月干了什么、还差什么。主任说别光写成绩，问题也要写，但要写得下去。手头只有零散的台账和几条批示。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '台账、批示、办件量各拉一遍，成绩按数据说，问题挑两条能改的写，附下一步措施' },
-        { tier: 'good', mods: {}, text: '按三块写：干了什么、卡在哪、下一步怎么办，问题写得含糊一点' },
-        { tier: 'pass', mods: {}, text: '把各科室报来的材料拼一拼，加个开头结尾' },
-        { tier: 'poor', mods: {}, text: '通篇写成绩，问题一句「仍需加强」带过' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟据实汇总成绩问题与整改：台账、批示、办件量各拉一遍，成绩按数据说，问题挑两条能改的写，附下一步措施；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟围绕重点卡点写短版小结：保留真实数据与未完成事项，只选当前最需协调的问题，接受其他工作说明较少；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交台账待确定小结口径：将零散办件与批示清单报主任，待审定重点后形成正式材料；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "隐去问题虚报成绩：把未完成事项删掉，只写成绩与空泛加强掩盖真实卡点" }
       ]
     },
 
@@ -88,10 +88,10 @@
       body: '文件写得很宽，落到本部门能干的其实就那么几条。分管要的是「我们准备怎么办」，不是「文件很重要」。他提醒：别把别人的活揽进来。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '逐条对出本部门该干的、不该干的，列出三件今年能落地的事和时间表，需要别的部门配合的单列' },
-        { tier: 'good', mods: {}, text: '按文件条目写落实措施，把能干的先写上' },
-        { tier: 'pass', mods: {}, text: '照文件框架写一遍，措施写「认真贯彻、抓好落实」' },
-        { tier: 'poor', mods: {}, text: '全篇表态，最后加一句「建议由上级统一部署」' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "对照职责制定落实任务：逐条对出本部门该干的、不该干的，列出三件今年能落地的事和时间表，需要别的部门配合的单列" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分期实施本部门重点事项：先安排资源可保障的任务，需外部门协同的后续会商，接受覆盖面分批到位" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请明确文件职责边界：列明本部门与其他部门分工疑点，待上级审定后部署" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "作空泛表态推卸落实责任：只写高度重视并让上级重新部署，不承担已明确的本部门任务" }
       ]
     },
 
@@ -104,10 +104,10 @@
       body: '对方按他们的口径要数，我们按自己的口径报数，两边差了三成。对方说先按他们的报，回头再核；你这边知道，一旦报出去，后面就按这个数走了。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '把两边口径逐项列出来对，差异写清楚，能调的调，不能调的注明，双方签字确认后再报' },
-        { tier: 'good', mods: {}, text: '按本部门口径报，附一份口径说明' },
-        { tier: 'pass', mods: {}, text: '先按对方要的报，备注「数据待核」' },
-        { tier: 'poor', mods: {}, text: '两边数都报上去，让他们自己选' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "对齐统计口径再报数：把两边口径逐项列出来对，差异写清楚，能调的调，不能调的注明，双方签字确认后再报" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "沿用本部门法定口径：据实报数并附换算说明，由对方按用途转换，接受两份数字表面不一致" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交口径差异会商：列明三成差距的来源，报双方统计负责人审定后再报" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "同时丢出矛盾数字甩责：不核差异也不说明适用范围，让外单位任选一个作为正式数" }
       ]
     },
 
@@ -120,10 +120,10 @@
       body: '这个做法在本部门用了七八年，一直没人说什么。新规明确不许，但改成按新规办，办件时间要翻倍，办事群众肯定有意见。窗口那边问：先按老办法过渡行不行。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '立即停用老做法，把新流程做出来并公示，同时在窗口加一个引导，把时限压下来' },
-        { tier: 'good', mods: {}, text: '新老并行一个月，缓冲期后统一按新规办，提前告知办事人' },
-        { tier: 'pass', mods: {}, text: '先按老办法办着，等上级来检查再说' },
-        { tier: 'poor', mods: {}, text: '让窗口自己看着办，别捅出去就行' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "停用违规旧法并优化新流程：立即停用老做法，把新流程做出来并公示，同时在窗口加一个引导，把时限压下来" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "依法缩小办理环节负担：立即执行新规，把合法可并行的步骤合并和预约辅导，接受增加窗口人力成本" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审定新规衔接方案：停止被明令禁止的步骤，提交待办件处理请示，获审定后按新规续办" },
+        { tier: 'poor', mods: {}, decide: 'improper', advance: true, text: "放任窗口继续旧法：明知新规禁止仍授意各自通融，只要求别被发现" }
       ]
     },
 
@@ -136,10 +136,10 @@
       body: '到三季度，本部门项目支出才走了四成。财政说年底要考核执行率，让加快；可几个项目还在等验收，提前付款不合规。分管让你拿个办法。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' }, amount: { kind: 'money', size: 1 } },
       opts: [
-        { tier: 'great', mods: {}, text: '逐个过项目，能验收的抓紧验收付款，确实走不动的说明原因并申请结转，不搞虚假支出' },
-        { tier: 'good', mods: {}, text: '把进度慢的挑出来，催验收、催结算，先冲一冲执行率' },
-        { tier: 'pass', mods: {}, text: '让各科室报个预计数，汇总一下交上去' },
-        { tier: 'poor', mods: {}, text: '找几个项目提前开票把钱付出去，把执行率做上去' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法加快验收与真实付款：逐个过项目，能验收的抓紧验收付款，确实走不动的说明原因并申请结转，不搞虚假支出" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "调减无法实施的年度预算：先付已验收项目，将确实不能完成的资金依规调整到成熟事项，接受原项目延后" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报送预算执行困难请示：逐项列明验收卡点与未支付金额，申请结转或调整，不提前虚付" },
+        { tier: 'poor', mods: {}, decide: 'improper', advance: true, text: "提前开票违规付款：项目未验收就支出资金，以虚假进度冲执行率" }
       ]
     },
 
@@ -152,10 +152,10 @@
       body: '这个问题去年整改过一轮，今年督查又发现了同样的情况。材料里写「已整改」显然过不去，写「正在整改」又要被追问时间表。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '如实写清为什么反弹，把制度化措施和责任人列出来，主动提出请上级复核' },
-        { tier: 'good', mods: {}, text: '写「持续整改中」，附今年的具体动作和下步安排' },
-        { tier: 'pass', mods: {}, text: '照去年的整改材料改个日期再报' },
-        { tier: 'poor', mods: {}, text: '把这条从材料里拿掉，报别的内容' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "如实说明反弹并落实责任：如实写清为什么反弹，把制度化措施和责任人列出来，主动提出请上级复核" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "重点修复反弹环节：集中改导致复发的流程，其他措施维持常态督查，接受全面整改分期完成" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交反弹事实复核：附去年措施与今年证据，申请上级审定整改期限，不继续标已整改" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "删除被点名老问题：把复发事项从考核材料拿掉，隐瞒整改失败" }
       ]
     },
 
@@ -168,10 +168,10 @@
       body: '行动涉及五个部门，本部门牵头但不掌握别人的资源。别的部门态度客气，话里意思是「你们定，我们配合」。分管问你：这个头怎么牵。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '先把任务拆成几家能各自认领的清单，定联合办公和定期调度，第一次会就把责任分下去' },
-        { tier: 'good', mods: {}, text: '拟个方案报上去，把配合部门的职责写清楚，再挨家去沟通' },
-        { tier: 'pass', mods: {}, text: '先接过来，具体怎么干等上级再明确' },
-        { tier: 'poor', mods: {}, text: '把大部分任务分给配合部门，本部门只管汇总' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拆分任务并建立联合调度：先把任务拆成几家能各自认领的清单，定联合办公和定期调度，第一次会就把责任分下去" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "采用分部门履职与集中汇报：明确各家法定任务，不集中抽人办公，定期会商衔接，接受协调速度较慢" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "上报联合任务权责方案：列明资源缺口与分工，待上级确认牵头权限后组织" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "汇总报表甩掉牵头责任：把应由本部门协调的任务全分出去，问题出现不组织解决" }
       ]
     },
 
@@ -184,10 +184,10 @@
       body: '整治范围跨了两个辖区，交界那一段谁也不愿意先动，说不是自己的责任区。群众已经把问题反映了两次。再拖下去，整治验收过不了。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' }, place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '把交界段现场走一遍，划出临时责任段，双方签字，先把事干了再谈长期归属' },
-        { tier: 'good', mods: {}, text: '主动把交界段接下来，回头再跟对方算账' },
-        { tier: 'pass', mods: {}, text: '把情况报给上级，请上级明确责任划分' },
-        { tier: 'poor', mods: {}, text: '各自扫门前雪，验收时把交界段那块圈出去' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法协调临时责任段并整治：现场核边界，经有权部门确认临时分工后双方签字实施，长期归属另行审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "自愿承担临时协助整治：经授权先处理紧急问题，费用和长期管辖后续会商，接受本部门短期工作增加" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "上报边界争议待划分：保留现场风险处置，将两地职责证据报上级明确，不擅改管辖" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "圈掉交界段逃验收：把两次群众反映的问题排除在整治范围，制造完成假象" }
       ]
     },
 
@@ -200,10 +200,10 @@
       body: '外包金额不大，但后面年年有。来的几家资质都够，报价差得不多，其中一家是熟人介绍，另一家干过类似项目。分管说程序要合规，别的没多说。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' }, amount: { kind: 'money', size: 1 } },
       opts: [
-        { tier: 'great', mods: {}, text: '按政府采购程序走，把服务标准和考核办法写细，评审全程留痕，熟人那家照常参评' },
-        { tier: 'good', mods: {}, text: '走公开比选，把干过类似项目的往前提一提，理由写进评审意见' },
-        { tier: 'pass', mods: {}, text: '让几家各报一份方案，你挑一份报上去' },
-        { tier: 'poor', mods: {}, text: '照顾熟人那家，把条件往他们的优势上靠' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "按采购规则公开评审外包：按政府采购程序走，把服务标准和考核办法写细，评审全程留痕，熟人那家照常参评" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "缩小首期服务范围：依法采购最必要服务并加强验收，后续年度再评估续采，接受分期采购成本" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交采购方案审核：列明标准、资质与考核办法，报采购负责人审定后组织评审" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "量身设条件照顾熟人：把资格和评分写成介绍对象的优势，排斥其他合格供应商" }
       ]
     },
 
@@ -216,10 +216,10 @@
       body: '工作按部就班完成了，但要说「经验」，实在拿不出成套的做法。上级催得紧，说别的部门都报了，就剩你们。写虚了，现场会一开就露底。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '挑一件真做成的事，把做法、卡点、怎么解决的原原本本写出来，宁可小一点' },
-        { tier: 'good', mods: {}, text: '把几件常规工作串成一套流程，写清环节和责任人' },
-        { tier: 'pass', mods: {}, text: '按公文套话写一篇，突出「高度重视、精心组织」' },
-        { tier: 'poor', mods: {}, text: '把别人的材料改个名字报上去' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "如实提炼已办成的小经验：挑一件真做成的事，把做法、卡点、怎么解决的原原本本写出来，宁可小一点" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "总结常规工作的可用流程：以真实办件环节和责任分工成文，承认尚无突出创新，接受亮点较少" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请确认经验申报范围：提交实际工作清单与成效证据，待负责人确定可推荐事项" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "挪用他人成果申报：把其他部门经验改名冒充本部门已完成工作" }
       ]
     },
 
@@ -232,10 +232,10 @@
       body: '建议本身合理，但落实要调整现有分配，牵涉到另一个部门的存量。对方明确说「原则上支持」，具体到数字就不松口。答复期限在下个月。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '先跟代表当面沟通边界，再拿两个可行方案去跟对方谈，谈成一个就答复一个' },
-        { tier: 'good', mods: {}, text: '按能办的部分答复，办不了的写明原因和下一步' },
-        { tier: 'pass', mods: {}, text: '答复写「已研究，正在推进」，先过期限' },
-        { tier: 'poor', mods: {}, text: '答复写「不属本部门职责」，转出去' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "协商可行方案并据实答复：先跟代表当面沟通边界，再拿两个可行方案去跟对方谈，谈成一个就答复一个" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "办理不争议的建议部分：依法落实本部门能做的事项，涉及存量调整另报协调，接受建议不能一次完整实现" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "上报利益调整争议：把合理建议与协同障碍提交政府协调，按时告知代表待审进度" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "编造职责理由拒办建议：明知属于本部门任务仍写不属职责转走" }
       ]
     },
 
@@ -248,10 +248,10 @@
       body: '借调是上级要的，推不掉。这个岗位手上的事只有他熟，台账、系统权限、对外联系都在他一个人身上。他一走，下个月的报表就没人报。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '先让他用两周把台账、权限、联系人交接成书面清单，指定一个能接的人跟岗，再放人' },
-        { tier: 'good', mods: {}, text: '同意借调，让科室内部先顶着，边干边学' },
-        { tier: 'pass', mods: {}, text: '跟上级商量缓一个月再走' },
-        { tier: 'poor', mods: {}, text: '先把人放走，事到临头再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "交接清单并安排跟岗：先让他用两周把台账、权限、联系人交接成书面清单，指定一个能接的人跟岗，再放人" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分拆岗位安排多人接手：如实移交台账与权限，一人负责报表、其他人接外联，接受协调成本增加" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "申请延后借调交接：报告报表断档风险，请上级批准缓期并确定交接期限" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "放人后推掉未交接责任：不安排替岗也不核权限，下月报表失报再归咎借调人员" }
       ]
     },
 
@@ -264,10 +264,10 @@
       body: '纰漏是经办环节出的，但流程本身也有漏洞，定流程的是上一任。现在要报处理意见，重了下面不服，轻了上面不认。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '把责任分成经办、审核、制度三层写清，经办按情节处理，制度和流程的漏洞由本级认下来并改' },
-        { tier: 'good', mods: {}, text: '按现有制度追经办和审核两级，同时报一份流程整改建议' },
-        { tier: 'pass', mods: {}, text: '只追经办一环，写个检查了事' },
-        { tier: 'poor', mods: {}, text: '把责任全推给已调走的前任' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "分层认责并修补制度：把责任分成经办、审核、制度三层写清，经办按情节处理，制度和流程的漏洞由本级认下来并改" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分别处理操作差错与制度整改：按查实情节先处理直接与审核责任，制度责任另审，不因旧流程自动免责" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交责任调查待审定：把经办、审核和制度证据交有权部门，待结论后报正式处理意见" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "让已调前任独背责任：不核现任执行与审核问题，把纰漏全写给无法在场解释的前任" }
       ]
     },
 
@@ -280,10 +280,10 @@
       body: '上级要各条线报明年的实事项目，数量、投资、完成时限都要写死。报得实，考核好看但亮点不足；报得大，年底完不成要说明。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' }, amount: { kind: 'money', size: 2 } },
       opts: [
-        { tier: 'great', mods: {}, text: '按现有财力和实施能力倒推，报三件能落地的，附资金测算和节点，宁可少报' },
-        { tier: 'good', mods: {}, text: '报五件，其中两件是续建，风险小一些' },
-        { tier: 'pass', mods: {}, text: '按上级倾向的口径报，数量往多的报' },
-        { tier: 'poor', mods: {}, text: '报一批大项目，时限写「力争完成」' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "按财力与能力报实事项目：按现有财力和实施能力倒推，报三件能落地的，附资金测算和节点，宁可少报" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "集中续建兼顾少量新建：在可兑现资金内安排续建项目和少数新任务，接受亮点规模较小" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审定实事盘子：提交资金测算与实施条件，待班子决定承诺数量与时限" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "虚报大项目抢亮点：明知钱和能力不足仍报大规模，以力争措辞掩盖无法完成" }
       ]
     },
 
@@ -296,10 +296,10 @@
       body: '会签稿回来，对方把「应当」改成了「可」，把「按时」改成了「及时」，还删了一条联合督办。签了，出了事就没人担；不签，这事推不动。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '把关键条款逐条摆出来谈，责任和时限写实，谈不下来的报本级政府协调' },
-        { tier: 'good', mods: {}, text: '接受文字调整，但把联合督办和通报机制保留下来' },
-        { tier: 'pass', mods: {}, text: '先签下来，具体执行靠平时沟通' },
-        { tier: 'poor', mods: {}, text: '直接签，反正没人细看' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "谈实关键责任并报协调：把关键条款逐条摆出来谈，责任和时限写实，谈不下来的报本级政府协调" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "保留督办改用节点清单：接受部分弹性文字，但以附件明确责任人和截止日期，增加协同管理成本" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "退回会签争议待协调：列明被删责任条款，提交政府会商，暂不签发机制文件" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "签下免责条款放弃督办：明知无人承担关键任务仍照签，把未来问题留给执行人员" }
       ]
     },
 
@@ -312,10 +312,10 @@
       body: '排名是按一套指标算的，其中两项本部门先天吃亏：一项是基数，一项是历史欠账。真按指标解释，等于承认工作不行；强调客观，又像推责任。 上面给的期限是{days}内报回。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '先认自己的问题，把能改的指标列出改进措施；再如实说明基数与欠账的客观因素，附测算' },
-        { tier: 'good', mods: {}, text: '承认差距，重点讲明年的改进打算，客观因素一句带过' },
-        { tier: 'pass', mods: {}, text: '写一份检讨式说明，态度放低' },
-        { tier: 'poor', mods: {}, text: '通篇讲客观原因，说指标设置不合理' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "据实说明差距并提出改进：先认自己的问题，把能改的指标列出改进措施；再如实说明基数与欠账的客观因素，附测算" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "承诺可控指标重点整改：如实附基数与欠账，将明年资源集中到本部门能改变的指标，接受其他差距短期保留" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "申请核查考核口径：提交历史基数和计算资料，请上级复核，排名未调整前不改正式数据" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "借客观因素拒绝整改：只责怪指标与历史欠账，隐去本部门可改的失误" }
       ]
     },
 
@@ -328,10 +328,10 @@
       body: '12345 工单满意率连续两个月排全市末位，{count}件集中在办事大厅「最多跑一次」不落地。市政府办公室发来约谈通知，{dept}连夜准备了一摞说明材料。',
       slots: { count: { kind: 'count' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '带着工单台账去约谈，逐件复盘堵点，能当场改的当场改，改不了的列时限责任到人' },
-        { tier: 'good', mods: {}, text: '认领问题，回来开整改会，一个月后书面报进度' },
-        { tier: 'pass', mods: {}, text: '让大厅写份情况说明交上去应付' },
-        { tier: 'poor', mods: {}, text: '向市政府申诉说是工单评价机制不合理，整改免谈' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "携真实台账复盘并落实整改：带着工单台账去约谈，逐件复盘堵点，能当场改的当场改，改不了的列时限责任到人" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "集中整改大厅高频堵点：先解决最多跑一次的共性问题，其他工单按期限分批回访，接受满意率改善渐进" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交工单评价复核申请：附真实争议件和整改计划，依法申请复核，现有未解决件继续登记" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "申诉排名拒办工单：把所有低满意归咎评价机制，不解决已查实窗口问题" }
       ]
     },
     {
@@ -342,10 +342,10 @@
       body: '{place}的低保公示名单把重名的两家写混了，被错摘牌的那户找上门，下月就领不到钱。经办人说名单是系统批量生成的，改一条要走流程，让你「先别声张」。',
       slots: { place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '当日核对原始档案出更正函，同步报分管，向当事人书面说明致歉' },
-        { tier: 'good', mods: {}, text: '先按原档案临时恢复发放，更正流程并行走' },
-        { tier: 'pass', mods: {}, text: '让当事户自己去街道开证明再来改' },
-        { tier: 'poor', mods: {}, text: '说等下月批量更新时一起改，先把这事压下' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核对原档案并办理更正：当日核对原始档案出更正函，同步报分管，向当事人书面说明致歉；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟依法恢复应有待遇并行更正：核验资格后按允许的紧急补发路径申请恢复，公示和系统更正同步进行，增加对账工作；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审定重名更正：提交两户原档与错误清单，申请负责人确定待遇恢复和公开更正流程；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "压住错摘名单不处理：明知当事人下月断款仍要求等批量更新，不报告错误" }
       ]
     }
 

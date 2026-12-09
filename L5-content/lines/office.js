@@ -33,10 +33,10 @@
       body: '分管丢下一句「就讲讲基层减负」，限{days}内出稿。翻出去年的存档，通篇是别的题目，手头一个能用的数都没有。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '先跑两个基层单位听原话，按问题、原因、办法搭架子，数据标出处，成稿送分管先过一遍' },
-        { tier: 'good', mods: {}, text: '照往年框架搭起来，把减负这块换成今年的新提法，能找的数据先填上' },
-        { tier: 'pass', mods: {}, text: '把去年的稿子改改年份和提法，先把明早的会应付过去' },
-        { tier: 'poor', mods: {}, text: '从网上找一篇同类讲话稿，改个地名和人名报上去' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟实地核实问题后起草讲话：先跑两个基层单位听原话，按问题、原因、办法搭架子，数据标出处，成稿送分管先过一遍；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟缩小稿件范围使用现成数据：以可核实资料搭框架，缺数注明局限；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请确认讲话重点：提交提纲和数据缺口，待分管审定后成稿；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "抄袭网络稿冒充调研成果：仅改地名人名，隐去来源报送" }
       ]
     },
 
@@ -49,10 +49,10 @@
       body: '会议定在{place}，参会回执陆续上来，两家说同一时段另有上级的会。议程上他们都要发言，材料已经印好装袋了。',
       slots: { place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '逐个电话核冲突，能调议程顺序的调，实在来不了的改书面发言并留记录' },
-        { tier: 'good', mods: {}, text: '把这两家的发言调到后半段，先跟他们通气，能赶就赶' },
-        { tier: 'pass', mods: {}, text: '照原议程开，来不了的位子空着，材料放桌上' },
-        { tier: 'poor', mods: {}, text: '把他们从议程里划掉，会照开，事后再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核对冲突调整议程并保留发言：逐个电话核冲突，能调议程顺序的调，实在来不了的改书面发言并留记录；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟改用书面发言：征得相关单位意见，保障议题按原定时间讨论；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审定议程调整：提交冲突情况及替代安排，待会议负责人决定；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "擅自删除两家议程：未征求意见就取消必要发言，事后再说" }
       ]
     },
 
@@ -65,10 +65,10 @@
       body: '档案室抽查，翻出一份该单独存放的文件夹在普通卷里。签收单上是你经手，登记本那一页缺了一行，限{days}内补正。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '把近三年的签收登记逐页对一遍，错放归位、缺行补记并说明原因，限{days}内报档案室' },
-        { tier: 'good', mods: {}, text: '先把翻出来的几份归位，登记本补齐，写一份自查说明' },
-        { tier: 'pass', mods: {}, text: '把夹错的那份抽出来放回去，别的先不动' },
-        { tier: 'poor', mods: {}, text: '跟档案室说这卷不是自己经手，让他们再查一遍' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟追查错放范围并如实补正登记：把近三年的签收登记逐页对一遍，错放归位、缺行补记并说明原因，限{days}内报档案室；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟限定首批整改为已发现文件：立即归位并说明原因，其余分批排查；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请档案室确认补正方式：保全签收记录和错放情况，待指导后登记；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "否认经手推卸保管责任：明知签收在自己名下，仍谎称不是自己经办" }
       ]
     },
 
@@ -81,10 +81,10 @@
       body: '督办台账一季度积了几十件，各科室报进展一律写「正在推进」。上级要一份销号情况，主任让你先定个规矩。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '按上级考核口径分档，明确办结标准和销号条件，超期的单列红榜，规则报主任审定后发各科室' },
-        { tier: 'good', mods: {}, text: '先定三条硬杠：有时限、有结果、有回访，按这三条把台账清一遍' },
-        { tier: 'pass', mods: {}, text: '让各科室自己报个完成时间，汇总成表报上去' },
-        { tier: 'poor', mods: {}, text: '把台账里难办的几件先删掉，剩下的都好销号' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "制定统一销号条件清理积件：按上级考核口径分档，明确办结标准和销号条件，超期的单列红榜，规则报主任审定后发各科室" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分批核验重点督办件：先按时限结果回访核实，其他事项逐步清理" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请主任审定督办规则：提交积件分类和争议标准，审定后执行" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "删除难办件粉饰销号：把未办任务从台账抹去，虚增完成率" }
       ]
     },
 
@@ -97,10 +97,10 @@
       body: '上轮督查提的意见，报上去说全部整改到位。这次回头看点了两个点位，现场还是老样子，组里已经拍照登记。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '把未落地的逐条列出，写清卡在哪、谁负责、什么时候完成，当面跟督查组说明，不遮掩' },
-        { tier: 'good', mods: {}, text: '两个点位先应急处置，其余列时间表，另报一份补充说明' },
-        { tier: 'pass', mods: {}, text: '把点位现场临时整理一下，说明材料补一补' },
-        { tier: 'poor', mods: {}, text: '解释上次报的是「阶段性完成」，责任往下面推' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "更正虚报并逐项落实整改：把未落地的逐条列出，写清卡在哪、谁负责、什么时候完成，当面跟督查组说明，不遮掩" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "集中处置两个现场点位：先解决明显风险，其他问题列真实时间表" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请督查组复核整改清单：如实说明未完成事项，申请审定后继续整改" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "改口阶段完成推责下属：掩盖上次虚报，把现场未改全推给下面" }
       ]
     },
 
@@ -113,10 +113,10 @@
       body: '一件跨部门的事，两家都认自己该配合、不该牵头。会开到后半场，材料摊在桌上没人动，都在等你表态。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '按法定职责判牵头单位，牵头边界和配合清单当场写进纪要，有异议的会后书面提' },
-        { tier: 'good', mods: {}, text: '先指定一家牵头试行，明确配合单位的具体任务和时限，一个月后复盘' },
-        { tier: 'pass', mods: {}, text: '让两家各自回去研究，下次会再议' },
-        { tier: 'poor', mods: {}, attr: { net: -1 }, text: '谁也不定，让事情先在两家之间来回转' }
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, decide: 'accomplish', text: "按职责明确牵头和配合责任：按法定职责判牵头单位，牵头边界和配合清单当场写进纪要，有异议的会后书面提" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拆分任务分别牵头：按法定职责分段落实，接口问题另设协调节点" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请上级协调牵头争议：提交职责依据和两家意见，待有权领导确定" },
+        { tier: 'poor', mods: {}, attr: { net: -1 }, decide: 'improper', text: "放任任务空转推卸协调：谁也不明确，让事项继续互相转办" }
       ]
     },
 
@@ -129,10 +129,10 @@
       body: '一份接待清单被审计抽查到，酒水和陪同人数都超了。经办人连夜来找你，说家里孩子还小，能不能内部处理。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '按接待管理规定如实认定，超支部分个人退赔，责任按程序处理，同时把接待审批流程补严' },
-        { tier: 'good', mods: {}, text: '先把超支退赔到位，责任人作书面检查，情况报上级备案' },
-        { tier: 'pass', mods: {}, text: '让经办人把钱补上，账做平，口头批评一次' },
-        { tier: 'poor', mods: {}, text: '把清单抽出来还给他，说下不为例' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法退赔并追究接待责任：按接待管理规定如实认定，超支部分个人退赔，责任按程序处理，同时把接待审批流程补严" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "立即退赔后分程序处理：先纠正超支，责任认定交有权机关审查" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审定接待问题处理：提交原始账单和经办说明，待有权机关决定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "抽走超标清单包庇经办人：隐匿审计证据，以口头下不为例放过" }
       ]
     },
 
@@ -145,10 +145,10 @@
       body: '离会议只剩{days}，报上来的议题排了满满一页，其中几项征求意见没走完，材料也没按格式来。办公室等你的排序意见。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按「程序完备的先上、缺件的补完再上」排序，缺件议题当面通知起草单位，纪要写清缓议理由' },
-        { tier: 'good', mods: {}, text: '程序齐的排前面，缺件的放最后，会上说明情况' },
-        { tier: 'pass', mods: {}, text: '按报送顺序排，缺件的让他们在会上口头补充' },
-        { tier: 'poor', mods: {}, text: '全都排上去，反正最后是集体研究，出事大家一起担' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "安排程序完备议题上会：按「程序完备的先上、缺件的补完再上」排序，缺件议题当面通知起草单位，纪要写清缓议理由" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拆分议题分批审议：完整部分按期上会，缺件部分补齐后再议" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "退回缺件议题补正：书面说明缓议原因，等待程序完成" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "强排缺件议题过会：借集体研究分摊责任，跳过必要前置" }
       ]
     }
 

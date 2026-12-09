@@ -24,10 +24,10 @@
       body: '{place}一位村民住进ICU，家属申请临时医疗救助，医院按先救治通道在治。{days}后家属不再交材料，村里反映这家有辆货车、儿子在镇上开分店。救助件挂在你名下，医院那边天天在催结算。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '入户核家产和医疗总费，符合条件的办救助，不符的和医院协商分期，结论书面留痕' },
-        { tier: 'good', mods: {}, text: '先去医院核欠费数额，催家属交材料，垫付金额按核查结果定' },
-        { tier: 'pass', mods: {}, text: '让村里催家属补材料，件先挂着' },
-        { tier: 'poor', mods: {}, text: '把欠费全额按救助核销，医院满意就行' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核实资产后依法分类救助：入户核家产和医疗总费，符合条件的办救助，不符的和医院协商分期，结论书面留痕；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟核欠费再协调预救助：符合急难条件部分先按程序办理，其余待资产核定后结算；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟发出补正通知报请资格审查：保留救治和申请记录，依法核定待补材料及办理期限；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', advance: true, text: "违规全额核销医院欠费：不核资产和救助条件便按救助报付" }
       ]
     },
 
@@ -40,10 +40,10 @@
       body: '数据比对筛出{place}一名低保对象死亡一年多，补贴卡还月月进钱，卡在儿子手里。村里说不知情，经办说报过停发、系统里没记录。这件分给你办，{days}内要追缴并回告结果。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '核发放流水和停发报送记录，联系银行追回多领部分，各村报送情况倒查一遍，通报一例警醒一片' },
-        { tier: 'good', mods: {}, text: '先停发再追缴，顺带核村里报送责任' },
-        { tier: 'pass', mods: {}, text: '把钱追回来，村里写个说明' },
-        { tier: 'poor', mods: {}, text: '让家属退了就算了，别上账，免得牵连一片' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核流水追缴并倒查报停漏洞：核发放流水和停发报送记录，联系银行追回多领部分，各村报送情况倒查一遍，通报一例警醒一片；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟停发追缴后专项核经办责任：先停发再追缴，顺带核村里报送责任；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审定多领款追缴方案：保全流水和停发记录，争议责任移交复核；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "私下退款不记账：借免牵连隐瞒违规发放和经办责任" }
       ]
     },
 
@@ -56,10 +56,10 @@
       body: '高龄津贴按年龄发钱，{place}报来的名册里几位老人户口本和银行系统对不上，有人实际比户口大一岁半。财政说钱不能按名册发，津贴下月要拨付，{days}内要把名册口径回写清楚。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '逐人调户籍底册，属登记错误的先由公安更正，台账按认定年龄回写并附依据' },
-        { tier: 'good', mods: {}, text: '无争议的照常发，对不上的暂缓待核' },
-        { tier: 'pass', mods: {}, text: '按户口本口径出数，备注「以户籍为准」' },
-        { tier: 'poor', mods: {}, text: '把显小的那几个改大报上去，先到手再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核实户籍底册并依法更正：逐人调户籍底册，属登记错误的先由公安更正，台账按认定年龄回写并附依据；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟分批发放无争议人员津贴：无争议的照常发，对不上的暂缓待核；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请确认年龄争议口径：列出户籍与银行差异，争议人员按法定程序待核；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "虚增老人年龄申领津贴：把显小的那几个改大报上去，先到手再说" }
       ]
     },
 
@@ -72,10 +72,10 @@
       body: '去年补贴建起的老年食堂，{place}有几家因运营费不够停了火。上级说补贴继续但总量就{money}：按就餐老人头数补，还是按阵地补，几个村都来争取。{days}内要定方案。',
       slots: { place: { kind: 'place' }, money: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '实地核就餐人数和成本，按实际就餐量补并公示，长期空转的阵地核减资金转给运转好的' },
-        { tier: 'good', mods: {}, text: '先保运转好就餐多的，停火的整改达标后再纳入' },
-        { tier: 'pass', mods: {}, text: '按阵地平均分配，谁也别吵' },
-        { tier: 'poor', mods: {}, text: '谁家催得紧、关系硬就多补，先把食堂维持住' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "按真实就餐量重新分配补贴：实地核就餐人数和成本，按实际就餐量补并公示，长期空转的阵地核减资金转给运转好的" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "集中保障仍运营的食堂：先保运转好就餐多的，停火的整改达标后再纳入" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交两种补贴方案会审：附成本和就餐数据，审定前不定各村金额" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "照顾关系分配补贴：按人情和催促力度分，不核就餐量" }
       ]
     },
 
@@ -88,10 +88,10 @@
       body: '一批折{money}的冬春救助物资拉到{place}乡仓库，压了{days}没发到户。乡里说要「统一管理、按需发放」，有村民打县热线问东西到哪了。发放台账要报县里，这事归你分管。',
       slots: { money: { kind: 'money' }, place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '责令限期按花名册发放并公示，留置原因书面说明，入户抽查几户核对签收' },
-        { tier: 'good', mods: {}, text: '催乡里一周内发到户，这一批重点盯' },
-        { tier: 'pass', mods: {}, text: '让乡里自己定发放办法，票对上就行' },
-        { tier: 'poor', mods: {}, text: '乡里说统一发放有道理，物资沉在库里跑不了' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "按核实名册限期发放并抽验：责令限期按花名册发放并公示，留置原因书面说明，入户抽查几户核对签收" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "集中盯本批发放再完善常态监管：催乡里一周内发到户，这一批重点盯" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提请乡镇报告分配方案审定：如实列库存和未到户情况，依法履行发放期限" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "纵容物资长期压库：以统一管理为借口免除到户发放责任" }
       ]
     },
 
@@ -104,10 +104,10 @@
       body: '一家民办养老机构拿到{money}扩建补贴，现场核查发现改造只动了一小块，先买了辆货车和一台轿车。负责人{person}说是进菜和跑业务用。要不要追回、要不要通报，几方都在等你拍板。',
       slots: { money: { kind: 'money' }, person: { kind: 'person' } },
       opts: [
-        { tier: 'great', mods: {}, text: '对照补贴协议逐笔核资金流向，不符约定的按协议追回并重新核查补贴资格，处理结果在行业内通报' },
-        { tier: 'good', mods: {}, text: '责令退回购车部分，扩建进度限期复核' },
-        { tier: 'pass', mods: {}, text: '改造完成就核销，车的事提醒一句' },
-        { tier: 'poor', mods: {}, text: '办养老的都不容易，车只要挂在院里就算了' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "核查资金流向并依法追补贴：对照补贴协议逐笔核资金流向，不符约定的按协议追回并重新核查补贴资格，处理结果在行业内通报" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "追回购车款再验收扩建部分：责令退回购车部分，扩建进度限期复核" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交补贴用途争议会审：附协议和车辆凭证，审定前暂缓违规支出核销" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "放任补贴违规购车：以办养老困难为由不查不追" }
       ]
     }
 

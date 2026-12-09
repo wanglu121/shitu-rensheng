@@ -94,7 +94,7 @@ MODES.forEach(function (m) {
 /* ---------------- B. 改写效果 ---------------- */
 const tpl = ALL.find(function (t) { return t.id === 'agri.C4.f'; });
 ok('测试模板 agri.C4.f 存在', !!tpl);
-/* B1 施事短语接到原文动词前（不再是两段拼接、无冒号）。 */
+/* B1 施事短语直接接到原文动词前，保留原文「决定：做法」中的冒号。 */
 [['C', '按等级办事', 'staff'], ['C', '派专人办事', 'inner'], ['M', '拍板让人办事', 'chief']].forEach(function (p) {
   const s = p[2] === 'inner' ? mkInner() : mk(p[2]);
   const ins = I.build(tpl, s, UID);
@@ -103,8 +103,8 @@ ok('测试模板 agri.C4.f 存在', !!tpl);
   TIERS.forEach(function (tier) {
     const o = opt(ins, tier);
     ok(p[1] + '/' + tier + ' 以施事短语开头', o.text.indexOf(lead) === 0, o.text.slice(0, 30));
-    ok(p[1] + '/' + tier + ' 无冒号/破折号两段拼接',
-      o.text.indexOf('：') < 0 && o.text.indexOf('——') < 0, o.text.slice(0, 30));
+    ok(p[1] + '/' + tier + ' 施事短语与原文直接相接',
+      o.text === lead + opt(tpl, tier).text, o.text.slice(0, 30));
   });
 });
 /* B2 去「先」、叠「让」去重：原文「让保安维持秩序」接到「让X」短语上应去掉那个「让」。 */

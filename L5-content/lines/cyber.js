@@ -23,10 +23,10 @@
       body: '一条说自来水有异物的视频在小区群里转，配着一段浑浊的水。供水公司说是管道维修，群里没人信，已经有人在张罗买桶装水。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '先向供水公司和主管部门核实情况，同步起一份简短说明交新闻发布口，报分管' },
-        { tier: 'good', mods: {}, text: '把视频和转发情况记录在案，转主管部门核实，回复口径等核实后再定' },
-        { tier: 'pass', mods: {}, text: '先报上去，等上级说怎么办' },
-        { tier: 'poor', mods: {}, text: '让群主把视频删了，说别传谣' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核实水质并协调发布说明：先向供水公司和主管部门核实情况，同步起一份简短说明交新闻发布口，报分管；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟提示维修范围再补检测结果：仅发布已核实停水与维修事实，检测结论后续公开，以分次说明换取及时回应；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟上报视频待主管部门核查：留存视频和传播情况，请值班负责人确定核验与回复路径；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "未核实就要求删视频：把居民实际水质疑问当作谣言压掉，阻断应有核查" }
       ]
     },
 
@@ -39,10 +39,10 @@
       body: '有网民举报一个本地号连着发几家企业的负面，配图都是从别处搬的。号主说是转载，删了就行。举报人非要一个处理结果。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '按举报流程登记，把搬图证据固定下来，转平台依规处置，结果书面回复举报人' },
-        { tier: 'good', mods: {}, text: '核实内容是否失实，属实的转平台，回复举报人说已转办' },
-        { tier: 'pass', mods: {}, text: '登记一下，等平台自己处置' },
-        { tier: 'poor', mods: {}, text: '跟号主打个招呼让他删了，举报那边就说处理过了' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟固证转平台并反馈结果：按举报流程登记，把搬图证据固定下来，转平台依规处置，结果书面回复举报人；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟区分转载与失实内容处置：核实图片来源与具体事实，只对查实违规项依规转办，接受部分负面内容依法保留；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交举报线索审查：登记投诉与原帖，请主管负责人确定平台转办依据，结论未定不先认定违法；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "私下删帖冒充查处：只给号主打招呼撤文，不留证却向举报人宣称已处理" }
       ]
     },
 
@@ -55,10 +55,10 @@
       body: '上级通报舆情转办闭环率，我们排在后面。翻台账才发现，有几条转给部门的，回来只有一句「已处理」，没有时限也没有结果。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '把未闭环的逐条清出来追结果，同时把「反馈要件」写进转办单，下月起按要件统计' },
-        { tier: 'good', mods: {}, text: '先补追几条关键的，再向部门重申反馈要求' },
-        { tier: 'pass', mods: {}, text: '把台账里写着已处理的都标成闭环，先把率提上去' },
-        { tier: 'poor', mods: {}, text: '跟上级解释我们人手少，请他们别按这个排名' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟补追结果并明确反馈要件：把未闭环的逐条清出来追结果，同时把「反馈要件」写进转办单，下月起按要件统计；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟单列已办结与待反馈项目：保留真实完成件，缺结果件逐步补追，以指标暂降换取统计可靠；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审核闭环标准：附只写已处理的回件，申请负责人审定反馈要件后重计；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "借人手不足逃避统计核查：不追真实结果，只要求上级取消排名以掩盖积压" }
       ]
     },
 
@@ -71,10 +71,10 @@
       body: '关键信息基础设施检查，一家单位说系统是上级建的、数据不能给，门都进不去。上级要{days}内出结论，这家单位态度还很硬。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '先书面向其上级主管单位说明检查依据和范围，明确只查配置不取业务数据，同步报上级' },
-        { tier: 'good', mods: {}, text: '把检查范围缩到不涉数据的部分，先查能查的，卡住的写成情况说明报上去' },
-        { tier: 'pass', mods: {}, text: '让他们自己填个自查表交上来' },
-        { tier: 'poor', mods: { overreach: true }, text: '直接让运营商把这家单位的对外线路掐了，逼他们开门' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "明确检查边界并协调上级主管：先书面向其上级主管单位说明检查依据和范围，明确只查配置不取业务数据，同步报上级" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "缩小首轮检查范围：依法先核不涉及业务数据的配置与管理制度，其他项目另行申请协调，接受结论暂不完整" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请解决检查授权争议：附拒检记录与依据，向上级申请协调，待授权范围确认再进场" },
+        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "擅断单位对外线路施压：无合法依据要求运营商掐线，以停业务逼迫配合" }
       ]
     },
 
@@ -87,10 +87,10 @@
       body: '个人信息保护整治，几家平台都说在改，一问具体改了什么就含糊。企业之间互相看着，谁先真改谁先加成本。上级要{days}内报进展。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '先定一张整改清单和最低要求，抽两家现场看，按清单统一口径报进展' },
-        { tier: 'good', mods: {}, text: '让几家报整改台账，逐项对一遍，明显的先点出来' },
-        { tier: 'pass', mods: {}, text: '按企业自己报的写成进展报上去' },
-        { tier: 'poor', mods: {}, text: '先报一句「正在推进」，具体等上级再来催' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "统一整改清单并抽查核验：先定一张整改清单和最低要求，抽两家现场看，按清单统一口径报进展" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分期落实最低整改项：先要求平台完成必要告知与权限限制，复杂改造分期验收，接受完整整改较慢" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报送整改自报材料待复核：如实标为待核，不当成实地结论，申请负责人确定抽查安排" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "虚报推进掩盖不作为：不核企业实际措施，只填正在推进拖到下一次催办" }
       ]
     },
 
@@ -103,10 +103,10 @@
       body: '一个系统被攻击，一部分数据被拿走。运维说边界在运营商，运营商说单位自己没打补丁，单位说预算没批。会上三方互相看着。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '先定处置和上报，责任按合同和等保要求逐条对，涉及追责的按程序另起，不在会上定' },
-        { tier: 'good', mods: {}, text: '先把漏洞堵上、影响评估出来，责任划分让第三方出个技术意见' },
-        { tier: 'pass', mods: {}, text: '会上各打五十大板，写进纪要，别再争' },
-        { tier: 'poor', mods: {}, text: '先把责任按到运营商头上，单位那边好交代' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法处置上报并据约核责：先定处置和上报，责任按合同和等保要求逐条对，涉及追责的按程序另起，不在会上定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "委托第三方技术定因：先封堵与报告，技术鉴定后分别认定责任，以鉴定成本换取避免单方归责" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交责任争议审查：保存合同、日志与预算材料，交有权部门确定责任，现场仅执行必要应急处置" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "预定运营商背锅：不核日志与合同就把全部责任写给运营商，替单位隐去未打补丁问题" }
       ]
     },
 
@@ -119,10 +119,10 @@
       body: '一条不实信息说物资要断供，几家超市被抢空，转发还在涨。发的是个本地生活号，运营人说不小心转的，求别封号。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '先让主管部门发供应情况的权威信息压住，账号按平台规则转办处置，处置依据留档' },
-        { tier: 'good', mods: {}, text: '要求平台先限流并加注提示，同时约谈运营人，处置结果按规则走' },
-        { tier: 'pass', mods: {}, text: '让运营人自己删帖道歉，写个保证书' },
-        { tier: 'poor', mods: { overreach: true }, text: '直接下文让平台永久封号，消息压下去再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "发布核实供应信息并依规处置账号：先让主管部门发供应情况的权威信息压住，账号按平台规则转办处置，处置依据留档" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "采用标注更正与适度限制：由平台按查实违规程度采取措施，要求运营人更正，接受账号仍可合规运营" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交账号违法线索审核：固定原帖与抢购影响，等待有权部门按依据确定处置，不自行封号" },
+        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "越权要求永久封号：未核责任程度和法定权限就发文封死账号，只为压住消息" }
       ]
     },
 
@@ -135,10 +135,10 @@
       body: '公安商请调取一批账号数据，材料里缺审批手续。办案的说情况急，先给数据后补手续；网信这边给不给，都在等一句话。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '按调取数据的要件逐项对，缺的书面要求补齐，紧急情况走应急通道并同步备案' },
-        { tier: 'good', mods: {}, text: '先把能给的要素范围明确，缺手续的部分等补齐，同步报分管' },
-        { tier: 'pass', mods: {}, text: '让他们先补手续，补完再说' },
-        { tier: 'poor', mods: { overreach: true }, text: '让平台先把数据导出来给了，手续让他们自己后补' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "核齐手续并依法走紧急通道：按调取数据的要件逐项对，缺的书面要求补齐，紧急情况走应急通道并同步备案" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "缩小到已合法授权的数据范围：只协助调取手续覆盖的必要字段，其余待补齐，接受侦查获取不一次完成" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "退回补齐调取手续：书面列明缺项报主管负责人，在授权齐备前不提供账号数据" },
+        { tier: 'poor', mods: { overreach: true }, decide: 'improper', advance: true, text: "跳过审批先导出数据：让平台未经合法手续提供整批账号明细，以后补手续掩盖越权" }
       ]
     }
 

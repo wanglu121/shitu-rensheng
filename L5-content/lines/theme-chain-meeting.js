@@ -50,10 +50,10 @@
           place: { kind: 'place' }, days: { kind: 'days' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '两本账逐项对，分歧处注明统计口径与出处，附表并列报上请上面定，不自己挑一套' },
-          { tier: 'good', mods: {}, text: '按主表口径补齐，差异单列一页附后' },
-          { tier: 'pass', mods: {}, text: '先按去年格式凑齐送审，缺的会后补' },
-          { tier: 'poor', mods: {}, text: '挑好看的那套数填进去，看不出来就行' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核对附表并提出口径建议：两本账逐项对，分歧处注明统计口径与出处，附表并列报上请上面定，不自己挑一套；将拟办意见报主管负责人审定" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟沿用主表口径整理：可核实部分先补，争议数据分列不合并；将拟办意见报主管负责人审定" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请核定附表数据：提交两套账和来源，待主管负责人审定；将拟办意见报主管负责人审定" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "挑好看数据填报：隐去真实差异，误导会上判断" }
         ]
       },
       'C@gov.inner': {
@@ -67,10 +67,10 @@
           place: { kind: 'place' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '拉一张口径对照表，逐家注明取数范围与时间，缺报的催回并标「待核」，科长定稿前不替会上定' },
-          { tier: 'good', mods: {}, text: '按多数科室的口径先归一版，差异附页报科长' },
-          { tier: 'pass', mods: {}, text: '三家原表直接订一起送上去' },
-          { tier: 'poor', mods: {}, text: '选一家看着齐整的，其余当没报' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核清三家底表差异：注明各自取数范围和时点，缺报如实标待核；将拟办意见报科长审定" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟按现有共用口径整理：保留差异附页和缺报清单，不改原数；将拟办意见报科长审定" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提请科长核定底表：三家原表及口径疑问一并提交，待审定后成稿" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "隐去两家报表：只挑一份齐整材料，掩盖其他口径和缺报" }
         ]
       },
 
@@ -86,10 +86,10 @@
           place: { kind: 'place' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '附条件报会：明确责任单位、资金渠道与完成时限，写进议题材料并留痕，达不到不得进入下一环节' },
-          { tier: 'good', mods: {}, text: '补一份配套承诺函再签，注明后续由谁跟' },
-          { tier: 'pass', mods: {}, text: '先签，让承办科室会后补说明' },
-          { tier: 'poor', mods: {}, text: '配套以后再说，先让这轮过会' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "补齐配套前置后报会：落实责任资金和时限，达不到不进入下一环节" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "拆分议题分批报会：齐备部分先提交，缺配套部分补齐再议" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "退回议题补充前置：书面列明缺项，待合规材料到齐" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "跳过配套条件强行过会：明知缺经费责任仍先放行" }
         ]
       },
       'D@gov.head': {
@@ -102,10 +102,10 @@
           subject: { kind: 'word', cluster: 'office_affairs' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '把两案并列：各自列清依据、代价与不可逆之处，附分管口子倾向性意见并标明「以集体决策为准」，不替会上定' },
-          { tier: 'good', mods: {}, text: '先开一次对口协调，把分歧压成一条口径再报' },
-          { tier: 'pass', mods: {}, text: '按去年同类议题的做法定一个报上去' },
-          { tier: 'poor', mods: {}, text: '让报得响的那家先写方案，另一家会后再安抚' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "提出完整比选建议报审：把两案并列：各自列清依据、代价与不可逆之处，附分管口子倾向性意见并标明「以集体决策为准」，不替会上定" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "协调形成共识方案：保留未一致事项另页报审，不替会上拍板" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "提交两案请会议决定：列依据和代价，等待集体审议" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "偏袒强势部门定方案：排除另一方意见，只让声音大的一家报" }
         ]
       },
       'D@party': {
@@ -118,10 +118,10 @@
           dept: { kind: 'dept' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '列清「方向性要求 / 行政办理事项」两张单子，明确各自出口与时间表，材料一次收齐，分歧原样上报不代为裁决' },
-          { tier: 'good', mods: {}, text: '让{dept}按政府口径报，方向意见单独附页' },
-          { tier: 'pass', mods: {}, text: '先催进度，口径等两边自己谈拢' },
-          { tier: 'poor', mods: {}, text: '直接定个口径让部门照办' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "协调两张要求清单和时间表：列清「方向性要求 / 行政办理事项」两张单子，明确各自出口与时间表，材料一次收齐，分歧原样上报不代为裁决" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "分开行政材料与方向附页：让{dept}按政府口径报，方向意见单独附页" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "报请明确双方分歧：提交冲突和职责出口，待有权机关协调" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "越权替双方定口径：直接指令部门照办，省去各自程序" }
         ]
       },
       'D@npc': {
@@ -135,10 +135,10 @@
           dept: { kind: 'dept' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '按承诺清单逐项对照，抽核分项记录，缺项列成问题清单要求限期书面说明，不代{dept}处置具体事项' },
-          { tier: 'good', mods: {}, text: '要求{dept}补报分项明细，核对汇总数' },
-          { tier: 'pass', mods: {}, text: '材料齐整就先过，有反映再查' },
-          { tier: 'poor', mods: {}, text: '替{dept}把没落的几笔直接定了去向' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "抽核分项记录跟踪承诺兑现：按承诺清单逐项对照，抽核分项记录，缺项列成问题清单要求限期书面说明，不代{dept}处置具体事项" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "集中核验重点承诺：补报明细并核汇总，其他事项分期跟踪" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "提请本级审定检查清单：登记缺项，待依法部署后检查" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "替部门安排未落事项去向：把监督变成具体业务决定" }
         ]
       },
 
@@ -154,10 +154,10 @@
           amount: { kind: 'money' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '拉跨口子要素台账：指标来源、资金渠道、时序节点、责任单位一次列清，先保不可逆节点，缺口如实摆到会上，不私下许诺' },
-          { tier: 'good', mods: {}, text: '分别找两家对一次账，凑出一版能过会的调度意见' },
-          { tier: 'pass', mods: {}, text: '按各部门自报数汇总，缺口以后再说' },
-          { tier: 'poor', mods: {}, text: '先答应钱和指标都给足，年底再算' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "核清跨口子要素和缺口：拉跨口子要素台账：指标来源、资金渠道、时序节点、责任单位一次列清，先保不可逆节点，缺口如实摆到会上，不私下许诺" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "分阶段调度已落实要素：先推进合规准备，新增资金指标另报主官" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审定要素补足方案：列来源、时序和责任，待授权后安排" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "虚诺资金指标全部给足：无落实渠道仍答应，风险留到年底" }
         ]
       },
 
@@ -173,10 +173,10 @@
           days: { kind: 'days' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '两套测算并列报，附承接力判断与前置条件，明确「建议方案＋风险清单＋触发调整情形」，让会上选而不是替会上选' },
-          { tier: 'good', mods: {}, text: '报稳妥那套，另附一页说明另一套的取舍' },
-          { tier: 'pass', mods: {}, text: '按机关倾向报一套，别的等会上问到再说' },
-          { tier: 'poor', mods: {}, text: '只报好看的，前置留到定了以后再补' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "并列测算提出风险可控建议：两套测算并列报，附承接力判断与前置条件，明确「建议方案＋风险清单＋触发调整情形」，让会上选而不是替会上选" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "选择稳妥方案报审：写明另一方案取舍，前置条件不隐去" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "提请会议审议两套测算：并报依据与未定前置，等待集体结论" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "筛选漂亮测算隐去前置：把未具条件方案包装成可立即落地" }
         ]
       },
       'M@gov.head': {
@@ -190,10 +190,10 @@
           place: { kind: 'place' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '按程序集体决策：条件不放宽、前置未落实不得启动写进纪要，分歧与少数意见如实记录，定责到单位并留复核节点，本级政府对执行负总责' },
-          { tier: 'good', mods: {}, text: '原则通过，要求前置落实后再启动，纪要写明条件' },
-          { tier: 'pass', mods: {}, text: '先定下来，前置让下面边办边补' },
-          { tier: 'poor', mods: {}, text: '为促成这轮把条件松一松，纪要上只写结论' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "落实前置条件后依法集体决定：按程序集体决策：条件不放宽、前置未落实不得启动写进纪要，分歧与少数意见如实记录，定责到单位并留复核节点，本级政府对执行负总责" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "拆分实施范围分期启动：条件齐备部分依法先办，其余落实前置后再研究" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "提请会议审议前置争议：如实列明分歧和未落实项，未审定不启动" },
+          { tier: 'poor', mods: {}, decide: 'improper', advance: true, text: "违规放宽条件抢进度：跳过必要前置，纪要只记同意实施" }
         ]
       },
       'M@legal': {
@@ -206,10 +206,10 @@
           dept: { kind: 'dept' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '按职责核查程序性共性问题，需移送的依规移送并书面建议完善内控，对具体办理不表态、不调处，全程留痕' },
-          { tier: 'good', mods: {}, text: '登记后转有权机关，附一句「请核程序」' },
-          { tier: 'pass', mods: {}, text: '先看承办机关自查结果再决定动不动' },
-          { tier: 'poor', mods: {}, text: '直接要求{dept}按反映人的意思改回去' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "核查程序问题并移送线索：按职责核查程序性共性问题，需移送的依规移送并书面建议完善内控，对具体办理不表态、不调处，全程留痕" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "分离个案转办和制度建议：先交有权机关核实，共性问题后续研究" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "登记材料报请确定监督范围：保全反映内容，等待有权负责人意见" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "直接干预办理结果：要求部门按反映人意思改回，越过监督边界" }
         ]
       },
       'M@npc': {
@@ -222,10 +222,10 @@
           subject: { kind: 'word', cluster: 'office_affairs' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '围绕程序公开、承诺落实与资金去向设问题清单，要求书面答复并跟踪整改，不评价具体项目、不替部门定口径' },
-          { tier: 'good', mods: {}, text: '就反映集中的两三项组织询问，答复存档' },
-          { tier: 'pass', mods: {}, text: '听一次综合汇报，问不问看现场' },
-          { tier: 'poor', mods: {}, text: '借机对该不该办定个调' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "围绕承诺资金和公开程序监督：围绕程序公开、承诺落实与资金去向设问题清单，要求书面答复并跟踪整改，不评价具体项目、不替部门定口径" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "限定询问为重点事项：先核两三项群众关注问题，其他另期跟踪" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "提请本级安排监督议程：提交代表意见和材料，依法等待审议" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "替政府定是否办理：借监督直接决定具体项目结果" }
         ]
       },
 
@@ -240,10 +240,10 @@
           subject: { kind: 'word', cluster: 'office_affairs' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '形成方向性意见提交{meeting}：明确与既定安排的衔接、不得先办后补的原则和需论证清楚的两三个问题，交有关方面依程序办理，不插手具体条件与个案' },
-          { tier: 'good', mods: {}, text: '要求补一版衔接说明，方向意见书面回复' },
-          { tier: 'pass', mods: {}, text: '口头提一句「按既定安排办」，具体让政府自己把握' },
-          { tier: 'poor', mods: {}, text: '顺手把某个项目的数额点死' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "提出衔接既定安排的方向意见：形成方向性意见提交{meeting}：明确与既定安排的衔接、不得先办后补的原则和需论证清楚的两三个问题，交有关方面依程序办理，不插手具体条件与个案" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "缩小首期方向要求：先明确必须保障领域，其余要求补充论证后再议" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "提请会议研究方向底线：列明原则和待问事项，等待集体意见" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "越权点死项目数额：代政府决定具体资金，跳过法定编审" }
         ]
       },
       'P@party.head': {
@@ -257,10 +257,10 @@
           place: { kind: 'place' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '让两种意见充分发表后按程序集中：明确方向底线与需补的论证，形成会议意见交政府依程序办理，分歧与少数意见如实记录，不批钱批项、不干预个案' },
-          { tier: 'good', mods: {}, text: '暂缓一轮，要求补齐前置论证再上会，书面说明理由' },
-          { tier: 'pass', mods: {}, text: '按多数意见定个方向，细节由下面把握' },
-          { tier: 'poor', mods: {}, text: '当场把具体条件也定了，省得再议' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "充分讨论后形成方向性会议意见：让两种意见充分发表后按程序集中：明确方向底线与需补的论证，形成会议意见交政府依程序办理，分歧与少数意见如实记录，不批钱批项、不干预个案" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "分阶段明确方向：先议已充分论证部分，争议方向补前置后再议" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "暂缓方向议题补充论证：书面说明理由，待材料齐备后重新提交" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "越权直接定行政条件：借集中意见替政府决定具体项目和金额" }
         ]
       },
 
@@ -276,10 +276,10 @@
           place: { kind: 'place' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '逐笔核对，把差额与归属疑问列成附表如实上报' },
-          { tier: 'good', mods: {}, text: '按去年分类归好，差额单列一行' },
-          { tier: 'pass', mods: {}, text: '挑个相近科目填上，先交' },
-          { tier: 'poor', mods: {}, text: '并进大数里，看不出来就行' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核实附件数据提出口径意见：逐笔核对，把差额与归属疑问列成附表如实上报；将拟办意见报主管负责人审定" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟沿已明确分类整理附表：争议差额另列，不混入汇总数；将拟办意见报主管负责人审定" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请核定附件口径：提交来源与差异，待主管负责人确认；将拟办意见报主管负责人审定" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "合并差额隐藏疑点：把不明数据并入大数，误导审议" }
         ]
       },
       'D': {
@@ -293,10 +293,10 @@
           subject: { kind: 'word', cluster: 'office_affairs' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '只就本分管范围出具意见，缺项列明退回补齐，不替别的口子表态，最终以集体决策为准' },
-          { tier: 'good', mods: {}, text: '附条件签，注明待补事项与责任单位' },
-          { tier: 'pass', mods: {}, text: '先签，让{dept}后面补' },
-          { tier: 'poor', mods: {}, text: '把别家该写的也代签了省事' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "补全本岗意见再会签：只审分管内容，缺项退回，最终交集体决定" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "分项签署齐备部分：争议项列补正条件，条件满足后再签" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "报请确定会签范围：列本岗与其他岗位边界，等待有权负责人意见" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "代签其他岗位意见：跳过各岗核查，替别人表态省事" }
         ]
       },
       'E': {
@@ -309,10 +309,10 @@
           subject: { kind: 'word', cluster: 'office_affairs' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '列统一口径模板与时序节点，先解可逆的冲突，权限外的分歧原样上报并附可选方案' },
-          { tier: 'good', mods: {}, text: '召集各家对一次口径，定个上报顺序' },
-          { tier: 'pass', mods: {}, text: '按各家自报数直接汇总上报' },
-          { tier: 'poor', mods: {}, text: '替主官把盘子先定了' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "协调统一口径和落实时序：列统一口径模板与时序节点，先解可逆的冲突，权限外的分歧原样上报并附可选方案" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "分阶段汇总齐备任务：已明确部分按节点推进，争议部分另请审定" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "报请主官协调任务分歧：提交缺口和比选路径，不自定总盘子" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "越权先定总盘子：代主官分配资源，省去集体程序" }
         ]
       },
       'M': {
@@ -325,10 +325,10 @@
           subject: { kind: 'word', cluster: 'office_affairs' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '在本级权限内决定，把前置条件、责任单位与复核节点写进纪要，越权事项按程序上报不代为决定' },
-          { tier: 'good', mods: {}, text: '原则同意，要求前置落实后再启动' },
-          { tier: 'pass', mods: {}, text: '先定下来，细节由承办科室把握' },
-          { tier: 'poor', mods: {}, text: '把没谈妥的条件一并批了赶进度' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "在本级权限内核条件定方案：在本级权限内决定，把前置条件、责任单位与复核节点写进纪要，越权事项按程序上报不代为决定" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "分期启动条件齐备部分：未落实条件另列，补齐后再审" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "提请会议审定责任和条件：提交分歧，未形成结论暂缓执行" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "跳过条件核验一并放行：赶进度先批，欠缺交下属再补" }
         ]
       },
       'P': {
@@ -341,10 +341,10 @@
           subject: { kind: 'word', cluster: 'office_affairs' }
         },
         opts: [
-          { tier: 'great', mods: {}, text: '形成方向性意见交政府按程序办理，明确不指定项目、不核定数额、不插手个案' },
-          { tier: 'good', mods: {}, text: '要求补一版保障说明后再出书面意见' },
-          { tier: 'pass', mods: {}, text: '口头提个原则，具体由下面把握' },
-          { tier: 'poor', mods: {}, text: '顺带把具体数额也定了' }
+          { tier: 'great', mods: {}, decide: 'accomplish', text: "形成合规办理的方向意见：形成方向性意见交政府按程序办理，明确不指定项目、不核定数额、不插手个案" },
+          { tier: 'good', mods: {}, decide: 'tradeoff', text: "分类确定方向底线：必保领域先明确，争议方向补说明后再议" },
+          { tier: 'pass', mods: {}, decide: 'procedural', text: "提请集体研究方向：只列原则和待论证问题，等待会议意见" },
+          { tier: 'poor', mods: {}, decide: 'improper', text: "越权核定项目数额：把方向把关变成批具体钱项" }
         ]
       }
 

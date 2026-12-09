@@ -36,10 +36,10 @@
       body: '上级要抽查低保对象的实际情况，主任让你先跑一趟{place}。名单上有几户，家里什么状况、有没有车、有没有人出去打工，都得当面问清，{days}内要回话。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按名单逐户进门，见人见物见房，务工、车辆、赡养情况都记在入户表上，签完字再回来' },
-        { tier: 'good', mods: {}, text: '电话先问一遍，说不清的几家上门看，明显不符的先标出来' },
-        { tier: 'pass', mods: {}, text: '照村里报上来的材料抄一遍，抽两户看看' },
-        { tier: 'poor', mods: {}, text: '跟村干部通个电话问「有没有问题」，没问题的先报上去' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟逐户实查形成低保复核意见：按名单逐户进门，见人见物见房，务工、车辆、赡养情况都记在入户表上，签完字再回来；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟集中上门核查存疑家庭：电话先问一遍，说不清的几家上门看，明显不符的先标出来；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请复核村级材料：整理原始报送，注明未入户部分，等待主管审定核查范围；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "用村干部口头保证代替复核：未见人见物便报无问题" }
       ]
     },
 
@@ -52,10 +52,10 @@
       body: '两位老人来补证，房产过户要用。当年的登记档案在{place}的老库里，一时翻不到；老人说都过了几十年，谁还记得那张纸。窗口后面还排着一串人。',
       slots: { place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '先查电子档案和婚姻登记信息库，实在查不到就调纸质卷，按规定出证明并启动老档案补扫' },
-        { tier: 'good', mods: {}, text: '按告知承诺先补发，写明档案待核，给她一个领证时间' },
-        { tier: 'pass', mods: {}, text: '让她回原籍开一份婚姻状况证明，齐了再来' },
-        { tier: 'poor', mods: {}, text: '说系统里查不到、办不了，让她自己去想办法' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟查档依法补证并补扫旧卷：先查电子档案和婚姻登记信息库，实在查不到就调纸质卷，按规定出证明并启动老档案补扫；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟容缺登记预约查档领证：依补证规则核实身份和登记事实，查明后发证，减少当事人往返；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审定缺档补证路径：收齐身份证明及已有登记线索，依法告知补正要求；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "推称系统无记录便拒办：说系统里查不到、办不了，让她自己去想办法" }
       ]
     },
 
@@ -68,10 +68,10 @@
       body: '季度台账要报，{place}报上来的低保边缘户数和临时救助件数对不上，问下去说是有一批件在系统里没走完流程。{days}内要报，主任让你说明白哪边是对的。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '把没走完流程的件逐笔列出来，做一张差异表随报表报，写明口径和进度' },
-        { tier: 'good', mods: {}, text: '先按系统出数，把差异项在备注里说明' },
-        { tier: 'pass', mods: {}, text: '按上季度的口径把数抹平，先报了再说' },
-        { tier: 'poor', mods: {}, text: '把报表压着，等系统里的件走完了再报' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟逐件对差异并报告流程进度：把没走完流程的件逐笔列出来，做一张差异表随报表报，写明口径和进度；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟按系统已完成数报送并披露在途件：先按系统出数，把差异项在备注里说明；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟申请报表口径复核：附两种数及待办清单，获口径后重报；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "故意压报表隐瞒差异：不解释实际在途件，拖过期限等待数字自行一致" }
       ]
     },
 
@@ -84,10 +84,10 @@
       body: '一家{org}办的养老院来备案，消防手续差一项，可院里已经住了不少老人，家属天天打电话来问。负责人说手续正在补、停不得；执法人员说没备案就不能营业。',
       slots: { org: { kind: 'org' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按容缺备案先办，把消防补正期限、责任人和暂缓收住的房间写进告知书，同步抄告消防' },
-        { tier: 'good', mods: {}, text: '先给临时备案，限制新增收住，补齐手续再换正式' },
-        { tier: 'pass', mods: {}, text: '退回去让他们补齐再来，期间睁一只眼闭一只眼' },
-        { tier: 'poor', mods: {}, text: '先压着不办，等他们自己把关系跑通' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法登记备案并联动消防排险：不以备案代替消防合规，明确补正期限，风险房间限制使用并告知家属" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "保留已安全安置床位并暂停新增：依法登记现状，消防问题限期整改，符合条件再恢复扩收" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交消防缺件专项审查：暂缓争议备案结论，依法检查在住老人安全并书面告知" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "压件让机构跑关系：不依规则办理，暗示找人才能备案" }
       ]
     },
 
@@ -100,10 +100,10 @@
       body: '举报信转到局里，说{place}一户低保对象家里有车、儿子在城里开店。核查的同志回来说车是亲戚的，可邻居的说法不一样。{days}内要回话，村里人都在看这事怎么办。',
       slots: { place: { kind: 'place' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '调车辆登记、工商登记和入户记录逐项核，事实写进核查报告，该停保的停保并公示' },
-        { tier: 'good', mods: {}, text: '先停保复核，核查结果在村里公示，接受监督' },
-        { tier: 'pass', mods: {}, text: '让乡镇再核一遍，报个结论上来' },
-        { tier: 'poor', mods: {}, text: '回一句「查无实据」，把举报信归档了事' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "核实登记和收入后依法停保：调车辆登记、工商登记和入户记录逐项核，事实写进核查报告，该停保的停保并公示" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "重点核车辆和商店事实再分批复核：疑点查实前不一刀切停保，已证实不符部分先依法处置" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交乡镇复核结论审定：让乡镇再核一遍，报个结论上来" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "虚称查无实据压举报：回一句「查无实据」，把举报信归档了事" }
       ]
     },
 
@@ -116,10 +116,10 @@
       body: '换届在即，{place}两个社区报上来的候选人有争议：一个是干了多年的老主任、群众熟，一个是上面看好的年轻人。组织口把两种意见都摆给你了，会上等你开口。',
       slots: { place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '资格条件逐项核，定原则不定人，程序上的事交民政指导组，按选举规程重新报' },
-        { tier: 'good', mods: {}, text: '把年龄、学历、群众测评的权重统一，让街道按程序重报' },
-        { tier: 'pass', mods: {}, text: '让两个街道自己协调，报上来再议' },
-        { tier: 'poor', mods: {}, text: '直接点名让老主任退、年轻人上，打个电话给街道' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "核资格并指导依法重新提名：资格条件逐项核，定原则不定人，程序上的事交民政指导组，按选举规程重新报" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "统一测评参考口径后依法推荐：不以权重替代选举规则，街道按法定程序重报" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交候选资格争议专项审查：说明两方意见，审定前不替选民定人" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "直接指定年轻人取代老主任：以电话干预候选与选举程序" }
       ]
     },
 
@@ -132,10 +132,10 @@
       body: '慈善会转来一批捐赠款物，折{amount}，指定用于困难群体。名单还没定，{person}就打来电话，说某个{place}的养老院条件差、能不能多给点。分配方案还在你桌上。',
       slots: { amount: { kind: 'money' }, person: { kind: 'person' }, place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按捐赠人意向和困难程度排序，方案上会、公示，分配过程全程留痕' },
-        { tier: 'good', mods: {}, text: '按{place}报的困难台账分，方案公示，打招呼的那家按标准给' },
-        { tier: 'pass', mods: {}, text: '让慈善会自己定，局里只出个指导意见' },
-        { tier: 'poor', mods: { corrupt: 1 }, text: '给打招呼那家多分一点，理由写「特殊情况」，账上抹平' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依捐赠意向与困难程度分配：按捐赠人意向和困难程度排序，方案上会、公示，分配过程全程留痕" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "按属地困难台账分配并公示：按{place}报的困难台账分，方案公示，打招呼的那家按标准给" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交慈善会分配方案审议：让慈善会自己定，局里只出个指导意见" },
+        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "给关系院额外多分并隐账：给打招呼那家多分一点，理由写「特殊情况」，账上抹平" }
       ]
     },
 
@@ -148,10 +148,10 @@
       body: '寒潮要来，救助站的床位不够，得临时借用{place}一处闲置用房。房产权属在{dept}，改造的钱谁出、取暖设备谁配，几家在会上都往后退。街道说人已经到门口了。',
       slots: { place: { kind: 'place' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '当场把三件事分清：房子由{dept}出、改造钱从救助经费列支、取暖设备从应急物资调，各签一份交办单' },
-        { tier: 'good', mods: {}, text: '先把房借下来把人安置住，改造和设备的事边走边协调' },
-        { tier: 'pass', mods: {}, text: '让街道先想办法找个地方，局里随后补手续' },
-        { tier: 'poor', mods: {}, text: '说经费没有预算，让救助站自己挤一挤，把人往邻县送' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "明确房产经费与物资责任：当场把三件事分清：房子由{dept}出、改造钱从救助经费列支、取暖设备从应急物资调，各签一份交办单" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "借房安置再分期完善设施：先把房借下来把人安置住，改造和设备的事边走边协调" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提请应急安置会商审定用房：依法登记求助人员并保障临时食宿，等待房产经费手续" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "借无预算拒绝安置：强行把应接救助人员推往邻县" }
       ]
     }
 

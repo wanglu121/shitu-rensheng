@@ -25,10 +25,10 @@
       body: '预算执行审计进点前做数据分析，{dept}的账上公务支出压降漂亮，可每月中旬都有一笔整数提现，日期雷打不动。方案要你{days}内拿出来：进点先查哪本账、要哪些电子数据，得有个抓手。',
       slots: { dept: { kind: 'dept' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '把提现日期与发票报销单一一碰库，列出发票集中开于提现前后的疑点清单，进点直奔凭证' },
-        { tier: 'good', mods: {}, text: '方案里预设现金管理专查一项，进点先看库存现金日记账' },
-        { tier: 'pass', mods: {}, text: '按通用方案进点，账上有什么查什么' },
-        { tier: 'poor', mods: {}, text: '疑点先压着，进点再慢慢看，免得打草惊蛇做过了头' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核对提现与凭证确定进点重点：把提现日期与发票报销单一一碰库，列出发票集中开于提现前后的疑点清单，进点直奔凭证；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟改用现金管理专项切入：先审库存现金日记账与提现权限，发票关联另列延伸核查，以缩小初期取证范围换取迅速确认现金管理问题；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审计组确定疑点取证方案：附规律提现清单，获审定后再调取对应凭证；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "故意隐去规律提现疑点：不列进点重点，避免触碰被审计单位现金支出问题" }
       ]
     },
 
@@ -41,10 +41,10 @@
       body: '惠农补贴链条延伸审计发现，{money}拨到{dept}下属单位账户后就没了动静，文件要求直发到户。对方解释：名单没核定、怕发错。钱在账上吃利息，农户在账外等着。',
       slots: { money: { kind: 'money' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '核到款日和拨付依据，滞留天数和应发未发户数写实，底稿附银行流水，整改时限一并明确' },
-        { tier: 'good', mods: {}, text: '先固定滞留事实，督促尽快发放，问题列入报告' },
-        { tier: 'pass', mods: {}, text: '记一笔「拨付未及时」，措辞留有余地' },
-        { tier: 'poor', mods: {}, text: '人家说名单难定也有道理，注个「正在推进」' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟查实补贴滞留并提出到户整改意见：核到款日和拨付依据，滞留天数和应发未发户数写实，底稿附银行流水，整改时限一并明确；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟分开发放核实户与名单争议户：建议已明对象依法先兑付，争议户另查，以分批到账换取农户不再整体等待；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审计组认定滞留性质：附到款日、发放文件与银行流水，待定性后下整改要求；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "遮掩资金滞留：把未发补贴写成正在推进，回避农户应得款项" }
       ]
     },
 
@@ -57,10 +57,10 @@
       body: '政府投资项目跟踪审计：{place}一段道路工程，合同约定期中进度款，可开工令刚下，{dept}就把预付款按四成付了出去，超了合同约定上限。付款审批单上有领导批示「加快」。要不要写进报告，组长让你先把数核死。',
       slots: { place: { kind: 'place' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '对照合同条款算出超付数，取付款凭证和批示件入底稿，超付资金限期扣回情况跟踪到位' },
-        { tier: 'good', mods: {}, text: '核清超付金额写入底稿，督促从进度款里扣回' },
-        { tier: 'pass', mods: {}, text: '批示写了「加快」，就算事出有因，轻描两句' },
-        { tier: 'poor', mods: {}, text: '底稿里删掉合同那页，反正工程是真实施工' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核清超付金额并提出依法扣回意见：对照合同条款算出超付数，取付款凭证和批示件入底稿，超付资金限期扣回情况跟踪到位；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟分期扣回超付款：建议按合法合同和资金管理要求从后续已核进度款中抵扣，以较晚全额收回换取工程正常履约；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审计组审定超付定性：附合同上限、付款凭证和批示，审定前不自行调整结论；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "删除合同证据掩盖超额付款：不披露领导批示与合同上限冲突" }
       ]
     },
 
@@ -73,10 +73,10 @@
       body: '年度项目计划征求意见，部门报上来十几个：经济责任、预算执行、专项资金都想要，审计经费总共{money}，人手只够撑八个项目。几个被选中的单位已经托人递话「别排我们」。{days}内计划要上会。',
       slots: { money: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按资金量、问题风险和监督空档排优先级，资金审计与经责审计统筹拼盘，方案附入选依据上会' },
-        { tier: 'good', mods: {}, text: '保重点专项资金，其余合并同类项，压缩到八个以内' },
-        { tier: 'pass', mods: {}, text: '按上级必审加部门轮流排，谁也不得罪' },
-        { tier: 'poor', mods: {}, text: '打招呼的单位一律不排，剩下的凑数' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "按资金风险与监督空档确定审计计划：按资金量、问题风险和监督空档排优先级，资金审计与经责审计统筹拼盘，方案附入选依据上会" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "选择重点专项资金先审：把能合并的经责与预算事项统筹进同一项目，以减少本年独立项目覆盖换取重点资金深查" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提请审计计划会议裁定取舍：附经费、人力和必审事项，审定前暂不确定八个项目" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "迁就说情单位取消审计：按关系删项目，剩余单位凑数" }
       ]
     },
 
@@ -89,10 +89,10 @@
       body: '连续三年审计，{dept}的「往来款长期挂账」回回上报告、回回承诺整改，今年新账又挂出去{money}。约谈该单位负责人，对方说历史往来牵着几家企业，动了要背锅。{days}内要报处置意见。',
       slots: { dept: { kind: 'dept' }, money: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '约谈如实记录，挂账逐笔定性，虚假整改情形报政府督查并抄送组织部门，整改清单向社会口径公开' },
-        { tier: 'good', mods: {}, text: '下达整改督办函，限期拿出清理方案，逾期提请联合督查' },
-        { tier: 'pass', mods: {}, text: '再给一年期限，报告里加粗提示' },
-        { tier: 'poor', mods: {}, text: '历史问题都这样，写「持续整改中」就过去了' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "逐笔定性挂账并依法督办问责：核实三年整改承诺与新挂账，依法确定清理节点和责任处置" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分期清理历史往来并禁止新增违规挂账：先处理权属明确款项，企业争议另列专项，以延长全部清账时间换取真实收回可清资金" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请联合督查审定处置：附三年报告和责任单位解释，待明确核销与追责口径" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "用持续整改掩盖三年重复违规：不追查新挂账，回避虚假整改责任" }
       ]
     },
 
@@ -105,10 +105,10 @@
       body: '审计决定要求{dept}上缴违规资金，钱却退不回国库：该单位说企业早注销了、得走坏账程序；财政说科目没通道；主管部门说账不在自己名下。报告{days}后要向上级报整改进度，三家会上都看你。',
       slots: { dept: { kind: 'dept' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '当场列明三家各自责任和办理时限，形成交办单限期办结，坏账主张的要拿出核销依据再认定' },
-        { tier: 'good', mods: {}, text: '先由该单位挂账上缴，企业核销的事另行主张，别让整改停摆' },
-        { tier: 'pass', mods: {}, attr: { net: -2 }, text: '各家回去写书面意见，下次协调会再定' },
-        { tier: 'poor', mods: {}, text: '让该单位先垫缴把数字做平，回头再扯' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "确定合法退缴路径及各部门责任：当场列明三家各自责任和办理时限，形成交办单限期办结，坏账主张的要拿出核销依据再认定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分开退缴与企业坏账认定：可依法追回的款项先缴国库，确实注销部分另审核销，以分段结案换取已明资金先归位" },
+        { tier: 'pass', mods: {}, attr: { net: -2 }, decide: 'procedural', text: "提请财政与主管部门书面会审：列账户、科目和核销分歧，办理路径明确后再执行" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "指使单位临时垫款伪造退缴：把数字做平报整改，不追回原违规资金" }
       ]
     },
 
@@ -121,10 +121,10 @@
       body: '上级部署{project}资金穿透式自查，要求{days}内报数据到户的核查表。业务口说人手不够，想请第三方全包，一笔{money}的服务费还没着落，口径培训也没开。',
       slots: { project: { kind: 'project' }, days: { kind: 'days' }, money: { kind: 'money' } },
       opts: [
-        { tier: 'great', mods: {}, text: '抽业务骨干先培训后进场，第三方只做数据清洗，核查结论自己签' },
-        { tier: 'good', mods: {}, text: '分片包干先报进度，第三方服务费按程序追加' },
-        { tier: 'pass', mods: {}, text: '数据能采多少报多少，备注人手不足' },
-        { tier: 'poor', mods: {}, text: '让第三方把表全包了，签字盖章照走流程' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "实行业务自核负责的穿透核查：抽业务骨干先培训后进场，第三方只做数据清洗，核查结论自己签" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分片核查并购买合规数据辅助：先保重点资金到户核验，第三方只做清洗，以减少本次普通事项深查换取核查责任仍由业务承担" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审定人力与第三方采购方案：附核查范围、费用和权限，未批准前不外包结论" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "把取证定性全部交第三方包办：不复核就签字盖章，转嫁自查责任" }
       ]
     }
 

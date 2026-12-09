@@ -34,10 +34,10 @@
       body: '起诉材料缺主体证明和一份关键证据，当事人说跑了三趟，情绪上来了，站在窗口不走。立案登记制下材料不全怎么处理，得当场说清。 审限压到{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '一次性书面告知补正事项和期限，先出具接收凭证，符合条件的一次办结' },
-        { tier: 'good', mods: {}, text: '出具接收凭证，列清补正清单，约好下次来办的时间' },
-        { tier: 'pass', mods: {}, text: '让他回去把材料补齐再来，解释一下规定' },
-        { tier: 'poor', mods: {}, text: '找理由推给别的庭室，让他去那边问' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟接收材料并一次告知补正：一次性书面告知补正事项和期限，先出具接收凭证，符合条件的一次办结；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟预约辅导补齐后立案：出具收件凭证并约定补正辅导时间，帮助当事人完整提交，接受立案时间延后；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审核立案缺项：登记收到的材料与当事人诉求，请立案负责人审查补正范围，依规告知待审结果；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "编造管辖理由推走当事人：明知应由本窗口处理仍叫其去其他庭室反复询问" }
       ]
     },
 
@@ -50,10 +50,10 @@
       body: '一件案子等鉴定意见，机构说还要再等一阵。审限只剩{days}，系统里的红灯已经亮了，法官问你怎么办。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '依法办理扣除审限或延长手续并告知当事人，同时书面催办鉴定机构' },
-        { tier: 'good', mods: {}, text: '先办延长手续把程序走正，再催鉴定' },
-        { tier: 'pass', mods: {}, text: '跟法官说先挂着，等报告到了再动' },
-        { tier: 'poor', mods: {}, text: '把立案日期往后改一改，让系统看着正常' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟依法调整审限并催办鉴定：依法办理扣除审限或延长手续并告知当事人，同时书面催办鉴定机构；将拟办意见报承办负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟申请更换合法鉴定路径：核实替代机构或方式的适用条件，报法官审查后转换，增加交接成本换取不再单等原机构；将拟办意见报承办负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审查审限手续：列明剩余期限与鉴定进度，提请法官决定扣除或延长，未审定前不改系统日期；将拟办意见报承办负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "篡改立案日期消除红灯：用假日期遮掩超期，剥夺当事人对真实审限的知情" }
       ]
     },
 
@@ -66,10 +66,10 @@
       body: '一份判决生效，按规定应公开。当事人来找，说孩子还小，能不能不写全名、不写单位。审管办催着{days}内完成上网。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按公开规定做隐名处理，该公开的部分照常公开，不符合条件的不上网并说明依据' },
-        { tier: 'good', mods: {}, text: '按标准隐名后上网，另把当事人的诉求记录在案' },
-        { tier: 'pass', mods: {}, text: '先不上网，说系统有问题，拖一拖' },
-        { tier: 'poor', mods: {}, text: '整份文书都不上网，当没这回事' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟按法定范围隐名并公开：按公开规定做隐名处理，该公开的部分照常公开，不符合条件的不上网并说明依据；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟发布依法可公开的部分：对敏感段落逐项核验并作必要隐名，保留裁判公开信息，增加编辑成本换取隐私保护；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提请审查不公开申请：将当事人诉求及依据报审管负责人，对争议文书暂缓上传等待审定；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "私自扣下应公开文书：不履行审查程序就将整份文书从公开清单删除，掩盖处理记录" }
       ]
     },
 
@@ -82,10 +82,10 @@
       body: '上级部署执行攻坚，局里积案多，涉企涉民的都有。有被执行人确实没钱，也有财产被藏起来的。方案里怎么分类，得先定。 审限压到{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '按有无财产、履行能力分类施策，无财产的依法终本并做好释明，有履行能力的集中查控' },
-        { tier: 'good', mods: {}, text: '先排查财产线索，能执的集中执一批，其余列台账' },
-        { tier: 'pass', mods: {}, text: '照往年方案改一改，数字往上加一点' },
-        { tier: 'poor', mods: {}, text: '把难案都做成终本，结案率好看就行' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "分类执行积案：按有无财产、履行能力分类施策，无财产的依法终本并做好释明，有履行能力的集中查控" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "集中攻坚有财产案件：先处理查控线索明确的案件，无财产案依法审查并保留恢复路径，接受复杂案清理较慢" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报送积案分类方案：把财产状况与履行能力逐案列明，交执行会议确定行动次序，暂不集中处置" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "滥用终本冲结案率：把有财产或尚未充分调查的难案也做成终本，提前结束应继续的执行" }
       ]
     },
 
@@ -98,10 +98,10 @@
       body: '案子已经审结，当事人认为判得不公，几乎每周来一次，坐在大厅不走。上级转来的信访件压在手上，要求{days}内化解。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '安排判后答疑并当面释明，告知救济途径，符合再审条件的引导依法申请，按期书面答复' },
-        { tier: 'good', mods: {}, text: '组织一次当面答疑，把答复意见书面送达，同时报上级备案' },
-        { tier: 'pass', mods: {}, text: '让信访干部安抚一下，登记了事' },
-        { tier: 'poor', mods: {}, text: '答应他「回去研究改判」，先把人劝走再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "开展判后答疑并引导救济：安排判后答疑并当面释明，告知救济途径，符合再审条件的引导依法申请，按期书面答复" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "组织一次联合释明：集中法官与信访干部当面答复，书面列明依法申请再审途径，以集中答疑替代持续接访" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报送涉诉信访审查：登记诉求与原裁判材料，按渠道提交有权部门审查，答复法定办理期限" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "虚假承诺改判劝离：明知无权改判仍许诺研究改判，只为让当事人离开大厅" }
       ]
     },
 
@@ -114,10 +114,10 @@
       body: '联席会上，行政机关提出某类纠纷多，希望法院提前给意见、帮着把案子在源头化解。听上去是诉源治理，边界却不好划。 审限压到{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '支持依法开展的调解与法律咨询，明确法院不代行政机关作决定、不就个案提前表态' },
-        { tier: 'good', mods: {}, text: '同意派员参与培训与类案研讨，个案一律按程序受理' },
-        { tier: 'pass', mods: {}, text: '口头答应配合，实际以「不便介入」推回去' },
-        { tier: 'poor', mods: {}, text: '答应提前看材料给意见，把矛盾先压下去' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "限定诉源治理参与边界：支持依法开展的调解与法律咨询，明确法院不代行政机关作决定、不就个案提前表态" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "提供培训与类案研讨：支持一般法律教育并拒绝个案预判，以间接指导换取较少的前端介入" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交协作边界请示：把行政机关需求与独立审判风险报院内业务会议，待审定后答复参与方式" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "提前给个案裁判倾向：替行政机关看具体材料定处理方向，侵害之后案件的中立审判" }
       ]
     },
 
@@ -130,10 +130,10 @@
       body: '一件涉企案件正在审理，上级转来批示，话没说透但意思明白。承办人把卷宗抱来问你，该怎么回这个话。 审限压到{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '按法定程序办理，批示件登记归档，向转办方书面说明法院依法独立审理、不干预个案' },
-        { tier: 'good', mods: {}, text: '登记归档，告知承办人依法办理并及时报告进展，不表态倾向' },
-        { tier: 'pass', mods: {}, text: '批示件收着不传，让承办人自己拿主意' },
-        { tier: 'poor', mods: {}, text: '暗示承办人调解结案，别判出个结果来' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "登记批示并依法独立办理：按法定程序办理，批示件登记归档，向转办方书面说明法院依法独立审理、不干预个案" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "限定回复为程序进度：登记批示并依法告知转办方办理节点，保留沟通渠道但不评价实体结果" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "上报干预风险记录：把批示与口头要求按规定登记报告，待监督渠道处理，案件依法照常推进" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "暗示承办人按批示调解：用领导意图干预当事人意愿，逼迫以调解避开应有裁判" }
       ]
     },
 
@@ -146,10 +146,10 @@
       body: '一件疑难案件提交讨论，多数意见和少数意见几乎对半。承办人等着结论，合议庭又必须自己负责，会议记录怎么写成了难题。 审限压到{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '如实记录两种意见及理由，明确会议意见仅供参考、裁判结果由合议庭依法作出' },
-        { tier: 'good', mods: {}, text: '记录分歧要点，建议合议庭补充查明关键事实后再议' },
-        { tier: 'pass', mods: {}, text: '记个「倾向多数意见」，让合议庭照此办' },
-        { tier: 'poor', mods: {}, text: '把少数意见从记录里删掉，看起来一致' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "完整记录会议分歧：如实记录两种意见及理由，明确会议意见仅供参考、裁判结果由合议庭依法作出" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "建议补证后重新讨论：保留全部意见，交合议庭依法判断是否补查关键事实，以延长讨论换取更可靠的裁判基础" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "移交分歧意见待合议：会议不作实体结论，将完整记录交合议庭按法定职责决定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "删除少数意见伪造一致：把反对理由从记录中抹去，给合议庭制造虚假的统一意见" }
       ]
     }
 

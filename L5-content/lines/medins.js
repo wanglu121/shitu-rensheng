@@ -36,10 +36,10 @@
       body: '上级通知飞行检查，{days}内到。主任让你先把{place}几家定点机构的结算单拉出来，看看有没有挂床、有没有串换药品的痕迹。翻不出来，检查组一来就得挨批。',
       slots: { days: { kind: 'days' }, place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按住院天数、次均费用、药品进销存逐项筛，可疑件列成清单，同步让机构自查补材料' },
-        { tier: 'good', mods: {}, text: '先拉大额和长期住院的单子看一遍，可疑的标出来' },
-        { tier: 'pass', mods: {}, text: '让几家机构自己先自查，报个情况上来' },
-        { tier: 'poor', mods: {}, text: '打个电话提醒一句「检查组要来」，让他们自己看着办' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟多指标筛查并提请依法核验：按住院天数、次均费用、药品进销存逐项筛，可疑件列成清单，同步让机构自查补材料；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟集中筛查大额和长期住院件：先拉大额和长期住院的单子看一遍，可疑的标出来；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟汇总机构自查材料报请复核：保留原始结算记录，未核实事项单列待查；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "提前泄露飞检安排：暗示机构清理问题痕迹而不核查" }
       ]
     },
 
@@ -52,10 +52,10 @@
       body: '来办备案的是{person}的老伴，说在{place}的医院确诊了，报告却落在家里。老太太说路远、来回一趟要一天，问能不能先办。窗口外面还排着一串号。',
       slots: { person: { kind: 'person' }, place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '先在系统里调就诊记录核，查得到就当场备案，报告后补，并告知可以线上补传' },
-        { tier: 'good', mods: {}, text: '按容缺先受理，给她一张补正清单和期限' },
-        { tier: 'pass', mods: {}, text: '让她回去拿报告，下午再来' },
-        { tier: 'poor', mods: {}, text: '说没报告办不了，让她下周再来问问' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟调就诊记录核实后备案：先在系统里调就诊记录核，查得到就当场备案，报告后补，并告知可以线上补传；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟容缺受理再补齐检查报告：按容缺先受理，给她一张补正清单和期限；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交缺报告资格复核：登记现有材料，依法告知补正要求和核定期限；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "一概拒办让老人反复来问：说没报告办不了，让她下周再来问问" }
       ]
     },
 
@@ -68,10 +68,10 @@
       body: '季度基金报表报上去，支出增幅被标了红。你翻了下，是{place}几家{org}的住院结算集中在这两个月，还有一批异地就医的费用补录进来。{days}内要书面说明。',
       slots: { place: { kind: 'place' }, org: { kind: 'org' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '把集中结算和补录的明细逐笔列出，做增幅归因表随报告报，并提示下季度趋势' },
-        { tier: 'good', mods: {}, text: '按统一口径重算，一次性因素单列说明' },
-        { tier: 'pass', mods: {}, text: '写一段「受就医需求释放影响」，把数报上去' },
-        { tier: 'poor', mods: {}, text: '把增幅调低一点再报，免得被盯上' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟逐笔归因并提示后续基金趋势：把集中结算和补录的明细逐笔列出，做增幅归因表随报告报，并提示下季度趋势；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟按统一口径剔分一次性因素：按统一口径重算，一次性因素单列说明；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟上报异常增幅申请专题复核：真实报数，注明集中结算与补录尚待确认部分；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "调低支出增幅逃避监管：把增幅调低一点再报，免得被盯上" }
       ]
     },
 
@@ -84,10 +84,10 @@
       body: '{org}递了定点申请，材料齐、场地合规，评估打分也不低。可这家背后的人和{dept}的某位熟，评审会上有人提了一句，会后就有电话打到你这里来。',
       slots: { org: { kind: 'org' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按评估结果和协议条件办，评审记录、打分表全部留档，打招呼的事记在案上' },
-        { tier: 'good', mods: {}, text: '按程序签协议，附上服务能力和既往违规记录的条件' },
-        { tier: 'pass', mods: {}, text: '先搁一搁，等评审组再议一次' },
-        { tier: 'poor', mods: { corrupt: 1 }, text: '顺水推舟签了，签完让人「按老规矩」表示一下' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依评估和协议条件办理定点：按评估结果和协议条件办，评审记录、打分表全部留档，打招呼的事记在案上" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "依法签约并强化条件复验：按程序签协议，附上服务能力和既往违规记录的条件" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提请评审组复议利益冲突：记录打招呼事项，审定前暂缓争议签约" },
+        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "签定点后索取好处：顺水推舟放行后要求机构表示" }
       ]
     },
 
@@ -100,10 +100,10 @@
       body: '稽核比对发现{place}一家{org}有挂床的疑点：人不在院，费用照结。院长说老人家里没人照顾，是自己要求留在院里。病历和护理记录都补得整整齐齐。',
       slots: { place: { kind: 'place' }, org: { kind: 'org' } },
       opts: [
-        { tier: 'great', mods: {}, text: '调护理记录、监控和医嘱核对，属实的按协议处理并追回基金，同时把长期护理需求转介养老' },
-        { tier: 'good', mods: {}, text: '先暂停这家机构的结算，限期说明，复查不过再处理' },
-        { tier: 'pass', mods: {}, text: '要一份整改报告，让他们自己停了' },
-        { tier: 'poor', mods: {}, text: '口头提醒一下，把疑点从稽核台账里删掉' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "核实挂床并追款转介护理需求：调护理记录、监控和医嘱核对，属实的按协议处理并追回基金，同时把长期护理需求转介养老" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "依法暂停争议结算后限期复核：先暂停这家机构的结算，限期说明，复查不过再处理" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交挂床疑点专项审查：索取整改与原始证据，依结论处理而不凭报告销号" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "删除挂床疑点保护医院：口头提醒一下，把疑点从稽核台账里删掉" }
       ]
     },
 
@@ -116,10 +116,10 @@
       body: '上级把总额预算砍了一块，{place}几家医院都来找，说再压就要推病人、要停一些病区。另一边是患者报销不能等。{dept}算了几套方案，都摆在你桌上。',
       slots: { place: { kind: 'place' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按病种和人次历史数据分预算，留出风险调剂金，把转诊和异地结算的通道讲清' },
-        { tier: 'good', mods: {}, text: '先按上年实际给基数，超支部分按考核分担，方案报上级' },
-        { tier: 'pass', mods: {}, text: '先按上级砍的数平均分下去，各家自己消化' },
-        { tier: 'poor', mods: {}, text: '让医院「自己控费」，年底超支的挂账不认' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "按病种数据分预算并设风险金：按病种和人次历史数据分预算，留出风险调剂金，把转诊和异地结算的通道讲清" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "按上年基数与考核共担超支：先按上年实际给基数，超支部分按考核分担，方案报上级" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交预算分配方案报上级审定：列明各院需求和风险，审定前不强定额度" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "借控费拒认合规费用：不核超支原因便让医院挂账承担" }
       ]
     },
 
@@ -132,10 +132,10 @@
       body: '结余留用资金{amount}分到各家，考核指标一挂，谁都想多拿。有一家{org}的院长是{person}的老部下，材料做得漂亮，可集采完成率排在中间。',
       slots: { amount: { kind: 'money' }, org: { kind: 'org' }, person: { kind: 'person' } },
       opts: [
-        { tier: 'great', mods: {}, text: '严格按完成率和考核得分结算，算法和结果一并公示，打招呼的一律登记在案' },
-        { tier: 'good', mods: {}, text: '按完成率排，差一点的在备注里说明，公示后发放' },
-        { tier: 'pass', mods: {}, text: '大体按各家申报数分，先发了再说' },
-        { tier: 'poor', mods: { corrupt: 1 }, text: '给老部下那家往上抬一档，考核表「再核一核」' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "按完成率和综合考核结算：严格按完成率和考核得分结算，算法和结果一并公示，打招呼的一律登记在案" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "按完成率单项排序并公示：强调集采履约，不额外提高其他综合指标权重" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提请复核结余留用分配：附申报数与考核依据，审定前暂缓确定争议份额" },
+        { tier: 'poor', mods: { corrupt: 1 }, decide: 'improper', text: "抬高老部下医院档次：借再核考核表改动真实排名" }
       ]
     },
 
@@ -148,10 +148,10 @@
       body: '案子牵出{dept}的两个人，还有一家{org}长期串换药品。追回的钱不多，但性质难看，有人说内部处理算了，纪检问要不要移送。会上没人先开口。',
       slots: { dept: { kind: 'dept' }, org: { kind: 'org' } },
       opts: [
-        { tier: 'great', mods: {}, text: '定两条：该移送的按程序移送，同时全行业自查，把串换药品规则嵌进智能监管' },
-        { tier: 'good', mods: {}, text: '该移送的移送，其余按协议处理、全市通报' },
-        { tier: 'pass', mods: {}, text: '让局里按协议处罚，案子内部结' },
-        { tier: 'poor', mods: {}, text: '压下来，说证据不足，让双方「内部消化」' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "督促依法移送并完善行业监控：定两条：该移送的按程序移送，同时全行业自查，把串换药品规则嵌进智能监管" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "督促先移送责任线索再作协议整治：该移送的移送，其余按协议处理、全市通报" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交证据及移送意见集体审议：由有权机关依法认定，会议不替代刑事或纪检程序" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "压案假称证据不足：明知事实查清仍要求内部了结" }
       ]
     }
 

@@ -34,10 +34,10 @@
       body: '上级要报一批示范点，各村镇都报了名，材料写得花团锦簇。离截止只剩{days}，名单要签字上报了。',
       slots: { days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '随机抽几个点实地核一遍，看停车、厕所、接待能力，不达标的退回并说明原因' },
-        { tier: 'good', mods: {}, text: '先按硬条件筛一遍，能核的核，其余附说明报上去' },
-        { tier: 'pass', mods: {}, text: '照申报材料汇总排序，签字上报' },
-        { tier: 'poor', mods: {}, text: '挑材料写得最漂亮的几家报，反正验收还早' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核验硬条件后据实推荐：按统一标准核停车、厕所和接待条件，现场证据不足的注明待核，不把抽样结果当全部达标；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟缩小首批推荐范围：只报{days}内能实地核验的示范点，其余留下一批，牺牲覆盖面换取可信名单；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交待核名单请示：汇总申报材料和缺少的现场证据，请负责人确定是否暂缓推荐；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "按材料漂亮程度徇情推荐：不核硬条件，把熟悉单位的包装材料直接写为达标" }
       ]
     },
 
@@ -50,10 +50,10 @@
       body: '一场演出临时改期，观众要求退票，平台说要扣手续费。投诉打到局里，主办方是本地纳税大户，电话已经打过来。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '按合同法与票务规则逐件核，不合理的费用责令退还，把处理结果书面答复投诉人' },
-        { tier: 'good', mods: {}, text: '约谈主办方要求全额退改，其余争议引导走调解' },
-        { tier: 'pass', mods: {}, text: '让主办方自己跟观众解释，局里只做记录' },
-        { tier: 'poor', mods: {}, text: '跟投诉人说演出票售出不退，让他们别再打了' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟依法核实并推动退费：逐件查合同、变更原因和收费依据，对不合理扣费依法协调或移送处理，书面答复投诉人；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟组织统一退改调解：集中约谈主办方争取自愿全额退款，争议件保留法定渠道，以快速和解换取不先定处罚；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟转交合同争议审查：收集票据与平台规则，交有权部门依法处理，告知投诉人进度和救济渠道；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "替主办方编造不退规则：无视改期与合同依据，统一告诉观众售出不退以包庇大户" }
       ]
     },
 
@@ -66,10 +66,10 @@
       body: '季度巡查表填了几年，结论一栏全是「正常」。这次去，发现偏殿的瓦掉了半片，记录里从没写过维修。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '如实记录损毁情况并上报，申请抢修，同时把巡查表改成逐项填写带照片' },
-        { tier: 'good', mods: {}, text: '把问题记上并上报，附现场照片和维修建议' },
-        { tier: 'pass', mods: {}, text: '记录里添一句「局部需维护」，报上去等批复' },
-        { tier: 'poor', mods: {}, text: '这次还填「正常」，等下次检查再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟如实记录损毁并申请抢修：如实记录损毁情况并上报，申请抢修，同时把巡查表改成逐项填写带照片；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟设置隔离与日常防护：记录落瓦后安排安全防护，修缮分步申报，接受本体修复等待资金；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟上报损毁待抢修审批：附照片和巡查缺项，请文保负责人确定工程方案，获审定前不擅动本体；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "继续填正常掩盖失察：隐去偏殿损毁和既往漏报，等下一次检查再说" }
       ]
     },
 
@@ -82,10 +82,10 @@
       body: '按新要求重新核定承载量，测算下来比现在低一截。景区说一压就影响营收，应急疏散又确实没有把握。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '按核定规范重算并组织专家论证，同步做分时预约和单向游线，压量不等于压营收' },
-        { tier: 'good', mods: {}, text: '按规范核定，先试行一个旺季，边试边调' },
-        { tier: 'pass', mods: {}, text: '按现有量报，注明「逐步优化」' },
-        { tier: 'poor', mods: {}, text: '照景区意见往高里报，出事再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法重核并分时分流：按核定规范重算并组织专家论证，同步做分时预约和单向游线，压量不等于压营收" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "按安全量限流试运行：先落实核定上限，调整分时预约与游线，评估后依法申请复核，接受旺季接待量下降" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交专家论证待审定：报承载测算与疏散风险，待有权机构审定新上限后更新公告" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "抬高承载量迎合营收：明知疏散能力不足仍按景区要求虚报上限" }
       ]
     },
 
@@ -98,10 +98,10 @@
       body: '旅游旺季联合检查，在景区门口查到一名带团无证讲解的人。旅行社说人是临时帮忙的，转身就说要找关系反映。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '固定现场证据依法处理，把该社近期团队台账一并调阅，纳入专项整治名单' },
-        { tier: 'good', mods: {}, text: '依法处理当事人，对旅行社书面警示，纳入重点监管' },
-        { tier: 'pass', mods: {}, text: '现场警告一次，记个名，让他下次注意' },
-        { tier: 'poor', mods: {}, text: '看在旺季的份上放过去，别影响旅游氛围' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "固定证据并依法查处：固定现场证据依法处理，把该社近期团队台账一并调阅，纳入专项整治名单" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分开处理导游与旅行社：对无证行为依法办理，旅行社责任另核证据，以分案取证换取准确归责" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "移交无证线索法制审查：登记身份与现场证据，按程序立案审核，不自行承诺免罚" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "借旺季为无证带团放水：不固定证据不依法处理，让旅行社继续使用无证人员" }
       ]
     },
 
@@ -114,10 +114,10 @@
       body: '离假期只剩{days}，景区索道检验合格证过期，票务平台却照常预售。景区说停运一天损失{amount}，让你通融。',
       slots: { days: { kind: 'days' }, amount: { kind: 'money', size: 0.5 } },
       opts: [
-        { tier: 'great', mods: {}, text: '立即停运并公告退票，协调检验机构加急，督促景区改步行线路并做好分流指引' },
-        { tier: 'good', mods: {}, text: '停运整改，同步协调加急检验，期间开放替代线路' },
-        { tier: 'pass', mods: {}, text: '限期整改，假期先运行，让人盯着现场' },
-        { tier: 'poor', mods: {}, text: '让他们自己看着办，别在假期出新闻就行' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "停运退票并组织替代服务：立即停运并公告退票，协调检验机构加急，督促景区改步行线路并做好分流指引" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "停运后保留其他游线：暂停索道并依法退改相关票，步行区域继续开放，接受景区收入下降和游客分流成本" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请联合检验处置：立即停止使用过期索道，将证件与预售情况报有权部门，待检验合格再恢复" },
+        { tier: 'poor', mods: {}, decide: 'improper', advance: true, text: "默许过期索道继续运行：以假期营收为由放行未检设备，只要求景区别出新闻" }
       ]
     },
 
@@ -130,10 +130,10 @@
       body: '一处市级文保单位梁架开裂，专家说再拖就有险情。修缮要{amount}，财政说要项目库，街道说要你牵头，会开成了问谁出钱。',
       slots: { amount: { kind: 'money', size: 0.5 } },
       opts: [
-        { tier: 'great', mods: {}, attr: { net: 0.5 }, text: '先做应急支护保住本体，同时按项目程序报抢修方案，把责任分工写进纪要，同步报请上级支持' },
-        { tier: 'good', mods: {}, text: '先应急支护，修缮分批立项，街道承担属地巡查' },
-        { tier: 'pass', mods: {}, text: '报个方案上去，钱的事等有了指标再说' },
-        { tier: 'poor', mods: {}, text: '让街道先垫钱，垫不出来就再等等' }
+        { tier: 'great', mods: {}, attr: { net: 0.5 }, decide: 'accomplish', text: "应急支护并落实修缮责任：先做应急支护保住本体，同时按项目程序报抢修方案，把责任分工写进纪要，同步报请上级支持" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分段立项修复：依法先保危险梁架，其他修缮分批申请，接受整体复原较慢以降低当期支出" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请抢修经费会审：提交专家险情意见与{amount}预算，申请财政和属地明确承担比例" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "强推街道垫资并甩责：不落实合法资金渠道就把全部责任压给街道，垫不出钱便放任险情" }
       ]
     },
 
@@ -146,10 +146,10 @@
       body: '一处古建旁施工，把台基挖断了一截，施工方说图纸上没标。上级要处置报告，有人建议写成「轻微擦碰」。 这件事的办理时限是{days}。',
       slots: { days: { kind: 'days' },},
       opts: [
-        { tier: 'great', mods: {}, text: '如实报告损毁范围和责任，责令停工、组织修复，对监管失职一并追责' },
-        { tier: 'good', mods: {}, text: '如实报告，停工整改，责任按程序认定' },
-        { tier: 'pass', mods: {}, text: '报告写「局部受损已控制」，把追责往施工方推' },
-        { tier: 'poor', mods: {}, text: '按「轻微擦碰」上报，赶在修复后拍几张照片' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "如实报告损毁并依法追责：如实报告损毁范围和责任，责令停工、组织修复，对监管失职一并追责" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分开抢修与责任认定：先停工保护、核定修复方案，责任交有权部门按程序查明，接受追责通报较晚" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报送损毁证据待认定：附现场原貌与施工资料，申请专业鉴定和责任审查，不自行把损毁降格" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "将损毁写成轻微擦碰：隐去台基挖断事实，修复后拍照冒充原状" }
       ]
     }
 

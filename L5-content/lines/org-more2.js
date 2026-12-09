@@ -23,10 +23,10 @@
       body: '一批干部任前公示第三天，一封实名举报寄到：拟任用的{person}学历材料与学籍档案对不上，附了查证截图。被举报人托人递话，说考察已过会翻不得，举报人是「竞争没上恼羞成怒」。公示期还剩{days}，上级问你何时给口径。',
       slots: { person: { kind: 'person' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '公示期内受理并启动核查，学历真伪送教育部门认证，结果不论有无都书面回复举报人' },
-        { tier: 'good', mods: {}, text: '先调阅学籍档案与认证记录比对，暂缓发任职通知等核查结论' },
-        { tier: 'pass', mods: {}, text: '转干部监督科室复核考察程序合规性，实体问题让举报人自行举证' },
-        { tier: 'poor', mods: {}, text: '公示期满任职通知照发，举报材料存档备查' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "核实名学历举报并暂停争议任用：公示期内受理并启动核查，学历真伪送教育部门认证，结果不论有无都书面回复举报人" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "调学籍认证先核真假再书面反馈：先调阅学籍档案与认证记录比对，暂缓发任职通知等核查结论" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交干部监督部门审查线索：保全截图和学历档案，未查明前依法暂缓争议任用" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "公示期满忽略举报直接任用：公示期满任职通知照发，举报材料存档备查" }
       ]
     },
 
@@ -39,10 +39,10 @@
       body: '{person}申请遗属生活补助，档案里缺死亡注销证明复印件和亲属关系证明，第一次来少一样、第二次来另一份过期。老人七十多，坐一个小时公交过来，在窗口把袋子往桌上一放说「你们说哪样我再回去拿」。{days}内上级要报送认定名册。',
       slots: { person: { kind: 'person' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '当场列一次告知清单，能内部核验的代查档案，确实要开的帮预约，办结前不再让老人跑第二趟' },
-        { tier: 'good', mods: {}, text: '书面一次性告知所缺材料，预约上门收取件' },
-        { tier: 'pass', mods: {}, text: '按规矩再列一次清单让家属补齐，说政策就是这样' },
-        { tier: 'poor', mods: {}, text: '材料不齐退回，什么时候齐什么时候报，赶不上这批等下批' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "一次告知并内部查证帮办：当场列一次告知清单，能内部核验的代查档案，确实要开的帮预约，办结前不再让老人跑第二趟" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "预约上门收取必要补件：书面一次性告知所缺材料，预约上门收取件" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交证明缺项资格复核：能内部核实的说明，不给老人反复添材料" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "机械退件耽误批次：不查可内部取得证明，让老人无限补件" }
       ]
     },
 
@@ -55,10 +55,10 @@
       body: '事业单位公开招聘公告里，{dept}要求「XX类专业」，报名者里相近名称的专业该不该过审，用人单位和主管部门各执一词：一个说按招生目录从严，一个说按培养方向从宽，几个岗位的资格审查已经停了两天。考生群里开始质疑「萝卜岗」。',
       slots: { dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按教育部目录对照表统一审查口径并发布公告，争议专业现场论证，结论报备接受监督' },
-        { tier: 'good', mods: {}, text: '从宽放行相近专业并书面说明理由，留痕备查' },
-        { tier: 'pass', mods: {}, text: '从严执行原公告口径，落选的引导关注下批岗位' },
-        { tier: 'poor', mods: {}, text: '悄悄调整条件让内定的人过审，别声张' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "督促统一专业目录并公示口径：按教育部目录对照表统一审查口径并发布公告，争议专业现场论证，结论报备接受监督" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "依法采纳等效培养专业证明：公开适用条件，所有同类考生同尺度审查" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提请专业目录适用专项审定：暂缓争议资格结论，按公告规则书面答复" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "悄悄改条件放内定者过审：悄悄调整条件让内定的人过审，别声张" }
       ]
     }
 

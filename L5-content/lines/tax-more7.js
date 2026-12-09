@@ -19,10 +19,10 @@
       body: '留抵退税台账复核：一笔{amount}的退税，企业进项发票里有{amount}来自后来的走逃户，链条存疑。退税已到账，追回还是放行，台账意见{days}内要报。',
       slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '暂缓同类业务办理，走逃户链条发函协查，能证实的启动追缴，台账如实反映风险敞口' },
-        { tier: 'good', mods: {}, text: '发函上游主管税务机关协查，回函前该企业退税逐笔审核' },
-        { tier: 'pass', mods: {}, text: '系统比对是概率预警，备注「已关注」报出' },
-        { tier: 'poor', mods: {}, text: '退税都退了，台账把这几笔摘出去别写' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核查进项链条依法处理退税风险：保全发票及交易资料，发函协查，证实违法后按程序追缴，对后续业务仅依法采取必要审核措施；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟逐笔审核后续退税并协查上游：发函上游主管税务机关协查，回函前该企业退税逐笔审核；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟提交退税风险线索审查：如实列已退金额和链条疑点，报风险主管决定协查及合法处置，不自行认定走逃户交易全部虚假；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "摘除存疑退税掩盖风险敞口：退税都退了，台账把这几笔摘出去别写" }
       ]
     },
 
@@ -35,10 +35,10 @@
       body: '欠税{amount}的企业法人失联，名下新注册的三家公司仍在对外开票。追缴走程序要{days}，继续开票窟窿还会大。强制措施、非正常户认定、新户管控，处置意见要你定。',
       slots: { amount: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '认定非正常户并公告，新户开票限额即控，欠税走追缴程序同步录入重大税收违法名单' },
-        { tier: 'good', mods: {}, text: '新户先限额管控，欠税按程序催缴并报强执' },
-        { tier: 'pass', mods: {}, text: '按流程发催缴文书，人找不到就先挂账' },
-        { tier: 'poor', mods: {}, text: '人都跑了追不回来，报表上把欠税做成「待核销」' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法核查失联欠税及关联开票：核实非正常户条件和新户真实经营，按权限采取催缴、强制及风险措施，达到法定条件才作名单公布" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分线追缴旧欠税与核新户：先依法催缴旧户，关联新户逐笔审核交易和额度，降低一刀切对真实经营的影响" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交欠税与关联开票处置审核：附失联、资产和新户数据，报主管审定非正常户及强制措施条件" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "虚列待核销欠税逃避追缴：人都跑了追不回来，报表上把欠税做成「待核销」" }
       ]
     },
 
@@ -51,10 +51,10 @@
       body: '稽查发现某贸易公司虚开发票{amount}，账面看是「富余票」代开。企业主动补税态度好，但下游{cnt}户受票方尚未核查。定性会要你表态：补罚了结，还是移送。',
       slots: { amount: { kind: 'money' }, cnt: { kind: 'count' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按程序先查下游再定性，涉嫌犯罪的依法移送，不因补税态度折抵移送标准' },
-        { tier: 'good', mods: {}, text: '补罚到位后移送线索，附下游核查建议清单' },
-        { tier: 'pass', mods: {}, text: '补税加罚款了结，下游的事下个专项再看' },
-        { tier: 'poor', mods: {}, text: '税补齐了就是好企业，案卷写轻一点结了' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法核查下游并移送犯罪线索：按程序先查下游再定性，涉嫌犯罪的依法移送，不因补税态度折抵移送标准" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "主案移送并继续协查下游：已达涉嫌犯罪移送条件即依法移送，未查完受票方列独立协查清单，不用补税换不移送" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交虚开定性法制审核：完整列主案证据及未核下游，在期限内按程序审定处罚和移送，不以等待审核隐匿线索" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "照顾补税企业改轻案情压卷：税补齐了就是好企业，案卷写轻一点结了" }
       ]
     },
 
@@ -67,10 +67,10 @@
       body: '省局专项督导下周进场，自查发现{amount}户符合条件该退未退，卡在销户资料不全和系统权限两类问题。督导材料、补退方案都要在{days}内定。',
       slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '督导前集中补退到位，权限问题报市局开通绿色通道，督导材料如实说明成因与追责安排' },
-        { tier: 'good', mods: {}, text: '先补退资料齐全户，缺口户列清单限期办结' },
-        { tier: 'pass', mods: {}, text: '材料写「正在有序推进」，督导组来了再现场解释' },
-        { tier: 'poor', mods: {}, text: '该退的拖着又不生息，等督导过了再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法补退并解决资料权限堵点：逐户核清资格和真实材料，按权限加急补退，系统问题申请上级支持，督导材料如实说明" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分批办理齐料户与待补户：先补退资料齐全户，缺口户列清单限期办结" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交补退缺口及权限申请：将销户材料、系统卡点和可办理名单报上级审查，给出真实办理进度" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "拖延应退税款躲过督导：该退的拖着又不生息，等督导过了再说" }
       ]
     },
 
@@ -83,10 +83,10 @@
       body: '{dept}辖区一家制造企业破产重整，欠税{amount}。法院复函：债权申报期已过，按程序只能作普通债权后位清偿，可能分文不回。申报经办换了三任人。补申报的口子开不开，要和法院坐下来谈。',
       slots: { dept: { kind: 'dept' }, amount: { kind: 'money' } },
       opts: [
-        { tier: 'great', mods: {}, text: '与法院专题会商：核查逾期成因，确属机关责任的申请补报，企业恶意避债的证据同步固定' },
-        { tier: 'good', mods: {}, text: '向法院提交逾期情况说明争取补报，同步对担保财产行使优先权' },
-        { tier: 'pass', mods: {}, text: '按法院复函口径办，欠税转待核销台账' },
-        { tier: 'poor', mods: {}, text: '人都换了几任谁也说不清，别去碰法院的钉子' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法申请补报税收债权并核查失职：对照破产程序核实可补报范围、税收债权性质和清偿规则，向法院依法申报，逾期责任另核查" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分项主张有依据的债权权益：先依法补报可确认税款，担保与优先受偿依实际证据及法律条件主张，争议部分另会商" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交逾期债权法律复核：附法院复函、欠税和交接记录，报主管审定补报与后续账务处理" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "借经办更换放弃债权申报：人都换了几任谁也说不清，别去碰法院的钉子" }
       ]
     },
 
@@ -99,10 +99,10 @@
       body: '申报期最后一天，金税系统瘫痪{days}，大厅{amount}人滞留，有人要赶末班车去外地投标。系统恢复时间没人说得准，现场开始拍视频。',
       slots: { amount: { kind: 'count' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '启动应急预案：当场承诺申报期顺延并留痕，发掌上渠道公告，滞留业务手工受理登记、系统恢复后补录' },
-        { tier: 'good', mods: {}, text: '公开致歉并承诺顺延，引导线上办理分流' },
-        { tier: 'pass', mods: {}, text: '挂「系统故障请稍候」的牌子，让大家再等等' },
-        { tier: 'poor', mods: {}, text: '系统的事归上面管，让纳税人改天再来' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟启动申报应急受理并依法申请期限处理：登记故障与滞留业务，提供可用替代渠道，按权限报请延期或免除非纳税人原因的不利后果，不擅自延长申报期；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟提供可用渠道分流并预约补录：说明故障、记录申请时间，对急件人工登记，系统恢复后核实办理，期限问题依法报请处理；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报告故障申请上级应急指引：如实登记受影响业务，按批准应急规则受理和反馈，未获授权不承诺顺延；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "把系统故障责任推给纳税人：系统的事归上面管，让纳税人改天再来" }
       ]
     },
 
@@ -115,10 +115,10 @@
       body: '{person}经营小餐馆，申请发票四次被退：一次缺租赁合同、一次缺流水、一次说系统里地址不符——可他每月都在交税。投诉信写到{dept}，附了四次退件的截图。',
       slots: { person: { kind: 'person' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '按守信便利化原则当日办结并登门致歉，四次退件逐笔复盘，退件口径全区统一发文纠偏' },
-        { tier: 'good', mods: {}, text: '专人帮办一次办结，退件理由书面说明' },
-        { tier: 'pass', mods: {}, text: '让经办再核一遍，材料齐了自然给办' },
-        { tier: 'poor', mods: {}, text: '小餐馆用不了那么多发票，严一点没坏处' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "纠正重复退件并统一发票审核口径：核查四次退件依据，合法资料齐备即办理，不合理材料要求予以纠正，复盘经办责任" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "专人一次帮办并说明合法材料要求：专人帮办一次办结，退件理由书面说明" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提交退件依据复核：保留四次截图和材料，由主管审查发票申请条件，按时书面答复" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "凭小店身份无依据限制领票：小餐馆用不了那么多发票，严一点没坏处" }
       ]
     }
 

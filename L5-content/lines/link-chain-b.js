@@ -41,10 +41,10 @@
       body: '{place}片区的{word}项目，概算{money}，开工已经{days}，备案材料今天才递到你窗口。施工方说等不起批复，{dept}的领导口头点过头。地勘、桩基的钱已经砸下去，备案核不核，字在你手上。',
       slots: { money: { kind: 'money' }, days: { kind: 'days' }, dept: { kind: 'dept' }, place: { kind: 'place' }, word: { kind: 'word' } },
       opts: [
-        { tier: 'great', mods: {}, text: '备案照补、抄送监管和审计，再把批复要{days}的堵点写成材料，推动项目审批并联办理' },
-        { tier: 'good', mods: {}, text: '现场核对形象进度，出书面核查记录，责令限期补办，受理情况抄送监管' },
-        { tier: 'pass', mods: {}, text: '退回材料，书面告知先补手续，补齐再核备案' },
-        { tier: 'poor', mods: {}, text: '生米已成熟饭，顺手把备案日子倒签到开工前，皆大欢喜' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟依法核查补办并推动审批衔接：记录实际开工时间，符合备案条件才按实受理，违法线索抄送监管；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟退回缺项同时提供补办清单：并行核实现场，材料补齐后依法受理；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请核定补办条件：保留实际开工记录，待有权部门审查后办理；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "倒签备案日期掩盖先开工：把补办写成开工前办理，替施工方遮掩违法" }
       ],
       chainDelta: {
         poor: { pol: -1, risk: 12 },
@@ -61,10 +61,10 @@
       body: '{word}项目决算超出概算{money}，{dept}打报告请求追加配套，话撂在路上：款不到位就停工，工期已经误了{days}。库里能动的只有{place}那笔专项资金，用途写得明明白白。今天办公会要定个说法。',
       slots: { money: { kind: 'money' }, days: { kind: 'days' }, dept: { kind: 'dept' }, place: { kind: 'place' }, word: { kind: 'word' } },
       opts: [
-        { tier: 'great', mods: {}, text: '当场定分月拨付计划，超支原因交审计跟踪，再立一条规矩：凡超概算追加，先过评审再上会' },
-        { tier: 'good', mods: {}, text: '先核超支原因，请评审机构出结论，按程序报预算调整方案，批下来再拨' },
-        { tier: 'pass', mods: {}, text: '材料不全，退回补报；等预算调整批下来再办' },
-        { tier: 'poor', mods: { overreach: true }, text: '先把{place}那笔专项划过去救急，用途回头再补手续' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "评审超支并依法安排追加：审计核因，按预算调整权限报审，获批后分月拨付" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "缩减后续建设规模：核实必要支出，提出减项方案以降低追加资金需求" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "退回补全评审材料：书面告知缺项，预算调整获批后再办" },
+        { tier: 'poor', mods: { overreach: true }, decide: 'improper', advance: true, text: "挪用专项资金救急：明知用途限定仍直接划款，事后再补手续" }
       ],
       chainDelta: {
         poor: { pol: -1, risk: 12 },
@@ -81,10 +81,10 @@
       body: '{word}项目今天要上常务会定盘子。{days}后是{place}那段工程的窗口期，误过去要再等一年。会上{dept}说前置在自然资源，自然资源说要等环评，环评在生态环境手上，两个文都在转圈。会还开不开、怎么定，主持的是你。',
       slots: { days: { kind: 'days' }, dept: { kind: 'dept' }, place: { kind: 'place' }, word: { kind: 'word' } },
       opts: [
-        { tier: 'great', mods: {}, text: '把前置条件编成并联审批流程图，挂图作战、每周调度，延误责任落到科室和个人' },
-        { tier: 'good', mods: {}, text: '当场把各家的前置条件一项项摆出来，限时办结，签责任状' },
-        { tier: 'pass', mods: {}, text: '宣布休会，前置条件列成清单，各部门书面认领、限期销号' },
-        { tier: 'poor', mods: {}, text: '怕议而不决伤和气，拍板「先干起来再说」，散会' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法组织并联办理前置条件：把前置条件编成并联审批流程图，挂图作战、每周调度，延误责任落到科室和个人" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "调整工程时序保留施工窗口：先完成不依赖争议审批的准备工作，获批后施工" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "暂缓定盘等待前置条件：列明审批清单，各部门按权限认领报审" },
+        { tier: 'poor', mods: {}, decide: 'improper', advance: true, text: "跳过前置审批直接开工：为赶窗口期拍板先干，绕开用地和环评" }
       ],
       chainDelta: {
         poor: { pol: -2 },
@@ -106,10 +106,10 @@
       body: '民大常委会下周初审{word}专项预算，涉及{money}。你替{dept}准备说明材料，差三块：支出依据、绩效目标、上年整改情况。主任交代了一句：材料给代表看可以，话不要替代表说。',
       slots: { money: { kind: 'money' }, dept: { kind: 'dept' }, word: { kind: 'word', words: ['市政道路改造', '老旧小区更新', '教育均衡发展', '医疗卫生服务', '乡村振兴示范', '生态环保工程', '产业园区配套', '防洪排涝设施'] } },
       opts: [
-        { tier: 'great', mods: {}, text: '三块短板补齐，再按代表关注点整理问询清单，附数据出处，让审查自己对得上账' },
-        { tier: 'good', mods: {}, text: '组织部门过一遍材料，疑点先挑出来，补齐后再送' },
-        { tier: 'pass', mods: {}, text: '逐笔核对，缺什么如实注明，承诺补齐时间' },
-        { tier: 'poor', mods: { overreach: true }, text: '把「建议批准」写进审查意见初稿，让代表照着念' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟补齐依据并提供独立审查材料：三块短板补齐，再按代表关注点整理问询清单，附数据出处，让审查自己对得上账；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟分批补交预算说明：先送已核实数据，余项列明补齐时限；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请审定说明材料：如实列出缺项，待主管负责人审核后送审；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "代替代表写批准结论：把建议批准塞进初稿，引导代表照念" }
       ],
       chainDelta: {
         poor: { pol: -1 },
@@ -128,10 +128,10 @@
       body: '{place}河边有{word}的线索，{dept}三天前转来，照片上水色发黑。月底案-结率考核还差一件凑整。立，实地查要跑几天；不立，这条线索也可能一直躺在那。',
       slots: { place: { kind: 'place' }, word: { kind: 'word' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '检测、走访、台账三样证据做齐，建议点到具体排口和时段，发出后第十五天上门回头看' },
-        { tier: 'good', mods: {}, text: '委托检测固定证据，对照法规写清违法事实和整改期限，发出建议并抄送生态部门' },
-        { tier: 'pass', mods: {}, text: '实地走访两天，记下排污口位置时段，依程序发诉前检察建议' },
-        { tier: 'poor', mods: {}, text: '建议照抄去年的模板，期限填最短，先轻松结案凑数' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "拟核实污染证据并提出督促履职意见：检测、走访、台账三样证据做齐，建议点到具体排口和时段，发出后第十五天上门回头看；将拟办意见报主管负责人审定" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "拟固定排口证据再调查损害范围：先检测留证，受损范围继续调查后补充意见；将拟办意见报主管负责人审定" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "拟报请依法审查立案条件：提交现场线索和现有证据，待承办负责人决定；将拟办意见报主管负责人审定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "复制旧建议虚报结案：不核实具体排污事实，靠最短期限凑办案数" }
       ],
       chainDelta: {
         poor: { pol: -1 },
@@ -148,10 +148,10 @@
       body: '{place}的固废倾倒点，检察院的督促履职建议书送到已经{days}。现场几十车建筑垃圾压着田埂，防渗膜破了两个口子，下面就是耕地。罚款额度有上限，修复没人提，采访车停在路口。',
       slots: { days: { kind: 'days' }, place: { kind: 'place' } },
       opts: [
-        { tier: 'great', mods: {}, text: '当场定清运、修复、追偿三步，每步有人签字验收，修复费用一分向倾倒方追到底，顺带把偷倒举报渠道建起来' },
-        { tier: 'good', mods: {}, text: '责令倾倒方限期出修复方案，对耕地取样验收，修复不到位接着追' },
-        { tier: 'pass', mods: {}, text: '组织把垃圾清运走，现场恢复原貌，先销号' },
-        { tier: 'poor', mods: {}, text: '顶格罚款把案子销掉，防渗的事回头再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法组织清运修复并追偿：当场定清运、修复、追偿三步，每步有人签字验收，修复费用一分向倾倒方追到底，顺带把偷倒举报渠道建起来" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "阻断污染再分阶段修复：实施临时防渗，检测耕地后依法验收" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请审定履职整改方案：列明损害、责任和资金条件，待有权机关决定" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "罚款代替治理虚报销号：放任修复义务落空，以罚款代替治理" }
       ],
       chainDelta: {
         poor: { pol: -2, rep: -3, pan: { env: -15 } },
@@ -168,10 +168,10 @@
       body: '{word}案督促了半年没有结果，今天上检委会。{dept}说整治有台账，办案组上门复查，台账上两个点位仍是荒地。有的委员主张起诉，有的怕赢了官司执行不了。两本账都摆在桌上。',
       slots: { word: { kind: 'word' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '把半年来的文书、检测、回访装订成册随案移送，诉请把修复目标和期限写成可量化、可执行的条款' },
-        { tier: 'good', mods: {}, text: '把督促过程和复查证据如实通报，按检委会结论决定起诉，庭前备好证据链' },
-        { tier: 'pass', mods: {}, text: '按程序表决，文书规范送出，起诉与否照结论办' },
-        { tier: 'poor', mods: {}, text: '会前先给法院递话对表，把人家怎么判替他们定了' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "提出可执行诉请依法推进诉讼：把半年来的文书、检测、回访装订成册随案移送，诉请把修复目标和期限写成可量化、可执行的条款" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "补查修复可行性后报审：核实现场和履行条件，再依法提出诉讼建议" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提请检委会审议起诉：如实提交督促过程与复查证据，按表决结论办理" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "会前私下约定判决结果：向法院递话替合议庭定调，干预审判" }
       ],
       chainDelta: {
         poor: { pol: -2 },
@@ -188,10 +188,10 @@
       body: '{word}案判决生效{days}，复绿工地只进过一次场，修复资金还趴在被告账上。执行归执行局管，判后修复没人跟踪。台账要报，你手里是签发权和一次次回访电话。',
       slots: { days: { kind: 'days' }, word: { kind: 'word' } },
       opts: [
-        { tier: 'great', mods: {}, text: '台账、回访、公开三件事一起办，判项落实情况每半年向民大报一次，全程不碰未审案件' },
-        { tier: 'good', mods: {}, text: '依法裁判之外再进一步：会同执行局逐笔核对修复资金划转，督促限期进场复绿' },
-        { tier: 'pass', mods: {}, text: '把判项逐项建台账，定期跟踪执行进展' },
-        { tier: 'poor', mods: { overreach: true }, text: '主动拉一个协调会，把下一案大概判多少先定了调' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "跟踪生效判项并依法公开进展：台账、回访、公开三件事一起办，判项落实情况每半年向民大报一次，全程不碰未审案件" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "集中追查修复资金：会同执行部门依法核对划转，先解决资金堵点" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请执行部门审查措施：提交未履行判项和回访记录，等待依法处理" },
+        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "干预下一案件裁判：借协调会提前约定未审案件判多少" }
       ],
       chainDelta: {
         poor: { pol: -2 },
@@ -210,10 +210,10 @@
       body: '线索牵出{dept}的{person}，初步核实涉案{money}。有人递话：此人路子野，动了没有退路；也有人放风：案情没透，再研究。隔壁组一个普通刑案也在等你签字，手续都齐了。',
       slots: { dept: { kind: 'dept' }, person: { kind: 'person' }, money: { kind: 'money' } },
       opts: [
-        { tier: 'great', mods: {}, text: '报批、安全预案、谈供方案逐人过一遍，四个环节专人管控，打探案情的一律登记备案' },
-        { tier: 'good', mods: {}, text: '报批同时作出安全预案，谈话全程录音录像，关键环节双人到场' },
-        { tier: 'pass', mods: {}, text: '按程序报批留置，手续齐备后移交审理部门' },
-        { tier: 'poor', mods: { overreach: true }, text: '以「再研究」把线索压进抽屉，顺手把普通刑案也一起扣着不办' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依权限报审留置并落实安全措施：报批、安全预案、谈供方案逐人过一遍，四个环节专人管控，打探案情的一律登记备案" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "继续核实证据后申请措施：先查清关键事实，必要时依法报审留置" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "报请有权机关审查条件：提交初核材料和风险评估，待正式决定" },
+        { tier: 'poor', mods: { overreach: true }, decide: 'improper', text: "借再研究压住线索：受说情影响扣住案件，连无关普通案也拖住" }
       ],
       chainDelta: {
         poor: { pol: -2, risk: 24 },
@@ -230,10 +230,10 @@
       body: '{person}案调查终结移送审查起诉。你复核卷宗，第三笔{money}的凭证对不上，鉴定意见还缺一页签字。退回补证要压{days}，起诉时效越来越近。',
       slots: { person: { kind: 'person' }, money: { kind: 'money' }, days: { kind: 'days' } },
       opts: [
-        { tier: 'great', mods: {}, text: '证据链缺口一次列全再退回，列跟踪台账，补不上去就不进入起诉程序' },
-        { tier: 'good', mods: {}, text: '逐份笔录对着卷宗核，矛盾点标出来，随卷附补证提纲' },
-        { tier: 'pass', mods: {}, text: '列出问题清单，退回补充侦查，限期回移' },
-        { tier: 'poor', mods: {}, text: '疑点记在个人笔记里，先按期起诉，庭上再说' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "列清全部缺口补证后依法处理：证据链缺口一次列全再退回，列跟踪台账，补不上去就不进入起诉程序" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "分批核实争议款项：先核清已有部分，待证据足够再依法决定起诉范围" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "退回补充调查：列明矛盾和签字缺页，按法定期限等待补证" },
+        { tier: 'poor', mods: {}, decide: 'improper', advance: true, text: "隐去证据疑点强行起诉：只记在私本里，未补正就把案件诉出去" }
       ],
       chainDelta: {
         poor: { pol: -2, risk: 12 },
@@ -250,10 +250,10 @@
       body: '{person}涉{word}案判决书稿在你案头，量刑区间上下限差着三年。网上议论正热，高赞的说法是要重；判轻了不好交代，判重了法律那一关过不去。签发之前，宣传部门先来问口径。',
       slots: { person: { kind: 'person' }, word: { kind: 'word' }, dept: { kind: 'dept' } },
       opts: [
-        { tier: 'great', mods: {}, text: '依法定档，判决理由全部公开，释法说理提前备好，再给{dept}发司法建议堵制度口子' },
-        { tier: 'good', mods: {}, text: '把量刑情节逐条比对同类判例，理由写满再签发' },
-        { tier: 'pass', mods: {}, text: '在区间内依法定档，文书齐备，按期签发' },
-        { tier: 'poor', mods: {}, text: '顺着网上最高的声音判，区间取上限，理由从简' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "依法量刑并公开释法说理：依法定档，判决理由全部公开，释法说理提前备好，再给{dept}发司法建议堵制度口子" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "限定回应为判决理由：依法逐项比对量刑情节，避免扩展案外安排" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提请有权审判组织复核争议：列明量刑依据，待依法审议后签发" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "迎合舆论从重裁判：撇开法定情节取上限，故意简化理由" }
       ],
       chainDelta: {
         poor: { pol: -2, rep: -3 },
@@ -270,10 +270,10 @@
       body: '监察建议书送来一个月，全文转发{dept}的红头文件已经发完。建议书点的三个风险口子，两个在{word}审批上，一个在资金复核上。回头看的通知发不发、怎么看，今天定。',
       slots: { dept: { kind: 'dept' }, word: { kind: 'word' } },
       opts: [
-        { tier: 'great', mods: {}, text: '建整改台账、定期复验、向内公开，半年内请监察机关复核一次，把同类岗位风险清单重新过一遍' },
-        { tier: 'good', mods: {}, text: '三条建议逐条定措施、定责任人，回访复验整改效果，不到位的返工' },
-        { tier: 'pass', mods: {}, text: '对照建议列整改清单，责任到科室，按时报送情况' },
-        { tier: 'poor', mods: {}, text: '文件一转、会议一开就算交差，台账做得挺齐' }
+        { tier: 'great', mods: {}, decide: 'accomplish', text: "整改风险并建立定期复验：建整改台账、定期复验、向内公开，半年内请监察机关复核一次，把同类岗位风险清单重新过一遍" },
+        { tier: 'good', mods: {}, decide: 'tradeoff', text: "集中纠正三个具体漏洞：先落实岗位措施，到期验效果，其他制度随后修订" },
+        { tier: 'pass', mods: {}, decide: 'procedural', text: "提请办公会审定整改清单：写明责任科室和报送要求，待审定后落实" },
+        { tier: 'poor', mods: {}, decide: 'improper', text: "把转文开会冒充整改：只做台账，风险口子实际不改" }
       ],
       chainDelta: {
         poor: { pol: -1 },
