@@ -6,6 +6,7 @@ const loaded = require('./_loadbrowser')({ skipBoot: true });
 assert.deepStrictEqual(loaded.bad, [], '每个实际业务脚本必须成功加载');
 const ST = loaded.ST, E = ST.rt.engine;
 const { gen: G, office: O, offers: OF, family: F, asset: A, rest: R, promote: PR, punish: PUN } = ST.svc;
+const { createTracker } = require('./_event-exposure');
 let checks = 1;
 function ok(cond, msg) { assert.ok(cond, msg); checks++; }
 function eq(a, b, msg) { assert.deepStrictEqual(a, b, msg); checks++; }
@@ -32,6 +33,7 @@ for (const [seed, mode] of cases) {
     projects: 0, followups: 0, purchases: 0, trades: 0, saves: 0, marriages: 0,
     children: 0, maxLv: s.lv, years: [], systems: [], minHealth: 100 };
   const visited = new Set(), projects = new Set();
+  const exposure = createTracker();
   function audit() {
     const label = seed + '/' + mode + '/' + E.monthLabel(s);
     eq(s.stats.months, (s.date.y - 1) * 12 + s.date.m - 1, label + ' 日期和月数一致');
@@ -56,11 +58,13 @@ for (const [seed, mode] of cases) {
       eq(grade.careerLv, s.lv, label + ' 当前领导身份与机关建制职级一致：' +
         JSON.stringify({ band:s.post.band, sys:s.post.sys, org:s.post.org, kind:s.post.kind, title:s.post.title, hats:s.post.hats }));
     const list = G.instances(s);
+    exposure.observe(s, list);
     if (list.filter(x => !x.incident).length !== 8 && process.env.SHITU_CAREER_REPORT) {
       fs.writeFileSync('/workspace/shitu-system-audit/event-boundary.json', JSON.stringify(s, null, 2));
       console.log(JSON.stringify({ seed, date: s.date, source: s.post, events: s.monthEvents.items }));
     }
-    eq(list.filter(x => !x.incident).length, 8, label + ' 每月八件正常事务');
+    eq(list.filter(x => !x.incident).length, 8, label + ' 每月八件正常事务 ' +
+      s.post.deptName + '/' + s.post.title + '/' + list.map(x=>x.tplId+':'+x.source).join(','));
     eq(new Set(list.map(x => x.uid)).size, list.length, label + ' 事件实例不重复');
     const sources = {};
     s.monthEvents.items.filter(x => !x.incident && !x.follow && !x.derived && !x.chain && !x.link)
@@ -182,7 +186,7 @@ for (const [seed, mode] of cases) {
       if (rec.projectDone) row.completedProjects++;
       ok(++resolved <= 12, '当月办理循环有界');
     }
-    if (!s.over) eq(G.slotsLeft(s), 0, '每月能办满四件');
+    if (!s.over) eq(G.slotsLeft(s), 0, `每月能办满四件 ${seed}/${mode}/${s.date.y}.${s.date.m}/${s.post.deptName}/${s.post.title} ${G.instances(s).map(x=>x.tplId)}`);
     if (s.stats.months % 24 === 0) {
       ok(ST.rt.save.slotWrite(s, 0), '真实存档写入成功');
       const restored = ST.rt.save.slotRead(0);
@@ -207,6 +211,7 @@ for (const [seed, mode] of cases) {
   row.months = s.stats.months; row.projects = projects.size; row.punishments = s.punish.length;
   row.systems = [...visited]; row.ending = s.over.reason; row.age = s.age; row.lv = s.lv;
   row.netAssets = A.total(s); row.cash = s.money;
+  row.exposure = exposure.report();
   results.push(row);
   console.log(JSON.stringify({ seed, mode, months: row.months, events: row.events, moves: row.moves,
     maxLv: row.maxLv, projects: row.projects, reviews: row.reviews, ending: row.ending }));

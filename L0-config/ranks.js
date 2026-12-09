@@ -1,9 +1,9 @@
 /* ============================================================================
- * L0-config / ranks.js —— 十二级职级、最低任职年限链、退休年龄
+ * L0-config / ranks.js —— 十三级职级、最低任职年限链、退休年龄
  * _src: 3.2 等级设定（P0079–P0083）；T24 晋升年限链（11 行）；T25 退休年龄
  * ----------------------------------------------------------------------------
  * 说明：
- *   · lv 为内部序号 0..13：0=科员 … 11=正国家级（总理）；12/13 为 v0.41 新增的\n   *    政议局常委级 / 委员会中央主席级（用户 m22626：主席/副主席要有入口）。
+ *   · lv 为内部序号 0..13：0=科员、11=副国家级、12/13=正国家级（13 为主席席位）。
  *   · minYears 表示「在本级任职满多少年才可晋升下一级」，lv=11 无下一级，取 null。
  *   · retireAge 为「本级退休年龄」：到达该年龄仍未晋升更高职级者本局结束（3.2 退休截断）。
  *   · preRetire 为退休倒计时起始年龄（退休前一年），该级此后不再核发新的晋升节点。
@@ -66,6 +66,11 @@
   /* 取某级的定义（数据访问器，无业务逻辑） */
   ST.cfg.ranks.byLv = function (lv) {
     return LIST[lv] || null;
+  };
+  /* 最高级的两个序号区分岗位，处分、晋升年限和计薪共用同一级。 */
+  ST.cfg.ranks.careerLevel = function (lv) { return Math.min(12, Math.max(0, lv || 0)); };
+  ST.cfg.ranks.demoteLevel = function (lv, steps) {
+    return Math.max(0, ST.cfg.ranks.careerLevel(lv) - (steps || 1));
   };
   ST.cfg.ranks.byId = function (id) {
     for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return LIST[i];

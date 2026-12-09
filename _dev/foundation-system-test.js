@@ -54,25 +54,85 @@ assert.equal(I.lineOf('县市场监督管理局'), 'dev');
 assert.equal(I.lineOf('县医疗保障局'), 'health');
 assert.equal(I.lineOf('省工业和信息化厅'), 'tech');
 assert.equal(I.lineOf('望岳街道工委会纪工委'), 'superv');
+assert.equal(C.poolClassOf({ deptName:'望岳街道工委会纪工委', title:'纪工委书记' }), 'disc');
 assert.equal(catalog.some(t=>['miit','medins','samr','commerce'].includes(t.line)),false);
-assert.equal(catalog.some(t=>t.id==='commerce.C4.a'&&t.line==='dev'),true);
-assert.equal(catalog.some(t=>t.id==='medins.C4.a'&&t.line==='health'),true);
-assert.ok(ST.content.foundationAudit.archived > 0);
-const archivedJob=job('dev','city','staff',19);
-const retired=Object.values(ST.content.retiredTemplates).find(t=>t.line==='dev'&&EV.authorized(archivedJob,t,'daily'));
-assert.ok(retired && !catalog.some(t=>t.id===retired.id));
-archivedJob.monthEvents={ y:archivedJob.date.y,m:archivedJob.date.m,officeVersion:1,
-  items:[{uid:'t990',tplId:retired.id}],done:[] };
-assert.equal(G.byUid(archivedJob,'t990').tplId,retired.id);
-assert.equal(G.resolve(archivedJob,'t990',0).tplId,retired.id);
+assert.equal(catalog.some(t=>t.id==='commerce.C4.a'||t.id==='medins.C4.a'),false);
+assert.ok(catalog.some(t=>t.id==='dev.F4.2.2'&&t.line==='dev'));
+assert.ok(catalog.some(t=>t.id==='health.F4.1.0'&&t.line==='health'));
+assert.equal(ST.content.retiredTemplates, undefined);
+assert.equal(catalog.some(t=>t.line==='dept'||t.line==='xsys'),false);
+const obsoleteJob=job('dev','city','staff',19);
+obsoleteJob.monthEvents={ y:obsoleteJob.date.y,m:obsoleteJob.date.m,officeVersion:1,
+  items:[{uid:'t990',tplId:'gen-obsolete',required:true}],incidentQueue:['t990'],done:[] };
+assert.equal(G.reconcileOffice(obsoleteJob),1);
+assert.equal(G.byUid(obsoleteJob,'t990'),null);
+assert.deepEqual(obsoleteJob.monthEvents.incidentQueue,[]);
+for (const t of catalog) {
+  assert.ok(ST.content.lines[t.ownerLine], `没有主责 ${t.id}`);
+  for (const v of t.variants ? Object.values(t.variants) : [t]) {
+    assert.deepEqual([...new Set(v.opts.map(o=>o.decide))].sort(),
+      ['accomplish','improper','procedural','tradeoff'], t.id);
+  }
+}
 const local = job('fsr','city','deputy',1), central = job('fsr','central','deputy',2);
-const finance = catalog.find(t=>t.line==='fsr' && t.roles.includes('D') && t.bandGate?.length===1);
+const finance = catalog.find(t=>t.id==='fsr.F4.5.0');
 assert.ok(finance);
-assert.equal(EV.fitGate(finance,EV.variantOf(finance,local),local),false);
-assert.ok(EV.pickable(central,catalog).some(t=>t.line==='fsr'&&t.bandGate?.length===1));
-assert.ok(EV.pickable(local,catalog).some(t=>t.id==='fsrf.C4.e'));
+assert.match(EV.variantOf(finance,local).title,/国企担保/);
+assert.match(EV.variantOf(finance,central).title,/金融机构/);
+assert.ok(EV.pickable(central,catalog).some(t=>t.line==='fsr'&&t.bandScenes?.central));
+assert.ok(EV.pickable(local,catalog).some(t=>t.id==='fsr.F4.4.0'));
+const coordinator=job('govOffice','county','deputy',18);
+Object.assign(coordinator.post,{ title:'副县长',org:{top:'人民政府'},deptName:'人民政府',line:'gov',areas:['农业农村'] });
+assert.equal(EV.authorized(coordinator,catalog.find(t=>t.id==='waterf.C4.a'),'daily'),true);
+assert.match(EV.variantOf(catalog.find(t=>t.id==='waterf.C4.a'),coordinator).body,/专业审批.*由主责机关办理/);
+assert.equal(EV.seatOf(job('water','city','deputy',2)),'dept');
+assert.doesNotMatch(EV.variantOf(catalog.find(t=>t.id==='waterf.C4.a'),job('water','city','deputy',2)).body,/你只协调分工范围内的责任单位/);
+assert.equal(EV.authorized(coordinator,catalog.find(t=>t.id==='health.F4.1.3'),'daily'),false);
+const witness=job('fsr','city','deputy',255);
+G.fallenHook(witness,{name:'许文青'});
+// 隔离补池随机性：先让真实月度抽取处理已经注入的这张卡。
+const refill=G.refill;
+try { G.refill=()=>0; G.monthly(witness); } finally { G.refill=refill; }
+const witnessCard=G.instances(witness).find(v=>v.tplId==='drv.C5.b');
+assert.ok(witnessCard && witnessCard.personal && witnessCard.title.includes('许文青'));
+assert.equal(witnessCard.ownerLine,'superv');
 
 const distribution = {};
+const pool = ST.svc.pool;
+const seats = new Set();
+const supplyGaps = [];
+const seatState = clone(base);
+function checkSeat(s) {
+  const k=JSON.stringify([s.post.band, EV.roleOf(s), EV.lineOf(s), EV.sysClsOf(s),
+    EV.seatOf(s), EV.gateOf(s.lv), s.post.areas, s.post.core]);
+  if (seats.has(k)) return;
+  seats.add(k);
+  const sources = {};
+  EV.pickable(s,catalog).filter(t=>!G.isFollowTpl(t)).forEach(t=>{
+    const source=pool.sourceOf(s,t);
+    sources[source]=(sources[source]||0)+1;
+  });
+  const capacity=Object.entries(sources).reduce((sum,[source,count])=>{
+    const cap=pool.srcCap(source,G.SLOTS);
+    return sum+Math.min(cap,Math.max(0,count-cap));
+  },0);
+  if (capacity<G.SLOTS) supplyGaps.push(`${k} ${JSON.stringify(sources)} => ${capacity}`);
+}
+for (const band of ['town', ...bands]) for (let lv=0;lv<=13;lv++) {
+  for (const entry of C.sysPosts(band,lv)) {
+    seatState.lv=lv;
+    seatState.post=PP.sysCandidate(seatState,ST.svc.rng.at(1,'foundation-supply'),{band,lv,entry});
+    if (seatState.post) checkSeat(seatState);
+  }
+}
+for (const band of bands) for (const line of Object.keys(I.gov)) {
+  for (const role of I.chiefOnly(I.nameOf(line, band)) ? ['chief'] : roles) {
+    const s=job(line,band,role,12);
+    s.post.core=0.20;
+    checkSeat(s);
+  }
+}
+assert.deepEqual(supplyGaps, [], '避免连续出同一模板时仍满足月度来源和待办数');
 for (const line of ['water','data','fsr','govOffice']) {
   distribution[line] = {};
   for (const role of roles) {
@@ -101,7 +161,8 @@ for (const line of ['water','data','fsr','govOffice']) {
         const available = G.instances(s).filter(v=>!v.done);
         const candidate = available.find(v=>v.required) || available.find(v=>!v.noSlot);
         assert.ok(candidate);
-        assert.ok(G.resolve(s,candidate.uid,0), `${line}/${role}/${m}/${candidate.tplId}`);
+      const pick = candidate.opts.findIndex(o=>o.decide==='accomplish');
+      assert.ok(G.resolve(s,candidate.uid,pick), `${line}/${role}/${m}/${candidate.tplId}`);
       }
       assert.equal(G.slotsLeft(s),0);
     }
@@ -146,4 +207,4 @@ assert.equal(C.centralPost(premier.post).title,'总理');
 assert.equal(ST.svc.offers.centralTransfer(premier,'rotate').length,4);
 
 console.log(JSON.stringify(distribution));
-console.log('PASS：真实页面的建制、单位和五口，72 个薄条线月份、八选四及旧档一次性迁移');
+console.log(`PASS：建制、单位和五口；${seats.size} 类真实岗位的相邻月待办容量；72 个薄条线月份、八选四`);

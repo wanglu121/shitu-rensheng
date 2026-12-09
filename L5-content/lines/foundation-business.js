@@ -2,7 +2,7 @@
  * four different decisions; the player sees the version their post can carry out. */
 (function (ST) {
   'use strict';
-  var C = ST.content, G = ST.svc.gen;
+  var C = ST.content;
   var catalogs = {
     water: ['水利','agri_water',[
       ['own','旱情期间，两处渠首要争同一批灌溉水','上游渠系检修尚未完成，水库出库量只够一处满负荷供水。下游成片农田已进入抽穗期。',
@@ -147,39 +147,20 @@
         '向发文单位核对公开范围和敏感字段，移除无关信息后再发布','先发办理条件与公开咨询方式，附表复核后补登','保留待公开版本并报审，不扩大外发范围','沿用内部传阅稿公开，以公开时限紧为由跳过审查']
     ]]
   };
+  C.foundationRows = C.foundationRows || {};
   Object.keys(catalogs).forEach(function (line) {
     var cat = catalogs[line];
     C.defineLine({ key:line, name:cat[0], depts:[], clusters:[cat[1]] });
-    C.addTemplates(cat[2].map(function (d, idx) {
-      var id = line.toLowerCase() + 'f.C4.' + String.fromCharCode(97 + idx), variants = {};
-      var slots = d[1].indexOf('{place}') >= 0 ? { place:{ kind:'place' } } : {};
-      ['C','D','E','M','P'].forEach(function (role) {
-        var prefixes = {
-          C: ['核对并拟报：','提出分步办理建议：','登记缺口并按程序送审：',''],
-          D: ['核实分管职责并督促主办单位依法办理：','协调主办单位先落实合法部分：','提请有权负责人审定：',''],
-          E: ['组织协调部门复核并执行获准方案：','协调先落实已核准部分：','保留记录并交有权机关复核：',''],
-          M: ['组织本机关依法办理：','在授权范围内分期办理：','请有权机构补充核定：',''],
-          P: ['主持研究分工并督其核实：','先督办事实明确的部分：','提请有权机关研究：','']
-        }[role];
-        variants[role + '@gov'] = { title:d[1], body:d[2], source:d[0], slots:slots,
-          phase:role === 'C' || role === 'D' ? 4 : 5,
-          affair:role === 'C' ? 'executive' : 'supervisory', size:role === 'C' ? 0.5 : role === 'D' ? 1 : 1.5,
-          opts:['great','good','pass','poor'].map(function (tier, i) {
-            return { tier:tier, decide:['accomplish','tradeoff','procedural','improper'][i],
-              text:prefixes[i] + d[3+i], mods:i === 3 ? { overreach:1, noBenefit:true } : {} };
-          })
-        };
-      });
-      var t = { id:id, line:line, title:d[1], body:d[2], affair:'supervisory', variants:variants,
-        portfolio:true,
-        cluster:cat[1], source:d[0], scope:'external', urgency:1, priority:1, decay:1, flags:{ overreach:true } };
-      if (line === 'fsr') t.bandGate = ['county','city','province','central'];
-      if (G && (line === 'water' && [1,3,6,9].indexOf(idx) >= 0 || line === 'govOffice' && [1,5,6,8].indexOf(idx) >= 0)) {
-        t.crossMonthRoot = true; t.responsibility = { line:line };
-        G.FOLLOW_PROFILES[id] = line === 'water' || idx === 6 ? 'acceptance' : 'petition';
-      }
-      return t;
-    }), line);
+    var profiles = { water:{1:'acceptance',3:'acceptance',6:'acceptance',9:'acceptance'},
+      govOffice:{1:'petition',5:'petition',6:'acceptance',8:'petition'} };
+    var coordination = { water:[0,4,10,12,14], data:[2,4,7,13,15], fsr:[2,3,9,14,16],
+      govOffice:[1,4,8,10,11] };
+    C.foundationRows[line] = (C.foundationRows[line] || []).concat(cat[2].map(function (d, idx) {
+      var id = line.toLowerCase() + 'f.C4.' + String.fromCharCode(97 + idx);
+      return [id, {own:'o',people:'p',bureau:'b',cross:'x'}[d[0]], cat[1]].concat(d.slice(1), [{
+        follow:(profiles[line] || {})[idx], coordinate:coordination[line].indexOf(idx) >= 0
+      }]);
+    }));
   });
   C.defineLine({ key:'tech', name:'技术发展', depts:[], clusters:['tech','commerce_soe'] });
 })(typeof window !== 'undefined' ? window.ST : global.ST);

@@ -6,7 +6,7 @@
  * 咬合的若干环，上一环的处置结果决定下一环是否、以何种面貌出现。
  *
  * 七条链按 3.5.16 矩阵逐条对应，节点模板是 link 线专属的 lk.* 卡
- * （L5-content/lines/link-chain-a.js / link-chain-b.js，带 chainDelta 四档Δ，
+ * （L5-content/lines/reviewed-contracts.js，带 chainDelta 四档Δ，
  *  数值即 3.5.17 表）。link 线不进日常池，只由本文件按链投放。
  *
  * 触发格式：'start'（链首）或 '<前驱节点id>:<档位>'，档位可写
@@ -34,11 +34,12 @@
     pil1: { lines: ['proc'] }, pil2: { lines: ['mee'] }, pil3: { lines: ['proc'] },
     pil4: { lines: ['court'] },
     jsd1: { lines: ['superv'] }, jsd2: { lines: ['proc'] }, jsd3: { lines: ['court'] },
-    jsd4: { lines: ['gov', 'fin', 'dev', 'org', 'pub', 'housing', 'natres', 'audit'] },
+    jsd4: { lines: ['gov'], government: true },
     sup1: { lines: ['npc'] }, sup2: { lines: ['audit'] }, sup3: { lines: ['superv'] },
     sup4: { lines: ['proc'] },
-    pet1: { lines: ['gov'], service: true }, pet2: { lines: ['gov'], service: true },
-    pet3: { lines: ['gov'], service: true }, pet4: { government: true },
+    pet1: { lines: ['govOffice', 'gov'], owner:'govOffice', service: true },
+    pet2: { lines: ['govOffice', 'gov'], owner:'govOffice', service: true },
+    pet3: { lines: ['govOffice', 'gov'], owner:'govOffice', service: true }, pet4: { government: true },
     cmn1: { lines: ['org'] }, cmn2: { standing: true }, cmn3: { lines: ['polaff'], bands: ['city', 'province', 'central'] },
     cmn4: { government: true }
   };
@@ -53,15 +54,14 @@
     if (rule.head && I.seatOf(s) !== 'head') return false;
     if (rule.standing && !(id ? id.standing : p.standing)) return false;
     if (rule.bands && rule.bands.indexOf(p.band) < 0) return false;
-    if (rule.service && p.band !== 'town' &&
-        !/政府|政务服务|热线|信访/.test(String(p.org && p.org.top || p.deptName || ''))) return false;
+    if (rule.service && p.band !== 'town' && line !== 'govOffice') return false;
     return true;
   };
 
   /* 协办机关（3.5.16 表"协办·联动机关"列）——随节点带出，界面显示协办徽章 */
   L.LINKAGE_MAP = {
     'lk_budget': {
-      name: '预算与决算审批链', assists: ['审计局', '各支出部门'],
+      name: '预算与决算审批链', assists: ['审计机关', '本级支出主管机关'],
       nodes: [
         { id: 'bud1', tplId: 'lk.bud1', trigger: 'start',    desc: '财政编草案：收支缺口怎么摆平' },
         { id: 'bud2', tplId: 'lk.bud2', trigger: 'bud1:any', desc: '政府综合报请民大审查' },
@@ -70,7 +70,7 @@
       ]
     },
     'lk_invest': {
-      name: '政府投资立项与预算衔接链', assists: ['自然资源局', '生态环境局', '民众代表大会'],
+      name: '政府投资立项与预算衔接链', assists: ['本级自然资源主管机关', '本级生态环境主管机关', '本级民众代表大会'],
       nodes: [
         { id: 'inv1', tplId: 'lk.inv1', trigger: 'start',    desc: '发改核备案：先建后批的既成事实' },
         { id: 'inv2', tplId: 'lk.inv2', trigger: 'inv1:any', desc: '财政配套资金拨付：超概算追加' },
@@ -79,7 +79,7 @@
       ]
     },
     'lk_criminal': {
-      name: '普通刑事司法衔接链', assists: ['社区（线索）'],
+      name: '普通刑事司法衔接链', assists: ['依法提供线索的单位'],
       nodes: [
         { id: 'cri1', tplId: 'lk.cri1', trigger: 'start',    desc: '公安侦查攻坚：快破还是刑讯逼供' },
         { id: 'cri2', tplId: 'lk.cri2', trigger: 'cri1:any', desc: '检察院批捕公诉把关' },
@@ -88,7 +88,7 @@
       ]
     },
     'lk_pil': {
-      name: '生态环境公益诉讼链', assists: ['生态环境局', '法院'],
+      name: '生态环境公益诉讼链', assists: ['有管辖权的生态环境机关', '有管辖权的法院'],
       nodes: [
         { id: 'pil1', tplId: 'lk.pil1', trigger: 'start',         desc: '检察院立案、拟诉前检察建议' },
         { id: 'pil2', tplId: 'lk.pil2', trigger: 'pil1:any',      desc: '生态主管被督促履职到场处置' },
@@ -106,7 +106,7 @@
       ]
     },
     'lk_sup': {
-      name: '监督合力链', assists: ['政府综合（审计代办）'],
+      name: '监督合力链', assists: ['有关主责机关'],
       nodes: [
         { id: 'sup1', tplId: 'lk.sup1', trigger: 'start',    desc: '民大备案审查与专题询问材料' },
         { id: 'sup2', tplId: 'lk.sup2', trigger: 'sup1:any', desc: '审计报告签批：瞒报还是查实' },

@@ -163,6 +163,13 @@
         nv.title = v.title; nv.body = v.body;
         nv.slots = v.slots || {};
         nv.opts = (v.opts || []).map(normOpt);
+        if (v.bandViews) {
+          nv.bandViews = {};
+          Object.keys(v.bandViews).forEach(function (band) {
+            var view = v.bandViews[band];
+            nv.bandViews[band] = Object.assign({}, view, { opts:(view.opts || []).map(normOpt) });
+          });
+        }
         t.variants[k] = nv;
       }
       t.serving = Object.keys(t.variants);
@@ -182,15 +189,16 @@
 
   /* ---- 变体查找：等级 × 系统口 × 座位 逐级退回 ----
    * 'M@gov.dept' → 'M@gov' → 'M'。都没有 → null（这张卡对该玩家不可见）。 */
-  T.variantFor = function (t, role, sysCls, seat) {
+  T.variantFor = function (t, role, sysCls, seat, band) {
     if (!t || !t.variants) return null;
+    function view(v) { return v && v.bandViews ? v.bandViews[band] || null : v || null; }
     if (sysCls) {
       if (seat && t.variants[role + '@' + sysCls + '.' + seat]) {
-        return t.variants[role + '@' + sysCls + '.' + seat];
+        return view(t.variants[role + '@' + sysCls + '.' + seat]);
       }
-      if (t.variants[role + '@' + sysCls]) return t.variants[role + '@' + sysCls];
+      if (t.variants[role + '@' + sysCls]) return view(t.variants[role + '@' + sysCls]);
     }
-    return t.variants[role] || null;
+    return view(t.variants[role]);
   };
 
   /* ---- 取字符串里的全部占位符：{subject} / {amount} ---- */
@@ -214,7 +222,11 @@
     /* 1. id —— 联动链专属卡（lk.*，linkage.js 强制前缀）走单独格式，其余 线.格.变体 */
     if (!t.id) e.push(id + '：缺少 id');
     else if (/^lk\.[a-z]+\d+$/.test(t.id)) { /* 联动环节：bud1/pet3… 合法 */ }
-    else if (!/^[a-z][a-z0-9]*\.[A-Z]\d\.[a-z][a-z0-9_]*$/.test(t.id)) {
+    else if (/^[a-z][a-zA-Z0-9-]*\.F4\.[0-5]\.[0-5]$/.test(t.id)) { /* 分层业务题：题材 × 来件状态 */ }
+    else if (/^project\.[a-z][a-z-]*\.(county|city|province|central)$/.test(t.id) &&
+        t.projectType && t.id.split('.')[1] === t.projectType) { /* 明确分层项目入口 */ }
+    else if (/^case\.[a-z][a-z-]*$/.test(t.id) && t.caseKey === t.id.slice(5)) { /* 独立业务链 */ }
+    else if (!/^[a-z][a-z0-9-]*\.[A-Z]\d\.[a-z][a-z0-9_]*$/.test(t.id)) {
       e.push(id + '：id 应形如 线.格.变体，如 gov.C4.a');
     }
 

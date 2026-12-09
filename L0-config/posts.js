@@ -421,18 +421,7 @@
   /* 从岗位对象取池口：用系统分类 5 值，再按机关名/旧细分值拆 disc。
    * 支持两个来源：①机关名含纪委/监察院；②旧 sysOf 细分值为 disc/supervisory。 */
   P.poolClassOf = function (o) {
-    o = o || {};
-    var d = String(o.deptName || (o.org && (o.org.top || o.org.deptName || o.org.mid)) || '');
-    var t = String(o.title || '');
-    if (/纪律检查委员会|纪委|监察院|监察委员会/.test(d + '|' + t)) return 'disc';
-    var cls = P.sysClassOf(o);
-    if (cls === 'committee') {
-      /* 委员会本级/工作部门=party；纪委/监察院已在上面拆出 */
-      return 'party';
-    }
-    if (cls === 'court' || cls === 'procuratorate') return 'legal';
-    if (cls === 'npc') return 'npc';
-    return 'gov';
+    return P.poolClass(P.postSys(o || {}));
   };
 
   /* --------------------------------------------------------------------------

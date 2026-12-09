@@ -139,7 +139,7 @@
         rec.demoted = false;
         rec.note = (rec.note ? rec.note + '；' : '') + '科员无级可降，处分期延长至 ' + periodYears + ' 年';
       } else {
-        var target = Math.max(0, s.lv - (cfg().demote.stepLevels || cfg().demote.steps || 1));
+        var target = ST.cfg.ranks.demoteLevel(s.lv, cfg().demote.steps);
         rec.demoted = true;
         rec.demoteTo = target;
         var ENGr = ST.rt && ST.rt.engine;
@@ -153,7 +153,7 @@
            * 免职（旧职）在改职级前抓快照，归档时在前；任职（降后新职）在后。 */
           var oldSnapP = ENGr && ENGr.postSnap ? ENGr.postSnap(s) : null;
           var oldLvP = s.lv;
-          s.lv = target;
+          s.lv = s.post.lv = target;
           /* 降级 = 层级发生变化 → 层级年限与岗位年限同时归零（用户 m02945 / 5.3）*/
           if (ENGr && ENGr.stampTenure) ENGr.stampTenure(s, 'rank');
           else { s.lvYears = 0; s.postYears = 0; }

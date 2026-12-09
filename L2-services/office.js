@@ -13,7 +13,7 @@
     if (typeof lv !== 'number') lv = typeof p.lv === 'number' ? p.lv : 0;
     var stamp = [lv, p.band, p.sys, p.title, p.kind, p.dept, p.deptName, p.lineOrg, p.orgClass, p.line, p.standing,
       p.prov, p.city, p.county, p.town, p.org && p.org.top, p.org && p.org.mid, p.org && p.org.sec, p.org && p.org.sub,
-      p.seat, p.highConfig && p.highConfig.seat].join('|');
+      p.seat, Array.isArray(p.areas) ? p.areas.join(',') : '', p.highConfig && p.highConfig.seat].join('|');
     var cached = identities.get(p);
     if (cached && cached.stamp === stamp) return cached.value;
     var sys = C.postSys(p), band = p.band || 'county', title = String(p.title || '');
@@ -37,9 +37,12 @@
     if ((sys === 'party' || sys === 'committee') &&
         (canonicalLine === 'office' || canonicalLine === 'policy')) line = canonicalLine;
     if (committee) line = 'party-lead';
-    var inner = [org.mid, org.sec, org.sub].filter(Boolean).join('·');
-    var unitSupport = /人事|干部|组织|党建|机关党委/.test(inner) ? 'personnel' :
-      /办公室|综合|文秘|机要|档案|后勤/.test(inner) ? 'office' : '';
+    var units = [org.mid, org.sec, org.sub].filter(Boolean), inner = units.join('·');
+    var personnelUnit = /^(?:机关党委|(?:离退休)?人员管理|人事(?:教育|管理|劳动|教育培训)?|机关党建|教育培训|干部人事)(?:司|局|处|科|股|室)?$/;
+    var officeUnit = /^(?:办公室|机关事务|行政后勤|后勤保障|文秘|文电|机要|综合事务|综合)(?:司|局|处|科|股|室)?$/;
+    // 组织部的干部工作、两办的文电档案、数统局的综合统计都是本线业务。
+    var unitSupport = (line !== 'org' && units.some(function (u) { return personnelUnit.test(u); })) ? 'personnel' :
+      (['office','govOffice','policy'].indexOf(line) < 0 && units.some(function (u) { return officeUnit.test(u); })) ? 'office' : '';
     var authority = committee ? (kind === 'chief' || kind === 'chair' ? 'party-chief' : 'party-deputy') :
       scope === 'government' ? (kind === 'chief' ? 'gov-chief' : kind === 'exec' ? 'gov-exec' : 'gov-deputy') :
       scope === 'staff' ? 'prepare' : scope === 'inner' ? 'unit-review' :
@@ -82,7 +85,7 @@
     var lateral = type === 'reuse' || type === 'rotate' || type === 'marginal';
     var sameRank = lateral && a.lv >= 12 && b.lv >= 12;
     var expected = type === 'promote' ? a.lv + 1 + (s._skipLevel ? 1 : 0) :
-      type === 'demote' ? Math.max(0, Math.min(12, a.lv) - 1) : a.lv;
+      type === 'demote' ? ST.cfg.ranks.demoteLevel(a.lv, ST.cfg.powers.demote.steps) : a.lv;
     if (type === 'promote' && (a.lv >= 12 || expected > 12) ||
         type !== 'idle' && !sameRank && b.lv !== expected) return { ok: false, reason: '目标职级与变动类型不符' };
     if (type === 'idle' && (a.lv >= 11 || b.lv >= 11))
@@ -267,13 +270,14 @@
     s.dutyLedger = s.dutyLedger.filter(function (r) { return r.y >= s.date.y - 4; });
   };
   /* 后续和恶化关乎原决定；按当前职责处理这一环，不借原模板的行政权限。 */
-  O.consequence = function (s, tpl, personal) {
-    var id = O.describe(s), copy = Object.assign({}, tpl), texts;
+  O.consequence = function (s, tpl, personal, originOwner) {
+    var id = O.describe(s), copy = Object.assign({}, ST.svc.inst.effectiveTpl(tpl,s)), texts;
     copy.variants = null; copy.roles = [id.role];
     copy.phase = id.role === 'C' || id.role === 'D' ? 4 : 5;
     copy.size = id.role === 'C' ? 0.5 : id.role === 'D' ? 1 : Math.max(1.5, copy.size || 1.5);
     copy.affair = id.role === 'C' ? 'executive' : 'supervisory';
     copy.responsibility = { line: id.committee ? 'party-lead' : id.unitSupport ? 'duty-' + id.unitSupport : id.line };
+    if (copy.ownerScope === 'case') copy.ownerLine = originOwner || id.line;
     if (personal) texts = [
       '提交本人经办的完整记录与责任说明，配合有权机关核查，业务纠正交原单位按权限处理',
       '先说明已核清的本人参与事实，待核部分列明补证期限，接受责任核查范围扩大',
@@ -301,9 +305,16 @@
       '保留原决定和待核事实，按权限提交责任与整改建议，未核实部分不宣称完成',
       '删改原决定掩盖未落实事项，要求下属按照纸面进度报完成'
     ];
-    copy.opts = (tpl.opts || []).map(function (o) {
+    copy.opts = (copy.opts || []).map(function (o) {
       var key = o.decide || ST.svc.inst.decisionKey(o.tier, o);
       var idx = ['accomplish', 'tradeoff', 'procedural', 'improper'].indexOf(key);
+      if (!personal && !id.committee && tpl.version >= 3) {
+        var suffix = idx === 3 ? '' : id.role === 'C' ?
+          '；你核对原始依据并报主管，单位决定按权限审定' :
+          id.govHead && id.role !== 'M' ? '；按分工跟进，业务决定由主责机关作出' :
+          '；按本机关职责办理，权限外事项交有权机关';
+        return Object.assign({}, o, { text:o.text.replace(/[。；]+$/, '') + suffix, startProject:null });
+      }
       return Object.assign({}, o, { text: texts[idx >= 0 ? idx : 2], startProject: null });
     });
     copy.body = String(copy.body || '') + '\n本轮职责：' + id.duty + '。';

@@ -33,7 +33,7 @@ const syncResult = byName('sync-assets').sync();
 [
   { name: '两端实际资源 SHA-256 与源文件、清单一致', ok: syncResult.identical },
   { name: 'index.html 引用的资源均存在', ok: syncResult.missing.length === 0 },
-  { name: '至少同步 100 个资源文件', ok: syncResult.count >= 100 }
+  { name: '同步覆盖完整运行清单', ok: syncResult.count === byName('sync-assets').collect().length }
 ].forEach(c => report('sync-assets', c.name, c.ok));
 if (syncResult.missing.length) console.log('         missing: ' + syncResult.missing.join(', '));
 

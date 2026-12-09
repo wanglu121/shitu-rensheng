@@ -484,6 +484,11 @@
           : '') +
         (ca.fame ? '\n本年「风评清廉」在册：组织评价好，评估与过会都略有加分。' : '');
       sh.body.appendChild(extra);
+      var edName = { bachelor:'本科', master:'硕士', doctor:'博士' }[S.education] || '本科';
+      var edBoost = ST.svc.promote.educationBoost(S);
+      sh.body.appendChild(muted('学历：' + edName + ' · 本岗位层级助力 ×' + edBoost.toFixed(2) +
+        (ca.senior ? '，计入候选人竞争评分。' : '，计入晋升机会。') +
+        '年限、政绩、处分和实际岗位空缺条件仍需满足。'));
     }
 
     /* 用户 m08530⑧：自主申请一年只能申请一次，申请后按钮即置灰（次年恢复）。
@@ -4701,6 +4706,39 @@
     wrap.appendChild(dice);
     sh.body.appendChild(wrap);
 
+    var education = null;
+    if (S.stats && S.stats.months === 0 && S.entry && !S.entry.accepted) {
+      var edLabel = h('label', 'namelab', '入职学历');
+      edLabel.htmlFor = 'entry-education';
+      sh.body.appendChild(edLabel);
+      education = h('select', 'name-input');
+      education.id = 'entry-education';
+      [['bachelor','本科 · 22岁 · 科员'], ['master','硕士 · 24岁 · 四级主任科员'],
+        ['doctor','博士 · 27岁 · 二级主任科员']].forEach(function (row) {
+        var option = h('option', null, row[1]);
+        option.value = row[0];
+        education.appendChild(option);
+      });
+      education.value = S.education || 'bachelor';
+      sh.body.appendChild(education);
+      var edHelp = h('div', 'muted');
+      edHelp.id = 'entry-education-help';
+      edHelp.style.cssText = 'font-size:12px;line-height:1.8;margin:6px 0 12px;';
+      education.setAttribute('aria-describedby', edHelp.id);
+      function explainEducation() {
+        var intro = {
+          bachelor:'本科：22岁、科员；分配到乡镇或县级机关。',
+          master:'硕士：24岁、四级主任科员；县级10%、市级60%、省级30%。',
+          doctor:'博士：27岁、二级主任科员；市级20%、省级40%、中央40%。'
+        };
+        edHelp.textContent = intro[education.value] +
+          '先抽系统口，再在该口允许的层级中分配。学历助力随岗位层级变化，晋升进度中可查看；不缩短任职年限，也不替代政绩门槛。';
+      }
+      education.addEventListener('change', explainEducation);
+      explainEducation();
+      sh.body.appendChild(edHelp);
+    }
+
     /* 改姓时同步左侧预览 */
     Array.prototype.forEach.call(chips.children, function (c) {
       c.addEventListener('click', function () { sur.textContent = pick; });
@@ -4720,6 +4758,8 @@
         giv = r.pick(N.given1 || ['明']) +
           (r.chance(0.45) ? r.pick(N.given2 || ['华']) : '');
       }
+      if (education && education.value !== S.education)
+        S = ST.rt.engine.newRun(S.seed, { education:education.value, baseYear:S.baseYear });
       S.name = pick + giv;
       S._named = true;
       /* 存档失败（隐私模式/存储被禁/写满）也不能把玩家困在立名屏——

@@ -112,7 +112,18 @@ function sync(options = {}) {
   const json = JSON.stringify(manifest, null, 2);
   for (const target of targets) {
     fs.mkdirSync(target, { recursive: true });
-    fs.writeFileSync(path.join(target, 'assets-manifest.json'), json, 'utf8');
+    const manifestPath = path.join(target, 'assets-manifest.json');
+    // 仅删除前一版同步清单中已退役的模板脚本，保留平台自身资源。
+    let previous;
+    try { previous = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch (e) { previous = null; }
+    if (previous && Array.isArray(previous.order)) {
+      const active = new Set(list);
+      for (const rel of previous.order) {
+        if (typeof rel === 'string' && /^L5-content\/lines\/[a-z0-9-]+\.js$/.test(rel) && !active.has(rel))
+          fs.rmSync(path.join(target, rel), { force: true });
+      }
+    }
+    fs.writeFileSync(manifestPath, json, 'utf8');
   }
 
   return Object.assign({ copied: list }, verify(options));

@@ -55,11 +55,6 @@
     s.attrs.net = 25 + ST.svc.rng.stream(s, 'world').int(11);
     s.attrs.health = 90;
 
-    /* 出身起始覆盖（2026-12-06 bug 修复）：M.create 里的 start 覆盖会被上面的随机赋值冲掉，
-     * 且干部子弟 band 判定需真实岗位（entry.roll 已执行）。故在此重新应用一次——
-     * 此时 band 已定、随机已写，覆盖才落到最终开局值。定级（educationStartLv）在 M.create
-     * 已按学历设好，不随属性随机变动，无需重设。applyOriginStart 幂等，直调 M.create 不受影响。 */
-    if (ST.model && ST.model.applyOriginStart) ST.model.applyOriginStart(s);
 
     /* 薪酬：入职时按单位层级锚定月薪基数、抽地区经济档（4.3）。
      * 用户 m20265：`entry.roll` 已用 'pay' 流算过一次，这里若再算会把岗位与薪资/收支
@@ -371,10 +366,6 @@
         if (typeof v !== 'number') return;
         s.attrs[k] = Math.round((v + (E.NEUTRAL_ATTR - v) * 0.02) * 10) / 10;
       });
-      /* 出身护栏（DESIGN-PERSON）：月度回归把属性值往中性 60 拉，会侵蚀出身长板
-       * （如做题家 rep 下限 65 高于中性 60，回归两年就跌破）。故回归后按出身再夹一次，
-       * 与 apply.delta 的结算后钳制共用 M.clampToOrigin 单一真源。 */
-      if (ST.model && ST.model.clampToOrigin) ST.model.clampToOrigin(s);
     }
     /* 廉政风险（2026-11-08，用户定稿：累积型，数值越大越危险）。
      *   ① 场合漂移：人脉越广，饭局/请托/代收的场合越多，风险向基线靠拢
@@ -664,7 +655,9 @@
       var isLeader = ST.svc.office ? ST.svc.office.describe(s).leader :
         ['chief', 'exec', 'deputy', 'inner', 'chair'].indexOf(kindNow) >= 0;
       if (s.pendingOffer && (s.pendingOffer.type === 'promote' || s.pendingOffer.type === 'reuse' ||
-          (s.pendingOffer.list || []).some(function (c) { return c.lv > s.lv; }))) {
+          (s.pendingOffer.list || []).some(function (c) {
+            return cfg().ranks.careerLevel(c.lv) > cfg().ranks.careerLevel(s.lv);
+          }))) {
         s.pendingOffer = null;
         delete s._idleLvUp; delete s._nearRetirePlacing;
         log.push('年度绩效不合格，原待提拔或重用安排取消，按考核结果处理。');
@@ -672,7 +665,8 @@
 
       var doDemote = function () {
         var oldLvD = s.lv;
-        s.lv = Math.max(0, s.lv - 1);
+        s.lv = cfg().ranks.demoteLevel(s.lv);
+        s.post.lv = s.lv;
         E.stampTenure(s, 'rank');
         delete s._guizhangBoost;
         delete s.post.guizhang;

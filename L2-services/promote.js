@@ -184,9 +184,14 @@
   function seniorRule(lv) { return S0().seniorVacancies.tiers[lv]; }
   PR.requiresVacancy = function (lv) { return !!seniorRule(lv); };
 
-  function seniorCompetition(rule, sc) {
+  PR.educationBoost = function (s) {
+    var row = (S0().eduPromo || {})[(s.post && s.post.band) || 'county'] || {};
+    return row[s.education || 'bachelor'] || 1;
+  };
+  function seniorCompetition(rule, sc, eduBoost) {
     var conf = S0().seniorVacancies;
-    var score = +(sc.baseS + Math.min(conf.bonusCap, (sc.S - sc.baseS) * conf.bonusScale)).toFixed(4);
+    var score = +((sc.baseS + Math.min(conf.bonusCap, (sc.S - sc.baseS) * conf.bonusScale)) *
+      eduBoost).toFixed(4);
     return { score: score, rivals: rule.rivals,
       p: Math.pow(clamp((score - rule.min) / (rule.max - rule.min), 0, 1), rule.rivals) };
   }
@@ -259,11 +264,12 @@
     var sc = PR.S(s);
     var nm = sc.f;
     var senior = seniorRule(s.lv);
+    var eduBoost = PR.educationBoost(s);
     if (senior) {
-      var ranking = seniorCompetition(senior, sc);
+      var ranking = seniorCompetition(senior, sc, eduBoost);
       return { from: s.lv, to: s.lv + 1, mode: row.mode, minYears: row.minYears,
         S: ranking.score, pv: PR.pv(s).pv, p: +ranking.p.toFixed(4), rivals: ranking.rivals,
-        senior: true, stayFix: 0, f: sc.f, w: sc.w, norms: nm };
+        senior: true, stayFix: 0, eduBoost:eduBoost, f: sc.f, w: sc.w, norms: nm };
     }
     var g = F.g.a + F.g.b * sc.S;
     /* m16562③：股长（虚线领导）——担任后晋升概率 +10%（engine.js 任命时置 s._guizhangBoost） */
@@ -305,8 +311,6 @@
       netBoost = Math.max(NP.cap[0], Math.min(NP.cap[1], netBoost));
     }
     p *= netBoost;
-    var eduRow = (C.eduPromo || {})[(s.post && s.post.band) || 'county'] || {};
-    var eduBoost = eduRow[s.education] || 1;
     p *= eduBoost;
     /* 退居二线的闲职务（用户 2026-11-09：「闲职 + 健康差，晋升可能就较低」）：
      * 闲职在岗期间晋升概率折减，这是**岗位属性**的折扣，与健康无关。

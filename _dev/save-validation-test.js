@@ -60,7 +60,7 @@ const event = ST.svc.gen.instances(live)[0];
 assert(ST.svc.gen.resolve(live, event.uid, 0));
 check(save.importText(save.exportText(live), 1), true, '含项目、已办记录和案件的真实档可导入');
 const restored = save.slotRead(1);
-check(restored.monthEvents, live.monthEvents, '当月事务及选择完整保留');
+check(restored.monthEvents, copy(live.monthEvents), '当月事务及选择完整保留（按 JSON 可持久化数据比较）');
 /* JSON 存档会省略 undefined 字段，比较实际可持久化的数据。 */
 check(restored.projects, copy(live.projects), '项目阶段完整保留');
 assert.doesNotThrow(() => ST.rt.engine.nextMonth(restored));

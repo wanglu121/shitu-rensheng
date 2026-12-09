@@ -53,7 +53,7 @@
    * 但卖地这件事上，县长是拍板总责、局长是提出用地需求的部门口径。
    * 单一真源 = L0-config/posts.js 的 GOV_CHIEF / GOV_DEPUTY（任命体系同一套）。 */
   I.seatOf = function (s) {
-    var P = ST.cfg && ST.cfg.posts, post = (s && s.post) || {};
+    var post = (s && s.post) || {};
     var t = String(post.title || ''), d = String(post.deptName || '');
     var kind = String(post.kind || '');
     /* ① 经办层：科员／主任科员 → staff；科长等内设负责人 → inner */
@@ -61,9 +61,10 @@
     var INNER_TITLE = /(?:科长|处长|股长|所长|队长|主任科员|警长)$/;
     if (kind === 'inner' || kind === 'clerk' || INNER_TITLE.test(t)) return 'inner';
     /* ② 本级主官／副职：一级政府、委员会、民大、法检监 */
-    if (P && (P.GOV_CHIEF.test(t) || P.GOV_DEPUTY.test(t))) return 'head';
-    if (/(?:人民政府|政务院)$/.test(d)) return 'head';
-    if (/^(?:主席|书记|主任|院长|检察长|院长|副主席|副书记|副主任|副院长|副检察长|副院长|常委|常务委员会委员)$/.test(t)) return 'head';
+    var id = ST.svc.office && ST.svc.office.describe(s);
+    if (id && (id.govHead || id.committee) || /(?:人民政府|政务院)$/.test(d)) return 'head';
+    if (['npc','legal','disc'].indexOf(I.sysClsOf(s)) >= 0 &&
+        /^(?:主任|院长|检察长|副主任|副院长|副检察长|书记|副书记|常委|常务委员会委员)$/.test(t)) return 'head';
     /* ③ 其余（局长／副局长等）＝部门本级 */
     return 'dept';
   };
@@ -73,7 +74,7 @@
     if (!tpl || !tpl.variants) return null;
     var role = I.roleOf(s), sysCls = I.sysClsOf(s), seat = I.seatOf(s);
     var T = ST.svc && ST.svc.template;
-    if (T && typeof T.variantFor === 'function') return T.variantFor(tpl, role, sysCls, seat);
+    if (T && typeof T.variantFor === 'function') return T.variantFor(tpl, role, sysCls, seat, I.bandOf(s));
     return tpl.variants[role + '@' + sysCls + '.' + seat] ||
            tpl.variants[role + '@' + sysCls] || tpl.variants[role] || null;
   };
@@ -227,6 +228,20 @@
      * 视角，乡镇长本人就在被查的那一档，投给他就成了「查到自己」。
      * bandGate/seatGate 只写在确实需要钉视角的模板上，无声明的不受影响。 */
     if (tpl.bandGate && tpl.bandGate.indexOf(I.bandOf(s)) < 0) return false;
+    vv = vv || tpl;
+    var declaredScene = !!(tpl.authoredScenarios && vv.band === I.bandOf(s));
+    if (tpl.authoredScenarios) {
+      if (!declaredScene) return false;
+      var sceneBand = I.bandOf(s), scale = vv.sceneScale;
+      if (scale !== 'unit' && scale !== ({central:'national',province:'regional'}[sceneBand] || 'local')) return false;
+      var adjacent = {town:'county',county:'town',city:'county',province:'city',central:'province'}[sceneBand];
+      if (!vv.targetBands || vv.targetBands.some(function (b) { return b !== (scale === 'unit' ? sceneBand : adjacent); })) return false;
+      // 标准、专项与机关内部事务可查原始凭证；基层窗口、个案现场不能伪装成高层事务。
+      if (sceneBand === 'province' || sceneBand === 'central') {
+        var sceneText = String(vv.title || '') + ' ' + String(vv.body || '');
+        if (/12315|村口|田埂|镇里|村民堵|大厅排队|窗口取号|亲自逐户|拿着锄头/.test(sceneText)) return false;
+      }
+    }
     if (tpl.seatGate && tpl.seatGate.indexOf(I.seatOf(s)) < 0) return false;
     /* 二线档不生成须亲赴一线的处置类事件（3.5.3.1 生成禁区第三条、3.5.6）：
      * 模板声明 flags.frontline（须到场）的，不投给部门核心度在二线档及以下的岗位——
@@ -258,7 +273,7 @@
       if (BA) {
         if (BA.denyAf && BA.denyAf.indexOf(af) >= 0) return false;
         if (BA.minSize && sz < BA.minSize && (af === 'service' || af === 'executive')) return false;
-        if (BA.sceneWord) {
+        if (BA.sceneWord && !declaredScene) {
           /* 省/中央主官不接基层现场词（大厅/乡镇/值班/台账…）。
            * 例外：affair=supervisory/deliberative 且选项含高层决策动词
            * （「报实数还是抹平差额得你拿主意」）是高层该拍板的监督大事，放行。
@@ -339,28 +354,44 @@
 
   I.authorized = function (s, tpl, channel) {
     if (!tpl) return false;
+    if (tpl.caseKey && tpl.line !== 'follow' && (s.businessFlows || []).some(function (flow) {
+      return flow.key === tpl.caseKey && !flow.closed && !flow.handedOver &&
+        flow.ownerScope === ST.svc.project.scopeOf(s.post);
+    })) return false;
     var O = ST.svc.office, id = O && O.describe(s);
     var vv = I.variantOf(tpl, s);
-    if (channel === 'personal') return true; // 原单位责任说明，业务权限不随人转移
+    // 随人移交的是个人说明义务；适配副本没有原单位的办事权限。
+    if (channel === 'personal') return tpl.ownerScope === 'personal' || tpl.line === 'follow';
+    if (channel === 'incident' && (tpl.lvMin != null && s.lv < tpl.lvMin ||
+        tpl.lvMax != null && s.lv > tpl.lvMax)) return false;
     if (!I.roleAllows(s, tpl)) return false;
-    var line = I.lineOf(s), tl = tpl.line || 'gov', r = tpl.responsibility;
-    var area = tpl.portfolio && ST.cfg.institutions.fieldOf(tl);
+    var line = I.lineOf(s), tl = tpl.line, owner = tpl.ownerLine, r = tpl.responsibility;
+    if (!owner) return false;
+    var area = tpl.portfolio && ST.cfg.institutions.fieldOf(owner);
+    var coordinatorView = tpl.variants && tpl.variants[I.roleOf(s) + '@gov.head'];
+    if (coordinatorView && coordinatorView.bandViews)
+      coordinatorView = coordinatorView.bandViews[I.bandOf(s)];
     var coordination = !!(id && id.govHead && ['D','E'].indexOf(id.role) >= 0 &&
-      area && id.areas.indexOf(area) >= 0);
+      area && id.areas.indexOf(area) >= 0 && vv &&
+      coordinatorView === vv);
     if (r && (r.line && r.line !== line && !coordination || r.committeeOnly && !(id && id.committee))) return false;
-    if (r && r.service && (s.post || {}).band !== 'town' &&
-        !/政府|政务服务|热线|信访/.test(String(id && id.dept || ''))) return false;
-    if (tl === 'link' && ST.svc.linkage && !ST.svc.linkage.officeAllows(s, tpl.id)) return false;
-    if (tl === 'derive' && channel !== 'personal' && !(r && (r.consequence || r.line === line))) return false;
-    if (id && id.committee && ['party-lead', 'trap', 'link'].indexOf(tl) < 0 && !(r && r.line === line)) return false;
-    if (id && id.unitSupport && tl !== line && tl !== 'trap' && tl !== 'link' && !(r && r.line === line)) return false;
-    if (tl === 'xsys') {
-      /* 跨机关事件须声明本口版本；单角色模板不能旁路部门职责。 */
-      if (!tpl.variants || !vv || !tpl.variants[I.roleOf(s) + '@' + I.sysClsOf(s) + '.' + I.seatOf(s)] &&
-          !tpl.variants[I.roleOf(s) + '@' + I.sysClsOf(s)]) return false;
-    } else if (['derive', 'follow', 'link', 'trap', 'crisis'].indexOf(tl) < 0 && tl !== line && !coordination) return false;
+    if (tpl.bandGate && tpl.bandGate.indexOf(I.bandOf(s)) < 0) return false;
+    if (tpl.sysGate && tpl.sysGate.indexOf(I.sysClsOf(s)) < 0) return false;
+    if (tl === 'link') {
+      if (channel !== 'link' || !ST.svc.linkage.officeAllows(s, tpl.id)) return false;
+    } else if (tl === 'derive' || tl === 'follow') {
+      if (tl !== channel || (owner !== line && !(tpl.ownerScope === 'case' && r && r.line === line))) return false;
+    } else if (tl === 'trap' || tl === 'crisis') {
+      if (channel !== 'incident') return false;
+      if (owner !== line && !(tpl.ownerScope === 'personal' ||
+          tl === 'trap' && tpl.ownerScope === 'unit' ||
+          !id.unitSupport && id.govHead && (tpl.ownerScope === 'case' ||
+            tl === 'crisis' && id.areas.indexOf(ST.cfg.institutions.fieldOf(owner)) >= 0))) return false;
+    } else if (tl !== line && !coordination) return false;
+    if (tpl.functionOnly && !(id && id.unitSupport && tl === 'duty-' + id.unitSupport)) return false;
     if (tl !== 'trap' && I.gateOf(s.lv || 0).indexOf(vv && typeof vv.phase === 'number' ? vv.phase : tpl.phase) < 0) return false;
-    if (channel !== 'incident' && channel !== 'pool' && !I.fitGate(tpl, vv, s)) return false;
+    if ((tpl.authoredScenarios || channel !== 'incident' && channel !== 'pool') &&
+        !I.fitGate(tpl, vv, s)) return false;
     var raw = (vv && vv.opts) || tpl.opts || [];
     var banned = ST.cfg.fitness && ST.cfg.fitness.optBanned && ST.cfg.fitness.optBanned[I.roleOf(s)];
     if (!tpl.variants && tl !== 'trap' && banned && raw.some(function (o) {
@@ -370,68 +401,19 @@
   };
 
   I.pickable = function (s, list) {
-    var role = I.roleOf(s), gate = I.gateOf(s.lv || 0);
     var pool = list || (ST.content && ST.content.templates) || [];
-    var line = I.lineOf(s);
     var band = I.bandOf(s);
     /* 基层视角词：bandFix 只收敛机关层级词（省里/市里/县里），收敛不了辖区词——
      * 含这些词的模板视角钉死在乡镇层，硬投给中央玩家会出现
      * 「乡级排查变省级排查」的放大语感（用户 2026-11-10：越级观感）。 */
     var GRASS = /乡镇|各乡|各村|村里|村委会|村医|村口|田埂|乡里|村干部|驻村干部|乡镇政府|镇里/;
-    var base = pool.filter(function (t) {
+    return pool.filter(function (t) {
       if (!I.authorized(s, t, 'pool')) return false;
-      /* variants 主题族（用户 2026-11-10 纵横交叉）：按「等级 × 系统口」解析，
-       * 闸门用变体自己的 phase——一个主题天然给全格位供池。 */
-      if (t.variants) {
-        var vr = I.variantOf(t, s);
-        if (!vr) return false;
-        if (gate.indexOf((typeof vr.phase === 'number') ? vr.phase : t.phase) < 0) return false;
-        if (band === 'central' &&
-            GRASS.test(String(vr.title || '') + String(vr.body || ''))) return false;
-        return I.fitGate(t, vr, s);
-      }
-      /* 角色开放（2026-11-16）：native 直通；derived（matrix!=no）也入池，
-       * 由 pool.draw 的 DERIVED_W 降权控制构成；matrix=no 在 fitGate 再拦一道。 */
-      if (!I.roleAllows(s, t)) return false;
-      if (gate.indexOf(t.phase) < 0) return false;
-      if (band === 'central' &&
-          GRASS.test(String(t.title || '') + String(t.body || ''))) return false;
-      return I.fitGate(t, null, s);
+      var v = I.variantOf(t, s), view = v || t;
+      if (band === 'central' && GRASS.test(view.title + ' ' + view.body) &&
+          !(view.sceneScale === 'unit' && t.scope === 'internal')) return false;
+      return I.fitGate(t, v, s);
     });
-    /* 联动链专属卡（link 线）永不进日常池：只由 L2-services/linkage.js
-     * 按链投放（3.5.16）。G.instances 按 tplId 直建，不走这里。
-     * 衍生后果（derive）与选择驱动后续（follow）同理：只由 generate.js 的
-     * 派生/后续通道投放，日常池/突发池一律抽不到。 */
-    pool = pool.filter(function (t) {
-      var ln = t.line || '';
-      return ln !== 'link' && ln !== 'derive' && ln !== 'follow';
-    });
-    var mine = base.filter(function (t) { return (t.line || 'gov') === line; });
-    /* 用户 2026-11-10：**取消冷门条线退通用模板的降级逻辑**——
-     * 各部门的事件均由自己条线的模板生成（本线薄就扩容内容，不靠借别线的
-     * 「收文/会务」撑数）；本线为空就空，绝不再把 dept/gov 通用事务塞给
-     * 专业部门。唯一例外是 xsys 跨系统线（白名单）：跨系统协作事件
-     * （委员会↔政府、民大↔政府、民大↔法检监、政府↔法检监、委员会↔法检监）
-     * 本意对所有条线玩家开放——这件事本来就跨系统，不算「穿错制服」。
-     * 但并非无条件旁路：其中带 sysGate 的属某系统口内部业务（见下），仍按口过滤。 */
-    var xs = base.filter(function (t) { return (t.line || '') === 'xsys'; });
-    if (xs.length) {
-      var seenX = {};
-      mine.forEach(function (t) { seenX[t.id] = 1; });
-      /* 系统专属闸（用户 2026-11-13）：xsys 本意为「跨系统协作、对各条线开放」，
-       * 但其中一部分其实是某系统口的内部业务（监委线索、法检量刑、政法协调、
-       * 民大选举差票等）——玩家必须是该口 operative，而非任意部门。这类事件
-       * 打 sysGate（允许的系统口数组），只有 sysClsOf 命中的玩家才投放，
-       * 避免「文旅局财务科撞上纪检监察」这类职位-事件错配。无 sysGate 的
-       * 仍按原意图对所有条线开放（玩家部门作为接收/协办方是常态）。 */
-      var sysCls = I.sysClsOf(s);
-      xs = xs.filter(function (t) {
-        if (!t.sysGate) return true;
-        return t.sysGate.indexOf(sysCls) >= 0;
-      });
-      mine = mine.concat(xs.filter(function (t) { return !seenX[t.id]; }));
-    }
-    return mine;
   };
 
   /* ---- 突发事件池（3.5.1 第 2 类，与日常事务池分开）----
@@ -451,7 +433,6 @@
     var role = I.roleOf(s);
     var band = I.bandOf(s);
     var F = ST.cfg && ST.cfg.fitness;
-    var line = I.lineOf(s);
     return all.filter(function (t) {
       if (t.source !== 'incident') return false;
       var l = t.line || 'gov';
@@ -464,11 +445,6 @@
        * 财政厅长(E)抽到 roles=C/D 的「护坡塌了」「枢纽站起火」一线场景。
        * 61 张突发模板 100% 有 roles 声明，过滤后每角色仍有 17~41 张。 */
       if ((t.roles || []).length && (t.roles || []).indexOf(role) < 0) return false;
-      /* 条线分派（2026-11-24 用户口径）：财政厅长的突发不该是「塔吊砸工地」
-       * ——专业领域事故只投给对应条线；通用事件（体检/矿难问责）不标 lineScope，
-       * 保持全条线开放。配置在 fitness.incLineScope。 */
-      var ILS = F && F.incLineScope && F.incLineScope[t.id];
-      if (ILS && ILS.indexOf(line) < 0) return false;
       /* band 场景适配：高层（province/national）的一线处置词（村口/手电/到现场）
        * 不在其职责视角——该层突发只保留统筹/问责/资金保障语义。
        * 用 fitness 的 incSceneWord 配置，未声明的不拦。 */
@@ -1101,6 +1077,13 @@
   I.effectiveTpl = function (tpl, s) {
     if (!tpl || !tpl.variants) return tpl;
     var vv = I.variantOf(tpl, s);
+    // 接续服务会另设本轮角色；先选择同层的原始流程事实，再由 consequence 限定本轮权限。
+    if (!vv && tpl.flowRewrite && tpl.bandScenes && tpl.bandScenes[I.bandOf(s)]) {
+      var scene=tpl.bandScenes[I.bandOf(s)];
+      vv=Object.assign({},scene,{opts:tpl.opts.map(function(o,n) {
+        return Object.assign({},o,{text:scene.actions[n]});
+      })});
+    }
     if (!vv) return tpl;
     var eff = {}, k;
     for (k in tpl) if (Object.prototype.hasOwnProperty.call(tpl, k)) eff[k] = tpl[k];
@@ -1115,12 +1098,17 @@
    * render 之前，正文/标题/选项统一生效，不动 rng 流（先填后盖）。 */
   I.build = function (tpl, s, uid, over) {
     tpl = I.effectiveTpl(tpl, s);
+    if (tpl.factFill) tpl = ST.content.scenarioFill.fill(tpl,s,uid,over && over.caseFacts);
     var rng = ST.svc.rng.at(s.seed, 'fill:' + uid);
     var vv = I.variantOf(tpl, s);
     var size = (vv && typeof vv.size === 'number') ? vv.size : (tpl.size || 1.0);
     var slots = vv ? vv.slots : (tpl.slots || {});
     var vals = {}, k;
     var band = I.bandOf(s);
+    function renderText(text) {
+      // 已按层级创作的事实和司—处—科称谓不得再被全局替换改变。
+      return tpl.version >= 4 ? I.render(text, vals) : I.unitFix(I.render(I.bandFix(text, band), vals), band);
+    }
 
     for (k in slots) if (Object.prototype.hasOwnProperty.call(slots, k)) {
       var meta = slots[k] || {};
@@ -1128,6 +1116,7 @@
       vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster, I.affairOf(tpl, vv));
     }
     if (over) for (k in over) if (Object.prototype.hasOwnProperty.call(over, k)) vals[k] = over[k];
+    if (tpl.caseFacts) vals.caseFacts = Object.assign({},tpl.caseFacts);
 
     /* ---- 职级施事改写（2026-11-17 第三轮定稿）----------------------------
      * 把施事短语直接接到原文动词上，一句话说清「谁、怎么做」——
@@ -1167,14 +1156,14 @@
     var SUBORDINATE = /报上去|请市里|请县里|等上级|等市里|本地先做|向.{0,4}汇报后|等指挥部/;
     var rawAll = ((vv && vv.opts) || tpl.opts || []);
     var viewOpts = rawAll;
-    if ((band === 'province' || band === 'central') && (role2 === 'M' || role2 === 'P')) {
+    if (tpl.version < 3 && (band === 'province' || band === 'central') && (role2 === 'M' || role2 === 'P')) {
       var filtered = rawAll.filter(function (o) { return !SUBORDINATE.test(String(o.text || '')); });
       if (filtered.length >= 2) viewOpts = filtered;
     }
     var isDerivedChief = (role2 === 'M' || role2 === 'P') &&
                          I.roleAllows(s, tpl) === 'derived';
     var rawOpts = viewOpts.map(function (o) {
-      var text = I.unitFix(I.render(I.bandFix(o.text, band), vals), band);
+      var text = renderText(o.text);
       /* 向上汇报动作 → 主官视角（2026-11-24）：derived 给 M/P 的模板，
        * 原文「报分管/送主任/提请主要领导定」是 C/D/E 视角，直接给主官会
        * 层级倒挂（市长向自己的分管汇报）。只替换本级上级动作，政府间
@@ -1183,6 +1172,10 @@
         F2.upwardToChief.forEach(function (pair) { text = text.replace(pair[0], pair[1]); });
       }
       if (lead) text = I.rewriteText(lead, text);
+      var delta = I.optDelta(s, o.tier, size, o.mods, tpl, o.attr, { decide: o.decide, advance: o.advance });
+      if (o.factResult && o.factResult.status === 'pending') {
+        delta.pol = 0; delta.panelPending = true;
+      }
       return {
         tier: o.tier,
         text: text,
@@ -1191,8 +1184,9 @@
         startProject: o.startProject || null,
         mods: o.mods || {},
         attr: o.attr || null,
+        factResult: o.factResult || null,
         policy: ST.svc.decision ? ST.svc.decision.policyFor(tpl, o, rawAll.indexOf(o)) : o.policy || null,
-        d: I.optDelta(s, o.tier, size, o.mods, tpl, o.attr, { decide: o.decide, advance: o.advance })
+        d: delta
       };
     });
     /* 选项位置随机（用户 2026-11-14）：不要总按 优→良→合→差 从上到下排，
@@ -1205,7 +1199,11 @@
     var inst = {
       uid: uid,
       tplId: tpl.id,
+      coreKey: tpl.coreKey || '',
+      caseKey: tpl.caseKey || '',
+      projectType: tpl.projectType || '',
       line: tpl.line,
+      ownerLine: tpl.ownerScope === 'unit' && ST.svc.office ? ST.svc.office.describe(s).line : tpl.ownerLine,
       scope: tpl.scope || 'external',
       affair: I.affairOf(tpl, vv),
       role: I.roleOf(s),
@@ -1225,8 +1223,8 @@
        * 县/市级视角写「省里」），槽位值是按玩家层级现算的（如 juris=本级辖区），
        * 不得再被盲替换改写——否则省级玩家 {juris}=省里 会被错改成「中央」
        * （用户 2026-11-14：人在县委办，事件却写「要来镇里看」的同源问题）。 */
-      title: I.unitFix(I.render(I.bandFix(vv ? vv.title : tpl.title, band), vals), band),
-      body: I.unitFix(I.render(I.bandFix(vv ? vv.body : tpl.body, band), vals), band),
+      title: renderText(vv ? vv.title : tpl.title),
+      body: renderText(vv ? vv.body : tpl.body),
       tags: [tpl.cluster],
       values: vals,
       opts: rawOpts
@@ -1250,6 +1248,7 @@
       if (meta.kind === 'word' && !meta.cluster && !(meta.words && meta.words.length)) meta = { kind: 'word', cluster: tpl.cluster };
       vals[k] = I.fillSlot(s, rng, meta.kind, meta, size, tpl.cluster, I.affairOf(tpl, vv));
     }
+    if (tpl.factFill) vals.caseFacts = ST.content.scenarioFill.select(tpl,s,uid);
     return vals;
   };
 

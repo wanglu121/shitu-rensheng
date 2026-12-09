@@ -10,7 +10,8 @@ function eq(a, b, text) { assert.deepStrictEqual(a, b, text); checks++; }
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 eq(loaded.bad.filter(e => e !== 'boot.js: document is not defined'), [], '真实服务与内容脚本全部加载成功');
 function state(role = 'E', seed = 61120, line = role === 'M' ? 'gov' : 'fin') {
-  const s = makeOffice(line, role === 'E' && line !== 'gov' ? 'D' : role, seed);
+  const s = makeOffice(line, role === 'E' && line !== 'gov' ? 'M' : role, seed, 'county');
+  if (s.post.band === 'city' && s.post.kind === 'deputy') s.lv = s.post.lv = 5;
   s.date = { y: 2, m: 5 }; s.attrs.sub = s.attrs.rep = s.attrs.net = 80;
   s.panels.gdp = 1000; s.panels.budget = 100; s.panels.debt = 20;
   s.followQueue = []; s.followBacklog = []; s.decisionCases = []; s.projects = [];
@@ -163,9 +164,9 @@ ok(bad.reviewRisk > risk && bad.panels.debt > debt, '到期产生审计线索与
 eq(bad.decisionCases[0].status, 'accountability', '违规实际反馈明确');
 const b2 = clone(bad); D.tick(bad, []);
 eq(bad.acc.penalty, b2.acc.penalty, '责任绩效调整只一次');
-const legal = state('C', 61120, 'culture'); event(legal, 'culture.C4.e', 'improper'); tick(legal, 2);
-eq(legal.panels.debt, 20, '发证违规不凭空生成财政债务');
-ok(!/资金安排留下缺口/.test(legal.cvLog[0].outcome), '发证复核不串成工程资金事故');
+const legal = state('C', 61120, 'culture'); event(legal, 'culturenew.C4.licence', 'improper'); tick(legal, 2);
+eq(legal.panels.debt, 20, '文旅执法违规不凭空生成财政债务');
+ok(!/资金安排留下缺口/.test(legal.cvLog[0].outcome), '文旅执法复核不串成工程资金事故');
 // 调动后旧单位业务收益不进入新单位，个人责任跟随本人。
 const transfer = state('M'); event(transfer, 'gov.M5.b', 'improper');
 transfer.post.county = '新县'; G.onTransfer(transfer);
@@ -209,10 +210,12 @@ for (const change of [
   o => { o.decide = 'procedural'; o.policy = { plan: 'payAll' }; },
   o => { o.text = '自行批准新投资，决定开工'; }
 ]) {
-  const broken = clone(source); change(broken.opts[0]);
+  const broken = clone(source);
+  Object.values(broken.variants).forEach(v=>change(v.opts[0]));
   ok(T.checkOptions(broken).length, '错误选项必须被拒绝');
 }
-const bland = clone(source); bland.opts[0].text = '认真办理'; bland.opts[1].text = '简单办理';
+const bland = clone(source);
+Object.values(bland.variants).forEach(v=>{v.opts[0].text='认真办理';v.opts[1].text='简单办理';});
 ok(T.checkOptions(bland).length, '认真程度四档不能冒充决定');
 const variant = { id: 'test.C4.a', variants: { 'C@gov.staff': { opts: clone(source.opts) } } };
 delete variant.variants['C@gov.staff'].opts[1].decide;
@@ -221,13 +224,15 @@ const invalid = state(); invalid.monthEvents = { items: [{ uid: 'invalid', tplId
 eq(G.resolve(invalid, 'invalid', 99), null, '无效选项不回落到第一项');
 eq(invalid.monthEvents.done.length, 0, '错误选择不消耗名额');
 const saved = source.opts[0];
+const savedViews=Object.values(source.variants).map(v=>[v,v.opts[0]]);
 try {
   source.opts[0] = Object.assign({}, saved, { decide: 'unknown' });
+  savedViews.forEach(([v,o])=>{v.opts[0]=Object.assign({},o,{decide:'unknown'});});
   const brokenState = state('C');
   brokenState.monthEvents = { items: [{ uid: 'bad-source', tplId: source.id }], done: [] };
   const brokenIns = G.byUid(brokenState, 'bad-source');
   eq(G.resolve(brokenState, 'bad-source', brokenIns.opts.findIndex(o => o.decide === 'unknown')), null,
     '运行时也拒绝源选项的非法决定，不能静默降级');
-} finally { source.opts[0] = saved; }
+} finally { source.opts[0] = saved; savedViews.forEach(([v,o])=>{v.opts[0]=o;}); }
 eq(T.checkAll(ST.content.all()).errors, [], '全库结构与决定契约通过');
 console.log(checks + '/' + checks + ' PASS：资源取舍、权限审定、延期兑现与专用校验');

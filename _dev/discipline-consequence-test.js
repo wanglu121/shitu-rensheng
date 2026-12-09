@@ -6,13 +6,18 @@ const make=require('./_office-fixture')(ST),P=ST.svc.punish,E=ST.rt.engine;
 let checks=0;
 function eq(a,b,t){assert.deepStrictEqual(a,b,t);checks++;}
 function ok(a,t){assert.ok(a,t);checks++;}
-function state(seed,role='C'){
-  const s=make(role==='E'?'gov':'fin',role,seed);s.date={y:1,m:1};s.punish=[];s.disciplineEvidence=[];
+const tpl=id=>ST.content.templates.find(t=>t.id===id);
+function state(seed,role='C',line='fin',band){
+  const s=make(role==='E' ? 'gov' : line,role,seed,band);s.date={y:1,m:1};s.punish=[];s.disciplineEvidence=[];
+  if(role==='E') s.post.areas=[ST.cfg.institutions.fieldOf(line)];
+  if (role!=='C' && s.lv<5) s.lv=s.post.lv=5;
+  if (role==='M' && s.post.band==='city' && s.lv<6) s.lv=s.post.lv=6;
   s._lastReviewAt={y:1,m:1};s.reviewRisk=0;s.attrs.risk=12;return s;
 }
 function play(s,id,choice){
   const uid='consequence:'+id;
-  s.monthEvents={y:s.date.y,m:s.date.m,items:[{uid,tplId:id,incident:true,required:true,noSlot:true}],done:[]};
+  const incident=tpl(id).source==='incident';
+  s.monthEvents={y:s.date.y,m:s.date.m,items:[{uid,tplId:id,incident,required:incident,noSlot:incident}],done:[]};
   const ins=ST.svc.gen.byUid(s,uid);ok(ins,'实例化 '+id);
   const i=ins.opts.findIndex(o=>o.decide===choice);ok(i>=0,'选择 '+choice);
   const r=ST.svc.gen.resolve(s,uid,i);ok(r,'真实结算 '+id);return r;
@@ -55,7 +60,7 @@ const cases=[
 const examples=[];
 for(const [id,role,key]of cases){
   for(const att of ['full','partial','shift','refuse']){
-    const s=state(81701,role),before=s.lv;
+    const s=state(81701,role,tpl(id).ownerLine),before=s.lv;
     const r=play(s,id,'improper');
     ok(r.consequence&&r.outcome.includes(r.consequence),'后果选择后显示');
     ok(s.docs.some(d=>d.kind==='事件后果'),'后果档案');
@@ -85,7 +90,7 @@ for(const [id,role,key]of cases){
     if(att==='full')examples.push({id,key,option:r.text,consequence:r.consequence,note:out.note});
   }
   for(const choice of ['accomplish','tradeoff','procedural']){
-    const s=state(81702,role);play(s,id,choice);
+    const s=state(81702,role,tpl(id).ownerLine);play(s,id,choice);
     eq(P.pendingEvidence(s).length,id==='crisis.D4.a'&&choice==='tradeoff'?1:0,'合理处置不认事故责任');
     eq(review(s,'full').outcome,'none','依法处理或可说明程序瑕疵免处分');
   }
@@ -101,7 +106,7 @@ for(const [id,role] of [['trap.D5.c','D'],['trap.M5.a','M']]){
   }
   ok(Math.max(...outcomes)>Math.min(...outcomes),'态度与退赃只影响刑期');
 }
-const batch=state(81704);play(batch,'crisis.C4.a','improper');
+const batch=state(81704,'C','housing');play(batch,'crisis.C4.a','improper');
 P.recordEvidence(batch,{nature:'integrity',points:12,amount:200000,proven:true},'bribe','受贿');
 ST.svc.asset.grantBribe(batch,200000);
 eq(review(batch,'full').outcome,'expel','轻微舆情不遮蔽同时核实的涉腐');
@@ -111,9 +116,7 @@ const major=state(81706);const majorLv=major.lv;
 P.add(major,'major');eq(major.lv,majorLv,'原记大过也不自动降级');eq(major.pendingOffer,null,'记大过不混入降级');
 for(const [id,key]of [['gov.M6.public_service','warn'],['gov.M6.relief_accounts','demerit']]){
  for(const choice of ['accomplish','tradeoff','procedural','improper']){
-  const s=state(81710,'M');s.lv=8;
-  s.post=ST.svc.postpath.candidate(s,ST.svc.rng.at(81710,'province-audit'),{
-    band:'province',lv:8,kind:'chief',title:'省长',sys:'gov',dept:'人民政府'});
+  const s=state(81710,'M',tpl(id).ownerLine,'province');s.lv=s.post.lv=8;
   ok(ST.svc.inst.pickable(s,ST.content.templates).some(t=>t.id===id),'高层监督事件真实入池');
   const r=play(s,id,choice),out=review(s,'full');
   eq(out.outcome,choice==='improper'?key:'none','高层监督按实际责任定档');
@@ -130,7 +133,7 @@ eq(review(mixed,'full').outcome,'expel','同一选项的舆情不遮蔽涉腐司
 const expired=state(81707);P.add(expired,'major',{fromReview:true,nature:'duty'});
 expired.date.y=5;P.recordEvidence(expired,{nature:'duty',points:25,proven:true},'later','新违规');
 eq(review(expired,'partial').outcome,'major','三年前处分不无限加重');
-const persisted=state(81708);play(persisted,'crisis.C4.b','improper');persisted.pendingReview=P.makeReview(persisted);
+const persisted=state(81708,'C','mem');play(persisted,'crisis.C4.b','improper');persisted.pendingReview=P.makeReview(persisted);
 eq(ST.rt.save.importText(ST.rt.save.exportText(persisted),0),true,'后果存档导入');
 const restored=ST.rt.save.slotRead(0);eq(review(restored,'full').outcome,'demerit','读档后果仍生效');
 for(const change of [
@@ -146,7 +149,7 @@ const cohorts={};
 for(const [id,role,key]of cases.slice(0,5).concat([cases[9]])){
  const rows=[];
  for(let i=0;i<32;i++){
-  const s=state(88101+i*17,role);play(s,id,'improper');let month=0;
+  const s=state(88101+i*17,role,tpl(id).ownerLine);play(s,id,'improper');let month=0;
   while(!s.pendingReview&&month<6){E.nextMonth(s);month++;}
   ok(s.pendingReview,'实际随机月审查');
   const out=review(s,'full');eq(out.outcome,key,'随机短生涯仍按后果定档');

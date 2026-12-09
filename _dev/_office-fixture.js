@@ -19,14 +19,19 @@ module.exports = function (ST) {
     const kind = { C: 'staff', I: 'inner', D: 'deputy', E: 'exec', M: 'chief', P: 'chair' }[role];
     let lv = role === 'C' ? 1 : role === 'I' ? 3 : role === 'M' ? 5 : 4;
     let title = role === 'C' ? '科员' : role === 'I' ? '科长' : role === 'M' ? '局长' : '副局长';
-    let dept = departments[line] || departments.fin;
+    let dept = ST.cfg.institutions.nameOf(line,band) || departments[line] || departments.fin;
     if (line === 'gov') {
-      dept = '人民政府'; title = role === 'M' ? '县长' : role === 'E' ? '常务副县长' : '副县长';
+      dept = '人民政府';
+      title = role === 'M' ? '县长' : role === 'E' ? '常务副县长' : role === 'D' ? '副县长' : role === 'I' ? '股长' : '科员';
+      lv = role === 'M' ? 6 : role === 'D' || role === 'E' ? 5 : role === 'I' ? 2 : 1;
+    } else if (line === 'transport') {
+      if (role === 'D') lv = 5;
     } else if (line === 'party-lead') {
       dept = ST.cfg.posts.cmtLabel(band); title = role === 'M' || role === 'P' ? '书记' : '副书记';
+      lv = role === 'M' || role === 'P' ? 6 : 5;
     } else if (line === 'org' || line === 'united') {
       title = role === 'M' ? '部长' : role === 'C' ? '科员' : '副部长';
-      if (role === 'M') lv = 6;
+      if (role === 'M') lv = band === 'city' ? 7 : 6;
     } else if (['npc', 'court', 'proc', 'superv'].includes(line) && role !== 'C' && role !== 'I') {
       title = (role === 'M' ? '' : role === 'E' ? '常务副' : '副') +
         ({ npc: '主任', court: '院长', proc: '检察长', superv: '监察长' })[line];

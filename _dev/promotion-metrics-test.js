@@ -46,7 +46,7 @@ for(let lv=0;lv<11;lv++){
   const pending=copy(s);pending.pendingOffer={type:'promote',list:[{}]};
   eq(PR.tryPromote(pending).called,false,'待任命时不重复考察');
 }
-const senior=candidate(6);
+const senior=candidate(7);
 senior.polLedger=[{y:18,m:3,amount:1,note:'边界'}];
 const polCondition=PR.canApply(senior).items.find(x=>x.key==='pol');
 senior.polLedger[0].amount=polCondition.need-0.1;
@@ -84,9 +84,9 @@ for(const type of ['rotate','reuse','promote']){
   ok(OF.apply(s,0),'真实任命可以落地');
   eq(s.stayFix,type==='rotate'?0.21:0,'交流保留停留修正；重用与晋升清零');
 }
-const apex=candidate(11);
+const apex=candidate(13);
 apex.post=PP.sysCandidate(apex,ST.svc.rng.at(81210,'apex'),
-  {band:'national',lv:11,entry:ST.cfg.posts.sysPosts('national',11).find(p=>p.sys==='party')});
+  {band:'central',lv:13,entry:ST.cfg.posts.sysPosts('central',13).find(p=>p.sys==='party')});
 apex.lastMoveMonth=180;
 const oldPost=copy(apex.post),oldDocs=apex.docs.length,makePending=OF.makePending;
 try{

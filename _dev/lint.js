@@ -64,6 +64,13 @@ var errs = [];
 /* 1) 条线是否注册 */
 list.forEach(function (t) {
   if (!C.lines[t.line]) errs.push((t.id || '(无id)') + '：所属条线未注册（' + t.line + '）');
+  if (!C.lines[t.ownerLine] || /^(?:dept|xsys|link|follow|derive|trap|crisis|duty-)/.test(t.ownerLine))
+    errs.push(t.id + '：未登记实际主责（' + t.ownerLine + '）');
+  (t.variants ? Object.values(t.variants) : [t]).forEach(function (v) {
+    var keys = new Set(v.opts.map(function (o) { return o.decide; }));
+    if (v.opts.length !== 4 || ['accomplish','tradeoff','procedural','improper'].some(function (k) { return !keys.has(k); }))
+      errs.push(t.id + '：四种决定不齐');
+  });
 });
 
 /* 2) 逐张结构校验 */

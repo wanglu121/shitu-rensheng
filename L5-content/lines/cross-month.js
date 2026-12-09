@@ -32,26 +32,9 @@
       bad: '要求群众撤回诉求并虚报办结，隐去尚未修复事项，把责任全部推给另一家单位' }
   ];
   themes.forEach(function (c) {
-    ['C', 'D', 'M'].forEach(function (role) {
-      var id = c.line + '.' + role + (role === 'C' ? 4 : role === 'D' ? 5 : 3) + '.y';
-      var prefix = role === 'C' ? '拟' : role === 'D' ? '审核分管办理意见：' : '组织本机关按职责办理：';
-      ST.content.addTemplates([{
-        id: id, line: c.line, roles: [role], phase: role === 'C' ? 4 : role === 'D' ? 5 : 3,
-        affair: 'executive', size: role === 'C' ? 0.5 : role === 'D' ? 1 : 1.5,
-        cluster: c.cluster, source: 'own', scope: 'external', priority: 1, urgency: 1, decay: 1,
-        crossMonthRoot: true, responsibility: { line: c.line, service: c.profile === 'petition' },
-        title: c.title, body: c.body + (role === 'C' ? '\n你负责核实拟办，单位决定由主管审定。' :
-          role === 'D' ? '\n按分工审核协调，重大变更报机关班子，有权专业机构依法独立审核。' :
-            '\n在本机关法定权限内组织办理；专业验收与跨部门决定由有权机构依法作出。'),
-        flags: { overreach: true, corrupt: false }, slots: {},
-        opts: [
-          { tier: 'great', decide: 'accomplish', mods: {}, text: prefix + c.full + (role === 'C' ? '；报主管审定' : '') },
-          { tier: 'good', decide: 'tradeoff', mods: {}, text: prefix + c.part + (role === 'C' ? '；报主管审定' : '') },
-          { tier: 'pass', decide: 'procedural', mods: {}, text: prefix + c.wait },
-          { tier: 'poor', decide: 'improper', mods: { overreach: 1 }, advance: c.profile !== 'petition', text: c.bad }
-        ]
-      }], c.line);
-      ST.svc.gen.FOLLOW_PROFILES[id] = c.profile;
-    });
+    var rows = ST.content.foundationRows = ST.content.foundationRows || {};
+    var owner = c.profile === 'petition' ? 'govOffice' : c.line;
+    (rows[owner] = rows[owner] || []).push([c.line + '.C4.y','o',c.cluster,c.title,c.body,
+      c.full,c.part,c.wait,c.bad,{follow:c.profile,improperAdvance:c.profile !== 'petition'}]);
   });
 })(typeof window !== 'undefined' ? window.ST : global.ST);

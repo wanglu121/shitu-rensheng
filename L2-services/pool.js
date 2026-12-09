@@ -202,7 +202,8 @@
     var key = P.sceneKey(t);
     if (!key) return false;
     /* 整局上限：同场景已露面 SCENE_CAP 次后不再上台面（跨线副本合并计数） */
-    if (P.sceneCount(s, key) >= P.SCENE_CAP) return true;
+    // 条件填充已有实际情境指纹；模板标题不再按“三次”封死其余新条件。
+    if (!t.factFill && P.sceneCount(s, key) >= P.SCENE_CAP) return true;
     var L = P.sceneShownAt(s, key);
     if (L == null) return false;
     /* 决策/上会类框架用更长的冷却（FOLLOW_SCENE_COOL），其余按调用方给的档 */
@@ -238,7 +239,7 @@
    * 补池用全部未玩够的模板，端上台面时由 generate.pickFromPool 判冷却。 */
   P.pushable = function (s, list) {
     var pool = ST.svc.inst.pickable(s, list);
-    return pool.filter(function (t) { return P.played(s, t.id) < P.maxPlays; });
+    return pool.filter(function (t) { return t.factFill || P.played(s, t.id) < P.maxPlays; });
   };
 
   /* ---- 「放一放」加权出池（用户 m01260）----
@@ -350,7 +351,7 @@
     var scored = pool.map(function (t) {
       var k = (s.evSkip && s.evSkip[t.id]) || 0;
       if (k > 0 && rng.next() < P.dropRate(t, k)) return null;      // 被放掉的这次不出
-      var rarity = 1 / (1 + P.played(s, t.id));                     // 没玩过的更容易出（防重复）
+      var rarity = t.factFill ? 1 : 1 / (1 + P.played(s, t.id));  // 新条件不因模板复用被压到兜底。
       return { t: t, w: rarity * (0.85 + 0.3 * rng.next()) * P.weightOf(s, t), _der: isDer(t) };
     }).filter(Boolean);
 

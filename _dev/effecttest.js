@@ -71,6 +71,7 @@ function skipRun(src, months) {
   var s = ST.rt.engine.newRun(11, {});
   var pool = (ST.content.templates || []).filter(function (t) { return t.source === src; });
   var t = pool[0];
+  var trace = [];
   var before = { sub: s.attrs.sub, net: s.attrs.net, rep: s.attrs.rep, risk: s.reviewRisk || 0 };
   for (var i = 0; i < months; i++) {
     s.monthEvents = {
@@ -78,11 +79,12 @@ function skipRun(src, months) {
       done: []
     };
     ST.svc.gen.settleSkips(s);
+    trace = trace.concat(s._lastSkipTrace || []);
   }
   return {
     sub: s.attrs.sub - before.sub, net: s.attrs.net - before.net,
     rep: s.attrs.rep - before.rep, risk: (s.reviewRisk || 0) - before.risk,
-    log: (s._lastSkipTrace || [])
+    log: trace
   };
 }
 var skB = skipRun('own', 8);

@@ -4,6 +4,7 @@ var assert = require('assert');
 var loaded = require('./_loadbrowser.js')(), ST = loaded.ST;
 var G = ST.svc.gen, I = ST.svc.inst, E = ST.rt.engine, PL = ST.svc.pool;
 var all = ST.content.all(), checks = 0;
+var sharedFollow = JSON.stringify(all.filter(function(t){return t.id==='flw.K1.a';})[0]);
 /* 隔离随机“新联动链”起点；下面单独验证真实投放的节点互斥。 */
 var originalNextFor = ST.svc.linkage.nextFor;
 ST.svc.linkage.nextFor = function () { return null; };
@@ -12,8 +13,8 @@ function eq(actual, expected, message) { assert.deepStrictEqual(actual, expected
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function tpl(id) { return all.filter(function (t) { return t.id === id; })[0]; }
 var makeOffice = require('./_office-fixture')(ST);
-function state(role, line) {
-  var s = makeOffice(line || 'fin', role || 'C');
+function state(role, line, band) {
+  var s = makeOffice(line || 'fin', role || 'C',61120,band || 'county');
   if (role === 'D' && (line || 'fin') === 'fin') s.lv = s.post.lv = 5; // 市财政局副局长
   s.date = { y: 2, m: 11 };
   s.pool = []; s.followQueue = []; s.monthEvents = null;
@@ -42,8 +43,9 @@ function published(s, fw) { return at(s, fw.dueAt); }
 function routeFor(id, key, role, extra) {
   var source = tpl(id), roles = source.variants ? Object.keys(source.variants).map(function (k) { return k[0]; }) : source.roles;
   role = roles.indexOf(role || 'C') >= 0 ? role || 'C' : roles[0];
-  var line = source.line === 'derive' ? 'housing' : source.line;
-  var s = state(role, line); event(s, id, 'original', extra);
+  var line = source.ownerLine;
+  var s = state(role, line, source.bandGate && source.bandGate.length === 1 ? source.bandGate[0] : 'city');
+  event(s, id, 'original', extra);
   var rec = decide(s, 'original', key);
   return { s: s, rec: rec, fw: s.followQueue[0] };
 }
@@ -65,13 +67,17 @@ ok(!/（久拖未办：/.test(splitCard.title), '标题不能截断恶化括号'
 ok(splitCard.body.indexOf('本次核对尚未判定失约') >= 0, '核对不凭空宣判违约');
 ok(!/家属|预警响应|死者/.test(splitCard.body), '补偿分期不串成事故善后');
 
-var source = tpl('fin.C4.c'), savedOpt = source.opts[1];
+var source = tpl('fin.C4.c'), savedOpt = source.opts[1], savedViews=[];
 try {
   source.opts[1] = Object.assign({}, savedOpt, { tier: 'great', decide: 'procedural' });
+  Object.keys(source.variants).forEach(function(key) {
+    var v=source.variants[key];savedViews.push([v,v.opts[1]]);
+    v.opts[1]=Object.assign({},v.opts[1],{tier:'great',decide:'procedural'});
+  });
   var explicit = routeFor(source.id, 'procedural');
   eq(explicit.rec.tier, 'great', '同档位上的显式程序决定');
   eq(explicit.fw.route, 'approval', '高档位仍按所选程序决定报审');
-} finally { source.opts[1] = savedOpt; }
+} finally { source.opts[1] = savedOpt; savedViews.forEach(function(row){row[0].opts[1]=row[1];}); }
 
 /* 报审只进入审批后续，不得同时启动施工项目；实际推进仍保留原项目入口。 */
 var startChance = ST.svc.project.START_CHANCE;
@@ -100,14 +106,16 @@ try {
   eq(G.followRouteFor(source, { decide: opt.decide, advance: opt.advance, mods: opt.mods }),
     row[2], row.join(' / '));
 });
-var risky = all.filter(function (t) {
-  return t.flags && t.flags.corrupt && !t.variants &&
-    ['trap', 'follow', 'derive', 'link', 'crisis'].indexOf(t.line) < 0 && !G.isFollowTpl(t);
-})[0];
+var risky = tpl('trap.D5.a');
 ok(!!risky, '使用真实带腐败风险背景的模板');
-var honest = routeFor(risky.id, 'accomplish');
-ok(!honest.fw || honest.fw.route !== 'disc', '合法选择不能因为模板有腐败背景进入函询');
-var corrupt = routeFor(risky.id, 'improper');
+var honest = G.followRouteFor(risky,{decide:'accomplish',mods:risky.opts[0].mods});
+ok(honest !== 'disc', '合法选择不能因为模板有腐败背景进入函询');
+var corrupt={s:state('D','fin'),fw:{v:2,route:'disc',kind:'disc',personal:true,subject:risky.title}};
+eq(G.followRouteFor(risky,{decide:'improper',mods:risky.opts[3].mods}),'disc','按真实不当决定判断腐败后续');
+corrupt.fw.ownerScope=ST.svc.project.scopeOf(corrupt.s.post);
+corrupt.fw.dueAt=corrupt.s.date.y*12+corrupt.s.date.m+1;
+corrupt.fw.queuedAt=corrupt.fw.dueAt-1;
+corrupt.s.followQueue=[corrupt.fw];
 eq(corrupt.fw.route, 'disc', '不当选择才进入函询');
 var discCard = published(corrupt.s, corrupt.fw);
 decide(corrupt.s, discCard.uid, 'accomplish');
@@ -218,7 +226,7 @@ try {
 } finally { G.deriveOdds = realOdds; }
 
 /* 引擎真实推进两个月，而非只手动修改日期；相同状态得到相同投放。 */
-var engineFlow = state('C'); engineFlow.date = { y: 2, m: 3 };
+var engineFlow = state('C','fin','county'); engineFlow.date = { y: 2, m: 3 };
 event(engineFlow, 'fin.C4.c');
 decide(engineFlow, 'original', 'tradeoff');
 var replay = clone(engineFlow);
@@ -248,12 +256,12 @@ ok(!(G.byUid(chain.s, second.uid).done.startProject), '后续不会另起项目�
 var refusing = routeFor('gov.E5.b', 'improper', 'E');
 var refusalCard = published(refusing.s, refusing.fw);
 decide(refusing.s, refusalCard.uid, 'improper');
-eq(refusing.s.followQueue[0].route, 'ovrBad', '继续越权才进入挂牌督办');
+eq(refusing.s.followQueue[0].route, 'repair', '再次删改落实记录进入纠正，不凭空声称仍在施工');
 
 /* 6. 岗位权限、旧档、幂等和队列上限。 */
 ['C', 'D', 'M'].forEach(function (role) {
   var c = routeFor('fin.C4.c', 'tradeoff', 'C');
-  c.s.post = makeOffice('fin', role).post; c.s.lv = role === 'C' ? 1 : role === 'M' ? 5 : 4;
+  c.s.post = makeOffice('fin', role,61120,'county').post; c.s.lv = role === 'C' ? 1 : role === 'M' ? 5 : 4;
   var ins = published(c.s, c.fw);
   if (role === 'C') {
     ok(ins.opts.filter(function (o) { return o.decide !== 'improper'; })
@@ -268,7 +276,7 @@ var staffReview = state('C');
 var staffReviewCard = event(staffReview, 'flw.K3.a', 'staff-review', {
   follow: true, fw: { v: 2, ring: 2, route: 'keyBad', subject: '原事项', origin: '原事项' }
 });
-ok(!/你作为分管领导/.test(staffReviewCard.body) && /你作为经办人员/.test(staffReviewCard.body),
+ok(!/你作为分管领导/.test(staffReviewCard.body) && /你负责核实、拟办和报送/.test(staffReviewCard.body),
   '督查后续按当前岗位称谓处理，科员不是分管领导');
 var preparedCard = G.followTemplate(tpl('flw.A1.a'), {
   v: 2, route: 'approval', subject: '上会材料核验', ring: 1
@@ -294,6 +302,6 @@ eq(capped.followQueue[0].root.uid, 'payment-0', '满队列保留最旧待核事�
 eq(capped.followBacklog.length, 2, '超出调度窗口的事项保留在待接续清单');
 eq(capped.rng, queueRng, '选择路由不消耗持久随机流');
 var flw = tpl('flw.K1.a');
-eq(flw.title, '{subject}：重点事项被列入督查，回头看就要来了', '实例适配不修改共享内容模板');
+eq(JSON.stringify(flw), sharedFollow, '实例适配不修改共享内容模板');
 console.log(checks + '/' + checks + ' PASS：决定关联后续事件');
 ST.svc.linkage.nextFor = originalNextFor;

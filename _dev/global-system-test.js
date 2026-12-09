@@ -12,9 +12,9 @@ for (const [line, role] of sourceCases) {
   for (let seed = 1; seed <= 24; seed++) {
     const s = make(line, role, seed);
     if (line === 'org') {
-      s.post = PP.sysCandidate(s, ST.svc.rng.at(seed, 'real-standing'), { band: 'city', lv: 6,
-        entry: ST.cfg.posts.sysPosts('city', 6).find(e => e.dept === '市委组织部' && e.title === '部长') });
-      s.lv = 6;
+      const minister = ST.cfg.posts.sysPosts('city', 7).find(e => e.dept === '市委组织部' && e.title === '部长');
+      s.post = PP.sysCandidate(s, ST.svc.rng.at(seed, 'real-standing'), { band: 'city', lv: minister.lv, entry:minister });
+      s.lv = minister.lv;
     }
     for (const type of ['reuse', 'rotate']) {
       const candidates = OF.build(s, type);
@@ -59,8 +59,8 @@ for (const [line, role] of cases) {
     eq(instances.length, me.items.length, '所有预留事项都能显示，不暗中丢卡');
     for (const ins of instances) {
       if (ins.link) ok(L.officeAllows(s, ins.tplId), '联动节点属于实际主办职责');
-      if (!ins.derived && !ins.follow && !ins.incident && !ins.link && !ins.chain)
-        ok(I.authorized(s, tpl(ins.tplId), 'daily'), '所有日常事项符合岗位和阶段');
+      if (!ins.derived && !ins.follow && !ins.incident && !ins.link && !ins.chain && !ins.personal)
+        ok(I.authorized(s, tpl(ins.tplId), 'daily'), '所有日常事项符合岗位和阶段 ' + ins.tplId);
     }
     const ordered = instances.filter(x => x.required).concat(instances.filter(x => !x.required));
     let used = 0;
@@ -91,12 +91,14 @@ for (const s of [make('party-lead', 'D'), people]) {
   ok(I.authorized(s, copy, 'derive'), '后果使用本岗位责任版本');
   ok(!/自行批准|直接批复|决定开工/.test(copy.opts[0].text), '后果不借行政审批权限');
 }
-const high = make('gov', 'M'); high.lv = 11;
-high.post = PP.candidate(high, ST.svc.rng.at(1, 'high'), { band: 'national', lv: 11, sys: 'party' });
+const high = make('gov', 'M'); high.lv = 13;
+high.post = PP.sysCandidate(high, ST.svc.rng.at(1, 'high'), {
+  band:'central', lv:13, entry:ST.cfg.posts.centralSeats(13)[0]
+});
 ok(O.describe(high).committee, '最高党务岗位按委员会职责办理');
 eq(O.describe(high).authority, 'party-chief', '主席不按普通行政副职办理');
 eq(OF.build(high, 'promote').length, 0, '最高职级不产生同级假晋升');
-eq(ST.cfg.ranks.count, 12, '沿用职级与职务分记的十二级设定');
+eq(ST.cfg.ranks.careerLevel(12), ST.cfg.ranks.careerLevel(13), '主席席位与其他正国级同级');
 for (const [line, expected] of [['party-lead', /县委书记$/], ['court', /人民法院院长$/],
   ['proc', /人民检察院检察长$/], ['npc', /常务委员会主任$/]]) {
   const s = make(line, 'D');

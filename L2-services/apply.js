@@ -24,9 +24,6 @@
     d = d || {};
     opt = opt || {};
     var M = ST.model;
-    /* 出身矛盾钩子（DESIGN-PERSON 2026-12-06）：落值前按出身改增益方向/幅度。
-     * opt.source/style 由调用方逐步补传；未传则不触发对应钩子、行为不变。 */
-    if (M && M.originGain) M.originGain(s, d, opt);
     var cap = opt.cap || (ST.cfg.settle && ST.cfg.settle.attrCap) || {};
     var guard = (ST.cfg.settle && ST.cfg.settle.guard) || { healthMin: 10, attrMin: 5, attrMax: 100 };
     s._flash = s._flash || { attr: {}, panel: {} };
@@ -77,10 +74,6 @@
       if (s.attrs[k] > guard.attrMax) s.attrs[k] = guard.attrMax;
     });
     if (s.attrs.health < guard.healthMin) s.attrs.health = guard.healthMin;
-    /* 出身护栏（DESIGN-PERSON）：全局保护线之后再按出身夹一次下限/上限，
-     * 让每类出身的「长板」长期高于常人（如做题家 rep≥65、军人 health≥65）。
-     * 逻辑单一真源在 M.clampToOrigin；无出身/老档 no-op。 */
-    if (M.clampToOrigin) M.clampToOrigin(s);
 
     /* ---- 政绩 ----
      * 内务（scope:'internal'）不产生政绩：办公用品、值班表、会议纪要办得再好，

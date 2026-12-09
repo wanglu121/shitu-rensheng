@@ -223,8 +223,12 @@ for (const [system, pool] of [['police', 'gov'], ['supervisory', 'disc'], ['disc
   eq(OF.poolKeyOf(system), pool, '久缺计数与入职五口采用相同分类：' + system);
 }
 const skippedVariant = make('fin', 'D');
-const crossTpl = ST.content.templates.find(t => t.id === 'xsys.B3.a');
-const crossVariant = ST.svc.inst.variantOf(crossTpl, skippedVariant);
+// 使用当前职责池真实允许的跨部门变体，退役/改为经办专用的旧 id 不再强塞给副职。
+const crossTpl = ST.content.templates.find(t => t.ownerLine === 'fin' &&
+  ST.svc.inst.authorized(skippedVariant, t, 'daily') &&
+  ST.svc.pool.sourceOf(skippedVariant, t) === 'cross');
+ok(crossTpl, '当前财政副职确有合法跨部门变体');
+const crossVariant = ST.svc.inst.effectiveTpl(crossTpl, skippedVariant);
 eq(ST.svc.pool.sourceOf(skippedVariant, crossTpl), 'cross', '真实跨部门变体按生效来源计数');
 ST.svc.gen.skipCost(skippedVariant, [{ tplId: crossTpl.id }]);
 const skipSize = crossVariant.size * ST.cfg.effect.tag.urgencyW[crossVariant.urgency];

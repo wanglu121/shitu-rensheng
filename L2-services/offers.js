@@ -1575,7 +1575,7 @@
         if (scT) { scT.type = 'rotate'; scT.tag = '交流轮岗·系统口'; list[list.length - 1] = scT; }
       }
     } else if (type === 'demote') {
-      var dl = Math.max(0, Math.min(lv,12) - 1);
+      var dl = ST.cfg.ranks.demoteLevel(lv, ST.cfg.powers.demote.steps);
       var b4 = PP.bandPool(dl)[Math.floor(rng.next() * PP.bandPool(dl).length)];
       /* noSecretary：降级落点不应出现「市政府秘书长」这类组成人员正职（2026-11-14） */
       cand = dl === 11 ? PP.sysCandidate(s,rng,{ band:'central', lv:dl, entry:rng.pick(C.centralSeats(dl)) }) :
@@ -1866,7 +1866,7 @@
     /* 年限归零（用户 m02945）：层级真的变了（晋升/降级）→ 层级年限与岗位年限
      * 同时归零；同层级调动（重用/轮岗/闲职）→ 只归零岗位年限。 */
     /* 平级交流不抹掉在现职级等待的修正；晋升、降级或重用才重新计算。 */
-    var rankChanged = Math.min(12, s.lv) !== Math.min(12, from);
+    var rankChanged = ST.cfg.ranks.careerLevel(s.lv) !== ST.cfg.ranks.careerLevel(from);
     if (rankChanged || pend.type === 'reuse') s.stayFix = 0;
     var ENG = ST.rt && ST.rt.engine;
     if (ENG && ENG.stampTenure) ENG.stampTenure(s, rankChanged ? 'rank' : 'post');
@@ -1959,7 +1959,7 @@
     /* 降级不标薪酬加成：markPostChange 只有 promote/reuse 两档正向加成，
      * 降级若误标 reuse 等于「被降级反而涨薪」（2026-11-09）。 */
     if (ST.svc.salary && pend.type !== 'demote')
-      ST.svc.salary.markPostChange(s, s.lv > from ? 'promote' : pend.type);
+      ST.svc.salary.markPostChange(s, rankChanged && s.lv > from ? 'promote' : pend.type);
     /* ⑦ 晋升文书只写具体职位，不写 pv / 部门核心度这类「含量」 */
     prevDoc.summary = pend.type === 'promote' ? disp : (disp + '（' + OF.coreName(c.core) + '部门，pv ' + c.pv + '）');
     prevDoc.from = from;

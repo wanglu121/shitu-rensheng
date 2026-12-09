@@ -212,6 +212,26 @@
     return fixed || title;
   }
 
+  function institutionalHead(s, band, sys, dept) {
+    var C = ST.cfg.posts, PP = ST.svc.postpath, first = null;
+    for (var lv = 13; lv >= 0; lv--) {
+      var rows = C.sysPosts(band, lv);
+      for (var i = 0; i < rows.length; i++) {
+        var x = rows[i];
+        if (x.sys !== sys || ['chief','chair'].indexOf(x.kind) < 0) continue;
+        if (!first) first = x;
+        if (dept && (dept === x.dept || dept.endsWith(x.dept)))
+          return PP.deptFull(s, x.dept, band) + x.title;
+      }
+      if (!dept && first) break;
+    }
+    if (first) return PP.deptFull(s, first.dept, band) + first.title;
+    // F4：地方民大主任由本级委员会书记兼任，职位表只列主岗。
+    if (sys === 'peoplecongress' && band !== 'town' && band !== 'central')
+      return PP.deptFull(s, '民众代表大会常务委员会', band) + '主任';
+    return '';
+  }
+
   /* 拼关系人的「机关职务」显示串。全部由当前玩家状态现算——升职即同步。
    * 僚属（subordinate）是玩家自己班子里的人，跟随玩家当前层级；
    * 人脉保留各自建制的层级（-fitBand 兜底越界）。 */
@@ -236,11 +256,8 @@
       }
       var ownSys = C.postSys(sp);
       if (['court', 'procuratorate', 'supervisory', 'disc', 'police', 'peoplecongress'].indexOf(ownSys) >= 0) {
-        var head = C.sysPosts(curBand, (C.GRADE_SPEC.BAND_LEAD[curBand] || 5) -
-          (ownSys === 'peoplecongress' ? 0 : 1)).filter(function (x) {
-          return x.sys === ownSys && x.kind === 'chief';
-        })[0];
-        if (head) return PP.deptFull(s, head.dept, curBand) + head.title;
+        var head = institutionalHead(s, curBand, ownSys, sd);
+        if (head) return head;
       }
       /* 部门副职→本部门正职（副局长 lv2→局长 lv3）用玩家职级 +1；
        * 科员/主任科员无固定部门正职档，才保底到 BAND_LEAD-2（县局长档）。 */
@@ -267,11 +284,8 @@
       var current = ST.svc.office && ST.svc.office.describe(s);
       if (current && ['court', 'procuratorate', 'supervisory', 'disc', 'peoplecongress'].indexOf(current.sys) >= 0) {
         var nextBand = upBand(curBand);
-        var nextLv = (C.GRADE_SPEC.BAND_LEAD[nextBand] || 11) - (current.sys === 'peoplecongress' ? 0 : 1);
-        var superior = C.sysPosts(nextBand, nextLv).filter(function (x) {
-          return x.sys === current.sys && x.kind === 'chief';
-        })[0];
-        if (superior) return PP.deptFull(s, superior.dept, nextBand) + superior.title;
+        var superior = institutionalHead(s, nextBand, current.sys);
+        if (superior) return superior;
       }
       var ub = curBand;
       var BLu = (C.GRADE_SPEC && C.GRADE_SPEC.BAND_LEAD) || {};

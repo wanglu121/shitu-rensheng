@@ -14,7 +14,7 @@ const names = {
   '技术发展局': 'tech', '技术发展厅': 'tech', '技术发展部': 'tech',
   '县委办': 'office', '市委办': 'office', '省委办': 'office', '中央办公厅': 'office',
   '组织部': 'org', '中央组织部': 'org', '宣传部': 'prop', '中央宣传部': 'prop',
-  '统战部': 'united', '中央统战部': 'united', '政法委': 'polaff',
+  '统战部': 'united', '中央统战部': 'united', '政法委': 'polaff', '中央政法委': 'polaff',
   '政策研究室': 'policy', '中央政研室': 'policy', '网信办': 'cyber', '中央网信办': 'cyber',
   '应急厅': 'mem', '审计署': 'audit', '税务总局': 'tax'
 };
@@ -84,10 +84,6 @@ central.edu = {
   教师工作司: { 综合处:['综合科','文秘科','档案科'], 教师发展处:['培训科','校长科','师德科'], 师资管理处:['资格科','配置科','待遇科'] },
   教育督导司: { 综合处:['综合科','文秘科','档案科'], 督政处:['指标科','评估科','整改科'], 督学处:['教学科','安全科','申诉科'] }
 };
-delete central.polaff;
-central.polaff = Object.fromEntries(['综治局','维稳局','执法监督局','政治部','平安建设局','政策研究局'].map(n =>
-  [n, { 综合处:['综合科','文秘科','档案科'], 协调处:['会商科','交办科','反馈科'],
-    监督处:['核查科','督办科','评估科'] }]));
 // The three formal subordinate units are the selectable sections; service desks
 // within the old-cadre bureau remain descriptive, rather than extra job slots.
 central.org['老干部局'] = Object.fromEntries(Object.entries(central.org['老干部局']).slice(0, 3));

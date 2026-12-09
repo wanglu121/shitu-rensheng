@@ -9,8 +9,8 @@ let checks = 0;
 function ok(v, text) { assert.ok(v, text); checks++; }
 function eq(a, b, text) { assert.deepStrictEqual(a, b, text); checks++; }
 eq(loaded.bad, [], '真实脚本顺序加载无异常');
-function state(seed, role = 'C') {
-  const s = make('fin', role, seed);
+function state(seed, role = 'C', line = 'fin') {
+  const s = make(line, role, seed);
   s.date = { y: 1, m: 1 }; s.stats.months = 0; s._lastReviewAt = copy(s.date);
   s.attrs.risk = 12; s.reviewRisk = 0; s.punish = []; s.disciplineEvidence = [];
   return s;
@@ -40,7 +40,9 @@ const clean = state(70102);
 eq(P.makeReview(clean).kind, 'routine', '例行来文有独立来源');
 for (const [id, role] of [['trap.P1.h', 'C'], ['trap.P2.h', 'D'], ['trap.M5.h', 'M'],
   ['trap.M3.f', 'C'], ['trap.S3.n', 'M']]) {
-  const s = state(70103, role); const before = A.total(s);
+  const s = state(70103, role);
+  if (id === 'trap.S3.n') { s.post = make('gov', 'M', 70103).post; s.lv = s.post.lv; }
+  const before = A.total(s);
   play(s, id, 'procedural');
   eq(A.total(s), before, '封存、退交及如实报告不生成非法资产：' + id);
   eq(P.pendingEvidence(s).length, 0, '合法程序不制造违规事实');
@@ -67,10 +69,12 @@ for (const id of ['trap.C4.a', 'trap.P1.h']) {
   eq(s.disciplineEvidence.find(e => e.uid === uid).status, 'handled', '事实与处分结果关联');
 }
 const over = state(70105);
+over.post = make('pub', 'C', 70105).post; over.lv = over.post.lv;
 play(over, 'trap.C1.b', 'improper');
 ok(over.attrs.risk >= 22, '越权风险至少加10');
 ok(review(over).outcome !== 'none', '实际越权能查明并处理');
 const procedural = state(70106, 'D');
+procedural.post = make('transport', 'D', 70106).post; procedural.lv = procedural.post.lv;
 play(procedural, 'crisis.D4.a', 'tradeoff');
 eq(P.pendingEvidence(procedural).length, 1, '应急留痕不齐同样接受核查');
 const exempt = review(procedural);
@@ -167,7 +171,8 @@ const cohorts = {};
 for (const scenario of ['routine', 'bribe', 'repeated', 'overreach', 'procedural']) {
   const rows = [];
   for (let i = 0; i < 128; i++) {
-    const s = state(880001 + i * 17, scenario === 'procedural' ? 'D' : 'C');
+    const s = state(880001 + i * 17, scenario === 'procedural' ? 'D' : 'C',
+      scenario === 'procedural' ? 'transport' : scenario === 'overreach' ? 'pub' : 'fin');
     if (scenario === 'bribe' || scenario === 'repeated') {
       play(s, 'trap.P1.h', 'improper', 'a');
       if (scenario === 'repeated') {

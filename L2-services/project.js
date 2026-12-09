@@ -112,6 +112,11 @@
       place: opt.place || (s.post && s.post.place) || '',
       ownerScope: P.scopeOf(s.post),
       ownerPlace: P.placeOf(s.post),
+      typeKey: opt.typeKey || '',
+      band: (s.post && s.post.band) || 'county',
+      planState: opt.next === 'staged' || opt.tier === 'good' ? 'partial' : 'verified',
+      approvedRange: opt.range || '',
+      residualStages: opt.tier === 'good' ? ['init'] : [],
       stages: stages.map(function (x) { return x.id; }),
       stageIdx: 0,
       monthsPerStage: c.monthsPerStage,
@@ -132,6 +137,7 @@
       p.origin = opt.origin || null;
       p.settled.push({ stage: 'init', tier: opt.tier || 'good', pol: 0,
         y: s.date.y, m: s.date.m, next: opt.next || 'cond', advanced: true,
+        decide: opt.tier === 'good' ? 'tradeoff' : 'accomplish',
         note: '立项已随原事项批准，阶段政绩随办理结算' });
     }
     /* 竞争链标记（2026-11-17 用户例）：产业类项目按概率出现「两家单位抢牵头」，
@@ -582,7 +588,19 @@
       if (side && vset && vset[st.id + '_' + side]) t = vset[st.id + '_' + side];
     }
     var optsSrc = t.opts || (fam[st.id] || fam.init).opts;
-    if (p.blocked) {
+    var specific = p.typeKey && ST.content.projectScene &&
+      ST.content.projectScene(p.typeKey,p.band || s.post.band,st.id,p);
+    if (specific) {
+      t = specific;
+      optsSrc = specific.actions.map(function (text,i) {
+        var tier=['great','good','pass','poor'][i];
+        return {tier:tier,decide:['accomplish','tradeoff','procedural','improper'][i],
+          next:i===0?'verified':i===1?'staged':i===2?'recheck':'risky',
+          advance:i===0 || i===3 || i===1 && st.id!=='done' && st.id!=='yield',
+          text:i===0 && p.residualStages && p.residualStages.length
+            ? '先按原审批权限补齐此前余项，核实新增范围的合法条件，再'+text : text};
+      });
+    } else if (p.blocked) {
       t = {
         title: '{name}：' + (p.blocked === 'partial' ? '剩余部分的验收移交仍待完成' : '前次待核条件重新提交'),
         body: '前次选择没有完成「' + st.name + '」。' +
@@ -612,11 +630,20 @@
         : st.id === 'init' ? o.next !== 'recheck'
         : st.id === 'done' ? o.tier === 'pass' || o.tier === 'poor' : true;
       return { tier: o.tier, next: o.next, stageAdvance: advance, advance: advance && o.tier === 'poor',
-        decide: o.tier === 'poor' ? 'improper' : advance ? 'accomplish' : 'procedural',
+        decide: o.decide || (o.tier === 'poor' ? 'improper' : advance ? 'accomplish' : 'procedural'),
         text: render(o.text), mods: {}, d: { pol: advance ? P.polOf(s, p, o.tier) : 0,
           panelPending: !advance, risk: o.tier === 'poor' ? 3 : 0,
           review: o.tier === 'poor' ? 6 : 0, nature: o.tier === 'poor' ? 'style' : 'duty' } };
     });
+    var role = ST.svc.inst.roleOf(s);
+    if (role !== 'M' && specific) {
+      opts.forEach(function (o) {
+        if (o.decide !== 'improper') o.text =
+          (role === 'C' ? '核验后拟成送审意见：' : role === 'D' ? '审核分管核验意见：' :
+            '协调本机关核验与报审环节：') + o.text + '；最终阶段决定仍须有权主官审定';
+        o.stageAdvance = false; o.d.pol = 0; o.d.panelPending = true;
+      });
+    }
     var pr = P.progress(s, p);
     /* 阶段推进衔接（2026-11-17 用户反馈）：链上节点要能看出「推进到哪了」——
      * 第 2 阶段起正文先交代上一阶段已收官，再进入本阶段正文，同一件事的
@@ -634,7 +661,7 @@
       required: true,
       key: true,
       line: p.line,
-      role: 'M',
+      role: role,
       phase: 3,
       size: p.size,
       cluster: p.cluster,
@@ -654,7 +681,8 @@
       title: render(t.title),
       body: bodyOut,
       values: vals,
-      opts: opts
+      opts: opts,
+      coreKey: p.typeKey ? 'project.' + p.typeKey + '.' + st.id : 'project.family.' + famKey + '.' + st.id
     };
   };
 
@@ -681,7 +709,15 @@
       : opt && typeof opt.advance === 'boolean' ? opt.advance : !(opt && opt.next === 'recheck');
     var pol = advance ? P.polOf(s, p, tier) : 0;
     p.settled.push({ stage: stage, tier: tier, pol: pol, y: s.date.y, m: s.date.m,
-      next: (opt && opt.next) || '', advanced: advance, text: opt && opt.text || '' });
+      next: (opt && opt.next) || '', decide:opt && opt.decide || '',
+      advanced: advance, text: opt && opt.text || '' });
+    p.residualStages = p.residualStages || [];
+    if (opt && opt.decide === 'tradeoff') {
+      p.planState = 'partial';
+      if (p.residualStages.indexOf(stage)<0) p.residualStages.push(stage);
+    } else if (opt && opt.decide === 'accomplish') {
+      p.planState = 'verified'; p.residualStages = [];
+    }
 
     /* 自己在任推进：k++ */
     if (advance) p.k += 1;

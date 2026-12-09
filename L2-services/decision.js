@@ -83,7 +83,8 @@
     var policy = opt.policy, dk = opt.decide, role = ST.svc.inst.roleOf(s);
     var needsAuthority = role === 'C' && (ins.scope !== 'internal' || opt.d.businessResult || policy) &&
       dk !== 'improper' && !(opt.mods && typeof opt.mods.heal === 'number') &&
-      !item.incident && !item.chain && !item.follow && !item.link && !item.personal;
+      !item.incident && !item.chain && (!item.follow || item.fw && item.fw.businessFlow) &&
+      !item.link && !item.person;
     var violation = dk === 'improper' && opt.advance && !item.chain && !item.follow && !item.link;
     if (!needsAuthority && !policy && !violation) return { d: opt.d };
     /* 拟案与分期兑现的经济变化由本服务落值，取消通用按档位面板奖励。 */
@@ -99,7 +100,7 @@
     var p = pending.policy && cfg().plans[pending.policy.plan];
     var c = {
       v: 1, id: 'decision:' + rec.uid, uid: rec.uid, tplId: rec.tplId, title: ins.title,
-      ownerScope: rec.ownerScope, ownerPlace: rec.ownerPlace,
+      ownerScope: rec.ownerScope, ownerPlace: rec.ownerPlace, ownerLine:ins.ownerLine,
       size: ins.size, decide: rec.decide, plan: pending.policy && pending.policy.plan || '',
       createdAt: now(s), dueAt: now(s) + (pending.needsAuthority ? cfg().authorityDelay : p ? p.delay : 2),
       status: pending.needsAuthority ? 'proposed' : pending.violation ? 'irregular' : 'implementing',
@@ -117,6 +118,8 @@
         (ST.svc.rng.at(s.seed, 'authority:' + rec.uid).next() * 20 - 10)))),
       history: []
     };
+    if (opt.factResult) c.factResult = copy(opt.factResult);
+    if (rec.businessFlow) c.businessEpisode=rec.businessFlow;
     (s.decisionCases = s.decisionCases || []).push(c);
     if (!pending.needsAuthority && p && p.kind !== 'deferred') phaseApply(s, c, 1);
     announce(s, c, pending.needsAuthority ? '拟办已送主管审定，实施成果尚未兑现'
@@ -131,6 +134,7 @@
     return !c || c.status !== 'proposed';
   };
   function revisionFollow(s, c) {
+    if (c.businessEpisode) return; // 专属业务按原节点补证，不转成通用两环。
     if ((c.revisions || 0) >= 2 || (c.lastFollowRing || 0) >= 2) return;
     var exists = false;
     queues(s, function (fw) {
@@ -146,7 +150,7 @@
     var fw = { v: 2, ring: 1, route: 'authorityReturn', kind: 'authorityReturn',
       caseId: c.id, root: root, parent: root, originUid: c.uid, originTplId: c.tplId,
       origin: c.title, subject: c.title, profile: '', values: {}, cluster: 'office_affairs',
-      ownerScope: c.ownerScope, ownerPlace: c.ownerPlace, queuedAt: now(s), dueAt: now(s) };
+      ownerScope: c.ownerScope, ownerPlace: c.ownerPlace, ownerLine:c.ownerLine, queuedAt: now(s), dueAt: now(s) };
     s.followQueue = s.followQueue || []; s.followBacklog = s.followBacklog || [];
     (s.followQueue.length < ST.svc.gen.FOLLOW_QUEUE_MAX ? s.followQueue : s.followBacklog).push(fw);
   }
@@ -206,6 +210,11 @@
     }
     var r = D.resources(s, c.ownerScope, c.id);
     c.resourceAtMaturity = r;
+    if (!p && c.factResult && c.factResult.status === 'pending') {
+      c.closed = true; c.status = 'awaitingPermission';
+      announce(s,c,ST.content.scenarioFill.outcome(c.factResult),log);
+      return;
+    }
     if (!p && c.decide === 'procedural') {
       c.closed = true; c.status = 'awaitingPermission';
       announce(s, c, '主管已确认程序办理意见，未授权实施原业务方案', log);
@@ -258,6 +267,8 @@
       if (c.closed || c.dueAt > now(s)) return;
       if (c.status === 'proposed') authority(s, c, log);
       else mature(s, c, log);
+      if (c.closed && c.businessEpisode && ST.svc.gen.businessAuthority)
+        ST.svc.gen.businessAuthority(s,c);
     });
   };
   D.followContext = function (s, fw) {
@@ -271,6 +282,21 @@
     if (!c) return;
     c.lastFollowRing = Math.max(c.lastFollowRing || 0, fw && fw.ring || 1);
     var dk = opt.decide, same = c.ownerScope === scope(s);
+    if (opt.factResult && same && dk !== 'improper' && c.status !== 'returned') {
+      c.factResult = copy(opt.factResult);
+      if (c.factResult.status === 'verified') {
+        c.resultPol = opt.d.pol || 0;
+        c.originalPan = { pan:copy(ST.cfg.settle.panelDelta[opt.tier]),
+          panW:copy(opt.d.panW),panSize:opt.d.panSize };
+      }
+      c.closed = false;
+      c.status = c.factResult.status === 'pending' ? 'awaitingPermission' : 'implementing';
+      c.dueAt = now(s) + 1;
+      announce(s,c,ST.content.scenarioFill.outcome(c.factResult));
+      rec.caseId = id; rec.authority = c.status;
+      rec.outcome = c.history[c.history.length - 1].text;
+      return;
+    }
     if (dk === 'improper') {
       c.priorStatus = c.status;
       c.followIssue = opt.advance ? 'unauthorized' : 'concealment';

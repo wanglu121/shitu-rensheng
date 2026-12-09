@@ -110,7 +110,8 @@
     });
 
     /* ① 日常吃用（职级体面：吃用随职级水涨船高；再乘物价因子） */
-    var rankF = 1 + Math.max(0, s.lv || 0) * (C.rankLiving || 0);
+    var step = C.livingSteps[ST.cfg.ranks.careerLevel(s.lv)];
+    var rankF = 1 + step * C.rankLiving;
     var living = C.base[band] * rc * rankF * (1 + (married ? C.spouseExtra : 0) + dep.length * C.kidLiving) * infl;
     out.push({
       key: 'living', name: '日常吃用',
