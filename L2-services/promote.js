@@ -381,7 +381,7 @@
       need: blocked.need, ok: false });
     if (s.over) items.push({ key: 'over', label: '本局状态', cur: '已结束', need: '在岗', ok: false });
     if (typeof polNeed === 'number') {
-      items.push({ key: 'pol', label: '政绩门槛', cur: Math.round(polGot), need: polNeed, unit: '分',
+      items.push({ key: 'pol', label: '政绩门槛', cur: polGot, need: polNeed, unit: '分',
         ok: polGot >= polNeed });
     }
     /* 风评清廉（2026-11-09）：本年被评上就给一行提示，让玩家知道「干净」也有回报。

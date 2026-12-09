@@ -1,0 +1,2301 @@
+{
+  "date": "2026-12-09",
+  "baseRevision": "a5bcfa92a7b550115c801c794496b02a5ceb7220",
+  "runtimeHash": "3122a781098cf1cda544b29b3329ececbc203dc2e842564f104b4cfd75363343",
+  "sourceFiles": [
+    {
+      "path": "index.html",
+      "sha256": "3a70204eed2ea56a95699e65045e3a2e86b920064e6bf59960346a54f59e37b1"
+    },
+    {
+      "path": "platform/shared/storage-bridge.js",
+      "sha256": "69602faec8ac6e39b0f7c3bbd6c5faf2f8c739ec9cb6483cdac37b72e34a7956"
+    },
+    {
+      "path": "L0-config/index.js",
+      "sha256": "8ebbd4e81ba0cb6c6f5a5c16ff596929ea77919aa0e3f25303b005ff74938763"
+    },
+    {
+      "path": "L0-config/calendar.js",
+      "sha256": "e19ff2eba00ca97550dafcffd03e275a4a61598cf7b6d2b44963c7abb30113a7"
+    },
+    {
+      "path": "L0-config/ranks.js",
+      "sha256": "2d3dba7466c398033f35f67fde299e0f2342333343ee9fdc8940bb10311db600"
+    },
+    {
+      "path": "L0-config/deptprofiles.js",
+      "sha256": "6b2654e2613b0da05401ab04daf4593a2b0513aeed4e070aa3bf12f50d409255"
+    },
+    {
+      "path": "L0-config/panel.js",
+      "sha256": "dfc9afe7821b6685a3e23fc870d174efee3f6e0e083a7735190c176c2f91f55c"
+    },
+    {
+      "path": "L0-config/settle.js",
+      "sha256": "f745d1a130b98cc5927d653fa360f1e4c33341ad3f11e99fd671828da09f5819"
+    },
+    {
+      "path": "L0-config/decision-play.js",
+      "sha256": "1cf5f8a3194d2d60b934acc693d5c18eb5133ecc176cb5c0057bda686b1815fd"
+    },
+    {
+      "path": "L0-config/effect.js",
+      "sha256": "71bd53d5e68f717c9f21ff8455b4dc1d091f339916ede02204d7db70e2a98f00"
+    },
+    {
+      "path": "L0-config/score.js",
+      "sha256": "f075659599c6169a110e14c2845b6e71bb5d8170849da3ffc29da184c2958443"
+    },
+    {
+      "path": "L0-config/scale.js",
+      "sha256": "ae5d2b8dcd02e3fbe3b2db1dcd56c559536445fda1a0f4b827292e6091eb6b1c"
+    },
+    {
+      "path": "L0-config/slot.js",
+      "sha256": "4f7617e103f3434cc462b010e6a89b7da3d2dbb54de71b688eb423427ae6a1c9"
+    },
+    {
+      "path": "L0-config/matrix.js",
+      "sha256": "79f5c19fb597188c43d9156b7c5996a311182d417e254818fc56b8e9f7c5a4c6"
+    },
+    {
+      "path": "L0-config/chain.js",
+      "sha256": "01c30de62e6792578bc96cbde51d603b3a178bc7658f00055847e097ddb6efad"
+    },
+    {
+      "path": "L0-config/posts.js",
+      "sha256": "3d5f9c7c494d93665f95b861f7674ed65965f9d02c2a569911bb44fa9909d7e7"
+    },
+    {
+      "path": "L0-config/move.js",
+      "sha256": "da80b2f7f453800c342195737992e43eb1b0e8ebbe337703637508676d95e27d"
+    },
+    {
+      "path": "L0-config/powers.js",
+      "sha256": "328693b1f2bc1e503299afe414d5d13cbcd5c5e8fec6d806c77b7ab1896a712c"
+    },
+    {
+      "path": "L0-config/perf.js",
+      "sha256": "405987b60e9c0988e0e419cba7e570fa02052389b489844f178b7d2707a93dcd"
+    },
+    {
+      "path": "L0-config/salary.js",
+      "sha256": "5453ac7fa6282065d9bd86760435931f8ab367a8b895086b04fd4492793252e9"
+    },
+    {
+      "path": "L0-config/doc.js",
+      "sha256": "d347580ddbe4f7d381fe79d6de8a4d8aeef327ee8cd7214c7d9d817226b8be96"
+    },
+    {
+      "path": "L0-config/econ.js",
+      "sha256": "7be5ca7079d11ebf8e4ff4cde526bc6ec6bd6749e963f3c3ba32ecbcbea940da"
+    },
+    {
+      "path": "L0-config/ending.js",
+      "sha256": "cdba726e9d63cead4e7450594e2aa28efeadb66eff91f7228a36880c13d9f59b"
+    },
+    {
+      "path": "L0-config/asset.js",
+      "sha256": "e5f92664898ab5adbb2402910b083bad8383591811024eeb22a3f89d7f8e5c1a"
+    },
+    {
+      "path": "L0-config/expense.js",
+      "sha256": "1c209e5f88fbf2cf9a67713f667ddd954cf94f431fe346cbfaa60caf541577ee"
+    },
+    {
+      "path": "L0-config/fitness.js",
+      "sha256": "94b41bd909a32165f4363d06033c2dd20f5363c25aa180c3c75e9ee8f82ca491"
+    },
+    {
+      "path": "L1-model/state.js",
+      "sha256": "225e9c841c2336d9059dd8880e99f7c621b085ae6243a85e4bc38a4f7603bc24"
+    },
+    {
+      "path": "L2-services/rng.js",
+      "sha256": "2409852b93cabeace59972c475f82588cd16593316804f6ef87d828f3bf00c8e"
+    },
+    {
+      "path": "L2-services/office.js",
+      "sha256": "683c7cc6a06213bc156702a6447dcba0944033a130bd5709a113866b3ad65ffd"
+    },
+    {
+      "path": "L5-content/names.js",
+      "sha256": "bdd57fbe109e3e06c188c63f511d8c845bbdd029e29ed59cf7e8bc69abb285a0"
+    },
+    {
+      "path": "L5-content/matters.js",
+      "sha256": "70e55be4e2a4d097fdb33f45ec29dd85d572292c9bed27c7b3c51a9c8ca851a7"
+    },
+    {
+      "path": "L5-content/orgs.js",
+      "sha256": "40b33ba03cfa0ec2304ebaca5e7834817b8a767aeb46076898351145652e3163"
+    },
+    {
+      "path": "L5-content/lines/index.js",
+      "sha256": "bb0612f458aa9649fa7c601b729aa3f0a1f0e42697c6e982d927cdb8297fc8e0"
+    },
+    {
+      "path": "L5-content/lines/gov.js",
+      "sha256": "0a69befeeee8a62775cb7b0c858a21b6b38a49d4d6ee6b4cecaa28ea0c7be7fd"
+    },
+    {
+      "path": "L5-content/lines/gov-inner.js",
+      "sha256": "3d84ebc6939bb2c84560e0d195b91cbea7a8c932930a7ee4c4f5acbe9485001f"
+    },
+    {
+      "path": "L5-content/lines/dev.js",
+      "sha256": "3e222af57f221b6b353f0783794b9a2f6a5c261a1c1496762e78db1768e4790e"
+    },
+    {
+      "path": "L5-content/lines/fin.js",
+      "sha256": "89ee18afa40047b9a09d8f7db6bdbeb950941bda7d59376505761034206f5910"
+    },
+    {
+      "path": "L5-content/lines/pub.js",
+      "sha256": "4bbc8324a4f2220ea0fe3318b9a403c59789755d88109137221c4df2efd87e20"
+    },
+    {
+      "path": "L5-content/lines/edu.js",
+      "sha256": "7409e4971272f7f00dab56100e032e56820181b31600df96bc06445d90fe039d"
+    },
+    {
+      "path": "L5-content/lines/dept.js",
+      "sha256": "66e0383003c1a553167399f73343a45513a7b9e04bb1b672cdafad7f9d0ad417"
+    },
+    {
+      "path": "L5-content/lines/mca.js",
+      "sha256": "b18ada422e146dd9fbc5acc0f8f0172c69b16e67c952924b856e07576462e7d3"
+    },
+    {
+      "path": "L5-content/lines/hrss.js",
+      "sha256": "1ac4bd0ed301452ee97800a98f9bc6211fa1016bf180c598b1bc1fb1ca0ec436"
+    },
+    {
+      "path": "L5-content/lines/medins.js",
+      "sha256": "2c917c8b96d2493ba392a50d2b1b065d034d56750d363c67fbc4aea2ff06f596"
+    },
+    {
+      "path": "L5-content/lines/health.js",
+      "sha256": "eafe725fdcac0cc1bdd11a645c5ec8deb14d0c2aee8c4d2db04f3dc08f56716f"
+    },
+    {
+      "path": "L5-content/lines/natres.js",
+      "sha256": "25279e8b5ac7f878dc2eddd40cdb0d2570a1c0f834558c3a51f969078d3be539"
+    },
+    {
+      "path": "L5-content/lines/housing.js",
+      "sha256": "216c53204e1d9c550fa47559ecf8b2c0adae097ec7be3e0d72999326f01f10ac"
+    },
+    {
+      "path": "L5-content/lines/mee.js",
+      "sha256": "886d24a4f7ef0b31e33a4bcba7a6c17a24062448b96b742889fdd201dce43686"
+    },
+    {
+      "path": "L5-content/lines/mem.js",
+      "sha256": "a227d373651baeebee041d610c9865d769874d74d5297987be6b8d2adf983525"
+    },
+    {
+      "path": "L5-content/lines/samr.js",
+      "sha256": "96c4bdf8fdefd7cc1446c94556b42976274054cb89a346c26c0cadf18e752fe0"
+    },
+    {
+      "path": "L5-content/lines/tax.js",
+      "sha256": "4ffbae157442813ed2a6e1e6c55f1c1b2e430606c28f62487a2294cc71e60521"
+    },
+    {
+      "path": "L5-content/lines/tobacco.js",
+      "sha256": "1d1ed828225598a313dd062aa4e88b479dd0a4d460ad742e83e1e150a7a53a51"
+    },
+    {
+      "path": "L5-content/lines/fsr.js",
+      "sha256": "85bb42471324305251d887c822c6b3c3f2fb3dad37d9433cd5ec9d4bf5612338"
+    },
+    {
+      "path": "L5-content/lines/power.js",
+      "sha256": "13713c512014c9dd93b1b2fb310362730abf995af32401f166e2598f8226d1ef"
+    },
+    {
+      "path": "L5-content/lines/transport.js",
+      "sha256": "e7a98cc33b1ffd871b4f0dd90ad07cbe55f43bf772431d40c70404dc0c4a02d0"
+    },
+    {
+      "path": "L5-content/lines/commerce.js",
+      "sha256": "b0a542a1acc839316c37932d226071fb1460d27d5e61a2d57186bf466ad27433"
+    },
+    {
+      "path": "L5-content/lines/agri.js",
+      "sha256": "00d69652c3f58cb0f8f13a5e52bd6ae6f6b0c932aa4f7ed4187671bbbc7327be"
+    },
+    {
+      "path": "L5-content/lines/miit.js",
+      "sha256": "3e301d0914e55f1a686238dc2d1d2781cf84b5e7da04d009b3d1b760a5bf3811"
+    },
+    {
+      "path": "L5-content/lines/org.js",
+      "sha256": "8013fb54b04d6a83aa022b9fa2d274527ff363b89933b67d84ee1353f45f2f8a"
+    },
+    {
+      "path": "L5-content/lines/prop.js",
+      "sha256": "4dd1f25170434293ca80ac36b99e03607f08a9a90044d080f82c4e0f68a566cb"
+    },
+    {
+      "path": "L5-content/lines/polaff.js",
+      "sha256": "b36f5182aafffec3ac6345e1216b1241e75fff44e6d0bb7fbbc9a4c198fd0991"
+    },
+    {
+      "path": "L5-content/lines/united.js",
+      "sha256": "7dcb7f2df7518eba8b52aacd1826cb4e99367b815151d01e3fbb7ba97abdbfae"
+    },
+    {
+      "path": "L5-content/lines/cyber.js",
+      "sha256": "47ae6e06e6258bd6d06c97310be608afa4ac8475ab7b57989d6a4ab03b76a2fc"
+    },
+    {
+      "path": "L5-content/lines/office.js",
+      "sha256": "2e4410ee5e262c9be598cfda9eeee34a67a04fd21d6719384fb5909e7ee8d9aa"
+    },
+    {
+      "path": "L5-content/lines/policy.js",
+      "sha256": "9fc3215639d319bddd01dc0d34ca918f204bd87cc348d6b30165d998660ac56f"
+    },
+    {
+      "path": "L5-content/lines/justice.js",
+      "sha256": "de689e20e8b43d94260537007cb486066b0566a3f87dab2a88eff69637b50fd2"
+    },
+    {
+      "path": "L5-content/lines/culture.js",
+      "sha256": "7e3555caaead2df40a324beeaa69cab364e5f3baadfbb01e08bc1705524d2a27"
+    },
+    {
+      "path": "L5-content/lines/audit.js",
+      "sha256": "2be37f03c93b54a53e14a927714e3a7c7bbcb356f7788ef3f70ca30e9b63e66e"
+    },
+    {
+      "path": "L5-content/lines/npc.js",
+      "sha256": "fcf90f3c3d3d6420f9ae487655ca85a8aea5ae0183df616ffa7baa086bdbf1e1"
+    },
+    {
+      "path": "L5-content/lines/court.js",
+      "sha256": "15caee100624d5c26e7732f744a94df466be7c03037a97e478230130eb6c5034"
+    },
+    {
+      "path": "L5-content/lines/proc.js",
+      "sha256": "bbb9f710e4ce1e8a21d0a6aafb7beb0dc2ce8b5397fd9958b2afdb1a598a0ec5"
+    },
+    {
+      "path": "L5-content/lines/superv.js",
+      "sha256": "ecfcaaacbd60ca13cbeea10783788b24511504fa7ba183a292871b8d6ce54c93"
+    },
+    {
+      "path": "L5-content/lines/gov-more.js",
+      "sha256": "d75c6f705eb18d50e2922dbc34eda1933de5f165b4bc2b266172106923291626"
+    },
+    {
+      "path": "L5-content/lines/dev-more.js",
+      "sha256": "650be03d47e9585989bdd8b58c7b5d6300cd3a2170130da2288dda8b2079f671"
+    },
+    {
+      "path": "L5-content/lines/fin-more.js",
+      "sha256": "b6aecdf7bb39b3fb0985eb5ff710be2b853751ae52e76003264abf67321eb422"
+    },
+    {
+      "path": "L5-content/lines/pub-more.js",
+      "sha256": "4d8616b33456d2663bf42358763de9f8f0262ccfc3a2e270e5696f2e8ebc3645"
+    },
+    {
+      "path": "L5-content/lines/derive.js",
+      "sha256": "382f019da8743ec1801fe92684304dc074e93fdc10d7f87d87083cb97dbfd27b"
+    },
+    {
+      "path": "L5-content/lines/derive-more.js",
+      "sha256": "4fd1d21b61e74246d7fb91e249220d58ef4850f00de428ae765678f6ab432a43"
+    },
+    {
+      "path": "L5-content/lines/follow.js",
+      "sha256": "cb2d05f31126948a183704bd1bdb4499de014ce903cdbe0c02868a79ad240459"
+    },
+    {
+      "path": "L5-content/lines/trap.js",
+      "sha256": "eec3203bb8d22ac04f530dc702853ed26b450844cc23bba799b4a19ba3a39f8c"
+    },
+    {
+      "path": "L5-content/lines/crisis.js",
+      "sha256": "e26a05dc61e66e34cca4bea262e4360cd4cf77464bb84042c75f4b928439cb0d"
+    },
+    {
+      "path": "L5-content/lines/link-chain-a.js",
+      "sha256": "f6fab25c1e215799324ea0ba18635929d1f2c37bff7a32c86940530b9ce12bd2"
+    },
+    {
+      "path": "L5-content/lines/link-chain-b.js",
+      "sha256": "fd3f78462fdc0a30d8cd9541c981561e143ae70e0ae496021a5b0c0197810a44"
+    },
+    {
+      "path": "L5-content/lines/link-chain-c.js",
+      "sha256": "73a02344b1ce8292c749ba2436c1aff6e824072e452e1919c5a19ef3552180d5"
+    },
+    {
+      "path": "L5-content/lines/dept-more.js",
+      "sha256": "d58b078f144195fbe11a513c54de8654910118320ae3d62927b439cabcfbc0b2"
+    },
+    {
+      "path": "L5-content/lines/thin-more.js",
+      "sha256": "41caa7bc97b191a90290957265161350ae0f5a67c889586d0dff14b2b9b65fd6"
+    },
+    {
+      "path": "L5-content/lines/thin-more2.js",
+      "sha256": "6a26554a1241420c032edab0f6f1207e49db6b2fddcebe074c5a79e7252eeb61"
+    },
+    {
+      "path": "L5-content/lines/thin-more3.js",
+      "sha256": "00934344db93cf7564206c419aa06b972fc062e8568a0fda299316d49d119c72"
+    },
+    {
+      "path": "L5-content/lines/thin-more4.js",
+      "sha256": "27822ba4dce983b345c351a47cb8b9d7e7ddc7780ae36c5ad213c0e6a2cacf60"
+    },
+    {
+      "path": "L5-content/lines/thin-more5.js",
+      "sha256": "b94e716965ff3b88b0eb139cc1ba50a6cb89419db2372e56cf87728b46e72f01"
+    },
+    {
+      "path": "L5-content/lines/xsys.js",
+      "sha256": "a0c8a222ca2faa96ca7e5a4a59854c27564cb13b634c65d4c9897ee12df1cbf5"
+    },
+    {
+      "path": "L5-content/lines/agri-more.js",
+      "sha256": "28de9de72dffb29fbe822da8010b678b964f886b1659a3385acb4f0003c053ec"
+    },
+    {
+      "path": "L5-content/lines/audit-more.js",
+      "sha256": "b919912ee9864b41f0c68df83833f0dea35592b76e41ec00bbf50717869ff3ca"
+    },
+    {
+      "path": "L5-content/lines/commerce-more.js",
+      "sha256": "a34e5dfcf8dfa620ab4d3ae94d62c95fa3d9ae5f8a7e58fe47f57c134131dc54"
+    },
+    {
+      "path": "L5-content/lines/cyber-more.js",
+      "sha256": "fba33a5923713dfd6b436be164343880cc47b4750ce242aaa1f60ad757d02c2a"
+    },
+    {
+      "path": "L5-content/lines/health-more.js",
+      "sha256": "0a01190620626e05b837f9698395c6534f93a2e013f2b79d0321f31048e38447"
+    },
+    {
+      "path": "L5-content/lines/justice-more.js",
+      "sha256": "ff817e1f5d5838a78b9ea0f0b388d927a0f3fdce5e779b3b69cb5e6d789e63d3"
+    },
+    {
+      "path": "L5-content/lines/mca-more.js",
+      "sha256": "e00ccec72f69496dbe1fc46f049f0a766d35865463c74545d5b5aa2923cc623d"
+    },
+    {
+      "path": "L5-content/lines/medins-more.js",
+      "sha256": "8896e4b5f473c3e849df7c51613b6c58d2bdc1e16bd4639b5ad432db99c43d94"
+    },
+    {
+      "path": "L5-content/lines/mem-more.js",
+      "sha256": "72d62b5b61b4918aed3398a16eba61820d3d5014a8733041b35315eeb690b1ff"
+    },
+    {
+      "path": "L5-content/lines/miit-more.js",
+      "sha256": "42c34e97521c44c6156f0b4abccc3a570aaf1a0ceb7ebbe1dbfc496c8b9cefab"
+    },
+    {
+      "path": "L5-content/lines/org-more.js",
+      "sha256": "1fef714bdba993a98d40313de5ae8d297cdefb8977ae368d299a34b7b84a6027"
+    },
+    {
+      "path": "L5-content/lines/transport-more.js",
+      "sha256": "714ce6d25e7c8456f04ec6093daa59c11ab9e6d4e20f059ee50584205b35a224"
+    },
+    {
+      "path": "L5-content/lines/spec-gap.js",
+      "sha256": "7992797ad4ca2a2914535f15e330875229a7c9441854911515cb068304d9133d"
+    },
+    {
+      "path": "L5-content/lines/web-more.js",
+      "sha256": "4bec7596d119de2d3430c3c4a09a06ab28c7c0690c12929176de0c76f7e1c7a4"
+    },
+    {
+      "path": "L5-content/lines/audit-more2.js",
+      "sha256": "f20968fa97040ab67803f222b5160674ab539e74bb109c099909a16f77658acd"
+    },
+    {
+      "path": "L5-content/lines/commerce-more2.js",
+      "sha256": "e974fcf0edd8b3bc6922934c29c095deaccb4024e54de7a5acd248cca48e5577"
+    },
+    {
+      "path": "L5-content/lines/medins-more2.js",
+      "sha256": "9c1f224fd797387e7f69058e60f0d0dc1b1cf72c6b2b4c1d628885dae7109c7c"
+    },
+    {
+      "path": "L5-content/lines/mem-more2.js",
+      "sha256": "a4652a305baa2a196afa4c970115e2bacfe94542938e17f7f0c5a4281f7639ee"
+    },
+    {
+      "path": "L5-content/lines/miit-more2.js",
+      "sha256": "f571384e61cb99ee56729e050eee41a6207587051a8b84086c151c586e1ad0b9"
+    },
+    {
+      "path": "L5-content/lines/org-more2.js",
+      "sha256": "108e68a0822992374e06a60918c0c31d2828f1a8fc509ad32230443f3773a849"
+    },
+    {
+      "path": "L5-content/lines/mca-more3.js",
+      "sha256": "df73e8219d5326a9b4de9d4f9e3f7941e7b0ab3dd9e17ab3adf28d423ac429bd"
+    },
+    {
+      "path": "L5-content/lines/agri-more3.js",
+      "sha256": "7416e045a4cb32b524877206a407c975dd0748b28927cbca617f4844dd7a91e5"
+    },
+    {
+      "path": "L5-content/lines/cyber-more3.js",
+      "sha256": "3c8c76443f413e24b57175e0e264a3088f7059e480b3e3b2d11d4d8b020331f6"
+    },
+    {
+      "path": "L5-content/lines/justice-more3.js",
+      "sha256": "b046fb7d10e01e6cfcb4d99a309a0612fc950bbced60c261e9cfacbd9787e4b0"
+    },
+    {
+      "path": "L5-content/lines/natres-more4.js",
+      "sha256": "983d28a2a4006bd14b83d9022149a7e3f9e9e5f5f5c7f704fea5c00a47973818"
+    },
+    {
+      "path": "L5-content/lines/housing-more4.js",
+      "sha256": "427b5c065ef1328dc2ada2ccd95945e2d3a7cc27a873db661cbdc274d7257b74"
+    },
+    {
+      "path": "L5-content/lines/mee-more4.js",
+      "sha256": "8cbd2f21564684dd59d76d8a1b72346ee82d7a46598e0b12ef4db09d42020a26"
+    },
+    {
+      "path": "L5-content/lines/power-more4.js",
+      "sha256": "31a51a30a2a48df69dbf30a889594e77508aaef688d8c6e620d9613169f23e6b"
+    },
+    {
+      "path": "L5-content/lines/transport-more5.js",
+      "sha256": "831801500c2d789150bdf787f1a6a3553dd8c037cc5c6954dac9cea66042ef5b"
+    },
+    {
+      "path": "L5-content/lines/united-more5.js",
+      "sha256": "fee1235a7c81fda38fb88b6206c526e158e81685bc4c2743e27aec698edb9187"
+    },
+    {
+      "path": "L5-content/lines/culture-more5.js",
+      "sha256": "b9cbc44ad66ca6988fb7ea92e62b084017ede76f9a04f098d50a7b676938baa5"
+    },
+    {
+      "path": "L5-content/lines/npc-more5.js",
+      "sha256": "8fb850446c295e0439ae07c4fa623c2b1ea458de34a195d6051b09092591e996"
+    },
+    {
+      "path": "L5-content/lines/court-more6.js",
+      "sha256": "a9c84b709a188fca6fd491c6c3db695a2477fa0b2b43f696b3e9f540cf37bbeb"
+    },
+    {
+      "path": "L5-content/lines/proc-more6.js",
+      "sha256": "f71c8f4d947dd58849c6061335e98808d3a5bf5b8b6525d21dc6dd6c24fa4af0"
+    },
+    {
+      "path": "L5-content/lines/superv-more6.js",
+      "sha256": "47f77e9db19f0da38494cd2f03efa30deb01a1631e2cb91f1b25b9c166003dad"
+    },
+    {
+      "path": "L5-content/lines/xsys-more2.js",
+      "sha256": "37d36275aa338fdba29e37c1ae5155b468185066d83e968db930c7325cc69ec4"
+    },
+    {
+      "path": "L5-content/lines/crisis-more2.js",
+      "sha256": "305dec78b78bc7c25ed978fc16faa75bb0acc32d6f9e2a5f786676714fb8b67c"
+    },
+    {
+      "path": "L5-content/lines/edu-more7.js",
+      "sha256": "c0c05529ad30053a00ed56cb532e773cc3912662991dccd3a250e326d970b2e5"
+    },
+    {
+      "path": "L5-content/lines/tax-more7.js",
+      "sha256": "d1705a82cb243a6a80d93a76453022b9fb28d70c87dfdd26d967698509ee648d"
+    },
+    {
+      "path": "L5-content/lines/tobacco-more7.js",
+      "sha256": "0c8c6fd448b6d5292dc52e978daf9c4c5122fe9052921bfd9123c7168835c92e"
+    },
+    {
+      "path": "L5-content/lines/mca-more7.js",
+      "sha256": "278b32a0b9208283b418df8e205590b05bc58a3dfb3e147787e1afb5855c7b8a"
+    },
+    {
+      "path": "L5-content/lines/agri-more7.js",
+      "sha256": "8704a88e4fddb656e06ccf9d91047cf1865f9907310de63554da7dd034b3af31"
+    },
+    {
+      "path": "L5-content/lines/prop-more7.js",
+      "sha256": "f586c118752b4a85366e8110aea120e979b5907150fd75e22d1d8a90179ba0c6"
+    },
+    {
+      "path": "L5-content/lines/cyber-more7.js",
+      "sha256": "ad726e3d1f2a89875688d4de3f0e1fcf84d7c75fb0fa77a4e85ac16d3364bb6f"
+    },
+    {
+      "path": "L5-content/lines/justice-more7.js",
+      "sha256": "211a8e5394c42d080231bb6c6a3f48c5c886f9c4a024c1607454b82448909742"
+    },
+    {
+      "path": "L5-content/lines/audit-more7.js",
+      "sha256": "81e3d8fbd05f10c2f91b670ce5650d970747522f5b6f7290d26bbc7ed74f2c81"
+    },
+    {
+      "path": "L5-content/lines/samr-more7.js",
+      "sha256": "9f2cb05a84bf7bae8f32818b240889dfd4de665a5aa798603b6315a8e08753b6"
+    },
+    {
+      "path": "L5-content/lines/fsr-more7.js",
+      "sha256": "b75faff3f85c6aab82dd5d88f7ba0f73fd7dfb11663950d2c2fc29079d067a94"
+    },
+    {
+      "path": "L5-content/lines/hrss-more7.js",
+      "sha256": "018557e59ec1ea7879e6393fb0c40ae32bd25c199d484ff711e996956c128ac2"
+    },
+    {
+      "path": "L5-content/lines/org-more7.js",
+      "sha256": "febfa912c672c0aed5ec433d940d09ea41688be07b6c77a3e93a96745f935aba"
+    },
+    {
+      "path": "L5-content/lines/polaff-more7.js",
+      "sha256": "1a4478985ddd913bd4ce45510ea5c71433386910ca7c4c73b99e3a2896e2dc76"
+    },
+    {
+      "path": "L5-content/lines/medins-more7.js",
+      "sha256": "e7d4a8522616f4dce740fedc626675b8529a3c5a2efd5306f9d7772063c02692"
+    },
+    {
+      "path": "L5-content/lines/mem-more7.js",
+      "sha256": "eb321b39b3e56d55f183ce3b084e0fe02112c0e55417ba8392051090c39560d7"
+    },
+    {
+      "path": "L5-content/lines/commerce-more7.js",
+      "sha256": "fd233201c5d01d6b9bb7cea31901818d508c54d7704d5c01ccd29eed3d548935"
+    },
+    {
+      "path": "L5-content/lines/miit-more7.js",
+      "sha256": "351aefc70dd9b5cba548c556868faf17d42512f02aa20b51a0a452dedc12ecb4"
+    },
+    {
+      "path": "L5-content/lines/health-more7.js",
+      "sha256": "b000d475374d217e25309dc332cb29653f8e94113ed1cbb1b526bf1c55d64a02"
+    },
+    {
+      "path": "L5-content/lines/gen-superv.js",
+      "sha256": "8ea08b1b843ea956d577036e23b25b55a3755b725b57b3b003ec40c6eb84de16"
+    },
+    {
+      "path": "L5-content/lines/gen-npc.js",
+      "sha256": "2b38a4e0a5a2dcab35865cbb9e17fe44ee15f02ab9ae6b3f48069bb6b60cb499"
+    },
+    {
+      "path": "L5-content/lines/gen-justice.js",
+      "sha256": "aed808a33aa858db1b1f7b58bafdf254c187cd6b9bf79b190a9157602c4cd318"
+    },
+    {
+      "path": "L5-content/lines/gen-prop.js",
+      "sha256": "a4f182b61194c711fd1ce7f3d4cd20201876885dce767f3acd47ad50b48ae19d"
+    },
+    {
+      "path": "L5-content/lines/gen-mee.js",
+      "sha256": "6f8d6adefa387791e4faeaa9b34f15f3d025c7ff31e73dc52fb74443955b8c83"
+    },
+    {
+      "path": "L5-content/lines/gen-health.js",
+      "sha256": "c249e38bffbfae1f9e43be602bb8bf3774d8f92d9147342b1c6ffed638b50dd9"
+    },
+    {
+      "path": "L5-content/lines/gen-hrss.js",
+      "sha256": "fbe45c76727b5078b77f0a38d727db0d45d2997c2569f21372a6a5de771d434e"
+    },
+    {
+      "path": "L5-content/lines/gen-agri.js",
+      "sha256": "195ff34cbfdf27407ef9554494fc62170b4749fb0dc28c940291d875cb0268e7"
+    },
+    {
+      "path": "L5-content/lines/gen-natres.js",
+      "sha256": "8a26911c94ec4ce49ea439c3188ea9bf145d6f2c6204c9339c45cc23b98fac24"
+    },
+    {
+      "path": "L5-content/lines/gen-medins.js",
+      "sha256": "cb87f4ec482fbd1d67a4a427c1596fc4be92a613fd421075a21bae6fbf46750a"
+    },
+    {
+      "path": "L5-content/lines/gen-mca.js",
+      "sha256": "86fa749bb9fab2f191f80d0c5d8b2e3cfca2094d645b306aee2dd060ff97272d"
+    },
+    {
+      "path": "L5-content/lines/gen-transport.js",
+      "sha256": "586f2c67a66064f9129a2e215e42d955d5794ee97e3413aa440362a843884418"
+    },
+    {
+      "path": "L5-content/lines/gen-edu.js",
+      "sha256": "4d727e024a42105cbd08061c685e5a86b9250ad0ec37f22fce4d9f5cea20f11a"
+    },
+    {
+      "path": "L5-content/lines/gen-proc.js",
+      "sha256": "3b25466ce78c1911aac55132033677e69625c7b9bfe3e7f69a90b9661e679584"
+    },
+    {
+      "path": "L5-content/lines/gen-court.js",
+      "sha256": "77f15e137d043a00b79361da534709ec8dcf109c1de95f8093125a649b1978d5"
+    },
+    {
+      "path": "L5-content/lines/gen-culture.js",
+      "sha256": "55fa866a865673d50b354e7a23b7b01fd3cec46e3c3e8cd2a465045f6c3dd39f"
+    },
+    {
+      "path": "L5-content/lines/gen-housing.js",
+      "sha256": "95063d4034d20d86b7f42af081c09241da55a351cd41e7188bd41f643c50552c"
+    },
+    {
+      "path": "L5-content/lines/gen-cyber.js",
+      "sha256": "b1ee8bf63136d7da7e1cf45d85ef7a82bd4a27c18b673761ede6059c5938b848"
+    },
+    {
+      "path": "L5-content/lines/gen-power.js",
+      "sha256": "4678476df8125dd9e4b5b7f6f9eafea4b697a360810be6210960e2f073a8c007"
+    },
+    {
+      "path": "L5-content/lines/gen-miit.js",
+      "sha256": "188bb716f5ac178ab0faf799954c036392274256d10936d25e1e513f9c11f08f"
+    },
+    {
+      "path": "L5-content/lines/gen-commerce.js",
+      "sha256": "d27fb06fd1db1fda35191829b7d9130575cf2d311be3aad79aaf925d495b2d60"
+    },
+    {
+      "path": "L5-content/lines/gen-audit.js",
+      "sha256": "5ef631624e3f5b35beb94b744526b8d580b2ba3e8fbb25a694c211462b8f1181"
+    },
+    {
+      "path": "L5-content/lines/gen-united.js",
+      "sha256": "74ad6ff1d49333267224c6aa7d9a35d850c4bd4920c309590c3636b12747804d"
+    },
+    {
+      "path": "L5-content/lines/gen-samr.js",
+      "sha256": "86d60a8c1df9eb8bf3195c6ad0faaab2b91d7c960141d2767911fe7260b1c7c3"
+    },
+    {
+      "path": "L5-content/lines/gen-org.js",
+      "sha256": "2b190364d45d71dc38d05b140a7a57f1c06efc82a3f460f1208d0d6cdc5d41c9"
+    },
+    {
+      "path": "L5-content/lines/gen-mem.js",
+      "sha256": "967a64f2f9bd8b13d658e0190f149e6cc2f7007670722de6784d67d7c14061b5"
+    },
+    {
+      "path": "L5-content/lines/gen-polaff.js",
+      "sha256": "286403037e30610097bb0654d6928eb25b49069c30d8eab6cb48b950f3998daf"
+    },
+    {
+      "path": "L5-content/lines/gen-fsr.js",
+      "sha256": "08f14d6605a57d0a56dbdf4a60f051230e4eebc6580f9ee5ebb5546a3f81aa53"
+    },
+    {
+      "path": "L5-content/lines/gen-tobacco.js",
+      "sha256": "3d610a82d9bfba679d98052f400741d9aaa45d45970f7317dd211e01356e4401"
+    },
+    {
+      "path": "L5-content/lines/gen-gov.js",
+      "sha256": "ecc63cf9744a3617298f89dc9960cc9b2901a0db83e9c7878f6e4d7d76f12ce5"
+    },
+    {
+      "path": "L5-content/lines/gen-tax.js",
+      "sha256": "a540fdda5ed5aeafb5181447b4e0ac240fbd5beb83262a4888fabfe1475de48d"
+    },
+    {
+      "path": "L5-content/lines/gen-pub.js",
+      "sha256": "ab9b70aaacd0ffbd510a9f9ed11ac28341b08c65dac3e74f64af8d077482422b"
+    },
+    {
+      "path": "L5-content/lines/gen-fin.js",
+      "sha256": "73f6c44c6b42fc12a3b432757563f0ea520d99cf109105dcbebdcde8dc94272c"
+    },
+    {
+      "path": "L5-content/lines/gen-dev.js",
+      "sha256": "9b266741222c59ccd5f0a51ac74b6b01fcd2c1f8e477cdaecd488a7c505eb7d0"
+    },
+    {
+      "path": "L5-content/lines/gen-dept.js",
+      "sha256": "56e12e940ed1c903bc192f0a0c0328ebe40ecc80cb7375dc5d013231b36ae235"
+    },
+    {
+      "path": "L5-content/lines/spec-system298.js",
+      "sha256": "558db0a23cc73852ff2121fc0d9401e84b138d8b2501511f0542ae91c1a0810a"
+    },
+    {
+      "path": "L5-content/lines/project-approval.js",
+      "sha256": "537dbffbec0f9d72d33728c2496ef1494c9476072b235296d3abbe171cf325f2"
+    },
+    {
+      "path": "L5-content/flavorwords.js",
+      "sha256": "aceb609258a60ded2119c5fade087a9e7aef7e864dd0657a97c21c8cfa53500e"
+    },
+    {
+      "path": "L5-content/linewords.js",
+      "sha256": "89b021a8b8da3e8b5b1270ee5905d08d3e45597838b45caea4c4f8c785dcfbd7"
+    },
+    {
+      "path": "L5-content/lines/theme-chain-land.js",
+      "sha256": "8f91c8813aec5b9165036f6dd82b1b65b16337580b4f8ad37acc997f0bba9123"
+    },
+    {
+      "path": "L5-content/lines/theme-chain-budget.js",
+      "sha256": "08202a89e1e774286c4b18fce7ae47f8ac12121ec2f8d5aefecc6a70a0a97ed8"
+    },
+    {
+      "path": "L5-content/lines/theme-chain-meeting.js",
+      "sha256": "41738b3652569599d69481f8255277999974803ea609122941358ab6e156a986"
+    },
+    {
+      "path": "L5-content/lines/theme-daily-inspect.js",
+      "sha256": "07e0718b8ffd2b2a99dedbb5ad1c5eda8d992034252ac31b70fa9235bc1263c2"
+    },
+    {
+      "path": "L5-content/lines/theme-daily-complaint.js",
+      "sha256": "3702413e6faf5d1eed47775d8f6613b5af8d8b3c30f4f58b847d5c82f6d47f2f"
+    },
+    {
+      "path": "L5-content/lines/office-duty.js",
+      "sha256": "3f991d90a5cb4219eadd4a02127a2fc8207c2318062e345124b0a68ac2611d32"
+    },
+    {
+      "path": "L2-services/template.js",
+      "sha256": "c6354b277ef1caccd307236ad07ef0406677633584b18aeb2ae10b215d00262e"
+    },
+    {
+      "path": "L2-services/instantiate.js",
+      "sha256": "88131ed1ecef294e9e7d99ca394927bf7ffd1f73ce690aea0a6096eac6c95775"
+    },
+    {
+      "path": "L2-services/pool.js",
+      "sha256": "97e3a398e8a7883c2ee0a71cd8add6e7255a7c13ba38cb2c1c4502d5b707b5a4"
+    },
+    {
+      "path": "L2-services/linkage.js",
+      "sha256": "79a60e7847b44ccae15de24018cb69f71a8c8db6157ac330536eeeb8ae71add3"
+    },
+    {
+      "path": "L2-services/generate.js",
+      "sha256": "0bcb94e543e6cce1d37d5816a224a5c54e02e4e29b74a83f64d7da78522640ba"
+    },
+    {
+      "path": "L2-services/decision.js",
+      "sha256": "c50e704cceff7438a9761f6a7e0cfe5724c2ad8a94916198750a2111f00439dd"
+    },
+    {
+      "path": "L2-services/project.js",
+      "sha256": "62e1ef4ed0c6cf3ca5b08c16b1e86e9e3b71d71c4014c6942a30d4ac814a6b45"
+    },
+    {
+      "path": "L2-services/apply.js",
+      "sha256": "e3532f6d98cff885b9bce673f0755beaf2b54bee0e5ccc61c0457a932dacb708"
+    },
+    {
+      "path": "L2-services/panel.js",
+      "sha256": "426f1517f0ead88840d1dd77fee0f892b2eab9aa943650bb8987794fdb9864c2"
+    },
+    {
+      "path": "L2-services/perf.js",
+      "sha256": "a2e0d3c5d1aba5bae5ce349edd11182ceb024f036d2483cbd7b93103e19a741e"
+    },
+    {
+      "path": "L2-services/punish.js",
+      "sha256": "2778817e066c3f2627f2d02d45509a410468ebe76ed2cb05c89e5b6290173c76"
+    },
+    {
+      "path": "L2-services/salary.js",
+      "sha256": "757050665c3d8f6f11f5715e49394fcb8315c949a283f905cf0721b4387ea67a"
+    },
+    {
+      "path": "L2-services/rest.js",
+      "sha256": "1e285025c39a99991773701813beab2ea23ce0ed1dfe570fbdbd35fa6b8b1d33"
+    },
+    {
+      "path": "L2-services/family.js",
+      "sha256": "2f5ad538695c300c2f1ef6034fdd4a9ae9c07a2e150a06d50fd007a0afffe9ed"
+    },
+    {
+      "path": "L2-services/asset.js",
+      "sha256": "a823662ebbb18c20e457c04b8a136b94db8c093f615166d79ccc5c1d263c7926"
+    },
+    {
+      "path": "L2-services/expense.js",
+      "sha256": "f7a68d98754091880b6731ba6b501213b3af6e300d0cb96f62b225966a44eb9c"
+    },
+    {
+      "path": "L2-services/worldtree.js",
+      "sha256": "d1fc770036202f479922a3bb94feda7fa19280d88b8f9f9d1c4688ee33855bde"
+    },
+    {
+      "path": "L2-services/worldaxis.js",
+      "sha256": "09e3ecb0b4a88c8bd7fa2a6211c7d33b81cb3dddc6cb19489fb4e8cc7d154719"
+    },
+    {
+      "path": "L2-services/people.js",
+      "sha256": "a216c7d79fa180dcc28c36375f2e73da346e54f411af481e89f367ea94b112ec"
+    },
+    {
+      "path": "L2-services/postpath.js",
+      "sha256": "e9bb4c1b2f96cc1549ef5f7732d4c7054e36a8293c2a48bb52e1a0dfeac153ec"
+    },
+    {
+      "path": "L2-services/entry.js",
+      "sha256": "7258003a5f7ea720a6ae98f636796eea6fd9b9df938bac6cad5084381f4cca5c"
+    },
+    {
+      "path": "L2-services/offers.js",
+      "sha256": "91fe6357b1300222fb12d8d641e05e8419ede04e0fc7c5a2b4c253ea8bf544bf"
+    },
+    {
+      "path": "L2-services/appoint.js",
+      "sha256": "b0c60d2b858dad684bf9068280f292f6284a4959b949edacd86c1e440afeaf74"
+    },
+    {
+      "path": "L2-services/promote.js",
+      "sha256": "4638108c5b7104405989ac88f654bbcd93bd10b1f2c2401d98d221cc1f66e480"
+    },
+    {
+      "path": "L2-services/career.js",
+      "sha256": "15d8ff14eb80b7a4faa07e03c7b0c9cb5a00982d3a1e47ed31be7c2086bd479b"
+    },
+    {
+      "path": "L5-content/lines/cross-month.js",
+      "sha256": "444410aa54110200df5760ea858b97993a81ffc35c6fd2de9ee451618f7f6b06"
+    },
+    {
+      "path": "L3-runtime/save.js",
+      "sha256": "50361149ef7fcbbf06dcd1b049403f5c01c8846559305c90ebde45b53b6b4856"
+    },
+    {
+      "path": "L3-runtime/engine.js",
+      "sha256": "0b20985e4bf78d3ee3829eaed1bcb2c5c1bf6e64f36f9ee09845b55b26bfcae4"
+    },
+    {
+      "path": "L4-view/ui.js",
+      "sha256": "e4e3a0ed40f4cc1b76233cc85b0345a75cce7f08006d29e2e18472b65031e708"
+    },
+    {
+      "path": "L4-view/view-events.js",
+      "sha256": "130105678249302e297690b1575885b6805eac11d5d254af7873f3e74d4603c4"
+    },
+    {
+      "path": "L4-view/ambient.js",
+      "sha256": "c9b7c3a2043fc1af1a0dfcdfba872f72b9a0c751fef20f51de8041b12aa0dcf7"
+    },
+    {
+      "path": "L4-view/app.js",
+      "sha256": "e616fcdf9421107c8ae27bf1273b16222fd8521a9ab4ce578fafa123b6c080e3"
+    }
+  ],
+  "config": "default",
+  "seeds": [
+    730001,
+    730018,
+    730035,
+    730052,
+    730069,
+    730086,
+    730103,
+    730120,
+    730137,
+    730154,
+    730171,
+    730188,
+    730205,
+    730222,
+    730239,
+    730256,
+    730273,
+    730290,
+    730307,
+    730324,
+    730341,
+    730358,
+    730375,
+    730392
+  ],
+  "modes": [
+    "work",
+    "project",
+    "mixed"
+  ],
+  "checks": 1514,
+  "summary": {
+    "work": {
+      "games": 24,
+      "reach": [
+        {
+          "lv": 0,
+          "name": "科员",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 1,
+          "name": "主任科员",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 2,
+          "name": "副科",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 3,
+          "name": "正科",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 4,
+          "name": "副处",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 5,
+          "name": "正处",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 6,
+          "name": "副厅",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 7,
+          "name": "正厅",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 8,
+          "name": "副省",
+          "count": 21,
+          "rate": 0.875,
+          "percent": 87.5,
+          "wilson95": [
+            69.0,
+            95.7
+          ],
+          "occupied": 21
+        },
+        {
+          "lv": 9,
+          "name": "正省",
+          "count": 16,
+          "rate": 0.6667,
+          "percent": 66.7,
+          "wilson95": [
+            46.7,
+            82.0
+          ],
+          "occupied": 16
+        },
+        {
+          "lv": 10,
+          "name": "副国",
+          "count": 15,
+          "rate": 0.625,
+          "percent": 62.5,
+          "wilson95": [
+            42.7,
+            78.8
+          ],
+          "occupied": 15
+        },
+        {
+          "lv": 11,
+          "name": "正国",
+          "count": 8,
+          "rate": 0.3333,
+          "percent": 33.3,
+          "wilson95": [
+            18.0,
+            53.3
+          ],
+          "occupied": 8
+        }
+      ],
+      "byRank": {
+        "0": {
+          "months": 451,
+          "eligible": 151,
+          "blockers": {
+            "lvYears": 288,
+            "postYears": 288,
+            "training": 12
+          },
+          "metrics": {
+            "health": 89.46,
+            "net": 36.9,
+            "sub": 62.99,
+            "rep": 82.51,
+            "risk": 10.37,
+            "perf": 66.17,
+            "reviewRisk": 0.39
+          },
+          "attempts": 31,
+          "passed": 24,
+          "pRange": [
+            53.0,
+            93.0
+          ]
+        },
+        "1": {
+          "months": 641,
+          "eligible": 35,
+          "blockers": {
+            "lvYears": 600,
+            "postYears": 300,
+            "performance": 12,
+            "training": 12
+          },
+          "metrics": {
+            "health": 85.01,
+            "net": 47.17,
+            "sub": 66.49,
+            "rep": 92.55,
+            "risk": 11.88,
+            "perf": 88.94,
+            "reviewRisk": 0.46
+          },
+          "attempts": 29,
+          "passed": 25,
+          "pRange": [
+            50.8,
+            95.0
+          ]
+        },
+        "2": {
+          "months": 913,
+          "eligible": 30,
+          "blockers": {
+            "lvYears": 883,
+            "postYears": 300
+          },
+          "metrics": {
+            "health": 71.64,
+            "net": 52.5,
+            "sub": 71.83,
+            "rep": 94.5,
+            "risk": 7.11,
+            "perf": 95.26,
+            "reviewRisk": 0.17
+          },
+          "attempts": 27,
+          "passed": 24,
+          "pRange": [
+            95.0,
+            95.0
+          ]
+        },
+        "3": {
+          "months": 1327,
+          "eligible": 107,
+          "blockers": {
+            "lvYears": 1152,
+            "postYears": 456
+          },
+          "metrics": {
+            "health": 69.04,
+            "net": 52.87,
+            "sub": 75.33,
+            "rep": 94.27,
+            "risk": 4.34,
+            "perf": 98.67,
+            "reviewRisk": 0.15
+          },
+          "attempts": 32,
+          "passed": 24,
+          "pRange": [
+            45.5,
+            95.0
+          ]
+        },
+        "4": {
+          "months": 1365,
+          "eligible": 127,
+          "blockers": {
+            "lvYears": 1152,
+            "postYears": 540
+          },
+          "metrics": {
+            "health": 71.28,
+            "net": 52.8,
+            "sub": 75.35,
+            "rep": 93.72,
+            "risk": 1.68,
+            "perf": 99.53,
+            "reviewRisk": 0.06
+          },
+          "attempts": 41,
+          "passed": 24,
+          "pRange": [
+            42.8,
+            95.0
+          ]
+        },
+        "5": {
+          "months": 1911,
+          "eligible": 148,
+          "blockers": {
+            "lvYears": 1728,
+            "postYears": 600
+          },
+          "metrics": {
+            "health": 70.69,
+            "net": 52.71,
+            "sub": 75.67,
+            "rep": 93.48,
+            "risk": 1.0,
+            "perf": 99.72,
+            "reviewRisk": 0.04
+          },
+          "attempts": 42,
+          "passed": 24,
+          "pRange": [
+            42.3,
+            95.0
+          ]
+        },
+        "6": {
+          "months": 1414,
+          "eligible": 127,
+          "blockers": {
+            "lvYears": 1152,
+            "postYears": 504,
+            "pol": 191
+          },
+          "metrics": {
+            "health": 71.22,
+            "net": 52.75,
+            "sub": 75.72,
+            "rep": 93.52,
+            "risk": 0.09,
+            "perf": 100.0,
+            "reviewRisk": 0.02
+          },
+          "attempts": 32,
+          "passed": 24,
+          "pRange": [
+            30.8,
+            79.0
+          ]
+        },
+        "7": {
+          "months": 1450,
+          "eligible": 137,
+          "blockers": {
+            "lvYears": 864,
+            "postYears": 532,
+            "pol": 1024,
+            "retire": 36
+          },
+          "metrics": {
+            "health": 66.6,
+            "net": 54.15,
+            "sub": 77.83,
+            "rep": 94.27,
+            "risk": 0.0,
+            "perf": 100.0,
+            "reviewRisk": 0.0
+          },
+          "attempts": 34,
+          "passed": 21,
+          "pRange": [
+            48.9,
+            95.0
+          ]
+        },
+        "8": {
+          "months": 1327,
+          "eligible": 83,
+          "blockers": {
+            "lvYears": 792,
+            "postYears": 505,
+            "pol": 926,
+            "retire": 60,
+            "performance": 12
+          },
+          "metrics": {
+            "health": 73.93,
+            "net": 53.91,
+            "sub": 75.54,
+            "rep": 92.83,
+            "risk": 0.46,
+            "perf": 99.45,
+            "reviewRisk": 0.01
+          },
+          "attempts": 22,
+          "passed": 17,
+          "pRange": [
+            41.1,
+            95.0
+          ]
+        },
+        "9": {
+          "months": 659,
+          "eligible": 34,
+          "blockers": {
+            "lvYears": 607,
+            "postYears": 228,
+            "retire": 12
+          },
+          "metrics": {
+            "health": 76.85,
+            "net": 53.38,
+            "sub": 73.66,
+            "rep": 92.03,
+            "risk": 1.93,
+            "perf": 98.23,
+            "reviewRisk": 0.16
+          },
+          "attempts": 16,
+          "passed": 15,
+          "pRange": [
+            48.7,
+            95.0
+          ]
+        },
+        "10": {
+          "months": 1139,
+          "eligible": 51,
+          "blockers": {
+            "lvYears": 900,
+            "postYears": 289,
+            "retire": 84,
+            "pol": 539,
+            "training": 24
+          },
+          "metrics": {
+            "health": 81.76,
+            "net": 52.49,
+            "sub": 72.12,
+            "rep": 88.54,
+            "risk": 6.07,
+            "perf": 96.58,
+            "reviewRisk": 0.39
+          },
+          "attempts": 12,
+          "passed": 8,
+          "pRange": [
+            47.6,
+            95.0
+          ]
+        },
+        "11": {
+          "months": 879,
+          "eligible": 0,
+          "blockers": {},
+          "metrics": {
+            "health": 79.09,
+            "net": 54.7,
+            "sub": 75.19,
+            "rep": 89.61,
+            "risk": 5.44,
+            "perf": 98.39,
+            "reviewRisk": 0.35
+          },
+          "attempts": 0,
+          "passed": 0,
+          "pRange": null
+        }
+      },
+      "maxLevels": [
+        11,
+        10,
+        7,
+        8,
+        10,
+        10,
+        11,
+        11,
+        11,
+        8,
+        11,
+        7,
+        8,
+        10,
+        10,
+        11,
+        7,
+        11,
+        8,
+        11,
+        9,
+        8,
+        10,
+        10
+      ],
+      "metrics": {
+        "health": 73.68,
+        "net": 52.35,
+        "sub": 74.28,
+        "rep": 92.52,
+        "risk": 3.15,
+        "perf": 97.27,
+        "reviewRisk": 0.14
+      },
+      "avgFinalPol": 504.3,
+      "avgMonths": 561.5,
+      "avgProjects": 0.88,
+      "minHealth": 49.1,
+      "restCostMean": 1713750,
+      "retired": 24,
+      "missedPromotionOffers": 0,
+      "months": 13476,
+      "events": 54840,
+      "punishments": 0
+    },
+    "project": {
+      "games": 24,
+      "reach": [
+        {
+          "lv": 0,
+          "name": "科员",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 1,
+          "name": "主任科员",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 2,
+          "name": "副科",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 3,
+          "name": "正科",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 4,
+          "name": "副处",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 5,
+          "name": "正处",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 6,
+          "name": "副厅",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 7,
+          "name": "正厅",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 8,
+          "name": "副省",
+          "count": 22,
+          "rate": 0.9167,
+          "percent": 91.7,
+          "wilson95": [
+            74.2,
+            97.7
+          ],
+          "occupied": 22
+        },
+        {
+          "lv": 9,
+          "name": "正省",
+          "count": 21,
+          "rate": 0.875,
+          "percent": 87.5,
+          "wilson95": [
+            69.0,
+            95.7
+          ],
+          "occupied": 20
+        },
+        {
+          "lv": 10,
+          "name": "副国",
+          "count": 21,
+          "rate": 0.875,
+          "percent": 87.5,
+          "wilson95": [
+            69.0,
+            95.7
+          ],
+          "occupied": 21
+        },
+        {
+          "lv": 11,
+          "name": "正国",
+          "count": 20,
+          "rate": 0.8333,
+          "percent": 83.3,
+          "wilson95": [
+            64.1,
+            93.3
+          ],
+          "occupied": 20
+        }
+      ],
+      "byRank": {
+        "0": {
+          "months": 451,
+          "eligible": 151,
+          "blockers": {
+            "lvYears": 288,
+            "postYears": 288,
+            "training": 12
+          },
+          "metrics": {
+            "health": 89.46,
+            "net": 36.9,
+            "sub": 62.99,
+            "rep": 82.51,
+            "risk": 10.37,
+            "perf": 66.17,
+            "reviewRisk": 0.39
+          },
+          "attempts": 31,
+          "passed": 24,
+          "pRange": [
+            53.0,
+            93.0
+          ]
+        },
+        "1": {
+          "months": 641,
+          "eligible": 35,
+          "blockers": {
+            "lvYears": 600,
+            "postYears": 300,
+            "performance": 12,
+            "training": 12
+          },
+          "metrics": {
+            "health": 85.01,
+            "net": 47.17,
+            "sub": 66.49,
+            "rep": 92.55,
+            "risk": 11.88,
+            "perf": 88.94,
+            "reviewRisk": 0.46
+          },
+          "attempts": 29,
+          "passed": 25,
+          "pRange": [
+            50.8,
+            95.0
+          ]
+        },
+        "2": {
+          "months": 913,
+          "eligible": 30,
+          "blockers": {
+            "lvYears": 883,
+            "postYears": 300
+          },
+          "metrics": {
+            "health": 71.64,
+            "net": 52.5,
+            "sub": 71.83,
+            "rep": 94.5,
+            "risk": 7.11,
+            "perf": 95.26,
+            "reviewRisk": 0.17
+          },
+          "attempts": 27,
+          "passed": 24,
+          "pRange": [
+            95.0,
+            95.0
+          ]
+        },
+        "3": {
+          "months": 1314,
+          "eligible": 98,
+          "blockers": {
+            "lvYears": 1152,
+            "postYears": 444
+          },
+          "metrics": {
+            "health": 68.99,
+            "net": 53.56,
+            "sub": 75.04,
+            "rep": 94.23,
+            "risk": 4.34,
+            "perf": 98.67,
+            "reviewRisk": 0.15
+          },
+          "attempts": 29,
+          "passed": 24,
+          "pRange": [
+            51.4,
+            95.0
+          ]
+        },
+        "4": {
+          "months": 1270,
+          "eligible": 81,
+          "blockers": {
+            "lvYears": 1152,
+            "postYears": 504
+          },
+          "metrics": {
+            "health": 69.1,
+            "net": 53.63,
+            "sub": 75.93,
+            "rep": 94.36,
+            "risk": 1.81,
+            "perf": 99.51,
+            "reviewRisk": 0.06
+          },
+          "attempts": 32,
+          "passed": 24,
+          "pRange": [
+            44.3,
+            95.0
+          ]
+        },
+        "5": {
+          "months": 1941,
+          "eligible": 149,
+          "blockers": {
+            "lvYears": 1728,
+            "postYears": 648
+          },
+          "metrics": {
+            "health": 71.13,
+            "net": 53.02,
+            "sub": 74.33,
+            "rep": 93.44,
+            "risk": 0.98,
+            "perf": 99.71,
+            "reviewRisk": 0.04
+          },
+          "attempts": 38,
+          "passed": 24,
+          "pRange": [
+            46.2,
+            95.0
+          ]
+        },
+        "6": {
+          "months": 1465,
+          "eligible": 155,
+          "blockers": {
+            "lvYears": 1152,
+            "postYears": 540,
+            "pol": 191
+          },
+          "metrics": {
+            "health": 70.01,
+            "net": 54.08,
+            "sub": 76.1,
+            "rep": 94.06,
+            "risk": 0.28,
+            "perf": 99.95,
+            "reviewRisk": 0.02
+          },
+          "attempts": 38,
+          "passed": 24,
+          "pRange": [
+            33.1,
+            78.0
+          ]
+        },
+        "7": {
+          "months": 1093,
+          "eligible": 87,
+          "blockers": {
+            "lvYears": 864,
+            "postYears": 453,
+            "pol": 336,
+            "retire": 24
+          },
+          "metrics": {
+            "health": 69.69,
+            "net": 52.68,
+            "sub": 75.34,
+            "rep": 93.83,
+            "risk": 0.01,
+            "perf": 100.0,
+            "reviewRisk": 0.0
+          },
+          "attempts": 26,
+          "passed": 22,
+          "pRange": [
+            49.0,
+            95.0
+          ]
+        },
+        "8": {
+          "months": 1015,
+          "eligible": 102,
+          "blockers": {
+            "lvYears": 792,
+            "postYears": 372,
+            "pol": 262,
+            "retire": 12
+          },
+          "metrics": {
+            "health": 67.07,
+            "net": 54.32,
+            "sub": 77.15,
+            "rep": 94.37,
+            "risk": 0.13,
+            "perf": 99.98,
+            "reviewRisk": 0.01
+          },
+          "attempts": 29,
+          "passed": 21,
+          "pRange": [
+            43.7,
+            95.0
+          ]
+        },
+        "9": {
+          "months": 836,
+          "eligible": 67,
+          "blockers": {
+            "lvYears": 720,
+            "postYears": 348
+          },
+          "metrics": {
+            "health": 67.96,
+            "net": 54.16,
+            "sub": 76.54,
+            "rep": 94.17,
+            "risk": 0.0,
+            "perf": 99.99,
+            "reviewRisk": 0.04
+          },
+          "attempts": 24,
+          "passed": 20,
+          "pRange": [
+            51.1,
+            95.0
+          ]
+        },
+        "10": {
+          "months": 1413,
+          "eligible": 99,
+          "blockers": {
+            "lvYears": 1260,
+            "postYears": 528,
+            "pol": 111,
+            "retire": 12,
+            "training": 24
+          },
+          "metrics": {
+            "health": 72.52,
+            "net": 51.3,
+            "sub": 72.53,
+            "rep": 92.7,
+            "risk": 1.53,
+            "perf": 98.62,
+            "reviewRisk": 0.1
+          },
+          "attempts": 31,
+          "passed": 20,
+          "pRange": [
+            45.7,
+            95.0
+          ]
+        },
+        "11": {
+          "months": 2348,
+          "eligible": 0,
+          "blockers": {},
+          "metrics": {
+            "health": 77.34,
+            "net": 53.84,
+            "sub": 74.79,
+            "rep": 89.91,
+            "risk": 4.74,
+            "perf": 97.97,
+            "reviewRisk": 0.3
+          },
+          "attempts": 0,
+          "passed": 0,
+          "pRange": null
+        }
+      },
+      "maxLevels": [
+        11,
+        11,
+        7,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        10,
+        11,
+        8,
+        11,
+        11,
+        11,
+        11,
+        7,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11
+      ],
+      "metrics": {
+        "health": 72.41,
+        "net": 52.54,
+        "sub": 74.16,
+        "rep": 92.84,
+        "risk": 2.89,
+        "perf": 97.52,
+        "reviewRisk": 0.13
+      },
+      "avgFinalPol": 815.2,
+      "avgMonths": 612.5,
+      "avgProjects": 2.83,
+      "minHealth": 47.8,
+      "restCostMean": 1841875,
+      "retired": 24,
+      "missedPromotionOffers": 0,
+      "months": 14700,
+      "events": 59828,
+      "punishments": 0
+    },
+    "mixed": {
+      "games": 24,
+      "reach": [
+        {
+          "lv": 0,
+          "name": "科员",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 1,
+          "name": "主任科员",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 2,
+          "name": "副科",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 3,
+          "name": "正科",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 4,
+          "name": "副处",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 5,
+          "name": "正处",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 6,
+          "name": "副厅",
+          "count": 24,
+          "rate": 1.0,
+          "percent": 100.0,
+          "wilson95": [
+            86.2,
+            100.0
+          ],
+          "occupied": 24
+        },
+        {
+          "lv": 7,
+          "name": "正厅",
+          "count": 22,
+          "rate": 0.9167,
+          "percent": 91.7,
+          "wilson95": [
+            74.2,
+            97.7
+          ],
+          "occupied": 22
+        },
+        {
+          "lv": 8,
+          "name": "副省",
+          "count": 2,
+          "rate": 0.0833,
+          "percent": 8.3,
+          "wilson95": [
+            2.3,
+            25.8
+          ],
+          "occupied": 2
+        },
+        {
+          "lv": 9,
+          "name": "正省",
+          "count": 0,
+          "rate": 0.0,
+          "percent": 0.0,
+          "wilson95": [
+            0.0,
+            13.8
+          ],
+          "occupied": 0
+        },
+        {
+          "lv": 10,
+          "name": "副国",
+          "count": 0,
+          "rate": 0.0,
+          "percent": 0.0,
+          "wilson95": [
+            0.0,
+            13.8
+          ],
+          "occupied": 0
+        },
+        {
+          "lv": 11,
+          "name": "正国",
+          "count": 0,
+          "rate": 0.0,
+          "percent": 0.0,
+          "wilson95": [
+            0.0,
+            13.8
+          ],
+          "occupied": 0
+        }
+      ],
+      "byRank": {
+        "0": {
+          "months": 457,
+          "eligible": 121,
+          "blockers": {
+            "lvYears": 288,
+            "postYears": 312,
+            "training": 48
+          },
+          "metrics": {
+            "health": 95.81,
+            "net": 42.9,
+            "sub": 66.53,
+            "rep": 72.59,
+            "risk": 15.31,
+            "perf": 60.72,
+            "reviewRisk": 6.55
+          },
+          "attempts": 30,
+          "passed": 24,
+          "pRange": [
+            59.2,
+            93.0
+          ]
+        },
+        "1": {
+          "months": 679,
+          "eligible": 84,
+          "blockers": {
+            "lvYears": 576,
+            "postYears": 300,
+            "training": 24
+          },
+          "metrics": {
+            "health": 97.69,
+            "net": 59.72,
+            "sub": 73.62,
+            "rep": 82.5,
+            "risk": 23.25,
+            "perf": 74.19,
+            "reviewRisk": 8.96
+          },
+          "attempts": 32,
+          "passed": 24,
+          "pRange": [
+            59.9,
+            86.8
+          ]
+        },
+        "2": {
+          "months": 944,
+          "eligible": 68,
+          "blockers": {
+            "lvYears": 864,
+            "postYears": 300
+          },
+          "metrics": {
+            "health": 83.04,
+            "net": 70.54,
+            "sub": 80.41,
+            "rep": 86.39,
+            "risk": 26.62,
+            "perf": 78.66,
+            "reviewRisk": 8.76
+          },
+          "attempts": 31,
+          "passed": 24,
+          "pRange": [
+            65.0,
+            95.0
+          ]
+        },
+        "3": {
+          "months": 1346,
+          "eligible": 126,
+          "blockers": {
+            "lvYears": 1152,
+            "postYears": 456
+          },
+          "metrics": {
+            "health": 78.04,
+            "net": 74.02,
+            "sub": 83.64,
+            "rep": 86.47,
+            "risk": 27.19,
+            "perf": 80.98,
+            "reviewRisk": 8.61
+          },
+          "attempts": 36,
+          "passed": 24,
+          "pRange": [
+            48.4,
+            88.1
+          ]
+        },
+        "4": {
+          "months": 1528,
+          "eligible": 250,
+          "blockers": {
+            "lvYears": 1152,
+            "postYears": 528
+          },
+          "metrics": {
+            "health": 72.15,
+            "net": 74.87,
+            "sub": 84.87,
+            "rep": 86.73,
+            "risk": 26.57,
+            "perf": 82.12,
+            "reviewRisk": 8.21
+          },
+          "attempts": 52,
+          "passed": 24,
+          "pRange": [
+            28.9,
+            74.9
+          ]
+        },
+        "5": {
+          "months": 1898,
+          "eligible": 136,
+          "blockers": {
+            "lvYears": 1728,
+            "postYears": 612
+          },
+          "metrics": {
+            "health": 72.74,
+            "net": 74.41,
+            "sub": 84.64,
+            "rep": 85.79,
+            "risk": 25.93,
+            "perf": 82.52,
+            "reviewRisk": 9.72
+          },
+          "attempts": 39,
+          "passed": 24,
+          "pRange": [
+            30.6,
+            77.2
+          ]
+        },
+        "6": {
+          "months": 2094,
+          "eligible": 313,
+          "blockers": {
+            "lvYears": 1152,
+            "postYears": 670,
+            "pol": 1167,
+            "retire": 24
+          },
+          "metrics": {
+            "health": 70.26,
+            "net": 75.11,
+            "sub": 85.06,
+            "rep": 85.78,
+            "risk": 26.48,
+            "perf": 82.44,
+            "reviewRisk": 9.0
+          },
+          "attempts": 51,
+          "passed": 22,
+          "pRange": [
+            25.3,
+            54.6
+          ]
+        },
+        "7": {
+          "months": 1906,
+          "eligible": 10,
+          "blockers": {
+            "lvYears": 785,
+            "postYears": 623,
+            "pol": 1857,
+            "retire": 240
+          },
+          "metrics": {
+            "health": 71.5,
+            "net": 74.3,
+            "sub": 85.17,
+            "rep": 85.15,
+            "risk": 25.83,
+            "perf": 82.97,
+            "reviewRisk": 10.15
+          },
+          "attempts": 4,
+          "passed": 2,
+          "pRange": [
+            66.9,
+            93.1
+          ]
+        },
+        "8": {
+          "months": 164,
+          "eligible": 6,
+          "blockers": {
+            "lvYears": 72,
+            "postYears": 69,
+            "retire": 24,
+            "pol": 98
+          },
+          "metrics": {
+            "health": 75.98,
+            "net": 71.98,
+            "sub": 82.03,
+            "rep": 82.05,
+            "risk": 27.44,
+            "perf": 80.26,
+            "reviewRisk": 11.52
+          },
+          "attempts": 1,
+          "passed": 0,
+          "pRange": [
+            34.9,
+            34.9
+          ]
+        }
+      },
+      "maxLevels": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        8,
+        6,
+        7,
+        7,
+        7,
+        7,
+        6,
+        7,
+        7,
+        7,
+        8,
+        7,
+        7,
+        7
+      ],
+      "metrics": {
+        "health": 76.05,
+        "net": 71.96,
+        "sub": 82.89,
+        "rep": 85.14,
+        "risk": 25.74,
+        "perf": 80.56,
+        "reviewRisk": 9.08
+      },
+      "avgFinalPol": 214.1,
+      "avgMonths": 459.0,
+      "avgProjects": 0.62,
+      "minHealth": 53.1,
+      "restCostMean": 838750,
+      "retired": 24,
+      "missedPromotionOffers": 0,
+      "months": 11016,
+      "events": 44834,
+      "punishments": 0
+    }
+  }
+}

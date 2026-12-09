@@ -1072,23 +1072,9 @@
       if (ST.svc.offers && ST.svc.offers.makePending(s, 'rotate')) {
         log.push('交流轮岗（' + mv.reason + '）：待择岗（上级已定，选定即任命）');
       } else {
-        var oldDept = s.post.deptName;
-        s.post.deptName = ST.content.pickDept ? ST.content.pickDept(rng, band, oldDept) : oldDept;
-        if (ST.svc.postpath && ST.svc.postpath.deptFull) s.post.deptName = ST.svc.postpath.deptFull(s, s.post.deptName, s.post.band);
-        E.stampTenure(s, 'post');
-        if (ST.svc.postpath) ST.svc.postpath.refresh(s, true);
-        /* 项目跟部门不跟人（2026-11-23 用户口径）：直改换部门 = 调离，原部门未完成项目移交。 */
-        if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'rotate', oldPost);
-        E.syncPostLine(s);
-        /* 3.5.12 调部门净化（用户 m10175②）：旧条线遗留事务一律清除、不再回填，
-         * 否则在市场监管局的岗位上还会推财政局的预算事务。
-         * 事件更新机制（用户 2026-11-14）：轮岗=变化 → 清空事件池重建 1 年实例。 */
-        if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
-        else if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
-        log.push('交流轮岗（' + mv.reason + '）：' + oldDept + ' → ' + s.post.deptName);
-        pushDoc(s, { kind: '轮岗', title: '交流轮岗', summary: oldDept + ' → ' + s.post.deptName + '，职级不变' });
-        /* 池空直改也换部门了：补红头（2026-11-09） */
-        archiveRedDocs(s, 'rotate');
+        /* 顶层岗位有限，找不到合法交流席位不能随机换机关、沿用旧职名。 */
+        s.lastOutcome = { outcome: 'stay', score: mv.info && mv.info.score, y: s.date.y };
+        log.push('本次无符合任职身份的交流岗位，保留现职，待后续依法安排。');
       }
     } else if (mv.outcome === 'marginal') {
       /* 边缘化平调：到二线/闲职，核心度降到最低档。同样先择岗再落地（m02947）。 */

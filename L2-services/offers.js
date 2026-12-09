@@ -1778,7 +1778,8 @@
     if (PPx && PPx.fixExec) { PPx.fixExec(s); s.post.postKind = s.post.kind; }
     /* 年限归零（用户 m02945）：层级真的变了（晋升/降级）→ 层级年限与岗位年限
      * 同时归零；同层级调动（重用/轮岗/闲职）→ 只归零岗位年限。 */
-    s.stayFix = 0;
+    /* 平级交流不抹掉在现职级等待的修正；晋升、降级或重用才重新计算。 */
+    if (s.lv !== from || pend.type === 'reuse') s.stayFix = 0;
     var ENG = ST.rt && ST.rt.engine;
     if (ENG && ENG.stampTenure) ENG.stampTenure(s, (s.lv !== from) ? 'rank' : 'post');
     else { s.lvYears = 0; s.postYears = 0; }
