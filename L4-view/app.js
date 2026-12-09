@@ -4745,7 +4745,13 @@
       var fresh = false;
       if (!S) {
         var seed = qs.get('seed');
-        S = ST.rt.engine.newRun(seed ? (parseInt(seed, 10) >>> 0) : 0);
+        /* 2026-12-09 修（用户实测「入职的选择都是同样的5个」）：无 ?seed= 时原来
+         * 显式传 0，而 E.newRun 的约定是「显式传 0 = 就用 0 号种子」（doReset 的
+         * m10955① 注释同款口径）——于是每次全新开局（装新包首启/清存储/卸载重装）
+         * 都是 seed 0：同一个名字、同一条入职重摇序列（文旅→发改→自然资源→
+         * 组织→司法→公安），看起来像「随机坏了」。改为不传参，让引擎按时间取种；
+         * ?seed=0 仍按 0 处理，验收复现不受影响。 */
+        S = ST.rt.engine.newRun(seed == null ? undefined : (parseInt(seed, 10) >>> 0));
         ST.rt.save.write(S);
         fresh = true;
       }
