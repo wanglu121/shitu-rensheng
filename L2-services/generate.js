@@ -1658,11 +1658,12 @@
   };
 
   /* ---- 取当前月的事件实例（视图与结算共用；确定性重建）---- */
-  G.instances = function (s) {
+  G.instances = function (s, uid) {
     var me = s.monthEvents;
     if (!me || !me.items) return [];
     var all = list();
-    return me.items.map(function (it) {
+    var items = uid == null ? me.items : me.items.filter(function (it) { return it.uid === uid; });
+    return items.map(function (it) {
       if (it.chain) {
         var pp = ST.svc.project && ST.svc.project.byUid(s, it.uid);
         if (!pp) return null;
@@ -1808,7 +1809,8 @@
   };
 
   G.byUid = function (s, uid) {
-    var arr = G.instances(s);
+    if (uid == null) return null;
+    var arr = G.instances(s, uid);
     for (var i = 0; i < arr.length; i++) if (arr[i].uid === uid) return arr[i];
     return null;
   };
@@ -1879,7 +1881,8 @@
     /* 显式立项标记的事件（小型项目）不受职级限制：科员也能参与办理，
      * 对应 P0618「科员基本只配合承办，零星几分」（polFactor 第 1 档 0.30）。 */
     var smallStarter = !!(ins.flags && ins.flags.chainStarter) && ins.size < 1.5;
-    if (!it.chain && !it.follow && ST.svc.project && (smallStarter || bigJob) &&
+    /* 报审、暂缓与程序性不予受理没有启动实施，不能同时凭空生成新项目。 */
+    if (rec.decide !== 'procedural' && !it.chain && !it.follow && ST.svc.project && (smallStarter || bigJob) &&
         ST.svc.project.canStart(s)) {
       var name = (ins.values && (ins.values.subject || ins.values.project)) || '重点项目';
       if (!/项目|工程|园区|片区/.test(name)) name += '项目';

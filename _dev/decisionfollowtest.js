@@ -72,6 +72,19 @@ try {
   eq(explicit.fw.route, 'approval', '高档位仍按所选程序决定报审');
 } finally { source.opts[1] = savedOpt; }
 
+/* 报审只进入审批后续，不得同时启动施工项目；实际推进仍保留原项目入口。 */
+var startChance = ST.svc.project.START_CHANCE;
+try {
+  ST.svc.project.START_CHANCE = 1;
+  ['gov.E5.b', 'fin.D2.c'].forEach(function (id) {
+    var waiting = routeFor(id, 'procedural', 'E');
+    ok(!waiting.rec.startProject, id + ' 报审不凭空起新项目');
+    eq(waiting.s.projects.length, 0, id + ' 报审不占项目容量');
+  });
+  var advancing = routeFor('gov.E5.b', 'accomplish', 'E');
+  ok(!!advancing.rec.startProject, '既有实际推进项目入口保留');
+} finally { ST.svc.project.START_CHANCE = startChance; }
+
 /* 2. 各业务的合法取舍/报审和实际违规分开，不以整张卡风险标记定罪。 */
 [
   ['fin.C4.c', 'tradeoff', 'tranche'], ['fin.E3.a', 'tradeoff', 'phased'],

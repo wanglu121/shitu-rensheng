@@ -1,29 +1,40 @@
-/* 验证：放一放 → 出池加权；8 条名额始终填满（2026-11-12 起每月 8 张） */
-var path = require('path');
-['L0-config/index','L0-config/ranks','L0-config/panel','L0-config/settle','L0-config/score',
- 'L0-config/scale','L0-config/slot','L0-config/matrix','L0-config/chain','L0-config/move',
- 'L0-config/powers','L0-config/perf','L0-config/salary','L0-config/doc','L0-config/econ',
- 'L0-config/ending','L1-model/state','L2-services/rng','L5-content/names','L2-services/template','L2-services/instantiate','L2-services/pool','L2-services/generate','L2-services/project','L2-services/apply','L2-services/panel','L2-services/perf','L2-services/promote','L2-services/punish','L2-services/salary','L5-content/lines/index','L5-content/lines/gov',
- 'L3-runtime/engine'].forEach(function (f) { require(path.join(__dirname, '..', f + '.js')); });
-var ST = global.ST;
-var play = require('./_play.js')(ST);
-
-var s = ST.rt.engine.newRun(12345, {});
-var bad = 0, gone = {};
-for (var m = 0; m < 36 && !s.over; m++) {
-  var items = s.monthEvents.items;
-  /* 2026-11-12 起每月 8 张（八选四）；本测试只挂 gov 一条线，池窄允许 3–8 条
-   * （年度供给 TARGET=96 后窄池也能常填满，上限即 SLOTS=8） */
-  if (items.length > 8 || items.length < 3) { console.log('✗ 月', m + 1, '只有', items.length, '条'); bad++; }
-  items.forEach(function (id) { gone[id] = (gone[id] || 0) + 1; });
-  ST.rt.engine.nextMonth(s); if (s.pendingOffer && ST.rt.engine.resolvePending) ST.rt.engine.resolvePending(s, 'best');   /* 一件都不办，全部放一放 */
+'use strict';
+/* 搁置记录与月度供给：按 index.html 全库加载，不能在允许调动时只挂 gov 一条线。
+ * 原测试还用已废弃的 sampleEvents、把事件对象当字符串键，实际没有统计有效 id。
+ */
+const assert = require('assert');
+const ST = require('./_loadbrowser.js')().ST;
+const E = ST.rt.engine, G = ST.svc.gen, s = E.newRun(12345);
+ST.svc.entry.accept(s);
+let checks = 0, months = 0;
+const shown = {};
+for (let m = 0; m < 36 && !s.over; m++) {
+  const items = s.monthEvents.items;
+  assert.strictEqual(items.filter(it => !it.incident).length, 8, '月 ' + (m + 1) + ' 日常事务应满 8 件');
+  assert.strictEqual(new Set(items.map(it => it.uid)).size, items.length, '每个 uid 只出现一次');
+  checks += 2; months++;
+  items.forEach(it => { shown[it.tplId] = (shown[it.tplId] || 0) + 1; });
+  E.nextMonth(s);
+  if (s.pendingOffer) E.resolvePending(s, 'best');
 }
-var skips = s.evSkip || {};
-console.log('36 个月全放一放后的出池/保留情况：');
-var all = (ST.content.sampleEvents || []).map(function (e) { return e.id; });
-all.forEach(function (id) {
-  console.log('  ', id, '被放', String(skips[id] || 0).padStart(2), '次 ｜ 出镜', String(gone[id] || 0).padStart(2), '个月');
+assert.strictEqual(months, 36, '测试完整推进 36 个月');
+assert.ok(Object.keys(shown).length > 8, '有实际模板轮换');
+checks += 2;
+
+// 同一真实月清单，已办项不增加搁置权重，未办项按模板出现次数增加。
+const copy = JSON.parse(JSON.stringify(s));
+const first = copy.monthEvents.items[0];
+copy.monthEvents.done = [{ tplId: first.tplId }];
+const before = Object.assign({}, copy.evSkip), counts = {};
+copy.monthEvents.items.forEach(it => {
+  if (it.tplId !== first.tplId) counts[it.tplId] = (counts[it.tplId] || 0) + 1;
 });
-var vanished = all.filter(function (id) { return gone[id] === 0; });
-console.log('从未再出镜的：', vanished.length ? vanished.join(',') : '（无）');
-console.log(bad === 0 ? '✅ 每月件数都在 3–8 之间（gov 单线窄池；全库应为满 8）' : '❌ 有月份件数越界');
+const skipped = G.settleSkips(copy);
+assert.strictEqual(skipped, Object.values(counts).reduce((a, b) => a + b, 0));
+assert.strictEqual(copy.evSkip[first.tplId] || 0, before[first.tplId] || 0);
+checks += 2;
+Object.keys(counts).forEach(id => {
+  assert.strictEqual(copy.evSkip[id], (before[id] || 0) + counts[id], id + ' 搁置权重');
+  checks++;
+});
+console.log(checks + '/' + checks + ' PASS：36 个月八件供给、uid 唯一及真实搁置记录');
