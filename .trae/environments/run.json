@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "defaultActionId": "web",
+  "actions": [
+    {
+      "id": "web",
+      "name": "仕途人生 · 网页试玩",
+      "command": "python3 -u -m http.server 5173 --bind 0.0.0.0",
+      "cwd": ".",
+      "background": true,
+      "source": "agent",
+      "readiness": {
+        "outputPatterns": ["Serving HTTP on"],
+        "timeoutMs": 10000
+      },
+      "open": {
+        "type": "preview",
+        "url": "http://localhost:5173/"
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # platform/ · 双端宿主工程（M1）
 
-依据：交付方案 v1.5 §3.5.1（Q13 具体选型）。**本目录是新增的宿主层，规则层 L0–L5 保持零改动**（除 Q6.1 明确要求的 `entry.js` 玩法改动）。
+依据：交付方案 v1.5 §3.5.1（Q13 具体选型）。本页保留 M1/M2 阶段的工程与环境记录。2026-12-09 起按用户授权同时维护宿主与规则层，当前行为和实际验收范围以 [项目改造记录](../docs/PROJECT-IMPROVEMENTS.md) 为准。
 
 ## 目录
 
@@ -29,14 +29,26 @@ docs/IMPLEMENTATION-PLAN.md     分阶段实施规划
 node platform/scripts/run-tests.js
 ```
 
-覆盖：垫片三模式与异常兜底、`save.js` 调用形态兼容、Q6.1 四档入池抽样、两端资源清单同源、Q16 机械红线扫描。
+覆盖：垫片三模式、真实 `save.js` 的写入/删除失败与导入校验、四档入池抽样、Node 文件备份回退、两端实际资源哈希、破坏资源的故障测试，以及机械红线扫描。该命令不编译 Java/C#，不代表原生安装包已经验收。
+
+只读校验已有资源（不会重同步掩盖损坏）：
+
+```bash
+node platform/scripts/sync-assets.js --check
+```
+
+Android 存储类的可选 JVM 验证（需 JDK ≥17 与本地 `org.json` JAR；不自动下载）：
+
+```bash
+JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
+```
 
 ## 存档怎么做到"刷新不丢"
 
 1. `index.html` 第一个脚本是垫片；它检测宿主注入的 `STNative`（Android）或 `chrome.webview.hostObjects.sync.STNative`（Windows WebView2）。
 2. 检测到就把 `window.localStorage` 覆盖为转发到宿主的实现；宿主把每个存档键写成一个 JSON 文件（含 SHA-256 校验和），**原子写入 + `.bak` 备份 + 损坏回退**。
 3. 未检测到宿主（浏览器版过渡期试玩）则**透传原生 localStorage**，行为与改造前完全一致。
-4. 仓库 `L3-runtime/save.js` 只用 `getItem/setItem/removeItem`，因此**零改动**。
+4. `L3-runtime/save.js` 同时接受浏览器成功时的 `undefined` 和宿主布尔返回值；宿主返回 `false` 或抛异常时，存档接口返回失败。手动保存、导入和删除界面据此显示实际结果。
 
 存档位置：Windows `%LOCALAPPDATA%\ShituRensheng\saves`；Android 应用私有 `filesDir/saves`。两端独立，不做跨端迁移（Q10），不加密（Q11）。
 

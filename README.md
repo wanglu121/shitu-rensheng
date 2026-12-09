@@ -1,6 +1,8 @@
-# 仕途人生（v0.69 试玩版）
+# 仕途人生（v0.71 试玩版）
 
-Windows（.NET 8 + WebView2 薄壳）与 Android（WebView 壳）双端安装包，规则层同源（sync-assets 228 文件两端 identical）。规则层为纯前端单页，`index.html` 可直接打开即玩；存档 Windows 在 `%LOCALAPPDATA%\ShituRensheng\`、Android 在应用私有目录，两端独立、不跨端迁移。
+Windows（.NET 8 + WebView2 薄壳）与 Android（WebView 壳）共用纯前端规则层。两端静态资源由 `platform/scripts/sync-assets.js` 生成，可用 `--check` 只读核对源文件、实际副本与 SHA-256 清单。`index.html` 可直接打开试玩；Windows 存档在 `%LOCALAPPDATA%\ShituRensheng\saves`，Android 在应用私有 `filesDir/saves`。
+
+当前规则与本轮改造见 [项目改造记录（2026-12-09）](docs/PROJECT-IMPROVEMENTS.md)。下方各版本条目是历史记录；当前采用八选四、2～12 月逐月随机考察、每年最多实际考察两次。全条线选项改写和决定关联后续保留。网页启动按钮配置见 [.trae/environments/run.json](.trae/environments/run.json)。
 
 ## v0.69 考察窗口与调动节奏订正（2026-12-08）
 
@@ -1451,4 +1453,3 @@ GB 白沙市委员会 | 白沙委任〔2026〕24号
 **⑤ 顺带修掉一个隐藏 bug**：`people.js` 的 `PE.tick` 从未写回 `s.lastPeopleYear`，导致 yearEnd 里「一年只掷一次」的守卫恒真。已在 tick 首行按年上锁。
 
 **回归**：17 个脚本全绿、30 局冒烟平安落地无异常。新增 `_dev/boardtest.js`（46 项）覆盖「内设无席位 / 班子席位 / 例外职务 / 委员会与法检监 / 五层级×12 职级全量扫描 / 头衔接线 / 副总理协助分管 / 内设去地方概率」。
-
