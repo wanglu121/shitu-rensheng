@@ -3,7 +3,7 @@
  * ----------------------------------------------------------------------------
  * 目的：让仓库 L3-runtime/save.js（只用 getItem/setItem/removeItem）在安装包里
  *       把存档写到**应用私有数据目录**，从而解决"浏览器刷新/清缓存丢档"。
- *       save.js 零改动；浏览器版（过渡期试玩）行为完全不变。
+ *       save.js 同时接受浏览器的 undefined 与宿主布尔返回值，写入失败向上传递。
  *
  * 三种模式，按优先级自动选择：
  *   1) window.STNative                                  Android addJavascriptInterface
@@ -76,8 +76,8 @@
     /* 浏览器版：直接透传原生 localStorage，行为与改造前一致。 */
     return {
       getItem: function (k) { try { return ls.getItem(String(k)); } catch (e) { return null; } },
-      setItem: function (k, v) { try { ls.setItem(String(k), String(v)); return true; } catch (e) { return false; } },
-      removeItem: function (k) { try { ls.removeItem(String(k)); return true; } catch (e) { return false; } },
+      setItem: function (k, v) { try { return ls.setItem(String(k), String(v)) !== false; } catch (e) { return false; } },
+      removeItem: function (k) { try { return ls.removeItem(String(k)) !== false; } catch (e) { return false; } },
       key: function (i) { try { return ls.key(i); } catch (e) { return null; } },
       get length() { try { return ls.length; } catch (e) { return 0; } },
       clear: function () { try { ls.clear(); } catch (e) { } }

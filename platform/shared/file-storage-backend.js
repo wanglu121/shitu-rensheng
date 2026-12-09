@@ -1,13 +1,14 @@
 /* ============================================================================
  * platform/shared/file-storage-backend.js —— 端侧文件存储「参考实现」
  * ----------------------------------------------------------------------------
- * 这是 Android StorageBridge.java 与 Windows StorageBridge.cs 的**算法镜像**，
- * 仅用于 Node 端到端测试；宿主侧永远是 Java/C# 真实现。
+ * 这是文件存储契约的 Node 参考实现，仅用于端到端测试；宿主侧是 Java/C# 实现。
+ * Android 使用小写文件名与字段；Windows 为兼容既有存档保留大写文件名、
+ * PascalCase 字段。Node 通过不代表原生安装包通过，须另跑原生验证。
  *
- * 两端宿主的算法**必须**与本文件逐条对齐，否则测试无意义。对齐规则：
+ * 读写、备份回退和错误传播须遵循同一行为契约，Node 文件格式如下：
  *   ① 文件名  = sha256(key) 十六进制小写 前 32 字符 + ".json"
  *   ② 信封    = JSON{ key, value, checksum }；checksum = sha256(value) 十六进制小写
- *   ③ setItem = 若正式存在 → 先 copy 为 ".bak"；写 ".tmp" → flush → 删正式 → rename .tmp 为正式
+ *   ③ setItem = 正式文件有效才 copy 为 ".bak"；写 ".tmp" → fsync → 原子替换正式文件
  *   ④ getItem = 依次查 [正式, 正式+".bak"]；读取 JSON → 校验 key 一致 && sha256(value)===checksum
  *              → 返回 value；任一失败跳下一候选；都失败返回 null
  *   ⑤ removeItem = 删除 正式 + ".bak" + ".tmp"（不残留可恢复的旧值）
@@ -78,12 +79,15 @@ FileStorageBackend.prototype.setItem = function (key, value) {
   try {
     key = String(key);
     var f = this._fileOf(key);
-    if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak');
+    if (this._valueFrom(f, key) !== undefined) fs.copyFileSync(f, f + '.bak');
     var v = (value == null ? '' : String(value));
     var env = { key: key, value: v, checksum: this._hash(v) };
     var tmp = f + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(env), 'utf8');
-    if (fs.existsSync(f)) fs.unlinkSync(f);
+    var fd = fs.openSync(tmp, 'w');
+    try {
+      fs.writeFileSync(fd, JSON.stringify(env), 'utf8');
+      fs.fsyncSync(fd);
+    } finally { fs.closeSync(fd); }
     fs.renameSync(tmp, f);
     return true;
   } catch (e) {
@@ -115,7 +119,8 @@ FileStorageBackend.prototype.listKeys = function () {
       var p = path.join(this.dir, names[i]);
       try {
         var o = JSON.parse(this._read(p));
-        if (o && typeof o.value === 'string' && this._hash(o.value) === o.checksum) keys.push(o.key);
+        if (o && typeof o.key === 'string' && typeof o.value === 'string' &&
+            path.basename(this._fileOf(o.key)) === names[i] && this._hash(o.value) === o.checksum) keys.push(o.key);
       } catch (e) { /* 跳过损坏文件 */ }
     }
   } catch (e) { /* 目录异常返回空 */ }

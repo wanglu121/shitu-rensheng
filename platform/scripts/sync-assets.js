@@ -1,7 +1,8 @@
 'use strict';
 /* 资源同步：按 index.html 的实际脚本/样式引用顺序，把静态资源复制到两端 assets。
  * 两端输出来自同一次执行，并生成 SHA-256 清单，保证同源（Q13/N16/R15/D14）。
- * 用法：node platform/scripts/sync-assets.js
+ * 用法：node platform/scripts/sync-assets.js（同步）
+ *       node platform/scripts/sync-assets.js --check（只校验，不修复）
  */
 const fs = require('fs');
 const path = require('path');
@@ -13,13 +14,13 @@ const TARGETS = [
   path.join(ROOT, 'platform', 'android', 'app', 'src', 'main', 'assets')
 ];
 
-function collect() {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+function collect(root = ROOT) {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const files = ['index.html'];
-  const re = /(?:src|href)\s*=\s*"([^"]+)"/g;
+  const re = /(?:src|href)\s*=\s*(['"])(.*?)\1/g;
   let m;
   while ((m = re.exec(html))) {
-    let p = (m[1] || '').trim();
+    let p = (m[2] || '').trim();
     if (!p || /^(https?:|\/\/|data:|#|mailto:)/.test(p)) continue;
     p = p.split('?')[0].split('#')[0];
     if (!p || files.indexOf(p) >= 0) continue;
@@ -27,7 +28,7 @@ function collect() {
   }
   /* BGM 曲目目录：整目录纳入同步（音频不被 index.html 直接引用，
    * 但必须随包分发到两端；含 CREDITS.md 出处说明）。 */
-  const bgmDir = path.join(ROOT, 'assets', 'bgm');
+  const bgmDir = path.join(root, 'assets', 'bgm');
   if (fs.existsSync(bgmDir)) {
     fs.readdirSync(bgmDir).sort().forEach(f => {
       const rel = 'assets/bgm/' + f;
@@ -41,49 +42,81 @@ function sha256(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
-function sync() {
-  const list = collect();
-  const copied = [];
+function sourceFiles(root) {
+  const list = collect(root);
   const missing = [];
-
   for (const rel of list) {
-    const src = path.join(ROOT, rel);
-    if (!fs.existsSync(src)) { missing.push(rel); continue; }
-    for (const target of TARGETS) {
+    const src = path.resolve(root, rel);
+    if (!src.startsWith(path.resolve(root) + path.sep) ||
+        !fs.existsSync(src) || !fs.statSync(src).isFile()) missing.push(rel);
+  }
+  return { list, missing };
+}
+
+/* 独立验证源文件、每一端的实际副本与各自清单。不能靠重同步掩盖损坏。 */
+function verify(options = {}) {
+  const root = options.root || ROOT, targets = options.targets || TARGETS;
+  const { list, missing } = sourceFiles(root);
+  const errors = missing.map(rel => 'source missing/invalid: ' + rel);
+  if (!missing.length) {
+    const expected = list.map(rel => ({ path: rel, sha256: sha256(path.join(root, rel)) }));
+    for (const target of targets) {
+      let manifest;
+      try { manifest = JSON.parse(fs.readFileSync(path.join(target, 'assets-manifest.json'), 'utf8')); }
+      catch (e) { errors.push(target + ': manifest missing/invalid'); }
+      if (manifest && (manifest.count !== list.length ||
+          JSON.stringify(manifest.order) !== JSON.stringify(list) ||
+          JSON.stringify(manifest.files) !== JSON.stringify(expected))) {
+        errors.push(target + ': manifest differs from source');
+      }
+      for (const entry of expected) {
+        const dst = path.join(target, entry.path);
+        try {
+          if (sha256(dst) !== entry.sha256) errors.push(dst + ': hash mismatch');
+        } catch (e) { errors.push(dst + ': missing/unreadable'); }
+      }
+    }
+  }
+  return { ok: errors.length === 0, identical: errors.length === 0, count: list.length, missing, errors };
+}
+
+function sync(options = {}) {
+  const root = options.root || ROOT, targets = options.targets || TARGETS;
+  const { list, missing } = sourceFiles(root);
+  /* 缺引用时不改动任何输出，防止生成“成功”的不完整包。 */
+  if (missing.length) return { copied: [], count: 0, missing, identical: false, errors: missing };
+  for (const rel of list) {
+    const src = path.join(root, rel);
+    for (const target of targets) {
       const dst = path.join(target, rel);
       fs.mkdirSync(path.dirname(dst), { recursive: true });
       fs.copyFileSync(src, dst);
     }
-    copied.push(rel);
   }
 
   const manifest = {
     generatedAt: new Date().toISOString(),
     source: 'index.html 引用顺序',
-    count: copied.length,
-    order: copied,
-    files: copied.map(rel => ({ path: rel, sha256: sha256(path.join(ROOT, rel)) }))
+    count: list.length,
+    order: list,
+    files: list.map(rel => ({ path: rel, sha256: sha256(path.join(root, rel)) }))
   };
   const json = JSON.stringify(manifest, null, 2);
-  for (const target of TARGETS) {
+  for (const target of targets) {
     fs.mkdirSync(target, { recursive: true });
     fs.writeFileSync(path.join(target, 'assets-manifest.json'), json, 'utf8');
   }
 
-  // 两端一致性校验
-  const a = fs.readFileSync(path.join(TARGETS[0], 'assets-manifest.json'), 'utf8');
-  const b = fs.readFileSync(path.join(TARGETS[1], 'assets-manifest.json'), 'utf8');
-  const identical = a === b;
-
-  return { copied, missing, identical, count: copied.length };
+  return Object.assign({ copied: list }, verify(options));
 }
 
-module.exports = { sync: sync, collect: collect };
+module.exports = { sync, collect, verify };
 
 if (require.main === module) {
-  const r = sync();
-  console.log('  assets synced : ' + r.count + ' files -> 2 targets');
-  console.log('  identical     : ' + (r.identical ? 'yes' : 'NO'));
-  if (r.missing.length) console.log('  missing refs  : ' + r.missing.join(', '));
-  process.exit(r.identical && r.missing.length === 0 ? 0 : 1);
+  const check = process.argv.includes('--check');
+  const r = check ? verify() : sync();
+  console.log('  assets ' + (check ? 'checked' : 'synced') + ': ' + r.count + ' files -> 2 targets');
+  console.log('  actual hashes : ' + (r.identical ? 'match' : 'MISMATCH'));
+  r.errors.forEach(error => console.log('  ' + error));
+  process.exit(r.identical ? 0 : 1);
 }

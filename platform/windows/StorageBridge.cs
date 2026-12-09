@@ -45,21 +45,26 @@ namespace ShituRensheng.Windows
 
         private sealed record Envelope(string Key, string Value, string Checksum);
 
+        private static Envelope ReadValid(string path, string key = null)
+        {
+            try
+            {
+                var env = JsonSerializer.Deserialize<Envelope>(File.ReadAllText(path, Encoding.UTF8));
+                if (env == null || string.IsNullOrEmpty(env.Key) || env.Value == null ||
+                    (key != null && env.Key != key) || env.Checksum != Hash(env.Value)) return null;
+                return env;
+            }
+            catch { return null; }
+        }
+
         public string getItem(string key)
         {
             if (string.IsNullOrEmpty(key)) return null;
             var f = FileOf(key);
             foreach (var candidate in new[] { f, f + ".bak" })
             {
-                if (!File.Exists(candidate)) continue;
-                try
-                {
-                    var env = JsonSerializer.Deserialize<Envelope>(File.ReadAllText(candidate, Encoding.UTF8));
-                    if (env == null || env.Key != key) continue;
-                    if (env.Checksum != Hash(env.Value ?? "")) continue;
-                    return env.Value;
-                }
-                catch { /* 损坏或版本不符，尝试 .bak */ }
+                var env = ReadValid(candidate, key);
+                if (env != null) return env.Value;
             }
             return null;
         }
@@ -70,11 +75,16 @@ namespace ShituRensheng.Windows
             try
             {
                 var f = FileOf(key);
-                if (File.Exists(f)) File.Copy(f, f + ".bak", true);
+                if (ReadValid(f, key) != null) File.Copy(f, f + ".bak", true);
                 var env = new Envelope(key, value ?? "", Hash(value ?? ""));
                 var json = JsonSerializer.Serialize(env);
                 var tmp = f + ".tmp";
-                File.WriteAllText(tmp, json, Encoding.UTF8);
+                using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    var bytes = Encoding.UTF8.GetBytes(json);
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
                 File.Move(tmp, f, true);
                 return true;
             }
@@ -103,8 +113,8 @@ namespace ShituRensheng.Windows
             {
                 try
                 {
-                    var env = JsonSerializer.Deserialize<Envelope>(File.ReadAllText(path, Encoding.UTF8));
-                    if (env != null && env.Checksum == Hash(env.Value ?? "")) keys.Add(env.Key);
+                    var env = ReadValid(path);
+                    if (env != null && string.Equals(FileOf(env.Key), path, StringComparison.OrdinalIgnoreCase)) keys.Add(env.Key);
                 }
                 catch { /* 跳过损坏文件 */ }
             }

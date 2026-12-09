@@ -6,6 +6,7 @@ var path = require('path');
 var assert = require('assert');
 
 var CODE = fs.readFileSync(path.join(__dirname, '..', 'shared', 'storage-bridge.js'), 'utf8');
+var SAVE_CODE = fs.readFileSync(path.join(__dirname, '..', '..', 'L3-runtime', 'save.js'), 'utf8');
 
 function makeNative(opts) {
   opts = opts || {};
@@ -18,9 +19,14 @@ function makeNative(opts) {
     },
     setItem: function (k, v) {
       if (opts.throwSet) throw new Error('native write failed');
+      if (opts.refuseSet) return false;
       files[k] = String(v); return true;
     },
-    removeItem: function (k) { delete files[k]; return true; },
+    removeItem: function (k) {
+      if (opts.throwRemove) throw new Error('native delete failed');
+      if (opts.refuseRemove) return false;
+      delete files[k]; return true;
+    },
     listKeys: function () { return JSON.stringify(Object.keys(files)); }
   };
 }
@@ -49,6 +55,10 @@ function boot(opts) {
   sb.globalThis = sb;
   vm.createContext(sb);
   vm.runInContext(CODE, sb, { filename: 'storage-bridge.js' });
+  sb.ST = { cfg: { ranks: { byLv: function () { return { name: '科员' }; } } }, svc: {} };
+  sb.btoa = function (s) { return Buffer.from(s, 'binary').toString('base64'); };
+  sb.atob = function (s) { return Buffer.from(s, 'base64').toString('binary'); };
+  vm.runInContext(SAVE_CODE, sb, { filename: 'save.js' });
   return sb;
 }
 
@@ -68,15 +78,24 @@ function exercise(ls, label) {
   assert.strictEqual(ls.length, 0, label + ': clear 应清空');
 }
 
-/* 模拟 save.js 的 _get/_set/_del（源码 L3-runtime/save.js:27-29），验证零改动可用 */
-function exerciseSaveJsShape(ls) {
-  function _get(k) { try { return ls.getItem(k); } catch (e) { return null; } }
-  function _set(k, v) { try { ls.setItem(k, v); return true; } catch (e) { return false; } }
-  function _del(k) { try { ls.removeItem(k); return true; } catch (e) { return false; } }
-  assert.strictEqual(_set('st.save.v1.slot.2', '{"v":"m0.1","lv":0}'), true, 'save.js _set');
-  assert.strictEqual(_get('st.save.v1.slot.2'), '{"v":"m0.1","lv":0}', 'save.js _get');
-  assert.strictEqual(_del('st.save.v1.slot.2'), true, 'save.js _del');
-  assert.strictEqual(_get('st.save.v1.slot.2'), null, 'save.js _del 生效');
+/* 加载真实存档实现，不在测试里复制其逻辑。 */
+function state(name) {
+  return { v: 'm0.1', lv: 0, name: name || '测试员', age: 22,
+    date: { y: 1, m: 1 }, post: {}, attrs: { rep: 60, sub: 60, net: 30, health: 90 },
+    panels: {}, stats: { months: 0 }, perf: {}, polLedger: [] };
+}
+function exerciseSave(sb) {
+  var save = sb.ST.rt.save, s = state();
+  assert.strictEqual(save.write(s), true);
+  assert.strictEqual(save.read().name, s.name);
+  assert.strictEqual(save.slotWrite(s, 2), true);
+  assert.strictEqual(save.slotRead('2').name, s.name);
+  assert.strictEqual(save.loadSlot('2').name, s.name);
+  assert.strictEqual(save.deleteSlot('2'), true);
+  assert.strictEqual(save.slotRead(2), null);
+  assert.strictEqual(save.importText(save.exportText(s)), true);
+  assert.strictEqual(save.slotInfo('auto').name, s.name);
+  assert.strictEqual(sb.localStorage.getItem('undefined'), null);
 }
 
 function run() {
@@ -91,7 +110,7 @@ function run() {
     assert.strictEqual(sb.ST_STORAGE_INFO.mode, 'passthrough');
     assert.strictEqual(sb.ST_STORAGE_INFO.installed, true, '应成功覆盖 window.localStorage');
     exercise(sb.localStorage, 'passthrough');
-    exerciseSaveJsShape(sb.localStorage);
+    exerciseSave(sb);
   });
 
   test('Android STNative：存档走宿主文件桥接', function () {
@@ -100,7 +119,7 @@ function run() {
     assert.strictEqual(sb.ST_STORAGE_INFO.mode, 'native');
     assert.strictEqual(sb.ST_STORAGE_INFO.installed, true);
     exercise(sb.localStorage, 'native');
-    exerciseSaveJsShape(sb.localStorage);
+    exerciseSave(sb);
   });
 
   test('Windows WebView2 hostObjects.sync：存档走宿主文件桥接', function () {
@@ -108,6 +127,7 @@ function run() {
     var sb = boot({ hostObject: n });
     assert.strictEqual(sb.ST_STORAGE_INFO.mode, 'native');
     exercise(sb.localStorage, 'hostObject');
+    exerciseSave(sb);
   });
 
   test('STNative 优先于 hostObject', function () {
@@ -130,6 +150,84 @@ function run() {
     var sb = boot({ localStorage: false });
     assert.strictEqual(sb.ST_STORAGE_INFO.mode, 'memory');
     exercise(sb.localStorage, 'memory');
+    exerciseSave(sb);
+  });
+
+  test('真实 save：宿主返回 false / 抛异常均不得报告写入和删除成功', function () {
+    [{ refuseSet: true, refuseRemove: true }, { throwSet: true, throwRemove: true }].forEach(function (opts) {
+      var sb = boot({ native: makeNative(opts) }), save = sb.ST.rt.save;
+      var s = state('失败档');
+      assert.strictEqual(save.write(s), false);
+      assert.strictEqual(save.slotWrite(s, 0), false);
+      assert.strictEqual(save.importText(save.exportText(s)), false);
+      assert.strictEqual(save.clear(), false);
+      assert.strictEqual(save.deleteSlot(0), false);
+    });
+  });
+
+  test('真实 save：槽位统一、非法参数不写键、不删除、不覆盖', function () {
+    var sb = boot({}), save = sb.ST.rt.save, s = { v: 1, name: '甲' };
+    save.write(s); save.slotWrite(s);
+    assert.strictEqual(save.keyFor(), save.AUTO);
+    assert.strictEqual(save.slotRead().name, '甲');
+    [-1, 9, 18, 0.5, NaN, Infinity, '', 'bad', {}, [], true].forEach(function (slot) {
+      var before = sb.localStorage.length;
+      assert.strictEqual(save.keyFor(slot), null);
+      assert.strictEqual(save.slotWrite(s, slot), false);
+      assert.strictEqual(save.slotRead(slot), null);
+      assert.strictEqual(save.loadSlot(slot), null);
+      assert.strictEqual(save.slotInfo(slot), null);
+      assert.strictEqual(save.slotRemove(slot), false);
+      assert.strictEqual(save.deleteSlot(slot), false);
+      assert.strictEqual(sb.localStorage.length, before);
+    });
+    assert.strictEqual(save.slotWrite({ v: 1, name: '乙' }, 'auto'), true);
+    assert.strictEqual(save.read().name, '乙');
+    assert.strictEqual(save.slotRead(0).name, '甲');
+    assert.strictEqual(save.slotInfo().slot, 'auto');
+  });
+
+  test('真实 save：手动续玩写 auto 失败不返回成功、不破坏旧档；迁移失败保留 legacy', function () {
+    var n = makeNative({ refuseSet: true }), sb = boot({ native: n }), save = sb.ST.rt.save;
+    n._files[save.AUTO] = '{"v":1,"name":"原自动档"}';
+    n._files[save.SLOTS[0]] = '{"v":1,"name":"手动档"}';
+    n._files[save.LEGACY] = '{"v":1,"name":"旧版档"}';
+    assert.strictEqual(save.loadSlot(0), null);
+    assert.strictEqual(save.read().name, '原自动档');
+    assert.strictEqual(save.migrate(), false);
+    assert.ok(n._files[save.LEGACY]);
+    assert.strictEqual(save.slotRead(0).name, '手动档');
+  });
+
+  test('真实 save：搁置权重和有效空月事件原样恢复；循环状态报告写入失败', function () {
+    var sb = boot({}), save = sb.ST.rt.save, regenerated = 0;
+    sb.ST.svc.gen = { monthly: function () { regenerated++; } };
+    var s = { v: 1, evSkip: { 'gov.C4.a': 3 }, monthEvents: { items: [], done: [] } };
+    assert.strictEqual(save.write(s), true);
+    assert.strictEqual(save.read().evSkip['gov.C4.a'], 3);
+    assert.strictEqual(regenerated, 0);
+    s.self = s;
+    assert.strictEqual(save.write(s), false);
+  });
+
+  test('真实 save：缺字段、非法日期或数值的导入不得覆盖有效档', function () {
+    var sb = boot({}), save = sb.ST.rt.save, before = state('正常档');
+    save.slotWrite(before, 0);
+    [{ v: 1 }, Object.assign(state(), { date: { y: 1, m: 13 } }),
+      Object.assign(state(), { lv: -1 }), Object.assign(state(), { attrs: {} })].forEach(function (s) {
+      assert.throws(function () { save.importText(save.exportText(s), 0); }, /游戏状态/);
+      assert.strictEqual(save.slotRead(0).name, '正常档');
+    });
+  });
+
+  test('真实 save：准备损坏档失败时返回 null，自动档还能回退手动档', function () {
+    var sb = boot({}), save = sb.ST.rt.save;
+    sb.ST.svc.postpath = { refresh: function (s) { if (!s.post) throw new Error('bad post'); } };
+    sb.localStorage.setItem(save.AUTO, '{"v":1}');
+    save.slotWrite(state('后备档'), 0);
+    assert.strictEqual(save.read().name, '后备档');
+    assert.strictEqual(save.loadSlot('auto'), null);
+    assert.strictEqual(save.slotRead(7), null);
   });
 
   return results;

@@ -2,13 +2,13 @@
  * platform/tests/file-storage-backend.test.js —— M3 存档闭环端到端测试
  * ----------------------------------------------------------------------------
  * 两层：
- *   ① backend 单元：直接驱动 file-storage-backend.js（= Java/C# 算法镜像），
+ *   ① backend 单元：直接驱动 file-storage-backend.js（Node 行为契约参考），
  *      覆盖 校验和损坏回退 .bak / 正式与 .bak 都坏返回 null / 崩溃残留 .tmp 不污染 /
  *      删除彻底（修复「删除后仍能读回」bug）/ 算法对齐（文件名·信封·checksum）。
  *   ② 端到端：用**真实 save.js** + **真实 storage-bridge.js** 走 native 路径，
  *      模拟「写入 → 杀进程/重启 → 读档完整还原」「篡改文件安全回退」「空目录启动」。
- * 本测试是 Java StorageBridge / C# StorageBridge 算法的契约：二者必须产出
- * 与本镜像完全一致的文件名、信封与校验和，否则测试即失败。
+ * 该测试不编译 Java/C#，不能代替原生安装包验收。Windows 既有大写文件名/
+ * PascalCase 信封仍保持兼容，Node 与 Android 使用小写。
  * 用法：node platform/scripts/run-tests.js（自动纳入）或 node 本文件。
  * ========================================================================== */
 'use strict';
@@ -125,7 +125,7 @@ function run() {
     } finally { rmDir(d); }
   });
 
-  test('backend：算法对齐（文件名 / 信封 / checksum 与 Java/C# 契约一致）', function () {
+  test('backend：Node 文件名 / 信封 / checksum 契约', function () {
     var d = tmpDir();
     try {
       var b = new Backend(d);
@@ -139,6 +139,31 @@ function run() {
       assert.strictEqual(o.value, val);
       assert.strictEqual(o.checksum, sha256(val), 'checksum 必须为 sha256(value)');
     } finally { rmDir(d); }
+  });
+
+  test('backend：正式文件损坏后再次保存，不能覆盖有效备份', function () {
+    var d = tmpDir();
+    try {
+      var b = new Backend(d);
+      assert.strictEqual(b.setItem('k', 'v1'), true);
+      assert.strictEqual(b.setItem('k', 'v2'), true);
+      fs.writeFileSync(b._fileOf('k'), 'corrupt');
+      assert.strictEqual(b.setItem('k', 'v3'), true);
+      fs.writeFileSync(b._fileOf('k'), 'corrupt-again');
+      assert.strictEqual(b.getItem('k'), 'v1', '有效备份仍在');
+    } finally { rmDir(d); }
+  });
+
+  test('backend：替换失败保留正式文件和有效备份', function () {
+    var d = tmpDir(), rename = fs.renameSync;
+    try {
+      var b = new Backend(d);
+      b.setItem('k', 'before');
+      fs.renameSync = function () { throw new Error('injected rename failure'); };
+      assert.strictEqual(b.setItem('k', 'after'), false);
+      assert.strictEqual(b.getItem('k'), 'before');
+      assert.strictEqual(fs.existsSync(b._fileOf('k')), true, '不能先 unlink 正式文件');
+    } finally { fs.renameSync = rename; rmDir(d); }
   });
 
   /* ============ ② 端到端：真实 save.js + storage-bridge(native) ============ */

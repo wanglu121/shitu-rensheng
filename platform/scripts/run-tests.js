@@ -9,6 +9,7 @@ const suites = [
   { name: 'effect', mod: require('../tests/effect.test.js') },
   { name: 'source-balance', mod: require('../tests/source-balance.test.js') },
   { name: 'ui-hooks', mod: require('../tests/ui-hooks.test.js') },
+  { name: 'asset-integrity', mod: require('../tests/sync-assets.test.js') },
   { name: 'sync-assets', mod: require('./sync-assets.js') },
   { name: 'content-scan', mod: require('./content-scan.js') }
 ];
@@ -24,13 +25,13 @@ function report(suite, name, ok, error) {
 
 console.log('== 全量验收 ==\n');
 
-['storage-bridge', 'entry-pool', 'file-storage-backend', 'effect', 'source-balance', 'ui-hooks'].forEach(name => {
+['storage-bridge', 'entry-pool', 'file-storage-backend', 'effect', 'source-balance', 'ui-hooks', 'asset-integrity'].forEach(name => {
   byName(name).run().forEach(r => report(name, r.name, r.ok, r.error));
 });
 
 const syncResult = byName('sync-assets').sync();
 [
-  { name: '两端 assets 清单一致', ok: syncResult.identical },
+  { name: '两端实际资源 SHA-256 与源文件、清单一致', ok: syncResult.identical },
   { name: 'index.html 引用的资源均存在', ok: syncResult.missing.length === 0 },
   { name: '至少同步 100 个资源文件', ok: syncResult.count >= 100 }
 ].forEach(c => report('sync-assets', c.name, c.ok));

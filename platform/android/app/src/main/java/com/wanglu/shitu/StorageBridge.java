@@ -11,6 +11,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -57,21 +59,23 @@ public class StorageBridge {
         return new String(buf, StandardCharsets.UTF_8);
     }
 
+    private static String valueFrom(File f, String key) {
+        try {
+            JSONObject o = new JSONObject(read(f));
+            if (!key.equals(o.optString(TAG_KEY))) return null;
+            String v = o.getString(TAG_VALUE);
+            return hash(v).equals(o.optString(TAG_CHECKSUM)) ? v : null;
+        } catch (Exception ignored) { return null; }
+    }
+
     @JavascriptInterface
     public String getItem(String key) {
         if (key == null) return null;
         File f = fileOf(key);
         for (File candidate : new File[]{f, new File(f.getPath() + ".bak")}) {
             if (!candidate.exists()) continue;
-            try {
-                JSONObject o = new JSONObject(read(candidate));
-                if (!key.equals(o.optString(TAG_KEY))) continue;
-                String v = o.optString(TAG_VALUE, "");
-                if (!hash(v).equals(o.optString(TAG_CHECKSUM))) continue;
-                return v;
-            } catch (Exception ignored) {
-                // 损坏或版本不符，尝试 .bak
-            }
+            String v = valueFrom(candidate, key);
+            if (v != null) return v;
         }
         return null;
     }
@@ -81,7 +85,8 @@ public class StorageBridge {
         if (key == null) return false;
         try {
             File f = fileOf(key);
-            if (f.exists()) copy(f, new File(f.getPath() + ".bak"));
+            // 正式损坏时保留原来的有效备份，不能用坏文件把备份覆盖。
+            if (valueFrom(f, key) != null) copy(f, new File(f.getPath() + ".bak"));
             String v = value == null ? "" : value;
             JSONObject o = new JSONObject();
             o.put(TAG_KEY, key);
@@ -91,9 +96,10 @@ public class StorageBridge {
             try (FileOutputStream out = new FileOutputStream(tmp, false)) {
                 out.write(o.toString().getBytes(StandardCharsets.UTF_8));
                 out.flush();
+                out.getFD().sync();
             }
-            if (f.exists() && !f.delete()) return false;
-            if (!tmp.renameTo(f)) return false;
+            // minSdk 26 支持 java.nio；原子替换不先删除正式文件。
+            Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             return true;
         } catch (Exception e) {
             return false;
@@ -106,12 +112,13 @@ public class StorageBridge {
         try {
             File f = fileOf(key);
             // 删除正式 + .bak + .tmp：不残留可恢复旧值，否则 getItem 回退读 .bak 会让「删除失效」。
-            if (f.exists()) f.delete();
+            boolean ok = true;
+            if (f.exists() && !f.delete()) ok = false;
             File bak = new File(f.getPath() + ".bak");
-            if (bak.exists()) bak.delete();
+            if (bak.exists() && !bak.delete()) ok = false;
             File tmp = new File(f.getPath() + ".tmp");
-            if (tmp.exists()) tmp.delete();
-            return true;
+            if (tmp.exists() && !tmp.delete()) ok = false;
+            return ok;
         } catch (Exception e) {
             return false;
         }
