@@ -2,25 +2,7 @@
  * 依据《中国共产党党组工作条例》（2019）第七条、第九条、第十四条。
  * 用户 m20849：「组委会是类似地方常委会的部门决策机构……内部科室的科长、副科长是不会进的」 */
 'use strict';
-var fs = require('fs');
-var path = require('path');
-var ROOT = path.resolve(__dirname, '..');
-global.window = global;
-function load(rel) { require(path.join(ROOT, rel)); }
-['index', 'calendar', 'ranks', 'deptprofiles', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending', 'asset', 'expense']
-  .forEach(function (n) { load('L0-config/' + n + '.js'); });
-load('L1-model/state.js');
-load('L2-services/rng.js');
-load('L2-services/template.js');
-load('L5-content/names.js'); load('L5-content/matters.js'); load('L5-content/orgs.js');
-load('L5-content/lines/index.js');
-fs.readdirSync(path.join(ROOT, 'L5-content/lines')).filter(function (f) { return /\.js$/.test(f) && f !== 'index.js'; })
-  .sort().forEach(function (f) { try { load('L5-content/lines/' + f); } catch (e) { } });
-['template', 'instantiate', 'pool', 'linkage', 'generate', 'project', 'apply', 'panel', 'perf', 'punish', 'salary', 'rest', 'family', 'asset', 'expense',
-  'worldtree', 'worldaxis', 'people', 'postpath', 'entry', 'offers', 'appoint', 'promote'].forEach(function (n) { load('L2-services/' + n + '.js'); });
-load('L3-runtime/engine.js');
-
-var ST = global.ST, PP = ST.svc.postpath, E = ST.rt.engine, C = ST.cfg.posts, OF = ST.svc.offers;
+var ST = require('./_loadall')(), PP = ST.svc.postpath, E = ST.rt.engine, C = ST.cfg.posts, OF = ST.svc.offers;
 var OK = 0, BAD = 0;
 function check(name, cond, extra) { if (cond) OK++; else { BAD++; console.log('FAIL ' + name + (extra ? ('  : ' + extra) : '')); } }
 function seat(kind, title, band, sys) { return C.boardSeat({ kind: kind, title: title, band: band || 'county', sys: sys || 'gov' }); }

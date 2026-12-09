@@ -66,13 +66,15 @@ ok(!elig(s3, 'bud1'), '链已开过断档，链首却被重新端出');
 ok(!elig(Object.assign({}, s3, { post: fresh(2026).post, lv: 1 }), 'bud2'),
   '科员座位却放行了 M 角色的 bud2（座位门槛失守）');
 /* 档位不中不放：pet3 触发 pet2:pass|poor，great 不放（pet3 也是 D 座位） */
-var s4 = makeOffice('gov', 'D', 2026);
+var s4 = makeOffice('govOffice', 'D', 2026, 'county');
 LK.note(s4, 'pet2', 'lk_pet', { tier: 'great' });
 s4.date.m += 6;
 ok(!elig(s4, 'pet3'), '前驱档位不中（great∉pass|poor）却放行 pet3');
 LK.note(s4, 'pet2', 'lk_pet', { tier: 'pass' });
 s4.date.m += 2;
 ok(elig(s4, 'pet3'), 'pet2:pass 且隔够月仍未放行 pet3');
+ok(!elig(Object.assign({}, s4, {post:makeOffice('gov', 'D', 2026, 'county').post}), 'pet3'),
+  '政府分管副职不能顶替办公机构办理回访');
 
 /* ---- ④ 端到端：注入 → 办结 → 记账 ---- */
 var s5 = makeOffice('gov', 'M', 2026);

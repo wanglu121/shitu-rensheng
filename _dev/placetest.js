@@ -5,15 +5,7 @@
  *   三、端到端：PP.candidate rePlaces+developed 的辖区档位显著上移
  * 跑：node _dev/placetest.js
  */
-var path = require('path'); var ROOT = path.resolve(__dirname, '..');
-global.window = global;
-['index', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending']
-  .forEach(function (n) { require(path.join(ROOT, 'L0-config', n + '.js')); });
-['L1-model/state.js', 'L2-services/rng.js', 'L5-content/names.js', 'L5-content/orgs.js',
- 'L2-services/entry.js', 'L2-services/postpath.js', 'L2-services/offers.js', 'L2-services/appoint.js']
-  .forEach(function (f) { require(path.join(ROOT, f)); });
-
-var ST = global.ST, PP = ST.svc.postpath, OF = ST.svc.offers;
+var ST = require('./_loadall')(), PP = ST.svc.postpath, OF = ST.svc.offers;
 var bad = 0, total = 0;
 function ok(name, cond, extra) {
   total++;

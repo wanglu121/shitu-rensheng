@@ -8,15 +8,7 @@
  *    由上级党委会议直接决定两顶帽子（A₁），再走 B₂/C。
  * 依据：offers.apply 把旧岗快照挂 c.prev（offers.js :646-652），appoint.js 的
  * samePostAsPrev / crossRegion / prevCmtHat 据此分流（appoint.js :166-191）。 */
-var path = require('path'); var ROOT = path.resolve(__dirname, '..');
-global.window = global;
-['index','ranks','panel','settle','score','scale','slot','matrix','chain','posts','move','powers','perf','salary','doc','econ','ending']
-  .forEach(function (n) { require(path.join(ROOT, 'L0-config', n + '.js')); });
-['L1-model/state.js','L2-services/rng.js','L5-content/names.js','L5-content/orgs.js',
- 'L2-services/entry.js','L2-services/postpath.js','L2-services/offers.js','L2-services/appoint.js']
-  .forEach(function (f) { require(path.join(ROOT, f)); });
-
-var ST = global.ST, AP = ST.svc.appoint;
+var ST = require('./_loadall')(), AP = ST.svc.appoint;
 var bad = 0;
 function chk(cond, msg) { if (!cond) { console.log('  !! ' + msg); bad++; } }
 

@@ -8,33 +8,7 @@
  *       ④ 日常池里没有 source==='incident' 的模板实例
  */
 'use strict';
-var path = require('path');
-var ROOT = path.resolve(__dirname, '..');
-global.window = global;
-function load(rel) { require(path.join(ROOT, rel)); }
-
-['index', 'calendar', 'ranks', 'deptprofiles', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
- 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending'
-].forEach(function (n) { load('L0-config/' + n + '.js'); });
-load('L1-model/state.js');
-['rng', 'perf', 'punish', 'salary', 'promote'].forEach(function (n) { load('L2-services/' + n + '.js'); });
-load('L5-content/names.js');
-['template', 'instantiate', 'pool', 'generate', 'project', 'apply', 'panel'].forEach(function (n) {
-  load('L2-services/' + n + '.js');
-});
-load('L5-content/lines/index.js');
-/* 全量内容线（与 _incchk/_crossline 一致）：只加载核心线会让突发池的
- * 命中种类统计失真——曾经 core 线只有 8 条，实测只命中 1 张模板。 */
-require('fs').readdirSync(path.join(ROOT, 'L5-content/lines'))
-  .filter(function (f) { return /\.js$/.test(f) && f !== 'index.js'; })
-  .sort().forEach(function (f) { try { load('L5-content/lines/' + f.replace(/\.js$/, '') + '.js'); } catch (e) { } });
-try { load('L2-services/postpath.js'); } catch (e) { }
-try { load('L5-content/orgs.js'); } catch (e) { }
-try { load('L2-services/worldtree.js'); } catch (e) { }
-try { load('L2-services/entry.js'); } catch (e) { }
-load('L3-runtime/engine.js');
-
-var ST = global.ST, E = ST.rt.engine, G = ST.svc.gen;
+var ST = require('./_loadall')(), E = ST.rt.engine, G = ST.svc.gen;
 var errs = [];
 function ok(c, m) { if (!c) errs.push(m); }
 

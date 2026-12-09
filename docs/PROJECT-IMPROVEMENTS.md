@@ -2,6 +2,8 @@
 
 当前 `feat/dual-platform-installer` 的新职位、职级与部门条线见 [新建制迁移复核](FOUNDATION-MIGRATION.md)。
 
+2026-12-10 起，现行发布回归用 `bash _dev/fullregress.sh`。它按浏览器的真实顺序加载现行模板，覆盖职级、任免、项目、事件接续、历史存档及双端资源。测五年内容容量可另运行 `node _dev/event-capacity-test.js`，跑真实生涯可另运行 `node _dev/career-lifecycle-test.js`。`_dev/legacyregress.sh` 仍可运行历史探针；其中依赖退役模板、原 22 格配额和旧任用规则的用例不适用现行目录。
+
 本文件记录先合入远端 `feat/dual-platform-installer` 后的第一批项目改造。用户随后已批准“只在明确立项或获批实施时启动新项目”，并授权继续优化跨系统因果关系。最新实现与验证见 [跨系统改造记录](SYSTEM-CAUSALITY.md)。
 
 后续已按全局要求优化岗位、事件权限、任职候选、责任及成果归属，并实测 375px 手机与 1280px 桌面；最新结果见 [全局系统优化](GLOBAL-SYSTEM-DESIGN.md)。下文验证数字属于第一批改造。

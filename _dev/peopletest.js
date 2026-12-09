@@ -14,31 +14,7 @@
  *  A6 旧档兼容：无 off 的老记录不崩、按 rel 重推；
  *  A7 tick：同年只掷一次、落马后 alive=false、lastPeopleYear 记年。
  * ========================================================================== */
-var fs = require('fs'), path = require('path');
-var ROOT = path.resolve(__dirname, '..');
-var FILES = [
-  'L0-config/index.js','L0-config/ranks.js','L0-config/deptprofiles.js','L0-config/panel.js',
-  'L0-config/settle.js','L0-config/score.js','L0-config/scale.js','L0-config/slot.js',
-  'L0-config/matrix.js','L0-config/chain.js','L0-config/posts.js','L0-config/move.js',
-  'L0-config/powers.js','L0-config/perf.js','L0-config/salary.js','L0-config/doc.js',
-  'L0-config/econ.js','L0-config/ending.js','L0-config/asset.js','L0-config/expense.js',
-  'L1-model/state.js','L2-services/rng.js',
-  'L5-content/names.js','L5-content/matters.js','L5-content/orgs.js',
-  'L5-content/lines/index.js','L5-content/lines/gov.js','L5-content/lines/gov-inner.js',
-  'L2-services/template.js','L2-services/instantiate.js','L2-services/pool.js',
-  'L2-services/generate.js','L2-services/postpath.js','L2-services/people.js',
-  'L3-runtime/engine.js'
-];
-var ST = { content: {}, cfg: {}, svc: {} };
-global.ST = ST;
-global.window = global;
-FILES.forEach(function (f) {
-  var p = path.join(ROOT, f);
-  if (!fs.existsSync(p)) { console.log('MISSING', f); return; }
-  var code = fs.readFileSync(p, 'utf8');
-  new Function(code).call(global);
-});
-var ST_ = global.ST;
+var ST_ = require('./_loadall')();
 var PE = ST_.svc.people, E = ST_.rt.engine;
 var pass = 0, fail = 0;
 function A(c, m, extra) {

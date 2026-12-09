@@ -4,10 +4,7 @@
  *       engine.nextMonth 接线。
  * 跑：node _dev/loantest.js
  */
-var path = require('path');
-var FILES = ['L0-config/index', 'L0-config/ranks', 'L0-config/panel', 'L0-config/settle', 'L0-config/score', 'L0-config/scale', 'L0-config/slot', 'L0-config/matrix', 'L0-config/chain', 'L0-config/move', 'L0-config/powers', 'L0-config/perf', 'L0-config/salary', 'L0-config/doc', 'L0-config/econ', 'L0-config/ending', 'L0-config/asset', 'L2-services/rng', 'L2-services/template', 'L2-services/instantiate', 'L2-services/pool', 'L2-services/generate', 'L2-services/project', 'L2-services/apply', 'L2-services/panel', 'L1-model/state', 'L5-content/names', 'L5-content/lines/index', 'L5-content/lines/gov', 'L2-services/perf', 'L2-services/promote', 'L2-services/punish', 'L2-services/salary', 'L3-runtime/engine', 'L2-services/family', 'L2-services/asset'];
-FILES.forEach(function (f) { require(path.join(__dirname, '..', f + '.js')); });
-var ST = global.ST;
+var ST = require('./_loadall')();
 var A = ST.svc.asset;
 var E = ST.rt.engine;
 

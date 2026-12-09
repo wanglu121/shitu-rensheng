@@ -2,17 +2,7 @@
  * 每一级、每一体系都对照现实程序（架空名词映射：
  *   委员会=党委、政议局=政治局、常议会=人大常委会、民代会=人民代表大会、
  *   民大常委会=人大常委会、政务院=国务院、组委会=党组、元首=国家主席） */
-var path=require('path'),fs=require('fs');
-var ROOT=path.join(__dirname,'..');
-function load(rel){ require(path.join(ROOT,rel)); }
-['index','ranks','deptprofiles','panel','settle','score','scale','slot','matrix','chain','posts','move','powers','perf','salary','doc','econ','ending','asset','expense'].forEach(function(n){load('L0-config/'+n+'.js');});
-load('L1-model/state.js'); load('L2-services/rng.js'); load('L2-services/template.js');
-load('L5-content/names.js'); load('L5-content/matters.js'); load('L5-content/orgs.js');
-load('L5-content/lines/index.js');
-fs.readdirSync(path.join(ROOT,'L5-content/lines')).filter(function(f){return /\.js$/.test(f)&&f!=='index.js';}).sort().forEach(function(f){try{load('L5-content/lines/'+f);}catch(e){}});
-['template','instantiate','pool','linkage','generate','project','apply','panel','perf','punish','salary','rest','family','asset','expense','worldtree','worldaxis','people','postpath','entry','offers','appoint','promote'].forEach(function(n){load('L2-services/'+n+'.js');});
-load('L3-runtime/engine.js');
-var ST=global.ST,AP=ST.svc.appoint,E=ST.rt.engine;
+var ST=require('./_loadall')(),AP=ST.svc.appoint,E=ST.rt.engine;
 var OK=0,BAD=0;
 function chk(n,c,x){ if(c) OK++; else { BAD++; console.log('FAIL '+n+(x?('  : '+x):'')); } }
 var s=E.newRun(20261225);

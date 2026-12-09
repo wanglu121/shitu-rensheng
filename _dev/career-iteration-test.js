@@ -10,8 +10,9 @@ function ok(v, msg) { assert.ok(v, msg); checks++; }
 function eq(a, b, msg) { assert.deepStrictEqual(a, b, msg); checks++; }
 eq(loaded.bad, [], '真实脚本顺序无加载错误');
 eq(ST.svc.template.checkAll(ST.content.all()).errors, [], '全库模板和决定定义有效');
-const roots = ST.content.templates.filter(t => t.crossMonthRoot);
-eq(roots.length, 12, '新增十二个跨月业务入口');
+const roots = ST.content.templates.filter(t =>
+  ['fin.C4.y','housing.C4.y','transport.C4.y','gov.C4.y'].includes(t.id) && t.crossMonthRoot);
+eq(roots.length, 4, '经审定的四个资金、验收与回访入口仍在现行目录');
 const snapshot = ST.content.templates, odds = L.START_ODDS, boost = PL.CROSS_MONTH_BOOST, projectBoost = PL.PROJECT_ENTRY_BOOST;
 
 /* 同一适岗节点、同一种子、同月，仅改变首环概率。 */
@@ -67,7 +68,7 @@ ok(after.projectOffers > before.projectOffers, '实际月清单中的合法立�
 /* 每张新业务卡都走合法岗位、所选决定与真实后续队列。 */
 for (const t of roots) {
   for (const decide of ['accomplish', 'tradeoff', 'procedural', 'improper']) {
-    const s = make(t.line, t.roles[0]);
+    const s = make(t.ownerLine, 'C', 61120, 'county');
     ok(I.authorized(s, t, 'pool'), t.id + ' 对应真实岗位可参与');
     s.monthEvents = { y: s.date.y, m: s.date.m, items: [{ uid: 'root', tplId: t.id }], done: [] };
     const ins = G.byUid(s, 'root');
@@ -79,16 +80,16 @@ for (const t of roots) {
     eq(fw.ring, 1, '第一环不越过两环边界');
     if (decide === 'procedural') eq(fw.route, 'approval', '报审不能冒充验收或兑现');
     if (t.line === 'fin' && decide === 'tradeoff') eq(fw.route, 'phased', '财政分期接阶段对账');
-    if (t.line === 'gov' && decide === 'tradeoff') eq(fw.route, 'petitionStage', '分步协调接群众回访');
+    if (t.line === 'govOffice' && decide === 'tradeoff') eq(fw.route, 'petitionStage', '分步协调接群众回访');
     if (['housing', 'transport'].includes(t.line) && decide === 'tradeoff')
       eq(fw.route, 'acceptanceStage', '工程分段接验收复核');
     eq(s.projects.length, 0, '既有工程验收与资金保障不重新立项');
     eq(G.followRouteFor(t, { decide }, { ring: 2, route: fw.route }), null, '两环后不再续接');
   }
-  ok(!I.authorized(make('org', t.roles[0]), t, 'pool'), '组织机关不能取得行政业务入口');
+  ok(!I.authorized(make('org', 'C', 61120, 'county'), t, 'pool'), '组织机关不能取得行政业务入口');
 }
 const financeStaff = make('fin', 'C'); financeStaff.post.org.mid = '人事科';
-ok(!I.authorized(financeStaff, roots[0], 'pool'), '人事科不能取财政保障业务');
+ok(!I.authorized(financeStaff, roots.find(t=>t.id==='fin.C4.y'), 'pool'), '人事科不能取财政保障业务');
 
 /* 月度诊断由游玩写入，阅读和重复观察不推进随机流、不重复计数。 */
 const s = make('fin', 'C');

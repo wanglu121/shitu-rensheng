@@ -1,8 +1,5 @@
 'use strict';
-var path=require('path'); var ROOT=path.resolve(__dirname,'..'); global.window=global;
-['index','ranks','panel','settle','score','scale','slot','matrix','chain','posts','move','powers','perf','salary','doc','econ','ending'].forEach(function(n){require(path.join(ROOT,'L0-config',n+'.js'));});
-['L1-model/state.js','L2-services/rng.js','L5-content/names.js','L5-content/orgs.js','L2-services/postpath.js','L2-services/entry.js'].forEach(function(f){require(path.join(ROOT,f));});
-var ST=global.ST, PP=ST.svc.postpath, EN=ST.svc.entry;
+var ST=require('./_loadall')(), PP=ST.svc.postpath, EN=ST.svc.entry;
 var band={}, tier={}, bad=0, samples=[];
 for (var i=0;i<400;i++){
   var s=ST.model.create(1000+i,{});
