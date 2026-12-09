@@ -1108,6 +1108,8 @@
       return {
         tier: o.tier,
         text: text,
+        decide: I.decisionKey(o.tier, o),
+        advance: o.advance === true,
         mods: o.mods || {},
         attr: o.attr || null,
         d: I.optDelta(s, o.tier, size, o.mods, tpl, o.attr, { decide: o.decide, advance: o.advance })

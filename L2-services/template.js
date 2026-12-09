@@ -131,11 +131,16 @@
     t.scope = (tpl.scope === 'internal') ? 'internal' : 'external';
     t.key = tpl.key === true || t.source === 'key';
     if (!t.size && t.size !== 0) t.size = 1.0;
-    t.opts = (tpl.opts || []).map(function (o) {
+    function normOpt(o) {
       /* attr：选项级属性修正（2026-11-16）。仅「得罪人」的具体情节声明，
        * 如 {sub:-2}——查处违纪、清退违规发放、问责经办等；普通较真不声明。 */
-      return { tier: o.tier, text: o.text, mods: o.mods || {}, attr: o.attr || null };
-    });
+      var option = { tier: o.tier, text: o.text, mods: o.mods || {}, attr: o.attr || null };
+      /* 决定标记随归一化保留，后续事件与即时结算使用同一份选择语义。 */
+      if (Object.prototype.hasOwnProperty.call(o, 'decide')) option.decide = o.decide;
+      if (Object.prototype.hasOwnProperty.call(o, 'advance')) option.advance = o.advance;
+      return option;
+    }
+    t.opts = (tpl.opts || []).map(normOpt);
     /* variants 主题族：变体归一（opts/phase/scope/size 夹档），服务位清单 = 变体键 */
     if (tpl.variants && typeof tpl.variants === 'object') {
       t.variants = {};
@@ -155,7 +160,7 @@
         nv.scope = (v.scope === 'internal') ? 'internal' : (v.scope === 'external' ? 'external' : t.scope);
         nv.title = v.title; nv.body = v.body;
         nv.slots = v.slots || {};
-        nv.opts = (v.opts || []).map(function (o) { return { tier: o.tier, text: o.text, mods: o.mods || {}, attr: o.attr || null }; });
+        nv.opts = (v.opts || []).map(normOpt);
         t.variants[k] = nv;
       }
       t.serving = Object.keys(t.variants);

@@ -1,9 +1,9 @@
 /* _probe_follow.js —— 选择驱动后续 + 决策类控频 探针（2026-11-17 用户口径）
  * 验证：
  *  A follow 线模板已加载且不进日常池（pickable 抽不到）
- *  B 办结「两个方案/领导关注」类事务 → followQueue 入队（档位决定走向）
+ *  B 办结「两个方案/领导关注」类事务 → followQueue 入队（所选决定决定走向）
  *  C 走真 nextMonth：下月台面上真的出现 follow 卡（标题带 subject、正文带上情前缀）
- *  D 第二环：执行遇阻力没办好 → 分管领导听汇报；落实得好 → 做法被上级注意到；ring2 办结即收束
+ *  D 第二环：实际越权 → 纠正；落实材料 → 复核；ring2 办结即收束
  *  E 控频：决策类场景冷却 6 个月 + 同场景整局 ≤3 次
  *  F 事务形态档案（arc）：全库按 链/衍生后果/有后续/可恶化/一次办结 区分统计
  *  G 形态扩建：突发→inc 善后链 / 违纪→disc 函询链 / 越权→ovr 纠正链 / 重点→key 督查链
@@ -79,7 +79,7 @@ function doneIdx(ins, tier) {
   var tid = findFollowTpl();
   ok(!!tid, '找到命中 follow 的模板：' + (tid && tid.id) + '「' + (tid && tid.title) + '」');
 
-  /* 线1：原事件选优秀 → 领导圈定方案（A1）→ 落实得好 → 做法被注意到（Z1）→ 收束 */
+  /* 线1：原事件选办成 → 领导圈定方案（A1）→ 落实结果待复核 → 收束 */
   var s1 = E.newRun(5201); EN.accept(s1); s1.lv = 3;
   setupEvent(s1, tid.id);
   var gIdx = doneIdx(G.byUid(s1, 'tX'), 'great');
@@ -92,16 +92,16 @@ function doneIdx(ins, tier) {
   if (c1) {
     var i1 = G.byUid(s1, c1.uid);
     console.log('    后续卡：' + i1.title);
-    ok(i1.title.indexOf('领导圈了方案') >= 0, '标题是「领导圈了方案，安排落实」');
+    ok(i1.title.indexOf('后续落实要求到了') >= 0, '标题是「后续落实要求到了，授权和任务要核对」');
     ok(String(i1.body).indexOf('【上情：') === 0, '正文带上情前缀');
     ok(String(i1.body).indexOf('【上情：「') >= 0 && String(i1.body).indexOf('」已办结') > 0, '前缀点名原事件');
     ok(String(i1.body).indexOf('{subject}') < 0, 'subject 已注入（无残留占位符）');
     var q0 = s1.followQueue.length;
-    G.markDone(s1, c1.uid, 0);   /* A1 选 great → 第二环 good（正向收尾） */
-    ok(s1.followQueue.length === q0 + 1 && s1.followQueue[s1.followQueue.length - 1].kind === 'good',
-      '落实得好（优秀）→ 入队「做法被上级注意到」');
+    G.markDone(s1, c1.uid, doneIdx(i1, 'great'));
+    ok(s1.followQueue.length === q0 + 1 && s1.followQueue[s1.followQueue.length - 1].kind === 'verify',
+      '选落实闭环 → 入队「实际结果待复核」');
     var c2 = waitFollowCard(s1, 3);
-    ok(!!c2 && /被上级注意/.test(G.byUid(s1, c2.uid).title), '第二环正向收尾卡出现');
+    ok(!!c2 && /等待复核/.test(G.byUid(s1, c2.uid).title), '第二环复核卡出现');
     if (c2) {
       var q1 = s1.followQueue.length;
       G.markDone(s1, c2.uid, 0);
@@ -109,7 +109,7 @@ function doneIdx(ins, tier) {
     }
   }
 
-  /* 线2：原事件选差（自己拍板）→ 执行遇阻力（B1）→ 没办好 → 分管领导听汇报（B2）→ 收束 */
+  /* 线2：原事件选不当 → 执行遇阻力（B1）→ 再选绕审核实际推进 → 越权纠正 → 收束 */
   var s2 = E.newRun(5202); EN.accept(s2); s2.lv = 3;
   setupEvent(s2, tid.id);
   var poorIdx = doneIdx(G.byUid(s2, 'tX'), 'poor');
@@ -121,12 +121,12 @@ function doneIdx(ins, tier) {
   if (c3) {
     var i3 = G.byUid(s2, c3.uid);
     console.log('    后续卡：' + i3.title);
-    ok(i3.title.indexOf('执行却卡住了') >= 0, '标题是「方案定了，执行却卡住了」');
-    G.markDone(s2, c3.uid, doneIdx(i3, 'poor'));   /* 阻力没解决 → esc */
-    ok(s2.followQueue.length === 1 && s2.followQueue[0].kind === 'esc',
-      '阻力没解决（差）→ 入队「分管领导要听专题汇报」');
+    ok(i3.title.indexOf('前次方案办理留下分歧') >= 0, '标题点明前次方案分歧，不假定已经实际实施');
+    G.markDone(s2, c3.uid, doneIdx(i3, 'poor'));
+    ok(s2.followQueue.length === 1 && s2.followQueue[0].kind === 'ovr',
+      '选绕过协办和经费审核实际执行 → 入队「越权纠正」');
     var c4 = waitFollowCard(s2, 3);
-    ok(!!c4 && /专题汇报/.test(G.byUid(s2, c4.uid).title), '第二环阻力升级卡出现');
+    ok(!!c4 && /越权执行需要纠正/.test(G.byUid(s2, c4.uid).title), '第二环越权纠正卡出现');
     if (c4) {
       var q2 = s2.followQueue.length;
       G.markDone(s2, c4.uid, 0);
@@ -235,14 +235,14 @@ function doneIdx(ins, tier) {
       !G.isFollowTpl(t) && t.flags && t.flags.corrupt;
   });
   ok(!!corruptTpl, '找到违纪（corrupt）模板：' + (corruptTpl && corruptTpl.id));
-  if (corruptTpl) runCase('违纪', corruptTpl.id, 'good', 'disc', 'poor', 'discBad', /函询/);
+  if (corruptTpl) runCase('违纪', corruptTpl.id, 'poor', 'disc', 'poor', 'discBad', /函询/);
   /* 越权：overreach 模板 → ovr（纠正补程序）→ poor → ovrBad（挂牌督办） */
   var ovrTpl = tplWhere(function (t) {
     return (t.line || 'gov') !== 'trap' && (t.line || 'gov') !== 'crisis' && !t.variants &&
       !G.isFollowTpl(t) && !(t.flags && t.flags.corrupt) && t.flags && t.flags.overreach;
   });
   ok(!!ovrTpl, '找到越权（overreach）模板：' + (ovrTpl && ovrTpl.id));
-  if (ovrTpl) runCase('越权', ovrTpl.id, 'pass', 'ovr', 'poor', 'ovrBad', /越权|纠正|重新走程序/);
+  if (ovrTpl) runCase('越权', ovrTpl.id, 'poor', 'ovr', 'poor', 'ovrBad', /越权|纠正|重新走程序/);
   /* 重点：key 模板 → key（督查回头看）→ great → keyGood（通报表扬） */
   var keyTpl = tplWhere(function (t) {
     return (t.line || 'gov') !== 'trap' && (t.line || 'gov') !== 'crisis' && !t.variants &&
@@ -250,9 +250,9 @@ function doneIdx(ins, tier) {
       (t.source === 'key' || t.key);
   });
   ok(!!keyTpl, '找到重点（key）模板：' + (keyTpl && keyTpl.id));
-  if (keyTpl) runCase('重点', keyTpl.id, 'good', 'key', 'great', 'keyGood', /督查|回头看/);
-  /* 中档收束：突发选合格 → inc 卡 → 合格 → 不接第二环 */
-  if (crisisTpl) runCase('突发中档', crisisTpl.id, 'pass', 'inc', 'pass', null, /善后|责任认定/);
+  if (keyTpl) runCase('重点', keyTpl.id, 'good', 'key', 'great', 'verify', /督查|回头看/);
+  /* 程序性善后：提交方案报审 → 后续继续核实权限与条件 */
+  if (crisisTpl) runCase('突发报审', crisisTpl.id, 'pass', 'inc', 'pass', 'approval', /善后|责任认定/);
 })();
 
 console.log(fails ? '\n探针失败 ' + fails + ' 项' : '\n探针全部通过');
