@@ -1,88 +1,98 @@
 # 交接单 · 下次开盖即用
 
-> 最后更新：2026-12-05 04:45（跨 2026-12-04 → 12-05 通宵会话）
-> 分支：`refactor/m0`，批次 1 末提交信息「refactor(config): 批次1c ...」（提交时 HEAD=`7f268ce`，本交接文件入库后 HEAD 会后移一位，以提交信息定位即可），远端已同步（无 ahead/behind），工作区干净。
+> 最后更新：2026-12-09 23:49（整理进度会话）
+> 分支：`refactor/m0`，工作区干净，与 `origin/refactor/m0` 无 ahead/behind，全部已推送。
 > **开盖第一步**：`git branch --show-current` 确认是 `refactor/m0`，然后读本文件 + `MEMORY-refactor.md`。
 
 ---
 
 ## 一、到哪一步了
 
-**M0 批次 1「配置数据层」全部完成并已推送**（1a → 1b → 1c 三次原子提交）。
+**M0 三批全部完成并推送；M1 已完成两刀（档案影子层 + 结局读档案）。**
+
+### M0 里程碑与 tag（全部完成）
+
+| Tag | 对应内容 | 收尾提交 |
+|---|---|---|
+| `m0-baseline` | 绿基线（fullregress 80 项 0 FAIL） | b6445c6 |
+| `m0-batch1-complete` | 配置数据层（1a 经济 central 改名 / 1b 学历年龄+出身护栏 / 1c lv 平移） | 7f268ce |
+| `m0-after-batch2` | 系统池口层（sysOf 8→5 + 五口 45/30/12/10/3 + 法检半合并） | 6803f09 |
+| `m0-batch3-checkpoint` | 批次3 中段检查点 | — |
+| `m0-batch3-complete` | 事项世界化（Matter 编排器 + 三源生成 + 8 链 + 架构正位） | `83c55b3` |
+
+批次3 关键提交链：
+`53b6d7e` 骨架+预算审批链 → `435e706` 投放接入 generate → `2f70893` 关注方后果进结算 → `0fa4a1d` 第2链投资立项 → `8c6fc33` 剩余6链（8链齐）+ 公平轮询 → `cdf3c0d` 机制/阈值两源生成 → `83c55b3` 架构正位（注册表移 L0、内容回 L5）。
+
+### M1 已完成（两刀，均已推送）
 
 | 提交 | 内容 | 状态 |
 |---|---|---|
-| `0a6f369` | 护栏重建 MEMORY-refactor.md + FOUNDATION 退役词表 | 已推送 |
-| `d282956` | 1a 经济层级键 `ministry→central`（只改名） | 已推送（本夜补推） |
-| `90cf98a` | 1b 学历年龄绑定 + 出身护栏 | 已推送（本夜补推） |
-| `7f268ce` | 1c lv 全库平移 + band `national→central` + 高配常务专名（56 文件） | 已推送 |
+| `5120beb` | M1-1 履职档案 `record.js` 落地（影子写入，`attrs` 行为零影响） | 已推送 |
+| `b65f908` | M1-2 结局读档案——按用户拍板**口径 A**：`endingFor()` 第六/七档改读 `repBase + lifetime(rep)`，弃用即时 `attrs.rep`；老档无 `repBase` 回退原行为 | 已推送 |
 
-**tag**：`m0-baseline`（绿基线）、`m0-start-batch1`、`m0-start-batch1c`、`m0-batch1-complete`（批次 1 完成）。
-
-**验证状态**：`fullregress` **81 通过 0 失败**；`sync-assets` 230 文件双端 identical；无临时文件残留。
-
-### 批次 1c 具体落地（已冻结，勿再改）
-- 职级 12→13+1 级；年限链 `[2,2,1,2,3,3,5,3,5,3,5,5,null,null]`；退休正部 66。
-- band token `national→central`：**只改英文技术标识**，中文机关名（民政部/最高人民法院等）不动——用户 1c-c 明确"按语境"。
-- 老档兼容：`save.prepare()` 递归映射 band `national→central`，覆盖 post/pending/候选。
-- 1a 遗留 bug 收口：`asset.js` 房价 central 固定 T2（实测三档地区恒 178）。
-- 公安 exec 专名：`SYSTEM_OVERRIDE` 由死表变为真消费，中央取**「常务副部长(正部长级)」**（用户定稿措辞），refresh 保留专名。
-- 发改错名清零：全仓「发改局长」0 命中——发改＝政府序列委员会建制，正职**主任**、副职**副主任**，禁止叫局长（用户三令五申，血泪教训）。
-- score：lv2 单独标定（取相邻档中间值）；`competition.k0` 0.25→0.30 温和调平。
-- 测试旧 lv 断言全量平移；peopletest/m18906test 探针加载补齐。
+**验证状态**：`fullregress` **81 通过 0 失败**；双端 **241 文件**同步；无临时文件残留。全量偶发失败已定性非回归（`_hero112-test` 单跑假失败，复跑 48/48；`redarchtest` 基线 worktree 同样超时）。
 
 ---
 
-## 二、下一步（M0 批次 2「系统池口层」）
+## 二、下一步（M1 内核替换 · 剩余 4 项）
 
-> 真源：`refactor-config/MEMORY-refactor.md` 里程碑表 + `DESIGN-FOUNDATION.md` F2.1。
+> 真源：`REDESIGN.md:245`（M1 判据）、`REDESIGN.md:147-166`（5.2/5.4 节）、`refactor-config/MEMORY-refactor.md` 里程碑表。
 
-批次 2 范围：
-1. **sysOf 8→5 取值**：`committee/gov/court/procuratorate/npc`，退役 `police/disc/supervisory`（公安归 gov、纪委+监察院归 committee）。
-2. **poolClass 五口 45/30/12/10/3**：gov45% / party30% / legal12%（法检半合并）/ disc10% / npc3%（原 8% 削弱）。**池口需额外看机关名拆 disc，不能只从 sysOf 派生**；池口只改抽样不改任免主体。
-3. **E 班子称谓**：canonical 统一，政法委称谓（政法部·部长→政法委员会·书记/副书记，七处联动，注意 title 正则拦截范围）。
+| # | 事项 | 状态 | 判据/要点 |
+|---|---|---|---|
+| 1 | matter.js 编排器 + generate 挂新通道 | ✅ 批次3已完成 | 8 条链、三源生成、公平轮询已落地 |
+| 2 | 结局输入切档案 | ✅ `b65f908` | 结局驱动已可验证 |
+| 3 | **考核/晋升读点切档案投影** | ❌ 未做 | 带 18 月衰减，与 ending 终身口径不同。**不是新建消费端**，是让 promote 读到的 `net/sub/rep/health` 本身就是升级后的档案投影（守四句准则二、反模式 2/4） |
+| 4 | **年度节点可感知** | ❌ 未做 | 考核定级 / 巡视 / 班子调整窗口，在档案 + UI 被感知；复用现有任期/年限口径 |
+| 5 | **theme-chain 三示范迁移** | ❌ 未做 | 存量 `theme-chain-*` 迁 Matter，同一事项×5格位×全阶段探针通过；开工前对照存量确认三示范的具体对象 |
+| 6 | **节奏分层投放** | ❌ 未做 | 日常 / 机遇 / 危机 / 主线四层投放开关 |
 
-守门 suites：`appointtest/systemtest/offertest/fieldtest/syspooltest` + sysGate 五口探针 + 条线硬闸探针 + 全量回归。
-
-**动手前必须**：先跑绿基线对照、确认口径、逐项提交（参照批次 1 的三步拆法）。用户红线"先拍板口径再动手，不擅自定比例"。
+**动手前必守**：12 锚点 + 四句准则 + 10 反模式（见 `MEMORY-refactor.md`）；开局字段验收必须走真实入口 `E.newRun`（§3.1.1）；先拍板口径再动手，不擅自定比例。
 
 ---
 
-## 三、遗留挂账（用户已拍板归属，别混进批次 2）
-
-全部登记在 `MEMORY-refactor.md` 里程碑表下方「挂账」区，带文件行号与真源出处：
+## 三、遗留挂账与口径提醒
 
 | # | 事项 | 归属 | 要点 |
 |---|---|---|---|
-| 1 | 机关名统一「国家监察院」 | **M3 建制梳理** | `posts.js:794`/`appoint.js:251` 仍「最高监察院」，FOUNDATION F4 已定「国家监察院」；`FOUNDATION.md:1123`「国家监委」现实词要改 |
-| 2 | sysPosts 补 party exec 岗 | **M3 建制梳理** | `posts.js:826-844` 党委部门只生成 chief+deputy 漏 exec；四级实测 exec 岗仅法检监 3 个，组织/宣传/统战/办公厅常务岗 0 个。补岗属玩法层，与 1c 无关 |
-| 3 | 结局盖棺定论走 AI 运行层 | **M1** | 用户要"小说性质、结合一生、每人不一样"的结局评价。DESIGN-AI.md:65 已定架构：读档案→AI 叙述→只进 UI，判档仍走引擎、降级回 ending.js 文本；:131 M0 不实现。档案字段已齐，不为 AI 造数据；守补丁 C 不把失败包装成安慰 |
-| 4 | A 高层可达概率 | **已完成（1c）** | k0 0.25→0.30 |
+| 1 | 机关名统一「国家监察院」 | **建制梳理层**（用户口径 M3） | `posts.js:794`/`appoint.js:251` 仍「最高监察院」，FOUNDATION F4 已定「国家监察院」；`FOUNDATION.md:1123`「国家监委」现实词要改 |
+| 2 | sysPosts 补 party exec 岗 | **建制梳理层**（用户口径 M3） | `posts.js:826-844` 党委部门只生成 chief+deputy 漏 exec；四级实测 exec 岗仅法检监 3 个，组织/宣传/统战/办公厅常务岗 0 个。补岗属玩法层 |
+| 3 | 结局盖棺定论走 AI 运行层（B·小说性质叙述） | **M1，待确认** | 口径 A（`repBase + lifetime`）已落地解决量纲坑；但挂账 B「读档案→AI叙述→只进 UI、判档仍走引擎、降级回 ending.js」**是否仍要做需用户确认**。守补丁 C：不把失败包装成安慰 |
 
-**注意口径冲突**：挂账里的"M3"是用户对话中指的**建制层梳理**，但 `MEMORY-refactor.md` 里程碑表里的 M3 是"移动端"。已在该文件注明。若用户后续说"M3"，先确认指哪个。
-
----
-
-## 四、本夜关键决策与教训（避免重犯）
-
-1. **发改主任**：政府序列委员会（发改/卫健/市场监管等）正职主任、副职副主任，绝不写"发改局长"。已在测试构造/注释/日志全仓清零。
-2. **band 改名按语境**：只改英文 token，中文机关名不动（"民政部"不可能叫"中央民政部"）。
-3. **SYSTEM_OVERRIDE 是死表**：本夜才发现全仓只定义未消费——"真源定义了却落不到岗位"是隐蔽缺口。遇到"设定有、游戏里没有"的岗位，先查真源表是否被消费。
-4. **晋升概率真瓶颈是 competition，不是 base/cap**：实测各档 p 最高 0.16，远未撞 0.85 封顶；curve 从基层 0.27 跌到副厅→正厅 0.066。设计者明确"调平只动 k0 不动 curve"。
-5. **30 年模拟 ≠ 整局**：30 年（52 岁）够不到国家级（副国 56 岁、正国 61 岁），必须用整局玩到退休验证可达性。
-6. **探针三坑（本夜全踩一遍）**：①`play()` 漏传 mode 参数→全 lv=0；②`_loadall.js` 缺模块→CFG undefined；③Python 的 `/tmp` 与 Git Bash 不一致。**探针报大 bug 先怀疑探针构造**；可信做法＝复制 `_dev/balance.js` 的加载段与 play 函数本体，只改末尾输出。
-7. **推送状态记忆有误**：本夜前记忆称 1a/1b 已推送，实际 `[ahead 2]`——1a/1b 只在本地。教训：推送前必看 `git status -sb` 的 ahead/behind，别信记忆。
+**口径冲突提醒**：用户对话中的「M3」= 建制梳理层；`MEMORY-refactor.md` 里程碑表的 M3 = 移动端。用户后续说「M3」时先确认指哪个。
 
 ---
 
-## 五、开盖检查清单
+## 四、宏观路线（M1 → M4）
+
+| 里程碑 | 内容 | 交付判据 |
+|---|---|---|
+| **M1 内核替换**（当前） | 剩余 4 项 + AI 叙述待确认 | 同事项×5格位×全阶段探针通过；年度节点可感知；结局由档案驱动可验证 |
+| **M2** 工作台 UI（桌面） | vm 投影 + 组件层 + 五页签新壳；旧 UI 保留回退开关 | 桌面端整局在新 UI 玩通 |
+| **M3** 移动端 | 断点布局 + 底部导航 + 触控规范 | 安卓真机整局玩通 |
+| **M4** 内容量产 | 存量语料分批迁 Matter + 语料层人财事具体化 + NPC 记忆接入文本 | 新增一个主题 ≤1 文件 |
+
+**合并前 DoD**：12 锚点逐条守住 + 四句准则裁决 + 相关 suites + 全量回归绿 + 体感探针跑过 + 双端同步 + 存档兼容不丢 + 可逐批回退。
+
+---
+
+## 五、工程纪律（别重犯）
+
+- **未打包**——按用户规则，回归全绿后打包等发话；推送默认只走 `refactor/m0`，原版 `feat/dual-platform-installer` 不动。
+- 改 L0/L2/L5 后必跑 `node platform/scripts/sync-assets.js`。
+- 探针报大 bug 先怀疑探针构造；可信做法＝复制 `_dev/balance.js` 的加载段与 play 函数本体，只改末尾输出。
+- 推送前必看 `git status -sb` 的 ahead/behind，别信记忆；代理非必需、以实测为准（先 `curl --noproxy '*' https://github.com` 直连测试）。
+
+---
+
+## 六、开盖检查清单
 
 ```bash
 cd "D:/AI/WorkSpace/WorkBuddy WorkSpace/shitu-rensheng"
 git branch --show-current          # 必须 refactor/m0
 git status -sb                     # 必须无 ahead/behind、无未跟踪
-git log --oneline -4               # 应见 批次1c 提交 + HANDOFF 提交
+git log --oneline -4               # 应见 b65f908 / 5120beb / 83c55b3
 bash _dev/fullregress.sh           # 应 81/0（约 7 分钟）
 ```
 
-确认无误后：读 `MEMORY-refactor.md` 里程碑表 → 认领批次 2，按"先拍板口径再动手"推进。
+确认无误后：读 `MEMORY-refactor.md` 里程碑表 → 认领 M1 剩余项（建议从 #3 考核/晋升读档案投影起），按「先拍板口径再动手」推进。
