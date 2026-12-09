@@ -71,9 +71,10 @@ function verify(options = {}) {
       let manifest;
       try { manifest = JSON.parse(fs.readFileSync(path.join(target, 'assets-manifest.json'), 'utf8')); }
       catch (e) { errors.push(target + ': manifest missing/invalid'); }
-      if (manifest && (manifest.count !== list.length ||
+      if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest) ||
+          manifest.count !== list.length ||
           JSON.stringify(manifest.order) !== JSON.stringify(list) ||
-          JSON.stringify(manifest.files) !== JSON.stringify(expected))) {
+          JSON.stringify(manifest.files) !== JSON.stringify(expected)) {
         errors.push(target + ': manifest differs from source');
       }
       for (const entry of expected) {

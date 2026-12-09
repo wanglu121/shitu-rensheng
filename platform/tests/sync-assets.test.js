@@ -44,6 +44,19 @@ function run() {
     fs.writeFileSync(path.join(options.targets[0], 'assets-manifest.json'), '{}');
     assert.strictEqual(assets.verify(options).ok, false);
   });
+  test('JSON 假值和非对象清单必须失败，检查不改写清单', options => {
+    assets.sync(options);
+    for (const value of [null, false, 0, '', [], 'manifest']) {
+      const filename = path.join(options.targets[0], 'assets-manifest.json');
+      const raw = JSON.stringify(value);
+      fs.writeFileSync(filename, raw);
+      const result = assets.verify(options);
+      assert.strictEqual(result.ok, false, raw);
+      assert.strictEqual(result.identical, false, raw);
+      assert(result.errors.some(error => error.includes('manifest')), raw);
+      assert.strictEqual(fs.readFileSync(filename, 'utf8'), raw, '只读检查不能修复损坏清单');
+    }
+  });
   test('缺源文件/越出源目录的引用在复制前失败，保留既有输出', options => {
     assets.sync(options);
     const before = fs.readFileSync(path.join(options.targets[0], 'index.html'), 'utf8');
