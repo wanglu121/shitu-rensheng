@@ -106,6 +106,19 @@
     function date(v) { return obj(v) && Number.isInteger(v.y) && v.y >= 1 &&
       Number.isInteger(v.m) && v.m >= 1 && v.m <= 12; }
     function numbers(v, keys) { return obj(v) && keys.every(function (k) { return num(v[k]); }); }
+    function judgment(v) {
+      return obj(v) && ['amount', 'baseMonths', 'months', 'returnedPrincipal', 'outstanding'].every(function (k) {
+        return num(v[k]) && Number.isInteger(v[k]) && v[k] >= 0;
+      }) && v.months > 0 && v.months <= v.baseMonths &&
+        typeof v.confession === 'boolean' && typeof v.fullRestitution === 'boolean' &&
+        typeof v.model === 'string';
+    }
+    if (s.over && !optional(s.over.judgment, judgment) ||
+        !(s.punish || []).every(function (p) { return optional(p.judgment, judgment); }) ||
+        !(s.reviewLog || []).every(function (r) { return optional(r.judgment, judgment); }) ||
+        s.asset && !optional(s.asset.recoveredPrincipal, function (v) {
+          return num(v) && Number.isInteger(v) && v >= 0;
+        })) return false;
     if (!optional(s.attrs.risk, function (x) { return num(x) && x >= 0 && x <= 100; }) ||
         !optional(s.reviewRisk, function (x) { return num(x) && x >= 0 && x <= 100; }) ||
         s.riskLedger && !Object.keys(s.riskLedger).every(function (n) {
@@ -119,6 +132,9 @@
       return date(e) && ['integrity', 'style', 'duty', 'loyalty', 'oversight'].indexOf(e.nature) >= 0 &&
         num(e.points) && e.points > 0 && e.points <= 100 &&
         typeof e.proven === 'boolean' && typeof e.mitigable === 'boolean' &&
+        optional(e.amount, function (v) { return num(v) && v >= 0 && Number.isInteger(v); }) &&
+        optional(e.criminal, function (v) { return typeof v === 'boolean'; }) &&
+        optional(e.judicialHandled, function (v) { return typeof v === 'boolean'; }) &&
         ['pending', 'handled', 'exempt'].indexOf(e.status) >= 0 &&
         typeof e.note === 'string' && optional(e.closedAt, date) &&
         (e.status === 'pending' || date(e.closedAt));

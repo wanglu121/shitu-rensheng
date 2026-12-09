@@ -227,7 +227,27 @@
   /* 待核线索不等于违纪。事实独立持久化，只有审结才能关闭；好事和自然漂移
    * 不会删掉收钱、造假、越权的历史。旧档只恢复明确记录的行为，不凭风险造罪。 */
   PUN.ensureEvidence = function (s) {
-    if (Array.isArray(s.disciplineEvidence)) return s.disciplineEvidence;
+    if (Array.isArray(s.disciplineEvidence)) {
+      s.disciplineEvidence.forEach(function (e) {
+        if (e.amount !== undefined) return;
+        var r = (s.cvLog || []).concat(s.monthEvents && s.monthEvents.done || []).filter(function (c) {
+          return c.uid === e.uid;
+        })[0];
+        e.amount = Math.max(0, Math.round(r && ((r.discipline && r.discipline.amount) ||
+          (r.d && r.d.illegal)) || 0));
+        /* 旧版事件金额没有进入履历，但资产流水记录了受贿总额。仅在当月唯一
+         * 涉腐事实时对应，避免把同一流水重复分摊给多项指控。 */
+        if (!e.amount && e.nature === 'integrity' &&
+            s.disciplineEvidence.filter(function (f) {
+              return f.nature === 'integrity' && f.y === e.y && f.m === e.m;
+            }).length === 1) {
+          e.amount = (s.assetLog || []).reduce(function (n, l) {
+            return n + (l.kind === 'bribe' && l.y === e.y && l.m === e.m ? l.amount || 0 : 0);
+          }, 0);
+        }
+      });
+      return s.disciplineEvidence;
+    }
     s.disciplineEvidence = [];
     var lastPun = (s.punish || []).reduce(function (at, p) {
       return p.fromReview ? Math.max(at, p.y * 12 + p.m) : at;
@@ -263,6 +283,8 @@
     var e = { uid: uid, y: date.y, m: date.m, nature: fact.nature || 'duty',
       points: Math.max(1, Math.min(100, Math.round((fact.points || 1) * 10) / 10)),
       proven: fact.proven === true, mitigable: fact.mitigable === true && fact.nature !== 'integrity',
+      amount: fact.amount === undefined ? undefined : Math.max(0, Math.round(fact.amount || 0)),
+      criminal: fact.criminal === true,
       status: 'pending', note: note || '' };
     facts.push(e);
     return e;
@@ -321,13 +343,6 @@
     var band = risk >= 95 ? 3 : (risk >= 85 ? 2 : (risk >= 75 ? 1 : 0));
     /* 领导线同一行为较非领导线上浮一档（5.2 lines.leadership.uplift）*/
     if (isLeader) band = Math.min(3, band + (L && L.uplift ? L.uplift : 1));
-    /* 廉政风险过高再上浮一档（2026-11-08，风险为累积型、越大越危险）：
-     * 同样一笔线索，身上干净的人叫「工作失误」，账上一堆的人叫「顶风违纪」。
-     * 这是「人脉广、场合多」的第二重代价 —— 出事的时候，没有人替你说话。 */
-    var RK = ST.cfg.effect && ST.cfg.effect.risk;
-    if (RK && typeof s.attrs.risk === 'number' && s.attrs.risk > RK.bandAt) {
-      band = Math.min(3, band + 1);
-    }
     nature = nature || PUN.dominantNature(s);
     var row = null;
     var rows = P.gradeMatrix || [];
@@ -335,7 +350,7 @@
     if (!row) row = rows[0];
     var key = row.grades[band] || 'warn';
     /* 廉政/忠诚程序类落开除的一律同时移送司法（5.2 adjust.expelAutoTransferJustice）→ 结局落 1 档 */
-    var transfer = key === 'expel' && !!(row.transferJusticeOnExpel || P.adjust && P.adjust.expelAutoTransferJustice);
+    var transfer = false;  /* 司法资格独立由核实事实判定，行政开除不自动等于犯罪。 */
     /* 累犯升级：此前已受过记大过（major），本次再落记大过 → 撤职。
      * 只有「第二次记大过」才升级，避免一生两次处分必被开除。 */
     if (key === 'major') {
@@ -363,14 +378,13 @@
   /* ---------------- 审查流程（用户 2026-11-11）----------------
    * 口径：审查是**弹窗流程**不是静默结算——半年保底 + 职级阈值达线触发，
    * 不占用突发事件位（s.pendingReview，独立阻断）；来文按例行、牵连、
-   * 线索核查区分，四档态度影响定档；结果六档
+   * 线索核查区分，态度只影响司法刑期；结果六档
    * （无事/警告/记过/记大过/撤职/开除）；撤职以下处分下达后
    * 廉洁风险值大幅降低（清账），审查与处分全程记录可查。 */
-  var ATT_BAND = { full: -1, partial: 0, shift: 1, refuse: 1 };   /* 态度 → 定档修正 */
   var ATT_NAME = { refuse: '拒不交代', shift: '推卸责任', partial: '部分交代', full: '全部交代' };
   var ATT_NOTE = {
-    refuse: '拒不交代，被认定对抗组织审查',
-    shift: '推卸责任、避重就轻，被从严认定',
+    refuse: '拒不交代，仍按核实事实处理',
+    shift: '推卸责任，仍按核实事实处理',
     partial: '主动说明部分问题',
     full: '主动交代全部问题'
   };
@@ -384,6 +398,38 @@
   var RISK_CLEAR = { warn: 0.60, demerit: 0.55, major: 0.50 };
 
   PUN.ATT_NAME = ATT_NAME;
+
+  /* 累计尚未经过司法裁判的已核实涉腐所得；行政审结和退赃不删金额。
+   * 旧档仅补回有独立金额记录的事实，不把资产异常或风险分当涉案金额。 */
+  PUN.justiceFacts = function (s, charge) {
+    var ids = charge.map(function (e) { return e.uid; });
+    return PUN.ensureEvidence(s).filter(function (e) {
+      return e.proven && !e.judicialHandled && e.status !== 'exempt' &&
+        (e.status === 'handled' || ids.indexOf(e.uid) >= 0) &&
+        (e.nature === 'integrity' || e.criminal);
+    });
+  };
+  PUN.justiceOf = function (s, charge) {
+    var es = PUN.justiceFacts(s, charge), J = cfg().justice;
+    var amount = es.reduce(function (n, e) { return n + (e.amount || 0); }, 0);
+    return { transfer: amount >= J.amountThreshold || es.some(function (e) { return e.criminal; }),
+      amount: amount, facts: es };
+  };
+  function sentence(s, j, att, restitution) {
+    var J = cfg().justice, b = J.sentenceBands[0];
+    J.sentenceBands.forEach(function (x) { if (j.amount >= x.at) b = x; });
+    var repeats = Math.max(0, j.facts.filter(function (e) { return e.amount > 0; }).length - 1);
+    var base = b.baseMonths + Math.min(60, repeats * J.repeatMonths);
+    var fullReturn = j.amount > 0 && restitution && restitution.voluntary &&
+      restitution.totalPrincipal >= j.amount;
+    var months = Math.max(b.floorMonths, Math.round(base *
+      (att === 'full' ? J.fullFactor : 1) * (fullReturn ? J.restitutionFactor : 1)));
+    return { amount: j.amount, baseMonths: base, months: months,
+      confession: att === 'full', fullRestitution: !!fullReturn,
+      returnedPrincipal: restitution ? restitution.totalPrincipal : 0,
+      outstanding: restitution ? restitution.outstanding : j.amount,
+      model: '游戏司法裁判模拟' };
+  }
 
   /* 职级审查阈值：attrs.risk 达线 → 触发概率大幅提升 */
   PUN.reviewAtOf = function (s) {
@@ -422,14 +468,14 @@
 
   /* 结算一次审查：att ∈ refuse/shift/partial/full。
    * 返回 { outcome:'none'|key, name, note }；无处分 outcome='none'。 */
-  PUN.resolveReview = function (s, att) {
+  PUN.resolveReview = function (s, att, opts) {
     if (!s.pendingReview || s.over) return null;
     var rk = s.pendingReview;
     /* 审查发生即刷新保底计时（无论结果） */
     s._lastReviewAt = { y: s.date.y, m: s.date.m };
     s.pendingReview = null;
     var attK = ATT_NAME[att] ? att : 'partial';
-    var adj = ATT_BAND[attK] || 0;
+    opts = opts || {};
     var outcome = 'none', name = '审查通过', note = '';
 
     var facts = reviewedFacts(s, rk);
@@ -442,31 +488,54 @@
     var t = null;
     if (filed) {
       t = PUN.tierOf(s, factScore(charge), factNature(charge));
-      t.band = Math.max(0, Math.min(3, t.band + adj));
-      /* 态度修正了 band，必须按修正后的档重新映射处分档位
-       * （tierOf 返回的 key 是按原 band 算的，不能直接用） */
+      /* 按核实的行为性质映射处分；交代态度不修改情节档。 */
       var rowsG = cfg().gradeMatrix || [], rowG = null;
       for (var gi = 0; gi < rowsG.length; gi++) if (rowsG[gi].key === t.nature) rowG = rowsG[gi];
       if (!rowG) rowG = rowsG[0];
       t.key = rowG.grades[t.band] || 'warn';
-      /* 态度修正后再做累犯升级，避免重新映射覆盖 tierOf 的升级结论。 */
+      /* 保留累犯升级，避免映射覆盖 tierOf 的升级结论。 */
       if (t.key === 'major' && (s.punish || []).some(function (p) {
         return p.key === 'major' || p.key === 'dismiss';
       })) t.key = 'dismiss';
-      t.transfer = t.key === 'expel' && !!(rowG.transferJusticeOnExpel ||
-        (cfg().adjust && cfg().adjust.expelAutoTransferJustice));
+      t.transfer = false;
+    }
+
+    var justice = filed ? PUN.justiceOf(s, charge) : null, judgment = null, restitution = null;
+    if (justice && justice.amount > 0 && ST.svc.asset && ST.svc.asset.restitute) {
+      restitution = ST.svc.asset.restitute(s, justice.amount, opts.restitute === true);
+    }
+    if (justice && justice.transfer) {
+      t.key = 'expel'; t.transfer = true;
+      judgment = sentence(s, justice, attK, restitution);
+      justice.facts.forEach(function (e) { e.judicialHandled = true; });
     }
 
     if (filed && t) {
       var gmap = cfg().gradeMatrix || [], natureName = '违纪';
       for (var i = 0; i < gmap.length; i++) if (gmap[i].key === t.nature) natureName = gmap[i].name;
-      note = '核实' + charge.length + '项' + natureName + '违规事实（情节'
+      note = '核实' + charge.length + '项' + natureName + '违规事实' + (judgment ?
+        '（达到游戏司法追责标准；' + ATT_NOTE[attK] + '）' : '（情节'
         + (['较轻', '一般', '较重', '特别严重'][t.band] || '一般')
-        + (t.isLeader ? '，领导职务上浮一档' : '') + '；' + ATT_NOTE[attK] + '）';
+        + (t.isLeader ? '，领导职务上浮一档' : '') + '；' + ATT_NOTE[attK] + '）');
       outcome = t.key;
       var L = levelOf(t.key);
       name = L ? L.name : t.key;
-      PUN.add(s, t.key, { fromReview: true, note: note, transfer: t.transfer });
+      if (judgment) {
+        name = '双开·移送司法';
+        note += '；累计核实涉案金额' + (justice.amount / 10000).toFixed(2) +
+          '万元，双开并移送司法；司法裁判模拟：有期徒刑' + judgment.months +
+          '个月（基准' + judgment.baseMonths + '个月' +
+          (judgment.confession ? '，如实交代从宽' : '') +
+          (judgment.fullRestitution ? '，主动足额退赃从宽' : '') +
+          '）；未退本金' + (judgment.outstanding / 10000).toFixed(2) + '万元';
+      }
+      var penalty = PUN.add(s, t.key, { fromReview: true, note: note, transfer: t.transfer });
+      if (judgment) {
+        penalty.judgment = judgment;
+        s.over.judgment = judgment;
+        s.docs.push({ y: s.date.y, m: s.date.m, kind: '司法',
+          title: '司法裁判（游戏模拟）', summary: note });
+      }
       /* 撤职以下处分下达 → 廉洁风险值大幅降低（清账） */
       var cf = RISK_CLEAR[t.key];
       if (cf && typeof s.attrs.risk === 'number') s.attrs.risk = Math.round(s.attrs.risk * cf * 10) / 10;
@@ -502,7 +571,8 @@
       kind: rk.kind, relName: rk.relName || null,
       att: attK, attName: ATT_NAME[attK],
       outcome: outcome, name: name, note: note,
-      evidenceIds: facts.map(function (e) { return e.uid; }), exemptCount: exempt.length
+      evidenceIds: facts.map(function (e) { return e.uid; }), exemptCount: exempt.length,
+      judgment: judgment, restitution: restitution
     });
     s.docs = s.docs || [];
     s.docs.push({
@@ -512,7 +582,8 @@
         : rk.kind === 'routine' ? '组织开展例行核查，要求说明有关情况' :
           '组织根据有关线索对你发起审查') + '；' + note
     });
-    return { outcome: outcome, key: outcome, name: name, note: note, exemptCount: exempt.length };
+    return { outcome: outcome, key: outcome, name: name, note: note, exemptCount: exempt.length,
+      judgment: judgment, restitution: restitution };
   };
 
   /* 风险的自然衰减：没有新的违纪线索时，往年的事会慢慢过去（5.x 未给数值，属实现口径） */

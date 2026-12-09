@@ -61,7 +61,8 @@ for (const id of ['trap.C4.a', 'trap.P1.h']) {
   ok(out.outcome !== 'none', '全部交代可从宽，但实际受贿不免处分');
   eq(P.pendingEvidence(s).length, 0, '核实并处分后结案');
   const count = s.punish.length;
-  eq(review(s).outcome, 'none', '同一事实不会重复处分');
+  if (s.over) eq(review(s), null, '司法终局不能再次审查');
+  else eq(review(s).outcome, 'none', '同一事实不会重复处分');
   eq(s.punish.length, count, '已处理处分数量不增加');
   eq(s.disciplineEvidence.find(e => e.uid === uid).status, 'handled', '事实与处分结果关联');
 }

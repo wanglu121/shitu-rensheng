@@ -814,6 +814,7 @@
       mods.overreach ? (R.overreachHit || 10) : (R.improperHit || 8);
     d.risk = Math.max(d.risk || 0, hit);
     d.discipline = { nature: d.nature || 'duty', points: Math.max(hit, d.review || 0),
+      amount: Math.max(0, Math.round(d.illegal || 0)),
       proven: true, mitigable: mods.proceduralFault === true && mods.mitigating === true && !mods.corrupt };
   }
 

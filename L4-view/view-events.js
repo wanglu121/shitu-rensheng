@@ -761,7 +761,7 @@
    * 审查不占用突发事件位（s.pendingReview 独立阻断），同样强制处置：
    * 段一「审查来文」（被人牵连 / 上级凭证据发起两种表述），
    * 段二「态度选择」四档（拒不交代 / 推卸责任 / 部分交代 / 全部交代），
-   * 选择后即结算——态度影响定档，结果当场可见。 */
+   * 选择后即结算——事实定处分，交代与退赃影响刑期，结果当场可见。 */
   EV.reviewPending = function (s) { return !!(s && s.pendingReview); };
 
   EV.openReview = function (s, onChanged) {
@@ -790,6 +790,13 @@
         { key: 'partial', k: 'C', t: '部分交代——说一些小问题，大节保住' },
         { key: 'full', k: 'D', t: '全部交代——有一说一，把问题讲透' }
       ];
+      pane.appendChild(h('div', 'muted',
+        '核实事实决定处分和司法结局；如实交代、主动足额退赃只缩短司法刑期。'));
+      var refund = h('label', 'muted'), refundBox = document.createElement('input');
+      refundBox.type = 'checkbox';
+      refund.appendChild(refundBox);
+      refund.appendChild(document.createTextNode(' 主动退还涉案资产，并用现有现金补还已花掉的本金'));
+      pane.appendChild(refund);
       atts.forEach(function (a) {
         var b = h('button', 'opt-btn');
         b.appendChild(h('span', 'k', a.k));
@@ -797,7 +804,7 @@
         b.addEventListener('click', function () {
           if (done) return;
           done = true;
-          var out = ST.svc.punish.resolveReview(s, a.key);
+          var out = ST.svc.punish.resolveReview(s, a.key, { restitute: refundBox.checked });
           if (!out) { closeSheet(); if (onChanged) onChanged(); return; }
           /* 审查优先于突发（用户 2026-11-11）：处置审查时，当月未弹出的突发
            * 事件顺延下月，下月再决定是否继续出。 */
@@ -829,7 +836,9 @@
           pane.appendChild(h('div', 'inc-body',
             out.outcome === 'none'
               ? '经审查，' + out.note + '。本次结论已入档。'
-              : ('给予你' + out.name + '处分。' + out.note + '。处分期内不得晋升、不得评优；相关记录可在「处分与审查记录」中查看。')));
+              : ('给予你' + out.name + '处分。' + out.note + '。' +
+                (s.over ? '' : '处分期内不得晋升、不得评优；') +
+                '相关记录可在「处分与审查记录」中查看。')));
           if (s.over) {
             pane.appendChild(h('div', 'ev-detail-div'));
             pane.appendChild(h('div', 'inc-body', '本局结束：' + (s.over.ending ? s.over.ending.name : '职务终止')));

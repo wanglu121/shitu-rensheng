@@ -858,6 +858,14 @@
     lines.forEach(function (t) {
       card.appendChild(h('div', 'muted', t));
     });
+    if (S.over.judgment) {
+      var j = S.over.judgment;
+      card.appendChild(h('div', 'phrase', '双开并移送司法 · 有期徒刑 ' + j.months + ' 个月'));
+      card.appendChild(h('div', 'muted', '涉案 ' + (j.amount / 10000).toFixed(2) +
+        ' 万元 · 基准刑期 ' + j.baseMonths + ' 个月' +
+        (j.confession ? ' · 如实交代从宽' : '') +
+        (j.fullRestitution ? ' · 主动足额退赃从宽' : '')));
+    }
     /* 局终仍可查档案（用户 2026-11-11）：档案跟着局走——开新局后即是新档案 */
     if (ST.svc.punish) {
       var recN = ST.svc.punish.records(S).length;

@@ -269,6 +269,34 @@
     return basis && basis.key === def.key ? basis.price : yuan(A.priceWanOf(s, kind, def));
   };
 
+  /* 退赃按取得本金抵扣，实物按当前估值实际收缴。强制追缴仅取明确非法资产；
+   * 主动退赃可用现有现金补还已花掉/转换的本金，不负造现金或重复追缴。 */
+  A.restitute = function (s, principal, voluntary) {
+    var a = A.init(s);
+    a.recoveredPrincipal = Math.max(0, a.recoveredPrincipal || 0);
+    var left = Math.max(0, Math.round(principal) - a.recoveredPrincipal);
+    var credited = 0, value = 0;
+    function take(n, actual) { left -= n; credited += n; value += actual; }
+    var cash = Math.min(left, Math.max(0, a.illegal));
+    a.illegal -= cash; take(cash, cash);
+    a.illicitProps = a.illicitProps.filter(function (p) {
+      if (!(p.base > 0) || p.base > left) return true;
+      take(p.base, Math.round(p.base * A.illicitFactor(s)));
+      return false;
+    });
+    var stock = Math.min(left, a.illicitStock);
+    a.illicitStock -= stock; take(stock, Math.round(stock * A.illicitFactor(s)));
+    if (voluntary && left > 0) {
+      var repayment = Math.min(left, A.cash(s));
+      s.money -= repayment; take(repayment, repayment);
+    }
+    a.recoveredPrincipal += credited;
+    if (credited) s.assetLog.push({ y: s.date.y, m: s.date.m, kind: 'restitution',
+      amount: value, principal: credited, note: voluntary ? '主动退赃及补还本金' : '依法追缴明确非法资产' });
+    return { voluntary: !!voluntary, principal: credited, value: value,
+      totalPrincipal: a.recoveredPrincipal, outstanding: left };
+  };
+
   /* 股价：基准价 × 两段正弦叠加，按「开局至今第几个月」推，确定性 */
   A.priceOf = function (s, code) {
     var C = cfg().stock || {};
@@ -741,6 +769,7 @@
     ST.model.addAttr(s, 'risk', 12);
     if (ST.svc.punish && ST.svc.punish.tagRisk) ST.svc.punish.tagRisk(s, 12, 'integrity', {
       uid: 'stock-favor:' + s.date.y + ':' + s.date.m + ':' + a.favors,
+      amount: Math.max(0, Math.round(A.priceOf(s, off.code) * off.qty) - off.cost),
       points: 12, proven: true, mitigable: false, note: '接受利益相关人的低价股票'
     });
     else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + 12);

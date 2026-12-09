@@ -96,7 +96,7 @@
         key: 'integrity', name: '廉政类',
         acts: ['受贿', '侵占', '利益输送', '以权谋私'],
         grades: ['demerit', 'major', 'major', 'expel'],
-        transferJusticeOnExpel: true
+        transferJusticeOnExpel: false
       },
       {
         key: 'style', name: '作风类',
@@ -112,7 +112,7 @@
         key: 'loyalty', name: '忠诚程序类',
         acts: ['对抗审查', '跑风漏气', '串供毁证'],
         grades: ['demerit', 'major', 'major', 'expel'],
-        transferJusticeOnExpel: true
+        transferJusticeOnExpel: false
       }
     ],
 
@@ -138,7 +138,7 @@
       lighterDropBands: 1,
       lighterFloorKey: 'warn',          /* 情节较轻降一档，最低落点警告 */
       severeDirectTo: ['dismiss', 'expel'],  /* 情节特别严重直接落撤职或开除 */
-      expelAutoTransferJustice: true    /* 廉政类与忠诚程序类落开除的一律同时移送司法 */
+      expelAutoTransferJustice: false   /* 开除不自动等于犯罪，司法须满足核实事实标准。 */
     },
 
     /* ---- 5.5 审查（供绩效与处分联动）---- */
@@ -152,6 +152,20 @@
       evidenceMaxMonths: 6,            /* 从事实发生月起计；期间不因例行审查重置 */
       evidenceBaseRisk: 12,            /* 未审结事实的风险底线 = 基数 + 事实点数 */
       evidenceBandBase: 60              /* 定档看事实情节，不拿立案门槛冒充情节分 */
+    },
+
+    /* 游戏中的涉腐司法与刑期模型（不作为现实量刑建议）。金额按取得时元数累计，
+     * 不因花掉、变现、交代或退赃下降；风险与职级不代替犯罪事实。 */
+    justice: {
+      amountThreshold: 30000,
+      sentenceBands: [
+        { at: 30000, baseMonths: 24, floorMonths: 12 },
+        { at: 200000, baseMonths: 72, floorMonths: 36 },
+        { at: 3000000, baseMonths: 180, floorMonths: 120 }
+      ],
+      fullFactor: 0.80,
+      restitutionFactor: 0.75,
+      repeatMonths: 12
     },
 
     /* ---- 5.6 复核申诉 ---- */
@@ -171,7 +185,7 @@
                                               * 等于「不是每件都选最优就迟早被开除」。 */
       filingApprovalLevel: '本级委员会常委会',   /* ⚠待定：5.7 只写「立案与留置审批层级门槛」，未给具体层级 */
       detentionApprovalLevel: '上一级委员会',     /* ⚠待定：同上 */
-      transferJustice: { amountThreshold: null, circumstance: '涉案金额与情节标准由 5.7 配置，规格未给具体数值' } /* ⚠待定 */
+      transferJustice: { amountThreshold: 30000, circumstance: '按 justice 配置核实涉腐累计金额或明确犯罪事实，交代与退赃不改结局' }
     }
   };
 
