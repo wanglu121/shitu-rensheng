@@ -61,6 +61,11 @@
      * 已按学历设好，不随属性随机变动，无需重设。applyOriginStart 幂等，直调 M.create 不受影响。 */
     if (ST.model && ST.model.applyOriginStart) ST.model.applyOriginStart(s);
 
+    /* 履职档案（M1-2）：记开局口碑锚点——此时出身覆盖已完成，是真正的起始值。
+     * 档案口碑 = repBase + 账本终身累计，与 attrs.rep 同量纲、保住出身差异，
+     * 供结局"盖棺定论"读数（真源 DESIGN-PERSON「档案就是结局」）。 */
+    if (ST.svc.record && ST.svc.record.setBase) ST.svc.record.setBase(s);
+
     /* 薪酬：入职时按单位层级锚定月薪基数、抽地区经济档（4.3）。
      * 用户 m20265：`entry.roll` 已用 'pay' 流算过一次，这里若再算会把岗位与薪资/收支
      * 拧成两套随机（重摇后更明显），所以只在还没算过时兜底。 */
@@ -1186,10 +1191,15 @@
 
     /* 到龄退休的档位：履薄而终 / 平安落地 / 功成身退 / 名垂一方（自上而下第一条命中） */
     var band = lv >= 8 ? 'prov' : (lv >= 6 ? 'bureau' : (lv >= 4 ? 'div' : 'low'));
+    /* 结局口碑读档案（M1-2，真源"档案就是盖棺定论"）：用 repBase + 账本终身
+     * 累计，而非当前 attrs.rep——一生写下的东西由账本说话，不被月度回归抹平。
+     * 老档无 repBase 时 reputation 回退到 attrs.rep，行为不变。 */
+    var rep = (ST.svc.record && ST.svc.record.reputation)
+      ? ST.svc.record.reputation(s) : s.attrs.rep;
     var key;
     if (hasDemerit) key = 'thin';
-    else if (band === 'prov' && s.attrs.rep >= 85) key = 'renowned';
-    else if (band === 'prov' || band === 'bureau') { key = s.attrs.rep >= 70 ? 'retired' : 'safe'; }
+    else if (band === 'prov' && rep >= 85) key = 'renowned';
+    else if (band === 'prov' || band === 'bureau') { key = rep >= 70 ? 'retired' : 'safe'; }
     else key = 'safe';
 
     if (list) {

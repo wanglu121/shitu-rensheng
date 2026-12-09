@@ -91,6 +91,39 @@
     return Math.round(out * 100) / 100;
   };
 
+  /* 开局口碑锚点（M1-2）：出身覆盖完成后由 engine.newRun 调用。
+   * 记下真正的起始 rep（含出身差异），供档案口碑计算。 */
+  R.setBase = function (s) {
+    if (!s) return;
+    R.ensure(s);
+    s.record.repBase = (s.attrs && typeof s.attrs.rep === 'number') ? s.attrs.rep : 60;
+  };
+
+  /* 档案口碑（盖棺定论读数）：开局锚点 + 账本终身累计，与 attrs.rep 同量纲。
+   * 老档无 repBase 时以当前 attrs.rep 为锚（唯一回退，避免突然归零/破坏老档）；
+   * 真实新档由 setBase 锚定，此后账本累计与 attrs 各自演化——这正是"档案进化"。 */
+  R.reputation = function (s) {
+    if (!s || !s.attrs) return 0;
+    R.ensure(s);
+    var base = typeof s.record.repBase === 'number'
+      ? s.record.repBase : (typeof s.attrs.rep === 'number' ? s.attrs.rep : 60);
+    return Math.max(0, Math.min(100, Math.round((base + R.lifetime(s, null, 'rep')) * 100) / 100));
+  };
+
+  /* 终身累计（盖棺定论口径）：不衰减、按视角求和——结局/盖棺用这个，
+   * 而非近 18 月的 projection（真源"档案就是结局"，一生写下的东西不该被
+   * 最近几年衰减掉；但日常考核/晋升仍用带衰减的 projection）。 */
+  R.lifetime = function (s, lens, attr) {
+    if (!s || !s.record || !Array.isArray(s.record.ledger)) return 0;
+    var out = 0;
+    s.record.ledger.forEach(function (e) {
+      if (lens && e.lens !== lens) return;
+      if (attr && e.attr !== attr) return;
+      out += e.delta;
+    });
+    return Math.round(out * 100) / 100;
+  };
+
   /* 来龙去脉：查某属性近期条目（按时间倒序，带来源），供 UI/事件回收 */
   R.trace = function (s, attr, lens, limit) {
     if (!s || !s.record || !Array.isArray(s.record.ledger)) return [];
