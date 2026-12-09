@@ -2,7 +2,7 @@
  * 断言：
  *   A. 同一阶段内，每过一个月 progText/pct 都要变（不能每月同一个进度）；
  *   B. makeInstance 暴露 stageNo/stageTotal/stagePct/projPct/progText；
- *   C. 建设期 monthFinance：budget 减、debt 加，gdp 不动；
+ *   C. 立项待核不投入；批准后建设期 budget 减、debt 加，gdp 不动；
  *   D. 投产期 monthFinance：budget 加、gdp 加，debt 不动；
  *   E. 没有在建项目时 monthFinance 为空且面板不变；
  *   F. 项目走完后 pct=100、label=已建成。
@@ -50,6 +50,11 @@ ok(typeof ins.progText === 'string' && ins.progText.indexOf('阶段') >= 0,
    'B4 实例带 progText 文案', ins.progText);
 
 /* ---- C：建设期财政 ---- */
+var planning = JSON.stringify(s.panels);
+ok(PJ.monthFinance(s).length === 0 && JSON.stringify(s.panels) === planning,
+   'C0 立项待核没有建设投入或投产收益');
+/* 通过真实阶段结算批准立项，进入建设阶段。 */
+PJ.settle(s, PJ.uidOf(p), 'great', { stageAdvance: true, next: 'solid' });
 var b0 = s.panels.budget, d0 = s.panels.debt, g0 = s.panels.gdp;
 var flow = PJ.monthFinance(s);
 console.log('\n[建设期] 现金流', JSON.stringify(flow));
@@ -59,9 +64,10 @@ ok(s.panels.debt > d0, 'C2 建设期债务抬升（debt 加）', d0.toFixed(2) +
 ok(s.panels.gdp === g0, 'C3 建设期不动 GDP', s.panels.gdp.toFixed(2));
 ok(flow.some(function (x) { return x.phase === 'build'; }), 'C4 现金流相位标为 build');
 
-/* ---- D：投产期财政（把阶段推到 done） ---- */
-p.stageIdx = 2;               /* 1.5 规模：0 init / 1 build / 2 done */
-p.lastY = s.date.y; p.lastM = s.date.m;
+/* ---- D：建设完成仍须验收，验收通过之后才投产 ---- */
+PJ.settle(s, PJ.uidOf(p), 'great', { stageAdvance: true, next: 'solid' });
+ok(PJ.finOf(p).phase === 'build', 'D0 到达验收阶段不等于已经投产');
+PJ.settle(s, PJ.uidOf(p), 'pass', { stageAdvance: true, next: 'solid' });
 var b1 = s.panels.budget, d1 = s.panels.debt, g1 = s.panels.gdp;
 var flow2 = PJ.monthFinance(s);
 console.log('\n[投产期] 现金流', JSON.stringify(flow2));
