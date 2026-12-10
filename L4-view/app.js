@@ -426,7 +426,7 @@
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 10px;';
     tip.textContent = ca.max ? '已经到最高职级。' : ca.senior ?
-      '先核对任职、绩效和政绩。每年 2—11 月可能开放一处空缺；个人申请与组织考察共用该席位，考察一次后即结案。'
+      '先核对任职、绩效和政绩。每年 2—11 月可能开放一轮补缺；个人申请与组织考察共用候选榜，本职级当年考察一次后即结案。'
       : '晋升要同时满足层级年限与岗位年限。满足后可自行申请；上级也会在每年2—12月随机发起考察。';
     sh.body.appendChild(tip);
 
@@ -451,7 +451,9 @@
       var blockText = Object.keys(dg.blockers).map(function (k) { return k + ' ' + dg.blockers[k] + ' 个月'; }).join(' · ');
       if (blockText) sh.body.appendChild(muted('月末未满足条件：' + blockText + '。同月可有多项限制。'));
       sh.body.appendChild(muted(dg.current + (dg.last ? '；最近一次实际考察' +
-        (dg.last.ok ? '通过' : '未通过') + '，当时机会 ' + Math.round(dg.last.p * 100) + '%。' : '。本年尚无实际晋升考察。')));
+        (dg.last.ok ? '通过' : '未通过') + (dg.last.rank ? '，当时排名 ' + dg.last.rank + '/' + dg.last.total + '。' :
+          typeof dg.last.p === 'number' ? '，当时机会 ' + Math.round(dg.last.p * 100) + '%。' : '。') :
+        '。本年尚无实际晋升考察。')));
     }
 
     ca.items.forEach(function (x) {
@@ -475,7 +477,7 @@
       var extra = h('div', 'muted');
       extra.style.cssText = 'font-size:12px;line-height:1.8;margin-top:10px;color:var(--ink-3);';
       extra.textContent = ca.senior ? '候选评估分 ' + (ca.S || 0).toFixed(2) +
-        (ca.ok ? ' · 与' + ca.rivals + '名候选人竞争 · 本席位胜出机会 ' + Math.round(ca.p * 100) + '%' :
+        (ca.ok && ca.standing ? ' · 当前排名 ' + ca.standing.rank + '/' + ca.standing.total :
           ' · 达到资格且有空缺时才进入竞争') :
         '当前评估分 S=' + (ca.S || 0).toFixed(2) + '　岗位匹配 pv=' + (ca.pv || 0).toFixed(2) +
         '　本次晋升机会 ' + Math.round((ca.p || 0) * 100) + '%　（同岗多人竞争，S 越高越占优）' +
@@ -489,6 +491,27 @@
       sh.body.appendChild(muted('学历：' + edName + ' · 本岗位层级助力 ×' + edBoost.toFixed(2) +
         (ca.senior ? '，计入候选人竞争评分。' : '，计入晋升机会。') +
         '年限、政绩、处分和实际岗位空缺条件仍需满足。'));
+      if (ca.senior && ca.qualified && ca.vacancy && ca.vacancy.status === 'open' && ca.standing) {
+        sh.body.appendChild(h('h3', null, '本年度候选人'));
+        sh.body.appendChild(muted('匿名履职画像按游戏参数合成；与你共用资格和六项评分公式。名单年内固定，按当前综合分排序；同分采用固定年度次序。'));
+        ca.standing.rows.forEach(function (r, index) {
+          var line = h('div', 'pm-candidate');
+          line.style.cssText = 'font-size:12px;line-height:1.8;padding:10px 0;border-bottom:1px solid var(--line);';
+          line.appendChild(h('strong', null, (index + 1) + '. ' + r.label + ' · 综合分 ' + r.score.toFixed(4)));
+          var p = r.player ? S : r.profile, sc = r.player ? PR.seniorScore(S) : r;
+          line.appendChild(muted(p.post.deptName + ' · ' + p.post.title));
+          line.appendChild(muted(p.age + '岁 · ' +
+            ({ bachelor: '本科', master: '硕士', doctor: '博士' }[p.education] || '本科') +
+            ' · 本级 ' + E.getTenure(p, 'rank') + ' 年 · 本岗 ' + E.getTenure(p, 'post') + ' 年'));
+          line.appendChild(muted('绩效 ' + sc.f.detail.perf + '（' + ST.svc.perf.bandName[p.perf.band] +
+            '） · 政绩 ' + sc.f.detail.polPts + '/' + sc.f.detail.bz + ' · 人脉 ' + p.attrs.net +
+            ' · 僚属 ' + p.attrs.sub + ' · 口碑 ' + p.attrs.rep));
+          line.appendChild(muted('审查风险 ' + sc.f.detail.risk + ' · ' +
+            ST.cfg.score.norm.f7_clean.tierName[sc.f.detail.punish] + ' · 基础分 ' + sc.baseS.toFixed(4) +
+            ' + 表现加分 ' + sc.bonus.toFixed(4) + '，学历 ×' + sc.eduBoost.toFixed(2)));
+          sh.body.appendChild(line);
+        });
+      }
     }
 
     /* 用户 m08530⑧：自主申请一年只能申请一次，申请后按钮即置灰（次年恢复）。
@@ -498,7 +521,7 @@
 
     var btn = h('button', 'btn primary');
     btn.style.cssText = 'width:100%;margin-top:14px;';
-    btn.textContent = ca.senior ? (canAsk ? '申请参加本席位考察' :
+    btn.textContent = ca.pending ? '已有待择岗安排，先完成任命' : ca.senior ? (canAsk ? '申请参加本席位考察' :
       ca.vacancy ? ca.vacancy.text : '暂未达到候选资格') : asked ? '本年度已进行晋升申请，次年可再申请'
       : (ca.ok ? '申请晋升' : '条件未满足，暂不能申请');
     btn.disabled = !canAsk;
@@ -528,8 +551,10 @@
         PR.bumpStay(S, false);
         /* tryPromote 返回 { called, roll, ok, info }，概率在 info.p 里；
          * 早先直接读 r.p 得到 undefined → 界面出现「本次机会 NaN%」（用户 m08530⑧） */
-        var rp = (r.info && typeof r.info.p === 'number') ? r.info.p : (ca.p || 0);
-        S.lastEval = { y: S.date.y, m: S.date.m, result: 'apply-fail', p: rp };
+        var rp = r.info.senior ? null :
+          (r.info && typeof r.info.p === 'number') ? r.info.p : (ca.p || 0);
+        S.lastEval = { y: S.date.y, m: S.date.m, result: 'apply-fail', p: rp,
+          S: r.info.S, rank: r.rank || null };
         ST.rt.save.write(S);
         sh.close();
         render();

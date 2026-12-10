@@ -19,14 +19,16 @@ function candidate(lv) {
   s.polLedger=[{y:18,m:3,amount:2000,note:'指标边界测试'}];
   return s;
 }
-for(let lv=0;lv<11;lv++){
+function chance(info) { return info.senior ? info.S : info.p; }
+for(let lv=0;lv<=11;lv++){
   const s=candidate(lv),p=PR.prob(s),base=PR.S(s).S;
-  ok(p&&p.p>0&&p.p<=ST.cfg.score.formula.cap.outer,'每个未登顶职级都有正的条件概率');
+  ok(p&&(p.senior ? p.p===null&&p.standing.complete&&p.S>0 :
+    p.p>0&&p.p<=ST.cfg.score.formula.cap.outer),'低层用概率，高层用合格画像的实际排序');
   ok(PR.canApply(s).qualified,'满足年限、政绩、健康与处分条件时具备候选资格：lv'+lv);
   for(const key of ['net','sub','rep']){
     const more=copy(s);more.attrs[key]+=10;
     ok(PR.S(more).S>base,'提高'+key+'增加综合分：lv'+lv);
-    ok(PR.prob(more).p>=p.p,'提高'+key+'不会反向降低晋升概率');
+    ok(chance(PR.prob(more))>=chance(p),'提高'+key+'不会反向降低晋升评价');
   }
   const sick=copy(s);sick.attrs.health=20;
   eq(PR.S(sick),PR.S(s),'健康不改变晋升评分：lv'+lv);
@@ -34,14 +36,14 @@ for(let lv=0;lv<11;lv++){
   eq(PR.canApply(sick).qualified,true,'健康差仍具备晋升资格：lv'+lv);
   const perf=copy(s);perf.perf.score=95;perf.perf.band='excellent';
   ok(PR.S(perf).S>=base,'绩效不反向影响综合分');
-  ok(PR.prob(perf).p>=p.p,'绩效改善不降低晋升概率');
+  ok(chance(PR.prob(perf))>=chance(p),'绩效改善不降低晋升评价');
   const pol=copy(s);pol.polLedger[0].amount=10;
   const before=PR.S(pol).S,more=copy(pol);more.polLedger[0].amount=20;
   ok(PR.S(more).S>before,'未饱和的政绩增长提高综合分');
-  ok(PR.prob(more).p>=PR.prob(pol).p,'政绩增长不降低机会');
+  ok(chance(PR.prob(more))>=chance(PR.prob(pol)),'政绩增长不降低评价');
   const risk=copy(s);risk.reviewRisk=50;
   ok(PR.S(risk).S<=base,'审查风险升高不会提高综合分');
-  ok(PR.prob(risk).p<=p.p,'审查风险升高不会提高晋升概率');
+  ok(chance(PR.prob(risk))<=chance(p),'审查风险升高不会提高晋升评价');
   const clean=copy(s);clean.reviewRisk=0;clean.punish=[];
   eq(PR.norms(clean).f7,1,'无处分无审查风险的廉洁项完整有效');
   PUN.add(clean,'warn');

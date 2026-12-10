@@ -139,11 +139,48 @@
             f.residual.every(function (n) { return Number.isInteger(n) && n >= 0; });
         }) || s.caseFactShown && !Object.values(s.caseFactShown).every(Number.isInteger)) return false;
     var roundLevels = {};
+    /* 履职画像轮次保留作出决定时的分数。只校验快照结构与排序一致性，
+     * 不用新版配置重算，避免调平后取消旧版已经获准的任命。 */
+    function candidateSnapshot(r, lv) {
+      var p = r.profile;
+      return typeof r.id === 'string' && /^candidate-[1-9]\d*$/.test(r.id) &&
+        typeof r.label === 'string' && num(r.score) && r.score >= 0 &&
+        num(r.baseS) && num(r.bonus) && num(r.eduBoost) && r.eduBoost > 0 &&
+        Number.isInteger(r.tie) && r.tie >= 0 && r.tie <= 4294967295 &&
+        obj(r.f) && obj(r.w) && obj(p) && p.lv === lv && num(p.age) &&
+        ['bachelor', 'master', 'doctor'].indexOf(p.education) >= 0 &&
+        obj(p.date) && num(p.date.y) && obj(p.stats) && num(p.stats.months) &&
+        num(p.lastPromoMonth) && num(p.lastMoveMonth) && obj(p.post) && p.post.lv === lv &&
+        typeof p.post.title === 'string' && typeof p.post.deptName === 'string' &&
+        obj(p.attrs) && ['net', 'sub', 'rep', 'health'].every(function (k) { return num(p.attrs[k]); }) &&
+        num(p.reviewRisk) && obj(p.perf) && num(p.perf.score) &&
+        ['good', 'excellent'].indexOf(p.perf.band) >= 0 && objects(p.perfLog) &&
+        objects(p.polLedger) && p.polLedger.every(function (e) { return num(e.y) && num(e.amount); }) &&
+        objects(p.punish) && p.synthetic === true &&
+        ['f1', 'f2', 'f3', 'f4', 'f5', 'f7'].every(function (k) { return num(r.f[k]); }) &&
+        ['perf', 'pol', 'net', 'sub', 'rep', 'clean'].every(function (k) { return num(r.w[k]); });
+    }
     if (!(s.seniorRounds || []).every(function (r) {
       var grade = s.rankSystem === 'foundation' ? r.lv : legacyLv(r.lv);
       if (!Number.isInteger(r.lv) || !ST.svc.promote.requiresVacancy(grade) || roundLevels[r.lv] ||
           !Number.isInteger(r.y) || r.y < 1 || r.y > s.date.y || typeof r.won !== 'boolean') return false;
       roundLevels[r.lv] = true;
+      if (r.model != null) {
+        if (r.model !== 'profile-v1' || !num(r.playerScore) || r.playerScore < 0 ||
+            !Number.isInteger(r.playerRank) || !objects(r.candidates) ||
+            !r.candidates.length || r.candidates.length > 32) return false;
+        var ids = {}, playerTie = ST.svc.rng.at(s.seed, 'senior-tie-player|' + r.y + '|' + grade).s;
+        var ahead = 0;
+        if (!r.candidates.every(function (c) {
+          if (!candidateSnapshot(c, r.lv) || ids[c.id]) return false;
+          ids[c.id] = true;
+          var tie = ST.svc.rng.at(s.seed, 'senior-tie-' + c.id + '|' + r.y + '|' + grade).s;
+          if (c.tie !== tie) return false;
+          if (c.score > r.playerScore || c.score === r.playerScore &&
+              (c.tie < playerTie || c.tie === playerTie && c.id < 'player')) ahead++;
+          return true;
+        }) || r.playerRank !== ahead + 1 || r.won !== (r.playerRank === 1)) return false;
+      }
       return true;
     })) return false;
     if (s.pendingOffer && s.pendingOffer.seniorYear != null &&
@@ -203,15 +240,17 @@
         'passed', 'crossMonth', 'projectOffers']) && obj(v.blockers) &&
         Object.keys(v.blockers).every(function (k) { return num(v.blockers[k]); }) &&
         typeof v.current === 'string' && optional(v.since, date) &&
-        optional(v.last, function (a) { return date(a) && num(a.p) && typeof a.ok === 'boolean'; });
+        optional(v.last, function (a) { return date(a) && (a.p === null || num(a.p)) && typeof a.ok === 'boolean'; });
     }
     if (s.careerDiag && (!date(s.careerDiag.since) || !objects(s.careerDiag.months) ||
         !objects(s.careerDiag.attempts) || !s.careerDiag.months.every(function (m) {
           return date(m) && typeof m.observed === 'boolean' && typeof m.eligible === 'boolean' &&
             strings(m.blockers) && numbers(m, ['crossMonth', 'projectOffers']);
         }) || !s.careerDiag.attempts.every(function (a) {
-          return date(a) && num(a.p) && typeof a.org === 'boolean' && typeof a.called === 'boolean' &&
-            typeof a.ok === 'boolean' && typeof a.reason === 'string';
+          return date(a) && (a.p === null || num(a.p)) && typeof a.org === 'boolean' && typeof a.called === 'boolean' &&
+            typeof a.ok === 'boolean' && typeof a.reason === 'string' &&
+            optional(a.S, num) && optional(a.rank, function (n) { return Number.isInteger(n) && n > 0; }) &&
+            optional(a.total, function (n) { return Number.isInteger(n) && n > 0; });
         }))) return false;
     if (!(s.annualReports || []).every(function (r) {
       return Number.isInteger(r.year) && r.year >= 1 &&

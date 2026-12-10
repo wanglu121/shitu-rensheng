@@ -191,13 +191,14 @@
     var row = (S0().eduPromo || {})[(s.post && s.post.band) || 'county'] || {};
     return row[s.education || 'bachelor'] || 1;
   };
-  function seniorCompetition(rule, sc, eduBoost) {
+  /* 玩家与匿名候选人使用同一个入口；特殊表现先压缩再封顶，学历按实际岗位层级。 */
+  PR.seniorScore = function (s) {
+    var sc = PR.S(s), eduBoost = PR.educationBoost(s);
     var conf = S0().seniorVacancies;
-    var score = +((sc.baseS + Math.min(conf.bonusCap, (sc.S - sc.baseS) * conf.bonusScale)) *
-      eduBoost).toFixed(4);
-    return { score: score, rivals: rule.rivals,
-      p: Math.pow(clamp((score - rule.min) / (rule.max - rule.min), 0, 1), rule.rivals) };
-  }
+    var bonus = Math.min(conf.bonusCap, (sc.S - sc.baseS) * conf.bonusScale);
+    return { score: +((sc.baseS + bonus) * eduBoost).toFixed(4),
+      baseS: sc.baseS, bonus: bonus, eduBoost: eduBoost, f: sc.f, w: Object.assign({}, sc.w) };
+  };
 
   function seniorQualification(s) {
     if (!seniorRule(s.lv)) return null;
@@ -215,6 +216,127 @@
       return r.y === s.date.y && r.lv === s.lv;
     })[0];
   }
+
+  /* 资格检查不调用 prob，供玩家、组织通道和画像生成共用，避免生成时递归。 */
+  PR.qualification = function (s) {
+    var row = S0().base[s.lv];
+    if (!row) return { ok: false, max: true, reason: '已到最高职级', items: [] };
+    var E = ST.rt.engine, frozen = ST.svc.punish && ST.svc.punish.frozen(s);
+    var waitY = frozen ? ST.svc.punish.waitYears(s) : 0;
+    var ly = E.getTenure(s, 'rank'), py = E.getTenure(s, 'post');
+    var need = gateOf(s.lv), got = PR.norms(s).detail.polPts;
+    var items = [
+      { key: 'lvYears', label: '层级年限', cur: ly,
+        curText: ly + ' 年 ' + E.tenureMonths(s, 'rank') + ' 月',
+        need: row.minYears, unit: '年', ok: ly >= row.minYears,
+        reason: '未满最低任职年限 ' + row.minYears + ' 年' },
+      { key: 'postYears', label: '岗位年限', cur: py,
+        curText: py + ' 年 ' + E.tenureMonths(s, 'post') + ' 月',
+        need: 1, unit: '年', ok: py >= 1,
+        reason: '当前岗位未满 1 年（' + py + ' 年），不能调动' },
+      { key: 'punish', label: '处分冻结', cur: frozen ? '剩 ' + waitY + ' 年' : '无',
+        need: '无', ok: !frozen, reason: '处分期内不得晋升（尚需 ' + waitY + ' 年）' },
+      { key: 'retire', label: '在岗年龄', cur: s.age + ' 岁',
+        need: '< ' + E.retireAge(s) + ' 岁', ok: s.age < E.retireAge(s), reason: '已到退休年龄' }
+    ];
+    var blocked = fitnessBlock(s), seniorBlocked = seniorQualification(s);
+    if (blocked) items.push(Object.assign({ ok: false }, blocked));
+    if (typeof need === 'number') items.push({ key: 'pol', label: '政绩门槛',
+      cur: got, need: need, unit: '分', ok: got >= need,
+      reason: '政绩不足（' + got.toFixed(0) + ' / ' + need + '）' });
+    if (seniorBlocked) items.push(Object.assign({ ok: false,
+      reason: seniorBlocked.label + '：' + seniorBlocked.need }, seniorBlocked));
+    if (s.over) items.unshift({ key: 'over', label: '本局状态', cur: '已结束',
+      need: '在岗', ok: false, reason: '本局已结束' });
+    if (s.pendingOffer) items.unshift({ key: 'pending', label: '待择岗', cur: '岗位未选定',
+      need: '先完成择岗', ok: false, reason: '已有待择岗安排，先完成任命' });
+    var failed = items.filter(function (x) { return !x.ok; })[0];
+    return { ok: !failed, items: items, reason: failed ? failed.reason : '' };
+  };
+
+  function weighted(rng, rows) {
+    var total = rows.reduce(function (n, r) { return n + r.weight; }, 0);
+    if (!rows.length || total <= 0) return null;
+    var roll = rng.next() * total;
+    for (var i = 0; i < rows.length; i++) {
+      roll -= rows[i].weight;
+      if (roll < 0) return rows[i];
+    }
+    return rows[rows.length - 1];
+  }
+  /* 每名画像只取局种子、年与职级。换岗、属性增强、查看或读档不改变名单。
+   * 不缓存分数，配置变化会作用于尚未作出的决定；已决轮次用存档快照。 */
+  PR.seniorCandidates = function (s) {
+    var c = S0().seniorVacancies, rule = seniorRule(s.lv), round = decisionFor(s);
+    if (!rule) return [];
+    if (round) return round.model ? round.candidates.map(function (r) {
+      return { id: r.id, label: r.label, profile: r.profile };
+    }) : [];
+    var R = ST.svc.rng, PP = ST.svc.postpath, ranks = ST.cfg.ranks, out = [];
+    for (var i = 0; i < rule.rivals; i++) {
+      var rng = roundRng(s, 'profile-' + i, s.date.y);
+      for (var attempt = 0; attempt < c.profileAttempts; attempt++) {
+        var shape = weighted(rng, c.profiles), ed = weighted(rng, c.education);
+        if (!shape || !ed) break;
+        var arrival = ranks.educationStartAge[ed.key];
+        for (var lv = ranks.educationStartLv[ed.key]; lv < s.lv; lv++)
+          arrival += S0().base[lv].minYears;
+        var min = S0().base[s.lv].minYears;
+        var max = Math.min(min + c.tenureExtra, ranks.byLv(s.lv).retireAge - 1 - arrival);
+        if (max < min) continue;
+        var ly = rng.irange(min, max), py = rng.irange(1, Math.min(ly, 5));
+        var months = (arrival + ly - ranks.educationStartAge[ed.key]) * 12;
+        var profile = { seed: R.derive(s.seed, 'senior-person|' + s.date.y + '|' + s.lv + '|' + i),
+          lv: s.lv, age: arrival + ly, education: ed.key, date: { y: s.date.y, m: 1 },
+          stats: { months: months }, lastPromoMonth: months - ly * 12, lastMoveMonth: months - py * 12,
+          attrs: { health: 85, net: rng.irange(shape.net[0], shape.net[1]),
+            sub: rng.irange(shape.sub[0], shape.sub[1]), rep: rng.irange(shape.rep[0], shape.rep[1]) },
+          reviewRisk: rng.irange(shape.risk[0], shape.risk[1]), punish: [], perfLog: [], polLedger: [],
+          synthetic: true, profileKind: shape.key, post: {} };
+        var band = rng.pick(PP.bandPool(s.lv)), entries = ST.cfg.posts.sysPosts(band, s.lv);
+        if (!entries.length) continue;
+        profile.post = PP.sysCandidate(profile, rng, { band: band, lv: s.lv, entry: rng.pick(entries) });
+        if (!profile.post || ST.svc.offers.isIdlePost(profile.post) ||
+            !ST.svc.office.assess({ lv: profile.lv, post: {}, date: profile.date }, profile.post, 'rotate').ok) continue;
+        profile.perf = { year: s.date.y - 1, score: rng.irange(shape.perf[0], shape.perf[1]) };
+        profile.perf.band = ST.svc.perf.band(profile.perf.score);
+        for (var back = 3; back >= 1; back--) {
+          var perf = back === 1 ? profile.perf.score : rng.irange(shape.perf[0], shape.perf[1]);
+          profile.perfLog.push({ year: s.date.y - back, score: perf, band: ST.svc.perf.band(perf),
+            synthetic: true });
+        }
+        profile.polLedger.push({ y: Math.max(0, s.date.y - 1), m: 12,
+          amount: +(bzOf(s.lv) * rng.range(shape.polRatio[0], shape.polRatio[1])).toFixed(1),
+          note: '合成既往履职政绩', synthetic: true });
+        /* 画像不凭空获得重大办成、招商、清廉风评等奖励。 */
+        if (!PR.qualification(profile).ok) continue;
+        out.push({ id: 'candidate-' + (i + 1), label: '候选人' + (i + 1), profile: profile });
+        break;
+      }
+    }
+    return out;
+  };
+
+  function tieOf(s, id) { return roundRng(s, 'tie-' + id, s.date.y).s; }
+  function compare(a, b) {
+    return b.score - a.score || a.tie - b.tie || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  }
+  PR.seniorStanding = function (s) {
+    var rule = seniorRule(s.lv), round = decisionFor(s);
+    if (!rule || round && !round.model) return null;
+    var candidates = round ? round.candidates : PR.seniorCandidates(s).map(function (r) {
+      return Object.assign({}, r, PR.seniorScore(r.profile), { tie: tieOf(s, r.id) });
+    });
+    var player = { id: 'player', label: '你', player: true,
+      score: round ? round.playerScore : PR.seniorScore(s).score, tie: tieOf(s, 'player') };
+    var rows = candidates.concat([player]).sort(compare);
+    var rank = rows.indexOf(player) + 1;
+    return { model: round ? round.model : S0().seniorVacancies.model,
+      complete: round ? true : candidates.length === rule.rivals,
+      rank: rank, total: rows.length, playerScore: player.score,
+      rivalScore: candidates.length ? Math.max.apply(null, candidates.map(function (r) { return r.score; })) : null,
+      candidates: candidates, rows: rows };
+  };
   /* 日期和局种子决定哪一年有哪一个缺；查看界面、换岗、读档均不会重抽。 */
   PR.vacancy = function (s) {
     var rule = seniorRule(s.lv);
@@ -252,13 +374,16 @@
   function contest(s, info) {
     var v = PR.vacancy(s);
     if (v.status !== 'open') return { called: false, reason: v.text, info: info, vacancy: v.status };
-    var rule = seniorRule(s.lv), rng = roundRng(s, 'rivals', s.date.y), best = 0;
-    for (var i = 0; i < rule.rivals; i++) best = Math.max(best, rng.range(rule.min, rule.max));
-    var won = info.S > best;
+    var standing = info.standing;
+    if (!standing || !standing.complete)
+      return { called: false, reason: '本轮候选名单尚未齐备，暂不考察', info: info, vacancy: 'unavailable' };
+    var won = standing.rank === 1;
     s.seniorRounds = (s.seniorRounds || []).filter(function (r) { return r.lv !== s.lv; });
-    s.seniorRounds.push({ y: s.date.y, lv: s.lv, won: won });
+    s.seniorRounds.push({ y: s.date.y, lv: s.lv, won: won, model: standing.model,
+      playerScore: standing.playerScore, playerRank: standing.rank, candidates: standing.candidates });
     return { called: true, ok: won, skip: false, info: info, vacancy: v.status, seat: v.seat, seats: v.seats,
-      rivalScore: +best.toFixed(4), reason: won ? '' : '本席位由综合评价排序靠前的候选人获得' };
+      rivalScore: standing.rivalScore, rank: standing.rank,
+      reason: won ? '' : '本席位由综合评价排序靠前的候选人获得' };
   }
 
   PR.prob = function (s) {
@@ -270,9 +395,10 @@
     var senior = seniorRule(s.lv);
     var eduBoost = PR.educationBoost(s);
     if (senior) {
-      var ranking = seniorCompetition(senior, sc, eduBoost);
+      var standing = PR.seniorStanding(s);
       return { from: s.lv, to: s.lv + 1, mode: row.mode, minYears: row.minYears,
-        S: ranking.score, pv: PR.pv(s).pv, p: +ranking.p.toFixed(4), rivals: ranking.rivals,
+        S: standing ? standing.playerScore : PR.seniorScore(s).score,
+        pv: PR.pv(s).pv, p: null, rivals: senior.rivals, standing: standing,
         senior: true, stayFix: 0, eduBoost:eduBoost, f: sc.f, w: sc.w, norms: nm };
     }
     var g = F.g.a + F.g.b * sc.S;
@@ -361,43 +487,9 @@
     opt = opt || {};
     var info = PR.prob(s);
     if (!info) return { called: false, reason: '已到最高职级' };
-    if (s.over) return { called: false, reason: '本局已结束', info: info };
-    if (s.pendingOffer) return { called: false, reason: '已有待择岗安排，先完成任命', info: info };
-    /* 处分期内不得晋升（5.3 duringPeriod）*/
-    if (ST.svc.punish && ST.svc.punish.frozen(s)) {
-      return { called: false, reason: '处分期内不得晋升（尚需 ' + ST.svc.punish.waitYears(s) + ' 年）', info: info };
-    }
-    /* A7（4.4）：当年绩效不合格 → 暂缓晋升（能力问题亦不例外，先走培训/转岗轨道） */
-    var blocked = fitnessBlock(s);
-    if (blocked) return { called: false, reason: blocked.reason, info: info };
-    /* 级别年限判定 */
-    var lvTenure = ST.rt.engine && ST.rt.engine.getTenure ? ST.rt.engine.getTenure(s, 'rank') : (s.lvYears || 0);
-    if (lvTenure < info.minYears) {
-      return { called: false, reason: '未满最低任职年限 ' + info.minYears + ' 年', info: info };
-    }
-    /* 岗位年限（2026-11-17 用户订正）：当前岗位连续任职满 1 年是**所有调动
-     * 的必须条件**——自主申请与上级考察一视同仁（旧版只卡自主申请，导致
-     * 上级考察通道半年一调）。层级年限门槛对两条通道也都生效（上方 lvTenure）。 */
-    var postTenure = ST.rt.engine && ST.rt.engine.getTenure ? ST.rt.engine.getTenure(s, 'post') : (s.postYears || 0);
-    if (postTenure < 1) {
-      return { called: false, reason: '当前岗位未满 1 年（' + postTenure + ' 年），不能调动', info: info };
-    }
-    /* 政绩门槛：只办日常不挑项目的人，卡在副处/正处上不去 */
-    var need = gateOf(s.lv);
-    if (typeof need === 'number') {
-      var got = info.norms ? info.norms.detail.polPts : PR.norms(s).detail.polPts;
-      if (got < need) {
-        return { called: false, reason: '政绩不足（' + got.toFixed(0) + ' / ' + need + '）', info: info };
-      }
-    }
-    /* 实际到龄才停止考察；前一年仍可提级，之后按安置规则安排闲职。 */
-    var E = ST.rt.engine;
-    if (s.age >= E.retireAge(s)) return { called: false, reason: '已到退休年龄', info: info };
-    if (info.senior) {
-      var seniorBlocked = seniorQualification(s);
-      if (seniorBlocked) return { called: false, reason: seniorBlocked.label + '：' + seniorBlocked.need, info: info };
-      return contest(s, info);
-    }
+    var qualification = PR.qualification(s);
+    if (!qualification.ok) return { called: false, reason: qualification.reason, info: info };
+    if (info.senior) return contest(s, info);
 
     var rng = ST.svc.rng.stream(s, 'promo');
     var roll = rng.next();
@@ -431,60 +523,33 @@
     if (!info) {
       return { ok: false, max: true, items: [{ label: '已到最高职级', cur: '—', need: '—', ok: true }] };
     }
-    var E = ST.rt.engine;
-    var frozen = ST.svc.punish && ST.svc.punish.frozen(s);
-    var waitY = frozen ? ST.svc.punish.waitYears(s) : 0;
-    var polNeed = gateOf(s.lv);
-    var polGot = info.norms ? info.norms.detail.polPts : 0;
-
     /* 待择岗未定：上级已经决定提拔/调动，只是岗位还没选定，此时不能再走
      * 「自行申请」这条通道（用户 m02947③：不得出现「上级说能升、自请又失败」）。 */
     if (s.pendingOffer) {
       return {
         ok: false, max: false, pending: true, S: info.S, pv: info.pv, p: info.p,
+        senior: !!info.senior, standing: info.standing, rivals: info.rivals,
         items: [{ key: 'pending', label: '待择岗', cur: '岗位未选定', need: '先完成择岗', ok: false }]
       };
     }
 
-    /* 动态获取年限 (m01670)：月数轴为准，余月一并给出，界面不再用总月数取模 */
-    var curLvY = E.getTenure(s, 'rank');
-    var curPostY = E.getTenure(s, 'post');
-    var curLvM = E.tenureMonths ? E.tenureMonths(s, 'rank') : 0;
-    var curPostM = E.tenureMonths ? E.tenureMonths(s, 'post') : 0;
-
-    var items = [
-      { key: 'lvYears', label: '层级年限', cur: curLvY, curText: curLvY + ' 年 ' + curLvM + ' 月',
-        need: info.minYears, unit: '年', ok: curLvY >= info.minYears },
-      { key: 'postYears', label: '岗位年限', cur: curPostY, curText: curPostY + ' 年 ' + curPostM + ' 月',
-        need: 1, unit: '年', ok: curPostY >= 1 },
-      { key: 'punish', label: '处分冻结', cur: frozen ? ('剩 ' + waitY + ' 年') : '无', need: '无', ok: !frozen },
-      { key: 'retire', label: '在岗年龄', cur: (s.age + ' 岁'), need: '< ' + E.retireAge(s) + ' 岁',
-        ok: s.age < E.retireAge(s) }
-    ];
-    var blocked = fitnessBlock(s);
-    if (blocked) items.push({ key: blocked.key, label: blocked.label, cur: blocked.cur,
-      need: blocked.need, ok: false });
-    if (s.over) items.push({ key: 'over', label: '本局状态', cur: '已结束', need: '在岗', ok: false });
-    if (typeof polNeed === 'number') {
-      items.push({ key: 'pol', label: '政绩门槛', cur: polGot, need: polNeed, unit: '分',
-        ok: polGot >= polNeed });
-    }
+    var qualification = PR.qualification(s), items = qualification.items;
     /* 风评清廉（2026-11-09）：本年被评上就给一行提示，让玩家知道「干净」也有回报。
      * 不写成「必升」，只写「本年评估更有利」——它是概率不是承诺。 */
     if (PR.fameOn(s)) {
       items.push({ key: 'fame', label: '风评清廉', cur: '本年在册', need: '—', ok: true });
     }
-    var qual = seniorQualification(s);
-    if (qual) items.push(Object.assign({ ok: false }, qual));
-    var qualified = items.every(function (x) { return x.ok; });
+    var qualified = qualification.ok;
     var vacancy = info.senior && qualified ? PR.vacancy(s) : null;
+    if (vacancy && vacancy.status === 'open' && (!info.standing || !info.standing.complete))
+      vacancy = { status: 'unavailable', text: '本轮候选名单尚未齐备' };
     if (vacancy) items.push({ key: 'vacancy', label: '高层席位', cur: vacancy.text,
       need: '本轮有可任命空缺', ok: vacancy.status === 'open' });
     var allOk = qualified && (!vacancy || vacancy.status === 'open');
     return {
       ok: allOk, items: items, p: info.p, S: info.S, pv: info.pv,
       comp: info.comp, to: info.to, fame: !!info.fame, senior: !!info.senior,
-      qualified: qualified, vacancy: vacancy, rivals: info.rivals,
+      qualified: qualified, vacancy: vacancy, rivals: info.rivals, standing: info.standing,
       famBoost: info.famBoost
     };
   };

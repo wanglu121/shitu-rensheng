@@ -132,7 +132,8 @@ senior.polLedger=[{y:31,m:3,amount:600,note:'高层学历验证'}];senior.review
 const bachelor=copy(senior),doctor=copy(senior);bachelor.education='bachelor';doctor.education='doctor';
 assert.ok(P.prob(doctor).senior);
 assert.ok(P.prob(doctor).S>P.prob(bachelor).S);
-assert.ok(P.prob(doctor).p>P.prob(bachelor).p);
+assert.equal(P.prob(doctor).p,null);
+assert.ok(P.prob(doctor).standing.rank<=P.prob(bachelor).standing.rank);
 assert.deepEqual(P.canApply(doctor).items,P.canApply(bachelor).items);
 let contests=0;
 for(let seed=780000;seed<780060;seed++) {
@@ -141,8 +142,8 @@ for(let seed=780000;seed<780060;seed++) {
   assert.equal(ra.called,rb.called);
   if(!ra.called)continue;contests++;
   assert.equal(ra.rivalScore,rb.rivalScore);
-  assert.equal(ra.ok,ra.info.S>ra.rivalScore);
-  assert.equal(rb.ok,rb.info.S>rb.rivalScore);
+  assert.equal(ra.ok,ra.rank===1);
+  assert.equal(rb.ok,rb.rank===1);
   if(ra.ok)assert.equal(rb.ok,true,'同一竞争者，提高学历不能反向落选');
 }
 assert.ok(contests>0);

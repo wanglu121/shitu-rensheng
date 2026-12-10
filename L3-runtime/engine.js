@@ -943,7 +943,7 @@
       var _R = cfg().ranks.byLv(s.lv + 1);
       if (pr.info.senior) log.push('上级组织实缺考察：' + (pr.seats.length > 1 ? pr.seats.length + ' 个可任命席位' :
         pr.seat.deptName + ' · ' + pr.seat.title) +
-        '，与' + pr.info.rivals + '名候选人竞争。');
+        '，综合分 ' + pr.info.S.toFixed(4) + '，排名 ' + pr.rank + '/' + pr.info.standing.total + '。');
       else log.push('上级发起考核：综合评价 S=' + pr.info.S.toFixed(2) + '，' +
         _R.name + '晋升机会 p=' + (pr.info.p * 100).toFixed(0) + '%' +
         (pr.info.netBoost && pr.info.netBoost !== 1

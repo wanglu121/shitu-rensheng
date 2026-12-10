@@ -194,15 +194,30 @@
       overCap: false,
       note: '每多停留一次未晋升，下次晋升概率累加一个 step，累计不超过 cap；晋升或重用后清零（P0635）'
     },
-    /* 正厅起：一年最多一个对应职级的模拟实缺。每个席位有一组固定的合格竞争者；
-     * opening 是年度供给，不能混同为有岗时的竞争胜率。参数用于游戏平衡。 */
+    /* 正厅起：年度补缺轮次有固定的匿名履职画像，资格和评分与玩家共用。
+     * 以下画像分布是游戏平衡参数，不是现实干部统计，也不是最终分区间。
+     * opening 单独控制年度供给；画像只描述既往履职，不模拟完整 NPC 生涯。 */
     seniorVacancies: {
+      model: 'profile-v1',
       firstMonth: 2, lastMonth: 11, bonusScale: 0.20, bonusCap: 0.05,
+      profileAttempts: 16, tenureExtra: 6,
+      education: [
+        { key: 'bachelor', weight: 0.55 }, { key: 'master', weight: 0.30 },
+        { key: 'doctor', weight: 0.15 }
+      ],
+      profiles: [
+        { key: 'steady', weight: 0.50, perf: [80, 88], polRatio: [0.50, 0.80],
+          net: [48, 72], sub: [60, 80], rep: [70, 86], risk: [15, 35] },
+        { key: 'capable', weight: 0.35, perf: [88, 96], polRatio: [0.70, 1.05],
+          net: [60, 85], sub: [70, 90], rep: [80, 94], risk: [5, 22] },
+        { key: 'excellent', weight: 0.15, perf: [94, 100], polRatio: [0.85, 1.20],
+          net: [70, 96], sub: [80, 98], rep: [88, 99], risk: [0, 12] }
+      ],
       tiers: {
-        8: { opening: 0.90, rivals: 2, min: 0.65, max: 0.88 },
-        9: { opening: 0.82, rivals: 2, min: 0.66, max: 0.90 },
-        10: { opening: 0.70, rivals: 3, min: 0.68, max: 0.94 },
-        11: { opening: 0.60, rivals: 3, min: 0.70, max: 0.98 }
+        8: { opening: 0.90, rivals: 2 },
+        9: { opening: 0.82, rivals: 2 },
+        10: { opening: 0.70, rivals: 3 },
+        11: { opening: 0.60, rivals: 3 }
       }
     },
 

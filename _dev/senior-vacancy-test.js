@@ -98,9 +98,11 @@ eq(PR.tryPromote(orgFirst).called,false,'组织先考察后个人也不能再考
 
 const own=copy(winner), org=copy(winner);
 const wages=copy(own.pay), r=PR.tryPromote(own);
-ok(r.ok&&!r.skip&&r.info.S>r.rivalScore,'综合分高于竞争者，胜出且不越级');
+ok(r.ok&&!r.skip&&r.rank===1,'综合排序第一，胜出且不越级');
 const transition=E.beginPromotion(own,r);
 ok(transition&&transition.pending,'胜出后生成待确认任命');
+eq(PR.canApply(own).senior,true,'待任命仍保留高层竞争模式');
+eq(PR.canApply(own).p,null,'待任命不虚构零概率');
 eq(E.personnelWindow(org).promoted,true,'同一条件的组织通道也按同一竞争榜');
 eq(org.pendingOffer,own.pendingOffer,'两条通道确定同一个实际席位');
 eq(own.pendingOffer.list,r.seats.filter(c=>c.type!=='idle'),'健康且非临退只选择年度池的实权岗位');
@@ -140,11 +142,11 @@ for(const lv of [8,9,10,11]){
 const weak=copy(winner), strong=copy(winner);
 weak.polLedger[0].amount=PR.canApply(weak).items.find(x=>x.key==='pol').need;
 strong.polLedger[0].amount=680;
-ok(PR.prob(strong).p>PR.prob(weak).p,'资格以上仍由已兑现政绩拉开竞争胜率');
+ok(PR.prob(strong).S>PR.prob(weak).S,'资格以上仍由已兑现政绩拉开综合分');
 eq(PR.vacancy(weak).seat,PR.vacancy(strong).seat,'政绩不会凭空改变岗位数量');
 strong.stayFix=0.28;
-const p=PR.prob(strong).p;
-strong.stayFix=0;eq(PR.prob(strong).p,p,'旧存档等待加成不叠入高层竞争');
+const p=PR.prob(strong).standing;
+strong.stayFix=0;eq(PR.prob(strong).standing,p,'旧存档等待加成不叠入高层竞争');
 PR.bumpStay(strong,false);eq(strong.stayFix,0,'高层不自动累计等待加成');
 for(const [change,key] of [
  [s=>{s.perf.band='pass';},'seniorPerformance'],

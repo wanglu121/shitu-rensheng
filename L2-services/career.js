@@ -41,7 +41,8 @@
   C.attempt = function (s, opt, result) {
     init(s).attempts.push({ y: s.date.y, m: s.date.m, org: !!(opt && opt.org),
       called: !!result.called, ok: !!result.ok, reason: result.reason || '',
-      p: result.info ? result.info.p : 0 });
+      p: result.info ? result.info.p : 0, S: result.info ? result.info.S : null,
+      rank: result.rank || null, total: result.info && result.info.standing ? result.info.standing.total : null });
   };
   C.diagnose = function (s, year) {
     year = year || s.date.y;
