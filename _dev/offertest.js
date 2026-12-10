@@ -1,41 +1,82 @@
 'use strict';
-var path = require('path'); var ROOT = path.resolve(__dirname, '..');
-global.window = global;
-['index','ranks','panel','settle','score','scale','slot','matrix','chain','posts','move','powers','perf','salary','doc','econ','ending'].forEach(function(n){require(path.join(ROOT,'L0-config',n+'.js'));});
-['L1-model/state.js','L2-services/rng.js','L5-content/names.js','L5-content/orgs.js','L2-services/postpath.js','L2-services/offers.js'].forEach(function(f){require(path.join(ROOT,f));});
-var ST = global.ST, PP = ST.svc.postpath, OF = ST.svc.offers;
-var bad = 0;
-[0,2,4,6].forEach(function(lv){
-  var s = ST.model.create(99+lv,{}); s.lv = lv;
-  var rng = ST.svc.rng.at(s.seed,'t'); PP.init(s,rng); PP.refresh(s,false);
-  console.log('--- lv'+lv, ST.cfg.ranks.byLv(lv).name, '|', PP.display(s));
-  var p = OF.makePending(s,'promote');
-  var n = p ? p.list.length : 0;
-  (p?p.list:[]).forEach(function(c,i){
-    console.log('   ', i, 'pv', c.pv, c.title, '|', PP.display({post:c,lv:c.lv,seed:s.seed}));
-    if (c.lv !== lv+1) { console.log('     !! 职级不符'); bad++; }
-  });
+/* 推荐池与实际任命：使用页面的真实脚本顺序，任一加载或行为错误立即失败。 */
+const assert = require('node:assert/strict');
+const loaded = require('./_loadbrowser')({ skipBoot: true }), ST = loaded.ST;
+assert.deepEqual(loaded.bad, [], '页面脚本必须全部加载成功');
+const E = ST.rt.engine, { postpath: PP, offers: OF, office: O, rng: R, salary: SAL } = ST.svc;
+const clone = s => JSON.parse(JSON.stringify(s));
+let checks = 1;
+const eq = (a, b, message) => { assert.deepEqual(a, b, message); checks++; };
+const ok = (value, message) => { assert.ok(value, message); checks++; };
+const base = E.newRun(99);
+ST.svc.entry.accept(base);
+function state(lv, seed) {
+  const s = clone(base), bands = PP.bandPool(lv);
+  s.seed = seed; s.rng = {}; s.lv = lv;
+  s.date = { y: 8, m: 6 }; s.age = 29; s.stats.months = 89;
+  s.lastPromoMonth = s.lastMoveMonth = 0;
+  const band = bands.includes('county') ? 'county' : bands.includes('city') ? 'city' : bands[0];
+  s.post = PP.candidate(s, R.at(seed, 'offer-fixture'), { band, lv, sys: 'gov' });
+  s.perf = { year: 7, band: 'excellent', score: 100 };
+  s.attrs = { pol: 2000, health: 90, rep: 95, sub: 95, net: 90, risk: 0 };
+  s.polLedger = [{ y: 7, m: 6, amount: 2000, note: '候选与任命回归' }];
+  s.perfPlan = s.pendingOffer = s.pendingReview = null;
+  s.punish = []; s.reviewRisk = 0;
+  SAL.init(s, R.at(seed, 'offer-pay'));
+  return s;
+}
+for (const lv of [0, 2, 4, 6]) {
+  const s = state(lv, 99 + lv), before = clone(s);
+  const pending = OF.makePending(s, 'promote');
+  ok(pending, '真实晋升推荐池可生成：lv' + lv);
+  eq(pending.list.length, lv === 0 ? 1 : ST.cfg.move.slots.promote,
+    '首次职级晋升一岗，其余普通晋升八岗');
+  eq(new Set(pending.list.map(c => O.describe(s, c).key)).size, pending.list.length,
+    '各选项对应不同的真实岗位');
+  for (const c of pending.list) {
+    eq(c.lv, lv + 1, '晋升候选严格高一个职级');
+    ok(O.assess(s, c, 'promote').ok, '候选符合建制及任职资格');
+    ok(!OF.isIdlePost(c), '健康且非临退者推荐实权岗位');
+  }
   if (lv === 0) {
-    /* ⑦ 科员→主任科员：同部门职级晋升，只给 1 个岗位，不跨部门 */
-    if (n !== 1) { console.log('   !! 职级晋升岗数 ' + n + ' ≠ 1'); bad++; }
-    var c0 = p && p.list[0];
-    if (c0) {
-      if (c0.tag !== '本部门职级晋升') { console.log('   !! 缺职级晋升标记'); bad++; }
-      if (c0.deptName !== (s.post && s.post.deptName)) { console.log('   !! 换了部门：' + c0.deptName + ' ≠ ' + (s.post && s.post.deptName)); bad++; }
-      if (JSON.stringify(c0.org) !== JSON.stringify(s.post && s.post.org)) { console.log('   !! org 被重抽'); bad++; }
-      if (!/主任科员/.test(c0.title)) { console.log('   !! 职称不是主任科员：' + c0.title); bad++; }
-    }
-  } else if (n !== 8) { console.log('   !! 岗数 ' + n + ' ≠ 8'); bad++; }
-  var r = OF.apply(s,0);
-  console.log('    =>', PP.display(s), '| lv', s.lv, '|', r && r.type);
-  if (s.lv !== lv+1) { console.log('    !! 落定后职级没变'); bad++; }
-  if (s.pendingOffer) { console.log('    !! pending 未清'); bad++; }
-});
-/* 重用池必须是 6 岗且职级不变 */
-var s2 = ST.model.create(7,{}); s2.lv = 3;
-PP.init(s2, ST.svc.rng.at(s2.seed,'t')); PP.refresh(s2,false);
-var rp = OF.makePending(s2,'reuse');
-console.log('--- reuse lv3 →', rp ? rp.list.length : 0, '岗');
-(rp?rp.list:[]).forEach(function(c,i){ console.log('   ',i,'pv',c.pv,c.tag||'',c.title,'|',PP.display({post:c,lv:c.lv,seed:s2.seed})); if(c.lv!==3){console.log('  !! 重用不该改职级');bad++;} });
-console.log(bad ? ('❌ ' + bad + ' 处不符') : '✅ 6.5/6.6 岗位池全部符合');
-process.exit(bad?1:0);
+    const c = pending.list[0];
+    eq(c.tag, '本部门职级晋升', '科员晋升保留本部门标识');
+    eq(c.deptName, before.post.deptName, '科员首次晋升不换部门');
+    eq(c.org, before.post.org, '科员首次晋升不重抽机关');
+    ok(/主任科员/.test(c.title), '首次晋升是主任科员职级');
+  }
+  eq(s.lv, before.lv, '待择岗阶段不提前改变职级');
+  eq(s.pay, before.pay, '待择岗阶段不提前涨薪');
+  eq([s.lastPromoMonth, s.lastMoveMonth], [before.lastPromoMonth, before.lastMoveMonth],
+    '确认前不提前重置任期');
+  const invalid = clone(s);
+  invalid.pendingOffer.list[0].lv += 1;
+  eq(OF.apply(invalid, 0), null, '篡改目标职级的候选不能任命');
+  eq(invalid.lv, before.lv, '拒绝非法候选不改变职级');
+  eq(invalid.pay, before.pay, '拒绝非法候选不改变工资');
+  const chosen = clone(pending.list[0]);
+  ok(OF.apply(s, 0), '选择真实岗位后任命成功');
+  eq([s.lv, s.post.title, s.post.deptName], [lv + 1, chosen.title, chosen.deptName],
+    '实际职级、职务和机关与所选候选一致');
+  eq([s.lastPromoMonth, s.lastMoveMonth], [s.stats.months, s.stats.months],
+    '实际晋升才重置两种任期');
+  eq(s.pendingOffer, null, '任命后清除待择岗');
+  const assigned = clone(s);
+  eq(OF.apply(s, 0), null, '不能重复任命');
+  eq(s, assigned, '重复确认不重复涨薪或写入任期');
+}
+const reuse = state(4, 7), rankStamp = reuse.lastPromoMonth;
+const reused = OF.makePending(reuse, 'reuse');
+ok(reused, '真实平级重用推荐池可生成');
+eq(reused.list.length, ST.cfg.move.slots.reuse, '平级重用六岗择一');
+eq(new Set(reused.list.map(c => O.describe(reuse, c).key)).size, reused.list.length,
+  '重用候选彼此独立');
+for (const c of reused.list) {
+  eq(c.lv, reuse.lv, '重用保持职级');
+  ok(O.assess(reuse, c, 'reuse').ok, '重用候选符合实际任职身份');
+}
+ok(OF.apply(reuse, 0), '平级重用任命成功');
+eq(reuse.lv, 4, '重用落地不改变职级');
+eq(reuse.lastPromoMonth, rankStamp, '重用保留职级任期');
+eq(reuse.lastMoveMonth, reuse.stats.months, '重用只重置岗位任期');
+console.log(checks + '/' + checks + ' PASS：页面加载、推荐池、建制、择岗与实际任命');
