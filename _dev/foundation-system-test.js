@@ -85,7 +85,9 @@ const coordinator=job('govOffice','county','deputy',18);
 Object.assign(coordinator.post,{ title:'副县长',org:{top:'人民政府'},deptName:'人民政府',line:'gov',areas:['农业农村'] });
 assert.equal(EV.authorized(coordinator,catalog.find(t=>t.id==='waterf.C4.a'),'daily'),true);
 /* 协调岗职责文案按 c1dcbd5 精简口径断言（2026-12-11） */
-assert.match(EV.variantOf(catalog.find(t=>t.id==='waterf.C4.a'),coordinator).body,/审批、执法和案件交负责部门处理/);
+const coordBody=EV.variantOf(catalog.find(t=>t.id==='waterf.C4.a'),coordinator).body;
+assert.match(coordBody,/审批、执法和案件交负责部门处理/);
+assert.doesNotMatch(coordBody,/由你审批|你负责审批|你来审批/);
 assert.equal(EV.seatOf(job('water','city','deputy',2)),'dept');
 assert.doesNotMatch(EV.variantOf(catalog.find(t=>t.id==='waterf.C4.a'),job('water','city','deputy',2)).body,/你只协调分工范围内的责任单位/);
 assert.equal(EV.authorized(coordinator,catalog.find(t=>t.id==='health.F4.1.3'),'daily'),false);

@@ -1,5 +1,5 @@
 'use strict';
-const assert = require('assert'), fs = require('fs');
+const assert = require('assert'), fs = require('fs'), path = require('path'), os = require('os');
 const loaded = require('./_loadbrowser')({ skipBoot: true }), ST = loaded.ST;
 const make = require('./_office-fixture')(ST), P = ST.svc.punish, A = ST.svc.asset;
 let checks = 0;
@@ -67,7 +67,9 @@ for (const mutate of [
   assert.throws(()=>ST.rt.save.importText(ST.rt.save.exportText(s)),/存档/);checks++;
 }
 const output={checks,matrix};
-/* 结果文件写到回归日志目录（或系统临时目录），不再依赖固定的 /workspace 路径（2026-12-11） */
-const outDir=process.env.SHITU_REGRESSION_LOG_DIR||require('os').tmpdir();
-fs.writeFileSync(require('path').join(outDir,'justice-boundary-results.json'),JSON.stringify(output,null,2));
+/* 结果文件写到 --out= 指定路径、回归日志目录或系统临时目录，
+ * 不再依赖固定的 /workspace 路径（2026-12-11） */
+const out=process.argv.find(a=>a.startsWith('--out='))?.slice(6)
+  ||path.join(process.env.SHITU_REGRESSION_LOG_DIR||os.tmpdir(),'justice-boundary-results.json');
+fs.writeFileSync(out,JSON.stringify(output,null,2));
 console.log(JSON.stringify({checks,combinations:48}));

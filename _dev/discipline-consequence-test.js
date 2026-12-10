@@ -1,6 +1,6 @@
 'use strict';
 /* 真实模板、选项与月推进，验证后果定档；不替换游戏随机数。 */
-const assert=require('assert'),fs=require('fs');
+const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path');
 const loaded=require('./_loadbrowser')({skipBoot:true}),ST=loaded.ST;
 const make=require('./_office-fixture')(ST),P=ST.svc.punish,E=ST.rt.engine;
 let checks=0;
@@ -160,7 +160,7 @@ for(const [id,role,key]of cases.slice(0,5).concat([cases[9]])){
  cohorts[id]={n:rows.length,meanMonths:rows.reduce((n,r)=>n+r.months,0)/rows.length,
    maxMonths:Math.max(...rows.map(r=>r.months)),rows};
 }
-const out=process.argv.find(a=>a.startsWith('--out='))?.slice(6)||'/tmp/discipline-consequence-results.json';
+const out=process.argv.find(a=>a.startsWith('--out='))?.slice(6)||path.join(os.tmpdir(),'discipline-consequence-results.json');
 fs.writeFileSync(out,JSON.stringify({checks,examples,cohorts},null,2));
 console.log(JSON.stringify({checks,events:cases.length+4,randomCareers:192,cohorts:Object.fromEntries(
  Object.entries(cohorts).map(([k,v])=>[k,{n:v.n,meanMonths:v.meanMonths,maxMonths:v.maxMonths}]))}));
