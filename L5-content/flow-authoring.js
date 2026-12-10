@@ -174,10 +174,10 @@ crisis.P2.a|水污染风险监测；跨市流域污染应急协作；跨省流�
         evidence = crisis.evidence; full = crisis.full; partial = crisis.partial; wrong = crisis.wrong;
       } else {
         topic=p.title; fact=p.fact + '。'; evidence=p.evidence; full=p.full; wrong=p.wrong;
-        partial = route === 'trap' ? '拒绝请托与利益，先登记已查接触，余项限期补核' :
-          '先办凭证完整的部分，余项列明期限，整体结果延后';
+        partial = route === 'trap' ? '先拒绝请托和好处，记下这次接触，其他往来以后再查' :
+          '先做已经查清的部分，剩下的另约时间';
       }
-      var actions = [full,partial,'保留原件与待核清单，申请有权复核，维持必要衔接',wrong];
+      var actions = [full,partial,'带上原件和没弄清的问题，请负责人看看，手头工作继续',wrong];
       // 休养选项仍一一对应原来的 great/pass/good/poor 索引。
       if (personal && route === 'crisis') actions = [
         p.full, '按医嘱申请休养，把原件与未完工作交主管安排接手，按程序办理请假',

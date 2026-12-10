@@ -2,7 +2,7 @@
 (function (ST) {
   'use strict';
   var C = ST.content;
-  var labels = ['材料待核','本期安排','反馈未解决','协作分歧','专项复核','销号待验'];
+  var labels = ['说法对不上','先做哪一部分','事情还没解决','双方谈不拢','又查出了问题','现在能算办完吗'];
   var source = ['own','own','people','cross','bureau','key'];
   function counterpart(line, band, internal) {
     if (internal) return '本机关有关承办环节';
@@ -32,34 +32,34 @@
     var party = counterpart(line, band, internal);
     var evidence = profile.evidence, defect = profile.defect, remedy = profile.remedy, part = profile.partial;
     var intro = [
-      party + '的两版资料不一致：' + defect + '。本周报结论，原件可调阅。',
-      party + '报告：' + defect + '。本期只能核验部分工作，扩大范围需追加资源。',
+      party + '送来的两份资料对不上：' + defect + '。这周就要答复，你准备怎么办？',
+      '新一轮工作要开始了，却发现：' + defect + '。人手只够做一部分，你打算怎么安排？',
       (band === 'central' || band === 'province'
-        ? '多地服务反馈与报送结论不符。'
-        : '服务对象提供了与原回复不同的记录。') +
-        party + '未解释：' + defect + '。需核清实际处理结果。',
-      '协作双方分别采信原件和汇总件，书面意见不一致：' + defect + '。分歧影响下一次交接。',
-      '专项复核仍沿用旧结论，新资料却显示：' + defect + '。期限不变，待核内容须如实报送。',
-      party + '申请销号，抽查发现：' + defect +
-        '。有人提议先销号再补证，原件仍可查。'
+        ? '好几个地方都反映，事情没有报告里说的那么顺利。'
+        : '对方又来反映，事情并没有像上次回复说的那样解决。') +
+        '这次发现：' + defect + '。你准备怎么向对方说明情况？',
+      '合作双方各信一套资料，谁也说服不了谁：' + defect + '。工作卡在这里，等你拿主意。',
+      '本来准备沿用上次的结果，新资料却显示：' + defect + '。这周还得说明情况，你准备怎么办？',
+      party + '说事情已经办完，你却发现：' + defect +
+        '。有人建议先算完成、以后再补，你会怎么选？'
     ][kind];
     var full = [
       remedy,
-      remedy + '，排定完整复核',
-      remedy + '，复访实际结果',
-      remedy + '，记录双方分歧',
-      remedy + '，如实报已核与待核项',
-      remedy + '，未达销号条件的留办'
+      remedy + '，再安排剩下的工作',
+      remedy + '，回头问问是否真的解决',
+      remedy + '，把双方分歧说清楚',
+      remedy + '，如实说明还没弄清的地方',
+      remedy + '，没做完就继续处理'
     ][kind];
-    var staged = part + '；余项列明责任、期限，暂不作整体结论';
-    var procedure = '保留原件与异议，列明事实和权限缺口报审，未确认部分待核';
+    var staged = part + '；剩下的约好谁来做、什么时候做';
+    var procedure = '把原件和不同意见交给能作决定的人，先等回复';
     var wrong = [
-      '删去与汇总结论冲突的原始记录，把尚未核实的内容全部写成符合条件',
-      '把本期未覆盖的工作也计为完成，隐去资源与复核缺口',
-      '将自动回复和登记记录写成实际解决，停止接收未解决问题的反馈',
-      '只选有利的一方意见，修改原始对照表以制造各方已经一致的结果',
-      '沿用旧结论并删除新发现的差异，向复核环节报称全部已经核清',
-      '未复验便签销号，将补证日期倒填成销号前已经完成'
+      '删掉对不上的记录，照汇总表说已经没问题了',
+      '没做的也算完成，省得再解释缺人缺时间',
+      '有回复就算解决，不再理会对方的追问',
+      '只听对自己有利的一方，改掉记录说大家都同意了',
+      '照搬上次结果，把新发现的问题藏起来',
+      '先算办完，再把补材料的日期写到前面'
     ][kind];
     return { title:topic + '：' + labels[kind], body:intro + '\n依据：' + evidence + '。\n边界：' +
       boundary(line,band,internal), actions:[full,staged,procedure,wrong], evidence:evidence,

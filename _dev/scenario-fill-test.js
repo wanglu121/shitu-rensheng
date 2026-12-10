@@ -29,7 +29,7 @@ for(const line of Object.keys(ST.content.sectorScenarios)) {
     ok(ev.body.includes(ST.content.sectorScenarios[line][0].evidence),'保留具体业务凭据');
     texts.add(ev.body);
     const full=ev.opts.find(o=>o.decide==='accomplish'),partial=ev.opts.find(o=>o.decide==='tradeoff');
-    if(condition.scope==='sharedPrerequisite')ok(/不拆分实施/.test(partial.text),'共用前置不能拆分绕过');
+    if(condition.scope==='sharedPrerequisite')ok(/前提没弄清，先不分开做/.test(partial.text),'共用前置不能拆分绕过');
     if(full.factResult.status==='pending') {
       eq(full.d.pol,0,'尚未核实的实绩不入账');eq(full.d.panelPending,true);
       ok(!/整体已完成/.test(F.outcome(full.factResult)));
@@ -58,11 +58,11 @@ for(const s of seats.values()) for(const t of all.filter(t=>t.factFill)) {
   for(const o of ev.opts) {
     const old=effective.opts.find(x=>x.decide===o.decide);
     eq(o.tier,old.tier);
-    if(o.decide!=='improper')ok(o.text.startsWith(old.text.split('：')[0]+'：'),'保留岗位施事');
+    if(o.decide!=='improper')ok(!/^(拟办|复核|审核|协调|审定|议事)：/.test(o.text),'选项直接写动作，岗位仍由实例元数据保留');
   }
   ok(ev.body.includes(ST.content.sceneBoundary(t.factFill.line,s.post.band,t.factFill.internal)));
   if(ST.svc.office.describe(s).govHead && ['D','E'].includes(ev.role))
-    ok(ev.opts.find(o=>o.decide==='accomplish').text.includes('商请主责机关'),'政府分管保持协调边界');
+    ok(ev.opts.find(o=>o.decide==='accomplish').text.startsWith('请负责部门：'),'政府分管保持协调边界');
 }
 const make=require('./_office-fixture')(ST);
 function state(role='D') {
@@ -89,7 +89,7 @@ for(let n=0;n<100;n++) {
 }
 const root=resolve(s,t,uid);
 eq(root.rec.factResult.status,'pending');
-ok(root.rec.outcome.includes('未作整体完成结论'));
+ok(root.rec.outcome.includes('事情还没全部解决'));
 const fw=s.followQueue.shift();ok(fw,'没有旧profile的待核也有接续入口');
 eq(fw.root.values.caseFacts,root.ev.values.caseFacts);
 eq(fw.root.scene.actions,choices.map(key=>root.ev.opts.find(o=>o.decide===key).text),
@@ -98,7 +98,7 @@ next(s);
 const ft=all.find(t=>t.id===G.followTplOf(fw));
 const firstFollow=resolve(s,ft,'facts-follow-1',fw);
 eq(firstFollow.ev.values.caseFacts,root.ev.values.caseFacts);
-ok(firstFollow.ev.body.includes(root.ev.body));ok(firstFollow.ev.body.includes('本轮新增材料'));
+ok(firstFollow.ev.body.includes(root.ev.body));ok(firstFollow.ev.body.includes('这次有了新消息'));
 eq(firstFollow.rec.factResult.pending,F.review(fw,s).remaining);
 ok(ST.rt.save.slotWrite(s,0),'实际存档成功');
 const restored=ST.rt.save.slotRead(0);ok(restored);
@@ -109,7 +109,7 @@ if(s.followQueue.length) {
   const second=s.followQueue.shift();next(s);
   const last=resolve(s,all.find(t=>t.id===G.followTplOf(second)),'facts-follow-2',second,'procedural');
   eq(last.rec.factResult.status,'pending','程序选择不能完成缺证业务');
-  ok(last.rec.outcome.includes('未作整体完成结论'));
+  ok(last.rec.outcome.includes('事情还没全部解决'));
   eq(s.followQueue.length,0,'两环后余项留档，不伪造闭环');
 }
 const staff=state('C'),staffRoot=resolve(staff,t,uid);
@@ -118,7 +118,7 @@ eq(staffRoot.rec.d.pol,0);
 for(let n=0;n<4;n++)next(staff);
 const c=D.find(staff,staffRoot.rec.caseId);
 ok(c.status!=='fulfilled','缺证不会被主管时钟自动写成全部兑现');
-ok(staff.cvLog.find(r=>r.uid===uid).outcome.includes('未作整体完成结论'));
+ok(staff.cvLog.find(r=>r.uid===uid).outcome.includes('事情还没全部解决'));
 const staffFollow=staff.followQueue.shift();ok(staffFollow,'经办待核可继续提交材料');
 const staffReply=resolve(staff,all.find(t=>t.id===G.followTplOf(staffFollow)),'staff-follow',staffFollow);
 eq(staffReply.rec.authority,'proposed','经办的补充意见仍须主管审定');

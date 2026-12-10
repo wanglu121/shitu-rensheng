@@ -708,16 +708,16 @@
       copy.targetBands=originalScene.targetBands.slice();
       copy.bandGate=[originalScene.band];
       copy.authoredScenarios=true;
-      copy.body='原事项：\n' + originalScene.body +
-        '\n本轮核对落实结果与余项，前次选择见前情。';
+      copy.body='这件事又有了后续：\n' + originalScene.body +
+        '\n上次的办法有没有用？这次看看结果和还没解决的地方。';
       if (fw.route === 'tranche' || fw.route === 'settlementStage')
         copy.body += '\n未到期部分继续明列，本次核对尚未判定失约。';
       if (!fw.personal) copy.opts=copy.opts.map(function(o,n) {
         var text = [
-          '复核实际结果，按原权限纠正：' + originalScene.actions[0],
-          '核对本期结果与余项：' + originalScene.actions[1],
-          '保留原件、落实记录与异议，事实和权限争点报有权复核',
-          '删改原决定与结果记录，将未完成事项报成全部完成'
+          '接着看实际结果：' + originalScene.actions[0],
+          '先看这次做成了哪些：' + originalScene.actions[1],
+          '带上原件、进展和不同意见，请负责人拿主意',
+          '改掉原来的记录，把没做完的也说成完成了'
         ][n];
         return Object.assign({},o,{text:text});
       });

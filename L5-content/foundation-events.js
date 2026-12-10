@@ -60,25 +60,25 @@
   var system = { org:'party', prop:'party', polaff:'party', united:'party', cyber:'party', office:'party',
     policy:'party', 'party-lead':'party', court:'legal', proc:'legal', superv:'disc', npc:'npc' };
   var starts = {
-    own:'这是本机关在办事项。', people:'当事人要求就这个问题得到实际答复。',
-    bureau:'主管机关要求报送事实、依据和处理结果。', cross:'协作单位正在等本机关的书面意见。',
-    key:'主管机关把进度和实际结果都列入本次督办。'
+    own:'手头又有一件事要处理。', people:'对方想知道，这件事到底解决了没有。',
+    bureau:'主管在等你的答复。', cross:'合作单位正等你拿个主意。',
+    key:'这件事被重点催办，进展怎么样？'
   };
   var job = {
-    'C.staff':['职责：你负责核实拟办，权利、资金和范围调整须报有权负责人。','拟办'],
-    'C.inner':['职责：你负责科室复核，最终决定报机关审定。','复核'],
-    D:['职责：你审核分管意见，方案、资金和权利调整按权限报审。','审核'],
-    E:['职责：你协调内部衔接，重大事项须经集体程序。','协调'],
-    M:['职责：你审定本机关工作，独立审查、其他机关权力和集体决定各按程序。','审定'],
-    P:['职责：你组织职责内议事，业务结论按法定或集体程序作出。','议事'],
-    'D.head':['职责：你只协调分管单位，审批、执法和个案决定交主责机关。','商请主责机关'],
-    'E.head':['职责：你协调部门资金、工期与职责接口，超出分工报政府集体研究。','商请主责机关']
+    'C.staff':['职责：你来查清情况、提建议，涉及钱和权利的决定要交主管。'],
+    'C.inner':['职责：你先替科室把关，最后由机关作决定。'],
+    D:['职责：你替分管工作把关，超出权限的事要向负责人说明情况。'],
+    E:['职责：你来协调内部配合，大事要一起商量。'],
+    M:['职责：你能决定本机关的工作，但不能替其他机关或集体拍板。'],
+    P:['职责：你主持讨论，业务决定仍由相应负责人或会议作出。'],
+    'D.head':['职责：你负责协调，审批、执法和案件交负责部门处理。'],
+    'E.head':['职责：你协调钱、人手和进度，超出分工的大事要集体商量。']
   };
   function choice(name, actions) {
-    var j = job[name];
     return actions.map(function (o) {
       var k = K.indexOf(o.decide), text = actionText(o);
-      var out = Object.assign({}, o, { text:k === 3 ? text : j[1] + '：' + text });
+      var head = name === 'D.head' || name === 'E.head';
+      var out = Object.assign({}, o, { text:k === 3 || !head ? text : '请负责部门：' + text });
       // 本部门办理与跨机关协调的权限不同，协调者不发放本部门的款项、不启动项目。
       if (name === 'D.head' || name === 'E.head') {
         delete out.startProject;
@@ -103,9 +103,9 @@
         });
         if (name === 'D.head' || name === 'E.head') opts = opts.map(function (o,n) {
           if (n === 3) return Object.assign({}, o, { text:'为赶协调进度，向职责外单位直接下达业务结论，并删除主责机关的不同意见' });
-          return Object.assign({}, o, { text:n === 0 ? '核对业务凭据并处理缺陷，政府协调资源与衔接' :
-            n === 1 ? '先办已核且资源允许的部分，余项另列期限' :
-            '保留各方意见，将分工或资源争点提交政府研究' });
+          return Object.assign({}, o, { text:n === 0 ? '查清问题再处理，我来协调人手和配合' :
+            n === 1 ? '先做条件够的部分，剩下的再约时间' :
+            '带上各方意见，请政府一起商量分工和资源' });
         });
         result.bandViews[band] = Object.assign({}, result, scene, { body:scene.body + '\n' + job[name][0],
           opts:choice(name,opts), slots:t.slots || {} });

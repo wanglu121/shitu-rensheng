@@ -44,11 +44,11 @@ for (const [key,r] of Object.entries(C.departmentFunctions)) {
     const complete = ev.opts.find(o=>o.decide==='accomplish');
     assert.ok(complete.text.includes(r.scene.remedy),'完整办理选择保留职能自己的动作');
     const phased = ev.opts.find(o=>o.decide==='tradeoff');
-    assert.match(phased.text,/不拆分实施/,'共用前置缺失不靠切分绕过');
+    assert.match(phased.text,/前提没弄清，先不分开做/,'共用前置缺失不靠切分绕过');
     assert.ok(!ev.opts.some(o=>o.startProject),'内容补缺不越权启动项目');
     const rec = G.resolve(s,uid,ev.opts.indexOf(complete));
     assert.equal(rec?.factResult?.status,'pending',key+' 证据不足时原事项继续待核');
-    assert.match(rec.outcome,/未作整体完成结论/);
+    assert.match(rec.outcome,/事情还没全部解决/);
     const next = s.followQueue[0] || s.followBacklog[0];
     assert.ok(next?.root.scene.body.includes(r.scene.evidence),key+' 接续保留部门证据');
     assert.equal(next.root.tplId,id);

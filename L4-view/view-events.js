@@ -411,8 +411,8 @@
   /* ---------------- 详情层 ---------------- */
   /* A receipt reads the settled record only; it never resolves or saves an event. */
   function receiptStatus(rec) {
-    if (rec.authority === 'proposed') return '已送审';
-    if (rec.factResult && rec.factResult.status === 'pending') return '已登记待核';
+    if (rec.authority === 'proposed') return '已交主管';
+    if (rec.factResult && rec.factResult.status === 'pending') return '还有后续';
     return '已办';
   }
   function openReceipt(s, ev) {
@@ -422,7 +422,7 @@
     if (!rec) return;
     openSheet({
       level: 'L4', title: ev.title,
-      foot: function (foot) { foot.appendChild(h('span', 'muted', '已办回执 · 仅供回看')); }
+      foot: function (foot) { foot.appendChild(h('span', 'muted', '回顾这次处理')); }
     }, [{ key: 'receipt', tab: '', build: function (pane) {
       pane.appendChild(h('div', 'receipt-state', receiptStatus(rec)));
       pane.appendChild(h('h2', 'receipt-label', '当时选择'));
@@ -476,7 +476,7 @@
 
   function meetingRecord(pane,c) {
     var m = c.meeting, C = ST.cfg.meetings;
-    pane.appendChild(h('h2','receipt-label','会议决议与落实'));
+    pane.appendChild(h('h2','receipt-label','会上怎么定，后来怎么做'));
     m.sessions.forEach(function (v) {
       var section = h('section','meeting-session');
       section.appendChild(h('h3',null,v.name + ' · ' + C.results[v.result]));
@@ -495,9 +495,9 @@
     });
     var duties = {direction:'统筹方向',coordination:'协调接口',supervision:'督办落实',
       decision:'审定行政方案',resources:'安排资源',execution:'组织执行',proposal:'论证拟案'};
-    pane.appendChild(h('p','receipt-note','本人责任：' + Object.keys(m.responsibility).map(function (k) { return duties[k]; }).join('、')));
-    pane.appendChild(h('p','receipt-note',m.credit ? '落实核验已入账：政绩 ' + m.credit.pol.toFixed(2) + '，按本人职责计一次，多重兼任不叠加。' :
-      '过会不直接领取政绩，实际成果按落实核验记账。'));
+    pane.appendChild(h('p','receipt-note','你负责：' + Object.keys(m.responsibility).map(function (k) { return duties[k]; }).join('、')));
+    pane.appendChild(h('p','receipt-note',m.credit ? '事情有了实际成果，政绩 +' + m.credit.pol.toFixed(2) + '；兼任多个职务也只算一次。' :
+      '会上通过还不算做成，等实际结果出来再记政绩。'));
     if (m.rounds.length > 1) pane.appendChild(h('p','muted','原议题已研究 ' + m.rounds.length + ' 轮，历史决议保留。'));
     (m.supplements || []).forEach(function (r) {
       pane.appendChild(h('p','receipt-note',r.status === 'waiting' ? '补证与有权机关复核：等待书面回复，未获实施授权。' : r.reply));
@@ -509,16 +509,16 @@
     function draw() {
       var preview = ST.svc.meeting.preview(s,item,ev,opt,Object.assign({},action,c ? {except:c.id} : {}));
       if (!preview) return;
-      openSheet({level:'L4',className:'ev-meeting-sheet',title:ev.title + ' · 会议审议',foot:function (foot) {
-        foot.appendChild(h('span','muted',c ? '原议题修订重议 · 不另占名额' :
-          '整件事务只占一次名额 · 提交后登记决议'));
-        var back = h('button','ev-skip','返回拟案');
+      openSheet({level:'L4',className:'ev-meeting-sheet',title:ev.title + ' · 上会商量',foot:function (foot) {
+        foot.appendChild(h('span','muted',c ? '再商量一次，不另占名额' :
+          '这件事只占一个名额'));
+        var back = h('button','ev-skip','换个方案');
         back.addEventListener('click',function () {
           if (c) openMeetingRevision(s,c,onChanged); else openDetail(s,ev,onChanged);
         });
         foot.appendChild(back);
       }},[{key:'meeting',tab:'',build:function (pane) {
-        pane.appendChild(h('h2','receipt-label','会前拟案'));
+        pane.appendChild(h('h2','receipt-label','你提的办法'));
         pane.appendChild(h('p','ev-detail-body',opt.text));
         var preparation = h('div','meeting-actions');
         Object.keys(C.approaches).forEach(function (key) {
@@ -528,7 +528,7 @@
           preparation.appendChild(b);
         });
         pane.appendChild(preparation);
-        pane.appendChild(h('p','receipt-note','协调不代审批；收缩范围减少本期覆盖。'));
+        pane.appendChild(h('p','receipt-note','一起商量也不能替代审批；少做一些，剩下的就得以后再做。'));
         preview.sessions.forEach(function (v) {
           var section = h('section','meeting-session');
           section.appendChild(h('h2','receipt-label',v.name));
@@ -554,12 +554,12 @@
         });
         var voting = preview.sessions.some(function (v) { return v.access.vote; });
         var govChair = preview.sessions.some(function (v) { return v.type === 'gov' && v.access.chair; });
-        pane.appendChild(h('h2','receipt-label',govChair ? '听取集体讨论后，作出行政决定' :
-          voting ? '听取成员意见后，作出本人表态' : '提交本人汇报意见'));
+        pane.appendChild(h('h2','receipt-label',govChair ? '大家说完了，你怎么定？' :
+          voting ? '听完大家的意见，你怎么说？' : '说说你的建议'));
         var choices = h('div','ev-detail-opts');
         (voting || govChair ? ['support','modify','defer','reject'] : ['support']).forEach(function (position) {
-          var text = govChair ? ({support:'按原方案决定',modify:'修改后决定',defer:'暂缓决定',reject:'不采纳本方案'}[position]) :
-            voting ? C.positions[position] : '提交汇报，按有权会议决议办理';
+          var text = govChair ? ({support:'就按这个办法',modify:'改一改再做',defer:'先缓一缓',reject:'这个办法不采用'}[position]) :
+            voting ? ({support:'我支持',modify:'改一改再说',defer:'先缓一缓',reject:'我不同意'}[position]) : '把建议交给会议，等大家决定';
           var b = h('button','opt-btn',text);
           b.addEventListener('click',function () {
             var request = {approach:action.approach,position:position};
@@ -639,11 +639,11 @@
       pane.appendChild(question);
       if (supporting.length) {
         var details = h('details','ev-supporting');
-        details.appendChild(h('summary',null,'依据与职责'));
+        details.appendChild(h('summary',null,'看看背景和分工'));
         details.appendChild(h('div','ev-detail-body',supporting.join('\n')));
         pane.appendChild(details);
       }
-      if (ST.svc.meeting.route(s,{},ev)) pane.appendChild(h('p','meeting-route','先选拟案，再听取会议意见并表态。'));
+      if (ST.svc.meeting.route(s,{},ev)) pane.appendChild(h('p','meeting-route','先提个办法，再上会听听大家怎么说。'));
       if (ev.chain) pane.appendChild(chainBox(ev));
     }
 
@@ -676,7 +676,7 @@
       title: ev.title,
       foot: function (foot) {
         /* 名额与不可撤销用纯文字说明，不依赖颜色（§7.3 / §12.4） */
-        foot.appendChild(h('span', 'muted', '选择即提交 · 本月需办 ' + slotMax(s) + ' 件'));
+        foot.appendChild(h('span', 'muted', '选好就办理 · 本月办 ' + slotMax(s) + ' 件'));
         var skip = h('button', 'ev-skip', '稍后办理');
         skip.addEventListener('click', closeSheet);
         foot.appendChild(skip);
