@@ -196,10 +196,13 @@
     },
     /* 正厅起：年度补缺轮次有固定的匿名履职画像，资格和评分与玩家共用。
      * 以下画像分布是游戏平衡参数，不是现实干部统计，也不是最终分区间。
-     * opening 单独控制年度供给；画像只描述既往履职，不模拟完整 NPC 生涯。 */
+     * opening 是首次供给核验的概率；画像只描述既往履职，不模拟完整 NPC 生涯。 */
     seniorVacancies: {
       model: 'profile-v1',
       firstMonth: 2, lastMonth: 11, bonusScale: 0.20, bonusCap: 0.05,
+      /* 同职级连续任职期间，每次有效年度供给核验后增加 5 个百分点。
+       * 有缺、无缺都计次；两条通道同年共用结果，资格不足与查看不计次。 */
+      openingStep: 0.05, openingCap: 0.90,
       profileAttempts: 16, tenureExtra: 6,
       education: [
         { key: 'bachelor', weight: 0.55 }, { key: 'master', weight: 0.30 },
@@ -214,10 +217,10 @@
           net: [70, 96], sub: [80, 98], rep: [88, 99], risk: [0, 12] }
       ],
       tiers: {
-        8: { opening: 0.90, rivals: 2 },
-        9: { opening: 0.82, rivals: 2 },
-        10: { opening: 0.70, rivals: 3 },
-        11: { opening: 0.60, rivals: 3 }
+        8: { opening: 0.75, rivals: 2 },
+        9: { opening: 0.70, rivals: 2 },
+        10: { opening: 0.60, rivals: 3 },
+        11: { opening: 0.55, rivals: 3 }
       }
     },
 
@@ -364,6 +367,18 @@
     var U = ST.cfg.util, e = [], i, j, v, r, s, pv, got;
     var C = ST.cfg.score;
     var COLS = ['perf', 'pol', 'net', 'sub', 'rep', 'clean'];
+    var vacancies = C.seniorVacancies;
+    if (!Number.isInteger(vacancies.firstMonth) || !Number.isInteger(vacancies.lastMonth) ||
+        vacancies.firstMonth < 1 || vacancies.lastMonth > 12 || vacancies.firstMonth > vacancies.lastMonth)
+      e.push('高层补缺核验月份无效');
+    if (!isFinite(vacancies.openingStep) || vacancies.openingStep < 0 ||
+        !isFinite(vacancies.openingCap) || vacancies.openingCap <= 0 || vacancies.openingCap > 1)
+      e.push('高层累进供给参数无效');
+    [8, 9, 10, 11].forEach(function (lv) {
+      var tier = vacancies.tiers[lv];
+      if (!tier || !isFinite(tier.opening) || tier.opening < 0 || tier.opening > vacancies.openingCap ||
+          !Number.isInteger(tier.rivals) || tier.rivals < 1) e.push('高层职级 ' + lv + ' 供给参数无效');
+    });
 
     /* ---- 权重 12 行 × 每行六项合计 1.00 ---- */
     e = e.concat(U.len(C.weights, 12, 'T36 权重表'));

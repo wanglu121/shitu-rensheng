@@ -83,7 +83,7 @@ for(const lv of [8,9,10,11]) {
       const rank=PR.seniorStanding(player);
       return {key,pol,score:rank.playerScore,oldWon:rank.playerScore>oldBest,newWon:rank.rank===1,rank:rank.rank};
     });
-    samples.push({seed,lv,open:PR.vacancy(s).status==='open',oldBest,newBest:standing.rivalScore,strategies,
+    samples.push({seed,lv,open:PR.tryPromote(copy(s)).vacancy==='open',oldBest,newBest:standing.rivalScore,strategies,
       candidates:standing.candidates.map(c=>({id:c.id,score:c.score,base:c.baseS,bonus:c.bonus,
         age:c.profile.age,education:names[c.profile.education],kind:c.profile.profileKind,
         perf:c.profile.perf.score,pol:c.f.detail.polPts,risk:c.profile.reviewRisk,

@@ -42,6 +42,8 @@
     init(s).attempts.push({ y: s.date.y, m: s.date.m, org: !!(opt && opt.org),
       called: !!result.called, ok: !!result.ok, reason: result.reason || '',
       p: result.info ? result.info.p : 0, S: result.info ? result.info.S : null,
+      vacancyChecked: !!result.vacancyChecked, opening: result.opening == null ? null : result.opening,
+      vacancyAttempt: result.vacancyAttempt || null,
       rank: result.rank || null, total: result.info && result.info.standing ? result.info.standing.total : null });
   };
   C.diagnose = function (s, year) {
@@ -56,6 +58,7 @@
       months: observed.length, eligibleMonths: observed.filter(function (x) { return x.eligible; }).length,
       orgAttempts: attempts.filter(function (x) { return x.org; }).length,
       ownAttempts: attempts.filter(function (x) { return !x.org; }).length,
+      vacancyChecks: d ? d.attempts.filter(function (x) { return x.y === year && x.vacancyChecked; }).length : 0,
       passed: attempts.filter(function (x) { return x.ok; }).length,
       crossMonth: months.reduce(function (n, x) { return n + x.crossMonth; }, 0),
       projectOffers: months.reduce(function (n, x) { return n + x.projectOffers; }, 0),

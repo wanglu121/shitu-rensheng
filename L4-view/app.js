@@ -401,7 +401,7 @@
     bar.setAttribute('data-focus-key', 'promotion');
     var l = h('div', 'pm-l');
     if (ca.senior && ca.qualified && ca.vacancy) {
-      l.appendChild(h('b', null, ca.ok && !asked ? '高层实缺可参选' : '高层晋升进度'));
+      l.appendChild(h('b', null, ca.ok && !asked ? '高层补缺可申请' : '高层晋升进度'));
       l.appendChild(h('span', 'pm-s', ca.vacancy.text));
     } else if (asked) {
       l.appendChild(h('b', null, '本年度已进行晋升申请'));
@@ -422,11 +422,14 @@
   function openPromo() {
     var PR = ST.svc.promote;
     var ca = PR.canApply(S);
+    var supplyCfg = ST.cfg.score.seniorVacancies;
     var sh = sheet('仕途进度 · ' + playerRankName());
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 10px;';
     tip.textContent = ca.max ? '已经到最高职级。' : ca.senior ?
-      '先核对任职、绩效和政绩。每年 2—11 月可能开放一轮补缺；个人申请与组织考察共用候选榜，本职级当年考察一次后即结案。'
+      '先核对任职、绩效和政绩。每年 ' + supplyCfg.firstMonth + '—' + supplyCfg.lastMonth +
+      ' 月可核验一次补缺机会；个人申请与组织考察共用结果。有缺、无缺都计次，下一次有缺概率增加 ' +
+      Math.round(supplyCfg.openingStep * 100) + ' 个百分点，最高 ' + Math.round(supplyCfg.openingCap * 100) + '%。'
       : '晋升要同时满足层级年限与岗位年限。满足后可自行申请；上级也会在每年2—12月随机发起考察。';
     sh.body.appendChild(tip);
 
@@ -446,6 +449,7 @@
         '月开始记录；本年度已观察 ' + dg.months + ' 个月，资格满足 ' + dg.eligibleMonths + ' 个月。' :
         '从本版本继续游玩后开始记录，不补算旧年度的考察机会。'));
       sh.body.appendChild(kv('本年实际晋升考察', '上级 ' + dg.orgAttempts + ' 次 · 自请 ' + dg.ownAttempts + ' 次'));
+      if (ca.senior) sh.body.appendChild(kv('本年补缺核验', (dg.vacancyChecks || 0) + ' 次（含无缺）'));
       sh.body.appendChild(kv('考察通过', dg.passed + ' 次（任职以实际择岗为准）'));
       sh.body.appendChild(kv('本年事项机会', '跨月接续 ' + dg.crossMonth + ' 件 · 立项入口 ' + dg.projectOffers + ' 件'));
       var blockText = Object.keys(dg.blockers).map(function (k) { return k + ' ' + dg.blockers[k] + ' 个月'; }).join(' · ');
@@ -459,8 +463,15 @@
     ca.items.forEach(function (x) {
       var row = h('div', 'pm-row' + (x.ok ? ' ok' : ''));
       row.appendChild(h('span', 'k', x.ok ? '✓' : '·'));
-      row.appendChild(h('span', 'n', x.label));
-      row.appendChild(h('span', 'v', (x.curText || (x.cur + (x.unit || ''))) + ' / ' + x.need + (x.unit || '')));
+      var label = h('span', 'n', x.label);
+      var value = h('span', 'v', (x.curText || (x.cur + (x.unit || ''))) + ' / ' + x.need + (x.unit || ''));
+      if (x.key === 'vacancy') {
+        row.style.alignItems = 'flex-start';
+        label.style.flex = '0 0 72px';
+        value.style.cssText = 'flex:1 1 0;min-width:0;line-height:1.7;';
+      }
+      row.appendChild(label);
+      row.appendChild(value);
       /* 处分冻结行可点 → 弹出全部处分记录（用户 2026-11-11） */
       if (x.key === 'punish') {
         row.style.cursor = 'pointer';
@@ -486,14 +497,20 @@
           : '') +
         (ca.fame ? '\n本年「风评清廉」在册：组织评价好，评估与过会都略有加分。' : '');
       sh.body.appendChild(extra);
+      if (ca.senior && ca.vacancyProgress) {
+        var vp = ca.vacancyProgress;
+        sh.body.appendChild(muted('本级已有效核验 ' + vp.count + ' 次；下一次（第 ' + vp.attempt +
+          ' 次）有缺概率 ' + Math.round(vp.opening * 100) + '%。资格不足、查看进度和同年重复提交不计次。'));
+      }
       var edName = { bachelor:'本科', master:'硕士', doctor:'博士' }[S.education] || '本科';
       var edBoost = ST.svc.promote.educationBoost(S);
       sh.body.appendChild(muted('学历：' + edName + ' · 本岗位层级助力 ×' + edBoost.toFixed(2) +
         (ca.senior ? '，计入候选人竞争评分。' : '，计入晋升机会。') +
         '年限、政绩、处分和实际岗位空缺条件仍需满足。'));
-      if (ca.senior && ca.qualified && ca.vacancy && ca.vacancy.status === 'open' && ca.standing) {
+      if (ca.senior && ca.qualified && ca.vacancy &&
+          ['ready', 'open'].indexOf(ca.vacancy.status) >= 0 && ca.standing) {
         sh.body.appendChild(h('h3', null, '本年度候选人'));
-        sh.body.appendChild(muted('匿名履职画像按游戏参数合成；与你共用资格和六项评分公式。名单年内固定，按当前综合分排序；同分采用固定年度次序。'));
+        sh.body.appendChild(muted('匿名履职画像按游戏参数合成；与你共用资格和六项评分公式。提交后先核验是否有缺，有缺才按此榜考察。名单年内固定，同分采用固定年度次序。'));
         ca.standing.rows.forEach(function (r, index) {
           var line = h('div', 'pm-candidate');
           line.style.cssText = 'font-size:12px;line-height:1.8;padding:10px 0;border-bottom:1px solid var(--line);';
@@ -514,15 +531,16 @@
       }
     }
 
-    /* 用户 m08530⑧：自主申请一年只能申请一次，申请后按钮即置灰（次年恢复）。
-     * 另一条通道是「上级发起考核」，不受此限——见 yearlyReview()。 */
+    /* 基层自主申请一年一次。高层补缺核验由个人与组织共用年度记录，
+     * 有缺、无缺都在实际提交后锁定，次年恢复。 */
     var asked = (S.promoAskY === S.date.y);
     var canAsk = ca.ok && !asked;
 
     var btn = h('button', 'btn primary');
     btn.style.cssText = 'width:100%;margin-top:14px;';
-    btn.textContent = ca.pending ? '已有待择岗安排，先完成任命' : ca.senior ? (canAsk ? '申请参加本席位考察' :
-      ca.vacancy ? ca.vacancy.text : '暂未达到候选资格') : asked ? '本年度已进行晋升申请，次年可再申请'
+    btn.textContent = ca.pending ? '已有待择岗安排，先完成任命' : ca.senior ? (canAsk ? '申请核验空缺并参加考察' :
+      ca.vacancy ? ['none', 'unavailable'].indexOf(ca.vacancy.status) >= 0 ?
+        '本年度补缺已核验，次年再试' : ca.vacancy.text : '暂未达到候选资格') : asked ? '本年度已进行晋升申请，次年可再申请'
       : (ca.ok ? '申请晋升' : '条件未满足，暂不能申请');
     btn.disabled = !canAsk;
     if (!canAsk) btn.style.opacity = '.45';
@@ -531,8 +549,11 @@
       S.promoAskY = S.date.y;          // 申请即占用本年名额
       var r = PR.tryPromote(S);
       if (!r.called) {
-        S.promoAskY = null;              // 压根没提交成功，不占用本年名额
-        sh.close(); alertBox(r.reason || '本次不能申请'); return;
+        if (!r.vacancyChecked) S.promoAskY = null;  // 无缺核验已经提交，保留本年记录。
+        else ST.rt.save.write(S);
+        sh.close();
+        if (r.vacancyChecked) render();
+        alertBox(r.reason || '本次不能申请'); return;
       }
       if (r.ok) {
         /* 6.5：晋升成功不是直接上任，先按配置推岗位让玩家挑。

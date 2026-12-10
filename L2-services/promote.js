@@ -216,6 +216,34 @@
       return r.y === s.date.y && r.lv === s.lv;
     })[0];
   }
+  function vacancyCheckFor(s) {
+    return (s.seniorVacancyChecks || []).filter(function (r) {
+      return r.y === s.date.y && r.lv === s.lv;
+    })[0];
+  }
+  /* 只计算，不写状态。平调保留同级进度，实际提级/降级后的任期从头计算。 */
+  PR.vacancyProgress = function (s) {
+    var rule = seniorRule(s.lv);
+    if (!rule) return null;
+    var rankMonth = s.lastPromoMonth || 0, count = 0;
+    var checks = (s.seniorVacancyChecks || []).filter(function (r) {
+      return r.lv === s.lv && r.rankMonth === rankMonth;
+    });
+    if (checks.length) count = Math.max.apply(null, checks.map(function (r) { return r.attempt; }));
+    else {
+      /* 旧档只能认定仍有记录的那一次考察，不猜测此前未留档的无缺核验。 */
+      var entryYear = s.date.y - Math.floor(((s.stats.months || 0) - rankMonth) / 12);
+      if ((s.seniorRounds || []).some(function (r) {
+        return r.lv === s.lv && r.y >= entryYear && !(s.seniorVacancyChecks || []).some(function (checked) {
+          return checked.lv === r.lv && checked.y === r.y;
+        });
+      })) count = 1;
+    }
+    var c = S0().seniorVacancies;
+    return { count: count, attempt: count + 1, rankMonth: rankMonth,
+      opening: +Math.min(c.openingCap, rule.opening + count * c.openingStep).toFixed(4),
+      step: c.openingStep, cap: c.openingCap };
+  };
 
   /* 资格检查不调用 prob，供玩家、组织通道和画像生成共用，避免生成时递归。 */
   PR.qualification = function (s) {
@@ -337,25 +365,48 @@
       rivalScore: candidates.length ? Math.max.apply(null, candidates.map(function (r) { return r.score; })) : null,
       candidates: candidates, rows: rows };
   };
-  /* 日期和局种子决定哪一年有哪一个缺；查看界面、换岗、读档均不会重抽。 */
+  /* 查看只展示待核验机会与概率；实际申请/组织考察才查供给并计次。
+   * 已查结果整年固定，后续查看、换岗、换通道、读档都不能重新核验。 */
   PR.vacancy = function (s) {
     var rule = seniorRule(s.lv);
     if (!rule) return null;
-    var c = S0().seniorVacancies, round = decisionFor(s);
-    if (round) return { status: 'filled', text: round.won ? '本轮已通过考察' : '本席位已由其他候选人获得' };
+    var c = S0().seniorVacancies, round = decisionFor(s), checked = vacancyCheckFor(s);
+    var progress = PR.vacancyProgress(s);
+    var meta = { progress: progress, attempt: checked ? checked.attempt : progress.attempt,
+      opening: checked ? checked.opening : progress.opening };
+    function result(status, text, extra) { return Object.assign({}, meta, { status: status, text: text }, extra); }
+    if (round) return result('filled', round.won ? '本轮已通过考察' : '本席位已由其他候选人获得',
+      checked ? null : { attempt: null, opening: null });
+    if (checked && checked.status !== 'open')
+      return result(checked.status, '本年度第 ' + checked.attempt + ' 次核验（有缺概率 ' +
+        Math.round(checked.opening * 100) + '%）：' +
+        (checked.status === 'none' ? '无可补缺席位' : '暂无可任命席位') + '，本年不再重复核验');
     if (s.date.m < c.firstMonth || s.date.m > c.lastMonth)
-      return { status: 'outside', text: '当前不在补缺期' };
-    var y = s.date.y;
-    if (roundRng(s, 'opening', y).next() >= rule.opening)
-      return { status: 'none', text: '本年度无可补缺席位' };
-    var seats = ST.svc.offers.seniorSeats(s, y).filter(function (seat) {
+      return result('outside', '当前不在补缺期');
+    if (!checked) return result('ready', '第 ' + progress.attempt + ' 次补缺核验待提交 · 有缺概率 ' +
+      Math.round(progress.opening * 100) + '%');
+    var seats = ST.svc.offers.seniorSeats(s, checked.y).filter(function (seat) {
       return ST.svc.office.assess(s, seat, 'promote').ok;
     });
     if (!seats.length)
-      return { status: 'unavailable', text: '暂无可任命的席位' };
-    return { status: 'open', text: seats.length === 1 ? '空缺：' + seats[0].deptName + ' · ' + seats[0].title :
-      '本轮有 ' + seats.length + ' 个可任命实缺', seat:seats[0], seats:seats };
+      return result('unavailable', '暂无可任命的席位');
+    return result('open', seats.length === 1 ? '空缺：' + seats[0].deptName + ' · ' + seats[0].title :
+      '本轮有 ' + seats.length + ' 个可任命实缺', { seat:seats[0], seats:seats });
   };
+
+  function inspectVacancy(s) {
+    var progress = PR.vacancyProgress(s), status = 'none';
+    if (roundRng(s, 'opening', s.date.y).next() < progress.opening) {
+      var seats = ST.svc.offers.seniorSeats(s, s.date.y).filter(function (seat) {
+        return ST.svc.office.assess(s, seat, 'promote').ok;
+      });
+      status = seats.length ? 'open' : 'unavailable';
+    }
+    s.seniorVacancyChecks = s.seniorVacancyChecks || [];
+    s.seniorVacancyChecks.push({ y: s.date.y, lv: s.lv, rankMonth: progress.rankMonth,
+      attempt: progress.attempt, opening: progress.opening, status: status });
+    return PR.vacancy(s);
+  }
 
   /* 只从本年度已胜出的那一席任命；不接受空池兜底或同年的第二次考察。 */
   PR.seniorAppointments = function (s, placement) {
@@ -373,15 +424,21 @@
 
   function contest(s, info) {
     var v = PR.vacancy(s);
-    if (v.status !== 'open') return { called: false, reason: v.text, info: info, vacancy: v.status };
+    if (v.status !== 'ready' && v.status !== 'open')
+      return { called: false, reason: v.text, info: info, vacancy: v.status };
     var standing = info.standing;
     if (!standing || !standing.complete)
       return { called: false, reason: '本轮候选名单尚未齐备，暂不考察', info: info, vacancy: 'unavailable' };
+    var vacancyChecked = v.status === 'ready';
+    if (vacancyChecked) v = inspectVacancy(s);
+    if (v.status !== 'open') return { called: false, vacancyChecked: vacancyChecked,
+      opening: v.opening, vacancyAttempt: v.attempt, reason: v.text, info: info, vacancy: v.status };
     var won = standing.rank === 1;
     s.seniorRounds = (s.seniorRounds || []).filter(function (r) { return r.lv !== s.lv; });
     s.seniorRounds.push({ y: s.date.y, lv: s.lv, won: won, model: standing.model,
       playerScore: standing.playerScore, playerRank: standing.rank, candidates: standing.candidates });
     return { called: true, ok: won, skip: false, info: info, vacancy: v.status, seat: v.seat, seats: v.seats,
+      vacancyChecked: vacancyChecked, opening: v.opening, vacancyAttempt: v.attempt,
       rivalScore: standing.rivalScore, rank: standing.rank,
       reason: won ? '' : '本席位由综合评价排序靠前的候选人获得' };
   }
@@ -529,6 +586,7 @@
       return {
         ok: false, max: false, pending: true, S: info.S, pv: info.pv, p: info.p,
         senior: !!info.senior, standing: info.standing, rivals: info.rivals,
+        vacancyProgress: info.senior ? PR.vacancyProgress(s) : null,
         items: [{ key: 'pending', label: '待择岗', cur: '岗位未选定', need: '先完成择岗', ok: false }]
       };
     }
@@ -541,15 +599,17 @@
     }
     var qualified = qualification.ok;
     var vacancy = info.senior && qualified ? PR.vacancy(s) : null;
-    if (vacancy && vacancy.status === 'open' && (!info.standing || !info.standing.complete))
+    if (vacancy && (vacancy.status === 'ready' || vacancy.status === 'open') &&
+        (!info.standing || !info.standing.complete))
       vacancy = { status: 'unavailable', text: '本轮候选名单尚未齐备' };
     if (vacancy) items.push({ key: 'vacancy', label: '高层席位', cur: vacancy.text,
-      need: '本轮有可任命空缺', ok: vacancy.status === 'open' });
-    var allOk = qualified && (!vacancy || vacancy.status === 'open');
+      need: '本年可核验补缺机会', ok: vacancy.status === 'ready' || vacancy.status === 'open' });
+    var allOk = qualified && (!vacancy || vacancy.status === 'ready' || vacancy.status === 'open');
     return {
       ok: allOk, items: items, p: info.p, S: info.S, pv: info.pv,
       comp: info.comp, to: info.to, fame: !!info.fame, senior: !!info.senior,
       qualified: qualified, vacancy: vacancy, rivals: info.rivals, standing: info.standing,
+      vacancyProgress: info.senior ? PR.vacancyProgress(s) : null,
       famBoost: info.famBoost
     };
   };

@@ -58,24 +58,27 @@ function find(check,lv=8){
   }
   throw Error('没找到自然夹具');
 }
-const empty=find(s=>PR.vacancy(s).status==='none');
+const empty=find(s=>PR.tryPromote(copy(s)).vacancy==='none');
 const initialRng=copy(empty.rng);
 eq(PR.canApply(empty).qualified,true,'无空缺仍可达候选资格');
-eq(PR.canApply(empty).ok,false,'没有空缺不能申请');
+eq(PR.canApply(empty).ok,true,'供给尚未核验时允许正式申请');
 for (const org of [false,true]) eq(PR.tryPromote(empty,{org}).called,false,'无缺两渠道都不考察');
+eq(empty.seniorVacancyChecks.length,1,'无缺核验计一次，两通道同年共用结果');
+eq(PR.canApply(empty).ok,false,'已核验无缺后不能重复申请');
 eq(empty.rng,initialRng,'无缺不推进随机流');
-eq(empty.seniorRounds,undefined,'无缺不消耗考察机会');
+eq(empty.seniorRounds,undefined,'无缺不伪造综合考察结果');
 eq(E.directPromote(empty,false,false),false,'高层空池兜底不可晋升');
 eq(E.directPromote(empty,false,true),false,'高层空池不能变相闲职晋升');
 eq(E.beginPromotion(empty,{called:true,ok:true}),null,'无胜出记录不创建任命');
 eq(OF.makePending(empty,'promote'),null,'普通推荐渠道不能造高层岗位');
-empty.date.m=1;eq(PR.vacancy(empty).status,'outside','一月不开放');
-empty.date.m=12;eq(PR.vacancy(empty).status,'outside','十二月不另开一轮');
+const outside=state(750000);
+outside.date.m=1;eq(PR.vacancy(outside).status,'outside','一月不开放');
+outside.date.m=12;eq(PR.vacancy(outside).status,'outside','十二月不另开一轮');
 
 const loser=find(s=>{ const r=PR.tryPromote(copy(s));return r.called&&!r.ok; });
 const winner=find(s=>{ const r=PR.tryPromote(copy(s));return r.called&&r.ok; });
 const once=copy(loser), before=copy(loser);
-eq(PR.vacancy(loser).seat,PR.canApply(loser).vacancy.seat,'观察显示同一席位');
+eq(PR.vacancy(loser),PR.canApply(loser).vacancy,'观察显示同一待核验机会与概率');
 eq(loser,before,'查看晋升与空缺不改状态');
 const rejected=PR.tryPromote(once);
 ok(rejected.called&&!rejected.ok,'个人实际落选');
@@ -86,7 +89,7 @@ eq(PR.tryPromote(later,{org:true}).called,false,'个人失败后组织不能重�
 eq(SV.importText(SV.exportText(once),1),true,'落选记录能存读档');
 eq(PR.tryPromote(SV.slotRead(1),{org:true}).called,false,'读档后两条通道仍共用已决席位');
 const fresh=find(s=>{
-  s.date.y++;return PR.vacancy(s).status==='open';
+  s.date.y++;return PR.tryPromote(copy(s)).vacancy==='open';
 });
 fresh.seniorRounds=[{y:fresh.date.y-1,lv:fresh.lv,won:false}];
 ok(PR.tryPromote(fresh,{org:true}).called,'次年有新缺可正常参加');
@@ -143,7 +146,7 @@ const weak=copy(winner), strong=copy(winner);
 weak.polLedger[0].amount=PR.canApply(weak).items.find(x=>x.key==='pol').need;
 strong.polLedger[0].amount=680;
 ok(PR.prob(strong).S>PR.prob(weak).S,'资格以上仍由已兑现政绩拉开综合分');
-eq(PR.vacancy(weak).seat,PR.vacancy(strong).seat,'政绩不会凭空改变岗位数量');
+eq(OF.seniorSeats(weak,weak.date.y),OF.seniorSeats(strong,strong.date.y),'政绩不会凭空改变岗位数量');
 strong.stayFix=0.28;
 const p=PR.prob(strong).standing;
 strong.stayFix=0;eq(PR.prob(strong).standing,p,'旧存档等待加成不叠入高层竞争');

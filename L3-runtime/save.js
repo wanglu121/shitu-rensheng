@@ -90,7 +90,7 @@
     if (!objectArrays(s, ['polLedger', 'projects', 'chains', 'punish', 'docs', 'cvLog', 'perfLog',
         'postHis', 'careerPosts', 'dutyLedger', 'reviewLog', 'followQueue', 'followBacklog',
         'followHandover', 'people', 'pool', 'assetLog', 'loans', 'trapLedger', '_deferredIncidents',
-        'decisionCases', 'annualReports', 'disciplineEvidence', 'seniorRounds', 'businessFlows']) ||
+        'decisionCases', 'annualReports', 'disciplineEvidence', 'seniorRounds', 'seniorVacancyChecks', 'businessFlows']) ||
         !objectFields(s, ['rng', 'pay', 'acc', 'entry', 'asset', 'family', 'skipLedger', 'evSkip',
           'evShow', 'fpShow', 'sceneShow', 'linkState', '_monthSrcUsed', 'panelBase', 'panelY0',
           'worldAxis', 'pendingReview', 'pendingOffer', 'perfPlan', 'over', 'stocks', 'careerDiag', 'riskLedger',
@@ -139,6 +139,22 @@
             f.residual.every(function (n) { return Number.isInteger(n) && n >= 0; });
         }) || s.caseFactShown && !Object.values(s.caseFactShown).every(Number.isInteger)) return false;
     var roundLevels = {};
+    var checkYears = {}, checkProgress = {};
+    if (!(s.seniorVacancyChecks || []).every(function (r) {
+      var grade = s.rankSystem === 'foundation' ? r.lv : legacyLv(r.lv);
+      var key = r.lv + '|' + r.y, period = r.lv + '|' + r.rankMonth;
+      if (!Number.isInteger(r.lv) || !ST.svc.promote.requiresVacancy(grade) ||
+          !Number.isInteger(r.y) || r.y < 1 || r.y > s.date.y || checkYears[key] ||
+          !Number.isInteger(r.rankMonth) || r.rankMonth < 0 || r.rankMonth > s.stats.months ||
+          !Number.isInteger(r.attempt) || r.attempt < 1 ||
+          !num(r.opening) || r.opening < 0 || r.opening > 1 ||
+          ['none', 'unavailable', 'open'].indexOf(r.status) < 0) return false;
+      var previous = checkProgress[period];
+      if (previous ? r.y <= previous.y || r.attempt !== previous.attempt + 1 : r.attempt > 2) return false;
+      checkYears[key] = r;
+      checkProgress[period] = r;
+      return true;
+    })) return false;
     /* 履职画像轮次保留作出决定时的分数。只校验快照结构与排序一致性，
      * 不用新版配置重算，避免调平后取消旧版已经获准的任命。 */
     function candidateSnapshot(r, lv) {
@@ -165,6 +181,8 @@
       if (!Number.isInteger(r.lv) || !ST.svc.promote.requiresVacancy(grade) || roundLevels[r.lv] ||
           !Number.isInteger(r.y) || r.y < 1 || r.y > s.date.y || typeof r.won !== 'boolean') return false;
       roundLevels[r.lv] = true;
+      var supplyCheck = checkYears[r.lv + '|' + r.y];
+      if (supplyCheck && supplyCheck.status !== 'open') return false;
       if (r.model != null) {
         if (r.model !== 'profile-v1' || !num(r.playerScore) || r.playerScore < 0 ||
             !Number.isInteger(r.playerRank) || !objects(r.candidates) ||
@@ -240,6 +258,7 @@
         'passed', 'crossMonth', 'projectOffers']) && obj(v.blockers) &&
         Object.keys(v.blockers).every(function (k) { return num(v.blockers[k]); }) &&
         typeof v.current === 'string' && optional(v.since, date) &&
+        optional(v.vacancyChecks, num) &&
         optional(v.last, function (a) { return date(a) && (a.p === null || num(a.p)) && typeof a.ok === 'boolean'; });
     }
     if (s.careerDiag && (!date(s.careerDiag.since) || !objects(s.careerDiag.months) ||
@@ -250,6 +269,9 @@
           return date(a) && (a.p === null || num(a.p)) && typeof a.org === 'boolean' && typeof a.called === 'boolean' &&
             typeof a.ok === 'boolean' && typeof a.reason === 'string' &&
             optional(a.S, num) && optional(a.rank, function (n) { return Number.isInteger(n) && n > 0; }) &&
+            optional(a.vacancyChecked, function (v) { return typeof v === 'boolean'; }) &&
+            optional(a.opening, function (n) { return num(n) && n >= 0 && n <= 1; }) &&
+            optional(a.vacancyAttempt, function (n) { return Number.isInteger(n) && n > 0; }) &&
             optional(a.total, function (n) { return Number.isInteger(n) && n > 0; });
         }))) return false;
     if (!(s.annualReports || []).every(function (r) {
@@ -357,6 +379,7 @@
     job(s.post);
     (s.postHis || []).forEach(job);
     (s.seniorRounds || []).forEach(function (r) { rank(r, 'lv'); });
+    (s.seniorVacancyChecks || []).forEach(function (r) { rank(r, 'lv'); });
     (s.punish || []).forEach(function (r) {
       ['lv','fromLv','toLv'].forEach(function (k) { rank(r, k); });
     });
