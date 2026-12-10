@@ -433,6 +433,9 @@
   function isIdleDept(dept) {
     return /政策研究室|法制工作委员会|主席团办公室|文史|参事/.test(String(dept || ''));
   }
+  OF.isIdlePost = function (post) {
+    return !!post && (post.sys === 'peoplecongress' || isIdleDept(post.dept || post.deptName));
+  };
   OF.sysPool = function (s, lv, cls) {
     var PP = ST.svc.postpath, C = ST.cfg.posts;
     if (!C.sysPosts) return [];
@@ -516,10 +519,7 @@
     /* 晋升/重用/轮岗是「更重要平台」，闲职部门（政策研究室/人大工委）
      * 只留给 idle 明升暗降池——用户 2026-11-20：晋升重用老出闲职不合理。 */
     if (o.excludeIdle) {
-      var noIdle = pool.filter(function (p) { return !isIdleDept(p.dept); });
-      /* 只有过滤后仍有岗才排除闲职——某些 (band,lv) 的系统口全由政策研究室
-       * 之类构成，全滤会让闲职健康回升者无实职可升（effecttest 守护）。 */
-      if (noIdle.length) pool = noIdle;
+      pool = pool.filter(function (p) { return !OF.isIdlePost(p); });
     }
     if (o.sysList) {
       pool = pool.filter(function (p) { return o.sysList.indexOf(p.sys) >= 0; });
@@ -718,7 +718,9 @@
     if (type === 'promote' && lv >= 10) return ST.svc.promote.seniorAppointments(s);
     if (lv >= 11 && ['reuse','rotate','marginal'].indexOf(type) >= 0)
       return OF.centralTransfer(s, type);
-    if (type === 'idle' && (lv >= 11 || lv >= 10 && s._idleLvUp)) return [];
+    if (type === 'idle' && lv >= 11 && !s._idleLvUp)
+      return centralPool(s, s.date.y, 'idle', [Math.min(lv, 12)], s);
+    if (type === 'idle' && lv >= 10 && s._idleLvUp) return [];
 
     if (type === 'promote' && lv === 0) {
       /* ⑦ 科员→主任科员是「职级晋升」，不是职务晋升：基本就在本部门本机关，
@@ -807,6 +809,7 @@
        * 身份随任命授予（postpath REQUIRES gate=false），不设前置。 */
       if (own && own.band !== 'central' && ownKind === 'chief' &&
           C.GOV_CHIEF.test(rawTitle)) own = null;
+      if (own && OF.isIdlePost(own)) own = null;
       if (own) { own.tag = '本机关内部晋升'; list = dedupe([own].concat(list), s); }
       /* 用户 m22027：部门内设处室（部内设司/厅内设处/局内设科）的干部，
        * 「想去地方任职机会还是比较少」——现实里央地交流是小规模、
@@ -901,7 +904,7 @@
         var aimLower = to <= 3;
         var srcDeptLow = (s.post && (s.post.deptName || (s.post.org && s.post.org.top))) || '';
         var localLow = aimLower && !force && !deptPoolOverride && pool.indexOf(curBand) >= 0 &&
-          localCount < 6 && srcDeptLow && !lawWide;
+          localCount < 6 && srcDeptLow && !OF.isIdlePost(s.post) && !lawWide;
         if (localLow) localCount++;
         var cross = true;
         if (innerBorn && crossLeft <= 0 && pool.indexOf(curBand) >= 0) cross = false;
@@ -1464,7 +1467,7 @@
        * 常规「平调闲职」（任期届满／临退休未晋升／健康失能）则职级不变。
        * 注意：这里必须用 _idleLvUp 而不是 _nearRetirePlacing —— 后者只表达「为什么退二线」，
        * 曾经的写法会让临退休平调、健康平调也被上抬一级，与「职级不变」的口径冲突。 */
-      var lvIdle = s._idleLvUp ? Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1) : lv;
+      var lvIdle = s._idleLvUp ? Math.min(12, lv + 1 + (s._skipLevel ? 1 : 0)) : lv;
       var capI = (OF.CAP && OF.CAP.idle) || 2;
       for (i = 0; i < capI; i++) {
         cand = PP.idleCandidate(s, rng, { lv: lvIdle, slot: i });
@@ -1651,7 +1654,7 @@
 
     /* 6.5 规则①：晋升类必须严格高一职级（破格提拔 s._skipLevel 时为高两级） */
     var toLv = Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1 + (s._skipLevel ? 1 : 0));
-    if (type === 'promote') list = list.filter(function (c) { return c.lv === toLv; });
+    if (type === 'promote') list = list.filter(function (c) { return c.lv === toLv && !OF.isIdlePost(c); });
     /* 含金量从高到低排，玩家一眼看出哪个是「要害」 */
     list.sort(function (a, b) { return b.pv - a.pv; });
 
@@ -1694,7 +1697,7 @@
 
   /* 高层补缺席位来自现有建制表。用独立年度子流和独立辖区起点，不从玩家换岗后的
    * 推荐池临时补一个，也不推进推荐池随机数或久缺计数。 */
-  OF.seniorSeat = function (s, year) {
+  OF.seniorSeat = function (s, year, legacy) {
     var PP = ST.svc.postpath, C = ST.cfg.posts, R = ST.svc.rng, to = s.lv + 1;
     var rng = R.at(s.seed, 'senior-seat|' + year + '|' + to), bands = PP.bandPool(to);
     if (!bands.length) return null;
@@ -1705,7 +1708,7 @@
       var seat = entries.length && rng.next() < 0.48 ? PP.sysCandidate(world, rng, {
         band: band, lv: to, entry: rng.pick(entries)
       }) : PP.candidate(world, rng, { band: band, lv: to, sys: 'gov', noSecretary: true });
-      if (!seat || !ST.svc.office.assess(baseline, seat, 'promote').ok) continue;
+      if (!seat || !legacy && OF.isIdlePost(seat) || !ST.svc.office.assess(baseline, seat, 'promote').ok) continue;
       var pv = OF.pvOf(seat);
       seat.type = 'promote'; seat.tag = '实缺任命';
       seat.pv = pv.pv; seat.pvParts = pv.parts;
@@ -1715,33 +1718,55 @@
     return null;
   };
 
-  function centralPool(s, year, type, grades, actor) {
+  function centralPool(s, year, type, grades, actor, legacy) {
     var PP = ST.svc.postpath, C = ST.cfg.posts, R = ST.svc.rng;
     var rng = R.at(s.seed, 'central-vacancies|' + year + '|' + type + '|' + grades.join(','));
     var world = { seed: s.seed, post: {} }, cap = ST.cfg.move.slots.senior;
     var rows = [];
     grades.forEach(function (lv) { rows = rows.concat(C.centralSeats(lv)); });
-    /* Ensure each displayed choice is a distinct seat; rebuilding the offer is pure. */
+    if (type === 'idle') rows = rows.filter(function (row) { return row.sys === 'peoplecongress'; });
+    if (type === 'reuse' || type === 'rotate') rows = rows.filter(function (row) {
+      return row.sys !== 'peoplecongress';
+    });
+    /* 晋升年度池固定包含实权与闲职两类，年龄/健康不改变空缺供给或竞争结果。 */
     var out = [];
     while (rows.length && out.length < cap) {
-      var idx = rng.int(rows.length), entry = rows.splice(idx, 1)[0];
+      var eligible = rows;
+      if (type === 'promote' && !legacy && out.length < 2) eligible = rows.filter(function (row) {
+        return (row.sys === 'peoplecongress') === (out.length === 0);
+      });
+      if (!eligible.length) break;
+      var entry = eligible[rng.int(eligible.length)], idx = rows.indexOf(entry);
+      rows.splice(idx, 1);
       var c = PP.sysCandidate(world, rng, { band:'central', lv:entry.lv, entry:entry });
       if (!c || !ST.svc.office.assess(actor, c, type).ok) continue;
       var rating = OF.pvOf(c);
-      c.type = type; c.tag = type === 'promote' ? '实缺任命' : '中央席位交流';
+      c.type = type === 'promote' && !legacy && OF.isIdlePost(c) ? 'idle' : type;
+      c.tag = type === 'promote' ? '实缺任命' : type === 'idle' ? '退居二线·民大常委会' : '中央席位交流';
       c.pv = rating.pv; c.pvParts = rating.parts; c.coreName = OF.coreName(c.core); c.signal = OF.signalOf(c);
       out.push(c);
     }
     return out;
   }
-  OF.seniorSeats = function (s, year) {
+  OF.seniorSeats = function (s, year, legacy) {
     if (s.lv < 10) {
-      var single = OF.seniorSeat(s, year);
-      return single ? [single] : [];
+      var single = OF.seniorSeat(s, year, legacy);
+      if (!single) return [];
+      if (legacy) return [single];
+      var R = ST.svc.rng, world = { seed: R.derive(s.seed, 'senior-idle-place|' + year + '|' + s.lv), post: {} };
+      var idle = ST.svc.postpath.idleCandidate(world, R.at(s.seed, 'senior-idle|' + year + '|' + s.lv),
+        { lv: s.lv + 1, slot: 0 });
+      if (!idle) return [];
+      idle.type = 'idle'; idle.tag = '实缺任命·闲职';
+      idle.seat = 'idle|' + year + '|' + s.lv + '|' + idle.band + '|' + idle.deptName + '|' + idle.title;
+      var rating = OF.pvOf(idle);
+      idle.pv = rating.pv; idle.pvParts = rating.parts; idle.coreName = OF.coreName(idle.core);
+      idle.signal = OF.signalOf(idle);
+      return [single, idle];
     }
     if (s.lv > 11) return [];
     return centralPool(s, year, 'promote', [s.lv + 1],
-      { lv:s.lv, post:{}, attrs:{ health:100 }, date:{ y:year, m:1 } });
+      { lv:s.lv, post:{}, attrs:{ health:100 }, date:{ y:year, m:1 } }, legacy);
   };
   OF.centralTransfer = function (s, type) {
     return centralPool(s, s.date.y, type, s.lv >= 12 ? [12,13] : [11], s);
@@ -1758,7 +1783,7 @@
     s._skipLevel = false;
     if (!list.length) return null;
     s.pendingOffer = { type: type, list: list, y: s.date.y, m: s.date.m, payOnAppointment: true,
-      targetLv: type === 'promote' ? list[0].lv : null };
+      targetLv: type === 'promote' || type === 'idle' ? list[0].lv : null };
     return s.pendingOffer;
   };
 
@@ -1771,7 +1796,7 @@
     var c = pend.list[idx];
     if (!c) return null;
     if (pend.seniorYear != null) {
-      var seat = ST.svc.promote.seniorAppointments(s).find(function (item) {
+      var seat = ST.svc.promote.seniorAppointments(s, pend.placement).find(function (item) {
         return item.seat === c.seat;
       });
       if (!seat || pend.seniorYear !== s.date.y ||
@@ -1783,15 +1808,16 @@
       }
       c = seat;  /* 任命一律取原定席位，不能替换为其他岗位或修改薪资所用字段。 */
     }
-    if (s.lv >= 11 && ['reuse','rotate','marginal'].indexOf(pend.type) >= 0) {
-      var exact = OF.centralTransfer(s, pend.type).find(function (item) { return item.seat === c.seat; });
+    if (s.lv >= 11 && ['reuse','rotate','marginal','idle'].indexOf(pend.type) >= 0) {
+      var transfer = pend.type === 'idle' ? OF.build(s, 'idle') : OF.centralTransfer(s, pend.type);
+      var exact = transfer.find(function (item) { return item.seat === c.seat; });
       if (!exact) { OF.lastError = '所选岗位不属于本年度的同级调动席位'; return null; }
       c = exact;
     }
     var from = s.lv;
     /* 旧待选存档也要复核；拒绝时工资、履历、项目和事件全部保持原状。 */
     if (ST.svc.office) {
-      var assessmentState = pend.type === 'promote' && pend.targetLv === s.lv + 2
+      var assessmentState = pend.targetLv === s.lv + 2
         ? Object.assign({}, s, { _skipLevel: true }) : s;
       var checked = ST.svc.office.assess(assessmentState, c, pend.type);
       if (!checked.ok) { OF.lastError = checked.reason; return null; }
@@ -1850,9 +1876,7 @@
       highConfig: c.highConfig || null,
       lineOrg: c.lineOrg || (c.org && c.org.top) || c.deptName,
       requires: c.requires || (ST.cfg.posts.boundReqOf && ST.cfg.posts.boundReqOf(c)),
-      /* 闲职务标记（2026-11-09）：闲职不是「临时岗位」，而是一条状态——
-       * 在岗期间晋升概率折减（promote.prob）、不再参与轮岗与重用（flatRules）。
-       * 换到任何实职即自动为 false。 */
+      /* 闲职标记只描述当前任职去向；晋升仍独立评估六项条件。 */
       idle: c.type === 'idle'
     };
     /* 常委副县长标记透传（用户 2026-11-17）：orgMembership/roles/入常门槛按它识别

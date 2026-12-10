@@ -267,13 +267,15 @@ function idleState(h) {
 }
 var sI0 = idleState(40);
 var prI0 = ST.svc.promote.tryPromote(sI0, { org: true });
-ok(!prI0.called && /履职线/.test(prI0.reason || ''),
-  '闲职 + 健康 40（当期无法履职）→ 不列晋升考察', prI0.reason);
+ok(prI0.called,
+  '闲职 + 健康 40 → 仍列晋升考察，去向另判', prI0.reason);
 
 var sI1 = idleState(80);
 var prI1 = ST.svc.promote.tryPromote(sI1, { org: true });
 ok(prI1.called, '闲职 + 健康 80（已回升）→ 重新列入考察，不是一眼看到头',
   JSON.stringify({ called: prI1.called, p: prI1.info && prI1.info.p, reason: prI1.reason }));
+ok(prI0.info.p === prI1.info.p && prI0.ok === prI1.ok,
+  '同种子只改健康，晋升概率与结果一致');
 
 var sIdleA = idleState(80), sIdleB = idleState(80);
 sIdleB.post.idle = false;

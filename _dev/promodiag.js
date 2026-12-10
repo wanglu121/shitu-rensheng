@@ -63,7 +63,7 @@ function report(mode, label) {
     console.log('归一化：绩效 ' + tip.f.f1.toFixed(2) + ' 政绩 ' + tip.f.f2.toFixed(2) +
       '(累计' + tip.norms.detail.polPts + '/Bz' + tip.norms.detail.bz + ') 人脉 ' + tip.f.f3.toFixed(2) +
       ' 僚属 ' + tip.f.f4.toFixed(2) + ' 口碑 ' + tip.f.f5.toFixed(2) +
-      ' 健康 ' + tip.f.f6.toFixed(2) + ' 廉洁 ' + tip.f.f7.toFixed(2));
+      ' 廉洁 ' + tip.f.f7.toFixed(2));
     console.log('权重：' + JSON.stringify(tip.w));
   }
   var ca = ST.svc.promote.canApply(s);

@@ -151,8 +151,13 @@
           !ST.svc.promote.requiresVacancy(s.rankSystem === 'foundation' ? s.lv : legacyLv(s.lv)) ||
           s.pendingOffer.targetLv !== s.lv + 1 ||
           !(s.seniorRounds || []).some(function (r) { return r.lv === s.lv && r.y === s.date.y && r.won; }) ||
-          !Array.isArray(s.pendingOffer.list) || s.pendingOffer.list.length !==
-            (s.rankSystem === 'foundation' && s.lv >= 10 ? ST.cfg.move.slots.senior : 1))) return false;
+          !Array.isArray(s.pendingOffer.list) || !s.pendingOffer.list.length ||
+          (s.pendingOffer.placement != null && ['idle','active'].indexOf(s.pendingOffer.placement) < 0) ||
+          !s.pendingOffer.list.every(function (c) {
+            return c.lv === s.pendingOffer.targetLv &&
+              (!s.pendingOffer.placement || (c.type === 'idle') === (s.pendingOffer.placement === 'idle'));
+          }) ||
+          s.pendingOffer.list.length > (s.rankSystem === 'foundation' && s.lv >= 10 ? ST.cfg.move.slots.senior : 2))) return false;
     function judgment(v) {
       return obj(v) && ['amount', 'baseMonths', 'months', 'returnedPrincipal', 'outstanding'].every(function (k) {
         return num(v[k]) && Number.isInteger(v[k]) && v[k] >= 0;

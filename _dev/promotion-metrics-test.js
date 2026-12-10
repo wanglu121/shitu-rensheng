@@ -1,5 +1,5 @@
 'use strict';
-/* 晋升七项指标、实际资格与平级交流：真实配置和服务，不强制晋升掷骰命中。 */
+/* 晋升六项指标、实际资格与平级交流：真实配置和服务，不强制晋升掷骰命中。 */
 const assert=require('assert');
 const loaded=require('./_loadbrowser')({skipBoot:true}),ST=loaded.ST;
 const {promote:PR,office:O,offers:OF,postpath:PP,punish:PUN}=ST.svc,E=ST.rt.engine;
@@ -23,11 +23,15 @@ for(let lv=0;lv<11;lv++){
   const s=candidate(lv),p=PR.prob(s),base=PR.S(s).S;
   ok(p&&p.p>0&&p.p<=ST.cfg.score.formula.cap.outer,'每个未登顶职级都有正的条件概率');
   ok(PR.canApply(s).qualified,'满足年限、政绩、健康与处分条件时具备候选资格：lv'+lv);
-  for(const key of ['health','net','sub','rep']){
+  for(const key of ['net','sub','rep']){
     const more=copy(s);more.attrs[key]+=10;
     ok(PR.S(more).S>base,'提高'+key+'增加综合分：lv'+lv);
     ok(PR.prob(more).p>=p.p,'提高'+key+'不会反向降低晋升概率');
   }
+  const sick=copy(s);sick.attrs.health=20;
+  eq(PR.S(sick),PR.S(s),'健康不改变晋升评分：lv'+lv);
+  eq(PR.prob(sick),p,'健康不改变晋升概率：lv'+lv);
+  eq(PR.canApply(sick).qualified,true,'健康差仍具备晋升资格：lv'+lv);
   const perf=copy(s);perf.perf.score=95;perf.perf.band='excellent';
   ok(PR.S(perf).S>=base,'绩效不反向影响综合分');
   ok(PR.prob(perf).p>=p.p,'绩效改善不降低晋升概率');
@@ -56,13 +60,15 @@ eq(insufficient.cur,polCondition.need-0.1,'显示实际小数，不四舍五入�
 senior.polLedger[0].amount=polCondition.need;
 eq(PR.canApply(senior).ok,true,'真实到线才可以考察');
 const ended=candidate(7);ended.age=E.retireAge(ended)-1;
-eq(PR.tryPromote(ended).called,false,'退休截断仍执行');
+eq(PR.tryPromote(ended).called,true,'退休前一年仍可晋升考察');
+ended.age=E.retireAge(ended);
+eq(PR.tryPromote(ended).called,false,'实际退休年龄才停止晋升');
 const unfit=candidate(6);unfit.post.idle=true;unfit.attrs.health=59;
-eq(PR.canApply(unfit).ok,false,'闲职健康未到履职线暂不考察');
+eq(PR.canApply(unfit).ok,true,'闲职健康差也能参与晋升考察');
 unfit.attrs.health=80;
 eq(PR.canApply(unfit).ok,true,'恢复健康后重新具备考察资格');
 const active=copy(unfit);active.post.idle=false;
-ok(PR.prob(unfit).p<PR.prob(active).p,'健康恢复后仍按闲职岗位折减');
+eq(PR.prob(unfit).p,PR.prob(active).p,'闲职标记不额外折减晋升概率');
 // 玩家面板的廉政风险通过真实月度传导进入审查风险，不另扣一遍综合分。
 const lowRisk=candidate(6),highRisk=copy(lowRisk);
 lowRisk.attrs.net=highRisk.attrs.net=20;

@@ -25,7 +25,8 @@ function state(seed, lv=8) {
 for(let lv=8;lv<=11;lv++){
   for(let seed=740000;seed<740040;seed++){
     const s=state(seed,lv), seats=OF.seniorSeats(s,s.date.y);
-    eq(seats.length, lv >= 10 ? 4 : 1, '国家级四个实缺，省部以下保留原席位数');
+    eq(seats.length, lv >= 10 ? 4 : 2, '年度固定供给含实权与闲职两类');
+    ok(seats.some(c=>c.type==='idle')&&seats.some(c=>c.type==='promote'),'两类去向均有真实席位');
     eq(new Set(seats.map(c=>c.seat)).size,seats.length,'实缺彼此独立');
     const seat=seats[0];
     ok(seat&&seat.lv===lv+1&&O.assess(s,seat,'promote').ok,'固定空缺都是目标级合法建制');
@@ -102,7 +103,7 @@ const transition=E.beginPromotion(own,r);
 ok(transition&&transition.pending,'胜出后生成待确认任命');
 eq(E.personnelWindow(org).promoted,true,'同一条件的组织通道也按同一竞争榜');
 eq(org.pendingOffer,own.pendingOffer,'两条通道确定同一个实际席位');
-eq(own.pendingOffer.list,[r.seat],'没有出池再挑其他岗位');
+eq(own.pendingOffer.list,r.seats.filter(c=>c.type!=='idle'),'健康且非临退只选择年度池的实权岗位');
 eq(own.pay,wages,'胜出和待选时未提前涨薪');
 eq(own.lv,8,'确认前不变职级');
 eq(SV.importText(SV.exportText(own),2),true,'待任命存档可导入');
@@ -124,6 +125,17 @@ for(const mutate of [
 const old=copy(own);delete old.pendingOffer.seniorYear;delete old.seniorRounds;
 eq(SV.importText(SV.exportText(old),2),true,'旧版已有合法待任命不追溯取消');
 ok(OF.apply(SV.slotRead(2),0),'旧版已进入任命阶段兼容');
+for(const lv of [8,9,10,11]){
+  const previous=state(750101,lv);
+  previous.seniorRounds=[{y:previous.date.y,lv,won:true}];
+  const originalSeats=OF.seniorSeats(previous,previous.date.y,true);
+  previous.pendingOffer={type:'promote',list:originalSeats,y:previous.date.y,m:previous.date.m,
+    targetLv:lv+1,seniorYear:previous.date.y,payOnAppointment:true};
+  eq(SV.importText(SV.exportText(previous),2),true,'旧版高层待任命可导入');
+  const saved=SV.slotRead(2),seat=originalSeats[0];
+  ok(OF.apply(saved,0),'旧版无安置类别按原年度算法复原席位');
+  eq([saved.post.title,saved.post.seat],[seat.title,seat.seat||null],'旧版已获准任命不重抽去向');
+}
 
 const weak=copy(winner), strong=copy(winner);
 weak.polLedger[0].amount=PR.canApply(weak).items.find(x=>x.key==='pol').need;
@@ -136,12 +148,11 @@ strong.stayFix=0;eq(PR.prob(strong).p,p,'旧存档等待加成不叠入高层竞
 PR.bumpStay(strong,false);eq(strong.stayFix,0,'高层不自动累计等待加成');
 for(const [change,key] of [
  [s=>{s.perf.band='pass';},'seniorPerformance'],
- [s=>{s.attrs.health=59;},'seniorFitness'],
  [s=>{s.polLedger=[];},'pol'],
  [s=>{s.pendingReview={kind:'routine'};},'review'],
  [s=>{PUN.add(s,'warn');},'punish'],
  [s=>{s.lastMoveMonth=s.stats.months;},'postYears'],
- [s=>{s.age=E.retireAge(s)-1;},'retire']
+ [s=>{s.age=E.retireAge(s);},'retire']
 ]){
  const s=copy(winner);change(s);
  ok(PR.canApply(s).items.some(x=>x.key===key&&!x.ok),'资格项显示原因 '+key);
@@ -167,16 +178,24 @@ for (const lv of [10,11]) {
     return PR.tryPromote(copy(s)).ok;
   },lv);
   ok(E.beginPromotion(run, PR.tryPromote(run)), '副国及正国实缺获准');
-  eq(run.pendingOffer.list.length, 4, '显示四个可选席位');
+  const activeSeats=OF.seniorSeats(run,run.date.y).filter(c=>c.type!=='idle');
+  eq(run.pendingOffer.list,activeSeats,'只显示本轮实权去向');
   eq(SV.importText(SV.exportText(run),4),true,'四个席位可随存档恢复');
   const after=SV.slotRead(4);
-  const expected=after.pendingOffer.list[3].seat;
-  ok(OF.apply(after,3),'可确认第 4 个任命');
+  const last=after.pendingOffer.list.length-1,expected=after.pendingOffer.list[last].seat;
+  ok(OF.apply(after,last),'可确认最后一个实权席位');
   eq(after.post.seat,expected,'实际任命等于所选席位');
   eq(after.lv,lv+1,'只提升一个职级');
-  for (const type of ['reuse','rotate'])
-    eq(OF.build(after,type).length,4,'高层同级调动四个实职去向');
-  eq(OF.build(after,'idle').length,0,'副国及以上不另造闲置岗位');
+  for (const type of ['reuse','rotate']) {
+    const list=OF.build(after,type);
+    const rows=(after.lv>=12?[12,13]:[11]).flatMap(grade=>C.centralSeats(grade));
+    const legal=rows.filter(row=>row.sys!=='peoplecongress').map(row=>PP.sysCandidate(after,
+      ST.svc.rng.at(after.seed,'transfer-check'),{band:'central',lv:row.lv,entry:row}))
+      .filter(c=>O.assess(after,c,type).ok);
+    eq(list.length,Math.min(4,legal.length),'高层同级调动按真实可任席位数提供去向');
+    ok(list.every(c=>!OF.isIdlePost(c)),'正常高层交流只提供实权去向');
+  }
+  ok(OF.build(after,'idle').every(c=>C.centralPost(c)&&c.sys==='peoplecongress'),'高层闲职使用真实民大席位');
   if (lv===11) {
     eq(PR.prob(after),null,'正国级无进一步晋升');
     const years=after.lastPromoMonth, pay=after.pay.base;

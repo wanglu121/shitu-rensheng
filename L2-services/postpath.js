@@ -1791,6 +1791,13 @@
    * 领导建制，不能借用政府职称或民大常委会领导格位。 */
   PP.idleCandidate = function (s, rng, o) {
     var C = CFG(), lv = o.lv, current = (s.post && s.post.band) || 'county';
+    if (lv >= 11) {
+      var central = C.centralSeats(Math.min(lv, 12)).filter(function (p) {
+        return p.sys === 'peoplecongress';
+      });
+      var entry = central[o.slot || 0];
+      return entry ? PP.sysCandidate(s, rng, { band: 'central', lv: entry.lv, entry: entry }) : null;
+    }
     var bands = PP.bandPool(lv).filter(function (b, i, all) { return all.indexOf(b) === i; });
     if (bands.indexOf(current) >= 0) bands = [current].concat(bands.filter(function (b) { return b !== current; }));
     if (!bands.length) return null;
@@ -1799,6 +1806,23 @@
       city: '市民众代表大会法制工作委员会', county: '县民众代表大会法制工作委员会',
       town: '镇民众代表大会主席团办公室'
     };
+    /* 处级及以上优先民大常委会及内设工委的真实建制；低职级先找政策研究室。
+     * 只有一个对应职位时，第二席使用异地同职，避免两项实际是同一岗位。 */
+    if (lv >= 5) {
+      var congress = [];
+      for (var n = 0; n < bands.length; n++) {
+        congress = congress.concat(C.sysPosts(bands[n], lv).filter(function (p) {
+          return p.sys === 'peoplecongress' && (p.kind === 'deputy' || p.kind === 'inner');
+        }));
+      }
+      congress.sort(function (a, b) { return Number(b.kind === 'deputy') - Number(a.kind === 'deputy'); });
+      if (congress.length) {
+        var row = congress[(o.slot || 0) % congress.length];
+        return PP.sysCandidate(s, rng, {
+          band: row.band, lv: lv, entry: row, rePlaces: !!o.slot, placeSalt: 'idle-' + (o.slot || 0)
+        });
+      }
+    }
     if (!o.slot) {
       for (var i = 0; i < bands.length; i++) {
         var dept = C.partyDeptLabel(bands[i], '政策研究室');

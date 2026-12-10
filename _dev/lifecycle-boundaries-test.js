@@ -21,16 +21,18 @@ function qualified() {
   s.attrs.health = 90;
   return s;
 }
-for (const kind of ['fail', 'unfit', 'training']) {
+for (const kind of ['fail', 'training']) {
   const s = qualified();
   if (kind === 'fail') s.perf.band = 'fail';
-  if (kind === 'unfit') { s.post.idle = true; s.attrs.health = 30; }
   if (kind === 'training') s.perfPlan = { stage: 1, y: 11, sinceMonth: s.stats.months };
   const before = JSON.stringify(s.rng);
   eq(PR.canApply(s).ok, false, kind + ' 在界面条件清单中被拒绝');
   eq(PR.tryPromote(s).called, false, kind + ' 在实际晋升入口中同样拒绝');
   eq(JSON.stringify(s.rng), before, '不满足条件不消耗晋升随机流');
 }
+const unfitCandidate=qualified();unfitCandidate.post.idle=true;unfitCandidate.attrs.health=30;
+ok(PR.canApply(unfitCandidate).ok,'闲职健康差仍可申请晋升');
+eq(PR.tryPromote(unfitCandidate).called,true,'健康不提前冻结实际晋升考察');
 ok(PR.canApply(qualified()).ok, '正常且条件充分的干部仍可申请');
 
 const midyear = qualified();
@@ -260,9 +262,14 @@ for (let lv = 0; lv < ST.cfg.ranks.count; lv++) {
   for (const up of [false, true]) {
     const s = qualified(); s.lv = s.post.lv = lv;
     s._idleLvUp = up;
-    const offers = OF.build(s, 'idle'), target = Math.min(ST.cfg.ranks.count - 1, lv + Number(up));
+    const offers = OF.build(s, 'idle'), target = Math.min(12, lv + Number(up));
     if (target >= 11) {
-      eq(offers.length, 0, '副国及以上不虚构闲置岗位：' + lv + '/' + up);
+      if(up) eq(offers.length,0,'高层晋升须先竞争年度实缺，闲职入口不能绕过');
+      else {
+        eq(offers.length,lv===11?4:1,'高层平级闲职使用实际民大常委会席位数');
+        ok(offers.every(c=>ST.cfg.posts.centralPost(c)&&c.sys==='peoplecongress'),'不虚构高层闲置岗位');
+        ok(offers.every(c=>ST.cfg.ranks.careerLevel(c.lv)===ST.cfg.ranks.careerLevel(lv)),'高层闲职保持职级');
+      }
       continue;
     }
     eq(offers.length, 2, '闲职保留两席真实去向：' + lv + '/' + up);
@@ -280,7 +287,10 @@ for (let lv = 0; lv < ST.cfg.ranks.count; lv++) {
 }
 const policy = qualified();
 policy.lv = policy.post.lv = 7; policy.post.band = 'city'; policy._idleLvUp = true;
-const policyOffer = OF.build(policy, 'idle').find(c => c.line === 'policy');
+const policyRows=PP.sysPostsOfDept('province',8,ST.cfg.posts.partyDeptLabel('province','政策研究室'));
+const policyOffer=PP.sysCandidate(policy,ST.svc.rng.at(policy.seed,'policy-boundary'),
+  {band:'province',lv:8,entry:policyRows[0]});
+policyOffer.type='idle';
 ok(policyOffer && policyOffer.band === 'province' && policyOffer.title === '主任',
   '正厅级政策研领导岗落省委政策研究室，不能编造市委政策研究室市长');
 policy.pendingOffer = { type: 'idle', list: [policyOffer], payOnAppointment: true };

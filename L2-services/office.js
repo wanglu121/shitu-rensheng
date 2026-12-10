@@ -88,9 +88,11 @@
       type === 'demote' ? ST.cfg.ranks.demoteLevel(a.lv, ST.cfg.powers.demote.steps) : a.lv;
     if (type === 'promote' && (a.lv >= 12 || expected > 12) ||
         type !== 'idle' && !sameRank && b.lv !== expected) return { ok: false, reason: '目标职级与变动类型不符' };
-    if (type === 'idle' && (a.lv >= 11 || b.lv >= 11))
-      return { ok:false, reason:'中央副国级及以上不另设闲职席位' };
-    if (type === 'idle' && b.lv !== a.lv && b.lv !== Math.min(12, a.lv + 1))
+    var sameIdleRank = type === 'idle' && ST.cfg.ranks.careerLevel(a.lv) === ST.cfg.ranks.careerLevel(b.lv);
+    if (type === 'idle' && b.lv >= 11 &&
+        (!C.centralPost(c) || b.sys !== 'peoplecongress'))
+      return { ok:false, reason:'高层闲职安置须使用真实民大常委会席位' };
+    if (type === 'idle' && !sameIdleRank && b.lv !== a.lv + 1 + (s._skipLevel ? 1 : 0))
       return { ok: false, reason: '闲职安置只保留职级或按通过的晋升升一级' };
     if (ST.svc.postpath && ST.svc.postpath.invalidGovOffice(c))
       return { ok: false, reason: '政府本级职务不能挂在其他机关' };

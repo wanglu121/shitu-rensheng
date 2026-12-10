@@ -884,26 +884,28 @@
   E.beginPromotion = function (s, result) {
     if (!result || !result.called || !result.ok || s.pendingOffer) return null;
     var PR = ST.svc.promote;
+    var placing = PR.placement(s), why = placing.reason;
     if (PR.requiresVacancy(s.lv)) {
-      var seats = PR.seniorAppointments(s);
+      var placement = placing.idle ? 'idle' : 'active';
+      var seats = PR.seniorAppointments(s, placement);
       if (!seats.length) return null;
       s.pendingOffer = { type: 'promote', list: seats, y: s.date.y, m: s.date.m,
-        targetLv: seats[0].lv, seniorYear: s.date.y, payOnAppointment: true };
-      return { pending: s.pendingOffer, why: '' };
+        targetLv: seats[0].lv, seniorYear: s.date.y, placement: placement, payOnAppointment: true };
+      return { pending: s.pendingOffer, why: why };
     }
     if (PR.requiresVacancy(s.lv + 1) && result.skip) return null;
-    var RP = cfg().move.retirePlacing || {};
-    var near = (s.age + 1) >= (E.retireAge(s) - (RP.nearRetireAgeGap != null ? RP.nearRetireAgeGap : 2));
-    var unfit = RP.unfitHealth && (s.attrs.health || 0) < RP.unfitHealth && s.lv + 1 >= 2;
-    var why = near ? '临近退休' : (unfit ? '健康欠佳无法履职' : '');
     var pending;
     if (why) {
       s._idleLvUp = true;
+      s._skipLevel = !!result.skip;
+      s._nearRetirePlacing = why;
       pending = ST.svc.offers && ST.svc.offers.makePending(s, 'idle');
+      delete s._skipLevel;
       if (!pending) {
         E.directPromote(s, false, true);
         delete s._idleLvUp;
-      } else s._nearRetirePlacing = why;
+        delete s._nearRetirePlacing;
+      }
     } else {
       s._skipLevel = !!result.skip;
       pending = ST.svc.offers && ST.svc.offers.makePending(s, 'promote');
@@ -958,21 +960,7 @@
     /* 无论升不升，都进入下方的平级规则；任职年限的年度读数在 yearEnd 年结时累加 */
 
     if (promoted) {
-      /* 6.5：晋升不是直接落定，而是「推 8 岗、择 1」——这里只生成候选池，
-       * 真正生效在玩家选岗之后（ST.svc.offers.apply）。
-       * m16562③：明升暗降两个特例场景——临退休前晋升 / 健康差无力承担核心职责，
-       * 候选池改推 2 闲职（职级照升、落点闲职）；临退休仍无法晋升者由下方
-       * 晋升未成分支平调闲职。 */
-      /* 履职体检（用户 2026-11-09）：健康 < 60 即无法履职，够格晋升的照升职级、
-       * 但落点只能是闲职（明升暗降，等待退休）。
-       * 判据看**拟任职级**而不是现岗位：科员／主任科员不承担领导职责，健康差
-       * 只影响提拔（f6 已在 S 里扣分）；但一旦这次晋升要进副科及以上（lv≥2 即
-       * 领导职务），健康不到履职线就只能落到闲职 —— 否则会出现「健康 10 的
-       * 主任科员直接升副局长」，下一个月才被体检拎去闲职。 */
-      /* 已在闲职但健康已回升（用户 2026-11-09 二次澄清）：「闲职部门只是晋升概率低，
-       * 不是没有，不能一入闲职就未来一眼看到头」。故**不再**把闲职当终点站、
-       * 也不再把落点强行钉在闲职——健康 ≥ 履职线且考察通过，就按正常择岗走实职；
-       * 概率层面的折减在 promote.prob（idlePromoCoef）里已经算过，不重复。 */
+      /* 考察通过后才按年龄/健康分配实权或闲职去向；职级在确认任命时生效。 */
       var transition = E.beginPromotion(s, pr);
       if (transition && transition.why) {
         log.push('晋升（' + transition.why + '）→ 明升暗降安置' +
@@ -984,37 +972,29 @@
 
     /* 未晋升：停留修正（每多停留一年未晋升，下次晋升概率累加一步）在 yearEnd 年结时推进 */
 
-    /* ---- 履职体检（用户 2026-11-09 原文口径）----
-     * 「健康 60 以下就会认为无法履职……不符合晋升条件的，就让他在任期满的时候
-     *  平调闲职等待退休，不会存在健康 20 以下还在干活。」
-     * 走到这里说明本年没晋升（够格晋升的已在上面进了「明升暗降」通道），于是：
-     *   · 健康 < severeHealth(30) → 严重失能，立即转闲职，不再等任期；
-     *   · 健康 < unfitHealth(60) 且任期届满 → 平调闲职（职级不变）；
-     *   · 健康 < 60 但任期未满 → 原地休养：既不再被重用，也不参加轮岗，
-     *     免得「身体已经干不动了，还被平级重用到更核心的岗位」。
-     * 非领导职务（科员／主任科员）任期线为 0，本就不承担领导职责，
-     * 不进这段，避免科员被反复塞进闲职池。 */
+    /* 未晋升时也用同一安置规则。岗位满一年即可平调，不再等到届满；
+     * 严重失能保留立即安置。已在闲职留任，不重复触发。 */
     var RP0 = cfg().move.retirePlacing || {};
-    var limU = ST.svc.promote.tenureLimit(s);
-    if (RP0.unfitHealth && limU > 0 && !(s.post && s.post.idle) &&
-        (s.attrs.health || 0) < RP0.unfitHealth) {
-      var hNow = Math.round(s.attrs.health || 0);
+    var placing = ST.svc.promote.placement(s);
+    if (placing.idle) {
       var severe = (s.attrs.health || 0) < (RP0.severeHealth != null ? RP0.severeHealth : 30);
-      var dueU = E.getTenure(s, 'post') >= limU;
-      if (s.lv < 11 && ST.svc.offers && (severe || dueU)) {
-        s._nearRetirePlacing = severe ? '健康失能' : '健康欠佳';
-        s._idleLvUp = false;                 /* 平调闲职：职级不变，不上抬 */
+      if (s.post && (s.post.idle || ST.svc.offers.isIdlePost(s.post)))
+        return { log: log, promoted: false, pr: pr };
+      if (ST.svc.offers && (severe || E.getTenure(s, 'post') >= 1)) {
+        s._nearRetirePlacing = placing.reason + '未获晋升';
+        s._idleLvUp = false;
         if (ST.svc.offers.makePending(s, 'idle')) {
-          s._pwAttempts = (s._pwAttempts || 0) + 1;
-          log.push('健康 ' + hNow + ' 低于履职线 ' + RP0.unfitHealth +
-            (severe ? '（严重失能）' : '，任期已届满') + ' → 转任闲职等待退休（职级不变）');
+          /* 同一次考察的落选与闲职安置只计一次，避免突破年度两次上限。 */
+          if (!pr.called) s._pwAttempts = (s._pwAttempts || 0) + 1;
+          log.push(placing.reason + '、未获晋升 → 平调闲职部门（职级不变）');
           pushDoc(s, { kind: '调动', title: '退居二线',
-            summary: '健康 ' + hNow + '／100，已无法承担核心职责，转任闲职（职级不变）' });
+            summary: placing.reason + '，转任闲职（职级不变）' });
           return { log: log, promoted: false, pr: pr };
         }
+        delete s._nearRetirePlacing;
+        delete s._idleLvUp;
       }
-      log.push('健康 ' + hNow + ' 低于履职线 ' + RP0.unfitHealth +
-        '：本年原地休养，不再安排重用或轮岗' + (s.lv < 11 ? '（任期届满转任闲职）' : ''));
+      log.push(placing.reason + '：暂留现岗休养，待符合岗位年限及安置条件');
       return { log: log, promoted: false, pr: pr };
     }
 
@@ -1035,25 +1015,6 @@
        * addon=虚线加挂：正文只写「任」、不写「免去原任职务」。 */
       archiveRedDocs(s, 'reuse', { title: sec + '股长', kind: 'inner', addon: true });
       log.push('主任科员任职已满 ' + E.getTenure(s, 'rank') + ' 年未晋升 → 任' + sec + '股长（部门自任，职级不变，pv +10%）');
-    }
-
-    /* m16562③：临退休无法晋升者 → 平调闲职部门（职级不变、只换闲职；
-     * 必须在平级三规则之前判，否则会被 flatRules 的 reuse/rotate 抢先走掉）
-     * 2026-12-09 修（用户「临退休闲职重复触发」）：原条件提前 nearRetireAgeGap(2)+1
-     * 年、年年命中，且不查 post.idle——已进闲职还会反复触发。改为只在退休前
-     * 一年触发，并加 idle 守卫。 */
-    if (s.lv < 11 && RP0.nearRetireUnpromoted && ST.svc.offers && E.getTenure(s, 'post') >= 1) {
-      var ret0 = E.retireAge(s);
-      if ((s.age + 1) >= ret0 && !(s.post && s.post.idle)) {
-        s._nearRetirePlacing = '临退休未获晋升';
-        s._idleLvUp = false;   /* 平调闲职：职级不变 */
-        if (ST.svc.offers.makePending(s, 'idle')) {
-          s._pwAttempts = (s._pwAttempts || 0) + 1;
-          log.push('距退休已近、本年未获晋升 → 平调闲职部门（职级不变）');
-          pushDoc(s, { kind: '调动', title: '临退休平调', summary: '平调至闲职部门（职级不变）' });
-          return { log: log, promoted: false, pr: pr };
-        }
-      }
     }
 
     /* ②③ 平级三规则（只按公式；年度考核已满两次则不再发起，2026-12-09） */

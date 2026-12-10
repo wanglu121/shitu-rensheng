@@ -204,7 +204,9 @@ assert.equal(SV.importText(SV.exportText(formerPremier),4),true);
 const premier=SV.slotRead(4);
 assert.equal(premier.lv,12);
 assert.equal(C.centralPost(premier.post).title,'总理');
-assert.equal(ST.svc.offers.centralTransfer(premier,'rotate').length,4);
+const transfers=ST.svc.offers.centralTransfer(premier,'rotate');
+assert.equal(transfers.length,3,'总理之外只剩三个合法实权同级分工');
+assert.ok(transfers.every(c=>c.sys!=='peoplecongress'),'正常中央交流提供实权去向');
 
 console.log(JSON.stringify(distribution));
 console.log(`PASS：建制、单位和五口；${seats.size} 类真实岗位的相邻月待办容量；72 个薄条线月份、八选四`);

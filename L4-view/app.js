@@ -4852,10 +4852,11 @@
     if (!pend || !ST.svc.offers) return;
     var PP = ST.svc.postpath;
     var trainingMove = pend.reason === '培训期考核不合格，转岗后继续培训';
-    var idleRankUp = pend.type === 'idle' && pend.list[0] && pend.list[0].lv > S.lv;
+    var idlePlacing = pend.type === 'idle' || pend.placement === 'idle';
+    var idleRankUp = idlePlacing && pend.list[0] && pend.list[0].lv > S.lv;
     var targetRank = pend.list[0] && ST.cfg.ranks.byLv(pend.list[0].lv);
     var senior = pend.seniorYear != null;
-    var title = senior ? '高层实缺 · 确认任命' :
+    var title = senior ? (idleRankUp ? '高层晋升 · 闲职安置' : '高层实缺 · 确认任命') :
       trainingMove ? '培训转岗' : idleRankUp ? '晋升·闲职安置' : ST.svc.offers.label(pend.type);
     var sh = sheet(title + (!senior || pend.list.length > 1 ? '（' + pend.list.length + ' 选 1）' : ''));
     var tip = h('div', 'muted');
@@ -4864,7 +4865,9 @@
      *    科员→主任科员是职级晋升，基本同部门，没有平台可比。 */
     var isRankUp = pend.type === 'promote' && pend.list.length === 1 &&
       pend.list[0] && pend.list[0].tag === '本部门职级晋升';
-    tip.textContent = senior ? '考察已通过。请从本轮可任命的 ' + pend.list.length + ' 个实缺中选择一岗；确认后下发任命。' : trainingMove
+    tip.textContent = senior ? (idleRankUp
+      ? '考察已通过，晋升至' + targetRank.name + '。因临近退休或健康欠佳，安排民大常委会席位；确认后下发任命。'
+      : '考察已通过。请从本轮可任命的 ' + pend.list.length + ' 个实缺中选择一岗；确认后下发任命。') : trainingMove
       ? '培训期考核仍不合格，转岗后继续培训。选定去向后下发任免通知；新岗位培训从实际就任月份起算，任满一年后按年度考核结果处理。'
       : pend.type === 'rotate'
       ? '上级决定对你进行调动：交流轮岗。选定去向即下发任免通知，职级不变，岗位年限重新计算。'

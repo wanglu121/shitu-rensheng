@@ -2,7 +2,7 @@
  * L2-services / promote.js —— 晋升判定（6.9 / 6.10）
  * ----------------------------------------------------------------------------
  * 三步（规格原文照录）：
- *   S   = Σ(权重 × 归一化值)，七项 f₁~f₇ 见 cfg.score.norm
+ *   S   = Σ(权重 × 归一化值)，六项见 cfg.score.norm；年龄/健康只参与安置
  *   g(S)= 0.55 + 1.15 × S
  *   p   = min( base × g(S) × bias(pv) + 停留修正 , 0.95 )，内层另设 0.85 封顶
  *   bias(pv) = 0.80 + 0.40 × pv
@@ -12,7 +12,7 @@
  *   f₁ = 当年绩效/100
  *   f₂ = clamp(政绩分/Bz(lv), 0, 1)，政绩分先按时效折权（≤4年×1.00 / 5–9×0.60 / 10–14×0.30 / ≥15×0.10）
  *   f₃ = clamp((人脉−20)/80,0,1)
- *   f₄ = 僚属/100   f₅ = 口碑/100   f₆ = 健康/100
+ *   f₄ = 僚属/100   f₅ = 口碑/100
  *   f₇ = 处分折减(清白1.00/警告0.92/记过0.80/记大过0.62) × (1 − 0.3×min(审查风险,100)/100)
  * ----------------------------------------------------------------------------
  * M1 实现范围：S / g / pv / 概率 / 升or不升。五路与三轨的落点分配留到 M1.5。
@@ -40,14 +40,18 @@
       key: 'performance', label: '绩效条件', cur: '不合格', need: '合格及以上',
       reason: '当年绩效不合格，暂缓晋升（4.4）'
     };
-    var R = ST.cfg.move && ST.cfg.move.retirePlacing || {};
-    var health = R.unfitHealth != null ? R.unfitHealth : 60;
-    if (s.post && s.post.idle && (s.attrs.health || 0) < health) return {
-      key: 'fitness', label: '闲职健康', cur: s.attrs.health || 0, need: health,
-      reason: '现职为闲职、健康未达履职线，暂不列入考察'
-    };
     return null;
   }
+
+  /* 先决定升不升，再用当前职级的退休线与当期健康确定去向。
+   * 晋升前一年按现职级计算，不能先用拟任职级延后的退休线冲掉闲职安置。 */
+  PR.placement = function (s) {
+    var R = ST.cfg.move.retirePlacing || {}, E = ST.rt.engine;
+    var near = s.age >= E.retireAge(s) - (R.nearRetireAgeGap != null ? R.nearRetireAgeGap : 1);
+    var unfit = (s.attrs.health || 0) < (R.unfitHealth != null ? R.unfitHealth : 60);
+    return { idle: near || unfit, near: near, unfit: unfit,
+      reason: near ? '临近退休' : unfit ? '健康欠佳' : '' };
+  };
 
   /* ---------------- f₂：政绩分按时效折权 ---------------- */
   function polDecayed(s) {
@@ -98,7 +102,7 @@
     return PUNISH_ORDER[worst];
   }
 
-  /* ---------------- 七项归一化 ---------------- */
+  /* ---------------- 六项归一化 ---------------- */
   PR.norms = function (s) {
     var C = S0();
     var perf = (s.perf && typeof s.perf.score === 'number') ? s.perf.score : 60;
@@ -114,7 +118,6 @@
       f3: clamp(((s.attrs.net || 0) - 20) / 80, 0, 1),
       f4: clamp((s.attrs.sub || 0) / 100, 0, 1),
       f5: clamp((s.attrs.rep || 0) / 100, 0, 1),
-      f6: clamp((s.attrs.health || 0) / 100, 0, 1),
       f7: clamp(f7, 0, 1),
       detail: { perf: perf, polPts: +polPts.toFixed(1), bz: bz, risk: risk, punish: tier }
     };
@@ -126,7 +129,7 @@
     var w = C.weights[s.lv] ? C.weights[s.lv].w : C.weights[C.weights.length - 1].w;
     var f = PR.norms(s);
     var S = w.perf * f.f1 + w.pol * f.f2 + w.net * f.f3 + w.sub * f.f4 +
-            w.rep * f.f5 + w.health * f.f6 + w.clean * f.f7;
+            w.rep * f.f5 + w.clean * f.f7;
     var baseS = S;
     /* 风评清廉（2026-11-09）：本年被评为「风评清廉」→ S 加一点，
      * 这是低风险在安全区里唯一还剩下的回报（用户口径「风险越低、小概率获得加成」）。 */
@@ -201,9 +204,6 @@
     if (s.pendingReview) return { key: 'review', label: '正在核查', cur: '待结案', need: '审查结案' };
     if (!s.perf || ['good', 'excellent'].indexOf(s.perf.band) < 0)
       return { key: 'seniorPerformance', label: '高层履职', cur: '未达良好', need: '年度绩效良好' };
-    var health = ST.cfg.move.retirePlacing.unfitHealth || 60;
-    if (s.attrs.health < health)
-      return { key: 'seniorFitness', label: '实职健康', cur: Math.round(s.attrs.health), need: '健康达到 ' + health };
     return null;
   }
 
@@ -236,11 +236,15 @@
   };
 
   /* 只从本年度已胜出的那一席任命；不接受空池兜底或同年的第二次考察。 */
-  PR.seniorAppointments = function (s) {
+  PR.seniorAppointments = function (s, placement) {
     var round = decisionFor(s);
     if (!seniorRule(s.lv) || !round || !round.won) return [];
-    return ST.svc.offers.seniorSeats(s, round.y).filter(function (seat) {
-      return ST.svc.office.assess(s, seat, 'promote').ok;
+    /* 旧存档没有安置类别，按旧年度算法复原已经获准的席位。 */
+    var legacy = !placement && s.pendingOffer && s.pendingOffer.seniorYear != null &&
+      s.pendingOffer.placement == null;
+    return ST.svc.offers.seniorSeats(s, round.y, !!legacy).filter(function (seat) {
+      return ST.svc.office.assess(s, seat, 'promote').ok &&
+        (!placement || (seat.type === 'idle') === (placement === 'idle'));
     });
   };
   PR.seniorAppointment = function (s) { return PR.seniorAppointments(s)[0] || null; };
@@ -312,13 +316,6 @@
     }
     p *= netBoost;
     p *= eduBoost;
-    /* 退居二线的闲职务（用户 2026-11-09：「闲职 + 健康差，晋升可能就较低」）：
-     * 闲职在岗期间晋升概率折减，这是**岗位属性**的折扣，与健康无关。
-     * 注意这是**乘性**折减 —— 它叠加在 f6（健康）之上：健康差先压低 S，
-     * 闲职再压低过会率，「闲职 + 健康差 → 概率只会更低」就是这两笔叠出来的。
-     * 反过来，健康回到履职线以上时闲职折扣仍在（岗位没变），但考察冻结解除。 */
-    var RP = (ST.cfg.move && ST.cfg.move.retirePlacing) || {};
-    if (s.post && s.post.idle && RP.idlePromoCoef) p *= RP.idlePromoCoef;
     /* 风评清廉（2026-11-09）：本年被评为「风评清廉」→ 过会率再乘一个小幅加成。
      * 与 S 的 +0.05 是两笔：S 影响「排名」，这里影响「过会」，都不改变门槛。 */
     var FMx = ST.cfg.effect && ST.cfg.effect.fame;
@@ -373,9 +370,6 @@
     /* A7（4.4）：当年绩效不合格 → 暂缓晋升（能力问题亦不例外，先走培训/转岗轨道） */
     var blocked = fitnessBlock(s);
     if (blocked) return { called: false, reason: blocked.reason, info: info };
-    /* 退居二线且健康未恢复（用户 2026-11-09 二次澄清）：健康 <60 只是**当期状态**，
-     * 当期无法履职 → 不列考察；健康回到履职线以上即重新纳入考察，按 prob 里
-     * 的 idlePromoCoef 折减后照常竞争——闲职只是概率低，不是没机会。 */
     /* 级别年限判定 */
     var lvTenure = ST.rt.engine && ST.rt.engine.getTenure ? ST.rt.engine.getTenure(s, 'rank') : (s.lvYears || 0);
     if (lvTenure < info.minYears) {
@@ -396,9 +390,9 @@
         return { called: false, reason: '政绩不足（' + got.toFixed(0) + ' / ' + need + '）', info: info };
       }
     }
-    /* 到龄前一年不进概率（P0624 退休截断） */
+    /* 实际到龄才停止考察；前一年仍可提级，之后按安置规则安排闲职。 */
     var E = ST.rt.engine;
-    if (s.age >= E.retireAge(s) - 1) return { called: false, reason: '退休截断', info: info };
+    if (s.age >= E.retireAge(s)) return { called: false, reason: '已到退休年龄', info: info };
     if (info.senior) {
       var seniorBlocked = seniorQualification(s);
       if (seniorBlocked) return { called: false, reason: seniorBlocked.label + '：' + seniorBlocked.need, info: info };
@@ -464,8 +458,8 @@
       { key: 'postYears', label: '岗位年限', cur: curPostY, curText: curPostY + ' 年 ' + curPostM + ' 月',
         need: 1, unit: '年', ok: curPostY >= 1 },
       { key: 'punish', label: '处分冻结', cur: frozen ? ('剩 ' + waitY + ' 年') : '无', need: '无', ok: !frozen },
-      { key: 'retire', label: '退休截断', cur: (s.age + ' 岁'), need: '< ' + (E.retireAge(s) - 1) + ' 岁',
-        ok: s.age < E.retireAge(s) - 1 }
+      { key: 'retire', label: '在岗年龄', cur: (s.age + ' 岁'), need: '< ' + E.retireAge(s) + ' 岁',
+        ok: s.age < E.retireAge(s) }
     ];
     var blocked = fitnessBlock(s);
     if (blocked) items.push({ key: blocked.key, label: blocked.label, cur: blocked.cur,
@@ -519,7 +513,7 @@
     var score = OR.sWeight * S + OR.attrWeight * attr;
     /* 闲职在岗（用户 2026-11-09 二次澄清）：「调动考察的时候，本身闲职概率就低」。
      * 闲职不是不能调动，而是同等条件下更难被想起 —— 用一个乘性折扣表达，
-     * 与晋升的 idlePromoCoef 平行。健康 <60 的冻结由 flatRules 拦在前面。 */
+     * 只用于平级重用，不影响晋升资格。健康 <60 的安置由引擎优先处理。 */
     var RPi = (ST.cfg.move && ST.cfg.move.retirePlacing) || {};
     if (s.post && s.post.idle && RPi.idleMoveCoef) score *= RPi.idleMoveCoef;
     return { score: +score.toFixed(4), S: +S.toFixed(4), attr: +attr.toFixed(4) };

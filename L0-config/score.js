@@ -12,7 +12,7 @@
  *   · 4.1 绩效分公式参数（P0548–P0554），供 f₁ 取「当年绩效」
  *
  * 公式（原文照录，供实现核对，本文件只存数据）：
- *   S ＝ Σ(权重 × 归一化值)，七项归一化值 f₁~f₇ 见 norm
+ *   S ＝ Σ(权重 × 归一化值)，绩效/政绩/人脉/僚属/口碑/廉洁六项；健康只决定任职去向
  *   g(S) ＝ 0.55 ＋ 1.15 × S
  *   晋升概率 ＝ min( base × g(S) × [0.80 ＋ 0.40×pv] ＋ 停留修正 , 0.95 )，另设内层封顶 0.85
  *   pv ＝ clamp( 0.35×层级档 ＋ 0.30×部门核心度 ＋ 0.25×岗位类型 ＋ 0.10×核心圈 , 0 , 1 )
@@ -71,6 +71,14 @@
      * 故不设 12→13 晋升权重行；lv12/lv13 的 S 由 promote.js 的末行 fallback 取得。 */
   ];
 
+  /* 2026-12-10：晋升资格与安置分开。剔除原健康列，按剩余六项的
+   * 合计归一化，保留各职级已调平的相对比重。上表保留原数值便于追溯。 */
+  W.forEach(function (row) {
+    var total = 1 - row.w.health;
+    delete row.w.health;
+    Object.keys(row.w).forEach(function (key) { row.w[key] /= total; });
+  });
+
   /* T37 base 表（P0628 起的 12x6 表）：base＝基础概率，mode＝结果模式（6.10.5），
    * step＝每停留一次的晋升概率累加步长，cap＝累加上限，minYears 引 3.2（T37 末列）。
    * 结果模式对应：upOrNot＝升／不升（仅科员→主任科员）；threeTracks＝三轨
@@ -101,22 +109,21 @@
   ST.cfg.score = {
     _src: '6.9 (P0614–P0640) / 6.10 (P0641–P0672) / T36 / T37 末段 / T39 / 6.9 旁注 P0618–P0622、P0627',
 
-    /* ---- ① T36 属性权重表：12 行（12 次晋升），每行七项合计 1.00 ---- */
+    /* ---- ① 属性权重表：12 行（12 次晋升），每行六项合计 1.00 ---- */
     colLabels: {
       perf: '绩效', pol: '政绩', net: '人脉', sub: '僚属',
-      rep: '口碑', health: '健康', clean: '风险（处分折减）'
+      rep: '口碑', clean: '廉洁（风险/处分折减）'
     },
-    colNote: 'T36 原表列序为 绩效/政绩/人脉/僚属/口碑/健康/处分；w.perf 即 f₁，w.pol 即 f₂',
+    colNote: '绩效/政绩/人脉/僚属/口碑/廉洁六项；健康和年龄只决定去向，不进入晋升评分',
     weights: W,
 
-    /* ---- ② 七项归一化口径 f₁~f₇（P0618、P0620） ---- */
+    /* ---- ② 六项归一化；保留旧 f₇ 廉洁编号兼容调用 ---- */
     norm: {
       f1_perf:   { name: '绩效', kind: 'div', by: 100, clamp: [0, 1], src: 'P0620：当年绩效/100；绩效＝流量，每年重算' },
       f2_pol:    { name: '政绩', kind: 'div', by: 'Bz', clamp: [0, 1], src: 'P0618：clamp(政绩分/Bz(职级),0,1)；政绩分先按 decay 折权' },
       f3_net:    { name: '人脉', kind: 'affine', minus: 20, div: 80, clamp: [0, 1], src: 'P0620：clamp((人脉-20)/80,0,1)' },
       f4_sub:    { name: '僚属', kind: 'div', by: 100, clamp: [0, 1], src: 'P0620：clamp(僚属/100,0,1)' },
       f5_rep:    { name: '口碑', kind: 'div', by: 100, clamp: [0, 1], src: 'P0620：clamp(口碑/100,0,1)' },
-      f6_health: { name: '健康', kind: 'div', by: 100, clamp: [0, 1], src: 'P0620：clamp(健康/100,0,1)' },
       f7_clean:  {
         name: '廉洁', kind: 'tier', src: 'P0620：处分折减 × (1 − 0.3×min(审查风险,100)/100)',
         tiers: { clean: 1.00, warn: 0.92, demerit: 0.80, major: 0.62, demote: 0.50 },
@@ -221,7 +228,7 @@
           prob: 0.10, polGE: 0.90, SGE: 0.85, noOpenPunish: true
         }
       },
-      retireCut: true, /* P0624：已达本级退休年龄前一年者本期直接「原地不动」，不进概率计算 */
+      retireCut: true, /* 到本级实际退休年龄才停止晋升；退休前一年只影响任职去向 */
 
       /* ── 岗位空缺竞争系数（规格外的实现层参数，2026-11-02 定）─────────────
        * 3.2 的最低年限回答的是「够格了吗」，没回答「有位置吗」。一个够格的人
@@ -341,9 +348,9 @@
   ST.cfg._check.score = function () {
     var U = ST.cfg.util, e = [], i, j, v, r, s, pv, got;
     var C = ST.cfg.score;
-    var COLS = ['perf', 'pol', 'net', 'sub', 'rep', 'health', 'clean'];
+    var COLS = ['perf', 'pol', 'net', 'sub', 'rep', 'clean'];
 
-    /* ---- T36 12 行 × 每行七项合计 1.00 ---- */
+    /* ---- 权重 12 行 × 每行六项合计 1.00 ---- */
     e = e.concat(U.len(C.weights, 12, 'T36 权重表'));
     for (i = 0; i < C.weights.length; i++) {
       r = C.weights[i];
@@ -357,7 +364,8 @@
         else if (v < 0) e.push('T36 第 ' + (i + 1) + ' 行 ' + COLS[j] + ' 为负');
         s.push(v);
       }
-      e = e.concat(U.sum(s, 1.00, 1e-9, 'T36 第 ' + (i + 1) + ' 行（' + r.label + '）七项合计'));
+      e = e.concat(U.sum(s, 1.00, 1e-9, 'T36 第 ' + (i + 1) + ' 行（' + r.label + '）六项合计'));
+      if ('health' in r.w) e.push('晋升权重不应包含健康');
     }
 
     /* ---- 趋势（P0626/P0627，2026-11-08 按级别重排后重写） ---- */
@@ -412,8 +420,8 @@
         e.push('政绩列末段应单调不增（正省→副国 0.28、副国→正国 0.26）');
       }
     }
-    if (C.weights[C.weights.length - 1].w.pol !== 0.26) {
-      e.push('政绩列末行应为 0.26');
+    if (Math.abs(C.weights[C.weights.length - 1].w.pol - 0.26 / 0.97) > 1e-9) {
+      e.push('政绩列末行应保留剔除健康前的相对权重');
     }
 
     /* ---- Bz 六档齐全且递增 ---- */
@@ -438,8 +446,8 @@
       }
     }
 
-    /* ---- 七项归一化口径齐全 ---- */
-    var ids = ['f1_perf', 'f2_pol', 'f3_net', 'f4_sub', 'f5_rep', 'f6_health', 'f7_clean'];
+    /* ---- 六项归一化口径齐全 ---- */
+    var ids = ['f1_perf', 'f2_pol', 'f3_net', 'f4_sub', 'f5_rep', 'f7_clean'];
     for (i = 0; i < ids.length; i++) {
       r = C.norm && C.norm[ids[i]];
       if (!r) { e.push('缺少归一化项 ' + ids[i]); continue; }
