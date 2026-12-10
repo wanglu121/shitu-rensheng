@@ -84,55 +84,45 @@
     var facts = F.select(tpl,s,uid,saved), e = axes.evidence.indexOf(facts.evidence),
       q = axes.scope.indexOf(facts.scope), r = axes.resource.indexOf(facts.resource),
       m = axes.method.indexOf(facts.method);
-    var topic = scene.title.split('：')[0], evidence = profile.evidence;
+    var evidence = profile.evidence;
     var body = [
-      '本机关正在核验' + topic + '，需要核清差异与办理条件。',
-      topic + '进入下一期安排，本期范围与余项需要分别确定。',
-      topic + '的反馈与原回复不符，需要核清实际处理结果。',
-      topic + '的协作意见尚未对齐，需要核清事实和职责接口。',
-      '本级专项部署要求复核' + topic + '，本周据实报送已核与待核内容。',
-      topic + '提出销号申请，需要核验完成条件和未办责任。'
-    ][meta.kind] + '\n已发现的问题：' + profile.defect + '。\n核验依据：' + evidence + '。\n' +
-      ['原始资料与索引齐全，可以逐项查证差异。',
-        '汇总件已到，但关键原件未到；承办方已确认仍需补交，不能用汇总件替代。',
-        '原件已有两个有效留存版本，形成时点和改动依据尚未复核，暂不能择一认定。',
-        '已有证据只覆盖部分内容，其余仅有承办说明；已查实部分与待补证部分必须分列。'][e] + '\n' +
-      ['各部分条件独立，可分别核验和办理。',
-        '各部分共用同一项前置条件，该条件尚待核定；拆分数量不能绕过整体前置。',
-        '时间敏感部分已标明优先顺序，常规部分可以后排，但须保留完整任务清单。',
-        '本机关与协作单位各有一段交接责任，交出与接收记录需要对应，单方回复不能代表全链完成。'][q] + '\n' +
-      ['复核人员与本期时间均已落实，可按完整范围开展核验。',
-        '本期承办力量只能复核已列明的部分，完整复核尚待排期，须先登记未覆盖范围。',
-        '必要服务不能中断，核验必须与维持既有合法服务并行，并留交接与值守记录。',
-        '专业复核意见晚于本次报送期限，意见尚未形成；本周只能报送已核事实与待核清单。'][r] + '\n' +
-      ['按原件逐项对照，结论须能追溯到对应记录。',
-        '须将不同来源的记录互相印证，单一汇总数据不能支持整体结论。',
-        '分层抽查已发现异常，尚须扩大核验；样本结果不能直接推定全部合格或责任归属。',
-        '异常记录与常态记录分别核验，不能用平均值抵消异常，也不将异常外推到全部。'][m] + '\n' +
-      C.sceneBoundary(meta.line,band,meta.internal);
+      '本周报结果。',
+      '需安排本期工作。',
+      '反馈与原回复不符。',
+      '协作意见尚未对齐。',
+      '本周报专项结果。',
+      '申请销号，待复验。'
+    ][meta.kind] + '问题：' + profile.defect + '。\n' +
+      '材料：' + ['原件与索引齐全。','仅有汇总件，关键原件待补。',
+        '两版原件冲突，时点与改动待核。','证据只覆盖部分，余项待补证。'][e] +
+      '范围：' + ['各部分独立。','共用前置待核，不可拆分绕过。',
+        '紧急部分优先，常规部分后排。','跨单位交接，须双向回执。'][q] + '\n' +
+      '资源：' + ['人员与时间已落实。','本期只够核验部分，余项待排期。',
+        '合法服务须持续，留交接与值守记录。','专业意见晚于期限，仅报已核与待核。'][r] +
+      '核验：' + ['逐项对照原件。','不同来源交叉印证。',
+        '抽查异常须扩查，不推定整体。','异常单列，不以平均值抵消或外推整体。'][m] +
+      '\n依据：' + evidence + '。\n边界：' + C.sceneBoundary(meta.line,band,meta.internal);
     var extra = [
-      ['逐项核对原件和索引','催补关键原件，缺证部分继续待核','复核版本时点与改动依据，保留差异','分别记录已查实与未补证范围'][e],
-      ['分别确认各部分独立条件','先报共用前置核定，未核定部分不实施','优先核验时间敏感部分并保留后排清单','逐段对齐交出与接收记录，不代替协作机关作决定'][q],
-      ['按已落实的人员和时间完成复核','登记本期覆盖范围并排定完整复核','维持既有合法服务，同时核对交接与值守','如实报送已核事实，专业意见到达后续审'][r],
-      ['每项结论对应原件','交叉印证不同来源的记录','扩大核验异常所涉范围，不以抽查替代个案证据','单列异常的依据与处置，常态部分另作结论'][m]
-    ].join('；');
-    var actions = scene.actions.slice();
-    actions[0] += '；' + extra;
-    actions[1] = (q === 1 ? '先整理事实与报审材料，共用前置未核定前不拆分实施' : profile.partial) +
-      '；' + extra + '；本期未覆盖部分单列责任和期限，不计作整体完成';
-    actions[2] += '；' + extra + '；未核条件保留在办';
-    actions[3] += '，并把缺证、范围与复核条件隐去';
+      ['', '补原件', '核对两版', '分列缺证'][e],
+      ['', '先核前置', '急项优先', '双向回执'][q],
+      ['', '排期复核', '服务不停并留交接', '待专业意见'][r],
+      ['', '交叉印证', '扩查异常', '异常单列'][m]
+    ].filter(Boolean).join('；');
+    var actions = [profile.remedy + (extra ? '；' + extra : ''),
+      '', '保留原件与异议，将未核条件和权限问题报审',
+      scene.actions[3]];
+    actions[1] = (q === 1 ? '整理材料报审，前置未核定时不拆分实施' : profile.partial) +
+      '；余项列明责任与期限';
     var copy = Object.assign({},tpl,{variants:null,body:body,caseFacts:facts});
     var oldBody = String(tpl.body || ''), last = oldBody.lastIndexOf('\n');
-    if (last >= 0 && /你负责|你审核|你需要|你审定|你组织|你只协调/.test(oldBody.slice(last+1)))
+    if (last >= 0 && /^(?:职责：|你负责|你审核|你需要|你审定|你组织|你只协调)/.test(oldBody.slice(last+1)))
       copy.body += oldBody.slice(last);
     var head = ST.svc.office.describe(s).govHead &&
       ['D','E'].indexOf(ST.svc.inst.roleOf(s)) >= 0;
     copy.opts = tpl.opts.map(function (o) {
       var n = decisions.indexOf(o.decide), text = String(o.text);
       if (head) {
-        text += n === 3 ? '；隐去上述核验条件' :
-          '；商请主责机关按以下条件核验，政府仅协调职责、资源和衔接：' + actions[n];
+        if (n !== 3) text = '商请主责机关：' + actions[n];
       } else text = text.indexOf(scene.actions[n]) >= 0 ?
         text.replace(scene.actions[n],actions[n]) : actions[n];
       return Object.assign({},o,{text:text,factResult:F.result(facts,o.decide)});

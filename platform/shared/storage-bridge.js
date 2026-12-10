@@ -85,6 +85,10 @@
   }
 
   var native = resolveNative();
+  // Android 宿主已在容器上避让系统栏，网页不再重复增加安全区。
+  if (global.STNative && global.document && global.document.documentElement) {
+    global.document.documentElement.setAttribute('data-native-insets', '');
+  }
   var impl = native
     ? makeNativeStorage(native)
     : (original ? makePassthroughStorage(original) : null);

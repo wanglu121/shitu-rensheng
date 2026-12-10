@@ -330,6 +330,7 @@
     lastFocus = document.activeElement;  /* 记录打开前焦点，供 closeSheet 还原 */
     var mask = h('div', 'cfg-panel');
     var sheet = h('div', 'cfg-sheet');
+    if (opt.className) sheet.classList.add(opt.className);
     /* data-level：按当前 app.js 统一工厂实现，.cfg-panel 与 .cfg-sheet 都带
      * （sheet() 两处 setAttribute、sheetEscHandler 用 .cfg-panel[data-level] 取最顶层）；
      * 两处都挂可同时兼容带属性 / 不带属性的 .cfg-panel 选择器。 */
@@ -508,7 +509,7 @@
     function draw() {
       var preview = ST.svc.meeting.preview(s,item,ev,opt,Object.assign({},action,c ? {except:c.id} : {}));
       if (!preview) return;
-      openSheet({level:'L4',title:ev.title + ' · 会议审议',foot:function (foot) {
+      openSheet({level:'L4',className:'ev-meeting-sheet',title:ev.title + ' · 会议审议',foot:function (foot) {
         foot.appendChild(h('span','muted',c ? '原议题修订重议 · 不另占名额' :
           '整件事务只占一次名额 · 提交后登记决议'));
         var back = h('button','ev-skip','返回拟案');
@@ -527,15 +528,27 @@
           preparation.appendChild(b);
         });
         pane.appendChild(preparation);
-        pane.appendChild(h('p','receipt-note','会前协调明确责任接口；收缩范围会减少本期覆盖。材料、法定权限和实际财力仍须具备。'));
+        pane.appendChild(h('p','receipt-note','协调不代审批；收缩范围减少本期覆盖。'));
         preview.sessions.forEach(function (v) {
           var section = h('section','meeting-session');
           section.appendChild(h('h2','receipt-label',v.name));
           section.appendChild(h('p','muted',v.rule + ' · 本人' + v.access.label));
-          v.members.filter(function (r) { return !r.me; }).forEach(function (r) {
+          var members = v.members.filter(function (r) { return !r.me; });
+          // 争点直接可见；支持意见仍可完整展开，不能只隐藏不同意见。
+          members.filter(function (r) { return r.position !== 'support'; }).forEach(function (r) {
             section.appendChild(h('p','meeting-opinion',r.name + '（' + r.title +
               (r.member ? '' : '·列席') + '）：' + C.positions[r.position] + '。' + r.reason));
           });
+          var supports = members.filter(function (r) { return r.position === 'support'; });
+          if (supports.length) {
+            var details = h('details','ev-supporting');
+            details.appendChild(h('summary',null,'支持意见 ' + supports.length + ' 人'));
+            supports.forEach(function (r) {
+              details.appendChild(h('p','meeting-opinion',r.name + '（' + r.title +
+                (r.member ? '' : '·列席') + '）：' + r.reason));
+            });
+            section.appendChild(details);
+          }
           section.appendChild(h('p','receipt-note',v.note));
           pane.appendChild(section);
         });
@@ -613,9 +626,24 @@
       if (ev.assists && ev.assists.length) {
         tags.appendChild(h('span', 'evc-urg', '协办：' + ev.assists.join('·')));
       }
-      pane.appendChild(tags);
-      pane.appendChild(h('div', 'ev-detail-body', ev.body));
-      if (ST.svc.meeting.route(s,{},ev)) pane.appendChild(h('p','meeting-route','本议题进入决策会议。先选拟案，再听取成员意见并按本人身份表态。'));
+      var question = h('div','ev-question');
+      question.appendChild(tags);
+      var main = [], supporting = [];
+      String(ev.body || '').split('\n').forEach(function (line) {
+        if (/^(?:依据|边界|职责)：/.test(line)) supporting.push(line);
+        else main.push(line);
+      });
+      var mainText = main.join('\n');
+      if (mainText.length > 220) question.classList.add('ev-question-long');
+      question.appendChild(h('div', 'ev-detail-body', mainText));
+      pane.appendChild(question);
+      if (supporting.length) {
+        var details = h('details','ev-supporting');
+        details.appendChild(h('summary',null,'依据与职责'));
+        details.appendChild(h('div','ev-detail-body',supporting.join('\n')));
+        pane.appendChild(details);
+      }
+      if (ST.svc.meeting.route(s,{},ev)) pane.appendChild(h('p','meeting-route','先选拟案，再听取会议意见并表态。'));
       if (ev.chain) pane.appendChild(chainBox(ev));
     }
 
@@ -633,7 +661,7 @@
           var rec = ST.svc.gen.resolve(s, ev.uid, i);
           if (!rec) { onChanged && onChanged(); return; }
           onChanged && onChanged();
-          if (V.ui) V.ui.notice((rec.authority === 'proposed' ? '已送审：' : '已办结：') + ev.title);
+          if (V.ui) V.ui.notice(receiptStatus(rec) + '：' + ev.title);
         });
         opts.appendChild(b);
       });
@@ -644,11 +672,12 @@
 
     openSheet({
       level: 'L4',
+      className: 'ev-decision-sheet',
       title: ev.title,
       foot: function (foot) {
         /* 名额与不可撤销用纯文字说明，不依赖颜色（§7.3 / §12.4） */
-        foot.appendChild(h('span', 'muted', '本月需办 ' + slotMax(s) + ' 件 · 选择后立即结算'));
-        var skip = h('button', 'ev-skip', '先放一放，去做别的 ›');
+        foot.appendChild(h('span', 'muted', '选择即提交 · 本月需办 ' + slotMax(s) + ' 件'));
+        var skip = h('button', 'ev-skip', '稍后办理');
         skip.addEventListener('click', closeSheet);
         foot.appendChild(skip);
       }
@@ -657,8 +686,6 @@
        * 「影响预告」整段删除——选哪个、怎么选是玩家自己决定，不该由 UI 预告哪档更优。 */
       { key: 'all', tab: '', build: function (pane) {
         buildDesc(pane);
-        var div = h('div', 'ev-detail-div');
-        pane.appendChild(div);
         buildOpts(pane);
       } }
     ]);

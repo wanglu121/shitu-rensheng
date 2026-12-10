@@ -5124,6 +5124,7 @@
     doReset: function () { doReset(); },
     mount: function (el) {
       root = el;
+      ensureEsc(); // 读档后首次直接打开事件，也能关闭弹窗并恢复焦点。
       var qs = new URLSearchParams(location.search);
 
       /* ?new=1 强制重开 */

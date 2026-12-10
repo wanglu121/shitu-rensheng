@@ -174,21 +174,21 @@ crisis.P2.a|水污染风险监测；跨市流域污染应急协作；跨省流�
         evidence = crisis.evidence; full = crisis.full; partial = crisis.partial; wrong = crisis.wrong;
       } else {
         topic=p.title; fact=p.fact + '。'; evidence=p.evidence; full=p.full; wrong=p.wrong;
-        partial = route === 'trap' ? '当场拒绝请托或利益，先登记已查明的接触；未核清的往来和材料单列补核期限' :
-          '先核实凭证完整的部分并按原权限办理，余项单列期限，接受完整结果较晚形成';
+        partial = route === 'trap' ? '拒绝请托与利益，先登记已查接触，余项限期补核' :
+          '先办凭证完整的部分，余项列明期限，整体结果延后';
       }
-      var actions = [full,partial,'保留' + evidence + '及未核问题，按有权程序申请复核；继续保持必要工作衔接，不将待核事项写成完成',wrong];
+      var actions = [full,partial,'保留原件与待核清单，申请有权复核，维持必要衔接',wrong];
       // 休养选项仍一一对应原来的 great/pass/good/poor 索引。
       if (personal && route === 'crisis') actions = [
         p.full, '按医嘱申请休养，把原件与未完工作交主管安排接手，按程序办理请假',
         '只交接最急事项并减少其余工作，及时就医；余项交接较慢，接受完成延后',p.wrong
       ];
       var boundary = internal ? (scope === 'case' ?
-        '本轮只处理原事件职责内的落实或责任；原事件的业务、层级与有权程序继续适用。' :
-        route === 'trap' || personal ? '本题只涉及本人交往或本机关内部履责。不得用私人请托改变有权机关的业务决定。' :
-        '本轮由本机关依本级职责与法定管辖办理；协作商请同级有权机关，重大决定各履行相应程序。') :
+        '仅处理原事件职责内的落实或责任，沿用原层级与有权程序。' :
+        route === 'trap' || personal ? '仅办本人交往或内部履责，不以私人请托改变业务决定。' :
+        '按本级职责和法定管辖办理；协作商请同级，重大决定按程序。') :
         C.sceneBoundary(owner,band,false);
-      t.bandScenes[band] = { title:topic, body:fact + '\n核验依据：' + evidence + '。\n' + boundary,
+      t.bandScenes[band] = { title:topic, body:fact + '\n依据：' + evidence + '。\n边界：' + boundary,
         actions:actions, source:t.source, band:band,
         sceneScale:internal ? 'unit' : band === 'central' ? 'national' : band === 'province' ? 'regional' : 'local',
         targetBands:internal ? [band] : [{county:'town',city:'county',province:'city',central:'province'}[band]] };

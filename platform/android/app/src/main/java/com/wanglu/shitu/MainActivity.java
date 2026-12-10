@@ -21,13 +21,13 @@ import android.widget.Toast;
  * 存档通过 addJavascriptInterface 注入 STNative，由 platform/shared/storage-bridge.js 接管 localStorage。
  *
  * 2026-11-08（Q18 移动端试玩）：补 edge-to-edge 安全区。targetSdk 37 起系统强制
- * 全屏绘制，不再自动避让状态栏/导航栏；WebView 里的 env(safe-area-inset-*) 在
- * Android 上恒为 0，靠 CSS 兜不住，所以由宿主把系统栏高度作为 padding 让出来。
+ * 全屏绘制，不再自动避让状态栏/导航栏；由宿主统一处理安全区，
+ * 并消耗已处理的系统栏 inset，避免 WebView 再次留白。
  */
 public class MainActivity extends Activity {
 
-    /** 与 app.css 的 --paper 一致，避免安全区露出窗口默认黑/白底 */
-    private static final int PAPER = 0xFFF5F1E6;
+    /** 与 ui.css 的 --paper 一致，避免安全区露出窗口默认黑/白底 */
+    private static final int PAPER = 0xFFF8F6F1;
 
     private WebView web;
     private long lastBackAt = 0L;
@@ -61,20 +61,38 @@ public class MainActivity extends Activity {
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
             public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
-                int top, bottom;
+                int left, top, right, bottom;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     android.graphics.Insets b = insets.getInsets(
                             WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    left = b.left;
                     top = b.top;
+                    right = b.right;
                     bottom = b.bottom;
                 } else {
+                    left = insets.getSystemWindowInsetLeft();
                     top = insets.getSystemWindowInsetTop();
+                    right = insets.getSystemWindowInsetRight();
                     bottom = insets.getSystemWindowInsetBottom();
                 }
-                if (v.getPaddingTop() != top || v.getPaddingBottom() != bottom) {
-                    v.setPadding(0, top, 0, bottom);
+                if (v.getPaddingLeft() != left || v.getPaddingTop() != top
+                        || v.getPaddingRight() != right || v.getPaddingBottom() != bottom) {
+                    v.setPadding(left, top, right, bottom);
                 }
-                return insets;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    int handled = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout();
+                    // 只消耗已避让的系统栏和刘海；输入法 inset 仍传给 WebView。
+                    return new WindowInsets.Builder(insets)
+                            .setInsets(handled, android.graphics.Insets.NONE)
+                            .setInsetsIgnoringVisibility(handled, android.graphics.Insets.NONE)
+                            .setDisplayCutout(null)
+                            .build();
+                }
+                WindowInsets remaining = insets.consumeSystemWindowInsets();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    remaining = remaining.consumeDisplayCutout();
+                }
+                return remaining;
             }
         });
         setContentView(root);
@@ -82,6 +100,7 @@ public class MainActivity extends Activity {
         // 必须在 setContentView 之后：此前 decor view 尚未建立，
         // Window.getInsetsController() 在 API 37 上会返回 null 并抛 NPE（真机闪退根因）。
         applySystemBars();
+        root.requestApplyInsets();
 
         web.loadUrl("file:///android_asset/index.html");
     }

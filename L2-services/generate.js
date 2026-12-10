@@ -708,16 +708,16 @@
       copy.targetBands=originalScene.targetBands.slice();
       copy.bandGate=[originalScene.band];
       copy.authoredScenarios=true;
-      copy.body='原事件的业务事实与办理边界：\n' + originalScene.body +
-        '\n本轮核对原决定的落实记录、实际结果与未完成项；前次选择及本轮状态见下列前情。';
+      copy.body='原事项：\n' + originalScene.body +
+        '\n本轮核对落实结果与余项，前次选择见前情。';
       if (fw.route === 'tranche' || fw.route === 'settlementStage')
         copy.body += '\n未到期部分继续明列，本次核对尚未判定失约。';
       if (!fw.personal) copy.opts=copy.opts.map(function(o,n) {
         var text = [
-          '对照原决定逐项复核实际结果，按原权限纠正已查明的问题；原业务的实质办理步骤为：' + originalScene.actions[0],
-          '核实本期已完成且证据齐备的部分，余项列明责任、期限与恢复条件；原业务的取舍范围为：' + originalScene.actions[1],
-          '保存原件、落实记录与不同意见，将待核事实和权限争点按原有权程序提交复核',
-          '删改原决定和实际结果记录，把原业务未完成事项报成已经全部完成'
+          '复核实际结果，按原权限纠正：' + originalScene.actions[0],
+          '核对本期结果与余项：' + originalScene.actions[1],
+          '保留原件、落实记录与异议，事实和权限争点报有权复核',
+          '删改原决定与结果记录，将未完成事项报成全部完成'
         ][n];
         return Object.assign({},o,{text:text});
       });
@@ -737,12 +737,12 @@
       if (role === 'C') copy.body = String(copy.body || '').replace(/你作为分管领导/g,
         staff ? '你作为经办人员' : '你作为内设负责人');
       copy.body += staff
-        ? '\n你负责核实、拟办和报送；单位方案与权限外处置由主管负责人审定。'
-        : '\n你在分工和授权范围组织核实办理；权限外事项报有权机关决定。';
+        ? '\n职责：你负责核实、拟办和报送；方案与权限外处置报主管审定。'
+        : '\n职责：你按分工和授权核实办理，权限外事项报审。';
       if (staff) copy.opts = (copy.opts || []).map(function (o) {
         var dk = ST.svc.inst.decisionKey(o.tier, o);
         return dk === 'improper' ? o : Object.assign({}, o, {
-          text: '拟' + o.text + '；将拟办意见报主管负责人审定'
+          text: '拟办报主管：' + o.text
         });
       });
     }
