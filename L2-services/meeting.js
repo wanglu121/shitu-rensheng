@@ -53,7 +53,7 @@
     var id = ST.svc.office.describe(s), route = C().routes[ins.tplId] || '';
     /* 已创作的重大议事主题初始方案；落实、复核主题仍走原办理程序。 */
     var f = /^(party-lead|gov)\.F4\.(\d)\.[01]$/.exec(ins.tplId);
-    if (f && id.leader && ins.size >= 1.5)
+    if (f && id.leader && (ins.size >= 1.5 || id.committee || id.govHead))
       route = f[1] === 'party-lead' ? (f[2] === '0' || f[2] === '4' ? 'both' : 'party') :
         f[2] === '2' ? 'both' : ['0','1','5'].indexOf(f[2]) >= 0 ? 'gov' : '';
     if (!route) return '';

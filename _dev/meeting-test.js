@@ -61,6 +61,10 @@ eq(M.access(deputy,'gov').role,'member','副职参与本级政府集体讨论');
 deputy.post.standing=true;
 eq(M.access(deputy,'party').vote,true,'明确兼常委的政府副职可以表决');
 eq(M.access(executive,'party').vote,true,'常务副职按实际常委身份参议');
+const partyDeputy=state('party-lead','D'),partyDeputyEvent=setup(partyDeputy,'party-lead.F4.1.0');
+eq(M.route(partyDeputy,partyDeputyEvent.item,partyDeputyEvent.ins),'party','副书记的重大分管议题同样进入党委决策会议');
+eq(M.preview(partyDeputy,partyDeputyEvent.item,partyDeputyEvent.ins,partyDeputyEvent.opt).sessions[0].access.role,
+ 'member','副书记在真实议题中参议，不能主持');
 const deputyEvent=setup(deputy,'gov.E5.a');
 ok(M.preview(deputy,deputyEvent.item,deputyEvent.ins,deputyEvent.opt).sessions[0].members.some(r=>r.me&&r.title==='副县长'),
  '政府副职按实际职务列入成员，不冒用其他分工身份');
