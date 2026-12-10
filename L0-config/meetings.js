@@ -12,9 +12,9 @@
       'mee.P2.a': 'both'
     },
     approaches: {
-      original: '按原拟范围审议',
-      phased: '收缩本期范围，余项另列安排',
-      coordinate: '会前对齐责任接口和反馈期限'
+      original: '按原方案审议',
+      phased: '缩小本期范围，其余另作安排',
+      coordinate: '会前核对分工和反馈期限'
     },
     positions: { support: '赞成', modify: '要求修改', defer: '建议暂缓', reject: '反对' },
     results: { adopted: '通过', modified: '修改后通过', deferred: '暂缓', rejected: '否决' },

@@ -476,7 +476,7 @@
 
   function meetingRecord(pane,c) {
     var m = c.meeting, C = ST.cfg.meetings;
-    pane.appendChild(h('h2','receipt-label','会上怎么定，后来怎么做'));
+    pane.appendChild(h('h2','receipt-label','会议决议与落实'));
     m.sessions.forEach(function (v) {
       var section = h('section','meeting-session');
       section.appendChild(h('h3',null,v.name + ' · ' + C.results[v.result]));
@@ -496,8 +496,8 @@
     var duties = {direction:'统筹方向',coordination:'协调接口',supervision:'督办落实',
       decision:'审定行政方案',resources:'安排资源',execution:'组织执行',proposal:'论证拟案'};
     pane.appendChild(h('p','receipt-note','你负责：' + Object.keys(m.responsibility).map(function (k) { return duties[k]; }).join('、')));
-    pane.appendChild(h('p','receipt-note',m.credit ? '事情有了实际成果，政绩 +' + m.credit.pol.toFixed(2) + '；兼任多个职务也只算一次。' :
-      '会上通过还不算做成，等实际结果出来再记政绩。'));
+    pane.appendChild(h('p','receipt-note',m.credit ? '落实结果已确认，政绩 +' + m.credit.pol.toFixed(2) + '；兼任多个职务只计一次。' :
+      '决议通过后，按实际落实结果计入政绩。'));
     if (m.rounds.length > 1) pane.appendChild(h('p','muted','原议题已研究 ' + m.rounds.length + ' 轮，历史决议保留。'));
     (m.supplements || []).forEach(function (r) {
       pane.appendChild(h('p','receipt-note',r.status === 'waiting' ? '补证与有权机关复核：等待书面回复，未获实施授权。' : r.reply));
@@ -509,8 +509,8 @@
     function draw() {
       var preview = ST.svc.meeting.preview(s,item,ev,opt,Object.assign({},action,c ? {except:c.id} : {}));
       if (!preview) return;
-      openSheet({level:'L4',className:'ev-meeting-sheet',title:ev.title + ' · 上会商量',foot:function (foot) {
-        foot.appendChild(h('span','muted',c ? '再商量一次，不另占名额' :
+      openSheet({level:'L4',className:'ev-meeting-sheet',title:ev.title + ' · 会议审议',foot:function (foot) {
+        foot.appendChild(h('span','muted',c ? '重新审议，不另占名额' :
           '这件事只占一个名额'));
         var back = h('button','ev-skip','换个方案');
         back.addEventListener('click',function () {
@@ -518,7 +518,7 @@
         });
         foot.appendChild(back);
       }},[{key:'meeting',tab:'',build:function (pane) {
-        pane.appendChild(h('h2','receipt-label','你提的办法'));
+        pane.appendChild(h('h2','receipt-label','你的提案'));
         pane.appendChild(h('p','ev-detail-body',opt.text));
         var preparation = h('div','meeting-actions');
         Object.keys(C.approaches).forEach(function (key) {
@@ -528,7 +528,7 @@
           preparation.appendChild(b);
         });
         pane.appendChild(preparation);
-        pane.appendChild(h('p','receipt-note','一起商量也不能替代审批；少做一些，剩下的就得以后再做。'));
+        pane.appendChild(h('p','receipt-note','会议审议不能替代审批；缩小本期范围后，余项另作安排。'));
         preview.sessions.forEach(function (v) {
           var section = h('section','meeting-session');
           section.appendChild(h('h2','receipt-label',v.name));
@@ -554,12 +554,12 @@
         });
         var voting = preview.sessions.some(function (v) { return v.access.vote; });
         var govChair = preview.sessions.some(function (v) { return v.type === 'gov' && v.access.chair; });
-        pane.appendChild(h('h2','receipt-label',govChair ? '大家说完了，你怎么定？' :
-          voting ? '听完大家的意见，你怎么说？' : '说说你的建议'));
+        pane.appendChild(h('h2','receipt-label',govChair ? '听取意见后作出决定' :
+          voting ? '你的表态' : '提交建议'));
         var choices = h('div','ev-detail-opts');
         (voting || govChair ? ['support','modify','defer','reject'] : ['support']).forEach(function (position) {
-          var text = govChair ? ({support:'就按这个办法',modify:'改一改再做',defer:'先缓一缓',reject:'这个办法不采用'}[position]) :
-            voting ? ({support:'我支持',modify:'改一改再说',defer:'先缓一缓',reject:'我不同意'}[position]) : '把建议交给会议，等大家决定';
+          var text = govChair ? ({support:'通过原方案',modify:'修改后通过',defer:'暂缓决定',reject:'不采用该方案'}[position]) :
+            voting ? ({support:'赞成原方案',modify:'建议修改',defer:'建议暂缓',reject:'反对该方案'}[position]) : '提交建议，由会议审议';
           var b = h('button','opt-btn',text);
           b.addEventListener('click',function () {
             var request = {approach:action.approach,position:position};
@@ -643,7 +643,7 @@
         details.appendChild(h('div','ev-detail-body',supporting.join('\n')));
         pane.appendChild(details);
       }
-      if (ST.svc.meeting.route(s,{},ev)) pane.appendChild(h('p','meeting-route','先提个办法，再上会听听大家怎么说。'));
+      if (ST.svc.meeting.route(s,{},ev)) pane.appendChild(h('p','meeting-route','先选择提案，再提交会议审议。'));
       if (ev.chain) pane.appendChild(chainBox(ev));
     }
 
