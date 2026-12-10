@@ -64,6 +64,14 @@
     gapRange: { min: 1, max: 6 }, /* 原文「最小间隔按项目类型取 1～6 个月」 */
     gapByType: null,              /* ⚠待定：规格未给项目类型→间隔月数的映射 */
     unlockOrder: true,            /* 阶段按序解锁，前一段结算完成才推送后一段 */
+    /* 合法入口仍随机抽取，县→中央增加机会与组织容量，不自动立项或占额外月度名额。 */
+    opportunities: {
+      town:     {entryWeight:1,   maxActive:2, startChance:0.45},
+      county:   {entryWeight:1,   maxActive:2, startChance:0.45},
+      city:     {entryWeight:1.5, maxActive:2, startChance:0.55},
+      province: {entryWeight:2,   maxActive:3, startChance:0.65},
+      central:  {entryWeight:3,   maxActive:3, startChance:0.75}
+    },
 
     /* ---- 每阶段政绩基数（P0509，再乘事件大小 S 与 panelCoef） ---- */
     stagePol: { poor: -2, pass: 2, good: 6, great: 11 },
@@ -157,6 +165,13 @@
     e = e.concat(U.num(C, 'minGapMonths', 1, 6, '阶段最小间隔'));
     if (C.gapRange.min !== 1 || C.gapRange.max !== 6) e.push('最小间隔区间应为 1～6 个月（P0511）');
     if (C.unlockOrder !== true) e.push('阶段应按序解锁（P0511 硬约束一）');
+    ['town','county','city','province','central'].forEach(function (band,i,bands) {
+      var o = C.opportunities && C.opportunities[band], prev = C.opportunities && C.opportunities[bands[i-1]];
+      if (!o || !(o.entryWeight > 0) || !Number.isInteger(o.maxActive) ||
+          o.maxActive < 1 || o.maxActive > 3 || !(o.startChance > 0 && o.startChance <= 1) ||
+          prev && (o.entryWeight < prev.entryWeight || o.maxActive < prev.maxActive || o.startChance < prev.startChance))
+        e.push('项目层级机会、容量及概率无效：' + band);
+    });
 
     /* 四档政绩基数与量级（P0509） */
     e = e.concat(U.has(C.stagePol, ['poor', 'pass', 'good', 'great'], '阶段政绩基数'));

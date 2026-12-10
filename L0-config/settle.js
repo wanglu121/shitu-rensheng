@@ -126,8 +126,9 @@
      *               选项另标 advance（违规推进让事项快速落地）时，短期政绩高于合规办成，
      *               风险与审查风险照旧由档位与标记结算
      * 未声明 decide 的选项按档位对应默认决定类型：优秀→办成、良好→取舍、合格→程序、差→不当。
-     * 政绩 = 系数 × 规模² ×（1 + priBonus × 重要度），只给推进了事项的决定。系数取得很小，
-     * 是为了保住「政绩主要来自项目链」这道晋升主闸门（用户裁定日常事务只给少量政绩）。 */
+     * 政绩 = 系数 × 规模² ×（1 + priBonus × 重要度）。
+     * 专业业务再乘机关层级系数；机关内务为零，未完成事项仍待实际兑现。
+     * 项目阶段使用独立阶段表，不能再叠加业务分。 */
     decisions: {
       accomplish:  { name: '办成', perf: 10, polCoef: 0.08 },
       tradeoff:    { name: '取舍', perf: 8,  polCoef: 0.05 },
@@ -136,6 +137,9 @@
       priBonus: 0.5,          /* 重要度每级对政绩的加成比例（重要度 0 常规 / 1 重点 / 2 头等）*/
       keyPriority: 2          /* 重要度不低于此值即重点事项：程序性决定按 perfKey 记绩效 */
     },
+    /* 业务范围随机关层级扩大；角色规模²保留拟办、分管和主官的责任差别。
+     * 不按个人职级自动发分，也不把全辖区增长算给专业部门。 */
+    businessPolByBand: { town: 1, county: 3, city: 6, province: 12, central: 20 },
 
     /* 3.5.4【属性变动幅度·硬性上限】P0211：单次变动上限（special＝特殊情形） */
     attrCap: {
@@ -188,6 +192,12 @@
     if (DC && DC.accomplish && DC.tradeoff && !(DC.tradeoff.polCoef < DC.accomplish.polCoef)) {
       e.push('取舍的政绩应低于办成（tradeoff.polCoef < accomplish.polCoef）');
     }
+    var bands = ['town','county','city','province','central'];
+    bands.forEach(function (band,i) {
+      var value = S.businessPolByBand && S.businessPolByBand[band];
+      if (!(value > 0) || i && !(value >= S.businessPolByBand[bands[i-1]]))
+        e.push('业务政绩层级系数须为正且逐层不减：' + band);
+    });
     if (S.tiers.join(',') !== 'poor,pass,good,great') {
       e.push('四档顺序应为 poor,pass,good,great，实为 ' + S.tiers.join(','));
     }

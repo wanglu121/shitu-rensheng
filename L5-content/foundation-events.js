@@ -161,6 +161,8 @@
     }
     t.portfolio = !!meta.coordinate;
     t.foundationDaily = true;
+    // 类别由题材注册信息声明，结算层不通过标题或选项文案猜测政绩。
+    t.achievement = meta.achievement || (t.scope === 'internal' ? 'office' : 'business');
     if (meta.functionOnly) t.functionOnly = true;
     if (meta.assists) t.assistLines = meta.assists;
     return define(t, owner, meta.deptOwner || owner, meta.functionOnly ? 'unit' : null);
@@ -346,6 +348,12 @@
       flags:{overreach:true}, authoredScenarios:true, factFill:fill };
     var meta = {rewrite:true,coordinate:!internal && n === 3 && !!I.fieldOf(line) &&
       !(fill.functionKey && bandList.length === 1 && bandList[0] === 'central')};
+    var officeTopics = {office:[0,2,3,4],govOffice:[0,3,4,5],policy:[3,5]};
+    var officeFunctions = ['govOffice.documents','govOffice.reception',
+      'office.venue-protection','office.legislative-service'];
+    meta.achievement = internal || fill.functionKey
+      ? (internal || officeFunctions.indexOf(fill.functionKey) >= 0 ? 'office' : 'business')
+      : (officeTopics[line] && officeTopics[line].indexOf(fill.index) >= 0 ? 'office' : 'business');
     // F4 旧牌继续保留角色版本；新增中央专业监管卡不进入地方或政府分管池。
     if (!fill.functionKey && !internal && n === 3) meta.coordinate = I.fieldOf(line) != null;
     if (internal) { meta.functionOnly = true; meta.deptOwner = line === 'duty-personnel' ? 'org' : 'office'; }

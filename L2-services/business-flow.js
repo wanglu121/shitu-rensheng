@@ -100,7 +100,7 @@
       variants:null,roles:[role],line:'follow',ownerLine:spec.line,ownerScope:'case',
       responsibility:{line:spec.line},bandGate:[I.bandOf(s)],phase:role==='C'?4:5,
       affair:role==='C'?'executive':'supervisory',size:role==='C'?0.5:role==='D'?1:1.5,
-      scope:internal?'internal':'external',slots:{},source:scene.source,
+      scope:internal?'internal':'external',achievement:internal?'office':'business',slots:{},source:scene.source,
       caseKey:b.key,coreKey:'case.'+b.key+'.'+b.step,authoredScenarios:true});
     copy.body+='\n前次实际选择：'+(fw.parent && fw.parent.choice && fw.parent.choice.text || '见原记录');
     var prefix=b.state==='repair'?'先保全原件、依法纠正前次删改与实际影响，再':
@@ -114,6 +114,7 @@
     });
     if (fw.personal && fw.ownerScope!==ST.svc.project.scopeOf(s.post)) {
       copy.ownerScope='personal';
+      copy.achievement='office';
       copy.body+='\n你已调离原机关，本轮仅提交本人知情记录，业务由原单位继续依法办理。';
       ['提交完整原件和本人经办记录，配合有权机关核查，原业务交接手单位',
         '先提交可核的本人经办事实，待核部分说明来源和补证期限，业务交接手单位',

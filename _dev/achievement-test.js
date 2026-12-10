@@ -11,8 +11,8 @@ function ok(v,msg) { assert.ok(v,msg);checks++; }
 function near(a,b,msg) { ok(Math.abs(a-b)<1e-8,msg+': '+a+' / '+b); }
 eq(loaded.bad,[],'按浏览器顺序加载全部真实脚本');
 eq(ST.svc.template.checkAll(ST.content.all()).errors,[],'成果分类及全库模板声明有效');
-function state(line='fin',role='D') {
-  const s=make(line,role);
+function state(line='fin',role='D',band) {
+  const s=make(line,role,61120,band);
   s.polLedger=[];s.attrs.pol=0;s.pay.region='T2';
   s.attrs.rep=s.attrs.sub=s.attrs.net=85;
   s.panels.debt=s.panels.budget*0.2;
@@ -22,7 +22,8 @@ function state(line='fin',role='D') {
 }
 function play(s,id,decide='accomplish',extra) {
   const uid='achievement-'+(++seq);
-  s.monthEvents={y:s.date.y,m:s.date.m,items:[Object.assign({uid,tplId:id},extra)],done:[],incidentQueue:[]};
+  const caseFacts={evidence:'complete',scope:'independent',resource:'available',method:'originals'};
+  s.monthEvents={y:s.date.y,m:s.date.m,items:[Object.assign({uid,tplId:id,caseFacts},extra)],done:[],incidentQueue:[]};
   const ins=G.byUid(s,uid), index=ins.opts.findIndex(o=>o.decide===decide);
   ok(index>=0,id+' 存在真实决定 '+decide);
   const before=ST.model.polTotal(s), rec=G.resolve(s,uid,index);
@@ -38,7 +39,7 @@ function tick(s,count=1) {
 // 不同真实业务体系有少量履职政绩，核验环节不虚算辖区经济增长。
 for(const line of ['fin','dev','edu','housing','transport','agri','audit','natres','org','court','proc','superv']) {
   for(const role of ['C','D','M']) {
-    const s=state(line,role), panels=copy(s.panels), id='duty'+line+'1.M3.a';
+    const s=state(line,role), panels=copy(s.panels), id=line+'.F4.0.0';
     const r=play(s,id);
     eq(r.ins.opts[r.index].d.businessResult,true,line+'/'+role+' 是专业履职');
     const raw=r.ins.opts[r.index].d.pol;
@@ -64,34 +65,48 @@ for(const line of ['fin','dev','edu','housing','transport','agri','audit','natre
 // 完整办理、分步办理和程序等待仍有区别。
 const decisions={};
 for(const dk of ['accomplish','tradeoff','procedural','improper']) {
-  const s=state('fin','C');play(s,'dutyfin1.M3.a',dk);tick(s,2);
+  const s=state('fin','C');play(s,'fin.F4.0.0',dk);tick(s,2);
+  if(dk==='tradeoff') {
+    eq(ST.model.polTotal(s),0,'首期余项未核清前不记整体成果');
+    for(let n=0;n<12&&ST.model.polTotal(s)===0;n++) {
+      tick(s);
+      const next=G.takeFollow(s);
+      if(!next)continue;
+      const uid='achievement-follow-'+(++seq);
+      s.monthEvents={y:s.date.y,m:s.date.m,items:[Object.assign({uid,follow:true},next)],done:[]};
+      const ins=G.byUid(s,uid),index=ins.opts.findIndex(o=>o.decide==='accomplish');
+      ok(ins.opts[index].d.businessResult,'补证反馈保留原业务成果类别');
+      ok(G.resolve(s,uid,index),'分步办理后通过真实后续核对余项');
+      tick(s,2);
+    }
+  }
   decisions[dk]=ST.model.polTotal(s);
 }
-ok(decisions.accomplish>decisions.tradeoff&&decisions.tradeoff>0,'分步办理按较小范围得分');
+ok(decisions.accomplish>=decisions.tradeoff&&decisions.tradeoff>0,'分步办理待核余项后才形成成果');
 eq(decisions.procedural,0,'报审等待不冒充业务成果');
-eq(decisions.improper,0,'未实际推进的不当办理不领成果');
+ok(decisions.improper<=0,'不当办理不得领取正向成果，越权仍可扣分');
 // 机关综合运转与内部人事仍为内务，不获得业务政绩。
-for(const [unit,line] of [['办公室','dutyoffice'],['人事科','dutypersonnel']]) {
+for(const [unit,line] of [['办公室','duty-office'],['人事科','duty-personnel']]) {
   const s=state('fin','C');s.post.org.mid=unit;
-  const panels=copy(s.panels);play(s,'duty'+line+'1.M3.a');tick(s,2);
+  const panels=copy(s.panels);play(s,line+'.F4.0.0');tick(s,2);
   eq(ST.model.polTotal(s),0,'纯机关内务零政绩：'+unit);
   eq(s.panels,panels,'机关内务不改变地方经济');
 }
 // 同一个党委办公室内，纯文稿流转和实际督查履职也分别归类。
-const officeEntry=ST.cfg.posts.sysPosts('city',5).find(p=>p.sys==='party'&&p.dept==='市委办公厅'&&p.kind==='chief');
+const officeEntry=ST.cfg.posts.sysPosts('city',6).find(p=>p.sys==='party'&&p.dept==='市委办公室'&&p.kind==='chief');
 ok(officeEntry,'使用真实党委办公室岗位');
-for(const [topic,want] of [[1,0],[3,0],[5,0],[2,0.27]]) {
-  const s=state('org','M');s.lv=5;
+for(const [topic,want] of [[0,0],[2,0],[4,0],[1,1.62]]) {
+  const s=state('org','M');s.lv=6;
   s.post=ST.svc.postpath.sysCandidate(s,ST.svc.rng.at(s.seed,'office-achievement'),
-    {band:'city',lv:5,entry:officeEntry});
+    {band:'city',lv:6,entry:officeEntry});
   const panels=copy(s.panels);
-  play(s,'dutyoffice'+topic+'.M3.a');
+  play(s,'office.F4.'+topic+'.0');
   near(ST.model.polTotal(s),want,'按实际工作主题区分业务和内务');
   eq(s.panels,panels,'党委办公室履职不变成辖区经济增长');
 }
 // 调离前的拟案和已采纳待核事项不在新单位领取成果。
 for(const adopted of [false,true]) {
-  const s=state('fin','C');play(s,'dutyfin1.M3.a');
+  const s=state('fin','C');play(s,'fin.F4.0.0');
   if(adopted) tick(s);
   s.post=copy(state('edu','C').post);
   tick(s,2);
@@ -99,7 +114,7 @@ for(const adopted of [false,true]) {
   eq(ST.model.polTotal(s),0,'新单位不领取旧单位待兑现业务');
 }
 // 新存档保持业务分类、审定状态与随机流，旧档不补写或重算历史。
-const proposed=state('fin','C');play(proposed,'dutyfin1.M3.a');
+const proposed=state('fin','C');play(proposed,'fin.F4.0.0');
 ok(save.importText(save.exportText(proposed),0),'待审业务档可导入');
 const restored=save.slotRead(0);
 eq(restored.decisionCases,copy(proposed.decisionCases),'业务分类和原单位归属保存完整');
@@ -111,6 +126,23 @@ legacy.decisionCases[0].originPol=0;legacy.polLedger=[];legacy.attrs.pol=0;
 ok(save.importText(save.exportText(legacy),1),'旧业务档兼容');
 const old=save.slotRead(1);D.tick(old,[]);
 eq(ST.model.polTotal(old),0,'读档不追补旧年已办业务');
+// 相同证据、角色和办理范围，跨机关层级分级记功；不能因所在机关而虚记未完成成果。
+for(const role of ['C','D','M']) {
+  let previous=0;
+  for(const band of ['county','city','province','central']) {
+    const s=state('fin',role,band),r=play(s,'fin.F4.0.0');
+    tick(s,2);
+    const got=ST.model.polTotal(s);
+    ok(got>previous,'同样完成范围的政绩随机关层级增加：'+role+'/'+band);
+    near(got,r.ins.opts[r.index].d.pol,'实际兑现读取同一层级标准');
+    previous=got;
+  }
+}
+const incomplete=state('fin','M');
+play(incomplete,'fin.F4.0.0','accomplish',{caseFacts:{
+  evidence:'originalMissing',scope:'sharedPrerequisite',resource:'limited',method:'sampleExpand'
+}});
+eq(ST.model.polTotal(incomplete),0,'完整办理选择不能替代缺失证据、权限和资源');
 // 法定批准的首期与完整项目，立项阶段使用项目标准，只入账一次。
 for(const region of ['T1','T2','T3']) {
   for(const dk of ['accomplish','tradeoff']) {

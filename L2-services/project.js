@@ -77,11 +77,15 @@
     return c.stages.map(function (i) { return CFG().stages[i]; });
   };
 
-  /* 是否允许再起一条链：同时在建不超过 MAX_ACTIVE，且每次机会只有 START_CHANCE 概率
-   * （现实里一个主官任内不会同时推很多个特大项目；这两个数都是调平参数） */
+  /* 县市保持两项在建，省与中央可三项；阶段仍每月最多推一件。 */
   P.MAX_ACTIVE = 2;      /* 同时在建最多两条（一条大项目 2 年走完，两条并行不至于断档） */
   P.START_CHANCE = 0.45; /* 摸到立项类事件时起的概率。0.08 时一局只起 2~3 条链，
                           * 政绩中位数被压在个位数，f₂ 恒为 0，政绩维度等于不存在。 */
+  P.opportunity = function (s) {
+    var band = s && s.post && s.post.band || 'county';
+    return (CFG().opportunities || {})[band] ||
+      {entryWeight:1,maxActive:P.MAX_ACTIVE,startChance:P.START_CHANCE};
+  };
   P.canStart = function (s) {
     /* 只数当前部门的在建项目（用户 2026-12-08：副处及以上轮岗频繁，旧部门
      * 未完成项目按「跟部门不跟人」口径与玩家无关，却一直占着 MAX_ACTIVE——
@@ -91,8 +95,9 @@
     var active = (s.projects || []).filter(function (p) {
       return !p.done && !p.scheduled && P.belongs(s, p);
     }).length;
-    if (active >= P.MAX_ACTIVE) return false;
-    return ST.svc.rng.stream(s, 'chainStart').chance(P.START_CHANCE);
+    var opportunity = P.opportunity(s);
+    if (active >= opportunity.maxActive) return false;
+    return ST.svc.rng.stream(s, 'chainStart').chance(opportunity.startChance);
   };
 
   /* ---------------- 建项目 ---------------- */
@@ -130,7 +135,7 @@
     if (opt.approved) {
       p.scheduled = (s.projects || []).filter(function (other) {
         return !other.done && !other.scheduled && P.belongs(s, other);
-      }).length >= P.MAX_ACTIVE;
+      }).length >= P.opportunity(s).maxActive;
       p.stageIdx = 1;
       p.k = 1;
       p.approved = true;
@@ -161,7 +166,7 @@
   P.due = function (s) {
     P.ensureOwners(s);
     var list = (s.projects || []).filter(function (p) { return !p.done && P.belongs(s, p); });
-    var room = P.MAX_ACTIVE - list.filter(function (p) { return !p.scheduled; }).length;
+    var room = P.opportunity(s).maxActive - list.filter(function (p) { return !p.scheduled; }).length;
     list.forEach(function (p) {
       if (p.scheduled && room > 0) {
         p.scheduled = false; p.lastY = s.date.y; p.lastM = s.date.m; room--;

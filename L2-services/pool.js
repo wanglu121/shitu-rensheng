@@ -293,15 +293,15 @@
   P.weightOf = function (s, t) {
     var w = P.isVariant(t) ? P.VARIANT_BOOST : 1;
     /* 跨月业务与合法立项入口提高抽取机会，仍通过原有职责、冷却和来源闸门。 */
-    w *= P.crossMonthWeight(t);
+    w *= P.crossMonthWeight(t, s);
     if (P.isDerived(s, t)) w *= P.DERIVED_W;
     return w;
   };
   P.CROSS_MONTH_BOOST = 2;
   P.PROJECT_ENTRY_BOOST = 4; /* 合法立项每个适岗条线只有一个入口，单独提高机会 */
-  P.crossMonthWeight = function (t) {
+  P.crossMonthWeight = function (t, s) {
     if (t && (t.opts || []).some(function (o) { return o.startProject && o.startProject.approved; }))
-      return P.PROJECT_ENTRY_BOOST;
+      return P.PROJECT_ENTRY_BOOST * ST.svc.project.opportunity(s).entryWeight;
     return t && t.crossMonthRoot ? P.CROSS_MONTH_BOOST : 1;
   };
 

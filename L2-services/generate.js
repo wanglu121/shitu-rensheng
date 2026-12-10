@@ -569,6 +569,7 @@
     var parent = { uid: it.uid, tplId: it.tplId, title: ins.title, choice: choice, values: ins.values || {} };
     if (tpl.authoredScenarios) parent.scene = {
       band:tpl.band, sceneScale:tpl.sceneScale, targetBands:(tpl.targetBands || []).slice(),
+      achievement:tpl.achievement, priority:ins.priority, size:ins.size,
       body:ins.body, actions:['accomplish','tradeoff','procedural','improper'].map(function(key) {
         var o=ins.opts.filter(function(o){return o.decide === key;})[0];
         return o && o.text || '';
@@ -696,6 +697,12 @@
     }
     var originalScene = fw.root && fw.root.scene;
     if (originalScene && fw.ownerScope === ST.svc.project.scopeOf(s.post) && tpl.ownerScope !== 'personal') {
+      var originTpl = tplById(fw.originTplId);
+      if (!fw.personal) {
+        copy.achievement = originalScene.achievement || originTpl && originTpl.achievement;
+        if (typeof originalScene.priority === 'number') copy.priority = originalScene.priority;
+        if (typeof originalScene.size === 'number') copy.size = originalScene.size;
+      }
       copy.band=originalScene.band;
       copy.sceneScale=originalScene.sceneScale;
       copy.targetBands=originalScene.targetBands.slice();
@@ -1203,7 +1210,7 @@
           var w0 = 0.6 + 0.3 * dlOf(room[i].tplId);   /* decay=2 → 每月 +1.2 */
           var ww = (1 + room[i].decay * w0) / (1 + 0.15 * room[i].decay);
           /* 只加跨月主题权重，不把既有变体提升在出池时再次相乘。 */
-          ww *= PL.crossMonthWeight(tplById(room[i].tplId));
+          ww *= PL.crossMonthWeight(tplById(room[i].tplId), s);
           w.push(ww); total += ww;
         }
         var x = r.next() * total, k = 0;

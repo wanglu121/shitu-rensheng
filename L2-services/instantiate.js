@@ -948,7 +948,7 @@
     /* ---- 决定类型 → 绩效分与政绩（2026-12-08 用户裁定，cfg.settle.decisions）----
      * 绩效与政绩按「决定」给，不再只看档位。未声明 decide 的选项按档位对应默认决定类型。
      * 绩效分经 d.perfScore 交给 perf.addTier 记账；政绩只给推进了事项的决定：
-     * 系数 × 规模² ×（1 + 重要度加成），数值很小，保住「政绩主要来自项目链」的主闸门。
+     * 系数 × 规模² ×（1 + 重要度加成）；专业业务按机关层级折算。
      * 选项标 advance（违规推进让事项快速落地）时短期政绩高于合规办成。 */
     var DC = SE.decisions;
     if (DC && !(tpl && tpl.chainDelta)) {
@@ -961,7 +961,10 @@
         var coef3 = dc.polCoef;
         if (odec && odec.advance && typeof dc.advancePolCoef === 'number') coef3 = dc.advancePolCoef;
         if (coef3 > 0) {
-          d.pol = Math.round(coef3 * size * size * (1 + (DC.priBonus || 0) * pri3) * 100) / 100;
+          var business3 = tpl && tpl.achievement === 'business';
+          var byBand3 = SE.businessPolByBand || {};
+          var factor3 = business3 ? byBand3[(s.post && s.post.band) || 'county'] || 1 : 1;
+          d.pol = Math.round(coef3 * size * size * (1 + (DC.priBonus || 0) * pri3) * factor3 * 100) / 100;
         }
       }
     }
@@ -990,6 +993,13 @@
     });
     /* 专业履职按所选决定给业务政绩；机关内务仍为零。两者都不借地方面板记功。 */
     if (tpl && tpl.achievement === 'business') d.businessResult = true;
+    if (tpl && tpl.achievement === 'office') { d.pol = 0; d.internal = true; }
+    if (d.businessResult) {
+      var job3 = ST.svc.office && ST.svc.office.describe(s);
+      var plans3 = ST.cfg.decisionPlay && ST.cfg.decisionPlay.options;
+      // 专业核验不借全辖区增长记功；已单独建模的资金/实施方案仍按实际兑现改变面板。
+      if (job3 && !job3.govHead && !job3.committee && !(plans3 && plans3[tpl.id])) d.internal = true;
+    }
     if (tpl && tpl.scope === 'internal') {
       if (!d.businessResult) d.pol = 0;
       d.internal = true;
