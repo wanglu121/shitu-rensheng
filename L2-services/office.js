@@ -48,11 +48,11 @@
       scope === 'staff' ? 'prepare' : scope === 'inner' ? 'unit-review' :
       kind === 'chief' ? 'department-chief' : kind === 'exec' ? 'department-exec' : 'department-deputy';
     var role = ({ staff: 'C', clerk: 'C', inner: 'C', deputy: 'D', exec: 'E', chief: 'M', chair: 'P' })[kind] || 'C';
-    var duty = committee ? (authority === 'party-chief' ? '主持党内议事、统筹干部和组织工作、督促班子履责' :
+    var duty = committee ? (authority === 'party-chief' ? '统筹重大方向与部署、主持集体议事、协调班子并督促落实' :
       '协助书记协调党群工作、审核分管议题、督办落实') :
       scope === 'staff' ? '承办材料核验与程序办理，提交有权负责人审定' :
       scope === 'inner' ? '组织本科室办理、复核业务材料，重大事项报机关班子' :
-      scope === 'government' ? (authority === 'gov-chief' ? '主持政府工作，依法统筹辖区行政事务' :
+      scope === 'government' ? (authority === 'gov-chief' ? '主持政府工作，依法审定行政方案、统筹资源并组织实施；以党委副书记身份参与本级党委议事' :
         '按班子分工协调分管部门，重大事项提交政府集体决策') :
       kind === 'chief' ? '主持本机关业务，依法决定职责范围内事项' :
         '审核分管业务，组织落实机关班子决定';

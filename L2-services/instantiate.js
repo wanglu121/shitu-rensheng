@@ -628,6 +628,8 @@
         if (!F || !F.meetingBySys) return '本级会议';
         var mtype = (meta && meta.meeting) || 'standing';
         var sysc = I.sysClsOf(s);
+        if (ST.svc.meeting && (sysc === 'party' || sysc === 'gov'))
+          return ST.svc.meeting.name(s,sysc);
         var row = F.meetingBySys[sysc] || F.meetingBySys.gov;
         var mname = row[mtype] || row.standing;
         var bd = I.bandOf(s);
@@ -644,7 +646,7 @@
          *   法检监   → 河东县人民法院审判委员会
          * 「谁参加什么会」由系统口决定，不能混。 */
         var cmt = (P && P.cmtLabel) ? P.cmtLabel(bd) : '';
-        if (bd === 'central') return '中央' + mname;
+        if (bd === 'central') return sysc === 'party' ? '政议局会议' : sysc === 'gov' ? '政务院常务会' : '中央' + mname;
         if (sysc === 'party') {
           if (mtype === 'plenary') return bare + cmt + '全体会议';
           return bare + cmt + mname;

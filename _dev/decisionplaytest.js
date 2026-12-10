@@ -121,15 +121,18 @@ eq(audit.panels.debt, 20, '审计整改意见不能代替付款机关举债');
 // 依法退回不是获准施工；法定前期工作也不冒充项目成果。
 const waiting = state(), preparation = state('M'), support = state('E', 61120, 'dev');
 event(waiting, 'fin.E3.a', 'procedural'); tick(waiting, 2);
-eq(waiting.decisionCases[0].status, 'awaitingPermission', '程序复核后仍须授权');
+eq(waiting.decisionCases[0].status, 'meetingDeferred', '重大方案未获会议授权时保持暂缓');
 eq(waiting.panels.gdp, 1000, '程序等待不增加GDP');
-const permissionFollow = G.takeFollow(waiting);
-event(waiting, permissionFollow.tplId, 'accomplish', 'permission-reply',
-  {follow:true,required:true,fw:permissionFollow.fw});
+eq(G.takeFollow(waiting),null,'暂缓议题不额外生成已经落实的反馈卡');
+const waitingCase=waiting.decisionCases[0],waitingCount=waiting.acc.count;
+const revisedIndex=waitingCase.meeting.proposal.ins.opts.findIndex(o=>o.decide==='accomplish');
+ok(D.reviewMeeting(waiting,waitingCase.id,revisedIndex,{approach:'coordinate',position:'support'}),
+  '原议题可在补齐条件后重新审议');
+eq(waiting.acc.count,waitingCount,'原议题重议不另记办件');
 eq(waiting.decisionCases[0].status, 'implementing', '条件补齐后的合法后续可以开始办理');
 eq(waiting.panels.gdp, 1000, '重新开始办理仍不提前算成果');
 tick(waiting, 2);
-eq(waiting.decisionCases[0].status, 'fulfilled', '程序等待后可按新节点兑现');
+eq(waiting.decisionCases[0].status, 'fulfilled', '会议重议后可按新节点兑现');
 const finalRevision = state('C');
 event(finalRevision, 'fin.C4.c', 'procedural'); tick(finalRevision, 3);
 let re = G.takeFollow(finalRevision);

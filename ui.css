@@ -438,3 +438,14 @@ body[data-tab="home"] #app .blk.promobar { display: flex; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+.meeting-board { margin: 22px 0; padding: 18px 0; border-top: 1px solid #d8d1c5; border-bottom: 1px solid #d8d1c5; }
+.meeting-board h2 { font-size: 18px; margin: 0 0 8px; }
+.meeting-group h3, .meeting-session h3 { font-size: 15px; margin: 14px 0 8px; }
+.meeting-entry { display: block; text-align: left; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid #e5dfd5; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.meeting-route, .meeting-task { padding: 12px 14px; background: #eee9df; font-size: 14px; line-height: 1.8; }
+.meeting-session { margin: 20px 0; padding-top: 12px; border-top: 1px solid #d8d1c5; }
+.meeting-opinion { font-size: 14px; line-height: 1.9; margin: 10px 0; overflow-wrap: anywhere; }
+.meeting-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.meeting-choice { min-height: 44px; padding: 10px 12px; background: transparent; border: 1px solid #b6ad9e; border-radius: 4px; color: inherit; cursor: pointer; font: inherit; font-size: 13px; }
+.meeting-choice[aria-pressed="true"] { background: #e7dfd0; border-color: #67523b; }
+.meeting-choice:focus-visible, .meeting-entry:focus-visible { outline: 2px solid #67523b; outline-offset: 3px; }

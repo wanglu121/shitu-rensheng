@@ -147,11 +147,15 @@ eq(ST.model.polTotal(incomplete),0,'完整办理选择不能替代缺失证据�
 for(const region of ['T1','T2','T3']) {
   for(const dk of ['accomplish','tradeoff']) {
     const s=state('gov','M');s.pay.region=region;
-    const r=play(s,'gov.M3.z',dk), p=s.projects[0], expected=P.polOf(s,p,r.rec.tier);
-    near(r.delta,expected,'批准立项按项目阶段计分：'+region+'/'+dk);
+    const r=play(s,'gov.M3.z',dk);
+    near(r.delta,0,'过会不提前领取项目成果：'+region+'/'+dk);
+    eq(s.projects.length,0,'实际节点未核验前不形成项目阶段成果');
+    tick(s);
+    const p=s.projects[0], expected=P.polOf(s,p,r.rec.tier);
+    near(ST.model.polTotal(s),expected,'实际立项按项目阶段计分：'+region+'/'+dk);
     eq(p.approvalPolCredited,true,'立项已结算标记');
     near(p.settled[0].pol,expected,'项目台账与本人政绩一致');
-    near(r.rec.effects.attrs.pol,expected,'回执显示实际入账');
+    near(D.find(s,r.rec.caseId).meeting.credit.pol,expected,'会议落实记录显示实际入账');
     eq(s.polLedger.length,1,'不叠加日常小额政绩');
     eq(s.polLedger[0].note,'项目链·立项','立项记入项目阶段来源');
     const before=copy(s);
@@ -173,7 +177,7 @@ const waiting=state('gov','M');play(waiting,'gov.M3.z','procedural');
 eq(waiting.projects.length,0,'未批准不创建项目');
 eq(ST.model.polTotal(waiting),0,'暂缓报审没有立项政绩');
 const capacity=state('gov','M');
-for(let n=0;n<3;n++) play(capacity,'gov.M3.z');
+for(let n=0;n<3;n++) { play(capacity,'gov.M3.z');tick(capacity); }
 eq(capacity.projects[2].scheduled,true,'已批准项目仍遵守同时在建上限');
 eq(capacity.projects[2].approvalPolCredited,true,'待建设排期不抹掉已经完成的合法立项');
 near(ST.model.polTotal(capacity),3*P.polOf(capacity,capacity.projects[0],'great'),'排期项目立项不重复少算');

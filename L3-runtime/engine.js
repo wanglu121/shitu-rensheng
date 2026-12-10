@@ -528,6 +528,20 @@
       + 0.60 * CL((finG - 0.005) / 0.020, -1.5, 1.5)
       + 0.50 * CL(envD / 0.50, -1.5, 1.5)
       + 0.40 * CL((0.012 - debtG) / 0.030, -1.5, 1.5);
+    var partyChief = identity && identity.authority === 'party-chief', governed = [];
+    if (partyChief) {
+      /* 党委主官考察实际部署、协调和督办，经济指标不直接当作其行政执行成绩。
+       * 未形成落实证据的会议不计成功；同一个人多顶帽子只走一个年度口径。 */
+      governed = (s.decisionCases || []).filter(function (c) {
+        var last = c.history && c.history[c.history.length - 1];
+        return c.meeting && c.meeting.authority === 'party-chief' && c.closed &&
+          c.ownerScope === ST.svc.project.scopeOf(s.post) && last && last.y === (year || s.date.y) &&
+          ['fulfilled','shortfall','accountability'].indexOf(c.status) >= 0;
+      });
+      var fulfilled = governed.filter(function (c) { return c.status === 'fulfilled'; }).length;
+      var failed = governed.filter(function (c) { return c.status !== 'fulfilled'; }).length;
+      score = governed.length ? CL((fulfilled - failed) / governed.length, -1.5, 1.5) : 0;
+    }
 
     /* 政绩单位 ≈ 本级 Bz 的 1.5%：满分一年约 1.5×2.25×1.5% ≈ 5% Bz，
      * 十年治理得好约三成 Bz，和一条项目链的分量相当，不至于盖过具体做事。 */
@@ -536,16 +550,19 @@
     var bz = (bzTab[idx] && bzTab[idx].bz) || 200;
     var add = Math.round(score * bz * 0.015 * 10) / 10;
     if (add) {
-      ST.model.addPol(s, add, '年度治理成效');
+      ST.model.addPol(s, add, partyChief ? '年度统筹督办成效' : '年度行政治理成效');
       if (Math.abs(add) >= 0.5 && log) {
         var pct = function (v) { return (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%'; };
-        log.push('年度治理成效：GDP ' + pct(gdpG) + '、财政 ' + pct(finG) +
+        if (partyChief) log.push('年度统筹督办成效：已核验部署 ' + governed.length + ' 项，按实际落实与缺口评估 → 政绩 ' + (add > 0 ? '+' : '') + add);
+        else log.push('年度行政治理成效：GDP ' + pct(gdpG) + '、财政 ' + pct(finG) +
           '、环境 ' + (envD >= 0 ? '+' : '') + envD.toFixed(1) +
           '、债务 ' + pct(debtG) + ' → 政绩 ' + (add > 0 ? '+' : '') + add);
       }
     }
     s.panelY0 = snap();
-    return { score: Math.round(score * 100) / 100, pol: add, gdpG: gdpG, finG: finG, envD: envD, debtG: debtG };
+    return { score: Math.round(score * 100) / 100, pol: add,
+      responsibility:partyChief ? 'party-chief' : 'gov-chief', verified:governed.length,
+      gdpG: gdpG, finG: finG, envD: envD, debtG: debtG };
   };
 
   /* 围猎挂账（m15065）：先收后退/小额多次/代收挂靠/违规请托这类中间态

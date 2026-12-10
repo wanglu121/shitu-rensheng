@@ -2094,7 +2094,7 @@
   };
 
   /* ---- 记「办成了」：写 done + 模板出池计数 ---- */
-  G.markDone = function (s, uid, optIdx) {
+  G.markDone = function (s, uid, optIdx, pending) {
     var me = s.monthEvents;
     if (!me) return null;
     var it = null, i;
@@ -2155,7 +2155,7 @@
       }
     }
     /* 只有明确批准实施的主官选项才创建项目，容量不足时保存为待建设排期。 */
-    if (opt.startProject && opt.startProject.approved && ins.role === 'M' && ins.scope !== 'internal' &&
+    if (!(pending && pending.meeting) && opt.startProject && opt.startProject.approved && ins.role === 'M' && ins.scope !== 'internal' &&
         (!ST.svc.office || !ST.svc.office.describe(s).committee) &&
         rec.decide !== 'procedural' && rec.decide !== 'improper' && !it.chain && !it.follow && ST.svc.project) {
       var name = opt.startProject.name || (ins.values && (ins.values.subject || ins.values.project)) || '重点项目';
@@ -2200,7 +2200,7 @@
   };
 
   /* 手动、自动与跑批共用同一结算入口；markDone 保留为兼容的记账原语。 */
-  G.resolve = function (s, uid, optIdx) {
+  G.resolve = function (s, uid, optIdx, meetingAction) {
     if (s.over) return null;
     var item = ((s.monthEvents && s.monthEvents.items) || []).filter(function (it) { return it.uid === uid; })[0];
     if (!item || (!item.noSlot && G.slotsLeft(s) <= 0)) return null;
@@ -2208,13 +2208,13 @@
         G.instances(s).some(function (ins) { return ins.required && !ins.done; })) return null;
     var ins = G.byUid(s, uid), opt = ins && ins.opts[optIdx];
     if (!opt || !Number.isInteger(optIdx)) return null;
-    var pending = ST.svc.decision ? ST.svc.decision.before(s, item, ins, opt) : { d: opt.d };
+    var pending = ST.svc.decision ? ST.svc.decision.before(s, item, ins, opt, meetingAction) : { d: opt.d };
     if (!pending) return null;
     var before = {
       attrs: Object.assign({}, s.attrs), panels: Object.assign({}, s.panels),
       money: s.money || 0, review: s.reviewRisk || 0
     };
-    var rec = G.markDone(s, uid, optIdx);
+    var rec = G.markDone(s, uid, optIdx, pending);
     if (!rec) return null;
     /* 项目阶段结算已经在 markDone 内入账；保留其清零政绩后的 Δ。 */
     if (!item.chain) rec.d = pending.d;

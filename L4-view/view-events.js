@@ -428,6 +428,8 @@
       pane.appendChild(h('div', 'ev-detail-body', rec.text || '此存档未记录选择文本。'));
       pane.appendChild(h('h2', 'receipt-label', '办理结果'));
       pane.appendChild(h('div', 'ev-detail-body', rec.outcome || '此存档未记录结果文本。'));
+      var decision = rec.caseId && ST.svc.decision.find(s,rec.caseId);
+      if (decision && decision.meeting) meetingRecord(pane,decision);
       var effects = rec.effects;
       if (!effects) {
         pane.appendChild(h('div', 'receipt-note', '此存档未记录逐项变化。'));
@@ -471,6 +473,127 @@
     return true;
   };
 
+  function meetingRecord(pane,c) {
+    var m = c.meeting, C = ST.cfg.meetings;
+    pane.appendChild(h('h2','receipt-label','会议决议与落实'));
+    m.sessions.forEach(function (v) {
+      var section = h('section','meeting-session');
+      section.appendChild(h('h3',null,v.name + ' · ' + C.results[v.result]));
+      section.appendChild(h('p','muted',v.rule + ' · 本人' + v.access.label));
+      v.members.forEach(function (r) {
+        section.appendChild(h('p','meeting-opinion',(r.me ? '你' : r.name) + '（' + r.title +
+          (r.member ? '' : '·列席') + '）：' + C.positions[r.position] + '。' + r.reason));
+      });
+      section.appendChild(h('p','receipt-note',v.note));
+      pane.appendChild(section);
+    });
+    (m.tasks || []).forEach(function (t) {
+      var date = ST.svc.meeting.date(t.dueAt), y = date.y, month = date.m;
+      pane.appendChild(h('p','meeting-task',t.unit + '：' + t.responsibility +
+        ' · 第' + y + '年' + month + '月复报 · ' + t.range + ' · ' + t.status));
+    });
+    var duties = {direction:'统筹方向',coordination:'协调接口',supervision:'督办落实',
+      decision:'审定行政方案',resources:'安排资源',execution:'组织执行',proposal:'论证拟案'};
+    pane.appendChild(h('p','receipt-note','本人责任：' + Object.keys(m.responsibility).map(function (k) { return duties[k]; }).join('、')));
+    pane.appendChild(h('p','receipt-note',m.credit ? '落实核验已入账：政绩 ' + m.credit.pol.toFixed(2) + '，按本人职责计一次，多重兼任不叠加。' :
+      '过会不直接领取政绩，实际成果按落实核验记账。'));
+    if (m.rounds.length > 1) pane.appendChild(h('p','muted','原议题已研究 ' + m.rounds.length + ' 轮，历史决议保留。'));
+    (m.supplements || []).forEach(function (r) {
+      pane.appendChild(h('p','receipt-note',r.status === 'waiting' ? '补证与有权机关复核：等待书面回复，未获实施授权。' : r.reply));
+    });
+  }
+  function openMeeting(s,ev,index,onChanged,c) {
+    var C = ST.cfg.meetings, action = {approach:'original'}, opt = ev.opts[index];
+    var item = c ? {} : s.monthEvents.items.filter(function (it) { return it.uid === ev.uid; })[0];
+    function draw() {
+      var preview = ST.svc.meeting.preview(s,item,ev,opt,Object.assign({},action,c ? {except:c.id} : {}));
+      if (!preview) return;
+      openSheet({level:'L4',title:ev.title + ' · 会议审议',foot:function (foot) {
+        foot.appendChild(h('span','muted',c ? '原议题修订重议 · 不另占名额' :
+          '整件事务只占一次名额 · 提交后登记决议'));
+        var back = h('button','ev-skip','返回拟案');
+        back.addEventListener('click',function () {
+          if (c) openMeetingRevision(s,c,onChanged); else openDetail(s,ev,onChanged);
+        });
+        foot.appendChild(back);
+      }},[{key:'meeting',tab:'',build:function (pane) {
+        pane.appendChild(h('h2','receipt-label','会前拟案'));
+        pane.appendChild(h('p','ev-detail-body',opt.text));
+        var preparation = h('div','meeting-actions');
+        Object.keys(C.approaches).forEach(function (key) {
+          var b = h('button','meeting-choice',C.approaches[key]);
+          b.setAttribute('aria-pressed',String(action.approach === key));
+          b.addEventListener('click',function () { action.approach = key; draw(); });
+          preparation.appendChild(b);
+        });
+        pane.appendChild(preparation);
+        pane.appendChild(h('p','receipt-note','会前协调明确责任接口；收缩范围会减少本期覆盖。材料、法定权限和实际财力仍须具备。'));
+        preview.sessions.forEach(function (v) {
+          var section = h('section','meeting-session');
+          section.appendChild(h('h2','receipt-label',v.name));
+          section.appendChild(h('p','muted',v.rule + ' · 本人' + v.access.label));
+          v.members.filter(function (r) { return !r.me; }).forEach(function (r) {
+            section.appendChild(h('p','meeting-opinion',r.name + '（' + r.title +
+              (r.member ? '' : '·列席') + '）：' + C.positions[r.position] + '。' + r.reason));
+          });
+          section.appendChild(h('p','receipt-note',v.note));
+          pane.appendChild(section);
+        });
+        var voting = preview.sessions.some(function (v) { return v.access.vote; });
+        var govChair = preview.sessions.some(function (v) { return v.type === 'gov' && v.access.chair; });
+        pane.appendChild(h('h2','receipt-label',govChair ? '听取集体讨论后，作出行政决定' :
+          voting ? '听取成员意见后，作出本人表态' : '提交本人汇报意见'));
+        var choices = h('div','ev-detail-opts');
+        (voting || govChair ? ['support','modify','defer','reject'] : ['support']).forEach(function (position) {
+          var text = govChair ? ({support:'按原方案决定',modify:'修改后决定',defer:'暂缓决定',reject:'不采纳本方案'}[position]) :
+            voting ? C.positions[position] : '提交汇报，按有权会议决议办理';
+          var b = h('button','opt-btn',text);
+          b.addEventListener('click',function () {
+            var request = {approach:action.approach,position:position};
+            if (govChair) request.final = {support:'adopt',modify:'modify',defer:'defer',reject:'reject'}[position];
+            var rec = c ? ST.svc.decision.reviewMeeting(s,c.id,index,request) :
+              ST.svc.gen.resolve(s,ev.uid,index,request);
+            if (!rec) { if (V.ui) V.ui.notice('本议题当前不能提交，请返回事务列表核对。'); return; }
+            closeSheet(); onChanged && onChanged();
+            var result = c || ST.svc.decision.find(s,rec.caseId);
+            if (result) openSheet({level:'L4',title:'会议决议 · ' + ev.title,foot:function (foot) {
+              var done = h('button','ev-skip','返回事务列表');
+              done.addEventListener('click',closeSheet); foot.appendChild(done);
+            }},[{key:'result',tab:'',build:function (p) {
+              p.appendChild(h('p','ev-detail-body',result.history[result.history.length - 1].text));
+              meetingRecord(p,result);
+            }}]);
+          });
+          choices.appendChild(b);
+        });
+        pane.appendChild(choices);
+      }}]);
+    }
+    draw();
+  }
+  function openMeetingRevision(s,c,onChanged) {
+    openSheet({level:'L4',title:c.title + ' · 修订重议'},[{key:'revision',tab:'',build:function (pane) {
+      pane.appendChild(h('p','ev-detail-body',c.history[c.history.length - 1].text));
+      var pending = (c.meeting.supplements || []).some(function (r) { return r.status === 'waiting'; });
+      if (Object.keys(c.meeting.proposal.ins.values.caseFacts || {}).length) {
+        var supplement = h('button','meeting-choice',pending ? '补证与权限复核中，等待回复' : '组织补证，申请专业与权限复核');
+        supplement.disabled = pending;
+        supplement.addEventListener('click',function () {
+          if (ST.svc.decision.supplementMeeting(s,c.id)) {
+            onChanged && onChanged(); openMeetingRevision(s,c,onChanged);
+          }
+        });
+        pane.appendChild(supplement);
+        pane.appendChild(h('p','receipt-note','补证申请不另占原议题名额。原始材料、专业意见和有权机关回复到齐后，仍须重新审议；会议不代法定审批。'));
+      }
+      c.meeting.proposal.ins.opts.forEach(function (o,i) {
+        var b = h('button','opt-btn',o.text);
+        b.addEventListener('click',function () { openMeeting(s,c.meeting.proposal.ins,i,onChanged,c); });
+        pane.appendChild(b);
+      });
+    }}]);
+  }
+
   function openDetail(s, ev, onChanged) {
     /* 局终拦截（用户 2026-11-11）：结束后点击任何事件一律弹结局评语，
      * 不再进处置弹窗——可关闭、可再来一局（走重开接口）。 */
@@ -492,6 +615,7 @@
       }
       pane.appendChild(tags);
       pane.appendChild(h('div', 'ev-detail-body', ev.body));
+      if (ST.svc.meeting.route(s,{},ev)) pane.appendChild(h('p','meeting-route','本议题进入决策会议。先选拟案，再听取成员意见并按本人身份表态。'));
       if (ev.chain) pane.appendChild(chainBox(ev));
     }
 
@@ -503,6 +627,8 @@
         b.appendChild(h('span', 'k', String.fromCharCode(65 + i)));
         b.appendChild(h('span', 't', o.text));
         b.addEventListener('click', function () {
+          var item = s.monthEvents.items.filter(function (it) { return it.uid === ev.uid; })[0];
+          if (o.decide !== 'improper' && ST.svc.meeting.route(s,item,ev)) { openMeeting(s,ev,i,onChanged); return; }
           closeSheet();
           var rec = ST.svc.gen.resolve(s, ev.uid, i);
           if (!rec) { onChanged && onChanged(); return; }
@@ -572,6 +698,36 @@
     if (!s.monthEvents || !s.monthEvents.items) return wrap;
 
     wrap.appendChild(slotsBar(s));
+    var agendas = (s.decisionCases || []).filter(function (c) {
+      return c.meeting && c.ownerScope === ST.svc.project.scopeOf(s.post);
+    }).slice(-6);
+    if (agendas.length) {
+      var meetings = h('section','meeting-board');
+      meetings.appendChild(h('h2',null,'决策会议与落实'));
+      meetings.appendChild(h('p','muted','议题随事务自动排期，同期同级会议集中议题。会前、审议与重议共用原办件，过会后按期核验。'));
+      var groups = {};
+      agendas.forEach(function (c) {
+        c.meeting.sessions.forEach(function (v) {
+          if (!groups[v.id]) {
+            groups[v.id] = h('div','meeting-group');
+            groups[v.id].appendChild(h('h3',null,v.name));
+            meetings.appendChild(groups[v.id]);
+          }
+          var pending = ST.svc.meeting.canReview(s,c);
+          var b = h('button','meeting-entry',c.title + ' · ' + ST.cfg.meetings.results[v.result] +
+            (pending ? ' · 修订重议' : c.closed ? ' · 查看落实记录' : ' · 待落实核验'));
+          b.addEventListener('click',function () {
+            if (pending) { openMeetingRevision(s,c,onChange); return; }
+            openSheet({level:'L4',title:c.title},[{key:'minutes',tab:'',build:function (pane) {
+              pane.appendChild(h('p','ev-detail-body',c.history[c.history.length - 1].text));
+              meetingRecord(pane,c);
+            }}]);
+          });
+          groups[v.id].appendChild(b);
+        });
+      });
+      wrap.appendChild(meetings);
+    }
 
     var monthKey = [s.seed, s.date.y, s.date.m].join('-');
     if (listMonth !== monthKey) { listFilter = 'all'; listMonth = monthKey; }

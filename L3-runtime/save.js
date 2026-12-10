@@ -97,7 +97,7 @@
           'caseFactShown']) ||
         !textFields(s.post, ['band', 'kind', 'title', 'deptName', 'lineOrg', 'sys', 'line',
           'prov', 'city', 'county', 'town', 'place']) ||
-        !objectFields(s.post, ['org']) || !optional(s.post.clusters, strings)) return false;
+        !objectFields(s.post, ['org']) || !optional(s.post.clusters, strings) || !optional(s.post.hats,strings)) return false;
     if (s.post.org && !textFields(s.post.org, ['top', 'mid', 'sec', 'sub'])) return false;
     if (s.acc && !objectFields(s.acc, ['byTier'])) return false;
     if (s.asset && (!objectArrays(s.asset, ['loans', 'illicitProps', 'illicitStocks']) ||
@@ -326,10 +326,40 @@
         num(p.size) && p.size > 0 && objectArrays(p, ['settled', 'former']) &&
         optional(p.approvalPolCredited, function (x) { return typeof x === 'boolean'; });
     })) return false;
+    function meeting(m,c) {
+      var results = ['adopted','modified','deferred','rejected'];
+      return obj(m) && m.v === 1 && typeof m.id === 'string' && typeof m.jurisdiction === 'string' &&
+        ['town','county','city','province','central'].indexOf(m.band) >= 0 &&
+        ['party','gov','both'].indexOf(m.route) >= 0 && results.indexOf(m.result) >= 0 &&
+        num(m.createdAt) && num(m.factor) && m.factor > 0 && m.factor <= 1 &&
+        obj(m.action) && ['original','phased','coordinate'].indexOf(m.action.approach) >= 0 &&
+        ['support','modify','defer','reject'].indexOf(m.action.position) >= 0 &&
+        objects(m.sessions) && m.sessions.length > 0 && m.sessions.every(function (v) {
+          return typeof v.id === 'string' && typeof v.name === 'string' && ['party','gov'].indexOf(v.type) >= 0 &&
+            results.indexOf(v.result) >= 0 && obj(v.access) &&
+            ['chair','member','observer','none'].indexOf(v.access.role) >= 0 &&
+            typeof v.access.vote === 'boolean' && typeof v.access.chair === 'boolean' &&
+            objects(v.members) && v.members.every(function (r) {
+              return typeof r.name === 'string' && typeof r.title === 'string' && typeof r.reason === 'string' &&
+                typeof r.member === 'boolean' && typeof r.me === 'boolean' &&
+                ['support','modify','defer','reject'].indexOf(r.position) >= 0;
+            });
+        }) && obj(m.responsibility) && Object.keys(m.responsibility).every(function (k) { return num(m.responsibility[k]); }) &&
+        obj(m.proposal) && obj(m.proposal.ins) && m.proposal.ins.uid === c.uid &&
+        objects(m.proposal.ins.opts) && m.proposal.ins.opts.length > 0 && obj(m.proposal.opt) &&
+        objects(m.rounds) && optional(m.tasks,objects) &&
+        optional(m.supplements,function (v) { return objects(v) && v.every(function (r) {
+          return numbers(r,['at','dueAt','quality']) && ['waiting','received','returned'].indexOf(r.status) >= 0 &&
+            facts(r.original) && optional(r.verified,facts);
+        }); }) &&
+        optional(m.credited,function (v) { return typeof v === 'boolean'; }) &&
+        optional(m.credit,function (v) { return obj(v) && numbers(v,['at','pol']) && obj(v.responsibility); });
+    }
     return (s.decisionCases || []).every(function (c) {
       return typeof c.id === 'string' && typeof c.uid === 'string' && num(c.size) && num(c.dueAt) &&
         objects(c.history) && objectFields(c, ['resourceAtChoice', 'originalPan']) && optional(c.factResult, factResult) &&
         optional(c.businessResult, function (x) { return typeof x === 'boolean'; }) &&
+        optional(c.meeting,function (m) { return meeting(m,c); }) &&
         (c.status !== 'irregular' || c.resourceAtChoice && num(c.resourceAtChoice.pressure));
     });
   }

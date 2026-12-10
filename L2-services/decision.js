@@ -21,7 +21,7 @@
     var commitments = 0, projects = 0;
     (s.decisionCases || []).forEach(function (c) {
       if (c.id !== except && c.ownerScope === owner && !c.closed && c.status !== 'returned' &&
-          c.status !== 'proposed' && plan(c)) commitments += plan(c).load * c.size;
+          c.status !== 'proposed' && c.status !== 'meetingDeferred' && plan(c)) commitments += plan(c).load * c.size;
     });
     (s.projects || []).forEach(function (p0) { if (!p0.done && !p0.scheduled && p0.ownerScope === owner) projects++; });
     return { ratio: +ratio.toFixed(3), commitments: +commitments.toFixed(2), projects: projects,
@@ -62,7 +62,7 @@
       if (fw.originUid !== c.uid) return;
       fw.caseId = c.id;
       fw.dueAt = Math.max(fw.dueAt || 0, c.dueAt);
-      if (c.status === 'proposed') fw.waitingAuthority = true;
+      if (c.status === 'proposed' || c.status === 'meetingDeferred') fw.waitingAuthority = true;
     });
   }
   function phaseApply(s, c, factor) {
@@ -73,13 +73,17 @@
     apply(s, c, { rep: p.rep * c.size * factor, health: p.health * c.size,
       debtFromRevenue: p.debt * c.size * factor }, '依法安排·' + c.title);
   }
-  D.before = function (s, item, ins, opt) {
+  D.before = function (s, item, ins, opt, meetingAction) {
     var errors = ST.svc.template.checkOptionInstance(ins, opt);
     if (errors.length) return null;
     if (item.follow && item.fw && item.fw.caseId) return {
       d: Object.assign(copy(opt.d), { panelPending: true,
         pol: opt.decide === 'improper' && opt.advance ? opt.d.pol : 0, pendingAuthority: true })
     };
+    var meeting = opt.decide !== 'improper' && ST.svc.meeting && ST.svc.meeting.preview(s,item,ins,opt,meetingAction);
+    if (meetingAction && !meeting) return null;
+    if (meeting) return { d:Object.assign(copy(opt.d), { pol:0, panelPending:true, pendingAuthority:true }),
+      policy:opt.policy, meeting:meeting };
     var policy = opt.policy, dk = opt.decide, role = ST.svc.inst.roleOf(s);
     var needsAuthority = role === 'C' && (ins.scope !== 'internal' || opt.d.businessResult || policy) &&
       dk !== 'improper' && !(opt.mods && typeof opt.mods.heal === 'number') &&
@@ -96,7 +100,7 @@
   };
   D.after = function (s, item, ins, opt, rec, pending) {
     if (item.follow && item.fw && item.fw.caseId) D.respond(s, item.fw.caseId, opt, rec, item.fw);
-    if (!pending.needsAuthority && !pending.policy && !pending.violation) return;
+    if (!pending.needsAuthority && !pending.policy && !pending.violation && !pending.meeting) return;
     var p = pending.policy && cfg().plans[pending.policy.plan];
     var c = {
       v: 1, id: 'decision:' + rec.uid, uid: rec.uid, tplId: rec.tplId, title: ins.title,
@@ -109,7 +113,7 @@
       originPol: opt.d.pol || 0, internal: !!opt.d.internal,
       businessResult: opt.d.businessResult === true,
       initialTier: opt.tier,
-      originalPan: !pending.policy && !pending.violation && rec.decide !== 'procedural' ? {
+      originalPan: !pending.policy && !pending.violation && !opt.startProject && rec.decide !== 'procedural' ? {
         pan: copy(ST.cfg.settle.panelDelta[opt.tier]), panW: copy(opt.d.panW), panSize: opt.d.panSize
       } : null,
       resourceAtChoice: D.resources(s, rec.ownerScope),
@@ -121,6 +125,18 @@
     if (opt.factResult) c.factResult = copy(opt.factResult);
     if (rec.businessFlow) c.businessEpisode=rec.businessFlow;
     (s.decisionCases = s.decisionCases || []).push(c);
+    if (pending.meeting) {
+      c.meeting = pending.meeting;
+      c.projectDirective = opt.startProject ? copy(opt.startProject) : null;
+      c.originalPan = opt.startProject ? null : c.originalPan;
+      c.ownerBand = ST.svc.office.describe(s).band;
+      c.meeting.rounds.push({ at:now(s), result:c.meeting.result, sessions:copy(c.meeting.sessions) });
+      D.acceptMeeting(s,c);
+      rec.caseId = c.id; rec.authority = c.status; rec.outcome = cv(s,c).outcome;
+      cv(s,c).meetingId = c.meeting.id;
+      alignFollow(s,c);
+      return;
+    }
     if (!pending.needsAuthority && p && p.kind !== 'deferred') phaseApply(s, c, 1);
     announce(s, c, pending.needsAuthority ? '拟办已送主管审定，实施成果尚未兑现'
       : pending.violation ? '违规推进已留下短期进度，资金与责任将在后续核查'
@@ -131,8 +147,91 @@
   };
   D.isReady = function (s, fw) {
     var c = fw.caseId && find(s, fw.caseId);
-    return !c || c.status !== 'proposed';
+    return !c || ['proposed','meetingDeferred','meetingRejected'].indexOf(c.status) < 0;
   };
+  D.acceptMeeting = function (s,c,log) {
+    var m = c.meeting, p = plan(c), pass = m.result === 'adopted' || m.result === 'modified';
+    c.status = pass ? 'implementing' : m.result === 'rejected' ? 'meetingRejected' : 'meetingDeferred';
+    c.closed = m.result === 'rejected';
+    c.factor = m.factor;
+    c.dueAt = now(s) + (p ? p.delay : 1);
+    m.tasks = pass ? [{ unit:m.route === 'party' ? '党委分管工作部门' : '政府主责部门',
+      responsibility:m.route === 'party' ? '落实统筹与督办任务，不代行政审批' : '核齐审批和资源，按审定范围实施',
+      dueAt:c.dueAt, status:'待核验', range:c.factor < 1 ? '本期范围；余项单列' : '审定范围' }] : [];
+    if (pass && p && p.kind !== 'deferred') phaseApply(s,c,c.factor);
+    announce(s,c,ST.svc.meeting.summary(m) + (pass
+      ? '；已列责任单位与反馈期限，实际成果待落实核验'
+      : m.result === 'rejected' ? '；本方案未获授权，不进入实施'
+      : '；材料、权限或资源条件待补齐，同议题可修订重议，不另占办件名额'),log);
+    queues(s,function (fw) {
+      if (fw.originUid === c.uid) { fw.waitingAuthority = !pass; fw.authority = c.status; }
+    });
+  };
+  D.reviewMeeting = function (s,id,index,action) {
+    var c = find(s,id), M = ST.svc.meeting;
+    if (!c || !M.canReview(s,c) || s.over || !Number.isInteger(index)) return null;
+    var ins = c.meeting.proposal.ins, opt = ins.opts[index];
+    if (!opt || ST.svc.template.checkOptionInstance(ins,opt).length) return null;
+    var fresh = M.preview(s,{},ins,opt,Object.assign({},action,{except:c.id}));
+    if (!fresh) return null;
+    fresh.rounds = c.meeting.rounds.concat([{ at:now(s), result:fresh.result, sessions:copy(fresh.sessions) }]);
+    fresh.supplements = c.meeting.supplements || [];
+    c.meeting = fresh; c.plan = opt.policy && opt.policy.plan || ''; c.decide = opt.decide;
+    c.originPol = opt.d.pol || 0; c.initialTier = opt.tier;
+    if (opt.factResult) c.factResult = copy(opt.factResult); else delete c.factResult;
+    c.projectDirective = opt.startProject ? copy(opt.startProject) : null;
+    c.originalPan = !c.plan && !c.projectDirective && c.decide !== 'procedural' ? {
+      pan:copy(ST.cfg.settle.panelDelta[opt.tier]),panW:copy(opt.d.panW),panSize:opt.d.panSize } : null;
+    D.acceptMeeting(s,c);
+    alignFollow(s,c);
+    return c;
+  };
+  D.supplementMeeting = function (s,id) {
+    var c = find(s,id), M = ST.svc.meeting;
+    if (!c || !M.canReview(s,c) || s.over) return null;
+    var records = c.meeting.supplements = c.meeting.supplements || [];
+    if (records.some(function (r) { return r.status === 'waiting'; })) return null;
+    var facts = c.meeting.proposal.ins.values.caseFacts || {};
+    if (!Object.keys(facts).length) return null;
+    var request = { at:now(s), dueAt:now(s)+1, status:'waiting', original:copy(facts),
+      quality:(s.attrs.sub || 0)*0.65+(s.attrs.rep || 0)*0.35,
+      tasks:'原始材料补核、专业意见与有权机关独立办理条件复核' };
+    records.push(request);
+    announce(s,c,'已组织补证并向有权机关申请专业与权限复核；等待书面回复，不提前授权实施');
+    return request;
+  };
+  function supplementReply(s,c,log) {
+    var records = c.meeting.supplements || [], request = records.filter(function (r) {
+      return r.status === 'waiting' && r.dueAt <= now(s);
+    })[0];
+    if (!request) return;
+    var resource = D.resources(s,c.ownerScope,c.id);
+    request.repliedAt = now(s); request.resource = resource;
+    if (request.quality < 60 || resource.pressure >= 0.85) {
+      request.status = 'returned';
+      request.reply = '有权单位要求继续补齐原始资料和承接条件，尚未确认可独立实施';
+    } else {
+      request.status = 'received';
+      request.reply = '原始材料与专业意见已核对；有权机关书面确认本环节的独立办理条件。原法定审批记录仍分别留存';
+      var ins = c.meeting.proposal.ins, facts = Object.assign({},ins.values.caseFacts,{
+        evidence:'complete',scope:'independent',resource:'available',method:'originals'
+      });
+      ins.values.caseFacts = facts;
+      var source = ST.content.all().filter(function (t) { return t.id === c.tplId; })[0];
+      var effective = source && ST.svc.inst.effectiveTpl(source,s);
+      ins.opts.forEach(function (o) {
+        if (o.factResult) {
+          o.factResult = ST.content.scenarioFill.result(facts,o.decide);
+          if (effective) o.d = ST.svc.inst.optDelta(s,o.tier,ins.size,o.mods,effective,o.attr,{
+            decide:o.decide,advance:o.advance
+          });
+          if (o.factResult.status === 'pending') { o.d.pol = 0; o.d.panelPending = true; }
+        }
+      });
+      request.verified = copy(facts);
+    }
+    announce(s,c,request.reply + '；仍须回原会议重议，不自动改为通过',log);
+  }
   function revisionFollow(s, c) {
     if (c.businessEpisode) return; // 专属业务按原节点补证，不转成通用两环。
     if ((c.revisions || 0) >= 2 || (c.lastFollowRing || 0) >= 2) return;
@@ -241,15 +340,37 @@
       announce(s, c, '本期资源不足，原定范围尚未全部履行；未办任务与诉求登记，须调整安排', log);
       return;
     }
-    var d = { pol: p && (p.kind === 'preparation' || p.kind === 'deferred') ? 0
+    var d = { pol: c.projectDirective || p && (p.kind === 'preparation' || p.kind === 'deferred') ? 0
       : (c.resultPol != null ? c.resultPol : c.originPol) * factor,
       internal: c.internal, businessResult: c.businessResult === true };
     if (p) {
       d.pan = {};
       Object.keys(p.pan).forEach(function (k) { d.pan[k] = p.pan[k] * c.size * factor; });
       if (supported) { d.debtFromRevenue = -0.8 * c.size; c.support = 'granted'; }
-    } else if (c.originalPan) Object.assign(d, c.originalPan);
+    } else if (c.originalPan) {
+      Object.assign(d,c.originalPan);
+      if (c.meeting) d.panSize = (typeof d.panSize === 'number' ? d.panSize : 1) * factor;
+    }
+    var totalBefore = ST.model.polTotal(s);
     apply(s, c, d, '实际兑现·' + c.title);
+    if (c.meeting) {
+      if (c.projectDirective && !c.projectCreated) {
+        var directive = c.projectDirective, ins = c.meeting.proposal.ins;
+        var project = ST.svc.project.start(s, {
+          name:directive.name || ins.values.project || ins.values.subject || c.title,
+          size:directive.size || c.size, line:ins.line, cluster:directive.cluster || ins.cluster,
+          place:ins.values.place, typeKey:directive.typeKey, range:c.factor < 1 ? '审定首期范围' : c.meeting.proposal.opt.text,
+          approved:true, tier:c.factor < 1 ? 'good' : c.initialTier, next:c.factor < 1 ? 'staged' : directive.next,
+          origin:{uid:c.uid,tplId:c.tplId,title:c.title,choice:c.meeting.proposal.opt.text}
+        });
+        c.projectCreated = project.id;
+        ST.svc.project.creditApproval(s,project,{uid:c.uid,startProject:project.id,
+          tier:c.factor < 1 ? 'good' : c.initialTier,decide:c.decide});
+        var row = cv(s,c); if (row) row.projectId = project.id;
+      }
+      ST.svc.meeting.credit(s,c,ST.model.polTotal(s)-totalBefore);
+      c.meeting.tasks.forEach(function (t) { t.status = '审定范围已核验'; t.verifiedAt = now(s); });
+    }
     var special = ST.cfg.score && ST.cfg.score.formula && ST.cfg.score.formula.special;
     if (special && special.greatSettle && !c.yearGreatRecorded &&
         (c.executionTier || c.initialTier) === 'great' && c.size >= 1.5 && !c.internal &&
@@ -264,11 +385,23 @@
   D.tick = function (s, log) {
     if (!cfg()) return;
     (s.decisionCases || []).forEach(function (c) {
-      if (c.closed || c.dueAt > now(s)) return;
+      if (!c.closed && c.status === 'meetingDeferred' && c.ownerScope !== scope(s)) {
+        c.status = 'handedOver'; c.closed = true;
+        announce(s,c,'待议方案已移交原单位，本人拟案与议事记录保留',log);
+      }
+      if (!c.closed && c.status === 'meetingDeferred') supplementReply(s,c,log);
+      if (c.closed || c.status === 'meetingDeferred' || c.dueAt > now(s)) return;
       if (c.status === 'proposed') authority(s, c, log);
       else mature(s, c, log);
       if (c.closed && c.businessEpisode && ST.svc.gen.businessAuthority)
         ST.svc.gen.businessAuthority(s,c);
+      if (c.meeting && c.closed) {
+        c.meeting.implementation = c.status;
+        (c.meeting.tasks || []).forEach(function (t) {
+          if (c.status !== 'fulfilled') t.status = c.status === 'shortfall' ? '履行缺口待调整' :
+            c.status === 'handedOver' ? '原单位接续落实' : '条件待核，尚未办结';
+        });
+      }
     });
   };
   D.followContext = function (s, fw) {
@@ -280,6 +413,29 @@
   D.respond = function (s, id, opt, rec, fw) {
     var c = find(s, id);
     if (!c) return;
+    /* 重要调整仍回原会议；复核已兑现事项不重议、不重领。 */
+    if (c.meeting && c.ownerScope === scope(s) && c.status !== 'fulfilled' && opt.decide !== 'improper') {
+      var ins0 = copy(c.meeting.proposal.ins);
+      if (opt.factResult) ins0.values.caseFacts = copy(opt.factResult.caseFacts || fw && fw.caseFacts || ins0.values.caseFacts);
+      var adjusted = copy(opt), keys = cfg().followPlans[c.violationKind];
+      if (!adjusted.policy && keys && opt.decide !== 'procedural')
+        adjusted.policy = {plan:keys[opt.decide === 'tradeoff' ? 1 : 0]};
+      ins0.opts = [adjusted];
+      var fresh = ST.svc.meeting.preview(s,{},ins0,adjusted,{except:c.id,
+        approach:opt.decide === 'tradeoff' ? 'phased' : 'coordinate',
+        position:opt.decide === 'procedural' ? 'defer' : 'support'});
+      if (fresh) {
+        fresh.rounds = c.meeting.rounds.concat([{at:now(s),result:fresh.result,sessions:copy(fresh.sessions)}]);
+        fresh.supplements = c.meeting.supplements || [];
+        c.meeting = fresh; c.closed = false; c.plan = adjusted.policy && adjusted.policy.plan || c.plan;
+        c.factResult = opt.factResult ? copy(opt.factResult) : c.factResult;
+        c.resultPol = opt.d.pol || 0;
+        D.acceptMeeting(s,c);
+        rec.caseId = id; rec.authority = c.status; rec.outcome = c.history[c.history.length - 1].text;
+        alignFollow(s,c);
+        return;
+      }
+    }
     c.lastFollowRing = Math.max(c.lastFollowRing || 0, fw && fw.ring || 1);
     var dk = opt.decide, same = c.ownerScope === scope(s);
     if (opt.factResult && same && dk !== 'improper') {
