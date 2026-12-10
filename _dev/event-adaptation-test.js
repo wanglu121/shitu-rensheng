@@ -149,7 +149,7 @@ for(let seed=780000;seed<780060;seed++) {
 assert.ok(contests>0);
 const polaff=ST.cfg.institutions.units('中央政法委员会','central');
 assert.equal(Object.keys(polaff).length,6);
-assert.deepEqual(Object.keys(polaff),['秘书局','法治局','综治督导局','基层社会治理局','维稳指导局','机关党委']);
+assert.deepEqual(Object.keys(polaff),['秘书局','法治局','综治督导局','基层社会治理局','维稳指导局','机关委员会']);
 assert.deepEqual(ST.svc.template.checkAll(all).errors,[],'全库结构、选项和槽位契约');
 assert.equal(all.some(t=>t.id==='commerce.C4.a'),false);
 const linkCards=all.filter(t=>t.line==='link');

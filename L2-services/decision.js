@@ -158,7 +158,7 @@
     });
     c.factor = m.factor;
     c.dueAt = now(s) + (p ? p.delay : 1);
-    m.tasks = pass ? [{ unit:m.route === 'party' ? '党委分管工作部门' : '政府主责部门',
+    m.tasks = pass ? [{ unit:m.route === 'party' ? '委员会分管工作部门' : '政府主责部门',
       responsibility:m.route === 'party' ? '落实统筹与督办任务，不代行政审批' : '核齐审批和资源，按审定范围实施',
       dueAt:c.dueAt, status:'待核验', range:c.factor < 1 ? '本期范围；余项单列' : '审定范围' }] : [];
     if (pass && p && p.kind !== 'deferred') phaseApply(s,c,c.factor);

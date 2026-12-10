@@ -101,7 +101,7 @@ const s=state(),e=setup(s,'gov.M3.z'),baseline=copy(s);
 const preview=M.preview(s,e.item,e.ins,e.opt);
 eq(M.preview(s,e.item,e.ins,e.opt),preview,'会前方案与成员意见稳定');
 eq(s,baseline,'预览不改变状态');
-eq(preview.sessions[0].access.label,'参议·党委副书记','玩家参议身份展示准确');
+eq(preview.sessions[0].access.label,'参议·委员会副书记','玩家参议身份展示准确');
 eq(preview.sessions[1].access.role,'chair','同一个玩家在政府会主持');
 eq(preview.route,'both','只有重大方向与行政方案共同事项走两条程序');
 const rec=G.resolve(s,e.uid,e.index);

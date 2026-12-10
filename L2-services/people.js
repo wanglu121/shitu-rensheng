@@ -729,7 +729,7 @@
     var myFull = (PP && PP.fullTitle) ? PP.fullTitle(s) : '';
     if (out !== (dept + title) && out !== myFull) return out;   /* 未撞车，原样 */
     var target;
-    if (/书记$/.test(title) && /委员会|工委|党委/.test(dept)) {
+    if (/书记$/.test(title) && /委员会|工委/.test(dept)) {
       target = partyOrgOf(upBand(band), s) + '书记';
       if (allPosts.indexOf(target) >= 0) target = partyOrgOf(upBand(upBand(band)), s) + '书记';
     } else {

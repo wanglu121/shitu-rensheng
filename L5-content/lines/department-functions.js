@@ -403,7 +403,7 @@
 
   has('office', `
     papers-and-conferences|文秘会务、文电签发与信息文稿|office.F4.0.0,office.F4.2.0,officenew.C4.minutes
-    follow-through|党委督查落实|office.F4.1.0,officenew.C4.inspection
+    follow-through|委员会督查落实|office.F4.1.0,officenew.C4.inspection
     confidential|机要密码、安全传递与保密审查|office.F4.3.0,office.F4.4.0,officenew.C4.drills
     rules|内部法规与备案服务|office.F4.5.0
     archives|档案征集、移交保管、信息化与利用|case.archive,officenew.C4.archives,officenew.C4.lookup,officenew.C4.disclosure
@@ -414,7 +414,7 @@
   `);
   add('office', `
     venue-protection|警卫协调、会务与机关后勤保障|3|office_affairs|重要会议保障交接；省域重要会议安全和后勤协同；中央重要会议资源与保障衔接|会议调整后到场确认仍按旧表登记，警卫交接与无障碍服务没有同步|审定排期、会务保障清单、职责交接回执|核对实际会场变更并协调有权警卫环节与后勤单位，保持必要服务|先解决已确认的通行和接待障碍
-    legislative-service|党内法规与国家立法程序衔接服务|3|office_affairs|规范文件会签与立法衔接；省域重要文件程序衔接；中央党内法规与国家立法协调服务|讨论稿把一条需经法定程序确定的制度写成已经通过，配发版本没有注明约束范围|会签意见、程序清单、送审版本|厘清党内规则与国家立法的适用范围，按权限报请会签，不替代法定审议|先更正确认为程序错置的标注
+    legislative-service|委员会内部法规与国家立法程序衔接服务|3|office_affairs|规范文件会签与立法衔接；省域重要文件程序衔接；中央委员会内部法规与国家立法协调服务|讨论稿把一条需经法定程序确定的制度写成已经通过，配发版本没有注明约束范围|会签意见、程序清单、送审版本|厘清委员会内部规则与国家立法的适用范围，按权限报请会签，不替代法定审议|先更正确认为程序错置的标注
     work-associations|行业协会商会和新社会组织的组织建设|3|office_affairs|行业组织组织建设衔接；省域社会组织组织建设复核；全国行业协会商会组织建设指导评估|扶持名单将会员代表登记成组织成员，该行业的组织建设责任尚无书面交接|组织登记、成员申报、责任清单|区分行业会员与组织成员，依职责核实组织建设要求，登记由主责机关负责|先核对人员与组织关系已确认的记录
     office-discipline|机关组织建设责任与机关纪检|4|office_affairs|机关组织建设责任制复核；省域机关监督记录抽查；中央机关履责与机关纪检衔接|责任考核把直接更正文书当成问责决定，机关纪检移交环节没有接收回执|责任分工、审阅底稿、纪检交接记录|分开组织建设复核和纪检处理，将明确线索依权限移交，不以考核替代调查|先对齐已移交、待移交与仅需业务更正的事项
     classified-incident|保密行政管理与泄密情况核查|4|office_affairs|涉密材料误发线索核查；省域保密事件程序监督；全国保密行政检查与处置评估|一份误发报告依据的是收件端截图，材料是否实际外传尚未核明|有效密级、授权和流转记录、报告回执|先依法保全和报告，核对责任与程序，事实认定和处分由有权机关办理|先限制无关账号继续访问并记录影响
@@ -453,16 +453,16 @@
   has('united', `
     ethnic-relations|民族政策、发展服务与民族关系协调|united.F4.0.0,unitednew.C4.disability
     religion|宗教事务、团体权益和信仰自由|united.F4.1.0,unitednew.C4.advice
-    representatives|非党派人士与知识分子发现、培养、联络|united.F4.2.0,unitednew.C4.training
+    representatives|各界人士与知识分子发现、培养、联络|united.F4.2.0,unitednew.C4.training
     private-economy|非公经济人士统战|united.F4.3.0
     new-groups|新社会阶层人员联系服务|united.F4.4.0
     youth|各族各界青年联络与青年统战|united.F4.5.0,unitednew.C4.youth
-    consultation|民主党派、无党派意见协商|case.consult
+    consultation|协商团体、独立意见协商|case.consult
   `);
   add('united', `
-    representation-arrangements|非党派代表人士政治安排|0|office_affairs|界别推荐及回避记录；省域党外人士推荐考察衔接；全国党外代表人士推荐程序评估|一份界别推荐把参与活动次数写成了推荐决定，资格核查和候选人意见没有入卷|岗位或界别条件、推荐和回避记录、本人意见|依权限核对程序、资格和集体意见，不以交流情况代替有权决定|先复核资格和本人意愿清楚的推荐材料
+    representation-arrangements|各界代表人士政治安排|0|office_affairs|界别推荐及回避记录；省域社会人士推荐考察衔接；全国社会代表人士推荐程序评估|一份界别推荐把参与活动次数写成了推荐决定，资格核查和候选人意见没有入卷|岗位或界别条件、推荐和回避记录、本人意见|依权限核对程序、资格和集体意见，不以交流情况代替有权决定|先复核资格和本人意愿清楚的推荐材料
     policy-and-law|统战政策规划、法治宣传与基层指导|4|office_affairs|统战政策说明核对；省域统战规则执行指导；全国统战政策与法治工作评估|各地宣传口径引用了旧规定，已公开材料没有解释新旧适用期间|有效政策、宣传稿版本、下级反馈|区分现行制度和过渡安排，统一报送指引并转有权部门答复个案|先更正时点和适用对象已明确的解释
-    liaison-education|指导工商联联络与社会主义学院|1|office_affairs|党外人士学习交流安排；省域统战教育和联络协调；全国统战教育与工商联协作评估|培训计划把商会的推荐名册算成学院录取结果，两边未核对名额和课程适配|推荐表、教育安排、实际录取和课程记录|分别核实组织联系和教育安排，按职责处理课程、名额与参训权益|先排定名额确认的课程和人员
+    liaison-education|指导工商联联络与社会主义学院|1|office_affairs|社会人士学习交流安排；省域统战教育和联络协调；全国统战教育与工商联协作评估|培训计划把商会的推荐名册算成学院录取结果，两边未核对名额和课程适配|推荐表、教育安排、实际录取和课程记录|分别核实组织联系和教育安排，按职责处理课程、名额与参训权益|先排定名额确认的课程和人员
     religious-exchange|宗教团体院校工作与宗教外事|3PC|culture|宗教培训登记；省域宗教团体院校交流衔接；全国宗教团体教育与外事服务评估|交流邀请名单与团体内部同意人数不一致，服务承诺没有有效联系人确认|组织同意记录、活动授权范围、接待协议|尊重自愿和合法活动，按授权核对交流服务条件，外事程序交有权环节|先协调条件明确的公开交流服务
   `);
 
@@ -545,9 +545,9 @@
   `);
 
   has('party-lead', `
-    strategy|党委集体研究重大事项和议事职责|party-lead.F4.0.0,partyleadnew.C4.agenda
+    strategy|委员会集体研究重大事项和议事职责|party-lead.F4.0.0,partyleadnew.C4.agenda
     appointment|研究干部任用、班子履责、监督回避|party-lead.F4.1.0,partyleadnew.C4.nominate,partyleadnew.C4.integrity
-    implementation|党委督促决定落实和巡视整改|party-lead.F4.2.0,partyleadnew.C4.feedback,partyleadnew.C4.check
+    implementation|委员会督促决定落实和巡视整改|party-lead.F4.2.0,partyleadnew.C4.feedback,partyleadnew.C4.check
     coordination|跨机关职责、基层组织和审批边界|party-lead.F4.3.0,case.duty-plan,partyleadnew.C4.branch
     community|民生政策、社会治理与风险研判|party-lead.F4.4.0,party-lead.F4.5.0,partyleadnew.C4.stability
   `);

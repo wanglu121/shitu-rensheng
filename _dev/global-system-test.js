@@ -28,7 +28,7 @@ for (const [line, role] of sourceCases) {
   }
 }
 const deputy = make('party-lead', 'D');
-eq(PP.dutyText(deputy), '党群协调、组织建设', '专职副书记不套党委办公室文秘分工');
+eq(PP.dutyText(deputy), '组织群团协调、组织建设', '专职副书记不套委员会办公室文秘分工');
 ok(PP.qualifier(deputy).includes('专职副书记'), '副书记身份说明对应党群领导职责');
 const illegal = PP.candidate(deputy, ST.svc.rng.at(9, 'invalid'), {
   band: 'county', lv: 4, kind: 'deputy', title: '副县长', sys: 'gov' });

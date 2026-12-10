@@ -38,7 +38,7 @@
         (canonicalLine === 'office' || canonicalLine === 'policy')) line = canonicalLine;
     if (committee) line = 'party-lead';
     var units = [org.mid, org.sec, org.sub].filter(Boolean), inner = units.join('·');
-    var personnelUnit = /^(?:机关党委|(?:离退休)?人员管理|人事(?:教育|管理|劳动|教育培训)?|机关党建|教育培训|干部人事)(?:司|局|处|科|股|室)?$/;
+    var personnelUnit = /^(?:机关委员会|(?:离退休)?人员管理|人事(?:教育|管理|劳动|教育培训)?|机关组织建设|教育培训|干部人事)(?:司|局|处|科|股|室)?$/;
     var officeUnit = /^(?:办公室|机关事务|行政后勤|后勤保障|文秘|文电|机要|综合事务|综合)(?:司|局|处|科|股|室)?$/;
     // 组织部的干部工作、两办的文电档案、数统局的综合统计都是本线业务。
     var unitSupport = (line !== 'org' && units.some(function (u) { return personnelUnit.test(u); })) ? 'personnel' :
@@ -49,10 +49,10 @@
       kind === 'chief' ? 'department-chief' : kind === 'exec' ? 'department-exec' : 'department-deputy';
     var role = ({ staff: 'C', clerk: 'C', inner: 'C', deputy: 'D', exec: 'E', chief: 'M', chair: 'P' })[kind] || 'C';
     var duty = committee ? (authority === 'party-chief' ? '统筹重大方向与部署、主持集体议事、协调班子并督促落实' :
-      '协助书记协调党群工作、审核分管议题、督办落实') :
+      '协助书记协调组织与群团工作、审核分管议题、督办落实') :
       scope === 'staff' ? '承办材料核验与程序办理，提交有权负责人审定' :
       scope === 'inner' ? '组织本科室办理、复核业务材料，重大事项报机关班子' :
-      scope === 'government' ? (authority === 'gov-chief' ? '主持政府工作，依法审定行政方案、统筹资源并组织实施；以党委副书记身份参与本级党委议事' :
+      scope === 'government' ? (authority === 'gov-chief' ? '主持政府工作，依法审定行政方案、统筹资源并组织实施；以委员会副书记身份参与本级委员会议事' :
         '按班子分工协调分管部门，重大事项提交政府集体决策') :
       kind === 'chief' ? '主持本机关业务，依法决定职责范围内事项' :
         '审核分管业务，组织落实机关班子决定';
@@ -114,7 +114,7 @@
       if (same && a.title.replace(/^常务/, '') === b.title.replace(/^常务/, '') && !newIdentity)
         return { ok: false, reason: '同地同职，没有实际任职变动' };
       if (a.committee && /^(书记|主席)$/.test(a.title) && b.govHead && a.band === b.band)
-        return { ok: false, reason: '党委主官转同级政府主官不属于重用或常规轮岗' };
+        return { ok: false, reason: '委员会主官转同级政府主官不属于重用或常规轮岗' };
       if (a.committee && a.title === '副书记' &&
           !(b.committee && (b.title === '副书记' || b.kind === 'chief')))
         return { ok: false, reason: '专职副书记不能按重用或轮岗降为普通副职、常委或部门岗位' };
@@ -135,7 +135,7 @@
           return { ok: false, reason: '重用不能降低同级决策身份' };
       }
       return { ok: true, reason: newIdentity ? '增加常委或常务职责' :
-        b.committee && !a.committee ? '转入党委领导岗位' :
+        b.committee && !a.committee ? '转入委员会领导岗位' :
         BAND[b.band] > BAND[a.band] ? '转到更高层级机关承担业务' :
         !same && a.dept === b.dept ? '保留主责身份，赴异地交流任职' :
         '保持职级与任职身份，调整职责或任职地区' };
@@ -288,7 +288,7 @@
     ];
     else if (id.committee) texts = [
       id.authority === 'party-chief' ? '主持集体研究整改责任，核对原决定与落实证据，督促有权机关纠正问题，不代替行政审批和个案办案' :
-        '组织分管部门核对原决定与落实证据，提交整改和责任建议请党委研究，按决定督促有权机关落实',
+        '组织分管部门核对原决定与落实证据，提交整改和责任建议请委员会研究，按决定督促有权机关落实',
       '将已查清和待核责任分开提出整改建议，待核事项限期补证，接受本期整改范围缩减',
       '保留原决定与待核证据，按权限提交责任说明，未核实的落实情况不写成完成',
       '删去原决定中的关键记录，要求下属把未落实事项报成已经完成'

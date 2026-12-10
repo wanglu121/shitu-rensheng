@@ -30,11 +30,57 @@ function walk(dir, out) {
   }
 }
 
+/* 保留字符串、模板文本和正则；开发注释不属于玩家可见文本。
+ * 用空格保留注释位置，使扫描结果仍对应源文件行号。 */
+function executableText(text) {
+  let out = '', state = 'code', escaped = false, inClass = false, canRegex = true;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], next = text[i + 1];
+    if (state === 'line') {
+      out += c === '\n' || c === '\r' ? c : ' ';
+      if (c === '\n') state = 'code';
+      continue;
+    }
+    if (state === 'block') {
+      if (c === '*' && next === '/') { out += '  '; i++; state = 'code'; }
+      else out += c === '\n' || c === '\r' ? c : ' ';
+      continue;
+    }
+    if (state !== 'code') {
+      out += c;
+      if (escaped) { escaped = false; continue; }
+      if (c === '\\') { escaped = true; continue; }
+      if (state === 'regex') {
+        if (c === '[') inClass = true;
+        if (c === ']') inClass = false;
+        if (c === '/' && !inClass) { state = 'code'; canRegex = false; }
+      } else if (c === state) { state = 'code'; canRegex = false; }
+      continue;
+    }
+    if (c === '/' && next === '/') { out += '  '; i++; state = 'line'; continue; }
+    if (c === '/' && next === '*') { out += '  '; i++; state = 'block'; continue; }
+    if (c === '"' || c === "'" || c === '`') { state = c; out += c; continue; }
+    if (c === '/' && canRegex) { state = 'regex'; inClass = false; out += c; continue; }
+    if (/[A-Za-z_$]/.test(c)) {
+      let j = i + 1;
+      while (j < text.length && /[A-Za-z0-9_$]/.test(text[j])) j++;
+      const word = text.slice(i,j);
+      out += word; i = j - 1;
+      canRegex = /^(return|throw|case|delete|void|typeof|instanceof|in|of|yield|await)$/.test(word);
+      continue;
+    }
+    out += c;
+    if (!/\s/.test(c)) canRegex = /[=(:,;!&|?{[+\-*%<>]/.test(c);
+  }
+  return out;
+}
+
 function scan() {
   const files = [];
   SCAN_DIRS.forEach(d => walk(d, files));
 
   const terms = (CFG.forbiddenTerms || []).filter(t => typeof t === 'string' && t.length > 0);
+  const runtimeTerms = (CFG.runtimeForbiddenTerms || []).filter(t => typeof t === 'string' && t.length > 0);
   const hits = [];
   const contentFiles = [];
 
@@ -56,10 +102,23 @@ function scan() {
     });
   }
 
+  /* 随包清单还包括岗位、任命文书、会议和视图服务，不只检查内容层。 */
+  const bundled = require('./sync-assets').collect().filter(rel => /\.(js|html|css)$/.test(rel));
+  for (const rel of bundled) {
+    const text = executableText(fs.readFileSync(path.join(ROOT,rel),'utf8'));
+    for (const term of runtimeTerms) {
+      let from = 0, idx;
+      while ((idx = text.indexOf(term,from)) >= 0) {
+        hits.push({ file:rel, line:text.slice(0,idx).split('\n').length, term });
+        from = idx + term.length;
+      }
+    }
+  }
   return {
     scannedFiles: files.length,
     contentFilesForManualReview: contentFiles.length,
-    forbiddenTermCount: terms.length,
+    forbiddenTermCount: terms.length + runtimeTerms.length,
+    runtimeFiles: bundled.length,
     hits: hits,
     manualReviewNote: CFG.manualReviewNote || ''
   };
@@ -76,7 +135,7 @@ function checkNonEmptyTerms(terms) {
   return true;
 }
 
-module.exports = { scan: scan };
+module.exports = { scan: scan, executableText: executableText };
 
 if (require.main === module) {
   const terms = (CFG.forbiddenTerms || []).filter(t => typeof t === 'string' && t.length > 0);

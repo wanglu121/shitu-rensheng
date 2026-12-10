@@ -38,7 +38,7 @@
   C.defineLine({"key":"trap","name":"围猎","tier":"二线","depts":[],"clusters":["livelihood","urban","commerce_soe","office_affairs","transport","tech","agri_water","justice","culture","statistics","supply","archive"],"note":"突发事件专用：围猎、诱惑、说情。不绑条线，按职级分档"});
   C.defineLine({"key":"crisis","name":"危机处置","tier":"二线","depts":[],"clusters":["livelihood","urban","commerce_soe","office_affairs","transport","tech","agri_water","justice","culture","statistics","supply","archive"],"note":"突发事件专用：天灾、人祸、热点、群体事件。突发压力轨，与围猎（诱惑轨）成双轨"});
   C.defineLine({"key":"link","name":"跨机构联动","tier":"核心","depts":[],"clusters":["office_affairs","justice","agri_water","urban"],"note":"联动链专属模板：只由 L2-services/linkage.js 按链投放，不进日常池"});
-  C.defineLine({"key":"party-lead","name":"党委履责","tier":"重要","depts":[],"clusters":["office_affairs"],"note":""});
+  C.defineLine({"key":"party-lead","name":"委员会履责","tier":"重要","depts":[],"clusters":["office_affairs"],"note":""});
   C.defineLine({"key":"duty-personnel","name":"机关组织人事","tier":"重要","depts":[],"clusters":["office_affairs"],"note":""});
   C.defineLine({"key":"duty-office","name":"机关综合运转","tier":"重要","depts":[],"clusters":["office_affairs"],"note":""});
   C.defineLine({"key":"water","name":"水利","tier":"一般","depts":[],"clusters":["agri_water"],"note":""});

@@ -163,7 +163,7 @@
       return pd.name !== '秘书长' && d.indexOf(pd.name) >= 0;
     })) return false;
     return !!d && (/^(?:县委|市委|省委|镇委|镇委员会|委员会中央|中央委员会|街道工委会)$/.test(d) ||
-      /(?:县委|市委|省委|镇委|镇委员会|委员会中央|委员会|党委)$/.test(d));
+      /(?:县委|市委|省委|镇委|镇委员会|委员会中央|委员会)$/.test(d));
   };
 
   /* --------------------------------------------------------------------------
@@ -921,7 +921,7 @@
       add('gov','政务院','总理','chief',1,true,['政议局常委'],['政务院组委会书记']);
       add('peoplecongress',pc,'主任','chief',1,true,['政议局常委']);
       add('disc','中央纪律检查委员会','书记','chief',1,true,['政议局常委']);
-      add('party','中央办公厅','主任','chief',1,true,['政议局常委','党务常务']);
+      add('party','中央办公厅','主任','chief',1,true,['政议局常委','委员会事务常务']);
     }
     if (lv === 11) {
       add('gov','政务院','副总理','deputy',4,true,['政议局委员'],['政务院组委会成员']);
@@ -1783,9 +1783,9 @@
       if (!P.isPartyDeputySec({ title: '市委副秘书长兼市委办公厅主任', band: 'city' })) probs.push('isPartyDeputySec 应认带层级字写法');
       if (P.isPartyDeputySec({ title: '省委副秘书长兼办公厅主任', band: 'city' })) probs.push('isPartyDeputySec band 校验：市岗不得挂省字');
       if (P.isPartyDeputySec({ title: '办公室主任', band: 'city' })) probs.push('isPartyDeputySec 不应认普通办公室主任');
-      if (P.partyDeputySecOf('county') || P.partyDeputySecOf('town') || P.partyDeputySecOf('central')) probs.push('党委复合岗仅市/省设置');
+      if (P.partyDeputySecOf('county') || P.partyDeputySecOf('town') || P.partyDeputySecOf('central')) probs.push('委员会复合岗仅市/省设置');
       if (P.boardSeat({ kind: 'chief', title: '副秘书长兼办公厅主任', band: 'city', sys: 'party', deptName: '潮阳市委办公厅' }) !== null)
-        probs.push('党委办公厅不设组委会，复合岗不应有 ②段席位');
+        probs.push('委员会办公厅不设组委会，复合岗不应有 ②段席位');
     })();
     /* M0 1c：sysGrade 实际期望值随新职级体系 +1（旧 4/6/4/4/5 → 新 5/7/5/5/6） */
     if (P.sysGrade({ band: 'county', kind: 'chief', sys: 'police', title: '公安局局长', deptName: '随云县公安局' }) !== 5)
@@ -1808,7 +1808,7 @@
     if (!P.isGovSecretary({ title: '县政府办公室主任', band: 'county' })) probs.push('isGovSecretary 应认出县政府办公室主任');
     if (P.isGovSecretary({ title: '市政府秘书长兼办公室主任', band: 'county' })) probs.push('band 不匹配时 isGovSecretary 应为 false');
     if (P.isGovSecretary({ title: '市政府秘书长兼办公厅主任', band: 'city' })) probs.push('市级不会兼「办公厅主任」（办公厅是省级建制）');
-    if (P.isGovSecretary({ title: '市委秘书长', band: 'city' })) probs.push('党委秘书长不是政府秘书长');
+    if (P.isGovSecretary({ title: '市委秘书长', band: 'city' })) probs.push('委员会秘书长不是政府秘书长');
     if (P.govSecretaryOf('town') || P.govSecretaryOf('central')) probs.push('乡镇不设政府秘书长；中央为政务院秘书长（另表）');
     if (P.boardSeat({ kind: 'chief', title: '市政府秘书长兼办公室主任', band: 'city', sys: 'gov', deptName: '潮阳市人民政府' }) !== '成员')
       probs.push('市政府秘书长兼办公室主任应进市政府组委会成员（不是书记）');
@@ -1827,9 +1827,9 @@
     if (P.isGovDeputySec({ title: '市政府副秘书长兼办公室主任', band: 'city' })) probs.push('市级办公室复合岗不是省级副秘书长兼办公厅主任');
     if (P.isGovSecretary({ title: '省政府副秘书长兼办公厅主任', band: 'province' })) probs.push('副秘书长兼办公厅主任不是 GOV_SECRETARY 建制岗');
     if (P.boardSeat({ kind: 'chief', title: '省政府副秘书长兼办公厅主任', band: 'province', sys: 'gov', deptName: '中州省人民政府办公厅' }) !== '书记')
-      probs.push('省政府副秘书长兼办公厅主任应为办公厅组委会（党组）书记');
+      probs.push('省政府副秘书长兼办公厅主任应为办公厅组委会书记');
     if (P.boardSeat({ kind: 'chief', title: '办公室主任', band: 'city', sys: 'gov', deptName: '潮阳市人民政府办公室' }) !== '书记')
-      probs.push('政府办公室主任应是本办公室组委会（党组）书记');
+      probs.push('政府办公室主任应是本办公室组委会书记');
     if (P.boardSeat({ kind: 'chief', title: '政务院秘书长', band: 'central', sys: 'gov', deptName: '政务院办公厅' }) !== '成员')
       probs.push('政务院秘书长仍按政务院组委会成员（不因挂办公厅改判书记）');
     if (P.sysGrade({ band: 'city', kind: 'chief', sys: 'gov', title: '市政府秘书长兼办公室主任', deptName: '潮阳市人民政府' }) !== null)

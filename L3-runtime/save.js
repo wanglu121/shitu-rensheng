@@ -488,6 +488,7 @@
 
   function prepare(s) {
     if (!s || typeof s !== 'object') return null;
+    if (ST.svc.terms) ST.svc.terms.migrate(s);
     var oldPost = s.rankSystem !== 'foundation' && s.post && Object.assign({}, s.post);
     migrateBand(s);
     var legacy = migrateRanks(s);

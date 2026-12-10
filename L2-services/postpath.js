@@ -52,7 +52,7 @@
     if (/^(局长|厅长|部长|县长|市长|省长|总理|镇长|政务委员|政务院秘书长|省政府副秘书长兼办公厅主任|市政府秘书长兼办公室主任|县政府办公室主任|省政府秘书长|市政府秘书长|副秘书长兼办公厅主任)$/.test(t)) return 'chief';
     /* 党委／纪委本级的书记是正职，副书记与常委是副职——都不是「内设机构负责人」
      * （m24110；此前「副书记」会落到末尾的 inner，被误当内设职位）。 */
-    if (/^书记$|^纪委书记$|^党委书记$/.test(t)) return 'chief';
+    if (/^书记$|^纪委书记$|^委员会书记$/.test(t)) return 'chief';
     if (/^副书记$|^常委$|^常务委员会委员$/.test(t)) return 'deputy';
     /* 单位本级副职（法检监/民大常委会的副职也算，见 P.EXEC_BASE） */
     if (/^(副县长|副市长|副省长|副总理|副局长|副厅长|副部长|副镇长|副院长|副检察长|副院长|副主任|副主席)$/.test(t)) return 'deputy';
@@ -587,10 +587,10 @@
     var cSys = (c && (c.sys || c.system)) || p.sys || 'gov';
     if (/^(committee|party)$/.test(cSys)) {
       if (CFG().isCommitteeOrgan(c || p) && String((c && c.title) || p.title) === '副书记')
-        return '党群协调、组织建设';
+        return '组织群团协调、组织建设';
       var dn = String(p.deptName || (p.org && p.org.top) || (c && c.deptName) || '');
       var PARTY_DUTY = [
-        { re: /组织部/,           d: ['干部管理', '组织建设', '人才工作', '党员教育'] },
+        { re: /组织部/,           d: ['干部管理', '组织建设', '人才工作', '组织成员教育'] },
         { re: /宣传部/,           d: ['理论武装', '新闻宣传', '文化文艺', '精神文明'] },
         { re: /统战|统一战线/,     d: ['统战联络', '民族宗教', '非公经济', '青年联络'] },
         { re: /政法/,             d: ['政法协调', '社会治理', '执法监督', '平安建设'] },
@@ -957,7 +957,7 @@
   PP.qualifier = function (s) {
     var p = s.post || {}, kind = p.kind || 'inner', t = p.title || '';
     if (CFG().isCommitteeOrgan(p) && t === '副书记')
-      return '专职副书记（协助书记、协调党群工作）';
+      return '专职副书记（协助书记、协调组织与群团工作）';
     if (kind === 'chief') {
       /* 政府秘书长/办公室主任：政府组成人员、进本级组委会，但级别不变（2026-11-14） */
       var Cq = ST.cfg.posts;

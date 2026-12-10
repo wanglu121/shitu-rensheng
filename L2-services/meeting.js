@@ -25,7 +25,7 @@
     var bureau = partyChief || hats.some(function (h) { return /^政议局(?:常委|委员)$/.test(h); });
     var party = id.band === 'central' ? bureau : partyChief || id.committee &&
       /^(副书记|常委|常务委员会委员)$/.test(title) || id.standing || govChief ||
-      hats.some(function (h) { return /(?:党委|委)(?:副书记|常委)$/.test(h); });
+      hats.some(function (h) { return /(?:委员会|委)(?:副书记|常委)$/.test(h); });
     var gov = cabinet || id.sys === 'gov' && !!P.isGovSecretary &&
       P.isGovSecretary({ title:title, band:id.band });
     return { party:!!party, gov:!!gov, partyChief:!!partyChief, govChief:!!govChief,
@@ -44,7 +44,7 @@
       (target.assists || []).indexOf(id.line) >= 0;
     return { role:chair ? 'chair' : member ? 'member' : related ? 'observer' : 'none',
       vote:type === 'party' && member, chair:chair,
-      label:chair ? '主持' : member ? type === 'party' && hats.partyDeputy ? '参议·党委副书记' : '参议'
+      label:chair ? '主持' : member ? type === 'party' && hats.partyDeputy ? '参议·委员会副书记' : '参议'
         : related ? '列席汇报' : '无相关列席身份' };
   };
   M.route = function (s, item, ins) {
@@ -66,14 +66,14 @@
     var centralPost = central && ST.cfg.posts.centralPost(p);
     var chief = central ? '总理' : ({ province:'省长', city:'市长', county:'县长', town:'镇长' }[p.band] || '政府主官');
     var partyRows = [
-      ['书记', 'direction'], [chief + '·党委副书记', 'execution'], ['专职副书记', 'coordination'],
+      ['书记', 'direction'], [chief + '·委员会副书记', 'execution'], ['专职副书记', 'coordination'],
       ['组织工作常委', 'evidence'], ['纪律工作常委', 'law'],
       ['分管经济常委', 'resources'], ['分管民生常委', 'coverage']
     ];
     if (central) partyRows = [
       ['中央委员会主席','direction'], ['总理·政议局常委','execution'], ['民大主任·政议局常委','law'],
       ['纪律委员会书记·政议局常委','evidence'], ['政议局委员·经济','resources'],
-      ['政议局委员·民生','coverage'], ['政议局委员·党务','coordination']
+      ['政议局委员·民生','coverage'], ['政议局委员·委员会事务','coordination']
     ];
     var govRows = [[chief,'direction'], ['常务副职','resources'], ['分管副职','execution'],
       ['其他副职','coverage'], ['政府秘书长','coordination']];
@@ -96,7 +96,7 @@
         type === 'gov' ? p.title : central ? centralPost ? ST.cfg.posts.centralPostTitle(centralPost) +
           '·' + ((centralPost.hats || []).filter(function (h) { return /^政议局/.test(h); })[0] || '政议局委员') : p.title :
           hats.office.committee ? p.title :
-          hats.office.govHead ? p.title + '·党委常委' : hats.office.dept + p.title + '·党委常委';
+          hats.office.govHead ? p.title + '·委员会常委' : hats.office.dept + p.title + '·委员会常委';
       return { key:type + ':' + n, title:title, concern:row[1], chair:n === 0,
         member:true, me:n === me, name:n === me ? s.name || '你' : ST.content.personName(rng) };
     });
@@ -190,7 +190,7 @@
         type:type, name:M.name(s,type), access:access, members:rows, result:result,
         rule:type === 'party' ? '集体研究、过半数同意；书记末位表态' : '集体讨论；行政首长负责并作出决定',
         votes:type === 'party' ? { support:support, modify:modify, reject:rejected, total:votes.length } : null,
-        note:!prerequisite && type === 'gov' ? '须先完成党委重大方向研究，政府不提前批准实施' :
+        note:!prerequisite && type === 'gov' ? '须先完成委员会重大方向研究，政府不提前批准实施' :
           type === 'party' && route === 'both' ? '只研究方向、统筹和责任；具体实施仍由政府依法审议' :
             '决议不代替法定审批，实际成果待落实核验' };
     });

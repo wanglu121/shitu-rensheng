@@ -3520,7 +3520,7 @@
       tbl.appendChild(row);
     });
     sh.body.appendChild(tbl);
-    var note = muted('人脉是位置在你之上的人：直属领导按真实上下级（部门副职的上级是本部门正职，部门正职的上级是分管副职/党委书记），另有师生、同门、同乡、旧友、亲朋中担任高级干部者；职务随你的任职实时同步。');
+    var note = muted('人脉是位置在你之上的人：直属领导按真实上下级（部门副职的上级是本部门正职，部门正职的上级是分管副职/委员会书记），另有师生、同门、同乡、旧友、亲朋中担任高级干部者；职务随你的任职实时同步。');
     note.style.cssText = 'font-size:11.5px;margin-top:8px;line-height:1.7;';
     sh.body.appendChild(note);
     return sh;
@@ -4407,7 +4407,7 @@
           county: [16, 55], town: [25, 65] }[band0] || [20, 60];
         function staffOf(d) {
           var v = B0[0] + h32(d + '|staff') % (B0[1] - B0[0]);
-          if (/县委办|市委办|省委办|委办|办公室|政研室|机关事务|机关党委|编办|老干/.test(d)) v = Math.round(v * 0.45);
+          if (/县委办|市委办|省委办|委办|办公室|政研室|机关事务|机关委员会|编办|老干/.test(d)) v = Math.round(v * 0.45);
           else if (/公安/.test(d)) v = Math.round(v * 2.4);
           else if (/发展和改革|发展改革|财政|自然资源|交通运输|住房和城乡建设|住房保障|农业农村|水利/.test(d)) v = Math.round(v * 1.35);
           return v;

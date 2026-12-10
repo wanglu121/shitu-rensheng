@@ -1218,7 +1218,7 @@
          * 同为 chief、机关又是本镇政府/镇委员会时视为同岗，不能当重用去向。
          * 县级及以上不套此规：县委办主任↔县局局长是合法条块互换。 */
         if ((c.band === 'town' || p.band === 'town') && (c.kind || '') === 'chief' && (p.kind || '') === 'chief') {
-          var chiefOrg = /人民政府$|委员会$|党委$|工委$/;
+          var chiefOrg = /人民政府$|委员会$|工委$/;
           if (chiefOrg.test(topC) && chiefOrg.test(topP)) {
             var spT = c.prov === p.prov && c.city === p.city && c.county === p.county;
             if ((c.band === 'town' || p.band === 'town') && c.town && p.town) spT = spT && c.town === p.town;
