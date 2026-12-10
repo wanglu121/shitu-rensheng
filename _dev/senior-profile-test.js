@@ -34,18 +34,27 @@ function recalculate(p) {
   const edu=C.eduPromo[p.post.band][p.education];
   return {base,bonus,score:+((base+bonus)*edu).toFixed(4)};
 }
-const oldRules={8:[.65,.88,2],9:[.66,.90,2],10:[.68,.94,3],11:[.70,.98,3]};
 const samples=[], names={bachelor:'本科',master:'硕士',doctor:'博士'};
 let imageCount=0;
 for(const lv of [8,9,10,11]) {
   for(let seed=820000;seed<820096;seed++) {
     const s=state(seed,lv), before=copy(s), candidates=PR.seniorCandidates(s), standing=PR.seniorStanding(s);
-    eq(candidates.length,ST.cfg.score.seniorVacancies.tiers[lv].rivals,'年度画像完整入池');
+    const slots=lv>=10?4:2;
+    eq([standing.slots,standing.total,candidates.length],[slots,slots*2.5,slots*2.5-1],
+      '实际岗位数决定晋升名额和候选人数');
+    eq(standing.admitted,standing.rank<=slots,'录取前N名');
+    eq(standing.cutoffScore,standing.rows[slots-1].score,'录取线取第N名分数');
     eq(s,before,'生成与排序不改玩家状态或推进随机流');
     eq(PR.prob(s).p,null,'不再虚构高层胜出概率');
     for(const c of candidates) {
       imageCount++;
       const p=c.profile, calc=recalculate(p), score=PR.seniorScore(p);
+      const benchmark=ST.cfg.score.seniorVacancies.benchmarks[lv].find(b=>b.id===p.benchmarkId);
+      ok(benchmark,'实测履历有可追溯基准');
+      eq([p.education,p.perf.score,p.attrs.net,p.attrs.sub,p.attrs.rep,p.reviewRisk,
+        p.polLedger[0].amount,p.perfLog.map(r=>r.score)],
+        [benchmark.education,benchmark.perf,benchmark.net,benchmark.sub,benchmark.rep,
+          benchmark.risk,benchmark.pol,benchmark.history],'整帧属性与履历来自同一普通玩家基准');
       eq(score.score,calc.score,'独立复算最终分');
       near(score.baseS,calc.base,'独立复算六项加权');
       near(score.bonus,calc.bonus,'独立复算有依据的连续优秀加分');
@@ -71,19 +80,25 @@ for(const lv of [8,9,10,11]) {
     const next=copy(s);next.date.y++;
     ok(JSON.stringify(PR.seniorCandidates(next))!==JSON.stringify(candidates),'下一年度更新名单');
     if(seed===820000) {
+      const bz=ST.cfg.score.bz[3].bz;
+      try {
+        ST.cfg.score.bz[3].bz=bz*.9;
+        eq(PR.seniorCandidates(s),candidates,'调整评分分母不自动增加对手政绩');
+      } finally {ST.cfg.score.bz[3].bz=bz;}
+    }
+    if(seed===820000) {
       eq(SV.importText(SV.exportText(s),5),true,'未考察画像可随存档复原');
       eq(PR.seniorCandidates(SV.slotRead(5)),candidates,'读档名单和履历一致');
     }
-    const oldRng=R.at(seed,'senior-rivals|'+s.date.y+'|'+lv),[min,max,n]=oldRules[lv];
-    let oldBest=0;for(let i=0;i<n;i++)oldBest=Math.max(oldBest,oldRng.range(min,max));
     const strategies=[['qualification',PR.qualification(s).items.find(x=>x.key==='pol').need],
       ['fulfilled',600],['strong',5000]].map(([key,pol])=>{
       const player=copy(s);player.polLedger[0].amount=pol;
       if(key==='strong')player.attrs={...player.attrs,net:90,sub:90,rep:95};
       const rank=PR.seniorStanding(player);
-      return {key,pol,score:rank.playerScore,oldWon:rank.playerScore>oldBest,newWon:rank.rank===1,rank:rank.rank};
+      return {key,pol,score:rank.playerScore,newWon:rank.admitted,rank:rank.rank};
     });
-    samples.push({seed,lv,open:PR.tryPromote(copy(s)).vacancy==='open',oldBest,newBest:standing.rivalScore,strategies,
+    samples.push({seed,lv,slots,open:PR.tryPromote(copy(s)).vacancy==='open',
+      cutoff:standing.cutoffScore,strategies,
       candidates:standing.candidates.map(c=>({id:c.id,score:c.score,base:c.baseS,bonus:c.bonus,
         age:c.profile.age,education:names[c.profile.education],kind:c.profile.profileKind,
         perf:c.profile.perf.score,pol:c.f.detail.polPts,risk:c.profile.reviewRisk,
@@ -104,6 +119,15 @@ for(let seed=830000;seed<830100;seed++) {
 }
 ok(decided,'实际年度轮次可考察');
 const history=copy(PR.seniorStanding(decided));
+eq(decided.seniorRounds[0].model,'profile-v2','新轮次保存多名额模型');
+eq(decided.seniorRounds[0].seats.length,history.slots,'存档包含完整岗位快照');
+const legacy=copy(decided);
+legacy.seniorRounds[0].model='profile-v1';
+delete legacy.seniorRounds[0].slots;delete legacy.seniorRounds[0].seats;
+legacy.seniorRounds[0].won=legacy.seniorRounds[0].playerRank===1;
+eq(SV.importText(SV.exportText(legacy),5),true,'旧单名额画像存档仍可导入');
+eq(PR.seniorStanding(SV.slotRead(5)).slots,1,'旧轮次保留原单名额判定');
+eq(PR.seniorStanding(SV.slotRead(5)).admitted,legacy.seniorRounds[0].won,'不追溯翻案旧记录');
 try {
   ST.cfg.score.weights[8].w.pol=0;
   eq(PR.seniorStanding(decided),history,'调平不重算已经作出的决定');
@@ -120,18 +144,46 @@ for(const mutate of [
   assert.throws(()=>SV.importText(SV.exportText(bad),5),/存档/);checks++;
 }
 // 控制所有人的分数相同，实际考察中每个身份都能胜出，且年度排序固定。
-const originalScore=PR.seniorScore, tieWins={player:0,'candidate-1':0,'candidate-2':0};
+const originalScore=PR.seniorScore, tieWins={player:0,'candidate-1':0,'candidate-2':0,
+  'candidate-3':0,'candidate-4':0};
 try {
   PR.seniorScore=p=>({...originalScore(p),score:.8});
   for(let seed=840000;seed<840300;seed++) {
     const x=state(seed),rank=PR.seniorStanding(x);
-    tieWins[rank.rows[0].id]++;
+    rank.rows.slice(0,rank.slots).forEach(r=>tieWins[r.id]++);
     eq(PR.seniorStanding(x),rank,'同分次序年内稳定');
     const result=PR.tryPromote(x);
-    if(result.called)eq(result.ok,rank.rows[0].id==='player','同分按共同排序选人');
+    if(result.called)eq(result.ok,rank.admitted,'同分按共同排序录取前N人');
   }
-  ok(Object.values(tieWins).every(n=>n>65&&n<135),'同分不固定偏向玩家或对手');
+  ok(Object.values(tieWins).every(n=>n>85&&n<155),'同分每个身份都有进入录取范围的机会');
 } finally {PR.seniorScore=originalScore;}
+// 显式覆盖第N名和第N+1名，以及8个岗位、20名候选人的规则。
+const seats=ST.svc.offers.seniorSeats;
+try {
+  for(const slots of [2,4,8]) {
+    ST.svc.offers.seniorSeats=(s,y)=>Array.from({length:slots},(_,i)=>{
+      const row=copy(seats(s,y)[0]);row.seat='boundary-seat-'+i;return row;
+    });
+    for(const target of [slots,slots+1]) {
+      let tested=false;
+      for(let seed=850005;seed<850100;seed++) {
+        const x=state(seed,slots===2?8:10);
+        const ownCandidates=PR.seniorCandidates(x);
+        // 控制边界分数，保留真实候选人、供给核验和存档流程。
+        const ownAhead=new Set(ownCandidates.slice(0,target-1).map(c=>c.profile.seed));
+        PR.seniorScore=p=>({...originalScore(p),score:p.synthetic?(ownAhead.has(p.seed)?.9:.7):.8});
+        const rank=PR.seniorStanding(x),result=PR.tryPromote(x);
+        eq([rank.slots,rank.total,rank.rank],[slots,Math.ceil(slots*2.5),target],
+          '岗位数、候选人数和精确排名');
+        if(!result.called)continue;
+        eq(result.ok,target<=slots,'第N名录取，第N+1名落选');
+        eq(SV.importText(SV.exportText(x),5),true,'边界判定及岗位快照可存读档');
+        tested=true;break;
+      }
+      ok(tested,'边界在实际有缺考察中得到验证');
+    }
+  }
+} finally {ST.svc.offers.seniorSeats=seats;PR.seniorScore=originalScore;}
 const attempts=ST.cfg.score.seniorVacancies.profileAttempts;
 try {
   ST.cfg.score.seniorVacancies.profileAttempts=0;
@@ -155,7 +207,7 @@ const summary=[8,9,10,11].map(lv=>{
     scoreMean:+(images.reduce((n,c)=>n+c.score,0)/images.length).toFixed(4),
     comparisons:['qualification','fulfilled','strong'].map(key=>{
       const open=rows.filter(s=>s.open).map(s=>s.strategies.find(t=>t.key===key));
-      return {key,open:open.length,oldWon:open.filter(t=>t.oldWon).length,newWon:open.filter(t=>t.newWon).length};
+      return {key,open:open.length,newWon:open.filter(t=>t.newWon).length};
     })};
 });
 const out=process.argv.find(a=>a.startsWith('--out='))?.slice(6);

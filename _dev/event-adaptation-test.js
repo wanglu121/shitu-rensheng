@@ -142,8 +142,8 @@ for(let seed=780000;seed<780060;seed++) {
   assert.equal(ra.called,rb.called);
   if(!ra.called)continue;contests++;
   assert.equal(ra.rivalScore,rb.rivalScore);
-  assert.equal(ra.ok,ra.rank===1);
-  assert.equal(rb.ok,rb.rank===1);
+  assert.equal(ra.ok,ra.rank<=ra.info.standing.slots);
+  assert.equal(rb.ok,rb.rank<=rb.info.standing.slots);
   if(ra.ok)assert.equal(rb.ok,true,'同一竞争者，提高学历不能反向落选');
 }
 assert.ok(contests>0);

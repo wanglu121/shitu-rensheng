@@ -924,7 +924,8 @@
    *   ③ 到任期：绩效合格以上 → 平级轮岗；不合格 → 边缘化平调（承接原 decideMove 口径）。
    * 股长（m15059）：主任科员年限久未晋升且绩效合格以上 → 部门自任股长，职级不变。
    * 年度上限（2026-12-09 用户口径）：一年内最多发起两次考核，第一次不通过允许
-   * 发起第二次。只有实际发起（补缺供给核验、晋升考察、平级三规则落地、闲职安置）才计次
+   * 发起第二次。只有实际发起晋升考察或平级安排才计次；同一次人事流程只计一次，
+   * 补缺供给核验使用独立的 seniorVacancyChecks，不占用人事调整额度
    * （s._pwAttempts，1 月清零）；不达标空过窗不计次、不刷「未满最低任职年限」日志。
    * 有 pendingOffer（待择岗）时本窗不发起新调整。 */
   E.personnelWindow = function (s) {
@@ -938,7 +939,7 @@
     /* ① 晋升考察（与原 yearEnd 同口径：年中自主申请成功的那一年自然落选） */
     var pr = ST.svc.promote.tryPromote(s, { org: true });
     var promoted = !!(pr.called && pr.ok);
-    var participated = pr.called || pr.vacancyChecked;
+    var participated = !!pr.called;
     if (participated) s._pwAttempts = (s._pwAttempts || 0) + 1;
     if (pr.vacancyChecked && !pr.called)
       log.push('上级组织补缺核验：第 ' + pr.vacancyAttempt + ' 次，有缺概率 ' +
@@ -948,7 +949,8 @@
       if (pr.info.senior) log.push('上级组织实缺考察：' + (pr.seats.length > 1 ? pr.seats.length + ' 个可任命席位' :
         pr.seat.deptName + ' · ' + pr.seat.title) +
         '，第 ' + pr.vacancyAttempt + ' 次补缺核验有缺概率 ' + Math.round(pr.opening * 100) +
-        '%，综合分 ' + pr.info.S.toFixed(4) + '，排名 ' + pr.rank + '/' + pr.info.standing.total + '。');
+        '%，综合分 ' + pr.info.S.toFixed(4) + '，排名 ' + pr.rank + '/' + pr.info.standing.total +
+        '，本轮录取前 ' + pr.info.standing.slots + ' 名。');
       else log.push('上级发起考核：综合评价 S=' + pr.info.S.toFixed(2) + '，' +
         _R.name + '晋升机会 p=' + (pr.info.p * 100).toFixed(0) + '%' +
         (pr.info.netBoost && pr.info.netBoost !== 1
@@ -1025,8 +1027,8 @@
     /* ②③ 平级三规则（只按公式；年度考核已满两次则不再发起，2026-12-09） */
     var fw = ST.svc.promote.flatRules(s);
     if ((fw.kind === 'reuse' || fw.kind === 'rotate' || fw.kind === 'marginal') &&
-        (s._pwAttempts || 0) < 2) {
-      s._pwAttempts = (s._pwAttempts || 0) + 1;
+        (participated || (s._pwAttempts || 0) < 2)) {
+      if (!participated) s._pwAttempts = (s._pwAttempts || 0) + 1;
       applyOutcome(s, { outcome: fw.kind, info: null, reason: fw.reason }, log);
     } else if (fw.reason) {
       /* 进入过重用判定但未命中：把综合分与结论写进月报，玩家看得到为什么原地不动 */

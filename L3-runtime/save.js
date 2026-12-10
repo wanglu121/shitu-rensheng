@@ -184,9 +184,21 @@
       var supplyCheck = checkYears[r.lv + '|' + r.y];
       if (supplyCheck && supplyCheck.status !== 'open') return false;
       if (r.model != null) {
-        if (r.model !== 'profile-v1' || !num(r.playerScore) || r.playerScore < 0 ||
+        if (['profile-v1', 'profile-v2'].indexOf(r.model) < 0 || !num(r.playerScore) || r.playerScore < 0 ||
             !Number.isInteger(r.playerRank) || !objects(r.candidates) ||
-            !r.candidates.length || r.candidates.length > 32) return false;
+            !r.candidates.length || r.candidates.length > 256) return false;
+        var slots = r.model === 'profile-v2' ? r.slots : 1;
+        if (!Number.isInteger(slots) || slots < 1 || slots >= r.candidates.length + 1) return false;
+        if (r.model === 'profile-v2') {
+          var seatIds = {};
+          if (!objects(r.seats) || r.seats.length !== slots || !r.seats.every(function (c) {
+            if (typeof c.seat !== 'string' || !c.seat || seatIds[c.seat] || c.lv !== r.lv + 1 ||
+                typeof c.title !== 'string' || typeof c.deptName !== 'string' || !obj(c.org) ||
+                typeof c.org.top !== 'string' || ['promote', 'idle'].indexOf(c.type) < 0) return false;
+            seatIds[c.seat] = true;
+            return true;
+          })) return false;
+        }
         var ids = {}, playerTie = ST.svc.rng.at(s.seed, 'senior-tie-player|' + r.y + '|' + grade).s;
         var ahead = 0;
         if (!r.candidates.every(function (c) {
@@ -197,7 +209,7 @@
           if (c.score > r.playerScore || c.score === r.playerScore &&
               (c.tie < playerTie || c.tie === playerTie && c.id < 'player')) ahead++;
           return true;
-        }) || r.playerRank !== ahead + 1 || r.won !== (r.playerRank === 1)) return false;
+        }) || r.playerRank !== ahead + 1 || r.won !== (r.playerRank <= slots)) return false;
       }
       return true;
     })) return false;

@@ -221,6 +221,26 @@
       return r.y === s.date.y && r.lv === s.lv;
     })[0];
   }
+  /* 所有录取者共用本轮真实岗位池。第一视角下，玩家录取后优先选岗，
+   * 不按其名次预先扣掉其他录取者的岗位；健康/年龄随后决定可任去向。 */
+  function annualSeats(s, y) {
+    var baseline = { seed: s.seed, lv: s.lv, post: {}, date: { y: y, m: 1 } };
+    return ST.svc.offers.seniorSeats(baseline, y).filter(function (seat) {
+      return ST.svc.office.assess(baseline, seat, 'promote').ok;
+    }).map(function (seat) {
+      var row = JSON.parse(JSON.stringify(seat));
+      if (!row.seat) row.seat = ['senior-seat', y, s.lv, row.band, row.sys, row.deptName, row.title].join('|');
+      return row;
+    });
+  }
+  PR.seniorSlots = function (s) {
+    if (!seniorRule(s.lv)) return 0;
+    var round = decisionFor(s);
+    return round ? (round.model === 'profile-v2' ? round.slots : 1) : annualSeats(s, s.date.y).length;
+  };
+  function rivalCount(s, slots) {
+    return slots ? Math.max(slots + 1, Math.ceil(slots * S0().seniorVacancies.applicantsPerSeat)) - 1 : 0;
+  }
   /* 只计算，不写状态。平调保留同级进度，实际提级/降级后的任期从头计算。 */
   PR.vacancyProgress = function (s) {
     var rule = seniorRule(s.lv);
@@ -301,41 +321,46 @@
       return { id: r.id, label: r.label, profile: r.profile };
     }) : [];
     var R = ST.svc.rng, PP = ST.svc.postpath, ranks = ST.cfg.ranks, out = [];
-    for (var i = 0; i < rule.rivals; i++) {
+    var rivals = rivalCount(s, PR.seniorSlots(s));
+    for (var i = 0; i < rivals; i++) {
       var rng = roundRng(s, 'profile-' + i, s.date.y);
       for (var attempt = 0; attempt < c.profileAttempts; attempt++) {
-        var shape = weighted(rng, c.profiles), ed = weighted(rng, c.education);
-        if (!shape || !ed) break;
-        var arrival = ranks.educationStartAge[ed.key];
-        for (var lv = ranks.educationStartLv[ed.key]; lv < s.lv; lv++)
+        var ed = weighted(rng, c.education), rows = (c.benchmarks || {})[s.lv] || [];
+        if (!rows.length || !ed) break;
+        var matching = rows.filter(function (row) { return row.education === ed.key; });
+        if (!matching.length) matching = rows.filter(function (row) { return row.education === 'bachelor'; });
+        if (!matching.length) break;
+        var benchmark = rng.pick(matching), education = benchmark.education;
+        var arrival = ranks.educationStartAge[education];
+        for (var lv = ranks.educationStartLv[education]; lv < s.lv; lv++)
           arrival += S0().base[lv].minYears;
         var min = S0().base[s.lv].minYears;
         var max = Math.min(min + c.tenureExtra, ranks.byLv(s.lv).retireAge - 1 - arrival);
         if (max < min) continue;
         var ly = rng.irange(min, max), py = rng.irange(1, Math.min(ly, 5));
-        var months = (arrival + ly - ranks.educationStartAge[ed.key]) * 12;
+        var months = (arrival + ly - ranks.educationStartAge[education]) * 12;
         var profile = { seed: R.derive(s.seed, 'senior-person|' + s.date.y + '|' + s.lv + '|' + i),
-          lv: s.lv, age: arrival + ly, education: ed.key, date: { y: s.date.y, m: 1 },
+          lv: s.lv, age: arrival + ly, education: education, date: { y: s.date.y, m: 1 },
           stats: { months: months }, lastPromoMonth: months - ly * 12, lastMoveMonth: months - py * 12,
-          attrs: { health: 85, net: rng.irange(shape.net[0], shape.net[1]),
-            sub: rng.irange(shape.sub[0], shape.sub[1]), rep: rng.irange(shape.rep[0], shape.rep[1]) },
-          reviewRisk: rng.irange(shape.risk[0], shape.risk[1]), punish: [], perfLog: [], polLedger: [],
-          synthetic: true, profileKind: shape.key, post: {} };
+          attrs: { health: 85, net: benchmark.net, sub: benchmark.sub, rep: benchmark.rep },
+          reviewRisk: benchmark.risk, punish: [], perfLog: [], polLedger: [],
+          synthetic: true, profileKind: 'career-benchmark', benchmarkId: benchmark.id, post: {} };
+        if (benchmark.punish !== 'clean') profile.punish.push({ level: benchmark.punish,
+          y: s.date.y - 4, m: 1, endY: s.date.y - 1, released: true, note: '已解除的履历处分' });
         var band = rng.pick(PP.bandPool(s.lv)), entries = ST.cfg.posts.sysPosts(band, s.lv);
         if (!entries.length) continue;
         profile.post = PP.sysCandidate(profile, rng, { band: band, lv: s.lv, entry: rng.pick(entries) });
         if (!profile.post || ST.svc.offers.isIdlePost(profile.post) ||
             !ST.svc.office.assess({ lv: profile.lv, post: {}, date: profile.date }, profile.post, 'rotate').ok) continue;
-        profile.perf = { year: s.date.y - 1, score: rng.irange(shape.perf[0], shape.perf[1]) };
+        profile.perf = { year: s.date.y - 1, score: benchmark.perf };
         profile.perf.band = ST.svc.perf.band(profile.perf.score);
         for (var back = 3; back >= 1; back--) {
-          var perf = back === 1 ? profile.perf.score : rng.irange(shape.perf[0], shape.perf[1]);
+          var perf = benchmark.history[3 - back];
           profile.perfLog.push({ year: s.date.y - back, score: perf, band: ST.svc.perf.band(perf),
             synthetic: true });
         }
         profile.polLedger.push({ y: Math.max(0, s.date.y - 1), m: 12,
-          amount: +(bzOf(s.lv) * rng.range(shape.polRatio[0], shape.polRatio[1])).toFixed(1),
-          note: '合成既往履职政绩', synthetic: true });
+          amount: benchmark.pol, note: '普通玩法履职基准 · ' + benchmark.id, synthetic: true });
         /* 画像不凭空获得重大办成、招商、清廉风评等奖励。 */
         if (!PR.qualification(profile).ok) continue;
         out.push({ id: 'candidate-' + (i + 1), label: '候选人' + (i + 1), profile: profile });
@@ -359,9 +384,12 @@
       score: round ? round.playerScore : PR.seniorScore(s).score, tie: tieOf(s, 'player') };
     var rows = candidates.concat([player]).sort(compare);
     var rank = rows.indexOf(player) + 1;
+    var slots = PR.seniorSlots(s), complete = !!slots &&
+      (round ? true : candidates.length === rivalCount(s, slots));
     return { model: round ? round.model : S0().seniorVacancies.model,
-      complete: round ? true : candidates.length === rule.rivals,
+      complete: complete, slots: slots, admitted: complete && rank <= slots,
       rank: rank, total: rows.length, playerScore: player.score,
+      cutoffScore: slots && rows[slots - 1] ? rows[slots - 1].score : null,
       rivalScore: candidates.length ? Math.max.apply(null, candidates.map(function (r) { return r.score; })) : null,
       candidates: candidates, rows: rows };
   };
@@ -375,7 +403,7 @@
     var meta = { progress: progress, attempt: checked ? checked.attempt : progress.attempt,
       opening: checked ? checked.opening : progress.opening };
     function result(status, text, extra) { return Object.assign({}, meta, { status: status, text: text }, extra); }
-    if (round) return result('filled', round.won ? '本轮已通过考察' : '本席位已由其他候选人获得',
+    if (round) return result('filled', round.won ? '本轮已通过考察' : '本轮未进入晋升录取范围',
       checked ? null : { attempt: null, opening: null });
     if (checked && checked.status !== 'open')
       return result(checked.status, '本年度第 ' + checked.attempt + ' 次核验（有缺概率 ' +
@@ -385,7 +413,7 @@
       return result('outside', '当前不在补缺期');
     if (!checked) return result('ready', '第 ' + progress.attempt + ' 次补缺核验待提交 · 有缺概率 ' +
       Math.round(progress.opening * 100) + '%');
-    var seats = ST.svc.offers.seniorSeats(s, checked.y).filter(function (seat) {
+    var seats = annualSeats(s, checked.y).filter(function (seat) {
       return ST.svc.office.assess(s, seat, 'promote').ok;
     });
     if (!seats.length)
@@ -397,7 +425,7 @@
   function inspectVacancy(s) {
     var progress = PR.vacancyProgress(s), status = 'none';
     if (roundRng(s, 'opening', s.date.y).next() < progress.opening) {
-      var seats = ST.svc.offers.seniorSeats(s, s.date.y).filter(function (seat) {
+      var seats = annualSeats(s, s.date.y).filter(function (seat) {
         return ST.svc.office.assess(s, seat, 'promote').ok;
       });
       status = seats.length ? 'open' : 'unavailable';
@@ -408,14 +436,16 @@
     return PR.vacancy(s);
   }
 
-  /* 只从本年度已胜出的那一席任命；不接受空池兜底或同年的第二次考察。 */
+  /* 录取后只从本年度岗位池任命；不接受空池兜底或同年的第二次考察。 */
   PR.seniorAppointments = function (s, placement) {
     var round = decisionFor(s);
     if (!seniorRule(s.lv) || !round || !round.won) return [];
     /* 旧存档没有安置类别，按旧年度算法复原已经获准的席位。 */
     var legacy = !placement && s.pendingOffer && s.pendingOffer.seniorYear != null &&
       s.pendingOffer.placement == null;
-    return ST.svc.offers.seniorSeats(s, round.y, !!legacy).filter(function (seat) {
+    var seats = round.model === 'profile-v2' ? JSON.parse(JSON.stringify(round.seats)) :
+      ST.svc.offers.seniorSeats(s, round.y, !!legacy);
+    return seats.filter(function (seat) {
       return ST.svc.office.assess(s, seat, 'promote').ok &&
         (!placement || (seat.type === 'idle') === (placement === 'idle'));
     });
@@ -433,14 +463,15 @@
     if (vacancyChecked) v = inspectVacancy(s);
     if (v.status !== 'open') return { called: false, vacancyChecked: vacancyChecked,
       opening: v.opening, vacancyAttempt: v.attempt, reason: v.text, info: info, vacancy: v.status };
-    var won = standing.rank === 1;
+    var won = standing.rank <= standing.slots;
     s.seniorRounds = (s.seniorRounds || []).filter(function (r) { return r.lv !== s.lv; });
     s.seniorRounds.push({ y: s.date.y, lv: s.lv, won: won, model: standing.model,
-      playerScore: standing.playerScore, playerRank: standing.rank, candidates: standing.candidates });
+      playerScore: standing.playerScore, playerRank: standing.rank, candidates: standing.candidates,
+      slots: standing.slots, seats: JSON.parse(JSON.stringify(v.seats)) });
     return { called: true, ok: won, skip: false, info: info, vacancy: v.status, seat: v.seat, seats: v.seats,
       vacancyChecked: vacancyChecked, opening: v.opening, vacancyAttempt: v.attempt,
       rivalScore: standing.rivalScore, rank: standing.rank,
-      reason: won ? '' : '本席位由综合评价排序靠前的候选人获得' };
+      reason: won ? '' : '本轮录取前 ' + standing.slots + ' 名，当前排名第 ' + standing.rank + ' 名，未进入录取范围' };
   }
 
   PR.prob = function (s) {
@@ -455,7 +486,9 @@
       var standing = PR.seniorStanding(s);
       return { from: s.lv, to: s.lv + 1, mode: row.mode, minYears: row.minYears,
         S: standing ? standing.playerScore : PR.seniorScore(s).score,
-        pv: PR.pv(s).pv, p: null, rivals: senior.rivals, standing: standing,
+        pv: PR.pv(s).pv, p: null,
+        rivals: standing && decisionFor(s) ? standing.total - 1 : rivalCount(s, PR.seniorSlots(s)),
+        standing: standing,
         senior: true, stayFix: 0, eduBoost:eduBoost, f: sc.f, w: sc.w, norms: nm };
     }
     var g = F.g.a + F.g.b * sc.S;

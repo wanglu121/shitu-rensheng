@@ -198,7 +198,9 @@
      * 以下画像分布是游戏平衡参数，不是现实干部统计，也不是最终分区间。
      * opening 是首次供给核验的概率；画像只描述既往履职，不模拟完整 NPC 生涯。 */
     seniorVacancies: {
-      model: 'profile-v1',
+      model: 'profile-v2',
+      /* 8 个晋升名额对应 20 名候选人；录取前 N 名后，玩家优先选岗。 */
+      applicantsPerSeat: 2.5,
       firstMonth: 2, lastMonth: 11, bonusScale: 0.20, bonusCap: 0.05,
       /* 同职级连续任职期间，每次有效年度供给核验后增加 5 个百分点。
        * 有缺、无缺都计次；两条通道同年共用结果，资格不足与查看不计次。 */
@@ -208,19 +210,56 @@
         { key: 'bachelor', weight: 0.55 }, { key: 'master', weight: 0.30 },
         { key: 'doctor', weight: 0.15 }
       ],
-      profiles: [
-        { key: 'steady', weight: 0.50, perf: [80, 88], polRatio: [0.50, 0.80],
-          net: [48, 72], sub: [60, 80], rep: [70, 86], risk: [15, 35] },
-        { key: 'capable', weight: 0.35, perf: [88, 96], polRatio: [0.70, 1.05],
-          net: [60, 85], sub: [70, 90], rep: [80, 94], risk: [5, 22] },
-        { key: 'excellent', weight: 0.15, perf: [94, 100], polRatio: [0.85, 1.20],
-          net: [70, 96], sub: [80, 98], rep: [88, 99], risk: [0, 12] }
-      ],
+      /* 公开文案策略的真实入职生涯，每个生涯/职级取指标达标后的早、中、末帧。
+       * 保留同一帧的完整属性组合，政绩使用实测绝对值，不随 Bz 自动补发。
+       * 来源和原始值：/workspace/晋升竞争修正验证数据/benchmark-corpus.json。
+       * 学历沿用游戏权重；本级缺少某学历样本时回退本科样本自身学历，不虚构博士履历。 */
+      benchmarks: {
+        8: [
+          { id:'master-631218-l8-30-7-attempt', education:'master', pol:289.3, perf:100, net:64.4, sub:76.3, rep:94.3, risk:2.8, punish:'clean', history:[100,100,100] },
+          { id:'master-631218-l8-30-12-annual', education:'master', pol:290.6, perf:100, net:65.5, sub:76.0, rep:94.1, risk:0, punish:'clean', history:[100,100,100] },
+          { id:'master-631218-l8-31-6-attempt', education:'master', pol:290.6, perf:95, net:66, sub:75.1, rep:93.6, risk:4.4, punish:'clean', history:[100,100,95] },
+          { id:'bachelor-631269-l8-28-12-annual', education:'bachelor', pol:297.5, perf:100, net:67.5, sub:79.9, rep:95.2, risk:0, punish:'clean', history:[100,99,100] },
+          { id:'bachelor-631269-l8-30-12-annual', education:'bachelor', pol:429.8, perf:94, net:68.2, sub:80.6, rep:95.0, risk:0, punish:'clean', history:[100,98,94] },
+          { id:'bachelor-631269-l8-32-6-attempt', education:'bachelor', pol:506.6, perf:97, net:63.0, sub:79.0, rep:94.7, risk:5.1, punish:'clean', history:[94,99,97] },
+          { id:'doctor-631252-l8-27-12-annual', education:'doctor', pol:286.5, perf:94, net:68.8, sub:76.2, rep:94.6, risk:0, punish:'clean', history:[95,95,94] },
+          { id:'doctor-631252-l8-28-9-attempt', education:'doctor', pol:405.2, perf:98, net:70.6, sub:78.1, rep:94, risk:2, punish:'clean', history:[95,94,98] },
+          { id:'doctor-631252-l8-29-6-attempt', education:'doctor', pol:445.8, perf:100, net:69.3, sub:77.1, rep:93.9, risk:4.2, punish:'clean', history:[94,98,100] }
+        ],
+        9: [
+          { id:'master-631218-l9-38-6-attempt', education:'master', pol:359.6, perf:100, net:70.5, sub:74.8, rep:93.6, risk:2, punish:'clean', history:[99,100,100] },
+          { id:'bachelor-631269-l9-32-9-attempt', education:'bachelor', pol:506.6, perf:97, net:63.7, sub:80.3, rep:95, risk:0.9, punish:'clean', history:[94,99,97] },
+          { id:'bachelor-631269-l9-34-7-attempt', education:'bachelor', pol:536.5, perf:99, net:69.7, sub:79.1, rep:93.7, risk:1.6, punish:'clean', history:[97,97,99] },
+          { id:'bachelor-631269-l9-37-6-attempt', education:'bachelor', pol:571.6, perf:100, net:66.2, sub:75.9, rep:94.4, risk:1.9, punish:'clean', history:[99,98,100] },
+          { id:'doctor-631252-l9-29-12-annual', education:'doctor', pol:465.9, perf:100, net:65.2, sub:76.4, rep:93.4, risk:1.2, punish:'clean', history:[94,98,100] },
+          { id:'doctor-631252-l9-30-12-attempt', education:'doctor', pol:474.9, perf:98, net:63.5, sub:74.5, rep:92.4, risk:1.8, punish:'clean', history:[98,100,98] },
+          { id:'doctor-631252-l9-32-6-attempt', education:'doctor', pol:494.2, perf:100, net:62, sub:73.2, rep:92.4, risk:1.7, punish:'clean', history:[98,99,100] }
+        ],
+        10: [
+          { id:'master-631218-l10-38-9-attempt', education:'master', pol:369.5, perf:100, net:72.1, sub:75.8, rep:93.7, risk:1.8, punish:'clean', history:[99,100,100] },
+          { id:'master-631218-l10-40-12-annual', education:'master', pol:511.5, perf:100, net:64.7, sub:76.5, rep:92.4, risk:0, punish:'clean', history:[100,100,100] },
+          { id:'master-631218-l10-42-12-annual', education:'master', pol:612.8, perf:100, net:54.2, sub:70.4, rep:89.3, risk:0, punish:'clean', history:[100,100,100] },
+          { id:'bachelor-631269-l10-37-10-attempt', education:'bachelor', pol:584.2, perf:100, net:67.7, sub:77.3, rep:94.5, risk:1.3, punish:'clean', history:[99,98,100] },
+          { id:'bachelor-631269-l10-39-12-annual', education:'bachelor', pol:695.6, perf:100, net:74.4, sub:81.4, rep:95.5, risk:0, punish:'clean', history:[100,100,100] },
+          { id:'bachelor-631269-l10-42-6-attempt', education:'bachelor', pol:759.9, perf:94, net:65.6, sub:79.4, rep:94.5, risk:7.5, punish:'clean', history:[100,94,94] },
+          { id:'doctor-631252-l10-32-12-annual', education:'doctor', pol:523.0, perf:100, net:61.0, sub:72.5, rep:94.6, risk:0, punish:'clean', history:[98,99,100] },
+          { id:'doctor-631252-l10-34-12-attempt', education:'doctor', pol:800.9, perf:100, net:62.3, sub:75.6, rep:94.3, risk:0.5, punish:'clean', history:[100,100,100] },
+          { id:'doctor-631252-l10-37-6-attempt', education:'doctor', pol:935.1, perf:100, net:52.0, sub:70.8, rep:88.5, risk:1.4, punish:'clean', history:[100,100,100] }
+        ],
+        11: [
+          { id:'bachelor-631269-l11-42-11-attempt', education:'bachelor', pol:772.4, perf:94, net:66.2, sub:79.3, rep:95.1, risk:2.1, punish:'clean', history:[100,94,94] },
+          { id:'bachelor-631269-l11-45-4-attempt', education:'bachelor', pol:840.1, perf:100, net:73.5, sub:78.7, rep:95.5, risk:2, punish:'clean', history:[97,100,100] },
+          { id:'bachelor-631269-l11-48-6-attempt', education:'bachelor', pol:953.9, perf:100, net:72.6, sub:81.2, rep:95, risk:0.6, punish:'clean', history:[100,100,100] },
+          { id:'doctor-631252-l11-37-12-annual', education:'doctor', pol:938.3, perf:100, net:60.4, sub:73.4, rep:95.2, risk:0, punish:'clean', history:[100,100,100] },
+          { id:'doctor-631252-l11-38-12-annual', education:'doctor', pol:958.4, perf:100, net:65.3, sub:76.2, rep:95.7, risk:0, punish:'clean', history:[100,100,100] },
+          { id:'doctor-631252-l11-42-6-attempt', education:'doctor', pol:1040.4, perf:99, net:70.9, sub:78.5, rep:95.2, risk:3, punish:'clean', history:[99,100,99] }
+        ]
+      },
       tiers: {
-        8: { opening: 0.75, rivals: 2 },
-        9: { opening: 0.70, rivals: 2 },
-        10: { opening: 0.60, rivals: 3 },
-        11: { opening: 0.55, rivals: 3 }
+        8: { opening: 0.75 },
+        9: { opening: 0.70 },
+        10: { opening: 0.60 },
+        11: { opening: 0.55 }
       }
     },
 
@@ -377,7 +416,19 @@
     [8, 9, 10, 11].forEach(function (lv) {
       var tier = vacancies.tiers[lv];
       if (!tier || !isFinite(tier.opening) || tier.opening < 0 || tier.opening > vacancies.openingCap ||
-          !Number.isInteger(tier.rivals) || tier.rivals < 1) e.push('高层职级 ' + lv + ' 供给参数无效');
+          vacancies.applicantsPerSeat <= 1 || !Number.isFinite(vacancies.applicantsPerSeat))
+        e.push('高层职级 ' + lv + ' 供给参数无效');
+      var rows = (vacancies.benchmarks || {})[lv], ids = {};
+      if (!Array.isArray(rows) || !rows.length) { e.push('高层职级 ' + lv + ' 缺少履历基准'); return; }
+      rows.forEach(function (row) {
+        if (!row.id || ids[row.id] || ['bachelor', 'master', 'doctor'].indexOf(row.education) < 0 ||
+            !['pol', 'perf', 'net', 'sub', 'rep', 'risk'].every(function (key) {
+              return Number.isFinite(row[key]) && row[key] >= 0 && (key === 'pol' || row[key] <= 100);
+            }) || !Array.isArray(row.history) || row.history.length !== 3 ||
+            !row.history.every(function (score) { return Number.isFinite(score) && score >= 0 && score <= 100; }) ||
+            !C.norm.f7_clean.tiers.hasOwnProperty(row.punish)) e.push('高层职级 ' + lv + ' 履历基准无效');
+        ids[row.id] = true;
+      });
     });
 
     /* ---- 权重 12 行 × 每行六项合计 1.00 ---- */

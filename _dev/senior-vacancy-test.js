@@ -51,9 +51,10 @@ for (const lv of [11,12,13]) {
     if (row.sys==='party'&&lv<13) ok(!files.some(f=>f.type==='P2'||f.type==='P2d'),'委员会工作机关不走民大任命');
   }
 }
-function find(check,lv=8){
+function find(check,lv=8,configure=()=>{}){
   for(let i=0;i<160;i++){
     const s=state(750000+i,lv);
+    configure(s);
     if(check(s))return s;
   }
   throw Error('没找到自然夹具');
@@ -75,8 +76,12 @@ const outside=state(750000);
 outside.date.m=1;eq(PR.vacancy(outside).status,'outside','一月不开放');
 outside.date.m=12;eq(PR.vacancy(outside).status,'outside','十二月不另开一轮');
 
-const loser=find(s=>{ const r=PR.tryPromote(copy(s));return r.called&&!r.ok; });
-const winner=find(s=>{ const r=PR.tryPromote(copy(s));return r.called&&r.ok; });
+const loser=find(s=>{ const r=PR.tryPromote(copy(s));return r.called&&!r.ok; },8,s=>{
+  s.polLedger[0].amount=310;
+});
+const winner=find(s=>{ const r=PR.tryPromote(copy(s));return r.called&&r.ok&&r.rank>1; },8,s=>{
+  s.polLedger[0].amount=400;s.attrs.rep=94;s.attrs.net=67;s.attrs.sub=77;
+});
 const once=copy(loser), before=copy(loser);
 eq(PR.vacancy(loser),PR.canApply(loser).vacancy,'观察显示同一待核验机会与概率');
 eq(loser,before,'查看晋升与空缺不改状态');
@@ -98,10 +103,18 @@ const failedBoard=E.personnelWindow(orgFirst);
 ok(failedBoard.pr.called&&!failedBoard.pr.ok,'组织可以先实际考察');
 eq(orgFirst.seniorRounds.length,1,'仅一次晋升实缺考察记次');
 eq(PR.tryPromote(orgFirst).called,false,'组织先考察后个人也不能再考');
+const failedAndRotated=copy(loser);
+failedAndRotated._pwAttempts=1;
+failedAndRotated.lastMoveMonth=failedAndRotated.stats.months-PR.tenureLimit(failedAndRotated)*12;
+const secondBoard=E.personnelWindow(failedAndRotated);
+ok(secondBoard.pr.called&&!secondBoard.pr.ok,'第二次实际考察落选');
+eq(failedAndRotated._pwAttempts,2,'同轮落选与轮岗合计一次，不突破年度两次额度');
+ok(failedAndRotated.pendingOffer&&failedAndRotated.pendingOffer.type==='rotate',
+  '第二次考察落选后仍能完成同轮到期轮岗');
 
 const own=copy(winner), org=copy(winner);
 const wages=copy(own.pay), r=PR.tryPromote(own);
-ok(r.ok&&!r.skip&&r.rank===1,'综合排序第一，胜出且不越级');
+ok(r.ok&&!r.skip&&r.rank>1&&r.rank<=r.info.standing.slots,'非第一名在录取范围内胜出且不越级');
 const transition=E.beginPromotion(own,r);
 ok(transition&&transition.pending,'胜出后生成待确认任命');
 eq(PR.canApply(own).senior,true,'待任命仍保留高层竞争模式');
@@ -122,6 +135,9 @@ for(const mutate of [
   s=>s.seniorRounds[0].won='true',
   s=>s.seniorRounds[0].y+=1,
   s=>s.seniorRounds.push(copy(s.seniorRounds[0])),
+  s=>s.seniorRounds[0].slots+=1,
+  s=>s.seniorRounds[0].seats[0].seat=s.seniorRounds[0].seats[1].seat,
+  s=>s.seniorRounds[0].seats[0].lv+=1,
   s=>s.pendingOffer.seniorYear-=1
 ]){
  const bad=copy(own);mutate(bad);
@@ -183,8 +199,16 @@ for (const lv of [10,11]) {
     return PR.tryPromote(copy(s)).ok;
   },lv);
   ok(E.beginPromotion(run, PR.tryPromote(run)), '副国及正国实缺获准');
-  const activeSeats=OF.seniorSeats(run,run.date.y).filter(c=>c.type!=='idle');
+  const activeSeats=PR.seniorAppointments(run,'active');
   eq(run.pendingOffer.list,activeSeats,'只显示本轮实权去向');
+  const firstChoice=copy(run),allChoices=copy(run.pendingOffer.list);
+  eq(allChoices,PR.seniorAppointments(firstChoice,'active'),'入围后玩家优先获得所有可任席位');
+  ok(allChoices.length>1,'有不同可任去向供个人选择');
+  const least=allChoices.reduce((index,c,i)=>c.pv<allChoices[index].pv?i:index,0);
+  const picked=allChoices[least];
+  ok(OF.apply(firstChoice,least),'主动选择较低岗位分的去向仍可确认');
+  eq([firstChoice.post.seat,PR.pv(firstChoice).pv],[picked.seat,picked.pv],
+    '个人所选较差岗位原样落地，不替玩家换岗');
   eq(SV.importText(SV.exportText(run),4),true,'四个席位可随存档恢复');
   const after=SV.slotRead(4);
   const last=after.pendingOffer.list.length-1,expected=after.pendingOffer.list[last].seat;

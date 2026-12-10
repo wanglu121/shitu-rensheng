@@ -59,6 +59,19 @@ eq(empty.seniorRounds,undefined,'供给不足没有虚构考察结论');
 eq(empty.seniorVacancyChecks[0].attempt,1,'首次无缺留档');
 const orgAgain=E.personnelWindow(empty);
 eq(!!orgAgain.pr.vacancyChecked,false,'组织不能再查个人查过的同年供给');
+eq(empty._pwAttempts,0,'纯无缺核验不占组织人事次数');
+const pure=find(s=>PR.tryPromote(copy(s)).vacancy==='none');
+pure.lastMoveMonth=pure.stats.months-12;
+const pureResult=E.personnelWindow(pure);
+eq([pureResult.pr.vacancyChecked,pureResult.pr.called,pure._pwAttempts],[true,false,0],
+  '组织首次纯无缺核验仅增加供给次数');
+eq(pure.seniorVacancyChecks.length,1,'纯核验留下独立供给记录');
+const rotating=find(s=>PR.tryPromote(copy(s)).vacancy==='none');
+rotating.lastMoveMonth=rotating.stats.months-PR.tenureLimit(rotating)*12;
+const rotateResult=E.personnelWindow(rotating);
+eq([rotateResult.pr.vacancyChecked,rotateResult.pr.called,rotating._pwAttempts],[true,false,1],
+  '无缺后同轮实际轮岗只增加一次人事次数');
+ok(rotating.pendingOffer&&rotating.pendingOffer.type==='rotate','无缺不挤占到期轮岗');
 nextYear(empty);
 const second=PR.tryPromote(empty,{org:true});
 eq(second.vacancyChecked,true,'第二年可以再核验');

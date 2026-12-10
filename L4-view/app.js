@@ -488,7 +488,8 @@
       var extra = h('div', 'muted');
       extra.style.cssText = 'font-size:12px;line-height:1.8;margin-top:10px;color:var(--ink-3);';
       extra.textContent = ca.senior ? '候选评估分 ' + (ca.S || 0).toFixed(2) +
-        (ca.ok && ca.standing ? ' · 当前排名 ' + ca.standing.rank + '/' + ca.standing.total :
+        (ca.ok && ca.standing ? ' · 当前排名 ' + ca.standing.rank + '/' + ca.standing.total +
+          ' · 本轮录取前 ' + ca.standing.slots + ' 名' :
           ' · 达到资格且有空缺时才进入竞争') :
         '当前评估分 S=' + (ca.S || 0).toFixed(2) + '　岗位匹配 pv=' + (ca.pv || 0).toFixed(2) +
         '　本次晋升机会 ' + Math.round((ca.p || 0) * 100) + '%　（同岗多人竞争，S 越高越占优）' +
@@ -509,12 +510,15 @@
         '年限、政绩、处分和实际岗位空缺条件仍需满足。'));
       if (ca.senior && ca.qualified && ca.vacancy &&
           ['ready', 'open'].indexOf(ca.vacancy.status) >= 0 && ca.standing) {
-        sh.body.appendChild(h('h3', null, '本年度候选人'));
-        sh.body.appendChild(muted('匿名履职画像按游戏参数合成；与你共用资格和六项评分公式。提交后先核验是否有缺，有缺才按此榜考察。名单年内固定，同分采用固定年度次序。'));
+        sh.body.appendChild(h('h3', null, '本年度候选人 · ' + ca.standing.slots + ' 个名额 / ' +
+          ca.standing.total + ' 人'));
+        sh.body.appendChild(muted('对手依据普通玩法实测履历校准，与你共用资格和六项评分公式。有缺时按排名录取前 ' +
+          ca.standing.slots + ' 名；你通过后优先选择可担任岗位，岗位好坏由自己的选择决定。名单年内固定。'));
         ca.standing.rows.forEach(function (r, index) {
           var line = h('div', 'pm-candidate');
           line.style.cssText = 'font-size:12px;line-height:1.8;padding:10px 0;border-bottom:1px solid var(--line);';
-          line.appendChild(h('strong', null, (index + 1) + '. ' + r.label + ' · 综合分 ' + r.score.toFixed(4)));
+          line.appendChild(h('strong', null, (index + 1) + '. ' + r.label + ' · 综合分 ' + r.score.toFixed(4) +
+            (index < ca.standing.slots ? ' · 当前录取范围' : '')));
           var p = r.player ? S : r.profile, sc = r.player ? PR.seniorScore(S) : r;
           line.appendChild(muted(p.post.deptName + ' · ' + p.post.title));
           line.appendChild(muted(p.age + '岁 · ' +
@@ -579,7 +583,8 @@
         ST.rt.save.write(S);
         sh.close();
         render();
-        alertBox(r.info.senior ? '本席位已由综合评价排序靠前的候选人获得；本年度不再重复考察。' :
+        alertBox(r.info.senior ? '本轮有 ' + r.info.standing.slots + ' 个晋升名额，你排名第 ' + r.rank +
+          '，未进入录取范围；本年度不再重复考察。' :
           '本次申请未通过（本次机会 ' + Math.round(rp * 100) + '%）。停留时间会累积为下次的优势。');
       }
     });
@@ -4913,7 +4918,7 @@
       pend.list[0] && pend.list[0].tag === '本部门职级晋升';
     tip.textContent = senior ? (idleRankUp
       ? '考察已通过，晋升至' + targetRank.name + '。因临近退休或健康欠佳，安排民大常委会席位；确认后下发任命。'
-      : '考察已通过。请从本轮可任命的 ' + pend.list.length + ' 个实缺中选择一岗；确认后下发任命。') : trainingMove
+      : '考察已通过，你优先选岗。请从本轮可任命的 ' + pend.list.length + ' 个实缺中选择一岗，岗位好坏由自己的选择决定；确认后下发任命。') : trainingMove
       ? '培训期考核仍不合格，转岗后继续培训。选定去向后下发任免通知；新岗位培训从实际就任月份起算，任满一年后按年度考核结果处理。'
       : pend.type === 'rotate'
       ? '上级决定对你进行调动：交流轮岗。选定去向即下发任免通知，职级不变，岗位年限重新计算。'
