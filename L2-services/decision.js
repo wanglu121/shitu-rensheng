@@ -153,6 +153,9 @@
     var m = c.meeting, p = plan(c), pass = m.result === 'adopted' || m.result === 'modified';
     c.status = pass ? 'implementing' : m.result === 'rejected' ? 'meetingRejected' : 'meetingDeferred';
     c.closed = m.result === 'rejected';
+    if (c.closed) ['followQueue','followBacklog'].forEach(function (key) {
+      s[key] = (s[key] || []).filter(function (fw) { return fw.originUid !== c.uid; });
+    });
     c.factor = m.factor;
     c.dueAt = now(s) + (p ? p.delay : 1);
     m.tasks = pass ? [{ unit:m.route === 'party' ? '党委分管工作部门' : '政府主责部门',

@@ -198,6 +198,8 @@ eq(perm.c.meeting.sessions[0].result,'deferred','党委不能替代必要权限'
 eq(perm.c.meeting.sessions[1].result,'deferred','前置方向未过，政府不提前批准实施');
 const reject=state();const rejected=play(reject,'gov.E5.a','accomplish',{position:'reject',final:'reject'});
 eq(rejected.c.status,'meetingRejected','行政首长在讨论后不采纳方案');
+eq(reject.followQueue.filter(fw=>fw.originUid===rejected.c.uid).length,0,'否决方案不留下虚构实施的后续卡');
+eq(reject.followBacklog.filter(fw=>fw.originUid===rejected.c.uid).length,0,'否决方案不堵塞后续待办容量');
 tick(reject,4);eq(ST.model.polTotal(reject),0,'否决不自动兑现');
 const secretary=state('party-lead');
 const se=setup(secretary,'party-lead.F4.1.0');
