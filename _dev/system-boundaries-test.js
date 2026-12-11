@@ -44,11 +44,20 @@ try {
 
 const chain = state(); chain.lv = 4; chain.post.kind = 'chief';
 const p = ST.svc.project.start(chain, { name: '真实阶段结算', size: 1.5, cluster: 'transport', approved: true });
-const ci = ST.svc.project.makeInstance(chain, p), option = ci.opts[0];
+p.truth = { calc: 1, fund: 1, build: 1 };   /* 实情全好：结果由动作决定，不受实情干扰 */
+const ci = ST.svc.project.makeInstance(chain, p);
 chain.monthEvents = { items: [{ uid: ci.uid, chain: true }], done: [] };
 const before = ST.model.polTotal(chain);
-ST.view.events.autoDone(chain, 1);
-eq(ST.model.polTotal(chain) - before, ST.svc.project.polOf(chain, p, option.tier), '链节点办理只记一笔政绩');
+ST.view.events.autoDone(chain, 1);   /* 自动办理固定选第 0 档：核验（白核） */
+eq(ST.model.polTotal(chain) - before, 0, '白核结算不记政绩（矩阵 idle 无政绩档）');
+/* 推进档选项：折中推进落好档政绩，且只记一笔 */
+const ci2 = ST.svc.project.makeInstance(chain, p);
+const idx = ci2.opts.findIndex(o => o.act === 'condition');
+ok(idx >= 0, '推进档选项存在');
+chain.monthEvents = { items: [{ uid: ci2.uid, chain: true }], done: [] };   /* 打回后 attempt 变更，重建月事件 */
+const before2 = ST.model.polTotal(chain);
+ST.svc.gen.resolve(chain, ci2.uid, idx);
+eq(ST.model.polTotal(chain) - before2, ST.svc.project.polOf(chain, p, ci2.opts[idx].tier), '折中推进只记一笔政绩');
 
 const home = state(); home.age = 30; home.money = 50000;
 const cand = F.offers(home, 4)[0];

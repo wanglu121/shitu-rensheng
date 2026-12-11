@@ -59,16 +59,19 @@ for(const band of ['county','city','province','central']) {
     }
   }
 }
-// 分段验收保持原环；程序待核不冒充进度；切回主官后仍可继续实际验收。
+// 分段验收保持原环；白核不冒充进度（矩阵 idle 不推进）；折中推进补齐余项后照常进下一阶段。
 const ps=fresh('water','M','city');
 resolve(ps,'project.flood.city','tradeoff');
 const p=ps.projects[0];eq(p.planState,'partial');
+p.truth={calc:1,fund:1,build:1};   /* 实情全好：结果由动作决定，不受实情干扰 */
 let ev=P.makeInstance(ps,p);ok(ev.body.includes('未覆盖部分'));
 let opt=ev.opts.find(o=>o.decide==='accomplish');
-P.settle(ps,ev.uid,opt.tier,opt);eq(p.stageIdx,2);
-ev=P.makeInstance(ps,p);opt=ev.opts.find(o=>o.decide==='tradeoff');
-const held=P.settle(ps,ev.uid,opt.tier,opt);eq(held.advanced,false);eq(p.stageIdx,2);eq(p.blocked,'partial');
-ev=P.makeInstance(ps,p);ok(ev.body.includes('本阶段前次尚未完成'));
+const held=P.settle(ps,ev.uid,opt.tier,opt);
+eq(held.advanced,false);eq(p.stageIdx,1,'白核不冒充进度（矩阵 idle 不推进）');eq(p.blocked,'conditions');
+ev=P.makeInstance(ps,p);ok(ev.body.includes('本阶段前次尚未完成'),'白核后进重核卡');
+opt=ev.opts.find(o=>o.decide==='tradeoff');
+P.settle(ps,ev.uid,opt.tier,opt);eq(p.stageIdx,2,'折中推进（实情好）补齐余项进下一阶段');
+eq(p.planState,'verified');eq(p.residualStages.length,0,'余项清单随推进清空');
 const clone=copy(ps);clone.post.kind='deputy';clone.post.title='副局长';
 ev=P.makeInstance(clone,clone.projects[0]);
 ok(ev.opts.every(o=>o.stageAdvance===false),'副职核验不代替主官完成项目阶段');

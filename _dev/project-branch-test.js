@@ -3,8 +3,8 @@
 /* ============================================================================
  * _dev/project-branch-test.js —— 项目状态分支事件（第五步第二层）回归测试
  * ----------------------------------------------------------------------------
- * 断言：
- *   1. 状态推导：solid/risky/poorSettle/stagnant 按 settled 与 blocked/attempt
+ * 断言（第 4 步换读数：risky 改暴露度过阈值、poorSettle 改结算结果 idle/defused/partial）：
+ *   1. 状态推导：solid/risky/poorSettle/stagnant 按 settled、暴露度与 blocked/attempt
  *      正确归类；优先级 停滞 > 办砸 > 冒进 > 稳妥；无记录返回 null。
  *   2. stateFor：家族过滤、确定性（同状态取 id 最小）、跨部门项目不匹配。
  *   3. 资格闸门：projState 模板在无匹配项目时全档位拦下（eligibleWhy=projState），
@@ -29,15 +29,18 @@ function state(seed = 61120, line = 'gov', role = 'M') {
 }
 
 /* ---- 1：状态推导 ---- */
+const MT = ST.svc.mattertype;
 const s1 = state(61120);
 const p1 = P.start(s1, { size: 1.5, approved: true, cluster: 'transport' });
 eq(P.stateOf(p1), 'solid', '附条件立项（cond）→ 稳妥线');
-p1.settled[0].next = 'direct';
-eq(P.stateOf(p1), 'risky', '先立再说（direct）→ 冒进线');
-p1.settled[0].tier = 'poor';
-eq(P.stateOf(p1), 'poorSettle', '办砸推进 → 办砸优先于冒进');
-p1.settled.length = 0;
-eq(P.stateOf(p1), null, '无推进记录 → 无状态');
+/* 冒进：暴露度过阈值（hooksOf.exposureGate.risky，默认 4）触发，与分支键脱钩 */
+MT.addExposure(p1, 4);
+eq(P.stateOf(p1), 'risky', '暴露度过阈值 → 冒进线');
+/* 办砸：上一阶段白核/排雷/部分推进都算没办成，优先于冒进 */
+p1.settled[0].res = 'idle';
+eq(P.stateOf(p1), 'poorSettle', '白核结算（idle）→ 办砸优先于冒进');
+p1.settled.length = 0; p1.exposure = 0;   /* 清掉暴露度再验空状态 */
+eq(P.stateOf(p1), null, '无推进记录且暴露度归零 → 无状态');
 p1.blocked = 'conditions'; p1.attempt = 1;
 eq(P.stateOf(p1), null, '首次打回（attempt=1）不算停滞');
 p1.attempt = 2;
@@ -48,9 +51,9 @@ eq(P.stateOf(p1), null, '已完成项目不再出状态');
 /* ---- 2：stateFor 的家族过滤与确定性 ---- */
 const s2 = state(61120);
 const pEng = P.start(s2, { size: 1.5, approved: true, cluster: 'transport' });   /* eng */
-pEng.settled[0].next = 'direct';
+MT.addExposure(pEng, 4);
 const pInd = P.start(s2, { size: 1.5, approved: true, cluster: 'commerce_soe' }); /* ind */
-pInd.settled[0].next = 'direct';
+MT.addExposure(pInd, 4);
 eq(P.stateFor(s2, 'risky', 'eng'), pEng, '家族过滤：eng 状态取 eng 项目');
 eq(P.stateFor(s2, 'risky', 'ind'), pInd, '家族过滤：ind 状态取 ind 项目');
 eq(P.stateFor(s2, 'risky'), pEng, '不限家族时取 id 最小的匹配项目');
@@ -59,7 +62,7 @@ eq(P.stateFor(s2, 'risky', 'eng'), null, '已完成项目不参与匹配');
 /* 跨部门：项目留在原部门，新部门看不到（项目跟部门不跟人） */
 const s3 = state(61120);
 const pX = P.start(s3, { size: 1.5, approved: true, cluster: 'transport' });
-pX.settled[0].next = 'direct';
+MT.addExposure(pX, 4);
 const s4 = state(61120, 'fin', 'M');
 pX.ownerScope = P.scopeOf(s4.post);   /* 模拟项目归属另一辖区 */
 eq(P.stateFor(s4, 'risky'), null, '不属于当前部门的项目不触发分支事件');

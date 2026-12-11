@@ -164,12 +164,11 @@
     return (y2 * 12 + m2) - (y1 * 12 + m1);
   }
 
-  /* ---------------- 节奏弹性（第五步第一层：选择改变项目节奏）----------------
-   * 节点间隔不再只看配置常数，上一阶段的选择与结果真实改变下一步的快慢：
-   *   · 办得扎实（上一推进阶段 great）→ 下一节点提前一个月；
-   *   · 办砸（poor）→ 延后一个月；pass/good 维持基准间隔；
-   *   · 打回重考：首次仍按最小间隔次月接续（不破「待核次月接续」既有口径），
-   *     反复打回进入停滞，间隔逐次拉长（上限 +3 月）——世界对「拖着不办」有反应。
+  /* ---------------- 节奏弹性（第五步第一层 → 第 4 步换读数）----------------
+   * 间隔改读上一结算动作的矩阵 gapDelta——抢推实情好提前一月（一路绿灯），
+   * 核、折中、拖走基准；「优秀减一月」道德红利删除（设计稿第九节）。
+   * 打回重考：首次仍按最小间隔次月接续（不破「待核次月接续」既有口径），
+   * 反复打回进入停滞，间隔逐次拉长（上限 +3 月）——世界对「拖着不办」有反应。
    * 提前不破硬约束一（最小间隔下限）；st=0（未立项）不参与调度，返回 0 同旧口径。 */
   P.stageGap = function (p) {
     var C = CFG();
@@ -180,10 +179,7 @@
       var gap = Math.max(C.minGapMonths, p.monthsPerStage - 1);
       var last = null;
       (p.settled || []).forEach(function (x) { if (x.advanced) last = x; });
-      if (last) {
-        if (last.tier === 'great') gap -= 1;
-        else if (last.tier === 'poor') gap += 1;
-      }
+      if (last) gap += (last.gapDelta || 0);
       return Math.max(C.minGapMonths, gap);
     }
     return 0;
@@ -278,10 +274,11 @@
   }
   P.familyOf = familyOf;
 
-  /* 路径分叉·改道（第五步第三层）：建设期强推（poor + divert:'pivot'），
-   * 项目变更方案——转入另一条业务线的项目群：家族轮换（ind→liv→eng→gen→ind），
-   * cluster 换成新家族的代表类；专项场景（typeKey）随旧类型作废，
-   * 改道后按新家族通用模板出题。已落成（done）的项目不改。 */
+  /* 路径分叉·改道（第五步第三层 → 第 4 步换触发）：建设期强推撞实情差
+   * （矩阵 push×bad），项目变更方案——转入另一条业务线的项目群：
+   * 家族轮换（ind→liv→eng→gen→ind），cluster 换成新家族的代表类；
+   * 专项场景（typeKey）随旧类型作废，改道后按新家族通用模板出题。
+   * 已落成（done）的项目不改。 */
   var PIVOT_FAMILY = { ind: 'liv', liv: 'eng', eng: 'gen', gen: 'ind' };
   var FAM_CLUSTER = { ind: 'commerce_soe', eng: 'urban', liv: 'livelihood', gen: 'office_affairs' };
 
@@ -310,28 +307,30 @@
     sel: 'good', split: 'good', cheap: 'bad', fix: 'bad'
   };
 
-  /* ---------------- 项目状态（第五步第二层：项目状态驱动分支事件）----------------
-   * 从项目自身数据推导当前状态（纯函数，不改状态、不耗随机数）：
-   *   stagnant    停滞——打回重考两次及以上（节奏弹性第一层的拉长间隔期）；
-   *   poorSettle  上一推进阶段办砸（poor 档推进）；
-   *   risky       冒进线——上一阶段选了冒进分支（先立再说/直接追加等）；
-   *   solid       稳妥线——上一阶段选了稳妥分支（退回重核/附条件等）。
+  /* ---------------- 项目状态（第五步第二层 → 第 4 步换读数）----------------
+   * 读数来源换成实情与暴露度（设计稿第九节），模板与闸门接口不动：
+   *   stagnant    停滞——打回重考两次及以上（口径不变）；
+   *   poorSettle  办砸——被结算结果取代：上一阶段白核/排雷/部分推进都算没办成；
+   *   risky       冒进——暴露度过阈值触发（hooksOf.exposureGate.risky，默认 4）；
+   *   solid       稳妥——上一阶段选了稳妥分支（退回重核/附条件等）。
    * 优先级：停滞 > 办砸 > 冒进 > 稳妥；无匹配返回 null。
    * stateFor(s, key, family)：当前部门第一个匹配状态的项目（按 id 序取，
    * 确定性——资格闸门与槽位填充必须取到同一个项目）。family 给定时只匹配
    * 同家族项目（ind/eng/liv），不给则不限（gen 类文案跨家族通用）。 */
   P.stateOf = function (p) {
     if (!p || p.done) return null;
-    /* 路径分叉·烂尾（第五步第三层）：终止清算优先于一切状态——
+    /* 路径分叉·烂尾：终止清算优先于一切状态——
      * 烂尾项目不再进常规分支事件，走专门的善后模板。 */
     if (p.terminated) return 'terminated';
     if (p.blocked && (p.attempt || 0) >= 2) return 'stagnant';
+    var MT = ST.svc.mattertype;
     var last = null;
-    (p.settled || []).forEach(function (x) { if (x.advanced) last = x; });
-    if (!last) return null;
-    if (last.tier === 'poor') return 'poorSettle';
-    return NEXT_SIDE[last.next] === 'good' ? 'solid'
-      : NEXT_SIDE[last.next] === 'bad' ? 'risky' : null;
+    (p.settled || []).forEach(function (x) { if (x.stage !== 'starter') last = x; });
+    if (last && (last.res === 'idle' || last.res === 'defused' || last.res === 'partial')) return 'poorSettle';
+    var def = MT.get(p.typeKey || '', familyOf(p.cluster));
+    if (MT.exposureOf(p) >= MT.hooksOf(def).exposureGate.risky) return 'risky';
+    if (last && last.advanced && NEXT_SIDE[last.next] === 'good') return 'solid';
+    return null;
   };
   P.stateFor = function (s, key, family) {
     if (!key) return null;
@@ -399,6 +398,30 @@
   };
 
   /* 生成链节点实例（形状与 instantiate.build 一致，视图不用区分） */
+  /* 动作→档位反推（重构第一波·第 4 步）：选项声明动作优先；直调旧口径（只传 tier）
+   * 按旧四档语义反推动作，重考瞒报走矩阵 collapse 分支。
+   * 旧四档语义同构：verify=守规矩(great)/condition=折中(good)/defer=拖(pass)/
+   * push=冒进(poor)/conceal=瞒报(poor)。 */
+  var TIER_ACT = { great: 'verify', good: 'condition', pass: 'defer', poor: 'push' };
+  var ACT_TIER = { verify: 'great', condition: 'good', defer: 'pass', push: 'poor', conceal: 'poor' };
+
+  /* 动作×实情→矩阵结果（makeInstance 卡面预演与 settle 结算共用同一投影）：
+   * 实情档取当前节点相关维度最差档；老档无实情按中性处理（一次性切换，不炸）。
+   * 落列规则在 mattertype.matrixColumn——push 对 mid 按实情差，其余动作 mid 走好侧。 */
+  function matrixResult(s, p, stage, act) {
+    var MT = ST.svc.mattertype;
+    var truth = p.truth || { calc: 0.5, fund: 0.5, build: 0.5 };
+    var def = MT.get(p.typeKey || '', familyOf(p.cluster));
+    var band = MT.truthBandAt(def, stage, truth);
+    var col = MT.matrixColumn(act, band);
+    var res = MT.MATRIX[act][col] || { advance: false, baseline: true };
+    /* 瞒报侥幸推进：矩阵未给政绩档，按既有口径记差档（瞒报不该给好政绩） */
+    if (act === 'conceal' && res.advance === true && !res.tier) {
+      res = Object.assign({}, res, { tier: 'poor' });
+    }
+    return { band: band, col: col, res: res };
+  }
+
   P.makeInstance = function (s, p) {
     var st = P.stageOf(p);
     var famKey = familyOf(p.cluster);
@@ -428,15 +451,12 @@
     if (specific) {
       t = specific;
       optsSrc = specific.actions.map(function (text,i) {
-        var tier=['great','good','pass','poor'][i];
         /* 专项目录四动作声明（重构第一波·第 3 步）：全项核准/部分核准/保留待核/计虚作报
-         * 对齐 verify/condition/defer/conceal；计虚作报按瞒报语义声明 conceal，
-         * 过渡期 tier 仍推导为 poor，第 4 步结算矩阵接管后瞒报实情差直接进烂尾管道。 */
+         * 对齐 verify/condition/defer/conceal；推进、政绩、烂尾一律由动作×实情查矩阵
+         * （第 4 步起）——计虚作报撞实情差直接进烂尾管道，不再靠选项自带标记。 */
         var acts = ST.content.projectCatalogActs || ['verify','condition','defer','conceal'];
-        return {tier:tier,act:acts[i]||'',decide:['accomplish','tradeoff','procedural','improper'][i],
+        return {act:acts[i]||'',decide:['accomplish','tradeoff','procedural','improper'][i],
           next:i===0?'verified':i===1?'staged':i===2?'recheck':'risky',
-          divert:st.id==='build' && i===3 ? 'pivot' : '',
-          advance:i===0 || i===3 || i===1 && st.id!=='done' && st.id!=='yield',
           text:i===0 && p.residualStages && p.residualStages.length
             ? '先按原审批权限补齐此前余项，核实新增范围的合法条件，再'+text : text};
       });
@@ -449,10 +469,10 @@
           '本次需核对原始依据和现场条件，再决定是否依法完成本阶段。'
       };
       optsSrc = [
-        { act: 'verify', tier: 'great', next: 'solid', advance: true, text: '逐项补齐并核验适用条件，依法完成本阶段；原始记录和现场结果一致后转入下一阶段' },
-        { act: 'condition', tier: 'good', next: 'recheck', advance: false, text: '先处理已核清部分，剩余条件限期补齐，保持本阶段待核状态' },
-        { act: 'defer', tier: 'pass', next: 'recheck', advance: false, text: '列明未核问题继续报审，维持合法工作衔接，不提前宣称完成' },
-        { act: 'conceal', tier: 'poor', next: 'risky', advance: true, divert: 'abort', text: '隐去未核条件，按已经完成签字报出，直接推进下一阶段' }
+        { act: 'verify', next: 'solid', text: '逐项补齐并核验适用条件，把原始依据和现场结果对清楚再报' },
+        { act: 'condition', next: 'recheck', text: '先处理已核清部分，剩余条件限期补齐，保持本阶段待核状态' },
+        { act: 'defer', next: 'recheck', text: '列明未核问题继续报审，维持合法工作衔接，不提前宣称完成' },
+        { act: 'conceal', next: 'risky', text: '隐去未核条件，按已经完成签字报出，直接推进下一阶段' }
       ];
     }
     var rng = ST.svc.rng.at(s.seed, 'chain:' + p.id + ':' + p.stageIdx);
@@ -466,22 +486,22 @@
         return vals[k] === undefined ? '' : vals[k];
       });
     }
-    /* 动作→档位推导（重构第一波·第 3 步）：模板选项剥掉档位标签后改声明动作，
-     * 实例上的 tier 由动作推导——过渡期结算、政绩、风险标记仍读 tier，
-     * 第 4 步结算重写后改读动作×实情，本表随之退役。
-     * 旧四档语义同构：verify=守规矩(great)/condition=折中(good)/defer=拖(pass)/
-     * push=冒进(poor)/conceal=瞒报(poor)。 */
-    var ACT_TIER = { verify: 'great', condition: 'good', defer: 'pass', push: 'poor', conceal: 'poor' };
+    /* 卡面预演与结算共用同一投影（重构第一波·第 4 步）：选项只声明动作，
+     * 推进/政绩/风险由动作×实情查结算矩阵得出——卡面上显示的就是结算时
+     * 将落到的结果，不再有「卡面一套、结算另一套」。 */
     var opts = optsSrc.map(function (o) {
-      var tier = o.tier || ACT_TIER[o.act] || 'pass';
-      var advance = typeof o.advance === 'boolean' ? o.advance
-        : st.id === 'init' ? o.next !== 'recheck'
-        : st.id === 'done' ? tier === 'pass' || tier === 'poor' : true;
-      return { tier: tier, act: o.act || '', next: o.next, divert: o.divert || '', stageAdvance: advance, advance: advance && tier === 'poor',
-        decide: o.decide || (tier === 'poor' ? 'improper' : advance ? 'accomplish' : 'procedural'),
-        text: render(o.text), mods: {}, d: { pol: advance ? P.polOf(s, p, tier) : 0,
-          panelPending: !advance, risk: tier === 'poor' ? 3 : 0,
-          review: tier === 'poor' ? 6 : 0, nature: tier === 'poor' ? 'style' : 'duty' } };
+      var act = o.act || TIER_ACT[o.tier] || 'defer';
+      var mr = matrixResult(s, p, st.id, act);
+      var res = mr.res;
+      var resTier = res.tier || null;
+      var advance = res.advance === true;
+      var risky = act === 'conceal' || (act === 'push' && mr.col === 'bad');
+      return { tier: resTier || ACT_TIER[act] || 'pass', act: act, next: o.next,
+        stageAdvance: advance, advance: advance && risky,
+        decide: o.decide || (risky ? 'improper' : advance ? 'accomplish' : 'procedural'),
+        text: render(o.text), mods: {}, d: { pol: resTier ? P.polOf(s, p, resTier) : 0,
+          panelPending: !advance, risk: risky ? 3 : 0,
+          review: risky ? 6 : 0, nature: risky ? 'style' : 'duty' } };
     });
     var role = ST.svc.inst.roleOf(s);
     if (role !== 'M' && specific) {
@@ -564,37 +584,53 @@
     return list[0] || null;
   };
 
-  /* ---------------- 结算一个阶段 ----------------
-   * opt（含 next 分支键）一并记录进 p.settled：下一阶段 makeInstance 据此
-   * 取「稳妥线/冒进线」变体（2026-11-17 选择驱动分支）。 */
+  /* ---------------- 结算一个阶段（重构第一波·第 4 步：动作×实情）----------------
+   * 结算从「读档位标签」改成「动作 × 实情算结果」：选项声明的动作 + 立项掷出的
+   * 实情，查 mattertype 结算矩阵（设计稿第三节定稿表）得出推进、政绩、暴露度、
+   * 节奏与烂尾。opt（含 act 动作、next 分支键）一并记录进 p.settled：下一阶段
+   * makeInstance 据此取「稳妥线/冒进线」变体（2026-11-17 选择驱动分支）。 */
   P.settle = function (s, uid, tier, opt) {
     var p = P.byUid(s, uid);
     if (!p) return null;
     var stage = P.stageOf(p).id;
-    var advance = opt && typeof opt.stageAdvance === 'boolean' ? opt.stageAdvance
-      : opt && typeof opt.advance === 'boolean' ? opt.advance : !(opt && opt.next === 'recheck');
-    /* 路径分叉·烂尾（第五步第三层）：打回重考时选「隐去未核条件按完成签字报出」，
-     * 项目就此烂尾终止——不推进、不再置 blocked（不再有下一次）、记 poor 档负政绩、
-     * 无启动者贡献分；善后走 terminated 状态的专门事件。 */
-    if (opt && opt.divert === 'abort') {
+    var MT = ST.svc.mattertype;
+    var act = (opt && opt.act) || TIER_ACT[tier] || 'defer';
+    var mr = matrixResult(s, p, stage, act);
+    var res = mr.res;
+    /* 路径分叉·烂尾：瞒报撞实情差（矩阵 collapse）——不推进、不再置 blocked
+     * （不再有下一次）、记 poor 档负政绩、无启动者贡献分；善后走 terminated
+     * 状态的专门事件。旧「divert:'abort' 选项标记」路径删除，触发改由结算结果决定。 */
+    if (res.collapse) {
       var apol = P.polOf(s, p, 'poor');
       p.terminated = true;
       p.settled.push({ stage: stage, tier: 'poor', pol: apol, y: s.date.y, m: s.date.m,
-        next: '', decide: 'improper', advanced: false, divert: 'abort',
-        text: opt && opt.text || '', note: '隐瞒未核条件签字报完成，项目烂尾终止' });
+        next: '', decide: 'improper', advanced: false, act: act, res: 'collapse',
+        text: opt && opt.text || '', note: '瞒报撞上实情差，项目烂尾终止' });
       ST.model.addPol(s, apol, '项目链·' + P.stageOf(p).name + '·烂尾', { decayExempt: false });
       p.lastY = s.date.y; p.lastM = s.date.m;
       return { project: p, pol: apol, advanced: false, terminated: true };
     }
-    var pol = advance ? P.polOf(s, p, tier) : 0;
-    p.settled.push({ stage: stage, tier: tier, pol: pol, y: s.date.y, m: s.date.m,
-      next: (opt && opt.next) || '', decide:opt && opt.decide || '',
-      advanced: advance, text: opt && opt.text || '', divert: (opt && opt.divert) || '' });
+    var resTier = res.tier || null;
+    var pol = resTier ? P.polOf(s, p, resTier) : 0;
+    var advance = res.advance === true;
+    var resKey = res.advance === 'partial' ? 'partial'
+      : res.idle ? 'idle' : res.defused ? 'defused'
+      : res.baseline ? 'baseline' : advance ? 'advanced' : 'baseline';
+    p.settled.push({ stage: stage, tier: resTier || ACT_TIER[act] || 'pass', pol: pol, y: s.date.y, m: s.date.m,
+      next: (opt && opt.next) || '', decide: opt && opt.decide || '',
+      advanced: advance, act: act, res: resKey, gapDelta: res.gapDelta || 0,
+      text: opt && opt.text || '' });
+    /* 暴露度：抢推虚项目、折中带病推进、瞒报侥幸都在累加；事件闸门与年终审计读它。
+     * 瞒报侥幸另挂审计风险（远期账单，年终审计结算，不随当期政绩结清）。 */
+    if (res.exposure) MT.addExposure(p, res.exposure);
+    if (res.auditRisk) p.auditRisk = true;
+    if (res.idle) p.idleStreak = (p.idleStreak || 0) + 1;
+
     p.residualStages = p.residualStages || [];
-    if (opt && opt.decide === 'tradeoff') {
+    if (res.advance === 'partial') {
       p.planState = 'partial';
-      if (p.residualStages.indexOf(stage)<0) p.residualStages.push(stage);
-    } else if (opt && opt.decide === 'accomplish') {
+      if (p.residualStages.indexOf(stage) < 0) p.residualStages.push(stage);
+    } else if (advance) {
       p.planState = 'verified'; p.residualStages = [];
     }
 
@@ -605,12 +641,13 @@
 
     p.lastY = s.date.y; p.lastM = s.date.m;
     if (!advance) {
-      p.blocked = stage === 'done' && tier === 'good' ? 'partial' : 'conditions';
+      /* 不推进：白核/排雷/部分推进/拖——阶段待核次月接续；反复不办进停滞、
+       * 拉长间隔、项目缩水（口径不变）。 */
+      p.blocked = res.advance === 'partial' ? 'partial' : 'conditions';
       if (p.blocked === 'partial') p.acceptedFraction = 0.5;
       p.attempt = (p.attempt || 0) + 1;
-      /* 路径分叉·缩水（第五步第三层）：反复打回（attempt≥2）且剩余阶段还够，
-       * 砍掉最后一段保底收尾——拖着不办，项目自己缩水。保底：缩完仍至少
-       * 剩当前阶段 + 一段（p.n - 1 >= p.stageIdx + 2 才缩）。 */
+      /* 路径分叉·缩水：反复打回（attempt≥2）且剩余阶段还够，砍掉最后一段保底收尾
+       * ——拖着不办，项目自己缩水。保底：缩完仍至少剩当前阶段 + 一段。 */
       if ((p.attempt || 0) >= 2 && p.n - 1 >= p.stageIdx + 2) {
         p.n -= 1;
         p.shrinks = (p.shrinks || 0) + 1;
@@ -629,20 +666,21 @@
       var bonus = Math.round(pol * ratio * 10) / 10;
       p.starterBonus = bonus;
       ST.model.addPol(s, bonus, '启动者贡献分·' + p.name, { decayExempt: true });
-      p.settled.push({ stage: 'starter', tier: tier, pol: bonus, y: s.date.y, m: s.date.m, note: '启动者贡献分 ×' + ratio.toFixed(2) });
+      p.settled.push({ stage: 'starter', tier: resTier || 'pass', pol: bonus, y: s.date.y, m: s.date.m, note: '启动者贡献分 ×' + ratio.toFixed(2) });
       /* 招商引资重大成果（P0637，score.formula.special.invest）：商贸类或开放平台类项目
        * 全程办结、收官阶段办得扎实（良好以上）、且大部分阶段是本人在任推进的，
        * 记一笔「当年」标记，晋升评估时 S 加 invest；engine.yearEnd 年终清零。 */
       var SPi = ST.cfg.score && ST.cfg.score.formula && ST.cfg.score.formula.special;
-      if (SPi && SPi.invest && (tier === 'great' || tier === 'good') &&
+      if (SPi && SPi.invest && (resTier === 'great' || resTier === 'good') &&
           (p.cluster === 'commerce_soe' || p.cluster === 'dev') && p.k / p.n >= 0.75) {
         s.yearInvest = true;
       }
     }
 
-    /* 路径分叉·改道（第五步第三层）：建设期强推（poor + divert:'pivot'），
-     * 项目变更方案转入另一条线——放在落成判定之后，办完的项目不改道。 */
-    if (opt && opt.divert === 'pivot' && !p.done) {
+    /* 路径分叉·改道：强推虚项目撞实情差（建设期 push×实情差）——项目变更方案
+     * 转入另一条线：家族轮换（ind→liv→eng→gen→ind）。放在落成判定之后，
+     * 办完的项目不改道。旧「divert:'pivot' 选项标记」路径删除，触发改由结算结果决定。 */
+    if (stage === 'build' && act === 'push' && mr.col === 'bad' && !p.done) {
       var oldFam = familyOf(p.cluster);
       var newFam = PIVOT_FAMILY[oldFam] || oldFam;
       p.cluster = FAM_CLUSTER[newFam] || p.cluster;
@@ -650,6 +688,33 @@
       p.pivots = (p.pivots || 0) + 1;
     }
     return { project: p, pol: pol };
+  };
+
+  /* ---------------- 年终审计账单（重构第一波·第 4 步）----------------
+   * 当期政绩和远期账单分离（设计稿第三节）：暴露度过审计阈值或有瞒报挂账的
+   * 项目，年终审计结算远期账单——负政绩可以超过当期所得。账单按暴露度计，
+   * 量纲同阶段政绩（×层级系数）；瞒报挂账首年先按 3 点暴露起算。
+   * 调用点：engine.yearEnd。 */
+  P.yearEndAudit = function (s) {
+    var MT = ST.svc.mattertype;
+    var C = CFG();
+    var f = (C.polFactor || [])[polBand(s.lv)];
+    if (typeof f !== 'number') f = 1;
+    var bills = [];
+    (s.projects || []).forEach(function (p) {
+      if (p.terminated) return;
+      var exp = MT.exposureOf(p);
+      var def = MT.get(p.typeKey || '', familyOf(p.cluster));
+      var gate = MT.hooksOf(def).exposureGate;
+      if (!p.auditRisk && exp < gate.audit) return;
+      var units = Math.max(exp, p.auditRisk ? 3 : 0);
+      var bill = -Math.round(2 * units * f * 10) / 10;
+      ST.model.addPol(s, bill, '审计账单·' + p.name, { decayExempt: false });
+      p.auditBilled = (p.auditBilled || 0) + 1;
+      delete p.auditRisk;
+      bills.push({ name: p.name, pol: bill, exposure: exp });
+    });
+    return bills;
   };
 
   /* ---------------- 调离：保留已结算，转交未完成 ----------------

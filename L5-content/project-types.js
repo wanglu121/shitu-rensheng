@@ -64,7 +64,7 @@
           { act: 'verify', next: 'solid', text: '先核量、再调概，超支部分由施工方按合同分担' },
           { act: 'condition', next: 'tight', text: '调概但不追加财政投入，从其他科目调剂' },
           { act: 'defer', next: 'strain', text: '先让施工方垫资，年底再统一算' },
-          { act: 'push', next: 'strain', divert: 'pivot', text: '直接调概追加，进度不能停' }
+          { act: 'push', next: 'strain', text: '直接调概追加，进度不能停' }
         ]
       },
       done: {
@@ -138,7 +138,7 @@
           { act: 'verify', next: 'solid', text: '先核量、再调概，超支部分由施工方按合同分担' },
           { act: 'condition', next: 'tight', text: '调概但不追加财政投入，从其他科目调剂' },
           { act: 'defer', next: 'strain', text: '先让施工方垫资，年底再统一算' },
-          { act: 'push', next: 'strain', divert: 'pivot', text: '直接调概追加，进度不能停' }
+          { act: 'push', next: 'strain', text: '直接调概追加，进度不能停' }
         ]
       },
       done: {
@@ -212,7 +212,7 @@
           { act: 'verify', next: 'solid', text: '先核量、再调概，超支部分由承建方按合同分担' },
           { act: 'condition', next: 'tight', text: '调概但不追加财政投入，从其他科目调剂' },
           { act: 'defer', next: 'strain', text: '先让承建方垫资，年底再统一算' },
-          { act: 'push', next: 'strain', divert: 'pivot', text: '直接调概追加，进度不能停' }
+          { act: 'push', next: 'strain', text: '直接调概追加，进度不能停' }
         ]
       },
       done: {
@@ -286,7 +286,7 @@
           { act: 'verify', next: 'solid', text: '先核量、再调概，超支部分按合同厘清责任' },
           { act: 'condition', next: 'tight', text: '调概但不追加财政投入，从其他科目调剂' },
           { act: 'defer', next: 'strain', text: '先让承建方垫资，年底再统一算' },
-          { act: 'push', next: 'strain', divert: 'pivot', text: '直接调概追加，进度不能停' }
+          { act: 'push', next: 'strain', text: '直接调概追加，进度不能停' }
         ]
       },
       done: {

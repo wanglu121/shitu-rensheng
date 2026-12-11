@@ -88,6 +88,11 @@
     return '考核年度处分限制：' + raw + ' → ' + score;
   };
 
+  /* 项目链年终审计账单（重构第一波·第 4 步）：远期账单入账 */
+  R.auditBill = function (name, pol) {
+    return '年终审计对账：' + name + ' 查实问题，政绩核减 ' + Math.abs(pol) + ' 分';
+  };
+
   /* ---- 年度绩效不合格（4.4 状态机）---- */
   R.perfFailCancel = function () {
     return '年度绩效不合格，原待提拔或重用安排取消，按考核结果处理。';

@@ -643,6 +643,13 @@
 
     /* ③ 绩效结算 + 处分当年封顶（5.1）*/
     var r = ST.svc.perf.yearScore(s, s.date.y - 1);
+    /* 项目链年终审计账单（重构第一波·第 4 步）：暴露度过审计阈值或有瞒报挂账的
+     * 项目，年终结算远期账单——负政绩可以超过当期所得（设计稿第三节）。 */
+    if (ST.svc.project && ST.svc.project.yearEndAudit) {
+      ST.svc.project.yearEndAudit(s).forEach(function (b) {
+        log.push(RP.auditBill(b.name, b.pol));
+      });
+    }
     if (r.rawScore > r.score) log.push(RP.scoreCapped(r.rawScore, r.score));
     s.perf = { year: s.date.y - 1, score: r.score, band: r.band };
     /* 历年考核沉淀（2026-11-09 用户定稿：考核卡点开要能看入职以来历年等次）。
