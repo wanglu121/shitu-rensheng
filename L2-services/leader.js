@@ -14,10 +14,10 @@
  *     交办折算），办砸记领导责任（审查风险 +2）并判用人失察。
  *   识人档案（s.reports）—— 每次交办产生一次观测（结果档+噪声），印象按
  *     移动平均校准；档案只写印象不写真值，玩家照档案用人，看走眼算失察。
- *   政治资源（s.prestige，0..CAP）—— 每月在任领导按决策范围档积累（主官
- *     0.4、班子 0.3、部门 0.2、内设 0.1），要事/项目链办出良好以上 +1、
- *     交办办成按档加成；项目链抢推可「动用威望」：花 1 点，
- *     暴露减半、不触发冒进改道（project.makeInstance / settle 接线）。
+ *   政治资源（s.prestige，0..CAP）—— 每月在任领导按 职级×(1+决策身份)
+ *     积累，要事/项目链办出良好以上 +1、交办办成按同尺加成；项目链抢推
+ *     可「动用威望」：花 1 点，暴露减半、不触发冒进改道
+ *     （project.makeInstance / settle 接线）。
  *
  * 真实靠谱度由 (seed, 档案键) 确定性派生，同局可复现、读档不重掷；
  * 档案键 = 姓名|职务串（僚属派生式，同岗位稳定、换岗自动换血）。
@@ -30,11 +30,14 @@
 
   /* ---- 参数（集中放头部，调参不改逻辑） ---- */
   LD.CAP = 10;              /* 威望上限：攒着不用也就十件人情的分量 */
-  /* 决策范围四档（2026-12 用户口径：领导不按职级数字一刀切，按决策身份分档）：
-   * 主官（书记/政府正职）→ 班子（入常副职/政府副职/法检正职/秘书长）→
-   * 部门正副职 → 内设（科室负责人）。月积累与交办加成同档差。 */
-  LD.TICKS = [0.1, 0.2, 0.3, 0.4];           /* 内设、部门、班子、主官的月积累 */
-  LD.DELEGATE_GRANT = [0.15, 0.3, 0.4, 0.5]; /* 交办办成的威望加成，随档走 */
+  /* 威望月积 = TICK_BASE × 职级 × (1 + 决策身份)。两个独立维度相乘：
+   *   · 职级 lv（ranks 十三级）管「舞台多大」——正科、正处、正厅天然拉开；
+   *   · 决策身份 circleOf 管「本级说了算多少」——同是正科，镇长主官与
+   *     部委科长内设差一倍；同是正处，县长主官与省厅处长差一截。
+   * 副职未必弱于正职：市委专职副书记（lv7×0.9）压过县委书记（lv6×1.0），
+   * 职级这一轴占大头。交办办成加成按同式乘 DELEGATE_RATIO。 */
+  LD.TICK_BASE = 0.05;      /* 威望月积基数 */
+  LD.DELEGATE_RATIO = 1.25; /* 交办办成 ≈ 一个半月的自然积累 */
   LD.DELEGATE_POL = 0.8;    /* 交办政绩折算：签的是你的字，功是你的，但打折 */
   LD.SHIFT_FULL = 0.16;     /* 靠谱度对实情的修正幅度：(r−0.5)×SHIFT_FULL */
   LD.TRUST_AT = 0.6;        /* 档案印象达到此档以上仍办砸 → 用人失察 */
@@ -56,24 +59,24 @@
     return true;
   };
 
-  /* 决策范围档：0 内设、1 部门、2 班子、3 主官；非领导返回 -1。
-   * 口径复用 postpath.circleOf（决策身份单一真源），不按职级数字切——
-   * 同为正科，镇长是主官档、部委科长是内设档，攒威望的速度天然不同。 */
-  LD.scopeTier = function (s) {
+  /* 威望月积（玩家视角可感知的相对差距，不展示公式）：
+   * 职级 × (1 + 决策身份)。非领导返回 0；内部不取整，读数时再归整。 */
+  LD.tickOf = function (s) {
     var O = ST.svc.office, PP = ST.svc.postpath;
     var id = O && O.describe ? O.describe(s) : null;
-    if (!id || !id.leader) return -1;
+    if (!id || !id.leader) return 0;
+    var lv = typeof s.lv === 'number' ? s.lv : (id.lv || 0);
     var c = PP && PP.circleOf ? PP.circleOf(s.post || {}) : 0;
-    return c >= 0.95 ? 3 : c >= 0.65 ? 2 : c >= 0.45 ? 1 : 0;
+    return LD.TICK_BASE * lv * (1 + c);
   };
 
   /* 每月自然积累（engine.nextMonth 调用）：在任领导才有威望这回事，
-   * 攒多攒快看决策范围档——主官的一个人情顶内设科长的四倍。 */
+   * 攒多攒快看职级与决策身份——镇长的一个人情顶部委科长的两倍，
+   * 市委专职副书记比县委书记还略快半筹。 */
   LD.tick = function (s) {
     if (!s || s.over) return;
-    var tier = LD.scopeTier(s);
-    if (tier < 0) return;
-    LD.grant(s, LD.TICKS[tier]);
+    var n = LD.tickOf(s);
+    if (n > 0) LD.grant(s, n);
   };
 
   /* ---------------- 僚属与识人档案 ---------------- */
@@ -186,7 +189,7 @@
   /* ---------------- 签进结算 + 识人校准（generate.resolve 调用） ----------------
    * 在 apply.delta 之前改 rec.d（失察的口碑与审查责任一并入账），
    * 在 cvLog 落账之前改 rec.outcome（回执写明是谁办的）。
-   * 顺带记威望：要事/项目链办出良好以上 +1，交办办成按决策范围档加成。 */
+   * 顺带记威望：要事/项目链办出良好以上 +1，交办办成按同尺加成。 */
   LD.beforeApply = function (s, item, ins, rec) {
     var d = rec.d || {};
     /* 要事（priority≥2）与项目链阶段办出良好以上：威望 +1 */
@@ -209,11 +212,10 @@
       d.review = Math.round(((d.review || 0) + 2) * 100) / 100;
       d.misjudge = true;
     }
-    /* 交办办成一件，威望按决策范围档加成：县长交办全县要事和科长交办
-     * 科内杂事，攒下的人情分量不该一样。 */
+    /* 交办办成一件，威望按同一条职级×决策身份的尺子加成：县长交办全县
+     * 要事和科长交办科内杂事，攒下的人情分量不该一样。 */
     if (rec.tier === 'good' || rec.tier === 'great') {
-      var dTier = LD.scopeTier(s);
-      LD.grant(s, LD.DELEGATE_GRANT[Math.max(0, dTier)]);
+      LD.grant(s, LD.tickOf(s) * LD.DELEGATE_RATIO);
     }
     rec.outcome = '已交办' + info.name + '（' + info.post + '）办理：' + (rec.outcome || '');
   };
