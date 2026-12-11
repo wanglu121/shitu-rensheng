@@ -152,6 +152,19 @@
    * province 避省名）时换一个未用的重抽，并同步 org.top / deptName（政府口机关名
    * 带辖区）。用 placeRng 独立子流，不扰动主候选流。返回是否改过。
    * 不同市的同名县若不在同一 band 不算撞（显示带市前缀可区分）；此处只按同 band 去重。 */
+  /* 批内显示身份键：band+本级地名+机关全名+职务。只有玩家在界面上看到的
+   * 完整身份全同（两个「东岭市人民政府市长」）才算撞名；同县不同机关
+   * （南岭县财政局的股长 vs 南岭县公安局的队长）显示可区分，不算撞。
+   * offers.js 标 usedPl 必须用同一键，两处口径不一致会导致避让失效或过度。 */
+  PP.placeClashKey = function (c) {
+    if (!c || !c.band || c.band === 'central') return null;
+    var fld = c.band === 'province' ? 'prov' : c.band === 'city' ? 'city'
+      : c.band === 'county' ? 'county' : 'town';
+    if (!c[fld]) return null;
+    return c.band + '|' + c[fld] + '|' + ((c.org && c.org.top) || '') + '|'
+      + ((c.org && c.org.mid) || '') + '|' + (c.title || '');
+  };
+
   PP.avoidPlaceClash = function (c, used, placeRng) {
     if (!c || !c.band || c.band === 'central') return false;
     var N = ST.content.names;
@@ -161,20 +174,25 @@
     if (!pool || !pool.length) return false;
     var fld = band === 'province' ? 'prov' : band === 'city' ? 'city'
       : band === 'county' ? 'county' : 'town';
-    var key = band + '|' + c[fld];
-    if (!c[fld] || !used[key]) return false;          /* 未撞，原样 */
-    var free = pool.filter(function (n) { return !used[band + '|' + n]; });
-    if (!free.length) return false;                    /* 池尽，保留原名 */
-    var nu = placeRng.pick(free);
+    var key = PP.placeClashKey(c);
+    if (!c[fld] || !key || !used[key]) return false;   /* 未撞，原样 */
     var old = c[fld];
-    c[fld] = nu;
-    /* 同步政府口机关名/部门名里嵌的辖区（东岭市人民政府→新名市人民政府） */
-    var fix = function (s) {
+    var orgTop0 = (c.org && c.org.top) || '';
+    /* 换名时机关名/部门名里嵌的辖区一起换（东岭市人民政府→新名市人民政府），
+     * 试名也按换名后的完整显示身份判键，避免换出来的名字又撞上本批别人。 */
+    var fixWith = function (s, nu) {
       s = String(s || '');
       return (s.indexOf(old) === 0) ? nu + s.slice(old.length) : s;
     };
-    if (c.org && c.org.top) c.org.top = fix(c.org.top);
-    if (c.deptName) c.deptName = fix(c.deptName);
+    var free = pool.filter(function (n) {
+      return !used[band + '|' + n + '|' + fixWith(orgTop0, n) + '|'
+        + ((c.org && c.org.mid) || '') + '|' + (c.title || '')];
+    });
+    if (!free.length) return false;                    /* 池尽，保留原名 */
+    var nu = placeRng.pick(free);
+    c[fld] = nu;
+    if (c.org && c.org.top) c.org.top = fixWith(c.org.top, nu);
+    if (c.deptName) c.deptName = fixWith(c.deptName, nu);
     return true;
   };
 
@@ -1377,10 +1395,14 @@
        * 跨省交流自 lv6（厅级）起（2026-11-18 用户：处级干部跨省级别不够——
        * lv<6 异地只在同省内换市/换县，省厅/部委内设岗留本省）。 */
       var crossProv = lv >= 6;
+      /* 科级流动不出市（lv<4）：市名沿用现职，只在本市内换县/乡。
+       * lv4-5 同省换市（prov 沿用、市县重抽），lv≥6 才可跨省。 */
+      var stayCity = lv < 4 && base.city;
       var curTier = o.developed ? PP.placeTier(base.county || base.city || base.prov || '') : null;
       prov = (o.developed && band === 'province') ? PP.pickDeveloped(rng, N.prov, curTier)
         : crossProv ? rng.pick(N.prov) : (base.prov || rng.pick(N.prov));
-      city = (o.developed && band === 'city') ? PP.pickDeveloped(rng, N.city, curTier) : rng.pick(N.city);
+      city = stayCity ? base.city
+        : (o.developed && band === 'city') ? PP.pickDeveloped(rng, N.city, curTier) : rng.pick(N.city);
       county = (o.developed && band === 'county') ? PP.pickDeveloped(rng, N.county, curTier) : rng.pick(N.county);
       town = (o.developed && band === 'town') ? PP.pickDeveloped(rng, N.town, curTier) : rng.pick(N.town);
     }
@@ -1738,9 +1760,12 @@
       var pRng = ST.svc.rng.at((s.seed || 1) ^ 0x27d4, 'sys-place|' + band + '|' + e.dept + '|' + e.title + (o.placeSalt || ''));
       var curTierS = o.developed ? PP.placeTier(base.county || base.city || base.prov || '') : null;
       var crossProvS = (o.lv || 0) >= 6;
+      /* 科级流动不出市（同 PP.candidate 口径）：lv<4 市名沿用现职 */
+      var stayCityS = (o.lv || 0) < 4 && base.city;
       prov = (o.developed && band === 'province') ? PP.pickDeveloped(pRng, N.prov, curTierS)
         : crossProvS ? pRng.pick(N.prov) : (base.prov || pRng.pick(N.prov));
-      city = (o.developed && band === 'city') ? PP.pickDeveloped(pRng, N.city, curTierS) : pRng.pick(N.city);
+      city = stayCityS ? base.city
+        : (o.developed && band === 'city') ? PP.pickDeveloped(pRng, N.city, curTierS) : pRng.pick(N.city);
       county = (o.developed && band === 'county') ? PP.pickDeveloped(pRng, N.county, curTierS) : pRng.pick(N.county);
       town = (o.developed && band === 'town') ? PP.pickDeveloped(pRng, N.town, curTierS) : pRng.pick(N.town);
     }

@@ -722,15 +722,22 @@
       return centralPool(s, s.date.y, 'idle', [Math.min(lv, 12)], s);
     if (type === 'idle' && lv >= 10 && s._idleLvUp) return [];
 
-    if (type === 'promote' && lv === 0) {
-      /* ⑦ 科员→主任科员是「职级晋升」，不是职务晋升：基本就在本部门本机关，
-       * 既不该推跨部门岗位，也没有平台可比。只给一个「本部门主任科员」。
-       * 主任科员是职级、不是领导职务（2019 职务与职级并行后无「副主任科员」）。 */
+    if (type === 'promote' && lv <= 1) {
+      /* ⑦ 科员→四级主任科员、四级→二级主任科员是「职级晋升」，不是职务晋升：
+       * 基本就在本部门本机关，既不该推跨部门岗位，也没有平台可比。
+       * 只给一个「本部门XX主任科员」。主任科员是职级、不是领导职务
+       * （2019 职务与职级并行后无「副主任科员」）。lv2 起才进领导职务池。 */
       var p0 = s.post || {};
       var b0 = p0.band || 'county';
+      var toLv0 = Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1 + (s._skipLevel ? 1 : 0));
+      /* 职务名按层级职务表：县乡档 lv2 是股长（ranks.js：县乡设股长给位置），
+       * 市以上才是「二级主任科员」；lv1 各级都是四级主任科员。 */
+      var t0 = PP.titleAt(b0, toLv0);
       list = [{
-        band: b0, lv: 1, kind: 'clerk', title: PP.titleAt(b0, 1),
-        depth: p0.depth || ((C.DEPTH[b0] || {})[1] || 1),
+        band: b0, lv: toLv0,
+        kind: toLv0 <= 1 ? 'clerk' : PP.kindAt(b0, toLv0, t0),
+        title: t0,
+        depth: p0.depth || ((C.DEPTH[b0] || {})[toLv0] || 1),
         core: (typeof p0.core === 'number' ? p0.core : 0.70),
         circle: 0, sys: p0.sys || 'gov',
         prov: p0.prov, city: p0.city, county: p0.county, town: p0.town,
@@ -1667,15 +1674,14 @@
     if (PP.avoidPlaceClash) {
       var usedPl = {}, plRng = ST.svc.rng.at((s.seed || 1) ^ 0x51a7e, 'place-clash|' + type + '|' + lv);
       if (type === 'reuse' || type === 'rotate') {
-        var current = s.post || {}, currentField = current.band === 'province' ? 'prov' : current.band === 'city' ? 'city' :
-          current.band === 'county' ? 'county' : current.band === 'town' ? 'town' : null;
-        if (currentField && current[currentField]) usedPl[current.band + '|' + current[currentField]] = 1;
+        /* 玩家现职也占一个显示身份位（键与 avoidPlaceClash 内部一致） */
+        var curKey = PP.placeClashKey(s.post);
+        if (curKey) usedPl[curKey] = 1;
       }
       list.forEach(function (c) {
         PP.avoidPlaceClash(c, usedPl, plRng);
-        var b = c.band, fld = b === 'province' ? 'prov' : b === 'city' ? 'city'
-          : b === 'county' ? 'county' : b === 'town' ? 'town' : null;
-        if (fld && c[fld]) usedPl[b + '|' + c[fld]] = 1;
+        var k = PP.placeClashKey(c);
+        if (k) usedPl[k] = 1;
       });
     }
     if (ST.svc.office) list = list.filter(function (c) { return ST.svc.office.assess(s, c, type).ok; });
