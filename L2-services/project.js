@@ -132,6 +132,11 @@
       settled: [],                          /* [{stage,tier,pol,y,m,next}] */
       done: false
     };
+    /* 实情掷点（重构第一波·第 3 步）：立项时按 类型×层级×规模 掷对事实情
+     * （测算成色/资金真实度/执行成色），种子取项目编号——同项目同类型永远
+     * 同实情，读档、重开均复现。老档无此字段，makeInstance 走无线索路径。 */
+    p.truth = ST.svc.mattertype.rollTruth(p.typeKey || '', p.id,
+      { family: familyOf(p.cluster), band: p.band, size: p.size });
     if (opt.approved) {
       p.scheduled = (s.projects || []).filter(function (other) {
         return !other.done && !other.terminated && !other.scheduled && P.belongs(s, other);
@@ -280,180 +285,10 @@
   var PIVOT_FAMILY = { ind: 'liv', liv: 'eng', eng: 'gen', gen: 'ind' };
   var FAM_CLUSTER = { ind: 'commerce_soe', eng: 'urban', liv: 'livelihood', gen: 'office_affairs' };
 
-  var TPL_BY_FAMILY = {
-    /* ---- 产业经济（厂房/园区/技改/数字项目：产值、税收、达产语感）---- */
-    ind: {
-      init: {
-        title: '{name}：收益测算和资金盘子对不上',
-        body: '{name}的立项材料报上来了。可研里的收益测算按最好的情形写，财政出的资金意见按最紧的口径算，两个数字差着{amount}。今天上会，签了就算立住了。',
-        opts: [
-          { tier: 'great', next: 'recheck', text: '退回重做测算，收益按中间情形、资金按实际到位重排' },
-          { tier: 'good', next: 'cond', text: '立项通过，附条件：资金缺口由{place}自筹，不进本级盘子' },
-          { tier: 'pass', next: 'direct', text: '先立项，测算后续再调' },
-          { tier: 'poor', next: 'risky', text: '按上报的数立，先把项目拿下来' }
-        ]
-      },
-      build: {
-        title: '{name}建设期：投资进度和收益预期开始对不上',
-        body: '开工三个月，征地和管线迁改比预想多花{amount}，施工方要求调概。调，等于自己承认测算有问题；不调，工期就得往后拖。',
-        opts: [
-          { tier: 'great', next: 'solid', text: '先核量、再调概，超支部分由施工方按合同分担' },
-          { tier: 'good', next: 'tight', text: '调概但不追加财政投入，从其他科目调剂' },
-          { tier: 'pass', next: 'strain', text: '先让施工方垫资，年底再统一算' },
-          { tier: 'poor', next: 'strain', divert: 'pivot', text: '直接调概追加，进度不能停' }
-        ]
-      },
-      done: {
-        title: '{name}建成：投产前的最后一关',
-        body: '主体完工，验收和投产手续还差两道。按规矩要等环保和消防全部过了才能投产，但{place}等着这个项目今年的产值数字。',
-        opts: [
-          { tier: 'great', next: 'clean', text: '手续全过再投产，产值数字按实际进度报' },
-          { tier: 'good', next: 'clean', text: '分批投产：已验收的车间先开，其余等手续' },
-          { tier: 'pass', next: 'messy', text: '边投产边补手续，让企业写承诺书' },
-          { tier: 'poor', next: 'messy', text: '先投产，手续慢慢补' }
-        ]
-      },
-      yield: {
-        title: '{name}达产：数字要报，账要认',
-        body: '项目达产第一年，产值和税收都到了承诺的七成。上级要的是「达产见效」，企业要的是当初答应的配套兑现。两头都得给个说法。',
-        opts: [
-          { tier: 'great', text: '据实报七成，配套按协议分期兑现，把缺口写进明年计划' },
-          { tier: 'good', text: '据实报，配套先兑一半，剩下看第二年' },
-          { tier: 'pass', text: '按达产口径报，配套往后拖' },
-          { tier: 'poor', text: '按承诺数报，先把考核过了' }
-        ]
-      }
-    },
-    /* ---- 工程基建（道路/管网/水利/安置房：概算、标段、通车通水语感）---- */
-    eng: {
-      init: {
-        title: '{name}：概算和财力对不上',
-        body: '{name}的可研报告报上来了。概算按地形有利情形压着写，资金平衡意见按实际财力算，两个数字差着{amount}。今天上会，签了就算立住了。',
-        opts: [
-          { tier: 'great', next: 'recheck', text: '退回重做概算，工程量按实地勘测、资金按实际到位重排' },
-          { tier: 'good', next: 'cond', text: '立项通过，附条件：缺口由{place}自筹，不进本级盘子' },
-          { tier: 'pass', next: 'direct', text: '先立项，概算后续再调' },
-          { tier: 'poor', next: 'risky', text: '按上报的数立，先把项目拿下来' }
-        ]
-      },
-      build: {
-        title: '{name}开工：工期和预算开始对不上',
-        body: '开工三个月，征地拆迁和管线迁改比预想多花{amount}，施工方要求调概。调，等于自己承认概算有问题；不调，工期就得往后拖。',
-        opts: [
-          { tier: 'great', next: 'solid', text: '先核量、再调概，超支部分由施工方按合同分担' },
-          { tier: 'good', next: 'tight', text: '调概但不追加财政投入，从其他科目调剂' },
-          { tier: 'pass', next: 'strain', text: '先让施工方垫资，年底再统一算' },
-          { tier: 'poor', next: 'strain', divert: 'pivot', text: '直接调概追加，进度不能停' }
-        ]
-      },
-      done: {
-        title: '{name}建成：投用前的最后一关',
-        body: '主体完工，验收和移交手续还差两道。按规矩要等质量检测和消防全部过了才能投用，但{place}等着这个项目年内见效。',
-        opts: [
-          { tier: 'great', next: 'clean', text: '手续全过再投用，完工时间按实际进度报' },
-          { tier: 'good', next: 'clean', text: '分段投用：已验收的标段先通，其余等手续' },
-          { tier: 'pass', next: 'messy', text: '边投用边补手续，让施工方写承诺书' },
-          { tier: 'poor', next: 'messy', text: '先投用，手续慢慢补' }
-        ]
-      },
-      yield: {
-        title: '{name}运行首年：实效要对账',
-        body: '项目投用第一年，受益面和使用率都到了预期的七成。上级要的是「建成见效」，{place}要的是后续管护经费有着落。两头都得给个说法。',
-        opts: [
-          { tier: 'great', text: '据实报七成，管护经费列入年度预算，缺口写进明年计划' },
-          { tier: 'good', text: '据实报，管护先保应急部位，其余统筹安排' },
-          { tier: 'pass', text: '按建成口径报，管护往后拖' },
-          { tier: 'poor', text: '按承诺数报，先把考核过了' }
-        ]
-      }
-    },
-    /* ---- 民生服务（医院/学校/文化站/养老：服务量、开放、满意度语感）---- */
-    liv: {
-      init: {
-        title: '{name}：服务量测算和经费对不上',
-        body: '{name}的方案报上来了。服务量测算按满负荷情形写，资金意见按最紧的口径算，两个数字差着{amount}。今天上会，签了就算立住了。',
-        opts: [
-          { tier: 'great', next: 'recheck', text: '退回重做测算，服务量按实际覆盖人口、资金按实际到位重排' },
-          { tier: 'good', next: 'cond', text: '立项通过，附条件：缺口由{place}自筹，不进本级盘子' },
-          { tier: 'pass', next: 'direct', text: '先立项，测算后续再调' },
-          { tier: 'poor', next: 'risky', text: '按上报的数立，先把项目拿下来' }
-        ]
-      },
-      build: {
-        title: '{name}改造期：采购进度和开放时间表开始对不上',
-        body: '开工三个月，装修改造和设备采购比预想多花{amount}，承建方要求调概。调，等于自己承认测算有问题；不调，工期就得往后拖。',
-        opts: [
-          { tier: 'great', next: 'solid', text: '先核量、再调概，超支部分由承建方按合同分担' },
-          { tier: 'good', next: 'tight', text: '调概但不追加财政投入，从其他科目调剂' },
-          { tier: 'pass', next: 'strain', text: '先让承建方垫资，年底再统一算' },
-          { tier: 'poor', next: 'strain', divert: 'pivot', text: '直接调概追加，进度不能停' }
-        ]
-      },
-      done: {
-        title: '{name}建成：开放前的最后一关',
-        body: '主体完工，验收和开放手续还差两道。按规矩要等消防和卫生检测全部过了才能启用，但{place}等着这个项目年内开门。',
-        opts: [
-          { tier: 'great', next: 'clean', text: '手续全过再启用，开放时间按实际进度报' },
-          { tier: 'good', next: 'clean', text: '分批启用：已验收的区域先开，其余等手续' },
-          { tier: 'pass', next: 'messy', text: '边启用边补手续，让承建方写承诺书' },
-          { tier: 'poor', next: 'messy', text: '先启用，手续慢慢补' }
-        ]
-      },
-      yield: {
-        title: '{name}运行首年：实效要对账',
-        body: '项目启用第一年，服务量和群众满意度都到了预期的七成。上级要的是「建成见效」，{place}要的是运转经费有着落。两头都得给个说法。',
-        opts: [
-          { tier: 'great', text: '据实报七成，运转经费列入年度预算，缺口写进明年计划' },
-          { tier: 'good', text: '据实报，经费先保日常运转，其余统筹安排' },
-          { tier: 'pass', text: '按建成口径报，经费往后拖' },
-          { tier: 'poor', text: '按承诺数报，先把考核过了' }
-        ]
-      }
-    },
-    /* ---- 默认（司法/金融/机关等其他簇：中性语感，不提产值达产）---- */
-    gen: {
-      init: {
-        title: '{name}：立项会上的两个数字',
-        body: '{name}的立项材料报上来了。测算按最好的情形写，资金意见按最紧的口径算，两个数字差着{amount}。今天上会，签了就算立住了。',
-        opts: [
-          { tier: 'great', next: 'recheck', text: '退回重做测算，规模按实际需求、资金按实际到位重排' },
-          { tier: 'good', next: 'cond', text: '立项通过，附条件：缺口由{place}自筹，不进本级盘子' },
-          { tier: 'pass', next: 'direct', text: '先立项，测算后续再调' },
-          { tier: 'poor', next: 'risky', text: '按上报的数立，先把项目拿下来' }
-        ]
-      },
-      build: {
-        title: '{name}推进：工期和预算开始对不上',
-        body: '推进三个月，前期费用和实施成本比预想多花{amount}，承建方要求调概。调，等于自己承认测算有问题；不调，进度就得往后拖。',
-        opts: [
-          { tier: 'great', next: 'solid', text: '先核量、再调概，超支部分按合同厘清责任' },
-          { tier: 'good', next: 'tight', text: '调概但不追加财政投入，从其他科目调剂' },
-          { tier: 'pass', next: 'strain', text: '先让承建方垫资，年底再统一算' },
-          { tier: 'poor', next: 'strain', divert: 'pivot', text: '直接调概追加，进度不能停' }
-        ]
-      },
-      done: {
-        title: '{name}建成：启用前的最后一关',
-        body: '主体完工，验收和启用手续还差两道。按规矩要等各项检测全部过了才能启用，但{place}等着这个项目年内见效。',
-        opts: [
-          { tier: 'great', next: 'clean', text: '手续全过再启用，完成时间按实际进度报' },
-          { tier: 'good', next: 'clean', text: '分批启用：已验收部分先投用，其余等手续' },
-          { tier: 'pass', next: 'messy', text: '边启用边补手续，让承建方写承诺书' },
-          { tier: 'poor', next: 'messy', text: '先启用，手续慢慢补' }
-        ]
-      },
-      yield: {
-        title: '{name}运行首年：实效要对账',
-        body: '项目启用第一年，使用率和实际效果都到了预期的七成。上级要的是「建成见效」，{place}要的是后续经费有着落。两头都得给个说法。',
-        opts: [
-          { tier: 'great', text: '据实报七成，后续经费列入年度预算，缺口写进明年计划' },
-          { tier: 'good', text: '据实报，经费先保重点环节，其余统筹安排' },
-          { tier: 'pass', text: '按建成口径报，经费往后拖' },
-          { tier: 'poor', text: '按承诺数报，先把考核过了' }
-        ]
-      }
-    }
-  };
+  /* 四族项目链模板语料已迁至 L5-content/project-types.js（重构第一波·第 3 步）：
+   * ST.content.projectTypes[famKey] = { key, label, nodes:[{id,label,dims,clues}], tpl }。
+   * 选项已剥档位标签改声明动作 act（verify/condition/defer/push），
+   * 实例上的 tier 由下方 ACT_TIER 按动作推导（过渡期结算仍读 tier，第 4 步改读动作×实情）。 */
 
   /* ---- 分支变体（2026-11-17 用户口径：上一事件的选择决定下一事件的内容）----
    * init 选「退回重核/附条件立项」（next=recheck/cond）→ 后续走稳妥线（*_good）：
@@ -462,40 +297,8 @@
    *   推进快，但当初的测算口径问题逐阶段暴露。
    * build/done/yield 的变体由**上一阶段**选项的 next 键决定；变体只改标题与
    * 正文，opts 回落本族对应阶段的通用四档（决策语义不变）。 */
-  var TPL_VARIANTS = {
-    ind: {
-      build_good: { title: '{name}：重新核算后的方案再上会', body: '按上会意见退回重核后，发改和财政把收益测算、成本口径重新对了一遍：收益按中间情形、资金按实际到位重排，缺口来源也明确了。这次材料经得起问，通过后即可立项开工。' },
-      build_bad: { title: '{name}推进：进度很快，问题也在暴露', body: '{name}立下来了，推进速度比预想快。可当初测算口径的问题开始露头：实际成本比上报数高出{amount}，收益兑现节点也要往后挪——当初埋的雷，现在一个一个冒出来。' },
-      done_good: { title: '{name}建成：验收一次通过', body: '主体完工。因为前期测算和资金口径都做实了，验收、结算一路顺畅，变更签证没几张，{place}等着投产。' },
-      done_bad: { title: '{name}建成：验收卡在旧账上', body: '主体完工，但验收时发现当初的测算口径问题已经传导到工程上：变更签证一大摞，结算口径和立项批复对不上，{place}等着投产，旧账得先摆平。' },
-      yield_good: { title: '{name}达产：数字经得起对账', body: '项目达产第一年，产值、税收都落在测算区间内。上级来对账，当初重核的口径派上了用场，数字一套就通。' },
-      yield_bad: { title: '{name}达产：承诺和实际对不上', body: '项目达产第一年，实际产值只有承诺的六成，当初偏高的收益测算成了考核对账时绕不过去的旧账。' }
-    },
-    eng: {
-      build_good: { title: '{name}：重新勘测后的概算再报审', body: '按上会意见退回重核后，设计单位重新实地勘测，工程量清单按实际重排，概算和财力对上了。这次材料经得起问，通过后即可开工。' },
-      build_bad: { title: '{name}开工：进度快，超支也快', body: '{name}按上报的概算立了下来，开工进度很快。可当初压着写的概算兜不住了：征地和管线迁改比预想多花{amount}，变更单一张接一张。' },
-      done_good: { title: '{name}建成：验收一次通过', body: '主体完工。概算做实了，变更少，质量检测和消防验收一次通过，{place}等着投用。' },
-      done_bad: { title: '{name}建成：结算和概算对不上', body: '主体完工，可结算金额已经超出批复概算一截，验收资料里变更签证一大摞，{place}等着投用，旧账得先摆平。' },
-      yield_good: { title: '{name}运行首年：实效经得起对账', body: '项目投用第一年，受益面和使用率都落在测算区间内。上级来对账，当初重新勘测的底数派上了用场。' },
-      yield_bad: { title: '{name}运行首年：实效和承诺对不上', body: '项目投用第一年，使用率只有预期的六成，当初压着写的概算和偏高的效益测算成了审计对账时绕不过去的旧账。' }
-    },
-    liv: {
-      build_good: { title: '{name}：重新测算后的方案再报审', body: '按上会意见退回重核后，服务量按实际覆盖人口重算，经费按实际到位重排，缺口来源明确了。这次材料经得起问，通过后即可开工改造。' },
-      build_bad: { title: '{name}改造期：进度快，缺口也在扩大', body: '{name}按上报的方案立了下来，改造进度很快。可当初满负荷口径的服务量测算兜不住了：实际开支比预算多出{amount}，开放时间表开始往后挪。' },
-      done_good: { title: '{name}建成：验收一次通过', body: '改造完工。消防和卫生检测一次通过，服务台账按实际覆盖人口建好，{place}等着开门。' },
-      done_bad: { title: '{name}建成：开放卡在旧账上', body: '改造完工，可当初的服务量测算和实际验收数据对不上，检测还查出几处整改项，{place}等着开门，旧账得先摆平。' },
-      yield_good: { title: '{name}运行首年：实效经得起对账', body: '项目启用第一年，服务量和群众满意度都落在测算区间内。上级来对账，当初重算的底数派上了用场。' },
-      yield_bad: { title: '{name}运行首年：满意度和承诺对不上', body: '项目启用第一年，实际服务量只有测算的六成，群众投诉倒是先来了——当初偏高的服务量测算成了考核对账时绕不过去的旧账。' }
-    },
-    gen: {
-      build_good: { title: '{name}：重新核算后的方案再上会', body: '按上会意见退回重核后，规模按实际需求、资金按实际到位重新核算，两个数字对上了。这次材料经得起问，通过后即可推进。' },
-      build_bad: { title: '{name}推进：进度快，窟窿也在变大', body: '{name}按上报的数立了下来，推进很快。可当初的测算口径兜不住了：前期费用和实施成本比预想多花{amount}，调概申请已经递了上来。' },
-      done_good: { title: '{name}建成：验收一次通过', body: '主体完工。因为前期核算做实了，验收和启用手续一路顺畅，{place}等着投用。' },
-      done_bad: { title: '{name}建成：结算和批复对不上', body: '主体完工，可结算口径和立项批复对不上，验收资料里问题一堆，{place}等着投用，旧账得先摆平。' },
-      yield_good: { title: '{name}运行首年：实效经得起对账', body: '项目启用第一年，使用率和实际效果都落在测算区间内。上级来对账，当初重新核算的底数派上了用场。' },
-      yield_bad: { title: '{name}运行首年：实效和承诺对不上', body: '项目启用第一年，实际效果只有预期的六成，当初的测算口径成了考核对账时绕不过去的旧账。' }
-    }
-  };
+  /* 分支变体（稳妥线/冒进线）语料已迁至 L5-content/project-types.js：
+   * ST.content.projectVariants[famKey][stage_side]。 */
 
   /* 上一阶段选项的 next 键 → 本阶段变体侧：good=稳妥线，bad=冒进线。
    * 竞争链的 next（bid/joint/lead/crony/sel/split/cheap/fix）一并纳入。 */
@@ -548,54 +351,8 @@
    * 直接定一家 / 给关系户；build：按 init 的 next 分侧——比选（两家都交方案
    * 和数据）或定完扯皮；done：按 build 的 next 分侧——中标单位履约到位或出
    * 问题；yield：履约对账。opts 缺省的变体回落 ind 族对应阶段的通用四档。 */
-  var COMP_TPL = {
-    init: {
-      title: '{name}：两家单位都要牵头',
-      body: '{name}的立项消息一放出去，行业主管部门和市属平台公司都提交了牵头申请，都说自己有队伍、有业绩、有把握。项目只有一个，牵头的事今天必须定调。',
-      opts: [
-        { tier: 'great', next: 'bid', text: '让两家都出实施方案和测算数据，公开比选后定' },
-        { tier: 'good', next: 'joint', text: '组建联合体：主管部门牵头协调，平台公司具体实施' },
-        { tier: 'pass', next: 'lead', text: '直接定资历深的一家牵头，另一家配合' },
-        { tier: 'poor', next: 'crony', text: '定关系近的那家，程序上走个形式' }
-      ]
-    },
-    build_good: {
-      title: '{name}：两家方案都交了，进入比选',
-      body: '两家单位都按期限交了实施方案、测算数据和业绩证明，口径能对上。评审组建议从投资控制、工期保障、运营经验三个维度打分比选——这一步选得稳，后面就顺。',
-      opts: [
-        { tier: 'great', next: 'sel', text: '按综合评分定牵头单位，比选纪要存档备查' },
-        { tier: 'good', next: 'split', text: '分标段实施：两家各做一块，工期互锁、质量互比' },
-        { tier: 'pass', next: 'cheap', text: '选报价最低的一家，签对赌条款压成本' },
-        { tier: 'poor', next: 'fix', text: '先内定一家，比选程序走个过场' }
-      ]
-    },
-    build_bad: {
-      title: '{name}：牵头定了，扯皮也来了',
-      body: '牵头单位定了，落选的那家不肯痛快退出，手上的前期资料迟迟不移交，协调会开了几次都在互相指责——项目在纸面上推进，在工地上原地踏步。',
-      opts: [
-        { tier: 'great', next: 'sel', text: '当面把权责划清：资料限期移交，落选方按前期投入补偿' },
-        { tier: 'good', next: 'split', text: '干脆分标段：两家各干一块，用合同把界面锁死' },
-        { tier: 'pass', next: 'cheap', text: '让牵头方垫资推进，扯皮的事拖着慢慢谈' },
-        { tier: 'poor', next: 'fix', text: '和稀泥：双方各让一步，责任先不分清' }
-      ]
-    },
-    done_good: {
-      title: '{name}建成：中标单位履约到位',
-      body: '选定的单位按合同推进，投资、工期、质量都在控制线内，验收资料齐整。当初比选时留下的评审记录，如今都成了履约对账的依据。'
-    },
-    done_bad: {
-      title: '{name}建成：履约出了问题',
-      body: '中标单位的履约开始出问题：进度滞后、人员投入不足，验收资料缺项——当初定单位时埋下的选择，现在到了验账的时候。'
-    },
-    yield_good: {
-      title: '{name}达产：运营承诺基本兑现',
-      body: '项目达产第一年，中标单位的运营承诺基本兑现，产值和税收落在测算区间内，比选时定的条款都派上了用场。'
-    },
-    yield_bad: {
-      title: '{name}达产：运营承诺大半没兑现',
-      body: '项目达产第一年，中标单位的运营承诺大半没兑现，产值只有测算的六成，履约保证金还不够抵扣缺口——当初怎么定的单位，现在就怎么还。'
-    }
-  };
+  /* 竞争链（比选/扯皮/履约）语料已迁至 L5-content/project-types.js：
+   * ST.content.projectComp[stage_side]。 */
 
   /* 单阶段政绩 = 档位基数（差−2/合格+2/良好+6/优秀+11）
    * ⚠ 刻意不再乘 S 与 panelCoef：P0509 末句给了锚点「中等地区全程优良，
@@ -645,20 +402,23 @@
   P.makeInstance = function (s, p) {
     var st = P.stageOf(p);
     var famKey = familyOf(p.cluster);
-    var fam = TPL_BY_FAMILY[famKey] || TPL_BY_FAMILY.gen;
+    /* 模板语料读语料层（重构第一波·第 3 步）：四族类型定义在 L5-content/project-types.js，
+     * 机制层只按族键取用。语料层未加载时兜底空模板（探针与旧档路径不炸）。 */
+    var typeDef = (ST.content.projectTypes || {})[famKey] || (ST.content.projectTypes || {}).gen || null;
+    var fam = typeDef ? typeDef.tpl : null;
     /* 选择驱动分支（2026-11-17 用户口径）：上一阶段选项的 next 键决定本阶段
      * 走「稳妥线」（*_good）还是「冒进线」（*_bad）变体——立项时退回重核，
      * 下一阶段就是「重新核算后再报」；直接立项，下一阶段就是「推进快但问题
-     * 暴露」。竞争项目改走 COMP_TPL（比选/扯皮/履约）。旧档 settled 里没有
+     * 暴露」。竞争项目改走竞争链语料（比选/扯皮/履约）。旧档 settled 里没有
      * next 字段时 side 为空，自动回落常规模板。 */
     var prevStage = p.stages[p.stageIdx - 1];
     var prevRows = (p.settled || []).filter(function (r) { return r.stage === prevStage && r.advanced !== false; });
     var prevRec = p.stageIdx > 0 ? prevRows[prevRows.length - 1] : null;
     var side = prevRec ? (NEXT_SIDE[prevRec.next] || null) : null;
     var t = null;
-    if (p.compete) t = COMP_TPL[st.id + (side ? '_' + side : '')] || null;
+    if (p.compete) t = (ST.content.projectComp || {})[st.id + (side ? '_' + side : '')] || null;
     if (!t) {
-      var vset = TPL_VARIANTS[famKey];
+      var vset = (ST.content.projectVariants || {})[famKey];
       t = fam[st.id] || fam.init;
       if (side && vset && vset[st.id + '_' + side]) t = vset[st.id + '_' + side];
     }
@@ -669,7 +429,11 @@
       t = specific;
       optsSrc = specific.actions.map(function (text,i) {
         var tier=['great','good','pass','poor'][i];
-        return {tier:tier,decide:['accomplish','tradeoff','procedural','improper'][i],
+        /* 专项目录四动作声明（重构第一波·第 3 步）：全项核准/部分核准/保留待核/计虚作报
+         * 对齐 verify/condition/defer/conceal；计虚作报按瞒报语义声明 conceal，
+         * 过渡期 tier 仍推导为 poor，第 4 步结算矩阵接管后瞒报实情差直接进烂尾管道。 */
+        var acts = ST.content.projectCatalogActs || ['verify','condition','defer','conceal'];
+        return {tier:tier,act:acts[i]||'',decide:['accomplish','tradeoff','procedural','improper'][i],
           next:i===0?'verified':i===1?'staged':i===2?'recheck':'risky',
           divert:st.id==='build' && i===3 ? 'pivot' : '',
           advance:i===0 || i===3 || i===1 && st.id!=='done' && st.id!=='yield',
@@ -685,10 +449,10 @@
           '本次需核对原始依据和现场条件，再决定是否依法完成本阶段。'
       };
       optsSrc = [
-        { tier: 'great', next: 'solid', advance: true, text: '逐项补齐并核验适用条件，依法完成本阶段；原始记录和现场结果一致后转入下一阶段' },
-        { tier: 'good', next: 'recheck', advance: false, text: '先处理已核清部分，剩余条件限期补齐，保持本阶段待核状态' },
-        { tier: 'pass', next: 'recheck', advance: false, text: '列明未核问题继续报审，维持合法工作衔接，不提前宣称完成' },
-        { tier: 'poor', next: 'risky', advance: true, divert: 'abort', text: '隐去未核条件，按已经完成签字报出，直接推进下一阶段' }
+        { act: 'verify', tier: 'great', next: 'solid', advance: true, text: '逐项补齐并核验适用条件，依法完成本阶段；原始记录和现场结果一致后转入下一阶段' },
+        { act: 'condition', tier: 'good', next: 'recheck', advance: false, text: '先处理已核清部分，剩余条件限期补齐，保持本阶段待核状态' },
+        { act: 'defer', tier: 'pass', next: 'recheck', advance: false, text: '列明未核问题继续报审，维持合法工作衔接，不提前宣称完成' },
+        { act: 'conceal', tier: 'poor', next: 'risky', advance: true, divert: 'abort', text: '隐去未核条件，按已经完成签字报出，直接推进下一阶段' }
       ];
     }
     var rng = ST.svc.rng.at(s.seed, 'chain:' + p.id + ':' + p.stageIdx);
@@ -702,15 +466,22 @@
         return vals[k] === undefined ? '' : vals[k];
       });
     }
+    /* 动作→档位推导（重构第一波·第 3 步）：模板选项剥掉档位标签后改声明动作，
+     * 实例上的 tier 由动作推导——过渡期结算、政绩、风险标记仍读 tier，
+     * 第 4 步结算重写后改读动作×实情，本表随之退役。
+     * 旧四档语义同构：verify=守规矩(great)/condition=折中(good)/defer=拖(pass)/
+     * push=冒进(poor)/conceal=瞒报(poor)。 */
+    var ACT_TIER = { verify: 'great', condition: 'good', defer: 'pass', push: 'poor', conceal: 'poor' };
     var opts = optsSrc.map(function (o) {
+      var tier = o.tier || ACT_TIER[o.act] || 'pass';
       var advance = typeof o.advance === 'boolean' ? o.advance
         : st.id === 'init' ? o.next !== 'recheck'
-        : st.id === 'done' ? o.tier === 'pass' || o.tier === 'poor' : true;
-      return { tier: o.tier, next: o.next, divert: o.divert || '', stageAdvance: advance, advance: advance && o.tier === 'poor',
-        decide: o.decide || (o.tier === 'poor' ? 'improper' : advance ? 'accomplish' : 'procedural'),
-        text: render(o.text), mods: {}, d: { pol: advance ? P.polOf(s, p, o.tier) : 0,
-          panelPending: !advance, risk: o.tier === 'poor' ? 3 : 0,
-          review: o.tier === 'poor' ? 6 : 0, nature: o.tier === 'poor' ? 'style' : 'duty' } };
+        : st.id === 'done' ? tier === 'pass' || tier === 'poor' : true;
+      return { tier: tier, act: o.act || '', next: o.next, divert: o.divert || '', stageAdvance: advance, advance: advance && tier === 'poor',
+        decide: o.decide || (tier === 'poor' ? 'improper' : advance ? 'accomplish' : 'procedural'),
+        text: render(o.text), mods: {}, d: { pol: advance ? P.polOf(s, p, tier) : 0,
+          panelPending: !advance, risk: tier === 'poor' ? 3 : 0,
+          review: tier === 'poor' ? 6 : 0, nature: tier === 'poor' ? 'style' : 'duty' } };
     });
     var role = ST.svc.inst.roleOf(s);
     if (role !== 'M' && specific) {
@@ -731,6 +502,24 @@
       (CFG().stages || []).forEach(function (x) { if (x.id === pid) prevName = x.name; });
     }
     var bodyOut = (prevName ? '上一阶段「' + prevName + '」已办理，' : '') + render(t.body);
+    /* 线索渲染（重构第一波·第 3 步）：按当前节点的实情维度成色档，从类型定义
+     * 取线索文案追加到卡面——玩家只见线索不见真值。p.truth 缺失（老档）时
+     * 跳过；只读数据不消耗任何随机数流，金额等既有随机数不受影响。 */
+    if (p.truth && typeDef) {
+      var MT = ST.svc.mattertype;
+      var nodeDef = null;
+      (typeDef.nodes || []).forEach(function (n) { if (n.id === st.id) nodeDef = n; });
+      if (nodeDef && nodeDef.clues) {
+        var clueLines = [];
+        (nodeDef.dims || []).forEach(function (d) {
+          var pool = nodeDef.clues[d];
+          if (!pool) return;
+          var text = pool[MT.bandOf(p.truth[d] || 0)];
+          if (text) clueLines.push(text);
+        });
+        if (clueLines.length) bodyOut += '\n【线索】' + clueLines.join(' ');
+      }
+    }
     return {
       uid: P.uidOf(p),
       tplId: 'chain.' + p.id + '.' + st.id,
