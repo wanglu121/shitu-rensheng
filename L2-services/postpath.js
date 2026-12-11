@@ -1489,7 +1489,20 @@
       if (/^(committee|party)$/.test(cSys) && /委员会|政议局|纪律委员会|民大常委会/.test(title)) {
         org.top = '中央委员会';
       } else {
-        org.top = dept || deptPick(O.ministry);
+        /* 管理权限锁（2026-12-12 用户：部委科员不能跨部调动）——部委内设岗的
+         * 「本级管理域」是本部委：来源也是部委（base.band==='central'）且
+         * lv<9（副部长以上中管）时机关沿用现职部委，部内跨司局/跨处室
+         * 照常重抽（org.mid/sec/sub 不锁）；「转任要害部门」席与部门池抽出的
+         * 跨部委名一律压回本部委（要害部门在部内，跨部委不进常规池）。
+         * 来源不是部委（跨条块调入）时部委名照常抽取。 */
+        var srcMin = (base.band === 'central' && lv < 9) ?
+          ((base.org && base.org.top) || base.deptName || '') : '';
+        if (srcMin && O.ministry.indexOf(srcMin) >= 0) {
+          dept = srcMin;
+          org.top = dept;
+        } else {
+          org.top = dept || deptPick(O.ministry);
+        }
       }
       /* #296：部委本级领导（lv≥8）不挂司局（同 genPost）——抽取无条件，落值按档位 */
       var midPick = rng.pick(O.bureau);

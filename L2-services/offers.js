@@ -1218,7 +1218,17 @@
          * 辖区（「石鼓市人民政府」），异地重抽只改 prov/county 字段、机关名仍
          * 与现任全等时，不能因字段异地漏判同岗（2026-11-25 用户石鼓市长实例：
          * 候选 city=石鼓市 但 prov/county 被重抽，sameAsCur 误判异地放行）。 */
-        if (topC && topC === topP) return true;
+        if (topC && topC === topP) {
+          /* 部委内设岗（2026-12-12 管理权限口径）：部委无辖区可换，机关名恒同——
+           * 同部委但司局/处室/科不同是真实的部内流动，不算假调动 */
+          if (c.band === 'central' || p.band === 'central') {
+            var orgC = c.org || {}, orgP = p.org || {};
+            if ((orgC.mid || '') !== (orgP.mid || '') ||
+                (orgC.sec || '') !== (orgP.sec || '') ||
+                (orgC.sub || '') !== (orgP.sub || '')) return false;
+          }
+          return true;
+        }
         /* 乡镇主官互斥（用户 2026-11-18 截图：镇委书记的重用池又出了「条块互换·
          * 镇长@本镇人民政府」）。镇委书记与镇长是同一乡镇班子的两顶正职帽子，
          * 头衔甚至串成「委员会副书记、政府组委会书记、镇长」——同辖区同职级
@@ -1401,7 +1411,16 @@
             if ((c.lv || 0) !== (s.lv || 0)) return false;
             if (!execDownR && (c.kind || '') !== (p.kind || '')) return false;
             var topC = (c.org && c.org.top) || '';
-            if (topC && topC === topCurR) return true;
+            if (topC && topC === topCurR) {
+              /* 部委内设岗：同部委不同司局/处室/科是真实部内流动（同 sameAsCur） */
+              if (c.band === 'central' || p.band === 'central') {
+                var orgC2 = c.org || {}, orgP2 = p.org || {};
+                if ((orgC2.mid || '') !== (orgP2.mid || '') ||
+                    (orgC2.sec || '') !== (orgP2.sec || '') ||
+                    (orgC2.sub || '') !== (orgP2.sub || '')) return false;
+              }
+              return true;
+            }
             return sameAsCur(c);
           };
           var fk = 0;
@@ -1646,7 +1665,9 @@
          * 足够（≥targetN）时池必满，空间不足时自然以名册为上限。 */
         if (list.length < targetN) {
           var Nm = ST.content.names;
-          var placePool = srcPost.band === 'province' ? Nm.prov : srcPost.band === 'city' ? Nm.city :
+          /* 中央层无辖区维度（机关名即全部），枚举补足不适用 */
+          var placePool = srcPost.band === 'central' ? [] :
+            srcPost.band === 'province' ? Nm.prov : srcPost.band === 'city' ? Nm.city :
             srcPost.band === 'county' ? Nm.county : Nm.town;
           for (var pi = 0; pi < placePool.length && list.length < targetN; pi++) {
             var pName = placePool[pi];

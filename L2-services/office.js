@@ -67,6 +67,11 @@
     return value;
   };
   O.sameOffice = function (a, b) {
+    /* 中央层（部委内设岗）band/jurisdiction/dept 恒同，部内跨司局/处室/科室
+     * 是真实流动（2026-12-12 用户：部委科员不能跨部调动，部内照常）——
+     * inner（司局·处室·科室）不同即视为不同任职地。 */
+    if (a.band === 'central' && b.band === 'central' && (a.inner || '') !== (b.inner || ''))
+      return false;
     return a.band === b.band && a.jurisdiction === b.jurisdiction &&
       (a.committee && b.committee || a.dept === b.dept ||
         a.dept.replace(/^[省市县区镇]/, '') === b.dept.replace(/^[省市县区镇]/, ''));
