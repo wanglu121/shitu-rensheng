@@ -145,11 +145,12 @@ body[data-tab="home"] #app .blk.promobar { display: flex; }
 .fam-dot { background: var(--line-2); }
 .love-btn { margin-top: 20px; padding: 14px 16px; border-radius: 8px; background: var(--paper); border: 0; font-size: 14px; }
 .asset2 { gap: 12px; }
-.asset-box { padding: 18px; border-radius: 8px; border: 1px solid var(--line); gap: 10px; min-height: 124px; }
+.asset-box { padding: 18px; border-radius: 8px; border: 1px solid var(--line); gap: 10px; min-height: 96px; position: relative; }
 .asset-box:hover:not(.static) { border-color: var(--red); }
 .asset-box .ab-t { font-size: 13px; }
 .asset-box .ab-v { font-size: 16px; line-height: 1.7; font-weight: 600; }
-.asset-box .ab-go { margin-top: auto; font-size: 12px; color: var(--red); }
+/* 箭头钉在右上角与标签同行：原先随流沉底，卡一高就孤悬左下角（2026-12-12 用户反馈「太稀疏」） */
+.asset-box .ab-go { position: absolute; top: 20px; right: 16px; font-size: 12px; color: var(--red); }
 .perf-strip { padding: 18px; background: var(--paper); border: 0; border-radius: 8px; gap: 16px; }
 .perf-y, .perf-band, .perf-go { font-size: 13px; }
 .perf-score { font-size: 30px; }
@@ -380,8 +381,12 @@ body[data-tab="home"] #app .blk.promobar { display: flex; }
   .st-btn { min-height: 66px; padding: 6px 0; }
   .st-btn .st-v { font-size: 25px; }
   .card-hd { margin-bottom: 8px; }
-  .asset-box { padding: 16px; min-height: 130px; }
+  .asset-box { padding: 16px; min-height: 108px; }
   .asset-box .ab-v { font-size: 15px; }
+  .duty-stat { padding: 8px 10px; }
+  .duty-stat b { font-size: 16px; }
+  /* 三格一行放得下：避免 2+1 孤行（2026-12-12 UI 整理） */
+  .duty-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .ev-toolbar { gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
   .ev-filters { gap: 2px; }
   .ev-filter { min-height: 44px; padding: 7px 9px; font-size: 12px; }
@@ -463,6 +468,8 @@ body[data-tab="home"] #app .blk.promobar { display: flex; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  /* .page-in 自带 !important，特异性高于上面的通配选择器，须单独压住（否则减动效用户仍会看到入场动画） */
+  .page-in { animation: none !important; }
 }
 .meeting-board { margin: 22px 0; padding: 18px 0; border-top: 1px solid #d8d1c5; border-bottom: 1px solid #d8d1c5; }
 .meeting-board h2 { font-size: 18px; margin: 0 0 8px; }

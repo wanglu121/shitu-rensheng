@@ -4331,7 +4331,8 @@
     var card = h('div', 'card');
     var hd = h('div', 'card-hd');
     hd.appendChild(h('h2', null, '项目 · 部门 · 地方'));
-    hd.appendChild(h('span', 'aside', '副科级解锁'));
+    /* 未解锁才提示；解锁后各行自带「展开 ›」，头部再挂一份就是重复（2026-12-12 UI 整理） */
+    if ((S.lv || 0) < 2) hd.appendChild(h('span', 'aside', '副科级解锁'));
     card.appendChild(hd);
 
     var PP = ST.svc.postpath;
@@ -4492,9 +4493,11 @@
       /^(?:县长|市长|省长|总理|镇长|政务委员)$/.test(bareT) ||
       !!(ST.cfg.posts && ST.cfg.posts.GOV_DEPUTY && ST.cfg.posts.GOV_DEPUTY.test(bareT));
 
-    /* 用户 2026-11-13：治理页行序固定为 项目 → 部门 → 地方（考核在卡片上方，不在此卡内） */
+    /* 用户 2026-12-12 UI 整理：三条横行连排，履职统计垫底——原先统计卡插在
+     * 部门行和地方行中间，锁定态下三个 0 值卡把行序拦腰截断，观感又空又断。 */
     card.appendChild(rowProj);
     if (!hideDeptRow) card.appendChild(rowDept);
+    card.appendChild(rowPlace);
     if ((hideDeptRow || S.lv < 2) && ST.svc.office) {
       var stats = ST.svc.office.stats(S);
       var duties = h('div', 'duty-stats');
@@ -4507,7 +4510,6 @@
       card.appendChild(duties);
       card.appendChild(h('div', 'duty-note', '本年本岗位履职记录；辖区治理与项目成果按实际结算，调动前的办理记录保留在档案。'));
     }
-    card.appendChild(rowPlace);
 
     return card;
   }
