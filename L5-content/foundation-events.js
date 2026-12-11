@@ -13,18 +13,6 @@
     if (!source) return t.source;
     return { o:'own', p:'people', b:'bureau', x:'cross', k:'key' }[source];
   }
-  function cleanOption(text) {
-    return String(text).replace(/^(?:完整办理|实质办理|分步办理|分期办理|程序性办理|程序合规|违规强推|违规取利|不当操作)[：:]\s*/,
-      '').replace(/^(?:利益输送|违纪行为|处分风险)[：:]\s*/, '');
-  }
-  function actionText(o) {
-    // 角色版本保留该题实质动作，剥离旧稿的拟办/档位标签和重复的报审尾句。
-    var text = cleanOption(o.text).replace(/；(?:将拟办意见报主管负责人审定|报主管审定)$/, '');
-    var first = text.indexOf('：');
-    if (!o.advance && first > 0 && first < 25 && text.length - first > 12) text = text.slice(first + 1);
-    return text.replace(/^拟(?:建议|组织|提出|安排|核查)?/,'').replace(/科员自行/g,'未经授权')
-      .replace(/[。；]+$/, '');
-  }
   function define(t, route, owner, scope) {
     if (active[t.id]) throw new Error('重复的事件目录条目：' + t.id);
     t.line = route;
@@ -43,7 +31,7 @@
       throw new Error(id + '：事件必须各有一个完整办理、取舍、程序和不当决定');
     }
     return opts.map(function (o) {
-      return Object.assign({}, o, { decide:o.decide || K[R.indexOf(o.tier)], text:cleanOption(o.text) });
+      return Object.assign({}, o, { decide:o.decide || K[R.indexOf(o.tier)], text:C.corpus.cleanOption(o.text) });
     });
   }
   function declareSlots(t) {
@@ -59,26 +47,13 @@
   }
   var system = { org:'party', prop:'party', polaff:'party', united:'party', cyber:'party', office:'party',
     policy:'party', 'party-lead':'party', court:'legal', proc:'legal', superv:'disc', npc:'npc' };
-  var starts = {
-    own:'手头又有一件事要处理。', people:'对方想知道，这件事到底解决了没有。',
-    bureau:'主管在等你的答复。', cross:'合作单位正等你拿个主意。',
-    key:'这件事被重点催办，进展怎么样？'
-  };
-  var job = {
-    'C.staff':['职责：你来查清情况、提建议，涉及钱和权利的决定要交主管。'],
-    'C.inner':['职责：你先替科室把关，最后由机关作决定。'],
-    D:['职责：你替分管工作把关，超出权限的事要向负责人说明情况。'],
-    E:['职责：你来协调内部配合，大事要一起商量。'],
-    M:['职责：你能决定本机关的工作，但不能替其他机关或集体拍板。'],
-    P:['职责：你主持讨论，业务决定仍由相应负责人或会议作出。'],
-    'D.head':['职责：你负责协调，审批、执法和案件交负责部门处理。'],
-    'E.head':['职责：你协调钱、人手和进度，超出分工的大事要集体商量。']
-  };
+  /* 开场句、职责行与选项措辞归语料层（L5-content/corpus.js）；本文件保留
+   * 模板注册、变体派生与权限收敛。 */
+  var starts = C.corpus.starts, job = C.corpus.dutyLines;
   function choice(name, actions) {
     return actions.map(function (o) {
-      var k = K.indexOf(o.decide), text = actionText(o);
-      var head = name === 'D.head' || name === 'E.head';
-      var out = Object.assign({}, o, { text:k === 3 || !head ? text : '请负责部门：' + text });
+      var k = K.indexOf(o.decide);
+      var out = C.corpus.headOption(name, o, k);
       // 本部门办理与跨机关协调的权限不同，协调者不发放本部门的款项、不启动项目。
       if (name === 'D.head' || name === 'E.head') {
         delete out.startProject;
@@ -102,10 +77,7 @@
           return Object.assign({}, actions[n], { text:text });
         });
         if (name === 'D.head' || name === 'E.head') opts = opts.map(function (o,n) {
-          if (n === 3) return Object.assign({}, o, { text:'为赶协调进度，向职责外单位直接下达业务结论，并删除主责机关的不同意见' });
-          return Object.assign({}, o, { text:n === 0 ? '查清问题再处理，我来协调人手和配合' :
-            n === 1 ? '先做条件够的部分，剩下的再约时间' :
-            '带上各方意见，请政府一起商量分工和资源' });
+          return Object.assign({}, o, { text:C.corpus.headBandTexts[n] });
         });
         result.bandViews[band] = Object.assign({}, result, scene, { body:scene.body + '\n' + job[name][0],
           opts:choice(name,opts), slots:t.slots || {} });

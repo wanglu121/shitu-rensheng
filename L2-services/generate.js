@@ -745,9 +745,7 @@
       copy.roles = [role]; copy.phase = 4; copy.affair = 'executive';
       if (role === 'C') copy.body = String(copy.body || '').replace(/你作为分管领导/g,
         staff ? '你作为经办人员' : '你作为内设负责人');
-      copy.body += staff
-        ? '\n职责：你负责核实、拟办和报送；方案与权限外处置报主管审定。'
-        : '\n职责：你按分工和授权核实办理，权限外事项报审。';
+      copy.body += ST.content.corpus.followDuty(staff);
       if (staff) copy.opts = (copy.opts || []).map(function (o) {
         var dk = ST.svc.inst.decisionKey(o.tier, o);
         return dk === 'improper' ? o : Object.assign({}, o, {

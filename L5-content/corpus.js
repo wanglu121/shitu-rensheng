@@ -99,6 +99,54 @@
       '。\n接下来还要' + (remaining.length ? corpus.pendingText(remaining) : '看看实际结果是否解决了问题') + '。';
   };
 
+  /* —— 开场句与职责行（迁移自 foundation-events） —— */
+  corpus.starts = {
+    own: '手头又有一件事要处理。', people: '对方想知道，这件事到底解决了没有。',
+    bureau: '主管在等你的答复。', cross: '合作单位正等你拿个主意。',
+    key: '这件事被重点催办，进展怎么样？'
+  };
+  corpus.dutyLines = {
+    'C.staff': ['职责：你来查清情况、提建议，涉及钱和权利的决定要交主管。'],
+    'C.inner': ['职责：你先替科室把关，最后由机关作决定。'],
+    D: ['职责：你替分管工作把关，超出权限的事要向负责人说明情况。'],
+    E: ['职责：你来协调内部配合，大事要一起商量。'],
+    M: ['职责：你能决定本机关的工作，但不能替其他机关或集体拍板。'],
+    P: ['职责：你主持讨论，业务决定仍由相应负责人或会议作出。'],
+    'D.head': ['职责：你负责协调，审批、执法和案件交负责部门处理。'],
+    'E.head': ['职责：你协调钱、人手和进度，超出分工的大事要集体商量。']
+  };
+  /* 跨月后续环节按岗位追加的职责行（迁移自 generate.js）。 */
+  corpus.followDuty = function (staff) {
+    return staff ? '\n职责：你负责核实、拟办和报送；方案与权限外处置报主管审定。'
+      : '\n职责：你按分工和授权核实办理，权限外事项报审。';
+  };
+
+  /* —— 选项文本规范化与首长包装（迁移自 foundation-events） —— */
+  corpus.cleanOption = function (text) {
+    return String(text).replace(/^(?:完整办理|实质办理|分步办理|分期办理|程序性办理|程序合规|违规强推|违规取利|不当操作)[：:]\s*/,
+      '').replace(/^(?:利益输送|违纪行为|处分风险)[：:]\s*/, '');
+  };
+  corpus.actionText = function (o) {
+    // 角色版本保留该题实质动作，剥离旧稿的拟办/档位标签和重复的报审尾句。
+    var text = corpus.cleanOption(o.text).replace(/；(?:将拟办意见报主管负责人审定|报主管审定)$/, '');
+    var first = text.indexOf('：');
+    if (!o.advance && first > 0 && first < 25 && text.length - first > 12) text = text.slice(first + 1);
+    return text.replace(/^拟(?:建议|组织|提出|安排|核查)?/, '').replace(/科员自行/g, '未经授权')
+      .replace(/[。；]+$/, '');
+  };
+  /* 首长（D.head/E.head）视角的选项包装：本部门办理与跨机关协调的权限不同，
+   * 协调者不发放本部门的款项、不启动项目——权限收敛仍归调用方，这里只管措辞。 */
+  corpus.headOption = function (name, o, k) {
+    var head = name === 'D.head' || name === 'E.head';
+    var text = corpus.actionText(o);
+    return Object.assign({}, o, { text: k === 3 || !head ? text : '请负责部门：' + text });
+  };
+  /* 首长视角 band 场景的固定选项文案。 */
+  corpus.headBandTexts = ['查清问题再处理，我来协调人手和配合',
+    '先做条件够的部分，剩下的再约时间',
+    '带上各方意见，请政府一起商量分工和资源',
+    '为赶协调进度，向职责外单位直接下达业务结论，并删除主责机关的不同意见'];
+
   /* —— 统一渲染入口：corpus.render(tpl, s, caseFacts, canon?) →
    * {body, opts, actions, head}。opts 为纯文本包装（不含 factResult，
    * 结算状态由调度侧附加）；传入 result 时附带 outcome 结算说法。 */
