@@ -4,11 +4,16 @@
  * 只做「选谁」，不碰文本：每月从池里挑哪些事务上台面、不够时找谁补位。
  *   · 出池资格：pushableOne —— 角色位、阶段闸门、条线匹配
  *   · 进池：refill —— 按一年名义供给（TARGET=96）滚动补池，指纹查重
- *   · 出池：pickFromPool —— 模板/场景/具体事件三层冷却 + wasLast 隔月硬底线
- *           + 来源配额 4:1:1:2（账本与上限在 pool.js：P.SRC_QUOTA / srcCap）
+ *   · 出池：pickFromPool —— 资格管道（S.eligible，档位 0/1/2）+ 来源配额
+ *           4:1:1:2（账本与上限在 pool.js：P.SRC_QUOTA / srcCap）
  *           + 同族月内去重 + 搁置恶化加权
  *   · 兜底：fillShortfall —— 名额兜底 → 现生成补位 → 最后防线
  *           （池内同族三档递降 → 现生成同族两档），保每月 8 件
+ * 资格管道（第三步重构）：「一条卡能否上台面」的判定只在 RULES 声明一次，
+ *   档位只是规则子集——0 严格（原 cands(true)）、1 放宽（原 cands(false)）、
+ *   2 兜底（原最后防线/fillShortfall 分桶口径）。谓词不消耗随机数、不改状态，
+ *   抽取器的 rng 调用序不受影响；记账动作（来源账本、候选移除）留在抽取器。
+ *   调试：S.eligibleWhy(s,it,tier) 返回拦下该卡的规则 id（null=放行）。
  * 常量 SLOTS / TARGET / THETA / MAX_PER_TPL / FP_COOL 在此定义，
  * generate.js 以 G.* 别名引用；模板冷却 COOL 与场景冷却 SCENE_COOL 在 pool.js。
  * generate.js 加载完成时调用 S.bind 注入共享工具（模板查找、指纹、月条目构造）。
@@ -111,6 +116,54 @@
     for (var i = 0; i < p.length; i++) if (!p[i].inMonth && !shownCase(s,p[i]) && pushableOne(s, p[i])) n++;
     return n;
   }
+
+  /* ===== 资格管道（第三步重构）：规则只在此声明一次，档位决定启用哪些 =====
+   * 档位口径与迁移前逐字对齐：
+   *   0 严格 —— 原 cands(true)：全部规则；
+   *   1 放宽 —— 原 cands(false)：去掉模板冷却，保留 wasLast/场景冷却/指纹冷却；
+   *   2 兜底 —— 原最后防线与 fillShortfall 分桶：只留 wasLast 硬底线。
+   * 谓词顺序即判定顺序（先廉价后昂贵），全部为纯判断：不消耗随机数、不改状态。
+   * ctx.COOLN 由调用方（pickFromPool）计算一次传入，避免逐卡重算 coolOf。 */
+  var RULES = [
+    { id: 'inMonth',   tiers: [0, 1, 2], test: function (s, it) { return !it.inMonth; } },
+    { id: 'cooling',   tiers: [0, 1],    test: function (s, it) { return !(it.cool > 0); } },
+    { id: 'shownCase', tiers: [0, 1, 2], test: function (s, it) { return !shownCase(s, it); } },
+    { id: 'esc',       tiers: [0, 1, 2], test: function (s, it) { return !it.esc; } },
+    { id: 'pushable',  tiers: [0, 1, 2], test: function (s, it) { return pushableOne(s, it); } },
+    { id: 'wasLast',   tiers: [0, 1, 2], test: function (s, it) {
+      var PL = ST.svc.pool;
+      return !(PL && PL.wasLast && PL.wasLast(s, it.tplId));
+    } },
+    { id: 'tplCool',   tiers: [0],       test: function (s, it, ctx) {
+      var PL = ST.svc.pool;
+      return !(PL && PL.inCool && PL.inCool(s, it.tplId, ctx ? ctx.COOLN : coolOf(s)));
+    } },
+    { id: 'sceneCool', tiers: [0, 1],    test: function (s, it, ctx) {
+      var PL = ST.svc.pool, t = tplById(it.tplId);
+      if (!(PL && PL.sceneInCool)) return true;
+      return !PL.sceneInCool(s, t, (isFollowTpl && isFollowTpl(t)) ? 'follow' : (ctx ? ctx.COOLN : coolOf(s)));
+    } },
+    { id: 'fpCool',    tiers: [0, 1],    test: function (s, it) {
+      var PL = ST.svc.pool;
+      if (!(PL && PL.fpInCool && it.fp)) return true;
+      var fpt = tplById(it.tplId);
+      var fpc = (fpt && fpt.variants && Object.keys(fpt.variants).length) ? 2 : S.FP_COOL;
+      return !PL.fpInCool(s, it.fp, fpc);
+    } }
+  ];
+
+  /* 一条池内实例在某档位下能否上台面（true=放行）。
+   * 调试用 eligibleWhy 返回拦下它的规则 id，null=放行——
+   * 「这张卡这个月为什么没上」直接看答案，不再靠读代码倒推。 */
+  function eligibleWhy(s, it, tier, ctx) {
+    for (var i = 0; i < RULES.length; i++) {
+      var r = RULES[i];
+      if (r.tiers.indexOf(tier) < 0) continue;
+      if (!r.test(s, it, ctx)) return r.id;
+    }
+    return null;
+  }
+  function eligible(s, it, tier, ctx) { return eligibleWhy(s, it, tier, ctx) == null; }
 
   /* 按需补足：低于 θ 就补到 TARGET，只在可推模板里抽（3.5.5 ④无变化续生成） */
   function refill(s) {
@@ -246,36 +299,11 @@
     var r = ST.svc.rng.stream(s, 'draw');
     var PL = ST.svc.pool;
     var COOLN = coolOf(s);
-    function cands(strict) {
+    var ctx = { COOLN: COOLN };
+    /* 档位：0=原 strict（全部规则），1=原放宽（去模板冷却）。判定统一走资格管道。 */
+    function cands(tier) {
       return (s.pool || []).filter(function (it) {
-        if (it.inMonth || it.cool > 0) return false;
-        // 已露面的同一条件仍留池计搁置、走恶化接续；日常优先投放未见情境。
-        if(shownCase(s,it))return false;
-        if (it.esc > 0) return false;   /* 原始事件在办期间让位给它的衍生事件 */
-        if (!pushableOne(s, it)) return false;
-        if (strict && PL && PL.inCool && PL.inCool(s, it.tplId, COOLN)) return false;
-        /* 硬底线：同一模板不许连出两个月 —— 严格/放宽两遍都判，
-         * 否则薄条线把冷却降到 1 之后，上月刚露面的又会被推回来（实测 12 次）。 */
-        if (PL && PL.wasLast && PL.wasLast(s, it.tplId)) return false;
-        /* 场景冷却（2026-11-17）：同一场景的跨线/跨 phase 框架副本（标题相同、
-         * tplId 不同）露面后 SCENE_COOL 个月内不再上台面——严格/放宽两遍都判。
-         * 同场景副本多（框架模板 35 线各一份），冷却不会抽空候选。
-         * 决策/上会类框架（领导关注/两个方案等）单独拉长到 6 个月——
-         * 玩家每个月都在办这类事，2 个月的冷却压不住「又来了」的观感。 */
-        if (PL && PL.sceneInCool && PL.sceneInCool(s, tplById(it.tplId),
-            (isFollowTpl && isFollowTpl(tplById(it.tplId))) ? 'follow' : COOLN)) return false;
-        /* 用户 m18422：具体事件（fp）冷却——同一模板换槽位可以再演，
-         * 但同一个具体事件（六槽位指纹全同）不许短期内重现。
-         * 严格/放宽两遍都判；仅在「上月刚出过」这条底线之外再加一层。
-         * 变体模板（2026-11-16）fp 冷却降为 2 个月：它们的职责是随职级
-         * 反复变形登场，冷却过严会造成月清单连续多日无变体（探针实测）。
-         * wasLast 隔月硬底线照判，同一件事仍不会连出两个月。 */
-        if (PL && PL.fpInCool && it.fp) {
-          var fpt = tplById(it.tplId);
-          var fpc = (fpt && fpt.variants && Object.keys(fpt.variants).length) ? 2 : S.FP_COOL;
-          if (PL.fpInCool(s, it.fp, fpc)) return false;
-        }
-        return true;
+        return eligible(s, it, tier, ctx);
       });
     }
     /* 用户 2026-11-12：来源配额按 本部门:跨部门:上级:民生 = 4:1:1:2（合计 8）——
@@ -326,24 +354,20 @@
         out.push(picked);
         PL._bumpSrc(s, pk);
         /* 同月不出现同一模板两次：从 cand 移除同模板（含跨来源的同一 tplId）。
-         * 场景去重（2026-11-17）：同框架的跨线/跨 phase 副本 tplId 不同，
-         * 只按 tplId 移除，同月还能并排 2~3 张「服务大厅」「双补偿」——
-         * 抽中一张后把同场景（标题相同）的候选一并移除。 */
-        var pScene = (PL.sceneKey && PL.sceneKey(tplById(picked.tplId))) || null;
+         * 场景/题材族月内去重（2026-11-17 / 2026-12-11，第三步合并）：
+         * factFill 模板同标题必同族（全库 1554 张零例外，迁移前已验证），
+         * 非填充模板 familyKey 回退即 sceneKey——「同场景」恒被「同族」覆盖，
+         * 场景分支是冗余判断，统一按族移除：同框架的跨线/跨 phase 副本
+         * （标题相同、tplId 不同）与同一事实句的六个状态一并移出候选。 */
         var pFam = familyKey(tplById(picked.tplId));
         for (var j = cand.length - 1; j >= 0; j--) {
           if (cand[j].tplId === picked.tplId) { cand.splice(j, 1); continue; }
-          if (pScene) {
-            var cjT = tplById(cand[j].tplId);
-            if (cjT && PL.sceneKey(cjT) === pScene) cand.splice(j, 1);
-          }
-          /* 同题材族月内只上一张：同一事实句的六个状态不再并排（2026-12-11） */
-          if (pFam && familyKey(tplById(cand[j].tplId)) === pFam) cand.splice(j, 1);
+          if (familyKey(tplById(cand[j].tplId)) === pFam) cand.splice(j, 1);
         }
       }
       return out;
     }
-    var out = weigh(cands(true), n);
+    var out = weigh(cands(0), n);
     if (out.length < n) {
       /* 放宽段排重必须同时按 uid 和 tplId：严格段已抽走的模板，其「另一个实例」
        * 在放宽池里 uid 不同但 tplId 相同——只按 uid 排会二次抽中同模板，两路各
@@ -359,7 +383,7 @@
           usedFam[familyKey(tplById(it.tplId))] = 1;
         }
       });
-      var more = cands(false).filter(function (it) {
+      var more = cands(1).filter(function (it) {
         return !used[it.uid] && !usedTplP[it.tplId] && !usedFam[familyKey(tplById(it.tplId))];
       });
       out = out.concat(weigh(more, n - out.length));
@@ -377,7 +401,7 @@
         var keep = genIdx.slice(0, cap);
         var taken = {};
         out.forEach(function (it, i) { if (drop.indexOf(i) < 0) taken[it.uid] = 1; });
-        var spare = cands(true).concat(cands(false)).filter(function (it) {
+        var spare = cands(0).concat(cands(1)).filter(function (it) {
           return !taken[it.uid] && !isGenTpl(s, it.tplId);
         });
         var seenU = {}, spareU = [];
@@ -401,10 +425,9 @@
      * 再筛掉一半）会被冷却抽干。这种情况宁可这个月少发几件（或重复一件旧事），
      * 也不给玩家一个「无事可做」的空白月。 */
     if (!out.length) {
+      /* 口径 = 资格管道 2 档（wasLast 硬底线保留，冷却全放） */
       var rest = (s.pool || []).filter(function (it) {
-        /* esc>0：这条事务正在被它的衍生事件顶替，绝不能再从这条兜底路
-         * 推上台面（用户 m13510：原事件与它的后账同屏就是从这里漏出来的）。 */
-        return !it.inMonth && !it.esc && !shownCase(s,it) && !PL.wasLast(s,it.tplId) && pushableOne(s, it);
+        return eligible(s, it, 2);
       });
       rest.sort(function (a, b) {
         return P_lastOf(s, a.tplId) - P_lastOf(s, b.tplId);
@@ -435,8 +458,8 @@
         /* 两级取卡：先取严格口径（全部冷却全过）；变体实例整池冷却空窗时
          * 退到放宽口径（仍避开 wasLast 隔月硬底线与 fp 冷却）——宁可让
          * 「隔了两个月的具体事件」再上台，也不给玩家一个整月无变体的清单。 */
-        var vPool = cands(true).filter(vFilter);
-        if (!vPool.length) vPool = cands(false).filter(vFilter);
+        var vPool = cands(0).filter(vFilter);
+        if (!vPool.length) vPool = cands(1).filter(vFilter);
         if (vPool.length) {
           var vr2 = ST.svc.rng.stream(s, 'variant_guard');
           var vPick = vPool[Math.floor(vr2.next() * vPool.length)] || vPool[0];
@@ -502,9 +525,8 @@
       items.forEach(function (x) { if (x && x.tplId && x.tplId !== 'chain' && !x.chain) haveTpl2[sceneOf2(x.tplId)] = 1; });
       var fpOk = [], fpCold = [], fpUsed = [], famOk = [];
       (s.pool || []).forEach(function (it) {
-        if (it.inMonth || it.esc || shownCase(s,it)) return;
-        if (!pushableOne(s, it)) return;
-        if (PLy && PLy.wasLast && PLy.wasLast(s, it.tplId)) return;
+        /* 基础口径 = 资格管道 2 档（inMonth/esc/shownCase/pushable/wasLast） */
+        if (!eligible(s, it, 2)) return;
         /* 用户 m18422 + m22263：先补「具体事件也在冷却期外」的；不够补冷却中的；
          * 最后才放行「这局已经演过一次的无槽位模板」——6 件必须保障（优先级高于
          * 去重），但能避就避。 */
@@ -637,6 +659,9 @@
 
     S.shownCase = shownCase;
     S.familyKey = familyKey;
+    S.eligible = eligible;
+    S.eligibleWhy = eligibleWhy;
+    S.RULES = RULES;
     S.isGenTpl = isGenTpl;
     S.genCap = genCap;
     S.pushableOne = pushableOne;
