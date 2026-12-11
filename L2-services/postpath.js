@@ -39,7 +39,9 @@
   PP.kindAt = function (band, lv, title) {
     if (lv <= 1 && !/^常务/.test(title || '')) return 'staff';
     var t = title || PP.titleAt(band, lv);
-    if (/级主任科员$/.test(t)) return 'clerk';
+    /* 职级序列（职务与职级并行）：主任科员/调研员均为职级、非领导职务
+     * （2026-12-12 审计 A1：部委 lv3 一级主任科员、lv4 四级调研员走此档） */
+    if (/级(?:主任科员|调研员)$/.test(t)) return 'clerk';
     /* 常务副职：头衔带「常务」前缀（3.3.7 常务副职高配半级） */
     if (/^常务/.test(t)) return 'exec';
     /* 用户 m23556/m23734：政议局设常委四名（委员会中央主席兼国家元首 / 政务院总理 / 民大常委会主任 / 纪律委员会书记）与委员 */

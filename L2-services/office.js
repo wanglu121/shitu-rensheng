@@ -67,11 +67,10 @@
     return value;
   };
   O.sameOffice = function (a, b) {
-    /* 中央层（部委内设岗）band/jurisdiction/dept 恒同，部内跨司局/处室/科室
-     * 是真实流动（2026-12-12 用户：部委科员不能跨部调动，部内照常）——
-     * inner（司局·处室·科室）不同即视为不同任职地。 */
-    if (a.band === 'central' && b.band === 'central' && (a.inner || '') !== (b.inner || ''))
-      return false;
+    /* 内设科室不同即视为不同任职地（2026-12-12 审计 A4 推广）：此前只对中央层
+     * 开这道口（部内跨司局/处室/科室是真实流动）；县乡科员/二主轮岗以本机关
+     * 内换科室为主，同机关跨科室同样是真实任职变动，全层级统一口径。 */
+    if ((a.inner || '') !== (b.inner || '')) return false;
     return a.band === b.band && a.jurisdiction === b.jurisdiction &&
       (a.committee && b.committee || a.dept === b.dept ||
         a.dept.replace(/^[省市县区镇]/, '') === b.dept.replace(/^[省市县区镇]/, ''));

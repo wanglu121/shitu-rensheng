@@ -324,6 +324,33 @@
     return band === 'central' ? ((CT.orgs && CT.orgs.ministry) || [])
       : (typeof CT.deptOf === 'function' ? (CT.deptOf(band) || []) : []);
   };
+
+  /* 流动池的层级（band）按**来源干部管理权限**锁（2026-12-12 晋升链路审计 A2）。
+   * BAND_POOL 回答的是「这个职级全国有哪些层级设岗」，不是「这个干部能流到哪」——
+   * 直接拿它当候选 band 配额，会让县乡科员/二主重用出省、部委二主下县乡。
+   * 现实口径：科员/四主/二主职级晋升不跨科室，科级流动锁本级管理域
+   * （县乡岗锁县、市直岗锁市、省直岗锁省、部委岗锁部）；处级锁市（县域内统筹）；
+   * 厅级锁省（跨省交流是中组部组织的少数动作，不进常规池）；副省部以上（lv9+）
+   * 中管，全国流动。lv7-8 保留 BAND_POOL（省管为主 + 少量中管，副厅长提部委
+   * 司长等现实存在）。 */
+  OF.moveBands = function (s, lv) {
+    var PP = ST.svc.postpath;
+    var src = (s.post && s.post.band) || 'county';
+    if (lv >= 9) return PP.bandPool(lv);            /* 中管：全国 */
+    if (src === 'central') return ['central'];      /* 部委干部 lv<9 不出部委 */
+    if (lv <= 2) return [src];                      /* 科员/四主/二主锁本级管理域 */
+    if (lv <= 4) {
+      /* 科级（副科/正科）：县乡岗锁县，市直/省直岗锁本级 */
+      return (src === 'county' || src === 'town') ? ['county', 'town'] : [src];
+    }
+    if (lv <= 6) {
+      /* 处级：市管——县乡与市直岗在市域内统筹；省直处级留省直 */
+      if (src === 'county' || src === 'town' || src === 'city') return ['county', 'city'];
+      return [src];                                  /* province（central 已在上面返回） */
+    }
+    return PP.bandPool(lv);                          /* lv7-8 厅级：省管 + 少量中管 */
+  };
+
   /* 某层级上与 srcDeptName 同线的部门短名池（上移席的同线偏好池）。
    * 用户 2026-11-16：晋升不限于同业务的科室/厅局——本池只作偏好，
    * 不作硬性限定。 */
@@ -558,6 +585,12 @@
     if (o.band) {
       pool = pool.filter(function (p) { return p.band === o.band; });
     }
+    /* 流动池管理权限锁（2026-12-12 审计 A2）：系统口候选同样不得越管理域——
+     * 县里科员的系统口重用不该冒出省纪委/部委岗。o.bands 为允许 band 白名单，
+     * 与 o.band（单 band 钉死）可叠加。 */
+    if (o.bands) {
+      pool = pool.filter(function (p) { return o.bands.indexOf(p.band) >= 0; });
+    }
     /* 只留「进班子」岗位：党委班子正副职（书记/副书记，已按入常门槛过滤）
      * 与 standing 的党委部门正职（组织部/宣传部/统战部/政法委员会/秘书长）。
      * 供重用池「进入委员会常委会」专席取岗。 */
@@ -722,11 +755,14 @@
       return centralPool(s, s.date.y, 'idle', [Math.min(lv, 12)], s);
     if (type === 'idle' && lv >= 10 && s._idleLvUp) return [];
 
-    if (type === 'promote' && lv <= 1) {
-      /* ⑦ 科员→四级主任科员、四级→二级主任科员是「职级晋升」，不是职务晋升：
-       * 基本就在本部门本机关，既不该推跨部门岗位，也没有平台可比。
-       * 只给一个「本部门XX主任科员」。主任科员是职级、不是领导职务
-       * （2019 职务与职级并行后无「副主任科员」）。lv2 起才进领导职务池。 */
+    /* 职级晋升单候选分支：科员→四主、四主→二主是「职级晋升」，不是职务晋升；
+     * 部委无科建制（2026-12-12 审计 A1），部委 lv2→3（一级主任科员）、
+     * lv3→4（四级调研员）同为职级晋升——基本就在本部委本处室，既不该推跨部门
+     * 岗位，也没有平台可比。只给一个「本部门职级晋升」。主任科员/调研员是职级、
+     * 不是领导职务（2019 职务与职级并行后无「副主任科员」）。
+     * 地方 lv2→3 是股长→副科长的领导职务晋升，仍走下方领导职务池。 */
+    if (type === 'promote' &&
+        (lv <= 1 || (lv <= 3 && ((s.post && s.post.band) || 'county') === 'central'))) {
       var p0 = s.post || {};
       var b0 = p0.band || 'county';
       var toLv0 = Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1 + (s._skipLevel ? 1 : 0));
@@ -764,7 +800,10 @@
           ((s.perf && s.perf.band) || 'pass') !== 'fail';
       }
       var capN = isColdRevive ? coldTo : ((OF.CAP && OF.CAP.promote) || 8);
-      pool = PP.bandPool(to);
+      /* 流动池按来源管理权限锁（2026-12-12 审计 A2）：候选 band 不再直接取
+       * BAND_POOL（那是「全国设岗表」），县乡科级不出县、部委不出部、
+       * 处级锁市、厅级锁省。own 席的 bandOkOwn 仍查 BAND_POOL（建制真源）。 */
+      pool = OF.moveBands(s, to);
       /* 用户 m18906③：晋升必须有一个「原单位晋升」选项——不能全是跨部门的。
        * 若当前层级在目标职级的层级池内，就先给一个留在本机关/内设的竞争岗位
        * （org/dept 沿用当前岗位），再补跨部门候选。 */
@@ -1019,7 +1058,9 @@
             /* 内设出身（局内科室干部）的央地交流少（m22027）：系统口候选也压在同层级，
              * 不放行跨层级——否则「财政局科长直接当外市法院院长」既不合现实，也把
              * boardtest H（内设出身跨层级≤20%）冲到 100%。非内设出身才放开跨层级。 */
-            band: (innerBorn ? curBand : null), sysList: sl
+            band: (innerBorn ? curBand : null), sysList: sl,
+            /* 系统口候选同走管理权限锁（2026-12-12 审计 A2） */
+            bands: pool
           });
           if (c) {
             var k = c.band + '|' + (c.org && c.org.top) + '|' + c.title;
@@ -1144,7 +1185,9 @@
         /* 下派乡镇（2026-11-18 用户：基层履历被看重——县住建局长→镇镇长、
          * 发改委主任→乡党委书记、部门副职→副镇长，都是常规重用路径，此前
          * 被异地重抽+层级池整体冲掉）。仅科级（lv≤3）开放：副处级以上不再
-         * 落乡镇（BAND_POOL 无合法岗位）。乡镇正副职与镇委员会书记见 toTown 分支。 */
+         * 落乡镇（BAND_POOL 无合法岗位）。乡镇正副职与镇委员会书记见 toTown 分支。
+         * 部委来源不开此席（2026-12-12 审计 A2）：部委干部下基层是挂职锻炼
+         * （临时安排），不是重用任职——重用池不出部委（KIND_SEQ 处按来源关）。 */
         { tag: '下派乡镇', kind: 'chief', core: 0.45, toTown: true }
       ];
       /* 平级重用池 6 岗（用户 2026-11-08）：6 席**全部**按四口 50/30/8/12 逐席抽。
@@ -1163,7 +1206,9 @@
        * 2026-11-18 用户：加强条线-地方的交流——「条块互换」提权到与「要害
        * 部门」并列（部门副职↔地方政府办/ other 条线部门是常规交流路径）。 */
       var KIND_SEQ = [0, 2, 3, 4, 4];
-      if (lv <= 3) KIND_SEQ = [0, 2, 3, 4, 4, 5];   /* 科级开放「下派乡镇」席 */
+      /* 科级开放「下派乡镇」席；部委来源不开（2026-12-12 审计 A2：部委干部
+       * 下基层是挂职锻炼，不是重用任职——重用池不出部委） */
+      if (lv <= 3 && bandNow !== 'central') KIND_SEQ = [0, 2, 3, 4, 4, 5];
       /* 重用池也按来源口取配额与部门亲和（同晋升池，2026-11-16） */
       var lawClsR = OF.isLawSrc(s) ? OF.srcClass(s) : null;
       var lawWideR = !!lawClsR && OF.hadGovBoardExp(s) && rng.next() < 0.30;
@@ -1330,7 +1375,9 @@
               if (cR) cR.tag = kR.tag;
             }
           } else {
-          var bR = kR.rePlaces ? (doMove ? PP.bandPool(lv)[Math.floor(rng.next() * PP.bandPool(lv).length)] : bandNow) : bandNow;
+          /* 流动池按来源管理权限锁（2026-12-12 审计 A2）：重用候选不再直接取
+           * BAND_POOL——县乡科级不出县、部委不出部、处级锁市、省直留省直。 */
+          var bR = kR.rePlaces ? (doMove ? OF.moveBands(s, lv)[Math.floor(rng.next() * OF.moveBands(s, lv).length)] : bandNow) : bandNow;
           /* 主官来源的异地部门正职压制（2026-12-09 用户主线审查，见 srcIsChief）：
            * 县委书记重用池曾 14% 出「异地市局局长」——跨市当外市局长是边缘化，
            * 不是重用。主官来源的三类平调席掷出异地且落点是 chief（部门正职）
@@ -1437,12 +1484,16 @@
            * 本级副书记（常委→副书记是主线，secBoost）。 */
           cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng),
             excludeIdle: true, downChief: true, srcBand: srcBandR,
+            /* 系统口候选同走管理权限锁（2026-12-12 审计 A2）：县里科员的
+             * 系统口重用不得冒出省/部委岗 */
+            bands: OF.moveBands(s, lv),
             noCmtChief: srcIsSec || undefined,
             secBoost: srcCmtR ? 4 : undefined, secBand: bandNow });
           var sy2 = 0;
           while (cR && sameAsCur(cR) && sy2++ < 5) {
             cR = OF.sysOffer(s, rng, { lv: lv, cls: clR, core: pickCore(rng),
               rePlaces: true, excludeIdle: true, downChief: true, srcBand: srcBandR,
+              bands: OF.moveBands(s, lv),
               noCmtChief: srcIsSec || undefined,
               secBoost: srcCmtR ? 4 : undefined, secBand: bandNow });
           }
@@ -1454,14 +1505,16 @@
         list = dedupe(list, s);
       }
       if (!sysR && list.length) {
-        var scR = OF.sysOffer(s, rng, { lv: lv });
+        var scR = OF.sysOffer(s, rng, { lv: lv, bands: OF.moveBands(s, lv) });
         if (scR && !sameAsCur(scR)) { scR.type = 'reuse'; scR.tag = '转任系统口'; list[list.length - 1] = scR; }
       }
       list = dedupe(list, s).slice(0, capR);
       /* 6.5 T21：平级重用固定岗数。两个「转任要害部门」若抽到同一机关会被去重掉，
        * 会少一岗，这里补足。 */
       for (i = 0; list.length < capR && i < 20; i++) {
-        var bp = PP.bandPool(lv);
+        /* 补足循环同口径走管理权限锁（2026-12-12 审计 A2/A3：此前的
+         * `bp[(i+1)%bp.length]` 无来源域过滤，是跨 band 污染最大来源） */
+        var bp = OF.moveBands(s, lv);
         var bT = bp[(i + 1) % bp.length];
         var dpT = OF.deptPoolFit(bT,
           (lawClsR && !lawWideR) ? OF.lawDeptPool(bT, lawClsR) : OF.bandDeptPool(bT), lv);
@@ -1554,6 +1607,14 @@
          * 交流轮岗以本地区内跨部门为主，异地是少数：科级 0.10、处级 0.25、
          * 厅级以上 0.40，与晋升/重用的分档口径对齐）。 */
         var crossT = lv >= 6 ? 0.40 : (lv >= 4 ? 0.25 : 0.10);
+        /* 审计 A4（2026-12-12）：内设出身（科室干部/职级岗）的轮岗以**本机关内
+         * 换科室**为主——现实里科员/二主轮岗很少跨机关。约 3/4 的政府口轮岗席
+         * 钉来源机关（org.mid/sec 照常重抽＝换科室），跨机关是少数。
+         * 领导职务（局长/副局长等 depth1）不在此列，照常跨机关交流。 */
+        var innerBornT = !!(s.post && ((s.post.depth || 1) >= 2 ||
+          ['inner', 'staff', 'clerk'].indexOf(s.post.kind) >= 0));
+        var pinDeptT = innerBornT && rng.next() < 0.75 ?
+          (s.post.deptName || (s.post.org && s.post.org.top)) : undefined;
         if (clT === 'gov') {
           var dpT3 = OF.deptPoolFit(b3,
             (lawClsT && !lawWideT) ? OF.lawDeptPool(b3, lawClsT) : OF.bandDeptPool(b3), lv);
@@ -1563,12 +1624,15 @@
              * 副书记来源除外——回常委级副职是降序使用，掷骰同关（2026-12-09 用户） */
             cmtKeep: srcCmtT && !srcIsSecT || undefined,
             noCmt: srcIsSecT || undefined,
+            dept: pinDeptT,
             deptPool: dpT3.length ? dpT3 : undefined
           });
           cT3.type = 'rotate';
           cT3.tag = '交流轮岗';
         } else {
           cT3 = OF.sysOffer(s, rng, { lv: lv, cls: clT, core: pickCore(rng), excludeIdle: true,
+            /* 系统口轮岗同走管理权限锁（2026-12-12 审计 A2） */
+            bands: OF.moveBands(s, lv),
             noCmtChief: srcIsSecT || undefined });
           if (cT3) {
             cT3.type = 'rotate';
@@ -1588,9 +1652,11 @@
         var cTf = PP.candidate(s, rng, {
           band: b3, lv: lv, core: 0.45, rePlaces: rng.next() < crossT, vary: 'tf' + i,
           /* 补足席同主循环：入常来源副职保留常委身份（2026-12-09）；
-           * 副书记来源除外（降序使用，掷骰同关，2026-12-09 用户） */
+           * 副书记来源除外（降序使用，掷骰同关，2026-12-09 用户）；
+           * 内设出身钉本机关同主循环口径（2026-12-12 审计 A4） */
           cmtKeep: srcCmtT && !srcIsSecT || undefined,
           noCmt: srcIsSecT || undefined,
+          dept: pinDeptT,
           deptPool: dpTf.length ? dpTf : undefined
         });
         if (!cTf || OF.chiefToGovChief(s, cTf)) continue;   /* 补足也不得出书记→政府主官 */
@@ -1600,7 +1666,7 @@
         list = dedupe(list, s);
       }
       if (!sysT && list.length) {
-        var scT = OF.sysOffer(s, rng, { lv: lv });
+        var scT = OF.sysOffer(s, rng, { lv: lv, bands: OF.moveBands(s, lv) });
         if (scT) { scT.type = 'rotate'; scT.tag = '交流轮岗·系统口'; list[list.length - 1] = scT; }
       }
     } else if (type === 'demote') {
@@ -1636,8 +1702,11 @@
           var replacement;
           if (repair % 3 === 0) replacement = OF.sysOffer(s, rng, { lv: lv, excludeIdle: true });
           else if (repair % 3 === 1) replacement = PP.candidate(s, rng, {
-            band: PP.bandPool(lv)[Math.floor(rng.next() * PP.bandPool(lv).length)],
-            lv: lv, rePlaces: true, developed: true, noSecretary: false
+            /* 补位同口径走管理权限锁（2026-12-12 审计 A2）；
+             * 内设出身（轮岗以本机关换科室为主，审计 A4）补位也钉来源机关 */
+            band: OF.moveBands(s, lv)[Math.floor(rng.next() * OF.moveBands(s, lv).length)],
+            lv: lv, rePlaces: true, developed: true, noSecretary: false,
+            dept: (type === 'rotate' && pinDeptT) || undefined
           });
           else {
             replacement = PP.sysCandidate(s, rng, { band: srcPost.band, lv: lv,
