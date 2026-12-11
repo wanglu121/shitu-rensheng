@@ -202,7 +202,10 @@
         return ST.content.pickDept(rng, (s.post && s.post.band) || 'county');
       case 'subunit': {
         /* 下属企事业单位（用户 m15062）：城投、自来水、公交这类。
-         * 「下属单位来人盖章」原来只能写死「下属单位一名同志」，现在能落到具体一家。 */
+         * 「下属单位来人盖章」原来只能写死「下属单位一名同志」，现在能落到具体一家。
+         * 第三步起从设定档取名：一局一套稳定的下属单位，跨月引用同一实体。 */
+        var cs = ST.content.canonSubunits ? ST.content.canonSubunits(s) : null;
+        if (cs && cs.length) return rng.pick(cs);
         return rng.pick(ST.content.names.subunit || ['城投公司', '自来水公司', '公交集团']);
       }
       case 'unit': {
@@ -262,8 +265,12 @@
         }
         return place + mname;
       }
-      case 'org':
+      case 'org': {
+        /* 第三步起从设定档取名：一局一套稳定的企业名单，跨月引用同一实体。 */
+        var cc = ST.content.canonCorps ? ST.content.canonCorps(s) : null;
+        if (cc && cc.length) return rng.pick(cc);
         return rng.pick(ST.content.names.corp) || '宏远实业';
+      }
       case 'person':
         return I.person(s, rng);
       case 'cadre':
@@ -337,16 +344,11 @@
         return md + '月' + dd + '日';
       }
       case 'project': {
-        /* 项目名要贴本部门口：教育局不能出现「装备制造项目」（用户 m05689 ②） */
-        var PRJ = {
-          edu: ['新建学校', '学校改扩建', '义务教育薄弱环节改造', '学前教育扩容',
-                '智慧校园', '校园安全提升', '产教融合实训基地'],
-          fin: ['财政专项资金', '预算绩效评价', '政府投资项目'],
-          dev: ['重点建设', '基础设施补短板', '产业园区配套'],
-          pub: ['平安建设', '智慧警务', '基层派出所建设', '道路交通安全']
-        };
-        var pl = PRJ[I.lineOf(s)];
-        if (pl) return rng.pick(pl) + '项目';
+        /* 项目名要贴本部门口：教育局不能出现「装备制造项目」（用户 m05689 ②）。
+         * 第三步起项目名落设定档：每条线登记一小批稳定项目名，跨月引用同一实体；
+         * 未铺词表的条线保持原逻辑（项目链名 / 产业+项目）。 */
+        var cp = ST.content.canonProjects ? ST.content.canonProjects(s, I.lineOf(s)) : null;
+        if (cp && cp.length) return rng.pick(cp) + '项目';
         return (s.chains && s.chains[0] && s.chains[0].name) ||
                (rng.pick(ST.content.names.sector) || '产业') + '项目';
       }

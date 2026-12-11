@@ -543,10 +543,13 @@
     return Math.max(3, Math.min(30, v));
   };
 
-  /* ---- 人名：关键人物优先，其次普通命名池 ---- */
+  /* ---- 人名：关键人物优先，其次设定档条线人名池，最后普通命名池 ---- */
   I.person = function (s, rng) {
     var ks = (s.people || []).filter(function (p) { return p && p.alive !== false; });
     if (ks.length && rng.chance(0.55)) return rng.pick(ks).name;
+    /* 第三步设定档：背景人名按条线登记成池，跨月引用同一批人（旧档缺省回落） */
+    var cp = ST.content.canonPeople ? ST.content.canonPeople(s, I.lineOf(s)) : null;
+    if (cp && cp.length) return rng.pick(cp);
     return ST.content.personName(rng);
   };
 

@@ -94,7 +94,7 @@
         !objectFields(s, ['rng', 'pay', 'acc', 'entry', 'asset', 'family', 'skipLedger', 'evSkip',
           'evShow', 'fpShow', 'sceneShow', 'linkState', '_monthSrcUsed', 'panelBase', 'panelY0',
           'worldAxis', 'pendingReview', 'pendingOffer', 'perfPlan', 'over', 'stocks', 'careerDiag', 'riskLedger',
-          'caseFactShown']) ||
+          'caseFactShown', 'canon']) ||
         !textFields(s.post, ['band', 'kind', 'title', 'deptName', 'lineOrg', 'sys', 'line',
           'prov', 'city', 'county', 'town', 'place']) ||
         !objectFields(s.post, ['org']) || !optional(s.post.clusters, strings) || !optional(s.post.hats,strings)) return false;
