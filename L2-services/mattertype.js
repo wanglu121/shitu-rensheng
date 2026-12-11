@@ -124,6 +124,18 @@
   };
   M.MATRIX = MATRIX;
 
+  /* 矩阵解析单一入口（第五波收拢）：动作×落列 → 结算格。
+   * 瞒报侥幸推进（conceal×好侧）矩阵未给政绩档，在此统一记差档——
+   * 瞒报不该给好政绩。项目链 matrixResult 与一次性事件 oneOffOf 都走这里，
+   * 结算语义只此一份；未知动作按拖处理（baseline），不炸。 */
+  M.matrixResolve = function (act, col) {
+    var res = MATRIX[act] && MATRIX[act][col] || { advance: false, baseline: true };
+    if (act === 'conceal' && res.advance === true && !res.tier) {
+      res = Object.assign({}, res, { tier: 'poor' });
+    }
+    return res;
+  };
+
   /* ---------------- 注册与校验 ---------------- */
   var TYPES = {};
 
@@ -338,27 +350,18 @@
     if (!node && def.nodes && def.nodes.length) node = def.nodes[def.nodes.length - 1];
     var band = M.truthBandAt(def, node && node.id, truth);
     var col = M.matrixColumn(act, band);
+    /* 结算语义查矩阵单一入口（第五波收拢）：tier/exposure/各结果标记全部
+     * 来自 matrixResolve，本函数只补一次性事件自己的审查线索记账。 */
+    var cell = M.matrixResolve(act, col);
     var out = { act: act, band: band, col: col, truth: truth,
-      tier: 'pass', exposure: 0, review: 0,
-      idle: false, defused: false, partial: false, baseline: false,
-      riskyEvent: false, auditRisk: false, collapse: false };
-    if (act === 'verify') {
-      if (col === 'bad') { out.tier = 'good'; out.defused = true; }
-      else { out.idle = true; out.review = 1; }
-    } else if (act === 'condition') {
-      if (col === 'bad') { out.partial = true; out.exposure = 1; out.review = 1; }
-      else out.tier = 'good';
-    } else if (act === 'defer') {
-      out.baseline = true;
-    } else if (act === 'push') {
-      if (col === 'bad') { out.exposure = 2; out.riskyEvent = true; out.review = 2; }
-      else out.tier = 'good';
-    } else if (act === 'conceal') {
-      if (col === 'bad') { out.collapse = true; }
-      else { out.tier = 'poor'; out.exposure = 3; out.auditRisk = true; out.review = 3; }
-    } else {
-      out.baseline = true;   /* 未知动作按拖处理，不炸 */
-    }
+      tier: cell.tier || 'pass', exposure: cell.exposure || 0, review: 0,
+      idle: !!cell.idle, defused: !!cell.defused, partial: cell.advance === 'partial',
+      baseline: !!cell.baseline,
+      riskyEvent: !!cell.riskyEvent, auditRisk: !!cell.auditRisk, collapse: !!cell.collapse };
+    /* 审查线索记账（一次性事件口径）：白核/部分推进记苗头，冒进、瞒报侥幸递增。 */
+    if (out.idle || out.partial) out.review = 1;
+    if (out.riskyEvent) out.review = 2;
+    if (out.auditRisk) out.review = 3;
     return out;
   };
 

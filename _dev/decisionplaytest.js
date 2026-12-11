@@ -51,6 +51,10 @@ eq(full.acc.count, count, '到期反馈不重复计算办件数');
  * 推进型（取舍）走折中动作，实情好落 good 档、差落 partial 减半，政绩始终为正。 */
 eq(ST.model.polTotal(full), 0, '核实排雷不记政绩（verify 实情好落 idle）');
 ok(ST.model.polTotal(part) > 0, '推进型办理兑现后记录政绩');
+/* 第五波收拢：瞒报侥幸推进（conceal×好侧）统一记差档——矩阵解析单一入口，
+ * 项目链与一次性事件共用，瞒报不给好政绩；撞实情差照旧进烂尾。 */
+eq(ST.svc.mattertype.matrixResolve('conceal', 'good').tier, 'poor', '瞒报侥幸推进记差档（矩阵解析单一入口）');
+eq(ST.svc.mattertype.matrixResolve('conceal', 'bad').collapse, true, '瞒报撞实情差进烂尾管道');
 eq(full.yearGreat, 1, '实际重大办结只记录一次');
 const fulfilled = clone(full); D.tick(full, []);
 eq(full.panels, fulfilled.panels, '同月重绘或重复tick不重复兑现');

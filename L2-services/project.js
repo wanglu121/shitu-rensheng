@@ -437,11 +437,9 @@
     var def = MT.get(p.typeKey || '', familyOf(p.cluster));
     var band = MT.truthBandAt(def, stage, truth);
     var col = MT.matrixColumn(act, band);
-    var res = MT.MATRIX[act][col] || { advance: false, baseline: true };
-    /* 瞒报侥幸推进：矩阵未给政绩档，按既有口径记差档（瞒报不该给好政绩） */
-    if (act === 'conceal' && res.advance === true && !res.tier) {
-      res = Object.assign({}, res, { tier: 'poor' });
-    }
+    /* 矩阵解析走 mattertype 单一入口（第五波收拢）：瞒报侥幸记差档的补丁
+     * 已收进 matrixResolve，项目链与一次性事件共用同一份结算语义。 */
+    var res = MT.matrixResolve(act, col);
     return { band: band, col: col, res: res };
   }
 
