@@ -108,7 +108,7 @@ JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 
 ## 实际限制
 
-- 本开发环境未安装 .NET SDK，C# 存储修复尚未在 Windows 编译和运行；CI 的 `native-build.yml` 会在 Windows runner 上补上编译验证，人工装包的行为验证待补。
+- 本开发环境未安装 .NET SDK，C# 存储修复尚未在 Windows 编译和运行；需在有 .NET 8 SDK 的机器上做编译验证，人工装包的行为验证待补。
 - Android 验证是实际存储类的 JVM 文件行为验证；Context 和 JavascriptInterface 用测试桩，JSON 用真实库。不代表 Android SDK 构建、APK 安装或设备 WebView 已验收。
 - **真机安装与存档读写已由用户于 2026-12-11 在实际设备上验证通过**，这一条不再列为限制。
 - 资源校验覆盖生成的静态资源目录，不声称已验收未生成的最终安装包。
@@ -131,7 +131,7 @@ JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 | 缺口 | 处理 | 位置 |
 |---|---|---|
 | Android `listKeys` 缺文件名↔键一致性校验（Node/Windows 有，Android 漏） | 补齐校验；JVM 测试新增 4 项覆盖；Node 侧补一条同名不匹配用例 | `platform/android/.../StorageBridge.java`、`platform/tests/native/StorageBridgeTest.java`、`platform/tests/file-storage-backend.test.js` |
-| 没有任何 CI | 新增 `ci.yml`（平台验收 + 资源同源核对 + 49 套件全量回归）与 `native-build.yml`（原生安装包，手动/tag 触发） | `.github/workflows/` |
+| 验收流程散在多处、每次手敲几条命令 | 新增 `platform/scripts/ci.js`：一条命令跑平台验收 + 49 套件全量回归（可选加 Android Java 编译校验），统一汇总与退出码，不依赖 bash | `platform/scripts/ci.js` |
 | 版本号漂移（build.gradle 0.75 / README 首行 v0.71） | 建立唯一真源 `version.json`；build.gradle 与 README 头部由自动化测试强制一致 | `version.json`、`platform/tests/version-consistency.test.js` |
 | 三端存档格式差异没写清 | 单独成文：行为契约六条 + 格式差异与不迁移的理由 | `docs/STORAGE-CONTRACT.md` |
 | memory 兜底静默丢档 | 垫片暴露 `persistent` 标志；页面启动时给出不落盘告警 | `platform/shared/storage-bridge.js`、`boot.js` |

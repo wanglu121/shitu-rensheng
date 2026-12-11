@@ -18,24 +18,26 @@ platform/
     app/src/main/java/com/wanglu/shitu/{MainActivity,StorageBridge}.java
     app/src/main/assets/         由 sync-assets.js 生成
   scripts/
+    ci.js                        本地一键验收：平台验收 + 全量回归 + 可选 Java 编译
     sync-assets.js               按 index.html 引用顺序同步资源到两端 + SHA-256 清单
     content-scan.js              Q16 三类硬禁扫描（机械类走词表，语义类出人工复核清单）
     content-redlines.json        词表（由用户维护，仓库不预置现实政治专名）
-    run-tests.js                 一键验收
+    run-tests.js                 平台验收（垫片/存档/资源/红线/版本）
     build-android.ps1            Android APK 构建（工具链自动定位）
     build-windows.ps1            Windows 宿主构建（dotnet 自动定位）
     build-installer.ps1          Windows 安装器构建（Inno Setup 6）
   tests/                        Node 测试（无第三方依赖）
 ../version.json                 版本号唯一真源（version / versionCode）
 ../docs/IMPLEMENTATION-PLAN.md  分阶段实施规划
-../.github/workflows/           CI（平台验收 + 全量回归；原生构建手动/打 tag 触发）
 ```
 
-## 一条命令验收
+## 平台验收
 
 ```bash
 node platform/scripts/run-tests.js
 ```
+
+（要连全量回归一起跑，用 `node platform/scripts/ci.js`。）
 
 覆盖：垫片三模式、真实 `save.js` 的写入/删除失败与导入校验、四档入池抽样、Node 文件备份回退、两端实际资源哈希、破坏资源的故障测试、版本号单一真源校验，以及机械红线扫描。该命令不编译 Java/C#，不代表原生安装包已经验收。
 
@@ -156,11 +158,19 @@ node platform/scripts/bump-version.js --dry-run    # 只看会改成什么
 比对产物内 `assets/**` 与仓库源文件的 SHA-256，应当 0 不一致
 （`assets-manifest.json` 是 sync 生成物，源里没有属正常）。
 
-## CI
+## 一键验收（本地）
 
-`.github/workflows/ci.yml`：push / PR 自动跑**平台验收**、**随包资源同源核对**与**全量回归**（49 个 `_dev` 套件 + 平台验收）。
+```bash
+node platform/scripts/ci.js                    # 平台验收 + 全量回归
+node platform/scripts/ci.js --skip-regression  # 只跑平台验收（快）
+node platform/scripts/ci.js --with-java        # 额外做 Android Java 源码编译校验
+```
 
-`.github/workflows/native-build.yml`：原生安装包构建（Android release APK、Windows 发布目录），需要额外工具链、成本高，**手动触发或打 `v*` tag 时才跑**。
+输出统一汇总与退出码：任何一步失败 → 退出码 1。回归那一步直接跑 `node _dev/regression.js`（`fullregress.sh` 只是 exec 它），**不依赖 bash**，Windows 上同样可用。
+
+`--with-java` 需要 JDK 17+（`JAVA_HOME` 或 PATH 上有 `javac`）；缺 `org.json` / `android.jar` 会自动下载到 `.ci-libs/`（已 gitignore）。
+
+> 本仓库**不用 GitHub Actions**：只有一个开发者，本机跑完全等价，而 Actions 需要给令牌额外开 `workflow` 权限——不划算，于是把验收收回成本地一条命令。
 
 ## 明确未做
 
