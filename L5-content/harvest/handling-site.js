@@ -45491,6 +45491,77 @@
    "M@gov",
    "P@gov"
   ]
+ },
+ {
+  "id": "agri.C5.a",
+  "line": "agri",
+  "ownerLine": "agri",
+  "affair": "executive",
+  "phase": 5,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "size": 1,
+  "cluster": "agri_water",
+  "source": "own",
+  "urgency": 1,
+  "priority": 1,
+  "decay": 0,
+  "flags": {
+   "overreach": false,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {
+   "days": {
+    "kind": "days"
+   }
+  },
+  "title": "农田工程量需要按真实签证核定",
+  "body": "高标准农田项目的渠道与土方计量超过合同图纸，监理签字没有完整说明新增范围。农业农村机关须核对实际工程量和批准变更，付款按合法合同及预算程序办理。",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "拟核清工程量后提出核减支付意见：调图纸、监理日志和现场照片逐项核，差量部分要求重新测量，核减后再签，报主管审定"
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "拟分开合同内与争议工程量支付：已核实合格部分先付，图纸外增量复测后再议，以分次结算换取施工方合法款项及时到账，报主管审定"
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "拟退回工程量确认单复核：附图纸差异和监理签证，待现场复测明确后再签报，报主管审定"
+   },
+   {
+    "act": "push",
+    "mods": {},
+    "advance": true,
+    "text": "迁就施工方虚增工程款：按未经核实的申报量签报付款，把核查推给以后审计"
+   }
+  ],
+  "bandGate": [
+   "county"
+  ],
+  "version": 4,
+  "portfolio": false,
+  "foundationDaily": true,
+  "achievement": "business",
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov"
+  ]
  }
 ];
 })(typeof window !== 'undefined'

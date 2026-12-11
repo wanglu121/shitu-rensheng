@@ -455,78 +455,7 @@
    "P@gov"
   ]
  },
- {
-  "id": "agri.C5.a",
-  "line": "agri",
-  "ownerLine": "agri",
-  "affair": "executive",
-  "phase": 5,
-  "roles": [
-   "C",
-   "D",
-   "E",
-   "M",
-   "P"
-  ],
-  "size": 1,
-  "cluster": "agri_water",
-  "source": "own",
-  "urgency": 1,
-  "priority": 1,
-  "decay": 0,
-  "flags": {
-   "overreach": false,
-   "corrupt": false,
-   "frontline": false
-  },
-  "slots": {
-   "days": {
-    "kind": "days"
-   }
-  },
-  "title": "农田工程量需要按真实签证核定",
-  "body": "高标准农田项目的渠道与土方计量超过合同图纸，监理签字没有完整说明新增范围。农业农村机关须核对实际工程量和批准变更，付款按合法合同及预算程序办理。",
-  "opts": [
-   {
-    "act": "verify",
-    "mods": {},
-    "text": "拟核清工程量后提出核减支付意见：调图纸、监理日志和现场照片逐项核，差量部分要求重新测量，核减后再签，报主管审定"
-   },
-   {
-    "act": "condition",
-    "mods": {},
-    "text": "拟分开合同内与争议工程量支付：已核实合格部分先付，图纸外增量复测后再议，以分次结算换取施工方合法款项及时到账，报主管审定"
-   },
-   {
-    "act": "defer",
-    "mods": {},
-    "text": "拟退回工程量确认单复核：附图纸差异和监理签证，待现场复测明确后再签报，报主管审定"
-   },
-   {
-    "act": "push",
-    "mods": {},
-    "advance": true,
-    "text": "迁就施工方虚增工程款：按未经核实的申报量签报付款，把核查推给以后审计"
-   }
-  ],
-  "bandGate": [
-   "county"
-  ],
-  "version": 4,
-  "portfolio": false,
-  "foundationDaily": true,
-  "achievement": "business",
-  "vbuild": "daily",
-  "vkeys": [
-   "C@gov.staff",
-   "C@gov.inner",
-   "D@gov",
-   "E@gov",
-   "M@gov",
-   "P@gov"
-  ]
- },
- {
+{
   "id": "gov.M6.relief_accounts",
   "roles": [
    "C",
@@ -37910,6 +37839,319 @@
    "E@gov",
    "M@gov",
    "P@gov"
+  ]
+ },
+ {
+  "id": "fin.C4.a",
+  "line": "fin",
+  "ownerLine": "fin",
+  "affair": "clerical",
+  "phase": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "size": 0.5,
+  "cluster": "urban",
+  "source": "own",
+  "urgency": 0,
+  "priority": 1,
+  "decay": 1,
+  "flags": {
+   "overreach": false,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {
+   "project": {
+    "kind": "project"
+   },
+   "dept": {
+    "kind": "dept"
+   }
+  },
+  "title": "合同与工程量不一致的支付申请",
+  "body": "{project}申请付款，送审清单与合同计量范围不一致。监理签字不能证明所有款项均满足支付条件；本机关须分开已核实、争议和未取得合法预算依据的部分。",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "对照合同、计量和预算依据核实全量支付条件，将已核与待核结论一并拟报主管"
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "只对可独立计量且具备合法条件的部分拟报支付，争议工程单列复核期限，接受分次回款"
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "保存合同差异和缺失签证，提出补核清单报主管，未满足条件的继续待核"
+   },
+   {
+    "act": "push",
+    "mods": {},
+    "text": "按未经核实的申报量直接签报全部合格支付，隐去合同与计量差异"
+   }
+  ],
+  "bandGate": [
+   "county"
+  ],
+  "version": 4,
+  "portfolio": false,
+  "foundationDaily": true,
+  "achievement": "business",
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov"
+  ]
+ },
+ {
+  "id": "fin.E3.c",
+  "line": "fin",
+  "ownerLine": "fin",
+  "affair": "executive",
+  "phase": 3,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "size": 1.5,
+  "cluster": "agri_water",
+  "source": "own",
+  "urgency": 2,
+  "priority": 1,
+  "decay": 0,
+  "flags": {
+   "overreach": false,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {
+   "place": {
+    "kind": "place"
+   },
+   "amount": {
+    "kind": "money"
+   },
+   "dept": {
+    "kind": "dept"
+   }
+  },
+  "title": "救灾支出与后续应急储备如何兼顾",
+  "body": "属地报送{place}灾损与抢修需求{amount}，已有预备费也要保障后续风险。本机关须核清用途、支出责任和合法补助渠道，再按财政程序形成方案。",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "核灾损急需并合法动预备费：先核灾情和抢修清单，按急需动用预备费，同时向上报灾情争取补助"
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "分段保障抢通再修复：依法先安排最急部分，其余申请预算调剂与上级补助，接受完整修复分期"
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "提交灾损资金方案会审：附清单与预备费余额，待有权机关批准后支付"
+   },
+   {
+    "act": "push",
+    "mods": {},
+    "advance": true,
+    "text": "未走审批按申请全拨：以灾情要紧跳过必要核验，把预备费一次花尽"
+   }
+  ],
+  "bandGate": [
+   "county"
+  ],
+  "version": 4,
+  "portfolio": false,
+  "foundationDaily": true,
+  "achievement": "business",
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov"
+  ]
+ },
+ {
+  "id": "fin.M3.b",
+  "line": "fin",
+  "ownerLine": "fin",
+  "affair": "service",
+  "phase": 3,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "size": 2,
+  "cluster": "urban",
+  "source": "key",
+  "urgency": 0,
+  "priority": 2,
+  "decay": 0,
+  "flags": {
+   "overreach": true,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {
+   "project": {
+    "kind": "project"
+   },
+   "amount": {
+    "kind": "money"
+   },
+   "org": {
+    "kind": "org"
+   }
+  },
+  "title": "已建工程后续资金未落实",
+  "body": "{project}主体已完成，后续{amount}尚无落实的资金来源。项目单位要求企业垫资，后续付款、维护费用和缓建成本还需核实。",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "核对后续付款和维护费用，按现有预算提出资金安排"
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "先保障维护和已到期付款，其余工程等资金到位再做"
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "提交付款义务和资金缺口，请会议研究，暂不承诺企业垫资"
+   },
+   {
+    "act": "push",
+    "mods": {
+     "overreach": 1
+    },
+    "advance": true,
+    "text": "签回购协议让平台垫资续建，不把偿还义务记入账内"
+   }
+  ],
+  "bandGate": [
+   "county"
+  ],
+  "version": 4,
+  "portfolio": false,
+  "foundationDaily": true,
+  "achievement": "business",
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov"
+  ]
+ },
+{
+  "id": "gov.E5.a",
+  "line": "gov",
+  "ownerLine": "gov",
+  "affair": "service",
+  "phase": 5,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "size": 2,
+  "cluster": "commerce_soe",
+  "source": "own",
+  "urgency": 0,
+  "priority": 1,
+  "decay": 0,
+  "flags": {
+   "overreach": true,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {
+   "subject": {
+    "kind": "word"
+   },
+   "org": {
+    "kind": "org"
+   },
+   "amount": {
+    "kind": "money"
+   }
+  },
+  "title": "民生保障与续建投入如何衔接",
+  "body": "已开工的{subject}需要后续{amount}，但工资和必要民生支出也有缺口。财政已提示真实债务压力。政府须在合法预算与支持渠道内研究，不以企业垫资掩盖无资金的承诺。",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "attr": {
+     "sub": 1
+    },
+    "text": "保工资民生并分期项目申请资金：先保工资与民生，项目按进度分期、同步报上级争取资金"
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "压减合法可调支出续建关键阶段：保障工资民生及债务底线，预算调整获批准后投入项目，其他项目暂缓"
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "提交项目后续资金预算审查：如实报告债务风险和停工影响，获合法资金后续建，不要求企业无偿垫资"
+   },
+   {
+    "act": "push",
+    "mods": {
+     "overreach": 1
+    },
+    "advance": true,
+    "text": "通过平台违法举债填项目缺口：通过平台公司再借一笔，把眼前的洞先补上"
+   }
+  ],
+  "bandGate": [
+   "county"
+  ],
+  "version": 4,
+  "portfolio": false,
+  "foundationDaily": true,
+  "achievement": "business",
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
   ]
  }
 ];
