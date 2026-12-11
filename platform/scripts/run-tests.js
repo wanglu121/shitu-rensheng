@@ -1,6 +1,11 @@
 'use strict';
-/* M1 一键验收：测试套件 + 资源同步同源校验 + 内容红线扫描。
+/* 平台验收：测试套件 + 资源同步同源校验 + 内容红线扫描。
  * 用法：node platform/scripts/run-tests.js
+ *       node platform/scripts/run-tests.js --skip=effect,source-balance   迭代期快跑
+ *       node platform/scripts/run-tests.js --only=storage-bridge,version-consistency
+ *
+ * 全量约 2 分钟，其中 effect 与 source-balance 两个游戏规则大套件占掉绝大多数时间；
+ * 迭代期用 --skip 跳过它们，其余套件 10 秒内跑完。
  */
 const suites = [
   { name: 'storage-bridge', mod: require('../tests/storage-bridge.test.js') },
@@ -16,6 +21,18 @@ const suites = [
   { name: 'content-scan', mod: require('./content-scan.js') }
 ];
 
+const RUN_LIST = ['storage-bridge', 'entry-pool', 'file-storage-backend', 'effect', 'source-balance',
+  'ui-hooks', 'asset-integrity', 'version-consistency', 'bump-version'];
+
+/* --skip=a,b 跳过指定套件；--only=a,b 只跑指定套件 */
+function argList(name) {
+  const hit = process.argv.find(a => a.indexOf(name + '=') === 0);
+  return hit ? hit.slice(name.length + 1).split(',').map(s => s.trim()).filter(Boolean) : [];
+}
+const SKIP = argList('--skip');
+const ONLY = argList('--only');
+const ACTIVE = RUN_LIST.filter(n => (ONLY.length ? ONLY.indexOf(n) >= 0 : true) && SKIP.indexOf(n) < 0);
+
 const byName = n => suites.find(s => s.name === n).mod;
 let failed = 0;
 let passed = 0;
@@ -26,9 +43,16 @@ function report(suite, name, ok, error) {
 }
 
 console.log('== 全量验收 ==\n');
+if (SKIP.length || ONLY.length) {
+  console.log('套件筛选：' + (ONLY.length ? 'only=' + ONLY.join(',') : '') +
+    (SKIP.length ? ' skip=' + SKIP.join(',') : '') +
+    ' → 实际跑 ' + ACTIVE.length + '/' + RUN_LIST.length + '\n');
+}
 
-['storage-bridge', 'entry-pool', 'file-storage-backend', 'effect', 'source-balance', 'ui-hooks', 'asset-integrity', 'version-consistency', 'bump-version'].forEach(name => {
+ACTIVE.forEach(name => {
+  const t0 = Date.now();
   byName(name).run().forEach(r => report(name, r.name, r.ok, r.error));
+  console.log('  (' + name + ' 用时 ' + ((Date.now() - t0) / 1000).toFixed(1) + 's)\n');
 });
 
 const syncResult = byName('sync-assets').sync();

@@ -8,8 +8,9 @@
  * 而 Actions 需要给令牌额外开 workflow 权限——不值得，于是收回成本地。
  *
  * 用法：
- *   node platform/scripts/ci.js                    # 平台验收 + 全量回归
- *   node platform/scripts/ci.js --skip-regression  # 只跑平台验收（快）
+ *   node platform/scripts/ci.js                    # 平台验收 + 全量回归（约 14 分钟）
+ *   node platform/scripts/ci.js --fast             # 迭代期快跑：只跑平台验收的即时套件（约 10 秒）
+ *   node platform/scripts/ci.js --skip-regression  # 只跑完整平台验收（约 2 分钟）
  *   node platform/scripts/ci.js --with-java        # 额外做 Android Java 编译校验
  * ========================================================================== */
 
@@ -28,7 +29,10 @@ const ANDROID_JAR_URL = 'https://repo1.maven.org/maven2/org/robolectric/android-
 function parseArgs(argv) {
   return {
     skipRegression: argv.includes('--skip-regression'),
-    withJava: argv.includes('--with-java')
+    withJava: argv.includes('--with-java'),
+    /* --fast：迭代期用。平台验收跳过两个游戏规则大套件（effect 约 69s、
+       source-balance 约 56s），且不跑全量回归 —— 10 秒内出结果。 */
+    fast: argv.includes('--fast')
   };
 }
 
@@ -100,8 +104,10 @@ function runSync(cmd, args, opts) {
 
 /* ---- 三步 ---- */
 
-async function stepPlatform() {
-  const r = runSync(process.execPath, ['platform/scripts/run-tests.js']);
+async function stepPlatform(opts) {
+  const args = ['platform/scripts/run-tests.js'];
+  if (opts.fast) args.push('--skip=effect,source-balance');
+  const r = runSync(process.execPath, args);
   return { ok: r.code === 0, code: r.code };
 }
 
@@ -148,8 +154,8 @@ async function stepAndroidJava() {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const steps = [
-    { title: '平台验收（垫片/存档/资源/红线/版本）', run: stepPlatform },
-    opts.skipRegression ? null : { title: '全量回归（49 套件）', run: stepRegression },
+    { title: '平台验收（垫片/存档/资源/红线/版本）', run: () => stepPlatform(opts) },
+    (opts.skipRegression || opts.fast) ? null : { title: '全量回归（49 套件）', run: stepRegression },
     opts.withJava ? { title: 'Android Java 编译 + 存储类 JVM 验证', run: stepAndroidJava } : null
   ].filter(Boolean);
 

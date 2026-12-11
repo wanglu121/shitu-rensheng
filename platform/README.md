@@ -161,10 +161,22 @@ node platform/scripts/bump-version.js --dry-run    # 只看会改成什么
 ## 一键验收（本地）
 
 ```bash
-node platform/scripts/ci.js                    # 平台验收 + 全量回归
-node platform/scripts/ci.js --skip-regression  # 只跑平台验收（快）
+node platform/scripts/ci.js                    # 平台验收 + 全量回归（约 14 分钟）
+node platform/scripts/ci.js --fast             # 迭代期快跑（约 10 秒）
+node platform/scripts/ci.js --skip-regression  # 只跑完整平台验收（约 2 分钟）
 node platform/scripts/ci.js --with-java        # 额外做 Android Java 源码编译校验
 ```
+
+**`--fast` 是什么**：平台验收里 `effect`（约 69s）和 `source-balance`（约 56s）两个游戏规则大套件占掉绝大多数时间，其余套件都在 1 秒内。`--fast` 跳过这两个、不跑全量回归，**10 秒出结果**，适合改一行就跑一遍。发布前再跑完整的一套。
+
+`run-tests.js` 本身也支持筛选：
+
+```bash
+node platform/scripts/run-tests.js --skip=effect,source-balance
+node platform/scripts/run-tests.js --only=storage-bridge,version-consistency
+```
+
+每个套件结束后会打印自己的用时，方便定位慢在哪。
 
 输出统一汇总与退出码：任何一步失败 → 退出码 1。回归那一步直接跑 `node _dev/regression.js`（`fullregress.sh` 只是 exec 它），**不依赖 bash**，Windows 上同样可用。
 
