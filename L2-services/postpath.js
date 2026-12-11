@@ -339,12 +339,14 @@
     var org = { top: '', mid: '', sec: '', sub: '' };
     if (band === 'central') {
       org.top = rng.pick(O.ministry);
-      /* #296（用户「厅局司下面处科直接拼接」）：部委本级领导（lv≥8 副部长/部长，
-       * 含委员会部门改称的副主任/主任）不挂司局——司局名只属于司局本级及以下
-       * 岗位（lv≤7 司长/副司长/处长/科长…），否则拼出「民政部执法监督局·部长」。
-       * 抽取保持无条件、仅按档位落值，避免扰动既有随机流与回归基线。 */
+      /* #296（用户「厅局司下面处科直接拼接」）：部委本级领导（lv≥9 副部长/部长）
+       * 不挂司局——司局名只属于司局本级及以下岗位（lv≤8 司长/副司长/处长/科长…，
+       * 司长是司局正职、内设机构不进班子），否则拼出「民政部执法监督局·部长」。
+       * 注意：真闸门在 institutions.pickPath 的 max.central=8（下方 assignUnits 会
+       * 用 pickPath 结果覆盖此处的 org），此行仅作同口径落值、保持注释与行为一致
+       * （2026-12-12 修正：原 lv≥8 注释误伤司长，且曾把此死代码误当真闸门）。 */
       var midPick = rng.pick(O.bureau);
-      org.mid = (lv <= 7) ? midPick : '';
+      org.mid = (lv <= 8) ? midPick : '';
       /* 司（depth1）→处室（depth2）→科（depth3）逐级生成内设单位名：
        * 处长/副处长(depth2)要落具体处室、科长/副科长(depth3)再落科。
        * 旧逻辑只在 depth>=3 才生成处室名，导致处长拿不到处室名，
@@ -1504,9 +1506,10 @@
           org.top = dept || deptPick(O.ministry);
         }
       }
-      /* #296：部委本级领导（lv≥8）不挂司局（同 genPost）——抽取无条件，落值按档位 */
+      /* #296：部委本级领导（lv≥9）不挂司局——真闸门在 institutions.pickPath
+       * 的 max.central=8（下方 assignUnits 会覆盖此处 org），此行仅同口径落值 */
       var midPick = rng.pick(O.bureau);
-      org.mid = (lv <= 7) ? midPick : '';
+      org.mid = (lv <= 8) ? midPick : '';
       /* 同 genPost：处长落处室名、科长再落科名，避免「社会司处」硬拼；
        * 处室/科按职务后缀挑（处长落「X处」、科长落「X科」），不落「办公室」。 */
       if (depth >= 2) org.sec = pickUnit(O.division, title);
