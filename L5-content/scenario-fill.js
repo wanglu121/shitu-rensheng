@@ -1,6 +1,10 @@
 /* 同一业务模板的事实条件填充。四轴改变证据、可办范围和核验动作；
  * 不增加模板、不改变角色权限，不把姓名、金额或来件渠道算作独立情境。
- * seed + uid 独立派生，不推进存档随机流；后续保留原条件及实际补证。 */
+ * seed + uid 独立派生，不推进存档随机流；后续保留原条件及实际补证。
+ * 2026-12-11 用户反馈「事件很空、重复概率高」：题材档案的事实句（defect）
+ * 原来每题材只有一句，六个状态、各层级、各月份反复引用同一句话。现支持
+ * 每题材多句具体事实（profile.defects），作为第五轴参与条件组合与去重——
+ * 同一题材的同一条件组合五年内不重现的既有口径，对事实句同样生效。 */
 (function (ST) {
   'use strict';
   var C = ST.content, F = C.scenarioFill = {};
@@ -8,17 +12,31 @@
     evidence:['complete','originalMissing','versionsConflict','partVerified'],
     scope:['independent','sharedPrerequisite','criticalFirst','unitInterface'],
     resource:['available','limited','continuousService','reviewLate'],
-    method:['originals','crossCheck','sampleExpand','separateAnomaly']
+    method:['originals','crossCheck','sampleExpand','separateAnomaly'],
+    defect:['v0','v1','v2']
   };
   var names = Object.keys(axes);
   var decisions = ['accomplish','tradeoff','procedural','improper'];
   F.core = function (tpl) { return tpl.id.replace(/(\.F4\.\d+)\.\d+$/,'$1'); };
+  /* 题材档案：functionKey（部门职能 FN）与条线题材（F4）两个来源 */
+  F.profileOf = function (tpl) {
+    var meta = tpl.factFill;
+    return meta.functionKey ? C.departmentFunctions[meta.functionKey].scene
+      : C.sectorScenarios[meta.line][meta.index];
+  };
+  /* 该题材是否启用多事实句（只有写了多句的题材才参与第五轴） */
+  F.multiDefect = function (profile) {
+    return !!(profile && profile.defects && profile.defects.length > 1);
+  };
   F.select = function (tpl, s, uid, saved) {
     var stored = (s.pool || []).concat(s.monthEvents && s.monthEvents.items || [])
       .filter(function(it){return it.uid===uid && it.tplId===tpl.id;})[0];
     saved = saved || stored && stored.caseFacts;
     var rng = ST.svc.rng.at(s.seed, 'casefacts:' + tpl.id + ':' + uid), facts = {};
+    var multi = F.multiDefect(F.profileOf(tpl));
     names.forEach(function (key) {
+      /* 单句题材不进第五轴：键与旧档完全一致，指纹不因无意义的变体位松动 */
+      if (key === 'defect' && !multi) return;
       var value = saved && saved[key];
       facts[key] = axes[key].indexOf(value) >= 0 ? value : rng.pick(axes[key]);
     });
@@ -32,6 +50,7 @@
   F.allocate = function (tpl,s,uid) {
     var initial=F.select(tpl,s,uid),core=F.core(tpl),used={};
     var now=ST.svc.pool.monthIndex(s);
+    var multi = F.multiDefect(F.profileOf(tpl));
     Object.keys(s.caseFactShown || {}).forEach(function(key) {
       if(key.indexOf(core+'|')===0 && now-s.caseFactShown[key]<60) used[key]=true;
     });
@@ -40,12 +59,15 @@
         used[core+'|'+F.key(it.caseFacts)]=true;
     });
     if(!used[core+'|'+F.key(initial)])return initial;
+    var keys = multi ? names : names.filter(function(k){return k!=='defect';});
+    var space = 1;
+    keys.forEach(function(k){ space *= axes[k].length; });
     var numbers=[],rng=ST.svc.rng.at(s.seed,'case-reserve:'+tpl.id+':'+uid);
-    for(var n=0;n<256;n++)numbers.push(n);
+    for(var n=0;n<space;n++)numbers.push(n);
     rng.shuffle(numbers);
     for(var i=0;i<numbers.length;i++) {
       var x=numbers[i],candidate={};
-      names.forEach(function(key) {candidate[key]=axes[key][x%4];x=Math.floor(x/4);});
+      keys.forEach(function(key) {candidate[key]=axes[key][x%axes[key].length];x=Math.floor(x/axes[key].length);});
       if(!used[core+'|'+F.key(candidate)])return candidate;
     }
     return initial; // 条件确已耗尽时仍供给事务，验收照实计重复。
@@ -87,12 +109,19 @@
   };
   F.fill = function (tpl, s, uid, saved) {
     if (!tpl.factFill) return tpl;
-    var meta = tpl.factFill, profile = meta.functionKey ? C.departmentFunctions[meta.functionKey].scene :
-      C.sectorScenarios[meta.line][meta.index];
+    var meta = tpl.factFill, profile = F.profileOf(tpl);
     var band = ST.svc.inst.bandOf(s), scene = tpl.bandScenes[band];
     var facts = F.select(tpl,s,uid,saved), e = axes.evidence.indexOf(facts.evidence),
       q = axes.scope.indexOf(facts.scope), r = axes.resource.indexOf(facts.resource),
       m = axes.method.indexOf(facts.method);
+    /* 事实句按第五轴取变体；单句题材照旧。facts.defect 缺失（旧档、直测）
+     * 时回落到第一句，不出 undefined。变体里的 {place} 等槽位
+     * 由 build 的槽位渲染统一填充（槽位声明见 foundation-events 注册处）。 */
+    var defect = profile.defect;
+    if (F.multiDefect(profile)) {
+      var di = axes.defect.indexOf(facts.defect);
+      defect = profile.defects[(di < 0 ? 0 : di) % profile.defects.length];
+    }
     var evidence = profile.evidence;
     var body = [
       '这周就要答复，却发现',
@@ -101,7 +130,7 @@
       '合作双方谈不拢，问题出在',
       '本来想沿用上次的结果，却发现',
       '有人说已经办完，你却发现'
-    ][meta.kind] + profile.defect + '。\n' +
+    ][meta.kind] + defect + '。\n' +
       ['原件都找齐了。','手里只有汇总表，关键原件还没送来。',
         '两份原件对不上，还不知道谁在什么时候改过。','只有一部分有证明，剩下的还没查清。'][e] +
       ['各部分可以分开做。','大家都卡在同一个前提上，拆开做也绕不过去。',

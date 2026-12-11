@@ -33,6 +33,15 @@
     var at=s.caseFactShown && s.caseFactShown[key];
     return at != null && ST.svc.pool.monthIndex(s)-at<60;
   }
+  /* 题材族键（2026-12-11 用户反馈「重复的概率有点高」）：factFill 模板同一题材
+   * 的六个状态共用一条事实句，标题只差状态短语——同月并排两三张，观感就是
+   * 「同一件事换个说法」。月内去重按族取键（gov.F4.2.0~5 → gov.F4.2）；
+   * 跨月冷却（sceneInCool）仍按标题场景，避免薄条线被族级冷却抽干。 */
+  function familyKey(t) {
+    if (!t) return null;
+    if (t.factFill && ST.content.scenarioFill) return 'fam|' + ST.content.scenarioFill.core(t);
+    return (ST.svc.pool && ST.svc.pool.sceneKey && ST.svc.pool.sceneKey(t)) || t.id;
+  }
 
   /* ---- 上月未办的，记一次「放一放」----
    * 2026-11-08 起，「放一放」不再零成本（用户口径：搁置本身也是调整手段）：
@@ -1225,12 +1234,15 @@
          * 只按 tplId 移除，同月还能并排 2~3 张「服务大厅」「双补偿」——
          * 抽中一张后把同场景（标题相同）的候选一并移除。 */
         var pScene = (PL.sceneKey && PL.sceneKey(tplById(picked.tplId))) || null;
+        var pFam = familyKey(tplById(picked.tplId));
         for (var j = cand.length - 1; j >= 0; j--) {
           if (cand[j].tplId === picked.tplId) { cand.splice(j, 1); continue; }
           if (pScene) {
             var cjT = tplById(cand[j].tplId);
             if (cjT && PL.sceneKey(cjT) === pScene) cand.splice(j, 1);
           }
+          /* 同题材族月内只上一张：同一事实句的六个状态不再并排（2026-12-11） */
+          if (pFam && familyKey(tplById(cand[j].tplId)) === pFam) cand.splice(j, 1);
         }
       }
       return out;
@@ -1240,10 +1252,20 @@
       /* 放宽段排重必须同时按 uid 和 tplId：严格段已抽走的模板，其「另一个实例」
        * 在放宽池里 uid 不同但 tplId 相同——只按 uid 排会二次抽中同模板，两路各
        * bump 一次来源账本，稍后 seenTpl 去重删卡却不回滚账本 → 名额兜底误判来源
-       * 全满而放弃补位，当月停在 6~7 张（事件出不满根因之一）。 */
-      var used = {}, usedTplP = {};
-      out.forEach(function (it) { used[it.uid] = 1; if (it.tplId) usedTplP[it.tplId] = 1; });
-      var more = cands(false).filter(function (it) { return !used[it.uid] && !usedTplP[it.tplId]; });
+       * 全满而放弃补位，当月停在 6~7 张（事件出不满根因之一）。
+       * 2026-12-11：放宽段同样按题材族排重——同族的另一状态抽上来也会被
+       * 月末去重删掉，白抽一张就少一件（七件月的根因）。 */
+      var used = {}, usedTplP = {}, usedFam = {};
+      out.forEach(function (it) {
+        used[it.uid] = 1;
+        if (it.tplId) {
+          usedTplP[it.tplId] = 1;
+          usedFam[familyKey(tplById(it.tplId))] = 1;
+        }
+      });
+      var more = cands(false).filter(function (it) {
+        return !used[it.uid] && !usedTplP[it.tplId] && !usedFam[familyKey(tplById(it.tplId))];
+      });
       out = out.concat(weigh(more, n - out.length));
     }
     /* 通用部门事务封顶（用户 m10955③）：每月 6 件里最多 2 件是 dept/gov 通用事务，
@@ -1586,7 +1608,7 @@
       var PLx = ST.svc.pool;
       /* 现生成这一路的排重也按场景键（2026-11-17）：跨线框架副本 tplId 不同，
        * 只按 tplId 排重，同月仍可能并排两张「服务大厅」。 */
-      var sceneOfT = function (t) { return (PLx && PLx.sceneKey && PLx.sceneKey(t)) || (t && t.id) || ''; };
+      var sceneOfT = function (t) { return familyKey(t); };
       var usedTpl = {};
       poolPicks.forEach(function (it) { usedTpl[sceneOfT(tplById(it.tplId))] = 1; });
       var needN = nDraw - poolPicks.length;
@@ -1696,7 +1718,7 @@
       if (!x) return false;
       var id = x.tplId;
       if (!id || id === 'chain' || x.chain) return true;
-      var sk = (ST.svc.pool && ST.svc.pool.sceneKey && ST.svc.pool.sceneKey(tplById(id))) || id;
+      var sk = familyKey(tplById(id));
       if (seenTpl[sk]) return false;
       seenTpl[sk] = 1;
       return true;
@@ -1729,19 +1751,19 @@
     if (needTop > 0) {
       var PLy = ST.svc.pool;
       var sceneOf2 = function (id) {
-        var t2 = tplById(id);
-        return (PLy && PLy.sceneKey && PLy.sceneKey(t2)) || id;
+        return familyKey(tplById(id));
       };
       var haveTpl2 = {};
       items.forEach(function (x) { if (x && x.tplId && x.tplId !== 'chain' && !x.chain) haveTpl2[sceneOf2(x.tplId)] = 1; });
-      var fpOk = [], fpCold = [], fpUsed = [];
+      var fpOk = [], fpCold = [], fpUsed = [], famOk = [];
       (s.pool || []).forEach(function (it) {
-        if (it.inMonth || it.esc || shownCase(s,it) || haveTpl2[sceneOf2(it.tplId)]) return;
+        if (it.inMonth || it.esc || shownCase(s,it)) return;
         if (!pushableOne(s, it)) return;
         if (PLy && PLy.wasLast && PLy.wasLast(s, it.tplId)) return;
         /* 用户 m18422 + m22263：先补「具体事件也在冷却期外」的；不够补冷却中的；
          * 最后才放行「这局已经演过一次的无槽位模板」——6 件必须保障（优先级高于
          * 去重），但能避就避。 */
+        if (haveTpl2[sceneOf2(it.tplId)]) { famOk.push(it); return; }
         var tr = fpTier(s, it.fp);
         if (tr === 2) fpUsed.push(it);
         else if (tr === 1) fpCold.push(it);
@@ -1749,6 +1771,10 @@
       });
       var sortFn = function (a, b) { return P_lastOf(s, a.tplId) - P_lastOf(s, b.tplId); };
       fpOk.sort(sortFn); fpCold.sort(sortFn); fpUsed.sort(sortFn);
+      /* 同族候选留作最后防线（见现生成段之后）：现生成主通道按族去重仍凑不齐时才放行 */
+      famOk.sort(function (a, b) {
+        return fpTier(s, a.fp) - fpTier(s, b.fp) || sortFn(a, b);
+      });
       var restP2 = fpOk.concat(fpCold, fpUsed);
       for (var tp = 0; tp < restP2.length && needTop > 0; tp++) {
         var ti = restP2[tp];
@@ -1777,7 +1803,7 @@
     if (missingDaily > 0) {
       var supplyP = ST.svc.pool, supplySeen = {};
       items.forEach(function (it) {
-        if (!it.chain) supplySeen[(supplyP.sceneKey && supplyP.sceneKey(tplById(it.tplId))) || it.tplId] = true;
+        if (!it.chain) supplySeen[familyKey(tplById(it.tplId))] = true;
       });
       var supply = ST.svc.inst.pickable(s, list()).filter(function (t) {
         return t.source !== 'incident' && !G.isFollowTpl(t) && !supplyP.wasLast(s, t.id);
@@ -1788,7 +1814,7 @@
       });
       for (var sp = 0; sp < supply.length && missingDaily > 0; sp++) {
         var st = supply[sp], supplySrc = supplyP.sourceOf(s, st);
-        var supplyScene = (supplyP.sceneKey && supplyP.sceneKey(st)) || st.id;
+        var supplyScene = familyKey(st);
         if (supplySeen[supplyScene] || supplyP._srcUsed(s, supplySrc) >= supplyP.srcCap(supplySrc, G.SLOTS)) continue;
         var supplyItem = { tplId: st.id };
         if (!pushableOne(s, supplyItem)) continue;
@@ -1802,6 +1828,64 @@
         s.pool.push(supplyItem);
         items.push(monthItem(supplyItem));
         supplyP._bumpSrc(s, supplySrc); supplySeen[supplyScene] = true; missingDaily--;
+      }
+      /* 最后防线（2026-12-11）：题材族月内去重不得造成 <8 件月。池主抽与现生成
+       * 主通道都按族排重后仍凑不齐，才放行同族第二张——先池内实例，再现生成；
+       * 都守 wasLast 硬底线与来源配额，并优先挑事实句变体与同族在月卡不同的。 */
+      var famDefect2 = {};
+      items.forEach(function (x) {
+        if (x && x.caseFacts && x.caseFacts.defect != null) {
+          var fk2 = familyKey(tplById(x.tplId));
+          if (famDefect2[fk2] == null) famDefect2[fk2] = x.caseFacts.defect;
+        }
+      });
+      /* ① 池内同族实例：三档递降——不同模板且事实句变体不同 > 不同模板 > 任意 */
+      if (missingDaily > 0 && famOk && famOk.length) {
+        var usedSpare = {}, monthTpl2 = {};
+        items.forEach(function (x) { if (x && x.tplId) monthTpl2[x.tplId] = 1; });
+        for (var passF = 0; passF < 3 && missingDaily > 0; passF++) {
+          for (var tq = 0; tq < famOk.length && missingDaily > 0; tq++) {
+            var tj = famOk[tq];
+            if (usedSpare[tj.uid]) continue;
+            var tsrcF = PLy.sourceOf(s, tplById(tj.tplId));
+            if (PLy && PLy._srcUsed && PLy._srcUsed(s, tsrcF) >= PLy.srcCap(tsrcF, G.SLOTS)) continue;
+            if (passF < 2 && monthTpl2[tj.tplId]) continue;
+            if (passF === 0 && tj.caseFacts && tj.caseFacts.defect != null &&
+                famDefect2[sceneOf2(tj.tplId)] === tj.caseFacts.defect) continue;
+            usedSpare[tj.uid] = 1;
+            if (PLy && PLy._bumpSrc) PLy._bumpSrc(s, tsrcF);
+            tj.inMonth = true;
+            tj.seen = (tj.seen || 0) + 1;
+            items.push(monthItem(tj));
+            missingDaily--;
+          }
+        }
+      }
+      /* ② 现生成同族第二张：同样先挑不同模板的 */
+      var monthTpl3 = {};
+      items.forEach(function (x) { if (x && x.tplId) monthTpl3[x.tplId] = 1; });
+      for (var passS = 0; passS < 2 && missingDaily > 0; passS++) {
+        for (var sq2 = 0; sq2 < supply.length && missingDaily > 0; sq2++) {
+          var st2 = supply[sq2], src2 = supplyP.sourceOf(s, st2);
+          if (!supplySeen[familyKey(st2)]) continue;
+          if (passS === 0 && monthTpl3[st2.id]) continue;
+          if (supplyP._srcUsed(s, src2) >= supplyP.srcCap(src2, G.SLOTS)) continue;
+          var item2 = { tplId: st2.id };
+          if (!pushableOne(s, item2)) continue;
+          var uid2 = 't' + ((s.seq || 0) + 1);
+          var vals2 = newSlotVals(st2, s, uid2);
+          if (passS === 0 && st2.factFill && vals2.caseFacts &&
+              famDefect2[familyKey(st2)] === vals2.caseFacts.defect) continue;
+          s.seq = (s.seq || 0) + 1; item2.uid = uid2;
+          if (st2.factFill) item2.caseFacts = vals2.caseFacts;
+          item2.fp = ST.svc.rng.hash(fpParts(st2, vals2, ST.svc.inst.roleOf(s)));
+          markNoSlot(s, item2.fp, st2);
+          item2.born = { y: s.date.y, m: s.date.m };
+          item2.inMonth = true; item2.seen = 1; item2.decay = 0;
+          s.pool.push(item2);
+          items.push(monthItem(item2));
+          supplyP._bumpSrc(s, src2); missingDaily--;
+        }
       }
     }
     /* 用户 2026-11-10：删最终清单再平衡（策略填充）——来源配额已在

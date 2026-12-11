@@ -366,6 +366,13 @@
         mods:k === 3 ? {overreach:1,noBenefit:true} : {} }; }),
       urgency:n === 4 ? 1 : 0, priority:n === 5 ? 2 : 1, decay:n === 2 ? 1 : 0,
       flags:{overreach:true}, authoredScenarios:true, factFill:fill };
+    /* 事实句变体里的槽位（2026-12-11）：登记期正文只用第一句事实，变体里的
+     * {place} 在这里补声明，运行期 build 才能把占位符渲染成玩家辖区的地名。 */
+    (profile.defects || [profile.defect]).forEach(function (d) {
+      if (/\{place\}/.test(d) && !(t.slots && t.slots.place)) {
+        t.slots = Object.assign({}, t.slots, { place:{kind:'place'} });
+      }
+    });
     var meta = {rewrite:true,coordinate:!internal && n === 3 && !!I.fieldOf(line) &&
       !(fill.functionKey && bandList.length === 1 && bandList[0] === 'central')};
     var officeTopics = {office:[0,2,3,4],govOffice:[0,3,4,5],policy:[3,5]};

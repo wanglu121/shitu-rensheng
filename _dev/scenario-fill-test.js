@@ -24,7 +24,12 @@ for(const line of Object.keys(ST.content.sectorScenarios)) {
   const texts=new Set();
   for(const condition of facts) {
     const ev=I.build(t,s,'matrix',{caseFacts:condition});combinations++;
-    eq(ev.values.caseFacts,condition);
+    /* 多句题材（第五轴 defect）在条件缺失时按 rng 流选定变体，
+     * 四轴部分仍须与传入条件一致（2026-12-11）。 */
+    if(F.multiDefect(F.profileOf(t)))
+      ok(F.axes.defect.includes(ev.values.caseFacts.defect),'多句题材第五轴取值合法');
+    const {defect:_,...fourAxis}=ev.values.caseFacts;
+    eq(fourAxis,condition);
     eq(ev.opts.map(o=>o.decide).sort(),choices.slice().sort());
     ok(ev.body.includes(ST.content.sectorScenarios[line][0].evidence),'保留具体业务凭据');
     texts.add(ev.body);

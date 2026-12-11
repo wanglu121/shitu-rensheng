@@ -6,7 +6,7 @@ const seats = [...require('./_scenario-seats')(ST).values()];
 const byId = new Map(C.templates.map(t => [t.id,t]));
 const additions = C.templates.filter(t => t.factFill?.functionKey);
 const allBands = ['town','county','city','province','central'];
-const facts = { evidence:'originalMissing',scope:'sharedPrerequisite',resource:'reviewLate',method:'originals' };
+const baseFacts = { evidence:'originalMissing',scope:'sharedPrerequisite',resource:'reviewLate',method:'originals' };
 const decisions = ['accomplish','improper','procedural','tradeoff'];
 const copy = input => JSON.parse(JSON.stringify(input));
 let existing = 0, exercised = 0;
@@ -25,6 +25,10 @@ for (const [key,r] of Object.entries(C.departmentFunctions)) {
     }
     continue;
   }
+  /* 第五轴 defect 只在多句题材上生效；单句题材 select 会丢弃该键，
+   * 期望条件按题材能力构造（2026-12-11）。 */
+  const multi = C.scenarioFill.multiDefect(r.scene);
+  const facts = multi ? Object.assign({},baseFacts,{defect:'v0'}) : baseFacts;
   assert.equal(t.factFill.functionKey,key);
   assert.equal(t.ownerLine,r.line);
   assert.deepEqual(t.bandGate,r.bands);
@@ -38,7 +42,10 @@ for (const [key,r] of Object.entries(C.departmentFunctions)) {
     s.pool = [];
     s.monthEvents = { y:s.date.y,m:s.date.m,officeVersion:4,items:[item],done:[] };
     const ev = G.byUid(s,uid);
-    assert.ok(ev && ev.body.includes(r.scene.defect) && ev.body.includes(r.scene.evidence),key+' 呈现实质矛盾和证据');
+    /* 事实句变体里的 {place} 槽位在 build 时渲染成玩家辖区地名，
+     * 断言按占位符切分后逐段匹配（2026-12-11）。 */
+    const parts = String(r.scene.defect).split('{place}');
+    assert.ok(ev && parts.every(p => ev.body.includes(p)) && ev.body.includes(r.scene.evidence),key+' 呈现实质矛盾和证据');
     assert.deepEqual(ev.opts.map(o=>o.decide).sort(),decisions);
     assert.deepEqual(ev.values.caseFacts,facts,'条件使用当月已保留版本');
     const complete = ev.opts.find(o=>o.decide==='accomplish');

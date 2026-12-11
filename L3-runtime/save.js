@@ -109,7 +109,11 @@
     function numbers(v, keys) { return obj(v) && keys.every(function (k) { return num(v[k]); }); }
     function facts(v) {
       var axes = ST.content.scenarioFill.axes;
-      return obj(v) && Object.keys(axes).every(function (k) { return axes[k].indexOf(v[k]) >= 0; });
+      return obj(v) && Object.keys(axes).every(function (k) {
+        /* 第五轴 defect 是多句事实题材新增，旧档与单句题材缺省合法（2026-12-11） */
+        if (v[k] == null) return k === 'defect';
+        return axes[k].indexOf(v[k]) >= 0;
+      });
     }
     function factResult(v) {
       return obj(v) && ['verified','pending','improper'].indexOf(v.status) >= 0 &&
