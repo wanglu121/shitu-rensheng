@@ -58,7 +58,7 @@ README 的下方版本记录、NEXT 和设计文档中的旧六选三、预抽�
 | 单事件读取 | 42/42，各事件分支与整月重建等价，不推进持久 RNG |
 | 晋升通道与实际任命 | 32/32，覆盖两级候选、一级回退、空池、任命前工资、旧候选兼容、轮岗与明升闲职 |
 | Android 存储真实源码 | JDK 25 以 --release 17 编译，使用真实 org.json 库；12/12 JVM 检查通过 |
-| 双端资源 | 230 个资源，实际副本 SHA-256 与源文件和清单一致；5 项故意破坏资源的测试通过 |
+| 双端资源 | 实际副本 SHA-256 与源文件和清单一致；5 项故意破坏资源的测试通过（条目数随内容布局变化，以 `node platform/scripts/sync-assets.js --check` 输出为准） |
 | 平台验收 | 61/61 |
 | 搁置长局测试 | 83/83，36 个月均为 8 件日常事务，uid 唯一，未办项增加真实搁置权重 |
 | 全量回归 | 79/79 通过，0 项失败 |
@@ -108,10 +108,11 @@ JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 
 ## 实际限制
 
-- 本环境未安装 .NET SDK，C# 存储修复尚未在 Windows 编译和运行。
+- 本开发环境未安装 .NET SDK，C# 存储修复尚未在 Windows 编译和运行；CI 的 `native-build.yml` 会在 Windows runner 上补上编译验证，人工装包的行为验证待补。
 - Android 验证是实际存储类的 JVM 文件行为验证；Context 和 JavascriptInterface 用测试桩，JSON 用真实库。不代表 Android SDK 构建、APK 安装或设备 WebView 已验收。
+- **真机安装与存档读写已由用户于 2026-12-11 在实际设备上验证通过**，这一条不再列为限制。
 - 资源校验覆盖生成的静态资源目录，不声称已验收未生成的最终安装包。
-- 原生存档文件格式沿用各端旧格式，不强制迁移玩家既有文件。
+- 原生存档文件格式沿用各端旧格式，不强制迁移玩家既有文件。Windows 与 Android 的**文件格式差异**（大写文件名/PascalCase 信封 vs 小写）已显式记录在 [端侧存档契约](STORAGE-CONTRACT.md)；**行为契约**三端一致。
 
 ## 已确认并实施：新项目启动语义
 
@@ -122,3 +123,19 @@ JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 批准完整工程和批准首期工程产生不同规模的项目；已批准工程从建设安排接续，不再重新首次立项。同时实施上限保留两条，超过容量的已批准项目进入待建设排期，不会静默消失。
 
 跨辖区移交、待核阶段、验收、财政联动、档案与年度结算已一并贯通，细节见最新记录。
+
+## 2026-12-11 平台与工程化补正
+
+针对 2026-12-09 审视里列出的工程化缺口，本轮补正如下（均已落到代码并有自动化覆盖）：
+
+| 缺口 | 处理 | 位置 |
+|---|---|---|
+| Android `listKeys` 缺文件名↔键一致性校验（Node/Windows 有，Android 漏） | 补齐校验；JVM 测试新增 4 项覆盖；Node 侧补一条同名不匹配用例 | `platform/android/.../StorageBridge.java`、`platform/tests/native/StorageBridgeTest.java`、`platform/tests/file-storage-backend.test.js` |
+| 没有任何 CI | 新增 `ci.yml`（平台验收 + 资源同源核对 + 49 套件全量回归）与 `native-build.yml`（原生安装包，手动/tag 触发） | `.github/workflows/` |
+| 版本号漂移（build.gradle 0.75 / README 首行 v0.71） | 建立唯一真源 `version.json`；build.gradle 与 README 头部由自动化测试强制一致 | `version.json`、`platform/tests/version-consistency.test.js` |
+| 三端存档格式差异没写清 | 单独成文：行为契约六条 + 格式差异与不迁移的理由 | `docs/STORAGE-CONTRACT.md` |
+| memory 兜底静默丢档 | 垫片暴露 `persistent` 标志；页面启动时给出不落盘告警 | `platform/shared/storage-bridge.js`、`boot.js` |
+| Android 未设 WebViewClient，外链会把玩家困在应用内 | 外链交给系统浏览器；返回键优先退历史 | `platform/android/.../MainActivity.java` |
+| 构建脚本绑死单机目录 | 按 环境变量 → PATH → 常见位置 自动定位 SDK/JDK/Gradle/dotnet/InnoSetup | `platform/scripts/build-{android,windows,installer}.ps1` |
+| 没有正式安装器与发布签名 | 新增 Inno Setup 安装器脚本；Android release 支持专用 keystore（缺失时显式回退 debug 并告警） | `platform/windows/installer/`、`platform/android/app/build.gradle` |
+| README 版本记录与当前口径混在一起 | README 顶部加「先读这一段」，并标注 v0.69 节的考察窗口口径已被取代；补 v0.70–v0.75 指引 | `README.md` |

@@ -49,7 +49,7 @@ node platform/scripts/sync-assets.js --check
 
 源码冻结后执行的最后一轮全量回归退出码为0，85组通过、0组失败；其中组合边界406/406、全局系统4747/4747、晋升流程32/32、平台61/61均通过，配置、代码和内容扫描也通过。原始证据见 [最终回归日志](file:///workspace/shitu-system-audit/full-regression-verified.log)。
 
-回归结束后比对冻结清单中的317个源码、测试及资源文件，SHA-256全部一致，确认结果对应同一版源码。Android与Windows各235个实际资源副本及各自清单均与源文件一致，`sync-assets.js --check`通过。证据见 [源码哈希核对](file:///workspace/shitu-system-audit/source-check.json)、[两端资源核对](file:///workspace/shitu-system-audit/sync-check.log)和 [最终验收记录](file:///workspace/shitu-system-audit/verification.json)。
+回归结束后比对冻结清单中的317个源码、测试及资源文件，SHA-256全部一致，确认结果对应同一版源码。Android与Windows各235个实际资源副本及各自清单均与源文件一致，`sync-assets.js --check`通过。（该数字是 2026-12-09 当时的条目数；条目数随内容布局变化，现行数量以 `node platform/scripts/sync-assets.js --check` 输出为准。）证据见 [源码哈希核对](file:///workspace/shitu-system-audit/source-check.json)、[两端资源核对](file:///workspace/shitu-system-audit/sync-check.log)和 [最终验收记录](file:///workspace/shitu-system-audit/verification.json)。
 
 ## 真实完整生涯结果
 
