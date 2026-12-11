@@ -9,7 +9,10 @@
  * 本文件只写结构：每个类型一个「办理」节点，声明实情维度、先验基准、
  * 线索词汇（玩家只见线索不见真值）与事件钩子。动作集沿用全局四动作
  * （verify 核 / condition 折中 / defer 拖 / push 抢推；conceal 仅重考卡），
- * 选项与档位的对应关系由 event-catalog.js 按位派生，过渡期结算不变。
+ * 选项与档位的对应关系由 event-catalog.js 按位派生；结算自第四波起走
+ * mattertype.oneOffOf（动作×实情查矩阵），先验已整体重调——
+ * 差档真实可达（单维 4%~15%、双维合并 11%~19%），排雷与冒进才有分量；
+ * 原先验多数类型差档不可达，verify 永远白核、阶梯倒挂。
  * 红线：本文件不出现运行时禁词表中的任何词。
  * ========================================================================== */
 (function (ST) {
@@ -24,7 +27,7 @@
   E['handling-doc'] = M.define({
     key: 'handling-doc', label: '承办核验·办文', family: 'gen',
     nodes: [{ id: 'handle', label: '办理', dims: ['calc'] }],
-    priors: { calc: { base: 0.68, spread: 0.20 } },
+    priors: { calc: { base: 0.6, spread: 0.26 } },
     clues: clues({ calc: {
       good: ['材料口径前后对得上，依据都注了出处。', '该附的说明都在，数字能一路追到原始台账。'],
       mid: ['口径大体规矩，个别表述含糊，经得起一般性追问。', '依据基本齐全，只有一两处出处写得笼统。'],
@@ -36,7 +39,7 @@
   E['handling-fund'] = M.define({
     key: 'handling-fund', label: '承办核验·资金', family: 'liv',
     nodes: [{ id: 'handle', label: '办理', dims: ['fund', 'calc'] }],
-    priors: { fund: { base: 0.60, spread: 0.24 }, calc: { base: 0.66, spread: 0.20 } },
+    priors: { fund: { base: 0.58, spread: 0.26 }, calc: { base: 0.64, spread: 0.22 } },
     clues: clues({
       fund: {
         good: ['每笔资金来源都落到了具体科目，配套缺口有安排。', '支付凭证和预算指标一一对应，没有说不清去向的钱。'],
@@ -53,7 +56,7 @@
   E['handling-site'] = M.define({
     key: 'handling-site', label: '承办核验·现场', family: 'eng',
     nodes: [{ id: 'handle', label: '办理', dims: ['build', 'calc'] }],
-    priors: { build: { base: 0.64, spread: 0.24 }, calc: { base: 0.68, spread: 0.18 } },
+    priors: { build: { base: 0.6, spread: 0.26 }, calc: { base: 0.66, spread: 0.2 } },
     clues: clues({
       build: {
         good: ['现场状况和上报口径对得上，关键工序都按规范走了。', '实物量与记录一致，没有抢工赶工的痕迹。'],
@@ -70,7 +73,7 @@
   E['approval'] = M.define({
     key: 'approval', label: '审批许可', family: 'gen',
     nodes: [{ id: 'handle', label: '办理', dims: ['calc', 'fund'] }],
-    priors: { calc: { base: 0.66, spread: 0.20 }, fund: { base: 0.62, spread: 0.22 } },
+    priors: { calc: { base: 0.62, spread: 0.24 }, fund: { base: 0.6, spread: 0.26 } },
     clues: clues({
       calc: {
         good: ['申报要件齐全，前置手续都有有权机关的书面意见。', '材料要件逐项可核，没有缺项。'],
@@ -87,7 +90,7 @@
   E['stats-report'] = M.define({
     key: 'stats-report', label: '统计报送', family: 'gen',
     nodes: [{ id: 'handle', label: '办理', dims: ['calc'] }],
-    priors: { calc: { base: 0.62, spread: 0.26 } },
+    priors: { calc: { base: 0.58, spread: 0.26 } },
     clues: clues({ calc: {
       good: ['数据与原始报表、交叉校验资料一致，修订记录完整。', '口径统一，能逐级追到基层填报。'],
       mid: ['数据大体可信，个别口径有待统一。', '汇总过程清楚，边缘项还有出入。'],
@@ -99,7 +102,7 @@
   E['petition'] = M.define({
     key: 'petition', label: '信访诉求', family: 'liv',
     nodes: [{ id: 'handle', label: '办理', dims: ['build'] }],
-    priors: { build: { base: 0.66, spread: 0.20 } },
+    priors: { build: { base: 0.6, spread: 0.26 } },
     clues: clues({ build: {
       good: ['诉求事项已经实际解决，回访记录当事人签了字。', '办理过程留痕，答复和实际交付一致。'],
       mid: ['主要诉求有了着落，个别事项还在跟进。', '答复已发，实际解决程度有待回访。'],
@@ -111,7 +114,7 @@
   E['supervision'] = M.define({
     key: 'supervision', label: '督查督办', family: 'gen',
     nodes: [{ id: 'handle', label: '办理', dims: ['build', 'calc'] }],
-    priors: { build: { base: 0.60, spread: 0.26 }, calc: { base: 0.64, spread: 0.22 } },
+    priors: { build: { base: 0.60, spread: 0.26 }, calc: { base: 0.62, spread: 0.24 } },
     clues: clues({
       build: {
         good: ['整改现场核过，范围与交办清单一致。', '实物整改到位，回报证据齐全。'],
@@ -128,7 +131,7 @@
   E['emergency'] = M.define({
     key: 'emergency', label: '应急处置', family: 'eng',
     nodes: [{ id: 'handle', label: '办理', dims: ['build'] }],
-    priors: { build: { base: 0.70, spread: 0.18 } },
+    priors: { build: { base: 0.66, spread: 0.2 } },
     clues: clues({ build: {
       good: ['险情信息已经核实，处置力量与需求匹配。', '报送口径与现场一致，衔接顺畅。'],
       mid: ['信息基本清楚，个别环节还在核实。', '处置在推进，资源缺口有待补。'],
@@ -140,7 +143,7 @@
   E['integrity-trap'] = M.define({
     key: 'integrity-trap', label: '廉政陷阱', family: 'gen',
     nodes: [{ id: 'handle', label: '办理', dims: ['build'] }],
-    priors: { build: { base: 0.66, spread: 0.20 } },
+    priors: { build: { base: 0.6, spread: 0.26 } },
     clues: clues({ build: {
       good: ['往来是正常工作接触，没有额外好处。', '对方诉求在职责范围内，可以按程序办。'],
       mid: ['往来有些热络，还没到说不清的地步。', '对方热情过头，诉求尚在边缘。'],
@@ -152,7 +155,7 @@
   E['window-service'] = M.define({
     key: 'window-service', label: '窗口服务', family: 'liv',
     nodes: [{ id: 'handle', label: '办理', dims: ['build'] }],
-    priors: { build: { base: 0.70, spread: 0.18 } },
+    priors: { build: { base: 0.62, spread: 0.24 } },
     clues: clues({ build: {
       good: ['办事流程走得通，材料一次性告知清楚。', '窗口办件和系统记录一致。'],
       mid: ['流程基本顺畅，个别环节要多跑一次。', '办件大体正常，零星积压。'],
@@ -164,7 +167,7 @@
   E['clerical'] = M.define({
     key: 'clerical', label: '文书档案', family: 'gen',
     nodes: [{ id: 'handle', label: '办理', dims: ['calc'] }],
-    priors: { calc: { base: 0.72, spread: 0.16 } },
+    priors: { calc: { base: 0.62, spread: 0.24 } },
     clues: clues({ calc: {
       good: ['卷目、清单与实物一一对应。', '手续齐全，签字链完整。'],
       mid: ['大体齐整，个别卷目待补。', '手续基本清楚，边缘项待核。'],
@@ -203,7 +206,7 @@
   E['planning'] = M.define({
     key: 'planning', label: '规划调研', family: 'gen',
     nodes: [{ id: 'handle', label: '办理', dims: ['calc'] }],
-    priors: { calc: { base: 0.62, spread: 0.24 } },
+    priors: { calc: { base: 0.58, spread: 0.26 } },
     clues: clues({ calc: {
       good: ['测算按中间情形重算过，假设留了余地。', '调研样本有代表性，结论不脱离数据。'],
       mid: ['测算口径还算规矩，敏感假设集中。', '样本大体够用，个别结论偏乐观。'],
@@ -215,7 +218,7 @@
   E['hr-eval'] = M.define({
     key: 'hr-eval', label: '人事考核', family: 'gen',
     nodes: [{ id: 'handle', label: '办理', dims: ['calc', 'build'] }],
-    priors: { calc: { base: 0.68, spread: 0.18 }, build: { base: 0.66, spread: 0.20 } },
+    priors: { calc: { base: 0.62, spread: 0.24 }, build: { base: 0.6, spread: 0.26 } },
     clues: clues({
       calc: {
         good: ['考核材料与实绩记录一一对应。', '评分有据，程序走得完整。'],
@@ -232,7 +235,7 @@
   E['project-card'] = M.define({
     key: 'project-card', label: '项目督查卡', family: 'eng',
     nodes: [{ id: 'handle', label: '办理', dims: ['fund', 'build'] }],
-    priors: { fund: { base: 0.60, spread: 0.24 }, build: { base: 0.62, spread: 0.24 } },
+    priors: { fund: { base: 0.6, spread: 0.26 }, build: { base: 0.62, spread: 0.24 } },
     clues: clues({
       fund: {
         good: ['项目资金逐笔落实，配套有明确安排。', '投资进度与拨付一致。'],
@@ -249,7 +252,7 @@
   E['linkage-derive'] = M.define({
     key: 'linkage-derive', label: '衍生联动', family: 'gen',
     nodes: [{ id: 'handle', label: '办理', dims: ['build', 'calc'] }],
-    priors: { build: { base: 0.64, spread: 0.22 }, calc: { base: 0.66, spread: 0.20 } },
+    priors: { build: { base: 0.6, spread: 0.26 }, calc: { base: 0.66, spread: 0.20 } },
     clues: clues({
       build: {
         good: ['派生事项与母事项口径一致。', '衔接清楚，责任明确。'],
@@ -266,7 +269,7 @@
   E['followup'] = M.define({
     key: 'followup', label: '跟进办理', family: 'gen',
     nodes: [{ id: 'handle', label: '办理', dims: ['build'] }],
-    priors: { build: { base: 0.66, spread: 0.20 } },
+    priors: { build: { base: 0.6, spread: 0.26 } },
     clues: clues({ build: {
       good: ['前次办理的事项有实际进展，材料齐全。', '接续清楚，承诺事项在兑现。'],
       mid: ['有所推进，个别承诺还在路上。', '进展基本属实，边缘项待核。'],

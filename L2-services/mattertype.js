@@ -262,6 +262,20 @@
     return 'good';
   };
 
+  /* ---------------- 压的传导链（第四波）：领导催办 → 赶工折损实情 ----------------
+   * 设计稿第四节：领导催进度→承办者赶工→工序质量降→项目实情变差→暴露度涨→烂尾等着。
+   * 催办把「工序质量降」折算成实情折损：有效真值 = 声明真值 − pressShift
+   * （各维同减，夹到 0..1）。项目链 matrixResult 读有效真值——催得越狠，
+   * 实情档越差，矩阵自己把暴露和烂尾算出来，不需要另写一套判决。 */
+  M.effectiveTruth = function (truth, shift) {
+    if (!shift) return truth;
+    var out = {};
+    M.DIMS.forEach(function (d) {
+      out[d] = Math.max(0, Math.min(1, ((truth && truth[d]) || 0) - shift));
+    });
+    return out;
+  };
+
   /* 节点实情档：取该节点相关维度中最差的一档（一条短板就足以出事）。 */
   M.truthBandAt = function (def, nodeId, truth) {
     var node = null;
@@ -291,6 +305,61 @@
     var acts = (node && node.acts) ? node.acts.slice() : ACTS_BASE.slice();
     if (blocked && acts.indexOf('conceal') < 0) acts.push('conceal');
     return acts;
+  };
+
+  /* ---------------- 动作↔档位反推（第四波收拢为单一真源） ----------------
+   * 选项未显式声明动作时，按旧四档语义反推：verify=守规矩(great)/
+   * condition=折中(good)/defer=拖(pass)/push=冒进(poor)/conceal=瞒报(poor)。
+   * 项目链与一次性事件共用同一张表，不再各写一份。 */
+  M.TIER_ACT = { great: 'verify', good: 'condition', pass: 'defer', poor: 'push' };
+  M.ACT_TIER = { verify: 'great', condition: 'good', defer: 'pass', push: 'poor', conceal: 'poor' };
+
+  /* ---------------- 一次性事件结算（第四波：单节点退化情形） ----------------
+   * 与项目链 matrixResult 同一套矩阵，投到单节点上：
+   *   实情按 实例编号×类型键 确定性掷（同实例各选项共享同一真值，重开不重掷），
+   *   实情档取办理节点相关维度最差档；动作×实情档查矩阵得结果。
+   * 结果档映射（对齐设计稿第三节矩阵的一次性事件退化）：
+   *   verify×好侧 → 白核 idle（合格档、政绩清零、审查+1，不作为苗头）；
+   *   verify×差侧 → 排雷 defused（良好档，可修复后重报）；
+   *   condition×好侧 → 良好档；×差侧 → 部分推进 partial（合格档、政绩减半、暴露+1）；
+   *   defer → 基准 baseline（合格档，停滞拉长口径不变）；
+   *   push×好侧 → 良好档；×差侧（含 mid）→ 合格档、暴露+2、冒进事件排队；
+   *   conceal×好侧 → 侥幸推进记差档（瞒报不给好政绩）、暴露+3、审计风险挂着；
+   *   conceal×差侧 → 烂尾 collapse（差档+纪律，纪律由既有违规流程记）。
+   * 暴露度对一次性事件映射为审查风险增量（远期账单口径），结果随 Δ 记档备查。
+   * 返回 { act, band, col, truth, tier, exposure, review, idle, defused, partial,
+   *        baseline, riskyEvent, auditRisk, collapse }。 */
+  M.oneOffOf = function (typeKey, uid, act, opts) {
+    opts = opts || {};
+    var def = M.get(typeKey, opts.family);
+    var truth = M.rollTruth(typeKey, uid, { family: opts.family, band: opts.band, size: opts.size });
+    var nodeId = opts.node || 'handle', node = null;
+    (def.nodes || []).forEach(function (n) { if (n.id === nodeId) node = n; });
+    if (!node && def.nodes && def.nodes.length) node = def.nodes[def.nodes.length - 1];
+    var band = M.truthBandAt(def, node && node.id, truth);
+    var col = M.matrixColumn(act, band);
+    var out = { act: act, band: band, col: col, truth: truth,
+      tier: 'pass', exposure: 0, review: 0,
+      idle: false, defused: false, partial: false, baseline: false,
+      riskyEvent: false, auditRisk: false, collapse: false };
+    if (act === 'verify') {
+      if (col === 'bad') { out.tier = 'good'; out.defused = true; }
+      else { out.idle = true; out.review = 1; }
+    } else if (act === 'condition') {
+      if (col === 'bad') { out.partial = true; out.exposure = 1; out.review = 1; }
+      else out.tier = 'good';
+    } else if (act === 'defer') {
+      out.baseline = true;
+    } else if (act === 'push') {
+      if (col === 'bad') { out.exposure = 2; out.riskyEvent = true; out.review = 2; }
+      else out.tier = 'good';
+    } else if (act === 'conceal') {
+      if (col === 'bad') { out.collapse = true; }
+      else { out.tier = 'poor'; out.exposure = 3; out.auditRisk = true; out.review = 3; }
+    } else {
+      out.baseline = true;   /* 未知动作按拖处理，不炸 */
+    }
+    return out;
   };
 
   /* ---------------- 拟稿实情（第三波：会议审议的承办端） ----------------

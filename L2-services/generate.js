@@ -1559,11 +1559,11 @@
         dins.opts = (dins.opts || []).map(function (o) {
           var nt = TIER_DOWN[o.tier] || 'poor';
           var nd = ST.svc.inst.optDelta(s, nt, dins.size, o.mods, dtpl, o.attr, {
-            decide: o.decide, advance: o.advance
+            decide: o.decide, advance: o.advance, act: o.act || '', uid: it.uid
           });
           if(o.factResult && o.factResult.status==='pending'){nd.pol=0;nd.panelPending=true;}
           /* 恶化事件的选项文案也要带一点代价感，但不改结算数值 */
-          return { tier: nt, text: o.text, decide: o.decide, advance: o.advance,
+          return { tier: nt, text: o.text, act: o.act || '', decide: o.decide, advance: o.advance,
             policy: o.policy || null,
             factResult:o.factResult || null,
             mods: o.mods || {}, attr: o.attr || null, d: nd };
@@ -1793,6 +1793,8 @@
     cv.effects = effects;
     if (rec.factResult) { cv.factResult = rec.factResult; cv.caseFacts = rec.caseFacts; }
     if (rec.d.discipline) cv.discipline = Object.assign({}, rec.d.discipline);
+    /* 第四波：一次性事件的矩阵结果随履历留档（动作×实情档、暴露度记账）。 */
+    if (rec.d.oneOff) cv.oneOff = Object.assign({}, rec.d.oneOff);
     return rec;
   };
   G.slotsLeft = function (s) {

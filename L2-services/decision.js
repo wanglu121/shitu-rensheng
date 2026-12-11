@@ -232,7 +232,7 @@
         if (o.factResult) {
           o.factResult = ST.content.scenarioFill.result(facts,o.decide);
           if (effective) o.d = ST.svc.inst.optDelta(s,o.tier,ins.size,o.mods,effective,o.attr,{
-            decide:o.decide,advance:o.advance
+            decide:o.decide,advance:o.advance,act:o.act||'',uid:ins.uid
           });
           if (o.factResult.status === 'pending') { o.d.pol = 0; o.d.panelPending = true; }
         }
@@ -419,6 +419,21 @@
     return '\n实际办理记录：' + (c.history.length ? c.history[c.history.length - 1].text : '') +
       (c.status === 'returned' ? '\n本次先补证和修订拟案，未获采纳前不能实施原方案。' : '');
   };
+  /* ---------------- 压的传导链（第四波）：领导催办落案卷 ----------------
+   * 设计稿第四节：领导催进度→承办者赶工→工序质量降。落点三处：
+   * 到期提前（最紧次日，不改已到期案卷）、工序质量降 10（赶工丢细节）、
+   * c.pressed 标记——被催后的修订质量增益减半（D.respond 读，赶工出来的
+   * 修订补不回真核查）。返回案卷供回执引用；已结案无可催，返回 null。 */
+  D.press = function (s, id) {
+    var c = find(s, id);
+    if (!c || c.closed || c.status === 'fulfilled') return null;
+    c.pressed = true;
+    c.dueAt = Math.min(c.dueAt, now(s) + 1);
+    c.quality = Math.max(0, c.quality - 10);
+    announce(s, c, '领导催办：限期收紧，办理转入赶工——工序质量下降，此后的修订质量增益减半');
+    return c;
+  };
+
   D.respond = function (s, id, opt, rec, fw) {
     var c = find(s, id);
     if (!c) return;
@@ -482,7 +497,9 @@
     } else if (c.status === 'returned' && same) {
       c.revisions = (c.revisions || 0) + 1;
       c.closed = false; c.status = 'proposed'; c.dueAt = now(s) + cfg().authorityDelay;
-      c.quality = Math.min(100, c.quality + (dk === 'accomplish' ? 25 : dk === 'tradeoff' ? 15 : 0));
+      /* 压的传导链（第四波）：被催后赶工修订，质量增益减半（25/15→12/6） */
+      c.quality = Math.min(100, c.quality + (dk === 'accomplish' ? (c.pressed ? 12 : 25)
+        : dk === 'tradeoff' ? (c.pressed ? 6 : 15) : 0));
       announce(s, c, '已提交补证与修订，等待主管重新审定');
       alignFollow(s, c);
     } else if (['awaitingPermission', 'shortfall', 'accountability'].indexOf(c.status) >= 0 && same) {
@@ -500,7 +517,9 @@
         c.remedy = 'rescheduled'; c.started = false; c.factor = 1;
         c.closed = false; c.followIssue = '';
         c.status = ST.svc.inst.roleOf(s) === 'C' ? 'proposed' : 'implementing';
-        c.quality = Math.min(100, c.quality + (dk === 'accomplish' ? 20 : 10));
+        /* 压的传导链（第四波）：被催后重拟安排，质量增益减半（20/10→10/5） */
+        c.quality = Math.min(100, c.quality +
+          (dk === 'accomplish' ? (c.pressed ? 10 : 20) : (c.pressed ? 5 : 10)));
         c.dueAt = now(s) + (c.status === 'proposed' ? cfg().authorityDelay : plan(c).delay);
         if (c.status === 'implementing') phaseApply(s, c, 1);
         announce(s, c, c.status === 'proposed'

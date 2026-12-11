@@ -757,6 +757,19 @@
             openSheet({level:'L4',title:c.title},[{key:'minutes',tab:'',build:function (pane) {
               pane.appendChild(h('p','ev-detail-body',c.history[c.history.length - 1].text));
               meetingRecord(pane,c);
+              /* 压的传导链（第四波）：领导催办最小挂点——限期收紧、赶工降质量 */
+              if (!c.closed && c.status !== 'fulfilled') {
+                var pb = h('button','meeting-entry',c.pressed ? '已催办 · 赶工中' : '领导催办：限期收紧');
+                if (c.pressed) pb.disabled = true;
+                pb.addEventListener('click',function () {
+                  if (c.pressed || !ST.svc.decision.press(s,c.id)) return;
+                  pb.textContent = '已催办 · 赶工中';
+                  pb.disabled = true;
+                  if (onChange) onChange();
+                });
+                pane.appendChild(pb);
+                pane.appendChild(h('p','muted','催办收紧限期、工序质量下降；被催后的修订质量增益减半。'));
+              }
             }}]);
           });
           groups[v.id].appendChild(b);

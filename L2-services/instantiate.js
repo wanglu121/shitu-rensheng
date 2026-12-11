@@ -655,7 +655,17 @@
       dc.review = Math.round(dc.review * 10) / 10;
       return dc;
     }
-    var SE = ST.cfg.settle, A = SE.attrDelta[tier] || SE.attrDelta.pass;
+    /* ---- 第四波：一次性事件结算切换（动作×实情查矩阵）----
+     * 选项从「判决」改成「动作」：实情按 实例编号×类型键 确定性掷（同实例各
+     * 选项共享同一真值，重开不重掷），动作×实情档查结算矩阵得结果档；
+     * 属性与来源加成按结果档取值，决定类型（绩效/政绩）仍是行为定性，
+     * 与实情无关。项目链已在前段整体分流，不走这里。 */
+    var MT4 = ST.svc.mattertype;
+    var act4 = (odec && odec.act) || MT4.TIER_ACT[tier] || 'defer';
+    var oo = MT4.oneOffOf(
+      (ST.content.eventTypeOf && tpl) ? ST.content.eventTypeOf(tpl.id) : '',
+      (odec && odec.uid) || '', act4, { band: I.bandOf(s), size: size });
+    var SE = ST.cfg.settle, A = SE.attrDelta[oo.tier] || SE.attrDelta.pass;
     var k = size * I.coreCoef(s), CAP = SE.attrCap || {}, d = {};
     d.rep = A.rep * k;
     d.sub = A.sub * k;
@@ -671,7 +681,7 @@
      * 这一层让卡片上的来源标签不只是装饰，而是玩家可以据以判断的量。 */
     var EF = ST.cfg.effect;
     var SB = EF && EF.srcAttr && tpl && EF.srcAttr[tpl.source];
-    if (SB && SB[tier]) {
+    if (SB && SB[oo.tier]) {
       /* 重要度分侧乘（用户 2026-11-11）：头等重要的事办漂亮收益放大、办砸更疼。
        * 只乘 sub/net/rep 这三根「办事方式」轴；risk/health 是底线账，
        * 不随重要度缩放（重点事也不能少记风险）。 */
@@ -679,9 +689,9 @@
       var pri = (tpl && typeof tpl.priority === 'number') ? tpl.priority : 0;
       var mGain = (TG && TG.priGain) ? TG.priGain[pri] : 1;
       var mLoss = (TG && TG.priLoss) ? TG.priLoss[pri] : 1;
-      Object.keys(SB[tier]).forEach(function (kk) {
+      Object.keys(SB[oo.tier]).forEach(function (kk) {
         if (typeof d[kk] !== 'number') d[kk] = 0;
-        var v = SB[tier][kk] * k;
+        var v = SB[oo.tier][kk] * k;
         if (kk === 'sub' || kk === 'net' || kk === 'rep') v *= (v > 0 ? mGain : mLoss);
         d[kk] += v;
       });
@@ -769,6 +779,20 @@
         }
       }
     }
+
+    /* ---- 矩阵结果落地（第四波）：白核政绩清零、部分推进政绩减半；
+     * 暴露度对一次性事件映射为审查风险增量（远期账单口径，不随当期政结清）；
+     * 排雷/冒进/瞒报侥幸/烂尾随 Δ 记档，供回执与对账读取。 ---- */
+    if (oo.idle) d.pol = 0;
+    if (oo.partial) d.pol = Math.round(d.pol * 50) / 100;
+    if (oo.review) d.review += oo.review;
+    if (oo.defused) d.defused = true;
+    if (oo.riskyEvent) d.riskyEvent = true;
+    if (oo.auditRisk) d.auditRisk = true;
+    if (oo.collapse) d.collapse = true;
+    d.oneOff = { act: oo.act, band: oo.band, tier: oo.tier, exposure: oo.exposure,
+      idle: oo.idle, defused: oo.defused, partial: oo.partial, baseline: oo.baseline,
+      riskyEvent: oo.riskyEvent, auditRisk: oo.auditRisk, collapse: oo.collapse };
 
     /* 3.5.4 单次硬上限 + 保护线 */
     var capOf = function (key, v) {
@@ -983,7 +1007,7 @@
         F2.upwardToChief.forEach(function (pair) { text = text.replace(pair[0], pair[1]); });
       }
       if (lead) text = I.rewriteText(lead, text);
-      var delta = I.optDelta(s, o.tier, size, o.mods, tpl, o.attr, { decide: o.decide, advance: o.advance });
+      var delta = I.optDelta(s, o.tier, size, o.mods, tpl, o.attr, { decide: o.decide, advance: o.advance, act: o.act || '', uid: uid });
       if (o.factResult && o.factResult.status === 'pending') {
         delta.pol = 0; delta.panelPending = true;
       }

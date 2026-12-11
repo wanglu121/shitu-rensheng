@@ -172,17 +172,37 @@
    * 提前不破硬约束一（最小间隔下限）；st=0（未立项）不参与调度，返回 0 同旧口径。 */
   P.stageGap = function (p) {
     var C = CFG();
+    /* 压的传导链（第四波）：领导催办的提前量计入间隔，仍不破最小间隔下限 */
+    var press = Math.min(p.pressCredit || 0, 1);
     if (p.blocked) {
-      return C.minGapMonths + Math.min(3, Math.max(0, (p.attempt || 1) - 1));
+      return Math.max(C.minGapMonths,
+        C.minGapMonths + Math.min(3, Math.max(0, (p.attempt || 1) - 1)) - press);
     }
     if (p.stageIdx > 0) {
       var gap = Math.max(C.minGapMonths, p.monthsPerStage - 1);
       var last = null;
       (p.settled || []).forEach(function (x) { if (x.advanced) last = x; });
       if (last) gap += (last.gapDelta || 0);
-      return Math.max(C.minGapMonths, gap);
+      return Math.max(C.minGapMonths, gap - press);
     }
     return 0;
+  };
+
+  /* ---------------- 压的传导链（第四波）：领导催办 ----------------
+   * 设计稿第四节：领导催进度→承办者赶工→工序质量降→项目实情变差→暴露度涨→烂尾等着。
+   * 落点三处：下一节点提前一月（不破最小间隔下限，stageGap 兜底）、
+   * 实情折损 pressShift+0.08（催两三次跨一档，matrixResult 读有效真值）、
+   * 暴露度+1（事件闸门与年终审计读它）。提前量随本节点到期消耗（settle 清零）。
+   * 返回催办摘要供案卷与回执引用；已完成/已烂尾的项目无可催，返回 null。 */
+  P.press = function (s, uid) {
+    var p = typeof uid === 'string' ? P.byUid(s, uid) : uid;
+    if (!p || p.done || p.terminated) return null;
+    var MT = ST.svc.mattertype;
+    p.pressCredit = (p.pressCredit || 0) + 1;
+    p.pressShift = Math.round(Math.min(0.3, (p.pressShift || 0) + 0.08) * 100) / 100;
+    MT.addExposure(p, 1);
+    p.pressed = (p.pressed || 0) + 1;
+    return { gap: P.stageGap(p), shift: p.pressShift, exposure: p.exposure || 0, pressed: p.pressed };
   };
 
   /* 最早到期待推的下一阶段（一月最多推一个链节点）
@@ -402,15 +422,18 @@
    * 按旧四档语义反推动作，重考瞒报走矩阵 collapse 分支。
    * 旧四档语义同构：verify=守规矩(great)/condition=折中(good)/defer=拖(pass)/
    * push=冒进(poor)/conceal=瞒报(poor)。 */
-  var TIER_ACT = { great: 'verify', good: 'condition', pass: 'defer', poor: 'push' };
-  var ACT_TIER = { verify: 'great', condition: 'good', defer: 'pass', push: 'poor', conceal: 'poor' };
+  /* 动作↔档位反推表收拢到 mattertype 单一真源（第四波）：一次性事件与项目链共用。 */
+  var TIER_ACT = ST.svc.mattertype.TIER_ACT;
+  var ACT_TIER = ST.svc.mattertype.ACT_TIER;
 
   /* 动作×实情→矩阵结果（makeInstance 卡面预演与 settle 结算共用同一投影）：
    * 实情档取当前节点相关维度最差档；老档无实情按中性处理（一次性切换，不炸）。
    * 落列规则在 mattertype.matrixColumn——push 对 mid 按实情差，其余动作 mid 走好侧。 */
   function matrixResult(s, p, stage, act) {
     var MT = ST.svc.mattertype;
-    var truth = p.truth || { calc: 0.5, fund: 0.5, build: 0.5 };
+    /* 压的传导链（第四波）：领导催办的赶工折损进实情——有效真值=声明真值−pressShift，
+     * 催得越狠实情档越差，暴露与烂尾由矩阵自己算出来。 */
+    var truth = MT.effectiveTruth(p.truth || { calc: 0.5, fund: 0.5, build: 0.5 }, p.pressShift || 0);
     var def = MT.get(p.typeKey || '', familyOf(p.cluster));
     var band = MT.truthBandAt(def, stage, truth);
     var col = MT.matrixColumn(act, band);
@@ -592,6 +615,8 @@
   P.settle = function (s, uid, tier, opt) {
     var p = P.byUid(s, uid);
     if (!p) return null;
+    /* 催办提前量随本节点到期消耗（第四波）：提前到期的节点结完，提前量清零 */
+    p.pressCredit = 0;
     var stage = P.stageOf(p).id;
     var MT = ST.svc.mattertype;
     var act = (opt && opt.act) || TIER_ACT[tier] || 'defer';

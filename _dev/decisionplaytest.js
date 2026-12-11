@@ -47,7 +47,10 @@ eq(full.yearGreat || 0, 0, '安排阶段不提前记录重大办结');
 const count = full.acc.count; tick(full, 2); tick(part, 3);
 ok(full.panels.gdp > part.panels.gdp && part.panels.gdp > 1000, '完整与首期任务的实际收益不同');
 eq(full.acc.count, count, '到期反馈不重复计算办件数');
-ok(ST.model.polTotal(full) > 0, '实际兑现后记录政绩');
+/* 第四波口径：完整办理走核实动作，实情好落 idle——政绩清零，取舍改记白核一月+审查；
+ * 推进型（取舍）走折中动作，实情好落 good 档、差落 partial 减半，政绩始终为正。 */
+eq(ST.model.polTotal(full), 0, '核实排雷不记政绩（verify 实情好落 idle）');
+ok(ST.model.polTotal(part) > 0, '推进型办理兑现后记录政绩');
 eq(full.yearGreat, 1, '实际重大办结只记录一次');
 const fulfilled = clone(full); D.tick(full, []);
 eq(full.panels, fulfilled.panels, '同月重绘或重复tick不重复兑现');
