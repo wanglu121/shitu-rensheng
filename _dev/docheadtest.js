@@ -67,7 +67,7 @@ var a1pProv = to('A1p', 'province');
 chk('P2 province A1p  各市（州）委员会 + 省委各部委', /各市（州）委员会/.test(a1pProv) && /省委各部委/.test(a1pProv), a1pProv);
 chk('P2 province A1p  不串味「各乡镇/县委」', !/各乡镇|县委/.test(a1pProv), a1pProv);
 var a1pTown = to('A1p', 'town');
-chk('P2 town A1p  各村（居）委员会 + 镇党委各室', /各村（居）委员会/.test(a1pTown) && /镇党委各室/.test(a1pTown), a1pTown);
+chk('P2 town A1p  各村（居）委员会 + 镇委员会各室（v0.73 去「党」化口径）', /各村（居）委员会/.test(a1pTown) && /镇委员会各室/.test(a1pTown), a1pTown);
 chk('P2 town A1p  不写「各乡镇」', !/各乡镇/.test(a1pTown), a1pTown);
 var a1pNat = to('A1p', 'central');
 chk('P2 central A1p  全国委员会各组成部门', /全国委员会各组成部门/.test(a1pNat), a1pNat);
