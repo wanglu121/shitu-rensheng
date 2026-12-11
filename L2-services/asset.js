@@ -15,6 +15,7 @@
   'use strict';
 
   var A = ST.svc.asset = {};
+  var RP = ST.content.report;
 
   function cfg() { return (ST.cfg && ST.cfg.asset) || {}; }
   function wan(yuan) { return Math.round((yuan || 0) / 100) / 100; }        /* 元 → 万元，两位小数 */
@@ -530,8 +531,7 @@
         if (l.owed <= 0) {
           l.owed = 0;
           out.cleared++;
-          push('【家事】' + (l.kind === 'house' ? '房贷' : '车贷') + '还清了，' + l.name +
-            '彻底是自己的了。（共还息 ' + wan(l.interestSum || 0) + ' 万元）');
+          push(RP.loanCleared(l.kind, l.name, wan(l.interestSum || 0)));
           if (s.assetLog) s.assetLog.push({ y: s.date.y, m: s.date.m, kind: 'loan-done', amount: 0, note: l.name + ' 的贷款还清' });
         } else {
           keep.push(l);
@@ -556,13 +556,12 @@
           else { if (a.car === l.key) a.car = null; }
           if (a.propertyBasis) delete a.propertyBasis[l.kind];
           out.repossessed++;
-          push('【家事】' + l.name + '连续 ' + l.overdue + ' 个月没还上月供，' +
-            (l.kind === 'house' ? '房子被银行收走了。' : '车被开走了。') + '院里已经有人在说这事。');
+          push(RP.loanRepossessed(l.name, l.overdue, l.kind));
           if (s.assetLog) s.assetLog.push({ y: s.date.y, m: s.date.m, kind: 'loan-seize', amount: 0, note: l.name + ' 被收走' });
           return;                                   /* 不再 keep，贷款注销 */
         }
-        push('【家事】' + l.name + '这个月月供没还上（第 ' + l.overdue + ' 次' +
-          ((C.overdueLimit || 3) - l.overdue > 0 ? '，再拖 ' + ((C.overdueLimit || 3) - l.overdue) + ' 次东西就保不住了' : '') + '）。');
+        push(RP.loanOverdue(l.name, l.overdue,
+          (C.overdueLimit || 3) - l.overdue > 0 ? '，再拖 ' + ((C.overdueLimit || 3) - l.overdue) + ' 次东西就保不住了' : ''));
         keep.push(l);
       }
     });
@@ -655,7 +654,7 @@
       var f = fam.init(s);
       if (f.married) {
         f.love = Math.min(100, (f.love || 0) + def.love);
-        if (s.familyLog) s.familyLog.push('【家事】' + def.name + '置办下来了，家里高兴了好几天。（感情 +' + def.love + '）');
+        if (s.familyLog) s.familyLog.push(RP.giftBought(def.name, def.love));
       }
     }
     return {
@@ -798,7 +797,7 @@
       });
       else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + r1);
       out.risk += r1;
-      push('【家事】账上多出来的钱，说是做了几笔买卖赚的。（审查风险 +' + r1 + '）');
+      push(RP.launderNoted(r1));
       a.laundered = 0;
     }
 
@@ -817,13 +816,13 @@
       else s.reviewRisk = Math.min(100, (s.reviewRisk || 0) + add);
       out.risk += add;
       out.over = over;
-      push('【家事】家里置办的东西，和这些年工资对不上：合计 ' + wan(tot) + ' 万元，收入线 ' + wan(line) + ' 万元。财产来源说明得写清楚。（审查风险 +' + add + '）');
+      push(RP.incomeLineExceeded(wan(tot), wan(line), add));
     }
 
     /* ③ 家里有人问起那笔钱 */
     if (a.illegal > 0 && !out.illegalNoted) {
       out.illegalNoted = true;
-      if (log && log.push) log.push('【家事】那笔钱还压在手里，一动就得有个说法。');
+      if (log && log.push) log.push(RP.illegalPressed());
     }
     return out;
   };

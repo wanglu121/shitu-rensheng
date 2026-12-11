@@ -13,6 +13,7 @@
 
   var R = ST.rt = ST.rt || {};
   var E = R.engine = {};
+  var RP = ST.content.report;
 
   /* 月度属性回归的中性目标。M0 规划原写死 50，但开局 rep/sub 落在 55~65，
    * 中性值只有 50 会让「好好办事(pass/good)」的僚属持续被往 50 拽，
@@ -293,7 +294,7 @@
     if (ye) log = log.concat(ye.log);
     if (retiring && !s.over) {
       s.over = { y: s.date.y, m: s.date.m, reason: 'retire', ending: E.endingFor(s) };
-      log.push('到达本级退休年龄 ' + E.retireAge(s) + ' 岁，本局结束。');
+      log.push(RP.retireEnd(E.retireAge(s)));
     }
     if (s.over) return { state: s, log: log, yearEnd: ye, over: s.over };
 
@@ -306,7 +307,7 @@
      * 弹出「降级 1 选 1」，职级下降随择岗落定生效。 */
     if (s._pendingDemote && !s.pendingOffer && ST.svc.offers) {
       if (ST.svc.offers.makePending(s, 'demote')) {
-        log.push('降级安排（' + (s._pendingDemote.why || '处分降级') + '）：待择岗（1 选 1）');
+        log.push(RP.demotePending(s._pendingDemote.why || '处分降级'));
         delete s._pendingDemote;
       }
     }
@@ -340,10 +341,7 @@
       }
       if (fireRev) {
         s.pendingReview = ST.svc.punish.makeReview(s);
-        log.push(s.pendingReview.kind === 'implicate'
-          ? ('组织上的谈话来了——' + (s.pendingReview.relName || '关系人') + '案与你有关，要求说明情况')
-          : s.pendingReview.kind === 'routine' ? '组织开展例行核查，要求说明有关情况' :
-            '组织根据有关线索，对你启动审查');
+        log.push(RP.reviewOpened(s.pendingReview));
       }
     }
 
@@ -411,7 +409,7 @@
       s.lvYears = E.getTenure(s, 'rank');
       ST.svc.promote.bumpStay(s, false);
       s._pwAttempts = 0;   /* 年度考核计数器清零（一年最多两次考核机会） */
-      log.push('年度人事计数：岗位任职 ' + s.postYears + ' 年、现职级 ' + s.lvYears + ' 年');
+      log.push(RP.tenureCount(s.postYears, s.lvYears));
     } else if (!s.over && s.date.m >= 2) {
       var WCD = (cfg().move && cfg().move.windows) || {};
       var mp = (typeof WCD.monthlyChance === 'number') ? WCD.monthlyChance : 0.09;
@@ -514,8 +512,7 @@
         identity.committee && (identity.kind === 'chief' || identity.kind === 'chair'))) {
       var stats = ST.svc.office.stats(s, year);
       s.panelY0 = snap();
-      if (log && stats.count) log.push('年度岗位履职：本岗位办理 ' + stats.count + ' 件，提出或落实完整方案 ' +
-        stats.accomplish + ' 件，程序处理 ' + stats.procedural + ' 件；项目与整改成果按实际记录结算。');
+      if (log && stats.count) log.push(RP.dutyStats(stats));
       return { scope: 'department', pol: 0, count: stats.count };
     }
     var rel = function (a, b) { return (b > 0 && typeof a === 'number') ? (a - b) / b : 0; };
@@ -553,10 +550,9 @@
       ST.model.addPol(s, add, partyChief ? '年度统筹督办成效' : '年度行政治理成效');
       if (Math.abs(add) >= 0.5 && log) {
         var pct = function (v) { return (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%'; };
-        if (partyChief) log.push('年度统筹督办成效：已核验部署 ' + governed.length + ' 项，按实际落实与缺口评估 → 政绩 ' + (add > 0 ? '+' : '') + add);
-        else log.push('年度行政治理成效：GDP ' + pct(gdpG) + '、财政 ' + pct(finG) +
-          '、环境 ' + (envD >= 0 ? '+' : '') + envD.toFixed(1) +
-          '、债务 ' + pct(debtG) + ' → 政绩 ' + (add > 0 ? '+' : '') + add);
+        if (partyChief) log.push(RP.govParty(governed.length, add));
+        else log.push(RP.govAdmin(pct(gdpG), pct(finG),
+          (envD >= 0 ? '+' : '') + envD.toFixed(1), pct(debtG), add));
       }
     }
     s.panelY0 = snap();
@@ -587,8 +583,7 @@
           take = Math.min(s.asset.illegal || 0, e.wan);
           if (take > 0) ST.svc.asset.addIllegal(s, -take, '追缴（围猎旧账）');
         }
-        log.push('围猎旧账被翻出（' + (e.note || '') + '）：审查风险 +' + rr +
-          (take ? '，违规所得被追缴' : ''));
+        log.push(RP.trapDug(e.note || '', rr, take));
       } else if (e.age < 6) keep.push(e);
     });
     s.trapLedger = keep;
@@ -609,8 +604,7 @@
     s.fame.chance = +chance.toFixed(3);
     if (ST.svc.rng.stream(s, 'fame').next() < chance) {
       s.fame.hit = true;
-      if (log) log.push('风评清廉（风险 ' + Math.round(risk) + '，本年概率 ' +
-        (chance * 100).toFixed(0) + '%）：组织评价好，本年度晋升评估更有利');
+      if (log) log.push(RP.fameHit(Math.round(risk), (chance * 100).toFixed(0)));
     }
     return s.fame;
   };
@@ -632,7 +626,7 @@
       ST.svc.punish.decayRisk(s, 10);
       /* 财产来源说明（3.1）：身家与累计合法收入对不上，就得写清楚 */
       ST.svc.punish.releaseDue(s).forEach(function (p) {
-        log.push('处分期满解除：' + p.name + '（记录留存）');
+        log.push(RP.punishReleased(p.name));
       });
       /* ② 审查＝弹窗单路径（用户 2026-11-11 设计，取代旧 yearEnd 静默结算）。
        *   触发在 nextMonth（半年保底 + 廉洁风险达职级阈值概率提升），
@@ -649,7 +643,7 @@
 
     /* ③ 绩效结算 + 处分当年封顶（5.1）*/
     var r = ST.svc.perf.yearScore(s, s.date.y - 1);
-    if (r.rawScore > r.score) log.push('考核年度处分限制：' + r.rawScore + ' → ' + r.score);
+    if (r.rawScore > r.score) log.push(RP.scoreCapped(r.rawScore, r.score));
     s.perf = { year: s.date.y - 1, score: r.score, band: r.band };
     /* 历年考核沉淀（2026-11-09 用户定稿：考核卡点开要能看入职以来历年等次）。
      * 只追加日志数组，不改结算逻辑本身。 */
@@ -677,7 +671,7 @@
           }))) {
         s.pendingOffer = null;
         delete s._idleLvUp; delete s._nearRetirePlacing;
-        log.push('年度绩效不合格，原待提拔或重用安排取消，按考核结果处理。');
+        log.push(RP.perfFailCancel());
       }
 
       var doDemote = function () {
@@ -725,7 +719,7 @@
 
       if (punishDemoted) {
         /* 处分已含降级：本年度不再重复，但培训计划不因处分而免疫 */
-        log.push('绩效不合格（处分所致）：降级已随处分执行，不重复处理（4.4）');
+        log.push(RP.perfFailPunishDemoted());
       } else if (isLeader && s.lv > 0) {
         /* 领导职务：降级（2026-11-09 定规：降级也是调动，玩家择 1 岗——
          * 与晋升/重用同一择岗通道，职级下降在 offers.apply 落地后生效；
@@ -734,11 +728,11 @@
         delete s._guizhangBoost;
         var demotedVia = 0;
         if (!s.pendingOffer && ST.svc.offers && ST.svc.offers.makePending(s, 'demote')) {
-          log.push('绩效不合格（能力问题）：领导职务降一级 → 待择岗（降级 1 选 1）（4.4）');
+          log.push(RP.perfFailDemotePending());
           demotedVia = 1;
         } else if (ST.svc.offers) {
           E.queueDemote(s, '绩效不合格降级');
-          log.push('绩效不合格（能力问题）：领导职务降一级；有待择岗未定，降级安排已排队（4.4）');
+          log.push(RP.perfFailDemoteQueued());
           demotedVia = 2;
         }
         if (demotedVia) {
@@ -748,8 +742,7 @@
           /* 免职红头要在改职级**之前**抓旧岗快照，否则免职通知会拼到降后新职上 */
           var oldSnapD = postSnap(s);
           doDemote();
-          log.push('绩效不合格（能力问题）：领导职务降一级 → ' +
-            (ST.cfg.ranks.byLv(s.lv) ? ST.cfg.ranks.byLv(s.lv).name : '') + '（4.4）');
+          log.push(RP.perfFailDemoted(ST.cfg.ranks.byLv(s.lv) ? ST.cfg.ranks.byLv(s.lv).name : ''));
           pushDoc(s, { kind: '降级', title: '绩效降级', summary: '领导职务绩效不合格且属能力问题，降一级' });
           /* 无择岗服务的兜底直改：职务一变也要有红头（2026-11-09）。
            * 免职（旧职）在前、任职（降后新职）在后（2026-11-09 定做免职模板）。 */
@@ -762,19 +755,17 @@
         var trainingDue = !plan || !plan.waitingOffer &&
           (plan.sinceMonth == null || s.stats.months - plan.sinceMonth >= 12);
         if (!trainingDue) {
-          log.push(plan.waitingOffer ? '转岗培训安排尚待择岗，未开始计算新岗位培训期。' :
-            '本培训期尚未满一年，继续培训，期满再处理考核结果。');
+          log.push(plan.waitingOffer ? RP.trainingWaitingOffer() : RP.trainingOngoing());
         } else if (!plan || (plan.stage !== 1 && plan.stage !== 2)) {
           s.perfPlan = { stage: 1, y: s.date.y, sinceMonth: s.stats.months };
-          log.push('绩效不合格（能力问题）：进入为期一年的培训期，期满考核合格即留任（4.4）');
+          log.push(RP.trainingStart());
           pushDoc(s, { kind: '培训', title: '离岗培训', summary: '年度考核不合格，安排为期一年的培训' });
         } else if (plan.stage === 1) {
           /* 第一个培训期仍不合格 → 转岗，进入第二个培训期 */
           doTransfer();
           s.perfPlan = { stage: 2, y: s.date.y, waitingOffer: !!s.pendingOffer,
             sinceMonth: s.pendingOffer ? null : s.stats.months };
-          log.push(s.pendingOffer ? '培训期满考核仍不合格：转岗待择，任命后进入为期一年的新岗位培训期（4.4）' :
-            '培训期满考核仍不合格：转岗至 ' + s.post.deptName + '，并进入为期一年的新岗位培训期（4.4）');
+          log.push(s.pendingOffer ? RP.trainingTransferPending() : RP.trainingTransfer(s.post.deptName));
           pushDoc(s, { kind: '平调', title: '培训转岗', summary: '培训期考核不合格，转岗并重新培训一年' });
         } else {
           /* 第二个培训期仍不合格 → 劝退，本局结束（结局归「黯然去职」档） */
@@ -787,7 +778,7 @@
            * 按 2026-11-09 定做的《辞退决定》模板补红头（2026-11-09 用户定做）。 */
           archiveDismissDocs(s, postSnap(s), { quit: true });
           s.over = { y: s.date.y, m: s.date.m, reason: 'dismiss', ending: tierD };
-          log.push('培训期满仍不合格，且已转过一次岗：按规定予以劝退，本局结束（4.4）');
+          log.push(RP.trainingDismiss());
           pushDoc(s, { kind: '辞退', title: '劝退', summary: '两度培训考核不合格，按 4.4 予以劝退' });
           /* 完整旧年度仍需完成薪酬与资产结算，退休/劝退月份不再发在岗月薪。 */
         }
@@ -796,9 +787,9 @@
       /* 培训期考核合格：留任（第二个培训期则留在新岗位），状态清零 */
       if (!s.perfPlan.waitingOffer && (s.perfPlan.sinceMonth == null ||
           s.stats.months - s.perfPlan.sinceMonth >= 12)) {
-        log.push('培训期满考核合格，留任' + (s.perfPlan.stage === 2 ? '新岗位' : '现岗位') + '（4.4）');
+        log.push(RP.trainingPassed(s.perfPlan.stage === 2));
         s.perfPlan = null;
-      } else log.push('本培训期尚未满一年，继续培训，期满再处理考核结果。');
+      } else log.push(RP.trainingOngoing());
     }
 
     /* 围猎挂账（m15065）：先收后退/小额多次/代收挂靠/违规请托这类中间态，
@@ -825,7 +816,7 @@
       ST.svc.people.tick(s);
       s.people.forEach(function (p) {
         if (p.fallen && p.fallenYear === s.date.y) {
-          log.push('你共事过的' + p.name + '（' + (p.post || p.label) + '，' + p.label + '）被查，相关事宜等你表态');
+          log.push(RP.peopleFallen(p.name, p.post || p.label, p.label));
         }
       });
     }
@@ -833,8 +824,8 @@
     /* ④ 年末薪酬：上一年年终补贴到账 + 次年加成生效（4.3「次年 1 月执行」）*/
     if (ST.svc.salary) {
       var sa = ST.svc.salary.newYear(s, earnedSubsidy, s.date.y - 1);
-      if (sa.subsidy) log.push('年终补贴 +' + sa.subsidy + ' 元');
-      if (sa.frozen) log.push('当年不涨薪（绩效不合格或处分期内）');
+      if (sa.subsidy) log.push(RP.subsidy(sa.subsidy));
+      if (sa.frozen) log.push(RP.salaryFrozen());
     }
     if (ST.svc.asset) {
       var assetResult = ST.svc.asset.yearEnd(s, log);
@@ -949,7 +940,7 @@
     var log = [];
     if (!s || s.over) return { log: log, promoted: false, pr: null };
     if (s.pendingOffer) {
-      return { log: ['人事窗口：待择岗未定，本轮不再发起新的调整'], promoted: false, pr: null };
+      return { log: [RP.windowBusy()], promoted: false, pr: null };
     }
     if ((s._pwAttempts || 0) >= 2) return { log: log, promoted: false, pr: null };
 
@@ -959,26 +950,22 @@
     var participated = !!pr.called;
     if (participated) s._pwAttempts = (s._pwAttempts || 0) + 1;
     if (pr.vacancyChecked && !pr.called)
-      log.push('上级组织补缺核验：第 ' + pr.vacancyAttempt + ' 次，有缺概率 ' +
-        Math.round(pr.opening * 100) + '%。' + pr.reason);
+      log.push(RP.vacancyCheck(pr.vacancyAttempt, Math.round(pr.opening * 100), pr.reason));
     if (pr.called) {
       var _R = cfg().ranks.byLv(s.lv + 1);
-      if (pr.info.senior) log.push('上级组织实缺考察：' + (pr.seats.length > 1 ? pr.seats.length + ' 个可任命席位' :
-        pr.seat.deptName + ' · ' + pr.seat.title) +
-        '，第 ' + pr.vacancyAttempt + ' 次补缺核验有缺概率 ' + Math.round(pr.opening * 100) +
-        '%，综合分 ' + pr.info.S.toFixed(4) + '，排名 ' + pr.rank + '/' + pr.info.standing.total +
-        '，本轮录取前 ' + pr.info.standing.slots + ' 名。');
-      else log.push('上级发起考核：综合评价 S=' + pr.info.S.toFixed(2) + '，' +
-        _R.name + '晋升机会 p=' + (pr.info.p * 100).toFixed(0) + '%' +
-        (pr.info.netBoost && pr.info.netBoost !== 1
+      if (pr.info.senior) log.push(RP.seniorExam(pr.seats.length > 1 ? pr.seats.length + ' 个可任命席位' :
+        pr.seat.deptName + ' · ' + pr.seat.title), pr.vacancyAttempt, Math.round(pr.opening * 100),
+        pr.info.S.toFixed(4), pr.rank, pr.info.standing.total, pr.info.standing.slots);
+      else log.push(RP.examInvite(pr.info.S.toFixed(2), _R.name, (pr.info.p * 100).toFixed(0),
+        pr.info.netBoost && pr.info.netBoost !== 1
           ? '（人脉 ' + Math.round(s.attrs.net) + ' → 过会系数 ×' + pr.info.netBoost.toFixed(2) + '）' : ''));
       if (promoted && pr.skip) {
         /* 破格提拔（P0637）：政绩与综合评价都过硬，再掷一次命中 → 越一级 */
         var _R2 = cfg().ranks.byLv(s.lv + 2);
-        log.push('考核通过，破格提拔：越级晋升' + (_R2 ? _R2.name : '') + '——待择岗');
+        log.push(RP.examPassSkip(_R2 ? _R2.name : ''));
       }
-      else if (promoted) log.push('考核通过，予以提拔：晋升' + _R.name + (pr.info.senior ? '——待确认任命' : '——待择岗'));
-      else log.push(pr.reason || '考核未通过（未获提拔）');
+      else if (promoted) log.push(RP.examPass(_R.name, pr.info.senior));
+      else log.push(pr.reason || RP.examFail());
     }
 
     /* 无论升不升，都进入下方的平级规则；任职年限的年度读数在 yearEnd 年结时累加 */
@@ -987,8 +974,7 @@
       /* 考察通过后才按年龄/健康分配实权或闲职去向；职级在确认任命时生效。 */
       var transition = E.beginPromotion(s, pr);
       if (transition && transition.why) {
-        log.push('晋升（' + transition.why + '）→ 明升暗降安置' +
-          (transition.pending ? '，待择岗（闲职）' : '，任命已生效'));
+        log.push(RP.sidewaysPlaced(transition.why, transition.pending));
         pushDoc(s, { kind: '晋升', title: '明升暗降', summary: '职级升，落点闲职（' + transition.why + '）' });
       }
       return { log: log, promoted: true, pr: pr };
@@ -1010,7 +996,7 @@
         if (ST.svc.offers.makePending(s, 'idle')) {
           /* 同一次考察的落选与闲职安置只计一次，避免突破年度两次上限。 */
           if (!participated) s._pwAttempts = (s._pwAttempts || 0) + 1;
-          log.push(placing.reason + '、未获晋升 → 平调闲职部门（职级不变）');
+          log.push(RP.idlePlaced(placing.reason));
           pushDoc(s, { kind: '调动', title: '退居二线',
             summary: placing.reason + '，转任闲职（职级不变）' });
           return { log: log, promoted: false, pr: pr };
@@ -1018,7 +1004,7 @@
         delete s._nearRetirePlacing;
         delete s._idleLvUp;
       }
-      log.push(placing.reason + '：暂留现岗休养，待符合岗位年限及安置条件');
+      log.push(RP.idleStaying(placing.reason));
       return { log: log, promoted: false, pr: pr };
     }
 
@@ -1038,7 +1024,7 @@
       /* 部门自任股长也是一纸任命（2026-11-09）：按 E₁ 部门自任补一份红头入档。
        * addon=虚线加挂：正文只写「任」、不写「免去原任职务」。 */
       archiveRedDocs(s, 'reuse', { title: sec + '股长', kind: 'inner', addon: true });
-      log.push('主任科员任职已满 ' + E.getTenure(s, 'rank') + ' 年未晋升 → 任' + sec + '股长（部门自任，职级不变，pv +10%）');
+      log.push(RP.guizhang(E.getTenure(s, 'rank'), sec));
     }
 
     /* ②③ 平级三规则（只按公式；年度考核已满两次则不再发起，2026-12-09） */
@@ -1049,7 +1035,7 @@
       applyOutcome(s, { outcome: fw.kind, info: null, reason: fw.reason }, log);
     } else if (fw.reason) {
       /* 进入过重用判定但未命中：把综合分与结论写进月报，玩家看得到为什么原地不动 */
-      log.push('平级考察：' + fw.reason + '，原地不动');
+      log.push(RP.flatStay(fw.reason));
     }
     return { log: log, promoted: false, pr: pr };
   };
@@ -1068,12 +1054,12 @@
        * 年限归零放在 offers.apply（真正上任那一刻），不在这里提前动（用户 m02945）。 */
       delete s.post.guizhang;   /* 重用换部门，原部门内设股长随岗消失（m15059） */
       if (ST.svc.offers && ST.svc.offers.makePending(s, 'reuse')) {
-        log.push('平级重用（' + mv.reason + '）：待择岗 ' + s.pendingOffer.list.length + ' 选 1');
+        log.push(RP.reusePending(mv.reason, s.pendingOffer.list.length));
       } else {
         s.post.core = Math.min(1.00, +(s.post.core + 0.25).toFixed(2));
         E.stampTenure(s, 'post');
         if (ST.svc.salary) ST.svc.salary.markPostChange(s, 'reuse');
-        log.push('平级重用（' + mv.reason + '）：' + (s.post.deptName || '') + '，部门核心度 → ' + s.post.core);
+        log.push(RP.reusePlaced(mv.reason, s.post.deptName || '', s.post.core));
         pushDoc(s, { kind: '重用', title: '平级重用', summary: '调整到' + (s.post.deptName || '重要岗位') + '，职级不变' });
       }
     } else if (mv.outcome === 'rotate') {
@@ -1081,21 +1067,21 @@
        * 优先级最高，必须先推岗位让玩家选，选定下发任命文件后岗位年限才归零。 */
       delete s.post.guizhang;
       if (ST.svc.offers && ST.svc.offers.makePending(s, 'rotate')) {
-        log.push('交流轮岗（' + mv.reason + '）：待择岗（上级已定，选定即任命）');
+        log.push(RP.rotatePending(mv.reason));
       } else {
         /* 顶层岗位有限，找不到合法交流席位不能随机换机关、沿用旧职名。 */
         s.lastOutcome = { outcome: 'stay', score: mv.info && mv.info.score, y: s.date.y };
-        log.push('本次无符合任职身份的交流岗位，保留现职，待后续依法安排。');
+        log.push(RP.rotateNone());
       }
     } else if (mv.outcome === 'marginal') {
       if (s.lv >= 11) {
-        if (ST.svc.offers.makePending(s, 'rotate')) log.push('同级分工调整：待择岗 ' + s.pendingOffer.list.length + ' 选 1');
+        if (ST.svc.offers.makePending(s, 'rotate')) log.push(RP.marginalSenior(s.pendingOffer.list.length));
         return { log:log, promoted:false, pr:pr };
       }
       /* 边缘化平调：到二线/闲职，核心度降到最低档。同样先择岗再落地（m02947）。 */
       delete s.post.guizhang;
       if (ST.svc.offers && ST.svc.offers.makePending(s, 'idle')) {
-        log.push('边缘化平调（' + mv.reason + '）：转任闲职，待择岗');
+        log.push(RP.marginalPending(mv.reason));
       } else {
         var od = s.post.deptName;
         s.post.deptName = ST.content.pickDept ? ST.content.pickDept(rng, band, od) : od;
@@ -1110,13 +1096,13 @@
          * 事件更新机制（用户 2026-11-14）：边缘化=变化 → 清空事件池重建 1 年实例。 */
         if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
         else if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
-        log.push('边缘化平调（' + mv.reason + '）：' + od + ' → ' + s.post.deptName + '，部门核心度 0.20');
+        log.push(RP.marginalPlaced(mv.reason, od, s.post.deptName));
         pushDoc(s, { kind: '平调', title: '边缘化平调', summary: od + ' → ' + s.post.deptName + '，职级不变' });
         /* 池空直改也换部门了：补红头（2026-11-09） */
         archiveRedDocs(s, 'rotate');
       }
     } else {
-      log.push('原地不动（' + mv.reason + '）');
+      log.push(RP.stayPut(mv.reason));
     }
     return name;
   }

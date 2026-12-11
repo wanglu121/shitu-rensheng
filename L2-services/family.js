@@ -21,6 +21,7 @@
   'use strict';
 
   var F = {};
+  var RP = ST.content.report;
 
   /* 配偶背景：net 人脉加成 / rep 口碑加成 / risk 家人出事概率倍率 /
    * health 健康加成（2026-11-14 用户需求：对象的条件要进个人面板、影响晋升） */
@@ -319,7 +320,7 @@
       var rc = rng(s, 'court');
       var months = F.courtMonths(s);
       if (months >= F.COURT.giveUpMonths) {
-        log && log.push('【家事】与' + f.courting.name + '处了一段，终究没谈到婚嫁，这桩事就淡了。');
+        log && log.push(RP.courtshipFaded(f.courting.name));
         F.dropCourt(s, 1);
         return;
       }
@@ -344,7 +345,7 @@
       if (ST.svc.asset && ST.svc.asset.addIllegal) {
         ST.svc.asset.addIllegal(s, amt * 10000, '家人收受心意·' + f.spouse.name);
       } else s.money = (s.money || 0) + amt * 10000;
-      log && log.push('【家事】' + f.spouse.name + '收了朋友 ' + amt + ' 万元的“心意”，审查风险上涨。');
+      log && log.push(RP.spouseGift(f.spouse.name, amt));
       f.quarrel = (f.quarrel || 0) + 1;
     }
 
@@ -352,7 +353,7 @@
       f.married = false;
       f.divorced = (f.divorced || 0) + 1;
       ST.model.addAttr(s, 'rep', -4);
-      log && log.push('【家事】与' + f.spouse.name + '办了离婚。');
+      log && log.push(RP.divorced(f.spouse.name));
       f.spouse = null; f.love = 0;
     }
   };
