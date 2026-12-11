@@ -409,4 +409,84 @@
     if (result) out.outcome = corpus.outcome(result);
     return out;
   };
+
+  /* —— 岗位视图（变体）重建（第二波：原事件目录构建期的派生逻辑归语料层）——
+   * 输入是收割后的基座模板（含 vkeys/vbuild），输出与旧构建逐字段一致；
+   * 往返校验见 _dev/harvest-events.js。daily：通用承办/审批类，按角色×系统建席；
+   * special：follow/derive/trap/crisis/link 五条事件种类线，首层场景打底。 */
+  corpus.buildVariants = function (t) {
+    var K = ['accomplish', 'tradeoff', 'procedural', 'improper'];
+    var job = corpus.dutyLines, starts = corpus.starts;
+    function choice(name, actions) {
+      return actions.map(function (o) {
+        var k = K.indexOf(o.decide);
+        var out = corpus.headOption(name, o, k);
+        /* 本部门办理与跨机关协调的权限不同，协调者不发放本部门的款项、不启动项目。 */
+        if (name === 'D.head' || name === 'E.head') {
+          delete out.startProject;
+          delete out.policy;
+          out.advance = false;
+        }
+        if (name !== 'M') delete out.startProject;
+        return out;
+      });
+    }
+    function dailyVariant(key) {
+      var p = key.split('@'), role = p[0][0], suffix = p[1] || '';
+      var name = role + (suffix.indexOf('.') >= 0 ? '.' + suffix.split('.')[1] : '');
+      var body = starts[t.source] + '\n' + t.body;
+      var result = { title: t.title, body: body + '\n' + job[name][0], source: t.source,
+        slots: t.slots || {}, phase: role === 'C' ? 4 : 5,
+        affair: role === 'C' ? 'executive' : 'supervisory',
+        size: role === 'C' ? 0.5 : role === 'D' ? 1 : 1.5,
+        flags: Object.assign({}, t.flags), opts: choice(name, t.opts) };
+      if (t.bandScenes) {
+        result.bandViews = {};
+        Object.keys(t.bandScenes).forEach(function (band) {
+          var scene = t.bandScenes[band];
+          var opts = scene.actions.map(function (text, n) {
+            return Object.assign({}, t.opts[n], { text: text });
+          });
+          if (name === 'D.head' || name === 'E.head') opts = opts.map(function (o, n) {
+            return Object.assign({}, o, { text: corpus.headBandTexts[n] });
+          });
+          result.bandViews[band] = Object.assign({}, result, scene, {
+            body: scene.body + '\n' + job[name][0], opts: choice(name, opts), slots: t.slots || {} });
+          delete result.bandViews[band].actions;
+          delete result.bandViews[band].bandViews;
+        });
+      }
+      return result;
+    }
+    function specialVariant(role) {
+      var first = t.bandScenes[t.bandGate[0]];
+      var v = Object.assign({}, first, {
+        phase: role === 'C' ? 4 : 5, affair: role === 'C' ? 'executive' : 'supervisory',
+        size: role === 'C' ? 0.5 : role === 'D' ? 1 : Math.max(1.5, t.size),
+        flags: t.flags, slots: t.slots, opts: t.opts, bandViews: {} });
+      delete v.actions;
+      var scope = t.ownerScope;
+      t.bandGate.forEach(function (band) {
+        var scene = t.bandScenes[band];
+        var opts = t.opts.map(function (o, n) {
+          return Object.assign({}, o, { text: scene.actions[n] });
+        });
+        var roleName = role === 'C' ? 'C.staff' : role;
+        var body = scene.body;
+        if (t.line !== 'trap' && scope !== 'personal') {
+          opts = choice(roleName, opts);
+          body += '\n' + job[roleName][0];
+        }
+        v.bandViews[band] = Object.assign({}, v, scene, { opts: opts, body: body });
+        delete v.bandViews[band].actions;
+        delete v.bandViews[band].bandViews;
+      });
+      return v;
+    }
+    var views = {};
+    (t.vkeys || []).forEach(function (key) {
+      views[key] = t.vbuild === 'special' ? specialVariant(key) : dailyVariant(key);
+    });
+    return views;
+  };
 })(typeof window !== 'undefined' ? window.ST : global.ST);
