@@ -165,6 +165,75 @@
   }
   function eligible(s, it, tier, ctx) { return eligibleWhy(s, it, tier, ctx) == null; }
 
+  /* ===== 月度形势（第四步：来源配额主题化）=====
+   * 目标：破掉「每月固定 4:1:1:2」的配方感——波动挂在游戏世界的日历结构上，
+   * 配额变化带叙事外壳（玩家看到的是「这个月上面盯得紧」，不是系统抽风）。
+   *   · 主题按月由独立 rng 子流（'month-theme'）决定，不扰动主抽取流；
+   *     清单定稿后随 monthEvents.themeId 落盘并按月冻结（themeOf 优先读
+   *     落盘值）——月末的民生冷落计数更新不会反改本月主题，月中补池、
+   *     断言期与生成期读到的配额恒一致。
+   *   · 12 月固定「年底收官」；其余月份按权重抽，常规月占大头。
+   *   · 行为回响：玩家连续整月没办民生类事务（peopleNeglect 累积，
+   *     由 noteMonthSources 在每月清单定稿后更新），「民生集中」权重上升——
+   *     玩家怎么玩，世界有回应。
+   *   · 配额数值在此（quota），玩家可见文案在 L5-content/corpus.monthThemes——
+   *     策略与文案分层，沿用第三步的架构约定。
+   * 总开关 S.THEMES_ON：关掉时 themeOf 返回 null，srcCap 回落常量配额，
+   * 行为与 4:1:1:2 定稿版逐字一致（迁移验收口径）。 */
+  S.THEMES_ON = true;
+  S.THEMES = {
+    normal:      { weight: 6, quota: { own: 4, cross: 1, bureau: 1, people: 2 } },
+    bureauPush:  { weight: 2, quota: { own: 3, cross: 1, bureau: 3, people: 1 } },
+    peopleFocus: { weight: 2, quota: { own: 3, cross: 1, bureau: 0, people: 4 } },
+    yearEnd:     { weight: 0, quota: { own: 5, cross: 1, bureau: 1, people: 1 } }
+  };
+  S.themeOf = function (s) {
+    if (!S.THEMES_ON || !s || !s.date) return null;
+    var id;
+    /* 主题按月冻结：当月清单已定稿（s.monthEvents 与当前日期同月）时，
+     * 以落盘的 themeId 为权威——monthly 末尾的民生冷落计数更新不得反改
+     * 本月主题，否则月中补池/断言期读到的配额与生成期不一致（实测
+     * bureauPush 月生成 3 张上级卡后 neglect 归零、主题翻成 normal，
+     * 配额校验误报超限）。旧存档没有 themeId 字段时按原纯函数重算。 */
+    var me = s.monthEvents;
+    if (me && me.y === s.date.y && me.m === s.date.m && me.themeId && S.THEMES[me.themeId]) {
+      id = me.themeId;
+    } else if (s.date.m === 12) {
+      id = 'yearEnd';
+    } else {
+      var neglect = Math.min(6, s.peopleNeglect || 0);
+      var entries = [
+        ['normal', S.THEMES.normal.weight],
+        ['bureauPush', S.THEMES.bureauPush.weight],
+        ['peopleFocus', S.THEMES.peopleFocus.weight + neglect]
+      ];
+      var total = 0;
+      entries.forEach(function (e) { total += e[1]; });
+      var key = 'month-theme|' + (s.seed || 1) + '|' + s.date.y + '|' + s.date.m;
+      var x = ST.svc.rng.at(ST.svc.rng.hash(key), 'month-theme').next() * total;
+      id = entries[entries.length - 1][0];
+      for (var i = 0; i < entries.length; i++) {
+        x -= entries[i][1];
+        if (x <= 0) { id = entries[i][0]; break; }
+      }
+    }
+    var copy = (ST.content && ST.content.corpus && ST.content.corpus.monthThemes) ||
+               {};
+    var cp = copy[id] || {};
+    return { id: id, label: cp.label || id, note: cp.note || '', quota: S.THEMES[id].quota };
+  };
+  /* 每月清单定稿后调用：数一数本月民生卡，更新冷落计数（供下月主题权重用）。 */
+  S.noteMonthSources = function (s, items) {
+    if (!S.THEMES_ON || !s) return;
+    var PL = ST.svc.pool;
+    var people = 0;
+    (items || []).forEach(function (x) {
+      if (!x || x.incident || !x.tplId || x.chain) return;
+      if (PL && PL.sourceOf && PL.sourceOf(s, tplById(x.tplId)) === 'people') people++;
+    });
+    s.peopleNeglect = people > 0 ? 0 : Math.min(6, (s.peopleNeglect || 0) + 1);
+  };
+
   /* 按需补足：低于 θ 就补到 TARGET，只在可推模板里抽（3.5.5 ④无变化续生成） */
   function refill(s) {
     s.pool = s.pool || [];
@@ -331,7 +400,7 @@
           /* 月度配额按固定 8 张基数核算（本部门:跨部门:上级:民生 = 4:1:1:2），
            * 不随本次抽卡数 n 缩放——否则补池大批量抽（need 可达 S.TARGET=96）
            * 会把跨部门上限放大到 4，池子被跨部门撑偏（用户 2026-11-12：跨部门过高）。 */
-          return PL._srcUsed(s, kk) < PL.srcCap(kk, S.SLOTS);
+          return PL._srcUsed(s, kk) < PL.srcCap(kk, S.SLOTS, s);
         });
         /* 没有「还有额度」的候选了：直接停手，缺的由 现生成/名额兜底从别源补上，
          * 绝不退回全量兜底硬抽超上限来源（那正是跨部门被反复抽超的根因）。
@@ -551,7 +620,7 @@
          * 否则池子偏科时，兜底会把跨部门/上级塞过量，破坏比例。
          * 同 pickFromPool.weigh：某来源满额且后面还有别源可补就跳过；
          * 全满才放行（不饿腹）。 */
-        if (PLy && PLy._srcUsed && PLy._srcUsed(s, tsrc) >= PLy.srcCap(tsrc, S.SLOTS)) {
+        if (PLy && PLy._srcUsed && PLy._srcUsed(s, tsrc) >= PLy.srcCap(tsrc, S.SLOTS, s)) {
           /* 超上限来源跳过（同 pickFromPool.weigh）：整池都没替补就当月少几张，
            * 不硬抽跨部门——宁可少发也不破 4:1:1:2（用户 2026-11-12：跨部门过高）。 */
           continue;
@@ -582,7 +651,7 @@
       for (var sp = 0; sp < supply.length && missingDaily > 0; sp++) {
         var st = supply[sp], supplySrc = supplyP.sourceOf(s, st);
         var supplyScene = familyKey(st);
-        if (supplySeen[supplyScene] || supplyP._srcUsed(s, supplySrc) >= supplyP.srcCap(supplySrc, S.SLOTS)) continue;
+        if (supplySeen[supplyScene] || supplyP._srcUsed(s, supplySrc) >= supplyP.srcCap(supplySrc, S.SLOTS, s)) continue;
         var supplyItem = { tplId: st.id };
         if (!pushableOne(s, supplyItem)) continue;
         s.seq = (s.seq || 0) + 1; supplyItem.uid = 't' + s.seq;
@@ -615,7 +684,7 @@
             var tj = famOk[tq];
             if (usedSpare[tj.uid]) continue;
             var tsrcF = PLy.sourceOf(s, tplById(tj.tplId));
-            if (PLy && PLy._srcUsed && PLy._srcUsed(s, tsrcF) >= PLy.srcCap(tsrcF, S.SLOTS)) continue;
+            if (PLy && PLy._srcUsed && PLy._srcUsed(s, tsrcF) >= PLy.srcCap(tsrcF, S.SLOTS, s)) continue;
             if (passF < 2 && monthTpl2[tj.tplId]) continue;
             if (passF === 0 && tj.caseFacts && tj.caseFacts.defect != null &&
                 famDefect2[sceneOf2(tj.tplId)] === tj.caseFacts.defect) continue;
@@ -636,7 +705,7 @@
           var st2 = supply[sq2], src2 = supplyP.sourceOf(s, st2);
           if (!supplySeen[familyKey(st2)]) continue;
           if (passS === 0 && monthTpl3[st2.id]) continue;
-          if (supplyP._srcUsed(s, src2) >= supplyP.srcCap(src2, S.SLOTS)) continue;
+          if (supplyP._srcUsed(s, src2) >= supplyP.srcCap(src2, S.SLOTS, s)) continue;
           var item2 = { tplId: st2.id };
           if (!pushableOne(s, item2)) continue;
           var uid2 = 't' + ((s.seq || 0) + 1);

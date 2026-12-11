@@ -28,6 +28,16 @@
       : '该查的已经查清，接下来由相应负责人继续处理。';
   };
 
+  /* —— 月度形势的说法（第四步：来源配额主题化）——
+   * 主题的抽取与配额数值在 supply.S.THEMES / themeOf，这里只放玩家可见文案。
+   * label 显示在月待办标题旁；note 是一句形势引子，让配额波动「有事可指」。 */
+  corpus.monthThemes = {
+    normal:      { label: '常规推进', note: '' },
+    bureauPush:  { label: '上级专项', note: '上面盯得紧，专项任务压下来了' },
+    peopleFocus: { label: '民生集中', note: '近期民意反映集中，群众身边的事优先办' },
+    yearEnd:     { label: '年底收官', note: '年底了，手头的事要收好尾' }
+  };
+
   /* —— 正文组装：开场句 + 事实句（第五轴变体）+ 四轴句式 + 依据/边界 —— */
   corpus.body = function (tpl, s, facts) {
     var F = C.scenarioFill, meta = tpl.factFill, profile = F.profileOf(tpl);

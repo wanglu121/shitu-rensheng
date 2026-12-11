@@ -156,7 +156,12 @@ for (const line of ['water','data','fsr','govOffice']) {
         assert.ok(!/\{place\}/.test(v.title));
         sources[v.source]=(sources[v.source]||0)+1;
       }
-      for (const [key,n] of Object.entries(sources)) assert.ok(n<=ST.svc.pool.srcCap(key,8));
+      for (const [key,n] of Object.entries(sources)) {
+        /* 月度形势（第四步）：配额按当月主题取；主题配额为 0 的来源仍可能经
+         * 最后防线漏进 1 张（宁滥勿缺），故 0 档上限放宽到 1。 */
+        const cap = ST.svc.pool.srcCap(key, 8, s);
+        assert.ok(n <= (cap === 0 ? 1 : cap), `${line}/${role}/${m}/${key} 来源超配额：${n} > ${cap}`);
+      }
       previous=new Set(daily.map(x=>x.tplId));
       for (let k=0; k<16 && G.slotsLeft(s)>0; k++) {
         const available = G.instances(s).filter(v=>!v.done);

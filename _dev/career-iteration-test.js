@@ -51,7 +51,11 @@ function sample(next) {
         if (t.crossMonthRoot || G.FOLLOW_PROFILES[t.id] || G.isFollowTpl(t)) rootOffers++;
         if (t.opts.some(o => o.startProject && o.startProject.approved)) projectOffers++;
       });
-      Object.keys(sources).forEach(src => ok(sources[src] <= PL.srcCap(src, 8), '来源配额保持'));
+      Object.keys(sources).forEach(src => {
+        /* 月度形势（第四步）：配额按当月主题取；0 配额来源保留最后防线 1 张豁免。 */
+        const cap = PL.srcCap(src, 8, s);
+        ok(sources[src] <= (cap === 0 ? 1 : cap), '来源配额保持（含最后防线豁免）');
+      });
       linkOffers += items.filter(it => it.link).length;
       eq(s.projects.length, 0, '出现入口不会自动批准或创建项目');
     }

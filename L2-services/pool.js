@@ -30,11 +30,20 @@
    * own＝本部门本线事务、cross＝跨部门、bureau＝上级交办、people＝民生。
    * key 等非四类来源不在配平口径内，用默认上限 ceil(n/3)。 */
   P.SRC_QUOTA = { own: 4, cross: 1, bureau: 1, people: 2 };
-  P.srcCap = function (source, n) {
-    var base = P.SRC_QUOTA[source];
+  /* 月度形势（第四步）：传入 s 且当月有主题时，配额读主题表（supply.S.THEMES）；
+   * 主题配额允许真 0（如民生集中月 bureau=0）——宁缺不硬凑，缺额由兜底链从
+   * 别源补上；未传 s 或无主题时回落常量，行为与定稿版逐字一致。 */
+  P.srcCap = function (source, n, s) {
+    var base = null;
+    var SUP = ST.svc.supply;
+    if (s && SUP && SUP.themeOf) {
+      var th = SUP.themeOf(s);
+      if (th && th.quota && th.quota[source] != null) base = th.quota[source];
+    }
+    if (base == null) base = P.SRC_QUOTA[source];
     if (base == null) return Math.max(1, Math.ceil(n / 3));
     var cap = Math.round(base * n / 8);
-    if (cap < 1) cap = 1;
+    if (cap < 1 && base > 0) cap = 1;
     return cap;
   };
   /* 月度来源配额共享账本：整月八张卡都从同一份上限里扣，避免「每次抽几张各算各的上限」
@@ -376,7 +385,7 @@
     if (n >= 1) {
       var vCands = scored.filter(function (x) {
         var kk = P.sourceOf(s, x.t);
-        return P.isVariant(x.t) && (srcUsed[kk] || 0) < P.srcCap(kk, n);
+        return P.isVariant(x.t) && (srcUsed[kk] || 0) < P.srcCap(kk, n, s);
       });
       if (vCands.length) {
         var vTot = vCands.reduce(function (a, x) { return a + x.w; }, 0);
@@ -403,7 +412,7 @@
       var hasNat = scored.some(function (x) { return !x._der; });
       var cands = scored.filter(function (x) {
         var k = P.sourceOf(s, x.t);
-        if ((srcUsed[k] || 0) >= P.srcCap(k, n)) return false;
+        if ((srcUsed[k] || 0) >= P.srcCap(k, n, s)) return false;
         if (x._der && derUsed >= derCap && hasNat) return false;
         return true;
       });

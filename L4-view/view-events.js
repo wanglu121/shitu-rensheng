@@ -100,6 +100,12 @@
     left.appendChild(h('b', null, '本月待办'));
     var n = doneCount(s);
     left.appendChild(h('span', 'muted', '　已办 ' + n + ' / ' + slotMax(s)));
+    /* 月度形势（第四步）：当月主题非「常规推进」时补一句形势引子，
+     * 让来源配额的波动「有事可指」；文案在 corpus.monthThemes。 */
+    var mt = s.monthEvents && s.monthEvents.themeId &&
+      ST.content && ST.content.corpus && ST.content.corpus.monthThemes ?
+      ST.content.corpus.monthThemes[s.monthEvents.themeId] : null;
+    if (mt && mt.note) left.appendChild(h('span', 'muted', '　·　' + mt.note));
     bar.appendChild(left);
 
     var mx = slotMax(s);

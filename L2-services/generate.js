@@ -1250,7 +1250,7 @@
         var tsrc = PLx.sourceOf(s, t);
         /* 现生成仍守4:1:1:2：满额来源让位给后面的合法候选。
          * 最后按尚缺来源从本岗位真实模板补建，不超配额凑数。 */
-        if (ST.svc.pool && ST.svc.pool._srcUsed && ST.svc.pool._srcUsed(s, tsrc) >= ST.svc.pool.srcCap(tsrc, G.SLOTS)) {
+        if (ST.svc.pool && ST.svc.pool._srcUsed && ST.svc.pool._srcUsed(s, tsrc) >= ST.svc.pool.srcCap(tsrc, G.SLOTS, s)) {
           return;
         }
         usedTpl[sceneOfT(t)] = 1;
@@ -1369,12 +1369,17 @@
       });
     }
     s.seq = (s.seq || 0) + 1;
-    s.monthEvents = { y: s.date.y, m: s.date.m, items: items, done: [], officeVersion: 4 };
+    /* 月度形势（第四步）：主题随月清单落盘（themeId），界面据此显示形势引子；
+     * 清单定稿后更新民生冷落计数，供下月主题权重使用（行为回响）。 */
+    var monthTheme = (ST.svc.supply && ST.svc.supply.themeOf) ? ST.svc.supply.themeOf(s) : null;
+    s.monthEvents = { y: s.date.y, m: s.date.m, items: items, done: [], officeVersion: 4,
+      themeId: monthTheme ? monthTheme.id : null };
     /* 突发事件（3.5.1 第 2 类）走弹窗，不在待办列表里出现（用户 m07406④）：
      * 单独记一条队列，界面按队列弹窗；不占那 4 件名额，但未办完不能进下月。 */
     s.monthEvents.incidentQueue = items.filter(function (it) { return it.incident; })
       .map(function (it) { return it.uid; });
     s.monthEvents.incidentShown = false;
+    if (ST.svc.supply && ST.svc.supply.noteMonthSources) ST.svc.supply.noteMonthSources(s, items);
     if (ST.svc.career) ST.svc.career.offers(s);
     return s.monthEvents;
   };
@@ -1431,7 +1436,7 @@
     });
     for (var n = 0; n < candidates.length && me.items.filter(function (it) { return !it.incident; }).length < G.SLOTS; n++) {
       var it = candidates[n], t = tplById(it.tplId), src = PL.sourceOf(s, t);
-      if (seen[scene(t)] || (sources[src] || 0) >= PL.srcCap(src, G.SLOTS)) continue;
+      if (seen[scene(t)] || (sources[src] || 0) >= PL.srcCap(src, G.SLOTS, s)) continue;
       seen[scene(t)] = true; sources[src] = (sources[src] || 0) + 1;
       it.inMonth = true; it.seen = (it.seen || 0) + 1;
       me.items.push(monthItem(it));
