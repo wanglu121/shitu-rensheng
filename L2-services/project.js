@@ -93,7 +93,7 @@
      * 留在原部门（P.due/monthFinance 均已按 curDept 过滤），不再计入上限。 */
     P.ensureOwners(s);
     var active = (s.projects || []).filter(function (p) {
-      return !p.done && !p.scheduled && P.belongs(s, p);
+      return !p.done && !p.terminated && !p.scheduled && P.belongs(s, p);
     }).length;
     var opportunity = P.opportunity(s);
     if (active >= opportunity.maxActive) return false;
@@ -134,7 +134,7 @@
     };
     if (opt.approved) {
       p.scheduled = (s.projects || []).filter(function (other) {
-        return !other.done && !other.scheduled && P.belongs(s, other);
+        return !other.done && !other.terminated && !other.scheduled && P.belongs(s, other);
       }).length >= P.opportunity(s).maxActive;
       p.stageIdx = 1;
       p.k = 1;
@@ -190,7 +190,7 @@
    * 已结算的政绩保留，不再结算给玩家）。 */
   P.due = function (s) {
     P.ensureOwners(s);
-    var list = (s.projects || []).filter(function (p) { return !p.done && P.belongs(s, p); });
+    var list = (s.projects || []).filter(function (p) { return !p.done && !p.terminated && P.belongs(s, p); });
     var room = P.opportunity(s).maxActive - list.filter(function (p) { return !p.scheduled; }).length;
     list.forEach(function (p) {
       if (p.scheduled && room > 0) {
@@ -237,6 +237,12 @@
       return { stageIdx: total - 1, stageNo: total, stageTotal: total, stageName: '已建成',
                inStage: len, stageLen: len, stagePct: 100, pct: 100, label: '已建成' };
     }
+    /* 路径分叉·烂尾（第五步第三层）：终止清算的项目进度定格在烂尾处。 */
+    if (p.terminated) {
+      return { stageIdx: Math.min(p.stageIdx, total - 1), stageNo: Math.min(p.stageIdx + 1, total),
+               stageTotal: total, stageName: '已烂尾', inStage: 0, stageLen: len,
+               stagePct: 0, pct: Math.round(p.stageIdx / total * 100), label: '已烂尾·终止清算' };
+    }
     var inStage = monthsBetween(p.lastY, p.lastM, s.date.y, s.date.m);
     if (!isFinite(inStage) || inStage < 0) inStage = 0;
     if (inStage > len) inStage = len;
@@ -267,6 +273,13 @@
   }
   P.familyOf = familyOf;
 
+  /* 路径分叉·改道（第五步第三层）：建设期强推（poor + divert:'pivot'），
+   * 项目变更方案——转入另一条业务线的项目群：家族轮换（ind→liv→eng→gen→ind），
+   * cluster 换成新家族的代表类；专项场景（typeKey）随旧类型作废，
+   * 改道后按新家族通用模板出题。已落成（done）的项目不改。 */
+  var PIVOT_FAMILY = { ind: 'liv', liv: 'eng', eng: 'gen', gen: 'ind' };
+  var FAM_CLUSTER = { ind: 'commerce_soe', eng: 'urban', liv: 'livelihood', gen: 'office_affairs' };
+
   var TPL_BY_FAMILY = {
     /* ---- 产业经济（厂房/园区/技改/数字项目：产值、税收、达产语感）---- */
     ind: {
@@ -287,7 +300,7 @@
           { tier: 'great', next: 'solid', text: '先核量、再调概，超支部分由施工方按合同分担' },
           { tier: 'good', next: 'tight', text: '调概但不追加财政投入，从其他科目调剂' },
           { tier: 'pass', next: 'strain', text: '先让施工方垫资，年底再统一算' },
-          { tier: 'poor', next: 'strain', text: '直接调概追加，进度不能停' }
+          { tier: 'poor', next: 'strain', divert: 'pivot', text: '直接调概追加，进度不能停' }
         ]
       },
       done: {
@@ -330,7 +343,7 @@
           { tier: 'great', next: 'solid', text: '先核量、再调概，超支部分由施工方按合同分担' },
           { tier: 'good', next: 'tight', text: '调概但不追加财政投入，从其他科目调剂' },
           { tier: 'pass', next: 'strain', text: '先让施工方垫资，年底再统一算' },
-          { tier: 'poor', next: 'strain', text: '直接调概追加，进度不能停' }
+          { tier: 'poor', next: 'strain', divert: 'pivot', text: '直接调概追加，进度不能停' }
         ]
       },
       done: {
@@ -373,7 +386,7 @@
           { tier: 'great', next: 'solid', text: '先核量、再调概，超支部分由承建方按合同分担' },
           { tier: 'good', next: 'tight', text: '调概但不追加财政投入，从其他科目调剂' },
           { tier: 'pass', next: 'strain', text: '先让承建方垫资，年底再统一算' },
-          { tier: 'poor', next: 'strain', text: '直接调概追加，进度不能停' }
+          { tier: 'poor', next: 'strain', divert: 'pivot', text: '直接调概追加，进度不能停' }
         ]
       },
       done: {
@@ -416,7 +429,7 @@
           { tier: 'great', next: 'solid', text: '先核量、再调概，超支部分按合同厘清责任' },
           { tier: 'good', next: 'tight', text: '调概但不追加财政投入，从其他科目调剂' },
           { tier: 'pass', next: 'strain', text: '先让承建方垫资，年底再统一算' },
-          { tier: 'poor', next: 'strain', text: '直接调概追加，进度不能停' }
+          { tier: 'poor', next: 'strain', divert: 'pivot', text: '直接调概追加，进度不能停' }
         ]
       },
       done: {
@@ -506,6 +519,9 @@
    * 同家族项目（ind/eng/liv），不给则不限（gen 类文案跨家族通用）。 */
   P.stateOf = function (p) {
     if (!p || p.done) return null;
+    /* 路径分叉·烂尾（第五步第三层）：终止清算优先于一切状态——
+     * 烂尾项目不再进常规分支事件，走专门的善后模板。 */
+    if (p.terminated) return 'terminated';
     if (p.blocked && (p.attempt || 0) >= 2) return 'stagnant';
     var last = null;
     (p.settled || []).forEach(function (x) { if (x.advanced) last = x; });
@@ -655,6 +671,7 @@
         var tier=['great','good','pass','poor'][i];
         return {tier:tier,decide:['accomplish','tradeoff','procedural','improper'][i],
           next:i===0?'verified':i===1?'staged':i===2?'recheck':'risky',
+          divert:st.id==='build' && i===3 ? 'pivot' : '',
           advance:i===0 || i===3 || i===1 && st.id!=='done' && st.id!=='yield',
           text:i===0 && p.residualStages && p.residualStages.length
             ? '先按原审批权限补齐此前余项，核实新增范围的合法条件，再'+text : text};
@@ -664,13 +681,14 @@
         title: '{name}：' + (p.blocked === 'partial' ? '剩余部分的验收移交仍待完成' : '前次待核条件重新提交'),
         body: '前次选择没有完成「' + st.name + '」。' +
           (p.blocked === 'partial' ? '已验收部分维持投用，剩余部分尚未完成验收。' : '项目仍停留在本阶段，不能把补报材料当作审核通过。') +
+          (p.shrinks ? '项目已经缩水：原定' + (p.n + p.shrinks) + '段的建设内容压到了' + p.n + '段。' : '') +
           '本次需核对原始依据和现场条件，再决定是否依法完成本阶段。'
       };
       optsSrc = [
         { tier: 'great', next: 'solid', advance: true, text: '逐项补齐并核验适用条件，依法完成本阶段；原始记录和现场结果一致后转入下一阶段' },
         { tier: 'good', next: 'recheck', advance: false, text: '先处理已核清部分，剩余条件限期补齐，保持本阶段待核状态' },
         { tier: 'pass', next: 'recheck', advance: false, text: '列明未核问题继续报审，维持合法工作衔接，不提前宣称完成' },
-        { tier: 'poor', next: 'risky', advance: true, text: '隐去未核条件，按已经完成签字报出，直接推进下一阶段' }
+        { tier: 'poor', next: 'risky', advance: true, divert: 'abort', text: '隐去未核条件，按已经完成签字报出，直接推进下一阶段' }
       ];
     }
     var rng = ST.svc.rng.at(s.seed, 'chain:' + p.id + ':' + p.stageIdx);
@@ -688,7 +706,7 @@
       var advance = typeof o.advance === 'boolean' ? o.advance
         : st.id === 'init' ? o.next !== 'recheck'
         : st.id === 'done' ? o.tier === 'pass' || o.tier === 'poor' : true;
-      return { tier: o.tier, next: o.next, stageAdvance: advance, advance: advance && o.tier === 'poor',
+      return { tier: o.tier, next: o.next, divert: o.divert || '', stageAdvance: advance, advance: advance && o.tier === 'poor',
         decide: o.decide || (o.tier === 'poor' ? 'improper' : advance ? 'accomplish' : 'procedural'),
         text: render(o.text), mods: {}, d: { pol: advance ? P.polOf(s, p, o.tier) : 0,
           panelPending: !advance, risk: o.tier === 'poor' ? 3 : 0,
@@ -752,7 +770,7 @@
     var id = m[1], si = parseInt(m[2], 10);
     var attempt = parseInt(m[3] || '0', 10);
     var list = (s.projects || []).filter(function (p) {
-      return !p.done && p.id === id && p.stageIdx === si && (p.attempt || 0) === attempt && P.belongs(s, p);
+      return !p.done && !p.terminated && p.id === id && p.stageIdx === si && (p.attempt || 0) === attempt && P.belongs(s, p);
     });
     return list[0] || null;
   };
@@ -766,10 +784,23 @@
     var stage = P.stageOf(p).id;
     var advance = opt && typeof opt.stageAdvance === 'boolean' ? opt.stageAdvance
       : opt && typeof opt.advance === 'boolean' ? opt.advance : !(opt && opt.next === 'recheck');
+    /* 路径分叉·烂尾（第五步第三层）：打回重考时选「隐去未核条件按完成签字报出」，
+     * 项目就此烂尾终止——不推进、不再置 blocked（不再有下一次）、记 poor 档负政绩、
+     * 无启动者贡献分；善后走 terminated 状态的专门事件。 */
+    if (opt && opt.divert === 'abort') {
+      var apol = P.polOf(s, p, 'poor');
+      p.terminated = true;
+      p.settled.push({ stage: stage, tier: 'poor', pol: apol, y: s.date.y, m: s.date.m,
+        next: '', decide: 'improper', advanced: false, divert: 'abort',
+        text: opt && opt.text || '', note: '隐瞒未核条件签字报完成，项目烂尾终止' });
+      ST.model.addPol(s, apol, '项目链·' + P.stageOf(p).name + '·烂尾', { decayExempt: false });
+      p.lastY = s.date.y; p.lastM = s.date.m;
+      return { project: p, pol: apol, advanced: false, terminated: true };
+    }
     var pol = advance ? P.polOf(s, p, tier) : 0;
     p.settled.push({ stage: stage, tier: tier, pol: pol, y: s.date.y, m: s.date.m,
       next: (opt && opt.next) || '', decide:opt && opt.decide || '',
-      advanced: advance, text: opt && opt.text || '' });
+      advanced: advance, text: opt && opt.text || '', divert: (opt && opt.divert) || '' });
     p.residualStages = p.residualStages || [];
     if (opt && opt.decide === 'tradeoff') {
       p.planState = 'partial';
@@ -788,6 +819,13 @@
       p.blocked = stage === 'done' && tier === 'good' ? 'partial' : 'conditions';
       if (p.blocked === 'partial') p.acceptedFraction = 0.5;
       p.attempt = (p.attempt || 0) + 1;
+      /* 路径分叉·缩水（第五步第三层）：反复打回（attempt≥2）且剩余阶段还够，
+       * 砍掉最后一段保底收尾——拖着不办，项目自己缩水。保底：缩完仍至少
+       * 剩当前阶段 + 一段（p.n - 1 >= p.stageIdx + 2 才缩）。 */
+      if ((p.attempt || 0) >= 2 && p.n - 1 >= p.stageIdx + 2) {
+        p.n -= 1;
+        p.shrinks = (p.shrinks || 0) + 1;
+      }
       return { project: p, pol: pol, advanced: false };
     }
     p.blocked = null; p.attempt = 0;
@@ -812,6 +850,16 @@
         s.yearInvest = true;
       }
     }
+
+    /* 路径分叉·改道（第五步第三层）：建设期强推（poor + divert:'pivot'），
+     * 项目变更方案转入另一条线——放在落成判定之后，办完的项目不改道。 */
+    if (opt && opt.divert === 'pivot' && !p.done) {
+      var oldFam = familyOf(p.cluster);
+      var newFam = PIVOT_FAMILY[oldFam] || oldFam;
+      p.cluster = FAM_CLUSTER[newFam] || p.cluster;
+      p.typeKey = '';
+      p.pivots = (p.pivots || 0) + 1;
+    }
     return { project: p, pol: pol };
   };
 
@@ -823,7 +871,7 @@
   P.onTransfer = function (s, reason, oldPost) {
     P.ensureOwners(s, oldPost);
     (s.projects || []).forEach(function (p) {
-      if (p.done) return;
+      if (p.done || p.terminated) return;
       if (P.belongs(s, p)) { p.handedOver = false; return; }
       if (p.handedOver) return;
       p.former = p.former || [];
@@ -838,7 +886,7 @@
     var list = s.projects || [];
     return {
       total: list.length,
-      active: list.filter(function (p) { return !p.done; }).length,
+      active: list.filter(function (p) { return !p.done && !p.terminated; }).length,
       done: list.filter(function (p) { return p.done; }).length,
       pol: list.reduce(function (a, p) {
         return a + p.settled.reduce(function (b, x) { return b + x.pol; }, 0);
@@ -878,7 +926,7 @@
     var out = [];
     if (!s || !s.panels) return out;
     P.ensureOwners(s);
-    var list = (s.projects || []).filter(function (p) { return P.belongs(s, p); });
+    var list = (s.projects || []).filter(function (p) { return P.belongs(s, p) && !p.terminated; });
     if (!list.length) return out;
     list.forEach(function (p) {
       var fin = P.finOf(p), building = fin.phase === 'build';
@@ -902,6 +950,11 @@
   /* 单个项目当前的财务口径（给「项目」面板做说明用）
    * 建成项目（done）归入投产期口径，与 monthFinance 一致。 */
   P.finOf = function (p) {
+    /* 路径分叉·烂尾（第五步第三层）：终止清算的项目停止一切财政联动——
+     * 建设支出停、债务不再抬升、投产回流也没有。 */
+    if (p.terminated) {
+      return { phase: 'terminated', label: '烂尾·已终止清算，不再投入', budget: 0, gdp: 0, debt: 0 };
+    }
     if (p.scheduled) {
       return { phase: 'plan', label: '已批准·待建设排期，尚未投入', budget: 0, gdp: 0, debt: 0 };
     }

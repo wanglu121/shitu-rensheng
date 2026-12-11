@@ -11,7 +11,8 @@
  *              群众重复上门(liv)；
  *   risky      冒进线：测算口径露馅(ind) / 变更签证堆积(eng) / 服务缩水被投诉(liv)；
  *   solid      稳妥线：上级调研来看做法 / 兄弟县区来取经（跨家族通用）；
- *   poorSettle 办砸：审计指出测算与实际两张皮（跨家族通用）。
+ *   poorSettle 办砸：审计指出测算与实际两张皮（跨家族通用）；
+ *   terminated 烂尾（第五步第三层）：清算追责（跨家族通用善后）。
  * 每条线注册一套副本（id 带 lineKey），事件只在本部门项目上触发，
  * 项目跟部门不跟人（2026-11-23 口径），换岗后原部门项目与玩家无关。
  * ========================================================================== */
@@ -187,6 +188,24 @@
         { tier: 'poor', decide: 'improper', mods: {},
           text: '先跟审计沟通「口径理解有偏差」，把整改范围往小了谈' }
       ]
+    },
+    /* ---- 烂尾：清算追责（跨家族，第五步第三层善后）---- */
+    {
+      projState: 'terminated', cluster: 'office_affairs',
+      urgency: 1, priority: 1, decay: 0,
+      slots: { name: { kind: 'projName', state: 'terminated' }, amount: { kind: 'money' } },
+      title: '{name}：烂尾清算与责任倒查',
+      body: '{name}按「已完成」口径签字报出后问题暴露，项目终止清算：已投入的{amount}要认定去向，当初未核的条件为什么没核，都要有个说法。清算组下周进点。',
+      opts: [
+        { tier: 'great', decide: 'accomplish', mods: {},
+          text: '配合清算组逐笔对账，当初签字的经过如实说明，该担的责任不推' },
+        { tier: 'good', decide: 'tradeoff', mods: {},
+          text: '先自查投入去向和未核条件清单，形成报告主动报送清算组' },
+        { tier: 'pass', decide: 'procedural', mods: {},
+          text: '按程序提供台账资料，个人情况说明等清算组约谈时再交' },
+        { tier: 'poor', decide: 'improper', mods: {},
+          text: '把签字经过往「集体研究」上靠，台账先「理一理」再说' }
+      ]
     }
   ];
 
@@ -198,7 +217,7 @@
    * 与「县级手写个案不得扩大投放」的存量红线一致，高层级玩法待配分层视图后开放。 */
   var OWNER_OF = { 'duty-personnel': 'org', 'duty-office': 'office' };
   var SKIP = { follow: 1, derive: 1, trap: 1, crisis: 1, link: 1 };
-  var SUFFIX = ['pjstag0', 'pjstag1', 'pjstag2', 'pjrisky0', 'pjrisky1', 'pjrisky2', 'pjsolid0', 'pjsolid1', 'pjpoor0'];
+  var SUFFIX = ['pjstag0', 'pjstag1', 'pjstag2', 'pjrisky0', 'pjrisky1', 'pjrisky2', 'pjsolid0', 'pjsolid1', 'pjpoor0', 'pjabort0'];
   var out = [];
   C.lineOrder.forEach(function (lk) {
     if (SKIP[lk]) return;
