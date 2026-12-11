@@ -55,3 +55,6 @@ platform/windows/installer/output/
 # CI 临时依赖与产物
 .ci-libs/
 .ci-out/
+
+# Android 签名身份文件（不入库；需自行备份并在各打包机放同一份）
+platform/android/keystore/

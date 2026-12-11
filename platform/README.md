@@ -89,7 +89,7 @@ JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 必须随 `仕途人生.exe` 一起发布；若遗漏，运行时会报
 `Unable to load DLL 'WebView2Loader.dll' (0x8007007E)`。打包时切勿只挑托管 DLL 而漏掉它。
 
-### Windows 安装器（Inno Setup 6）
+### Windows 安装器（Inno Setup 6.1+）
 
 ```powershell
 & platform\scripts\build-installer.ps1
@@ -97,6 +97,13 @@ JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 
 先构建宿主，再用 `ISCC` 打包安装器；版本号自动取自 `version.json`。
 产物：`platform/windows/installer/output/仕途人生-<版本>-setup.exe`。
+
+安装器行为：
+
+- **前置检查**：装之前检测 `.NET 8 Desktop Runtime` 与 `Edge WebView2 运行时`，缺了就提示并给出官方下载页链接（按约定不打包这两个运行时）。
+- **覆盖更新**：`AppId` 固定为同一个 GUID，新包会被识别为同一产品的升级，走「卸旧装新」。
+- **升级不丢档**：存档在 `%LOCALAPPDATA%\ShituRensheng\saves`，**不在安装目录**，替换安装目录里的 exe 与 assets 不影响存档。
+- `CloseApplications=yes`：游戏开着时会先关掉再替换 exe，避免文件占用导致替换失败。
 
 ### Android
 
@@ -109,16 +116,40 @@ JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 
 ### 发布签名（Android）
 
-release 包的签名来自 `platform/android/keystore.properties`（**不入库**，示例见 `keystore.properties.example`）：
+release 包的签名来自 `platform/android/keystore.properties`（**不入库**，由下面的脚本生成）。
+
+**一次性固化签名身份**：
 
 ```powershell
-keytool -genkeypair -v -keystore platform/android/shitu-release.jks -alias shitu -keyalg RSA -keysize 2048 -validity 10000
-Copy-Item platform/android/keystore.properties.example platform/android/keystore.properties
-# 编辑 keystore.properties 填入密码与别名
-& platform\scripts\build-android.ps1
+& platform\scripts\setup-keystore.ps1
 ```
 
-**没有** `keystore.properties` 时，release 会显式回退到 debug 签名并在构建日志里告警——那是仅供内部侧载的包，不可上架。
+它做三件事：把**当前机器的 `debug.keystore`** 复制成稳定身份文件 `platform/android/keystore/shitu-signing.jks`，写好 `keystore.properties`，并打印证书指纹（SHA1/SHA256）供你核对各处是不是同一把钥匙。
+
+为什么固化 debug.keystore 而不是新建密钥：
+
+- `debug.keystore` 是每台机器本地自动生成的，**换台机器打出来的包签名不同，互相覆盖不了**。固化成一份固定文件后，每台打包机放同一份 → 签名一致 → 可覆盖更新。
+- 实机上现在装着的那个包就是用 `debug.keystore` 签的。固化后签名与之一致，**可以直接覆盖升级、存档不丢**，不用先卸载重装。
+
+代价与注意：
+
+- 这把钥匙的口令是 Android 公开的默认值（`android`），**仅适合个人自用分发**，不要用来上架公开商店。要上架请用 `setup-keystore.ps1 -Generate -StorePassword xxx -KeyPassword xxx` 新建专用密钥（实机首次需卸载重装一次）。
+- **务必把 `shitu-signing.jks` 备份到密钥管理或离线介质**——丢了就再也无法覆盖已安装的包（只能卸载重装，存档会丢）。
+- `keystore/` 与 `keystore.properties` 均在 `.gitignore` 中，不会入库；每台打包机都要自己放**同一份**。
+
+**没有** `keystore.properties` 时，release 会显式回退到 debug 签名并在构建日志里告警——那是仅供内部侧载的包，且**换机器后签名会变、覆盖不了已装的包**。
+
+### 版本号递增（发布前必做）
+
+Android 覆盖更新要求新包的 `versionCode` **严格大于**已装版本，否则系统直接拒收（`INSTALL_FAILED_VERSION_DOWNGRADE`）。所以每次发布都要递增：
+
+```bash
+node platform/scripts/bump-version.js              # 0.75 -> 0.76，versionCode 17 -> 18
+node platform/scripts/bump-version.js --code-only  # 只递增 versionCode（热修，显示版本不变）
+node platform/scripts/bump-version.js --dry-run    # 只看会改成什么
+```
+
+它同时更新 `version.json`（唯一真源）与 README 头部版本号；两者的一致性由 `version-consistency.test.js` 强制。
 
 ### 验证包里资源与源码同源
 

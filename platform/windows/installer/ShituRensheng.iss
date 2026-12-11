@@ -1,7 +1,8 @@
-; 仕途人生 · Windows 安装器（Inno Setup 6）
+; 仕途人生 · Windows 安装器（Inno Setup 6.1+）
 ; 由 platform/scripts/build-installer.ps1 调用，版本号与产物目录经 /D 传入：
 ;   ISCC /DAppVersion=0.75 /DAppVersionCode=17 /DSourceDir=<...> ShituRensheng.iss
-; 不打包 WebView2 浏览器运行时（系统提供），只随包带 WebView2Loader.dll。
+; 不打包 WebView2 浏览器运行时与 .NET 运行时（系统提供），安装前会检测并提示。
+; 存档在 %LOCALAPPDATA%\ShituRensheng\saves，不在安装目录，升级不丢档。
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -38,6 +39,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\{#AppExeName}
 ChangesEnvironment=no
 DisableProgramGroupPage=yes
+; 游戏开着时 exe 被占用会替换失败：关掉再替换（需要 Inno Setup 6.1+）
+CloseApplications=yes
 
 [Languages]
 Name: "chinese"; MessagesFile: "compiler:Default.isl"
@@ -57,3 +60,68 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "立即运行 {#AppName}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+const
+  ; .NET 8 共享框架：HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\x64\8.0.0\Version
+  DotNet8Key = 'SOFTWARE\dotnet\Setup\InstalledVersions\x64\8.0.0';
+  ; Edge WebView2 运行时：EdgeUpdate\Clients 下固定 GUID 的 pv 值
+  EdgeClientsKey = 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  EdgeClientsKeyWow = 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  WebView2Url = 'https://developer.microsoft.com/microsoft-edge/webview2/#download-section';
+  DotNet8Url = 'https://dotnet.microsoft.com/download/dotnet/8.0';
+
+function HasDotNet8: Boolean;
+var
+  Ver: String;
+begin
+  Result := RegQueryStringValue(HKLM, DotNet8Key, 'Version', Ver);
+end;
+
+function HasWebView2: Boolean;
+var
+  Ver: String;
+begin
+  Result := RegQueryStringValue(HKLM, EdgeClientsKey, 'pv', Ver) or
+            RegQueryStringValue(HKLM, EdgeClientsKeyWow, 'pv', Ver) or
+            RegQueryStringValue(HKCU, EdgeClientsKey, 'pv', Ver);
+end;
+
+procedure OpenUrl(const Url: String);
+begin
+  ShellExec('open', Url, '', '', SW_SHOWNORMAL);
+end;
+
+procedure CheckPrerequisites;
+var
+  HaveNet: Boolean;
+  HaveWv: Boolean;
+  Msg: String;
+begin
+  HaveNet := HasDotNet8;
+  HaveWv := HasWebView2;
+  if HaveNet and HaveWv then
+  begin
+    Log('前置检查通过：.NET 8 与 WebView2 均已安装');
+    exit;
+  end;
+
+  Msg := '检测到以下运行时尚未安装：';
+  if not HaveNet then
+    Msg := Msg + #13#10 + '· .NET 8 Desktop Runtime（没装则程序无法启动）';
+  if not HaveWv then
+    Msg := Msg + #13#10 + '· Edge WebView2 运行时（没装则窗口无法显示）';
+  Msg := Msg + #13#10#13#10 + '装上之后，程序仍需要这两个运行时才能启动。现在打开官方下载页吗？';
+
+  if MsgBox(Msg, MB_YESNO or MB_ICONWARNING, 0) = IDYES then
+  begin
+    if not HaveNet then OpenUrl(DotNet8Url);
+    if not HaveWv then OpenUrl(WebView2Url);
+  end;
+end;
+
+function InitializeSetup(): Boolean;
+begin
+  Result := True;
+  CheckPrerequisites;
+end;
