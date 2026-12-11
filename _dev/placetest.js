@@ -69,20 +69,22 @@ ok('返回值都在名单内',
   d1.every(function (n) { return names.county.indexOf(n) >= 0; }));
 ok('空名单不崩溃', PP.pickDeveloped(rng, [], 'T3') === undefined);
 
-/* —— 三、端到端：rePlaces+developed 的辖区档位上移 —— */
+/* —— 三、端到端：rePlaces+developed 的辖区档位上移 ——
+ * 管理权限口径（2026-12-12）下 lv<5 县名沿用现职，developed 择向无从体现；
+ * 用 lv5 副县长档（处级，锁市、县名在市域内重抽）保留原测试意图。 */
 var s = ST.model.create(2030, {});
-s.seed = 4242; s.name = '韩正'; s.lv = 3;
+s.seed = 4242; s.name = '韩正'; s.lv = 5;
 s.post = { band: 'county', prov: '北原省', city: '潮阳市', county: '随云县',
-  deptName: '随云县发展改革委员会', title: '主任', kind: 'chief', lv: 3, sys: 'gov',
-  org: { band: 'county', top: '随云县发展改革委员会', mid: '', sec: '', sub: '' },
-  depth: 1, core: 0.7, circle: 0.5 };
+  deptName: '随云县人民政府', title: '副县长', kind: 'deputy', lv: 5, sys: 'gov',
+  org: { band: 'county', top: '人民政府', mid: '', sec: '', sub: '' },
+  depth: 1, core: 0.9, circle: 0.7 };
 s.postYears = 2; s.postHis = [];
 PP.init(s, ST.svc.rng.at(s.seed, 'placetest')); PP.refresh(s, false);
 
 var up = [], plain = [];
 for (var k = 0; k < 400; k++) {
-  var c1 = PP.candidate(s, rng, { band: 'county', lv: 3, kind: 'chief', rePlaces: true, developed: true, vary: 'd' + k });
-  var c2 = PP.candidate(s, rng, { band: 'county', lv: 3, kind: 'chief', rePlaces: true, vary: 'p' + k });
+  var c1 = PP.candidate(s, rng, { band: 'county', lv: 5, kind: 'deputy', rePlaces: true, developed: true, vary: 'd' + k });
+  var c2 = PP.candidate(s, rng, { band: 'county', lv: 5, kind: 'deputy', rePlaces: true, vary: 'p' + k });
   if (c1 && c1.county) up.push(c1.county);
   if (c2 && c2.county) plain.push(c2.county);
 }

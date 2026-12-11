@@ -1392,19 +1392,29 @@
     if (o.rePlaces) {
       /* 异地择向更发达地方（o.developed，用户 2026-11-16）：对应当前层级的
        * 辖区名按经济档加权抽，其余辖区名仍平抽（与既有行为一致）。
-       * 跨省交流自 lv6（厅级）起（2026-11-18 用户：处级干部跨省级别不够——
-       * lv<6 异地只在同省内换市/换县，省厅/部委内设岗留本省）。 */
-      var crossProv = lv >= 6;
-      /* 科级流动不出市（lv<4）：市名沿用现职，只在本市内换县/乡。
-       * lv4-5 同省换市（prov 沿用、市县重抽），lv≥6 才可跨省。 */
-      var stayCity = lv < 4 && base.city;
+       * 流动范围=管理权限（2026-12-12 用户：厅长跨省平调都少见，按现实设计）——
+       * 科级（lv2-4）锁本级管理域：县乡岗锁县（县内跨部门/跨镇正常）、市直岗锁市；
+       * 处级（lv5-6）锁市（市管，县域内统筹）；厅级（lv7-8）锁省（省管，同省跨市正常，
+       * 跨省交流是中组部组织的少数动作，不进常规池）；副省部以上（lv9+）中管，全国流动。 */
+      var crossProv = lv >= 9;
       var curTier = o.developed ? PP.placeTier(base.county || base.city || base.prov || '') : null;
-      prov = (o.developed && band === 'province') ? PP.pickDeveloped(rng, N.prov, curTier)
+      /* developed 择向不得越过管理权限锁：省级岗 lv<9 时省名仍沿用现职 */
+      prov = (crossProv && o.developed && band === 'province') ? PP.pickDeveloped(rng, N.prov, curTier)
         : crossProv ? rng.pick(N.prov) : (base.prov || rng.pick(N.prov));
-      city = stayCity ? base.city
-        : (o.developed && band === 'city') ? PP.pickDeveloped(rng, N.city, curTier) : rng.pick(N.city);
-      county = (o.developed && band === 'county') ? PP.pickDeveloped(rng, N.county, curTier) : rng.pick(N.county);
+      city = (lv >= 7) ? ((o.developed && band === 'city') ? PP.pickDeveloped(rng, N.city, curTier) : rng.pick(N.city))
+        : (base.city || rng.pick(N.city));
+      county = (lv >= 5) ? ((o.developed && band === 'county') ? PP.pickDeveloped(rng, N.county, curTier) : rng.pick(N.county))
+        : (base.county || rng.pick(N.county));
       town = (o.developed && band === 'town') ? PP.pickDeveloped(rng, N.town, curTier) : rng.pick(N.town);
+    }
+    /* o.place：调用方显式指定辖区（repair 枚举补足用，2026-12-12）——
+     * 覆盖随机重抽/沿用结果，保证「名册里还有没用过的辖区就一定补得上」：
+     * 管理权限锁收窄地理空间后，加权抽可能整批漏掉低档县，随机补位不满员。 */
+    if (o.place) {
+      if (o.place.prov) prov = o.place.prov;
+      if (o.place.city) city = o.place.city;
+      if (o.place.county) county = o.place.county;
+      if (o.place.town) town = o.place.town;
     }
 
     var org = { top: '', mid: '', sec: '', sub: '' };
@@ -1756,18 +1766,27 @@
     if (o.rePlaces) {
       /* 异地辖区（独立子流，不扰动主候选流）：o.developed 时当前层级辖区名
        * 按经济档择向更发达（同 PP.candidate 的 rePlaces+developed 口径）。
-       * 跨省自 lv6 起（同 candidate 口径，2026-11-18 用户）。 */
+       * 流动范围=管理权限（同 PP.candidate 口径，2026-12-12 用户）：科级锁管理域、
+       * 处级锁市、厅级锁省，副省部以上（lv9+）才全国流动。 */
       var pRng = ST.svc.rng.at((s.seed || 1) ^ 0x27d4, 'sys-place|' + band + '|' + e.dept + '|' + e.title + (o.placeSalt || ''));
       var curTierS = o.developed ? PP.placeTier(base.county || base.city || base.prov || '') : null;
-      var crossProvS = (o.lv || 0) >= 6;
-      /* 科级流动不出市（同 PP.candidate 口径）：lv<4 市名沿用现职 */
-      var stayCityS = (o.lv || 0) < 4 && base.city;
-      prov = (o.developed && band === 'province') ? PP.pickDeveloped(pRng, N.prov, curTierS)
+      var lvS = o.lv || 0;
+      var crossProvS = lvS >= 9;
+      /* developed 择向不得越过管理权限锁（同 PP.candidate 口径） */
+      prov = (crossProvS && o.developed && band === 'province') ? PP.pickDeveloped(pRng, N.prov, curTierS)
         : crossProvS ? pRng.pick(N.prov) : (base.prov || pRng.pick(N.prov));
-      city = stayCityS ? base.city
-        : (o.developed && band === 'city') ? PP.pickDeveloped(pRng, N.city, curTierS) : pRng.pick(N.city);
-      county = (o.developed && band === 'county') ? PP.pickDeveloped(pRng, N.county, curTierS) : pRng.pick(N.county);
+      city = (lvS >= 7) ? ((o.developed && band === 'city') ? PP.pickDeveloped(pRng, N.city, curTierS) : pRng.pick(N.city))
+        : (base.city || pRng.pick(N.city));
+      county = (lvS >= 5) ? ((o.developed && band === 'county') ? PP.pickDeveloped(pRng, N.county, curTierS) : pRng.pick(N.county))
+        : (base.county || pRng.pick(N.county));
       town = (o.developed && band === 'town') ? PP.pickDeveloped(pRng, N.town, curTierS) : pRng.pick(N.town);
+    }
+    /* o.place 显式辖区覆盖（同 PP.candidate 口径，repair 枚举补足用） */
+    if (o.place) {
+      if (o.place.prov) prov = o.place.prov;
+      if (o.place.city) city = o.place.city;
+      if (o.place.county) county = o.place.county;
+      if (o.place.town) town = o.place.town;
     }
     var place = band === 'province' ? prov : band === 'city' ? city
       : band === 'county' ? county : band === 'town' ? town : '';

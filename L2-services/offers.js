@@ -1605,6 +1605,14 @@
       });
       if (type === 'reuse' || type === 'rotate') {
         var targetN = (OF.CAP && OF.CAP[type]) || (type === 'reuse' ? 6 : 4);
+        /* 来源岗位（repair 分支三与枚举补足共用）：按任职身份交流＝同机关同职务换辖区 */
+        var srcPost = s.post || {};
+        var srcDept = (srcPost.org && srcPost.org.top) || srcPost.deptName;
+        var srcPlace = srcPost.band === 'province' ? srcPost.prov : srcPost.band === 'city' ? srcPost.city :
+          srcPost.band === 'county' ? srcPost.county : srcPost.town;
+        if (srcPlace && srcDept && srcDept.indexOf(srcPlace) === 0) srcDept = srcDept.slice(srcPlace.length);
+        var srcEntry = { dept: srcDept,
+          title: srcPost.title, kind: srcPost.kind, sys: srcPost.sys, standing: srcPost.standing };
         for (var repair = 0; list.length < targetN && repair < 120; repair++) {
           var replacement;
           if (repair % 3 === 0) replacement = OF.sysOffer(s, rng, { lv: lv, excludeIdle: true });
@@ -1613,19 +1621,13 @@
             lv: lv, rePlaces: true, developed: true, noSecretary: false
           });
           else {
-            var source = s.post || {};
-            var sourceDept = (source.org && source.org.top) || source.deptName;
-            var sourcePlace = source.band === 'province' ? source.prov : source.band === 'city' ? source.city :
-              source.band === 'county' ? source.county : source.town;
-            if (sourcePlace && sourceDept.indexOf(sourcePlace) === 0) sourceDept = sourceDept.slice(sourcePlace.length);
-            replacement = PP.sysCandidate(s, rng, { band: source.band, lv: lv,
-              entry: { dept: sourceDept,
-                title: source.title, kind: source.kind, sys: source.sys, standing: source.standing },
+            replacement = PP.sysCandidate(s, rng, { band: srcPost.band, lv: lv,
+              entry: srcEntry,
               rePlaces: true, developed: true, placeSalt: '|repair|' + repair });
             if (replacement) {
-              replacement.org = Object.assign({}, source.org, { top: replacement.org.top });
-              replacement.line = source.line || replacement.line;
-              replacement.clusters = (source.clusters || replacement.clusters).slice();
+              replacement.org = Object.assign({}, srcPost.org, { top: replacement.org.top });
+              replacement.line = srcPost.line || replacement.line;
+              replacement.clusters = (srcPost.clusters || replacement.clusters).slice();
             }
           }
           if (!replacement) continue;
@@ -1636,6 +1638,36 @@
           replacement.tag = '按任职身份交流';
           if (!list.some(function (c) { return O.describe(s, c).key === O.describe(s, replacement).key; }))
             list.push(replacement);
+        }
+        /* 枚举补足（2026-12-12 管理权限口径）：锁市/锁省收窄了候选地理空间，
+         * developed 加权抽会整批漏掉低档辖区，随机 repair 补不满 6/4 席
+         * （如副书记重用池只剩同市 7 个县名可去）。末段按来源层级的辖区名册
+         * 穷举未用键，逐个按「按任职身份交流」口径合成候选——抽象空间
+         * 足够（≥targetN）时池必满，空间不足时自然以名册为上限。 */
+        if (list.length < targetN) {
+          var Nm = ST.content.names;
+          var placePool = srcPost.band === 'province' ? Nm.prov : srcPost.band === 'city' ? Nm.city :
+            srcPost.band === 'county' ? Nm.county : Nm.town;
+          for (var pi = 0; pi < placePool.length && list.length < targetN; pi++) {
+            var pName = placePool[pi];
+            if (pName === srcPlace) continue;   /* 同地同职，assess 也必拒 */
+            var sweep = PP.sysCandidate(s, rng, { band: srcPost.band, lv: lv,
+              entry: srcEntry,
+              place: srcPost.band === 'province' ? { prov: pName }
+                : srcPost.band === 'city' ? { city: pName }
+                : srcPost.band === 'county' ? { county: pName } : { town: pName } });
+            if (!sweep) continue;
+            sweep.org = Object.assign({}, srcPost.org, { top: sweep.org.top });
+            sweep.line = srcPost.line || sweep.line;
+            sweep.clusters = (srcPost.clusters || sweep.clusters).slice();
+            sweep.type = type;
+            var sweepA = O.assess(s, sweep, type);
+            if (!sweepA.ok) continue;
+            sweep.transitionReason = sweepA.reason;
+            sweep.tag = '按任职身份交流';
+            if (!list.some(function (c) { return O.describe(s, c).key === O.describe(s, sweep).key; }))
+              list.push(sweep);
+          }
         }
       }
     }
