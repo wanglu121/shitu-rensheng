@@ -147,6 +147,223 @@
     '带上各方意见，请政府一起商量分工和资源',
     '为赶协调进度，向职责外单位直接下达业务结论，并删除主责机关的不同意见'];
 
+  /* ---- 填一个槽位 ---- */
+  corpus.fillSlot = function (s, rng, kind, meta, size, cluster, affair) {
+    var I = ST.svc.inst, SL = ST.cfg.slot;
+    switch (kind) {
+      case 'word': {
+        /* 模板自带专属词表（2026-11-18 用户语料纠偏）：语义敏感的框架
+         * （征补定档、补贴名单）由框架直接给定 subject 词表，不再从簇池/
+         * 风味池抽词——「粮食烘干仓储设施的补偿标准」这类错配从根上断掉。 */
+        if (meta && meta.words && meta.words.length) return rng.pick(meta.words);
+        var cl = null, arr = SL.clusters || [];
+        for (var i = 0; i < arr.length; i++) if (arr[i].key === (meta && meta.cluster)) cl = arr[i];
+        if (!cl) cl = arr[Math.floor(rng.next() * arr.length)];
+        /* 条线专属词表（2026-11-25 治本，用户裁定「所有部门都应该对齐」）：
+         * gen 框架的 {subject} 先查 lineWords[条线][簇]——组织部的「两个方案」
+         * 说的是干部档案，不是机关事务，更不是草原防火。 */
+        var lwTab = (ST.content.lineWords) ? ST.content.lineWords[I.lineOf(s)] : null;
+        var lw = (lwTab && meta && meta.cluster) ? lwTab[meta.cluster] : null;
+        if (lw && lw.length) return rng.pick(lw);
+        /* 地方风味语料（用户 2026-11-10）：word 槽生成时结合地区风味取词。
+         * 2026-11-25 补 flavorFit 闸门，兑现 flavorwords.js 注释的原设计——
+         * 词表只对风味契合条线（flavorFit）启用，其余条线保持中性：
+         * 组织部不在 grassland 契合名单里，本就不该吃到「草原防火值班物资」。 */
+        var fw = (ST.content.flavorWords && s.worldAxis && s.worldAxis.flavor)
+          ? ST.content.flavorWords[s.worldAxis.flavor] : null;
+        var fwl = null;
+        if (fw && meta && meta.cluster) {
+          var CO = ST.cfg && ST.cfg.econ && ST.cfg.econ.coupling;
+          var fit = CO && CO.flavorFit && CO.flavorFit[s.worldAxis.flavor];
+          if (!fit || fit.indexOf(I.lineOf(s)) >= 0) fwl = fw[meta.cluster];
+        }
+        if (fwl && fwl.length) return rng.pick(fwl);
+        return rng.pick(cl.words || ['专项事务']);
+      }
+      case 'external': {
+        /* 外部协作部门：真实部门名，按玩家所在层级取（同级 80% / 上级对口 20%），
+         * 排除本机关，避免「县财政局找县财政局」。
+         * ④ 用户 m08530：跨部门必须合理——事件带 cluster 时，从 PEERS 里按领域簇
+         * 筛同口部门（工程→住建/发改/交通/自然资源），抽不到才回退全池。 */
+        var pb = (s.post && s.post.band) || 'county';
+        var me = (s.post && s.post.deptName) || '';
+        if (ST.content.pickExternal) return ST.content.pickExternal(rng, pb, me, cluster).name;
+        return '上级对口部门';
+      }
+      case 'dept':
+        /* 模板自带专属部门词表（2026-11-20 用户语料纠偏）：教育等线「报数/
+         * 摸底/整改初稿」语境的对口方是本系统下属单位，不是同级委办局——
+         * 「县民政局报来的数」这类错配在槽位层断掉。 */
+        if (meta && meta.words && meta.words.length) return rng.pick(meta.words);
+        /* {dept} 在模板里语义是「协作/对口方」，不是本机关自己。
+         * 改为真实同级/上级部门名（排除本机关）→ 同一模板 × 16 个部门 = 16 种事务（用户 m03320 的核心）
+         * ④ 同样带 cluster 过滤（用户 m08530）。 */
+        if (ST.content.pickExternal) return ST.content.pickExternal(rng, (s.post && s.post.band) || 'county', (s.post && s.post.deptName) || '', cluster).name;
+        return ST.content.pickDept(rng, (s.post && s.post.band) || 'county');
+      case 'subunit': {
+        /* 下属企事业单位（用户 m15062）：城投、自来水、公交这类。
+         * 「下属单位来人盖章」原来只能写死「下属单位一名同志」，现在能落到具体一家。 */
+        return rng.pick(ST.content.names.subunit || ['城投公司', '自来水公司', '公交集团']);
+      }
+      case 'unit': {
+        if (meta && meta.ownOffice && ST.svc.office) {
+          var office = ST.svc.office.describe(s);
+          return [office.dept, office.inner].filter(Boolean).join('·');
+        }
+        /* 本机关内部单位（科室/中心/下属事业单位）。
+         * 用户 m12979：机关事务类事项的对象是自己单位的科室，不是外部委办局
+         * —— 「内部资产管理摸底盘」原来配出「到镇司法所实地走一趟」。 */
+        return rng.pick(ST.content.names.unit || ['办公室', '财务科', '资产管理科', '后勤服务中心',
+          '人事科', '信息中心', '督查科', '下属事业单位']);
+      }
+      case 'meeting': {
+        /* 会议 = 系统口 × 会议类型 × 本级辖区（用户 2026-11-11 四维组合）。
+         * 只产出**本级**会议，上级会议永远不会由这里生成；确需上级语境的
+         * 只能是「列席／汇报／报送材料」，由 fitness.meetingFits 静态把关。 */
+        var F = ST.cfg && ST.cfg.fitness;
+        var P = ST.cfg && ST.cfg.posts;
+        if (!F || !F.meetingBySys) return '本级会议';
+        var mtype = (meta && meta.meeting) || 'standing';
+        var sysc = I.sysClsOf(s);
+        if (ST.svc.meeting && (sysc === 'party' || sysc === 'gov'))
+          return ST.svc.meeting.name(s,sysc);
+        var row = F.meetingBySys[sysc] || F.meetingBySys.gov;
+        var mname = row[mtype] || row.standing;
+        var bd = I.bandOf(s);
+        var pp = s.post || {};
+        var place = bd === 'central' ? '中央'
+          : bd === 'town' ? (pp.town || '本级')
+          : bd === 'province' ? (pp.prov || '本省')
+          : bd === 'city' ? (pp.city || '本市') : (pp.county || '本县');
+        var bare = String(place).replace(/(省|市|县|区|镇|乡)$/, '');
+        /* 机关名按系统口区分（本作架空命名沿用 posts.js 的委员会/政府称谓）：
+         *   委员会口 → 河东县委常委会 / 河东县委全会 / 河东县委组委会
+         *   政府口   → 河东县政府常务会议 / 河东县政府全体会议
+         *   民大口   → 河东县民大常委会 / 河东县民众代表大会
+         *   法检监   → 河东县人民法院审判委员会
+         * 「谁参加什么会」由系统口决定，不能混。 */
+        var cmt = (P && P.cmtLabel) ? P.cmtLabel(bd) : '';
+        if (bd === 'central') return sysc === 'party' ? '政议局会议' : sysc === 'gov' ? '政务院常务会' : '中央' + mname;
+        if (sysc === 'party') {
+          if (mtype === 'plenary') return bare + cmt + '全体会议';
+          return bare + cmt + mname;
+        }
+        if (sysc === 'gov') {
+          if (mtype === 'bureau') return bare + cmt.replace(/委$/, '') + '政府组委会';
+          return place + '政府' + mname;
+        }
+        if (sysc === 'npc') {
+          if (mtype === 'plenary') return place + '民众代表大会';
+          return place + '民大' + mname;
+        }
+        if (sysc === 'legal') {
+          var organ = (P && P.sysOrganLabel) ? P.sysOrganLabel(sysc === 'legal' ? 'court' : 'court', bd) : '人民法院';
+          return place + organ + (mtype === 'standing' ? '审判委员会' : mname);
+        }
+        return place + mname;
+      }
+      case 'org':
+        return rng.pick(ST.content.names.corp) || '宏远实业';
+      case 'person':
+        return I.person(s, rng);
+      case 'cadre':
+        return I.person(s, rng);
+      case 'place': {
+        /* 地名一律是玩家自己的辖区（用户 m12812：「邻县的作用是警示自己自查自纠的，
+         * 不是用来给邻县办事的」）。玩家手上的活只能落在自己管的地方。
+         * 事件里出现别的地名只有一种合法情形：当警示参照 —— 用 refplace 槽。 */
+        var pb2 = (s.post && s.post.band) || 'county';
+        var p = s.post || {};
+        var own = pb2 === 'town' ? (p.town || '澄江镇')
+          : pb2 === 'city' ? (p.city || '临水市')
+          : (pb2 === 'province' || pb2 === 'central') ? (p.prov || '岳湾省')
+          : (p.county || '随云县');
+        if (pb2 === 'town' && rng.chance(0.45)) return own + '某村';
+        return own;
+      }
+      case 'juris': {
+        /* 本级辖区通名（镇里／县里／市里／省里／部里）：模板要表达「来到玩家
+         * 所在的这一级」时用，不能把乡镇语境的「镇里」硬套给县直机关
+         * （用户 2026-11-14：人在县委办，事件却写「要来镇里看」。 */
+        var pbj = (s.post && s.post.band) || 'county';
+        return pbj === 'town' ? '镇里'
+          : pbj === 'city' ? '市里'
+          : pbj === 'province' ? '省里'
+          : pbj === 'central' ? '部里'
+          : '县里';
+      }
+      case 'refplace': {
+        /* 只作参照：邻县××被通报了、邻市××出了事，我们据此自查自纠。
+         * 永不等于本辖区，也永远不该出现在「你去把这个事办了」的位置上。 */
+        var pb3 = (s.post && s.post.band) || 'county';
+        var p3 = s.post || {};
+        var ownNames = [p3.town, p3.county, p3.city, p3.prov].filter(function (x) { return !!x; });
+        var pool3, prefix3;
+        if (pb3 === 'town' || pb3 === 'county') {
+          pool3 = (ST.content.names.county || []).slice();
+          prefix3 = '邻县';
+        } else if (pb3 === 'city') {
+          pool3 = (ST.content.names.city || []).slice();
+          prefix3 = '邻市';
+        } else {
+          pool3 = (ST.content.names.prov || []).slice();
+          prefix3 = '邻省';
+        }
+        pool3 = pool3.filter(function (n) { return ownNames.indexOf(n) < 0; });
+        return prefix3 + (pool3.length ? rng.pick(pool3) : '河东');
+      }
+      case 'money': {
+        /* 机关事务簇（采购/办公/接待/装备）一律按小额算 */
+        var base = (meta && meta.base) || (cluster === 'office_affairs' ? 'petty' : null);
+        return I.money(s, rng, size, base).text;
+      }
+      case 'count':
+        return I.count(s, rng, size);
+      case 'days':
+        /* 办理时限按事项性质分档；affair 从当前模板取（不按 band 放大） */
+        return I.days(s, rng, size, affair) + '个工作日';
+      case 'soon':
+        /* 未来时点专用（2026-11-24）：「听证会N天后开」「验收N天后开始」用短周期。
+         * 与 kind:'days'（办理时限，省级可到60工作日）分开——同一 I.days 基准
+         * 套到「{days}后开」会得出 39 个工作日（约两个月）才开听证会的荒谬文本。
+         * 固定 3~12 工作日：既留出准备时间，又不至于未卜先知提前半年。 */
+        return (3 + (rng.int ? rng.int(0, 9) : Math.floor(rng.next() * 10))) + '个工作日';
+      case 'date': {
+        /* 3.5.11 date 槽：落在当月或下月的某个自然日（突发与节点都要有日期感） */
+        var dm = (s.date && s.date.m) || 6;
+        var dd = rng.int ? rng.int(1, 28) : (1 + Math.floor(rng.next() * 28));
+        var md = dm + (rng.next() < 0.5 ? 0 : 1);
+        if (md > 12) md -= 12;
+        return md + '月' + dd + '日';
+      }
+      case 'project': {
+        /* 项目名要贴本部门口：教育局不能出现「装备制造项目」（用户 m05689 ②） */
+        var PRJ = {
+          edu: ['新建学校', '学校改扩建', '义务教育薄弱环节改造', '学前教育扩容',
+                '智慧校园', '校园安全提升', '产教融合实训基地'],
+          fin: ['财政专项资金', '预算绩效评价', '政府投资项目'],
+          dev: ['重点建设', '基础设施补短板', '产业园区配套'],
+          pub: ['平安建设', '智慧警务', '基层派出所建设', '道路交通安全']
+        };
+        var pl = PRJ[I.lineOf(s)];
+        if (pl) return rng.pick(pl) + '项目';
+        return (s.chains && s.chains[0] && s.chains[0].name) ||
+               (rng.pick(ST.content.names.sector) || '产业') + '项目';
+      }
+      default:
+        return '';
+    }
+  };
+
+
+  /* ---- 把 {key} 替换成具体值 ---- */
+  corpus.renderSlots = function (str, vals) {
+    return String(str || '').replace(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g, function (m0, k) {
+      return vals[k] != null ? vals[k] : m0;
+    });
+  };
+
+
   /* —— 统一渲染入口：corpus.render(tpl, s, caseFacts, canon?) →
    * {body, opts, actions, head}。opts 为纯文本包装（不含 factResult，
    * 结算状态由调度侧附加）；传入 result 时附带 outcome 结算说法。 */
