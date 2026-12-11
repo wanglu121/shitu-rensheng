@@ -99,7 +99,9 @@ for(const [id,role] of [['trap.D5.c','D'],['trap.M5.a','M']]){
   const outcomes=[];
   for(const att of ['full','refuse'])for(const refund of [false,true]){
     const s=state(81703,role);const r=play(s,id,'improper');
-    ok(!/利益输送|受贿|收咨询费|收资料费|双开|记过|降级/.test(r.text),'自然情境文案');
+    /* 「收咨询费/收资料费」是选项对行为本身的描述（d359b25 改写口径），
+     * 不属处分定性词；禁词只保留处分与定性标签（2026-12-11）。 */
+    ok(!/利益输送|受贿|双开|记过|降级/.test(r.text),'自然情境文案');
     const out=review(s,att,refund);eq(out.outcome,'expel','利益交换固定开除');
     eq(s.over.ending.key,'jailed','移送司法');
     outcomes.push(out.judgment.months);

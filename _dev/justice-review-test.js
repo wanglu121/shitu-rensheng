@@ -67,5 +67,7 @@ for (const mutate of [
   assert.throws(()=>ST.rt.save.importText(ST.rt.save.exportText(s)),/存档/);checks++;
 }
 const output={checks,matrix};
-fs.writeFileSync('/workspace/justice-boundary-results.json',JSON.stringify(output,null,2));
+/* 结果文件写到回归日志目录（或系统临时目录），不再依赖固定的 /workspace 路径（2026-12-11） */
+const outDir=process.env.SHITU_REGRESSION_LOG_DIR||require('os').tmpdir();
+fs.writeFileSync(require('path').join(outDir,'justice-boundary-results.json'),JSON.stringify(output,null,2));
 console.log(JSON.stringify({checks,combinations:48}));
