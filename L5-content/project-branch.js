@@ -6,10 +6,11 @@
  * 当前部门没有匹配状态的项目，这些卡一律不出（全档位，兜底也不放行）。
  * {name} 槽位（kind=projName）落到触发状态的那个项目上，与闸门取同一项目。
  *
- * 状态 → 题材（2026-12-12 用户确认清单）：
+ * 状态 → 题材（2026-12-12 用户确认清单；gen 族为改道换线补齐，2026-12-11）：
  *   stagnant   停滞（打回≥2 次）：资金方观望(ind) / 施工方索赔(eng) /
- *              群众重复上门(liv)；
- *   risky      冒进线：测算口径露馅(ind) / 变更签证堆积(eng) / 服务缩水被投诉(liv)；
+ *              群众重复上门(liv) / 协同衔接断档(gen)；
+ *   risky      冒进线：测算口径露馅(ind) / 变更签证堆积(eng) / 服务缩水被投诉(liv) /
+ *              演示口径与实测两张皮(gen)；
  *   solid      稳妥线：上级调研来看做法 / 兄弟县区来取经（跨家族通用）；
  *   poorSettle 办砸：审计指出测算与实际两张皮（跨家族通用）；
  *   terminated 烂尾（第五步第三层）：清算追责（跨家族通用善后）。
@@ -81,6 +82,24 @@
           text: '让信访口按「已登记」口径答复，别把矛盾引到机关来' }
       ]
     },
+    /* ---- 停滞：协同衔接断档（内务语境，改道换线补齐）---- */
+    {
+      projState: 'stagnant', projFamily: 'gen', cluster: 'office_affairs',
+      urgency: 1, priority: 1, decay: 0,
+      slots: { name: { kind: 'projName', state: 'stagnant', family: 'gen' } },
+      title: '{name}：协同单位问衔接时间表',
+      body: '{name}的方案退回重核已经不止一轮，按方案要对接的协同单位来问衔接安排：前期联合工作机制已经搭好，重核一直没有结论，月度调度会上这件事连续两次被点名。再拖下去，搭好的机制要先散。',
+      opts: [
+        { tier: 'great', decide: 'accomplish', mods: {},
+          text: '逐项说明重核卡点，给出可核查的结论时限，联合工作机制按节点书面确认保留' },
+        { tier: 'good', decide: 'tradeoff', mods: {},
+          text: '先把已核清部分通知协同单位对表，剩余部分限期补齐后一并衔接' },
+        { tier: 'pass', decide: 'procedural', mods: {},
+          text: '函复协同单位：重核按程序进行，衔接安排待结论出来后另行通知' },
+        { tier: 'poor', decide: 'improper', mods: {},
+          text: '调度会上先应下「快有结论」，具体时限不落书面，先把点名应付过去' }
+      ]
+    },
     /* ---- 冒进线：测算口径露馅（产业）---- */
     {
       projState: 'risky', projFamily: 'ind', cluster: 'commerce_soe',
@@ -133,6 +152,24 @@
           text: '投诉件按程序转办，口径问题等审计对账时统一解释' },
         { tier: 'poor', decide: 'improper', mods: {},
           text: '先把投诉压下去，宣传口径维持原样，等运行稳定再说' }
+      ]
+    },
+    /* ---- 冒进线：演示口径与实测两张皮（内务语境，改道换线补齐）---- */
+    {
+      projState: 'risky', projFamily: 'gen', cluster: 'office_affairs',
+      urgency: 0, priority: 0, decay: 0,
+      slots: { name: { kind: 'projName', state: 'risky', family: 'gen' }, amount: { kind: 'money' } },
+      title: '{name}：演示数据顶了实测记录',
+      body: '{name}推进很快，验收材料里拿演示数据代替实测记录的地方已经不止一处，与立项批复口径对不上的部分累计{amount}。系统真出一次故障就知道，纸面通畅和实际联通是两回事。',
+      opts: [
+        { tier: 'great', decide: 'accomplish', mods: {},
+          text: '立即按实测重做验收材料，演示与实测分开列明，缺口部分如实报告' },
+        { tier: 'good', decide: 'tradeoff', mods: {},
+          text: '先冻结以演示代实测的做法，已交付部分补实测记录，缺口另报调整' },
+        { tier: 'pass', decide: 'procedural', mods: {},
+          text: '要求承办单位先补齐实测台账，验收前统一核对口径' },
+        { tier: 'poor', decide: 'improper', mods: {},
+          text: '验收时打包处理，先让系统往前上，记录的事以后补' }
       ]
     },
     /* ---- 稳妥线：上级调研来看做法（跨家族）---- */
@@ -217,7 +254,7 @@
    * 与「县级手写个案不得扩大投放」的存量红线一致，高层级玩法待配分层视图后开放。 */
   var OWNER_OF = { 'duty-personnel': 'org', 'duty-office': 'office' };
   var SKIP = { follow: 1, derive: 1, trap: 1, crisis: 1, link: 1 };
-  var SUFFIX = ['pjstag0', 'pjstag1', 'pjstag2', 'pjrisky0', 'pjrisky1', 'pjrisky2', 'pjsolid0', 'pjsolid1', 'pjpoor0', 'pjabort0'];
+  var SUFFIX = ['pjstag0', 'pjstag1', 'pjstag2', 'pjstag3', 'pjrisky0', 'pjrisky1', 'pjrisky2', 'pjrisky3', 'pjsolid0', 'pjsolid1', 'pjpoor0', 'pjabort0'];
   var out = [];
   C.lineOrder.forEach(function (lk) {
     if (SKIP[lk]) return;

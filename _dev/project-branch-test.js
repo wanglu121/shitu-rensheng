@@ -11,7 +11,8 @@
  *      有匹配项目时放行；普通模板不受影响。
  *   4. 槽位：projName 落到触发项目的名字（与闸门同一项目）。
  *   5. 权重：停滞 attempt 越大权重越高（×1.5/次，封顶 ×3）；其余状态恒 1。
- *   6. 注册：每条线 10 张副本（含第五步第三层烂尾善后）、affair/四决定齐全（lint 口径）。
+ *   6. 注册：每条线 12 张副本（risky/stagnant 各 4 族含 gen，其余跨家族通用；
+ *      含第五步第三层烂尾善后）、affair/四决定齐全（lint 口径）。
  * 加载严格按 index.html 的 <script> 顺序（_loadbrowser.js），与真机同 RNG 流。
  * 用法：node _dev/project-branch-test.js
  * ========================================================================== */
@@ -115,7 +116,8 @@ ST.content.templates.forEach(t => {
   eq(t.opts.map(o => o.decide).sort().join(','), decisions.slice().sort().join(','), t.id + ' 四种决定齐全');
   ok(t.slots && t.slots.name && t.slots.name.kind === 'projName', t.id + ' 项目名槽位');
 });
-ok(branchCount === (ST.content.lineOrder.length - 5) * 10,
-  '每条玩家线 10 张分支模板（实得 ' + branchCount + '，事件种类线不注册）');
+ok(branchCount === (ST.content.lineOrder.length - 5) * 12,
+  '每条玩家线 12 张分支模板（实得 ' + branchCount + '，事件种类线不注册；'
+  + 'risky/stagnant 各 4 族含 gen，solid/poorSettle/terminated 跨家族通用）');
 
 console.log('PASS project-branch-test（项目状态分支事件：状态推导/闸门/槽位/权重/注册，' + checks + ' 项断言）');
