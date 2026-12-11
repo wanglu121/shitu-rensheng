@@ -664,7 +664,10 @@
     var act4 = (odec && odec.act) || MT4.TIER_ACT[tier] || 'defer';
     var oo = MT4.oneOffOf(
       (ST.content.eventTypeOf && tpl) ? ST.content.eventTypeOf(tpl.id) : '',
-      (odec && odec.uid) || '', act4, { band: I.bandOf(s), size: size });
+      (odec && odec.uid) || '', act4,
+      { band: I.bandOf(s), size: size,
+        /* 领导端·交办：僚属靠谱度折算的实情修正随动作一并进矩阵（leader.js） */
+        shift: (odec && odec.shift) || undefined });
     var SE = ST.cfg.settle, A = SE.attrDelta[oo.tier] || SE.attrDelta.pass;
     var k = size * I.coreCoef(s), CAP = SE.attrCap || {}, d = {};
     d.rep = A.rep * k;
@@ -1031,6 +1034,15 @@
      * 不动 'fill:'+uid 主流（slotVals 复放仍一致）；auto 与跑批决策都是
      * 先按 tier 排序再选，不受显示顺序影响。 */
     if (rawOpts.length > 1) ST.svc.rng.at(s.seed, 'optorder:' + uid).shuffle(rawOpts);
+
+    /* 领导端·派（交办）：玩家是领导时，卡面末尾为每位僚属追加一个交办选项。
+     * 选项自带结算 Δ（僚属按真实靠谱度自己挑动作，leader.js 算清预案）；
+     * 不可交办（非领导/审议/围猎/突发/链上）返回空数组，卡面不变。 */
+    if (ST.svc.leader && ST.svc.leader.delegateOpts) {
+      ST.svc.leader.delegateOpts(s, tpl, uid, size).forEach(function (dopt) {
+        rawOpts.push(dopt);
+      });
+    }
 
     var inst = {
       uid: uid,

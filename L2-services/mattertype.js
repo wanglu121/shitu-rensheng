@@ -345,6 +345,14 @@
     opts = opts || {};
     var def = M.get(typeKey, opts.family);
     var truth = M.rollTruth(typeKey, uid, { family: opts.family, band: opts.band, size: opts.size });
+    /* 实情修正（领导端·交办）：僚属靠谱度折算的执行修正，各维同加——靠谱的人
+     * 办得细，实情向好看；不靠谱的反之。与项目链 pressShift 同族：都是
+     * 「有效真值 = 声明真值 ± 修正」，矩阵自己把暴露和烂尾算出来。 */
+    if (typeof opts.shift === 'number' && opts.shift) {
+      M.DIMS.forEach(function (dm) {
+        truth[dm] = Math.max(0, Math.min(1, truth[dm] + opts.shift));
+      });
+    }
     var nodeId = opts.node || 'handle', node = null;
     (def.nodes || []).forEach(function (n) { if (n.id === nodeId) node = n; });
     if (!node && def.nodes && def.nodes.length) node = def.nodes[def.nodes.length - 1];

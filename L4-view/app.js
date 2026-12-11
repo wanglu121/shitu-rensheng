@@ -2738,6 +2738,7 @@
   function statStrip() {
     var b = h('div', 'strip');
     var rk = Math.round(S.attrs.risk);
+    var isLeader = ST.svc.office && ST.svc.office.describe(S).leader;
     var cells = [
       { k: '政绩', v: ST.model.polTotal(S), c: 'gold' },
       { k: '口碑', v: Math.round(S.attrs.rep), c: 'red' },
@@ -2750,6 +2751,12 @@
       { k: '健康', v: Math.round(S.attrs.health), c: (S.attrs.health < 60 ? 'red' : 'green'),
         tag: (S.attrs.health < 60 ? '未达履职线' : '履职正常') }
     ];
+    /* 政治资源（威望）：领导才显示——科员没有威望这回事（领导端第五波） */
+    if (isLeader && ST.svc.leader) {
+      var pv = ST.svc.leader.prestige(S);
+      cells.push({ k: '威望', v: Math.round(pv * 10) / 10, c: 'gold',
+        tag: pv >= 1 ? '可动用督办' : '还在攒' });
+    }
     cells.forEach(function (c) {
       var cell = h('div', 'st-cell c-' + c.c);
       cell.appendChild(h('span', 'st-k', c.k));
@@ -2823,6 +2830,11 @@
         var mid = h('div', 'ppl-mid');
         mid.appendChild(h('b', null, p.name));
         mid.appendChild(h('span', null, p.post || '—'));
+        /* 识人档案（领导端第五波）：僚属行带共事印象——档案只写印象不写真值，
+         * 靠共事校准；没共过事就明说没底。 */
+        if (isAide && ST.svc.leader && ST.svc.leader.estLabel) {
+          mid.appendChild(h('span', null, ST.svc.leader.estLabel(ST.svc.leader.file(S, p.name + '|' + (p.post || '')))));
+        }
         row.appendChild(mid);
         row.appendChild(h('span', 'ppl-rel', p.rel));
         row.appendChild(h('span', 'ppl-st', !p.alive ? ('落马' + (p.fallen ? '·' + p.fallen : ''))

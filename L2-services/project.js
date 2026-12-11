@@ -524,6 +524,24 @@
           panelPending: !advance, risk: risky ? 3 : 0,
           review: risky ? 6 : 0, nature: risky ? 'style' : 'duty' } };
     });
+    /* 政治资源（威望）花在「推」上（领导端第五波）：抢推可动用威望——
+     * 以本人名义督办，把质疑压在台面下：暴露减半、不触发冒进改道。
+     * 威望不足 1 点不出这个选项；结算时再核账（spend 失败按普通抢推处理）。 */
+    if (ST.svc.leader && ST.svc.office && ST.svc.office.describe(s).leader &&
+        ST.svc.leader.prestige(s) >= 1) {
+      var pushOpt = null;
+      opts.forEach(function (o) { if (o.act === 'push' && !pushOpt) pushOpt = o; });
+      if (pushOpt) opts.push({
+        tier: pushOpt.tier, act: 'push', next: pushOpt.next, prestige: true,
+        stageAdvance: pushOpt.stageAdvance, advance: pushOpt.advance,
+        decide: pushOpt.decide,
+        text: '动用威望督办：以本人名义督促各方按期推进，把质疑压在台面下',
+        mods: {}, d: { pol: pushOpt.d.pol, panelPending: pushOpt.d.panelPending,
+          /* 卡面即结算投影：督办只会比普通抢推体面——风险与审查只降不升 */
+          risk: Math.min(pushOpt.d.risk || 0, 1),
+          review: Math.min(pushOpt.d.review || 0, 3), nature: 'duty' }
+      });
+    }
     var role = ST.svc.inst.roleOf(s);
     if (role !== 'M' && specific) {
       opts.forEach(function (o) {
@@ -618,6 +636,10 @@
     var stage = P.stageOf(p).id;
     var MT = ST.svc.mattertype;
     var act = (opt && opt.act) || TIER_ACT[tier] || 'defer';
+    /* 政治资源（威望）核账（领导端第五波）：动用威望的抢推在此扣账；
+     * 扣不到（卡面生成后威望被别的节点花掉）按普通抢推结算，不炸。 */
+    var prestigePush = !!(opt && opt.prestige && ST.svc.leader &&
+      ST.svc.leader.spend(s, 1));
     var mr = matrixResult(s, p, stage, act);
     var res = mr.res;
     /* 路径分叉·烂尾：瞒报撞实情差（矩阵 collapse）——不推进、不再置 blocked
@@ -644,8 +666,9 @@
       advanced: advance, act: act, res: resKey, gapDelta: res.gapDelta || 0,
       text: opt && opt.text || '' });
     /* 暴露度：抢推虚项目、折中带病推进、瞒报侥幸都在累加；事件闸门与年终审计读它。
-     * 瞒报侥幸另挂审计风险（远期账单，年终审计结算，不随当期政绩结清）。 */
-    if (res.exposure) MT.addExposure(p, res.exposure);
+     * 瞒报侥幸另挂审计风险（远期账单，年终审计结算，不随当期政绩结清）。
+     * 动用威望的抢推：威望压住了质疑，暴露减半（领导端第五波）。 */
+    if (res.exposure) MT.addExposure(p, prestigePush ? Math.ceil(res.exposure / 2) : res.exposure);
     if (res.auditRisk) p.auditRisk = true;
     if (res.idle) p.idleStreak = (p.idleStreak || 0) + 1;
 
@@ -702,8 +725,9 @@
 
     /* 路径分叉·改道：强推虚项目撞实情差（建设期 push×实情差）——项目变更方案
      * 转入另一条线：家族轮换（ind→liv→eng→gen→ind）。放在落成判定之后，
-     * 办完的项目不改道。旧「divert:'pivot' 选项标记」路径删除，触发改由结算结果决定。 */
-    if (stage === 'build' && act === 'push' && mr.col === 'bad' && !p.done) {
+     * 办完的项目不改道。旧「divert:'pivot' 选项标记」路径删除，触发改由结算结果决定。
+     * 动用威望的抢推不触发改道：威望把「冒进」的议论压住了（领导端第五波）。 */
+    if (stage === 'build' && act === 'push' && mr.col === 'bad' && !p.done && !prestigePush) {
       var oldFam = familyOf(p.cluster);
       var newFam = PIVOT_FAMILY[oldFam] || oldFam;
       p.cluster = FAM_CLUSTER[newFam] || p.cluster;

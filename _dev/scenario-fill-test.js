@@ -30,7 +30,9 @@ for(const line of Object.keys(ST.content.sectorScenarios)) {
       ok(F.axes.defect.includes(ev.values.caseFacts.defect),'多句题材第五轴取值合法');
     const {defect:_,...fourAxis}=ev.values.caseFacts;
     eq(fourAxis,condition);
-    eq(ev.opts.map(o=>o.decide).sort(),choices.slice().sort());
+    /* 领导端·交办选项由 leader.js 按岗位追加（玩家是领导就有），不属于模板
+     * 自身选项集——这里只断言模板四档的决定键。 */
+    eq(ev.opts.filter(o=>o.act!=='delegate').map(o=>o.decide).sort(),choices.slice().sort());
     ok(ev.body.includes(ST.content.sectorScenarios[line][0].evidence),'保留具体业务凭据');
     texts.add(ev.body);
     const full=ev.opts.find(o=>o.decide==='accomplish'),partial=ev.opts.find(o=>o.decide==='tradeoff');
@@ -59,8 +61,11 @@ for(const s of seats.values()) for(const t of all.filter(t=>t.factFill)) {
   if(!I.authorized(s,t,'daily'))continue;
   const effective=I.effectiveTpl(t,s),ev=I.build(t,s,'view-'+t.id);
   views++;eq(ev.role,I.roleOf(s));eq(ev.source,effective.source);
-  eq(ev.opts.length,4);eq(ev.phase,effective.phase);
+  /* 领导端·交办选项由 leader.js 按岗位追加，模板自身仍是四档 */
+  eq(ev.opts.filter(o=>o.act!=='delegate').length,4);eq(ev.phase,effective.phase);
   for(const o of ev.opts) {
+    /* 领导端·交办选项的档位来自僚属执行预案，不与模板四档对表 */
+    if(o.act==='delegate')continue;
     const old=effective.opts.find(x=>x.decide===o.decide);
     eq(o.tier,old.tier);
     if(o.decide!=='improper')ok(!/^(拟办|复核|审核|协调|审定|议事)：/.test(o.text),'选项直接写动作，岗位仍由实例元数据保留');

@@ -1766,6 +1766,10 @@
       rec.polNote = '项目链·立项';
       rec.d = Object.assign({}, rec.d, { pol: 0 });
     }
+    /* 领导端·签进结算（第五波）：交办事项的识人校准、用人失察与威望记账，
+     * 须赶在 apply.delta 之前改 rec.d（失察责任一并入账）、在 cvLog 落账前
+     * 改 rec.outcome（回执写明是谁办的）。 */
+    if (ST.svc.leader && ST.svc.leader.beforeApply) ST.svc.leader.beforeApply(s, item, ins, rec);
     if (ST.svc.apply) ST.svc.apply.delta(s, rec.d, { tier: rec.tier, text: rec.text, uid: uid, polNote: ins.title });
     if (ST.svc.decision) ST.svc.decision.after(s, item, ins, opt, rec, pending);
     if (opt.factResult) {

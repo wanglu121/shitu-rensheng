@@ -49,7 +49,9 @@ for (const [key,r] of Object.entries(C.departmentFunctions)) {
      * 断言按占位符切分后逐段匹配（2026-12-11）。 */
     const parts = String(r.scene.defect).split('{place}');
     assert.ok(ev && parts.every(p => ev.body.includes(p)) && ev.body.includes(r.scene.evidence),key+' 呈现实质矛盾和证据');
-    assert.deepEqual(ev.opts.map(o=>o.decide).sort(),decisions);
+    /* 领导端·交办选项由 leader.js 按岗位追加（玩家是领导就有），不属于模板
+     * 自身选项集——这里只断言模板四档的决定键。 */
+    assert.deepEqual(ev.opts.filter(o=>o.act!=='delegate').map(o=>o.decide).sort(),decisions);
     assert.deepEqual(ev.values.caseFacts,facts,'条件使用当月已保留版本');
     const complete = ev.opts.find(o=>o.decide==='accomplish');
     assert.ok(complete.text.includes(r.scene.remedy),'完整办理选择保留职能自己的动作');
