@@ -103,4 +103,20 @@
   var counts = {};
   C.templates.forEach(function (t) { counts[t.ownerLine] = (counts[t.ownerLine] || 0) + 1; });
   C.foundationAudit = { total: C.templates.length, owners: counts };
+
+  /* ---- 模板编号 → 归类类型反查（第三波：会议路由按类型声明取默认） ----
+   * 从 eventTypeMap 的类型分组构建 id→type 映射；order 里的编号必须全部有归属，
+   * 缺归属视为收割对账失败（与 orphan 检查同一口径）。 */
+  var typeOf = Object.create(null);
+  Object.keys(map).forEach(function (key) {
+    if (key === 'order') return;
+    (map[key] || []).forEach(function (id) {
+      if (typeOf[id]) throw new Error('模板重复归类：' + id);
+      typeOf[id] = key;
+    });
+  });
+  map.order.forEach(function (id) {
+    if (!typeOf[id]) throw new Error('模板缺少归类类型：' + id);
+  });
+  C.eventTypeOf = function (tplId) { return typeOf[tplId] || ''; };
 })(typeof window !== 'undefined' ? window.ST : global.ST);

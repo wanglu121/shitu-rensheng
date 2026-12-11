@@ -990,6 +990,7 @@
       return {
         tier: o.tier,
         text: text,
+        act: o.act || '',
         decide: Object.prototype.hasOwnProperty.call(o, 'decide') ? o.decide : I.decisionKey(o.tier, o),
         advance: o.advance == null ? false : o.advance,
         startProject: o.startProject || null,

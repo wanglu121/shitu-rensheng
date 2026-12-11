@@ -153,6 +153,10 @@
     var m = c.meeting, p = plan(c), pass = m.result === 'adopted' || m.result === 'modified';
     c.status = pass ? 'implementing' : m.result === 'rejected' ? 'meetingRejected' : 'meetingDeferred';
     c.closed = m.result === 'rejected';
+    /* 追责到工序（第三波）：会议因拟稿材料成色不足而暂缓/否决时，
+     * 案卷记一笔拟稿质量问题（act 是承办端当时所选动作），宣布时点名。 */
+    var draftBad = !pass && m.draft && m.draft.band === 'bad';
+    if (draftBad) c.draftIssue = { at: now(s), act: m.draft.act, clue: m.draft.clue };
     if (c.closed) ['followQueue','followBacklog'].forEach(function (key) {
       s[key] = (s[key] || []).filter(function (fw) { return fw.originUid !== c.uid; });
     });
@@ -164,8 +168,10 @@
     if (pass && p && p.kind !== 'deferred') phaseApply(s,c,c.factor);
     announce(s,c,ST.svc.meeting.summary(m) + (pass
       ? '；已列责任单位与反馈期限，实际成果待落实核验'
-      : m.result === 'rejected' ? '；本方案未获授权，不进入实施'
-      : '；材料、权限或资源条件待补齐，同议题可修订重议，不另占办件名额'),log);
+      : m.result === 'rejected' ? (draftBad ? '；拟稿材料成色不足，方案未获授权，不进入实施'
+        : '；本方案未获授权，不进入实施')
+      : (draftBad ? '；拟稿材料成色不足，承办端重拟后再议，不另占办件名额'
+        : '；材料、权限或资源条件待补齐，同议题可修订重议，不另占办件名额')),log);
     queues(s,function (fw) {
       if (fw.originUid === c.uid) { fw.waitingAuthority = !pass; fw.authority = c.status; }
     });

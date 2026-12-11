@@ -47,10 +47,32 @@
       label:chair ? '主持' : member ? type === 'party' && hats.partyDeputy ? '参议·委员会副书记' : '参议'
         : related ? '列席汇报' : '无相关列席身份' };
   };
+  /* 模板级 affair 索引（惰性建）：实例级 affair 会被视角变体覆盖，不能作闸。 */
+  var tplAffairIndex = null, tplAffairList = null;
+  function tplAffairOf(id) {
+    var all = ST.content.templates;
+    if (tplAffairList !== all) {
+      tplAffairIndex = {};
+      all.forEach(function (t) { tplAffairIndex[t.id] = t.affair || ''; });
+      tplAffairList = all;
+    }
+    return tplAffairIndex[id] || '';
+  }
   M.route = function (s, item, ins) {
     if (!C() || item && (item.incident || item.chain || item.follow || item.link || item.person) ||
         ins.scope === 'internal') return '';
-    var id = ST.svc.office.describe(s), route = C().routes[ins.tplId] || '';
+    var id = ST.svc.office.describe(s);
+    /* 路由取用：配置表是逐模板覆盖（低置信归类的议事内容、政府单会例外），
+     * 表空时按类型声明的 session 取默认（第三波：deliberation 声明 both）。
+     * 类型回退只认模板级 affair=deliberative 的审议事务——deliberation 类型组里
+     * 另有 38 张办会筹备类（executive，拟稿端内容）不进会议程序，留待重归类。 */
+    var route = C().routes[ins.tplId] || '';
+    if (!route && tplAffairOf(ins.tplId) === 'deliberative') {
+      var typeKey = ST.content.eventTypeOf ? ST.content.eventTypeOf(ins.tplId) : '';
+      var tdef = typeKey && ST.content.eventTypes ? ST.content.eventTypes[typeKey] : null;
+      var session = tdef && ST.svc.mattertype.get(tdef.key).session;
+      route = session === 'both' || session === 'party' || session === 'gov' ? session : '';
+    }
     /* 已创作的重大议事主题初始方案；落实、复核主题仍走原办理程序。 */
     var f = /^(party-lead|gov)\.F4\.(\d)\.[01]$/.exec(ins.tplId);
     if (f && id.leader && (ins.size >= 1.5 || id.committee || id.govHead))
@@ -155,9 +177,15 @@
     var facts = ins.values && ins.values.caseFacts || {};
     var p = opt.policy && ST.cfg.decisionPlay.plans[opt.policy.plan];
     var factor = action.approach === 'phased' || opt.decide === 'tradeoff' ? 0.6 : 1;
+    /* 拟稿实情（第三波）：审议类事务进会前先看承办端材料成色。
+     * 材料烂（band=bad）与证据缺失同样构成硬条件不足——会上暂缓/否决时
+     * 能点名是拟稿质量问题，追责能追到拟稿工序。 */
+    var draft = ST.svc.mattertype && ST.svc.mattertype.draftOf ?
+      ST.svc.mattertype.draftOf(s, ins, opt) : null;
     var context = { pressure:resource.pressure, load:(p ? p.load : 0.4) * ins.size * factor * 0.09,
       quality:(s.attrs.sub || 0) * 0.65 + (s.attrs.rep || 0) * 0.35,
-      hard:{ evidence:!!facts.evidence && facts.evidence !== 'complete',
+      hard:{ evidence:(!!facts.evidence && facts.evidence !== 'complete') ||
+          !!(draft && draft.band === 'bad'),
         permission:!!facts.scope && facts.scope !== 'independent',
         resource:facts.resource === 'unavailable' } };
     // 人脉只帮助会前协调，不进入表决质量、材料和财力硬条件。
@@ -203,6 +231,7 @@
     return { v:1, id:'agenda:' + ins.uid, band:id.band, jurisdiction:ST.svc.project.jurisdictionOf(s.post),
       route:route, createdAt:now(s), title:ins.title, action:action, result:result, sessions:sessions,
       resource:resource, context:context, factor:result === 'modified' ? Math.min(0.6,factor) : factor,
+      draft:draft,
       responsibility:copy(C().responsibilities[authority]), authority:authority,
       proposal:{ ins:copy(ins), opt:copy(opt) }, rounds:[] };
   };

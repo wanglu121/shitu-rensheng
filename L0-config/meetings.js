@@ -3,13 +3,14 @@
   'use strict';
   ST.cfg.meetings = {
     version: 1,
+    /* 路由表 = 逐模板覆盖（第三波起）：低置信归类的议事内容（approval/emergency/
+     * handling-fund 等 10 张）与政府单会例外（dev.D2.d、natres.P3.a）在此声明；
+     * deliberation 类型模板由类型 session:'both' 默认路由，不再逐张列出。 */
     routes: {
       'gov.E2.a': 'gov', 'gov.E5.a': 'gov', 'gov.E5.b': 'gov',
       'gov.E5.d': 'gov', 'gov.M3.a': 'both', 'gov.M3.z': 'both',
       'gov.M5.b': 'gov', 'fin.E3.a': 'gov', 'fin.E3.c': 'gov',
-      'fin.M3.b': 'gov', 'dev.M3.a': 'both', 'dev.D2.d': 'gov',
-      'health.M3.a': 'both', 'natres.P2.a': 'both', 'natres.P3.a': 'gov',
-      'mee.P2.a': 'both'
+      'fin.M3.b': 'gov', 'dev.D2.d': 'gov', 'natres.P3.a': 'gov'
     },
     approaches: {
       original: '按原方案审议',

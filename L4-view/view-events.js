@@ -526,6 +526,9 @@
       }},[{key:'meeting',tab:'',build:function (pane) {
         pane.appendChild(h('h2','receipt-label','你的提案'));
         pane.appendChild(h('p','ev-detail-body',opt.text));
+        /* 拟稿线索（第三波）：审议类事务进会前，承办端材料成色只给线索不给真值。 */
+        if (preview.draft && preview.draft.clue)
+          pane.appendChild(h('p','muted','拟稿线索：' + preview.draft.clue));
         var preparation = h('div','meeting-actions');
         Object.keys(C.approaches).forEach(function (key) {
           var b = h('button','meeting-choice',C.approaches[key]);

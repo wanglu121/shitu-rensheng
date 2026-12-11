@@ -201,6 +201,7 @@
     }
     return {
       key: def.key, family: def.family || family || 'gen',
+      session: def.session || '',
       nodes: def.nodes || CHAIN_NODES.map(function (n) { return { id: n.id, label: n.label, dims: n.dims.slice() }; }),
       priors: merged,
       clues: def.clues || {},
@@ -290,6 +291,30 @@
     var acts = (node && node.acts) ? node.acts.slice() : ACTS_BASE.slice();
     if (blocked && acts.indexOf('conceal') < 0) acts.push('conceal');
     return acts;
+  };
+
+  /* ---------------- 拟稿实情（第三波：会议审议的承办端） ----------------
+   * 审议类事务进会前，先按 实例编号×类型键 掷拟稿节点的 calc 先验（确定性，
+   * 同一事务重开预览不重掷），再按所选动作修正：
+   *   verify 核实上浮（真问题被提前摆上台面）、condition 折中略降、
+   *   defer 不动、push 抢推大幅下浮（写虚赶工是通病）。
+   * 返回 {act, band, truth, clue}：clue 是拟稿端线索（玩家只见线索不见真值），
+   * 供会议上下文与追责引用；类型未声明 draft 线索时 clue 为空串。 */
+  var DRAFT_ADJ = { verify: 0.12, condition: -0.04, defer: 0, push: -0.14 };
+  M.draftOf = function (s, ins, opt) {
+    var typeKey = (ST.content.eventTypeOf && ST.content.eventTypeOf(ins.tplId)) || '';
+    var def = M.get(typeKey, 'gen');
+    /* 只对声明会议程序的类型生效（第三波：deliberation）；其余类型返回 null。 */
+    if (!def.session) return null;
+    var seed = rng().hash((ins.uid || '') + '|draft|' + (typeKey || ''));
+    var r = rng().at(seed, 'draftTruth');
+    var pr = def.priors.calc || { base: 0.66, spread: 0.2 };
+    var act = (opt && opt.act) || '';
+    var truth = Math.max(0, Math.min(1,
+      pr.base + (r.next() * 2 - 1) * pr.spread + (DRAFT_ADJ[act] || 0)));
+    var band = M.bandOf(truth);
+    var pool = M.cluesFor(def, 'draft', 'calc', band);
+    return { act: act, band: band, truth: truth, clue: pool.length ? pool[0] : '' };
   };
 
   /* ---------------- 暴露度 ----------------
