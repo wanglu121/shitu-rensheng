@@ -10,6 +10,7 @@ const suites = [
   { name: 'source-balance', mod: require('../tests/source-balance.test.js') },
   { name: 'ui-hooks', mod: require('../tests/ui-hooks.test.js') },
   { name: 'asset-integrity', mod: require('../tests/sync-assets.test.js') },
+  { name: 'version-consistency', mod: require('../tests/version-consistency.test.js') },
   { name: 'sync-assets', mod: require('./sync-assets.js') },
   { name: 'content-scan', mod: require('./content-scan.js') }
 ];
@@ -25,7 +26,7 @@ function report(suite, name, ok, error) {
 
 console.log('== 全量验收 ==\n');
 
-['storage-bridge', 'entry-pool', 'file-storage-backend', 'effect', 'source-balance', 'ui-hooks', 'asset-integrity'].forEach(name => {
+['storage-bridge', 'entry-pool', 'file-storage-backend', 'effect', 'source-balance', 'ui-hooks', 'asset-integrity', 'version-consistency'].forEach(name => {
   byName(name).run().forEach(r => report(name, r.name, r.ok, r.error));
 });
 

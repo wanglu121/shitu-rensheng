@@ -141,6 +141,18 @@ function run() {
     } finally { rmDir(d); }
   });
 
+  test('backend：文件名与 key 哈希不一致的存档不得进入 listKeys', function () {
+    var d = tmpDir();
+    try {
+      var b = new Backend(d);
+      b.setItem('k', 'v');
+      // 模拟被改名/复制过来的文件：内容合法，但文件名已不对应 key 的哈希
+      fs.copyFileSync(b._fileOf('k'), path.join(d, '0000000000000000000000000000dead.json'));
+      assert.deepStrictEqual(JSON.parse(b.listKeys()), ['k'],
+        '文件名不匹配的存档不得出现在列表里（与 Android/Windows 同一口径）');
+    } finally { rmDir(d); }
+  });
+
   test('backend：正式文件损坏后再次保存，不能覆盖有效备份', function () {
     var d = tmpDir();
     try {

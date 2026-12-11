@@ -117,6 +117,9 @@
   /* 供宿主/自检判断模式；不参与业务逻辑 */
   global.ST_STORAGE_INFO = {
     mode: native ? 'native' : (original ? 'passthrough' : 'memory'),
-    installed: installed
+    installed: installed,
+    /* memory 模式**不落盘**：宿主未注入且浏览器禁用了 localStorage。
+       页面据此显式告警，避免玩家以为存档成功（刷新即丢）。 */
+    persistent: !!native || !!original
   };
 })(typeof window !== 'undefined' ? window : globalThis);

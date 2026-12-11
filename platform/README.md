@@ -1,26 +1,34 @@
-# platform/ · 双端宿主工程（M1）
+# platform/ · 双端宿主工程
 
-依据：交付方案 v1.5 §3.5.1（Q13 具体选型）。本页保留 M1/M2 阶段的工程与环境记录。2026-12-09 起按用户授权同时维护宿主与规则层，当前行为和实际验收范围以 [项目改造记录](../docs/PROJECT-IMPROVEMENTS.md) 为准。
+依据：交付方案 v1.5 §3.5.1（Q13 具体选型）。本页保留工程与环境记录；**当前行为和实际验收范围以 [项目改造记录](../docs/PROJECT-IMPROVEMENTS.md) 为准**，端侧存档的完整契约见 [端侧存档契约](../docs/STORAGE-CONTRACT.md)。
 
 ## 目录
 
 ```
 platform/
   shared/storage-bridge.js      localStorage 兼容垫片（三模式），注入到 index.html 最前
+  shared/file-storage-backend.js  端侧文件存储的 Node 参考实现（行为契约真源）
   windows/                      .NET 8 WPF + WebView2 工程源码
     ShituRensheng.Windows.csproj / App.xaml(.cs) / MainWindow.xaml(.cs) / StorageBridge.cs
+    installer/ShituRensheng.iss   Inno Setup 6 安装器脚本
     assets/                     由 sync-assets.js 生成（不手工编辑）
   android/                      Android Studio 原生工程源码
-    settings.gradle / build.gradle / app/build.gradle / AndroidManifest.xml
+    settings.gradle / build.gradle / app/build.gradle / gradle-version.txt
+    app/build.gradle             版本号读 ../../version.json，签名读 keystore.properties
     app/src/main/java/com/wanglu/shitu/{MainActivity,StorageBridge}.java
     app/src/main/assets/         由 sync-assets.js 生成
   scripts/
     sync-assets.js               按 index.html 引用顺序同步资源到两端 + SHA-256 清单
     content-scan.js              Q16 三类硬禁扫描（机械类走词表，语义类出人工复核清单）
     content-redlines.json        词表（由用户维护，仓库不预置现实政治专名）
-    run-tests.js                 M1 一键验收
+    run-tests.js                 一键验收
+    build-android.ps1            Android APK 构建（工具链自动定位）
+    build-windows.ps1            Windows 宿主构建（dotnet 自动定位）
+    build-installer.ps1          Windows 安装器构建（Inno Setup 6）
   tests/                        Node 测试（无第三方依赖）
-docs/IMPLEMENTATION-PLAN.md     分阶段实施规划
+../version.json                 版本号唯一真源（version / versionCode）
+../docs/IMPLEMENTATION-PLAN.md  分阶段实施规划
+../.github/workflows/           CI（平台验收 + 全量回归；原生构建手动/打 tag 触发）
 ```
 
 ## 一条命令验收
@@ -29,7 +37,7 @@ docs/IMPLEMENTATION-PLAN.md     分阶段实施规划
 node platform/scripts/run-tests.js
 ```
 
-覆盖：垫片三模式、真实 `save.js` 的写入/删除失败与导入校验、四档入池抽样、Node 文件备份回退、两端实际资源哈希、破坏资源的故障测试，以及机械红线扫描。该命令不编译 Java/C#，不代表原生安装包已经验收。
+覆盖：垫片三模式、真实 `save.js` 的写入/删除失败与导入校验、四档入池抽样、Node 文件备份回退、两端实际资源哈希、破坏资源的故障测试、版本号单一真源校验，以及机械红线扫描。该命令不编译 Java/C#，不代表原生安装包已经验收。
 
 只读校验已有资源（不会重同步掩盖损坏）：
 
@@ -43,20 +51,33 @@ Android 存储类的可选 JVM 验证（需 JDK ≥17 与本地 `org.json` JAR�
 JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 ```
 
-## 存档怎么做到"刷新不丢"
+## 存档怎么做到「刷新不丢」
 
 1. `index.html` 第一个脚本是垫片；它检测宿主注入的 `STNative`（Android）或 `chrome.webview.hostObjects.sync.STNative`（Windows WebView2）。
 2. 检测到就把 `window.localStorage` 覆盖为转发到宿主的实现；宿主把每个存档键写成一个 JSON 文件（含 SHA-256 校验和），**原子写入 + `.bak` 备份 + 损坏回退**。
 3. 未检测到宿主（浏览器版过渡期试玩）则**透传原生 localStorage**，行为与改造前完全一致。
-4. `L3-runtime/save.js` 同时接受浏览器成功时的 `undefined` 和宿主布尔返回值；宿主返回 `false` 或抛异常时，存档接口返回失败。手动保存、导入和删除界面据此显示实际结果。
+4. 若浏览器连 localStorage 都不可用（隐私模式等），垫片进入 **memory 模式**：此时**不落盘**，页面启动时给出明确告警，不让玩家以为存档成功。
+5. `L3-runtime/save.js` 同时接受浏览器成功时的 `undefined` 和宿主布尔返回值；宿主返回 `false` 或抛异常时，存档接口返回失败。手动保存、导入和删除界面据此显示实际结果。
 
 存档位置：Windows `%LOCALAPPDATA%\ShituRensheng\saves`；Android 应用私有 `filesDir/saves`。两端独立，不做跨端迁移（Q10），不加密（Q11）。
 
-## M2 构建步骤（已可出包）
+## 构建
 
-两个脚本都会**先自动跑一次 `sync-assets.js`**，避免出现「壳子是新的、包里的规则层还是旧的」。
+两个构建脚本都会**先自动跑一次 `sync-assets.js`**，避免出现「壳子是新的、包里的规则层还是旧的」。
 
-**Windows**（.NET 8 SDK 实体在 `D:\Code\Downloads\dotnet`，WebView2 Runtime 158 / Desktop Runtime 8.0.7 已装）：
+### 工具链自动定位
+
+脚本按 **环境变量 → PATH → 常见安装位置** 顺序找工具链，不再绑定某一台机器的目录：
+
+| 工具 | 环境变量 | 兜底查找 |
+|---|---|---|
+| Android SDK | `ANDROID_HOME` / `ANDROID_SDK_ROOT` | `%LOCALAPPDATA%\Android\Sdk` |
+| JDK 17+ | `JAVA_HOME` | PATH 上的 `java.exe`、Android Studio 自带 JBR |
+| Gradle | `GRADLE_HOME` | `platform/android/gradle-version.txt` 指定版本下的最高版本、PATH 上的 `gradle.bat` |
+| .NET 8 SDK | `DOTNET_ROOT` | PATH 上的 `dotnet.exe`、`C:\Program Files\dotnet` |
+| Inno Setup 6 | — | PATH、`Program Files(x86)\Inno Setup 6` |
+
+### Windows
 
 ```powershell
 & platform\scripts\build-windows.ps1
@@ -68,21 +89,55 @@ JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 必须随 `仕途人生.exe` 一起发布；若遗漏，运行时会报
 `Unable to load DLL 'WebView2Loader.dll' (0x8007007E)`。打包时切勿只挑托管 DLL 而漏掉它。
 
-**Android**（Android Studio 2026.2.2.9 / SDK API 37 / build-tools 36 / JDK 来自 AS 自带 JBR）：
+### Windows 安装器（Inno Setup 6）
+
+```powershell
+& platform\scripts\build-installer.ps1
+```
+
+先构建宿主，再用 `ISCC` 打包安装器；版本号自动取自 `version.json`。
+产物：`platform/windows/installer/output/仕途人生-<版本>-setup.exe`。
+
+### Android
 
 ```powershell
 & platform\scripts\build-android.ps1
 ```
 
-产物：`platform/android/app/build/outputs/apk/debug/app-debug.apk`（debug 签名，可直接侧载调试）。
-脚本会显式设置 `ANDROID_HOME=D:\Code\Downloads\sdk`、`JAVA_HOME=<AS>\jbr`，并自动挑选
-`D:\Code\Downloads\gradle` 下版本号最高的 gradle。
+产物：`platform/android/app/build/outputs/apk/debug/app-debug.apk`（debug 签名）与
+`platform/android/app/build/outputs/apk/release/app-release.apk`（签名取决于下节）。
 
-**验证包里资源与源码同源**：比对产物内 `assets/**` 与仓库源文件的 SHA-256，应当 0 不一致
+### 发布签名（Android）
+
+release 包的签名来自 `platform/android/keystore.properties`（**不入库**，示例见 `keystore.properties.example`）：
+
+```powershell
+keytool -genkeypair -v -keystore platform/android/shitu-release.jks -alias shitu -keyalg RSA -keysize 2048 -validity 10000
+Copy-Item platform/android/keystore.properties.example platform/android/keystore.properties
+# 编辑 keystore.properties 填入密码与别名
+& platform\scripts\build-android.ps1
+```
+
+**没有** `keystore.properties` 时，release 会显式回退到 debug 签名并在构建日志里告警——那是仅供内部侧载的包，不可上架。
+
+### 验证包里资源与源码同源
+
+比对产物内 `assets/**` 与仓库源文件的 SHA-256，应当 0 不一致
 （`assets-manifest.json` 是 sync 生成物，源里没有属正常）。
 
-## 明确未做（见 IMPLEMENTATION-PLAN.md）
+## CI
 
-- 发布级签名与正式安装器（当前 Windows 为免安装目录、Android 为 debug 签名 APK）。
+`.github/workflows/ci.yml`：push / PR 自动跑**平台验收**、**随包资源同源核对**与**全量回归**（49 个 `_dev` 套件 + 平台验收）。
+
+`.github/workflows/native-build.yml`：原生安装包构建（Android release APK、Windows 发布目录），需要额外工具链、成本高，**手动触发或打 `v*` tag 时才跑**。
+
+## 明确未做
+
 - 两套 UI 交互范式（Q18）、`deptprofiles` 全量 37 条线的语料覆盖（Q6.1 完整覆盖）、B1–B9 数值调平 —— 留 M4。
 - 前后台自动存档与崩溃恢复的端到端验证 —— 留 M3。
+- Windows 侧 `StorageBridge.cs` 的自动化测试 —— 目前只有 Node 参考实现与 Android JVM 两侧有覆盖，C# 侧靠编译 + 人工装包验证。
+
+## 已验证
+
+- 真机安装与存档读写：**2026-12-11 由用户在实际设备上安装验证通过**。
+- Windows 侧的 C# 存储实现仍**未在本开发环境编译运行过**（无 .NET SDK），由 CI 的 `native-build.yml` 补上编译验证，人工行为验证待补。

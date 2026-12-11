@@ -1,35 +1,93 @@
-$ErrorActionPreference='Stop'
+$ErrorPreference='Stop'
 
-# 工具链位置（本机约定：全部装在 D 盘，避开 C 盘；均可用环境变量覆盖）
-$androidHome = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { 'D:\Code\Downloads\sdk' }
-$javaHome    = if ($env:JAVA_HOME)    { $env:JAVA_HOME }    else { 'D:\Code\IDE\AndroidStudio\jbr' }   # AS 自带 JBR (JDK 25)
-$gradleRoot  = if ($env:GRADLE_HOME)  { $env:GRADLE_HOME }  else { 'D:\Code\Downloads\gradle' }
+# ============================================================================
+# Android APK 构建（不再绑定某一台机器的目录）。
+# 工具链定位顺序：环境变量 → PATH → 常见安装位置 → 明确报错。
+#   ANDROID_HOME / ANDROID_SDK_ROOT  Android SDK 目录
+#   JAVA_HOME                        JDK 17+（AGP 9.x 最低要求）
+#   Gradle                           gradle-version.txt 指定版本；优先用 wrapper
+# ============================================================================
 
+function Resolve-FirstDir([string[]]$candidates) {
+  foreach ($c in $candidates) {
+    if ($c -and (Test-Path $c)) { return $c }
+  }
+  return $null
+}
+
+# ── Android SDK ──
+$androidHome = Resolve-FirstDir @(
+  $env:ANDROID_HOME, $env:ANDROID_SDK_ROOT,
+  "$env:LOCALAPPDATA\Android\Sdk", "$env:USERPROFILE\AppData\Local\Android\Sdk", 'C:\Android\Sdk')
+if (-not $androidHome) {
+  Write-Error "未找到 Android SDK：请设置 ANDROID_HOME（或 ANDROID_SDK_ROOT）指向 SDK 目录"
+  exit 1
+}
 $env:ANDROID_HOME = $androidHome
-$env:JAVA_HOME = $javaHome
+$env:ANDROID_SDK_ROOT = $androidHome
 
-# 在 GRADLE_HOME 下选择语义版本号最高的 gradle 安装（避免误选旧的 9.0.0/9.1.0）
-$gradleBat = $null
-$candidates = Get-ChildItem -Path $gradleRoot -Recurse -Filter gradle.bat -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -match 'gradle-(\d+)\.(\d+)\.(\d+)\\bin\\gradle\.bat$' }
-if ($candidates) {
-    $gradleBat = $candidates | ForEach-Object {
-        if ($_.FullName -match 'gradle-(\d+)\.(\d+)\.(\d+)\\bin\\gradle\.bat$') {
-            [PSCustomObject]@{
-                Path = $_.FullName
-                Major = [int]$Matches[1]; Minor = [int]$Matches[2]; Patch = [int]$Matches[3]
-            }
-        }
-    } | Sort-Object Major, Minor, Patch -Descending | Select-Object -First 1 | ForEach-Object { $_.Path }
+# ── JDK ──
+$javaHome = $null
+if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
+  $javaHome = $env:JAVA_HOME
+} else {
+  $jc = Get-Command 'java.exe' -ErrorAction SilentlyContinue
+  if ($jc) { $javaHome = (Split-Path (Split-Path $jc.Source -Parent) -Parent) }
+  else {
+    $javaHome = Resolve-FirstDir @(
+      "$env:ProgramFiles\Android\Android Studio\jbr",
+      "$env:LOCALAPPDATA\Programs\Android Studio\jbr")
+  }
 }
-if (-not $gradleBat) {
-    Write-Error "未找到 gradle-*.bat：请先安装 Gradle 到 $gradleRoot（或设置环境变量 GRADLE_HOME 指向含 bin\gradle.bat 的目录）"
-    exit 1
+if (-not $javaHome) {
+  Write-Error "未找到 JDK 17+：请设置 JAVA_HOME，或把 java.exe 放入 PATH"
+  exit 1
 }
-Write-Host "using gradle: $gradleBat"
+$env:JAVA_HOME = $javaHome
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $projectDir = Join-Path $repoRoot 'platform\android'
+
+# ── Gradle：wrapper → GRADLE_HOME 等目录下版本号最高 → PATH 上的 gradle.bat ──
+$wantVersion = (Get-Content (Join-Path $projectDir 'gradle-version.txt') -Raw).Trim()
+$wrapper = Join-Path $projectDir 'gradlew.bat'
+$gradleBat = $null
+if (Test-Path $wrapper) {
+  $gradleBat = $wrapper
+} else {
+  $roots = @()
+  if ($env:GRADLE_HOME) { $roots += $env:GRADLE_HOME }
+  $roots += @("$env:USERPROFILE\.gradle\wrapper\dists", "$env:USERPROFILE\gradle", 'C:\gradle')
+  $cands = @()
+  foreach ($r in $roots) {
+    if (-not $r -or -not (Test-Path $r)) { continue }
+    Get-ChildItem -Path $r -Recurse -Filter gradle.bat -ErrorAction SilentlyContinue | ForEach-Object {
+      if ($_.FullName -match 'gradle-(\d+)\.(\d+)\.(\d+)\\bin\\gradle\.bat$') {
+        $cands += [PSCustomObject]@{
+          Path = $_.FullName
+          Key  = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
+        }
+      }
+    }
+  }
+  if ($cands.Count) {
+    $gradleBat = ($cands | Sort-Object Key -Descending | Select-Object -First 1).Path
+    $found = ($cands | Sort-Object Key -Descending | Select-Object -First 1).Key
+    if ($found -ne [version]$wantVersion) {
+      Write-Host "注意：使用 gradle $found，仓库建议版本为 $wantVersion（platform/android/gradle-version.txt）"
+    }
+  } else {
+    $g = Get-Command 'gradle.bat' -ErrorAction SilentlyContinue
+    if ($g) { $gradleBat = $g.Source }
+  }
+}
+if (-not $gradleBat) {
+  Write-Error "未找到 Gradle：请安装 $wantVersion 并设置 GRADLE_HOME，或把 gradle.bat 放入 PATH"
+  exit 1
+}
+Write-Host "using gradle: $gradleBat"
+Write-Host "using sdk   : $androidHome"
+Write-Host "using jdk   : $javaHome"
 
 # 随包资源由 platform/scripts/sync-assets.js 生成（写入 app/src/main/assets）。
 # 这里先同步一次：漏跑会让 APK 里的规则层停在旧版本，而壳子看起来是新的。

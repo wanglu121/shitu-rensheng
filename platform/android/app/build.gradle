@@ -2,26 +2,62 @@ plugins {
     id 'com.android.application'
 }
 
+/* 版本号单一真源：仓库根 version.json。
+   build.gradle 不再手写版本号，避免「安装包 0.75 / 文档 0.71」这类漂移；
+   platform/tests/version-consistency.test.js 会强制三者一致。 */
+def verFile = file("$rootDir/../../version.json")
+if (!verFile.exists()) {
+    throw new GradleException("找不到版本真源 ${verFile}：请在仓库根维护 version.json")
+}
+def ver = new groovy.json.JsonSlurper().parse(verFile)
+
+/* 发布签名：存在 platform/android/keystore.properties 时用于 release 构建。
+   该文件不入库（见 .gitignore），只保存在本机/构建机；
+   缺失时 release 回退 debug 签名（仅供内部侧载，不可上架）。 */
+def ksPropsFile = file("$rootDir/keystore.properties")
+def ksProps = new Properties()
+if (ksPropsFile.exists()) {
+    ksPropsFile.withInputStream { ksProps.load(it) }
+}
+def hasReleaseKey = ksProps.containsKey('storeFile') && ksProps.containsKey('storePassword') &&
+        ksProps.containsKey('keyAlias') && ksProps.containsKey('keyPassword')
+
 android {
     namespace 'com.wanglu.shitu'
     compileSdk 37
-    // 显式对齐本机 SDK 的 build-tools（D:\Code\Downloads\sdk\build-tools\36.0.0）
+    // build-tools 与 compileSdk 对齐；不再绑定某一台机器的 SDK 目录
     buildToolsVersion '36.0.0'
 
     defaultConfig {
         applicationId 'com.wanglu.shitu'
         minSdk 26
         targetSdk 37
-        versionCode 17
-        versionName '0.75'
+        versionCode ver.versionCode
+        versionName ver.version
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                // storeFile 可写绝对路径；相对路径以 platform/android/ 为基准
+                def ksFile = new File(ksProps['storeFile'])
+                storeFile ksFile.isAbsolute() ? ksFile : new File(ksPropsFile.parentFile, ksProps['storeFile'])
+                storePassword ksProps['storePassword']
+                keyAlias ksProps['keyAlias']
+                keyPassword ksProps['keyPassword']
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            // 个人分发暂以 debug 密钥签 release 包（可安装、可覆盖升级）；
-            // 正式上架前再换成专用 keystore。
-            signingConfig signingConfigs.debug
+            if (hasReleaseKey) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.warn('未找到 platform/android/keystore.properties：release 包将以 debug 签名产出，仅供内部侧载，不可上架。')
+                signingConfig signingConfigs.debug
+            }
         }
     }
 

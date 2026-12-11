@@ -2,16 +2,20 @@ package com.wanglu.shitu;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
@@ -51,6 +55,24 @@ public class MainActivity extends Activity {
 
         // 仅加载随包 assets，无远程内容，故 addJavascriptInterface 的攻击面可控
         web.addJavascriptInterface(new StorageBridge(this), "STNative");
+
+        // 外链一律交给系统浏览器。没有 WebViewClient 时外链会在 WebView 内打开，
+        // 而返回键是「双击退出」逻辑，玩家会被困在网页里出不来。
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri url = request.getUrl();
+                String scheme = url == null ? null : url.getScheme();
+                if (scheme == null || "file".equals(scheme) || "data".equals(scheme)
+                        || "about".equals(scheme) || "javascript".equals(scheme)) return false;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, url));
+                } catch (Exception ignored) {
+                    // 没有可用的外部处理器时，留在应用内
+                }
+                return true;
+            }
+        });
 
         // 用一层容器吃 insets，WebView 保持 full-bleed：页面的 position:fixed
         // 底部操作条因此落在安全区之内，不会被手势导航条压住。
@@ -131,6 +153,8 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        // 有历史可退时先退历史，避免外部网页打开后被「双击退出」逻辑困住
+        if (web != null && web.canGoBack()) { web.goBack(); return; }
         // Q18：Android 返回键不直接退出，双按确认，避免误触丢掉未落盘的界面状态
         long now = System.currentTimeMillis();
         if (now - lastBackAt < 2000) {

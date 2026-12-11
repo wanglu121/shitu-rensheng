@@ -43,3 +43,15 @@ platform/android/local.properties
 _dev/_grid112-test.js
 _dev/_hero112-test.js
 _dev/_logdone112-test.js
+
+# 发布签名密钥（不入库）
+platform/android/keystore.properties
+platform/android/*.jks
+platform/android/*.keystore
+
+# Windows 安装器产物
+platform/windows/installer/output/
+
+# CI 临时依赖与产物
+.ci-libs/
+.ci-out/

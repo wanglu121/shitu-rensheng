@@ -132,8 +132,12 @@ public class StorageBridge {
         for (File f : files) {
             try {
                 JSONObject o = new JSONObject(read(f));
+                String key = o.optString(TAG_KEY, "");
                 String v = o.optString(TAG_VALUE, "");
-                if (hash(v).equals(o.optString(TAG_CHECKSUM))) keys.add(o.optString(TAG_KEY));
+                // 与 Node/Windows 对齐：文件名必须等于 key 的哈希。
+                // 否则被改名或复制过来的存档文件会被当成有效 key 返回。
+                if (!fileOf(key).getName().equals(f.getName())) continue;
+                if (hash(v).equals(o.optString(TAG_CHECKSUM))) keys.add(key);
             } catch (Exception ignored) {
                 // 跳过损坏文件
             }

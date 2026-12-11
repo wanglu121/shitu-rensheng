@@ -27,6 +27,23 @@
     if (app) app.style.display = 'none';
   }
 
+  /* 非致命告警：保留 #app 可用，只把风险讲清楚 */
+  function warn(title, lines) {
+    var box = document.createElement('div');
+    box.style.cssText = 'max-width:560px;margin:24px auto 0;padding:14px 16px;background:#FFF8E6;' +
+      'border:1px solid #E0C68A;border-radius:12px;color:#7A5A12;font:14px/1.7 -apple-system,"PingFang SC",sans-serif;';
+    var t = document.createElement('div');
+    t.style.cssText = 'font-size:16px;font-weight:700;margin-bottom:6px;';
+    t.textContent = title;
+    box.appendChild(t);
+    lines.forEach(function (line) {
+      var p = document.createElement('div');
+      p.textContent = '· ' + line;
+      box.appendChild(p);
+    });
+    document.body.appendChild(box);
+  }
+
   function boot() {
     var problems = [];
 
@@ -63,6 +80,15 @@
     } catch (e) {
       fail('渲染出错', [e.message, String(e.stack || '').split('\n')[1] || '']);
       throw e;
+    }
+
+    /* ④ 存储可用性：memory 模式不落盘，必须明确告知玩家，不能静默丢档 */
+    var info = window.ST_STORAGE_INFO;
+    if (info && info.persistent === false) {
+      warn('当前环境无法保存存档', [
+        '浏览器禁用了本地存储（隐私模式或站点数据被拦截），进度只存在内存里，刷新即丢。',
+        '请改用普通窗口打开，或使用已安装的 Windows / Android 版本。'
+      ]);
     }
 
     console.log('%c仕途人生 · M0 骨架', 'color:#8C1F28;font-weight:700');
