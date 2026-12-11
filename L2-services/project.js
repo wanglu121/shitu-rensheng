@@ -159,6 +159,31 @@
     return (y2 * 12 + m2) - (y1 * 12 + m1);
   }
 
+  /* ---------------- 节奏弹性（第五步第一层：选择改变项目节奏）----------------
+   * 节点间隔不再只看配置常数，上一阶段的选择与结果真实改变下一步的快慢：
+   *   · 办得扎实（上一推进阶段 great）→ 下一节点提前一个月；
+   *   · 办砸（poor）→ 延后一个月；pass/good 维持基准间隔；
+   *   · 打回重考：首次仍按最小间隔次月接续（不破「待核次月接续」既有口径），
+   *     反复打回进入停滞，间隔逐次拉长（上限 +3 月）——世界对「拖着不办」有反应。
+   * 提前不破硬约束一（最小间隔下限）；st=0（未立项）不参与调度，返回 0 同旧口径。 */
+  P.stageGap = function (p) {
+    var C = CFG();
+    if (p.blocked) {
+      return C.minGapMonths + Math.min(3, Math.max(0, (p.attempt || 1) - 1));
+    }
+    if (p.stageIdx > 0) {
+      var gap = Math.max(C.minGapMonths, p.monthsPerStage - 1);
+      var last = null;
+      (p.settled || []).forEach(function (x) { if (x.advanced) last = x; });
+      if (last) {
+        if (last.tier === 'great') gap -= 1;
+        else if (last.tier === 'poor') gap += 1;
+      }
+      return Math.max(C.minGapMonths, gap);
+    }
+    return 0;
+  };
+
   /* 最早到期待推的下一阶段（一月最多推一个链节点）
    * 项目跟部门不跟人（2026-11-23 用户口径）：只推当前部门的未完成项目——
    * 换岗后原部门项目不再出现在新部门事件池（项目留在原部门，推进与否与玩家无关；
@@ -177,12 +202,9 @@
       if (p.scheduled) return;
       var st = p.stageIdx;
       if (st >= p.n) return;
-      var gap = 0;
-      if (p.blocked) gap = CFG().minGapMonths;
-      else if (st > 0) {
-        /* 硬约束一：上一阶段结算月 + 最小间隔（取配置下限，避免 6 月规则把两阶段拉到一年） */
-        gap = Math.max(CFG().minGapMonths, p.monthsPerStage - 1);
-      }
+      /* 节奏弹性（第五步第一层）：间隔由 stageGap 按上一阶段结果调节，
+       * 仍守硬约束一（最小间隔下限，避免 6 月规则把两阶段拉到一年）。 */
+      var gap = P.stageGap(p);
       var passed = monthsBetween(p.lastY, p.lastM, s.date.y, s.date.m);
       if (passed >= gap) {
         var at = (p.lastY * 12 + p.lastM) + gap;
