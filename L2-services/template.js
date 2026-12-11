@@ -45,7 +45,7 @@
   /* ---- 允许的槽位取数口径 ---- */
   /* meeting：会议名，按「系统口 × 会议类型 × 本级辖区」自动组合（用户 2026-11-11）。
    * 只生成本级会议，写不出「省委常委会」给县长，从根上保证层级对等。 */
-  T.SLOT_KINDS = ['word', 'dept', 'external', 'unit', 'subunit', 'org', 'person', 'cadre', 'place', 'refplace', 'juris', 'money', 'days', 'soon', 'count', 'project', 'meeting'];
+  T.SLOT_KINDS = ['word', 'dept', 'external', 'unit', 'subunit', 'org', 'person', 'cadre', 'place', 'refplace', 'juris', 'money', 'days', 'soon', 'count', 'project', 'meeting', 'projName'];
 
   /* ---- 事务范围（本条线内部 vs 跨部门大事）----
    * internal：部门自己的事（文件、会、报表、公章、接待、值班、档案、分工、作风）

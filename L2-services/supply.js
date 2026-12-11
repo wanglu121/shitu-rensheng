@@ -130,6 +130,15 @@
     { id: 'shownCase', tiers: [0, 1, 2], test: function (s, it) { return !shownCase(s, it); } },
     { id: 'esc',       tiers: [0, 1, 2], test: function (s, it) { return !it.esc; } },
     { id: 'pushable',  tiers: [0, 1, 2], test: function (s, it) { return pushableOne(s, it); } },
+    { id: 'projState', tiers: [0, 1, 2], test: function (s, it) {
+      /* 项目状态闸门（第五步第二层）：声明 projState 的模板只在当前部门
+       * 存在匹配状态的项目时放行——分支事件是项目「长」出来的，不是抽出来的。
+       * 全档位生效：兜底档也不许无状态硬推。 */
+      var t = tplById(it.tplId);
+      if (!t || !t.projState) return true;
+      var PJ = ST.svc.project;
+      return !!(PJ && PJ.stateFor(s, t.projState, t.projFamily));
+    } },
     { id: 'wasLast',   tiers: [0, 1, 2], test: function (s, it) {
       var PL = ST.svc.pool;
       return !(PL && PL.wasLast && PL.wasLast(s, it.tplId));
@@ -413,6 +422,8 @@
           var ww = (1 + room[i].decay * w0) / (1 + 0.15 * room[i].decay);
           /* 只加跨月主题权重，不把既有变体提升在出池时再次相乘。 */
           ww *= PL.crossMonthWeight(tplById(room[i].tplId), s);
+          /* 项目状态权重（第五步第二层）：停滞越久越容易被推上台面。 */
+          ww *= PL.projStateWeight(tplById(room[i].tplId), s);
           w.push(ww); total += ww;
         }
         var x = r.next() * total, k = 0;

@@ -303,6 +303,8 @@
     var w = P.isVariant(t) ? P.VARIANT_BOOST : 1;
     /* 跨月业务与合法立项入口提高抽取机会，仍通过原有职责、冷却和来源闸门。 */
     w *= P.crossMonthWeight(t, s);
+    /* 项目状态权重（第五步第二层）：停滞越久越容易被推上台面。 */
+    w *= P.projStateWeight(t, s);
     if (P.isDerived(s, t)) w *= P.DERIVED_W;
     return w;
   };
@@ -312,6 +314,21 @@
     if (t && (t.opts || []).some(function (o) { return o.startProject && o.startProject.approved; }))
       return P.PROJECT_ENTRY_BOOST * ST.svc.project.opportunity(s).entryWeight;
     return t && t.crossMonthRoot ? P.CROSS_MONTH_BOOST : 1;
+  };
+
+  /* ---- 项目状态权重（第五步第二层：分支事件）--------------------------
+   * 声明 projState 的模板按项目状态给抽取权重：
+   *   · stagnant：停滞越久权重越高——attempt 每多一次 ×1.5，封顶 ×3
+   *     （世界对「拖着不办」的反应要能被玩家感知到）；
+   *   · risky/solid/poorSettle：状态存在即给 1，不额外加压——
+   *     它们的出现本身由闸门保证，不该挤占日常构成。 */
+  P.projStateWeight = function (t, s) {
+    if (!t || !t.projState || t.projState !== 'stagnant') return 1;
+    var PJ = ST.svc && ST.svc.project;
+    if (!PJ) return 1;
+    var p = PJ.stateFor(s, t.projState, t.projFamily);
+    if (!p) return 1;
+    return Math.min(3, 1 + 0.5 * Math.max(0, (p.attempt || 2) - 2));
   };
 
   /* ---- 抽 n 张：纯随机 + 防重复 + 来源配额（用户 2026-11-10）----

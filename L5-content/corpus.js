@@ -218,6 +218,14 @@
         if (cs && cs.length) return rng.pick(cs);
         return rng.pick(ST.content.names.subunit || ['城投公司', '自来水公司', '公交集团']);
       }
+      case 'projName': {
+        /* 项目名槽位（第五步第二层：分支事件）：{name} 落到触发状态的那个
+         * 项目上——闸门（supply RULES.projState）与填充取同一个 stateFor，
+         * 保证「卡上说的项目」和「放行条件的项目」是同一件。 */
+        var pj = ST.svc.project ? ST.svc.project.stateFor(s, meta && meta.state, meta && meta.family) : null;
+        if (pj) return pj.name;
+        return '重点项目';   /* 闸门失效兜底，正常不出现 */
+      }
       case 'unit': {
         if (meta && meta.ownOffice && ST.svc.office) {
           var office = ST.svc.office.describe(s);

@@ -1,0 +1,20 @@
+/* 调试：复现 department-functions-test 对 broadcast-safety 的断言环境。 */
+'use strict';
+const ST = require('./_loadall')(), C = ST.content;
+const { inst: I, gen: G } = ST.svc;
+const seats = [...require('./_scenario-seats')(ST).values()];
+const r = C.departmentFunctions[process.argv[2] || 'gov.duty-operations'];
+const id = r.line + '.FN.' + r.key;
+const uid = 'department-function-check';
+const facts = { evidence: 'originalMissing', scope: 'sharedPrerequisite', resource: 'reviewLate', method: 'originals', defect: 'v0' };
+const band = process.argv[3] || 'town';
+const tpl = C.templates.find(t => t.id === id);
+const own = seats.filter(s => I.lineOf(s) === r.line && I.bandOf(s) === band && I.authorized(s, tpl, 'daily'));
+const s = own.find(s => I.roleOf(s) === 'D') || own[0];
+const item = { uid, tplId: id, caseFacts: facts };
+s.pool = [];
+s.monthEvents = { y: s.date.y, m: s.date.m, officeVersion: 4, items: [item], done: [] };
+const ev = G.byUid(s, uid);
+console.log('scene.defect[0..50]:', String(r.scene.defect).slice(0, 50));
+console.log('---BODY---');
+console.log(ev.body.slice(0, 260));

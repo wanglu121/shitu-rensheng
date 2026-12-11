@@ -494,6 +494,38 @@
     sel: 'good', split: 'good', cheap: 'bad', fix: 'bad'
   };
 
+  /* ---------------- 项目状态（第五步第二层：项目状态驱动分支事件）----------------
+   * 从项目自身数据推导当前状态（纯函数，不改状态、不耗随机数）：
+   *   stagnant    停滞——打回重考两次及以上（节奏弹性第一层的拉长间隔期）；
+   *   poorSettle  上一推进阶段办砸（poor 档推进）；
+   *   risky       冒进线——上一阶段选了冒进分支（先立再说/直接追加等）；
+   *   solid       稳妥线——上一阶段选了稳妥分支（退回重核/附条件等）。
+   * 优先级：停滞 > 办砸 > 冒进 > 稳妥；无匹配返回 null。
+   * stateFor(s, key, family)：当前部门第一个匹配状态的项目（按 id 序取，
+   * 确定性——资格闸门与槽位填充必须取到同一个项目）。family 给定时只匹配
+   * 同家族项目（ind/eng/liv），不给则不限（gen 类文案跨家族通用）。 */
+  P.stateOf = function (p) {
+    if (!p || p.done) return null;
+    if (p.blocked && (p.attempt || 0) >= 2) return 'stagnant';
+    var last = null;
+    (p.settled || []).forEach(function (x) { if (x.advanced) last = x; });
+    if (!last) return null;
+    if (last.tier === 'poor') return 'poorSettle';
+    return NEXT_SIDE[last.next] === 'good' ? 'solid'
+      : NEXT_SIDE[last.next] === 'bad' ? 'risky' : null;
+  };
+  P.stateFor = function (s, key, family) {
+    if (!key) return null;
+    var list = (s.projects || []).filter(function (p) {
+      if (P.belongs(s, p) && P.stateOf(p) === key) {
+        if (!family || familyOf(p.cluster) === family) return true;
+      }
+      return false;
+    });
+    list.sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+    return list[0] || null;
+  };
+
   /* ---- 竞争链（2026-11-17 用户例：两家单位抢一个项目）----
    * 只在产业类 cluster（commerce_soe/miit/dev/tech）上按概率触发（P.start 置
    * p.compete）。init：两家都要牵头——让两家都出方案比选 / 组联合体 /

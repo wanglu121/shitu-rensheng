@@ -12,7 +12,10 @@ const copy = input => JSON.parse(JSON.stringify(input));
 let existing = 0, exercised = 0;
 assert.deepEqual(new Set(Object.values(C.departmentFunctions).map(r=>r.line)),new Set(Object.keys(C.sectorScenarios)));
 assert.equal(byId.size,C.templates.length,'模板ID不冲突');
-assert.equal(C.templates.length-additions.length,1909,'原目录完整保留');
+/* 原目录基数不含两类后加模板：factFill 职能缺口题、projState 项目分支事件
+ * （第五步第二层，按条线克隆注册，规模随条线数走）。 */
+const branchCount = C.templates.filter(t => t.projState).length;
+assert.equal(C.templates.length-additions.length-branchCount,1909,'原目录完整保留');
 for (const [key,r] of Object.entries(C.departmentFunctions)) {
   const id = r.line+'.FN.'+r.key, t = byId.get(id);
   if (r.existing) {
