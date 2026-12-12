@@ -304,7 +304,12 @@
   GEN.generate = function (s) {
     if (!s) return [];
     var out = [];
-    /* ① 机制源：信号累积达阈值 → 起事项，并清零该信号 */
+    /* ① 机制源：信号累积达阈值 → 起事项，并清零该信号。
+     * 注意（2026-12-12 体感探针验证后保留原口径）：信号按 kind 共享、先到先得，
+     * 同 kind 多链（project→sup/land，examine→cms/meeting）天然互斥轮换——
+     * 曾试改为"按规则 id 独立记账"，虽让 meeting 撞见 1→3 次，却使主线链月月活跃、
+     * 纯日常蛰伏月归零，破坏四层呼吸感（真源"有蛰伏、机遇、危机、跃迁"）。
+     * 按四句准则"好坏而非新旧"，恢复经 67 版验证、体感更优的原机制。 */
     GEN.rules.forEach(function (r) {
       if (r.source !== 'mechanism') return;
       var sig = s.matterSignals && s.matterSignals[r.kind];
