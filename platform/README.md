@@ -174,6 +174,23 @@ node platform/scripts/bump-version.js --dry-run    # 只看会改成什么
 
 它同时更新 `version.json`（唯一真源）与 README 头部版本号；两者的一致性由 `version-consistency.test.js` 强制。
 
+### 一键发布（递增版本 + 构建三端 + 归档 + 校验）
+
+```bash
+node platform/scripts/release.js                # 递增版本 → 构建三端 → 归档 → 资源同源校验 → 生成发布说明
+node platform/scripts/release.js --dry-run      # 只打印将做什么（不 bump、不构建、不写文件）
+node platform/scripts/release.js --no-bump      # 沿用当前版本号重打（热修，不递增）
+node platform/scripts/release.js --skip-android  # 仅打 Windows
+node platform/scripts/release.js --skip-windows  # 仅打 Android
+```
+
+一键发布把上面的「版本递增 + 三端构建 + 归档 + 资源同源校验 + 发布说明」串成一条命令：
+每次运行**先自动 bump 版本号**（这是补上"打包器不会自动涨版本"的缺口），再构建三端，产物归档到
+`<workspace>/仕途人生_vX.XX_发布包_YYYY-MM-DD/`。三端均从 `version.json` 真源读取版本，
+所以 zip / setup.exe / APK 的版本号始终一致。脚本默认**不 commit、不 push**，
+产物检查无误后再由人决定提交。工具链沿用上表的自动定位；本机 Android JDK/Gradle
+在自定义目录时，脚本会注入常见路径的环境变量（存在才注入）。
+
 ### 验证包里资源与源码同源
 
 比对产物内 `assets/**` 与仓库源文件的 SHA-256，应当 0 不一致
