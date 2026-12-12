@@ -755,19 +755,22 @@
       return centralPool(s, s.date.y, 'idle', [Math.min(lv, 12)], s);
     if (type === 'idle' && lv >= 10 && s._idleLvUp) return [];
 
-    /* 职级晋升单候选分支：科员→四主、四主→二主是「职级晋升」，不是职务晋升；
+    /* 职级晋升单候选分支：科员→四主、市以上四主→二主是「职级晋升」，不是职务晋升；
      * 只给一个「本部门职级晋升」。主任科员是职级、不是领导职务
      * （2019 职务与职级并行后无「副主任科员」）。
      * （2026-12-12 回退：新建制部委 lv2→3 副科长、lv3→4 科长是内设领导职务，
      * 走下方通用晋升池；moveBands 的 central 锁保证候选不出部委。）
-     * 地方 lv2→3 是股长→副科长的领导职务晋升，仍走下方领导职务池。 */
-    if (type === 'promote' && lv <= 1) {
-      var p0 = s.post || {};
-      var b0 = p0.band || 'county';
-      var toLv0 = Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1 + (s._skipLevel ? 1 : 0));
-      /* 职务名按层级职务表：县乡档 lv2 是股长（ranks.js：县乡设股长给位置），
-       * 市以上才是「二级主任科员」；lv1 各级都是四级主任科员。 */
-      var t0 = PP.titleAt(b0, toLv0);
+     * 县乡档 lv2 是股长——内设实职岗位，不是职级（用户 2026-12-13 纠正）：
+     * 四主升二主在县乡档落回通用晋升池择岗（本机关股长席 + 跨部门股长），
+     * 不该自动原地当股长；破格落到实职档（股长/副科）同样走池。 */
+    var p0 = s.post || {};
+    var b0 = p0.band || 'county';
+    var toLv0 = Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1 + (s._skipLevel ? 1 : 0));
+    var t0 = PP.titleAt(b0, toLv0);
+    var rankOnly = toLv0 <= 1 || PP.kindAt(b0, toLv0, t0) === 'clerk';
+    if (type === 'promote' && lv <= 1 && rankOnly) {
+      /* 职务名按层级职务表：lv1 各级都是四级主任科员；
+       * 市以上 lv2 才是「二级主任科员」纯职级。 */
       list = [{
         band: b0, lv: toLv0,
         kind: toLv0 <= 1 ? 'clerk' : PP.kindAt(b0, toLv0, t0),
