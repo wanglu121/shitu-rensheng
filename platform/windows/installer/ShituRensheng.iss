@@ -63,9 +63,9 @@ Filename: "{app}\{#AppExeName}"; Description: "立即运行 {#AppName}"; Flags: 
 
 [Code]
 const
-  ; .NET 8 共享框架：HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\x64\8.0.0\Version
+  // .NET 8 共享框架：HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\x64\8.0.0\Version
   DotNet8Key = 'SOFTWARE\dotnet\Setup\InstalledVersions\x64\8.0.0';
-  ; Edge WebView2 运行时：EdgeUpdate\Clients 下固定 GUID 的 pv 值
+  // Edge WebView2 运行时：EdgeUpdate\Clients 下固定 GUID 的 pv 值
   EdgeClientsKey = 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
   EdgeClientsKeyWow = 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
   WebView2Url = 'https://developer.microsoft.com/microsoft-edge/webview2/#download-section';
@@ -88,8 +88,10 @@ begin
 end;
 
 procedure OpenUrl(const Url: String);
+var
+  ErrorCode: Integer;
 begin
-  ShellExec('open', Url, '', '', SW_SHOWNORMAL);
+  ShellExec('open', Url, '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
 end;
 
 procedure CheckPrerequisites;
@@ -113,7 +115,7 @@ begin
     Msg := Msg + #13#10 + '· Edge WebView2 运行时（没装则窗口无法显示）';
   Msg := Msg + #13#10#13#10 + '装上之后，程序仍需要这两个运行时才能启动。现在打开官方下载页吗？';
 
-  if MsgBox(Msg, MB_YESNO or MB_ICONWARNING, 0) = IDYES then
+  if MsgBox(Msg, mbConfirmation, MB_YESNO) = IDYES then
   begin
     if not HaveNet then OpenUrl(DotNet8Url);
     if not HaveWv then OpenUrl(WebView2Url);
