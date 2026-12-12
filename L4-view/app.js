@@ -976,7 +976,7 @@
     var lines = [
       '终局职级：' + playerRankName(),
       '入职 ' + (cal() ? cal().baseOf(S) : 2026) + ' 年 · 在职 ' + S.date.y + ' 年 · ' + S.age + ' 岁',
-      '政绩累计：' + ST.model.polTotal(S),
+      '政绩累计：' + (Math.round(ST.model.polTotal(S) * 10) / 10),
       '口碑 ' + Math.round(S.attrs.rep) + ' · 僚属 ' + Math.round(S.attrs.sub) +
         ' · 人脉 ' + Math.round(S.attrs.net) + ' · 风险 ' + Math.round(S.attrs.risk) +
         ' · 健康 ' + Math.round(S.attrs.health)
@@ -2800,7 +2800,7 @@
     var rk = Math.round(S.attrs.risk);
     var isLeader = ST.svc.office && ST.svc.office.describe(S).leader;
     var cells = [
-      { k: '政绩', v: ST.model.polTotal(S), c: 'gold' },
+      { k: '政绩', v: Math.round(ST.model.polTotal(S) * 10) / 10, c: 'gold' },
       { k: '口碑', v: Math.round(S.attrs.rep), c: 'red' },
       { k: '僚属', v: Math.round(S.attrs.sub), c: 'blue' },
       { k: '人脉', v: Math.round(S.attrs.net), c: 'blue' },
@@ -3527,8 +3527,9 @@
       function () { alertSheet('风险 · ' + risk, riskVerdict(risk) + '。风险越高越容易进入审查视线。是否处分依据核实的违规事实；例行核查及有合理说明的轻微程序瑕疵可无处分结案。'); });
     riskBtn.className = 'st-btn ' + (risk >= 60 ? 'c-red' : risk >= 40 ? 'c-gold' : 'c-green');
     grid.appendChild(riskBtn);
-    var polBtn = statusBtn('累计政绩', ST.model.polTotal(S), '随事务办理与工作表现累计',
-      function () { alertSheet('累计政绩', '当前政绩 ' + ST.model.polTotal(S) + '。各阶段的工作表现会记入累计政绩，年度考核可在治理页查看。'); });
+    var pol = Math.round(ST.model.polTotal(S) * 10) / 10;
+    var polBtn = statusBtn('累计政绩', pol, '随事务办理与工作表现累计',
+      function () { alertSheet('累计政绩', '当前政绩 ' + pol + '。各阶段的工作表现会记入累计政绩，年度考核可在治理页查看。'); });
     polBtn.className = 'st-btn';
     grid.appendChild(polBtn);
     card.appendChild(grid);

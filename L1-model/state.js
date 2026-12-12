@@ -139,6 +139,8 @@
   /* 政绩入账（永久累积，不清零；折权在评分时算，不在入账时算） */
   M.addPol = function (s, amount, note, opt) {
     if (!amount) return;
+    /* 收敛到 0.01 精度：浮点逐笔累加会带出 7.4100000000000005 这类毛刺 */
+    amount = Math.round(amount * 100) / 100;
     var entry = { y: s.date.y, m: s.date.m, amount: amount, note: note || '' };
     if (opt && opt.decayExempt === true) entry.decayExempt = true;
     s.polLedger.push(entry);
