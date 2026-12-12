@@ -15,8 +15,9 @@ function chk(c, m) { if (!c) { console.log('  FAIL ' + m); bad++; } else console
 var IDS = M.order.slice();
 
 console.log('[A] 全链注册');
-chk(IDS.length === 8, '注册表含 8 条 Matter：' + IDS.join(','));
-chk(M.check().length === 0, '8 条声明校验全绿');
+/* 断言改为动态：M1 #5 起新增 land/meeting 两条链（共 10 条），硬编码 8 会假失败。 */
+chk(IDS.length >= 8, '注册表含 ' + IDS.length + ' 条 Matter（≥8）：' + IDS.join(','));
+chk(M.check().length === 0, IDS.length + ' 条声明校验全绿');
 var missingRef = [];
 IDS.forEach(function (id) {
   var def = M.matters[id];
@@ -27,7 +28,7 @@ IDS.forEach(function (id) {
 });
 chk(missingRef.length === 0, '所有切片 ref 模板存在' + (missingRef.length ? '（缺 ' + missingRef.join(',') + '）' : ''));
 
-console.log('[B] 8 链同时活跃不破卡数');
+console.log('[B] 全链同时活跃不破卡数');
 var badCard = 0;
 var s = E.newRun(777, {});
 IDS.forEach(function (id) { M.begin(s, id); });
@@ -76,8 +77,8 @@ console.log('[E] 存档往返');
 var s3 = E.newRun(4242, {});
 IDS.forEach(function (id) { M.begin(s3, id); });
 var snap = JSON.parse(JSON.stringify(s3));
-chk(snap.matterState && Object.keys(snap.matterState).length === 8,
-  'matterState 往返保留 8 条活跃链');
+chk(snap.matterState && Object.keys(snap.matterState).length === IDS.length,
+  'matterState 往返保留 ' + IDS.length + ' 条活跃链');
 
 console.log(bad ? 'MULTI-MATTER PROBE FAIL ' + bad : 'MULTI-MATTER PROBE PASS');
 process.exit(bad ? 1 : 0);

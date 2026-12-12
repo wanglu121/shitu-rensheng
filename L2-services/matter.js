@@ -231,6 +231,13 @@
       cooldown: 18, minGap: 2 },
     { source: 'mechanism', id: 'criminal-by-justice', kind: 'justice', matterId: 'criminal-cycle',
       cooldown: 24, minGap: 2 },
+    /* M1 #5：theme-chain 三示范的两条新 Matter——不造新信号，挂既有机制信号：
+     * 一宗地从城建/项目信号长出（land），一次专题议事从上级交办信号长出（meeting）。
+     * cooldown 取 24/18 月，确保同一主题不会月月霸占那一个额外必办席。 */
+    { source: 'mechanism', id: 'land-by-project', kind: 'project', matterId: 'land-cycle',
+      cooldown: 24, minGap: 3 },
+    { source: 'mechanism', id: 'meeting-by-examine', kind: 'examine', matterId: 'meeting-cycle',
+      cooldown: 18, minGap: 3 },
     /* —— 世界状态阈值：内部量越线 → 爆发为事项 —— */
     /* 阈值经真实跑批校准（60 月实测：risk 12~25、review ~22、env 78、debt/fin≈1）：
      * 线设在正常波动上沿之外、但可达处——避免"永不触发"或"月月触发"两种失衡。 */

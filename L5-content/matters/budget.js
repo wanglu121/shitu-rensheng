@@ -50,7 +50,18 @@
       '民大审议|P': { ref: 'lk.bud3', flesh: { phase: '审议·末位表态', watcher: 'mass' } },
       '民大审议|M': { ref: 'lk.bud3', flesh: { phase: '审议·政府报告', watcher: 'mass' } },
       '决算审计|D': { ref: 'lk.bud4', flesh: { phase: '决算·审计副职', watcher: 'disc' } },
-      '决算审计|C': { ref: 'lk.bud4', flesh: { phase: '决算·经办核账', watcher: 'disc' } }
+      '决算审计|C': { ref: 'lk.bud4', flesh: { phase: '决算·经办核账', watcher: 'disc' } },
+      /* M1 #5：theme-chain-budget 的「同一份预算×格位分化」并入本链——
+       * 用 sysCls 细化的合法键增补，不覆盖已验证的 lk.bud* 切面（回归探针断言其 ref）。
+       * inst.build 对带 variants 的 xsys.B3.a 按格位取变体，呈现科员/副科长/科长/局长之别。 */
+      '编制草案|C@gov.staff': { ref: 'xsys.B3.a', flesh: { phase: '编底表·科员', watcher: 'self' } },
+      '编制草案|D@gov.inner': { ref: 'xsys.B3.a', flesh: { phase: '核口径·副科长', watcher: 'self' } },
+      '编制草案|C@gov.inner': { ref: 'xsys.B3.a', flesh: { phase: '定科室盘子·科长', watcher: 'self' } },
+      '政府定调|D@gov.dept':  { ref: 'xsys.B3.a', flesh: { phase: '审配套·分管副局长', watcher: 'peer' } },
+      '政府定调|M@gov.dept':  { ref: 'xsys.B3.a', flesh: { phase: '定机关方案·局长', watcher: 'self' } },
+      '民大审议|D@party':     { ref: 'xsys.B3.a', flesh: { phase: '协调·委员会专职副', watcher: 'upper' } },
+      '决算审计|M@legal':     { ref: 'xsys.B3.a', flesh: { phase: '程序与廉洁风险·法检监', watcher: 'disc' } },
+      '决算审计|D@npc':      { ref: 'xsys.B3.a', flesh: { phase: '跟踪检查·民大副职', watcher: 'mass' } }
     },
 
     /* 转移表：any 正常推进；poor 档触发关注方强度上升（上级盯紧/纪检介入）；
