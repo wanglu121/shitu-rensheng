@@ -19,9 +19,12 @@
   };
   var names = Object.keys(axes);
   F.core = function (tpl) { return tpl.id.replace(/(\.F4\.\d+)\.\d+$/,'$1'); };
-  /* 题材档案：functionKey（部门职能 FN）与条线题材（F4）两个来源 */
+  /* 题材档案：functionKey（部门职能 FN）与条线题材（F4）两个来源。
+     没有 factFill 的模板（普通模板，语料包外的老模板）没有题材档案，返回 null
+     ——调用方据此走正文直出路径，不要在这里抛异常。 */
   F.profileOf = function (tpl) {
     var meta = tpl.factFill;
+    if (!meta) return null;
     return meta.functionKey ? C.departmentFunctions[meta.functionKey].scene
       : C.sectorScenarios[meta.line][meta.index];
   };

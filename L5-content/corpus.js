@@ -40,7 +40,10 @@
 
   /* —— 正文组装：开场句 + 事实句（第五轴变体）+ 四轴句式 + 依据/边界 —— */
   corpus.body = function (tpl, s, facts) {
-    var F = C.scenarioFill, meta = tpl.factFill, profile = F.profileOf(tpl);
+    var F = C.scenarioFill, meta = tpl.factFill;
+    /* 普通模板没有题材档案，正文直出（与 scenario-fill.fill 对普通模板的返回一致） */
+    if (!meta) return String(tpl.body || '');
+    var profile = F.profileOf(tpl);
     var band = ST.svc.inst.bandOf(s);
     var e = F.axes.evidence.indexOf(facts.evidence),
       q = F.axes.scope.indexOf(facts.scope), r = F.axes.resource.indexOf(facts.resource),
@@ -75,7 +78,10 @@
 
   /* —— 补办动作与后续材料回执的说法 —— */
   corpus.actions = function (tpl, s, facts) {
-    var F = C.scenarioFill, meta = tpl.factFill, profile = F.profileOf(tpl);
+    var F = C.scenarioFill, meta = tpl.factFill;
+    /* 普通模板没有事实轴，没有可改写的动作说法 */
+    if (!meta) return [];
+    var profile = F.profileOf(tpl);
     var band = ST.svc.inst.bandOf(s), scene = tpl.bandScenes[band];
     var e = F.axes.evidence.indexOf(facts.evidence),
       q = F.axes.scope.indexOf(facts.scope), r = F.axes.resource.indexOf(facts.resource),
@@ -387,21 +393,37 @@
   /* —— 统一渲染入口：corpus.render(tpl, s, caseFacts, canon?) →
    * {body, opts, actions, head}。opts 为纯文本包装（不含 factResult，
    * 结算状态由调度侧附加）；传入 result 时附带 outcome 结算说法。 */
-  corpus.render = function (tpl, s, facts, canon, result) {
-    var F = C.scenarioFill;
-    var body = corpus.body(tpl, s, facts);
+  /* 正文尾部的职责行（若有）并入正文 */
+  corpus.appendDutyLine = function (tpl, body) {
     var oldBody = String(tpl.body || ''), last = oldBody.lastIndexOf('\n');
     if (last >= 0 && /^(?:职责：|你负责|你审核|你需要|你审定|你组织|你只协调)/.test(oldBody.slice(last + 1)))
       body += oldBody.slice(last);
+    return body;
+  };
+  corpus.render = function (tpl, s, facts, canon, result) {
+    var F = C.scenarioFill;
+    /* 普通模板（没有 factFill 的那批，语料包外的老模板）没有题材档案，
+       走正文直出路径：正文与选项按模板原文返回，不做事实句改写。
+       此前这里会因 profileOf 读空 meta 抛异常——统一入口不该对四成模板炸。 */
+    if (!tpl.factFill) {
+      var plainOut = {
+        body: corpus.appendDutyLine(tpl, String(tpl.body || '')),
+        opts: (tpl.opts || []).map(function (o) { return Object.assign({}, o); }),
+        actions: [], head: false, plain: true
+      };
+      if (result) plainOut.outcome = corpus.outcome(result);
+      return plainOut;
+    }
+    var body = corpus.appendDutyLine(tpl, corpus.body(tpl, s, facts));
     var head = ST.svc.office.describe(s).govHead &&
       ['D', 'E'].indexOf(ST.svc.inst.roleOf(s)) >= 0;
-    var scene = tpl.bandScenes[ST.svc.inst.bandOf(s)];
+    var scene = (tpl.bandScenes || {})[ST.svc.inst.bandOf(s)];
     var actions = corpus.actions(tpl, s, facts);
     var opts = tpl.opts.map(function (o) {
       var n = decisions.indexOf(o.decide), text = String(o.text);
       if (head) {
         if (n !== 3) text = '请负责部门：' + actions[n];
-      } else text = text.indexOf(scene.actions[n]) >= 0 ?
+      } else text = (scene && text.indexOf(scene.actions[n]) >= 0) ?
         text.replace(scene.actions[n], actions[n]) : actions[n];
       return Object.assign({}, o, { text: text });
     });

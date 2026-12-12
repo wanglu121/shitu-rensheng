@@ -139,3 +139,5 @@ JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 | 构建脚本绑死单机目录 | 按 环境变量 → PATH → 常见位置 自动定位 SDK/JDK/Gradle/dotnet/InnoSetup | `platform/scripts/build-{android,windows,installer}.ps1` |
 | 没有正式安装器与发布签名 | 新增 Inno Setup 安装器脚本；Android release 支持专用 keystore（缺失时显式回退 debug 并告警） | `platform/windows/installer/`、`platform/android/app/build.gradle` |
 | README 版本记录与当前口径混在一起 | README 顶部加「先读这一段」，并标注 v0.69 节的考察窗口口径已被取代；补 v0.70–v0.75 指引 | `README.md` |
+| 语料统一入口 `corpus.render` 对没有 `factFill` 的 973 张普通模板会抛异常 | `profileOf` 加空值防护；`corpus.render` 增普通模板分支（正文直出）；`corpus.body/actions` 与 band 场景取用一并加固。现存唯一调用点本就有防护、不影响游戏，但统一入口不该对四成模板炸 | `L5-content/scenario-fill.js`、`L5-content/corpus.js` |
+| 验收与被测代码共享加载器与夹具，假设错了会一起错 | 新增独立探针 `platform/tests/independent-probe.js`：自己解析 index.html、自己加载全部脚本、自己写断言，纳入平台验收 | `platform/tests/independent-probe.js` |

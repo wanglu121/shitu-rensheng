@@ -17,12 +17,13 @@ const suites = [
   { name: 'asset-integrity', mod: require('../tests/sync-assets.test.js') },
   { name: 'version-consistency', mod: require('../tests/version-consistency.test.js') },
   { name: 'bump-version', mod: require('../tests/bump-version.test.js') },
+  { name: 'independent-probe', mod: require('../tests/independent-probe.js') },
   { name: 'sync-assets', mod: require('./sync-assets.js') },
   { name: 'content-scan', mod: require('./content-scan.js') }
 ];
 
 const RUN_LIST = ['storage-bridge', 'entry-pool', 'file-storage-backend', 'effect', 'source-balance',
-  'ui-hooks', 'asset-integrity', 'version-consistency', 'bump-version'];
+  'ui-hooks', 'asset-integrity', 'version-consistency', 'bump-version', 'independent-probe'];
 
 /* --skip=a,b 跳过指定套件；--only=a,b 只跑指定套件 */
 function argList(name) {

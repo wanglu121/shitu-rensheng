@@ -27,6 +27,7 @@ platform/
     build-windows.ps1            Windows 宿主构建（dotnet 自动定位）
     build-installer.ps1          Windows 安装器构建（Inno Setup 6）
   tests/                        Node 测试（无第三方依赖）
+    independent-probe.js        独立探针：自带加载器与断言，不依赖其他测试文件
 ../version.json                 版本号唯一真源（version / versionCode）
 ../docs/IMPLEMENTATION-PLAN.md  分阶段实施规划
 ```
@@ -38,6 +39,12 @@ node platform/scripts/run-tests.js
 ```
 
 （要连全量回归一起跑，用 `node platform/scripts/ci.js`。）
+
+**独立探针** `platform/tests/independent-probe.js` 已纳入上面这套验收。它和仓库其他测试不一样：**自己**解析 `index.html`、**自己**在 vm 沙箱里加载全部脚本、**自己**写断言，不共用任何夹具与加载器——避免"测试与被测代码共享同一套假设，假设错了就一起错"。它守的是玩家视角的不变量：每月八件事务、uid 唯一、模板不连月重复、真实卡面正文非空且选项四档无占位符残留、存档写读闭环与坏档容错、语料模板全可渲染、语料统一入口对普通模板不炸。可单独跑：
+
+```bash
+node platform/tests/independent-probe.js
+```
 
 覆盖：垫片三模式、真实 `save.js` 的写入/删除失败与导入校验、四档入池抽样、Node 文件备份回退、两端实际资源哈希、破坏资源的故障测试、版本号单一真源校验，以及机械红线扫描。该命令不编译 Java/C#，不代表原生安装包已经验收。
 
