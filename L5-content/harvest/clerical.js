@@ -1671,7 +1671,1899 @@
    "M@party",
    "P@party"
   ]
- }
+ },
+{
+ "id": "org.F4.6.0",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "公务员招录核验：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：招录把资格初审当成政审，档案与经历未核。这周就要答复，你准备怎么办？\n依据：招录材料、档案审核与经历佐证。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "公务员招录核验：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：招录把资格初审当成政审，档案与经历未核。这周就要答复，你准备怎么办？\n依据：招录材料、档案审核与经历佐证。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "公务员招录核验：说法对不上",
+   "body": "相关县级同系统机关与本级承办环节送来的两份资料对不上：招录把资格初审当成政审，档案与经历未核。这周就要答复，你准备怎么办？\n依据：招录材料、档案审核与经历佐证。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域招录工作监督：说法对不上",
+   "body": "相关市级同系统机关与本级承办环节送来的两份资料对不上：招录把资格初审当成政审，档案与经历未核。这周就要答复，你准备怎么办？\n依据：招录材料、档案审核与经历佐证。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国公务员招录规范：说法对不上",
+   "body": "相关省级同系统机关与本级承办环节送来的两份资料对不上：招录把资格初审当成政审，档案与经历未核。这周就要答复，你准备怎么办？\n依据：招录材料、档案审核与经历佐证。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按审核规则核清经历，依法取消不符资格",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 6,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.6.1",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "公务员招录核验：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：招录把资格初审当成政审，档案与经历未核。人手只够做一部分，你打算怎么安排？\n依据：招录材料、档案审核与经历佐证。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "公务员招录核验：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：招录把资格初审当成政审，档案与经历未核。人手只够做一部分，你打算怎么安排？\n依据：招录材料、档案审核与经历佐证。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，再安排剩下的工作",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "公务员招录核验：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：招录把资格初审当成政审，档案与经历未核。人手只够做一部分，你打算怎么安排？\n依据：招录材料、档案审核与经历佐证。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，再安排剩下的工作",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域招录工作监督：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：招录把资格初审当成政审，档案与经历未核。人手只够做一部分，你打算怎么安排？\n依据：招录材料、档案审核与经历佐证。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，再安排剩下的工作",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国公务员招录规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：招录把资格初审当成政审，档案与经历未核。人手只够做一部分，你打算怎么安排？\n依据：招录材料、档案审核与经历佐证。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，再安排剩下的工作",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按审核规则核清经历，依法取消不符资格，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 6,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "org.F4.6.3",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "公务员招录核验：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：招录把资格初审当成政审，档案与经历未核。工作卡在这里，等你拿主意。\n依据：招录材料、档案审核与经历佐证。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "公务员招录核验：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：招录把资格初审当成政审，档案与经历未核。工作卡在这里，等你拿主意。\n依据：招录材料、档案审核与经历佐证。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，把双方分歧说清楚",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "公务员招录核验：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：招录把资格初审当成政审，档案与经历未核。工作卡在这里，等你拿主意。\n依据：招录材料、档案审核与经历佐证。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，把双方分歧说清楚",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省域招录工作监督：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：招录把资格初审当成政审，档案与经历未核。工作卡在这里，等你拿主意。\n依据：招录材料、档案审核与经历佐证。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，把双方分歧说清楚",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国公务员招录规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：招录把资格初审当成政审，档案与经历未核。工作卡在这里，等你拿主意。\n依据：招录材料、档案审核与经历佐证。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，把双方分歧说清楚",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按审核规则核清经历，依法取消不符资格，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 6,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.6.4",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "公务员招录核验：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：招录把资格初审当成政审，档案与经历未核。这周还得说明情况，你准备怎么办？\n依据：招录材料、档案审核与经历佐证。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "公务员招录核验：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：招录把资格初审当成政审，档案与经历未核。这周还得说明情况，你准备怎么办？\n依据：招录材料、档案审核与经历佐证。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，如实说明还没弄清的地方",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "公务员招录核验：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：招录把资格初审当成政审，档案与经历未核。这周还得说明情况，你准备怎么办？\n依据：招录材料、档案审核与经历佐证。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，如实说明还没弄清的地方",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省域招录工作监督：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：招录把资格初审当成政审，档案与经历未核。这周还得说明情况，你准备怎么办？\n依据：招录材料、档案审核与经历佐证。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，如实说明还没弄清的地方",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国公务员招录规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：招录把资格初审当成政审，档案与经历未核。这周还得说明情况，你准备怎么办？\n依据：招录材料、档案审核与经历佐证。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，如实说明还没弄清的地方",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按审核规则核清经历，依法取消不符资格，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 6,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.6.5",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "公务员招录核验：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：招录把资格初审当成政审，档案与经历未核。有人建议先算完成、以后再补，你会怎么选？\n依据：招录材料、档案审核与经历佐证。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "公务员招录核验：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：招录把资格初审当成政审，档案与经历未核。有人建议先算完成、以后再补，你会怎么选？\n依据：招录材料、档案审核与经历佐证。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，没做完就继续处理",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "公务员招录核验：现在能算办完吗",
+   "body": "相关县级同系统机关与本级承办环节说事情已经办完，你却发现：招录把资格初审当成政审，档案与经历未核。有人建议先算完成、以后再补，你会怎么选？\n依据：招录材料、档案审核与经历佐证。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，没做完就继续处理",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省域招录工作监督：现在能算办完吗",
+   "body": "相关市级同系统机关与本级承办环节说事情已经办完，你却发现：招录把资格初审当成政审，档案与经历未核。有人建议先算完成、以后再补，你会怎么选？\n依据：招录材料、档案审核与经历佐证。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，没做完就继续处理",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国公务员招录规范：现在能算办完吗",
+   "body": "相关省级同系统机关与本级承办环节说事情已经办完，你却发现：招录把资格初审当成政审，档案与经历未核。有人建议先算完成、以后再补，你会怎么选？\n依据：招录材料、档案审核与经历佐证。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按审核规则核清经历，依法取消不符资格，没做完就继续处理",
+    "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "招录材料、档案审核与经历佐证",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按审核规则核清经历，依法取消不符资格，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清档案与佐证完整的报考者；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 6,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "duty-office.F4.14.0",
+ "line": "duty-office",
+ "ownerLine": "office",
+ "title": "机关档案数字化外包监管：说法对不上",
+ "body": "本机关有关承办环节送来的两份资料对不上：监管把协议签订当成数据安全，涉密载体未管。这周就要答复，你准备怎么办？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "own",
+ "bandScenes": {
+  "town": {
+   "title": "机关档案数字化外包监管：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：监管把协议签订当成数据安全，涉密载体未管。这周就要答复，你准备怎么办？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "county": {
+   "title": "机关档案数字化外包监管：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：监管把协议签订当成数据安全，涉密载体未管。这周就要答复，你准备怎么办？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "机关档案数字化外包监管：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：监管把协议签订当成数据安全，涉密载体未管。这周就要答复，你准备怎么办？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省级档案外包监管：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：监管把协议签订当成数据安全，涉密载体未管。这周就要答复，你准备怎么办？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "中央机关档案外包管理规范：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：监管把协议签订当成数据安全，涉密载体未管。这周就要答复，你准备怎么办？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按载体核清安全管理，防止泄密",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-office",
+  "index": 14,
+  "kind": 0,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-office.F4.14.1",
+ "line": "duty-office",
+ "ownerLine": "office",
+ "title": "机关档案数字化外包监管：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：监管把协议签订当成数据安全，涉密载体未管。人手只够做一部分，你打算怎么安排？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "own",
+ "bandScenes": {
+  "town": {
+   "title": "机关档案数字化外包监管：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监管把协议签订当成数据安全，涉密载体未管。人手只够做一部分，你打算怎么安排？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，再安排剩下的工作",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "county": {
+   "title": "机关档案数字化外包监管：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监管把协议签订当成数据安全，涉密载体未管。人手只够做一部分，你打算怎么安排？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，再安排剩下的工作",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "机关档案数字化外包监管：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监管把协议签订当成数据安全，涉密载体未管。人手只够做一部分，你打算怎么安排？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，再安排剩下的工作",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省级档案外包监管：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监管把协议签订当成数据安全，涉密载体未管。人手只够做一部分，你打算怎么安排？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，再安排剩下的工作",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "中央机关档案外包管理规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监管把协议签订当成数据安全，涉密载体未管。人手只够做一部分，你打算怎么安排？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，再安排剩下的工作",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按载体核清安全管理，防止泄密，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-office",
+  "index": 14,
+  "kind": 1,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true,
+ "crossMonthRoot": true
+},
+{
+ "id": "duty-office.F4.14.2",
+ "line": "duty-office",
+ "ownerLine": "office",
+ "title": "机关档案数字化外包监管：事情还没解决",
+ "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：监管把协议签订当成数据安全，涉密载体未管。你准备怎么向对方说明情况？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "people",
+ "bandScenes": {
+  "town": {
+   "title": "机关档案数字化外包监管：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：监管把协议签订当成数据安全，涉密载体未管。你准备怎么向对方说明情况？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，回头问问是否真的解决",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "people"
+  },
+  "county": {
+   "title": "机关档案数字化外包监管：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：监管把协议签订当成数据安全，涉密载体未管。你准备怎么向对方说明情况？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，回头问问是否真的解决",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "city": {
+   "title": "机关档案数字化外包监管：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：监管把协议签订当成数据安全，涉密载体未管。你准备怎么向对方说明情况？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，回头问问是否真的解决",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "people"
+  },
+  "province": {
+   "title": "省级档案外包监管：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：监管把协议签订当成数据安全，涉密载体未管。你准备怎么向对方说明情况？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，回头问问是否真的解决",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "people"
+  },
+  "central": {
+   "title": "中央机关档案外包管理规范：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：监管把协议签订当成数据安全，涉密载体未管。你准备怎么向对方说明情况？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，回头问问是否真的解决",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "people"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按载体核清安全管理，防止泄密，回头问问是否真的解决",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "有回复就算解决，不再理会对方的追问",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 1,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-office",
+  "index": 14,
+  "kind": 2,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-office.F4.14.3",
+ "line": "duty-office",
+ "ownerLine": "office",
+ "title": "机关档案数字化外包监管：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：监管把协议签订当成数据安全，涉密载体未管。工作卡在这里，等你拿主意。\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "cross",
+ "bandScenes": {
+  "town": {
+   "title": "机关档案数字化外包监管：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监管把协议签订当成数据安全，涉密载体未管。工作卡在这里，等你拿主意。\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，把双方分歧说清楚",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "county": {
+   "title": "机关档案数字化外包监管：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监管把协议签订当成数据安全，涉密载体未管。工作卡在这里，等你拿主意。\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，把双方分歧说清楚",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "机关档案数字化外包监管：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监管把协议签订当成数据安全，涉密载体未管。工作卡在这里，等你拿主意。\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，把双方分歧说清楚",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省级档案外包监管：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监管把协议签订当成数据安全，涉密载体未管。工作卡在这里，等你拿主意。\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，把双方分歧说清楚",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "中央机关档案外包管理规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监管把协议签订当成数据安全，涉密载体未管。工作卡在这里，等你拿主意。\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，把双方分歧说清楚",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按载体核清安全管理，防止泄密，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-office",
+  "index": 14,
+  "kind": 3,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-office.F4.14.4",
+ "line": "duty-office",
+ "ownerLine": "office",
+ "title": "机关档案数字化外包监管：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：监管把协议签订当成数据安全，涉密载体未管。这周还得说明情况，你准备怎么办？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "bureau",
+ "bandScenes": {
+  "town": {
+   "title": "机关档案数字化外包监管：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监管把协议签订当成数据安全，涉密载体未管。这周还得说明情况，你准备怎么办？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，如实说明还没弄清的地方",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "county": {
+   "title": "机关档案数字化外包监管：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监管把协议签订当成数据安全，涉密载体未管。这周还得说明情况，你准备怎么办？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，如实说明还没弄清的地方",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "机关档案数字化外包监管：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监管把协议签订当成数据安全，涉密载体未管。这周还得说明情况，你准备怎么办？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，如实说明还没弄清的地方",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省级档案外包监管：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监管把协议签订当成数据安全，涉密载体未管。这周还得说明情况，你准备怎么办？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，如实说明还没弄清的地方",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "中央机关档案外包管理规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监管把协议签订当成数据安全，涉密载体未管。这周还得说明情况，你准备怎么办？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，如实说明还没弄清的地方",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按载体核清安全管理，防止泄密，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-office",
+  "index": 14,
+  "kind": 4,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-office.F4.14.5",
+ "line": "duty-office",
+ "ownerLine": "office",
+ "title": "机关档案数字化外包监管：现在能算办完吗",
+ "body": "本机关有关承办环节说事情已经办完，你却发现：监管把协议签订当成数据安全，涉密载体未管。有人建议先算完成、以后再补，你会怎么选？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "key",
+ "bandScenes": {
+  "town": {
+   "title": "机关档案数字化外包监管：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：监管把协议签订当成数据安全，涉密载体未管。有人建议先算完成、以后再补，你会怎么选？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，没做完就继续处理",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "county": {
+   "title": "机关档案数字化外包监管：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：监管把协议签订当成数据安全，涉密载体未管。有人建议先算完成、以后再补，你会怎么选？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，没做完就继续处理",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "机关档案数字化外包监管：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：监管把协议签订当成数据安全，涉密载体未管。有人建议先算完成、以后再补，你会怎么选？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，没做完就继续处理",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省级档案外包监管：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：监管把协议签订当成数据安全，涉密载体未管。有人建议先算完成、以后再补，你会怎么选？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，没做完就继续处理",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "中央机关档案外包管理规范：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：监管把协议签订当成数据安全，涉密载体未管。有人建议先算完成、以后再补，你会怎么选？\n依据：外包协议、保密协议与载体台账。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按载体核清安全管理，防止泄密，没做完就继续处理",
+    "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "外包协议、保密协议与载体台账",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按载体核清安全管理，防止泄密，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清载体与台账一致的外包环节；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-office",
+  "index": 14,
+  "kind": 5,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true,
+ "crossMonthRoot": true
+}
 ];
 })(typeof window !== 'undefined'
   ? (window.ST = window.ST || {})

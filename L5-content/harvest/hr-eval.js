@@ -9602,7 +9602,9598 @@
    "M",
    "P"
   ]
- }
+ },
+{
+ "id": "hrss.F4.7.0",
+ "line": "hrss",
+ "ownerLine": "hrss",
+ "title": "职业资格认定：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：证书发放把培训出勤当成考核合格，实操未考。这周就要答复，你准备怎么办？\n依据：考核记录、证书台账与实操成绩。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "职业资格认定：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：证书发放把培训出勤当成考核合格，实操未考。这周就要答复，你准备怎么办？\n依据：考核记录、证书台账与实操成绩。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "职业资格认定：说法对不上",
+   "body": "相关县级主管单位与本级承办环节送来的两份资料对不上：证书发放把培训出勤当成考核合格，实操未考。这周就要答复，你准备怎么办？\n依据：考核记录、证书台账与实操成绩。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "全省职业资格评估：说法对不上",
+   "body": "相关市级主管单位与本级承办环节送来的两份资料对不上：证书发放把培训出勤当成考核合格，实操未考。这周就要答复，你准备怎么办？\n依据：考核记录、证书台账与实操成绩。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国职业资格制度衔接：说法对不上",
+   "body": "相关省级主管单位与本级承办环节送来的两份资料对不上：证书发放把培训出勤当成考核合格，实操未考。这周就要答复，你准备怎么办？\n依据：考核记录、证书台账与实操成绩。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按认定标准核实考核结果，依法处理违规发证",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "hrss",
+  "index": 7,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "hrss.F4.7.1",
+ "line": "hrss",
+ "ownerLine": "hrss",
+ "title": "职业资格认定：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：证书发放把培训出勤当成考核合格，实操未考。人手只够做一部分，你打算怎么安排？\n依据：考核记录、证书台账与实操成绩。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "职业资格认定：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：证书发放把培训出勤当成考核合格，实操未考。人手只够做一部分，你打算怎么安排？\n依据：考核记录、证书台账与实操成绩。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，再安排剩下的工作",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "职业资格认定：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：证书发放把培训出勤当成考核合格，实操未考。人手只够做一部分，你打算怎么安排？\n依据：考核记录、证书台账与实操成绩。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，再安排剩下的工作",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "全省职业资格评估：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：证书发放把培训出勤当成考核合格，实操未考。人手只够做一部分，你打算怎么安排？\n依据：考核记录、证书台账与实操成绩。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，再安排剩下的工作",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国职业资格制度衔接：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：证书发放把培训出勤当成考核合格，实操未考。人手只够做一部分，你打算怎么安排？\n依据：考核记录、证书台账与实操成绩。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，再安排剩下的工作",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按认定标准核实考核结果，依法处理违规发证，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "hrss",
+  "index": 7,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "hrss.F4.7.2",
+ "line": "hrss",
+ "ownerLine": "hrss",
+ "title": "职业资格认定：事情还没解决",
+ "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：证书发放把培训出勤当成考核合格，实操未考。你准备怎么向对方说明情况？\n依据：考核记录、证书台账与实操成绩。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "people",
+ "bandScenes": {
+  "county": {
+   "title": "职业资格认定：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：证书发放把培训出勤当成考核合格，实操未考。你准备怎么向对方说明情况？\n依据：考核记录、证书台账与实操成绩。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，回头问问是否真的解决",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "people"
+  },
+  "city": {
+   "title": "职业资格认定：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：证书发放把培训出勤当成考核合格，实操未考。你准备怎么向对方说明情况？\n依据：考核记录、证书台账与实操成绩。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，回头问问是否真的解决",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "province": {
+   "title": "全省职业资格评估：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：证书发放把培训出勤当成考核合格，实操未考。你准备怎么向对方说明情况？\n依据：考核记录、证书台账与实操成绩。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，回头问问是否真的解决",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "people"
+  },
+  "central": {
+   "title": "全国职业资格制度衔接：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：证书发放把培训出勤当成考核合格，实操未考。你准备怎么向对方说明情况？\n依据：考核记录、证书台账与实操成绩。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，回头问问是否真的解决",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "people"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按认定标准核实考核结果，依法处理违规发证，回头问问是否真的解决",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "有回复就算解决，不再理会对方的追问",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 1,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "hrss",
+  "index": 7,
+  "kind": 2,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "hrss.F4.7.3",
+ "line": "hrss",
+ "ownerLine": "hrss",
+ "title": "职业资格认定：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：证书发放把培训出勤当成考核合格，实操未考。工作卡在这里，等你拿主意。\n依据：考核记录、证书台账与实操成绩。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "职业资格认定：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：证书发放把培训出勤当成考核合格，实操未考。工作卡在这里，等你拿主意。\n依据：考核记录、证书台账与实操成绩。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，把双方分歧说清楚",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "职业资格认定：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：证书发放把培训出勤当成考核合格，实操未考。工作卡在这里，等你拿主意。\n依据：考核记录、证书台账与实操成绩。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，把双方分歧说清楚",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "全省职业资格评估：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：证书发放把培训出勤当成考核合格，实操未考。工作卡在这里，等你拿主意。\n依据：考核记录、证书台账与实操成绩。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，把双方分歧说清楚",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国职业资格制度衔接：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：证书发放把培训出勤当成考核合格，实操未考。工作卡在这里，等你拿主意。\n依据：考核记录、证书台账与实操成绩。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，把双方分歧说清楚",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按认定标准核实考核结果，依法处理违规发证，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "hrss",
+  "index": 7,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "hrss.F4.7.4",
+ "line": "hrss",
+ "ownerLine": "hrss",
+ "title": "职业资格认定：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：证书发放把培训出勤当成考核合格，实操未考。这周还得说明情况，你准备怎么办？\n依据：考核记录、证书台账与实操成绩。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "职业资格认定：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：证书发放把培训出勤当成考核合格，实操未考。这周还得说明情况，你准备怎么办？\n依据：考核记录、证书台账与实操成绩。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，如实说明还没弄清的地方",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "职业资格认定：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：证书发放把培训出勤当成考核合格，实操未考。这周还得说明情况，你准备怎么办？\n依据：考核记录、证书台账与实操成绩。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，如实说明还没弄清的地方",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "全省职业资格评估：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：证书发放把培训出勤当成考核合格，实操未考。这周还得说明情况，你准备怎么办？\n依据：考核记录、证书台账与实操成绩。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，如实说明还没弄清的地方",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国职业资格制度衔接：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：证书发放把培训出勤当成考核合格，实操未考。这周还得说明情况，你准备怎么办？\n依据：考核记录、证书台账与实操成绩。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，如实说明还没弄清的地方",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按认定标准核实考核结果，依法处理违规发证，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "hrss",
+  "index": 7,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "hrss.F4.7.5",
+ "line": "hrss",
+ "ownerLine": "hrss",
+ "title": "职业资格认定：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：证书发放把培训出勤当成考核合格，实操未考。有人建议先算完成、以后再补，你会怎么选？\n依据：考核记录、证书台账与实操成绩。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "职业资格认定：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：证书发放把培训出勤当成考核合格，实操未考。有人建议先算完成、以后再补，你会怎么选？\n依据：考核记录、证书台账与实操成绩。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，没做完就继续处理",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "职业资格认定：现在能算办完吗",
+   "body": "相关县级主管单位与本级承办环节说事情已经办完，你却发现：证书发放把培训出勤当成考核合格，实操未考。有人建议先算完成、以后再补，你会怎么选？\n依据：考核记录、证书台账与实操成绩。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，没做完就继续处理",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "全省职业资格评估：现在能算办完吗",
+   "body": "相关市级主管单位与本级承办环节说事情已经办完，你却发现：证书发放把培训出勤当成考核合格，实操未考。有人建议先算完成、以后再补，你会怎么选？\n依据：考核记录、证书台账与实操成绩。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，没做完就继续处理",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国职业资格制度衔接：现在能算办完吗",
+   "body": "相关省级主管单位与本级承办环节说事情已经办完，你却发现：证书发放把培训出勤当成考核合格，实操未考。有人建议先算完成、以后再补，你会怎么选？\n依据：考核记录、证书台账与实操成绩。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按认定标准核实考核结果，依法处理违规发证，没做完就继续处理",
+    "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "考核记录、证书台账与实操成绩",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按认定标准核实考核结果，依法处理违规发证，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清实操成绩完整的批次；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "hrss",
+  "index": 7,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "health.F4.6.0",
+ "line": "health",
+ "ownerLine": "health",
+ "title": "院感防控核查：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：手卫生依从率把自查表当成实际水平，现场抽查未做。这周就要答复，你准备怎么办？\n依据：自查记录、现场抽查与培训台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "院感防控核查：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：手卫生依从率把自查表当成实际水平，现场抽查未做。这周就要答复，你准备怎么办？\n依据：自查记录、现场抽查与培训台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "院感防控核查：说法对不上",
+   "body": "相关县级主管单位与本级承办环节送来的两份资料对不上：手卫生依从率把自查表当成实际水平，现场抽查未做。这周就要答复，你准备怎么办？\n依据：自查记录、现场抽查与培训台账。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域院感防控评估：说法对不上",
+   "body": "相关市级主管单位与本级承办环节送来的两份资料对不上：手卫生依从率把自查表当成实际水平，现场抽查未做。这周就要答复，你准备怎么办？\n依据：自查记录、现场抽查与培训台账。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国院感管理规范：说法对不上",
+   "body": "相关省级主管单位与本级承办环节送来的两份资料对不上：手卫生依从率把自查表当成实际水平，现场抽查未做。这周就要答复，你准备怎么办？\n依据：自查记录、现场抽查与培训台账。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按现场抽查核实防控水平，限期整改",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "health",
+  "index": 6,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "health.F4.6.1",
+ "line": "health",
+ "ownerLine": "health",
+ "title": "院感防控核查：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：手卫生依从率把自查表当成实际水平，现场抽查未做。人手只够做一部分，你打算怎么安排？\n依据：自查记录、现场抽查与培训台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "院感防控核查：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：手卫生依从率把自查表当成实际水平，现场抽查未做。人手只够做一部分，你打算怎么安排？\n依据：自查记录、现场抽查与培训台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，再安排剩下的工作",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "院感防控核查：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：手卫生依从率把自查表当成实际水平，现场抽查未做。人手只够做一部分，你打算怎么安排？\n依据：自查记录、现场抽查与培训台账。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，再安排剩下的工作",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域院感防控评估：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：手卫生依从率把自查表当成实际水平，现场抽查未做。人手只够做一部分，你打算怎么安排？\n依据：自查记录、现场抽查与培训台账。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，再安排剩下的工作",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国院感管理规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：手卫生依从率把自查表当成实际水平，现场抽查未做。人手只够做一部分，你打算怎么安排？\n依据：自查记录、现场抽查与培训台账。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，再安排剩下的工作",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按现场抽查核实防控水平，限期整改，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "health",
+  "index": 6,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "health.F4.6.3",
+ "line": "health",
+ "ownerLine": "health",
+ "title": "院感防控核查：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：手卫生依从率把自查表当成实际水平，现场抽查未做。工作卡在这里，等你拿主意。\n依据：自查记录、现场抽查与培训台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "院感防控核查：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：手卫生依从率把自查表当成实际水平，现场抽查未做。工作卡在这里，等你拿主意。\n依据：自查记录、现场抽查与培训台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，把双方分歧说清楚",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "院感防控核查：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：手卫生依从率把自查表当成实际水平，现场抽查未做。工作卡在这里，等你拿主意。\n依据：自查记录、现场抽查与培训台账。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，把双方分歧说清楚",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省域院感防控评估：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：手卫生依从率把自查表当成实际水平，现场抽查未做。工作卡在这里，等你拿主意。\n依据：自查记录、现场抽查与培训台账。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，把双方分歧说清楚",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国院感管理规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：手卫生依从率把自查表当成实际水平，现场抽查未做。工作卡在这里，等你拿主意。\n依据：自查记录、现场抽查与培训台账。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，把双方分歧说清楚",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按现场抽查核实防控水平，限期整改，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "health",
+  "index": 6,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "health.F4.6.4",
+ "line": "health",
+ "ownerLine": "health",
+ "title": "院感防控核查：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：手卫生依从率把自查表当成实际水平，现场抽查未做。这周还得说明情况，你准备怎么办？\n依据：自查记录、现场抽查与培训台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "院感防控核查：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：手卫生依从率把自查表当成实际水平，现场抽查未做。这周还得说明情况，你准备怎么办？\n依据：自查记录、现场抽查与培训台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，如实说明还没弄清的地方",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "院感防控核查：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：手卫生依从率把自查表当成实际水平，现场抽查未做。这周还得说明情况，你准备怎么办？\n依据：自查记录、现场抽查与培训台账。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，如实说明还没弄清的地方",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省域院感防控评估：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：手卫生依从率把自查表当成实际水平，现场抽查未做。这周还得说明情况，你准备怎么办？\n依据：自查记录、现场抽查与培训台账。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，如实说明还没弄清的地方",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国院感管理规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：手卫生依从率把自查表当成实际水平，现场抽查未做。这周还得说明情况，你准备怎么办？\n依据：自查记录、现场抽查与培训台账。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，如实说明还没弄清的地方",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按现场抽查核实防控水平，限期整改，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "health",
+  "index": 6,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "health.F4.6.5",
+ "line": "health",
+ "ownerLine": "health",
+ "title": "院感防控核查：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：手卫生依从率把自查表当成实际水平，现场抽查未做。有人建议先算完成、以后再补，你会怎么选？\n依据：自查记录、现场抽查与培训台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "院感防控核查：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：手卫生依从率把自查表当成实际水平，现场抽查未做。有人建议先算完成、以后再补，你会怎么选？\n依据：自查记录、现场抽查与培训台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，没做完就继续处理",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "院感防控核查：现在能算办完吗",
+   "body": "相关县级主管单位与本级承办环节说事情已经办完，你却发现：手卫生依从率把自查表当成实际水平，现场抽查未做。有人建议先算完成、以后再补，你会怎么选？\n依据：自查记录、现场抽查与培训台账。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，没做完就继续处理",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省域院感防控评估：现在能算办完吗",
+   "body": "相关市级主管单位与本级承办环节说事情已经办完，你却发现：手卫生依从率把自查表当成实际水平，现场抽查未做。有人建议先算完成、以后再补，你会怎么选？\n依据：自查记录、现场抽查与培训台账。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，没做完就继续处理",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国院感管理规范：现在能算办完吗",
+   "body": "相关省级主管单位与本级承办环节说事情已经办完，你却发现：手卫生依从率把自查表当成实际水平，现场抽查未做。有人建议先算完成、以后再补，你会怎么选？\n依据：自查记录、现场抽查与培训台账。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按现场抽查核实防控水平，限期整改，没做完就继续处理",
+    "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "自查记录、现场抽查与培训台账",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按现场抽查核实防控水平，限期整改，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先整改抽查发现且可立即纠正的环节；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "health",
+  "index": 6,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "transport.F4.12.0",
+ "line": "transport",
+ "ownerLine": "transport",
+ "title": "驾培市场监管：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：学时把刷卡记录当成实际培训，教练车运行未核。这周就要答复，你准备怎么办？\n依据：学时记录、车辆运行与教练配备。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "驾培市场监管：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：学时把刷卡记录当成实际培训，教练车运行未核。这周就要答复，你准备怎么办？\n依据：学时记录、车辆运行与教练配备。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "驾培市场监管：说法对不上",
+   "body": "相关县级主管单位与本级承办环节送来的两份资料对不上：学时把刷卡记录当成实际培训，教练车运行未核。这周就要答复，你准备怎么办？\n依据：学时记录、车辆运行与教练配备。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域驾培市场监督：说法对不上",
+   "body": "相关市级主管单位与本级承办环节送来的两份资料对不上：学时把刷卡记录当成实际培训，教练车运行未核。这周就要答复，你准备怎么办？\n依据：学时记录、车辆运行与教练配备。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国驾驶培训规范：说法对不上",
+   "body": "相关省级主管单位与本级承办环节送来的两份资料对不上：学时把刷卡记录当成实际培训，教练车运行未核。这周就要答复，你准备怎么办？\n依据：学时记录、车辆运行与教练配备。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "transport",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实际培训核清学时，依法处理虚假学时",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "transport",
+  "index": 12,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "transport.F4.12.1",
+ "line": "transport",
+ "ownerLine": "transport",
+ "title": "驾培市场监管：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：学时把刷卡记录当成实际培训，教练车运行未核。人手只够做一部分，你打算怎么安排？\n依据：学时记录、车辆运行与教练配备。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "驾培市场监管：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：学时把刷卡记录当成实际培训，教练车运行未核。人手只够做一部分，你打算怎么安排？\n依据：学时记录、车辆运行与教练配备。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，再安排剩下的工作",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "驾培市场监管：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：学时把刷卡记录当成实际培训，教练车运行未核。人手只够做一部分，你打算怎么安排？\n依据：学时记录、车辆运行与教练配备。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，再安排剩下的工作",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域驾培市场监督：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：学时把刷卡记录当成实际培训，教练车运行未核。人手只够做一部分，你打算怎么安排？\n依据：学时记录、车辆运行与教练配备。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，再安排剩下的工作",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国驾驶培训规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：学时把刷卡记录当成实际培训，教练车运行未核。人手只够做一部分，你打算怎么安排？\n依据：学时记录、车辆运行与教练配备。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，再安排剩下的工作",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "transport",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实际培训核清学时，依法处理虚假学时，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "transport",
+  "index": 12,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "transport.F4.12.3",
+ "line": "transport",
+ "ownerLine": "transport",
+ "title": "驾培市场监管：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：学时把刷卡记录当成实际培训，教练车运行未核。工作卡在这里，等你拿主意。\n依据：学时记录、车辆运行与教练配备。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "驾培市场监管：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：学时把刷卡记录当成实际培训，教练车运行未核。工作卡在这里，等你拿主意。\n依据：学时记录、车辆运行与教练配备。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，把双方分歧说清楚",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "驾培市场监管：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：学时把刷卡记录当成实际培训，教练车运行未核。工作卡在这里，等你拿主意。\n依据：学时记录、车辆运行与教练配备。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，把双方分歧说清楚",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省域驾培市场监督：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：学时把刷卡记录当成实际培训，教练车运行未核。工作卡在这里，等你拿主意。\n依据：学时记录、车辆运行与教练配备。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，把双方分歧说清楚",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国驾驶培训规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：学时把刷卡记录当成实际培训，教练车运行未核。工作卡在这里，等你拿主意。\n依据：学时记录、车辆运行与教练配备。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，把双方分歧说清楚",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "transport",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实际培训核清学时，依法处理虚假学时，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "transport",
+  "index": 12,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "transport.F4.12.4",
+ "line": "transport",
+ "ownerLine": "transport",
+ "title": "驾培市场监管：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：学时把刷卡记录当成实际培训，教练车运行未核。这周还得说明情况，你准备怎么办？\n依据：学时记录、车辆运行与教练配备。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "驾培市场监管：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：学时把刷卡记录当成实际培训，教练车运行未核。这周还得说明情况，你准备怎么办？\n依据：学时记录、车辆运行与教练配备。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，如实说明还没弄清的地方",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "驾培市场监管：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：学时把刷卡记录当成实际培训，教练车运行未核。这周还得说明情况，你准备怎么办？\n依据：学时记录、车辆运行与教练配备。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，如实说明还没弄清的地方",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省域驾培市场监督：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：学时把刷卡记录当成实际培训，教练车运行未核。这周还得说明情况，你准备怎么办？\n依据：学时记录、车辆运行与教练配备。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，如实说明还没弄清的地方",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国驾驶培训规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：学时把刷卡记录当成实际培训，教练车运行未核。这周还得说明情况，你准备怎么办？\n依据：学时记录、车辆运行与教练配备。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，如实说明还没弄清的地方",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "transport",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实际培训核清学时，依法处理虚假学时，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "transport",
+  "index": 12,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "transport.F4.12.5",
+ "line": "transport",
+ "ownerLine": "transport",
+ "title": "驾培市场监管：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：学时把刷卡记录当成实际培训，教练车运行未核。有人建议先算完成、以后再补，你会怎么选？\n依据：学时记录、车辆运行与教练配备。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "驾培市场监管：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：学时把刷卡记录当成实际培训，教练车运行未核。有人建议先算完成、以后再补，你会怎么选？\n依据：学时记录、车辆运行与教练配备。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，没做完就继续处理",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "驾培市场监管：现在能算办完吗",
+   "body": "相关县级主管单位与本级承办环节说事情已经办完，你却发现：学时把刷卡记录当成实际培训，教练车运行未核。有人建议先算完成、以后再补，你会怎么选？\n依据：学时记录、车辆运行与教练配备。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，没做完就继续处理",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省域驾培市场监督：现在能算办完吗",
+   "body": "相关市级主管单位与本级承办环节说事情已经办完，你却发现：学时把刷卡记录当成实际培训，教练车运行未核。有人建议先算完成、以后再补，你会怎么选？\n依据：学时记录、车辆运行与教练配备。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，没做完就继续处理",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国驾驶培训规范：现在能算办完吗",
+   "body": "相关省级主管单位与本级承办环节说事情已经办完，你却发现：学时把刷卡记录当成实际培训，教练车运行未核。有人建议先算完成、以后再补，你会怎么选？\n依据：学时记录、车辆运行与教练配备。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按实际培训核清学时，依法处理虚假学时，没做完就继续处理",
+    "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "学时记录、车辆运行与教练配备",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "transport",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实际培训核清学时，依法处理虚假学时，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清学时与运行记录一致的驾校；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "transport",
+  "index": 12,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "org.F4.9.0",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部人事档案数字化：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：数字化把扫描完成当成质量合格，缺件未补。这周就要答复，你准备怎么办？\n依据：数字化台账、缺件清单与补件记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "干部人事档案数字化：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：数字化把扫描完成当成质量合格，缺件未补。这周就要答复，你准备怎么办？\n依据：数字化台账、缺件清单与补件记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "干部人事档案数字化：说法对不上",
+   "body": "相关县级同系统机关与本级承办环节送来的两份资料对不上：数字化把扫描完成当成质量合格，缺件未补。这周就要答复，你准备怎么办？\n依据：数字化台账、缺件清单与补件记录。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "全省档案数字化评估：说法对不上",
+   "body": "相关市级同系统机关与本级承办环节送来的两份资料对不上：数字化把扫描完成当成质量合格，缺件未补。这周就要答复，你准备怎么办？\n依据：数字化台账、缺件清单与补件记录。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国干部档案工作规范：说法对不上",
+   "body": "相关省级同系统机关与本级承办环节送来的两份资料对不上：数字化把扫描完成当成质量合格，缺件未补。这周就要答复，你准备怎么办？\n依据：数字化台账、缺件清单与补件记录。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按缺件核清数字化质量，限期补齐",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 9,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.9.1",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部人事档案数字化：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：数字化把扫描完成当成质量合格，缺件未补。人手只够做一部分，你打算怎么安排？\n依据：数字化台账、缺件清单与补件记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "干部人事档案数字化：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：数字化把扫描完成当成质量合格，缺件未补。人手只够做一部分，你打算怎么安排？\n依据：数字化台账、缺件清单与补件记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，再安排剩下的工作",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "干部人事档案数字化：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：数字化把扫描完成当成质量合格，缺件未补。人手只够做一部分，你打算怎么安排？\n依据：数字化台账、缺件清单与补件记录。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，再安排剩下的工作",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "全省档案数字化评估：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：数字化把扫描完成当成质量合格，缺件未补。人手只够做一部分，你打算怎么安排？\n依据：数字化台账、缺件清单与补件记录。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，再安排剩下的工作",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国干部档案工作规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：数字化把扫描完成当成质量合格，缺件未补。人手只够做一部分，你打算怎么安排？\n依据：数字化台账、缺件清单与补件记录。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，再安排剩下的工作",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按缺件核清数字化质量，限期补齐，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 9,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "org.F4.9.2",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部人事档案数字化：事情还没解决",
+ "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：数字化把扫描完成当成质量合格，缺件未补。你准备怎么向对方说明情况？\n依据：数字化台账、缺件清单与补件记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "people",
+ "bandScenes": {
+  "county": {
+   "title": "干部人事档案数字化：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：数字化把扫描完成当成质量合格，缺件未补。你准备怎么向对方说明情况？\n依据：数字化台账、缺件清单与补件记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，回头问问是否真的解决",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "people"
+  },
+  "city": {
+   "title": "干部人事档案数字化：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：数字化把扫描完成当成质量合格，缺件未补。你准备怎么向对方说明情况？\n依据：数字化台账、缺件清单与补件记录。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，回头问问是否真的解决",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "province": {
+   "title": "全省档案数字化评估：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：数字化把扫描完成当成质量合格，缺件未补。你准备怎么向对方说明情况？\n依据：数字化台账、缺件清单与补件记录。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，回头问问是否真的解决",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "people"
+  },
+  "central": {
+   "title": "全国干部档案工作规范：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：数字化把扫描完成当成质量合格，缺件未补。你准备怎么向对方说明情况？\n依据：数字化台账、缺件清单与补件记录。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，回头问问是否真的解决",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "people"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按缺件核清数字化质量，限期补齐，回头问问是否真的解决",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "有回复就算解决，不再理会对方的追问",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 1,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 9,
+  "kind": 2,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.9.3",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部人事档案数字化：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：数字化把扫描完成当成质量合格，缺件未补。工作卡在这里，等你拿主意。\n依据：数字化台账、缺件清单与补件记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "干部人事档案数字化：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：数字化把扫描完成当成质量合格，缺件未补。工作卡在这里，等你拿主意。\n依据：数字化台账、缺件清单与补件记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，把双方分歧说清楚",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "干部人事档案数字化：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：数字化把扫描完成当成质量合格，缺件未补。工作卡在这里，等你拿主意。\n依据：数字化台账、缺件清单与补件记录。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，把双方分歧说清楚",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "全省档案数字化评估：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：数字化把扫描完成当成质量合格，缺件未补。工作卡在这里，等你拿主意。\n依据：数字化台账、缺件清单与补件记录。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，把双方分歧说清楚",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国干部档案工作规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：数字化把扫描完成当成质量合格，缺件未补。工作卡在这里，等你拿主意。\n依据：数字化台账、缺件清单与补件记录。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，把双方分歧说清楚",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按缺件核清数字化质量，限期补齐，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 9,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.9.4",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部人事档案数字化：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：数字化把扫描完成当成质量合格，缺件未补。这周还得说明情况，你准备怎么办？\n依据：数字化台账、缺件清单与补件记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "干部人事档案数字化：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：数字化把扫描完成当成质量合格，缺件未补。这周还得说明情况，你准备怎么办？\n依据：数字化台账、缺件清单与补件记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，如实说明还没弄清的地方",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "干部人事档案数字化：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：数字化把扫描完成当成质量合格，缺件未补。这周还得说明情况，你准备怎么办？\n依据：数字化台账、缺件清单与补件记录。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，如实说明还没弄清的地方",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "全省档案数字化评估：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：数字化把扫描完成当成质量合格，缺件未补。这周还得说明情况，你准备怎么办？\n依据：数字化台账、缺件清单与补件记录。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，如实说明还没弄清的地方",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国干部档案工作规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：数字化把扫描完成当成质量合格，缺件未补。这周还得说明情况，你准备怎么办？\n依据：数字化台账、缺件清单与补件记录。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，如实说明还没弄清的地方",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按缺件核清数字化质量，限期补齐，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 9,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.9.5",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部人事档案数字化：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：数字化把扫描完成当成质量合格，缺件未补。有人建议先算完成、以后再补，你会怎么选？\n依据：数字化台账、缺件清单与补件记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "干部人事档案数字化：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：数字化把扫描完成当成质量合格，缺件未补。有人建议先算完成、以后再补，你会怎么选？\n依据：数字化台账、缺件清单与补件记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，没做完就继续处理",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "干部人事档案数字化：现在能算办完吗",
+   "body": "相关县级同系统机关与本级承办环节说事情已经办完，你却发现：数字化把扫描完成当成质量合格，缺件未补。有人建议先算完成、以后再补，你会怎么选？\n依据：数字化台账、缺件清单与补件记录。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，没做完就继续处理",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "全省档案数字化评估：现在能算办完吗",
+   "body": "相关市级同系统机关与本级承办环节说事情已经办完，你却发现：数字化把扫描完成当成质量合格，缺件未补。有人建议先算完成、以后再补，你会怎么选？\n依据：数字化台账、缺件清单与补件记录。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，没做完就继续处理",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国干部档案工作规范：现在能算办完吗",
+   "body": "相关省级同系统机关与本级承办环节说事情已经办完，你却发现：数字化把扫描完成当成质量合格，缺件未补。有人建议先算完成、以后再补，你会怎么选？\n依据：数字化台账、缺件清单与补件记录。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按缺件核清数字化质量，限期补齐，没做完就继续处理",
+    "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "数字化台账、缺件清单与补件记录",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按缺件核清数字化质量，限期补齐，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先补齐缺件明确且可佐证的材料；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 9,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "org.F4.11.0",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部监督信息共享：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：监督把收到函询当成核实，回复质量未审。这周就要答复，你准备怎么办？\n依据：函询记录、回复材料与核实结论。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "干部监督信息共享：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：监督把收到函询当成核实，回复质量未审。这周就要答复，你准备怎么办？\n依据：函询记录、回复材料与核实结论。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按回复核清问题，依法依规处理",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "干部监督信息共享：说法对不上",
+   "body": "相关县级同系统机关与本级承办环节送来的两份资料对不上：监督把收到函询当成核实，回复质量未审。这周就要答复，你准备怎么办？\n依据：函询记录、回复材料与核实结论。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按回复核清问题，依法依规处理",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "全省干部监督评估：说法对不上",
+   "body": "相关市级同系统机关与本级承办环节送来的两份资料对不上：监督把收到函询当成核实，回复质量未审。这周就要答复，你准备怎么办？\n依据：函询记录、回复材料与核实结论。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按回复核清问题，依法依规处理",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国干部监督制度规范：说法对不上",
+   "body": "相关省级同系统机关与本级承办环节送来的两份资料对不上：监督把收到函询当成核实，回复质量未审。这周就要答复，你准备怎么办？\n依据：函询记录、回复材料与核实结论。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按回复核清问题，依法依规处理",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按回复核清问题，依法依规处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 11,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.11.1",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部监督信息共享：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：监督把收到函询当成核实，回复质量未审。人手只够做一部分，你打算怎么安排？\n依据：函询记录、回复材料与核实结论。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "干部监督信息共享：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监督把收到函询当成核实，回复质量未审。人手只够做一部分，你打算怎么安排？\n依据：函询记录、回复材料与核实结论。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按回复核清问题，依法依规处理，再安排剩下的工作",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "干部监督信息共享：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监督把收到函询当成核实，回复质量未审。人手只够做一部分，你打算怎么安排？\n依据：函询记录、回复材料与核实结论。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按回复核清问题，依法依规处理，再安排剩下的工作",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "全省干部监督评估：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监督把收到函询当成核实，回复质量未审。人手只够做一部分，你打算怎么安排？\n依据：函询记录、回复材料与核实结论。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按回复核清问题，依法依规处理，再安排剩下的工作",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国干部监督制度规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监督把收到函询当成核实，回复质量未审。人手只够做一部分，你打算怎么安排？\n依据：函询记录、回复材料与核实结论。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按回复核清问题，依法依规处理，再安排剩下的工作",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按回复核清问题，依法依规处理，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 11,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "org.F4.11.3",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部监督信息共享：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：监督把收到函询当成核实，回复质量未审。工作卡在这里，等你拿主意。\n依据：函询记录、回复材料与核实结论。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "干部监督信息共享：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监督把收到函询当成核实，回复质量未审。工作卡在这里，等你拿主意。\n依据：函询记录、回复材料与核实结论。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按回复核清问题，依法依规处理，把双方分歧说清楚",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "干部监督信息共享：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监督把收到函询当成核实，回复质量未审。工作卡在这里，等你拿主意。\n依据：函询记录、回复材料与核实结论。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按回复核清问题，依法依规处理，把双方分歧说清楚",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "全省干部监督评估：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监督把收到函询当成核实，回复质量未审。工作卡在这里，等你拿主意。\n依据：函询记录、回复材料与核实结论。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按回复核清问题，依法依规处理，把双方分歧说清楚",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国干部监督制度规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监督把收到函询当成核实，回复质量未审。工作卡在这里，等你拿主意。\n依据：函询记录、回复材料与核实结论。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按回复核清问题，依法依规处理，把双方分歧说清楚",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按回复核清问题，依法依规处理，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 11,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.11.4",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部监督信息共享：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：监督把收到函询当成核实，回复质量未审。这周还得说明情况，你准备怎么办？\n依据：函询记录、回复材料与核实结论。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "干部监督信息共享：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监督把收到函询当成核实，回复质量未审。这周还得说明情况，你准备怎么办？\n依据：函询记录、回复材料与核实结论。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按回复核清问题，依法依规处理，如实说明还没弄清的地方",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "干部监督信息共享：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监督把收到函询当成核实，回复质量未审。这周还得说明情况，你准备怎么办？\n依据：函询记录、回复材料与核实结论。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按回复核清问题，依法依规处理，如实说明还没弄清的地方",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "全省干部监督评估：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监督把收到函询当成核实，回复质量未审。这周还得说明情况，你准备怎么办？\n依据：函询记录、回复材料与核实结论。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按回复核清问题，依法依规处理，如实说明还没弄清的地方",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国干部监督制度规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监督把收到函询当成核实，回复质量未审。这周还得说明情况，你准备怎么办？\n依据：函询记录、回复材料与核实结论。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按回复核清问题，依法依规处理，如实说明还没弄清的地方",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按回复核清问题，依法依规处理，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 11,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.11.5",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部监督信息共享：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：监督把收到函询当成核实，回复质量未审。有人建议先算完成、以后再补，你会怎么选？\n依据：函询记录、回复材料与核实结论。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "干部监督信息共享：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：监督把收到函询当成核实，回复质量未审。有人建议先算完成、以后再补，你会怎么选？\n依据：函询记录、回复材料与核实结论。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按回复核清问题，依法依规处理，没做完就继续处理",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "干部监督信息共享：现在能算办完吗",
+   "body": "相关县级同系统机关与本级承办环节说事情已经办完，你却发现：监督把收到函询当成核实，回复质量未审。有人建议先算完成、以后再补，你会怎么选？\n依据：函询记录、回复材料与核实结论。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按回复核清问题，依法依规处理，没做完就继续处理",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "全省干部监督评估：现在能算办完吗",
+   "body": "相关市级同系统机关与本级承办环节说事情已经办完，你却发现：监督把收到函询当成核实，回复质量未审。有人建议先算完成、以后再补，你会怎么选？\n依据：函询记录、回复材料与核实结论。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按回复核清问题，依法依规处理，没做完就继续处理",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国干部监督制度规范：现在能算办完吗",
+   "body": "相关省级同系统机关与本级承办环节说事情已经办完，你却发现：监督把收到函询当成核实，回复质量未审。有人建议先算完成、以后再补，你会怎么选？\n依据：函询记录、回复材料与核实结论。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按回复核清问题，依法依规处理，没做完就继续处理",
+    "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "函询记录、回复材料与核实结论",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按回复核清问题，依法依规处理，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先审核回复与佐证完整的函询件；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 11,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "org.F4.14.0",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部教育培训学时：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：学时把平台记录当成学习完成，效果考核未做。这周就要答复，你准备怎么办？\n依据：学时记录、考核结果与课程评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "干部教育培训学时：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：学时把平台记录当成学习完成，效果考核未做。这周就要答复，你准备怎么办？\n依据：学时记录、考核结果与课程评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按考核核清学习效果，完善评估",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "干部教育培训学时：说法对不上",
+   "body": "相关县级同系统机关与本级承办环节送来的两份资料对不上：学时把平台记录当成学习完成，效果考核未做。这周就要答复，你准备怎么办？\n依据：学时记录、考核结果与课程评估。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按考核核清学习效果，完善评估",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域干部教育学时评估：说法对不上",
+   "body": "相关市级同系统机关与本级承办环节送来的两份资料对不上：学时把平台记录当成学习完成，效果考核未做。这周就要答复，你准备怎么办？\n依据：学时记录、考核结果与课程评估。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按考核核清学习效果，完善评估",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国干部教育培训规范：说法对不上",
+   "body": "相关省级同系统机关与本级承办环节送来的两份资料对不上：学时把平台记录当成学习完成，效果考核未做。这周就要答复，你准备怎么办？\n依据：学时记录、考核结果与课程评估。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按考核核清学习效果，完善评估",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按考核核清学习效果，完善评估",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 14,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.14.1",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部教育培训学时：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：学时把平台记录当成学习完成，效果考核未做。人手只够做一部分，你打算怎么安排？\n依据：学时记录、考核结果与课程评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "干部教育培训学时：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：学时把平台记录当成学习完成，效果考核未做。人手只够做一部分，你打算怎么安排？\n依据：学时记录、考核结果与课程评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按考核核清学习效果，完善评估，再安排剩下的工作",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "干部教育培训学时：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：学时把平台记录当成学习完成，效果考核未做。人手只够做一部分，你打算怎么安排？\n依据：学时记录、考核结果与课程评估。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按考核核清学习效果，完善评估，再安排剩下的工作",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域干部教育学时评估：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：学时把平台记录当成学习完成，效果考核未做。人手只够做一部分，你打算怎么安排？\n依据：学时记录、考核结果与课程评估。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按考核核清学习效果，完善评估，再安排剩下的工作",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国干部教育培训规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：学时把平台记录当成学习完成，效果考核未做。人手只够做一部分，你打算怎么安排？\n依据：学时记录、考核结果与课程评估。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按考核核清学习效果，完善评估，再安排剩下的工作",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按考核核清学习效果，完善评估，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 14,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "org.F4.14.2",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部教育培训学时：事情还没解决",
+ "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：学时把平台记录当成学习完成，效果考核未做。你准备怎么向对方说明情况？\n依据：学时记录、考核结果与课程评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "people",
+ "bandScenes": {
+  "county": {
+   "title": "干部教育培训学时：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：学时把平台记录当成学习完成，效果考核未做。你准备怎么向对方说明情况？\n依据：学时记录、考核结果与课程评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按考核核清学习效果，完善评估，回头问问是否真的解决",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "people"
+  },
+  "city": {
+   "title": "干部教育培训学时：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：学时把平台记录当成学习完成，效果考核未做。你准备怎么向对方说明情况？\n依据：学时记录、考核结果与课程评估。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按考核核清学习效果，完善评估，回头问问是否真的解决",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "province": {
+   "title": "省域干部教育学时评估：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：学时把平台记录当成学习完成，效果考核未做。你准备怎么向对方说明情况？\n依据：学时记录、考核结果与课程评估。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按考核核清学习效果，完善评估，回头问问是否真的解决",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "people"
+  },
+  "central": {
+   "title": "全国干部教育培训规范：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：学时把平台记录当成学习完成，效果考核未做。你准备怎么向对方说明情况？\n依据：学时记录、考核结果与课程评估。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按考核核清学习效果，完善评估，回头问问是否真的解决",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "people"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按考核核清学习效果，完善评估，回头问问是否真的解决",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "有回复就算解决，不再理会对方的追问",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 1,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 14,
+  "kind": 2,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.14.3",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部教育培训学时：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：学时把平台记录当成学习完成，效果考核未做。工作卡在这里，等你拿主意。\n依据：学时记录、考核结果与课程评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "干部教育培训学时：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：学时把平台记录当成学习完成，效果考核未做。工作卡在这里，等你拿主意。\n依据：学时记录、考核结果与课程评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按考核核清学习效果，完善评估，把双方分歧说清楚",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "干部教育培训学时：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：学时把平台记录当成学习完成，效果考核未做。工作卡在这里，等你拿主意。\n依据：学时记录、考核结果与课程评估。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按考核核清学习效果，完善评估，把双方分歧说清楚",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省域干部教育学时评估：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：学时把平台记录当成学习完成，效果考核未做。工作卡在这里，等你拿主意。\n依据：学时记录、考核结果与课程评估。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按考核核清学习效果，完善评估，把双方分歧说清楚",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国干部教育培训规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：学时把平台记录当成学习完成，效果考核未做。工作卡在这里，等你拿主意。\n依据：学时记录、考核结果与课程评估。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按考核核清学习效果，完善评估，把双方分歧说清楚",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按考核核清学习效果，完善评估，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 14,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.14.4",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部教育培训学时：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：学时把平台记录当成学习完成，效果考核未做。这周还得说明情况，你准备怎么办？\n依据：学时记录、考核结果与课程评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "干部教育培训学时：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：学时把平台记录当成学习完成，效果考核未做。这周还得说明情况，你准备怎么办？\n依据：学时记录、考核结果与课程评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按考核核清学习效果，完善评估，如实说明还没弄清的地方",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "干部教育培训学时：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：学时把平台记录当成学习完成，效果考核未做。这周还得说明情况，你准备怎么办？\n依据：学时记录、考核结果与课程评估。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按考核核清学习效果，完善评估，如实说明还没弄清的地方",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省域干部教育学时评估：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：学时把平台记录当成学习完成，效果考核未做。这周还得说明情况，你准备怎么办？\n依据：学时记录、考核结果与课程评估。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按考核核清学习效果，完善评估，如实说明还没弄清的地方",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国干部教育培训规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：学时把平台记录当成学习完成，效果考核未做。这周还得说明情况，你准备怎么办？\n依据：学时记录、考核结果与课程评估。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按考核核清学习效果，完善评估，如实说明还没弄清的地方",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按考核核清学习效果，完善评估，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 14,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "org.F4.14.5",
+ "line": "org",
+ "ownerLine": "org",
+ "title": "干部教育培训学时：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：学时把平台记录当成学习完成，效果考核未做。有人建议先算完成、以后再补，你会怎么选？\n依据：学时记录、考核结果与课程评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "干部教育培训学时：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：学时把平台记录当成学习完成，效果考核未做。有人建议先算完成、以后再补，你会怎么选？\n依据：学时记录、考核结果与课程评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按考核核清学习效果，完善评估，没做完就继续处理",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "干部教育培训学时：现在能算办完吗",
+   "body": "相关县级同系统机关与本级承办环节说事情已经办完，你却发现：学时把平台记录当成学习完成，效果考核未做。有人建议先算完成、以后再补，你会怎么选？\n依据：学时记录、考核结果与课程评估。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按考核核清学习效果，完善评估，没做完就继续处理",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省域干部教育学时评估：现在能算办完吗",
+   "body": "相关市级同系统机关与本级承办环节说事情已经办完，你却发现：学时把平台记录当成学习完成，效果考核未做。有人建议先算完成、以后再补，你会怎么选？\n依据：学时记录、考核结果与课程评估。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按考核核清学习效果，完善评估，没做完就继续处理",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国干部教育培训规范：现在能算办完吗",
+   "body": "相关省级同系统机关与本级承办环节说事情已经办完，你却发现：学时把平台记录当成学习完成，效果考核未做。有人建议先算完成、以后再补，你会怎么选？\n依据：学时记录、考核结果与课程评估。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按考核核清学习效果，完善评估，没做完就继续处理",
+    "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "学时记录、考核结果与课程评估",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按考核核清学习效果，完善评估，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先考核记录完整的培训班次；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "org",
+  "index": 14,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "npc.F4.12.0",
+ "line": "npc",
+ "ownerLine": "npc",
+ "title": "乡镇人大工作指导：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：指导把培训开展当成履职提升，会议质量未评。这周就要答复，你准备怎么办？\n依据：培训记录、会议材料与决议执行。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "乡镇人大工作指导：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：指导把培训开展当成履职提升，会议质量未评。这周就要答复，你准备怎么办？\n依据：培训记录、会议材料与决议执行。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按决议核清履职质量，加强指导",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "乡镇人大工作指导：说法对不上",
+   "body": "相关县级主管单位与本级承办环节送来的两份资料对不上：指导把培训开展当成履职提升，会议质量未评。这周就要答复，你准备怎么办？\n依据：培训记录、会议材料与决议执行。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按决议核清履职质量，加强指导",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域乡镇人大指导评估：说法对不上",
+   "body": "相关市级主管单位与本级承办环节送来的两份资料对不上：指导把培训开展当成履职提升，会议质量未评。这周就要答复，你准备怎么办？\n依据：培训记录、会议材料与决议执行。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按决议核清履职质量，加强指导",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国乡镇人大工作规范：说法对不上",
+   "body": "相关省级主管单位与本级承办环节送来的两份资料对不上：指导把培训开展当成履职提升，会议质量未评。这周就要答复，你准备怎么办？\n依据：培训记录、会议材料与决议执行。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按决议核清履职质量，加强指导",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按决议核清履职质量，加强指导",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "npc",
+  "index": 12,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "npc.F4.12.1",
+ "line": "npc",
+ "ownerLine": "npc",
+ "title": "乡镇人大工作指导：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：指导把培训开展当成履职提升，会议质量未评。人手只够做一部分，你打算怎么安排？\n依据：培训记录、会议材料与决议执行。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "乡镇人大工作指导：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：指导把培训开展当成履职提升，会议质量未评。人手只够做一部分，你打算怎么安排？\n依据：培训记录、会议材料与决议执行。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按决议核清履职质量，加强指导，再安排剩下的工作",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "乡镇人大工作指导：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：指导把培训开展当成履职提升，会议质量未评。人手只够做一部分，你打算怎么安排？\n依据：培训记录、会议材料与决议执行。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按决议核清履职质量，加强指导，再安排剩下的工作",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域乡镇人大指导评估：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：指导把培训开展当成履职提升，会议质量未评。人手只够做一部分，你打算怎么安排？\n依据：培训记录、会议材料与决议执行。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按决议核清履职质量，加强指导，再安排剩下的工作",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国乡镇人大工作规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：指导把培训开展当成履职提升，会议质量未评。人手只够做一部分，你打算怎么安排？\n依据：培训记录、会议材料与决议执行。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按决议核清履职质量，加强指导，再安排剩下的工作",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按决议核清履职质量，加强指导，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "npc",
+  "index": 12,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "npc.F4.12.3",
+ "line": "npc",
+ "ownerLine": "npc",
+ "title": "乡镇人大工作指导：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：指导把培训开展当成履职提升，会议质量未评。工作卡在这里，等你拿主意。\n依据：培训记录、会议材料与决议执行。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "乡镇人大工作指导：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：指导把培训开展当成履职提升，会议质量未评。工作卡在这里，等你拿主意。\n依据：培训记录、会议材料与决议执行。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按决议核清履职质量，加强指导，把双方分歧说清楚",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "乡镇人大工作指导：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：指导把培训开展当成履职提升，会议质量未评。工作卡在这里，等你拿主意。\n依据：培训记录、会议材料与决议执行。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按决议核清履职质量，加强指导，把双方分歧说清楚",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省域乡镇人大指导评估：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：指导把培训开展当成履职提升，会议质量未评。工作卡在这里，等你拿主意。\n依据：培训记录、会议材料与决议执行。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按决议核清履职质量，加强指导，把双方分歧说清楚",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国乡镇人大工作规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：指导把培训开展当成履职提升，会议质量未评。工作卡在这里，等你拿主意。\n依据：培训记录、会议材料与决议执行。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按决议核清履职质量，加强指导，把双方分歧说清楚",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按决议核清履职质量，加强指导，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "npc",
+  "index": 12,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "npc.F4.12.4",
+ "line": "npc",
+ "ownerLine": "npc",
+ "title": "乡镇人大工作指导：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：指导把培训开展当成履职提升，会议质量未评。这周还得说明情况，你准备怎么办？\n依据：培训记录、会议材料与决议执行。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "乡镇人大工作指导：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：指导把培训开展当成履职提升，会议质量未评。这周还得说明情况，你准备怎么办？\n依据：培训记录、会议材料与决议执行。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按决议核清履职质量，加强指导，如实说明还没弄清的地方",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "乡镇人大工作指导：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：指导把培训开展当成履职提升，会议质量未评。这周还得说明情况，你准备怎么办？\n依据：培训记录、会议材料与决议执行。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按决议核清履职质量，加强指导，如实说明还没弄清的地方",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省域乡镇人大指导评估：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：指导把培训开展当成履职提升，会议质量未评。这周还得说明情况，你准备怎么办？\n依据：培训记录、会议材料与决议执行。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按决议核清履职质量，加强指导，如实说明还没弄清的地方",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国乡镇人大工作规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：指导把培训开展当成履职提升，会议质量未评。这周还得说明情况，你准备怎么办？\n依据：培训记录、会议材料与决议执行。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按决议核清履职质量，加强指导，如实说明还没弄清的地方",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按决议核清履职质量，加强指导，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "npc",
+  "index": 12,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "npc.F4.12.5",
+ "line": "npc",
+ "ownerLine": "npc",
+ "title": "乡镇人大工作指导：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：指导把培训开展当成履职提升，会议质量未评。有人建议先算完成、以后再补，你会怎么选？\n依据：培训记录、会议材料与决议执行。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "乡镇人大工作指导：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：指导把培训开展当成履职提升，会议质量未评。有人建议先算完成、以后再补，你会怎么选？\n依据：培训记录、会议材料与决议执行。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按决议核清履职质量，加强指导，没做完就继续处理",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "乡镇人大工作指导：现在能算办完吗",
+   "body": "相关县级主管单位与本级承办环节说事情已经办完，你却发现：指导把培训开展当成履职提升，会议质量未评。有人建议先算完成、以后再补，你会怎么选？\n依据：培训记录、会议材料与决议执行。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按决议核清履职质量，加强指导，没做完就继续处理",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省域乡镇人大指导评估：现在能算办完吗",
+   "body": "相关市级主管单位与本级承办环节说事情已经办完，你却发现：指导把培训开展当成履职提升，会议质量未评。有人建议先算完成、以后再补，你会怎么选？\n依据：培训记录、会议材料与决议执行。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按决议核清履职质量，加强指导，没做完就继续处理",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国乡镇人大工作规范：现在能算办完吗",
+   "body": "相关省级主管单位与本级承办环节说事情已经办完，你却发现：指导把培训开展当成履职提升，会议质量未评。有人建议先算完成、以后再补，你会怎么选？\n依据：培训记录、会议材料与决议执行。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按决议核清履职质量，加强指导，没做完就继续处理",
+    "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "培训记录、会议材料与决议执行",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按决议核清履职质量，加强指导，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先指导决议执行明确且可检查的事项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "npc",
+  "index": 12,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "superv.F4.12.0",
+ "line": "superv",
+ "ownerLine": "superv",
+ "title": "派驻机构履职考核：说法对不上",
+ "body": "本镇承办机构与县级主管单位送来的两份资料对不上：考核把列席会议当成监督履职，发现问题未计。这周就要答复，你准备怎么办？\n依据：履职台账、发现问题与处置记录。\n边界：超出本镇职责，报县级主管机关。案件按管辖与法定程序办理，不能预定个案实体结论。",
+ "source": "own",
+ "bandScenes": {
+  "town": {
+   "title": "派驻机构履职考核：说法对不上",
+   "body": "本镇承办机构与县级主管单位送来的两份资料对不上：考核把列席会议当成监督履职，发现问题未计。这周就要答复，你准备怎么办？\n依据：履职台账、发现问题与处置记录。\n边界：超出本镇职责，报县级主管机关。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "town",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "county": {
+   "title": "派驻机构履职考核：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：考核把列席会议当成监督履职，发现问题未计。这周就要答复，你准备怎么办？\n依据：履职台账、发现问题与处置记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "派驻机构履职考核：说法对不上",
+   "body": "相关县级同系统机关与本级承办环节送来的两份资料对不上：考核把列席会议当成监督履职，发现问题未计。这周就要答复，你准备怎么办？\n依据：履职台账、发现问题与处置记录。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域派驻机构考核：说法对不上",
+   "body": "相关市级同系统机关与本级承办环节送来的两份资料对不上：考核把列席会议当成监督履职，发现问题未计。这周就要答复，你准备怎么办？\n依据：履职台账、发现问题与处置记录。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国派驻机构工作规范：说法对不上",
+   "body": "相关省级同系统机关与本级承办环节送来的两份资料对不上：考核把列席会议当成监督履职，发现问题未计。这周就要答复，你准备怎么办？\n依据：履职台账、发现问题与处置记录。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "justice",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按问题核清履职实效，改进考核",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "superv",
+  "index": 12,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "superv.F4.12.1",
+ "line": "superv",
+ "ownerLine": "superv",
+ "title": "派驻机构履职考核：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：考核把列席会议当成监督履职，发现问题未计。人手只够做一部分，你打算怎么安排？\n依据：履职台账、发现问题与处置记录。\n边界：超出本镇职责，报县级主管机关。案件按管辖与法定程序办理，不能预定个案实体结论。",
+ "source": "own",
+ "bandScenes": {
+  "town": {
+   "title": "派驻机构履职考核：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：考核把列席会议当成监督履职，发现问题未计。人手只够做一部分，你打算怎么安排？\n依据：履职台账、发现问题与处置记录。\n边界：超出本镇职责，报县级主管机关。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，再安排剩下的工作",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "town",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "county": {
+   "title": "派驻机构履职考核：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：考核把列席会议当成监督履职，发现问题未计。人手只够做一部分，你打算怎么安排？\n依据：履职台账、发现问题与处置记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，再安排剩下的工作",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "派驻机构履职考核：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：考核把列席会议当成监督履职，发现问题未计。人手只够做一部分，你打算怎么安排？\n依据：履职台账、发现问题与处置记录。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，再安排剩下的工作",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域派驻机构考核：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：考核把列席会议当成监督履职，发现问题未计。人手只够做一部分，你打算怎么安排？\n依据：履职台账、发现问题与处置记录。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，再安排剩下的工作",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国派驻机构工作规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：考核把列席会议当成监督履职，发现问题未计。人手只够做一部分，你打算怎么安排？\n依据：履职台账、发现问题与处置记录。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，再安排剩下的工作",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "justice",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按问题核清履职实效，改进考核，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "superv",
+  "index": 12,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "superv.F4.12.3",
+ "line": "superv",
+ "ownerLine": "superv",
+ "title": "派驻机构履职考核：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：考核把列席会议当成监督履职，发现问题未计。工作卡在这里，等你拿主意。\n依据：履职台账、发现问题与处置记录。\n边界：超出本镇职责，报县级主管机关。案件按管辖与法定程序办理，不能预定个案实体结论。",
+ "source": "cross",
+ "bandScenes": {
+  "town": {
+   "title": "派驻机构履职考核：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：考核把列席会议当成监督履职，发现问题未计。工作卡在这里，等你拿主意。\n依据：履职台账、发现问题与处置记录。\n边界：超出本镇职责，报县级主管机关。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，把双方分歧说清楚",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "town",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "county": {
+   "title": "派驻机构履职考核：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：考核把列席会议当成监督履职，发现问题未计。工作卡在这里，等你拿主意。\n依据：履职台账、发现问题与处置记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，把双方分歧说清楚",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "派驻机构履职考核：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：考核把列席会议当成监督履职，发现问题未计。工作卡在这里，等你拿主意。\n依据：履职台账、发现问题与处置记录。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，把双方分歧说清楚",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省域派驻机构考核：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：考核把列席会议当成监督履职，发现问题未计。工作卡在这里，等你拿主意。\n依据：履职台账、发现问题与处置记录。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，把双方分歧说清楚",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国派驻机构工作规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：考核把列席会议当成监督履职，发现问题未计。工作卡在这里，等你拿主意。\n依据：履职台账、发现问题与处置记录。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，把双方分歧说清楚",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "justice",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按问题核清履职实效，改进考核，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "superv",
+  "index": 12,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "superv.F4.12.4",
+ "line": "superv",
+ "ownerLine": "superv",
+ "title": "派驻机构履职考核：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：考核把列席会议当成监督履职，发现问题未计。这周还得说明情况，你准备怎么办？\n依据：履职台账、发现问题与处置记录。\n边界：超出本镇职责，报县级主管机关。案件按管辖与法定程序办理，不能预定个案实体结论。",
+ "source": "bureau",
+ "bandScenes": {
+  "town": {
+   "title": "派驻机构履职考核：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：考核把列席会议当成监督履职，发现问题未计。这周还得说明情况，你准备怎么办？\n依据：履职台账、发现问题与处置记录。\n边界：超出本镇职责，报县级主管机关。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，如实说明还没弄清的地方",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "town",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "county": {
+   "title": "派驻机构履职考核：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：考核把列席会议当成监督履职，发现问题未计。这周还得说明情况，你准备怎么办？\n依据：履职台账、发现问题与处置记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，如实说明还没弄清的地方",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "派驻机构履职考核：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：考核把列席会议当成监督履职，发现问题未计。这周还得说明情况，你准备怎么办？\n依据：履职台账、发现问题与处置记录。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，如实说明还没弄清的地方",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省域派驻机构考核：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：考核把列席会议当成监督履职，发现问题未计。这周还得说明情况，你准备怎么办？\n依据：履职台账、发现问题与处置记录。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，如实说明还没弄清的地方",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国派驻机构工作规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：考核把列席会议当成监督履职，发现问题未计。这周还得说明情况，你准备怎么办？\n依据：履职台账、发现问题与处置记录。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，如实说明还没弄清的地方",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "justice",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按问题核清履职实效，改进考核，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "superv",
+  "index": 12,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "superv.F4.12.5",
+ "line": "superv",
+ "ownerLine": "superv",
+ "title": "派驻机构履职考核：现在能算办完吗",
+ "body": "本镇承办机构与县级主管单位说事情已经办完，你却发现：考核把列席会议当成监督履职，发现问题未计。有人建议先算完成、以后再补，你会怎么选？\n依据：履职台账、发现问题与处置记录。\n边界：超出本镇职责，报县级主管机关。案件按管辖与法定程序办理，不能预定个案实体结论。",
+ "source": "key",
+ "bandScenes": {
+  "town": {
+   "title": "派驻机构履职考核：现在能算办完吗",
+   "body": "本镇承办机构与县级主管单位说事情已经办完，你却发现：考核把列席会议当成监督履职，发现问题未计。有人建议先算完成、以后再补，你会怎么选？\n依据：履职台账、发现问题与处置记录。\n边界：超出本镇职责，报县级主管机关。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，没做完就继续处理",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "town",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "county": {
+   "title": "派驻机构履职考核：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：考核把列席会议当成监督履职，发现问题未计。有人建议先算完成、以后再补，你会怎么选？\n依据：履职台账、发现问题与处置记录。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，没做完就继续处理",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "派驻机构履职考核：现在能算办完吗",
+   "body": "相关县级同系统机关与本级承办环节说事情已经办完，你却发现：考核把列席会议当成监督履职，发现问题未计。有人建议先算完成、以后再补，你会怎么选？\n依据：履职台账、发现问题与处置记录。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，没做完就继续处理",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省域派驻机构考核：现在能算办完吗",
+   "body": "相关市级同系统机关与本级承办环节说事情已经办完，你却发现：考核把列席会议当成监督履职，发现问题未计。有人建议先算完成、以后再补，你会怎么选？\n依据：履职台账、发现问题与处置记录。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，没做完就继续处理",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国派驻机构工作规范：现在能算办完吗",
+   "body": "相关省级同系统机关与本级承办环节说事情已经办完，你却发现：考核把列席会议当成监督履职，发现问题未计。有人建议先算完成、以后再补，你会怎么选？\n依据：履职台账、发现问题与处置记录。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "actions": [
+    "按问题核清履职实效，改进考核，没做完就继续处理",
+    "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "履职台账、发现问题与处置记录",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "justice",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按问题核清履职实效，改进考核，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先改进发现问题明确且可量化的考核指标；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "superv",
+  "index": 12,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "party-lead.F4.11.0",
+ "line": "party-lead",
+ "ownerLine": "party-lead",
+ "title": "干部选拔任用监督：说法对不上",
+ "body": "本镇承办机构与县级主管单位送来的两份资料对不上：监督把程序合规当成选贤任能，人岗相适未评。这周就要答复，你准备怎么办？\n依据：程序记录、岗位匹配与实绩考核。\n边界：超出本镇职责，报县级主管机关。",
+ "source": "own",
+ "bandScenes": {
+  "town": {
+   "title": "干部选拔任用监督：说法对不上",
+   "body": "本镇承办机构与县级主管单位送来的两份资料对不上：监督把程序合规当成选贤任能，人岗相适未评。这周就要答复，你准备怎么办？\n依据：程序记录、岗位匹配与实绩考核。\n边界：超出本镇职责，报县级主管机关。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "town",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "county": {
+   "title": "干部选拔任用监督：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：监督把程序合规当成选贤任能，人岗相适未评。这周就要答复，你准备怎么办？\n依据：程序记录、岗位匹配与实绩考核。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "干部选拔任用监督：说法对不上",
+   "body": "相关县级同系统机关与本级承办环节送来的两份资料对不上：监督把程序合规当成选贤任能，人岗相适未评。这周就要答复，你准备怎么办？\n依据：程序记录、岗位匹配与实绩考核。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省级选任监督评估：说法对不上",
+   "body": "相关市级同系统机关与本级承办环节送来的两份资料对不上：监督把程序合规当成选贤任能，人岗相适未评。这周就要答复，你准备怎么办？\n依据：程序记录、岗位匹配与实绩考核。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国干部选拔任用监督规范：说法对不上",
+   "body": "相关省级同系统机关与本级承办环节送来的两份资料对不上：监督把程序合规当成选贤任能，人岗相适未评。这周就要答复，你准备怎么办？\n依据：程序记录、岗位匹配与实绩考核。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实绩核清人岗相适，优化任用",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "party-lead",
+  "index": 11,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "party-lead.F4.11.1",
+ "line": "party-lead",
+ "ownerLine": "party-lead",
+ "title": "干部选拔任用监督：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：监督把程序合规当成选贤任能，人岗相适未评。人手只够做一部分，你打算怎么安排？\n依据：程序记录、岗位匹配与实绩考核。\n边界：超出本镇职责，报县级主管机关。",
+ "source": "own",
+ "bandScenes": {
+  "town": {
+   "title": "干部选拔任用监督：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监督把程序合规当成选贤任能，人岗相适未评。人手只够做一部分，你打算怎么安排？\n依据：程序记录、岗位匹配与实绩考核。\n边界：超出本镇职责，报县级主管机关。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，再安排剩下的工作",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "town",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "county": {
+   "title": "干部选拔任用监督：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监督把程序合规当成选贤任能，人岗相适未评。人手只够做一部分，你打算怎么安排？\n依据：程序记录、岗位匹配与实绩考核。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，再安排剩下的工作",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "干部选拔任用监督：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监督把程序合规当成选贤任能，人岗相适未评。人手只够做一部分，你打算怎么安排？\n依据：程序记录、岗位匹配与实绩考核。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，再安排剩下的工作",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省级选任监督评估：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监督把程序合规当成选贤任能，人岗相适未评。人手只够做一部分，你打算怎么安排？\n依据：程序记录、岗位匹配与实绩考核。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，再安排剩下的工作",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国干部选拔任用监督规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：监督把程序合规当成选贤任能，人岗相适未评。人手只够做一部分，你打算怎么安排？\n依据：程序记录、岗位匹配与实绩考核。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，再安排剩下的工作",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实绩核清人岗相适，优化任用，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "party-lead",
+  "index": 11,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "party-lead.F4.11.2",
+ "line": "party-lead",
+ "ownerLine": "party-lead",
+ "title": "干部选拔任用监督：事情还没解决",
+ "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：监督把程序合规当成选贤任能，人岗相适未评。你准备怎么向对方说明情况？\n依据：程序记录、岗位匹配与实绩考核。\n边界：超出本镇职责，报县级主管机关。",
+ "source": "people",
+ "bandScenes": {
+  "town": {
+   "title": "干部选拔任用监督：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：监督把程序合规当成选贤任能，人岗相适未评。你准备怎么向对方说明情况？\n依据：程序记录、岗位匹配与实绩考核。\n边界：超出本镇职责，报县级主管机关。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，回头问问是否真的解决",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "town",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "county": {
+   "title": "干部选拔任用监督：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：监督把程序合规当成选贤任能，人岗相适未评。你准备怎么向对方说明情况？\n依据：程序记录、岗位匹配与实绩考核。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，回头问问是否真的解决",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "people"
+  },
+  "city": {
+   "title": "干部选拔任用监督：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：监督把程序合规当成选贤任能，人岗相适未评。你准备怎么向对方说明情况？\n依据：程序记录、岗位匹配与实绩考核。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，回头问问是否真的解决",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "province": {
+   "title": "省级选任监督评估：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：监督把程序合规当成选贤任能，人岗相适未评。你准备怎么向对方说明情况？\n依据：程序记录、岗位匹配与实绩考核。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，回头问问是否真的解决",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "people"
+  },
+  "central": {
+   "title": "全国干部选拔任用监督规范：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：监督把程序合规当成选贤任能，人岗相适未评。你准备怎么向对方说明情况？\n依据：程序记录、岗位匹配与实绩考核。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，回头问问是否真的解决",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "people"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实绩核清人岗相适，优化任用，回头问问是否真的解决",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "有回复就算解决，不再理会对方的追问",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 1,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "party-lead",
+  "index": 11,
+  "kind": 2,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "party-lead.F4.11.3",
+ "line": "party-lead",
+ "ownerLine": "party-lead",
+ "title": "干部选拔任用监督：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：监督把程序合规当成选贤任能，人岗相适未评。工作卡在这里，等你拿主意。\n依据：程序记录、岗位匹配与实绩考核。\n边界：超出本镇职责，报县级主管机关。",
+ "source": "cross",
+ "bandScenes": {
+  "town": {
+   "title": "干部选拔任用监督：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监督把程序合规当成选贤任能，人岗相适未评。工作卡在这里，等你拿主意。\n依据：程序记录、岗位匹配与实绩考核。\n边界：超出本镇职责，报县级主管机关。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，把双方分歧说清楚",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "town",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "county": {
+   "title": "干部选拔任用监督：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监督把程序合规当成选贤任能，人岗相适未评。工作卡在这里，等你拿主意。\n依据：程序记录、岗位匹配与实绩考核。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，把双方分歧说清楚",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "干部选拔任用监督：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监督把程序合规当成选贤任能，人岗相适未评。工作卡在这里，等你拿主意。\n依据：程序记录、岗位匹配与实绩考核。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，把双方分歧说清楚",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省级选任监督评估：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监督把程序合规当成选贤任能，人岗相适未评。工作卡在这里，等你拿主意。\n依据：程序记录、岗位匹配与实绩考核。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，把双方分歧说清楚",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国干部选拔任用监督规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：监督把程序合规当成选贤任能，人岗相适未评。工作卡在这里，等你拿主意。\n依据：程序记录、岗位匹配与实绩考核。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，把双方分歧说清楚",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实绩核清人岗相适，优化任用，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "party-lead",
+  "index": 11,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "party-lead.F4.11.4",
+ "line": "party-lead",
+ "ownerLine": "party-lead",
+ "title": "干部选拔任用监督：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：监督把程序合规当成选贤任能，人岗相适未评。这周还得说明情况，你准备怎么办？\n依据：程序记录、岗位匹配与实绩考核。\n边界：超出本镇职责，报县级主管机关。",
+ "source": "bureau",
+ "bandScenes": {
+  "town": {
+   "title": "干部选拔任用监督：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监督把程序合规当成选贤任能，人岗相适未评。这周还得说明情况，你准备怎么办？\n依据：程序记录、岗位匹配与实绩考核。\n边界：超出本镇职责，报县级主管机关。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，如实说明还没弄清的地方",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "town",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "county": {
+   "title": "干部选拔任用监督：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监督把程序合规当成选贤任能，人岗相适未评。这周还得说明情况，你准备怎么办？\n依据：程序记录、岗位匹配与实绩考核。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，如实说明还没弄清的地方",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "干部选拔任用监督：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监督把程序合规当成选贤任能，人岗相适未评。这周还得说明情况，你准备怎么办？\n依据：程序记录、岗位匹配与实绩考核。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，如实说明还没弄清的地方",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省级选任监督评估：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监督把程序合规当成选贤任能，人岗相适未评。这周还得说明情况，你准备怎么办？\n依据：程序记录、岗位匹配与实绩考核。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，如实说明还没弄清的地方",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国干部选拔任用监督规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：监督把程序合规当成选贤任能，人岗相适未评。这周还得说明情况，你准备怎么办？\n依据：程序记录、岗位匹配与实绩考核。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，如实说明还没弄清的地方",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实绩核清人岗相适，优化任用，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "party-lead",
+  "index": 11,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "party-lead.F4.11.5",
+ "line": "party-lead",
+ "ownerLine": "party-lead",
+ "title": "干部选拔任用监督：现在能算办完吗",
+ "body": "本镇承办机构与县级主管单位说事情已经办完，你却发现：监督把程序合规当成选贤任能，人岗相适未评。有人建议先算完成、以后再补，你会怎么选？\n依据：程序记录、岗位匹配与实绩考核。\n边界：超出本镇职责，报县级主管机关。",
+ "source": "key",
+ "bandScenes": {
+  "town": {
+   "title": "干部选拔任用监督：现在能算办完吗",
+   "body": "本镇承办机构与县级主管单位说事情已经办完，你却发现：监督把程序合规当成选贤任能，人岗相适未评。有人建议先算完成、以后再补，你会怎么选？\n依据：程序记录、岗位匹配与实绩考核。\n边界：超出本镇职责，报县级主管机关。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，没做完就继续处理",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "town",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "county": {
+   "title": "干部选拔任用监督：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：监督把程序合规当成选贤任能，人岗相适未评。有人建议先算完成、以后再补，你会怎么选？\n依据：程序记录、岗位匹配与实绩考核。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，没做完就继续处理",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "干部选拔任用监督：现在能算办完吗",
+   "body": "相关县级同系统机关与本级承办环节说事情已经办完，你却发现：监督把程序合规当成选贤任能，人岗相适未评。有人建议先算完成、以后再补，你会怎么选？\n依据：程序记录、岗位匹配与实绩考核。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，没做完就继续处理",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省级选任监督评估：现在能算办完吗",
+   "body": "相关市级同系统机关与本级承办环节说事情已经办完，你却发现：监督把程序合规当成选贤任能，人岗相适未评。有人建议先算完成、以后再补，你会怎么选？\n依据：程序记录、岗位匹配与实绩考核。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，没做完就继续处理",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国干部选拔任用监督规范：现在能算办完吗",
+   "body": "相关省级同系统机关与本级承办环节说事情已经办完，你却发现：监督把程序合规当成选贤任能，人岗相适未评。有人建议先算完成、以后再补，你会怎么选？\n依据：程序记录、岗位匹配与实绩考核。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按实绩核清人岗相适，优化任用，没做完就继续处理",
+    "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "程序记录、岗位匹配与实绩考核",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实绩核清人岗相适，优化任用，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清实绩与岗位匹配完整的任用事项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "party-lead",
+  "index": 11,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "duty-personnel.F4.9.0",
+ "line": "duty-personnel",
+ "ownerLine": "org",
+ "title": "机关年度考核组织：说法对不上",
+ "body": "本机关有关承办环节送来的两份资料对不上：考核把民主测评当成全面评价，实绩量化缺失。这周就要答复，你准备怎么办？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "own",
+ "bandScenes": {
+  "town": {
+   "title": "机关年度考核组织：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：考核把民主测评当成全面评价，实绩量化缺失。这周就要答复，你准备怎么办？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "county": {
+   "title": "机关年度考核组织：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：考核把民主测评当成全面评价，实绩量化缺失。这周就要答复，你准备怎么办？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "机关年度考核组织：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：考核把民主测评当成全面评价，实绩量化缺失。这周就要答复，你准备怎么办？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省级年度考核组织：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：考核把民主测评当成全面评价，实绩量化缺失。这周就要答复，你准备怎么办？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "中央机关考核规定：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：考核把民主测评当成全面评价，实绩量化缺失。这周就要答复，你准备怎么办？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实绩核清评价依据，改进方法",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-personnel",
+  "index": 9,
+  "kind": 0,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-personnel.F4.9.1",
+ "line": "duty-personnel",
+ "ownerLine": "org",
+ "title": "机关年度考核组织：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：考核把民主测评当成全面评价，实绩量化缺失。人手只够做一部分，你打算怎么安排？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "own",
+ "bandScenes": {
+  "town": {
+   "title": "机关年度考核组织：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：考核把民主测评当成全面评价，实绩量化缺失。人手只够做一部分，你打算怎么安排？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，再安排剩下的工作",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "county": {
+   "title": "机关年度考核组织：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：考核把民主测评当成全面评价，实绩量化缺失。人手只够做一部分，你打算怎么安排？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，再安排剩下的工作",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "机关年度考核组织：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：考核把民主测评当成全面评价，实绩量化缺失。人手只够做一部分，你打算怎么安排？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，再安排剩下的工作",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省级年度考核组织：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：考核把民主测评当成全面评价，实绩量化缺失。人手只够做一部分，你打算怎么安排？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，再安排剩下的工作",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "中央机关考核规定：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：考核把民主测评当成全面评价，实绩量化缺失。人手只够做一部分，你打算怎么安排？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，再安排剩下的工作",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实绩核清评价依据，改进方法，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-personnel",
+  "index": 9,
+  "kind": 1,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true,
+ "crossMonthRoot": true
+},
+{
+ "id": "duty-personnel.F4.9.3",
+ "line": "duty-personnel",
+ "ownerLine": "org",
+ "title": "机关年度考核组织：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：考核把民主测评当成全面评价，实绩量化缺失。工作卡在这里，等你拿主意。\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "cross",
+ "bandScenes": {
+  "town": {
+   "title": "机关年度考核组织：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：考核把民主测评当成全面评价，实绩量化缺失。工作卡在这里，等你拿主意。\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，把双方分歧说清楚",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "county": {
+   "title": "机关年度考核组织：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：考核把民主测评当成全面评价，实绩量化缺失。工作卡在这里，等你拿主意。\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，把双方分歧说清楚",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "机关年度考核组织：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：考核把民主测评当成全面评价，实绩量化缺失。工作卡在这里，等你拿主意。\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，把双方分歧说清楚",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省级年度考核组织：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：考核把民主测评当成全面评价，实绩量化缺失。工作卡在这里，等你拿主意。\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，把双方分歧说清楚",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "中央机关考核规定：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：考核把民主测评当成全面评价，实绩量化缺失。工作卡在这里，等你拿主意。\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，把双方分歧说清楚",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实绩核清评价依据，改进方法，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-personnel",
+  "index": 9,
+  "kind": 3,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-personnel.F4.9.4",
+ "line": "duty-personnel",
+ "ownerLine": "org",
+ "title": "机关年度考核组织：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：考核把民主测评当成全面评价，实绩量化缺失。这周还得说明情况，你准备怎么办？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "bureau",
+ "bandScenes": {
+  "town": {
+   "title": "机关年度考核组织：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：考核把民主测评当成全面评价，实绩量化缺失。这周还得说明情况，你准备怎么办？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，如实说明还没弄清的地方",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "county": {
+   "title": "机关年度考核组织：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：考核把民主测评当成全面评价，实绩量化缺失。这周还得说明情况，你准备怎么办？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，如实说明还没弄清的地方",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "机关年度考核组织：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：考核把民主测评当成全面评价，实绩量化缺失。这周还得说明情况，你准备怎么办？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，如实说明还没弄清的地方",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省级年度考核组织：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：考核把民主测评当成全面评价，实绩量化缺失。这周还得说明情况，你准备怎么办？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，如实说明还没弄清的地方",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "中央机关考核规定：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：考核把民主测评当成全面评价，实绩量化缺失。这周还得说明情况，你准备怎么办？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，如实说明还没弄清的地方",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实绩核清评价依据，改进方法，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-personnel",
+  "index": 9,
+  "kind": 4,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-personnel.F4.9.5",
+ "line": "duty-personnel",
+ "ownerLine": "org",
+ "title": "机关年度考核组织：现在能算办完吗",
+ "body": "本机关有关承办环节说事情已经办完，你却发现：考核把民主测评当成全面评价，实绩量化缺失。有人建议先算完成、以后再补，你会怎么选？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "key",
+ "bandScenes": {
+  "town": {
+   "title": "机关年度考核组织：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：考核把民主测评当成全面评价，实绩量化缺失。有人建议先算完成、以后再补，你会怎么选？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，没做完就继续处理",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "county": {
+   "title": "机关年度考核组织：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：考核把民主测评当成全面评价，实绩量化缺失。有人建议先算完成、以后再补，你会怎么选？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，没做完就继续处理",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "机关年度考核组织：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：考核把民主测评当成全面评价，实绩量化缺失。有人建议先算完成、以后再补，你会怎么选？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，没做完就继续处理",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省级年度考核组织：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：考核把民主测评当成全面评价，实绩量化缺失。有人建议先算完成、以后再补，你会怎么选？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，没做完就继续处理",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "中央机关考核规定：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：考核把民主测评当成全面评价，实绩量化缺失。有人建议先算完成、以后再补，你会怎么选？\n依据：测评记录、实绩台账与评价结果。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按实绩核清评价依据，改进方法，没做完就继续处理",
+    "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "测评记录、实绩台账与评价结果",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按实绩核清评价依据，改进方法，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先改进实绩记录完整且可量化的考核项；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-personnel",
+  "index": 9,
+  "kind": 5,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true,
+ "crossMonthRoot": true
+},
+{
+ "id": "duty-personnel.F4.13.0",
+ "line": "duty-personnel",
+ "ownerLine": "org",
+ "title": "机关干部人事档案任前审核：说法对不上",
+ "body": "本机关有关承办环节送来的两份资料对不上：审核把材料齐全当成档案真实，涂改痕迹未鉴定。这周就要答复，你准备怎么办？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "own",
+ "bandScenes": {
+  "town": {
+   "title": "机关干部人事档案任前审核：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：审核把材料齐全当成档案真实，涂改痕迹未鉴定。这周就要答复，你准备怎么办？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "county": {
+   "title": "机关干部人事档案任前审核：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：审核把材料齐全当成档案真实，涂改痕迹未鉴定。这周就要答复，你准备怎么办？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "机关干部人事档案任前审核：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：审核把材料齐全当成档案真实，涂改痕迹未鉴定。这周就要答复，你准备怎么办？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省级任前档案审核：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：审核把材料齐全当成档案真实，涂改痕迹未鉴定。这周就要答复，你准备怎么办？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "中央干部人事档案工作规范：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：审核把材料齐全当成档案真实，涂改痕迹未鉴定。这周就要答复，你准备怎么办？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按鉴定核清档案真实，暂缓任用",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-personnel",
+  "index": 13,
+  "kind": 0,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-personnel.F4.13.1",
+ "line": "duty-personnel",
+ "ownerLine": "org",
+ "title": "机关干部人事档案任前审核：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。人手只够做一部分，你打算怎么安排？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "own",
+ "bandScenes": {
+  "town": {
+   "title": "机关干部人事档案任前审核：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。人手只够做一部分，你打算怎么安排？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，再安排剩下的工作",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "county": {
+   "title": "机关干部人事档案任前审核：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。人手只够做一部分，你打算怎么安排？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，再安排剩下的工作",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "机关干部人事档案任前审核：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。人手只够做一部分，你打算怎么安排？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，再安排剩下的工作",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省级任前档案审核：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。人手只够做一部分，你打算怎么安排？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，再安排剩下的工作",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "中央干部人事档案工作规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。人手只够做一部分，你打算怎么安排？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，再安排剩下的工作",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按鉴定核清档案真实，暂缓任用，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-personnel",
+  "index": 13,
+  "kind": 1,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true,
+ "crossMonthRoot": true
+},
+{
+ "id": "duty-personnel.F4.13.2",
+ "line": "duty-personnel",
+ "ownerLine": "org",
+ "title": "机关干部人事档案任前审核：事情还没解决",
+ "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。你准备怎么向对方说明情况？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "people",
+ "bandScenes": {
+  "town": {
+   "title": "机关干部人事档案任前审核：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。你准备怎么向对方说明情况？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，回头问问是否真的解决",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "people"
+  },
+  "county": {
+   "title": "机关干部人事档案任前审核：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。你准备怎么向对方说明情况？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，回头问问是否真的解决",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "city": {
+   "title": "机关干部人事档案任前审核：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。你准备怎么向对方说明情况？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，回头问问是否真的解决",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "people"
+  },
+  "province": {
+   "title": "省级任前档案审核：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。你准备怎么向对方说明情况？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，回头问问是否真的解决",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "people"
+  },
+  "central": {
+   "title": "中央干部人事档案工作规范：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。你准备怎么向对方说明情况？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，回头问问是否真的解决",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "people"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按鉴定核清档案真实，暂缓任用，回头问问是否真的解决",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "有回复就算解决，不再理会对方的追问",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 1,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-personnel",
+  "index": 13,
+  "kind": 2,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-personnel.F4.13.3",
+ "line": "duty-personnel",
+ "ownerLine": "org",
+ "title": "机关干部人事档案任前审核：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：审核把材料齐全当成档案真实，涂改痕迹未鉴定。工作卡在这里，等你拿主意。\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "cross",
+ "bandScenes": {
+  "town": {
+   "title": "机关干部人事档案任前审核：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：审核把材料齐全当成档案真实，涂改痕迹未鉴定。工作卡在这里，等你拿主意。\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，把双方分歧说清楚",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "county": {
+   "title": "机关干部人事档案任前审核：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：审核把材料齐全当成档案真实，涂改痕迹未鉴定。工作卡在这里，等你拿主意。\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，把双方分歧说清楚",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "机关干部人事档案任前审核：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：审核把材料齐全当成档案真实，涂改痕迹未鉴定。工作卡在这里，等你拿主意。\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，把双方分歧说清楚",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省级任前档案审核：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：审核把材料齐全当成档案真实，涂改痕迹未鉴定。工作卡在这里，等你拿主意。\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，把双方分歧说清楚",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "中央干部人事档案工作规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：审核把材料齐全当成档案真实，涂改痕迹未鉴定。工作卡在这里，等你拿主意。\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，把双方分歧说清楚",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按鉴定核清档案真实，暂缓任用，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-personnel",
+  "index": 13,
+  "kind": 3,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-personnel.F4.13.4",
+ "line": "duty-personnel",
+ "ownerLine": "org",
+ "title": "机关干部人事档案任前审核：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：审核把材料齐全当成档案真实，涂改痕迹未鉴定。这周还得说明情况，你准备怎么办？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "bureau",
+ "bandScenes": {
+  "town": {
+   "title": "机关干部人事档案任前审核：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：审核把材料齐全当成档案真实，涂改痕迹未鉴定。这周还得说明情况，你准备怎么办？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，如实说明还没弄清的地方",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "county": {
+   "title": "机关干部人事档案任前审核：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：审核把材料齐全当成档案真实，涂改痕迹未鉴定。这周还得说明情况，你准备怎么办？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，如实说明还没弄清的地方",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "机关干部人事档案任前审核：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：审核把材料齐全当成档案真实，涂改痕迹未鉴定。这周还得说明情况，你准备怎么办？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，如实说明还没弄清的地方",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省级任前档案审核：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：审核把材料齐全当成档案真实，涂改痕迹未鉴定。这周还得说明情况，你准备怎么办？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，如实说明还没弄清的地方",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "中央干部人事档案工作规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：审核把材料齐全当成档案真实，涂改痕迹未鉴定。这周还得说明情况，你准备怎么办？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，如实说明还没弄清的地方",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按鉴定核清档案真实，暂缓任用，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-personnel",
+  "index": 13,
+  "kind": 4,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-personnel.F4.13.5",
+ "line": "duty-personnel",
+ "ownerLine": "org",
+ "title": "机关干部人事档案任前审核：现在能算办完吗",
+ "body": "本机关有关承办环节说事情已经办完，你却发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。有人建议先算完成、以后再补，你会怎么选？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "key",
+ "bandScenes": {
+  "town": {
+   "title": "机关干部人事档案任前审核：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。有人建议先算完成、以后再补，你会怎么选？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，没做完就继续处理",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "county": {
+   "title": "机关干部人事档案任前审核：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。有人建议先算完成、以后再补，你会怎么选？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，没做完就继续处理",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "机关干部人事档案任前审核：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。有人建议先算完成、以后再补，你会怎么选？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，没做完就继续处理",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省级任前档案审核：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。有人建议先算完成、以后再补，你会怎么选？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，没做完就继续处理",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "中央干部人事档案工作规范：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：审核把材料齐全当成档案真实，涂改痕迹未鉴定。有人建议先算完成、以后再补，你会怎么选？\n依据：审核记录、涂改鉴定与佐证材料。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按鉴定核清档案真实，暂缓任用，没做完就继续处理",
+    "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "审核记录、涂改鉴定与佐证材料",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按鉴定核清档案真实，暂缓任用，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先核清鉴定与佐证完整的存疑材料；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-personnel",
+  "index": 13,
+  "kind": 5,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true,
+ "crossMonthRoot": true
+}
 ];
 })(typeof window !== 'undefined'
   ? (window.ST = window.ST || {})

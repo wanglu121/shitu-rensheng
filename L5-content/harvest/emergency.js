@@ -12231,7 +12231,5615 @@
    "M",
    "P"
   ]
- }
+ },
+{
+ "id": "health.F4.9.0",
+ "line": "health",
+ "ownerLine": "health",
+ "title": "公共卫生应急处置：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：应急物资清单齐全，实际效期与可调用量未核。这周就要答复，你准备怎么办？\n依据：物资清单、效期记录与调配演练。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "公共卫生应急处置：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：应急物资清单齐全，实际效期与可调用量未核。这周就要答复，你准备怎么办？\n依据：物资清单、效期记录与调配演练。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "公共卫生应急处置：说法对不上",
+   "body": "相关县级主管单位与本级承办环节送来的两份资料对不上：应急物资清单齐全，实际效期与可调用量未核。这周就要答复，你准备怎么办？\n依据：物资清单、效期记录与调配演练。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "全省公卫应急评估：说法对不上",
+   "body": "相关市级主管单位与本级承办环节送来的两份资料对不上：应急物资清单齐全，实际效期与可调用量未核。这周就要答复，你准备怎么办？\n依据：物资清单、效期记录与调配演练。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国公共卫生应急规范：说法对不上",
+   "body": "相关省级主管单位与本级承办环节送来的两份资料对不上：应急物资清单齐全，实际效期与可调用量未核。这周就要答复，你准备怎么办？\n依据：物资清单、效期记录与调配演练。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按效期核实可用量，及时轮换补充",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "health",
+  "index": 9,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "health.F4.9.1",
+ "line": "health",
+ "ownerLine": "health",
+ "title": "公共卫生应急处置：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：应急物资清单齐全，实际效期与可调用量未核。人手只够做一部分，你打算怎么安排？\n依据：物资清单、效期记录与调配演练。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "公共卫生应急处置：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：应急物资清单齐全，实际效期与可调用量未核。人手只够做一部分，你打算怎么安排？\n依据：物资清单、效期记录与调配演练。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，再安排剩下的工作",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "公共卫生应急处置：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：应急物资清单齐全，实际效期与可调用量未核。人手只够做一部分，你打算怎么安排？\n依据：物资清单、效期记录与调配演练。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，再安排剩下的工作",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "全省公卫应急评估：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：应急物资清单齐全，实际效期与可调用量未核。人手只够做一部分，你打算怎么安排？\n依据：物资清单、效期记录与调配演练。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，再安排剩下的工作",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国公共卫生应急规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：应急物资清单齐全，实际效期与可调用量未核。人手只够做一部分，你打算怎么安排？\n依据：物资清单、效期记录与调配演练。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，再安排剩下的工作",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按效期核实可用量，及时轮换补充，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "health",
+  "index": 9,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "health.F4.9.2",
+ "line": "health",
+ "ownerLine": "health",
+ "title": "公共卫生应急处置：事情还没解决",
+ "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：应急物资清单齐全，实际效期与可调用量未核。你准备怎么向对方说明情况？\n依据：物资清单、效期记录与调配演练。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "people",
+ "bandScenes": {
+  "county": {
+   "title": "公共卫生应急处置：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：应急物资清单齐全，实际效期与可调用量未核。你准备怎么向对方说明情况？\n依据：物资清单、效期记录与调配演练。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，回头问问是否真的解决",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "people"
+  },
+  "city": {
+   "title": "公共卫生应急处置：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：应急物资清单齐全，实际效期与可调用量未核。你准备怎么向对方说明情况？\n依据：物资清单、效期记录与调配演练。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，回头问问是否真的解决",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "province": {
+   "title": "全省公卫应急评估：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：应急物资清单齐全，实际效期与可调用量未核。你准备怎么向对方说明情况？\n依据：物资清单、效期记录与调配演练。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，回头问问是否真的解决",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "people"
+  },
+  "central": {
+   "title": "全国公共卫生应急规范：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：应急物资清单齐全，实际效期与可调用量未核。你准备怎么向对方说明情况？\n依据：物资清单、效期记录与调配演练。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，回头问问是否真的解决",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "people"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按效期核实可用量，及时轮换补充，回头问问是否真的解决",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "有回复就算解决，不再理会对方的追问",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 1,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "health",
+  "index": 9,
+  "kind": 2,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "health.F4.9.3",
+ "line": "health",
+ "ownerLine": "health",
+ "title": "公共卫生应急处置：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：应急物资清单齐全，实际效期与可调用量未核。工作卡在这里，等你拿主意。\n依据：物资清单、效期记录与调配演练。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "公共卫生应急处置：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：应急物资清单齐全，实际效期与可调用量未核。工作卡在这里，等你拿主意。\n依据：物资清单、效期记录与调配演练。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，把双方分歧说清楚",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "公共卫生应急处置：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：应急物资清单齐全，实际效期与可调用量未核。工作卡在这里，等你拿主意。\n依据：物资清单、效期记录与调配演练。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，把双方分歧说清楚",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "全省公卫应急评估：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：应急物资清单齐全，实际效期与可调用量未核。工作卡在这里，等你拿主意。\n依据：物资清单、效期记录与调配演练。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，把双方分歧说清楚",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国公共卫生应急规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：应急物资清单齐全，实际效期与可调用量未核。工作卡在这里，等你拿主意。\n依据：物资清单、效期记录与调配演练。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，把双方分歧说清楚",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按效期核实可用量，及时轮换补充，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "health",
+  "index": 9,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "health.F4.9.4",
+ "line": "health",
+ "ownerLine": "health",
+ "title": "公共卫生应急处置：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：应急物资清单齐全，实际效期与可调用量未核。这周还得说明情况，你准备怎么办？\n依据：物资清单、效期记录与调配演练。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "公共卫生应急处置：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：应急物资清单齐全，实际效期与可调用量未核。这周还得说明情况，你准备怎么办？\n依据：物资清单、效期记录与调配演练。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，如实说明还没弄清的地方",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "公共卫生应急处置：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：应急物资清单齐全，实际效期与可调用量未核。这周还得说明情况，你准备怎么办？\n依据：物资清单、效期记录与调配演练。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，如实说明还没弄清的地方",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "全省公卫应急评估：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：应急物资清单齐全，实际效期与可调用量未核。这周还得说明情况，你准备怎么办？\n依据：物资清单、效期记录与调配演练。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，如实说明还没弄清的地方",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国公共卫生应急规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：应急物资清单齐全，实际效期与可调用量未核。这周还得说明情况，你准备怎么办？\n依据：物资清单、效期记录与调配演练。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，如实说明还没弄清的地方",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按效期核实可用量，及时轮换补充，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "health",
+  "index": 9,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "health.F4.9.5",
+ "line": "health",
+ "ownerLine": "health",
+ "title": "公共卫生应急处置：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：应急物资清单齐全，实际效期与可调用量未核。有人建议先算完成、以后再补，你会怎么选？\n依据：物资清单、效期记录与调配演练。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "公共卫生应急处置：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：应急物资清单齐全，实际效期与可调用量未核。有人建议先算完成、以后再补，你会怎么选？\n依据：物资清单、效期记录与调配演练。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，没做完就继续处理",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "公共卫生应急处置：现在能算办完吗",
+   "body": "相关县级主管单位与本级承办环节说事情已经办完，你却发现：应急物资清单齐全，实际效期与可调用量未核。有人建议先算完成、以后再补，你会怎么选？\n依据：物资清单、效期记录与调配演练。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，没做完就继续处理",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "全省公卫应急评估：现在能算办完吗",
+   "body": "相关市级主管单位与本级承办环节说事情已经办完，你却发现：应急物资清单齐全，实际效期与可调用量未核。有人建议先算完成、以后再补，你会怎么选？\n依据：物资清单、效期记录与调配演练。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，没做完就继续处理",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国公共卫生应急规范：现在能算办完吗",
+   "body": "相关省级主管单位与本级承办环节说事情已经办完，你却发现：应急物资清单齐全，实际效期与可调用量未核。有人建议先算完成、以后再补，你会怎么选？\n依据：物资清单、效期记录与调配演练。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按效期核实可用量，及时轮换补充，没做完就继续处理",
+    "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "物资清单、效期记录与调配演练",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "livelihood",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按效期核实可用量，及时轮换补充，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先轮换效期临近且可替代的物资；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "health",
+  "index": 9,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "mem.F4.8.0",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "防汛抗旱物资：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：物资把借用协议当成自有储备，调运通道未核。这周就要答复，你准备怎么办？\n依据：储备清单、权属凭证与调运预案。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "防汛抗旱物资：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：物资把借用协议当成自有储备，调运通道未核。这周就要答复，你准备怎么办？\n依据：储备清单、权属凭证与调运预案。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "防汛抗旱物资：说法对不上",
+   "body": "相关县级主管单位与本级承办环节送来的两份资料对不上：物资把借用协议当成自有储备，调运通道未核。这周就要答复，你准备怎么办？\n依据：储备清单、权属凭证与调运预案。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域防汛物资检查：说法对不上",
+   "body": "相关市级主管单位与本级承办环节送来的两份资料对不上：物资把借用协议当成自有储备，调运通道未核。这周就要答复，你准备怎么办？\n依据：储备清单、权属凭证与调运预案。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国防汛抗旱物资规范：说法对不上",
+   "body": "相关省级主管单位与本级承办环节送来的两份资料对不上：物资把借用协议当成自有储备，调运通道未核。这周就要答复，你准备怎么办？\n依据：储备清单、权属凭证与调运预案。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "分开自有和协议储备，核验调运条件",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 8,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.8.1",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "防汛抗旱物资：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：物资把借用协议当成自有储备，调运通道未核。人手只够做一部分，你打算怎么安排？\n依据：储备清单、权属凭证与调运预案。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "防汛抗旱物资：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：物资把借用协议当成自有储备，调运通道未核。人手只够做一部分，你打算怎么安排？\n依据：储备清单、权属凭证与调运预案。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，再安排剩下的工作",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "防汛抗旱物资：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：物资把借用协议当成自有储备，调运通道未核。人手只够做一部分，你打算怎么安排？\n依据：储备清单、权属凭证与调运预案。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，再安排剩下的工作",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域防汛物资检查：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：物资把借用协议当成自有储备，调运通道未核。人手只够做一部分，你打算怎么安排？\n依据：储备清单、权属凭证与调运预案。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，再安排剩下的工作",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国防汛抗旱物资规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：物资把借用协议当成自有储备，调运通道未核。人手只够做一部分，你打算怎么安排？\n依据：储备清单、权属凭证与调运预案。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，再安排剩下的工作",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "分开自有和协议储备，核验调运条件，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 8,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "mem.F4.8.2",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "防汛抗旱物资：事情还没解决",
+ "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：物资把借用协议当成自有储备，调运通道未核。你准备怎么向对方说明情况？\n依据：储备清单、权属凭证与调运预案。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "people",
+ "bandScenes": {
+  "county": {
+   "title": "防汛抗旱物资：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：物资把借用协议当成自有储备，调运通道未核。你准备怎么向对方说明情况？\n依据：储备清单、权属凭证与调运预案。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，回头问问是否真的解决",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "people"
+  },
+  "city": {
+   "title": "防汛抗旱物资：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：物资把借用协议当成自有储备，调运通道未核。你准备怎么向对方说明情况？\n依据：储备清单、权属凭证与调运预案。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，回头问问是否真的解决",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "province": {
+   "title": "省域防汛物资检查：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：物资把借用协议当成自有储备，调运通道未核。你准备怎么向对方说明情况？\n依据：储备清单、权属凭证与调运预案。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，回头问问是否真的解决",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "people"
+  },
+  "central": {
+   "title": "全国防汛抗旱物资规范：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：物资把借用协议当成自有储备，调运通道未核。你准备怎么向对方说明情况？\n依据：储备清单、权属凭证与调运预案。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，回头问问是否真的解决",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "people"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "分开自有和协议储备，核验调运条件，回头问问是否真的解决",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "有回复就算解决，不再理会对方的追问",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 1,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 8,
+  "kind": 2,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.8.3",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "防汛抗旱物资：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：物资把借用协议当成自有储备，调运通道未核。工作卡在这里，等你拿主意。\n依据：储备清单、权属凭证与调运预案。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "防汛抗旱物资：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：物资把借用协议当成自有储备，调运通道未核。工作卡在这里，等你拿主意。\n依据：储备清单、权属凭证与调运预案。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，把双方分歧说清楚",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "防汛抗旱物资：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：物资把借用协议当成自有储备，调运通道未核。工作卡在这里，等你拿主意。\n依据：储备清单、权属凭证与调运预案。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，把双方分歧说清楚",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省域防汛物资检查：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：物资把借用协议当成自有储备，调运通道未核。工作卡在这里，等你拿主意。\n依据：储备清单、权属凭证与调运预案。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，把双方分歧说清楚",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国防汛抗旱物资规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：物资把借用协议当成自有储备，调运通道未核。工作卡在这里，等你拿主意。\n依据：储备清单、权属凭证与调运预案。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，把双方分歧说清楚",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "分开自有和协议储备，核验调运条件，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 8,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.8.4",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "防汛抗旱物资：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：物资把借用协议当成自有储备，调运通道未核。这周还得说明情况，你准备怎么办？\n依据：储备清单、权属凭证与调运预案。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "防汛抗旱物资：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：物资把借用协议当成自有储备，调运通道未核。这周还得说明情况，你准备怎么办？\n依据：储备清单、权属凭证与调运预案。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，如实说明还没弄清的地方",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "防汛抗旱物资：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：物资把借用协议当成自有储备，调运通道未核。这周还得说明情况，你准备怎么办？\n依据：储备清单、权属凭证与调运预案。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，如实说明还没弄清的地方",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省域防汛物资检查：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：物资把借用协议当成自有储备，调运通道未核。这周还得说明情况，你准备怎么办？\n依据：储备清单、权属凭证与调运预案。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，如实说明还没弄清的地方",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国防汛抗旱物资规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：物资把借用协议当成自有储备，调运通道未核。这周还得说明情况，你准备怎么办？\n依据：储备清单、权属凭证与调运预案。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，如实说明还没弄清的地方",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "分开自有和协议储备，核验调运条件，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 8,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.8.5",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "防汛抗旱物资：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：物资把借用协议当成自有储备，调运通道未核。有人建议先算完成、以后再补，你会怎么选？\n依据：储备清单、权属凭证与调运预案。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "防汛抗旱物资：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：物资把借用协议当成自有储备，调运通道未核。有人建议先算完成、以后再补，你会怎么选？\n依据：储备清单、权属凭证与调运预案。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，没做完就继续处理",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "防汛抗旱物资：现在能算办完吗",
+   "body": "相关县级主管单位与本级承办环节说事情已经办完，你却发现：物资把借用协议当成自有储备，调运通道未核。有人建议先算完成、以后再补，你会怎么选？\n依据：储备清单、权属凭证与调运预案。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，没做完就继续处理",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省域防汛物资检查：现在能算办完吗",
+   "body": "相关市级主管单位与本级承办环节说事情已经办完，你却发现：物资把借用协议当成自有储备，调运通道未核。有人建议先算完成、以后再补，你会怎么选？\n依据：储备清单、权属凭证与调运预案。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，没做完就继续处理",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国防汛抗旱物资规范：现在能算办完吗",
+   "body": "相关省级主管单位与本级承办环节说事情已经办完，你却发现：物资把借用协议当成自有储备，调运通道未核。有人建议先算完成、以后再补，你会怎么选？\n依据：储备清单、权属凭证与调运预案。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "分开自有和协议储备，核验调运条件，没做完就继续处理",
+    "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "储备清单、权属凭证与调运预案",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "分开自有和协议储备，核验调运条件，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先调运条件明确的储备点；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 8,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "mem.F4.9.0",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "危化品运输监管：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：运输台账把通行证办理当成全程监管，装卸环节未核。这周就要答复，你准备怎么办？\n依据：运输记录、装卸台账与资质核验。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "危化品运输监管：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：运输台账把通行证办理当成全程监管，装卸环节未核。这周就要答复，你准备怎么办？\n依据：运输记录、装卸台账与资质核验。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "危化品运输监管：说法对不上",
+   "body": "相关县级主管单位与本级承办环节送来的两份资料对不上：运输台账把通行证办理当成全程监管，装卸环节未核。这周就要答复，你准备怎么办？\n依据：运输记录、装卸台账与资质核验。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "全省危化运输监督：说法对不上",
+   "body": "相关市级主管单位与本级承办环节送来的两份资料对不上：运输台账把通行证办理当成全程监管，装卸环节未核。这周就要答复，你准备怎么办？\n依据：运输记录、装卸台账与资质核验。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国危化运输规范：说法对不上",
+   "body": "相关省级主管单位与本级承办环节送来的两份资料对不上：运输台账把通行证办理当成全程监管，装卸环节未核。这周就要答复，你准备怎么办？\n依据：运输记录、装卸台账与资质核验。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "核清装卸环节责任，依法查处违规装卸",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 9,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.9.1",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "危化品运输监管：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：运输台账把通行证办理当成全程监管，装卸环节未核。人手只够做一部分，你打算怎么安排？\n依据：运输记录、装卸台账与资质核验。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "危化品运输监管：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：运输台账把通行证办理当成全程监管，装卸环节未核。人手只够做一部分，你打算怎么安排？\n依据：运输记录、装卸台账与资质核验。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，再安排剩下的工作",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "危化品运输监管：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：运输台账把通行证办理当成全程监管，装卸环节未核。人手只够做一部分，你打算怎么安排？\n依据：运输记录、装卸台账与资质核验。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，再安排剩下的工作",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "全省危化运输监督：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：运输台账把通行证办理当成全程监管，装卸环节未核。人手只够做一部分，你打算怎么安排？\n依据：运输记录、装卸台账与资质核验。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，再安排剩下的工作",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国危化运输规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：运输台账把通行证办理当成全程监管，装卸环节未核。人手只够做一部分，你打算怎么安排？\n依据：运输记录、装卸台账与资质核验。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，再安排剩下的工作",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "核清装卸环节责任，依法查处违规装卸，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 9,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "mem.F4.9.2",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "危化品运输监管：事情还没解决",
+ "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：运输台账把通行证办理当成全程监管，装卸环节未核。你准备怎么向对方说明情况？\n依据：运输记录、装卸台账与资质核验。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "people",
+ "bandScenes": {
+  "county": {
+   "title": "危化品运输监管：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：运输台账把通行证办理当成全程监管，装卸环节未核。你准备怎么向对方说明情况？\n依据：运输记录、装卸台账与资质核验。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，回头问问是否真的解决",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "people"
+  },
+  "city": {
+   "title": "危化品运输监管：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：运输台账把通行证办理当成全程监管，装卸环节未核。你准备怎么向对方说明情况？\n依据：运输记录、装卸台账与资质核验。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，回头问问是否真的解决",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "province": {
+   "title": "全省危化运输监督：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：运输台账把通行证办理当成全程监管，装卸环节未核。你准备怎么向对方说明情况？\n依据：运输记录、装卸台账与资质核验。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，回头问问是否真的解决",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "people"
+  },
+  "central": {
+   "title": "全国危化运输规范：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：运输台账把通行证办理当成全程监管，装卸环节未核。你准备怎么向对方说明情况？\n依据：运输记录、装卸台账与资质核验。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，回头问问是否真的解决",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "people"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "核清装卸环节责任，依法查处违规装卸，回头问问是否真的解决",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "有回复就算解决，不再理会对方的追问",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 1,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 9,
+  "kind": 2,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.9.3",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "危化品运输监管：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：运输台账把通行证办理当成全程监管，装卸环节未核。工作卡在这里，等你拿主意。\n依据：运输记录、装卸台账与资质核验。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "危化品运输监管：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：运输台账把通行证办理当成全程监管，装卸环节未核。工作卡在这里，等你拿主意。\n依据：运输记录、装卸台账与资质核验。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，把双方分歧说清楚",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "危化品运输监管：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：运输台账把通行证办理当成全程监管，装卸环节未核。工作卡在这里，等你拿主意。\n依据：运输记录、装卸台账与资质核验。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，把双方分歧说清楚",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "全省危化运输监督：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：运输台账把通行证办理当成全程监管，装卸环节未核。工作卡在这里，等你拿主意。\n依据：运输记录、装卸台账与资质核验。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，把双方分歧说清楚",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国危化运输规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：运输台账把通行证办理当成全程监管，装卸环节未核。工作卡在这里，等你拿主意。\n依据：运输记录、装卸台账与资质核验。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，把双方分歧说清楚",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "核清装卸环节责任，依法查处违规装卸，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 9,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.9.4",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "危化品运输监管：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：运输台账把通行证办理当成全程监管，装卸环节未核。这周还得说明情况，你准备怎么办？\n依据：运输记录、装卸台账与资质核验。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "危化品运输监管：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：运输台账把通行证办理当成全程监管，装卸环节未核。这周还得说明情况，你准备怎么办？\n依据：运输记录、装卸台账与资质核验。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，如实说明还没弄清的地方",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "危化品运输监管：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：运输台账把通行证办理当成全程监管，装卸环节未核。这周还得说明情况，你准备怎么办？\n依据：运输记录、装卸台账与资质核验。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，如实说明还没弄清的地方",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "全省危化运输监督：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：运输台账把通行证办理当成全程监管，装卸环节未核。这周还得说明情况，你准备怎么办？\n依据：运输记录、装卸台账与资质核验。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，如实说明还没弄清的地方",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国危化运输规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：运输台账把通行证办理当成全程监管，装卸环节未核。这周还得说明情况，你准备怎么办？\n依据：运输记录、装卸台账与资质核验。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，如实说明还没弄清的地方",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "核清装卸环节责任，依法查处违规装卸，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 9,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.9.5",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "危化品运输监管：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：运输台账把通行证办理当成全程监管，装卸环节未核。有人建议先算完成、以后再补，你会怎么选？\n依据：运输记录、装卸台账与资质核验。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "危化品运输监管：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：运输台账把通行证办理当成全程监管，装卸环节未核。有人建议先算完成、以后再补，你会怎么选？\n依据：运输记录、装卸台账与资质核验。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，没做完就继续处理",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "危化品运输监管：现在能算办完吗",
+   "body": "相关县级主管单位与本级承办环节说事情已经办完，你却发现：运输台账把通行证办理当成全程监管，装卸环节未核。有人建议先算完成、以后再补，你会怎么选？\n依据：运输记录、装卸台账与资质核验。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，没做完就继续处理",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "全省危化运输监督：现在能算办完吗",
+   "body": "相关市级主管单位与本级承办环节说事情已经办完，你却发现：运输台账把通行证办理当成全程监管，装卸环节未核。有人建议先算完成、以后再补，你会怎么选？\n依据：运输记录、装卸台账与资质核验。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，没做完就继续处理",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国危化运输规范：现在能算办完吗",
+   "body": "相关省级主管单位与本级承办环节说事情已经办完，你却发现：运输台账把通行证办理当成全程监管，装卸环节未核。有人建议先算完成、以后再补，你会怎么选？\n依据：运输记录、装卸台账与资质核验。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "核清装卸环节责任，依法查处违规装卸，没做完就继续处理",
+    "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "运输记录、装卸台账与资质核验",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "核清装卸环节责任，依法查处违规装卸，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先查处装卸记录完整的违规线索；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 9,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "mem.F4.10.0",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "应急预案备案：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：预案把文本修订当成演练完成，关键环节未推演。这周就要答复，你准备怎么办？\n依据：预案版本、演练记录与推演评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "应急预案备案：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：预案把文本修订当成演练完成，关键环节未推演。这周就要答复，你准备怎么办？\n依据：预案版本、演练记录与推演评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按推演核验预案可行性，及时修订",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "应急预案备案：说法对不上",
+   "body": "相关县级主管单位与本级承办环节送来的两份资料对不上：预案把文本修订当成演练完成，关键环节未推演。这周就要答复，你准备怎么办？\n依据：预案版本、演练记录与推演评估。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按推演核验预案可行性，及时修订",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域预案备案评估：说法对不上",
+   "body": "相关市级主管单位与本级承办环节送来的两份资料对不上：预案把文本修订当成演练完成，关键环节未推演。这周就要答复，你准备怎么办？\n依据：预案版本、演练记录与推演评估。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按推演核验预案可行性，及时修订",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国应急预案管理规范：说法对不上",
+   "body": "相关省级主管单位与本级承办环节送来的两份资料对不上：预案把文本修订当成演练完成，关键环节未推演。这周就要答复，你准备怎么办？\n依据：预案版本、演练记录与推演评估。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按推演核验预案可行性，及时修订",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按推演核验预案可行性，及时修订",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 10,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.10.1",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "应急预案备案：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：预案把文本修订当成演练完成，关键环节未推演。人手只够做一部分，你打算怎么安排？\n依据：预案版本、演练记录与推演评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "应急预案备案：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：预案把文本修订当成演练完成，关键环节未推演。人手只够做一部分，你打算怎么安排？\n依据：预案版本、演练记录与推演评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，再安排剩下的工作",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "应急预案备案：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：预案把文本修订当成演练完成，关键环节未推演。人手只够做一部分，你打算怎么安排？\n依据：预案版本、演练记录与推演评估。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，再安排剩下的工作",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域预案备案评估：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：预案把文本修订当成演练完成，关键环节未推演。人手只够做一部分，你打算怎么安排？\n依据：预案版本、演练记录与推演评估。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，再安排剩下的工作",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国应急预案管理规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：预案把文本修订当成演练完成，关键环节未推演。人手只够做一部分，你打算怎么安排？\n依据：预案版本、演练记录与推演评估。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，再安排剩下的工作",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按推演核验预案可行性，及时修订，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 10,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "mem.F4.10.2",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "应急预案备案：事情还没解决",
+ "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：预案把文本修订当成演练完成，关键环节未推演。你准备怎么向对方说明情况？\n依据：预案版本、演练记录与推演评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "people",
+ "bandScenes": {
+  "county": {
+   "title": "应急预案备案：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：预案把文本修订当成演练完成，关键环节未推演。你准备怎么向对方说明情况？\n依据：预案版本、演练记录与推演评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，回头问问是否真的解决",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "people"
+  },
+  "city": {
+   "title": "应急预案备案：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：预案把文本修订当成演练完成，关键环节未推演。你准备怎么向对方说明情况？\n依据：预案版本、演练记录与推演评估。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，回头问问是否真的解决",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "province": {
+   "title": "省域预案备案评估：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：预案把文本修订当成演练完成，关键环节未推演。你准备怎么向对方说明情况？\n依据：预案版本、演练记录与推演评估。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，回头问问是否真的解决",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "people"
+  },
+  "central": {
+   "title": "全国应急预案管理规范：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：预案把文本修订当成演练完成，关键环节未推演。你准备怎么向对方说明情况？\n依据：预案版本、演练记录与推演评估。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，回头问问是否真的解决",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "people"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按推演核验预案可行性，及时修订，回头问问是否真的解决",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "有回复就算解决，不再理会对方的追问",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 1,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 10,
+  "kind": 2,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.10.3",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "应急预案备案：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：预案把文本修订当成演练完成，关键环节未推演。工作卡在这里，等你拿主意。\n依据：预案版本、演练记录与推演评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "应急预案备案：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：预案把文本修订当成演练完成，关键环节未推演。工作卡在这里，等你拿主意。\n依据：预案版本、演练记录与推演评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，把双方分歧说清楚",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "应急预案备案：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：预案把文本修订当成演练完成，关键环节未推演。工作卡在这里，等你拿主意。\n依据：预案版本、演练记录与推演评估。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，把双方分歧说清楚",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省域预案备案评估：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：预案把文本修订当成演练完成，关键环节未推演。工作卡在这里，等你拿主意。\n依据：预案版本、演练记录与推演评估。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，把双方分歧说清楚",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国应急预案管理规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：预案把文本修订当成演练完成，关键环节未推演。工作卡在这里，等你拿主意。\n依据：预案版本、演练记录与推演评估。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，把双方分歧说清楚",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按推演核验预案可行性，及时修订，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 10,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.10.4",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "应急预案备案：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：预案把文本修订当成演练完成，关键环节未推演。这周还得说明情况，你准备怎么办？\n依据：预案版本、演练记录与推演评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "应急预案备案：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：预案把文本修订当成演练完成，关键环节未推演。这周还得说明情况，你准备怎么办？\n依据：预案版本、演练记录与推演评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，如实说明还没弄清的地方",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "应急预案备案：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：预案把文本修订当成演练完成，关键环节未推演。这周还得说明情况，你准备怎么办？\n依据：预案版本、演练记录与推演评估。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，如实说明还没弄清的地方",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省域预案备案评估：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：预案把文本修订当成演练完成，关键环节未推演。这周还得说明情况，你准备怎么办？\n依据：预案版本、演练记录与推演评估。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，如实说明还没弄清的地方",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国应急预案管理规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：预案把文本修订当成演练完成，关键环节未推演。这周还得说明情况，你准备怎么办？\n依据：预案版本、演练记录与推演评估。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，如实说明还没弄清的地方",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按推演核验预案可行性，及时修订，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 10,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.10.5",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "应急预案备案：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：预案把文本修订当成演练完成，关键环节未推演。有人建议先算完成、以后再补，你会怎么选？\n依据：预案版本、演练记录与推演评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "应急预案备案：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：预案把文本修订当成演练完成，关键环节未推演。有人建议先算完成、以后再补，你会怎么选？\n依据：预案版本、演练记录与推演评估。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，没做完就继续处理",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "应急预案备案：现在能算办完吗",
+   "body": "相关县级主管单位与本级承办环节说事情已经办完，你却发现：预案把文本修订当成演练完成，关键环节未推演。有人建议先算完成、以后再补，你会怎么选？\n依据：预案版本、演练记录与推演评估。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，没做完就继续处理",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省域预案备案评估：现在能算办完吗",
+   "body": "相关市级主管单位与本级承办环节说事情已经办完，你却发现：预案把文本修订当成演练完成，关键环节未推演。有人建议先算完成、以后再补，你会怎么选？\n依据：预案版本、演练记录与推演评估。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，没做完就继续处理",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国应急预案管理规范：现在能算办完吗",
+   "body": "相关省级主管单位与本级承办环节说事情已经办完，你却发现：预案把文本修订当成演练完成，关键环节未推演。有人建议先算完成、以后再补，你会怎么选？\n依据：预案版本、演练记录与推演评估。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按推演核验预案可行性，及时修订，没做完就继续处理",
+    "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "预案版本、演练记录与推演评估",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按推演核验预案可行性，及时修订，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先推演风险高且可操作的预案；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 10,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "mem.F4.14.0",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "事故警示教育：说法对不上",
+ "body": "本机关承办单位与同级协作机关送来的两份资料对不上：警示教育把参会签到当成整改落实，同类隐患未排查。这周就要答复，你准备怎么办？\n依据：教育记录、隐患排查与整改台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "事故警示教育：说法对不上",
+   "body": "本机关承办单位与同级协作机关送来的两份资料对不上：警示教育把参会签到当成整改落实，同类隐患未排查。这周就要答复，你准备怎么办？\n依据：教育记录、隐患排查与整改台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "事故警示教育：说法对不上",
+   "body": "相关县级主管单位与本级承办环节送来的两份资料对不上：警示教育把参会签到当成整改落实，同类隐患未排查。这周就要答复，你准备怎么办？\n依据：教育记录、隐患排查与整改台账。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域事故警示评估：说法对不上",
+   "body": "相关市级主管单位与本级承办环节送来的两份资料对不上：警示教育把参会签到当成整改落实，同类隐患未排查。这周就要答复，你准备怎么办？\n依据：教育记录、隐患排查与整改台账。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国事故警示教育规范：说法对不上",
+   "body": "相关省级主管单位与本级承办环节送来的两份资料对不上：警示教育把参会签到当成整改落实，同类隐患未排查。这周就要答复，你准备怎么办？\n依据：教育记录、隐患排查与整改台账。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按同类隐患核验排查，未排查的补课",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 14,
+  "kind": 0,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.14.1",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "事故警示教育：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：警示教育把参会签到当成整改落实，同类隐患未排查。人手只够做一部分，你打算怎么安排？\n依据：教育记录、隐患排查与整改台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "own",
+ "bandScenes": {
+  "county": {
+   "title": "事故警示教育：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：警示教育把参会签到当成整改落实，同类隐患未排查。人手只够做一部分，你打算怎么安排？\n依据：教育记录、隐患排查与整改台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，再安排剩下的工作",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "事故警示教育：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：警示教育把参会签到当成整改落实，同类隐患未排查。人手只够做一部分，你打算怎么安排？\n依据：教育记录、隐患排查与整改台账。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，再安排剩下的工作",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省域事故警示评估：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：警示教育把参会签到当成整改落实，同类隐患未排查。人手只够做一部分，你打算怎么安排？\n依据：教育记录、隐患排查与整改台账。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，再安排剩下的工作",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "全国事故警示教育规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：警示教育把参会签到当成整改落实，同类隐患未排查。人手只够做一部分，你打算怎么安排？\n依据：教育记录、隐患排查与整改台账。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，再安排剩下的工作",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按同类隐患核验排查，未排查的补课，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 14,
+  "kind": 1,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "mem.F4.14.2",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "事故警示教育：事情还没解决",
+ "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：警示教育把参会签到当成整改落实，同类隐患未排查。你准备怎么向对方说明情况？\n依据：教育记录、隐患排查与整改台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "people",
+ "bandScenes": {
+  "county": {
+   "title": "事故警示教育：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：警示教育把参会签到当成整改落实，同类隐患未排查。你准备怎么向对方说明情况？\n依据：教育记录、隐患排查与整改台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，回头问问是否真的解决",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "people"
+  },
+  "city": {
+   "title": "事故警示教育：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：警示教育把参会签到当成整改落实，同类隐患未排查。你准备怎么向对方说明情况？\n依据：教育记录、隐患排查与整改台账。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，回头问问是否真的解决",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "province": {
+   "title": "省域事故警示评估：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：警示教育把参会签到当成整改落实，同类隐患未排查。你准备怎么向对方说明情况？\n依据：教育记录、隐患排查与整改台账。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，回头问问是否真的解决",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "people"
+  },
+  "central": {
+   "title": "全国事故警示教育规范：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：警示教育把参会签到当成整改落实，同类隐患未排查。你准备怎么向对方说明情况？\n依据：教育记录、隐患排查与整改台账。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，回头问问是否真的解决",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "people"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按同类隐患核验排查，未排查的补课，回头问问是否真的解决",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "有回复就算解决，不再理会对方的追问",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 1,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 14,
+  "kind": 2,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.14.3",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "事故警示教育：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：警示教育把参会签到当成整改落实，同类隐患未排查。工作卡在这里，等你拿主意。\n依据：教育记录、隐患排查与整改台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "cross",
+ "bandScenes": {
+  "county": {
+   "title": "事故警示教育：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：警示教育把参会签到当成整改落实，同类隐患未排查。工作卡在这里，等你拿主意。\n依据：教育记录、隐患排查与整改台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，把双方分歧说清楚",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "事故警示教育：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：警示教育把参会签到当成整改落实，同类隐患未排查。工作卡在这里，等你拿主意。\n依据：教育记录、隐患排查与整改台账。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，把双方分歧说清楚",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省域事故警示评估：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：警示教育把参会签到当成整改落实，同类隐患未排查。工作卡在这里，等你拿主意。\n依据：教育记录、隐患排查与整改台账。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，把双方分歧说清楚",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "全国事故警示教育规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：警示教育把参会签到当成整改落实，同类隐患未排查。工作卡在这里，等你拿主意。\n依据：教育记录、隐患排查与整改台账。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，把双方分歧说清楚",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按同类隐患核验排查，未排查的补课，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 14,
+  "kind": 3,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": true,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "D@gov.head",
+  "E@gov.head"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.14.4",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "事故警示教育：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：警示教育把参会签到当成整改落实，同类隐患未排查。这周还得说明情况，你准备怎么办？\n依据：教育记录、隐患排查与整改台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "bureau",
+ "bandScenes": {
+  "county": {
+   "title": "事故警示教育：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：警示教育把参会签到当成整改落实，同类隐患未排查。这周还得说明情况，你准备怎么办？\n依据：教育记录、隐患排查与整改台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，如实说明还没弄清的地方",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "事故警示教育：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：警示教育把参会签到当成整改落实，同类隐患未排查。这周还得说明情况，你准备怎么办？\n依据：教育记录、隐患排查与整改台账。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，如实说明还没弄清的地方",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省域事故警示评估：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：警示教育把参会签到当成整改落实，同类隐患未排查。这周还得说明情况，你准备怎么办？\n依据：教育记录、隐患排查与整改台账。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，如实说明还没弄清的地方",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "全国事故警示教育规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：警示教育把参会签到当成整改落实，同类隐患未排查。这周还得说明情况，你准备怎么办？\n依据：教育记录、隐患排查与整改台账。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，如实说明还没弄清的地方",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按同类隐患核验排查，未排查的补课，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 14,
+  "kind": 4,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily"
+},
+{
+ "id": "mem.F4.14.5",
+ "line": "mem",
+ "ownerLine": "mem",
+ "title": "事故警示教育：现在能算办完吗",
+ "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：警示教育把参会签到当成整改落实，同类隐患未排查。有人建议先算完成、以后再补，你会怎么选？\n依据：教育记录、隐患排查与整改台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+ "source": "key",
+ "bandScenes": {
+  "county": {
+   "title": "事故警示教育：现在能算办完吗",
+   "body": "本机关承办单位与同级协作机关说事情已经办完，你却发现：警示教育把参会签到当成整改落实，同类隐患未排查。有人建议先算完成、以后再补，你会怎么选？\n依据：教育记录、隐患排查与整改台账。\n边界：跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，没做完就继续处理",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "county",
+   "sceneScale": "local",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "事故警示教育：现在能算办完吗",
+   "body": "相关县级主管单位与本级承办环节说事情已经办完，你却发现：警示教育把参会签到当成整改落实，同类隐患未排查。有人建议先算完成、以后再补，你会怎么选？\n依据：教育记录、隐患排查与整改台账。\n边界：下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，没做完就继续处理",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "city",
+   "sceneScale": "local",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省域事故警示评估：现在能算办完吗",
+   "body": "相关市级主管单位与本级承办环节说事情已经办完，你却发现：警示教育把参会签到当成整改落实，同类隐患未排查。有人建议先算完成、以后再补，你会怎么选？\n依据：教育记录、隐患排查与整改台账。\n边界：地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，没做完就继续处理",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "province",
+   "sceneScale": "regional",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "全国事故警示教育规范：现在能算办完吗",
+   "body": "相关省级主管单位与本级承办环节说事情已经办完，你却发现：警示教育把参会签到当成整改落实，同类隐患未排查。有人建议先算完成、以后再补，你会怎么选？\n依据：教育记录、隐患排查与整改台账。\n边界：地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "actions": [
+    "按同类隐患核验排查，未排查的补课，没做完就继续处理",
+    "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "教育记录、隐患排查与整改台账",
+   "band": "central",
+   "sceneScale": "national",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "agri_water",
+ "affair": "executive",
+ "scope": "external",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按同类隐患核验排查，未排查的补课，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先排查隐患类型明确且可对照的企业；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "mem",
+  "index": 14,
+  "kind": 5,
+  "internal": false
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "business",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov"
+ ],
+ "vbuild": "daily",
+ "crossMonthRoot": true
+},
+{
+ "id": "duty-office.F4.13.0",
+ "line": "duty-office",
+ "ownerLine": "office",
+ "title": "机关应急物资管理：说法对不上",
+ "body": "本机关有关承办环节送来的两份资料对不上：管理把清单更新当成储备到位，实物盘点未做。这周就要答复，你准备怎么办？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "own",
+ "bandScenes": {
+  "town": {
+   "title": "机关应急物资管理：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：管理把清单更新当成储备到位，实物盘点未做。这周就要答复，你准备怎么办？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "county": {
+   "title": "机关应急物资管理：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：管理把清单更新当成储备到位，实物盘点未做。这周就要答复，你准备怎么办？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "机关应急物资管理：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：管理把清单更新当成储备到位，实物盘点未做。这周就要答复，你准备怎么办？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省级应急物资检查：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：管理把清单更新当成储备到位，实物盘点未做。这周就要答复，你准备怎么办？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "中央机关应急管理规范：说法对不上",
+   "body": "本机关有关承办环节送来的两份资料对不上：管理把清单更新当成储备到位，实物盘点未做。这周就要答复，你准备怎么办？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "删掉对不上的记录，按汇总表答复已经没有问题"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按盘点核清实际储备，及时轮换",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "删掉对不上的记录，按汇总表答复已经没有问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-office",
+  "index": 13,
+  "kind": 0,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-office.F4.13.1",
+ "line": "duty-office",
+ "ownerLine": "office",
+ "title": "机关应急物资管理：先做哪一部分",
+ "body": "新一轮工作要开始了，却发现：管理把清单更新当成储备到位，实物盘点未做。人手只够做一部分，你打算怎么安排？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "own",
+ "bandScenes": {
+  "town": {
+   "title": "机关应急物资管理：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：管理把清单更新当成储备到位，实物盘点未做。人手只够做一部分，你打算怎么安排？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，再安排剩下的工作",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "own"
+  },
+  "county": {
+   "title": "机关应急物资管理：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：管理把清单更新当成储备到位，实物盘点未做。人手只够做一部分，你打算怎么安排？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，再安排剩下的工作",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "own"
+  },
+  "city": {
+   "title": "机关应急物资管理：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：管理把清单更新当成储备到位，实物盘点未做。人手只够做一部分，你打算怎么安排？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，再安排剩下的工作",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "own"
+  },
+  "province": {
+   "title": "省级应急物资检查：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：管理把清单更新当成储备到位，实物盘点未做。人手只够做一部分，你打算怎么安排？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，再安排剩下的工作",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "own"
+  },
+  "central": {
+   "title": "中央机关应急管理规范：先做哪一部分",
+   "body": "新一轮工作要开始了，却发现：管理把清单更新当成储备到位，实物盘点未做。人手只够做一部分，你打算怎么安排？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，再安排剩下的工作",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "把没做的也算完成，不说明人手和时间缺口"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "own"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按盘点核清实际储备，及时轮换，再安排剩下的工作",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "把没做的也算完成，不说明人手和时间缺口",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-office",
+  "index": 13,
+  "kind": 1,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true,
+ "crossMonthRoot": true
+},
+{
+ "id": "duty-office.F4.13.2",
+ "line": "duty-office",
+ "ownerLine": "office",
+ "title": "机关应急物资管理：事情还没解决",
+ "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：管理把清单更新当成储备到位，实物盘点未做。你准备怎么向对方说明情况？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "people",
+ "bandScenes": {
+  "town": {
+   "title": "机关应急物资管理：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：管理把清单更新当成储备到位，实物盘点未做。你准备怎么向对方说明情况？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，回头问问是否真的解决",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "people"
+  },
+  "county": {
+   "title": "机关应急物资管理：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：管理把清单更新当成储备到位，实物盘点未做。你准备怎么向对方说明情况？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，回头问问是否真的解决",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "people"
+  },
+  "city": {
+   "title": "机关应急物资管理：事情还没解决",
+   "body": "对方又来反映，事情并没有像上次回复说的那样解决。这次发现：管理把清单更新当成储备到位，实物盘点未做。你准备怎么向对方说明情况？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，回头问问是否真的解决",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "people"
+  },
+  "province": {
+   "title": "省级应急物资检查：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：管理把清单更新当成储备到位，实物盘点未做。你准备怎么向对方说明情况？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，回头问问是否真的解决",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "people"
+  },
+  "central": {
+   "title": "中央机关应急管理规范：事情还没解决",
+   "body": "好几个地方都反映，事情没有报告里说的那么顺利。这次发现：管理把清单更新当成储备到位，实物盘点未做。你准备怎么向对方说明情况？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，回头问问是否真的解决",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "有回复就算解决，不再理会对方的追问"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "people"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按盘点核清实际储备，及时轮换，回头问问是否真的解决",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "有回复就算解决，不再理会对方的追问",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 1,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-office",
+  "index": 13,
+  "kind": 2,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-office.F4.13.3",
+ "line": "duty-office",
+ "ownerLine": "office",
+ "title": "机关应急物资管理：双方谈不拢",
+ "body": "合作双方各信一套资料，谁也说服不了谁：管理把清单更新当成储备到位，实物盘点未做。工作卡在这里，等你拿主意。\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "cross",
+ "bandScenes": {
+  "town": {
+   "title": "机关应急物资管理：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：管理把清单更新当成储备到位，实物盘点未做。工作卡在这里，等你拿主意。\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，把双方分歧说清楚",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "cross"
+  },
+  "county": {
+   "title": "机关应急物资管理：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：管理把清单更新当成储备到位，实物盘点未做。工作卡在这里，等你拿主意。\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，把双方分歧说清楚",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "cross"
+  },
+  "city": {
+   "title": "机关应急物资管理：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：管理把清单更新当成储备到位，实物盘点未做。工作卡在这里，等你拿主意。\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，把双方分歧说清楚",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "cross"
+  },
+  "province": {
+   "title": "省级应急物资检查：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：管理把清单更新当成储备到位，实物盘点未做。工作卡在这里，等你拿主意。\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，把双方分歧说清楚",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "cross"
+  },
+  "central": {
+   "title": "中央机关应急管理规范：双方谈不拢",
+   "body": "合作双方各信一套资料，谁也说服不了谁：管理把清单更新当成储备到位，实物盘点未做。工作卡在这里，等你拿主意。\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，把双方分歧说清楚",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "采用一方说法，删去另一方意见，记录为双方同意"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "cross"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按盘点核清实际储备，及时轮换，把双方分歧说清楚",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "采用一方说法，删去另一方意见，记录为双方同意",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-office",
+  "index": 13,
+  "kind": 3,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-office.F4.13.4",
+ "line": "duty-office",
+ "ownerLine": "office",
+ "title": "机关应急物资管理：又查出了问题",
+ "body": "本来准备沿用上次的结果，新资料却显示：管理把清单更新当成储备到位，实物盘点未做。这周还得说明情况，你准备怎么办？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "bureau",
+ "bandScenes": {
+  "town": {
+   "title": "机关应急物资管理：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：管理把清单更新当成储备到位，实物盘点未做。这周还得说明情况，你准备怎么办？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，如实说明还没弄清的地方",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "bureau"
+  },
+  "county": {
+   "title": "机关应急物资管理：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：管理把清单更新当成储备到位，实物盘点未做。这周还得说明情况，你准备怎么办？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，如实说明还没弄清的地方",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "bureau"
+  },
+  "city": {
+   "title": "机关应急物资管理：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：管理把清单更新当成储备到位，实物盘点未做。这周还得说明情况，你准备怎么办？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，如实说明还没弄清的地方",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "bureau"
+  },
+  "province": {
+   "title": "省级应急物资检查：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：管理把清单更新当成储备到位，实物盘点未做。这周还得说明情况，你准备怎么办？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，如实说明还没弄清的地方",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "bureau"
+  },
+  "central": {
+   "title": "中央机关应急管理规范：又查出了问题",
+   "body": "本来准备沿用上次的结果，新资料却显示：管理把清单更新当成储备到位，实物盘点未做。这周还得说明情况，你准备怎么办？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，如实说明还没弄清的地方",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "照搬上次结果，不写新发现的问题"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "bureau"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按盘点核清实际储备，及时轮换，如实说明还没弄清的地方",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "照搬上次结果，不写新发现的问题",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-office",
+  "index": 13,
+  "kind": 4,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true
+},
+{
+ "id": "duty-office.F4.13.5",
+ "line": "duty-office",
+ "ownerLine": "office",
+ "title": "机关应急物资管理：现在能算办完吗",
+ "body": "本机关有关承办环节说事情已经办完，你却发现：管理把清单更新当成储备到位，实物盘点未做。有人建议先算完成、以后再补，你会怎么选？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+ "source": "key",
+ "bandScenes": {
+  "town": {
+   "title": "机关应急物资管理：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：管理把清单更新当成储备到位，实物盘点未做。有人建议先算完成、以后再补，你会怎么选？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，没做完就继续处理",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "town",
+   "sceneScale": "unit",
+   "targetBands": [
+    "town"
+   ],
+   "source": "key"
+  },
+  "county": {
+   "title": "机关应急物资管理：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：管理把清单更新当成储备到位，实物盘点未做。有人建议先算完成、以后再补，你会怎么选？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，没做完就继续处理",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "county",
+   "sceneScale": "unit",
+   "targetBands": [
+    "county"
+   ],
+   "source": "key"
+  },
+  "city": {
+   "title": "机关应急物资管理：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：管理把清单更新当成储备到位，实物盘点未做。有人建议先算完成、以后再补，你会怎么选？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，没做完就继续处理",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "city",
+   "sceneScale": "unit",
+   "targetBands": [
+    "city"
+   ],
+   "source": "key"
+  },
+  "province": {
+   "title": "省级应急物资检查：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：管理把清单更新当成储备到位，实物盘点未做。有人建议先算完成、以后再补，你会怎么选？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，没做完就继续处理",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "province",
+   "sceneScale": "unit",
+   "targetBands": [
+    "province"
+   ],
+   "source": "key"
+  },
+  "central": {
+   "title": "中央机关应急管理规范：现在能算办完吗",
+   "body": "本机关有关承办环节说事情已经办完，你却发现：管理把清单更新当成储备到位，实物盘点未做。有人建议先算完成、以后再补，你会怎么选？\n依据：清单台账、盘点记录与轮换计划。\n边界：仅办本机关资料、组织与保障；业务决定交有权机关。",
+   "actions": [
+    "按盘点核清实际储备，及时轮换，没做完就继续处理",
+    "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+    "把原件和不同意见交给能作决定的人，先等回复",
+    "先算办完，再把补材料的日期写到前面"
+   ],
+   "evidence": "清单台账、盘点记录与轮换计划",
+   "band": "central",
+   "sceneScale": "unit",
+   "targetBands": [
+    "central"
+   ],
+   "source": "key"
+  }
+ },
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "cluster": "office_affairs",
+ "affair": "executive",
+ "scope": "internal",
+ "opts": [
+  {
+   "act": "verify",
+   "text": "按盘点核清实际储备，及时轮换，没做完就继续处理",
+   "mods": {}
+  },
+  {
+   "act": "condition",
+   "text": "先轮换过期明确且可替代的物资；剩下的约好谁来做、什么时候做",
+   "mods": {}
+  },
+  {
+   "act": "defer",
+   "text": "把原件和不同意见交给能作决定的人，先等回复",
+   "mods": {}
+  },
+  {
+   "act": "push",
+   "text": "先算办完，再把补材料的日期写到前面",
+   "mods": {
+    "overreach": 1,
+    "noBenefit": true
+   }
+  }
+ ],
+ "urgency": 0,
+ "priority": 2,
+ "decay": 0,
+ "flags": {
+  "overreach": true
+ },
+ "authoredScenarios": true,
+ "factFill": {
+  "line": "duty-office",
+  "index": 13,
+  "kind": 5,
+  "internal": true
+ },
+ "slots": {},
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M",
+  "P"
+ ],
+ "phase": 4,
+ "size": 0.5,
+ "version": 4,
+ "achievement": "office",
+ "foundationDaily": true,
+ "portfolio": false,
+ "vkeys": [
+  "C@gov.staff",
+  "C@gov.inner",
+  "D@gov",
+  "E@gov",
+  "M@gov",
+  "P@gov",
+  "C@party.staff",
+  "C@party.inner",
+  "D@party",
+  "E@party",
+  "M@party",
+  "P@party",
+  "C@legal.staff",
+  "C@legal.inner",
+  "D@legal",
+  "E@legal",
+  "M@legal",
+  "P@legal",
+  "C@disc.staff",
+  "C@disc.inner",
+  "D@disc",
+  "E@disc",
+  "M@disc",
+  "P@disc",
+  "C@npc.staff",
+  "C@npc.inner",
+  "D@npc",
+  "E@npc",
+  "M@npc",
+  "P@npc"
+ ],
+ "vbuild": "daily",
+ "functionOnly": true,
+ "crossMonthRoot": true
+}
 ];
 })(typeof window !== 'undefined'
   ? (window.ST = window.ST || {})
