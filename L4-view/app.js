@@ -76,6 +76,17 @@
     }
     return rankName(lv);
   }
+  /* A·档案朱印（2026-12-12）：印章用职级简称（四主/二主…），全称仍在岗位行与完整头衔弹窗 */
+  function playerRankShort() {
+    var lv = S.lv;
+    var PP = ST.svc && ST.svc.postpath;
+    if (PP && PP.highConfigLv) {
+      var hcLv = PP.highConfigLv(S);
+      if (typeof hcLv === 'number' && hcLv > lv) lv = hcLv;
+    }
+    var r = ST.cfg.ranks && ST.cfg.ranks.byLv(lv);
+    return (r && r.short) || rankName(lv);
+  }
   function cfgPanels() {
     var p = ST.cfg.panel;
     if (p && p.panels && p.panels.length) return p.panels;
@@ -125,7 +136,7 @@
     top.appendChild(h('div', 'hero-name', S.name || '—'));
     /* 用户 2026-11-13：个人信息要能直接看到年龄（此前只在档案卡/终局卡里） */
     top.appendChild(h('span', 'hero-age', (S.age != null ? S.age : '—') + ' 岁'));
-    top.appendChild(h('span', 'badge rank', playerRankName()));
+    top.appendChild(h('span', 'badge rank', playerRankShort()));
 
     card.appendChild(top);
 
@@ -423,43 +434,49 @@
     var PR = ST.svc.promote;
     var ca = PR.canApply(S);
     var supplyCfg = ST.cfg.score.seniorVacancies;
-    var sh = sheet('仕途进度 · ' + playerRankName());
-    var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 10px;';
-    tip.textContent = ca.max ? '已经到最高职级。' : ca.senior ?
+    var sh = sheet('仕途进度 · ' + playerRankName(), { foot: ' ' });
+    sh.sheet.classList.add('promo-sheet');
+    /* 顶部一句话点题；规则长文收进「晋升规则」折叠，不再开篇糊一段灰字 */
+    var lead = h('div', 'pm-lead');
+    lead.textContent = ca.max ? '已经到最高职级。' : ca.senior ?
+      '高层晋升看年度竞选：资格达标后，与候选人同场评分、按排名录取。' :
+      '晋升要同时满足层级年限与岗位年限；满足后可自行申请，上级也会随机发起考察。';
+    sh.body.appendChild(lead);
+    var rules = h('details', 'pm-fold');
+    rules.appendChild(h('summary', null, '晋升规则'));
+    var ruleTxt = h('div', 'pm-fold-body');
+    ruleTxt.textContent = ca.max ? '已经到最高职级。' : ca.senior ?
       '先核对任职、绩效和政绩。每年 ' + supplyCfg.firstMonth + '—' + supplyCfg.lastMonth +
       ' 月可核验一次补缺机会；个人申请与组织考察共用结果。有缺、无缺都计次，下一次有缺概率增加 ' +
       Math.round(supplyCfg.openingStep * 100) + ' 个百分点，最高 ' + Math.round(supplyCfg.openingCap * 100) + '%。'
       : '晋升要同时满足层级年限与岗位年限。满足后可自行申请；上级也会在每年2—12月随机发起考察。';
-    sh.body.appendChild(tip);
-
-    /* 用户 2026-11-13：层级年限 / 岗位年限从主页移到晋升进度这里展示 */
+    rules.appendChild(ruleTxt);
+    sh.body.appendChild(rules);
     var E = ST.rt.engine;
-    var tLine = h('div', 'muted');
-    tLine.style.cssText = 'font-size:12px;line-height:1.8;margin:-4px 0 10px;';
-    tLine.textContent = '本级任职 ' + E.getTenure(S, 'rank') + ' 年 ' +
-      (E.tenureMonths ? E.tenureMonths(S, 'rank') : 0) + ' 月　·　本岗位 ' +
-      E.getTenure(S, 'post') + ' 年 ' +
-      (E.tenureMonths ? E.tenureMonths(S, 'post') : 0) + ' 月';
-    sh.body.appendChild(tLine);
     if (ST.svc.career) {
       var dg = ST.svc.career.diagnose(S);
-      sh.body.appendChild(h('h3', null, '生涯节奏'));
-      sh.body.appendChild(muted(dg.since ? '自' + calYear(dg.since.y) + '年' + dg.since.m +
+      var pace = h('details', 'pm-fold');
+      pace.appendChild(h('summary', null, '生涯节奏 · 本年考察 ' + (dg.orgAttempts + dg.ownAttempts) + ' 次'));
+      var pb = h('div', 'pm-fold-body');
+      pb.appendChild(muted(dg.since ? '自' + calYear(dg.since.y) + '年' + dg.since.m +
         '月开始记录；本年度已观察 ' + dg.months + ' 个月，资格满足 ' + dg.eligibleMonths + ' 个月。' :
         '从本版本继续游玩后开始记录，不补算旧年度的考察机会。'));
-      sh.body.appendChild(kv('本年实际晋升考察', '上级 ' + dg.orgAttempts + ' 次 · 自请 ' + dg.ownAttempts + ' 次'));
-      if (ca.senior) sh.body.appendChild(kv('本年补缺核验', (dg.vacancyChecks || 0) + ' 次（含无缺）'));
-      sh.body.appendChild(kv('考察通过', dg.passed + ' 次（任职以实际择岗为准）'));
-      sh.body.appendChild(kv('本年事项机会', '跨月接续 ' + dg.crossMonth + ' 件 · 立项入口 ' + dg.projectOffers + ' 件'));
+      pb.appendChild(kv('本年实际晋升考察', '上级 ' + dg.orgAttempts + ' 次 · 自请 ' + dg.ownAttempts + ' 次'));
+      if (ca.senior) pb.appendChild(kv('本年补缺核验', (dg.vacancyChecks || 0) + ' 次（含无缺）'));
+      pb.appendChild(kv('考察通过', dg.passed + ' 次（任职以实际择岗为准）'));
+      pb.appendChild(kv('本年事项机会', '跨月接续 ' + dg.crossMonth + ' 件 · 立项入口 ' + dg.projectOffers + ' 件'));
       var blockText = Object.keys(dg.blockers).map(function (k) { return k + ' ' + dg.blockers[k] + ' 个月'; }).join(' · ');
-      if (blockText) sh.body.appendChild(muted('月末未满足条件：' + blockText + '。同月可有多项限制。'));
-      sh.body.appendChild(muted(dg.current + (dg.last ? '；最近一次实际考察' +
+      if (blockText) pb.appendChild(muted('月末未满足条件：' + blockText + '。同月可有多项限制。'));
+      pb.appendChild(muted(dg.current + (dg.last ? '；最近一次实际考察' +
         (dg.last.ok ? '通过' : '未通过') + (dg.last.rank ? '，当时排名 ' + dg.last.rank + '/' + dg.last.total + '。' :
           typeof dg.last.p === 'number' ? '，当时机会 ' + Math.round(dg.last.p * 100) + '%。' : '。') :
         '。本年尚无实际晋升考察。')));
+      pace.appendChild(pb);
+      sh.body.appendChild(pace);
     }
 
+    /* 条件清单收进白卡；处分记录入口并入清单行，不再孤悬一个灰按钮 */
+    var condCard = h('div', 'pm-card');
     ca.items.forEach(function (x) {
       var row = h('div', 'pm-row' + (x.ok ? ' ok' : ''));
       row.appendChild(h('span', 'k', x.ok ? '✓' : '·'));
@@ -472,21 +489,44 @@
       }
       row.appendChild(label);
       row.appendChild(value);
-      /* 处分冻结行可点 → 弹出全部处分记录（用户 2026-11-11） */
       if (x.key === 'punish') {
         row.style.cursor = 'pointer';
         row.title = '点击查看处分与审查记录';
+        row.appendChild(h('span', 'pm-more', '记录 ›'));
         row.addEventListener('click', function () { openPunishSheet(); });
       }
-      sh.body.appendChild(row);
+      condCard.appendChild(row);
     });
-    var recordsBtn = h('button', 'btn ghost', '处分与审查记录');
-    recordsBtn.addEventListener('click', function () { openPunishSheet(); });
-    sh.body.appendChild(recordsBtn);
+    sh.body.appendChild(condCard);
 
     if (!ca.max) {
+      /* 评估分/机会做成数据条（大数字），公式细节收折叠，不再灰字段落 */
+      var stat = h('div', 'pm-stat');
+      var s1 = h('div', 'pm-stat-i');
+      s1.appendChild(h('b', null, (ca.S || 0).toFixed(2)));
+      s1.appendChild(h('span', null, '评估分'));
+      stat.appendChild(s1);
+      if (!ca.senior) {
+        var s2 = h('div', 'pm-stat-i');
+        s2.appendChild(h('b', null, Math.round((ca.p || 0) * 100) + '%'));
+        s2.appendChild(h('span', null, '本次机会'));
+        stat.appendChild(s2);
+        var s3 = h('div', 'pm-stat-i');
+        s3.appendChild(h('b', null, (ca.pv || 0).toFixed(2)));
+        s3.appendChild(h('span', null, '岗位匹配'));
+        stat.appendChild(s3);
+      } else if (ca.standing) {
+        var s4 = h('div', 'pm-stat-i');
+        s4.appendChild(h('b', null, ca.standing.rank + '/' + ca.standing.total));
+        s4.appendChild(h('span', null, '当前排名'));
+        stat.appendChild(s4);
+      }
+      sh.body.appendChild(stat);
+      var detail = h('details', 'pm-fold');
+      detail.appendChild(h('summary', null, '评估细节'));
+      var db = h('div', 'pm-fold-body');
       var extra = h('div', 'muted');
-      extra.style.cssText = 'font-size:12px;line-height:1.8;margin-top:10px;color:var(--ink-3);';
+      extra.style.cssText = 'font-size:12px;line-height:1.8;';
       extra.textContent = ca.senior ? '候选评估分 ' + (ca.S || 0).toFixed(2) +
         (ca.ok && ca.standing ? ' · 当前排名 ' + ca.standing.rank + '/' + ca.standing.total +
           ' · 本轮录取前 ' + ca.standing.slots + ' 名' :
@@ -497,41 +537,60 @@
           ? '\n家庭助力 ×' + (Math.round(ca.famBoost * 1000) / 1000) + '：对象的条件婚后乘在晋升概率上（人脉/口碑已折半入账）。'
           : '') +
         (ca.fame ? '\n本年「风评清廉」在册：组织评价好，评估与过会都略有加分。' : '');
-      sh.body.appendChild(extra);
+      db.appendChild(extra);
       if (ca.senior && ca.vacancyProgress) {
         var vp = ca.vacancyProgress;
-        sh.body.appendChild(muted('本级已有效核验 ' + vp.count + ' 次；下一次（第 ' + vp.attempt +
+        db.appendChild(muted('本级已有效核验 ' + vp.count + ' 次；下一次（第 ' + vp.attempt +
           ' 次）有缺概率 ' + Math.round(vp.opening * 100) + '%。资格不足、查看进度和同年重复提交不计次。'));
       }
       var edName = { bachelor:'本科', master:'硕士', doctor:'博士' }[S.education] || '本科';
       var edBoost = ST.svc.promote.educationBoost(S);
-      sh.body.appendChild(muted('学历：' + edName + ' · 本岗位层级助力 ×' + edBoost.toFixed(2) +
+      db.appendChild(muted('学历：' + edName + ' · 本岗位层级助力 ×' + edBoost.toFixed(2) +
         (ca.senior ? '，计入候选人竞争评分。' : '，计入晋升机会。') +
         '年限、政绩、处分和实际岗位空缺条件仍需满足。'));
+      detail.appendChild(db);
+      sh.body.appendChild(detail);
       if (ca.senior && ca.qualified && ca.vacancy &&
           ['ready', 'open'].indexOf(ca.vacancy.status) >= 0 && ca.standing) {
         sh.body.appendChild(h('h3', null, '本年度候选人 · ' + ca.standing.slots + ' 个名额 / ' +
           ca.standing.total + ' 人'));
         sh.body.appendChild(muted('对手依据普通玩法实测履历校准，与你共用资格和六项评分公式。有缺时按排名录取前 ' +
           ca.standing.slots + ' 名；你通过后优先选择可担任岗位，岗位好坏由自己的选择决定。名单年内固定。'));
+        /* 候选人明细收进可展开块：默认只露排名摘要，申请按钮常驻底栏不需长滚 */
+        var candBox = h('details', 'pm-cands');
+        var myRank = ca.standing.rank;
+        candBox.appendChild(h('summary', null, '展开候选人名单与评分 · 你当前第 ' + myRank + ' / ' + ca.standing.total));
         ca.standing.rows.forEach(function (r, index) {
           var line = h('div', 'pm-candidate');
-          line.style.cssText = 'font-size:12px;line-height:1.8;padding:10px 0;border-bottom:1px solid var(--line);';
-          line.appendChild(h('strong', null, (index + 1) + '. ' + r.label + ' · 综合分 ' + r.score.toFixed(4) +
-            (index < ca.standing.slots ? ' · 当前录取范围' : '')));
+          var hd = h('div', 'pm-cand-hd');
+          hd.appendChild(h('span', 'pm-rank' + (r.player ? ' me' : ''), String(index + 1)));
+          hd.appendChild(h('b', null, r.label));
+          hd.appendChild(h('span', 'pm-score', r.score.toFixed(2)));
+          if (index < ca.standing.slots) hd.appendChild(h('span', 'pm-in', '录取范围'));
+          line.appendChild(hd);
           var p = r.player ? S : r.profile, sc = r.player ? PR.seniorScore(S) : r;
-          line.appendChild(muted(p.post.deptName + ' · ' + p.post.title));
-          line.appendChild(muted(p.age + '岁 · ' +
+          line.appendChild(h('div', 'pm-cand-sub', p.post.deptName + ' · ' + p.post.title));
+          line.appendChild(h('div', 'pm-cand-sub', p.age + '岁 · ' +
             ({ bachelor: '本科', master: '硕士', doctor: '博士' }[p.education] || '本科') +
             ' · 本级 ' + E.getTenure(p, 'rank') + ' 年 · 本岗 ' + E.getTenure(p, 'post') + ' 年'));
-          line.appendChild(muted('绩效 ' + sc.f.detail.perf + '（' + ST.svc.perf.bandName[p.perf.band] +
-            '） · 政绩 ' + sc.f.detail.polPts + '/' + sc.f.detail.bz + ' · 人脉 ' + p.attrs.net +
-            ' · 僚属 ' + p.attrs.sub + ' · 口碑 ' + p.attrs.rep));
-          line.appendChild(muted('审查风险 ' + sc.f.detail.risk + ' · ' +
-            ST.cfg.score.norm.f7_clean.tierName[sc.f.detail.punish] + ' · 基础分 ' + sc.baseS.toFixed(4) +
-            ' + 表现加分 ' + sc.bonus.toFixed(4) + '，学历 ×' + sc.eduBoost.toFixed(2)));
-          sh.body.appendChild(line);
+          var chips = h('div', 'pm-chips');
+          [['绩效', sc.f.detail.perf], ['政绩', sc.f.detail.polPts + '/' + sc.f.detail.bz],
+           ['人脉', p.attrs.net], ['僚属', p.attrs.sub], ['口碑', p.attrs.rep]].forEach(function (c) {
+            var chip = h('span', 'pm-chip');
+            chip.appendChild(h('i', null, c[0]));
+            chip.appendChild(h('b', null, String(c[1])));
+            chips.appendChild(chip);
+          });
+          line.appendChild(chips);
+          var fine = h('details', 'pm-cand-fine');
+          fine.appendChild(h('summary', null, '评分构成'));
+          fine.appendChild(h('div', 'pm-fold-body', '审查风险 ' + sc.f.detail.risk + ' · ' +
+            ST.cfg.score.norm.f7_clean.tierName[sc.f.detail.punish] + ' · 基础分 ' + sc.baseS.toFixed(2) +
+            ' + 表现加分 ' + sc.bonus.toFixed(2) + ' · 学历 ×' + sc.eduBoost.toFixed(2)));
+          line.appendChild(fine);
+          candBox.appendChild(line);
         });
+        sh.body.appendChild(candBox);
       }
     }
 
@@ -541,7 +600,7 @@
     var canAsk = ca.ok && !asked;
 
     var btn = h('button', 'btn primary');
-    btn.style.cssText = 'width:100%;margin-top:14px;';
+    btn.style.cssText = 'width:100%;';
     btn.textContent = ca.pending ? '已有待择岗安排，先完成任命' : ca.senior ? (canAsk ? '申请核验空缺并参加考察' :
       ca.vacancy ? ['none', 'unavailable'].indexOf(ca.vacancy.status) >= 0 ?
         '本年度补缺已核验，次年再试' : ca.vacancy.text : '暂未达到候选资格') : asked ? '本年度已进行晋升申请，次年可再申请'
@@ -588,7 +647,8 @@
           '本次申请未通过（本次机会 ' + Math.round(rp * 100) + '%）。停留时间会累积为下次的优势。');
       }
     });
-    sh.body.appendChild(btn);
+    if (sh.foot) sh.foot.appendChild(btn);
+    else sh.body.appendChild(btn);
     return sh;
   }
 
@@ -2463,9 +2523,9 @@
         b.appendChild(pe);
       } else {
         var tbl = h('div');
-        tbl.style.cssText = 'border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px;background:#fff;';
+        tbl.style.cssText = 'border:1px solid var(--md-outline-variant);border-radius:12px;overflow:hidden;margin-top:10px;background:var(--md-surface-container-low);';
         var hd = h('div');
-        hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 52px 60px;padding:9px 12px;background:#f7f3ec;' +
+        hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 52px 60px;padding:9px 12px;background:var(--md-surface-container);' +
           'font-size:11.5px;color:var(--ink-3);border-bottom:1px solid var(--line);';
         ['姓名', '机关职务', '关系', '在位'].forEach(function (c) {
           hd.appendChild(h('span', null, c));   /* 表头短标签，不截断 */
@@ -3415,6 +3475,14 @@
     top.appendChild(h('span', 'st-k', label));
     top.appendChild(h('b', 'st-v', String(val)));
     b.appendChild(top);
+    /* A·档案朱印（2026-12-12）：状态卡细进度条，宽度取真实数值；政绩无上限不画 */
+    if (label !== '累计政绩') {
+      var bar = h('i', 'st-bar');
+      var fill = h('i', null);
+      fill.style.width = Math.max(0, Math.min(100, val)) + '%';
+      bar.appendChild(fill);
+      b.appendChild(bar);
+    }
     var tiers = label === '健康' ? ['精力旺盛', '身体够用', '注意休养', '履职勉强'] :
       label === '僚属' ? ['一呼百应', '基本配合', '各有盘算', '配合不畅'] :
       label === '人脉' ? ['门路通畅', '往来正常', '点头之交', '门路有限'] :
@@ -3518,9 +3586,9 @@
       return sh;
     }
     var tbl = h('div');
-    tbl.style.cssText = 'border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:6px;background:#fff;';
+    tbl.style.cssText = 'border:1px solid var(--md-outline-variant);border-radius:12px;overflow:hidden;margin-top:6px;background:var(--md-surface-container-low);';
     var hd = h('div');
-    hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 64px;padding:9px 12px;background:#f7f3ec;font-size:11.5px;color:var(--ink-3);border-bottom:1px solid var(--line);';
+    hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 64px;padding:9px 12px;background:var(--md-surface-container);font-size:11.5px;color:var(--ink-3);border-bottom:1px solid var(--md-outline-variant);';
     ['姓名', '机关职务', '关系'].forEach(function (c) { hd.appendChild(h('span', null, c)); });
     tbl.appendChild(hd);
     ppl.forEach(function (p) {
@@ -3560,7 +3628,6 @@
     var card = h('div', 'card perf-card');
     var hd = h('div', 'card-hd');
     hd.appendChild(h('h2', null, '考核'));
-    hd.appendChild(h('span', 'aside', '年度绩效'));
     card.appendChild(hd);
     var y = yearScore();
     var row = h('button', 'perf-strip');
@@ -3572,12 +3639,13 @@
     row.appendChild(right);
     row.appendChild(h('span', 'perf-go', '历年 ›'));
     row.addEventListener('click', function () { perfModal(); });
-    card.appendChild(row);
-    var review = h('button', 'card-aside-btn', '年度述职 ›');
+    /* 年度述职并入卡头右侧（与「年度绩效」说明同区），不再孤悬一个灰按钮在金条下 */
+    var review = h('button', 'card-aside-btn perf-review', '年度述职 ›');
     review.setAttribute('type', 'button');
     review.setAttribute('data-focus-key', 'annual-review');
     review.addEventListener('click', annualModal);
-    card.appendChild(review);
+    hd.appendChild(review);
+    card.appendChild(row);
     return card;
   }
   function annualModal() {
