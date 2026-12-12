@@ -269,8 +269,15 @@ function run() {
       if (String(r.body || '').indexOf('转办与自动回复被算成实际解决') >= 0) caseKept++;
     });
     if (new Set(bodies).size !== 4) throw new Error('四个档位的正文没有各不相同');
-    var caseTexts = bodies.map(function (b) { return b.split(/\n依据[：:]/)[0]; });
-    if (new Set(caseTexts).size !== 1) throw new Error('案情在档位之间被改写了（应逐字相同）');
+    /* 2026-12-12 呈现机制接线后：档位差异改由场景首句口径承担（依据/边界行
+     * 按篇幅红线不进正文），案情保留改核卡点词逐档在场（下方 caseKept）。 */
+    var sceneFirst = bands.map(function (b) {
+      return String((tpl.bandScenes[b] || {}).body || '').split(/[。！？]/)[0];
+    });
+    bands.forEach(function (b, i) {
+      if (sceneFirst[i] && bodies[i].indexOf(sceneFirst[i]) < 0)
+        throw new Error(b + ' 档正文未取对应场景首句');
+    });
     if (optCount !== 4) throw new Error('有档位的选项不是四档');
     if (caseKept !== 4) throw new Error('案情在部分档位丢失了（保留 ' + caseKept + '/4）');
     /* 选项保留模板原案的具体措辞（档位差异体现在正文边界口径上） */

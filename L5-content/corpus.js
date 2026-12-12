@@ -426,11 +426,13 @@
       var scene = (tpl.bandScenes || {})[band];
       var plainOut;
       if (scene) {
-        /* 案情取模板原案，依据与边界按档位替换；选项保留原案措辞
-           ——普通模板没有五轴动作可换，用语料层的通用决策语替换反而丢案情。 */
+        /* 案情插槽（2026-12-12 呈现机制接线后）：场景正文即档位口径全文
+         * （首句按档位改写，依据/边界行按篇幅红线不再进正文），
+         * 直接采用场景正文；场景缺失时回退顶层原案。选项保留原案措辞
+         * ——普通模板没有五轴动作可换，用语料层的通用决策语替换反而丢案情。 */
         var mine = corpus.splitCase(tpl.body);
         var theirs = corpus.splitCase(scene.body);
-        var body2 = mine.caseText;
+        var body2 = theirs.caseText || mine.caseText;
         var ev = theirs.evidence || mine.evidence;
         var bd = theirs.boundary || mine.boundary;
         if (ev) body2 += '\n' + ev;
