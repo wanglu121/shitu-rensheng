@@ -1193,6 +1193,8 @@
   function refreshEvents(s) {
     if (!ST.svc || !ST.svc.gen) { s.monthEvents = null; return; }
     ST.svc.gen.monthly(s);          // M2-3：月初投放（含上月未办项的「放一放」累计）
+    /* M1 #6：节奏分层可观测——把本月四层分布记入档案（只读统计，不改抽卡/卡数/rng）。 */
+    if (ST.svc.rhythm && ST.svc.rhythm.record) ST.svc.rhythm.record(s);
   }
 
   E.refreshEvents = refreshEvents;

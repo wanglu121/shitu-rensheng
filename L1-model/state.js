@@ -101,6 +101,8 @@
       projects: [],          /* 3.5.17 项目链（只存结构，链节点事件现算重建） */
 
       stats: { months: 0, eventsDone: 0, promote: 0 },
+      /* M1 #6：投放节奏四层月度分布（可观测层，不改抽卡；详见 L0 rhythm.js） */
+      rhythmLog: [],
       asset: {
         income: 0,            /* 累计合法收入（元） */
         illegal: 0,            /* 非法所得（元） */
