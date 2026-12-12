@@ -77,8 +77,9 @@
       postHis: [],      /* 岗位履历（P0664 基层任职门槛用）：{ y, lv, band, kind, title, chief } */
       /* 履职档案（M1-1）：ledger=账本层（效果分账/衰减/来龙去脉，s.attrs 仍是唯一
        * 读点）；career=履历层（任职区间，从 postHis + 当前岗生成，不记事件流水）。
-       * 开局即有空结构，老档由 save.prepare 补齐；账本条目随结算追加。 */
-      record: { ledger: [], career: [] },
+       * annual=年度节点层（M1-4：考核定级/上级考核，实际发生才记、无定期会议）。
+       * 开局即有空结构，老档由 save.prepare 补齐；账本/节点随结算追加。 */
+      record: { ledger: [], career: [], annual: [] },
       lvYears: 0,        /* 本级已任职年数（卡 3.2 最低年限） */
       postYears: 0,      /* 同一岗位连续任职年数（6.2 任期届满用） */
       stayFix: 0,        /* 停留修正累加值（6.9） */

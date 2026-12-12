@@ -38,9 +38,10 @@
   R.ensure = function (s) {
     if (!s) return null;
     if (!s.record || typeof s.record !== 'object') {
-      s.record = { ledger: [], career: [] };
+      s.record = { ledger: [], career: [], annual: [] };
     }
     if (!Array.isArray(s.record.ledger)) s.record.ledger = [];
+    if (!Array.isArray(s.record.annual)) s.record.annual = [];
     if (!Array.isArray(s.record.career)) s.record.career = [];
     return s.record;
   };
@@ -133,6 +134,41 @@
     return typeof limit === 'number' ? out.slice(0, limit) : out;
   };
 
+  /* ---- 年度节点（M1-4）----
+   * 真源 REDESIGN 5.4：年度考核定级 / 会议 / 班子调整在档案可感知，
+   * 给调动/晋升稳定叙事节拍。**无定期会议**：会议只是工具，实际发生才记，
+   * 不设固定周期、不阻塞晋升（用户 2026-12-12 口径）。
+   * 节点 = 已发生的年度事实，两类：
+   *   · 'appraisal' 年度考核定级（每年结算写一条，来自 perfLog/engine.yearEnd）；
+   *   · 'personnel' 上级发起考核 / 班子调整窗口（personnelWindow 实际发起才写）。
+   * 只记结构化事实，不记事件流水、不改任何触发逻辑。 */
+  R.annual = function (s, node) {
+    if (!s || !node || typeof node.year !== 'number') return 0;
+    R.ensure(s);
+    if (!Array.isArray(s.record.annual)) s.record.annual = [];
+    /* 同一年同类节点只留一条（年度考核/人事窗口每年各一次），重复写覆盖后值 */
+    var i = -1;
+    for (var k = 0; k < s.record.annual.length; k++) {
+      if (s.record.annual[k].year === node.year && s.record.annual[k].kind === node.kind) { i = k; break; }
+    }
+    var rec = {
+      year: node.year, kind: node.kind,
+      band: node.band || null, score: (typeof node.score === 'number' ? node.score : null),
+      tier: node.tier || null, called: !!node.called, ok: !!node.ok,
+      note: node.note || null
+    };
+    if (i >= 0) s.record.annual[i] = rec; else s.record.annual.push(rec);
+    return 1;
+  };
+  /* 查年度节点：不传 year 返回全部（按年升序），传 year 只返回该年 */
+  R.annualOf = function (s, year) {
+    if (!s || !s.record || !Array.isArray(s.record.annual)) return [];
+    var out = typeof year === 'number'
+      ? s.record.annual.filter(function (n) { return n.year === year; })
+      : s.record.annual.slice();
+    return out.sort(function (a, b) { return a.year - b.year; });
+  };
+
   /* 履历区间：从 postHis（点）+ 当前 post 合并为连续区间（何地何岗位待多久）。
    * 真源"履历只记任职区间，不记事件流水"。连续相同 title/dept 的相邻点合并。 */
   R.career = function (s) {
@@ -169,6 +205,17 @@
   R.backfill = function (s) {
     R.ensure(s);
     R.career(s);
+    /* M1-4：历史年度考核从 perfLog 回填（有据可查的才填；上级考核结果
+     * 旧档无结构化留存，不编造 personnel 节点）。 */
+    if (Array.isArray(s.perfLog)) {
+      s.perfLog.forEach(function (p) {
+        if (p && typeof p.year === 'number') {
+          R.annual(s, { year: p.year, kind: 'appraisal',
+            score: (typeof p.score === 'number' ? p.score : null), tier: p.band || null,
+            note: '年度考核定级（历史回填）' });
+        }
+      });
+    }
   };
 
   ST.svc = ST.svc || {};

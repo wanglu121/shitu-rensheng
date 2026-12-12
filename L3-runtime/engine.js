@@ -652,6 +652,14 @@
     /* 历年考核沉淀（2026-11-09 用户定稿：考核卡点开要能看入职以来历年等次）。
      * 只追加日志数组，不改结算逻辑本身。 */
     (s.perfLog = s.perfLog || []).push({ year: s.perf.year, score: r.score, band: r.band });
+    /* M1-4：年度考核定级写入档案节点（结构化，供 UI/Matter 消费；不改结算）。
+     * 与 perfLog 同源同值，perfLog 保留为兼容旧读点；档案是重构后的单一呈现层。 */
+    if (ST.svc.record && ST.svc.record.annual) {
+      ST.svc.record.annual(s, {
+        year: s.perf.year, kind: 'appraisal', score: r.score, tier: r.band,
+        note: '年度考核定级'
+      });
+    }
 
     /* A7（4.4）不合格分级处理 —— 按用户 2026-11-08 定稿的状态机执行：
      *
@@ -845,6 +853,17 @@
           ? '（人脉 ' + Math.round(s.attrs.net) + ' → 过会系数 ×' + pr.info.netBoost.toFixed(2) + '）' : ''));
       if (promoted) log.push('考核通过，予以提拔：晋升' + _R.name + '——待择岗');
       else log.push('考核未通过（未获提拔）');
+      /* M1-4：上级发起考核（班子调整窗口）实际发生才写档案节点——
+       * 无定期会议、不阻塞晋升：只有 pr.called（真正列入考核）才记，
+       * 未列入范围的上级考核不产生节点。 */
+      if (ST.svc.record && ST.svc.record.annual) {
+        ST.svc.record.annual(s, {
+          year: s.date.y, kind: 'personnel', called: true, ok: promoted,
+          tier: _R.name,
+          score: (pr.info && typeof pr.info.S === 'number') ? Math.round(pr.info.S * 100) / 100 : null,
+          note: promoted ? '考核通过，予以提拔' : '考核未通过（未获提拔）'
+        });
+      }
     }
 
     /* 无论升不升，岗位任职年数都 +1（仅 1 月窗：6.2 任期届满按同一岗位连续任职算） */
