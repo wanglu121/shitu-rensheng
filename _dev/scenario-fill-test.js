@@ -108,8 +108,21 @@ next(s);
 const ft=all.find(t=>t.id===G.followTplOf(fw));
 const firstFollow=resolve(s,ft,'facts-follow-1',fw);
 eq(firstFollow.ev.values.caseFacts,root.ev.values.caseFacts);
-ok(firstFollow.ev.body.includes(root.ev.body));ok(firstFollow.ev.body.includes('这次有了新消息'));
+/* 2026-12-13 用户纠偏：后续卡不再重贴原事件正文——前情由上情/当时选择交代，
+ * 新消息由 review 补充，正文只留承接句。 */
+ok(!firstFollow.ev.body.includes(root.ev.body),'后续不重贴原事件正文');
+ok(firstFollow.ev.body.includes('这次有了新消息'));
+ok(firstFollow.ev.body.length<200,'后续正文遵守篇幅约束');
 eq(firstFollow.rec.factResult.pending,F.review(fw,s).remaining);
+/* 同月撞题去重（2026-12-13 用户纠偏）：同题材同状态不同实例，
+ * 标题后缀与开场句按 uid 取变体，不再同月多卡一个模样。 */
+{
+  const titles=new Set();
+  for(let n=0;n<10;n++)titles.add(I.build(t,s,'title-div-'+n).title);
+  ok(titles.size>1,'同模板不同实例标题有变体');
+  ok(ST.content.corpus.openings.every(pool=>new Set(pool).size===pool.length),'开场句每状态备有变体');
+  ok(ST.content.corpus.factTitles.every(pool=>new Set(pool).size===pool.length),'标题后缀每状态备有变体');
+}
 ok(ST.rt.save.slotWrite(s,0),'实际存档成功');
 const restored=ST.rt.save.slotRead(0);ok(restored);
 eq(restored.followQueue,copy(s.followQueue),'后续条件与当前结果完整保存');
@@ -134,6 +147,9 @@ const staffReply=resolve(staff,all.find(t=>t.id===G.followTplOf(staffFollow)),'s
 eq(staffReply.rec.authority,'proposed','经办的补充意见仍须主管审定');
 ok(staffReply.rec.outcome.includes('实际成果尚未兑现'));
 eq(staffReply.rec.d.pol,0,'未审定的后续不能提前入账');
+/* 选项不再重复同一句权限尾巴（2026-12-13 用户纠偏）。 */
+ok(staffReply.ev.opts.filter(o=>o.decide!=='improper')
+  .every(o=>!o.text.includes('单位决定按权限审定')),'选项权限尾巴已去重');
 const moved=copy(s);moved.post=make('fin','D',81900,'city').post;
 G.onTransfer(moved);eq(moved.followQueue.length,0,'待核原业务随岗位移交');
 eq(ST.svc.template.checkAll(all).errors,[]);

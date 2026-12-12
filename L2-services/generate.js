@@ -713,8 +713,11 @@
       copy.targetBands=originalScene.targetBands.slice();
       copy.bandGate=[originalScene.band];
       copy.authoredScenarios=true;
-      copy.body='这件事又有了后续：\n' + originalScene.body +
-        '\n上次的办法有没有用？这次看看结果和还没解决的地方。';
+      /* 后续正文只留必要信息（2026-12-13 用户纠偏：后续卡把原事件正文全文
+       * 再拼一遍，加上前情、新消息、办理记录、职责行，十来行流水账）。
+       * 前情由「上情/当时选择」交代，新消息由 review 补充，这里一句话承接，
+       * 不再重贴原事件正文。 */
+      copy.body='这件事接着办：核对实际结果，看还有哪些没有解决。';
       if (fw.route === 'tranche' || fw.route === 'settlementStage')
         copy.body += '\n未到期部分继续明列，本次核对尚未判定失约。';
       if (!fw.personal) copy.opts=copy.opts.map(function(o,n) {
@@ -1486,6 +1489,9 @@
           ? '【上情：「' + fw.origin + '」已办结' + (fw.tierName ? '（' + fw.tierName + '）' : '') + '，有了新进展】'
           : '【上情：前一件事办结后，有了新进展】';
         if (fw.root && fw.root.choice) fpre += '\n当时选择：' + fw.root.choice.text;
+        /* 原事项记录保留一行当事人/地点/金额：后续模板正文没有这些槽，
+         * 这行是「同一件事」的唯一载体；堆砌的大头是原事件正文全文重贴，
+         * 已在 followTemplate 里去掉（2026-12-13 用户纠偏）。 */
         if (fw.root && fw.root.values) {
           var context = [], rootVals = fw.root.values;
           ['place', 'person', 'cadre', 'dept', 'project', 'amount', 'money'].forEach(function (k) {

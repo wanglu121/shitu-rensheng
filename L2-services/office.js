@@ -315,15 +315,19 @@
       var key = o.decide || ST.svc.inst.decisionKey(o.tier, o);
       var idx = ['accomplish', 'tradeoff', 'procedural', 'improper'].indexOf(key);
       if (!personal && !id.committee && tpl.version >= 3) {
-        var suffix = idx === 3 ? '' : id.role === 'C' ?
-          '；你核对原始依据并报主管，单位决定按权限审定' :
-          id.govHead && id.role !== 'M' ? '；按分工跟进，业务决定由主责机关作出' :
-          '；按本机关职责办理，权限外事项交有权机关';
-        return Object.assign({}, o, { text:o.text.replace(/[。；]+$/, '') + suffix, startProject:null });
+        /* 权限说明不再逐项追加（2026-12-13 用户纠偏：三个选项同一句
+         * 「；你核对原始依据并报主管，单位决定按权限审定」重复三遍，
+         * 经办前缀「拟办报主管：」更是同义反复）。权限边界由正文职责行
+         * 交代，选项只留各自的实质动作。 */
+        return Object.assign({}, o, { text:o.text.replace(/[。；]+$/, ''), startProject:null });
       }
       return Object.assign({}, o, { text: texts[idx >= 0 ? idx : 2], startProject: null });
     });
-    copy.body = String(copy.body || '') + '\n本轮职责：' + id.duty + '。';
+    /* 职责行只保留一份（2026-12-13 用户纠偏：后续卡职责行同义反复）：
+     * 后续环节已按岗位追加「职责：…」时不再重复通用版。 */
+    var bodyOut = String(copy.body || '');
+    if (bodyOut.indexOf('职责：') < 0) bodyOut += '\n本轮职责：' + id.duty + '。';
+    copy.body = bodyOut;
     return copy;
   };
   ST.svc.office = O;

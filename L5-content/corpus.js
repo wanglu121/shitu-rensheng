@@ -38,8 +38,47 @@
     yearEnd:     { label: '年底收官', note: '年底了，手头的事要收好尾' }
   };
 
+  /* —— 同月撞题去重（2026-12-13 用户纠偏：同月多卡同款标题、同款开场）——
+   * 标题后缀与开场句原来只按 kind 六选一，同月同 kind 的卡必然撞车。
+   * 各备几个变体，按「模板id+uid」哈希取用：确定性选择，不进指纹、
+   * 不动随机流（与槽值同一口径）。{person} 槽全量模板都有（目录组装期
+   * 按框句自动追加），只有原句式用槽的 kind 继续用槽。 */
+  function textHash(str) {
+    var h = 0, str2 = String(str || '');
+    for (var i = 0; i < str2.length; i++) h = (h * 31 + str2.charCodeAt(i)) >>> 0;
+    return h;
+  }
+  corpus.factTitles = [
+    ['说法对不上', '两份资料对不上', '口径不一致', '记录对不拢'],
+    ['先做哪一部分', '从哪头做起', '先办哪一头', '这一轮怎么分'],
+    ['事情还没解决', '问题没有办结', '答复没有兑现', '这事还没了'],
+    ['双方谈不拢', '两家谈不拢', '分歧没有化解', '两边僵住了'],
+    ['又查出了问题', '复查有新发现', '旧事有新情况', '又冒出新问题'],
+    ['现在能算办完吗', '能算办完了吗', '可以销号吗', '真办完了吗']
+  ];
+  /* 标题 = 题材主题 + 状态短语；主题保留原题（含档位改写），只换后缀。 */
+  corpus.factTitle = function (tpl, uid) {
+    var meta = tpl && tpl.factFill, title = String((tpl && tpl.title) || '');
+    if (!meta || !title) return title;
+    var pool = corpus.factTitles[meta.kind];
+    if (!pool || !pool.length) return title;
+    var cut = title.lastIndexOf('：');
+    if (cut < 0) return title;
+    return title.slice(0, cut + 1) + pool[textHash(tpl.id + ':' + uid) % pool.length];
+  };
+  corpus.openings = [
+    ['{person}送来的材料这周就要答复，却发现', '{person}催着要答复，动手核材料时却发现',
+      '答复期限就在这两天，{person}送来的材料里却发现'],
+    ['新一轮工作要开始了，却发现', '刚要铺开这一轮安排，先冒出一个问题：', '分工还没定，先卡在一件事上：'],
+    ['{person}又来追问，事情还没解决：', '{person}又找上门来，说的还是这件事：',
+      '{person}在回访里反映，上次的答复没有兑现：'],
+    ['{person}和合作方谈不拢，问题出在', '两家单位各执一词，分歧出在', '{person}和对方又谈崩了，卡点还是'],
+    ['本来想沿用上次的结果，却发现', '照上次的口径往下走，这回却发现', '上次办过一轮，这次复查又发现'],
+    ['{person}说已经办完，你却发现', '{person}报称已经办完，可材料里看到的却是', '销号材料说已经办完，实际情况却是']
+  ];
+
   /* —— 正文组装：开场句 + 事实句（第五轴变体）+ 四轴句式 + 依据/边界 —— */
-  corpus.body = function (tpl, s, facts) {
+  corpus.body = function (tpl, s, facts, uid) {
     var F = C.scenarioFill, meta = tpl.factFill;
     /* 普通模板没有题材档案，正文直出（与 scenario-fill.fill 对普通模板的返回一致） */
     if (!meta) return String(tpl.body || '');
@@ -59,15 +98,11 @@
     var evidence = profile.evidence;
     /* 开场句落到具体人（2026-12-13 用户纠偏：「有人是谁？对方是谁？」）：
      * {person} 槽模板已声明、vals 已填，句式必须消费它——正文不再出现
-     * 「对方」「有人」这类无处对证的泛指。槽值不进指纹，改句式不动随机流。 */
-    return [
-      '{person}送来的材料这周就要答复，却发现',
-      '新一轮工作要开始了，却发现',
-      '{person}又来追问，事情还没解决：',
-      '{person}和合作方谈不拢，问题出在',
-      '本来想沿用上次的结果，却发现',
-      '{person}说已经办完，你却发现'
-    ][meta.kind] + defect + '。\n' +
+     * 「对方」「有人」这类无处对证的泛指。槽值不进指纹，改句式不动随机流。
+     * 同月同 kind 不再共用同一句开场：按「模板id+uid」哈希在变体池里取。 */
+    var opens = corpus.openings[meta.kind] || [];
+    var open = opens.length ? opens[textHash(tpl.id + ':' + uid) % opens.length] : '';
+    return open + defect + '。\n' +
       ['原件都找齐了。', '手里只有汇总表，关键原件还没送来。',
         '两份原件对不上，还不知道谁在什么时候改过。', '只有一部分有证明，剩下的还没查清。'][e] +
       ['各部分可以分开做。', '几件事卡在同一个前提上，拆开做也绕不过去。',
@@ -415,7 +450,7 @@
     });
     return { caseText: keep.join('\n'), evidence: evidence, boundary: boundary };
   };
-  corpus.render = function (tpl, s, facts, canon, result) {
+  corpus.render = function (tpl, s, facts, canon, result, uid) {
     var F = C.scenarioFill;
     /* 普通模板（没有 factFill 的那批，语料包外的老模板）没有题材档案，
        走正文直出路径：正文与选项按模板原文返回，不做事实句改写。
@@ -455,7 +490,7 @@
       if (result) plainOut.outcome = corpus.outcome(result);
       return plainOut;
     }
-    var body = corpus.appendDutyLine(tpl, corpus.body(tpl, s, facts));
+    var body = corpus.appendDutyLine(tpl, corpus.body(tpl, s, facts, uid));
     var head = ST.svc.office.describe(s).govHead &&
       ['D', 'E'].indexOf(ST.svc.inst.roleOf(s)) >= 0;
     var scene = (tpl.bandScenes || {})[ST.svc.inst.bandOf(s)];
