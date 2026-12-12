@@ -15,7 +15,8 @@
     'md-filled-button, md-outlined-button, md-text-button, md-filled-tonal-button, md-elevated-button, ' +
     'md-icon-button, md-filled-icon-button, md-filled-tonal-icon-button, md-outlined-icon-button, ' +
     'md-fab, md-filter-chip, md-assist-chip, md-switch, md-slider, md-radio, ' +
-    'md-outlined-text-field, md-filled-text-field, md-outlined-select, md-filled-select, md-list-item';
+    'md-outlined-text-field, md-filled-text-field, md-outlined-select, md-filled-select, md-list-item, ' +
+    'md-primary-tab, md-secondary-tab';
 
   /* 官方组件的 focus() 依赖 shadow DOM 里的按钮，首次渲染前是 undefined。
    * 立即试一次，下一拍再试一次（此时 Lit 已完成首次渲染）。 */

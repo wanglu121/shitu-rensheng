@@ -8,7 +8,7 @@
  *   · 主界面渲染完整
  *   · 没有文字被自身 overflow 裁剪（项目规约：内容零截断）
  *   · **滚到底时底部内容不被固定操作栏遮挡**（窄屏常见遮挡缺陷）
- *   · 主操作按钮（button.btn.primary）存在且可点、点击后界面有响应
+ *   · 主操作按钮（button.btn.primary / md-filled-button.btn.primary / md-filled-tonal-button.btn.tonal）存在且可点、点击后界面有响应
  *   · 事件页事件卡（.evc）：标题与摘要非空、无占位符残留，点开有四档选项
  * 并出截图供人工看。
  *
@@ -164,14 +164,14 @@ const SCROLL_TO_BOTTOM = function () {
       /* 主操作按钮 */
       const act = await page.evaluate(() => {
         /* 桌面与窄屏各有一个主操作钮，只取当前视口里可见的那个 */
-        const b = Array.prototype.slice.call(document.querySelectorAll('button.btn.primary'))
+        const b = Array.prototype.slice.call(document.querySelectorAll('button.btn.primary, md-filled-button.btn.primary, md-filled-tonal-button.btn.tonal'))
           .find(el => { const r = el.getBoundingClientRect(); return r.width > 20 && r.height > 10; });
         if (!b) return null;
         const r = b.getBoundingClientRect();
         b.setAttribute('data-probe-action', '1');
         return { text: (b.textContent || '').trim().slice(0, 20), w: Math.round(r.width), h: Math.round(r.height) };
       });
-      check(vp.key + '：主操作按钮存在', !!act, act ? ('「' + act.text + '」' + act.w + '×' + act.h) : '没有 button.btn.primary');
+      check(vp.key + '：主操作按钮存在', !!act, act ? ('「' + act.text + '」' + act.w + '×' + act.h) : '没有主操作按钮（button.btn.primary / md-filled-button.btn.primary / md-filled-tonal-button.btn.tonal）');
 
       if (act) {
         try {
@@ -193,8 +193,13 @@ const SCROLL_TO_BOTTOM = function () {
 
       /* 事件页：事件卡质量 */
       const ev = await page.evaluate(() => {
-        const tab = Array.prototype.slice.call(document.querySelectorAll('button,.btn,[role=button],div,span'))
-          .find(e => (e.textContent || '').trim().indexOf('事件') === 0 && e.getBoundingClientRect().height > 0);
+        /* 官方 md-navigation-tab 的 label 是属性/属性值，不在 light DOM 文本里，
+         * 所以先取 label 再退回 textContent（2026-12-13 修）。 */
+        const tab = Array.prototype.slice.call(document.querySelectorAll('button,.btn,[role=button],div,span,md-navigation-tab'))
+          .find(e => {
+            const t = (e.label || (e.getAttribute && e.getAttribute('label')) || (e.textContent || '')).trim();
+            return t.indexOf('事件') === 0 && e.getBoundingClientRect().height > 0;
+          });
         if (!tab) return { ok: false, why: '没有事件页签' };
         tab.click();
         return { ok: true };

@@ -96,8 +96,8 @@ function run() {
   /* ---- 4. 分段与时序 ---- */
   t('弹窗页签/分段带 .on 激活态', /'st-tab' \+ \(i === 0 \? ' on'/.test(app)
     || /st-tab on/.test(app));
-  t('淡出常量 JS/CSS 一致 240ms',
-    /FADE_MS\s*=\s*240/.test(ve) && /\.24s/.test(css) && !/\.26s/.test(css));
+  t('淡出常量 JS/CSS 一致 250ms（M3 medium1）',
+    /FADE_MS\s*=\s*250/.test(ve) && /--md-sys-motion-duration-medium1/.test(css));
   // 注释里的类名不应触发「负向」断言（防止 .ev-closing 注释 + 后续 [inert]{pointer-events:none} 误判）。
   const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
   t('.ev-closing 淡出期间保持可拦截',

@@ -20,7 +20,8 @@
     'md-filled-button, md-outlined-button, md-text-button, md-filled-tonal-button, md-elevated-button, ' +
     'md-icon-button, md-filled-icon-button, md-filled-tonal-icon-button, md-outlined-icon-button, ' +
     'md-fab, md-filter-chip, md-assist-chip, md-switch, md-slider, md-radio, ' +
-    'md-outlined-text-field, md-filled-text-field, md-outlined-select, md-filled-select, md-list-item';
+    'md-outlined-text-field, md-filled-text-field, md-outlined-select, md-filled-select, md-list-item, ' +
+    'md-primary-tab, md-secondary-tab';
 
   /* ---------------- DOM 小工具 ---------------- */
   function h(tag, cls, text) {
@@ -53,15 +54,36 @@
   }
 
   /* 按钮：官方 @material/web 组件（自带状态层、焦点环、40px 容器与触摸目标）。
-   * kind = primary（实心）/ ghost（描边）/ warn（实心 error 色）。
-   * 仍挂 .btn / .primary / .ghost / .warn / .sm / .wide：现有 CSS、验收探针、
+   * kind = primary（实心）/ tonal（实心次级强调）/ ghost（描边）/ warn（实心 error 色）。
+   * 仍挂 .btn / .primary / .tonal / .ghost / .warn / .sm / .wide：现有 CSS、验收探针、
    * data-focus-key 都按类名找，行为与 <button> 一致（click / disabled / focus 都通）。 */
   function mkBtn(kind, text, extra) {
-    var tag = kind === 'ghost' ? 'md-outlined-button' : 'md-filled-button';
+    var tag = kind === 'ghost' ? 'md-outlined-button'
+      : kind === 'tonal' ? 'md-filled-tonal-button' : 'md-filled-button';
     var b = h(tag, 'btn ' + kind + (extra ? ' ' + extra : ''));
     if (text !== undefined && text !== null) b.textContent = text;
     if (kind === 'warn') b.classList.add('warn');
     return b;
+  }
+  /* 事件层（view-events.js）是另一个 IIFE，闭包里的 mkBtn / ico 它取不到：
+   * 突发条 / 待择岗条 / 审查条的按钮与事件弹窗的关闭图标都调它们，不挂出来会 ReferenceError、
+   * 整块事件区渲染中断。 */
+  V.mkBtn = mkBtn;
+  V.ico = ico;
+
+  /* 摘要行：官方 md-list-item type="button"（自带状态层、焦点环与 48px 触摸目标）。
+   * 主文案进 headline 槽、右侧提示进 end 槽；类名仍挂 .sumline / .sum-main / .sum-tip，
+   * 现有 CSS、验收探针与 data-focus-key 都不变。 */
+  function sumLine(main, tip, locked) {
+    var line = h('md-list-item', 'sumline' + (locked ? ' locked' : ''));
+    line.setAttribute('type', 'button');
+    var m = h('span', 'sum-main', main);
+    m.setAttribute('slot', 'headline');
+    var t = h('span', 'sum-tip', tip);
+    t.setAttribute('slot', 'end');
+    line.appendChild(m);
+    line.appendChild(t);
+    return line;
   }
 
   /* ---------------- 真实年月显示（用户 2026-11-11）----------------
@@ -158,7 +180,7 @@
     var vl = h('span', 'vl', valueText);
     if (unit) {
       var u = h('em', 'unit', unit);
-      u.style.cssText = 'font-style:normal;font-weight:400;font-size:10.5px;color:var(--ink-3);margin-left:3px;';
+      u.style.cssText = 'font-style:normal;font-weight:400;font-size: var(--md-sys-typescale-label-small-size);color:var(--ink-3);margin-left: var(--st-sp-4);';
       vl.appendChild(u);
     }
     hd.appendChild(vl);
@@ -176,7 +198,8 @@
     top.appendChild(h('div', 'hero-name', S.name || '—'));
     /* 用户 2026-11-13：个人信息要能直接看到年龄（此前只在档案卡/终局卡里） */
     top.appendChild(h('span', 'hero-age', (S.age != null ? S.age : '—') + ' 岁'));
-    top.appendChild(h('span', 'badge rank', playerRankShort()));
+    var rankBadge = h('span', 'badge rank', playerRankShort());
+    top.appendChild(rankBadge);   /* 职务行与职级同名时移除，见下方去重 */
 
     card.appendChild(top);
 
@@ -200,6 +223,9 @@
        * 显示层用 heroTitle（去地名），允许换行完整展示；点按整行弹浮层看带地名的
        * 完整头衔——辖区全称已在紧邻的「岗位」行给出，两行互为表里。 */
       var brief = (pp.heroTitle ? pp.heroTitle(S) : '') || full || ttl;
+      /* 职务与职级同名（如「科员」）时不再重复挂职级徽标（2026-12-13，P1-7）：
+       * 职务行已经写着同一个词；职务与职级不同（如「副县长」/「副处」）时徽标照常保留。 */
+      if (brief === playerRankShort() || brief === playerRankName()) top.removeChild(rankBadge);
       /* 不挂「退居二线／闲职」徽标（用户 2026-11-09）：闲职是玩家自己触发的调动结果，
        * 任命文书里的 tag 已经说明过来龙去脉，主页再贴一枚标签既冗余又像判决书。
        * 健康跌破履职线这件事，属性面板本来就会把健康数值标红，不需要重复提示。 */
@@ -363,9 +389,9 @@
     var idx = Math.min(3, Math.floor((m - 1) / 3));
     var key = ['spring', 'summer', 'autumn', 'winter'][idx];
     document.body.setAttribute('data-season', key);
-    /* Shared paper palette keeps the native shell aligned with the work area. */
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', '#F8F6F1');
+    /* Shared paper palette keeps the native shell aligned with the work area.
+     * 取当前 --paper 的计算值，明暗两套都对得上（2026-12-13）。 */
+    syncThemeColor();
     /* 环境音不再挂季节（用户 2026-11-09）：10 首固定曲目按游戏月轮换，手动切换叠加其上 */
     if (ST.view.amb && ST.view.amb.syncMonths) ST.view.amb.syncMonths(ST.model.monthsInGame(S));
   }
@@ -445,24 +471,33 @@
      * 不再提示「可以申请晋升」造成误导；次年 promoAskY !== date.y 时，
      * 重新按 canApply 计算是否满足晋升条件再展示。入口仍可点进去看进度与年限。 */
     var asked = (S.promoAskY === S.date.y);
-    var bar = h('button', 'promobar' + (ca.ok && !asked ? ' ready' : ''));
+    /* 晋升条：官方 md-list-item（标题进 headline 槽，条件说明进 supporting-text 槽，箭头进 end 槽）。 */
+    var bar = h('md-list-item', 'promobar' + (ca.ok && !asked ? ' ready' : ''));
+    bar.setAttribute('type', 'button');
     bar.setAttribute('data-focus-key', 'promotion');
-    var l = h('div', 'pm-l');
+    var ttl, sub;
     if (ca.senior && ca.qualified && ca.vacancy) {
-      l.appendChild(h('b', null, ca.ok && !asked ? '高层补缺可申请' : '高层晋升进度'));
-      l.appendChild(h('span', 'pm-s', ca.vacancy.text));
+      ttl = ca.ok && !asked ? '高层补缺可申请' : '高层晋升进度';
+      sub = ca.vacancy.text;
     } else if (asked) {
-      l.appendChild(h('b', null, '本年度已进行晋升申请'));
-      l.appendChild(h('span', 'pm-s', '次年重新核算晋升条件后再开放申请'));
+      ttl = '本年度已进行晋升申请';
+      sub = '次年重新核算晋升条件后再开放申请';
     } else {
-      l.appendChild(h('b', null, ca.ok ? '可以申请晋升' : '晋升进度'));
+      ttl = ca.ok ? '可以申请晋升' : '晋升进度';
       var short = ca.items.filter(function (x) { return !x.ok; }).map(function (x) {
         return x.label + ' ' + (x.curText || (x.cur + (x.unit || ''))) + '/' + x.need + (x.unit || '');
       });
-      l.appendChild(h('span', 'pm-s', short.length ? short.join(' · ') : '条件已满足，按「申请晋升」试试'));
+      sub = short.length ? short.join(' · ') : '条件已满足，按「申请晋升」试试';
     }
-    bar.appendChild(l);
-    bar.appendChild(h('span', 'pm-r', '›'));
+    var pmHd = h('b', null, ttl);
+    pmHd.setAttribute('slot', 'headline');
+    var pmSub = h('span', 'pm-s', sub);
+    pmSub.setAttribute('slot', 'supporting-text');
+    var pmR = h('span', 'pm-r', '›');
+    pmR.setAttribute('slot', 'end');
+    bar.appendChild(pmHd);
+    bar.appendChild(pmSub);
+    bar.appendChild(pmR);
     bar.addEventListener('click', openPromo);
     return bar;
   }
@@ -563,7 +598,7 @@
       detail.appendChild(h('summary', null, '评估细节'));
       var db = h('div', 'pm-fold-body');
       var extra = h('div', 'muted');
-      extra.style.cssText = 'font-size:12px;line-height:1.8;';
+      extra.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;';
       extra.textContent = ca.senior ? '候选评估分 ' + (ca.S || 0).toFixed(2) +
         (ca.ok && ca.standing ? ' · 当前排名 ' + ca.standing.rank + '/' + ca.standing.total +
           ' · 本轮录取前 ' + ca.standing.slots + ' 名' :
@@ -692,7 +727,7 @@
   function alertBox(msg) {
     var sh = sheet('提示');
     var d = h('div');
-    d.style.cssText = 'font-size:13.5px;line-height:1.9;padding:6px 0 14px;';
+    d.style.cssText = 'font-size: var(--md-sys-typescale-body-medium-size);line-height:1.9;padding: var(--st-sp-8) 0 var(--st-sp-12);';
     d.textContent = msg;
     sh.body.appendChild(d);
     var b = mkBtn('primary');
@@ -865,7 +900,7 @@
       card.appendChild(statRow('本年绩效（' + bn + '）', String(pf.score),
         pf.score / 100, pf.band === 'fail' ? 'c-red' : 'c-green', '分', 0));
       var pn = h('div', 'muted');
-      pn.style.cssText = 'font-size:11.5px;margin:-2px 0 6px;';
+      pn.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin: calc(var(--st-sp-2) * -1) 0 var(--st-sp-8);';
       pn.textContent = '已办 ' + pf.parts.count + ' 件：优秀 ' + pf.parts.byTier.great +
         ' · 良好 ' + pf.parts.byTier.good + ' · 合格 ' + pf.parts.byTier.pass +
         ' · 不合格 ' + pf.parts.byTier.poor + '（年度取平均，年底结算晋升）';
@@ -909,7 +944,7 @@
         row2.appendChild(h('span', 'k', '每月结余'));
         var net = ST.svc.salary.monthly(S) - xm - due;
         var nb = h('b', null, (net < 0 ? '− ' : '') + Math.abs(net));
-        if (net < 0) nb.style.color = 'var(--red,#8C1F28)';
+        if (net < 0) nb.style.color = 'var(--red)';
         row2.appendChild(nb);
         card.appendChild(row2);
       }
@@ -947,7 +982,7 @@
     }
 
     var note = h('div', 'muted');
-    note.style.cssText = 'font-size:11.5px;margin-top:6px;';
+    note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);';
     note.textContent = '政绩为跨年累计值，不清零；其余四项 0~100。';
     card.appendChild(note);
     return card;
@@ -1038,14 +1073,14 @@
       if (recN + revN) {
         var recBtn = mkBtn('ghost');
         recBtn.textContent = '处分与审查记录（' + recN + '/' + revN + '）';
-        recBtn.style.marginTop = '12px';
+        recBtn.style.marginTop = 'var(--st-sp-12)';
         recBtn.addEventListener('click', function () { openPunishRecords(S); });
         card.appendChild(recBtn);
       }
     }
     var again = mkBtn('primary');
     again.textContent = '重新开局';
-    again.style.marginTop = '16px';
+    again.style.marginTop = 'var(--st-sp-16)';
     again.addEventListener('click', function () {
       /* 开新局即新档案：记录随本局档案清除（用户 2026-11-11 纠正口径） */
       ST.rt.save.clear();
@@ -1082,11 +1117,13 @@
 
   /* Shared primary action: current blocking task, routine work, then month end. */
   function nextButton() {
-    var next = mkBtn('primary');
-    next.setAttribute('data-focus-key', 'primary-action');
     var left = ST.view.events ? ST.view.events.slotsLeft(S) : 0;
     var reqN = ST.view.events && ST.view.events.requiredLeft ? ST.view.events.requiredLeft(S) : 0;
     var incident = V.events && V.events.incidentPending && V.events.incidentPending(S);
+    /* 还有待办时不是「结束本月」：用 M3 次级强调的 tonal 按钮，「结束本月」才用实心。 */
+    var waiting = !S.over && (left > 0 || reqN > 0);
+    var next = mkBtn(waiting ? 'tonal' : 'primary');
+    next.setAttribute('data-focus-key', 'primary-action');
     next.textContent = S.over ? '本局已结束'
       : S.pendingOffer ? '选择岗位'
       : S.pendingReview ? '处理组织审查'
@@ -1095,7 +1132,11 @@
       : left > 0 ? '查看待办 · 还需 ' + left + ' 件'
       : '结束本月，进入下月';
     if (S.over) next.disabled = true;
-    if (!S.over && (left > 0 || reqN > 0)) next.classList.add('waiting');
+    /* M3 扩展 FAB 规格：主操作带前置图标（slot="icon"）；容器高度在 CSS 里给 56dp */
+    var ic = h('md-icon');
+    ic.slot = 'icon';
+    ic.innerHTML = ico('arrow_forward');
+    next.appendChild(ic);
     next.addEventListener('click', step);
     return next;
   }
@@ -1362,7 +1403,7 @@
     if (x) x.click();                                          /* 让该浮层自身关闭流程完整跑完 */
     else if (top.parentNode) top.parentNode.removeChild(top);  /* 兜底：带 parentNode 守卫 */
     refreshModalState();
-    /* 事件层浮层有 240ms 淡出，动画结束再同步一次（300ms 留余量） */
+    /* 事件层浮层有 250ms 淡出，动画结束再同步一次（300ms 留余量） */
     setTimeout(refreshModalState, 300);
   }
 
@@ -1426,9 +1467,10 @@
     if (defs && defs.length > 1) {
       tabsEl = h('div', 'st-tabs');
       defs.forEach(function (p, i) {
-        var btn = h('button', 'st-tab' + (i === 0 ? ' on' : ''), p.label);
-        btn.setAttribute('type', 'button');
+        /* 弹窗页签：官方 md-primary-tab（指示条、选中态、Enter/Space 激活、role=tab 都自带）。 */
+        var btn = h('md-primary-tab', 'st-tab' + (i === 0 ? ' on' : ''), p.label);
         btn.setAttribute('data-pane', p.key);
+        btn.active = (i === 0);
         btn.addEventListener('click', function () { activate(p.key); });
         tabsEl.appendChild(btn);
       });
@@ -1457,8 +1499,8 @@
         Array.prototype.forEach.call(tabsEl.children, function (b) {
           var on = b.getAttribute('data-pane') === key;
           b.classList.toggle('on', on);
+          b.active = on;
           b.setAttribute('aria-selected', on ? 'true' : 'false');
-          b.tabIndex = on ? 0 : -1;
         });
       }
       Array.prototype.forEach.call(panesWrap.children, function (s) {
@@ -1568,8 +1610,8 @@
     var row = h('div', 'kv-row');
     row.appendChild(h('span', 'k', k));
     row.appendChild(h('span', 'v', String(v)));
-    row.style.cssText = 'display:flex;justify-content:space-between;gap:12px;padding:5px 0;' +
-      'border-bottom:1px dashed var(--line);font-size:12.5px;';
+    row.style.cssText = 'display:flex;justify-content:space-between;gap: var(--st-sp-12);padding: var(--st-sp-4) 0;' +
+      'border-bottom:1px dashed var(--line);font-size: var(--md-sys-typescale-body-small-size);';
     return row;
   }
   /* 可点的明细行：点击弹出一句说明（用户 2026-11-10：弹窗里点了要有反应） */
@@ -1589,14 +1631,14 @@
   /* 好感条 */
   function loveBar(v) {
     var wrap = h('div');
-    wrap.style.cssText = 'margin:8px 0 6px;';
+    wrap.style.cssText = 'margin: var(--st-sp-8) 0 var(--st-sp-8);';
     var bar = h('div', 'progress');
     var fill = h('i');
     fill.style.width = Math.max(0, Math.min(100, v)) + '%';
     bar.appendChild(fill);
     wrap.appendChild(bar);
     var t = h('div', 'muted');
-    t.style.cssText = 'font-size:11px;margin-top:4px;color:var(--ink-3);';
+    t.style.cssText = 'font-size: var(--md-sys-typescale-label-small-size);margin-top: var(--st-sp-4);color:var(--ink-3);';
     t.textContent = '感情 ' + v + ' / 100';
     wrap.appendChild(t);
     return wrap;
@@ -1606,9 +1648,10 @@
   function actButtons(sh, F, f, list, after) {
     list.forEach(function (def) {
       var left = F.actLeft(f, S);
-      var b = h('button', 'opt-btn');
-      b.style.cssText = 'margin-top:6px;';
-      if (!left) { b.disabled = true; b.className = 'opt-btn ghost'; }
+      /* C 档：家属操作改用官方 md-outlined-button（mkBtn），不再自绘 .opt-btn */
+      var b = mkBtn('ghost');
+      b.style.cssText = 'margin-top: var(--st-sp-8);width:100%;--md-outlined-button-container-height:44px;';
+      if (!left) b.disabled = true;
       var price = def.cost ? (def.cost / 10000).toFixed(2) + ' 万元' : '不花钱';
       var lo = def.love[0], hi = def.love[1];
       var rngTxt = (lo >= 0 ? '+' : '') + lo + '~' + (hi >= 0 ? '+' : '') + hi;
@@ -1623,7 +1666,7 @@
       });
       sh.body.appendChild(b);
       var d = h('div', 'muted');
-      d.style.cssText = 'font-size:11px;line-height:1.6;margin-top:3px;color:var(--ink-3);';
+      d.style.cssText = 'font-size: var(--md-sys-typescale-label-small-size);line-height:1.6;margin-top: var(--st-sp-4);color:var(--ink-3);';
       d.textContent = def.desc;
       sh.body.appendChild(d);
     });
@@ -1648,7 +1691,7 @@
 
     if (famNotice) {
       var nt = h('div', 'muted');
-      nt.style.cssText = 'font-size:12px;line-height:1.7;margin:0 0 10px;color:var(--red);';
+      nt.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin: 0 0 var(--st-sp-8);color:var(--red);';
       nt.textContent = famNotice;
       sh.body.appendChild(nt);
       famNotice = '';
@@ -1672,7 +1715,7 @@
       ];
       crows.forEach(function (r) {
         var d = h('div', 'muted');
-        d.style.cssText = 'font-size:12.5px;line-height:1.9;';
+        d.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.9;';
         d.textContent = r[0] + '　' + r[1];
         cc.appendChild(d);
       });
@@ -1680,7 +1723,7 @@
       sh.body.appendChild(cc);
 
       var ctip = h('div', 'muted');
-      ctip.style.cssText = 'font-size:12px;line-height:1.8;margin:10px 0 2px;';
+      ctip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-8) 0 var(--st-sp-2);';
       ctip.textContent = '接触期：一个月只能挑一件做，感情到 60 以上、并且认识满 3 个月，才能去登记。' +
         '处满 ' + F.COURT.giveUpMonths + ' 个月还没结果，这桩事就淡了。';
       sh.body.appendChild(ctip);
@@ -1701,7 +1744,7 @@
         sh.body.appendChild(mb);
       } else {
         var gap = h('div', 'muted');
-        gap.style.cssText = 'font-size:12px;margin-top:12px;color:var(--ink-3);line-height:1.7;';
+        gap.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-12);color:var(--ink-3);line-height:1.7;';
         var need = [];
         if (f.love < F.COURT.marryLove) need.push('感情还差 ' + (F.COURT.marryLove - f.love) + ' 点');
         if (F.courtMonths(S) < F.COURT.minMonths) need.push('认识满 3 个月再说');
@@ -1709,7 +1752,7 @@
         sh.body.appendChild(gap);
       }
 
-      var drop = h('button', 'ev-skip', '相处下来不合适，就到这里 ›');
+      var drop = h('md-text-button', 'ev-skip', '相处下来不合适，就到这里 ›');
       drop.addEventListener('click', function () {
         F.dropCourt(S, 1);
         famNotice = '这桩事散了。';
@@ -1722,14 +1765,19 @@
 
     if (!f.married) {
       var tip = h('div', 'muted');
-      tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 10px;';
+      tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-4) 0 var(--st-sp-8);';
       tip.textContent = f.divorced ? '目前离异。再成立家庭，感情要从头处。' : '尚未成家。成了家，人脉与口碑会有变化；家里的事也要管。';
       sh.body.appendChild(tip);
       if (F.canMeet(S)) {
-        var b = h('button', 'offer-row');
-        b.appendChild(h('b', null, '安排一次见面'));
+        /* 入口行：官方 md-list-item type="button"（标题进 headline 槽，说明进 supporting-text 槽）。 */
+        var b = h('md-list-item', 'offer-row');
+        b.setAttribute('type', 'button');
+        var bHd = h('b', null, '安排一次见面');
+        bHd.setAttribute('slot', 'headline');
+        b.appendChild(bHd);
         var d2 = h('div', 'muted');
-        d2.style.cssText = 'font-size:11.5px;margin-top:4px;';
+        d2.setAttribute('slot', 'supporting-text');
+        d2.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-4);';
         d2.textContent = '会给你 4 位条件不同的人。选定一位先进接触期处一处，处得好再谈婚嫁；也可以都不选（两年后再给机会）。';
         b.appendChild(d2);
         b.addEventListener('click', function () {
@@ -1738,7 +1786,7 @@
         sh.body.appendChild(b);
       } else {
         var no = h('div', 'muted');
-        no.style.cssText = 'font-size:12px;margin-top:8px;';
+        no.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);';
         no.textContent = S.age < 24 ? '年纪还轻（24 岁起可安排见面）。' : '上次见过之后，隔两年再安排。';
         sh.body.appendChild(no);
       }
@@ -1762,7 +1810,7 @@
     ];
     rows.forEach(function (r) {
       var d = h('div', 'muted');
-      d.style.cssText = 'font-size:12.5px;line-height:1.9;';
+      d.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.9;';
       d.textContent = r[0] + '　' + r[1];
       card.appendChild(d);
     });
@@ -1771,7 +1819,7 @@
 
     /* 婚后日常：日子也要经营——一个月只能挑一件（2026-11-16） */
     var htip = h('div', 'muted');
-    htip.style.cssText = 'font-size:12px;line-height:1.8;margin:10px 0 2px;';
+    htip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-8) 0 var(--st-sp-2);';
     htip.textContent = '婚后感情同样会自然淡下去。下面这些一个月只能挑一件；一件都不做，感情也会慢慢变淡。';
     sh.body.appendChild(htip);
     actButtons(sh, F, f, F.HOME, refresh);
@@ -1791,19 +1839,19 @@
       sh.body.appendChild(kb);
     } else if ((f.kids || 0) < 3 && S.age <= 46 && f.love < (F.CHILD_LOVE || 60)) {
       var kn = h('div', 'muted');
-      kn.style.cssText = 'font-size:11.5px;margin-top:10px;color:var(--ink-3);';
+      kn.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);color:var(--ink-3);';
       kn.textContent = '要孩子也要感情到位：亲密度到 ' + (F.CHILD_LOVE || 60) + ' 以上才会谈这件事（现在 ' +
         Math.round(f.love) + '，还差 ' + Math.max(0, (F.CHILD_LOVE || 60) - Math.round(f.love)) + '）。这个月多陪陪家里。';
       sh.body.appendChild(kn);
     } else if ((f.kids || 0) >= 3) {
       /* 用户 2026-11-14：孩子只能要 3 个——此前满 3 个时按钮直接消失，玩家不知道为什么 */
       var kmax = h('div', 'muted');
-      kmax.style.cssText = 'font-size:11.5px;margin-top:10px;color:var(--ink-3);';
+      kmax.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);color:var(--ink-3);';
       kmax.textContent = '孩子已经有 3 个了，家里就不再添了。';
       sh.body.appendChild(kmax);
     } else if ((f.kids || 0) < 3 && S.age <= 46) {
       var childTip = h('div', 'muted');
-      childTip.style.cssText = 'font-size:11.5px;margin-top:10px;color:var(--ink-3);';
+      childTip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);color:var(--ink-3);';
       var gap = f.childAt ? (S.date.y - f.childAt.y) * 12 + S.date.m - f.childAt.m : 999;
       if (gap < (F.CHILD_GAP_MONTHS || 12)) {
         childTip.textContent = '上次添丁后至少间隔一年再考虑下一个孩子，还需 ' +
@@ -1816,7 +1864,7 @@
     }
 
     var note = h('div', 'muted');
-    note.style.cssText = 'font-size:11.5px;margin-top:10px;line-height:1.7;color:var(--ink-3);';
+    note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);line-height:1.7;color:var(--ink-3);';
     note.textContent = '配偶条件持续参与晋升评价，登记时人脉与口碑折半入账，每项最多 5 点。' +
       '感情受日常相处、月度疏于维护和年度变化影响；低于 60 会减弱晋升评价，低于 40 影响更大，低于 20 有离婚风险。' +
       '家人收礼会留下审查线索，所得单列并可被追缴。';
@@ -1833,29 +1881,33 @@
       sh.close(); render(); openFamily();
     }
     var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 10px;';
+    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-4) 0 var(--st-sp-8);';
     tip.textContent = '选定一位先进接触期，处得好再谈婚嫁；不选也可以。婚姻改变人脉与口碑，也带来家里的风险。';
     sh.body.appendChild(tip);
 
     cands.forEach(function (c) {
-      var row = h('button', 'offer-row');
-      var t = h('div');
+      /* 候选行：官方 md-list-item（姓名+背景进 headline 槽，描述与四维进 supporting-text 槽）。 */
+      var row = h('md-list-item', 'offer-row');
+      row.setAttribute('type', 'button');
       var head = h('div');
+      head.setAttribute('slot', 'headline');
       head.appendChild(h('b', null, c.name));
       head.appendChild(h('span', 'badge', '　' + c.bg.name));
-      t.appendChild(head);
+      var sup = h('div');
+      sup.setAttribute('slot', 'supporting-text');
       var d = h('div', 'muted');
-      d.style.cssText = 'font-size:11.5px;margin-top:4px;line-height:1.6;';
+      d.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-4);line-height:1.6;';
       d.textContent = c.desc + '　' + c.trait.name + '　' + c.fam.name;
-      t.appendChild(d);
+      sup.appendChild(d);
       var m = h('div');
-      m.style.cssText = 'font-size:11.5px;margin-top:6px;display:flex;gap:10px;color:var(--ink-2);';
+      m.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);display:flex;gap: var(--st-sp-8);color:var(--ink-2);';
       m.appendChild(h('span', null, '人脉 ' + (c.net > 0 ? '+' : '') + c.net));
       m.appendChild(h('span', null, '口碑 ' + (c.rep > 0 ? '+' : '') + c.rep));
       m.appendChild(h('span', null, '健康 ' + (c.health > 0 ? '+' : '') + (c.health || 0)));
       m.appendChild(h('span', null, '家人风险 ×' + c.risk));
-      t.appendChild(m);
-      row.appendChild(t);
+      sup.appendChild(m);
+      row.appendChild(head);
+      row.appendChild(sup);
       row.addEventListener('click', function () {
         F.startCourt(S, c);
         famNotice = '与' + c.name + '开始接触。往后每个月可以看场电影、吃顿饭或者出去走走，把感情处上来。';
@@ -1865,7 +1917,7 @@
       sh.body.appendChild(row);
     });
 
-    var skip = h('button', 'ev-skip', '这次都不合适，两年后再说 ›');
+    var skip = h('md-text-button', 'ev-skip', '这次都不合适，两年后再说 ›');
     skip.addEventListener('click', function () {
       F.skip(S);
       ST.rt.save.write(S);
@@ -1883,7 +1935,7 @@
       trigger: restoreTrigger && restoreTrigger.nodeType === 1 ? restoreTrigger : document.activeElement
     });
     var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:4px 0 12px;color:var(--ink-3);';
+    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-4) 0 var(--st-sp-12);color:var(--ink-3);';
     tip.textContent = '健康是月度账：每月办 4 件事自然耗 4~6 点（较真更费，圆融最省），' +
       '免费运动 +3 基本能持平；想更稳就偶发修养 +8、疗养 +20，不必月月花钱保健康。' +
       '每月免费恢复一次、付费恢复一次、至多两次。' +
@@ -1894,29 +1946,34 @@
     R.LIST.forEach(function (it) {
       var info = R.info(it.key);
       var chk = R.can(S, it.key);
-      var row = h('button', 'offer-row');
+      /* 休整项：官方 md-list-item（名称进 headline 槽，说明/花费/不可办原因进 supporting-text 槽）。 */
+      var row = h('md-list-item', 'offer-row');
+      row.setAttribute('type', 'button');
       row.disabled = !chk.ok;
       row.setAttribute('aria-disabled', chk.ok ? 'false' : 'true');
-      var t = h('div');
-      t.appendChild(h('b', null, it.name));
+      var hd = h('b', null, it.name);
+      hd.setAttribute('slot', 'headline');
+      row.appendChild(hd);
+      var sup = h('div');
+      sup.setAttribute('slot', 'supporting-text');
       var d = h('div', 'muted');
-      d.style.cssText = 'font-size:11.5px;margin-top:3px;line-height:1.55;';
+      d.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-4);line-height:1.55;';
       d.textContent = it.desc;
-      t.appendChild(d);
-      row.appendChild(t);
+      sup.appendChild(d);
       var meta = h('div');
-      meta.style.cssText = 'font-size:11.5px;margin-top:6px;display:flex;gap:10px;color:var(--ink-2);';
+      meta.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);display:flex;gap: var(--st-sp-8);color:var(--ink-2);';
       meta.appendChild(h('span', null, info.cost ? ('花费 ' + fmtMoney(info.cost)) : '不花钱'));
       meta.appendChild(h('span', null, '健康 +' + info.health));
       if (info.slots < 3) meta.appendChild(h('span', null, '当月只能办 ' + info.slots + ' 件'));
       if (info.perfPenalty) meta.appendChild(h('span', null, '当年绩效 ' + info.perfPenalty));
-      row.appendChild(meta);
+      sup.appendChild(meta);
       if (!chk.ok) {
         var no = h('div', 'muted');
-        no.style.cssText = 'font-size:11.5px;margin-top:4px;color:var(--c-red,#8C1F28);';
+        no.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-4);color:var(--md-sys-color-error);';
         no.textContent = chk.reason;
-        row.appendChild(no);
+        sup.appendChild(no);
       }
+      row.appendChild(sup);
       row.addEventListener('click', function () {
         if (!chk.ok) return;
         var r = R.apply(S, it.key);
@@ -1942,7 +1999,7 @@
     if (!PJ) return;
     var sh = sheet('重点项目');
     var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size:12px;line-height:1.8;margin:2px 0 8px;';
+    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-2) 0 var(--st-sp-8);';
     tip.textContent = '重点项目是跨年的长链：立项 → 开工 → 建成 → 达产，每推完一个阶段结算一次政绩。建设期每月往外掏钱、债务往上走，建成之后才有回流。';
     sh.body.appendChild(tip);
 
@@ -1951,7 +2008,7 @@
     });
     if (!list.length) {
       var none = h('div', 'muted');
-      none.style.cssText = 'font-size:12.5px;line-height:1.8;margin:6px 0;';
+      none.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-8) 0;';
       none.textContent = '暂无已立项项目。明确批准建设的事项会进入这里，招商框架和续建拨款另按原事项接续。';
       sh.body.appendChild(none);
       return sh;
@@ -1960,7 +2017,7 @@
       var pr = PJ.progress(S, p);
       var fin = PJ.finOf(p);
       var card = h('div', 'card');
-      card.style.cssText = 'margin:10px 0;padding:11px 12px;';
+      card.style.cssText = 'margin: var(--st-sp-8) 0;padding: var(--st-sp-12) var(--st-sp-12);';
       var hd = h('div', 'card-hd');
       hd.appendChild(h('h2', null, p.name));
       var owned = PJ.belongs(S, p);
@@ -1968,14 +2025,14 @@
       card.appendChild(hd);
 
       var bar = h('div', 'progress');
-      bar.style.margin = '8px 0 6px';
+      bar.style.margin = 'var(--st-sp-8) 0 var(--st-sp-8)';
       var fill = h('i');
       fill.style.width = (p.done ? 100 : pr.pct) + '%';
       bar.appendChild(fill);
       card.appendChild(bar);
 
       var sub = h('div', 'muted');
-      sub.style.cssText = 'font-size:11.5px;line-height:1.7;margin-bottom:6px;';
+      sub.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin-bottom: var(--st-sp-8);';
       sub.textContent = (p.done ? '全程已走完' : pr.label) +
         '｜启动于 ' + ymText({ y: p.startY, m: p.startM });
       card.appendChild(sub);
@@ -2017,7 +2074,7 @@
     var tipWrap = h('details', 'fold-note');
     tipWrap.appendChild(h('summary', null, '这笔账怎么算的？'));
     var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size:12px;line-height:1.8;';
+    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;';
     tip.textContent = '现金是能动的钱，来路不明那一栏不能见光——真要花出去，账上就对不上了。房子和车是花掉的钱，可以全款，也可以首付三成、按月还贷（房最长十年、车最长三年）：月供每月发薪后自动扣，扣不上就算逾期，连拖三次东西会被收走。股票是能涨能跌的钱。每年年终会照身家和这些年的工资核一次财产来源说明。';
     tipWrap.appendChild(tip);
     sh.body.appendChild(tipWrap);
@@ -2031,14 +2088,14 @@
     var topRow = h('div', 'asset-row');
     
     var liquidCard = h('div', 'card');
-    liquidCard.style.cssText = 'flex:1;padding:11px 12px;';
+    liquidCard.style.cssText = 'flex:1;padding: var(--st-sp-12) var(--st-sp-12);';
     liquidCard.appendChild(h2Ico('payments', '现金流'));
     liquidCard.appendChild(kv('可用现金', fmtMoney(d.cash), 'c-gold'));
     if (d.illegal > 0) liquidCard.appendChild(kv('来路不明', fmtMoney(d.illegal), 'c-red'));
     topRow.appendChild(liquidCard);
 
     var specialCard = h('div', 'card');
-    specialCard.style.cssText = 'flex:1;padding:11px 12px;';
+    specialCard.style.cssText = 'flex:1;padding: var(--st-sp-12) var(--st-sp-12);';
     specialCard.appendChild(h2Ico('account_balance', '专项账户'));
     specialCard.appendChild(kv('公积金', fmtMoney(a.providentFund || 0), 'c-blue'));
     specialCard.appendChild(kv('年金', fmtMoney(a.annuity || 0), 'c-blue'));
@@ -2050,14 +2107,14 @@
     var midRow = h('div', 'asset-row');
 
     var fixedCard = h('div', 'card');
-    fixedCard.style.cssText = 'flex:1;padding:11px 12px;';
+    fixedCard.style.cssText = 'flex:1;padding: var(--st-sp-12) var(--st-sp-12);';
     fixedCard.appendChild(h2Ico('home', '实物资产'));
     fixedCard.appendChild(kv('房产', d.house ? (d.house.name + '（' + fmtMoney(d.houseVal) + '）') : '还没有'));
     fixedCard.appendChild(kv('汽车', d.car ? (d.car.name + '（' + fmtMoney(d.carVal) + '）') : '还没有'));
     midRow.appendChild(fixedCard);
 
     var riskCard = h('div', 'card');
-    riskCard.style.cssText = 'flex:1;padding:11px 12px;';
+    riskCard.style.cssText = 'flex:1;padding: var(--st-sp-12) var(--st-sp-12);';
     riskCard.appendChild(h2Ico('trending_down', '风险负债'));
     riskCard.appendChild(kv('股票市值', fmtMoney(d.stockVal)));
     if (d.debt > 0) riskCard.appendChild(kv('贷款余额', '− ' + fmtMoney(d.debt) + '（月供 ' + d.monthlyDue + ' 元）', 'c-red'));
@@ -2066,7 +2123,7 @@
 
     // 3. 综合汇总
     var sumBox = h('div', 'card');
-    sumBox.style.cssText = 'margin:0 0 10px;padding:11px 12px;background:var(--gold-bg, #FFFBF0);border:1px solid var(--gold);';
+    sumBox.style.cssText = 'margin: 0 0 var(--st-sp-8);padding: var(--st-sp-12) var(--st-sp-12);background:var(--gold-soft);border:1px solid var(--gold);';
     sumBox.appendChild(kv('合计身家', fmtMoney(d.total), 'c-gold'));
     sumBox.appendChild(kv('累计合法收入', fmtMoney(d.income)));
     if (d.spent > 0) sumBox.appendChild(kv('累计生活支出', fmtMoney(d.spent)));
@@ -2078,9 +2135,9 @@
     if (ST.svc.expense && ST.svc.expense.summary) {
       var xs = ST.svc.expense.summary(S);
       var xbox = h('div', 'card');
-      xbox.style.cssText = 'margin:0 0 10px;padding:11px 12px;';
+      xbox.style.cssText = 'margin: 0 0 var(--st-sp-8);padding: var(--st-sp-12) var(--st-sp-12);';
       var xh = h('h2', null, '每月收支');
-      xh.style.cssText = 'font-size:13px;color:var(--gold,#A9852C);margin-bottom:4px;';
+      xh.style.cssText = 'font-size: var(--md-sys-typescale-body-medium-size);color:var(--gold);margin-bottom: var(--st-sp-4);';
       xbox.appendChild(xh);
       xbox.appendChild(kv('月薪', fmtMoney(xs.income)));
       if (xs.due > 0) xbox.appendChild(kv('月供', '− ' + fmtMoney(xs.due)));
@@ -2089,7 +2146,7 @@
       xbox.appendChild(kv('每月结余', (xs.net >= 0 ? '' : '− ') + fmtMoney(Math.abs(xs.net)) +
         (xs.net < 0 ? '（吃老本）' : '')));
       var list = h('div');
-      list.style.cssText = 'margin-top:6px;border-top:1px dashed var(--line,#E4DAC8);padding-top:6px;';
+      list.style.cssText = 'margin-top:6px;border-top:1px dashed var(--line);padding-top:6px;';
       xs.parts.forEach(function (p) {
         list.appendChild(kv(p.name + (p.note ? '（' + p.note + '）' : ''), p.amount + ' 元'));
       });
@@ -2099,7 +2156,7 @@
       xbox.appendChild(list);
       if (xs.streak > 0) {
         var warn = h('div', 'muted');
-        warn.style.cssText = 'font-size:11.5px;line-height:1.7;margin-top:6px;color:var(--red,#8C1F28);';
+        warn.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin-top: var(--st-sp-8);color:var(--red);';
         warn.textContent = '已经连着 ' + xs.streak + ' 个月入不敷出，欠下 ' + xs.short + ' 元——省吃俭用是要拿身体和家里的和气去换的。';
         xbox.appendChild(warn);
       }
@@ -2109,9 +2166,9 @@
     /* 按揭明细：还剩多少、每月多少、逾期几次 */
     if (d.loans && d.loans.length) {
       var lbox = h('div', 'card');
-      lbox.style.cssText = 'margin:0 0 10px;padding:11px 12px;';
+      lbox.style.cssText = 'margin: 0 0 var(--st-sp-8);padding: var(--st-sp-12) var(--st-sp-12);';
       var lh = h('h2', null, '按揭在还');
-      lh.style.cssText = 'font-size:13px;color:var(--gold,#A9852C);margin-bottom:4px;';
+      lh.style.cssText = 'font-size: var(--md-sys-typescale-body-medium-size);color:var(--gold);margin-bottom: var(--st-sp-4);';
       lbox.appendChild(lh);
       d.loans.forEach(function (l) {
         if (!(l.owed > 0)) return;
@@ -2124,7 +2181,7 @@
     }
 
     var notice = h('div', 'muted');
-    notice.style.cssText = 'font-size:11.5px;line-height:1.7;margin:0 0 8px;color:var(--red,#8C1F28);';
+    notice.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin: 0 0 var(--st-sp-8);color:var(--red);';
     notice.textContent = '';
     sh.body.appendChild(notice);
 
@@ -2153,21 +2210,21 @@
 
     function buySection(kind, title) {
       var hd = h('div', 'sec-t');
-      hd.style.cssText = 'margin:12px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
+      hd.style.cssText = 'margin: var(--st-sp-12) 0 var(--st-sp-8);font-size: var(--md-sys-typescale-body-medium-size);font-weight:600;color:var(--gold);';
       hd.textContent = title;
       sh.body.appendChild(hd);
 
       (ST.cfg.asset[kind] || []).forEach(function (def) {
         var chkCash = A.canBuy(S, kind, def.key);
         var card = h('div', 'card');
-        card.style.cssText = 'margin:0 0 8px;padding:10px 12px;';
+        card.style.cssText = 'margin: 0 0 var(--st-sp-8);padding: var(--st-sp-8) var(--st-sp-12);';
         var t = h('div');
         t.appendChild(h('b', null, def.name));
         t.appendChild(h('span', 'aside', '　' + A.priceWanOf(S, kind, def) + ' 万元'));
         card.appendChild(t);
 
         var dd = h('div', 'muted');
-        dd.style.cssText = 'font-size:11.5px;line-height:1.6;margin-top:3px;';
+        dd.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.6;margin-top: var(--st-sp-4);';
         dd.textContent = (def.desc || '') +
           (def.love ? '｜家里感情 +' + def.love : '') +
           (def.rep ? '｜口碑 +' + def.rep : '') +
@@ -2177,7 +2234,7 @@
         var wrong = (kind === 'house' ? A.init(S).house : A.init(S).car);
         if (wrong) {
           var mine = h('div', 'muted');
-          mine.style.cssText = 'font-size:11.5px;margin-top:4px;color:var(--ink-3);';
+          mine.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-4);color:var(--ink-3);';
           mine.textContent = kind === 'house' ? '名下已经有房了。' : '名下已经有车了。';
           card.appendChild(mine);
           card.style.opacity = '.6';
@@ -2185,13 +2242,12 @@
           return;
         }
 
-        var btns = h('div');
-        btns.style.cssText = 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;';
+        var btns = h('div', 'opt-btns');
+        btns.style.cssText = 'display:flex;gap: var(--st-sp-8);margin-top: var(--st-sp-8);flex-wrap:wrap;';
 
-        /* 全款 */
-        var b1 = document.createElement('button');
-        b1.className = 'opt-btn';
-        b1.textContent = '全款 ' + A.priceWanOf(S, kind, def) + ' 万';
+        /* 全款：官方实心按钮；首付方案是次级动作用描边按钮（.opt-btn / .ghost 类名保留，
+         * 宽度与外边距沿用现有 CSS，外观交给组件）。 */
+        var b1 = h('md-filled-button', 'opt-btn', '全款 ' + A.priceWanOf(S, kind, def) + ' 万');
         b1.style.opacity = chkCash.ok ? '1' : '.45';
         b1.addEventListener('click', function () {
           if (!chkCash.ok) { notice.textContent = chkCash.msg; return; }
@@ -2206,9 +2262,8 @@
           if (!q) return;
           if (!minPay || q.monthly < minPay) minPay = q.monthly;
           var chk = A.canBuy(S, kind, def.key, y);
-          var b = document.createElement('button');
-          b.className = 'opt-btn ghost';
-          b.textContent = '首付 ' + A.wan(q.down) + ' 万 · 月供 ' + q.monthly + ' 元 × ' + y + ' 年';
+          var b = h('md-outlined-button', 'opt-btn ghost',
+            '首付 ' + A.wan(q.down) + ' 万 · 月供 ' + q.monthly + ' 元 × ' + y + ' 年');
           b.style.opacity = chk.ok ? '1' : '.45';
           b.addEventListener('click', function () {
             if (!chk.ok) { notice.textContent = chk.msg; return; }
@@ -2222,8 +2277,8 @@
         if (mIncome && minPay) {
           var af = h('div', 'muted');
           var tight = minPay > mIncome;
-          af.style.cssText = 'font-size:11.5px;margin-top:6px;color:' +
-            (tight ? 'var(--red,#8C1F28)' : 'var(--ink-3,#8C857A)') + ';';
+          af.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);color:' +
+            (tight ? 'var(--red)' : 'var(--ink-3)') + ';';
           af.textContent = '月供压力：' + (tight
             ? '最低 ' + minPay + ' 元，比你的月薪（' + mIncome + ' 元）还高 ' +
               (minPay - mIncome) + ' 元，差额得靠积蓄一直垫着。'
@@ -2232,7 +2287,7 @@
         }
         if (!chkCash.ok) {
           var no = h('div', 'muted');
-          no.style.cssText = 'font-size:11.5px;margin-top:4px;color:var(--red,#8C1F28);';
+          no.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-4);color:var(--red);';
           no.textContent = chkCash.msg;
           card.appendChild(no);
         }
@@ -2246,36 +2301,34 @@
 
     /* ---- 股票 ---- */
     var hd3 = h('div', 'sec-t');
-    hd3.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
+    hd3.style.cssText = 'margin: var(--st-sp-12) 0 var(--st-sp-8);font-size: var(--md-sys-typescale-body-medium-size);font-weight:600;color:var(--gold);';
     hd3.textContent = '股票';
     sh.body.appendChild(hd3);
 
     var mkt = A.market(S);
     mkt.forEach(function (m) {
       var row = h('div', 'card');
-      row.style.cssText = 'margin:0 0 8px;padding:10px 12px;';
+      row.style.cssText = 'margin: 0 0 var(--st-sp-8);padding: var(--st-sp-8) var(--st-sp-12);';
       var t = h('div');
-      t.style.cssText = 'display:flex;align-items:baseline;gap:8px;';
+      t.style.cssText = 'display:flex;align-items:baseline;gap: var(--st-sp-8);';
       t.appendChild(h('b', null, m.name));
       t.appendChild(h('span', 'aside', m.code));
       var chg = h('span', 'aside', '');
-      chg.style.color = m.chg > 0 ? 'var(--red,#8C1F28)' : (m.chg < 0 ? 'var(--gold,#A9852C)' : 'var(--ink-3)');
+      chg.style.color = m.chg > 0 ? 'var(--red)' : (m.chg < 0 ? 'var(--gold)' : 'var(--ink-3)');
       chg.textContent = (m.chg > 0 ? '▲' : (m.chg < 0 ? '▼' : '·')) + ' ' + m.price.toFixed(2) + ' 元';
       t.appendChild(chg);
       row.appendChild(t);
 
       var sub = h('div', 'muted');
-      sub.style.cssText = 'font-size:11.5px;line-height:1.65;margin-top:4px;';
+      sub.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.65;margin-top: var(--st-sp-4);';
       sub.textContent = '一手 1000 股，' + (m.lotCost ? fmtMoney(m.lotCost) + '／手' : '') +
         (m.qty ? '｜持有 ' + (m.qty / 1000) + ' 手，成本 ' + fmtMoney(m.cost) + '，现值 ' + fmtMoney(m.value) : '');
       row.appendChild(sub);
 
-      var btns = h('div');
-      btns.style.cssText = 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;';
+      var btns = h('div', 'opt-btns');
+      btns.style.cssText = 'display:flex;gap: var(--st-sp-8);margin-top: var(--st-sp-8);flex-wrap:wrap;';
       var chk = A.canTrade(S, m.code);
-      var bb = document.createElement('button');
-      bb.className = 'opt-btn';
-      bb.textContent = '买一手（' + fmtMoney(m.lotCost * 5) + '／五手起买）';
+      var bb = h('md-filled-button', 'opt-btn', '买一手（' + fmtMoney(m.lotCost * 5) + '／五手起买）');
       bb.style.opacity = chk.ok ? '1' : '.45';
       bb.addEventListener('click', function () {
         var r = A.buyStock(S, m.code, 5);
@@ -2284,9 +2337,7 @@
       });
       btns.appendChild(bb);
       if (m.qty) {
-        var sb = document.createElement('button');
-        sb.className = 'opt-btn ghost';
-        sb.textContent = '全部卖出（' + fmtMoney(m.value) + '）';
+        var sb = h('md-outlined-button', 'opt-btn ghost', '全部卖出（' + fmtMoney(m.value) + '）');
         sb.addEventListener('click', function () {
           var r = A.sellStock(S, m.code, m.qty / 1000);
           if (!r.ok) { notice.textContent = r.msg || '没卖成。'; return; }
@@ -2303,17 +2354,17 @@
     var off = A.offer(S);
     if (off) {
       var oc = h('div', 'card');
-      oc.style.cssText = 'margin:12px 0 0;padding:11px 12px;border-left:3px solid var(--red,#8C1F28);';
+      oc.style.cssText = 'margin: var(--st-sp-12) 0 0;padding: var(--st-sp-12) var(--st-sp-12);border-left:3px solid var(--red);';
       oc.appendChild(h('h2', null, '递过来的一句话'));
       var ot = h('div', 'muted');
-      ot.style.cssText = 'font-size:12px;line-height:1.8;margin-top:4px;';
+      ot.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin-top: var(--st-sp-4);';
       ot.textContent = '有人递话：「' + off.name + '这几手，市价八折给你留了五手，走你的户头。」' +
         '——要动用 ' + fmtMoney(off.cost) + '，得从来路不明那笔里出。价格是 ' + off.price.toFixed(2) + ' 元／股。';
       oc.appendChild(ot);
-      var ob = document.createElement('button');
-      ob.className = 'btn primary';
-      ob.style.marginTop = '8px';
-      ob.textContent = '收下（风险 +12，留下利益往来记录）';
+      /* 递话的票：主操作走官方实心按钮（.btn.primary 的自绘样式已随迁移移除，
+       * 这里再留 <button> 就只剩浏览器默认外观）。 */
+      var ob = mkBtn('primary', '收下（风险 +12，留下利益往来记录）');
+      ob.style.marginTop = 'var(--st-sp-8)';
       ob.addEventListener('click', function () {
         var r = A.takeOffer(S);
         if (!r.ok) { notice.textContent = r.msg || '没成。'; return; }
@@ -2327,12 +2378,12 @@
     var logs = (S.assetLog || []).slice(-5).reverse();
     if (logs.length) {
       var hd4 = h('div', 'sec-t');
-      hd4.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
+      hd4.style.cssText = 'margin: var(--st-sp-12) 0 var(--st-sp-8);font-size: var(--md-sys-typescale-body-medium-size);font-weight:600;color:var(--gold);';
       hd4.textContent = '往来';
       sh.body.appendChild(hd4);
       logs.forEach(function (x) {
         var l = h('div', 'muted');
-        l.style.cssText = 'font-size:11.5px;line-height:1.7;';
+        l.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;';
         l.textContent = '· ' + (x.note || '') + '（' + fmtMoney(x.amount || 0) + '）';
         sh.body.appendChild(l);
       });
@@ -2346,7 +2397,7 @@
   /* 每份 slot 的摘要块 */
   function saveSlotCard(info, idx) {
     var d = h('div', 'card');
-    d.style.cssText = 'padding:12px 14px;';
+    d.style.cssText = 'padding: var(--st-sp-12) var(--st-sp-12);';
     var top = h('div');
     top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;';
     var title = h('span', null);
@@ -2354,7 +2405,7 @@
     top.appendChild(title);
     var dd = mkBtn('ghost', undefined, 'sm');
     dd.textContent = '删除';
-    dd.style.cssText = 'font-size:12px;padding:4px 10px;color:var(--red);';
+    dd.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);padding: var(--st-sp-4) var(--st-sp-8);color:var(--red);';
     dd.addEventListener('click', function () {
       confirmSheet('删除存档', '删除选中的存档格？该格进度不可恢复。', function () {
         if (!ST.rt.save.deleteSlot(idx)) {
@@ -2366,7 +2417,7 @@
     if (idx !== 'auto') top.appendChild(dd);
     d.appendChild(top);
     var sub = h('div', 'muted');
-    sub.style.cssText = 'font-size:11.5px;line-height:1.8;';
+    sub.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;';
     sub.textContent = info.dateStr + ' · ' +
       (info.place || '—') + ' · ' + info.postTitle + ' · ' + (info.postDept || '');
     d.appendChild(sub);
@@ -2392,12 +2443,12 @@
     sh = sheet('存档');
     var b = sh.body;
     var note = h('div');
-    note.style.cssText = 'font-size:12.5px;line-height:1.8;color:var(--ink-3);margin-bottom:10px;';
+    note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;color:var(--ink-3);margin-bottom: var(--st-sp-8);';
     note.textContent = '自动存档留一份在当前进度。底部 9 格是手动存档，可任选一个继续。';
     b.appendChild(note);
 
     var grid = h('div');
-    grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;';
+    grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap: var(--st-sp-8);margin-bottom: var(--st-sp-12);';
     var so = ST.rt.save.slotList();
     var carry = [];
     if (so.auto) carry.push(so.auto);
@@ -2409,14 +2460,14 @@
       });
     } else {
       var empty = h('div');
-      empty.style.cssText = 'grid-column:1/-1;padding:26px 0;text-align:center;color:var(--ink-3);font-size:13.5px;';
+      empty.style.cssText = 'grid-column:1/-1;padding: var(--st-sp-24) 0;text-align:center;color:var(--ink-3);font-size: var(--md-sys-typescale-body-medium-size);';
       empty.textContent = '暂无存档';
       grid.appendChild(empty);
     }
     b.appendChild(grid);
 
     var row = h('div');
-    row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;';
+    row.style.cssText = 'display:flex;gap: var(--st-sp-8);flex-wrap:wrap;margin-top: var(--st-sp-8);';
 
     var manual = mkBtn('primary', '保存当前进度', 'sm');
     manual.addEventListener('click', function () {
@@ -2513,8 +2564,12 @@
     var cur = tab || 'cv';
     if (typeof onSwitch === 'function') {
       var tabs = h('div', 'arch-tabs');
+      tabs.setAttribute('role', 'tablist');
       ARC_TABS.forEach(function (t) {
-        var btn = h('button', 'chip' + (cur === t[0] ? ' on' : ''), t[1]);
+        /* 档案三子页签是文字页签（选中=朱红+下划线）：官方 md-secondary-tab。 */
+        var btn = h('md-secondary-tab', 'chip' + (cur === t[0] ? ' on' : ''), t[1]);
+        btn.active = (cur === t[0]);
+        btn.setAttribute('aria-selected', cur === t[0] ? 'true' : 'false');
         btn.addEventListener('click', function () { onSwitch(t[0]); });
         tabs.appendChild(btn);
       });
@@ -2530,55 +2585,61 @@
       var docs = S.docs || [];
       if (!docs.length) {
         var empty = h('div');
-        empty.style.cssText = 'padding:26px 10px;text-align:center;font-size:12.5px;color:var(--ink-3);' +
-          'border:1px dashed var(--line-2);border-radius:10px;margin-top:10px;line-height:1.8;';
+        empty.style.cssText = 'padding: var(--st-sp-24) var(--st-sp-8);text-align:center;font-size: var(--md-sys-typescale-body-small-size);color:var(--ink-3);' +
+          'border:1px dashed var(--line-2);border-radius: var(--md-sys-shape-corner-medium);margin-top: var(--st-sp-8);line-height:1.8;';
         empty.textContent = '尚无任免文书。晋升、重用、调动后，红头文件会自动归档到这里。';
         b.appendChild(empty);
       } else {
         docs.forEach(function (d) {
           /* 缩略卡只给标题与文号；点「查看原件」按红头文件版式整幅打开（用户 2026-11-09：
            * 档案里的文书要能像翻扫描件一样看，而不是一段纯文本）。 */
-          var card = h('button', 'doc-thumb');
+          /* 官方 md-list-item：标题+文号进 headline 槽，发文机关/日期进 supporting-text 槽，
+           * 「查看原件 ›」进 end 槽。 */
+          var card = h('md-list-item', 'doc-thumb');
+          card.setAttribute('type', 'button');
           var hd = h('div', 'row-between');
+          hd.setAttribute('slot', 'headline');
           hd.appendChild(h('div', null, (d.title || d.name || '任免')));
           if (d.no) hd.appendChild(h('span', 'badge', d.no));
           card.appendChild(hd);
           var sub = h('div', 'muted');
-          sub.style.cssText = 'font-size:11.5px;margin-top:4px;';
+          sub.setAttribute('slot', 'supporting-text');
+          sub.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-4);';
           sub.textContent = (d.org || '') + ' · ' + (d.dateText || ymText(d));
           card.appendChild(sub);
           var go = h('span', 'doc-thumb-go', '查看原件 ›');
+          go.setAttribute('slot', 'supporting-text');
           card.appendChild(go);
           card.addEventListener('click', function () { docViewer(d); });
           b.appendChild(card);
         });
       }
       var n2 = h('div', 'muted');
-      n2.style.cssText = 'font-size:11.5px;margin-top:10px;';
+      n2.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);';
       n2.textContent = '文书编号与发文机关按 3.6 决策表生成，入档后不随存档清理。点开可看原件版式。';
       b.appendChild(n2);
     } else if (cur === 'people') {
       var ppl = (ST.svc.people && ST.svc.people.describe(S)) || [];
       if (!ppl.length) {
         var pe = h('div');
-        pe.style.cssText = 'padding:26px 10px;text-align:center;font-size:12.5px;color:var(--ink-3);' +
-          'border:1px dashed var(--line-2);border-radius:10px;margin-top:10px;line-height:1.8;';
+        pe.style.cssText = 'padding: var(--st-sp-24) var(--st-sp-8);text-align:center;font-size: var(--md-sys-typescale-body-small-size);color:var(--ink-3);' +
+          'border:1px dashed var(--line-2);border-radius: var(--md-sys-shape-corner-medium);margin-top: var(--st-sp-8);line-height:1.8;';
         pe.textContent = '关键人物随开局种子生成，每年会按职务自然变动。';
         b.appendChild(pe);
       } else {
         var tbl = h('div');
-        tbl.style.cssText = 'border:1px solid var(--md-sys-color-outline-variant);border-radius:12px;overflow:hidden;margin-top:10px;background:var(--md-sys-color-surface-container-low);';
+        tbl.style.cssText = 'border:1px solid var(--md-sys-color-outline-variant);border-radius: var(--md-sys-shape-corner-medium);overflow:hidden;margin-top: var(--st-sp-8);background:var(--md-sys-color-surface-container-low);';
         var hd = h('div');
-        hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 52px 60px;padding:9px 12px;background:var(--md-sys-color-surface-container);' +
-          'font-size:11.5px;color:var(--ink-3);border-bottom:1px solid var(--line);';
+        hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 52px 60px;padding: var(--st-sp-8) var(--st-sp-12);background:var(--md-sys-color-surface-container);' +
+          'font-size: var(--md-sys-typescale-body-small-size);color:var(--ink-3);border-bottom:1px solid var(--line);';
         ['姓名', '机关职务', '关系', '在位'].forEach(function (c) {
           hd.appendChild(h('span', null, c));   /* 表头短标签，不截断 */
         });
         tbl.appendChild(hd);
         ppl.forEach(function (p) {
           var row = h('div');
-          row.style.cssText = 'display:grid;grid-template-columns:88px 1fr 52px 60px;padding:9px 12px;align-items:baseline;' +
-            'border-bottom:1px dashed var(--line);font-size:12.5px;' + (p.alive ? '' : 'opacity:.55;');
+          row.style.cssText = 'display:grid;grid-template-columns:88px 1fr 52px 60px;padding: var(--st-sp-8) var(--st-sp-12);align-items:baseline;' +
+            'border-bottom:1px dashed var(--line);font-size: var(--md-sys-typescale-body-small-size);' + (p.alive ? '' : 'opacity:.55;');
           row.appendChild(h('span', null, p.name));
           row.appendChild(h('span', null, p.post || '—'));   /* 职务全文换行展示，不截断 */
           row.appendChild(h('span', null, p.rel));
@@ -2589,7 +2650,7 @@
         });
         b.appendChild(tbl);
         var n3 = h('div', 'muted');
-        n3.style.cssText = 'font-size:11.5px;margin-top:10px;line-height:1.7;';
+        n3.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);line-height:1.7;';
         n3.textContent = '关键人物随你的晋升与调动自然变动：原上级可能变同级或下级，原同僚可能先行晋升；个别落马后相关事项会等你表态。';
         b.appendChild(n3);
       }
@@ -2660,7 +2721,7 @@
     sh.body.appendChild(docCard(d));
 
     var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size:11.5px;color:var(--ink-3);margin-top:6px;';
+    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);color:var(--ink-3);margin-top: var(--st-sp-8);';
     tip.textContent = '归档件按生成时的原样呈现，不随时间改写。';
     sh.body.appendChild(tip);
   }
@@ -2818,12 +2879,14 @@
     context.appendChild(h('div', 'sidebar-name', S.name));
     context.appendChild(h('span', 'sidebar-rank', playerRankName()));
     context.appendChild(h('span', 'sidebar-age', S.age + ' 岁'));
-    var full = h('button', 'sidebar-detail');
-    full.setAttribute('type', 'button');
+    /* 完整头衔入口：官方 md-icon-button（图标走 md-icon）。 */
+    var full = h('md-icon-button', 'sidebar-detail');
     full.setAttribute('aria-label', '查看完整头衔');
     full.setAttribute('title', '查看完整头衔');
     full.setAttribute('data-focus-key', 'sidebar-title');
-    full.appendChild(icoEl('ic', 'info'));
+    var fullIc = h('md-icon');
+    fullIc.innerHTML = ico('info');
+    full.appendChild(fullIc);
     full.addEventListener('click', openFullTitle);
     context.appendChild(full);
     aside.appendChild(context);
@@ -2942,7 +3005,7 @@
       }
       function groupRow(txt) {
         var gr = h('div');
-        gr.style.cssText = 'font-size:11px;color:var(--ink-3);margin:8px 0 2px;letter-spacing:.05em;';
+        gr.style.cssText = 'font-size: var(--md-sys-typescale-label-small-size);color:var(--ink-3);margin: var(--st-sp-8) 0 var(--st-sp-2);letter-spacing:.05em;';
         gr.textContent = txt;
         return gr;
       }
@@ -2962,13 +3025,13 @@
       card.appendChild(list);
     } else {
       var empty = h('div', 'muted');
-      empty.style.cssText = 'font-size:12px;line-height:1.8;padding:6px 0 2px;color:var(--ink-3);';
+      empty.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;padding: var(--st-sp-8) 0 var(--st-sp-2);color:var(--ink-3);';
       empty.textContent = '关系人随开局种子生成，显示职务与你的任职实时同步。';
       card.appendChild(empty);
     }
 
     var note = h('div', 'muted');
-    note.style.cssText = 'font-size:11.5px;line-height:1.75;margin-top:8px;color:var(--ink-3);';
+    note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.75;margin-top: var(--st-sp-8);color:var(--ink-3);';
     note.textContent = '僚属决定交办的事办不办得成；人脉抬升过会概率，也让人更容易被牵扯——两笔账要一起算。';
     card.appendChild(note);
     return card;
@@ -2990,12 +3053,9 @@
     /* 用户 2026-11-10：中央任职以全国为维度——摘要行不再叫「地方」 */
     var isNat = (S.post && S.post.band) === 'central';
     var txt = (isNat ? '全国' : '地方') + (place ? ' · ' + place : '') + (flavor ? ' · ' + flavor : '');
-    var line = h('button', 'sumline' + (locked ? ' locked' : ''));
-    line.setAttribute('type', 'button');
-    line.appendChild(h('span', 'sum-main', txt));
     /* 按裁决由 JS 文字带出可点提示（视觉层 .sumline::after 已去 content）；
      * 锁定态给完整解锁指引，比纯箭头信息量大。 */
-    line.appendChild(h('span', 'sum-tip', locked ? '职级锁定 · 副科级解锁 ›' : '查看 ›'));
+    var line = sumLine(txt, locked ? '职级锁定 · 副科级解锁 ›' : '查看 ›', locked);
     line.addEventListener('click', openBoardAuto);
     wrap.appendChild(line);
     return wrap;
@@ -3011,7 +3071,7 @@
   function openBoardLocked() {
     var sh = sheet('地方看板 · 未解锁', { level: 'L2' });
     var d = h('div');
-    d.style.cssText = 'font-size:13.5px;line-height:1.9;padding:6px 0 14px;';
+    d.style.cssText = 'font-size: var(--md-sys-typescale-body-medium-size);line-height:1.9;padding: var(--st-sp-8) 0 var(--st-sp-12);';
     d.textContent = '眼下的岗位还调不动一地的资源——到副科级（副局长、副乡镇长这一档）才看得见这盘账。先把手里的事办稳，晋升之后这里会自己打开。';
     sh.body.appendChild(d);
     var b = mkBtn('primary', '知道了');
@@ -3129,7 +3189,7 @@
     function band() { return (S.post && S.post.band) !== 'central'; }
 
     var foot = h('div', 'muted');
-    foot.style.cssText = 'font-size:11.5px;line-height:1.75;margin-top:8px;color:var(--ink-3);';
+    foot.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.75;margin-top: var(--st-sp-8);color:var(--ink-3);';
     foot.textContent = '数是从本辖区的账上读的；风土是从这局种子里长出来的，同一局不会变。';
     card.appendChild(foot);
     return card;
@@ -3160,21 +3220,14 @@
     var famTxt = fam && fam.married && fam.spouse
       ? ('家庭 · ' + fam.spouse.name + ' · 感情 ' + Math.round(fam.love) + ' / 100')
       : (fam && fam.courting ? ('家庭 · 与' + fam.courting.name + '接触中') : '家庭 · 尚未成家');
-    var famLine = h('button', 'sumline');
-    famLine.setAttribute('type', 'button');
-    famLine.appendChild(h('span', 'sum-main', famTxt));
     /* 按裁决由 JS 文字带出可点提示（视觉层 .sumline::after 已去 content） */
-    famLine.appendChild(h('span', 'sum-tip', '查看 ›'));
+    var famLine = sumLine(famTxt, '查看 ›');
     famLine.addEventListener('click', function () { openFamily(); });
     box.appendChild(famLine);
 
     var d = ST.svc.asset ? ST.svc.asset.detail(S) : {};
-    var astLine = h('button', 'sumline');
-    astLine.setAttribute('type', 'button');
-    astLine.appendChild(h('span', 'sum-main',
-      '资产 · 身家 ' + fmtMoney(d.total || 0) + ' · 现金 ' + fmtMoney(d.cash || 0)));
     /* 按裁决由 JS 文字带出可点提示（视觉层 .sumline::after 已去 content） */
-    astLine.appendChild(h('span', 'sum-tip', '查看 ›'));
+    var astLine = sumLine('资产 · 身家 ' + fmtMoney(d.total || 0) + ' · 现金 ' + fmtMoney(d.cash || 0), '查看 ›');
     astLine.addEventListener('click', function () { openAssetsSummary(); });
     box.appendChild(astLine);
     return box;
@@ -3199,16 +3252,23 @@
   function openAssetsSummary() {
     var sh = sheet('资产', { level: 'L4' });
     var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size:11.5px;line-height:1.7;margin:0 0 8px;color:var(--ink-3);';
+    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin: 0 0 var(--st-sp-8);color:var(--ink-3);';
     tip.textContent = '四行是这一局的账底；点任一行看该段明细，买房买车炒股在「完整账目与操作」里。';
     sh.body.appendChild(tip);
     var seg = h('div', 'seg');
     assetSummaryLines().forEach(function (ln) {
-      var it = h('button', 'seg-item');
+      /* 四行摘要：官方 md-list-item（标题 / 数值 / 右侧「明细」各进一槽）。 */
+      var it = h('md-list-item', 'seg-item');
       it.setAttribute('type', 'button');
-      it.appendChild(h('b', null, ln.label));
-      it.appendChild(h('span', 'seg-val', ln.value));
-      it.appendChild(h('span', 'seg-go', '明细'));
+      var lb = h('b', null, ln.label);
+      lb.setAttribute('slot', 'headline');
+      var val = h('span', 'seg-val', ln.value);
+      val.setAttribute('slot', 'supporting-text');
+      var go = h('span', 'seg-go', '明细');
+      go.setAttribute('slot', 'end');
+      it.appendChild(lb);
+      it.appendChild(val);
+      it.appendChild(go);
       it.addEventListener('click', function () { openAssetDetail(ln.key, ln.label); });
       seg.appendChild(it);
     });
@@ -3228,7 +3288,7 @@
     var xs = (ST.svc.expense && ST.svc.expense.summary) ? ST.svc.expense.summary(S) : null;
     var mIncome = (ST.svc.salary && ST.svc.salary.monthly) ? ST.svc.salary.monthly(S) : 0;
     var box = h('div', 'card');
-    box.style.cssText = 'margin:0 0 10px;padding:11px 12px;';
+    box.style.cssText = 'margin: 0 0 var(--st-sp-8);padding: var(--st-sp-12) var(--st-sp-12);';
     box.appendChild(h('h2', null, label + ' · 明细'));
 
     if (key === 'income') {
@@ -3283,11 +3343,8 @@
    * 分组/筛选类入口不占用网格行；curArc 仍作默认页签。 */
   function archivePane() {
     var box = h('div', 'page archive-page');
-    var line = h('button', 'sumline');
-    line.setAttribute('type', 'button');
-    line.appendChild(h('span', 'sum-main', '档案 · 履历 / 文书 / 关键人物'));
     /* 按裁决由 JS 文字带出可点提示（视觉层 .sumline::after 已去 content） */
-    line.appendChild(h('span', 'sum-tip', '查看 ›'));
+    var line = sumLine('档案 · 履历 / 文书 / 关键人物', '查看 ›');
     line.addEventListener('click', function () { openArchive(curArc); });
     box.appendChild(line);
     return box;
@@ -3402,9 +3459,11 @@
     return e.kind === '任职' ? ymText(e) + '—' + (e.end ? ymText(e.end) : '至今') : ymText(e);
   }
   function cvRowEl(e, open) {
-    var row = h(open ? 'button' : 'div', 'arch-row' + (open ? ' link' : '') +
+    /* 可点开的履历行用官方 md-list-item（区间进 start 槽，职务与说明进 headline 槽，
+     * 「处分」标与「全部 ›」进 end 槽）；不可点开的仍是普通 div。 */
+    var row = h(open ? 'md-list-item' : 'div', 'arch-row' + (open ? ' link' : '') +
       (e.kind === '处分' ? ' arch-penalty' : ''));
-    row.appendChild(h('span', 'arch-when', cvWhen(e)));
+    var when = h('span', 'arch-when', cvWhen(e));
     var mid = h('div', 'arch-mid');
     mid.appendChild(h('div', 'arch-t', e.title));
     if (e.body) {
@@ -3412,30 +3471,43 @@
       body.style.whiteSpace = 'pre-line';
       mid.appendChild(body);
     }
+    row.appendChild(when);
     row.appendChild(mid);
-    if (e.kind === '处分') row.appendChild(h('span', 'badge red arch-tag', '处分'));
+    var tag = e.kind === '处分' ? h('span', 'badge red arch-tag', '处分') : null;
+    if (tag) row.appendChild(tag);
     if (open) {
       row.setAttribute('type', 'button');
       row.setAttribute('data-focus-key', 'archive-cv');
-      row.appendChild(h('span', 'arch-go', '全部 ›'));
+      when.setAttribute('slot', 'start');
+      mid.setAttribute('slot', 'headline');
+      var endWrap = h('span', 'arch-end');
+      endWrap.setAttribute('slot', 'end');
+      if (tag) endWrap.appendChild(tag);
+      endWrap.appendChild(h('span', 'arch-go', '全部 ›'));
+      row.appendChild(endWrap);
       row.addEventListener('click', open);
     }
     return row;
   }
   /* 任命文书缩略卡（档案卡与文书弹窗共用） */
   function docThumbEl(d) {
-    var c = h('button', 'doc-thumb');
+    /* 官方 md-list-item：标题+文号进 headline 槽，发文机关/日期进 supporting-text 槽。 */
+    var c = h('md-list-item', 'doc-thumb');
     c.setAttribute('type', 'button');
     c.setAttribute('data-focus-key', 'archive-doc-' + (d.no || d.title || d.name || 'latest'));
     var hd2 = h('div', 'row-between');
+    hd2.setAttribute('slot', 'headline');
     hd2.appendChild(h('div', null, d.title || d.name || '任免'));
     if (d.no) hd2.appendChild(h('span', 'badge', d.no));
     c.appendChild(hd2);
     var sub = h('div', 'muted');
-    sub.style.cssText = 'font-size:11.5px;margin-top:4px;';
+    sub.setAttribute('slot', 'supporting-text');
+    sub.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-4);';
     sub.textContent = (d.org || '') + ' · ' + (d.dateText || ymText(d));
     c.appendChild(sub);
-    c.appendChild(h('span', 'doc-thumb-go', '查看原件 ›'));
+    var go2 = h('span', 'doc-thumb-go', '查看原件 ›');
+    go2.setAttribute('slot', 'supporting-text');
+    c.appendChild(go2);
     return c;
   }
 
@@ -3443,7 +3515,7 @@
   function openCvSheet() {
     var sh = sheet('履历');
     var tip = muted('任职经历与处分记录，从最新往前查看。');
-    tip.style.cssText = 'font-size:11.5px;margin:0 0 8px;';
+    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin: 0 0 var(--st-sp-8);';
     sh.body.appendChild(tip);
     /* 滚动直接落在弹窗内容区，不再套内层滚动盒（避免双滚动条） */
     sh.body.classList.add('sheet-scroll');
@@ -3468,7 +3540,7 @@
         sh.body.appendChild(c);
       });
       var note = muted('点开任一份可看红头原件版式。');
-      note.style.cssText = 'font-size:11.5px;margin-top:8px;';
+      note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);';
       sh.body.appendChild(note);
     }
     function renderDoc(d) {
@@ -3494,11 +3566,10 @@
     /* 用户 2026-11-09：右侧「履历 · 任命」小字删掉，页签本身已经说明。
      * 用户 2026-11-11：页签改普通文字 tab 并与标题同行（省一整行）。 */
     var tabs = h('div', 'arch-tabs');
-    var cvBtn = h('button', 'chip on', '履历');
-    var docBtn = h('button', 'chip', '文书');
-    tabs.setAttribute('role', 'group');
+    var cvBtn = h('md-secondary-tab', 'chip on', '履历');
+    var docBtn = h('md-secondary-tab', 'chip', '文书');
+    tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', '档案展示内容');
-    cvBtn.setAttribute('type', 'button'); docBtn.setAttribute('type', 'button');
     tabs.appendChild(cvBtn); tabs.appendChild(docBtn);
     hd.appendChild(tabs);
     card.appendChild(hd);
@@ -3510,8 +3581,10 @@
       archTab = cur;
       cvBtn.classList.toggle('on', cur === 'cv');
       docBtn.classList.toggle('on', cur === 'docs');
-      cvBtn.setAttribute('aria-pressed', cur === 'cv' ? 'true' : 'false');
-      docBtn.setAttribute('aria-pressed', cur === 'docs' ? 'true' : 'false');
+      cvBtn.active = (cur === 'cv');
+      docBtn.active = (cur === 'docs');
+      cvBtn.setAttribute('aria-selected', cur === 'cv' ? 'true' : 'false');
+      docBtn.setAttribute('aria-selected', cur === 'docs' ? 'true' : 'false');
       body.innerHTML = '';
       if (cur === 'cv') {
         var list = archiveEntries();
@@ -3540,21 +3613,26 @@
    * 用户 2026-11-10：每个数值两行就够 —— 第 1 行左名字、右数值；第 2 行一句描述。
    * 原来是「名字 / 数值 / 描述」竖排三行，卡片被撑高且右半边空着。 */
   function statusBtn(label, val, verdict, onclick) {
-    var b = h('button', 'st-btn ' + (val < 35 ? 'c-red' : (val < 60 ? 'c-gold' : 'c-green')));
+    /* 状态格：官方 md-list-item（名称进 headline 槽，数值进 end 槽，进度条与判语进 supporting-text 槽）。 */
+    var b = h('md-list-item', 'st-btn ' + (val < 35 ? 'c-red' : (val < 60 ? 'c-gold' : 'c-green')));
     b.setAttribute('type', 'button');
     b.setAttribute('data-focus-key', 'status-' + label);
     b.setAttribute('aria-label', label + ' ' + val + '，' + verdict + '，查看详情');
-    var top = h('span', 'st-top');
-    top.appendChild(h('span', 'st-k', label));
-    top.appendChild(h('b', 'st-v', String(val)));
-    b.appendChild(top);
+    var stK = h('span', 'st-k', label);
+    stK.setAttribute('slot', 'headline');
+    var stV = h('b', 'st-v', String(val));
+    stV.setAttribute('slot', 'end');
+    b.appendChild(stK);
+    b.appendChild(stV);
+    var stSup = h('span', 'st-sup');
+    stSup.setAttribute('slot', 'supporting-text');
     /* A·档案朱印（2026-12-12）：状态卡细进度条，宽度取真实数值；政绩无上限不画 */
     if (label !== '累计政绩') {
       var bar = h('i', 'st-bar');
       var fill = h('i', null);
       fill.style.width = Math.max(0, Math.min(100, val)) + '%';
       bar.appendChild(fill);
-      b.appendChild(bar);
+      stSup.appendChild(bar);
     }
     var tiers = label === '健康' ? ['精力旺盛', '身体够用', '注意休养', '履职勉强'] :
       label === '僚属' ? ['一呼百应', '基本配合', '各有盘算', '配合不畅'] :
@@ -3563,7 +3641,8 @@
     var brief = tiers ? tiers[val >= 75 ? 0 : val >= (label === '健康' ? 60 : 55) ? 1 : val >= (label === '健康' ? 40 : 35) ? 2 : 3] :
       label === '风险' ? (val >= 80 ? '风险很高' : val >= 60 ? '风险偏高' : val >= 40 ? '有些苗头' : '目前风险较低') :
       label === '累计政绩' ? '随工作累计' : verdict;
-    b.appendChild(h('span', 'st-t', brief));
+    stSup.appendChild(h('span', 'st-t', brief));
+    b.appendChild(stSup);
     b.addEventListener('click', onclick);
     return b;
   }
@@ -3619,12 +3698,12 @@
   function peersModal() {
     var sh = sheet('僚属 · 同僚与直管');
     var tip = muted('僚属是同班子的同事和分管部门的负责人，名单职务随你的任职实时同步；僚属值变动时，几位的好感度随之浮动。');
-    tip.style.cssText = 'font-size:12px;line-height:1.7;margin:0 0 8px;';
+    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin: 0 0 var(--st-sp-8);';
     sh.body.appendChild(tip);
     var ppl = (ST.svc.people && ST.svc.people.peers) ? ST.svc.people.peers(S) : [];
     if (!ppl.length) {
       var pe = muted('僚属名单随任职生成。');
-      pe.style.cssText = 'font-size:12px;line-height:1.8;padding:6px 0;';
+      pe.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;padding: var(--st-sp-8) 0;';
       sh.body.appendChild(pe);
       return sh;
     }
@@ -3655,19 +3734,19 @@
     ppl = ppl.filter(function (p) { return p.relKey !== 'subordinate'; });
     if (!ppl.length) {
       var pe = muted('关联人物随开局种子生成，每年按职务自然变动。');
-      pe.style.cssText = 'font-size:12px;line-height:1.8;padding:6px 0;';
+      pe.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;padding: var(--st-sp-8) 0;';
       sh.body.appendChild(pe);
       return sh;
     }
     var tbl = h('div');
-    tbl.style.cssText = 'border:1px solid var(--md-sys-color-outline-variant);border-radius:12px;overflow:hidden;margin-top:6px;background:var(--md-sys-color-surface-container-low);';
+    tbl.style.cssText = 'border:1px solid var(--md-sys-color-outline-variant);border-radius: var(--md-sys-shape-corner-medium);overflow:hidden;margin-top: var(--st-sp-8);background:var(--md-sys-color-surface-container-low);';
     var hd = h('div');
-    hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 64px;padding:9px 12px;background:var(--md-sys-color-surface-container);font-size:11.5px;color:var(--ink-3);border-bottom:1px solid var(--md-sys-color-outline-variant);';
+    hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 64px;padding: var(--st-sp-8) var(--st-sp-12);background:var(--md-sys-color-surface-container);font-size: var(--md-sys-typescale-body-small-size);color:var(--ink-3);border-bottom:1px solid var(--md-sys-color-outline-variant);';
     ['姓名', '机关职务', '关系'].forEach(function (c) { hd.appendChild(h('span', null, c)); });
     tbl.appendChild(hd);
     ppl.forEach(function (p) {
       var row = h('div');
-      row.style.cssText = 'display:grid;grid-template-columns:88px 1fr 64px;padding:9px 12px;align-items:baseline;border-bottom:1px dashed var(--line);font-size:12.5px;' + (p.alive ? '' : 'opacity:.55;');
+      row.style.cssText = 'display:grid;grid-template-columns:88px 1fr 64px;padding: var(--st-sp-8) var(--st-sp-12);align-items:baseline;border-bottom:1px dashed var(--line);font-size: var(--md-sys-typescale-body-small-size);' + (p.alive ? '' : 'opacity:.55;');
       row.appendChild(h('span', null, p.name));
       row.appendChild(h('span', null, p.post || '—'));
       row.appendChild(h('span', null, p.rel));
@@ -3675,7 +3754,7 @@
     });
     sh.body.appendChild(tbl);
     var note = muted('人脉是位置在你之上的人：直属领导按真实上下级（部门副职的上级是本部门正职，部门正职的上级是分管副职/委员会书记），另有师生、同门、同乡、旧友、亲朋中担任高级干部者；职务随你的任职实时同步。');
-    note.style.cssText = 'font-size:11.5px;margin-top:8px;line-height:1.7;';
+    note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);line-height:1.7;';
     sh.body.appendChild(note);
     return sh;
   }
@@ -3704,18 +3783,22 @@
     hd.appendChild(h('h2', null, '考核'));
     card.appendChild(hd);
     var y = yearScore();
-    var row = h('button', 'perf-strip');
+    /* 考核条：官方 md-list-item（年份进 headline 槽，分数+等次+「历年 ›」进 end 槽）。 */
+    var row = h('md-list-item', 'perf-strip');
     row.setAttribute('type', 'button');
-    row.appendChild(h('span', 'perf-y', nowLabel()));
+    var perfY = h('span', 'perf-y', nowLabel());
+    perfY.setAttribute('slot', 'headline');
+    row.appendChild(perfY);
     var right = h('span', 'perf-right');
+    right.setAttribute('slot', 'end');
     right.appendChild(h('b', 'perf-score', String(y.score)));
     right.appendChild(h('span', 'perf-band', bandTxt(y.band)));
+    right.appendChild(h('span', 'perf-go', '历年 ›'));
     row.appendChild(right);
-    row.appendChild(h('span', 'perf-go', '历年 ›'));
     row.addEventListener('click', function () { perfModal(); });
     /* 年度述职并入卡头右侧（与「年度绩效」说明同区），不再孤悬一个灰按钮在金条下 */
-    var review = h('button', 'card-aside-btn perf-review', '年度述职 ›');
-    review.setAttribute('type', 'button');
+    /* 卡头右侧的次要文字动作：官方 md-text-button（自带状态层与焦点环）。 */
+    var review = h('md-text-button', 'card-aside-btn perf-review', '年度述职 ›');
     review.setAttribute('data-focus-key', 'annual-review');
     review.addEventListener('click', annualModal);
     hd.appendChild(review);
@@ -3786,7 +3869,7 @@
     });
     if (!(S.perfLog || []).length) {
       var note = muted('历年记录自第一个年度结算起自动沉淀；到年底结算后，这里就能逐年翻看。');
-      note.style.cssText = 'font-size:11.5px;margin-top:10px;line-height:1.7;';
+      note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);line-height:1.7;';
       sh.body.appendChild(note);
     }
     return sh;
@@ -3853,16 +3936,20 @@
     });
     sh.body.appendChild(wrap);
     var foot = muted('孩子出生年按档内记录推算；好感随家庭维护浮动。');
-    foot.style.cssText = 'font-size:11.5px;line-height:1.7;margin-top:8px;color:var(--ink-3);';
+    foot.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin-top: var(--st-sp-8);color:var(--ink-3);';
     sh.body.appendChild(foot);
     return sh;
   }
   function loveBarBtn(love, onclick) {
-    var b = h('button', 'love-btn');
+    var b = h('md-list-item', 'love-btn');
     b.setAttribute('type', 'button');
     b.setAttribute('data-focus-key', 'family-love');
-    b.appendChild(h('span', null, '感情 ' + love + ' / 100'));
-    b.appendChild(h('span', 'love-go', '维护 ›'));
+    var t = h('span', null, '感情 ' + love + ' / 100');
+    t.setAttribute('slot', 'headline');
+    var go = h('span', 'love-go', '维护 ›');
+    go.setAttribute('slot', 'end');
+    b.appendChild(t);
+    b.appendChild(go);
     b.addEventListener('click', onclick);
     return b;
   }
@@ -3871,8 +3958,7 @@
     var hd = h('div', 'card-hd');
     hd.appendChild(h('h2', null, '家庭'));
     /* 用户 2026-11-18：成员角改成按钮，点开看全部家庭成员（配偶/孩子/年龄）。 */
-    var mBtn = h('button', 'card-aside-btn', '成员 · 好感 ›');
-    mBtn.setAttribute('type', 'button');
+    var mBtn = h('md-text-button', 'card-aside-btn', '成员 · 好感 ›');
     mBtn.addEventListener('click', function () { familyMembersModal(); });
     hd.appendChild(mBtn);
     card.appendChild(hd);
@@ -3895,7 +3981,7 @@
         var fbR = Math.round(fb * 1000) / 1000;
         if (fbR && fbR !== 1) {
           var fl = muted('家庭助力：晋升考量 ×' + fbR + '（对象的人脉/口碑/健康婚后计入晋升概率）。');
-          fl.style.cssText = 'font-size:11.5px;line-height:1.7;margin-top:6px;color:var(--ink-3);';
+          fl.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin-top: var(--st-sp-8);color:var(--ink-3);';
           card.appendChild(fl);
         }
       }
@@ -3937,18 +4023,26 @@
    * 用户 2026-11-10：公积金与年金合并称「福利金」，一格之内展示两项；
    * 点「福利金」进现金弹窗看逐项明细（点击必须有反应）。 */
   function assetBox(t, v, on) {
-    var b = h('button', 'asset-box');
+    /* 资产格：官方 md-list-item（名称进 headline 槽，数值进 supporting-text 槽，箭头进 end 槽）。 */
+    var b = h('md-list-item', 'asset-box');
     b.setAttribute('type', 'button');
     b.setAttribute('data-focus-key', 'asset-' + t);
-    b.appendChild(h('span', 'ab-t', t));
+    var abT = h('span', 'ab-t', t);
+    abT.setAttribute('slot', 'headline');
+    b.appendChild(abT);
+    var abSup = h('span', 'ab-sup');
+    abSup.setAttribute('slot', 'supporting-text');
     /* v 可为字符串（单行）或数组（多行，逐项一行）——福利金格用两行：
      * 第一行「公积金：累计」、第二行「年金：累计」（用户 2026-11-11）。 */
     if (Array.isArray(v)) {
-      v.forEach(function (line) { b.appendChild(h('span', 'ab-v', line)); });
+      v.forEach(function (line) { abSup.appendChild(h('span', 'ab-v', line)); });
     } else {
-      b.appendChild(h('span', 'ab-v', v));
+      abSup.appendChild(h('span', 'ab-v', v));
     }
-    b.appendChild(h('span', 'ab-go', '›'));
+    b.appendChild(abSup);
+    var abGo = h('span', 'ab-go', '›');
+    abGo.setAttribute('slot', 'end');
+    b.appendChild(abGo);
     b.addEventListener('click', on);
     return b;
   }
@@ -3997,24 +4091,24 @@
     sh.body.appendChild(kv('年金', fmtMoney(a.annuity || 0)));
     /* 框一：公积金（累计 + 月入账） */
     var sec1 = h('div', 'sec-t', '公积金');
-    sec1.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
+    sec1.style.cssText = 'margin: var(--st-sp-12) 0 var(--st-sp-8);font-size: var(--md-sys-typescale-body-medium-size);font-weight:600;color:var(--gold);';
     sh.body.appendChild(sec1);
     var box1 = h('div', 'card');
-    box1.style.cssText = 'margin:0;padding:4px 12px;';
+    box1.style.cssText = 'margin: 0;padding: var(--st-sp-4) var(--st-sp-12);';
     box1.appendChild(kv('累计公积金', fmtMoney(a.providentFund || 0)));
     box1.appendChild(kv('月公积金', fmtMoney(mFund)));
     sh.body.appendChild(box1);
     /* 框二：年金（累计 + 月入账） */
     var sec2 = h('div', 'sec-t', '年金');
-    sec2.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
+    sec2.style.cssText = 'margin: var(--st-sp-12) 0 var(--st-sp-8);font-size: var(--md-sys-typescale-body-medium-size);font-weight:600;color:var(--gold);';
     sh.body.appendChild(sec2);
     var box2 = h('div', 'card');
-    box2.style.cssText = 'margin:0;padding:4px 12px;';
+    box2.style.cssText = 'margin: 0;padding: var(--st-sp-4) var(--st-sp-12);';
     box2.appendChild(kv('累计年金', fmtMoney(a.annuity || 0)));
     box2.appendChild(kv('月年金', fmtMoney(mAnnuity)));
     sh.body.appendChild(box2);
     var note = muted('公积金与年金随每月发薪自动入账（12% / 4%），计入总资产；购房全款或首付优先使用公积金。年金保留在专项账户，退休时展示累计余额。');
-    note.style.cssText = 'font-size:11.5px;margin-top:10px;';
+    note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);';
     sh.body.appendChild(note);
     return sh;
   }
@@ -4032,20 +4126,20 @@
       recs.slice().reverse().forEach(function (p) {
         var active = !p.released && now < p.endY;
         var row = h('div', 'card');
-        row.style.cssText = 'margin:0 0 10px;padding:10px 12px;';
+        row.style.cssText = 'margin: 0 0 var(--st-sp-8);padding: var(--st-sp-8) var(--st-sp-12);';
         var top = h('div', 'row-between');
         top.appendChild(h('b', null, p.name || '处分'));
         top.appendChild(h('span', 'badge ' + (active ? 'red' : 'blue'),
           p.endY == null ? '已终止职务' : active ? '处分期内' : '已解除'));
         row.appendChild(top);
         var info = h('div', 'muted');
-        info.style.cssText = 'font-size:12px;line-height:1.7;margin-top:6px;';
+        info.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin-top: var(--st-sp-8);';
         info.textContent = ymText({ y: p.y, m: p.m }) + '　处分期 ' + p.periodYears + ' 年' +
           (p.endY ? '　解除 ' + p.endY + ' 年' : '　无处分期（撤职/开除）');
         row.appendChild(info);
         if (p.note) {
           var note = h('div', 'muted');
-          note.style.cssText = 'font-size:11.5px;line-height:1.6;margin-top:4px;color:var(--ink-3);';
+          note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.6;margin-top: var(--st-sp-4);color:var(--ink-3);';
           note.textContent = p.note;
           row.appendChild(note);
         }
@@ -4057,7 +4151,7 @@
       sh.body.appendChild(h('h3', null, '审查记录'));
       reviews.slice().reverse().forEach(function (r) {
         var row = h('div', 'card');
-        row.style.cssText = 'margin:0 0 10px;padding:10px 12px;';
+        row.style.cssText = 'margin: 0 0 var(--st-sp-8);padding: var(--st-sp-8) var(--st-sp-12);';
         row.appendChild(h('b', null, r.outcome === 'none' ? '无处分' : r.name));
         row.appendChild(muted(ymText(r) + ' · ' + (r.kind === 'routine' ? '例行核查' :
           r.kind === 'implicate' ? '牵连核查' : '线索核查') + ' · ' + (r.attName || '')));
@@ -4068,7 +4162,7 @@
       sh.body.appendChild(muted('尚无审查记录。'));
     }
     var foot = muted('处分期内不得晋升、不得评优；记过 / 记大过只在处分当年封顶与不涨薪。');
-    foot.style.cssText = 'font-size:11.5px;line-height:1.7;margin-top:10px;';
+    foot.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin-top: var(--st-sp-8);';
     sh.body.appendChild(foot);
     return sh;
   }
@@ -4088,10 +4182,10 @@
     sh.body.appendChild(ill);
     /* 框一：月薪（逐项拆） */
     var sec1 = h('div', 'sec-t', '月薪');
-    sec1.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
+    sec1.style.cssText = 'margin: var(--st-sp-12) 0 var(--st-sp-8);font-size: var(--md-sys-typescale-body-medium-size);font-weight:600;color:var(--gold);';
     sh.body.appendChild(sec1);
     var box1 = h('div', 'card');
-    box1.style.cssText = 'margin:0;padding:4px 12px;';
+    box1.style.cssText = 'margin: 0;padding: var(--st-sp-4) var(--st-sp-12);';
     var mIncome = (ST.svc.salary && ST.svc.salary.monthly) ? ST.svc.salary.monthly(S) : 0;
     box1.appendChild(kv('月薪', fmtMoney(mIncome)));
     if (ST.svc.salary && ST.svc.salary.yearEndSubsidy) {
@@ -4103,10 +4197,10 @@
     sh.body.appendChild(box1);
     /* 框二：支出（逐项拆） */
     var sec2 = h('div', 'sec-t', '支出');
-    sec2.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--gold,#A9852C);';
+    sec2.style.cssText = 'margin: var(--st-sp-12) 0 var(--st-sp-8);font-size: var(--md-sys-typescale-body-medium-size);font-weight:600;color:var(--gold);';
     sh.body.appendChild(sec2);
     var box2 = h('div', 'card');
-    box2.style.cssText = 'margin:0;padding:4px 12px;';
+    box2.style.cssText = 'margin: 0;padding: var(--st-sp-4) var(--st-sp-12);';
     var xs = (ST.svc.expense && ST.svc.expense.summary) ? ST.svc.expense.summary(S) : null;
     if (xs) {
       (xs.parts || []).forEach(function (p) {
@@ -4119,7 +4213,7 @@
     }
     sh.body.appendChild(box2);
     var note = muted('工资与支出随每月结算自动入账；此处为当前在职口径。');
-    note.style.cssText = 'font-size:11.5px;margin-top:10px;';
+    note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);';
     sh.body.appendChild(note);
     return sh;
   }
@@ -4153,20 +4247,19 @@
       /* 违规资产：受贿直接送来的房/车，和正常资产记在同一本账，按行情估值计入身家。
        * 用户 2026-11-12：收的东西能用、能增值，年终财产来源说明才核得到。 */
       var isec = h('div', 'sec-t fa-illicit-title', '违规资产');
-      isec.style.cssText = 'margin:14px 0 6px;font-size:13px;font-weight:600;';
+      isec.style.cssText = 'margin: var(--st-sp-12) 0 var(--st-sp-8);font-size: var(--md-sys-typescale-body-medium-size);font-weight:600;';
       if (d.illicitProps && d.illicitProps.length) sh.body.appendChild(isec);
       var ibox = h('div', 'card');
-      ibox.style.cssText = 'margin:0;padding:4px 12px;';
+      ibox.style.cssText = 'margin: 0;padding: var(--st-sp-4) var(--st-sp-12);';
       if (d.illicitProps && d.illicitProps.length) {
         d.illicitProps.forEach(function (p, idx) {
           var row = h('div', 'fa-row');
-          row.style.cssText = 'padding:5px 0;';
+          row.style.cssText = 'padding: var(--st-sp-4) 0;';
           row.appendChild(h('span', 'fa-t', (p.kind === 'house' ? '房产 · ' : '汽车 · ') + p.name));
           var right = h('div', 'fa-right');
           right.appendChild(h('span', 'fa-price', fmtMoney(p.value)));
           /* 变现：按当前估值换成现金，进未申报池，年终审查要说明 */
-          var cv = h('button', 'opt-btn ghost fa-sell', '变现');
-          cv.setAttribute('type', 'button');
+          var cv = h('md-outlined-button', 'opt-btn ghost fa-sell', '变现');
           cv.addEventListener('click', function () {
             var r = A.sellIllicitProp(S, idx);
             if (!r.ok) { V.ui.say(notice, r.msg); return; }
@@ -4177,7 +4270,7 @@
           ibox.appendChild(row);
         });
         var ifn = muted('按当前行情估值，已计入身家；可变现，变现后要说明来路。');
-        ifn.style.cssText = 'font-size:11px;margin:2px 0 6px;';
+        ifn.style.cssText = 'font-size: var(--md-sys-typescale-label-small-size);margin: var(--st-sp-2) 0 var(--st-sp-8);';
         ibox.appendChild(ifn);
       }
       if (d.illicitProps && d.illicitProps.length) sh.body.appendChild(ibox);
@@ -4192,8 +4285,7 @@
         main.appendChild(h('span', 'fa-t', label));
         main.appendChild(h('span', 'fa-sub', emptyTxt));
         row1.appendChild(main);
-        var buy = h('button', 'opt-btn fa-buy', '购买 ›');
-        buy.setAttribute('type', 'button');
+        var buy = h('md-filled-button', 'opt-btn fa-buy', '购买 ›');
         buy.addEventListener('click', function () { openPurchaseSheet(kind, onBought); });
         row1.appendChild(buy);
         cell.appendChild(row1);
@@ -4219,8 +4311,7 @@
       }
       row2.appendChild(dueTxt);
       /* 正常房/车也能变现；有未结清贷款时服务层会拒绝并给提示 */
-      var sell = h('button', 'opt-btn ghost fa-sell', '出售');
-      sell.setAttribute('type', 'button');
+      var sell = h('md-outlined-button', 'opt-btn ghost fa-sell', '出售');
       sell.addEventListener('click', function () {
         var r = A.sellProp(S, kind);
         if (!r.ok) { V.ui.say(notice, r.msg); return; }
@@ -4266,7 +4357,7 @@
     (ST.cfg.asset[kind] || []).forEach(function (def) {
       var priceWan = A.priceWanOf(S, kind, def);
       var card = h('div', 'card');
-      card.style.cssText = 'margin:0 0 10px;padding:10px 12px;';
+      card.style.cssText = 'margin: 0 0 var(--st-sp-8);padding: var(--st-sp-8) var(--st-sp-12);';
       var head = h('div', 'fa-row');
       var main = h('div', 'fa-main');
       main.appendChild(h('b', null, def.name));
@@ -4274,7 +4365,7 @@
       head.appendChild(h('span', 'fa-price', priceWan + ' 万'));
       card.appendChild(head);
       var dd = h('div', 'muted');
-      dd.style.cssText = 'font-size:11.5px;line-height:1.6;margin-top:4px;';
+      dd.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.6;margin-top: var(--st-sp-4);';
       dd.textContent = (def.desc || '') +
         (def.love ? '｜家里感情 +' + def.love : '') +
         (def.rep ? '｜口碑 +' + def.rep : '') +
@@ -4287,9 +4378,8 @@
       A.loanYears(kind).forEach(function (y) {
         var q = A.quote(S, kind, def.key, y);
         if (!q) return;
-        var b = h('button', 'opt-btn ghost fa-plan',
+        var b = h('md-outlined-button', 'opt-btn ghost fa-plan',
           y + ' 年 · 首付 ' + fmtMoney(q.down) + ' · 月供 ' + q.monthly + ' 元');
-        b.setAttribute('type', 'button');
         b.addEventListener('click', function () {
           var chk = A.canBuy(S, kind, def.key, y);
           if (!chk.ok) { say('购买失败：' + chk.msg); return; }
@@ -4299,17 +4389,15 @@
       });
 
       var btns = h('div', 'sd-btns');
-      btns.style.marginTop = '8px';
-      var full = h('button', 'opt-btn', '全款购买');
-      full.setAttribute('type', 'button');
+      btns.style.marginTop = 'var(--st-sp-8)';
+      var full = h('md-filled-button', 'opt-btn', '全款购买');
       full.addEventListener('click', function () {
         var chk = A.canBuy(S, kind, def.key, 0);
         if (!chk.ok) { say('购买失败：' + chk.msg); return; }
         finish(A.buy(S, kind, def.key, 0));
       });
       btns.appendChild(full);
-      var inst = h('button', 'opt-btn ghost', '分期购买');
-      inst.setAttribute('type', 'button');
+      var inst = h('md-outlined-button', 'opt-btn ghost', '分期购买');
       inst.setAttribute('aria-controls', plans.id);
       inst.setAttribute('aria-expanded', 'false');
       inst.addEventListener('click', function () {
@@ -4359,8 +4447,7 @@
       var illSt = h('div', 'sd-illicit');
       illSt.appendChild(h('span', null, '违法股票：总额 ' + fmtMoney(iv.illicitStock || 0) + '（随行情估值，已计入身家）'));
       if (iv.illicitStock > 0) {
-        var cvs = h('button', 'opt-btn ghost sd-sell', '变现');
-        cvs.setAttribute('type', 'button');
+        var cvs = h('md-outlined-button', 'opt-btn ghost sd-sell', '变现');
         cvs.addEventListener('click', function () {
           var r = A.sellIllicitStock(S);
           if (!r.ok) { V.ui.say(notice, r.msg); return; }
@@ -4374,7 +4461,7 @@
         var c = h('div', 'sd-cell stock');
         c.appendChild(h('span', 'sd-t', m.name + ' ' + m.code));
         var chg = h('span', 'sd-v', '');
-        chg.style.color = m.chg > 0 ? 'var(--red,#8C1F28)' : (m.chg < 0 ? 'var(--gold,#A9852C)' : 'var(--ink-3)');
+        chg.style.color = m.chg > 0 ? 'var(--red)' : (m.chg < 0 ? 'var(--gold)' : 'var(--ink-3)');
         chg.textContent = (m.chg > 0 ? '▲ ' : (m.chg < 0 ? '▼ ' : '· ')) + m.price.toFixed(2) + ' 元';
         c.appendChild(chg);
         if (m.qty) {
@@ -4394,8 +4481,7 @@
         /* 买入 5 手，按钮直接标出按当前价算的实时总价；点击时再核一次余额 */
         var lot = (ST.cfg.asset && ST.cfg.asset.stock && ST.cfg.asset.stock.lot) || 1000;
         var need = Math.round(m.price * lot * 5);
-        var bb = h('button', 'opt-btn sd-buy', '买入 5 手（' + fmtMoney(need) + '）');
-        bb.setAttribute('type', 'button');
+        var bb = h('md-filled-button', 'opt-btn sd-buy', '买入 5 手（' + fmtMoney(need) + '）');
         bb.addEventListener('click', function () {
           var have = A.totalCash(S);
           if (have < need) {
@@ -4408,9 +4494,8 @@
           done('买进' + m.name + '五手，花 ' + fmtMoney(r.cost) + '。');
         });
         btns.appendChild(bb);
-        var sb = h('button', 'opt-btn ghost' + (m.qty ? '' : ' off'),
+        var sb = h('md-outlined-button', 'opt-btn ghost' + (m.qty ? '' : ' off'),
           m.qty ? ('卖出 ' + fmtMoney(m.value)) : '卖出');
-        sb.setAttribute('type', 'button');
         if (m.qty) {
           sb.addEventListener('click', function () {
             var r = A.sellStock(S, m.code, m.qty / 1000);
@@ -4444,12 +4529,9 @@
   }
   function stripRow(label, tip, canOpen, onOpen) {
     var wrap = h('div', 'ld-sec');
-    var btn = h('button', 'sumline' + (canOpen ? '' : ' locked'));
-    btn.setAttribute('type', 'button');
+    var btn = sumLine(label, tip, !canOpen);
     btn.disabled = !canOpen;
     btn.setAttribute('aria-disabled', canOpen ? 'false' : 'true');
-    btn.appendChild(h('span', 'sum-main', label));
-    btn.appendChild(h('span', 'sum-tip', tip));
     var pane = h('div', 'ld-pane');
     pane.id = 'governance-' + label.split(' · ')[0];
     btn.setAttribute('aria-controls', pane.id);
@@ -4499,11 +4581,15 @@
       list.forEach(function (p) {
         var pr = PJ ? PJ.progress(S, p) : { pct: 0, label: '' };
         var rowW = h('div', 'pj-sec');
-        var row = h('button', 'pj-row');
+        var row = h('md-list-item', 'pj-row');
         row.setAttribute('type', 'button');
-        row.appendChild(h('b', null, p.name));
+        var pjName = h('b', null, p.name);
+        pjName.setAttribute('slot', 'headline');
+        row.appendChild(pjName);
         var owned = PJ && PJ.belongs(S, p);
-        row.appendChild(h('span', 'pj-st', !owned ? '原单位 · 已移交' : p.scheduled ? '已批准 · 待建设排期' : p.done ? '已完成' : (pr.label || pr.pct + '%')));
+        var pjSt = h('span', 'pj-st', !owned ? '原单位 · 已移交' : p.scheduled ? '已批准 · 待建设排期' : p.done ? '已完成' : (pr.label || pr.pct + '%'));
+        pjSt.setAttribute('slot', 'end');
+        row.appendChild(pjSt);
         var tl = h('div', 'pj-tl');
         tl.id = 'project-timeline-' + list.indexOf(p);
         row.setAttribute('aria-controls', tl.id);
@@ -4602,7 +4688,7 @@
         }
         if (!unlocked) {
           var lk = muted('地方详情（经济 / 财政 / 人口 / 宜居）副科级解锁——到副局长、副乡镇长这一档，看得见这盘账。');
-          lk.style.cssText = 'font-size:11px;margin-top:8px;line-height:1.6;';
+          lk.style.cssText = 'font-size: var(--md-sys-typescale-label-small-size);margin-top: var(--st-sp-8);line-height:1.6;';
           pane.appendChild(lk);
           return;
         }
@@ -4621,7 +4707,7 @@
           ['宜居程度', liv != null ? String(liv) : '—']
         ]));
         var note = muted('GDP / 财政为辖区口径（亿元）；人口为万人，宜居为环境指数 0–100。');
-        note.style.cssText = 'font-size:11px;margin-top:8px;line-height:1.6;';
+        note.style.cssText = 'font-size: var(--md-sys-typescale-label-small-size);margin-top: var(--st-sp-8);line-height:1.6;';
         pane.appendChild(note);
       });
 
@@ -4660,13 +4746,18 @@
   function openAmbientSheet() {
     var sh = sheet('环境音');
     var AMB = ST.view.amb;
-    var onoff = h('button', 'set-row');
+    /* 环境音开关行：官方 md-list-item（标题进 headline 槽，状态进 end 槽）。 */
+    var onoff = h('md-list-item', 'set-row');
     onoff.setAttribute('type', 'button');
+    var onoffLb = h('b', null, '环境音');
+    onoffLb.setAttribute('slot', 'headline');
+    var onoffD = h('span', 'set-d', '');
+    onoffD.setAttribute('slot', 'end');
+    onoff.appendChild(onoffLb);
+    onoff.appendChild(onoffD);
     function ambRefresh() {
       var on = AMB && AMB.isOn();
-      onoff.innerHTML = '';
-      onoff.appendChild(h('b', null, '环境音'));
-      onoff.appendChild(h('span', 'set-d', on ? ('已开 · ' + AMB.name()) : '已关'));
+      onoffD.textContent = on ? ('已开 · ' + AMB.name()) : '已关';
       cycle.textContent = on ? '切换背景音' : '开启后可切换';
     }
     var cycle = mkBtn('ghost', '切换下一首', 'wide');
@@ -4689,16 +4780,16 @@
     var volRow = h('div', 'vol-row');
     volRow.appendChild(h('span', 'vol-k', '音量'));
     ['低', '中', '高'].forEach(function (nm, i) {
-      var b = h('button', 'chip vol-chip');
-      b.setAttribute('type', 'button');
-      b.textContent = nm;
-      function paint() { b.classList.toggle('on', AMB && AMB.getVol() === i); }
+      /* 音量三档是单选一组：官方 md-filter-chip。 */
+      var b = h('md-filter-chip', 'chip vol-chip', nm);
+      function paint() { b.classList.toggle('on', !!AMB && AMB.getVol() === i); b.selected = !!AMB && AMB.getVol() === i; }
       paint();
       b.addEventListener('click', function () {
         if (!AMB) return;
         AMB.setVol(i);
         Array.prototype.forEach.call(volRow.querySelectorAll('.vol-chip'), function (x, j) {
           x.classList.toggle('on', j === i);
+          x.selected = j === i;
         });
       });
       volRow.appendChild(b);
@@ -4707,7 +4798,7 @@
     var note = muted('5 首真实背景音乐（随包分发，出处见包内 CREDITS）：' +
       '旧梦 / 静思 · 一 / 静思 · 二 / 沉思 / 琴屿，循环播放。' +
       '开启后每 3 个游戏月自动轮换下一首；点「切换下一首」手动换，立即听到新曲目。');
-    note.style.cssText = 'font-size:11.5px;margin-top:10px;line-height:1.7;';
+    note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);line-height:1.7;';
     sh.body.appendChild(note);
     return sh;
   }
@@ -4753,13 +4844,52 @@
     bar.insertBefore(skip, inn);
     return bar;
   }
+  /* ---------------- 外观（明暗）偏好 ----------------
+   * theme.css 已备好明暗两套令牌：:root[data-theme="dark"]，以及
+   * @media (prefers-color-scheme: dark) 下的 :root:not([data-theme="light"])。
+   * 这里只把用户选择写进 data-theme 并持久化（走存储垫片，原生端同样生效）；
+   * 缺省「跟随系统」= 不写 data-theme，交给 prefers-color-scheme。 */
+  var THEME_KEY = 'st.ui.theme';
+  var THEME_MODES = ['auto', 'light', 'dark'];
+  var THEME_NAME = { auto: '跟随系统', light: '浅色', dark: '深色' };
+  function themeGet() {
+    try {
+      var v = window.localStorage.getItem(THEME_KEY);
+      return THEME_MODES.indexOf(v) >= 0 ? v : 'auto';
+    } catch (e) { return 'auto'; }
+  }
+  function syncThemeColor() {
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    var v = '';
+    try { v = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(); } catch (e) {}
+    meta.setAttribute('content', /^#[0-9a-fA-F]{3,8}$/.test(v) ? v : '#F8F6F1');
+  }
+  function themeApply(mode) {
+    var el = document.documentElement;
+    if (mode === 'auto') el.removeAttribute('data-theme');
+    else el.setAttribute('data-theme', mode);
+    syncThemeColor();
+  }
+  function themeSet(mode) {
+    try { window.localStorage.setItem(THEME_KEY, mode); } catch (e) {}
+    themeApply(mode);
+  }
+
   function settingsSheet() {
     var sh = sheet('设置');
     function setRow(label, desc, on) {
-      var b = h('button', 'set-row');
+      /* 设置行：官方 md-list-item（标题进 headline 槽，右侧说明进 end 槽）。 */
+      var b = h('md-list-item', 'set-row');
       b.setAttribute('type', 'button');
-      b.appendChild(h('b', null, label));
-      if (desc) b.appendChild(h('span', 'set-d', desc));
+      var lb = h('b', null, label);
+      lb.setAttribute('slot', 'headline');
+      b.appendChild(lb);
+      if (desc) {
+        var d = h('span', 'set-d', desc);
+        d.setAttribute('slot', 'end');
+        b.appendChild(d);
+      }
       b.addEventListener('click', on);
       sh.body.appendChild(b);
       return b;
@@ -4769,6 +4899,16 @@
     setRow('配置自检', '检查游戏配置', openCfg);
     /* 环境音：进独立弹窗做开关与切换 */
     setRow('环境音', '开关 · 切换背景音', function () { sh.close(); openAmbientSheet(); });
+    /* 外观：点按在 跟随系统 / 浅色 / 深色 之间轮换，当前值写在描述里 */
+    var themeRow = setRow('外观', '', function () {
+      themeSet(THEME_MODES[(THEME_MODES.indexOf(themeGet()) + 1) % THEME_MODES.length]);
+      paintTheme();
+    });
+    function paintTheme() {
+      var d = themeRow.querySelector('.set-d');
+      if (d) d.textContent = '当前：' + THEME_NAME[themeGet()] + ' · 点按切换';
+    }
+    paintTheme();
     setRow('重开一局', '当前进度会丢失', doReset).classList.add('danger-row');
     return sh;
   }
@@ -4870,7 +5010,7 @@
 
     var sh = sheet('开局 · 立名');
     var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size:12.5px;line-height:1.8;margin:2px 0 10px;';
+    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-2) 0 var(--st-sp-8);';
     tip.textContent = '先定姓，再写名。名可以自己填（一或两个字），留空就按本局种子随机取一个。';
     sh.body.appendChild(tip);
 
@@ -4880,15 +5020,16 @@
     chips.setAttribute('role', 'group');
     chips.setAttribute('aria-label', '选择姓氏');
     surnames.forEach(function (sn) {
-      var c = h('button', 'name-chip' + (sn === pick ? ' on' : ''), sn);
-      c.setAttribute('aria-pressed', sn === pick ? 'true' : 'false');
+      /* 姓氏单选：官方 md-filter-chip（选中态由组件自带）。 */
+      var c = h('md-filter-chip', 'name-chip' + (sn === pick ? ' on' : ''), sn);
+      c.selected = (sn === pick);
       c.addEventListener('click', function () {
         pick = sn;
         Array.prototype.forEach.call(chips.children, function (x) {
-          x.classList.remove('on'); x.setAttribute('aria-pressed', 'false');
+          x.classList.remove('on'); x.selected = false;
         });
         c.classList.add('on');
-        c.setAttribute('aria-pressed', 'true');
+        c.selected = true;
       });
       chips.appendChild(c);
     });
@@ -4909,7 +5050,7 @@
     inp.value = '';
     wrap.appendChild(sur);
     wrap.appendChild(inp);
-    var dice = h('button', 'name-dice', '随机');
+    var dice = h('md-outlined-button', 'name-dice', '随机');
     wrap.appendChild(dice);
     sh.body.appendChild(wrap);
 
@@ -4930,7 +5071,7 @@
       sh.body.appendChild(education);
       var edHelp = h('div', 'muted');
       edHelp.id = 'entry-education-help';
-      edHelp.style.cssText = 'font-size:12px;line-height:1.8;margin:6px 0 12px;';
+      edHelp.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-8) 0 var(--st-sp-12);';
       education.setAttribute('aria-describedby', edHelp.id);
       function explainEducation() {
         var intro = {
@@ -4989,13 +5130,13 @@
     if (!EN || !PP) return;
     var sh = sheet('入职分配');
     var notice = h('div', 'doc-notice');
-    notice.style.cssText = 'font-size:13.5px;line-height:2;padding:6px 0 14px;';
+    notice.style.cssText = 'font-size: var(--md-sys-typescale-body-medium-size);line-height:2;padding: var(--st-sp-8) 0 var(--st-sp-12);';
     notice.textContent = EN.noticeText(S);
     sh.body.appendChild(notice);
 
     var box = h('div', 'card-soft');
-    box.style.cssText = 'padding:12px 14px;border:1px solid var(--line);border-radius:12px;' +
-      'background:#FCFAF3;line-height:1.95;font-size:13px;';
+    box.style.cssText = 'padding: var(--st-sp-12) var(--st-sp-12);border:1px solid var(--line);border-radius: var(--md-sys-shape-corner-medium);' +
+      'background:var(--card);line-height:1.95;font-size: var(--md-sys-typescale-body-medium-size);';
     /* 身份三段（3.3.8）：年以后常在大多方才知道还有「常委」「组委会成员」这类身份
      * 必须在选职位这屏就一次讲清（用户 m18906①）。 */
     var IDEN = PP.identities ? PP.identities(S) : {};
@@ -5016,14 +5157,14 @@
 
     var left = EN.left(S);
     var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size:12px;margin:10px 0 4px;line-height:1.7;color:var(--ink-3);';
+    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin: var(--st-sp-8) 0 var(--st-sp-4);line-height:1.7;color:var(--ink-3);';
     tip.textContent = left > 0
       ? '不满意可以放弃重摇，本局还剩 ' + left + ' 次（2.2：至多五次，用毕锁定）。'
       : '重摇次数已用尽，只能就位。';
     sh.body.appendChild(tip);
 
     var row = h('div');
-    row.style.cssText = 'display:flex;gap:10px;margin-top:12px;';
+    row.style.cssText = 'display:flex;gap: var(--st-sp-8);margin-top: var(--st-sp-12);';
     var ok = mkBtn('primary', '就位');
     ok.style.flex = '1';
     ok.addEventListener('click', function () {
@@ -5067,7 +5208,7 @@
       trainingMove ? '培训转岗' : idleRankUp ? '晋升·闲职安置' : ST.svc.offers.label(pend.type);
     var sh = sheet(title + (!senior || pend.list.length > 1 ? '（' + pend.list.length + ' 选 1）' : ''));
     var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size:12px;line-height:1.7;margin:6px 0 12px;color:var(--ink-3);';
+    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin: var(--st-sp-8) 0 var(--st-sp-12);color:var(--ink-3);';
     /* ⑦ 晋升只显示具体职位，不显示「含量」（pv / 部门核心度 / 平台比较）；
      *    科员→主任科员是职级晋升，基本同部门，没有平台可比。 */
     var isRankUp = pend.type === 'promote' && pend.list.length === 1 &&
@@ -5094,24 +5235,27 @@
 
     pend.list.forEach(function (c, i) {
       var CS = PP.candSummary(S, c);
-      var b = h('button', 'offer-row');
-      var t = h('div');
-      t.style.cssText = 'text-align:left;';
-      t.appendChild(h('b', null, CS.main));
+      /* 去向行：官方 md-list-item（岗位进 headline 槽，地域/风土/理由/标注进 supporting-text 槽）。 */
+      var b = h('md-list-item', 'offer-row');
+      b.setAttribute('type', 'button');
+      var hd = h('b', null, CS.main);
+      hd.setAttribute('slot', 'headline');
+      b.appendChild(hd);
+      var sup = h('div');
+      sup.setAttribute('slot', 'supporting-text');
       var sub = h('div', 'muted');
-      sub.style.cssText = 'font-size:11.5px;margin-top:3px;line-height:1.5;';
+      sub.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-4);line-height:1.5;';
       var bits = [];
       bits.push(CS.placeFull);
       /* 地方风土（用户 m18907）与分管领域（用户 m19446）：候选行的地域/分工一眼可见 */
       if (CS.flavor) bits.push(CS.flavor);
       if (CS.qualifier) bits.push(CS.qualifier);
       sub.textContent = bits.join(' ｜ ');
-      t.appendChild(sub);
-      t.appendChild(h('div', 'offer-reason', (ST.cfg.ranks.byLv(c.lv).name || '') +
+      sup.appendChild(sub);
+      sup.appendChild(h('div', 'offer-reason', (ST.cfg.ranks.byLv(c.lv).name || '') +
         ' · ' + (c.transitionReason || '按任职条件安排')));
-      b.appendChild(t);
       var meta = h('div');
-      meta.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;';
+      meta.style.cssText = 'display:flex;gap: var(--st-sp-8);align-items:center;margin-top: var(--st-sp-8);flex-wrap:wrap;';
       /* signal：目标岗位的培养价值/变动信号四档（重用/历练/平调/边缘）。
        * 独立于 pv、不进 pv，是「这次变动意味着什么态度」的标注，对所有类型
        * 都有意义（晋升也分重用/历练），故不受「晋升不显示含量」限制。 */
@@ -5124,7 +5268,8 @@
         meta.appendChild(h('span', 'badge', c.coreName + '部门'));
         if (c.tag) meta.appendChild(h('span', 'badge', c.tag));
       }
-      if (meta.childNodes.length) b.appendChild(meta);
+      if (meta.childNodes.length) sup.appendChild(meta);
+      b.appendChild(sup);
       b.addEventListener('click', function () {
         var r = ST.svc.offers.apply(S, i);
         if (!r) {
@@ -5156,7 +5301,7 @@
       sh.body.appendChild(b);
     });
     var foot = h('div', 'muted');
-    foot.style.cssText = 'font-size:11.5px;margin-top:12px;color:var(--ink-3);';
+    foot.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-12);color:var(--ink-3);';
     foot.textContent = senior ? '选定一岗后生效。' : '选定即生效；未选者不消耗、留池（6.5 规则③）。';
     sh.body.appendChild(foot);
   }
@@ -5198,15 +5343,15 @@
     var sh = sheet('任免通知');
 
     var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size:12px;line-height:1.75;margin:4px 0 12px;color:var(--ink-3);';
+    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.75;margin: var(--st-sp-4) 0 var(--st-sp-12);color:var(--ink-3);';
     tip.textContent = pack.note || '按 3.6 规格生成文件序列，自上而下呈阅。';
     sh.body.appendChild(tip);
 
     /* 任免文书一打开就把「年限已重算 / 申请通道状态」摆在最上面（m03397） */
     if (note) {
       var nb = h('div');
-      nb.style.cssText = 'font-size:12px;line-height:1.75;margin:0 0 10px;padding:8px 10px;' +
-        'border-radius:6px;background:rgba(140,31,40,.07);color:var(--red,#8C1F28);';
+      nb.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.75;margin: 0 0 var(--st-sp-8);padding: var(--st-sp-8) var(--st-sp-8);' +
+        'border-radius: var(--md-sys-shape-corner-small);background:var(--red-soft);color:var(--md-sys-color-on-primary-container);';
       nb.textContent = note;
       sh.body.appendChild(nb);
     }
@@ -5226,7 +5371,7 @@
       card.appendChild(h('div', 'doc-title', f.docTitle || ''));
       if (f.to) {
         var toEl = h('div', 'doc-to', f.to);
-        toEl.style.cssText = 'font-size:13px;line-height:1.9;margin:2px 0 6px;color:var(--ink-2);';
+        toEl.style.cssText = 'font-size: var(--md-sys-typescale-body-medium-size);line-height:1.9;margin: var(--st-sp-2) 0 var(--st-sp-8);color:var(--ink-2);';
         card.appendChild(toEl);
       }
       var bodyEl = h('div', 'doc-body', f.body || '');
@@ -5255,7 +5400,7 @@
     sh.body.appendChild(scroll);
 
     var footRow = h('div');
-    footRow.style.cssText = 'margin-top:10px;display:flex;gap:10px;';
+    footRow.style.cssText = 'margin-top: var(--st-sp-8);display:flex;gap: var(--st-sp-8);';
     var ok = mkBtn('primary', '确认·就任');
     ok.style.flex = '1';
     ok.addEventListener('click', function () {
@@ -5280,6 +5425,7 @@
     doReset: function () { doReset(); },
     mount: function (el) {
       root = el;
+      themeApply(themeGet());   /* 外观偏好：尽早落到 data-theme，避免首帧用错配色 */
       ensureEsc(); // 读档后首次直接打开事件，也能关闭弹窗并恢复焦点。
       var qs = new URLSearchParams(location.search);
 
@@ -5303,9 +5449,12 @@
       /* 老档对账：层级与辖区面板量级不符（旧版重摇不重取面板）→ 按本级重取，
        * 修掉「县 GDP 8808 亿」这类错位数（用户 2026-11-14）。 */
       if (ST.rt.engine.normalizePanels) ST.rt.engine.normalizePanels(S);
-      render();
-      /* ?tab=events|estate|more 验收/截图用：直接落到某一页 */
+      /* ?tab=events|estate|local 验收/截图用：直接落到某一页。
+       * 要先把 data-tab 落下去再 render：底栏按 curTab() 建初始激活项，
+       * 渲染完再 setTab 的话，底栏首次激活事件会把页签顶回首页（2026-12-13 修）。 */
       var tq = qs.get('tab');
+      if (tq && TABS.some(function (x) { return x.t === tq; })) document.body.setAttribute('data-tab', tq);
+      render();
       if (tq) setTab(tq);
       /* ?probe=1 验收用：把横向溢出的元素画进一条固定顶栏（截图可读、不占布局），
        * dump-dom 也能从 #probe-out 读到同一份文本。 */
@@ -5344,7 +5493,7 @@
         var out = document.createElement('div');
         out.id = 'probe-out';
         out.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99;background:#fff;color:#333;' +
-          'font-size:9px;line-height:1.4;padding:1px 3px;word-break:break-all;pointer-events:none;';
+          'font-size: var(--md-sys-typescale-label-small-size);line-height:1.4;padding: var(--st-sp-2) var(--st-sp-4);word-break:break-all;pointer-events:none;';
         out.textContent = txt;
         document.body.appendChild(out);
       }, 350);

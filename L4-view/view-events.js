@@ -249,7 +249,7 @@
       card.setAttribute('aria-label', ev.title + '，' + status + '，查看回执');
       if (rec.caseId) {
         var result = h('div', 'evc-result', rec.outcome || '');
-        result.style.cssText = 'font-size:12px;line-height:1.6;margin-top:8px;color:var(--ink-2);';
+        result.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.6;margin-top: var(--st-sp-8);color:var(--ink-2);';
         card.appendChild(result);
       }
     } else if (waitReview) {
@@ -293,7 +293,7 @@
    * 集成前须确认该口径已落地，否则本模块浮层按 Esc 不会关闭（✕ / 点遮罩仍可用）。 */
   var activeMask = null;
   var lastFocus = null;
-  var FADE_MS = 240;  /* 与视觉层 .ev-closing 0.24s 对齐，JS / CSS 时长统一 */
+  var FADE_MS = 250;  /* 与视觉层 .ev-closing 的 --md-sys-motion-duration-medium1（250ms）对齐 */
 
   /* closeSheet 容忍「浮层已被外部移除」：先置空 activeMask，再用 parentNode
    * 守卫，避免 app.js 先关掉后本模块再关时抛错或留下状态残留；
@@ -351,9 +351,13 @@
     var title = h('div', 'st-title', opt.title || '');
     title.id = 'ev-detail-title';
     head.appendChild(title);
-    var x = h('button', 'st-x', '×');
+    /* 关闭：官方 md-icon-button（与 app.js 的 .st-x 同款），图标走 md-icon。
+     * 保留 .st-x 类名 —— Escape 单点处理、焦点还原都按它找。 */
+    var x = h('md-icon-button', 'st-x');
     x.setAttribute('aria-label', '关闭');
-    x.style.fontFamily = 'Arial, sans-serif';
+    var xic = h('md-icon');
+    xic.innerHTML = V.ico('close');
+    x.appendChild(xic);
     head.appendChild(x);
     sheet.appendChild(head);
 
@@ -364,8 +368,8 @@
     function activate(idx) {
       tabBtns.forEach(function (b, j) {
         if (j === idx) b.classList.add('on'); else b.classList.remove('on');
+        b.active = (j === idx);
         b.setAttribute('aria-selected', j === idx ? 'true' : 'false');
-        b.tabIndex = j === idx ? 0 : -1;
       });
       paneEls.forEach(function (p, j) {
         if (j === idx) p.classList.add('on'); else p.classList.remove('on');
@@ -373,7 +377,9 @@
     }
 
     segs.forEach(function (seg, idx) {
-      var t = h('button', 'st-tab' + (idx === 0 ? ' on' : ''), seg.tab);
+      /* 事件弹窗页签：官方 md-primary-tab（指示条与选中态自带）。 */
+      var t = h('md-primary-tab', 'st-tab' + (idx === 0 ? ' on' : ''), seg.tab);
+      t.active = (idx === 0);
       t.setAttribute('data-pane', seg.key);
       t.addEventListener('click', function () { activate(idx); });
       tabs.appendChild(t);
@@ -518,7 +524,7 @@
       openSheet({level:'L4',className:'ev-meeting-sheet',title:ev.title + ' · 会议审议',foot:function (foot) {
         foot.appendChild(h('span','muted',c ? '重新审议，不另占名额' :
           '这件事只占一个名额'));
-        var back = h('button','ev-skip','换个方案');
+        var back = h('md-text-button','ev-skip','换个方案');
         back.addEventListener('click',function () {
           if (c) openMeetingRevision(s,c,onChanged); else openDetail(s,ev,onChanged);
         });
@@ -531,8 +537,9 @@
           pane.appendChild(h('p','muted','拟稿线索：' + preview.draft.clue));
         var preparation = h('div','meeting-actions');
         Object.keys(C.approaches).forEach(function (key) {
-          var b = h('button','meeting-choice',C.approaches[key]);
-          b.setAttribute('aria-pressed',String(action.approach === key));
+          /* 拟稿思路是单选一组：官方 md-filter-chip（选中态由组件自带勾选图标与配色）。 */
+          var b = h('md-filter-chip','meeting-choice',C.approaches[key]);
+          b.selected = action.approach === key;
           b.addEventListener('click',function () { action.approach = key; draw(); });
           preparation.appendChild(b);
         });
@@ -569,7 +576,10 @@
         (voting || govChair ? ['support','modify','defer','reject'] : ['support']).forEach(function (position) {
           var text = govChair ? ({support:'通过原方案',modify:'修改后通过',defer:'暂缓决定',reject:'不采用该方案'}[position]) :
             voting ? ({support:'赞成原方案',modify:'建议修改',defer:'建议暂缓',reject:'反对该方案'}[position]) : '提交建议，由会议审议';
-          var b = h('button','opt-btn',text);
+          var b = h('md-list-item','opt-btn');
+          b.setAttribute('type','button');
+          b.setAttribute('role','button');
+          b.appendChild(h('span','t',text));
           b.addEventListener('click',function () {
             var request = {approach:action.approach,position:position};
             if (govChair) request.final = {support:'adopt',modify:'modify',defer:'defer',reject:'reject'}[position];
@@ -579,7 +589,7 @@
             closeSheet(); onChanged && onChanged();
             var result = c || ST.svc.decision.find(s,rec.caseId);
             if (result) openSheet({level:'L4',title:'会议决议 · ' + ev.title,foot:function (foot) {
-              var done = h('button','ev-skip','返回事务列表');
+              var done = h('md-text-button','ev-skip','返回事务列表');
               done.addEventListener('click',closeSheet); foot.appendChild(done);
             }},[{key:'result',tab:'',build:function (p) {
               p.appendChild(h('p','ev-detail-body',result.history[result.history.length - 1].text));
@@ -598,7 +608,8 @@
       pane.appendChild(h('p','ev-detail-body',c.history[c.history.length - 1].text));
       var pending = (c.meeting.supplements || []).some(function (r) { return r.status === 'waiting'; });
       if (Object.keys(c.meeting.proposal.ins.values.caseFacts || {}).length) {
-        var supplement = h('button','meeting-choice',pending ? '补证与权限复核中，等待回复' : '组织补证，申请专业与权限复核');
+        /* 补证是一个动作（可禁用）：官方 md-outlined-button。 */
+        var supplement = h('md-outlined-button','meeting-choice',pending ? '补证与权限复核中，等待回复' : '组织补证，申请专业与权限复核');
         supplement.disabled = pending;
         supplement.addEventListener('click',function () {
           if (ST.svc.decision.supplementMeeting(s,c.id)) {
@@ -608,11 +619,17 @@
         pane.appendChild(supplement);
         pane.appendChild(h('p','receipt-note','补证申请不另占原议题名额。原始材料、专业意见和有权机关回复到齐后，仍须重新审议；会议不代法定审批。'));
       }
+      /* 重议选项与事件选项同构：md-list-item type="button"（多行文本、自带 ripple 与焦点环）。 */
+      var revOpts = h('div','ev-detail-opts');
       c.meeting.proposal.ins.opts.forEach(function (o,i) {
-        var b = h('button','opt-btn',o.text);
+        var b = h('md-list-item','opt-btn');
+        b.setAttribute('type','button');
+        b.setAttribute('role','button');
+        b.appendChild(h('span','t',o.text));
         b.addEventListener('click',function () { openMeeting(s,c.meeting.proposal.ins,i,onChanged,c); });
-        pane.appendChild(b);
+        revOpts.appendChild(b);
       });
+      pane.appendChild(revOpts);
     }}]);
   }
 
@@ -693,7 +710,7 @@
       foot: function (foot) {
         /* 名额与不可撤销用纯文字说明，不依赖颜色（§7.3 / §12.4） */
         foot.appendChild(h('span', 'muted', '选好就办理 · 本月办 ' + slotMax(s) + ' 件'));
-        var skip = h('button', 'ev-skip', '稍后办理');
+        var skip = h('md-text-button', 'ev-skip', '稍后办理');
         skip.addEventListener('click', closeSheet);
         foot.appendChild(skip);
       }
@@ -757,8 +774,11 @@
             meetings.appendChild(groups[v.id]);
           }
           var pending = ST.svc.meeting.canReview(s,c);
-          var b = h('button','meeting-entry',c.title + ' · ' + ST.cfg.meetings.results[v.result] +
-            (pending ? ' · 修订重议' : c.closed ? ' · 查看落实记录' : ' · 待落实核验'));
+          /* 会议条目：官方 md-list-item type="button"（多行文本、自带 ripple 与焦点环）。 */
+          var b = h('md-list-item','meeting-entry');
+          b.setAttribute('type','button');
+          b.textContent = c.title + ' · ' + ST.cfg.meetings.results[v.result] +
+            (pending ? ' · 修订重议' : c.closed ? ' · 查看落实记录' : ' · 待落实核验');
           b.addEventListener('click',function () {
             if (pending) { openMeetingRevision(s,c,onChange); return; }
             openSheet({level:'L4',title:c.title},[{key:'minutes',tab:'',build:function (pane) {
@@ -766,7 +786,9 @@
               meetingRecord(pane,c);
               /* 压的传导链（第四波）：领导催办最小挂点——限期收紧、赶工降质量 */
               if (!c.closed && c.status !== 'fulfilled') {
-                var pb = h('button','meeting-entry',c.pressed ? '已催办 · 赶工中' : '领导催办：限期收紧');
+                var pb = h('md-list-item','meeting-entry');
+                pb.setAttribute('type','button');
+                pb.textContent = c.pressed ? '已催办 · 赶工中' : '领导催办：限期收紧';
                 if (c.pressed) pb.disabled = true;
                 pb.addEventListener('click',function () {
                   if (c.pressed || !ST.svc.decision.press(s,c.id)) return;
@@ -853,7 +875,7 @@
       txt.appendChild(h('b', null, '突发事件'));
       txt.appendChild(h('div', 'muted', '共 ' + incs.length + ' 件 · 弹窗提示，不占本月 ' + EV.SLOTS + ' 件名额'));
       bar.appendChild(txt);
-      var go = mkBtn('warn', '立即处理 ›', 'sm');
+      var go = V.mkBtn('warn', '立即处理 ›', 'sm');
       go.addEventListener('click', function () {
         EV.openIncident(s, incs[0], function () { onChange && onChange(); });
       });
@@ -871,7 +893,7 @@
       ot.appendChild(h('b', null, '待择岗'));
       ot.appendChild(h('div', 'muted', '上级已决定你的去向，须先选定岗位；点击此处或主屏任意位置选择'));
       ob.appendChild(ot);
-      var og = mkBtn('warn', '选择岗位 ›', 'sm');
+      var og = V.mkBtn('warn', '选择岗位 ›', 'sm');
       og.addEventListener('click', function () {
         if (ST.view && ST.view.openOffer) ST.view.openOffer();
       });
@@ -884,7 +906,7 @@
       text.appendChild(h('b', null, '组织审查待处理'));
       text.appendChild(h('div', 'muted', '处理后才能继续办理本月事务'));
       review.appendChild(text);
-      var reviewBtn = mkBtn('warn', '处理审查');
+      var reviewBtn = V.mkBtn('warn', '处理审查');
       reviewBtn.addEventListener('click', function () { EV.openReview(s, onChange); });
       review.appendChild(reviewBtn);
       wrap.appendChild(review);
@@ -939,8 +961,12 @@
     function buildAct(pane) {
       var opts = h('div', 'ev-detail-opts');
       ev.opts.forEach(function (o, i) {
-        var b = h('button', 'opt-btn');
-        b.appendChild(h('span', 'k', String.fromCharCode(65 + i)));
+        var b = h('md-list-item', 'opt-btn');
+        b.setAttribute('type', 'button');
+        b.setAttribute('role', 'button');
+        var k = h('span', 'k', String.fromCharCode(65 + i));
+        k.setAttribute('slot', 'start');
+        b.appendChild(k);
         b.appendChild(h('span', 't', o.text));
         b.addEventListener('click', function () {
           closeSheet();
@@ -1021,8 +1047,12 @@
         pane.appendChild(refund);
       }
       atts.forEach(function (a) {
-        var b = h('button', 'opt-btn');
-        b.appendChild(h('span', 'k', a.k));
+        var b = h('md-list-item', 'opt-btn');
+        b.setAttribute('type', 'button');
+        b.setAttribute('role', 'button');
+        var k = h('span', 'k', a.k);
+        k.setAttribute('slot', 'start');
+        b.appendChild(k);
         b.appendChild(h('span', 't', a.t));
         b.addEventListener('click', function () {
           if (done) return;
@@ -1112,8 +1142,12 @@
         pane.appendChild(h('div', 'inc-body', (e && e.phrase) ? e.phrase : '到点下车。'));
         pane.appendChild(h('div', 'ev-detail-div'));
         var row = h('div', 'ev-detail-opts');
-        var again = h('button', 'opt-btn');
-        again.appendChild(h('span', 'k', '↻'));
+        var again = h('md-list-item', 'opt-btn');
+        again.setAttribute('type', 'button');
+        again.setAttribute('role', 'button');
+        var againK = h('span', 'k', '↻');
+        againK.setAttribute('slot', 'start');
+        again.appendChild(againK);
         again.appendChild(h('span', 't', '再来一局——重新立名入职，开启新档案'));
         again.addEventListener('click', function () {
           closeSheet();
