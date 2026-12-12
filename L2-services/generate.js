@@ -672,7 +672,12 @@
     var copy = Object.assign({}, ST.svc.inst.effectiveTpl(tpl,s));
     copy.variants = null;
     if (route && route.title) {
-      copy.title = '{subject}：' + route.title;
+      /* 后续卡标题（2026-12-13 第二轮）：{subject} 是原事件标题，原事件
+       * 标题已带「主题：状态短语」后缀时直接拼接会出现双短语串联
+       * （「现在能算办完吗：数据核查有了下一轮」）——先剥掉父标题后缀。 */
+      var subjTitle = String(fw.subject || fw.origin || '该事项');
+      var subjCut = subjTitle.lastIndexOf('：');
+      copy.title = (subjCut > 0 ? subjTitle.slice(0, subjCut) : subjTitle) + '：' + route.title;
       copy.body = route.body;
       var opts;
       if (['payment', 'tranche', 'settlement', 'settlementStage'].indexOf(fw.route) >= 0) {
@@ -1805,7 +1810,7 @@
     if (opt.factResult) {
       rec.factResult = JSON.parse(JSON.stringify(opt.factResult));
       rec.caseFacts = Object.assign({},ins.values.caseFacts);
-      var factOutcome = ST.content.scenarioFill.outcome(rec.factResult);
+      var factOutcome = ST.content.scenarioFill.outcome(rec.factResult, rec.uid);
       if (!rec.authority) rec.outcome = factOutcome;
       else if (rec.factResult.status !== 'verified' && rec.outcome.indexOf(factOutcome) < 0)
         rec.outcome += '；' + factOutcome;

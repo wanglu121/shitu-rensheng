@@ -99,16 +99,17 @@
   };
   // 存档里的条件键保持稳定，给玩家看的说明用日常说法（措辞归语料层）。
   F.pendingText = function (items) { return C.corpus.pendingText(items); };
-  F.outcome = function (result) { return C.corpus.outcome(result); };
+  F.outcome = function (result, uid) { return C.corpus.outcome(result, uid); };
   F.fill = function (tpl, s, uid, saved) {
     if (!tpl.factFill) return tpl;
     var facts = F.select(tpl,s,uid,saved);
     /* 正文、职责行后缀与选项文本由语料层渲染；结算状态在这里按条件附加。
      * 标题同月去重（2026-12-13 用户纠偏）：同题材同状态的卡共用
-     * 「主题：状态短语」，同月多张必然撞题——按 uid 换状态短语变体。 */
+     * 「主题：状态短语」，同月多张必然撞题——按 uid 换状态短语变体，
+     * 并对先于本条的同 kind 条目重放取用，同月后缀互不重复。 */
     var rendered = C.corpus.render(tpl, s, facts, null, null, uid);
     var copy = Object.assign({},tpl,{variants:null,body:rendered.body,caseFacts:facts,
-      title:C.corpus.factTitle(tpl,uid)});
+      title:C.corpus.factTitle(tpl,s,uid)});
     copy.opts = rendered.opts.map(function (o) {
       return Object.assign({},o,{factResult:F.result(facts,o.decide)});
     });

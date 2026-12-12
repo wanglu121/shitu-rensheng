@@ -22,10 +22,28 @@
   corpus.pendingText = function (items) {
     return items.map(function (key) { return pendingLabels[key] || key; }).join('、');
   };
-  corpus.outcome = function (result) {
-    return result.status === 'improper' ? '事情没查清就被算成完成，问题和这次选择都记下了'
-      : result.pending.length ? '这次先做到这里，还要' + corpus.pendingText(result.pending) + '。事情还没全部解决。'
-      : '该查的已经查清，接下来由相应负责人继续处理。';
+  /* 回执扩池（2026-12-13 第二轮）：回执 = 宣布文本 + 结算说法，两段原来
+   * 都是固定句，每张卡的回执一字不差。各状态备几个变体，按「uid+状态+待核」
+   * 哈希确定性取用（回执进 history/cvLog 是持久记录，必须重建稳定）。
+   * 待核句保留固定尾巴「事情还没全部解决」，测试与玩家口径都认这句。 */
+  corpus.outcome = function (result, uid) {
+    var h = textHash(String(uid || '') + ':' + result.status + ':' + (result.pending || []).join(','));
+    function pick(pool) { return pool[h % pool.length]; }
+    if (result.status === 'improper') return pick([
+      '事情没查清就被算成完成，问题和这次选择都记下了',
+      '没核完就按办结处理，问题与这次的选择都留了记录',
+      '查清之前就销号，问题登记在案，这次处理方式也记下了'
+    ]);
+    if (result.pending.length) return pick([
+      '这次先做到这里，还要' + corpus.pendingText(result.pending) + '。事情还没全部解决。',
+      '本轮先办到这里，接下来还要' + corpus.pendingText(result.pending) + '。事情还没全部解决。',
+      '能核的先核了，剩下还要' + corpus.pendingText(result.pending) + '。事情还没全部解决。'
+    ]);
+    return pick([
+      '该查的已经查清，接下来由相应负责人继续处理。',
+      '该核的都核清了，后续由相应负责人接着办。',
+      '能核实的都核实了，剩下的事交给相应负责人跟进。'
+    ]);
   };
 
   /* —— 月度形势的说法（第四步：来源配额主题化）——
@@ -56,16 +74,47 @@
     ['又查出了问题', '复查有新发现', '旧事有新情况', '又冒出新问题'],
     ['现在能算办完吗', '能算办完了吗', '可以销号吗', '真办完了吗']
   ];
-  /* 标题 = 题材主题 + 状态短语；主题保留原题（含档位改写），只换后缀。 */
-  corpus.factTitle = function (tpl, uid) {
+  /* 标题 = 题材主题 + 状态短语；主题保留原题（含档位改写），只换后缀。
+   * 同月去重（2026-12-13 第二轮）：后缀按「先于本条的同 kind 条目」重放
+   * 取用过程选未用变体——实例惰性构建（monthEvents 定稿后才 build），
+   * items 顺序持久化，重放与实取用同一算法，多卡链式去重也不错位。 */
+  corpus.factTitle = function (tpl, s, uid) {
     var meta = tpl && tpl.factFill, title = String((tpl && tpl.title) || '');
     if (!meta || !title) return title;
     var pool = corpus.factTitles[meta.kind];
     if (!pool || !pool.length) return title;
     var cut = title.lastIndexOf('：');
     if (cut < 0) return title;
-    return title.slice(0, cut + 1) + pool[textHash(tpl.id + ':' + uid) % pool.length];
+    var used = replayKindUsed(s, uid, function (t) {
+      return t.factFill && t.factFill.kind === meta.kind;
+    }, pool.length);
+    return title.slice(0, cut + 1) + pool[pickVariant(used, textHash(tpl.id + ':' + uid), pool.length)];
   };
+  /* 同月同款变体重放：遍历月度条目，对先于本条（uid 首次出现前）的同款
+   * 模板重放「哈希取变体 + 撞用让位」过程，得到已用变体集合。uid 不在
+   * 条目里（直测、池内预览）时全部同款都算已用，保守错开。 */
+  function replayKindUsed(s, uid, kindOf, poolLen) {
+    var used = {};
+    if (!poolLen || !s || !s.monthEvents || !s.monthEvents.items) return used;
+    var all = C.all ? C.all() : null;
+    for (var i = 0; i < s.monthEvents.items.length; i++) {
+      var it = s.monthEvents.items[i];
+      if (!it || !it.tplId) continue;
+      if (uid != null && it.uid === uid) break;
+      var t = all && all.filter(function (x) { return x.id === it.tplId; })[0];
+      if (t && kindOf(t)) {
+        var idx = textHash(t.id + ':' + it.uid) % poolLen, bump = 0;
+        while (used[idx] && bump++ < poolLen) idx = (idx + 1) % poolLen;
+        used[idx] = 1;
+      }
+    }
+    return used;
+  }
+  function pickVariant(used, h, poolLen) {
+    var idx = h % poolLen, bump = 0;
+    while (used[idx] && bump++ < poolLen) idx = (idx + 1) % poolLen;
+    return idx;
+  }
   corpus.openings = [
     ['{person}送来的材料这周就要答复，却发现', '{person}催着要答复，动手核材料时却发现',
       '答复期限就在这两天，{person}送来的材料里却发现'],
@@ -86,11 +135,27 @@
    * （与 caseFacts 同一处落盘链），同月按句面去重换索引。 */
   var SUB_SPECIAL = { follow: 1, derive: 1, trap: 1, crisis: 1, link: 1 };
   /* 数字档：n(2..9) 次数/笔数、m(2..13) 份数、d(3..15) 工作日。哈希派生，
-   * 不进随机流、不进指纹；{n}/{m}/{d} 在选取时替换为字面量，不占槽位。 */
+   * 不进随机流、不进指纹；{n}/{m}/{d} 在选取时替换为字面量，不占槽位。
+   * 发牌制（2026-12-13 第二轮）：同卡内同槽位数字不重复——n 给
+   * origin/scope/resource/method 各发一个互异值，d 给 origin/resource/stake
+   * 各发一个互异值，杜绝「等6个工作日…还要等6个工作日」式撞车。 */
+  function subDeal(tpl, uid, salts, min, span) {
+    var used = {}, out = [];
+    salts.forEach(function (salt) {
+      var v = min + textHash(tpl.id + ':' + uid + ':nums:' + salt) % span, guard = 0;
+      while (used[v] && guard++ < span) v = min + (v - min + 1) % span;
+      if (used[v]) { for (var x = min; x < min + span; x++) if (!used[x]) { v = x; break; } }
+      used[v] = 1; out.push(v);
+    });
+    return out;
+  }
   function subNums(tpl, uid) {
-    var h = textHash(tpl.id + ':' + uid + ':nums');
-    /* 无符号位移：h 是 32 位无符号数，>> 会带符号位出负数（实测 -7 个工作日） */
-    return { n: 2 + h % 8, m: 2 + (h >>> 4) % 12, d: 3 + (h >>> 8) % 13 };
+    var n4 = subDeal(tpl, uid, ['origin', 'scope', 'resource', 'method'], 2, 8);
+    var d3 = subDeal(tpl, uid, ['origin', 'resource', 'stake'], 3, 13);
+    var m = 2 + textHash(tpl.id + ':' + uid + ':nums:m') % 12;
+    function view(n, d) { return { n: n, m: m, d: d }; }
+    return { origin: view(n4[0], d3[0]), scope: view(n4[1], m),
+      resource: view(n4[2], d3[1]), method: view(n4[3], m), stake: view(m, d3[2]) };
   }
   function subFill(sent, nums) {
     return String(sent).replace(/\{n\}/g, nums.n).replace(/\{m\}/g, nums.m)
@@ -147,21 +212,21 @@
     var out = {};
     if (tpl.factFill) {
       var opool = SUB_ORIGIN[facts && facts.evidence] || SUB_ORIGIN.complete;
-      out.origin = subFill(opool[(hi + (off.origin || 0)) % opool.length], nums);
+      out.origin = subFill(opool[(hi + (off.origin || 0)) % opool.length], nums.origin);
       var sp = SUB_SCOPE[facts && facts.scope] || SUB_SCOPE.independent,
         rp = SUB_RESOURCE[facts && facts.resource] || SUB_RESOURCE.available,
         mp = SUB_METHOD[facts && facts.method] || SUB_METHOD.originals;
       out.midC = [
-        subFill(sp[(hi + (off.scope || 0)) % sp.length], nums),
-        subFill(rp[(hi + (off.resource || 0)) % rp.length], nums),
-        subFill(mp[(hi + (off.method || 0)) % mp.length], nums)
+        subFill(sp[(hi + (off.scope || 0)) % sp.length], nums.scope),
+        subFill(rp[(hi + (off.resource || 0)) % rp.length], nums.resource),
+        subFill(mp[(hi + (off.method || 0)) % mp.length], nums.method)
       ];
       var st = (tpl.slots && tpl.slots.amount) ? SUB_STAKE_MONEY : SUB_STAKE;
-      out.stake = subFill(st[(hi + (off.stake || 0)) % st.length], nums);
+      out.stake = subFill(st[(hi + (off.stake || 0)) % st.length], nums.stake);
     } else if (tpl.facts) {
-      out.origin = subFill(SUB_ORIGIN_PLAIN[(hi + (off.origin || 0)) % SUB_ORIGIN_PLAIN.length], nums);
+      out.origin = subFill(SUB_ORIGIN_PLAIN[(hi + (off.origin || 0)) % SUB_ORIGIN_PLAIN.length], nums.origin);
       var st2 = (tpl.slots && tpl.slots.amount) ? SUB_STAKE_MONEY : SUB_STAKE;
-      out.stake = subFill(st2[(hi + (off.stake || 0)) % st2.length], nums);
+      out.stake = subFill(st2[(hi + (off.stake || 0)) % st2.length], nums.stake);
     }
     return out;
   }
@@ -242,9 +307,16 @@
     var dm = /\n职责：[^\n]*$/.exec(vb);
     if (dm) duty = dm[0];
     var startArr = corpus.starts[tpl.source] || [];
-    var startTxt = Array.isArray(startArr)
-      ? startArr[textHash(tpl.id + ':' + uid) % startArr.length] : String(startArr || '');
-    return startTxt + '\n' + composed + duty;
+    if (Array.isArray(startArr) && startArr.length) {
+      /* 普通包开场句同月去重（2026-12-13 第二轮顺手修）：同来源的多张卡
+       * 不再共用同一句「手头又有一件事」。 */
+      var usedStart = replayKindUsed(s, uid, function (t) {
+        return !t.factFill && t.facts && !SUB_SPECIAL[t.line] && t.source === tpl.source;
+      }, startArr.length);
+      var startTxt = startArr[pickVariant(usedStart, textHash(tpl.id + ':' + uid), startArr.length)];
+      return startTxt + '\n' + composed + duty;
+    }
+    return String(startArr || '') + '\n' + composed + duty;
   };
 
   corpus.body = function (tpl, s, facts, uid) {
@@ -265,9 +337,16 @@
     /* 开场句落到具体人（2026-12-13 用户纠偏：「有人是谁？对方是谁？」）：
      * {person} 槽模板已声明、vals 已填，句式必须消费它——正文不再出现
      * 「对方」「有人」这类无处对证的泛指。槽值不进指纹，改句式不动随机流。
-     * 同月同 kind 不再共用同一句开场：按「模板id+uid」哈希在变体池里取。 */
+     * 同月同 kind 不再共用同一句开场：按「模板id+uid」哈希在变体池里取，
+     * 并对先于本条的同 kind 条目重放取用过程，选未用变体（2026-12-13 第二轮）。 */
     var opens = corpus.openings[meta.kind] || [];
-    var open = opens.length ? opens[textHash(tpl.id + ':' + uid) % opens.length] : '';
+    var open = '';
+    if (opens.length) {
+      var usedOpen = replayKindUsed(s, uid, function (t) {
+        return t.factFill && t.factFill.kind === meta.kind;
+      }, opens.length);
+      open = opens[pickVariant(usedOpen, textHash(tpl.id + ':' + uid), opens.length)];
+    }
     /* 实情层（2026-12-13 言之有物验收）：来历/实情/分量三句进正文，
      * 取代原四轴套话句——套话句全库只有 4×4 种，实情句按轴值×变体池
      * 组合，数字与人名随 uid 落池条目，同月不撞句。 */
@@ -278,7 +357,7 @@
   };
 
   /* —— 补办动作与后续材料回执的说法 —— */
-  corpus.actions = function (tpl, s, facts) {
+  corpus.actions = function (tpl, s, facts, uid) {
     var F = C.scenarioFill, meta = tpl.factFill;
     /* 普通模板没有事实轴，没有可改写的动作说法 */
     if (!meta) return [];
@@ -293,8 +372,16 @@
       ['', '另约时间查剩下的', '服务不停，记清交接', '等专业意见'][r],
       ['', '对照几处说法', '再查异常', '单独查异常'][m]
     ].filter(Boolean).join('；');
+    /* 程序性选项扩池（2026-12-13 第二轮）：「带上原件和不同意见…」原来
+     * 每张卡一字不差，按「模板id+uid」哈希取变体（不进指纹、不动随机流）。 */
+    var askPool = [
+      '带上原件和不同意见，请负责人拿主意，先等回复',
+      '把各方意见和原件整理好，报请负责人定夺',
+      '列明分歧和依据，请负责人召集各方定方案',
+      '整理两种意见连同原件，送负责人裁决，先不自行推进'
+    ];
     var actions = [profile.remedy + (extra ? '；' + extra : ''),
-      '', '带上原件和不同意见，请负责人拿主意，先等回复',
+      '', askPool[textHash(tpl.id + ':' + uid) % askPool.length],
       scene.actions[3]];
     actions[1] = (q === 1 ? '前提没弄清，先不分开做；把材料交负责人' : profile.partial) +
       '；剩下的约好谁来做、什么时候做';
@@ -655,14 +742,14 @@
           actions: [], head: false, plain: true, scene: false
         };
       }
-      if (result) plainOut.outcome = corpus.outcome(result);
+      if (result) plainOut.outcome = corpus.outcome(result, uid);
       return plainOut;
     }
     var body = corpus.appendDutyLine(tpl, corpus.body(tpl, s, facts, uid));
     var head = ST.svc.office.describe(s).govHead &&
       ['D', 'E'].indexOf(ST.svc.inst.roleOf(s)) >= 0;
     var scene = (tpl.bandScenes || {})[ST.svc.inst.bandOf(s)];
-    var actions = corpus.actions(tpl, s, facts);
+    var actions = corpus.actions(tpl, s, facts, uid);
     var opts = tpl.opts.map(function (o) {
       var n = decisions.indexOf(o.decide), text = String(o.text);
       if (head) {
@@ -672,7 +759,7 @@
       return Object.assign({}, o, { text: text });
     });
     var out = { body: body, opts: opts, actions: actions, head: head };
-    if (result) out.outcome = corpus.outcome(result);
+    if (result) out.outcome = corpus.outcome(result, uid);
     return out;
   };
 

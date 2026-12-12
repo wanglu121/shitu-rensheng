@@ -54,6 +54,13 @@
     s.acc.penalty = (s.acc.penalty || 0) + amount;
     c.perfAdjust = (c.perfAdjust || 0) + amount;
   }
+  /* 宣布文本扩池（2026-12-13 第二轮）：宣布进 history/cvLog 是持久记录，
+   * 按「uid+分支」哈希确定性取变体，重建稳定、不进随机流。 */
+  function annPick(c, salt, pool) {
+    var h = 0, str = 'ann:' + c.uid + ':' + salt;
+    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return pool[h % pool.length];
+  }
   function queues(s, fn) {
     (s.followQueue || []).concat(s.followBacklog || []).forEach(fn);
   }
@@ -138,10 +145,20 @@
       return;
     }
     if (!pending.needsAuthority && p && p.kind !== 'deferred') phaseApply(s, c, 1);
-    announce(s, c, pending.needsAuthority ? '拟办已送主管审定，实施成果尚未兑现'
-      : pending.violation ? '违规推进已留下短期进度，资金与责任将在后续核查'
-      : p.kind === 'deferred' ? p.note + '，等待正式回复'
-      : p.note + '，实际履行结果待到期核对');
+    announce(s, c, pending.needsAuthority ? annPick(c, 'prop', [
+        '拟办已送主管审定，实施成果尚未兑现',
+        '拟办意见已报主管，审定前不实施，成果还未兑现',
+        '方案已送审，主管未定前不启动，实际成果待授权'
+      ])
+      : pending.violation ? annPick(c, 'viol', [
+        '违规推进已留下短期进度，资金与责任将在后续核查',
+        '违规抢跑换来一时进度，资金缺口与责任留待核查',
+        '绕开程序推进已留记录，后续核查会追资金与责任'
+      ])
+      : p.kind === 'deferred' ? p.note + annPick(c, 'def', [
+        '，等待正式回复', '，正式回复未到前不实施', '，批复回来前维持现状'])
+      : p.note + annPick(c, 'impl', [
+        '，实际履行结果待到期核对', '，到期再核对实际履行情况', '，履行成效等节点核验']));
     rec.caseId = c.id; rec.authority = c.status; rec.outcome = cv(s, c).outcome;
     alignFollow(s, c);
   };
@@ -320,7 +337,7 @@
     c.resourceAtMaturity = r;
     if (!p && c.factResult && c.factResult.status === 'pending') {
       c.closed = true; c.status = 'awaitingPermission';
-      announce(s,c,ST.content.scenarioFill.outcome(c.factResult),log);
+      announce(s,c,ST.content.scenarioFill.outcome(c.factResult, c.uid),log);
       return;
     }
     if (!p && c.decide === 'procedural' && !c.factResult) {
@@ -480,7 +497,7 @@
         c.status = needsReview ? 'proposed' : c.factResult.status === 'pending' ? 'awaitingPermission' : 'implementing';
         c.dueAt = now(s) + (needsReview ? cfg().authorityDelay : 1);
         announce(s,c,needsReview ? '本轮核验意见已送主管审定，实际成果尚未兑现' :
-          ST.content.scenarioFill.outcome(c.factResult));
+          ST.content.scenarioFill.outcome(c.factResult, c.uid));
         alignFollow(s,c);
       }
       rec.caseId = id; rec.authority = c.status;
