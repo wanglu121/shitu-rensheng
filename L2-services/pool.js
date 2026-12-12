@@ -287,7 +287,19 @@
    * 补池用全部未玩够的模板，端上台面时由 generate.pickFromPool 判冷却。 */
   P.pushable = function (s, list) {
     var pool = ST.svc.inst.pickable(s, list);
-    return pool.filter(function (t) { return t.factFill || P.played(s, t.id) < P.maxPlays; });
+    /* 立项入口卡豁免 maxPlays（2026-12-13）：政绩唯一来源是项目链（DAILY_POL=0），
+     * 入口卡玩满 2 次后永久退出可推池；题材扩容后 refill 的 fresh 名额被
+     * factFill 大军占据，入口卡再难回池——实测立项入口 1.7→1.0 次/局（-40%）。
+     * 入口卡案情随槽位变化，重复感低，豁免上限让供给回到扩容前水平。 */
+    return pool.filter(function (t) {
+      if (t.factFill || P.isEntryTpl(t)) return true;
+      return P.played(s, t.id) < P.maxPlays;
+    });
+  };
+
+  /* 立项入口卡：选项带 startProject.approved 的模板（政绩链唯一入口） */
+  P.isEntryTpl = function (t) {
+    return !!(t && (t.opts || []).some(function (o) { return o.startProject && o.startProject.approved; }));
   };
 
   /* ---- 「放一放」加权出池（用户 m01260）----
@@ -416,7 +428,7 @@
     var scored = pool.map(function (t) {
       var k = (s.evSkip && s.evSkip[t.id]) || 0;
       if (k > 0 && rng.next() < P.dropRate(t, k)) return null;      // 被放掉的这次不出
-      var rarity = t.factFill ? 1 : 1 / (1 + P.played(s, t.id));  // 新条件不因模板复用被压到兜底。
+      var rarity = (t.factFill || P.isEntryTpl(t)) ? 1 : 1 / (1 + P.played(s, t.id));  // 入口卡同 factFill：不因复用衰减（政绩唯一入口，2026-12-13）
       return { t: t, w: rarity * (0.85 + 0.3 * rng.next()) * P.weightOf(s, t), _der: isDer(t) };
     }).filter(Boolean);
 
