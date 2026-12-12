@@ -16,7 +16,8 @@ const path = require('path');
 const load = require('./_loadbrowser.js');
 
 const ROOT = path.join(__dirname, '..');
-const EMIT = process.argv.includes('--emit');
+const EMIT = process.argv.includes('--emit') || process.argv.includes('--lock');
+const LOCK_MODE = process.argv.includes('--lock');   /* 显式改顺序（同时落盘） */
 
 const r = load({ skipBoot: true });
 if (r.bad.length) { console.error('LOAD BAD:', r.bad); process.exit(1); }
@@ -30,6 +31,36 @@ if (splitAt < 0 || T.slice(splitAt).some(t => !BRANCH_RE.test(t.id))) {
   console.error('分支事件边界异常：splitAt=' + splitAt); process.exit(1);
 }
 const active = T.slice(0, splitAt);
+
+/* ---- 顺序锁：order 只能追加不能插入（随机流依赖序号）----
+ * 收割器自身检不出顺序变化：event-catalog 用已提交的 order 组装注册表，
+ * 收割器再从注册表反推 order —— 自洽回路，怎么改都"一致"。
+ * 所以拿**已提交产物**的 order 与锁比：锁里的模板必须留在原序号上，
+ * 新模板只能追加到末尾；要改顺序必须显式 --lock。 */
+const LOCK = require('./order-lock.js');
+{
+  const committed = LOCK.readCommittedOrder();
+  const cur = LOCK.readLock();
+  if (!cur) {
+    console.log('没有顺序锁文件（_dev/event-order-lock.json）。首次建立：node _dev/harvest-events.js --lock');
+  } else {
+    const cmp = LOCK.compare(cur.order, committed);
+    if (!cmp.ok) {
+      if (!LOCK_MODE) {
+        console.error('顺序锁未通过：已提交的 event-type-map.js 改变了既有模板的序号');
+        if (cmp.moved) console.error('  序号 ' + cmp.moved.index + '：' + cmp.moved.was + ' -> ' + cmp.moved.now);
+        if (cmp.removed.length) console.error('  被移除：' + cmp.removed.join(', '));
+        console.error('  新增（须追加在末尾）：' + cmp.added.join(', '));
+        console.error('  确认要改顺序就显式跑：node _dev/harvest-events.js --lock');
+        process.exit(1);
+      }
+      console.log('顺序锁显式更新：新增 ' + cmp.added.length + '，移除 ' + cmp.removed.length +
+        '，序号位移 ' + (cmp.moved ? cmp.moved.index : '无'));
+    } else {
+      console.log('顺序锁校验通过' + (cmp.added.length ? '（新增 ' + cmp.added.length + ' 张，均追加在末尾）' : ''));
+    }
+  }
+}
 console.log('活跃目录 ' + active.length + ' 张，分支事件 ' + (T.length - splitAt) + ' 张（不动）');
 
 /* ---- 类型词表：key → [名称, 关键词]（按优先级，先专后泛） ---- */
@@ -252,6 +283,10 @@ fs.writeFileSync(path.join(ROOT, 'L5-content/event-type-map.js'),
   '(function (ST) {\n  \'use strict\';\n  ST.content.eventTypeMap = {\n' + mapBody + '\n  };\n' +
   '})(typeof window !== \'undefined\' ? (window.ST = window.ST || {}) : (global.ST = global.ST));\n');
 console.log('写入 L5-content/event-type-map.js');
+if (LOCK_MODE) {
+  LOCK.writeLock(order);
+  console.log('顺序锁已更新：_dev/event-order-lock.json');
+}
 
 /* FOLLOW_PROFILES 增量表（generate.js 静态表之外、随 crossMonthRoot 注册的） */
 fs.writeFileSync(path.join(ROOT, 'L5-content/harvest/follow-profiles.js'),
@@ -276,5 +311,6 @@ const report = {
   followProfilesDelta: Object.keys(fpDelta).length,
   reuse: reuse,
 };
+fs.mkdirSync(path.join(ROOT, '.tmp'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, '.tmp/harvest-reconcile.json'), JSON.stringify(report, null, 1));
 console.log('对账数据写入 .tmp/harvest-reconcile.json');

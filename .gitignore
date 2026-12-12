@@ -58,3 +58,6 @@ platform/windows/installer/output/
 
 # Android 签名身份文件（不入库；需自行备份并在各打包机放同一份）
 platform/android/keystore/
+
+# 收割对账报告（临时产物）
+.tmp/
