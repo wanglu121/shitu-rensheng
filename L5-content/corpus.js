@@ -400,17 +400,53 @@
       body += oldBody.slice(last);
     return body;
   };
+  /* 案情插槽：把「案情」与「依据/边界」拆开。
+     案情永远取模板原案（tpl.body 去掉依据/边界两行），依据与边界按岗位档位
+     取自 bandScenes——这样中央级玩家看到的是中央口径的边界，而案情不被改写。 */
+  corpus.splitCase = function (body) {
+    var keep = [], evidence = '', boundary = '';
+    String(body || '').split('\n').forEach(function (l) {
+      if (/^\s*依据[：:]/.test(l)) { evidence = l; return; }
+      if (/^\s*边界[：:]/.test(l)) { boundary = l; return; }
+      keep.push(l);
+    });
+    return { caseText: keep.join('\n'), evidence: evidence, boundary: boundary };
+  };
   corpus.render = function (tpl, s, facts, canon, result) {
     var F = C.scenarioFill;
     /* 普通模板（没有 factFill 的那批，语料包外的老模板）没有题材档案，
        走正文直出路径：正文与选项按模板原文返回，不做事实句改写。
        此前这里会因 profileOf 读空 meta 抛异常——统一入口不该对四成模板炸。 */
     if (!tpl.factFill) {
-      var plainOut = {
-        body: corpus.appendDutyLine(tpl, String(tpl.body || '')),
-        opts: (tpl.opts || []).map(function (o) { return Object.assign({}, o); }),
-        actions: [], head: false, plain: true
-      };
+      /* 案情插槽：模板自带具体案情，正文与选项按岗位档位取自 bandScenes。
+       * 顶层 body/opts 只是「县级版」的硬编码副本——直接用它会让中央级玩家
+       * 看到「乡镇落实按县级分工衔接」这种县级口径。带 bandScenes 的模板
+       * 按玩家档位取对应场景；没有 bandScenes 的普通模板维持正文直出。 */
+      var band = ST.svc.inst.bandOf(s);
+      var scene = (tpl.bandScenes || {})[band];
+      var plainOut;
+      if (scene) {
+        /* 案情取模板原案，依据与边界按档位替换；选项保留原案措辞
+           ——普通模板没有五轴动作可换，用语料层的通用决策语替换反而丢案情。 */
+        var mine = corpus.splitCase(tpl.body);
+        var theirs = corpus.splitCase(scene.body);
+        var body2 = mine.caseText;
+        var ev = theirs.evidence || mine.evidence;
+        var bd = theirs.boundary || mine.boundary;
+        if (ev) body2 += '\n' + ev;
+        if (bd) body2 += '\n' + bd;
+        plainOut = {
+          body: corpus.appendDutyLine(tpl, body2),
+          opts: (tpl.opts || []).map(function (o) { return Object.assign({}, o); }),
+          actions: scene.actions || [], head: false, plain: true, scene: true
+        };
+      } else {
+        plainOut = {
+          body: corpus.appendDutyLine(tpl, String(tpl.body || '')),
+          opts: (tpl.opts || []).map(function (o) { return Object.assign({}, o); }),
+          actions: [], head: false, plain: true, scene: false
+        };
+      }
       if (result) plainOut.outcome = corpus.outcome(result);
       return plainOut;
     }

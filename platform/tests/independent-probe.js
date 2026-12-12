@@ -248,6 +248,37 @@ function run() {
     return plain.length + ' 张普通模板经统一入口渲染均不抛异常';
   });
 
+  check('案情插槽：带 bandScenes 的固定文案模板按档位渲染，正文与选项随档位变、案情保留', function () {
+    var s = newGame(20260712);
+    var tpl = (APP.content.templates || []).filter(function (t) { return t.id === 'gov.M6.public_service'; })[0];
+    if (!tpl) throw new Error('找不到试点模板 gov.M6.public_service');
+    if (!tpl.bandScenes || Object.keys(tpl.bandScenes).length < 4) throw new Error('试点模板没有四个档位场景');
+    var bands = ['county', 'city', 'province', 'central'];
+    var bodies = [], optSets = [], caseKept = 0, optCount = 0;
+    bands.forEach(function (b) {
+      var seat = JSON.parse(JSON.stringify({
+        lv: s.lv, post: s.post, attrs: s.attrs, date: s.date, name: s.name,
+        entry: s.entry, canon: s.canon, rng: s.rng
+      }));
+      seat.post = Object.assign({}, seat.post, { band: b });
+      var r = APP.content.corpus.render(tpl, seat, {});
+      bodies.push(String(r.body || ''));
+      var ots = (r.opts || []).map(function (o) { return o.text; });
+      optSets.push(ots.join('|'));
+      if (ots.length === 4) optCount++;
+      if (String(r.body || '').indexOf('转办与自动回复被算成实际解决') >= 0) caseKept++;
+    });
+    if (new Set(bodies).size !== 4) throw new Error('四个档位的正文没有各不相同');
+    var caseTexts = bodies.map(function (b) { return b.split(/\n依据[：:]/)[0]; });
+    if (new Set(caseTexts).size !== 1) throw new Error('案情在档位之间被改写了（应逐字相同）');
+    if (optCount !== 4) throw new Error('有档位的选项不是四档');
+    if (caseKept !== 4) throw new Error('案情在部分档位丢失了（保留 ' + caseKept + '/4）');
+    /* 选项保留模板原案的具体措辞（档位差异体现在正文边界口径上） */
+    var orig = (tpl.opts || []).map(function (o) { return o.text; }).join('|');
+    if (optSets[0] !== orig) throw new Error('选项被改写，模板原案措辞丢失');
+    return '四档正文各不相同（案情四档全保留），选项保留原案四档';
+  });
+
   check('新玩法模块就位：leader / mattertype / 事件类型 / 项目分支', function () {
     var need = [
       ['svc.leader', APP.svc.leader], ['svc.mattertype', APP.svc.mattertype],
