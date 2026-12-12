@@ -758,8 +758,9 @@
 
   function deptPanelCard() {
     var P = ST.cfg.panel, LO = P.lineOverride;
-    /* 用户 m08530⑤：科员/主任科员没有任何审批权、对部门影响也小 → 部门面板也不显示 */
-    if ((S.lv || 0) < 2) return null;
+    /* 用户 m08530⑤：科员/主任科员没有任何审批权、对部门影响也小 → 部门面板也不显示。
+     * 门槛随 13+1 新建制平移：副科级 = lv3（2026-12-12 修；原 lv2 是旧十二级的副科）。 */
+    if ((S.lv || 0) < 3) return null;
     var line = deptLineName();
     if (!line || !LO) return null;
     var generic = (line === '__dept');
@@ -822,10 +823,11 @@
 
   function panelCard() {
     /* 用户 m05689⑤ + m08530⑤：科员/主任科员没有审批权、对地方影响小 → 两项面板都不显示；
-     * 副科级（lv≥2）起才展示基本面。
+     * 副科级（lv≥3）起才展示基本面——门槛随 13+1 新建制平移，副科级 = lv3
+     * （2026-12-12 修；原 lv≥2 是旧十二级口径）。
      * 用户 2026-11-10：中央任职时右侧面板以全国为维度——面板配置本就有全国档区间
      * （GDP／财政／人口 initByLevel.central），不再整卡跳过，标题换成「全国基本面」。 */
-    if ((S.lv || 0) < 2) return null;
+    if ((S.lv || 0) < 3) return null;
     var band = (S.post && S.post.band) || 'county';
     var isNat = band === 'central';
     var keys = cfgPanels().slice(0, 3).map(function (p) {
@@ -2977,7 +2979,8 @@
    * 风土 / 财政 / 部门各占一段（.st-pane），一屏读完一段。 */
   function boardPane() {
     var wrap = h('div', 'page board-page');
-    var locked = (S.lv || 0) < 2;
+    /* 门槛随 13+1 新建制平移：副科级 = lv3（2026-12-12 修）。 */
+    var locked = (S.lv || 0) < 3;
     var PP = ST.svc.postpath;
     var place = (S.post && S.post.place) || (PP && PP.placePath ? PP.placePath(S) : '');
     var flavor = '';
@@ -3001,7 +3004,7 @@
   /* 看板统一入口：未解锁给指引弹窗、解锁给三页签弹窗。
    * 主屏摘要行与右栏菜单格子都走这里，行为一致。 */
   function openBoardAuto() {
-    if ((S.lv || 0) < 2) openBoardLocked(); else openBoard();
+    if ((S.lv || 0) < 3) openBoardLocked(); else openBoard();
   }
 
   /* 解锁指引弹窗：只给一句提示，不在主屏占长文案。 */
@@ -4471,7 +4474,7 @@
     var hd = h('div', 'card-hd');
     hd.appendChild(h('h2', null, '项目 · 部门 · 地方'));
     /* 未解锁才提示；解锁后各行自带「展开 ›」，头部再挂一份就是重复（2026-12-12 UI 整理） */
-    if ((S.lv || 0) < 2) hd.appendChild(h('span', 'aside', '副科级解锁'));
+    if ((S.lv || 0) < 3) hd.appendChild(h('span', 'aside', '副科级解锁'));
     card.appendChild(hd);
 
     var PP = ST.svc.postpath;
@@ -4479,7 +4482,7 @@
     if (PP && PP.placeFlavor) {
       try { flavor = PP.placeFlavor(S) || ''; } catch (e) { flavor = ''; }
     }
-    var unlocked = (S.lv || 0) >= 2;
+    var unlocked = (S.lv || 0) >= 3;   /* 13+1 新建制：副科级 = lv3（2026-12-12 修） */
     var PP0 = ST.svc.postpath;
     var place = (S.post && S.post.place) || (PP0 && PP0.placePath ? PP0.placePath(S) : '');
     var dept = (S.post && S.post.deptName) || '';
@@ -4637,7 +4640,7 @@
     card.appendChild(rowProj);
     if (!hideDeptRow) card.appendChild(rowDept);
     card.appendChild(rowPlace);
-    if ((hideDeptRow || S.lv < 2) && ST.svc.office) {
+    if ((hideDeptRow || S.lv < 3) && ST.svc.office) {
       var stats = ST.svc.office.stats(S);
       var duties = h('div', 'duty-stats');
       [['本人已办', stats.count], ['完整办理', stats.accomplish], ['后续核查', stats.follow]].forEach(function (pair) {
