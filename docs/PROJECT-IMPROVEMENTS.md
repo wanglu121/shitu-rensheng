@@ -2,7 +2,7 @@
 
 当前 `feat/dual-platform-installer` 的新职位、职级与部门条线见 [新建制迁移复核](FOUNDATION-MIGRATION.md)。
 
-2026-12-10 起，现行发布回归用 `bash _dev/fullregress.sh`。它按浏览器的真实顺序加载现行模板，覆盖职级、任免、项目、事件接续、历史存档及双端资源。测五年内容容量可另运行 `node _dev/event-capacity-test.js`，跑真实生涯可另运行 `node _dev/career-lifecycle-test.js`。`_dev/legacyregress.sh` 仍可运行历史探针；其中依赖退役模板、原 22 格配额和旧任用规则的用例不适用现行目录。
+2026-12-10 起，现行发布回归用 `bash _dev/fullregress.sh`。它按浏览器的真实顺序加载现行模板，覆盖职级、任免、项目、事件接续、历史存档及双端资源。**2026-12-12 起分两档**：日常改动后跑 `bash _dev/fullregress.sh --fast`（跳过 15 个长周期生涯模拟套件，CPU 309s、墙钟约 90s，比全档快 8 倍），发布前再跑全档；单套件超时上限从 360s 放宽到 600s（慢套件 monththeme 实测 298s，旧上限只剩 62s 余量，一有并发就假失败）。分档与实测耗时见 [回归分档与耗时实测](REGRESSION.md)。测五年内容容量可另运行 `node _dev/event-capacity-test.js`，跑真实生涯可另运行 `node _dev/career-lifecycle-test.js`。`_dev/legacyregress.sh` 仍可运行历史探针；其中依赖退役模板、原 22 格配额和旧任用规则的用例不适用现行目录。
 
 本文件记录先合入远端 `feat/dual-platform-installer` 后的第一批项目改造。用户随后已批准“只在明确立项或获批实施时启动新项目”，并授权继续优化跨系统因果关系。最新实现与验证见 [跨系统改造记录](SYSTEM-CAUSALITY.md)。
 
@@ -145,3 +145,5 @@ JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 | Windows 端存档实现没有自动化测试，是三端契约里唯一没覆盖的一端 | 新增零依赖契约测试工程（编译真实 StorageBridge.cs，24 项断言）；**并借此发现 C# 删档在路径被目录占住时错报成功**（Java/Node 都报失败），已修正 | `platform/windows/tests/StorageBridgeContract/`、`platform/windows/StorageBridge.cs` |
 | 收割器最后一步因 .tmp 目录不存在而崩（产物已写但退出码非 0） | 写前建目录；.tmp/ 加入 gitignore | `_dev/harvest-events.js` |
 | 界面改动无法在命令行复现验证 | 新增浏览器视口探针（Playwright + 真实 index.html，375/1280 双视口，18 项断言 + 截图） | `_dev/ui-viewport-probe.js` |
+| 全量回归 13 分钟且慢套件余量太小，一有并发就假失败 | 单套件超时 360s → 600s（monththeme 实测 298s，只剩 62s 余量）；回归自报每套件耗时；新增快档（跳过 15 个长周期生涯模拟套件 + 平台验收的 effect/source-balance），CPU 309s、墙钟约 90s，快 8 倍；worker 数按核数自适应 | `_dev/regression.js`、`docs/REGRESSION.md` |
+| 已提交的语料包与当前源码重新收割结果不一致（393 行差异，几张模板归类包漂移） | 重收割并提交产物，order 未变（顺序锁校验通过）——随机流不受影响 | `L5-content/harvest/`、`L5-content/event-type-map.js` |

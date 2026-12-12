@@ -2,29 +2,38 @@
 /* ============================================================================
  * _dev/plain-template-exposure.js —— 固定文案模板的玩家曝光台账
  * ----------------------------------------------------------------------------
- * 背景：语料层重构后，2527 张模板里有一批（无 factFill 的那 973 张）走的是
- * 「正文直出」路径——它们的文案是写死的纯文本，不会随玩家的岗位/层级/地方变化。
- * 问题是：玩家实际能碰到多少？本脚本量化三件事：
- *   1. 曝光率：这 973 张里，有多少张在一段真实生涯里出现过
- *   2. 槽位占比：它们占了每月八件事的多少
- *   3. 分布：集中在哪些条线与阶段，沉默的有多沉默
+ * 语料层重构后，模板分两类：带 factFill 的（走语料渲染，正文随岗位/层级/地方变）
+ * 与不带 factFill 的（正文直出，文案固定）。本脚本量化后者对玩家的实际影响：
+ *   1. 曝光率：这类模板有多少张在一段真实生涯里出现过
+ *   2. 槽位占比：占每月八件事的多少
+ *   3. 分类拆解：按事件种类分——案件类（case.*）是具体事件的复述，固定文案是
+ *      设计使然；日常承办类（*new.C4.*）本该随岗位变说法，才是真债。
  *
- * 用法：node _dev/plain-template-exposure.js [局数] [每局月数]   默认 8 局 × 60 月
+ * 用法：node _dev/plain-template-exposure.js [局数] [每局月数]   默认 4 局 × 36 月
  * ========================================================================== */
 const load = require('./_loadbrowser.js');
 const NL = String.fromCharCode(10);
 
-const GAMES = parseInt(process.argv[2] || '8', 10);
-const MONTHS = parseInt(process.argv[3] || '60', 10);
+const GAMES = parseInt(process.argv[2] || '4', 10);
+const MONTHS = parseInt(process.argv[3] || '36', 10);
 
 const r = load({ skipBoot: true });
 if (r.bad.length) { console.error('LOAD BAD:', r.bad); process.exit(1); }
 const ST = r.ST;
+const C = ST.content;
 
-const all = ST.content.templates || [];
+const all = C.templates || [];
 const plainIds = new Set(all.filter(t => !t.factFill).map(t => t.id));
 const meta = {};
 all.forEach(t => { meta[t.id] = t; });
+
+/* 事件种类：案件类（具体事件复述） / 日常承办类（应随岗位变） / 其他 */
+function kindOf(id) {
+  if (/^case\./.test(id)) return '案件类 case.*';
+  if (/\.C4\./.test(id)) return '日常承办类 *new.C4.*';
+  if (/\.F4\./.test(id)) return '条线题材 F4.*';
+  return '其他';
+}
 
 const hit = new Map();
 let totalSlots = 0, plainSlots = 0, monthCount = 0, blocked = 0;
@@ -52,28 +61,35 @@ for (let g = 0; g < GAMES; g++) {
 }
 
 const seen = hit.size;
-const ratio = totalSlots ? (plainSlots / totalSlots * 100) : 0;
 console.log('局数 ' + GAMES + '，有效月份 ' + monthCount + '（阻塞 ' + blocked + '）');
-console.log('总槽位 ' + totalSlots + '，其中固定文案 ' + plainSlots + '（占 ' + ratio.toFixed(1) + '%）');
-console.log('固定文案模板曝光：' + seen + ' / ' + plainIds.size + ' 张（曝光率 ' + (seen / plainIds.size * 100).toFixed(1) + '%）');
+console.log('总槽位 ' + totalSlots + '，其中固定文案 ' + plainSlots + '（占 ' + (plainSlots / Math.max(1,totalSlots) * 100).toFixed(1) + '%）');
+console.log('固定文案曝光：' + seen + ' / ' + plainIds.size + ' 张（曝光率 ' + (seen / plainIds.size * 100).toFixed(1) + '%）');
 console.log('每局每月平均遇到固定文案：' + (plainSlots / Math.max(1, monthCount)).toFixed(2) + ' 件');
 
-const byLine = {}, byPhase = {};
+/* 按事件种类拆开：哪些是设计使然，哪些是真债 */
+const byKind = {};
 hit.forEach((n, id) => {
-  const t = meta[id] || {};
-  byLine[t.line || '?'] = (byLine[t.line || '?'] || 0) + n;
-  byPhase[t.phase === undefined ? '?' : t.phase] = (byPhase[t.phase === undefined ? '?' : t.phase] || 0) + n;
+  const k = kindOf(id);
+  byKind[k] = byKind[k] || { templates: 0, times: 0, ids: [] };
+  byKind[k].templates++;
+  byKind[k].times += n;
+  byKind[k].ids.push([id, n]);
 });
-function top(o, k) {
-  return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).slice(0, k)
-    .map(function (x) { return x + ':' + o[x]; }).join('  ');
-}
-console.log('按条线（出现次数）：' + top(byLine, 12));
-console.log('按阶段（出现次数）：' + top(byPhase, 10));
+console.log('--- 按事件种类 ---');
+Object.keys(byKind).forEach(function (k) {
+  console.log('  ' + k + '：' + byKind[k].templates + ' 张，' + byKind[k].times + ' 次');
+});
 
-const topIds = Array.from(hit.entries()).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 12);
-console.log('最高频的固定文案模板：');
-topIds.forEach(function (e) {
+/* 日常承办类里高频的：给出该条线可用的题材档案候选（语料层的 sectorScenarios） */
+console.log('--- 日常承办类高频模板与可用题材档案 ---');
+const daily = (byKind['日常承办类 *new.C4.*'] || { ids: [] }).ids.sort(function (a, b) { return b[1] - a[1]; });
+daily.slice(0, 14).forEach(function (e) {
   const t = meta[e[0]] || {};
-  console.log('  ' + e[1] + ' 次  ' + e[0] + '  [' + (t.line || '?') + ']  ' + String(t.title || '').slice(0, 24));
+  const line = t.line || '?';
+  const profs = (C.sectorScenarios && C.sectorScenarios[line]) || [];
+  const topics = profs.map(function (p, i) {
+    return i + ':' + ((p.topics || []).join('/'));
+  }).join('  |  ');
+  console.log('  ' + e[1] + ' 次  ' + e[0] + '  [' + line + ']  ' + String(t.title || '').slice(0, 26));
+  console.log('        可用题材：' + (topics || '（该条线没有题材档案）'));
 });

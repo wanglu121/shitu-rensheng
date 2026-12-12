@@ -107,7 +107,7 @@ bash _dev/fullregress.sh    # 全量回归
 1. 只改每个选项的 text，以及新增 decide、advance 标记；不改 tier、mods、标题、正文和槽位。
 2. 每张卡的四个选项是四种不同的决定：办成、取舍、程序、不当。
 3. 选项以动词开头，写成「决定：做法」。
-4. 改完依次运行 node _dev/lint.js、node _dev/check.js、node _dev/decisiontest.js、bash _dev/fullregress.sh，全部通过后再提交。
+4. 改完依次运行 node _dev/lint.js、node _dev/check.js、node _dev/decisiontest.js、bash _dev/fullregress.sh --fast（日常快档，约 90s；发布前再跑不带 --fast 的全档），全部通过后再提交。
 5. 提交信息：feat(options): <条线> 选项改写为决策。
 6. 如果某张模板无法凑齐四种合理的决定，不要硬改，保持原样并在最终说明里列出模板 id。
 7. 完成后汇报：改写了多少张、跳过了哪些、校验结果。

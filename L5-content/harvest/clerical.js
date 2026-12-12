@@ -9,7 +9,80 @@
   ST.content.harvest = ST.content.harvest || {};
   ST.content.harvest["clerical"] =
 [
-{
+ {
+  "id": "fin.C4.a",
+  "line": "fin",
+  "ownerLine": "fin",
+  "affair": "clerical",
+  "phase": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "size": 0.5,
+  "cluster": "urban",
+  "source": "own",
+  "urgency": 0,
+  "priority": 1,
+  "decay": 1,
+  "flags": {
+   "overreach": false,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {
+   "project": {
+    "kind": "project"
+   },
+   "dept": {
+    "kind": "dept"
+   }
+  },
+  "title": "合同与工程量不一致的支付申请",
+  "body": "{project}申请付款，送审清单与合同计量范围不一致。监理签字不能证明所有款项均满足支付条件；本机关须分开已核实、争议和未取得合法预算依据的部分。",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "对照合同、计量和预算依据核实全量支付条件，将已核与待核结论一并拟报主管"
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "只对可独立计量且具备合法条件的部分拟报支付，争议工程单列复核期限，接受分次回款"
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "保存合同差异和缺失签证，提出补核清单报主管，未满足条件的继续待核"
+   },
+   {
+    "act": "push",
+    "mods": {},
+    "text": "按未经核实的申报量直接签报全部合格支付，隐去合同与计量差异"
+   }
+  ],
+  "bandGate": [
+   "county"
+  ],
+  "version": 4,
+  "portfolio": false,
+  "foundationDaily": true,
+  "achievement": "business",
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov"
+  ]
+ },
+ {
   "id": "tax.C1.a",
   "line": "tax",
   "ownerLine": "tax",

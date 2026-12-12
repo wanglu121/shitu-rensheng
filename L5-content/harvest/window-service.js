@@ -9,7 +9,170 @@
   ST.content.harvest = ST.content.harvest || {};
   ST.content.harvest["window-service"] =
 [
-{
+ {
+  "id": "fin.M3.b",
+  "line": "fin",
+  "ownerLine": "fin",
+  "affair": "service",
+  "phase": 3,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "size": 2,
+  "cluster": "urban",
+  "source": "key",
+  "urgency": 0,
+  "priority": 2,
+  "decay": 0,
+  "flags": {
+   "overreach": true,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {
+   "project": {
+    "kind": "project"
+   },
+   "amount": {
+    "kind": "money"
+   },
+   "org": {
+    "kind": "org"
+   }
+  },
+  "title": "已建工程后续资金未落实",
+  "body": "{project}主体已完成，后续{amount}尚无落实的资金来源。项目单位要求企业垫资，后续付款、维护费用和缓建成本还需核实。",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "核对后续付款和维护费用，按现有预算提出资金安排"
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "先保障维护和已到期付款，其余工程等资金到位再做"
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "提交付款义务和资金缺口，请会议研究，暂不承诺企业垫资"
+   },
+   {
+    "act": "push",
+    "mods": {
+     "overreach": 1
+    },
+    "advance": true,
+    "text": "签回购协议让平台垫资续建，不把偿还义务记入账内"
+   }
+  ],
+  "bandGate": [
+   "county"
+  ],
+  "version": 4,
+  "portfolio": false,
+  "foundationDaily": true,
+  "achievement": "business",
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov"
+  ]
+ },
+ {
+  "id": "gov.E5.a",
+  "line": "gov",
+  "ownerLine": "gov",
+  "affair": "service",
+  "phase": 5,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "size": 2,
+  "cluster": "commerce_soe",
+  "source": "own",
+  "urgency": 0,
+  "priority": 1,
+  "decay": 0,
+  "flags": {
+   "overreach": true,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {
+   "subject": {
+    "kind": "word"
+   },
+   "org": {
+    "kind": "org"
+   },
+   "amount": {
+    "kind": "money"
+   }
+  },
+  "title": "民生保障与续建投入如何衔接",
+  "body": "已开工的{subject}需要后续{amount}，但工资和必要民生支出也有缺口。财政已提示真实债务压力。政府须在合法预算与支持渠道内研究，不以企业垫资掩盖无资金的承诺。",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "attr": {
+     "sub": 1
+    },
+    "text": "保工资民生并分期项目申请资金：先保工资与民生，项目按进度分期、同步报上级争取资金"
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "压减合法可调支出续建关键阶段：保障工资民生及债务底线，预算调整获批准后投入项目，其他项目暂缓"
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "提交项目后续资金预算审查：如实报告债务风险和停工影响，获合法资金后续建，不要求企业无偿垫资"
+   },
+   {
+    "act": "push",
+    "mods": {
+     "overreach": 1
+    },
+    "advance": true,
+    "text": "通过平台违法举债填项目缺口：通过平台公司再借一笔，把眼前的洞先补上"
+   }
+  ],
+  "bandGate": [
+   "county"
+  ],
+  "version": 4,
+  "portfolio": false,
+  "foundationDaily": true,
+  "achievement": "business",
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ]
+ },
+ {
   "id": "mee.P3.a",
   "line": "mee",
   "ownerLine": "mee",
