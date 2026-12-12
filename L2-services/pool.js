@@ -196,8 +196,45 @@
    * 玩家每个月都在办这类事，冷却按普通场景 2 个月远远不够——单独拉长到 6 个月。 */
   P.FOLLOW_SCENE_RE = /的两个方案|要上会，先过你这一关|上会材料会前一天还没齐|领导关注/;
   P.FOLLOW_SCENE_COOL = 6;
+  /* factFill 同族跨月冷却（2026-12-12 用户发话「那你调吧」）：六个状态共用一条
+   * 事实句，标题只差状态短语——按标题冷却拦不住「同一件事换个说法」（5 年实测
+   * 同标题二刷以上占 85.9%，最热一族 5 年露面 27 次）。同族露面后
+   * FF_FAMILY_COOL 个月内整族不再上台面；整局上限维持只管非填充模板——
+   * 族级封顶会顶死薄条线。
+   * 取值受供给宽度硬约束（实测开局岗位可推 factFill 仅 41 张 / 11 族，月需求
+   * 约 6 件）：COOL=3 时月供给 11/3≈3.7 族 < 4.7（非填充 maxPlays=2 封顶后的
+   * 不可再低需求），兜底通道必然常态化击穿、冷却形同虚设；COOL=2 时月供给
+   * 5.5 ≥ 需求，是数学上咬得住的上限。兜底档（fillShortfall）不受限，
+   * 月度 8 件保供优先于族级去重。
+   * 自适应（eventyeartest seed11/77 实测）：族数 < 16 的薄条线连 COOL=2 都
+   * 供不起——兜底被击穿后「同月同模板」反扑（间隔 0 重复，比连月更伤）。
+   * 故按 线×职级 缓存可用族数：≥16 用 FF_FAMILY_COOL，薄线退 1（只禁连月）。 */
+  P.FF_FAMILY_COOL = 2;
+  P.FF_FAMILY_COOL_MIN = 16;
+  function ffCoolOf(s) {
+    var I = ST.svc.inst;
+    var key = ((I && I.lineOf ? I.lineOf(s) : '?') || '?') + '|' + (s.lv || 0);
+    if (s._ffCoolKey === key) return s._ffCool;
+    var n = 0, fams = {};
+    try {
+      var all = (ST.content && ST.content.all) ? ST.content.all() : [];
+      (I ? I.pickable(s, all) : []).forEach(function (t) {
+        if (t.factFill && ST.content.scenarioFill) fams[ST.content.scenarioFill.core(t)] = 1;
+      });
+      n = Object.keys(fams).length;
+    } catch (e) { n = 0; }
+    s._ffCoolKey = key;
+    s._ffCool = n >= P.FF_FAMILY_COOL_MIN ? P.FF_FAMILY_COOL : 1;
+    return s._ffCool;
+  }
   P.sceneKey = function (t) {
     return (t && t.title) ? 's|' + t.title : null;
+  };
+  /* 露面登记键：factFill 按族（六状态同键），其余按标题原文。
+   * sceneInCool 与 markSceneShown 必须用同一把键，冷却才咬得住。 */
+  P.famSceneKey = function (t) {
+    if (t && t.factFill && ST.content.scenarioFill) return 'fam|' + ST.content.scenarioFill.core(t);
+    return P.sceneKey(t);
   };
   P.sceneShownAt = function (s, key) {
     var v = s.sceneShow && s.sceneShow[key];
@@ -208,22 +245,24 @@
     return (v && v.c) || 0;
   };
   P.sceneInCool = function (s, t, cool) {
-    var key = P.sceneKey(t);
+    var key = P.famSceneKey(t);
     if (!key) return false;
     /* 整局上限：同场景已露面 SCENE_CAP 次后不再上台面（跨线副本合并计数） */
     // 条件填充已有实际情境指纹；模板标题不再按“三次”封死其余新条件。
     if (!t.factFill && P.sceneCount(s, key) >= P.SCENE_CAP) return true;
     var L = P.sceneShownAt(s, key);
     if (L == null) return false;
-    /* 决策/上会类框架用更长的冷却（FOLLOW_SCENE_COOL），其余按调用方给的档 */
+    /* 决策/上会类框架用更长的冷却（FOLLOW_SCENE_COOL），factFill 按族冷却
+     * （自适应：族厚的线 FF_FAMILY_COOL，薄线退 1），其余按调用方给的档 */
     var C;
     if (cool === 'follow') C = P.FOLLOW_SCENE_COOL;
+    else if (t.factFill) C = ffCoolOf(s);
     else C = (cool == null) ? P.SCENE_COOL : cool;
     var last = (typeof L === 'object') ? L.m : L;
     return (P.monthIndex(s) - last) < C;
   };
   P.markSceneShown = function (s, t) {
-    var key = P.sceneKey(t);
+    var key = P.famSceneKey(t);
     if (!key) return;
     s.sceneShow = s.sceneShow || {};
     var prev = s.sceneShow[key];

@@ -1227,9 +1227,11 @@
         return ST.svc.pool && ST.svc.pool.fpInCool && ST.svc.pool.fpInCool(s, fp2, G.FP_COOL);
       }
       /* fp 必须用最终 uid 计算（slotVals 按 uid 定流）：先分好 uid 再判冷却。
-       * 三档：0＝具体事件也在冷却期外；1＝冷却中；2＝一局只演过一次的无槽位模板
-       * （用户 m22263：这类换多少次都是同一段文字，只能当最后手段）。 */
-      var buckets = [[], [], []];
+       * 四档：0＝具体事件也在冷却期外；1＝冷却中；2＝一局只演过一次的无槽位模板
+       * （用户 m22263：这类换多少次都是同一段文字，只能当最后手段）；
+       * 3＝factFill 同族冷却中（2026-12-12）：池内已按族拦下，现生成不拦则
+       * 四成事件绕过冷却、间隔分布纹丝不动——族冷却压到底档，饿腹由兜底链接管。 */
+      var buckets = [[], [], [], []];
       extraAll.forEach(function (t) {
         if (coolFn(t)) return;
         s.seq = (s.seq || 0) + 1;
@@ -1237,11 +1239,12 @@
         var filled = fpOfT(t, uid),fp2=filled.fp;
         var rec = { t: t, uid: uid, fp2: fp2,caseFacts:filled.caseFacts };
         var tier = fpTier(s, fp2);
-        /* 同场景（跨线副本）上月刚露面：不直接丢，降一档候补——保供优先于场景去重 */
-        if (tier === 0 && PLx && PLx.sceneInCool && PLx.sceneInCool(s, t, coolOf(s))) tier = 1;
+        /* 同场景（跨线副本）上月刚露面：不直接丢，降档候补——保供优先于场景去重。
+         * factFill 同族冷却中降到底档（3），其余场景冷却降一档（1）。 */
+        if (PLx && PLx.sceneInCool && PLx.sceneInCool(s, t, coolOf(s))) tier = t.factFill ? 3 : Math.max(tier, 1);
         buckets[tier].push(rec);
       });
-      var ordered = buckets[0].concat(buckets[1], buckets[2]);
+      var ordered = buckets[0].concat(buckets[1], buckets[2], buckets[3]);
       var acceptedExtra = 0;
       /* 用实际入选数限制补位。先截候选再按来源拒绝，会漏掉后面的合法替补。 */
       ordered.forEach(function (e) {
