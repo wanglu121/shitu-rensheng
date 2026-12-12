@@ -147,3 +147,47 @@ JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 | 界面改动无法在命令行复现验证 | 新增浏览器视口探针（Playwright + 真实 index.html，375/1280 双视口，18 项断言 + 截图） | `_dev/ui-viewport-probe.js` |
 | 全量回归 13 分钟且慢套件余量太小，一有并发就假失败 | 单套件超时 360s → 600s（monththeme 实测 298s，只剩 62s 余量）；回归自报每套件耗时；新增快档（跳过 15 个长周期生涯模拟套件 + 平台验收的 effect/source-balance），CPU 309s、墙钟约 90s，快 8 倍；worker 数按核数自适应 | `_dev/regression.js`、`docs/REGRESSION.md` |
 | 已提交的语料包与当前源码重新收割结果不一致（393 行差异，几张模板归类包漂移） | 重收割并提交产物，order 未变（顺序锁校验通过）——随机流不受影响 | `L5-content/harvest/`、`L5-content/event-type-map.js` |
+
+## 2026-12-12 现状订正（按 HEAD `2b8afcb` 核实）
+
+本节只记录"现行代码与现行数字"，用于订正上文各轮留档与设计文档里的过期口径。核实方式：`bash _dev/fullregress.sh --fast`、`node platform/scripts/run-tests.js`、`node platform/scripts/sync-assets.js --check`。本节不改动任何代码。
+
+### 现行数字（2026-12-12 实测）
+
+| 项 | 现行值 | 来源 |
+|---|---|---|
+| 快档回归 | 38/38 通过（2 worker，超时 600s，套件 CPU 合计 497s） | `bash _dev/fullregress.sh --fast` |
+| 全档回归 | 53 套件（52 个 `_dev` + 平台验收）；快档跳过 15 个长周期模拟 + 平台的 `effect` / `source-balance` | `_dev/regression.js` |
+| 平台验收 | 88/88 | `node platform/scripts/run-tests.js` |
+| 配置自检 | 21/21（独立探针自报 22/22，统计口径不同） | `_dev/check.js`、`platform/tests/independent-probe.js` |
+| 内容结构 | 4633 张模板、4633 个唯一 ID、120901 个分层视图、0 个结构问题 | `_dev/lint.js` |
+| 语料模板 | 3660 张 factFill 模板全部可渲染；973 张普通模板经 `corpus.render` 不抛异常 | `independent-probe` |
+| 目录审计 | 4165 条 | `independent-probe` |
+| 两端资源 | 同步 138 个，实际副本 SHA-256 与源文件、清单一致 | `sync-assets` |
+| 红线扫描 | 扫描 132 个文件，机械红线 0 命中；语义类输出 44 个人工复核文件 | `content-scan` |
+| 版本 | 0.75 / versionCode 17 | `version.json` |
+
+### 口径订正
+
+- **职级**：现行是 **13+1 级**（`L0-config/ranks.js`：`lv0` 科员 … `lv12` 正国家级、`lv13` 正国家级·主席；`lv12` 与 `lv13` 同为正国级、无晋升关系，主席不进晋升链；`minYearsChain = [2,2,1,2,3,3,5,3,5,3,5,5,null,null]`）。上文与 `docs/SYSTEM-AUDIT.md`、`docs/GLOBAL-SYSTEM-DESIGN.md` 里的"十二级"是 2026-12-09 之前的口径；`L3-runtime/save.js` 仍保留旧十二级存档的迁移路径。
+- **月度名额**：现行是**八选四**（供给 `L2-services/supply.js` 的 `S.SLOTS = 8`，办理 `L4-view/view-events.js` 的 `EV.SLOTS = 4`；必办占名额，突发 `noSlot` 不占）。设计文档里的"6 选 3 / 六选三"是设计期口径。
+- **引擎月推进顺序**（`L3-runtime/engine.js` 的 `E.nextMonth`）：`career.observe` → 日期推进与跨年 → `family.monthEnd` → 退休判定与 `yearEnd` → `decision.tick` → 排队降级择岗 → 审查触发 → `project.monthFinance` → `panel.derive` → 属性月度回归（`rep` / `sub` / `net` 每月向 `E.NEUTRAL_ATTR = 60` 回归 2%）→ `leader.tick` → 廉政风险漂移 → `salary.payMonth` → `asset.payMonth` → `expense.payMonth` → 人事窗口（1 月只计年限并清零年度计数，2~12 月按 `monthlyChance = 0.09` 掷骰）→ `refreshEvents`。
+- **事件系统重构进度**（对照 `docs/event-system-refactor.md`）：第一步**基本完成**（`L5-content/corpus.js` 统一入口；`L2-services/instantiate.js` 仍保留槽位渲染与 `slotVals`）；第二步**已完成**（`L2-services/supply.js` 自 `generate.js` 抽出，只做"选谁"）；第三步**部分完成**（`L5-content/canon.js` 运行时 `ensure(s)` 补齐 `s.canon`，`L1-model/state.js` 的 `create()` 未内置该字段）。详见该文档「六、进度」一节。
+- **任免文书**：`L2-services/appoint.js` 现为兼容外壳，真身在 `L5-content/appoint-docs.js`。
+- **红线词表**：`platform/scripts/content-redlines.json` 默认只预置用户点名架空的两处，其余现实专名按裁定不入表；语义类只出人工复核清单。空词表视为配置失效。
+- **随机数**：`L2-services/rng.js` 导出 `RNG` / `hash` / `derive` / `at` / `stream`；`stream(state, name)` 会把子流状态写回存档，玩法推进用它，展示类随机用 `at(seed, stream)`。
+
+### 各文档中的过期数字
+
+| 旧数 | 出现位置 | 现行 |
+|---|---|---|
+| 平台验收 61/61 | 本文、`docs/SYSTEM-CAUSALITY.md`、`docs/DECISION-PLAY.md`、`docs/UI-REDESIGN.md`、`docs/SYSTEM-AUDIT.md` | 88/88 |
+| 全量回归 79/79、85 组 | 本文、`docs/SYSTEM-AUDIT.md` | 全档 53 套件；快档 38/38 |
+| 模板 4695 / 4,607 | `docs/GLOBAL-SYSTEM-DESIGN.md`、`docs/UI-REDESIGN.md`、`DESIGN-UI.md`、`docs/FOUNDATION-MIGRATION.md` | 4633 |
+| 两端资源 231 / 235 / 241 | `docs/SYSTEM-CAUSALITY.md`、`docs/GLOBAL-SYSTEM-DESIGN.md`、`DESIGN-UI.md` | 138 |
+
+这些旧数是各自日期的留档记录，不改写；引用时以本节为准。
+
+### 视图层职级门槛平移（2026-12-12 已修）
+
+`L4-view/app.js` 原按旧十二级写 `(S.lv || 0) < 2` 作"副科级解锁"门槛；13+1 新建制里副科级是 `lv3`、`lv2` 是二级主任科员，导致部门面板、地方基本面、地方看板与治理页"项目·部门·地方"提前一级解锁（博士开局即 `lv2`）。已按"副科级解锁"的原意把七处门槛平移为 `lv < 3` / `lv >= 3`（部门面板、地方基本面、看板摘要行与入口、治理页头部提示、`unlocked` 判定、履职统计行），界面文案保持"副科级解锁"，注释同步注明平移原因。纯展示层门槛，不涉及结算与存档；`_dev/` 与 `platform/tests/` 无断言依赖该门槛。

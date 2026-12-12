@@ -44,6 +44,7 @@
 - **第四轮：M0 设定基线补全（2026-11-27 起，12-03 收齐）**：人财物三要素各有设定单一真源——序7 `DESIGN-FOUNDATION.md`（世界骨架/财/人事政治）、序8 `DESIGN-PERSON.md`（人：姓名/学历年龄/出身护栏+画像/属性作用/关系网/家庭/档案）、序9 `DESIGN-MATTER.md`（事：事项故事线/四来源/分层/流转/风险账本/**世界化三源生成/全量世界化目标**）。三份并列，均收录于本索引。11-27 四笔已推送；12-03 三笔（`6b383aa` 人侧补全 / `92947a6` 事项基线 / `31846ab` 世界化+全量）此后也已推送（2026-12-12 复核：均在本分支历史中）。
 - **分支（2026-12-12 订正）**：`refactor/m0` 是当时的 AI 工作/重构分支；M0 批次 1「配置数据层」（`d282956` / `90cf98a` / `7f268ce` / `f4322b9`）与批次 2「系统池口层」（`6803f09` / `6a52696` / `51bd01a` / `e37a7c4`）现均已合入 `feat/dual-platform-installer`，不再是「原版单独保留不动、两者互不同步」。本分支同时承载新建制迁移与事务模型重构，见 [新建制迁移复核](docs/FOUNDATION-MIGRATION.md) 与 [事件系统重构方案](docs/event-system-refactor.md)。
 - **下一步**：原「M0 开工」已完成批次 1「配置数据层」与批次 2「系统池口层」；本分支的现行口径与验收以 [项目改造记录](docs/PROJECT-IMPROVEMENTS.md) 为入口，批次 2 的范围与遗留挂账见 [重构交接单](refactor-config/HANDOFF.md)（该交接单记录的是 `refactor/m0` 当时状态）。仍以四句准则与 7/8/9 三份设定基线为前置口径——尤其档案不另起炉灶、在 attrs 上进化。
+- **现行口径订正（2026-12-12 按 HEAD `2b8afcb` 核实）**：运行规则为**八选四**（供给 8 件、办理 4 件）与 **13+1 级职级**（`L0-config/ranks.js` 的 `lv0`–`lv13`）。设计文档中的"6 选 3 / 六选三 / 3 件名额"（`NORTH-STAR.md`、`DESIGN-GAMEPLAY.md`、`DESIGN-EVENTS.md`、`DESIGN-MATTER.md`、`DESIGN-PERSON.md`、`DESIGN-FOUNDATION.md`、`REDESIGN.md`）与"十二级"（`docs/SYSTEM-AUDIT.md`、`docs/GLOBAL-SYSTEM-DESIGN.md`）是设计期或 2026-12-09 之前的口径；现行规则与数字以 [项目改造记录](docs/PROJECT-IMPROVEMENTS.md) 的「2026-12-12 现状订正」一节与代码为准。事件系统三步重构进度：语料层收拢基本完成、调度策略已抽为 `L2-services/supply.js`、设定档 canon 部分落地。
 
 ## 已收口的 6 项（来自 DESIGN-AUDIT）
 

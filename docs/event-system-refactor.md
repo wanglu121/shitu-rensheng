@@ -63,3 +63,17 @@ sceneInCool 2 个月、同族月内去重、最后防线（池内同族三档递
 - 重复感 → 改调度策略（配额/冷却/去重参数与算法）。
 - 不真实感 → 改语料填充（条线档案、句式、设定档）。
 - 两者都有的问题 → 先判归属：动条件的是调度，动说法的是语料。
+
+## 六、进度（2026-12-12 按 HEAD `2b8afcb` 核实）
+
+| 步骤 | 状态 | 落点 |
+|---|---|---|
+| 第一步 收拢语料层 | 基本完成 | `L5-content/corpus.js` 统一入口 `corpus.render(tpl, s, facts, canon, result)` → `{body, opts, actions, head}`（传入 `result` 时附 `outcome`）；`L2-services/instantiate.js` 仍保留槽位渲染（`corpus.renderSlots`）与 `slotVals`（指纹查重用） |
+| 第二步 抽取调度策略 | 已完成 | `L2-services/supply.js`（文件头："事件供给策略（第二步：自 generate.js 抽出）"），只做"选谁"：`S.refill`、`S.pickFromPool`、`S.fillShortfall`、`S.eligible` / `S.eligibleWhy`；`generate.js` 保留编排（`G.monthly`、`G.ensureYear`、`G.settleSkips`、`G.instances`、派生/必办、链节点、突发队列），加载时校验 `ST.svc.supply` 存在 |
+| 第三步 设定档 canon | 部分完成 | `L5-content/canon.js` 以 `ensure(s)` 运行时补齐 `s.canon = { v: 1, lines: {} }`（每局登记 6 家下属单位、6 家企业）；`L1-model/state.js` 的 `create()` 未内置 `canon` 字段，旧档靠运行时回落 |
+
+现行供给常量（以代码为准）：`S.SLOTS = 8`、`S.MAX_PER_TPL = 2`、`S.FP_COOL = 3`、`S.THETA = 12`、`S.TARGET = 96`；`P.COOL = 2`、`P.SCENE_COOL = 2`、`P.SRC_QUOTA = { own: 4, cross: 1, bureau: 1, people: 2 }`、`P.FF_FAMILY_COOL = 2`（本线可推 factFill 族数 < `P.FF_FAMILY_COOL_MIN = 16` 时退化为 1）；`G.DERIVE_AT = 10`、`G.DERIVE_PER_MONTH = 1`、`G.DERIVE_ODDS` 12 档 0.06→0.24、`G.PRUNE_AFTER = 24`、`G.ESC_SUPPRESS = 2`、`G.INCIDENT_MAX = 3`、`G.INCIDENT_GAP = 2`。
+
+资格管道 `S.eligible` 的规则只在 `RULES` 声明一次（`inMonth` / `cooling` / `shownCase` / `esc` / `pushable` / `projState` / `wasLast` / `tplCool` / `sceneCool` / `fpCool`），档位 0 严格 / 1 放宽 / 2 兜底；`S.eligibleWhy` 返回拦下该卡的规则 id。代码注释把这套管道称为"第三步重构"，与本文三步的编号不是同一套编号。
+
+语料包已骨架化：`L5-content/harvest/`（18 个文件）不再保存整段正文，改为 `facts` 骨架（`issue` / `basis` / `rule` / `origin` / `stake`）+ `slots`，正文由语料层按文种与档位渲染；`L5-content/corpus-style.js` 文件头自述由 `_dev/_style_migrate.cjs`、`_dev/_style_wire.cjs` 生成，这两个脚本当前不在仓库中。
