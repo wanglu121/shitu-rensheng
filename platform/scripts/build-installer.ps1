@@ -1,4 +1,4 @@
-$ErrorPreference='Stop'
+﻿$ErrorPreference='Stop'
 
 # ============================================================================
 # Windows 安装器构建（Inno Setup 6）。
@@ -15,7 +15,7 @@ if (-not (Test-Path $verFile)) {
   Write-Error "找不到版本真源 $verFile"
   exit 1
 }
-$ver = Get-Content $verFile -Raw | ConvertFrom-Json
+$ver = Get-Content $verFile -Raw -Encoding UTF8 | ConvertFrom-Json
 
 # 找 ISCC.exe：PATH → 常见安装位置
 $iscc = $null
