@@ -65,8 +65,9 @@ Filename: "{app}\{#AppExeName}"; Description: "立即运行 {#AppName}"; Flags: 
 
 [Code]
 const
-  // .NET 8 共享框架：HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\x64\8.0.0\Version
-  DotNet8Key = 'SOFTWARE\dotnet\Setup\InstalledVersions\x64\8.0.0';
+  // .NET 8 注册表键：新版安装器写 sharedhost（实测 Version=8.0.x），旧版写 8.0.0
+  DotNet8KeyShared = 'SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedhost';
+  DotNet8KeyLegacy = 'SOFTWARE\dotnet\Setup\InstalledVersions\x64\8.0.0';
   // Edge WebView2 运行时：EdgeUpdate\Clients 下固定 GUID 的 pv 值
   EdgeClientsKey = 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
   EdgeClientsKeyWow = 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
@@ -77,7 +78,13 @@ function HasDotNet8: Boolean;
 var
   Ver: String;
 begin
-  Result := RegQueryStringValue(HKLM, DotNet8Key, 'Version', Ver);
+  // 兼容两种写入位置：新装 .NET 8 在 sharedhost\Version，旧版在 8.0.0\Version
+  Result := RegQueryStringValue(HKLM, DotNet8KeyShared, 'Version', Ver) or
+            RegQueryStringValue(HKLM, DotNet8KeyLegacy, 'Version', Ver);
+  // 再兜底：注册表缺失但磁盘上有运行时目录（便携安装/精简版）
+  if not Result then
+    Result := DirExists('C:\Program Files\dotnet\shared\Microsoft.NETCore.App') or
+              DirExists('C:\Program Files (x86)\dotnet\shared\Microsoft.NETCore.App');
 end;
 
 function HasWebView2: Boolean;
