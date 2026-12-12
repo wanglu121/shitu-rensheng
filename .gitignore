@@ -61,3 +61,7 @@ platform/android/keystore/
 
 # 收割对账报告（临时产物）
 .tmp/
+
+# .NET 构建产物（契约测试工程）
+platform/windows/tests/**/bin/
+platform/windows/tests/**/obj/

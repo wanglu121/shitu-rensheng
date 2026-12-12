@@ -141,3 +141,7 @@ JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 | README 版本记录与当前口径混在一起 | README 顶部加「先读这一段」，并标注 v0.69 节的考察窗口口径已被取代；补 v0.70–v0.75 指引 | `README.md` |
 | 语料统一入口 `corpus.render` 对没有 `factFill` 的 973 张普通模板会抛异常 | `profileOf` 加空值防护；`corpus.render` 增普通模板分支（正文直出）；`corpus.body/actions` 与 band 场景取用一并加固。现存唯一调用点本就有防护、不影响游戏，但统一入口不该对四成模板炸 | `L5-content/scenario-fill.js`、`L5-content/corpus.js` |
 | 验收与被测代码共享加载器与夹具，假设错了会一起错 | 新增独立探针 `platform/tests/independent-probe.js`：自己解析 index.html、自己加载全部脚本、自己写断言，纳入平台验收 | `platform/tests/independent-probe.js` |
+| 事件目录 order（随机流依赖）无人看守，内容增删会静默错位存量存档的抽样 | 建立顺序锁 `_dev/event-order-lock.json`：收割器拿已提交产物的 order 与锁比，动过就拒绝落盘，改顺序须显式 --lock；配套校验纳入平台验收 | `_dev/order-lock.js`、`platform/tests/event-order-lock.test.js` |
+| Windows 端存档实现没有自动化测试，是三端契约里唯一没覆盖的一端 | 新增零依赖契约测试工程（编译真实 StorageBridge.cs，24 项断言）；**并借此发现 C# 删档在路径被目录占住时错报成功**（Java/Node 都报失败），已修正 | `platform/windows/tests/StorageBridgeContract/`、`platform/windows/StorageBridge.cs` |
+| 收割器最后一步因 .tmp 目录不存在而崩（产物已写但退出码非 0） | 写前建目录；.tmp/ 加入 gitignore | `_dev/harvest-events.js` |
+| 界面改动无法在命令行复现验证 | 新增浏览器视口探针（Playwright + 真实 index.html，375/1280 双视口，18 项断言 + 截图） | `_dev/ui-viewport-probe.js` |

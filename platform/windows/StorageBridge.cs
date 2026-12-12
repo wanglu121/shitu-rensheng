@@ -19,9 +19,12 @@ namespace ShituRensheng.Windows
     {
         private readonly string _dir;
 
-        public StorageBridge()
+        public StorageBridge() : this(null) { }
+
+        /// <summary>可指定存档目录（契约测试用）；传 null 走默认位置。</summary>
+        public StorageBridge(string dir)
         {
-            _dir = Path.Combine(
+            _dir = dir ?? Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "ShituRensheng", "saves");
             Directory.CreateDirectory(_dir);
@@ -98,10 +101,17 @@ namespace ShituRensheng.Windows
             {
                 var f = FileOf(key);
                 // 删除正式 + .bak + .tmp：不残留可恢复旧值，否则 getItem 回退读 .bak 会让「删除失效」。
-                if (File.Exists(f)) File.Delete(f);
-                if (File.Exists(f + ".bak")) File.Delete(f + ".bak");
-                if (File.Exists(f + ".tmp")) File.Delete(f + ".tmp");
-                return true;
+                bool ok = true;
+                foreach (var p in new[] { f, f + ".bak", f + ".tmp" })
+                {
+                    /* 路径被目录占住时 File.Delete 会抛异常——记为删除失败。
+                       与 Java 版、Node 参考实现同口径（原来 C# 只看 File.Exists，
+                       目录占位时会漏判、错报成功）。 */
+                    if (!File.Exists(p) && !Directory.Exists(p)) continue;
+                    try { File.Delete(p); }
+                    catch { ok = false; }
+                }
+                return ok;
             }
             catch { return false; }
         }

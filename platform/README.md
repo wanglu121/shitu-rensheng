@@ -26,8 +26,12 @@ platform/
     build-android.ps1            Android APK 构建（工具链自动定位）
     build-windows.ps1            Windows 宿主构建（dotnet 自动定位）
     build-installer.ps1          Windows 安装器构建（Inno Setup 6）
+    test-windows-storage.ps1    Windows 端存档契约测试（真编译真跑，需 .NET 8 SDK）
   tests/                        Node 测试（无第三方依赖）
     independent-probe.js        独立探针：自带加载器与断言，不依赖其他测试文件
+    event-order-lock.test.js   事件目录顺序锁校验（order 只能追加不能插入）
+  windows/tests/StorageBridgeContract/
+                               Windows 端存档契约测试（零依赖，编译真实 StorageBridge.cs）
 ../version.json                 版本号唯一真源（version / versionCode）
 ../docs/IMPLEMENTATION-PLAN.md  分阶段实施规划
 ```
@@ -45,6 +49,16 @@ node platform/scripts/run-tests.js
 ```bash
 node platform/tests/independent-probe.js
 ```
+
+**Windows 端存档契约测试** `platform/windows/tests/StorageBridgeContract/` 编译真实的 `StorageBridge.cs` 并逐条跑契约，与 Node 参考实现、Android JVM 版同口径：
+
+```powershell
+& platform\scripts\test-windows-storage.ps1
+```
+
+零依赖（不引 NuGet），退出码 0 即全过。
+
+**事件目录顺序锁** `_dev/event-order-lock.json` 锁住已发布的 `event-type-map.js` 的 `order`：`order` 决定「随机流第 k 次抽样对应哪张卡」，在中间插入模板会让存量存档抽到的事件变样。收割器检不出这件事（自洽回路），所以锁放在回路之外——顺序被动就拒绝落盘，要改顺序必须显式 `node _dev/harvest-events.js --lock`。校验见 `platform/tests/event-order-lock.test.js`。
 
 覆盖：垫片三模式、真实 `save.js` 的写入/删除失败与导入校验、四档入池抽样、Node 文件备份回退、两端实际资源哈希、破坏资源的故障测试、版本号单一真源校验，以及机械红线扫描。该命令不编译 Java/C#，不代表原生安装包已经验收。
 
