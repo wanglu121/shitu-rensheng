@@ -19,6 +19,11 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
   </ItemGroup>
   <ItemGroup>
+    <!-- tests/ 下有独立 csproj 的契约测试项目，不能并入主程序编译
+         （否则其 Program.cs 会造成多入口点 + 缺 using 的编译错误）。 -->
+    <Compile Remove="tests\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- 随包静态资源由 platform/scripts/sync-assets.js 生成 -->
     <Content Include="assets\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
