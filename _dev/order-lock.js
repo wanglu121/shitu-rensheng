@@ -37,7 +37,8 @@ function readLock(file) {
 function readCommittedOrder(file) {
   const f = file || MAP_FILE;
   const src = fs.readFileSync(f, 'utf8');
-  const m = src.match(/order:\s*\[([\s\S]*?)\],\n/);
+  /* 兼容 CRLF 行尾：收割产物在 Windows 上可能以 \r\n 落盘。 */
+  const m = src.match(/order:\s*\[([\s\S]*?)\]\s*,?\s*\r?\n/);
   if (!m) throw new Error('event-type-map.js 里找不到 order 数组');
   const arr = JSON.parse('[' + m[1] + ']');
   if (!Array.isArray(arr) || !arr.length) throw new Error('order 解析结果异常');

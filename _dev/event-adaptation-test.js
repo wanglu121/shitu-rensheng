@@ -71,9 +71,11 @@ function seat(line,band,role) {
 const water=all.find(t=>t.id==='water.F4.0.1');
 const province=seat('water','province','D'),central=seat('water','central','D');
 assert.notEqual(I.variantOf(water,province).title,I.variantOf(water,central).title);
-assert.match(I.variantOf(water,province).body,/市级/);
-assert.match(I.variantOf(water,central).body,/省级/);
-assert.match(I.variantOf(water,central).body,/不向某县、镇直接下达/);
+/* 层级区隔在标题（跨市 / 跨省），正文按 .uicraft.md 第 6/7 条走轻量通用职责口径。 */
+assert.match(I.variantOf(water,province).title,/跨市/);
+assert.match(I.variantOf(water,central).title,/跨省/);
+const centralView=I.variantOf(water,central);
+assert.doesNotMatch(centralView.title+'\n'+centralView.body+'\n'+centralView.opts.map(o=>o.text).join('\n'),/向某县、镇直接下达|直接向县镇下达/);
 const wrong=copy(water);
 I.variantOf(wrong,central).targetBands=['county'];
 assert.equal(I.authorized(central,wrong,'daily'),false,'中央不得跳过省级指向县');
