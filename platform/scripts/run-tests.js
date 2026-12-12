@@ -4,6 +4,8 @@
  *       node platform/scripts/run-tests.js --skip=effect,source-balance   迭代期快跑
  *       node platform/scripts/run-tests.js --only=storage-bridge,version-consistency
  *
+ * 未知参数只提示、不改退出码（`--fast` 是 ci.js 的参数，不是本脚本的）。
+ *
  * 全量约 2 分钟，其中 effect 与 source-balance 两个游戏规则大套件占掉绝大多数时间；
  * 迭代期用 --skip 跳过它们，其余套件 10 秒内跑完。
  */
@@ -34,6 +36,18 @@ function argList(name) {
 const SKIP = argList('--skip');
 const ONLY = argList('--only');
 const ACTIVE = RUN_LIST.filter(n => (ONLY.length ? ONLY.indexOf(n) >= 0 : true) && SKIP.indexOf(n) < 0);
+
+/* 未知参数兜底：本脚本只认 --skip= 与 --only=。此前误传 --fast 会静默跑全量
+ * （effect / source-balance 都要跑），这里明确提示；只提示不改退出码，
+ * 现有调用方（regression.js / ci.js）不受影响。 */
+const KNOWN_ARG_PREFIX = ['--skip=', '--only='];
+const unknownArgs = process.argv.slice(2).filter(a => a.indexOf('--') === 0 &&
+  !KNOWN_ARG_PREFIX.some(k => a.indexOf(k) === 0));
+if (unknownArgs.length) {
+  console.error('提示：未识别的参数 ' + unknownArgs.join(' ') +
+    '（本脚本只支持 --skip=a,b 与 --only=a,b）。');
+  console.error('      迭代期快跑请用 node platform/scripts/ci.js --fast。\n');
+}
 
 const byName = n => suites.find(s => s.name === n).mod;
 let failed = 0;

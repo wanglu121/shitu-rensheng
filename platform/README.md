@@ -209,9 +209,8 @@ node platform/scripts/run-tests.js --only=storage-bridge,version-consistency
 
 - 两套 UI 交互范式（Q18）、`deptprofiles` 全量 37 条线的语料覆盖（Q6.1 完整覆盖）、B1–B9 数值调平 —— 留 M4。
 - 前后台自动存档与崩溃恢复的端到端验证 —— 留 M3。
-- Windows 侧 `StorageBridge.cs` 的自动化测试 —— 目前只有 Node 参考实现与 Android JVM 两侧有覆盖，C# 侧靠编译 + 人工装包验证。
 
 ## 已验证
 
 - 真机安装与存档读写：**2026-12-11 由用户在实际设备上安装验证通过**。
-- Windows 侧的 C# 存储实现仍**未在本开发环境编译运行过**（无 .NET SDK），由 CI 的 `native-build.yml` 补上编译验证，人工行为验证待补。
+- Windows 端 `StorageBridge.cs` 已由契约测试工程在 .NET 8.0.428 上真编译真跑（24/24，提交 `7346410`）；本仓库不用 CI，入口是 `platform\scripts\test-windows-storage.ps1`（需 .NET 8 SDK）。在 Windows 上装包的人工行为验证待补。

@@ -34,4 +34,4 @@
 | 存档和后果 | 核对旧职级、机关名称、原单位项目归属的一次性迁移；保留既有事件 ID，并复测依法办理、违规办理和跨月后续。 |
 | Windows 与 Android | 运行宿主存档桥和资源检查，核对两端资源均与当前源码一致。此验收未构建或实装原生安装包。 |
 
-入口：[建制配置](../L0-config/institutions.js) · [实缺席位与职级](../L0-config/posts.js) · [旧模板归线](../L5-content/foundation-events.js) · [新增业务模板](../L5-content/lines/foundation-business.js) · [建制回归](../_dev/foundation-system-test.js) · [高层任命回归](../_dev/senior-vacancy-test.js)
+入口：[建制配置](../L0-config/institutions.js) · [实缺席位与职级](../L0-config/posts.js) · [旧模板归线](../L5-content/event-catalog.js)（原 `foundation-events.js` 已于 2026-12-11 收割时并入 `L5-content/harvest/` 语料包，目录改由 `event-catalog.js` 组装） · [新增业务模板](../L5-content/lines/foundation-business.js) · [建制回归](../_dev/foundation-system-test.js) · [高层任命回归](../_dev/senior-vacancy-test.js)

@@ -51,7 +51,7 @@ node platform/scripts/run-tests.js      # 平台验收（含 Node 参考实现 +
 JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 ```
 
-- Windows 侧：`platform/windows/StorageBridge.cs` 目前**没有自动化测试**，只能靠 `platform/scripts/build-windows.ps1` 编译 + 人工在 Windows 上装包验证。这是当前契约覆盖的薄弱点。
+- Windows 侧：`platform/windows/tests/StorageBridgeContract/` 是零依赖契约测试工程（不引 NuGet），编译**真实** `StorageBridge.cs` 并逐条跑第一节六条规则，含 Windows 既有格式（大写文件名 + PascalCase 信封）；24 项断言，提交 `7346410` 实测 24/24（.NET 8.0.428）。入口 `platform/scripts/test-windows-storage.ps1`，需 .NET 8 SDK。在 Windows 上装包的人工行为验证仍是当前契约覆盖的薄弱点。
 
 ## 五、与存档业务层的关系
 
