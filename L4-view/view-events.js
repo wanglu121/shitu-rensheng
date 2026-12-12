@@ -656,12 +656,19 @@
       if (ev.chain) pane.appendChild(chainBox(ev));
     }
 
-    /* 段二「处理选项」：点击即执行，选项结果逻辑保持原样 */
+    /* 段二「处理选项」：点击即执行，选项结果逻辑保持原样。
+     * 选项文本可多行，不换官方按钮（官方按钮单行 nowrap + 溢出隐藏）;
+     * 用 md-list-item type="button"：支持多行，自带 ripple 与焦点环，
+     * 外层保留 .opt-btn / .k / .t 选择器——现有 CSS 与 ui-hooks 验收不变。 */
     function buildOpts(pane) {
       var opts = h('div', 'ev-detail-opts');
       ev.opts.forEach(function (o, i) {
-        var b = h('button', 'opt-btn');
-        b.appendChild(h('span', 'k', String.fromCharCode(65 + i)));
+        var b = h('md-list-item', 'opt-btn');
+        b.setAttribute('type', 'button');
+        b.setAttribute('role', 'button');
+        var k = h('span', 'k', String.fromCharCode(65 + i));
+        k.setAttribute('slot', 'start');
+        b.appendChild(k);
         b.appendChild(h('span', 't', o.text));
         b.addEventListener('click', function () {
           var item = s.monthEvents.items.filter(function (it) { return it.uid === ev.uid; })[0];
@@ -795,14 +802,10 @@
     function paint() {
       list.classList.toggle('ev-list-compact', listDensity === 'list');
       Array.prototype.forEach.call(filters.children, function (b) {
-        var on = b.getAttribute('data-filter') === listFilter;
-        b.classList.toggle('on', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.selected = (b.getAttribute('data-filter') === listFilter);
       });
       Array.prototype.forEach.call(densities.children, function (b) {
-        var on = b.getAttribute('data-density') === listDensity;
-        b.classList.toggle('on', on);
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.selected = (b.getAttribute('data-density') === listDensity);
       });
       var visible = 0;
       Array.prototype.forEach.call(list.children, function (card) {
@@ -815,16 +818,18 @@
         listFilter === 'todo' ? '本月没有待办事项。' : '本月暂无事务。';
     }
     [['all', '全部'], ['todo', '待办'], ['done', '已办']].forEach(function (entry) {
-      var b = h('button', 'ev-filter', entry[1] + ' ' + counts[entry[0]]);
-      b.type = 'button';
+      var b = h('md-filter-chip', 'ev-filter');
+      b.setAttribute('label', entry[1]);
       b.setAttribute('data-filter', entry[0]);
+      if (listFilter === entry[0]) b.setAttribute('selected', '');
       b.addEventListener('click', function () { listFilter = entry[0]; paint(); });
       filters.appendChild(b);
     });
     [['overview', '概览'], ['list', '列表']].forEach(function (entry) {
-      var b = h('button', 'ev-density', entry[1]);
-      b.type = 'button';
+      var b = h('md-filter-chip', 'ev-density');
+      b.setAttribute('label', entry[1]);
       b.setAttribute('data-density', entry[0]);
+      if (listDensity === entry[0]) b.setAttribute('selected', '');
       b.addEventListener('click', function () { listDensity = entry[0]; paint(); });
       densities.appendChild(b);
     });
@@ -848,7 +853,7 @@
       txt.appendChild(h('b', null, '突发事件'));
       txt.appendChild(h('div', 'muted', '共 ' + incs.length + ' 件 · 弹窗提示，不占本月 ' + EV.SLOTS + ' 件名额'));
       bar.appendChild(txt);
-      var go = h('button', 'btn warn sm', '立即处理 ›');
+      var go = mkBtn('warn', '立即处理 ›', 'sm');
       go.addEventListener('click', function () {
         EV.openIncident(s, incs[0], function () { onChange && onChange(); });
       });
@@ -866,7 +871,7 @@
       ot.appendChild(h('b', null, '待择岗'));
       ot.appendChild(h('div', 'muted', '上级已决定你的去向，须先选定岗位；点击此处或主屏任意位置选择'));
       ob.appendChild(ot);
-      var og = h('button', 'btn warn sm', '选择岗位 ›');
+      var og = mkBtn('warn', '选择岗位 ›', 'sm');
       og.addEventListener('click', function () {
         if (ST.view && ST.view.openOffer) ST.view.openOffer();
       });
@@ -879,7 +884,7 @@
       text.appendChild(h('b', null, '组织审查待处理'));
       text.appendChild(h('div', 'muted', '处理后才能继续办理本月事务'));
       review.appendChild(text);
-      var reviewBtn = h('button', 'btn warn', '处理审查');
+      var reviewBtn = mkBtn('warn', '处理审查');
       reviewBtn.addEventListener('click', function () { EV.openReview(s, onChange); });
       review.appendChild(reviewBtn);
       wrap.appendChild(review);

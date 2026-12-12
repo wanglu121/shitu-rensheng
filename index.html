@@ -7,8 +7,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>仕途人生</title>
+<!-- 主题令牌（生成物：platform/scripts/build-theme.js）。只定义变量，不含任何类规则；
+     放在 app.css / ui.css 之前，两者读到的都是同一套 M3 令牌。 -->
+<link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="ui.css">
+<!-- 随包内嵌的 Roboto 拉丁子集（base64，无网络请求） -->
+<link rel="stylesheet" href="L4-view/vendor/fonts.css">
+<!-- 第三方许可全文（随包分发；Apache-2.0 / OFL-1.1 / BSD-3-Clause 要求随附） -->
+<link rel="license" href="L4-view/vendor/THIRD-PARTY-NOTICES.md">
 <link rel="icon" type="image/png" href="assets/branding/favicon.png">
 <link rel="apple-touch-icon" href="assets/branding/apple-touch-icon.png">
 </head>
@@ -142,6 +149,12 @@
 <script src="L5-content/legacy-decisions.js"></script>
 <script src="L3-runtime/save.js"></script>
 <script src="L3-runtime/engine.js"></script>
+
+<!-- 第三方前端产物（生成物：platform/scripts/build-vendor.js）
+     官方 @material/web 组件包 + 官方 Material Symbols 图标子集；经典脚本、运行时零网络。
+     必须在 L4 视图层之前：视图层直接用 ST_MATERIAL / ST_ICONS。 -->
+<script src="L4-view/vendor/material.js"></script>
+<script src="L4-view/vendor/icons.js"></script>
 
 <!-- L4 视图层 -->
 <script src="L4-view/ui.js"></script>

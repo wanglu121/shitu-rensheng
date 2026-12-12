@@ -1,0 +1,22 @@
+{
+  "_说明": "官方 Material Symbols 图标子集（构建期）。由 platform/scripts/build-vendor.js 读取，产物 L4-view/vendor/icons.js。",
+  "source": "@material-symbols/svg-400",
+  "style": "outlined",
+  "names": [
+    "person", "description", "home", "account_balance", "more_horiz",
+    "folder", "bar_chart", "save", "bedtime", "family_restroom",
+    "currency_yuan", "apartment", "music_note", "fact_check", "groups", "speed",
+    "info", "warning", "error", "help", "check_circle", "cancel", "check", "close", "verified",
+    "settings", "chevron_right", "arrow_back", "arrow_forward", "add", "menu", "more_vert",
+    "keyboard_arrow_down", "search", "refresh", "delete", "edit", "download", "upload",
+    "visibility", "history", "calendar_month", "schedule", "notifications", "campaign", "flag",
+    "location_on", "work", "school", "medical_services", "favorite", "trending_up",
+    "trending_down", "play_arrow", "pause", "payments", "light_mode", "dark_mode",
+    "star", "bookmark"
+  ],
+  "fill": [
+    "person", "description", "home", "account_balance", "more_horiz",
+    "folder", "bar_chart", "save", "bedtime", "family_restroom",
+    "currency_yuan", "apartment", "music_note", "fact_check", "groups", "speed"
+  ]
+}

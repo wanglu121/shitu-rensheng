@@ -1,0 +1,19 @@
+{
+  "name": "shitu-rensheng",
+  "private": true,
+  "description": "仕途人生 · 开发期构建工具链。运行时零依赖：产物入库后 index.html 仍是双击即玩。",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "node platform/scripts/build-vendor.js && node platform/scripts/build-theme.js",
+    "build:vendor": "node platform/scripts/build-vendor.js",
+    "build:theme": "node platform/scripts/build-theme.js",
+    "check": "node platform/scripts/check-build.js"
+  },
+  "devDependencies": {
+    "@fontsource/roboto": "5.3.1",
+    "@material-symbols/svg-400": "0.50.0",
+    "@material/material-color-utilities": "0.4.0",
+    "@material/web": "2.5.0",
+    "esbuild": "0.28.2"
+  }
+}

@@ -8,6 +8,24 @@
     return !el.disabled && el.getAttribute('tabindex') !== '-1' &&
       !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
   }
+  /* 可聚焦元素：原生控件 + 官方 Material 自定义元素。
+   * 官方组件把真实按钮放在 shadow DOM 里，外层 focus() 转发进去；
+   * document.activeElement 指向外层（shadow host），contains / === 判断都成立。 */
+  var FOCUS_SEL = 'button, input, select, textarea, a[href], [tabindex], ' +
+    'md-filled-button, md-outlined-button, md-text-button, md-filled-tonal-button, md-elevated-button, ' +
+    'md-icon-button, md-filled-icon-button, md-filled-tonal-icon-button, md-outlined-icon-button, ' +
+    'md-fab, md-filter-chip, md-assist-chip, md-switch, md-slider, md-radio, ' +
+    'md-outlined-text-field, md-filled-text-field, md-outlined-select, md-filled-select, md-list-item';
+
+  /* 官方组件的 focus() 依赖 shadow DOM 里的按钮，首次渲染前是 undefined。
+   * 立即试一次，下一拍再试一次（此时 Lit 已完成首次渲染）。 */
+  UI.focusWhenReady = function (el) {
+    if (!el || !el.focus) return;
+    try { el.focus({ preventScroll: true }); } catch (e) {}
+    setTimeout(function () {
+      try { if (document.activeElement !== el) el.focus({ preventScroll: true }); } catch (e) {}
+    }, 0);
+  };
   /* Resolve the trigger again after a synchronous render replaces the workspace. */
   UI.restoreFocus = function (trigger) {
     var key = trigger && trigger.getAttribute('data-focus-key');
@@ -100,8 +118,7 @@
     }
     mask.addEventListener('keydown', function (e) {
       if (e.key !== 'Tab') return;
-      var items = Array.prototype.filter.call(mask.querySelectorAll(
-        'button, input, select, textarea, a[href], [tabindex]'), visible);
+      var items = Array.prototype.filter.call(mask.querySelectorAll(FOCUS_SEL), visible);
       if (!items.length) { e.preventDefault(); mask.tabIndex = -1; mask.focus(); return; }
       var first = items[0], last = items[items.length - 1];
       if (e.shiftKey && (document.activeElement === first || !mask.contains(document.activeElement))) {
@@ -111,7 +128,7 @@
       }
     });
     var close = mask.querySelector('.st-x');
-    if (close) close.focus();
+    if (close) UI.focusWhenReady(close);
   };
   UI.notice = function (text) {
     var el = document.querySelector('.ui-notice');

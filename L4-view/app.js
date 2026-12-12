@@ -14,6 +14,14 @@
   var toast = [];        // 最近几条提示
   var root = null;
 
+  /* 可聚焦元素：原生控件 + 官方自定义元素。官方组件把真实按钮放在 shadow DOM 里，
+   * 外层 focus() 会转发进去，document.activeElement 指向外层，焦点陷阱照样成立。 */
+  var FOCUS_SEL = 'button, input, select, textarea, a[href], [tabindex], ' +
+    'md-filled-button, md-outlined-button, md-text-button, md-filled-tonal-button, md-elevated-button, ' +
+    'md-icon-button, md-filled-icon-button, md-filled-tonal-icon-button, md-outlined-icon-button, ' +
+    'md-fab, md-filter-chip, md-assist-chip, md-switch, md-slider, md-radio, ' +
+    'md-outlined-text-field, md-filled-text-field, md-outlined-select, md-filled-select, md-list-item';
+
   /* ---------------- DOM 小工具 ---------------- */
   function h(tag, cls, text) {
     var e = document.createElement(tag);
@@ -23,6 +31,38 @@
   }
   function clear(e) { while (e.firstChild) e.removeChild(e.firstChild); }
   function $(sel) { return document.querySelector(sel); }
+
+  /* 官方 Material Symbols 图标（随包子集，platform/vendor/icons.json）。
+   * 产物只保留 currentColor 填充与 viewBox，尺寸交给 CSS / md-icon。
+   * 名字不在子集里时返回空串：宁可少一个图标，也不渲染半截标签。 */
+  function ico(name, weight) {
+    return (window.ST_ICONS && ST_ICONS.svg) ? ST_ICONS.svg(name, weight) : '';
+  }
+  /* 带包裹层的图标：<span class="ic"><svg/></span>，样式统一挂在 .ic 上 */
+  function icoEl(cls, name, weight) {
+    var s = h('span', cls);
+    s.innerHTML = ico(name, weight);
+    return s;
+  }
+  /* 标题里的图标 + 文字：<h2 class="hd-ico"><span class="ic">…</span>文字</h2> */
+  function h2Ico(name, text) {
+    var t = h('h2', 'hd-ico');
+    t.appendChild(icoEl('ic', name));
+    t.appendChild(document.createTextNode(text));
+    return t;
+  }
+
+  /* 按钮：官方 @material/web 组件（自带状态层、焦点环、40px 容器与触摸目标）。
+   * kind = primary（实心）/ ghost（描边）/ warn（实心 error 色）。
+   * 仍挂 .btn / .primary / .ghost / .warn / .sm / .wide：现有 CSS、验收探针、
+   * data-focus-key 都按类名找，行为与 <button> 一致（click / disabled / focus 都通）。 */
+  function mkBtn(kind, text, extra) {
+    var tag = kind === 'ghost' ? 'md-outlined-button' : 'md-filled-button';
+    var b = h(tag, 'btn ' + kind + (extra ? ' ' + extra : ''));
+    if (text !== undefined && text !== null) b.textContent = text;
+    if (kind === 'warn') b.classList.add('warn');
+    return b;
+  }
 
   /* ---------------- 真实年月显示（用户 2026-11-11）----------------
    * 状态里一律存**局内年序号**（date.y / *.y），给人看时才翻译成真实公历年月。
@@ -270,21 +310,20 @@
    * 用户 2026-11-08：文书和履历其实是一个页面，不该给两个按钮；该合并的合并。
    * 桌面渲染成右栏竖排菜单（navList），移动端渲染成底部 tab（tabBar）+「更多」页。
    * 十个入口里有两个（同僚/考核）尚未接入，两处都标「待接」，不装成可用。 */
-  /* NAV 入口图标：统一内联 SVG（单色 currentColor，随主题），替代原 emoji。
-   * 与 tabbar 的 ICONS 同一套绘制口径（§7.5）。定义必须早于 NAV（NAV 在顶层引用）。 */
-  var S0 = ' fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+  /* NAV 入口图标：官方 Material Symbols（单色 currentColor，随主题），替代原 emoji。
+   * 只记图标名，SVG 由 ico() 按需取；定义必须早于 NAV（NAV 在顶层引用）。 */
   var NAV_ICONS = {
-    archive:  '<svg viewBox="0 0 24 24"' + S0 + '><path d="M4 7.5h16v12H4z"/><path d="M4 7.5 6 3.5h12l2 4"/><path d="M10 12h4v3.8h-4z"/></svg>',
-    board:    '<svg viewBox="0 0 24 24"' + S0 + '><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 20v-6"/><path d="M13 20V9"/><path d="M18 20v-9"/></svg>',
-    save:     '<svg viewBox="0 0 24 24"' + S0 + '><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 15h8v5H8z"/></svg>',
-    rest:     '<svg viewBox="0 0 24 24"' + S0 + '><path d="M20 14.4A7.5 7.5 0 1 1 9.6 4 7.5 7.5 0 0 0 20 14.4z"/></svg>',
-    family:   '<svg viewBox="0 0 24 24"' + S0 + '><circle cx="9" cy="8" r="2.2"/><path d="M5 20c0-3 1.4-4.6 4-4.6s4 1.6 4 4.6"/><circle cx="16.5" cy="9.6" r="1.7"/><path d="M14 20c0-2.4 1-3.6 2.5-3.6s2.5 1.2 2.5 3.6"/></svg>',
-    assets:   '<svg viewBox="0 0 24 24"' + S0 + '><circle cx="12" cy="12" r="8"/><path d="M12 7v10M8.5 10l3.5 4 3.5-4M8.5 13.5h7"/></svg>',
-    projects: '<svg viewBox="0 0 24 24"' + S0 + '><path d="M6 21V6l6-3 6 3v15"/><path d="M9.5 21v-5h5v5"/><path d="M6 10h12"/></svg>',
-    amb:      '<svg viewBox="0 0 24 24"' + S0 + '><path d="M9 18V5l10-2v13"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="16" r="2.2"/></svg>',
-    cfg:      '<svg viewBox="0 0 24 24"' + S0 + '><path d="M5 5h14v14H5z"/><path d="M8 9l1.5 1.5L12 7"/><path d="M8 14l1.5 1.5L12 12"/><path d="M14 10h3M14 15h3"/></svg>',
-    peers:    '<svg viewBox="0 0 24 24"' + S0 + '><circle cx="9" cy="8" r="2.6"/><path d="M4 20c0-3.3 1.8-5 5-5s5 1.7 5 5"/><circle cx="17" cy="9" r="2.2"/><path d="M14.8 20c0-2.6 1.1-4 3.2-4s3.2 1.4 3.2 4"/></svg>',
-    perf:     '<svg viewBox="0 0 24 24"' + S0 + '><path d="M5 17a7 7 0 0 1 14 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.1" fill="currentColor" stroke="none"/></svg>'
+    archive:  'folder',
+    board:    'bar_chart',
+    save:     'save',
+    rest:     'bedtime',
+    family:   'family_restroom',
+    assets:   'currency_yuan',
+    projects: 'apartment',
+    amb:      'music_note',
+    cfg:      'fact_check',
+    peers:    'groups',
+    perf:     'speed'
   };
 
   var NAV = [
@@ -342,9 +381,7 @@
   function navItem(it) {
     var b = h('button', 'nav-cell' + (it.off ? ' off' : ''));
     b.setAttribute('type', 'button');
-    var icoWrap = h('span', 'nc-ico');
-    icoWrap.innerHTML = it.ico;   /* 内联 SVG 常量（来自 NAV_ICONS，受信文本，非用户输入） */
-    b.appendChild(icoWrap);
+    b.appendChild(icoEl('nc-ico', it.ico));   /* 官方图标常量（受信文本，非用户输入） */
     b.appendChild(h('span', 'nc-label', it.label));
     /* 未接入项：button 原生 disabled 挡住点击与键盘聚焦，navGo 的 if(it.off) return 是双保险；
      * 不设 pointer-events:none，保留视觉层 cursor:not-allowed。 */
@@ -599,7 +636,7 @@
     var asked = (S.promoAskY === S.date.y);
     var canAsk = ca.ok && !asked;
 
-    var btn = h('button', 'btn primary');
+    var btn = mkBtn('primary');
     btn.style.cssText = 'width:100%;';
     btn.textContent = ca.pending ? '已有待择岗安排，先完成任命' : ca.senior ? (canAsk ? '申请核验空缺并参加考察' :
       ca.vacancy ? ['none', 'unavailable'].indexOf(ca.vacancy.status) >= 0 ?
@@ -658,7 +695,7 @@
     d.style.cssText = 'font-size:13.5px;line-height:1.9;padding:6px 0 14px;';
     d.textContent = msg;
     sh.body.appendChild(d);
-    var b = h('button', 'btn primary');
+    var b = mkBtn('primary');
     b.style.cssText = 'width:100%;';
     b.textContent = '知道了';
     b.addEventListener('click', sh.close);
@@ -899,8 +936,8 @@
       prRow.appendChild(h('span', 'k', '处分'));
       var recN = ST.svc.punish.records(S).length;
       var revN = (S.reviewLog || []).length;
-      var plBtn = h('button', 'btn ghost sm', '处分与审查记录' +
-        (recN + revN ? '（' + recN + '/' + revN + '）' : ''));
+      var plBtn = mkBtn('ghost', '处分与审查记录' +
+        (recN + revN ? '（' + recN + '/' + revN + '）' : ''), 'sm');
       plBtn.setAttribute('type', 'button');
       plBtn.addEventListener('click', function () { openPunishRecords(S); });
       prRow.appendChild(plBtn);
@@ -997,14 +1034,14 @@
       var recN = ST.svc.punish.records(S).length;
       var revN = (S.reviewLog || []).length;
       if (recN + revN) {
-        var recBtn = h('button', 'btn ghost');
+        var recBtn = mkBtn('ghost');
         recBtn.textContent = '处分与审查记录（' + recN + '/' + revN + '）';
         recBtn.style.marginTop = '12px';
         recBtn.addEventListener('click', function () { openPunishRecords(S); });
         card.appendChild(recBtn);
       }
     }
-    var again = h('button', 'btn primary');
+    var again = mkBtn('primary');
     again.textContent = '重新开局';
     again.style.marginTop = '16px';
     again.addEventListener('click', function () {
@@ -1043,7 +1080,7 @@
 
   /* Shared primary action: current blocking task, routine work, then month end. */
   function nextButton() {
-    var next = h('button', 'btn primary');
+    var next = mkBtn('primary');
     next.setAttribute('data-focus-key', 'primary-action');
     var left = ST.view.events ? ST.view.events.slotsLeft(S) : 0;
     var reqN = ST.view.events && ST.view.events.requiredLeft ? ST.view.events.requiredLeft(S) : 0;
@@ -1135,7 +1172,7 @@
     var inner = h('div', 'actions-inner');
     /* Date and progress, one primary action, and a save shortcut. */
     function barBtn(label, fn) {
-      var b = h('button', 'btn ghost', label);
+      var b = mkBtn('ghost', label);
       b.addEventListener('click', fn);
       return b;
     }
@@ -1373,10 +1410,13 @@
     /* 标题行 */
     var head = h('div', 'st-head');
     head.appendChild(h('h3', 'st-title', title));
-    var x = h('button', 'st-x btn ghost sm', '×');
-    x.style.fontFamily = 'Arial, sans-serif';
-    x.setAttribute('type', 'button');
+    /* 关闭：官方 md-icon-button（自带 40px 容器与焦点环）。保留 .st-x 类名 ——
+     * Escape 单点处理、UI.dialog 的初始焦点、openCfg 的移除都按它找。 */
+    var x = h('md-icon-button', 'st-x');
     x.setAttribute('aria-label', '关闭');
+    var xic = h('md-icon');
+    xic.innerHTML = ico('close');
+    x.appendChild(xic);
     head.appendChild(x);
     sheetEl.appendChild(head);
 
@@ -1468,9 +1508,11 @@
     ensureEsc();
     document.body.appendChild(mask);          /* 统一 append 到 body，DOM 顺序 = 层叠顺序 */
 
-    /* 打开：focus 首元素 */
-    var first = sheetEl.querySelector('button, input, select, textarea, [href], [tabindex]:not([tabindex="-1"])');
-    if (first && first.focus) { try { first.focus(); } catch (e) {} }
+    /* 打开：focus 首元素。官方组件的 focus() 要等 shadow DOM 渲染完才有效，
+     * 所以走 UI.focusWhenReady（立即试一次 + 下一拍重试）。 */
+    var first = sheetEl.querySelector(FOCUS_SEL);
+    if (first && V.ui && V.ui.focusWhenReady) V.ui.focusWhenReady(first);
+    else if (first && first.focus) { try { first.focus(); } catch (e) {} }
     refreshModalState();
 
     if (defs && defs.length > 1 && opts.active && paneMap[opts.active]) activate(opts.active);
@@ -1485,8 +1527,8 @@
     var sh = sheet(title);
     sh.body.appendChild(h('div', 'sheet-msg', msg));
     var row = h('div', 'sheet-btns');
-    var no = h('button', 'btn ghost', '取消');
-    var yes = h('button', 'btn primary', '确定');
+    var no = mkBtn('ghost', '取消');
+    var yes = mkBtn('primary', '确定');
     no.addEventListener('click', function () { sh.close(); });
     yes.addEventListener('click', function () { sh.close(); if (onYes) onYes(); });
     row.appendChild(no); row.appendChild(yes);
@@ -1497,7 +1539,7 @@
     var sh = sheet(title);
     sh.body.appendChild(h('div', 'sheet-msg', msg));
     var row = h('div', 'sheet-btns');
-    var ok = h('button', 'btn primary', '知道了');
+    var ok = mkBtn('primary', '知道了');
     ok.addEventListener('click', function () { sh.close(); });
     row.appendChild(ok);
     sh.body.appendChild(row);
@@ -1510,8 +1552,8 @@
     ta.setAttribute('aria-label', msg);
     sh.body.appendChild(ta);
     var row = h('div', 'sheet-btns');
-    var cancel = h('button', 'btn ghost', '取消');
-    var ok = h('button', 'btn primary', '确定');
+    var cancel = mkBtn('ghost', '取消');
+    var ok = mkBtn('primary', '确定');
     cancel.addEventListener('click', function () { sh.close(); });
     ok.addEventListener('click', function () { sh.close(); if (onOk) onOk(ta.value); });
     row.appendChild(cancel); row.appendChild(ok);
@@ -1644,7 +1686,7 @@
       actButtons(sh, F, f, F.ACTS, refresh);
 
       if (F.canMarry(S)) {
-        var mb = h('button', 'btn primary');
+        var mb = mkBtn('primary');
         mb.style.cssText = 'margin-top:14px;width:100%;';
         mb.textContent = '去登记结婚';
         mb.addEventListener('click', function () {
@@ -1733,7 +1775,7 @@
     actButtons(sh, F, f, F.HOME, refresh);
 
     if (F.canChild(S)) {
-      var kb = h('button', 'btn primary');
+      var kb = mkBtn('primary');
       kb.style.cssText = 'margin-top:12px;width:100%;';
       var childPlan = F.childPreview ? F.childPreview(S) : null;
       kb.textContent = '商量要个孩子' + (childPlan ? ' · 一次性开支 ' + childPlan.cost + ' 元' : '');
@@ -1988,14 +2030,14 @@
     
     var liquidCard = h('div', 'card');
     liquidCard.style.cssText = 'flex:1;padding:11px 12px;';
-    liquidCard.appendChild(h('h2', null, '💰 现金流'));
+    liquidCard.appendChild(h2Ico('payments', '现金流'));
     liquidCard.appendChild(kv('可用现金', fmtMoney(d.cash), 'c-gold'));
     if (d.illegal > 0) liquidCard.appendChild(kv('来路不明', fmtMoney(d.illegal), 'c-red'));
     topRow.appendChild(liquidCard);
 
     var specialCard = h('div', 'card');
     specialCard.style.cssText = 'flex:1;padding:11px 12px;';
-    specialCard.appendChild(h('h2', null, '🏦 专项账户'));
+    specialCard.appendChild(h2Ico('account_balance', '专项账户'));
     specialCard.appendChild(kv('公积金', fmtMoney(a.providentFund || 0), 'c-blue'));
     specialCard.appendChild(kv('年金', fmtMoney(a.annuity || 0), 'c-blue'));
     specialCard.appendChild(muted('购房付款优先使用公积金，其余由现金补足。'));
@@ -2007,14 +2049,14 @@
 
     var fixedCard = h('div', 'card');
     fixedCard.style.cssText = 'flex:1;padding:11px 12px;';
-    fixedCard.appendChild(h('h2', null, '🏠 实物资产'));
+    fixedCard.appendChild(h2Ico('home', '实物资产'));
     fixedCard.appendChild(kv('房产', d.house ? (d.house.name + '（' + fmtMoney(d.houseVal) + '）') : '还没有'));
     fixedCard.appendChild(kv('汽车', d.car ? (d.car.name + '（' + fmtMoney(d.carVal) + '）') : '还没有'));
     midRow.appendChild(fixedCard);
 
     var riskCard = h('div', 'card');
     riskCard.style.cssText = 'flex:1;padding:11px 12px;';
-    riskCard.appendChild(h('h2', null, '📉 风险负债'));
+    riskCard.appendChild(h2Ico('trending_down', '风险负债'));
     riskCard.appendChild(kv('股票市值', fmtMoney(d.stockVal)));
     if (d.debt > 0) riskCard.appendChild(kv('贷款余额', '− ' + fmtMoney(d.debt) + '（月供 ' + d.monthlyDue + ' 元）', 'c-red'));
     midRow.appendChild(riskCard);
@@ -2308,7 +2350,7 @@
     var title = h('span', null);
     title.textContent = (info.name || '—') + ' · ' + (info.ageStr || '—') + ' · ' + (info.lvName || '—');
     top.appendChild(title);
-    var dd = h('button', 'btn ghost sm');
+    var dd = mkBtn('ghost', undefined, 'sm');
     dd.textContent = '删除';
     dd.style.cssText = 'font-size:12px;padding:4px 10px;color:var(--red);';
     dd.addEventListener('click', function () {
@@ -2326,7 +2368,7 @@
     sub.textContent = info.dateStr + ' · ' +
       (info.place || '—') + ' · ' + info.postTitle + ' · ' + (info.postDept || '');
     d.appendChild(sub);
-    var load = h('button', 'btn primary sm');
+    var load = mkBtn('primary', undefined, 'sm');
     load.textContent = '继续';
     load.style.cssText = 'width:100%;margin-top:10px;';
     load.addEventListener('click', function () {
@@ -2374,12 +2416,12 @@
     var row = h('div');
     row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;';
 
-    var manual = h('button', 'btn primary sm', '保存当前进度');
+    var manual = mkBtn('primary', '保存当前进度', 'sm');
     manual.addEventListener('click', function () {
       var chooser = sheet('选择存档格');
       for (var n = 0; n < ST.rt.save.COUNT; n++) (function (slot) {
         var info = ST.rt.save.slotInfo(slot);
-        var pick = h('button', 'btn ghost', '第 ' + (slot + 1) + ' 格 · ' +
+        var pick = mkBtn('ghost', '第 ' + (slot + 1) + ' 格 · ' +
           (info ? info.name + ' · ' + info.dateStr : '空档'));
         pick.style.cssText = 'width:100%;margin-bottom:8px;';
         function writeSlot() {
@@ -2399,7 +2441,7 @@
     });
     row.appendChild(manual);
 
-    var copy = h('button', 'btn primary sm', '导出当前存档码');
+    var copy = mkBtn('primary', '导出当前存档码', 'sm');
     copy.addEventListener('click', function () {
       var txt = ST.rt.save.exportText(S);
       function showCode() {
@@ -2419,7 +2461,7 @@
     });
     row.appendChild(copy);
 
-    var imp = h('button', 'btn ghost sm', '导入存档');
+    var imp = mkBtn('ghost', '导入存档', 'sm');
     imp.addEventListener('click', function () {
       promptSheet('导入存档', '把导出的存档码粘贴到下面（Android WebView 的 prompt 常被禁用，故用此文本域）：', function (txt) {
         if (!txt || !txt.trim()) return;
@@ -2440,7 +2482,7 @@
     });
     row.appendChild(imp);
 
-    var del = h('button', 'btn ghost sm', '删除所有手动档');
+    var del = mkBtn('ghost', '删除所有手动档', 'sm');
     del.addEventListener('click', function () {
       confirmSheet('删除手动档', '确定删除 9 格手动档？自动存档不删。', function () {
         var failed = 0;
@@ -2523,9 +2565,9 @@
         b.appendChild(pe);
       } else {
         var tbl = h('div');
-        tbl.style.cssText = 'border:1px solid var(--md-outline-variant);border-radius:12px;overflow:hidden;margin-top:10px;background:var(--md-surface-container-low);';
+        tbl.style.cssText = 'border:1px solid var(--md-sys-color-outline-variant);border-radius:12px;overflow:hidden;margin-top:10px;background:var(--md-sys-color-surface-container-low);';
         var hd = h('div');
-        hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 52px 60px;padding:9px 12px;background:var(--md-surface-container);' +
+        hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 52px 60px;padding:9px 12px;background:var(--md-sys-color-surface-container);' +
           'font-size:11.5px;color:var(--ink-3);border-bottom:1px solid var(--line);';
         ['姓名', '机关职务', '关系', '在位'].forEach(function (c) {
           hd.appendChild(h('span', null, c));   /* 表头短标签，不截断 */
@@ -2637,7 +2679,7 @@
     var grid = h('div', 'cfg-grid');
     sum.rows.forEach(function (r) {
       var row = h('div', 'cfg-row' + (r.ok ? '' : ' bad'));
-      row.appendChild(h('span', 'st', r.ok ? '✅' : '❌'));
+      row.appendChild(icoEl('st ' + (r.ok ? 'ok' : 'ng'), r.ok ? 'check_circle' : 'cancel'));
       var nm = h('span', 'nm', r.name);
       nm.title = r.name;
       row.appendChild(nm);
@@ -2647,7 +2689,7 @@
     sh.body.appendChild(grid);
 
     var footRow = h('div', 'cfg-close-row');
-    var close = h('button', 'btn ghost sm', '关闭');
+    var close = mkBtn('ghost', '关闭', 'sm');
     close.addEventListener('click', sh.close);
     footRow.appendChild(close);
     sh.body.appendChild(footRow);
@@ -2674,25 +2716,14 @@
     { t: 'local',  label: '治理' }
   ];
 
-  /* 页签图标：内联 SVG，跟着 currentColor 走主题色，不用位图（38 个月一换色也不发虚）。
-   * 线宽统一 1.6，圆角端点，和纸墨朱红的调子一致。 */
+  /* 页签图标：官方 Material Symbols，跟着 currentColor 走主题色，不用位图
+   * （38 个月一换色也不发虚）。未激活线框、激活实心，与官方导航组件的口径一致。 */
   var ICONS = {
-    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
-      'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.6" r="3.5"/>' +
-      '<path d="M5.4 20c.5-3.7 3.1-5.8 6.6-5.8s6.1 2.1 6.6 5.8"/></svg>',
-    events: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
-      'stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.6h7.8L18 7.4v13H6.6z"/>' +
-      '<path d="M14.4 3.6v3.8H18"/><path d="M9.2 11.2h6M9.2 14.2h6M9.2 17.2h3.8"/></svg>',
-    estate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
-      'stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 11.4 12 4.8l8.6 6.6"/>' +
-      '<path d="M5.9 10.5V19.2h12.2V10.5"/><path d="M10 19.2v-4.6h4v4.6"/></svg>',
-    local: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
-      'stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 20V9.6L12 5l6 4.6V20"/>' +
-      '<path d="M9.4 20v-5.4h5.2V20"/></svg>',
-    more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" ' +
-      'stroke-linecap="round"><circle cx="6.2" cy="12" r="1.1" fill="currentColor" stroke="none"/>' +
-      '<circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>' +
-      '<circle cx="17.8" cy="12" r="1.1" fill="currentColor" stroke="none"/></svg>'
+    home:   'person',
+    events: 'description',
+    estate: 'home',
+    local:  'account_balance',
+    more:   'more_horiz'
   };
 
   function isNarrow() {
@@ -2711,8 +2742,12 @@
     if (root) root.classList.remove('no-anim');
     var bs = document.querySelectorAll('.tab[data-tab]');
     for (var i = 0; i < bs.length; i++) {
-      bs[i].classList.toggle('on', bs[i].getAttribute('data-tab') === t);
-      if (bs[i].getAttribute('data-tab') === t) bs[i].setAttribute('aria-current', 'page');
+      var isOn = bs[i].getAttribute('data-tab') === t;
+      bs[i].classList.toggle('on', isOn);
+      /* 官方 md-navigation-tab 用 active 属性驱动内部按钮的 aria-selected / tabindex，
+       * 不读外层的 aria-current；普通 button 仍用 aria-current 标当前页。 */
+      if (bs[i].tagName === 'MD-NAVIGATION-TAB') bs[i].active = isOn;
+      else if (isOn) bs[i].setAttribute('aria-current', 'page');
       else bs[i].removeAttribute('aria-current');
     }
     /* 切页时让新的一页重新播入场动画：class 摘掉再强制回流加回去。
@@ -2760,13 +2795,13 @@
     if (count) count.textContent = String(V.events ? V.events.slotsLeft(S) : 0);
     var ctx = root.querySelector('.sidebar-context');
     if (ctx) {
-      var pp = ST.svc.postpath;
       ctx.querySelector('.sidebar-name').textContent = S.name;
-      ctx.querySelector('.sidebar-rank').textContent = playerRankName() + ' · ' + S.age + ' 岁';
-      ctx.querySelector('.sidebar-post').textContent = pp && pp.heroTitle ? pp.heroTitle(S) : S.post.title;
-      ctx.querySelector('.sidebar-place').textContent = pp ? pp.placePath(S) : '';
+      ctx.querySelector('.sidebar-rank').textContent = playerRankName();
+      ctx.querySelector('.sidebar-age').textContent = S.age + ' 岁';
     }
   }
+  /* 桌面导航轨：80px 宽，目的地竖排；底部只留身份摘要（完整头衔收进图标按钮，
+   * 80px 放不下长句）。 */
   function sidebar() {
     var aside = h('aside', 'app-sidebar');
     var nav = h('nav', 'workspace-nav');
@@ -2779,12 +2814,14 @@
     aside.appendChild(nav);
     var context = h('div', 'sidebar-context');
     context.appendChild(h('div', 'sidebar-name', S.name));
-    context.appendChild(h('span', 'sidebar-rank', playerRankName() + ' · ' + S.age + ' 岁'));
-    var pp = ST.svc.postpath;
-    context.appendChild(h('p', 'sidebar-post', pp && pp.heroTitle ? pp.heroTitle(S) : S.post.title));
-    context.appendChild(h('p', 'sidebar-place', pp ? pp.placePath(S) : ''));
-    var full = h('button', 'sidebar-detail', '查看完整头衔');
+    context.appendChild(h('span', 'sidebar-rank', playerRankName()));
+    context.appendChild(h('span', 'sidebar-age', S.age + ' 岁'));
+    var full = h('button', 'sidebar-detail');
+    full.setAttribute('type', 'button');
+    full.setAttribute('aria-label', '查看完整头衔');
+    full.setAttribute('title', '查看完整头衔');
     full.setAttribute('data-focus-key', 'sidebar-title');
+    full.appendChild(icoEl('ic', 'info'));
     full.addEventListener('click', openFullTitle);
     context.appendChild(full);
     aside.appendChild(context);
@@ -2974,7 +3011,7 @@
     d.style.cssText = 'font-size:13.5px;line-height:1.9;padding:6px 0 14px;';
     d.textContent = '眼下的岗位还调不动一地的资源——到副科级（副局长、副乡镇长这一档）才看得见这盘账。先把手里的事办稳，晋升之后这里会自己打开。';
     sh.body.appendChild(d);
-    var b = h('button', 'btn primary', '知道了');
+    var b = mkBtn('primary', '知道了');
     b.style.cssText = 'width:100%;';
     b.addEventListener('click', sh.close);
     sh.body.appendChild(b);
@@ -3173,7 +3210,7 @@
       seg.appendChild(it);
     });
     sh.body.appendChild(seg);
-    var full = h('button', 'btn ghost wide', '完整账目与操作 ›');
+    var full = mkBtn('ghost', '完整账目与操作 ›', 'wide');
     full.addEventListener('click', function () { sh.close(); openAssets(); });
     sh.body.appendChild(full);
     return sh;
@@ -3228,11 +3265,11 @@
     }
     sh.body.appendChild(box);
 
-    var back = h('button', 'btn ghost wide', '返回资产摘要');
+    var back = mkBtn('ghost', '返回资产摘要', 'wide');
     /* 摘要弹窗是本弹窗的下层，关掉自己即回到摘要，不必重建 */
     back.addEventListener('click', sh.close);
     sh.body.appendChild(back);
-    var full = h('button', 'btn primary wide', '完整账目与操作 ›');
+    var full = mkBtn('primary', '完整账目与操作 ›', 'wide');
     full.addEventListener('click', function () { sh.close(); openAssets(); });
     sh.body.appendChild(full);
     return sh;
@@ -3267,20 +3304,24 @@
     });
     card.appendChild(grid);
     box.appendChild(card);
-    var reset = h('button', 'btn ghost wide', '重开一局');
+    var reset = mkBtn('ghost', '重开一局', 'wide');
     reset.addEventListener('click', doReset);
     box.appendChild(reset);
     return box;
   }
 
+  /* 桌面导航轨项（官方 navigation-rail 令牌：56×32 药丸指示器 + 24 图标 + label-medium）。
+   * 官方包里没有导航轨组件，这是自建件；数值全部读 theme.css 里的官方令牌。
+   * 保留 .tab / data-tab / .on：setTab、UI.restoreFocus、验收探针都按这套选择器走。 */
   function tabBtn(t, label) {
-    var b = h('button', 'tab' + (curTab() === t ? ' on' : ''));
+    var on = curTab() === t;
+    var b = h('button', 'tab' + (on ? ' on' : ''));
     b.setAttribute('data-tab', t);
     b.setAttribute('type', 'button');
-    if (curTab() === t) b.setAttribute('aria-current', 'page');
-    var ti = h('span', 'ti');
-    ti.innerHTML = ICONS[t] || ICONS.more;
-    b.appendChild(ti);
+    if (on) b.setAttribute('aria-current', 'page');
+    var ind = h('span', 'rail-ind');
+    ind.appendChild(icoEl('ti', ICONS[t] || ICONS.more, on ? 'fill' : 'outlined'));
+    b.appendChild(ind);
     b.appendChild(h('span', 'tl', label));
     b.addEventListener('click', function () { setTab(t); });
     return b;
@@ -3288,10 +3329,39 @@
 
   /* 移动端底栏：四个页签等分。结束本月做悬浮主按钮（见 floatMain），
    * 不插进页签里 —— 插一格会让「第二个是事件、第三个是家业」的预期错位。 */
+  /* 移动端底栏：官方 md-navigation-bar + md-navigation-tab。
+   * 结束本月做悬浮主按钮（见 floatMain），不插进页签里 ——
+   * 插一格会让「第二个是事件、第三个是家业」的预期错位。 */
   function tabBar() {
-    var bar = h('nav', 'tabbar');
+    var bar = h('md-navigation-bar', 'tabbar');
     bar.setAttribute('aria-label', '主要工作区');
-    TABS.forEach(function (x) { bar.appendChild(tabBtn(x.t, x.label)); });
+    var idx = 0;
+    TABS.forEach(function (x, i) {
+      var on = curTab() === x.t;
+      if (on) idx = i;
+      var tab = h('md-navigation-tab', 'tab' + (on ? ' on' : ''));
+      tab.setAttribute('data-tab', x.t);
+      tab.setAttribute('label', x.label);
+      if (on) tab.setAttribute('active', '');
+      /* 官方 tab 两个图标槽：未激活线框、激活实心，切换由组件自己按 active 显隐 */
+      var ina = h('md-icon');
+      ina.setAttribute('slot', 'inactive-icon');
+      ina.innerHTML = ico(ICONS[x.t] || ICONS.more);
+      var act = h('md-icon');
+      act.setAttribute('slot', 'active-icon');
+      act.innerHTML = ico(ICONS[x.t] || ICONS.more, 'fill');
+      tab.appendChild(ina);
+      tab.appendChild(act);
+      bar.appendChild(tab);
+    });
+    bar.activeIndex = idx;
+    /* 组件自己改 activeIndex 并派发激活事件；这里只负责同步业务页签。
+     * 首次渲染时 activeIndex 已经是当前页，不会派发，故不会重复切页。 */
+    bar.addEventListener('navigation-bar-activated', function (e) {
+      var t = e.detail && e.detail.tab;
+      var key = t && t.getAttribute('data-tab');
+      if (key && key !== curTab()) setTab(key);
+    });
     return bar;
   }
 
@@ -3402,7 +3472,7 @@
       clear(sh.body);
       sh.body.classList.remove('sheet-scroll');   /* 原件一屏铺满，不需要内滚 */
       sh.body.appendChild(docCard(d));
-      var back = h('button', 'btn ghost wide', '‹ 返回文书列表');
+      var back = mkBtn('ghost', '‹ 返回文书列表', 'wide');
       back.addEventListener('click', renderList);
       sh.body.appendChild(back);
     }
@@ -3587,9 +3657,9 @@
       return sh;
     }
     var tbl = h('div');
-    tbl.style.cssText = 'border:1px solid var(--md-outline-variant);border-radius:12px;overflow:hidden;margin-top:6px;background:var(--md-surface-container-low);';
+    tbl.style.cssText = 'border:1px solid var(--md-sys-color-outline-variant);border-radius:12px;overflow:hidden;margin-top:6px;background:var(--md-sys-color-surface-container-low);';
     var hd = h('div');
-    hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 64px;padding:9px 12px;background:var(--md-surface-container);font-size:11.5px;color:var(--ink-3);border-bottom:1px solid var(--md-outline-variant);';
+    hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 64px;padding:9px 12px;background:var(--md-sys-color-surface-container);font-size:11.5px;color:var(--ink-3);border-bottom:1px solid var(--md-sys-color-outline-variant);';
     ['姓名', '机关职务', '关系'].forEach(function (c) { hd.appendChild(h('span', null, c)); });
     tbl.appendChild(hd);
     ppl.forEach(function (p) {
@@ -3835,7 +3905,7 @@
        * 「这次都不合适」才冷却两年（family.js F.skip），不是默认两年一限。
        * 置灰时按原因给准确说明，不再笼统写「每两年一次」。 */
       var canMeet = F.canMeet ? !!F.canMeet(S) : true;
-      var go = h('button', 'btn ghost wide');
+      var go = mkBtn('ghost', undefined, 'wide');
       if (canMeet) {
         go.textContent = '去认识人 ›';
         /* 必须包一层：直接传 openFamily 会把 MouseEvent 当 host 参数，见 openFamily 开头 */
@@ -4596,7 +4666,7 @@
       onoff.appendChild(h('span', 'set-d', on ? ('已开 · ' + AMB.name()) : '已关'));
       cycle.textContent = on ? '切换背景音' : '开启后可切换';
     }
-    var cycle = h('button', 'btn ghost wide', '切换下一首');
+    var cycle = mkBtn('ghost', '切换下一首', 'wide');
     cycle.addEventListener('click', function () {
       if (!AMB) return;
       if (!AMB.isOn()) AMB.toggle(true);
@@ -4641,13 +4711,13 @@
 
   /* ---- 右上角设置按钮 + 设置弹窗（重开 / 存档 / 自检 / 环境音），不随页签切换 ---- */
   function settingsBtn() {
-    var b = h('button', 'settings-btn');
-    b.setAttribute('type', 'button');
+    /* 官方 md-icon-button：自带 40px 容器、状态层与焦点环，图标走 md-icon。 */
+    var b = h('md-icon-button', 'settings-btn');
     b.setAttribute('aria-label', '设置');
     b.setAttribute('data-focus-key', 'settings');
-    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ' +
-      'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/>' +
-      '<path d="m9.5 3-.5 2-2 1.2-2-.5-2.5 4.3 1.5 1.5v2.4L2.5 15 5 19.3l2-.5L9 20l.5 2h5l.5-2 2-1.2 2 .5 2.5-4.3-1.5-1.1v-2.8l1.5-1.1L19 5.7l-2 .5L15 5l-.5-2z"/></svg>';
+    var ic = h('md-icon');
+    ic.innerHTML = ico('settings');
+    b.appendChild(ic);
     b.addEventListener('click', settingsSheet);
     return b;
   }
@@ -4883,7 +4953,7 @@
         (r.chance(0.45) ? r.pick(N.given2 || ['华']) : '');
     });
 
-    var go = h('button', 'btn primary');
+    var go = mkBtn('primary');
     go.textContent = '以此名入仕';
     go.addEventListener('click', function () {
       var giv = String(inp.value || '').replace(/\s/g, '');
@@ -4951,7 +5021,7 @@
 
     var row = h('div');
     row.style.cssText = 'display:flex;gap:10px;margin-top:12px;';
-    var ok = h('button', 'btn primary', '就位');
+    var ok = mkBtn('primary', '就位');
     ok.style.flex = '1';
     ok.addEventListener('click', function () {
       EN.accept(S);
@@ -4965,7 +5035,7 @@
     row.appendChild(ok);
 
     if (left > 0) {
-      var rr = h('button', 'btn ghost', '重新分配');
+      var rr = mkBtn('ghost', '重新分配');
       rr.style.flex = '1';
       rr.addEventListener('click', function () {
         var r = EN.reroll(S, ST.svc.rng.stream(S, 'entry'));
@@ -5183,7 +5253,7 @@
 
     var footRow = h('div');
     footRow.style.cssText = 'margin-top:10px;display:flex;gap:10px;';
-    var ok = h('button', 'btn primary', '确认·就任');
+    var ok = mkBtn('primary', '确认·就任');
     ok.style.flex = '1';
     ok.addEventListener('click', function () {
       /* 红头文件已在 offers.apply（服务层落地处）生成并归档（2026-11-09 定规：

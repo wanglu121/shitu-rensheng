@@ -30,8 +30,8 @@ import android.widget.Toast;
  */
 public class MainActivity extends Activity {
 
-    /** 与 ui.css 的 --paper 一致，避免安全区露出窗口默认黑/白底 */
-    private static final int PAPER = 0xFFF8F6F1;
+    /** 皮肤：背景透明，由 HTML 的 theme.css (M3 官方令牌) 控制 surface 色。 */
+    // private static final int PAPER = 0xFFF8F6F1;
 
     private WebView web;
     private long lastBackAt = 0L;
@@ -42,7 +42,8 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         web = new WebView(this);
-        web.setBackgroundColor(PAPER);
+        // WebView 背景透明，让 theme.css body 背景（--md-sys-color-surface）显现
+        web.setBackgroundColor(Color.TRANSPARENT);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -77,7 +78,7 @@ public class MainActivity extends Activity {
         // 用一层容器吃 insets，WebView 保持 full-bleed：页面的 position:fixed
         // 底部操作条因此落在安全区之内，不会被手势导航条压住。
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(PAPER);
+        root.setBackgroundColor(Color.TRANSPARENT);
         root.addView(web, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
@@ -127,17 +128,16 @@ public class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/index.html");
     }
 
-    /** 透明系统栏 + 深色图标（页面是宣纸浅底，浅色图标会看不见）。 */
+    /** 状态栏/导航栏使用默认系统外观（浅色模式深色文字、深色模式浅色文字），
+     * 与页面宣纸底色不冲突；避免人为染色导致不同模式下不适。 */
     private void applySystemBars() {
         Window w = getWindow();
-        w.setBackgroundDrawable(new ColorDrawable(PAPER));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             w.setDecorFitsSystemWindows(false);
             WindowInsetsController c = w.getInsetsController();
             if (c != null) {
-                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                c.setSystemBarsAppearance(mask, mask);
+                // 不人为染色，让系统依据当前主题（浅/深）自动选择文字色
+                c.setSystemBarsAppearance(0, 0);
             }
         } else {
             w.getDecorView().setSystemUiVisibility(
@@ -145,6 +145,7 @@ public class MainActivity extends Activity {
                     | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                     | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         }
+        // 保持状态栏/导航栏默认，不染色，避免与 M3 皮肤冲突
         w.setStatusBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             w.setNavigationBarColor(Color.TRANSPARENT);
