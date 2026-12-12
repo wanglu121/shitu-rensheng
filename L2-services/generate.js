@@ -28,11 +28,16 @@
     var entry = { uid:it.uid, tplId:it.tplId };
     if (it.person) entry.person = it.person;
     if (it.caseFacts) entry.caseFacts = it.caseFacts;
+    /* 实情句随条目落盘（2026-12-13）：重建/存读档读同一份，同 uid 稳定 */
+    if (it.subFacts) entry.subFacts = it.subFacts;
     return entry;
   }
   function newSlotVals(t,s,uid) {
     var vals=ST.svc.inst.slotVals(t,s,uid);
     if(t.factFill)vals.caseFacts=ST.content.scenarioFill.allocate(t,s,uid);
+    /* 实情层（2026-12-13 言之有物）：创建时不再初分配——句池按月只有十几个变体，
+     * 池里 90+ 条候补各领一份就把句面耗光，上台面必撞句。改由 monthly() 在
+     * 清单定稿后统一重分配（只给上台面条目领句），vals.subFacts 不再产生。 */
     return vals;
   }
   /* 条件查重与题材族键：实现在 supply.js（第二步迁入），保留原签名供本文件调用。 */
@@ -1224,7 +1229,7 @@
           markNoSlot(s, ST.svc.rng.hash(raw2), t);
           fp2 = ST.svc.rng.hash(raw2);
         } catch (e) { fp2 = t.id + '#' + uid; }
-        return {fp:fp2,caseFacts:v2 && v2.caseFacts};
+        return {fp:fp2,caseFacts:v2 && v2.caseFacts,subFacts:v2 && v2.subFacts};
       }
       function fpColdFn(fp2) {
         return ST.svc.pool && ST.svc.pool.fpInCool && ST.svc.pool.fpInCool(s, fp2, G.FP_COOL);
@@ -1240,7 +1245,7 @@
         s.seq = (s.seq || 0) + 1;
         var uid = 't' + s.seq;
         var filled = fpOfT(t, uid),fp2=filled.fp;
-        var rec = { t: t, uid: uid, fp2: fp2,caseFacts:filled.caseFacts };
+        var rec = { t: t, uid: uid, fp2: fp2,caseFacts:filled.caseFacts,subFacts:filled.subFacts };
         var tier = fpTier(s, fp2);
         /* 同场景（跨线副本）上月刚露面：不直接丢，降档候补——保供优先于场景去重。
          * factFill 同族冷却中降到底档（3），其余场景冷却降一档（1）。 */
@@ -1262,6 +1267,7 @@
         usedTpl[sceneOfT(t)] = 1;
         var it = { uid: e.uid, tplId: t.id, fp: e.fp2, born: { y: s.date.y, m: s.date.m }, decay: 0 };
         if(e.caseFacts)it.caseFacts=e.caseFacts;
+        if(e.subFacts)it.subFacts=e.subFacts;
         /* 用户 2026-11-12：现生成这一路也登记月度来源账本，否则后面名额兜底
          * 看不到这些刚补的卡，会重复把同一来源推过量（跨部门比例失真）。 */
         if (ST.svc.pool && ST.svc.pool._bumpSrc) ST.svc.pool._bumpSrc(s, tsrc);
@@ -1347,6 +1353,21 @@
     /* 名额兜底、现生成补位与最后防线（池内同族三档递降→现生成同族两档）：
      * 实现在 supply.js（第二步迁入），逐字接管，rng 流与调用序不变。 */
     ST.svc.supply.fillShortfall(s, items);
+    /* 实情句同月去重（2026-12-13 言之有物）：上台面条目逐条重分配，池条目同步更新。
+     * usedExt 跨条目累积，同月句面不重复；subFacts 不进 caseFacts、不进指纹。 */
+    var subUsed = {};
+    items.forEach(function (x) {
+      if (!x || !x.tplId || x.chain || x.incident) return;
+      var t = tplById(x.tplId);
+      if (!t) return;
+      var fresh = ST.content.corpus.substanceAllocate(t, s, x.uid, x.caseFacts, subUsed);
+      if (fresh) {
+        x.subFacts = fresh;
+        (s.pool || []).forEach(function (it) {
+          if (it.uid === x.uid && it.tplId === x.tplId) it.subFacts = fresh;
+        });
+      }
+    });
     /* 用户 2026-11-10：删最终清单再平衡（策略填充）——来源配额已在
      * P.draw / pickFromPool 抽取时保证（单来源 ≤ 1/3），不再事后替换。 */
 

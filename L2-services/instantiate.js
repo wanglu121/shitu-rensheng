@@ -1072,7 +1072,9 @@
        * 不得再被盲替换改写——否则省级玩家 {juris}=省里 会被错改成「中央」
        * （用户 2026-11-14：人在县委办，事件却写「要来镇里看」的同源问题）。 */
       title: renderText(vv ? vv.title : tpl.title),
-      body: renderText(vv ? vv.body : tpl.body),
+      /* 实情层（2026-12-13）：普通包正文按 uid 运行时重组（框句变体+实情句），
+       * 事实填充正文由语料层 corpus.body 产出，这里统一走 instBody 入口。 */
+      body: renderText(ST.content.corpus.instBody(tpl, vv, s, uid)),
       tags: [tpl.cluster],
       values: vals,
       opts: rawOpts

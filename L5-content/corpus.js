@@ -77,16 +77,182 @@
     ['{person}说已经办完，你却发现', '{person}报称已经办完，可材料里看到的却是', '销号材料说已经办完，实际情况却是']
   ];
 
-  /* —— 正文组装：开场句 + 事实句（第五轴变体）+ 四轴句式 + 依据/边界 —— */
+  /* —— 实情层（2026-12-13 言之有物验收口径）——
+   * 设计稿承诺 origin/state 是骨架字段、逐包从现有正文抽、人名从存档人物取。
+   * 迁移前的正文本身无实数实人，「从正文抽」抽不出不存在的东西；迁移后
+   * 篇幅裁剪又把仅有的分量先砍掉（实测正文含来历句仅 3%、分量句 26%、
+   * 含具体数字仅 14%）。现按轴值×变体池重建实情句：数字与句式索引由
+   * 「模板id+uid」哈希确定（同 uid 稳定重建），选取结果落池条目 subFacts
+   * （与 caseFacts 同一处落盘链），同月按句面去重换索引。 */
+  var SUB_SPECIAL = { follow: 1, derive: 1, trap: 1, crisis: 1, link: 1 };
+  /* 数字档：n(2..9) 次数/笔数、m(2..13) 份数、d(3..15) 工作日。哈希派生，
+   * 不进随机流、不进指纹；{n}/{m}/{d} 在选取时替换为字面量，不占槽位。 */
+  function subNums(tpl, uid) {
+    var h = textHash(tpl.id + ':' + uid + ':nums');
+    /* 无符号位移：h 是 32 位无符号数，>> 会带符号位出负数（实测 -7 个工作日） */
+    return { n: 2 + h % 8, m: 2 + (h >>> 4) % 12, d: 3 + (h >>> 8) % 13 };
+  }
+  function subFill(sent, nums) {
+    return String(sent).replace(/\{n\}/g, nums.n).replace(/\{m\}/g, nums.m)
+      .replace(/\{d\}/g, nums.d);
+  }
+  /* 来历句：按证据轴取值分池（事实填充路径） */
+  var SUB_ORIGIN = {
+    complete: ['{person}把{n}份原件一次送齐，没有缺页', '{n}份材料都有原件可对，{person}当面点交',
+      '这已经是{person}第{n}次报齐材料', '{person}补送的最后{n}页原件也到了'],
+    originalMissing: ['缺的那页原件还要等{d}个工作日', '{person}催了{n}回，原件还压在档案室',
+      '这是第{n}次报来，缺的还是同一页', '{person}说原件调不出来，只能再等{d}个工作日'],
+    versionsConflict: ['两份材料有{n}处数字对不上', '{person}改过{n}处，没留修改记录',
+      '两个版本差{n}项，谁改的没人认', '{person}承认其中{n}处是他改的'],
+    partVerified: ['{n}项里还有几项没附证明', '{person}先送了{n}项的证明，其余在补',
+      '证明只够覆盖一半，{person}答应{d}个工作日内补齐', '剩下{n}项的证明，{person}说下周送来']
+  };
+  /* 实情句：可办范围 / 人手时限 / 核验动作，各轴值多变体（取代原四轴套话）。
+   * 变体数按同月约 8 卡 × 轴值分布配置，配合逐句去重保证同月不撞。 */
+  var SUB_SCOPE = {
+    independent: ['各部分可以分开做', '这几件互不牵扯，单独办就行', '各办各的，互不耽误', '几件事各走各的流程'],
+    sharedPrerequisite: ['几件事卡在同一个前提上', '都要先等同一个批复下来', '前提没定，谁也动不了', '共同前提没落地，先都停着'],
+    criticalFirst: ['其中{n}项时限紧，要先办', '急的先做，其余的排队', '时限紧的那{n}项先动手', '先办要紧的，缓的往后排'],
+    unitInterface: ['交接涉及两家单位，双方都得确认', '要跟对方单位对好口径再动', '两家先碰一头，再各自铺开', '得等对方单位回话才能动']
+  };
+  var SUB_RESOURCE = {
+    available: ['人手和时间都够', '科里排得开人手', '人手现成，随时能开工', '人手充裕，按部就班来'],
+    limited: ['人手只够先查{n}项', '这个月只能挤出{d}天办这件事', '抽得开的人手只够查{n}项', '手上还有{n}件事压着，只能排队'],
+    continuousService: ['窗口的服务不能停，只能挤时间查', '在办的业务不能断，交接要记清', '柜台照常开，只能抽空查', '手头业务放不下，只能见缝插针'],
+    reviewLate: ['专业意见还要等{d}个工作日', '等专业意见回来才能下结论', '专业意见没回来，只能先记账', '专业意见最迟{d}个工作日到']
+  };
+  var SUB_METHOD = {
+    originals: ['可以照着原件逐项查看', '一份一份对照原件核', '逐页核对原件就能见分晓', '对着原件逐项过一遍'],
+    crossCheck: ['几处说法要对照着看', '把{n}份材料摆在一起对', '两边材料对着看才看得出来', '几份材料交叉着核对'],
+    sampleExpand: ['抽查发现异常，还得多查一些', '抽出的{n}笔里有问题，得扩面再查', '抽查出了问题，下一轮要扩面', '抽查有疑点，得多抽几笔看看'],
+    separateAnomaly: ['异常得单独看，不能用平均数盖过去', '那几笔异常要单独建卷核查', '异常的几笔要一笔一笔过', '异常部分单独立卷，不混在总数里']
+  };
+  /* 分量句：拖着不办的后果。带金额槽的模板可用 {amount} 变体。
+   * 池深按同月 8 卡全走同一池配置（去重后仍不撞）。 */
+  var SUB_STAKE = ['拖着，下一轮安排就要重新排队', '逾期会自动转督办',
+    '办砸了要倒查签字的人', '{person}那头再等就要往上反映', '时限只剩{d}个工作日',
+    '再拖，{person}那边的期限就过了', '拖过这个月就要重新立项',
+    '再不动，{person}那头要往上反映了', '逾期记录会跟着台账走', '这轮再办不完，年底考核要挂账'];
+  var SUB_STAKE_MONEY = ['{amount}的资金出了差错要倒查', '这{amount}盯着的人不少，拖不得',
+    '{amount}的口径要对好再报', '{amount}的账拖久了审计要过问'];
+  /* 普通包（语料包路径）的来历句：事项从哪来、拖了多久 */
+  var SUB_ORIGIN_PLAIN = ['{person}那件事拖到第{d}天才有回音', '这是{person}第{n}次来催问',
+    '材料在{person}手里压了{d}天', '上一轮办到一半换了人，{person}接手后重新理',
+    '{person}隔了{d}天又把材料送了回来', '这事{person}已经问过{n}回'];
+
+  function subPick(tpl, s, uid, facts, off) {
+    off = off || {};
+    var nums = subNums(tpl, uid);
+    var hi = textHash(tpl.id + ':' + uid);
+    var out = {};
+    if (tpl.factFill) {
+      var opool = SUB_ORIGIN[facts && facts.evidence] || SUB_ORIGIN.complete;
+      out.origin = subFill(opool[(hi + (off.origin || 0)) % opool.length], nums);
+      var sp = SUB_SCOPE[facts && facts.scope] || SUB_SCOPE.independent,
+        rp = SUB_RESOURCE[facts && facts.resource] || SUB_RESOURCE.available,
+        mp = SUB_METHOD[facts && facts.method] || SUB_METHOD.originals;
+      out.midC = [
+        subFill(sp[(hi + (off.scope || 0)) % sp.length], nums),
+        subFill(rp[(hi + (off.resource || 0)) % rp.length], nums),
+        subFill(mp[(hi + (off.method || 0)) % mp.length], nums)
+      ];
+      var st = (tpl.slots && tpl.slots.amount) ? SUB_STAKE_MONEY : SUB_STAKE;
+      out.stake = subFill(st[(hi + (off.stake || 0)) % st.length], nums);
+    } else if (tpl.facts) {
+      out.origin = subFill(SUB_ORIGIN_PLAIN[(hi + (off.origin || 0)) % SUB_ORIGIN_PLAIN.length], nums);
+      var st2 = (tpl.slots && tpl.slots.amount) ? SUB_STAKE_MONEY : SUB_STAKE;
+      out.stake = subFill(st2[(hi + (off.stake || 0)) % st2.length], nums);
+    }
+    return out;
+  }
+  /* 选取结果统一成 {origin, mid, stake}：mid 由三个组件句拼装 */
+  function subOf(pick) {
+    if (!pick) return pick;
+    var out = { origin: pick.origin, stake: pick.stake };
+    if (pick.midC) out.mid = pick.midC.join('。');
+    return out;
+  }
+  /* 选取：池条目/月度条目已存的 subFacts 优先（同 uid 稳定重建的锚点），
+   * 没有才按哈希现取（直测、突发等不入池路径）。 */
+  corpus.substance = function (tpl, s, uid, facts) {
+    var stored = null;
+    if (s.monthEvents && s.monthEvents.items) {
+      stored = s.monthEvents.items.filter(function (it) {
+        return it && it.uid === uid && it.tplId === tpl.id && it.subFacts;
+      })[0];
+    }
+    if (!stored) {
+      stored = (s.pool || []).filter(function (it) {
+        return it.uid === uid && it.tplId === tpl.id && it.subFacts;
+      })[0];
+    }
+    if (stored) return stored.subFacts;
+    return subOf(subPick(tpl, s, uid, facts, null));
+  };
+  /* 仅在月度投放定稿后调用（generate.monthly）：对上台面条目逐条重分配，
+   * used 集合由调用方累积传入——池里 90+ 条候补若在创建时就分句，
+   * 会把句池耗光、去重 guard 失效；去重只对台面 8 条做才有意义。
+   * 结果交调用方落池条目 subFacts——重建、存读档都读同一份。
+   * 去重粒度是单个句子：实情句的三个组件各自比对，不只比整段。 */
+  corpus.substanceAllocate = function (tpl, s, uid, facts, usedExt) {
+    if (!tpl.factFill && !tpl.facts) return null;
+    if (!tpl.factFill && SUB_SPECIAL[tpl.line]) return null;
+    var used = usedExt || {};
+    if (!usedExt) {
+      (s.pool || []).forEach(function (it) {
+        if (it.subFacts && it.uid !== uid && it.born &&
+            it.born.y === s.date.y && it.born.m === s.date.m) {
+          if (it.subFacts.origin) used[it.subFacts.origin] = 1;
+          if (it.subFacts.stake) used[it.subFacts.stake] = 1;
+          if (it.subFacts.mid) it.subFacts.mid.split('。').forEach(function (x) { if (x) used[x] = 1; });
+        }
+      });
+    }
+    var off = { origin: 0, scope: 0, resource: 0, method: 0, stake: 0 };
+    var pick = subPick(tpl, s, uid, facts, off);
+    function sentOf(key) {
+      if (!pick.midC) return pick[key];
+      return key === 'scope' ? pick.midC[0] : key === 'resource' ? pick.midC[1]
+        : key === 'method' ? pick.midC[2] : pick[key];
+    }
+    ['origin', 'scope', 'resource', 'method', 'stake'].forEach(function (key) {
+      var sent = sentOf(key);
+      if (!sent) return;
+      var guard = 0;
+      while (used[sent] && guard++ < 12) {
+        off[key]++;
+        pick = subPick(tpl, s, uid, facts, off);
+        sent = sentOf(key);
+      }
+      if (sent) used[sent] = 1;
+    });
+    return subOf(pick);
+  };
+  /* 普通包运行时重组：目录期静态正文只有一套框句与套话来历/分量，
+   * 改为按 uid 现组——框句取变体、实情句走实情层；档位场景的首句
+   * 适配（sceneIssue）与职责行保留。特殊五线维持原样。 */
+  corpus.instBody = function (tpl, vv, s, uid) {
+    if (tpl.factFill) return vv ? vv.body : tpl.body;
+    if (!tpl.facts || SUB_SPECIAL[tpl.line]) return vv ? vv.body : tpl.body;
+    var parts = ST.styleRender.parts(tpl);
+    var sub = corpus.substance(tpl, s, uid, null);
+    var issue = (vv && vv.sceneIssue) || parts.issue;
+    var composed = ST.styleRender.compose(tpl, issue, sub.origin || '', sub.stake || '', uid);
+    var duty = '', vb = (vv && vv.body) || '';
+    var dm = /\n职责：[^\n]*$/.exec(vb);
+    if (dm) duty = dm[0];
+    var startArr = corpus.starts[tpl.source] || [];
+    var startTxt = Array.isArray(startArr)
+      ? startArr[textHash(tpl.id + ':' + uid) % startArr.length] : String(startArr || '');
+    return startTxt + '\n' + composed + duty;
+  };
+
   corpus.body = function (tpl, s, facts, uid) {
     var F = C.scenarioFill, meta = tpl.factFill;
     /* 普通模板没有题材档案，正文直出（与 scenario-fill.fill 对普通模板的返回一致） */
     if (!meta) return String(tpl.body || '');
     var profile = F.profileOf(tpl);
     var band = ST.svc.inst.bandOf(s);
-    var e = F.axes.evidence.indexOf(facts.evidence),
-      q = F.axes.scope.indexOf(facts.scope), r = F.axes.resource.indexOf(facts.resource),
-      m = F.axes.method.indexOf(facts.method);
     /* 事实句按第五轴取变体；单句题材照旧。facts.defect 缺失（旧档、直测）
      * 时回落到第一句，不出 undefined。变体里的 {place} 等槽位
      * 由 build 的槽位渲染统一填充（槽位声明见 foundation-events 注册处）。 */
@@ -102,15 +268,12 @@
      * 同月同 kind 不再共用同一句开场：按「模板id+uid」哈希在变体池里取。 */
     var opens = corpus.openings[meta.kind] || [];
     var open = opens.length ? opens[textHash(tpl.id + ':' + uid) % opens.length] : '';
+    /* 实情层（2026-12-13 言之有物验收）：来历/实情/分量三句进正文，
+     * 取代原四轴套话句——套话句全库只有 4×4 种，实情句按轴值×变体池
+     * 组合，数字与人名随 uid 落池条目，同月不撞句。 */
+    var sub = corpus.substance(tpl, s, uid, facts);
     return open + defect + '。\n' +
-      ['原件都找齐了。', '手里只有汇总表，关键原件还没送来。',
-        '两份原件对不上，还不知道谁在什么时候改过。', '只有一部分有证明，剩下的还没查清。'][e] +
-      ['各部分可以分开做。', '几件事卡在同一个前提上，拆开做也绕不过去。',
-        '有些事比较急，可以先做，其余稍后。', '交接涉及两家单位，双方都得确认。'][q] + '\n' +
-      ['人手和时间都够。', '你手上的人这次只够查一部分。',
-        '查问题时，正在提供的服务也不能停，交接要记清。', '专业意见来不及赶上期限，现在只能说清已知和未知的情况。'][r] +
-      ['可以照着原件逐项查看。', '几处说法要对照着看。',
-        '抽查发现异常，还得多查一些。', '异常得单独看，不能用平均数盖过去，也别当成所有地方都一样。'][m] +
+      [sub.origin, sub.mid, sub.stake].filter(Boolean).join('。') + '。' +
       '\n依据：' + evidence + '。\n边界：' + C.sceneBoundary(meta.line, band, meta.internal);
   };
 
@@ -153,11 +316,16 @@
       '。\n接下来还要' + (remaining.length ? corpus.pendingText(remaining) : '看看实际结果是否解决了问题') + '。';
   };
 
-  /* —— 开场句与职责行（迁移自 foundation-events） —— */
+  /* —— 开场句与职责行（迁移自 foundation-events） ——
+   * 开场句数组化（2026-12-13 实情层）：普通包运行时重组按 uid 取变体，
+   * 目录期静态正文（buildVariants）仍取 [0]，与旧目录逐字一致。 */
   corpus.starts = {
-    own: '手头又有一件事要处理。', people: '{person}想知道，这件事到底解决了没有。',
-    bureau: '主管在等你的答复。', cross: '合作单位正等你拿个主意。',
-    key: '这件事被重点催办，进展怎么样？'
+    own: ['手头又有一件事要处理。', '案头又多了一件要办的事。', '这周又排来一件新事项。'],
+    people: ['{person}想知道，这件事到底解决了没有。', '{person}来问结果，事情还没有回音。',
+      '{person}等着一个答复，事情还挂着。'],
+    bureau: ['主管在等你的答复。', '主管催问这件事的进展。', '这件事主管已经问过一次。'],
+    cross: ['合作单位正等你拿个主意。', '对方单位在等你的回话。', '两家单位都等你表态。'],
+    key: ['这件事被重点催办，进展怎么样？', '这件事挂了督办，得有个说法。', '重点催办的事项又到了节点。']
   };
   corpus.dutyLines = {
     'C.staff': ['职责：你来查清情况、提建议，涉及钱和权利的决定要交主管。'],
@@ -532,7 +700,9 @@
     function dailyVariant(key) {
       var p = key.split('@'), role = p[0][0], suffix = p[1] || '';
       var name = role + (suffix.indexOf('.') >= 0 ? '.' + suffix.split('.')[1] : '');
-      var body = starts[t.source] + '\n' + t.body;
+      var startArr = starts[t.source] || [];
+      var startTxt = Array.isArray(startArr) ? startArr[0] : String(startArr || '');
+      var body = startTxt + '\n' + t.body;
       var result = { title: t.title, body: body + '\n' + job[name][0], source: t.source,
         slots: t.slots || {}, phase: role === 'C' ? 4 : 5,
         affair: role === 'C' ? 'executive' : 'supervisory',

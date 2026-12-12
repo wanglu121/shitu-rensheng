@@ -347,6 +347,7 @@
       if (sk) byScene[sk] = (byScene[sk] || 0) + 1;
       var entry={uid:uid,tplId:t.id,fp:fp,born:{y:s.date.y,m:s.date.m},decay:0};
       if(t.factFill && vals)entry.caseFacts=vals.caseFacts;
+      if(vals && vals.subFacts)entry.subFacts=vals.subFacts;
       s.pool.push(entry);
       added++;
     });
@@ -668,6 +669,7 @@
         s.seq = (s.seq || 0) + 1; supplyItem.uid = 't' + s.seq;
         var supplyVals = newSlotVals(st, s, supplyItem.uid);
         if(st.factFill)supplyItem.caseFacts=supplyVals.caseFacts;
+        if(supplyVals.subFacts)supplyItem.subFacts=supplyVals.subFacts;
         supplyItem.fp = ST.svc.rng.hash(fpParts(st, supplyVals, ST.svc.inst.roleOf(s)));
         markNoSlot(s, supplyItem.fp, st);
         supplyItem.born = { y: s.date.y, m: s.date.m };
@@ -725,6 +727,7 @@
               famDefect2[familyKey(st2)] === vals2.caseFacts.defect) continue;
           s.seq = (s.seq || 0) + 1; item2.uid = uid2;
           if (st2.factFill) item2.caseFacts = vals2.caseFacts;
+          if (vals2.subFacts) item2.subFacts = vals2.subFacts;
           item2.fp = ST.svc.rng.hash(fpParts(st2, vals2, ST.svc.inst.roleOf(s)));
           markNoSlot(s, item2.fp, st2);
           item2.born = { y: s.date.y, m: s.date.m };

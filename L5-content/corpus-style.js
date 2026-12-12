@@ -22069,44 +22069,52 @@ ST.styleRender = (function () {
   /* 渲染前字数估算：{person} 按实际人名约 2 字计 */
   function estLen(s) { return String(s || '').replace(/\{person\}/g, '某人').length; }
   function sentCount(s) { return toSentences(s).length; }
-  /* 组合并执行篇幅裁剪：丢 origin → 丢 stake → issue 截前两句 → 截前一句；
-   * 兜底只整句丢弃，不在句中硬切（避免截断槽位占位符）。 */
+  /* 组合并执行篇幅裁剪（2026-12-13 实情层翻转）：来历/分量是骨架句，
+   * 最后才丢；先裁卡点 issue（2句→1句→逐句删）。兜底只整句丢弃，
+   * 不在句中硬切（避免截断槽位占位符）。 */
   function assemble(frame, issueText, origin, stake) {
     var issue = issueText, useOrigin = origin || '', useStake = stake || '';
     function over() {
       var body = frame + issue + useOrigin + useStake;
       return estLen(body) > MAXLEN || sentCount(body) > MAXSENT;
     }
-    if (over()) useOrigin = '';
-    if (over()) useStake = '';
     if (over()) issue = toSentences(issue).slice(0, 2).join('');
     if (over()) issue = toSentences(issue).slice(0, 1).join('');
     if (over()) {
       var ss = toSentences(issue);
       while (ss.length > 1 && over()) { ss.pop(); issue = ss.join(''); }
     }
+    if (over()) useStake = '';
+    if (over()) useOrigin = '';
     return frame + issue + useOrigin + useStake;
   }
-  /* 顶层正文：框句 + 卡点 + 来历 + 分量 */
+  /* 顶层正文：框句 + 卡点。来历/分量不再进静态正文（2026-12-13 实情层）：
+   * 目录期只有一套哈希取句，全库共用 30/21 句套话池——运行时由
+   * corpus.instBody 按 uid 重组实情句，这里只留骨架。 */
   function body(pack) {
     var sents = issueSents(pack);
-    if (!sents.length) return frameOf(pack) + ((pack.facts && pack.facts.origin) || '') + ((pack.facts && pack.facts.stake) || '');
-    return assemble(frameOf(pack), sents.join(''), pack.facts.origin, pack.facts.stake);
+    if (!sents.length) return frameOf(pack);
+    return assemble(frameOf(pack), sents.join(''), '', '');
   }
-  /* 档位场景正文：规则包整段沿用旧文（去套话开场、加框句），
+  /* 档位场景的卡点文本：规则包整段沿用旧文（去套话开场），
    * 其余按同组合但首句换档位版；查表不命中返回 null（不建场景）。 */
-  function sceneBody(pack, band) {
+  function sceneIssueOf(pack, band) {
     var raw = T.rawTable[pack.id + '|' + band];
     if (raw != null) {
       var txt = String(raw);
       if (txt.indexOf(BOILER) === 0) txt = txt.slice(BOILER.length);
-      return assemble(frameOf(pack), txt, '', '');
+      return txt;
     }
     var first = T.firstTable[firstSentKey(pack) + '|' + band];
     if (first == null) return null;
     var sents = issueSents(pack);
     if (!sents.length) return null;
-    return assemble(frameOf(pack), first + '。' + sents.slice(1).join(''), pack.facts.origin, pack.facts.stake);
+    return first + '。' + sents.slice(1).join('');
+  }
+  function sceneBody(pack, band) {
+    var issue = sceneIssueOf(pack, band);
+    if (issue == null) return null;
+    return assemble(frameOf(pack), issue, '', '');
   }
   /* 场景结构字段：unit 尺度包整组 unit/自指；其余按档位取邻档指向 */
   var SCALE = { town: 'local', county: 'local', city: 'local', province: 'regional', central: 'national' };
@@ -22125,13 +22133,26 @@ ST.styleRender = (function () {
         sceneScale: unit ? 'unit' : SCALE[band],
         targetBands: [unit ? band : ADJ[band]],
         title: T.titleTable[pack.title + '|' + band] || pack.title,
+        /* sceneIssue：档位适配后的卡点文本，运行时 instBody 重组实情句用 */
+        issue: sceneIssueOf(pack, band),
         body: sb,
         actions: (pack.opts || []).map(function (o) { return o.text; })
       };
     }
     return out;
   }
-  return { body: body, bandScenes: bandScenes, sceneBody: sceneBody, frameOf: frameOf };
+  /* 实情层重组入口（2026-12-13）：parts 取骨架（框句池+卡点），
+   * compose 按「包id+uid」哈希取框句变体后走新裁剪序组装。 */
+  function parts(pack) {
+    return { frames: FRAMES[pack.genre] || FRAMES.doc, issue: issueSents(pack).join('') };
+  }
+  function compose(pack, issue, origin, stake, uid) {
+    var frames = FRAMES[pack.genre] || FRAMES.doc;
+    var frame = frames[hashId(pack.id + ':' + uid) % frames.length];
+    return assemble(frame, issue, origin, stake);
+  }
+  return { body: body, bandScenes: bandScenes, sceneBody: sceneBody, frameOf: frameOf,
+    parts: parts, compose: compose };
 })();
 
 })(typeof window !== 'undefined'
