@@ -299,6 +299,23 @@
   corpus.instBody = function (tpl, vv, s, uid) {
     if (tpl.factFill) return vv ? vv.body : tpl.body;
     if (!tpl.facts || SUB_SPECIAL[tpl.line]) return vv ? vv.body : tpl.body;
+    /* LLM 语料变体池（2026-12-13 水务线整批改写）：正文由生成期大模型按档位
+     * 写好，运行时按「模板id+uid」哈希确定性取用（同 uid 稳定重建，不进
+     * 指纹、不动随机流），同月同卡重放去重；池缺失或档位未覆盖时回落
+     * 原组装路径。职责行仍从岗位变体正文提取，权限口径不变。 */
+    var llmPool = corpus.llmBodies && corpus.llmBodies[tpl.id];
+    if (llmPool) {
+      var llmBand = ST.svc.inst.bandOf(s);
+      var llmArr = llmPool[llmBand] || llmPool._default || null;
+      if (llmArr && llmArr.length) {
+        var usedLlm = replayKindUsed(s, uid, function (t) { return t.id === tpl.id; }, llmArr.length);
+        var llmTxt = llmArr[pickVariant(usedLlm, textHash(tpl.id + ':' + uid), llmArr.length)];
+        var llmDuty = '', llmVb = (vv && vv.body) || '';
+        var llmDm = /\n职责：[^\n]*$/.exec(llmVb);
+        if (llmDm) llmDuty = llmDm[0];
+        return llmTxt + llmDuty;
+      }
+    }
     var parts = ST.styleRender.parts(tpl);
     var sub = corpus.substance(tpl, s, uid, null);
     var issue = (vv && vv.sceneIssue) || parts.issue;
