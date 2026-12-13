@@ -1548,7 +1548,10 @@
           var originScene = original && ST.svc.inst.effectiveTpl(original,s);
           if(it.originScene)originScene=Object.assign({},originScene,it.originScene);
           if (originScene && originScene.authoredScenarios) {
-            dtpl.body='原事件的业务事实与办理边界：\n' + originScene.body + '\n本轮恶化情况：\n' + dtpl.body;
+            /* 派生卡不再重贴原事件正文（用户 2026-12-13：后续治理，问「为什么
+             * 一定要把之前的原文拼接进来」）。原事项的业务事实在原事件卡里已给过，
+             * 这里再贴一遍就是十来行流水账。保留派生卡自身的正文与选项文案，
+             * 只继承层级/辖区/权限边界与事实字段（玩法必需）。 */
             dtpl.band=originScene.band;
             dtpl.sceneScale=originScene.sceneScale;
             dtpl.targetBands=originScene.targetBands;
@@ -1556,8 +1559,8 @@
             dtpl.opts=dtpl.opts.map(function(o) {
               var originalOption=originScene.opts.find(function(x){return x.decide===o.decide;});
               if (!originalOption || o.decide==='improper')return o;
-              return Object.assign({},o,{text:o.text+'；原业务仍须按原职责完成：'+originalOption.text,
-                factResult:it.originFacts && ST.content.scenarioFill.result(it.originFacts,o.decide)});
+              return Object.assign({},o,
+                {factResult:it.originFacts && ST.content.scenarioFill.result(it.originFacts,o.decide)});
             });
             if(it.originFacts)dtpl.caseFacts=it.originFacts;
           }
@@ -1571,16 +1574,17 @@
          * 其实它是 3.5.12 的「在办事件状态升级」，走独立来源标签。 */
         dins.source = 'derive'; dins.urgency = 2; dins.decay = false;
         dins.title = (dins.title || '') + '（久拖未办，已经恶化）';
-        /* 用户 m10175③：派生事件换成 derive 线模板后，要把「是谁的后账」写进正文，
-         * 否则玩家看不出它跟哪件事有关（规格 :563：是原事件的状态升级）。
-         * 用户 2026-11-17：正文三段式——前情（拖了几个月）→ 升级态势（按来源定制：
-         * 民生成舆情、上级成督办整改、跨部门成协调破裂、本部门成内部疑难）→
-         * derive 模板正文（后果处置）。让玩家看到「事情变成了什么」，而不是
-         * 「同一件事多了个标签」。 */
+        /* 派生卡正文轻量化（用户 2026-12-13 后续治理）：保留「是谁的后账」与
+         * 升级态势（规格 :563 是原事件的状态升级），但不再三段式堆叠、不重贴
+         * 原事件全文——原事项名一句带过即可，态势取一句，处置见派生模板正文。
+         * 旧版把【前情】+ESC_AFTER 全段+原事件正文拼成 350-390 字流水账，已废弃。 */
         var escAfter = G.ESC_AFTER[it.originSource] || G.ESC_AFTER.bureau;
-        dins.body = (it.origin
-          ? '【前情：「' + it.origin + '」' + (it.skipMonths ? '拖了' + it.skipMonths + '个月没办' : '久拖未办') + '，如今有了下文】'
-          : '这件事压了太久，') + '\n' + escAfter + '\n' + (dins.body || '');
+        /* 态势只取第一短句（按句号/分号/冒号最早断开），细节由派生模板正文承载。 */
+        var escShort = String(escAfter).split(/[。；：]/)[0];
+        var lead = it.origin
+          ? '「' + it.origin + '」' + (it.skipMonths ? '拖了' + it.skipMonths + '个月没办' : '久拖未办') + '，如今' + escShort + '。'
+          : '这件事压了太久，如今' + escShort + '。';
+        dins.body = lead + '\n' + (dins.body || '');
         if (it.origin) dins.origin = it.origin;
         if (it.originSubject) dins.originSubject = it.originSubject;
         /* 把「它升级自哪一条事务」一并带出来：探针与 UI 都要能判断

@@ -179,7 +179,10 @@ escalated.monthEvents={y:escalated.date.y,m:escalated.date.m,officeVersion:4,don
   originFacts:source.values.caseFacts,originScene:{body:source.body,opts:source.opts,band:'city',
     sceneScale:'local',targetBands:['county']}}]};
 const derived=G.instances(escalated)[0];ok(derived,'恶化卡仍可适配');
-ok(derived.body.includes(source.body),'恶化承接原条件事实');
+/* 恶化卡正文治理（2026-12-13）：不再重贴原事件全文，改为一句承接 +
+ * 升级态势；原条件事实通过 caseFacts/factResult 继承（下面两条断言）。 */
+ok(!derived.body.includes(source.body),'恶化卡不再重贴原事件正文全文');
+ok(/这件事压了太久|拖了\d+个月没办|久拖未办/.test(derived.body),'恶化卡保留一句前情承接');
 eq(derived.values.caseFacts,source.values.caseFacts);
 eq(derived.opts.find(o=>o.decide==='accomplish').factResult.status,'pending','恶化不凭空补证');
 console.log(`${checks}/${checks} PASS：39线×256条件=${combinations}；${views}个合法分层角色；动作、待核、主管审核、后续洗牌、存档和移交`);
