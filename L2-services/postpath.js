@@ -2106,6 +2106,30 @@
     return chain.join('');
   };
 
+  /* 辖区 + 机关全称拼接（用户 2026-12-13 截图：岗位行与档案履历都出现
+   * 「临江省 临江省金融资产监督管理委员会…」——辖区名重复两遍）。
+   * 根因：机关法定全称的首段已由 deptFull 拼上本级辖区名（「省…委」→「临江省…委」），
+   * placePath 又是从省到本级的完整路径，两段直接拼就重复。
+   * 判据：当 org 以本级辖区名开头时，从 place 路径里剥掉本级那一段（上级辖区保留）；
+   * 机关全称的首段照常显示——它是机关法定名的一部分，不能删。
+   * 中央层天然适用：place='中央'、org='中央组织部…'，剥掉后 place 为空只剩机关全称。
+   * 若 org 不以本级名开头（如「中央　外交部」这类机关名自带上级而非本级），原样保留两段。
+   * 返回 { place, org, text }，text 用全角空格连接，与岗位行既有排版一致。 */
+  PP.joinPlaceOrg = function (s) {
+    var place = PP.placePath(s) || '';
+    var org = PP.orgPath(s) || '';
+    var p = (s && s.post) || {};
+    var band = p.band || 'county';
+    var own = band === 'central' ? '中央' : (band === 'province' ? p.prov
+      : band === 'city' ? p.city : band === 'county' ? p.county : p.town) || '';
+    var parts = place ? place.split('·') : [];
+    if (own && parts.length && parts[parts.length - 1] === own && org.indexOf(own) === 0) {
+      parts.pop();
+      place = parts.join('·');
+    }
+    return { place: place, org: org, text: place ? (place + '　' + org) : org };
+  };
+
   PP.display = function (s) {
     var C = CFG();
     var place = PP.placePath(s);

@@ -155,8 +155,13 @@
   }
   function resumePost(s) {
     var PP = ST.svc.postpath, p = s.post || {}, roles = PP && PP.roles ? PP.roles(s) : {};
-    var location = [PP && PP.placePath ? PP.placePath(s) : p.place,
-      PP && PP.orgPath ? PP.orgPath(s) : p.deptName].filter(Boolean).join(' ');
+    /* 辖区 + 机关全称去重复（用户 2026-12-13 截图：档案履历出现
+     * 「在临江省 临江省金融资产监督管理委员会…担任…」）。统一走 postpath 的
+     * joinPlaceOrg，与岗位行同口径；无新函数时回落到旧拼接保证兼容。 */
+    var loc = PP && PP.joinPlaceOrg ? PP.joinPlaceOrg(s)
+      : { place: PP && PP.placePath ? PP.placePath(s) : p.place,
+          org: PP && PP.orgPath ? PP.orgPath(s) : p.deptName };
+    var location = [loc.place, loc.org].filter(Boolean).join(' ');
     var admin = p.guizhang && PP && PP.shortTitle ? PP.shortTitle(s) : roles.admin || p.title;
     var title = conciseTitle([roles.committee, roles.congress, roles.board, admin].filter(Boolean).join('，'));
     return { y: s.date.y, m: s.date.m, location: location, position: p.title || '',

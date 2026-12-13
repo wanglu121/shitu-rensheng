@@ -101,7 +101,11 @@ for(const band of ['county','province','central']) {
   assert.equal(adapted.band,band);
   assert.deepEqual(adapted.targetBands,fw.root.scene.targetBands);
   assert.ok(I.authorized(s,adapted,'follow'));
-  assert.ok(adapted.body.includes(ins.body),'继承原始业务问题');
+  /* 后续卡继承口径（2026-12-13 第二轮重复治理）：正文不再重贴原事件全文，
+   * 改为一句话承接 + 前情/新消息由 review 补；原业务问题的实质线索落到选项里。
+   * 旧断言 adapted.body.includes(ins.body) 要求逐字包含原文，与轻量化设计冲突已过期。 */
+  assert.ok(adapted.body.indexOf('这件事接着办') === 0,'后续卡以承接语开头，不重贴原事件全文');
+  assert.ok(!adapted.body.includes(ins.body),'后续卡正文不再重复整段原事件正文');
   assert.ok(adapted.opts[0].text.includes(fw.root.scene.actions[0]),'继承原题实质办理动作');
   assert.ok(adapted.opts[1].text.includes(fw.root.scene.actions[1]),'继承取舍范围');
 }

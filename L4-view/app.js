@@ -209,8 +209,16 @@
     var post = h('div', 'hero-post');
     var pp = ST.svc.postpath;
     if (pp) {
-      var placePath = pp.placePath(S), orgPath = pp.orgPath(S), ttl = S.post.title || '';
+      var placePathRaw = pp.placePath ? pp.placePath(S) : '';
+      var orgPathRaw = pp.orgPath ? pp.orgPath(S) : '';
+      var joined = pp.joinPlaceOrg ? pp.joinPlaceOrg(S)
+        : { place: placePathRaw, org: orgPathRaw };
+      var ttl = S.post.title || '';
       var chief = ST.cfg.posts.CHIEF.test(ttl);
+      /* 主官岗位行只写辖区路径（职务行已带机关全称），故保留完整 path 含本级名；
+       * 非主官才用 joinPlaceOrg 去掉「辖区 + 机关全称」重复的本级段。 */
+      var placePath = chief ? placePathRaw : joined.place;
+      var orgDisp0 = chief ? '' : joined.org;
       /* 两行分开写：上面是「职务」（他到底当什么官），下面是「岗位」（在哪个机关的哪个部门）
        * 常务副职按 3.3.7 串成完整头衔：例「青坪县常委，青坪县人民政府组委会副主任、常务副县长」；
        * 副职带分管领域（用户 m19446）：用 shortTitle 而不是裸 title。 */
@@ -244,11 +252,9 @@
       });
       post.appendChild(ttlSp);
       var post2 = h('div', 'hero-post2');
-      /* 国家层党委部门（中央组织部）orgPath 自带「中央」，placePath(central) 也是
-       * 「中央」，直接拼会出「中央　中央组织部」——同 candSummary 口径去重。 */
-      var orgDisp = orgPath;
-      if (placePath === '中央' && orgDisp && orgDisp.indexOf('中央') === 0) placePath = '';
-      post2.textContent = '岗位　' + placePath + (chief || !orgDisp ? '' : '　' + orgDisp);
+      /* 辖区/机关去重复已收敛到 pp.joinPlaceOrg（省/市/县/镇 + 中央统一判据），
+       * 此处不再单独判「中央」，避免两套口径打架；主官分支见上方 placePath 取值。 */
+      post2.textContent = '岗位　' + placePath + (!orgDisp0 ? '' : '　' + orgDisp0);
       post.appendChild(post2);
       /* 地方风土 2026-11-11 起从 hero 移除（用户要求）：hero 只留
        * 姓名 / 徽章 / 职务 / 岗位 / 在职任期；风土全文移到「地方 & 部门 &
@@ -319,9 +325,9 @@
     }
 
     var post = h('div', 'ft-post');
-    var place = (pp && pp.placePath) ? pp.placePath(S) : '';
-    var org = (pp && pp.orgPath) ? pp.orgPath(S) : '';
-    post.textContent = '岗位　' + place + (org ? '　' + org : '');
+    var joined = (pp && pp.joinPlaceOrg) ? pp.joinPlaceOrg(S)
+      : { place: (pp && pp.placePath) ? pp.placePath(S) : '', org: (pp && pp.orgPath) ? pp.orgPath(S) : '' };
+    post.textContent = '岗位　' + joined.place + (joined.org ? '　' + joined.org : '');
     box.appendChild(post);
 
     var note = h('div', 'ft-note');

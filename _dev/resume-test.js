@@ -104,4 +104,31 @@ s.over = { reason: 'retire' };
 const ended = O.resume(s).filter(r => r.kind === '任职');
 eq(ended.slice(-1)[0].active, false, '终局不显示仍在任');
 eq(ended.slice(-1)[0].end, s.date, '终局任职截止实际终局月份');
-console.log(checks + '/' + checks + ' PASS: appointment periods, legacy saves and punishment-only resume');
+/* 辖区 + 机关全称去重（用户 2026-12-13 截图：履历/岗位行重复「临江省 临江省…」） */
+const PP = ST.svc.postpath;
+ok(typeof PP.joinPlaceOrg === 'function', 'postpath 提供统一辖区机关拼接函数');
+function probePost(o) {
+  const p = E.newRun(71021);
+  Object.assign(p.post, o);
+  return p;
+}
+const sProv = probePost({ band: 'province', prov: '临江省', city: '', county: '', town: '',
+  deptName: '省金融资产监督管理委员会', title: '四级主任科员', kind: 'inner',
+  org: { top: '省金融资产监督管理委员会', mid: '产权管理处', sec: '综合科', sub: '' } });
+const jProv = PP.joinPlaceOrg(sProv);
+ok(jProv.place === '' && jProv.org === '临江省金融资产监督管理委员会产权管理处综合科',
+  '省直辖区被机关全称吸收，不再重复前缀');
+ok(!/临江省\s*临江省/.test('在' + [jProv.place, jProv.org].filter(Boolean).join(' ') + '担任' + sProv.post.title),
+  '省直履历不出现重复辖区名');
+const sCnParty = probePost({ band: 'central', prov: '', deptName: '中央组织部', title: '处长',
+  org: { top: '中央组织部', mid: '产权管理处', sec: '', sub: '' } });
+ok(PP.joinPlaceOrg(sCnParty).place === '', '中央党委部门保持原有去重行为');
+const sCnGov = probePost({ band: 'central', prov: '', deptName: '外交部', title: '科员',
+  org: { top: '外交部', mid: '产权管理处', sec: '综合科', sub: '' } });
+const jGov = PP.joinPlaceOrg(sCnGov);
+ok(jGov.place === '中央' && jGov.org.indexOf('外交部') === 0, '中央非本级开头机关保留辖区与机关两段');
+const sCity = probePost({ band: 'city', prov: '临江省', city: '随云市', county: '', town: '',
+  deptName: '市财政局', title: '科员', org: { top: '市财政局', mid: '预算科', sec: '', sub: '' } });
+const jCity = PP.joinPlaceOrg(sCity);
+ok(jCity.place === '临江省' && jCity.org === '随云市财政局预算科', '市直剥掉本级市名、保留上级省名');
+console.log(checks + '/' + checks + ' PASS: appointment periods, legacy saves, punishment-only resume and place/org dedup');
