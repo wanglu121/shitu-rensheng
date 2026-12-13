@@ -9,6 +9,8 @@ var sharedFollow = JSON.stringify(all.filter(function(t){return t.id==='flw.K1.a
 var originalNextFor = ST.svc.linkage.nextFor;
 ST.svc.linkage.nextFor = function () { return null; };
 function ok(value, message) { assert.ok(value, message); checks++; }
+/* 后续卡前情只保留决定的冒号前标签（2026-12-13 轻量化），断言按标签比对。 */
+function core(text) { var s=String(text||''), i=s.search(/[：:]/); return i>0?s.slice(0,i):s; }
 function eq(actual, expected, message) { assert.deepStrictEqual(actual, expected, message); checks++; }
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function tpl(id) { return all.filter(function (t) { return t.id === id; })[0]; }
@@ -62,7 +64,7 @@ eq(force.fw.route, 'settlementViolation', '同一事件实际强推接程序和�
 eq(force.fw.dueAt - force.fw.queuedAt, 1, '违规纠正延迟一个月');
 var splitCard = published(split.s, split.fw), forceCard = published(force.s, force.fw);
 ok(/分期补偿/.test(splitCard.title) && /强推实施/.test(forceCard.title), '玩家能看到不同后果');
-ok(splitCard.body.indexOf(split.rec.text) >= 0, '前情包含真实所选分期决定');
+ok(splitCard.body.indexOf(core(split.rec.text)) >= 0, '前情包含真实所选分期决定的标签');
 ok(!/（久拖未办：/.test(splitCard.title), '标题不能截断恶化括号');
 ok(splitCard.body.indexOf('本次核对尚未判定失约') >= 0, '核对不凭空宣判违约');
 ok(!/家属|预警响应|死者/.test(splitCard.body), '补偿分期不串成事故善后');
@@ -248,7 +250,7 @@ eq(secondFw.root.tplId, 'gov.E5.b', '根模板 id 保留');
 eq(secondFw.parent.uid, first.uid, '直接父环 uid 保留');
 eq(secondFw.parent.choice.text, firstRec.text, '直接父环真实选择保留');
 var second = published(chain.s, secondFw);
-ok(second.body.indexOf(chain.rec.text) >= 0 && second.body.indexOf(firstRec.text) >= 0, '第二环显示两次选择的因果');
+ok(second.body.indexOf(core(chain.rec.text)) >= 0 && second.body.indexOf(core(firstRec.text)) >= 0, '第二环显示两次选择的因果标签');
 decide(chain.s, second.uid, 'improper');
 eq(chain.s.followQueue.length, 0, '第二环即使再选不当也不接第三环');
 ok(!(G.byUid(chain.s, second.uid).done.startProject), '后续不会另起项目链');

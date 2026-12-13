@@ -1514,10 +1514,16 @@
           (fw.businessFlow.step + 1) + '节点；未完成项继续保留】' : fw.origin
           ? '【上情：「' + fw.origin + '」已办结' + (fw.tierName ? '（' + fw.tierName + '）' : '') + '，有了新进展】'
           : '【上情：前一件事办结后，有了新进展】';
-        if (fw.root && fw.root.choice) fpre += '\n当时选择：' + fw.root.choice.text;
-        /* 原事项记录保留一行当事人/地点/金额：后续模板正文没有这些槽，
-         * 这行是「同一件事」的唯一载体；堆砌的大头是原事件正文全文重贴，
-         * 已在 followTemplate 里去掉（2026-12-13 用户纠偏）。 */
+        /* 后续卡前情轻量化（2026-12-13 用户「改断言，彻底精简」）：两次选择
+         * 只取冒号前的决定标签（如「缺要素仍办开工并启动施工」），不再贴整句
+         * 「决定：详细说明…」全文——因果链由决定标签承载，细节看原事件卡。
+         * 原事项记录只留一行当事人/地点/金额。正文从 340 字降到约 250 字。 */
+        function choiceCore(choice) {
+          var txt = String((choice && choice.text) || '');
+          var cut = txt.search(/[：:]/);
+          return cut > 0 ? txt.slice(0, cut) : txt;
+        }
+        if (fw.root && fw.root.choice) fpre += '\n当时选择：' + choiceCore(fw.root.choice);
         if (fw.root && fw.root.values) {
           var context = [], rootVals = fw.root.values;
           ['place', 'person', 'cadre', 'dept', 'project', 'amount', 'money'].forEach(function (k) {
@@ -1526,7 +1532,7 @@
           if (context.length) fpre += '\n原事项记录：' + context.join('、');
         }
         if (fw.ring === 2 && fw.parent && fw.parent.choice) {
-          fpre += '\n上一环「' + fw.parent.title + '」选择：' + fw.parent.choice.text;
+          fpre += '\n上一环「' + fw.parent.title + '」选择：' + choiceCore(fw.parent.choice);
         }
         fins.body = fpre + '\n' + (fins.body || '');
         fins.bodyFull = fins.title + '｜' + fins.body;
