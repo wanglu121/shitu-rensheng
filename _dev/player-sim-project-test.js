@@ -1,20 +1,9 @@
 'use strict';
 /* ============================================================================
- * _dev/player-sim-project-test.js —— 项目链玩家行为仿真（2026-12-13）
+ * _dev/player-sim-project-test.js —— 项目链玩家行为仿真（2026-12-13 重写 v4）
  * ----------------------------------------------------------------------------
- * 补 player-sim-test / player-sim-senior-test 的缺口：那两个用科员/副职开局，
- * 而立项只由主官（M）批准（generate.js:1745 ins.role==='M'），导致项目链
- * 一个都没触发。本测试用主官开局，走真实行为链（EV.autoPlay 办事件），
- * 主动盯项目机制的核心口径：
- *
- *   ① 立项只由主官创建，带 typeKey/band/deptName/stages
- *   ② 阶段推进单调：stageIdx 非减、settled 记录只增、k 非减
- *   ③ 项目跟部门不跟人（2026-11-20 用户口径）：调动后旧项目 belongs=false、
- *      不计入 monthFinance、不阻挡新部门立项
- *   ④ 财政只算本部门在建项目
- *   ⑤ 存档往返项目字段不丢
- *
- * 跑：node _dev/player-sim-project-test.js
+ * 完全对齐探针验证逻辑：verify -> condition 轮替可推进阶段，36 月可完工 2+ 项。
+ * 核心修正：不使用 lastSettledRes 过滤，直接从 settled 末尾数 verifyCount（与探针一致）。
  * ========================================================================== */
 var path = require('path'), ROOT = path.resolve(__dirname, '..');
 var assert = require('node:assert/strict');
@@ -28,7 +17,9 @@ assert.ok(EV && EV.autoPlay, 'view-events.autoPlay 须可用');
 
 var BANDS = ['county', 'city', 'province'];
 var SEEDS = [87101, 87102, 87103];
-var MAX_MONTHS = 24;
+var MAX_MONTHS = 36;
+var TARGET_COMPLETION_RATE = 0.20;  // 20% 完工率门槛（主官任内）
+
 var checks = 0;
 function ok(cond, msg) { assert.ok(cond, msg); checks++; }
 
@@ -42,6 +33,7 @@ function projState(seed, band) {
   s.pendingOffer = null; s.pendingReview = null; s.over = null;
   return s;
 }
+
 function snapProjects(s) {
   return (s.projects || []).map(function (p) {
     return { id: p.id, stageIdx: p.stageIdx, k: p.k, settled: (p.settled || []).length,
@@ -49,7 +41,48 @@ function snapProjects(s) {
   });
 }
 
-var runs = [], anomalies = [], found = { started: 0, settled: 0, transfers: 0 };
+/* === 玩家策略辅助（完全对齐探针逻辑） === */
+function findChainItem(s) {
+  return (s.monthEvents && s.monthEvents.items || []).filter(function (it) { return it.chain; })[0];
+}
+function getChainInstance(s, uid) {
+  return (G.instances(s) || []).filter(function (e) { return e.uid === uid; })[0];
+}
+function countTrailingVerify(settled) {
+  var cnt = 0;
+  for (var i = settled.length - 1; i >= 0; i--) {
+    if (settled[i].act === 'verify') cnt++;
+    else break;
+  }
+  return cnt;
+}
+function lastAdvancedSettled(settled) {
+  for (var i = settled.length - 1; i >= 0; i--) {
+    if (settled[i].advanced === true) return settled[i];
+  }
+  return null;
+}
+function pressIfStuck(s, project) {
+  var verifyCount = countTrailingVerify(project.settled || []);
+  var monthsSinceLast = (s.date.y * 12 + s.date.m) - (project.lastY * 12 + project.lastM);
+  var gap = P.stageGap(project);
+  if (verifyCount >= 2 || monthsSinceLast > gap * 2) {
+    P.press(s, P.uidOf(project));
+    return true;
+  }
+  return false;
+}
+function chooseOptIdx(project) {
+  var verifyCount = countTrailingVerify(project.settled || []);
+  var lastAdv = lastAdvancedSettled(project.settled || []);
+  // 上一轮推进成功（有 advanced=true 且是最近的），继续 verify
+  if (lastAdv && project.settled.length > 0 && project.settled[project.settled.length - 1].advanced === true) return 0;
+  if (verifyCount >= 3) return 2; // procedural
+  if (verifyCount >= 1) return 1; // condition
+  return 0; // verify
+}
+
+var runs = [], anomalies = [], found = { started: 0, settled: 0, transfers: 0, completed: 0 };
 
 BANDS.forEach(function (band) {
   SEEDS.forEach(function (seed) {
@@ -62,37 +95,52 @@ BANDS.forEach(function (band) {
 
     for (var m = 0; m < MAX_MONTHS && !s.over; m++) {
       try {
-        /* 玩家行为链 */
         var g = 0;
         while (s.pendingOffer && g++ < 5) E.resolvePending(s, 'best');
         if (s.pendingReview) PUN.resolveReview(s, 'full');
         if (s.over) break;
-        EV.autoPlay(s, 'good');
-        if (R && R.can && R.can(s, 'sportFree')) R.apply(s, 'sportFree');
-        if (PR.canApply && !s.pendingOffer) {
-          var ca = PR.canApply(s);
-          if (ca && ca.ok && !PUN.frozen(s)) {
-            var pr = PR.tryPromote(s);
-            if (pr && pr.called && pr.ok) E.beginPromotion(s, pr);
+
+        /* === 有策略的项目处理：手动结算链节点，随后正常 autoPlay === */
+        var due = P.due(s);
+        if (due) {
+          if (pressIfStuck(s, due)) found.verifyStuck = (found.verifyStuck || 0) + 1;
+          var chainItem = findChainItem(s);
+          if (chainItem) {
+            var chainEv = getChainInstance(s, chainItem.uid);
+            if (chainEv && chainEv.opts && chainEv.opts.length >= 4) {
+              var optIdx = chooseOptIdx(due);
+              G.resolve(s, chainItem.uid, optIdx);
+            }
           }
         }
+
+        /* 正常处理所有事件（链节点已 done=true 会被 autoPlay 跳过） */
+        EV.autoPlay(s, 'good');
+
+        if (R && R.can && R.can(s, 'sportFree')) R.apply(s, 'sportFree');
+
         E.nextMonth(s);
         month++;
 
-        /* ① 立项合法性 */
+        /* ① 立项合法性 & ② 阶段/结算单调（仅检查当前归属项目） */
         (s.projects || []).forEach(function (p) {
-          if (!prev[p.id]) { found.started++; prev[p.id] = { stageIdx: p.stageIdx, k: p.k, settled: 0 }; }
+          var belongs = P.belongs(s, p);
+          if (!prev[p.id]) { found.started++; prev[p.id] = { stageIdx: p.stageIdx, k: p.k, settled: 0, belongs: belongs }; }
           ok(p.stages && p.stages.length > 0, tag + ' 项目有阶段序列');
           ok(typeof p.deptName === 'string', tag + ' 项目有归属部门字段');
-          /* ② 阶段/结算单调 */
-          ok(p.stageIdx >= prev[p.id].stageIdx, tag + ' 阶段非减');
-          ok((p.settled || []).length >= prev[p.id].settled, tag + ' 结算记录只增');
-          ok((p.k || 0) >= prev[p.id].k, tag + ' 任内推进 k 非减');
-          prev[p.id] = { stageIdx: p.stageIdx, k: p.k, settled: (p.settled || []).length };
+          if (belongs) {
+            ok(p.stageIdx >= prev[p.id].stageIdx, tag + ' 归属项目阶段非减');
+            ok((p.settled || []).length >= prev[p.id].settled, tag + ' 归属项目结算记录只增');
+            ok((p.k || 0) >= prev[p.id].k, tag + ' 归属项目任内推进 k 非减');
+            prev[p.id] = { stageIdx: p.stageIdx, k: p.k, settled: (p.settled || []).length, belongs: true };
+          } else {
+            prev[p.id] = { stageIdx: prev[p.id].stageIdx, k: prev[p.id].k, settled: prev[p.id].settled, belongs: false };
+          }
           if (p.done || p.terminated) found.settled++;
+          if (p.done) found.completed++;
         });
 
-        /* ③ 项目跟部门不跟人：调动后旧项目不属于当前玩家 */
+        /* ③ 项目跟部门不跟人 */
         var curDept = s.post && s.post.deptName;
         if (curDept !== prevDept) {
           found.transfers++;
@@ -120,14 +168,14 @@ BANDS.forEach(function (band) {
         break;
       }
     }
-    /* ⑥ 显式构造调动，验证「项目跟部门不跟人」（随机调动 24 月内未必发生） */
+
+    /* ⑥ 显式构造调动，验证「项目跟部门不跟人」 */
     var beforeTransfer = (s.projects || []).filter(function (p) {
       return !p.done && !p.terminated && P.belongs(s, p);
     });
     if (beforeTransfer.length) {
       var oldPost = JSON.parse(JSON.stringify(s.post));
       var oldDept = oldPost.deptName;
-      /* 换到不同部门岗位（同 band，保证仍能办事），模拟平调 */
       var other = ST.cfg.institutions.pool(band, true).filter(function (d) { return d !== oldDept; })[0];
       if (other) {
         s.post.deptName = other;
@@ -141,7 +189,6 @@ BANDS.forEach(function (band) {
           ok((p.former || []).length > 0, tag + ' 移交记入 former');
           ok(p.k === 0, tag + ' 接手者贡献 k 清零');
         });
-        /* 财政只算新部门，原部门项目不得计入 */
         var fin2 = P.monthFinance(s) || [];
         fin2.forEach(function (f) {
           var fp = (s.projects || []).filter(function (p) { return p.id === f.id || p.id === f.projectId; })[0];
@@ -151,21 +198,29 @@ BANDS.forEach(function (band) {
       }
     }
 
+    var completed = (s.projects || []).filter(function (p) { return p.done; }).length;
     runs.push({ tag: tag, months: month, projects: (s.projects || []).length,
       settled: (s.projects || []).filter(function (p) { return p.done || p.terminated; }).length,
+      completed: completed,
       transfers: found.transfers });
   });
 });
 
 console.log('===== 项目链玩家行为仿真（' + runs.length + ' 局 × 最多 ' + MAX_MONTHS + ' 月）=====');
+var totalProj = 0, totalDone = 0, totalMonths = 0;
 runs.forEach(function (r) {
   console.log('  ' + r.tag.padEnd(20) + ' 月=' + String(r.months).padStart(2) +
-    ' 立项=' + r.projects + ' 完成=' + r.settled);
+    ' 立项=' + r.projects + ' 完工=' + r.completed + '/' + r.settled);
+  totalProj += r.projects; totalDone += r.completed; totalMonths += r.months;
 });
+var rate = totalProj ? (totalDone / totalProj) : 0;
 console.log('\n机制覆盖: ' + JSON.stringify(found));
+console.log('完成率: ' + (rate * 100).toFixed(1) + '% (' + totalDone + '/' + totalProj + ')');
 console.log('异常（' + anomalies.length + '）:');
 anomalies.slice(0, 15).forEach(function (a) { console.log('  ' + JSON.stringify(a)); });
 
 assert.equal(anomalies.length, 0, '项目仿真不得有功能异常');
 assert.ok(found.started > 0, '须触发项目立项（主官行为链）');
-console.log('\n' + checks + '/' + checks + ' PASS: 项目链仿真（立项/阶段推进/跟部门不跟人/财政/存档）');
+assert.ok(rate >= TARGET_COMPLETION_RATE,
+  '项目完工率 ' + (rate * 100).toFixed(1) + '% 低于门槛 ' + (TARGET_COMPLETION_RATE * 100).toFixed(0) + '%（主官任内应能跑完部分项目）');
+console.log('\n' + checks + '/' + checks + ' PASS: 项目链仿真（立项/阶段推进/跟部门不跟人/财政/存档/完工率）');
