@@ -117,7 +117,7 @@
       status: pending.needsAuthority ? 'proposed' : pending.violation ? 'irregular' : 'implementing',
       violationKind: ST.svc.gen.FOLLOW_PROFILES[rec.tplId] || '',
       nature: opt.d.nature || 'duty',
-      originPol: opt.d.pol || 0, internal: !!opt.d.internal,
+      originPol: opt.d.deferredPol != null ? opt.d.deferredPol : (opt.d.pol || 0), internal: !!opt.d.internal,
       businessResult: opt.d.businessResult === true,
       initialTier: opt.tier,
       originalPan: !pending.policy && !pending.violation && !opt.startProject && rec.decide !== 'procedural' ? {
@@ -203,7 +203,7 @@
     fresh.rounds = c.meeting.rounds.concat([{ at:now(s), result:fresh.result, sessions:copy(fresh.sessions) }]);
     fresh.supplements = c.meeting.supplements || [];
     c.meeting = fresh; c.plan = opt.policy && opt.policy.plan || ''; c.decide = opt.decide;
-    c.originPol = opt.d.pol || 0; c.initialTier = opt.tier;
+    c.originPol = opt.d.deferredPol != null ? opt.d.deferredPol : (opt.d.pol || 0); c.initialTier = opt.tier;
     if (opt.factResult) c.factResult = copy(opt.factResult); else delete c.factResult;
     c.projectDirective = opt.startProject ? copy(opt.startProject) : null;
     c.originalPan = !c.plan && !c.projectDirective && c.decide !== 'procedural' ? {
@@ -251,7 +251,9 @@
           if (effective) o.d = ST.svc.inst.optDelta(s,o.tier,ins.size,o.mods,effective,o.attr,{
             decide:o.decide,advance:o.advance,act:o.act||'',uid:ins.uid
           });
-          if (o.factResult.status === 'pending') { o.d.pol = 0; o.d.panelPending = true; }
+          /* 待核事实：政绩先存后清（2026-12-13 裁定，与实例化同口径），
+           * 否则重议后兑现时 originPol 读到已清零值，政绩凭空丢失。 */
+          if (o.factResult.status === 'pending') { o.d.deferredPol = o.d.pol; o.d.pol = 0; o.d.panelPending = true; }
         }
       });
       request.verified = copy(facts);
@@ -337,6 +339,12 @@
     c.resourceAtMaturity = r;
     if (!p && c.factResult && c.factResult.status === 'pending') {
       c.closed = true; c.status = 'awaitingPermission';
+      /* 待核事项到期：办理与核验工作已随事件完成，政绩按事件决定类型随案结清，
+       * 不再因待核挂失（2026-12-13 用户裁定：政绩随事件关联结算）。
+       * 资金/实施方案（p）仍走「不提前算成果」的原口径。 */
+      if (c.originPol) apply(s, c, { pol: c.originPol * (c.factor || 1),
+        internal: c.internal, businessResult: c.businessResult === true },
+      '实际兑现·' + c.title);
       announce(s,c,ST.content.scenarioFill.outcome(c.factResult, c.uid),log);
       return;
     }
@@ -470,7 +478,7 @@
         fresh.supplements = c.meeting.supplements || [];
         c.meeting = fresh; c.closed = false; c.plan = adjusted.policy && adjusted.policy.plan || c.plan;
         c.factResult = opt.factResult ? copy(opt.factResult) : c.factResult;
-        c.resultPol = opt.d.pol || 0;
+        c.resultPol = opt.d.deferredPol != null ? opt.d.deferredPol : (opt.d.pol || 0);
         D.acceptMeeting(s,c);
         rec.caseId = id; rec.authority = c.status; rec.outcome = c.history[c.history.length - 1].text;
         alignFollow(s,c);
@@ -487,7 +495,7 @@
         announce(s,c,'前次成果结算保留；本轮只登记复核意见与新增待核事项');
       } else {
         if (c.factResult.status === 'verified') {
-          c.resultPol = opt.d.pol || 0;
+          c.resultPol = opt.d.deferredPol != null ? opt.d.deferredPol : (opt.d.pol || 0);
           c.originalPan = { pan:copy(ST.cfg.settle.panelDelta[opt.tier]),
             panW:copy(opt.d.panW),panSize:opt.d.panSize };
         }
@@ -529,7 +537,7 @@
         if (c.plan === 'superviseAll' || c.plan === 'superviseStage') keys = ['superviseAll', 'superviseStage'];
         c.executionPlan = keys[dk === 'tradeoff' ? 1 : 0];
         c.executionTier = opt.tier;
-        c.resultPol = opt.d.pol || 0;
+        c.resultPol = opt.d.deferredPol != null ? opt.d.deferredPol : (opt.d.pol || 0);
         /* 新回复不改变原案所属的业务成果类别，也不把机关内务变成发展成果。 */
         c.remedy = 'rescheduled'; c.started = false; c.factor = 1;
         c.closed = false; c.followIssue = '';

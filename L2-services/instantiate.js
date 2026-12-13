@@ -783,11 +783,11 @@
       }
     }
 
-    /* ---- 矩阵结果落地（第四波）：白核政绩清零、部分推进政绩减半；
+    /* ---- 矩阵结果落地（第四波，2026-12-13 用户裁定改口径）：政绩与矩阵脱钩，
+     * 仍按「决定类型」随事件结算入账（eaaa240 已验证口径）——白核不再清零、
+     * 部分推进不再减半；矩阵只管推进/暴露/审查/烂尾等结果标记。
      * 暴露度对一次性事件映射为审查风险增量（远期账单口径，不随当期政结清）；
      * 排雷/冒进/瞒报侥幸/烂尾随 Δ 记档，供回执与对账读取。 ---- */
-    if (oo.idle) d.pol = 0;
-    if (oo.partial) d.pol = Math.round(d.pol * 50) / 100;
     if (oo.review) d.review += oo.review;
     if (oo.defused) d.defused = true;
     if (oo.riskyEvent) d.riskyEvent = true;
@@ -1012,6 +1012,9 @@
       if (lead) text = I.rewriteText(lead, text);
       var delta = I.optDelta(s, o.tier, size, o.mods, tpl, o.attr, { decide: o.decide, advance: o.advance, act: o.act || '', uid: uid });
       if (o.factResult && o.factResult.status === 'pending') {
+        /* 待核事实：政绩延后到「实际兑现」结算，先存后清（2026-12-13 用户裁定：
+         * 政绩随事件按决定类型结算，不得因待核丢失）。 */
+        delta.deferredPol = delta.pol;
         delta.pol = 0; delta.panelPending = true;
       }
       return {

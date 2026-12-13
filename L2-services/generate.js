@@ -1606,7 +1606,7 @@
           var nd = ST.svc.inst.optDelta(s, nt, dins.size, o.mods, dtpl, o.attr, {
             decide: o.decide, advance: o.advance, act: o.act || '', uid: it.uid
           });
-          if(o.factResult && o.factResult.status==='pending'){nd.pol=0;nd.panelPending=true;}
+          if(o.factResult && o.factResult.status==='pending'){nd.deferredPol=nd.pol;nd.pol=0;nd.panelPending=true;}
           /* 恶化事件的选项文案也要带一点代价感，但不改结算数值 */
           return { tier: nt, text: o.text, act: o.act || '', decide: o.decide, advance: o.advance,
             policy: o.policy || null,

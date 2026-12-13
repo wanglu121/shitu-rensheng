@@ -124,12 +124,14 @@ ok(passEnd >= 60, '全 pass 36 月 sub >= 60（不再只降）', passEnd.toFixed
 ok(goodEnd >= 60, '全 good 36 月 sub >= 60（升职打法不再跌）', goodEnd.toFixed(2));
 ok(goodEnd < passEnd, '全 good 低于 pass（折中推进以僚属换政绩，取舍仍在）',
    goodEnd.toFixed(2) + ' < ' + passEnd.toFixed(2));
-/* 第四波口径：great（核实）不再压僚属——倒挂修复，较真的代价改记「白核一月+审查线索」；
+/* 第四波口径：great（核实）不再压僚属——倒挂修复，较真的代价改记「白核一月」；
  * poor（抢推）的代价改记暴露与险情事件，不再靠僚属损失表达。 */
 ok(Math.abs(greatEnd - passEnd) < 10, '全 great 与 pass 的僚属差距缩小（倒挂修复，取舍移出僚属）',
    '|' + greatEnd.toFixed(2) + ' - ' + passEnd.toFixed(2) + '| < 10');
-ok(greatR.review > passR.review + 270, '全 great 的审查线索累计明显高于 pass（较真代价改记审查）',
-   greatR.review.toFixed(0) + ' > ' + passR.review.toFixed(0) + ' + 270');
+/* 2026-12-13 用户裁定：白核（核实没问题）不是不作为，不记审查苗头——
+ * great 的审查线索不再高于 pass；政绩随决定类型照常入账。 */
+ok(greatR.review <= passR.review, '全 great 的审查线索不高于 pass（白核不记苗头）',
+   greatR.review.toFixed(0) + ' <= ' + passR.review.toFixed(0));
 ok(Math.abs(poorEnd - passEnd) < 10, '全 poor 与 pass 的僚属差距缩小（糊弄代价移出僚属）',
    '|' + poorEnd.toFixed(2) + ' - ' + passEnd.toFixed(2) + '| < 10');
 ok(poorR.risky / poorR.n > 0.3, '全 poor 的冒进险情事件比例可观（糊弄代价改记暴露/险情）',

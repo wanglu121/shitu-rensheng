@@ -330,10 +330,11 @@
    * 与项目链 matrixResult 同一套矩阵，投到单节点上：
    *   实情按 实例编号×类型键 确定性掷（同实例各选项共享同一真值，重开不重掷），
    *   实情档取办理节点相关维度最差档；动作×实情档查矩阵得结果。
-   * 结果档映射（对齐设计稿第三节矩阵的一次性事件退化）：
-   *   verify×好侧 → 白核 idle（合格档、政绩清零、审查+1，不作为苗头）；
+   * 结果档映射（对齐设计稿第三节矩阵的一次性事件退化；2026-12-13 用户裁定：
+   *   政绩随事件按决定类型结算，矩阵不再清零/折减政绩）：
+   *   verify×好侧 → 白核 idle（合格档，不作为苗头已撤——核实没问题不是不作为）；
    *   verify×差侧 → 排雷 defused（良好档，可修复后重报）；
-   *   condition×好侧 → 良好档；×差侧 → 部分推进 partial（合格档、政绩减半、暴露+1）；
+   *   condition×好侧 → 良好档；×差侧 → 部分推进 partial（合格档、暴露+1、审查+1）；
    *   defer → 基准 baseline（合格档，停滞拉长口径不变）；
    *   push×好侧 → 良好档；×差侧（含 mid）→ 合格档、暴露+2、冒进事件排队；
    *   conceal×好侧 → 侥幸推进记差档（瞒报不给好政绩）、暴露+3、审计风险挂着；
@@ -366,8 +367,9 @@
       idle: !!cell.idle, defused: !!cell.defused, partial: cell.advance === 'partial',
       baseline: !!cell.baseline,
       riskyEvent: !!cell.riskyEvent, auditRisk: !!cell.auditRisk, collapse: !!cell.collapse };
-    /* 审查线索记账（一次性事件口径）：白核/部分推进记苗头，冒进、瞒报侥幸递增。 */
-    if (out.idle || out.partial) out.review = 1;
+    /* 审查线索记账（一次性事件口径）：部分推进记苗头；白核不记（2026-12-13
+     * 用户裁定：核实没问题不是不作为）。冒进、瞒报侥幸递增不变。 */
+    if (out.partial) out.review = 1;
     if (out.riskyEvent) out.review = 2;
     if (out.auditRisk) out.review = 3;
     return out;
