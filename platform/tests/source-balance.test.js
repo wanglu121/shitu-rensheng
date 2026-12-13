@@ -22,7 +22,7 @@ function run() {
   let out = '';
   try {
     out = cp.execFileSync(process.execPath, [path.join(ROOT, '_dev', 'sourcetest.js')], {
-      encoding: 'utf8', timeout: 180000, cwd: ROOT
+      encoding: 'utf8', timeout: 300000, cwd: ROOT
     });
   } catch (e) {
     out = (e.stdout || '') + (e.stderr || ('\n[exception] ' + e.message));

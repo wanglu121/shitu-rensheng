@@ -204,24 +204,40 @@
   var SUB_ORIGIN_PLAIN = ['{person}那件事拖到第{d}天才有回音', '这是{person}第{n}次来催问',
     '材料在{person}手里压了{d}天', '上一轮办到一半换了人，{person}接手后重新理',
     '{person}隔了{d}天又把材料送了回来', '这事{person}已经问过{n}回'];
+  /* 片段种子导出（2026-12-14 片段级改写）：生成脚本按这里的原句做改写基准，
+   * 运行时 llm-frags.js 的片段池缺失时回落到这些种子。 */
+  corpus.fragSeeds = { origin: SUB_ORIGIN, scope: SUB_SCOPE, resource: SUB_RESOURCE,
+    method: SUB_METHOD, stake: SUB_STAKE, stakeMoney: SUB_STAKE_MONEY,
+    originPlain: SUB_ORIGIN_PLAIN, openings: corpus.openings };
 
   function subPick(tpl, s, uid, facts, off) {
     off = off || {};
     var nums = subNums(tpl, uid);
     var hi = textHash(tpl.id + ':' + uid);
     var out = {};
+    /* 片段级 LLM 池（2026-12-14）：factFill 实情句优先取 llm-frags 的轴值池，
+     * 池缺失或轴值未覆盖时回落种子池；选取口径（哈希+偏移去重）不变。 */
+    var FR = corpus.llmFrags && corpus.llmFrags.sub;
+    function fragPool(seedPool, name, axisVal, fb) {
+      var f = FR && FR[name];
+      var arr = axisVal == null ? (f || null) : (f && f[axisVal]);
+      if (arr && arr.length) return arr;
+      return (axisVal != null && seedPool[axisVal]) || fb;
+    }
     if (tpl.factFill) {
-      var opool = SUB_ORIGIN[facts && facts.evidence] || SUB_ORIGIN.complete;
+      var opool = fragPool(SUB_ORIGIN, 'origin', facts && facts.evidence, SUB_ORIGIN.complete);
       out.origin = subFill(opool[(hi + (off.origin || 0)) % opool.length], nums.origin);
-      var sp = SUB_SCOPE[facts && facts.scope] || SUB_SCOPE.independent,
-        rp = SUB_RESOURCE[facts && facts.resource] || SUB_RESOURCE.available,
-        mp = SUB_METHOD[facts && facts.method] || SUB_METHOD.originals;
+      var sp = fragPool(SUB_SCOPE, 'scope', facts && facts.scope, SUB_SCOPE.independent),
+        rp = fragPool(SUB_RESOURCE, 'resource', facts && facts.resource, SUB_RESOURCE.available),
+        mp = fragPool(SUB_METHOD, 'method', facts && facts.method, SUB_METHOD.originals);
       out.midC = [
         subFill(sp[(hi + (off.scope || 0)) % sp.length], nums.scope),
         subFill(rp[(hi + (off.resource || 0)) % rp.length], nums.resource),
         subFill(mp[(hi + (off.method || 0)) % mp.length], nums.method)
       ];
-      var st = (tpl.slots && tpl.slots.amount) ? SUB_STAKE_MONEY : SUB_STAKE;
+      var st = (tpl.slots && tpl.slots.amount) ?
+        fragPool(SUB_STAKE_MONEY, 'stakeMoney', null, SUB_STAKE_MONEY) :
+        fragPool(SUB_STAKE, 'stake', null, SUB_STAKE);
       out.stake = subFill(st[(hi + (off.stake || 0)) % st.length], nums.stake);
     } else if (tpl.facts) {
       out.origin = subFill(SUB_ORIGIN_PLAIN[(hi + (off.origin || 0)) % SUB_ORIGIN_PLAIN.length], nums.origin);
@@ -351,12 +367,31 @@
       defect = profile.defects[(di < 0 ? 0 : di) % profile.defects.length];
     }
     var evidence = profile.evidence;
+    /* 片段级 LLM 变体（2026-12-14）：缺陷句/依据句按原句键取变体，开场句按
+     * kind 取整池换血；同句同月重放去重（保守按「档案含此句」归组），
+     * 池缺失回落原句。选取仍是「模板id+uid」哈希，不进指纹、不动随机流。 */
+    function fragVariant(bankName, sentence, groupOf) {
+      var bank = corpus.llmFrags && corpus.llmFrags[bankName];
+      var pool = bank && bank[sentence];
+      if (!pool || !pool.length) return sentence;
+      var used = replayKindUsed(s, uid, groupOf, pool.length);
+      return pool[pickVariant(used, textHash(tpl.id + ':' + uid), pool.length)];
+    }
+    defect = fragVariant('defect', defect, function (t) {
+      if (!t.factFill) return false;
+      var p = F.profileOf(t);
+      return (p.defects || [p.defect]).indexOf(defect) >= 0;
+    });
+    evidence = fragVariant('evidence', evidence, function (t) {
+      return t.factFill && F.profileOf(t).evidence === evidence;
+    });
     /* 开场句落到具体人（2026-12-13 用户纠偏：「有人是谁？对方是谁？」）：
      * {person} 槽模板已声明、vals 已填，句式必须消费它——正文不再出现
      * 「对方」「有人」这类无处对证的泛指。槽值不进指纹，改句式不动随机流。
      * 同月同 kind 不再共用同一句开场：按「模板id+uid」哈希在变体池里取，
      * 并对先于本条的同 kind 条目重放取用过程，选未用变体（2026-12-13 第二轮）。 */
-    var opens = corpus.openings[meta.kind] || [];
+    var opens = (corpus.llmFrags && corpus.llmFrags.open && corpus.llmFrags.open[meta.kind]) ||
+      corpus.openings[meta.kind] || [];
     var open = '';
     if (opens.length) {
       var usedOpen = replayKindUsed(s, uid, function (t) {

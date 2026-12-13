@@ -33,7 +33,11 @@ for(const line of Object.keys(ST.content.sectorScenarios)) {
     /* 领导端·交办选项由 leader.js 按岗位追加（玩家是领导就有），不属于模板
      * 自身选项集——这里只断言模板四档的决定键。 */
     eq(ev.opts.filter(o=>o.act!=='delegate').map(o=>o.decide).sort(),choices.slice().sort());
-    ok(ev.body.includes(ST.content.sectorScenarios[line][0].evidence),'保留具体业务凭据');
+    /* 2026-12-14 片段级改写：依据句可取 LLM 登记变体，断言放行
+     * 「原句或其变体任一命中」——守住正文保留具体业务凭据的口径。 */
+    const evidHit=[ST.content.sectorScenarios[line][0].evidence]
+      .concat((ST.content.corpus.llmFrags&&ST.content.corpus.llmFrags.evidence[ST.content.sectorScenarios[line][0].evidence])||[]);
+    ok(evidHit.some(w=>ev.body.includes(w)),'保留具体业务凭据');
     texts.add(ev.body);
     const full=ev.opts.find(o=>o.decide==='accomplish'),partial=ev.opts.find(o=>o.decide==='tradeoff');
     if(condition.scope==='sharedPrerequisite')ok(/前提没弄清，先不分开做/.test(partial.text),'共用前置不能拆分绕过');

@@ -47,9 +47,16 @@ for (const [key,r] of Object.entries(C.departmentFunctions)) {
     s.monthEvents = { y:s.date.y,m:s.date.m,officeVersion:4,items:[item],done:[] };
     const ev = G.byUid(s,uid);
     /* 事实句变体里的 {place} 槽位在 build 时渲染成玩家辖区地名，
-     * 断言按占位符切分后逐段匹配（2026-12-11）。 */
-    const parts = String(r.scene.defect).split('{place}');
-    assert.ok(ev && parts.every(p => ev.body.includes(p)) && ev.body.includes(r.scene.evidence),key+' 呈现实质矛盾和证据');
+     * 断言按占位符切分后逐段匹配（2026-12-11）。
+     * 2026-12-14 片段级改写：缺陷句/依据句可取 LLM 登记变体，断言放行
+     * 「原句或其变体任一命中」——变体由生成期校验锁定事实不变，
+     * 这里守住「正文呈现该题材的实质矛盾与证据」的口径。 */
+    const wordingOf = sent => [sent].concat((C.corpus.llmFrags && C.corpus.llmFrags.defect[sent]) || [])
+      .map(w => String(w).split('{place}'));
+    const defectHit = wordingOf(r.scene.defect)
+      .some(parts => parts.every(p => ev.body.includes(p)));
+    const evidWording = [r.scene.evidence].concat((C.corpus.llmFrags && C.corpus.llmFrags.evidence[r.scene.evidence]) || []);
+    assert.ok(ev && defectHit && evidWording.some(w => ev.body.includes(w)),key+' 呈现实质矛盾和证据');
     /* 领导端·交办选项由 leader.js 按岗位追加（玩家是领导就有），不属于模板
      * 自身选项集——这里只断言模板四档的决定键。 */
     assert.deepEqual(ev.opts.filter(o=>o.act!=='delegate').map(o=>o.decide).sort(),decisions);
@@ -63,7 +70,7 @@ for (const [key,r] of Object.entries(C.departmentFunctions)) {
     assert.equal(rec?.factResult?.status,'pending',key+' 证据不足时原事项继续待核');
     assert.match(rec.outcome,/事情还没全部解决/);
     const next = s.followQueue[0] || s.followBacklog[0];
-    assert.ok(next?.root.scene.body.includes(r.scene.evidence),key+' 接续保留部门证据');
+    assert.ok(next?.root.scene.body && evidWording.some(w => next.root.scene.body.includes(w)),key+' 接续保留部门证据');
     assert.equal(next.root.tplId,id);
     assert.deepEqual(next.root.values.caseFacts,facts);
     exercised++;
