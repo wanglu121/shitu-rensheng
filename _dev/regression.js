@@ -15,7 +15,7 @@ const suites = [
   'justice-review-test','promotion-metrics-test','promotionflow-test','senior-vacancy-test',
   'lifecycle-boundaries-test','foundation-alignment-test','foundation-system-test','global-system-test',
   'resume-test','save-validation-test','subregresstest','systemtest','system-boundaries-test',
-  'player-sim-test'
+  'player-sim-test','player-sim-senior-test','player-sim-project-test'
 ].map(name => `_dev/${name}.js`).concat('platform/scripts/run-tests.js');
 const logDir = process.env.SHITU_REGRESSION_LOG_DIR;
 /* 单套件超时上限（毫秒）。默认 600s：慢套件（monththeme-test 等）在 2 核机器上
@@ -35,7 +35,8 @@ const SLOW_SUITES = new Set([
   '_dev/inctest.js', '_dev/global-system-test.js', '_dev/eventyeartest.js',
   '_dev/calendartest.js', '_dev/foundation-system-test.js', '_dev/career-iteration-test.js',
   '_dev/lifecycle-boundaries-test.js', '_dev/scenario-fill-test.js',
-  '_dev/event-adaptation-test.js', '_dev/player-sim-test.js'
+  '_dev/event-adaptation-test.js', '_dev/player-sim-test.js', '_dev/player-sim-senior-test.js',
+  '_dev/player-sim-project-test.js'
 ]);
 const FAST = process.argv.includes('--fast') || process.env.SHITU_REGRESSION_FAST === '1';
 if (logDir) fs.mkdirSync(logDir,{recursive:true});
