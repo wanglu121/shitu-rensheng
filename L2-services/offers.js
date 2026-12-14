@@ -2034,6 +2034,8 @@
       ((ST.svc.entry && ST.svc.entry.lineOf) ? ST.svc.entry.lineOf(c.deptName || (c.org && c.org.top) || '') : '') || 'gov';
     s.post.clusters = (c.clusters && c.clusters.length) ? c.clusters.slice()
       : (PP.lineClusters(s.post.line) || ['office_affairs']).slice();
+    /* 科室配比池：轮岗/调动落地重抽一套，同条线时要求与原岗不同。 */
+    if (ST.cfg.secRatio) ST.cfg.secRatio.assign(s, c.org || s.post.org, oldP.ratioMix);
     var disp = PP.display(s);
     s.pendingOffer = null;
     if (pend.reason === '培训期考核不合格，转岗后继续培训' && s.perfPlan) {

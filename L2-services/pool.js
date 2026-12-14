@@ -357,6 +357,10 @@
     /* 项目状态权重（第五步第二层）：停滞越久越容易被推上台面。 */
     w *= P.projStateWeight(t, s);
     if (P.isDerived(s, t)) w *= P.DERIVED_W;
+    /* 科室取向系数（配比池）：本职题材抬高、其余按配比摊、层级越高越平。
+     * 只乘权重不改资格——与来源配额、冷却、角色闸门全部正交。 */
+    var SEC = ST.cfg.secRatio;
+    if (SEC) w *= SEC.coefOf(s, t);
     return w;
   };
   P.CROSS_MONTH_BOOST = 2;

@@ -302,6 +302,9 @@
     s.post.kind = PP.kindAt(band, s.lv || 0, s.post.title);
 
     s.post.line = EN.lineOf(dept.name);
+    /* 科室配比池：条线以最终机关为准——genPost 按随机机关落的那套配比可能
+     * 条线对不上（重摇换部门），这里按最终条线重抽。 */
+    if (ST.cfg.secRatio) ST.cfg.secRatio.assign(s, s.post.org, null);
     entry.band = band;
     entry.poolBand = band;          /* 见 resyncLine / EN.accept：池按哪个层级建的 */
     entry.dept = dept.name;

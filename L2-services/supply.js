@@ -314,9 +314,14 @@
     picks.forEach(function (t) {
       if ((byTpl[t.id] || 0) >= S.MAX_PER_TPL) return;   // 同模板池内最多 N 个
       /* 同场景池内最多 MAX_PER_TPL 份（2026-11-17）：框架模板的跨线/跨 phase
-       * 副本不再把池子堆满同一场景，抽取面自然分散到别的场景上。 */
+       * 副本不再把池子堆满同一场景，抽取面自然分散到别的场景上。
+       * 科室配比池（用户口径「配比不一样，不是硬过滤」）：本职题材域的场景
+       * 上限放宽一倍——池构成先偏起来，出池加权才有东西可偏；
+       * 域外场景上限不变，任何场景都仍能进池上台。 */
       var sk = ST.svc.pool.sceneKey ? ST.svc.pool.sceneKey(t) : null;
-      if (sk && (byScene[sk] || 0) >= S.MAX_PER_TPL) return;
+      var secCap = S.MAX_PER_TPL;
+      if (sk && ST.cfg.secRatio && ST.cfg.secRatio.ownIdxOf(s, t) >= 0) secCap *= 2;
+      if (sk && (byScene[sk] || 0) >= secCap) return;
       s.seq = (s.seq || 0) + 1;
       var uid = 't' + s.seq;
       /* 实例指纹：同一个模板，槽位不同才算不同的事务（用户 m03320）
@@ -425,6 +430,9 @@
           ww *= PL.crossMonthWeight(tplById(room[i].tplId), s);
           /* 项目状态权重（第五步第二层）：停滞越久越容易被推上台面。 */
           ww *= PL.projStateWeight(tplById(room[i].tplId), s);
+          /* 科室取向系数（配比池）：本职题材抬高、其余按配比摊、层级越高越平。
+           * 只乘出池权重，不碰资格管道与来源配额（4:1:1:2 照判）。 */
+          if (ST.cfg.secRatio) ww *= ST.cfg.secRatio.coefOf(s, tplById(room[i].tplId));
           w.push(ww); total += ww;
         }
         var x = r.next() * total, k = 0;

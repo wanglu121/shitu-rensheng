@@ -386,6 +386,9 @@
     /* 副职分管领域（用户 m19446）：分管从所属条线的 clusters 中取口子，
      * 事件池后面按这个人次（clusters）对同 topic 模板加权。 */
     post.clusters = (PP.lineClusters(post.line) || ['office_affairs']).slice();
+    /* 科室配比池：落岗时从本条线配比池抽一套存进岗位档（要求与旧岗不同）；
+     * 老档无此字段不迁移，由 secRatio.mixOf 运行时补抽。 */
+    if (ST.cfg.secRatio) ST.cfg.secRatio.assign(s, org, null);
     return post;
   };
 
