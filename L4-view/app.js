@@ -2819,6 +2819,18 @@
       else if (isOn) bs[i].setAttribute('aria-current', 'page');
       else bs[i].removeAttribute('aria-current');
     }
+    /* 底栏 activeIndex 与页签态同步（2026-12-14 用户实测「查看待办后点个人无反应」）：
+     * 官方导航栏只在 activeIndex 属性**变化**时派发激活事件；程序化 setTab
+     * （胶囊「查看待办」、?tab= 落页、审查/择岗跳转等）只改了每个 tab 的
+     * active 属性，栏的内部索引还停在旧页——玩家点中「索引没变」的那个页签
+     * 就是一次空赋值，事件不派发、页面不切。这里把栏索引一并落下去；
+     * 派发回环由监听侧 key!==curTab() 挡住（此时 data-tab 已是目标页）。 */
+    var nb = document.querySelector('md-navigation-bar.tabbar');
+    if (nb) {
+      var ni = -1;
+      for (var nt = 0; nt < TABS.length; nt++) if (TABS[nt].t === t) { ni = nt; break; }
+      if (ni >= 0 && nb.activeIndex !== ni && nb.tabs && nb.tabs.length > ni) nb.activeIndex = ni;
+    }
     /* 切页时让新的一页重新播入场动画：class 摘掉再强制回流加回去。
      * 选择器不能限定 .col-c —— 个人页五块在 colL、看板在 colR，限定会漏播动画。 */
     var pgs = document.querySelectorAll('.blk[data-page="' + t + '"]');
