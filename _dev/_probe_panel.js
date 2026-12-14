@@ -8,26 +8,15 @@
  * 本探针构造 band × region 组合（newRun + reinitPanels(force)），验证：
  *   A. T3 省 GDP 落在 1~8.5 万亿（不再 10 几万亿）；T3 市 GDP ≤ 5000 亿；
  *   B. T1 市 GDP 可达强市量级（≥1.5 万亿）；T1 省 ≤ 17 万亿；
- *   C. 联动关系成立：财政 ≈ GDP×6~12%（全国 13~17%）、债务 ≈ 财政×1~5；
+ *   C. 联动关系成立：财政 ≈ GDP×6~12%（全国 13~17%）、债务 ≈ 财政×0.5~1.5（2026-12-15 起）；
  *   D. 同 seed 可复现。
  * 跑：node _dev/_probe_panel.js
  * ========================================================================== */
 'use strict';
-var path = require('path'); var ROOT = path.resolve(__dirname, '..');
 global.window = global;
-function load(r) { require(path.join(ROOT, r)); }
-['index', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix', 'chain',
-  'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending', 'deptprofiles',
-  'asset', 'calendar', 'expense', 'fitness']
-  .forEach(function (n) { load('L0-config/' + n + '.js'); });
-['L1-model/state.js', 'L2-services/rng.js', 'L2-services/entry.js', 'L2-services/postpath.js',
-  'L2-services/appoint.js', 'L2-services/offers.js', 'L2-services/promote.js', 'L2-services/punish.js',
-  'L2-services/perf.js', 'L2-services/salary.js', 'L2-services/people.js', 'L2-services/project.js',
-  'L2-services/template.js', 'L2-services/instantiate.js', 'L2-services/pool.js', 'L2-services/generate.js',
-  'L2-services/apply.js', 'L2-services/panel.js', 'L2-services/asset.js', 'L2-services/expense.js',
-  'L2-services/family.js', 'L2-services/worldaxis.js',
-  'L5-content/names.js', 'L5-content/orgs.js', 'L5-content/lines/index.js', 'L5-content/lines/gov.js',
-  'L5-content/lines/gov-inner.js', 'L3-runtime/engine.js'].forEach(load);
+/* 按 index.html 真实顺序加载（原手写清单漏了后来新增的 mattertype.js 等依赖，探针已跑不起来） */
+var loaded = require('./_loadbrowser')({ skipBoot: true });
+if (loaded.bad.length) throw new Error(loaded.bad.join('\n'));
 
 var ST = global.ST, E = ST.rt.engine;
 var fails = 0;
@@ -96,12 +85,12 @@ console.log('== C. 联动关系（财政/GDP、债务/财政） ==');
       var sh = p.budget / p.gdp;
       if (!(sh > 0.04 && sh < 0.18)) badShare++;
       var dr = p.debt / p.budget;
-      if (!(dr > 0.8 && dr < 5.6)) badDebt++;
+      if (!(dr > 0.45 && dr < 1.6)) badDebt++;
     });
   });
   if (!badShare) ok(n + ' 组样本财政均落在 GDP 的 4%~18%');
   else bad(badShare + '/' + n + ' 组财政/GDP 比率越界');
-  if (!badDebt) ok(n + ' 组样本债务均落在财政的 0.8~5.6 倍');
+  if (!badDebt) ok(n + ' 组样本债务均落在财政的 0.45~1.6 倍');
   else bad(badDebt + '/' + n + ' 组债务/财政比率越界');
 })();
 

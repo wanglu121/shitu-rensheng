@@ -226,6 +226,23 @@ ok(results.some(r => r.marriages > 0 && r.children > 0), '真实推进完成结�
 ok(results.some(r => r.ending === 'retire'), '包含实际到龄退休的完整生涯');
 ok(results.some(r => r.ending !== 'retire'), '包含实际负面终局的完整生涯');
 }
+/* 健康归零出局（2.5 结局第 3 档「鞠躬尽瘁」触发口，2026-12-15 用户裁定加回）：
+ * 健康被保护线夹在 healthMin(10) 且玩家不休整 → 下月开局结束本局。 */
+{
+  const hs = E.newRun(880001, {}); ST.svc.entry.accept(hs);
+  hs.attrs.health = ST.cfg.settle.guard.healthMin;   // 病倒边缘（保护线兜底值）
+  const h0 = hs.stats.months;
+  E.nextMonth(hs);
+  eq(hs.over && hs.over.reason, 'health', '健康在保护线且不休整 → 下月开局即健康归零出局');
+  eq(hs.over && hs.over.ending && hs.over.ending.key, 'exhausted', '健康归零落「鞠躬尽瘁」档');
+  ok(hs.over.ending && hs.over.ending.name && hs.over.ending.phrase, '结局档带 UI 文案');
+  const final = JSON.stringify(hs); E.nextMonth(hs);
+  eq(JSON.stringify(hs), final, '健康出局后推进不再改变状态');
+  const hs2 = E.newRun(880001, {}); ST.svc.entry.accept(hs2);
+  hs2.attrs.health = ST.cfg.settle.guard.healthMin + 1;
+  E.nextMonth(hs2);
+  eq(hs2.over, null, '健康高于保护线一月不触发（差一档不误判）');
+}
 const report = { checks, loadedScripts: loaded.count, cases: results,
   totalMonths: results.reduce((n, r) => n + r.months, 0), totalEvents: results.reduce((n, r) => n + r.events, 0) };
 if (process.env.SHITU_CAREER_REPORT) fs.writeFileSync(process.env.SHITU_CAREER_REPORT, JSON.stringify(report, null, 2));

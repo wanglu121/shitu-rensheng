@@ -291,15 +291,24 @@
     }
     var r = D.resources(s, c.ownerScope, c.id);
     c.resourceAtReview = r;
-    c.status = c.quality < 45 || r.pressure >= 0.92 ? 'returned'
+    /* 退回分两类（2026-12-15 用户裁定）：拟案材料不扎实（quality）是经办人的事，
+     * 记绩效修正；单位财力承压（pressure）是辖区条件，不归经办人，只退回、
+     * 不扣经办人绩效。两条都成立时按材料不足记——材料问题经办人可以补。 */
+    var weak = c.quality < 45, strained = r.pressure >= 0.92;
+    c.status = weak || strained ? 'returned'
       : c.quality < 60 || r.pressure + (p ? p.load * c.size * 0.09 : 0) >= 0.7 ? 'modified' : 'adopted';
     queues(s, function (fw) {
       if (fw.caseId === c.id) { fw.authority = c.status; fw.waitingAuthority = false; }
     });
     if (c.status === 'returned') {
       c.closed = true;
-      perfAdjust(s, c, -1);
-      announce(s, c, '主管退回拟案：材料支撑或资源安排不足，未获实施授权；须补证修订', log);
+      c.returnReason = weak ? 'quality' : 'resources';
+      if (weak) {
+        perfAdjust(s, c, -1);
+        announce(s, c, '主管退回拟案：材料支撑不足，未获实施授权；须补证修订', log);
+      } else {
+        announce(s, c, '主管退回拟案：本单位当前财力与在办事项已满负荷，暂不授权实施；拟案留档，可待条件具备后修订再报', log);
+      }
       revisionFollow(s, c);
       return;
     }

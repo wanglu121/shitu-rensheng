@@ -298,6 +298,20 @@
     }
     if (s.over) return { state: s, log: log, yearEnd: ye, over: s.over };
 
+    /* 健康归零出局（2.5 结局第 3 档「鞠躬尽瘁」的触发口，2026-12-15 用户裁定加回）。
+     * 健康只减不增（3.1.1）、恢复全靠玩家主动休整（rest.js）。事件与 Δ 结算的
+     * 保护线把健康夹在 healthMin(10)——即「病倒住院」的边缘；到这一步还没把
+     * 身体当回事（不来一次 rest/sanatorium），下月开局即倒在工作岗位上。
+     * 放在 yearEnd 之后、当月一切判定之前：健康归零优先于退休（履职到最后一月）。 */
+    if (s.attrs && typeof s.attrs.health === 'number' && s.attrs.health <= (ST.cfg.settle.guard.healthMin || 10)) {
+      var tiersH = (ST.cfg.ending && ST.cfg.ending.tiers) || [];
+      var tierH = null;
+      for (var th = 0; th < tiersH.length; th++) if (tiersH[th].key === 'exhausted') { tierH = tiersH[th]; break; }
+      s.over = { y: s.date.y, m: s.date.m, reason: 'health', ending: tierH };
+      log.push(RP.healthCollapse());
+      return { state: s, log: log, yearEnd: ye, over: s.over };
+    }
+
     /* 到期反馈计入当下年度，不重复记原事件件数；在审查与新月投放前兑现。 */
     if (ST.svc.decision) ST.svc.decision.tick(s, log);
 

@@ -23,6 +23,11 @@
     return '到达本级退休年龄 ' + age + ' 岁，本局结束。';
   };
 
+  /* 生涯终点：健康归零，倒在工作岗位上（2.5 结局第 3 档触发口，2026-12-15 加回） */
+  R.healthCollapse = function () {
+    return '身体彻底垮了——病倒在工作岗位上，本局结束。';
+  };
+
   /* 降级择岗落弹 */
   R.demotePending = function (why) {
     return '降级安排（' + why + '）：待择岗（1 选 1）';

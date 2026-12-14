@@ -2,42 +2,16 @@
 /* _dev/paneltest.js —— 3.4.3 面板初值重标定验收
  * 断言：① 四个层级（含全国）初值落在 initByLevel 区间内
  *       ② 财政收入 ≈ GDP 6–12%，且落在本级区间
- *       ③ 债务余额 ≈ 财政收入 1–5 倍，且落在本级区间
+ *       ③ 债务余额 ≈ 财政收入 × debtToBudget（2026-12-15 起 0.5–1.5 倍）
  *       ④ 县区级实测：GDP 100–400 亿、财政收入 10–30 亿、常住人口 30–100 万
  *       ⑤ 逐级上推单调（地市 > 县区、省 > 地市、全国 > 省）
  */
 'use strict';
 var path = require('path');
-var ROOT = path.resolve(__dirname, '..');
 global.window = global;
-function load(rel) { require(path.join(ROOT, rel)); }
-
-['index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
- 'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending'
-].forEach(function (n) { load('L0-config/' + n + '.js'); });
-load('L1-model/state.js');
-load('L2-services/rng.js');
-load('L2-services/perf.js');
-load('L2-services/punish.js');
-load('L2-services/salary.js');
-load('L2-services/promote.js');
-load('L5-content/names.js');
-load('L5-content/orgs.js');
-load('L2-services/worldtree.js');
-load('L2-services/template.js');
-load('L2-services/instantiate.js');
-load('L2-services/pool.js');
-load('L2-services/generate.js');
-load('L2-services/project.js');
-load('L2-services/apply.js');
-load('L2-services/panel.js');
-load('L2-services/offers.js');
-load('L2-services/postpath.js');
-load('L2-services/entry.js');
-load('L5-content/lines/index.js');
-load('L5-content/lines/gov.js');
-load('L5-content/lines/gov-inner.js');
-load('L3-runtime/engine.js');
+/* 按 index.html 真实顺序加载（原手写清单漏了后来新增的 mattertype.js 等依赖，测试已跑不起来） */
+var loaded = require('./_loadbrowser')({ skipBoot: true });
+if (loaded.bad.length) throw new Error(loaded.bad.join('\n'));
 
 var ST = global.ST, E = ST.rt.engine, P = ST.cfg.panel;
 var ECO = ST.cfg.econ;
@@ -130,7 +104,8 @@ BANDS.forEach(function (band) {
       errs.push(band + ' 财政/GDP=' + (share * 100).toFixed(1) + '% 偏离 ' + (lo * 100) + '–' + (hi * 100) + '%');
     }
     var ratio = debt / bud;
-    if (ratio < 0.9 || ratio > 5.2) errs.push(band + ' 债务/财政=' + ratio.toFixed(2) + ' 偏离 1–5 倍');
+    var dRr = (pD && pD.debtToBudget) || [0.5, 1.5];
+    if (ratio < dRr[0] * 0.9 || ratio > dRr[1] * 1.04) errs.push(band + ' 债务/财政=' + ratio.toFixed(2) + ' 偏离 ' + dRr.join('–') + ' 倍');
   }
 });
 

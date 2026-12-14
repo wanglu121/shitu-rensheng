@@ -748,9 +748,16 @@
     }
     /* ---- 第四波：一次性事件结算切换（动作×实情查矩阵）----
      * 选项从「判决」改成「动作」：实情按 实例编号×类型键 确定性掷（同实例各
-     * 选项共享同一真值，重开不重掷），动作×实情档查结算矩阵得结果档；
-     * 属性与来源加成按结果档取值，决定类型（绩效/政绩）仍是行为定性，
-     * 与实情无关。项目链已在前段整体分流，不走这里。 */
+     * 选项共享同一真值，重开不重掷），动作×实情档查结算矩阵得结果标记。
+     * 属性取值口径（2026-12-15 用户裁定「口碑的获取需要修改」后的勘正）：
+     * 属性与来源加成按**选项档位**取——「怎么办」的代价与收益是行为定下的，
+     * 不随实情掷点漂移；矩阵结果档（oo.tier）只管结果标记（暴露/审查/烂尾/
+     * 排雷/冒进）与 baseline 档（verify 好侧等矩阵未给档的情形）的属性叠加。
+     * 此前取结果档，verify 好侧回退 pass，全选「较真办实」98% 只拿 pass 的
+     * 口碑（+0.2×k），great 的 +6.0×k 主通道被吞——口碑均衡点因此压在 63，
+     * 「青史留名」（85）实际不可达。与 2026-12-13「政绩与矩阵脱钩」同构：
+     * 当时政绩脱钩了，属性漏了。决定类型（绩效/政绩）仍是行为定性，与实情无关。
+     * 项目链已在前段整体分流，不走这里。 */
     var MT4 = ST.svc.mattertype;
     var act4 = (odec && odec.act) || MT4.TIER_ACT[tier] || 'defer';
     var oo = MT4.oneOffOf(
@@ -759,7 +766,7 @@
       { band: I.bandOf(s), size: size,
         /* 领导端·交办：僚属靠谱度折算的实情修正随动作一并进矩阵（leader.js） */
         shift: (odec && odec.shift) || undefined });
-    var SE = ST.cfg.settle, A = SE.attrDelta[oo.tier] || SE.attrDelta.pass;
+    var SE = ST.cfg.settle, A = SE.attrDelta[tier] || SE.attrDelta.pass;
     var k = size * I.coreCoef(s), CAP = SE.attrCap || {}, d = {};
     d.rep = A.rep * k;
     d.sub = A.sub * k;
@@ -772,10 +779,11 @@
 
     /* ---- 来源加成（2026-11-08）：同样的档位，办不同来源的事代价不同 ----
      * 「上级交办办漂亮了涨人脉、本线较真先得罪下属、民生办实了涨口碑」，
-     * 这一层让卡片上的来源标签不只是装饰，而是玩家可以据以判断的量。 */
+     * 这一层让卡片上的来源标签不只是装饰，而是玩家可以据以判断的量。
+     * 2026-12-15 起按选项档位取（与上方属性口径一致；此前按矩阵结果档）。 */
     var EF = ST.cfg.effect;
     var SB = EF && EF.srcAttr && tpl && EF.srcAttr[tpl.source];
-    if (SB && SB[oo.tier]) {
+    if (SB && SB[tier]) {
       /* 重要度分侧乘（用户 2026-11-11）：头等重要的事办漂亮收益放大、办砸更疼。
        * 只乘 sub/net/rep 这三根「办事方式」轴；risk/health 是底线账，
        * 不随重要度缩放（重点事也不能少记风险）。 */
@@ -783,9 +791,9 @@
       var pri = (tpl && typeof tpl.priority === 'number') ? tpl.priority : 0;
       var mGain = (TG && TG.priGain) ? TG.priGain[pri] : 1;
       var mLoss = (TG && TG.priLoss) ? TG.priLoss[pri] : 1;
-      Object.keys(SB[oo.tier]).forEach(function (kk) {
+      Object.keys(SB[tier]).forEach(function (kk) {
         if (typeof d[kk] !== 'number') d[kk] = 0;
-        var v = SB[oo.tier][kk] * k;
+        var v = SB[tier][kk] * k;
         if (kk === 'sub' || kk === 'net' || kk === 'rep') v *= (v > 0 ? mGain : mLoss);
         d[kk] += v;
       });

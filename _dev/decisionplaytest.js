@@ -113,6 +113,20 @@ for (const [value, expected] of [[90, 'adopted'], [40, 'modified'], [10, 'return
 const resourceReturn = state('C'); resourceReturn.panels.debt = 500;
 event(resourceReturn, 'fin.C4.c', 'accomplish'); tick(resourceReturn);
 eq(resourceReturn.decisionCases[0].status, 'returned', '材料充分仍须尊重资源条件');
+// 2026-12-15 用户裁定：财力承压退回是辖区条件，不扣经办人绩效；材料不足退回才扣。
+eq(resourceReturn.decisionCases[0].returnReason, 'resources', '资源退回记明原因');
+eq(resourceReturn.acc.penalty || 0, 0, '财力承压退回不扣经办人绩效');
+ok(!resourceReturn.decisionCases[0].perfAdjust, '资源退回不在原案上记绩效修正');
+const qualityReturn = state('C'); qualityReturn.attrs.sub = qualityReturn.attrs.rep = qualityReturn.attrs.net = 10;
+event(qualityReturn, 'fin.C4.c', 'accomplish'); tick(qualityReturn);
+eq(qualityReturn.decisionCases[0].status, 'returned', '材料不足同样退回');
+eq(qualityReturn.decisionCases[0].returnReason, 'quality', '材料退回记明原因');
+eq(qualityReturn.acc.penalty, -1, '材料不足退回扣经办人绩效 1 分');
+const bothReturn = state('C'); bothReturn.attrs.sub = bothReturn.attrs.rep = bothReturn.attrs.net = 10;
+bothReturn.panels.debt = 500;
+event(bothReturn, 'fin.C4.c', 'accomplish'); tick(bothReturn);
+eq(bothReturn.decisionCases[0].returnReason, 'quality', '两条同时成立按材料不足记');
+eq(bothReturn.acc.penalty, -1, '材料与财力同时不足仍按材料扣 1 分');
 const rejectThenForce = state('C');
 rejectThenForce.attrs.sub = rejectThenForce.attrs.rep = rejectThenForce.attrs.net = 10;
 event(rejectThenForce, 'fin.C4.c', 'accomplish'); tick(rejectThenForce);
