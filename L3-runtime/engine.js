@@ -425,12 +425,13 @@
     /* [M2] 新月份：重新投放当月事件 */
     if (!s.over) {
       refreshEvents(s);
-      /* 审查顺延的突发事件并入当月队列前部（用户 2026-11-11：审查优先级
-       * 高于突发，上月审查处置时未出的突发顺延本月，再走正常弹出判定） */
-      if (s._deferredIncidents && s._deferredIncidents.length && s.monthEvents) {
-        s.monthEvents.incidentQueue = s._deferredIncidents
-          .concat(s.monthEvents.incidentQueue || []);
-        s._deferredIncidents = null;
+      /* 审查顺延的突发事件重新上台（用户 2026-11-11：审查优先级高于突发，
+       * 上月审查处置时未出的突发顺延本月，再走正常弹出判定）。
+       * 顺延暂存的是模板 id，这里按模板重建当月条目并入队列前部——
+       * 旧实现直接并入上月 uid，跨月重排后对不上任何条目，顺延形同丢失。 */
+      if (s._deferredIncidents && s._deferredIncidents.length && s.monthEvents &&
+          ST.svc.gen && ST.svc.gen.reinstateDeferredIncidents) {
+        ST.svc.gen.reinstateDeferredIncidents(s);
       }
       /* 上月积压的代价在这时产生（generate.settleSkips 写入），收进月报 */
       if (s._lastSkipLog && s._lastSkipLog.length) {

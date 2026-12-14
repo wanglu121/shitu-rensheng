@@ -130,27 +130,55 @@ ok(r6.outcome === 'warn', '一般情节 + 全部交代 → 降为警告', r6.out
 var r6b = reviewWith('refuse', 82);
 ok(r6b.outcome === 'major', '同样情节拒不交代 → 记大过（态度就是代价）', r6b.outcome);
 
-/* ---------- 7. 审查优先于突发：顺延机制 ---------- */
+/* ---------- 7. 审查优先于突发：顺延机制 ----------
+ * 2026-12-14 契约修正：顺延按模板暂存（uid 是月度编号，跨月无意义），
+ * 且必须连当月条目一起撤下——旧实现只清队列、条目残留 items，
+ * resolve 的必办拦截把普通卡全部静默挡死（用户录屏「点击无生效」根因）。 */
 console.log('\n[7] 审查优先，突发顺延下月');
 var s7 = ST.rt.engine.newRun(1, {});
-s7.monthEvents = { y: 1, m: 5, items: [], done: [], incidentQueue: ['t3', 't5'] };
+s7.monthEvents = { y: 1, m: 5, items: [
+  { uid: 't3', tplId: 'trap.C1.a', incident: true, required: true, noSlot: true },
+  { uid: 't5', tplId: 'trap.C4.b', incident: true, required: true, noSlot: true },
+  { uid: 'r1', tplId: 'fin.x1.a' }
+], done: [], incidentQueue: ['t3', 't5'] };
+var tplA = s7.monthEvents.items[0].tplId, tplB = s7.monthEvents.items[1].tplId;
 var dn = ST.svc.gen.deferIncidents(s7);
 ok(dn === 2 && s7.monthEvents.incidentQueue.length === 0, '处置审查时当月突发全部顺延（队列清空）', dn);
-ok(s7._deferredIncidents && s7._deferredIncidents.join(',') === 't3,t5', '顺延项暂存 _deferredIncidents');
+ok(Array.isArray(s7._deferredIncidents) && s7._deferredIncidents.length === 2 &&
+  s7._deferredIncidents.indexOf(tplA) >= 0 && s7._deferredIncidents.indexOf(tplB) >= 0,
+  '顺延项按模板暂存 _deferredIncidents', JSON.stringify(s7._deferredIncidents));
+ok(!s7.monthEvents.items.some(function (it) { return it.incident; }),
+  '顺延的突发条目已从当月 items 撤下（不再挡普通卡）');
+ok(s7.monthEvents.items.some(function (it) { return it.uid === 'r1'; }),
+  '普通卡条目不受影响');
+/* 撤下后普通卡可正常办理（软锁回归断言） */
+var G7 = ST.svc.gen;
+var reg7 = G7.instances(s7).filter(function (ev) {
+  return !ev.incident && !ev.done && !ev.required && !ev.chain && !ev.follow && !ev.derived;
+})[0];
+if (reg7) {
+  var rec7 = G7.resolve(s7, reg7.uid, 0);
+  ok(!!rec7, '顺延后普通卡可正常办理（旧版此处静默返回 null）');
+}
+/* 下月重新上台：按模板重建条目并入队列前部 */
 s7.monthEvents = { y: 1, m: 6, items: [], done: [], incidentQueue: ['t9'] };
-s7.monthEvents = null;
-s7.monthEvents = { y: 1, m: 6, items: [], done: [], incidentQueue: ['t9'] };
-ST.svc.gen.monthly = ST.svc.gen.monthly || function () {};
-/* nextMonth 会重新投放覆盖 monthEvents——直接模拟并入逻辑 */
-s7.monthEvents = { y: 1, m: 6, items: [], done: [], incidentQueue: ['t9'] };
-s7.monthEvents.incidentQueue = s7._deferredIncidents.concat(s7.monthEvents.incidentQueue || []);
-ok(s7.monthEvents.incidentQueue.join(',') === 't3,t5,t9', '下月顺延项并入队列前部',
-  s7.monthEvents.incidentQueue.join(','));
+var rn = G7.reinstateDeferredIncidents(s7);
+ok(rn === 2 && s7._deferredIncidents === null, '下月顺延突发重新上台并清空暂存', rn);
+ok(s7.monthEvents.incidentQueue.length === 3 &&
+  s7.monthEvents.incidentQueue[2] === 't9',
+  '重新上台的突发并入队列前部', JSON.stringify(s7.monthEvents.incidentQueue));
+ok(s7.monthEvents.items.filter(function (it) { return it.incident; }).length === 2,
+  '重新上台的突发条目带完整标记（incident/required/noSlot）');
 /* 已处置的不顺延 */
 var s7b = ST.rt.engine.newRun(1, {});
-s7b.monthEvents = { y: 1, m: 5, items: [], done: [{ uid: 't3' }], incidentQueue: ['t3', 't5'] };
+s7b.monthEvents = { y: 1, m: 5, items: [
+  { uid: 't3', tplId: 'trap.C1.a', incident: true, required: true, noSlot: true },
+  { uid: 't5', tplId: 'trap.C4.b', incident: true, required: true, noSlot: true }
+], done: [{ uid: 't3' }], incidentQueue: ['t3', 't5'] };
 var dn2 = ST.svc.gen.deferIncidents(s7b);
-ok(dn2 === 1 && s7b._deferredIncidents.join(',') === 't5', '已处置的突发不顺延，只顺延未处置的');
+ok(dn2 === 1 && s7b._deferredIncidents.join(',') === 'trap.C4.b', '已处置的突发不顺延，只顺延未处置的');
+ok(!s7b.monthEvents.items.some(function (it) { return it.uid === 't5'; }),
+  '已处置的突发条目保留（在 done 里，不产生孤儿）');
 
 console.log('\n==== ' + pass + ' PASS / ' + fail + ' FAIL ====');
 process.exit(fail ? 1 : 0);

@@ -1417,17 +1417,50 @@
   };
 
   /* ---- 审查优先于突发（用户 2026-11-11）：处置审查时，当月未弹出的突发事件
-   * 整体顺延到下月（_deferredIncidents 暂存，nextMonth 投放后并入队列前部），
-   * 下月再走正常弹出判定——「下月决定是否继续出」。已处置的不顺延。 ---- */
+   * 整体顺延到下月（_deferredIncidents 暂存，nextMonth 投放后重新上台并入队列
+   * 前部），下月再走正常弹出判定——「下月决定是否继续出」。已处置的不顺延。
+   * 顺延必须连当月条目一起撤下：队列清了、条目还留在 items 里，resolve 的
+   * 必办拦截会把普通卡全部静默挡掉，而弹窗、横幅、锁定都看队列——玩家面对
+   * 一屏「点了没反应」的卡，无处可解（2026-12-14 用户录屏实证）。 ---- */
   G.deferIncidents = function (s) {
     var me = s.monthEvents;
     if (!me || !me.incidentQueue || !me.incidentQueue.length) return 0;
     var done = {};
     (me.done || []).forEach(function (d) { done[d.uid || d.tplId] = true; });
     var left = me.incidentQueue.filter(function (uid) { return !done[uid]; });
-    if (left.length) s._deferredIncidents = (s._deferredIncidents || []).concat(left);
+    if (left.length) {
+      /* 顺延按模板暂存：uid 是月度编号，跨月重排后无意义。 */
+      var tpls = [];
+      me.items = me.items.filter(function (it) {
+        if (it.incident && left.indexOf(it.uid) >= 0) {
+          if (tpls.indexOf(it.tplId) < 0) tpls.push(it.tplId);
+          return false;
+        }
+        return true;
+      });
+      s._deferredIncidents = (s._deferredIncidents || []).concat(tpls);
+    }
     me.incidentQueue = [];
     return left.length;
+  };
+
+  /* 审查顺延的突发在下月重新上台：按暂存模板重建条目（uid 重新编号），
+   * 并入队列前部——弹窗、横幅、锁定与结算全部走既有通道。模板已退役或
+   * 当月恰好又抽到同一模板时不重复上。 */
+  G.reinstateDeferredIncidents = function (s) {
+    var tpls = s._deferredIncidents;
+    s._deferredIncidents = null;
+    if (!tpls || !tpls.length || !s.monthEvents || !s.monthEvents.items) return 0;
+    var me = s.monthEvents, n = 0;
+    tpls.forEach(function (tplId) {
+      if (!tplById(tplId)) return;
+      if (me.items.some(function (it) { return it.incident && it.tplId === tplId; })) return;
+      s.seq = (s.seq || 0) + 1;
+      me.items.unshift({ uid: 'i' + s.seq, tplId: tplId, incident: true, required: true, noSlot: true });
+      me.incidentQueue = [me.items[0].uid].concat(me.incidentQueue || []);
+      n++;
+    });
+    return n;
   };
 
   /* 调动或目录更新只撤销仍待办的失效卡，避免必办事项或弹窗阻塞推进。 */

@@ -535,6 +535,22 @@
         ST.svc.gen && ST.svc.gen.monthly) {
       try { ST.svc.gen.monthly(s); } catch (e) { /* 补放失败留空，由下月理论路径兜底 */ }
     }
+    /* 孤儿突发修复（2026-12-14 点击无效 bug）：旧版审查顺延只清队列、不撤条目，
+     * 突发留在 items 里把普通卡全部静默挡死，而弹窗横幅都看队列——无处可解。
+     * 读档时把这种「不在队列、也没办过」的突发重新入队，弹窗通道恢复，
+     * 玩家处置后即解锁。修复后顺延连条目一起撤，不会再产生新的孤儿。 */
+    if (s.monthEvents && Array.isArray(s.monthEvents.items)) {
+      var me0 = s.monthEvents, q0 = me0.incidentQueue || [], repaired = false;
+      var done0 = {};
+      (me0.done || []).forEach(function (d) { done0[d.uid || d.id] = true; });
+      me0.items.forEach(function (it) {
+        if (it.incident && !done0[it.uid] && q0.indexOf(it.uid) < 0) {
+          q0.unshift(it.uid);
+          repaired = true;
+        }
+      });
+      if (repaired) me0.incidentQueue = q0;
+    }
     if (ST.svc.office && ST.svc.gen && ST.svc.gen.reconcileOffice) ST.svc.gen.reconcileOffice(s);
     return s;
   }

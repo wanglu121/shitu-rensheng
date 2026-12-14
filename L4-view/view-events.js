@@ -420,6 +420,17 @@
   /* 「影响预告 / 后果提示」已整体移除（用户 2026-11-09）：怎么选是玩家自己决定，
    * UI 不预告哪个选项更优；增减直接反映在个人维度与地方/部门面板上。 */
 
+  /* 结算被挡时的提示文案：与列表卡的锁定口径（eventCard 的 waitReq/waitInc/
+   * waitOffer/waitReview/noSlot）保持一致，按阻断优先级取第一条。 */
+  function blockedNotice(s) {
+    if (s.pendingReview) return '先处理组织审查，才能办理其他事项';
+    if (incidentPending(s)) return '先处置突发事件，才能办理其他事项';
+    if (requiredLeft(s) > 0) return '先办完必办事项，才能办理其他事项';
+    if (s.pendingOffer) return '先完成择岗，才能办理其他事项';
+    if (slotsLeft(s) <= 0) return '本月名额已用完';
+    return '这一项暂时办不了，请稍后再试';
+  }
+
   /* ---------------- 详情层 ---------------- */
   /* A receipt reads the settled record only; it never resolves or saves an event. */
   function receiptStatus(rec) {
@@ -709,7 +720,13 @@
           if (o.decide !== 'improper' && ST.svc.meeting.route(s,item,ev)) { openMeeting(s,ev,i,onChanged); return; }
           closeSheet();
           var rec = ST.svc.gen.resolve(s, ev.uid, i);
-          if (!rec) { onChanged && onChanged(); return; }
+          if (!rec) {
+            onChanged && onChanged();
+            /* 结算被挡必须说明原因（2026-12-14 用户录屏：静默返回看起来像
+             * 「点了没反应」）。原因与列表卡的锁定口径一致。 */
+            if (V.ui) V.ui.notice(blockedNotice(s));
+            return;
+          }
           onChanged && onChanged();
           if (V.ui) V.ui.notice(receiptStatus(rec) + '：' + ev.title);
         });
