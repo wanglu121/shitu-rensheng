@@ -74,6 +74,16 @@ for (const [row, oldName, newName] of [
     { 综合处: ['综合科','文秘科','档案科'], 青年联络处: ['联络科','交流科','活动科'],
       代表服务处: ['服务科','调研科','协调科'] };
 }
+// 出入境管理局的旧表残留现实地名科室，架空口径统一为境外科（F1 优先级同上）。
+for (const [row, oldName, newName] of [
+  [central.pub['出入境管理局']['公民出入境处'], '往来港澳台科', '往来境外科']
+]) {
+  const children = row;
+  if (!Array.isArray(children)) continue;
+  const idx = children.indexOf(oldName);
+  if (idx < 0) continue;
+  children[idx] = newName;
+}
 city.org['人才工作科'] = null;
 province.org['老干部处'] = province.org['老干部处'].slice(0, 3);
 central.edu = {
