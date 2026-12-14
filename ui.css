@@ -256,6 +256,7 @@ body[data-tab="home"] #app .blk.promobar { display: flex; }
 .ev-question .ev-detail-tags { margin-bottom: var(--st-sp-8); }
 .ev-question .ev-detail-body { line-height: 1.65; }
 .ev-supporting { margin: 0; color: var(--ink-2); }
+.ev-status-line { margin: 0 0 var(--st-sp-4); font-size: var(--md-sys-typescale-body-small-size); font-weight: 600; color: var(--md-sys-color-primary); }
 .ev-supporting > summary { display: list-item; min-height: 44px; padding: var(--st-sp-8) 0; font-size: var(--md-sys-typescale-body-medium-size); cursor: pointer; }
 .ev-supporting > .ev-detail-body { padding-bottom: var(--st-sp-12); font-size: var(--md-sys-typescale-body-medium-size); line-height: 1.65; }
 .ev-decision-sheet .opt-btn, .ev-decision-sheet .opt-btn .t { line-height: 1.55; }

@@ -654,15 +654,32 @@
       }
       var question = h('div','ev-question');
       question.appendChild(tags);
-      var main = [], supporting = [];
+      /* 卡顶状态行（2026-12-14 用户纠偏：后续卡先给一句当前卡点，
+       * 材料到位几项、催了几轮，一眼可读；前情往下折叠。） */
+      if (ev.follow && ev.caseReview) {
+        var cr = ev.caseReview;
+        question.appendChild(h('p', 'ev-status-line',
+          '材料 ' + cr.supplied + '/' + cr.total + ' 已到 · 已催 ' + (cr.ring - 1) + ' 轮' +
+          (cr.bossPush ? ' · 负责人已过问' : '')));
+      }
+      var main = [], supporting = [], history = [];
       String(ev.body || '').split('\n').forEach(function (line) {
         if (/^(?:依据|边界|职责)：/.test(line)) supporting.push(line);
+        /* 前情行（上情/当时选择/原事项记录/上一环/业务接续）默认折叠：
+         * 它们是已经发生过的事，不该占正文首屏（用户 2026-12-14）。 */
+        else if (/^(?:【上情：|【业务接续：|当时选择：|原事项记录：|上一环)/.test(line)) history.push(line);
         else main.push(line);
       });
       var mainText = main.join('\n');
       if (mainText.length > 220) question.classList.add('ev-question-long');
       question.appendChild(h('div', 'ev-detail-body', mainText));
       pane.appendChild(question);
+      if (history.length) {
+        var hdetails = h('details','ev-supporting');
+        hdetails.appendChild(h('summary',null,'查看前情'));
+        hdetails.appendChild(h('div','ev-detail-body',history.join('\n')));
+        pane.appendChild(hdetails);
+      }
       if (supporting.length) {
         var details = h('details','ev-supporting');
         details.appendChild(h('summary',null,'看看背景和分工'));

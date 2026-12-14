@@ -1544,6 +1544,17 @@
         fins.originSubject = subj;
         fins.ring = fw.ring || 1;
         fins.done = (me.done || []).filter(function (d) { return (d.uid || d.id) === it.uid; })[0] || null;
+        /* 卡顶状态行数据（2026-12-14 用户纠偏：玩家要一句概括当前卡点，
+         * 不是五段流水账里找新信息）。review 是纯种子函数，这里重算与
+         * followTemplate 内同结果；只给非本人事项的后续环。 */
+        if (!fw.personal && fw.ring >= 2 && fw.parent && fw.parent.choice) {
+          var rv = ST.content.scenarioFill.review(fw, s);
+          if (rv) fins.caseReview = {
+            supplied: rv.supplied.length,
+            total: rv.supplied.length + rv.remaining.length,
+            ring: fw.ring, bossPush: !!rv.bossPush
+          };
+        }
         return fins;
       }
       if (it.derived) {
