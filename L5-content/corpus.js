@@ -439,7 +439,7 @@
       '；剩下的约好谁来做、什么时候做';
     return actions;
   };
-  corpus.reviewText = function (supplied, remaining) {
+  corpus.reviewText = function (supplied, remaining, bossPush, ring) {
     var notes = {
       '原件补核': '关键原件送来了',
       '版本差异复核': '两版资料的修改时间和原因找到了',
@@ -451,7 +451,12 @@
       '本期未覆盖余项': '上次没做完的工作有了进展',
       '有权环节复核': '负责人回复了意见'
     };
-    return '这次有了新消息：' + (supplied.length ? supplied.map(function (k) { return notes[k]; }).join('；') : '之前要的材料还没来') +
+    /* 兜底句按环数轮换（2026-12-14 用户纠偏：连续两环都落同一句
+     * 「之前要的材料还没来」，重复感比缺材料本身更伤）。 */
+    var emptyPool = ['之前要的材料还没来', '催过的材料仍没有回音', '材料还压在对方手里，没有报上来'];
+    var empty = emptyPool[((ring || 0) - 1 + emptyPool.length * 99) % emptyPool.length];
+    var lead = bossPush ? '负责人过问之后，情况有了动静：' : '这次有了新消息：';
+    return lead + (supplied.length ? supplied.map(function (k) { return notes[k]; }).join('；') : empty) +
       '。\n接下来还要' + (remaining.length ? corpus.pendingText(remaining) : '看看实际结果是否解决了问题') + '。';
   };
 

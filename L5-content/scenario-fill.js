@@ -116,16 +116,24 @@
     return copy;
   };
   /* 后续材料的到达由独立子流确定，写出实际新增凭据；选择不能凭空补齐证据。
-   * 两环后仍缺的条件留在档案中，不冒充业务已经完成。 */
+   * 两环后仍缺的条件留在档案中，不冒充业务已经完成。
+   * 选择驱动材料到位（2026-12-14 用户纠偏：后续卡选项与材料进度脱钩，
+   * 选「请负责人拿主意」也走同一概率，玩家选什么都不影响进展，卡死在
+   * 「材料还没来」循环里。现在报主管/负责人过问显著提高到位率——上级
+   * 过问本来就是现实中最有效的催办手段；自行跟进维持原概率。 */
   F.review = function (fw, s) {
     var previous = fw.parent && fw.parent.choice && fw.parent.choice.factResult;
     if (!previous) return null;
     var rng = ST.svc.rng.at(s.seed,'case-review:' + fw.originUid + ':' + fw.ring);
+    var decide = fw.parent.choice.decide;
+    var chance = fw.ring >= 2 ? 0.8 : 0.6;
+    if (decide === 'procedural') chance = Math.min(0.95, chance + 0.25);
     var supplied = [], remaining = [];
     previous.pending.forEach(function (key) {
-      (rng.chance(fw.ring >= 2 ? 0.8 : 0.6) ? supplied : remaining).push(key);
+      (rng.chance(chance) ? supplied : remaining).push(key);
     });
-    return { facts:previous.caseFacts, remaining:remaining,
-      body:C.corpus.reviewText(supplied, remaining) };
+    return { facts:previous.caseFacts, supplied:supplied, remaining:remaining,
+      bossPush:decide === 'procedural',
+      body:C.corpus.reviewText(supplied, remaining, decide === 'procedural', fw.ring) };
   };
 })(typeof window !== 'undefined' ? window.ST : global.ST);
