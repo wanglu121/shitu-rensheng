@@ -31,6 +31,9 @@ const path = require('path');
 const crypto = require('crypto');
 const cp = require('child_process');
 
+/* PowerShell 解析：Windows 用系统 powershell.exe；Unix/macOS 用 pwsh（沙箱/CI 无 Windows PowerShell）。 */
+const PSEXE = process.platform === 'win32' ? 'powershell.exe' : 'pwsh';
+
 const ROOT = path.resolve(__dirname, '..', '..');
 const WORKSPACE = path.dirname(ROOT);
 const VERSION_FILE = path.join(ROOT, 'version.json');
@@ -96,7 +99,7 @@ function makeWindowsZip(srcDir, zipPath) {
     'Write-Output ("zip=" + [math]::Round((Get-Item $zip).Length/1MB,1) + "MB items=" + $items.Count);'
   ].join('\n');
   // 上面故意用完整命令；这里用 -Command 执行（不使用 -File，无需 BOM）
-  const r = runCapture('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps]);
+  const r = runCapture(PSEXE, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps]);
   if (r.code !== 0) throw new Error('Windows zip 压缩失败:\n' + r.out);
   return r.out.trim();
 }
@@ -127,7 +130,7 @@ function extractForVerify(archive, dest, isApk) {
     'foreach($e in $z.Entries){ if($e.FullName -match "(^|/|\\\\)assets(/|\\\\)"){ $t=Join-Path $d $e.FullName; $dir=Split-Path $t -Parent; if(-not(Test-Path $dir)){New-Item -ItemType Directory -Force -Path $dir | Out-Null}; [System.IO.Compression.ZipFileExtensions]::ExtractToFile($e,$t,$true) } };',
     '$z.Dispose();'
   ].join('\n');
-  const r = runCapture('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps]);
+  const r = runCapture(PSEXE, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps]);
   if (r.code !== 0) throw new Error('解压校验失败 (' + archive + '):\n' + r.out);
 }
 
@@ -233,17 +236,17 @@ function main(argv) {
     // 2. 构建三端
     if (!opts.skipWindows) {
       console.log('\n== 构建 Windows 宿主 ==');
-      if (run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+      if (run(PSEXE, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
         path.join(ROOT, 'platform', 'scripts', 'build-windows.ps1')]) !== 0) throw new Error('build-windows 失败');
     }
     if (!opts.skipAndroid) {
       console.log('\n== 构建 Android ==');
-      if (run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+      if (run(PSEXE, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
         path.join(ROOT, 'platform', 'scripts', 'build-android.ps1')], { env: androidEnv() }) !== 0) throw new Error('build-android 失败');
     }
     if (!opts.skipWindows) {
       console.log('\n== 构建安装器 ==');
-      if (run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+      if (run(PSEXE, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
         path.join(ROOT, 'platform', 'scripts', 'build-installer.ps1')]) !== 0) throw new Error('build-installer 失败');
     }
 

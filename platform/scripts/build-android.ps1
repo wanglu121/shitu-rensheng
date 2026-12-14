@@ -27,11 +27,14 @@ $env:ANDROID_HOME = $androidHome
 $env:ANDROID_SDK_ROOT = $androidHome
 
 # ── JDK ──
+# 双平台：Windows 找 bin\java.exe，Linux/macOS 找 bin/java（pwsh 下 $IsWindows 才有值，5.1 里为 $null）。
+$onUnix = ($PSVersionTable.PSVersion.Major -ge 6) -and (-not $IsWindows)
+$javaExe = 'java.exe'; if ($onUnix) { $javaExe = 'java' }
 $javaHome = $null
-if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
+if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME "bin/$javaExe"))) {
   $javaHome = $env:JAVA_HOME
 } else {
-  $jc = Get-Command 'java.exe' -ErrorAction SilentlyContinue
+  $jc = Get-Command $javaExe -ErrorAction SilentlyContinue
   if ($jc) { $javaHome = (Split-Path (Split-Path $jc.Source -Parent) -Parent) }
   else {
     $javaHome = Resolve-FirstDir @(
@@ -40,29 +43,35 @@ if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
   }
 }
 if (-not $javaHome) {
-  Write-Error "未找到 JDK 17+：请设置 JAVA_HOME，或把 java.exe 放入 PATH"
+  Write-Error "未找到 JDK 17+：请设置 JAVA_HOME，或把 java/java.exe 放入 PATH"
   exit 1
 }
 $env:JAVA_HOME = $javaHome
 
-$repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
-$projectDir = Join-Path $repoRoot 'platform\android'
+$repoRoot = Resolve-Path (Join-Path $PSScriptRoot '../..')
+$projectDir = Join-Path $repoRoot 'platform/android'
 
-# ── Gradle：wrapper → GRADLE_HOME 等目录下版本号最高 → PATH 上的 gradle.bat ──
+# ── Gradle：wrapper → GRADLE_HOME 等目录下版本号最高 → PATH 上的 gradle(.bat) ──
+# 双平台：Windows 用 gradlew.bat/gradle.bat，Unix 用 gradlew/gradle。
+$gradleExe = 'gradle.bat'; if ($onUnix) { $gradleExe = 'gradle' }
 $wantVersion = (Get-Content (Join-Path $projectDir 'gradle-version.txt') -Raw).Trim()
-$wrapper = Join-Path $projectDir 'gradlew.bat'
+$wrapper = Join-Path $projectDir $(if ($onUnix) { 'gradlew' } else { 'gradlew.bat' })
 $gradleBat = $null
 if (Test-Path $wrapper) {
   $gradleBat = $wrapper
 } else {
   $roots = @()
   if ($env:GRADLE_HOME) { $roots += $env:GRADLE_HOME }
-  $roots += @("$env:USERPROFILE\.gradle\wrapper\dists", "$env:USERPROFILE\gradle", 'C:\gradle')
+  if ($onUnix) {
+    $roots += @("$env:HOME/.gradle/wrapper/dists", "$env:HOME/gradle", '/opt/gradle')
+  } else {
+    $roots += @("$env:USERPROFILE\.gradle\wrapper\dists", "$env:USERPROFILE\gradle", 'C:\gradle')
+  }
   $cands = @()
   foreach ($r in $roots) {
     if (-not $r -or -not (Test-Path $r)) { continue }
-    Get-ChildItem -Path $r -Recurse -Filter gradle.bat -ErrorAction SilentlyContinue | ForEach-Object {
-      if ($_.FullName -match 'gradle-(\d+)\.(\d+)\.(\d+)\\bin\\gradle\.bat$') {
+    Get-ChildItem -Path $r -Recurse -Filter $gradleExe -ErrorAction SilentlyContinue | ForEach-Object {
+      if ($_.FullName -match 'gradle-(\d+)\.(\d+)\.(\d+)[/\\]bin[/\\]gradle(\.bat)?$') {
         $cands += [PSCustomObject]@{
           Path = $_.FullName
           Key  = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
@@ -77,12 +86,12 @@ if (Test-Path $wrapper) {
       Write-Host "注意：使用 gradle $found，仓库建议版本为 $wantVersion（platform/android/gradle-version.txt）"
     }
   } else {
-    $g = Get-Command 'gradle.bat' -ErrorAction SilentlyContinue
+    $g = Get-Command $gradleExe -ErrorAction SilentlyContinue
     if ($g) { $gradleBat = $g.Source }
   }
 }
 if (-not $gradleBat) {
-  Write-Error "未找到 Gradle：请安装 $wantVersion 并设置 GRADLE_HOME，或把 gradle.bat 放入 PATH"
+  Write-Error "未找到 Gradle：请安装 $wantVersion 并设置 GRADLE_HOME，或把 gradle 放入 PATH"
   exit 1
 }
 Write-Host "using gradle: $gradleBat"
