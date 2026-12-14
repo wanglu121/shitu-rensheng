@@ -51,10 +51,11 @@
   P.initMonthSrc = function (s) { s._monthSrcUsed = {}; };
   P._srcUsed = function (s, k) { return (s._monthSrcUsed && s._monthSrcUsed[k]) || 0; };
   P._bumpSrc = function (s, k) { s._monthSrcUsed = s._monthSrcUsed || {}; s._monthSrcUsed[k] = (s._monthSrcUsed[k] || 0) + 1; };
-  /* 按当前身份读取生效变体的来源，与实例徽章和结算一致。 */
-  P.sourceOf = function (s, t) {
+  /* 按当前身份读取生效变体的来源，与实例徽章和结算一致。
+   * pid：调用方可传 describe(s) 结果（性能，见 instantiate.roleOf 注）。 */
+  P.sourceOf = function (s, t, pid) {
     var I = ST.svc.inst;
-    var v = t && t.variants && I && I.variantOf ? I.variantOf(t, s) : null;
+    var v = t && t.variants && I && I.variantOf ? I.variantOf(t, s, pid) : null;
     return v && v.source || t && t.source || 'bureau';
   };
 
@@ -285,8 +286,8 @@
    * 若这里也挡冷却，池子会被补不满：可推模板只有十来张时，6 件/月 × 冷却 2 月
    * 需求 18 张，池子逐月枯竭，最后每月只剩保底 1 件反复重播（用户 m10175④ 的真问题）。
    * 补池用全部未玩够的模板，端上台面时由 generate.pickFromPool 判冷却。 */
-  P.pushable = function (s, list) {
-    var pool = ST.svc.inst.pickable(s, list);
+  P.pushable = function (s, list, pid) {
+    var pool = ST.svc.inst.pickable(s, list, pid);
     /* 立项入口卡豁免 maxPlays（2026-12-13）：政绩唯一来源是项目链（DAILY_POL=0），
      * 入口卡玩满 2 次后永久退出可推池；题材扩容后 refill 的 fresh 名额被
      * factFill 大军占据，入口卡再难回池——实测立项入口 1.7→1.0 次/局（-40%）。
@@ -345,18 +346,18 @@
    * 跨级事务少量穿插——科员偶尔碰到处长/局长视角的同一件事，
    * 处置方式随姿态句变化（用户原话「同一个事务，不同级别都能做」）。 */
   P.DERIVED_W = 0.10;
-  P.isDerived = function (s, t) {
+  P.isDerived = function (s, t, pid) {
     var I2 = ST.svc && ST.svc.inst;
-    return !!(I2 && I2.roleAllows && I2.roleAllows(s, t) === 'derived');
+    return !!(I2 && I2.roleAllows && I2.roleAllows(s, t, pid) === 'derived');
   };
   /* 模板出池总权重：变体族提升 × 跨级降权（抽卡、保底席位、兜底补回统一用它） */
-  P.weightOf = function (s, t) {
+  P.weightOf = function (s, t, pid) {
     var w = P.isVariant(t) ? P.VARIANT_BOOST : 1;
     /* 跨月业务与合法立项入口提高抽取机会，仍通过原有职责、冷却和来源闸门。 */
     w *= P.crossMonthWeight(t, s);
     /* 项目状态权重（第五步第二层）：停滞越久越容易被推上台面。 */
     w *= P.projStateWeight(t, s);
-    if (P.isDerived(s, t)) w *= P.DERIVED_W;
+    if (P.isDerived(s, t, pid)) w *= P.DERIVED_W;
     /* 科室取向系数（配比池）：本职题材抬高、其余按配比摊、层级越高越平。
      * 只乘权重不改资格——与来源配额、冷却、角色闸门全部正交。 */
     var SEC = ST.cfg.secRatio;
@@ -392,17 +393,19 @@
    * 保留三样：① 放一放出池（dropRate）；② 少玩优先（防重复，非策略）；
    * ③ 单来源硬上限 ≤ 1/3（6 席 → 每来源最多 2 件，用户 2026-11-10 定稿）。
    * ④ 变体族加权提升 + 保底席位（2026-11-16，见上）。 */
-  P.draw = function (s, n, list) {
+  P.draw = function (s, n, list, pid) {
     n = n || 6;
     var rng = ST.svc.rng.stream(s, 'draw');
-    var pool = P.pushable(s, list);
+    /* 投放循环入口算一次身份，循环内逐模板不再重算 describe（性能） */
+    var id = pid || (ST.svc.office && ST.svc.office.describe(s));
+    var pool = P.pushable(s, list, id);
 
     /* 跨级开放档每轮上限（2026-11-16 通用性开放配套）：
      * 本角色原生事务始终是月度主体，跨级档少量穿插。与「单来源 ≤ 1/3」
      * 同一设计哲学：draw(s,n) 一轮内 derived 最多 max(1, ⌊n/4⌋) 件
      * （8 张抽 2 件；drawByScope 分两路各算各的，月度合计仍 ≤ ~1/4）。 */
     var derCap = Math.max(1, Math.floor(n / 4));
-    var isDer = function (t) { return P.isDerived(s, t); };
+    var isDer = function (t) { return P.isDerived(s, t, id); };
 
     /* 原生档推量不足即触发回收：按「最久没出现」排，**原生档排前、跨级档垫底**——
      * 先回收本角色原生模板（含已玩满的），跨级档只补余量。
@@ -411,7 +414,7 @@
     var natPush = 0;
     pool.forEach(function (t) { if (!isDer(t)) natPush++; });
     if (pool.length < n || natPush < n - derCap) {
-      var all = ST.svc.inst.pickable(s, list);
+      var all = ST.svc.inst.pickable(s, list, id);
       var now = P.monthIndex(s);
       var lastOf = function (t) {
         var v = P.lastSeen(s, t.id);
@@ -433,7 +436,7 @@
       var k = (s.evSkip && s.evSkip[t.id]) || 0;
       if (k > 0 && rng.next() < P.dropRate(t, k)) return null;      // 被放掉的这次不出
       var rarity = (t.factFill || P.isEntryTpl(t)) ? 1 : 1 / (1 + P.played(s, t.id));  // 入口卡同 factFill：不因复用衰减（政绩唯一入口，2026-12-13）
-      return { t: t, w: rarity * (0.85 + 0.3 * rng.next()) * P.weightOf(s, t), _der: isDer(t) };
+      return { t: t, w: rarity * (0.85 + 0.3 * rng.next()) * P.weightOf(s, t, id), _der: isDer(t) };
     }).filter(Boolean);
 
     if (scored.length < n) {
@@ -444,7 +447,7 @@
       rest.sort(function (a, b) { return (isDer(a) ? 1 : 0) - (isDer(b) ? 1 : 0); });
       rest.forEach(function (t) {
         if (scored.length >= n) return;
-        scored.push({ t: t, w: 0.5 * P.weightOf(s, t), _der: isDer(t) });
+        scored.push({ t: t, w: 0.5 * P.weightOf(s, t, id), _der: isDer(t) });
       });
     }
 
@@ -456,7 +459,7 @@
      * 只在 n>=1 且确有变体族候选且该来源未达本轮上限时生效，绝不挤占 4:1:1:2 配额。 */
     if (n >= 1) {
       var vCands = scored.filter(function (x) {
-        var kk = P.sourceOf(s, x.t);
+        var kk = P.sourceOf(s, x.t, id);
         return P.isVariant(x.t) && (srcUsed[kk] || 0) < P.srcCap(kk, n, s);
       });
       if (vCands.length) {
@@ -468,7 +471,7 @@
         }
         picks.push(vPick.t);
         if (vPick._der) derUsed++;
-        var vSource = P.sourceOf(s, vPick.t);
+        var vSource = P.sourceOf(s, vPick.t, id);
         srcUsed[vSource] = (srcUsed[vSource] || 0) + 1;
         var vAt = scored.indexOf(vPick);
         if (vAt >= 0) scored.splice(vAt, 1);
@@ -483,7 +486,7 @@
        * 才放行跨级档（饿死兜底，宁多勿缺）。 */
       var hasNat = scored.some(function (x) { return !x._der; });
       var cands = scored.filter(function (x) {
-        var k = P.sourceOf(s, x.t);
+        var k = P.sourceOf(s, x.t, id);
         if ((srcUsed[k] || 0) >= P.srcCap(k, n, s)) return false;
         if (x._der && derUsed >= derCap && hasNat) return false;
         return true;
@@ -497,7 +500,7 @@
       }
       picks.push(pick.t);
       if (pick._der) derUsed++;
-      var pickSource = P.sourceOf(s, pick.t);
+      var pickSource = P.sourceOf(s, pick.t, id);
       srcUsed[pickSource] = (srcUsed[pickSource] || 0) + 1;
       var at = scored.indexOf(pick);
       if (at >= 0) scored.splice(at, 1);

@@ -90,18 +90,27 @@
     }, pool.length);
     return title.slice(0, cut + 1) + pool[pickVariant(used, textHash(tpl.id + ':' + uid), pool.length)];
   };
+  /* 模板 id → 模板 的惰性映射（性能）：replayKindUsed 逐条目查模板，
+   * 原实现 C.all().filter(...)[0] 是全库线性扫描，月度渲染 O(条目²×全库)。 */
+  var byIdCache = null;
+  function tplById(id) {
+    if (!byIdCache) {
+      byIdCache = {};
+      (C.all ? C.all() : []).forEach(function (t) { if (t && t.id) byIdCache[t.id] = t; });
+    }
+    return byIdCache[id] || null;
+  }
   /* 同月同款变体重放：遍历月度条目，对先于本条（uid 首次出现前）的同款
    * 模板重放「哈希取变体 + 撞用让位」过程，得到已用变体集合。uid 不在
    * 条目里（直测、池内预览）时全部同款都算已用，保守错开。 */
   function replayKindUsed(s, uid, kindOf, poolLen) {
     var used = {};
     if (!poolLen || !s || !s.monthEvents || !s.monthEvents.items) return used;
-    var all = C.all ? C.all() : null;
     for (var i = 0; i < s.monthEvents.items.length; i++) {
       var it = s.monthEvents.items[i];
       if (!it || !it.tplId) continue;
       if (uid != null && it.uid === uid) break;
-      var t = all && all.filter(function (x) { return x.id === it.tplId; })[0];
+      var t = tplById(it.tplId);
       if (t && kindOf(t)) {
         var idx = textHash(t.id + ':' + it.uid) % poolLen, bump = 0;
         while (used[idx] && bump++ < poolLen) idx = (idx + 1) % poolLen;

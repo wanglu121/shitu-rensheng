@@ -83,37 +83,38 @@
     return Math.max(1, Math.min(2, Math.floor(n * 0.4)));
   }
 
-  /* 池里这条事务「当前能不能推」：角色位、阶段闸门、条线都要匹配 */
-  function pushableOne(s, it) {
+  /* 池里这条事务「当前能不能推」：角色位、阶段闸门、条线都要匹配
+   * id：调用方在循环入口算好的 describe(s) 结果（性能，见 instantiate.roleOf 注） */
+  function pushableOne(s, it, id) {
     var t = tplById(it.tplId);
     if (!t) return false;
-    if (it.person) return ST.svc.inst.authorized(s, t, 'personal');
-    if (!ST.svc.inst.authorized(s, t, it.person ? 'personal' : 'daily')) return false;
+    if (it.person) return ST.svc.inst.authorized(s, t, 'personal', id);
+    if (!ST.svc.inst.authorized(s, t, it.person ? 'personal' : 'daily', id)) return false;
     /* 注意：事务已在池里，就不再受「模板玩过次数」限制——
      * maxPlays 管的是「要不要再生成一条新事务」，不是「已在池里的能不能推」。 */
     var gate = ST.svc.inst.gateOf(s.lv || 0);
     /* 主题族：按「等级 × 系统口」取生效变体，闸门用该变体自己的 phase。
      * 顶层 phase 只是注册时的代表值，不能拿来粗筛（各变体相位不同）。 */
     if (t.variants) {
-      var vv = ST.svc.inst.variantOf(t, s);
+      var vv = ST.svc.inst.variantOf(t, s, id);
       if (!vv) return false;
       if (gate.indexOf((typeof vv.phase === 'number') ? vv.phase : t.phase) < 0) return false;
     } else {
       /* 角色开放（2026-11-16）：native/derived 都可推，matrix=no 仍排除 */
-      if (!ST.svc.inst.roleAllows(s, t)) return false;
+      if (!ST.svc.inst.roleAllows(s, t, id)) return false;
       if (gate.indexOf(t.phase) < 0) return false;
     }
-    if ((t.line || 'gov') !== ST.svc.inst.lineOf(s)) {
+    if ((t.line || 'gov') !== ST.svc.inst.lineOf(s, id)) {
       /* 跨条线的只在无本线可选时才推（与 pickable 的兜底口径一致） */
-      if (ST.svc.inst.pickable(s, [t]).length === 0) return false;
+      if (ST.svc.inst.pickable(s, [t], id).length === 0) return false;
     }
     return true;
   }
 
-  function pushable(s) {
+  function pushable(s, id) {
     var p = s.pool || [];
     var n = 0;
-    for (var i = 0; i < p.length; i++) if (!p[i].inMonth && !shownCase(s,p[i]) && pushableOne(s, p[i])) n++;
+    for (var i = 0; i < p.length; i++) if (!p[i].inMonth && !shownCase(s,p[i]) && pushableOne(s, p[i], id)) n++;
     return n;
   }
 
@@ -129,7 +130,7 @@
     { id: 'cooling',   tiers: [0, 1],    test: function (s, it) { return !(it.cool > 0); } },
     { id: 'shownCase', tiers: [0, 1, 2], test: function (s, it) { return !shownCase(s, it); } },
     { id: 'esc',       tiers: [0, 1, 2], test: function (s, it) { return !it.esc; } },
-    { id: 'pushable',  tiers: [0, 1, 2], test: function (s, it) { return pushableOne(s, it); } },
+    { id: 'pushable',  tiers: [0, 1, 2], test: function (s, it, ctx, id) { return pushableOne(s, it, id); } },
     { id: 'projState', tiers: [0, 1, 2], test: function (s, it) {
       /* 项目状态闸门（第五步第二层）：声明 projState 的模板只在当前部门
        * 存在匹配状态的项目时放行——分支事件是项目「长」出来的，不是抽出来的。
@@ -164,15 +165,15 @@
   /* 一条池内实例在某档位下能否上台面（true=放行）。
    * 调试用 eligibleWhy 返回拦下它的规则 id，null=放行——
    * 「这张卡这个月为什么没上」直接看答案，不再靠读代码倒推。 */
-  function eligibleWhy(s, it, tier, ctx) {
+  function eligibleWhy(s, it, tier, ctx, id) {
     for (var i = 0; i < RULES.length; i++) {
       var r = RULES[i];
       if (r.tiers.indexOf(tier) < 0) continue;
-      if (!r.test(s, it, ctx)) return r.id;
+      if (!r.test(s, it, ctx, id)) return r.id;
     }
     return null;
   }
-  function eligible(s, it, tier, ctx) { return eligibleWhy(s, it, tier, ctx) == null; }
+  function eligible(s, it, tier, ctx, id) { return eligibleWhy(s, it, tier, ctx, id) == null; }
 
   /* ===== 月度形势（第四步：来源配额主题化）=====
    * 目标：破掉「每月固定 4:1:1:2」的配方感——波动挂在游戏世界的日历结构上，
@@ -243,8 +244,10 @@
     s.peopleNeglect = people > 0 ? 0 : Math.min(6, (s.peopleNeglect || 0) + 1);
   };
 
-  /* 按需补足：低于 θ 就补到 TARGET，只在可推模板里抽（3.5.5 ④无变化续生成） */
-  function refill(s) {
+  /* 按需补足：低于 θ 就补到 TARGET，只在可推模板里抽（3.5.5 ④无变化续生成）
+   * id：调用方可传循环入口算好的 describe(s)（性能）；未传则入口自算一次。 */
+  function refill(s, id) {
+    id = id || (ST.svc.office && ST.svc.office.describe(s));
     s.pool = s.pool || [];
     /* 历史池里若有突发事件模板的实例（旧存档），一次性清掉：
      * 它们只能走 G.dueIncident 通道，留在池里永远推不出来 */
@@ -263,7 +266,7 @@
      * 实测不办事件的极端局面下池子涨到 475，`E.nextMonth` 慢到 1.5s。 */
     s.pool = s.pool.filter(function (it) {
       if (it.inMonth || (it.esc && it.esc > 0)) return true;
-      return pushableOne(s, it);
+      return pushableOne(s, it, id);
     });
     /* 池硬顶（性能兜底）：正常局面 pruning 已把池压在 TARGET 附近；
      * 万一（不办事的极端局面）超出 2×TARGET，从最老的开始挤掉。
@@ -282,7 +285,7 @@
       for (var di = 0; di < overflow && di < sorted.length; di++) drop[s.pool[sorted[di]].uid] = 1;
       s.pool = s.pool.filter(function (it) { return !drop[it.uid]; });
     }
-    var push = pushable(s);
+    var push = pushable(s, id);
     var need = Math.max(0, S.TARGET - s.pool.length);
     /* 池子虽满、但「能推的」不足 θ 时，仍要补——否则会出现有池无用
      * （池里剩的全是旧职级/旧角色位的事务，玩家抽不出东西） */
@@ -292,14 +295,14 @@
     s.pool.forEach(function (it) { inPool[it.tplId] = (inPool[it.tplId] || 0) + 1; });
     var cand = ST.svc.inst.pickable(s, list().filter(function (t) {
       return t.source !== 'incident';   /* 突发事件不入日常池（3.5.1 第 2 类） */
-    }));
+    }), id);
     /* 池里已经有同一模板的少抽些，避免池子被同一件事占满 */
     var fresh = cand.filter(function (t) { return !inPool[t.id]; });
     var src = fresh.length >= need ? fresh : cand;
     /* 用户 2026-11-10：补池改**纯随机**——删 40% 非 bureau 预留与 70% 本线配额
      * （策略填充）。来源平衡由抽取端的单来源 ≤ 1/3 配额保证；模板来源分布
      * 靠内容层扩容自然均衡，不靠补池倾斜。 */
-    var picks = ST.svc.pool.draw(s, need, src);
+    var picks = ST.svc.pool.draw(s, need, src, id);
     var added = 0;
     var seenFp = {};
     var byTpl = {};
@@ -364,13 +367,13 @@
    * polaff/transport 一度只有 3 张）若坚持 COOL=2，冷却会把候选抽空，
    * 当月事件数掉到 5 件（repro 种子 2026 的 m16/m18/m20）。
    * 口径：本线可推 ≥14 张用 COOL=2；不足则降到 1，只保「不连出两月」。 */
-  function coolOf(s) {
+  function coolOf(s, id) {
     var PLy = ST.svc.pool;
     var base = (PLy && PLy.COOL) || 2;
     var n = 0;
     try {
       var all = (ST.content && ST.content.all) ? ST.content.all() : [];
-      n = ST.svc.inst.pickable(s, all).length;
+      n = ST.svc.inst.pickable(s, all, id).length;
     } catch (e) { return base; }
     return n >= 14 ? base : 1;
   }
@@ -379,15 +382,17 @@
    * 用户 m10175④：冷却期内（P.COOL 个月）的模板不许再上台面——池子里那两件
    * 「食品腐坏」没办完，旧实现每月都把它们推回来，观感就是同一件事连出数月。
    * 先按严格口径抽；不够才放宽，且放宽后仍避开最近露面的。 */
-  function pickFromPool(s, n) {
+  function pickFromPool(s, n, id) {
     var r = ST.svc.rng.stream(s, 'draw');
     var PL = ST.svc.pool;
-    var COOLN = coolOf(s);
+    /* 投放循环入口算一次身份，循环内逐卡不再重算 describe（性能） */
+    id = id || (ST.svc.office && ST.svc.office.describe(s));
+    var COOLN = coolOf(s, id);
     var ctx = { COOLN: COOLN };
     /* 档位：0=原 strict（全部规则），1=原放宽（去模板冷却）。判定统一走资格管道。 */
     function cands(tier) {
       return (s.pool || []).filter(function (it) {
-        return eligible(s, it, tier, ctx);
+        return eligible(s, it, tier, ctx, id);
       });
     }
     /* 用户 2026-11-12：来源配额按 本部门:跨部门:上级:民生 = 4:1:1:2（合计 8）——
@@ -411,7 +416,7 @@
          * （池子偏科且冷却把别源抽空）才退回全量兜底（不饿腹）。这保证
          * 本部门:跨部门:上级:民生 = 4:1:1:2 的配额真实成立，不会把跨部门/上级推过量。 */
         var room = cand.filter(function (c) {
-          var kk = PL.sourceOf(s, tplById(c.tplId));
+          var kk = PL.sourceOf(s, tplById(c.tplId), id);
           /* 月度配额按固定 8 张基数核算（本部门:跨部门:上级:民生 = 4:1:1:2），
            * 不随本次抽卡数 n 缩放——否则补池大批量抽（need 可达 S.TARGET=96）
            * 会把跨部门上限放大到 4，池子被跨部门撑偏（用户 2026-11-12：跨部门过高）。 */
@@ -439,7 +444,7 @@
         for (k = 0; k < room.length; k++) { x -= w[k]; if (x <= 0) break; }
         if (k >= room.length) k = room.length - 1;
         var picked = room[k];
-        var pk = PL.sourceOf(s, tplById(picked.tplId));
+        var pk = PL.sourceOf(s, tplById(picked.tplId), id);
         out.push(picked);
         PL._bumpSrc(s, pk);
         /* 同月不出现同一模板两次：从 cand 移除同模板（含跨来源的同一 tplId）。
@@ -481,7 +486,7 @@
      * 其余必须是本部门专业事务（市场监管局＝食品、抽检、执法报表；教育局＝学籍、
      * 招生、安全）。多出来的通用事务就地换成本线的池内条目；本线实在没有候补，
      * 才允许超出配额——宁可见到通用事务，也不给空白月。 */
-    if (out.length > 1 && ST.svc.inst.lineOf(s) !== 'dept' && ST.svc.inst.lineOf(s) !== 'gov') {
+    if (out.length > 1 && ST.svc.inst.lineOf(s, id) !== 'dept' && ST.svc.inst.lineOf(s, id) !== 'gov') {
       var cap = genCap(n || S.SLOTS);
       var genIdx = [], ownIdx = [];
       out.forEach(function (it, i) { (isGenTpl(s, it.tplId) ? genIdx : ownIdx).push(i); });
@@ -516,7 +521,7 @@
     if (!out.length) {
       /* 口径 = 资格管道 2 档（wasLast 硬底线保留，冷却全放） */
       var rest = (s.pool || []).filter(function (it) {
-        return eligible(s, it, 2);
+        return eligible(s, it, 2, null, id);
       });
       rest.sort(function (a, b) {
         return P_lastOf(s, a.tplId) - P_lastOf(s, b.tplId);
@@ -552,10 +557,10 @@
         if (vPool.length) {
           var vr2 = ST.svc.rng.stream(s, 'variant_guard');
           var vPick = vPool[Math.floor(vr2.next() * vPool.length)] || vPool[0];
-          var vSrc = PL.sourceOf(s, tplById(vPick.tplId));
+          var vSrc = PL.sourceOf(s, tplById(vPick.tplId), id);
           var swapAt = -1;
           for (var si = 0; si < out.length; si++) {
-            var sSrc = PL.sourceOf(s, tplById(out[si].tplId));
+            var sSrc = PL.sourceOf(s, tplById(out[si].tplId), id);
             if (sSrc === vSrc) { swapAt = si; if (isGenTpl(s, out[si].tplId)) break; }
           }
           if (swapAt >= 0) out[swapAt] = vPick;
@@ -568,7 +573,7 @@
     /* 保底旧卡和同来源替换也进入真实来源账，后续现生成不能再次占用同一份额度。 */
     if (PL && PL.initMonthSrc) {
       PL.initMonthSrc(s);
-      out.forEach(function (it) { PL._bumpSrc(s, PL.sourceOf(s, tplById(it.tplId))); });
+      out.forEach(function (it) { PL._bumpSrc(s, PL.sourceOf(s, tplById(it.tplId), id)); });
     }
     return out;
   }
@@ -600,9 +605,11 @@
   /* ---- 月度兜底链：名额兜底 → 现生成补位 → 最后防线 ----
    * 自 G.monthly 尾段逐字迁入（第二步）。s / items 由调用方传入；
    * PLy / sceneOf2 / sortFn / famOk 等局部量随函数体一并迁入，var 提升语义不变。 */
-  function fillShortfall(s, items) {
+  function fillShortfall(s, items, id) {
     /* 名额兜底（用户 m10955③）：池子再薄、冷却再紧，本月清单也不得少于 8 件
-     * （派生/链节点照常占位，突发不占）。挑最久没露面、且不是上月刚出过的旧事补上。 */
+     * （派生/链节点照常占位，突发不占）。挑最久没露面、且不是上月刚出过的旧事补上。
+     * id：调用方可传循环入口算好的 describe(s)（性能）；未传则入口自算一次。 */
+    id = id || (ST.svc.office && ST.svc.office.describe(s));
     var filled = items.filter(function (x) { return x && !x.incident; }).length;
     var needTop = S.SLOTS - filled;
     if (needTop > 0) {
@@ -615,7 +622,7 @@
       var fpOk = [], fpCold = [], fpUsed = [], famOk = [];
       (s.pool || []).forEach(function (it) {
         /* 基础口径 = 资格管道 2 档（inMonth/esc/shownCase/pushable/wasLast） */
-        if (!eligible(s, it, 2)) return;
+        if (!eligible(s, it, 2, null, id)) return;
         /* 用户 m18422 + m22263：先补「具体事件也在冷却期外」的；不够补冷却中的；
          * 最后才放行「这局已经演过一次的无槽位模板」——6 件必须保障（优先级高于
          * 去重），但能避就避。 */
@@ -635,7 +642,7 @@
       for (var tp = 0; tp < restP2.length && needTop > 0; tp++) {
         var ti = restP2[tp];
         if (haveTpl2[sceneOf2(ti.tplId)]) continue;
-        var tsrc = PLy.sourceOf(s, tplById(ti.tplId));
+        var tsrc = PLy.sourceOf(s, tplById(ti.tplId), id);
         /* 用户 2026-11-12：名额兜底也要守来源配额（本部门:跨部门:上级:民生 = 4:1:1:2）。
          * 否则池子偏科时，兜底会把跨部门/上级塞过量，破坏比例。
          * 同 pickFromPool.weigh：某来源满额且后面还有别源可补就跳过；
@@ -661,7 +668,7 @@
       items.forEach(function (it) {
         if (!it.chain) supplySeen[familyKey(tplById(it.tplId))] = true;
       });
-      var supply = ST.svc.inst.pickable(s, list()).filter(function (t) {
+      var supply = ST.svc.inst.pickable(s, list(), id).filter(function (t) {
         return t.source !== 'incident' && !isFollowTpl(t) && !supplyP.wasLast(s, t.id);
       });
       supply.sort(function (a, b) {
@@ -669,11 +676,11 @@
           ST.svc.rng.hash(s.seed + '|supply|' + a.id) - ST.svc.rng.hash(s.seed + '|supply|' + b.id);
       });
       for (var sp = 0; sp < supply.length && missingDaily > 0; sp++) {
-        var st = supply[sp], supplySrc = supplyP.sourceOf(s, st);
+        var st = supply[sp], supplySrc = supplyP.sourceOf(s, st, id);
         var supplyScene = familyKey(st);
         if (supplySeen[supplyScene] || supplyP._srcUsed(s, supplySrc) >= supplyP.srcCap(supplySrc, S.SLOTS, s)) continue;
         var supplyItem = { tplId: st.id };
-        if (!pushableOne(s, supplyItem)) continue;
+        if (!pushableOne(s, supplyItem, id)) continue;
         s.seq = (s.seq || 0) + 1; supplyItem.uid = 't' + s.seq;
         var supplyVals = newSlotVals(st, s, supplyItem.uid);
         if(st.factFill)supplyItem.caseFacts=supplyVals.caseFacts;
@@ -704,7 +711,7 @@
           for (var tq = 0; tq < famOk.length && missingDaily > 0; tq++) {
             var tj = famOk[tq];
             if (usedSpare[tj.uid]) continue;
-            var tsrcF = PLy.sourceOf(s, tplById(tj.tplId));
+            var tsrcF = PLy.sourceOf(s, tplById(tj.tplId), id);
             if (PLy && PLy._srcUsed && PLy._srcUsed(s, tsrcF) >= PLy.srcCap(tsrcF, S.SLOTS, s)) continue;
             if (passF < 2 && monthTpl2[tj.tplId]) continue;
             if (passF === 0 && tj.caseFacts && tj.caseFacts.defect != null &&
@@ -723,12 +730,12 @@
       items.forEach(function (x) { if (x && x.tplId) monthTpl3[x.tplId] = 1; });
       for (var passS = 0; passS < 2 && missingDaily > 0; passS++) {
         for (var sq2 = 0; sq2 < supply.length && missingDaily > 0; sq2++) {
-          var st2 = supply[sq2], src2 = supplyP.sourceOf(s, st2);
+          var st2 = supply[sq2], src2 = supplyP.sourceOf(s, st2, id);
           if (!supplySeen[familyKey(st2)]) continue;
           if (passS === 0 && monthTpl3[st2.id]) continue;
           if (supplyP._srcUsed(s, src2) >= supplyP.srcCap(src2, S.SLOTS, s)) continue;
           var item2 = { tplId: st2.id };
-          if (!pushableOne(s, item2)) continue;
+          if (!pushableOne(s, item2, id)) continue;
           var uid2 = 't' + ((s.seq || 0) + 1);
           var vals2 = newSlotVals(st2, s, uid2);
           if (passS === 0 && st2.factFill && vals2.caseFacts &&

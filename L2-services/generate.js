@@ -1213,13 +1213,17 @@
      * 重新塞回来（同月两张卡是同一件事）——这里按 tplId 排重。 */
     if (poolPicks.length < nDraw) {
       var PLx = ST.svc.pool;
+      /* 月内身份只算一次（性能）：monthly 期间 s.post 不变，coolOf 的全库
+       * pickable 扫描结果在补位循环里逐模板重算是纯浪费。 */
+      var pidM = ST.svc.office ? ST.svc.office.describe(s) : null;
+      var COOLN_M = coolOf(s, pidM);
       /* 现生成这一路的排重也按场景键（2026-11-17）：跨线框架副本 tplId 不同，
        * 只按 tplId 排重，同月仍可能并排两张「服务大厅」。 */
       var sceneOfT = function (t) { return familyKey(t); };
       var usedTpl = {};
       poolPicks.forEach(function (it) { usedTpl[sceneOfT(tplById(it.tplId))] = 1; });
       var needN = nDraw - poolPicks.length;
-      var coolFn = (PLx && PLx.inCool) ? function (t) { return PLx.inCool(s, t.id, coolOf(s)); } : function () { return false; };
+      var coolFn = (PLx && PLx.inCool) ? function (t) { return PLx.inCool(s, t.id, COOLN_M); } : function () { return false; };
       /* 现生成这一路也必须过冷却（用户 m10175④）：否则池子空/薄时会立刻把上月
        * 刚露过面的模板重新塞回来，观感还是「同一件事连出几个月」。 */
       var lastFn = (PLx && PLx.wasLast) ? function (t) { return PLx.wasLast(s, t.id); } : function () { return false; };
@@ -1230,7 +1234,7 @@
         var fp2 = '';
         try {
           var v2 = newSlotVals(t, s, uid);
-          var raw2 = fpParts(t, v2, ST.svc.inst.roleOf(s));
+          var raw2 = fpParts(t, v2, ST.svc.inst.roleOf(s, pidM));
           markNoSlot(s, ST.svc.rng.hash(raw2), t);
           fp2 = ST.svc.rng.hash(raw2);
         } catch (e) { fp2 = t.id + '#' + uid; }
@@ -1254,7 +1258,7 @@
         var tier = fpTier(s, fp2);
         /* 同场景（跨线副本）上月刚露面：不直接丢，降档候补——保供优先于场景去重。
          * factFill 同族冷却中降到底档（3），其余场景冷却降一档（1）。 */
-        if (PLx && PLx.sceneInCool && PLx.sceneInCool(s, t, coolOf(s))) tier = t.factFill ? 3 : Math.max(tier, 1);
+        if (PLx && PLx.sceneInCool && PLx.sceneInCool(s, t, COOLN_M)) tier = t.factFill ? 3 : Math.max(tier, 1);
         buckets[tier].push(rec);
       });
       var ordered = buckets[0].concat(buckets[1], buckets[2], buckets[3]);
@@ -1357,7 +1361,7 @@
     }
     /* 名额兜底、现生成补位与最后防线（池内同族三档递降→现生成同族两档）：
      * 实现在 supply.js（第二步迁入），逐字接管，rng 流与调用序不变。 */
-    ST.svc.supply.fillShortfall(s, items);
+    ST.svc.supply.fillShortfall(s, items, pidM);
     /* 实情句同月去重（2026-12-13 言之有物）：上台面条目逐条重分配，池条目同步更新。
      * usedExt 跨条目累积，同月句面不重复；subFacts 不进 caseFacts、不进指纹。 */
     var subUsed = {};

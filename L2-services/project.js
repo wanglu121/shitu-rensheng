@@ -443,6 +443,15 @@
     return { band: band, col: col, res: res };
   }
 
+  /* 只读结算预览（自动玩手用）：给定动作，按该项目当前阶段与实情返回矩阵结算格。
+   * 不消耗随机数、不改状态——玩手据此像老玩家一样预判「这一手推不推得动」，
+   * 不再被选项标称档位误导（verify 标 great 但矩阵判 idle，项目永远停在原地）。 */
+  P.outcomeOf = function (s, p, act) {
+    if (!p || !act) return null;
+    var st = p.stages[Math.min(p.stageIdx, p.stages.length - 1)];
+    return matrixResult(s, p, st, act).res;
+  };
+
   P.makeInstance = function (s, p) {
     var st = P.stageOf(p);
     var famKey = familyOf(p.cluster);

@@ -188,17 +188,39 @@
   };
 
   /* ---- 变体查找：等级 × 系统口 × 座位 逐级退回 ----
-   * 'M@gov.dept' → 'M@gov' → 'M'。都没有 → null（这张卡对该玩家不可见）。 */
+   * 'M@gov.dept' → 'M@gov' → 'M'。都没有 → null（这张卡对该玩家不可见）。
+   * 纯查表（模板与 bandViews 加载后静态），结果记忆化在模板对象上——
+   * 投放循环逐模板调用，是剖析热点之一（性能）。 */
   T.variantFor = function (t, role, sysCls, seat, band) {
     if (!t || !t.variants) return null;
+    var ck = role + '|' + sysCls + '|' + seat + '|' + band;
+    /* 记忆化桶用不可枚举属性：不随 JSON 拷贝/存档序列化走——
+     * 测试与存档对模板做深拷贝后，枚举缓存会把未失效的旧结果带进副本
+     * （实测：套件 copy(crisis) 后改 variant，命中副本里的陈旧 memo）。 */
+    if (!t._vFor) Object.defineProperty(t, '_vFor', { value: {}, enumerable: false });
+    var memo = t._vFor;
+    if (Object.prototype.hasOwnProperty.call(memo, ck)) return memo[ck];
     function view(v) { return v && v.bandViews ? v.bandViews[band] || null : v || null; }
+    var out;
     if (sysCls) {
       if (seat && t.variants[role + '@' + sysCls + '.' + seat]) {
-        return view(t.variants[role + '@' + sysCls + '.' + seat]);
+        out = view(t.variants[role + '@' + sysCls + '.' + seat]);
+      } else if (t.variants[role + '@' + sysCls]) {
+        out = view(t.variants[role + '@' + sysCls]);
+      } else {
+        out = view(t.variants[role]);
       }
-      if (t.variants[role + '@' + sysCls]) return view(t.variants[role + '@' + sysCls]);
+      /* crossLine 卡（harvest 通用工程卡）只建了 gov 系统口的岗位席；
+       * 机关综合/议事机构/司法/监督等系统口按 gov 席退回，保证任何系统口都有立项通道
+       * （政绩唯一来源是项目链，DAILY_POL=0）。 */
+      if (!out && t.crossLine && t.variants[role + '@gov']) {
+        out = view(t.variants[role + '@gov']);
+      }
+    } else {
+      out = view(t.variants[role]);
     }
-    return view(t.variants[role]);
+    memo[ck] = out;
+    return out;
   };
 
   /* ---- 取字符串里的全部占位符：{subject} / {amount} ---- */

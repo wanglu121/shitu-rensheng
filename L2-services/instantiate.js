@@ -24,10 +24,27 @@
   var KIND2ROLE = { staff: 'C', clerk: 'C', inner: 'C', deputy: 'D', exec: 'E', chief: 'M', chair: 'P' };
   I.KIND2ROLE = KIND2ROLE;
 
-  I.roleOf = function (s) {
-    if (ST.svc.office) return ST.svc.office.describe(s).role;
+  /* pid（precomputed identity）：调用方在投放循环入口算一次 describe(s) 传下来，
+   * 循环内逐模板不再重算（性能：每月 34 万次 describe 的根因是
+   * authorized/roleOf/seatOf 在 supply/pool 循环里逐模板重复调用）。
+   * 传 pid 的前提是本次调用链内 s.post 不变——supply/pool 的选取函数满足。 */
+  I.roleOf = function (s, pid) {
+    if (ST.svc.office) return (pid || ST.svc.office.describe(s)).role;
     var kind = (s && s.post && s.post.kind) || 'staff';
     return KIND2ROLE[kind] || 'C';
+  };
+
+  /* 本条线是否已有专属项目入口卡（crossLine 兜底判定，内容层加载后懒建缓存）。
+   * 入口卡 = 带 startProject 批准选项的模板；按其声明条线归集。 */
+  var entryLines = null;
+  I._entryLineOf = function (line) {
+    if (!entryLines) {
+      entryLines = {};
+      (ST.content && ST.content.templates || []).forEach(function (t) {
+        if (t && t.projectType && t.line) entryLines[t.line] = true;
+      });
+    }
+    return entryLines[line];
   };
 
   /* ---- 具体角色（第二维）：所在系统口 ----
@@ -35,48 +52,91 @@
    * roleOf 只回答「他做到哪一级」，这里回答「他坐在哪个系统口」。
    * 单一真源 = L0-config/posts.js 的 sysOf + poolClassOf（任命文书体系同一套），
    * 四口：gov 政府 / party 委员会（含纪委、监察院）/ npc 民大 / legal 法检。
-   * 与 variants 的 'M@gov' 这类键对应。 */
+   * 与 variants 的 'M@gov' 这类键对应。
+   * 结果只依赖岗位名几个字符串字段（纯函数），按字段逐一直等缓存——
+   * variantOf 逐模板调用，poolClassOf 的正则链是投放循环热点（性能）。
+   * 不拼缓存键字符串：逐字段 === 比较零分配，比 concat 快。 */
   I.sysClsOf = function (s) {
     var P = ST.cfg && ST.cfg.posts;
     if (!P || typeof P.poolClassOf !== 'function') return 'gov';
     var post = (s && s.post) || {};
+    var org = post.org || {};
+    var c = s._sysClsC;
+    if (c && c.t === post.title && c.d === post.deptName && c.sy === post.sys &&
+        c.ot === org.top && c.od === org.deptName && c.om === org.mid) return c.r;
+    var r;
     try {
-      var c = P.poolClassOf({
+      var v = P.poolClassOf({
         title: post.title, deptName: post.deptName, sys: post.sys, org: post.org
       });
-      return (['gov', 'party', 'legal', 'disc', 'npc'].indexOf(c) >= 0) ? c : 'gov';
-    } catch (e) { return 'gov'; }
+      r = (['gov', 'party', 'legal', 'disc', 'npc'].indexOf(v) >= 0) ? v : 'gov';
+    } catch (e) { r = 'gov'; }
+    s._sysClsC = { t: post.title, d: post.deptName, sy: post.sys,
+      ot: org.top, od: org.deptName, om: org.mid, r: r };
+    return r;
   };
 
   /* ---- 座位（第三维）：本级主官 vs 部门主官 ----
    * 用户点名「政府主官 / 部门主官」不能同卡：县长与县教育局长都是 M@gov，
    * 但卖地这件事上，县长是拍板总责、局长是提出用地需求的部门口径。
    * 单一真源 = L0-config/posts.js 的 GOV_CHIEF / GOV_DEPUTY（任命体系同一套）。 */
-  I.seatOf = function (s) {
+  I.seatOf = function (s, pid) {
     var post = (s && s.post) || {};
     var t = String(post.title || ''), d = String(post.deptName || '');
     var kind = String(post.kind || '');
+    /* 座位只由 kind/title/deptName + describe 的 govHead/committee 决定。
+     * 缓存只在传入 pid 时启用：describe 结果对象在岗位未变时恒同一引用
+     * （office.js 的 stamp 缓存覆盖 kind/title/deptName/org 全部字段），
+     * pid 引用相等 ⟹ 座位输入未变，可直接复用；无 pid 的调用方（逐事件
+     * 路径，非热点）照算，避免岗位就地改动时的陈旧风险。 */
+    if (pid) {
+      var c = s._seatC;
+      if (c && c.pid === pid) return c.r;
+    }
+    var r;
     /* ① 经办层：科员／主任科员 → staff；科长等内设负责人 → inner */
-    if (kind === 'staff' || /^(?:科员|办事员|主任科员)$/.test(t)) return 'staff';
-    var INNER_TITLE = /(?:科长|处长|股长|所长|队长|主任科员|警长)$/;
-    if (kind === 'inner' || kind === 'clerk' || INNER_TITLE.test(t)) return 'inner';
-    /* ② 本级主官／副职：一级政府、委员会、民大、法检监 */
-    var id = ST.svc.office && ST.svc.office.describe(s);
-    if (id && (id.govHead || id.committee) || /(?:人民政府|政务院)$/.test(d)) return 'head';
-    if (['npc','legal','disc'].indexOf(I.sysClsOf(s)) >= 0 &&
-        /^(?:主任|院长|检察长|副主任|副院长|副检察长|书记|副书记|常委|常务委员会委员)$/.test(t)) return 'head';
-    /* ③ 其余（局长／副局长等）＝部门本级 */
-    return 'dept';
+    if (kind === 'staff' || /^(?:科员|办事员|主任科员)$/.test(t)) r = 'staff';
+    else {
+      var INNER_TITLE = /(?:科长|处长|股长|所长|队长|主任科员|警长)$/;
+      if (kind === 'inner' || kind === 'clerk' || INNER_TITLE.test(t)) r = 'inner';
+      else {
+        /* ② 本级主官／副职：一级政府、委员会、民大、法检监 */
+        var id = pid || (ST.svc.office && ST.svc.office.describe(s));
+        if (id && (id.govHead || id.committee) || /(?:人民政府|政务院)$/.test(d)) r = 'head';
+        else if (['npc','legal','disc'].indexOf(I.sysClsOf(s)) >= 0 &&
+            /^(?:主任|院长|检察长|副主任|副院长|副检察长|书记|副书记|常委|常务委员会委员)$/.test(t)) r = 'head';
+        /* ③ 其余（局长／副局长等）＝部门本级 */
+        else r = 'dept';
+      }
+    }
+    if (pid) s._seatC = { pid: pid, r: r };
+    return r;
   };
 
-  /* ---- 变体解析：等级 × 系统口 × 座位，精确键优先、逐级退回 ---- */
-  I.variantOf = function (tpl, s) {
+  /* ---- 变体解析：等级 × 系统口 × 座位，精确键优先、逐级退回 ----
+   * pid 为 describe 缓存的身份对象时，结果按 (tpl, pid) 记忆化——
+   * 跳过 roleOf/sysClsOf/seatOf 推导与 variantFor 的字符串 memo 键拼接
+   * （性能：variantOf 月均 2.5 万次，字符串分配是 GC 占比高的来源之一）。 */
+  I.variantOf = function (tpl, s, pid) {
     if (!tpl || !tpl.variants) return null;
-    var role = I.roleOf(s), sysCls = I.sysClsOf(s), seat = I.seatOf(s);
     var T = ST.svc && ST.svc.template;
-    if (T && typeof T.variantFor === 'function') return T.variantFor(tpl, role, sysCls, seat, I.bandOf(s));
-    return tpl.variants[role + '@' + sysCls + '.' + seat] ||
-           tpl.variants[role + '@' + sysCls] || tpl.variants[role] || null;
+    if (pid) {
+      /* 不可枚举：缓存不随模板深拷贝/序列化走（见 template.variantFor 同款修正） */
+      if (!tpl._varC) Object.defineProperty(tpl, '_varC', { value: {}, enumerable: false });
+      var mc = tpl._varC;
+      if (mc.pid === pid) return mc.v;
+      var role = I.roleOf(s, pid), sysCls = I.sysClsOf(s), seat = I.seatOf(s, pid);
+      var v = (T && typeof T.variantFor === 'function') ?
+        T.variantFor(tpl, role, sysCls, seat, I.bandOf(s)) :
+        (tpl.variants[role + '@' + sysCls + '.' + seat] ||
+         tpl.variants[role + '@' + sysCls] || tpl.variants[role] || null);
+      mc.pid = pid; mc.v = v;
+      return v;
+    }
+    var role2 = I.roleOf(s, pid), sysCls2 = I.sysClsOf(s), seat2 = I.seatOf(s, pid);
+    if (T && typeof T.variantFor === 'function') return T.variantFor(tpl, role2, sysCls2, seat2, I.bandOf(s));
+    return tpl.variants[role2 + '@' + sysCls2 + '.' + seat2] ||
+           tpl.variants[role2 + '@' + sysCls2] || tpl.variants[role2] || null;
   };
 
   /* ---- 职级施事改写（2026-11-17 用户第三轮定稿）--------------------------
@@ -144,11 +204,12 @@
    *   dept → 具名但未铺内容的条线，以及未具名/冷门部门（通用部门事务，
    *          部门内业务居多、跨部门次之，不含明确条线业务） */
   I.LINE_ID = { '教育': 'edu', '发展改革': 'dev', '财政': 'fin', '公安': 'pub' };
-  /* 只依赖 deptName+band（纯字符串），缓存 —— 每月 pushable/draw 会对整池重复调用 */
+  /* 只依赖 deptName+band（纯字符串），缓存 —— 每月 pushable/draw 会对整池重复调用
+   * pid：调用方可传 describe(s) 结果，循环内不再重算（性能，见 roleOf 注） */
   var lineOfCache = {};
-  I.lineOf = function (s) {
+  I.lineOf = function (s, pid) {
     if (ST.svc.office) {
-      var identity = ST.svc.office.describe(s);
+      var identity = pid || ST.svc.office.describe(s);
       if (identity.committee) return 'party-lead';
       if (identity.unitSupport) return 'duty-' + identity.unitSupport;
       return identity.line;
@@ -220,7 +281,7 @@
     return (DP && DP.TIER_W && typeof DP.TIER_W.second === 'number') ? DP.TIER_W.second : 0.25;
   };
 
-  I.fitGate = function (tpl, vv, s) {
+  I.fitGate = function (tpl, vv, s, pid) {
     var F = ST.cfg && ST.cfg.fitness;
     if (!F) return true;
     /* 视角闸（用户 2026-11-18）：少数模板自带明确的层级/座位立场，
@@ -242,7 +303,7 @@
         if (/12315|村口|田埂|镇里|村民堵|大厅排队|窗口取号|亲自逐户|拿着锄头/.test(sceneText)) return false;
       }
     }
-    if (tpl.seatGate && tpl.seatGate.indexOf(I.seatOf(s)) < 0) return false;
+    if (tpl.seatGate && tpl.seatGate.indexOf(I.seatOf(s, pid)) < 0) return false;
     /* 二线档不生成须亲赴一线的处置类事件（3.5.3.1 生成禁区第三条、3.5.6）：
      * 模板声明 flags.frontline（须到场）的，不投给部门核心度在二线档及以下的岗位——
      * 政策研究室、文史参事类岗位不会被叫去塌方现场。此前 flags.frontline 只有声明、
@@ -256,7 +317,7 @@
      * （gov）分别投放自己的视角模板。存量声明 sysGate 的 12 张均为 xsys，
      * 在旁路已判过一次，这里再判同值无副作用；非 xsys 新增声明才真正受益。 */
     if (tpl.sysGate && tpl.sysGate.indexOf(I.sysClsOf(s)) < 0) return false;
-    var role = I.roleOf(s);
+    var role = I.roleOf(s, pid);
     var af = I.affairOf(tpl, vv);
     var tier = (F.matrix[role] || {})[af];
     var sz = (vv && typeof vv.size === 'number') ? vv.size : (tpl.size || 1);
@@ -323,7 +384,7 @@
      * ——原文不改写（病句规避），只是不对该角色开放。原生档不拦
      * （语料对其原生角色已自洽，全库原生档红线命中实测为 0）。
      * 静态查 bandFix 后的原文：越权动词是固定词，槽位渲染不影响命中。 */
-    if (I.roleAllows(s, tpl) === 'derived') {
+    if (I.roleAllows(s, tpl, pid) === 'derived') {
       var F3 = ST.cfg && ST.cfg.fitness;
       var g3 = ((vv && vv.opts) || tpl.opts || []).filter(function (o) { return o.tier === 'great'; })[0];
       var re3 = F3 && F3.optBanned && F3.optBanned[role];
@@ -343,32 +404,30 @@
    *              → 跨级开放档（pool.draw 里乘 DERIVED_W 降权，构成仍以原生为主）
    *   null       matrix 判 no（科员不议事、领导不经办琐事）→ 硬不可用
    * fitGate 仍会按 matrix/sizeHint/会议对等再拦一道，两处口径一致。 */
-  I.roleAllows = function (s, tpl) {
+  I.roleAllows = function (s, tpl, pid, vv) {
     if (!tpl) return null;
-    if (tpl.variants) return I.variantOf(tpl, s) ? 'native' : null;
-    var role = I.roleOf(s);
+    if (tpl.variants) return (vv || I.variantOf(tpl, s, pid)) ? 'native' : null;
+    var role = I.roleOf(s, pid);
     if ((tpl.roles || []).indexOf(role) >= 0) return 'native';
     /* 跨角色投放必须有真实版本；事务性质相同并不意味着处置权限相同。 */
     return null;
   };
 
-  I.authorized = function (s, tpl, channel) {
-    if (!tpl) return false;
-    if (tpl.caseKey && tpl.line !== 'follow' && (s.businessFlows || []).some(function (flow) {
-      return flow.key === tpl.caseKey && !flow.closed && !flow.handedOver &&
-        flow.ownerScope === ST.svc.project.scopeOf(s.post);
-    })) return false;
-    var O = ST.svc.office, id = O && O.describe(s);
-    var vv = I.variantOf(tpl, s);
+  /* authorized 主体：除在办流程查重外，全部判定只依赖 (tpl, channel, 身份对象)。
+   * 身份对象由 office.describe 按岗位 WeakMap 缓存（stamp 校验），轮岗/晋升换 post
+   * 即换对象——记忆化按对象同一性自然失效，无需逐点失效（性能：authorized
+   * 月均 1.2 万次、自采样占 8.7%，投放循环逐模板重复判定是剩余大头）。 */
+  I._authorizedBody = function (s, tpl, channel, id) {
+    var vv = I.variantOf(tpl, s, id);
     // 随人移交的是个人说明义务；适配副本没有原单位的办事权限。
     if (channel === 'personal') return tpl.ownerScope === 'personal' || tpl.line === 'follow';
     if (channel === 'incident' && (tpl.lvMin != null && s.lv < tpl.lvMin ||
         tpl.lvMax != null && s.lv > tpl.lvMax)) return false;
-    if (!I.roleAllows(s, tpl)) return false;
-    var line = I.lineOf(s), tl = tpl.line, owner = tpl.ownerLine, r = tpl.responsibility;
+    if (!I.roleAllows(s, tpl, id, vv)) return false;
+    var line = I.lineOf(s, id), tl = tpl.line, owner = tpl.ownerLine, r = tpl.responsibility;
     if (!owner) return false;
     var area = tpl.portfolio && ST.cfg.institutions.fieldOf(owner);
-    var coordinatorView = tpl.variants && tpl.variants[I.roleOf(s) + '@gov.head'];
+    var coordinatorView = tpl.variants && tpl.variants[I.roleOf(s, id) + '@gov.head'];
     if (coordinatorView && coordinatorView.bandViews)
       coordinatorView = coordinatorView.bandViews[I.bandOf(s)];
     var coordination = !!(id && id.govHead && ['D','E'].indexOf(id.role) >= 0 &&
@@ -387,32 +446,64 @@
           tl === 'trap' && tpl.ownerScope === 'unit' ||
           !id.unitSupport && id.govHead && (tpl.ownerScope === 'case' ||
             tl === 'crisis' && id.areas.indexOf(ST.cfg.institutions.fieldOf(owner)) >= 0))) return false;
-    } else if (tl !== line && !coordination) return false;
+    } else if (tl !== line && !coordination &&
+        !(tpl.crossLine && I.sysClsOf(s) === 'gov' &&
+          !/^duty-/.test(line) && !I._entryLineOf(line))) return false;
+    /* crossLine：内容侧声明的跨条线通用卡（harvest 项目卡「本机关拟实施…」），
+     * 政绩唯一来源是项目链（DAILY_POL=0），机关综合等无专属入口卡的政府口条线
+     * 靠这族通用工程卡获得立项通道。三条边界（验收口径固化）：
+     * ① 仅政府口——法律机关（法检监）、党委口、民大不取得行政工程项目入口；
+     * ② 仅兜底——本条线已有专属入口卡时不再放行，否则入口卡灌满池子，
+     *    立项频率失控（实测 36 月立项 30+、完工率 3%）；
+     * ③ 内设职责线（duty-*）只办自己的支持事务，不吃跨条线兜底。 */
     if (tpl.functionOnly && !(id && id.unitSupport && tl === 'duty-' + id.unitSupport)) return false;
     if (tl !== 'trap' && I.gateOf(s.lv || 0).indexOf(vv && typeof vv.phase === 'number' ? vv.phase : tpl.phase) < 0) return false;
     if ((tpl.authoredScenarios || channel !== 'incident' && channel !== 'pool') &&
-        !I.fitGate(tpl, vv, s)) return false;
+        !I.fitGate(tpl, vv, s, id)) return false;
     var raw = (vv && vv.opts) || tpl.opts || [];
-    var banned = ST.cfg.fitness && ST.cfg.fitness.optBanned && ST.cfg.fitness.optBanned[I.roleOf(s)];
+    var banned = ST.cfg.fitness && ST.cfg.fitness.optBanned && ST.cfg.fitness.optBanned[I.roleOf(s, id)];
     if (!tpl.variants && tl !== 'trap' && banned && raw.some(function (o) {
       return I.decisionKey(o.tier, o) !== 'improper' && banned.test(String(o.text || ''));
     })) return false;
     return true;
   };
 
-  I.pickable = function (s, list) {
+  I.authorized = function (s, tpl, channel, pid) {
+    if (!tpl) return false;
+    /* 在办流程查重是唯一依赖月内可变状态的判定（businessFlows 随立项/办结增删改），
+     * 保持在记忆化之外逐次判定；link 通道依赖 linkage 可变状态，同样不记忆化。 */
+    if (tpl.caseKey && tpl.line !== 'follow' && (s.businessFlows || []).some(function (flow) {
+      return flow.key === tpl.caseKey && !flow.closed && !flow.handedOver &&
+        flow.ownerScope === ST.svc.project.scopeOf(s.post);
+    })) return false;
+    var O = ST.svc.office, id = pid || (O && O.describe(s));
+    if (channel !== 'link' && id) {
+      /* 不可枚举：缓存不随模板深拷贝/序列化走（见 template.variantFor 同款修正） */
+      if (!tpl._authC) Object.defineProperty(tpl, '_authC', { value: {}, enumerable: false });
+      var mc = tpl._authC;
+      var me = mc[channel];
+      if (me && me.pid === id) return me.r;
+      var r = I._authorizedBody(s, tpl, channel, id);
+      mc[channel] = { pid: id, r: r };
+      return r;
+    }
+    return I._authorizedBody(s, tpl, channel, id);
+  };
+
+  I.pickable = function (s, list, pid) {
     var pool = list || (ST.content && ST.content.templates) || [];
     var band = I.bandOf(s);
+    var id = pid || (ST.svc.office && ST.svc.office.describe(s));
     /* 基层视角词：bandFix 只收敛机关层级词（省里/市里/县里），收敛不了辖区词——
      * 含这些词的模板视角钉死在乡镇层，硬投给中央玩家会出现
      * 「乡级排查变省级排查」的放大语感（用户 2026-11-10：越级观感）。 */
     var GRASS = /乡镇|各乡|各村|村里|村委会|村医|村口|田埂|乡里|村干部|驻村干部|乡镇政府|镇里/;
     return pool.filter(function (t) {
-      if (!I.authorized(s, t, 'pool')) return false;
-      var v = I.variantOf(t, s), view = v || t;
+      if (!I.authorized(s, t, 'pool', id)) return false;
+      var v = I.variantOf(t, s, id), view = v || t;
       if (band === 'central' && GRASS.test(view.title + ' ' + view.body) &&
           !(view.sceneScale === 'unit' && t.scope === 'internal')) return false;
-      return I.fitGate(t, v, s);
+      return I.fitGate(t, v, s, id);
     });
   };
 

@@ -759,10 +759,54 @@
   }
 
   /* ---------------- 对外：整块事件区 ---------------- */
+  /* 择岗自动挑选（验收/模拟用）：任免提议（晋升/重用/轮岗/降级/闲职）未落定时，
+   * 与玩家择岗浮层同口径选定一个去向并任命生效。good 取含量最高档（OF.build
+   * 已按 pv 降序，首项即最优），lazy 取最低档，mix 随机。任职复核未过时按
+   * 浮层逻辑清掉重拉一次合法候选；高层考察任命（seniorYear）不重拉。 */
+  EV.autoPick = function (s, mode) {
+    var OF = ST.svc.offers;
+    if (!OF) return;
+    var guard = 0;
+    while (s.pendingOffer && guard < 3) {
+      guard++;
+      var pend = s.pendingOffer;
+      var list = pend.list || [];
+      if (!list.length) { s.pendingOffer = null; break; }
+      var idx = mode === 'lazy' ? list.length - 1
+        : mode === 'mix' ? Math.floor(ST.svc.rng.stream(s, 'auto-offer').next() * list.length)
+        : 0;
+      if (OF.apply(s, idx)) break;
+      var type = pend.type, senior = pend.seniorYear != null;
+      s.pendingOffer = null;
+      if (senior || !OF.makePending(s, type)) break;
+    }
+  };
+
   /* 验收用：按策略自动办完本月三件（good=总选最优档 / lazy=总选最差 / mix=随机） */
   EV.autoPlay = function (s, mode) {
     var TIER = { poor: 0, pass: 1, good: 2, great: 3 };
     var rng = ST.svc.rng.stream(s, 'auto');
+    /* 项目链选项打分：按矩阵结算格预判「推不推得动」，不再被标称档位误导
+     * （verify 标 great 但矩阵判 idle，玩手反复核实、项目永远停在原地）。
+     * 推进 > 部分推进 > 搁置类 > 烂尾；瞒报即便侥幸推进也重罚（好玩家不瞒报）。
+     * 立项阶段（stageIdx=0）矩阵未定义，按动作语义静态排序：核准类优先。 */
+    function chainScore(ev, o) {
+      var PRJ = ST.svc.project;
+      var p = PRJ && PRJ.byUid ? PRJ.byUid(s, ev.uid) : null;
+      if (!p || !o.act) return TIER[o.tier] || 0;
+      if (p.stageIdx === 0) {
+        var INIT_RANK = { condition: 6, verify: 5, push: 3, defer: 1, conceal: -5 };
+        return (INIT_RANK[o.act] != null ? INIT_RANK[o.act] : 0) + (TIER[o.tier] || 0) * 0.1;
+      }
+      var res = PRJ.outcomeOf(s, p, o.act);
+      if (!res) return TIER[o.tier] || 0;
+      var adv = res.advance === true ? 30 : res.advance === 'partial' ? 20 :
+        res.collapse ? -20 : 10;
+      var hide = o.act === 'conceal' ? -25 : 0;
+      return adv + hide + (TIER[res.tier || o.tier] || 0);
+    }
+    /* 待择岗先落定：pendingOffer 不清，人事窗不再发起新调整，模拟会永远停在原职级 */
+    EV.autoPick(s, mode);
     /* 先清突发事件（弹窗线，不占名额），再办本月 3 件日常事务 */
     var incs = incidentList(s);
     incs.forEach(function (ev) {
@@ -776,14 +820,23 @@
     var n = 0;
     list.forEach(function (ev) {
       if (ev.incident || ST.svc.gen.slotsLeft(s) <= 0 || ev.done) return;
-      var opts = ev.opts.slice().sort(function (a, b) { return TIER[b.tier] - TIER[a.tier]; });
-      var pick = mode === 'good' ? opts[0]
-        : mode === 'lazy' ? opts[opts.length - 1]
-        : opts[Math.floor(rng.next() * opts.length)];
+      var pick;
+      if (mode !== 'lazy' && ev.opts.some(function (o) { return o.act; })) {
+        var scored = ev.opts.map(function (o, idx) { return { idx: idx, sc: chainScore(ev, o) }; })
+          .sort(function (a, b) { return b.sc - a.sc; });
+        pick = ev.opts[scored[0].idx];
+      } else {
+        var opts = ev.opts.slice().sort(function (a, b) { return TIER[b.tier] - TIER[a.tier]; });
+        pick = mode === 'good' ? opts[0]
+          : mode === 'lazy' ? opts[opts.length - 1]
+          : opts[Math.floor(rng.next() * opts.length)];
+      }
       var rec = ST.svc.gen.resolve(s, ev.uid, ev.opts.indexOf(pick));
       if (!rec) return;
       n++;
     });
+    /* 办件过程中也可能触发处分降级等新择岗，收尾再清一次 */
+    EV.autoPick(s, mode);
     return n;
   };
 
