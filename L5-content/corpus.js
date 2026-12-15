@@ -426,26 +426,6 @@
     /* 实情层（2026-12-13 言之有物验收）：来历/实情/分量三句进正文，
      * 取代原四轴套话句——套话句全库只有 4×4 种，实情句按轴值×变体池
      * 组合，数字与人名随 uid 落池条目，同月不撞句。 */
-    /* 实情段整卡池（2026-12-15 试点：govOffice 机关安保题材）：实情段由生成期
-     * 大模型按「模板×档位×事实轴组合」整段写好（细节长在题材上、数字互相咬合），
-     * 运行时按「模板id+uid」哈希取变体、同月同模板重放去重；{n}/{m}/{d} 仍走
-     * 数字发牌（同 uid 稳定重建，不进指纹、不动随机流），{person} 由槽位填充。
-     * 池缺失或该事实组合未覆盖时回落片段拼装原路径。 */
-    var fbPool = corpus.llmFactBodies && corpus.llmFactBodies[tpl.id];
-    if (fbPool && facts) {
-      var fbBand = fbPool[band];
-      var fbKey = [facts.evidence, facts.scope, facts.resource, facts.method].join('|');
-      var fbArr = fbBand && fbBand[fbKey];
-      if (fbArr && fbArr.length) {
-        var usedFb = replayKindUsed(s, uid, function (t) { return t.id === tpl.id; }, fbArr.length);
-        var fbTxt = fbArr[pickVariant(usedFb, textHash(tpl.id + ':' + uid), fbArr.length)];
-        var fbNums = subNums(tpl, uid);
-        return open + defect + '。\n' +
-          subFill(fbTxt, { n: fbNums.scope.n, m: fbNums.scope.m, d: fbNums.resource.d })
-            .replace(/。+$/, '') +
-          '。\n依据：' + evidence + '。\n边界：' + C.sceneBoundary(meta.line, band, meta.internal);
-      }
-    }
     var sub = corpus.substance(tpl, s, uid, facts);
     return open + defect + '。\n' +
       [sub.origin, sub.mid, sub.stake].filter(Boolean).join('。') + '。' +

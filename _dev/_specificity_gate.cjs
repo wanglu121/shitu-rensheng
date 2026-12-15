@@ -31,9 +31,7 @@ const SKELETON = [
 /* 实体白名单：数字后紧跟这些词算挂了实体 */
 const CONCRETE = new RegExp('(材料|台账|凭证|名单|名册|账户|帐户|申请|申请人|报表|档案|资金|款项|经费|项目|企业|单位|人员|干部|群众|村民|居民|商户|场所|设备|设施|车辆|文件|报告|方案|合同|票据|发票|证照|许可|审批|案件|线索|投诉|信访|批次|指标|地块|房屋|楼栋|道路|管网|水厂|水表|学校|医院|床位|学生|老人|儿童|低保|补贴|补助|工资|社保|医保|田|亩|吨|公里|千瓦|万元|元' +
   /* 语料域具象词：申请/报件/手续/急件/缓办件/原件/证明/疑点/异常/差事/值班/对接会/催办单/督办/文书/待办件/在办件/报文/账目/笔/页/处/起/组 */
-  '|报件|手续|急件|急账|缓办件|原件|证明|疑点|异常|差事|值班|对接会|碰头|催办单|督办单|文书|待办件|在办件|报文|账目|笔|页|处|起|核查组|台账|样本|口径|签|章|组|卷|册|件差事|轮值班' +
-  /* 2026-12-15 整卡试点补充：记录/日志/签到/门禁/轨迹/登记同为具象载体词 */
-  '|记录|日志|签到|门禁|轨迹|登记)');
+  '|报件|手续|急件|急账|缓办件|原件|证明|疑点|异常|差事|值班|对接会|碰头|催办单|督办单|文书|待办件|在办件|报文|账目|笔|页|处|起|核查组|台账|样本|口径|签|章|组|卷|册|件差事|轮值班)');
 /* 抽象词黑名单：数字后紧跟这些词算无实体（问题/疑点/异常属可数发现，不算） */
 const GENERIC_AFTER_NUM = /^(任务|工作|事项|事宜|业务|情况|内容|要求|事务|环节|方面|领域|行动|周期)/;
 /* 自立实体量词：句尾悬空也可接受（页/笔/处/起 本身即对象） */
@@ -110,7 +108,6 @@ if (require.main === module) {
   const pools = [];
   const C = global.ST.content;
   if (C.corpus && C.corpus.llmFrags) pools.push({ name: 'llmFrags', obj: C.corpus.llmFrags });
-  if (C.corpus && C.corpus.llmFactBodies) pools.push({ name: 'llmFactBodies', obj: C.corpus.llmFactBodies });
   if (C.bandLayer) {
     if (C.bandLayer.opts) pools.push({ name: 'bandLayer.opts', obj: C.bandLayer.opts });
     if (C.bandLayer.bodyFrag) pools.push({ name: 'bandLayer.bodyFrag', obj: C.bandLayer.bodyFrag });
