@@ -6142,7 +6142,789 @@
    "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
   },
   "genre": "source"
- }
+ },
+{
+ "id": "drv3.C4.a",
+ "line": "derive",
+ "ownerLine": "dev",
+ "affair": "executive",
+ "phase": 4,
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "size": 1,
+ "cluster": "tech",
+ "source": "own",
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true,
+  "corrupt": false,
+  "frontline": false
+ },
+ "slots": {
+  "project": {
+   "kind": "project"
+  },
+  "money": {
+   "kind": "money"
+  }
+ },
+ "title": "{project}的资金计划因批文拖延需要重新申报",
+ "opts": [
+  {
+   "act": "verify",
+   "mods": {},
+   "text": "核清批文卡在哪个环节，按申报口径重新报送并附进度说明"
+  },
+  {
+   "act": "condition",
+   "mods": {},
+   "text": "先报已具备条件的部分，其余待批文齐备再报"
+  },
+  {
+   "act": "defer",
+   "mods": {},
+   "text": "带上原件和没弄清的问题，请负责人看看，手头工作继续"
+  },
+  {
+   "act": "push",
+   "mods": {
+    "overreach": 1
+   },
+   "text": "先开工后补手续，把批文拖延写成财政部门压件"
+  }
+ ],
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "version": 4,
+ "flowRewrite": true,
+ "authoredScenarios": true,
+ "vbuild": "special",
+ "vkeys": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "facts": {
+  "issue": "{project}的立项批文久拖未下达，{money}的资金计划无法启动，财政部门来函限期重新申报，逾期额度另行安排。",
+  "basis": "立项批文办理记录、资金申报口径与年度投资计划。",
+  "rule": "批文权限在发展改革口径，拨付进度在财政口径；接口事项以函件往来衔接，不得以催办代替审批，不得越权安排资金。",
+  "origin": "该事项由前一事件派生，沿用原办理层级。",
+  "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+ },
+ "genre": "source"
+},
+{
+ "id": "drv3.D4.a",
+ "line": "derive",
+ "ownerLine": "gov",
+ "affair": "executive",
+ "phase": 4,
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "size": 1,
+ "cluster": "agri_water",
+ "source": "people",
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": false,
+  "corrupt": false,
+  "frontline": false
+ },
+ "slots": {
+  "project": {
+   "kind": "project"
+  },
+  "days": {
+   "kind": "days"
+  }
+ },
+ "title": "{project}拖未开工，督办通知要求限期报送计划",
+ "opts": [
+  {
+   "act": "verify",
+   "mods": {},
+   "text": "对照督办单逐项核清卡点，按时报送进度安排和责任分工"
+  },
+  {
+   "act": "condition",
+   "mods": {},
+   "text": "先报已明确的部分，卡点问题另附说明请求衔接"
+  },
+  {
+   "act": "defer",
+   "mods": {},
+   "text": "带上原件和没弄清的问题，请负责人看看，手头工作继续"
+  },
+  {
+   "act": "push",
+   "mods": {},
+   "text": "把进度写成已经开工，先应付这轮督办"
+  }
+ ],
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "version": 4,
+ "flowRewrite": true,
+ "authoredScenarios": true,
+ "vbuild": "special",
+ "vkeys": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "facts": {
+  "issue": "{project}列入重点民生清单后久拖未动，发展改革部门下达督办通知，要求{days}内报送进度安排和责任分工。",
+  "basis": "督办单、民生事项清单与前期安排记录。",
+  "rule": "督办由发展改革口径发起、本口径按条线报送；报送内容以核实为准，不得以文件来回代替实际进度。",
+  "origin": "该事项由前一事件派生，沿用原办理层级。",
+  "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+ },
+ "genre": "source"
+},
+{
+ "id": "drv3.E4.a",
+ "line": "derive",
+ "ownerLine": "edu",
+ "affair": "executive",
+ "phase": 4,
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "size": 1,
+ "cluster": "livelihood",
+ "source": "people",
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true,
+  "corrupt": false,
+  "frontline": false
+ },
+ "slots": {
+  "project": {
+   "kind": "project"
+  }
+ },
+ "title": "{project}的施工许可过期，住建部门叫停待整",
+ "opts": [
+  {
+   "act": "verify",
+   "mods": {},
+   "text": "核清许可过期原因，按报建口径重新申报并安排停工期间的安全巡查"
+  },
+  {
+   "act": "condition",
+   "mods": {},
+   "text": "先补齐已明确的要件，争议部分报请负责人协调"
+  },
+  {
+   "act": "defer",
+   "mods": {},
+   "text": "带上原件和没弄清的问题，请负责人看看，手头工作继续"
+  },
+  {
+   "act": "push",
+   "mods": {
+    "overreach": 1
+   },
+   "text": "让施工队先干着，把许可过期写成住建部门未及时告知"
+  }
+ ],
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "version": 4,
+ "flowRewrite": true,
+ "authoredScenarios": true,
+ "vbuild": "special",
+ "vkeys": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "facts": {
+  "issue": "{project}久拖未开工，施工许可已过有效期，住建部门函告停止施工，要求重新报建并补齐要件。",
+  "basis": "施工许可、报建要件与停工通知。",
+  "rule": "许可与报建在住建口径，办学与安全巡查在教育口径；停工期间看护由本口径负责，不得未报先建。",
+  "origin": "该事项由前一事件派生，沿用原办理层级。",
+  "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+ },
+ "genre": "source"
+},
+{
+ "id": "drv3.M4.a",
+ "line": "derive",
+ "ownerLine": "transport",
+ "affair": "executive",
+ "phase": 4,
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "size": 1,
+ "cluster": "transport",
+ "source": "own",
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": false,
+  "corrupt": false,
+  "frontline": false
+ },
+ "slots": {
+  "money": {
+   "kind": "money"
+  }
+ },
+ "title": "农村公路配套资金未落实，{money}额度被核减排队",
+ "opts": [
+  {
+   "act": "verify",
+   "mods": {},
+   "text": "核清资金缺口和项目排序，按申报口径重新报送并附配套方案"
+  },
+  {
+   "act": "condition",
+   "mods": {},
+   "text": "先报条件成熟路段，其余纳入下一年度盘子"
+  },
+  {
+   "act": "defer",
+   "mods": {},
+   "text": "带上原件和没弄清的问题，请负责人看看，手头工作继续"
+  },
+  {
+   "act": "push",
+   "mods": {},
+   "text": "虚报配套资金到位，把缺口写成已安排"
+  }
+ ],
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "version": 4,
+ "flowRewrite": true,
+ "authoredScenarios": true,
+ "vbuild": "special",
+ "vkeys": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "facts": {
+  "issue": "农村公路项目配套资金久未落实，财政部门来函将{money}年度额度核减调出，要求重新排队申报并说明原因。",
+  "basis": "配套资金安排、项目排序与核减函件。",
+  "rule": "额度分配在财政口径，项目排序申报在交通口径；重新申报按年度盘子排队，不得拆借挪用其他科目垫付。",
+  "origin": "该事项由前一事件派生，沿用原办理层级。",
+  "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+ },
+ "genre": "source"
+},
+{
+ "id": "drv3.C5.a",
+ "line": "derive",
+ "ownerLine": "water",
+ "affair": "executive",
+ "phase": 4,
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "size": 1,
+ "cluster": "agri_water",
+ "source": "people",
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": false,
+  "corrupt": false,
+  "frontline": false
+ },
+ "slots": {
+  "days": {
+   "kind": "days"
+  }
+ },
+ "title": "河道治理段清障拖未完成，应急部门要求限期度汛",
+ "opts": [
+  {
+   "act": "verify",
+   "mods": {},
+   "text": "组织清障收尾，按度汛口径报送方案并留检查记录"
+  },
+  {
+   "act": "condition",
+   "mods": {},
+   "text": "先完成主河道段清障，支流段列入下一批"
+  },
+  {
+   "act": "defer",
+   "mods": {},
+   "text": "带上原件和没弄清的问题，请负责人看看，手头工作继续"
+  },
+  {
+   "act": "push",
+   "mods": {},
+   "text": "把清障台账写成已完成，检查组来了再临时补"
+  }
+ ],
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "version": 4,
+ "flowRewrite": true,
+ "authoredScenarios": true,
+ "vbuild": "special",
+ "vkeys": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "facts": {
+  "issue": "河道治理段清障久拖未完成，汛期临近，应急管理部门按预案口径要求{days}内完成清障并报送度汛方案。",
+  "basis": "治理段进度台账、度汛预案与清障要求。",
+  "rule": "度汛调度在应急口径，治理段实施在水利口径；清障进度按条线报送，不得以汛期未到为由继续搁置。",
+  "origin": "该事项由前一事件派生，沿用原办理层级。",
+  "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+ },
+ "genre": "source"
+},
+{
+ "id": "drv3.D5.a",
+ "line": "derive",
+ "ownerLine": "mca",
+ "affair": "executive",
+ "phase": 4,
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "size": 1,
+ "cluster": "livelihood",
+ "source": "people",
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": false,
+  "corrupt": false,
+  "frontline": false
+ },
+ "slots": {
+  "money": {
+   "kind": "money"
+  }
+ },
+ "title": "救助资金发放积压，审计调阅{money}台账",
+ "opts": [
+  {
+   "act": "verify",
+   "mods": {},
+   "text": "逐户核清滞留名单和原因，报送补发安排和时限"
+  },
+  {
+   "act": "condition",
+   "mods": {},
+   "text": "先补发已核清的名单，存疑户另册说明"
+  },
+  {
+   "act": "defer",
+   "mods": {},
+   "text": "带上原件和没弄清的问题，请负责人看看，手头工作继续"
+  },
+  {
+   "act": "push",
+   "mods": {},
+   "text": "把台账改成已发放，把滞留写成系统故障"
+  }
+ ],
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "version": 4,
+ "flowRewrite": true,
+ "authoredScenarios": true,
+ "vbuild": "special",
+ "vkeys": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "facts": {
+  "issue": "救助资金发放积压数月，审计部门调阅{money}发放台账，要求说明滞留原因和补发安排。",
+  "basis": "发放台账、滞留名单与补发安排。",
+  "rule": "资金审计在审计口径，名单核定与发放在本口径；说明以台账实数为准，不得先改账再应付调阅。",
+  "origin": "该事项由前一事件派生，沿用原办理层级。",
+  "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+ },
+ "genre": "source"
+},
+{
+ "id": "drv3.E5.a",
+ "line": "derive",
+ "ownerLine": "health",
+ "affair": "executive",
+ "phase": 4,
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "size": 1,
+ "cluster": "livelihood",
+ "source": "own",
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": false,
+  "corrupt": false,
+  "frontline": false
+ },
+ "slots": {
+  "money": {
+   "kind": "money"
+  }
+ },
+ "title": "基层诊疗设备采购拖延，{money}专项资金停拨",
+ "opts": [
+  {
+   "act": "verify",
+   "mods": {},
+   "text": "核清采购卡点，按绩效口径重新申报并明确到货时限"
+  },
+  {
+   "act": "condition",
+   "mods": {},
+   "text": "先完成已到货部分验收，其余调整采购方式报审"
+  },
+  {
+   "act": "defer",
+   "mods": {},
+   "text": "带上原件和没弄清的问题，请负责人看看，手头工作继续"
+  },
+  {
+   "act": "push",
+   "mods": {},
+   "text": "把设备写成已采购，验收材料回头再补"
+  }
+ ],
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "version": 4,
+ "flowRewrite": true,
+ "authoredScenarios": true,
+ "vbuild": "special",
+ "vkeys": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "facts": {
+  "issue": "基层诊疗设备采购久拖未完成，财政部门暂停{money}专项资金拨付，要求重新申报绩效目标。",
+  "basis": "采购进度、绩效目标申报与停拨通知。",
+  "rule": "资金拨付与绩效评价在财政口径，采购实施在本口径；重新申报按绩效口径填报，不得挪用资金先垫其他开支。",
+  "origin": "该事项由前一事件派生，沿用原办理层级。",
+  "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+ },
+ "genre": "source"
+},
+{
+ "id": "drv3.M5.a",
+ "line": "derive",
+ "ownerLine": "agri",
+ "affair": "executive",
+ "phase": 4,
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "size": 1,
+ "cluster": "agri_water",
+ "source": "own",
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": true,
+  "corrupt": false,
+  "frontline": false
+ },
+ "slots": {
+  "project": {
+   "kind": "project"
+  }
+ },
+ "title": "{project}地块未按期落地，占补指标被冻结",
+ "opts": [
+  {
+   "act": "verify",
+   "mods": {},
+   "text": "逐图斑核清落地差异，按核定口径重新报送调整方案"
+  },
+  {
+   "act": "condition",
+   "mods": {},
+   "text": "先报已落地地块，未落地部分另报调整"
+  },
+  {
+   "act": "defer",
+   "mods": {},
+   "text": "带上原件和没弄清的问题，请负责人看看，手头工作继续"
+  },
+  {
+   "act": "push",
+   "mods": {
+    "overreach": 1
+   },
+   "text": "把未落地地块写成已验收，指标核销先斩后奏"
+  }
+ ],
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "version": 4,
+ "flowRewrite": true,
+ "authoredScenarios": true,
+ "vbuild": "special",
+ "vkeys": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "facts": {
+  "issue": "{project}地块久拖未按图斑落地，自然资源部门冻结相关占补指标，要求重新核定地块并报送调整方案。",
+  "basis": "图斑台账、落地进度与指标核定记录。",
+  "rule": "占补指标核定在自然资源口径，项目实施在本口径；调整方案按核定口径报送，不得未核先占。",
+  "origin": "该事项由前一事件派生，沿用原办理层级。",
+  "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+ },
+ "genre": "source"
+},
+{
+ "id": "drv3.C6.a",
+ "line": "derive",
+ "ownerLine": "mem",
+ "affair": "executive",
+ "phase": 4,
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "size": 1,
+ "cluster": "agri_water",
+ "source": "own",
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": false,
+  "corrupt": false,
+  "frontline": false
+ },
+ "slots": {
+  "project": {
+   "kind": "project"
+  }
+ },
+ "title": "{project}久拖未建，项目被调出年度盘子",
+ "opts": [
+  {
+   "act": "verify",
+   "mods": {},
+   "text": "核清停滞原因，按申报口径重新报送并附分步实施安排"
+  },
+  {
+   "act": "condition",
+   "mods": {},
+   "text": "先报应急调用部分，土建部分重新排期"
+  },
+  {
+   "act": "defer",
+   "mods": {},
+   "text": "带上原件和没弄清的问题，请负责人看看，手头工作继续"
+  },
+  {
+   "act": "push",
+   "mods": {},
+   "text": "把储备库写成已建成，账面先平过去再说"
+  }
+ ],
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "version": 4,
+ "flowRewrite": true,
+ "authoredScenarios": true,
+ "vbuild": "special",
+ "vkeys": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "facts": {
+  "issue": "{project}久拖未开工，发展改革部门将其调出年度投资盘子，要求说明原因并重新申报。",
+  "basis": "储备库建设进度、年度投资安排与调出通知。",
+  "rule": "年度盘子在发展改革口径，储备建设在本口径；重新申报附分步实施安排，不得先建后报。",
+  "origin": "该事项由前一事件派生，沿用原办理层级。",
+  "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+ },
+ "genre": "source"
+},
+{
+ "id": "drv3.D6.a",
+ "line": "derive",
+ "ownerLine": "audit",
+ "affair": "executive",
+ "phase": 4,
+ "roles": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "size": 1,
+ "cluster": "statistics",
+ "source": "own",
+ "urgency": 1,
+ "priority": 1,
+ "decay": 0,
+ "flags": {
+  "overreach": false,
+  "corrupt": false,
+  "frontline": false
+ },
+ "slots": {
+  "days": {
+   "kind": "days"
+  }
+ },
+ "title": "审计整改逾期未报，考核材料被挂起待补",
+ "opts": [
+  {
+   "act": "verify",
+   "mods": {},
+   "text": "逐项核清整改进度，按报送口径按时报送并附佐证"
+  },
+  {
+   "act": "condition",
+   "mods": {},
+   "text": "先报已完成事项，未完成事项报请延期并说明"
+  },
+  {
+   "act": "defer",
+   "mods": {},
+   "text": "带上原件和没弄清的问题，请负责人看看，手头工作继续"
+  },
+  {
+   "act": "push",
+   "mods": {},
+   "text": "把整改报告写成全部完成，佐证材料后补"
+  }
+ ],
+ "bandGate": [
+  "town",
+  "county",
+  "city",
+  "province",
+  "central"
+ ],
+ "version": 4,
+ "flowRewrite": true,
+ "authoredScenarios": true,
+ "vbuild": "special",
+ "vkeys": [
+  "C",
+  "D",
+  "E",
+  "M"
+ ],
+ "facts": {
+  "issue": "审计整改事项逾期未报送，组织部门将整改情况挂起待补，要求{days}内报送整改结果并说明责任。",
+  "basis": "整改台账、报送时限与挂起通知。",
+  "rule": "整改结果运用在组织口径，整改实施与报送在本口径；报送以核实为准，不得以报告漂亮代替实际整改。",
+  "origin": "该事项由前一事件派生，沿用原办理层级。",
+  "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+ },
+ "genre": "source"
+}
 ];
 })(typeof window !== 'undefined'
   ? (window.ST = window.ST || {})

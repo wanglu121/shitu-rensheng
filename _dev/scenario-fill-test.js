@@ -182,8 +182,9 @@ const moved=copy(s);moved.post=make('fin','D',81900,'city').post;
 G.onTransfer(moved);eq(moved.followQueue.length,0,'待核原业务随岗位移交');
 eq(ST.svc.template.checkAll(all).errors,[]);
 /* 既有模板基数不含 projState 项目分支事件（第五步第二层，按条线克隆注册）。
- * 2026-12-12 题材扩容：39 线 × 9 新族 × 6 状态 = 2106 张 F4 追加，基数 1909 → 4015。 */
-eq(all.filter(t=>!t.factFill?.functionKey && !t.projState).length,4015,'既有模板规模保持，职能缺口独立登记');
+ * 2026-12-12 题材扩容：39 线 × 9 新族 × 6 状态 = 2106 张 F4 追加，基数 1909 → 4015。
+ * 2026-12-15 C 工程：10 张部门间接口衍生件（drv3.*）追加，基数 4015 → 4025。 */
+eq(all.filter(t=>!t.factFill?.functionKey && !t.projState).length,4025,'既有模板规模保持，职能缺口独立登记');
 const allocated=state(),initial=F.select(t,allocated,'reserve');
 F.mark(t,allocated,initial);
 const fresh=F.allocate(t,allocated,'reserve');

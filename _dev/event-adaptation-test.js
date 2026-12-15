@@ -60,7 +60,7 @@ for(const t of all) {
     assert.doesNotMatch(ins.title+'\n'+ins.body+'\n'+ins.opts.map(o=>o.text).join('\n'),/\{[a-zA-Z_]+\}/);
   }
 }
-assert.equal(flow,127);
+assert.equal(flow,137); /* +10：C 工程部门间接口衍生件（drv3.*） */
 assert.ok(views>30000 && builds>1000);
 
 function seat(line,band,role) {
