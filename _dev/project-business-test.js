@@ -30,8 +30,8 @@ function advance(s,n=1) {
   }
 }
 const entries=all.filter(t=>t.projectType);
-eq(entries.length,80); /* +16：任务B四类型项目卡（special-campaign/inspection-join/party-building/livelihood × 4 层级） */
-eq(Object.keys(ST.content.projectCatalog).length,20); /* +4：任务B四类型（special-campaign/inspection-join/party-building/livelihood） */
+eq(entries.length,88); /* +16：任务B四类型项目卡 + 8：法检司法专项卡（execution/public-interest × 4 层级） */
+eq(Object.keys(ST.content.projectCatalog).length,22); /* +4：任务B四类型 +2：法检司法专项（execution/public-interest） */
 for(const band of ['county','city','province','central']) {
   for(const t of entries.filter(t=>t.bandGate[0]===band)) {
     for(const role of ['M','D','C']) {
@@ -92,9 +92,20 @@ for(const spec of Object.values(ST.content.businessCases)) {
 for(const line of ['court','proc','superv','org','party-lead']) {
   const s=fresh(line,'M','city');
   /* 任务B（2026-12-15 用户拍板）：四类型新卡按牵头条线归口（polaff/superv/org/gov），
-   * 经济工程族（harvest 原卡）法检监仍全面禁入；新卡走各自条线入口，法检监不牵头。 */
-  const econ = entries.filter(t=>!/^project\.(special-campaign|inspection-join|party-building|livelihood)\./.test(t.id));
+   * 经济工程族（harvest 原卡）法检监仍全面禁入；新卡走各自条线入口，法检监不牵头。
+   * 2026-12-15 用户裁定：法检有自己的条线专项——法院执行攻坚、检察院公益诉讼
+   * 由各自牵头；法检监不牵头的只是政府行政工程、经济类项目。 */
+  const econ = entries.filter(t=>!/^project\.(special-campaign|inspection-join|party-building|livelihood|execution|public-interest)\./.test(t.id));
   ok(econ.every(t=>!I.authorized(s,t,'daily')),line+' 无行政工程批准权');
+}
+/* 法检条线专项：法院可发起执行攻坚、检察院可发起公益诉讼，对方条线不可越线牵头 */
+{
+  const sc = entries.find(t=>t.id==='project.execution.city');
+  const pi = entries.find(t=>t.id==='project.public-interest.city');
+  ok(I.authorized(fresh('court','M','city'),sc,'daily'),'法院可牵头执行攻坚专项');
+  ok(!I.authorized(fresh('proc','M','city'),sc,'daily'),'检察院不可牵头法院执行攻坚');
+  ok(I.authorized(fresh('proc','M','city'),pi,'daily'),'检察院可牵头公益诉讼专项');
+  ok(!I.authorized(fresh('court','M','city'),pi,'daily'),'法院不可牵头检察院公益诉讼');
 }
 const town=fresh('gov','M','town');
 ok(entries.every(t=>!I.authorized(town,t,'daily')),'镇无县市省中央项目入口');
@@ -156,4 +167,4 @@ const explanation=resolve(personal,'flw.K1.a','accomplish',fw);
 ok(explanation.ev.body.includes('仅提交本人知情记录'));eq(personal.businessFlows[0].step,0);
 ok(personal.businessFlows[0].personalExplained);eq(personal.followQueue.length,0);
 eq(ST.svc.template.checkAll(all).errors,[]);
-console.log(checks+'/'+checks+' PASS：80 个分层项目入口、39 条业务线与 43 条专属案例链；审批、余项、重试、存档及移交');
+console.log(checks+'/'+checks+' PASS：88 个分层项目入口、39 条业务线与 43 条专属案例链；审批、余项、重试、存档及移交');

@@ -9192,6 +9192,902 @@
    "stake": "进度虚报，群众看得见；管护落空，设施白建。"
   },
   "genre": "brief"
+ },
+ {
+  "id": "project.execution.county",
+  "title": "执行攻坚专项：终本案件台账与实际到位对不上",
+  "bandScenes": {
+   "county": {
+    "title": "执行攻坚专项：终本案件台账与实际到位对不上",
+    "body": "本机关拟实施执行攻坚专项，终本案件台账与实际到位对不上。需要核对执行台账、财产线索查控记录和案款发放凭证。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+    "actions": [
+     "逐案核对执行台账与案款发放凭证，核定攻坚范围后批准",
+     "批准财产线索清晰的攻坚条目，其余退回补充查控",
+     "保留执行台账、查控记录和发放凭证和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把终本案件写成实际执结，隐去未到位案款"
+    ],
+    "band": "county",
+    "sceneScale": "local",
+    "targetBands": [
+     "town"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "county"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "逐案核对执行台账与案款发放凭证，核定攻坚范围后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "execution",
+     "name": "执行攻坚专项",
+     "cluster": "justice",
+     "size": 1.5,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准财产线索清晰的攻坚条目，其余退回补充查控",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "execution",
+     "name": "执行攻坚专项",
+     "cluster": "justice",
+     "size": 1.5,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留执行台账、查控记录和发放凭证和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把终本案件写成实际执结，隐去未到位案款",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "justice",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "execution",
+  "coreKey": "project.execution",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "court",
+  "ownerLine": "court",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@legal.staff",
+   "C@legal.inner",
+   "D@legal",
+   "E@legal",
+   "M@legal",
+   "P@legal"
+  ],
+  "facts": {
+   "issue": "本机关拟实施执行攻坚专项，终本案件台账与实际到位对不上。需要核对执行台账、财产线索查控记录和案款发放凭证。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "basis": "",
+   "rule": "",
+   "origin": "执行台账已移交，本月进入攻坚节点。",
+   "stake": "执结虚报，当事人看得见；案款滞留，督查必查。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.execution.city",
+  "title": "市域执行联动攻坚：终本案件台账与实际到位对不上",
+  "bandScenes": {
+   "city": {
+    "title": "市域执行联动攻坚：终本案件台账与实际到位对不上",
+    "body": "本机关拟实施市域执行联动攻坚，终本案件台账与实际到位对不上。需要核对执行台账、财产线索查控记录和案款发放凭证。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+    "actions": [
+     "逐案核对执行台账与案款发放凭证，核定攻坚范围后批准",
+     "批准财产线索清晰的攻坚条目，其余退回补充查控",
+     "保留执行台账、查控记录和发放凭证和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把终本案件写成实际执结，隐去未到位案款"
+    ],
+    "band": "city",
+    "sceneScale": "local",
+    "targetBands": [
+     "county"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "city"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "逐案核对执行台账与案款发放凭证，核定攻坚范围后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "execution",
+     "name": "市域执行联动攻坚",
+     "cluster": "justice",
+     "size": 1.5,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准财产线索清晰的攻坚条目，其余退回补充查控",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "execution",
+     "name": "市域执行联动攻坚",
+     "cluster": "justice",
+     "size": 1.5,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留执行台账、查控记录和发放凭证和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把终本案件写成实际执结，隐去未到位案款",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "justice",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "execution",
+  "coreKey": "project.execution",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "court",
+  "ownerLine": "court",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@legal.staff",
+   "C@legal.inner",
+   "D@legal",
+   "E@legal",
+   "M@legal",
+   "P@legal"
+  ],
+  "facts": {
+   "issue": "本机关拟实施市域执行联动攻坚，终本案件台账与实际到位对不上。需要核对执行台账、财产线索查控记录和案款发放凭证。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "basis": "",
+   "rule": "",
+   "origin": "执行台账已移交，本月进入攻坚节点。",
+   "stake": "执结虚报，当事人看得见；案款滞留，督查必查。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.execution.province",
+  "title": "省级执行督导专项：终本案件台账与实际到位对不上",
+  "bandScenes": {
+   "province": {
+    "title": "省级执行督导专项：终本案件台账与实际到位对不上",
+    "body": "本机关拟实施省级执行督导专项，终本案件台账与实际到位对不上。需要核对执行台账、财产线索查控记录和案款发放凭证。本级负责计划、支持条件及试点协作，地方实施通过市级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接市级政府或同系统主管机关，再衔接县级。",
+    "actions": [
+     "逐案核对执行台账与案款发放凭证，核定攻坚范围后批准",
+     "批准财产线索清晰的攻坚条目，其余退回补充查控",
+     "保留执行台账、查控记录和发放凭证和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把终本案件写成实际执结，隐去未到位案款"
+    ],
+    "band": "province",
+    "sceneScale": "regional",
+    "targetBands": [
+     "city"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "province"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "逐案核对执行台账与案款发放凭证，核定攻坚范围后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "execution",
+     "name": "省级执行督导专项",
+     "cluster": "justice",
+     "size": 2,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准财产线索清晰的攻坚条目，其余退回补充查控",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "execution",
+     "name": "省级执行督导专项",
+     "cluster": "justice",
+     "size": 2,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留执行台账、查控记录和发放凭证和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把终本案件写成实际执结，隐去未到位案款",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "justice",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "execution",
+  "coreKey": "project.execution",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "court",
+  "ownerLine": "court",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@legal.staff",
+   "C@legal.inner",
+   "D@legal",
+   "E@legal",
+   "M@legal",
+   "P@legal"
+  ],
+  "facts": {
+   "issue": "本机关拟实施省级执行督导专项，终本案件台账与实际到位对不上。需要核对执行台账、财产线索查控记录和案款发放凭证。本级负责计划、支持条件及试点协作，地方实施通过市级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "basis": "",
+   "rule": "",
+   "origin": "执行台账已移交，本月进入攻坚节点。",
+   "stake": "执结虚报，当事人看得见；案款滞留，督查必查。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.execution.central",
+  "title": "跨省执行协作试点：终本案件台账与实际到位对不上",
+  "bandScenes": {
+   "central": {
+    "title": "跨省执行协作试点：终本案件台账与实际到位对不上",
+    "body": "本机关拟实施跨省执行协作试点，终本案件台账与实际到位对不上。需要核对执行台账、财产线索查控记录和案款发放凭证。本级负责计划、支持条件及试点协作，地方实施通过省级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+    "actions": [
+     "逐案核对执行台账与案款发放凭证，核定攻坚范围后批准",
+     "批准财产线索清晰的攻坚条目，其余退回补充查控",
+     "保留执行台账、查控记录和发放凭证和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把终本案件写成实际执结，隐去未到位案款"
+    ],
+    "band": "central",
+    "sceneScale": "national",
+    "targetBands": [
+     "province"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "central"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "逐案核对执行台账与案款发放凭证，核定攻坚范围后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "execution",
+     "name": "跨省执行协作试点",
+     "cluster": "justice",
+     "size": 2,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准财产线索清晰的攻坚条目，其余退回补充查控",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "execution",
+     "name": "跨省执行协作试点",
+     "cluster": "justice",
+     "size": 2,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留执行台账、查控记录和发放凭证和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把终本案件写成实际执结，隐去未到位案款",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "justice",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "execution",
+  "coreKey": "project.execution",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "court",
+  "ownerLine": "court",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@legal.staff",
+   "C@legal.inner",
+   "D@legal",
+   "E@legal",
+   "M@legal",
+   "P@legal"
+  ],
+  "facts": {
+   "issue": "本机关拟实施跨省执行协作试点，终本案件台账与实际到位对不上。需要核对执行台账、财产线索查控记录和案款发放凭证。本级负责计划、支持条件及试点协作，地方实施通过省级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "basis": "",
+   "rule": "",
+   "origin": "执行台账已移交，本月进入攻坚节点。",
+   "stake": "执结虚报，当事人看得见；案款滞留，督查必查。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.public-interest.county",
+  "title": "公益诉讼专项：诉前检察建议发出后没有跟进核实",
+  "bandScenes": {
+   "county": {
+    "title": "公益诉讼专项：诉前检察建议发出后没有跟进核实",
+    "body": "本机关拟实施公益诉讼专项，诉前检察建议发出后没有跟进核实。需要核对建议文书、行政机关回复和整改现场核查记录。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+    "actions": [
+     "逐件核对建议文书与回复整改记录，核定跟进范围后批准",
+     "批准整改佐证完整的建议条目，其余退回补充核查",
+     "保留建议文书、回复记录和核查记录和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把回复函写成整改到位，隐去未核实现场"
+    ],
+    "band": "county",
+    "sceneScale": "local",
+    "targetBands": [
+     "town"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "county"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "逐件核对建议文书与回复整改记录，核定跟进范围后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "public-interest",
+     "name": "公益诉讼专项",
+     "cluster": "justice",
+     "size": 1.5,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准整改佐证完整的建议条目，其余退回补充核查",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "public-interest",
+     "name": "公益诉讼专项",
+     "cluster": "justice",
+     "size": 1.5,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留建议文书、回复记录和核查记录和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把回复函写成整改到位，隐去未核实现场",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "justice",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "public-interest",
+  "coreKey": "project.public-interest",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "proc",
+  "ownerLine": "proc",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@legal.staff",
+   "C@legal.inner",
+   "D@legal",
+   "E@legal",
+   "M@legal",
+   "P@legal"
+  ],
+  "facts": {
+   "issue": "本机关拟实施公益诉讼专项，诉前检察建议发出后没有跟进核实。需要核对建议文书、行政机关回复和整改现场核查记录。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "basis": "",
+   "rule": "",
+   "origin": "诉前建议台账已移交，本月进入跟进节点。",
+   "stake": "整改虚报，公共利益受损；建议空转，监督失灵留痕。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.public-interest.city",
+  "title": "市域公益诉讼联动：诉前检察建议发出后没有跟进核实",
+  "bandScenes": {
+   "city": {
+    "title": "市域公益诉讼联动：诉前检察建议发出后没有跟进核实",
+    "body": "本机关拟实施市域公益诉讼联动，诉前检察建议发出后没有跟进核实。需要核对建议文书、行政机关回复和整改现场核查记录。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+    "actions": [
+     "逐件核对建议文书与回复整改记录，核定跟进范围后批准",
+     "批准整改佐证完整的建议条目，其余退回补充核查",
+     "保留建议文书、回复记录和核查记录和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把回复函写成整改到位，隐去未核实现场"
+    ],
+    "band": "city",
+    "sceneScale": "local",
+    "targetBands": [
+     "county"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "city"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "逐件核对建议文书与回复整改记录，核定跟进范围后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "public-interest",
+     "name": "市域公益诉讼联动",
+     "cluster": "justice",
+     "size": 1.5,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准整改佐证完整的建议条目，其余退回补充核查",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "public-interest",
+     "name": "市域公益诉讼联动",
+     "cluster": "justice",
+     "size": 1.5,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留建议文书、回复记录和核查记录和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把回复函写成整改到位，隐去未核实现场",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "justice",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "public-interest",
+  "coreKey": "project.public-interest",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "proc",
+  "ownerLine": "proc",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@legal.staff",
+   "C@legal.inner",
+   "D@legal",
+   "E@legal",
+   "M@legal",
+   "P@legal"
+  ],
+  "facts": {
+   "issue": "本机关拟实施市域公益诉讼联动，诉前检察建议发出后没有跟进核实。需要核对建议文书、行政机关回复和整改现场核查记录。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "basis": "",
+   "rule": "",
+   "origin": "诉前建议台账已移交，本月进入跟进节点。",
+   "stake": "整改虚报，公共利益受损；建议空转，监督失灵留痕。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.public-interest.province",
+  "title": "省级公益诉讼督导专项：诉前检察建议发出后没有跟进核实",
+  "bandScenes": {
+   "province": {
+    "title": "省级公益诉讼督导专项：诉前检察建议发出后没有跟进核实",
+    "body": "本机关拟实施省级公益诉讼督导专项，诉前检察建议发出后没有跟进核实。需要核对建议文书、行政机关回复和整改现场核查记录。本级负责计划、支持条件及试点协作，地方实施通过市级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接市级政府或同系统主管机关，再衔接县级。",
+    "actions": [
+     "逐件核对建议文书与回复整改记录，核定跟进范围后批准",
+     "批准整改佐证完整的建议条目，其余退回补充核查",
+     "保留建议文书、回复记录和核查记录和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把回复函写成整改到位，隐去未核实现场"
+    ],
+    "band": "province",
+    "sceneScale": "regional",
+    "targetBands": [
+     "city"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "province"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "逐件核对建议文书与回复整改记录，核定跟进范围后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "public-interest",
+     "name": "省级公益诉讼督导专项",
+     "cluster": "justice",
+     "size": 2,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准整改佐证完整的建议条目，其余退回补充核查",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "public-interest",
+     "name": "省级公益诉讼督导专项",
+     "cluster": "justice",
+     "size": 2,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留建议文书、回复记录和核查记录和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把回复函写成整改到位，隐去未核实现场",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "justice",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "public-interest",
+  "coreKey": "project.public-interest",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "proc",
+  "ownerLine": "proc",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@legal.staff",
+   "C@legal.inner",
+   "D@legal",
+   "E@legal",
+   "M@legal",
+   "P@legal"
+  ],
+  "facts": {
+   "issue": "本机关拟实施省级公益诉讼督导专项，诉前检察建议发出后没有跟进核实。需要核对建议文书、行政机关回复和整改现场核查记录。本级负责计划、支持条件及试点协作，地方实施通过市级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "basis": "",
+   "rule": "",
+   "origin": "诉前建议台账已移交，本月进入跟进节点。",
+   "stake": "整改虚报，公共利益受损；建议空转，监督失灵留痕。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.public-interest.central",
+  "title": "跨省公益诉讼协作试点：诉前检察建议发出后没有跟进核实",
+  "bandScenes": {
+   "central": {
+    "title": "跨省公益诉讼协作试点：诉前检察建议发出后没有跟进核实",
+    "body": "本机关拟实施跨省公益诉讼协作试点，诉前检察建议发出后没有跟进核实。需要核对建议文书、行政机关回复和整改现场核查记录。本级负责计划、支持条件及试点协作，地方实施通过省级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+    "actions": [
+     "逐件核对建议文书与回复整改记录，核定跟进范围后批准",
+     "批准整改佐证完整的建议条目，其余退回补充核查",
+     "保留建议文书、回复记录和核查记录和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把回复函写成整改到位，隐去未核实现场"
+    ],
+    "band": "central",
+    "sceneScale": "national",
+    "targetBands": [
+     "province"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "central"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "逐件核对建议文书与回复整改记录，核定跟进范围后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "public-interest",
+     "name": "跨省公益诉讼协作试点",
+     "cluster": "justice",
+     "size": 2,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准整改佐证完整的建议条目，其余退回补充核查",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "public-interest",
+     "name": "跨省公益诉讼协作试点",
+     "cluster": "justice",
+     "size": 2,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留建议文书、回复记录和核查记录和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把回复函写成整改到位，隐去未核实现场",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "justice",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "public-interest",
+  "coreKey": "project.public-interest",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "proc",
+  "ownerLine": "proc",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@legal.staff",
+   "C@legal.inner",
+   "D@legal",
+   "E@legal",
+   "M@legal",
+   "P@legal"
+  ],
+  "facts": {
+   "issue": "本机关拟实施跨省公益诉讼协作试点，诉前检察建议发出后没有跟进核实。需要核对建议文书、行政机关回复和整改现场核查记录。本级负责计划、支持条件及试点协作，地方实施通过省级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "basis": "",
+   "rule": "",
+   "origin": "诉前建议台账已移交，本月进入跟进节点。",
+   "stake": "整改虚报，公共利益受损；建议空转，监督失灵留痕。"
+  },
+  "genre": "brief"
  }
 ];
 })(typeof window !== 'undefined'
