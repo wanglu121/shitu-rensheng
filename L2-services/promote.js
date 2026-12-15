@@ -519,15 +519,15 @@
      * 对象条件好是顺风，感情烂照样拖后腿。 */
     var famBoost = (ST.svc.family && ST.svc.family.promoBonus) ? ST.svc.family.promoBonus(s) : 1;
     if (famBoost !== 1) p *= famBoost;
-    /* 人脉 → 过会概率（2026-11-08，用户口径：「人脉高，上级考查通过、上级调动、
+    /* 圈子 → 过会概率（2026-11-08，用户口径：「人脉高，上级考查通过、上级调动、
      * 自主晋升的成功率更大」）。不推演具体人事操作，只把它内化成一个乘性校正：
-     * 同样条件的两个人，人脉广的那个更容易过会。中性值 50，上下各 15% 封顶。
-     * 与 score.js T36 的 f3 权重不是一回事：那是「评分里给人脉多少分」，
-     * 这是「评完分之后，过会这一关的通过率」——两道关，两道都要人脉。 */
+     * 同样条件的两个人，圈子广的那个更容易过会。中性值 50，上下各 15% 封顶。
+     * 与 score.js T36 的 f3 权重不是一回事：那是「评分里给圈子多少分」，
+     * 这是「评完分之后，过会这一关的通过率」——两道关，两道都要圈子。 */
     var NP = ST.cfg.effect && ST.cfg.effect.netProb;
     var netBoost = 1;
     if (NP) {
-      netBoost = 1 + ((s.attrs.net || 0) - NP.mid) * NP.coef;
+      netBoost = 1 + ((s.attrs.circle || 0) - NP.mid) * NP.coef;
       netBoost = Math.max(NP.cap[0], Math.min(NP.cap[1], netBoost));
     }
     p *= netBoost;

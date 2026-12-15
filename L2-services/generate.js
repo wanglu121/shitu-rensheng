@@ -269,11 +269,12 @@
   G.trapExposure = function (s) {
     var T = ST.cfg.effect && ST.cfg.effect.trap;
     if (!T) return 0;
-    var net = (s.attrs && s.attrs.net) || 0;
+    /* D 工程：围猎 exposure 读圈子 circle（圈子广被围猎机会多），不读实干声望 */
+    var net = (s.attrs && s.attrs.circle) || 0;
     var rk = (s.attrs && typeof s.attrs.risk === 'number') ? s.attrs.risk : 12;
-    var a = Math.max(0, Math.min(1, (net - T.netFrom) / T.netSpan));
+    var a = Math.max(0, Math.min(1, (net - T.circleFrom) / T.circleSpan));
     var b = Math.max(0, Math.min(1, (rk - T.riskFrom) / T.riskSpan));
-    return Math.max(0, Math.min(1, a * T.netW + b * T.riskW));
+    return Math.max(0, Math.min(1, a * T.circleW + b * T.riskW));
   };
 
   /* 本月是否触发突发事件；触发则返回一张突发模板（不进日常池）。

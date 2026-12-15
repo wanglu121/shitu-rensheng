@@ -509,6 +509,12 @@
       }
     }
     if (s.attrs && s.attrs.clean !== undefined) delete s.attrs.clean;
+    /* 老档补齐（2026-12-15 D 工程）：属性拆分——原「人脉」net 改名「声望」，
+     * 新增「圈子」circle 承接原人脉语义（风险基线、过会加成、婚亲增益都读它）。
+     * 老档没有 circle，按 net 原值继承，避免老玩家一夜「没了圈子」。 */
+    if (s.attrs && typeof s.attrs.circle !== 'number') {
+      s.attrs.circle = (typeof s.attrs.net === 'number') ? s.attrs.net : 12;
+    }
     if (ST.svc.punish) ST.svc.punish.ensureEvidence(s);
     /* 绩效处置状态（4.4 培训/转岗/劝退阶梯）：老档没有，视为「不在培训期」 */
     if (s.perfPlan === undefined) s.perfPlan = null;

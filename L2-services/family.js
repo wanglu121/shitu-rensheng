@@ -242,7 +242,7 @@
     f.courtSince = null;
     delete f.nextMeetY;
     /* 对象带来的即时增益（一次性） */
-    ST.model.addAttr(s, 'net', Math.max(-5, Math.min(5, c.net / 2)));
+    ST.model.addAttr(s, 'circle', Math.max(-5, Math.min(5, c.net / 2))); /* D 工程：婚亲背景=圈子人脉 */
     ST.model.addAttr(s, 'rep', Math.max(-5, Math.min(5, c.rep / 2)));
     return f;
   };

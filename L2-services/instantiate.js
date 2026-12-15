@@ -708,6 +708,9 @@
       var SEc = ST.cfg.settle, Ac = SEc.attrDelta[tier] || SEc.attrDelta.pass;
       var dc = {
         rep: (cd.rep || 0) * kk, sub: (cd.sub || 0) * kk, net: (cd.net || 0) * kk,
+        /* D 工程：链环按矩阵结果档记圈子（3.5.17 表未设 circle 字段，取通用档位）。 */
+        /* 必须先落数值再进保护线循环——该循环会无条件取整，undefined 会变 NaN。 */
+        circle: (typeof Ac.circle === 'number' ? Ac.circle : 0) * kk,
         /* 链环一样要记廉政风险：项目上的「签字放行」比日常公文重得多。
          * 风险按 size 累积（不乘 coreCoef）——它是账，不是能力。 */
         risk: (typeof Ac.risk === 'number' ? Ac.risk : 0) * kk,
@@ -737,7 +740,7 @@
       var Gc = (ST.cfg.settle && ST.cfg.settle.guard) || {};
       var atc = s.attrs || {};
       if (atc.health + dc.health < (Gc.healthMin || 10)) dc.health = (Gc.healthMin || 10) - atc.health;
-      ['rep', 'sub', 'net'].forEach(function (k2) {
+      ['rep', 'sub', 'net', 'circle'].forEach(function (k2) {
         if (atc[k2] + dc[k2] < (Gc.attrMin || 5)) dc[k2] = (Gc.attrMin || 5) - atc[k2];
         dc[k2] = Math.round(dc[k2] * 10) / 10;
       });
@@ -749,15 +752,13 @@
     /* ---- 第四波：一次性事件结算切换（动作×实情查矩阵）----
      * 选项从「判决」改成「动作」：实情按 实例编号×类型键 确定性掷（同实例各
      * 选项共享同一真值，重开不重掷），动作×实情档查结算矩阵得结果标记。
-     * 属性取值口径（2026-12-15 用户裁定「口碑的获取需要修改」后的勘正）：
-     * 属性与来源加成按**选项档位**取——「怎么办」的代价与收益是行为定下的，
-     * 不随实情掷点漂移；矩阵结果档（oo.tier）只管结果标记（暴露/审查/烂尾/
-     * 排雷/冒进）与 baseline 档（verify 好侧等矩阵未给档的情形）的属性叠加。
-     * 此前取结果档，verify 好侧回退 pass，全选「较真办实」98% 只拿 pass 的
-     * 口碑（+0.2×k），great 的 +6.0×k 主通道被吞——口碑均衡点因此压在 63，
-     * 「青史留名」（85）实际不可达。与 2026-12-13「政绩与矩阵脱钩」同构：
-     * 当时政绩脱钩了，属性漏了。决定类型（绩效/政绩）仍是行为定性，与实情无关。
-     * 项目链已在前段整体分流，不走这里。 */
+     * 属性取值口径（2026-12-15 两步裁定后的收敛）：仅口碑 rep 按**选项档位**
+     * 取——「怎么办」的口碑收益是行为定下的，不随实情掷点漂移。此前取结果档，
+     * verify 好侧回退 pass，全选「较真办实」98% 只拿 pass 的口碑（+0.2×k），
+     * great 主通道被吞——口碑均衡点因此压在 63，「青史留名」（85）不可达。
+     * 其余属性（sub/net/risk/health/pol/review）仍按矩阵结果档取：曾试过全部
+     * 按选项档，僚属被糊弄档连坐（36 月 60→45.8）且项目完工节奏被打乱，
+     * 用户裁定收敛为「只影响口碑」。项目链已在前段整体分流，不走这里。 */
     var MT4 = ST.svc.mattertype;
     var act4 = (odec && odec.act) || MT4.TIER_ACT[tier] || 'defer';
     var oo = MT4.oneOffOf(
@@ -766,11 +767,26 @@
       { band: I.bandOf(s), size: size,
         /* 领导端·交办：僚属靠谱度折算的实情修正随动作一并进矩阵（leader.js） */
         shift: (odec && odec.shift) || undefined });
-    var SE = ST.cfg.settle, A = SE.attrDelta[tier] || SE.attrDelta.pass;
+    var SE = ST.cfg.settle;
+    /* 口碑按选项档位取（2026-12-15 用户裁定「口碑的获取需要修改」后的勘正收敛）：
+     * 只有 rep 认「怎么办」——verify 好侧不再回退 pass 吞掉 great 主通道；
+     * sub/net/risk/health/pol/review 仍按矩阵结果档取（2026-12-15 03:03 用户裁定
+     * 「只影响口碑」）：僚属不背糊弄的锅（2026-11-16 裁定口径不变），实情好时
+     * 糊弄档仍按体面结果拿正流入。 */
+    var Aopt = SE.attrDelta[tier] || SE.attrDelta.pass;
+    var A = SE.attrDelta[oo.tier] || SE.attrDelta.pass;
     var k = size * I.coreCoef(s), CAP = SE.attrCap || {}, d = {};
-    d.rep = A.rep * k;
-    d.sub = A.sub * k;
-    d.net = A.net * k;
+    /* A工程波3：属性增量乘层级系数（settle.attrBandByBand，正且逐层不减由
+     * cfg 自检锁定）。层级越高一件事影响面越大；链环 3.5.17 表逐格数值、
+     * 廉政/审查风险不乘（风险机制归 D 工程）。 */
+    var abF = (SE.attrBandByBand || {})[(s.post && s.post.band) || 'county'] || 1;
+    d.rep = Aopt.rep * k * abF;
+    d.sub = A.sub * k * abF;
+    d.net = A.net * k * abF;
+    /* D 工程：圈子人脉与声望同口径结算（pass 档报审请示涨圈子，见 settle.attrDelta） */
+    /* D 工程：圈子随**选项档位**取（与 rep 同口径）——「报审请示」走近领导是
+     * 玩家做出的动作，不随实情掷点漂移；结果档取 circle 会让较真档也涨圈子。 */
+    d.circle = (Aopt.circle || 0) * k * abF;
     /* 廉政风险（2026-11-08）：累积型，按 size 记账、不乘 coreCoef。
      * coreCoef 是「部门核心度」（约 0.17），乘上去一件杂事只记 0.08 分，
      * 一年 36 件也涨不到 3 点 —— 风险就成了摆设。它是账，不是能力。 */
@@ -780,10 +796,11 @@
     /* ---- 来源加成（2026-11-08）：同样的档位，办不同来源的事代价不同 ----
      * 「上级交办办漂亮了涨人脉、本线较真先得罪下属、民生办实了涨口碑」，
      * 这一层让卡片上的来源标签不只是装饰，而是玩家可以据以判断的量。
-     * 2026-12-15 起按选项档位取（与上方属性口径一致；此前按矩阵结果档）。 */
+     * 口径与上方属性一致（2026-12-15 收敛）：rep 按选项档位取，sub/net 按
+     * 矩阵结果档取。 */
     var EF = ST.cfg.effect;
     var SB = EF && EF.srcAttr && tpl && EF.srcAttr[tpl.source];
-    if (SB && SB[tier]) {
+    if (SB && (SB[tier] || SB[oo.tier])) {
       /* 重要度分侧乘（用户 2026-11-11）：头等重要的事办漂亮收益放大、办砸更疼。
        * 只乘 sub/net/rep 这三根「办事方式」轴；risk/health 是底线账，
        * 不随重要度缩放（重点事也不能少记风险）。 */
@@ -791,11 +808,14 @@
       var pri = (tpl && typeof tpl.priority === 'number') ? tpl.priority : 0;
       var mGain = (TG && TG.priGain) ? TG.priGain[pri] : 1;
       var mLoss = (TG && TG.priLoss) ? TG.priLoss[pri] : 1;
-      Object.keys(SB[tier]).forEach(function (kk) {
-        if (typeof d[kk] !== 'number') d[kk] = 0;
-        var v = SB[tier][kk] * k;
-        if (kk === 'sub' || kk === 'net' || kk === 'rep') v *= (v > 0 ? mGain : mLoss);
-        d[kk] += v;
+      ['rep', 'sub', 'net'].forEach(function (kk) {
+        var src = (kk === 'rep' ? SB[tier] : SB[oo.tier]) || null;
+        if (src && typeof src[kk] === 'number') {
+          if (typeof d[kk] !== 'number') d[kk] = 0;
+          var v = src[kk] * k;
+          v *= (v > 0 ? mGain : mLoss);
+          d[kk] += v;
+        }
       });
     }
 
@@ -805,7 +825,7 @@
      * 为民办事的较真不倒扣（初心使命的价值导向）。只乘 size 不乘 coreCoef：
      * 得罪人是具体情节，杂事上的查处一样得罪人。 */
     if (oattr) {
-      ['rep', 'sub', 'net'].forEach(function (kk) {
+      ['rep', 'sub', 'net', 'circle'].forEach(function (kk) {
         if (typeof oattr[kk] === 'number') {
           if (typeof d[kk] !== 'number') d[kk] = 0;
           d[kk] += oattr[kk] * size;
@@ -840,7 +860,8 @@
     /* 规则位覆盖（3.5.14 结算四步的第四步） */
     if (mods && mods.overreach) { d.review += 5; if (d.pol > -1) d.pol = -1; }
     if (mods && mods.corrupt) {
-      d.net += 2;
+      /* D 工程：收礼结的是「圈子」（利益往来），不涨实干声望 */
+      d.circle += 2;
       d.review += 12;
       /* 收下就是收下：廉政风险直接跳一大截，不乘 k（这一档与「办事方式」无关，是底线问题） */
       if (EF && EF.risk) d.risk += EF.risk.corruptHit;

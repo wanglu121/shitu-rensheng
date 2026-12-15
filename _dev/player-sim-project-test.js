@@ -223,4 +223,11 @@ assert.equal(anomalies.length, 0, '项目仿真不得有功能异常');
 assert.ok(found.started > 0, '须触发项目立项（主官行为链）');
 assert.ok(rate >= TARGET_COMPLETION_RATE,
   '项目完工率 ' + (rate * 100).toFixed(1) + '% 低于门槛 ' + (TARGET_COMPLETION_RATE * 100).toFixed(0) + '%（主官任内应能跑完部分项目）');
+/* 政绩入口率下限（2026-12-15 固化，knowledge.md 待办③）：立项次数/局是政绩
+ * 唯一来源（DAILY_POL=0，日常事件不产政绩）的入口流量，ff7463b 曾把它稀释
+ * 40% 靠人工实测才发现。本测试 9 局 × 36 月口径实测均值 4.1 次/局（最差局 3），
+ * 下限取 2.5——再稀释 40% 就咬人，与 knowledge.md 30 种子×60 月口径的 1.4 分属两个探针。 */
+var entryRate = totalProj / runs.length;
+assert.ok(entryRate >= 2.5,
+  '政绩入口率 ' + entryRate.toFixed(2) + ' 次/局低于下限 2.5（本口径基线约 4.1，投放侧疑似被稀释）');
 console.log('\n' + checks + '/' + checks + ' PASS: 项目链仿真（立项/阶段推进/跟部门不跟人/财政/存档/完工率）');

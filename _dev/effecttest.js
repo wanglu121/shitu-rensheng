@@ -35,12 +35,12 @@ ok(S.poor.risk > S.pass.risk && S.pass.risk > S.good.risk && S.good.risk > S.gre
 ok(S.poor.risk > 0, '糊弄档堆高风险');
 ok(S.great.risk < 0, '较真档压低风险');
 
-/* ---------- 3. 人脉 → 风险基线 → 审查风险 ---------- */
-console.log('\n[3] 人脉抬高风险基线、风险传导成审查压力');
+/* ---------- 3. 圈子 → 风险基线 → 审查风险（D 工程：基线只读 circle） ---------- */
+console.log('\n[3] 圈子抬高风险基线、风险传导成审查压力');
 var CK = ST.cfg.effect.risk;
-function riskAfter(net, months) {
+function riskAfter(circle, months) {
   var s = ST.rt.engine.newRun(7, {});
-  s.attrs.net = net; s.attrs.risk = CK.init;
+  s.attrs.circle = circle; s.attrs.risk = CK.init;
   for (var i = 0; i < months; i++) {
     s.monthEvents = null;                 /* 不投放事件，只看漂移与传导 */
     ST.rt.engine.nextMonth(s);
@@ -49,7 +49,7 @@ function riskAfter(net, months) {
   return { risk: s.attrs.risk, review: s.reviewRisk || 0 };
 }
 var lo = riskAfter(20, 60), hi = riskAfter(95, 60);
-ok(hi.risk > lo.risk + 8, '长期高人气脉把风险基线抬得更高（' +
+ok(hi.risk > lo.risk + 8, '长期广圈子把风险基线抬得更高（' +
   hi.risk.toFixed(1) + ' vs ' + lo.risk.toFixed(1) + '）');
 ok(hi.review > lo.review, '风险更高 → 审查风险更高（' +
   hi.review.toFixed(1) + ' vs ' + lo.review.toFixed(1) + '）');
@@ -98,20 +98,20 @@ var skP = skipRun('people', 8);
 ok(skP.rep < -0.4, '久拖民生：口碑下降', 'rep ' + skP.rep.toFixed(2));
 ok(skK.log.length > 0, '搁置代价有内部结算痕迹（不再写玩家可见月报）', JSON.stringify(skK.log.slice(0, 1)));
 
-/* ---------- 6. 人脉 → 过会概率 ---------- */
-console.log('\n[6] 人脉 → 晋升过会概率');
-function probWith(net) {
+/* ---------- 6. 圈子 → 过会概率（D 工程：netBoost 改读 circle） ---------- */
+console.log('\n[6] 圈子 → 晋升过会概率');
+function probWith(circle) {
   var s = ST.rt.engine.newRun(5, {});
-  s.attrs.net = net;
+  s.attrs.circle = circle;
   var r = ST.svc.promote.prob(s);
   return r ? r : null;
 }
 var pLo = probWith(10), pHi = probWith(95);
 ok(pLo && pHi, 'prob 可计算');
-ok(pHi.netBoost > 1 && pLo.netBoost < 1, 'netBoost 随人脉上下浮动',
+ok(pHi.netBoost > 1 && pLo.netBoost < 1, 'netBoost 随圈子上下浮动',
   pLo.netBoost + ' / ' + pHi.netBoost);
 ok(pHi.netBoost <= ST.cfg.effect.netProb.cap[1] + 1e-9, 'netBoost 封顶生效');
-ok(pHi.p >= pLo.p, '人脉高者总概率不低于人脉低者', pLo.p + ' vs ' + pHi.p);
+ok(pHi.p >= pLo.p, '圈子广者总概率不低于圈子窄者', pLo.p + ' vs ' + pHi.p);
 
 /* ---------- 7. 面板 → 政绩 ---------- */
 console.log('\n[7] 年度治理成效 → 政绩');

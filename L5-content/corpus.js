@@ -371,9 +371,24 @@
      * 时回落到第一句，不出 undefined。变体里的 {place} 等槽位
      * 由 build 的槽位渲染统一填充（槽位声明见 foundation-events 注册处）。 */
     var defect = profile.defect;
+    var defectIdx = 0;
     if (F.multiDefect(profile)) {
       var di = F.axes.defect.indexOf(facts.defect);
-      defect = profile.defects[(di < 0 ? 0 : di) % profile.defects.length];
+      defectIdx = (di < 0 ? 0 : di) % profile.defects.length;
+      defect = profile.defects[defectIdx];
+    }
+    /* 层级切面卡点句（A工程波2）：bandLayer.bodyFrag 按模板×档位写全五档时
+     * 整体替换缺陷句；多缺陷题材存与 profile.defects 平行的数组，按第五轴
+     * 取位。高频类型逐模板，长尾类型按题材档案族级。命中后不再走片段级
+     * LLM 变体（层级口径已由生成期锁定），缺失回落原路径。 */
+    var blBody = C.bandLayer;
+    if (blBody && (blBody.bodyFrag || blBody.famBodyFrag)) {
+      var bf = blBody.bodyFrag && blBody.bodyFrag[tpl.id + '|' + band];
+      if (!bf && blBody.famBodyFrag) {
+        var bpk = meta.functionKey ? 'fn|' + meta.functionKey : meta.line + '|' + meta.index;
+        bf = blBody.famBodyFrag[bpk + '|' + band];
+      }
+      if (bf) defect = F.multiDefect(profile) ? bf[defectIdx % bf.length] : bf;
     }
     var evidence = profile.evidence;
     /* 片段级 LLM 变体（2026-12-14）：缺陷句/依据句按原句键取变体，开场句按
@@ -422,8 +437,28 @@
     var F = C.scenarioFill, meta = tpl.factFill;
     /* 普通模板没有事实轴，没有可改写的动作说法 */
     if (!meta) return [];
+    var band = ST.svc.inst.bandOf(s);
+    /* 层级切面（A工程波1）：bandLayer 按模板×档位写全五档选项时直接采用；
+     * 高频类型逐模板，长尾类型按题材档案族级。缺失走原组装。 */
+    var bl = C.bandLayer;
+    if (bl) {
+      var per = bl.opts && bl.opts[tpl.id + '|' + band];
+      if (!per && bl.famOpts) {
+        var pk = meta.functionKey ? 'fn|' + meta.functionKey : meta.line + '|' + meta.index;
+        per = bl.famOpts[pk + '|' + band];
+      }
+      if (per) {
+        /* B工程实据轴（2026-12-15）：optsEv0 键=模板id|档位|evidence，按实情取
+         * 首选项替换 per[0]——「怎么办」随实情档位走（complete 办实、partVerified
+         * 先补未覆盖部分），其余三档（请示/部分推进/搁置）保持波1档位差异。
+         * 缺失回落波1原句。 */
+        var ev0 = bl.optsEv0 && bl.optsEv0[tpl.id + '|' + band + '|' + facts.evidence];
+        if (ev0) { per = per.slice(); per[0] = ev0; }
+        return per;
+      }
+    }
     var profile = F.profileOf(tpl);
-    var band = ST.svc.inst.bandOf(s), scene = tpl.bandScenes[band];
+    var scene = tpl.bandScenes[band];
     var e = F.axes.evidence.indexOf(facts.evidence),
       q = F.axes.scope.indexOf(facts.scope), r = F.axes.resource.indexOf(facts.resource),
       m = F.axes.method.indexOf(facts.method);

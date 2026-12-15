@@ -34,7 +34,7 @@
      * 少了这一步，一局 1908 件事件足以把口碑从 50 推到 100 再推无可推，
      * 之后所有选择在数值上都一样 —— 这是「选什么都没感觉」的底层原因之一。
      * 与 engine.nextMonth 的 2% 回归配成一组：回归负责「冷下来」，衰减负责「涨不上去」。 */
-    ['rep', 'sub', 'net'].forEach(function (k) {
+    ['rep', 'sub', 'net', 'circle'].forEach(function (k) {
       if (typeof d[k] !== 'number') return;
       var lim = typeof cap[k] === 'number' ? cap[k] : 5;
       var v = Math.max(-lim, Math.min(lim, d[k]));
@@ -69,7 +69,7 @@
       s._flash.attr.health = hv > 0 ? 1 : -1;
     }
     /* 保护线兜底（属性变动原则：不能让一件事直接把人打没） */
-    ['rep', 'sub', 'net'].forEach(function (k) {
+    ['rep', 'sub', 'net', 'circle'].forEach(function (k) {
       if (s.attrs[k] < guard.attrMin) s.attrs[k] = guard.attrMin;
       if (s.attrs[k] > guard.attrMax) s.attrs[k] = guard.attrMax;
     });

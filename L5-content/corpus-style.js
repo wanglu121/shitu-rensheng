@@ -22119,6 +22119,21 @@ ST.styleRender = (function () {
   /* 场景结构字段：unit 尺度包整组 unit/自指；其余按档位取邻档指向 */
   var SCALE = { town: 'local', county: 'local', city: 'local', province: 'regional', central: 'national' };
   var ADJ = { town: 'county', county: 'town', city: 'county', province: 'city', central: 'province' };
+  /* 层级切面选项（A工程波1）：bandLayer 按模板×档位写全五档选项；
+   * 高频类型逐模板（opts），长尾类型按题材档案族级（famOpts）。缺失回落原选项。 */
+  function bandActionsOf(pack, band) {
+    var bl = ST.content.bandLayer;
+    if (bl) {
+      var per = bl.opts && bl.opts[pack.id + '|' + band];
+      if (!per && bl.famOpts && pack.factFill) {
+        var pk = pack.factFill.functionKey ? 'fn|' + pack.factFill.functionKey
+          : pack.factFill.line + '|' + pack.factFill.index;
+        per = bl.famOpts[pk + '|' + band];
+      }
+      if (per) return per.slice();
+    }
+    return (pack.opts || []).map(function (o) { return o.text; });
+  }
   function bandScenes(pack) {
     if (!pack.bandGate || !pack.bandGate.length) return null;
     var out = null;
@@ -22136,7 +22151,7 @@ ST.styleRender = (function () {
         /* sceneIssue：档位适配后的卡点文本，运行时 instBody 重组实情句用 */
         issue: sceneIssueOf(pack, band),
         body: sb,
-        actions: (pack.opts || []).map(function (o) { return o.text; })
+        actions: bandActionsOf(pack, band)
       };
     }
     return out;

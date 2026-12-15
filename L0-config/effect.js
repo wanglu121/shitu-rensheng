@@ -34,10 +34,11 @@
      * 「一身干净」是要靠后面的选择挣来的，不是开局就发。 */
     init: 12,
 
-    /* 每月漂移：risk 向「人脉决定的基线」靠近 driftPull。
-     *   net=20 → 14；net=50 → 30.5；net=80 → 47；net=100 → 58
-     * 人脉满格的人长期挂在 58 上下 —— 不是判决，是「一直在视野内」。
-     * 这条是「人脉的收益要用风险来付」的实现。
+    /* 每月漂移：risk 向「圈子决定的基线」靠近 driftPull（D 工程 2026-12-15：
+     * 基线只读圈子 circle，不再读实干声望 net——较真办事涨声望，不该推高风险）。
+     *   circle=20 → 14；circle=50 → 30.5；circle=80 → 47；circle=100 → 58
+     * 圈子满格的人长期挂在 58 上下 —— 不是判决，是「一直在视野内」。
+     * 这条是「圈子的收益要用风险来付」的实现。
      *
      * 为什么必须有回归、而且不能太小：一局 38 年约 1300 件事，
      * 任何「只加不减」的量都会顶到 100，那样风险就变成倒计时，不是选择。
@@ -45,9 +46,9 @@
      * 全「按惯例办」约 +3.6/年 → 稳态只比基线高 7 点；
      * 全「糊弄」约 +32/年 → 稳态必然顶到 100（糊弄的人本就该出事）。
      * 这才是「累积」该有的样子：持续伸手才堆得起来，偶尔一次会被时间冲淡。 */
-    netBase: 14,
-    netFrom: 20,
-    netDrag: 0.55,
+    base: 14,
+    circleFrom: 20,
+    circleDrag: 0.55,
     driftPull: 0.06,
 
     /* 涉腐档（mods.corrupt）一次堆一大截，不乘 k：收了就是收了 */
@@ -212,12 +213,12 @@
   };
 
   /* ---------------- ⑥ 围猎压力 ----------------
-   * exposure 0~1：人脉越广、风险越高，被围猎的机会越多。
+   * exposure 0~1：圈子越广、风险越高，被围猎的机会越多（D 工程：读 circle）。
    * 用于突发事件池的加权（围猎类 vs 危机类）与记录展示。 */
   var TRAP = {
-    netFrom: 55,
-    netSpan: 45,
-    netW: 0.55,
+    circleFrom: 55,
+    circleSpan: 45,
+    circleW: 0.55,
     riskFrom: 30,
     riskSpan: 50,
     riskW: 0.45
@@ -285,7 +286,7 @@
     if (!(C.init >= 0 && C.init < 40)) {
       e.push('risk.init 应低于 40 —— 「一身干净」要靠选择挣，不是开局就发');
     }
-    if (!(C.netDrag > 0)) e.push('risk.netDrag 应为正 —— 人脉越广，场合越多，风险基线越高');
+    if (!(C.circleDrag > 0)) e.push('risk.circleDrag 应为正 —— 圈子越广，场合越多，风险基线越高');
     if (!(C.corruptHit > 0)) e.push('risk.corruptHit 应为正 —— 风险是累积型，涉腐必须抬风险');
     if (!(C.corruptHit > 4)) e.push('risk.corruptHit 应显著高于日常档位，否则「伸手」没有代价');
     if (!(C.driftPull > 0 && C.driftPull < 0.20)) e.push('risk.driftPull 应在 (0,0.20)');
@@ -304,10 +305,10 @@
     if (!(C.reviewFloorMax >= 12 && C.reviewFloorMax <= 36)) {
       e.push('risk.reviewFloorMax 应在 12~36 —— 低风险拉长保底间隔的上限');
     }
-    /* 人脉满格时的风险基线：不能高到「一定出事」，也不能低到「人脉没有代价」 */
-    var topAtFullNet = C.netBase + (100 - C.netFrom) * C.netDrag;
+    /* 圈子满格时的风险基线：不能高到「一定出事」，也不能低到「圈子没有代价」 */
+    var topAtFullNet = C.base + (100 - C.circleFrom) * C.circleDrag;
     if (!(topAtFullNet >= 45 && topAtFullNet <= 75)) {
-      e.push('人脉满格时的风险基线（' + topAtFullNet.toFixed(1) + '）应在 45~75 —— 人脉是风险不是判决');
+      e.push('圈子满格时的风险基线（' + topAtFullNet.toFixed(1) + '）应在 45~75 —— 圈子是风险不是判决');
     }
 
     /* 来源加成：key/people 的正向档必须存在，否则「办上级的事涨人脉」不成立 */

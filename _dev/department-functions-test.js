@@ -50,8 +50,15 @@ for (const [key,r] of Object.entries(C.departmentFunctions)) {
      * 断言按占位符切分后逐段匹配（2026-12-11）。
      * 2026-12-14 片段级改写：缺陷句/依据句可取 LLM 登记变体，断言放行
      * 「原句或其变体任一命中」——变体由生成期校验锁定事实不变，
-     * 这里守住「正文呈现该题材的实质矛盾与证据」的口径。 */
+     * 这里守住「正文呈现该题材的实质矛盾与证据」的口径。
+     * 2026-12-15 A工程波2：缺陷句可整体取层级切面卡点句
+     * （bandLayer.bodyFrag / famBodyFrag，多缺陷题材按第五轴取位）。 */
+    const blBody=ST.content.bandLayer,meta0=t.factFill||{};
+    const bfRaw=blBody&&((blBody.bodyFrag&&blBody.bodyFrag[id+'|'+band])||
+      (blBody.famBodyFrag&&blBody.famBodyFrag[(meta0.functionKey?'fn|'+meta0.functionKey:meta0.line+'|'+meta0.index)+'|'+band]));
+    const bandDefect=bfRaw?(Array.isArray(bfRaw)?bfRaw[(facts.defect?C.scenarioFill.axes.defect.indexOf(facts.defect):0)%bfRaw.length]:bfRaw):null;
     const wordingOf = sent => [sent].concat((C.corpus.llmFrags && C.corpus.llmFrags.defect[sent]) || [])
+      .concat(bandDefect ? [bandDefect] : [])
       .map(w => String(w).split('{place}'));
     const defectHit = wordingOf(r.scene.defect)
       .some(parts => parts.every(p => ev.body.includes(p)));
@@ -62,9 +69,28 @@ for (const [key,r] of Object.entries(C.departmentFunctions)) {
     assert.deepEqual(ev.opts.filter(o=>o.act!=='delegate').map(o=>o.decide).sort(),decisions);
     assert.deepEqual(ev.values.caseFacts,facts,'条件使用当月已保留版本');
     const complete = ev.opts.find(o=>o.decide==='accomplish');
-    assert.ok(complete.text.includes(r.scene.remedy),'完整办理选择保留职能自己的动作');
+    /* A工程层级切面：选项文案按模板×档位取 bandLayer，职能自身动作的
+     * 语义由生成期闸门锁定；断言校验选项文案确实来自层级切面，
+     * 缺失回落「保留 remedy 原句」口径。
+     * B工程实据轴（2026-12-15）：optsEv0 按 evidence 改写首选项，
+     * 对表按当前实情取 optsEv0，缺失回落波1句。 */
+    const bl=ST.content.bandLayer,meta=t.factFill||{};
+    const blOpts=bl&&bl.opts&&(bl.opts[id+'|'+band]||
+      (bl.famOpts&&bl.famOpts[(meta.functionKey?'fn|'+meta.functionKey:meta.line+'|'+meta.index)+'|'+band]));
+    const ev0=blOpts&&bl.optsEv0&&bl.optsEv0[id+'|'+band+'|'+facts.evidence];
+    /* optsEv0 文案带 {place} 槽位，build 渲染成辖区地名——对表按占位符切分。 */
+    const ev0Parts=ev0?String(ev0).split('{place}'):null;
+    if(blOpts)assert.ok(ev0Parts
+      ?ev0Parts.every(p=>complete.text.includes(p))
+      :complete.text===blOpts[0],key+' 完整办理取层级切面文案');
+    else assert.ok(complete.text.includes(r.scene.remedy),'完整办理选择保留职能自己的动作');
     const phased = ev.opts.find(o=>o.decide==='tradeoff');
-    assert.match(phased.text,/前提没弄清，先不分开做/,'共用前置缺失不靠切分绕过');
+    /* A工程层级切面：折中选项文案按模板×档位取 bandLayer（语义规则由
+     * 生成期闸门锁定），缺失回落原句口径。 */
+    const per=bl&&bl.opts&&(bl.opts[id+'|'+band]||
+      (bl.famOpts&&bl.famOpts[(meta.functionKey?'fn|'+meta.functionKey:meta.line+'|'+meta.index)+'|'+band]));
+    if(per)assert.equal(phased.text,per[1],key+' 折中选项取层级切面文案');
+    else assert.match(phased.text,/前提没弄清，先不分开做/,'共用前置缺失不靠切分绕过');
     assert.ok(!ev.opts.some(o=>o.startProject),'内容补缺不越权启动项目');
     const rec = G.resolve(s,uid,ev.opts.indexOf(complete));
     assert.equal(rec?.factResult?.status,'pending',key+' 证据不足时原事项继续待核');

@@ -54,6 +54,8 @@
     s.attrs.rep = 55 + ST.svc.rng.stream(s, 'world').int(11);   // 55~65
     s.attrs.sub = 55 + ST.svc.rng.stream(s, 'world').int(11);
     s.attrs.net = 25 + ST.svc.rng.stream(s, 'world').int(11);
+    /* D 工程：圈子开局窄（10~15）——风险基线只读圈子，新人基线贴 14 */
+    s.attrs.circle = 10 + ST.svc.rng.stream(s, 'world').int(6);
     s.attrs.health = 90;
 
 
@@ -373,7 +375,7 @@
      * 这一环和 apply.delta 的边际递减是一组：回归负责「冷下来」，
      * 衰减负责「涨不上去」，两者合起来才让不同打法停在不同的画像上。 */
     if (s.attrs) {
-      ['rep', 'sub', 'net'].forEach(function (k) {
+      ['rep', 'sub', 'net', 'circle'].forEach(function (k) {
         var v = s.attrs[k];
         if (typeof v !== 'number') return;
         s.attrs[k] = Math.round((v + (E.NEUTRAL_ATTR - v) * 0.02) * 10) / 10;
@@ -383,15 +385,17 @@
      * 威望花在「推」上（项目链动用威望督办），攒在共事与要事办成上。 */
     if (ST.svc.leader) ST.svc.leader.tick(s);
     /* 廉政风险（2026-11-08，用户定稿：累积型，数值越大越危险）。
-     *   ① 场合漂移：人脉越广，饭局/请托/代收的场合越多，风险向基线靠拢
-     *      （net=20 基线 14；net=100 基线 58）。这就是人脉的代价。
+     *   ① 场合漂移：圈子越广，饭局/请托/代收的场合越多，风险向基线靠拢
+     *      （D 工程 2026-12-15：基线只读圈子 circle，不再读实干声望 net——
+     *      较真办事涨的是声望，不该推高风险；圈子=14 起、满格 58）。
+     *      这就是圈子的代价。
      *      漂移是双向的：持续伸手会被推高，洗手不干会被时间冲淡 ——
      *      否则 1300 件事之后人人都是 100 分，风险就成了倒计时。
      *   ② 传导：风险越高，审查风险（s.reviewRisk）的基线越高。
      *      单月步进有上限，不让人一夜之间从干净掉进立案线。 */
     if (s.attrs && ST.cfg.effect && ST.cfg.effect.risk) {
       var RK = ST.cfg.effect.risk;
-      var rBase = RK.netBase + Math.max(0, (s.attrs.net || 0) - RK.netFrom) * RK.netDrag;
+      var rBase = RK.base + Math.max(0, (s.attrs.circle || 0) - RK.circleFrom) * RK.circleDrag;
       var rv0 = typeof s.attrs.risk === 'number' ? s.attrs.risk : RK.init;
       s.attrs.risk = Math.round((rv0 + (rBase - rv0) * RK.driftPull) * 10) / 10;
       if (ST.svc.punish) s.attrs.risk = Math.max(s.attrs.risk, ST.svc.punish.riskFloor(s));
@@ -983,7 +987,7 @@
         pr.info.S.toFixed(4), pr.rank, pr.info.standing.total, pr.info.standing.slots);
       else log.push(RP.examInvite(pr.info.S.toFixed(2), _R.name, (pr.info.p * 100).toFixed(0),
         pr.info.netBoost && pr.info.netBoost !== 1
-          ? '（人脉 ' + Math.round(s.attrs.net) + ' → 过会系数 ×' + pr.info.netBoost.toFixed(2) + '）' : ''));
+          ? '（圈子 ' + Math.round(s.attrs.circle) + ' → 过会系数 ×' + pr.info.netBoost.toFixed(2) + '）' : ''));
       if (promoted && pr.skip) {
         /* 破格提拔（P0637）：政绩与综合评价都过硬，再掷一次命中 → 越一级 */
         var _R2 = cfg().ranks.byLv(s.lv + 2);

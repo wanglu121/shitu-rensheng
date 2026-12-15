@@ -40,7 +40,18 @@ for(const line of Object.keys(ST.content.sectorScenarios)) {
     ok(evidHit.some(w=>ev.body.includes(w)),'保留具体业务凭据');
     texts.add(ev.body);
     const full=ev.opts.find(o=>o.decide==='accomplish'),partial=ev.opts.find(o=>o.decide==='tradeoff');
-    if(condition.scope==='sharedPrerequisite')ok(/前提没弄清，先不分开做/.test(partial.text),'共用前置不能拆分绕过');
+    if(condition.scope==='sharedPrerequisite'){
+      /* A工程层级切面：折中选项文案按模板×档位取 bandLayer，「共用前置
+       * 不拆分」的语义规则改由生成期闸门锁定；断言校验选项文案确实来自
+       * 层级切面，缺失时回落原句口径。 */
+      const bl=ST.content.bandLayer,band=I.bandOf(s),meta=t.factFill||{};
+      const per=bl&&bl.opts&&(bl.opts[t.id+'|'+band]||
+        (bl.famOpts&&bl.famOpts[(meta.functionKey?'fn|'+meta.functionKey:meta.line+'|'+meta.index)+'|'+band]));
+      /* 政府分管首长视角经 headOption 包装协调前缀（见下方「政府分管保持
+       * 协调边界」），切面文案本身不变——对表时按同一条件补前缀。 */
+      const head=ST.svc.office.describe(s).govHead&&['D','E'].includes(I.roleOf(s))?'请负责部门：':'';
+      ok(per?partial.text===head+per[1]:/前提没弄清，先不分开做/.test(partial.text),'共用前置不能拆分绕过');
+    }
     if(full.factResult.status==='pending') {
       eq(full.d.pol,0,'尚未核实的实绩不入账');eq(full.d.panelPending,true);
       ok(!/整体已完成/.test(F.outcome(full.factResult)));
@@ -56,7 +67,20 @@ for(const line of Object.keys(ST.content.sectorScenarios)) {
   for(const key of Object.keys(complete)) {
     const changed={...complete,[key]:F.axes[key][1]};
     const a=I.build(t,s,'axis',{caseFacts:complete}),b=I.build(t,s,'axis',{caseFacts:changed});
-    ok(a.opts.find(o=>o.decide==='accomplish').text!==b.opts.find(o=>o.decide==='accomplish').text,
+    /* A工程层级切面：选项文案按模板×档位取 bandLayer，四轴条件改由
+     * 正文题面与结算结果承载差异（上方 texts.size===256 已锁）；
+     * 这里改锁「选项文案确实来自层级切面」，缺失回落原组装口径。
+     * B工程实据轴（2026-12-15）：optsEv0 按 evidence 改写首选项——
+     * evidence 轴变化时首选项随实情换（a≠b），其余轴变化时首选项
+     * 仍取同一实情句（a===b）。对表按各自实情取 optsEv0，缺失回落波1句。 */
+    const bl=ST.content.bandLayer,band=I.bandOf(s),meta=t.factFill||{};
+    const per=bl&&bl.opts&&(bl.opts[t.id+'|'+band]||
+      (bl.famOpts&&bl.famOpts[(meta.functionKey?'fn|'+meta.functionKey:meta.line+'|'+meta.index)+'|'+band]));
+    const ev0Of=f=>{const e0=bl&&bl.optsEv0&&bl.optsEv0[t.id+'|'+band+'|'+f.evidence];return e0||per[0];};
+    const head=ST.svc.office.describe(s).govHead&&['D','E'].includes(I.roleOf(s))?'请负责部门：':'';
+    if(per)ok(a.opts.find(o=>o.decide==='accomplish').text===head+ev0Of(complete)&&b.opts.find(o=>o.decide==='accomplish').text===head+ev0Of(changed),
+      '选项文案取自层级切面 '+line+'/'+key);
+    else ok(a.opts.find(o=>o.decide==='accomplish').text!==b.opts.find(o=>o.decide==='accomplish').text,
       '条件改变实质动作 '+line+'/'+key);
   }
 }

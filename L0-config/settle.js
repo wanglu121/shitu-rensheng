@@ -65,9 +65,12 @@
      * 免费运动 +3 基本能持平；想更稳就偶发修养(+8)/疗养(+20)，不必月月花钱保健康。
      * 较真的取舍成本主要在时间与健康耗损（四档最高 1.6）；僚属/人脉不再倒扣
      * （2026-11-16 用户裁定：干实事不做全面负值）。 */
-    poor:  { pol: -2.0, rep: -1.0, sub: 0,    net: 0,    risk: 0.90,  health: 0.5, review: 0,  pub: 8 },
-    pass:  { pol: 1.0,  rep: 0.10, sub: 1.5,  net: 1.2,  risk: 0.10,  health: 0.8, review: 0,  pub: 0 },
-    good:  { pol: 9.0,  rep: 0.30, sub: 1.0,  net: 1.0,  risk: -0.15, health: 1.0, review: 0,  pub: 0 },
+    /* D 工程（2026-12-15）：pass 档的 +1.2 由 net 改记 circle——程序报审
+     * （报审请示）走近的是领导与协作方，属「圈子」；较真/折中办事涨的
+     * net=实干声望不推高风险基线（rBase 只读 circle，见 engine/effect）。 */
+    poor:  { pol: -2.0, rep: -1.0, sub: 0,    net: 0,    circle: 0,    risk: 0.90,  health: 0.5, review: 0,  pub: 8 },
+    pass:  { pol: 1.0,  rep: 0.10, sub: 1.5,  net: 0,    circle: 1.2,  risk: 0.10,  health: 0.8, review: 0,  pub: 0 },
+    good:  { pol: 9.0,  rep: 0.30, sub: 1.0,  net: 1.0,  circle: 0,    risk: -0.15, health: 1.0, review: 0,  pub: 0 },
     /* 2026-11-16 用户裁定：干实事（great）不做全面负值——僚属微正（严管公正、
      * 下属跟着长脸）、人脉持平；防「盲目累加」由边际递减(1-cur/100)、月度回归、
      * 事件四档各 25% 与审查风险共同承担，不靠给 great 倒扣。较真的身体代价
@@ -82,7 +85,7 @@
      *   rep 1.2 → 均衡 ≈84；1.5 → ≈86（85 线上留余量、距 100 仍有距离）。
      * 四档比例保持 great:good:pass ≈ 15:3:1，poor 相应从 -3.0 收到 -1.0
      * （单次上限 rep±5 兜底不变，糊弄的人靠 risk 与搁置代价挨打，不靠口碑崩盘）。 */
-    great: { pol: 10,   rep: 1.5,  sub: 0.6,  net: 0,    risk: -0.50, health: 1.6, review: -1, pub: -4 }
+    great: { pol: 10,   rep: 1.5,  sub: 0.6,  net: 0,    circle: 0,    risk: -0.50, health: 1.6, review: -1, pub: -4 }
   };
 
   /* 四档对四面板的默认Δ。3.4.5 的方向按事件类型给定（招商/救助/环保/债务…各异），
@@ -148,6 +151,13 @@
      * 不按个人职级自动发分，也不把全辖区增长算给专业部门。 */
     businessPolByBand: { town: 1, county: 3, city: 6, province: 12, central: 20 },
 
+    /* A工程波3（2026-12-15）：属性增量层级系数。现实为锚：层级越高，一件事的
+     * 影响面越大（全县知道 vs 全省知道），属性涨落也应逐层放大；投放侧
+     * 「层级越高事件频次越低」属投放工程口径，不在数值表内。只乘通用四档
+     * 基准（oneOff 路径的 rep/sub/net），链环 3.5.17 表逐格数值与廉政风险/
+     * 审查风险不动——风险机制归 D 工程（拆属性），此处不越界。 */
+    attrBandByBand: { town: 1, county: 1.2, city: 1.5, province: 1.8, central: 2 },
+
     /* 3.5.4【属性变动幅度·硬性上限】P0211：单次变动上限（special＝特殊情形） */
     attrCap: {
       /* 健康单次上限 12（2026-11-09）：3.5.4 原文的「≤3」是按「一件小事 −1~3」
@@ -161,6 +171,8 @@
       subSpecial: 8,
       net: 3,           // ④人脉单次 ±3（特殊 ±5）
       netSpecial: 5,
+      circle: 3,        // ④b圈子单次 ±3（特殊 ±5）——D 工程：与 net 同口径
+      circleSpecial: 5,
       /* 廉政风险单次上限 12：日常四档的增量只有 ±1 量级（×k 后更小），这个上限只是兜底；
        * 真正的用途是「涉腐档要能一次跳出看得见的幅度」（effect.risk.corruptHit = +12）。
        * 若按 5 设，收一次钱只涨 3 点，风险就永远不会因为「伸手」而真正恶化。 */
@@ -178,7 +190,7 @@
   /* ---------------- 自检 ---------------- */
   ST.cfg._check.settle = function () {
     var U = ST.cfg.util, e = [], S = ST.cfg.settle, i, k, t, cap = S.attrCap;
-    var ATTR_FIELDS = ['pol', 'rep', 'sub', 'net', 'risk', 'health', 'review', 'pub'];
+    var ATTR_FIELDS = ['pol', 'rep', 'sub', 'net', 'circle', 'risk', 'health', 'review', 'pub'];
     var PANEL_FIELDS = ['gdp', 'fin', 'env', 'debt'];
 
     e = e.concat(U.len(S.tiers, 4, '四档列表'));
@@ -204,6 +216,10 @@
       var value = S.businessPolByBand && S.businessPolByBand[band];
       if (!(value > 0) || i && !(value >= S.businessPolByBand[bands[i-1]]))
         e.push('业务政绩层级系数须为正且逐层不减：' + band);
+      /* A工程波3：属性增量层级系数同口径校验 */
+      var av = S.attrBandByBand && S.attrBandByBand[band];
+      if (!(av > 0) || i && !(av >= S.attrBandByBand[bands[i-1]]))
+        e.push('属性增量层级系数须为正且逐层不减：' + band);
     });
     if (S.tiers.join(',') !== 'poor,pass,good,great') {
       e.push('四档顺序应为 poor,pass,good,great，实为 ' + S.tiers.join(','));

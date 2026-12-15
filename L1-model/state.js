@@ -14,7 +14,13 @@
     { key: 'pol',    name: '政绩', unit: '', min: 0, max: 99999 },
     { key: 'rep',    name: '口碑', unit: '', min: 0, max: 100 },
     { key: 'sub',    name: '僚属', unit: '', min: 0, max: 100 },
-    { key: 'net',    name: '人脉', unit: '', min: 0, max: 100 },
+    /* D 工程（2026-12-15）：net 拆「实干声望」与「圈子人脉」两值。
+     * net=实干声望：办事办出来的名声，进综合评价（score.js 权重表）；
+     * circle=圈子人脉：应酬往来结下的门路，驱动风险基线（engine.js rBase）、
+     * 过会系数（promote.js netBoost）与围猎 exposure（effect.js TRAP）。
+     * 授予口径与读法分配见事项档案《D 工程风险拆属性设计》。 */
+    { key: 'net',    name: '声望', unit: '', min: 0, max: 100 },
+    { key: 'circle', name: '圈子', unit: '', min: 0, max: 100 },
     /* 廉政风险（2026-11-08 补，口径按用户定稿：累积型、越大越危险）。
      * 设定里一直有这一项、此前没实现。它和口碑/僚属/人脉不同：那三项会向 60 回归（engine.NEUTRAL_ATTR），
      * 风险只往上堆 —— 糊弄、涉腐、饭局都在加，只有「较真把事摆到桌面」能往下压。
@@ -62,10 +68,10 @@
         circle: 0.00     /* 核心圈：非领导职务不入 */
       },
 
-      /* 六项属性。初始口径（用户数值校准）：健康 90 / 僚属 60 / 人脉 20——
+      /* 七项属性。初始口径（用户数值校准）：健康 90 / 僚属 60 / 声望 20 / 圈子 12——
        * 科员起步没什么门路（netVerdict 20 与 30 同档，但过会概率更低），
-       * 门路要靠经营攒出来。 */
-      attrs: { pol: 0, rep: 60, sub: 60, net: 20, risk: 12, health: 90 },
+       * 门路要靠经营攒出来；圈子更窄（D 工程：风险基线只读圈子，开局基线贴 14）。 */
+      attrs: { pol: 0, rep: 60, sub: 60, net: 20, circle: 12, risk: 12, health: 90 },
 
       /* 9 格政府面板：由 engine.initPanels 按层级填初值 */
       panels: {},
