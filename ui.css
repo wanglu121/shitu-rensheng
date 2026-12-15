@@ -13,8 +13,19 @@ html, body {
   font-size: 16px; line-height: 1.65;   /* 根字号 16px：官方 typescale 用 rem，才是标称像素 */
 }
 button, input, select, textarea { font: inherit; }
-button { touch-action: manipulation; }
-button, [role="button"], a { -webkit-tap-highlight-color: transparent; }
+/* touch-action: manipulation 原来只挂 button 标签——MD3 迁移后大量可点元素是
+ * md- 自定义标签（lit 组件，内部仍是 button/role=button，但外层标签不匹配），
+ * 双击缩放延迟和 300ms 点按判定仍会命中它们。按 material-entry.js 的 tags
+ * 清单补齐（不存在的标签选择器会被浏览器忽略，但只写真实用到的）。 */
+button, [role="button"],
+md-filled-button, md-outlined-button, md-text-button, md-filled-tonal-button,
+md-elevated-button, md-icon-button, md-filled-icon-button,
+md-filled-tonal-icon-button, md-outlined-icon-button, md-fab,
+md-list-item, md-filter-chip, md-assist-chip, md-suggestion-chip,
+md-navigation-tab, md-primary-tab, md-secondary-tab {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
 /* M3 焦点指示：3px secondary 色环 + 2px 外偏移（与官方组件的 md-focus-ring 同一口径）。 */
 button:focus-visible, [role="button"]:focus-visible, input:focus-visible,
 textarea:focus-visible, select:focus-visible, a:focus-visible {

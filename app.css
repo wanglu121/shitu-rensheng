@@ -408,6 +408,29 @@ html, body {
   padding: var(--st-sp-16) var(--st-sp-16) calc(var(--st-sp-20) + env(safe-area-inset-bottom));
 }
 .cfg-sheet h3 { margin: 0 0 var(--st-sp-8); font-family: var(--font-serif); font-size: var(--md-sys-typescale-body-large-size); }
+/* ---- md-dialog 换装（sheet 工厂，2026-12-15）：遮罩/焦点陷阱/Esc 归官方组件，
+ * 宿主只传布局参数。官方 :host 是 display:contents，内部 <dialog> 靠 margin/width
+ * 的 inherit 定位；这里把 .cfg-panel 的旧盒模型（flex/背景/内边距）对宿主清掉，
+ * display:contents 必须显式还回——否则文档样式会顶掉官方的 contents 生成多余遮罩盒。 */
+md-dialog.cfg-panel {
+  display: contents;
+  background: none;
+  padding: 0;
+  /* 底部弹出：dialog 的 margin/width 继承宿主计算值。
+   * 百分比在 display:contents 宿主上不按视口解析，用绝对单位；
+   * 左右各留 12px，对齐旧 .cfg-panel 移动端内边距。 */
+  margin: auto auto 0;
+  width: calc(100vw - 24px);
+  max-width: 620px;
+  min-width: 0;
+  max-height: 86vh;
+  max-height: 86dvh;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  --md-dialog-container-color: var(--card);
+}
+/* .cfg-sheet 是 content-box：不收口的话 100% 宽 + 内边距会超出容器，
+ * 关闭钮被 overflow:hidden 裁出屏外 */
+md-dialog.cfg-panel .cfg-sheet { box-sizing: border-box; }
 .cfg-row {
   display: flex; align-items: flex-start; gap: var(--st-sp-8);
   padding: var(--st-sp-8) 0;
@@ -903,6 +926,13 @@ html, body {
  * ========================================================================== */
 
 /* ---------------- 共用件 ---------------- */
+/* 离屏卡片跳过布局与绘制（触控流畅度，2026-12-15）：.blk 是卡片容器，
+ * contain-intrinsic-size 给浏览器一个估算高度，滚动到附近才真实布局。
+ * 注意不能加 overflow 裁剪——卡片阴影和入场动画都依赖自然高度。 */
+.blk {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
 .strip {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -1485,6 +1515,13 @@ html, body {
 
   .cfg-panel { align-items: center; justify-content: center; padding: var(--st-sp-24); }
   .cfg-sheet { border-radius: var(--r-lg); }   /* 居中后旧结构也用全圆角 */
+  /* md-dialog 宿主：桌面端居中，全圆角（同 .cfg-sheet 的桌面规格） */
+  md-dialog.cfg-panel {
+    margin: auto;
+    max-width: 480px;
+    max-height: 640px;
+    border-radius: var(--r-lg);
+  }
 
   /* 上限宽 480 / 高 640，按 level 微调；居中淡入，不再从下抬起 */
   .cfg-sheet[data-level] {

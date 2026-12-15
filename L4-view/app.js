@@ -1037,13 +1037,8 @@
     rebuildBlock('local', localDeptCard);   /* 项目阶段与地方指标即时同步 */
     rebuildBlock('assets', assetCard);      /* 涉腐所得等资产变化即时同步 */
     rebuildBlock('family', familyCard);
-    /* 底部操作条与悬浮主钮：待办数、文案都在变，单独重建 */
-    var oldA = $('.actions');
-    if (oldA) oldA.parentNode.removeChild(oldA);
-    document.body.appendChild(actions());
-    var oldF = $('.fab-main');
-    if (oldF) oldF.parentNode.removeChild(oldF);
-    document.body.appendChild(floatMain());
+    /* 底部操作条与悬浮主钮：待办数、文案都在变，原地更新（不再拆建） */
+    ensureBodyParts();
     updateWorkspace();
     return true;
   }
@@ -1208,6 +1203,9 @@
     refreshModalState();   /* 浮层已清空，解除 inert / 恢复底弦，再重开新局 */
     window.scrollTo(0, 0);
     setTab('home');
+    /* 重开新局：部件缓存里的日期/状态/按钮文案都指向旧局，先摘掉重建
+     * （ensureBodyParts 检测到缓存为空会重新创建）。 */
+    cachedActions = cachedTabbar = cachedFab = cachedTopbar = null;
     render();
     /* 重开=重新立名、重新入职，不刷新页面也要走完整流程 */
     openStart(function () {
@@ -1238,6 +1236,119 @@
     inner.appendChild(R);
     bar.appendChild(inner);
     return bar;
+  }
+
+  /* ---- body 级部件缓存（触控流畅度，2026-12-15）----
+   * render() 原来每次把 actions/tabBar/floatMain/topBar 拆掉重建：四个部件里
+   * 十几个 md- 官方组件（lit 元素，含 shadow DOM 与 ripple 控制器）全部重新
+   * 升级、重新布局，页签切换和进月都卡在这一下。改为「首次创建、之后原地
+   * 更新」：部件 DOM 不动，只同步文本 / disabled / active 态。
+   * 契约保持：类名不变（refreshModalState 按 .actions/.tabbar/.fab-main/
+   * .app-topbar 查询）、nextButton 的 data-focus-key 不变、S.over 时 disabled。 */
+  var cachedActions = null, cachedTabbar = null, cachedFab = null, cachedTopbar = null;
+
+  /* 形态变了（tonal↔primary，每月至多一次）才重建：官方组件的实心/次级配色
+   * 长在标签名上，类名切不动视觉；平时仍走原地更新，不付重建成本。 */
+  function rebuildNextButton(oldBtn, kind, txt) {
+    var next = mkBtn(kind);
+    next.setAttribute('data-focus-key', 'primary-action');
+    next.textContent = txt; /* 先文案后图标：textContent 会清子节点 */
+    var ic = h('md-icon');
+    ic.slot = 'icon';
+    ic.innerHTML = ico('arrow_forward');
+    next.appendChild(ic);
+    next.addEventListener('click', step);
+    oldBtn.parentNode.replaceChild(next, oldBtn);
+    return next;
+  }
+
+  /* 主操作钮的文案与形态只由这几个状态决定，逐项同步、不变就不写。 */
+  function syncNextButton(btn) {
+    if (!btn) return;
+    var left = ST.view.events ? ST.view.events.slotsLeft(S) : 0;
+    var reqN = ST.view.events && ST.view.events.requiredLeft ? ST.view.events.requiredLeft(S) : 0;
+    var incident = V.events && V.events.incidentPending && V.events.incidentPending(S);
+    var waiting = !S.over && (left > 0 || reqN > 0);
+    var kind = waiting ? 'tonal' : 'primary';
+    var txt = S.over ? '本局已结束'
+      : S.pendingOffer ? '选择岗位'
+      : S.pendingReview ? '处理组织审查'
+      : incident ? '处置突发事件'
+      : reqN > 0 ? '查看必办事项 · ' + reqN + ' 件'
+      : left > 0 ? '查看待办 · 还需 ' + left + ' 件'
+      : '结束本月，进入下月';
+    if (btn.getAttribute('data-kind') !== kind) {
+      btn.setAttribute('data-kind', kind);
+      /* 标签名决定形态视觉：tonal=filled-tonal / primary=filled，不符就换件。 */
+      if ((kind === 'tonal') !== (btn.tagName === 'MD-FILLED-TONAL-BUTTON')) {
+        btn = rebuildNextButton(btn, kind, txt);
+      } else {
+        btn.classList.toggle('tonal', kind === 'tonal');
+        btn.classList.toggle('primary', kind === 'primary');
+      }
+    }
+    if (btn.textContent !== txt) btn.textContent = txt;
+    btn.disabled = !!S.over;
+  }
+
+  function updateActions() {
+    if (!cachedActions) return;
+    var d = cachedActions.querySelector('.action-date');
+    if (d) d.textContent = ymText(S.date);
+    var st = cachedActions.querySelector('.action-status');
+    var left = V.events ? V.events.slotsLeft(S) : 0;
+    var stTxt = S.over ? '本局已结束' : left > 0 ? '本月事务还需办理 ' + left + ' 件' : '本月日常事务已办满';
+    if (st && st.textContent !== stTxt) st.textContent = stTxt;
+    syncNextButton(cachedActions.querySelector('[data-focus-key="primary-action"]'));
+  }
+
+  function updateTabbar() {
+    if (!cachedTabbar) return;
+    var t = curTab();
+    var idx = 0;
+    Array.prototype.forEach.call(cachedTabbar.children, function (tab, i) {
+      var on = tab.getAttribute('data-tab') === t;
+      if (on) idx = i;
+      tab.classList.toggle('on', on);
+      if (tab.tagName === 'MD-NAVIGATION-TAB') tab.active = on;
+    });
+    if (cachedTabbar.activeIndex !== idx) cachedTabbar.activeIndex = idx;
+  }
+
+  function updateFab() {
+    if (!cachedFab) return;
+    syncNextButton(cachedFab.querySelector('[data-focus-key="primary-action"]'));
+  }
+
+  function updateTopbar() {
+    if (!cachedTopbar) return;
+    var d = cachedTopbar.querySelector('.app-date');
+    if (d) d.textContent = ymText(S.date);
+  }
+
+  /* render() 与 patchAfterEvent() 统一走这里：部件已存在就原地更新，否则创建。 */
+  function ensureBodyParts() {
+    var old;
+    if (!cachedActions) {
+      old = $('.actions'); if (old) old.parentNode.removeChild(old);
+      cachedActions = actions();
+      document.body.appendChild(cachedActions);
+    } else updateActions();
+    if (!cachedTabbar) {
+      old = $('.tabbar'); if (old) old.parentNode.removeChild(old);
+      cachedTabbar = tabBar();
+      document.body.appendChild(cachedTabbar);
+    } else updateTabbar();
+    if (!cachedFab) {
+      old = $('.fab-main'); if (old) old.parentNode.removeChild(old);
+      cachedFab = floatMain();
+      document.body.appendChild(cachedFab);
+    } else updateFab();
+    if (!cachedTopbar) {
+      old = $('.app-topbar'); if (old) old.parentNode.removeChild(old);
+      cachedTopbar = topBar();
+      document.body.insertBefore(cachedTopbar, document.body.firstChild);
+    } else updateTopbar();
   }
 
   /* ---------------- 交互 ---------------- */
@@ -1449,12 +1560,15 @@
     var defs = (opts.panes && opts.panes.length) ? opts.panes : null;
     var trigger = opts.trigger || document.activeElement;      /* 打开前的焦点，关闭时还原 */
 
-    var mask = h('div', 'cfg-panel');
+    /* md-dialog 换装（用户 2026-12-15 授权）：宿主带 .cfg-panel 类名维持查询契约
+     * （refreshModalState / sheetEscHandler / ensureOfferClick / ui.js 都按它找），
+     * 遮罩、焦点陷阱与 Esc 由官方组件自带；.cfg-sheet 仍作内容壳，样式契约不变。 */
+    var mask = h('md-dialog', 'cfg-panel');
     mask.setAttribute('data-level', level);
-    mask.setAttribute('role', 'dialog');
-    mask.setAttribute('aria-modal', 'true');
+    mask.setAttribute('type', 'modal');
     var sheetEl = h('div', 'cfg-sheet');
     sheetEl.setAttribute('data-level', level);
+    sheetEl.setAttribute('slot', 'content');
 
     /* 标题行 */
     var head = h('div', 'st-head');
@@ -1534,7 +1648,9 @@
         inst.closed = true;
         var i = sheetStack.indexOf(inst);
         if (i >= 0) sheetStack.splice(i, 1);
-        if (mask.parentNode) mask.parentNode.removeChild(mask);   /* 带守卫，重复关闭不抛 NotFoundError */
+        /* md-dialog：先走官方关闭（退出 top layer、还焦点），再移除宿主；重复关闭有守卫 */
+        try { if (mask.open) mask.close(); } catch (e) {}
+        if (mask.parentNode) mask.parentNode.removeChild(mask);
         refreshModalState();
         if (V.ui) V.ui.restoreFocus(inst.trigger);
         if (typeof opts.onClose === 'function') opts.onClose();
@@ -1542,7 +1658,10 @@
     };
 
     x.addEventListener('click', inst.close);
-    mask.addEventListener('click', function (ev) { if (ev.target === mask) inst.close(); });
+    /* 点遮罩：官方派发宿主 cancel（可取消）；Esc 走内部 dialog 的 cancel 由组件自关，
+     * 完成后派发宿主 closed——两条路都汇到 inst.close（closed 幂等）。 */
+    mask.addEventListener('cancel', function (ev) { ev.preventDefault(); inst.close(); });
+    mask.addEventListener('closed', function () { inst.close(); });
 
     /* 层级：合计最多 2 层；开新层前若已有 2 层，替换当前最顶层（触发它自己的关闭流程）。
      * 同样只按 .cfg-panel 取，不带属性选择器。 */
@@ -1557,6 +1676,8 @@
 
     ensureEsc();
     document.body.appendChild(mask);          /* 统一 append 到 body，DOM 顺序 = 层叠顺序 */
+    /* md-dialog 打开：type=modal → showModal，自带遮罩/焦点陷阱/Esc。 */
+    try { mask.show(); } catch (e) {}
 
     /* 打开：focus 首元素。官方组件的 focus() 要等 shadow DOM 渲染完才有效，
      * 所以走 UI.focusWhenReady（立即试一次 + 下一拍重试）。 */
@@ -2436,6 +2557,8 @@
       S = s2;
       if (ST.rt.engine.normalizePanels) ST.rt.engine.normalizePanels(S);   /* 老档面板对账 */
       sh.close();
+      /* 读档换局：部件缓存里的日期/状态/按钮文案都指向旧局，摘掉重建 */
+      cachedActions = cachedTabbar = cachedFab = cachedTopbar = null;
       render();
     });
     d.appendChild(load);
@@ -4990,21 +5113,8 @@
     put(perfCard(), 'perf', 'local', colL);
     put(localDeptCard(), 'local', 'local', colR);
 
-    var old = $('.actions');
-    if (old) old.parentNode.removeChild(old);
-    document.body.appendChild(actions());
-
-    var oldTab = $('.tabbar');
-    if (oldTab) oldTab.parentNode.removeChild(oldTab);
-    document.body.appendChild(tabBar());
-
-    var oldFab = $('.fab-main');
-    if (oldFab) oldFab.parentNode.removeChild(oldFab);
-    document.body.appendChild(floatMain());
-
-    var oldTop = $('.app-topbar');
-    if (oldTop) oldTop.parentNode.removeChild(oldTop);
-    document.body.insertBefore(topBar(), document.body.firstChild);
+    /* body 级部件：首次创建、之后原地更新（触控流畅度，见 ensureBodyParts 注释） */
+    ensureBodyParts();
 
     if (!document.body.getAttribute('data-tab')) document.body.setAttribute('data-tab', 'home');
     updateWorkspace();
