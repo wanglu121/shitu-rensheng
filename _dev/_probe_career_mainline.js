@@ -5,7 +5,7 @@
  * 下一步去向」在池中的出现率。现实主线（副职→常委→副书记→正职→上级副职）：
  *   副县长→县委常委/县委副书记；县委副书记→县长；县长→县委书记；
  *   县委书记→市委常委/副市长；市委常委→市委副书记；市委副书记→市长；
- *   市长→市委书记；市委书记→副省长；市局长→副市长；镇党委书记→副县长。
+ *   市长→市委员会书记；市委员会书记→副省长；市局长→副县长；镇委员会书记→副县长。
  * 跑：node _dev/_probe_career_mainline.js
  * ========================================================================== */
 'use strict';
@@ -122,7 +122,7 @@ audit('市长(lv7,本地)', {
   band: 'city', prov: PLACE.prov, city: PLACE.city, county: PLACE.county, town: PLACE.town,
   deptName: PLACE.city + '人民政府', title: '市长', kind: 'chief', lv: 7, sys: 'gov',
   standing: true, line: 'gov'
-}, ['市委书记']);
+}, ['市委员会书记']);
 
 audit('市住建局长(lv5,本地)', {
   band: 'city', prov: PLACE.prov, city: PLACE.city, county: PLACE.county, town: PLACE.town,
@@ -137,7 +137,7 @@ audit('省厅副厅长(lv6,本地)', {
   line: 'gov'
 }, ['厅长']);
 
-audit('镇党委书记(lv3,本地)', {
+audit('镇委员会书记(lv3,本地)', {
   band: 'town', prov: PLACE.prov, city: PLACE.city, county: PLACE.county, town: PLACE.town,
   deptName: PLACE.town + '委员会', title: '书记', kind: 'chief', lv: 3, sys: 'party',
   standing: true, line: 'org'

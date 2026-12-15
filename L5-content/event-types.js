@@ -177,7 +177,7 @@
 
   /* ---- 会议审议：拟稿→审议双节点（第三波）。
    * 拟稿节点是承办端的材料成色（写没写实情），审议节点是会上看到的口径；
-   * session:'both' 声明该类型事务默认走党务+政务双会（meeting.route 的类型默认，
+   * session:'both' 声明该类型事务默认走委员会+政务双会（meeting.route 的类型默认，
    * 逐模板覆盖仍在 L0-config/meetings.js）。 */
   E['deliberation'] = M.define({
     key: 'deliberation', label: '会议审议', family: 'gen', session: 'both',
