@@ -431,6 +431,12 @@ md-dialog.cfg-panel {
 /* .cfg-sheet 是 content-box：不收口的话 100% 宽 + 内边距会超出容器，
  * 关闭钮被 overflow:hidden 裁出屏外 */
 md-dialog.cfg-panel .cfg-sheet { box-sizing: border-box; }
+/* 换装收口（v0.79 真机修复）：sheet 脱离旧 flex 容器后，ui.css 的 max-height
+ * （移动端 calc(100dvh - 32px - 安全区)、桌面端 min(820px, 100dvh - 64px)）
+ * 会超过宿主 dialog 上限（86dvh / 桌面 640px），超出部分被官方
+ * .container/.scroller 的 overflow:hidden 裁掉且 .st-pane 拿不到定高无法滚动。
+ * 这里按宿主上限收口（特异性高于 ui.css 同名规则）；内容不足时仍按内容收缩。 */
+md-dialog.cfg-panel .cfg-sheet[data-level] { max-height: 85vh; max-height: 85dvh; }
 .cfg-row {
   display: flex; align-items: flex-start; gap: var(--st-sp-8);
   padding: var(--st-sp-8) 0;
@@ -1522,6 +1528,8 @@ html, body {
     max-height: 640px;
     border-radius: var(--r-lg);
   }
+  /* 同上：sheet 收口不超过宿主 dialog（640px），否则长内容底部被裁 */
+  md-dialog.cfg-panel .cfg-sheet[data-level] { max-height: 640px; }
 
   /* 上限宽 480 / 高 640，按 level 微调；居中淡入，不再从下抬起 */
   .cfg-sheet[data-level] {
