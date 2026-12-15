@@ -4581,9 +4581,27 @@
     }
     function draw() {
       sh.body.textContent = '';
-      var tip = h('div', 'sd-tip');
-      tip.textContent = '买入固定 5 手（5000 股），按钮上是实时总价；余额已含违法所得。卖出为全部持仓。';
-      sh.body.appendChild(tip);
+      /* 2026-12-15 用户拍板：常驻提示收进标题旁问号，悬停/点按展开（卡内四行压两行的配套） */
+      var hd = h('div', 'sd-head');
+      hd.appendChild(h('span', 'sd-head-t', '股票'));
+      var q = h('button', 'sd-help', '?');
+      q.setAttribute('type', 'button');
+      q.setAttribute('aria-label', '交易规则说明');
+      var help = h('div', 'sd-help-pop', '买入固定 5 手（5000 股），按钮上是实时总价；余额已含违法所得。卖出为全部持仓。');
+      help.style.display = 'none';
+      function toggleHelp() {
+        var open = help.style.display !== 'none';
+        help.style.display = open ? 'none' : '';
+        q.setAttribute('aria-expanded', open ? 'false' : 'true');
+      }
+      q.addEventListener('click', toggleHelp);
+      q.addEventListener('mouseenter', function () { help.style.display = ''; });
+      q.addEventListener('mouseleave', function () {
+        if (q.getAttribute('aria-expanded') !== 'true') help.style.display = 'none';
+      });
+      hd.appendChild(q);
+      sh.body.appendChild(hd);
+      sh.body.appendChild(help);
       sh.body.appendChild(notice);
       /* 违法股票：受贿送来的代持股票，真资产、随行情增值、计入身家（只报总额） */
       var iv = A.detail(S);
@@ -4602,20 +4620,26 @@
       var grid = h('div', 'sd-grid');
       A.market(S).forEach(function (m) {
         var c = h('div', 'sd-cell stock');
-        c.appendChild(h('span', 'sd-t', m.name + ' ' + m.code));
+        /* 2026-12-15 用户拍板：卡内四行压两行——第一行「名称代码 + 现价涨跌 + 浮盈/浮亏」，
+         * 第二行小字「成本 · 持有手数」（无持仓显示「尚未买入」）。 */
+        var row1 = h('div', 'sd-row1');
+        row1.appendChild(h('span', 'sd-t', m.name + ' ' + m.code));
         var chg = h('span', 'sd-v', '');
         chg.style.color = m.chg > 0 ? 'var(--red)' : (m.chg < 0 ? 'var(--gold)' : 'var(--ink-3)');
         chg.textContent = (m.chg > 0 ? '▲ ' : (m.chg < 0 ? '▼ ' : '· ')) + m.price.toFixed(2) + ' 元';
-        c.appendChild(chg);
+        row1.appendChild(chg);
         if (m.qty) {
-          /* 用户 2026-11-12：这里说的「成本」是买入时实付的总金额，不是每股均价 */
-          c.appendChild(h('span', 'sd-cost',
-            '成本 ' + fmtMoney(m.cost) + ' · 持有 ' + (m.qty / 1000) + ' 手'));
           var profit = m.value - m.cost;
           var pnl = h('span', 'sd-cost' + (profit > 0 ? ' gain' : (profit < 0 ? ' loss' : '')));
           pnl.textContent = profit > 0 ? '浮盈 +' + fmtMoney(profit)
             : (profit < 0 ? '浮亏 −' + fmtMoney(-profit) : '不赚不亏');
-          c.appendChild(pnl);
+          row1.appendChild(pnl);
+        }
+        c.appendChild(row1);
+        if (m.qty) {
+          /* 用户 2026-11-12：这里说的「成本」是买入时实付的总金额，不是每股均价 */
+          c.appendChild(h('span', 'sd-cost',
+            '成本 ' + fmtMoney(m.cost) + ' · 持有 ' + (m.qty / 1000) + ' 手'));
         } else {
           c.appendChild(h('span', 'sd-cost', '尚未买入'));
         }

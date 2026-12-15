@@ -2091,13 +2091,32 @@ span.seg {
 /* ---- 股票 · 负债弹窗：两行两列，一屏全展示 ---- */
 .sd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--st-sp-8); margin-top: var(--st-sp-8); }
 .sd-cell {
-  border: 1px solid var(--line); border-radius: var(--md-sys-shape-corner-medium); padding: var(--st-sp-8);
+  border: 1px solid var(--line); border-radius: var(--md-sys-shape-corner-medium); padding: var(--st-sp-4) var(--st-sp-8);
   background: var(--card); display: flex; flex-direction: column; gap: var(--st-sp-4); min-width: 0;
 }
+/* 2026-12-15 用户拍板：卡内四行压两行——第一行横排「名称 + 现价 + 浮盈亏」 */
+.sd-row1 { display: flex; align-items: baseline; gap: var(--st-sp-4); min-width: 0; flex-wrap: wrap; }
+.sd-row1 .sd-t { flex: 0 1 auto; min-width: 0; }
+.sd-row1 .sd-v { margin-left: auto; white-space: nowrap; }
+.sd-row1 .sd-cost { flex: 0 0 100%; }
+/* 标题行 + 问号（常驻提示收进问号，悬停/点按展开） */
+.sd-head { display: flex; align-items: center; gap: var(--st-sp-8); }
+.sd-head-t { font-family: var(--font-serif); font-size: var(--md-sys-typescale-body-large-size); font-weight: 600; color: var(--ink); }
+.sd-help {
+  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%;
+  border: 1px solid var(--line-2); background: var(--card); color: var(--ink-3);
+  font: inherit; font-size: var(--md-sys-typescale-label-small-size); line-height: 1;
+  cursor: pointer; display: grid; place-items: center; padding: 0;
+}
+.sd-help-pop {
+  font-size: var(--md-sys-typescale-label-small-size); color: var(--ink-3); line-height: 1.6;
+  padding: var(--st-sp-4) var(--st-sp-8); margin-top: var(--st-sp-2);
+  background: var(--paper-deep); border-radius: var(--md-sys-shape-corner-small);
+}
 .sd-cell .sd-t { font-size: var(--md-sys-typescale-body-small-size); font-weight: 600; color: var(--ink); }
-.sd-cell .sd-v { font-size: var(--md-sys-typescale-body-small-size); color: var(--ink-3); line-height: 1.55; }
+.sd-cell .sd-v { font-size: var(--md-sys-typescale-body-small-size); color: var(--ink-3); line-height: 1.45; }
 /* 持仓成本 / 现值 / 浮动盈亏（2026-11-12）：与行情价分行，窄格也能读清 */
-.sd-cell .sd-cost { font-size: var(--md-sys-typescale-label-small-size); color: var(--ink-3); line-height: 1.5; }
+.sd-cell .sd-cost { font-size: var(--md-sys-typescale-label-small-size); color: var(--ink-3); line-height: 1.45; }
 .sd-cell .sd-cost.gain { color: var(--red, var(--red)); }
 .sd-cell .sd-cost.loss { color: var(--gold, var(--gold)); }
 .sd-tip { font-size: var(--md-sys-typescale-label-small-size); color: var(--ink-3); line-height: 1.6; margin: var(--st-sp-2) 0 var(--st-sp-4); }

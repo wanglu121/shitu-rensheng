@@ -301,10 +301,10 @@ body[data-tab="home"] #app .blk.promobar { display: flex; }
 .namelab { font-size: var(--md-sys-typescale-body-medium-size); margin-top: var(--st-sp-16); }
 .sheet-foot .btn { width: 100%; margin-top: var(--st-sp-8); }
 .sheet-msg { font-size: var(--md-sys-typescale-body-large-size); line-height: 1.9; }
-.sd-grid { gap: var(--st-sp-16); }
-.sd-cell { padding: var(--st-sp-16); border-radius: var(--md-sys-shape-corner-small); gap: var(--st-sp-8); }
+.sd-grid { gap: var(--st-sp-8); }
+.sd-cell { padding: var(--st-sp-4) var(--st-sp-8); border-radius: var(--md-sys-shape-corner-small); gap: var(--st-sp-4); }
 .sd-cell .sd-t { font-size: var(--md-sys-typescale-body-medium-size); }
-.sd-cell .sd-v, .sd-cell .sd-cost { font-size: var(--md-sys-typescale-body-small-size); line-height: 1.8; }
+.sd-cell .sd-v, .sd-cell .sd-cost { font-size: var(--md-sys-typescale-body-small-size); line-height: 1.45; }
 .sd-btns { flex-wrap: wrap; }
 .sd-btns .opt-btn, .sd-btns .opt-btn.sd-buy { min-height: 40px; font-size: var(--md-sys-typescale-body-small-size); padding: var(--st-sp-8); line-height: 1.5; }
 .fa-cell { padding: var(--st-sp-8) var(--st-sp-12); border-radius: var(--md-sys-shape-corner-small); }
