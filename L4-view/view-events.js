@@ -285,19 +285,21 @@
   /* ---------------- 统一弹窗（共享 DOM 契约） ----------------
    * 本文件私有：输出与 app.js 相同的 .cfg-panel / .cfg-sheet 骨架，
    * 视觉侧写一套 CSS 即可覆盖双端所有弹窗，不依赖 app.js 的 sheet 工厂。
+   * md-dialog 换装（用户 2026-12-15 授权，与 app.js sheet() 同款）：宿主
+   * h('md-dialog','cfg-panel') + type=modal，遮罩、焦点陷阱与 Esc 由官方
+   * 组件自带；.cfg-sheet 作内容壳（slot="content"），样式契约不变。
    * 同一时刻本模块只保留一个浮层（新开替换旧开），不与自身叠加，
    * 连同 app.js 的浮层合计不超过 2 层。
-   * 关闭：✕ / 点遮罩走本模块 closeSheet；Escape 由 app.js 统一工厂单点接管，
-   * 本文件不注册任何 keydown。app.js 按 .cfg-panel[data-level] 取最顶层并触发
-   * 其中 .st-x.click()，本模块浮层带 data-level 且 .st-x 绑定 closeSheet 故可被覆盖；
-   * 集成前须确认该口径已落地，否则本模块浮层按 Esc 不会关闭（✕ / 点遮罩仍可用）。 */
+   * 关闭：✕ 走本模块 closeSheet；点遮罩 / Esc 由官方派发宿主 cancel（可
+   * 取消）或 closed，两条路都汇到 closeSheet（幂等）。app.js 统一工厂按
+   * .cfg-panel[data-level] 取最顶层并触发其中 .st-x.click()，本模块浮层带
+   * data-level 且 .st-x 绑定 closeSheet，仍可被覆盖。 */
   var activeMask = null;
   var lastFocus = null;
-  var FADE_MS = 250;  /* 与视觉层 .ev-closing 的 --md-sys-motion-duration-medium1（250ms）对齐 */
 
   /* closeSheet 容忍「浮层已被外部移除」：先置空 activeMask，再用 parentNode
    * 守卫，避免 app.js 先关掉后本模块再关时抛错或留下状态残留；
-   * 淡出期间被重复 click（.st-x / 点遮罩）时 activeMask 已空，直接空转返回。 */
+   * cancel/closed 重复触发时 activeMask 已空，直接空转返回（幂等）。 */
   function closeSheet() {
     var m = activeMask;
     activeMask = null;
@@ -305,21 +307,10 @@
     /* 焦点还原（§12.8）：关闭后把焦点还给打开前的元素（若仍在文档内）。 */
     var restore = lastFocus;
     lastFocus = null;
-    m.classList.add('ev-closing');
-    var removed = false;
-    function remove() {
-      if (removed) return;
-      removed = true;
-      if (m.parentNode) m.parentNode.removeChild(m);
-      if (V.ui) V.ui.restoreFocus(restore);
-    }
-    /* 优先等过渡结束再移除，FADE_MS 仅作兜底，避免 CSS 与 JS 时长漂移；
-     * 淡出期间遮罩仍覆盖并拦截点击（.ev-closing 请勿设 pointer-events:none），
-     * 双击第二击落在遮罩上空转，不穿透主屏、不连关下层浮层（§6.4）。 */
-    m.addEventListener('transitionend', function (e) {
-      if (e.target === m) remove();
-    });
-    setTimeout(remove, FADE_MS);
+    /* md-dialog：先走官方关闭（退出 top layer、还焦点），再移除宿主 */
+    try { if (m.open) m.close(); } catch (e) {}
+    if (m.parentNode) m.parentNode.removeChild(m);
+    if (V.ui) V.ui.restoreFocus(restore);
   }
 
   /* opt: { level:'L4', title:'…', foot:function(footEl){} 可选 }
@@ -327,14 +318,11 @@
    * 每段一个 .st-pane，一屏读完一段；.on 标记当前激活段。 */
   function openSheet(opt, segs) {
     closeSheet();  /* 不自我叠加：新弹窗替换本模块旧弹窗 */
-    /* 淡出窗口内重开：把仍在 DOM 的 .ev-closing 遮罩一并清掉，
-     * 避免短暂并存两个 .cfg-panel 导致 ✕ / Escape 关错层（qa-auditor 复核）。 */
-    var stale = document.querySelectorAll('.cfg-panel.ev-closing');
-    for (var k = 0; k < stale.length; k++) {
-      if (stale[k].parentNode) stale[k].parentNode.removeChild(stale[k]);
-    }
     lastFocus = document.activeElement;  /* 记录打开前焦点，供 closeSheet 还原 */
-    var mask = h('div', 'cfg-panel');
+    /* md-dialog 换装（与 app.js sheet() 同款）：宿主带 .cfg-panel 类名维持查询契约
+     * （app.js sheetEscHandler / ui.js 都按它找），遮罩、焦点陷阱与 Esc 由官方组件自带。 */
+    var mask = h('md-dialog', 'cfg-panel');
+    mask.setAttribute('type', 'modal');
     var sheet = h('div', 'cfg-sheet');
     if (opt.className) sheet.classList.add(opt.className);
     /* data-level：按当前 app.js 统一工厂实现，.cfg-panel 与 .cfg-sheet 都带
@@ -343,9 +331,7 @@
     var level = opt.level || 'L4';
     sheet.setAttribute('data-level', level);
     mask.setAttribute('data-level', level);
-    sheet.setAttribute('role', 'dialog');
-    sheet.setAttribute('aria-modal', 'true');
-    sheet.setAttribute('aria-labelledby', 'ev-detail-title');
+    sheet.setAttribute('slot', 'content');
 
     var head = h('div', 'st-head');
     var title = h('div', 'st-title', opt.title || '');
@@ -402,17 +388,16 @@
     }
 
     x.addEventListener('click', closeSheet);
-    mask.addEventListener('click', function (e) { if (e.target === mask) closeSheet(); });
-    /* 双击遮罩无效（§6.4）：阻止 dblclick 传播，配合 closeSheet 淡出期间
-     * 仍保留遮罩，双击第二击不会穿透到主屏重新触发事件卡。 */
-    mask.addEventListener('dblclick', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    });
+    /* 点遮罩：官方派发宿主 cancel（可取消）；Esc 走内部 dialog 的 cancel 由组件自关，
+     * 完成后派发宿主 closed——两条路都汇到 closeSheet（幂等）。 */
+    mask.addEventListener('cancel', function (ev) { ev.preventDefault(); closeSheet(); });
+    mask.addEventListener('closed', function () { closeSheet(); });
 
     mask.appendChild(sheet);
     document.body.appendChild(mask);
     activeMask = mask;
+    /* md-dialog 打开：type=modal → showModal，自带遮罩/焦点陷阱/Esc。 */
+    try { mask.show(); } catch (e) {}
     if (V.ui) V.ui.dialog(mask);
     return mask;
   }

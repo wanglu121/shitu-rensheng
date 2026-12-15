@@ -96,13 +96,14 @@ function run() {
   /* ---- 4. 分段与时序 ---- */
   t('弹窗页签/分段带 .on 激活态', /'st-tab' \+ \(i === 0 \? ' on'/.test(app)
     || /st-tab on/.test(app));
-  t('淡出常量 JS/CSS 一致 250ms（M3 medium1）',
-    /FADE_MS\s*=\s*250/.test(ve) && /--md-sys-motion-duration-medium1/.test(css));
-  // 注释里的类名不应触发「负向」断言（防止 .ev-closing 注释 + 后续 [inert]{pointer-events:none} 误判）。
-  const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  t('.ev-closing 淡出期间保持可拦截',
-    /\.cfg-panel\.ev-closing/.test(css)
-    && !/\.ev-closing[^{]*\{[^}]*pointer-events\s*:\s*none/.test(cssNoComments));
+  /* md-dialog 换装（用户 2026-12-15 授权）：事件层浮层与 app.js sheet() 同款，
+   * 遮罩/焦点陷阱/Esc 由官方组件自带；旧自绘淡出（FADE_MS / .ev-closing）整体移除。 */
+  t('事件层浮层走官方 md-dialog（宿主 + type=modal + show）',
+    /h\('md-dialog',\s*'cfg-panel'\)/.test(ve)
+    && /setAttribute\('type',\s*'modal'\)/.test(ve)
+    && /mask\.show\(\)/.test(ve)
+    && /addEventListener\('cancel'/.test(ve) && /addEventListener\('closed'/.test(ve)
+    && !/FADE_MS/.test(ve) && !/ev-closing/.test(ve));
   t('弹窗关闭不出现一长段滚动', /\.st-panes/.test(css) && /\.st-pane/.test(css));
 
   /* ---- 5. 内容真实性 / 可访问性 / 规则层边界 ---- */

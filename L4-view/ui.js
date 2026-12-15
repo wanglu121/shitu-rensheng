@@ -32,7 +32,7 @@
     var key = trigger && trigger.getAttribute('data-focus-key');
     var uid = trigger && trigger.getAttribute('data-event');
     setTimeout(function () {
-      var masks = document.querySelectorAll('.cfg-panel:not(.ev-closing)');
+      var masks = document.querySelectorAll('.cfg-panel');
       var scope = masks.length ? masks[masks.length - 1] : document;
       if (masks.length && scope.contains(document.activeElement)) return;
       var target = trigger && document.body.contains(trigger) && visible(trigger) ? trigger : null;
