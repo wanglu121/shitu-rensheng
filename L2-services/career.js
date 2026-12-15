@@ -41,6 +41,9 @@
   C.attempt = function (s, opt, result) {
     init(s).attempts.push({ y: s.date.y, m: s.date.m, org: !!(opt && opt.org),
       called: !!result.called, ok: !!result.ok, reason: result.reason || '',
+      /* 2026-12-15 用户拍板：资格不符导致考察未发起要透出——qualFail 标记
+       * tryPromote 的资格闸拦截路径（外层掷骰命中但条件不符，白命中）。 */
+      qualFail: !!result.qualFail,
       p: result.info ? result.info.p : 0, S: result.info ? result.info.S : null,
       vacancyChecked: !!result.vacancyChecked, opening: result.opening == null ? null : result.opening,
       vacancyAttempt: result.vacancyAttempt || null,
@@ -51,12 +54,17 @@
     var d = s.careerDiag, months = d ? d.months.filter(function (x) { return x.y === year; }) : [];
     var observed = months.filter(function (x) { return x.observed; });
     var attempts = d ? d.attempts.filter(function (x) { return x.y === year && x.called; }) : [];
+    /* 资格不符未考察（2026-12-15 用户拍板）：只计上级考察窗命中后资格闸拦截的，
+     * 计次口径维持「实际发起考察」不变，这里单列透出。 */
+    var qualFails = d ? d.attempts.filter(function (x) { return x.y === year && x.org && x.qualFail; }) : [];
     var blockers = {};
     observed.forEach(function (x) { x.blockers.forEach(function (k) { blockers[k] = (blockers[k] || 0) + 1; }); });
     var ca = year === s.date.y ? eligibility(s) : null;
     return { year: year, since: d ? copy(d.since) : null,
       months: observed.length, eligibleMonths: observed.filter(function (x) { return x.eligible; }).length,
       orgAttempts: attempts.filter(function (x) { return x.org; }).length,
+      qualFails: qualFails.length,
+      qualLast: qualFails.length ? qualFails[qualFails.length - 1].reason : '',
       ownAttempts: attempts.filter(function (x) { return !x.org; }).length,
       vacancyChecks: d ? d.attempts.filter(function (x) { return x.y === year && x.vacancyChecked; }).length : 0,
       passed: attempts.filter(function (x) { return x.ok; }).length,

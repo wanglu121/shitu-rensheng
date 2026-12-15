@@ -578,7 +578,9 @@
     var info = PR.prob(s);
     if (!info) return { called: false, reason: '已到最高职级' };
     var qualification = PR.qualification(s);
-    if (!qualification.ok) return { called: false, reason: qualification.reason, info: info };
+    /* qualFail：资格闸拦截标记（2026-12-15 用户拍板）——外层考察窗命中但条件
+     * 不符，考察未发起；面板据此单列「条件不符 X 次」，不计入实际考察次数。 */
+    if (!qualification.ok) return { called: false, qualFail: true, reason: qualification.reason, info: info };
     if (info.senior) return contest(s, info);
 
     var rng = ST.svc.rng.stream(s, 'promo');

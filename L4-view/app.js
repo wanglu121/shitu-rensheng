@@ -540,6 +540,8 @@
         '月开始记录；本年度已观察 ' + dg.months + ' 个月，资格满足 ' + dg.eligibleMonths + ' 个月。' :
         '从本版本继续游玩后开始记录，不补算旧年度的考察机会。'));
       pb.appendChild(kv('本年实际晋升考察', '上级 ' + dg.orgAttempts + ' 次 · 自请 ' + dg.ownAttempts + ' 次'));
+      /* 2026-12-15 用户拍板：资格不符导致的白命中单列透出，不计入考察次数 */
+      if (dg.qualFails) pb.appendChild(kv('条件不符未考察', dg.qualFails + ' 次（最近：' + dg.qualLast + '）'));
       if (ca.senior) pb.appendChild(kv('本年补缺核验', (dg.vacancyChecks || 0) + ' 次（含无缺）'));
       pb.appendChild(kv('考察通过', dg.passed + ' 次（任职以实际择岗为准）'));
       pb.appendChild(kv('本年事项机会', '跨月接续 ' + dg.crossMonth + ' 件 · 立项入口 ' + dg.projectOffers + ' 件'));
