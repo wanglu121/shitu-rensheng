@@ -60,8 +60,9 @@ for(const t of all) {
     assert.doesNotMatch(ins.title+'\n'+ins.body+'\n'+ins.opts.map(o=>o.text).join('\n'),/\{[a-zA-Z_]+\}/);
   }
 }
-assert.equal(flow,137); /* +10：C 工程部门间接口衍生件（drv3.*） */
+assert.equal(flow,145); /* +10：C 工程部门间接口衍生件（drv3.*）；+8：任务B联动链（lk.spc/lk.insp 族） */
 assert.ok(views>30000 && builds>1000);
+
 
 function seat(line,band,role) {
   const s=copy(seats.get([band,line,role].join('/')));
@@ -159,8 +160,8 @@ assert.deepEqual(Object.keys(polaff),['秘书局','法治局','综治督导局',
 assert.deepEqual(ST.svc.template.checkAll(all).errors,[],'全库结构、选项和槽位契约');
 assert.equal(all.some(t=>t.id==='commerce.C4.a'),false);
 const linkCards=all.filter(t=>t.line==='link');
-assert.equal(linkCards.length,32);
-assert.equal(linkCards.filter(t=>t.chainDelta).length,32,'联动专属结算表必须完整保留');
+assert.equal(linkCards.length,40); /* +8：任务B联动链（lk.spc/lk.insp 族） */
+assert.equal(linkCards.filter(t=>t.chainDelta).length,40,'联动专属结算表必须完整保留');
 assert.equal(all.filter(t=>t.lvMin!=null&&t.lvMax!=null).length,47,'突发职级范围必须保留');
 const budget=all.find(t=>t.id==='lk.bud1'),budgetSeat=seat('fin','county','C');
 const budgetGreat=I.optDelta(budgetSeat,'great',0.5,{},budget);

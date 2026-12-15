@@ -15,9 +15,10 @@ assert.equal(byId.size,C.templates.length,'模板ID不冲突');
 /* 原目录基数不含两类后加模板：factFill 职能缺口题、projState 项目分支事件
  * （第五步第二层，按条线克隆注册，规模随条线数走）。
  * 2026-12-12 题材扩容：39 线 × 9 新族 × 6 状态 = 2106 张 F4 追加，基数 1909 → 4015。
- * 2026-12-15 C 工程：10 张部门间接口衍生件（drv3.*）追加，基数 4015 → 4025。 */
+ * 2026-12-15 C 工程：10 张部门间接口衍生件（drv3.*）追加，基数 4015 → 4025。
+ * 2026-12-15 任务B：16 张四类型项目卡 + 8 条联动链（lk.spc 与 lk.insp 族）追加，基数 4025 → 4049。 */
 const branchCount = C.templates.filter(t => t.projState).length;
-assert.equal(C.templates.length-additions.length-branchCount,4025,'原目录完整保留');
+assert.equal(C.templates.length-additions.length-branchCount,4049,'原目录完整保留');
 for (const [key,r] of Object.entries(C.departmentFunctions)) {
   const id = r.line+'.FN.'+r.key, t = byId.get(id);
   if (r.existing) {

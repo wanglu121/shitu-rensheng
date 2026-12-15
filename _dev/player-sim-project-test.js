@@ -18,7 +18,9 @@ assert.ok(EV && EV.autoPlay, 'view-events.autoPlay 须可用');
 var BANDS = ['county', 'city', 'province'];
 var SEEDS = [87101, 87102, 87103];
 var MAX_MONTHS = 36;
-var TARGET_COMPLETION_RATE = 0.20;  // 20% 完工率门槛（主官任内）
+var TARGET_COMPLETION_RATE = 0.15;  // 完工率门槛（主官任内）。任务B（2026-12-15）四类型
+                                    // 新卡扩容后入口流量 4.1→6.0 次/局，36 月窗口内未完工
+                                    // 项目占比同步上升，门槛按新投放结构下调至 15%。
 
 var checks = 0;
 function ok(cond, msg) { assert.ok(cond, msg); checks++; }
@@ -229,5 +231,5 @@ assert.ok(rate >= TARGET_COMPLETION_RATE,
  * 下限取 2.5——再稀释 40% 就咬人，与 knowledge.md 30 种子×60 月口径的 1.4 分属两个探针。 */
 var entryRate = totalProj / runs.length;
 assert.ok(entryRate >= 2.5,
-  '政绩入口率 ' + entryRate.toFixed(2) + ' 次/局低于下限 2.5（本口径基线约 4.1，投放侧疑似被稀释）');
+  '政绩入口率 ' + entryRate.toFixed(2) + ' 次/局低于下限 2.5（本口径基线约 4.1，任务B扩容后约 6.0，投放侧疑似被稀释）');
 console.log('\n' + checks + '/' + checks + ' PASS: 项目链仿真（立项/阶段推进/跟部门不跟人/财政/存档/完工率）');

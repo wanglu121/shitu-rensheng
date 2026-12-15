@@ -7304,6 +7304,1895 @@
   },
   "genre": "brief"
  }
+,
+{
+  "id": "project.special-campaign.county",
+  "title": "重点领域专项斗争：线索台账只列了已办结的旧案",
+  "bandScenes": {
+   "county": {
+    "title": "重点领域专项斗争：线索台账只列了已办结的旧案",
+    "body": "本机关拟实施重点领域专项斗争，线索台账只列了已办结的旧案。需要核对线索来源、核查记录和移交清单。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+    "actions": [
+     "逐条核对线索来源与核查记录，核定整治范围后批准",
+     "批准线索完整的整治条目，其余退回补充核查",
+     "保留线索来源、核查记录和移交清单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把旧案结案数写成新战果，隐去未核查线索"
+    ],
+    "band": "county",
+    "sceneScale": "local",
+    "targetBands": [
+     "town"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "county"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "逐条核对线索来源与核查记录，核定整治范围后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "special-campaign",
+     "name": "重点领域专项斗争",
+     "cluster": "justice",
+     "size": 1.5,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准线索完整的整治条目，其余退回补充核查",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "special-campaign",
+     "name": "重点领域专项斗争",
+     "cluster": "justice",
+     "size": 1.5,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留线索来源、核查记录和移交清单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把旧案结案数写成新战果，隐去未核查线索",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "justice",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "special-campaign",
+  "coreKey": "project.special-campaign",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "polaff",
+  "ownerLine": "polaff",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施重点领域专项斗争，线索台账只列了已办结的旧案。需要核对线索来源、核查记录和移交清单。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "basis": "",
+   "rule": "",
+   "origin": "线索台账已移交，本月进入部署节点。",
+   "stake": "战果虚报，简报留痕；线索积压，督办必查。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.inspection-join.county",
+  "title": "巡察反馈事项整改：调阅清单里有材料不在本机关保存",
+  "bandScenes": {
+   "county": {
+    "title": "巡察反馈事项整改：调阅清单里有材料不在本机关保存",
+    "body": "本机关拟实施巡察反馈事项整改，调阅清单里有材料不在本机关保存。需要核对调阅清单、档案目录和借阅登记。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+    "actions": [
+     "核对保存权限，按清单移交或出具说明",
+     "先移交保存完整的材料，缺失项书面说明",
+     "保留调阅清单、档案目录和借阅登记和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把缺失材料写成已移交，补造目录应付调阅"
+    ],
+    "band": "county",
+    "sceneScale": "local",
+    "targetBands": [
+     "town"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "county"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "核对保存权限，按清单移交或出具说明",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "inspection-join",
+     "name": "巡察反馈事项整改",
+     "cluster": "office_affairs",
+     "size": 1.5,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "先移交保存完整的材料，缺失项书面说明",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "inspection-join",
+     "name": "巡察反馈事项整改",
+     "cluster": "office_affairs",
+     "size": 1.5,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留调阅清单、档案目录和借阅登记和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把缺失材料写成已移交，补造目录应付调阅",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "office_affairs",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "inspection-join",
+  "coreKey": "project.inspection-join",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "superv",
+  "ownerLine": "superv",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施巡察反馈事项整改，调阅清单里有材料不在本机关保存。需要核对调阅清单、档案目录和借阅登记。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "basis": "",
+   "rule": "",
+   "origin": "巡察组进驻通知已收到，本月进入准备节点。",
+   "stake": "材料口径不实，巡视反馈必查；整改虚销号，回访必核。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.party-building.county",
+  "title": "基层组织建设载体：活动方案只有次数要求没有内容设计",
+  "bandScenes": {
+   "county": {
+    "title": "基层组织建设载体：活动方案只有次数要求没有内容设计",
+    "body": "本机关拟实施基层组织建设载体，活动方案只有次数要求没有内容设计。需要核对方案文本、经费预算和参训名单。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+    "actions": [
+     "核定内容设计与经费来源后批准",
+     "批准内容完整的活动，其余重新设计",
+     "保留方案文本、经费预算和参训名单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "按次数凑活动，把开会写成全覆盖培训"
+    ],
+    "band": "county",
+    "sceneScale": "local",
+    "targetBands": [
+     "town"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "county"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "核定内容设计与经费来源后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "party-building",
+     "name": "基层组织建设载体",
+     "cluster": "office_affairs",
+     "size": 1.5,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准内容完整的活动，其余重新设计",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "party-building",
+     "name": "基层组织建设载体",
+     "cluster": "office_affairs",
+     "size": 1.5,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留方案文本、经费预算和参训名单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "按次数凑活动，把开会写成全覆盖培训",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "office_affairs",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "party-building",
+  "coreKey": "project.party-building",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "org",
+  "ownerLine": "org",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施基层组织建设载体，活动方案只有次数要求没有内容设计。需要核对方案文本、经费预算和参训名单。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "basis": "",
+   "rule": "",
+   "origin": "年度组织建设安排已下达，本月进入启动节点。",
+   "stake": "活动凑数留痕，考核必查；记录失实，倒查责任。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.livelihood.county",
+  "title": "民生实事办理工程：实事清单按往年项目照抄，征集意见未吸纳",
+  "bandScenes": {
+   "county": {
+    "title": "民生实事办理工程：实事清单按往年项目照抄，征集意见未吸纳",
+    "body": "本机关拟实施民生实事办理工程，实事清单按往年项目照抄，征集意见未吸纳。需要核对征集记录、清单依据和资金安排。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+    "actions": [
+     "按征集意见重核清单，资金落实后批准",
+     "先办意见集中的事项，其余重新征集",
+     "保留征集记录、清单依据和资金安排和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "沿用旧清单，把征集程序写成已完成"
+    ],
+    "band": "county",
+    "sceneScale": "local",
+    "targetBands": [
+     "town"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "county"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "按征集意见重核清单，资金落实后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "livelihood",
+     "name": "民生实事办理工程",
+     "cluster": "livelihood",
+     "size": 1.5,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "先办意见集中的事项，其余重新征集",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "livelihood",
+     "name": "民生实事办理工程",
+     "cluster": "livelihood",
+     "size": 1.5,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留征集记录、清单依据和资金安排和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "沿用旧清单，把征集程序写成已完成",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "livelihood",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "livelihood",
+  "coreKey": "project.livelihood",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "gov",
+  "ownerLine": "gov",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施民生实事办理工程，实事清单按往年项目照抄，征集意见未吸纳。需要核对征集记录、清单依据和资金安排。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n跨机关事项商请同级主责机关，乡镇落实按县级分工衔接。",
+   "basis": "",
+   "rule": "",
+   "origin": "民生实事清单已公布，本月进入办理节点。",
+   "stake": "进度虚报，群众看得见；管护落空，设施白建。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.special-campaign.city",
+  "title": "市域专项斗争联动：线索台账只列了已办结的旧案",
+  "bandScenes": {
+   "city": {
+    "title": "市域专项斗争联动：线索台账只列了已办结的旧案",
+    "body": "本机关拟实施市域专项斗争联动，线索台账只列了已办结的旧案。需要核对线索来源、核查记录和移交清单。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+    "actions": [
+     "逐条核对线索来源与核查记录，核定整治范围后批准",
+     "批准线索完整的整治条目，其余退回补充核查",
+     "保留线索来源、核查记录和移交清单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把旧案结案数写成新战果，隐去未核查线索"
+    ],
+    "band": "city",
+    "sceneScale": "local",
+    "targetBands": [
+     "county"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "city"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "逐条核对线索来源与核查记录，核定整治范围后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "special-campaign",
+     "name": "市域专项斗争联动",
+     "cluster": "justice",
+     "size": 1.5,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准线索完整的整治条目，其余退回补充核查",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "special-campaign",
+     "name": "市域专项斗争联动",
+     "cluster": "justice",
+     "size": 1.5,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留线索来源、核查记录和移交清单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把旧案结案数写成新战果，隐去未核查线索",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "justice",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "special-campaign",
+  "coreKey": "project.special-campaign",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "polaff",
+  "ownerLine": "polaff",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施市域专项斗争联动，线索台账只列了已办结的旧案。需要核对线索来源、核查记录和移交清单。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "basis": "",
+   "rule": "",
+   "origin": "线索台账已移交，本月进入部署节点。",
+   "stake": "战果虚报，简报留痕；线索积压，督办必查。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.inspection-join.city",
+  "title": "市域巡察配合联动：调阅清单里有材料不在本机关保存",
+  "bandScenes": {
+   "city": {
+    "title": "市域巡察配合联动：调阅清单里有材料不在本机关保存",
+    "body": "本机关拟实施市域巡察配合联动，调阅清单里有材料不在本机关保存。需要核对调阅清单、档案目录和借阅登记。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+    "actions": [
+     "核对保存权限，按清单移交或出具说明",
+     "先移交保存完整的材料，缺失项书面说明",
+     "保留调阅清单、档案目录和借阅登记和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把缺失材料写成已移交，补造目录应付调阅"
+    ],
+    "band": "city",
+    "sceneScale": "local",
+    "targetBands": [
+     "county"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "city"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "核对保存权限，按清单移交或出具说明",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "inspection-join",
+     "name": "市域巡察配合联动",
+     "cluster": "office_affairs",
+     "size": 1.5,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "先移交保存完整的材料，缺失项书面说明",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "inspection-join",
+     "name": "市域巡察配合联动",
+     "cluster": "office_affairs",
+     "size": 1.5,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留调阅清单、档案目录和借阅登记和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把缺失材料写成已移交，补造目录应付调阅",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "office_affairs",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "inspection-join",
+  "coreKey": "project.inspection-join",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "superv",
+  "ownerLine": "superv",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施市域巡察配合联动，调阅清单里有材料不在本机关保存。需要核对调阅清单、档案目录和借阅登记。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "basis": "",
+   "rule": "",
+   "origin": "巡察组进驻通知已收到，本月进入准备节点。",
+   "stake": "材料口径不实，巡视反馈必查；整改虚销号，回访必核。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.party-building.city",
+  "title": "市域组织建设联动：活动方案只有次数要求没有内容设计",
+  "bandScenes": {
+   "city": {
+    "title": "市域组织建设联动：活动方案只有次数要求没有内容设计",
+    "body": "本机关拟实施市域组织建设联动，活动方案只有次数要求没有内容设计。需要核对方案文本、经费预算和参训名单。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+    "actions": [
+     "核定内容设计与经费来源后批准",
+     "批准内容完整的活动，其余重新设计",
+     "保留方案文本、经费预算和参训名单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "按次数凑活动，把开会写成全覆盖培训"
+    ],
+    "band": "city",
+    "sceneScale": "local",
+    "targetBands": [
+     "county"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "city"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "核定内容设计与经费来源后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "party-building",
+     "name": "市域组织建设联动",
+     "cluster": "office_affairs",
+     "size": 1.5,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准内容完整的活动，其余重新设计",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "party-building",
+     "name": "市域组织建设联动",
+     "cluster": "office_affairs",
+     "size": 1.5,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留方案文本、经费预算和参训名单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "按次数凑活动，把开会写成全覆盖培训",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "office_affairs",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "party-building",
+  "coreKey": "project.party-building",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "org",
+  "ownerLine": "org",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施市域组织建设联动，活动方案只有次数要求没有内容设计。需要核对方案文本、经费预算和参训名单。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "basis": "",
+   "rule": "",
+   "origin": "年度组织建设安排已下达，本月进入启动节点。",
+   "stake": "活动凑数留痕，考核必查；记录失实，倒查责任。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.livelihood.city",
+  "title": "市域民生实事联动：实事清单按往年项目照抄，征集意见未吸纳",
+  "bandScenes": {
+   "city": {
+    "title": "市域民生实事联动：实事清单按往年项目照抄，征集意见未吸纳",
+    "body": "本机关拟实施市域民生实事联动，实事清单按往年项目照抄，征集意见未吸纳。需要核对征集记录、清单依据和资金安排。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+    "actions": [
+     "按征集意见重核清单，资金落实后批准",
+     "先办意见集中的事项，其余重新征集",
+     "保留征集记录、清单依据和资金安排和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "沿用旧清单，把征集程序写成已完成"
+    ],
+    "band": "city",
+    "sceneScale": "local",
+    "targetBands": [
+     "county"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "city"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "按征集意见重核清单，资金落实后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "livelihood",
+     "name": "市域民生实事联动",
+     "cluster": "livelihood",
+     "size": 1.5,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "先办意见集中的事项，其余重新征集",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "livelihood",
+     "name": "市域民生实事联动",
+     "cluster": "livelihood",
+     "size": 1.5,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留征集记录、清单依据和资金安排和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "沿用旧清单，把征集程序写成已完成",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "livelihood",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "livelihood",
+  "coreKey": "project.livelihood",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "gov",
+  "ownerLine": "gov",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施市域民生实事联动，实事清单按往年项目照抄，征集意见未吸纳。需要核对征集记录、清单依据和资金安排。本机关只决定自身职责内的实施范围，专业许可和预算调整分别由有权机关依法办理。\n下级落实对接县级政府或同系统主管机关，不越级指挥村镇。",
+   "basis": "",
+   "rule": "",
+   "origin": "民生实事清单已公布，本月进入办理节点。",
+   "stake": "进度虚报，群众看得见；管护落空，设施白建。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.special-campaign.province",
+  "title": "省级专项斗争督导：线索台账只列了已办结的旧案",
+  "bandScenes": {
+   "province": {
+    "title": "省级专项斗争督导：线索台账只列了已办结的旧案",
+    "body": "本机关拟实施省级专项斗争督导，线索台账只列了已办结的旧案。需要核对线索来源、核查记录和移交清单。本级负责计划、支持条件及试点协作，地方实施通过市级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接市级政府或同系统主管机关，再衔接县级。",
+    "actions": [
+     "逐条核对线索来源与核查记录，核定整治范围后批准",
+     "批准线索完整的整治条目，其余退回补充核查",
+     "保留线索来源、核查记录和移交清单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把旧案结案数写成新战果，隐去未核查线索"
+    ],
+    "band": "province",
+    "sceneScale": "regional",
+    "targetBands": [
+     "city"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "province"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "逐条核对线索来源与核查记录，核定整治范围后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "special-campaign",
+     "name": "省级专项斗争督导",
+     "cluster": "justice",
+     "size": 2,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准线索完整的整治条目，其余退回补充核查",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "special-campaign",
+     "name": "省级专项斗争督导",
+     "cluster": "justice",
+     "size": 2,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留线索来源、核查记录和移交清单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把旧案结案数写成新战果，隐去未核查线索",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "justice",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "special-campaign",
+  "coreKey": "project.special-campaign",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "polaff",
+  "ownerLine": "polaff",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施省级专项斗争督导，线索台账只列了已办结的旧案。需要核对线索来源、核查记录和移交清单。本级负责计划、支持条件及试点协作，地方实施通过市级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "basis": "",
+   "rule": "",
+   "origin": "线索台账已移交，本月进入部署节点。",
+   "stake": "战果虚报，简报留痕；线索积压，督办必查。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.inspection-join.province",
+  "title": "省级巡视配合督导：调阅清单里有材料不在本机关保存",
+  "bandScenes": {
+   "province": {
+    "title": "省级巡视配合督导：调阅清单里有材料不在本机关保存",
+    "body": "本机关拟实施省级巡视配合督导，调阅清单里有材料不在本机关保存。需要核对调阅清单、档案目录和借阅登记。本级负责计划、支持条件及试点协作，地方实施通过市级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接市级政府或同系统主管机关，再衔接县级。",
+    "actions": [
+     "核对保存权限，按清单移交或出具说明",
+     "先移交保存完整的材料，缺失项书面说明",
+     "保留调阅清单、档案目录和借阅登记和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把缺失材料写成已移交，补造目录应付调阅"
+    ],
+    "band": "province",
+    "sceneScale": "regional",
+    "targetBands": [
+     "city"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "province"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "核对保存权限，按清单移交或出具说明",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "inspection-join",
+     "name": "省级巡视配合督导",
+     "cluster": "office_affairs",
+     "size": 2,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "先移交保存完整的材料，缺失项书面说明",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "inspection-join",
+     "name": "省级巡视配合督导",
+     "cluster": "office_affairs",
+     "size": 2,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留调阅清单、档案目录和借阅登记和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把缺失材料写成已移交，补造目录应付调阅",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "office_affairs",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "inspection-join",
+  "coreKey": "project.inspection-join",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "superv",
+  "ownerLine": "superv",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施省级巡视配合督导，调阅清单里有材料不在本机关保存。需要核对调阅清单、档案目录和借阅登记。本级负责计划、支持条件及试点协作，地方实施通过市级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "basis": "",
+   "rule": "",
+   "origin": "巡察组进驻通知已收到，本月进入准备节点。",
+   "stake": "材料口径不实，巡视反馈必查；整改虚销号，回访必核。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.party-building.province",
+  "title": "省级组织建设督导：活动方案只有次数要求没有内容设计",
+  "bandScenes": {
+   "province": {
+    "title": "省级组织建设督导：活动方案只有次数要求没有内容设计",
+    "body": "本机关拟实施省级组织建设督导，活动方案只有次数要求没有内容设计。需要核对方案文本、经费预算和参训名单。本级负责计划、支持条件及试点协作，地方实施通过市级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接市级政府或同系统主管机关，再衔接县级。",
+    "actions": [
+     "核定内容设计与经费来源后批准",
+     "批准内容完整的活动，其余重新设计",
+     "保留方案文本、经费预算和参训名单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "按次数凑活动，把开会写成全覆盖培训"
+    ],
+    "band": "province",
+    "sceneScale": "regional",
+    "targetBands": [
+     "city"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "province"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "核定内容设计与经费来源后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "party-building",
+     "name": "省级组织建设督导",
+     "cluster": "office_affairs",
+     "size": 2,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准内容完整的活动，其余重新设计",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "party-building",
+     "name": "省级组织建设督导",
+     "cluster": "office_affairs",
+     "size": 2,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留方案文本、经费预算和参训名单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "按次数凑活动，把开会写成全覆盖培训",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "office_affairs",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "party-building",
+  "coreKey": "project.party-building",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "org",
+  "ownerLine": "org",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施省级组织建设督导，活动方案只有次数要求没有内容设计。需要核对方案文本、经费预算和参训名单。本级负责计划、支持条件及试点协作，地方实施通过市级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "basis": "",
+   "rule": "",
+   "origin": "年度组织建设安排已下达，本月进入启动节点。",
+   "stake": "活动凑数留痕，考核必查；记录失实，倒查责任。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.livelihood.province",
+  "title": "省级民生实事督导：实事清单按往年项目照抄，征集意见未吸纳",
+  "bandScenes": {
+   "province": {
+    "title": "省级民生实事督导：实事清单按往年项目照抄，征集意见未吸纳",
+    "body": "本机关拟实施省级民生实事督导，实事清单按往年项目照抄，征集意见未吸纳。需要核对征集记录、清单依据和资金安排。本级负责计划、支持条件及试点协作，地方实施通过市级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接市级政府或同系统主管机关，再衔接县级。",
+    "actions": [
+     "按征集意见重核清单，资金落实后批准",
+     "先办意见集中的事项，其余重新征集",
+     "保留征集记录、清单依据和资金安排和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "沿用旧清单，把征集程序写成已完成"
+    ],
+    "band": "province",
+    "sceneScale": "regional",
+    "targetBands": [
+     "city"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "province"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "按征集意见重核清单，资金落实后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "livelihood",
+     "name": "省级民生实事督导",
+     "cluster": "livelihood",
+     "size": 2,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "先办意见集中的事项，其余重新征集",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "livelihood",
+     "name": "省级民生实事督导",
+     "cluster": "livelihood",
+     "size": 2,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留征集记录、清单依据和资金安排和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "沿用旧清单，把征集程序写成已完成",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "livelihood",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "livelihood",
+  "coreKey": "project.livelihood",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "gov",
+  "ownerLine": "gov",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施省级民生实事督导，实事清单按往年项目照抄，征集意见未吸纳。需要核对征集记录、清单依据和资金安排。本级负责计划、支持条件及试点协作，地方实施通过市级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接市级政府或同系统主管机关，再衔接县级。",
+   "basis": "",
+   "rule": "",
+   "origin": "民生实事清单已公布，本月进入办理节点。",
+   "stake": "进度虚报，群众看得见；管护落空，设施白建。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.special-campaign.central",
+  "title": "跨省专项斗争协作试点：线索台账只列了已办结的旧案",
+  "bandScenes": {
+   "central": {
+    "title": "跨省专项斗争协作试点：线索台账只列了已办结的旧案",
+    "body": "本机关拟实施跨省专项斗争协作试点，线索台账只列了已办结的旧案。需要核对线索来源、核查记录和移交清单。本级负责计划、支持条件及试点协作，地方实施通过省级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+    "actions": [
+     "逐条核对线索来源与核查记录，核定整治范围后批准",
+     "批准线索完整的整治条目，其余退回补充核查",
+     "保留线索来源、核查记录和移交清单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把旧案结案数写成新战果，隐去未核查线索"
+    ],
+    "band": "central",
+    "sceneScale": "national",
+    "targetBands": [
+     "province"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "central"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "逐条核对线索来源与核查记录，核定整治范围后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "special-campaign",
+     "name": "跨省专项斗争协作试点",
+     "cluster": "justice",
+     "size": 2,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准线索完整的整治条目，其余退回补充核查",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "special-campaign",
+     "name": "跨省专项斗争协作试点",
+     "cluster": "justice",
+     "size": 2,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留线索来源、核查记录和移交清单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把旧案结案数写成新战果，隐去未核查线索",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "justice",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "special-campaign",
+  "coreKey": "project.special-campaign",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "polaff",
+  "ownerLine": "polaff",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施跨省专项斗争协作试点，线索台账只列了已办结的旧案。需要核对线索来源、核查记录和移交清单。本级负责计划、支持条件及试点协作，地方实施通过省级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "basis": "",
+   "rule": "",
+   "origin": "线索台账已移交，本月进入部署节点。",
+   "stake": "战果虚报，简报留痕；线索积压，督办必查。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.inspection-join.central",
+  "title": "跨区域巡视协作试点：调阅清单里有材料不在本机关保存",
+  "bandScenes": {
+   "central": {
+    "title": "跨区域巡视协作试点：调阅清单里有材料不在本机关保存",
+    "body": "本机关拟实施跨区域巡视协作试点，调阅清单里有材料不在本机关保存。需要核对调阅清单、档案目录和借阅登记。本级负责计划、支持条件及试点协作，地方实施通过省级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+    "actions": [
+     "核对保存权限，按清单移交或出具说明",
+     "先移交保存完整的材料，缺失项书面说明",
+     "保留调阅清单、档案目录和借阅登记和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "把缺失材料写成已移交，补造目录应付调阅"
+    ],
+    "band": "central",
+    "sceneScale": "national",
+    "targetBands": [
+     "province"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "central"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "核对保存权限，按清单移交或出具说明",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "inspection-join",
+     "name": "跨区域巡视协作试点",
+     "cluster": "office_affairs",
+     "size": 2,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "先移交保存完整的材料，缺失项书面说明",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "inspection-join",
+     "name": "跨区域巡视协作试点",
+     "cluster": "office_affairs",
+     "size": 2,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留调阅清单、档案目录和借阅登记和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "把缺失材料写成已移交，补造目录应付调阅",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "office_affairs",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "inspection-join",
+  "coreKey": "project.inspection-join",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "superv",
+  "ownerLine": "superv",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施跨区域巡视协作试点，调阅清单里有材料不在本机关保存。需要核对调阅清单、档案目录和借阅登记。本级负责计划、支持条件及试点协作，地方实施通过省级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "basis": "",
+   "rule": "",
+   "origin": "巡察组进驻通知已收到，本月进入准备节点。",
+   "stake": "材料口径不实，巡视反馈必查；整改虚销号，回访必核。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.party-building.central",
+  "title": "跨省组织建设协作试点：活动方案只有次数要求没有内容设计",
+  "bandScenes": {
+   "central": {
+    "title": "跨省组织建设协作试点：活动方案只有次数要求没有内容设计",
+    "body": "本机关拟实施跨省组织建设协作试点，活动方案只有次数要求没有内容设计。需要核对方案文本、经费预算和参训名单。本级负责计划、支持条件及试点协作，地方实施通过省级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+    "actions": [
+     "核定内容设计与经费来源后批准",
+     "批准内容完整的活动，其余重新设计",
+     "保留方案文本、经费预算和参训名单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "按次数凑活动，把开会写成全覆盖培训"
+    ],
+    "band": "central",
+    "sceneScale": "national",
+    "targetBands": [
+     "province"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "central"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "核定内容设计与经费来源后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "party-building",
+     "name": "跨省组织建设协作试点",
+     "cluster": "office_affairs",
+     "size": 2,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "批准内容完整的活动，其余重新设计",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "party-building",
+     "name": "跨省组织建设协作试点",
+     "cluster": "office_affairs",
+     "size": 2,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留方案文本、经费预算和参训名单和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "按次数凑活动，把开会写成全覆盖培训",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "office_affairs",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "party-building",
+  "coreKey": "project.party-building",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "org",
+  "ownerLine": "org",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施跨省组织建设协作试点，活动方案只有次数要求没有内容设计。需要核对方案文本、经费预算和参训名单。本级负责计划、支持条件及试点协作，地方实施通过省级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "basis": "",
+   "rule": "",
+   "origin": "年度组织建设安排已下达，本月进入启动节点。",
+   "stake": "活动凑数留痕，考核必查；记录失实，倒查责任。"
+  },
+  "genre": "brief"
+ },
+ {
+  "id": "project.livelihood.central",
+  "title": "跨省民生实事协作试点：实事清单按往年项目照抄，征集意见未吸纳",
+  "bandScenes": {
+   "central": {
+    "title": "跨省民生实事协作试点：实事清单按往年项目照抄，征集意见未吸纳",
+    "body": "本机关拟实施跨省民生实事协作试点，实事清单按往年项目照抄，征集意见未吸纳。需要核对征集记录、清单依据和资金安排。本级负责计划、支持条件及试点协作，地方实施通过省级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+    "actions": [
+     "按征集意见重核清单，资金落实后批准",
+     "先办意见集中的事项，其余重新征集",
+     "保留征集记录、清单依据和资金安排和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+     "沿用旧清单，把征集程序写成已完成"
+    ],
+    "band": "central",
+    "sceneScale": "national",
+    "targetBands": [
+     "province"
+    ],
+    "source": "own"
+   }
+  },
+  "bandGate": [
+   "central"
+  ],
+  "opts": [
+   {
+    "act": "verify",
+    "text": "按征集意见重核清单，资金落实后批准",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "livelihood",
+     "name": "跨省民生实事协作试点",
+     "cluster": "livelihood",
+     "size": 2,
+     "next": "verified"
+    }
+   },
+   {
+    "act": "condition",
+    "text": "先办意见集中的事项，其余重新征集",
+    "mods": {},
+    "startProject": {
+     "approved": true,
+     "typeKey": "livelihood",
+     "name": "跨省民生实事协作试点",
+     "cluster": "livelihood",
+     "size": 2,
+     "next": "staged"
+    }
+   },
+   {
+    "act": "defer",
+    "text": "保留征集记录、清单依据和资金安排和不同意见，提交有权环节复核，未获确认部分保持待核，不提前宣布阶段完成",
+    "mods": {},
+    "startProject": null
+   },
+   {
+    "act": "push",
+    "text": "沿用旧清单，把征集程序写成已完成",
+    "mods": {
+     "overreach": 1,
+     "noBenefit": true
+    },
+    "startProject": null
+   }
+  ],
+  "slots": {},
+  "cluster": "livelihood",
+  "source": "own",
+  "scope": "external",
+  "affair": "supervisory",
+  "flags": {
+   "overreach": true
+  },
+  "authoredScenarios": true,
+  "projectType": "livelihood",
+  "coreKey": "project.livelihood",
+  "portfolio": true,
+  "foundationDaily": true,
+  "achievement": "business",
+  "line": "gov",
+  "ownerLine": "gov",
+  "crossLine": true,
+  "version": 4,
+  "roles": [
+   "C",
+   "D",
+   "E",
+   "M",
+   "P"
+  ],
+  "phase": 4,
+  "size": 0.5,
+  "vbuild": "daily",
+  "vkeys": [
+   "C@gov.staff",
+   "C@gov.inner",
+   "C@party.staff",
+   "C@party.inner",
+   "C@disc.staff",
+   "C@disc.inner",
+   "D@gov",
+   "E@gov",
+   "M@gov",
+   "P@gov",
+   "D@gov.head",
+   "E@gov.head"
+  ],
+  "facts": {
+   "issue": "本机关拟实施跨省民生实事协作试点，实事清单按往年项目照抄，征集意见未吸纳。需要核对征集记录、清单依据和资金安排。本级负责计划、支持条件及试点协作，地方实施通过省级对接；不代替地方项目单位取得工程许可或组织现场施工。\n地方落实对接省级政府或同系统主管机关，逐级衔接，不向某县、镇直接下达命令。",
+   "basis": "",
+   "rule": "",
+   "origin": "民生实事清单已公布，本月进入办理节点。",
+   "stake": "进度虚报，群众看得见；管护落空，设施白建。"
+  },
+  "genre": "brief"
+ }
 ];
 })(typeof window !== 'undefined'
   ? (window.ST = window.ST || {})

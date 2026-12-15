@@ -6925,6 +6925,1311 @@
  },
  "genre": "source"
 }
+,
+{
+  "id": "lk.spc1",
+  "line": "link",
+  "ownerLine": "polaff",
+  "affair": "executive",
+  "phase": 2,
+  "roles": [
+   "D"
+  ],
+  "size": 2,
+  "cluster": "justice",
+  "source": "bureau",
+  "urgency": 0,
+  "priority": 0,
+  "decay": 1,
+  "flags": {
+   "overreach": true,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {},
+  "title": "专项斗争部署：线索台账与协同分工",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "逐条核对线索来源与核查记录，按单位明确协同分工后部署",
+    "advance": false
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "先部署线索完整的整治条目，其余退回补充核查",
+    "advance": false
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "带上台账和没核完的线索，请负责人看看，手头工作继续",
+    "advance": false
+   },
+   {
+    "act": "push",
+    "mods": {
+     "overreach": true
+    },
+    "advance": false,
+    "text": "把旧案结案数写成新战果，压着未核查线索不报"
+   }
+  ],
+  "bandGate": [
+   "county",
+   "city",
+   "province",
+   "central"
+  ],
+  "chainDelta": {
+   "poor": {
+    "pol": -2,
+    "risk": 12,
+    "rep": -3
+   },
+   "pass": {
+    "pol": 1
+   },
+   "good": {
+    "pol": 5,
+    "health": -1,
+    "pan": {
+     "pop": 6
+    }
+   },
+   "great": {
+    "pol": 10,
+    "rep": 4,
+    "health": -2,
+    "pan": {
+     "pop": 12
+    }
+   }
+  },
+  "version": 4,
+  "flowRewrite": true,
+  "authoredScenarios": true,
+  "bandScenes": {
+   "county": {
+    "title": "专项斗争部署：线索台账与协同分工",
+    "body": "专项斗争部署在即，线索台账只列了已办结的旧案，协同分工没有落到单位。\n依据：线索移交清单、核查记录与协同分工方案。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "逐条核对线索来源与核查记录，按单位明确协同分工后部署",
+     "先部署线索完整的整治条目，其余退回补充核查",
+     "带上台账和没核完的线索，请负责人看看，手头工作继续",
+     "把旧案结案数写成新战果，压着未核查线索不报"
+    ],
+    "source": "bureau",
+    "band": "county",
+    "sceneScale": "unit",
+    "targetBands": [
+     "county"
+    ]
+   },
+   "city": {
+    "title": "专项斗争部署：线索台账与协同分工",
+    "body": "专项斗争部署在即，线索台账只列了已办结的旧案，协同分工没有落到单位。\n依据：线索移交清单、核查记录与协同分工方案。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "逐条核对线索来源与核查记录，按单位明确协同分工后部署",
+     "先部署线索完整的整治条目，其余退回补充核查",
+     "带上台账和没核完的线索，请负责人看看，手头工作继续",
+     "把旧案结案数写成新战果，压着未核查线索不报"
+    ],
+    "source": "bureau",
+    "band": "city",
+    "sceneScale": "unit",
+    "targetBands": [
+     "city"
+    ]
+   },
+   "province": {
+    "title": "专项斗争部署：线索台账与协同分工",
+    "body": "专项斗争部署在即，线索台账只列了已办结的旧案，协同分工没有落到单位。\n依据：线索移交清单、核查记录与协同分工方案。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "逐条核对线索来源与核查记录，按单位明确协同分工后部署",
+     "先部署线索完整的整治条目，其余退回补充核查",
+     "带上台账和没核完的线索，请负责人看看，手头工作继续",
+     "把旧案结案数写成新战果，压着未核查线索不报"
+    ],
+    "source": "bureau",
+    "band": "province",
+    "sceneScale": "unit",
+    "targetBands": [
+     "province"
+    ]
+   },
+   "central": {
+    "title": "专项斗争部署：线索台账与协同分工",
+    "body": "专项斗争部署在即，线索台账只列了已办结的旧案，协同分工没有落到单位。\n依据：线索移交清单、核查记录与协同分工方案。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "逐条核对线索来源与核查记录，按单位明确协同分工后部署",
+     "先部署线索完整的整治条目，其余退回补充核查",
+     "带上台账和没核完的线索，请负责人看看，手头工作继续",
+     "把旧案结案数写成新战果，压着未核查线索不报"
+    ],
+    "source": "bureau",
+    "band": "central",
+    "sceneScale": "unit",
+    "targetBands": [
+     "central"
+    ]
+   }
+  },
+  "vbuild": "special",
+  "vkeys": [
+   "D"
+  ],
+  "facts": {
+   "issue": "专项斗争部署在即，线索台账只列了已办结的旧案，协同分工没有落到单位。",
+   "basis": "线索移交清单、核查记录与协同分工方案。",
+   "rule": "按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+   "origin": "该事项由前一事件派生，沿用原办理层级。",
+   "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+  },
+  "genre": "source"
+ },
+ {
+  "id": "lk.spc2",
+  "line": "link",
+  "ownerLine": "pub",
+  "affair": "executive",
+  "phase": 4,
+  "roles": [
+   "D"
+  ],
+  "size": 1.5,
+  "cluster": "justice",
+  "source": "bureau",
+  "urgency": 0,
+  "priority": 0,
+  "decay": 1,
+  "flags": {
+   "overreach": true,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {},
+  "title": "集中整治攻坚：移交协作与战果口径",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "核实协作分工与统计口径，按阶段安排推进整治",
+    "advance": false
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "先整治证据齐备事项，协作事项限期补齐",
+    "advance": false
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "带上整治台账和没核完的事项，请负责人看看，手头工作继续",
+    "advance": false
+   },
+   {
+    "act": "push",
+    "mods": {
+     "overreach": true
+    },
+    "advance": false,
+    "text": "删去协作函件，把未办结事项写成已整治"
+   }
+  ],
+  "bandGate": [
+   "county",
+   "city",
+   "province",
+   "central"
+  ],
+  "chainDelta": {
+   "poor": {
+    "pol": -2,
+    "risk": 12,
+    "rep": -3
+   },
+   "pass": {
+    "pol": 1
+   },
+   "good": {
+    "pol": 5,
+    "health": -1,
+    "pan": {
+     "pop": 6
+    }
+   },
+   "great": {
+    "pol": 10,
+    "rep": 4,
+    "health": -2,
+    "pan": {
+     "pop": 12
+    }
+   }
+  },
+  "version": 4,
+  "flowRewrite": true,
+  "authoredScenarios": true,
+  "bandScenes": {
+   "county": {
+    "title": "集中整治攻坚：移交协作与战果口径",
+    "body": "集中整治清单漏掉了移交协作事项，战果统计把自查与核查混在一起。\n依据：整治台账、协作函件与阶段安排。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "核实协作分工与统计口径，按阶段安排推进整治",
+     "先整治证据齐备事项，协作事项限期补齐",
+     "带上整治台账和没核完的事项，请负责人看看，手头工作继续",
+     "删去协作函件，把未办结事项写成已整治"
+    ],
+    "source": "bureau",
+    "band": "county",
+    "sceneScale": "unit",
+    "targetBands": [
+     "county"
+    ]
+   },
+   "city": {
+    "title": "集中整治攻坚：移交协作与战果口径",
+    "body": "集中整治清单漏掉了移交协作事项，战果统计把自查与核查混在一起。\n依据：整治台账、协作函件与阶段安排。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "核实协作分工与统计口径，按阶段安排推进整治",
+     "先整治证据齐备事项，协作事项限期补齐",
+     "带上整治台账和没核完的事项，请负责人看看，手头工作继续",
+     "删去协作函件，把未办结事项写成已整治"
+    ],
+    "source": "bureau",
+    "band": "city",
+    "sceneScale": "unit",
+    "targetBands": [
+     "city"
+    ]
+   },
+   "province": {
+    "title": "集中整治攻坚：移交协作与战果口径",
+    "body": "集中整治清单漏掉了移交协作事项，战果统计把自查与核查混在一起。\n依据：整治台账、协作函件与阶段安排。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "核实协作分工与统计口径，按阶段安排推进整治",
+     "先整治证据齐备事项，协作事项限期补齐",
+     "带上整治台账和没核完的事项，请负责人看看，手头工作继续",
+     "删去协作函件，把未办结事项写成已整治"
+    ],
+    "source": "bureau",
+    "band": "province",
+    "sceneScale": "unit",
+    "targetBands": [
+     "province"
+    ]
+   },
+   "central": {
+    "title": "集中整治攻坚：移交协作与战果口径",
+    "body": "集中整治清单漏掉了移交协作事项，战果统计把自查与核查混在一起。\n依据：整治台账、协作函件与阶段安排。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "核实协作分工与统计口径，按阶段安排推进整治",
+     "先整治证据齐备事项，协作事项限期补齐",
+     "带上整治台账和没核完的事项，请负责人看看，手头工作继续",
+     "删去协作函件，把未办结事项写成已整治"
+    ],
+    "source": "bureau",
+    "band": "central",
+    "sceneScale": "unit",
+    "targetBands": [
+     "central"
+    ]
+   }
+  },
+  "vbuild": "special",
+  "vkeys": [
+   "D"
+  ],
+  "facts": {
+   "issue": "集中整治清单漏掉了移交协作事项，战果统计把自查与核查混在一起。",
+   "basis": "整治台账、协作函件与阶段安排。",
+   "rule": "按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+   "origin": "该事项由前一事件派生，沿用原办理层级。",
+   "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+  },
+  "genre": "source"
+ },
+ {
+  "id": "lk.spc3",
+  "line": "link",
+  "ownerLine": "proc",
+  "affair": "executive",
+  "phase": 7,
+  "roles": [
+   "E"
+  ],
+  "size": 1.5,
+  "cluster": "justice",
+  "source": "bureau",
+  "urgency": 0,
+  "priority": 0,
+  "decay": 1,
+  "flags": {
+   "overreach": true,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {},
+  "title": "专项斗争移送把关：证据与口径审查",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "依法核实证据与统计口径，符合与不符合条件的分别处理",
+    "advance": false
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "先审查已经查清的部分，疑点材料退回补正",
+    "advance": false
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "带上原件和没弄清的问题，请负责人看看，手头工作继续",
+    "advance": false
+   },
+   {
+    "act": "push",
+    "mods": {
+     "overreach": true
+    },
+    "advance": false,
+    "text": "以通报口径代替证据审查，把存疑战果写入移送材料"
+   }
+  ],
+  "bandGate": [
+   "county",
+   "city",
+   "province",
+   "central"
+  ],
+  "chainDelta": {
+   "poor": {
+    "pol": -2,
+    "risk": 12,
+    "rep": -3
+   },
+   "pass": {
+    "pol": 1
+   },
+   "good": {
+    "pol": 5,
+    "health": -1,
+    "pan": {
+     "pop": 6
+    }
+   },
+   "great": {
+    "pol": 10,
+    "rep": 4,
+    "health": -2,
+    "pan": {
+     "pop": 12
+    }
+   }
+  },
+  "version": 4,
+  "flowRewrite": true,
+  "authoredScenarios": true,
+  "bandScenes": {
+   "county": {
+    "title": "专项斗争移送把关：证据与口径审查",
+    "body": "移送材料存在口径不一，个别战果缺少原始案卷支撑。\n依据：原始案卷、核查记录与统计口径。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "依法核实证据与统计口径，符合与不符合条件的分别处理",
+     "先审查已经查清的部分，疑点材料退回补正",
+     "带上原件和没弄清的问题，请负责人看看，手头工作继续",
+     "以通报口径代替证据审查，把存疑战果写入移送材料"
+    ],
+    "source": "bureau",
+    "band": "county",
+    "sceneScale": "unit",
+    "targetBands": [
+     "county"
+    ]
+   },
+   "city": {
+    "title": "专项斗争移送把关：证据与口径审查",
+    "body": "移送材料存在口径不一，个别战果缺少原始案卷支撑。\n依据：原始案卷、核查记录与统计口径。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "依法核实证据与统计口径，符合与不符合条件的分别处理",
+     "先审查已经查清的部分，疑点材料退回补正",
+     "带上原件和没弄清的问题，请负责人看看，手头工作继续",
+     "以通报口径代替证据审查，把存疑战果写入移送材料"
+    ],
+    "source": "bureau",
+    "band": "city",
+    "sceneScale": "unit",
+    "targetBands": [
+     "city"
+    ]
+   },
+   "province": {
+    "title": "专项斗争移送把关：证据与口径审查",
+    "body": "移送材料存在口径不一，个别战果缺少原始案卷支撑。\n依据：原始案卷、核查记录与统计口径。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "依法核实证据与统计口径，符合与不符合条件的分别处理",
+     "先审查已经查清的部分，疑点材料退回补正",
+     "带上原件和没弄清的问题，请负责人看看，手头工作继续",
+     "以通报口径代替证据审查，把存疑战果写入移送材料"
+    ],
+    "source": "bureau",
+    "band": "province",
+    "sceneScale": "unit",
+    "targetBands": [
+     "province"
+    ]
+   },
+   "central": {
+    "title": "专项斗争移送把关：证据与口径审查",
+    "body": "移送材料存在口径不一，个别战果缺少原始案卷支撑。\n依据：原始案卷、核查记录与统计口径。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "依法核实证据与统计口径，符合与不符合条件的分别处理",
+     "先审查已经查清的部分，疑点材料退回补正",
+     "带上原件和没弄清的问题，请负责人看看，手头工作继续",
+     "以通报口径代替证据审查，把存疑战果写入移送材料"
+    ],
+    "source": "bureau",
+    "band": "central",
+    "sceneScale": "unit",
+    "targetBands": [
+     "central"
+    ]
+   }
+  },
+  "vbuild": "special",
+  "vkeys": [
+   "E"
+  ],
+  "facts": {
+   "issue": "移送材料存在口径不一，个别战果缺少原始案卷支撑。",
+   "basis": "原始案卷、核查记录与统计口径。",
+   "rule": "按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+   "origin": "该事项由前一事件派生，沿用原办理层级。",
+   "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+  },
+  "genre": "source"
+ },
+ {
+  "id": "lk.spc4",
+  "line": "link",
+  "ownerLine": "court",
+  "affair": "executive",
+  "phase": 5,
+  "roles": [
+   "M"
+  ],
+  "size": 1.5,
+  "cluster": "justice",
+  "source": "bureau",
+  "urgency": 0,
+  "priority": 0,
+  "decay": 1,
+  "flags": {
+   "overreach": true,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {},
+  "title": "专项斗争案件审理：事实认定与舆论压力",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "按卷宗与庭审记录独立认定事实，依法量刑",
+    "advance": false
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "先审理事实清楚部分，疑难问题提交审判委员会",
+    "advance": false
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "带上卷宗和疑难问题，请负责人看看，审限内继续",
+    "advance": false
+   },
+   {
+    "act": "push",
+    "mods": {
+     "overreach": true
+    },
+    "advance": false,
+    "text": "迎合舆论加重量刑，删去有利被告的情节认定"
+   }
+  ],
+  "bandGate": [
+   "county",
+   "city",
+   "province",
+   "central"
+  ],
+  "chainDelta": {
+   "poor": {
+    "pol": -2,
+    "risk": 12,
+    "rep": -3
+   },
+   "pass": {
+    "pol": 1
+   },
+   "good": {
+    "pol": 5,
+    "health": -1,
+    "pan": {
+     "pop": 6
+    }
+   },
+   "great": {
+    "pol": 10,
+    "rep": 4,
+    "health": -2,
+    "pan": {
+     "pop": 12
+    }
+   }
+  },
+  "version": 4,
+  "flowRewrite": true,
+  "authoredScenarios": true,
+  "bandScenes": {
+   "county": {
+    "title": "专项斗争案件审理：事实认定与舆论压力",
+    "body": "专项斗争案件社会关注度高，事实认定与舆论期待存在落差。\n依据：卷宗、庭审记录与量刑规范。\n边界：案件按管辖与法定程序办理，不能预定个案实体结论。",
+    "actions": [
+     "按卷宗与庭审记录独立认定事实，依法量刑",
+     "先审理事实清楚部分，疑难问题提交审判委员会",
+     "带上卷宗和疑难问题，请负责人看看，审限内继续",
+     "迎合舆论加重量刑，删去有利被告的情节认定"
+    ],
+    "source": "bureau",
+    "band": "county",
+    "sceneScale": "unit",
+    "targetBands": [
+     "county"
+    ]
+   },
+   "city": {
+    "title": "专项斗争案件审理：事实认定与舆论压力",
+    "body": "专项斗争案件社会关注度高，事实认定与舆论期待存在落差。\n依据：卷宗、庭审记录与量刑规范。\n边界：案件按管辖与法定程序办理，不能预定个案实体结论。",
+    "actions": [
+     "按卷宗与庭审记录独立认定事实，依法量刑",
+     "先审理事实清楚部分，疑难问题提交审判委员会",
+     "带上卷宗和疑难问题，请负责人看看，审限内继续",
+     "迎合舆论加重量刑，删去有利被告的情节认定"
+    ],
+    "source": "bureau",
+    "band": "city",
+    "sceneScale": "unit",
+    "targetBands": [
+     "city"
+    ]
+   },
+   "province": {
+    "title": "专项斗争案件审理：事实认定与舆论压力",
+    "body": "专项斗争案件社会关注度高，事实认定与舆论期待存在落差。\n依据：卷宗、庭审记录与量刑规范。\n边界：案件按管辖与法定程序办理，不能预定个案实体结论。",
+    "actions": [
+     "按卷宗与庭审记录独立认定事实，依法量刑",
+     "先审理事实清楚部分，疑难问题提交审判委员会",
+     "带上卷宗和疑难问题，请负责人看看，审限内继续",
+     "迎合舆论加重量刑，删去有利被告的情节认定"
+    ],
+    "source": "bureau",
+    "band": "province",
+    "sceneScale": "unit",
+    "targetBands": [
+     "province"
+    ]
+   },
+   "central": {
+    "title": "专项斗争案件审理：事实认定与舆论压力",
+    "body": "专项斗争案件社会关注度高，事实认定与舆论期待存在落差。\n依据：卷宗、庭审记录与量刑规范。\n边界：案件按管辖与法定程序办理，不能预定个案实体结论。",
+    "actions": [
+     "按卷宗与庭审记录独立认定事实，依法量刑",
+     "先审理事实清楚部分，疑难问题提交审判委员会",
+     "带上卷宗和疑难问题，请负责人看看，审限内继续",
+     "迎合舆论加重量刑，删去有利被告的情节认定"
+    ],
+    "source": "bureau",
+    "band": "central",
+    "sceneScale": "unit",
+    "targetBands": [
+     "central"
+    ]
+   }
+  },
+  "vbuild": "special",
+  "vkeys": [
+   "M"
+  ],
+  "facts": {
+   "issue": "专项斗争案件社会关注度高，事实认定与舆论期待存在落差。",
+   "basis": "卷宗、庭审记录与量刑规范。",
+   "rule": "案件按管辖与法定程序办理，不能预定个案实体结论。",
+   "origin": "该事项由前一事件派生，沿用原办理层级。",
+   "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+  },
+  "genre": "source"
+ },
+ {
+  "id": "lk.insp1",
+  "line": "link",
+  "ownerLine": "superv",
+  "affair": "executive",
+  "phase": 2,
+  "roles": [
+   "D"
+  ],
+  "size": 2,
+  "cluster": "office_affairs",
+  "source": "bureau",
+  "urgency": 0,
+  "priority": 0,
+  "decay": 1,
+  "flags": {
+   "overreach": true,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {},
+  "title": "巡察进驻准备：调阅清单与材料口径",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "核对保存权限，按清单移交或出具书面说明",
+    "advance": false
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "先移交保存完整的材料，缺失项书面说明",
+    "advance": false
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "带上清单和没核完的目录，请负责人看看，手头工作继续",
+    "advance": false
+   },
+   {
+    "act": "push",
+    "mods": {
+     "overreach": true
+    },
+    "advance": false,
+    "text": "把缺失材料写成已移交，补造目录应付调阅"
+   }
+  ],
+  "bandGate": [
+   "county",
+   "city",
+   "province",
+   "central"
+  ],
+  "chainDelta": {
+   "poor": {
+    "pol": -2,
+    "risk": 12,
+    "rep": -3
+   },
+   "pass": {
+    "pol": 1
+   },
+   "good": {
+    "pol": 5,
+    "health": -1,
+    "pan": {
+     "pop": 6
+    }
+   },
+   "great": {
+    "pol": 10,
+    "rep": 4,
+    "health": -2,
+    "pan": {
+     "pop": 12
+    }
+   }
+  },
+  "version": 4,
+  "flowRewrite": true,
+  "authoredScenarios": true,
+  "bandScenes": {
+   "county": {
+    "title": "巡察进驻准备：调阅清单与材料口径",
+    "body": "巡察进驻在即，调阅清单里有材料不在本机关保存。\n依据：调阅清单、档案目录与借阅登记。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "核对保存权限，按清单移交或出具书面说明",
+     "先移交保存完整的材料，缺失项书面说明",
+     "带上清单和没核完的目录，请负责人看看，手头工作继续",
+     "把缺失材料写成已移交，补造目录应付调阅"
+    ],
+    "source": "bureau",
+    "band": "county",
+    "sceneScale": "unit",
+    "targetBands": [
+     "county"
+    ]
+   },
+   "city": {
+    "title": "巡察进驻准备：调阅清单与材料口径",
+    "body": "巡察进驻在即，调阅清单里有材料不在本机关保存。\n依据：调阅清单、档案目录与借阅登记。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "核对保存权限，按清单移交或出具书面说明",
+     "先移交保存完整的材料，缺失项书面说明",
+     "带上清单和没核完的目录，请负责人看看，手头工作继续",
+     "把缺失材料写成已移交，补造目录应付调阅"
+    ],
+    "source": "bureau",
+    "band": "city",
+    "sceneScale": "unit",
+    "targetBands": [
+     "city"
+    ]
+   },
+   "province": {
+    "title": "巡察进驻准备：调阅清单与材料口径",
+    "body": "巡察进驻在即，调阅清单里有材料不在本机关保存。\n依据：调阅清单、档案目录与借阅登记。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "核对保存权限，按清单移交或出具书面说明",
+     "先移交保存完整的材料，缺失项书面说明",
+     "带上清单和没核完的目录，请负责人看看，手头工作继续",
+     "把缺失材料写成已移交，补造目录应付调阅"
+    ],
+    "source": "bureau",
+    "band": "province",
+    "sceneScale": "unit",
+    "targetBands": [
+     "province"
+    ]
+   },
+   "central": {
+    "title": "巡察进驻准备：调阅清单与材料口径",
+    "body": "巡察进驻在即，调阅清单里有材料不在本机关保存。\n依据：调阅清单、档案目录与借阅登记。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "核对保存权限，按清单移交或出具书面说明",
+     "先移交保存完整的材料，缺失项书面说明",
+     "带上清单和没核完的目录，请负责人看看，手头工作继续",
+     "把缺失材料写成已移交，补造目录应付调阅"
+    ],
+    "source": "bureau",
+    "band": "central",
+    "sceneScale": "unit",
+    "targetBands": [
+     "central"
+    ]
+   }
+  },
+  "vbuild": "special",
+  "vkeys": [
+   "D"
+  ],
+  "facts": {
+   "issue": "巡察进驻在即，调阅清单里有材料不在本机关保存。",
+   "basis": "调阅清单、档案目录与借阅登记。",
+   "rule": "按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+   "origin": "该事项由前一事件派生，沿用原办理层级。",
+   "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+  },
+  "genre": "source"
+ },
+ {
+  "id": "lk.insp2",
+  "line": "link",
+  "ownerLine": "gov",
+  "affair": "executive",
+  "phase": 4,
+  "roles": [
+   "M"
+  ],
+  "size": 1.5,
+  "cluster": "office_affairs",
+  "source": "bureau",
+  "urgency": 0,
+  "priority": 0,
+  "decay": 1,
+  "flags": {
+   "overreach": true,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {},
+  "title": "巡察情况说明：原始记录与汇报口径",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "按原始记录更正说明并经手人确认后报送",
+    "advance": false
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "先说明已核实部分，疑点记录单独标注",
+    "advance": false
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "带上原始记录和没核完的疑点，请负责人看看，手头工作继续",
+    "advance": false
+   },
+   {
+    "act": "push",
+    "mods": {
+     "overreach": true
+    },
+    "advance": false,
+    "text": "按汇报需要改写记录，隐去与说明不一致处"
+   }
+  ],
+  "bandGate": [
+   "county",
+   "city",
+   "province",
+   "central"
+  ],
+  "chainDelta": {
+   "poor": {
+    "pol": -2,
+    "risk": 12,
+    "rep": -3
+   },
+   "pass": {
+    "pol": 1
+   },
+   "good": {
+    "pol": 5,
+    "health": -1,
+    "pan": {
+     "pop": 6
+    }
+   },
+   "great": {
+    "pol": 10,
+    "rep": 4,
+    "health": -2,
+    "pan": {
+     "pop": 12
+    }
+   }
+  },
+  "version": 4,
+  "flowRewrite": true,
+  "authoredScenarios": true,
+  "bandScenes": {
+   "county": {
+    "title": "巡察情况说明：原始记录与汇报口径",
+    "body": "巡察组指出情况说明与原始记录口径不一，整改要求已经下达。\n依据：原始记录、经办说明与签批痕迹。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "按原始记录更正说明并经手人确认后报送",
+     "先说明已核实部分，疑点记录单独标注",
+     "带上原始记录和没核完的疑点，请负责人看看，手头工作继续",
+     "按汇报需要改写记录，隐去与说明不一致处"
+    ],
+    "source": "bureau",
+    "band": "county",
+    "sceneScale": "unit",
+    "targetBands": [
+     "county"
+    ]
+   },
+   "city": {
+    "title": "巡察情况说明：原始记录与汇报口径",
+    "body": "巡察组指出情况说明与原始记录口径不一，整改要求已经下达。\n依据：原始记录、经办说明与签批痕迹。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "按原始记录更正说明并经手人确认后报送",
+     "先说明已核实部分，疑点记录单独标注",
+     "带上原始记录和没核完的疑点，请负责人看看，手头工作继续",
+     "按汇报需要改写记录，隐去与说明不一致处"
+    ],
+    "source": "bureau",
+    "band": "city",
+    "sceneScale": "unit",
+    "targetBands": [
+     "city"
+    ]
+   },
+   "province": {
+    "title": "巡察情况说明：原始记录与汇报口径",
+    "body": "巡察组指出情况说明与原始记录口径不一，整改要求已经下达。\n依据：原始记录、经办说明与签批痕迹。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "按原始记录更正说明并经手人确认后报送",
+     "先说明已核实部分，疑点记录单独标注",
+     "带上原始记录和没核完的疑点，请负责人看看，手头工作继续",
+     "按汇报需要改写记录，隐去与说明不一致处"
+    ],
+    "source": "bureau",
+    "band": "province",
+    "sceneScale": "unit",
+    "targetBands": [
+     "province"
+    ]
+   },
+   "central": {
+    "title": "巡察情况说明：原始记录与汇报口径",
+    "body": "巡察组指出情况说明与原始记录口径不一，整改要求已经下达。\n依据：原始记录、经办说明与签批痕迹。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "按原始记录更正说明并经手人确认后报送",
+     "先说明已核实部分，疑点记录单独标注",
+     "带上原始记录和没核完的疑点，请负责人看看，手头工作继续",
+     "按汇报需要改写记录，隐去与说明不一致处"
+    ],
+    "source": "bureau",
+    "band": "central",
+    "sceneScale": "unit",
+    "targetBands": [
+     "central"
+    ]
+   }
+  },
+  "vbuild": "special",
+  "vkeys": [
+   "M"
+  ],
+  "facts": {
+   "issue": "巡察组指出情况说明与原始记录口径不一，整改要求已经下达。",
+   "basis": "原始记录、经办说明与签批痕迹。",
+   "rule": "按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+   "origin": "该事项由前一事件派生，沿用原办理层级。",
+   "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+  },
+  "genre": "source"
+ },
+ {
+  "id": "lk.insp3",
+  "line": "link",
+  "ownerLine": "org",
+  "affair": "executive",
+  "phase": 5,
+  "roles": [
+   "C"
+  ],
+  "size": 1.5,
+  "cluster": "office_affairs",
+  "source": "bureau",
+  "urgency": 0,
+  "priority": 0,
+  "decay": 1,
+  "flags": {
+   "overreach": true,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {},
+  "title": "巡察整改销号：佐证与台账核对",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "逐项核对佐证后按实际进度销号",
+    "advance": false
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "先销号佐证完整事项，其余保留整改",
+    "advance": false
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "带上台账和没核完的佐证，请负责人看看，手头工作继续",
+    "advance": false
+   },
+   {
+    "act": "push",
+    "mods": {
+     "overreach": true
+    },
+    "advance": false,
+    "text": "复制模板佐证，把未整改事项全部销号"
+   }
+  ],
+  "bandGate": [
+   "county",
+   "city",
+   "province",
+   "central"
+  ],
+  "chainDelta": {
+   "poor": {
+    "pol": -2,
+    "risk": 12,
+    "rep": -3
+   },
+   "pass": {
+    "pol": 1
+   },
+   "good": {
+    "pol": 5,
+    "health": -1,
+    "pan": {
+     "pop": 6
+    }
+   },
+   "great": {
+    "pol": 10,
+    "rep": 4,
+    "health": -2,
+    "pan": {
+     "pop": 12
+    }
+   }
+  },
+  "version": 4,
+  "flowRewrite": true,
+  "authoredScenarios": true,
+  "bandScenes": {
+   "county": {
+    "title": "巡察整改销号：佐证与台账核对",
+    "body": "整改台账把正在推进的事项写成已完成，销号申请已经报来。\n依据：整改通知、佐证材料与销号申请。\n边界：整改结果运用在组织口径，报送以核实为准，不得以报告漂亮代替实际整改。",
+    "actions": [
+     "逐项核对佐证后按实际进度销号",
+     "先销号佐证完整事项，其余保留整改",
+     "带上台账和没核完的佐证，请负责人看看，手头工作继续",
+     "复制模板佐证，把未整改事项全部销号"
+    ],
+    "source": "bureau",
+    "band": "county",
+    "sceneScale": "unit",
+    "targetBands": [
+     "county"
+    ]
+   },
+   "city": {
+    "title": "巡察整改销号：佐证与台账核对",
+    "body": "整改台账把正在推进的事项写成已完成，销号申请已经报来。\n依据：整改通知、佐证材料与销号申请。\n边界：整改结果运用在组织口径，报送以核实为准，不得以报告漂亮代替实际整改。",
+    "actions": [
+     "逐项核对佐证后按实际进度销号",
+     "先销号佐证完整事项，其余保留整改",
+     "带上台账和没核完的佐证，请负责人看看，手头工作继续",
+     "复制模板佐证，把未整改事项全部销号"
+    ],
+    "source": "bureau",
+    "band": "city",
+    "sceneScale": "unit",
+    "targetBands": [
+     "city"
+    ]
+   },
+   "province": {
+    "title": "巡察整改销号：佐证与台账核对",
+    "body": "整改台账把正在推进的事项写成已完成，销号申请已经报来。\n依据：整改通知、佐证材料与销号申请。\n边界：整改结果运用在组织口径，报送以核实为准，不得以报告漂亮代替实际整改。",
+    "actions": [
+     "逐项核对佐证后按实际进度销号",
+     "先销号佐证完整事项，其余保留整改",
+     "带上台账和没核完的佐证，请负责人看看，手头工作继续",
+     "复制模板佐证，把未整改事项全部销号"
+    ],
+    "source": "bureau",
+    "band": "province",
+    "sceneScale": "unit",
+    "targetBands": [
+     "province"
+    ]
+   },
+   "central": {
+    "title": "巡察整改销号：佐证与台账核对",
+    "body": "整改台账把正在推进的事项写成已完成，销号申请已经报来。\n依据：整改通知、佐证材料与销号申请。\n边界：整改结果运用在组织口径，报送以核实为准，不得以报告漂亮代替实际整改。",
+    "actions": [
+     "逐项核对佐证后按实际进度销号",
+     "先销号佐证完整事项，其余保留整改",
+     "带上台账和没核完的佐证，请负责人看看，手头工作继续",
+     "复制模板佐证，把未整改事项全部销号"
+    ],
+    "source": "bureau",
+    "band": "central",
+    "sceneScale": "unit",
+    "targetBands": [
+     "central"
+    ]
+   }
+  },
+  "vbuild": "special",
+  "vkeys": [
+   "C"
+  ],
+  "facts": {
+   "issue": "整改台账把正在推进的事项写成已完成，销号申请已经报来。",
+   "basis": "整改通知、佐证材料与销号申请。",
+   "rule": "整改结果运用在组织口径，报送以核实为准，不得以报告漂亮代替实际整改。",
+   "origin": "该事项由前一事件派生，沿用原办理层级。",
+   "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+  },
+  "genre": "source"
+ },
+ {
+  "id": "lk.insp4",
+  "line": "link",
+  "ownerLine": "superv",
+  "affair": "executive",
+  "phase": 6,
+  "roles": [
+   "D"
+  ],
+  "size": 1.5,
+  "cluster": "office_affairs",
+  "source": "bureau",
+  "urgency": 0,
+  "priority": 0,
+  "decay": 1,
+  "flags": {
+   "overreach": true,
+   "corrupt": false,
+   "frontline": false
+  },
+  "slots": {},
+  "title": "巡察回访评估：措施落地与销号复核",
+  "opts": [
+   {
+    "act": "verify",
+    "mods": {},
+    "text": "核实未落地原因并重新明确责任后评估",
+    "advance": false
+   },
+   {
+    "act": "condition",
+    "mods": {},
+    "text": "先巩固已落地措施，未落地项重新排期",
+    "advance": false
+   },
+   {
+    "act": "defer",
+    "mods": {},
+    "text": "带上回访记录和没核完的措施，请负责人看看，手头工作继续",
+    "advance": false
+   },
+   {
+    "act": "push",
+    "mods": {
+     "overreach": true
+    },
+    "advance": false,
+    "text": "把回访记录改成满意评价，注销未落地事项"
+   }
+  ],
+  "bandGate": [
+   "county",
+   "city",
+   "province",
+   "central"
+  ],
+  "chainDelta": {
+   "poor": {
+    "pol": -2,
+    "risk": 12,
+    "rep": -3
+   },
+   "pass": {
+    "pol": 1
+   },
+   "good": {
+    "pol": 5,
+    "health": -1,
+    "pan": {
+     "pop": 6
+    }
+   },
+   "great": {
+    "pol": 10,
+    "rep": 4,
+    "health": -2,
+    "pan": {
+     "pop": 12
+    }
+   }
+  },
+  "version": 4,
+  "flowRewrite": true,
+  "authoredScenarios": true,
+  "bandScenes": {
+   "county": {
+    "title": "巡察回访评估：措施落地与销号复核",
+    "body": "回访发现部分整改措施没有落地，销号台账与实际进度对不上。\n依据：回访记录、措施清单与责任分工。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "核实未落地原因并重新明确责任后评估",
+     "先巩固已落地措施，未落地项重新排期",
+     "带上回访记录和没核完的措施，请负责人看看，手头工作继续",
+     "把回访记录改成满意评价，注销未落地事项"
+    ],
+    "source": "bureau",
+    "band": "county",
+    "sceneScale": "unit",
+    "targetBands": [
+     "county"
+    ]
+   },
+   "city": {
+    "title": "巡察回访评估：措施落地与销号复核",
+    "body": "回访发现部分整改措施没有落地，销号台账与实际进度对不上。\n依据：回访记录、措施清单与责任分工。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "核实未落地原因并重新明确责任后评估",
+     "先巩固已落地措施，未落地项重新排期",
+     "带上回访记录和没核完的措施，请负责人看看，手头工作继续",
+     "把回访记录改成满意评价，注销未落地事项"
+    ],
+    "source": "bureau",
+    "band": "city",
+    "sceneScale": "unit",
+    "targetBands": [
+     "city"
+    ]
+   },
+   "province": {
+    "title": "巡察回访评估：措施落地与销号复核",
+    "body": "回访发现部分整改措施没有落地，销号台账与实际进度对不上。\n依据：回访记录、措施清单与责任分工。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "核实未落地原因并重新明确责任后评估",
+     "先巩固已落地措施，未落地项重新排期",
+     "带上回访记录和没核完的措施，请负责人看看，手头工作继续",
+     "把回访记录改成满意评价，注销未落地事项"
+    ],
+    "source": "bureau",
+    "band": "province",
+    "sceneScale": "unit",
+    "targetBands": [
+     "province"
+    ]
+   },
+   "central": {
+    "title": "巡察回访评估：措施落地与销号复核",
+    "body": "回访发现部分整改措施没有落地，销号台账与实际进度对不上。\n依据：回访记录、措施清单与责任分工。\n边界：按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+    "actions": [
+     "核实未落地原因并重新明确责任后评估",
+     "先巩固已落地措施，未落地项重新排期",
+     "带上回访记录和没核完的措施，请负责人看看，手头工作继续",
+     "把回访记录改成满意评价，注销未落地事项"
+    ],
+    "source": "bureau",
+    "band": "central",
+    "sceneScale": "unit",
+    "targetBands": [
+     "central"
+    ]
+   }
+  },
+  "vbuild": "special",
+  "vkeys": [
+   "D"
+  ],
+  "facts": {
+   "issue": "回访发现部分整改措施没有落地，销号台账与实际进度对不上。",
+   "basis": "回访记录、措施清单与责任分工。",
+   "rule": "按本级职责和法定管辖办理；协作商请同级，重大决定按程序。",
+   "origin": "该事项由前一事件派生，沿用原办理层级。",
+   "stake": "处置结果回写原事件档案；越权办理，原层级机关纠正。"
+  },
+  "genre": "source"
+ }
 ];
 })(typeof window !== 'undefined'
   ? (window.ST = window.ST || {})
