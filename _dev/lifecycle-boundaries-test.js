@@ -264,12 +264,9 @@ for (let lv = 0; lv < ST.cfg.ranks.count; lv++) {
     s._idleLvUp = up;
     const offers = OF.build(s, 'idle'), target = Math.min(12, lv + Number(up));
     if (target >= 11) {
-      if(up) eq(offers.length,0,'高层晋升须先竞争年度实缺，闲职入口不能绕过');
-      else {
-        eq(offers.length,lv===11?4:1,'高层平级闲职使用实际民大常委会席位数');
-        ok(offers.every(c=>ST.cfg.posts.centralPost(c)&&c.sys==='peoplecongress'),'不虚构高层闲置岗位');
-        ok(offers.every(c=>ST.cfg.ranks.careerLevel(c.lv)===ST.cfg.ranks.careerLevel(lv)),'高层闲职保持职级');
-      }
+      /* 2026-12-15 用户裁定：副国级（lv11）及以上不存在闲职——明升暗降与
+       * 平级闲职均无落点，返回空池，到龄正常退休。 */
+      eq(offers.length,0,'副国级及以上不存在闲职，idle 触发返回空池');
       continue;
     }
     eq(offers.length, 2, '闲职保留两席真实去向：' + lv + '/' + up);

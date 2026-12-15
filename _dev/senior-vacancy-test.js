@@ -25,8 +25,9 @@ function state(seed, lv=8) {
 for(let lv=8;lv<=11;lv++){
   for(let seed=740000;seed<740040;seed++){
     const s=state(seed,lv), seats=OF.seniorSeats(s,s.date.y);
-    eq(seats.length, lv >= 10 ? 4 : 2, '年度固定供给含实权与闲职两类');
-    ok(seats.some(c=>c.type==='idle')&&seats.some(c=>c.type==='promote'),'两类去向均有真实席位');
+    eq(seats.length, lv >= 10 ? 4 : 2, '年度固定供给：副国级全实缺，以下含实权与闲职两类');
+    if (lv >= 10) ok(seats.every(c=>c.type==='promote'),'副国级及以上不存在闲职，年度供给全为实缺任命（2026-12-15 用户裁定）');
+    else ok(seats.some(c=>c.type==='idle')&&seats.some(c=>c.type==='promote'),'两类去向均有真实席位');
     eq(new Set(seats.map(c=>c.seat)).size,seats.length,'实缺彼此独立');
     const seat=seats[0];
     ok(seat&&seat.lv===lv+1&&O.assess(s,seat,'promote').ok,'固定空缺都是目标级合法建制');
@@ -39,7 +40,7 @@ for(let lv=8;lv<=11;lv++){
 for (const lv of [11,12,13]) {
   for (const row of C.centralSeats(lv)) {
     const s=state(750101,lv);
-    const c=PP.sysCandidate(s,ST.svc.rng.at(s.seed,'f11'),{band:'central',lv,entry:row});
+    const c=PP.sysCandidate(s,ST.svc.rng.at(s.seed,'f11'),{band:row.band||'central',lv,entry:row});
     const shown=PP.candSummary(s,c), files=AP.appointPack(s,c,'promote').files;
     eq(shown.roles.committee,row.hats.find(h=>h.startsWith('政议局'))||null,'政议局身份只随明列的席位');
     eq(shown.roles.board,row.boards.join('，')||null,'组委会身份按席位');

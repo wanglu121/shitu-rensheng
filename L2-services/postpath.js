@@ -965,7 +965,14 @@
       p.hats.forEach(function (hat) {
         var rendered = [out.committee, out.congress, out.board, out.admin].join('，');
         if (rendered.indexOf(hat) >= 0) return;
-        if (/^政议局/.test(hat)) out.committee = hat;
+        if (/^政议局/.test(hat)) {
+          /* 政议局帽与①段既有常委身份并存（2026-12-15 政议局扩编：临江省书记
+           * 高配入局——「政议局委员」与「省委书记」两段都要在）：帽子占①段，
+           * 原①段身份移到③段职务前，不丢头衔。 */
+          if (out.committee && out.committee !== hat)
+            out.admin = [out.admin, out.committee].filter(Boolean).join('，');
+          out.committee = hat;
+        }
         else out.admin = [out.admin, hat].filter(Boolean).join('，');
       });
     }
@@ -1780,7 +1787,13 @@
     if (!posts.length) return null;
     e = rng.pick(posts);
     var base = s.post || {};
-    var prov = base.prov || rng.pick(N.prov);
+    /* provExclude（2026-12-15 政议局扩编）：通用省书记席不落临江省——初始
+     * 辖区与 rePlaces 异地辖区两处都按排除表取池；来源辖区在排除表内时
+     * （玩家就在该省）改从池内重抽。 */
+    var provPool0 = (e.provExclude && e.provExclude.length) ?
+      N.prov.filter(function (pn) { return e.provExclude.indexOf(pn) < 0; }) : N.prov;
+    var prov = (base.prov && provPool0.indexOf(base.prov) >= 0) ? base.prov
+      : rng.pick(provPool0);
     var city = base.city || rng.pick(N.city);
     var county = base.county || rng.pick(N.county);
     var town = base.town || rng.pick(N.town);
@@ -1793,9 +1806,13 @@
       var curTierS = o.developed ? PP.placeTier(base.county || base.city || base.prov || '') : null;
       var lvS = o.lv || 0;
       var crossProvS = lvS >= 9;
+      /* provExclude（2026-12-15 政议局扩编）：建制席排除特定省（临江省书记
+       * 高配 lv11 由 centralSeats 单列，通用省书记席不再落该省）。 */
+      var provPool = (e.provExclude && e.provExclude.length) ?
+        N.prov.filter(function (pn) { return e.provExclude.indexOf(pn) < 0; }) : N.prov;
       /* developed 择向不得越过管理权限锁（同 PP.candidate 口径） */
-      prov = (crossProvS && o.developed && band === 'province') ? PP.pickDeveloped(pRng, N.prov, curTierS)
-        : crossProvS ? pRng.pick(N.prov) : (base.prov || pRng.pick(N.prov));
+      prov = (crossProvS && o.developed && band === 'province') ? PP.pickDeveloped(pRng, provPool, curTierS)
+        : crossProvS ? pRng.pick(provPool) : (base.prov || pRng.pick(provPool));
       city = (lvS >= 7) ? ((o.developed && band === 'city') ? PP.pickDeveloped(pRng, N.city, curTierS) : pRng.pick(N.city))
         : (base.city || pRng.pick(N.city));
       county = (lvS >= 5) ? ((o.developed && band === 'county') ? PP.pickDeveloped(pRng, N.county, curTierS) : pRng.pick(N.county))
@@ -1809,6 +1826,9 @@
       if (o.place.county) county = o.place.county;
       if (o.place.town) town = o.place.town;
     }
+    /* pinnedProv（2026-12-15 政议局扩编）：钉死辖区的建制席（临江省书记
+     * 高配 lv11 入局，作为中央层建制照常存在，不随玩家所在省变化）。 */
+    if (e.pinnedProv) prov = e.pinnedProv;
     var place = band === 'province' ? prov : band === 'city' ? city
       : band === 'county' ? county : band === 'town' ? town : '';
     var effectiveBand = e.highConfig ? e.highConfig.localBand : band;
@@ -1856,13 +1876,9 @@
    * 领导建制，不能借用政府职称或民大常委会领导格位。 */
   PP.idleCandidate = function (s, rng, o) {
     var C = CFG(), lv = o.lv, current = (s.post && s.post.band) || 'county';
-    if (lv >= 11) {
-      var central = C.centralSeats(Math.min(lv, 12)).filter(function (p) {
-        return p.sys === 'peoplecongress';
-      });
-      var entry = central[o.slot || 0];
-      return entry ? PP.sysCandidate(s, rng, { band: 'central', lv: entry.lv, entry: entry }) : null;
-    }
+    /* 2026-12-15 用户裁定：副国级（lv11）及以上不存在闲职——原 lv>=11 分支
+     * （centralSeats 过滤 peoplecongress 作「退居二线」落点）已随 build/
+     * directPromote 的 lv>=11 门槛成为死代码，一并移除。调用方保证 lv<=10。 */
     var bands = PP.bandPool(lv).filter(function (b, i, all) { return all.indexOf(b) === i; });
     if (bands.indexOf(current) >= 0) bands = [current].concat(bands.filter(function (b) { return b !== current; }));
     if (!bands.length) return null;

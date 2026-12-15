@@ -877,6 +877,9 @@
     if (to <= s.lv) return false;
     if (ST.svc.promote.requiresVacancy(to - 1)) return false;
     var type = idle ? 'idle' : 'promote', checkedState = Object.assign({}, s, { _skipLevel: !!skip });
+    /* 2026-12-15 用户裁定：副国级（lv11）及以上不存在闲职——明升暗降兜底落到
+     * lv11（如 lv10 晋升无闲职落点时）不再安置，返回 false 由调用方走正常晋升。 */
+    if (idle && to >= 11) return false;
     var rng = ST.svc.rng.stream(s, 'direct-offer'), candidate;
     if (idle) candidate = PP.idleCandidate(s, rng, { lv: to, slot: 0 });
     else {

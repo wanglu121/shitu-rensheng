@@ -9,7 +9,8 @@ const roles = ['staff','deputy','chief'];
 const catalog = ST.content.templates;
 assert.deepEqual(C._check(), []);
 assert.deepEqual(ST.cfg.deptprofiles.check(), []);
-assert.deepEqual(C.POOL_W, { gov:0.45, party:0.30, legal:0.12, disc:0.10, npc:0.03 });
+/* 2026-12-15 用户口径：npc 0.03 全额回填政府口（民大只作退休前落点，基层入职无民大场景） */
+assert.deepEqual(C.POOL_W, { gov:0.48, party:0.30, legal:0.12, disc:0.10, npc:0 });
 assert.deepEqual(ST.cfg.ranks.minYearsChain, [2,2,1,2,3,3,5,3,5,3,5,5,null,null]);
 for (const [name, cls, pool] of [
   ['公安部','gov','gov'], ['国家监察院','committee','disc'], ['中央纪律检查委员会','committee','disc'],

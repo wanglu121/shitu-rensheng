@@ -229,10 +229,13 @@
     return out;
   };
 
-  /* 抽一个口（政府 60 / 委员会 20 / 民代会 8 / 法检 12） */
+  /* 抽一个口（政府 60 / 委员会 20 / 民代会 8 / 法检 12）。
+   * 2026-12-15 用户口径：npc 0（民大只作退休前落点，基层入职无民大场景）。
+   * 零权键过滤：pickWeighted 对 w=0 键存在 r=0 空区间边界，直接剔除。 */
   EN.pickClass = function (rng) {
     var W = (ST.cfg.posts && ST.cfg.posts.POOL_W) || { gov: 1 };
-    var arr = Object.keys(W).map(function (k) { return { cls: k, w: W[k] }; });
+    var arr = Object.keys(W).filter(function (k) { return W[k] > 0; })
+      .map(function (k) { return { cls: k, w: W[k] }; });
     return pickWeighted(rng, arr).cls;
   };
 

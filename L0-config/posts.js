@@ -402,8 +402,12 @@
   /* 2026-12-06 批次2：五口 45/30/12/10/3（用户 2026-11-27 定，真源 F2.1）。
    * gov45 含公安 / party30 委员会本级+工作部门 / legal12 法检半合并 /
    * disc10 纪委+监察院（从 committee 按机关名拆）/ npc3 民大（原8大幅削弱）。
-   * 旧四口 50/30/8/12 作废。池口只改抽样，不改任免主体（F2.1）。 */
-  P.POOL_W = { gov: 0.45, party: 0.30, legal: 0.12, disc: 0.10, npc: 0.03 };
+   * 旧四口 50/30/8/12 作废。池口只改抽样，不改任免主体（F2.1）。
+   * 2026-12-15 用户口径：基层入职去掉民大场景，民大只作为领导退休前的落点
+   * ——npc 0.03 全额回填政府口（gov 0.48）。民大岗位只出现在边缘化平调、
+   * 退休安置、健康差安置与「明升暗降」闲职落点（idle 池机制已覆盖）；
+   * 晋升/重用/轮岗池剔除 npc 口。poolClass 的 npc 兼容分支保留（旧档兼容读）。 */
+  P.POOL_W = { gov: 0.48, party: 0.30, legal: 0.12, disc: 0.10, npc: 0 };
   P.POOL_NAME = { gov: '政府部门', party: '委员会系统', legal: '法检', disc: '纪检', npc: '民众代表大会' };
 
   /* 系统分类层（5 取值，真源 F2.1）：committee/gov/court/procuratorate/npc。
@@ -915,13 +919,15 @@
     return '';
   };
 
-  /* F11 的稀缺席位按职位包列出。多名同职以 seat 区分，不虚构新头衔。 */
+  /* F11 的稀缺席位按职位包列出。多名同职以 seat 区分，不虚构新头衔。
+   * hats 支持传函数（按席序返回不同帽子，2026-12-15 政议局扩编用）。 */
   P.centralSeats = function (lv) {
     var pc = P.sysOrganLabel('peoplecongress', 'central'), rows = [];
     function add(sys, dept, title, kind, count, standing, hats, boards) {
       for (var i = 1; i <= (count || 1); i++) rows.push({ band:'central', lv:lv, sys:sys, dept:dept,
         title:title, kind:kind, seat:sys + '|' + dept + '|' + title + '|' + i,
-        seatNo: count > 1 ? i : null, standing:!!standing, hats:hats || [], boards:boards || [] });
+        seatNo: count > 1 ? i : null, standing:!!standing,
+        hats:(typeof hats === 'function' ? hats(i) : hats) || [], boards:boards || [] });
     }
     if (lv === 13) add('party', '中央委员会', '主席', 'chief', 1, true, ['国家元首']);
     if (lv === 12) {
@@ -935,12 +941,27 @@
       ['组织部','宣传部','统一战线工作部','政法委员会'].forEach(function (n) {
         add('party','中央' + n,n === '政法委员会' ? '书记' : '部长','chief',1,true,['政议局委员']);
       });
-      add('peoplecongress',pc,'副主任','deputy',4,false);
+      /* 2026-12-15 用户拍板（政议局扩编）：第一席副主任挂政议局委员兼民大
+       * 常委会组委会副书记（现实锚点：全国人大常委会第一副委员长历来是
+       * 政治局委员）；其余 3 席保持普通副主任，不新增席位。 */
+      add('peoplecongress',pc,'副主任','deputy',4,false,
+        function (i) { return i === 1 ? ['政议局委员','民大常委会组委会副书记'] : []; });
       add('supervisory','国家监察院','院长','chief',1,false,['中央纪委第一副书记']);
       add('gov','政务院办公厅','政务院秘书长','chief',1,false,['政务委员'],['政务院组委会成员']);
       add('police','公安部','公安部部长','chief',1,false,['政务委员'],['政务院组委会成员','公安部组委会书记']);
       add('court','最高人民法院','院长','chief',1,false,[],['最高人民法院组委会书记']);
       add('procuratorate','最高人民检察院','检察长','chief',1,false,[],['最高人民检察院组委会书记']);
+      /* 2026-12-15 用户拍板（政议局扩编）：地方主官高配入局——入局省固定为
+       * 省名池（names.js prov）中的「临江省」（沿江经济大省意象）。该省书记
+       * lv 从 10 抬到 11、挂政议局委员，仍兼省民大常委会主任（现实锚点：
+       * 政治局委员兼省级书记；游戏维持书记兼民大常委会主任的现有兼任设定
+       * 不变）。该席位按中央层建制照常存在（玩家所在省不是临江省时也在），
+       * 走 centralSeats 供给 lv>=11 空缺；sysPosts('province',10) 的通用书记
+       * 席经 provExclude 排除临江省，避免同省双书记。 */
+      rows.push({ band:'province', lv:11, sys:'party', dept:P.cmtLabel('province'),
+        title:'书记', kind:'chief', seat:'province-linjiang-chief', seatNo:null,
+        standing:true, hats:['政议局委员','民大常委会主任'], boards:[],
+        pinnedProv:'临江省' });
     }
     return rows;
   };
@@ -1004,9 +1025,12 @@
       return out;
     }
     if (typeof L === 'number') {
-      /* 中央层委员会的负责人称「主席」（委员会中央主席），地方称书记（3.3.7 / m23556） */
+      /* 中央层委员会的负责人称「主席」（委员会中央主席），地方称书记（3.3.7 / m23556）。
+       * 省级书记席排除临江省（2026-12-15 政议局扩编：该省书记高配 lv11 入局，
+       * 由 centralSeats 单列，避免同省双书记）。 */
       add('party', grade('chief', 'committee'), band === 'central' ? '主席' : '书记', 'chief', P.cmtLabel(band),
-        band !== 'central', { hats:band !== 'central' ? ['民大常委会主任'] : [] });
+        band !== 'central', { hats:band !== 'central' ? ['民大常委会主任'] : [],
+          provExclude: band === 'province' ? ['临江省'] : null });
       /* 中央层委员会不设副主席——政议局只有常委和委员、委员会中央只设主席，没有副主席
        * （2026-11-24 用户：截图「政议局副主席，副主席」职务建制不存在）。地方仍设副书记
        * （县委副书记/省委副书记等，是正常班子副职）。 */

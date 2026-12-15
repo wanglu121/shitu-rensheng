@@ -60,8 +60,11 @@
   OF.signalOf = function (c) {
     if (!c) return 'edge';
     var t = c.type || '';
-    /* 闲职/降级：变动性质本身即搁置信号，直接边缘，不参含量 */
-    if (t === 'idle' || t === 'demote') return 'edge';
+    /* 闲职/降级：变动性质本身即搁置信号，直接边缘，不参含量。
+     * 2026-12-15 用户裁定：lv11 及以上不存在闲职——防御性兜底，上游修好后
+     * type 不会再是 idle；demote 口径不动（用户只裁定闲职）。 */
+    if (t === 'idle' && (c.lv || 0) < 11) return 'edge';
+    if (t === 'demote') return 'edge';
     var DP = ST.cfg.deptprofiles;
     /* 条线权重：c.line 是 entry.lineOf 的条线 id（事件路由重映射后，如
      * superv/gov/edu），这些 id 都在 deptprofiles LINES 里，tierWeight 可查；
@@ -247,17 +250,28 @@
    *     （政法委干部转公检法是常规安排），disc 0.07（转纪委亦常见）；
    *   · 公检法来源（police/legal）的 party/disc 保留：公安/法检干部转任
    *     政法委书记/副书记或纪委副书记是现实常见路径。 */
+  /* 2026-12-15 用户口径：民大岗位只作退休前落点——晋升/重用/轮岗三池
+   * 剔除 npc 口（npc 权重归 0，poolWFor 过滤零权键，三池共用一处生效）。
+   * 民大岗位只出现在边缘化平调、退休安置、健康差安置与「明升暗降」
+   * 闲职落点（idle 池不走 poolWFor，不受影响）。npc 来源行同样归 0：
+   * 民大任职者的晋升/重用/轮岗候选也只出其他口岗位。 */
   var SRC_POOL_W = {
-    gov:      { gov: 0.50, party: 0.25, npc: 0.08, legal: 0.04, disc: 0.05 },
-    party:   { gov: 0.35, party: 0.38, npc: 0.05, legal: 0.15, disc: 0.07 },
-    zhengwei: { gov: 0.30, party: 0.38, npc: 0.05, legal: 0.20, disc: 0.07 },
-    npc:      { gov: 0.35, party: 0.25, npc: 0.20, legal: 0.15, disc: 0.05 },
-    police:  { gov: 0.35, party: 0.15, npc: 0.05, legal: 0.35, disc: 0.10 },
-    legal:   { gov: 0.15, party: 0.15, npc: 0.05, legal: 0.55, disc: 0.10 },
-    disc:     { gov: 0.10, party: 0.45, npc: 0.05, legal: 0.10, disc: 0.30 }
+    gov:      { gov: 0.50, party: 0.25, npc: 0, legal: 0.04, disc: 0.05 },
+    party:   { gov: 0.35, party: 0.38, npc: 0, legal: 0.15, disc: 0.07 },
+    zhengwei: { gov: 0.30, party: 0.38, npc: 0, legal: 0.20, disc: 0.07 },
+    npc:      { gov: 0.35, party: 0.25, npc: 0, legal: 0.15, disc: 0.05 },
+    police:  { gov: 0.35, party: 0.15, npc: 0, legal: 0.35, disc: 0.10 },
+    legal:   { gov: 0.15, party: 0.15, npc: 0, legal: 0.55, disc: 0.10 },
+    disc:     { gov: 0.10, party: 0.45, npc: 0, legal: 0.10, disc: 0.30 }
   };
   OF.poolWFor = function (s) {
-    return SRC_POOL_W[OF.srcClass(s)] || SRC_POOL_W.gov;
+    var W = SRC_POOL_W[OF.srcClass(s)] || SRC_POOL_W.gov;
+    /* 零权键过滤：quota 的余额抽取对 r=0 键存在空区间边界（rng.next() 恰为
+     * 边界值时可能硬命中零权岗，先例见 sysPool 地方主任占位项注释），
+     * 直接从键集中剔除最稳妥。三池共用本函数，一处改动全覆盖。 */
+    var out = {};
+    Object.keys(W).forEach(function (k) { if (W[k] > 0) out[k] = W[k]; });
+    return out;
   };
   /* 政法系统内部部门池（带辖区字，与 names 部门池同格式）。
    * 公安来源含公安+司法行政；法检/纪监来源的政府口候选只给司法行政
@@ -461,7 +475,11 @@
     return /政策研究室|法制工作委员会|主席团办公室|文史|参事/.test(String(dept || ''));
   }
   OF.isIdlePost = function (post) {
-    return !!post && (post.sys === 'peoplecongress' || isIdleDept(post.dept || post.deptName));
+    /* 2026-12-15 用户裁定：副国级（lv11）及以上不存在闲职——lv11 全国民大
+     * 常委会副主任（副国级）、lv12 常委会主任（正国级）是实职建制，不判
+     * 闲职、不算边缘化；lv10 及以下的地方民大副主任仍按闲职口径。 */
+    if (!post || (post.lv || 0) >= 11) return false;
+    return post.sys === 'peoplecongress' || isIdleDept(post.dept || post.deptName);
   };
   OF.sysPool = function (s, lv, cls) {
     var PP = ST.svc.postpath, C = ST.cfg.posts;
@@ -751,8 +769,10 @@
     if (type === 'promote' && lv >= 10) return ST.svc.promote.seniorAppointments(s);
     if (lv >= 11 && ['reuse','rotate','marginal'].indexOf(type) >= 0)
       return OF.centralTransfer(s, type);
-    if (type === 'idle' && lv >= 11 && !s._idleLvUp)
-      return centralPool(s, s.date.y, 'idle', [Math.min(lv, 12)], s);
+    /* 2026-12-15 用户裁定：副国级（lv11）及以上不存在闲职——lv11 的 idle 触发
+     * 无闲职落点，返回空池，到龄正常退休，不产生「退居二线·民大常委会」形态
+     * （lv12 主任为正国级实职，同理）。_idleLvUp（明升暗降）分支见下一行。 */
+    if (type === 'idle' && lv >= 11 && !s._idleLvUp) return [];
     if (type === 'idle' && lv >= 10 && s._idleLvUp) return [];
 
     /* 职级晋升单候选分支：科员→四主、市以上四主→二主是「职级晋升」，不是职务晋升；
@@ -1549,6 +1569,10 @@
        * 注意：这里必须用 _idleLvUp 而不是 _nearRetirePlacing —— 后者只表达「为什么退二线」，
        * 曾经的写法会让临退休平调、健康平调也被上抬一级，与「职级不变」的口径冲突。 */
       var lvIdle = s._idleLvUp ? Math.min(12, lv + 1 + (s._skipLevel ? 1 : 0)) : lv;
+      /* 2026-12-15 用户裁定：副国级（lv11）及以上不存在闲职——破格提拔叠加
+       * 明升暗降时落点职级可能算到 lv11，无合法闲职落点，返回空池走
+       * directPromote 兜底（正常晋升，不产生闲职形态）。 */
+      if (lvIdle >= 11) return [];
       var capI = (OF.CAP && OF.CAP.idle) || 2;
       for (i = 0; i < capI; i++) {
         cand = PP.idleCandidate(s, rng, { lv: lvIdle, slot: i });
@@ -1854,7 +1878,9 @@
     var world = { seed: s.seed, post: {} }, cap = ST.cfg.move.slots.senior;
     var rows = [];
     grades.forEach(function (lv) { rows = rows.concat(C.centralSeats(lv)); });
-    if (type === 'idle') rows = rows.filter(function (row) { return row.sys === 'peoplecongress'; });
+    /* 2026-12-15 用户裁定：lv11 及以上不存在闲职，centralPool 不再承接 idle 类型
+     * （build 的 lv>=11 idle 分支已返回空池），原 peoplecongress 过滤与
+     * 「退居二线·民大常委会」落点随之移除。 */
     if (type === 'reuse' || type === 'rotate') rows = rows.filter(function (row) {
       return row.sys !== 'peoplecongress';
     });
@@ -1868,11 +1894,13 @@
       if (!eligible.length) break;
       var entry = eligible[rng.int(eligible.length)], idx = rows.indexOf(entry);
       rows.splice(idx, 1);
-      var c = PP.sysCandidate(world, rng, { band:'central', lv:entry.lv, entry:entry });
+      /* band 随席位走（2026-12-15 政议局扩编）：临江省书记高配席 band 为
+       * province（pinnedProv 钉辖区），其余中央席仍为 central。 */
+      var c = PP.sysCandidate(world, rng, { band: entry.band || 'central', lv: entry.lv, entry: entry });
       if (!c || !ST.svc.office.assess(actor, c, type).ok) continue;
       var rating = OF.pvOf(c);
       c.type = type === 'promote' && !legacy && OF.isIdlePost(c) ? 'idle' : type;
-      c.tag = type === 'promote' ? '实缺任命' : type === 'idle' ? '退居二线·民大常委会' : '中央席位交流';
+      c.tag = type === 'promote' ? '实缺任命' : '中央席位交流';
       c.pv = rating.pv; c.pvParts = rating.parts; c.coreName = OF.coreName(c.core); c.signal = OF.signalOf(c);
       out.push(c);
     }
