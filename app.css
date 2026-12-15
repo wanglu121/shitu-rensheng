@@ -34,6 +34,20 @@
   --st-sp-132: 132px;
   --st-sp-208: 208px;
   --st-sp-248: 248px;
+
+  /* 主屏密度统一在这里调（2026-12-15 用户拍板 token 级整定）：
+   * 事件卡 / 选项按钮 / 来历句的字号行距内边距全部收进令牌，
+   * 手机端如需再调密度只覆盖 --st-dens-* 令牌，不再写选择器放大。 */
+  --st-dens-evc-pad: var(--st-sp-8) var(--st-sp-12) var(--st-sp-8);   /* 事件卡内边距 */
+  --st-dens-evc-grid-pad: var(--st-sp-8);                             /* 事件网格卡内边距 */
+  --st-dens-ev-gap: var(--st-sp-8);                                   /* 事件卡间距 */
+  --st-dens-title-lh: 1.45;                                           /* 事件卡标题行距 */
+  --st-dens-title-grid-lh: 1.42;                                      /* 事件网格卡标题行距 */
+  --st-dens-sum-lh: 1.55;                                             /* 事件卡摘要行距 */
+  --st-dens-sum-grid-lh: 1.55;                                        /* 事件网格卡摘要行距 */
+  --st-dens-opt-pad: var(--st-sp-12) var(--st-sp-12);                 /* 选项按钮内边距 */
+  --st-dens-opt-lh: 1.55;                                             /* 选项按钮行距 */
+  --st-dens-post2-lh: 1.5;                                            /* 来历句行距 */
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -526,7 +540,7 @@ md-dialog.cfg-panel .cfg-sheet[data-level] { max-height: 85vh; max-height: 85dvh
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--md-sys-shape-corner-medium);
-  padding: var(--st-sp-8) var(--st-sp-12) var(--st-sp-8);
+  padding: var(--st-dens-evc-pad);
   box-shadow: 0 1px 2px var(--md-sys-color-surface-container-low);
   cursor: pointer;
   transition: transform var(--md-sys-motion-duration-short2) ease, box-shadow var(--md-sys-motion-duration-short2) ease, border-color var(--md-sys-motion-duration-short2) ease;
@@ -561,11 +575,11 @@ md-dialog.cfg-panel .cfg-sheet[data-level] { max-height: 85vh; max-height: 85dvh
 
 .evc-title {
   font-family: var(--font-serif); font-size: var(--md-sys-typescale-body-large-size); font-weight: 600;
-  color: var(--ink); line-height: 1.45; letter-spacing: .01em;
+  color: var(--ink); line-height: var(--st-dens-title-lh); letter-spacing: .01em;
   /* 2026-11-09 用户定规：内容一律不许截断，标题不设行数上限 */
 }
 .evc-sum {
-  margin-top: var(--st-sp-4); font-size: var(--md-sys-typescale-body-small-size); color: var(--ink-3); line-height: 1.55;
+  margin-top: var(--st-sp-4); font-size: var(--md-sys-typescale-body-small-size); color: var(--ink-3); line-height: var(--st-dens-sum-lh);
   /* 摘要不设行数上限：全文展示，卡片随内容增高（行内 1fr 仍保证同行等高） */
   white-space: pre-line; /* 正文里的换行符要分段显示（恶化态势/衍生三段式） */
 }
@@ -714,8 +728,8 @@ md-dialog.cfg-panel .cfg-sheet[data-level] { max-height: 85vh; max-height: 85dvh
   display: flex; align-items: center; gap: var(--st-sp-12); width: 100%;
   text-align: left; cursor: pointer;
   background: var(--card); border: 1px solid var(--line);
-  border-radius: var(--md-sys-shape-corner-medium); padding: var(--st-sp-12) var(--st-sp-12);
-  font-size: var(--md-sys-typescale-body-medium-size); color: var(--ink); line-height: 1.55;
+  border-radius: var(--md-sys-shape-corner-medium); padding: var(--st-dens-opt-pad);
+  font-size: var(--md-sys-typescale-body-medium-size); color: var(--ink); line-height: var(--st-dens-opt-lh);
   box-shadow: 0 1px 2px var(--md-sys-color-surface-container-low);
   transition: border-color var(--md-sys-motion-duration-short2) ease, background var(--md-sys-motion-duration-short2) ease;
 }
@@ -822,7 +836,7 @@ md-dialog.cfg-panel .cfg-sheet[data-level] { max-height: 85vh; max-height: 85dvh
 .ft-post{font-size: var(--md-sys-typescale-body-small-size);color:var(--ink-2);line-height:1.7;overflow-wrap:anywhere;}
 .ft-note{font-size: var(--md-sys-typescale-body-small-size);color:var(--ink-3);line-height:1.7;margin-top: var(--st-sp-12);}
 
-.hero-post2{font-size: var(--md-sys-typescale-body-small-size);color:var(--ink-3);margin-top: var(--st-sp-2);line-height:1.5;}
+.hero-post2{font-size: var(--md-sys-typescale-body-small-size);color:var(--ink-3);margin-top: var(--st-sp-2);line-height:var(--st-dens-post2-lh);}
 
 /* 仕途进度条（主页一行，点开看清单）
  * 用户 2026-11-10：卡片间距统一 —— 上不额外加 8px（和 hero 之间 12px），
@@ -878,14 +892,14 @@ md-dialog.cfg-panel .cfg-sheet[data-level] { max-height: 85vh; max-height: 85dvh
 .doc-tab.on{background: var(--red);border-color: var(--red);color: var(--card);}
 
 /* ---- 事件栅格：3 行 × 每行 2 个（用户 m05689 ⑦） ---- */
-.ev-grid3{display:grid;grid-template-columns:1fr 1fr;gap: var(--st-sp-8);}
-.ev-grid3 .evc{padding: var(--st-sp-8) var(--st-sp-8);min-height:118px;}
+.ev-grid3{display:grid;grid-template-columns:1fr 1fr;gap: var(--st-dens-ev-gap);}
+.ev-grid3 .evc{padding: var(--st-dens-evc-grid-pad);min-height:118px;}
 .ev-grid3 .evc-top{gap: var(--st-sp-4);margin-bottom: var(--st-sp-4);flex-wrap:wrap;}
 .ev-grid3 .evc-src{font-size: var(--md-sys-typescale-label-small-size);padding: var(--st-sp-2) var(--st-sp-4);}
 .ev-grid3 .evc-urg,.ev-grid3 .evc-pri,.ev-grid3 .evc-decay{font-size: var(--md-sys-typescale-label-small-size);padding: var(--st-sp-2) var(--st-sp-4);}
 .ev-grid3 .evc-when{display:none;}
-.ev-grid3 .evc-title{font-size: var(--md-sys-typescale-body-small-size);line-height:1.42;margin-bottom: var(--st-sp-4);}
-.ev-grid3 .evc-sum{font-size: var(--md-sys-typescale-label-small-size);line-height:1.55;color:var(--ink-3);}
+.ev-grid3 .evc-title{font-size: var(--md-sys-typescale-body-small-size);line-height:var(--st-dens-title-grid-lh);margin-bottom: var(--st-sp-4);}
+.ev-grid3 .evc-sum{font-size: var(--md-sys-typescale-label-small-size);line-height:var(--st-dens-sum-grid-lh);color:var(--ink-3);}
 .ev-grid3 .evc-ft{margin-top: var(--st-sp-4);}
 .ev-grid3 .evc-go{font-size: var(--md-sys-typescale-label-small-size);}
 .ev-grid3 .evc-lock-tag,.ev-grid3 .evc-done-tag{font-size: var(--md-sys-typescale-label-small-size);}
@@ -1549,16 +1563,19 @@ html, body {
 /* ---- 4. 主屏新组件：摘要行 / 等格网格 / 分段卡 ----
  * 沿用 --card / --line / --r-lg / --shadow；朱红只落在箭头与选中态，克制。 */
 
-/* 摘要行：可点，右侧 ::after 自动出「更多」箭头，hover 有反馈 */
+/* 摘要行：可点，右侧 ::after 自动出「更多」箭头，hover 有反馈
+ * 2026-12-15 浮盒修复：.sumline 现为官方 md-list-item（app.js sumLine），
+ * 旧盒子样式（边框/圆角/阴影/独立底色）叠加在组件上，展开行渲染成白色浮盒、
+ * 「地方」行文字被裁半字。回归扁平：去边框/阴影/独立底色，选中态金色文字+左侧金条。 */
 .sumline {
   display: flex; align-items: center; gap: var(--st-sp-8);
   width: 100%; min-height: 48px;
-  padding: var(--st-sp-12) var(--st-sp-12); margin-bottom: var(--st-sp-8);
-  background: var(--card);
-  border: 1px solid var(--line); border-radius: var(--r-lg);
-  box-shadow: var(--shadow);
+  padding: var(--st-sp-8) var(--st-sp-12); margin-bottom: var(--st-sp-8);
+  background: none;
+  border: 0; border-radius: 0;
+  box-shadow: none;
   font: inherit; color: var(--ink); text-align: left; cursor: pointer;
-  transition: border-color var(--md-sys-motion-duration-short3) ease, box-shadow var(--md-sys-motion-duration-short3) ease, transform var(--md-sys-motion-duration-short2) ease;
+  transition: color var(--md-sys-motion-duration-short3) ease, box-shadow var(--md-sys-motion-duration-short3) ease;
 }
 .sumline > * { min-width: 0; }
 .sumline .sl-ico { flex: 0 0 auto; font-size: var(--md-sys-typescale-title-medium-size); line-height: 1; color: var(--ink-2); }
@@ -1570,8 +1587,8 @@ html, body {
   content: '›'; flex: 0 0 auto; margin-left: var(--st-sp-2);
   color: var(--red); font-size: var(--md-sys-typescale-title-large-size); line-height: 1;
 }
-.sumline:hover { border-color: var(--line-2); box-shadow: var(--st-shadow-2); }
-.sumline:active { transform: scale(.995); }
+.sumline:hover { color: var(--ink); }
+.sumline:active { transform: none; }
 .sumline[disabled] { opacity: .5; cursor: default; }
 
 /* 等格网格：取代纵向长列表，2 / 3 列随栏宽自适应 */
@@ -1724,7 +1741,7 @@ span.seg {
 .sumline .sum-main { font-family: var(--font-serif); font-size: var(--md-sys-typescale-body-medium-size); font-weight: 600; color: var(--ink); }
 .sumline .sum-tip,
 .sumline .sl-s { flex: 0 0 auto; font-size: var(--md-sys-typescale-body-small-size); color: var(--ink-3); line-height: 1.5; }
-.sumline.locked { opacity: .6; cursor: default; border-style: dashed; }
+.sumline.locked { opacity: .6; cursor: default; }
 .sumline.locked::after { content: '锁定'; font-size: var(--md-sys-typescale-body-small-size); color: var(--ink-3); }
 
 /* 网格固定 2 列（fe-engineer 输出等格 2 列） */
@@ -2098,7 +2115,7 @@ span.seg {
 .sd-btns .opt-btn.sd-buy { font-size: var(--md-sys-typescale-label-small-size); line-height: 1.35; white-space: normal; }
 /* ---- 固定资产两格（用户 2026-11-12 重设计）---- */
 .fa-grid { display: flex; flex-direction: column; gap: var(--st-sp-8); margin-top: var(--st-sp-8); }
-.fa-cell { border: 1px solid var(--line); border-radius: var(--md-sys-shape-corner-medium); background: var(--card); padding: var(--st-sp-12) var(--st-sp-12); min-width: 0; }
+.fa-cell { border: 1px solid var(--line); border-radius: var(--md-sys-shape-corner-medium); background: var(--card); padding: var(--st-sp-8) var(--st-sp-12); min-width: 0; }
 .fa-row { display: flex; align-items: center; justify-content: space-between; gap: var(--st-sp-8); min-width: 0; flex-wrap: wrap; }
 .fa-main { display: flex; flex-direction: column; gap: var(--st-sp-4); min-width: 0; }
 .fa-t { font-size: var(--md-sys-typescale-body-medium-size); font-weight: 600; color: var(--ink); }
@@ -2179,7 +2196,8 @@ span.seg {
 .ld-sec { margin-top: var(--st-sp-8); }
 .ld-sec:first-of-type { margin-top: var(--st-sp-2); }
 .ld-pane { padding: var(--st-sp-4) var(--st-sp-2) var(--st-sp-8); }
-.sumline.on { border-color: var(--gold, var(--gold)); }
+/* 选中态：金色文字 + 左侧金条（2026-12-15 浮盒修复：原金色边框随盒子样式一并去除） */
+.sumline.on { color: var(--gold, var(--gold)); box-shadow: inset 3px 0 0 var(--gold, var(--gold)); }
 .sumline.on .sum-tip { color: var(--gold, var(--gold)); }
 
 /* ---- 项目行与时间线 ---- */
@@ -2275,25 +2293,21 @@ span.seg {
 
 /* 岗位职责与实际履职信息 */
 .hero-duty { margin: var(--st-sp-12) 0; padding: var(--st-sp-8) var(--st-sp-12); border-left: 3px solid var(--gold);
-  background: var(--paper-deep); color: var(--ink-2); font-size: var(--md-sys-typescale-body-medium-size); line-height: 1.75; }
+  background: var(--paper-deep); color: var(--ink-2); font-size: var(--md-sys-typescale-body-medium-size); line-height: 1.6; }
 .duty-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--st-sp-8); margin: var(--st-sp-12) var(--st-sp-12); }
 .duty-stat { display: flex; flex-direction: column; padding: var(--st-sp-8); border: 1px solid var(--line); border-radius: var(--md-sys-shape-corner-small); }
 .duty-stat b { font-size: var(--md-sys-typescale-title-large-size); font-variant-numeric: tabular-nums; }
 .duty-stat span { margin-top: var(--st-sp-4); font-size: var(--md-sys-typescale-body-small-size); color: var(--ink-3); }
-.duty-note { padding: var(--st-sp-8) var(--st-sp-12) var(--st-sp-12); font-size: var(--md-sys-typescale-body-small-size); line-height: 1.75; color: var(--ink-3); }
+.duty-note { padding: var(--st-sp-8) var(--st-sp-12) var(--st-sp-12); font-size: var(--md-sys-typescale-body-small-size); line-height: 1.6; color: var(--ink-3); }
 .offer-reason { margin-top: var(--st-sp-8); padding-top: var(--st-sp-8); border-top: 1px solid var(--line);
   font-size: var(--md-sys-typescale-body-medium-size); line-height: 1.7; color: var(--ink-2); }
-.offer-row { padding: var(--st-sp-16); }
+.offer-row { padding: var(--st-sp-12); }
 .offer-row b { font-size: var(--md-sys-typescale-body-large-size); line-height: 1.7; }
-.evc-title { font-size: var(--md-sys-typescale-body-large-size); line-height: 1.65; }
+.evc-title { font-size: var(--md-sys-typescale-body-large-size); line-height: var(--st-dens-title-lh); }
 .ev-detail-sheet { overscroll-behavior: contain; }
 @media (max-width: 899px) {
-  .ev-grid3 { gap: var(--st-sp-12); }
-  .evc { padding: var(--st-sp-16); min-height: 0; }
-  .evc-title { font-size: var(--md-sys-typescale-body-large-size) !important; line-height: 1.65 !important; }
-  #app .ev-grid3 .evc-sum { font-size: var(--md-sys-typescale-body-medium-size); line-height: 1.8; }
-  .ev-detail-opts .opt-btn { padding: var(--st-sp-12); font-size: var(--md-sys-typescale-body-large-size); line-height: 1.8; }
-  .hero-post2 { line-height: 1.8; }
+  /* 手机端密度已收进 :root 的 --st-dens-* 令牌（2026-12-15 用户拍板 token 级整定）：
+   * 如需再调密度只覆盖令牌，不再写选择器放大。 */
   .cfg-sheet { width: calc(100% - 20px); max-height: calc(100dvh - 24px); }
   .offer-row { min-height: 48px; }
 }
