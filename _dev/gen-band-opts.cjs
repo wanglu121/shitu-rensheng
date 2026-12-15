@@ -19,6 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const load = require('./_loadbrowser.js');
 const LLM = require('./_band_llm.js');
+const gate = require('./_specificity_gate.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'L5-content/band-layer.js');
@@ -212,8 +213,14 @@ function validateBandArr(arr, item, band) {
     if (i === 0 && OPT_BANNED.some(re => re.test(s))) return band + '[0] 越权动词：' + s;
     const ph = placeholdersOf(s);
     for (const p of ph) if (!item.allowed.has(p)) return band + '[' + i + '] 未声明占位符 {' + p + '}';
+    /* 第五道闸（具体性）：句式骨架 + 数字挂实体 */
+    const gh = gate.checkText(s);
+    if (gh.length) return band + '[' + i + '] 具体性不过闸(' + gh.join(',') + ')：' + s;
   }
   if (new Set(arr).size !== 4) return band + ' 四条重复';
+  /* 第五道闸（具体性）：卡内近重复 */
+  const dup = gate.checkCard(arr);
+  if (dup.length) return band + ' 卡内近重复(' + dup[0] + ')';
   return null;
 }
 
@@ -271,6 +278,7 @@ function buildPrompt(batch) {
     '通用要求：',
     '- 每档 4 条，与现选项逐位对应，处置性质不变，只换层级视角与措辞',
     '- 选项要贴这张卡的具体卡点，不得写成放之四海皆准的套话',
+    '- 具体性硬标准：数字必须挂具体对象（写「3份材料」「5个账户」，禁止「3项任务」「处理5项」这类无实体数字）；动作要点名对象（谁经手、查什么、报给谁）；禁止万能尾巴句式（「还剩X天不办就要超期」「进行X次X操作」「需不间断」「需穿插」「业务处理需X」「剩下的约好谁来做、什么时候做」——分步选项的收尾要贴本卡卡点写具体安排，不得用通用交接套话）',
     '- 各档措辞均须重新组织，即使县级档也不得照抄现选项原句，只可保留关键词',
     '- 保留原文中的 {xxx} 占位符（原样照抄），不得新增占位符',
     '- 每条 12~48 字，不用冒号，不以「拟」开头，文本内不得出现英文引号和反斜杠',

@@ -51,7 +51,18 @@
       remedy + '，如实说明还没弄清的地方',
       remedy + '，没做完就继续处理'
     ][kind];
-    var staged = part + '；剩下的约好谁来做、什么时候做';
+    /* 分步尾巴扩池（2026-12-15）：原硬编码句每卡一字不差，按题材档案哈希取变体。 */
+    var tailPool = [
+      '余下部分定好承办人和完成时限',
+      '没办完的列张清单，写明谁接手、何时交',
+      '剩余事项排好先后，责任落到具体的人',
+      '剩下的分期推进，每期定死时限',
+      '未完成部分约好交接时间和经办人',
+      '余项立台账，逐项写明责任人和节点'
+    ];
+    var th = 0, tailKey = String(remedy) + '|' + String(topic);
+    for (var ti = 0; ti < tailKey.length; ti++) th = (th * 31 + tailKey.charCodeAt(ti)) >>> 0;
+    var staged = part + '；' + tailPool[th % tailPool.length];
     var procedure = '把原件和不同意见交给能作决定的人，先等回复';
     var wrong = [
       '删掉对不上的记录，按汇总表答复已经没有问题',

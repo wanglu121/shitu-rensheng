@@ -23,6 +23,7 @@ const fs = require('fs');
 const path = require('path');
 const load = require('./_loadbrowser.js');
 const LLM = require('./_band_llm.js');
+const gate = require('./_specificity_gate.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'L5-content/band-layer.js');
@@ -183,6 +184,9 @@ function validateFrag(s, item, band, vIdx) {
   if (item.variants.indexOf(s) >= 0) return tag + ' 照抄原句';
   const ph = placeholdersOf(s);
   for (const p of ph) if (!item.allowed.has(p)) return tag + ' 未声明占位符 {' + p + '}';
+  /* 第五道闸（具体性）：句式骨架 + 数字挂实体 */
+  const gh = gate.checkText(s);
+  if (gh.length) return tag + ' 具体性不过闸(' + gh.join(',') + ')：' + s;
   return null;
 }
 
