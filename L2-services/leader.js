@@ -154,8 +154,9 @@
   LD.delegateOpts = function (s, tpl, uid, size) {
     var O = ST.svc.office, I = ST.svc.inst;
     if (!O || !I || !O.describe(s).leader) return [];
-    if (!tpl || tpl.chainDelta) return [];
+    if (!tpl || tpl.chainDelta || tpl.noDelegate) return [];
     var line = tpl.line || '';
+    if (line === 'mca') return [];
     if (line === 'trap' || line === 'incident') return [];
     /* 审议类事务进会议程序，交办绕不开集体议事——不给选项 */
     var routes = (ST.cfg.meetings && ST.cfg.meetings.routes) || {};

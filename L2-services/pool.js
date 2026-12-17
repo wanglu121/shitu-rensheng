@@ -355,6 +355,7 @@
     var w = P.isVariant(t) ? P.VARIANT_BOOST : 1;
     /* 跨月业务与合法立项入口提高抽取机会，仍通过原有职责、冷却和来源闸门。 */
     w *= P.crossMonthWeight(t, s);
+    if (t.situationPilot) w *= ({ county: 3, city: 5, province: 5, central: 12 }[(s.post && s.post.band) || 'county'] || 3);
     /* 项目状态权重（第五步第二层）：停滞越久越容易被推上台面。 */
     w *= P.projStateWeight(t, s);
     if (P.isDerived(s, t, pid)) w *= P.DERIVED_W;

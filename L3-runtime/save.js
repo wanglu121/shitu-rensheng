@@ -2,9 +2,9 @@
  * L3-runtime / save.js —— 多槽位存档（localStorage）
  * ----------------------------------------------------------------------------
  * 槽位分布：
- *   st.save.v1.slot.0 ~ slot.8    手动存档（9 份，一档一格）
- *   st.save.v1.auto             自动存档（每次推进/关键节点写一行，存档页默认续玩）
- *   st.save.v1                  旧版单槽存档（首次读档时自动迁入 slot.0）
+ *   st.save.v2.slot.0 ~ slot.8    手动存档（9 份，一档一格）
+ *   st.save.v2.auto             自动存档（每次推进/关键节点写一行，存档页默认续玩）
+ *   Android 单端新核心使用 v2 命名空间；v1 旧档不迁移、不读取。
  *
  * 存档落盘（Engineering §5.4，2026-11-09 修订）：只落 RunState。
  *   - 全保留：人员/岗位/薪酬、资产/负债、等级/日期/种子、绩效/文书/处分、
@@ -22,7 +22,7 @@
   'use strict';
 
   var N_SLOTS = 9;
-  var KEY_PREFIX = 'st.save.v1';
+  var KEY_PREFIX = 'st.save.v2';
   var AUTO = KEY_PREFIX + '.auto';
   var LEGACY = KEY_PREFIX;
   var SLOTS = [];

@@ -1,6 +1,6 @@
 'use strict';
-/* 资源同步：按 index.html 的实际脚本/样式引用顺序，把静态资源复制到两端 assets。
- * 两端输出来自同一次执行，并生成 SHA-256 清单，保证同源（Q13/N16/R15/D14）。
+/* 资源同步：按 index.html 的实际脚本/样式引用顺序，把静态资源复制到 Android assets。
+ * 生成 SHA-256 清单，保证包内资源与源码一致。
  * 用法：node platform/scripts/sync-assets.js（同步）
  *       node platform/scripts/sync-assets.js --check（只校验，不修复）
  */
@@ -10,7 +10,6 @@ const crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const TARGETS = [
-  path.join(ROOT, 'platform', 'windows', 'assets'),
   path.join(ROOT, 'platform', 'android', 'app', 'src', 'main', 'assets')
 ];
 
@@ -27,7 +26,7 @@ function collect(root = ROOT) {
     files.push(p);
   }
   /* BGM 曲目目录：整目录纳入同步（音频不被 index.html 直接引用，
-   * 但必须随包分发到两端；含 CREDITS.md 出处说明）。 */
+   * 但必须随包分发；含 CREDITS.md 出处说明）。 */
   const bgmDir = path.join(root, 'assets', 'bgm');
   if (fs.existsSync(bgmDir)) {
     fs.readdirSync(bgmDir).sort().forEach(f => {
@@ -134,7 +133,7 @@ module.exports = { sync, collect, verify };
 if (require.main === module) {
   const check = process.argv.includes('--check');
   const r = check ? verify() : sync();
-  console.log('  assets ' + (check ? 'checked' : 'synced') + ': ' + r.count + ' files -> 2 targets');
+  console.log('  assets ' + (check ? 'checked' : 'synced') + ': ' + r.count + ' files -> Android');
   console.log('  actual hashes : ' + (r.identical ? 'match' : 'MISMATCH'));
   r.errors.forEach(error => console.log('  ' + error));
   process.exit(r.identical ? 0 : 1);

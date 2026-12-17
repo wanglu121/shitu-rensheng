@@ -433,6 +433,8 @@
           var ww = (1 + room[i].decay * w0) / (1 + 0.15 * room[i].decay);
           /* 只加跨月主题权重，不把既有变体提升在出池时再次相乘。 */
           ww *= PL.crossMonthWeight(tplById(room[i].tplId), s);
+          if (tplById(room[i].tplId) && tplById(room[i].tplId).situationPilot)
+            ww *= ({ county: 3, city: 5, province: 5, central: 12 }[(s.post && s.post.band) || 'county'] || 3);
           /* 项目状态权重（第五步第二层）：停滞越久越容易被推上台面。 */
           ww *= PL.projStateWeight(tplById(room[i].tplId), s);
           /* 科室取向系数（配比池）：本职题材抬高、其余按配比摊、层级越高越平。

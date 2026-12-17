@@ -288,7 +288,8 @@
     /* 重置岗位，避免重摇时沿用上一次的辖区/机构。
      * sys 随单位走（2026-11-08）：分到人民法院／县委组织部／民大常委会时，
      * 系统归属必须一开始就正确，否则面板、任命文书、事件池都会按政府口处理。 */
-    s.post = { band: band, sys: dept.sys || 'gov', deptName: dept.name };
+    s.post = { band: band, sys: dept.sys || 'gov', deptName: dept.name,
+      platformType: /街道/.test(dept.name) ? 'street' : band === 'town' ? 'township' : 'department' };
     PP.genPost(s, band, rng);
     if (band === 'town') {
       /* 3.3 P0103：乡镇不设业务局——机关是镇人民政府，办公室是其内设机构 */

@@ -102,7 +102,7 @@
       else {
         /* ② 本级主官／副职：一级政府、委员会、民大、法检监 */
         var id = pid || (ST.svc.office && ST.svc.office.describe(s));
-        if (id && (id.govHead || id.committee) || /(?:人民政府|政务院)$/.test(d)) r = 'head';
+        if (id && (id.govHead || id.committee || id.territorial) || /(?:人民政府|政务院)$/.test(d)) r = 'head';
         else if (['npc','legal','disc'].indexOf(I.sysClsOf(s)) >= 0 &&
             /^(?:主任|院长|检察长|副主任|副院长|副检察长|书记|副书记|常委|常务委员会委员)$/.test(t)) r = 'head';
         /* ③ 其余（局长／副局长等）＝部门本级 */
@@ -1025,7 +1025,11 @@
     rules.forEach(function (r) { if (out.indexOf(r[0]) >= 0) out = out.split(r[0]).join(r[1]); });
     return out;
   };
-  I.bandOf = function (s) { return (s && s.post && s.post.band) || 'county'; };
+  I.bandOf = function (s) {
+    var p = (s && s.post) || {};
+    if (p.platformType === 'street' || /街道/.test(String(p.deptName || (p.org && p.org.top) || ''))) return 'town';
+    return p.band || 'county';
+  };
 
   /* ---- 生效模板：把当前格位变体的字段覆盖到顶层 ----
    * 主题族的同一件事在链条不同环节有不同来源、领域簇、属性档（用户 2026-11-10：

@@ -11,26 +11,33 @@
     var p = candidate || (s && s.post) || {}, C = cfg();
     var lv = candidate ? p.lv : s && s.lv;
     if (typeof lv !== 'number') lv = typeof p.lv === 'number' ? p.lv : 0;
-    var stamp = [lv, p.band, p.sys, p.title, p.kind, p.dept, p.deptName, p.lineOrg, p.orgClass, p.line, p.standing,
+    var stamp = [lv, p.band, p.platformType, p.sys, p.title, p.kind, p.dept, p.deptName, p.lineOrg, p.orgClass, p.line, p.standing,
       p.prov, p.city, p.county, p.town, p.org && p.org.top, p.org && p.org.mid, p.org && p.org.sec, p.org && p.org.sub,
       p.seat, Array.isArray(p.areas) ? p.areas.join(',') : '', p.highConfig && p.highConfig.seat].join('|');
     var cached = identities.get(p);
     if (cached && cached.stamp === stamp) return cached.value;
     var sys = C.postSys(p), band = p.band || 'county', title = String(p.title || '');
     var org = p.org || {}, dept = String(org.top || p.lineOrg || p.deptName || '');
-    var committee = (sys === 'party' || sys === 'committee') && (C.isCommitteeOrgan(p) ||
-      band === 'central' && /^(政议局常委|政议局委员|中央委员会主席)$/.test(title));
-    var govHead = !!(C.GOV_CHIEF.test(title) || C.GOV_DEPUTY.test(title)) &&
-      !(ST.svc.postpath && ST.svc.postpath.invalidGovOffice(p));
     var kind = p.kind || 'staff';
+    /* 街道办保留县级行政层级（职级/入职/晋升池），玩法平台单独按乡镇街道属地处理。 */
+    var platformType = p.platformType || (/街道/.test(dept) ? 'street' : band === 'town' ? 'township' : 'department');
+    var territorial = platformType === 'street' || platformType === 'township';
+    var affairBand = territorial ? 'town' : band;
+    var committee = (sys === 'party' || sys === 'committee') && (C.isCommitteeOrgan(p) ||
+      platformType === 'street' && /^(书记|副书记)$/.test(title) ||
+      band === 'central' && /^(政议局常委|政议局委员|中央委员会主席)$/.test(title));
+    var govHead = (!!(C.GOV_CHIEF.test(title) || C.GOV_DEPUTY.test(title)) ||
+      platformType === 'street' && sys === 'gov' && ['chief', 'exec', 'deputy'].indexOf(kind) >= 0) &&
+      !(ST.svc.postpath && ST.svc.postpath.invalidGovOffice(p));
     var grade = C.gradeOf(p), req = C.boundReqOf(p);
     var standing = !!p.standing || !!(grade && grade.standing) ||
       (sys === 'gov' && govHead && kind === 'exec');
     var scope = committee ? 'committee' : govHead ? 'government' :
-      kind === 'staff' || kind === 'clerk' ? 'staff' : kind === 'inner' ? 'inner' : 'department';
+      kind === 'staff' || kind === 'clerk' ? 'staff' : kind === 'inner' ? 'inner' :
+      territorial ? 'territorial' : 'department';
     var canonicalLine = ST.svc.entry && ST.svc.entry.lineOf(dept);
     var line = p.line || canonicalLine || 'dept';
-    if (p.band === 'town' && sys === 'gov') line = 'gov';
+    if (territorial && sys === 'gov') line = 'gov';
     if (canonicalLine && ['commerce','samr','medins','miit','disc','govOffice','tech','data','water','fsr'].indexOf(line) >= 0)
       line = canonicalLine;
     /* 旧档曾把党委办记作gov；身份读取纠正路由，不改写玩家岗位或已办记录。 */
@@ -52,12 +59,16 @@
       '协助书记协调组织与群团工作、审核分管议题、督办落实') :
       scope === 'staff' ? '承办材料核验与程序办理，提交有权负责人审定' :
       scope === 'inner' ? '组织本科室办理、复核业务材料，重大事项报机关班子' :
-      scope === 'government' ? (authority === 'gov-chief' ? '主持政府工作，依法审定行政方案、统筹资源并组织实施；以委员会副书记身份参与本级委员会议事' :
+      scope === 'government' ? (platformType === 'street' ?
+        (kind === 'chief' ? '主持街道办事处工作，统筹辖区社区服务、综合治理与属地协调' :
+          '按街道班子分工协调社区与属地事项，重大事项提交集体决策') :
+        authority === 'gov-chief' ? '主持政府工作，依法审定行政方案、统筹资源并组织实施；以委员会副书记身份参与本级委员会议事' :
         '按班子分工协调分管部门，重大事项提交政府集体决策') :
       kind === 'chief' ? '主持本机关业务，依法决定职责范围内事项' :
         '审核分管业务，组织落实机关班子决定';
     var areas = p.areas && p.areas.length ? p.areas : ST.svc.postpath && ST.svc.postpath.govAreas(s || {}, p) || [];
-    var value = { lv: lv, band: band, sys: sys, kind: kind, title: title, dept: dept, inner: inner, areas:areas,
+    var value = { lv: lv, band: band, affairBand: affairBand, platformType: platformType, territorial: territorial,
+      sys: sys, kind: kind, title: title, dept: dept, inner: inner, areas:areas,
       committee: committee, govHead: govHead, standing: standing, requires: req, scope: scope,
       line: line, unitSupport: unitSupport, role: role, authority: authority, duty: duty,
       leader: ['staff', 'clerk'].indexOf(kind) < 0,

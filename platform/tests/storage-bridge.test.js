@@ -50,7 +50,6 @@ function boot(opts) {
              Number: Number, Boolean: Boolean, Math: Math, Date: Date, Error: Error };
   if (opts.localStorage !== false) sb.localStorage = makeLocalStorage();
   if (opts.native) sb.STNative = opts.native;
-  if (opts.hostObject) sb.chrome = { webview: { hostObjects: { sync: { STNative: opts.hostObject } } } };
   sb.window = sb;
   sb.globalThis = sb;
   vm.createContext(sb);
@@ -120,22 +119,6 @@ function run() {
     assert.strictEqual(sb.ST_STORAGE_INFO.installed, true);
     exercise(sb.localStorage, 'native');
     exerciseSave(sb);
-  });
-
-  test('Windows WebView2 hostObjects.sync：存档走宿主文件桥接', function () {
-    var n = makeNative();
-    var sb = boot({ hostObject: n });
-    assert.strictEqual(sb.ST_STORAGE_INFO.mode, 'native');
-    exercise(sb.localStorage, 'hostObject');
-    exerciseSave(sb);
-  });
-
-  test('STNative 优先于 hostObject', function () {
-    var a = makeNative(), b = makeNative();
-    var sb = boot({ native: a, hostObject: b });
-    sb.localStorage.setItem('k', 'v');
-    assert.strictEqual(a._files.k, 'v', '应写入 STNative');
-    assert.strictEqual(b._files.k, undefined, '不应写入 hostObject');
   });
 
   test('宿主抛异常时不崩溃，save.js 形态可兜底', function () {

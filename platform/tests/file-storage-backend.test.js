@@ -129,7 +129,7 @@ function run() {
     var d = tmpDir();
     try {
       var b = new Backend(d);
-      var key = 'st.save.v1.auto';
+      var key = 'st.save.v2.auto';
       var val = JSON.stringify({ v: 1, name: 'x', date: { y: 2, m: 3 } });
       b.setItem(key, val);
       var expectName = sha256(key).substring(0, 32) + '.json';
@@ -149,7 +149,7 @@ function run() {
       // 模拟被改名/复制过来的文件：内容合法，但文件名已不对应 key 的哈希
       fs.copyFileSync(b._fileOf('k'), path.join(d, '0000000000000000000000000000dead.json'));
       assert.deepStrictEqual(JSON.parse(b.listKeys()), ['k'],
-        '文件名不匹配的存档不得出现在列表里（与 Android/Windows 同一口径）');
+        '文件名不匹配的存档不得出现在列表里（与 Android 同一口径）');
     } finally { rmDir(d); }
   });
 
@@ -211,7 +211,7 @@ function run() {
       ST1.write(fakeState({ name: '新', seed: 'b' }));   // v2，.bak 为 v1
       // 破坏 auto 正式文件
       var b = s1.STNative;
-      fs.writeFileSync(b._fileOf('st.save.v1.auto'), '{"key":"st.save.v1.auto","value":"X","checksum":"bad"}');
+      fs.writeFileSync(b._fileOf('st.save.v2.auto'), '{"key":"st.save.v2.auto","value":"X","checksum":"bad"}');
       var s2 = reboot(d), ST2 = s2.window.ST.rt.save;
       var r = ST2.read();
       assert.ok(r, '应从 .bak 回退还原');
@@ -233,7 +233,7 @@ function run() {
       assert.ok(!list.slots.some(function (x) { return x.slot === 2; }), '槽位列表不应含已删槽');
       // 磁盘层面：.bak 不应残留
       var backend = new Backend(d);
-      assert.strictEqual(fs.existsSync(backend._fileOf('st.save.v1.slot.2') + '.bak'), false, '删除后不应残留 .bak');
+      assert.strictEqual(fs.existsSync(backend._fileOf('st.save.v2.slot.2') + '.bak'), false, '删除后不应残留 .bak');
     } finally { rmDir(d); }
   });
 

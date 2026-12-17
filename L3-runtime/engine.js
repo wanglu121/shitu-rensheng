@@ -93,6 +93,7 @@
     s.lastMoveMonth = 0;
     s._pwAttempts = 0;
     ST.svc.perf.resetYear(s);
+    if (ST.svc.matterCore) ST.svc.matterCore.init(s);
 
     /* 事件更新机制（用户 2026-11-14）：开局岗位生成后先建 1 年事件实例，
      * 再投放本月 8 件事。重摇/改选岗位走 entry.resyncLine 的同款重建。 */
@@ -440,6 +441,11 @@
       }
     }
 
+    if (!s.over && ST.svc.matterCore) {
+      var core2 = ST.svc.matterCore.ensure(s);
+      core2.month += 1;
+      ST.svc.matterCore.advanceProjects(core2, s.seed);
+    }
     /* [M2] 新月份：重新投放当月事件 */
     if (!s.over) {
       refreshEvents(s);

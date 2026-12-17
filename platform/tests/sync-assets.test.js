@@ -28,7 +28,7 @@ function run() {
     assert.strictEqual(fs.readFileSync(corrupt, 'utf8'), 'CORRUPT');
     assert.strictEqual(assets.sync(options).identical, true);
   });
-  test('两端同样被篡改也不能通过', options => {
+  test('副本与清单同样被篡改也不能通过', options => {
     assets.sync(options);
     options.targets.forEach(target => fs.writeFileSync(path.join(target, 'app.css'), 'wrong'));
     assert.strictEqual(assets.verify(options).ok, false);

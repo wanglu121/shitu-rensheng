@@ -16,8 +16,6 @@
     "platform/scripts/content-scan.js",
     "platform/scripts/content-redlines.json",
     "platform/tests/",
-    "platform/windows/assets/",
-    "platform/windows/bin/",
     "platform/android/app/src/main/assets/",
     "platform/android/app/build/",
     "node_modules/"

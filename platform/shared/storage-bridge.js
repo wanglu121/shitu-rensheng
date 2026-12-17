@@ -5,10 +5,9 @@
  *       把存档写到**应用私有数据目录**，从而解决"浏览器刷新/清缓存丢档"。
  *       save.js 同时接受浏览器的 undefined 与宿主布尔返回值，写入失败向上传递。
  *
- * 三种模式，按优先级自动选择：
+ * 两种模式，按优先级自动选择：
  *   1) window.STNative                                  Android addJavascriptInterface
- *   2) chrome.webview.hostObjects.sync.STNative        Windows WebView2 HostObject
- *   3) 原生 localStorage 透传                          浏览器版 / 宿主未注入时
+ *   2) 原生 localStorage 透传                          开发调试 / 宿主未注入时
  *
  * native 接口（同步，宿主侧实现原子写入 + 校验和 + .bak 回退）：
  *   string getItem(string key)        -> 值或 null
@@ -26,13 +25,7 @@
   try { original = global.localStorage; } catch (e) { original = null; }
 
   function resolveNative() {
-    if (global.STNative) return global.STNative;
-    try {
-      var wv = global.chrome && global.chrome.webview;
-      var sync = wv && wv.hostObjects && wv.hostObjects.sync;
-      if (sync && sync.STNative) return sync.STNative;
-    } catch (e) { /* 宿主未注入 */ }
-    return null;
+    return global.STNative || null;
   }
 
   function safeKeys(native) {
