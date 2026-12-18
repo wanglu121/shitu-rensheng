@@ -99,7 +99,12 @@
     var left = h('div', 'ev-slots-txt');
     left.appendChild(h('b', null, '本月待办'));
     var n = doneCount(s);
-    left.appendChild(h('span', 'muted', '　已办 ' + n + ' / ' + slotMax(s)));
+    left.appendChild(h('span', 'muted', '　已处置 ' + n + ' / ' + slotMax(s)));
+    if (s.monthEvents && s.monthEvents.attentionBudget != null) {
+      left.appendChild(h('span', 'muted', '　·　注意力剩余 ' +
+        s.monthEvents.attentionRemaining + ' / ' + s.monthEvents.attentionBudget +
+        '（大事2·普通1·简报0）'));
+    }
     /* 月度形势（第四步）：当月主题非「常规推进」时补一句形势引子，
      * 让来源配额的波动「有事可指」；文案在 corpus.monthThemes。 */
     var mt = s.monthEvents && s.monthEvents.themeId &&
@@ -699,8 +704,19 @@
         var k = h('span', 'k', String.fromCharCode(65 + i));
         k.setAttribute('slot', 'start');
         b.appendChild(k);
-        b.appendChild(h('span', 't', o.text));
+        var optLabel = o.text;
+        if (o.core2Disposition) optLabel = '处置：' + optLabel;
+        else if (o.personal && o.attentionCost) optLabel = '亲自办（耗注意力' + o.attentionCost + '）：' + optLabel;
+        b.appendChild(h('span', 't', optLabel));
+        if (o.available === false) {
+          b.classList.add('opt-unavailable');
+          b.setAttribute('aria-disabled', 'true');
+        }
         b.addEventListener('click', function () {
+          if (o.available === false) {
+            if (V.ui) V.ui.notice('注意力不足：请改选交办、压给下级、暂缓观察或退回重报。');
+            return;
+          }
           var item = s.monthEvents.items.filter(function (it) { return it.uid === ev.uid; })[0];
           if (o.decide !== 'improper' && ST.svc.meeting.route(s,item,ev)) { openMeeting(s,ev,i,onChanged); return; }
           closeSheet();
@@ -728,7 +744,7 @@
       title: ev.title,
       foot: function (foot) {
         /* 名额与不可撤销用纯文字说明，不依赖颜色（§7.3 / §12.4） */
-        foot.appendChild(h('span', 'muted', '选好就办理 · 本月办 ' + slotMax(s) + ' 件'));
+        foot.appendChild(h('span', 'muted', '选好就办理 · 收件箱每件须亲自办或处置 · 注意力剩余 ' + ((s.monthEvents && s.monthEvents.attentionRemaining) != null ? s.monthEvents.attentionRemaining : '—')));
         var skip = h('md-text-button', 'ev-skip', '稍后办理');
         skip.addEventListener('click', closeSheet);
         foot.appendChild(skip);
@@ -1001,7 +1017,9 @@
         (incN > 0 ? '（突发事件走弹窗，不计入这 ' + EV.SLOTS + ' 件名额，上方横幅可直接点「立即处理」。）' : ''));
       wrap.appendChild(hint0);
     } else if (ST.svc.gen.instances(s).some(function (ev) { return !isDone(s, ev.uid); })) {
-      var hint = h('div', 'ev-hint', '本月还有 ' + slotsLeft(s) + ' 件事没办。办满 ' + EV.SLOTS + ' 件才能进入下个月。');
+      var hint = h('div', 'ev-hint', '收件箱还有 ' + slotsLeft(s) + ' 件没处置。注意力剩余 ' +
+        ((s.monthEvents && s.monthEvents.attentionRemaining) != null ? s.monthEvents.attentionRemaining : '—') +
+        '：亲自办大事耗2、普通耗1，未亲自办须交办/压下级/暂缓/退回。');
       wrap.appendChild(hint);
     }
     return wrap;

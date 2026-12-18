@@ -16,6 +16,7 @@ const suites = [
   { name: 'effect', mod: require('../tests/effect.test.js') },
   { name: 'source-balance', mod: require('../tests/source-balance.test.js') },
   { name: 'ui-hooks', mod: require('../tests/ui-hooks.test.js') },
+  { name: 'matter-core', mod: require('../tests/matter-core.test.js') },
   { name: 'asset-integrity', mod: require('../tests/sync-assets.test.js') },
   { name: 'version-consistency', mod: require('../tests/version-consistency.test.js') },
   { name: 'bump-version', mod: require('../tests/bump-version.test.js') },
@@ -26,7 +27,7 @@ const suites = [
 ];
 
 const RUN_LIST = ['storage-bridge', 'entry-pool', 'file-storage-backend', 'effect', 'source-balance',
-  'ui-hooks', 'asset-integrity', 'version-consistency', 'bump-version', 'independent-probe', 'event-order-lock'];
+  'ui-hooks', 'matter-core', 'asset-integrity', 'version-consistency', 'bump-version', 'independent-probe', 'event-order-lock'];
 
 /* --skip=a,b 跳过指定套件；--only=a,b 只跑指定套件 */
 function argList(name) {

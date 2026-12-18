@@ -1,5 +1,7 @@
 /* ============================================================================
- * L2-services/generate.js —— 月初投放（M2-3 的下半）
+ * L2-services/generate.js —— 旧月初投放（第5步已退役为兼容壳）
+ * 月度供给/实例/结算入口一律转新 Matter 核心；本文件旧八选四逻辑不再被运行时调用，
+ * 仅保留供审计对照。旧模板只作种子经 matter-core adaptSeed 进入议程。
  * ----------------------------------------------------------------------------
  * 每月月初做三件事：
  *   1. 结算上月未办项 → 记「放一放」次数（evSkip+1），供下月加权出池
@@ -1056,6 +1058,7 @@
 
   /* ---- 抽 6 张并落库 ---- */
   G.monthly = function (s) {
+    if (ST.svc.matterCore) return ST.svc.matterCore.monthlySupply(s);
     // 同一岗位同月只出一版待办；落岗和重新分配会主动清空清单再建。
     // 重复月初调用不能把同月刚出过的牌误记为上月露面，或者再次结算搁置。
     if (s.monthEvents && s.monthEvents.officeVersion === 4 &&
@@ -1518,6 +1521,7 @@
 
   /* ---- 取当前月的事件实例（视图与结算共用；确定性重建）---- */
   G.instances = function (s, uid) {
+    if (ST.svc.matterCore) { var arr2 = ST.svc.matterCore.monthlyInstances(s); return uid == null ? arr2 : arr2.filter(function (x) { return x.uid === uid; }); }
     var me = s.monthEvents;
     if (!me || !me.items) return [];
     var items = uid == null ? me.items : me.items.filter(function (it) { return it.uid === uid; });
@@ -1837,6 +1841,7 @@
 
   /* 手动、自动与跑批共用同一结算入口；markDone 保留为兼容的记账原语。 */
   G.resolve = function (s, uid, optIdx, meetingAction) {
+    if (ST.svc.matterCore) return String(uid).indexOf('core2:') === 0 ? ST.svc.matterCore.resolveInstance(s, uid, optIdx) : null;
     if (s.over) return null;
     var item = ((s.monthEvents && s.monthEvents.items) || []).filter(function (it) { return it.uid === uid; })[0];
     if (!item || (!item.noSlot && G.slotsLeft(s) <= 0)) return null;
@@ -1896,6 +1901,7 @@
     return rec;
   };
   G.slotsLeft = function (s) {
+    if (ST.svc.matterCore) return ST.svc.matterCore.monthlyInstances(s).filter(function (x) { return !x.done; }).length;
     var me = s.monthEvents;
     if (!me) return 4;
     /* 每月固定办 4 件是硬规则（八选四）；必办事件照常占名额，只是必须先办

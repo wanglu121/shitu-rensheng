@@ -141,14 +141,14 @@
      * 与现行收益量级不匹配。保留基层40/200，中高层按真实生涯对照校准。
      * 不补发或改写历史政绩；只调整f₂的分母及与其绑定的晋升资格门槛。 */
     bz: [
-      { band: '科员、主任科员', bz: 40, range: '基本只配合承办，零星几分' },
-      { band: '科级',           bz: 200, range: '20~40' },
-      { band: '处级',           bz: 480 },
-      { band: '厅级',           bz: 680 },
-      { band: '省级',           bz: 850 },
-      { band: '国家级',         bz: 1050 }
+      { band: '科员、主任科员', bz: 30, range: '基本只配合承办，零星几分' },
+      { band: '科级',           bz: 55 },
+      { band: '处级',           bz: 80 },
+      { band: '厅级',           bz: 95 },
+      { band: '省级',           bz: 110 },
+      { band: '国家级',         bz: 125 }
     ],
-    bzNote: 'P0619：f₂按实际累计政绩/Bz归一化。2026-12-09按真实入职、八选四、主管兑现和合法项目的完整生涯校准；验证入口_dev/career-balance.js，分母不是补发政绩或保证晋升。',
+    bzNote: 'P0619：f₂按实际累计政绩/Bz归一化。2026-12-19第8步按新核心真实生涯重标：认真经营终身核验政绩约90–105（只来自项目建成/运营核验），旧Bz最高1050会把副厅以上永久卡死；验证入口_dev/career-promotion-calibration.js，分母不是补发政绩或保证晋升。',
 
     /* ---- ④ 政绩时效折权（3.1.2 P0068 / P0627 旁注） ----
      * 2026-12-09 用户定稿：折权让「原始政绩一路涨、折权后反而跌」，越干越不值钱是 bug，
@@ -200,11 +200,11 @@
     seniorVacancies: {
       model: 'profile-v2',
       /* 8 个晋升名额对应 20 名候选人；录取前 N 名后，玩家优先选岗。 */
-      applicantsPerSeat: 2.5,
+      applicantsPerSeat: 2.2,
       firstMonth: 2, lastMonth: 11, bonusScale: 0.20, bonusCap: 0.05,
       /* 同职级连续任职期间，每次有效年度供给核验后增加 5 个百分点。
        * 有缺、无缺都计次；两条通道同年共用结果，资格不足与查看不计次。 */
-      openingStep: 0.05, openingCap: 0.90,
+      openingStep: 0.04, openingCap: 0.95,
       profileAttempts: 16, tenureExtra: 6,
       education: [
         { key: 'bachelor', weight: 0.55 }, { key: 'master', weight: 0.30 },
@@ -216,50 +216,50 @@
        * 学历沿用游戏权重；本级缺少某学历样本时回退本科样本自身学历，不虚构博士履历。 */
       benchmarks: {
         8: [
-          { id:'master-631218-l8-30-7-attempt', education:'master', pol:289.3, perf:100, net:64.4, sub:76.3, rep:94.3, risk:2.8, punish:'clean', history:[100,100,100] },
-          { id:'master-631218-l8-30-12-annual', education:'master', pol:290.6, perf:100, net:65.5, sub:76.0, rep:94.1, risk:0, punish:'clean', history:[100,100,100] },
-          { id:'master-631218-l8-31-6-attempt', education:'master', pol:290.6, perf:95, net:66, sub:75.1, rep:93.6, risk:4.4, punish:'clean', history:[100,100,95] },
-          { id:'bachelor-631269-l8-28-12-annual', education:'bachelor', pol:297.5, perf:100, net:67.5, sub:79.9, rep:95.2, risk:0, punish:'clean', history:[100,99,100] },
-          { id:'bachelor-631269-l8-30-12-annual', education:'bachelor', pol:429.8, perf:94, net:68.2, sub:80.6, rep:95.0, risk:0, punish:'clean', history:[100,98,94] },
-          { id:'bachelor-631269-l8-32-6-attempt', education:'bachelor', pol:506.6, perf:97, net:63.0, sub:79.0, rep:94.7, risk:5.1, punish:'clean', history:[94,99,97] },
-          { id:'doctor-631252-l8-27-12-annual', education:'doctor', pol:286.5, perf:94, net:68.8, sub:76.2, rep:94.6, risk:0, punish:'clean', history:[95,95,94] },
-          { id:'doctor-631252-l8-28-9-attempt', education:'doctor', pol:405.2, perf:98, net:70.6, sub:78.1, rep:94, risk:2, punish:'clean', history:[95,94,98] },
-          { id:'doctor-631252-l8-29-6-attempt', education:'doctor', pol:445.8, perf:100, net:69.3, sub:77.1, rep:93.9, risk:4.2, punish:'clean', history:[94,98,100] }
+          { id:'master-631218-l8-30-7-attempt', education:'master', pol:63.4, perf:84, net:56.9, sub:69.8, rep:59.9, risk:33.2, punish:'clean', history:[84,84,84] },
+          { id:'master-631218-l8-30-12-annual', education:'master', pol:63.5, perf:84, net:57.8, sub:69.4, rep:59.4, risk:22.0, punish:'clean', history:[84,84,84] },
+          { id:'master-631218-l8-31-6-attempt', education:'master', pol:63.5, perf:77, net:58.2, sub:68.1, rep:58.3, risk:39.6, punish:'clean', history:[84,84,77] },
+          { id:'bachelor-631269-l8-28-12-annual', education:'bachelor', pol:64.4, perf:84, net:59.4, sub:74.9, rep:61.8, risk:22.0, punish:'clean', history:[84,83,84] },
+          { id:'bachelor-631269-l8-30-12-annual', education:'bachelor', pol:81.2, perf:75, net:60.0, sub:75.8, rep:61.4, risk:22.0, punish:'clean', history:[84,81,75] },
+          { id:'bachelor-631269-l8-32-6-attempt', education:'bachelor', pol:91.0, perf:79, net:55.8, sub:73.6, rep:60.7, risk:42.4, punish:'clean', history:[75,83,79] },
+          { id:'doctor-631252-l8-27-12-annual', education:'doctor', pol:63.0, perf:75, net:60.4, sub:69.7, rep:60.5, risk:22.0, punish:'clean', history:[77,77,75] },
+          { id:'doctor-631252-l8-28-9-attempt', education:'doctor', pol:78.1, perf:81, net:61.9, sub:72.3, rep:59.2, risk:30.0, punish:'clean', history:[77,75,81] },
+          { id:'doctor-631252-l8-29-6-attempt', education:'doctor', pol:83.3, perf:84, net:60.8, sub:70.9, rep:59.0, risk:38.8, punish:'clean', history:[75,81,84] }
         ],
         9: [
-          { id:'master-631218-l9-38-6-attempt', education:'master', pol:359.6, perf:100, net:70.5, sub:74.8, rep:93.6, risk:2, punish:'clean', history:[99,100,100] },
-          { id:'bachelor-631269-l9-32-9-attempt', education:'bachelor', pol:506.6, perf:97, net:63.7, sub:80.3, rep:95, risk:0.9, punish:'clean', history:[94,99,97] },
-          { id:'bachelor-631269-l9-34-7-attempt', education:'bachelor', pol:536.5, perf:99, net:69.7, sub:79.1, rep:93.7, risk:1.6, punish:'clean', history:[97,97,99] },
-          { id:'bachelor-631269-l9-37-6-attempt', education:'bachelor', pol:571.6, perf:100, net:66.2, sub:75.9, rep:94.4, risk:1.9, punish:'clean', history:[99,98,100] },
-          { id:'doctor-631252-l9-29-12-annual', education:'doctor', pol:465.9, perf:100, net:65.2, sub:76.4, rep:93.4, risk:1.2, punish:'clean', history:[94,98,100] },
-          { id:'doctor-631252-l9-30-12-attempt', education:'doctor', pol:474.9, perf:98, net:63.5, sub:74.5, rep:92.4, risk:1.8, punish:'clean', history:[98,100,98] },
-          { id:'doctor-631252-l9-32-6-attempt', education:'doctor', pol:494.2, perf:100, net:62, sub:73.2, rep:92.4, risk:1.7, punish:'clean', history:[98,99,100] }
+          { id:'master-631218-l9-38-6-attempt', education:'master', pol:69.0, perf:84, net:61.8, sub:67.7, rep:58.3, risk:30.0, punish:'clean', history:[83,84,84] },
+          { id:'bachelor-631269-l9-32-9-attempt', education:'bachelor', pol:87.0, perf:79, net:56.4, sub:75.4, rep:61.4, risk:25.6, punish:'clean', history:[75,83,79] },
+          { id:'bachelor-631269-l9-34-7-attempt', education:'bachelor', pol:90.7, perf:83, net:61.2, sub:73.7, rep:58.5, risk:28.4, punish:'clean', history:[79,79,83] },
+          { id:'bachelor-631269-l9-37-6-attempt', education:'bachelor', pol:95.0, perf:84, net:58.4, sub:69.3, rep:60.1, risk:29.6, punish:'clean', history:[83,81,84] },
+          { id:'doctor-631252-l9-29-12-annual', education:'doctor', pol:82.0, perf:84, net:57.6, sub:70.0, rep:57.9, risk:26.8, punish:'clean', history:[75,81,84] },
+          { id:'doctor-631252-l9-30-12-attempt', education:'doctor', pol:83.1, perf:81, net:56.2, sub:67.3, rep:55.7, risk:29.2, punish:'clean', history:[81,84,81] },
+          { id:'doctor-631252-l9-32-6-attempt', education:'doctor', pol:85.5, perf:84, net:55.0, sub:65.5, rep:55.7, risk:28.8, punish:'clean', history:[81,83,84] }
         ],
         10: [
-          { id:'master-631218-l10-38-9-attempt', education:'master', pol:369.5, perf:100, net:72.1, sub:75.8, rep:93.7, risk:1.8, punish:'clean', history:[99,100,100] },
-          { id:'master-631218-l10-40-12-annual', education:'master', pol:511.5, perf:100, net:64.7, sub:76.5, rep:92.4, risk:0, punish:'clean', history:[100,100,100] },
-          { id:'master-631218-l10-42-12-annual', education:'master', pol:612.8, perf:100, net:54.2, sub:70.4, rep:89.3, risk:0, punish:'clean', history:[100,100,100] },
-          { id:'bachelor-631269-l10-37-10-attempt', education:'bachelor', pol:584.2, perf:100, net:67.7, sub:77.3, rep:94.5, risk:1.3, punish:'clean', history:[99,98,100] },
-          { id:'bachelor-631269-l10-39-12-annual', education:'bachelor', pol:695.6, perf:100, net:74.4, sub:81.4, rep:95.5, risk:0, punish:'clean', history:[100,100,100] },
-          { id:'bachelor-631269-l10-42-6-attempt', education:'bachelor', pol:759.9, perf:94, net:65.6, sub:79.4, rep:94.5, risk:7.5, punish:'clean', history:[100,94,94] },
-          { id:'doctor-631252-l10-32-12-annual', education:'doctor', pol:523.0, perf:100, net:61.0, sub:72.5, rep:94.6, risk:0, punish:'clean', history:[98,99,100] },
-          { id:'doctor-631252-l10-34-12-attempt', education:'doctor', pol:800.9, perf:100, net:62.3, sub:75.6, rep:94.3, risk:0.5, punish:'clean', history:[100,100,100] },
-          { id:'doctor-631252-l10-37-6-attempt', education:'doctor', pol:935.1, perf:100, net:52.0, sub:70.8, rep:88.5, risk:1.4, punish:'clean', history:[100,100,100] }
+          { id:'master-631218-l10-38-9-attempt', education:'master', pol:75.0, perf:84, net:63.1, sub:69.1, rep:58.5, risk:29.2, punish:'clean', history:[83,84,84] },
+          { id:'master-631218-l10-40-12-annual', education:'master', pol:81.0, perf:84, net:57.2, sub:70.1, rep:55.7, risk:22.0, punish:'clean', history:[84,84,84] },
+          { id:'master-631218-l10-42-12-annual', education:'master', pol:85.3, perf:84, net:48.8, sub:61.6, rep:48.9, risk:22.0, punish:'clean', history:[84,84,84] },
+          { id:'bachelor-631269-l10-37-10-attempt', education:'bachelor', pol:84.1, perf:84, net:59.6, sub:71.2, rep:60.3, risk:27.2, punish:'clean', history:[83,81,84] },
+          { id:'bachelor-631269-l10-39-12-annual', education:'bachelor', pol:88.8, perf:84, net:64.9, sub:77.0, rep:62.5, risk:22.0, punish:'clean', history:[84,84,84] },
+          { id:'bachelor-631269-l10-42-6-attempt', education:'bachelor', pol:91.6, perf:75, net:57.9, sub:74.2, rep:60.3, risk:52.0, punish:'clean', history:[84,75,75] },
+          { id:'doctor-631252-l10-32-12-annual', education:'doctor', pol:81.5, perf:84, net:54.2, sub:64.5, rep:60.5, risk:22.0, punish:'clean', history:[81,83,84] },
+          { id:'doctor-631252-l10-34-12-attempt', education:'doctor', pol:93.3, perf:84, net:55.2, sub:68.8, rep:59.9, risk:24.0, punish:'clean', history:[84,84,84] },
+          { id:'doctor-631252-l10-37-6-attempt', education:'doctor', pol:99.0, perf:84, net:47.0, sub:62.1, rep:47.1, risk:27.6, punish:'clean', history:[84,84,84] }
         ],
         11: [
-          { id:'bachelor-631269-l11-42-11-attempt', education:'bachelor', pol:772.4, perf:94, net:66.2, sub:79.3, rep:95.1, risk:2.1, punish:'clean', history:[100,94,94] },
-          { id:'bachelor-631269-l11-45-4-attempt', education:'bachelor', pol:840.1, perf:100, net:73.5, sub:78.7, rep:95.5, risk:2, punish:'clean', history:[97,100,100] },
-          { id:'bachelor-631269-l11-48-6-attempt', education:'bachelor', pol:953.9, perf:100, net:72.6, sub:81.2, rep:95, risk:0.6, punish:'clean', history:[100,100,100] },
-          { id:'doctor-631252-l11-37-12-annual', education:'doctor', pol:938.3, perf:100, net:60.4, sub:73.4, rep:95.2, risk:0, punish:'clean', history:[100,100,100] },
-          { id:'doctor-631252-l11-38-12-annual', education:'doctor', pol:958.4, perf:100, net:65.3, sub:76.2, rep:95.7, risk:0, punish:'clean', history:[100,100,100] },
-          { id:'doctor-631252-l11-42-6-attempt', education:'doctor', pol:1040.4, perf:99, net:70.9, sub:78.5, rep:95.2, risk:3, punish:'clean', history:[99,100,99] }
+          { id:'bachelor-631269-l11-42-11-attempt', education:'bachelor', pol:81.0, perf:75, net:58.4, sub:74.0, rep:61.6, risk:30.4, punish:'clean', history:[84,75,75] },
+          { id:'bachelor-631269-l11-45-4-attempt', education:'bachelor', pol:86.6, perf:84, net:64.2, sub:73.2, rep:62.5, risk:30.0, punish:'clean', history:[79,84,84] },
+          { id:'bachelor-631269-l11-48-6-attempt', education:'bachelor', pol:95.9, perf:84, net:63.5, sub:76.7, rep:61.4, risk:24.4, punish:'clean', history:[84,84,84] },
+          { id:'doctor-631252-l11-37-12-annual', education:'doctor', pol:94.6, perf:84, net:53.7, sub:65.8, rep:61.8, risk:22.0, punish:'clean', history:[84,84,84] },
+          { id:'doctor-631252-l11-38-12-annual', education:'doctor', pol:96.3, perf:84, net:57.6, sub:69.7, rep:62.9, risk:22.0, punish:'clean', history:[84,84,84] },
+          { id:'doctor-631252-l11-42-6-attempt', education:'doctor', pol:103.0, perf:83, net:62.1, sub:72.9, rep:61.8, risk:34.0, punish:'clean', history:[83,84,83] }
         ]
       },
       tiers: {
-        8: { opening: 0.75 },
-        9: { opening: 0.70 },
-        10: { opening: 0.60 },
-        11: { opening: 0.55 }
+        8: { opening: 0.85 },
+        9: { opening: 0.82 },
+        10: { opening: 0.78 },
+        11: { opening: 0.72 }
       }
     },
 
@@ -311,7 +311,7 @@
        * 所以「只办日常、不挑项目」的人会停在副处/正处，
        * 挑项目且办得好的人才能过线 —— 这是区分「熬年头」和「真干事」的主闸门。
        * 键是「晋升前的职级」，值是要求的最低累计政绩（已按年数折权后的 polPts）。 */
-      polGate: { 7: 60, 8: 150, 9: 320, 10: 520, 11: 700 },
+      polGate: { 6: 35, 7: 55, 8: 65, 9: 72, 10: 78, 11: 84 },
       /* 政绩门槛按 Bz 的占比表达：Bz 一旦重标定，门槛自动跟随，
        * 不会出现「Bz 调大后门槛变成摆设」的脱钩事故。
        *
@@ -323,7 +323,10 @@
        *   · lv8~10 也小幅下调（0.48/0.50/0.52 → 0.42/0.42/0.44），
        *     让国家级不再被「政绩闸门 + 年龄截断」双重卡死（用户 2026-11-09：
        *     「国家级干部要全部做出务实选择概率还只有 4% 会不会有点太低」）。 */
-      polGateRatio: { 7: 0.18, 8: 0.42, 9: 0.42, 10: 0.42, 11: 0.44 },
+      polGateRatio: { 6: 0.44, 7: 0.58, 8: 0.68, 9: 0.65, 10: 0.71, 11: 0.67 },
+      /* 第8步：风险爆表不能靠年限熬进厅级。lv6起审查风险（新核心风险账同步值）
+       * 达到75即暂缓晋升；认真经营稳态约35–48，不受影响。 */
+      riskGate: { fromLv: 6, max: 75 },
       competition: {
         /* 2026-11-09：lv7 以上（正厅→正国）的空缺紧张度下调，
          * 0.16/0.12/0.09/0.06 → 0.18/0.15/0.12/0.09。低职级形状不动。 */
@@ -512,9 +515,10 @@
       if (i > 0 && !(C.bz[i].bz > C.bz[i - 1].bz)) e.push('Bz 应逐档递增，第 ' + (i + 1) + ' 档不大于上一档');
       if (!C.bz[i].band) e.push('Bz 第 ' + (i + 1) + ' 档缺少职级段名');
     }
-    /* P0619 允许按模拟整体调 Bz，只约束「六档齐全、逐档递增、首档不低于 40」，
+    /* P0619 允许按模拟整体调 Bz，只约束「六档齐全、逐档递增、首档不低于 25（第8步新核心量级）」，
      * 具体数值由跑批确定（当前 150/500/660/720/800/900，见旁注）。 */
-    if (C.bz[0].bz < 40) e.push('Bz 首档不应小于 40（P0619 调参下限）');
+    if (C.bz[0].bz < 25) e.push('Bz 首档不应小于 25（第8步新核心调参下限）');
+    if (C.bz[5].bz > 160) e.push('Bz 末档不应超过 160（新核心终身核验政绩约90–105，旧量级会卡死高层）');
 
     /* ---- 时效折权四段覆盖到 999 且系数递减 ---- */
     e = e.concat(U.len(C.decay, 4, '政绩时效折权'));

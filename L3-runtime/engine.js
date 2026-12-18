@@ -293,6 +293,7 @@
     /* 先结束上月，再结完整旧年度；新月收入与支出使用已生效的新工资。 */
     if (ST.svc.family && ST.svc.family.monthEnd) ST.svc.family.monthEnd(s);
     var retiring = s.age >= E.retireAge(s);
+    if (ST.svc.matterCore) ST.svc.matterCore.syncAttrs(s);
     var ye = newYear ? E.yearEnd(s, { retiring: retiring }) : null;
     if (ye) log = log.concat(ye.log);
     if (retiring && !s.over) {
@@ -316,7 +317,7 @@
     }
 
     /* 到期反馈计入当下年度，不重复记原事件件数；在审查与新月投放前兑现。 */
-    if (ST.svc.decision) ST.svc.decision.tick(s, log);
+    /* 旧 decisionCases 已退役：后果到期由 Matter consequence queue 统一处理。 */
 
     /* 2026-12-09 远端最新口径：逐月随机发起，旧档 _windowMonths 不再作为触发条件。 */
 
@@ -363,7 +364,7 @@
     }
 
     /* 在建项目的月度财政影响：建设期出钱、建成后才回流（3.5.17） */
-    if (ST.svc.project && ST.svc.project.monthFinance) ST.svc.project.monthFinance(s);
+    /* 旧项目链月度财政已退役：长周期项目在 Matter core advanceProjects 中推进。 */
     if (ST.svc.panel) ST.svc.panel.derive(s);
 
     // [M2] 月初：补投放事件、插入项目链节点
@@ -375,7 +376,7 @@
      * 新事盖住；但持续投入仍能维持高位，所以不会把玩家的努力抹平。
      * 这一环和 apply.delta 的边际递减是一组：回归负责「冷下来」，
      * 衰减负责「涨不上去」，两者合起来才让不同打法停在不同的画像上。 */
-    if (s.attrs) {
+    if (s.attrs && !s.core2) {
       ['rep', 'sub', 'net', 'circle'].forEach(function (k) {
         var v = s.attrs[k];
         if (typeof v !== 'number') return;
@@ -384,7 +385,7 @@
     }
     /* 政治资源（威望）月度积累（领导端第五波）：在任领导每月 +0.4，慢慢攒。
      * 威望花在「推」上（项目链动用威望督办），攒在共事与要事办成上。 */
-    if (ST.svc.leader) ST.svc.leader.tick(s);
+    /* 旧 leader 威望 tick 已退役：委托/班子关系不再逐卡注入新议程。 */
     /* 廉政风险（2026-11-08，用户定稿：累积型，数值越大越危险）。
      *   ① 场合漂移：圈子越广，饭局/请托/代收的场合越多，风险向基线靠拢
      *      （D 工程 2026-12-15：基线只读圈子 circle，不再读实干声望 net——
@@ -394,7 +395,7 @@
      *      否则 1300 件事之后人人都是 100 分，风险就成了倒计时。
      *   ② 传导：风险越高，审查风险（s.reviewRisk）的基线越高。
      *      单月步进有上限，不让人一夜之间从干净掉进立案线。 */
-    if (s.attrs && ST.cfg.effect && ST.cfg.effect.risk) {
+    if (s.attrs && !s.core2 && ST.cfg.effect && ST.cfg.effect.risk) {
       var RK = ST.cfg.effect.risk;
       var rBase = RK.base + Math.max(0, (s.attrs.circle || 0) - RK.circleFrom) * RK.circleDrag;
       var rv0 = typeof s.attrs.risk === 'number' ? s.attrs.risk : RK.init;
@@ -436,6 +437,7 @@
       var WCD = (cfg().move && cfg().move.windows) || {};
       var mp = (typeof WCD.monthlyChance === 'number') ? WCD.monthlyChance : 0.09;
       if (ST.svc.rng.stream(s, 'moveWin').next() < mp) {
+        if (ST.svc.matterCore) ST.svc.matterCore.syncAttrs(s);
         pw7 = E.personnelWindow(s);
         log = log.concat(pw7.log);
       }
@@ -443,8 +445,7 @@
 
     if (!s.over && ST.svc.matterCore) {
       var core2 = ST.svc.matterCore.ensure(s);
-      core2.month += 1;
-      ST.svc.matterCore.advanceProjects(core2, s.seed);
+      ST.svc.matterCore.advanceMonth(core2, s.seed);
     }
     /* [M2] 新月份：重新投放当月事件 */
     if (!s.over) {
@@ -453,10 +454,8 @@
        * 上月审查处置时未出的突发顺延本月，再走正常弹出判定）。
        * 顺延暂存的是模板 id，这里按模板重建当月条目并入队列前部——
        * 旧实现直接并入上月 uid，跨月重排后对不上任何条目，顺延形同丢失。 */
-      if (s._deferredIncidents && s._deferredIncidents.length && s.monthEvents &&
-          ST.svc.gen && ST.svc.gen.reinstateDeferredIncidents) {
-        ST.svc.gen.reinstateDeferredIncidents(s);
-      }
+      /* 旧突发顺延队列已退役：突发是 Matter interrupt，后果队列统一管理。 */
+      if (s._deferredIncidents) s._deferredIncidents = [];
       /* 上月积压的代价在这时产生（generate.settleSkips 写入），收进月报 */
       if (s._lastSkipLog && s._lastSkipLog.length) {
         log = log.concat(s._lastSkipLog);
@@ -524,6 +523,9 @@
    * 糊弄 −2.4%，基线取在圆融与较真之间，于是「办得实」才拿得到正分。
    * 政绩单位约本级 Bz 的 1.5%：治理得满分一年约 2% Bz，十年两成，与一条项目链相当。 */
   E.panelYear = function (s, log, year) {
+    /* 第8步：新核心下政绩只认项目建成/运营/烂尾核验。旧面板已不由事项选择驱动，
+     * 年度治理成效再入 polLedger 会与核验政绩双记且静态面板会无故扣分，故停发。 */
+    if (s.core2) { s.panelY0 = null; return { scope: 'matter-core', pol: 0 }; }
     var P = s.panels || {}, B = s.panelY0;
     var keys = ['gdp', 'budget', 'env', 'debt'];
     var snap = function () {
@@ -673,11 +675,7 @@
     var r = ST.svc.perf.yearScore(s, s.date.y - 1);
     /* 项目链年终审计账单（重构第一波·第 4 步）：暴露度过审计阈值或有瞒报挂账的
      * 项目，年终结算远期账单——负政绩可以超过当期所得（设计稿第三节）。 */
-    if (ST.svc.project && ST.svc.project.yearEndAudit) {
-      ST.svc.project.yearEndAudit(s).forEach(function (b) {
-        log.push(RP.auditBill(b.name, b.pol));
-      });
-    }
+    /* 旧项目链年终审计已退役：政绩核验/扣回在 Matter ledger 中入账。 */
     if (r.rawScore > r.score) log.push(RP.scoreCapped(r.rawScore, r.score));
     s.perf = { year: s.date.y - 1, score: r.score, band: r.band };
     /* 历年考核沉淀（2026-11-09 用户定稿：考核卡点开要能看入职以来历年等次）。
@@ -996,7 +994,7 @@
         pr.info.S.toFixed(4), pr.rank, pr.info.standing.total, pr.info.standing.slots);
       else log.push(RP.examInvite(pr.info.S.toFixed(2), _R.name, (pr.info.p * 100).toFixed(0),
         pr.info.netBoost && pr.info.netBoost !== 1
-          ? '（圈子 ' + Math.round(s.attrs.circle) + ' → 过会系数 ×' + pr.info.netBoost.toFixed(2) + '）' : ''));
+          ? '（上级信任 ' + Math.round(s.attrs.net) + ' → 过会系数 ×' + pr.info.netBoost.toFixed(2) + '）' : ''));
       if (promoted && pr.skip) {
         /* 破格提拔（P0637）：政绩与综合评价都过硬，再掷一次命中 → 越一级 */
         var _R2 = cfg().ranks.byLv(s.lv + 2);
@@ -1251,8 +1249,9 @@
 
   /* 本月事件。M2 起由 3.5.5 生成引擎按 pushable 投放。 */
   function refreshEvents(s) {
-    if (!ST.svc || !ST.svc.gen) { s.monthEvents = null; return; }
-    ST.svc.gen.monthly(s);          // M2-3：月初投放（含上月未办项的「放一放」累计）
+    /* 第5步：月度供给主路径是新 Matter 议程（注意力议程+简报），不再八选四。 */
+    if (!ST.svc || !ST.svc.matterCore) { s.monthEvents = null; return; }
+    ST.svc.matterCore.monthlySupply(s);
   }
 
   E.refreshEvents = refreshEvents;

@@ -139,7 +139,7 @@ function run() {
     return s.name + ' / ' + s.post.title + ' / ' + s.monthEvents.items.length + ' 件';
   });
 
-  check('月度循环：每月 8 件、uid 唯一、模板不与上月重复', function () {
+  check('月度循环：收件箱+简报、uid 唯一、新供给种子不复演', function () {
     var s = newGame(20260712);
     var prev = new Set(), months = 0, blocked = null;
     for (var i = 0; i < MONTHS; i++) {
@@ -147,12 +147,15 @@ function run() {
       if (!me || !me.items) throw new Error('第 ' + (i + 1) + ' 月没有事务');
       var uids = me.items.map(function (x) { return x.uid; });
       if (new Set(uids).size !== uids.length) throw new Error('第 ' + (i + 1) + ' 月 uid 重复');
-      var normal = me.items.filter(function (x) { return !x.incident && !x.chain && !x.link; });
-      if (normal.length !== 8) throw new Error('第 ' + (i + 1) + ' 月事务 ' + normal.length + ' 件（应 8）');
-      var tpls = new Set(normal.map(function (x) { return x.tplId; }));
-      var dup = Array.from(tpls).filter(function (t) { return prev.has(t); });
-      if (dup.length) throw new Error('第 ' + (i + 1) + ' 月与上月重复模板：' + dup.join(','));
-      prev = tpls;
+      var normal = me.items.filter(function (x) { return !x.incident; });
+      if (!me.core2 || normal.length < 4 || normal.length > 9 || me.attentionBudget == null)
+        throw new Error('第 ' + (i + 1) + ' 月收件箱 ' + normal.length + ' 件（应收件箱+简报）');
+      var newSeeds = ((s.core2 && s.core2.supplyLog) || [])
+        .filter(function (x) { return x.month === s.core2.month; })
+        .map(function (x) { return x.seedId; });
+      var dup = newSeeds.filter(function (t) { return prev.has(t); });
+      if (dup.length) throw new Error('第 ' + (i + 1) + ' 月新供给复演种子：' + dup.join(','));
+      newSeeds.forEach(function (t) { prev.add(t); });
       months++;
       if (s.over) break;
       var before = s.date.y * 100 + s.date.m;
@@ -163,7 +166,7 @@ function run() {
     return months + ' 个月' + (blocked ? '（' + blocked + '）' : '');
   });
 
-  check('玩家可见质量：真实卡面正文非空、选项四档、无占位符残留', function () {
+  check('玩家可见质量：真实卡面正文非空、亲自四选项+处置四选项/简报一选项、无占位符残留', function () {
     var s = newGame(20260712);
     var total = 0, noBody = 0, badOpt = 0, ph = 0, ex = [];
     for (var mo = 0; mo < 6; mo++) {
@@ -175,14 +178,15 @@ function run() {
         if (!body.trim()) noBody++;
         var hit = body.match(/\{[a-zA-Z_][a-zA-Z0-9_]*\}/g);
         if (hit && hit.length) { ph++; if (ex.length < 5) ex.push((c.tplId || c.uid) + ':' + hit.slice(0, 3).join(',')); }
-        if (c.opts && c.opts.length !== 4) badOpt++;
+        if (c.opts && c.opts.length !== (c.briefing ? 1 : 8)) badOpt++;
+        if (!c.briefing && (!c.inbox || !c.dispositionOpts || c.dispositionOpts.length !== 4)) badOpt++;
       });
       APP.rt.engine.nextMonth(s);
     }
     if (noBody) throw new Error(noBody + ' 张卡正文为空');
-    if (badOpt) throw new Error(badOpt + ' 张卡选项数不是 4');
+    if (badOpt) throw new Error(badOpt + ' 张卡选项数不符合议程/简报口径');
     if (ph) throw new Error(ph + ' 张卡正文残留占位符（例：' + ex.join(' | ') + '）');
-    return total + ' 张卡：正文非空、选项恰 4 档、无占位符';
+    return total + ' 张卡：正文非空、亲自四选项+处置四选项/简报一选项、无占位符';
   });
 
   check('存档闭环：写入 → 读回关键字段一致', function () {
