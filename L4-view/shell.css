@@ -99,6 +99,55 @@
 .sh-ppl-rel { color: var(--gold, #A9852C); font-size: 12px; white-space: nowrap; }
 .sh-ppl-st { color: var(--ink-3, #6B6458); font-size: 11.5px; white-space: nowrap; }
 
+/* ---- 事项页：进行中事项看板 ---- */
+.sh-mt-list { display: flex; flex-direction: column; gap: 8px; }
+.sh-mt { border: 1px solid var(--line, #EDE8D6); border-radius: 8px;
+  padding: 9px 10px; background: var(--card, #FBFAF2); }
+.sh-mt.bg { opacity: .62; border-style: dashed; }
+.sh-mt.hot { border-color: #E0B9B6; }
+.sh-mt-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sh-mt-title { font: 600 14.5px/1.4 "Songti SC", "SimSun", serif; color: var(--ink, #2B2A26); }
+.sh-mt-stage { font-size: 11.5px; color: var(--red, #8C1F28); white-space: nowrap; }
+
+/* 阶段红绿灯：一串小节点，done=墨实心 / now=朱红 / todo=空心 */
+.sh-mt-lights { display: flex; gap: 3px; margin: 7px 0 5px; flex-wrap: wrap; }
+.sh-mt-light { width: 14px; height: 5px; border-radius: 2px;
+  background: var(--line, #E8E2CE); border: 1px solid var(--line, #E8E2CE); }
+.sh-mt-light.done { background: var(--ink-2, #4A5A6A); border-color: var(--ink-2, #4A5A6A); }
+.sh-mt-light.now { background: var(--red, #8C1F28); border-color: var(--red, #8C1F28);
+  box-shadow: 0 0 0 2px rgba(140, 31, 40, .14); }
+.sh-mt-light.todo { background: transparent; }
+
+.sh-mt-meta { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 5px; }
+.sh-mt-tag { font-size: 11px; padding: 1px 6px; border-radius: 9px;
+  background: #F1EEE0; color: var(--ink-3, #6B6458); white-space: nowrap; }
+.sh-mt-tag.dim { background: transparent; border: 1px dashed var(--line, #DCD5BE); }
+
+.sh-mt-foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+.sh-mt-watch { margin-top: 7px; padding-top: 6px; border-top: 1px dashed var(--line, #EDE8D6); }
+.sh-mt-w { margin-bottom: 3px; }
+.sh-mt-w-head { display: flex; justify-content: space-between; align-items: baseline; }
+.sh-mt-w-name { font-size: 11.5px; color: var(--ink-2, #4A5A6A); }
+.sh-mt-w-name.hot { color: var(--red, #8C1F28); font-weight: 600; }
+.sh-mt-w-pct { font-size: 11px; color: var(--ink-3, #8A8478); }
+.sh-mt-w .sh-bar { margin: 1px 0 2px; height: 4px; }
+
+/* ---- 事项页：历史归档 ---- */
+.sh-ar-list { display: flex; flex-direction: column; gap: 2px; }
+.sh-ar { padding: 7px 4px; border-bottom: 1px solid var(--line, #EDE8D6); }
+.sh-ar:last-child { border-bottom: none; }
+.sh-ar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sh-ar-title { font-size: 13.5px; font-weight: 600; color: var(--ink-2, #4A5A6A);
+  text-decoration: line-through; text-decoration-color: var(--line, #DCD5BE); }
+.sh-ar-when { font-size: 11.5px; color: var(--ink-3, #8A8478); white-space: nowrap; }
+.sh-ar-meta { display: flex; gap: 4px; flex-wrap: wrap; margin: 3px 0 2px; }
+.sh-ar-tier { font-size: 11px; padding: 1px 6px; border-radius: 9px;
+  background: #F1EEE0; color: var(--ink-3, #6B6458); white-space: nowrap; }
+.sh-ar-tier.good { background: #EEF2EC; color: #4A6B4A; }
+.sh-ar-tier.bad { background: #FBEFEE; color: var(--red, #8C1F28); }
+.sh-ar-foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
 /* ---- 占位页 ---- */
 .sh-placeholder { padding: 40px 12px; text-align: center; color: var(--ink-3, #8A8478);
   font: 15px/1.6 "Songti SC", "SimSun", serif; }

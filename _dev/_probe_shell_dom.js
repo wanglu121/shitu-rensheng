@@ -155,6 +155,84 @@ srv.listen(PORT, '127.0.0.1', function () {
     chk(pm.crashed === false, '同僚页无渲染错误');
     console.log('同僚页读数：', JSON.stringify(pm));
 
+    /* 事项页渲染（M2-5）：开局盘面无活跃事项，先注入两条再切页签验证。
+     * 注入走公共 API（matter.begin），不直接拼 matterState，避免探针构造的假态。 */
+    var mtprobe = `(function(){
+      var S = ST.view.shell.state();
+      var M = ST.svc.matter;
+      M.begin(S, 'land-cycle');
+      M.begin(S, 'budget-cycle');
+      S.matterState['land-cycle'].stage = '调指标';       // 走到中段，验阶段红绿灯
+      S.matterState['land-cycle'].watchers.forEach(function(w){ w.strength = 0.7; });  // 验高压
+      S.matterState['budget-cycle'].background = true;    // 验退居背景样式
+      document.querySelectorAll('.sh-tab')[2].click();     // 事项
+      var page = document.querySelector('.sh-page');
+      var txt = page ? page.innerText : '';
+      return { key: page ? page.getAttribute('data-page') : null,
+               cols: document.querySelectorAll('.sh-gov-grid .sh-col').length,
+               cards: document.querySelectorAll('.sh-mt').length,
+               lights: document.querySelectorAll('.sh-mt-light').length,
+               nowLights: document.querySelectorAll('.sh-mt-light.now').length,
+               doneLights: document.querySelectorAll('.sh-mt-light.done').length,
+               watchers: document.querySelectorAll('.sh-mt-w').length,
+               hotWatchers: document.querySelectorAll('.sh-mt-w-name.hot').length,
+               bgCards: document.querySelectorAll('.sh-mt.bg').length,
+               hasStage: /调指标/.test(txt), hasSource: /机制互动/.test(txt),
+               hasTitle: /一宗地的出让/.test(txt),
+               crashed: /渲染出错|undefined|NaN/.test(txt) };
+    })()`;
+    var mr = await c.send('Runtime.evaluate', { expression: mtprobe, returnByValue: true });
+    var mm2 = mr.result && mr.result.value || {};
+    chk(mm2.key === 'matter', '事项页 data-page=' + mm2.key);
+    chk(mm2.cols === 3, '事项页三栏数=' + mm2.cols);
+    chk(mm2.cards === 2, '事项卡数=' + mm2.cards);
+    chk(mm2.hasTitle === true, '事项标题可见（取自定义）');
+    chk(mm2.hasStage === true, '当前阶段文案可见：调指标');
+    chk(mm2.hasSource === true, '来路标签可见：机制互动');
+    chk(mm2.nowLights === 2, '每条各 1 个"进行中"红点=' + mm2.nowLights);
+    chk(mm2.lights === 11, '阶段灯总数=11（土地 7 + 预算 4，取自各自定义非硬编码）');
+    /* 已完成点合计：land 处于"调指标"(第3/7)，done=2；budget 处于首阶段，done=0 → 合计 2。
+     * 断言取精确值而非 >=，避免阈值放宽后掩盖阶段线算错。 */
+    chk(mm2.doneLights === 2, '已完成阶段点累计=' + mm2.doneLights + '（land 2 + budget 0）');
+    chk(mm2.watchers >= 4, '关注方条目数=' + mm2.watchers);
+    chk(mm2.hotWatchers >= 3, '高压关注方（红色）=' + mm2.hotWatchers);
+    chk(mm2.bgCards === 1, '退居背景卡样式生效=' + mm2.bgCards);
+    chk(mm2.crashed === false, '事项页无渲染错误');
+    console.log('事项页读数：', JSON.stringify(mm2));
+
+    /* 历史归档渲染（M2-5）：把一条推到末阶段再收束，验归档区出现且不污染活跃卡计数。 */
+    var arprobe = `(function(){
+      var S = ST.view.shell.state(), M = ST.svc.matter;
+      var st = M.matters['budget-cycle'].stages;
+      S.matterState['budget-cycle'].stage = st[st.length - 1];
+      M.advance(S, 'budget-cycle', 'poor');       // 收束 → 写归档
+      document.querySelectorAll('.sh-tab')[0].click();   // 切走再切回，强制 re-render
+      document.querySelectorAll('.sh-tab')[2].click();   // 事项
+      var page = document.querySelector('.sh-page');
+      var txt = page ? page.innerText : '';
+      var arEl = document.querySelector('.sh-ar');
+      var arTxt = arEl ? arEl.innerText : '';
+      return { rows: document.querySelectorAll('.sh-ar').length,
+               titles: document.querySelectorAll('.sh-ar-title').length,
+               tiers: document.querySelectorAll('.sh-ar-tier').length,
+               activeCards: document.querySelectorAll('.sh-mt').length,
+               hasArchiveHead: /历史事项归档/.test(txt),
+               hasMonth: /年/.test(arTxt) && /月/.test(arTxt),
+               hasStageWord: /止于/.test(arTxt),
+               crashed: /渲染出错|undefined|NaN/.test(txt) };
+    })()`;
+    var ar = await c.send('Runtime.evaluate', { expression: arprobe, returnByValue: true });
+    var am = ar.result && ar.result.value || {};
+    chk(am.rows === 1, '归档条目数=' + am.rows);
+    chk(am.titles === 1, '归档标题渲染=' + am.titles);
+    chk(am.tiers === 1, '归档档位标签渲染=' + am.tiers);
+    chk(am.hasArchiveHead === true, '归档区标题可见');
+    chk(am.hasMonth === true, '归档含收束年月');
+    chk(am.hasStageWord === true, '归档标注止于哪一阶段');
+    chk(am.activeCards === 1, '活跃卡只剩 1（收束的那条已移出看板，未被归档污染）=' + am.activeCards);
+    chk(am.crashed === false, '归档渲染无错误');
+    console.log('归档读数：', JSON.stringify(am));
+
     console.log('DOM 读数：', JSON.stringify(m));
     console.log('交互读数：', JSON.stringify(ia));
     c.close(); finish(bad);

@@ -173,6 +173,139 @@
     };
   };
 
+  /* 事项页投影：进行中事项看板。
+   * 真源：REDESIGN 6.2（进行中事项看板 · 阶段红绿灯 · 历史事项归档）+ DESIGN-MATTER。
+   * 数据源全是现有真源：s.matterState（运行时实例）+ ST.svc.matter.matters（定义）+ DP.byId（条线名）。
+   *
+   * 口径说明（守四句准则"游戏连续、不另起炉灶"）：
+   *   · 阶段红绿灯由定义 stages 序列 × 实例当前 stage 算出（已完成/进行中/未到），
+   *     不改 matter 编排逻辑，只做只读投影；
+   *   · 关注方（watchers）如实呈现强度——这是 M1 结算学"后果从谁在盯算"的可见面，
+   *     不合成"压力总分"这类新数值，避免第二套口径；
+   *   · 历史事项归档：内核在事项收束时按既有口径删除实例（_probe_mattersettle 明确断言
+   *     "advance 已收束删除事项"），state 中不留归档。故本页不虚构归档条目——留档说明，
+   *     待归档层立项后再补。 */
+  VM.vm.matters = function (S) {
+    if (!S) return null;
+    var M = ST.svc.matter;
+    var DP = ST.cfg && ST.cfg.deptprofiles;
+    var state = S.matterState || {};
+    var WATCH_LABEL = { upper: '上级', mass: '群众', peer: '同僚',
+                        sub: '部属', disc: '纪检', self: '自身' };
+    var SRC_LABEL = { mechanism: '机制互动', threshold: '状态越线', stage: '阶段推进' };
+
+    function ymOf(d) { return ((d && d.y) || 1) * 12 + ((d && d.m) || 1); }
+    function back(ym) {          /* y*12+m 还原成年月，供页面显示"起于" */
+      var v = num(ym) - 1;
+      return { y: Math.floor(v / 12), m: (v % 12) + 1 };
+    }
+    var nowYm = ymOf(S.date);
+
+    var list = [];
+    Object.keys(state).forEach(function (id) {
+      var inst = state[id];
+      var def = (M && M.matters) ? M.matters[id] : null;
+      if (!inst || !def) return;         /* 定义缺失（老档/未注册）不出卡，不外抛 */
+
+      var stages = def.stages || [];
+      var idx = stages.indexOf(inst.stage);
+      var stagePath = stages.map(function (st, i) {
+        return { name: st, state: (i < idx ? 'done' : (i === idx ? 'now' : 'todo')) };
+      });
+
+      /* 关注方：强度如实呈现，0 强度（已衰减到底）不列，避免噪声 */
+      var watchers = (inst.watchers || [])
+        .filter(function (w) { return w && num(w.strength) > 0; })
+        .map(function (w) {
+          var st = num(w.strength);
+          return { type: w.type, label: WATCH_LABEL[w.type] || w.type,
+                   strength: Math.round(st * 100) / 100,
+                   pct: Math.round(st * 100), hot: st >= 0.6 };
+        })
+        .sort(function (a, b) { return b.strength - a.strength; });
+
+      var domains = (inst.domain || []).map(function (d) {
+        /* DP.byId 对未注册 id 会回退到 dept 档案——那会把生僻条线静默显示成错名，
+         * 故用返回档案的 id 回比：一致才取名，否则原样显示 id（宁缺不错）。 */
+        var pf = (DP && DP.byId) ? DP.byId(d) : null;
+        var name = (pf && pf.id === d && pf.name) ? pf.name : d;
+        return { id: d, name: name };
+      });
+
+      list.push({
+        id: id,
+        title: (def.title && typeof def.title === 'string') ? def.title : id,
+        stage: inst.stage,
+        stageIdx: idx,
+        stageTotal: stages.length,
+        stagePath: stagePath,
+        stageText: (idx >= 0 ? (idx + 1) + '/' + stages.length + ' ' + inst.stage : inst.stage),
+        progress: stages.length ? Math.round((Math.max(0, idx) / Math.max(1, stages.length - 1)) * 100) : 0,
+        watchers: watchers,
+        hotCount: watchers.filter(function (w) { return w.hot; }).length,
+        domains: domains,
+        source: inst.source || null,
+        sourceLabel: SRC_LABEL[inst.source] || '—',
+        liability: inst.liability || null,
+        background: !!inst.background,
+        since: back(inst.at),
+        months: Math.max(0, nowYm - num(inst.at))
+      });
+    });
+
+    /* 排序：在场（未退居背景）优先，其次阶段靠后的在前（戏份更足），再次早起的在前 */
+    list.sort(function (a, b) {
+      if (!!a.background !== !!b.background) return a.background ? 1 : -1;
+      if (a.stageIdx !== b.stageIdx) return b.stageIdx - a.stageIdx;
+      return b.months - a.months;
+    });
+
+    var bySource = {}, byDomain = {}, hot = 0, background = 0;
+    list.forEach(function (m) {
+      bySource[m.sourceLabel] = (bySource[m.sourceLabel] || 0) + 1;
+      if (m.hotCount) hot++;
+      if (m.background) background++;
+      m.domains.forEach(function (d) { byDomain[d.name] = (byDomain[d.name] || 0) + 1; });
+    });
+
+    /* 历史归档（M2-5）：读 s.matterLog（收束时由 matter.archive 旁挂写入）。
+     * 倒序（最近收束在前）——玩家最关心"刚办完的那件事"。 */
+    var TIER_LABEL = { great: '办得漂亮', good: '办妥', pass: '勉强过关',
+                       poor: '办砸', idle: '未及经手' };
+    var archive = (S.matterLog || []).slice().reverse().map(function (a) {
+      var domains = (a.domains || []).map(function (d) {
+        var pf = (DP && DP.byId) ? DP.byId(d) : null;
+        return { id: d, name: (pf && pf.id === d && pf.name) ? pf.name : d };
+      });
+      return {
+        id: a.id,
+        title: a.title || a.id,
+        stage: a.stage || '',
+        endY: num(a.endY) || 1,
+        endM: num(a.endM) || 1,
+        months: num(a.months),
+        tier: a.tier || null,
+        tierLabel: TIER_LABEL[a.tier] || '—',
+        sourceLabel: SRC_LABEL[a.source] || '—',
+        liability: a.liability || null,
+        domains: domains
+      };
+    });
+
+    return {
+      list: list,
+      count: list.length,
+      active: list.length - background,
+      background: background,
+      hot: hot,
+      bySource: bySource,
+      byDomain: byDomain,
+      archive: archive,
+      archiveCount: archive.length,
+      date: { y: num(S.date && S.date.y), m: num(S.date && S.date.m) }
+    };
+  };
+
   /* 施政页总投影：一次调用拿到页面所需全部 JSON。 */
   VM.vm.govern = function (S) {
     if (!S) return null;
