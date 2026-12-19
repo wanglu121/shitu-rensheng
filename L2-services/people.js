@@ -353,9 +353,14 @@
     var usedDepts = {};          /* 同批人物的部门不重复（按部门全名记账） */
     var people = [];
 
+    var nmSeq = 0;
     function nm() {
-      var n = ST.content.personName(rng), g = 0;
-      while (used[n] && g++ < 9) n = ST.content.personName(rng);
+      /* 人脉名走实体生成器+生涯账：换岗换血不与生涯已见重名。
+       * 仍按旧口径抽一次 rng（弃用），保后续随机流序列不变。 */
+      ST.content.personName(rng);
+      var n = ST.svc.entity
+        ? ST.svc.entity.claimPerson(s, 'people|' + (s.peopleGen || 0) + '|' + (nmSeq++))
+        : ST.content.personName(rng);
       used[n] = 1;
       return n;
     }
@@ -496,9 +501,12 @@
       title0 + '|' + (s.lv || 0);
     var rng = ST.svc.rng.at((s.seed || 1) ^ 0x5eed, 'peers|' + postKey);
     var usedNames = {};
+    var nmSeq = 0;
     function nm() {
-      var n = ST.content.personName(rng), g = 0;
-      while (usedNames[n] && g++ < 9) n = ST.content.personName(rng);
+      ST.content.personName(rng);
+      var n = ST.svc.entity
+        ? ST.svc.entity.claimPerson(s, 'peers|' + postKey + '|' + (nmSeq++))
+        : ST.content.personName(rng);
       usedNames[n] = 1;
       return n;
     }
@@ -689,10 +697,14 @@
     var rng = ST.svc.rng.at(s.seed, 'people-refresh|' + ((s.date && s.date.y) || 0));
     var used = {};
     s.people.forEach(function (p) { if (p && p.alive && p.name) used[p.name] = 1; });
+    var refreshSeq = 0;
     s.people.forEach(function (p) {
       if (!p || !p.fallen) return;
-      var n, g = 0;
-      do { n = ST.content.personName(rng); } while (used[n] && g++ < 9);
+      ST.content.personName(rng);
+      var n = ST.svc.entity
+        ? ST.svc.entity.claimPerson(s, 'people-refresh|' +
+            ((s.date && s.date.y) || 0) + '|' + (refreshSeq++))
+        : ST.content.personName(rng);
       used[n] = 1;
       p.name = n;
       p.alive = true;

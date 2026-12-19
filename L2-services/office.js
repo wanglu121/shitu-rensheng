@@ -73,6 +73,10 @@
       line: line, unitSupport: unitSupport, role: role, authority: authority, duty: duty,
       leader: ['staff', 'clerk'].indexOf(kind) < 0,
       jurisdiction: band === 'central' ? 'central' : place(Object.assign({}, p, { band: band })),
+      prov: p.prov || null, city: p.city || null, county: p.county || null, town: p.town || null,
+      place: band === 'central' ? null : platformType === 'street' ? (p.town || p.county || null) :
+        band === 'province' ? (p.prov || null) : band === 'city' ? (p.city || null) :
+        band === 'town' ? (p.town || null) : (p.county || null),
       key: [band, place(Object.assign({}, p, { band: band })), dept, inner, title, lv, standing, p.seat || ''].join('|') };
     identities.set(p, { stamp: stamp, value: value });
     return value;

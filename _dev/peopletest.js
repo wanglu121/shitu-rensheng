@@ -75,7 +75,7 @@ A(aidesB.every(function (p) { return !/科员|副主任科员|主任科员|副�
 A(JSON.stringify(aidesB) === JSON.stringify(PE.peers(sB)), 'B1 同岗位僚属名单可复现');
 A(netsB.length >= 2, 'B2 人脉含直属领导与纽带上级', netsB.length);
 A(netsB.some(function (p) { return /县长|县委书记/.test(p.post); }), 'B2 有县长/县委书记直属领导', netsB.map(function (p) { return p.post; }));
-A(netsB.some(function (p) { return /^临水市.+局长|^临水市.+副市长/.test(p.post); }), 'B2 有市局局长/副市长等纽带上级', netsB.map(function (p) { return p.post; }));
+A(netsB.some(function (p) { return /^.+市.+局长$|^.+市.+副市长$/.test(p.post); }), 'B2 有市局局长/副市长等纽带上级（市名走实体生成器，不再固定临水市）', netsB.map(function (p) { return p.post; }));
 A(netsB.every(function (p) { return p.rel !== '协作' && p.rel !== '上级'; }), 'B2 无协作/上级旧标注', netsB.map(function (p) { return p.rel; }));
 A(netsB.every(function (p) { return ['领导', '师生', '同门', '同乡', '旧友', '亲戚'].indexOf(p.rel) >= 0; }), 'B2 关系均为领导或纽带', netsB.map(function (p) { return p.rel; }));
 /* 直管部门与分管领域对口（justice→公安 / urban→自然资源、住房） */

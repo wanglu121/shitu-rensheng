@@ -40,13 +40,26 @@
   /* 一条辖区链：省 → 市 → 县 → 乡镇。tick 用于换地方（晋升/调动时递增） */
   WT.chain = function (seed, band, tick) {
     var N = ST.content.names;
+    var E = ST.svc.entity;
     tick = tick || 0;
-    var prov = WT.pick(seed, 'prov#' + tick, N.prov);
-    var fv = WT.flavour(seed, prov) % 7;                       // 省的风格偏移
-    var city = N.city[(hash32(seed + '|city#' + tick + prov) + fv) % N.city.length];
-    var county = N.county[(hash32(seed + '|county#' + tick + city) + fv) % N.county.length];
-    var town = N.town[(hash32(seed + '|town#' + tick + county) + fv) % N.town.length];
-    return { prov: prov, city: city, county: county, town: town };
+    /* 统一实体生成器：tick 单射映射——同种子同层级换 tick（换地方）
+     * 必出新名，不与生涯已用属地重名；同 tick 复现同一条辖区链。
+     * 链内四级名干互不相同（撞干时该级偏移半池重映射，仍确定性）。 */
+    var usedStems = {};
+    function level(pool, salt) {
+      var name = E.chainFromPool(seed + '|' + salt, pool, tick, 0);
+      var stem = E.stemOf(name);
+      var guard = 0;
+      while (usedStems[stem] && guard < 8) {
+        guard += 1;
+        name = E.chainFromPool(seed + '|' + salt, pool, tick, guard * 61);
+        stem = E.stemOf(name);
+      }
+      usedStems[stem] = 1;
+      return name;
+    }
+    return { prov: level(N.prov, 'prov'), city: level(N.city, 'city'),
+      county: level(N.county, 'county'), town: level(N.town, 'town') };
   };
 
   /* 已物化的节点：直接放进 state（只有玩家自己的岗位这一处） */

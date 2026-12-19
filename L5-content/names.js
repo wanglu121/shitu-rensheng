@@ -10,25 +10,25 @@
 
   var C = ST.content = ST.content || {};
 
+  /* 统一实体生成器供给（wang 2026-12-19）：姓氏/名/地名池不再是
+   * 固定几个名字——人名组合空间数百万，地名每层级 512 个组合名。
+   * 临江省是经济大省高配专属省，不入普通生成池（entitygen 禁用干），
+   * 临江只在高配语境（posts.js pinnedProv）出现。 */
+  var E = ST.svc && ST.svc.entity;
+  if (!E && typeof require === 'function') {
+    /* Node 直载（systemtest 等不走 index.html 顺序）时自带生成器 */
+    try { require('../L2-services/entitygen.js'); E = ST.svc.entity; } catch (e) { /* 浏览器走 script 顺序 */ }
+  }
   C.names = {
-    _src: '3.5.2 命名池（每局虚构）',
+    _src: '3.5.2 命名池（每局虚构，统一实体生成器供给）',
 
-    surnames: ('赵钱孙李周吴郑王冯陈褚卫蒋沈韩杨朱秦尤许何吕施张孔曹严华金魏陶姜' +
-               '谢邹喻柏水窦章云苏潘葛奚范彭郎鲁韦昌马苗凤花方俞任袁柳鲍史唐费廉岑薛雷贺倪汤').split(''),
+    surnames: E.pools.surnames.slice(),
+    given1: E.pools.given1.slice(),
+    given2: E.pools.given2.slice(),
 
-    /* 单字名（与姓氏组合）；偏中性、偏正面的常用字 */
-    given1: ('伟刚勇毅俊峰强军平保东文辉力明永健世广志义兴良海山仁波宁贵福生龙元全国胜学祥才发武新利清飞彬富顺信子杰涛昌成康星光天达安岩中茂进林有坚和彪博诚先敬震振壮会思群豪心邦承乐绍功松善厚庆磊民友裕河哲江超浩亮政谦亨奇固之轮翰朗伯宏言若鸣朋斌梁栋维启克伦翔旭鹏泽晨辰士以建家致树炎德行时泰盛雄琛钧冠策腾楠榕风航弘').split(''),
-
-    /* 双字名的第二字，用于组合出更自然的名字 */
-    given2: ('华建文军明志强伟峰涛辉刚勇毅俊宁康乐安和平清云海山川江河春夏秋冬梅兰竹菊花红霞云凤荣华富贵福禄寿喜').split(''),
-
-    /* 虚构省 / 市 / 县 名称骨架（首字取自地名用字池） */
-    /* 临江省是经济大省高配专属省（书记高配入政议局，wang
-     * 2026-12-19），不入普通省名池：普通省份不得再叫临江，
-     * 临江只在高配语境（posts.js pinnedProv）出现。 */
-    prov: ['岳湾省', '望海省', '河东省', '云岭省', '南浦省', '北原省', '海西省', '中州省'],
-    city: ['随云市', '青川市', '临水市', '潮阳市', '白沙市', '石鼓市', '安平市', '东岭市'],
-    county: ['随云县', '云溪县', '白水县', '青坪县', '南岭县', '河东县', '柳塘县', '望江县'],
+    prov: E.poolSupply('prov', 512),
+    city: E.poolSupply('city', 512),
+    county: E.poolSupply('county', 512),
 
     /* 省直部门 / 市直部门 / 县直部门 名称骨架 */
     provinceDept: ['省发展改革委员会', '省财政厅', '省自然资源厅', '省住房和城乡建设厅',
@@ -46,7 +46,9 @@
     townDept: ['镇综合办公室', '镇财政所', '镇经济发展办公室', '镇社会事务办公室',
                '镇综合行政执法队', '镇农业农村服务中心', '镇便民服务中心', '镇卫生院',
                '镇中心学校', '镇派出所', '镇司法所', '镇自然资源所'],
-    village: ['望江村', '柳塘村', '青坪村', '白水村', '南岭村', '云溪村', '安平村', '石鼓村'],
+    village: E.poolSupply('village', 512),
+    community: E.poolSupply('community', 512),
+    street: E.poolSupply('street', 512),
 
     /* 企业名骨架（招商事件用） */
     corp: ['宏远实业', '恒达控股', '联创建材', '中泰物流', '鑫源能源', '博远科技',
@@ -86,35 +88,14 @@
     return rng.pick(pool) || exclude || '县人民政府办公室';
   };
 
-  /* 生成一个人名：姓氏 + 1~2 字名 */
-  C.personName = function (rng) {
-    var n = C.names;
-    var s = rng.pick(n.surnames);
-    if (rng.chance(0.55)) return s + rng.pick(n.given1);
-    return s + rng.pick(n.given1) + rng.pick(n.given2);
-  };
-
-  /* 女性名用字（2026-11-20 用户口径：玩家默认男性，配偶名字要像女名） */
-  C.names.fgiven1 = ('婷娟丽静燕芳娜敏霞雪梅琳莉萍玲倩妍婧媛薇洁慧颖珊妮佳怡欣悦菲蕾璐璇丹芸琪婉嫣翠绮春兰凤红月英菊妮婵莎蔓菱芸霞').split('');
-  C.names.fgiven2 = ('婷娟丽静芳娜霞雪梅琳莉萍玲倩妍媛薇洁慧颖珊妮佳怡欣悦菲蕾璐璇芸琪婉嫣翠绮兰凤红月华英菊嫣然晴朗玥晗汐悦彤').split('');
-
-  /* 女性人名 */
-  C.femaleName = function (rng) {
-    var n = C.names;
-    var s = rng.pick(n.surnames);
-    if (rng.chance(0.30)) return s + rng.pick(n.fgiven1) + rng.pick(n.fgiven1);   /* 叠字风 */
-    return s + rng.pick(n.fgiven1) + (rng.chance(0.6) ? rng.pick(n.fgiven2) : '');
-  };
-
-  /* 子女名：随父姓（玩家默认男性，一家同姓——用户 2026-11-20「一家四口四个姓」纠偏），
-   * 名按性别取字：儿子用 given 库、女儿用女名库。 */
+  /* 人名生成统一走实体生成器（签名兼容旧调用） */
+  C.personName = function (rng) { return E.personName(rng); };
+  C.names.fgiven1 = E.pools.fgiven1.slice();
+  C.names.fgiven2 = E.pools.fgiven2.slice();
+  C.femaleName = function (rng) { return E.femaleName(rng); };
+  /* 子女名随父姓（用户 2026-11-20「一家四口四个姓」纠偏） */
   C.childName = function (rng, surname, female) {
-    var n = C.names;
-    var g1 = female ? n.fgiven1 : n.given1;
-    var g2 = female ? n.fgiven2 : n.given2;
-    var s = surname || rng.pick(n.surnames);
-    if (rng.chance(0.55)) return s + rng.pick(g1);
-    return s + rng.pick(g1) + rng.pick(g2);
+    return E.childName(rng, surname, female);
   };
 
 })(typeof window !== 'undefined'

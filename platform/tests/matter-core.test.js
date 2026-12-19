@@ -774,7 +774,7 @@ function run() {
   t('三条线均有权力工具箱与跨线角色', lineProfiles.every(lp => lp.toolbox.money.length &&
     lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
     lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
-    lp.toolbox.crossLineRole && lp.projects.length === 3 && lp.matters.length === 96));
+    lp.toolbox.crossLineRole && lp.projects.length === 3 && [192, 288, 384].includes(lp.matters.length)));
   t('三条线工具箱权力形状可分辨',
     MC.LINE_PROFILES.mca.toolbox.resources.join().includes('救助与安置名额') &&
     MC.LINE_PROFILES.justice.toolbox.resources.join().includes('行政复议决定权') &&
@@ -848,10 +848,10 @@ function run() {
   /* 委员会四线：组织、宣传、政法、纪检监察的权力形状不能互换。 */
   const partyLines = ['org', 'prop', 'polaff', 'superv'];
   const partyProfiles = partyLines.map(line => MC.LINE_PROFILES[line]);
-  t('委员会四线均有工具箱、3项目、96处境', partyProfiles.every(lp => lp && lp.toolbox.money.length &&
+  t('委员会四线均有工具箱、3项目、扩池处境（192/288/384）', partyProfiles.every(lp => lp && lp.toolbox.money.length &&
     lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
     lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
-    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.projects.length === 3 && [192, 288, 384].includes(lp.matters.length) &&
     lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
   t('委员会四线权力形状可分辨', MC.LINE_PROFILES.org.toolbox.resources.join().includes('机构编制与领导职数') &&
     MC.LINE_PROFILES.prop.toolbox.resources.join().includes('出版版权广电监管') &&
@@ -892,7 +892,7 @@ function run() {
     new Set(frames.map(r => r.spec.context.decisionObject)).size >= 6 &&
     /区县/.test(frames[1].spec.title + frames[1].spec.body) && /市县|全省/.test(frames[2].spec.title + frames[2].spec.body) &&
     /省份/.test(frames[3].spec.title + frames[3].spec.body) && frames[6].spec.body.includes('不能先承诺')));
-  const supervSeed = MC.lineMatters('superv').find(m => m.id.includes('-inquiry-pressure-'));
+  const supervSeed = MC.lineMatters('superv').find(m => m.id.startsWith('superv-inquiry-pressure-'));
   const supervAdapted = MC.adaptSeed(cl, supervSeed, partyChiefInputs.superv, { dryRun: true });
   t('纪检处境体现打听案情压力并互锁案件项目',
     supervAdapted.spec.options[0].label.includes('登记打听干预') &&
@@ -941,10 +941,10 @@ function run() {
   /* 办公综合四线：委员会办公厅、政府综合、政府办公厅、发展改革。 */
   const officeLines = ['office', 'gov', 'govOffice', 'dev'];
   const officeProfiles = officeLines.map(line => MC.LINE_PROFILES[line]);
-  t('办公综合四线均有工具箱、3项目、96处境', officeProfiles.every(lp => lp && lp.toolbox.money.length &&
+  t('办公综合四线均有工具箱、3项目、扩池处境（192/288/384）', officeProfiles.every(lp => lp && lp.toolbox.money.length &&
     lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
     lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
-    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.projects.length === 3 && [192, 288, 384].includes(lp.matters.length) &&
     lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
   t('办公综合四线权力形状可分辨',
     MC.LINE_PROFILES.office.toolbox.resources.join().includes('保密审查') &&
@@ -1029,10 +1029,10 @@ function run() {
   /* 经济四线：技术发展、金融资产监督管理、税务、烟草专卖。 */
   const economyLines = ['tech', 'fsr', 'tax', 'tobacco'];
   const economyProfiles = economyLines.map(line => MC.LINE_PROFILES[line]);
-  t('经济四线均有工具箱、3项目、96处境', economyProfiles.every(lp => lp && lp.toolbox.money.length &&
+  t('经济四线均有工具箱、3项目、扩池处境（192/288/384）', economyProfiles.every(lp => lp && lp.toolbox.money.length &&
     lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
     lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
-    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.projects.length === 3 && [192, 288, 384].includes(lp.matters.length) &&
     lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
   t('经济四线权力形状可分辨',
     MC.LINE_PROFILES.tech.toolbox.resources.join().includes('高新技术企业认定') &&
@@ -1108,10 +1108,10 @@ function run() {
   /* 民生四线：卫生健康、人力资源和社会保障、公安、文化和旅游。 */
   const livelihoodLines = ['health', 'hrss', 'pub', 'culture'];
   const livelihoodProfiles = livelihoodLines.map(line => MC.LINE_PROFILES[line]);
-  t('民生四线均有工具箱、3项目、96处境', livelihoodProfiles.every(lp => lp && lp.toolbox.money.length &&
+  t('民生四线均有工具箱、3项目、扩池处境（192/288/384）', livelihoodProfiles.every(lp => lp && lp.toolbox.money.length &&
     lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
     lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
-    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.projects.length === 3 && [192, 288, 384].includes(lp.matters.length) &&
     lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
   t('民生四线权力形状可分辨',
     MC.LINE_PROFILES.health.toolbox.resources.join().includes('医保基金监管') &&
@@ -1192,10 +1192,10 @@ function run() {
   /* 建设四线：应急管理、住房和城乡建设（含城管）、交通运输、农业农村。 */
   const constructionLines = ['mem', 'housing', 'transport', 'agri'];
   const constructionProfiles = constructionLines.map(line => MC.LINE_PROFILES[line]);
-  t('建设四线均有工具箱、3项目、96处境', constructionProfiles.every(lp => lp && lp.toolbox.money.length &&
+  t('建设四线均有工具箱、3项目、扩池处境（192/288/384）', constructionProfiles.every(lp => lp && lp.toolbox.money.length &&
     lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
     lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
-    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.projects.length === 3 && [192, 288, 384].includes(lp.matters.length) &&
     lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
   t('建设四线权力形状可分辨',
     MC.LINE_PROFILES.mem.toolbox.resources.join().includes('安全生产执法检查') &&
@@ -1290,10 +1290,10 @@ function run() {
   const judicialLines = ['court', 'proc', 'cyber', 'edu'];
   const judicialSys = { court: 'court', proc: 'procuratorate', cyber: 'party', edu: 'gov' };
   const judicialProfiles = judicialLines.map(line => MC.LINE_PROFILES[line]);
-  t('司法网信教育四线均有工具箱、3项目、96处境', judicialProfiles.every(lp => lp && lp.toolbox.money.length &&
+  t('司法网信教育四线均有工具箱、3项目、扩池处境（192/288/384）', judicialProfiles.every(lp => lp && lp.toolbox.money.length &&
     lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
     lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
-    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.projects.length === 3 && [192, 288, 384].includes(lp.matters.length) &&
     lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
   t('司法网信教育四线权力形状可分辨',
     MC.LINE_PROFILES.court.toolbox.resources.join().includes('执行查控与案款发放') &&
@@ -1391,10 +1391,10 @@ function run() {
   const auditWaterLines = ['audit', 'water', 'united', 'policy'];
   const auditWaterSys = { audit: 'gov', water: 'gov', united: 'party', policy: 'party' };
   const auditWaterProfiles = auditWaterLines.map(line => MC.LINE_PROFILES[line]);
-  t('审计水利统战政研四线均有工具箱、3项目、96处境', auditWaterProfiles.every(lp => lp && lp.toolbox.money.length &&
+  t('审计水利统战政研四线均有工具箱、3项目、扩池处境（192/288/384）', auditWaterProfiles.every(lp => lp && lp.toolbox.money.length &&
     lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
     lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
-    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.projects.length === 3 && [192, 288, 384].includes(lp.matters.length) &&
     lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
   t('审计水利统战政研四线权力形状可分辨',
     MC.LINE_PROFILES.audit.toolbox.resources.join().includes('问题线索移送') &&
@@ -1491,10 +1491,10 @@ function run() {
   const ordinaryLines = ['power', 'data', 'natres', 'mee', 'npc'];
   const ordinarySys = { power: 'gov', data: 'gov', natres: 'gov', mee: 'gov', npc: 'peoplecongress' };
   const ordinaryProfiles = ordinaryLines.map(line => MC.LINE_PROFILES[line]);
-  t('最普通档五线均有工具箱、3项目、96处境且量级下调', ordinaryProfiles.every(lp => lp && lp.toolbox.money.length &&
+  t('最普通档五线均有工具箱、3项目、扩池处境（192/288/384）且量级下调', ordinaryProfiles.every(lp => lp && lp.toolbox.money.length &&
     lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
     lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
-    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.projects.length === 3 && [192, 288, 384].includes(lp.matters.length) &&
     lp.projects.every(pr => pr.impact >= 31 && pr.impact <= 35) &&
     lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
   t('最普通档五线权力形状可分辨',
@@ -1631,7 +1631,9 @@ function run() {
   const orgMatters = MC.lineMatters('org');
   const sameDomainGroups = new Set(orgMatters.filter(m => m.context.domain === orgMatters[0].context.domain)
     .map(m => m.options.map(o => o.label).join('|')));
-  t('同领域8形态选项组互不相同', sameDomainGroups.size === 8);
+  t('同领域8形态×组合变体选项组互不相同', sameDomainGroups.size ===
+    orgMatters.filter(m => m.context.domain === orgMatters[0].context.domain).length &&
+    sameDomainGroups.size >= 16);
   const optCore = { month: 5, matters: [], repetition: { seed: {}, conflict: {}, skeleton: {}, domain: {}, optionGroup: {} } };
   MC.recordRepetition(optCore, { seedId: 's1', options: [{ label: '甲' }, { label: '乙' }] });
   t('选项组6个月冷却', MC.cooldownHit(optCore,

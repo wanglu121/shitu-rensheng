@@ -81,9 +81,11 @@
     var cn = ensure(s);
     var ln = cn.lines[line] = cn.lines[line] || {};
     if (!ln.people || !ln.people.length) {
-      var rng = stream(s, line + '|people');
       ln.people = [];
-      for (var i = 0; i < POOL.people; i++) ln.people.push(C.personName(rng));
+      for (var i = 0; i < POOL.people; i++)
+        ln.people.push(ST.svc.entity
+          ? ST.svc.entity.claimPerson(s, 'canon|' + line + '|' + i)
+          : C.personName(stream(s, line + '|people')));
     }
     return ln.people;
   };
@@ -92,7 +94,11 @@
   C.canonSubunits = function (s) {
     var cn = ensure(s);
     if (!cn.subunits || !cn.subunits.length) {
-      cn.subunits = pickN(stream(s, 'subunits'), C.names.subunit, POOL.subunits);
+      cn.subunits = [];
+      for (var i = 0; i < POOL.subunits; i++)
+        cn.subunits.push(ST.svc.entity
+          ? ST.svc.entity.claimCorp(s, 'canon|subunit|' + i)
+          : pickN(stream(s, 'subunits'), C.names.subunit, 1)[0]);
     }
     return cn.subunits;
   };
@@ -101,7 +107,11 @@
   C.canonCorps = function (s) {
     var cn = ensure(s);
     if (!cn.corps || !cn.corps.length) {
-      cn.corps = pickN(stream(s, 'corps'), C.names.corp, POOL.corps);
+      cn.corps = [];
+      for (var i = 0; i < POOL.corps; i++)
+        cn.corps.push(ST.svc.entity
+          ? ST.svc.entity.claimCorp(s, 'canon|corp|' + i)
+          : pickN(stream(s, 'corps'), C.names.corp, 1)[0]);
     }
     return cn.corps;
   };

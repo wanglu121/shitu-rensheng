@@ -29,6 +29,7 @@
       ledgers: MC.newLedgers(), routineLog: [], resultLog: [], seatProfileId: null, supplyProfileId: null,
       repetition: { seed: {}, conflict: {}, skeleton: {} }, supplyLog: [], handlingLog: [],
       careerUsed: { seed: {}, kind: {}, topic: {}, optionGroup: {}, form: {} },
+      entityUsed: null,
       escalationQueue: [], escalationSeq: 0,
       grassrootsCadres: null, grassrootsHistory: [],
       handoverRecords: [], handoverSeq: 0, seatTenure: null,
@@ -74,6 +75,20 @@ matters: [], projects: []
     core.careerUsed = core.careerUsed || { seed: {}, kind: {}, topic: {}, optionGroup: {}, form: {} };
     ['seed','kind','topic','optionGroup','form'].forEach(function (k) {
       core.careerUsed[k] = core.careerUsed[k] || {}; });
+    /* 实体生涯已用账（人名/属地/机构/项目）：随存档持久化，读档不重抽。
+     * core 建制前 people/canon 在 state 上记的账合并进来，不分家。 */
+    if (ST.svc.entity) {
+      var entityLedger = ST.svc.entity.ledger(core);
+      if (s.entityUsed && s.entityUsed !== entityLedger) {
+        Object.keys(s.entityUsed).forEach(function (k) {
+          Object.keys(s.entityUsed[k] || {}).forEach(function (n) {
+            if (entityLedger[k] && !entityLedger[k][n])
+              entityLedger[k][n] = s.entityUsed[k][n];
+          });
+        });
+        s.entityUsed = entityLedger;
+      }
+    }
     core.escalationQueue = core.escalationQueue || [];
     core.escalationSeq = core.escalationSeq || 0;
     core.grassrootsCadres = core.grassrootsCadres || null;
@@ -1249,7 +1264,23 @@ matters: [], projects: []
    * 条线不是题材包：每条线先定义管什么钱/人/名额/许可执法、评价压力、
    * 红线、典型对手和跨线角色，再由领域处境生成事项。同一处境到市/省/部
    * 或副职/内设/科员时，adaptSeed 会换决策对象与权力动词，而不是原样复用。 */
-  function lineMatter(line, domain, form, domainIndex) {
+  /* 深度分档（wang 2026-12-19 定档不变）：最普通7线少扩、稍完整5线
+   * 中扩、最实24线重点扩。扩池方式是组合变体生成，不是堆模板：
+   * 领域×冲突形态×子对象×并发因素（条线权力工具箱的钱/名额/许可/
+   * 人群具体名词），正文与选项随组合变。 */
+  var LINE_DEPTH_TIER = {
+    ordinary: ['united', 'policy', 'power', 'data', 'natres', 'mee', 'npc'],
+    mid: ['cyber', 'edu', 'audit', 'water', 'justice']
+  };
+  function lineVariantCount(line) {
+    if (LINE_DEPTH_TIER.ordinary.indexOf(line) >= 0) return 2;
+    if (LINE_DEPTH_TIER.mid.indexOf(line) >= 0) return 3;
+    return 4;
+  }
+  MC.lineVariantCount = lineVariantCount;
+  function lineMatter(line, domain, form, domainIndex, variant, toolbox) {
+    variant = variant || 0;
+    toolbox = toolbox || {};
     /* 8种冲突形态：同一领域在不同形态下卡点、期限和取舍都不同，
      * 选项随形态变，不再12领域x4形态共用同一组选项。 */
     var forms = [
@@ -1266,7 +1297,7 @@ matters: [], projects: []
         body: function (d) { return d.opponent + '放话：不放宽' + d.sticking + '的口径就停办。' + d.actor + '怕服务中断，让步一次，口径以后就守不住。'; },
         tails: [{ robust: '，口径不让、运转另找替代', aggressive: '，停办要挟不接受', harmonious: '，先保运转、口径分步收紧', delay: '，先稳住对方再说' }, { robust: '，守住底线、备好替代方案', aggressive: '，停办就换承接方', harmonious: '，过渡期保留、到期收紧', delay: '，先答应下来再慢慢谈' }, { robust: '，不放宽口径、另找承接力量', aggressive: '，通报要挟行为', harmonious: '，分步收紧、先保服务不断', delay: '，暂缓表态观察' }] },
       { key: 'audit-return', suffix: '报送被核验打回', scale: 3,
-        body: function (d) { return '上月报送的' + d.object + '被核验打回：' + d.sticking + '没有闭环。' + d.opponent + '想先销号，' + d.actor + '还在等结果。'; },
+        body: function (d) { return '上月报送的' + d.object + '被核验打回：' + d.sticking + '没有闭环。' + d.opponent + '想先报完成，' + d.actor + '还在等结果。'; },
         tails: [{ robust: '，逐项整改后重新报验', aggressive: '，追究报送失实', harmonious: '，先整改无争议项', delay: '，等下轮核验再处理' }, { robust: '，整改闭环后重新报送', aggressive: '，通报报送单位', harmonious: '，先办结无争议项、争议项挂账', delay: '，先办结再慢慢整改' }, { robust: '，逐项对账后报验', aggressive: '，约谈报送负责人', harmonious: '，单位自查、县里复验', delay: '，等核验口径明确' }] },
       { key: 'sequencing', suffix: '批次顺序吵翻了', scale: 3,
         body: function (d) { return d.actor + '为谁先进第一批吵翻了，' + d.opponent + '还想插队。' + d.resource + '只够先办一批，顺序不定，后面全堵住。'; },
@@ -1284,8 +1315,73 @@ matters: [], projects: []
     var tailHash = 0, tailKey = line + '|' + domain.key + '|' + f.key;
     for (var thi = 0; thi < tailKey.length; thi++) tailHash = (tailHash * 31 + tailKey.charCodeAt(thi)) >>> 0;
     var tails = f.tails[tailHash % f.tails.length];
-    var n = { people: 18 + domainIndex * 7 + form * 11, money: 120 + domainIndex * 85 + form * 160,
-      days: 7 + ((domainIndex + form * 3) % 4) * 7 };
+    var n = { people: 18 + domainIndex * 7 + form * 11 + variant * 13,
+      money: 120 + domainIndex * 85 + form * 160 + variant * 90,
+      days: 7 + ((domainIndex + form * 3 + variant) % 4) * 7 };
+    /* ---- 组合变体轴 ---- */
+    var objectParts = String(domain.object).split(/与|和|、|及/)
+      .map(function (x) { return x.trim(); }).filter(function (x) { return x.length >= 3; });
+    var focus = objectParts.length > 1
+      ? objectParts[(variant + form) % objectParts.length] : domain.object;
+    var concurrentTypes = ['money', 'quotas', 'permits', 'people'];
+    var concurrentType = concurrentTypes[(variant + form + domainIndex) % 4];
+    var concurrentPool = toolbox[concurrentType] || [];
+    /* 并发名词必须与领域相关（共享二字词组），不拿安置岗位卡养老床位 */
+    var domainText = domain.object + domain.resource + domain.actor + domain.sticking;
+    function relevance(noun) {
+      var score = 0;
+      for (var ci = 0; ci + 1 < noun.length; ci++)
+        if (domainText.indexOf(noun.slice(ci, ci + 2)) >= 0) score += 1;
+      return score;
+    }
+    var concurrentNoun = domain.resource, bestRel = 0;
+    concurrentPool.forEach(function (noun, ni) {
+      var rel = relevance(noun) +
+        ((ni + variant + form) % Math.max(1, concurrentPool.length) === 0 ? 0.5 : 0);
+      if (rel > bestRel) { bestRel = rel; concurrentNoun = noun; }
+    });
+    if (bestRel < 1) concurrentNoun = concurrentType === 'people' ? domain.actor : domain.resource;
+    var concurrentClause = {
+      money: '偏偏' + concurrentNoun + '今年只到位约六成，缺口约' + n.money +
+        '万元，要从这件事的盘子里挤，财政那边已经打了招呼。',
+      quotas: '偏偏' + concurrentNoun + '本批次已经排满，硬插一批就要挤掉别家，排队名单公示在墙上。',
+      permits: '偏偏' + concurrentNoun + '的办理窗口本月只剩' + n.days +
+        '天，逾期就要重新排队，窗口那边不给通融。',
+      people: '偏偏' + concurrentNoun + '已经联名反映两次，约' + n.people +
+        '人等答复，再拖就要去上级部门。'
+    }[concurrentType];
+    var variantObject = variant === 0 ? domain.object
+      : focus + '（' + concurrentNoun + '）';
+    var suffixVariants = {
+      scarcity: ['资源不够分', '盘子只够六成', '先给谁吵翻了'],
+      compliance: ['报了完成，事没办成', '台账好看，现场对不上', '销号了，问题还在'],
+      deadline: ['考核节点只剩几天', '节点压到跟前了', '月底要交账'],
+      pressure: ['对方拿停办要挟', '不放宽就停摆', '承接方撂挑子'],
+      'audit-return': ['报送被核验打回', '核验没过关', '整改清单退回来了'],
+      sequencing: ['批次顺序吵翻了', '谁先进第一批', '排队名单有人不服'],
+      capacity: ['基层接不住', '人手场地都缺', '任务压下去变了样'],
+      public: ['投诉已经公开化', '联名反映压不住', '舆情已经起来了']
+    };
+    var titleSuffix = (suffixVariants[f.key] || [f.suffix])[
+      (variant + domainIndex) % (suffixVariants[f.key] || [f.suffix]).length];
+    var variantTails = {
+      money: { robust: '，' + concurrentNoun + '同步对表公示',
+        aggressive: '，' + concurrentNoun + '不留缺口',
+        harmonious: '，' + concurrentNoun + '分两批对表兑现',
+        delay: '，' + concurrentNoun + '等下一批到位再说' },
+      quotas: { robust: '，' + concurrentNoun + '名单同步公示',
+        aggressive: '，' + concurrentNoun + '不留插队口子',
+        harmonious: '，' + concurrentNoun + '分两批排队公示',
+        delay: '，' + concurrentNoun + '等下一批名额' },
+      permits: { robust: '，' + concurrentNoun + '窗口时限一并定死',
+        aggressive: '，' + concurrentNoun + '逾期不补办',
+        harmonious: '，' + concurrentNoun + '分两批报批',
+        delay: '，' + concurrentNoun + '等下个窗口再办' },
+      people: { robust: '，当面答复' + concurrentNoun + '并公示时限',
+        aggressive: '，先查带头造谣的，再答复' + concurrentNoun,
+        harmonious: '，先答复' + concurrentNoun + '最集中的诉求',
+        delay: '，等' + concurrentNoun + '反映平息再说' }
+    }[concurrentType];
     var projectEffects = {
       robust: { progress: 2, quality: 9, legitimacy: 7, support: 5, cost: 5, debt: 1, momentum: 6 },
       aggressive: { progress: 7, quality: -5, legitimacy: -8, support: -7, debt: 10, risk: 11, momentum: 8 },
@@ -1300,7 +1396,10 @@ matters: [], projects: []
       if (strategy === 'aggressive' && domain.redline) e.riskEntry = '强推触碰' + domain.redline;
       return e;
     }
-    var bodyText = f.body(domain, n) + (domain.quantity ? domain.quantity + '。' : '');
+    var bodyText = (variant > 0 && focus !== domain.object
+        ? '这回卡的是' + focus + '这一头。' : '') +
+      f.body(domain, n) + concurrentClause +
+      (domain.quantity ? domain.quantity + '。' : '');
     /* 专线形态正文句式按同一哈希分化，避免同一句跨 36 线复演。 */
     var bodyVariants = [
       ['先报了，核验时会被打回', '抢报完成，核验过不了关', '先报上去，抽查时会被退回'],
@@ -1314,28 +1413,34 @@ matters: [], projects: []
         bodyText = bodyText.replace(group[0], group[tailHash % group.length]);
     });
     return {
-      id: line + '-' + domain.key + '-' + f.key, line: line, curated: true,
-      title: domain.object + '：' + f.suffix,
+      id: line + '-' + domain.key + '-' + f.key + '-v' + variant,
+      line: line, curated: true,
+      title: variantObject + '：' + titleSuffix,
       body: bodyText,
-      topic: domain.object + '：' + f.suffix, conflict: bodyText, scale: f.scale,
+      topic: variantObject + '：' + titleSuffix, conflict: bodyText, scale: f.scale,
       weight: f.scale >= 4 ? 3 : 2, projectId: domain.project,
       escalationFlags: ['cross-township', 'collective-complaint', 'county-rule', 'county-funding', 'major-institution-risk'],
-      context: { object: domain.object, sticking: domain.sticking, opponent: domain.opponent,
+      context: { object: variantObject, baseObject: domain.object, focus: focus,
+        concurrentType: concurrentType, concurrentNoun: concurrentNoun,
+        variant: variant, sticking: domain.sticking, opponent: domain.opponent,
         resource: domain.resource, actor: domain.actor, domain: domain.key, form: f.key,
         evaluation: domain.evaluation, redline: domain.redline,
         returnInfo: domain.returnInfo, deadlineText: '本月底前' },
       options: [
-        { label: domain.robust + tails.robust, strategy: 'robust', effects: effects('robust', { perf: 88, trust: 2, team: -1, rep: 4, risk: -2 }) },
-        { label: domain.aggressive + tails.aggressive, strategy: 'aggressive', effects: effects('aggressive', { perf: 79, trust: 3, team: -3, rep: -3, risk: 5 }) },
-        { label: domain.harmonious + tails.harmonious, strategy: 'harmonious', effects: effects('harmonious', { perf: 76, trust: 0, team: 4, rep: 2, risk: 1 }) },
-        { label: domain.delay + tails.delay, strategy: 'delay', effects: effects('delay', { perf: 43, trust: -4, team: -1, rep: -5, risk: 7 }) }
+        { label: domain.robust + tails.robust + variantTails.robust, strategy: 'robust', effects: effects('robust', { perf: 88, trust: 2, team: -1, rep: 4, risk: -2 }) },
+        { label: domain.aggressive + tails.aggressive + variantTails.aggressive, strategy: 'aggressive', effects: effects('aggressive', { perf: 79, trust: 3, team: -3, rep: -3, risk: 5 }) },
+        { label: domain.harmonious + tails.harmonious + variantTails.harmonious, strategy: 'harmonious', effects: effects('harmonious', { perf: 76, trust: 0, team: 4, rep: 2, risk: 1 }) },
+        { label: domain.delay + tails.delay + variantTails.delay, strategy: 'delay', effects: effects('delay', { perf: 43, trust: -4, team: -1, rep: -5, risk: 7 }) }
       ]
     };
   }
-  function buildLineMatters(line, domains) {
+  function buildLineMatters(line, domains, toolbox) {
     var out = [];
+    var variants = lineVariantCount(line);
     domains.forEach(function (d, i) {
-      for (var form = 0; form < 8; form++) out.push(lineMatter(line, d, form, i));
+      for (var form = 0; form < 8; form++)
+        for (var v = 0; v < variants; v++)
+          out.push(lineMatter(line, d, form, i, v, toolbox));
     });
     return out;
   }
@@ -3036,7 +3141,7 @@ matters: [], projects: []
 
   };
   Object.keys(MC.LINE_PROFILES).forEach(function (line) {
-    MC.LINE_PROFILES[line].matters = buildLineMatters(line, MC.LINE_PROFILES[line].domains);
+    MC.LINE_PROFILES[line].matters = buildLineMatters(line, MC.LINE_PROFILES[line].domains, MC.LINE_PROFILES[line].toolbox);
   });
   MC.lineMatters = function (line) {
     return MC.LINE_PROFILES[line] ? MC.LINE_PROFILES[line].matters : [];
@@ -3266,7 +3371,9 @@ matters: [], projects: []
     profile.teamScenario = id.teamScenario ? clone(id.teamScenario) : profile.teamScenario || null;
     /* 属地是座位的一部分：同级平调换县/市/省，座位标识随属地变，
      * 旧属地未结事项移交继任者；生涯已用账在 core 上不随座位重置。 */
-    profile.place = id.place || id.placeName || profile.place || null;
+    profile.place = id.place || id.placeName || profile.place ||
+      (id.band === 'province' ? id.prov : id.band === 'city' ? id.city :
+       id.band === 'town' ? id.town : id.county) || null;
     if (profile.place && profile.id.indexOf('-place-') < 0)
       profile.id = profile.id + '-place-' + profile.place;
     profile.portfolioPlan = id.portfolioPlan ? clone(id.portfolioPlan) : profile.portfolioPlan || null;
@@ -5057,6 +5164,26 @@ matters: [], projects: []
       cohesion: jitter('cohesion', arch.cohesion),
       industryHeat: jitter('industry', arch.industryHeat) };
   };
+  /* 属地变体落点：选项/正文里的下级地名走生成器+生涯账，同属地
+   * 固定8个、换属地新名（旧固定落点表跨属地全重复）。镇街直接用
+   * 村/社区干部实体的单位名，人地对应。 */
+  MC.variantPlacesFor = function (core, profile) {
+    var kind = teamKind(profile);
+    var pp = MC.placeProfileFor(profile);
+    if ((kind === 'town' || kind === 'street') && MC.grassrootsCadresFor) {
+      var roster = MC.grassrootsCadresFor(core, profile);
+      if (roster) return roster.cadres.map(function (c) { return c.unit; });
+    }
+    var level = kind === 'city' ? 'county' : kind === 'province' ? 'city' :
+      kind === 'central' ? 'prov' : 'town';
+    var out = [];
+    for (var i = 0; i < 8; i++) {
+      out.push(ST.svc.entity
+        ? ST.svc.entity.claimPlace(core, level, 'variant|' + pp.place + '|' + i)
+        : pp.place);
+    }
+    return out;
+  };
   /* 画像并发因素：同一处境在不同属地卡点不同。按事项类别选相关轴，
    * 只在该轴压力高时出现，避免每件正文都缀同一句画像尾巴。 */
   var PLACE_CLAUSES = {
@@ -5595,9 +5722,9 @@ matters: [], projects: []
     }[band] || bandInfo('county');
   }
   MC.bandInfo = bandInfo;
-  var TEAM_NAMES = ['陈建国','刘秀英','王志强','张丽华','李国栋','赵敏','周文斌','吴海燕','郑天明','孙晓梅',
-    '马俊杰','朱红梅','胡永强','郭子健','何雪松','罗玉兰','梁广生','宋佳怡','谢长青','韩冬梅',
-    '徐国强','林小燕','高志远','冯玉珍','董建军','萧文博','程秀兰','袁国栋']; /* 28人≥中央名册23，不重名 */
+  /* 班子成员名走统一实体生成器+生涯已用账（旧28人固定池在636月生涯
+   * 里每人平均重复9次）：同属地同班子重建拿回原名，换属地/升层级/
+   * 进中央拿新名且不与生涯已见任何人重名。中央名册同理。 */
   var TEAM_TRAITS = ['保项目','争资金','护下属','避责任','抢政绩','守程序','保民生','稳队伍'];
   function teamKind(profile) {
     if (!profile) return 'county';
@@ -6274,9 +6401,12 @@ matters: [], projects: []
         portfolioTransfers: clone(roleDefs.portfolioTransfers || []),
         portfolioMap: clone(roleDefs.portfolioMap || {}),
         members: roleDefs.map(function (d, i) {
-          var shuffled = TEAM_NAMES.slice().sort(function (a, b2) {
-            return hash(seedBase + '|name|' + a) - hash(seedBase + '|name|' + b2); });
-          var name = shuffled[i % shuffled.length];
+          var teamPlace = MC.placeProfileFor(profile).place;
+          if (ST.svc.entity && teamPlace) ST.svc.entity.reservePlace(core, teamPlace);
+          var name = ST.svc.entity
+            ? ST.svc.entity.claimPerson(core,
+                'team|' + band + '|' + teamPlace + '|' + d.role)
+            : '班子成员' + (i + 1);
           return { id: 'team-' + band + '-' + d.role, role: d.role, name: name, title: d.title,
             portfolio: d.portfolio, lines: d.lines,
             portfolioBlocks: clone(d.portfolioBlocks || []),
@@ -6777,7 +6907,7 @@ matters: [], projects: []
       MC.transition(core, matter, 'implementing', outcomeText + '，交承办单位实施');
       if (outcome === 'modified' || hash(topic.key + '|followup') < 0.45)
         MC.scheduleConsequence(core, { originMatterId: matter.id, kind: 'team-meeting-followup',
-          dueMonth: month + 2, payload: { teamFollowup: { kind: 'implementation', title: topic.title,
+          dueMonth: month + 2, payload: { teamFollowup: { kind: 'implementation', title: topic.title, place: profile.place,
             outcome: outcome, domain: topic.domain, meeting: topic.meeting,
             proposerRole: topic.proposerRole, scopeFactor: matter.scopeFactor } } });
       else MC.scheduleConsequence(core, { originMatterId: matter.id, kind: 'team-meeting-close',
@@ -6785,14 +6915,14 @@ matters: [], projects: []
     } else if (outcome === 'deferred') {
       MC.transition(core, matter, 'escalated', '缓议，补齐条件后重议');
       MC.scheduleConsequence(core, { originMatterId: matter.id, kind: 'team-meeting-retry',
-        dueMonth: month + 1, payload: { teamFollowup: { kind: 'retry', title: topic.title,
+        dueMonth: month + 1, payload: { teamFollowup: { kind: 'retry', title: topic.title, place: profile.place,
           topicKey: topic.key, domain: topic.domain, meeting: topic.meeting, risk: topic.risk,
           quality: (topic.quality || 0) + 0.45, proposerRole: topic.proposerRole,
           retryOf: matter.id } } });
     } else {
       MC.transition(core, matter, 'closed', '表决未通过，议题关闭并留痕');
       MC.scheduleConsequence(core, { originMatterId: matter.id, kind: 'team-meeting-fallout',
-        dueMonth: month + 1, payload: { teamFollowup: { kind: 'fallout', title: topic.title,
+        dueMonth: month + 1, payload: { teamFollowup: { kind: 'fallout', title: topic.title, place: profile.place,
           domain: topic.domain, meeting: topic.meeting, proposerRole: topic.proposerRole } } });
     }
     var lp = core.projects.filter(function (x) { return x.leadership && x.status === 'active'; })[
@@ -6813,6 +6943,8 @@ matters: [], projects: []
   MC.createTeamFollowup = function (core, spec) {
     var profile = core.seatProfile || MC.seatProfileFor(core.seatProfileId);
     if (!profile || !MC.isLeadershipProfile(profile)) return null;
+    /* 离任交接：旧属地会议决定督办不跟人平调到新属地 */
+    if (spec.place && profile.place && spec.place !== profile.place) return null;
     var team = MC.ensureTeam(core, profile), b = bandInfo(profile.band || 'county');
     var proposer = teamMember(core, spec.proposerRole) || team.members[0];
     var month = Math.max(1, core.month || 1);
@@ -7104,6 +7236,16 @@ matters: [], projects: []
       { id: 'leadership-' + band + '-governance', name: placeName + '基层治理与风险化解', impact: 22,
         owner: '政法、应急与属地乡镇街道', beneficiaries: '基层群众与信访积案当事人' }
     ];
+    /* 长项目名带属地/领域变体（生成器+生涯账）：同属地同项目名
+     * 固定，换属地新名且不与生涯已用项目名重复。 */
+    defs.forEach(function (def) {
+      if (!ST.svc.entity) return;
+      var field = def.name.indexOf(placeName) === 0
+        ? def.name.slice(placeName.length) : def.name;
+      def.name = ST.svc.entity.claimProject(core,
+        'leadership|' + band + '|' + placeName + '|' + def.id,
+        { place: band === 'central' ? '' : placeName, field: field, suffix: '' });
+    });
     return defs.map(function (def, i) {
       var p = project(core, def.id);
       if (!p) {
@@ -8485,8 +8627,7 @@ matters: [], projects: []
     }, { record: true, placeSeed: ppGrass.place, affinityFn: function (f) {
       return placeAffinity(ppGrass, f.kind === 'complaint' ? 'petition' :
         f.kind === 'funding' ? 'fiscal' : f.kind); } });
-    var places = dual.teamKind === 'town' ? ['河西村','山前村','集镇区','临河村','南片村','北片村','移民新村','老村部'] :
-      ['东风社区','老城社区','商圈片区','铁路宿舍区','新城社区','河滨社区','厂矿家属区','城乡接合部'];
+    var places = MC.variantPlacesFor(core, profile);
     var place = pickCareer(core, places, function (pl) {
       return { kind: 'grass-place:' + dual.teamKind, topic: 'grass-place|' + pl + '|' + object }; }, { record: true });
     var seedId = 'dual-grass-' + dual.role + '-' + line + '-' + month + '-' + seq;
@@ -9192,6 +9333,196 @@ matters: [], projects: []
     }
     return created;
   };
+  /* ---- 属地专属事项（wang 2026-12-19 扩围）----
+   * 10类属地画像各有专属处境池：产业、财政、债务、历史包袱驱动的
+   * 专属对象与冲突（资源型县的矿权/塌陷、农业县的灌溉/粮仓、债务
+   * 县的平台到期），不是通用事项换地名。班子配额内每月占1–2件，
+   * 条线主官占1件条线槽，会议议题同步带画像专属议题。新生涯不同
+   * 画像的收件箱构成因此真正不同；同生涯平调靠生涯账不重洗。 */
+  var PLACE_MATTER_SEEDS = {
+    'park-industry': [
+      { key: 'park-land', object: '园区二期征地补偿尾巴', actor: '被征地农户', opponent: '压价征地的园区管委会', resource: '征地补偿资金与安置房源', sticking: '补偿标准与园区扩园进度冲突', robust: '按公示标准补齐补偿尾巴，扩园分期供地', aggressive: '强行清表进场，补偿争议事后处理', harmonious: '先供无争议地块，补偿尾巴逐户谈', delay: '扩园先停一停，等补偿谈拢' },
+      { key: 'park-power', object: '园区企业用电负荷缺口', actor: '赶订单的园区企业', opponent: '要求插队增容的关系企业', resource: '变电站增容指标', sticking: '企业订单与电网负荷冲突', robust: '按订单与税收公开排增容顺序', aggressive: '取消关系企业增容指标并通报', harmonious: '错峰生产与增容改造同步推进', delay: '维持限电等变电站扩建' },
+      { key: 'park-debt', object: '园区平台到期债务置换', actor: '园区入驻企业', opponent: '要求政府兜底的平台公司', resource: '债务置换额度', sticking: '平台到期与财政兜底冲突', robust: '摸清平台资产后分类置换，不兜底经营性债务', aggressive: '平台债务全部压回园区自担', harmonious: '先置换到期部分，资产处置分期', delay: '展期续贷等上级政策' },
+      { key: 'park-worker', object: '园区用工荒与宿舍配套', actor: '招不到工的园区企业', opponent: '抬高租金的周边房东', resource: '人才公寓与招工补贴', sticking: '企业用工与生活配套冲突', robust: '人才公寓优先配给紧缺工种，招工补贴对表', aggressive: '限房东租金，违规出租查处', harmonious: '企业自建宿舍与公寓配给并行', delay: '等企业自己想办法招工' },
+      { key: 'park-env', object: '园区污水处理厂超负荷', actor: '园区下游居民', opponent: '偷排的园区企业', resource: '污水处理扩容资金', sticking: '园区产值与排放容量冲突', robust: '扩容与偷排查处同步，排放总量封顶', aggressive: '超排企业停产整治并通报', harmonious: '先限产减排，扩容工程加紧', delay: '维持现状等扩容资金' },
+      { key: 'park-idle', object: '园区闲置厂房与低效用地', actor: '等厂房的新项目', opponent: '圈地不建的老企业', resource: '低效用地处置权', sticking: '招商落地与圈地占地冲突', robust: '闲置厂房公开招租，低效用地依法收回', aggressive: '通报圈地企业并启动收回程序', harmonious: '先租闲置厂房，土地处置分期', delay: '维持现状等企业自愿退出' },
+      { key: 'park-road', object: '园区货运通道与村道冲突', actor: '沿线村民', opponent: '超载闯禁的货运车队', resource: '货运通道建设资金', sticking: '园区物流与村民出行冲突', robust: '货运通道改线与限载执法同步', aggressive: '货车禁行村道，违者重罚', harmonious: '分时段通行，通道建设分期', delay: '维持混行等通道立项' },
+      { key: 'park-tax', object: '园区税收优惠兑现争议', actor: '等兑现的入驻企业', opponent: '要求超政策兑现的关系企业', resource: '产业扶持资金', sticking: '招商承诺与政策边界冲突', robust: '按政策文本逐项兑现，超政策部分书面说明', aggressive: '取消超政策承诺并通报招商部门', harmonious: '先兑现合规部分，争议部分请示上级', delay: '拖到明年预算再兑现' }
+    ],
+    'agri-county': [
+      { key: 'agri-irrigation', object: '灌区干渠渗漏与轮灌秩序', actor: '等水插秧的种粮户', opponent: '抢水占渠的上游村', resource: '灌溉用水调度与维修资金', sticking: '上游抢水与下游断水冲突', robust: '干渠维修与轮灌排表同步公示', aggressive: '查处抢水占渠并通报村干部', harmonious: '先保秧苗水，维修分段推进', delay: '维持抢水现状等雨季' },
+      { key: 'agri-grain', object: '粮仓仓容与售粮排队', actor: '排队售粮的农户', opponent: '压级压价的收购点', resource: '粮食收购仓容与资金', sticking: '丰收售粮与仓容不足冲突', robust: '扩仓容与收购秩序同步，压级压价查处', aggressive: '通报压价收购点并暂停收购资格', harmonious: '分村预约售粮，仓容调剂分期', delay: '维持排队等仓容腾空' },
+      { key: 'agri-subsidy', object: '种粮补贴名单与流转地纠纷', actor: '实际种粮户', opponent: '冒领补贴的流转大户', resource: '种粮补贴发放权', sticking: '补贴归属与土地流转冲突', robust: '按实际种植面积逐户核补贴', aggressive: '停发争议补贴并追回冒领', harmonious: '先发无争议户，争议户调解后补发', delay: '维持原名单等审计' },
+      { key: 'agri-machine', object: '农机跨区作业与机耕道', actor: '等收割的农户', opponent: '抬价的跨区机手', resource: '农机补贴与机耕道维修', sticking: '抢收窗口与农机价格冲突', robust: '农机调度排表与机耕道抢修同步', aggressive: '查处抬价机手并通报', harmonious: '合作社农机优先本县，跨区机补位', delay: '等机手自己降价' },
+      { key: 'agri-livestock', object: '畜禽养殖粪污与禁养区', actor: '养殖场周边村民', opponent: '偷排粪污的养殖户', resource: '粪污处理补贴', sticking: '养殖收益与村庄环境冲突', robust: '粪污处理设施补贴与偷排查处同步', aggressive: '禁养区养殖场限期关停', harmonious: '先整改偷排，搬迁分期推进', delay: '维持现状等环保督查' },
+      { key: 'agri-road', object: '村道硬化与危桥维修排序', actor: '出行村民', opponent: '争排序的关系村', resource: '农村公路建设资金', sticking: '村道需求与资金盘子冲突', robust: '按危桥风险与受益人数公开排序', aggressive: '取消关系村插队项目并通报', harmonious: '先修危桥，村道分批硬化', delay: '维持现状等上级资金' },
+      { key: 'agri-coop', object: '合作社空壳与扶持资金', actor: '入社农户', opponent: '套取扶持资金的空壳合作社', resource: '合作社扶持资金', sticking: '扶持政策与空壳套取冲突', robust: '逐社核经营实绩，空壳清退追回资金', aggressive: '通报空壳合作社并移交线索', harmonious: '先扶真实经营社，空壳限期整改', delay: '维持扶持等年检' },
+      { key: 'agri-water-fee', object: '农业水费征收与泵站运转', actor: '用水农户', opponent: '拒交水费的用水大户', resource: '泵站运转经费', sticking: '水费征收与泵站停摆冲突', robust: '水费公示征收与泵站维修同步', aggressive: '停供拒交大户并通报', harmonious: '先保泵站运转，水费分期征收', delay: '泵站带病运转等补贴' }
+    ],
+    'resource': [
+      { key: 'res-mining', object: '矿权整合与小矿山关停', actor: '矿区周边村民', opponent: '要求低价续矿权的小矿主', resource: '矿业权出让与整合指标', sticking: '矿产收益与生态安全冲突', robust: '公开整合矿权，小矿山关停补偿对表', aggressive: '无证矿山全部关停并通报', harmonious: '先整合大矿，小矿分期退出', delay: '维持小矿开采等规划' },
+      { key: 'res-collapse', object: '采空区塌陷与村民搬迁', actor: '塌陷区村民', opponent: '推诿搬迁费用的矿山企业', resource: '塌陷治理与搬迁资金', sticking: '企业责任与村民安居冲突', robust: '塌陷鉴定与搬迁安置同步，企业先行垫付', aggressive: '停产涉事矿山并追责', harmonious: '先搬危房户，治理分期推进', delay: '监测塌陷等企业表态' },
+      { key: 'res-worker', object: '矿工安置与社保欠账', actor: '下岗矿工', opponent: '拖欠社保的矿山企业', resource: '社保补缴与安置岗位', sticking: '企业效益与矿工保障冲突', robust: '社保欠账清单公示，补缴与安置同步', aggressive: '查封企业账户优先补社保', harmonious: '先补退休矿工，在职分期', delay: '等企业效益好转再补' },
+      { key: 'res-tailings', object: '尾矿库安全与下游村庄', actor: '尾矿库下游村民', opponent: '瞒报隐患的矿山企业', resource: '尾矿库治理资金', sticking: '生产进度与库坝安全冲突', robust: '尾矿库隐患排查与加固同步公开', aggressive: '停产整改并通报瞒报企业', harmonious: '先降库容水位，加固分期', delay: '维持监测等汛期结束' },
+      { key: 'res-price', object: '矿价下跌与财政收入缺口', actor: '等工资的财政供养人员', opponent: '要求减税的矿山企业', resource: '财政预算盘子', sticking: '矿价波动与保运转冲突', robust: '压减一般支出保工资保运转，税费依法征收', aggressive: '清欠矿山税费并通报欠税企业', harmonious: '先保刚性支出，非急需项目暂缓', delay: '举债保运转等矿价回升' },
+      { key: 'res-illegal', object: '非法采矿与耕地破坏', actor: '被占耕地农户', opponent: '非法采矿经营者', resource: '矿产执法力量', sticking: '砂石供应与耕地保护冲突', robust: '查处非法采矿与耕地恢复同步', aggressive: '扣押设备并移送线索', harmonious: '先停采恢复，合法矿源规范供应', delay: '继续巡查等证据' },
+      { key: 'res-restoration', object: '矿山生态修复验收造假', actor: '矿区周边居民', opponent: '虚报修复进度的矿山企业', resource: '修复验收与保证金', sticking: '修复成本与纸面复绿冲突', robust: '现场核验修复效果，保证金按实绩返还', aggressive: '通报造假企业并没收保证金', harmonious: '先修复高风险边坡，验收分期', delay: '维持验收等企业自查' },
+      { key: 'res-transport', object: '运矿车辆超载与道路损毁', actor: '沿线村民', opponent: '超载运矿车队', resource: '道路维修与治超力量', sticking: '矿石外运与村道完好冲突', robust: '治超与道路维修同步，矿山企业分担费用', aggressive: '超载车辆禁行并重罚', harmonious: '限载分时通行，维修分期', delay: '维持超载等道路大修' }
+    ],
+    'culture-tourism': [
+      { key: 'tour-order', object: '景区旺季秩序与黄牛票', actor: '排队游客', opponent: '倒票黄牛与黑导游', resource: '景区限流与执法力量', sticking: '游客流量与游览体验冲突', robust: '预约限流与黄牛查处同步公示', aggressive: '查封黄牛票源并通报旅行社', harmonious: '分时预约，黑导游先警告整改', delay: '维持排队等旺季过去' },
+      { key: 'tour-merchant', object: '景区商户租金与宰客投诉', actor: '被宰游客', opponent: '哄抬物价的景区商户', resource: '商户准入与价格监管', sticking: '商户收益与景区口碑冲突', robust: '明码标价检查与投诉先行赔付同步', aggressive: '停业整顿宰客商户并通报', harmonious: '先退费整改，租金分期谈', delay: '维持现状等投诉平息' },
+      { key: 'tour-heritage', object: '古建筑修缮与商业开发', actor: '古镇原住民', opponent: '要求拆改的开发商', resource: '文物保护与修缮资金', sticking: '商业开发与遗产保护冲突', robust: '修缮方案专家评审，拆改红线公开', aggressive: '叫停违规拆改并追责', harmonious: '先修缮危房，商业业态分期导入', delay: '维持现状等资金' },
+      { key: 'tour-homestay', object: '民宿消防与无证经营', actor: '民宿住客', opponent: '无证经营的民宿业主', resource: '民宿登记与消防检查', sticking: '民宿热度与安全底线冲突', robust: '登记备案与消防整改同步，无证限期办证', aggressive: '关停无证民宿并通报', harmonious: '先整改消防，办证分期推进', delay: '维持经营等检查' },
+      { key: 'tour-parking', object: '景区停车与村民拦路收费', actor: '自驾游客', opponent: '拦路收费的村民', resource: '停车场建设资金', sticking: '游客停车与村民收益冲突', robust: '停车场扩容与拦路收费查处同步', aggressive: '查处拦路收费并通报村干部', harmonious: '村民停车场规范收费，扩容分期', delay: '维持乱停等项目立项' },
+      { key: 'tour-festival', object: '节庆活动安全与摊位分配', actor: '参加活动的群众', opponent: '争摊位的关系商户', resource: '活动安保与摊位指标', sticking: '节庆热闹与安全秩序冲突', robust: '摊位公开抽签，安保方案先行评审', aggressive: '取消关系商户摊位并通报', harmonious: '先保安全通道，摊位分批分配', delay: '活动延期等方案完善' },
+      { key: 'tour-debt', object: '景区投入回收与运营亏损', actor: '景区职工', opponent: '要求政府补贴的运营公司', resource: '文旅扶持资金', sticking: '景区投入与回收周期冲突', robust: '运营审计后分类补贴，亏损责任对表', aggressive: '削减补贴并更换运营团队', harmonious: '先保职工工资，运营提质分期', delay: '继续补贴等客流回升' },
+      { key: 'tour-river', object: '漂流项目安全与河道生态', actor: '漂流游客', opponent: '超载运营的漂流公司', resource: '河道监管与救援力量', sticking: '漂流收益与安全生态冲突', robust: '载客上限与救援点位同步核定', aggressive: '停业整顿超载公司', harmonious: '先限流运营，生态修复分期', delay: '维持运营等汛期结束' }
+    ],
+    'suburban': [
+      { key: 'sub-expropriate', object: '征迁补偿尾巴与信访积案', actor: '未签约被征迁户', opponent: '压价征迁的开发商', resource: '征迁补偿资金', sticking: '补偿标准与项目进度冲突', robust: '补偿标准公示复核，积案逐户化解', aggressive: '依法强拆违建户并通报', harmonious: '先签无争议户，积案调解分期', delay: '项目停工等信访平息' },
+      { key: 'sub-collective', object: '集体资产出租与村民分红', actor: '集体成员村民', opponent: '低价承租集体资产的关系户', resource: '集体资产监管权', sticking: '资产收益与村民分红冲突', robust: '集体资产公开招租，分红账目公示', aggressive: '追回低价出租差价并移交线索', harmonious: '先公开账目，招租分期规范', delay: '维持原租约等到期' },
+      { key: 'sub-logistics', object: '物流园货车扰民与占道', actor: '物流园周边居民', opponent: '占道停靠的货车司机', resource: '货车停车场与执法力量', sticking: '物流效率与居民安宁冲突', robust: '货车停车场扩容与占道查处同步', aggressive: '占道货车全部拖离并罚款', harmonious: '分时停靠，停车场分期建设', delay: '维持占道等园区扩建' },
+      { key: 'sub-school', object: '新建小区学位与入学划片', actor: '新小区业主', opponent: '要求跨片入学的开发商承诺户', resource: '学位指标与划片权', sticking: '学位供给与购房承诺冲突', robust: '学位扩容与划片规则同步公示', aggressive: '通报开发商虚假承诺并追责', harmonious: '先保户籍生，承诺户分期分流', delay: '维持划片等新校建成' },
+      { key: 'sub-migrant', object: '城中村出租房消防与治安', actor: '租住务工人员', opponent: '违规隔断出租的房东', resource: '消防检查与网格力量', sticking: '租金收益与居住安全冲突', robust: '消防整改与登记备案同步，隔断房限期拆除', aggressive: '查封违规出租房并通报', harmonious: '先整改消防通道，隔断分期拆除', delay: '维持出租等专项检查' },
+      { key: 'sub-market', object: '农贸市场搬迁与摊主安置', actor: '市场摊主', opponent: '要求原地保留的关系摊主', resource: '新市场摊位指标', sticking: '城市更新与摊主生计冲突', robust: '新市场摊位公开分配，搬迁补贴对表', aggressive: '限期搬迁并查处占道经营', harmonious: '先搬无争议摊位，争议户调解', delay: '市场维持原地等规划' },
+      { key: 'sub-sewage', object: '城乡接合部污水直排', actor: '河道沿线居民', opponent: '直排污水的小作坊', resource: '污水管网建设资金', sticking: '作坊生计与河道水质冲突', robust: '管网接入与直排查处同步', aggressive: '关停直排作坊并通报', harmonious: '先截污纳管，作坊整改分期', delay: '维持直排等管网立项' },
+      { key: 'sub-land', object: '都市农业用地与大棚房整治', actor: '种菜农户', opponent: '建大棚房的经营者', resource: '耕地保护执法力量', sticking: '都市农业与耕地红线冲突', robust: '大棚房拆除与农业设施备案同步', aggressive: '强拆大棚房并追责', harmonious: '先拆居住部分，生产设施保留', delay: '维持现状等督查' }
+    ],
+    'mountain-eco': [
+      { key: 'eco-landslide', object: '地质灾害点搬迁安置', actor: '灾害点村民', opponent: '不愿搬迁的留守老人', resource: '搬迁安置资金与宅基地', sticking: '避险搬迁与故土难离冲突', robust: '搬迁安置房先行，老人结对帮扶', aggressive: '强制撤离危房户并封房', harmonious: '先搬最危险户，其余监测预警', delay: '维持监测等雨季结束' },
+      { key: 'eco-forest', object: '生态公益林补偿与砍伐', actor: '林农', opponent: '盗伐林木的经营者', resource: '公益林补偿资金', sticking: '生态保护与林农收益冲突', robust: '补偿足额发放与盗伐查处同步', aggressive: '查处盗伐并没收木材', harmonious: '先补补偿欠账，管护分期加强', delay: '维持补偿标准等上级调整' },
+      { key: 'eco-road', object: '通村公路塌方与客运班线', actor: '出行村民', opponent: '停运的客运班线经营者', resource: '公路抢修资金', sticking: '道路安全与出行需求冲突', robust: '塌方抢修与临时接驳同步', aggressive: '查处停运经营者并收回线路', harmonious: '先通便道，班线分期恢复', delay: '维持停运等抢修资金' },
+      { key: 'eco-teacher', object: '山区教师留不住与村小撤并', actor: '山区学生家长', opponent: '要求撤并村小的教育部门', resource: '教师补贴与校车指标', sticking: '教育质量与就近入学冲突', robust: '教师补贴倾斜与村小保留同步评估', aggressive: '叫停撤并并通报决策部门', harmonious: '先保低年级村小，高年级集中', delay: '维持现状等生源变化' },
+      { key: 'eco-water', object: '饮水源保护与养殖退出', actor: '饮水源下游村民', opponent: '水源地养殖户', resource: '养殖退出补偿', sticking: '饮水安全与养殖收益冲突', robust: '退出补偿对表，水源巡查同步', aggressive: '强制关停水源地养殖场', harmonious: '先限养整改，退出分期推进', delay: '维持养殖等补偿资金' },
+      { key: 'eco-tourism', object: '生态旅游开发与村民分红', actor: '景区村民', opponent: '独占收益的开发公司', resource: '生态旅游经营权', sticking: '开发收益与村民权益冲突', robust: '经营权公开竞标，村民分红写入合同', aggressive: '收回违规经营权并通报', harmonious: '先分红兑现，合同分期规范', delay: '维持原合同等到期' },
+      { key: 'eco-clinic', object: '村卫生室医生与巡回医疗', actor: '山区村民', opponent: '不愿下乡的乡镇医生', resource: '村医补贴与巡回车', sticking: '医疗可及与医生意愿冲突', robust: '村医补贴倾斜与巡回医疗排表同步', aggressive: '通报拒下乡医生并扣绩效', harmonious: '先保巡回频次，村医培养分期', delay: '维持现状等招聘' },
+      { key: 'eco-fire', object: '森林防火与野外用火', actor: '林区村民', opponent: '违规烧荒的农户', resource: '防火巡查与扑火队伍', sticking: '农事用火与森林安全冲突', robust: '防火巡查与农事用火报备同步', aggressive: '查处违规用火并通报村干部', harmonious: '分时段报备用火，巡查加强', delay: '维持现状等防火期结束' }
+    ],
+    'old-industrial': [
+      { key: 'old-reform', object: '厂办大集体改制遗留', actor: '大集体职工', opponent: '推诿安置的改制企业', resource: '改制安置资金', sticking: '历史遗留与安置标准冲突', robust: '遗留问题清单公示，安置标准统一', aggressive: '查封企业资产优先安置', harmonious: '先安置退休职工，在职分期', delay: '维持现状等政策' },
+      { key: 'old-pension', object: '社保欠账与退休金发放', actor: '退休职工', opponent: '拖欠社保的老国企', resource: '社保基金与财政垫付', sticking: '企业效益与养老保障冲突', robust: '财政垫付保发放，欠账追缴同步', aggressive: '查封欠费企业账户', harmonious: '先保退休金，欠账分期追缴', delay: '等企业效益好转' },
+      { key: 'old-plant', object: '老厂房改造与职工宿舍', actor: '老厂区职工家属', opponent: '要求商业开发的开发商', resource: '老厂区改造资金', sticking: '工业遗产与商业价值冲突', robust: '厂房改造方案听证，宿舍先行修缮', aggressive: '叫停违规开发并追责', harmonious: '先修宿舍，厂房业态分期导入', delay: '维持现状等规划' },
+      { key: 'old-pollution', object: '化工存量污染与居民搬迁', actor: '化工厂周边居民', opponent: '超标排放的老化工企业', resource: '污染治理与搬迁资金', sticking: '化工产值与居民健康冲突', robust: '排放达标与居民搬迁同步排表', aggressive: '停产整治超标企业', harmonious: '先限产减排，搬迁分期推进', delay: '维持生产等技改资金' },
+      { key: 'old-debt', object: '国企平台债务叠加到期', actor: '国企职工', opponent: '要求政府兜底的平台公司', resource: '债务置换与资产处置', sticking: '债务到期与财政兜底冲突', robust: '债务摸底分类置换，资产处置公开', aggressive: '平台债务压回企业自担', harmonious: '先置换到期部分，处置分期', delay: '展期续贷等政策' },
+      { key: 'old-skill', object: '产业工人转岗与技能培训', actor: '转岗工人', opponent: '套取培训补贴的机构', resource: '技能培训补贴', sticking: '转岗需求与培训实效冲突', robust: '培训与岗位对接，补贴按就业兑现', aggressive: '查处套取补贴机构并追回', harmonious: '先培训紧缺工种，其余分期', delay: '维持培训等企业招工' },
+      { key: 'old-heating', object: '老旧小区供热管网改造', actor: '老小区居民', opponent: '推诿改造的供热公司', resource: '供热改造资金', sticking: '供热质量与改造成本冲突', robust: '管网改造与温度达标同步考核', aggressive: '通报供热公司并扣补贴', harmonious: '先改造最冷楼栋，其余分期', delay: '维持现状等供暖季结束' },
+      { key: 'old-market', object: '老工业区菜市场与占道经营', actor: '周边居民', opponent: '占道经营的摊贩', resource: '市场改造摊位', sticking: '居民买菜与道路秩序冲突', robust: '市场改造与摊位分配同步', aggressive: '清理占道摊贩并罚款', harmonious: '先划临时摊位，改造分期', delay: '维持占道等改造立项' }
+    ],
+    'coastal': [
+      { key: 'coast-port', object: '港口扩建与渔民转产', actor: '转产渔民', opponent: '压价补偿的港口公司', resource: '转产安置与补偿资金', sticking: '港口发展与渔民生计冲突', robust: '补偿标准公示，转产培训同步', aggressive: '叫停违规扩建并追责', harmonious: '先补偿后施工，转产分期', delay: '扩建暂停等补偿谈拢' },
+      { key: 'coast-fishery', object: '禁渔期执法与渔民收入', actor: '休渔渔民', opponent: '偷捕的渔船主', resource: '禁渔补贴与执法力量', sticking: '渔业资源与渔民收入冲突', robust: '禁渔补贴足额与偷捕查处同步', aggressive: '扣押偷捕渔船并通报', harmonious: '先发补贴，执法分段加强', delay: '维持现状等开渔' },
+      { key: 'coast-aquaculture', object: '海水养殖尾水与海域使用', actor: '养殖户', opponent: '无证养殖的经营者', resource: '海域使用权与尾水治理', sticking: '养殖收益与海水水质冲突', robust: '海域确权与尾水治理同步', aggressive: '清退无证养殖并通报', harmonious: '先治理尾水，确权分期推进', delay: '维持养殖等规划' },
+      { key: 'coast-trade', object: '外贸订单波动与企业用工', actor: '外贸企业工人', opponent: '拖欠工资的出口企业', resource: '稳岗补贴与订单对接', sticking: '订单波动与工资保障冲突', robust: '稳岗补贴与欠薪查处同步', aggressive: '查封欠薪企业账户', harmonious: '先保工资发放，订单对接分期', delay: '等订单回升再处理' },
+      { key: 'coast-typhoon', object: '台风避险与渔船回港', actor: '出海渔民家属', opponent: '不愿回港的船主', resource: '避风港与救援力量', sticking: '渔获收益与台风安全冲突', robust: '回港令与避风港调度同步公开', aggressive: '强制召回并通报船主', harmonious: '分批回港，救援待命', delay: '维持出海等台风路径明确' },
+      { key: 'coast-beach', object: '海滩浴场秩序与摊位收费', actor: '海滩游客', opponent: '乱收费的摊位经营者', resource: '浴场管理与救生力量', sticking: '旅游收益与浴场安全冲突', robust: '摊位公开招租，救生点位同步核定', aggressive: '查处乱收费并清退摊位', harmonious: '先规范收费，招租分期', delay: '维持现状等旺季结束' },
+      { key: 'coast-coldchain', object: '冷链物流园用地与用电', actor: '水产加工企业', opponent: '争用地指标的关系企业', resource: '用地指标与电力增容', sticking: '冷链需求与指标盘子冲突', robust: '用地用电公开排序，优先保鲜企业', aggressive: '取消关系企业指标并通报', harmonious: '先保现有企业扩容，新项目分期', delay: '维持现状等指标下达' },
+      { key: 'coast-seawall', object: '海堤加固与沿海村庄安全', actor: '沿海村民', opponent: '偷采海砂的经营者', resource: '海堤加固资金', sticking: '海砂收益与海岸安全冲突', robust: '海堤加固与偷采查处同步', aggressive: '扣押偷采设备并移送线索', harmonious: '先加固险段，查处分期加强', delay: '维持监测等资金' }
+    ],
+    'border': [
+      { key: 'border-trade', object: '边贸互市摊位与通关秩序', actor: '边贸商户', opponent: '走私夹带的经营者', resource: '互市摊位与通关通道', sticking: '边贸繁荣与口岸安全冲突', robust: '摊位公开分配，通关查验同步加强', aggressive: '查处走私夹带并清退摊位', harmonious: '先规范摊位，查验分期升级', delay: '维持现状等口岸政策' },
+      { key: 'border-herd', object: '草场承包与牲畜疫病', actor: '牧民', opponent: '超载放牧的大户', resource: '草场补贴与防疫力量', sticking: '放牧收益与草场退化冲突', robust: '草畜平衡核定与防疫同步', aggressive: '查处超载放牧并扣补贴', harmonious: '先防疫保畜，减畜分期推进', delay: '维持放牧等补贴调整' },
+      { key: 'border-school', object: '边境村小与双语教师', actor: '边境村家长', opponent: '要求撤并的学区', resource: '双语教师编制与补贴', sticking: '就近入学与师资供给冲突', robust: '双语教师倾斜配置，村小保留评估', aggressive: '叫停撤并并通报学区', harmonious: '先保低年级，高年级集中', delay: '维持现状等生源' },
+      { key: 'border-road', object: '边境公路养护与巡逻通道', actor: '边境村民', opponent: '超载损路的运输车队', resource: '公路养护资金', sticking: '运输收益与道路完好冲突', robust: '养护与治超同步，通道保畅', aggressive: '超载车辆禁行并罚款', harmonious: '限载通行，养护分期', delay: '维持现状等养护资金' },
+      { key: 'border-clinic', object: '边境卫生院医生与急救转运', actor: '边境村民', opponent: '不愿驻边的医生', resource: '驻边补贴与救护车', sticking: '医疗可及与驻边意愿冲突', robust: '驻边补贴倾斜与转运排表同步', aggressive: '通报拒驻边医生并扣绩效', harmonious: '先保急救转运，医生轮换', delay: '维持现状等招聘' },
+      { key: 'border-water', object: '边境村寨饮水与季节性缺水', actor: '缺水村寨村民', opponent: '争水源的上游村寨', resource: '饮水工程资金', sticking: '水源分配与村寨关系冲突', robust: '水源调度排表与工程建设同步', aggressive: '查处抢水并通报村干部', harmonious: '先送水保供，工程分期建设', delay: '维持送水等工程立项' },
+      { key: 'border-market', object: '边境集市秩序与假冒商品', actor: '赶集村民', opponent: '售假商户', resource: '市场监管力量', sticking: '集市繁荣与商品质量冲突', robust: '假冒查处与摊位规范同步', aggressive: '查封售假摊位并通报', harmonious: '先查食品药品，其余分期规范', delay: '维持集市等专项检查' },
+      { key: 'border-power', object: '边境村寨电网与停电抢修', actor: '边境村民', opponent: '窃电的经营者', resource: '农网改造资金', sticking: '供电可靠与改造成本冲突', robust: '农网改造排序公示，窃电查处同步', aggressive: '查处窃电并停电整顿', harmonious: '先改造停电频发村寨', delay: '维持抢修等改造资金' }
+    ],
+    'innovation': [
+      { key: 'inn-talent', object: '人才房分配与企业排队', actor: '等人才房的工程师', opponent: '虚报人才的企业', resource: '人才房房源', sticking: '人才引进与房源供给冲突', robust: '人才房评分公示，虚报企业清退', aggressive: '取消虚报企业配额并通报', harmonious: '先配紧缺人才，其余排队公示', delay: '维持排队等新房源' },
+      { key: 'inn-degree', object: '学位紧张与人才子女入学', actor: '人才子女家长', opponent: '要求插队入学的企业', resource: '学位指标', sticking: '人才政策与学位公平冲突', robust: '学位扩容与入学规则同步公示', aggressive: '通报插队企业并取消优惠', harmonious: '先保户籍生，人才子女分流', delay: '维持划片等新校建成' },
+      { key: 'inn-land', object: '科创园区用地与研发楼闲置', actor: '等研发楼的科创企业', opponent: '圈楼转租的入驻企业', resource: '园区楼宇处置权', sticking: '科创落地与圈楼收益冲突', robust: '闲置楼宇公开招租，转租查处同步', aggressive: '收回圈楼企业楼宇并通报', harmonious: '先租闲置楼，处置分期', delay: '维持现状等企业退出' },
+      { key: 'inn-fund', object: '科创基金投向与项目筛选', actor: '等融资的初创企业', opponent: '要求关系投资的项目方', resource: '科创基金额度', sticking: '基金收益与扶持初创冲突', robust: '基金评审公开，关系项目回避', aggressive: '取消关系投资并通报评审人', harmonious: '先投成熟项目，初创分期评审', delay: '基金暂停等审计' },
+      { key: 'inn-data', object: '政务数据共享与企业诉求', actor: '办事企业', opponent: '不愿共享数据的部门', resource: '数据共享平台权限', sticking: '数据安全与办事效率冲突', robust: '数据目录清单公示，共享考核同步', aggressive: '通报不共享部门并约谈负责人', harmonious: '先共享高频数据，敏感分期', delay: '维持现状等平台升级' },
+      { key: 'inn-rent', object: '写字楼租金与初创企业成本', actor: '初创企业', opponent: '抬高租金的楼宇业主', resource: '租金补贴资金', sticking: '楼宇收益与创业成本冲突', robust: '租金补贴对表，哄抬租金查处', aggressive: '限租金涨幅并通报业主', harmonious: '先补贴紧缺企业，谈判分期', delay: '等市场租金回落' },
+      { key: 'inn-traffic', object: '科创园区通勤与地铁接驳', actor: '园区员工', opponent: '占道停靠的网约车', resource: '接驳公交指标', sticking: '通勤需求与道路秩序冲突', robust: '接驳线路加密与占道查处同步', aggressive: '网约车禁停园区门口并罚款', harmonious: '分时停靠，接驳分期加密', delay: '维持现状等地铁开通' },
+      { key: 'inn-ip', object: '知识产权纠纷与企业维权', actor: '被侵权科创企业', opponent: '仿冒产品的经营者', resource: '知识产权执法力量', sticking: '创新保护与市场竞争冲突', robust: '侵权查处与维权援助同步', aggressive: '查封仿冒产品并通报', harmonious: '先调解赔偿，查处分期', delay: '等法院判决再处理' }
+    ]
+  };
+  var PLACE_MATTER_FORMS = [
+    { key: 'scarcity', suffix: '盘子不够分', tail: '资源只够先办一批，先给谁、谁排队，本月底前要定。',
+      robustTail: '，排序公示不留暗箱', aggressiveTail: '，不留排队口子',
+      harmoniousTail: '，分两批兑现', delayTail: '，等盘子补齐再分' },
+    { key: 'deadline', suffix: '节点压到跟前', tail: '上级考核节点在月底，材料与现场对不上，先报了核验会被打回。',
+      robustTail: '，赶在节点前做实', aggressiveTail: '，节点前必须见结果',
+      harmoniousTail: '，先报已完成部分', delayTail: '，错过节点也要等条件' },
+    { key: 'complaint', suffix: '群众联名反映', tail: '群众已经联名反映两次，再拖要去上级部门，期限本月内。',
+      robustTail: '，当面答复并公示时限', aggressiveTail: '，先查带头造谣的',
+      harmoniousTail: '，先办最集中的诉求', delayTail: '，等反映平息再说' },
+    { key: 'audit', suffix: '核验打回来了', tail: '上月报送被核验打回，卡点没有闭环，承办单位想先报完成。',
+      robustTail: '，逐项整改后重新报验', aggressiveTail: '，追究报送失实',
+      harmoniousTail: '，先整改无争议项', delayTail: '，等下轮核验再处理' }
+  ];
+  MC.placeMatterSeeds = PLACE_MATTER_SEEDS;
+  MC.createPlaceMatter = function (core, profile, identityClass, memberRole) {
+    var pp = MC.placeProfileFor(profile);
+    var seeds = PLACE_MATTER_SEEDS[pp.archetype] || [];
+    if (!seeds.length || pp.band === 'central') return null;
+    var month = Math.max(1, core.month || 1);
+    var seed = pickCareer(core, seeds, function (sd) {
+      return { kind: 'place-matter:' + pp.archetype,
+        topic: 'place|' + pp.archetype + '|' + sd.object,
+        seed: 'place-seed:' + pp.archetype + ':' + sd.key };
+    }, { record: true, placeSeed: pp.place });
+    var form = pickCareer(core, PLACE_MATTER_FORMS, function (f) {
+      return { kind: 'place-form:' + f.key,
+        topic: 'place|' + pp.archetype + '|' + seed.object + ':' + f.key, form: f.key };
+    }, { record: true, placeSeed: pp.place });
+    var seedId = 'place-' + pp.archetype + '-' + seed.key + '-' + form.key + '-' + month;
+    if (core.matters.some(function (m) { return m.seedId === seedId; })) return null;
+    var variant = MC.variantPlacesFor(core, profile)[
+      Math.floor(hash(seedId + '|variant') * 8) % 8];
+    var matter = MC.createMatter(core, {
+      seedId: seedId,
+      title: pp.place + seed.object + '：' + form.suffix,
+      body: pp.place + '是' + pp.industry + '的底子，' + pp.baggage + '还没清。' +
+        seed.actor + '等着答复，' + seed.opponent + '不认账，卡在' + seed.sticking +
+        '，手里能动的是' + seed.resource + '。' + variant + '那边已经先闹起来了。' + form.tail,
+      source: 'team-place', identityClass: identityClass || 'team',
+      kind: 'matter', weight: 2,
+      urgency: 76 + Math.floor(hash(seedId) * 16),
+      impact: 62 + Math.floor(hash(seedId + 'i') * 22),
+      seatProfileId: profile.id,
+      seat: { line: profile.line, band: profile.band, kind: 'chief', scope: profile.scope },
+      seedLine: profile.line, inboxSourceKind: 'team-place', attentionCost: 1,
+      resources: { attention: 1 }, deadlineMonth: month + 2, place: pp.place,
+      actors: [{ role: 'affected-group', name: seed.actor },
+        { role: 'counterparty', name: seed.opponent }],
+      context: { object: seed.object, opponent: seed.opponent, resource: seed.resource,
+        sticking: seed.sticking, actor: seed.actor, form: form.key,
+        placeArchetype: pp.archetype, deadlineText: '本月内',
+        decisionObject: seed.object + '怎么定' },
+      complication: pp.archetype,
+      options: teamOptions('member', { object: seed.object,
+        robust: seed.robust + form.robustTail,
+        aggressive: seed.aggressive + form.aggressiveTail,
+        harmonious: seed.harmonious + form.harmoniousTail,
+        delay: seed.delay + form.delayTail,
+        robustTeam: memberRole ? [{ role: memberRole, delta: 2 }] : [],
+        aggressiveTeam: memberRole ? [{ role: memberRole, delta: -3 }] : [],
+        harmoniousTeam: memberRole ? [{ role: memberRole, delta: 3 }] : [],
+        delayTeam: memberRole ? [{ role: memberRole, delta: -2 }] : [] })
+    });
+    recordRepetition(core, matter);
+    return matter;
+  };
+  /* 画像专属会议议题：进会议议题候选池，与通用议题按生涯账竞争 */
+  MC.placeMeetingTopics = function (profile, meeting) {
+    var pp = MC.placeProfileFor(profile);
+    var seeds = PLACE_MATTER_SEEDS[pp.archetype] || [];
+    if (!seeds.length || pp.band === 'central') return [];
+    return seeds.slice(0, 4).map(function (sd, i) {
+      return { key: 'place-' + pp.archetype + '-' + sd.key,
+        domain: ['fiscal', 'project', 'livelihood', 'stability'][i % 4],
+        meeting: meeting || 'party', title: pp.place + sd.object + '专题',
+        risk: 62 + i * 4,
+        body: sd.actor + '与' + sd.opponent + '僵持，卡在' + sd.sticking +
+          '，' + pp.baggage + '压着盘子，会议要定排序与责任。',
+        placeArchetype: pp.archetype };
+    });
+  };
   MC.ensureLeadershipSupply = function (core, profile, forceQuota) {
     var role = MC.playerTeamRole(profile);
     if (!role) return [];
@@ -9232,6 +9563,9 @@ matters: [], projects: []
     var openMeeting = openMatters(core).some(function (m) { return m.meeting && m.meeting.topic; });
     if (meetingDue && !openMeeting && openTeam + created.length < quota) {
       var topicPool = meetingTopicsFor(kind);
+      var meetingKind = (role === 'head' || role === 'exec' || role === 'viceSocial' ||
+        role === 'premier') ? 'gov' : 'party';
+      topicPool = topicPool.concat(MC.placeMeetingTopics(profile, meetingKind));
       var topics = topicPool.filter(function (t) {
         if (role === 'chairman') return t.meeting === 'party' || t.meeting === 'bureau';
         if (role === 'premier') return t.meeting === 'gov';
@@ -9245,6 +9579,7 @@ matters: [], projects: []
       var def = pickCareer(core, topics, function (t) {
         return { kind: 'meeting:' + t.domain + ':' + t.meeting, topic: '议题:' + t.title, seed: 'meeting-topic:' + t.key };
       }, { placeSeed: ppMeeting.place, affinityFn: function (t) {
+        if (t.placeArchetype) return 3;
         return placeAffinity(ppMeeting, { fiscal: 'fiscal', project: 'project',
           livelihood: 'livelihood', personnel: 'personnel', discipline: 'supervision',
           stability: 'petition', reform: 'direction', emergency: 'emergency' }[t.domain] || t.domain);
@@ -9267,13 +9602,25 @@ matters: [], projects: []
     if (quota === 1 && !meetingDue) return created;
     /* 主官升级真实化：条线事项处理结果/积压/风险触发的升级事项
      * 先占槽位（主官每月至多2件），池生成只补剩余位置。 */
-    var targetReal = quota >= 4 ? 2 : quota >= 3 ? 1 : 0;
+    var targetReal = quota >= 5 ? 2 : quota >= 3 ? 1 : 0;
     var realMade = 0;
     while (realMade < targetReal && openTeam + created.length < quota - 1) {
       var realEsc = createRealEscalationMatter(core, profile, { identityClass: 'team' });
       if (!realEsc) break;
       created.push(realEsc); realMade += 1;
     }
+    /* 属地专属事项占班子配额（中央除外）：先占1件，非条线之后
+     * 主官再占第2件——替换通用池事项，不同画像属地的收件箱
+     * 构成真正不同；非条线每月1件不被挤掉。 */
+    var placeTarget = kind === 'central' ? 0 : quota >= 4 ? 2 : quota >= 2 ? 1 : 0;
+    var placeMade = 0;
+    var makePlace = function () {
+      if (placeMade >= placeTarget || openTeam + created.length >= quota) return;
+      var placeMatter = MC.createPlaceMatter(core, profile, 'team',
+        role === 'secretary' ? 'exec' : role === 'head' ? 'secretary' : 'exec');
+      if (placeMatter) { created.push(placeMatter); placeMade += 1; }
+    };
+    makePlace();
     /* 非条线渠道占班子配额槽位（不加箱）：主官每月1件，
      * 乡镇街道主官每2月1件（另有干部实体事项占属地槽位）。 */
     if (quota >= 2 && openTeam + created.length < quota &&
@@ -9282,6 +9629,7 @@ matters: [], projects: []
       var leaderNonLine = MC.createNonLineMatter(core, profile, 'team');
       if (leaderNonLine) created.push(leaderNonLine);
     }
+    makePlace();
     var poolKey = kind === 'town' ?
         (role === 'secretary' ? 'townSecretary' : role === 'head' ? 'townHead' : 'townVice') :
       kind === 'street' ?
@@ -9321,12 +9669,7 @@ matters: [], projects: []
         extra[r] = memberRef(r);
       });
       var member = teamMember(core, item.member), ally = teamMember(core, item.ally);
-      var variantPlaces = kind === 'town' ? ['河西村','山前村','集镇区','临河村','南片村','北片村','移民新村','老村部'] :
-        kind === 'street' ? ['东风社区','老城社区','商圈片区','铁路宿舍区','新城社区','河滨社区','厂矿家属区','城乡接合部'] :
-        kind === 'city' ? ['主城区','临河县','开发区','老工业区','南片区县','北片区县','市级园区','城乡接合部'] :
-        kind === 'province' ? ['省会','临河市','老工业基地','沿海片区','南部地市','北部地市','省级园区','资源型城市'] :
-        kind === 'central' ? ['沿江省份','中西部省份','沿海省份','老工业基地省份','资源型省份','粮食主产省','边疆省份','困难省份'] :
-        ['城关镇','临河乡','开发区','老城区','南片乡镇','北片乡镇','工业园区','城乡接合部'];
+      var variantPlaces = MC.variantPlacesFor(core, profile);
       var variant = variantPlaces[(cycle * 3 + created.length) % variantPlaces.length];
       var poolClause = placeClause(ppPool, item.kind, cycle + Math.floor(hash(item.title) * 3));
       var matter = MC.createMatter(core, {
@@ -9477,13 +9820,9 @@ matters: [], projects: []
    * 不加箱、不挤占条线与班子主体：身份构成（双重3/2/1、高配
    * 上级/下级/交叉、主席全班子）保持不变，渠道用 matter.channel
    * 与 inboxSourceKind 标记。重复控制继续走生涯已用账。 */
-  var CADRE_NAMES = ['王大山','李秀琴','张国强','刘玉兰','陈志刚','杨春梅','周建军','吴丽娟',
-    '郑海涛','孙玉珍','马天福','朱秀英','胡长生','郭玉梅','何建平','罗秀珍','梁志强','宋玉兰',
-    '谢天成','韩秀英','徐长青','林玉梅','高建国','冯秀兰'];
-  var CADRE_UNITS = {
-    town: ['河西村','山前村','临河村','南片村','北片村','移民新村','东岭村','桥头村','枣园村','集镇区'],
-    street: ['东风社区','老城社区','河滨社区','新城社区','梧桐社区','锦绣社区','幸福社区','站前社区','厂矿社区','商圈社区']
-  };
+  /* 村/社区干部名与村/社区名走统一实体生成器+生涯已用账（旧24人
+   * 固定池+10个固定村名跨属地全重复）：同属地同一批人，换属地
+   * 新村名新人且不与生涯已用重名。 */
   var CADRE_TRAITS = ['能人治村、说话管用','老书记威望高、宗族影响大','年轻书记干劲足、经验浅',
     '群众基础好、账目经得起查','账目不清、群众有反映','派系对立、两边都不服','项目配合积极、要政策要资金',
     '守摊子、怕担责','调解能力强、信访压得住','考核年年靠后、班子不齐'];
@@ -9518,13 +9857,17 @@ matters: [], projects: []
           return { name: c.name, unit: c.unit, relation: c.relation }; }) });
     }
     var appeals = cadreAppeals(pp, kind);
-    var usedNames = {};
-    var cadres = CADRE_UNITS[kind].slice(0, 8).map(function (unit, i) {
+    if (ST.svc.entity) ST.svc.entity.reservePlace(core, pp.place);
+    var cadres = [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) {
+      var unit = ST.svc.entity
+        ? ST.svc.entity.claimPlace(core, kind === 'town' ? 'village' : 'community',
+            'cadre-unit|' + key + '|' + i)
+        : (kind === 'town' ? '村' : '社区') + (i + 1);
       var h = function (salt) { return hash(key + '|' + unit + '|' + salt); };
-      var nameIdx = Math.floor(h('name') * CADRE_NAMES.length);
-      while (usedNames[CADRE_NAMES[nameIdx]]) nameIdx = (nameIdx + 1) % CADRE_NAMES.length;
-      usedNames[CADRE_NAMES[nameIdx]] = true;
-      return { id: 'cadre-' + kind + '-' + i, name: CADRE_NAMES[nameIdx],
+      var cadreName = ST.svc.entity
+        ? ST.svc.entity.claimPerson(core, 'cadre|' + key + '|' + i)
+        : '干部' + (i + 1);
+      return { id: 'cadre-' + kind + '-' + i, name: cadreName,
         unit: unit, title: unit.replace(/村$|社区$/, '') + (kind === 'town' ? '村书记' : '社区书记'),
         trait: CADRE_TRAITS[Math.floor(h('trait') * CADRE_TRAITS.length)],
         appeal: appeals[i % appeals.length],
