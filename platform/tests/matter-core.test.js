@@ -1645,6 +1645,59 @@ function run() {
     MC.chiefTitleOf(MC.seatProfileFor({ line: 'gov', band: 'county', kind: 'chief', scope: 'government' })) === '县长' &&
     MC.chiefTitleOf(MC.seatProfileFor({ line: 'court', band: 'county', kind: 'chief', scope: 'department' })) === '院长');
 
+  /* 旧种子选项骨架治理（2026-12-19）：形态分结构 + 正文模板分化 + 白名单收紧 */
+  const finChiefProfile = MC.seatProfileFor({ line: 'fin', band: 'county', kind: 'chief', scope: 'department' });
+  const cultureChiefProfile = MC.seatProfileFor({ line: 'culture', band: 'county', kind: 'chief', scope: 'department' });
+  t('通用工程骨架不进财政/文旅旧种子供给',
+    MC.seedSupplyClass(finChiefProfile, { id: 'y1', line: 'fin', ownerLine: 'fin',
+      topic: '资金方要时间表', conflict: '资金方要求明确拨付时间表，施工方递交索赔函', size: 2 }) === 'reject' &&
+    MC.seedSupplyClass(cultureChiefProfile, { id: 'y2', line: 'culture', ownerLine: 'culture',
+      topic: '施工方索赔', conflict: '施工方主张窝工损失，景区项目停待', size: 2 }) === 'reject');
+  function legacySpec(profile, seed) {
+    return MC.adaptSeed({ month: 1, matters: [], matterSeq: 0, consequences: [], routineLog: [],
+      ledgers: MC.newLedgers(), perfYear: { weighted: 0, weight: 0, items: [] },
+      ledgerEntries: [], achievementLedger: [], riskLedger: [], projects: [] },
+      seed, profile, { dryRun: true }).spec;
+  }
+  const formSeeds = [
+    { id: 'f1', line: 'fin', ownerLine: 'fin', topic: '专项资金拨付', conflict: '预算单位争抢资金，拨付缺口扩大', size: 2 },
+    { id: 'f2', line: 'fin', ownerLine: 'fin', topic: '补贴名单公示', conflict: '补贴名单资格对不上，群众排队申诉', size: 2 },
+    { id: 'f3', line: 'fin', ownerLine: 'fin', topic: '资金使用报告', conflict: '承办单位说事情已经办完，你却发现：资金拨付与实际使用对不上。承办单位建议先算完成、以后再补，你会怎么选？', size: 2 },
+    { id: 'f4', line: 'fin', ownerLine: 'fin', topic: '采购积压', conflict: '政府采购项目积压逾期，预算单位催办', size: 2 }];
+  const formGroups = formSeeds.map(seed => legacySpec(finChiefProfile, seed).options.map(o => o.label).join('|'));
+  t('旧种子选项按冲突形态分结构', new Set(formGroups).size === 4 &&
+    !formGroups.some(g => /定方案和责任人|先处置重点部分|等条件成熟/.test(g)));
+  const completionSpec = legacySpec(finChiefProfile, formSeeds[2]);
+  t('旧种子正文模板句已分化', !/说事情已经办完|先算完成、以后再补|你会怎么选/.test(completionSpec.body) &&
+    completionSpec.body.length <= 130 &&
+    completionSpec.options.every(o => o.label.length <= 36));
+
+  /* 旧种子收尾（2026-12-19）：法检纪形态结构 + 形态配额账 + 专线尾巴分化 */
+  const courtChiefProfile = MC.seatProfileFor({ line: 'court', band: 'county', kind: 'chief', scope: 'department' });
+  const procChiefProfile = MC.seatProfileFor({ line: 'proc', band: 'county', kind: 'chief', scope: 'department' });
+  const supervChiefProfile = MC.seatProfileFor({ line: 'superv', band: 'county', kind: 'chief', scope: 'department' });
+  const lawSeeds = [
+    [courtChiefProfile, { id: 'c1', line: 'court', ownerLine: 'court', topic: '执行积案清理', conflict: '执行案件积压逾期，申请人催办', size: 2 }],
+    [courtChiefProfile, { id: 'c2', line: 'court', ownerLine: 'court', topic: '结案报告核查', conflict: '承办庭室说事情已经办完，你却发现：裁判文书未送达。承办单位建议先算完成、以后再补，你会怎么选？', size: 2 }],
+    [procChiefProfile, { id: 'p1', line: 'proc', ownerLine: 'proc', topic: '批捕案件积压', conflict: '批捕案件积压逾期，羁押期限临近', size: 2 }],
+    [supervChiefProfile, { id: 's1', line: 'superv', ownerLine: 'superv', topic: '问题线索核查', conflict: '线索反映干部违规，证据不一致待初核', size: 2 }]];
+  const lawGroups = lawSeeds.map(([profile, seed]) => legacySpec(profile, seed).options.map(o => o.label).join('|'));
+  t('法检纪旧种子按形态分结构且不干预个案', new Set(lawGroups).size === 4 &&
+    !lawGroups.some(g => /批示|改判|定罪|量刑|依法审理.*把关裁判质效/.test(g)) &&
+    /积案|开庭|销号|清/.test(lawGroups[0]) && /初核|立案|线索/.test(lawGroups[3]));
+  const quotaCore = { month: 5, matters: [], repetition: {} };
+  MC.recordRepetition(quotaCore, { seedId: 'q1', source: 'legacy-seed-supply',
+    adapter: { form: 'completion' }, options: [{ label: '甲' }] });
+  MC.recordRepetition(quotaCore, { seedId: 'q2', source: 'fin-seed',
+    adapter: { form: 'scarcity' }, options: [{ label: '乙' }] });
+  t('旧种子形态配额账只记旧种子供给', quotaCore.repetition.legacyTotal === 1 &&
+    quotaCore.repetition.legacyFormCount.completion === 1 &&
+    quotaCore.repetition.legacyFormLast.completion === 5);
+  const tailSet = new Set();
+  ['mca','fin','org','court'].forEach(line => MC.lineMatters(line).forEach(m =>
+    m.options.forEach(o => { const i = o.label.lastIndexOf('，'); if (i >= 0) tailSet.add(o.label.slice(i)); })));
+  t('专线形态尾巴跨领域分化', tailSet.size >= 40);
+
   return out;
 }
 
