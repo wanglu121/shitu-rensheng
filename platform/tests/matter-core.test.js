@@ -1940,6 +1940,84 @@ function run() {
     MC.gaopeiFor(MC.seatProfileFor({ line: 'party-lead', band: 'city', kind: 'chief',
       scope: 'committee', sys: 'party', title: '市委书记' })) === null);
 
+  /* 高配占席修正（wang 2026-12-19 两轮裁定）：常委高配是空缺席位
+   * 考察竞争——分管副职与下级书记同为候选人，下级书记晋升入常，
+   * 副职落选、从未入常、保持普通副职与原分工、无移交；不存在
+   * 原来是常委、后来被去掉。副职高配分管收窄，让出口移交其他
+   * 副职不消失，接手者双重身份含移交口。高配是晋升，lv 提升一格。 */
+  const cityStandingDefs = MC.teamRoleDefs('city', { gaopeiKey: 'cityStandingCounty' });
+  const cityViceDefs = MC.teamRoleDefs('city', { gaopeiKey: 'cityViceCounty' });
+  const loserDef = cityStandingDefs.filter(d => d.role === 'viceStanding')[0];
+  t('常委高配考察竞争落选副职分工不变副职高配移交不消失',
+    cityStandingDefs.length === 17 &&
+    cityStandingDefs.filter(d => d.standing).length === 10 &&
+    cityStandingDefs.filter(d => d.govMember && d.role !== 'head').length === 6 &&
+    cityStandingDefs.some(d => d.role === 'exec' && d.standing) &&
+    cityStandingDefs.some(d => d.role === 'gaopeiStanding' && d.standing) &&
+    loserDef && !loserDef.standing && loserDef.govMember &&
+    loserDef.standingContestLoser &&
+    loserDef.standingContest && loserDef.standingContest.neverStanding &&
+    loserDef.standingContest.outcome === 'lost' &&
+    loserDef.portfolioBlocks.length === 4 &&
+    cityStandingDefs.portfolioTransfers.length === 0 &&
+    cityViceDefs.length === 16 &&
+    cityViceDefs.filter(d => d.govMember && d.role !== 'head').length === 6 &&
+    cityViceDefs.portfolioTransfers.length === 3 &&
+    cityViceDefs.portfolioTransfers.every(tr => tr.toRole !== 'exec' && tr.toRole !== 'policeVice') &&
+    Object.keys(cityViceDefs.portfolioMap).length ===
+      Object.keys(MC.teamRoleDefs('city').reduce((a, d) => {
+        MC.portfolioBlocksFor('city', d.role).forEach(b => { a[b.key] = 1; }); return a;
+      }, {})).length);
+  const receiverDual = MC.dualIdentityFor(MC.seatProfileFor({ line: 'edu', band: 'city',
+    kind: 'deputy', scope: 'government', sys: 'gov', title: '副市长',
+    teamRole: 'viceSocial', teamScenario: { gaopeiKey: 'cityViceCounty' } }));
+  const loserDual = MC.dualIdentityFor(MC.seatProfileFor({ line: 'housing', band: 'city',
+    kind: 'deputy', scope: 'government', sys: 'gov', title: '副市长',
+    teamRole: 'viceStanding', teamScenario: { gaopeiKey: 'cityStandingCounty' } }));
+  t('接手副职含移交口考察落选副职身份正确',
+    receiverDual.transferredBlocks.length === 2 &&
+    receiverDual.lines.indexOf('dev') >= 0 && receiverDual.lines.indexOf('data') >= 0 &&
+    loserDual.standingContestLoser && !loserDual.standing && loserDual.govMember &&
+    loserDual.standingContest.neverStanding &&
+    loserDual.lines.indexOf('housing') >= 0 &&
+    MC.gaopeiFor(MC.seatProfileFor({ line: 'gov', band: 'city', kind: 'chief',
+      scope: 'government', sys: 'gov', title: '副市长兼临河县委书记',
+      gaopei: { key: 'cityViceCounty' } })).mix.lower === 4);
+
+  /* 考察竞争两路径 + 高配即晋升（wang 2026-12-19 纠正语义） */
+  const contestVice = MC.standingContestFor('city', 'vice');
+  const contestGaopei = MC.standingContestFor('city', 'gaopei');
+  const contestProv = MC.standingContestFor('province', 'gaopei');
+  const countySecProfile = MC.seatProfileFor({ line: 'party-lead', band: 'county',
+    kind: 'chief', scope: 'committee', sys: 'party', title: '县委书记' });
+  const gaopeiProfile = MC.seatProfileFor({ line: 'party-lead', band: 'city',
+    kind: 'chief', scope: 'committee', sys: 'party', title: '市委常委兼临河县委书记',
+    gaopei: { key: 'cityStandingCounty' } });
+  const viceGaopeiProfile = MC.seatProfileFor({ line: 'gov', band: 'province',
+    kind: 'chief', scope: 'government', sys: 'gov', title: '副省长兼临河市委书记',
+    gaopei: { key: 'provViceCity' } });
+  t('常委席位考察竞争二选一且高配职级晋升一格',
+    MC.teamRoleDefs('city', { standingContestPending: true })
+      .filter(d => d.standing).length === 9 &&
+    MC.teamRoleDefs('city', { standingContestPending: true })
+      .some(d => d.role === 'viceStanding' && !d.standing && d.standingContestCandidate) &&
+    contestVice.winner === 'vice' && contestVice.defs.length === 16 &&
+    contestVice.defs.some(d => d.role === 'viceStanding' && d.standing) &&
+    !contestVice.defs.some(d => d.role === 'gaopeiStanding') &&
+    contestVice.promotion === null &&
+    contestGaopei.winner === 'gaopei' && contestGaopei.defs.length === 17 &&
+    contestGaopei.defs.filter(d => d.standing).length === 10 &&
+    contestGaopei.defs.filter(d => d.govMember && d.role !== 'head').length === 6 &&
+    contestGaopei.defs.some(d => d.role === 'exec' && d.standing) &&
+    contestGaopei.candidates.length === 2 &&
+    contestGaopei.promotion.fromLv === 6 && contestGaopei.promotion.toLv === 7 &&
+    contestProv.promotion.fromLv === 8 && contestProv.promotion.toLv === 9 &&
+    countySecProfile.careerLv === 6 && countySecProfile.rank === '正处级' &&
+    gaopeiProfile.careerLv === 7 && gaopeiProfile.rank === '副厅级' &&
+    gaopeiProfile.standing && gaopeiProfile.promotion.lvDelta === 1 &&
+    viceGaopeiProfile.careerLv === 9 && viceGaopeiProfile.rank === '副省部级' &&
+    viceGaopeiProfile.promotion.fromLv === 8);
+
   return out;
 }
 

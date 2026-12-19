@@ -3197,6 +3197,10 @@ matters: [], projects: []
     profile.areas = id.areas ? clone(id.areas) : profile.areas || null;
     profile.hats = id.hats ? clone(id.hats) : profile.hats || null;
     profile.gaopei = id.gaopei ? clone(id.gaopei) : profile.gaopei || null;
+    profile.teamScenario = id.teamScenario ? clone(id.teamScenario) : profile.teamScenario || null;
+    profile.portfolioPlan = id.portfolioPlan ? clone(id.portfolioPlan) : profile.portfolioPlan || null;
+    if (profile.teamScenario && profile.teamScenario.gaopeiKey)
+      profile.id = profile.id + '-scenario-' + profile.teamScenario.gaopeiKey;
     if (profile.gaopei || /市委常委.*县委书记|副市长.*县委书记|省委常委.*市委书记|副省长.*市委书记/.test(profile.title || ''))
       profile.id = profile.id + '-gaopei';
     if (P) {
@@ -3206,6 +3210,34 @@ matters: [], projects: []
       try { profile.topChief = P.isTopChief({ band: id.band, kind: id.kind, title: id.title, sys: id.sys, dept: id.dept }); } catch (e) {}
       try { var g = P.gradeOf({ band: id.band, kind: id.kind, title: id.title, sys: id.sys, deptName: id.dept });
         if (g) { profile.baseLv = g.baseLv; profile.careerLv = g.careerLv; } } catch (e) {}
+    }
+    /* 职级口径对设定文档（F8/F9/F10）：书记 lv 按 BAND_LEAD
+     * （县6/市8/省10），政府副职 lv7/lv9（入常与否同级，入常是
+     * 政治地位不是升格）；高配是晋升，lv 实打实提升一格
+     * （县委书记6→7、市委书记8→9），覆盖 gradeOf 对兼任标题的
+     * 误判，晋升账记在 profile.promotion。 */
+    var BAND_LEAD_LV = { town: 4, county: 6, city: 8, province: 10, central: 12 };
+    var RANK_BY_LV = { 6: '正处级', 7: '副厅级', 8: '正厅级', 9: '副省部级', 10: '正省部级' };
+    var gaopeiLv = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
+    if (gaopeiLv) {
+      profile.baseLv = gaopeiLv.fromLv;
+      profile.careerLv = gaopeiLv.toLv;
+      profile.lv = gaopeiLv.toLv;
+      profile.rank = gaopeiLv.toRank;
+      profile.standing = !!gaopeiLv.standing;
+      profile.promotion = clone(gaopeiLv.promotion);
+    } else if (id.scope === 'committee' && (id.kind === 'chief' || id.kind === 'chair') &&
+        BAND_LEAD_LV[id.band]) {
+      profile.baseLv = BAND_LEAD_LV[id.band];
+      profile.careerLv = BAND_LEAD_LV[id.band];
+      profile.lv = BAND_LEAD_LV[id.band];
+      if (RANK_BY_LV[profile.lv]) profile.rank = RANK_BY_LV[profile.lv];
+    } else if (id.scope === 'government' && (id.kind === 'deputy' || id.kind === 'exec') &&
+        BAND_LEAD_LV[id.band]) {
+      profile.baseLv = BAND_LEAD_LV[id.band] - 1;
+      profile.careerLv = BAND_LEAD_LV[id.band] - 1;
+      profile.lv = BAND_LEAD_LV[id.band] - 1;
+      if (RANK_BY_LV[profile.lv]) profile.rank = RANK_BY_LV[profile.lv];
     }
     if (lp) {
       profile.lineName = lp.name; profile.lineDuties = lp.duties;
@@ -5155,7 +5187,7 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     return profile.band || 'county';
   }
   MC.teamKind = teamKind;
-  function teamRoleDefs(band) {
+  function teamRoleDefs(band, scenario) {
     var b = bandInfo(band);
     if (band === 'central') return [
       /* F11中央名册接口：政议局常委5席+委员8人，只列名册，
@@ -5247,12 +5279,249 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       roster.push({ role: 'govDeputySec', title: '省政府副秘书长兼办公厅主任',
         portfolio: '省政府办公厅日常、常务会议程与文件流转（列席不投票，与省政府秘书长分设）',
         lines: ['govOffice'], gov: true, attendee: true });
+    /* 分工移交场景（高配占席/分管收窄，及后续横向章节的班子分工
+     * 调整）：被让出的分工口不消失，按 MC.reassignPortfolios 的
+     * 就近+负载规则移到其他副职身上，名册人数与席位总数不变。 */
+    if ((band === 'city' || band === 'province') && MC.applyPortfolioScenario) {
+      if (scenario) return MC.applyPortfolioScenario(band, roster, scenario);
+      /* 无场景也标注口块归属，分工对照与横向章节调分工有据可查。 */
+      roster.forEach(function (d) {
+        d.portfolioBlocks = MC.portfolioBlocksFor(band, d.role);
+        d.transferredBlocks = [];
+      });
+      roster.portfolioTransfers = [];
+      roster.portfolioMap = {};
+      roster.forEach(function (d) {
+        d.portfolioBlocks.forEach(function (b) {
+          roster.portfolioMap[b.key] = { label: b.label, lines: b.lines.slice(),
+            ownerRole: d.role, ownerTitle: d.title };
+        });
+      });
+    }
     return roster;
   }
   MC.teamRoleDefs = teamRoleDefs;
+  /* ---- 分工口块与移交规则（通用接口）----
+   * 副职分管拆成可移交的“口块”：高配占席、副职高配分管收窄，
+   * 以及后续横向章节（市/省治理章节）做班子分工调整时，让出的
+   * 口都走同一规则移到其他副职身上，不许消失、不用写死高配。
+   * 规则：公安口锁定不动（policeVice 不接、不让）；常务已管综合
+   * 政务/发改/财政金融/应急，原则上不接新口（负载罚分最高，
+   * 仅当其他副职全部满载时才可能接一个轻口）；其余副职按
+   * 口块亲和顺序（就近）+当前负载选接手人，负载以口块数计。
+   * plan = { vacatedRole, retainedBlockKeys:[], replacement:{role,
+   * title,portfolio,standing,govMember,party,gov}, reason }；
+   * replacement 为 null 时只移交分工、不换席位（横向章节调分工）。
+   * plan.mode='standingContest'（常委高配，wang 2026-12-19 纠正语义）：
+   * 同级别不存在原来是常委、后来不是常委。常委席位空缺考察时，
+   * 分管副职与重点下级书记同为候选人，二选一：副职胜出入常
+   * （常态名册的常委副职），或下级书记晋升并直接入常（高配）。
+   * 本场景是后者：落选副职从未入常，保持普通副职、原分工口
+   * 全部保留、不产生分工移交；高配者职级实打实提升一格入常。
+   * 常委总数与副职总数均不变，班子人数 +1（多一位下级书记）。 */
+  var PORTFOLIO_BLOCKS = {
+    city: {
+      viceStanding: [
+        { key: 'city-construction', label: '自然资源与城建', lines: ['housing','natres'], weight: 2, affinity: ['viceUrban','viceSocial','viceAgri'] },
+        { key: 'city-transport', label: '交通运输', lines: ['transport'], weight: 1, affinity: ['viceUrban','viceAgri','viceSocial'] },
+        { key: 'city-ecology', label: '生态环境', lines: ['mee'], weight: 1, affinity: ['viceAgri','viceUrban','viceSocial'] },
+        { key: 'city-industry', label: '工信招商', lines: ['tech'], weight: 1, affinity: ['viceUrban','viceSocial','viceAgri'] }
+      ],
+      viceUrban: [
+        { key: 'city-park-industry', label: '产业园区与招商（与属地园区相关）', lines: ['dev'], weight: 1, light: true, affinity: ['viceSocial','viceAgri'] },
+        { key: 'city-commerce', label: '商务与市场监管', lines: ['dev'], weight: 2, affinity: ['viceSocial','viceAgri','exec'] },
+        { key: 'city-data', label: '数据与政务数字化', lines: ['data'], weight: 1, affinity: ['viceSocial','exec','viceAgri'] },
+        { key: 'city-finance-tax', label: '金融国资与税务协调', lines: ['fsr','tax'], weight: 1, affinity: ['exec','viceSocial','viceAgri'] }
+      ],
+      viceAgri: [
+        { key: 'city-agri', label: '农业农村', lines: ['agri'], weight: 2, affinity: ['viceSocial','viceUrban'] },
+        { key: 'city-water', label: '水利', lines: ['water'], weight: 1, affinity: ['viceUrban','viceSocial'] },
+        { key: 'city-civil', label: '民政', lines: ['mca'], weight: 1, affinity: ['viceSocial','viceUrban'] }
+      ],
+      viceSocial: [
+        { key: 'city-edu', label: '教育', lines: ['edu'], weight: 1, affinity: ['viceAgri','viceUrban'] },
+        { key: 'city-tech', label: '科技', lines: ['tech'], weight: 1, affinity: ['viceUrban','viceAgri'] },
+        { key: 'city-culture', label: '文化旅游', lines: ['culture'], weight: 1, affinity: ['viceAgri','viceUrban'] },
+        { key: 'city-health', label: '卫生健康', lines: ['health'], weight: 1, affinity: ['viceAgri','viceUrban'] }
+      ]
+    },
+    province: {
+      viceStanding: [
+        { key: 'prov-transport', label: '交通运输', lines: ['transport'], weight: 1, affinity: ['viceUrban','viceAgri','viceSocial'] },
+        { key: 'prov-industry', label: '工业', lines: ['tech'], weight: 2, affinity: ['viceUrban','viceSocial','viceAgri'] },
+        { key: 'prov-ecology', label: '生态环境', lines: ['mee'], weight: 1, affinity: ['viceAgri','viceUrban','viceSocial'] },
+        { key: 'prov-natres', label: '自然资源', lines: ['natres'], weight: 1, affinity: ['viceAgri','viceUrban','viceSocial'] },
+        { key: 'prov-construction', label: '城建', lines: ['housing'], weight: 1, affinity: ['viceUrban','viceSocial','viceAgri'] }
+      ],
+      viceUrban: [
+        { key: 'prov-regional-industry', label: '区域产业协作（与属地产业相关）', lines: ['dev'], weight: 1, light: true, affinity: ['viceSocial','viceAgri'] },
+        { key: 'prov-finance', label: '金融国资', lines: ['fsr'], weight: 2, affinity: ['exec','viceSocial','viceAgri'] },
+        { key: 'prov-commerce', label: '商务与市场监管', lines: ['dev'], weight: 1, affinity: ['viceSocial','viceAgri','exec'] },
+        { key: 'prov-data-tax', label: '数据与税务协调', lines: ['data','tax'], weight: 1, affinity: ['viceSocial','exec','viceAgri'] }
+      ],
+      viceAgri: [
+        { key: 'prov-agri', label: '农业农村与乡村振兴', lines: ['agri'], weight: 2, affinity: ['viceSocial','viceUrban'] },
+        { key: 'prov-water', label: '水利', lines: ['water'], weight: 1, affinity: ['viceUrban','viceSocial'] }
+      ],
+      viceSocial: [
+        { key: 'prov-edu', label: '教育', lines: ['edu'], weight: 1, affinity: ['viceAgri','viceUrban'] },
+        { key: 'prov-tech', label: '科技', lines: ['tech'], weight: 1, affinity: ['viceUrban','viceAgri'] },
+        { key: 'prov-culture', label: '文化旅游', lines: ['culture'], weight: 1, affinity: ['viceAgri','viceUrban'] },
+        { key: 'prov-health', label: '卫生健康', lines: ['health'], weight: 1, affinity: ['viceAgri','viceUrban'] }
+      ]
+    }
+  };
+  MC.portfolioBlocksFor = function (band, role) {
+    return clone((PORTFOLIO_BLOCKS[band] || {})[role] || []);
+  };
+  MC.reassignPortfolios = function (band, roster, plan) {
+    var defs = roster.map(function (d) { return clone(d); });
+    var blocksByRole = {};
+    defs.forEach(function (d) {
+      d.portfolioBlocks = MC.portfolioBlocksFor(band, d.role);
+      d.transferredBlocks = [];
+      blocksByRole[d.role] = d.portfolioBlocks.slice();
+    });
+    var vacated = defs.filter(function (d) { return d.role === plan.vacatedRole; })[0];
+    if (!vacated) return { defs: defs, transfers: [], portfolioMap: {} };
+    if (plan.mode === 'standingContest') {
+      /* 考察竞争落选：vacated 是同为候选人的分管副职，从未入常，
+       * 不是被去掉常委。保持普通副职与原分工，只记考察结果。 */
+      vacated.standing = false;
+      vacated.standingContestLoser = true;
+      vacated.standingContest = { outcome: 'lost', neverStanding: true,
+        winnerRole: plan.replacement ? plan.replacement.role : null,
+        winnerTitle: plan.replacement ? plan.replacement.title : '',
+        seat: '常委席位' };
+      vacated.portfolio = vacated.portfolio.replace('常委副职：', '副职分管：') +
+        '（常委席位考察候选人，席位由高配书记晋升入常，本人保持副职、分工不变）';
+      if (plan.replacement) {
+        var rep0 = Object.assign({}, plan.replacement);
+        rep0.portfolioBlocks = []; rep0.transferredBlocks = []; rep0.lines = [];
+        defs.splice(defs.indexOf(vacated) + 1, 0, rep0);
+      }
+      var map0 = {};
+      defs.forEach(function (d) {
+        (d.portfolioBlocks || []).forEach(function (b) {
+          map0[b.key] = { label: b.label, lines: b.lines.slice(),
+            ownerRole: d.role, ownerTitle: d.title };
+        });
+      });
+      defs.portfolioTransfers = [];
+      defs.portfolioMap = map0;
+      return { defs: defs, transfers: [], portfolioMap: map0, retained: vacated.portfolioBlocks };
+    }
+    var retainedKeys = plan.retainedBlockKeys || [];
+    var retained = vacated.portfolioBlocks.filter(function (b) {
+      return retainedKeys.indexOf(b.key) >= 0; });
+    var surrendered = vacated.portfolioBlocks.filter(function (b) {
+      return retainedKeys.indexOf(b.key) < 0; });
+    var load = {};
+    defs.forEach(function (d) {
+      load[d.role] = d.portfolioBlocks.reduce(function (a, b) { return a + (b.weight || 1); }, 0) +
+        (d.role === 'exec' ? 6 : 0); /* 常务原有综合口按重载计 */
+    });
+    var transfers = [];
+    surrendered.forEach(function (block) {
+      var candidates = defs.filter(function (d) {
+        return d.govMember && d.role !== plan.vacatedRole &&
+          d.role !== 'head' && d.role !== 'policeVice' && !d.attendee;
+      }).map(function (d) {
+        var aff = block.affinity.indexOf(d.role);
+        var score = (aff < 0 ? 40 : aff * 10) + (load[d.role] || 0) * 6 +
+          (d.role === 'exec' ? 45 : 0); /* 常务不超载：罚分最高，原则上不接新口 */
+        return { def: d, score: score };
+      }).sort(function (a, b2) { return a.score - b2.score; });
+      var receiver = candidates[0].def;
+      receiver.transferredBlocks.push(block);
+      receiver.portfolioBlocks.push(block);
+      block.lines.forEach(function (l) {
+        if (receiver.lines.indexOf(l) < 0) receiver.lines.push(l);
+      });
+      receiver.portfolio += '；接手' + block.label + '（原' + vacated.title + '分工移交）';
+      load[receiver.role] += block.weight || 1;
+      transfers.push({ blockKey: block.key, label: block.label, lines: block.lines.slice(),
+        fromRole: plan.vacatedRole, fromTitle: vacated.title,
+        toRole: receiver.role, toTitle: receiver.title, reason: plan.reason || '' });
+    });
+    if (plan.replacement) {
+      var idx = defs.indexOf(vacated);
+      var rep = Object.assign({}, plan.replacement);
+      rep.portfolioBlocks = retained;
+      rep.transferredBlocks = [];
+      rep.lines = retained.reduce(function (a, b) {
+        b.lines.forEach(function (l) { if (a.indexOf(l) < 0) a.push(l); }); return a;
+      }, []);
+      defs[idx] = rep;
+    } else {
+      vacated.portfolioBlocks = retained;
+      vacated.lines = retained.reduce(function (a, b) {
+        b.lines.forEach(function (l) { if (a.indexOf(l) < 0) a.push(l); }); return a;
+      }, vacated.lines.filter(function (l) {
+        return retained.some(function (b) { return b.lines.indexOf(l) >= 0; });
+      }));
+    }
+    var portfolioMap = {};
+    defs.forEach(function (d) {
+      (d.portfolioBlocks || []).forEach(function (b) {
+        portfolioMap[b.key] = { label: b.label, lines: b.lines.slice(),
+          ownerRole: d.role, ownerTitle: d.title };
+      });
+    });
+    defs.portfolioTransfers = transfers;
+    defs.portfolioMap = portfolioMap;
+    return { defs: defs, transfers: transfers, portfolioMap: portfolioMap, retained: retained };
+  };
+  MC.applyPortfolioScenario = function (band, roster, scenario) {
+    if (scenario.standingContestPending) {
+      /* 常委席位空缺、考察进行中：分管副职只是候选人，未入常，
+       * 常委暂缺一席；考察结果二选一（副职入常或下级书记晋升入常）。 */
+      var pending = roster.map(function (d) { return clone(d); });
+      pending.forEach(function (d) {
+        d.portfolioBlocks = MC.portfolioBlocksFor(band, d.role);
+        d.transferredBlocks = [];
+        if (d.role === 'viceStanding') {
+          d.standing = false;
+          d.standingContestCandidate = true;
+          d.portfolio = d.portfolio.replace('常委副职：', '副职分管：') +
+            '（常委席位空缺考察候选人，尚未入常）';
+        }
+      });
+      pending.portfolioTransfers = [];
+      pending.portfolioMap = {};
+      pending.forEach(function (d) {
+        d.portfolioBlocks.forEach(function (b) {
+          pending.portfolioMap[b.key] = { label: b.label, lines: b.lines.slice(),
+            ownerRole: d.role, ownerTitle: d.title };
+        });
+      });
+      return pending;
+    }
+    if (scenario.gaopeiKey) {
+      var g0 = MC.gaopeiFor({ title: '', gaopei: { key: scenario.gaopeiKey } });
+      if (!g0 || g0.upperBand !== band) return roster;
+    }
+    var plan = scenario.portfolioPlan ||
+      (scenario.gaopeiKey && MC.gaopeiPortfolioPlan ?
+        MC.gaopeiPortfolioPlan(scenario.gaopeiKey) : null);
+    if (!plan) return roster;
+    return MC.reassignPortfolios(band, roster, plan).defs;
+  };
+  MC.teamScenarioFor = function (profile) {
+    if (!profile) return null;
+    var g = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
+    if (g) return { gaopeiKey: g.key };
+    if (profile.teamScenario) return clone(profile.teamScenario);
+    if (profile.portfolioPlan) return { portfolioPlan: clone(profile.portfolioPlan) };
+    return null;
+  };
   /* 高配=纵向双重身份（F9/F10 单列职位包）：上级班子席位+下级
    * 主官。市委常委/副市长兼县委书记（lv7）、省委常委/副省长兼
-   * 市委书记（lv9）；高配不选常态包，下级民大主任岗不出。 */
+   * 市委书记（lv9）；高配不选常态包，下级民大主任岗不出。
+   * 高配是晋升（wang 2026-12-19）：县委书记 lv6→lv7、市委书记
+   * lv8→lv9，职级实打实提升一格，待遇口径随 lv 走，不是只换
+   * 称谓。常委高配的席位来自空缺考察竞争：分管副职与下级书记
+   * 同为候选人，下级书记胜出晋升入常，副职落选、从未入常。 */
   MC.gaopeiFor = function (profile) {
     if (!profile) return null;
     var title = String(profile.title || '');
@@ -5266,26 +5535,104 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     var defs = {
       cityStandingCounty: { upperBand: 'city', lowerBand: 'county', standing: true,
         upperTitle: '市委常委', lowerTitle: '临河县委书记', place: '临河县',
+        fromTitle: '县委书记', fromLv: 6, toLv: 7,
+        fromRank: '正处级', toRank: '副厅级',
         upperSec: '市委书记', upperHead: '市长', lowerHead: '县长', peers: '其他区县书记',
         upperMeeting: '市委常委会', lowerMeeting: '县委常委会' },
       cityViceCounty: { upperBand: 'city', lowerBand: 'county', standing: false,
         upperTitle: '副市长', lowerTitle: '临河县委书记', place: '临河县',
+        fromTitle: '县委书记', fromLv: 6, toLv: 7,
+        fromRank: '正处级', toRank: '副厅级',
         upperSec: '市委书记', upperHead: '市长', lowerHead: '县长', peers: '其他区县书记',
         upperMeeting: '市政府常务会', lowerMeeting: '县委常委会' },
       provStandingCity: { upperBand: 'province', lowerBand: 'city', standing: true,
         upperTitle: '省委常委', lowerTitle: '临河市委书记', place: '临河市',
+        fromTitle: '市委书记', fromLv: 8, toLv: 9,
+        fromRank: '正厅级', toRank: '副省部级',
         upperSec: '省委书记', upperHead: '省长', lowerHead: '市长', peers: '其他地市书记',
         upperMeeting: '省委常委会', lowerMeeting: '市委常委会' },
       provViceCity: { upperBand: 'province', lowerBand: 'city', standing: false,
         upperTitle: '副省长', lowerTitle: '临河市委书记', place: '临河市',
+        fromTitle: '市委书记', fromLv: 8, toLv: 9,
+        fromRank: '正厅级', toRank: '副省部级',
         upperSec: '省委书记', upperHead: '省长', lowerHead: '市长', peers: '其他地市书记',
         upperMeeting: '省政府常务会', lowerMeeting: '市委常委会' }
     };
     var d = defs[key];
     if (!d) return null;
+    var lightBlock = d.standing ? null :
+      MC.portfolioBlocksFor(d.upperBand, 'viceUrban').filter(function (b) { return b.light; })[0];
     return Object.assign({ key: key, role: d.standing ? 'gaopeiStanding' : 'gaopeiVice',
       title: title || (d.upperTitle + '兼' + d.lowerTitle),
-      mix: { upper: 3, lower: 3, cross: 2 } }, d, g && g.place ? { place: g.place } : {});
+      /* 占席口径（wang 2026-12-19 两轮裁定）：常委高配是空缺席位
+       * 考察竞争的结果——分管副职与下级书记同为候选人，下级书记
+       * 晋升入常，副职落选、从未入常、保持普通副职与原分工，
+       * 常务必须入常不动；不存在原来是常委、后来被去掉。
+       * 副职高配占一个副职席且分管收窄为与属地相关的轻口，
+       * 主抓属地，收件箱属地4/上级2/交叉2，让出的分工口走
+       * MC.reassignPortfolios 移交其他副职。
+       * promotion：高配即晋升，fromLv→toLv 实打实提升一格。 */
+      contestRivalRole: d.standing ? 'viceStanding' : null,
+      vacatedRole: d.standing ? 'viceStanding' : 'viceUrban',
+      promotion: { isPromotion: true, fromTitle: d.fromTitle,
+        toTitle: d.upperTitle + '兼' + d.lowerTitle,
+        fromLv: d.fromLv, toLv: d.toLv, lvDelta: d.toLv - d.fromLv,
+        fromRank: d.fromRank, toRank: d.toRank,
+        note: '高配是晋升：职级由' + d.fromRank + '（lv' + d.fromLv + '）提升为' +
+          d.toRank + '（lv' + d.toLv + '），待遇口径随职级走' },
+      lightPortfolio: lightBlock ? lightBlock.label : '',
+      lightBlockKey: lightBlock ? lightBlock.key : null,
+      mix: d.standing ? { upper: 3, lower: 3, cross: 2 } :
+        { upper: 2, lower: 4, cross: 2 } }, d, g && g.place ? { place: g.place } : {});
+  };
+  MC.gaopeiPortfolioPlan = function (key) {
+    var g = MC.gaopeiFor({ title: '', gaopei: { key: key } });
+    if (!g) return null;
+    return { vacatedRole: g.vacatedRole,
+      mode: g.standing ? 'standingContest' : 'transfer',
+      retainedBlockKeys: g.lightBlockKey ? [g.lightBlockKey] : [],
+      reason: g.standing ? '常委席位空缺考察：分管副职与下级书记同为候选人，下级书记晋升入常，副职落选保持普通副职、分工不变、不移交' :
+        '副职高配分管收窄，让出口移交',
+      promotion: clone(g.promotion),
+      replacement: { role: g.role, title: g.upperTitle + '兼' + g.lowerTitle,
+        lv: g.toLv, rank: g.toRank, promotion: clone(g.promotion),
+        portfolio: g.standing ?
+          '高配兼' + g.place + '委书记：考察胜出晋升入常（' + g.fromRank + '升' + g.toRank + '），上级班子与下级主官双重身份' :
+          '高配兼' + g.place + '委书记：晋升占副职席（' + g.fromRank + '升' + g.toRank + '），分管收窄为' + g.lightPortfolio + '，主抓属地',
+        party: true, gov: !g.standing, standing: !!g.standing,
+        govMember: !g.standing, attendee: false, lines: [] } };
+  };
+  /* 常委席位空缺考察竞争（wang 2026-12-19 纠正语义）：候选人是
+   * 分管副职（城建口副市长/副省长）与重点下级书记，二选一。
+   * winner='vice'：副职胜出入常，即常态名册的常委副职，
+   *   职级不变（副职本身已是 lv7/lv9，入常是政治地位不是升格），
+   *   下级书记保持常态包（县委书记 lv6 / 市委书记 lv8）。
+   * winner='gaopei'：下级书记胜出，晋升一格并直接入常（高配），
+   *   副职落选、从未入常，保持普通副职与原分工。
+   * 不存在原来是常委、后来被去掉常委的路径。 */
+  MC.standingContestFor = function (band, winner) {
+    var key = band === 'province' ? 'provStandingCity' : 'cityStandingCounty';
+    var g = MC.gaopeiFor({ title: '', gaopei: { key: key } });
+    var viceTitle = band === 'province' ? '副省长' : '副市长';
+    var candidates = [
+      { role: 'viceStanding', title: viceTitle, kind: 'vice',
+        lv: g.toLv, rank: g.toRank,
+        note: '分管副职候选人：胜出入常为常委' + viceTitle + '，职级不变' },
+      { role: g.role, title: g.lowerTitle, kind: 'lowerSecretary',
+        lv: g.fromLv, rank: g.fromRank,
+        note: '下级书记候选人：胜出晋升为' + g.toRank + '并直接入常（高配）' }
+    ];
+    if (winner === 'vice') {
+      var defsVice = teamRoleDefs(band, null);
+      return { band: band, seat: '常委席位', winner: 'vice', candidates: candidates,
+        defs: defsVice, promotion: null,
+        outcome: viceTitle + '考察胜出入常，下级书记保持常态任职' };
+    }
+    var defsGaopei = teamRoleDefs(band, { gaopeiKey: key });
+    return { band: band, seat: '常委席位', winner: 'gaopei', candidates: candidates,
+      defs: defsGaopei, promotion: clone(g.promotion),
+      outcome: g.lowerTitle + '考察胜出，晋升' + g.toRank + '并直接入常；' +
+        viceTitle + '落选，保持普通副职、分工不变' };
   };
   MC.playerTeamRole = function (profile) {
     if (!profile) return null;
@@ -5296,7 +5643,7 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     var title = String(profile.title || '');
     var areas = (profile.areas || []).join('、') + ' ' + String(profile.portfolio || '');
     var hats = (profile.hats || []).join('、');
-    var defs = teamRoleDefs(kind0);
+    var defs = teamRoleDefs(kind0, MC.teamScenarioFor(profile));
     if (profile.teamRole && defs.some(function (d) { return d.role === profile.teamRole; }))
       return profile.teamRole;
     if (kind0 === 'town' || kind0 === 'street') {
@@ -5352,12 +5699,17 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     var role = MC.playerTeamRole(profile);
     if (!role || role === 'secretary' || role === 'head') return null;
     var kind = teamKind(profile);
-    var def = teamRoleDefs(kind).filter(function (d) { return d.role === role; })[0];
+    var def = teamRoleDefs(kind, MC.teamScenarioFor(profile))
+      .filter(function (d) { return d.role === role; })[0];
     if (!def) return null;
     var lines = (profile.portfolioLines && profile.portfolioLines.length ?
       profile.portfolioLines : def.lines).filter(function (l) { return l !== '*'; });
     if (!lines.length) return null;
     return { role: role, teamKind: kind, title: def.title, portfolio: def.portfolio,
+      portfolioBlocks: clone(def.portfolioBlocks || []),
+      transferredBlocks: clone(def.transferredBlocks || []),
+      standingContestLoser: !!def.standingContestLoser,
+      standingContest: def.standingContest ? clone(def.standingContest) : null,
       lines: lines.slice(), primaryLine: lines[0],
       standing: !!def.standing, attendee: !!def.attendee, govMember: !!def.govMember,
       party: !!def.party, gov: !!def.gov,
@@ -5401,32 +5753,46 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     if (!role) return null;
     var band = teamKind(profile);
     var gaopei = MC.gaopeiFor(profile);
+    var scenario = MC.teamScenarioFor(profile);
+    var scenarioKey = scenario ? JSON.stringify(scenario) : null;
     if (!core.team || core.team.band !== band ||
-        (core.team.gaopeiKey || null) !== (gaopei ? gaopei.key : null)) {
+        (core.team.scenarioKey || null) !== scenarioKey) {
       var seedBase = (core.seed || 20261218) + '|' + band;
+      var roleDefs = teamRoleDefs(band, scenario);
       core.team = { band: band, playerRole: role, meetingSeq: 0, meetings: [], relationLog: [],
-        members: teamRoleDefs(band).map(function (d, i) {
+        portfolioTransfers: clone(roleDefs.portfolioTransfers || []),
+        portfolioMap: clone(roleDefs.portfolioMap || {}),
+        members: roleDefs.map(function (d, i) {
           var shuffled = TEAM_NAMES.slice().sort(function (a, b2) {
             return hash(seedBase + '|name|' + a) - hash(seedBase + '|name|' + b2); });
           var name = shuffled[i % shuffled.length];
           return { id: 'team-' + band + '-' + d.role, role: d.role, name: name, title: d.title,
-            portfolio: d.portfolio, lines: d.lines, party: !!d.party, gov: !!d.gov,
+            portfolio: d.portfolio, lines: d.lines,
+            portfolioBlocks: clone(d.portfolioBlocks || []),
+            transferredBlocks: clone(d.transferredBlocks || []),
+            standingContestLoser: !!d.standingContestLoser,
+            standingContest: d.standingContest ? clone(d.standingContest) : null,
+            party: !!d.party, gov: !!d.gov,
             standing: !!d.standing, govMember: !!d.govMember, attendee: !!d.attendee,
             trait: TEAM_TRAITS[Math.floor(hash(seedBase + '|trait|' + d.role) * TEAM_TRAITS.length)],
             relation: Math.round(hash(seedBase + '|rel|' + d.role) * 26 - 10),
             stance: '中立', isPlayer: false };
         }) };
-      core.team.gaopeiKey = gaopei ? gaopei.key : null;
+      core.team.gaopeiKey = scenario && scenario.gaopeiKey || null;
+      /* 高配晋升账：职级提升一格记入班子记录，座位切换时可核对。 */
+      core.team.promotion = gaopei ? clone(gaopei.promotion) : null;
+      core.team.standingContest = gaopei && gaopei.standing ?
+        { seat: '常委席位', winnerRole: gaopei.role,
+          rivalRole: gaopei.contestRivalRole,
+          note: '空缺席位考察竞争：下级书记晋升入常，分管副职落选、从未入常' } : null;
+      core.team.scenarioKey = scenarioKey;
+      /* 高配占席与分工移交已在 teamRoleDefs 场景里完成：常委高配
+       * 是空缺席位考察竞争的结果（下级书记晋升入常，落选副职
+       * 从未入常、保持普通副职与原分工，常务入常不动）；副职
+       * 高配分管收窄，让出的口移到其他副职。 */
       if (gaopei) {
-        /* 高配占用上级一个常委/副职席位，不另加人数。 */
-        var replaceRole = gaopei.standing ? 'viceStanding' : 'viceUrban';
-        var slot = core.team.members.filter(function (m) { return m.role === replaceRole; })[0] ||
-          core.team.members[core.team.members.length - 1];
-        slot.role = gaopei.role; slot.title = gaopei.title;
-        slot.portfolio = '高配兼' + gaopei.place + '委书记：上级班子席位与下级主官双重身份';
-        slot.standing = !!gaopei.standing; slot.govMember = !gaopei.standing;
-        slot.party = true; slot.gov = !gaopei.standing; slot.attendee = false;
-        slot.lines = ['*'];
+        var slot = core.team.members.filter(function (m) { return m.role === gaopei.role; })[0];
+        if (slot && profile.title) slot.title = profile.title;
       }
     }
     core.team.playerRole = role;
@@ -6109,8 +6475,8 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
   };
   MC.ensureLeadershipProjects = function (core, profile) {
     var band = teamKind(profile), b = bandInfo(band), role = MC.playerTeamRole(profile);
-    var share = { secretary: 0.45, head: 0.55, deputySec: 0.5, exec: 0.45, viceSocial: 0.42, vice: 0.42, viceAgri: 0.42, viceUrban: 0.42, viceStanding: 0.44, policeVice: 0.42, gaopeiStanding: 0.3, gaopeiVice: 0.28 }[role] || 0.38;
-    var impactScale = { secretary: 1, head: 0.55, deputySec: 1.25, exec: 0.95, viceSocial: 1.05, vice: 1.1, viceAgri: 1.1, viceUrban: 1.1, viceStanding: 1.05, policeVice: 1.1, gaopeiStanding: 0.85, gaopeiVice: 0.9 }[role] || 1.1;
+    var share = { secretary: 0.45, head: 0.55, deputySec: 0.5, exec: 0.45, viceSocial: 0.42, vice: 0.42, viceAgri: 0.42, viceUrban: 0.42, viceStanding: 0.44, policeVice: 0.42, gaopeiStanding: 0.3, gaopeiVice: 0.14 }[role] || 0.38;
+    var impactScale = { secretary: 1, head: 0.55, deputySec: 1.25, exec: 0.95, viceSocial: 1.05, vice: 1.1, viceAgri: 1.1, viceUrban: 1.1, viceStanding: 1.05, policeVice: 1.1, gaopeiStanding: 0.85, gaopeiVice: 0.5 }[role] || 1.1;
     var defs = band === 'town' ? [
       { id: 'leadership-town-industry', name: '临湖镇特色产业与扶贫车间', impact: 24,
         owner: '镇政府、村集体与入驻企业', beneficiaries: '脱贫户、村集体与就业村民' },
@@ -7115,6 +7481,14 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
         sticking: spec0.act + '与班子决定衔接', robust: '按' + spec0.act + '拿方案上会，责任写清' };
     }
     var line = dual.lines[(month + seq) % dual.lines.length];
+    /* 接手移交口的副职：隔月交叉事项落到移交口，收件箱里要
+     * 真实出现移交口事务，而不是只在分工表上挂名。 */
+    if (dual.transferredBlocks && dual.transferredBlocks.length && month % 2 === 0) {
+      var tLines = dual.transferredBlocks.reduce(function (a, b) {
+        b.lines.forEach(function (l) { if (a.indexOf(l) < 0) a.push(l); }); return a;
+      }, []);
+      line = tLines[(Math.floor(month / 2) + seq) % tLines.length];
+    }
     var lp = MC.LINE_PROFILES && MC.LINE_PROFILES[line];
     var domains = lp && lp.domains && lp.domains.length ? lp.domains : [{ object: dual.portfolio,
       actor: '服务对象', opponent: '承办单位', resource: dual.portfolio, sticking: '责任边界',
@@ -7221,6 +7595,49 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
         robust: '同行但只谈自己分管口，不替他背书', aggressive: '拒绝站台，各管各的',
         harmonious: '派副职同行，自己电话表态', delay: '先答应，临行再找理由推掉' }
     ];
+    if (dual.standingContestLoser) {
+      /* 常委席位考察落选（wang 2026-12-19 纠正语义）：你和下级书记
+       * 同为候选人，书记晋升入常，你没成常委——从未入常，不是被
+       * 去掉常委。分工不变，体验是谈话、风声、安抚与下次机会。 */
+      var winnerTitle = dual.standingContest && dual.standingContest.winnerTitle ?
+        dual.standingContest.winnerTitle : '高配书记';
+      var orgTitle = dual.teamKind === 'province' ? '省委组织部部长' : '市委组织部部长';
+      forms = [
+        { title: '组织部来谈话：常委人选定了',
+          body: orgTitle + '找你谈话：空缺的常委席位考察定了' + winnerTitle +
+            '，晋升入常。组织上肯定你分管口的成绩，说下次班子调整优先考虑。谈话记录要你签字。',
+          robust: '表态服从组织决定，分管节点照常推进，请组织把下次机会说具体',
+          aggressive: '追问考察标准：分管成绩摆在这，凭什么选他不选我',
+          harmonious: '先接受安排，私下请组织部把短板说透',
+          delay: '含糊表态，谈话记录拖着不签' },
+        { title: '考察风声传遍了班子',
+          body: '考察组走后风声就传开了：都说这次常委席位是你和下级书记二选一，最后书记晋升入常。分管部门局长来汇报时明显在试探你的分量，期限本月内。',
+          robust: '按原分工正常履职，节点一个不松，风声不回应',
+          aggressive: '当场敲打试探的局长，立规矩',
+          harmonious: '私下跟局长谈清分工，稳住队伍',
+          delay: '风声的事先不提，等公布了再说' },
+        { title: memberLabel(member) + '来探你的态度',
+          body: memberLabel(member) + '私下问：这次常委考察你没上，心里没想法？下次常委会要议你分管的项目，他说可以替你说话。',
+          robust: '谢过好意，项目方案走正常程序，意见书面报常委会',
+          aggressive: '请他下次考察时替你说话，结成同盟',
+          harmonious: '只谈项目本身，不谈个人进退',
+          delay: '含糊过去，不表态' },
+        { title: '分管项目要上常委会，你列席汇报',
+          body: '你分管的重大项目要上常委会表决，你列席汇报，常委们表决。' + winnerTitle +
+            '坐在常委席上，项目还涉及他的辖区，他表态的分量不轻。',
+          robust: '汇报实数与风险，表决服从集体，执行节点公开',
+          aggressive: '会前逐个找常委通气，先把票数凑够',
+          harmonious: '请常务副职帮你把方案讲透',
+          delay: '项目先撤下，等时机成熟再上会' },
+        { title: '下次机会要不要主动争取',
+          body: orgTitle + '谈话时留了话：下次班子调整还有机会，看分管口能不能出标志性成果。' +
+            '你分管口今年有两个项目能冲一冲，但都要加码投入，期限本月内定。',
+          robust: '选一个项目加码，节点和责任公开，冲给组织看',
+          aggressive: '两个项目全加码，资源向分管口倾斜',
+          harmonious: '稳住现有盘子，成果自然呈现',
+          delay: '先观望，等下次考察风声明确再说' }
+      ];
+    }
     var f = forms[(month - 1 + seq + Math.floor(hash(dual.role) * forms.length)) % forms.length];
     var seedId = 'dual-team-' + dual.role + '-' + month + '-' + seq;
     if (core.matters.some(function (m) { return m.seedId === seedId; })) return null;
@@ -7498,8 +7915,9 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
   };
   /* ---- 高配纵向双重身份 ----
    * 上级班子席位+下级主官：双重会议（上级投票、下级主持）、
-   * 资源倾斜与避嫌、双重考核双账。收件箱8格=上级班子3/下级
-   * 属地3/交叉2，注意力4不变。政绩：上级项目走班子账，下级
+   * 资源倾斜与避嫌、双重考核双账。常委高配收件箱8格=上级3/
+   * 下级3/交叉2；副职高配分管收窄主抓属地=上级2/下级4/交叉2，
+   * 注意力4不变。政绩：上级项目走班子账，下级
    * 项目走属地账（line account）。 */
   var GAOPEI_CROSS_POOL = [
     { kind: 'tilt', title: '{place}多分一份盘子，{peers}盯着', object: '资源倾斜',
@@ -7542,6 +7960,20 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       body: '上级组织部要从{place}交流两个骨干到其他下级，{lowerHead}不愿放人，你在上级班子里投过赞成票。',
       robust: '服从交流，{place}补位人选同步报批', aggressive: '在班子里翻案，骨干一个不放',
       harmonious: '先交流一个，另一个等项目节点过后', delay: '拖着不办手续' }
+  ];
+  var GAOPEI_VICE_CROSS_POOL = [
+    { kind: 'vice-portfolio-time', title: '{lightPortfolio}与{place}抢同一周', object: '分管与属地冲突',
+      body: '你收窄后只挂{lightPortfolio}，本周上级要你牵头调度，{place}常委会又要定重大项目。两边都说等不起，{upperHead}问你先顾哪头。',
+      robust: '属地项目先定，{lightPortfolio}调度改书面并请分管副职代会', aggressive: '先顾上级调度，{place}常委会推迟一周',
+      harmonious: '上午属地定项目，下午调度，两边节点都公开', delay: '两边都先拖，等{upperHead}明确排序' },
+    { kind: 'vice-portfolio-resource', title: '{lightPortfolio}资源先给谁', object: '资源排序冲突',
+      body: '{lightPortfolio}的指标与资金就一份，{place}园区想要，其他下级也想要。你既是分管副职又是{place}书记，给谁都被说偏心。',
+      robust: '按成熟度公开排序，{place}不占先，理由留痕', aggressive: '先给{place}，理由是属地承担试点',
+      harmonious: '指标拆两份，{place}保基本盘', delay: '资源先冻结，等考核口径明确' },
+    { kind: 'vice-portfolio-blame', title: '{lightPortfolio}出问题，属地也受牵连', object: '分管问责',
+      body: '{lightPortfolio}被上级通报，你在{upperMeeting}上先挨批；{place}干部私下说书记精力被分管口占了，属地项目节点已经滑了。',
+      robust: '会上认分管责任，属地节点同步补位清单公开', aggressive: '只报承办部门责任，属地节点不提',
+      harmonious: '分管整改与属地补位合并排期', delay: '等通报正式文件再表态' }
   ];
   var GAOPEI_UPPER_POOL = [
     { kind: 'upper-agenda', title: '上级议题排期要你表态', object: '上级议程',
@@ -7629,8 +8061,15 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     MC.ensureLeadershipProjects(core, lowerProfile).forEach(function (p) {
       p.achievementAccount = 'line'; p.gaopeiLower = true;
       /* 双账不是双份政绩：注意力分给上级班子，下级项目责任份额
-       * 低于专职书记 0.45，取 0.34；上级项目份额同样低于主官。 */
-      p.responsibility = 0.34;
+       * 低于专职书记 0.45；常委高配取 0.34，副职高配分管已收窄、
+       * 主抓属地但级别弱一档，市级取 0.18、省级取 0.12，且属地
+       * 项目规模市级按 0.85、省级按 0.55 折减（精力分给上级
+       * 分管轻口），政绩须
+       * 低于常委高配。 */
+      p.responsibility = g.standing ? 0.34 : g.upperBand === 'province' ? 0.12 : 0.18;
+      if (!g.standing && !p.gaopeiImpactScaled) {
+        p.impact = Math.round(p.impact * (g.upperBand === 'province' ? 0.55 : 0.85)); p.gaopeiImpactScaled = true;
+      }
     });
     var counts = dualOpenCounts(core, profile);
     var created = [];
@@ -7715,8 +8154,10 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
             '盯着分配结果，纪委书记提醒倾斜要有明账，' + g.upperSec + '等你先拿意见。' });
         if (crossMeeting) { created.push(crossMeeting); counts.cross += 1; continue; }
       }
+      var crossPool = g.standing ? GAOPEI_CROSS_POOL :
+        GAOPEI_CROSS_POOL.concat(GAOPEI_VICE_CROSS_POOL);
       var cross = createGaopeiMatter(core, profile, g,
-        GAOPEI_CROSS_POOL[(month - 1 + guard - 1) % GAOPEI_CROSS_POOL.length], 'cross', guard);
+        crossPool[(month - 1 + guard - 1) % crossPool.length], 'cross', guard);
       if (!cross) continue;
       created.push(cross); counts.cross += 1;
     }
@@ -7801,6 +8242,8 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       delete b.weighted;
     });
     return { role: MC.playerTeamRole(profile), title: profile.title, strategy: strategy,
+      lv: profile.lv != null ? profile.lv : profile.careerLv,
+      rank: profile.rank, promotion: profile.promotion ? clone(profile.promotion) : null,
       dualIdentity: MC.dualIdentityFor(profile), identityCounts: identityCounts,
       achievementByAccount: achievementByAccount, perfByIdentity: perfByIdentity,
       months: months, inboxTotal: inboxTotal, inboxCapacity: months * (profile.inboxSize || 6),
@@ -7809,8 +8252,15 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       meetings: meetings.length, meetingOutcomes: outcomes,
       members: core.team ? core.team.members.map(function (x) {
         return { role: x.role, name: x.name, title: x.title, portfolio: x.portfolio,
+          portfolioBlocks: clone(x.portfolioBlocks || []),
+          transferredBlocks: clone(x.transferredBlocks || []),
+          standingContestLoser: !!x.standingContestLoser,
+          standingContest: x.standingContest ? clone(x.standingContest) : null,
+          standing: !!x.standing, govMember: !!x.govMember, attendee: !!x.attendee,
           trait: x.trait, relation: x.relation, stance: x.stance, isPlayer: x.isPlayer };
       }) : [],
+      portfolioTransfers: core.team ? clone(core.team.portfolioTransfers || []) : [],
+      portfolioMap: core.team ? clone(core.team.portfolioMap || {}) : {},
       projects: core.projects.map(function (p) {
         return { id: p.id, name: p.name, status: p.status, progress: Math.round(p.progress),
           quality: Math.round(p.quality), debt: Math.round(p.debt), risk: Math.round(p.risk),
@@ -7833,7 +8283,8 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     /* 身份切换（条线主官升常委兼部长等）即使 profile id 相同，
      * standing/teamRole/line 变了也要重建当月议程构成。 */
     var profileSignature = [profile.id, profile.standing ? 'standing' : 'plain',
-      profile.teamRole || '', profile.line || '', profile.title || ''].join('|');
+      profile.teamRole || '', profile.line || '', profile.title || '',
+      profile.teamScenario ? JSON.stringify(profile.teamScenario) : ''].join('|');
     if (core.agenda && core.agenda.month === core.month &&
         (!core.agenda.profileId || core.agenda.profileId === profile.id) &&
         (!core.agenda.profileSignature || core.agenda.profileSignature === profileSignature)) {
