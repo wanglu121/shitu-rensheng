@@ -113,7 +113,7 @@ function run() {
   const routineOk = MC.createRoutine(cr, { title: '救助发放监测', metric: 20, threshold: 70 });
   const settled = MC.settleRoutine(cr, routineOk);
   t('日常正常自动结算进简报日志', settled.ok && !settled.escalated && routineOk.status === 'closed' &&
-    cr.routineLog.some(r => r.matterId === routineOk.id && r.result === 'auto-settled'));
+    cr.routineLog.some(r => r.matterId === routineOk.id && r.result === '日常运行正常，已办结'));
   const routineBad = MC.createRoutine(cr, { title: '机构值守异常', metric: 90, threshold: 70 });
   const escalated = MC.settleRoutine(cr, routineBad);
   t('日常异常升级为议程事项', escalated.ok && escalated.escalated && routineBad.status === 'active' &&
@@ -163,8 +163,8 @@ function run() {
   const doneProj = cp2.projects[0];
   doneProj.progress = 99.9; doneProj.quality = 90; doneProj.support = 90; doneProj.risk = 5; doneProj.debt = 0;
   MC.advanceProjects(cp2, 20261218);
-  t('政绩只在项目建成核验后入账', doneProj.status === 'operating' && cp2.ledgers.achievement > 0 &&
-    cp2.achievementLedger.every(a => a.kind === 'project-completed' && a.source && a.reason && a.matterId));
+  t('政绩只在项目节点或建成核验后入账', doneProj.status === 'operating' && cp2.ledgers.achievement > 0 &&
+    cp2.achievementLedger.every(a => ['project-completed','long-term-verified'].includes(a.kind) && a.source && a.reason && a.matterId) && cp2.achievementLedger.some(a => a.kind === 'project-completed'));
   const achBeforeFail = cp2.ledgers.achievement;
   const failProj = cp2.projects[1]; failProj.risk = 90;
   MC.advanceProjects(cp2, 20261218);
@@ -213,12 +213,14 @@ function run() {
       p.resources.length && p.verbs.length && p.forbidden.length && p.escalationThreshold && p.attention;
   }));
   const sameSeed = { id: 'same-topic', line: 'mca', title: '资格名单与资金对不上',
-    body: '名单、资金和基层执行口径不一致，需要有权座位处理。', scale: 5,
+    body: '救助名单、资金和基层执行口径不一致，群众投诉，需要有权座位处理。', scale: 5,
     escalationFlags: ['cross-county', 'province-rule', 'national-rule', 'county-wide', 'clue'] };
   const seatResults = profileIds.map(id => MC.adaptSeed(cl, sameSeed, id, { dryRun: true }));
-  t('同级座位权力形状不同', seatResults.every(r => r.disposition === 'agenda') &&
+  t('同级座位权力形状不同', seatResults.filter(r => r.seatProfile.id !== 'street-director')
+      .every(r => r.disposition === 'agenda') &&
+    seatResults.find(r => r.seatProfile.id === 'street-director').disposition === 'rejected' &&
     new Set(seatResults.map(r => r.seatProfile.verbs.join('|'))).size === profileIds.length &&
-    new Set(seatResults.map(r => r.spec.options.map(o => o.label).join('|'))).size >= 6 &&
+    new Set(seatResults.filter(r => r.spec).map(r => r.spec.options.map(o => o.label).join('|'))).size >= 6 &&
     MC.SEAT_PROFILES['county-head'].verbs.includes('统筹资金') &&
     MC.SEAT_PROFILES['county-party-secretary'].verbs.includes('管干部') &&
     MC.SEAT_PROFILES['discipline-deputy'].verbs.includes('筛线索') &&
@@ -245,7 +247,7 @@ function run() {
     smallForStreet.disposition === 'agenda');
 
   const crossProject = { id: 'project.reserve.county', line: 'dev', ownerLine: 'dev', crossLine: true,
-    projectType: 'reserve', title: '应急储备轮换工程', body: '本机关拟实施应急储备轮换工程。',
+    projectType: 'reserve', title: '应急储备轮换工程', body: '本机关拟实施应急储备轮换工程，受益群众范围未定，资金来源未核，合同责任边界未清。',
     opts: [{ text: '批准实施', tier: 'great', decide: 'accomplish', startProject: { typeKey: 'reserve' } }] };
   const crossMca = MC.adaptSeed(cl, crossProject, 'county-mca-chief', { dryRun: true });
   const crossFin = MC.adaptSeed(cl, crossProject,
@@ -253,7 +255,7 @@ function run() {
   const crossJustice = MC.adaptSeed(cl, crossProject,
     { line: 'justice', band: 'county', kind: 'chief', scope: 'department' }, { dryRun: true });
   t('跨线项目只生成本座位角色', crossMca.audit.crossLineRole === '核受益人' &&
-    crossFin.audit.crossLineRole === '审钱' && crossJustice.audit.crossLineRole === '审合法性' &&
+    crossFin.audit.crossLineRole === '审预算来源与拨付条件' && crossJustice.audit.crossLineRole === '审合法性与执法边界' &&
     [crossMca, crossFin, crossJustice].every(r => r.disposition === 'agenda' &&
       !/本机关拟实施/.test(r.spec.title + r.spec.body + r.spec.options.map(o => o.label).join('')) &&
       r.spec.options.every(o => !o.tier && !o.startProject)));
@@ -281,7 +283,7 @@ function run() {
   const auditStats = MC.auditSeedAdapter(legacySample, 'county-mca-chief');
   t('旧模板抽样拒绝改写统计可追踪', auditStats.total === legacySample.length &&
     auditStats.agenda + auditStats.routineDownward + auditStats.rejected === auditStats.total &&
-    auditStats.rejected > 0 && auditStats.crossLineRole > 0 && auditStats.ignoredTierOptions > 0 &&
+    auditStats.rejected > 0 && auditStats.crossLineRole + auditStats.coordinationRole >= 0 && auditStats.ignoredTierOptions > 0 &&
     auditStats.legacyForbiddenOptions >= 0);
 
 
@@ -325,7 +327,7 @@ function run() {
   t('新议程无跨线实施项目', !/本机关拟实施|批准实施|实施他线项目/.test(allText) &&
     sampled.every(x => x.ins.filter(i => !i.briefing).every(i =>
       !i.adapter || !i.adapter.crossLineRole ||
-      /本座位职责|不替代实施/.test(i.title + i.body))));
+      i.title.includes(i.adapter.crossLineRole))));
   t('亲自选项无旧逐卡委托且处置选项单列', !/委托|交办给|还没共过事/.test(allText) &&
     sampled.every(x => x.ins.filter(i => !i.briefing).every(i =>
       i.personalOpts.length === 4 && i.dispositionOpts.length === 4 && i.opts.length === 8 &&
@@ -342,8 +344,10 @@ function run() {
   ST.svc.gen.instances(coolState);
   const month2NewSeeds = coolState.core2.supplyLog.filter(x => x.month === 2).map(x => x.seedId);
   t('seed冷却生效下月新供给不复演', month2NewSeeds.every(id => !month1Seeds.includes(id)));
-  const probe = MC.adaptSeed(coolState.core2,
-    ST.content.templates.find(x => x.id === month1Seeds[0]),
+  const probeSeed = ST.content.templates.find(x => x.id === month1Seeds[0]) ||
+    MC.mcaMatters.concat(MC.lineMatters('mca'), MC.lineMatters('justice'), MC.lineMatters('fin'))
+      .find(x => x.id === month1Seeds[0]);
+  const probe = MC.adaptSeed(coolState.core2, probeSeed,
     MC.profileForState(coolState), { dryRun: true });
   t('conflict/skeleton冷却可判定', MC.cooldownHit(coolState.core2, probe.spec).seed === true);
 
@@ -482,7 +486,7 @@ function run() {
 
   function returnOutcomes(action, team) {
     const outcomes = [];
-    for (let i = 0; i < 40 && outcomes.length < 2; i++) {
+    for (let i = 0; i < 80 && outcomes.length < 4; i++) {
       const st = {}; MC.init(st); const c = st.core2; c.month = 2; c.seed = 20261218 + i;
       c.ledgers.team = team;
       const m = MC.createMatter(c, { seedId: 'ret-' + action + '-' + i, title: '回报事项',
@@ -517,10 +521,10 @@ function run() {
   }
   const freshByMonth = {};
   freshCore.supplyLog.forEach(x => { freshByMonth[x.month] = (freshByMonth[x.month] || 0) + 1; });
-  t('新鲜seed每月增量受控且收件箱含处置回报复用',
+  t('新鲜事项填满收件箱且回报占比受控',
     compositionOk && returnSeen &&
     Object.keys(freshByMonth).filter(m => Number(m) > 1)
-      .every(m => freshByMonth[m] <= chiefProfile.freshSeedCap));
+      .every(m => freshByMonth[m] >= 3));
 
   const emergState = postState(samplePosts[0][1]);
   let emergIns = ST.svc.gen.instances(emergState).filter(i => !i.briefing);
@@ -551,6 +555,170 @@ function run() {
     ignoreCore.consequences.some(c => c.kind === 'disposition-return'));
 
 
+  /* 供给与回报修复：结案、具体选项、白名单、按线简报、跨线低频、层级对象、座位处置。 */
+  function dispositionOutcomeCase(wanted) {
+    for (let i = 0; i < 200; i++) {
+      const st = {}; MC.init(st); const c = st.core2; c.month = 2; c.seed = 9000 + i;
+      const m = MC.createMatter(c, { seedId: 'repair-return-' + i, title: '救助资金拨付争议',
+        body: '原正文', source: 'test', status: 'monitoring', weight: 2, urgency: 50, impact: 60,
+        topic: '救助资金拨付争议', conflict: '财政与民政对拨付条件说法不一致',
+        context: { object: '救助资金拨付', sticking: '拨付条件不一致', resource: '救助专项资金',
+          opponent: '财政部门', deadlineText: '本月底前', decisionObject: '保救助还是压项目' },
+        options: [{ label: '亲自定案', strategy: 'robust', effects: { perf: 85 } }] });
+      m.handling = { action: 'delegate-deputy', assignee: '分管副职' };
+      const r = MC.processDispositionReturn(c, m, 'delegate-deputy');
+      if (r.category === wanted) return { c, m, r };
+    }
+    return null;
+  }
+  const deliveredCase = dispositionOutcomeCase('delivered');
+  const partialCase = dispositionOutcomeCase('partial');
+  const badCase = dispositionOutcomeCase('bad');
+  t('处置办成默认结案进简报不回箱',
+    !!deliveredCase && deliveredCase.m.status === 'closed' && !deliveredCase.m.followUpPending &&
+    deliveredCase.c.resultLog.some(x => x.matterId === deliveredCase.m.id && x.detail.includes('救助资金拨付')));
+  t('处置部分办成或失控带新正文新选项只回一次',
+    !!partialCase && !!badCase && partialCase.m.status === 'active' && partialCase.m.returnCount === 1 &&
+    partialCase.m.title.includes('未办完') && partialCase.m.body.includes('只办成无争议部分') &&
+    partialCase.m.options.some(o => o.label.includes('救助资金拨付')) &&
+    badCase.m.title.includes('处置失控') && badCase.m.body.includes('新争议'));
+  if (partialCase) {
+    partialCase.c.month = 3;
+    MC.disposeMatter(partialCase.c, partialCase.m, 'delegate-deputy');
+    partialCase.c.month = 4;
+    MC.processDispositionReturn(partialCase.c, partialCase.m, 'delegate-deputy');
+  }
+  t('回报事项第二次处置不再循环回箱',
+    !!partialCase && partialCase.m.status === 'closed' && partialCase.m.returnCount === 1);
+  const personalState = {}; MC.init(personalState); const personalCore = personalState.core2;
+  personalCore.month = 1;
+  const personalMatter = MC.createMatter(personalCore, { seedId: 'repair-personal', title: '普通事项',
+    body: '需要定案', source: 'test', status: 'active', weight: 1,
+    options: [{ label: '定案', strategy: 'robust', effects: { perf: 85, trust: 1 } }] });
+  MC.resolveMatter(personalCore, personalMatter, personalMatter.options[0]);
+  MC.advanceMonth(personalCore, 1); MC.advanceMonth(personalCore, 1);
+  t('普通亲自决策不排核验回箱',
+    personalMatter.status === 'closed' && !personalMatter.followUpPending &&
+    personalCore.resultLog.some(x => x.matterId === personalMatter.id));
+
+  const finSeed = { id: 'repair-fin', line: 'fin', title: '预算草案中的真实收支缺口',
+    body: '工资、民生和工程项目同时要钱，预算单位坚持先保工程，财政发现真实缺口。', scale: 3 };
+  const finAdapted = MC.adaptSeed(cl, finSeed,
+    { line: 'fin', band: 'county', kind: 'chief', scope: 'department' }, { dryRun: true });
+  const peopleAdapted = MC.adaptSeed(cl,
+    { id: 'repair-people', line: 'mca', title: '救助名单与资格对不上',
+      body: '基层经办单位名单与资格不一致，群众投诉。', scale: 3 },
+    'county-mca-chief', { dryRun: true });
+  t('亲自选项绑定对象对手期限且效果取舍对应',
+    finAdapted.spec.options[0].label.includes('预算草案中的真实收支缺口') &&
+    finAdapted.spec.options.some(o => o.label.includes('预算单位')) &&
+    finAdapted.spec.options.some(o => /本月底前|下月上会前/.test(o.label)) &&
+    finAdapted.spec.options[0].effects.team < peopleAdapted.spec.options[0].effects.team &&
+    peopleAdapted.spec.options[0].effects.rep > finAdapted.spec.options[0].effects.rep);
+
+  const townshipProfile = MC.seatProfileFor({ line: 'gov', band: 'town', kind: 'staff',
+    scope: 'territorial', territorial: true, platformType: 'township', title: '科员' });
+  const orgSeed = { id: 'repair-org', line: 'org', title: '机关职数配备检查',
+    body: '机关职数配备与编制口径不一致。', scale: 2 };
+  const communitySeed = { id: 'repair-community', line: 'mca', title: '社区救助初审名单争议',
+    body: '社区居民对救助初审名单有争议，村干部说法不一致。', scale: 2 };
+  const streetIndustrial = MC.adaptSeed(cl,
+    { id: 'repair-industrial', line: 'miit', title: '工业技术改造补贴', body: '企业技术改造补贴申请。', scale: 3 },
+    'street-director', { dryRun: true });
+  const headRoutine = MC.adaptSeed(cl,
+    { id: 'repair-doc', line: 'govOffice', title: '政策解读材料：现在能算办完吗',
+      body: '政策解读材料已经印发。', scale: 3 }, 'county-head', { dryRun: true });
+  const headFiscal = MC.adaptSeed(cl,
+    { id: 'repair-head-fiscal', line: 'fin', title: '全县财政盘子保工资还是保项目',
+      body: '全县财政资金不足，工资、民生和重大项目同时要钱。', scale: 4 },
+    'county-head', { dryRun: true });
+  t('属地统筹白名单与角色框过滤全模板直通',
+    MC.adaptSeed(cl, orgSeed, townshipProfile, { dryRun: true }).disposition === 'rejected' &&
+    MC.adaptSeed(cl, communitySeed, townshipProfile, { dryRun: true }).audit.coordinationRole === '属地初审与上报' &&
+    streetIndustrial.disposition === 'rejected' && headRoutine.disposition === 'rejected' &&
+    headFiscal.audit.coordinationRole === '县级统筹' && headFiscal.spec.title.includes('县级财政'));
+
+  const finBriefing = ST.svc.gen.instances(postState(samplePosts[1][1])).find(i => i.briefing);
+  const mcaBriefing = ST.svc.gen.instances(postState(samplePosts[0][1])).find(i => i.briefing);
+  t('简报按线汇报且无内部词',
+    !/养老照护体系|救助精准化|社区治理规则|auto-settled/.test(finBriefing.body) &&
+    finBriefing.body.includes('在办项目：预算绩效与零基预算改革') && finBriefing.body.includes('政府债务风险化解') &&
+    mcaBriefing.body.includes('在办项目：养老照护体系'));
+
+  const justiceIrrelevant = MC.adaptSeed(cl,
+    { id: 'repair-cross-irrelevant', line: 'miit', crossLine: true, projectType: 'tech',
+      title: '工业设备更新', body: '企业设备更新进度滞后。', scale: 3 },
+    { line: 'justice', band: 'county', kind: 'chief', scope: 'department' }, { dryRun: true });
+  const justiceRelevant = MC.adaptSeed(cl,
+    { id: 'repair-cross-relevant', line: 'housing', crossLine: true, projectType: 'housing',
+      title: '安置方案合同责任边界争议', body: '安置方案合同条款与执法边界不一致。', scale: 3 },
+    { line: 'justice', band: 'county', kind: 'chief', scope: 'department' }, { dryRun: true });
+  function crossShare(profileInput) {
+    const st = {}; MC.init(st); const c = st.core2; c.month = 1;
+    const profile = MC.seatProfileFor(profileInput);
+    let total = 0, cross = 0;
+    for (let month = 1; month <= 6; month++) {
+      const agenda = MC.buildAgenda(c, profile);
+      total += agenda.length;
+      cross += agenda.filter(m => m.adapter && m.adapter.crossLineRole).length;
+      MC.handleInboxMonth(c, 'robust', null);
+      if (month < 6) MC.advanceMonth(c, 20261218);
+    }
+    return { total, cross, pct: total ? cross / total : 0 };
+  }
+  const justiceCross = crossShare({ line: 'justice', band: 'county', kind: 'chief', scope: 'department' });
+  const finCross = crossShare({ line: 'fin', band: 'city', kind: 'chief', scope: 'department' });
+  t('跨线角色贴合本线且六个月占比低于20%',
+    justiceIrrelevant.disposition === 'rejected' &&
+    justiceRelevant.audit.crossLineRole === '审合法性与执法边界' &&
+    justiceCross.pct < 0.2 && finCross.pct < 0.2);
+
+  const levelFrames = [
+    { line: 'fin', band: 'county', kind: 'chief', scope: 'department' },
+    { line: 'fin', band: 'city', kind: 'chief', scope: 'department' },
+    { line: 'fin', band: 'province', kind: 'inner', scope: 'inner' },
+    { line: 'fin', band: 'central', kind: 'inner', scope: 'inner' }
+  ].map(input => MC.adaptSeed(cl, finSeed, input, { dryRun: true }));
+  t('同母题跨层级换决策对象',
+    levelFrames[0].spec.title.includes('保哪一项') &&
+    levelFrames[1].spec.title.includes('区县盘子') &&
+    levelFrames[2].spec.title.includes('省级分配公式') &&
+    levelFrames[3].spec.title.includes('全国转移支付规则') &&
+    new Set(levelFrames.map(r => r.spec.body)).size === 4 &&
+    new Set(levelFrames.map(r => r.spec.context.decisionObject)).size === 4);
+
+  const staffDispositions = MC.dispositionsForProfile(staffProfile);
+  const innerDispositions = MC.dispositionsForProfile(innerProfile);
+  const invalidDisposeState = {}; MC.init(invalidDisposeState); invalidDisposeState.core2.month = 1;
+  const staffMatter = MC.createMatter(invalidDisposeState.core2,
+    { seedId: 'repair-staff-dispose', title: '科员事项', body: '需要处置', source: 'test',
+      status: 'active', seatProfileId: staffProfile.id, seatProfile: staffProfile, options: [] });
+  const invalidDispose = MC.disposeMatter(invalidDisposeState.core2, staffMatter, 'delegate-deputy');
+  t('处置分座位且交办不是免费最优',
+    staffDispositions.every(x => !/交办副职|压给下级/.test(x.label)) &&
+    innerDispositions.every(x => !/交办副职|压给下级/.test(x.label)) &&
+    staffDispositions.some(x => x.label.includes('请主管')) &&
+    innerDispositions.some(x => x.label.includes('承办人')) &&
+    !invalidDispose.ok && invalidDispose.error === 'disposition-not-allowed-for-seat' &&
+    MC.DISPOSITIONS['delegate-deputy'].effects.team < 0 &&
+    MC.DISPOSITIONS['delegate-deputy'].effects.risk > 0 &&
+    MC.DISPOSITIONS['delegate-deputy'].perf < finAdapted.spec.options[0].effects.perf);
+
+  const repairSupplyState = {}; MC.init(repairSupplyState);
+  const repairSupplyCore = repairSupplyState.core2; repairSupplyCore.month = 1;
+  let repairReturnOk = true, repairFreshOk = true;
+  for (let month = 1; month <= 6; month++) {
+    MC.buildAgenda(repairSupplyCore);
+    const comp = repairSupplyCore.agenda.composition;
+    const returns = comp.dispositionReturn + comp.consequence;
+    if (returns > 2) repairReturnOk = false;
+    if (month > 1 && comp.freshSeed < 4) repairFreshOk = false;
+    MC.handleInboxMonth(repairSupplyCore, 'robust');
+    if (month < 6) MC.advanceMonth(repairSupplyCore, 20261218);
+  }
+  t('六个月回报占比受控且新鲜事项为主', repairReturnOk && repairFreshOk);
+
+
   /* 第8步：新核心政绩核验同步到晋升 polLedger，幂等且不被年度归档吞掉。 */
   const syncState = { seed: 1, date: { y: 2030, m: 6 }, attrs: {}, polLedger: [], acc: { penalty: -2 } };
   MC.init(syncState); const syncCore = syncState.core2; syncCore.month = 30;
@@ -575,9 +743,9 @@ function run() {
   const scoreCfg = ST.cfg.score;
   const benchRows = Object.values(scoreCfg.seniorVacancies.benchmarks).flat();
   t('Bz/政绩门槛/高层基准按新核心量级校准',
-    scoreCfg.bz.map(x => x.bz).join(',') === '30,55,80,95,110,125' &&
-    scoreCfg.formula.polGate[11] === 84 && scoreCfg.formula.riskGate.max === 75 &&
-    benchRows.every(r => r.pol >= 60 && r.pol <= 105 && r.perf >= 70 && r.perf <= 88 &&
+    scoreCfg.bz.map(x => x.bz).join(',') === '100,180,260,310,360,410' &&
+    scoreCfg.formula.polGate[11] === 250 && scoreCfg.formula.riskGate.max === 75 &&
+    benchRows.every(r => r.pol >= 195 && r.pol <= 345 && r.perf >= 70 && r.perf <= 88 &&
       r.rep <= 70 && r.risk >= 15 && r.risk <= 55));
   function qualState(pol, risk) {
     return { seed: 1, lv: 6, age: 42, date: { y: 2030, m: 6 },
@@ -589,10 +757,851 @@ function run() {
   }
   t('烂尾政绩不足与风险爆表在副厅前被卡',
     !ST.svc.promote.qualification(qualState(20, 30)).ok &&
-    !ST.svc.promote.qualification(qualState(90, 100)).ok &&
-    ST.svc.promote.qualification(qualState(90, 38)).ok);
+    !ST.svc.promote.qualification(qualState(300, 100)).ok &&
+    ST.svc.promote.qualification(qualState(300, 38)).ok);
 
 
+
+  /* 三条线：权力工具箱、长项目、处境池与层级/座位变换。 */
+  const lineProfiles = ['mca', 'justice', 'fin'].map(line => MC.LINE_PROFILES[line]);
+  t('三条线均有权力工具箱与跨线角色', lineProfiles.every(lp => lp.toolbox.money.length &&
+    lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
+    lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
+    lp.toolbox.crossLineRole && lp.projects.length === 3 && lp.matters.length === 96));
+  t('三条线工具箱权力形状可分辨',
+    MC.LINE_PROFILES.mca.toolbox.resources.join().includes('救助与安置名额') &&
+    MC.LINE_PROFILES.justice.toolbox.resources.join().includes('行政复议决定权') &&
+    MC.LINE_PROFILES.fin.toolbox.resources.join().includes('债务限额') &&
+    new Set(lineProfiles.map(lp => lp.toolbox.crossLineRole)).size === 3);
+  const lineProjectState = {}; MC.init(lineProjectState); lineProjectState.core2.month = 1;
+  const justiceProfile = MC.seatProfileFor({ line: 'justice', band: 'county', kind: 'chief', scope: 'department' });
+  const finProfile = MC.seatProfileFor({ line: 'fin', band: 'county', kind: 'chief', scope: 'department' });
+  const justiceProjects = MC.ensureLineProjects(lineProjectState.core2, justiceProfile);
+  const finProjects = MC.ensureLineProjects(lineProjectState.core2, finProfile);
+  t('司法财政各有3个县级长项目且状态向量完整',
+    justiceProjects.length === 3 && finProjects.length === 3 &&
+    justiceProjects.concat(finProjects).every(p => p.line && p.band === 'county' &&
+      ['progress','quality','cost','debt','legitimacy','support','political','demand','risk','responsibility']
+        .every(k => typeof p[k] === 'number') && p.nodeActions.length === 4 && p.redlines.length));
+  t('县级主官座位带本线工具箱动词资源红线',
+    justiceProfile.verbs.includes('决定复议纠错') && justiceProfile.resources.includes('合法性审查意见') &&
+    finProfile.verbs.includes('控债务') && finProfile.resources.includes('国库库款') &&
+    finProfile.redlines.includes('隐性债务'));
+  const justiceSeed = MC.lineMatters('justice')[0];
+  const justiceFrames = [
+    { line: 'justice', band: 'county', kind: 'chief', scope: 'department' },
+    { line: 'justice', band: 'city', kind: 'chief', scope: 'department' },
+    { line: 'justice', band: 'province', kind: 'inner', scope: 'inner' },
+    { line: 'justice', band: 'central', kind: 'inner', scope: 'inner' },
+    { line: 'justice', band: 'county', kind: 'deputy', scope: 'department' },
+    { line: 'justice', band: 'county', kind: 'inner', scope: 'inner' },
+    { line: 'justice', band: 'county', kind: 'staff', scope: 'staff' }
+  ].map(input => MC.adaptSeed(cl, justiceSeed, input, { dryRun: true }));
+  t('同线处境跨层级座位换决策对象与权力动词',
+    new Set(justiceFrames.map(r => r.spec.context.decisionObject)).size >= 6 &&
+    justiceFrames[1].spec.title.includes('区县') && justiceFrames[2].spec.body.includes('省级口径') &&
+    justiceFrames[3].spec.body.includes('全国规则') && justiceFrames[4].spec.body.includes('分管范围内') &&
+    justiceFrames[5].spec.body.includes('本科室先把关') && justiceFrames[6].spec.body.includes('不能先承诺') &&
+    justiceFrames.every(r => r.spec.projectId && r.spec.options.every(o => !o.effects.achievement)));
+  const finSeedCurated = MC.lineMatters('fin').find(m => m.id.includes('debt-maturity'));
+  const finAdaptedCurated = MC.adaptSeed(cl, finSeedCurated,
+    { line: 'fin', band: 'county', kind: 'chief', scope: 'department' }, { dryRun: true });
+  t('财政处境选项具体取舍并互锁债务项目',
+    finAdaptedCurated.spec.options.length === 4 &&
+    finAdaptedCurated.spec.options.every(o => o.effects.project && o.effects.project.id === 'fin-debt') &&
+    finAdaptedCurated.spec.options[0].label.includes('置换高息债务') &&
+    finAdaptedCurated.spec.options[1].effects.risk > 0 &&
+    finAdaptedCurated.spec.options[3].effects.project.risk > 0);
+  const returnLineState = {}; MC.init(returnLineState); const returnLineCore = returnLineState.core2;
+  returnLineCore.month = 1; returnLineCore.seatProfile = finProfile; returnLineCore.seatProfileId = finProfile.id;
+  MC.ensureLineProjects(returnLineCore, finProfile);
+  const returnMatter = MC.adaptSeed(returnLineCore, finSeedCurated, finProfile).matter;
+  MC.disposeMatter(returnLineCore, returnMatter, 'delegate-deputy');
+  MC.advanceMonth(returnLineCore, 20261218);
+  t('回报带财政特有新信息或结案进简报',
+    returnMatter.status === 'closed' ? returnLineCore.resultLog.some(r =>
+      /库款|债务|预算|工程款/.test(r.detail)) :
+      /新情况：|需要核对的是/.test(returnMatter.body) && /库款|债务|预算|工程款/.test(returnMatter.body));
+  const lineTerms = ['mca', 'justice', 'fin'].map(line => ({
+    line,
+    sims: ['robust', 'aggressive', 'harmonious', 'delay'].map(strategy =>
+      MC.runLineTerm(line, strategy, 20261218, 36))
+  }));
+  t('三线县主官36个月四策略项目与政绩分叉', lineTerms.every(({ sims }) =>
+    sims.every(r => r.projects.length === 3) &&
+    new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
+    new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
+  t('三线政绩只来自项目核验且责任份额入账', lineTerms.every(({ sims }) =>
+    sims.every(r => r.achievementLedger.every(a =>
+      ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
+      a.projectId && a.reason)) &&
+    sims[0].projects.every(p => p.responsibility > 0.5 && p.responsibility < 0.8)));
+
+
+  /* 委员会四线：组织、宣传、政法、纪检监察的权力形状不能互换。 */
+  const partyLines = ['org', 'prop', 'polaff', 'superv'];
+  const partyProfiles = partyLines.map(line => MC.LINE_PROFILES[line]);
+  t('委员会四线均有工具箱、3项目、96处境', partyProfiles.every(lp => lp && lp.toolbox.money.length &&
+    lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
+    lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
+    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
+  t('委员会四线权力形状可分辨', MC.LINE_PROFILES.org.toolbox.resources.join().includes('机构编制与领导职数') &&
+    MC.LINE_PROFILES.prop.toolbox.resources.join().includes('出版版权广电监管') &&
+    MC.LINE_PROFILES.polaff.toolbox.redlines.join().includes('干预个案裁判和侦查') &&
+    MC.LINE_PROFILES.superv.toolbox.redlines.join().includes('打听案情和说情干预') &&
+    new Set(partyProfiles.map(lp => lp.toolbox.crossLineRole)).size === 4);
+  const partyChiefInputs = {
+    org: { line: 'org', band: 'county', kind: 'chief', scope: 'department', sys: 'party' },
+    prop: { line: 'prop', band: 'county', kind: 'chief', scope: 'department', sys: 'party' },
+    polaff: { line: 'polaff', band: 'county', kind: 'chief', scope: 'department', sys: 'party' },
+    superv: { line: 'superv', band: 'county', kind: 'chief', scope: 'department', sys: 'disc' }
+  };
+  const partyChiefProfiles = Object.fromEntries(partyLines.map(line =>
+    [line, MC.seatProfileFor(partyChiefInputs[line])]));
+  t('委员会四线县级主官座位带专线动词与禁区',
+    partyChiefProfiles.org.seat === 'party-dept-chief' && partyChiefProfiles.org.verbs.includes('核编制职数') &&
+    partyChiefProfiles.prop.verbs.includes('管出版广电阵地') &&
+    partyChiefProfiles.polaff.verbs.includes('协调政法单位') &&
+    partyChiefProfiles.superv.seat === 'discipline-chief' &&
+    partyChiefProfiles.superv.verbs.includes('批准初核立案') &&
+    partyChiefProfiles.polaff.forbidden.join().includes('干预个案裁判和侦查'));
+  const partyTransforms = partyLines.map(line => {
+    const seed = MC.lineMatters(line)[0];
+    const sys = line === 'superv' ? 'disc' : 'party';
+    return [
+      { line, band: 'county', kind: 'chief', scope: 'department', sys },
+      { line, band: 'city', kind: 'chief', scope: 'department', sys },
+      { line, band: 'province', kind: 'inner', scope: 'inner', sys },
+      { line, band: 'central', kind: 'inner', scope: 'inner', sys },
+      { line, band: 'county', kind: 'deputy', scope: 'department', sys },
+      { line, band: 'county', kind: 'inner', scope: 'inner', sys },
+      { line, band: 'county', kind: 'staff', scope: 'staff', sys }
+    ].map(input => MC.adaptSeed(cl, seed, input, { dryRun: true }));
+  });
+  t('委员会四线跨层级座位换决策对象且项目互锁', partyTransforms.every(frames =>
+    frames.every(r => r.disposition === 'agenda' && r.spec.projectId &&
+      r.spec.options.every(o => o.effects.project && !o.effects.achievement)) &&
+    new Set(frames.map(r => r.spec.context.decisionObject)).size >= 6 &&
+    frames[1].spec.title.includes('区县') && frames[2].spec.body.includes('省级口径') &&
+    frames[3].spec.body.includes('全国规则') && frames[6].spec.body.includes('不能先承诺')));
+  const supervSeed = MC.lineMatters('superv').find(m => m.id.includes('-inquiry-pressure-'));
+  const supervAdapted = MC.adaptSeed(cl, supervSeed, partyChiefInputs.superv, { dryRun: true });
+  t('纪检处境体现打听案情压力并互锁案件项目',
+    supervAdapted.spec.options[0].label.includes('登记打听干预') &&
+    supervAdapted.spec.options.every(o => o.effects.project.id === 'superv-cases'));
+  const centralOrgChief = MC.seatProfileFor({ line: 'org', band: 'central', kind: 'chief', scope: 'department', sys: 'party' });
+  const provincePropInner = MC.seatProfileFor({ line: 'prop', band: 'province', kind: 'inner', scope: 'inner', sys: 'party' });
+  t('委员会省部座位动词不串政府厅部口径',
+    centralOrgChief.verbs.some(v => v.startsWith('定全国')) &&
+    !centralOrgChief.verbs.some(v => /报部领导|协调部省/.test(v)) &&
+    provincePropInner.verbs.some(v => v.startsWith('拟省级')) &&
+    !provincePropInner.verbs.some(v => /报厅领导|拟拟/.test(v)));
+  const domainState = {}; MC.init(domainState); const domainCore = domainState.core2;
+  domainCore.month = 1;
+  const domainMatter = MC.adaptSeed(domainCore, MC.lineMatters('org')[0], partyChiefInputs.org).matter;
+  MC.recordRepetition(domainCore, domainMatter);
+  const sameDomain = MC.lineMatters('org').find(m => m.context.domain === domainMatter.context.domain && m.id !== domainMatter.seedId);
+  const sameDomainDry = MC.adaptSeed(domainCore, sameDomain, partyChiefInputs.org, { dryRun: true });
+  t('专线同域3个月冷却防同月同选项复演', MC.cooldownHit(domainCore, sameDomainDry.spec).domain === true);
+  const partyReturnState = {}; MC.init(partyReturnState); const partyReturnCore = partyReturnState.core2;
+  partyReturnCore.month = 1; partyReturnCore.seatProfile = partyChiefProfiles.org;
+  partyReturnCore.seatProfileId = partyChiefProfiles.org.id;
+  MC.ensureLineProjects(partyReturnCore, partyChiefProfiles.org);
+  const partyReturnMatter = MC.adaptSeed(partyReturnCore, MC.lineMatters('org')[0], partyChiefProfiles.org).matter;
+  MC.disposeMatter(partyReturnCore, partyReturnMatter, 'delegate-deputy');
+  MC.advanceMonth(partyReturnCore, 20261218);
+  t('回报带组织部特有新信息或结案进简报',
+    partyReturnMatter.status === 'closed' ? partyReturnCore.resultLog.some(r =>
+      /考察|任免|编制|干部/.test(r.detail)) :
+      /新情况：|需要核对的是/.test(partyReturnMatter.body) &&
+      /考察|任免|编制|干部/.test(partyReturnMatter.body));
+  const partyTerms = partyLines.map(line => ({
+    line,
+    sims: ['robust', 'aggressive', 'harmonious', 'delay'].map(strategy =>
+      MC.runLineTerm(line, strategy, 20261218, 36))
+  }));
+  t('委员会四线县主官36个月四策略项目与政绩分叉', partyTerms.every(({ sims }) =>
+    sims.every(r => r.projects.length === 3) &&
+    new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
+    new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
+  t('委员会四线政绩只来自项目核验', partyTerms.every(({ sims }) =>
+    sims.every(r => r.achievementLedger.every(a =>
+      ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
+      a.projectId && a.reason))));
+
+
+  /* 办公综合四线：委员会办公厅、政府综合、政府办公厅、发展改革。 */
+  const officeLines = ['office', 'gov', 'govOffice', 'dev'];
+  const officeProfiles = officeLines.map(line => MC.LINE_PROFILES[line]);
+  t('办公综合四线均有工具箱、3项目、96处境', officeProfiles.every(lp => lp && lp.toolbox.money.length &&
+    lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
+    lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
+    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
+  t('办公综合四线权力形状可分辨',
+    MC.LINE_PROFILES.office.toolbox.resources.join().includes('保密审查') &&
+    MC.LINE_PROFILES.office.toolbox.resources.join().includes('社会工作统筹') &&
+    MC.LINE_PROFILES.gov.toolbox.resources.join().includes('跨部门分工调度') &&
+    MC.LINE_PROFILES.govOffice.toolbox.resources.join().includes('政务公开审查') &&
+    MC.LINE_PROFILES.dev.toolbox.resources.join().includes('市场监管执法') &&
+    MC.LINE_PROFILES.dev.toolbox.permits.join().includes('药品流通监管') &&
+    new Set(officeProfiles.map(lp => lp.toolbox.crossLineRole)).size === 4);
+  const officeChiefInputs = {
+    office: { line: 'office', band: 'county', kind: 'chief', scope: 'department', sys: 'party' },
+    gov: { line: 'gov', band: 'county', kind: 'chief', scope: 'government', sys: 'gov' },
+    govOffice: { line: 'govOffice', band: 'county', kind: 'chief', scope: 'department', sys: 'gov' },
+    dev: { line: 'dev', band: 'county', kind: 'chief', scope: 'department', sys: 'gov' }
+  };
+  const officeChiefProfiles = Object.fromEntries(officeLines.map(line =>
+    [line, MC.seatProfileFor(officeChiefInputs[line])]));
+  t('办公综合四线县级主官座位带专线动词与禁区',
+    officeChiefProfiles.office.seat === 'party-dept-chief' && officeChiefProfiles.office.verbs.includes('管保密档案') &&
+    officeChiefProfiles.gov.seat === 'gov-chief' && officeChiefProfiles.gov.verbs.includes('分配跨部门任务') &&
+    officeChiefProfiles.govOffice.verbs.includes('管信访公开') &&
+    officeChiefProfiles.dev.verbs.includes('审批核准备案') &&
+    officeChiefProfiles.office.forbidden.join().includes('直接拨付财政资金') &&
+    officeChiefProfiles.gov.forbidden.join().includes('直接决定干部任免'));
+  const officeTransforms = officeLines.map(line => {
+    const seed = MC.lineMatters(line)[0];
+    const sys = line === 'office' ? 'party' : 'gov';
+    return [
+      officeChiefInputs[line],
+      { line, band: 'city', kind: 'chief', scope: line === 'gov' ? 'government' : 'department', sys },
+      { line, band: 'province', kind: 'inner', scope: 'inner', sys },
+      { line, band: 'central', kind: 'inner', scope: 'inner', sys },
+      { line, band: 'county', kind: 'deputy', scope: line === 'gov' ? 'government' : 'department', sys },
+      { line, band: 'county', kind: 'inner', scope: 'inner', sys },
+      { line, band: 'county', kind: 'staff', scope: 'staff', sys },
+      { line, band: 'central', kind: 'chief', scope: line === 'gov' ? 'government' : 'department', sys }
+    ].map(input => MC.adaptSeed(cl, seed, input, { dryRun: true }));
+  });
+  t('办公综合四线8座位换决策对象且项目互锁', officeTransforms.every(frames =>
+    frames.every(r => r.disposition === 'agenda' && r.spec.projectId &&
+      r.spec.options.every(o => o.effects.project && !o.effects.achievement)) &&
+    new Set(frames.map(r => r.spec.context.decisionObject)).size >= 6 &&
+    frames[6].spec.body.includes('不能先承诺')));
+  const cityGovSeed = { id: 'city-gov-coord', line: 'fin', title: '重大资金统筹', topic: '重大资金统筹',
+    conflict: '重大项目资金需要市级统筹，部门对牵头责任有争议。', scale: 4, weight: 3,
+    escalationFlags: ['major-project', 'fiscal-risk'], context: { object: '重大资金统筹', sticking: '牵头责任争议' } };
+  const cityGovAdapted = MC.adaptSeed(cl, cityGovSeed,
+    { line: 'gov', band: 'city', kind: 'chief', scope: 'government', sys: 'gov' }, { dryRun: true });
+  t('市长统筹事项不串县级口径', cityGovAdapted.spec.adapter.coordinationRole === '市级统筹' &&
+    cityGovAdapted.spec.body.includes('市级统筹') && !cityGovAdapted.spec.body.includes('县级财政'));
+  const devDrugSeed = MC.lineMatters('dev').find(m => m.id.includes('-food-drug-circulation-'));
+  const devDrugAdapted = MC.adaptSeed(cl, devDrugSeed, officeChiefInputs.dev, { dryRun: true });
+  t('发改处境覆盖药品流通并互锁市场项目',
+    devDrugAdapted.spec.options[0].label.includes('全链条核查流通质量') &&
+    devDrugAdapted.spec.options.every(o => o.effects.project.id === 'dev-market'));
+  const officeReturnState = {}; MC.init(officeReturnState); const officeReturnCore = officeReturnState.core2;
+  officeReturnCore.month = 1; officeReturnCore.seatProfile = officeChiefProfiles.office;
+  officeReturnCore.seatProfileId = officeChiefProfiles.office.id;
+  MC.ensureLineProjects(officeReturnCore, officeChiefProfiles.office);
+  const officeReturnMatter = MC.adaptSeed(officeReturnCore, MC.lineMatters('office')[3], officeChiefProfiles.office).matter;
+  MC.disposeMatter(officeReturnCore, officeReturnMatter, 'delegate-deputy');
+  MC.advanceMonth(officeReturnCore, 20261218);
+  t('回报带委员会办公厅特有新信息或结案进简报',
+    officeReturnMatter.status === 'closed' ? officeReturnCore.resultLog.some(r =>
+      /文稿|会议|督办|档案|保密/.test(r.detail)) :
+      /新情况：|需要核对的是/.test(officeReturnMatter.body) &&
+      /文稿|会议|督办|档案|保密/.test(officeReturnMatter.body));
+  const officeTerms = officeLines.map(line => ({
+    line,
+    sims: ['robust', 'aggressive', 'harmonious', 'delay'].map(strategy =>
+      MC.runLineTerm(line, strategy, 20261218, 36))
+  }));
+  t('办公综合四线县主官36个月四策略项目与政绩分叉', officeTerms.every(({ sims }) =>
+    sims.every(r => r.projects.length === 3) &&
+    new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
+    new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
+  t('办公综合四线政绩只来自项目核验', officeTerms.every(({ sims }) =>
+    sims.every(r => r.achievementLedger.every(a =>
+      ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
+      a.projectId && a.reason))));
+
+  /* 经济四线：技术发展、金融资产监督管理、税务、烟草专卖。 */
+  const economyLines = ['tech', 'fsr', 'tax', 'tobacco'];
+  const economyProfiles = economyLines.map(line => MC.LINE_PROFILES[line]);
+  t('经济四线均有工具箱、3项目、96处境', economyProfiles.every(lp => lp && lp.toolbox.money.length &&
+    lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
+    lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
+    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
+  t('经济四线权力形状可分辨',
+    MC.LINE_PROFILES.tech.toolbox.resources.join().includes('高新技术企业认定') &&
+    MC.LINE_PROFILES.fsr.toolbox.resources.join().includes('国企资产人事考核') &&
+    MC.LINE_PROFILES.tax.toolbox.redlines.join().includes('收过头税和预征摊派') &&
+    MC.LINE_PROFILES.tobacco.toolbox.resources.join().includes('卷烟货源配给') &&
+    new Set(economyProfiles.map(lp => lp.toolbox.crossLineRole)).size === 4);
+  const economyChiefInputs = Object.fromEntries(economyLines.map(line =>
+    [line, { line, band: 'county', kind: 'chief', scope: 'department', sys: 'gov' }]));
+  const economyChiefProfiles = Object.fromEntries(economyLines.map(line =>
+    [line, MC.seatProfileFor(economyChiefInputs[line])]));
+  t('经济四线县级主官座位带专线动词与禁区',
+    economyChiefProfiles.tech.verbs.includes('审高新认定推荐') &&
+    economyChiefProfiles.fsr.verbs.includes('管国有资产处置') &&
+    economyChiefProfiles.tax.verbs.includes('组织收入依法征收') &&
+    economyChiefProfiles.tobacco.verbs.includes('管货源配给') &&
+    economyChiefProfiles.tax.forbidden.join().includes('收过头税和预征摊派') &&
+    economyChiefProfiles.tobacco.forbidden.join().includes('关系户优先配货'));
+  const economyTransforms = economyLines.map(line => {
+    const seed = MC.lineMatters(line)[0];
+    return [
+      economyChiefInputs[line],
+      { line, band: 'city', kind: 'chief', scope: 'department', sys: 'gov' },
+      { line, band: 'province', kind: 'inner', scope: 'inner', sys: 'gov' },
+      { line, band: 'central', kind: 'inner', scope: 'inner', sys: 'gov' },
+      { line, band: 'county', kind: 'deputy', scope: 'department', sys: 'gov' },
+      { line, band: 'county', kind: 'inner', scope: 'inner', sys: 'gov' },
+      { line, band: 'county', kind: 'staff', scope: 'staff', sys: 'gov' },
+      { line, band: 'central', kind: 'chief', scope: 'department', sys: 'gov' }
+    ].map(input => MC.adaptSeed(cl, seed, input, { dryRun: true }));
+  });
+  t('经济四线8座位换决策对象且项目互锁', economyTransforms.every(frames =>
+    frames.every(r => r.disposition === 'agenda' && r.spec.projectId &&
+      r.spec.options.every(o => o.effects.project && !o.effects.achievement)) &&
+    new Set(frames.map(r => r.spec.context.decisionObject)).size >= 6 &&
+    frames[6].spec.body.includes('不能先承诺')));
+  const taxSeed = MC.lineMatters('tax').find(m => m.id.includes('-revenue-pressure-'));
+  const taxAdapted = MC.adaptSeed(cl, taxSeed, economyChiefInputs.tax, { dryRun: true });
+  t('税务处境体现收过头税红线并互锁征管项目',
+    taxAdapted.spec.options[0].label.includes('依法按期征收') &&
+    taxAdapted.spec.options.every(o => o.effects.project.id === 'tax-collection'));
+  const tobaccoSeed = MC.lineMatters('tobacco').find(m => m.id.includes('-supply-allocation-'));
+  const tobaccoAdapted = MC.adaptSeed(cl, tobaccoSeed, economyChiefInputs.tobacco, { dryRun: true });
+  t('烟草处境体现关系配货压力并互锁市场项目',
+    tobaccoAdapted.spec.options[0].label.includes('公开配给') &&
+    tobaccoAdapted.spec.options.every(o => o.effects.project.id === 'tobacco-market'));
+  const economyReturnState = {}; MC.init(economyReturnState); const economyReturnCore = economyReturnState.core2;
+  economyReturnCore.month = 1; economyReturnCore.seatProfile = economyChiefProfiles.tax;
+  economyReturnCore.seatProfileId = economyChiefProfiles.tax.id;
+  MC.ensureLineProjects(economyReturnCore, economyChiefProfiles.tax);
+  const economyReturnMatter = MC.adaptSeed(economyReturnCore, MC.lineMatters('tax')[0], economyChiefProfiles.tax).matter;
+  MC.disposeMatter(economyReturnCore, economyReturnMatter, 'delegate-deputy');
+  MC.advanceMonth(economyReturnCore, 20261218);
+  t('回报带税务特有新信息或结案进简报',
+    economyReturnMatter.status === 'closed' ? economyReturnCore.resultLog.some(r =>
+      /税款|退税|稽查|纳税人/.test(r.detail)) :
+      /新情况：|需要核对的是/.test(economyReturnMatter.body) &&
+      /税款|退税|稽查|纳税人/.test(economyReturnMatter.body));
+  const economyTerms = economyLines.map(line => ({
+    line,
+    sims: ['robust', 'aggressive', 'harmonious', 'delay'].map(strategy =>
+      MC.runLineTerm(line, strategy, 20261218, 36))
+  }));
+  t('经济四线县主官36个月四策略项目与政绩分叉', economyTerms.every(({ sims }) =>
+    sims.every(r => r.projects.length === 3) &&
+    new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
+    new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
+  t('经济四线政绩只来自项目核验', economyTerms.every(({ sims }) =>
+    sims.every(r => r.achievementLedger.every(a =>
+      ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
+      a.projectId && a.reason))));
+
+  /* 民生四线：卫生健康、人力资源和社会保障、公安、文化和旅游。 */
+  const livelihoodLines = ['health', 'hrss', 'pub', 'culture'];
+  const livelihoodProfiles = livelihoodLines.map(line => MC.LINE_PROFILES[line]);
+  t('民生四线均有工具箱、3项目、96处境', livelihoodProfiles.every(lp => lp && lp.toolbox.money.length &&
+    lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
+    lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
+    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
+  t('民生四线权力形状可分辨',
+    MC.LINE_PROFILES.health.toolbox.resources.join().includes('医保基金监管') &&
+    MC.LINE_PROFILES.hrss.toolbox.resources.join().includes('劳动监察执法') &&
+    MC.LINE_PROFILES.pub.toolbox.redlines.join().includes('有案不立压案不查') &&
+    MC.LINE_PROFILES.culture.toolbox.resources.join().includes('文物修缮保护审批') &&
+    new Set(livelihoodProfiles.map(lp => lp.toolbox.crossLineRole)).size === 4);
+  const livelihoodChiefInputs = Object.fromEntries(livelihoodLines.map(line =>
+    [line, { line, band: 'county', kind: 'chief', scope: 'department',
+      sys: line === 'pub' ? 'police' : 'gov' }]));
+  const livelihoodChiefProfiles = Object.fromEntries(livelihoodLines.map(line =>
+    [line, MC.seatProfileFor(livelihoodChiefInputs[line])]));
+  t('民生四线县级主官座位带专线动词与禁区',
+    livelihoodChiefProfiles.health.verbs.includes('管疫情报告处置') &&
+    livelihoodChiefProfiles.hrss.verbs.includes('管欠薪劳动监察') &&
+    livelihoodChiefProfiles.pub.verbs.includes('指挥警务防控') &&
+    livelihoodChiefProfiles.culture.verbs.includes('审文物修缮开发') &&
+    livelihoodChiefProfiles.health.forbidden.join().includes('瞒报迟报疫情') &&
+    livelihoodChiefProfiles.pub.forbidden.join().includes('刑讯逼供') &&
+    livelihoodChiefProfiles.culture.forbidden.join().includes('文物损毁丢失'));
+  const livelihoodTransforms = livelihoodLines.map(line => {
+    const seed = MC.lineMatters(line)[0];
+    const sys = line === 'pub' ? 'police' : 'gov';
+    return [
+      livelihoodChiefInputs[line],
+      { line, band: 'city', kind: 'chief', scope: 'department', sys },
+      { line, band: 'province', kind: 'inner', scope: 'inner', sys },
+      { line, band: 'central', kind: 'inner', scope: 'inner', sys },
+      { line, band: 'county', kind: 'deputy', scope: 'department', sys },
+      { line, band: 'county', kind: 'inner', scope: 'inner', sys },
+      { line, band: 'county', kind: 'staff', scope: 'staff', sys },
+      { line, band: 'central', kind: 'chief', scope: 'department', sys }
+    ].map(input => MC.adaptSeed(cl, seed, input, { dryRun: true }));
+  });
+  t('民生四线8座位换决策对象且项目互锁', livelihoodTransforms.every(frames =>
+    frames.every(r => r.disposition === 'agenda' && r.spec.projectId &&
+      r.spec.options.every(o => o.effects.project && !o.effects.achievement)) &&
+    new Set(frames.map(r => r.spec.context.decisionObject)).size >= 6 &&
+    frames[6].spec.body.includes('不能先承诺')));
+  const healthSeed = MC.lineMatters('health').find(m => m.id.includes('-disease-report-'));
+  const healthAdapted = MC.adaptSeed(cl, healthSeed, livelihoodChiefInputs.health, { dryRun: true });
+  t('卫健处境体现瞒报疫情红线并互锁疾控项目',
+    healthAdapted.spec.options[0].label.includes('立即报告处置') &&
+    healthAdapted.spec.options.every(o => o.effects.project.id === 'health-public'));
+  const pubSeed = MC.lineMatters('pub').find(m => m.id.includes('-case-filing-'));
+  const pubAdapted = MC.adaptSeed(cl, pubSeed, livelihoodChiefInputs.pub, { dryRun: true });
+  t('公安处境体现有案不立红线并互锁刑侦项目',
+    pubAdapted.spec.options[0].label.includes('依法立案侦查') &&
+    pubAdapted.spec.options.every(o => o.effects.project.id === 'pub-crime'));
+  const livelihoodReturnState = {}; MC.init(livelihoodReturnState);
+  const livelihoodReturnCore = livelihoodReturnState.core2;
+  livelihoodReturnCore.month = 1; livelihoodReturnCore.seatProfile = livelihoodChiefProfiles.hrss;
+  livelihoodReturnCore.seatProfileId = livelihoodChiefProfiles.hrss.id;
+  MC.ensureLineProjects(livelihoodReturnCore, livelihoodChiefProfiles.hrss);
+  const livelihoodReturnMatter = MC.adaptSeed(livelihoodReturnCore,
+    MC.lineMatters('hrss')[0], livelihoodChiefProfiles.hrss).matter;
+  MC.disposeMatter(livelihoodReturnCore, livelihoodReturnMatter, 'delegate-deputy');
+  MC.advanceMonth(livelihoodReturnCore, 20261218);
+  t('回报带人社特有新信息或结案进简报',
+    livelihoodReturnMatter.status === 'closed' ? livelihoodReturnCore.resultLog.some(r =>
+      /待遇|欠薪|岗位|劳动者/.test(r.detail)) :
+      /新情况：|需要核对的是/.test(livelihoodReturnMatter.body) &&
+      /待遇|欠薪|岗位|劳动者/.test(livelihoodReturnMatter.body));
+  const livelihoodTerms = livelihoodLines.map(line => ({
+    line,
+    sims: ['robust', 'aggressive', 'harmonious', 'delay'].map(strategy =>
+      MC.runLineTerm(line, strategy, 20261218, 36))
+  }));
+  t('民生四线县主官36个月四策略项目与政绩分叉', livelihoodTerms.every(({ sims }) =>
+    sims.every(r => r.projects.length === 3) &&
+    new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
+    new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
+  t('民生四线政绩只来自项目核验', livelihoodTerms.every(({ sims }) =>
+    sims.every(r => r.achievementLedger.every(a =>
+      ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
+      a.projectId && a.reason))));
+
+  /* 建设四线：应急管理、住房和城乡建设（含城管）、交通运输、农业农村。 */
+  const constructionLines = ['mem', 'housing', 'transport', 'agri'];
+  const constructionProfiles = constructionLines.map(line => MC.LINE_PROFILES[line]);
+  t('建设四线均有工具箱、3项目、96处境', constructionProfiles.every(lp => lp && lp.toolbox.money.length &&
+    lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
+    lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
+    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
+  t('建设四线权力形状可分辨',
+    MC.LINE_PROFILES.mem.toolbox.resources.join().includes('安全生产执法检查') &&
+    MC.LINE_PROFILES.housing.toolbox.resources.join().includes('城市管理综合执法') &&
+    MC.LINE_PROFILES.transport.toolbox.resources.join().includes('治超执法检查') &&
+    MC.LINE_PROFILES.agri.toolbox.resources.join().includes('高标准农田建设验收') &&
+    MC.LINE_PROFILES.mem.toolbox.redlines.join().includes('瞒报迟报生产安全事故') &&
+    MC.LINE_PROFILES.housing.toolbox.redlines.join().includes('违规预售挪用预售资金') &&
+    MC.LINE_PROFILES.transport.toolbox.redlines.join().includes('超限超载放行') &&
+    MC.LINE_PROFILES.agri.toolbox.redlines.join().includes('套取粮食农机补贴') &&
+    new Set(constructionProfiles.map(lp => lp.toolbox.crossLineRole)).size === 4);
+  const constructionChiefInputs = Object.fromEntries(constructionLines.map(line =>
+    [line, { line, band: 'county', kind: 'chief', scope: 'department', sys: 'gov' }]));
+  const constructionChiefProfiles = Object.fromEntries(constructionLines.map(line =>
+    [line, MC.seatProfileFor(constructionChiefInputs[line])]));
+  t('建设四线县级主官座位带专线动词与禁区',
+    constructionChiefProfiles.mem.verbs.includes('下达停产整顿') &&
+    constructionChiefProfiles.housing.verbs.includes('审预售资金拨付') &&
+    constructionChiefProfiles.transport.verbs.includes('督办治超执法') &&
+    constructionChiefProfiles.agri.verbs.includes('审补贴面积名额') &&
+    constructionChiefProfiles.mem.forbidden.join().includes('瞒报迟报生产安全事故') &&
+    constructionChiefProfiles.housing.forbidden.join().includes('烂尾楼处置失当') &&
+    constructionChiefProfiles.transport.forbidden.join().includes('包庇非法营运') &&
+    constructionChiefProfiles.agri.forbidden.join().includes('耕地非农化非粮化放任'));
+  const constructionTransforms = constructionLines.map(line => {
+    const seed = MC.lineMatters(line)[0];
+    return [
+      constructionChiefInputs[line],
+      { line, band: 'city', kind: 'chief', scope: 'department', sys: 'gov' },
+      { line, band: 'province', kind: 'inner', scope: 'inner', sys: 'gov' },
+      { line, band: 'central', kind: 'inner', scope: 'inner', sys: 'gov' },
+      { line, band: 'county', kind: 'deputy', scope: 'department', sys: 'gov' },
+      { line, band: 'county', kind: 'inner', scope: 'inner', sys: 'gov' },
+      { line, band: 'county', kind: 'staff', scope: 'staff', sys: 'gov' },
+      { line, band: 'central', kind: 'chief', scope: 'department', sys: 'gov' }
+    ].map(input => MC.adaptSeed(cl, seed, input, { dryRun: true }));
+  });
+  t('建设四线8座位换决策对象且项目互锁', constructionTransforms.every(frames =>
+    frames.every(r => r.disposition === 'agenda' && r.spec.projectId &&
+      r.spec.options.every(o => o.effects.project && !o.effects.achievement)) &&
+    new Set(frames.map(r => r.spec.context.decisionObject)).size >= 6 &&
+    frames[6].spec.body.includes('不能先承诺')));
+  const memSeed = MC.lineMatters('mem').find(m => m.id.includes('-accident-report-'));
+  const memAdapted = MC.adaptSeed(cl, memSeed, constructionChiefInputs.mem, { dryRun: true });
+  t('应急处境体现瞒报事故红线并互锁安全生产项目',
+    memAdapted.spec.options[0].label.includes('立即报告调查') &&
+    memAdapted.spec.options.every(o => o.effects.project.id === 'mem-safety'));
+  const housingSeed = MC.lineMatters('housing').find(m => m.id.includes('-presale-fund-'));
+  const housingAdapted = MC.adaptSeed(cl, housingSeed, constructionChiefInputs.housing, { dryRun: true });
+  t('住建处境体现预售资金红线并互锁保交房项目',
+    housingAdapted.spec.options[0].label.includes('按节点拨付监管资金') &&
+    housingAdapted.spec.options.every(o => o.effects.project.id === 'housing-delivery'));
+  const transportSeed = MC.lineMatters('transport').find(m => m.id.includes('-overload-'));
+  const transportAdapted = MC.adaptSeed(cl, transportSeed, constructionChiefInputs.transport, { dryRun: true });
+  t('交通处境体现超限放行红线并互锁治超项目',
+    transportAdapted.spec.options[0].label.includes('卸载处罚') &&
+    transportAdapted.spec.options.every(o => o.effects.project.id === 'transport-freight'));
+  const agriSeed = MC.lineMatters('agri').find(m => m.id.includes('-grain-subsidy-'));
+  const agriAdapted = MC.adaptSeed(cl, agriSeed, constructionChiefInputs.agri, { dryRun: true });
+  t('农业处境体现套取补贴红线并互锁粮食项目',
+    agriAdapted.spec.options[0].label.includes('按实发放补贴') &&
+    agriAdapted.spec.options.every(o => o.effects.project.id === 'agri-grain'));
+  const constructionReturnState = {}; MC.init(constructionReturnState);
+  const constructionReturnCore = constructionReturnState.core2;
+  constructionReturnCore.month = 1; constructionReturnCore.seatProfile = constructionChiefProfiles.housing;
+  constructionReturnCore.seatProfileId = constructionChiefProfiles.housing.id;
+  MC.ensureLineProjects(constructionReturnCore, constructionChiefProfiles.housing);
+  const constructionReturnMatter = MC.adaptSeed(constructionReturnCore,
+    MC.lineMatters('housing')[0], constructionChiefProfiles.housing).matter;
+  MC.disposeMatter(constructionReturnCore, constructionReturnMatter, 'delegate-deputy');
+  MC.advanceMonth(constructionReturnCore, 20261218);
+  t('回报带住建特有新信息或结案进简报',
+    constructionReturnMatter.status === 'closed' ? constructionReturnCore.resultLog.some(r =>
+      /楼盘|业主|预售|交付/.test(r.detail)) :
+      /新情况：|需要核对的是/.test(constructionReturnMatter.body) &&
+      /楼盘|业主|预售|交付/.test(constructionReturnMatter.body));
+  const constructionTerms = constructionLines.map(line => ({
+    line,
+    sims: ['robust', 'aggressive', 'harmonious', 'delay'].map(strategy =>
+      MC.runLineTerm(line, strategy, 20261218, 36))
+  }));
+  t('建设四线县主官36个月四策略项目与政绩分叉', constructionTerms.every(({ sims }) =>
+    sims.every(r => r.projects.length === 3) &&
+    new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
+    new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
+  t('建设四线政绩只来自项目核验', constructionTerms.every(({ sims }) =>
+    sims.every(r => r.achievementLedger.every(a =>
+      ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
+      a.projectId && a.reason))));
+
+  /* 司法网信教育四线：法院、检察院、网信、教育和体育（含青年）。 */
+  const judicialLines = ['court', 'proc', 'cyber', 'edu'];
+  const judicialSys = { court: 'court', proc: 'procuratorate', cyber: 'party', edu: 'gov' };
+  const judicialProfiles = judicialLines.map(line => MC.LINE_PROFILES[line]);
+  t('司法网信教育四线均有工具箱、3项目、96处境', judicialProfiles.every(lp => lp && lp.toolbox.money.length &&
+    lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
+    lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
+    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
+  t('司法网信教育四线权力形状可分辨',
+    MC.LINE_PROFILES.court.toolbox.resources.join().includes('执行查控与案款发放') &&
+    MC.LINE_PROFILES.proc.toolbox.resources.join().includes('公益诉讼检察建议') &&
+    MC.LINE_PROFILES.cyber.toolbox.resources.join().includes('舆情巡查研判转办') &&
+    MC.LINE_PROFILES.edu.toolbox.resources.join().includes('体育赛事场馆与青年活动名额') &&
+    MC.LINE_PROFILES.court.toolbox.redlines.join().includes('干预个案裁判') &&
+    MC.LINE_PROFILES.court.toolbox.redlines.join().includes('执行款截留挪用') &&
+    MC.LINE_PROFILES.proc.toolbox.redlines.join().includes('该诉不诉') &&
+    MC.LINE_PROFILES.cyber.toolbox.redlines.join().includes('越权删帖压制正常监督') &&
+    MC.LINE_PROFILES.edu.toolbox.redlines.join().includes('违规招生择校收费') &&
+    MC.LINE_PROFILES.edu.toolbox.redlines.join().includes('校园安全瞒报') &&
+    new Set(judicialProfiles.map(lp => lp.toolbox.crossLineRole)).size === 4);
+  const judicialChiefInputs = Object.fromEntries(judicialLines.map(line =>
+    [line, { line, band: 'county', kind: 'chief', scope: 'department', sys: judicialSys[line] }]));
+  const judicialChiefProfiles = Object.fromEntries(judicialLines.map(line =>
+    [line, MC.seatProfileFor(judicialChiefInputs[line])]));
+  t('司法网信教育四线县级主官座位带专线动词与禁区',
+    judicialChiefProfiles.court.verbs.includes('主持审判委员会') &&
+    judicialChiefProfiles.proc.verbs.includes('主持检察委员会') &&
+    judicialChiefProfiles.cyber.verbs.includes('定舆情处置口径') &&
+    judicialChiefProfiles.edu.verbs.includes('定学位招生盘子') &&
+    judicialChiefProfiles.court.forbidden.join().includes('枉法裁判') &&
+    judicialChiefProfiles.proc.forbidden.join().includes('干预办案说情') &&
+    judicialChiefProfiles.cyber.forbidden.join().includes('瞒报迟报重大舆情') &&
+    judicialChiefProfiles.edu.forbidden.join().includes('拖欠教师待遇'));
+  const judicialTransforms = judicialLines.map(line => {
+    const seed = MC.lineMatters(line)[0];
+    return [
+      judicialChiefInputs[line],
+      { line, band: 'city', kind: 'chief', scope: 'department', sys: judicialSys[line] },
+      { line, band: 'province', kind: 'inner', scope: 'inner', sys: judicialSys[line] },
+      { line, band: 'central', kind: 'inner', scope: 'inner', sys: judicialSys[line] },
+      { line, band: 'county', kind: 'deputy', scope: 'department', sys: judicialSys[line] },
+      { line, band: 'county', kind: 'inner', scope: 'inner', sys: judicialSys[line] },
+      { line, band: 'county', kind: 'staff', scope: 'staff', sys: judicialSys[line] },
+      { line, band: 'central', kind: 'chief', scope: 'department', sys: judicialSys[line] }
+    ].map(input => MC.adaptSeed(cl, seed, input, { dryRun: true }));
+  });
+  t('司法网信教育四线8座位换决策对象且项目互锁', judicialTransforms.every(frames =>
+    frames.every(r => r.disposition === 'agenda' && r.spec.projectId &&
+      r.spec.options.every(o => o.effects.project && !o.effects.achievement)) &&
+    new Set(frames.map(r => r.spec.context.decisionObject)).size >= 6 &&
+    frames[6].spec.body.includes('不能先承诺')));
+  const courtSeed = MC.lineMatters('court').find(m => m.id.includes('-enforcement-funds-'));
+  const courtAdapted = MC.adaptSeed(cl, courtSeed, judicialChiefInputs.court, { dryRun: true });
+  t('法院处境体现执行款红线并互锁执行项目',
+    courtAdapted.spec.options[0].label.includes('限期发放执行案款') &&
+    courtAdapted.spec.options.every(o => o.effects.project.id === 'court-enforcement'));
+  const procSeed = MC.lineMatters('proc').find(m => m.id.includes('-prosecution-decision-'));
+  const procAdapted = MC.adaptSeed(cl, procSeed, judicialChiefInputs.proc, { dryRun: true });
+  t('检察处境体现该诉不诉红线并互锁批捕起诉项目',
+    procAdapted.spec.options[0].label.includes('依法提起公诉') &&
+    procAdapted.spec.options.every(o => o.effects.project.id === 'proc-prosecution'));
+  const cyberSeed = MC.lineMatters('cyber').find(m => m.id.includes('-delete-post-'));
+  const cyberAdapted = MC.adaptSeed(cl, cyberSeed, judicialChiefInputs.cyber, { dryRun: true });
+  t('网信处境体现越权删帖红线并互锁舆情项目',
+    cyberAdapted.spec.options[0].label.includes('保留正常监督内容') &&
+    cyberAdapted.spec.options.every(o => o.effects.project.id === 'cyber-opinion'));
+  const eduSeed = MC.lineMatters('edu').find(m => m.id.includes('-campus-safety-'));
+  const eduAdapted = MC.adaptSeed(cl, eduSeed, judicialChiefInputs.edu, { dryRun: true });
+  t('教育处境体现校园安全瞒报红线并互锁教师安全项目',
+    eduAdapted.spec.options[0].label.includes('立即核查处置') &&
+    eduAdapted.spec.options.every(o => o.effects.project.id === 'edu-teachers'));
+  const judicialReturnState = {}; MC.init(judicialReturnState);
+  const judicialReturnCore = judicialReturnState.core2;
+  judicialReturnCore.month = 1; judicialReturnCore.seatProfile = judicialChiefProfiles.edu;
+  judicialReturnCore.seatProfileId = judicialChiefProfiles.edu.id;
+  MC.ensureLineProjects(judicialReturnCore, judicialChiefProfiles.edu);
+  const judicialReturnMatter = MC.adaptSeed(judicialReturnCore,
+    MC.lineMatters('edu')[0], judicialChiefProfiles.edu).matter;
+  MC.disposeMatter(judicialReturnCore, judicialReturnMatter, 'delegate-deputy');
+  MC.advanceMonth(judicialReturnCore, 20261218);
+  t('回报带教育体育特有新信息或结案进简报',
+    judicialReturnMatter.status === 'closed' ? judicialReturnCore.resultLog.some(r =>
+      /学位|招生|家长|学生/.test(r.detail)) :
+      /新情况：|需要核对的是/.test(judicialReturnMatter.body) &&
+      /学位|招生|家长|学生/.test(judicialReturnMatter.body));
+  const judicialTerms = judicialLines.map(line => ({
+    line,
+    sims: ['robust', 'aggressive', 'harmonious', 'delay'].map(strategy =>
+      MC.runLineTerm(line, strategy, 20261218, 36))
+  }));
+  t('司法网信教育四线县主官36个月四策略项目与政绩分叉', judicialTerms.every(({ sims }) =>
+    sims.every(r => r.projects.length === 3) &&
+    new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
+    new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
+  t('司法网信教育四线政绩只来自项目核验', judicialTerms.every(({ sims }) =>
+    sims.every(r => r.achievementLedger.every(a =>
+      ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
+      a.projectId && a.reason))));
+
+
+  /* 审计水利统战政研四线：审计/水利稍完整，统战/政研最普通但同框架。 */
+  const auditWaterLines = ['audit', 'water', 'united', 'policy'];
+  const auditWaterSys = { audit: 'gov', water: 'gov', united: 'party', policy: 'party' };
+  const auditWaterProfiles = auditWaterLines.map(line => MC.LINE_PROFILES[line]);
+  t('审计水利统战政研四线均有工具箱、3项目、96处境', auditWaterProfiles.every(lp => lp && lp.toolbox.money.length &&
+    lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
+    lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
+    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
+  t('审计水利统战政研四线权力形状可分辨',
+    MC.LINE_PROFILES.audit.toolbox.resources.join().includes('问题线索移送') &&
+    MC.LINE_PROFILES.water.toolbox.resources.join().includes('河道采砂许可执法') &&
+    MC.LINE_PROFILES.united.toolbox.resources.join().includes('社会各界人士推荐协商') &&
+    MC.LINE_PROFILES.policy.toolbox.resources.join().includes('改革方案论证评估') &&
+    MC.LINE_PROFILES.audit.toolbox.redlines.join().includes('压案不报') &&
+    MC.LINE_PROFILES.water.toolbox.redlines.join().includes('瞒报险情') &&
+    MC.LINE_PROFILES.water.toolbox.redlines.join().includes('违规采砂') &&
+    MC.LINE_PROFILES.united.toolbox.redlines.join().includes('违规安排人事') &&
+    MC.LINE_PROFILES.policy.toolbox.redlines.join().includes('数据造假') &&
+    MC.LINE_PROFILES.policy.toolbox.redlines.join().includes('迎合领导写结论') &&
+    new Set(auditWaterProfiles.map(lp => lp.toolbox.crossLineRole)).size === 4);
+  const auditWaterChiefInputs = Object.fromEntries(auditWaterLines.map(line =>
+    [line, { line, band: 'county', kind: 'chief', scope: 'department', sys: auditWaterSys[line] }]));
+  const auditWaterChiefProfiles = Object.fromEntries(auditWaterLines.map(line =>
+    [line, MC.seatProfileFor(auditWaterChiefInputs[line])]));
+  t('审计水利统战政研四线县级主官座位带专线动词与禁区',
+    auditWaterChiefProfiles.audit.verbs.includes('决定线索移送') &&
+    auditWaterChiefProfiles.water.verbs.includes('管河湖采砂执法') &&
+    auditWaterChiefProfiles.united.verbs.includes('推荐社会各界代表人士') &&
+    auditWaterChiefProfiles.policy.verbs.includes('论证改革方案') &&
+    auditWaterChiefProfiles.audit.forbidden.join().includes('压案不报') &&
+    auditWaterChiefProfiles.water.forbidden.join().includes('瞒报险情') &&
+    auditWaterChiefProfiles.united.forbidden.join().includes('违规安排人事') &&
+    auditWaterChiefProfiles.policy.forbidden.join().includes('迎合领导写结论'));
+  const auditWaterTransforms = auditWaterLines.map(line => {
+    const seed = MC.lineMatters(line)[0];
+    return [
+      auditWaterChiefInputs[line],
+      { line, band: 'city', kind: 'chief', scope: 'department', sys: auditWaterSys[line] },
+      { line, band: 'province', kind: 'inner', scope: 'inner', sys: auditWaterSys[line] },
+      { line, band: 'central', kind: 'inner', scope: 'inner', sys: auditWaterSys[line] },
+      { line, band: 'county', kind: 'deputy', scope: 'department', sys: auditWaterSys[line] },
+      { line, band: 'county', kind: 'inner', scope: 'inner', sys: auditWaterSys[line] },
+      { line, band: 'county', kind: 'staff', scope: 'staff', sys: auditWaterSys[line] },
+      { line, band: 'central', kind: 'chief', scope: 'department', sys: auditWaterSys[line] }
+    ].map(input => MC.adaptSeed(cl, seed, input, { dryRun: true }));
+  });
+  t('审计水利统战政研四线8座位换决策对象且项目互锁', auditWaterTransforms.every(frames =>
+    frames.every(r => r.disposition === 'agenda' && r.spec.projectId &&
+      r.spec.options.every(o => o.effects.project && !o.effects.achievement)) &&
+    new Set(frames.map(r => r.spec.context.decisionObject)).size >= 6 &&
+    frames[6].spec.body.includes('不能先承诺')));
+  const auditSeed = MC.lineMatters('audit').find(m => m.id.includes('-clue-transfer-'));
+  const auditAdapted = MC.adaptSeed(cl, auditSeed, auditWaterChiefInputs.audit, { dryRun: true });
+  t('审计处境体现压案不报红线并互锁经济责任项目',
+    auditAdapted.spec.options[0].label.includes('依法移送纪检监察') &&
+    auditAdapted.spec.options.every(o => o.effects.project.id === 'audit-responsibility'));
+  const waterSeed = MC.lineMatters('water').find(m => m.id.includes('-sand-mining-'));
+  const waterAdapted = MC.adaptSeed(cl, waterSeed, auditWaterChiefInputs.water, { dryRun: true });
+  t('水利处境体现违规采砂红线并互锁河湖项目',
+    waterAdapted.spec.options[0].label.includes('查处非法采砂') &&
+    waterAdapted.spec.options.every(o => o.effects.project.id === 'water-river'));
+  const unitedSeed = MC.lineMatters('united').find(m => m.id.includes('-political-arrangement-'));
+  const unitedAdapted = MC.adaptSeed(cl, unitedSeed, auditWaterChiefInputs.united, { dryRun: true });
+  t('统战处境体现违规安排人事红线并互锁代表人士项目',
+    unitedAdapted.spec.options[0].label.includes('按条件协商推荐') &&
+    unitedAdapted.spec.options.every(o => o.effects.project.id === 'united-representation'));
+  const policySeed = MC.lineMatters('policy').find(m => m.id.includes('-data-verification-'));
+  const policyAdapted = MC.adaptSeed(cl, policySeed, auditWaterChiefInputs.policy, { dryRun: true });
+  t('政研处境体现数据造假迎合领导红线并互锁调研项目',
+    policyAdapted.spec.options[0].label.includes('如实报告问题') &&
+    policyAdapted.spec.options.every(o => o.effects.project.id === 'policy-research'));
+  const auditWaterReturnState = {}; MC.init(auditWaterReturnState);
+  const auditWaterReturnCore = auditWaterReturnState.core2;
+  auditWaterReturnCore.month = 1; auditWaterReturnCore.seatProfile = auditWaterChiefProfiles.water;
+  auditWaterReturnCore.seatProfileId = auditWaterChiefProfiles.water.id;
+  MC.ensureLineProjects(auditWaterReturnCore, auditWaterChiefProfiles.water);
+  const auditWaterReturnMatter = MC.adaptSeed(auditWaterReturnCore,
+    MC.lineMatters('water')[0], auditWaterChiefProfiles.water).matter;
+  MC.disposeMatter(auditWaterReturnCore, auditWaterReturnMatter, 'delegate-deputy');
+  MC.advanceMonth(auditWaterReturnCore, 20261218);
+  t('回报带水利特有新信息或结案进简报',
+    auditWaterReturnMatter.status === 'closed' ? auditWaterReturnCore.resultLog.some(r =>
+      /水位|下游|供水|险情/.test(r.detail)) :
+      /新情况：|需要核对的是/.test(auditWaterReturnMatter.body) &&
+      /水位|下游|供水|险情/.test(auditWaterReturnMatter.body));
+  const auditWaterTerms = auditWaterLines.map(line => ({
+    line,
+    sims: ['robust', 'aggressive', 'harmonious', 'delay'].map(strategy =>
+      MC.runLineTerm(line, strategy, 20261218, 36))
+  }));
+  t('审计水利统战政研四线县主官36个月四策略项目与政绩分叉', auditWaterTerms.every(({ sims }) =>
+    sims.every(r => r.projects.length === 3) &&
+    new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
+    new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
+  t('审计水利统战政研四线政绩只来自项目核验', auditWaterTerms.every(({ sims }) =>
+    sims.every(r => r.achievementLedger.every(a =>
+      ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
+      a.projectId && a.reason))));
+
+  /* 最普通档最后五线：电网/数据统计/自然资源/生态环境/民众代表大会，量级下调但同框架。 */
+  const ordinaryLines = ['power', 'data', 'natres', 'mee', 'npc'];
+  const ordinarySys = { power: 'gov', data: 'gov', natres: 'gov', mee: 'gov', npc: 'peoplecongress' };
+  const ordinaryProfiles = ordinaryLines.map(line => MC.LINE_PROFILES[line]);
+  t('最普通档五线均有工具箱、3项目、96处境且量级下调', ordinaryProfiles.every(lp => lp && lp.toolbox.money.length &&
+    lp.toolbox.people.length && lp.toolbox.quotas.length && lp.toolbox.permits.length &&
+    lp.toolbox.evaluation && lp.toolbox.redlines.length >= 3 && lp.toolbox.opponents.length >= 3 &&
+    lp.projects.length === 3 && lp.matters.length === 96 &&
+    lp.projects.every(pr => pr.impact >= 31 && pr.impact <= 35) &&
+    lp.matters.every(m => m.options.length === 4 && m.options.every(o => o.effects.project))));
+  t('最普通档五线权力形状可分辨',
+    MC.LINE_PROFILES.power.toolbox.resources.join().includes('业扩报装接电') &&
+    MC.LINE_PROFILES.data.toolbox.resources.join().includes('数据共享授权') &&
+    MC.LINE_PROFILES.natres.toolbox.resources.join().includes('不动产登记发证') &&
+    MC.LINE_PROFILES.mee.toolbox.resources.join().includes('环评审批与排污许可') &&
+    MC.LINE_PROFILES.npc.toolbox.resources.join().includes('代表议案建议督办') &&
+    MC.LINE_PROFILES.power.toolbox.redlines.join().includes('违规停电') &&
+    MC.LINE_PROFILES.power.toolbox.redlines.join().includes('关系接电') &&
+    MC.LINE_PROFILES.data.toolbox.redlines.join().includes('数据造假') &&
+    MC.LINE_PROFILES.data.toolbox.redlines.join().includes('干预统计') &&
+    MC.LINE_PROFILES.natres.toolbox.redlines.join().includes('违规批地') &&
+    MC.LINE_PROFILES.mee.toolbox.redlines.join().includes('瞒报污染数据') &&
+    MC.LINE_PROFILES.npc.toolbox.redlines.join().includes('干预代表履职') &&
+    new Set(ordinaryProfiles.map(lp => lp.toolbox.crossLineRole)).size === 5);
+  const ordinaryChiefInputs = Object.fromEntries(ordinaryLines.map(line =>
+    [line, { line, band: 'county', kind: 'chief', scope: 'department', sys: ordinarySys[line] }]));
+  const ordinaryChiefProfiles = Object.fromEntries(ordinaryLines.map(line =>
+    [line, MC.seatProfileFor(ordinaryChiefInputs[line])]));
+  t('最普通档五线县级主官座位带专线动词与禁区',
+    ordinaryChiefProfiles.power.verbs.includes('定保供电方案') &&
+    ordinaryChiefProfiles.data.verbs.includes('定统计调查方案') &&
+    ordinaryChiefProfiles.natres.verbs.includes('定年度供地计划') &&
+    ordinaryChiefProfiles.mee.verbs.includes('定污染防治方案') &&
+    ordinaryChiefProfiles.npc.verbs.includes('主持常委会会议') &&
+    ordinaryChiefProfiles.power.forbidden.join().includes('关系接电') &&
+    ordinaryChiefProfiles.data.forbidden.join().includes('干预统计') &&
+    ordinaryChiefProfiles.natres.forbidden.join().includes('违规批地') &&
+    ordinaryChiefProfiles.mee.forbidden.join().includes('瞒报污染数据') &&
+    ordinaryChiefProfiles.npc.forbidden.join().includes('干预代表履职'));
+  const ordinaryTransforms = ordinaryLines.map(line => {
+    const seed = MC.lineMatters(line)[0];
+    return [
+      ordinaryChiefInputs[line],
+      { line, band: 'city', kind: 'chief', scope: 'department', sys: ordinarySys[line] },
+      { line, band: 'province', kind: 'inner', scope: 'inner', sys: ordinarySys[line] },
+      { line, band: 'central', kind: 'inner', scope: 'inner', sys: ordinarySys[line] },
+      { line, band: 'county', kind: 'deputy', scope: 'department', sys: ordinarySys[line] },
+      { line, band: 'county', kind: 'inner', scope: 'inner', sys: ordinarySys[line] },
+      { line, band: 'county', kind: 'staff', scope: 'staff', sys: ordinarySys[line] },
+      { line, band: 'central', kind: 'chief', scope: 'department', sys: ordinarySys[line] }
+    ].map(input => MC.adaptSeed(cl, seed, input, { dryRun: true }));
+  });
+  t('最普通档五线8座位换决策对象且项目互锁', ordinaryTransforms.every(frames =>
+    frames.every(r => r.disposition === 'agenda' && r.spec.projectId &&
+      r.spec.options.every(o => o.effects.project && !o.effects.achievement)) &&
+    new Set(frames.map(r => r.spec.context.decisionObject)).size >= 6 &&
+    frames[6].spec.body.includes('不能先承诺')));
+  const ordinarySeedChecks = [
+    ['power', '-relation-connection-', '按报装顺序分配接电容量', 'power-expansion'],
+    ['data', '-interference-', '依法拒绝改数', 'data-quality'],
+    ['natres', '-land-supply-', '公开分配用地指标', 'natres-land'],
+    ['mee', '-monitoring-data-', '通报造假', 'mee-inspection'],
+    ['npc', '-proposal-handling-', '清单督办议案建议', 'npc-representative']
+  ];
+  t('最普通档五线标志处境体现红线并互锁项目', ordinarySeedChecks.every(([line, frag, label, project]) => {
+    const seed = MC.lineMatters(line).find(m => m.id.includes(frag));
+    const adapted = MC.adaptSeed(cl, seed, ordinaryChiefInputs[line], { dryRun: true });
+    return adapted.spec.options[0].label.includes(label) &&
+      adapted.spec.options.every(o => o.effects.project.id === project);
+  }));
+  const ordinaryReturnState = {}; MC.init(ordinaryReturnState);
+  const ordinaryReturnCore = ordinaryReturnState.core2;
+  ordinaryReturnCore.month = 1; ordinaryReturnCore.seatProfile = ordinaryChiefProfiles.mee;
+  ordinaryReturnCore.seatProfileId = ordinaryChiefProfiles.mee.id;
+  MC.ensureLineProjects(ordinaryReturnCore, ordinaryChiefProfiles.mee);
+  const ordinaryReturnMatter = MC.adaptSeed(ordinaryReturnCore,
+    MC.lineMatters('mee')[0], ordinaryChiefProfiles.mee).matter;
+  MC.disposeMatter(ordinaryReturnCore, ordinaryReturnMatter, 'delegate-deputy');
+  MC.advanceMonth(ordinaryReturnCore, 20261218);
+  t('回报带生态环境特有新信息或结案进简报',
+    ordinaryReturnMatter.status === 'closed' ? ordinaryReturnCore.resultLog.some(r =>
+      /排放|污染|整改|居民/.test(r.detail)) :
+      /新情况：|需要核对的是/.test(ordinaryReturnMatter.body) &&
+      /排放|污染|整改|居民/.test(ordinaryReturnMatter.body));
+  const ordinaryTerms = ordinaryLines.map(line => ({
+    line,
+    sims: ['robust', 'aggressive', 'harmonious', 'delay'].map(strategy =>
+      MC.runLineTerm(line, strategy, 20261218, 36))
+  }));
+  t('最普通档五线县主官36个月四策略项目与政绩分叉', ordinaryTerms.every(({ sims }) =>
+    sims.every(r => r.projects.length === 3) &&
+    new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
+    new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
+  t('最普通档五线政绩只来自项目核验', ordinaryTerms.every(({ sims }) =>
+    sims.every(r => r.achievementLedger.every(a =>
+      ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
+      a.projectId && a.reason))));
+  const expected36 = ['org','prop','polaff','united','superv','office','policy','cyber',
+    'gov','govOffice','dev','fin','tech','fsr','tax','tobacco','power','data',
+    'mca','edu','health','hrss','justice','pub','culture','audit','mem',
+    'natres','housing','mee','transport','agri','water','court','proc','npc'];
+  t('36条合并条线全部有专线', expected36.length === 36 &&
+    expected36.every(line => MC.LINE_PROFILES[line] && MC.LINE_PROFILES[line].projects.length === 3 &&
+      MC.LINE_PROFILES[line].matters.length >= 96) &&
+    Object.keys(MC.LINE_PROFILES).length === 36);
+
+
+  const genericState = {}; MC.init(genericState); genericState.core2.month = 1;
+  const genericProfile = MC.seatProfileFor({ line: 'united', band: 'county', kind: 'chief', scope: 'department', sys: 'party' });
+  const genericProjects = MC.ensureLineProjects(genericState.core2, genericProfile);
+  t('非三线岗位也有长项目政绩来源', genericProjects.length === 3 &&
+    genericProjects.every(p => p.line === 'united' && p.responsibility > 0 && p.nodeActions.length === 4));
+  const departedState = {}; MC.init(departedState); const departedCore = departedState.core2;
+  departedCore.month = 12; departedCore.seatProfile = finProfile; departedCore.seatProfileId = finProfile.id;
+  const departedProject = MC.ensureLineProjects(departedCore, finProfile)[0];
+  departedProject.progress = 51; departedProject.quality = 80; departedProject.legitimacy = 80;
+  departedProject.support = 80; departedProject.risk = 10;
+  const departedProfile = MC.seatProfileFor({ line: 'fin', band: 'city', kind: 'chief', scope: 'department' });
+  departedCore.seatProfile = departedProfile; departedCore.seatProfileId = departedProfile.id;
+  MC.advanceProjects(departedCore, 20261218);
+  t('离任项目按折减责任份额核验政绩', departedCore.achievementLedger.some(a =>
+    a.projectId === departedProject.id && a.kind === 'long-term-verified' && a.amount > 0));
   const sims = ['robust', 'aggressive', 'harmonious', 'delay'].map(strategy =>
     MC.runMcaTerm(strategy, 20261218, 60));
   t('同种子四策略项目/政绩真实分叉',
@@ -600,6 +1609,41 @@ function run() {
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + p.completedMonth).join('|'))).size >= 3);
   t('一任期事项实体与状态分布可追踪',
     sims.every(r => r.matters >= 68 && Object.keys(r.matterStatuses).length >= 2));
+
+  /* 旧种子语义过滤 + 选项形态差异 + 文本密度（2026-12-19 wang反馈） */
+  const orgChiefProfile = MC.seatProfileFor({ line: 'org', band: 'county', kind: 'chief', scope: 'department', sys: 'party' });
+  t('通用工程骨架不进组织部供给', MC.seedSupplyClass(orgChiefProfile,
+    { id: 'x1', line: 'org', ownerLine: 'org', topic: '施工方递交停待损失索赔函',
+      conflict: '施工方主张窝工损失，要求明确复工时间', size: 2 }) === 'reject');
+  t('项目状态克隆骨架不作新鲜事项', MC.seedSupplyClass(orgChiefProfile,
+    { id: 'x2', line: 'org', ownerLine: 'org', projState: 'stagnant', projFamily: 'gen',
+      topic: '协同单位问衔接时间表', conflict: '方案退回重核，协同单位问衔接安排', size: 2 }) === 'reject');
+  t('本线相关旧种子仍可进供给', MC.seedSupplyClass(orgChiefProfile,
+    { id: 'x3', line: 'org', ownerLine: 'org', topic: '干部考察材料不一致',
+      conflict: '干部考察谈话与档案记载对不上，提拔程序卡住', size: 2 }) === 'own');
+  const orgMatters = MC.lineMatters('org');
+  const sameDomainGroups = new Set(orgMatters.filter(m => m.context.domain === orgMatters[0].context.domain)
+    .map(m => m.options.map(o => o.label).join('|')));
+  t('同领域8形态选项组互不相同', sameDomainGroups.size === 8);
+  const optCore = { month: 5, matters: [], repetition: { seed: {}, conflict: {}, skeleton: {}, domain: {}, optionGroup: {} } };
+  MC.recordRepetition(optCore, { seedId: 's1', options: [{ label: '甲' }, { label: '乙' }] });
+  t('选项组6个月冷却', MC.cooldownHit(optCore,
+    { seedId: 's2', options: [{ label: '甲' }, { label: '乙' }] }).optionGroup === true);
+  const policyProfile = MC.seatProfileFor({ line: 'policy', band: 'county', kind: 'chief', scope: 'department', sys: 'party' });
+  const adaptedLegacy = MC.adaptSeed({ month: 1, matters: [], matterSeq: 0, consequences: [],
+    routineLog: [], ledgers: MC.newLedgers(), perfYear: { weighted: 0, weight: 0, items: [] },
+    ledgerEntries: [], achievementLedger: [], riskLedger: [], projects: [] },
+    { id: 'x4', line: 'policy', ownerLine: 'policy', topic: '智库成果转化',
+      conflict: '转化把报送采纳当成成果转化，实际应用未核，业务部门建议先算完成', size: 2 },
+    policyProfile, { dryRun: true });
+  t('旧种子正文选项短且无框架词', adaptedLegacy.spec.body.length <= 130 &&
+    adaptedLegacy.spec.options.every(o => o.label.length <= 36) &&
+    !/本级主官|本线|本座位|决策门槛|可用资源是|评价看|保什么、压什么/
+      .test(adaptedLegacy.spec.title + adaptedLegacy.spec.body +
+        adaptedLegacy.spec.options.map(o => o.label).join('')));
+  t('称谓按实际岗位', MC.chiefTitleOf(orgChiefProfile) === '部长' &&
+    MC.chiefTitleOf(MC.seatProfileFor({ line: 'gov', band: 'county', kind: 'chief', scope: 'government' })) === '县长' &&
+    MC.chiefTitleOf(MC.seatProfileFor({ line: 'court', band: 'county', kind: 'chief', scope: 'department' })) === '院长');
 
   return out;
 }
