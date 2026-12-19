@@ -3201,7 +3201,7 @@ matters: [], projects: []
     profile.portfolioPlan = id.portfolioPlan ? clone(id.portfolioPlan) : profile.portfolioPlan || null;
     if (profile.teamScenario && profile.teamScenario.gaopeiKey)
       profile.id = profile.id + '-scenario-' + profile.teamScenario.gaopeiKey;
-    if (profile.gaopei || /市委常委.*县委书记|副市长.*县委书记|省委常委.*市委书记|副省长.*市委书记/.test(profile.title || ''))
+    if (profile.gaopei || /市委常委.*县委书记|副市长.*县委书记|省委常委.*市委书记|副省长.*市委书记|临江省委书记/.test(profile.title || ''))
       profile.id = profile.id + '-gaopei';
     if (P) {
       try { profile.orgClass = P.orgClassOf({ band: id.band, kind: id.kind, title: id.title, sys: id.sys, deptName: id.dept }); } catch (e) {}
@@ -3217,7 +3217,7 @@ matters: [], projects: []
      * （县委书记6→7、市委书记8→9），覆盖 gradeOf 对兼任标题的
      * 误判，晋升账记在 profile.promotion。 */
     var BAND_LEAD_LV = { town: 4, county: 6, city: 8, province: 10, central: 12 };
-    var RANK_BY_LV = { 6: '正处级', 7: '副厅级', 8: '正厅级', 9: '副省部级', 10: '正省部级' };
+    var RANK_BY_LV = { 6: '正处级', 7: '副厅级', 8: '正厅级', 9: '副省部级', 10: '正省部级', 11: '副国级', 12: '正国级', 13: '正国级' };
     var gaopeiLv = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
     if (gaopeiLv) {
       profile.baseLv = gaopeiLv.fromLv;
@@ -3226,6 +3226,19 @@ matters: [], projects: []
       profile.rank = gaopeiLv.toRank;
       profile.standing = !!gaopeiLv.standing;
       profile.promotion = clone(gaopeiLv.promotion);
+    } else if (id.band === 'central' && /中央委员会主席/.test(profile.title || '')) {
+      /* 主席 lv13 与常委 lv12 同为正国级，分工与决策权重不同，
+       * 无晋升关系（F11）；lv 只记座位权重，不作晋升格。 */
+      profile.baseLv = 13; profile.careerLv = 13; profile.lv = 13; profile.rank = '正国级';
+    } else if (id.band === 'central' &&
+        /政议局常委|总理|全国民大常委会主任|中央纪委书记|中央办公厅主任/.test(profile.title || '') &&
+        !/副总理|副主任|第一副书记/.test(profile.title || '')) {
+      profile.baseLv = 12; profile.careerLv = 12; profile.lv = 12; profile.rank = '正国级';
+      profile.standing = true;
+    } else if (id.band === 'central') {
+      /* 政议局委员与其余 lv11 岗位（监察院院长、政务院秘书长、
+       * 公安部长、两高主官、民大副主任）均为副国级。 */
+      profile.baseLv = 11; profile.careerLv = 11; profile.lv = 11; profile.rank = '副国级';
     } else if (id.scope === 'committee' && (id.kind === 'chief' || id.kind === 'chair') &&
         BAND_LEAD_LV[id.band]) {
       profile.baseLv = BAND_LEAD_LV[id.band];
@@ -4133,7 +4146,7 @@ matters: [], projects: []
   function bandLineFrame(profile, seed, ctx, type) {
     var nouns = bandLineNouns(profile);
     var pool = nouns[0], rule = nouns[1], check = nouns[2];
-    var unit = profile.band === 'province' ? '市县' : '区县';
+    var unit = profile.band === 'central' ? '省份' : profile.band === 'province' ? '市县' : '区县';
     var chief = chiefTitleOf(profile);
     var h = Math.floor(hash((seed.seedId || seed.topic) + '|' + profile.band + '|' + profile.line) * 100000);
     var O = String(ctx.object || '').slice(0, 12);
@@ -4215,11 +4228,9 @@ matters: [], projects: []
         coordNouns2[2] + '催了两次，' + coordUnit + '进度报得对不上。',
         '责任人不定，' + String(ctx.object || '').slice(0, 10) + '就一直挂着。',
         '主责部门说条件不够，' + coordUnit + '等着督办结论。'][Math.floor(seedHash(seed) / 4) % 4];
-    } else if (profile.band === 'central') {
-      ctx.decisionShort = type === 'money' ? '全国转移支付规则怎么定' : '全国规则和试点省份怎么定';
-      ctx.decisionObject = ctx.object + '的全国规则、资金接口和试点省份选择';
-ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profile) + '审定。';
-    } else if (profile.band === 'province' || profile.band === 'city') {
+    } else if (profile.band === 'central' || profile.band === 'province' || profile.band === 'city') {
+      /* 中央条线同市省具体化：盘子/口径/督查按条线写死，
+       * 排序对象是省份，不再缀全国规则一类层级变换后缀。 */
       bandLineFrame(profile, seed, ctx, type);
     } else if (profile.seat === 'staff') {
       ctx.decisionShort = '查清事实后请主管定口径';
@@ -4542,10 +4553,10 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       } else if (/-deputy$/.test(profile.seat) || profile.seat === 'gov-exec' || profile.seat === 'gov-deputy') {
         labels.robust = '分管先办，' + labels.robust;
         labels.harmonious = labels.harmonious + '，全局报' + chief + '定';
-      } else if (profile.band === 'city' || profile.band === 'province') {
-        /* 市/省选项落点按条线盘子/口径/督查轮换，不再每件同一句尾巴。 */
+      } else if (profile.band === 'city' || profile.band === 'province' || profile.band === 'central') {
+        /* 市/省/中央选项落点按条线盘子/口径/督查轮换，不再每件同一句尾巴。 */
         var bn = bandLineNouns(profile);
-        var unit = profile.band === 'province' ? '市县' : '区县';
+        var unit = profile.band === 'central' ? '省份' : profile.band === 'province' ? '市县' : '区县';
         var pick = function (arr, salt) {
           return arr[Math.floor(hash((seed.seedId || seed.topic) + '|' + profile.band + '|' + salt) * arr.length)];
         };
@@ -4561,12 +4572,9 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
           '先选两个' + unit + '试点', '困难' + unit + '过渡期延长',
           '分两批扩面，先保覆盖', '各' + unit + '轮流推进',
           '先保困难' + unit + '，其余排队公示', '试点' + unit + '先行，经验再推广'], 'harmonious');
-      } else if (profile.band === 'central') {
-        labels.robust = labels.robust + '，定全国规则';
-        labels.harmonious = labels.harmonious + '，先试点省份';
       }
-    }
     /* 卡点写在正文里，选项不再统一缀「先解卡点」尾巴。 */
+    }
     return ['robust', 'aggressive', 'harmonious', 'delay'].map(function (strategy) {
       return { label: labels[strategy], strategy: strategy, verb: profile.verbs[0],
         effects: generatedEffects(strategy, seed.scale, crossLineRole, seed, profile) };
@@ -5173,36 +5181,78 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       street: { place: '临湖街道', party: '街道工委', gov: '街道办事处', sec: '街道工委书记', head: '街道主任',
         deputySec: '街道工委副书记', exec: '街道副主任', vice: '街道副主任', upper: '县委', upperGov: '县政府' },
       province: { place: '临湖省', party: '省委', gov: '省政府', sec: '省委书记', head: '省长',
-        deputySec: '省委副书记', exec: '常务副省长', vice: '副省长', upper: '中央', upperGov: '国务院' }
+        deputySec: '省委副书记', exec: '常务副省长', vice: '副省长', upper: '中央', upperGov: '政务院' },
+      central: { place: '全国', party: '中央委员会', gov: '政务院', sec: '中央委员会主席', head: '总理',
+        deputySec: '中央办公厅主任', exec: '副总理', vice: '副总理', upper: '中央委员会', upperGov: '政务院' }
     }[band] || bandInfo('county');
   }
   MC.bandInfo = bandInfo;
   var TEAM_NAMES = ['陈建国','刘秀英','王志强','张丽华','李国栋','赵敏','周文斌','吴海燕','郑天明','孙晓梅',
-    '马俊杰','朱红梅','胡永强','郭子健','何雪松','罗玉兰','梁广生','宋佳怡','谢长青','韩冬梅'];
+    '马俊杰','朱红梅','胡永强','郭子健','何雪松','罗玉兰','梁广生','宋佳怡','谢长青','韩冬梅',
+    '徐国强','林小燕','高志远','冯玉珍','董建军','萧文博','程秀兰','袁国栋']; /* 28人≥中央名册23，不重名 */
   var TEAM_TRAITS = ['保项目','争资金','护下属','避责任','抢政绩','守程序','保民生','稳队伍'];
   function teamKind(profile) {
     if (!profile) return 'county';
+    if (/临江省委书记/.test(String(profile.title || '')) ||
+        (profile.gaopei && profile.gaopei.key === 'centralLinjiang')) return 'central';
     if (profile.platform === 'street' || profile.band === 'street') return 'street';
     if (profile.platform === 'township' || profile.band === 'town') return 'town';
     return profile.band || 'county';
   }
   MC.teamKind = teamKind;
+  /* 中央任期口径（wang 2026-12-19 定）：副国级及以上（lv11/12/13，
+   * 主席、政议局常委、委员、非委员副国、临江高配）5年一个任期，
+   * 正式60月。参照现实政治局委员很少轮换：任期届满默认连任或
+   * 按晋升/分工调整，特例轮换只留接口、低概率事件口径，不做
+   * 惯例轮岗。调动系统未做，此处不发明完整轮换规则。 */
+  MC.CENTRAL_TERM_MONTHS = 60;
+  MC.CENTRAL_TERM_POLICY = { termMonths: 60, minLv: 11,
+    termEndDefault: 'renew-or-promotion-or-portfolio-adjustment',
+    rotation: 'exceptional-only', rotationIsConvention: false };
   function teamRoleDefs(band, scenario) {
     var b = bandInfo(band);
     if (band === 'central') return [
-      /* F11中央名册接口：政议局常委5席+委员8人，只列名册，
-       * 国家领导层玩法另议，playerTeamRole 对 central 返回 null。 */
-      { role: 'chairman', title: '中央委员会主席', portfolio: '国家元首，最终决策者', lines: ['*'], party: true, standing: true },
-      { role: 'premier', title: '政议局常委兼总理', portfolio: '政务院全面工作', lines: ['gov'], party: true, gov: true, standing: true, govMember: true },
-      { role: 'npcChair', title: '政议局常委兼全国民大常委会主任', portfolio: '民大常委会工作', lines: ['npc'], party: true, standing: true },
-      { role: 'superv', title: '政议局常委兼中央纪委书记', portfolio: '监督执纪与问责', lines: ['superv'], party: true, standing: true },
-      { role: 'office', title: '政议局常委兼中央办公厅主任', portfolio: '委员会日常协调（常务）', lines: ['office'], party: true, standing: true },
-      { role: 'vicePremier', title: '政议局委员兼副总理', portfolio: '分管领域政府工作（4名）', lines: ['gov'], party: true, gov: true, govMember: true },
-      { role: 'org', title: '政议局委员兼中央组织部部长', portfolio: '干部、编制与考核', lines: ['org'], party: true },
-      { role: 'prop', title: '政议局委员兼中央宣传部部长', portfolio: '宣传、舆情与意识形态', lines: ['prop'], party: true },
-      { role: 'united', title: '政议局委员兼中央统战部部长', portfolio: '统战、民族宗教与民营经济', lines: ['united'], party: true },
-      { role: 'polaff', title: '政议局委员兼中央政法委书记', portfolio: '政法、平安与信访稳定', lines: ['polaff'], party: true }
-    ];
+      /* F11中央名册 + 2026-12-15 政议局扩编（posts.js centralSeats
+       * 已落地，DESIGN-FOUNDATION 正文未同步）：政议局常委5席
+       * （主席lv13 + 总理/民大常委会主任/中纪委书记/中央办公厅
+       * 主任lv12）+ 委员10人（副总理4、组织/宣传/统战/政法4、
+       * 民大常委会副主任第一席兼组委会副书记、临江省委书记
+       * 高配入局lv11）。其余lv11（监察院院长、政务委员兼
+       * 政务院秘书长、政务委员兼公安部部长、两高主官、民大
+       * 副主任其余3席）不是委员。政务委员参考现实国务委员
+       * （wang 2026-12-19）：政务委员是主身份、副国级来源，
+       * 同时是政务院组委会成员（对应国务院党组成员），兼任
+       * 政务院秘书长/公安部组委会书记、部长——不是部长兼
+       * 政务委员。兼任的秘书长/部长本职正部级（lv10），
+       * 职位包就高记副国级lv11。政务院常务会按现实国务
+       * 委员口径：总理、副总理、政务委员为常务会成员表决
+       * ——秘书长现实列席，但本作是政务委员兼秘书长，故以
+       * 政务委员身份参会表决，不再列席。常委委员都有
+       * 分工。副总理4席分管口为惯例配置、可改。无军队席位。 */
+      { role: 'chairman', title: '中央委员会主席', lv: 13, portfolio: '国家元首，全国方向、人事布局与最终决策', lines: ['*'], party: true, standing: true, bureau: true },
+      { role: 'premier', title: '政议局常委兼总理', lv: 12, portfolio: '政务院全面工作：宏观调控、财政金融与重大工程排序', lines: ['gov','fin','dev'], party: true, gov: true, standing: true, bureau: true, govMember: true },
+      { role: 'npcChair', title: '政议局常委兼全国民大常委会主任', lv: 12, portfolio: '民大常委会立法与监督议程', lines: ['npc'], party: true, standing: true, bureau: true },
+      { role: 'superv', title: '政议局常委兼中央纪委书记', lv: 12, portfolio: '监督执纪、巡视与问责底线', lines: ['superv'], party: true, standing: true, bureau: true },
+      { role: 'office', title: '政议局常委兼中央办公厅主任', lv: 12, portfolio: '委员会事务常务：日常协调、议程与督查', lines: ['office','policy'], party: true, standing: true, bureau: true },
+      { role: 'vp1', title: '政议局委员兼副总理', lv: 11, portfolio: '分管发展改革、财政金融、税务与国资', lines: ['dev','fin','fsr','tax'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'vp2', title: '政议局委员兼副总理', lv: 11, portfolio: '分管教育科技、文化旅游、卫生健康与民政', lines: ['edu','tech','culture','health','mca'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'vp3', title: '政议局委员兼副总理', lv: 11, portfolio: '分管农业农村、水利、人力资源与退役军人安置', lines: ['agri','water','hrss','mca'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'vp4', title: '政议局委员兼副总理', lv: 11, portfolio: '分管工业交通、住建、生态环境、自然资源与应急', lines: ['tech','transport','housing','mee','natres','mem'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'org', title: '政议局委员兼中央组织部部长', lv: 11, portfolio: '干部、编制与考核', lines: ['org','hrss'], party: true, bureau: true },
+      { role: 'prop', title: '政议局委员兼中央宣传部部长', lv: 11, portfolio: '宣传、舆情与意识形态', lines: ['prop','culture','cyber'], party: true, bureau: true },
+      { role: 'united', title: '政议局委员兼中央统战部部长', lv: 11, portfolio: '统战、民族宗教与民营经济', lines: ['united'], party: true, bureau: true },
+      { role: 'polaff', title: '政议局委员兼中央政法委书记', lv: 11, portfolio: '政法、平安与信访稳定（中央政法委不设副职）', lines: ['polaff','pub','justice'], party: true, bureau: true },
+      { role: 'npcVice', title: '政议局委员兼全国民大常委会副主任', lv: 11, portfolio: '民大常委会组委会副书记：立法计划与代表工作', lines: ['npc'], party: true, bureau: true },
+      { role: 'linjiang', title: '政议局委员兼临江省委书记', lv: 11, portfolio: '经济大省高配入局：临江省全面工作兼省民大常委会主任', lines: ['*'], party: true, bureau: true },
+      { role: 'supervVice', title: '中央纪委第一副书记兼国家监察院院长', lv: 11, portfolio: '监察调查与纪委日常（列席政议局）', lines: ['superv'], party: true, attendee: true },
+      { role: 'govSecGen', title: '政务委员、政务院组委会成员兼政务院秘书长', lv: 11, baseLv: 10, mainIdentity: '政务委员、政务院组委会成员', concurrentPost: '政务院秘书长', govGroup: true, portfolio: '主身份政务委员（副国级）、政务院组委会成员，兼政务院秘书长（正部级）：政务院日常运转、常务会议程与部委协调', lines: ['govOffice'], gov: true, govMember: true },
+      { role: 'police', title: '政务委员、政务院组委会成员兼公安部组委会书记、部长', lv: 11, baseLv: 10, mainIdentity: '政务委员、政务院组委会成员', concurrentPost: '公安部组委会书记、部长', govGroup: true, portfolio: '主身份政务委员（副国级）、政务院组委会成员，兼公安部组委会书记、部长（正部级）：公安部全面工作与政法口协调', lines: ['pub'], gov: true, govMember: true },
+      { role: 'court', title: '最高人民法院院长', lv: 11, portfolio: '最高人民法院审判工作（列席）', lines: ['court'], attendee: true },
+      { role: 'proc', title: '最高人民检察院检察长', lv: 11, portfolio: '最高人民检察院检察工作（列席）', lines: ['proc'], attendee: true },
+      { role: 'npcVice2', title: '全国民大常委会副主任', lv: 11, portfolio: '民大常委会分管工作（列席）', lines: ['npc'], attendee: true },
+      { role: 'npcVice3', title: '全国民大常委会副主任', lv: 11, portfolio: '民大常委会分管工作（列席）', lines: ['npc'], attendee: true },
+      { role: 'npcVice4', title: '全国民大常委会副主任', lv: 11, portfolio: '民大常委会分管工作（列席）', lines: ['npc'], attendee: true }
+    ].map(function (d) { d.termMonths = MC.CENTRAL_TERM_MONTHS; return d; });
     if (band === 'town') return [
       /* F7九职位包：书记兼民代会主席、副书记兼镇长、副书记兼政法委员、
        * 委员兼副镇长x2、组织兼宣传委员、统战委员兼武装部长、
@@ -5530,7 +5580,8 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       /市委常委.*县委书记/.test(title) ? 'cityStandingCounty' :
       /副市长.*县委书记/.test(title) ? 'cityViceCounty' :
       /省委常委.*市委书记/.test(title) ? 'provStandingCity' :
-      /副省长.*市委书记/.test(title) ? 'provViceCity' : null;
+      /副省长.*市委书记/.test(title) ? 'provViceCity' :
+      /临江省委书记/.test(title) ? 'centralLinjiang' : null;
     if (!key) return null;
     var defs = {
       cityStandingCounty: { upperBand: 'city', lowerBand: 'county', standing: true,
@@ -5556,13 +5607,25 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
         fromTitle: '市委书记', fromLv: 8, toLv: 9,
         fromRank: '正厅级', toRank: '副省部级',
         upperSec: '省委书记', upperHead: '省长', lowerHead: '市长', peers: '其他地市书记',
-        upperMeeting: '省政府常务会', lowerMeeting: '市委常委会' }
+        upperMeeting: '省政府常务会', lowerMeeting: '市委常委会' },
+      /* 经济大省高配（2026-12-15 政议局扩编，posts.js）：临江省
+       * 书记 lv10→11 挂政议局委员、兼省民大常委会主任。委员席
+       * 是扩编新增，不占常委席、无考察落选者；晋升语义同市省
+       * 高配（职级实打实提升一格，无降格）。 */
+      centralLinjiang: { upperBand: 'central', lowerBand: 'province', standing: false, bureau: true,
+        role: 'linjiang',
+        upperTitle: '政议局委员', lowerTitle: '临江省委书记', place: '临江省',
+        fromTitle: '省委书记', fromLv: 10, toLv: 11,
+        fromRank: '正省部级', toRank: '副国级',
+        upperSec: '中央委员会主席', upperHead: '总理', lowerHead: '临江省省长', peers: '其他省委书记',
+        upperMeeting: '政议局全体会议', lowerMeeting: '临江省委常委会' }
     };
     var d = defs[key];
     if (!d) return null;
     var lightBlock = d.standing ? null :
       MC.portfolioBlocksFor(d.upperBand, 'viceUrban').filter(function (b) { return b.light; })[0];
-    return Object.assign({ key: key, role: d.standing ? 'gaopeiStanding' : 'gaopeiVice',
+    return Object.assign({ key: key, role: d.role || (d.standing ? 'gaopeiStanding' : 'gaopeiVice'),
+      bureau: !!d.bureau, meetingParty: !!(d.standing || d.bureau),
       title: title || (d.upperTitle + '兼' + d.lowerTitle),
       /* 占席口径（wang 2026-12-19 两轮裁定）：常委高配是空缺席位
        * 考察竞争的结果——分管副职与下级书记同为候选人，下级书记
@@ -5582,7 +5645,7 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
           d.toRank + '（lv' + d.toLv + '），待遇口径随职级走' },
       lightPortfolio: lightBlock ? lightBlock.label : '',
       lightBlockKey: lightBlock ? lightBlock.key : null,
-      mix: d.standing ? { upper: 3, lower: 3, cross: 2 } :
+      mix: d.standing || d.bureau ? { upper: 3, lower: 3, cross: 2 } :
         { upper: 2, lower: 4, cross: 2 } }, d, g && g.place ? { place: g.place } : {});
   };
   MC.gaopeiPortfolioPlan = function (key) {
@@ -5639,7 +5702,42 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     var gaopei = MC.gaopeiFor(profile);
     if (gaopei) return gaopei.role;
     var kind0 = teamKind(profile);
-    if (kind0 === 'central') return null; /* 中央只保留名册接口，不接班子玩法 */
+    if (kind0 === 'central') {
+      var ct = String(profile.title || '');
+      var cdefs = teamRoleDefs('central', null);
+      if (profile.teamRole && cdefs.some(function (d) { return d.role === profile.teamRole; }))
+        return profile.teamRole;
+      if (/中央委员会主席/.test(ct)) return 'chairman';
+      if (/副总理/.test(ct)) {
+        var areas0 = (profile.areas || []).join('、') + ' ' + String(profile.portfolio || '');
+        if (/教科文卫|教育|科技|文化|卫生|民政/.test(areas0)) return 'vp2';
+        if (/农业|水利|人力|退役/.test(areas0)) return 'vp3';
+        if (/工业|交通|住建|生态|自然资源|应急/.test(areas0)) return 'vp4';
+        return 'vp1';
+      }
+      if (/总理/.test(ct)) return 'premier';
+      if (/全国民大常委会主任/.test(ct)) return 'npcChair';
+      if (/全国民大常委会副主任/.test(ct)) return 'npcVice';
+      if (/中央纪委第一副书记|国家监察院院长/.test(ct)) return 'supervVice';
+      if (/中央纪委书记/.test(ct)) return 'superv';
+      if (/中央办公厅主任/.test(ct)) return 'office';
+      if (/中央组织部部长/.test(ct)) return 'org';
+      if (/中央宣传部部长/.test(ct)) return 'prop';
+      if (/中央统战部部长/.test(ct)) return 'united';
+      if (/中央政法委书记/.test(ct)) return 'polaff';
+      if (/政务院秘书长/.test(ct)) return 'govSecGen';
+      if (/公安部.*部长/.test(ct)) return 'police'; /* 政务委员兼公安部组委会书记、部长 */
+      if (/最高人民法院院长/.test(ct)) return 'court';
+      if (/最高人民检察院检察长/.test(ct)) return 'proc';
+      if (profile.line === 'org') return 'org';
+      if (profile.line === 'prop') return 'prop';
+      if (profile.line === 'united') return 'united';
+      if (profile.line === 'polaff') return 'polaff';
+      if (profile.line === 'npc') return 'npcVice';
+      if (profile.line === 'superv') return 'superv';
+      if (profile.line === 'office') return 'office';
+      return null;
+    }
     var title = String(profile.title || '');
     var areas = (profile.areas || []).join('、') + ' ' + String(profile.portfolio || '');
     var hats = (profile.hats || []).join('、');
@@ -5697,7 +5795,10 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
    * 配比 6 格收件箱=条线3/班子2/交叉1，注意力与箱量不变。 */
   MC.dualIdentityFor = function (profile) {
     var role = MC.playerTeamRole(profile);
-    if (!role || role === 'secretary' || role === 'head') return null;
+    if (!role || role === 'secretary' || role === 'head' ||
+        role === 'chairman' || role === 'premier') return null;
+    var g0 = MC.gaopeiFor && MC.gaopeiFor(profile);
+    if (g0 && g0.bureau) return null; /* 临江高配走纵向双重供给，不套条线双重 */
     var kind = teamKind(profile);
     var def = teamRoleDefs(kind, MC.teamScenarioFor(profile))
       .filter(function (d) { return d.role === role; })[0];
@@ -5712,6 +5813,8 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       standingContest: def.standingContest ? clone(def.standingContest) : null,
       lines: lines.slice(), primaryLine: lines[0],
       standing: !!def.standing, attendee: !!def.attendee, govMember: !!def.govMember,
+      baseLv: def.baseLv || null, mainIdentity: def.mainIdentity || null,
+      concurrentPost: def.concurrentPost || null, govGroup: !!def.govGroup,
       party: !!def.party, gov: !!def.gov,
       mix: { line: 3, team: 2, cross: 1 },
       mixShare: { line: 0.5, team: 0.33, cross: 0.17 } };
@@ -5772,7 +5875,9 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
             transferredBlocks: clone(d.transferredBlocks || []),
             standingContestLoser: !!d.standingContestLoser,
             standingContest: d.standingContest ? clone(d.standingContest) : null,
-            party: !!d.party, gov: !!d.gov,
+            party: !!d.party, gov: !!d.gov, lv: d.lv || null, bureau: !!d.bureau,
+            baseLv: d.baseLv || null, mainIdentity: d.mainIdentity || null,
+            concurrentPost: d.concurrentPost || null, govGroup: !!d.govGroup,
             standing: !!d.standing, govMember: !!d.govMember, attendee: !!d.attendee,
             trait: TEAM_TRAITS[Math.floor(hash(seedBase + '|trait|' + d.role) * TEAM_TRAITS.length)],
             relation: Math.round(hash(seedBase + '|rel|' + d.role) * 26 - 10),
@@ -5828,15 +5933,15 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     });
   };
   var DOMAIN_STAKES = {
-    personnel: { org: 2, deputySec: 1, secretary: 1, superv: -1, head: 0, office: 0 },
-    fiscal: { exec: 2, head: 1, viceAgri: -1, viceIndustry: -1, viceSocial: -1, viceUrban: -1, superv: 0 },
-    project: { head: 2, exec: 1, viceStanding: 2, viceIndustry: 2, viceUrban: 1, superv: -1, prop: 0, secretary: 1, govOffice: 0 },
-    discipline: { superv: 2, org: -1, deputySec: 0, secretary: 1, head: -1 },
-    stability: { deputySec: 2, polaff: 2, police: 2, policeVice: 2, prop: 1, secretary: 1, head: 0, superv: 0 },
-    livelihood: { viceSocial: 2, head: 1, exec: -1, prop: 1, viceAgri: 1 },
-    propaganda: { prop: 2, secretary: 1, united: 1, head: 0 },
-    reform: { deputySec: 1, org: 1, exec: 1, head: 1, superv: -1, office: 0 },
-    emergency: { head: 2, deputySec: 1, police: 1, policeVice: 1, viceUrban: 1, exec: 0, secretary: 1, govOffice: 1 }
+    personnel: { org: 2, deputySec: 1, secretary: 1, superv: -1, head: 0, office: 0, chairman: 1, premier: 0, npcVice: 1, linjiang: -1 },
+    fiscal: { exec: 2, head: 1, viceAgri: -1, viceIndustry: -1, viceSocial: -1, viceUrban: -1, superv: 0, premier: 1, vp1: 2, vp2: -1, vp3: -1, vp4: -1, linjiang: -1 },
+    project: { head: 2, exec: 1, viceStanding: 2, viceIndustry: 2, viceUrban: 1, superv: -1, prop: 0, secretary: 1, govOffice: 0, premier: 1, vp4: 2, vp1: 1, linjiang: 2 },
+    discipline: { superv: 2, org: -1, deputySec: 0, secretary: 1, head: -1, supervVice: 2, chairman: 1, premier: -1 },
+    stability: { deputySec: 2, polaff: 2, police: 2, policeVice: 2, prop: 1, secretary: 1, head: 0, superv: 0, chairman: 1 },
+    livelihood: { viceSocial: 2, head: 1, exec: -1, prop: 1, viceAgri: 1, vp2: 2, vp3: 1, premier: 1, vp1: -1 },
+    propaganda: { prop: 2, secretary: 1, united: 1, head: 0, chairman: 1 },
+    reform: { deputySec: 1, org: 1, exec: 1, head: 1, superv: -1, office: 0, chairman: 1, premier: 1, npcChair: 1, linjiang: -1 },
+    emergency: { head: 2, deputySec: 1, police: 1, policeVice: 1, viceUrban: 1, exec: 0, secretary: 1, govOffice: 1, premier: 2, vp4: 1, govSecGen: 1 }
   };
   function traitScore(member, topic) {
     var d = topic.domain, t = member.trait, own = (DOMAIN_STAKES[d] || {})[member.role] > 0;
@@ -5856,6 +5961,7 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     if (!team) return { votes: [], outcome: 'adopted', counts: {} };
     var voters = team.members.filter(function (m) {
       return topic.meeting === 'gov' ? (m.govMember || (m.gov && !m.attendee)) :
+        topic.meeting === 'bureau' ? !!(m.standing || m.bureau) :
         (m.standing || (m.party && !m.attendee && !team.members.some(function (x) { return x.standing; })));
     });
     var attendees = team.members.filter(function (m) { return m.attendee && voters.indexOf(m) < 0; });
@@ -5874,7 +5980,7 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     });
     if (negotiation === 'robust') {
       scored.filter(function (v) { return !v.member.isPlayer; })
-        .sort(function (a, b) { return a.score - b.score; }).slice(0, voters.length >= 8 ? 4 : 3)
+        .sort(function (a, b) { return a.score - b.score; }).slice(0, team.band === 'central' ? 2 : voters.length >= 8 ? 4 : 3)
         .forEach(function (v) { v.score += 0.7; v.conceded = true; });
     }
     scored.forEach(function (v) {
@@ -6031,16 +6137,72 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     { key: 'prov-emergency', domain: 'emergency', meeting: 'gov', title: '跨市流域防汛统筹', risk: 66,
       body: '流域汛情跨三个市，物资与泄洪调度要省级统筹，下游市说上游泄洪没打招呼。' }
   ];
+  /* 中央议题：决策对象是全国规则、部委与省份排序、人事布局、
+   * 改革授权与风险底线。party=政议局常委会（常委5人表决），
+   * bureau=政议局全体会议（常委+委员15人表决），
+   * gov=政务院常务会议（总理、副总理与公安部长表决）。 */
+  var CENTRAL_MEETING_TOPICS = [
+    { key: 'cen-cadre-layout', domain: 'personnel', meeting: 'party', title: '省部级干部布局方案', risk: 70,
+      body: '组织部报来一批省部级调整：两个省委书记、三个部长要换，纪委对一人有函询，临江省书记去留牵动全局。' },
+    { key: 'cen-reform-auth', domain: 'reform', meeting: 'party', title: '改革授权清单', risk: 66,
+      body: '三个省申请突破现行规则试点，部委怕口子一开全国跟风，试点省说不授权就没法干。' },
+    { key: 'cen-risk-bottom', domain: 'fiscal', meeting: 'party', title: '地方债务风险底线', risk: 82,
+      body: '两个省债务到期兑付吃紧，财政部说中央不能兜底，省里说不救就要停发工资。底线划在哪，常委会定。' },
+    { key: 'cen-inspect', domain: 'discipline', meeting: 'party', title: '中央巡视反馈与问责', risk: 72,
+      body: '巡视反馈涉及两个部委、三个省，纪委提出问责名单，涉事部长托常委说明情况。' },
+    { key: 'cen-assessment', domain: 'reform', meeting: 'party', title: '省级考核指标体系', risk: 60,
+      body: '省级考核要瘦身，部委都想保自己的指标，省委书记们联名反映考核压得基层喘不过气。' },
+    { key: 'cen-stability', domain: 'stability', meeting: 'party', title: '全国信访形势研判', risk: 68,
+      body: '进京访量反弹，政法委主张压实属地责任，民政部说退役军人等群体诉求源头在政策口径。' },
+    { key: 'cen-direction', domain: 'project', meeting: 'party', title: '国家重大战略排序', risk: 74,
+      body: '区域协调、产业升级、粮食能源安全三项战略争同一批政策资源，排序不定部委各干各的。' },
+    { key: 'cen-publicity', domain: 'propaganda', meeting: 'party', title: '重大政策宣传口径', risk: 56,
+      body: '重大政策出台在即，宣传部拟的口径与群众感受对不上，业务部委怕被追问执行细节。' },
+    { key: 'cen-bureau-cadre', domain: 'personnel', meeting: 'bureau', title: '中央委员人选酝酿', risk: 68,
+      body: '中央委员空缺人选酝酿，组织部名单里部委与省份各占一半，委员们对排序意见对立。' },
+    { key: 'cen-bureau-reform', domain: 'reform', meeting: 'bureau', title: '机构改革方案', risk: 76,
+      body: '机构改革涉及六个部委职能划转，编制总量不增，部长们都说自己口子不能削。' },
+    { key: 'cen-bureau-region', domain: 'project', meeting: 'bureau', title: '区域协调与省份排序', risk: 70,
+      body: '转移支付与重大项目向中西部倾斜，沿海省委书记说贡献大却排后面，临江省在会上要说法。' },
+    { key: 'cen-bureau-livelihood', domain: 'livelihood', meeting: 'bureau', title: '全国民生底线标准', risk: 58,
+      body: '救助、养老、医保全国底线标准要统一，财政部算账说一步到位要多花三成，省份配套跟不上。' },
+    { key: 'cen-bureau-safety', domain: 'emergency', meeting: 'bureau', title: '全国安全生产督查', risk: 74,
+      body: '矿山化工隐患督查逾期，产煤省说停产影响能源保供，应急部主张全国一盘棋停产整顿。' },
+    { key: 'cen-bureau-private', domain: 'reform', meeting: 'bureau', title: '民营经济全国政策', risk: 60,
+      body: '民营企业反映融资难与账款拖欠，统战部拟了全国扶持政策，财政部说兑现要真金白银。' },
+    { key: 'cen-bureau-data', domain: 'discipline', meeting: 'bureau', title: '统计数据真实性整治', risk: 66,
+      body: '三个省经济数据被核查出水分，统计口径要全国统一复核，省委书记怕排名下滑。' },
+    { key: 'cen-bureau-united', domain: 'stability', meeting: 'bureau', title: '民族宗教工作部署', risk: 62,
+      body: '民族宗教领域风险排查要全国部署，统战部主张分类施策，有委员担心一刀切伤感情。' },
+    { key: 'cen-gov-budget', domain: 'fiscal', meeting: 'gov', title: '中央预算与转移支付盘子', risk: 72,
+      body: '中央预算盘子装不下：转移支付、重大工程、民生底线三笔账撞车，副总理们各保分管口。' },
+    { key: 'cen-gov-macro', domain: 'fiscal', meeting: 'gov', title: '宏观调控工具排序', risk: 70,
+      body: '经济下行压力加大，减税、发债、降息三样工具先用哪样，财政与金融口意见对立。' },
+    { key: 'cen-gov-project', domain: 'project', meeting: 'gov', title: '国家重大工程排序', risk: 74,
+      body: '跨省高铁、水利、能源基地争开工指标，部委与省份轮流来政务院争，盘子只够保两项。' },
+    { key: 'cen-gov-debt', domain: 'fiscal', meeting: 'gov', title: '地方债务置换额度', risk: 80,
+      body: '债务置换额度切分，各省都报最高需求，财政部说额度给了不等于风险没了，要挂钩整改。' },
+    { key: 'cen-gov-livelihood', domain: 'livelihood', meeting: 'gov', title: '医保养老全国统筹', risk: 64,
+      body: '医保基金结余省份与亏空省份吵翻，全国统筹调剂比例定多少，政务院常务会定。' },
+    { key: 'cen-gov-food-energy', domain: 'emergency', meeting: 'gov', title: '粮食能源保供调度', risk: 76,
+      body: '迎峰度夏用电与粮食收购撞期，产粮省要收购资金，工业省要保电指标，调度顺序要定。' },
+    { key: 'cen-gov-market', domain: 'reform', meeting: 'gov', title: '全国统一市场规则', risk: 62,
+      body: '地方保护与市场分割被点名，统一市场规则要砍各省土政策，商务口与省份意见对立。' },
+    { key: 'cen-gov-audit', domain: 'discipline', meeting: 'gov', title: '审计整改全国责任清单', risk: 60,
+      body: '审计整改清单涉及九个部委，两个部整改不到位，政务院秘书长督办记录摆在桌上。' }
+  ];
   function meetingTopicsFor(kind) {
     return kind === 'town' ? TOWN_MEETING_TOPICS : kind === 'street' ? STREET_MEETING_TOPICS :
       kind === 'city' ? CITY_MEETING_TOPICS : kind === 'province' ? PROVINCE_MEETING_TOPICS :
-      MEETING_TOPICS;
+      kind === 'central' ? CENTRAL_MEETING_TOPICS : MEETING_TOPICS;
   }
   MC.meetingTopicsFor = meetingTopicsFor;
   function meetingNameFor(profile, meeting) {
     var kind = teamKind(profile), b = bandInfo(kind);
     if (kind === 'town') return meeting === 'gov' ? '镇长办公会' : '镇委会会议';
     if (kind === 'street') return meeting === 'gov' ? '街道主任办公会' : '街道工委会议';
+    if (kind === 'central') return meeting === 'gov' ? '政务院常务会议' :
+      meeting === 'bureau' ? '政议局全体会议' : '政议局常委会会议';
     return meeting === 'gov' ? b.gov + '常务会议' : b.party + '常委会会议';
   }
   var TOWN_MEETING_TOPICS = [
@@ -6276,6 +6438,8 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       team: { kind: spec.kind, memberRole: spec.proposerRole },
       options: teamOptions('member', { object: spec.title,
         robust: isFallout ? '亲自与' + proposer.title + '谈，改方案后重新上会' :
+          MC.playerTeamRole(profile) === 'chairman' ? '主席督办：逐项核政议局决定，差一项约谈部长省委书记' :
+          MC.playerTeamRole(profile) === 'premier' ? '总理督办：全国盘子与进度逐项对表，差一项停拨一项' :
           MC.playerTeamRole(profile) === 'secretary' ? '书记督办：逐项核常委会决定，差一项约谈一项' :
           MC.playerTeamRole(profile) === 'head' ?
             (bandInfo(teamKind(profile)).head + '督办：钱与进度逐项对表，差一项停拨一项') :
@@ -6324,16 +6488,23 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
         '议题撤下，' + P + '补齐地市意见再报书记审'],
       provHead: ['先让省财政厅把账算清，再找分管副省长逐个对表后上常务会',
         '省长拍板，' + T + '直接上常务会表决', '先专题协调地市分配公式，缩小范围再上会',
-        '暂缓上会，等中央转移支付到账再议']
+        '暂缓上会，等中央转移支付到账再议'],
+      chairman: ['先与总理通气，再逐个找常委谈，省份风向摸清后上会定调',
+        '主席定调，' + T + '直接表决，部委省份不服从的考核算账', '先开主席专题会缩小范围，再上政议局会议',
+        '议题撤下，' + P + '补齐部委省份意见再报主席审'],
+      premier: ['先让财政部把全国账算清，再找副总理逐个对表后上常务会',
+        '总理拍板，' + T + '直接上政务院常务会表决', '先专题协调部委省份分配公式，缩小范围再上会',
+        '暂缓上会，等税收入库与数据核清再议']
     };
-    var key = kind === 'town' ? (role === 'secretary' ? 'townSecretary' : 'townHead') :
+    var key = kind === 'central' ? (role === 'premier' ? 'premier' : 'chairman') :
+      kind === 'town' ? (role === 'secretary' ? 'townSecretary' : 'townHead') :
       kind === 'street' ? (role === 'secretary' ? 'streetSecretary' : 'streetHead') :
       kind === 'city' ? (role === 'secretary' || role === 'deputySec' ? 'citySecretary' : 'cityHead') :
       kind === 'province' ? (role === 'secretary' || role === 'deputySec' ? 'provSecretary' : 'provHead') :
       role === 'secretary' || role === 'deputySec' ? 'secretary' : 'head';
     var gaopei = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
     if (gaopei) {
-      var chairTitle = gaopei.standing ? gaopei.upperSec : gaopei.upperHead;
+      var chairTitle = gaopei.meetingParty ? gaopei.upperSec : gaopei.upperHead;
       var GL = topicDef.proposerRole === gaopei.role ? [
         '亲自汇报' + gaopei.place + '方案，汇报后回避表决并留痕',
         '汇报并参加表决，力主通过，责任我担',
@@ -6353,9 +6524,9 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     var dual = MC.dualIdentityFor ? MC.dualIdentityFor(profile) : null;
     if (dual) {
       var chair = topicDef.meeting === 'gov' ?
-        (kind === 'town' ? '镇长' : kind === 'street' ? '主任' :
+        (kind === 'central' ? '总理' : kind === 'town' ? '镇长' : kind === 'street' ? '主任' :
          kind === 'city' ? '市长' : kind === 'province' ? '省长' : '县长') :
-        (kind === 'town' ? '镇委书记' : kind === 'street' ? '工委书记' :
+        (kind === 'central' ? '主席' : kind === 'town' ? '镇委书记' : kind === 'street' ? '工委书记' :
          kind === 'city' ? '市委书记' : kind === 'province' ? '省委书记' : '县委书记');
       var L2 = dual.attendee ? [
         '列席前把材料与风险点送' + chair + '，会上只补程序口径',
@@ -6390,7 +6561,8 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     var proposer = teamMember(core, topicDef.proposerRole);
     var topic = { key: topicDef.key + '-' + month, title: topicDef.title, domain: topicDef.domain,
       meeting: topicDef.meeting, risk: topicDef.risk || 55,
-      quality: topicDef.quality == null ? hash(topicDef.key + '|' + month) * 3.2 - 2.3 : topicDef.quality,
+      quality: topicDef.quality == null ? hash(topicDef.key + '|' + month) * 3.2 - 2.3 -
+        (teamKind(profile) === 'central' ? 0.35 : 0) : topicDef.quality,
       proposerRole: topicDef.proposerRole };
     var matter = MC.createMatter(core, {
       seedId: 'team-meeting-' + topicDef.key + '-' + month,
@@ -6419,7 +6591,8 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     if (!profile || !MC.isLeadershipProfile(profile)) return null;
     var team = MC.ensureTeam(core, profile), b = bandInfo(profile.band || 'county');
     var role = MC.playerTeamRole(profile);
-    var meeting = (role === 'head' || role === 'exec' || role === 'viceSocial') ? 'gov' : 'party';
+    var meeting = (['head','exec','viceSocial','premier','vp1','vp2','vp3','vp4','police','govSecGen'].indexOf(role) >= 0) ? 'gov' :
+      teamKind(profile) === 'central' && role !== 'chairman' ? 'bureau' : 'party';
     var domain = /干部|人事|任免|编制/.test(matter.title) ? 'personnel' :
       /资金|财政|债务|预算/.test(matter.title) ? 'fiscal' :
       /信访|稳定|安全|隐患/.test(matter.title) ? 'stability' :
@@ -6475,8 +6648,8 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
   };
   MC.ensureLeadershipProjects = function (core, profile) {
     var band = teamKind(profile), b = bandInfo(band), role = MC.playerTeamRole(profile);
-    var share = { secretary: 0.45, head: 0.55, deputySec: 0.5, exec: 0.45, viceSocial: 0.42, vice: 0.42, viceAgri: 0.42, viceUrban: 0.42, viceStanding: 0.44, policeVice: 0.42, gaopeiStanding: 0.3, gaopeiVice: 0.14 }[role] || 0.38;
-    var impactScale = { secretary: 1, head: 0.55, deputySec: 1.25, exec: 0.95, viceSocial: 1.05, vice: 1.1, viceAgri: 1.1, viceUrban: 1.1, viceStanding: 1.05, policeVice: 1.1, gaopeiStanding: 0.85, gaopeiVice: 0.5 }[role] || 1.1;
+    var share = { secretary: 0.45, head: 0.55, deputySec: 0.5, exec: 0.45, viceSocial: 0.42, vice: 0.42, viceAgri: 0.42, viceUrban: 0.42, viceStanding: 0.44, policeVice: 0.42, gaopeiStanding: 0.3, gaopeiVice: 0.14, chairman: 0.45, premier: 0.55, linjiang: 0.35 }[role] || (band === 'central' ? 0.42 : 0.38);
+    var impactScale = { secretary: 1, head: 0.55, deputySec: 1.25, exec: 0.95, viceSocial: 1.05, vice: 1.1, viceAgri: 1.1, viceUrban: 1.1, viceStanding: 1.05, policeVice: 1.1, gaopeiStanding: 0.85, gaopeiVice: 0.5, chairman: 1, premier: 0.55, linjiang: 0.8 }[role] || 1.1;
     var defs = band === 'town' ? [
       { id: 'leadership-town-industry', name: '临湖镇特色产业与扶贫车间', impact: 24,
         owner: '镇政府、村集体与入驻企业', beneficiaries: '脱贫户、村集体与就业村民' },
@@ -6505,6 +6678,13 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
         owner: '省委改革办、省直厅局与试点地市', beneficiaries: '市场主体与办事群众' },
       { id: 'leadership-province-governance', name: '临湖省债务与安全风险化解', impact: 30,
         owner: '省财政厅、应急厅与各地市', beneficiaries: '困难地市与风险领域群众' }
+    ] : band === 'central' ? [
+      { id: 'leadership-central-strategy', name: '国家重大战略与区域协调', impact: 44,
+        owner: '中央有关部门、政务院部委与各省', beneficiaries: '全国企业、就业群众与困难地区' },
+      { id: 'leadership-central-reform', name: '改革授权与全国制度供给', impact: 40,
+        owner: '中央改革协调机构、试点省份与部委', beneficiaries: '市场主体与办事群众' },
+      { id: 'leadership-central-risk', name: '地方债务与全国风险底线化解', impact: 36,
+        owner: '财政金融部门、纪检监察与各省', beneficiaries: '困难省份与风险领域群众' }
     ] : [
       { id: 'leadership-' + band + '-industry', name: b.place + '产业提质与园区升级', impact: 30,
         owner: '发改、工信与园区管委会', beneficiaries: '园区企业与就业群众' },
@@ -6520,7 +6700,7 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
         Object.assign(p, { progress: 20 - i * 4, quality: 58 - i, legitimacy: 60 - i,
           support: 56 - i, risk: 15 + i, momentum: 60 - i * 3 });
         p.leadership = true; p.ownerName = def.owner; p.beneficiaries = def.beneficiaries;
-        p.responsibility = share; p.responsibilityShare = { secretary: 0.45, head: 0.55 };
+        p.responsibility = share; p.responsibilityShare = band === 'central' ? { chairman: 0.45, premier: 0.55 } : { secretary: 0.45, head: 0.55 };
         p.nodeActions = ['按节点推进并公开质量口径', '收缩范围先保核心部分',
           '加码抢进度并接受反弹', '暂停等待条件成熟'];
         p.evaluation = '项目建成运营核验、债务与群众支持';
@@ -7288,6 +7468,142 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
         robust: '省级兜底保工资，困难市压一般性支出并公示', aggressive: '全额兜底，省级项目先停',
         harmonious: '兜底一半，困难市自筹一半', delay: '等中央转移支付到账再兜底',
         member: 'exec', ally: 'viceAgri' }
+    ],
+    /* 中央主席池：决策对象是全国方向、人事布局、改革授权与
+     * 风险底线；对手是部委与省份的排序之争，不是省级放大。 */
+    chairman: [
+      { kind: 'cen-layout', title: '省部级人事布局定盘', object: '人事布局',
+        body: '{org}报来省部级调整盘子，两个省委书记人选{premier}有不同意见，{superv}提醒一人函询未了。',
+        robust: '函询先核清，人选逐个谈话后再上常委会', aggressive: '主席定盘，函询不影响任命', harmonious: '先任命无争议的，争议人选派主持工作', delay: '整批布局先压着，等风向明朗',
+        member: 'org', ally: 'premier' },
+      { kind: 'cen-auth', title: '改革试点授权给谁', object: '改革授权',
+        body: '临江等三个省申请突破规则试点，{linjiang}说不授权经济大省没法干，{superv}怕口子一开全国跟风。',
+        robust: '授权清单化：事项、期限、退出条件写死', aggressive: '全面授权，出了事试点省担责', harmonious: '先授权一项，见效再扩', delay: '授权先不批，看其他省探索',
+        member: 'linjiang', ally: 'superv' },
+      { kind: 'cen-bottomline', title: '债务风险底线划在哪', object: '风险底线',
+        body: '两个省兑付告急，{premier}说中央兜底口子不能开，省委书记联名请求救助。底线只能主席划。',
+        robust: '保工资民生底线，债务重组挂钩问责，公式公开', aggressive: '中央全额兜底，先稳住再说', harmonious: '先给流动性，整改达标再给额度', delay: '等审计摸清底数再定',
+        member: 'premier', ally: 'superv' },
+      { kind: 'cen-agenda', title: '政议局议程谁先谁后', object: '议程排序',
+        body: '{office}排了九个议题，{premier}要先议宏观调控，{npcChair}说立法议程等不起，常委会开不完。',
+        robust: '按风险与期限排序，宏观与立法同日分段议', aggressive: '砍掉四个议题，通报准备不力', harmonious: '常委会与全体会议分两次开', delay: '会议改期，议题再攒一攒',
+        member: 'office', ally: 'premier' },
+      { kind: 'cen-inspect', title: '巡视问责名单定尺度', object: '问责尺度',
+        body: '{superv}的问责名单涉及两个部长、一个省委书记，{org}担心班子稳定，涉事者托人说明。',
+        robust: '按责任链问责，名单与依据常委会审定', aggressive: '扩大问责面，班子成员一并处理', harmonious: '先处理直接责任，领导责任待复核', delay: '等巡视整改报告出来再定',
+        member: 'superv', ally: 'org' },
+      { kind: 'cen-direction', title: '国家战略方向定调', object: '战略方向',
+        body: '区域协调与产业升级争政策资源，{premier}要保增长，{prop}说群众对分配公平感受更强。方向主席定。',
+        robust: '定调：增长与公平双底线，资源按公式倾斜困难地区', aggressive: '先保增长，分配问题以后解决', harmonious: '分两期，首期保就业与民生', delay: '方向先不定，看经济数据',
+        member: 'premier', ally: 'prop' },
+      { kind: 'cen-assess', title: '省级考核动谁的奶酪', object: '考核体系',
+        body: '省级考核瘦身方案砍掉三成指标，部委联名反对，{org}说考核不改基层负担减不了。',
+        robust: '指标砍到刚性底线，部委意见书面留痕后执行', aggressive: '考核体系推倒重来，部委指标全清', harmonious: '先砍重复指标，其余明年再议', delay: '考核先按旧体系跑一年',
+        member: 'org', ally: 'office' },
+      { kind: 'cen-unity', title: '常委意见对立传到省份', object: '班子团结',
+        body: '常委会上意见对立的消息传到省里，两个省委书记开始站队表态，{office}说议程保密出了问题。',
+        robust: '开民主生活会，议程保密与程序摆上桌面', aggressive: '查是谁传出去的，严肃处理', harmonious: '主席逐个谈心，再开会统一口径', delay: '不回应，传言自己会散',
+        member: 'office', ally: 'org' },
+      { kind: 'cen-law', title: '立法议程与改革冲突', object: '立法排序',
+        body: '{npcChair}的立法计划与改革试点撞车：试点要突破的正是待修的法，{npcVice}说顺序不能乱。',
+        robust: '先授权试点并同步修法，期限写进决定', aggressive: '改革先行，法律随后追认', harmonious: '试点缩小到法无禁止领域', delay: '试点等修法完成再启动',
+        member: 'npcChair', ally: 'npcVice' },
+      { kind: 'cen-stability', title: '重大群体诉求定口径', object: '稳定口径',
+        body: '退役军人等群体诉求集中反映，{polaff}主张压实属地，民政口说源头在全国政策口径不统一。',
+        robust: '全国口径统一并公开，属地包案化解存量', aggressive: '只压属地稳控，口径不动', harmonious: '先解决最集中的一类诉求', delay: '等摸清底数再定口径',
+        member: 'polaff', ally: 'united' },
+      { kind: 'cen-data', title: '经济数据水分定性', object: '数据真实',
+        body: '三个省数据核查出水分，{superv}主张问责书记，{premier}担心数据修正影响宏观判断。',
+        robust: '数据修正全国公开，问责与统计改革同步', aggressive: '只内部修正，不对外公布', harmonious: '先修正数据，问责待核查完成', delay: '等全年数据出来再处理',
+        member: 'superv', ally: 'premier' },
+      { kind: 'cen-cadre-veto', title: '部长人选一票之争', object: '部长任命',
+        body: '一个部长人选{premier}坚决反对，{org}说考察程序无瑕疵，{superv}说此人亲属经商要核。',
+        robust: '亲属经商核清再议，其余人选先过', aggressive: '主席拍板就用他，责任我担', harmonious: '换个岗位先过渡，观察半年', delay: '整批任命先压着',
+        member: 'org', ally: 'superv' },
+      { kind: 'cen-region', title: '省份排序与临江位置', object: '省份排序',
+        body: '重大项目与转移支付排序，{linjiang}说经济大省贡献大应排前面，困难省书记说再排后面工资都难保。',
+        robust: '公式排序公开：贡献与困难双权重，临江不占先', aggressive: '向经济大省倾斜，保增长引擎', harmonious: '增量向困难省倾斜，存量不动', delay: '排序先冻结，下月再议',
+        member: 'linjiang', ally: 'premier' },
+      { kind: 'cen-emergency', title: '全国性突发事件定调', object: '应急定调',
+        body: '跨省洪灾与舆情同时爆发，{premier}已调度物资，{prop}说网上质疑调度顺序偏向大省。',
+        robust: '调度顺序与受灾程度挂钩公开，主席赴一线', aggressive: '先压舆情，调度细节不公布', harmonious: '物资先保重灾区，其余省份互助', delay: '等灾情摸清再统一部署',
+        member: 'premier', ally: 'prop' },
+      { kind: 'cen-supervise', title: '中央决定督查回报打折', object: '决定督查',
+        body: '{office}督查回报：中央决定落实报了九成，抽查只有六成，两个部委报假完成。',
+        robust: '假完成通报问责，落实率重新核报', aggressive: '扩大问责，部长一并处理', harmonious: '先约谈提醒，再给一个月', delay: '按上报数先过考核',
+        member: 'office', ally: 'superv' },
+      { kind: 'cen-succession', title: '梯队建设与后备干部', object: '梯队布局',
+        body: '{org}报来后备干部梯队名单，部委与省份比例吵了一轮，{superv}说名单保密又出问题。',
+        robust: '梯队按年龄与经历结构定，名单严格保密', aggressive: '主席直接圈定梯队人选', harmonious: '先定结构比例，人选下轮再议', delay: '梯队建设先放一放',
+        member: 'org', ally: 'office' }
+    ],
+    /* 中央总理池：决策对象是宏观工具、预算盘子、部委与省份
+     * 的钱和指标排序；不是省长放大。 */
+    premier: [
+      { kind: 'cen-budget', title: '中央预算盘子保哪一项', object: '预算盘子',
+        body: '转移支付、重大工程、民生底线三笔账撞车，{vp1}说只能保两项，各副总理都来争分管口。',
+        robust: '保民生底线与转移支付，工程分期并公开排序', aggressive: '扩大赤字也要保工程进度', harmonious: '三项等比例压减', delay: '等税收入库情况明朗再定',
+        member: 'vp1', ally: 'vp2' },
+      { kind: 'cen-macro', title: '宏观工具先用哪一样', object: '宏观调控',
+        body: '经济下行，减税、发债、降息三样工具{vp1}与金融口意见对立，省份等着信号安排全年盘子。',
+        robust: '组合出台但排序公开：先减税降费，再发债保工程', aggressive: '三样全上，力度拉满', harmonious: '先用一样看效果，再决定后续', delay: '等季度数据出来再出手',
+        member: 'vp1', ally: 'govSecGen' },
+      { kind: 'cen-transfer', title: '转移支付公式改不改', object: '转移支付',
+        body: '转移支付公式要改，困难省来政务院要倾斜，{vp1}说公式一动三十个省都要重算。',
+        robust: '公式微调并设过渡期，困难省保基本运转', aggressive: '公式推倒重来，按困难程度重分', harmonious: '增量按新公式，存量不动', delay: '公式今年不动，明年再改',
+        member: 'vp1', ally: 'vp3' },
+      { kind: 'cen-debt-swap', title: '债务置换额度切分', object: '置换额度',
+        body: '各省置换额度需求报了两倍，{vp1}主张挂钩整改，{linjiang}说经济大省项目等不起。',
+        robust: '额度挂钩整改与压项目，公式切分公开', aggressive: '额度全额满足，先过兑付关', harmonious: '先给一半，整改达标再给一半', delay: '等审计底数出来再切分',
+        member: 'vp1', ally: 'linjiang' },
+      { kind: 'cen-project-order', title: '国家重大工程排序', object: '工程排序',
+        body: '跨省高铁、水利、能源基地争开工，{vp4}协调三轮无果，省份轮流来政务院争指标。',
+        robust: '按成熟度与保供排序，落选的排明年并书面说明', aggressive: '全部开工，资金缺口年底想办法', harmonious: '各保核心段，分期推进', delay: '工程先冻结，等预算明朗',
+        member: 'vp4', ally: 'vp1' },
+      { kind: 'cen-medical', title: '医保养老全国统筹比例', object: '全国统筹',
+        body: '医保结余省反对调剂，亏空省基金穿底，{vp2}的统筹方案调剂比例被两边骂。',
+        robust: '调剂比例分步到位，结余省过渡补偿', aggressive: '结余全部上收全国统筹', harmonious: '先调剂增量，存量逐步统筹', delay: '统筹推迟，等基金形势好转',
+        member: 'vp2', ally: 'vp1' },
+      { kind: 'cen-food-energy', title: '粮食能源保供调度', object: '保供调度',
+        body: '迎峰度夏用电与粮食收购撞期，{vp3}要收购资金，{vp4}要保电指标，调度顺序总理定。',
+        robust: '收购资金与保电指标同步下达，顺序公开', aggressive: '保电优先，收购资金缓一缓', harmonious: '两边各保底线，缺口省份互助', delay: '等供需数据再调度',
+        member: 'vp3', ally: 'vp4' },
+      { kind: 'cen-market', title: '统一市场砍地方土政策', object: '统一市场',
+        body: '各省土政策被点名三百多项，省份说砍了本地企业没活路，{vp1}说统一市场规则不能打折。',
+        robust: '土政策清单限期清理，替代扶持走全国规则', aggressive: '一夜之间全部废止', harmonious: '先砍歧视性条款，其余分批', delay: '等省份自查报告再清理',
+        member: 'vp1', ally: 'govSecGen' },
+      { kind: 'cen-vice-dispute', title: '副总理争盘子互不相让', object: '分管盘子',
+        body: '{vp2}要学位床位钱，{vp4}要交通能源钱，盘子只够一家，{chairman}等着政务院结果。',
+        robust: '按群众受益与风险排序，落选的排明年', aggressive: '两家都压，钱留给重大工程', harmonious: '两家各分一半，先保最急部分', delay: '资金先冻结，下月再议',
+        member: 'vp2', ally: 'vp4' },
+      { kind: 'cen-audit', title: '审计整改部委责任', object: '审计整改',
+        body: '审计整改清单到期，两个部委整改不到位，{govSecGen}督办记录摆在桌上，部长托副总理说情。',
+        robust: '约谈部长，整改重新核报并公开', aggressive: '扣减部委预算并通报', harmonious: '先整改再核报，给一个月', delay: '按上报数先过关',
+        member: 'govSecGen', ally: 'vp1' },
+      { kind: 'cen-safety', title: '全国停产整顿与保供冲突', object: '安全整治',
+        body: '矿山化工隐患逾期，{vp4}主张全国停产整顿，产煤省说能源保供扛不住，{police}说治安压力也在涨。',
+        robust: '隐患企业停产，保供缺口跨省调度补齐', aggressive: '全面停产整顿，不留例外', harmonious: '分批停产，先保供后整治', delay: '等保供形势缓和再整治',
+        member: 'vp4', ally: 'police' },
+      { kind: 'cen-private', title: '民营企业账款清欠全国账', object: '账款清欠',
+        body: '政府账款拖欠全国摸底数出来，省份说没钱清，{united}说企业等米下锅，财政口怕清欠挤占民生。',
+        robust: '清欠挂钩转移支付，省份排期公开', aggressive: '中央垫资全额清欠', harmonious: '先清小企业账款，大额分期', delay: '等省份自筹情况再定',
+        member: 'united', ally: 'vp1' },
+      { kind: 'cen-rural', title: '粮食收购价与补贴排序', object: '涉农资金',
+        body: '粮食收购价要不要提，{vp3}说种粮收益保不住，{vp1}说提价连锁反应大，补贴盘子只够保一项。',
+        robust: '补贴向种粮大户倾斜，收购价小步调整', aggressive: '收购价大幅上提，补贴全保', harmonious: '价补各动一半', delay: '等秋粮形势明朗再定',
+        member: 'vp3', ally: 'vp1' },
+      { kind: 'cen-emergency-gov', title: '跨省灾害应急指挥', object: '应急指挥',
+        body: '跨省洪灾物资调度，{govSecGen}报储备缺口四成，受灾省与支援省为调度顺序吵起来。',
+        robust: '总理亲自调度，物资先保重灾区并公开进展', aggressive: '全面动员，省份无条件服从调度', harmonious: '属地先处置，中央补缺口', delay: '等灾情摸清再统一调度',
+        member: 'govSecGen', ally: 'vp4' },
+      { kind: 'cen-sign', title: '部委请示签字关', object: '请示审批',
+        body: '六个部长堵在{govSecGen}处等请示签字，{vp1}说盘子只够批两件，签谁的得罪谁。',
+        robust: '按刚性与风险排序签，落选的书面说明', aggressive: '全签，缺口年底再想办法', harmonious: '各批一半，先保运转', delay: '签字先放着，等预算入库',
+        member: 'govSecGen', ally: 'vp1' },
+      { kind: 'cen-province-ask', title: '省委书记集体来要政策', object: '省份诉求',
+        body: '五个省委书记联名来政务院：要指标、要额度、要试点，{linjiang}带头说经济大省应有更大空间。',
+        robust: '诉求逐项答复：能给的给足，不能给的说明公式', aggressive: '全部满足，先稳住省份积极性', harmonious: '先满足最急一项，其余排队', delay: '先座谈听意见，下月再答复',
+        member: 'linjiang', ally: 'vp1' }
     ]
   };
   /* ---- 双重身份供给：条线/班子/交叉按 3/2/1 装箱 ----
@@ -7503,18 +7819,20 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     var d = dualDomain(core, profile, dual, seq);
     var formIdx = (month - 1 + seq) % 4;
     var secretary = teamMember(core, 'secretary'), head = teamMember(core, 'head');
-    var govRole = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice','govDeputySec'].indexOf(dual.role) >= 0;
-    var chairRole = govRole ? 'head' : 'secretary';
+    var govRole = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice','govDeputySec','vp1','vp2','vp3','vp4','govSecGen'].indexOf(dual.role) >= 0 ||
+      (dual.teamKind === 'central' && dual.role === 'police');
+    var chairRole = dual.teamKind === 'central' ? (govRole ? 'premier' : 'chairman') :
+      govRole ? 'head' : 'secretary';
     var chair = teamMember(core, chairRole) || secretary || head;
     var others = team.members.filter(function (m) { return !m.isPlayer && m.role !== chairRole; });
     var member = others[Math.floor(hash((core.seed || 20261218) + '|cross-member|' + month + '|' + dual.role) * others.length)] || chair;
-    var meetingName = meetingNameFor(profile, govRole ? 'gov' : 'party');
+    var meetingName = meetingNameFor(profile, govRole ? 'gov' : dual.teamKind === 'central' ? 'bureau' : 'party');
     if (formIdx === 0) {
       /* 条线事项上会：本人是提出人，票数要自己挣。 */
       return MC.createTeamMeetingMatter(core, profile, {
         key: 'dual-cross-' + dual.role + '-' + d.line + '-' + month,
         domain: dual.gov ? 'project' : 'reform',
-        meeting: govRole ? 'gov' : 'party',
+        meeting: govRole ? 'gov' : dual.teamKind === 'central' ? 'bureau' : 'party',
         title: d.object + '方案上会', risk: 58, identityClass: 'cross', portfolioLine: d.line,
         proposerRole: dual.role,
         body: '你分管的' + d.object + '要上' + meetingName + '：' + d.sticking + '，' +
@@ -7544,6 +7862,24 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
         harmonious: '各让一半，先保两边最急部分',
         delay: '先拖一拖，等' + (chair ? chair.title : '主要领导') + '定调' }
     ];
+    if (dual.govGroup) {
+      /* 政务委员双重身份（wang 2026-12-19）：交叉事项体现
+       * 政务院组委会成员的分管协调角色，不只是秘书长/部长
+       * 本职——组委会决定落地、常务会交账、替总理协调
+       * 部委分歧。政务委员是主身份（副国级来源），兼任的
+       * 秘书长/部长本职正部级。 */
+      forms[1].title = '政务院组委会决定落到你协调口：' + d.object;
+      forms[1].body = '政务院常务会刚定下' + d.object + '方向，总理让你以政务委员身份牵头协调部委落地。' +
+        d.opponent + '说条件不够，' + memberLabel(member) + '等着看组委会怎么统筹，期限本月内。';
+      forms[1].robust = '以组委会成员身份召集部委定节点，缺口书面报总理';
+      forms[2].title = '总理在常务会上追问协调进度：' + d.object;
+      forms[2].body = memberLabel(chair) + '在政务院常务会上点名' + d.object +
+        '协调进度落后，' + d.actor + '反映的问题还没解决。政务委员交账，协调不动部委是真问题。';
+      forms[3].title = memberLabel(member) + '请你以政务委员身份协调';
+      forms[3].body = memberLabel(member) + '来谈' + d.object +
+        '：他的分管口与你协调的事项撞车，请你在政务院组委会里帮着定顺序。' +
+        d.resource + '就这么多，让了你这边考核要掉。';
+    }
     var f = forms[formIdx];
     var seedId = 'dual-cross-' + dual.role + '-' + formIdx + '-' + month + '-' + seq;
     if (core.matters.some(function (m) { return m.seedId === seedId; })) return null;
@@ -7570,7 +7906,9 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     var team = MC.ensureTeam(core, profile);
     var others = team.members.filter(function (m) { return !m.isPlayer; });
     var member = others[(month - 1 + seq * 3) % others.length];
-    var chairRole = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice','govDeputySec'].indexOf(dual.role) >= 0 ? 'head' : 'secretary';
+    var chairRole = dual.teamKind === 'central' ?
+      (['vp1','vp2','vp3','vp4','police','govSecGen'].indexOf(dual.role) >= 0 ? 'premier' : 'chairman') :
+      ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice','govDeputySec'].indexOf(dual.role) >= 0 ? 'head' : 'secretary';
     var chair = teamMember(core, chairRole) || others[0];
     var forms = [
       { title: memberLabel(member) + '来谈分工配合',
@@ -7673,17 +8011,25 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     if (counts.team < dual.mix.team && !openMeeting) {
       var kind = dual.teamKind;
       var topicPool = meetingTopicsFor(kind);
-      var wantGov = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice','govDeputySec'].indexOf(dual.role) >= 0;
-      var topics = topicPool.filter(function (t) { return wantGov ? t.meeting === 'gov' : t.meeting === 'party'; });
+      var wantGov = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice','govDeputySec','vp1','vp2','vp3','vp4','govSecGen'].indexOf(dual.role) >= 0 ||
+      (dual.teamKind === 'central' && dual.role === 'police');
+      var topics = topicPool.filter(function (t) {
+        return wantGov ? t.meeting === 'gov' :
+          kind === 'central' ? t.meeting === 'bureau' : t.meeting === 'party'; });
       var start = Math.floor(hash((core.seed || 20261218) + '|dual-meeting|' + dual.role) * topics.length);
       var def = topics[(start + month - 1) % topics.length];
-      var proposerRole = def.meeting === 'party' ?
+      var proposerRole = kind === 'central' ?
+        ({ personnel: 'org', discipline: 'superv', stability: 'polaff', propaganda: 'prop',
+           reform: 'office', project: 'vp4', fiscal: 'vp1', livelihood: 'vp2',
+           emergency: 'vp4' }[def.domain] || 'office') :
+        def.meeting === 'party' ?
         ({ personnel: 'org', discipline: 'superv', stability: 'deputySec', propaganda: 'prop',
            reform: 'deputySec', project: 'head', fiscal: 'exec', livelihood: 'viceSocial' }[def.domain] || 'office') :
         ({ fiscal: 'exec', project: 'viceStanding', livelihood: 'viceSocial',
            emergency: 'policeVice', personnel: 'org' }[def.domain] || 'exec');
       if (proposerRole === dual.role || !teamMember(core, proposerRole))
-        proposerRole = def.meeting === 'party' ? 'secretary' : 'head';
+        proposerRole = kind === 'central' ? (def.meeting === 'gov' ? 'premier' : 'chairman') :
+          def.meeting === 'party' ? 'secretary' : 'head';
       var meeting = MC.createTeamMeetingMatter(core, profile,
         Object.assign({}, def, { proposerRole: proposerRole }));
       if (meeting) { created.push(meeting); counts.team += 1; }
@@ -7724,11 +8070,12 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
           m.relation += m.relation > 0 ? -1 : 1;
       });
     }
-    if (['secretary','head','deputySec','exec','viceSocial'].indexOf(role) >= 0)
+    if (['secretary','head','deputySec','exec','viceSocial','chairman','premier'].indexOf(role) >= 0)
       MC.ensureLeadershipProjects(core, profile);
     var month = Math.max(1, core.month || 1);
     var kind = teamKind(profile);
-    var quota = forceQuota || (kind === 'town' || kind === 'street' ?
+    var quota = forceQuota || (kind === 'central' ? { chairman: 6, premier: 6 }[role] || 2 :
+      kind === 'town' || kind === 'street' ?
       { secretary: 4, head: 4, deputySec: 3, exec: 3, viceSocial: 2 }[role] || 2 :
       { secretary: 5, head: 4, deputySec: 3, exec: 3, viceSocial: 2 }[role] || 1);
     var openTeam = openMatters(core).filter(function (m) {
@@ -7745,6 +8092,8 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     if (meetingDue && !openMeeting && openTeam + created.length < quota) {
       var topicPool = meetingTopicsFor(kind);
       var topics = topicPool.filter(function (t) {
+        if (role === 'chairman') return t.meeting === 'party' || t.meeting === 'bureau';
+        if (role === 'premier') return t.meeting === 'gov';
         if (role === 'secretary' || role === 'deputySec') return t.meeting === 'party';
         if (role === 'head' || role === 'exec' || role === 'viceSocial') return t.meeting === 'gov';
         return t.meeting === 'party';
@@ -7754,13 +8103,18 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       /* 按月轮换保证议题不连月重复：以月份为序取题，哈希只定起点。 */
       var start = Math.floor(hash((core.seed || 20261218) + '|meeting-start|' + role) * topics.length);
       var def = topics[(start + month - 1) % topics.length];
-      var proposerRole = def.meeting === 'party' ?
+      var proposerRole = kind === 'central' ?
+        ({ personnel: 'org', discipline: 'superv', stability: 'polaff', propaganda: 'prop',
+           reform: 'office', project: 'vp4', fiscal: 'vp1', livelihood: 'vp2',
+           emergency: 'vp4' }[def.domain] || 'office') :
+        def.meeting === 'party' ?
         ({ personnel: 'org', discipline: 'superv', stability: 'deputySec', propaganda: 'prop',
            reform: 'deputySec', project: 'head', fiscal: 'exec', livelihood: 'viceSocial' }[def.domain] || 'office') :
         ({ fiscal: 'exec', project: 'viceStanding', livelihood: 'viceSocial',
            emergency: 'policeVice', personnel: 'org' }[def.domain] || 'exec');
       if (proposerRole === role || !teamMember(core, proposerRole))
-        proposerRole = def.meeting === 'party' ? (teamMember(core, 'office') ? 'office' : 'deputySec') : 'exec';
+        proposerRole = kind === 'central' ? (role === 'premier' ? 'vp1' : 'office') :
+          def.meeting === 'party' ? (teamMember(core, 'office') ? 'office' : 'deputySec') : 'exec';
       created.push(MC.createTeamMeetingMatter(core, profile,
         Object.assign({}, def, { proposerRole: proposerRole })));
     }
@@ -7773,6 +8127,7 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       kind === 'city' && role === 'head' ? 'cityHead' :
       kind === 'province' && role === 'secretary' ? 'provSecretary' :
       kind === 'province' && role === 'head' ? 'provHead' :
+      kind === 'central' && TEAM_MATTER_POOLS[role] ? role :
       TEAM_MATTER_POOLS[role] ? role : role === 'viceSocial' ? 'vice' : 'standing';
     var pool = TEAM_MATTER_POOLS[poolKey];
     var guard = 0;
@@ -7789,7 +8144,8 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       })) continue;
       var extra = {};
       ['sec','head','deputySec','exec','org','prop','superv','polaff','united','office','govOffice',
-       'secGen','govDeputySec',
+       'secGen','govDeputySec','chairman','premier','npcChair','npcVice','linjiang',
+       'vp1','vp2','vp3','vp4','govSecGen','supervVice','court','proc',
        'viceStanding','policeVice','police','npc','viceAgri','viceIndustry','viceSocial','viceUrban'].forEach(function (r) {
         extra[r] = memberRef(r);
       });
@@ -7798,6 +8154,7 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
         kind === 'street' ? ['东风社区','老城社区','商圈片区','铁路宿舍区','新城社区','河滨社区','厂矿家属区','城乡接合部'] :
         kind === 'city' ? ['主城区','临河县','开发区','老工业区','南片区县','北片区县','市级园区','城乡接合部'] :
         kind === 'province' ? ['省会','临河市','老工业基地','沿海片区','南部地市','北部地市','省级园区','资源型城市'] :
+        kind === 'central' ? ['沿江省份','中西部省份','沿海省份','老工业基地省份','资源型省份','粮食主产省','边疆省份','困难省份'] :
         ['城关镇','临河乡','开发区','老城区','南片乡镇','北片乡镇','工业园区','城乡接合部'];
       var variant = variantPlaces[(cycle * 3 + created.length + month) % variantPlaces.length];
       var matter = MC.createMatter(core, {
@@ -7811,7 +8168,17 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
           citySecretary: '区县书记都看着市委表态，期限本月内。',
           cityHead: '钱与指标不定，区县和局长就停摆，期限本月内。',
           provSecretary: '地市书记都看着省委表态，期限本月内。',
-          provHead: '分配公式不定，地市和厅局就停摆，期限本月内。' }[poolKey] || '期限本月内。'),
+          provHead: '分配公式不定，地市和厅局就停摆，期限本月内。',
+          chairman: ['主席不定调，部委和省份就各干各的，期限本月内。',
+            '常委们等着主席拍板，省份也在看风向，期限本月内。',
+            '口径不定，下面执行就各说各话，期限本月内。',
+            '主席不表态，部委的请示就一直压着，期限本月内。',
+            '方向不定，省份考核与排序都没法排，期限本月内。',
+            '这事只能主席定，拖下去传言先满天飞，期限本月内。'][Math.floor(hash(seedId + '|tail') * 6)],
+          premier: ['全国盘子与排序不定，部委和省份就停摆，期限本月内。',
+            '总理不定顺序，副总理们没法分盘子，期限本月内。',
+            '账算不清，省份全年安排就悬着，期限本月内。',
+            '常务会不定，部委请示一直压在政务院，期限本月内。'][Math.floor(hash(seedId + '|tail') * 4)]}[poolKey] || '期限本月内。'),
         source: 'team-' + item.kind, identityClass: 'team', dualRole: role, kind: 'matter', weight: 2,
         urgency: 78 + Math.floor(hash(seedId) * 14), impact: 66 + Math.floor(hash(seedId + 'i') * 20),
         seatProfileId: profile.id,
@@ -8029,7 +8396,7 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     var team = MC.ensureTeam(core, profile);
     var others = team.members.filter(function (m) { return !m.isPlayer; });
     var member = others[(month + seq * 3) % others.length];
-    var chairRole = g.standing ? 'secretary' : 'head';
+    var chairRole = g.bureau ? 'chairman' : g.standing ? 'secretary' : 'head';
     var matter = MC.createMatter(core, {
       seedId: seedId, title: gaopeiText(item.title, g), body: gaopeiText(item.body, g) + '期限本月内。',
       source: identityClass === 'cross' ? 'team-cross' : identityClass === 'team' ? 'team-gaopei-upper' : 'team-gaopei-lower',
@@ -8057,18 +8424,22 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     /* 双账项目：上级班子项目走班子账，下级属地项目走属地账。 */
     MC.ensureLeadershipProjects(core, profile);
     var lowerProfile = MC.seatProfileFor({ line: 'party-lead', band: g.lowerBand, kind: 'chief',
-      scope: 'committee', sys: 'party', title: g.lowerTitle });
+      scope: 'committee', sys: 'party',
+      /* 临江下级座位就是省委书记座位，不能再带高配标题，
+       * 否则 teamKind 又认回中央、上级项目被写成属地账。 */
+      title: g.bureau ? '省委书记' : g.lowerTitle });
     MC.ensureLeadershipProjects(core, lowerProfile).forEach(function (p) {
       p.achievementAccount = 'line'; p.gaopeiLower = true;
+      if (g.bureau) p.name = p.name.replace('临湖省', '临江省');
       /* 双账不是双份政绩：注意力分给上级班子，下级项目责任份额
        * 低于专职书记 0.45；常委高配取 0.34，副职高配分管已收窄、
        * 主抓属地但级别弱一档，市级取 0.18、省级取 0.12，且属地
        * 项目规模市级按 0.85、省级按 0.55 折减（精力分给上级
        * 分管轻口），政绩须
        * 低于常委高配。 */
-      p.responsibility = g.standing ? 0.34 : g.upperBand === 'province' ? 0.12 : 0.18;
+      p.responsibility = g.bureau ? 0.3 : g.standing ? 0.34 : g.upperBand === 'province' ? 0.12 : 0.18;
       if (!g.standing && !p.gaopeiImpactScaled) {
-        p.impact = Math.round(p.impact * (g.upperBand === 'province' ? 0.55 : 0.85)); p.gaopeiImpactScaled = true;
+        p.impact = Math.round(p.impact * (g.bureau ? 0.85 : g.upperBand === 'province' ? 0.55 : 0.85)); p.gaopeiImpactScaled = true;
       }
     });
     var counts = dualOpenCounts(core, profile);
@@ -8079,17 +8450,22 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     });
     if (!openMeeting && counts.team < g.mix.upper) {
       var topics = meetingTopicsFor(g.upperBand).filter(function (t) {
-        return g.standing ? t.meeting === 'party' : t.meeting === 'gov';
+        return g.bureau ? t.meeting === 'bureau' : g.standing ? t.meeting === 'party' : t.meeting === 'gov';
       });
       var start = Math.floor(hash((core.seed || 20261218) + '|gaopei-meeting|' + g.key) * topics.length);
       var def = topics[(start + month - 1) % topics.length];
-      var proposerRole = def.meeting === 'party' ?
+      var proposerRole = g.upperBand === 'central' ?
+        ({ personnel: 'org', discipline: 'superv', stability: 'polaff', propaganda: 'prop',
+           reform: 'office', project: 'vp4', fiscal: 'vp1', livelihood: 'vp2',
+           emergency: 'vp4' }[def.domain] || 'office') :
+        def.meeting === 'party' ?
         ({ personnel: 'org', discipline: 'superv', stability: 'deputySec', propaganda: 'prop',
            reform: 'deputySec', project: 'head', fiscal: 'exec', livelihood: 'viceSocial' }[def.domain] || 'secGen') :
         ({ fiscal: 'exec', project: 'viceStanding', livelihood: 'viceSocial',
            emergency: 'policeVice', personnel: 'org' }[def.domain] || 'exec');
       if (proposerRole === g.role || !teamMember(core, proposerRole))
-        proposerRole = def.meeting === 'party' ? 'secretary' : 'head';
+        proposerRole = g.upperBand === 'central' ? 'chairman' :
+          def.meeting === 'party' ? 'secretary' : 'head';
       var meeting = MC.createTeamMeetingMatter(core, profile,
         Object.assign({}, def, { proposerRole: proposerRole }));
       if (meeting) { created.push(meeting); counts.team += 1; }
@@ -8097,13 +8473,20 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     var guard = 0;
     while (counts.team < g.mix.upper && guard < 8) {
       guard += 1;
-      var upper = createGaopeiMatter(core, profile, g,
-        GAOPEI_UPPER_POOL[(month - 1 + guard - 1) % GAOPEI_UPPER_POOL.length], 'team', guard);
+      var upperItem = GAOPEI_UPPER_POOL[(month - 1 + guard - 1) % GAOPEI_UPPER_POOL.length];
+      if (g.bureau) {
+        upperItem = Object.assign({}, upperItem);
+        ['title','body','robust','aggressive','harmonious','delay'].forEach(function (k) {
+          upperItem[k] = String(upperItem[k]).replace(/上级/g, '中央').replace(/常委/g, '委员')
+            .replace(/下级/g, '省份');
+        });
+      }
+      var upper = createGaopeiMatter(core, profile, g, upperItem, 'team', guard);
       if (!upper) continue;
       created.push(upper); counts.team += 1;
     }
     /* 下级属地：下级书记池事项，主持下级常委会；副职高配混入制衡失效池。 */
-    var lowerPoolKey = g.lowerBand === 'city' ? 'citySecretary' : 'secretary';
+    var lowerPoolKey = g.lowerBand === 'province' ? 'provSecretary' : g.lowerBand === 'city' ? 'citySecretary' : 'secretary';
     var lowerPool = TEAM_MATTER_POOLS[lowerPoolKey].slice();
     if (!g.standing) lowerPool = lowerPool.concat(GAOPEI_VICE_LOWER_POOL.map(function (x) {
       return Object.assign({}, x, { gaopeiVice: true });
@@ -8116,22 +8499,27 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
         kind: item.kind, object: item.object,
         title: g.place + '：' + item.title.replace(/\{(\w+)\}/g, function (_, k) {
           return { sec: g.lowerTitle, head: g.lowerHead,
-            upper: g.upperBand === 'city' ? '市委' : '省委' }[k] || k;
+            upper: g.upperBand === 'central' ? '中央' : g.upperBand === 'city' ? '市委' : '省委' }[k] || k;
         }),
         body: item.body.replace(/\{(\w+)\}/g, function (_, k) {
+          var pre = g.lowerBand === 'province' ? '省委' : '';
           return { sec: g.lowerTitle, party: g.lowerTitle, head: g.lowerHead,
-            upper: g.upperBand === 'city' ? '市委' : '省委', upperGov: g.upperHead,
-            org: '组织部部长', superv: '纪委书记', deputySec: '专职副书记', exec: '常务副职',
-            office: '办公室主任', govOffice: '政府办公室主任', united: '统战部部长',
-            prop: '宣传部部长', secGen: '秘书长', viceStanding: '常委副职',
-            viceSocial: '分管副职', viceUrban: '分管副职', policeVice: '分管公安副职' }[k] || k;
-        }) + '你在' + g.lowerMeeting + '主持，定不定调下级都看着。',
+            upper: g.upperBand === 'central' ? '中央' : g.upperBand === 'city' ? '市委' : '省委', upperGov: g.upperHead,
+            org: pre + '组织部部长', superv: (g.lowerBand === 'province' ? '省' : '') + '纪委书记',
+            deputySec: '专职副书记', exec: g.lowerBand === 'province' ? '常务副省长' : '常务副职',
+            office: g.lowerBand === 'province' ? '省委办公厅主任' : '办公室主任',
+            govOffice: g.lowerBand === 'province' ? '省政府秘书长' : '政府办公室主任',
+            united: pre + '统战部部长', prop: pre + '宣传部部长', secGen: pre + '秘书长',
+            viceStanding: '常委副职', viceSocial: '分管副职', viceUrban: '分管副职',
+            policeVice: '分管公安副职' }[k] || k;
+        }) + '你在' + g.lowerMeeting + '主持，定不定调' +
+          (g.lowerBand === 'province' ? '全省' : '下级') + '都看着。',
         robust: item.robust, aggressive: item.aggressive,
         harmonious: item.harmonious, delay: item.delay
       };
       ['robust', 'aggressive', 'harmonious', 'delay'].forEach(function (k) {
         lowerItem[k] = String(lowerItem[k]).replace(/\{upper\}/g,
-          g.upperBand === 'city' ? '市委' : '省委').replace(/\{head\}/g, g.lowerHead)
+          g.upperBand === 'central' ? '中央' : g.upperBand === 'city' ? '市委' : '省委').replace(/\{head\}/g, g.lowerHead)
           .replace(/\{sec\}/g, g.lowerTitle);
       });
       var lower = createGaopeiMatter(core, profile, g, lowerItem, 'line', guard);
@@ -8147,7 +8535,7 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       })) {
         var crossMeeting = MC.createTeamMeetingMatter(core, profile, {
           key: 'gaopei-' + g.key + '-place-topic-' + month,
-          domain: 'project', meeting: g.standing ? 'party' : 'gov',
+          domain: 'project', meeting: g.bureau ? 'bureau' : g.standing ? 'party' : 'gov',
           title: g.place + '重大项目与资金安排', risk: 64, identityClass: 'cross',
           proposerRole: g.role,
           body: '你汇报' + g.place + '重大项目与资金安排，自己又是投票人。' + g.peers +
@@ -8181,6 +8569,46 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       return m.source && m.source.indexOf('team-') === 0 && !MC.isReturnMatter(m);
     }).length;
     return MC.ensureLeadershipSupply(core, profile, openTeam + need);
+  };
+  /* 生涯结算接口（终点任期结束）：政绩总账分账、项目交接记录、
+   * 职级与晋升账。副国级及以上任期正式60月（见 CENTRAL_TERM_POLICY），
+   * 届满默认连任或按晋升/分工调整，特例轮换非常例。
+   * 完整结局系统未定，不在此发明。 */
+  MC.careerSettlement = function (core, profile) {
+    profile = profile || core.seatProfile || {};
+    var byAccount = { line: 0, leadership: 0, other: 0 };
+    (core.achievementLedger || []).forEach(function (row) {
+      var account = row.account || (String(row.projectId || '').indexOf('leadership-') === 0 ? 'leadership' : 'line');
+      byAccount[account] = (byAccount[account] || 0) + row.amount;
+    });
+    if (core.archive && core.archive.achievementByAccount)
+      Object.keys(core.archive.achievementByAccount).forEach(function (k) {
+        byAccount[k] = (byAccount[k] || 0) + core.archive.achievementByAccount[k];
+      });
+    Object.keys(byAccount).forEach(function (k) {
+      byAccount[k] = Math.round(byAccount[k] * 100) / 100;
+    });
+    var lvNow = profile.lv != null ? profile.lv : profile.careerLv;
+    return { title: profile.title || null, role: MC.playerTeamRole(profile),
+      termMonths: lvNow >= MC.CENTRAL_TERM_POLICY.minLv ?
+        MC.CENTRAL_TERM_MONTHS : (profile.termMonths || null),
+      termEndDefault: lvNow >= MC.CENTRAL_TERM_POLICY.minLv ?
+        MC.CENTRAL_TERM_POLICY.termEndDefault : null,
+      rotation: lvNow >= MC.CENTRAL_TERM_POLICY.minLv ?
+        MC.CENTRAL_TERM_POLICY.rotation : null,
+      lv: profile.lv != null ? profile.lv : profile.careerLv, rank: profile.rank || null,
+      promotion: profile.promotion ? clone(profile.promotion) : null,
+      achievementTotal: Math.round((core.ledgers.achievement || 0) * 10) / 10,
+      achievementByAccount: byAccount,
+      perfHistory: clone(core.perfHistory || []),
+      projects: (core.projects || []).map(function (p) {
+        return { id: p.id, name: p.name, status: p.status,
+          progress: Math.round(p.progress), responsibility: p.responsibility,
+          achievementCredited: p.achievementCredited, handover: p.handover || null,
+          handoverRole: p.handoverRole || null };
+      }),
+      meetings: core.team ? core.team.meetings.length : 0,
+      riskEntries: (core.riskLedger || []).length };
   };
   MC.runLeadershipTerm = function (roleInput, strategy, seed, months) {
     var s = {}; MC.init(s); var core = s.core2; core.seed = seed || 20261218;
@@ -8250,13 +8678,17 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
       emptyMonths: emptyMonths, sources: sources, returns: returns,
       ledgers: core.ledgers, perfHistory: core.perfHistory,
       meetings: meetings.length, meetingOutcomes: outcomes,
+      settlement: MC.careerSettlement(core, profile),
       members: core.team ? core.team.members.map(function (x) {
         return { role: x.role, name: x.name, title: x.title, portfolio: x.portfolio,
+          lv: x.lv || null, bureau: !!x.bureau,
           portfolioBlocks: clone(x.portfolioBlocks || []),
           transferredBlocks: clone(x.transferredBlocks || []),
           standingContestLoser: !!x.standingContestLoser,
           standingContest: x.standingContest ? clone(x.standingContest) : null,
           standing: !!x.standing, govMember: !!x.govMember, attendee: !!x.attendee,
+          baseLv: x.baseLv || null, mainIdentity: x.mainIdentity || null,
+          concurrentPost: x.concurrentPost || null, govGroup: !!x.govGroup,
           trait: x.trait, relation: x.relation, stance: x.stance, isPlayer: x.isPlayer };
       }) : [],
       portfolioTransfers: core.team ? clone(core.team.portfolioTransfers || []) : [],
@@ -8293,14 +8725,16 @@ ctx.bodyLead = '定全国规则和试点省份，方案报' + chiefTitleOf(profi
     if (core.agenda && core.agenda.month === core.month) core.supplyKey = null;
     var dual = MC.dualIdentityFor ? MC.dualIdentityFor(profile) : null;
     var gaopei = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
-    if (MC.ensureLineProjects) MC.ensureLineProjects(core, profile);
+    var centralChief = ['chairman','premier'].indexOf(MC.playerTeamRole(profile)) >= 0;
+    if (MC.ensureLineProjects && !centralChief) MC.ensureLineProjects(core, profile);
     MC.ensureProjectMatters(core);
     if (gaopei) MC.ensureGaopeiSupply(core, profile);
     else if (dual) MC.ensureDualSupply(core, profile);
     else if (MC.ensureLeadershipSupply) MC.ensureLeadershipSupply(core, profile);
     if (MC.ensureTerritorialStaffSupply) MC.ensureTerritorialStaffSupply(core, profile);
-    if (gaopei) {
-      /* 高配收件箱由上级/下级/交叉三类装满，不再用条线种子填箱。 */
+    if (gaopei || centralChief) {
+      /* 高配与中央主官收件箱由班子供给装满，不用条线旧种子填箱
+       * （主席/总理的决策对象是全国规则与排序，不是条线个案）。 */
     } else if (dual && ['town','street'].indexOf(dual.teamKind) >= 0) {
       /* 基层双重身份条线事务走村/社区落点池，不再用县级种子填箱。 */
     } else if (dual) {

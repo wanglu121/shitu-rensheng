@@ -685,7 +685,8 @@ function run() {
     levelFrames[0].spec.title.includes('保哪一项') &&
     /区县/.test(levelFrames[1].spec.title + levelFrames[1].spec.body) &&
     /市县|全省/.test(levelFrames[2].spec.title + levelFrames[2].spec.body) &&
-    levelFrames[3].spec.title.includes('全国转移支付规则') &&
+    /转移支付|省份/.test(levelFrames[3].spec.title + levelFrames[3].spec.body) &&
+    !/全国规则和试点省份/.test(levelFrames[3].spec.title + levelFrames[3].spec.body) &&
     new Set(levelFrames.map(r => r.spec.body)).size === 4 &&
     new Set(levelFrames.map(r => r.spec.context.decisionObject)).size === 4);
 
@@ -802,7 +803,7 @@ function run() {
   t('同线处境跨层级座位换决策对象与权力动词',
     new Set(justiceFrames.map(r => r.spec.context.decisionObject)).size >= 6 &&
     /区县/.test(justiceFrames[1].spec.title + justiceFrames[1].spec.body) && /市县|全省/.test(justiceFrames[2].spec.title + justiceFrames[2].spec.body) &&
-    justiceFrames[3].spec.body.includes('全国规则') && justiceFrames[4].spec.body.includes('分管范围内') &&
+    /省份/.test(justiceFrames[3].spec.title + justiceFrames[3].spec.body) && justiceFrames[4].spec.body.includes('分管范围内') &&
     justiceFrames[5].spec.body.includes('本科室先把关') && justiceFrames[6].spec.body.includes('不能先承诺') &&
     justiceFrames.every(r => r.spec.projectId && r.spec.options.every(o => !o.effects.achievement)));
   const finSeedCurated = MC.lineMatters('fin').find(m => m.id.includes('debt-maturity'));
@@ -886,7 +887,7 @@ function run() {
       r.spec.options.every(o => o.effects.project && !o.effects.achievement)) &&
     new Set(frames.map(r => r.spec.context.decisionObject)).size >= 6 &&
     /区县/.test(frames[1].spec.title + frames[1].spec.body) && /市县|全省/.test(frames[2].spec.title + frames[2].spec.body) &&
-    frames[3].spec.body.includes('全国规则') && frames[6].spec.body.includes('不能先承诺')));
+    /省份/.test(frames[3].spec.title + frames[3].spec.body) && frames[6].spec.body.includes('不能先承诺')));
   const supervSeed = MC.lineMatters('superv').find(m => m.id.includes('-inquiry-pressure-'));
   const supervAdapted = MC.adaptSeed(cl, supervSeed, partyChiefInputs.superv, { dryRun: true });
   t('纪检处境体现打听案情压力并互锁案件项目',
@@ -1894,13 +1895,13 @@ function run() {
     cityOrgTerm.samples[0].matters.some(m => m.identityClass === 'cross'));
   const provGovDeputyProfile = MC.seatProfileFor({ line: 'govOffice', band: 'province',
     kind: 'chief', scope: 'department', sys: 'gov', title: '省政府副秘书长兼办公厅主任' });
-  t('省政府副秘书长兼办公厅主任列席双重身份中央只留名册',
+  t('省政府副秘书长兼办公厅主任列席双重身份中央名册完整',
     MC.playerTeamRole(provGovDeputyProfile) === 'govDeputySec' &&
     MC.dualIdentityFor(provGovDeputyProfile).attendee &&
-    MC.teamRoleDefs('central').length === 10 &&
+    MC.teamRoleDefs('central').length === 23 &&
     MC.teamRoleDefs('central').filter(d => d.standing).length === 5 &&
     MC.playerTeamRole(MC.seatProfileFor({ line: 'party-lead', band: 'central',
-      kind: 'chief', scope: 'committee', sys: 'party', title: '中央委员会主席' })) === null);
+      kind: 'chief', scope: 'committee', sys: 'party', title: '中央委员会主席' })) === 'chairman');
   /* 市/省条线具体化（2026-12-19 残留1）：条线事项标题/正文/选项
    * 不再用层级变换后缀，决策对象落到条线盘子/口径/督查。 */
   const cityHeadTerm = MC.runLeadershipTerm({ line: 'gov', band: 'city', kind: 'chief',
@@ -2017,6 +2018,90 @@ function run() {
     gaopeiProfile.standing && gaopeiProfile.promotion.lvDelta === 1 &&
     viceGaopeiProfile.careerLv === 9 && viceGaopeiProfile.rank === '副省部级' &&
     viceGaopeiProfile.promotion.fromLv === 8);
+
+  /* 中央层（F11 + 2026-12-15 政议局扩编 posts.js）：常委5 +
+   * 委员10（民大副主任第一席、临江省委书记高配入局）+ 其余
+   * lv11列席；主席lv13与常委lv12同正国级无晋升关系。 */
+  const centralDefs = MC.teamRoleDefs('central');
+  const chairmanProfile = MC.seatProfileFor({ line: 'party-lead', band: 'central',
+    kind: 'chief', scope: 'committee', sys: 'party', title: '中央委员会主席' });
+  const premierProfile = MC.seatProfileFor({ line: 'gov', band: 'central',
+    kind: 'chief', scope: 'government', sys: 'gov', title: '政议局常委兼总理' });
+  const linjiangProfile = MC.seatProfileFor({ line: 'party-lead', band: 'province',
+    kind: 'chief', scope: 'committee', sys: 'party',
+    title: '政议局委员兼临江省委书记', gaopei: { key: 'centralLinjiang' } });
+  const cenOrgProfile = MC.seatProfileFor({ line: 'org', band: 'central',
+    kind: 'chief', scope: 'department', sys: 'party',
+    title: '政议局委员兼中央组织部部长', standing: true });
+  t('中央名册完整副国级清单与扩编两席',
+    centralDefs.length === 23 &&
+    centralDefs.filter(d => d.standing).length === 5 &&
+    centralDefs.filter(d => d.bureau && !d.standing).length === 10 &&
+    centralDefs.filter(d => d.lv === 13).length === 1 &&
+    centralDefs.filter(d => d.lv === 12).length === 4 &&
+    centralDefs.filter(d => d.lv === 11).length === 18 &&
+    centralDefs.some(d => d.role === 'npcVice' && d.bureau) &&
+    centralDefs.some(d => d.role === 'linjiang' && d.bureau && !d.standing) &&
+    centralDefs.filter(d => d.title === '全国民大常委会副主任').length === 3 &&
+    centralDefs.some(d => d.role === 'supervVice' && d.attendee) &&
+    /* 政务委员参考现实国务委员（wang 2026-12-19）：政务院
+     * 组委会成员为主身份（副国级来源），兼任秘书长/部长
+     * 本职正部级lv10，职位包就高记lv11；
+     * 常务会总理+副总理+政务委员共7人表决，秘书长以政务
+     * 委员身份参会不列席。临江专属高配不入普通省名池。 */
+    centralDefs.some(d => d.role === 'govSecGen' && d.govMember && !d.attendee &&
+      d.title === '政务委员、政务院组委会成员兼政务院秘书长' && d.baseLv === 10 && d.lv === 11 &&
+      d.mainIdentity === '政务委员、政务院组委会成员' &&
+      d.concurrentPost === '政务院秘书长' && d.govGroup) &&
+    centralDefs.some(d => d.role === 'police' && d.govMember && !d.attendee &&
+      d.title === '政务委员、政务院组委会成员兼公安部组委会书记、部长' && d.baseLv === 10 &&
+      d.lv === 11 && d.mainIdentity === '政务委员、政务院组委会成员' &&
+      d.concurrentPost === '公安部组委会书记、部长' && d.govGroup) &&
+    centralDefs.filter(d => d.govMember).length === 7 &&
+    !ST.content.names.prov.includes('临江省') &&
+    centralDefs.some(d => d.role === 'linjiang' && /临江省委书记/.test(d.title)) &&
+    centralDefs.some(d => d.role === 'court' && d.attendee) &&
+    centralDefs.some(d => d.role === 'proc' && d.attendee) &&
+    !centralDefs.some(d => /军|武装/.test(d.title)) &&
+    /* 副国级及以上5年任期正式60月（wang 2026-12-19）：届满默认
+     * 连任/晋升/分工调整，特例轮换非常例，不做惯例轮岗。 */
+    centralDefs.every(d => d.lv >= 11 && d.termMonths === 60) &&
+    MC.CENTRAL_TERM_MONTHS === 60 &&
+    MC.CENTRAL_TERM_POLICY.rotation === 'exceptional-only' &&
+    MC.CENTRAL_TERM_POLICY.rotationIsConvention === false &&
+    MC.meetingTopicsFor('central').length >= 20);
+  const chairmanTerm = MC.runLeadershipTerm({ line: 'party-lead', band: 'central',
+    kind: 'chief', scope: 'committee', sys: 'party', title: '中央委员会主席' },
+    'robust', 20261218, 60);
+  const linjiangTerm = MC.runLeadershipTerm({ line: 'party-lead', band: 'province',
+    kind: 'chief', scope: 'committee', sys: 'party',
+    title: '政议局委员兼临江省委书记', gaopei: { key: 'centralLinjiang' } },
+    'robust', 20261218, 60);
+  const cenOrgTerm = MC.runLeadershipTerm({ line: 'org', band: 'central',
+    kind: 'chief', scope: 'department', sys: 'party',
+    title: '政议局委员兼中央组织部部长', standing: true }, 'robust', 20261218, 36);
+  t('中央主席临江高配与双重身份供给',
+    chairmanProfile.lv === 13 && chairmanProfile.rank === '正国级' &&
+    premierProfile.lv === 12 && premierProfile.rank === '正国级' &&
+    MC.playerTeamRole(chairmanProfile) === 'chairman' &&
+    MC.playerTeamRole(premierProfile) === 'premier' &&
+    linjiangProfile.lv === 11 && linjiangProfile.rank === '副国级' &&
+    linjiangProfile.promotion.fromLv === 10 && linjiangProfile.promotion.toLv === 11 &&
+    MC.playerTeamRole(linjiangProfile) === 'linjiang' &&
+    MC.dualIdentityFor(cenOrgProfile) &&
+    MC.dualIdentityFor(cenOrgProfile).mix.line === 3 &&
+    chairmanTerm.inboxTotal === 480 && chairmanTerm.emptyMonths === 0 &&
+    chairmanTerm.identityCounts.team === 480 &&
+    linjiangTerm.inboxTotal === 480 &&
+    linjiangTerm.identityCounts.team >= 170 &&
+    linjiangTerm.identityCounts.line >= 170 &&
+    linjiangTerm.identityCounts.cross === 120 &&
+    linjiangTerm.achievementByAccount.leadership > 0 &&
+    linjiangTerm.achievementByAccount.line > 0 &&
+    cenOrgTerm.inboxTotal === 216 &&
+    cenOrgTerm.identityCounts.cross === 36 &&
+    chairmanTerm.settlement && chairmanTerm.settlement.lv === 13 &&
+    chairmanTerm.settlement.projects.length >= 3);
 
   return out;
 }
