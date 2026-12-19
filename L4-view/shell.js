@@ -48,6 +48,16 @@
       return true;
     } catch (e) { return false; }
   };
+  /* 持久化偏好（只读 localStorage，不含 URL 参数覆盖）。
+   * 与 enabled() 的区别：enabled() 是"本次生效哪个 UI"（?ui=v1/v2 可强制覆盖），
+   * pref() 是"玩家自己设的偏好"。
+   * 设置菜单必须用 pref() 判断文案与动作——否则玩家在新壳里（偏好=v2）用 ?ui=v1
+   * 打开旧 UI 想切回去时，菜单会显示"启用新工作台"并把偏好又设成 v2，
+   * 造成"进了新壳就再也切不回来"的死锁（2026-12-19 回退验收探针实证）。 */
+  SH.shell.pref = function () {
+    try { return (typeof localStorage !== 'undefined' && localStorage.getItem(KEY) === 'v2'); }
+    catch (e) { return false; }
+  };
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -80,8 +90,21 @@
       b.setAttribute('data-key', t.key);
       wrap.appendChild(b);
     });
+    /* 设置入口：复用旧 UI 的设置面板（同一份 settingsSheet，含回退切换项）。
+     * 没有它，玩家进了新壳就找不到切回旧 UI 的路——回退开关形同虚设。 */
+    if (ST.view.app && ST.view.app.settingsSheet) {
+      var sb = el('button', 'sh-set', '设置');
+      sb.setAttribute('type', 'button');
+      sb.setAttribute('data-act', 'settings');
+      sb.setAttribute('title', '设置（可切回经典界面）');
+      wrap.appendChild(sb);
+    }
     return wrap;
   }
+
+  SH.shell.on('settings', function () {
+    if (ST.view.app && ST.view.app.settingsSheet) ST.view.app.settingsSheet();
+  });
 
   SH.shell.on('tab', function (node) {
     var key = node.getAttribute('data-key');

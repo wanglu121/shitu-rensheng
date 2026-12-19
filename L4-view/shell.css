@@ -21,6 +21,13 @@
 }
 .sh-tab.on { color: var(--ink, #2B2A26); border-bottom-color: var(--red, #8C1F28); }
 .sh-tab:hover { color: var(--ink, #2B2A26); }
+/* 设置入口（右对齐）：新壳里切回经典界面的唯一入口 */
+.sh-set {
+  appearance: none; border: 1px solid var(--line, #E8E2CE); background: none; cursor: pointer;
+  margin-left: auto; padding: 3px 10px; border-radius: 10px;
+  font-size: 12px; color: var(--ink-3, #6B6458);
+}
+.sh-set:hover { color: var(--ink, #2B2A26); border-color: var(--ink-3, #8A8478); }
 
 .sh-page { padding: 10px; }
 

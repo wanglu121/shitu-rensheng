@@ -4289,8 +4289,11 @@
     setRow('存档 / 读档', '槽位管理', openSave);
     setRow('完整日志', '逐月记事 · 按页翻看', function () { sh.close(); openLogFull(); });
     setRow('配置自检', 'L0 配置体检', openCfg);
-    /* M2 新工作台切换（实验）：默认旧 UI，开启后走五页签新壳；reload 让 boot 重新挂载。 */
-    var shOn = !!(ST.view.shell && ST.view.shell.enabled && ST.view.shell.enabled());
+    /* M2 新工作台切换（实验）：默认旧 UI，开启后走五页签新壳；reload 让 boot 重新挂载。
+     * 用 shell.pref()（持久化偏好）而不是 enabled()（本次生效，含 ?ui=v1/v2 强制覆盖）：
+     * 否则玩家在新壳里用 ?ui=v1 打开旧 UI 想切回去时，菜单会显示"启用新工作台"
+     * 并把偏好又设成 v2 —— 进了新壳就再也切不回来（2026-12-19 回退验收实证）。 */
+    var shOn = !!(ST.view.shell && ST.view.shell.pref && ST.view.shell.pref());
     setRow(shOn ? '切回经典界面' : '启用新工作台（实验）',
       shOn ? '当前：新工作台 · 点击切回旧界面' : '当前：经典界面 · 五页签新壳（实验）',
       function () {
@@ -4727,6 +4730,9 @@
     /* 结局评语弹窗的「再来一局」走重开接口（用户 2026-11-11）：
      * 弹确认（进度丢失提示）→ 落新档重开，与底栏「重开」同一入口。 */
     doReset: function () { doReset(); },
+    /* 设置面板导出给新壳（M2 回退开关）：新壳顶栏的「设置」按钮复用同一份面板，
+     * 否则玩家进了新壳就没有切回经典界面的入口。 */
+    settingsSheet: function () { settingsSheet(); },
     mount: function (el) {
       root = el;
       var qs = new URLSearchParams(location.search);
