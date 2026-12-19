@@ -344,6 +344,38 @@ srv.listen(PORT, '127.0.0.1', function () {
     chk(am2.crashed === false, '资产页无渲染错误');
     console.log('资产页读数：', JSON.stringify(am2));
 
+    /* 五页签循环完整性（M2 收官）：逐页打开，验无占位页、无渲染错误、内容非空。
+     * 占位页是"该页尚未落地"的信号——五页都落地后不应再出现。 */
+    var loopprobe = `(function(){
+      var names = ['施政','同僚','事项','履历','资产'];
+      var out = [];
+      for (var i = 0; i < 5; i++) {
+        document.querySelectorAll('.sh-tab')[i].click();   // 每次重新查询：render 重建 DOM
+        var page = document.querySelector('.sh-page');
+        var txt = page ? page.innerText : '';
+        out.push({
+          key: page ? page.getAttribute('data-page') : null,
+          cards: document.querySelectorAll('.sh-page .sh-card').length,
+          hasPlaceholder: !!document.querySelector('.sh-placeholder'),
+          len: txt.replace(/\\s/g, '').length,
+          crashed: /渲染出错|undefined|NaN/.test(txt)
+        });
+      }
+      return { names: names, pages: out };
+    })()`;
+    var lp = await c.send('Runtime.evaluate', { expression: loopprobe, returnByValue: true });
+    var lm = lp.result && lp.result.value || {};
+    var expKeys = ['govern', 'people', 'matter', 'archive', 'asset'];
+    (lm.pages || []).forEach(function (p, i) {
+      chk(p.key === expKeys[i], '页签[' + i + '] ' + lm.names[i] + ' → data-page=' + p.key);
+      chk(p.hasPlaceholder === false, '页签[' + i + '] ' + lm.names[i] + ' 无占位页（已落地）');
+      chk(p.cards >= 1, '页签[' + i + '] ' + lm.names[i] + ' 卡片数=' + p.cards);
+      chk(p.len > 20, '页签[' + i + '] ' + lm.names[i] + ' 内容非空（' + p.len + ' 字符）');
+      chk(p.crashed === false, '页签[' + i + '] ' + lm.names[i] + ' 无渲染错误');
+    });
+    chk((lm.pages || []).length === 5, '五页签全部可打开');
+    console.log('五页签循环读数：', JSON.stringify(lm.pages));
+
     console.log('DOM 读数：', JSON.stringify(m));
     console.log('交互读数：', JSON.stringify(ia));
     c.close(); finish(bad);
