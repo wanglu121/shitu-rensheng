@@ -32,7 +32,7 @@
         ledgerBySource: {}, achievementByKind: {}, riskEntries: 0,
         consequencesFired: 0, routineLog: 0, supplyLog: 0 },
       perfYear: { weighted: 0, weight: 0, items: [] },
-      perfHistory: [], achievementLedger: [], riskLedger: [], pendingPromotionPol: [],
+      perfHistory: [], achievementLedger: [], riskLedger: [], pendingPromotionPol: [], team: null,
 matters: [], projects: []
     };
     return s.core2;
@@ -59,7 +59,7 @@ matters: [], projects: []
     (core.projects || []).forEach(function (p) { p.line = p.line || 'mca'; p.band = p.band || 'county'; });
     core.ledgerEntries = core.ledgerEntries || []; core.ledgerSeq = core.ledgerSeq || core.ledgerEntries.length;
     core.achievementLedger = core.achievementLedger || []; core.riskLedger = core.riskLedger || [];
-    core.pendingPromotionPol = core.pendingPromotionPol || [];
+    core.pendingPromotionPol = core.pendingPromotionPol || []; core.team = core.team || null;
     core.matterSeq = core.matterSeq || core.matters.length;
     core.repetition = core.repetition || { seed: {}, conflict: {}, skeleton: {} };
     core.repetition.seed = core.repetition.seed || {}; core.repetition.conflict = core.repetition.conflict || {};
@@ -117,7 +117,8 @@ matters: [], projects: []
       core.perfYear.weighted += perf.score * weight;
       core.perfYear.weight += weight;
       var item = { label: perf.label || spec.reason, score: perf.score, weight: weight,
-        month: month, matterId: entry.matterId, source: spec.source, reason: spec.reason };
+        month: month, matterId: entry.matterId, source: spec.source, reason: spec.reason,
+        identityClass: perf.identityClass || spec.identityClass || null };
       core.perfYear.items.push(item);
       entry.perf = item;
     }
@@ -137,14 +138,15 @@ matters: [], projects: []
         L.achievement += ach.amount;
         entry.delta.achievement = ach.amount;
         entry.achievement = { amount: ach.amount, kind: ach.kind, projectId: ach.projectId || null,
-          before: beforeAch, after: L.achievement };
+          account: ach.account || null, before: beforeAch, after: L.achievement };
         var achRow = { month: month, matterId: entry.matterId, source: spec.source,
           reason: spec.reason, project: ach.projectId || null, projectId: ach.projectId || null, amount: ach.amount, kind: ach.kind,
+          account: ach.account || null,
           before: beforeAch, after: L.achievement, ledgerId: entry.id };
         core.achievementLedger.push(achRow);
         /* 第8步：核验政绩同时排入晋升账本待同步队列。队列独立于年度归档，
          * syncAttrs 以 ledgerId 幂等写入 s.polLedger，避免归档后丢失或重复记账。 */
-        core.pendingPromotionPol = core.pendingPromotionPol || [];
+        core.pendingPromotionPol = core.pendingPromotionPol || []; core.team = core.team || null;
         core.pendingPromotionPol.push(Object.assign({}, achRow));
       }
     }
@@ -212,7 +214,10 @@ matters: [], projects: []
       deferrals: spec.deferrals || 0, returnCount: spec.returnCount || 0,
       followUpCount: spec.followUpCount || 0, followUpPending: !!spec.followUpPending,
       originalTitle: spec.originalTitle || null, originalBody: spec.originalBody || null,
-      returnHistory: clone(spec.returnHistory || [])
+      returnHistory: clone(spec.returnHistory || []), team: clone(spec.team || null),
+      meeting: clone(spec.meeting || null),
+      identityClass: spec.identityClass || null, dualRole: spec.dualRole || null,
+      portfolioLine: spec.portfolioLine || null
     };
     if (MC.STATUSES.indexOf(matter.status) < 0) throw new Error('未知 Matter 状态: ' + matter.status);
     core.matters.push(matter);
@@ -259,7 +264,8 @@ matters: [], projects: []
       scale: 'option',
       effects: { trust: e.trust, team: e.team, rep: e.rep, risk: e.risk },
       perf: typeof e.perf === 'number' ? { score: e.perf, weight: e.perfWeight || (matter && matter.weight) || 1,
-        label: matter && matter.title } : null,
+        label: matter && matter.title, identityClass: matter && matter.identityClass || null } : null,
+      identityClass: matter && matter.identityClass || null,
       /* 普通选项即使带 achievement 也走同一入口并被拒绝：政绩不是点击奖励。 */
       achievement: e.achievement != null ? { amount: e.achievement, kind: e.achievementKind || 'option' } : null,
       riskEntry: e.riskEntry || null
@@ -282,7 +288,10 @@ matters: [], projects: []
     if (['active','escalated'].indexOf(matter.status) < 0) {
       return { ok: false, error: 'matter-not-resolvable', status: matter.status, matter: matter };
     }
+    if (matter.meeting && matter.meeting.topic && MC.resolveTeamMeeting)
+      return MC.resolveTeamMeeting(core, matter, option);
     MC.applyEffects(core, matter, option);
+    if (option.teamEffects && MC.applyTeamEffects) MC.applyTeamEffects(core, matter, option);
     var wasFollowUp = !!matter.followUpPending;
     matter.followUpPending = false;
     matter.choice = { label: option.label, strategy: option.strategy || null, month: Math.max(1, core.month || 1) };
@@ -371,6 +380,13 @@ matters: [], projects: []
         meetingName = ST.svc.meeting.name(state, route);
       } catch (e) { /* 无完整岗位状态时用事项座位推导，不回退旧 decisionCases。 */ }
     }
+    var teamAuth = MC.teamAuthorization ? MC.teamAuthorization(core, matter, option) : null;
+    if (teamAuth) {
+      matter.authorization = teamAuth;
+      matter.history.push({ month: teamAuth.createdMonth, from: matter.status, to: matter.status,
+        reason: '生成授权议程：' + teamAuth.meetingName });
+      return matter.authorization;
+    }
     var concerns = [
       ['主持人','direction'],['分管领导','execution'],['财政部门','resources'],
       ['合法性审查部门','law'],['承办部门','evidence'],['基层执行单位','coverage']
@@ -396,8 +412,9 @@ matters: [], projects: []
       reason: '生成授权议程：' + meetingName });
     return matter.authorization;
   };
-  MC.evaluateAuthorization = function (core, matter) {
+  MC.evaluateAuthorization = function (core, matter, negotiation) {
     var auth = matter.authorization || MC.prepareAuthorization(core, matter);
+    if (auth.teamMeeting && MC.evaluateTeamAuthorization) return MC.evaluateTeamAuthorization(core, matter, negotiation);
     var counts = { support: 0, modify: 0, defer: 0, reject: 0 };
     auth.participants.forEach(function (x) { counts[x.position] = (counts[x.position] || 0) + 1; });
     if (counts.reject > auth.participants.length / 2) return 'rejected';
@@ -426,6 +443,7 @@ matters: [], projects: []
     MC.applyLedger(core, { matterId: matter.id, source: 'meeting-authorization',
       reason: matter.title + '授权结果：' + result, effects: authEffects,
       riskEntry: result === 'deferred' ? matter.title + '会议暂缓' : null });
+    if (auth.teamMeeting && MC.afterTeamAuthorization) MC.afterTeamAuthorization(core, matter, result);
     auth.decidedMonth = Math.max(1, core.month || 1);
     auth.scopeFactor = result === 'modified' ? 0.6 : result === 'adopted' ? 1 : 0;
     matter.scopeFactor = auth.scopeFactor;
@@ -447,6 +465,12 @@ matters: [], projects: []
 
   MC.projectMatchesProfile = function (p, profile) {
     if (!profile) return true;
+    if (p.leadership && (p.band || 'county') === profile.band &&
+        MC.isLeadershipProfile && MC.isLeadershipProfile(profile)) return true;
+    if (String(p.id).indexOf('grassroots-') === 0 && MC.dualIdentityFor) {
+      var dual = MC.dualIdentityFor(profile);
+      if (dual && dual.primaryLine === p.line) return true;
+    }
     return (p.line || 'mca') === profile.line && (p.band || 'county') === profile.band;
   };
   MC.projectsForProfile = function (core, profile) {
@@ -501,6 +525,8 @@ matters: [], projects: []
       body: p.name + '进度' + Math.round(p.progress) + '%，质量' + Math.round(p.quality) +
         '，债务' + Math.round(p.debt) + '，风险' + Math.round(p.risk) + '。' + reason + '，下一步范围和责任要定。',
       source: 'project-node', kind: 'project-node', inboxSourceKind: 'project-node', projectId: p.id, projectMatterId: p.projectMatterId,
+      identityClass: p.leadership || String(p.id).indexOf('leadership-') === 0 ? 'team' : 'line',
+      portfolioLine: p.line || null,
       seedLine: p.line || 'mca', seatProfileId: core.seatProfileId || null,
       seat: { line: p.line || 'mca', band: p.band || 'county', kind: 'chief', scope: 'department' },
       actors: [{ role: 'project-owner', name: p.ownerName || '项目主责单位' }, { role: 'beneficiaries', name: p.beneficiaries || '服务对象' }, { role: 'reviewer', name: p.line === 'fin' ? '审计与预算单位' : p.line === 'justice' ? '执法部门与当事人' : p.line === 'org' ? '推荐单位与干部群众' : p.line === 'prop' ? '媒体与群众' : p.line === 'polaff' ? '政法单位与信访群众' : p.line === 'superv' ? '上级纪委与举报群众' : (MC.LINE_PROFILES && MC.LINE_PROFILES[p.line] ? MC.LINE_PROFILES[p.line].toolbox.people[0] : '财政与审计') }],
@@ -961,7 +987,7 @@ matters: [], projects: []
       /* 离任项目由继任者继续推进；本人只按折减责任份额接受节点/建成/烂尾核验，
        * 不再生成本座位节点事项，也不串当前简报。 */
       var exactSeat = !currentProfile || MC.projectMatchesProfile(p, currentProfile);
-      var sameLine = !currentProfile || (p.line || 'mca') === currentProfile.line;
+      var sameLine = exactSeat || !currentProfile || (p.line || 'mca') === currentProfile.line;
       var responsibilityFactor = exactSeat ? 1 : sameLine ? 0.55 : 0.2;
       var successorSpeed = exactSeat ? 1 : sameLine ? 0.75 : 0.42;
       var beforeProgress = p.progress, beforeStatus = p.status;
@@ -974,7 +1000,8 @@ matters: [], projects: []
           if (yearly) {
             MC.applyLedger(core, { matterId: p.projectMatterId, source: 'project-operating',
               reason: p.name + '运营影响年度核验',
-              achievement: { amount: yearly, kind: 'project-operating', projectId: p.id } });
+              achievement: { amount: yearly, kind: 'project-operating', projectId: p.id,
+                account: p.leadership || String(p.id).indexOf('leadership-') === 0 ? 'leadership' : 'line' } });
             p.achievementCredited += yearly;
           }
         }
@@ -1057,17 +1084,18 @@ matters: [], projects: []
         p.demand = clamp(p.demand + 0.25, 0, 100);
       }
       p.verifiedMilestones = p.verifiedMilestones || [];
-      [50, 75].forEach(function (mark) {
+      (String(p.id).indexOf('leadership-') === 0 ? [35, 50, 65, 80] : [50, 75]).forEach(function (mark) {
         if (sameLine && p.progress >= mark && p.verifiedMilestones.indexOf(mark) < 0 &&
             p.quality >= 57 && p.legitimacy >= 54 && p.support >= 47 && p.risk < 62) {
           p.verifiedMilestones.push(mark);
-          var milestoneGain = Math.max(0.5, Math.round(p.impact * 0.09 * p.responsibility * responsibilityFactor *
+          var milestoneGain = Math.max(0.5, Math.round(p.impact * (String(p.id).indexOf('leadership-') === 0 ? 0.14 : 0.09) * p.responsibility * responsibilityFactor *
             (0.7 + p.quality / 160) * (0.75 + p.support / 220) *
             (0.8 + p.legitimacy / 250) * Math.max(0.55, 1 - p.risk / 280 - p.debt / 420) * 100) / 100);
           MC.applyLedger(core, { matterId: p.projectMatterId, source: 'project-milestone-verified',
             reason: p.name + '到达' + mark + '%节点且质量/合法性/支持核验通过，责任份额' +
               Math.round(p.responsibility * 100) + '%',
-            achievement: { amount: milestoneGain, kind: 'long-term-verified', projectId: p.id } });
+            achievement: { amount: milestoneGain, kind: 'long-term-verified', projectId: p.id,
+              account: p.leadership || String(p.id).indexOf('leadership-') === 0 ? 'leadership' : 'line' } });
           p.achievementCredited += milestoneGain;
         }
       });
@@ -1079,14 +1107,16 @@ matters: [], projects: []
             Math.max(0, p.achievementCredited || 0);
         MC.applyLedger(core, { matterId: p.projectMatterId, source: 'project-failed',
           reason: p.name + '项目烂尾清算', effects: { rep: -8, trust: -6, risk: 4 },
-          achievement: { amount: -loss, kind: 'project-failed-clawback', projectId: p.id },
+          achievement: { amount: -loss, kind: 'project-failed-clawback', projectId: p.id,
+            account: p.leadership || String(p.id).indexOf('leadership-') === 0 ? 'leadership' : 'line' },
           riskEntry: p.name + '烂尾清算' });
       } else if (p.progress >= 100) {
         p.status = 'operating'; p.completedMonth = core.month;
         var gain = Math.max(0, Math.round((p.impact * (0.45 + p.quality / 130) * (0.55 + p.support / 140) * p.responsibility * responsibilityFactor - p.debt * 0.12 * responsibilityFactor) * 10) / 10 - Math.max(0, p.achievementCredited || 0));
         MC.applyLedger(core, { matterId: p.projectMatterId, source: 'project-completed',
           reason: p.name + '建成运营并核验影响',
-          achievement: { amount: gain, kind: 'project-completed', projectId: p.id } });
+          achievement: { amount: gain, kind: 'project-completed', projectId: p.id,
+            account: p.leadership || String(p.id).indexOf('leadership-') === 0 ? 'leadership' : 'line' } });
         p.achievementCredited = (p.achievementCredited || 0) + gain;
 
       }
@@ -2948,6 +2978,24 @@ matters: [], projects: []
   };
   MC.ensureLineProjects = function (core, profile) {
     if (!profile || !profile.line || profile.line === '*') return [];
+    var dual = MC.dualIdentityFor ? MC.dualIdentityFor(profile) : null;
+    if (dual && MC.ensureLeadershipProjects) {
+      /* 双重身份两本账并行：条线长项目按条线核验，班子全局项目
+       * 按班子责任份额核验；乡镇/街道条线项目用基层落点，不把
+       * 县局项目原样下放。 */
+      var leadershipProjects = MC.ensureLeadershipProjects(core, profile);
+      if (['town','street'].indexOf(dual.teamKind) >= 0 && MC.ensureGrassrootsLineProjects)
+        return MC.ensureGrassrootsLineProjects(core, profile, dual).concat(leadershipProjects);
+      var lineProjects = MC.ensureLineProjectsInner(core, profile);
+      return lineProjects.concat(leadershipProjects);
+    }
+    if (MC.ensureLeadershipProjects && MC.isLeadershipProfile && MC.isLeadershipProfile(profile) &&
+        (['party-chief','party-deputy'].indexOf(profile.seat) >= 0 ||
+         (MC.teamKind && ['town','street'].indexOf(MC.teamKind(profile)) >= 0)))
+      return MC.ensureLeadershipProjects(core, profile);
+    return MC.ensureLineProjectsInner(core, profile);
+  };
+  MC.ensureLineProjectsInner = function (core, profile) {
     var lp = MC.LINE_PROFILES[profile.line];
     if (!lp) {
       /* 非三线岗位也不能断政绩来源：按本线职责生成三项长周期工作，
@@ -3013,7 +3061,7 @@ matters: [], projects: []
       matters: core.matters.length,
       matterStatuses: core.matters.reduce(function (acc, x) { acc[x.status] = (acc[x.status] || 0) + 1; return acc; }, {}),
       pendingConsequences: core.consequences.filter(function (c) { return c.status === 'pending'; }).length,
-      projects: core.projects.filter(function (p) { return p.line === line && p.band === 'county'; }).map(function (p) {
+      projects: core.projects.filter(function (p) { return p.line === line && p.band === 'county' && !p.leadership; }).map(function (p) {
         return { id: p.id, name: p.name, status: p.status, progress: Math.round(p.progress),
           quality: Math.round(p.quality), cost: Math.round(p.cost), debt: Math.round(p.debt),
           legitimacy: Math.round(p.legitimacy), support: Math.round(p.support),
@@ -3106,7 +3154,7 @@ matters: [], projects: []
       escalationThreshold: { minScale: 3, requiresAny: ['national-rule', 'cross-province', 'system-reform'] },
       attention: 2, crossLineRole: '拟全国接口标准' }),
     'street-director': seatProfile({ id: 'street-director', title: '街道主任', rank: '正科级',
-      platform: 'street', system: 'gov', seat: 'territorial-chief', band: 'county', affairBand: 'town',
+      platform: 'street', system: 'gov', seat: 'territorial-chief', band: 'street', affairBand: 'town',
       line: 'gov', lines: ['*'], scope: 'territorial', jurisdiction: '街道辖区与社区',
       resources: ['社区网格', '属地协调', '救助初审', '物业与居民议事协调'],
       verbs: ['现场处置', '协调社区', '初审上报', '督办物业', '请示县级部门'],
@@ -3139,6 +3187,13 @@ matters: [], projects: []
     profile.committee = !!id.committee; profile.govHead = !!id.govHead;
     profile.authority = id.authority || null;
     profile.duty = id.duty || null;
+    /* 双重身份识别要保留岗位包信息：组织委员/副镇长分工/两办主任
+     * 只看 sys+kind 会被压成泛化副职，班子角色就认不出来。 */
+    profile.teamRole = id.teamRole || profile.teamRole || null;
+    profile.portfolioLines = id.portfolioLines ? clone(id.portfolioLines) : profile.portfolioLines || null;
+    profile.portfolio = id.portfolio || profile.portfolio || null;
+    profile.areas = id.areas ? clone(id.areas) : profile.areas || null;
+    profile.hats = id.hats ? clone(id.hats) : profile.hats || null;
     if (P) {
       try { profile.orgClass = P.orgClassOf({ band: id.band, kind: id.kind, title: id.title, sys: id.sys, deptName: id.dept }); } catch (e) {}
       try { profile.sysClass = P.sysOf({ title: id.title, deptName: id.dept, sys: id.sys }); } catch (e) {}
@@ -3460,6 +3515,29 @@ matters: [], projects: []
     var id = input.line && input.band && input.kind ? input : null;
     if (!id && input.post && ST.svc.office) id = ST.svc.office.describe(input);
     if (id) {
+      if ((id.territorial || id.platformType === 'street' || id.platformType === 'township') &&
+          id.scope !== 'department') {
+        var terrChief0 = id.kind === 'chief' || id.kind === 'chair';
+        var terrStaff = id.kind === 'staff' || id.kind === 'clerk';
+        return enrichSeatProfile(seatProfile({ id: 'territorial-' + (id.platformType || 'township') + '-' + id.band + '-' + id.kind + '-' + (id.sys || 'gov'),
+          title: id.title || '属地岗位', rank: terrChief0 ? '正科级' : terrStaff ? '科员级' : '副科级',
+          platform: id.platformType || 'township', system: id.sys || 'gov',
+          seat: terrChief0 ? 'territorial-chief' : terrStaff ? 'staff' : 'territorial-deputy',
+          band: id.platformType === 'street' ? 'street' : id.band, affairBand: 'town',
+          line: 'gov', lines: ['*'], scope: id.scope || 'territorial',
+          jurisdiction: id.platformType === 'street' ? '街道辖区、社区与网格' : '乡镇辖区、村与集镇',
+          resources: id.platformType === 'street' ?
+            ['社区网格', '物业协调', '救助初审', '辖区单位协调', '上报县级部门'] :
+            ['村干部队伍', '镇财政与项目', '土地与集镇建设', '信访调解', '县级考核对接'],
+          verbs: terrChief0 ? (id.sys === 'party' ? ['定方向', '管干部', '主持会议', '压实责任', '督办'] :
+              ['定盘子', '分任务', '现场指挥', '协调部门', '督办']) :
+            terrStaff ? ['查清', '初审', '汇报', '留痕', '请示'] : ['分片包村', '督办', '协调', '上报'],
+          forbidden: id.platformType === 'street' ?
+            ['定县级规则', '调县级专项资金', '决定救助待遇', '直接执法处罚'] :
+            ['定县级规则', '决定县级干部任免', '绕过预算拨款', '替代村级自治决策'],
+          escalationThreshold: { minScale: 1, requiresAny: [] },
+          attention: terrChief0 ? 3 : 2, crossLineRole: '属地协调与初审' }), id);
+      }
       var special = specialSeatProfile(id);
       if (special) return special;
       if (id.platformType === 'street' && id.kind === 'chief') return enrichSeatProfile(MC.SEAT_PROFILES['street-director'], id);
@@ -3984,7 +4062,9 @@ matters: [], projects: []
     } else if (ctx.coordinationRole && /属地协调|分片协调/.test(ctx.coordinationRole)) {
       ctx.decisionShort = type === 'safety' ? '现场先停什么、部门如何接手整改' : type === 'people' ? '居民诉求先办哪部分、部门如何接手' : type === 'money' ? '属地先垫哪部分、县级资金如何接手' : '社区、物业和县级部门各承担哪一段';
       ctx.decisionObject = ctx.object + '中社区、物业、辖区单位和县级部门的责任分段';
-      ctx.bodyLead = '街道先把现场和诉求分清，县级部门该接的要接走。';
+      ctx.bodyLead = (profile.platform === 'street' || profile.band === 'street' ? '街道' :
+        profile.platform === 'township' || profile.band === 'town' ? '镇里' : '属地') +
+        '先把现场和诉求分清，县级部门该接的要接走。';
     } else if (ctx.coordinationRole && /统筹/.test(ctx.coordinationRole)) {
       var coordBand = { county: '县级', city: '市级', province: '省级', central: '全国' }[profile.band] || '本级';
       ctx.decisionShort = type === 'money' ? coordBand + '财政保哪一项、压哪一项' : '哪个部门牵头、谁承担逾期责任';
@@ -4015,9 +4095,10 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
       ctx.decisionObject = ctx.object + '的本科室把关结论和报机关领导审定的方案';
       ctx.bodyLead = '本科室先把关，方案报' + chiefTitleOf(profile) + '审定。';
     } else if (profile.seat === 'gov-exec' || profile.seat === 'gov-deputy') {
-      ctx.decisionShort = '分管先统筹，报' + chiefTitleOf(profile) + '定全局';
+      var govChiefTitle = { county: '县长', city: '市长', province: '省长', central: '总理' }[profile.band] || '县长';
+      ctx.decisionShort = '分管先统筹，报' + govChiefTitle + '定全局';
       ctx.decisionObject = ctx.object + '的分管统筹方案';
-      ctx.bodyLead = '分管范围内先统筹，全局取舍报' + chiefTitleOf(profile) + '定。';
+      ctx.bodyLead = '分管范围内先统筹，全局取舍报' + govChiefTitle + '定。';
     } else if (profile.seat === 'department-deputy' || /-deputy$/.test(profile.seat)) {
       ctx.decisionShort = '分管先处置，报' + chiefTitleOf(profile) + '定全局';
       ctx.decisionObject = ctx.object + '的分管处置方案';
@@ -4281,7 +4362,9 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
   function generatedOptions(profile, seed, crossLineRole, coordinationRole, ctx) {
     /* 选项只写动作和取舍，短句；不复述资源、评价指标和红线口号。 */
     ctx = ctx || contextFor(profile, seed, crossLineRole, coordinationRole);
-    var chief = chiefTitleOf(profile), labels;
+    var chief = profile.seat === 'gov-exec' || profile.seat === 'gov-deputy' ?
+      ({ county: '县长', city: '市长', province: '省长', central: '总理' }[profile.band] || '县长') :
+      chiefTitleOf(profile), labels;
     function short(x, n) { x = String(x || ''); return x.length > n ? x.slice(0, n) : x; }
     var O = short(ctx.object, 12).replace(/[的与和及尚未已]+$/, '');
     var P = String(ctx.opponent || '');
@@ -4732,10 +4815,12 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     return profile && (profile.lines.indexOf('*') >= 0 || /^territorial-/.test(profile.seat || '') ||
       ['gov-chief','party-chief','gov-deputy','party-deputy','gov-exec','standing-member'].indexOf(profile.seat) >= 0);
   }
-  MC.ensureSeedSupply = function (core, profile, state) {
+  MC.ensureSeedSupply = function (core, profile, state, opts) {
+    opts = opts || {};
     var month = Math.max(1, core.month || 1);
     profile = profile || MC.seatProfileFor(core.seatProfileId) || MC.SEAT_PROFILES['county-mca-chief'];
-    var supplyKey = month + '|' + profile.id;
+    var supplyKey = month + '|' + profile.id + '|' + (profile.standing ? 'standing' : 'plain') +
+      '|' + (profile.teamRole || '') + '|' + (profile.line || '');
     if (core.supplyKey === supplyKey) return [];
     core.supplyKey = supplyKey; core.supplyMonth = month; core.supplyProfileId = profile.id;
     var created = [], openSeedIds = {};
@@ -4749,9 +4834,16 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     /* 回报只占收件箱上限约三分之一，其余位置用新鲜事项填满；
      * 不再用注意力数限制新鲜供给、靠回报复用凑数。 */
     var freshBudget = Math.max(0, inboxSize - nonReturnOpen - Math.min(returnOpen, returnCap));
+    /* 双重身份座位给条线供给封顶，留出班子/交叉位置，不靠事后挤箱。 */
+    if (typeof opts.freshCap === 'number') freshBudget = Math.min(freshBudget, Math.max(0, opts.freshCap));
     var archetypeCounts = {}, objectCounts = {};
     function accept(matter, seed) {
       if (!matter) return false;
+      if (opts.identityClass) {
+        matter.identityClass = opts.identityClass;
+        matter.dualRole = opts.dualRole || matter.dualRole || null;
+        matter.portfolioLine = matter.seedLine || profile.line;
+      }
       created.push(matter); openSeedIds[matter.seedId] = true;
       if (seed && seed.archetype) archetypeCounts[seed.archetype] = (archetypeCounts[seed.archetype] || 0) + 1;
       if (matter.context && matter.context.object)
@@ -4764,7 +4856,7 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     var curatedFormCounts = {};
     function fillCurated(cap, relaxDomain) {
       if (!(MC.LINE_PROFILES && MC.LINE_PROFILES[profile.line] &&
-          (!coordinationProfile(profile) || govCoordinationCurated))) return;
+          (!coordinationProfile(profile) || govCoordinationCurated || opts.identityClass === 'line'))) return;
       var curatedPool = (profile.line === 'mca' ? MCA_MATTERS.concat(MC.lineMatters('mca')) :
         MC.lineMatters(profile.line)).slice().sort(function (a, b) {
           return hash((state && state.seed || core.seed || 20261218) + '|' + month + '|' + profile.id + '|' + a.id) -
@@ -4909,21 +5001,2008 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     if (created.length < freshBudget) fillCurated(freshBudget, true);
     return created;
   };
+  /* ---- 班子层一期（县级先行，市/省同机制放大）----
+   * 班子成员是实体：姓名、职务、分管口、诉求立场、与玩家关系账。
+   * 常委会/政府常务会是 Matter 子记录：议题按成员分管利害+立场+
+   * 关系投票，会前沟通能改变结果，硬推能输；结论进后果队列与账本。
+   * 书记/县长/专职副书记/常委/副县长供给来自条线请示升级、成员
+   * 诉求、会议议题、督查回报与突发，不把条线事项换称谓。 */
+  function bandInfo(band) {
+    return {
+      town: { place: '临湖镇', party: '镇委', gov: '镇政府', sec: '镇委书记', head: '镇长',
+        deputySec: '镇委副书记', exec: '常务副镇长', vice: '副镇长', upper: '县委', upperGov: '县政府' },
+      county: { place: '临湖县', party: '县委', gov: '县政府', sec: '县委书记', head: '县长',
+        deputySec: '县委副书记', exec: '常务副县长', vice: '副县长', upper: '市委', upperGov: '市政府' },
+      city: { place: '临湖市', party: '市委', gov: '市政府', sec: '市委书记', head: '市长',
+        deputySec: '市委副书记', exec: '常务副市长', vice: '副市长', upper: '省委', upperGov: '省政府' },
+      street: { place: '临湖街道', party: '街道工委', gov: '街道办事处', sec: '街道工委书记', head: '街道主任',
+        deputySec: '街道工委副书记', exec: '街道副主任', vice: '街道副主任', upper: '县委', upperGov: '县政府' },
+      province: { place: '临湖省', party: '省委', gov: '省政府', sec: '省委书记', head: '省长',
+        deputySec: '省委副书记', exec: '常务副省长', vice: '副省长', upper: '中央', upperGov: '国务院' }
+    }[band] || bandInfo('county');
+  }
+  MC.bandInfo = bandInfo;
+  var TEAM_NAMES = ['陈建国','刘秀英','王志强','张丽华','李国栋','赵敏','周文斌','吴海燕','郑天明','孙晓梅',
+    '马俊杰','朱红梅','胡永强','郭子健','何雪松','罗玉兰','梁广生','宋佳怡','谢长青','韩冬梅'];
+  var TEAM_TRAITS = ['保项目','争资金','护下属','避责任','抢政绩','守程序','保民生','稳队伍'];
+  function teamKind(profile) {
+    if (!profile) return 'county';
+    if (profile.platform === 'street' || profile.band === 'street') return 'street';
+    if (profile.platform === 'township' || profile.band === 'town') return 'town';
+    return profile.band || 'county';
+  }
+  MC.teamKind = teamKind;
+  function teamRoleDefs(band) {
+    var b = bandInfo(band);
+    if (band === 'town') return [
+      /* F7九职位包：书记兼民代会主席、副书记兼镇长、副书记兼政法委员、
+       * 委员兼副镇长x2、组织兼宣传委员、统战委员兼武装部长、
+       * 纪委书记兼监察室主任、委员兼派出所所长。 */
+      { role: 'secretary', title: '镇委书记', portfolio: '全镇方向、村干部人事与镇委会议，兼民代会主席', lines: ['*'], party: true, standing: true },
+      { role: 'head', title: '镇长', portfolio: '镇政府全面工作、镇财政与征地项目，镇委副书记兼', lines: ['gov','fin','dev'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'deputySec', title: '镇委副书记', portfolio: '政法委员：平安建设、信访调解与执法队', lines: ['polaff','pub','justice'], party: true, standing: true },
+      { role: 'exec', title: '副镇长', portfolio: '委员会委员：经济发展、农业农村与集镇建设', lines: ['agri','water','dev','housing'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'viceSocial', title: '副镇长', portfolio: '委员会委员：社会事务、便民服务与安全生产', lines: ['mca','edu','health','mem'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'org', title: '组织委员兼宣传委员', portfolio: '村干部与换届、宣传舆情与文明创建', lines: ['org','prop','culture'], party: true, standing: true },
+      { role: 'united', title: '统战委员兼武装部长', portfolio: '统战民族宗教、民兵与征兵', lines: ['united'], party: true, standing: true },
+      { role: 'superv', title: '镇纪委书记', portfolio: '村级监督、扶贫与集体资产，兼监察室主任', lines: ['superv'], party: true, standing: true },
+      { role: 'police', title: '派出所所长', portfolio: '委员会委员：治安、平安建设办公室', lines: ['pub'], party: true, standing: true }
+    ];
+    if (band === 'street') return [
+      /* F5补充+F8：街道只设工委会（含纪工委）、办事处、民大工委三机构；
+       * 工委书记/主任lv4，工委副书记/副主任/纪工委书记/民大工委主任lv3。
+       * 不设组织/宣传委员（职能由工委副书记统筹）。 */
+      { role: 'secretary', title: '街道工委书记', portfolio: '街道方向、社区书记人事与工委会议', lines: ['*'], party: true, standing: true },
+      { role: 'head', title: '街道主任', portfolio: '办事处全面工作、经费盘子与辖区协调', lines: ['gov','fin'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'deputySec', title: '街道工委副书记', portfolio: '组织建设、宣传舆情、社区组织与信访', lines: ['org','prop','office'], party: true, standing: true, attendee: true },
+      { role: 'superv', title: '街道纪工委书记', portfolio: '社区监督、救助与物业廉洁（上级纪委派出）', lines: ['superv'], party: true, standing: true },
+      { role: 'npc', title: '民大工委主任', portfolio: '民大工委：代表联络与辖区监督', lines: ['npc'], party: true, attendee: true },
+      { role: 'exec', title: '街道副主任', portfolio: '城管协调、老旧小区改造与商圈秩序', lines: ['housing','transport','mem'], gov: true, govMember: true },
+      { role: 'viceSocial', title: '街道副主任', portfolio: '民政救助初审、社区与网格', lines: ['mca','hrss','health'], gov: true, govMember: true },
+      { role: 'viceUrban', title: '街道副主任', portfolio: '安全生产、物业纠纷与辖区单位', lines: ['mem','housing','pub'], gov: true, govMember: true }
+    ];
+    /* F8县级：常委9席（书记、县长、专职副书记兼政法委书记、组织、
+     * 纪委、常务、宣传、统战、常委副县长）；政府班子另含公安副县长、
+     * 副县长x3与政府办主任（组委会成员、列席常务会不投票）；
+     * 县委办主任不入常（2026-11-14裁定），列席常委会。市/省设秘书长入常，
+     * 办公厅主任由副秘书长兼、列席；政府秘书长口径见posts.js。 */
+    var roster = [
+      { role: 'secretary', title: b.sec, portfolio: '全' + (band === 'county' ? '县' : band === 'city' ? '市' : '省') + '方向、干部人事与常会议程，兼民大常委会主任', lines: ['*'], party: true, standing: true },
+      { role: 'head', title: b.head, portfolio: '政府全面工作与财政盘子，副书记兼', lines: ['gov','fin','dev'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'deputySec', title: b.deputySec, portfolio: '专职副书记兼政法委书记：政法、平安与信访稳定', lines: ['polaff','pub','justice'], party: true, standing: true },
+      { role: 'org', title: b.party + '组织部部长', portfolio: '干部、编制与考核', lines: ['org','hrss'], party: true, standing: true },
+      { role: 'superv', title: b.party.replace('委','') + '纪委书记', portfolio: '监督执纪与问责，兼监察院院长', lines: ['superv'], party: true, standing: true },
+      { role: 'exec', title: b.exec, portfolio: '综合政务、发改、财政金融与应急', lines: ['fin','dev','fsr','tax','govOffice'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'prop', title: b.party + '宣传部部长', portfolio: '宣传、舆情与意识形态', lines: ['prop','culture','cyber'], party: true, standing: true },
+      { role: 'united', title: b.party + '统战部部长', portfolio: '统战、民族宗教与民营经济', lines: ['united'], party: true, standing: true },
+      { role: 'viceStanding', title: b.vice, portfolio: '常委副职：城建、交通、生态与工信招商', lines: ['housing','transport','natres','mee','tech'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'policeVice', title: b.vice, portfolio: '分管政法公安，兼公安局局长', lines: ['pub','justice'], gov: true, govMember: true },
+      { role: 'viceAgri', title: b.vice, portfolio: '农业农村与水利', lines: ['agri','water'], gov: true, govMember: true },
+      { role: 'viceSocial', title: b.vice, portfolio: '教育、卫生与民政', lines: ['edu','health','mca','hrss'], gov: true, govMember: true },
+      { role: 'viceUrban', title: b.vice, portfolio: '应急、住建与城市运行', lines: ['mem','housing','transport'], gov: true, govMember: true }
+    ];
+    if (band === 'city' || band === 'province')
+      roster.push({ role: 'secGen', title: b.party + '秘书长', portfolio: '常委：办公厅与常会议程统筹', lines: ['office'], party: true, standing: true });
+    roster.push(
+      { role: 'office', title: band === 'county' ? '县委办公室主任' :
+          band === 'city' ? '市委副秘书长兼办公室主任' : '省委副秘书长兼办公厅主任',
+        portfolio: '书记日程、常委会议程排期、文稿与督查（列席不投票）', lines: ['office','policy'], party: true, attendee: true },
+      { role: 'govOffice', title: band === 'county' ? '县政府办公室主任' :
+          band === 'city' ? '市政府秘书长兼办公室主任' : '省政府秘书长',
+        portfolio: (band === 'county' ? '县长' : band === 'city' ? '市长' : '省长') +
+          '日程、文件流转、政府督办与信息报送，政府组委会成员（列席不投票）',
+        lines: ['govOffice'], gov: true, attendee: true });
+    return roster;
+  }
+  MC.teamRoleDefs = teamRoleDefs;
+  MC.playerTeamRole = function (profile) {
+    if (!profile) return null;
+    var kind0 = teamKind(profile);
+    var title = String(profile.title || '');
+    var areas = (profile.areas || []).join('、') + ' ' + String(profile.portfolio || '');
+    var hats = (profile.hats || []).join('、');
+    var defs = teamRoleDefs(kind0);
+    if (profile.teamRole && defs.some(function (d) { return d.role === profile.teamRole; }))
+      return profile.teamRole;
+    if (kind0 === 'town' || kind0 === 'street') {
+      if (profile.seat === 'territorial-chief')
+        return profile.system === 'party' ? 'secretary' : 'head';
+      if (/组织委员|宣传委员/.test(title + hats)) return 'org';
+      if (/纪委书记|纪工委书记|监察室主任/.test(title + hats)) return 'superv';
+      if (/统战委员/.test(title + hats)) return 'united';
+      if (/派出所所长/.test(title + hats)) return 'police';
+      if (/民大工委主任/.test(title + hats)) return 'npc';
+      if (/副书记/.test(title)) return 'deputySec';
+      if (profile.seat === 'territorial-deputy' || /副镇长|街道副主任|副主任/.test(title)) {
+        if (kind0 === 'town')
+          return /经济|农业|集镇|城建|水利/.test(areas) ? 'exec' : 'viceSocial';
+        return /城管|老旧小区|商圈/.test(areas) ? 'exec' :
+          /安全|物业|辖区单位/.test(areas) ? 'viceUrban' : 'viceSocial';
+      }
+      return null;
+    }
+    if (profile.seat === 'party-chief') return 'secretary';
+    if (profile.seat === 'gov-chief') return 'head';
+    if (profile.line === 'office' && (profile.seat === 'party-dept-chief' || /办公室主任|办公厅主任/.test(title)))
+      return 'office';
+    if (profile.line === 'govOffice' && (/办公室主任|秘书长/.test(title) || profile.seat === 'department-chief'))
+      return 'govOffice';
+    if (profile.seat === 'party-deputy') return 'deputySec';
+    if (profile.seat === 'gov-exec') return 'exec';
+    if (profile.line === 'pub' && (profile.standing || /副县长|副市长|副省长/.test(title + hats) ||
+        (profile.requires && /副县长|副市长|副省长/.test(profile.requires.post || ''))))
+      return 'policeVice';
+    if (profile.line === 'superv' && (profile.standing || profile.seat === 'discipline-chief'))
+      return 'superv';
+    if (profile.standing && ['org','prop','united'].indexOf(profile.line) >= 0)
+      return profile.line;
+    if (profile.line === 'polaff' && profile.standing) return 'deputySec';
+    if (profile.seat === 'gov-deputy' || profile.seat === 'standing-member') {
+      if (profile.standing && profile.seat === 'standing-member') return 'viceStanding';
+      if (/农业|农村|水利/.test(areas + title)) return 'viceAgri';
+      if (/应急|住建|城市运行|城管/.test(areas + title)) return 'viceUrban';
+      if (/城建|交通|生态|工信|招商/.test(areas + title)) return profile.standing ? 'viceStanding' : 'viceUrban';
+      return 'viceSocial';
+    }
+    return null;
+  };
+  /* 双重身份：班子成员兼条线主官/分管口时，座位同时挂班子身份与
+   * 条线身份。书记/县长/镇书记/镇长/街道书记/主任是全局座位，
+   * 不套双重配比；其余班子成员（含两办主任列席）都是双重身份。
+   * 配比 6 格收件箱=条线3/班子2/交叉1，注意力与箱量不变。 */
+  MC.dualIdentityFor = function (profile) {
+    var role = MC.playerTeamRole(profile);
+    if (!role || role === 'secretary' || role === 'head') return null;
+    var kind = teamKind(profile);
+    var def = teamRoleDefs(kind).filter(function (d) { return d.role === role; })[0];
+    if (!def) return null;
+    var lines = (profile.portfolioLines && profile.portfolioLines.length ?
+      profile.portfolioLines : def.lines).filter(function (l) { return l !== '*'; });
+    if (!lines.length) return null;
+    return { role: role, teamKind: kind, title: def.title, portfolio: def.portfolio,
+      lines: lines.slice(), primaryLine: lines[0],
+      standing: !!def.standing, attendee: !!def.attendee, govMember: !!def.govMember,
+      party: !!def.party, gov: !!def.gov,
+      mix: { line: 3, team: 2, cross: 1 },
+      mixShare: { line: 0.5, team: 0.33, cross: 0.17 } };
+  };
+  MC.applyDualIdentityProfile = function (profile) {
+    var dual = MC.dualIdentityFor(profile);
+    if (!dual) return profile;
+    var adjusted = clone(profile);
+    adjusted.dualIdentity = dual;
+    adjusted.teamRole = dual.role;
+    /* 分管口座位（常务/副县长/专职副书记）原 profile 是泛化政府/
+     * 委员会副职，条线身份落到分管条线后，专线处境与旧种子才
+     * 按分管口进箱；乡镇/街道保留属地平台，条线走基层落点池。 */
+    if (['town','street'].indexOf(dual.teamKind) < 0) {
+      adjusted.line = dual.primaryLine;
+      adjusted.lines = dual.lines.slice();
+      var lp = MC.LINE_PROFILES && MC.LINE_PROFILES[dual.primaryLine];
+      if (lp) { adjusted.lineName = lp.name; adjusted.evaluation = lp.toolbox.evaluation; }
+    } else {
+      adjusted.portfolioLines = dual.lines.slice();
+    }
+    return adjusted;
+  };
+  MC.identityClassOf = function (core, matter) {
+    if (!matter) return 'line';
+    if (matter.identityClass) return matter.identityClass;
+    if (/^team-cross/.test(matter.source || '')) return 'cross';
+    if (/^team-/.test(matter.source || '')) return 'team';
+    if (matter.source === 'project-node' && core && core.projects) {
+      var p = core.projects.filter(function (x) { return x.id === matter.projectId; })[0];
+      if (p && (p.leadership || String(p.id).indexOf('leadership-') === 0)) return 'team';
+    }
+    if (matter.interrupt) return 'team';
+    return 'line';
+  };
+  MC.isLeadershipProfile = function (profile) { return !!MC.playerTeamRole(profile); };
+  MC.ensureTeam = function (core, profile) {
+    var role = MC.playerTeamRole(profile);
+    if (!role) return null;
+    var band = teamKind(profile);
+    if (!core.team || core.team.band !== band) {
+      var seedBase = (core.seed || 20261218) + '|' + band;
+      core.team = { band: band, playerRole: role, meetingSeq: 0, meetings: [], relationLog: [],
+        members: teamRoleDefs(band).map(function (d, i) {
+          var shuffled = TEAM_NAMES.slice().sort(function (a, b2) {
+            return hash(seedBase + '|name|' + a) - hash(seedBase + '|name|' + b2); });
+          var name = shuffled[i % shuffled.length];
+          return { id: 'team-' + band + '-' + d.role, role: d.role, name: name, title: d.title,
+            portfolio: d.portfolio, lines: d.lines, party: !!d.party, gov: !!d.gov,
+            standing: !!d.standing, govMember: !!d.govMember, attendee: !!d.attendee,
+            trait: TEAM_TRAITS[Math.floor(hash(seedBase + '|trait|' + d.role) * TEAM_TRAITS.length)],
+            relation: Math.round(hash(seedBase + '|rel|' + d.role) * 26 - 10),
+            stance: '中立', isPlayer: false };
+        }) };
+    }
+    core.team.playerRole = role;
+    core.team.members.forEach(function (m) {
+      m.isPlayer = m.role === role;
+      m.stance = m.isPlayer ? '本人' : m.relation >= 12 ? '支持' : m.relation <= -8 ? '掣肘' : '中立';
+    });
+    return core.team;
+  };
+  function teamMember(core, role) {
+    return core.team && core.team.members.filter(function (m) { return m.role === role; })[0] || null;
+  }
+  MC.teamMember = teamMember;
+  function memberLabel(m) { return m ? m.title + m.name : '班子成员'; }
+  MC.adjustRelation = function (core, role, delta, reason, matter) {
+    var m = teamMember(core, role);
+    if (!m || m.isPlayer || !delta) return null;
+    var before = m.relation;
+    if (delta > 0 && m.relation >= 30) return m;
+    if (delta === 1 && m.relation >= 18) return m;
+    if (delta > 0 && m.relation > 25) delta = Math.ceil(delta / 2);
+    m.relation = clamp(m.relation + delta, -50, 50);
+    m.stance = m.relation >= 12 ? '支持' : m.relation <= -8 ? '掣肘' : '中立';
+    core.team.relationLog.push({ month: Math.max(1, core.month || 1), role: role,
+      title: m.title, name: m.name, delta: m.relation - before, relation: m.relation,
+      reason: reason || '', matterId: matter && matter.id || null });
+    if (core.team.relationLog.length > 240) core.team.relationLog.splice(0, 60);
+    return m;
+  };
+  MC.applyTeamEffects = function (core, matter, option) {
+    (option.teamEffects || []).forEach(function (e) {
+      MC.adjustRelation(core, e.role, e.delta, matter.title + '：' + option.label, matter);
+    });
+  };
+  var DOMAIN_STAKES = {
+    personnel: { org: 2, deputySec: 1, secretary: 1, superv: -1, head: 0, office: 0 },
+    fiscal: { exec: 2, head: 1, viceAgri: -1, viceIndustry: -1, viceSocial: -1, viceUrban: -1, superv: 0 },
+    project: { head: 2, exec: 1, viceStanding: 2, viceIndustry: 2, viceUrban: 1, superv: -1, prop: 0, secretary: 1, govOffice: 0 },
+    discipline: { superv: 2, org: -1, deputySec: 0, secretary: 1, head: -1 },
+    stability: { deputySec: 2, polaff: 2, police: 2, policeVice: 2, prop: 1, secretary: 1, head: 0, superv: 0 },
+    livelihood: { viceSocial: 2, head: 1, exec: -1, prop: 1, viceAgri: 1 },
+    propaganda: { prop: 2, secretary: 1, united: 1, head: 0 },
+    reform: { deputySec: 1, org: 1, exec: 1, head: 1, superv: -1, office: 0 },
+    emergency: { head: 2, deputySec: 1, police: 1, policeVice: 1, viceUrban: 1, exec: 0, secretary: 1, govOffice: 1 }
+  };
+  function traitScore(member, topic) {
+    var d = topic.domain, t = member.trait, own = (DOMAIN_STAKES[d] || {})[member.role] > 0;
+    if (t === '保项目') return d === 'project' ? 1 : d === 'fiscal' ? -0.4 : 0;
+    if (t === '争资金') return own && (d === 'fiscal' || d === 'project' || d === 'livelihood') ? 1 :
+      d === 'fiscal' ? -0.8 : 0;
+    if (t === '护下属') return d === 'personnel' || d === 'discipline' ? -1 : 0;
+    if (t === '避责任') return topic.risk >= 60 ? -1 : d === 'emergency' || d === 'discipline' ? -0.6 : 0.2;
+    if (t === '抢政绩') return d === 'project' || d === 'livelihood' || d === 'propaganda' ? 0.9 : 0;
+    if (t === '守程序') return topic.quality < 0 ? -1 : d === 'personnel' || d === 'fiscal' ? 0.4 : 0;
+    if (t === '保民生') return d === 'livelihood' ? 1.1 : d === 'fiscal' ? -0.5 : 0;
+    if (t === '稳队伍') return d === 'personnel' || d === 'stability' ? 0.8 : d === 'discipline' ? -0.4 : 0;
+    return 0;
+  }
+  MC.teamVote = function (core, profile, topic, negotiation) {
+    var team = MC.ensureTeam(core, profile);
+    if (!team) return { votes: [], outcome: 'adopted', counts: {} };
+    var voters = team.members.filter(function (m) {
+      return topic.meeting === 'gov' ? (m.govMember || (m.gov && !m.attendee)) :
+        (m.standing || (m.party && !m.attendee && !team.members.some(function (x) { return x.standing; })));
+    });
+    var attendees = team.members.filter(function (m) { return m.attendee && voters.indexOf(m) < 0; });
+    var scored = voters.map(function (m) {
+      if (m.isPlayer) return { member: m, score: 2, position: 'support', reason: '议题提出人，坚持原方案' };
+      var stake = (DOMAIN_STAKES[topic.domain] || {})[m.role] || 0;
+      var score = m.relation / 18 + stake * 0.5 + traitScore(m, topic) -
+        (topic.risk >= 65 && (m.role === 'superv' || m.role === 'exec') ? 0.55 : 0) +
+        (topic.quality || 0) + (hash(topic.key + '|' + m.role) - 0.5) * 0.7;
+      if (topic.proposerRole === m.role) score += 1.2;
+      if (stake < 0) score -= 0.35; /* 诉求冲突：动了谁的盘子谁反对 */
+      if (negotiation === 'robust') score += 0.45;
+      if (negotiation === 'harmonious') score += 0.35;
+      if (negotiation === 'aggressive') score -= 0.75;
+      return { member: m, score: Math.round(score * 100) / 100, position: null, reason: '' };
+    });
+    if (negotiation === 'robust') {
+      scored.filter(function (v) { return !v.member.isPlayer; })
+        .sort(function (a, b) { return a.score - b.score; }).slice(0, voters.length >= 8 ? 4 : 3)
+        .forEach(function (v) { v.score += 0.7; v.conceded = true; });
+    }
+    scored.forEach(function (v) {
+      if (v.position) return;
+      var modifyFloor = negotiation === 'harmonious' ? -1.1 : -0.45;
+      v.position = v.score >= 0.95 ? 'support' : v.score >= modifyFloor ? 'modify' :
+        v.score >= -1.5 ? 'defer' : 'reject';
+      v.reason = v.conceded ? '会前沟通已吸收其意见，附条件支持' :
+        v.position === 'support' ? '分管利害与方案方向一致' :
+        v.position === 'modify' ? '原则同意，要求收缩范围或补资金来源' :
+        v.position === 'defer' ? '材料与责任边界未清，主张缓议' : '触及分管红线或程序风险，反对上会通过';
+    });
+    var counts = { support: 0, modify: 0, defer: 0, reject: 0 };
+    scored.forEach(function (v) { counts[v.position] += 1; });
+    var outcome;
+    if (negotiation === 'delay') outcome = 'deferred';
+    else if (counts.support > voters.length / 2 && (voters.length > 5 || counts.modify === 0)) outcome = 'adopted';
+    else if (counts.reject > counts.support) outcome = 'rejected';
+    else if (counts.support + counts.modify > voters.length / 2 && counts.modify >= 1) outcome = 'modified';
+    else outcome = 'deferred';
+    return { attendees: attendees.map(function (m) { return { role: m.role, name: m.name, title: m.title, portfolio: m.portfolio }; }), votes: scored.map(function (v) {
+      return { role: v.member.role, name: v.member.name, title: v.member.title,
+        portfolio: v.member.portfolio, trait: v.member.trait, relation: v.member.relation,
+        score: v.score, position: v.position, reason: v.reason, conceded: !!v.conceded,
+        isPlayer: !!v.member.isPlayer };
+    }), outcome: outcome, counts: counts, voters: voters.length };
+  };
+  var MEETING_TOPICS = [
+    { key: 'cadre-batch', domain: 'personnel', meeting: 'party', title: '一批干部调整方案', risk: 55,
+      body: '组织部报来乡镇和部门一批干部调整，两个岗位有程序异议，{head}担心新任干部接不住项目。' },
+    { key: 'fiscal-plate', domain: 'fiscal', meeting: 'gov', title: '财政盘子与项目排序', risk: 65,
+      body: '刚性支出、到期债务和在建项目三笔账撞在一起，财政只能保两项，各分管副职都来争。' },
+    { key: 'park-project', domain: 'project', meeting: 'party', title: '产业园二期上马', risk: 70,
+      body: '产业园二期要新增举债和用地指标，招商对象催签约，纪委提醒承诺边界不能越。' },
+    { key: 'inspect-rectify', domain: 'discipline', meeting: 'party', title: '巡视整改与问责名单', risk: 60,
+      body: '巡视反馈整改到期，纪委提出问责名单，涉事部门主官托人说明情况。' },
+    { key: 'petition-risk', domain: 'stability', meeting: 'party', title: '重点信访积案化解', risk: 62,
+      body: '三件信访积案串联上访，政法委主张包案化解，财政说补偿口子不能开。' },
+    { key: 'livelihood-list', domain: 'livelihood', meeting: 'gov', title: '民生实事清单定版', risk: 40,
+      body: '十件民生实事要定版，学位、床位、道路养护争同一笔钱，群众代表等着公示。' },
+    { key: 'debt-swap', domain: 'fiscal', meeting: 'gov', title: '到期债务置换安排', risk: 78,
+      body: '平台公司一笔债务下月到期，置换要压减项目，银行要求政府明确还款来源。' },
+    { key: 'reform-pilot', domain: 'reform', meeting: 'party', title: '改革试点扩面', risk: 50,
+      body: '试点一年数据好看但基层负担加重，扩面要动部门利益，两个部门明确反对。' },
+    { key: 'safety-campaign', domain: 'emergency', meeting: 'gov', title: '安全生产集中整治', risk: 72,
+      body: '两处隐患整改逾期，应急部门主张停产整顿，企业说订单违约要索赔。' },
+    { key: 'publicity-plan', domain: 'propaganda', meeting: 'party', title: '重大宣传与舆情应对', risk: 45,
+      body: '重点项目宣传口径与群众感受对不上，宣传部要定调，业务部门怕被追问细节。' },
+    { key: 'land-quota', domain: 'project', meeting: 'gov', title: '用地指标分配', risk: 58,
+      body: '新增用地指标只够两个项目，园区、学校、道路三个口子都说等不起。' },
+    { key: 'talent-policy', domain: 'personnel', meeting: 'gov', title: '人才引进待遇兑现', risk: 42,
+      body: '引进人才待遇承诺到期，编制和补助名额不够，兑现顺序要上会定。' },
+    { key: 'cadre-exchange', domain: 'personnel', meeting: 'party', title: '乡镇与部门干部交流', risk: 48,
+      body: '干部交流方案涉及十几个岗位，部门主官不愿放骨干，乡镇书记盼着换血。' },
+    { key: 'budget-adjust', domain: 'fiscal', meeting: 'gov', title: '预算调整与预备费动用', risk: 62,
+      body: '半年预算执行过半，预备费动用要上常务会，财政局长把账算到个位数。' },
+    { key: 'school-seats', domain: 'livelihood', meeting: 'gov', title: '学位供给与学校布局', risk: 52,
+      body: '城区学位缺口两千，扩建与新建争同一笔钱，家长代表等着公示。' },
+    { key: 'petition-package', domain: 'stability', meeting: 'party', title: '信访积案领导包案', risk: 66,
+      body: '五件积案要分给班子成员包案，谁包最难的吵了一轮，政法委书记拿名单等定。' },
+    { key: 'project-stop', domain: 'project', meeting: 'party', title: '低效项目停缓调撤', risk: 68,
+      body: '三个低效项目要停缓，承建方索赔，分管副县长说停了政绩难看。' },
+    { key: 'audit-rectify', domain: 'discipline', meeting: 'gov', title: '审计整改责任清单', risk: 58,
+      body: '审计整改清单到期，两个部门整改不到位，政府办主任督办记录摆在桌上。' },
+    { key: 'united-economy', domain: 'reform', meeting: 'party', title: '民营经济扶持政策', risk: 46,
+      body: '民营企业反映融资与账款拖欠，统战部拟了扶持政策，财政说兑现要真金白银。' },
+    { key: 'emergency-plan', domain: 'emergency', meeting: 'gov', title: '防汛抗旱物资储备', risk: 60,
+      body: '汛期物资储备缺口四成，应急局要追加，财政说去年储备还没用完。' }
+  ];
+  function meetingNameFor(profile, meeting) {
+    var kind = teamKind(profile), b = bandInfo(kind);
+    if (kind === 'town') return meeting === 'gov' ? '镇长办公会' : '镇委会会议';
+    if (kind === 'street') return meeting === 'gov' ? '街道主任办公会' : '街道工委会议';
+    return meeting === 'gov' ? b.gov + '常务会议' : b.party + '常委会会议';
+  }
+  var TOWN_MEETING_TOPICS = [
+    { key: 'town-village-cadres', domain: 'personnel', meeting: 'party', title: '村干部调整与换届人选', risk: 62,
+      body: '三个村书记人选有争议，宗族能人放话不选他就带人上访，组织委员说程序不能让步。' },
+    { key: 'town-land', domain: 'project', meeting: 'party', title: '征地拆迁补偿方案', risk: 74,
+      body: '产业园扩园要征两个村的地，补偿标准县里定了上限，村民要求按邻镇标准，镇长担心签不下来。' },
+    { key: 'town-fiscal', domain: 'fiscal', meeting: 'gov', title: '镇财政盘子与村级运转', risk: 66,
+      body: '镇财政只够保工资和村级运转，集镇路灯、河道清淤、敬老院维修三件事只能先办一件。' },
+    { key: 'town-petition', domain: 'stability', meeting: 'party', title: '信访积案包案化解', risk: 64,
+      body: '两件信访积案串联，县里考核压到镇里，政法委员主张包案，纪委提醒补偿口子不能乱开。' },
+    { key: 'town-safety', domain: 'emergency', meeting: 'gov', title: '安全生产与小作坊整治', risk: 72,
+      body: '集镇小作坊消防隐患逾期未改，县应急局要停产，业主是村里就业大户，副镇长怕一停全镇闹。' },
+    { key: 'town-industry', domain: 'project', meeting: 'gov', title: '特色产业与扶贫车间', risk: 55,
+      body: '扶贫车间订单到期，企业要镇里续补贴才留，脱贫户工资不能断，财政说补贴没出处。' },
+    { key: 'town-environment', domain: 'livelihood', meeting: 'gov', title: '人居环境整治排序', risk: 46,
+      body: '县里人居环境考核下月到，改厕、污水、村道三项钱只够两项，各村书记都来争。' },
+    { key: 'town-discipline', domain: 'discipline', meeting: 'party', title: '村级集体资产清查问责', risk: 60,
+      body: '清查发现两个村集体资产低价出租，纪委提出问责名单，涉事村书记托人说明情况。' },
+    { key: 'town-assessment', domain: 'reform', meeting: 'party', title: '县级考核指标分解', risk: 52,
+      body: '县里二十项考核压到镇里，指标分解到村引发反弹，副书记说再压村干部要撂挑子。' },
+    { key: 'town-water', domain: 'emergency', meeting: 'gov', title: '防汛与河道清淤安排', risk: 68,
+      body: '汛期将至，两处堤段要清淤加固，县水利局只给一半钱，沿河村要求先保自家段。' },
+    { key: 'town-village-funds', domain: 'fiscal', meeting: 'gov', title: '村级运转经费分配', risk: 58,
+      body: '村级运转经费按人口还是按考核分，八个村书记意见对立，镇财政等着方案。' },
+    { key: 'town-election', domain: 'personnel', meeting: 'party', title: '村级换届工作方案', risk: 64,
+      body: '换届方案要定时间表与资格审查口径，宗族势力强的村被县委组织部点名。' },
+    { key: 'town-road', domain: 'project', meeting: 'gov', title: '村道硬化项目排序', risk: 50,
+      body: '村道指标只够三个村，排序方案上镇长办公会，落选村书记放话要上访。' },
+    { key: 'town-clan', domain: 'stability', meeting: 'party', title: '宗族矛盾调解安排', risk: 62,
+      body: '两姓宗族为祖坟地界冲突，派出所所长说再拖要械斗，镇委要定调解班子。' },
+    { key: 'town-workshop', domain: 'livelihood', meeting: 'gov', title: '扶贫车间补贴续约', risk: 54,
+      body: '扶贫车间补贴续约要上会，纪委提醒补贴与就业人数挂钩不能虚报。' },
+    { key: 'town-armed', domain: 'reform', meeting: 'party', title: '征兵与民兵整组', risk: 44,
+      body: '征兵任务压到镇里，武装部长说适龄青年外出多，村干部动员难度大。' },
+    { key: 'town-market', domain: 'project', meeting: 'gov', title: '集镇市场改造', risk: 56,
+      body: '集镇市场改造要商户分摊，商户联名反对，改造钱县里只给一半。' },
+    { key: 'town-relief', domain: 'livelihood', meeting: 'party', title: '低保复核与动态调整', risk: 52,
+      body: '低保复核要清退不符合的，村干部怕得罪人，纪委说关系保必须清。' },
+    { key: 'town-fire', domain: 'emergency', meeting: 'gov', title: '森林防火与秸秆禁烧', risk: 66,
+      body: '防火期巡查人手不够，秸秆禁烧村民抵触，县里考核一票否决压到镇里。' },
+    { key: 'town-assets', domain: 'discipline', meeting: 'party', title: '集体资产清查结果运用', risk: 60,
+      body: '清查结果出来，低价出租合同要不要追责，涉事村书记是换届热门人选。' }
+  ];
+  var STREET_MEETING_TOPICS = [
+    { key: 'street-community-cadres', domain: 'personnel', meeting: 'party', title: '社区书记与网格员调整', risk: 56,
+      body: '两个社区书记人选有争议，居民代表联名推荐老书记，工委副书记说换届程序不能变通。' },
+    { key: 'street-old-community', domain: 'project', meeting: 'gov', title: '老旧小区改造方案', risk: 64,
+      body: '老旧小区改造要加装电梯，低层住户反对出资，住建局钱已下达，街道没有执法权只能协调。' },
+    { key: 'street-property', domain: 'stability', meeting: 'gov', title: '物业纠纷与业委会组建', risk: 60,
+      body: '小区物业撤场在即，业委会组建卡在业主投票，居民堵街道办事处要求先接管。' },
+    { key: 'street-relief', domain: 'livelihood', meeting: 'gov', title: '救助初审与困难群众名单', risk: 50,
+      body: '救助初审名单公示后有人举报关系户，民政局等街道复核意见，社区书记怕得罪人。' },
+    { key: 'street-safety', domain: 'emergency', meeting: 'gov', title: '安全生产与九小场所整治', risk: 70,
+      body: '九小场所消防隐患逾期，街道无执法权，县应急局要联合整治，商铺业主集体来谈。' },
+    { key: 'street-petition', domain: 'stability', meeting: 'party', title: '信访积案与网格化解', risk: 62,
+      body: '三件信访积案在网格里串联，县信访局压街道包案，副书记说源头在县级部门。' },
+    { key: 'street-business', domain: 'project', meeting: 'gov', title: '商圈秩序与占道经营', risk: 54,
+      body: '商圈占道经营整治，城管执法要街道配合，商户说一整治就关门，居民投诉天天打。' },
+    { key: 'street-units', domain: 'reform', meeting: 'party', title: '辖区单位共建与资源开放', risk: 44,
+      body: '辖区单位停车场、活动室要不要向居民开放，单位怕担责任，社区等着街道协调。' },
+    { key: 'street-discipline', domain: 'discipline', meeting: 'party', title: '社区监督与救助廉洁', risk: 58,
+      body: '纪工委查到社区救助初审有人情分，提出问责，社区书记说人手不够才走捷径。' },
+    { key: 'street-grid', domain: 'reform', meeting: 'party', title: '网格划分与考核分解', risk: 48,
+      body: '县里网格考核指标分解到社区，网格员说一人对八百户干不完，副主任主张合并事项。' },
+    { key: 'street-elevator', domain: 'project', meeting: 'gov', title: '加装电梯推进方案', risk: 58,
+      body: '加装电梯表决通过率卡在七成，低层补偿方案要上主任办公会定。' },
+    { key: 'street-parking', domain: 'stability', meeting: 'gov', title: '小区停车收费听证', risk: 56,
+      body: '停车收费听证结果对立，业委会与物业各执一词，街道要定调。' },
+    { key: 'street-relief-list', domain: 'livelihood', meeting: 'gov', title: '救助名单复核结果', risk: 54,
+      body: '救助复核清退名单公示，举报关系户的居民等着街道答复。' },
+    { key: 'street-units-open', domain: 'reform', meeting: 'party', title: '辖区单位资源开放清单', risk: 46,
+      body: '辖区单位资源开放清单要签，单位怕担责任，工委要定协调口径。' },
+    { key: 'street-fire', domain: 'emergency', meeting: 'gov', title: '老旧小区消防整治', risk: 68,
+      body: '老旧小区消防通道堵死，街道无执法权，县消防大队要联合整治。' },
+    { key: 'street-election', domain: 'personnel', meeting: 'party', title: '社区换届工作方案', risk: 60,
+      body: '社区换届方案定时间表与资格口径，居民推举与工委意图不一致的社区被点名。' },
+    { key: 'street-business-fee', domain: 'fiscal', meeting: 'gov', title: '商圈管理经费分担', risk: 52,
+      body: '商圈保洁秩序经费，商户、物业、街道三方分担比例吵了一轮。' },
+    { key: 'street-grid-staff', domain: 'livelihood', meeting: 'party', title: '网格员待遇与考核', risk: 50,
+      body: '网格员工资拖欠与考核加码同时来，工委要定保人方案。' },
+    { key: 'street-noise', domain: 'stability', meeting: 'gov', title: '广场舞噪音与夜市扰民', risk: 48,
+      body: '广场舞与夜市扰民投诉串联，派出所说街道先协调，居民要求取缔。' },
+    { key: 'street-supervise', domain: 'discipline', meeting: 'party', title: '社区账目公开督查', risk: 56,
+      body: '纪工委督查发现两个社区账目公开走过场，问责尺度要上工委会。' }
+  ];
+  function fillText(text, core, profile, extra) {
+    var b = bandInfo(teamKind(profile));
+    var map = { place: b.place, party: b.party, gov: b.gov, sec: b.sec, head: b.head,
+      deputySec: b.deputySec, exec: b.exec, vice: b.vice, upper: b.upper, upperGov: b.upperGov };
+    Object.keys(extra || {}).forEach(function (k) { map[k] = extra[k]; });
+    return String(text).replace(/\{(\w+)\}/g, function (_, k) { return map[k] || ''; });
+  }
+  function teamOptions(kind, ctx) {
+    if (kind === 'meeting') return [
+      { label: '会前逐个沟通，吸收意见后上会', strategy: 'robust',
+        effects: { perf: 86, trust: 1, team: 1, rep: 1, risk: -2 } },
+      { label: '不沟通，直接上会表决', strategy: 'aggressive',
+        effects: { perf: 74, trust: 1, team: -3, rep: 0, risk: 3 } },
+      { label: '先专题协调，缩小范围再上会', strategy: 'harmonious',
+        effects: { perf: 80, trust: 1, team: 2, rep: 0, risk: -1 } },
+      { label: '暂缓上会，材料补齐再议', strategy: 'delay',
+        effects: { perf: 50, trust: -2, team: 0, rep: -2, risk: 4, riskEntry: ctx.object + '议题暂缓' } }
+    ];
+    return [
+      { label: ctx.robust, strategy: 'robust', effects: { perf: 87, trust: 2, team: 1, rep: 3, risk: -2 },
+        teamEffects: ctx.robustTeam || [] },
+      { label: ctx.aggressive, strategy: 'aggressive', effects: { perf: 76, trust: 1, team: -3, rep: 1, risk: 3 },
+        teamEffects: ctx.aggressiveTeam || [] },
+      { label: ctx.harmonious, strategy: 'harmonious', effects: { perf: 79, trust: 0, team: 3, rep: 1, risk: 1 },
+        teamEffects: ctx.harmoniousTeam || [] },
+      { label: ctx.delay, strategy: 'delay', effects: { perf: 48, trust: -3, team: -1, rep: -3, risk: 6,
+        riskEntry: ctx.object + '拖延' }, teamEffects: ctx.delayTeam || [] }
+    ];
+  }
+  MC.resolveTeamMeeting = function (core, matter, option) {
+    var profile = core.seatProfile || MC.seatProfileFor(core.seatProfileId);
+    MC.applyEffects(core, matter, option);
+    var topic = matter.meeting.topic;
+    var vote = MC.teamVote(core, profile, topic, option.strategy);
+    var outcome = vote.outcome;
+    var month = Math.max(1, core.month || 1);
+    matter.choice = { label: option.label, strategy: option.strategy || null, month: month };
+    matter.meeting.result = outcome; matter.meeting.votes = vote.votes;
+    matter.meeting.counts = vote.counts; matter.meeting.decidedMonth = month;
+    matter.meeting.negotiation = option.strategy;
+    core.team.meetings.push({ month: month, matterId: matter.id, title: topic.title,
+      meeting: topic.meeting, outcome: outcome, counts: vote.counts, negotiation: option.strategy });
+    var outcomeText = { adopted: '表决通过', modified: '附条件通过，范围收缩',
+      deferred: '缓议，补齐条件后重议', rejected: '表决未通过' }[outcome];
+    var voteText = vote.votes.map(function (v) {
+      return v.title + v.name + { support: '赞成', modify: '附条件赞成', defer: '主张缓议', reject: '反对' }[v.position];
+    }).join('；');
+    matter.history.push({ month: month, from: matter.status, to: matter.status,
+      reason: matter.meeting.name + outcomeText + '：' + voteText });
+    MC.applyLedger(core, { matterId: matter.id, source: 'team-meeting-vote',
+      reason: matter.meeting.name + '审议' + topic.title + '：' + outcomeText +
+        '（赞成' + vote.counts.support + '、附条件' + vote.counts.modify +
+        '、缓议' + vote.counts.defer + '、反对' + vote.counts.reject + '）',
+      effects: { adopted: { trust: 0.8, team: 0.6, rep: 0.3, risk: -0.3 },
+        modified: { trust: 0.4, team: 0.8, rep: 0, risk: -0.4 },
+        deferred: { trust: -0.7, team: -0.3, rep: -0.4, risk: 0.7 },
+        rejected: { trust: -1.2, team: -0.8, rep: -0.6, risk: 0.8 } }[outcome],
+      perf: { score: { adopted: 88, modified: 82, deferred: 58, rejected: 52 }[outcome],
+        weight: 1.5, label: topic.title },
+      riskEntry: outcome === 'rejected' ? topic.title + '上会未通过，议程受挫' :
+        outcome === 'deferred' ? topic.title + '缓议' : null });
+    vote.votes.forEach(function (v) {
+      if (v.isPlayer) return;
+      var delta = 0;
+      if (v.conceded) delta += 3;
+      if (outcome === 'adopted' || outcome === 'modified') {
+        if (v.position === 'support') delta += 1;
+        if (v.position === 'reject' && option.strategy === 'aggressive') delta -= 3;
+        if (v.position === 'defer') delta -= 1;
+      } else if (outcome === 'rejected') {
+        if (v.position === 'support') delta -= 1;
+        if (v.position === 'reject') delta += 1;
+      } else if (option.strategy === 'delay' && v.position === 'support') delta -= 2;
+      MC.adjustRelation(core, v.role, delta, topic.title + outcomeText, matter);
+    });
+    if (outcome === 'adopted' || outcome === 'modified') {
+      matter.scopeFactor = outcome === 'modified' ? 0.6 : 1;
+      MC.transition(core, matter, 'implementing', outcomeText + '，交承办单位实施');
+      if (outcome === 'modified' || hash(topic.key + '|followup') < 0.45)
+        MC.scheduleConsequence(core, { originMatterId: matter.id, kind: 'team-meeting-followup',
+          dueMonth: month + 2, payload: { teamFollowup: { kind: 'implementation', title: topic.title,
+            outcome: outcome, domain: topic.domain, meeting: topic.meeting,
+            proposerRole: topic.proposerRole, scopeFactor: matter.scopeFactor } } });
+      else MC.scheduleConsequence(core, { originMatterId: matter.id, kind: 'team-meeting-close',
+        dueMonth: month + 2, payload: { transitionMatterId: matter.id, to: 'monitoring' } });
+    } else if (outcome === 'deferred') {
+      MC.transition(core, matter, 'escalated', '缓议，补齐条件后重议');
+      MC.scheduleConsequence(core, { originMatterId: matter.id, kind: 'team-meeting-retry',
+        dueMonth: month + 1, payload: { teamFollowup: { kind: 'retry', title: topic.title,
+          topicKey: topic.key, domain: topic.domain, meeting: topic.meeting, risk: topic.risk,
+          quality: (topic.quality || 0) + 0.45, proposerRole: topic.proposerRole,
+          retryOf: matter.id } } });
+    } else {
+      MC.transition(core, matter, 'closed', '表决未通过，议题关闭并留痕');
+      MC.scheduleConsequence(core, { originMatterId: matter.id, kind: 'team-meeting-fallout',
+        dueMonth: month + 1, payload: { teamFollowup: { kind: 'fallout', title: topic.title,
+          domain: topic.domain, meeting: topic.meeting, proposerRole: topic.proposerRole } } });
+    }
+    var lp = core.projects.filter(function (x) { return x.leadership && x.status === 'active'; })[
+      topic.domain === 'livelihood' ? 1 : topic.domain === 'project' || topic.domain === 'fiscal' ? 0 : 2];
+    if (lp) {
+      var boost = outcome === 'adopted' ? 6 : outcome === 'modified' ? 3 :
+        outcome === 'rejected' ? -5 : -2;
+      lp.momentum = clamp((lp.momentum || 50) + boost, 0, 100);
+      lp.political = clamp(lp.political + boost * 0.7, 0, 100);
+      if (outcome === 'adopted') lp.progress = clamp(lp.progress + 1.2, 0, 100);
+    }
+    core.resultLog = core.resultLog || [];
+    core.resultLog.push({ month: month, matterId: matter.id, seedId: matter.seedId,
+      title: topic.title, outcome: 'meeting-' + outcome, label: matter.meeting.name + outcomeText,
+      detail: voteText });
+    return { ok: true, matter: matter, option: option, vote: vote, outcome: outcome };
+  };
+  MC.createTeamFollowup = function (core, spec) {
+    var profile = core.seatProfile || MC.seatProfileFor(core.seatProfileId);
+    if (!profile || !MC.isLeadershipProfile(profile)) return null;
+    var team = MC.ensureTeam(core, profile), b = bandInfo(profile.band || 'county');
+    var proposer = teamMember(core, spec.proposerRole) || team.members[0];
+    var month = Math.max(1, core.month || 1);
+    if (spec.kind === 'retry') {
+      var origin = spec.retryOf && MC.findMatter(core, spec.retryOf);
+      if (origin && origin.status === 'escalated') MC.transition(core, origin, 'closed', '缓议议题补齐条件，重新上会');
+      return MC.createTeamMeetingMatter(core, profile, {
+        key: spec.topicKey + '-retry-' + month, domain: spec.domain, meeting: spec.meeting,
+        title: spec.title + '（重议）', risk: spec.risk, quality: spec.quality,
+        proposerRole: spec.proposerRole,
+        body: '上次缓议后承办单位补了资金来源和责任清单，' + memberLabel(proposer) +
+          '仍担心落地打折。这次再不过，' + b.upper + '督查就要点名。' });
+    }
+    var isFallout = spec.kind === 'fallout';
+    var matter = MC.createMatter(core, {
+      seedId: 'team-followup-' + spec.kind + '-' + month + '-' + Math.floor(hash(spec.title + month) * 997),
+      title: isFallout ? '议题未过后的收拾：' + spec.title : '会议决定督办：' + spec.title,
+      body: isFallout ?
+        spec.title + '上会未过，' + memberLabel(proposer) + '情绪不小，承办单位等着新口径。' +
+          '不收拾，下次议题更难过。' :
+        spec.title + (spec.outcome === 'modified' ? '附条件通过' : '表决通过') +
+          '两个月，承办单位报完成，' + memberLabel(proposer) + '说关键节点还差一截。',
+      source: 'team-followup', kind: 'matter', weight: 2, urgency: isFallout ? 84 : 76, impact: 68,
+      seatProfileId: profile.id, seat: { line: profile.line, band: profile.band, kind: 'chief', scope: profile.scope },
+      seedLine: profile.line, inboxSourceKind: 'team-followup', attentionCost: 1,
+      resources: { attention: 1 }, deadlineMonth: month + 2,
+      actors: [{ role: 'team-member', name: memberLabel(proposer) }],
+      context: { object: spec.title, opponent: memberLabel(proposer), resource: '会议决定',
+        sticking: isFallout ? '议题未过的后续口径' : '会议决定落实打折', deadlineText: '本月内',
+        decisionObject: '后续怎么办' },
+      team: { kind: spec.kind, memberRole: spec.proposerRole },
+      options: teamOptions('member', { object: spec.title,
+        robust: isFallout ? '亲自与' + proposer.title + '谈，改方案后重新上会' :
+          MC.playerTeamRole(profile) === 'secretary' ? '书记督办：逐项核常委会决定，差一项约谈一项' :
+          MC.playerTeamRole(profile) === 'head' ? '县长督办：钱与进度逐项对表，差一项停拨一项' :
+          '逐项核会议决定，差一项通报一项',
+        aggressive: isFallout ? '通报承办单位准备不力，议题强行再上' : '约谈承办单位负责人，逾期问责',
+        harmonious: isFallout ? '先缩小议题范围，保住无争议部分' : '接受已办部分，剩余限期补齐',
+        delay: isFallout ? '议题先放一放，等风向变了再说' : '等承办单位自查报告到了再核',
+        robustTeam: [{ role: spec.proposerRole, delta: 3 }],
+        aggressiveTeam: [{ role: spec.proposerRole, delta: -3 }],
+        harmoniousTeam: [{ role: spec.proposerRole, delta: 2 }],
+        delayTeam: [{ role: spec.proposerRole, delta: -2 }] })
+    });
+    MC.transition(core, matter, 'active', '会议后果到期进入收件箱');
+    return matter;
+  };
+  function meetingOptionsFor(profile, topicDef, proposer) {
+    var role = MC.playerTeamRole(profile), kind = teamKind(profile);
+    var P = memberLabel(proposer), T = topicDef.title;
+    var sets = {
+      secretary: ['先与' + (kind === 'street' ? '主任' : kind === 'town' ? '镇长' : '县长') + '通气，再逐个找常委谈，定调后上会',
+        '书记定调，' + T + '直接表决，不服从的会后谈', '先开书记专题会缩小范围，再上常委会',
+        '议题撤下，' + P + '补齐材料再报书记审'],
+      head: ['先让财政把账算清，再找分管副职逐个对表后上常务会',
+        '县长拍板，' + T + '直接上常务会表决', '先专题协调分钱顺序，缩小范围再上会',
+        '暂缓上会，等财政收入入库再议'],
+      townSecretary: ['先与镇长通气，再逐个找委员谈，村里风向摸清后上镇委会议',
+        '书记定调，' + T + '直接表决，村干部不服从的换届算账', '先开书记办公会缩小范围，再上镇委会议',
+        '议题撤下，' + P + '先去村里摸底再报'],
+      townHead: ['先把镇财政账算清，再找副镇长与村书记对表后上镇长办公会',
+        '镇长拍板，' + T + '直接上镇长办公会表决', '先与村里协商分担，缩小范围再上会',
+        '暂缓上会，等县里拨款到账再议'],
+      streetSecretary: ['先与主任通气，再逐个找工委委员谈，社区风向摸清后上工委会',
+        '书记定调，' + T + '直接表决，社区不服从的换届算账', '先开书记专题会缩小范围，再上工委会',
+        '议题撤下，' + P + '先去社区摸底再报'],
+      streetHead: ['先把经费账算清，再找副主任与社区书记对表后上主任办公会',
+        '主任拍板，' + T + '直接上主任办公会表决', '先与居民代表协商，缩小范围再上会',
+        '暂缓上会，等县局口径明确再议']
+    };
+    var key = kind === 'town' ? (role === 'secretary' ? 'townSecretary' : 'townHead') :
+      kind === 'street' ? (role === 'secretary' ? 'streetSecretary' : 'streetHead') :
+      role === 'secretary' || role === 'deputySec' ? 'secretary' : 'head';
+    var dual = MC.dualIdentityFor ? MC.dualIdentityFor(profile) : null;
+    if (dual) {
+      var chair = topicDef.meeting === 'gov' ?
+        (kind === 'town' ? '镇长' : kind === 'street' ? '主任' : '县长') :
+        (kind === 'town' ? '镇委书记' : kind === 'street' ? '工委书记' : '县委书记');
+      var L2 = dual.attendee ? [
+        '列席前把材料与风险点送' + chair + '，会上只补程序口径',
+        '会上直接提醒议题材料缺口，不等表决后补',
+        '先协调提出人缩小议题，再列席记录决定',
+        '材料不齐，建议撤下议题下月再报'] : [
+        '会前向' + chair + '汇报分管意见，再找相关成员通气',
+        '会上坚持分管方案，不接受临时改口径',
+        '先专题协调争议点，缩小范围再表决',
+        '主张缓议，补齐资金与责任清单再上会'];
+      return [
+        { label: L2[0], strategy: 'robust', effects: { perf: 86, trust: 1, team: 1, rep: 1, risk: -2 } },
+        { label: L2[1], strategy: 'aggressive', effects: { perf: 74, trust: 1, team: -3, rep: 0, risk: 3 } },
+        { label: L2[2], strategy: 'harmonious', effects: { perf: 80, trust: 1, team: 2, rep: 0, risk: -1 } },
+        { label: L2[3], strategy: 'delay', effects: { perf: 50, trust: -2, team: 0, rep: -2, risk: 4,
+          riskEntry: T + '议题暂缓' } }
+      ];
+    }
+    var L = sets[key];
+    return [
+      { label: L[0], strategy: 'robust', effects: { perf: 86, trust: 1, team: 1, rep: 1, risk: -2 } },
+      { label: L[1], strategy: 'aggressive', effects: { perf: 74, trust: 1, team: -3, rep: 0, risk: 3 } },
+      { label: L[2], strategy: 'harmonious', effects: { perf: 80, trust: 1, team: 2, rep: 0, risk: -1 } },
+      { label: L[3], strategy: 'delay', effects: { perf: 50, trust: -2, team: 0, rep: -2, risk: 4,
+        riskEntry: T + '议题暂缓' } }
+    ];
+  }
+  MC.createTeamMeetingMatter = function (core, profile, topicDef) {
+    var team = MC.ensureTeam(core, profile), b = bandInfo(profile.band || 'county');
+    var month = Math.max(1, core.month || 1);
+    var meetingName = meetingNameFor(profile, topicDef.meeting);
+    var proposer = teamMember(core, topicDef.proposerRole);
+    var topic = { key: topicDef.key + '-' + month, title: topicDef.title, domain: topicDef.domain,
+      meeting: topicDef.meeting, risk: topicDef.risk || 55,
+      quality: topicDef.quality == null ? hash(topicDef.key + '|' + month) * 3.2 - 2.3 : topicDef.quality,
+      proposerRole: topicDef.proposerRole };
+    var matter = MC.createMatter(core, {
+      seedId: 'team-meeting-' + topicDef.key + '-' + month,
+      title: meetingName + '：' + topicDef.title,
+      body: fillText(topicDef.body, core, profile) + '提出人是' + memberLabel(proposer) +
+        '，会前不沟通，票数没把握。',
+      source: topicDef.identityClass === 'cross' ? 'team-cross-meeting' : 'team-meeting',
+      identityClass: topicDef.identityClass || 'team',
+      dualRole: MC.playerTeamRole(profile), portfolioLine: topicDef.portfolioLine || null,
+      kind: 'matter', weight: 3, urgency: 90, impact: 82,
+      seatProfileId: profile.id, seat: { line: profile.line, band: profile.band, kind: 'chief', scope: profile.scope },
+      seedLine: profile.line, inboxSourceKind: topicDef.identityClass === 'cross' ? 'team-cross' : 'team-meeting', attentionCost: 2,
+      resources: { attention: 2 }, deadlineMonth: month + 1,
+      actors: [{ role: 'team-member', name: memberLabel(proposer) }],
+      context: { object: topicDef.title, opponent: memberLabel(proposer), resource: '会议议程',
+        sticking: '班子意见未统一', deadlineText: '本月内', decisionObject: '议题怎么过会' },
+      team: { kind: 'meeting', memberRole: topicDef.proposerRole },
+      meeting: { name: meetingName, topic: topic, result: null, votes: null },
+      options: meetingOptionsFor(profile, topicDef, proposer)
+    });
+    return matter;
+  };
+  /* 重大事项授权走班子投票：参与者是具名班子成员，不是通用角色。 */
+  MC.teamAuthorization = function (core, matter, option) {
+    var profile = core.seatProfile || MC.seatProfileFor(core.seatProfileId);
+    if (!profile || !MC.isLeadershipProfile(profile)) return null;
+    var team = MC.ensureTeam(core, profile), b = bandInfo(profile.band || 'county');
+    var role = MC.playerTeamRole(profile);
+    var meeting = (role === 'head' || role === 'exec' || role === 'viceSocial') ? 'gov' : 'party';
+    var domain = /干部|人事|任免|编制/.test(matter.title) ? 'personnel' :
+      /资金|财政|债务|预算/.test(matter.title) ? 'fiscal' :
+      /信访|稳定|安全|隐患/.test(matter.title) ? 'stability' :
+      /民生|救助|养老|学位|床位/.test(matter.title) ? 'livelihood' : 'project';
+    var topic = { key: 'auth-' + matter.id, title: matter.title, domain: domain, meeting: meeting,
+      risk: matter.impact || 60, quality: option && option.strategy === 'aggressive' ? -0.4 : 0.15,
+      proposerRole: role };
+    var vote = MC.teamVote(core, profile, topic, option && option.strategy);
+    return { id: 'authorization:' + matter.id, status: 'pending', route: meeting,
+      meetingName: meetingNameFor(profile, meeting),
+      access: null, teamMeeting: true, topic: topic,
+      participants: vote.votes.map(function (v) {
+        return { key: v.role, title: v.title + v.name, concern: v.portfolio,
+          position: v.position, reason: v.reason, role: v.role, score: v.score };
+      }),
+      positions: vote.votes.map(function (v) {
+        return { title: v.title + v.name, position: v.position, reason: v.reason };
+      }),
+      result: null, scopeFactor: 1, createdMonth: Math.max(1, core.month || 1), decidedMonth: null,
+      proposal: option ? { label: option.label, strategy: option.strategy || null } : clone(matter.choice) };
+  };
+  MC.evaluateTeamAuthorization = function (core, matter, negotiation) {
+    var auth = matter.authorization;
+    var profile = core.seatProfile || MC.seatProfileFor(core.seatProfileId);
+    if (negotiation && negotiation !== (auth.proposal && auth.proposal.strategy)) {
+      var vote = MC.teamVote(core, profile, auth.topic, negotiation);
+      auth.participants = vote.votes.map(function (v) {
+        return { key: v.role, title: v.title + v.name, concern: v.portfolio,
+          position: v.position, reason: v.reason, role: v.role, score: v.score };
+      });
+      auth.positions = auth.participants.map(function (x) {
+        return { title: x.title, position: x.position, reason: x.reason }; });
+      return vote.outcome;
+    }
+    var counts = { support: 0, modify: 0, defer: 0, reject: 0 };
+    auth.participants.forEach(function (x) { counts[x.position] += 1; });
+    if (counts.support > auth.participants.length / 2) return 'adopted';
+    if (counts.reject > counts.support) return 'rejected';
+    if (counts.support + counts.modify > auth.participants.length / 2) return 'modified';
+    return 'deferred';
+  };
+  MC.afterTeamAuthorization = function (core, matter, result) {
+    (matter.authorization.participants || []).forEach(function (x) {
+      if (!x.role) return;
+      var delta = (result === 'adopted' || result === 'modified') ?
+        (x.position === 'support' ? 1 : x.position === 'reject' ? -2 : 0) :
+        result === 'rejected' ? (x.position === 'support' ? -1 : x.position === 'reject' ? 1 : 0) : 0;
+      MC.adjustRelation(core, x.role, delta, matter.title + '会议授权' + result, matter);
+    });
+    if (core.team) core.team.meetings.push({ month: Math.max(1, core.month || 1),
+      matterId: matter.id, title: matter.title, meeting: matter.authorization.route,
+      outcome: result, authorization: true });
+  };
+  MC.ensureLeadershipProjects = function (core, profile) {
+    var band = teamKind(profile), b = bandInfo(band), role = MC.playerTeamRole(profile);
+    var share = { secretary: 0.45, head: 0.55, deputySec: 0.5, exec: 0.45, viceSocial: 0.42, vice: 0.42, viceAgri: 0.42, viceUrban: 0.42, viceStanding: 0.44, policeVice: 0.42 }[role] || 0.38;
+    var impactScale = { secretary: 1, head: 0.55, deputySec: 1.25, exec: 0.95, viceSocial: 1.05, vice: 1.1, viceAgri: 1.1, viceUrban: 1.1, viceStanding: 1.05, policeVice: 1.1 }[role] || 1.1;
+    var defs = band === 'town' ? [
+      { id: 'leadership-town-industry', name: '临湖镇特色产业与扶贫车间', impact: 24,
+        owner: '镇政府、村集体与入驻企业', beneficiaries: '脱贫户、村集体与就业村民' },
+      { id: 'leadership-town-environment', name: '临湖镇人居环境整治', impact: 21,
+        owner: '镇政府与各村', beneficiaries: '改厕污水与村道沿线村民' },
+      { id: 'leadership-town-township', name: '临湖镇集镇建设与征地安置', impact: 20,
+        owner: '镇政府与县住建自然资源部门', beneficiaries: '集镇居民与被征地村民' }
+    ] : band === 'street' ? [
+      { id: 'leadership-street-renewal', name: '临湖街道老旧小区改造', impact: 22,
+        owner: '街道办事处、社区与县住建局', beneficiaries: '老旧小区居民' },
+      { id: 'leadership-street-governance', name: '临湖街道社区治理与网格提质', impact: 20,
+        owner: '街道工委、社区与网格员', beneficiaries: '社区居民与困难群众' },
+      { id: 'leadership-street-business', name: '临湖街道商圈秩序整治', impact: 18,
+        owner: '街道办事处、城管与商户', beneficiaries: '商圈商户与周边居民' }
+    ] : [
+      { id: 'leadership-' + band + '-industry', name: b.place + '产业提质与园区升级', impact: 30,
+        owner: '发改、工信与园区管委会', beneficiaries: '园区企业与就业群众' },
+      { id: 'leadership-' + band + '-livelihood', name: b.place + '民生补短板工程', impact: 26,
+        owner: '教育、卫生、民政与住建部门', beneficiaries: '学位床位与老旧小区居民' },
+      { id: 'leadership-' + band + '-governance', name: b.place + '基层治理与风险化解', impact: 22,
+        owner: '政法、应急与属地乡镇街道', beneficiaries: '基层群众与信访积案当事人' }
+    ];
+    return defs.map(function (def, i) {
+      var p = project(core, def.id);
+      if (!p) {
+        p = MC.newProject(def.id, def.name, Math.round(def.impact * impactScale), profile.line, band);
+        Object.assign(p, { progress: 20 - i * 4, quality: 58 - i, legitimacy: 60 - i,
+          support: 56 - i, risk: 15 + i, momentum: 60 - i * 3 });
+        p.leadership = true; p.ownerName = def.owner; p.beneficiaries = def.beneficiaries;
+        p.responsibility = share; p.responsibilityShare = { secretary: 0.45, head: 0.55 };
+        p.nodeActions = ['按节点推进并公开质量口径', '收缩范围先保核心部分',
+          '加码抢进度并接受反弹', '暂停等待条件成熟'];
+        p.evaluation = '项目建成运营核验、债务与群众支持';
+        p.redlines = ['举债承诺越界', '虚报进度', '重大风险瞒报'];
+        p.verifiedMilestones = []; p.handover = null;
+        core.projects.push(p);
+      } else {
+        p.leadership = true;
+        if (p.handoverRole !== role) {
+          /* 离任交接接口：责任份额随座位切换并留痕，政绩按当期份额核验。 */
+          p.handover = { fromRole: p.handoverRole || null, toRole: role,
+            month: Math.max(1, core.month || 1), shareBefore: p.responsibility, shareAfter: share };
+          p.handoverRole = role; p.responsibility = share;
+        }
+      }
+      return p;
+    });
+  };
+  var TEAM_MATTER_POOLS = {
+    secretary: [
+      { kind: 'personnel', title: '乡镇书记空缺人选', object: '乡镇书记人选',
+        body: '{org}报来两个乡镇书记人选，{head}力推懂项目的一个，{superv}提醒另一人有函询未了。',
+        robust: '先核函询结果，再上会定人选', aggressive: '不顾函询，直接定项目型人选',
+        harmonious: '先派主持工作，考察后再任命', delay: '岗位先空着，等风声过了再定',
+        member: 'org', ally: 'head' },
+      { kind: 'agenda', title: '常委会议题排期之争', object: '议题排期',
+        body: '{office}排了六个议题，{exec}要先议财政，{deputySec}说舆情议题等不起，会开不完。',
+        robust: '按风险排序，财政与舆情先议', aggressive: '砍掉三个议题，通报准备不力',
+        harmonious: '分两次开会，急事先议', delay: '会议改期，议题再攒一攒',
+        member: 'office', ally: 'exec' },
+      { kind: 'upward', title: '向{upper}汇报口径', object: '汇报口径',
+        body: '{upper}主要领导下月听汇报，{head}想多报项目，{superv}说整改数据不能美化。',
+        robust: '项目与整改都报实数，带问题清单', aggressive: '突出亮点，问题一笔带过',
+        harmonious: '先报成绩，再报整改计划', delay: '推迟汇报，等数据再好看些',
+        member: 'superv', ally: 'head' },
+      { kind: 'member', title: '{head}来争项目拍板权', object: '项目拍板权',
+        body: '{head}说园区项目政府能定，不必事事上常委会；{deputySec}担心书记被架空。',
+        robust: '划清清单：重大举债上会，日常政府定', aggressive: '收回拍板权，项目一律上会',
+        harmonious: '这次政府先定，下次补程序', delay: '先不表态，看他怎么办',
+        member: 'head', ally: 'deputySec' },
+      { kind: 'escalation', title: '部门请示卡在书记这里', object: '部门请示',
+        body: '两个部门为牵头责任吵到{party}，{exec}协调不动，项目节点只剩十天。',
+        robust: '当面定牵头与逾期责任，写入纪要', aggressive: '通报两个部门，换牵头单位',
+        harmonious: '两家各担一段，先动起来', delay: '让他们再协调一轮',
+        member: 'exec', ally: 'office' },
+      { kind: 'supervision', title: '巡视整改督查回报', object: '巡视整改',
+        body: '{office}督查回报：整改完成七成，两个部门报假完成，{superv}主张问责。',
+        robust: '假完成通报问责，其余限期清零', aggressive: '扩大问责面，部门主官一并处理',
+        harmonious: '先约谈提醒，再给一个月', delay: '等{upper}督查组来了再说',
+        member: 'superv', ally: 'office' },
+      { kind: 'cadre-veto', title: '干部任免一票之争', object: '任免决定',
+        body: '{org}的任免方案里，一个局长人选{head}坚决反对，{superv}说此人刚被函询。书记定人，定错了全县看。',
+        robust: '暂缓该人选，其余先过，函询清了再议', aggressive: '书记拍板就用他，责任我担',
+        harmonious: '换个岗位先过渡，观察半年', delay: '整批任免先压着',
+        member: 'org', ally: 'superv' },
+      { kind: 'direction', title: '县域发展方向定调', object: '发展方向',
+        body: '园区扩区与生态红线撞车，{head}要指标，{united}说民营企业等着信号。方向只能书记定。',
+        robust: '定调：红线不碰，园区向存量要空间', aggressive: '先扩区后补手续，指标抢下来',
+        harmonious: '分两期，首期避开红线', delay: '方向先不定，看市里风向',
+        member: 'head', ally: 'united' },
+      { kind: 'accountability', title: '重大事故书记担责口径', object: '担责口径',
+        body: '安全生产事故死了人，{superv}问责名单报到书记这里，{head}说分管副县长刚上任。',
+        robust: '按责任链问责，书记向市委检讨', aggressive: '只处理企业与局长，班子不动',
+        harmonious: '先处理直接责任，班子责任待调查', delay: '等事故调查报告出来再定',
+        member: 'superv', ally: 'deputySec' },
+      { kind: 'agenda-power', title: '谁的议题能上常委会', object: '上会资格',
+        body: '{govOffice}转来政府三个议题要上常委会，{office}说议程已满，{exec}说财政议题等不起。',
+        robust: '书记审议题：涉钱涉人上会，余事政府定', aggressive: '政府议题一律先过书记再上会',
+        harmonious: '加开一次常委会，议题全过', delay: '议题排到下月',
+        member: 'office', ally: 'govOffice' },
+      { kind: 'inspection', title: '巡察组进驻前夜', object: '巡察配合',
+        body: '市委巡察组明早进驻，{office}排了谈话名单，{org}担心干部档案有缺口。',
+        robust: '档案缺口连夜补说明，谈话不设防', aggressive: '统一口径，问题先内部消化',
+        harmonious: '主动交问题清单，边巡边改', delay: '等巡察组提了再应对',
+        member: 'office', ally: 'org' },
+      { kind: 'unity', title: '班子不团结传到市里', object: '班子团结',
+        body: '市委组织部提醒：县里班子不团结的反映不少，{deputySec}说根子在议题程序。',
+        robust: '开民主生活会，程序问题摆上桌面', aggressive: '查是谁往市里反映的',
+        harmonious: '书记县长先谈心，再开会', delay: '清者自清，不回应',
+        member: 'deputySec', ally: 'org' }
+    ],
+    head: [
+      { kind: 'fiscal', title: '财政盘子保哪一项', object: '财政盘子',
+        body: '工资民生、到期债务、在建项目三笔账撞车，{exec}说只能保两项，各副职都来争。',
+        robust: '保民生与债务，项目分期并公开排序', aggressive: '举债也要保项目进度',
+        harmonious: '三项等比例压减', delay: '等上级转移支付到账再定',
+        member: 'exec', ally: 'viceSocial' },
+      { kind: 'coordination', title: '部门协调不动请县长定', object: '部门协调',
+        body: '园区配套卡在用地与环评互为前置，{viceStanding}协调三轮无果，企业催投产。',
+        robust: '并联审批，定部门时限与责任人', aggressive: '通报推诿部门，取消插队名额',
+        harmonious: '先批无争议部分，争议补手续', delay: '等部门自行协调出结果',
+        member: 'viceStanding', ally: 'exec' },
+      { kind: 'member', title: '副职争资金互不相让', object: '资金分配',
+        body: '{viceSocial}要学位床位钱，{viceUrban}要道路养护钱，盘子只够一家，{sec}等着结果。',
+        robust: '按群众受益面排序，落选的排明年', aggressive: '两家都压，钱留给园区项目',
+        harmonious: '两家各分一半，先保最急部分', delay: '资金先冻结，下月再议',
+        member: 'viceSocial', ally: 'viceUrban' },
+      { kind: 'emergency', title: '突发事件应急指挥', object: '应急处置',
+        body: '强降雨致两处内涝，{viceUrban}报物资不够，{deputySec}说网上已有视频在传。',
+        robust: '亲自指挥，物资先保受灾户并公开进展', aggressive: '全面停工停课，先压舆情',
+        harmonious: '属地先处置，县里补物资', delay: '等雨停了再统一处置',
+        member: 'viceUrban', ally: 'deputySec' },
+      { kind: 'escalation', title: '条线请示升级到政府', object: '条线请示',
+        body: '教育局请示学位缺口要新增投入，财政说超预算，{viceSocial}请你拍板。',
+        robust: '动预备费保学位，审计同步跟进', aggressive: '压其他项目，学位钱一次到位',
+        harmonious: '先租校舍过渡，明年列预算', delay: '学位先挤一挤，明年再说',
+        member: 'viceSocial', ally: 'exec' },
+      { kind: 'supervision', title: '政府督查回报打折', object: '督查回报',
+        body: '政府督查室回报：重点项目完成率报了九成，实地看只有六成，{exec}主张约谈。',
+        robust: '约谈虚报部门，重新核报进度', aggressive: '扣减考核并通报负责人',
+        harmonious: '先整改再核报，给一个月', delay: '按上报数先过考核',
+        member: 'exec', ally: 'office' },
+      { kind: 'budget-sign', title: '预算追加签字关', object: '预算追加',
+        body: '三个局长堵在{govOffice}等追加预算签字，{exec}说盘子只够一家，签谁的得罪谁。',
+        robust: '按刚性排序签，落选的书面说明排明年', aggressive: '全签，缺口年底再想办法',
+        harmonious: '各签一半，先保运转', delay: '签字先放着，等财政收入入库',
+        member: 'govOffice', ally: 'exec' },
+      { kind: 'debt-due', title: '平台债务到期兑付', object: '债务兑付',
+        body: '平台公司债务下周到期，银行催还款来源，{exec}主张压项目，{superv}盯着违规举债红线。',
+        robust: '压项目保兑付，还款来源上常务会明示', aggressive: '借新还旧，先过这一关',
+        harmonious: '与银行谈展期，项目分期', delay: '等上级置换政策落地',
+        member: 'exec', ally: 'superv' },
+      { kind: 'investor', title: '招商对象要政府承诺', object: '招商承诺',
+        body: '招商企业要土地与税收承诺才签约，{viceStanding}催县长表态，承诺越界纪委要问责。',
+        robust: '承诺写进清单：能给的给足，不能给的明说', aggressive: '先承诺签下来，手续后补',
+        harmonious: '分期承诺，与投产进度挂钩', delay: '等政策明朗再谈',
+        member: 'viceStanding', ally: 'exec' },
+      { kind: 'land-quota', title: '用地指标分给谁', object: '用地指标',
+        body: '新增用地指标只够两个项目，园区、学校、道路三个口子都说等不起，{govOffice}排了汇报顺序。',
+        robust: '按投产与民生排序，落选的报市里争取', aggressive: '指标全给园区，学校道路让路',
+        harmonious: '三家切分指标，先保开工', delay: '指标先冻结，下月再分',
+        member: 'viceStanding', ally: 'govOffice' },
+      { kind: 'petition-meet', title: '县长接访日积案', object: '接访积案',
+        body: '接访日三件积案都卡在补偿标准，{policeVice}说再拖要进京，财政说口子一开全县效仿。',
+        robust: '一案一策包案，标准内的当场定', aggressive: '提高补偿先息访，标准以后再说',
+        harmonious: '先解决最急一案，其余限期答复', delay: '转交属地乡镇继续做工作',
+        member: 'policeVice', ally: 'exec' },
+      { kind: 'audit', title: '审计整改压到政府', object: '审计整改',
+        body: '审计指出政府采购与工程变更问题，{exec}说整改要停两个项目，{sec}等政府表态。',
+        robust: '停项目整改，责任人约谈，整改上常务会', aggressive: '边干边改，项目不能停',
+        harmonious: '先改程序问题，工程继续', delay: '等审计报告正式下发再说',
+        member: 'exec', ally: 'govOffice' }
+    ],
+    deputySec: [
+      { kind: 'agenda', title: '上会议题成熟度审核', object: '议题审核',
+        body: '{office}送来四个议题，两个材料不成熟，{sec}让你先把关，别开成扯皮会。',
+        robust: '退回不成熟议题，成熟的排期上会', aggressive: '全部退回，通报准备不力单位',
+        harmonious: '先专题协调，再上会决策', delay: '议题先压着，等材料齐了',
+        member: 'office', ally: 'sec' },
+      { kind: 'coordination', title: '群团与基层组织协调', object: '群团协调',
+        body: '工青妇争活动经费，基层组织整顿要人手，{org}说编制一个没有。',
+        robust: '经费保整顿，活动合并办', aggressive: '砍群团活动，集中整顿',
+        harmonious: '结对帮扶，先补组织短板', delay: '维持现状，明年再议',
+        member: 'org', ally: 'united' },
+      { kind: 'member', title: '书记交办的班子谈话', object: '班子谈话',
+        body: '{sec}让你找{head}谈谈议题程序，{head}觉得政府的事被管太多。',
+        robust: '把清单谈清：重大事项上会，日常放手', aggressive: '传达书记意见，不留商量',
+        harmonious: '先听他诉求，再谈程序', delay: '谈话先拖一拖',
+        member: 'head', ally: 'sec' },
+      { kind: 'supervision', title: '分管督办回报', object: '分管督办',
+        body: '分管领域督办回报：软弱涣散组织整顿过半，两个村书记不配合，{org}请你出面。',
+        robust: '派驻指导，不胜任的按程序调整', aggressive: '集中整顿并通报排名靠后',
+        harmonious: '结对帮扶先补短板', delay: '维持名单观察一季',
+        member: 'org', ally: 'deputySec' }
+    ],
+    exec: [
+      { kind: 'fiscal', title: '要素保障与资金调度', object: '要素保障',
+        body: '重点项目用地、资金、能耗三缺口，{head}催进度，财政说盘子见底。',
+        robust: '按项目成熟度排要素，保投产的先给', aggressive: '集中要素攻坚，余事让路',
+        harmonious: '分片推进，不落下急难项目', delay: '等指标下来再调度',
+        member: 'head', ally: 'viceIndustry' },
+      { kind: 'coordination', title: '跨部门堵点协调', object: '跨部门堵点',
+        body: '审批互为前置，企业跑了五趟，{viceStanding}请你开协调会定并联流程。',
+        robust: '并联审批并明确部门时限', aggressive: '通报审批超时部门并约谈',
+        harmonious: '先解决高频堵点', delay: '维持现有流程观察',
+        member: 'viceStanding', ally: 'office' },
+      { kind: 'supervision', title: '重大项目督办回报', object: '项目督办',
+        body: '督办回报：三个项目进度虚报，{superv}已收到反映，{head}等你处理意见。',
+        robust: '核实后重新排期，虚报的通报', aggressive: '冻结相关拨付，核清再恢复',
+        harmonious: '先整改后核报', delay: '按上报进度先过关',
+        member: 'superv', ally: 'head' }
+    ],
+    vice: [
+      { kind: 'coordination', title: '分管口跨部门协调', object: '分管协调',
+        body: '分管领域一件事卡在两个部门，{head}让你牵头，部门都说不是自己的责任。',
+        robust: '定牵头与配合，逾期责任写清', aggressive: '限两部门本月接手并报告',
+        harmonious: '各担一段，先保运转', delay: '暂缓划分，维持现状',
+        member: 'head', ally: 'exec' },
+      { kind: 'escalation', title: '分管部门请示升级', object: '部门请示',
+        body: '分管部门请示超权限事项，财政不松口，群众等着答复，{exec}让你先拿方案。',
+        robust: '拿分期方案上政府常务会', aggressive: '先干起来，手续后补',
+        harmonious: '先办无争议部分', delay: '请示先压着，等财政好转',
+        member: 'exec', ally: 'head' },
+      { kind: 'supervision', title: '分管督办回报打折', object: '分管督办',
+        body: '分管督办回报：报完成九成，实地六成，{superv}提醒别在数据上出事。',
+        robust: '逐项核实，差一项不结案', aggressive: '约谈虚报负责人并通报',
+        harmonious: '先结无差错部分，差错限期纠', delay: '按原报告认定，下轮再纠',
+        member: 'superv', ally: 'head' },
+      { kind: 'member', title: '向县长争分管资金', object: '分管资金',
+        body: '分管领域缺口四成，{exec}说盘子紧，{head}让你拿出排序和自筹方案。',
+        robust: '按急难排序，自筹一部分再申请', aggressive: '要求全额保障，压其他口子',
+        harmonious: '分期兑现，保留通道', delay: '暂缓申请，等明年预算',
+        member: 'exec', ally: 'head' }
+    ],
+
+    townSecretary: [
+      { kind: 'personnel', title: '村书记人选拍板', object: '村书记人选',
+        body: '{org}报来村书记两个人选，一个是宗族能人，一个懂产业，{head}怕换人影响征地。',
+        robust: '按程序考察，产业与群众基础都核', aggressive: '直接定能人，先稳住村里',
+        harmonious: '先派第一书记主持，换届再定', delay: '人选先放着，等风声过了',
+        member: 'org', ally: 'head' },
+      { kind: 'member', title: '{head}来争征地拍板权', object: '征地拍板权',
+        body: '{head}说征地补偿镇政府能定，不必事事上镇委会议；{deputySec}担心书记被架空、村里不认。',
+        robust: '划清清单：补偿标准上会，谈判政府办', aggressive: '收回拍板权，征地一律上会',
+        harmonious: '这次政府先谈，下次补程序', delay: '先不表态，看他怎么办',
+        member: 'head', ally: 'deputySec' },
+      { kind: 'upward', title: '向县委汇报考核口径', object: '汇报口径',
+        body: '县委下月听乡镇汇报，{head}想多报产业，{superv}说信访积案数据不能美化。',
+        robust: '产业与信访都报实数，带问题清单', aggressive: '突出亮点，积案一笔带过',
+        harmonious: '先报成绩，再报化解计划', delay: '推迟汇报，等数据好看些',
+        member: 'superv', ally: 'head' },
+      { kind: 'escalation', title: '村干部集体来镇里要说法', object: '村干部诉求',
+        body: '六个村书记联名来镇里：考核指标太重、村级运转经费拖欠，{deputySec}劝不住。',
+        robust: '当面谈：经费本月拨，指标向县里争取', aggressive: '通报带头村书记，换届时算账',
+        harmonious: '先拨一半经费，指标分村调整', delay: '让他们回去等通知',
+        member: 'deputySec', ally: 'org' },
+      { kind: 'supervision', title: '村级监督督查回报', object: '村级监督',
+        body: '{superv}督查回报：两个村集体资产出租不公开，一个村扶贫资金公示走过场。',
+        robust: '公开整改并问责，其余村自查', aggressive: '扩大清查面，村书记一并谈话',
+        harmonious: '先约谈提醒，再给一个月', delay: '等县纪委巡察来了再说',
+        member: 'superv', ally: 'org' },
+      { kind: 'agenda', title: '镇委会议题排期之争', object: '议题排期',
+        body: '镇委会议排了五个议题，{exec}要先议征地，{deputySec}说信访包案等不起，会开不完。',
+        robust: '按风险排序，信访与征地先议', aggressive: '砍掉两个议题，通报准备不力',
+        harmonious: '分两次开会，急事先议', delay: '会议改期，议题再攒一攒',
+        member: 'superv', ally: 'org' },
+      { kind: 'village-election', title: '村级换届风向', object: '换届人选',
+        body: '换届前摸底：两个村宗族推举的人选与镇委意图不一致，{org}说硬推要出乱子。',
+        robust: '逐村谈话摸底，程序内竞争，镇委把关资格', aggressive: '镇委直接定人选，换届走程序',
+        harmonious: '能人进班子任副职，正职按程序选', delay: '换届先推迟，等风向稳了',
+        member: 'org', ally: 'deputySec' },
+      { kind: 'county-assess', title: '县委考核排名垫底', object: '考核排名',
+        body: '乡镇考核排名倒数第二，县委组织部约谈书记，{head}说指标分解不合理。',
+        robust: '认账并拿整改清单，指标问题书面反映', aggressive: '会上申辩，排名不认',
+        harmonious: '先保下季指标，争议项慢慢谈', delay: '排名先放着，干好自己的',
+        member: 'head', ally: 'org' },
+      { kind: 'clan', title: '宗族能人来镇委要说法', object: '宗族诉求',
+        body: '村里宗族能人带十几人到镇委：征地补偿村里分配不公，{police}在门口维持秩序。',
+        robust: '书记接访，分配账目公开核查', aggressive: '让派出所带走带头人',
+        harmonious: '先听诉求，账目三天内公示', delay: '让他们回去等村里答复',
+        member: 'police', ally: 'deputySec' },
+      { kind: 'party-build', title: '软弱涣散村整顿', object: '村组织整顿',
+        body: '县委组织部点名一个软弱涣散村，村书记不配合整顿，{org}主张派第一书记并调整班子。',
+        robust: '派第一书记，村班子按程序调整', aggressive: '直接免村书记，镇干部代管',
+        harmonious: '结对帮扶先补短板，观察一季', delay: '维持现状，整顿走过场',
+        member: 'org', ally: 'superv' },
+      { kind: 'stability-duty', title: '重点人员稳控责任', object: '稳控责任',
+        body: '县政法委压下重点人员稳控名单，{deputySec}说包保责任到村书记，村里反弹大。',
+        robust: '镇村两级包保，书记亲自包最难一户', aggressive: '责任全压村里，出了事问责村书记',
+        harmonious: '镇干部与村干部共同包保', delay: '名单先放着，人盯住就行',
+        member: 'deputySec', ally: 'police' },
+      { kind: 'town-direction', title: '镇域产业方向之争', object: '产业方向',
+        body: '镇里产业往哪走：{head}要园区扩园，{united}说民营小厂等着用地信号，县里只给一个方向名额。',
+        robust: '书记定调：保小厂用地，园区向存量要空间', aggressive: '扩园优先，小厂自己想办法',
+        harmonious: '分两期，首期保小厂', delay: '方向先不定，看县里风向',
+        member: 'head', ally: 'united' }
+    ],
+    townHead: [
+      { kind: 'fiscal', title: '镇财政保哪一项', object: '镇财政盘子',
+        body: '工资、村级运转、集镇维修三笔账撞车，{exec}说只能保两项，各村书记都来争。',
+        robust: '保工资与村级运转，维修分期并公开排序', aggressive: '借钱也要保集镇项目进度',
+        harmonious: '三项等比例压减', delay: '等县里转移支付到账再定',
+        member: 'exec', ally: 'viceSocial' },
+      { kind: 'coordination', title: '征地谈判卡住请镇长定', object: '征地谈判',
+        body: '征地补偿谈了四轮，村民代表要求按邻镇标准，{exec}说超上限要县里批，企业催开工。',
+        robust: '按上限签约，差额用就业安置补', aggressive: '强行清表，先开工再谈补偿',
+        harmonious: '先征无争议地块，争议地块再谈', delay: '等县里新标准下来再谈',
+        member: 'exec', ally: 'deputySec' },
+      { kind: 'member', title: '副镇长争项目资金', object: '项目资金',
+        body: '{exec}要扶贫车间补贴，{viceSocial}要敬老院维修钱，盘子只够一家，{sec}等着结果。',
+        robust: '按受益面排序，落选的排明年', aggressive: '两家都压，钱留给集镇建设',
+        harmonious: '两家各分一半，先保最急部分', delay: '资金先冻结，下月再议',
+        member: 'exec', ally: 'viceSocial' },
+      { kind: 'emergency', title: '防汛应急指挥', object: '防汛处置',
+        body: '强降雨致河堤两处渗水，{exec}报物资不够，沿河村干部连夜打电话要人要沙袋。',
+        robust: '亲自上堤，物资先保险段并转移群众', aggressive: '全镇停工上堤，先压舆情',
+        harmonious: '村里先处置，镇里补物资', delay: '等雨小了再统一处置',
+        member: 'exec', ally: 'deputySec' },
+      { kind: 'escalation', title: '县里考核压到镇里', object: '考核指标',
+        body: '县里安全生产考核要镇里关停小作坊，{viceSocial}说关停就失业三十人，村书记来求情。',
+        robust: '隐患整改达标才复产，就业帮扶同步', aggressive: '全部关停，先过考核再说',
+        harmonious: '先停高风险的，其余限期改', delay: '拖到考核组走了再处理',
+        member: 'viceSocial', ally: 'exec' },
+      { kind: 'supervision', title: '项目督查回报打折', object: '督查回报',
+        body: '人居环境报完成九成，实地看改厕只有六成，{superv}提醒别在考核数据上出事。',
+        robust: '逐村核实，差一项不报完成', aggressive: '约谈虚报村书记并通报',
+        harmonious: '先整改再核报，给一个月', delay: '按上报数先过考核',
+        member: 'superv', ally: 'exec' },
+      { kind: 'village-funds', title: '村级运转经费拨付', object: '村级经费',
+        body: '六个村运转经费拖欠两个月，村书记轮流来镇政府堵门，{exec}说镇财政先保工资。',
+        robust: '先拨一半保运转，余款与考核挂钩公示', aggressive: '全额拨付，镇项目先停',
+        harmonious: '按村大小分档拨付', delay: '等县里转移支付到账',
+        member: 'exec', ally: 'viceSocial' },
+      { kind: 'workshop', title: '扶贫车间订单续约', object: '车间订单',
+        body: '扶贫车间订单到期，企业要续补贴才留，{exec}说补贴没出处，脱贫户工资不能断。',
+        robust: '补贴与就业人数挂钩续一年，账目公开', aggressive: '全额补贴先留住企业',
+        harmonious: '镇村两级分担补贴', delay: '等县里新政策再定',
+        member: 'exec', ally: 'superv' },
+      { kind: 'road', title: '村道硬化排序', object: '村道排序',
+        body: '村道硬化指标只够三个村，八个村书记都来争，{viceSocial}说敬老院那条路最急。',
+        robust: '按人口与出行排序公示，落选的排明年', aggressive: '指标给征地村，保项目进度',
+        harmonious: '八个村切分指标，先修最烂段', delay: '指标先冻结，下月再分',
+        member: 'viceSocial', ally: 'exec' },
+      { kind: 'safety-close', title: '小作坊关停与就业', object: '作坊关停',
+        body: '县应急局要关停消防不过关的小作坊，三十人就业没着落，{viceSocial}请镇长拿方案。',
+        robust: '整改达标复产，就业帮扶同步对接', aggressive: '全部关停先过考核',
+        harmonious: '先停高风险的，其余限期改', delay: '拖到检查组走了再处理',
+        member: 'viceSocial', ally: 'deputySec' },
+      { kind: 'water-fee', title: '水费收缴与河道清淤', object: '清淤经费',
+        body: '河道清淤要钱，村民水费收缴率只有六成，{exec}说收不上来清淤只能停。',
+        robust: '清淤分段，水费收缴与村考核挂钩', aggressive: '镇财政垫资先清淤',
+        harmonious: '先清险段，其余明年', delay: '等汛期过了再说',
+        member: 'exec', ally: 'viceSocial' },
+      { kind: 'market', title: '集镇市场秩序整治', object: '集镇秩序',
+        body: '集镇占道经营整治，商户说一整治就关门，居民投诉天天打，{deputySec}怕引发群体事件。',
+        robust: '划定经营区，整治与疏导同步', aggressive: '集中清理占道，商户自行解决',
+        harmonious: '先整治主干道，支路保留摊位', delay: '维持现状，等县里统一行动',
+        member: 'deputySec', ally: 'exec' }
+    ],
+    townVice: [
+      { kind: 'coordination', title: '包村协调：村里事卡住', object: '包村协调',
+        body: '包村的村道硬化卡在占地补偿，两户村民不签字，村书记请你出面，{head}催进度。',
+        robust: '上门谈补偿与绕行方案，写进纪要', aggressive: '限村里本月清表并报告',
+        harmonious: '先修无争议段，争议段绕行', delay: '暂缓施工，维持现状',
+        member: 'head', ally: 'exec' },
+      { kind: 'escalation', title: '分管请示升级到镇长', object: '分管请示',
+        body: '分管领域请示超镇财政权限，县局不松口，村民等着答复，{exec}让你先拿方案。',
+        robust: '拿分期方案上镇长办公会', aggressive: '先干起来，手续后补',
+        harmonious: '先办无争议部分', delay: '请示先压着，等财政好转',
+        member: 'exec', ally: 'head' },
+      { kind: 'supervision', title: '分管督办回报打折', object: '分管督办',
+        body: '分管督办回报：报完成九成，实地六成，{superv}提醒别在数据上出事。',
+        robust: '逐项核实，差一项不结案', aggressive: '约谈虚报负责人并通报',
+        harmonious: '先结无差错部分，差错限期纠', delay: '按原报告认定，下轮再纠',
+        member: 'superv', ally: 'head' },
+      { kind: 'member', title: '向镇长争分管资金', object: '分管资金',
+        body: '分管领域缺口四成，{exec}说盘子紧，{head}让你拿出排序和村里自筹方案。',
+        robust: '按急难排序，村里自筹一部分再申请', aggressive: '要求全额保障，压其他口子',
+        harmonious: '分期兑现，保留通道', delay: '暂缓申请，等明年预算',
+        member: 'exec', ally: 'head' }
+    ],
+    streetSecretary: [
+      { kind: 'personnel', title: '社区书记人选拍板', object: '社区书记人选',
+        body: '{deputySec}报来社区书记两个人选，居民代表联名推老书记，{head}怕换人影响老旧小区改造。',
+        robust: '居民代表座谈听意见，工委会再定人选', aggressive: '工委直接任命老书记连任',
+        harmonious: '老书记任顾问，新人主持日常', delay: '人选先放着，社区先由副书记代管',
+        member: 'deputySec', ally: 'head' },
+      { kind: 'member', title: '{head}来争辖区协调拍板权', object: '协调拍板权',
+        body: '{head}说物业协调办事处能定，不必事事上工委会；{deputySec}担心书记被架空、社区不认。',
+        robust: '定规矩：涉社区书记与救助名单上工委会，物业协调主任定', aggressive: '协调事项一律报工委书记签批',
+        harmonious: '这次主任先协调，事后向工委会报告', delay: '先不表态，看居民反应',
+        member: 'head', ally: 'deputySec' },
+      { kind: 'upward', title: '向县委汇报网格口径', object: '汇报口径',
+        body: '县委下月听街道汇报，{head}想多报商圈，{superv}说救助初审问题不能美化。',
+        robust: '网格与救助报实数，问题清单带整改时限', aggressive: '只报商圈亮点，救助问题不提',
+        harmonious: '先报网格成绩，再报救助整改', delay: '推迟汇报，等复核结果出来',
+        member: 'superv', ally: 'head' },
+      { kind: 'escalation', title: '社区书记集体来街道要说法', object: '社区诉求',
+        body: '五个社区书记联名来街道：网格考核太重、社区经费拖欠，{deputySec}劝不住。',
+        robust: '书记接访：经费本月拨，网格指标向县里争取合并', aggressive: '通报带头社区书记，考核扣分',
+        harmonious: '先拨一半经费，指标按社区户数调整', delay: '让他们回去等县里口径',
+        member: 'deputySec', ally: 'npc' },
+      { kind: 'supervision', title: '社区监督督查回报', object: '社区监督',
+        body: '{superv}督查回报：两个社区救助初审有人情分，一个社区物业账目不公开。',
+        robust: '救助名单重公示，责任人问责，账目上墙', aggressive: '全街道社区账目集中清查',
+        harmonious: '先约谈社区书记，限期公开账目', delay: '等县纪委巡察来了再说',
+        member: 'superv', ally: 'npc' },
+      { kind: 'agenda', title: '工委会议题排期之争', object: '议题排期',
+        body: '工委会排了五个议题，{exec}要先议老旧小区，{deputySec}说舆情议题等不起，会开不完。',
+        robust: '书记排议程：改造与舆情先议，其余书面审议', aggressive: '砍掉两个议题，副主任通报批评',
+        harmonious: '分两次开会，急事先议', delay: '会议改期，议题再攒一攒',
+        member: 'superv', ally: 'npc' },
+      { kind: 'community-election', title: '社区换届风向', object: '换届人选',
+        body: '社区换届摸底：居民推举的人选与工委意图不一致，{deputySec}说硬推要出乱子。',
+        robust: '逐社区谈话摸底，程序内竞争，工委把关资格', aggressive: '工委直接定人选，换届走程序',
+        harmonious: '能人进班子任副职，正职按程序选', delay: '换届先推迟，等风向稳了',
+        member: 'deputySec', ally: 'npc' },
+      { kind: 'grid-party', title: '网格组织支部覆盖', object: '网格组织建设',
+        body: '县委组织部要求网格组织支部全覆盖，网格员里组织成员不够，{deputySec}说凑数要出问题。',
+        robust: '按实际覆盖报，缺口用在职组织成员报到补', aggressive: '先挂牌全覆盖，人员慢慢配',
+        harmonious: '先覆盖老旧小区网格', delay: '等县里新口径再报',
+        member: 'deputySec', ally: 'superv' },
+      { kind: 'county-assess', title: '街道考核排名垫底', object: '考核排名',
+        body: '街道考核排名倒数，县委组织部约谈工委书记，{head}说指标分解不合理。',
+        robust: '认账并拿整改清单，指标问题书面反映', aggressive: '会上申辩，排名不认',
+        harmonious: '先保下季指标，争议项慢慢谈', delay: '排名先放着，干好自己的',
+        member: 'head', ally: 'deputySec' },
+      { kind: 'units-party', title: '辖区单位组织共建', object: '共建资源',
+        body: '辖区单位组织关系在县里，工委想统筹共建资源，单位书记说听县里的。',
+        robust: '签共建清单，资源开放与责任写清', aggressive: '要求单位组织关系转街道',
+        harmonious: '先共建活动，资源逐步开放', delay: '维持现状，各管各的',
+        member: 'npc', ally: 'deputySec' },
+      { kind: 'stability-duty', title: '重点信访包案责任', object: '包案责任',
+        body: '县信访局压下重点积案包案名单，{deputySec}说源头在县级部门，街道包不住。',
+        robust: '工委书记包最难一案，源头问题报县里', aggressive: '责任全压社区，出了事问责社区书记',
+        harmonious: '街道社区共同包案', delay: '名单先放着，人盯住就行',
+        member: 'deputySec', ally: 'superv' },
+      { kind: 'direction', title: '街道治理方向定调', object: '治理方向',
+        body: '商圈整治与老旧小区改造争资源，{head}要先商圈，{npc}说居民代表等着改造信号。',
+        robust: '书记定调：改造优先，商圈保秩序', aggressive: '商圈优先，改造往后排',
+        harmonious: '分两期，首期各保一半', delay: '方向先不定，看县里风向',
+        member: 'head', ally: 'npc' }
+    ],
+    streetHead: [
+      { kind: 'fiscal', title: '街道经费保哪一项', object: '街道经费盘子',
+        body: '社区运转、网格员工资、老旧小区维修三笔账撞车，{exec}说只能保两项，各社区都来争。',
+        robust: '保社区运转与工资，维修分期并公开排序', aggressive: '挪用项目钱也要保改造进度',
+        harmonious: '三项等比例压减', delay: '等县里拨款到账再定',
+        member: 'exec', ally: 'viceSocial' },
+      { kind: 'coordination', title: '物业纠纷协调不动请主任定', object: '物业纠纷',
+        body: '小区物业要撤场，业委会没组建，{viceUrban}协调三轮无果，居民堵办事处。',
+        robust: '街道牵头组建业委会，过渡期社区托管', aggressive: '通报物业并上报县住建局处罚',
+        harmonious: '先保保洁保安，业委会同步组建', delay: '等居民自行协商出结果',
+        member: 'viceUrban', ally: 'deputySec' },
+      { kind: 'member', title: '副主任争经费互不相让', object: '经费分配',
+        body: '{viceSocial}要救助配套钱，{viceUrban}要消防整治钱，盘子只够一家，{sec}等着结果。',
+        robust: '按群众受益面排序，落选的排明年', aggressive: '两家都压，钱留给商圈整治',
+        harmonious: '两家各分一半，先保最急部分', delay: '经费先冻结，下月再议',
+        member: 'viceSocial', ally: 'viceUrban' },
+      { kind: 'emergency', title: '辖区突发事件处置', object: '突发处置',
+        body: '老旧小区水管爆裂淹了地下室，{viceUrban}报维修队不够，{deputySec}说网上已有视频在传。',
+        robust: '亲自到场，物资先保受灾户并公开进展', aggressive: '全面停水停电，先压舆情',
+        harmonious: '社区先处置，街道补物资', delay: '等水退了再统一处置',
+        member: 'viceUrban', ally: 'deputySec' },
+      { kind: 'escalation', title: '县级部门事项压到街道', object: '部门事项下压',
+        body: '县局把执法事项转街道处置，街道无执法权，{viceUrban}请你向县里要说法。',
+        robust: '书面回复：街道协调上报，执法请县局到场', aggressive: '直接退回，不接无权事项',
+        harmonious: '先处置隐患，执法手续县局补', delay: '先压着，等县里催了再说',
+        member: 'viceUrban', ally: 'exec' },
+      { kind: 'supervision', title: '网格督查回报打折', object: '督查回报',
+        body: '网格事件报办结九成，实地看只有六成，{superv}提醒别在考核数据上出事。',
+        robust: '逐网格核实，差一项不报办结', aggressive: '约谈虚报网格长并通报',
+        harmonious: '先整改再核报，给一个月', delay: '按上报数先过考核',
+        member: 'superv', ally: 'exec' },
+      { kind: 'elevator', title: '加装电梯出资之争', object: '电梯出资',
+        body: '老旧小区加装电梯，低层住户反对出资还索赔，{exec}协调四轮无果，住建局钱等着用。',
+        robust: '出资方案公示表决，低层补偿写进协议', aggressive: '多数同意就开工，低层自己维权',
+        harmonious: '先装无争议单元', delay: '等住户协商一致再说',
+        member: 'exec', ally: 'deputySec' },
+      { kind: 'relief-review', title: '救助名单复核签字', object: '救助复核',
+        body: '救助初审名单公示后举报关系户，{viceSocial}复核完请主任签字，社区书记怕得罪人。',
+        robust: '逐户复核签字，举报查实的一并公示', aggressive: '整批退回社区重报',
+        harmonious: '先签无争议户，争议户再核', delay: '签字先放着，等举报平息',
+        member: 'viceSocial', ally: 'superv' },
+      { kind: 'parking', title: '小区停车收费之争', object: '停车收费',
+        body: '小区停车收费要涨价，业委会与物业各说各话，居民堵办事处，{viceUrban}请主任定调。',
+        robust: '收费方案听证表决，账目公开再执行', aggressive: '支持物业涨价，先保运转',
+        harmonious: '先维持原价，服务达标再议', delay: '让业委会与物业自行协商',
+        member: 'viceUrban', ally: 'exec' },
+      { kind: 'units-open', title: '辖区单位停车场开放', object: '资源开放',
+        body: '辖区单位停车场夜间开放谈了半年，单位怕担责任，{npc}说代表建议已交县里。',
+        robust: '签开放协议，责任与费用写清', aggressive: '上报县里协调，单位必须开放',
+        harmonious: '先试点一个单位', delay: '等单位自己想通',
+        member: 'npc', ally: 'exec' },
+      { kind: 'grid-staff', title: '网格员工资与考核', object: '网格员待遇',
+        body: '网格员工资拖欠两个月，考核指标又加了，{viceSocial}说再拖人要走光。',
+        robust: '先补工资，考核指标向县里争取合并', aggressive: '考核加码，工资年底再说',
+        harmonious: '补一半工资，指标分社区调整', delay: '等县里拨款到账',
+        member: 'viceSocial', ally: 'exec' },
+      { kind: 'business-order', title: '商圈占道整治排序', object: '商圈整治',
+        body: '商圈占道整治，商户说一整治就关门，居民投诉天天打，{exec}怕引发群体事件。',
+        robust: '划定经营区，整治与疏导同步', aggressive: '集中清理占道，商户自行解决',
+        harmonious: '先整治主干道，支路保留摊位', delay: '维持现状，等县里统一行动',
+        member: 'exec', ally: 'deputySec' }
+    ],
+    streetVice: [
+      { kind: 'coordination', title: '包社区协调：物业事卡住', object: '包社区协调',
+        body: '包社区的电梯加装卡在低层住户反对，社区书记请你出面，{head}催进度。',
+        robust: '上门谈补偿与方案调整，写进纪要', aggressive: '限社区本月表决并报告',
+        harmonious: '先装无争议单元，争议单元再谈', delay: '暂缓加装，维持现状',
+        member: 'head', ally: 'exec' },
+      { kind: 'escalation', title: '分管请示升级到主任', object: '分管请示',
+        body: '分管领域请示超街道权限，县局不松口，居民等着答复，{exec}让你先拿方案。',
+        robust: '拿分期方案上主任办公会', aggressive: '先干起来，手续后补',
+        harmonious: '先办无争议部分', delay: '请示先压着，等县局松口',
+        member: 'exec', ally: 'head' },
+      { kind: 'supervision', title: '分管督办回报打折', object: '分管督办',
+        body: '分管督办回报：报完成九成，实地六成，{superv}提醒别在数据上出事。',
+        robust: '逐项核实，差一项不结案', aggressive: '约谈虚报负责人并通报',
+        harmonious: '先结无差错部分，差错限期纠', delay: '按原报告认定，下轮再纠',
+        member: 'superv', ally: 'head' },
+      { kind: 'member', title: '向主任争分管经费', object: '分管经费',
+        body: '分管领域缺口四成，{exec}说盘子紧，{head}让你拿出排序和社区自筹方案。',
+        robust: '按急难排序，社区自筹一部分再申请', aggressive: '要求全额保障，压其他口子',
+        harmonious: '分期兑现，保留通道', delay: '暂缓申请，等明年预算',
+        member: 'exec', ally: 'head' }
+    ],
+    standing: [
+      { kind: 'agenda', title: '分管系统议题上会准备', object: '上会议题',
+        body: '分管系统议题要上常委会，{office}提醒材料要补风险评估，{sec}看重程序。',
+        robust: '补齐风险评估，会前先沟通', aggressive: '材料照报，会上再解释',
+        harmonious: '先专题协调再上会', delay: '议题撤下，下次再报',
+        member: 'office', ally: 'sec' },
+      { kind: 'member', title: '常委分工督办事项', object: '分工督办',
+        body: '{sec}交办的分工督办到期，承办部门报完成，{superv}说核查对不上。',
+        robust: '亲自核查，属实才向书记回报', aggressive: '通报假完成并问责',
+        harmonious: '先整改，核查后回报', delay: '按部门报告先回报',
+        member: 'superv', ally: 'sec' },
+      { kind: 'escalation', title: '分管系统请示升级', object: '系统请示',
+        body: '分管系统请示超权限，{head}说政府没钱，{sec}让你拿意见上会。',
+        robust: '拿分期方案，责任边界写清', aggressive: '要求常委会直接定资金',
+        harmonious: '先保急难部分，其余排队', delay: '请示先放着，等时机',
+        member: 'head', ally: 'sec' }
+    ]
+  };
+  /* ---- 双重身份供给：条线/班子/交叉按 3/2/1 装箱 ----
+   * 条线事务县级走专线处境+旧种子（ensureSeedSupply 封顶），乡镇/
+   * 街道走基层落点池（村/社区决策对象，不下放县局事项）；班子事务
+   * 是会议+成员诉求/交办；交叉事务是条线事项上会、班子决定落回
+   * 本条线执行、书记县长对本条线施压。回报继承原类别。 */
+  var GRASSROOTS_LINE_OBJECTS = {
+    org: { town: ['村干部后备名单', '软弱涣散村整顿人选', '村级换届资格审查', '组织成员发展名额分配'],
+      street: ['社区书记后备名单', '网格支部书记人选', '社区换届资格审查', '组织成员发展名额分配'],
+      actor: '村/社区干部与成员代表', opponent: '宗族能人与老书记', act: '核人选资格与程序' },
+    prop: { town: ['村级广播与宣传栏口径', '集镇舆情苗头处置', '文明村创建排序', '农家书屋开放安排'],
+      street: ['社区宣传栏口径', '商圈舆情苗头处置', '文明社区创建排序', '社区活动室开放安排'],
+      actor: '居民与自媒体账号', opponent: '传谣账号与商户', act: '定口径并核实事实' },
+    culture: { town: ['村文化广场活动安排', '非遗展演场地排序', '农家书屋图书更新', '集镇文艺演出秩序'],
+      street: ['社区文化活动安排', '辖区文艺演出秩序', '社区图书室开放', '商圈文化活动审批'],
+      actor: '文艺队伍与居民', opponent: '占场队伍', act: '排场地与时段' },
+    superv: { town: ['村集体资产出租账目', '低保名单人情分线索', '扶贫车间补贴虚报线索', '村级工程验收账目'],
+      street: ['社区救助初审人情分线索', '社区账目公开走过场', '物业维修资金使用账目', '网格员考勤造假线索'],
+      actor: '举报群众', opponent: '涉事村/社区干部', act: '查账目与责任' },
+    united: { town: ['民营企业主座谈诉求', '民族村道路修缮排序', '宗教活动场所安全整改', '新阶层人士联谊安排'],
+      street: ['商圈民营商户诉求', '民族居民服务站点安排', '宗教活动场所安全整改', '新阶层人士联谊安排'],
+      actor: '民营企业主与代表人士', opponent: '拖欠账款单位', act: '协调诉求与政策兑现' },
+    pub: { town: ['集镇治安巡逻排班', '村级矛盾纠纷调解', '反诈宣传入户安排', '重点人员走访责任'],
+      street: ['商圈治安巡逻排班', '小区矛盾纠纷调解', '反诈宣传入户安排', '重点人员走访责任'],
+      actor: '辖区居民', opponent: '纠纷双方', act: '定巡逻与调解责任' },
+    polaff: { town: ['信访积案包案化解', '村级网格矛盾排查', '执法队与村干部配合', '重点群体稳控责任'],
+      street: ['信访积案包案化解', '社区网格矛盾排查', '联合执法配合安排', '重点群体稳控责任'],
+      actor: '信访群众', opponent: '推诿的责任单位', act: '定包案与化解时限' },
+    justice: { town: ['村级调解协议履行', '法律援助入户名额', '社区矫正对象走访', '村规民约合法性把关'],
+      street: ['小区调解协议履行', '法律援助入户名额', '社区矫正对象走访', '居民公约合法性把关'],
+      actor: '纠纷当事人', opponent: '拒绝履行的另一方', act: '核协议与救济渠道' },
+    agri: { town: ['粮食补贴名单复核', '高标准农田管护责任', '宅基地审批排序', '村集体资产发包'],
+      street: ['城郊菜地补贴复核', '集体资产发包', '农贸市场摊位排序', '城郊耕地保护巡查'],
+      actor: '种粮农户与村集体', opponent: '争地农户', act: '核名单与发包程序' },
+    water: { town: ['河道清淤段落排序', '灌溉水费收缴', '防汛物资村级储备', '饮水工程管护责任'],
+      street: ['内河清淤段落排序', '防汛物资社区储备', '供水管网抢修协调', '低洼小区排水安排'],
+      actor: '沿河村民/居民', opponent: '争先清淤的村/社区', act: '排段落与出资责任' },
+    dev: { town: ['集镇项目立项排序', '扶贫车间订单续约', '小商户扶持政策兑现', '镇域产业项目选址'],
+      street: ['商圈改造项目排序', '小商户扶持政策兑现', '辖区企业服务清单', '菜市场升级选址'],
+      actor: '入驻企业与商户', opponent: '争项目村/社区', act: '排项目与兑现条件' },
+    housing: { town: ['集镇危房排查排序', '村道与路灯维修排序', '自建房安全鉴定', '集镇市场改造分摊'],
+      street: ['老旧小区改造排序', '加装电梯出资协调', '物业撤场接管安排', '消防通道堵塞整治'],
+      actor: '住户与商户', opponent: '物业与施工方', act: '排改造顺序与出资' },
+    mca: { town: ['低保复核清退名单', '敬老院床位排序', '退役军人优抚走访', '困境儿童结对帮扶'],
+      street: ['救助初审复核名单', '独居老人结对帮扶', '退役军人优抚走访', '社区养老助餐排序'],
+      actor: '困难群众与退役军人', opponent: '关系户与经办干部', act: '核名单与帮扶责任' },
+    edu: { town: ['村小撤并与校车路线', '留守儿童托管安排', '幼儿园学位排序', '校园周边秩序整治'],
+      street: ['社区幼儿园学位排序', '托管机构秩序整治', '校园周边占道整治', '青少年活动场地安排'],
+      actor: '家长与学生', opponent: '争学位家庭', act: '排学位与接送责任' },
+    health: { town: ['村卫生室药品储备', '慢病随访名单复核', '医保报销入户宣传', '敬老院防疫安排'],
+      street: ['社区卫生站药品储备', '慢病随访名单复核', '医保报销入户宣传', '养老助餐点防疫安排'],
+      actor: '慢病患者与老人', opponent: '缺药卫生室/站', act: '核名单与药品调配' },
+    mem: { town: ['小作坊消防隐患整改', '森林防火巡查排班', '秸秆禁烧巡查责任', '防汛应急物资储备'],
+      street: ['九小场所消防隐患整改', '老旧小区消防通道整治', '防汛应急物资储备', '燃气隐患入户排查'],
+      actor: '作坊业主与居民', opponent: '拒整改业主', act: '定整改时限与停产边界' },
+    transport: { town: ['村道硬化排序', '危桥限行与维修', '客运班线停靠安排', '集镇停车秩序'],
+      street: ['小区周边停车秩序', '公交站点迁移协调', '商圈货运装卸时段', '背街小巷通行整治'],
+      actor: '出行村民/居民', opponent: '争路村/商户', act: '排维修顺序与通行规则' },
+    hrss: { town: ['公益性岗位名单排序', '脱贫户就业对接', '欠薪线索入户核实', '养老保险参保动员'],
+      street: ['公益性岗位名单排序', '失业人员就业对接', '欠薪线索入户核实', '养老保险参保动员'],
+      actor: '就业困难人员', opponent: '拖欠工资企业', act: '核名单与对接岗位' },
+    office: { town: ['镇委会议议题排期', '村级督查清单合并', '文件流转与值班安排', '考核材料口径统一'],
+      street: ['工委会议议题排期', '社区督查清单合并', '文件流转与值班安排', '考核材料口径统一'],
+      actor: '各办公室与村/社区', opponent: '重复报送的条线', act: '排议程并合并清单' },
+    npc: { town: ['代表建议办理排序', '民代会监督议题选择', '代表联络站活动安排', '村级事务公开督查'],
+      street: ['代表建议办理排序', '辖区监督议题选择', '代表联络站活动安排', '社区事务公开督查'],
+      actor: '人大代表与居民', opponent: '办理拖延单位', act: '排办理顺序与督查节点' },
+    fin: { town: ['村级运转经费分配', '镇财政保运转排序', '惠农补贴拨付复核', '村级债务化解排序'],
+      street: ['社区运转经费分配', '街道经费保运转排序', '惠民补贴拨付复核', '商圈管理经费分担'],
+      actor: '村/社区书记', opponent: '争经费单位', act: '核账目与拨付顺序' },
+    govOffice: { town: ['镇政府督办清单合并', '热线工单分派复核', '会议决定落实跟踪', '政务公开栏目更新'],
+      street: ['街道督办清单合并', '热线工单分派复核', '会议决定落实跟踪', '政务公开栏目更新'],
+      actor: '反映问题群众', opponent: '推诿办理单位', act: '分派工单并跟踪落实' }
+  };
+  var GRASSROOTS_FORMS = [
+    { kind: 'roster', tail: '名单公示后有人举报关系户，县里下月抽查。',
+      robust: '逐户复核名单并公示，举报线索一并核清', aggressive: '先停争议名单，申诉后再恢复',
+      harmonious: '先保无争议部分，争议户限期补证', delay: '名单先维持，等抽查来了再说' },
+    { kind: 'funding', tail: '钱只够办一半，各村/社区都来争排序。',
+      robust: '按受益人数与风险排序，先办最急一半', aggressive: '集中资金保一个点，其余明年再说',
+      harmonious: '各点分摊先行，缺口报县里争取', delay: '等县里拨款到账再排' },
+    { kind: 'complaint', tail: '群众联名反映两次，再拖要去县里上访。',
+      robust: '到现场核清诉求，当场定责任与时限', aggressive: '通报责任单位，限期整改并问责',
+      harmonious: '先解决无争议诉求，争议部分协商', delay: '先登记安抚，等风向过了再办' },
+    { kind: 'deadline', tail: '县里考核节点在月底，材料与现场对不上。',
+      robust: '按现场实数上报，缺口写清整改时限', aggressive: '连夜补齐材料，责任人现场督办',
+      harmonious: '先报已完成部分，剩余申请延期', delay: '按材料口径上报，现场以后再补' },
+    { kind: 'dispute', tail: '双方各执一词，村/社区干部怕得罪人不敢定。',
+      robust: '把双方叫到一起核证据，当场定调解方案', aggressive: '按规定直接裁定，不服走救济渠道',
+      harmonious: '先分开谈，再定分期履行方案', delay: '让双方冷静冷静，下月再调' },
+    { kind: 'staffing', tail: '经办人手不够，活压到一个人头上已两周。',
+      robust: '临时抽人补位，先保最急环节不断档', aggressive: '砍掉非急事项，人手全压这一件',
+      harmonious: '村/社区干部轮班协助，分段推进', delay: '按现有节奏慢慢办，逾期再解释' }
+  ];
+  function dualOpenCounts(core, profile) {
+    var counts = { line: 0, team: 0, cross: 0 };
+    openMatters(core).forEach(function (m) {
+      if (m.seatProfileId && m.seatProfileId !== profile.id && m.createdMonth < Math.max(1, core.month || 1)) return;
+      counts[MC.identityClassOf(core, m)] += 1;
+    });
+    return counts;
+  }
+  MC.dualOpenCounts = dualOpenCounts;
+  function dualMatterOptions(object, robust, aggressive, harmonious, delay, memberRole, allyRole) {
+    return teamOptions('member', { object: object, robust: robust, aggressive: aggressive,
+      harmonious: harmonious, delay: delay,
+      robustTeam: memberRole ? [{ role: memberRole, delta: 2 }] : [],
+      aggressiveTeam: memberRole ? [{ role: memberRole, delta: -3 }] : [],
+      harmoniousTeam: memberRole ? [{ role: memberRole, delta: 3 }] : [],
+      delayTeam: memberRole ? [{ role: memberRole, delta: -2 }] : [] });
+  }
+  function createGrassrootsLineMatter(core, profile, dual, seq) {
+    var month = Math.max(1, core.month || 1);
+    var line = dual.lines[(month + seq) % dual.lines.length];
+    var spec = GRASSROOTS_LINE_OBJECTS[line] || GRASSROOTS_LINE_OBJECTS.mca;
+    var objects = spec[dual.teamKind] || spec.town;
+    var cycle = Math.floor((month - 1) / Math.max(1, objects.length));
+    var object = objects[(month - 1 + seq * 2) % objects.length];
+    var form = GRASSROOTS_FORMS[(month - 1 + seq + cycle) % GRASSROOTS_FORMS.length];
+    var places = dual.teamKind === 'town' ? ['河西村','山前村','集镇区','临河村','南片村','北片村'] :
+      ['东风社区','老城社区','商圈片区','铁路宿舍区','新城社区','河滨社区'];
+    var place = places[(month + seq * 2 + cycle) % places.length];
+    var seedId = 'dual-grass-' + dual.role + '-' + line + '-' + month + '-' + seq;
+    if (core.matters.some(function (m) { return m.seedId === seedId; })) return null;
+    var localWord = dual.teamKind === 'town' ? '村' : '社区';
+    var actorText = spec.actor.replace(/村\/社区/g, localWord);
+    var opponentText = spec.opponent.replace(/村\/社区/g, localWord);
+    var tailText = form.tail.replace(/村\/社区/g, localWord);
+    var matter = MC.createMatter(core, {
+      seedId: seedId, title: object + '：' + place + '要定排序',
+      body: place + object + '卡在' + spec.act + '上，' + actorText + '等着答复，' +
+        opponentText + '不认账。' + tailText,
+      source: 'dual-grassroots-line', identityClass: 'line', dualRole: dual.role,
+      portfolioLine: line, kind: 'matter', weight: 2,
+      urgency: 74 + Math.floor(hash(seedId) * 16), impact: 58 + Math.floor(hash(seedId + 'i') * 22),
+      seatProfileId: profile.id,
+      seat: { line: line, band: profile.band, kind: 'deputy', scope: profile.scope },
+      seedLine: line, inboxSourceKind: 'dual-line', attentionCost: 1,
+      resources: { attention: 1 }, deadlineMonth: month + 2,
+      actors: [{ role: 'affected-group', name: actorText }, { role: 'counterparty', name: opponentText }],
+      context: { object: object, opponent: opponentText, resource: spec.act,
+        sticking: tailText, deadlineText: '本月内', decisionObject: object + '怎么定' },
+      options: dualMatterOptions(object, form.robust, form.aggressive, form.harmonious, form.delay)
+    });
+    /* 基层条线事务与本口长项目联动，否则项目只靠自动推进、条线账为零。 */
+    MC.ensureGrassrootsLineProjects(core, profile, dual);
+    var gpId = 'grassroots-' + dual.teamKind + '-' + dual.primaryLine + '-' + (seq % 2 + 1);
+    var gpFx = { robust: { progress: 1, quality: 5, legitimacy: 3, support: 3, momentum: 4 },
+      aggressive: { progress: 4, quality: -4, legitimacy: -5, support: -4, debt: 6, risk: 6, momentum: 5 },
+      harmonious: { progress: 0, quality: 3, legitimacy: 2, support: 3, momentum: 2 },
+      delay: { progress: -2, quality: -5, legitimacy: -4, support: -5, risk: 5, momentum: -8 } };
+    (matter.options || []).forEach(function (o) {
+      if (gpFx[o.strategy]) o.effects.project = Object.assign({ id: gpId }, gpFx[o.strategy]);
+    });
+    recordRepetition(core, matter);
+    return matter;
+  }
+  MC.ensureGrassrootsLineProjects = function (core, profile, dual) {
+    var line = dual.primaryLine;
+    var spec = GRASSROOTS_LINE_OBJECTS[line] || GRASSROOTS_LINE_OBJECTS.mca;
+    var objects = spec[dual.teamKind] || spec.town;
+    var place = dual.teamKind === 'town' ? '临湖镇' : '临湖街道';
+    return [0, 1].map(function (i) {
+      var id = 'grassroots-' + dual.teamKind + '-' + line + '-' + (i + 1);
+      var p = project(core, id);
+      if (!p) {
+        p = MC.newProject(id, place + objects[i % objects.length] + '提质', 18 - i * 2, line, dual.teamKind);
+        Object.assign(p, { progress: 16 - i * 4, quality: 57 - i, legitimacy: 59 - i,
+          support: 55 - i, risk: 15 + i, momentum: 58 - i * 3 });
+        p.ownerName = dual.teamKind === 'town' ? '镇政府与各村' : '街道办事处与各社区';
+        p.beneficiaries = spec.actor; p.responsibility = 0.42 - i * 0.04;
+        p.nodeActions = ['按节点推进并公开排序口径', '收缩范围先保最急村/社区',
+          '加码抢进度并接受反弹', '暂停等待县里口径'];
+        p.evaluation = '基层受益反馈与县级考核核验'; p.redlines = ['虚报完成', '关系户优先', '瞒报风险'];
+        p.verifiedMilestones = []; p.achievementAccount = 'line';
+        core.projects.push(p);
+      }
+      return p;
+    });
+  };
+  function dualDomain(core, profile, dual, seq) {
+    var month = Math.max(1, core.month || 1);
+    if (['town','street'].indexOf(dual.teamKind) >= 0) {
+      var line0 = dual.lines[(month + seq) % dual.lines.length];
+      var spec0 = GRASSROOTS_LINE_OBJECTS[line0] || GRASSROOTS_LINE_OBJECTS.mca;
+      var objects0 = spec0[dual.teamKind] || spec0.town;
+      return { line: line0, object: objects0[(month + seq + 2) % objects0.length],
+        actor: spec0.actor, opponent: spec0.opponent, resource: spec0.act,
+        sticking: spec0.act + '与班子决定衔接', robust: '按' + spec0.act + '拿方案上会，责任写清' };
+    }
+    var line = dual.lines[(month + seq) % dual.lines.length];
+    var lp = MC.LINE_PROFILES && MC.LINE_PROFILES[line];
+    var domains = lp && lp.domains && lp.domains.length ? lp.domains : [{ object: dual.portfolio,
+      actor: '服务对象', opponent: '承办单位', resource: dual.portfolio, sticking: '责任边界',
+      robust: '拿分期方案，责任边界写清' }];
+    var d = domains[(month + 2 + seq * 5) % domains.length];
+    return { line: line, object: d.object, actor: d.actor, opponent: d.opponent,
+      resource: d.resource, sticking: d.sticking, robust: d.robust };
+  }
+  function createCrossMatter(core, profile, dual, seq) {
+    var month = Math.max(1, core.month || 1);
+    var team = MC.ensureTeam(core, profile);
+    var d = dualDomain(core, profile, dual, seq);
+    var formIdx = (month - 1 + seq) % 4;
+    var secretary = teamMember(core, 'secretary'), head = teamMember(core, 'head');
+    var govRole = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice'].indexOf(dual.role) >= 0;
+    var chairRole = govRole ? 'head' : 'secretary';
+    var chair = teamMember(core, chairRole) || secretary || head;
+    var others = team.members.filter(function (m) { return !m.isPlayer && m.role !== chairRole; });
+    var member = others[Math.floor(hash((core.seed || 20261218) + '|cross-member|' + month + '|' + dual.role) * others.length)] || chair;
+    var meetingName = meetingNameFor(profile, govRole ? 'gov' : 'party');
+    if (formIdx === 0) {
+      /* 条线事项上会：本人是提出人，票数要自己挣。 */
+      return MC.createTeamMeetingMatter(core, profile, {
+        key: 'dual-cross-' + dual.role + '-' + d.line + '-' + month,
+        domain: dual.gov ? 'project' : 'reform',
+        meeting: govRole ? 'gov' : 'party',
+        title: d.object + '方案上会', risk: 58, identityClass: 'cross', portfolioLine: d.line,
+        proposerRole: dual.role,
+        body: '你分管的' + d.object + '要上' + meetingName + '：' + d.sticking + '，' +
+          memberLabel(member) + '担心动了他的分管盘子，' + memberLabel(chair) + '等你先拿意见。' });
+    }
+    var forms = [
+      null,
+      { title: '班子决定落到你分管口：' + d.object,
+        body: meetingName + '刚定下' + d.object + '方向，执行落到你分管口。' + d.opponent +
+          '说条件不够，' + memberLabel(member) + '等着看你怎么接，期限本月内。',
+        robust: '拆成节点逐项落实，缺口书面报' + (chair ? chair.title : '主要领导'),
+        aggressive: '压' + d.opponent + '限期全量落实，逾期问责',
+        harmonious: '先落实无争议部分，争议部分专题协调',
+        delay: '等配套条件齐了再启动执行' },
+      { title: (chair ? chair.title : '主要领导') + '追问你分管口：' + d.object,
+        body: memberLabel(chair) + '在会上点名' + d.object + '进度落后，' + d.actor +
+          '反映的问题还没解决。会上表态容易，回去怎么交账是真问题。',
+        robust: '当场报实数与补救节点，会后逐项销账',
+        aggressive: '当场承诺提前完成，回去压承办单位',
+        harmonious: '说明卡点，争取调整考核节点',
+        delay: '先表态重视，具体方案下月再报' },
+      { title: memberLabel(member) + '的诉求牵动你分管口',
+        body: memberLabel(member) + '来谈' + d.object + '：他的分管口要你这边让资源，' +
+          d.resource + '就这么多，让了你这边考核要掉。',
+        robust: '按受益与风险算账，能让的让、不能让的说清',
+        aggressive: '一口回绝，分管盘子不让',
+        harmonious: '各让一半，先保两边最急部分',
+        delay: '先拖一拖，等' + (chair ? chair.title : '主要领导') + '定调' }
+    ];
+    var f = forms[formIdx];
+    var seedId = 'dual-cross-' + dual.role + '-' + formIdx + '-' + month + '-' + seq;
+    if (core.matters.some(function (m) { return m.seedId === seedId; })) return null;
+    var matter = MC.createMatter(core, {
+      seedId: seedId, title: f.title, body: f.body,
+      source: 'team-cross', identityClass: 'cross', dualRole: dual.role, portfolioLine: d.line,
+      kind: 'matter', weight: 2, urgency: 80 + Math.floor(hash(seedId) * 12),
+      impact: 68 + Math.floor(hash(seedId + 'i') * 18), seatProfileId: profile.id,
+      seat: { line: d.line, band: profile.band, kind: 'chief', scope: profile.scope },
+      seedLine: d.line, inboxSourceKind: 'team-cross', attentionCost: 1,
+      resources: { attention: 1 }, deadlineMonth: month + 2,
+      actors: [{ role: 'team-member', name: memberLabel(member) },
+        { role: 'team-member', name: memberLabel(chair) }],
+      context: { object: d.object, opponent: memberLabel(member), resource: d.resource,
+        sticking: d.sticking, deadlineText: '本月内', decisionObject: d.object + '怎么定' },
+      team: { kind: 'cross', memberRole: member.role, allyRole: chairRole },
+      options: dualMatterOptions(d.object, f.robust, f.aggressive, f.harmonious, f.delay, member.role, chairRole)
+    });
+    recordRepetition(core, matter);
+    return matter;
+  }
+  function createTeamDemandMatter(core, profile, dual, seq) {
+    var month = Math.max(1, core.month || 1);
+    var team = MC.ensureTeam(core, profile);
+    var others = team.members.filter(function (m) { return !m.isPlayer; });
+    var member = others[(month - 1 + seq * 3) % others.length];
+    var chairRole = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice'].indexOf(dual.role) >= 0 ? 'head' : 'secretary';
+    var chair = teamMember(core, chairRole) || others[0];
+    var forms = [
+      { title: memberLabel(member) + '来谈分工配合',
+        body: memberLabel(member) + '说上次会议决定里有两项要你配合，' + member.portfolio +
+          '那边等着回话。配合要占你分管口的人手，不配合下次议题他不松口。',
+        robust: '当场定配合清单与时限，互相留痕', aggressive: '回绝额外配合，各管各的盘子',
+        harmonious: '先配合最急一项，其余排队', delay: '先答应下来，排期以后再说' },
+      { title: (chair ? chair.title : '主要领导') + '交办：班子谈话',
+        body: memberLabel(chair) + '交办你找' + memberLabel(member) + '谈一次：' +
+          '最近会上意见对立传到下面，谈不拢下次议题更难过。',
+        robust: '先听诉求再谈分工，谈完向' + (chair ? chair.title : '主要领导') + '回报',
+        aggressive: '直接传达决定，要求服从大局', harmonious: '先约饭局缓和，再谈正事',
+        delay: '等对方气消了再谈' },
+      { title: '会议议题排期要你表态',
+        body: '下次会议议题排了六个，' + memberLabel(member) + '的议题与你的议题撞期，' +
+          '只能先上一个。让了，你分管口的节点要顺延一个月。',
+        robust: '按风险与期限排序，谁急谁先上', aggressive: '坚持自己的议题先上',
+        harmonious: '两个议题各缩一半同会上', delay: '都往后放，等材料更成熟' },
+      { title: memberLabel(member) + '请你站台',
+        body: memberLabel(member) + '下基层调研请你同行站台，' + member.portfolio +
+          '的事要借你的分管口背书。去了要表态，不去显得班子不团结。',
+        robust: '同行但只谈自己分管口，不替他背书', aggressive: '拒绝站台，各管各的',
+        harmonious: '派副职同行，自己电话表态', delay: '先答应，临行再找理由推掉' }
+    ];
+    var f = forms[(month - 1 + seq + Math.floor(hash(dual.role) * forms.length)) % forms.length];
+    var seedId = 'dual-team-' + dual.role + '-' + month + '-' + seq;
+    if (core.matters.some(function (m) { return m.seedId === seedId; })) return null;
+    var matter = MC.createMatter(core, {
+      seedId: seedId, title: f.title, body: f.body,
+      source: 'team-member', identityClass: 'team', dualRole: dual.role,
+      kind: 'matter', weight: 2, urgency: 72 + Math.floor(hash(seedId) * 14),
+      impact: 60 + Math.floor(hash(seedId + 'i') * 18), seatProfileId: profile.id,
+      seat: { line: profile.line, band: profile.band, kind: 'chief', scope: profile.scope },
+      seedLine: profile.line, inboxSourceKind: 'team-member', attentionCost: 1,
+      resources: { attention: 1 }, deadlineMonth: month + 2,
+      actors: [{ role: 'team-member', name: memberLabel(member) }],
+      context: { object: '班子配合', opponent: memberLabel(member), resource: '班子议程',
+        sticking: '分工配合与议程排序', deadlineText: '本月内', decisionObject: '怎么配合' },
+      team: { kind: 'member', memberRole: member.role, allyRole: chairRole },
+      options: dualMatterOptions('班子配合', f.robust, f.aggressive, f.harmonious, f.delay, member.role, chairRole)
+    });
+    recordRepetition(core, matter);
+    return matter;
+  }
+  MC.ensureDualSupply = function (core, profile) {
+    var dual = MC.dualIdentityFor(profile);
+    if (!dual) return [];
+    MC.ensureTeam(core, profile);
+    MC.ensureLeadershipProjects(core, profile);
+    var month = Math.max(1, core.month || 1);
+    var created = [];
+    var counts = dualOpenCounts(core, profile);
+    /* 班子事务：每月一次会议（常委/政府班子/列席）+ 成员诉求/交办。 */
+    var openMeeting = openMatters(core).some(function (m) {
+      return m.meeting && m.meeting.topic && MC.identityClassOf(core, m) === 'team';
+    });
+    if (counts.team < dual.mix.team && !openMeeting) {
+      var kind = dual.teamKind;
+      var topicPool = kind === 'town' ? TOWN_MEETING_TOPICS :
+        kind === 'street' ? STREET_MEETING_TOPICS : MEETING_TOPICS;
+      var wantGov = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice'].indexOf(dual.role) >= 0;
+      var topics = topicPool.filter(function (t) { return wantGov ? t.meeting === 'gov' : t.meeting === 'party'; });
+      var start = Math.floor(hash((core.seed || 20261218) + '|dual-meeting|' + dual.role) * topics.length);
+      var def = topics[(start + month - 1) % topics.length];
+      var proposerRole = def.meeting === 'party' ?
+        ({ personnel: 'org', discipline: 'superv', stability: 'deputySec', propaganda: 'prop',
+           reform: 'deputySec', project: 'head', fiscal: 'exec', livelihood: 'viceSocial' }[def.domain] || 'office') :
+        ({ fiscal: 'exec', project: 'viceStanding', livelihood: 'viceSocial',
+           emergency: 'policeVice', personnel: 'org' }[def.domain] || 'exec');
+      if (proposerRole === dual.role || !teamMember(core, proposerRole))
+        proposerRole = def.meeting === 'party' ? 'secretary' : 'head';
+      var meeting = MC.createTeamMeetingMatter(core, profile,
+        Object.assign({}, def, { proposerRole: proposerRole }));
+      if (meeting) { created.push(meeting); counts.team += 1; }
+    }
+    var guard = 0;
+    while (counts.team < dual.mix.team && guard < 6) {
+      guard += 1;
+      var demand = createTeamDemandMatter(core, profile, dual, guard);
+      if (!demand) continue;
+      created.push(demand); counts.team += 1;
+    }
+    guard = 0;
+    while (counts.cross < dual.mix.cross && guard < 6) {
+      guard += 1;
+      var cross = createCrossMatter(core, profile, dual, guard);
+      if (!cross) continue;
+      created.push(cross); counts.cross += 1;
+    }
+    if (['town','street'].indexOf(dual.teamKind) >= 0) {
+      guard = 0;
+      while (counts.line < dual.mix.line && guard < 8) {
+        guard += 1;
+        var grass = createGrassrootsLineMatter(core, profile, dual, guard);
+        if (!grass) continue;
+        created.push(grass); counts.line += 1;
+      }
+    }
+    return created;
+  };
+  MC.ensureLeadershipSupply = function (core, profile, forceQuota) {
+    var role = MC.playerTeamRole(profile);
+    if (!role) return [];
+    var team = MC.ensureTeam(core, profile), b = bandInfo(profile.band || 'county');
+    if (team.lastDecayMonth !== Math.max(1, core.month || 1)) {
+      team.lastDecayMonth = Math.max(1, core.month || 1);
+      team.members.forEach(function (m) {
+        if (!m.isPlayer && Math.abs(m.relation) > 15)
+          m.relation += m.relation > 0 ? -1 : 1;
+      });
+    }
+    if (['secretary','head','deputySec','exec','viceSocial'].indexOf(role) >= 0)
+      MC.ensureLeadershipProjects(core, profile);
+    var month = Math.max(1, core.month || 1);
+    var kind = teamKind(profile);
+    var quota = forceQuota || (kind === 'town' || kind === 'street' ?
+      { secretary: 4, head: 4, deputySec: 3, exec: 3, viceSocial: 2 }[role] || 2 :
+      { secretary: 5, head: 4, deputySec: 3, exec: 3, viceSocial: 2 }[role] || 1);
+    var openTeam = openMatters(core).filter(function (m) {
+      return m.source && m.source.indexOf('team-') === 0 && !MC.isReturnMatter(m);
+    }).length;
+    var created = [];
+    function memberRef(r) {
+      var m = teamMember(core, r);
+      return m ? m.title + m.name : (b[r] || '班子成员');
+    }
+    /* 会议议题：书记/县长/专职副书记/常务每月一件，常委/副县长隔月一件。 */
+    var meetingDue = quota >= 4 || month % 2 === 1;
+    var openMeeting = openMatters(core).some(function (m) { return m.meeting && m.meeting.topic; });
+    if (meetingDue && !openMeeting && openTeam + created.length < quota) {
+      var topicPool = kind === 'town' ? TOWN_MEETING_TOPICS :
+        kind === 'street' ? STREET_MEETING_TOPICS : MEETING_TOPICS;
+      var topics = topicPool.filter(function (t) {
+        if (role === 'secretary' || role === 'deputySec') return t.meeting === 'party';
+        if (role === 'head' || role === 'exec' || role === 'viceSocial') return t.meeting === 'gov';
+        return t.meeting === 'party';
+      });
+      var idx = Math.floor(hash((core.seed || 20261218) + '|meeting|' + role + '|' +
+        Math.floor((month - 1) / 1)) * topics.length);
+      /* 按月轮换保证议题不连月重复：以月份为序取题，哈希只定起点。 */
+      var start = Math.floor(hash((core.seed || 20261218) + '|meeting-start|' + role) * topics.length);
+      var def = topics[(start + month - 1) % topics.length];
+      var proposerRole = def.meeting === 'party' ?
+        ({ personnel: 'org', discipline: 'superv', stability: 'deputySec', propaganda: 'prop',
+           reform: 'deputySec', project: 'head', fiscal: 'exec', livelihood: 'viceSocial' }[def.domain] || 'office') :
+        ({ fiscal: 'exec', project: 'viceStanding', livelihood: 'viceSocial',
+           emergency: 'policeVice', personnel: 'org' }[def.domain] || 'exec');
+      if (proposerRole === role || !teamMember(core, proposerRole))
+        proposerRole = def.meeting === 'party' ? (teamMember(core, 'office') ? 'office' : 'deputySec') : 'exec';
+      created.push(MC.createTeamMeetingMatter(core, profile,
+        Object.assign({}, def, { proposerRole: proposerRole })));
+    }
+    if (quota === 1 && !meetingDue) return created;
+    var poolKey = kind === 'town' ?
+        (role === 'secretary' ? 'townSecretary' : role === 'head' ? 'townHead' : 'townVice') :
+      kind === 'street' ?
+        (role === 'secretary' ? 'streetSecretary' : role === 'head' ? 'streetHead' : 'streetVice') :
+      TEAM_MATTER_POOLS[role] ? role : role === 'viceSocial' ? 'vice' : 'standing';
+    var pool = TEAM_MATTER_POOLS[poolKey];
+    var guard = 0;
+    while (openTeam + created.length < quota && guard < pool.length * 2) {
+      guard += 1;
+      var start2 = Math.floor(hash((core.seed || 20261218) + '|team|' + role) * pool.length);
+      var item = pool[(start2 + month - 1 + guard - 1) % pool.length];
+      var cycle = Math.floor((month - 1) / pool.length);
+      var seedId = 'team-' + role + '-' + item.kind + '-' + cycle + '-' + created.length + '-' + month;
+      if (core.matters.some(function (m) { return m.seedId === seedId; })) continue;
+      var extra = {};
+      ['sec','head','deputySec','exec','org','prop','superv','polaff','united','office','govOffice',
+       'viceStanding','policeVice','police','npc','viceAgri','viceIndustry','viceSocial','viceUrban'].forEach(function (r) {
+        extra[r] = memberRef(r);
+      });
+      var member = teamMember(core, item.member), ally = teamMember(core, item.ally);
+      var variantPlaces = kind === 'town' ? ['河西村','山前村','集镇区','临河村','南片村','北片村','移民新村','老村部'] :
+        kind === 'street' ? ['东风社区','老城社区','商圈片区','铁路宿舍区','新城社区','河滨社区','厂矿家属区','城乡接合部'] :
+        ['城关镇','临河乡','开发区','老城区','南片乡镇','北片乡镇','工业园区','城乡接合部'];
+      var variant = variantPlaces[(cycle * 3 + created.length + month) % variantPlaces.length];
+      var matter = MC.createMatter(core, {
+        seedId: seedId, title: fillText(item.title, core, profile, extra),
+        body: fillText(item.body, core, profile, extra) + ({ secretary: '书记不定调，下面没人敢动，期限本月内。',
+          head: '钱与排序不定，部门就停摆，期限本月内。',
+          townSecretary: '村里都看着镇委表态，期限本月内。',
+          townHead: '村书记等着镇政府答复，期限本月内。',
+          streetSecretary: '社区都看着工委表态，期限本月内。',
+          streetHead: '居民等着办事处答复，期限本月内。' }[poolKey] || '期限本月内。'),
+        source: 'team-' + item.kind, identityClass: 'team', dualRole: role, kind: 'matter', weight: 2,
+        urgency: 78 + Math.floor(hash(seedId) * 14), impact: 66 + Math.floor(hash(seedId + 'i') * 20),
+        seatProfileId: profile.id,
+        seat: { line: profile.line, band: profile.band, kind: 'chief', scope: profile.scope },
+        seedLine: profile.line, inboxSourceKind: 'team-' + item.kind, attentionCost: 1,
+        resources: { attention: 1 }, deadlineMonth: month + 2,
+        actors: [{ role: 'team-member', name: memberLabel(member) },
+          { role: 'team-member', name: memberLabel(ally) }],
+        context: { object: item.object, opponent: memberLabel(member), resource: '班子议程',
+          sticking: '班子意见与责任边界', deadlineText: '本月内', decisionObject: '怎么定' },
+        team: { kind: item.kind, memberRole: item.member, allyRole: item.ally },
+        options: teamOptions('member', { object: item.object,
+          robust: fillText(item.robust, core, profile, extra) + (cycle ? '，先在' + variant + '落地' : ''),
+          aggressive: fillText(item.aggressive, core, profile, extra),
+          harmonious: fillText(item.harmonious, core, profile, extra),
+          delay: fillText(item.delay, core, profile, extra) + (cycle ? '，' + variant + '先维持现状' : ''),
+          robustTeam: [{ role: item.member, delta: 2 }, { role: item.ally, delta: 1 }],
+          aggressiveTeam: [{ role: item.member, delta: -3 }],
+          harmoniousTeam: [{ role: item.member, delta: 3 }, { role: item.ally, delta: 1 }],
+          delayTeam: [{ role: item.member, delta: -2 }] }).sort(function (a, b2) {
+          /* 选项顺序按事项轮换，不让玩家背位置 */
+          var order = { robust: 0, aggressive: 1, harmonious: 2, delay: 3 };
+          var shift = Math.floor(hash(seedId + '|optorder') * 4);
+          return ((order[a.strategy] + shift) % 4) - ((order[b2.strategy] + shift) % 4);
+        })
+      });
+      created.push(matter);
+    }
+    created.forEach(function (m) { recordRepetition(core, m); });
+    return created;
+  };
+
+  /* 乡镇/街道科员属地处境：动词是查清、初审、汇报、留痕，不拍板。 */
+  var TERRITORIAL_STAFF_POOLS = {
+    town: [
+      { kind: 'village', title: '包村走访：低保户情况核实', object: '低保核实',
+        body: '包村走访发现一户低保户子女已就业，村干部说先别动名单，县民政局下月抽查。',
+        robust: '入户核实收入，留痕后报镇里复核', aggressive: '直接建议取消并通报村里',
+        harmonious: '先核实情况，宽限期后再调整', delay: '先不报，等抽查来了再说' },
+      { kind: 'land', title: '征地丈量：村民对面积有异议', object: '征地丈量',
+        body: '征地丈量时两户村民对面积有异议，村书记催签字，副镇长让你先把表交上去。',
+        robust: '复测并拍照留痕，异议写进附表上报', aggressive: '按原面积上报，异议不记录',
+        harmonious: '先签无争议户，争议户复测后再签', delay: '丈量表先压着，等村民想通' },
+      { kind: 'safety', title: '小作坊隐患排查记录', object: '隐患排查',
+        body: '排查发现小作坊消防通道堵死，业主是村里能人，镇里要求隐患台账月底清零。',
+        robust: '拍照登记并下整改单，报副镇长督办', aggressive: '直接上报县应急局要求停产',
+        harmonious: '先清通道，其余隐患限期改', delay: '台账先写已整改，下月再看' },
+      { kind: 'petition', title: '信访件初核：集体资产出租', object: '信访初核',
+        body: '县纪委转来信访件：村集体资产低价出租。材料缺口大，镇纪委让你一周内反馈初核。',
+        robust: '调合同与账目，初核意见留痕上报', aggressive: '直接建议问责村书记',
+        harmonious: '先核合同程序，价格问题请评估', delay: '材料先放着，等村里补齐' }
+    ],
+    street: [
+      { kind: 'grid', title: '网格走访：独居老人情况核实', object: '网格走访',
+        body: '网格走访发现独居老人子女失联，社区书记说先别上报，街道下月考核网格办结率。',
+        robust: '入户核实并登记，报社区与街道复核', aggressive: '直接上报县民政局要求安置',
+        harmonious: '先联系亲属与志愿者结对，再上报', delay: '先不报，等考核过了再说' },
+      { kind: 'relief', title: '救助初审：材料与实际对不上', object: '救助初审',
+        body: '救助初审材料显示无收入，走访发现申请人在商圈摆摊，社区干部催你签字。',
+        robust: '复核收入并留痕，初审意见如实上报', aggressive: '直接退回并通报社区',
+        harmonious: '先核实摆摊收入，再定初审意见', delay: '材料先压着，等申请人补齐' },
+      { kind: 'property', title: '物业投诉登记：电梯停运', object: '物业投诉',
+        body: '小区电梯停运三天，居民堵社区要求街道接管，物业说维修基金没批下来。',
+        robust: '登记诉求并拍照，报副主任协调住建局', aggressive: '直接上报要求处罚物业',
+        harmonious: '先协调临时维修，基金手续同步办', delay: '登记先放着，等物业自己修' },
+      { kind: 'safety', title: '九小场所隐患排查记录', object: '隐患排查',
+        body: '排查发现餐饮店燃气隐患，业主说街道没执法权管不着，台账月底要清零。',
+        robust: '拍照登记并下提示单，报副主任上报县局', aggressive: '直接上报县应急局要求停业',
+        harmonious: '先改燃气隐患，其余限期改', delay: '台账先写已整改，下月再看' }
+    ]
+  };
+  MC.ensureTerritorialStaffSupply = function (core, profile) {
+    var kind = teamKind(profile);
+    if ((kind !== 'town' && kind !== 'street') || profile.seat !== 'staff') return [];
+    var month = Math.max(1, core.month || 1);
+    var open = openMatters(core).filter(function (m) {
+      return m.source && m.source.indexOf('territorial-') === 0 && !MC.isReturnMatter(m);
+    }).length;
+    var pool = TERRITORIAL_STAFF_POOLS[kind], created = [], guard = 0;
+    while (open + created.length < 2 && guard < pool.length * 2) {
+      guard += 1;
+      var item = pool[(month - 1 + guard - 1) % pool.length];
+      var seedId = 'territorial-' + kind + '-staff-' + item.kind + '-' + month + '-' + created.length;
+      if (core.matters.some(function (m) { return m.seedId === seedId; })) continue;
+      created.push(MC.createMatter(core, {
+        seedId: seedId, title: item.title, body: item.body + '期限本月内。',
+        source: 'territorial-' + item.kind, kind: 'matter', weight: 2,
+        urgency: 74 + Math.floor(hash(seedId) * 14), impact: 55,
+        seatProfileId: profile.id,
+        seat: { line: profile.line, band: profile.band, kind: 'staff', scope: profile.scope },
+        seedLine: profile.line, inboxSourceKind: 'territorial-' + item.kind, attentionCost: 1,
+        resources: { attention: 1 }, deadlineMonth: month + 2,
+        context: { object: item.object, opponent: '村/社区干部', resource: '属地台账',
+          sticking: '初审与留痕', deadlineText: '本月内', decisionObject: '怎么核实上报' },
+        options: teamOptions('member', { object: item.object, robust: item.robust,
+          aggressive: item.aggressive, harmonious: item.harmonious, delay: item.delay })
+      }));
+    }
+    created.forEach(function (m) { recordRepetition(core, m); });
+    return created;
+  };
+  MC.ensureLeadershipFill = function (core, profile) {
+    if (MC.dualIdentityFor && MC.dualIdentityFor(profile)) return MC.ensureDualSupply(core, profile);
+    if (!MC.isLeadershipProfile(profile)) return [];
+    var open = openMatters(core);
+    var returnOpen = open.filter(MC.isReturnMatter).length;
+    var nonReturnOpen = open.length - returnOpen;
+    var inboxSize = profile.inboxSize || 6;
+    var returnCap = profile.returnCap == null ? Math.floor(inboxSize * 0.34) : profile.returnCap;
+    var need = inboxSize - nonReturnOpen - Math.min(returnOpen, returnCap);
+    if (need <= 0) return [];
+    var openTeam = open.filter(function (m) {
+      return m.source && m.source.indexOf('team-') === 0 && !MC.isReturnMatter(m);
+    }).length;
+    return MC.ensureLeadershipSupply(core, profile, openTeam + need);
+  };
+  MC.runLeadershipTerm = function (roleInput, strategy, seed, months) {
+    var s = {}; MC.init(s); var core = s.core2; core.seed = seed || 20261218;
+    var profile = MC.seatProfileFor(roleInput);
+    core.month = 1; core.seatProfileId = profile.id; core.seatProfile = profile;
+    MC.ensureTeam(core, profile); MC.ensureLeadershipProjects(core, profile);
+    months = months || 60;
+    var inboxTotal = 0, emptyMonths = 0, sources = {}, returns = 0, samples = [];
+    var identityCounts = { line: 0, team: 0, cross: 0 };
+    for (var m = 1; m <= months; m++) {
+      var agenda = MC.buildAgenda(core, profile);
+      inboxTotal += agenda.length;
+      if (!agenda.length) emptyMonths += 1;
+      agenda.forEach(function (x) {
+        sources[x.inboxSourceKind || x.source] = (sources[x.inboxSourceKind || x.source] || 0) + 1;
+        identityCounts[MC.identityClassOf(core, x)] += 1;
+        if (MC.isReturnMatter(x)) returns += 1;
+      });
+      if (m <= 2) samples.push({ month: m, matters: agenda.map(function (x) {
+        return { title: x.title, body: x.body, source: x.inboxSourceKind || x.source,
+          identityClass: MC.identityClassOf(core, x), portfolioLine: x.portfolioLine || x.seedLine || null,
+          options: MC.optionsForMatter(x).map(function (o) { return o.label; }) };
+      }) });
+      MC.handleInboxMonth(core, strategy, null);
+      if (m < months) MC.advanceMonth(core, seed || 20261218);
+      else { MC.advanceProjects(core, seed || 20261218); MC.closePerfYear(core); }
+    }
+    var meetings = (core.team && core.team.meetings) || [];
+    var outcomes = {};
+    meetings.forEach(function (x) { outcomes[x.outcome] = (outcomes[x.outcome] || 0) + 1; });
+    var achievementByAccount = { line: 0, leadership: 0, other: 0 };
+    (core.achievementLedger || []).forEach(function (row) {
+      var account = row.account || (String(row.projectId || '').indexOf('leadership-') === 0 ? 'leadership' : 'line');
+      achievementByAccount[account] = (achievementByAccount[account] || 0) + row.amount;
+    });
+    if (core.archive && core.archive.achievementByAccount)
+      Object.keys(core.archive.achievementByAccount).forEach(function (k) {
+        achievementByAccount[k] = (achievementByAccount[k] || 0) + core.archive.achievementByAccount[k];
+      });
+    Object.keys(achievementByAccount).forEach(function (k) {
+      achievementByAccount[k] = Math.round(achievementByAccount[k] * 100) / 100;
+    });
+    var perfByIdentity = {};
+    (core.ledgerEntries || []).forEach(function (e) {
+      if (!e.perf || !e.perf.identityClass) return;
+      var bucket = perfByIdentity[e.perf.identityClass] =
+        perfByIdentity[e.perf.identityClass] || { weighted: 0, weight: 0, count: 0 };
+      bucket.weighted += e.perf.score * e.perf.weight; bucket.weight += e.perf.weight; bucket.count += 1;
+    });
+    if (core.archive && core.archive.perfByIdentity)
+      Object.keys(core.archive.perfByIdentity).forEach(function (k) {
+        var src = core.archive.perfByIdentity[k];
+        var bucket = perfByIdentity[k] = perfByIdentity[k] || { weighted: 0, weight: 0, count: 0 };
+        bucket.weighted += src.weighted; bucket.weight += src.weight; bucket.count += src.count;
+      });
+    Object.keys(perfByIdentity).forEach(function (k) {
+      var b = perfByIdentity[k];
+      b.average = b.weight ? Math.round(b.weighted / b.weight * 10) / 10 : null;
+      delete b.weighted;
+    });
+    return { role: MC.playerTeamRole(profile), title: profile.title, strategy: strategy,
+      dualIdentity: MC.dualIdentityFor(profile), identityCounts: identityCounts,
+      achievementByAccount: achievementByAccount, perfByIdentity: perfByIdentity,
+      months: months, inboxTotal: inboxTotal, inboxCapacity: months * (profile.inboxSize || 6),
+      emptyMonths: emptyMonths, sources: sources, returns: returns,
+      ledgers: core.ledgers, perfHistory: core.perfHistory,
+      meetings: meetings.length, meetingOutcomes: outcomes,
+      members: core.team ? core.team.members.map(function (x) {
+        return { role: x.role, name: x.name, title: x.title, portfolio: x.portfolio,
+          trait: x.trait, relation: x.relation, stance: x.stance, isPlayer: x.isPlayer };
+      }) : [],
+      projects: core.projects.map(function (p) {
+        return { id: p.id, name: p.name, status: p.status, progress: Math.round(p.progress),
+          quality: Math.round(p.quality), debt: Math.round(p.debt), risk: Math.round(p.risk),
+          responsibility: p.responsibility, achievementCredited: p.achievementCredited,
+          leadership: !!p.leadership, line: p.line || null,
+          account: p.leadership || String(p.id).indexOf('leadership-') === 0 ? 'leadership' : 'line',
+          handover: p.handover };
+      }),
+      samples: samples, core: core };
+  };
+
   MC.buildAgenda = function (core, profileOrState) {
     var profile = null;
     if (profileOrState && profileOrState.post) profile = MC.seatProfileFor(profileOrState);
     else if (profileOrState) profile = MC.seatProfileFor(profileOrState);
-    if (profile) { core.seatProfileId = profile.id; core.seatProfile = profile; }
-    else profile = core.seatProfile || MC.seatProfileFor(core.seatProfileId) || MC.SEAT_PROFILES['county-mca-chief'];
+    if (!profile) profile = core.seatProfile || MC.seatProfileFor(core.seatProfileId) || MC.SEAT_PROFILES['county-mca-chief'];
+    if (MC.applyDualIdentityProfile) profile = MC.applyDualIdentityProfile(profile);
+    core.seatProfileId = profile.id; core.seatProfile = profile;
     if (!core.month) core.month = 1;
+    /* 身份切换（条线主官升常委兼部长等）即使 profile id 相同，
+     * standing/teamRole/line 变了也要重建当月议程构成。 */
+    var profileSignature = [profile.id, profile.standing ? 'standing' : 'plain',
+      profile.teamRole || '', profile.line || '', profile.title || ''].join('|');
     if (core.agenda && core.agenda.month === core.month &&
-        (!core.agenda.profileId || core.agenda.profileId === profile.id)) {
+        (!core.agenda.profileId || core.agenda.profileId === profile.id) &&
+        (!core.agenda.profileSignature || core.agenda.profileSignature === profileSignature)) {
       return core.agenda.matterIds.map(function (id) { return MC.findMatter(core, id); }).filter(Boolean);
     }
     if (core.agenda && core.agenda.month === core.month) core.supplyKey = null;
+    var dual = MC.dualIdentityFor ? MC.dualIdentityFor(profile) : null;
     if (MC.ensureLineProjects) MC.ensureLineProjects(core, profile);
     MC.ensureProjectMatters(core);
-    MC.ensureSeedSupply(core, profile, profileOrState && profileOrState.post ? profileOrState : null);
+    if (dual) MC.ensureDualSupply(core, profile);
+    else if (MC.ensureLeadershipSupply) MC.ensureLeadershipSupply(core, profile);
+    if (MC.ensureTerritorialStaffSupply) MC.ensureTerritorialStaffSupply(core, profile);
+    if (dual && ['town','street'].indexOf(dual.teamKind) >= 0) {
+      /* 基层双重身份条线事务走村/社区落点池，不再用县级种子填箱。 */
+    } else if (dual) {
+      var lineDeficit = Math.max(0, dual.mix.line - dualOpenCounts(core, profile).line);
+      MC.ensureSeedSupply(core, profile, profileOrState && profileOrState.post ? profileOrState : null,
+        { freshCap: lineDeficit, identityClass: 'line', dualRole: dual.role });
+    } else {
+      MC.ensureSeedSupply(core, profile, profileOrState && profileOrState.post ? profileOrState : null);
+    }
+    if (MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
     var month = core.month;
     var routineSeed = 'routine-' + month;
     if (!core.matters.some(function (m) { return m.seedId === routineSeed; })) {
@@ -4939,10 +7018,17 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
           m.seatProfileId !== profile.id && m.createdMonth < month) {
         MC.transition(core, m, 'closed', '任职变动，事项移交继任者');
       }
-      if (m.kind === 'project-node' && m.seedLine && m.seedLine !== profile.line) {
+      if (dual && m.dualRole && m.dualRole !== dual.role && m.createdMonth < month) {
+        MC.transition(core, m, 'closed', '身份切换，事项移交继任者');
+      }
+      if (m.kind === 'project-node' && m.seedLine && m.seedLine !== profile.line &&
+          !(dual && dual.lines.indexOf(m.seedLine) >= 0) &&
+          MC.identityClassOf(core, m) !== 'team' &&
+          !(m.team && m.team.leadershipProject)) {
         MC.transition(core, m, 'closed', '项目与当前任职不一致，移交该部门负责人');
       }
     });
+    if (MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
     var candidates = openMatters(core).slice().sort(function (a, b) {
       function score(m) {
         return (m.interrupt ? 1000 : 0) + (m.status === 'awaiting_authorization' ? 500 : 0) + m.urgency + m.impact / 5 + m.deferrals * 6 +
@@ -4968,12 +7054,28 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
       if (isCross) selectedCross += 1;
       return true;
     }
-    candidates.forEach(function (m) { if (!MC.isReturnMatter(m)) trySelect(m, false, false); });
-    candidates.forEach(function (m) { if (MC.isReturnMatter(m)) trySelect(m, false, false); });
-    /* 供给确实不足时才用超额回报填满，避免空箱；正常供给下回报占比<35%。 */
-    candidates.forEach(function (m) { trySelect(m, true, true); });
+    if (dual) {
+      /* 双重身份按 3/2/1 装箱：先非回报、再回报，类内按优先级。 */
+      var selectedIdentity = { line: 0, team: 0, cross: 0 };
+      function trySelectDual(m, allowReturn) {
+        var cls = MC.identityClassOf(core, m);
+        if (selectedIdentity[cls] >= dual.mix[cls]) return false;
+        if (!trySelect(m, allowReturn, false)) return false;
+        selectedIdentity[cls] += 1;
+        return true;
+      }
+      candidates.forEach(function (m) { if (!MC.isReturnMatter(m)) trySelectDual(m, false); });
+      candidates.forEach(function (m) { if (MC.isReturnMatter(m)) trySelectDual(m, false); });
+      candidates.forEach(function (m) { trySelect(m, true, true); });
+    } else {
+      candidates.forEach(function (m) { if (!MC.isReturnMatter(m)) trySelect(m, false, false); });
+      candidates.forEach(function (m) { if (MC.isReturnMatter(m)) trySelect(m, false, false); });
+      /* 供给确实不足时才用超额回报填满，避免空箱；正常供给下回报占比<35%。 */
+      candidates.forEach(function (m) { trySelect(m, true, true); });
+    }
     var composition = { freshSeed: 0, carryover: 0, projectNode: 0, routineAnomaly: 0,
-      dispositionReturn: 0, consequence: 0, authorization: 0, emergency: 0, other: 0 };
+      dispositionReturn: 0, consequence: 0, authorization: 0, emergency: 0, team: 0, other: 0,
+      identity: { line: 0, team: 0, cross: 0 } };
     selected.forEach(function (m) {
       if (!m.inboxSourceKind) {
         m.inboxSourceKind = m.interrupt ? 'emergency' :
@@ -4992,8 +7094,11 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
         m.inboxSourceKind === 'project-node' ? 'projectNode' :
         m.inboxSourceKind === 'routine-anomaly' ? 'routineAnomaly' :
         m.inboxSourceKind === 'disposition-return' ? 'dispositionReturn' :
+        /^team-/.test(m.inboxSourceKind || '') ? 'team' :
         composition.hasOwnProperty(m.inboxSourceKind) ? m.inboxSourceKind : 'other';
       composition[key] += 1;
+      composition.identity[MC.identityClassOf(core, m)] += 1;
+      if (!m.identityClass) m.identityClass = MC.identityClassOf(core, m);
     });
     var freshThisMonth = (core.supplyLog || []).filter(function (x) {
       return x.month === month && x.profileId === profile.id;
@@ -5035,7 +7140,7 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     }
     core.agenda = { month: month, matterIds: selected.map(function (m) { return m.id; }),
       briefingId: briefing.id, attentionUsed: 0, attentionRemaining: budget,
-      handledMatterIds: [], profileId: profile.id, attentionBudget: budget,
+      handledMatterIds: [], profileId: profile.id, profileSignature: profileSignature, attentionBudget: budget,
       inboxSize: inboxSize, inboxCount: selected.length, composition: composition,
       freshSeedCount: freshThisMonth,
       backlogCount: Math.max(0, candidates.length - selected.length) };
@@ -5115,6 +7220,8 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
             label: '核验后结案', detail: '承办结果已经核验，事项结案并转入简报。' });
         }
       }
+      if (payload.teamFollowup && MC.createTeamFollowup)
+        c.createdMatterId = (MC.createTeamFollowup(core, payload.teamFollowup) || {}).id;
       if (payload.resultLog && origin) {
         core.resultLog = core.resultLog || [];
         core.resultLog.push({ month: core.month, matterId: origin.id, seedId: origin.seedId,
@@ -5157,6 +7264,12 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
         (core.archive.ledgerBySource[e.source] = { count: 0, trust: 0, team: 0, rep: 0, risk: 0, achievement: 0 });
       row.count += 1;
       ['trust','team','rep','risk','achievement'].forEach(function (k) { row[k] += e.delta[k] || 0; });
+      if (e.perf && e.perf.identityClass) {
+        core.archive.perfByIdentity = core.archive.perfByIdentity || {};
+        var pb = core.archive.perfByIdentity[e.perf.identityClass] ||
+          (core.archive.perfByIdentity[e.perf.identityClass] = { weighted: 0, weight: 0, count: 0 });
+        pb.weighted += e.perf.score * e.perf.weight; pb.weight += e.perf.weight; pb.count += 1;
+      }
       return false;
     });
     core.achievementLedger = core.achievementLedger.filter(function (e) {
@@ -5164,6 +7277,10 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
       var row = core.archive.achievementByKind[e.kind] ||
         (core.archive.achievementByKind[e.kind] = { count: 0, amount: 0 });
       row.count += 1; row.amount += e.amount;
+      core.archive.achievementByAccount = core.archive.achievementByAccount || {};
+      var account = e.account || (String(e.projectId || '').indexOf('leadership-') === 0 ? 'leadership' : 'line');
+      core.archive.achievementByAccount[account] =
+        (core.archive.achievementByAccount[account] || 0) + e.amount;
       return false;
     });
     core.riskLedger = core.riskLedger.filter(function (e) {
@@ -5534,7 +7651,10 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
       if (canPersonal) {
         var result;
         if (matter.status === 'awaiting_authorization') {
-          var decision = strategy === 'delay' ? 'deferred' :
+          var authNow = matter.authorization || MC.prepareAuthorization(core, matter);
+          var decision = authNow && authNow.teamMeeting ?
+            (strategy === 'delay' ? 'deferred' : MC.evaluateAuthorization(core, matter, strategy)) :
+            strategy === 'delay' ? 'deferred' :
             strategy === 'harmonious' ? 'modified' : 'adopted';
           result = MC.decideAuthorization(core, matter, decision);
         } else {

@@ -514,7 +514,9 @@ function run() {
     MC.buildAgenda(freshCore);
     const comp = freshCore.agenda.composition;
     compositionOk = compositionOk &&
-      Object.values(comp).reduce((a, b) => a + b, 0) === freshCore.agenda.inboxCount;
+      Object.entries(comp).filter(([, v]) => typeof v === 'number')
+        .reduce((a, [, v]) => a + v, 0) === freshCore.agenda.inboxCount &&
+      Object.values(comp.identity).reduce((a, b) => a + b, 0) === freshCore.agenda.inboxCount;
     if (comp.dispositionReturn > 0) returnSeen = true;
     MC.handleInboxMonth(freshCore, 'robust');
     if (month < 12) MC.advanceMonth(freshCore, 20261218);
@@ -1697,6 +1699,160 @@ function run() {
   ['mca','fin','org','court'].forEach(line => MC.lineMatters(line).forEach(m =>
     m.options.forEach(o => { const i = o.label.lastIndexOf('，'); if (i >= 0) tailSet.add(o.label.slice(i)); })));
   t('专线形态尾巴跨领域分化', tailSet.size >= 40);
+
+  /* 班子层一期（2026-12-19）：成员实体、会议投票、关系账、满箱 */
+  const secInput = { line: 'party-lead', band: 'county', kind: 'chief', scope: 'committee', sys: 'party', title: '县委书记' };
+  const headInput = { line: 'gov', band: 'county', kind: 'chief', scope: 'government', sys: 'gov', title: '县长' };
+  const teamState = {}; MC.init(teamState); const teamCore = teamState.core2;
+  teamCore.seed = 20261218; teamCore.month = 1;
+  const secProfile = MC.seatProfileFor(secInput);
+  teamCore.seatProfileId = secProfile.id; teamCore.seatProfile = secProfile;
+  const team = MC.ensureTeam(teamCore, secProfile);
+  t('班子成员具名且分管口/立场/关系齐全',
+    team.members.length >= 14 && new Set(team.members.map(m => m.name)).size === team.members.length &&
+    team.members.every(m => m.title && m.portfolio && m.trait && typeof m.relation === 'number') &&
+    team.members.filter(m => m.isPlayer).length === 1 &&
+    team.members.some(m => m.role === 'head' && m.party && m.gov));
+  t('县班子名册对齐F8：政府办/党委办列席、专职副书记兼政法、常委副县长与公安副县长',
+    team.members.length === 15 &&
+    team.members.filter(m => m.standing).length === 9 &&
+    team.members.some(m => m.role === 'govOffice' && m.title === '县政府办公室主任' &&
+      m.attendee && !m.standing && !m.govMember && /文件流转/.test(m.portfolio)) &&
+    team.members.some(m => m.role === 'office' && m.title === '县委办公室主任' &&
+      m.attendee && !m.standing) &&
+    team.members.filter(m => /政法委书记/.test(m.portfolio)).length === 1 &&
+    team.members.some(m => m.role === 'deputySec' && /专职副书记兼政法委书记/.test(m.portfolio)) &&
+    team.members.some(m => m.role === 'viceStanding' && m.standing && m.govMember) &&
+    team.members.some(m => m.role === 'policeVice' && m.govMember && /公安局局长/.test(m.portfolio)));
+  team.members.forEach(m => { m.relation = -6; });
+  const expTopic = { key: 'exp-park', title: '产业园二期上马', domain: 'project',
+    meeting: 'party', risk: 70, quality: -0.3, proposerRole: 'head' };
+  const voteRobust = MC.teamVote(teamCore, secProfile, expTopic, 'robust');
+  const voteHard = MC.teamVote(teamCore, secProfile, expTopic, 'aggressive');
+  t('会前沟通改变投票结果且硬推能输',
+    voteRobust.outcome !== 'rejected' && voteHard.outcome === 'rejected' &&
+    voteRobust.counts.support > voteHard.counts.support &&
+    voteHard.votes.every(v => v.title && v.name && v.position && v.reason));
+  const meetingMatter = MC.createTeamMeetingMatter(teamCore, secProfile,
+    { key: 'test-meeting', domain: 'personnel', meeting: 'party', title: '一批干部调整方案',
+      risk: 55, proposerRole: 'org', body: '组织部报来干部调整，两个岗位有程序异议。' });
+  MC.transition(teamCore, meetingMatter, 'active', '进入议程');
+  const relBefore = MC.teamMember(teamCore, 'org').relation;
+  const meetingResult = MC.resolveMatter(teamCore, meetingMatter,
+    meetingMatter.options.find(o => o.strategy === 'robust'));
+  t('会议投票落地为子记录并更新关系账',
+    meetingResult.ok && meetingMatter.meeting.result &&
+    meetingMatter.meeting.votes.length === 9 && teamCore.team.meetings.length >= 1 &&
+    teamCore.ledgerEntries.some(e => e.source === 'team-meeting-vote') &&
+    MC.teamMember(teamCore, 'org').relation !== relBefore);
+  const secTerm = MC.runLeadershipTerm(secInput, 'robust', 20261218, 12);
+  const headTerm = MC.runLeadershipTerm(headInput, 'robust', 20261218, 12);
+  t('书记县长收件箱满箱且班子事项入箱',
+    secTerm.inboxTotal === secTerm.inboxCapacity && headTerm.inboxTotal === headTerm.inboxCapacity &&
+    secTerm.sources['team-meeting'] >= 12 && headTerm.sources['team-meeting'] >= 12 &&
+    secTerm.emptyMonths === 0 && headTerm.emptyMonths === 0);
+  t('全局项目责任份额书记县长分担',
+    secTerm.projects.filter(p => p.leadership).length === 3 &&
+    secTerm.projects.filter(p => p.leadership).every(p => p.responsibility === 0.45) &&
+    headTerm.projects.filter(p => p.leadership).length === 3 &&
+    headTerm.projects.filter(p => p.leadership).every(p => p.responsibility === 0.55));
+  const cityProfile = MC.seatProfileFor({ line: 'party-lead', band: 'city', kind: 'chief',
+    scope: 'committee', sys: 'party', title: '市委书记' });
+  const cityState = {}; MC.init(cityState); const cityCore = cityState.core2;
+  cityCore.month = 1; cityCore.seatProfileId = cityProfile.id; cityCore.seatProfile = cityProfile;
+  const cityTeam = MC.ensureTeam(cityCore, cityProfile);
+  t('班子机制可放大到市级', cityTeam.band === 'city' &&
+    cityTeam.members.some(m => m.title === '市长') &&
+    MC.buildAgenda(cityCore, cityProfile).length === 8);
+
+  /* 乡镇/街道班子（2026-12-19 wang 扩充）：基层权力是真权力 */
+  const townSecInput = { line: 'gov', band: 'town', kind: 'chief', scope: 'territorial',
+    sys: 'party', title: '镇委书记', territorial: true, platformType: 'township' };
+  const townHeadInput = { line: 'gov', band: 'town', kind: 'chief', scope: 'territorial',
+    sys: 'gov', title: '镇长', territorial: true, platformType: 'township' };
+  const streetSecInput = { line: 'gov', band: 'county', kind: 'chief', scope: 'territorial',
+    sys: 'party', title: '街道工委书记', territorial: true, platformType: 'street' };
+  const townSecTerm = MC.runLeadershipTerm(townSecInput, 'robust', 20261218, 12);
+  const townHeadTerm = MC.runLeadershipTerm(townHeadInput, 'robust', 20261218, 12);
+  t('乡镇班子具名且书记镇长满箱上会',
+    townSecTerm.members.some(m => m.title === '镇长') &&
+    townSecTerm.members.some(m => m.title === '镇纪委书记') &&
+    townSecTerm.members.some(m => m.title === '组织委员兼宣传委员') &&
+    townSecTerm.members.some(m => m.title === '统战委员兼武装部长') &&
+    townSecTerm.members.some(m => m.title === '派出所所长') &&
+    townSecTerm.members.length === 9 &&
+    townSecTerm.inboxTotal === townSecTerm.inboxCapacity &&
+    townHeadTerm.inboxTotal === townHeadTerm.inboxCapacity &&
+    townSecTerm.sources['team-meeting'] >= 12 && townHeadTerm.sources['team-meeting'] >= 12 &&
+    townSecTerm.samples[0].matters.some(m => /镇委会会议/.test(m.title)) &&
+    townHeadTerm.samples[0].matters.some(m => /镇长办公会/.test(m.title)));
+  const streetSecTerm = MC.runLeadershipTerm(streetSecInput, 'robust', 20261218, 12);
+  const streetHeadTerm = MC.runLeadershipTerm('street-director', 'robust', 20261218, 12);
+  t('街道班子具名且书记主任满箱上会',
+    streetSecTerm.members.some(m => m.title === '街道主任') &&
+    streetSecTerm.members.some(m => m.title === '街道纪工委书记') &&
+    streetSecTerm.members.some(m => m.title === '民大工委主任') &&
+    !streetSecTerm.members.some(m => /组织委员|宣传委员/.test(m.title)) &&
+    streetSecTerm.members.length === 8 &&
+    streetSecTerm.inboxTotal === streetSecTerm.inboxCapacity &&
+    streetHeadTerm.inboxTotal === streetHeadTerm.inboxCapacity &&
+    streetSecTerm.samples[0].matters.some(m => /街道工委会议/.test(m.title)) &&
+    streetHeadTerm.samples[0].matters.some(m => /街道主任办公会/.test(m.title)));
+  t('乡镇街道长项目是属地项目且责任分担',
+    townSecTerm.projects.length === 3 &&
+    townSecTerm.projects.some(p => /人居环境/.test(p.name)) &&
+    streetHeadTerm.projects.length === 3 &&
+    streetHeadTerm.projects.some(p => /老旧小区改造/.test(p.name)) &&
+    streetHeadTerm.projects.every(p => p.responsibility === 0.55));
+
+  /* 双重身份（2026-12-19 wang）：常委兼部长等座位条线+班子+交叉
+   * 按 3/2/1 装箱，两办主任列席也是双重身份；县级不设人武部席，
+   * 乡镇统战委员兼武装部长按设定文档保留原名。 */
+  const orgStandingInput = { line: 'org', band: 'county', kind: 'chief', scope: 'department',
+    sys: 'party', title: '县委组织部部长', standing: true };
+  const orgDualTerm = MC.runLeadershipTerm(orgStandingInput, 'robust', 20261218, 12);
+  t('组织部长双重身份收件箱条线班子交叉交织',
+    orgDualTerm.inboxTotal === orgDualTerm.inboxCapacity &&
+    orgDualTerm.identityCounts.line >= 30 && orgDualTerm.identityCounts.team >= 18 &&
+    orgDualTerm.identityCounts.cross >= 8 &&
+    orgDualTerm.samples[0].matters.some(m => m.identityClass === 'line' && /干部|编制|人才|基层组织/.test(m.title + m.body)) &&
+    orgDualTerm.samples[0].matters.some(m => m.identityClass === 'team') &&
+    orgDualTerm.samples[0].matters.some(m => m.identityClass === 'cross'));
+  const govOfficeProfile = MC.seatProfileFor({ line: 'govOffice', band: 'county', kind: 'chief',
+    scope: 'department', sys: 'gov', title: '县政府办公室主任' });
+  const officeProfile = MC.seatProfileFor({ line: 'office', band: 'county', kind: 'chief',
+    scope: 'department', sys: 'party', title: '县委办公室主任' });
+  t('两办主任列席双重身份且不入常',
+    MC.playerTeamRole(govOfficeProfile) === 'govOffice' &&
+    MC.playerTeamRole(officeProfile) === 'office' &&
+    MC.dualIdentityFor(govOfficeProfile).attendee && MC.dualIdentityFor(officeProfile).attendee &&
+    !MC.dualIdentityFor(govOfficeProfile).standing);
+  t('县级不设人武部席乡镇统战委员兼武装部长保留',
+    !team.members.some(m => /人武部/.test(m.title)) &&
+    townSecTerm.members.some(m => m.title === '统战委员兼武装部长'));
+  const townOrgTerm = MC.runLeadershipTerm({ line: 'gov', band: 'town', kind: 'deputy',
+    scope: 'territorial', sys: 'party', title: '组织委员兼宣传委员',
+    territorial: true, platformType: 'township' }, 'robust', 20261218, 12);
+  t('乡镇组织委员挂组织宣传口基层事务',
+    townOrgTerm.role === 'org' && townOrgTerm.inboxTotal === townOrgTerm.inboxCapacity &&
+    townOrgTerm.identityCounts.line >= 30 && townOrgTerm.identityCounts.cross >= 8 &&
+    townOrgTerm.samples[0].matters.some(m => m.identityClass === 'line' && /村|换届|文明村|书屋/.test(m.title + m.body)));
+  /* 身份切换：组织部部长未入常 -> 入常兼部长，构成随之变化。 */
+  const switchState = {}; MC.init(switchState); const switchCore = switchState.core2;
+  switchCore.seed = 20261218; switchCore.month = 1;
+  const plainOrgProfile = MC.seatProfileFor(Object.assign({}, orgStandingInput, { standing: false }));
+  const plainAgenda = MC.buildAgenda(switchCore, plainOrgProfile);
+  const plainTeam = plainAgenda.filter(m => MC.identityClassOf(switchCore, m) !== 'line').length;
+  MC.handleInboxMonth(switchCore, 'robust', null);
+  MC.advanceMonth(switchCore, 20261218);
+  const standingAgenda = MC.buildAgenda(switchCore,
+    MC.seatProfileFor(orgStandingInput));
+  const standingCounts = { line: 0, team: 0, cross: 0 };
+  standingAgenda.forEach(m => { standingCounts[MC.identityClassOf(switchCore, m)] += 1; });
+  t('条线主官升常委兼部长后收件箱构成变化',
+    plainTeam === 0 && standingAgenda.length === 6 &&
+    standingCounts.line === 3 && standingCounts.team === 2 && standingCounts.cross === 1 &&
+    switchCore.team.playerRole === 'org');
 
   return out;
 }
