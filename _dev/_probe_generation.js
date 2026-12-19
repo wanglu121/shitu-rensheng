@@ -2,7 +2,7 @@
 /* ============================================================================
  * _dev/_probe_generation.js —— 两源生成探针（2026-12-09 批次3）
  * 守真源 DESIGN-MATTER「事件从世界状态长出来」的三源之两源：
- *   A. 规则自检：7 条生成规则合法、指向已注册 Matter
+ *   A. 规则自检：生成规则合法、指向已注册 Matter（不锚定条数，随规则增删保持有效）
  *   B. 机制源：玩家做事（信号累积）达阈值 → 起事项；信号清零；不是随机抽卡
  *   C. 阈值源：世界状态越线（风险/家庭/环境/债务）→ 起事项
  *   D. 去重与冷却：活跃不重起、冷却内不重起、冷却过期可重起
@@ -15,10 +15,20 @@ var E = ST.rt.engine, G = ST.svc.gen, M = ST.svc.matter, GEN = M.generation, bad
 function chk(c, m) { if (!c) { console.log('  FAIL ' + m); bad++; } else console.log('  OK   ' + m); }
 
 console.log('[A] 规则自检');
-chk(GEN.rules.length === 7, '7 条生成规则（3机制+4阈值）');
+/* 断言口径（2026-12-19 修）：原探针硬编码「7 条 = 3 机制 + 4 阈值」，
+ * M1 #5 新增 land-by-project / meeting-by-examine 两条机制规则后失效——
+ * 内核逻辑正确、探针数字过期。改为不锚定条数、只锚定结构性事实：
+ * 规则非空、两源都有人、校验全绿、机制规则必带 kind+minGap。
+ * 以后再加规则不会误报，真出结构问题仍会红。 */
+chk(GEN.rules.length > 0, '有生成规则（' + GEN.rules.length + ' 条）');
 chk(GEN.check().length === 0, '规则校验全绿');
-chk(GEN.rules.filter(function (r) { return r.source === 'mechanism'; }).length === 3, '机制源 3 条');
-chk(GEN.rules.filter(function (r) { return r.source === 'threshold'; }).length === 4, '阈值源 4 条');
+var mechRules = GEN.rules.filter(function (r) { return r.source === 'mechanism'; });
+var thrRules = GEN.rules.filter(function (r) { return r.source === 'threshold'; });
+chk(mechRules.length > 0, '机制源有规则（' + mechRules.length + ' 条）');
+chk(thrRules.length > 0, '阈值源有规则（' + thrRules.length + ' 条）');
+chk(GEN.rules.every(function (r) {
+  return r.source !== 'mechanism' || (r.kind && typeof r.minGap === 'number');
+}), '机制规则均带 kind 与 minGap（结构性约束，非条数锚定）');
 
 console.log('[B] 机制源：信号累积达阈值');
 var s = E.newRun(777, {});
