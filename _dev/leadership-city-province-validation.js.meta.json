@@ -1,0 +1,351 @@
+{
+ "lines": {
+  "mca": {
+   "name": "民政",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县民政局"
+  },
+  "justice": {
+   "name": "司法",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县司法局"
+  },
+  "fin": {
+   "name": "财政",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县财政局"
+  },
+  "org": {
+   "name": "组织部",
+   "chief": "部长",
+   "sys": "party",
+   "county": "临湖县委组织部"
+  },
+  "prop": {
+   "name": "宣传部",
+   "chief": "部长",
+   "sys": "party",
+   "county": "临湖县委宣传部"
+  },
+  "polaff": {
+   "name": "政法委员会",
+   "chief": "书记",
+   "sys": "party",
+   "county": "临湖县委政法委员会"
+  },
+  "superv": {
+   "name": "纪律委员会/监察院",
+   "chief": "书记",
+   "sys": "disc",
+   "county": "临湖县纪律检查委员会"
+  },
+  "office": {
+   "name": "委员会办公厅（室）",
+   "chief": "主任",
+   "sys": "party",
+   "county": "临湖县委员会办公室"
+  },
+  "gov": {
+   "name": "政府综合",
+   "chief": "县长",
+   "sys": "gov",
+   "county": "临湖县人民政府"
+  },
+  "govOffice": {
+   "name": "政府办公厅（室）",
+   "chief": "主任",
+   "sys": "gov",
+   "county": "临湖县人民政府办公室"
+  },
+  "dev": {
+   "name": "发展改革",
+   "chief": "主任",
+   "sys": "gov",
+   "county": "临湖县发展改革委员会"
+  },
+  "tech": {
+   "name": "技术发展",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县技术发展局"
+  },
+  "fsr": {
+   "name": "金融资产监督管理",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县金融资产监督管理局"
+  },
+  "tax": {
+   "name": "税务",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县税务局"
+  },
+  "tobacco": {
+   "name": "烟草专卖",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县烟草专卖局"
+  },
+  "health": {
+   "name": "卫生健康",
+   "chief": "主任",
+   "sys": "gov",
+   "county": "临湖县卫生健康委员会"
+  },
+  "hrss": {
+   "name": "人力资源和社会保障",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县人力资源和社会保障局"
+  },
+  "pub": {
+   "name": "公安",
+   "chief": "局长",
+   "sys": "police",
+   "county": "临湖县公安局"
+  },
+  "culture": {
+   "name": "文化和旅游",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县文化和旅游局"
+  },
+  "mem": {
+   "name": "应急管理",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县应急管理局"
+  },
+  "housing": {
+   "name": "住房和城乡建设",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县住房和城乡建设局"
+  },
+  "transport": {
+   "name": "交通运输",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县交通运输局"
+  },
+  "agri": {
+   "name": "农业农村",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县农业农村局"
+  },
+  "court": {
+   "name": "法院",
+   "chief": "院长",
+   "sys": "court",
+   "county": "临湖县人民法院"
+  },
+  "proc": {
+   "name": "检察院",
+   "chief": "检察长",
+   "sys": "procuratorate",
+   "county": "临湖县人民检察院"
+  },
+  "cyber": {
+   "name": "网信",
+   "chief": "主任",
+   "sys": "party",
+   "county": "临湖县委网信办"
+  },
+  "edu": {
+   "name": "教育和体育",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县教育和体育局"
+  },
+  "audit": {
+   "name": "审计",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县审计局"
+  },
+  "water": {
+   "name": "水利",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县水利局"
+  },
+  "united": {
+   "name": "统一战线工作部",
+   "chief": "部长",
+   "sys": "party",
+   "county": "临湖县委统一战线工作部"
+  },
+  "policy": {
+   "name": "政策研究室",
+   "chief": "主任",
+   "sys": "party",
+   "county": "临湖县委政策研究室"
+  },
+  "power": {
+   "name": "电网",
+   "chief": "经理",
+   "sys": "gov",
+   "county": "临湖县供电公司"
+  },
+  "data": {
+   "name": "数据统计",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县数据统计局"
+  },
+  "natres": {
+   "name": "自然资源",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县自然资源局"
+  },
+  "mee": {
+   "name": "生态环境",
+   "chief": "局长",
+   "sys": "gov",
+   "county": "临湖县生态环境局"
+  },
+  "npc": {
+   "name": "民众代表大会",
+   "chief": "主任",
+   "sys": "peoplecongress",
+   "county": "临湖县民众代表大会常务委员会"
+  }
+ },
+ "nine": [
+  [
+   "乡镇科员",
+   {
+    "band": "town",
+    "kind": "staff",
+    "title": "科员",
+    "deptName": "青山镇人民政府",
+    "sys": "gov",
+    "org": {
+     "top": "青山镇人民政府",
+     "band": "town"
+    }
+   }
+  ],
+  [
+   "街道办主任",
+   {
+    "band": "county",
+    "kind": "chief",
+    "title": "主任",
+    "deptName": "望岳街道办事处",
+    "sys": "gov",
+    "platformType": "street",
+    "org": {
+     "top": "望岳街道办事处",
+     "band": "county"
+    }
+   }
+  ],
+  [
+   "县民政局长",
+   {
+    "band": "county",
+    "kind": "chief",
+    "title": "局长",
+    "deptName": "临湖县民政局",
+    "sys": "gov",
+    "org": {
+     "top": "临湖县民政局",
+     "band": "county"
+    }
+   }
+  ],
+  [
+   "县财政局长",
+   {
+    "band": "county",
+    "kind": "chief",
+    "title": "局长",
+    "deptName": "临湖县财政局",
+    "sys": "gov",
+    "org": {
+     "top": "临湖县财政局",
+     "band": "county"
+    }
+   }
+  ],
+  [
+   "县司法局长",
+   {
+    "band": "county",
+    "kind": "chief",
+    "title": "局长",
+    "deptName": "临湖县司法局",
+    "sys": "gov",
+    "org": {
+     "top": "临湖县司法局",
+     "band": "county"
+    }
+   }
+  ],
+  [
+   "县长",
+   {
+    "band": "county",
+    "kind": "chief",
+    "title": "县长",
+    "deptName": "临湖县人民政府",
+    "sys": "gov",
+    "org": {
+     "top": "临湖县人民政府",
+     "band": "county"
+    }
+   }
+  ],
+  [
+   "市财政局长",
+   {
+    "band": "city",
+    "kind": "chief",
+    "title": "局长",
+    "deptName": "安平市财政局",
+    "sys": "gov",
+    "org": {
+     "top": "安平市财政局",
+     "band": "city"
+    }
+   }
+  ],
+  [
+   "省财政厅处长",
+   {
+    "band": "province",
+    "kind": "inner",
+    "title": "处长",
+    "deptName": "河东省财政厅",
+    "sys": "gov",
+    "org": {
+     "top": "河东省财政厅",
+     "mid": "预算处",
+     "band": "province"
+    }
+   }
+  ],
+  [
+   "财政部处长",
+   {
+    "band": "central",
+    "kind": "inner",
+    "title": "处长",
+    "deptName": "财政部",
+    "sys": "gov",
+    "org": {
+     "top": "财政部",
+     "mid": "预算司",
+     "band": "central"
+    }
+   }
+  ]
+ ]
+}

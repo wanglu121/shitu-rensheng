@@ -683,8 +683,8 @@ function run() {
   ].map(input => MC.adaptSeed(cl, finSeed, input, { dryRun: true }));
   t('同母题跨层级换决策对象',
     levelFrames[0].spec.title.includes('保哪一项') &&
-    levelFrames[1].spec.title.includes('区县盘子') &&
-    levelFrames[2].spec.title.includes('省级分配公式') &&
+    /区县/.test(levelFrames[1].spec.title + levelFrames[1].spec.body) &&
+    /市县|全省/.test(levelFrames[2].spec.title + levelFrames[2].spec.body) &&
     levelFrames[3].spec.title.includes('全国转移支付规则') &&
     new Set(levelFrames.map(r => r.spec.body)).size === 4 &&
     new Set(levelFrames.map(r => r.spec.context.decisionObject)).size === 4);
@@ -801,7 +801,7 @@ function run() {
   ].map(input => MC.adaptSeed(cl, justiceSeed, input, { dryRun: true }));
   t('同线处境跨层级座位换决策对象与权力动词',
     new Set(justiceFrames.map(r => r.spec.context.decisionObject)).size >= 6 &&
-    justiceFrames[1].spec.title.includes('区县') && justiceFrames[2].spec.body.includes('省级口径') &&
+    /区县/.test(justiceFrames[1].spec.title + justiceFrames[1].spec.body) && /市县|全省/.test(justiceFrames[2].spec.title + justiceFrames[2].spec.body) &&
     justiceFrames[3].spec.body.includes('全国规则') && justiceFrames[4].spec.body.includes('分管范围内') &&
     justiceFrames[5].spec.body.includes('本科室先把关') && justiceFrames[6].spec.body.includes('不能先承诺') &&
     justiceFrames.every(r => r.spec.projectId && r.spec.options.every(o => !o.effects.achievement)));
@@ -885,7 +885,7 @@ function run() {
     frames.every(r => r.disposition === 'agenda' && r.spec.projectId &&
       r.spec.options.every(o => o.effects.project && !o.effects.achievement)) &&
     new Set(frames.map(r => r.spec.context.decisionObject)).size >= 6 &&
-    frames[1].spec.title.includes('区县') && frames[2].spec.body.includes('省级口径') &&
+    /区县/.test(frames[1].spec.title + frames[1].spec.body) && /市县|全省/.test(frames[2].spec.title + frames[2].spec.body) &&
     frames[3].spec.body.includes('全国规则') && frames[6].spec.body.includes('不能先承诺')));
   const supervSeed = MC.lineMatters('superv').find(m => m.id.includes('-inquiry-pressure-'));
   const supervAdapted = MC.adaptSeed(cl, supervSeed, partyChiefInputs.superv, { dryRun: true });
@@ -1901,6 +1901,44 @@ function run() {
     MC.teamRoleDefs('central').filter(d => d.standing).length === 5 &&
     MC.playerTeamRole(MC.seatProfileFor({ line: 'party-lead', band: 'central',
       kind: 'chief', scope: 'committee', sys: 'party', title: '中央委员会主席' })) === null);
+  /* 市/省条线具体化（2026-12-19 残留1）：条线事项标题/正文/选项
+   * 不再用层级变换后缀，决策对象落到条线盘子/口径/督查。 */
+  const cityHeadTerm = MC.runLeadershipTerm({ line: 'gov', band: 'city', kind: 'chief',
+    scope: 'government', sys: 'gov', title: '市长' }, 'robust', 20261218, 12);
+  const suffixRe = /区县盘子怎么分|区县口径和考核怎么定|省级分配公式怎么定|省级口径和试点市县怎么定|定区县分配和考核口径|定省级口径和试点市县|分区县落实|全省统一口径|选点试点/;
+  t('市省条线事项无层级变换后缀且落到条线盘子',
+    !cityHeadTerm.samples.concat(provHeadTerm.samples)
+      .some(sm => sm.matters.some(m => suffixRe.test(m.title + m.body + m.options.join('')))) &&
+    MC.bandLineNouns({ line: 'org' })[0].indexOf('编制职数') >= 0 &&
+    MC.bandLineNouns({ line: 'fin' })[0].indexOf('转移支付') >= 0 &&
+    Object.keys(MC.LINE_PROFILES).every(line =>
+      MC.bandLineNouns({ line }).every(n => n && n.length >= 4)));
+  /* 高配纵向双重身份（F9/F10 单列职位包）：上级班子+下级主官，
+   * 收件箱上级3/下级3/交叉2，双重会议与避嫌交叉事项。 */
+  const gaopeiTerm = MC.runLeadershipTerm({ line: 'party-lead', band: 'city', kind: 'chief',
+    scope: 'committee', sys: 'party', title: '市委常委兼临河县委书记',
+    gaopei: { key: 'cityStandingCounty' } }, 'robust', 20261218, 12);
+  const gaopeiViceTerm = MC.runLeadershipTerm({ line: 'gov', band: 'city', kind: 'chief',
+    scope: 'government', sys: 'gov', title: '副市长兼临河县委书记',
+    gaopei: { key: 'cityViceCounty' } }, 'robust', 20261218, 12);
+  t('高配座位上级下级交叉装箱与双重会议',
+    gaopeiTerm.role === 'gaopeiStanding' && gaopeiViceTerm.role === 'gaopeiVice' &&
+    gaopeiTerm.inboxTotal === gaopeiTerm.inboxCapacity &&
+    gaopeiTerm.identityCounts.team >= 30 && gaopeiTerm.identityCounts.line >= 30 &&
+    gaopeiTerm.identityCounts.cross >= 18 &&
+    gaopeiTerm.samples[0].matters.some(m => /市委常委会会议/.test(m.title)) &&
+    gaopeiTerm.samples[0].matters.some(m => m.identityClass === 'cross' && /盯着|回避/.test(m.title)) &&
+    gaopeiTerm.samples[0].matters.some(m => m.identityClass === 'line' && /临河县/.test(m.title)) &&
+    gaopeiTerm.members.some(m => m.isPlayer && /市委常委兼临河县委书记/.test(m.title)) &&
+    gaopeiTerm.projects.some(pr => pr.account === 'line') &&
+    gaopeiTerm.projects.some(pr => pr.account === 'leadership'));
+  t('高配识别对F9F10职位包且不发明席位',
+    MC.gaopeiFor(MC.seatProfileFor({ line: 'party-lead', band: 'province', kind: 'chief',
+      scope: 'committee', sys: 'party', title: '省委常委兼临河市委书记' })).key === 'provStandingCity' &&
+    MC.gaopeiFor(MC.seatProfileFor({ line: 'gov', band: 'province', kind: 'chief',
+      scope: 'government', sys: 'gov', title: '副省长兼临河市委书记' })).key === 'provViceCity' &&
+    MC.gaopeiFor(MC.seatProfileFor({ line: 'party-lead', band: 'city', kind: 'chief',
+      scope: 'committee', sys: 'party', title: '市委书记' })) === null);
 
   return out;
 }
