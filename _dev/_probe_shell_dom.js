@@ -233,6 +233,63 @@ srv.listen(PORT, '127.0.0.1', function () {
     chk(am.crashed === false, '归档渲染无错误');
     console.log('归档读数：', JSON.stringify(am));
 
+    /* 履历页渲染（M2-6）：注入任职区间/考核/处分/任免文书，验四区渲染与分区口径。 */
+    var cvprobe = `(function(){
+      var S = ST.view.shell.state(), R = ST.svc.record;
+      /* 造历史任职点：与现职不同岗，走出多段 */
+      S.postHis = [
+        { y: 1, m: 1, lv: 0, band: 'county', kind: 'staff', title: '科员', dept: '县委组织部' },
+        { y: 1, m: 3, lv: 0, band: 'county', kind: 'staff', title: '副主任科员', dept: '县政府办公室' }
+      ];
+      /* 年度考核定级（真实写入 record.annual） */
+      R.annual(S, { year: 1, kind: 'appraisal', score: 95, tier: 'excellent' });
+      R.annual(S, { year: 2, kind: 'appraisal', score: 72, tier: 'good' });
+      /* 人事节点 */
+      R.annual(S, { year: 2, kind: 'personnel', called: true, ok: true, tier: 'good' });
+      /* 奖惩记录 + 配套文书（处分文书应被文书流排除） */
+      S.punish = [{ key: 'major', name: '记大过', i: 3, y: 2, m: 5, periodYears: 3,
+        endY: 5, released: false, demoted: true, fromReview: true, note: '审查期间记大过' }];
+      S.docs = [
+        { y: 2, m: 5, kind: '处分', title: '记大过', summary: '审查期间记大过' },
+        { y: 1, m: 3, kind: '任免', title: '关于李四同志任职的通知', no: '组发〔1〕3号',
+          org: '县委组织部', body: '任命李四为副主任科员' }
+      ];
+      document.querySelectorAll('.sh-tab')[0].click();
+      document.querySelectorAll('.sh-tab')[3].click();   // 履历（archive）
+      var page = document.querySelector('.sh-page');
+      var txt = page ? page.innerText : '';
+      return { key: page ? page.getAttribute('data-page') : null,
+               cols: document.querySelectorAll('.sh-gov-grid .sh-col').length,
+               posts: document.querySelectorAll('.sh-cv-post').length,
+               curPosts: document.querySelectorAll('.sh-cv-post.cur').length,
+               rates: document.querySelectorAll('.sh-cv-rate').length,
+               bands: document.querySelectorAll('.sh-cv-band').length,
+               docs: document.querySelectorAll('.sh-cv-doc').length,
+               puns: document.querySelectorAll('.sh-cv-pun').length,
+               punOn: document.querySelectorAll('.sh-cv-pun.on').length,
+               pers: document.querySelectorAll('.sh-cv-per').length,
+               hasExcellent: /优秀/.test(txt),
+               hasWarn: /处分期内/.test(txt),
+               hasTitle: /李四/.test(txt),
+               crashed: /渲染出错|undefined|NaN/.test(txt) };
+    })()`;
+    var cv = await c.send('Runtime.evaluate', { expression: cvprobe, returnByValue: true });
+    var cm = cv.result && cv.result.value || {};
+    chk(cm.key === 'archive', '履历页 data-page=' + cm.key);
+    chk(cm.cols === 3, '履历页三栏数=' + cm.cols);
+    chk(cm.posts >= 2, '任职区间段数=' + cm.posts);
+    chk(cm.curPosts === 1, '现职段标记唯一=' + cm.curPosts);
+    chk(cm.rates === 2, '考核评级年数=' + cm.rates);
+    chk(cm.hasExcellent === true, '考核档位中文名可见：优秀');
+    chk(cm.docs === 1, '文书流件数=' + cm.docs + '（处分文书已排除）');
+    chk(cm.hasTitle === true, '任免文书标题可见');
+    chk(cm.puns === 1, '奖惩记录条数=' + cm.puns);
+    chk(cm.punOn === 1, '处分期内标记生效');
+    chk(cm.hasWarn === true, '处分期内提示可见');
+    chk(cm.pers === 1, '人事节点条数=' + cm.pers);
+    chk(cm.crashed === false, '履历页无渲染错误');
+    console.log('履历页读数：', JSON.stringify(cm));
+
     console.log('DOM 读数：', JSON.stringify(m));
     console.log('交互读数：', JSON.stringify(ia));
     c.close(); finish(bad);

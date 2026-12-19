@@ -306,6 +306,129 @@
     };
   };
 
+  /* 履历页投影：任职文书流 + 考核评级史 + 奖惩记录。
+   * 真源：REDESIGN 6.2 履历页（任职文书流 · 考核评级史 · 奖惩记录）。
+   *
+   * 数据源全是现有真源：
+   *   · 任职区间：R.career（postHis + 当前 post 合并的连续区间）
+   *   · 考核评级史：R.annualOf 的 appraisal 节点（年度考核定级，band 走 perf.bandName）
+   *   · 人事节点：R.annualOf 的 personnel 节点（上级考核/班子调整窗口）
+   *   · 任职文书流：s.docs 中任免类
+   *   · 奖惩记录：s.punish（结构化：档位/期间/是否降级/是否解除）
+   *
+   * 分区口径（防重复）：处分会同时写 s.punish 与 s.docs（punish.js 落档时一并 push
+   * kind='处分' 的文书）。故文书流**只取任免类**，处分一律走奖惩记录区，
+   * 同一件事不在两区重复出现。审查类文书归"审查"另计，不混入任免流。
+   */
+  VM.vm.career = function (S) {
+    if (!S) return null;
+    var R = ST.svc.record, PERF = ST.svc.perf;
+    var now = { y: num(S.date && S.date.y), m: num(S.date && S.date.m) };
+
+    /* 任职区间：R.career 会顺带回填 s.record.career（读操作带写，视作既有真源行为）。 */
+    var intervals = [];
+    if (R && R.career) {
+      try { intervals = R.career(S) || []; } catch (e) { intervals = []; }
+    }
+    var posts = intervals.map(function (p) {
+      var span = (p.endY - p.startY) * 12 + (p.endM - p.startM);
+      return {
+        startY: num(p.startY) || 1, startM: num(p.startM) || 1,
+        endY: num(p.endY) || 1, endM: num(p.endM) || 1,
+        lv: num(p.lv),
+        title: p.title || '—',
+        dept: p.dept || '',
+        chief: !!p.chief,
+        current: !!p.current,
+        years: Math.max(0, Math.round(span / 12 * 10) / 10)
+      };
+    });
+    /* 倒序：最近一段在最前 */
+    posts.reverse();
+
+    /* 考核评级史 + 人事节点 */
+    var annual = [];
+    if (R && R.annualOf) {
+      try { annual = R.annualOf(S) || []; } catch (e) { annual = []; }
+    }
+    var bandName = (PERF && PERF.bandName) ? PERF.bandName : {};
+    var appraisals = [], personnel = [];
+    annual.forEach(function (a) {
+      var band = a.tier || a.band || null;
+      var item = {
+        year: num(a.year) || 1,
+        score: (typeof a.score === 'number') ? a.score : null,
+        band: band,
+        bandLabel: band ? (bandName[band] || band) : '—',
+        note: a.note || null
+      };
+      if (a.kind === 'personnel') {
+        personnel.push({
+          year: item.year, called: !!a.called, ok: !!a.ok,
+          tier: a.tier || null,
+          tierLabel: a.tier ? (bandName[a.tier] || a.tier) : null,
+          note: a.note || null
+        });
+      } else {
+        appraisals.push(item);
+      }
+    });
+    appraisals.reverse();   /* 最近年度在前 */
+
+    /* 奖惩记录：s.punish 结构化记录（倒序） */
+    var PUN = ST.svc.punish;
+    var punishments = (PUN && PUN.records) ? (PUN.records(S) || []) : (S.punish || []);
+    var puns = punishments.slice().sort(function (a, b) {
+      return (num(b.y) * 12 + num(b.m)) - (num(a.y) * 12 + num(a.m));
+    }).map(function (p) {
+      var period = (p.periodYears == null) ? null : num(p.periodYears);
+      return {
+        key: p.key || '', name: p.name || '处分',
+        y: num(p.y) || 1, m: num(p.m) || 1,
+        periodYears: period,
+        endY: (p.endY == null) ? null : num(p.endY),
+        released: !!p.released,
+        demoted: !!p.demoted,
+        fromReview: !!p.fromReview,
+        note: p.note || '',
+        active: !p.released && (p.endY == null || num(p.y) < num(p.endY))
+      };
+    });
+
+    /* 任职文书流：只取任免类（处分走奖惩区、审查另计，避免重复）。
+     * 按年月倒序而非依赖 push 顺序——旧 UI 档案浮层同样按年月排序，口径一致。 */
+    var docs = (S.docs || []).filter(function (d) {
+      return d.kind === '任免' || d.kind === '免职';
+    }).slice().sort(function (a, b) {
+      return (num(b.y) * 12 + num(b.m)) - (num(a.y) * 12 + num(a.m));
+    }).map(function (d) {
+      return {
+        y: num(d.y) || 1, m: num(d.m) || 1,
+        kind: d.kind,
+        title: d.title || d.name || '任免',
+        no: d.no || '',
+        org: d.org || '',
+        body: d.body || d.summary || '',
+        text: d.text || ''
+      };
+    });
+
+    return {
+      posts: posts,
+      postCount: posts.length,
+      appraisals: appraisals,
+      appraisalCount: appraisals.length,
+      personnel: personnel,
+      personnelCount: personnel.length,
+      punishments: puns,
+      punishCount: puns.length,
+      punishActive: puns.filter(function (p) { return p.active; }).length,
+      docs: docs,
+      docCount: docs.length,
+      now: now
+    };
+  };
+
   /* 施政页总投影：一次调用拿到页面所需全部 JSON。 */
   VM.vm.govern = function (S) {
     if (!S) return null;

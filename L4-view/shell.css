@@ -148,6 +148,56 @@
 .sh-ar-tier.bad { background: #FBEFEE; color: var(--red, #8C1F28); }
 .sh-ar-foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
+/* ---- 履历页：任职区间 / 考核评级 / 文书流 / 奖惩 ---- */
+.sh-cv-posts, .sh-cv-docs, .sh-cv-puns, .sh-cv-rates, .sh-cv-pers {
+  display: flex; flex-direction: column; gap: 2px; }
+.sh-cv-post { padding: 6px 4px; border-bottom: 1px solid var(--line, #EDE8D6); position: relative; }
+.sh-cv-post:last-child { border-bottom: none; }
+.sh-cv-post.cur { border-left: 2px solid var(--red, #8C1F28); padding-left: 7px; }
+.sh-cv-post-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sh-cv-post-head b { font-size: 13.5px; color: var(--ink, #2B2A26); font-weight: 600; }
+.sh-cv-span { font-size: 11.5px; color: var(--ink-3, #8A8478); white-space: nowrap;
+  font-variant-numeric: tabular-nums; }
+.sh-cv-post-sub { display: flex; gap: 8px; font-size: 11.5px; color: var(--ink-3, #6B6458);
+  margin-top: 2px; }
+.sh-cv-cur-tag { position: absolute; right: 2px; top: 6px; font-size: 10.5px; padding: 0 5px;
+  border-radius: 8px; background: var(--red, #8C1F28); color: var(--paper, #F3F2E3); }
+
+/* 考核评级：年度 + 档位徽记 */
+.sh-cv-rate, .sh-cv-per { display: flex; align-items: baseline; gap: 8px;
+  padding: 5px 4px; border-bottom: 1px solid var(--line, #EDE8D6); font-size: 12.5px; }
+.sh-cv-rate:last-child, .sh-cv-per:last-child { border-bottom: none; }
+.sh-cv-year { color: var(--ink-3, #6B6458); font-variant-numeric: tabular-nums; min-width: 44px; }
+.sh-cv-band { font-size: 11.5px; padding: 1px 7px; border-radius: 9px;
+  background: #F1EEE0; color: var(--ink-2, #4A5A6A); white-space: nowrap; }
+.sh-cv-band.b-excellent { background: #EEF2EC; color: #3F6B45; }
+.sh-cv-band.b-good { background: #F1F3EA; color: #5A6B3C; }
+.sh-cv-band.b-pass { background: #F1EEE0; color: var(--ink-2, #4A5A6A); }
+.sh-cv-band.b-fail { background: #FBEFEE; color: var(--red, #8C1F28); }
+.sh-cv-score { font-size: 11.5px; color: var(--ink-3, #8A8478); margin-left: auto; }
+.sh-cv-per-res { font-size: 11.5px; color: var(--ink-3, #8A8478); margin-left: auto; }
+
+/* 任职文书流 */
+.sh-cv-doc { padding: 7px 4px; border-bottom: 1px solid var(--line, #EDE8D6); }
+.sh-cv-doc:last-child { border-bottom: none; }
+.sh-cv-doc-head { display: flex; align-items: baseline; gap: 8px; }
+.sh-cv-doc-head b { font-size: 13px; color: var(--ink, #2B2A26); font-weight: 600; }
+.sh-cv-when { font-size: 11.5px; color: var(--ink-3, #8A8478); white-space: nowrap;
+  font-variant-numeric: tabular-nums; }
+.sh-cv-doc-org { font-size: 11.5px; color: var(--gold, #A9852C); margin-top: 2px; }
+
+/* 奖惩记录 */
+.sh-cv-pun { padding: 7px 4px; border-bottom: 1px solid var(--line, #EDE8D6); }
+.sh-cv-pun:last-child { border-bottom: none; }
+.sh-cv-pun.on { border-left: 2px solid var(--red, #8C1F28); padding-left: 7px; }
+.sh-cv-pun-head { display: flex; align-items: baseline; gap: 8px; }
+.sh-cv-pun-head b { font-size: 13px; color: var(--ink, #2B2A26); font-weight: 600; }
+.sh-cv-pun-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 3px; }
+.sh-cv-tag { font-size: 10.5px; padding: 0 6px; border-radius: 8px;
+  background: #F1EEE0; color: var(--ink-3, #6B6458); white-space: nowrap; }
+.sh-cv-tag.warn { background: #FBEFEE; color: var(--red, #8C1F28); }
+.sh-cv-tag.bad { background: #F6EDE4; color: #8A5A2B; }
+
 /* ---- 占位页 ---- */
 .sh-placeholder { padding: 40px 12px; text-align: center; color: var(--ink-3, #8A8478);
   font: 15px/1.6 "Songti SC", "SimSun", serif; }
