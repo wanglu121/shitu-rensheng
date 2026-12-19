@@ -1,14 +1,15 @@
 # 交接单 · 下次开盖即用
 
-> 最后更新：2026-12-12（M1 #5 提交 59d687a + #6 代码完成）
-> 分支：`refactor/m0`；#5 提交 `59d687a` 本地 ahead 1（推送待用户发话，与打包一起），#6 代码+探针+守门绿待提交。
+> 最后更新：2026-12-19（M1 主体+体感验证全部完成并推送；下一步 M2）
+> 分支：`refactor/m0`，与 `origin/refactor/m0` 无 ahead/behind，工作区干净，全部已推送（末提交 `69d2562`）。
+> 注意：原版 `feat/dual-platform-installer` 已于 12-15 独立推进到 v0.80，与重构分支互不同步。
 > **开盖第一步**：`git branch --show-current` 确认是 `refactor/m0`，然后读本文件 + `MEMORY-refactor.md`。
 
 ---
 
 ## 一、到哪一步了
 
-**M0 三批全部完成并推送；M1 内核替换的六项主体已全部落地（档案影子层 / 结局读档案 / 年度节点 / theme-chain 三示范迁移 / 节奏分层投放 + 中央政法委设定），M1-3 实证暂停。**
+**M0 三批全部完成并推送；M1 内核替换六项主体 + 真实体感验证全部完成并推送（档案影子层 / 结局读档案 / 年度节点 / theme-chain 三示范迁移 / 节奏分层投放 + 中央政法委设定）。M1-3 建议正式撤销（见第二节），非暂停。**
 
 ### M0 里程碑与 tag（全部完成）
 
@@ -32,14 +33,14 @@
 | `1dd5049` | 中央政法委 6 局设定补入 `DESIGN-FOUNDATION.md` + 岗位池补名（`orgs.js.bureau`，影响入职投放/晋升岗位池） | 已推送 |
 | `524f178` | M1-4 年度节点可感知——`record.annual` 层 + engine 两处注入 + backfill；用户口径无定时会议、不阻塞晋升 | 已推送 |
 
-> M1-3（考核/晋升读点切档案投影）已实证暂停，详见第二节表格第 3 行。
-> M1-5 `59d687a`（theme-chain 三示范迁 Matter：land/meeting 新链 + budget 并入，本地 ahead 1 未推）；M1-6（节奏分层投放，代码完成待提交）：L0 `rhythm.js` 四层分类 + L2 `rhythm.js` 月结统计 `s.rhythmLog`，**描述性分类+可观测、不改抽卡权重/rng/卡数**（守反模式5）。探针 `_probe_theme_matter` / `_probe_rhythm` 全绿。
+> M1-3（考核/晋升读点切档案投影）建议**正式撤销**（非暂停），理由见第二节第 3 行。
+> M1-5 `59d687a`（theme-chain 三示范迁 Matter：land/meeting 新链 + budget 并入）；M1-6 `bd86e64`（节奏分层投放：L0 `rhythm.js` 四层分类 + L2 月结 `s.rhythmLog`，**描述性分类+可观测、不改抽卡权重/rng/卡数**）；M1-56 `69d2562`（真实体感探针 `_probe_feel_56.js` + 信号机制取舍留档）。三刀均已推送。
 
 **验证状态**：双端 **245 文件**同步 identical；#5 专项 `_probe_theme_matter`、_probe_matter/multimatter/mattersettle、themetest 168 / varianttest 46 / linktest 26 全绿；#6 `_probe_rhythm` 全绿、守门 perftest/savetest 57/entrytest/lint/check 21 全绿。全量回归偶发失败已定性非回归：`redarchtest`（超时，单跑 580s EXIT=0）、`run-tests.js`（并发，单跑 48/48 EXIT=0）；`_hero112-test` 亦曾单跑假失败。
 
 ---
 
-## 二、下一步（M1 主体已完成 · 收尾 + M1-3 挂账）
+## 二、下一步（M1 完成 · 待进入 M2）
 
 > 真源：`REDESIGN.md:245`（M1 判据）、`REDESIGN.md:147-166`（5.2/5.4 节）、`refactor-config/MEMORY-refactor.md` 里程碑表。
 
@@ -47,10 +48,11 @@
 |---|---|---|---|
 | 1 | matter.js 编排器 + generate 挂新通道 | ✅ 批次3已完成 | 8 条链、三源生成、公平轮询已落地 |
 | 2 | 结局输入切档案 | ✅ `b65f908` | 结局驱动已可验证 |
-| 3 | 考核/晋升读点切档案投影 | ⏸ 暂停（实证不可行） | 量化探针 `_probe_record_promo.js`：档案读数(base+proj18)与 attrs 严重背离（net 40 vs 78），根因=账本记原始 delta、attrs 是边际递减裁剪后生效值，projection 无法复现 attrs。强行切会破坏晋升平衡。除非改账本记"实际生效 delta"（独立工程），否则不切。 |
+| 3 | 考核/晋升读点切档案投影 | ❌ 建议撤销（2026-12-19 判断，待用户最终确认） | 理由：① 它担心的"晋升读 attrs、考核读档案"两套真源病，在 M1-1 影子档案架构下**根本不存在**（record.js 不改 attrs，考核定级仍走 perf 系统，attrs 是唯一读点）；② 切读点实证不可行（档案投影与 attrs 量纲背离，net 40 vs 78，强切破坏晋升平衡）；③ "账本记实际生效 delta"前置工程是为切读点服务的，不切则无目标。非优先级低，是应 close as won't-do。 |
 | 4 | 年度节点可感知 | ✅ 引擎+档案层 `524f178`（已推送） | record.annual 层 + engine 两处注入（年度绩效定级写 appraisal、上级实际发起考核写 personnel）+ backfill 回填。用户口径：**无定时会议**，会议只是工具、该出现才出现、不阻塞晋升；不做固定周期节点。UI 展示（考核页签）归 M2。 |
-| 5 | theme-chain 三示范迁移 | ✅ `59d687a`（本地未推） | land/meeting 各建 Matter（slices.ref 指向 theme 模板、内容零重写、旧模板保留）；预算主题并入既有 budget-cycle 增补 8 切面，不新建第二链；两源生成挂既有信号。`_probe_theme_matter` 全绿（×5格位×全阶段） |
-| 6 | 节奏分层投放 | ✅ 代码+探针+守门绿（待提交） | 日常/机遇/危机/主线四层**描述性分类+可观测**（L0 rhythm.js 派生 + L2 月结 `s.rhythmLog`）；不改抽卡权重/rng/卡数。实测分布 日常80%/机遇13%/主线6%/危机~1%，危机月5.7%（蛰伏为常态），呼吸感是系统自然长出的非配额强拉 |
+| 5 | theme-chain 三示范迁移 | ✅ `59d687a`（已推） | land/meeting 各建 Matter（slices.ref 指向 theme 模板、内容零重写、旧模板保留）；预算主题并入既有 budget-cycle 增补 8 切面，不新建第二链；两源生成挂既有信号。`_probe_theme_matter` 全绿（×5格位×全阶段） |
+| 6 | 节奏分层投放 | ✅ `bd86e64`（已推） | 日常/机遇/危机/主线四层**描述性分类+可观测**（L0 rhythm.js 派生 + L2 月结 `s.rhythmLog`）；不改抽卡权重/rng/卡数。实测分布 日常80%/机遇13%/主线6%/危机~1%，危机月5.7%（蛰伏为常态），呼吸感是系统自然长出的非配额强拉 |
+| 7 | M1 真实体感验证 | ✅ `69d2562`（已推） | `_probe_feel_56.js`：真实跑批（按 index.html 全序 + balance 本体 + resolvePending）验证新链可撞见、7 种切面文案、四层呼吸感、great 打法 12 年 lv2 不冲顶。三坑留档：抄 balance 旧 play 漏 resolvePending → lv0 假失败；跑批极重需压规模；危机低频需多 seed。信号机制取舍留档（按 kind 先到先得更优，勿改按规则记账）。 |
 
 **动手前必守**：12 锚点 + 四句准则 + 10 反模式（见 `MEMORY-refactor.md`）；开局字段验收必须走真实入口 `E.newRun`（§3.1.1）；先拍板口径再动手，不擅自定比例。
 
@@ -72,8 +74,8 @@
 
 | 里程碑 | 内容 | 交付判据 |
 |---|---|---|
-| **M1 内核替换**（主体完成，当前收尾） | #5/#6 已落地 + M1-3 挂账 + AI 叙述（挂账 B）待确认 | 同事项×5格位×全阶段探针通过 ✅；年度节点可感知 ✅；结局由档案驱动可验证 ✅；四层节奏可观测 ✅ |
-| **M2** 工作台 UI（桌面） | vm 投影 + 组件层 + 五页签新壳；旧 UI 保留回退开关 | 桌面端整局在新 UI 玩通 |
+| **M1 内核替换**（完成，2026-12-19） | 六项主体 + 体感验证全部完成并推送；M1-3 建议撤销；AI 叙述（挂账 B）待确认 | 同事项×5格位×全阶段探针通过 ✅；年度节点可感知 ✅；结局由档案驱动可验证 ✅；四层节奏可观测 ✅；真实体感探针 PASS ✅ |
+| **M2** 工作台 UI（桌面）**← 当前应启动** | vm 投影 + 组件层 + 五页签新壳；旧 UI 保留回退开关 | 桌面端整局在新 UI 玩通。**开工前先梳理 UI 口径让用户拍板**（页签内容/优先级、回退开关形态、design tokens），勿在 5000 行 app.js 上盲改 |
 | **M3** 移动端 | 断点布局 + 底部导航 + 触控规范 | 安卓真机整局玩通 |
 | **M4** 内容量产 | 存量语料分批迁 Matter + 语料层人财事具体化 + NPC 记忆接入文本 | 新增一个主题 ≤1 文件 |
 
@@ -96,8 +98,8 @@
 cd "D:/AI/WorkSpace/WorkBuddy WorkSpace/shitu-rensheng"
 git branch --show-current          # 必须 refactor/m0
 git status -sb                     # 必须无 ahead/behind、无未跟踪
-git log --oneline -4               # 应见 59d687a(#5) / 524f178 / 1dd5049 / b65f908；#6 待提交
+git log --oneline -4               # 应见 69d2562(体感) / bd86e64(#6) / 59d687a(#5) / 524f178
 bash _dev/fullregress.sh           # 全绿约 80/0（约 20 分钟）；redarchtest/run-tests 偶发超时/并发误报，失败项单跑复核
 ```
 
-确认无误后：读 `MEMORY-refactor.md` 里程碑表 → M1 主体已完成，下一步可选：① #5/#6 提交并推送（待用户发话，与打包一起）；② 挂账 B「结局 AI 叙述」确认是否做；③ M1-3 重启需先完成「账本记实际生效 delta」独立工程；④ 评估进入 M2 工作台 UI（桌面）。按「先拍板口径再动手」推进。
+确认无误后：读 `MEMORY-refactor.md` 里程碑表 → **M1 已完成，下一步启动 M2 工作台 UI**：① 先梳理 UI 口径让用户拍板（页签内容/优先级、回退开关形态、design tokens）；② 口径定后再在 vm 投影层/组件层动手，勿盲改 app.js。另：挂账 B「结局 AI 叙述」待用户确认是否做（建议排在 M2 之后，AI 文本需 UI 载体）；M1-3 建议正式撤销（见第二节第 3 行）。按「先拍板口径再动手」推进。
