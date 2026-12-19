@@ -421,6 +421,20 @@ html, body {
 }
 .ending .phrase { font-size: 13.5px; color: var(--ink-3); margin-bottom: 18px; }
 
+/* 结局叙述（DESIGN-AI 三段式：定调 / 履历回响 / 关系落点）
+   叙事是正文，故左对齐、行距放宽；定调句略大以示分量。 */
+.ending .narrative {
+  text-align: left; margin: 0 auto 18px; max-width: 30em;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  padding: 12px 2px;
+}
+.ending .narrative p {
+  margin: 0 0 10px; font-size: 14px; line-height: 1.85; color: var(--ink);
+}
+.ending .narrative p:last-child { margin-bottom: 0; }
+.ending .narrative .nr-tone { font-family: var(--font-serif); font-size: 15.5px; }
+.ending .narrative .nr-cost { color: var(--ink-2); }
+
 /* ---------------- 小工具 ---------------- */
 .muted { color: var(--ink-3); }
 .center { text-align: center; }

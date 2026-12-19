@@ -177,7 +177,30 @@
     next.setAttribute('type', 'button');
     bindNext(next, S, refresh);
     colC.appendChild(next);
-    if (g.over) colC.appendChild(el('div', 'sh-alert', '本局已结束'));
+
+    /* 结局叙述（DESIGN-AI §3 三段式）：旧 UI 的结局卡有，新壳也要有——
+     * 否则切到新壳的玩家看不到本局评语。叙述层只读档案，失败静默回落。 */
+    if (g.over) {
+      colC.appendChild(el('div', 'sh-alert', '本局已结束'));
+      var nar = null;
+      try {
+        nar = (V.narrative && V.narrative.endingNarrative) ? V.narrative.endingNarrative(S) : null;
+      } catch (e) { nar = null; }
+      if (nar && nar.lines && nar.lines.length) {
+        var nb = el('div', 'sh-narrative');
+        var curSeg = '';
+        nar.lines.forEach(function (ln) {
+          if (!ln || !ln.text) return;
+          if (ln.seg !== curSeg) {
+            curSeg = ln.seg;
+            nb.appendChild(el('div', 'sh-nr-seg',
+              ln.seg === 'tone' ? '定调' : (ln.seg === 'echo' ? '履历回响' : '关系落点')));
+          }
+          nb.appendChild(el('p', 'sh-nr-line', ln.text));
+        });
+        colC.appendChild(nb);
+      }
+    }
 
     colR.appendChild(panelsCard(g));
     colR.appendChild(statusCard(g));

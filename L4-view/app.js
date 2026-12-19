@@ -801,6 +801,25 @@
     var card = h('div', 'card ending');
     card.appendChild(h('div', 'tier', e ? e.name : '本局结束'));
     card.appendChild(h('div', 'phrase', (e && e.phrase) || '到点下车。'));
+
+    /* 结局叙述（DESIGN-AI §3 三段式：定调 / 履历回响 / 关系落点）。
+     * 叙述层只读档案、不改任何数值；无 AI 时走模板兜底，AI 失败静默回落，
+     * 所以这里拿不到叙事就跳过——不影响结局页其余内容。 */
+    if (V.narrative && V.narrative.endingNarrative) {
+      var nar = null;
+      try { nar = V.narrative.endingNarrative(S); } catch (e) { nar = null; }
+      if (nar && nar.lines && nar.lines.length) {
+        var nb = h('div', 'narrative');
+        var segName = { tone: '', echo: '', cost: '' };
+        nar.lines.forEach(function (ln) {
+          if (!ln || !ln.text) return;
+          var p = h('p', 'nr-' + (ln.seg || 'tone'), ln.text);
+          nb.appendChild(p);
+        });
+        card.appendChild(nb);
+      }
+    }
+
     var lines = [
       '终局职级：' + rankName(S.lv),
       '入职 ' + (cal() ? cal().baseOf(S) : 2026) + ' 年 · 在职 ' + S.date.y + ' 年 · ' + S.age + ' 岁',
