@@ -344,9 +344,13 @@ function run() {
   ST.svc.gen.instances(coolState);
   const month2NewSeeds = coolState.core2.supplyLog.filter(x => x.month === 2).map(x => x.seedId);
   t('seed冷却生效下月新供给不复演', month2NewSeeds.every(id => !month1Seeds.includes(id)));
-  const probeSeed = ST.content.templates.find(x => x.id === month1Seeds[0]) ||
+  const probeSeedId = month1Seeds.find(id =>
+    ST.content.templates.some(x => x.id === id) ||
     MC.mcaMatters.concat(MC.lineMatters('mca'), MC.lineMatters('justice'), MC.lineMatters('fin'))
-      .find(x => x.id === month1Seeds[0]);
+      .some(x => x.id === id));
+  const probeSeed = ST.content.templates.find(x => x.id === probeSeedId) ||
+    MC.mcaMatters.concat(MC.lineMatters('mca'), MC.lineMatters('justice'), MC.lineMatters('fin'))
+      .find(x => x.id === probeSeedId);
   const probe = MC.adaptSeed(coolState.core2, probeSeed,
     MC.profileForState(coolState), { dryRun: true });
   t('conflict/skeleton冷却可判定', MC.cooldownHit(coolState.core2, probe.spec).seed === true);
@@ -2102,6 +2106,147 @@ function run() {
     cenOrgTerm.identityCounts.cross === 36 &&
     chairmanTerm.settlement && chairmanTerm.settlement.lv === 13 &&
     chairmanTerm.settlement.projects.length >= 3);
+
+  /* 段A事件收尾：真实升级、生涯已用账、属地画像、移交口条线承载。 */
+  function runMonths(input, months, coreIn) {
+    const st = coreIn ? null : {}; if (!coreIn) MC.init(st);
+    const c = coreIn || st.core2; c.seed = 20261218;
+    const profile = MC.seatProfileFor(input);
+    if (!coreIn) c.month = 1;
+    c.seatProfileId = profile.id; c.seatProfile = profile; c.supplyKey = null; c.agenda = null;
+    const rows = [];
+    for (let i = 0; i < months; i++) {
+      const ag = MC.buildAgenda(c, profile);
+      ag.forEach(m => rows.push(m));
+      MC.handleInboxMonth(c, 'robust', null);
+      MC.advanceMonth(c, 20261218);
+    }
+    return { core: c, profile, rows };
+  }
+  const orgEsc = runMonths({ line: 'org', band: 'county', kind: 'chief',
+    scope: 'department', sys: 'party', title: '县委组织部部长', standing: true }, 12);
+  const orgCross = orgEsc.rows.filter(m => MC.identityClassOf(orgEsc.core, m) === 'cross');
+  const orgCrossReal = orgCross.filter(m => m.escalation && m.escalation.originMatterId);
+  t('双重交叉事项由条线处理结果真实触发并带原事项引用',
+    orgCross.length === 12 && orgCrossReal.length >= 6 &&
+    orgCrossReal.every(m => /《.+》第\d+月你/.test(m.body) &&
+      MC.findMatter(orgEsc.core, m.escalation.originMatterId)) &&
+    orgEsc.core.ledgerEntries.some(e => e.source === 'escalation-chain'));
+  const headEsc = runMonths({ line: 'gov', band: 'county', kind: 'chief',
+    scope: 'government', sys: 'gov', title: '县长' }, 12);
+  t('主官升级事项真实触发且后果链入账',
+    headEsc.rows.filter(m => m.escalation && m.escalation.originMatterId).length >= 6 &&
+    headEsc.core.ledgerEntries.some(e => e.source === 'escalation-chain'));
+  const secA = runMonths({ line: 'party-lead', band: 'county', kind: 'chief',
+    scope: 'committee', sys: 'party', title: '县委书记', place: '临湖县' }, 12);
+  const usedBefore = JSON.stringify(MC.careerUsed(secA.core).topic);
+  const secB = runMonths({ line: 'party-lead', band: 'county', kind: 'chief',
+    scope: 'committee', sys: 'party', title: '县委书记', place: '青岭县' }, 12, secA.core);
+  const usedAfter = MC.careerUsed(secB.core).topic;
+  t('生涯已用账跨座位平调继承不重置',
+    Object.keys(usedAfter).length > 10 &&
+    Object.entries(JSON.parse(usedBefore)).every(([k, v]) =>
+      usedAfter[k] && usedAfter[k].count >= v.count) &&
+    secB.rows.every(m => !/临湖县/.test(m.title)));
+  const ppA = MC.placeProfileFor({ place: '临湖县', band: 'county' });
+  const ppB = MC.placeProfileFor({ place: '青岭县', band: 'county' });
+  const ppLJ = MC.placeProfileFor({ place: '临江省', band: 'province' });
+  t('属地画像差异化且临江固定科创财政强',
+    (ppA.archetype !== ppB.archetype || ppA.fiscalStress !== ppB.fiscalStress ||
+    ppA.industry !== ppB.industry) && ppLJ.archetype === 'innovation' &&
+    ppLJ.industryHeat >= 80 &&
+    MC.placeProfileFor({ place: '临湖县', band: 'county' }).fiscalStress === ppA.fiscalStress);
+  const receiver = runMonths({ line: 'edu', band: 'city', kind: 'deputy',
+    scope: 'government', sys: 'gov', title: '副市长', teamRole: 'viceSocial',
+    teamScenario: { gaopeiKey: 'cityViceCounty' } }, 12);
+  const transferred = receiver.rows.filter(m => m.transferredLine);
+  t('接收移交口副职移交口事项由条线种子真实承载',
+    transferred.length >= 8 &&
+    transferred.every(m => MC.identityClassOf(receiver.core, m) === 'line' &&
+      ['dev', 'data'].includes(m.seedLine || m.portfolioLine)));
+
+  /* 段B事件收尾：村/社区干部实体、离任交接、非条线渠道五类。 */
+  const townSecRun = runMonths({ line: 'gov', band: 'town', kind: 'chief',
+    scope: 'territorial', sys: 'party', title: '镇委书记',
+    territorial: true, platformType: 'township' }, 6);
+  const cadreRows = townSecRun.core.matters.filter(m =>
+    m.channel === 'grassroots-cadre' && m.grassroots);
+  t('乡镇村书记具名实体进入收件箱且关系账变动',
+    townSecRun.core.grassrootsCadres.cadres.length === 8 &&
+    new Set(townSecRun.core.grassrootsCadres.cadres.map(c => c.name)).size === 8 &&
+    townSecRun.core.grassrootsCadres.cadres.every(c =>
+      /村书记$/.test(c.title) && c.appeal && c.ability > 0 && c.prestige > 0) &&
+    cadreRows.length >= 4 &&
+    cadreRows.every(m => m.grassroots.cadreName &&
+      (m.originalBody || m.body).includes(m.grassroots.cadreName)) &&
+    townSecRun.core.grassrootsCadres.cadres.some(c => c.log.length > 0) &&
+    townSecRun.core.ledgerEntries.some(e => e.source === 'grassroots-relation'));
+  const streetRun = runMonths({ line: 'gov', band: 'county', kind: 'chief',
+    scope: 'territorial', sys: 'gov', title: '街道主任',
+    territorial: true, platformType: 'street' }, 6);
+  const namesBefore = streetRun.core.grassrootsCadres.cadres.map(c => c.name).join(',');
+  const streetMove = runMonths({ line: 'gov', band: 'county', kind: 'chief',
+    scope: 'territorial', sys: 'gov', title: '街道主任', place: '望岳街道',
+    territorial: true, platformType: 'street' }, 3, streetRun.core);
+  t('街道社区书记实体且换属地换一批人',
+    streetRun.core.matters.filter(m => m.channel === 'grassroots-cadre').length >= 4 &&
+    streetRun.core.grassrootsHistory.length >= 1 &&
+    streetMove.core.grassrootsCadres.place === '望岳街道' &&
+    streetMove.core.grassrootsCadres.cadres.map(c => c.name).join(',') !== namesBefore);
+  const secBefore = runMonths({ line: 'party-lead', band: 'county', kind: 'chief',
+    scope: 'committee', sys: 'party', title: '县委书记', place: '临湖县' }, 12);
+  const viceAfter = runMonths({ line: 'edu', band: 'city', kind: 'deputy',
+    scope: 'government', sys: 'gov', title: '副市长', teamRole: 'viceSocial',
+    place: '临湖市' }, 12, secBefore.core);
+  const handoverRecord = viceAfter.core.handoverRecords[0];
+  const handoverRows = viceAfter.core.matters.filter(m => m.channel === 'handover');
+  t('离任交接记录生成且回访事项进入新座位收件箱入账',
+    handoverRecord && handoverRecord.fromPlace === '临湖县' &&
+    handoverRecord.projects.length >= 1 && handoverRecord.relations.length >= 1 &&
+    handoverRecord.entitlement > 0 && handoverRecord.paid > 0 &&
+    handoverRows.length >= 3 &&
+    handoverRows.every(m => !/临湖县/.test(m.originalTitle || m.title) &&
+      /临湖县/.test(m.originalBody || m.body)) &&
+    viceAfter.core.ledgerEntries.some(e => e.source === 'handover-record') &&
+    viceAfter.core.achievementLedger.some(e =>
+      e.source === 'handover-verification' && e.kind === 'long-term-verified'));
+  const headBefore = runMonths({ line: 'gov', band: 'county', kind: 'chief',
+    scope: 'government', sys: 'gov', title: '县长', place: '临湖县' }, 12);
+  const bureauAfter = runMonths({ line: 'fin', band: 'city', kind: 'chief',
+    scope: 'department', sys: 'gov', title: '市财政局长', place: '临湖市' },
+    12, headBefore.core);
+  t('县长转市局长交接回访真实出现',
+    bureauAfter.core.matters.filter(m => m.channel === 'handover').length >= 3 &&
+    bureauAfter.core.handoverRecords[0].fromTitle === '县长');
+  const staffRun = runMonths({ line: 'mca', band: 'county', kind: 'staff',
+    scope: 'staff', sys: 'gov', title: '县民政局科员' }, 12);
+  const chairmanRun = runMonths({ line: 'party-lead', band: 'central', kind: 'chief',
+    scope: 'committee', sys: 'party', title: '中央委员会主席' }, 12);
+  const staffNonLine = staffRun.core.nonLineLog;
+  const chairmanNonLine = chairmanRun.core.nonLineLog;
+  t('非条线渠道科员到主席各层有形态且占比受控',
+    staffNonLine.length >= 2 && staffNonLine.length / staffRun.rows.length <= 0.2 &&
+    staffNonLine.every(m => m.tier === 'staff') &&
+    chairmanNonLine.length >= 8 &&
+    chairmanNonLine.length / chairmanRun.rows.length <= 0.2 &&
+    chairmanNonLine.every(m => m.tier === 'central') &&
+    chairmanRun.core.matters.filter(m => m.channel === 'nonline')
+      .every(m => MC.identityClassOf(chairmanRun.core, m) === 'team') &&
+    new Set(chairmanNonLine.map(m => m.category)).size >= 4);
+  const temptRun = runMonths({ line: 'party-lead', band: 'county', kind: 'chief',
+    scope: 'committee', sys: 'party', title: '县委书记' }, 12);
+  const temptMatter = MC.createNonLineMatter(temptRun.core,
+    MC.seatProfileFor({ line: 'party-lead', band: 'county', kind: 'chief',
+      scope: 'committee', sys: 'party', title: '县委书记' }), 'team', 'temptation');
+  temptMatter.status = 'active';
+  MC.resolveMatter(temptRun.core, temptMatter,
+    temptMatter.options.filter(o => o.strategy === 'aggressive')[0]);
+  t('诱惑类接受有真实收益风险与红线入账',
+    temptRun.core.temptationAccepted >= 1 &&
+    temptRun.core.redlineLog.length >= 1 &&
+    temptRun.core.ledgerEntries.some(e => e.source === 'nonline-temptation-gain') &&
+    temptRun.core.consequences.some(c => c.kind === 'temptation-exposure' &&
+      c.status === 'pending'));
 
   return out;
 }
