@@ -79,6 +79,48 @@
     return null;
   };
 
+  /* ---- 归档（M2-5）：事项收束时留一条案底，供事项页"历史事项归档" ----
+   * 真源 REDESIGN 6.2「历史事项归档」。内核原有口径是收束即删实例、不留档
+   * （_probe_mattersettle 断言"advance 已收束删除事项"）——此处**不改删除语义**，
+   * 只在删除前把一条**轻量摘要**追加到 s.matterLog：活跃判定、取片、结算一律仍读
+   * matterState，玩法零影响；归档是纯旁挂记录，丢了也只影响历史展示。
+   * 容量上限 LOG_MAX，超限丢最旧——长局（360 月）事项会反复起落，不设上限存档必胀。 */
+  M.LOG_MAX = 40;
+  M.archive = function (s, id, inst, opt) {
+    if (!s || !inst) return null;
+    opt = opt || {};
+    var def = M.matters[id] || {};
+    var stages = def.stages || [];
+    var idx = stages.indexOf(inst.stage);
+    s.matterLog = s.matterLog || [];
+    /* inst.at 缺失（异常老档）时按当前月兜底，避免算出几百个月的假时长 */
+    var sinceYm = (typeof inst.at === 'number') ? inst.at : ym(s);
+    var entry = {
+      id: id,
+      title: (typeof def.title === 'string') ? def.title : id,
+      stage: inst.stage || '',
+      stageIdx: idx,
+      stageTotal: stages.length,
+      since: sinceYm,
+      endY: (s.date && s.date.y) || 1,
+      endM: (s.date && s.date.m) || 1,
+      months: Math.max(0, ym(s) - sinceYm),
+      tier: opt.tier || null,          /* 收束那一步的处置档位；null=非玩家办结 */
+      cause: opt.cause || 'concluded',
+      watchers: (inst.watchers || []).map(function (w) {
+        return { type: w.type, strength: w.strength };
+      }),
+      source: inst.source || null,
+      liability: inst.liability || null,
+      domains: (inst.domain || []).slice()
+    };
+    s.matterLog.push(entry);
+    if (s.matterLog.length > M.LOG_MAX) {
+      s.matterLog.splice(0, s.matterLog.length - M.LOG_MAX);
+    }
+    return entry;
+  };
+
   /* 推进：按转移表把当前阶段推向下一阶段/分支。
    * tier 为玩家该切面的处置档位（great/good/pass/poor）；转移表用 outcome 键，
    * 支持 'any' 兜底。无转移即事项自然收束（生命周期走完）。 */
@@ -87,7 +129,12 @@
     if (!inst || !def) return null;
     var table = def.transitions[inst.stage] || {};
     var next = table[tier] || table.any;
-    if (!next) { delete s.matterState[id]; return null; }
+    if (!next) {
+      /* 收束前留档（旁挂，不改删除语义）——顺序不可颠倒：删了就读不到实例关注方了。 */
+      M.archive(s, id, inst, { tier: tier, cause: 'concluded' });
+      delete s.matterState[id];
+      return null;
+    }
     inst.tier[inst.stage] = tier;
     inst.stage = (typeof next === 'string') ? next : (next.stage || inst.stage);
     if (next && next.watchers) {
