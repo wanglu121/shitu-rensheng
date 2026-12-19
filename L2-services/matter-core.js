@@ -4826,7 +4826,10 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     var created = [], openSeedIds = {};
     core.matters.filter(function (m) { return ['closed','failed'].indexOf(m.status) < 0 && m.source !== 'routine-briefing'; })
       .forEach(function (m) { openSeedIds[m.seedId] = true; });
-    var open = openMatters(core);
+    /* 任职切换后旧座位未结事项不占新座位新鲜预算。 */
+    var open = openMatters(core).filter(function (m) {
+      return !m.seatProfileId || m.seatProfileId === profile.id;
+    });
     var returnOpen = open.filter(MC.isReturnMatter).length;
     var nonReturnOpen = open.length - returnOpen;
     var inboxSize = profile.inboxSize || 6;
@@ -5034,6 +5037,20 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
   MC.teamKind = teamKind;
   function teamRoleDefs(band) {
     var b = bandInfo(band);
+    if (band === 'central') return [
+      /* F11中央名册接口：政议局常委5席+委员8人，只列名册，
+       * 国家领导层玩法另议，playerTeamRole 对 central 返回 null。 */
+      { role: 'chairman', title: '中央委员会主席', portfolio: '国家元首，最终决策者', lines: ['*'], party: true, standing: true },
+      { role: 'premier', title: '政议局常委兼总理', portfolio: '政务院全面工作', lines: ['gov'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'npcChair', title: '政议局常委兼全国民大常委会主任', portfolio: '民大常委会工作', lines: ['npc'], party: true, standing: true },
+      { role: 'superv', title: '政议局常委兼中央纪委书记', portfolio: '监督执纪与问责', lines: ['superv'], party: true, standing: true },
+      { role: 'office', title: '政议局常委兼中央办公厅主任', portfolio: '委员会日常协调（常务）', lines: ['office'], party: true, standing: true },
+      { role: 'vicePremier', title: '政议局委员兼副总理', portfolio: '分管领域政府工作（4名）', lines: ['gov'], party: true, gov: true, govMember: true },
+      { role: 'org', title: '政议局委员兼中央组织部部长', portfolio: '干部、编制与考核', lines: ['org'], party: true },
+      { role: 'prop', title: '政议局委员兼中央宣传部部长', portfolio: '宣传、舆情与意识形态', lines: ['prop'], party: true },
+      { role: 'united', title: '政议局委员兼中央统战部部长', portfolio: '统战、民族宗教与民营经济', lines: ['united'], party: true },
+      { role: 'polaff', title: '政议局委员兼中央政法委书记', portfolio: '政法、平安与信访稳定', lines: ['polaff'], party: true }
+    ];
     if (band === 'town') return [
       /* F7九职位包：书记兼民代会主席、副书记兼镇长、副书记兼政法委员、
        * 委员兼副镇长x2、组织兼宣传委员、统战委员兼武装部长、
@@ -5072,14 +5089,28 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
       { role: 'deputySec', title: b.deputySec, portfolio: '专职副书记兼政法委书记：政法、平安与信访稳定', lines: ['polaff','pub','justice'], party: true, standing: true },
       { role: 'org', title: b.party + '组织部部长', portfolio: '干部、编制与考核', lines: ['org','hrss'], party: true, standing: true },
       { role: 'superv', title: b.party.replace('委','') + '纪委书记', portfolio: '监督执纪与问责，兼监察院院长', lines: ['superv'], party: true, standing: true },
-      { role: 'exec', title: b.exec, portfolio: '综合政务、发改、财政金融与应急', lines: ['fin','dev','fsr','tax','govOffice'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'exec', title: b.exec, portfolio: band === 'county' ? '综合政务、发改、财政金融与应急' :
+          '综合政务、发展改革、财政金融、人力资源与应急管理', lines: band === 'county' ? ['fin','dev','fsr','tax','govOffice'] : ['fin','dev','fsr','tax','govOffice','hrss','mem'], party: true, gov: true, standing: true, govMember: true },
       { role: 'prop', title: b.party + '宣传部部长', portfolio: '宣传、舆情与意识形态', lines: ['prop','culture','cyber'], party: true, standing: true },
       { role: 'united', title: b.party + '统战部部长', portfolio: '统战、民族宗教与民营经济', lines: ['united'], party: true, standing: true },
-      { role: 'viceStanding', title: b.vice, portfolio: '常委副职：城建、交通、生态与工信招商', lines: ['housing','transport','natres','mee','tech'], party: true, gov: true, standing: true, govMember: true },
-      { role: 'policeVice', title: b.vice, portfolio: '分管政法公安，兼公安局局长', lines: ['pub','justice'], gov: true, govMember: true },
-      { role: 'viceAgri', title: b.vice, portfolio: '农业农村与水利', lines: ['agri','water'], gov: true, govMember: true },
-      { role: 'viceSocial', title: b.vice, portfolio: '教育、卫生与民政', lines: ['edu','health','mca','hrss'], gov: true, govMember: true },
-      { role: 'viceUrban', title: b.vice, portfolio: '应急、住建与城市运行', lines: ['mem','housing','transport'], gov: true, govMember: true }
+      { role: 'viceStanding', title: b.vice, portfolio: band === 'province' ?
+          '常委副职：交通运输、工业、生态环境、自然资源与城建' :
+          '常委副职：自然资源、城建、交通、生态环境与工信招商',
+        lines: ['housing','transport','natres','mee','tech'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'policeVice', title: b.vice, portfolio: '分管政法公安，兼' +
+          (band === 'province' ? '省公安厅厅长' : band === 'city' ? '市公安局局长' : '县公安局局长'),
+        lines: ['pub','justice'], gov: true, govMember: true },
+      { role: 'viceAgri', title: b.vice, portfolio: band === 'county' ? '农业农村与水利' :
+          band === 'city' ? '农业农村与民政' : '涉农：农业农村、水利与乡村振兴',
+        lines: band === 'city' ? ['agri','water','mca'] : ['agri','water'], gov: true, govMember: true },
+      { role: 'viceSocial', title: b.vice, portfolio: band === 'county' ? '教育、卫生与民政' :
+          '教科文卫：教育、科技、文化旅游与卫生健康',
+        lines: band === 'county' ? ['edu','health','mca','hrss'] : ['edu','health','culture','tech'], gov: true, govMember: true },
+      { role: 'viceUrban', title: b.vice, portfolio: band === 'county' ? '应急、住建与城市运行' :
+          band === 'city' ? '工业商贸：产业、商务、市监与数据' :
+          '财经商贸：金融国资、商务与市监',
+        lines: band === 'county' ? ['mem','housing','transport'] : ['dev','fsr','data','tax'],
+        gov: true, govMember: true }
     ];
     if (band === 'city' || band === 'province')
       roster.push({ role: 'secGen', title: b.party + '秘书长', portfolio: '常委：办公厅与常会议程统筹', lines: ['office'], party: true, standing: true });
@@ -5092,12 +5123,17 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
         portfolio: (band === 'county' ? '县长' : band === 'city' ? '市长' : '省长') +
           '日程、文件流转、政府督办与信息报送，政府组委会成员（列席不投票）',
         lines: ['govOffice'], gov: true, attendee: true });
+    if (band === 'province')
+      roster.push({ role: 'govDeputySec', title: '省政府副秘书长兼办公厅主任',
+        portfolio: '省政府办公厅日常、常务会议程与文件流转（列席不投票，与省政府秘书长分设）',
+        lines: ['govOffice'], gov: true, attendee: true });
     return roster;
   }
   MC.teamRoleDefs = teamRoleDefs;
   MC.playerTeamRole = function (profile) {
     if (!profile) return null;
     var kind0 = teamKind(profile);
+    if (kind0 === 'central') return null; /* 中央只保留名册接口，不接班子玩法 */
     var title = String(profile.title || '');
     var areas = (profile.areas || []).join('、') + ' ' + String(profile.portfolio || '');
     var hats = (profile.hats || []).join('、');
@@ -5125,6 +5161,8 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     if (profile.seat === 'gov-chief') return 'head';
     if (profile.line === 'office' && (profile.seat === 'party-dept-chief' || /办公室主任|办公厅主任/.test(title)))
       return 'office';
+    if (profile.line === 'govOffice' && kind0 === 'province' && /副秘书长兼办公厅主任/.test(title))
+      return 'govDeputySec';
     if (profile.line === 'govOffice' && (/办公室主任|秘书长/.test(title) || profile.seat === 'department-chief'))
       return 'govOffice';
     if (profile.seat === 'party-deputy') return 'deputySec';
@@ -5139,7 +5177,8 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     if (profile.line === 'polaff' && profile.standing) return 'deputySec';
     if (profile.seat === 'gov-deputy' || profile.seat === 'standing-member') {
       if (profile.standing && profile.seat === 'standing-member') return 'viceStanding';
-      if (/农业|农村|水利/.test(areas + title)) return 'viceAgri';
+      if (/工业|商贸|财经|金融国资|数据/.test(areas + title) && kind0 !== 'county') return 'viceUrban';
+      if (/农业|农村|水利|涉农/.test(areas + title)) return 'viceAgri';
       if (/应急|住建|城市运行|城管/.test(areas + title)) return 'viceUrban';
       if (/城建|交通|生态|工信|招商/.test(areas + title)) return profile.standing ? 'viceStanding' : 'viceUrban';
       return 'viceSocial';
@@ -5366,6 +5405,99 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     { key: 'emergency-plan', domain: 'emergency', meeting: 'gov', title: '防汛抗旱物资储备', risk: 60,
       body: '汛期物资储备缺口四成，应急局要追加，财政说去年储备还没用完。' }
   ];
+
+  /* 市级议题：决策对象是区县与市直部门，钱与指标在市级盘子里分。 */
+  var CITY_MEETING_TOPICS = [
+    { key: 'city-cadre-county', domain: 'personnel', meeting: 'party', title: '区县主要领导调整', risk: 62,
+      body: '三个区县正职要调整，组织部方案里一个县委书记人选被省委组织部提醒有函询，市长担心换人影响项目。' },
+    { key: 'city-fiscal-transfer', domain: 'fiscal', meeting: 'gov', title: '市对区县转移支付分配', risk: 66,
+      body: '转移支付盘子只够保基本运转，两个财政困难县来市里要倾斜，财政局说公式一动全市都要重算。' },
+    { key: 'city-industry-park', domain: 'project', meeting: 'party', title: '市级产业园区整合', risk: 68,
+      body: '五个区县园区同质竞争，整合要砍两个，涉及区县书记政绩与企业搬迁，招商局催定方案。' },
+    { key: 'city-inspect', domain: 'discipline', meeting: 'party', title: '省委巡视整改与问责', risk: 64,
+      body: '省委巡视反馈整改到期，纪委提出问责名单，两个市直局长托常委说明情况。' },
+    { key: 'city-petition', domain: 'stability', meeting: 'party', title: '进京访与积案包案', risk: 66,
+      body: '三件积案有进京访苗头，政法委主张市领导包案，涉事区县说补偿标准市里不定他们没法谈。' },
+    { key: 'city-livelihood', domain: 'livelihood', meeting: 'gov', title: '全市民生实事定版', risk: 44,
+      body: '十件民生实事要定版，学位、床位、老旧小区改造争同一笔钱，各区县等着市级配套。' },
+    { key: 'city-debt', domain: 'fiscal', meeting: 'gov', title: '市级平台债务与区县隐债', risk: 78,
+      body: '市级平台一笔债务到期，两个区县隐性债务被审计点名，银行要求市政府明确还款来源。' },
+    { key: 'city-reform', domain: 'reform', meeting: 'party', title: '开发区体制改革试点', risk: 54,
+      body: '开发区去行政化试点一年，干部身份与薪酬吵翻，扩面要动三个区县利益。' },
+    { key: 'city-safety', domain: 'emergency', meeting: 'gov', title: '化工园区安全整治', risk: 74,
+      body: '化工园区两家企业隐患逾期，应急局主张停产，园区所在区说税收与就业扛不住。' },
+    { key: 'city-publicity', domain: 'propaganda', meeting: 'party', title: '城市形象宣传与舆情', risk: 46,
+      body: '网红事件把城市推上热搜，宣传部要定调，文旅局怕游客锐减，业务部门怕被追问细节。' },
+    { key: 'city-land', domain: 'project', meeting: 'gov', title: '全市用地指标切分', risk: 60,
+      body: '省级下达用地指标只够保重点项目，各区县书记轮流来市里争，学校医院项目也在排队。' },
+    { key: 'city-talent', domain: 'personnel', meeting: 'gov', title: '市级人才政策兑现', risk: 44,
+      body: '人才引进承诺到期，区县配套跟不上，兑现顺序与市级补助盘子要上会定。' },
+    { key: 'city-cadre-exchange', domain: 'personnel', meeting: 'party', title: '市直与区县干部交流', risk: 50,
+      body: '干部交流涉及二十几个岗位，市直局长不愿放骨干，区县书记盼着换血。' },
+    { key: 'city-budget', domain: 'fiscal', meeting: 'gov', title: '市级预算调整', risk: 62,
+      body: '半年预算执行过半，土地出让收入不及预期，预备费动用与项目压减要上常务会。' },
+    { key: 'city-school', domain: 'livelihood', meeting: 'gov', title: '城区学位与教师编制', risk: 54,
+      body: '主城区学位缺口五千，扩建与新建争钱，教师编制市里统筹还是区里自筹吵了一轮。' },
+    { key: 'city-assessment', domain: 'reform', meeting: 'party', title: '区县考核指标体系', risk: 56,
+      body: '区县考核指标要瘦身，市直部门都想保自己的指标进考核，区县书记联名反映负担重。' },
+    { key: 'city-project-stop', domain: 'project', meeting: 'party', title: '市级低效项目清理', risk: 68,
+      body: '四个市级项目停缓调撤，承建方索赔，分管副市长说停了影响全市投资数据。' },
+    { key: 'city-audit', domain: 'discipline', meeting: 'gov', title: '审计整改与区县责任', risk: 58,
+      body: '审计整改清单到期，两个区县整改不到位，市政府办督办记录摆在桌上。' },
+    { key: 'city-private', domain: 'reform', meeting: 'party', title: '民营经济与账款清欠', risk: 48,
+      body: '民营企业反映政府账款拖欠，统战部拟了清欠方案，财政说兑现要真金白银。' },
+    { key: 'city-flood', domain: 'emergency', meeting: 'gov', title: '流域防汛与物资统筹', risk: 64,
+      body: '汛期流域物资缺口四成，应急局要市级统筹储备，区县说去年储备还没用完。' }
+  ];
+  /* 省级议题：决策对象是地市与省直厅局，政策与分配公式在省级定。 */
+  var PROVINCE_MEETING_TOPICS = [
+    { key: 'prov-cadre-city', domain: 'personnel', meeting: 'party', title: '地市主要领导调整', risk: 66,
+      body: '两个地市正职要调整，组织部方案里一个市委书记人选中央组织部有提醒，省长担心换人影响全省项目。' },
+    { key: 'prov-fiscal-transfer', domain: 'fiscal', meeting: 'gov', title: '省对市转移支付公式', risk: 68,
+      body: '转移支付公式要改，财政困难市来省里要倾斜，财政厅说公式一动十几个市都要重算。' },
+    { key: 'prov-strategy', domain: 'project', meeting: 'party', title: '全省产业布局与园区整合', risk: 70,
+      body: '各地市园区同质招商，省级整合要定主导产业分工，两个市委书记公开表示不服。' },
+    { key: 'prov-inspect', domain: 'discipline', meeting: 'party', title: '中央巡视整改问责', risk: 68,
+      body: '中央巡视反馈整改到期，纪委提出问责名单，涉事厅长与地市正职托常委说明情况。' },
+    { key: 'prov-stability', domain: 'stability', meeting: 'party', title: '全省信访形势与包案', risk: 66,
+      body: '进京访量全省排名靠后，政法委主张省领导包案，涉事地市说政策口子省里不定没法化解。' },
+    { key: 'prov-livelihood', domain: 'livelihood', meeting: 'gov', title: '全省民生实事与配套', risk: 46,
+      body: '十件民生实事要定版，省级配套比例各地市不一样，困难市等着省里多担。' },
+    { key: 'prov-debt', domain: 'fiscal', meeting: 'gov', title: '全省债务风险化解', risk: 80,
+      body: '两个地市平台债务到期，财政厅说省级不能兜底，银行要求省政府明确态度。' },
+    { key: 'prov-reform', domain: 'reform', meeting: 'party', title: '省级改革试点扩面', risk: 56,
+      body: '改革试点在三个市数据好看，扩面到全省要动厅局审批权，两个厅长明确反对。' },
+    { key: 'prov-safety', domain: 'emergency', meeting: 'gov', title: '全省安全生产督查', risk: 74,
+      body: '矿山与化工隐患督查逾期，应急厅主张停产整顿，产煤市说税收与就业扛不住。' },
+    { key: 'prov-publicity', domain: 'propaganda', meeting: 'party', title: '省级重大宣传与舆情', risk: 48,
+      body: '全省重大活动宣传口径与群众感受对不上，宣传部要定调，厅局怕被追问细节。' },
+    { key: 'prov-land-energy', domain: 'project', meeting: 'gov', title: '用地能耗指标省级切分', risk: 62,
+      body: '中央下达用地能耗指标只够保重大项目，各地市书记轮流来省里争。' },
+    { key: 'prov-talent', domain: 'personnel', meeting: 'gov', title: '省级人才政策评估', risk: 46,
+      body: '人才政策花了大钱引进效果被审计质疑，兑现承诺与政策瘦身要上会定。' },
+    { key: 'prov-cadre-exchange', domain: 'personnel', meeting: 'party', title: '省直与地市干部交流', risk: 52,
+      body: '干部交流涉及厅局与地市三十几个岗位，厅长不愿放骨干，地市盼着换血。' },
+    { key: 'prov-budget', domain: 'fiscal', meeting: 'gov', title: '省级预算调整', risk: 64,
+      body: '半年预算执行过半，土地出让与税收双降，省级项目压减清单要上常务会。' },
+    { key: 'prov-education', domain: 'livelihood', meeting: 'gov', title: '全省学位床位统筹', risk: 56,
+      body: '省会学位床位挤爆、困难市闲置，省级统筹调剂方案各地市意见对立。' },
+    { key: 'prov-assessment', domain: 'reform', meeting: 'party', title: '地市考核指标体系', risk: 58,
+      body: '地市考核要瘦身，厅局都想保自己的指标进考核，市委书记们联名反映负担重。' },
+    { key: 'prov-project-stop', domain: 'project', meeting: 'party', title: '省级重大项目排序', risk: 70,
+      body: '省级重大项目盘子装不下，停缓调撤清单涉及三个地市，分管副省长说停了影响全省数据。' },
+    { key: 'prov-audit', domain: 'discipline', meeting: 'gov', title: '审计整改省级责任', risk: 60,
+      body: '审计整改清单到期，两个厅局与一个地市整改不到位，省政府办督办记录摆在桌上。' },
+    { key: 'prov-private', domain: 'reform', meeting: 'party', title: '民营经济省级政策', risk: 50,
+      body: '民营企业反映融资难与账款拖欠，统战部拟了省级扶持政策，财政厅说兑现要真金白银。' },
+    { key: 'prov-emergency', domain: 'emergency', meeting: 'gov', title: '跨市流域防汛统筹', risk: 66,
+      body: '流域汛情跨三个市，物资与泄洪调度要省级统筹，下游市说上游泄洪没打招呼。' }
+  ];
+  function meetingTopicsFor(kind) {
+    return kind === 'town' ? TOWN_MEETING_TOPICS : kind === 'street' ? STREET_MEETING_TOPICS :
+      kind === 'city' ? CITY_MEETING_TOPICS : kind === 'province' ? PROVINCE_MEETING_TOPICS :
+      MEETING_TOPICS;
+  }
+  MC.meetingTopicsFor = meetingTopicsFor;
   function meetingNameFor(profile, meeting) {
     var kind = teamKind(profile), b = bandInfo(kind);
     if (kind === 'town') return meeting === 'gov' ? '镇长办公会' : '镇委会会议';
@@ -5606,7 +5738,8 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
       options: teamOptions('member', { object: spec.title,
         robust: isFallout ? '亲自与' + proposer.title + '谈，改方案后重新上会' :
           MC.playerTeamRole(profile) === 'secretary' ? '书记督办：逐项核常委会决定，差一项约谈一项' :
-          MC.playerTeamRole(profile) === 'head' ? '县长督办：钱与进度逐项对表，差一项停拨一项' :
+          MC.playerTeamRole(profile) === 'head' ?
+            (bandInfo(teamKind(profile)).head + '督办：钱与进度逐项对表，差一项停拨一项') :
           '逐项核会议决定，差一项通报一项',
         aggressive: isFallout ? '通报承办单位准备不力，议题强行再上' : '约谈承办单位负责人，逾期问责',
         harmonious: isFallout ? '先缩小议题范围，保住无争议部分' : '接受已办部分，剩余限期补齐',
@@ -5640,16 +5773,32 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
         '议题撤下，' + P + '先去社区摸底再报'],
       streetHead: ['先把经费账算清，再找副主任与社区书记对表后上主任办公会',
         '主任拍板，' + T + '直接上主任办公会表决', '先与居民代表协商，缩小范围再上会',
-        '暂缓上会，等县局口径明确再议']
+        '暂缓上会，等县局口径明确再议'],
+      citySecretary: ['先与市长通气，再逐个找常委谈，区县风向摸清后上常委会',
+        '书记定调，' + T + '直接表决，区县不服从的考核算账', '先开书记专题会缩小范围，再上常委会',
+        '议题撤下，' + P + '补齐区县意见再报书记审'],
+      cityHead: ['先让市财政把账算清，再找分管副市长逐个对表后上常务会',
+        '市长拍板，' + T + '直接上常务会表决', '先专题协调区县分钱顺序，缩小范围再上会',
+        '暂缓上会，等省级转移支付到账再议'],
+      provSecretary: ['先与省长通气，再逐个找常委谈，地市风向摸清后上常委会',
+        '书记定调，' + T + '直接表决，地市不服从的考核算账', '先开书记专题会缩小范围，再上常委会',
+        '议题撤下，' + P + '补齐地市意见再报书记审'],
+      provHead: ['先让省财政厅把账算清，再找分管副省长逐个对表后上常务会',
+        '省长拍板，' + T + '直接上常务会表决', '先专题协调地市分配公式，缩小范围再上会',
+        '暂缓上会，等中央转移支付到账再议']
     };
     var key = kind === 'town' ? (role === 'secretary' ? 'townSecretary' : 'townHead') :
       kind === 'street' ? (role === 'secretary' ? 'streetSecretary' : 'streetHead') :
+      kind === 'city' ? (role === 'secretary' || role === 'deputySec' ? 'citySecretary' : 'cityHead') :
+      kind === 'province' ? (role === 'secretary' || role === 'deputySec' ? 'provSecretary' : 'provHead') :
       role === 'secretary' || role === 'deputySec' ? 'secretary' : 'head';
     var dual = MC.dualIdentityFor ? MC.dualIdentityFor(profile) : null;
     if (dual) {
       var chair = topicDef.meeting === 'gov' ?
-        (kind === 'town' ? '镇长' : kind === 'street' ? '主任' : '县长') :
-        (kind === 'town' ? '镇委书记' : kind === 'street' ? '工委书记' : '县委书记');
+        (kind === 'town' ? '镇长' : kind === 'street' ? '主任' :
+         kind === 'city' ? '市长' : kind === 'province' ? '省长' : '县长') :
+        (kind === 'town' ? '镇委书记' : kind === 'street' ? '工委书记' :
+         kind === 'city' ? '市委书记' : kind === 'province' ? '省委书记' : '县委书记');
       var L2 = dual.attendee ? [
         '列席前把材料与风险点送' + chair + '，会上只补程序口径',
         '会上直接提醒议题材料缺口，不等表决后补',
@@ -5784,6 +5933,20 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
         owner: '街道工委、社区与网格员', beneficiaries: '社区居民与困难群众' },
       { id: 'leadership-street-business', name: '临湖街道商圈秩序整治', impact: 18,
         owner: '街道办事处、城管与商户', beneficiaries: '商圈商户与周边居民' }
+    ] : band === 'city' ? [
+      { id: 'leadership-city-industry', name: '临湖市产业园区整合与主导产业培育', impact: 34,
+        owner: '市发改、工信与各区县园区', beneficiaries: '园区企业与就业群众' },
+      { id: 'leadership-city-livelihood', name: '临湖市学位床位与老旧小区补短板', impact: 30,
+        owner: '市教育、卫健、民政与住建局', beneficiaries: '学位床位与老旧小区居民' },
+      { id: 'leadership-city-governance', name: '临湖市信访积案与债务风险化解', impact: 26,
+        owner: '市政法委、财政局与属地区县', beneficiaries: '信访积案当事人与困难区县' }
+    ] : band === 'province' ? [
+      { id: 'leadership-province-strategy', name: '临湖省产业布局与区域协调战略', impact: 38,
+        owner: '省发改、工信与各地市', beneficiaries: '全省企业与就业群众' },
+      { id: 'leadership-province-reform', name: '临湖省改革试点扩面与营商环境', impact: 34,
+        owner: '省委改革办、省直厅局与试点地市', beneficiaries: '市场主体与办事群众' },
+      { id: 'leadership-province-governance', name: '临湖省债务与安全风险化解', impact: 30,
+        owner: '省财政厅、应急厅与各地市', beneficiaries: '困难地市与风险领域群众' }
     ] : [
       { id: 'leadership-' + band + '-industry', name: b.place + '产业提质与园区升级', impact: 30,
         owner: '发改、工信与园区管委会', beneficiaries: '园区企业与就业群众' },
@@ -6313,6 +6476,260 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
         robust: '拿分期方案，责任边界写清', aggressive: '要求常委会直接定资金',
         harmonious: '先保急难部分，其余排队', delay: '请示先放着，等时机',
         member: 'head', ally: 'sec' }
+    ]    ,
+    /* 市委书记：管区县正职、全市方向与省委考核，决策对象是区县与市直局长。 */
+    citySecretary: [
+      { kind: 'county-cadre', title: '区县书记空缺人选', object: '区县书记人选',
+        body: '{org}报来两个区县书记人选，{head}力推懂产业的一个，{superv}提醒另一人刚被省纪委函询。',
+        robust: '先核函询与实绩，再上常委会定人选', aggressive: '不顾函询，直接定产业型人选',
+        harmonious: '先派主持工作，半年考察后再任命', delay: '岗位先空着，等省委风向明了再定',
+        member: 'org', ally: 'head' },
+      { kind: 'agenda', title: '市委常委会议题排期之争', object: '议题排期',
+        body: '{secGen}排了七个议题，{exec}要先议财政，{deputySec}说信访议题等不起，会开不完。',
+        robust: '按风险排序，财政与信访先议，其余书面审议', aggressive: '砍掉三个议题，通报准备不力的局长',
+        harmonious: '分两次开常委会，急事先议', delay: '常委会改期，议题再攒一攒',
+        member: 'secGen', ally: 'exec' },
+      { kind: 'upward', title: '向省委汇报口径', object: '汇报口径',
+        body: '省委主要领导下月听全市汇报，{head}想多报项目，{superv}说巡视整改数据不能美化。',
+        robust: '项目与整改都报实数，带区县问题清单', aggressive: '突出亮点，整改问题一笔带过',
+        harmonious: '先报成绩，再报整改计划', delay: '推迟汇报，等数据再好看些',
+        member: 'superv', ally: 'head' },
+      { kind: 'member', title: '{head}来争重大项目拍板权', object: '项目拍板权',
+        body: '{head}说市级园区项目政府能定，不必事事上常委会；{deputySec}担心书记被架空、区县不认。',
+        robust: '划清清单：重大举债与干部事项上会，日常政府定', aggressive: '收回拍板权，重大项目一律上会',
+        harmonious: '这次政府先定，下次补常委会程序', delay: '先不表态，看他怎么办',
+        member: 'head', ally: 'deputySec' },
+      { kind: 'escalation', title: '区县与市直部门吵到市委', object: '条块争议',
+        body: '两个区县与市直局为牵头责任吵到市委，{exec}协调不动，省级考核节点只剩十天。',
+        robust: '当面定牵头与逾期责任，写入常委会纪要', aggressive: '通报推诿的区县与局长，换牵头单位',
+        harmonious: '条块各担一段，先动起来', delay: '让他们再协调一轮',
+        member: 'exec', ally: 'secGen' },
+      { kind: 'supervision', title: '省委巡视整改督查回报', object: '巡视整改',
+        body: '{secGen}督查回报：整改完成七成，两个市直局报假完成，{superv}主张问责局长。',
+        robust: '假完成通报问责，其余限期清零', aggressive: '扩大问责面，区县书记一并处理',
+        harmonious: '先约谈提醒，再给一个月', delay: '等省委督查组来了再说',
+        member: 'superv', ally: 'secGen' },
+      { kind: 'cadre-veto', title: '市直局长任免一票之争', object: '局长任免',
+        body: '{org}的任免方案里，一个市直局长人选{head}坚决反对，{superv}说此人刚被函询。书记定人，全市干部看。',
+        robust: '暂缓该人选，其余先过，函询清了再议', aggressive: '书记拍板就用他，责任我担',
+        harmonious: '换个区县岗位先过渡，观察半年', delay: '整批任免先压着',
+        member: 'org', ally: 'superv' },
+      { kind: 'direction', title: '全市产业方向定调', object: '产业方向',
+        body: '各区县园区同质招商内耗，{head}要保投资数据，{united}说民营企业等着市里信号。方向只能书记定。',
+        robust: '定调：园区主导产业分工，重复项目不再批', aggressive: '先扩园区后补手续，指标抢下来',
+        harmonious: '分两期整合，首期保在建项目', delay: '方向先不定，看省里风向',
+        member: 'head', ally: 'united' },
+      { kind: 'accountability', title: '重大事故书记担责口径', object: '担责口径',
+        body: '化工园区事故死了人，{superv}问责名单报到书记这里，{head}说分管副市长刚上任。',
+        robust: '按责任链问责，书记向省委检讨', aggressive: '只处理企业与局长，班子不动',
+        harmonious: '先处理直接责任，班子责任待调查', delay: '等事故调查报告出来再定',
+        member: 'superv', ally: 'deputySec' },
+      { kind: 'agenda-power', title: '谁的议题能上常委会', object: '上会资格',
+        body: '{govOffice}转来政府三个议题要上常委会，{secGen}说议程已满，{exec}说财政议题等不起。',
+        robust: '书记审议题：涉钱涉人上会，余事政府定', aggressive: '政府议题一律先过书记再上会',
+        harmonious: '加开一次常委会，议题全过', delay: '议题排到下月',
+        member: 'secGen', ally: 'govOffice' },
+      { kind: 'inspection', title: '省委巡视组进驻前夜', object: '巡视配合',
+        body: '省委巡视组明早进驻，{secGen}排了谈话名单，{org}担心区县干部档案有缺口。',
+        robust: '档案缺口连夜补说明，谈话不设防', aggressive: '统一口径，问题先内部消化',
+        harmonious: '主动交问题清单，边巡边改', delay: '等巡视组提了再应对',
+        member: 'secGen', ally: 'org' },
+      { kind: 'unity', title: '班子不团结传到省里', object: '班子团结',
+        body: '省委组织部提醒：市里班子不团结的反映不少，{deputySec}说根子在议题程序。',
+        robust: '开民主生活会，程序问题摆上桌面', aggressive: '查是谁往省里反映的',
+        harmonious: '书记市长先谈心，再开会', delay: '清者自清，不回应',
+        member: 'deputySec', ally: 'org' }
+    ],
+    /* 市长：管市级财政盘子、区县排序与市直部门，钱与指标在手里分。 */
+    cityHead: [
+      { kind: 'fiscal', title: '市级财政盘子保哪一项', object: '财政盘子',
+        body: '保运转、到期债务、在建项目三笔账撞车，{exec}说只能保两项，各区县与局长都来争。',
+        robust: '保运转与债务，项目分期并公开排序', aggressive: '举债也要保项目进度',
+        harmonious: '三项等比例压减', delay: '等省级转移支付到账再定',
+        member: 'exec', ally: 'viceSocial' },
+      { kind: 'coordination', title: '条块协调不动请市长定', object: '条块协调',
+        body: '市级园区配套卡在用地与环评互为前置，{viceStanding}协调三轮无果，企业催投产。',
+        robust: '并联审批，定市直部门时限与责任人', aggressive: '通报推诿部门，取消插队名额',
+        harmonious: '先批无争议部分，争议补手续', delay: '等部门自行协调出结果',
+        member: 'viceStanding', ally: 'exec' },
+      { kind: 'member', title: '副市长争资金互不相让', object: '资金分配',
+        body: '{viceSocial}要学位床位钱，{viceUrban}要工业园区配套钱，盘子只够一家，{sec}等着结果。',
+        robust: '按受益面与投产排序，落选的排明年', aggressive: '两家都压，钱留给市级园区',
+        harmonious: '两家各分一半，先保最急部分', delay: '资金先冻结，下月再议',
+        member: 'viceSocial', ally: 'viceUrban' },
+      { kind: 'emergency', title: '全市应急指挥', object: '应急处置',
+        body: '强降雨致主城区内涝、两个县河堤告急，{viceStanding}报物资不够，{deputySec}说网上视频已传开。',
+        robust: '亲自指挥，市级物资先保险情最重区县并公开进展', aggressive: '全市停工停课，先压舆情',
+        harmonious: '区县先处置，市里补物资', delay: '等雨停了再统一处置',
+        member: 'viceStanding', ally: 'deputySec' },
+      { kind: 'escalation', title: '区县请示升级到市政府', object: '区县请示',
+        body: '两个县请示学位缺口要市级投入，财政说超预算，{viceSocial}请你拍板。',
+        robust: '动预备费保学位，审计同步跟进', aggressive: '压其他项目，学位钱一次到位',
+        harmonious: '先租校舍过渡，明年列市级预算', delay: '学位先挤一挤，明年再说',
+        member: 'viceSocial', ally: 'exec' },
+      { kind: 'supervision', title: '市政府督查回报打折', object: '督查回报',
+        body: '市政府督查室回报：市级重点项目完成率报九成，实地看只有六成，{exec}主张约谈局长。',
+        robust: '约谈虚报部门，重新核报进度', aggressive: '扣减区县考核并通报负责人',
+        harmonious: '先整改再核报，给一个月', delay: '按上报数先过省级考核',
+        member: 'exec', ally: 'govOffice' },
+      { kind: 'budget-sign', title: '市级预算追加签字关', object: '预算追加',
+        body: '三个局长堵在{govOffice}等追加预算签字，{exec}说盘子只够一家，签谁的得罪谁。',
+        robust: '按刚性排序签，落选的书面说明排明年', aggressive: '全签，缺口年底再想办法',
+        harmonious: '各签一半，先保运转', delay: '签字先放着，等财政收入入库',
+        member: 'govOffice', ally: 'exec' },
+      { kind: 'debt-due', title: '市级平台债务兑付', object: '债务兑付',
+        body: '市级平台债务下周到期，银行催还款来源，{exec}主张压项目，{superv}盯着违规举债红线。',
+        robust: '压项目保兑付，还款来源上常务会明示', aggressive: '借新还旧，先过这一关',
+        harmonious: '与银行谈展期，项目分期', delay: '等省级置换政策落地',
+        member: 'exec', ally: 'superv' },
+      { kind: 'investor', title: '重大招商要市政府承诺', object: '招商承诺',
+        body: '龙头企业要土地与税收承诺才落户，{viceUrban}催市长表态，承诺越界纪委要问责。',
+        robust: '承诺写进清单：能给的给足，不能给的明说', aggressive: '先承诺签下来，手续后补',
+        harmonious: '分期承诺，与投产进度挂钩', delay: '等省级政策明朗再谈',
+        member: 'viceUrban', ally: 'exec' },
+      { kind: 'land-quota', title: '用地指标分给哪个区县', object: '用地指标',
+        body: '省级下达用地指标只够保两个重大项目，各区县书记轮流来争，学校医院也在排队。',
+        robust: '按投产与民生排序，落选的报省里争取', aggressive: '指标全给主城区园区，县里让路',
+        harmonious: '区县切分指标，先保开工', delay: '指标先冻结，下月再分',
+        member: 'viceStanding', ally: 'govOffice' },
+      { kind: 'petition-meet', title: '市长接访日积案', object: '接访积案',
+        body: '接访日三件积案都卡在补偿标准，{policeVice}说再拖要进京，财政说口子一开全市效仿。',
+        robust: '一案一策包案，标准内的当场定', aggressive: '提高补偿先息访，标准以后再说',
+        harmonious: '先解决最急一案，其余限期答复', delay: '转交属地区县继续做工作',
+        member: 'policeVice', ally: 'exec' },
+      { kind: 'audit', title: '审计整改压到市政府', object: '审计整改',
+        body: '审计指出市级采购与工程变更问题，{exec}说整改要停两个项目，{sec}等政府表态。',
+        robust: '停项目整改，责任人约谈，整改上常务会', aggressive: '边干边改，项目不能停',
+        harmonious: '先改程序问题，工程继续', delay: '等审计报告正式下发再说',
+        member: 'exec', ally: 'govOffice' }
+    ],
+    /* 省委书记：管地市正职、全省战略与中央考核，决策对象是地市与省直厅长。
+     * 与市委书记池刻意错开母题：中央考核、地市谈话、巡视组、改革授权。 */
+    provSecretary: [
+      { kind: 'central-assess', title: '中央考核排名靠后', object: '中央考核',
+        body: '中央考核全省排名靠后两项，{org}说地市数据口径不一，{head}主张向中央申诉指标设置。',
+        robust: '认账整改，数据口径全省统一后向中央报告', aggressive: '申诉指标不合理，排名不认',
+        harmonious: '先整改后申诉，两条线并行', delay: '排名先内部掌握，不通报地市',
+        member: 'org', ally: 'head' },
+      { kind: 'city-talk', title: '约谈排名末位市委书记', object: '地市谈话',
+        body: '末位地市书记连续两年垫底，{org}建议调整，{superv}说此人刚被巡视谈话。谈不谈、换不换，书记定。',
+        robust: '书记亲自谈话，给一年整改期并派督导组', aggressive: '直接调整，换人再谈发展',
+        harmonious: '谈话提醒，班子先微调副职', delay: '等换届时一并考虑',
+        member: 'org', ally: 'superv' },
+      { kind: 'inspect-team', title: '省级巡视组组长人选', object: '巡视组长',
+        body: '{superv}报来巡视组组长人选，两个地市托人打听巡视安排，{secGen}担心名单泄露。',
+        robust: '组长异地选派，名单保密到进驻前夜', aggressive: '巡视组提前放风，震慑地市',
+        harmonious: '组长副组长搭配新老，程序公开', delay: '巡视推迟一季，先自查',
+        member: 'superv', ally: 'secGen' },
+      { kind: 'reform-auth', title: '改革试点授权边界', object: '试点授权',
+        body: '三个试点市要突破省级规定先行先试，{deputySec}担心授权越界被中央问责，{head}催着批。',
+        robust: '授权清单写清边界，突破事项逐项报备', aggressive: '全面授权，出了问题省委担',
+        harmonious: '先授权无争议事项，争议项请示中央', delay: '等中央新文件下来再授权',
+        member: 'deputySec', ally: 'head' },
+      { kind: 'regional-gap', title: '省会与困难市差距', object: '区域差距',
+        body: '省会首位度过高、困难市人口外流，{exec}的倾斜方案被省会书记反对，{united}说民营企业只认省会。',
+        robust: '倾斜政策清单化，省会让出两个省级项目', aggressive: '集中资源做强省会，困难市自谋出路',
+        harmonious: '产业飞地合作，税收分成', delay: '差距先观察，等中央区域政策',
+        member: 'exec', ally: 'united' },
+      { kind: 'dual-manage', title: '厅局干部双重管理之争', object: '双重管理',
+        body: '垂直管理厅局干部任免不征求省委意见，{org}主张谈判，{deputySec}怕影响与中央部委关系。',
+        robust: '与部委谈双重管理清单，任免征求意见程序化', aggressive: '省委直接发文要求征求意见',
+        harmonious: '先从副职任免开始征求意见', delay: '维持现状，不挑这个头',
+        member: 'org', ally: 'deputySec' },
+      { kind: 'ecology', title: '生态红线与地市发展', object: '生态红线',
+        body: '中央生态督察点名两个地市，{viceStanding}说整改要停一批项目，涉事市委书记来省委诉苦。',
+        robust: '整改清单书记签字，停产项目省级补偿排序', aggressive: '全省停批涉红线项目，先过督察',
+        harmonious: '边整改边生产，限期达标', delay: '等督察组走了再整改',
+        member: 'viceStanding', ally: 'superv' },
+      { kind: 'grain', title: '粮食安全责任压到地市', object: '粮食责任',
+        body: '粮食播种面积考核压到地市，产粮市说种粮不赚钱，{viceAgri}的补贴方案财政厅不松口。',
+        robust: '书记定调：产粮市考核单独算，补贴省级兜底', aggressive: '面积任务硬压，完不成问责书记',
+        harmonious: '补贴分期兑现，面积先保住', delay: '等中央补贴政策明朗再压任务',
+        member: 'viceAgri', ally: 'exec' },
+      { kind: 'cadre-ladder', title: '干部梯队断层', object: '干部梯队',
+        body: '{org}汇报：地市副职年龄断层，年轻干部储备不够，{head}说先保项目用人。',
+        robust: '梯队建设计划上常委会，年轻干部挂职地市', aggressive: '破格提拔一批年轻干部充实地市',
+        harmonious: '先交流挂职，考察后再提拔', delay: '梯队问题换届时再解决',
+        member: 'org', ally: 'head' },
+      { kind: 'plenary-report', title: '省委全会报告定稿', object: '全会报告',
+        body: '省委全会报告三稿未定，{prop}要突出成绩，{superv}说问题部分写得太轻，{secGen}催定稿。',
+        robust: '成绩问题都写实，书记亲自改问题部分', aggressive: '报告以成绩为主，问题一笔带过',
+        harmonious: '成绩单列，问题与整改对应写', delay: '全会推迟，报告再打磨',
+        member: 'prop', ally: 'secGen' },
+      { kind: 'ethnic-religion', title: '民族宗教领域风险研判', object: '民族宗教',
+        body: '{united}研判民族宗教领域有苗头风险，{deputySec}主张提前介入，涉事地市怕影响形象。',
+        robust: '书记听专题汇报，风险清单逐项落实到市', aggressive: '全省集中整治，先压苗头',
+        harmonious: '属地先排查，省级督导跟进', delay: '先观察，不扩大事态',
+        member: 'united', ally: 'deputySec' },
+      { kind: 'unity', title: '常委分工调整风声', object: '常委分工',
+        body: '常委分工调整的风声传到地市，{deputySec}说有人开始跑动，{org}建议尽快明确。',
+        robust: '分工方案尽快上常委会，跑动的记录在案', aggressive: '查风声来源，通报批评',
+        harmonious: '书记逐个谈话稳住，再公布分工', delay: '分工先不动，风声自消',
+        member: 'deputySec', ally: 'org' }
+    ],
+    /* 省长：管省级财政盘子、地市排序与省直厅局，分配公式在手里定。
+     * 与市长池错开母题：中央资金争取、预算草案、产业基金、能源保供。 */
+    provHead: [
+      { kind: 'central-funds', title: '向中央争取转移支付', object: '中央资金',
+        body: '中央转移支付切分在即，{exec}的争取方案要省长带队进京，{sec}担心耽误全省会议。',
+        robust: '省长带队进京，困难市清单带齐', aggressive: '要求中央全额补齐缺口',
+        harmonious: '先派财政厅对接，省长电话沟通', delay: '等中央公式公布再争取',
+        member: 'exec', ally: 'viceAgri' },
+      { kind: 'budget-draft', title: '省级预算草案排序', object: '预算草案',
+        body: '省级预算草案三上三下，厅局都说自己的钱不能砍，{exec}把草案摊在省长桌上。',
+        robust: '保运转与民生，省级项目按绩效排序砍', aggressive: '预算全额保障，缺口举债补',
+        harmonious: '各厅局等比例压减一般性支出', delay: '草案先放着，等收入形势明朗',
+        member: 'exec', ally: 'govOffice' },
+      { kind: 'industry-fund', title: '省级产业基金投向', object: '产业基金',
+        body: '省级产业基金要投龙头项目，{viceUrban}主张集中投省会，困难市说基金从不投他们。',
+        robust: '基金投向清单公开，困难市项目单独评审', aggressive: '基金全投龙头，先做大再说',
+        harmonious: '基金分两期，首期兼顾困难市', delay: '基金先冻结，等审计评估',
+        member: 'viceUrban', ally: 'exec' },
+      { kind: 'energy', title: '迎峰度夏能源保供', object: '能源保供',
+        body: '迎峰度夏电力缺口预警，{viceStanding}报有序用电方案，企业说停电就停产。',
+        robust: '保民生与重点企业，有序用电清单提前公示', aggressive: '工业全面让电，先保居民',
+        harmonious: '错峰生产，省级补贴夜班电费', delay: '等天气转凉缺口自消',
+        member: 'viceStanding', ally: 'exec' },
+      { kind: 'cross-city-infra', title: '跨市基础设施出资', object: '跨市基建',
+        body: '跨市高铁与水利工程出资比例吵翻，沿线地市都想少出，{viceStanding}请省长定公式。',
+        robust: '按受益与财力定公式，困难市省级多担', aggressive: '省级全额出资，先开工再说',
+        harmonious: '分段建设，出资逐段谈', delay: '工程先缓，等中央资金',
+        member: 'viceStanding', ally: 'exec' },
+      { kind: 'state-capital', title: '国有资本经营预算', object: '国资预算',
+        body: '省属国企利润上缴比例要提高，{viceUrban}说国企改革正用钱，财政厅等着这笔钱保运转。',
+        robust: '上缴比例分档，改革企业缓缴并公示', aggressive: '全额上缴，先保省级盘子',
+        harmonious: '先上缴一半，余款与改革进度挂钩', delay: '今年先维持原比例',
+        member: 'viceUrban', ally: 'exec' },
+      { kind: 'grain-buy', title: '粮食收购与仓储', object: '粮食收购',
+        body: '秋粮收购在即，产粮市仓容不够，{viceAgri}要省级调度仓容与资金，粮价波动农民观望。',
+        robust: '省级调度仓容资金，收购价托底公示', aggressive: '敞开收购，仓容不够租社会仓',
+        harmonious: '先收主产区，余粮分期收购', delay: '等粮价稳了再集中收购',
+        member: 'viceAgri', ally: 'exec' },
+      { kind: 'gov-service', title: '省级政务服务改革', object: '政务服务',
+        body: '一网通办考核全省靠后，厅局数据不共享，{govOffice}的改革方案要动厅局审批权。',
+        robust: '数据共享清单省长签字，逾期通报厅长', aggressive: '审批权全部上收省级平台',
+        harmonious: '先共享高频事项数据', delay: '等中央平台标准统一再改',
+        member: 'govOffice', ally: 'exec' },
+      { kind: 'debt-talk', title: '地市债务展期谈判', object: '债务展期',
+        body: '两个地市平台债务展期谈判僵持，银行要省级增信，{exec}说增信就是变相兜底。',
+        robust: '省长出面谈展期，增信边界写清不兜底', aggressive: '省级增信先过关，责任以后算',
+        harmonious: '展期与资产处置打包谈', delay: '等中央化债政策细则',
+        member: 'exec', ally: 'superv' },
+      { kind: 'land-approval', title: '重大项目用地报批', object: '用地报批',
+        body: '三个省级重大项目用地报批卡在中央部委，{viceStanding}要省长带队协调，地市催开工。',
+        robust: '省长带队协调，报批材料问题清单先清零', aggressive: '先开工后报批，手续慢慢补',
+        harmonious: '先批无争议地块，争议补材料', delay: '等部委窗口期再报',
+        member: 'viceStanding', ally: 'govOffice' },
+      { kind: 'medical-pool', title: '医保基金省级统筹', object: '医保统筹',
+        body: '医保基金省级统筹要动地市结余，结余市反对调剂，{viceSocial}说困难市基金已穿底。',
+        robust: '统筹调剂公式公开，结余市过渡期补偿', aggressive: '结余全部上收省级统筹',
+        harmonious: '先调剂增量，存量逐步统筹', delay: '统筹推迟，等基金形势好转',
+        member: 'viceSocial', ally: 'exec' },
+      { kind: 'fiscal-bottom', title: '困难市保运转兜底', object: '保运转兜底',
+        body: '两个困难市工资发放告急，{exec}的兜底方案要压省级项目，{sec}等政府表态。',
+        robust: '省级兜底保工资，困难市压一般性支出并公示', aggressive: '全额兜底，省级项目先停',
+        harmonious: '兜底一半，困难市自筹一半', delay: '等中央转移支付到账再兜底',
+        member: 'exec', ally: 'viceAgri' }
     ]
   };
   /* ---- 双重身份供给：条线/班子/交叉按 3/2/1 装箱 ----
@@ -6411,7 +6828,8 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
   function dualOpenCounts(core, profile) {
     var counts = { line: 0, team: 0, cross: 0 };
     openMatters(core).forEach(function (m) {
-      if (m.seatProfileId && m.seatProfileId !== profile.id && m.createdMonth < Math.max(1, core.month || 1)) return;
+      /* 任职切换后旧座位未结事项不占新座位配比，否则首月装不满箱。 */
+      if (m.seatProfileId && m.seatProfileId !== profile.id) return;
       counts[MC.identityClassOf(core, m)] += 1;
     });
     return counts;
@@ -6519,7 +6937,7 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     var d = dualDomain(core, profile, dual, seq);
     var formIdx = (month - 1 + seq) % 4;
     var secretary = teamMember(core, 'secretary'), head = teamMember(core, 'head');
-    var govRole = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice'].indexOf(dual.role) >= 0;
+    var govRole = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice','govDeputySec'].indexOf(dual.role) >= 0;
     var chairRole = govRole ? 'head' : 'secretary';
     var chair = teamMember(core, chairRole) || secretary || head;
     var others = team.members.filter(function (m) { return !m.isPlayer && m.role !== chairRole; });
@@ -6586,7 +7004,7 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     var team = MC.ensureTeam(core, profile);
     var others = team.members.filter(function (m) { return !m.isPlayer; });
     var member = others[(month - 1 + seq * 3) % others.length];
-    var chairRole = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice'].indexOf(dual.role) >= 0 ? 'head' : 'secretary';
+    var chairRole = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice','govDeputySec'].indexOf(dual.role) >= 0 ? 'head' : 'secretary';
     var chair = teamMember(core, chairRole) || others[0];
     var forms = [
       { title: memberLabel(member) + '来谈分工配合',
@@ -6645,9 +7063,8 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     });
     if (counts.team < dual.mix.team && !openMeeting) {
       var kind = dual.teamKind;
-      var topicPool = kind === 'town' ? TOWN_MEETING_TOPICS :
-        kind === 'street' ? STREET_MEETING_TOPICS : MEETING_TOPICS;
-      var wantGov = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice'].indexOf(dual.role) >= 0;
+      var topicPool = meetingTopicsFor(kind);
+      var wantGov = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice','govDeputySec'].indexOf(dual.role) >= 0;
       var topics = topicPool.filter(function (t) { return wantGov ? t.meeting === 'gov' : t.meeting === 'party'; });
       var start = Math.floor(hash((core.seed || 20261218) + '|dual-meeting|' + dual.role) * topics.length);
       var def = topics[(start + month - 1) % topics.length];
@@ -6717,8 +7134,7 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
     var meetingDue = quota >= 4 || month % 2 === 1;
     var openMeeting = openMatters(core).some(function (m) { return m.meeting && m.meeting.topic; });
     if (meetingDue && !openMeeting && openTeam + created.length < quota) {
-      var topicPool = kind === 'town' ? TOWN_MEETING_TOPICS :
-        kind === 'street' ? STREET_MEETING_TOPICS : MEETING_TOPICS;
+      var topicPool = meetingTopicsFor(kind);
       var topics = topicPool.filter(function (t) {
         if (role === 'secretary' || role === 'deputySec') return t.meeting === 'party';
         if (role === 'head' || role === 'exec' || role === 'viceSocial') return t.meeting === 'gov';
@@ -6744,6 +7160,10 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
         (role === 'secretary' ? 'townSecretary' : role === 'head' ? 'townHead' : 'townVice') :
       kind === 'street' ?
         (role === 'secretary' ? 'streetSecretary' : role === 'head' ? 'streetHead' : 'streetVice') :
+      kind === 'city' && role === 'secretary' ? 'citySecretary' :
+      kind === 'city' && role === 'head' ? 'cityHead' :
+      kind === 'province' && role === 'secretary' ? 'provSecretary' :
+      kind === 'province' && role === 'head' ? 'provHead' :
       TEAM_MATTER_POOLS[role] ? role : role === 'viceSocial' ? 'vice' : 'standing';
     var pool = TEAM_MATTER_POOLS[poolKey];
     var guard = 0;
@@ -6754,14 +7174,21 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
       var cycle = Math.floor((month - 1) / pool.length);
       var seedId = 'team-' + role + '-' + item.kind + '-' + cycle + '-' + created.length + '-' + month;
       if (core.matters.some(function (m) { return m.seedId === seedId; })) continue;
+      /* 同月同标题不重复入箱（任职切换后池轮换撞题时跳过）。 */
+      if (openMatters(core).some(function (m) {
+        return m.title === fillText(item.title, core, profile, {});
+      })) continue;
       var extra = {};
       ['sec','head','deputySec','exec','org','prop','superv','polaff','united','office','govOffice',
+       'secGen','govDeputySec',
        'viceStanding','policeVice','police','npc','viceAgri','viceIndustry','viceSocial','viceUrban'].forEach(function (r) {
         extra[r] = memberRef(r);
       });
       var member = teamMember(core, item.member), ally = teamMember(core, item.ally);
       var variantPlaces = kind === 'town' ? ['河西村','山前村','集镇区','临河村','南片村','北片村','移民新村','老村部'] :
         kind === 'street' ? ['东风社区','老城社区','商圈片区','铁路宿舍区','新城社区','河滨社区','厂矿家属区','城乡接合部'] :
+        kind === 'city' ? ['主城区','临河县','开发区','老工业区','南片区县','北片区县','市级园区','城乡接合部'] :
+        kind === 'province' ? ['省会','临河市','老工业基地','沿海片区','南部地市','北部地市','省级园区','资源型城市'] :
         ['城关镇','临河乡','开发区','老城区','南片乡镇','北片乡镇','工业园区','城乡接合部'];
       var variant = variantPlaces[(cycle * 3 + created.length + month) % variantPlaces.length];
       var matter = MC.createMatter(core, {
@@ -6771,7 +7198,11 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
           townSecretary: '村里都看着镇委表态，期限本月内。',
           townHead: '村书记等着镇政府答复，期限本月内。',
           streetSecretary: '社区都看着工委表态，期限本月内。',
-          streetHead: '居民等着办事处答复，期限本月内。' }[poolKey] || '期限本月内。'),
+          streetHead: '居民等着办事处答复，期限本月内。',
+          citySecretary: '区县书记都看着市委表态，期限本月内。',
+          cityHead: '钱与指标不定，区县和局长就停摆，期限本月内。',
+          provSecretary: '地市书记都看着省委表态，期限本月内。',
+          provHead: '分配公式不定，地市和厅局就停摆，期限本月内。' }[poolKey] || '期限本月内。'),
         source: 'team-' + item.kind, identityClass: 'team', dualRole: role, kind: 'matter', weight: 2,
         urgency: 78 + Math.floor(hash(seedId) * 14), impact: 66 + Math.floor(hash(seedId + 'i') * 20),
         seatProfileId: profile.id,
@@ -6876,7 +7307,10 @@ ctx.bodyLead = '定省级口径和试点市县，方案报' + chiefTitleOf(profi
   MC.ensureLeadershipFill = function (core, profile) {
     if (MC.dualIdentityFor && MC.dualIdentityFor(profile)) return MC.ensureDualSupply(core, profile);
     if (!MC.isLeadershipProfile(profile)) return [];
-    var open = openMatters(core);
+    /* 任职切换后旧座位未结事项不占新座位新鲜预算。 */
+    var open = openMatters(core).filter(function (m) {
+      return !m.seatProfileId || m.seatProfileId === profile.id;
+    });
     var returnOpen = open.filter(MC.isReturnMatter).length;
     var nonReturnOpen = open.length - returnOpen;
     var inboxSize = profile.inboxSize || 6;

@@ -1854,6 +1854,54 @@ function run() {
     standingCounts.line === 3 && standingCounts.team === 2 && standingCounts.cross === 1 &&
     switchCore.team.playerRole === 'org');
 
+  /* 班子层扩市省（2026-12-19 wang 先推送再扩）：名册对 F9/F10，
+   * 市/省书记市长省长专属池与议题，双重身份 3/2/1，中央只留名册。 */
+  const cityRoster = MC.teamRoleDefs('city'), provRoster = MC.teamRoleDefs('province');
+  t('市省名册秘书长入常两办列席省政府两岗分设',
+    cityRoster.filter(d => d.standing).length === 10 &&
+    provRoster.filter(d => d.standing).length === 10 &&
+    cityRoster.some(d => d.role === 'secGen' && d.standing) &&
+    provRoster.some(d => d.role === 'secGen' && d.standing) &&
+    cityRoster.some(d => d.title === '市委副秘书长兼办公室主任' && d.attendee) &&
+    cityRoster.some(d => d.title === '市政府秘书长兼办公室主任' && d.attendee) &&
+    provRoster.some(d => d.title === '省政府秘书长' && d.attendee) &&
+    provRoster.some(d => d.title === '省政府副秘书长兼办公厅主任' && d.attendee) &&
+    provRoster.some(d => /兼省公安厅厅长/.test(d.portfolio)) &&
+    cityRoster.some(d => /兼市公安局局长/.test(d.portfolio)) &&
+    MC.meetingTopicsFor('city').length >= 20 && MC.meetingTopicsFor('province').length >= 20);
+  const citySecTerm = MC.runLeadershipTerm({ line: 'party-lead', band: 'city', kind: 'chief',
+    scope: 'committee', sys: 'party', title: '市委书记' }, 'robust', 20261218, 12);
+  const provHeadTerm = MC.runLeadershipTerm({ line: 'gov', band: 'province', kind: 'chief',
+    scope: 'government', sys: 'gov', title: '省长' }, 'robust', 20261218, 12);
+  t('市委书记省长专属池不漏县级称谓',
+    citySecTerm.inboxTotal === citySecTerm.inboxCapacity &&
+    provHeadTerm.inboxTotal === provHeadTerm.inboxCapacity &&
+    citySecTerm.samples[0].matters.some(m => /市委常委会会议/.test(m.title)) &&
+    provHeadTerm.samples[0].matters.some(m => /省政府常务会议/.test(m.title)) &&
+    !citySecTerm.samples.concat(provHeadTerm.samples)
+      .some(sm => sm.matters.some(m => /县域|请县长定|乡镇书记空缺/.test(m.title + m.body))) &&
+    provHeadTerm.projects.some(pr => /区域协调战略|改革试点扩面/.test(pr.name)));
+  const cityOrgTerm = MC.runLeadershipTerm({ line: 'org', band: 'city', kind: 'chief',
+    scope: 'department', sys: 'party', title: '市委组织部部长', standing: true },
+    'robust', 20261218, 12);
+  const provExecTerm = MC.runLeadershipTerm({ line: 'gov', band: 'province', kind: 'exec',
+    scope: 'government', sys: 'gov', title: '常务副省长', standing: true },
+    'robust', 20261218, 12);
+  t('市组织部长常务副省长双重身份交织',
+    cityOrgTerm.identityCounts.line >= 28 && cityOrgTerm.identityCounts.team >= 18 &&
+    cityOrgTerm.identityCounts.cross >= 8 &&
+    provExecTerm.identityCounts.line >= 28 && provExecTerm.identityCounts.cross >= 8 &&
+    cityOrgTerm.samples[0].matters.some(m => m.identityClass === 'cross'));
+  const provGovDeputyProfile = MC.seatProfileFor({ line: 'govOffice', band: 'province',
+    kind: 'chief', scope: 'department', sys: 'gov', title: '省政府副秘书长兼办公厅主任' });
+  t('省政府副秘书长兼办公厅主任列席双重身份中央只留名册',
+    MC.playerTeamRole(provGovDeputyProfile) === 'govDeputySec' &&
+    MC.dualIdentityFor(provGovDeputyProfile).attendee &&
+    MC.teamRoleDefs('central').length === 10 &&
+    MC.teamRoleDefs('central').filter(d => d.standing).length === 5 &&
+    MC.playerTeamRole(MC.seatProfileFor({ line: 'party-lead', band: 'central',
+      kind: 'chief', scope: 'committee', sys: 'party', title: '中央委员会主席' })) === null);
+
   return out;
 }
 
