@@ -24,7 +24,8 @@ console.log('[B] 各段读数与真源一致');
 chk(g.identity.rank && g.identity.rank !== 'undefined', '职级名来自 cfg.ranks：' + g.identity.rank);
 chk(g.identity.title && g.identity.title !== 'undefined', '职务取自 postpath：' + g.identity.title);
 chk(typeof g.identity.age === 'number', '年龄是数值：' + g.identity.age);
-chk(g.slots.total === (ST.svc.gen.SLOTS || 8), '名额总数 = gen.SLOTS：' + g.slots.total);
+/* 办理名额口径 = EV.SLOTS（4，八选四），不是 gen.SLOTS（8 张卡）。 */
+chk(g.slots.total === ((ST.view.events && ST.view.events.SLOTS) || 4), '办理名额总数 = EV.SLOTS：' + g.slots.total);
 chk(g.slots.used + g.slots.left === g.slots.total, '已用 + 剩余 = 总数');
 chk(g.status.attrs.length >= 4, '自身状态含 ' + g.status.attrs.length + ' 项属性');
 var health = g.status.attrs.filter(function (a) { return a.key === 'health'; })[0];

@@ -1,0 +1,139 @@
+'use strict';
+/* ============================================================================
+ * _dev/_probe_shell_dom.js —— M2 新壳真实 DOM 渲染探针（CDP/Edge）
+ * ----------------------------------------------------------------------------
+ * 验证 ?ui=v2 下：五页签导航渲染、施政页三栏、事件卡（6卡）出现、
+ * 名额/身份/基本面投影可见、无 undefined/NaN、无横向溢出。
+ * 复用 uicheck 的 CDP 极简客户端模式。跑：node _dev/_probe_shell_dom.js
+ * ========================================================================== */
+var http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
+var ROOT = path.join(__dirname, '..'), PORT = 8159, CDP_PORT = 9200 + Math.floor(Math.random() * 300);
+var EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+var MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+var srv = http.createServer(function (req, res) {
+  var p = decodeURIComponent(req.url.split('?')[0]);
+  if (p === '/') p = '/index.html';
+  var f = path.join(ROOT, p);
+  if (!fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function getJson(url) {
+  return new Promise(function (res, rej) {
+    http.get(url, function (r) { var d = ''; r.on('data', function (c) { d += c; }); r.on('end', function () { try { res(JSON.parse(d)); } catch (e) { rej(e); } }); }).on('error', rej);
+  });
+}
+function cdp(wsUrl) {
+  var ws = new WebSocket(wsUrl), id = 0, pending = {}, listeners = [];
+  var opened = new Promise(function (res, rej) { ws.onopen = res; ws.onerror = function (e) { rej(new Error('ws')); }; });
+  ws.onmessage = function (ev) {
+    var m = JSON.parse(ev.data);
+    if (m.id && pending[m.id]) { var r = pending[m.id]; delete pending[m.id]; m.error ? r.rej(new Error(m.error.message)) : r.res(m.result); }
+    else if (m.method) listeners.forEach(function (fn) { fn(m); });
+  };
+  return {
+    onEvent: function (fn) { listeners.push(fn); },
+    send: function (method, params) {
+      return opened.then(function () {
+        return new Promise(function (res, rej) {
+          var i = ++id; pending[i] = { res: res, rej: rej };
+          ws.send(JSON.stringify({ id: i, method: method, params: params || {} }));
+        });
+      });
+    },
+    close: function () { try { ws.close(); } catch (e) {} }
+  };
+}
+var PROBE = `(function(){
+  var tabs = document.querySelectorAll('.sh-tab');
+  var page = document.querySelector('.sh-page');
+  var cols = document.querySelectorAll('.sh-gov-grid .sh-col');
+  var cards = document.querySelectorAll('.sh-col .sh-card');
+  var evCards = document.querySelectorAll('.evc');
+  var dots = document.querySelectorAll('.sh-dot');
+  var next = document.querySelector('.sh-next');
+  var txt = (document.body.innerText||'').slice(0, 600);
+  return {
+    tabCount: tabs.length,
+    tabNames: Array.prototype.map.call(tabs, function(t){return t.textContent;}).join('/'),
+    pageKey: page ? page.getAttribute('data-page') : null,
+    colCount: cols.length,
+    cardCount: cards.length,
+    evCount: evCards.length,
+    dotCount: dots.length,
+    hasNext: !!next,
+    overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    txt: txt
+  };
+})()`;
+
+srv.listen(PORT, '127.0.0.1', function () {
+  var tmp = fs.mkdtempSync(os.tmpdir() + '/shdom-');
+  var edge = cp.spawn(EDGE, ['--headless=new', '--disable-gpu', '--no-proxy-server',
+    '--force-prefers-reduced-motion', '--remote-debugging-port=' + CDP_PORT,
+    '--user-data-dir=' + tmp, 'about:blank'], { stdio: 'ignore' });
+  function finish(bad) {
+    try { edge.kill(); } catch (e) {}
+    try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+    srv.close();
+    console.log(bad.length ? 'SHELL DOM FAIL: ' + bad.join(' | ') : 'SHELL DOM PASS');
+    process.exit(bad.length ? 1 : 0);
+  }
+  (async function () {
+    var list = null, tries = 0;
+    while (tries++ < 40 && !(list && list.some(function (t) { return t.type === 'page'; }))) {
+      await sleep(250);
+      try { list = await getJson('http://127.0.0.1:' + CDP_PORT + '/json/list'); } catch (e) {}
+    }
+    var tgt = list && list.filter(function (t) { return t.type === 'page'; })[0];
+    if (!tgt) { finish(['找不到页面 target']); return; }
+    var c = cdp(tgt.webSocketDebuggerUrl);
+    await c.send('Page.enable');
+    var loaded = null;
+    c.onEvent(function (m) { if (m.method === 'Page.loadEventFired' && loaded) loaded(); });
+    var pLoad = new Promise(function (r) { loaded = r; });
+    await c.send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html?new=1&seed=20261114&entryok=1&ui=v2' });
+    await Promise.race([pLoad, sleep(9000)]); await sleep(1200);
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    await sleep(400);
+    var r = await c.send('Runtime.evaluate', { expression: PROBE, returnByValue: true });
+    var m = r.result && r.result.value || {};
+    var bad = [];
+    function chk(c, msg) { if (!c) bad.push(msg); }
+    chk(m.tabCount === 5, '五页签数=' + m.tabCount);
+    chk(m.tabNames === '施政/同僚/事项/履历/资产', '页签名=' + m.tabNames);
+    chk(m.pageKey === 'govern', '当前页=' + m.pageKey);
+    chk(m.colCount === 3, '施政三栏数=' + m.colCount);
+    chk(m.cardCount >= 3, '左/右栏卡片数=' + m.cardCount);
+    chk(m.evCount >= 1, '事件卡数=' + m.evCount);
+    chk(m.dotCount === 4, '办理名额点数=' + m.dotCount);
+    chk(m.hasNext === true, '进月按钮存在');
+    chk(m.overflowX <= 2, '横向溢出=' + m.overflowX);
+    chk(!/undefined|NaN/.test(m.txt), '无 undefined/NaN 文案');
+
+    /* 交互冒烟：① 切页签（点"同僚"→占位页出现）② 切回施政 ③ 进月按钮（未办满应提示不崩） */
+    var iact = `(function(){
+      /* 每次点击前重新查询：render() 会重建整棵 DOM，旧节点引用失效。 */
+      document.querySelectorAll('.sh-tab')[1].click();   // 同僚
+      var pageAfter = document.querySelector('.sh-page').getAttribute('data-page');
+      document.querySelectorAll('.sh-tab')[0].click();   // 施政（重新查询）
+      var pageBack = document.querySelector('.sh-page').getAttribute('data-page');
+      var nb = document.querySelector('.sh-next');
+      if (nb) nb.click();                     // 未办满：应提示、不进月、不崩
+      var after = document.body.innerText;
+      return { pageAfter: pageAfter, pageBack: pageBack,
+               nextAlive: !!document.querySelector('.sh-next'),
+               crashed: /渲染出错|undefined|NaN/.test(after) };
+    })()`;
+    var ir = await c.send('Runtime.evaluate', { expression: iact, returnByValue: true });
+    var ia = ir.result && ir.result.value || {};
+    chk(ia.pageAfter === 'people', '切页签到同僚：' + ia.pageAfter);
+    chk(ia.pageBack === 'govern', '切回施政：' + ia.pageBack);
+    chk(ia.nextAlive === true && ia.crashed === false, '进月按钮未办满时安全提示、不崩');
+
+    console.log('DOM 读数：', JSON.stringify(m));
+    console.log('交互读数：', JSON.stringify(ia));
+    c.close(); finish(bad);
+  })().catch(function (e) { console.log('运行异常：' + e.message); finish(['运行异常 ' + e.message]); });
+});

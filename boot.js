@@ -57,9 +57,16 @@
       return;
     }
 
-    /* ③ 挂载 */
+    /* ③ 挂载（M2：默认旧 UI；设置菜单开启「新工作台」后走五页签新壳）。
+     * 绞杀式：新壳不可用时自动回退旧 UI，不让玩家白屏。 */
     try {
-      ST.view.app.mount(document.getElementById('app'));
+      var appEl = document.getElementById('app');
+      var useShell = !!(ST.view.shell && ST.view.shell.enabled && ST.view.shell.enabled());
+      if (useShell && ST.view.shell.mount && ST.view.pages && ST.view.pages.govern) {
+        ST.view.shell.mount(appEl);
+      } else {
+        ST.view.app.mount(appEl);
+      }
     } catch (e) {
       fail('渲染出错', [e.message, String(e.stack || '').split('\n')[1] || '']);
       throw e;

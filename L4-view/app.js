@@ -4289,6 +4289,15 @@
     setRow('存档 / 读档', '槽位管理', openSave);
     setRow('完整日志', '逐月记事 · 按页翻看', function () { sh.close(); openLogFull(); });
     setRow('配置自检', 'L0 配置体检', openCfg);
+    /* M2 新工作台切换（实验）：默认旧 UI，开启后走五页签新壳；reload 让 boot 重新挂载。 */
+    var shOn = !!(ST.view.shell && ST.view.shell.enabled && ST.view.shell.enabled());
+    setRow(shOn ? '切回经典界面' : '启用新工作台（实验）',
+      shOn ? '当前：新工作台 · 点击切回旧界面' : '当前：经典界面 · 五页签新壳（实验）',
+      function () {
+        if (!ST.view.shell || !ST.view.shell.setEnabled) return;
+        ST.view.shell.setEnabled(!shOn);
+        location.reload();
+      });
     /* 环境音：进独立弹窗做开关与切换 */
     setRow('环境音', '开关 · 切换背景音', function () { sh.close(); openAmbientSheet(); });
     return sh;

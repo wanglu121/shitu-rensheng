@@ -124,12 +124,16 @@
     };
   };
 
-  /* 名额指示：本月已办/总数。复用 gen.slotsLeft 与 G.SLOTS。 */
+  /* 办理名额指示：与 events.card 的"已办 X/4"同一口径（EV.SLOTS=4，八选四）。
+   * 注意 gen.SLOTS=8 是"本月八张卡"，不是办理名额——两者不同维度，勿混用。
+   * 优先复用 view-events.slotsLeft/slotMax（与旧 UI 显示一致），无则回退 gen。 */
   VM.vm.slots = function (S) {
     if (!S) return { used: 0, total: 0, left: 0 };
-    var total = (ST.svc.gen && ST.svc.gen.SLOTS) || 8;
-    var left = (ST.svc.gen && ST.svc.gen.slotsLeft) ? num(ST.svc.gen.slotsLeft(S), total) : total;
-    return { used: total - left, total: total, left: left };
+    var EV = ST.view.events;
+    var total = (EV && EV.SLOTS) || 4;
+    var left = (EV && EV.slotsLeft) ? num(EV.slotsLeft(S), total)
+             : ((ST.svc.gen && ST.svc.gen.slotsLeft) ? num(ST.svc.gen.slotsLeft(S), total) : total);
+    return { used: Math.max(0, total - left), total: total, left: left };
   };
 
   /* 施政页总投影：一次调用拿到页面所需全部 JSON。 */
