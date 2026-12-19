@@ -290,6 +290,60 @@ srv.listen(PORT, '127.0.0.1', function () {
     chk(cm.crashed === false, '履历页无渲染错误');
     console.log('履历页读数：', JSON.stringify(cm));
 
+    /* 资产页渲染（M2-7）：注入房产/车辆/贷款/持仓/流水/违规所得，验五区渲染。 */
+    var asprobe = `(function(){
+      var S = ST.view.shell.state(), A = ST.svc.asset;
+      var hDef = (ST.cfg.asset.house || [])[0], cDef = (ST.cfg.asset.car || [])[0];
+      S.asset = S.asset || {};
+      S.asset.house = hDef.key;
+      S.asset.car = cDef.key;
+      S.money = 120000;
+      S.asset.illegal = 50000;
+      S.asset.loans = [{ name: '商品房贷款', principal: 300000, owed: 240000,
+        rate: 0.042, pay: 3200, months: 120, overdue: 0 }];
+      S.asset.stocks = { JW: { qty: 100, cost: 8000, dirty: 0 } };
+      S.assetLog = [
+        { y: 2, m: 5, kind: 'loan', amount: 300000, note: '商品房：首付 30 万' },
+        { y: 3, m: 2, kind: 'illegal', amount: 50000, note: '' }
+      ];
+      document.querySelectorAll('.sh-tab')[0].click();
+      document.querySelectorAll('.sh-tab')[4].click();   // 资产（asset）
+      var page = document.querySelector('.sh-page');
+      var txt = page ? page.innerText : '';
+      return { key: page ? page.getAttribute('data-page') : null,
+               cols: document.querySelectorAll('.sh-gov-grid .sh-col').length,
+               props: document.querySelectorAll('.sh-as-prop').length,
+               subs: document.querySelectorAll('.sh-as-sub').length,
+               stocks: document.querySelectorAll('.sh-as-stock').length,
+               logs: document.querySelectorAll('.sh-as-log').length,
+               cards: document.querySelectorAll('.sh-page .sh-card').length,
+               hasNet: /资产净值/.test(txt),
+               hasHouse: /老城区小两居/.test(txt),
+               hasIncome: /月收入/.test(txt),
+               hasNetMonth: /常规月结余/.test(txt),
+               hasLoan: /贷款/.test(txt),
+               hasDirty: /来路不明/.test(txt),
+               hasLog: /购置贷款/.test(txt),
+               crashed: /渲染出错|undefined|NaN/.test(txt) };
+    })()`;
+    var as = await c.send('Runtime.evaluate', { expression: asprobe, returnByValue: true });
+    var am2 = as.result && as.result.value || {};
+    chk(am2.key === 'asset', '资产页 data-page=' + am2.key);
+    chk(am2.cols === 3, '资产页三栏数=' + am2.cols);
+    chk(am2.cards >= 5, '资产页卡片数=' + am2.cards);
+    chk(am2.hasNet === true, '资产净值区可见');
+    chk(am2.hasHouse === true, '房产名可见（取自配置）');
+    chk(am2.hasIncome === true, '月收入行可见');
+    chk(am2.hasNetMonth === true, '月度结余区可见');
+    chk(am2.subs >= 3, '收支分项行数=' + am2.subs);
+    chk(am2.hasLoan === true, '贷款行可见');
+    chk(am2.stocks === 1, '股票持仓行数=' + am2.stocks);
+    chk(am2.hasDirty === true, '违规现金警示可见（如实呈现）');
+    chk(am2.logs === 2, '资产往来流水行数=' + am2.logs);
+    chk(am2.hasLog === true, '流水中文标签可见');
+    chk(am2.crashed === false, '资产页无渲染错误');
+    console.log('资产页读数：', JSON.stringify(am2));
+
     console.log('DOM 读数：', JSON.stringify(m));
     console.log('交互读数：', JSON.stringify(ia));
     c.close(); finish(bad);

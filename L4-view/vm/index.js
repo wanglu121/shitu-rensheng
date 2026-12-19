@@ -429,6 +429,131 @@
     };
   };
 
+  /* 资产页投影：房产/车辆 · 收支台账 · 月度结余 + 资产净值。
+   * 真源：REDESIGN 6.2 资产页（房产/车辆 · 收支台账 · 月度结余 · 资产净值）。
+   *
+   * 数据源全是现有真源：
+   *   · 资产净值与持仓：A.detail（现金/房产/车辆/股票/贷款，一次算清）
+   *   · 月度收支台账：X.summary（expense 服务：收入/月供/支出/结余/分项）
+   *   · 资产往来流水：s.assetLog（买卖/贷款/非法所得等实际发生的进出）
+   *
+   * 口径说明：
+   *   · 金额单位统一为**元**（引擎原生单位），格式化在页面层做（万/元），
+   *     与旧 UI fmtMoney 同口径，避免两处显示不一致；
+   *   · 违法所得与违规实物资产如实呈现（沿用旧 UI 置灰口径），不隐藏——
+   *     资产页的作用是让玩家看清身家构成与来路风险，不是替玩家遮掩；
+   *   · 「月度结余」取 X.summary.net（常规月结余，一次性支出另列），
+   *     而非 netThisMonth——后者会把年货/住院/升学算进去，忽正忽负。
+   */
+  VM.vm.assets = function (S) {
+    if (!S) return null;
+    var A = ST.svc.asset, X = ST.svc.expense;
+
+    var d = null, sum = null;
+    try { d = (A && A.detail) ? A.detail(S) : null; } catch (e) { d = null; }
+    try { sum = (X && X.summary) ? X.summary(S) : null; } catch (e) { sum = null; }
+    if (!d) return null;
+
+    var house = d.house ? { key: d.house.key, name: d.house.name, val: num(d.houseVal) } : null;
+    var car = d.car ? { key: d.car.key, name: d.car.name, val: num(d.carVal) } : null;
+
+    /* 股票持仓（只列持有数量>0 的，无持仓不占版面） */
+    var stocks = [];
+    if (A && A.market) {
+      try {
+        stocks = (A.market(S) || []).filter(function (m) { return num(m.qty) > 0; })
+          .map(function (m) {
+            return {
+              code: m.code, name: m.name, qty: num(m.qty),
+              price: num(m.price), prev: num(m.prev), chg: num(m.chg),
+              value: num(m.value), cost: num(m.cost), dirty: num(m.dirty)
+            };
+          });
+      } catch (e) { stocks = []; }
+    }
+
+    /* 贷款 */
+    var loans = (d.loans || []).map(function (l) {
+      return {
+        name: l.name || '贷款',
+        principal: num(l.principal),
+        owed: num(l.owed),
+        pay: num(l.pay),
+        months: num(l.months),
+        rate: num(l.rate),
+        overdue: num(l.overdue)
+      };
+    });
+
+    /* 违规实物资产（受贿送来的房/车，按行情估值计入身家） */
+    var illicit = (d.illicitProps || []).map(function (p) {
+      return { kind: p.kind, name: p.name || '', val: num(p.value != null ? p.value : 0) };
+    });
+
+    /* 月度收支台账：常规项分项 + 一次性支出另列 */
+    var parts = ((sum && sum.parts) || []).map(function (p) {
+      return { key: p.key, name: p.name, amount: num(p.amount), note: p.note || '' };
+    });
+    var extras = ((sum && sum.extras) || []).map(function (p) {
+      return { key: p.key, name: p.name, amount: num(p.amount), note: p.note || '' };
+    });
+
+    /* 资产往来流水（倒序：最近在前） */
+    var LOG_LABEL = {
+      'illegal': '非法所得', 'bribe': '受贿', 'loan': '购置贷款',
+      'prop-sell': '出售资产', 'illicit-prop': '违规房产车辆',
+      'illicit-prop-sell': '变现违规资产', 'illicit-stock': '违规股票',
+      'illicit-stock-sell': '变现违规股票',
+      'loan-done': '还清贷款', 'loan-overdue': '月供逾期', 'loan-seize': '资产被收走'
+    };
+    var logs = (S.assetLog || []).slice().sort(function (a, b) {
+      return (num(b.y) * 12 + num(b.m)) - (num(a.y) * 12 + num(a.m));
+    }).map(function (l) {
+      return {
+        y: num(l.y) || 1, m: num(l.m) || 1,
+        kind: l.kind || '',
+        kindLabel: LOG_LABEL[l.kind] || l.kind || '资产往来',
+        amount: num(l.amount),
+        note: l.note || ''
+      };
+    });
+
+    return {
+      cash: num(d.cash),
+      totalCash: num(d.totalCash),
+      illegal: num(d.illegal),
+      house: house, car: car,
+      houseVal: num(d.houseVal), carVal: num(d.carVal),
+      stockVal: num(d.stockVal),
+      stocks: stocks,
+      illicit: illicit,
+      illicitVal: num(d.illicitPropVal) + num(d.illicitStock),
+      debt: num(d.debt),
+      loans: loans,
+      loanCount: loans.length,
+      monthlyDue: num(d.monthlyDue),
+      total: num(d.total),
+      line: num(d.line),
+      incomeTotal: num(d.income),
+      spentTotal: num(d.spent),
+      monthly: {
+        income: num(sum && sum.income),
+        due: num(sum && sum.due),
+        expense: num(sum && sum.expense),
+        extra: num(sum && sum.extra),
+        net: num(sum && sum.net),
+        netThisMonth: num(sum && sum.netThisMonth),
+        short: num(sum && sum.short),
+        streak: num(sum && sum.streak)
+      },
+      parts: parts,
+      extras: extras,
+      logs: logs,
+      logCount: logs.length,
+      date: { y: num(S.date && S.date.y), m: num(S.date && S.date.m) }
+    };
+  };
+
   /* 施政页总投影：一次调用拿到页面所需全部 JSON。 */
   VM.vm.govern = function (S) {
     if (!S) return null;

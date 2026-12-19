@@ -198,6 +198,38 @@
 .sh-cv-tag.warn { background: #FBEFEE; color: var(--red, #8C1F28); }
 .sh-cv-tag.bad { background: #F6EDE4; color: #8A5A2B; }
 
+/* ---- 资产页：净值 / 房产车辆 / 收支台账 / 持仓 / 流水 ---- */
+.sh-as-prop { display: flex; align-items: baseline; gap: 8px; margin: 5px 0; font-size: 13px;
+  flex-wrap: wrap; }
+.sh-as-prop .sh-k { color: var(--ink-3, #6B6458); min-width: 42px; }
+.sh-as-prop b { color: var(--ink, #2B2A26); font-weight: 600; }
+.sh-as-overdue { font-size: 11px; padding: 0 6px; border-radius: 8px;
+  background: #FBEFEE; color: var(--red, #8C1F28); }
+
+.sh-as-sub-h { margin: 8px 0 2px; font-size: 11.5px; color: var(--ink-3, #8A8478);
+  border-top: 1px dashed var(--line, #EDE8D6); padding-top: 6px; }
+.sh-as-sub { margin: 1px 0; font-size: 12px; }
+.sh-as-sub .sh-k { color: var(--ink-3, #8A8478); }
+.sh-as-sub .sh-v { font-weight: 400; color: var(--ink-2, #4A5A6A); }
+
+.sh-as-stocks, .sh-as-logs { display: flex; flex-direction: column; gap: 2px; }
+.sh-as-stock { padding: 6px 4px; border-bottom: 1px solid var(--line, #EDE8D6); }
+.sh-as-stock:last-child { border-bottom: none; }
+.sh-as-stock-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sh-as-stock-head b { font-size: 13px; color: var(--ink, #2B2A26); font-weight: 600; }
+.sh-as-chg { font-size: 11.5px; color: var(--ink-3, #8A8478); font-variant-numeric: tabular-nums; }
+.sh-as-chg.up { color: #B03A2E; }
+.sh-as-chg.dn { color: #2E6B45; }
+.sh-as-stock-sub { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px;
+  font-size: 11.5px; color: var(--ink-3, #6B6458); }
+
+.sh-as-log { padding: 6px 4px; border-bottom: 1px solid var(--line, #EDE8D6); }
+.sh-as-log:last-child { border-bottom: none; }
+.sh-as-log-head { display: flex; align-items: baseline; gap: 8px; }
+.sh-as-log-head b { font-size: 12.5px; color: var(--ink, #2B2A26); font-weight: 600; }
+.sh-as-log-amt { font-size: 11.5px; color: var(--ink-2, #4A5A6A); margin-left: auto;
+  font-variant-numeric: tabular-nums; }
+
 /* ---- 占位页 ---- */
 .sh-placeholder { padding: 40px 12px; text-align: center; color: var(--ink-3, #8A8478);
   font: 15px/1.6 "Songti SC", "SimSun", serif; }
