@@ -132,6 +132,29 @@ srv.listen(PORT, '127.0.0.1', function () {
     chk(ia.pageBack === 'govern', '切回施政：' + ia.pageBack);
     chk(ia.nextAlive === true && ia.crashed === false, '进月按钮未办满时安全提示、不崩');
 
+    /* 同僚页渲染（M2-4）：点同僚页签，验关系网列表/三栏/家庭卡。 */
+    var pprobe = `(function(){
+      document.querySelectorAll('.sh-tab')[1].click();
+      var page = document.querySelector('.sh-page');
+      var cols = document.querySelectorAll('.sh-gov-grid .sh-col');
+      var rows = document.querySelectorAll('.sh-ppl');
+      var cards = document.querySelectorAll('.sh-page .sh-card');
+      var txt = (page ? page.innerText : '').slice(0, 400);
+      return { key: page ? page.getAttribute('data-page') : null,
+               cols: cols.length, rows: rows.length, cards: cards.length,
+               hasFamily: /家庭/.test(txt), hasNet: /人脉/.test(txt),
+               crashed: /渲染出错|undefined|NaN/.test(txt) };
+    })()`;
+    var pr = await c.send('Runtime.evaluate', { expression: pprobe, returnByValue: true });
+    var pm = pr.result && pr.result.value || {};
+    chk(pm.key === 'people', '同僚页 data-page=' + pm.key);
+    chk(pm.cols === 3, '同僚页三栏数=' + pm.cols);
+    chk(pm.rows >= 3, '关系网列表行数=' + pm.rows);
+    chk(pm.cards >= 3, '同僚页卡片数=' + pm.cards);
+    chk(pm.hasFamily === true && pm.hasNet === true, '家庭/人脉区块可见');
+    chk(pm.crashed === false, '同僚页无渲染错误');
+    console.log('同僚页读数：', JSON.stringify(pm));
+
     console.log('DOM 读数：', JSON.stringify(m));
     console.log('交互读数：', JSON.stringify(ia));
     c.close(); finish(bad);

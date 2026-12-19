@@ -108,7 +108,7 @@ bash _dev/fullregress.sh           # 全绿约 80/0（约 20 分钟）；redarch
 
 ## 七、M2 进度明细（2026-12-19 起）
 
-**已落地（提交 52eaadc + 本轮待提交）**：
+**已落地（提交 52eaadc / 24d3fe6 / 本轮同僚页待提交）**：
 - `L4-view/vm/index.js`：vm 投影层，纯函数 state→JSON，读 L0-L3 真源（cfg.ranks/panel、postpath、perf、salary、polTotal），不依赖 app.js 私有函数。探针 `_probe_vm.js` 全绿。
 - `L4-view/shell.js`：五页签壳 + 事件委托（`data-act="name:arg"` 按冒号前缀分发）+ 回退开关（设置菜单 / `?ui=v2`）+ 页面注册表 `ST.view.pages[key]`。探针 `_probe_shell.js` 全绿。
 - `L4-view/pages/govern.js`：施政页三栏（左=身份/名额/档案速览，中=6卡办理复用 `ST.view.events.card` + 进月拦截链，右=基本面/自身状态）。`L4-view/shell.css` 复用 app.css 令牌。
@@ -121,4 +121,9 @@ bash _dev/fullregress.sh           # 全绿约 80/0（约 20 分钟）；redarch
 - DOM 探针必须每次点击前重新查询节点（render 重建整棵 DOM，旧引用失效）；CDP 端口用随机值避免残留进程占用。
 - 新壳默认关闭（旧 UI 安全），`?ui=v2` 开发者入口优先于 localStorage。
 
-**下一步**：第二页「同僚」（僚属/人脉/家庭 + 态度与记忆 + 关系网速览），按真源 6.2 顺序，一页一提交一回归。
+### 第二页「同僚」（本轮完成，待提交）
+- `L4-view/vm/index.js` 加 `VM.vm.people(S)` 投影：僚属/人脉数值（attrs）+ 关系网（PE.describe）+ 僚属派生（PE.peers 去重）+ 家庭（F.summary）+ 落马/被牵连状态。探针 `_probe_vm.js` 的 [D2] 段全绿（实测 9 人关系网）。
+- `L4-view/pages/people.js`：同僚页三栏（左=僚属/人脉数值+家庭，中=关系网列表按类型分组、落马/被牵连置灰，右=关系网速览计数+说明）。DOM 探针扩展验证：三栏、8 行关系、家庭/人脉区块可见、无渲染错误，全绿。
+- **口径判断（重要，留档）**：真源 6.2 同僚页写"态度与记忆"，但① 项目现行口径明确"不做好感度、不引入第二套关系数值"（people.js 头注 m16562⑥），② REDESIGN 5.3 的"记忆条目/持久实体"层在 M1 未落地（无记忆数组）。按四句准则"游戏连续、不另起炉灶"，同僚页**不虚构态度条与记忆条目**，只展示现有真源数据；关系亲疏由事件/文书体现，待人物生态层落地后再补。
+
+**下一步**：第三页「事项」（进行中事项看板 + 阶段红绿灯 + 历史事项归档），按真源 6.2 顺序，一页一提交一回归。数据源用 Matter 编排器（s.matterState + ST.svc.matter）。

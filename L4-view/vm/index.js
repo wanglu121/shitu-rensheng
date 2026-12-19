@@ -136,6 +136,43 @@
     return { used: Math.max(0, total - left), total: total, left: left };
   };
 
+  /* 同僚页投影：僚属 · 人脉 · 家庭 · 关系网。
+   * 口径说明（守四句准则"游戏连续、不另起炉灶"）：
+   *   · 项目现行口径明确"不做好感度、不引入第二套关系数值"（people.js 头注），
+   *     故不虚构态度条；同僚"态度"由 attrs.sub/net 与关系人落马状态如实呈现；
+   *   · REDESIGN 5.3 的"记忆条目"层在 M1 未落地（无持久实体记忆数组），
+   *     故同僚页不展示记忆条目——不编造数据，留待人物生态层落地后再补。
+   * 数据源全是现有真源：PE.describe（关系人）+ PE.peers（僚属）+ F.summary（家庭）。 */
+  VM.vm.people = function (S) {
+    if (!S) return null;
+    var PE = ST.svc.people, F = ST.svc.family;
+    var relations = (PE && PE.describe) ? PE.describe(S) : [];
+    /* 僚属按当前岗位派生（PE.peers），与关系人里的 subordinate 合并去重（按姓名）。 */
+    var peers = (PE && PE.peers) ? (PE.peers(S) || []) : [];
+    var known = {};
+    relations.forEach(function (r) { known[r.name] = 1; });
+    var aides = peers.filter(function (p) {
+      return p.rel === 'subordinate' && p.name && !known[p.name];
+    }).map(function (p) {
+      return { name: p.name, post: p.post || '—', rel: p.rel || '僚属',
+               relKey: 'subordinate', alive: p.alive !== false, fallen: null };
+    });
+    var all = relations.concat(aides);
+    var fallen = all.filter(function (p) { return !p.alive; }).length;
+    var byRel = {};
+    all.forEach(function (p) { byRel[p.relKey || p.rel] = (byRel[p.relKey || p.rel] || 0) + 1; });
+    return {
+      sub: r0(S.attrs && S.attrs.sub),
+      net: r0(S.attrs && S.attrs.net),
+      relations: all,
+      relationCount: all.length,
+      fallenCount: fallen,
+      byRel: byRel,
+      family: (F && F.summary) ? F.summary(S) : '',
+      implicated: (S.implicatedPeer && S.implicatedPeer.name) || null
+    };
+  };
+
   /* 施政页总投影：一次调用拿到页面所需全部 JSON。 */
   VM.vm.govern = function (S) {
     if (!S) return null;

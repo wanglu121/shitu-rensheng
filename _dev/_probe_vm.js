@@ -45,6 +45,15 @@ var g2 = VM.govern(s2);
 chk(g2.panels.length > 0, 'lv4 基本面列表来自 cfg.panel.panels（' + g2.panels.length + ' 项）');
 chk(g.panels.length === 0, 'lv0 开局基本面为空（副科起显示口径）');
 
+console.log('[D2] 同僚页投影（M2-4）');
+var p = VM.people(s);
+chk(!!p && typeof p.sub === 'number' && typeof p.net === 'number', '同僚投影含僚属/人脉数值：' + p.sub + '/' + p.net);
+chk(Array.isArray(p.relations), '关系网列表是数组（' + p.relations.length + ' 人）');
+chk(p.relationCount === p.relations.length, '关系网计数一致');
+chk(typeof p.family === 'string', '家庭摘要是字符串：' + p.family);
+chk(p.relations.every(function (r) { return r.name && r.rel; }), '每个关系人有姓名与关系类型');
+chk(typeof VM.people(null) === 'object' && VM.people(null) === null, 'people(null) 返回 null');
+
 console.log('[D] 边界 state 不炸');
 chk(VM.govern(null) === null, 'govern(null) 返回 null 不抛错');
 /* 真实老档形态 = 开局 state 的 JSON 往返（存档兼容已保证必备字段），不手拼残缺对象。 */
