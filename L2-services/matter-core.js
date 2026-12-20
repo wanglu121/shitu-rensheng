@@ -208,11 +208,73 @@ matters: [], projects: []
     failed: []
   };
   function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+  /* 中央尺度（wang 2026-12-20 截图裁定）：中央事项决策对象白名单
+   * ——定方向/定规则/定人事布局/定排序/改革授权/风险底线。
+   * 地方形态（议程排队、单省先行试点公示节点、具体项目排期、
+   * 排队口子/分两批兑现式通用尾巴）中央禁入：池子、生成、交叉、
+   * 非条线所有供给路径在创建层过闸，命中即清洗并记账。改革授权
+   * 语境的试点（授权边界/核验扩围）是中央决策，不在禁入之列。 */
+  MC.CENTRAL_DECISION_WHITELIST = ['定方向', '定规则', '定人事布局',
+    '定排序', '改革授权', '风险底线'];
+  var CENTRAL_LOCAL_FORM = /议程谁先谁后|议程排序|先行试点|试点并公示节点|不留排队口子|分两批兑现|等条件成熟再启动|先维持现状|项目排期|排队公示/;
+  MC.centralLocalFormHits = function (text) {
+    var hits = [], re = new RegExp(CENTRAL_LOCAL_FORM.source, 'g'), m;
+    while ((m = re.exec(String(text || '')))) hits.push(m[0]);
+    return hits;
+  };
+  MC.centralDecisionClass = function (text) {
+    var t = String(text || '');
+    if (/人事|任命|梯队|布局|人选|干部/.test(t)) return '定人事布局';
+    if (/授权|试点扩围|突破规则/.test(t)) return '改革授权';
+    if (/底线|风险|兑付|保供|安全/.test(t)) return '风险底线';
+    if (/排序|公式|切分|盘子|额度|指标/.test(t)) return '定排序';
+    if (/方向|战略|定调|口径/.test(t)) return '定方向';
+    return '定规则';
+  };
+  function centralScaleGate(spec) {
+    if (!spec || !spec.seat || spec.seat.band !== 'central') return spec;
+    var stripped = [];
+    function clean(text) {
+      if (!text) return text;
+      var out = String(text)
+        .replace(/政议局议程谁先谁后/g, '中央规则口径统一')
+        .replace(/议程排序/g, '议事规则')
+        .replace(/，[^，。；]{2,10}先行试点并公示节点/g, '，全国规则统一后分步推开')
+        .replace(/先行试点/g, '分步推开')
+        .replace(/，[^，。；]{2,10}先行(?=[，。；]|$)/g, '，全国统一口径执行')
+        .replace(/不留排队口子/g, '责任清单同步公开')
+        .replace(/分两批兑现/g, '分步推开并逐项核验')
+        .replace(/等条件成熟再启动/g, '等专题研究后再下发')
+        .replace(/先维持现状/g, '维持全国现行口径')
+        .replace(/项目排期/g, '项目排序规则')
+        .replace(/排队公示/g, '公开排序');
+      if (out !== text) stripped.push(text);
+      return out;
+    }
+    spec.title = clean(spec.title); spec.body = clean(spec.body);
+    (spec.options || []).forEach(function (o) { o.label = clean(o.label); });
+    if (spec.context) ['object', 'sticking', 'resource', 'opponent',
+      'decisionObject'].forEach(function (k) {
+        if (spec.context[k]) spec.context[k] = clean(spec.context[k]); });
+    spec.context = spec.context || {};
+    if (!spec.context.decisionClass)
+      spec.context.decisionClass = MC.centralDecisionClass(
+        spec.title + spec.body + (spec.context.object || ''));
+    spec.centralScale = { decisionClass: spec.context.decisionClass,
+      strippedLocalForms: stripped.length };
+    return spec;
+  }
+  MC.centralScaleGate = centralScaleGate;
+  MC.centralCleanText = function (text) {
+    var spec = centralScaleGate({ seat: { band: 'central' }, title: text,
+      body: '', options: [], context: {} });
+    return spec.title;
+  };
   MC.findMatter = function (core, id) {
     return (core.matters || []).filter(function (m) { return m.id === id; })[0] || null;
   };
   MC.createMatter = function (core, spec) {
-    spec = spec || {};
+    spec = centralScaleGate(spec || {});
     core.matterSeq = (core.matterSeq || 0) + 1;
     var month = Math.max(1, core.month || 1);
     var matter = {
@@ -261,7 +323,8 @@ matters: [], projects: []
       grassroots: clone(spec.grassroots || null),
       handover: clone(spec.handover || null),
       nonLine: clone(spec.nonLine || null),
-      stateDriven: clone(spec.stateDriven || null)
+      stateDriven: clone(spec.stateDriven || null),
+      centralScale: clone(spec.centralScale || null)
     };
     if (MC.STATUSES.indexOf(matter.status) < 0) throw new Error('未知 Matter 状态: ' + matter.status);
     core.matters.push(matter);
@@ -606,7 +669,7 @@ matters: [], projects: []
       seedLine: p.line || 'mca', seatProfileId: core.seatProfileId || null,
       seat: { line: p.line || 'mca', band: p.band || 'county', kind: 'chief', scope: 'department' },
       actors: [{ role: 'project-owner', name: p.ownerName || '项目主责单位' }, { role: 'beneficiaries', name: p.beneficiaries || '服务对象' }, { role: 'reviewer', name: p.line === 'fin' ? '审计与预算单位' : p.line === 'justice' ? '执法部门与当事人' : p.line === 'org' ? '推荐单位与干部群众' : p.line === 'prop' ? '媒体与群众' : p.line === 'polaff' ? '政法单位与信访群众' : p.line === 'superv' ? '上级纪委与举报群众' : (MC.LINE_PROFILES && MC.LINE_PROFILES[p.line] ? MC.LINE_PROFILES[p.line].toolbox.people[0] : '财政与审计') }],
-      resources: { attention: nodeKind === 'acceptance' || nodeKind === 'anomaly' ? 2 : 1 }, urgency: nodeKind === 'anomaly' ? 88 : 72,
+      resources: { attention: nodeKind === 'acceptance' || nodeKind === 'anomaly' ? 2 : 1 }, urgency: nodeKind === 'anomaly' ? 94 : nodeKind === 'acceptance' ? 90 : 84, /* 项目节点是后果链，不被生成件挤出注意力 */
       impact: p.impact, weight: nodeKind === 'acceptance' ? 3 : 2,
       context: { object: p.name, sticking: reason, opponent: p.line === 'fin' ? '申请追加的预算单位' : p.line === 'justice' ? '执法部门与当事人' : p.line === 'org' ? '申请增编部门' : p.line === 'prop' ? '业务部门与违规传播主体' : p.line === 'polaff' ? '推诿责任的政法单位' : p.line === 'superv' ? '被审查对象关系人' : (MC.LINE_PROFILES && MC.LINE_PROFILES[p.line] ? MC.LINE_PROFILES[p.line].toolbox.opponents[0] : '基层经办与服务机构'),
         resource: p.line === 'fin' ? '预算指标与债务限额' : p.line === 'justice' ? '合法性意见与执法监督权' : p.line === 'org' ? '干部考察程序与编制职数' : p.line === 'prop' ? '宣传口径与阵地管理' : p.line === 'polaff' ? '政法协调程序与平安考核' : p.line === 'superv' ? '问题线索与审查调查力量' : (MC.LINE_PROFILES && MC.LINE_PROFILES[p.line] ? MC.LINE_PROFILES[p.line].toolbox.resources[0] : '救助名额与民政专项资金'),
@@ -802,28 +865,58 @@ matters: [], projects: []
     };
   }
   MC.matterContext = matterContext;
+  /* 回访换决策对象（残留4）：认亲保留（原标题引用），但每次回访
+   * 决策对象轮换——定方向→追责/验收/补资源/人事处理，不再同一
+   * 骨架换对象。轮换序按类别定，序号取 returnCount+事项哈希，
+   * 同一事项多次回访不重样，不同事项同月也不齐步走。 */
+  var RETURN_DECISIONS = {
+    partial: ['resource', 'acceptance', 'accountability', 'personnel'],
+    bad: ['accountability', 'personnel', 'resource', 'acceptance'],
+    resubmit: ['acceptance', 'rules', 'resource', 'accountability'],
+    deferred: ['direction', 'accountability', 'resource', 'personnel']
+  };
+  var RETURN_DECISION_LABEL = { resource: '补资源', acceptance: '验收',
+    accountability: '追责', personnel: '人事处理', rules: '定规则',
+    direction: '定方向' };
+  MC.returnDecisionFor = function (matter, category) {
+    var seq = RETURN_DECISIONS[category] || RETURN_DECISIONS.partial;
+    var idx = ((matter.returnCount || 0) +
+      Math.floor(hash(String(matter.id || '') + '|' + category) * seq.length)) % seq.length;
+    return seq[idx];
+  };
   function returnOptions(matter, category) {
     var ctx = matterContext(matter);
     if (ctx.object.length > 16) ctx.object = ctx.object.slice(0, 16);
     if (ctx.resource.length > 16) ctx.resource = ctx.resource.slice(0, 16);
+    var decision = MC.returnDecisionFor(matter, category);
     var labels;
-    if (category === 'partial') labels = {
-      robust: '接手' + ctx.object + '剩余部分，用' + ctx.resource + '补齐并' + ctx.deadlineText + '定案',
-      aggressive: '追究' + ctx.object + '承办打折责任，限' + ctx.opponent + ctx.deadlineText + '补齐剩余部分',
-      harmonious: '接受' + ctx.object + '已办部分，与' + ctx.opponent + '分担剩余成本后关闭',
-      delay: ctx.object + '剩余部分再缓一月，等' + ctx.opponent + '自行补齐' };
-    else if (category === 'bad') labels = {
-      robust: '亲自接管' + ctx.object + '，先止损再重定' + ctx.decisionObject,
-      aggressive: '扩大核查并暂停' + ctx.opponent + '相关权限，' + ctx.deadlineText + '整改',
-      harmonious: '召集' + ctx.opponent + '和受影响方重新分工，先恢复基本秩序',
-      delay: '暂不上报失控情况，继续观察' + ctx.object + '走向' };
-    else if (category === 'resubmit') labels = {
-      robust: '按补齐依据定' + ctx.object + '，明确' + ctx.resource + '和责任人',
+    if (decision === 'resource') labels = {
+      robust: '给' + ctx.object + '补齐' + ctx.resource + '，剩余部分' + ctx.deadlineText + '办结',
+      aggressive: '资源只给一半，逼' + ctx.opponent + '自己想办法补齐',
+      harmonious: '与' + ctx.opponent + '分担剩余成本，资源分期到位',
+      delay: '资源先不补，等下个盘子再议' + ctx.object };
+    else if (decision === 'acceptance') labels = {
+      robust: '逐项验收' + ctx.object + '已办部分，合格的关闭、不合格的限期整改',
+      aggressive: '验收不过一律退回，' + ctx.opponent + '重新办并通报',
+      harmonious: '先验收无争议部分，争议部分请第三方核',
+      delay: '验收先缓，等' + ctx.opponent + '自查报告' };
+    else if (decision === 'accountability') labels = {
+      robust: '核清' + ctx.object + '拖延责任，责任人当面交账并限期办结',
+      aggressive: '追究' + ctx.opponent + '打折责任，通报并扣考核',
+      harmonious: '责任分清但从轻处理，先把剩余部分办完',
+      delay: '责任先不追究，等办结后再算总账' };
+    else if (decision === 'personnel') labels = {
+      robust: '换承办负责人接手' + ctx.object + '，交接清单当面签',
+      aggressive: '承办负责人停职检查，' + ctx.opponent + '另派人接手',
+      harmonious: '增派骨干协助原负责人，不换人先补位',
+      delay: '人不换，等' + ctx.opponent + '自己调整' };
+    else if (decision === 'rules') labels = {
+      robust: '按补齐依据定' + ctx.object + '规则，明确' + ctx.resource + '和责任人',
       aggressive: '依据仍不足以放行，限' + ctx.opponent + ctx.deadlineText + '补齐关键证据',
       harmonious: '先批准无争议部分，争议部分与' + ctx.opponent + '试点验证',
       delay: '材料先存档，等上级口径明确再定' + ctx.object };
     else labels = {
-      robust: '不再暂缓，亲自定' + ctx.object + '的' + ctx.decisionObject,
+      robust: '不再暂缓，亲自定' + ctx.object + '方向与' + ctx.decisionObject,
       aggressive: '限' + ctx.opponent + ctx.deadlineText + '处置，逾期通报',
       harmonious: '与' + ctx.opponent + '分步推进' + ctx.object + '，先解决最急部分',
       delay: '继续暂缓' + ctx.object + '，承担矛盾升级后果' };
@@ -897,6 +990,13 @@ matters: [], projects: []
       riskEntry: action === 'defer-observe' ? matter.title + '暂缓观察' :
         action === 'push-downward' ? matter.title + '压给下级办理' :
         action === 'delegate-deputy' ? matter.title + '交办后责任仍在自己身上' : null });
+    /* 干部事项交办处置也动关系账（幅度按交办口径）：镇街主官
+     * 注意力被状态/会议事项占满时，干部关系不能因此冻结。 */
+    if (matter.grassroots && MC.afterChannelResolve)
+      MC.afterChannelResolve(core, matter, { dispositionOnly: true,
+        label: spec.label,
+        strategy: action === 'defer-observe' ? 'delay' :
+          action === 'push-downward' ? 'aggressive' : 'harmonious' });
     var consequence = MC.scheduleConsequence(core, { originMatterId: matter.id,
       kind: 'disposition-return', dueMonth: month + spec.dueIn,
       payload: { dispositionReturn: { action: action, matterId: matter.id } } });
@@ -1003,8 +1103,22 @@ matters: [], projects: []
         });
       }
     }
-    if (matter.context && ['partial','bad','resubmit','deferred'].indexOf(category) >= 0)
-      matter.context.form = 'return-' + category;
+    var returnDecision = ['partial','bad','resubmit','deferred'].indexOf(category) >= 0
+      ? MC.returnDecisionFor(matter, category) : null;
+    if (matter.context && returnDecision) {
+      matter.context.form = 'return-' + category + '-' + returnDecision;
+      matter.context.returnDecision = returnDecision;
+      matter.context.decisionObject = RETURN_DECISION_LABEL[returnDecision] +
+        '：' + ctx.object;
+    }
+    /* 认亲引用：回访正文先引原事项，玩家认得出这是自己那件事的
+     * 后续；决策对象已轮换，不是原题重演。 */
+    if (returnDecision)
+      detail = '《' + (matter.originalTitle || matter.title) + '》处置回报，' +
+        '这次要定的是' + RETURN_DECISION_LABEL[returnDecision] + '。' + detail;
+    if (matter.seat && matter.seat.band === 'central') {
+      title = MC.centralCleanText(title); detail = MC.centralCleanText(detail);
+    }
     var lineProfile = MC.LINE_PROFILES && MC.LINE_PROFILES[matter.seedLine];
     var lineReturn = matter.context && matter.context.returnInfo;
     var vocab = lineProfile && lineProfile.toolbox.returnVocabulary[category];
@@ -1053,7 +1167,8 @@ matters: [], projects: []
       matter.returnCount = (matter.returnCount || 0) + 1;
       matter.returnHistory = matter.returnHistory || [];
       matter.returnHistory.push({ month: month, action: action, outcome: outcome, detail: detail });
-      matter.title = title;
+      matter.title = returnDecision
+        ? title + '（定' + RETURN_DECISION_LABEL[returnDecision] + '）' : title;
       matter.body = detail;
       matter.options = returnOptions(matter, category);
       matter.inboxSourceKind = 'disposition-return';
@@ -1394,7 +1509,9 @@ matters: [], projects: []
       robust: { progress: 2, quality: 9, legitimacy: 7, support: 5, cost: 5, debt: 1, momentum: 6 },
       aggressive: { progress: 7, quality: -5, legitimacy: -8, support: -7, debt: 10, risk: 11, momentum: 8 },
       harmonious: { progress: 1, quality: 2, legitimacy: 2, support: 4, cost: 2, momentum: 3 },
-      delay: { progress: -3, quality: -7, legitimacy: -7, support: -8, risk: 12, momentum: -12 }
+      /* 领域日常事项拖延不等于项目节点暂停：项目损伤轻于节点事项，
+       * 否则领域轮换后拖延策略把三个项目均匀拖烂尾。 */
+      delay: { progress: -2, quality: -5, legitimacy: -5, support: -6, risk: 7, momentum: -8 }
     };
     var bias = domain.bias || {};
     function effects(strategy, base) {
@@ -4496,7 +4613,7 @@ matters: [], projects: []
         robust: { progress: 2, quality: 9, legitimacy: 7, support: 5, cost: 5, debt: 1, momentum: 6 },
         aggressive: { progress: 7, quality: -5, legitimacy: -8, support: -7, debt: 10, risk: 11, momentum: 8 },
         harmonious: { progress: 1, quality: 2, legitimacy: 2, support: 4, cost: 2, momentum: 3 },
-        delay: { progress: -3, quality: -7, legitimacy: -7, support: -8, risk: 12, momentum: -12 }
+        delay: { progress: -2, quality: -5, legitimacy: -5, support: -6, risk: 7, momentum: -8 }
       }[strategy];
       base.project.id = projectId;
     }
@@ -5771,16 +5888,18 @@ matters: [], projects: []
        * 委员口径：总理、副总理、政务委员为常务会成员表决
        * ——秘书长现实列席，但本作是政务委员兼秘书长，故以
        * 政务委员身份参会表决，不再列席。常委委员都有
-       * 分工。副总理4席分管口为惯例配置、可改。无军队席位。 */
+       * 分工。副总理4席按 wang 2026-12-20 裁定四分工并列
+       * （发改财政金融/工信科技/农业水利/教科文卫），不设常务
+       * 副总理、不分排名。无军队席位。 */
       { role: 'chairman', title: '中央委员会主席', lv: 13, portfolio: '国家元首，全国方向、人事布局与最终决策', lines: ['*'], party: true, standing: true, bureau: true },
       { role: 'premier', title: '政议局常委兼总理', lv: 12, portfolio: '政务院全面工作：宏观调控、财政金融与重大工程排序', lines: ['gov','fin','dev'], party: true, gov: true, standing: true, bureau: true, govMember: true },
       { role: 'npcChair', title: '政议局常委兼全国民大常委会主任', lv: 12, portfolio: '民大常委会立法与监督议程', lines: ['npc'], party: true, standing: true, bureau: true },
       { role: 'superv', title: '政议局常委兼中央纪委书记', lv: 12, portfolio: '监督执纪、巡视与问责底线', lines: ['superv'], party: true, standing: true, bureau: true },
       { role: 'office', title: '政议局常委兼中央办公厅主任', lv: 12, portfolio: '委员会事务常务：日常协调、议程与督查', lines: ['office','policy'], party: true, standing: true, bureau: true },
       { role: 'vp1', title: '政议局委员兼副总理', lv: 11, portfolio: '分管发展改革、财政金融、税务与国资', lines: ['dev','fin','fsr','tax'], party: true, gov: true, bureau: true, govMember: true },
-      { role: 'vp2', title: '政议局委员兼副总理', lv: 11, portfolio: '分管教育科技、文化旅游、卫生健康与民政', lines: ['edu','tech','culture','health','mca'], party: true, gov: true, bureau: true, govMember: true },
-      { role: 'vp3', title: '政议局委员兼副总理', lv: 11, portfolio: '分管农业农村、水利、人力资源与退役军人安置', lines: ['agri','water','hrss','mca'], party: true, gov: true, bureau: true, govMember: true },
-      { role: 'vp4', title: '政议局委员兼副总理', lv: 11, portfolio: '分管工业交通、住建、生态环境、自然资源与应急', lines: ['tech','transport','housing','mee','natres','mem'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'vp2', title: '政议局委员兼副总理', lv: 11, portfolio: '分管工业信息、科技、能源与数据', lines: ['tech','power','data'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'vp3', title: '政议局委员兼副总理', lv: 11, portfolio: '分管农业农村、水利、自然资源与生态环境', lines: ['agri','water','natres','mee'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'vp4', title: '政议局委员兼副总理', lv: 11, portfolio: '分管教育、文化旅游、卫生健康、人力资源与民政', lines: ['edu','culture','health','hrss','mca'], party: true, gov: true, bureau: true, govMember: true },
       { role: 'org', title: '政议局委员兼中央组织部部长', lv: 11, portfolio: '干部、编制与考核', lines: ['org','hrss'], party: true, bureau: true },
       { role: 'prop', title: '政议局委员兼中央宣传部部长', lv: 11, portfolio: '宣传、舆情与意识形态', lines: ['prop','culture','cyber'], party: true, bureau: true },
       { role: 'united', title: '政议局委员兼中央统战部部长', lv: 11, portfolio: '统战、民族宗教与民营经济', lines: ['united'], party: true, bureau: true },
@@ -6253,9 +6372,9 @@ matters: [], projects: []
       if (/中央委员会主席/.test(ct)) return 'chairman';
       if (/副总理/.test(ct)) {
         var areas0 = (profile.areas || []).join('、') + ' ' + String(profile.portfolio || '');
-        if (/教科文卫|教育|科技|文化|卫生|民政/.test(areas0)) return 'vp2';
-        if (/农业|水利|人力|退役/.test(areas0)) return 'vp3';
-        if (/工业|交通|住建|生态|自然资源|应急/.test(areas0)) return 'vp4';
+        if (/工业|工信|科技|能源|数据/.test(areas0)) return 'vp2';
+        if (/农业|水利|自然资源|生态/.test(areas0)) return 'vp3';
+        if (/教科文卫|教育|文化|卫生|人力|民政/.test(areas0)) return 'vp4';
         return 'vp1';
       }
       if (/总理/.test(ct)) return 'premier';
@@ -6481,13 +6600,13 @@ matters: [], projects: []
   var DOMAIN_STAKES = {
     personnel: { org: 2, deputySec: 1, secretary: 1, superv: -1, head: 0, office: 0, chairman: 1, premier: 0, npcVice: 1, linjiang: -1 },
     fiscal: { exec: 2, head: 1, viceAgri: -1, viceIndustry: -1, viceSocial: -1, viceUrban: -1, superv: 0, premier: 1, vp1: 2, vp2: -1, vp3: -1, vp4: -1, linjiang: -1 },
-    project: { head: 2, exec: 1, viceStanding: 2, viceIndustry: 2, viceUrban: 1, superv: -1, prop: 0, secretary: 1, govOffice: 0, premier: 1, vp4: 2, vp1: 1, linjiang: 2 },
+    project: { head: 2, exec: 1, viceStanding: 2, viceIndustry: 2, viceUrban: 1, superv: -1, prop: 0, secretary: 1, govOffice: 0, premier: 1, vp2: 2, vp1: 1, linjiang: 2 },
     discipline: { superv: 2, org: -1, deputySec: 0, secretary: 1, head: -1, supervVice: 2, chairman: 1, premier: -1 },
     stability: { deputySec: 2, polaff: 2, police: 2, policeVice: 2, prop: 1, secretary: 1, head: 0, superv: 0, chairman: 1 },
-    livelihood: { viceSocial: 2, head: 1, exec: -1, prop: 1, viceAgri: 1, vp2: 2, vp3: 1, premier: 1, vp1: -1 },
+    livelihood: { viceSocial: 2, head: 1, exec: -1, prop: 1, viceAgri: 1, vp4: 2, vp3: 1, premier: 1, vp1: -1 },
     propaganda: { prop: 2, secretary: 1, united: 1, head: 0, chairman: 1 },
     reform: { deputySec: 1, org: 1, exec: 1, head: 1, superv: -1, office: 0, chairman: 1, premier: 1, npcChair: 1, linjiang: -1 },
-    emergency: { head: 2, deputySec: 1, police: 1, policeVice: 1, viceUrban: 1, exec: 0, secretary: 1, govOffice: 1, premier: 2, vp4: 1, govSecGen: 1 }
+    emergency: { head: 2, deputySec: 1, police: 1, policeVice: 1, viceUrban: 1, exec: 0, secretary: 1, govOffice: 1, premier: 2, vp3: 1, govSecGen: 1 }
   };
   function traitScore(member, topic) {
     var d = topic.domain, t = member.trait, own = (DOMAIN_STAKES[d] || {})[member.role] > 0;
@@ -8047,10 +8166,10 @@ matters: [], projects: []
         body: '两个省兑付告急，{premier}说中央兜底口子不能开，省委书记联名请求救助。底线只能主席划。',
         robust: '保工资民生底线，债务重组挂钩问责，公式公开', aggressive: '中央全额兜底，先稳住再说', harmonious: '先给流动性，整改达标再给额度', delay: '等审计摸清底数再定',
         member: 'premier', ally: 'superv' },
-      { kind: 'cen-agenda', title: '政议局议程谁先谁后', object: '议程排序',
-        body: '{office}排了九个议题，{premier}要先议宏观调控，{npcChair}说立法议程等不起，常委会开不完。',
-        robust: '按风险与期限排序，宏观与立法同日分段议', aggressive: '砍掉四个议题，通报准备不力', harmonious: '常委会与全体会议分两次开', delay: '会议改期，议题再攒一攒',
-        member: 'office', ally: 'premier' },
+      { kind: 'cen-rules', title: '中央规则口径统一', object: '规则口径',
+        body: '三个部委文件对同一事项口径冲突，省份执行两套标准，{office}把冲突清单报到主席桌上，{npcChair}说立法解释也要跟上。',
+        robust: '冲突规则逐项裁定，全国统一口径并公开清单', aggressive: '下位文件一律废止，只认中央口径', harmonious: '先统一刚性规则，弹性部分留省份细化', delay: '口径先维持现状，等修法再统一',
+        member: 'office', ally: 'npcChair' },
       { kind: 'cen-inspect', title: '巡视问责名单定尺度', object: '问责尺度',
         body: '{superv}的问责名单涉及两个部长、一个省委书记，{org}担心班子稳定，涉事者托人说明。',
         robust: '按责任链问责，名单与依据常委会审定', aggressive: '扩大问责面，班子成员一并处理', harmonious: '先处理直接责任，领导责任待复核', delay: '等巡视整改报告出来再定',
@@ -8120,33 +8239,33 @@ matters: [], projects: []
         robust: '额度挂钩整改与压项目，公式切分公开', aggressive: '额度全额满足，先过兑付关', harmonious: '先给一半，整改达标再给一半', delay: '等审计底数出来再切分',
         member: 'vp1', ally: 'linjiang' },
       { kind: 'cen-project-order', title: '国家重大工程排序', object: '工程排序',
-        body: '跨省高铁、水利、能源基地争开工，{vp4}协调三轮无果，省份轮流来政务院争指标。',
+        body: '跨省高铁、水利、能源基地争开工，{vp2}协调三轮无果，省份轮流来政务院争指标。',
         robust: '按成熟度与保供排序，落选的排明年并书面说明', aggressive: '全部开工，资金缺口年底想办法', harmonious: '各保核心段，分期推进', delay: '工程先冻结，等预算明朗',
-        member: 'vp4', ally: 'vp1' },
-      { kind: 'cen-medical', title: '医保养老全国统筹比例', object: '全国统筹',
-        body: '医保结余省反对调剂，亏空省基金穿底，{vp2}的统筹方案调剂比例被两边骂。',
-        robust: '调剂比例分步到位，结余省过渡补偿', aggressive: '结余全部上收全国统筹', harmonious: '先调剂增量，存量逐步统筹', delay: '统筹推迟，等基金形势好转',
         member: 'vp2', ally: 'vp1' },
+      { kind: 'cen-medical', title: '医保养老全国统筹比例', object: '全国统筹',
+        body: '医保结余省反对调剂，亏空省基金穿底，{vp4}的统筹方案调剂比例被两边骂。',
+        robust: '调剂比例分步到位，结余省过渡补偿', aggressive: '结余全部上收全国统筹', harmonious: '先调剂增量，存量逐步统筹', delay: '统筹推迟，等基金形势好转',
+        member: 'vp4', ally: 'vp1' },
       { kind: 'cen-food-energy', title: '粮食能源保供调度', object: '保供调度',
-        body: '迎峰度夏用电与粮食收购撞期，{vp3}要收购资金，{vp4}要保电指标，调度顺序总理定。',
+        body: '迎峰度夏用电与粮食收购撞期，{vp3}要收购资金，{vp2}要保电指标，调度顺序总理定。',
         robust: '收购资金与保电指标同步下达，顺序公开', aggressive: '保电优先，收购资金缓一缓', harmonious: '两边各保底线，缺口省份互助', delay: '等供需数据再调度',
-        member: 'vp3', ally: 'vp4' },
+        member: 'vp3', ally: 'vp2' },
       { kind: 'cen-market', title: '统一市场砍地方土政策', object: '统一市场',
         body: '各省土政策被点名三百多项，省份说砍了本地企业没活路，{vp1}说统一市场规则不能打折。',
         robust: '土政策清单限期清理，替代扶持走全国规则', aggressive: '一夜之间全部废止', harmonious: '先砍歧视性条款，其余分批', delay: '等省份自查报告再清理',
         member: 'vp1', ally: 'govSecGen' },
       { kind: 'cen-vice-dispute', title: '副总理争盘子互不相让', object: '分管盘子',
-        body: '{vp2}要学位床位钱，{vp4}要交通能源钱，盘子只够一家，{chairman}等着政务院结果。',
+        body: '{vp4}要学位床位钱，{vp2}要工业能源钱，盘子只够一家，{chairman}等着政务院结果。',
         robust: '按群众受益与风险排序，落选的排明年', aggressive: '两家都压，钱留给重大工程', harmonious: '两家各分一半，先保最急部分', delay: '资金先冻结，下月再议',
-        member: 'vp2', ally: 'vp4' },
+        member: 'vp4', ally: 'vp2' },
       { kind: 'cen-audit', title: '审计整改部委责任', object: '审计整改',
         body: '审计整改清单到期，两个部委整改不到位，{govSecGen}督办记录摆在桌上，部长托副总理说情。',
         robust: '约谈部长，整改重新核报并公开', aggressive: '扣减部委预算并通报', harmonious: '先整改再核报，给一个月', delay: '按上报数先过关',
         member: 'govSecGen', ally: 'vp1' },
       { kind: 'cen-safety', title: '全国停产整顿与保供冲突', object: '安全整治',
-        body: '矿山化工隐患逾期，{vp4}主张全国停产整顿，产煤省说能源保供扛不住，{police}说治安压力也在涨。',
+        body: '矿山化工隐患逾期，{vp2}主张全国停产整顿，产煤省说能源保供扛不住，{police}说治安压力也在涨。',
         robust: '隐患企业停产，保供缺口跨省调度补齐', aggressive: '全面停产整顿，不留例外', harmonious: '分批停产，先保供后整治', delay: '等保供形势缓和再整治',
-        member: 'vp4', ally: 'police' },
+        member: 'vp2', ally: 'police' },
       { kind: 'cen-private', title: '民营企业账款清欠全国账', object: '账款清欠',
         body: '政府账款拖欠全国摸底数出来，省份说没钱清，{united}说企业等米下锅，财政口怕清欠挤占民生。',
         robust: '清欠挂钩转移支付，省份排期公开', aggressive: '中央垫资全额清欠', harmonious: '先清小企业账款，大额分期', delay: '等省份自筹情况再定',
@@ -8158,7 +8277,7 @@ matters: [], projects: []
       { kind: 'cen-emergency-gov', title: '跨省灾害应急指挥', object: '应急指挥',
         body: '跨省洪灾物资调度，{govSecGen}报储备缺口四成，受灾省与支援省为调度顺序吵起来。',
         robust: '总理亲自调度，物资先保重灾区并公开进展', aggressive: '全面动员，省份无条件服从调度', harmonious: '属地先处置，中央补缺口', delay: '等灾情摸清再统一调度',
-        member: 'govSecGen', ally: 'vp4' },
+        member: 'govSecGen', ally: 'vp3' },
       { kind: 'cen-sign', title: '部委请示签字关', object: '请示审批',
         body: '六个部长堵在{govSecGen}处等请示签字，{vp1}说盘子只够批两件，签谁的得罪谁。',
         robust: '按刚性与风险排序签，落选的书面说明', aggressive: '全签，缺口年底再想办法', harmonious: '各批一半，先保运转', delay: '签字先放着，等预算入库',
@@ -8385,17 +8504,17 @@ matters: [], projects: []
       robust: '公式公开测算，困难省份保基本运转', aggressive: '按绩效分配，困难省份自想办法',
       harmonious: '新老公式过渡两年', delay: '沿用旧公式明年再调', member: 'vp1', ally: 'govSecGen' },
     { kind: 'premier-industry', title: '重点产业链全国布局', object: '产业链布局',
-      body: '两个省份争同一个产业链项目，{vp4}协调不动，企业等政务院定布局。定给谁，另一个省委书记要闹。',
+      body: '两个省份争同一个产业链项目，{vp2}协调不动，企业等政务院定布局。定给谁，另一个省委书记要闹。',
       robust: '按产业基础定布局，落选省份给替代项目', aggressive: '总理直接指定',
-      harmonious: '产业链拆分两省协作', delay: '等企业自己选址', member: 'vp4', ally: 'vp1' },
+      harmonious: '产业链拆分两省协作', delay: '等企业自己选址', member: 'vp2', ally: 'vp1' },
     { kind: 'premier-eco', title: '流域生态补偿标准', object: '生态补偿',
       body: '上游省份要生态补偿，下游说受益有限，财政部拟横向补偿方案。总理定补偿标准。',
       robust: '按水质与受益测算，标准公开', aggressive: '中央财政全额兜底',
-      harmonious: '先试点一个流域', delay: '等立法明确再定', member: 'vp4', ally: 'vp1' },
+      harmonious: '先在一个流域推开，核验后再扩', delay: '等立法明确再定', member: 'vp3', ally: 'vp1' },
     { kind: 'premier-education', title: '高校与学位全国布局', object: '高校布局',
-      body: '高校扩招与校区建设争资金，{vp2}请总理定排序，几个省份争新校区落地。',
+      body: '高校扩招与校区建设争资金，{vp4}请总理定排序，几个省份争新校区落地。',
       robust: '按学科与就业排序，公开比选', aggressive: '资金全压双一流',
-      harmonious: '先保扩招学位校区分期', delay: '等教育部批复', member: 'vp2', ally: 'vp1' });
+      harmonious: '先保扩招学位校区分期', delay: '等教育部批复', member: 'vp4', ally: 'vp1' });
   MEETING_TOPICS.push(
     { key: 'cadre-training', domain: 'personnel', meeting: 'party', title: '年轻干部挂职与梯队', risk: 46,
       body: '组织部报年轻干部挂职名单与后备梯队，部门主官不愿放骨干，乡镇盼着人下去。' },
@@ -8992,7 +9111,12 @@ matters: [], projects: []
         inboxSourceKind: identityClass === 'cross' ? 'team-cross' : 'team-escalation',
         attentionCost: 1, resources: { attention: 1 }, deadlineMonth: month + 2,
         actors: [{ role: 'team-member', name: memberName }, { role: 'team-member', name: chairLabel }],
-        context: { object: obj, opponent: entry.originOpponent, resource: entry.originResource,
+        context: { object: obj, opponent: entry.originOpponent,
+          returnDecision: { meeting: 'direction', pressure: 'accountability',
+            'resource-grab': 'resource', 'decision-landing': 'acceptance',
+            'dept-escalation': 'accountability',
+            'counterpart-pressure': 'personnel',
+            'resource-cut': 'resource' }[form] || 'direction', resource: entry.originResource,
           sticking: entry.detail, deadlineText: '本月内', decisionObject: obj + '怎么定' },
         team: { kind: 'escalation', memberRole: member ? member.role : chairRole, allyRole: chairRole },
         escalation: escalation, complication: clause ? clause.axis : null,
@@ -9296,8 +9420,8 @@ matters: [], projects: []
       } });
       var proposerRole = kind === 'central' ?
         ({ personnel: 'org', discipline: 'superv', stability: 'polaff', propaganda: 'prop',
-           reform: 'office', project: 'vp4', fiscal: 'vp1', livelihood: 'vp2',
-           emergency: 'vp4' }[def.domain] || 'office') :
+           reform: 'office', project: 'vp2', fiscal: 'vp1', livelihood: 'vp4',
+           emergency: 'vp3' }[def.domain] || 'office') :
         def.meeting === 'party' ?
         ({ personnel: 'org', discipline: 'superv', stability: 'deputySec', propaganda: 'prop',
            reform: 'deputySec', project: 'head', fiscal: 'exec', livelihood: 'viceSocial' }[def.domain] || 'office') :
@@ -9599,8 +9723,8 @@ matters: [], projects: []
       } });
       var proposerRole = kind === 'central' ?
         ({ personnel: 'org', discipline: 'superv', stability: 'polaff', propaganda: 'prop',
-           reform: 'office', project: 'vp4', fiscal: 'vp1', livelihood: 'vp2',
-           emergency: 'vp4' }[def.domain] || 'office') :
+           reform: 'office', project: 'vp2', fiscal: 'vp1', livelihood: 'vp4',
+           emergency: 'vp3' }[def.domain] || 'office') :
         def.meeting === 'party' ?
         ({ personnel: 'org', discipline: 'superv', stability: 'deputySec', propaganda: 'prop',
            reform: 'deputySec', project: 'head', fiscal: 'exec', livelihood: 'viceSocial' }[def.domain] || 'office') :
@@ -9655,6 +9779,62 @@ matters: [], projects: []
       TEAM_MATTER_POOLS[role] ? role : role === 'viceSocial' ? 'vice' : 'standing';
     var pool = TEAM_MATTER_POOLS[poolKey];
     var ppPool = MC.placeProfileFor(profile);
+    /* 中央选项尾巴（样本毛病1）：不再四条通用尾巴按 cycle 轮贴。
+     * 尾巴池按策略扩到6条、带事项决策对象、主席/总理各有座位
+     * 口径，同一尾巴月内限次（used 计数选最少用者）。 */
+    var usedCentralTails = {};
+    function centralTail(strategy, item, cycle) {
+      var obj = item.object || '这件事';
+      var pools = {
+        robust: role === 'chairman'
+          ? ['，主席定调后' + obj + '全国统一执行，例外逐项报批',
+             '，' + obj + '的刚性底线与问责尺度一并定清',
+             '，' + obj + '先核实绩再定规则，不带病推开',
+             '，' + obj + '的人事与责任清单同步公开',
+             '，' + obj + '的授权边界写清，省份细化空间留足',
+             '，' + obj + '的全国口径与考核挂钩']
+          : role === 'premier'
+          ? ['，政务院按' + obj + '排序切分盘子，公式公开测算',
+             '，' + obj + '的额度与整改挂钩，省份对表交账',
+             '，' + obj + '先保刚性与民生，非急需分期排',
+             '，' + obj + '的执行节点与资金拨付同步排表',
+             '，' + obj + '的部委分工与省份责任一并交账',
+             '，' + obj + '按成熟度排序，落选的书面说明']
+          : ['，' + obj + '的全国规则与责任清单一并公开',
+             '，' + obj + '先定刚性底线，省份细化边界写清',
+             '，' + obj + '按统一口径执行，例外逐项报批',
+             '，' + obj + '的排序依据与整改清单同步下发',
+             '，' + obj + '先核实绩再定规则，不带病推开',
+             '，' + obj + '的授权边界与问责尺度一并定清'],
+        aggressive: ['，' + obj + '逾期未改的部委省份公开通报',
+          '，' + obj + '责任人会上说明，整改不到位问责',
+          '，' + obj + '先查数据与执行打折的省份',
+          '，' + obj + '不服从统一口径的考核直接扣分',
+          '，' + obj + '的托请说情一律留痕', ''],
+        harmonious: ['，' + obj + '先统一刚性部分，弹性部分留省份细化',
+          '，' + obj + '分步推开，每步核验后再扩',
+          '，' + obj + '先保底线与急难部分，其余排期',
+          '，' + obj + '新老口径设过渡期，节点公开',
+          '，' + obj + '先定无争议部分，争议项专题协调', ''],
+        delay: role === 'chairman'
+          ? ['，' + obj + '等常委会专题研究再定调', '，' + obj + '先观察一个月执行数据',
+             '，' + obj + '维持现行口径，下月再议', '，' + obj + '等核查结论齐全再定',
+             '，' + obj + '暂缓定案，部委先摸底', '']
+          : ['，' + obj + '维持现行口径，下月再议', '，' + obj + '等核查结论齐全再定',
+             '，' + obj + '先观察一个月执行数据', '，' + obj + '暂缓定案，部委先摸底',
+             '，' + obj + '等常务会专题研究再下发', '']
+      };
+      var arr = pools[strategy] || [''];
+      var start = Math.floor(hash(role + '|' + item.kind + '|' + strategy + '|' + cycle) * arr.length);
+      var best = arr[start], bestUsed = Infinity;
+      for (var i = 0; i < arr.length; i++) {
+        var cand = arr[(start + i) % arr.length];
+        var used = usedCentralTails[cand] || 0;
+        if (used < bestUsed) { bestUsed = used; best = cand; if (!used) break; }
+      }
+      usedCentralTails[best] = (usedCentralTails[best] || 0) + 1;
+      return best;
+    }
     var guard = 0;
     while (openTeam + created.length < quota && guard < pool.length * 2) {
       guard += 1;
@@ -9684,7 +9864,7 @@ matters: [], projects: []
       var member = teamMember(core, item.member), ally = teamMember(core, item.ally);
       var variantPlaces = MC.variantPlacesFor(core, profile);
       var variant = variantPlaces[(cycle * 3 + created.length) % variantPlaces.length];
-      var poolClause = placeClause(ppPool, item.kind, cycle + Math.floor(hash(item.title) * 3));
+      var poolClause = kind === 'central' ? null : placeClause(ppPool, item.kind, cycle + Math.floor(hash(item.title) * 3));
       var matter = MC.createMatter(core, {
         seedId: seedId, title: fillText(item.title, core, profile, extra),
         body: fillText(item.body, core, profile, extra) +
@@ -9722,15 +9902,19 @@ matters: [], projects: []
         complication: poolClause ? poolClause.axis : null, place: ppPool.place,
         options: teamOptions('member', { object: item.object,
           robust: fillText(item.robust, core, profile, extra) + (cycle ?
-            ['，先在' + variant + '落地', '，' + variant + '先行试点并公示节点',
-             '，责任人名单与节点一并公示', '，先保' + variant + '急难部分'][cycle % 4] : ''),
+            (kind === 'central' ? centralTail('robust', item, cycle)
+              : ['，先在' + variant + '落地', '，' + variant + '先行试点并公示节点',
+                 '，责任人名单与节点一并公示', '，先保' + variant + '急难部分'][cycle % 4]) : ''),
           aggressive: fillText(item.aggressive, core, profile, extra) + (cycle ?
-            ['，逾期通报', '，不留排队口子', '，责任人会上说明', ''][cycle % 4] : ''),
+            (kind === 'central' ? centralTail('aggressive', item, cycle)
+              : ['，逾期通报', '，不留排队口子', '，责任人会上说明', ''][cycle % 4]) : ''),
           harmonious: fillText(item.harmonious, core, profile, extra) + (cycle ?
-            ['，先保无争议部分', '，分两批兑现', '，' + variant + '先行', ''][cycle % 4] : ''),
+            (kind === 'central' ? centralTail('harmonious', item, cycle)
+              : ['，先保无争议部分', '，分两批兑现', '，' + variant + '先行', ''][cycle % 4]) : ''),
           delay: fillText(item.delay, core, profile, extra) + (cycle ?
-            ['，' + variant + '先维持现状', '，等条件成熟再启动',
-             '，下月再议', '，先观察一个月'][cycle % 4] : ''),
+            (kind === 'central' ? centralTail('delay', item, cycle)
+              : ['，' + variant + '先维持现状', '，等条件成熟再启动',
+                 '，下月再议', '，先观察一个月'][cycle % 4]) : ''),
           robustTeam: [{ role: item.member, delta: 2 }, { role: item.ally, delta: 1 }],
           aggressiveTeam: [{ role: item.member, delta: -3 }],
           harmoniousTeam: [{ role: item.member, delta: 3 }, { role: item.ally, delta: 1 }],
@@ -10285,6 +10469,26 @@ matters: [], projects: []
     }, { record: true, placeSeed: ctx.place });
     var seedId = 'nonline-' + category + '-' + item.kind + '-' + month;
     if (core.matters.some(function (m) { return m.seedId === seedId; })) return null;
+    /* 决策形态轮换：同类非条线事项每轮换决策对象（定规则/定排序/
+     * 追责验收/补资源），标题正文选项跟着变，不再同题原样复演
+     * （县委书记 topic 重复率上升主因之一：五类各12件同题）。 */
+    var nlCycle = careerCount(core, 'kind', 'nonline-' + category + ':' + item.kind);
+    var nlForms = [
+      { key: 'rule', suffix: '规则先定清', tail: '这轮要定的是规则口径，定不清下面各办各的。',
+        robustTail: '，规则清单同步公开', aggressiveTail: '，违规的通报追责',
+        harmoniousTail: '，先统一刚性规则', delayTail: '，规则下月再定' },
+      { key: 'order', suffix: '排序与盘子', tail: '这轮要定的是先后排序与资源盘子，先给谁、谁排队。',
+        robustTail: '，排序依据公开不留暗箱', aggressiveTail: '，插队的取消资格',
+        harmoniousTail: '，先保最急部分其余排期', delayTail: '，排序等盘子明朗再定' },
+      { key: 'account', suffix: '追责与验收', tail: '这轮要定的是责任与验收，上轮处置结果要当面交账。',
+        robustTail: '，验收结果与责任人一并公示', aggressiveTail: '，追究失职责任',
+        harmoniousTail: '，先验收无争议部分', delayTail: '，验收下季再说' },
+      { key: 'resource', suffix: '补资源与人手', tail: '这轮卡在资源与人手，补不补、补给谁要拍板。',
+        robustTail: '，资源补到刀刃上并公开', aggressiveTail: '，资源全压这一件',
+        harmoniousTail: '，先补一半见效再追加', delayTail: '，资源等下季盘子' }
+    ];
+    var nlForm = nlForms[(nlCycle - 1) % nlForms.length];
+    var centralRole = ctx.tier === 'central' ? MC.playerTeamRole(profile) : null;
     var effectsByCategory = {
       personnel: { robust: { perf: 87, trust: 2, team: 0, rep: 2, risk: -2 },
         aggressive: { perf: 78, trust: 0, team: 3, rep: -1, risk: 4 },
@@ -10310,16 +10514,41 @@ matters: [], projects: []
     var options = ['robust','aggressive','harmonious','delay'].map(function (strategy) {
       var fx = Object.assign({}, effectsByCategory[strategy]);
       if (strategy === 'delay') fx.riskEntry = item.object + '拖延';
-      return { label: nonLineText(item[strategy], ctx), strategy: strategy, effects: fx,
+      var label = nonLineText(item[strategy], ctx) +
+        (nlCycle > 1 ? nlForm[strategy + 'Tail'] : '');
+      /* 中央座位分化：主席定规则/作风/问责，总理定盘子/排序/成本，
+       * 同一非条线母题不得逐字进两个座位。 */
+      if (centralRole === 'chairman')
+        label += '，' + item.object + { robust: '的规则清单全国统一公开',
+          aggressive: '的问责尺度到部委省份主要负责人',
+          harmonious: '先统一刚性规则，弹性部分留省份细化',
+          delay: '等常委会定调后再下发口径' }[strategy];
+      else if (centralRole === 'premier')
+        label += '，' + item.object + { robust: '的盘子与排序政务院对表公开',
+          aggressive: '的执行成本压减，部委省份分担',
+          harmonious: '先保刚性部分，非急需分期排',
+          delay: '等盘子测算齐全再切分' }[strategy];
+      return { label: label, strategy: strategy, effects: fx,
         redline: strategy === 'aggressive' &&
           (category === 'temptation' || category === 'personnel') };
     });
     var pp = MC.placeProfileFor(profile);
     var clause = ctx.tier === 'central' || category === 'temptation' || category === 'crisis' ?
       null : placeClause(pp, category === 'personnel' ? 'personnel' : 'fiscal', month);
+    var nlTitle = nonLineText(item.title, ctx) +
+      (centralRole === 'chairman' ? '：定规则与问责尺度'
+        : centralRole === 'premier' ? '：定盘子与排序' : '') +
+      (nlCycle > 1 ? '（' + nlForm.suffix + '）' : '');
+    var nlBody = nonLineText(item.body, ctx) +
+      (centralRole === 'chairman'
+        ? '主席要定的是' + item.object + '的规则、作风与问责尺度，部委省份都看着口径。'
+        : centralRole === 'premier'
+        ? '总理要定的是' + item.object + '的盘子、排序与执行成本，副总理们等着分工。' : '') +
+      (nlCycle > 1 ? nlForm.tail : '') +
+      (clause ? clause.text + '。' : '');
     var matter = MC.createMatter(core, {
-      seedId: seedId, title: nonLineText(item.title, ctx),
-      body: nonLineText(item.body, ctx) + (clause ? clause.text + '。' : ''),
+      seedId: seedId, title: nlTitle,
+      body: nlBody,
       source: 'nonline-' + category, identityClass: identityClass || 'line',
       channel: 'nonline', kind: 'matter', weight: 2,
       urgency: category === 'crisis' ? 92 : 76 + Math.floor(hash(seedId) * 12),
@@ -10330,7 +10559,9 @@ matters: [], projects: []
       resources: { attention: 1 }, deadlineMonth: month + 2, place: ctx.place,
       actors: [{ role: 'nonline-counterparty', name: ctx.upper },
         { role: 'nonline-subordinate', name: ctx.subordinate }],
-      context: { object: item.object, opponent: ctx.upper, resource: NONLINE_LABELS[category],
+      context: { object: item.object + (centralRole ? ':' + centralRole : '') +
+          (nlCycle > 1 ? ':' + nlForm.key : ''),
+        opponent: ctx.upper, resource: NONLINE_LABELS[category],
         sticking: '红线与人情账', deadlineText: '本月内',
         decisionObject: item.object + '怎么定', form: item.kind },
       nonLine: { category: category, label: NONLINE_LABELS[category],
@@ -10549,16 +10780,19 @@ matters: [], projects: []
    * 追责、诱惑收益与暴露风险、非条线红线账。政绩只经核验认定
    * 入账（long-term-verified / 追扣 clawback），不给点击政绩。 */
   MC.afterChannelResolve = function (core, matter, option) {
-    if (matter.stateDriven) {
+    if (matter.stateDriven && !(option && option.dispositionOnly)) {
       var sdw = stateDriven(core), ref = matter.stateDriven.stateRef || {};
       var strategy = option && option.strategy;
       if (ref.debtId) {
         var debt = sdw.debts.filter(function (d) { return d.id === ref.debtId; })[0];
         if (debt) {
-          if (strategy === 'robust') { debt.amount = Math.round(debt.amount * 0.45); debt.dueMonth = core.month + 9; }
-          else if (strategy === 'aggressive') { debt.amount = Math.round(debt.amount * 0.7); debt.dueMonth = core.month + 4; }
-          else if (strategy === 'harmonious') { debt.amount = Math.round(debt.amount * 0.6); debt.dueMonth = core.month + 7; }
-          else { debt.amount = Math.round(debt.amount * 1.08); debt.dueMonth = core.month + 3; debt.rolled += 1; }
+          /* 金额保留一位小数：处置后余额真实变化，不再每轮都是
+           * 同一个整数亿、同题复演（县委书记重复率主因之一）。 */
+          if (strategy === 'robust') { debt.amount = Math.round(debt.amount * 0.45 * 10) / 10; debt.dueMonth = core.month + 9; }
+          else if (strategy === 'aggressive') { debt.amount = Math.round(debt.amount * 0.7 * 10) / 10; debt.dueMonth = core.month + 4; }
+          else if (strategy === 'harmonious') { debt.amount = Math.round(debt.amount * 0.6 * 10) / 10; debt.dueMonth = core.month + 7; }
+          else { debt.amount = Math.round(debt.amount * 1.08 * 10) / 10; debt.dueMonth = core.month + 3; debt.rolled += 1; }
+          debt.rounds = (debt.rounds || 0) + 1;
         }
       }
       if (matter.stateDriven.npc) {
@@ -10612,7 +10846,7 @@ matters: [], projects: []
           effects: { team: relDelta * 0.05 } });
       }
     }
-    if (matter.handover) {
+    if (matter.handover && !option.dispositionOnly) {
       var record = (core.handoverRecords || []).filter(function (r) {
         return r.id === matter.handover.recordId; })[0];
       var installment = matter.handover.installment || 0;
@@ -10882,8 +11116,8 @@ matters: [], projects: []
       }, { placeSeed: g.place });
       var proposerRole = g.upperBand === 'central' ?
         ({ personnel: 'org', discipline: 'superv', stability: 'polaff', propaganda: 'prop',
-           reform: 'office', project: 'vp4', fiscal: 'vp1', livelihood: 'vp2',
-           emergency: 'vp4' }[def.domain] || 'office') :
+           reform: 'office', project: 'vp2', fiscal: 'vp1', livelihood: 'vp4',
+           emergency: 'vp3' }[def.domain] || 'office') :
         def.meeting === 'party' ?
         ({ personnel: 'org', discipline: 'superv', stability: 'deputySec', propaganda: 'prop',
            reform: 'deputySec', project: 'head', fiscal: 'exec', livelihood: 'viceSocial' }[def.domain] || 'secGen') :
@@ -11224,6 +11458,11 @@ matters: [], projects: []
       reasons.push('project-missing');
     if (c.npc && c.npc.role && core.team &&
         !teamMember(core, c.npc.role)) reasons.push('npc-role-missing');
+    /* 中央尺度闸：地方形态候选直接拒绝重抽，不靠清洗兜底。 */
+    if (profile && profile.band === 'central' &&
+        MC.centralLocalFormHits(String(c.title || '') + String(c.body || '') +
+          (c.options || []).map(function (o) { return o.label; }).join('')).length)
+      reasons.push('central-local-form');
     return { ok: reasons.length === 0, reasons: reasons };
   };
   function stateSeatVerb(profile) {
@@ -11376,7 +11615,7 @@ matters: [], projects: []
           sticking: '推进势头只剩' + Math.round(p.momentum) + '，节点连续滑期',
           consequence: '节点再滑，资金与指标都要被收回' },
         { k: 'progress', v: p.progress, bad: p.progress >= 72,
-          sticking: '进度已到' + Math.round(p.progress) + '%，收尾验收条件还没对齐',
+          sticking: '收尾验收条件还没对齐，剩余工程量与验收清单对不上',
           consequence: '收尾拖过考核期，完成认定要打折' }
       ].filter(function (d) { return d.bad; })
         .sort(function (a, b) { return b.v - a.v; })[0];
@@ -11385,7 +11624,7 @@ matters: [], projects: []
         identity: identity, object: p.name, actor: '项目承办单位与受益群众',
         opponent: '推诿责任的承办单位', resource: '项目后续资金与节点安排',
         resourceFromState: true, sticking: dims.sticking,
-        whyNow: '本月节点核查到期，进度' + Math.round(p.progress) + '%的账要当面算清',
+        whyNow: '本月节点核查到期，节点账要当面算清',
         consequence: dims.consequence,
         title: p.name + '：节点核查卡在' + ({ debt: '债务', risk: '风险', support: '群众支持',
           quality: '质量', momentum: '势头', progress: '收尾验收' }[dims.k]),
@@ -11393,11 +11632,64 @@ matters: [], projects: []
           '。承办单位等着后续资金与节点安排，本月节点核查到期。' + dims.consequence + '。',
         deadlineMonth: month + 1, deadlineText: '本月内', major: dims.v >= 55,
         consequenceChain: true, stateRef: { projectId: p.id, dimension: dims.k },
-        options: stateOptions(
-          '亲自核节点账，资金与整改清单同步定，责任人公示',
-          '暂停后续拨付，限期整改并通报承办单位',
-          '先保受益群众最急部分，节点分期兑现',
-          '节点先顺延，等承办单位自查报告') });
+        options: stateOptions.apply(null, (function () {
+          /* 选项按卡点维度分化并带项目名（样本毛病3：项目节点
+           * 选项四条全同）；同维度两套句式按项目哈希轮换。 */
+          var pn = p.name;
+          var byDim = {
+            debt: ['核清' + pn + '债务底数，分类置换并公示还款来源',
+              '后续资金先停，' + pn + '债务压回承办单位自担',
+              '先保' + pn + '到期部分，资产处置分期推进',
+              pn + '债务展期续贷，等置换窗口'],
+            risk: ['逐项排查' + pn + '风险点，整改清单与责任人公示',
+              '暂停' + pn + '高风险环节，通报推诿单位',
+              '先控' + pn + '最急风险，其余分期整改',
+              pn + '维持监测，等风险评估报告'],
+            support: ['入户听' + pn + '受益群众意见，诉求清单逐项答复',
+              '查处' + pn + '强推强拆，责任人通报',
+              '先办' + pn + '群众最急诉求，工程分期推进',
+              pn + '先停一停，等群众意见收敛'],
+            quality: ['第三方核' + pn + '工程质量，不达标返工并公示',
+              '暂停' + pn + '验收拨付，质量责任追到人',
+              '先整改' + pn + '安全质量项，其余分期验收',
+              pn + '带病验收先过，运营期再修'],
+            momentum: ['给' + pn + '排倒排工期表，资金与人手同步补齐',
+              '通报' + pn + '滑期责任，换承办负责人',
+              '先保' + pn + '核心节点，次要节点分期兑现',
+              pn + '节点顺延，等承办单位自查'],
+            progress: ['核' + pn + '收尾工程量，验收条件逐项对齐公示',
+              '暂停' + pn + '后续拨付，收尾清单限期闭环',
+              '先验收' + pn + '已完部分，剩余工程分期收尾',
+              pn + '收尾顺延，等验收材料齐全']
+          };
+          var alt = {
+            debt: ['摸清' + pn + '资产后置换，经营性债务不兜底',
+              pn + '债务全额压回平台，财政只保运转',
+              '先置换' + pn + '到期债，处置资产补缺口',
+              pn + '先展期，置换政策明朗再定'],
+            risk: ['挂牌督办' + pn + '风险整改，节点公开考核',
+              pn + '风险环节停工整顿，责任人会上说明',
+              '先降' + pn + '风险等级，工程分段推进',
+              pn + '风险先观察，下月再评估'],
+            support: ['公开' + pn + '补偿与安置标准，逐户对表',
+              '追究' + pn + '群众工作失职，重新入户',
+              '先安置' + pn + '最困难户，其余分期',
+              pn + '暂缓推进，等群众代表谈拢'],
+            quality: ['抽检' + pn + '关键部位，质量分与拨付挂钩',
+              '通报' + pn + '质量造假，验收重新组织',
+              '先修' + pn + '质量硬伤，观感问题分期',
+              pn + '质量问题先记录，运营期集中修'],
+            momentum: ['约谈' + pn + '承办负责人，滑期原因当面交账',
+              '扣减' + pn + '后续指标，势头不恢复不追加',
+              '先集中力量保' + pn + '一个节点，其余排队',
+              pn + '维持现有节奏，等人手到位'],
+            progress: ['逐项核' + pn + '验收清单，缺项限期补齐',
+              pn + '收尾造假的通报，验收推倒重来',
+              '先交付' + pn + '可用部分，尾项挂牌督办',
+              pn + '验收材料先补，节点下月再核']
+          };
+          return Math.floor(hash(p.id + '|nodeopt') * 2) ? alt[dims.k] : byDim[dims.k];
+        })()) });
     });
     /* 2) 债务到期：属地债务表是真实状态，选项改变到期与余额。 */
     var debtSeat = leadership || dual || gaopei ||
@@ -11414,17 +11706,30 @@ matters: [], projects: []
         sticking: '到期金额' + d.amount + '亿，财政盘子只够先保工资保运转',
         whyNow: overdue ? '已经逾期，银行与上级财政都在催' : '本月到期，置换窗口只剩最后一轮',
         consequence: '逾期不处置，融资成本与考核排名一起受损',
-        title: d.name + (overdue ? '已逾期' : '本月到期') + '，' + d.amount + '亿怎么处置',
+        title: d.name + (overdue ? '已逾期' : '本月到期') + '，' + d.amount + '亿怎么处置' +
+          (d.rounds ? '（第' + (d.rounds + 1) + '轮）' : ''),
         body: d.name + d.amount + '亿' + (overdue ? '已经逾期' : '本月到期') +
           '，' + d.creditor + '在等处置方案。财政盘子只够先保工资保运转，' +
           '平台公司要求财政全额兜底。逾期不处置，融资成本与考核排名一起受损。',
         deadlineMonth: month, deadlineText: '本月内', major: true,
         consequenceChain: true, stateRef: { debtId: d.id },
-        options: stateOptions(
-          '摸清资产后分类置换，经营性债务不兜底，方案公示',
-          '债务压回平台自担，财政只保工资保运转',
-          '先置换到期部分，资产处置分期推进',
-          '展期续贷，等上级置换政策') });
+        options: stateOptions.apply(null, (function () {
+          var dn = d.name.replace(pp.place, ''), amt = d.amount + '亿';
+          var variants = [
+            ['摸清资产后分类置换' + dn + amt + '，经营性债务不兜底，方案公示',
+             dn + '压回平台自担，财政只保工资保运转',
+             '先置换' + dn + '到期部分，资产处置分期推进',
+             dn + '展期续贷，等上级置换政策'],
+            ['与' + d.creditor + '对表' + dn + '底数，置换额度与整改挂钩',
+             '通报要求兜底的平台，' + dn + amt + '自行消化',
+             '先兑付' + dn + '刚性部分，其余排期置换',
+             '与' + d.creditor + '谈展期，利息先行支付'],
+            ['资产处置收入优先偿还' + dn + '，处置清单公开',
+             dn + '责任人交账，新增举债一律冻结',
+             '保工资保运转优先，' + dn + '分期化解',
+             dn + '先挂账，等审计底数出来再定']];
+          return variants[(d.rounds || 0) % variants.length];
+        })()) });
     });
     /* 3) 指标触线：五本账任一触线，督查与问责随之而来。 */
     var L = core.ledgers || {};
@@ -11488,14 +11793,18 @@ matters: [], projects: []
             '个月，承办单位与群众都在等说法',
           whyNow: '积压清单本月被上级点名，再拖要通报',
           consequence: '积压变信访，原事项责任一起算',
-          title: '积压老账：《' + m.title + '》不能再拖',
+          title: '积压老账：《' + m.title + '》定' +
+            ['追责', '补资源', '人事处理', '验收'][(m.deferrals || 0) % 4],
           body: '《' + m.title + '》已积压' + Math.max(1, month - m.createdMonth) +
             '个月，' + ((m.actors && m.actors[0] && m.actors[0].name) || '群众') +
             '还在等答复。积压清单本月被上级点名，再拖要通报，积压变信访。',
           deadlineMonth: month, deadlineText: '本月内', major: false,
           consequenceChain: true, stateRef: { matterId: m.id },
           options: stateOptions(
-            '亲自接手积压事项，定责任人时限并当面答复',
+            ['核清拖延责任，责任人当面交账并限期办结',
+             '给积压事项补承办力量与资金，排期公开',
+             '换承办负责人接手积压事项，交接清单当面签',
+             '逐项验收已办部分，剩余部分限期关闭'][(m.deferrals || 0) % 4],
             '追究承办拖延责任，限期办结并通报',
             '先办无争议部分，争议部分调解分期',
             '继续排队，等承办力量空出来') });
@@ -11512,16 +11821,40 @@ matters: [], projects: []
         cal.bands.indexOf(kind) >= 0 &&
         month - (sd.lastTriggerMonth['calendar-' + cal.key] == null ? -99 : sd.lastTriggerMonth['calendar-' + cal.key]) >= 10;
     }).forEach(function (cal) {
+      /* 条线/座位分化（样本毛病3：gov 与 health 年终考核逐字
+       * 撞件）：考核对象取本条线领域与评价指标，主官取座位
+       * 决策对象，标题正文选项都带本线具体名词。 */
+      var calLine = MC.LINE_PROFILES[profile.line];
+      var calDomain = calLine && calLine.domains &&
+        calLine.domains[Math.floor(hash(profile.line + '|' + cal.key) *
+          calLine.domains.length)];
+      var calRole = MC.playerTeamRole(profile);
+      var calFocus = leadership
+        ? (calRole === 'chairman' ? '全国规则与问责尺度'
+          : calRole === 'premier' ? '全国盘子与排序切分'
+          : /secretary|chairman/.test(calRole || '') ? '班子与干部考核结果运用'
+          : '项目盘子与财政排序')
+        : calDomain ? calDomain.object + '与' + calDomain.evaluation
+        : cal.object;
+      var calSuffix = leadership ? '' : '：' + (calLine ? calLine.name : '') + '口径';
       out.push({ trigger: 'calendar-' + cal.key, priority: 82,
-        identity: identity, object: pp.place + cal.object + Math.ceil(month / 12) + '年', actor: cal.actor,
+        identity: identity,
+        object: pp.place + cal.object + Math.ceil(month / 12) + '年:' + calFocus,
+        actor: cal.actor,
         opponent: cal.opponent, resource: cal.resource, resourceFromState: true,
-        sticking: cal.sticking, whyNow: cal.whyNow, consequence: cal.consequence,
-        title: pp.place + cal.object,
-        body: pp.place + cal.object + '，' + cal.sticking + '。' + cal.actor +
-          '等着安排，' + cal.whyNow + '。' + cal.consequence + '。',
+        sticking: cal.sticking + '，卡点在' + calFocus, whyNow: cal.whyNow,
+        consequence: cal.consequence,
+        title: pp.place + cal.object + calSuffix,
+        body: pp.place + cal.object + '，' + cal.sticking + '。这次核的是' +
+          calFocus + '，' + cal.actor + '等着安排，' + cal.whyNow + '。' +
+          cal.consequence + '。',
         deadlineMonth: month, deadlineText: '本月内', major: false,
         consequenceChain: false, stateRef: { calendar: cal.key },
-        options: stateOptions(cal.robust, cal.aggressive, cal.harmonious, cal.delay) });
+        options: stateOptions(
+          cal.robust + '，' + calFocus + '逐项对表',
+          cal.aggressive + '，' + calFocus + '造假的先通报',
+          cal.harmonious + '，' + calFocus + '争议项写明时限',
+          cal.delay + '，' + calFocus + '下轮再核') });
     });
     /* 6) 冲突语法组合：语义槽取自条线领域/属地种子（手写组件），
      * 旧账取真实历史（上件已办事项/属地历史包袱），为什么现在取
@@ -11533,98 +11866,414 @@ matters: [], projects: []
     }).slice(-1)[0];
     var oldAccount = lastResolved ? '上件《' + lastResolved.title + '》的后续还没闭环'
       : pp.baggage + '是' + pp.place + '的历史包袱';
+    /* 短板句降频变体（样本毛病3：30件里13次）：弱项压力只在
+     * 三分之一月份出现且四种句式轮换，其余月份换考核窗口/
+     * 群众反映/督查临近等真实压力，不做万能填充。 */
+    var weaknessVariants = [
+      pp.weakness + '是' + pp.place + '的短板，考核年年扣分',
+      pp.place + '短板在' + pp.weakness + '，上级考核年年扣分',
+      pp.weakness + '是' + pp.place + '的老大难，群众反映最集中',
+      pp.place + '在' + pp.weakness + '上欠账多，这件事正撞在欠账上'];
     var pressure = pp.debtStress >= 70 ? '财政盘子紧，追加承诺要先算还款来源'
       : pp.backlogLevel >= 70 ? '积压清单被上级点名，新事项不能再往后排'
       : pp.industryHeat >= 75 ? pp.industry + '正赶工期，停工停产影响会被放大'
       : pp.cohesion <= 50 ? '班子磨合未顺，会上表态和会后执行常打折'
-      : pp.weakness + '是' + pp.place + '的短板，考核年年扣分';
+      : month % 3 === 0
+        ? weaknessVariants[Math.floor(hash(pp.place + '|' + month) * 4)]
+        : ['考核窗口临近，指标完成情况要逐项对表',
+           '群众反映这阵子集中，再拖要升级信访',
+           '上级督查下月进驻，记录与现场要对得上'][month % 3];
     if (lineProfile && lineProfile.domains && !leadership) {
+      /* 组件库加厚（残留3）：12 领域全进候选（不再只取前6，候选
+       * 枯竭是状态占比上不去的主因之一），每领域 6 种冲突形态
+       * 变体（诉求/核查/督办/力量/口径/旧账）按生涯账选最少用者，
+       * 资源槽在领域资源与条线工具箱具体名词间轮换，旧账槽在
+       * 历史包袱/上件后续/积压清单/考核扣分间轮换。形态是整句
+       * 锚点，不是片段拼接；五要素与一致性校验不变。 */
+      var grammarForms = ['appeal', 'audit', 'supervision', 'capacity',
+        'standard', 'oldaccount'];
+      var toolboxNouns = ((lineProfile.toolbox || {}).quotas || [])
+        .concat((lineProfile.toolbox || {}).money || [],
+          (lineProfile.toolbox || {}).permits || [],
+          (lineProfile.toolbox || {}).resources || []);
+      function objectPenalty(obj) {
+        var used = (core.careerUsed && core.careerUsed.topic) || {};
+        var prefix = profile.line + '|' + obj, total = 0;
+        Object.keys(used).forEach(function (k) {
+          if (k.indexOf(prefix) === 0) total += careerPenalty(core, 'topic', k);
+        });
+        return total;
+      }
       var domains = lineProfile.domains.slice().sort(function (a, b) {
-        return careerPenalty(core, 'topic', profile.line + '|' + a.object) -
-          careerPenalty(core, 'topic', profile.line + '|' + b.object);
-      }).slice(0, 6);
+        return objectPenalty(a.object) - objectPenalty(b.object);
+      });
       domains.forEach(function (d, i) {
         var relatedOld = lastResolved && lastResolved.context &&
           lastResolved.context.object &&
           (d.object.indexOf(lastResolved.context.object.slice(0, 4)) >= 0 ||
            lastResolved.context.object.indexOf(d.object.slice(0, 4)) >= 0);
-        var domainOld = relatedOld ? oldAccount
-          : pp.baggage + '是' + pp.place + '的历史包袱';
-        out.push({ trigger: 'grammar', priority: 76 - i * 2, identity: 'line',
-          object: d.object, actor: d.actor, opponent: d.opponent,
-          resource: d.resource, resourceFromState: true, sticking: d.sticking,
+        var pressureKey0 = pp.debtStress >= 70 ? 'fiscal' : pp.backlogLevel >= 70 ? 'backlog' : pp.industryHeat >= 75 ? 'heat' : pp.cohesion <= 50 ? 'cohesion' : 'weakness';
+        var form = grammarForms.slice().sort(function (a, b) {
+          return careerPenalty(core, 'topic', profile.line + '|' + d.object +
+              ':' + a + ':state-grammar-' + a + '-' + pressureKey0) -
+            careerPenalty(core, 'topic', profile.line + '|' + d.object +
+              ':' + b + ':state-grammar-' + b + '-' + pressureKey0);
+        })[0];
+        var nounIdx = toolboxNouns.length
+          ? Math.floor(hash(profile.line + '|' + d.object + '|' + form) *
+              toolboxNouns.length) : -1;
+        var resource = form === 'capacity' && nounIdx >= 0
+          ? toolboxNouns[nounIdx] : d.resource;
+        var oldVariants = relatedOld ? [oldAccount]
+          : [pp.baggage + '是' + pp.place + '的历史包袱',
+             '积压清单上同类事项已经挂了两件',
+             '上轮考核' + d.evaluation + '被点名扣分',
+             '上轮督查点名的问题还没整改关闭'];
+        var domainOld = oldVariants[Math.floor(
+          hash(profile.line + '|' + d.object + '|' + form + '|old') *
+          oldVariants.length)];
+        var pressureKey = pp.debtStress >= 70 ? 'fiscal' : pp.backlogLevel >= 70 ? 'backlog' : pp.industryHeat >= 75 ? 'heat' : pp.cohesion <= 50 ? 'cohesion' : 'weakness';
+        var title, body;
+        if (form === 'audit') {
+          title = d.object + '：报送与现场对不上';
+          body = '核查发现' + d.object + '报送情况与现场对不上，卡在' + d.sticking +
+            '上，' + d.opponent + '还在报完成。' + d.actor + '等着真实结果，' +
+            domainOld + '。期限本月内，办不好' + d.evaluation + '直接扣分。';
+        } else if (form === 'supervision') {
+          title = d.object + '：上级督办转来';
+          body = '上级督办把' + d.object + '转到你这里：' + d.sticking +
+            '，' + d.opponent + '推诿了两轮。' + d.actor + '的诉求压在督办单上，' +
+            pressure + '。期限本月内，督办不销账要通报。';
+        } else if (form === 'capacity') {
+          title = d.object + '：' + resource + '只够先办一批';
+          body = d.object + '要动' + resource + '，盘子只够先办一批，' +
+            d.actor + '和' + d.opponent + '都来争先后。卡点是' + d.sticking +
+            '，' + domainOld + '。期限本月内，排序不定推进就停滞。';
+        } else if (form === 'standard') {
+          title = d.object + '：口径不一致定不下来';
+          body = d.object + '两套口径打架：' + d.opponent + '按旧口径办，' +
+            d.actor + '按新口径要结果，卡在' + d.sticking + '上。' + pressure +
+            '。期限本月内，口径不定下面各办各的。';
+        } else if (form === 'oldaccount') {
+          title = d.object + '：旧账未清又添新账';
+          body = d.object + '的旧账还没清：' + domainOld + '，现在' + d.actor +
+            '又找上门，' + d.opponent + '拿旧账当挡箭牌。卡点仍是' + d.sticking +
+            '。期限本月内，旧账不清新账没法算。';
+        } else {
+          title = d.object + '：' + d.actor + '等答复';
+          body = d.actor + '找上门：' + d.object + '卡在' + d.sticking + '上，' +
+            d.opponent + '不认账。' + domainOld +
+            (pressure === domainOld ? '' : '，' + pressure) +
+            '。期限本月内，办不好' + d.evaluation + '直接扣分。';
+        }
+        out.push({ trigger: 'grammar', priority: 78 - i, identity: 'line',
+          object: d.object + ':' + form, actor: d.actor, opponent: d.opponent,
+          resource: resource, resourceFromState: true, sticking: d.sticking,
           whyNow: pressure, consequence: '办不好，' + d.evaluation + '直接扣分，' +
             d.redline + '的红线也不能碰',
-          formVariant: pp.debtStress >= 70 ? 'fiscal' : pp.backlogLevel >= 70 ? 'backlog' : pp.industryHeat >= 75 ? 'heat' : pp.cohesion <= 50 ? 'cohesion' : 'weakness',
-          title: d.object + '：' + d.actor + '等答复',
-          body: d.actor + '找上门：' + d.object + '卡在' + d.sticking + '上，' +
-            d.opponent + '不认账。' + domainOld + '，' + pressure +
-            '。期限本月内，办不好' + d.evaluation + '直接扣分。',
+          formVariant: form + '-' + pressureKey,
+          title: title, body: body,
           deadlineMonth: month + 1, deadlineText: '本月内', major: i === 0,
-          consequenceChain: !!relatedOld,
+          consequenceChain: !!relatedOld || form === 'oldaccount',
           stateRef: relatedOld ? { matterId: lastResolved.id } : { baggage: pp.baggage },
-          options: stateOptions(d.robust, d.aggressive, d.harmonious, d.delay) });
+          options: stateOptions.apply(null, (function () {
+            var formTails = {
+              appeal: ['，当面答复' + d.actor, '，' + d.opponent + '限期整改',
+                '，先办' + d.actor + '最急诉求', '，答复时限写明再拖'],
+              audit: ['，核查结果与' + d.evaluation + '一并公示',
+                '，报送造假的通报追责', '，先核无争议数据，争议项复核',
+                '，等现场核查齐全再定'],
+              supervision: ['，督办销账节点公开', '，推诿的通报约谈',
+                '，先销无争议督办项', '，督办延期书面说明'],
+              capacity: ['，' + resource + '排序公示不留暗箱',
+                '，插队争' + resource + '的取消资格',
+                '，先保最急一批，其余排期', '，等' + resource + '盘子明朗'],
+              standard: ['，新口径清单同步下发', '，按旧口径办的纠正通报',
+                '，新老口径设过渡期', '，口径下月再统一'],
+              oldaccount: ['，旧账清单逐项销账公开', '，拿旧账当挡箭牌的追责',
+                '，先清无争议旧账', '，旧账下季再算'] };
+            var ft = formTails[form] || formTails.appeal;
+            return [d.robust + ft[0], d.aggressive + ft[1],
+              d.harmonious + ft[2], d.delay + ft[3]];
+          })()) });
       });
     } else if (leadership && kind !== 'central') {
       var seeds = (MC.placeMatterSeeds || {})[pp.archetype] || [];
+      /* 8 种子全进候选（原只取4，同题反复）；决策形态按生涯账
+       * 轮换（诉求/排序/追责/验收），标题正文选项跟着变。 */
+      var leadForms = [
+        { key: 'appeal', suffix: '', tail: '',
+          robustTail: '', aggressiveTail: '', harmoniousTail: '', delayTail: '' },
+        { key: 'order', suffix: '：排序与盘子', tail: '这轮要定的是排序与盘子，先办哪一批。',
+          robustTail: '，排序依据公开', aggressiveTail: '，插队的取消资格',
+          harmoniousTail: '，先办最急一批', delayTail: '，排序等盘子明朗' },
+        { key: 'account', suffix: '：追责与交账', tail: '这轮要定的是责任，上轮处置结果要当面交账。',
+          robustTail: '，责任清单与时限公示', aggressiveTail: '，追究失职责任',
+          harmoniousTail: '，先交无争议部分', delayTail: '，交账下季再说' },
+        { key: 'accept', suffix: '：验收与关闭', tail: '这轮要定的是验收标准，整改关闭要现场核。',
+          robustTail: '，验收结果公开', aggressiveTail: '，假整改通报问责',
+          harmoniousTail: '，先验收无争议项', delayTail: '，验收下轮再核' }];
       seeds.slice().sort(function (a, b) {
         return careerPenalty(core, 'topic', 'state|' + a.object) -
           careerPenalty(core, 'topic', 'state|' + b.object);
-      }).slice(0, 2).forEach(function (s, i) {
-        out.push({ trigger: 'grammar', priority: 75 - i * 2, identity: 'team',
-          formVariant: pp.debtStress >= 70 ? 'fiscal' : pp.backlogLevel >= 70 ? 'backlog' : pp.industryHeat >= 75 ? 'heat' : pp.cohesion <= 50 ? 'cohesion' : 'weakness',
-          object: s.object, actor: s.actor, opponent: s.opponent,
+      }).forEach(function (s, i) {
+        var leadPressure = pp.debtStress >= 70 ? 'fiscal' : pp.backlogLevel >= 70 ? 'backlog' : pp.industryHeat >= 75 ? 'heat' : pp.cohesion <= 50 ? 'cohesion' : 'weakness';
+        var lf = leadForms.slice().sort(function (a, b) {
+          function fk(f) {
+            return (profile.line || '') + '|' + s.object +
+              (f.key === 'appeal' ? '' : ':' + f.key) +
+              ':state-grammar-' + leadPressure + '-' + f.key;
+          }
+          return careerPenalty(core, 'topic', fk(a)) -
+            careerPenalty(core, 'topic', fk(b));
+        })[0];
+        out.push({ trigger: 'grammar', priority: 77 - i, identity: 'team',
+          formVariant: leadPressure + '-' + lf.key,
+          object: s.object + (lf.key === 'appeal' ? '' : ':' + lf.key),
+          actor: s.actor, opponent: s.opponent,
           resource: s.resource, resourceFromState: true, sticking: s.sticking,
           whyNow: pressure, consequence: '拖下去，群众反映与上级考核一起到',
-          title: pp.place + s.object,
+          title: pp.place + s.object + lf.suffix,
           body: s.actor + '反映：' + pp.place + s.object + '，' + s.sticking +
-            '。' + oldAccount + '，' + pressure + '。期限本月内。',
+            '。' + oldAccount + '，' + pressure + '。' + lf.tail + '期限本月内。',
           deadlineMonth: month + 1, deadlineText: '本月内', major: i === 0,
           consequenceChain: !!lastResolved,
           stateRef: lastResolved ? { matterId: lastResolved.id } : { baggage: pp.baggage },
-          options: stateOptions(s.robust, s.aggressive, s.harmonious, s.delay) });
+          options: stateOptions(s.robust + lf.robustTail,
+            s.aggressive + lf.aggressiveTail, s.harmonious + lf.harmoniousTail,
+            s.delay + lf.delayTail) });
       });
     }
-    /* 7) 中央状态派生：部委省份排序、督查回报、改革试点状态，
-     * 同一机制扩深中央池，不靠加池。 */
+    /* 7) 中央状态派生（残留2）：决策对象白名单内出题，座位分化
+     * ——主席定方向/人事/底线，总理定排序/盘子，常委委员按分工
+     * 定规则，副总理按四分工（发改财政金融/工信科技/农业水利/
+     * 教科文卫，无常务）出全国规则与排序事项。地方形态候选在
+     * validateStateCandidate 直接拒绝。 */
     if (kind === 'central') {
       var provinces = MC.variantPlacesFor(core, profile);
       var prov = provinces[month % provinces.length];
-      var centralStates = [
-        { object: '省份考核排序与整改', actor: prov + '省委书记',
-          opponent: '要求照顾排序的省份', resource: '全国考核指标与排序规则',
-          sticking: prov + '两项指标垫底，整改清单报了两次没闭环',
-          whyNow: '全国排序本月公布，临江位置也被各省盯着',
-          consequence: '排序带病公布，各省对规则公平的质疑一起爆发',
-          robust: '按指标实绩公布排序，垫底省份整改清单同步公开',
-          aggressive: '通报数据不实省份，排序一律按核验结果',
-          harmonious: '先公布无争议指标，争议项复核后补公布',
-          delay: '排序推迟公布，等各省自查' },
-        { object: '改革试点扩围与授权边界', actor: '申请扩围的省份与部委',
-          opponent: '要求先斩后奏的试点单位', resource: '改革授权与试点指标',
-          sticking: '试点成效没核验，扩围申请已经排队',
-          whyNow: '试点中期评估本月到期，扩围要不要批必须定',
-          consequence: '未核验先扩围，失败成本全国分摊',
-          robust: '先核验试点实绩，达标才扩围，授权边界写清',
-          aggressive: '叫停先斩后奏试点，收回授权',
-          harmonious: '先扩无争议领域，争议领域继续试点',
-          delay: '扩围暂缓，等评估报告齐全' },
-        { object: '部委督查回报打折', actor: '被督查的省份',
-          opponent: '报完成不报问题的部委', resource: '中央督查与问责力量',
-          sticking: '督查回报与群众反映对不上，整改关闭造假',
-          whyNow: '督查组本月回头看，假关闭要当场核',
-          consequence: '假整改过关，中央权威与群众信任一起受损',
-          robust: '回头看逐项核现场，假关闭重新挂牌',
-          aggressive: '通报假整改部委与省份，约谈负责人',
-          harmonious: '先整改无争议项，争议项限期说明',
-          delay: '按回报先关闭，等下轮督查' }
-      ];
+      var cRole = MC.playerTeamRole(profile);
+      function C(object, actor, opponent, resource, sticking, whyNow,
+          consequence, robust, aggressive, harmonious, delay) {
+        return { object: object, actor: actor, opponent: opponent,
+          resource: resource, sticking: sticking, whyNow: whyNow,
+          consequence: consequence, robust: robust, aggressive: aggressive,
+          harmonious: harmonious, delay: delay };
+      }
+      var ranking = C('省份考核排序与整改', prov + '省委书记',
+        '要求照顾排序的省份', '全国考核指标与排序规则',
+        prov + '两项指标垫底，整改清单报了两次没闭环',
+        '全国排序本月公布，临江位置也被各省盯着',
+        '排序带病公布，各省对规则公平的质疑一起爆发',
+        '按指标实绩公布排序，垫底省份整改清单同步公开',
+        '通报数据不实省份，排序一律按核验结果',
+        '先公布无争议指标，争议项复核后补公布', '排序推迟公布，等各省自查');
+      var auth = C('改革试点扩围与授权边界', '申请扩围的省份与部委',
+        '要求先斩后奏的试点单位', '改革授权与试点指标',
+        '试点成效没核验，扩围申请已经报上来',
+        '试点中期评估本月到期，扩围要不要批必须定',
+        '未核验先扩围，失败成本全国分摊',
+        '先核验试点实绩，达标才扩围，授权边界写清',
+        '叫停先斩后奏试点，收回授权',
+        '先扩无争议领域，争议领域继续试点', '扩围暂缓，等评估报告齐全');
+      var supervise = C('部委督查回报打折', '被督查的省份',
+        '报完成不报问题的部委', '中央督查与问责力量',
+        '督查回报与群众反映对不上，整改关闭造假',
+        '督查组本月回头看，假关闭要当场核',
+        '假整改过关，中央权威与群众信任一起受损',
+        '回头看逐项核现场，假关闭重新挂牌',
+        '通报假整改部委与省份，约谈负责人',
+        '先整改无争议项，争议项限期说明', '按回报先关闭，等下轮督查');
+      /* 座位分化（样本毛病2）：同一母题进主席/总理收件箱不得逐字
+       * 相同——主席定规则/问责尺度/人事后果，总理定排序/整改
+       * 盘子/资源切分，标题正文选项全套改写。 */
+      var rankingChair = C('省份考核排序与整改', prov + '省委书记',
+        '要求照顾排序的省份', '全国考核规则与问责尺度',
+        prov + '两项指标垫底，整改清单报了两次没闭环，考核规则本身被质疑不公',
+        '全国排序本月公布，主席要定的是规则公不公平、垫底省份问责到哪一层',
+        '规则带病公布，各省对中央考核权威的质疑一起爆发',
+        '先审考核规则与指标口径，排序按核验实绩公布，垫底省份书记会上说明',
+        '通报数据不实省份，省委书记问责尺度全国统一',
+        '先公布无争议指标，争议规则复核后补公布',
+        '排序暂缓公布，先把考核规则争议审清');
+      var rankingPremier = C('省份考核排序与整改', prov + '省委书记',
+        '要求照顾排序的省份', '整改资源盘子与排序切分',
+        prov + '两项指标垫底，整改要钱要项目，盘子只够先保一批省份',
+        '全国排序本月公布，总理要定的是整改资源先给谁、排序怎么切分',
+        '盘子切分不公，垫底省份整改没钱、靠前省份不服',
+        '排序按实绩公布，整改资金挂钩整改清单分批拨付',
+        '垫底省份项目盘子先压减，整改达标再恢复',
+        '先公布排序，整改盘子按困难程度切分公示',
+        '排序推迟公布，等整改盘子测算齐全');
+      var authChair = C('改革试点扩围与授权边界', '申请扩围的省份与部委',
+        '要求先斩后奏的试点单位', '改革授权决定与突破规则边界',
+        '试点成效没核验，扩围申请已经报上来，突破的是哪条规则没说清',
+        '试点中期评估本月到期，主席要定授权边界与政治责任',
+        '未核验先扩围，失败成本全国分摊，授权权威受损',
+        '先核验试点实绩，授权事项与期限写进决定，达标才扩围',
+        '叫停先斩后奏试点，收回授权并问责',
+        '先扩无争议领域，争议领域继续试点观察',
+        '扩围暂缓，等评估报告与授权清单齐全');
+      var authPremier = C('改革试点扩围与授权边界', '申请扩围的省份与部委',
+        '要求先斩后奏的试点单位', '试点扩围的资金与指标盘子',
+        '试点成效没核验，扩围申请已经报上来，配套资金与指标没着落',
+        '试点中期评估本月到期，总理要定扩围盘子先给哪个领域',
+        '盘子没算清先扩围，省份抢指标、资金年底追加',
+        '先核验实绩，扩围资金与指标按成熟度排序切分',
+        '叫停先斩后奏试点，配套资金一并收回',
+        '先扩无争议领域，争议领域盘子暂留',
+        '扩围暂缓，等评估与盘子测算齐全');
+      var superviseChair = C('部委督查回报打折', '被督查的省份',
+        '报完成不报问题的部委', '中央督查权威与问责尺度',
+        '督查回报与群众反映对不上，整改关闭造假，部委与省份互相遮掩',
+        '督查组本月回头看，主席要定假整改问责到哪一层',
+        '假整改过关，中央权威与群众信任一起受损',
+        '回头看逐项核现场，假关闭重新挂牌，问责尺度全国统一',
+        '通报假整改部委与省份，主要负责人约谈问责',
+        '先整改无争议项，争议项限期说明再定责',
+        '按回报先关闭，等下轮督查再核');
+      var supervisePremier = C('部委督查回报打折', '被督查的省份',
+        '报完成不报问题的部委', '整改资金与督查排期',
+        '督查回报与群众反映对不上，整改关闭造假，整改资金却已拨付',
+        '督查组本月回头看，总理要定整改资金追不追、排期怎么排',
+        '假整改过关，整改钱打水漂、省份继续报假账',
+        '回头看逐项核现场，假关闭追回资金并重新排期',
+        '通报假整改部委与省份，整改资金整体压减',
+        '先整改无争议项，争议项资金暂缓拨付',
+        '按回报先关闭，资金下轮督查再核');
+      var centralSets = {
+        chairman: [rankingChair, authChair,
+          C('省部级人事布局复核', '中央组织部部长', '托人打招呼的候选人',
+            '省部级岗位与梯队名单', '两个省委书记人选考察结论互相打架，一人亲属经商未核清',
+            '布局方案下月上常委会，名单本月要定稿',
+            '带病提拔，巡视与舆情一起追责',
+            '亲属经商核清再定人选，梯队结构一并审定',
+            '主席直接定盘，考察争议不影响任命',
+            '先定无争议人选，争议人选派主持工作', '整批布局暂缓，等核查结论'),
+          superviseChair],
+        premier: [rankingPremier,
+          C('中央预算盘子与转移支付公式', '财政困难省份省委书记',
+            '多报冒报的部委', '中央预算盘子与转移支付公式',
+            '申报盘子超可用财力两成，公式一动全国省份重算',
+            '预算编制本月定盘，错过要等明年追加',
+            '盘子带病上报，全年执行处处追加',
+            '公式公开测算，困难省份保基本运转，低效项目先砍',
+            '多报冒报部委预算整体压减并通报',
+            '保刚性与民生，非急需项目分期', '沿用去年基数，公式明年再改'),
+          supervisePremier, authPremier],
+        npcChair: [
+          C('立法计划与改革授权衔接', '申请突破规则的省份', '要求先改法再试点的部委',
+            '全国立法计划与授权决定', '试点要突破的正是待修的法，顺序不定省份不敢干',
+            '立法计划本月审定，授权决定要同步出',
+            '顺序乱了，试点合法性被全国质疑',
+            '授权决定写明事项期限，同步启动修法',
+            '改革先行，法律随后追认',
+            '试点缩小到法无禁止领域', '试点等修法完成再启动'),
+          ranking, supervise],
+        superv: [supervise,
+          C('巡视问责尺度全国统一', '被问责的部长与省委书记', '要求从轻处理的托请人',
+            '巡视问责名单与尺度', '同类问题两个省处理尺度差一档，省份互相攀比',
+            '问责名单本月公布，尺度不定公布就被质疑',
+            '尺度不一，巡视权威与干部信任一起受损',
+            '按责任链统一尺度，名单与依据一并公布',
+            '扩大问责面，班子成员一并处理',
+            '先处理直接责任，领导责任复核后定', '等整改报告出来再定尺度'),
+          ranking],
+        office: [supervise,
+          C('中央文件口径冲突清理', '执行两套口径的省份', '各发各文件的部委',
+            '中央文件清理与口径裁定', '三个部委文件对同一事项口径冲突，省份执行两套标准',
+            '冲突清单本月要裁定，下月督查按新口径查',
+            '口径不一，下面执行各说各话',
+            '冲突规则逐项裁定，全国统一口径并公开清单',
+            '下位文件一律废止，只认中央口径',
+            '先统一刚性规则，弹性部分留省份细化', '口径维持现状，等修法再统一'),
+          ranking],
+        vp1: [
+          C('债务置换额度全国切分', '兑付吃紧的省份', '要求全额满足的省份',
+            '债务置换额度与整改挂钩规则', '各省置换需求报了两倍，额度给了不等于风险没了',
+            '置换窗口本月关闭，切分公式必须定',
+            '额度切分不公，省份整改动力一起没了',
+            '额度挂钩整改与压项目，公式切分公开',
+            '额度全额满足，先过兑付关',
+            '先给一半，整改达标再给一半', '等审计底数出来再切分'),
+          C('转移支付公式与保运转底线', '财政困难省份', '要求照顾的经济大省',
+            '转移支付公式', '公式微调牵动全国省份，困难省工资发放告急',
+            '公式本月定稿，省份预算编制等着数',
+            '公式带病下发，困难省运转先出问题',
+            '公式微调设过渡期，困难省保基本运转',
+            '公式推倒重来，按困难程度重分',
+            '增量按新公式，存量不动', '公式今年不动，明年再改'),
+          ranking],
+        vp2: [
+          C('产业链全国布局与省份争抢', '争同一产业链的两个省委书记',
+            '要求指定落地的企业', '产业链布局与能耗指标',
+            '两个省份争同一个产业链项目，重复建设风险已经出现',
+            '布局本月不定，企业与省份都要抢先开工',
+            '重复布局，产能过剩全国买单',
+            '按产业基础与配套定布局，落选省份给替代项目',
+            '直接指定布局，不解释',
+            '产业链拆分两省协作', '等企业自己选址'),
+          C('能源保供全国调度规则', '迎峰度夏缺电的工业省份', '要求保工业用电的省份',
+            '跨省电力调度与保供指标', '用电缺口与粮食收购撞期，调度顺序各省不服',
+            '迎峰度夏本月进入高峰，调度规则必须定',
+            '调度不公，停电与舆情一起爆发',
+            '保民生与重点企业，调度顺序公开',
+            '工业全面让电，先保居民',
+            '错峰生产，跨省互济补缺口', '等天气转凉缺口自消'),
+          auth],
+        vp3: [
+          C('粮食收购与补贴全国排序', '种粮大省省委书记', '要求提价的产粮省份',
+            '粮食收购价与补贴盘子', '收购价与补贴盘子只够保一项，种粮收益保不住',
+            '秋粮收购在即，价补政策本月必须定',
+            '种粮收益下滑，明年种植面积先掉',
+            '补贴向种粮大户倾斜，收购价小步调整',
+            '收购价大幅上提，补贴全保',
+            '价补各动一半', '等秋粮形势明朗再定'),
+          C('流域生态补偿标准', '上游省份', '不愿出资的下游省份',
+            '横向生态补偿标准', '上游保护成本与下游受益测算对不上，补偿标准吵了两轮',
+            '补偿标准本月定稿，流域治理资金等着拨',
+            '标准不定，上游保护动力先没了',
+            '按水质与受益测算补偿，标准公开',
+            '中央财政全额兜底',
+            '先在一个流域推开，核验后再扩', '等立法明确再定'),
+          ranking],
+        vp4: [
+          C('医保养老全国统筹调剂比例', '基金穿底的省份', '结余不愿调剂的省份',
+            '全国统筹调剂比例', '结余省份与亏空省份吵翻，调剂比例两边都不服',
+            '统筹方案本月定稿，省份基金预算等着数',
+            '比例带病下发，亏空省待遇发放先出问题',
+            '调剂比例分步到位，结余省过渡补偿',
+            '结余全部上收全国统筹',
+            '先调剂增量，存量逐步统筹', '统筹推迟，等基金形势好转'),
+          C('学位床位全国布局规则', '学位床位紧缺的省份', '争新校区新医院的省份',
+            '学位床位指标与布局规则', '大城市挤爆、困难地区闲置，布局规则不定省份各抢各的',
+            '布局规则本月审定，指标切分等着规则',
+            '规则不定，资源继续向大城市堆',
+            '按人口与缺口定布局规则，指标切分公开',
+            '指标全压大城市，先保规模',
+            '先保困难地区底线，增量再排序', '等人口数据核准再定'),
+          ranking]
+      };
+      var centralStates = centralSets[cRole] ||
+        (['org', 'prop', 'united', 'polaff', 'npcVice', 'linjiang',
+          'govSecGen', 'police', 'supervVice', 'court', 'proc']
+          .indexOf(cRole) >= 0 ? [supervise, ranking, auth]
+          : [ranking, auth, supervise]);
       centralStates.forEach(function (s, i) {
+        var seatLens = cRole === 'chairman' ? '定规则与问责尺度'
+          : cRole === 'premier' ? '定排序与资源盘子' : '';
         out.push({ trigger: 'central-state', priority: 84 - i * 3,
-          identity: 'team', object: s.object, actor: s.actor,
+          identity: 'team',
+          object: s.object + (seatLens ? ':' + seatLens : ''), actor: s.actor,
           opponent: s.opponent, resource: s.resource, resourceFromState: true,
           sticking: s.sticking, whyNow: s.whyNow, consequence: s.consequence,
-          title: s.object === '省份考核排序与整改' ? prov + '考核排序与整改' : s.object, body: s.sticking + '。' + s.actor + '等着定调，' +
+          title: s.object === '省份考核排序与整改'
+            ? prov + (cRole === 'chairman' ? '考核规则与问责尺度'
+              : cRole === 'premier' ? '考核排序与整改盘子' : '考核排序与整改')
+            : s.object + (seatLens && (s === authChair || s === authPremier ||
+                s === superviseChair || s === supervisePremier)
+              ? '：' + seatLens : ''),
+          body: s.sticking + '。' + s.actor + '等着定调，' +
             s.whyNow + '。' + s.consequence + '。',
           deadlineMonth: month, deadlineText: '本月内', major: i === 0,
           consequenceChain: true, stateRef: { province: prov },
@@ -11660,6 +12309,13 @@ matters: [], projects: []
             (c.relation < 0 ? 14 : 0) });
       });
     }
+    /* 同人反复出场是县委书记重复率主因（4人各12件 grab）：
+     * 出场次数进罚分，轮换到其他成员/干部。 */
+    actors.forEach(function (a) {
+      a.pastCount = (sd.npcLog || []).filter(function (r) {
+        return r.label === a.label; }).length;
+      a.pressure -= a.pastCount * 6;
+    });
     actors = actors.filter(function (a) {
       return month - (sd.lastActorMonth[a.label] == null ? -99 : sd.lastActorMonth[a.label]) >= 5;
     }).sort(function (a, b) { return b.pressure - a.pressure; });
@@ -11668,12 +12324,27 @@ matters: [], projects: []
     var action, title, body, robust, aggressive, harmonious, delay;
     var portfolio = String(a.portfolio || a.appeal || '分管工作')
       .replace(/（[^）]*）/g, '').split('：').pop().split('，')[0];
-    if (portfolio.length > 18) portfolio = portfolio.slice(0, 18);
+    /* 分工串按完整分段截取（样本毛病3：「人力资的难活」半截词）：
+     * 只保留能完整放进长度的分段，绝不切半个词。 */
+    if (portfolio.length > 18) {
+      var segs = portfolio.split('、'), kept = [];
+      for (var si = 0; si < segs.length; si++) {
+        if (kept.join('、').length + (kept.length ? 1 : 0) + segs[si].length > 18) break;
+        kept.push(segs[si]);
+      }
+      portfolio = kept.length ? kept.join('、') : segs[0];
+    }
+    var npcCycle = a.pastCount || 0;
+    var portfolioSegs = portfolio.split('、');
+    var subPortfolio = portfolioSegs[npcCycle % portfolioSegs.length];
     var centralNpc = profile.band === 'central';
+    /* 同人再出场换决策对象：聚焦分工子项轮换（宣传→舆情→意识
+     * 形态），标题正文选项跟着变，不再同题原样复演。 */
+    var focusPortfolio = npcCycle ? subPortfolio : portfolio;
     if (a.relation <= -8) {
       action = 'complain';
       title = a.label + '把意见捅到了上级';
-      body = a.label + '对' + portfolio + '的安排一直有意见，这次直接向上级反映：' +
+      body = a.label + '对' + focusPortfolio + '的安排一直有意见，这次直接向上级反映：' +
         '决定不征求意见、责任却要他担。组织部门已经来电话核实，' +
         '不回应，班子不团结的帽子先扣下来。';
       robust = '当面谈清分工与责任，意见写进纪要再定';
@@ -11684,10 +12355,10 @@ matters: [], projects: []
       action = 'grab';
       title = a.label + '主动抢盘子抢项目';
       body = centralNpc
-        ? a.label + '没等上会就把' + portfolio + '的方案发到各省征求意见，' +
+        ? a.label + '没等上会就把' + focusPortfolio + '的方案发到各省征求意见，' +
           '还放话盘子再不切分就来不及。其他成员盯着：他抢先了，' +
           '大家的议题都要往后排。'
-        : a.label + '没等开会就把' + portfolio + '的项目方案报到上级，' +
+        : a.label + '没等开会就把' + focusPortfolio + '的项目方案报到上级，' +
           '还放话盘子再不切分就来不及。其他成员盯着：他抢先了，' +
           '大家的项目都要往后排。';
       robust = '盘子按成熟度公开排序，谁抢先谁排队说明';
@@ -11706,7 +12377,7 @@ matters: [], projects: []
     } else if (a.relation >= 14) {
       action = 'claim';
       title = a.label + '主动揽活邀功';
-      body = a.label + '主动揽下' + portfolio + '的难活，还提出要人要钱要授权。' +
+      body = a.label + '主动揽下' + focusPortfolio + '的难活，还提出要人要钱要授权。' +
         '活干成了是他的政绩，干砸了责任算谁的，其他成员都在看你怎么批。';
       robust = '授权与责任一起写清，节点公开考核';
       aggressive = '活可以揽，钱和人按程序报批，不开例外';
@@ -11715,7 +12386,7 @@ matters: [], projects: []
     } else {
       action = 'alliance';
       title = a.label + '私下串联谈条件';
-      body = a.label + '私下找了两位成员谈' + portfolio + '的安排，' +
+      body = a.label + '私下找了两位成员谈' + focusPortfolio + '的安排，' +
         '条件是下次议题互相支持。会上票数因此变了味，不处理，' +
         '以后每个议题都要先私下成交。';
       robust = '把条件摆到会上公开谈，纪要留痕再表决';
@@ -11723,8 +12394,36 @@ matters: [], projects: []
       harmonious = '逐个谈话听诉求，会上再统一口径';
       delay = '先装不知道，等议题上会再看票数';
     }
+    var npcForms = [
+      { key: 'auth', suffix: '授权与责任', tail: '这轮要定的是授权边界与责任归属。',
+        robustTail: '，授权清单与责任人一并公示', aggressiveTail: '，越界的通报追责',
+        harmoniousTail: '，先授权最急部分', delayTail: '，授权下月再议' },
+      { key: 'order', suffix: '排序与盘子', tail: '这轮要定的是排序与资源盘子，先给谁、谁排队。',
+        robustTail: '，排序依据公开', aggressiveTail: '，插队的取消资格',
+        harmoniousTail: '，先保最急部分其余排期', delayTail: '，排序等盘子明朗' },
+      { key: 'account', suffix: '验收与交账', tail: '这轮要定的是验收标准，上轮承诺要当面交账。',
+        robustTail: '，验收结果公开考核', aggressiveTail: '，交不了账的问责',
+        harmoniousTail: '，先验收无争议部分', delayTail: '，验收下季再说' },
+      { key: 'people', suffix: '人手与编制', tail: '这轮卡在人手与编制，补不补人要拍板。',
+        robustTail: '，人手按工作量核定公开', aggressiveTail: '，人全压这一件',
+        harmoniousTail: '，先借调后定编', delayTail: '，人手等下季统筹' }];
+    var npcForm = npcForms[npcCycle % npcForms.length];
+    if (npcCycle) {
+      title += '：' + focusPortfolio + npcForm.suffix;
+      body += npcForm.tail;
+      robust += '，' + focusPortfolio + npcForm.robustTail;
+      aggressive += '，' + focusPortfolio + npcForm.aggressiveTail;
+      harmonious += '，' + focusPortfolio + npcForm.harmoniousTail;
+      delay += '，' + focusPortfolio + npcForm.delayTail;
+    } else {
+      robust += '，' + focusPortfolio + '节点公开考核';
+      aggressive += '，' + focusPortfolio + '不按程序的通报';
+      harmonious += '，' + focusPortfolio + '先保最急部分';
+      delay += '，' + focusPortfolio + '下月再议';
+    }
     return { trigger: 'npc-' + action, priority: 89, identity: identity,
-      object: a.label + portfolio + action, actor: a.label, opponent: a.label,
+      object: a.label + focusPortfolio + action + (npcCycle ? ':' + npcForm.key : ''),
+      actor: a.label, opponent: a.label,
       resource: '班子议程与分工安排', resourceFromState: true,
       sticking: a.label + '的诉求与关系账已经压不住',
       whyNow: '他已经主动行动，再不处理局面自己会变',
@@ -11756,7 +12455,9 @@ matters: [], projects: []
       if (inbox >= 6) return ['team'];
       return ['team'];
     }
-    if (inbox >= 6) return ['line', 'line', 'line'];
+    /* 组件加厚后候选不再枯竭，条线配额由3降2：状态占比目标约四成，
+     * 不靠配额硬拉生成占比（wang 对生成感的保留）。 */
+    if (inbox >= 6) return ['line', 'line'];
     return ['line', 'line'];
   }
   MC.ensureStateDrivenSupply = function (core, profile, dual, gaopei) {
@@ -11778,7 +12479,7 @@ matters: [], projects: []
     function tryPick(c, identity) {
       if (!c || picked.indexOf(c) >= 0) return false;
       if (usedObjects[c.object]) return false;
-      var cool = c.trigger === 'grammar' ? 8 : 4;
+      var cool = c.trigger === 'grammar' ? 8 : c.trigger === 'debt-due' ? 9 : 4;
       if (month - (sd.lastObjectMonth[c.object] || -99) < cool) return false;
       var check = MC.validateStateCandidate(core, profile, c);
       if (!check.ok) { sd.rejected += 1; return false; }
@@ -11817,7 +12518,7 @@ matters: [], projects: []
         identityClass: c._identity, dualRole: dual ? dual.role :
           gaopei ? gaopei.role : MC.playerTeamRole(profile),
         kind: 'matter', weight: c.major ? 2.6 : 2,
-        urgency: clamp(Math.round(c.priority), 76, 88),
+        urgency: clamp(Math.round(c.priority) + 2, 78, 92),
         impact: c.major ? 78 : 68, seatProfileId: profile.id,
         seat: { line: profile.line, band: profile.band,
           kind: profile.seat || 'chief', scope: profile.scope },
