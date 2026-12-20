@@ -1224,7 +1224,8 @@ input, textarea, select, .sheet-input, .doc-scroll {
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .app-topbar-in { padding-left: max(var(--st-sp-32), var(--safe-left)); padding-right: max(var(--st-sp-32), var(--safe-right)); }
 .workspace-content { padding-left: max(var(--st-sp-24), var(--safe-left)); padding-right: max(var(--st-sp-24), var(--safe-right)); }
-.ui-notice { left: max(16px, var(--safe-left)); right: max(16px, var(--safe-right)); }
+.ui-notice { left: max(16px, var(--safe-left)); right: max(16px, var(--safe-right)); margin-inline: auto; transform: translateY(8px); }
+.ui-notice.show { transform: translateY(0); }
 summary:focus-visible, [tabindex]:focus-visible {
   outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
 .ev-detail-body, .sheet-msg, .doc-scroll, .arch-b, .ui-note, .muted {

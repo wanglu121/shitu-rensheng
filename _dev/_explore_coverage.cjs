@@ -2,7 +2,7 @@
  * _dev/_explore_coverage.cjs —— 灵光探索第四轮：全链路覆盖探查（2026-12-21）
  * ----------------------------------------------------------------------------
  * 用户要求：多测测，链路、功能最好都能触发到。
- * 做法：运行时包装计数（不改核心代码文件），多种子×三种策略跑满整个仕途
+ * 做法：运行时包装计数（不改核心代码文件），多种子×三种经营策略（robust/harmonious/aggressive，按选项strategy选、择岗选含金量最高）跑满整个仕途
  * （至结局/退休/600 月），统计各系统链路触发情况：
  *   调动（promote/reuse/rotate/demote/idle）、处分、审查、突发、会议、项目、
  *   授权、后果链、年结、破格、降级队列、退休、结局。
@@ -35,7 +35,14 @@ function loadGame() {
   var html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   var srcs = [], re = /<script[^>]*\ssrc\s*=\s*"([^"]+)"/g, m;
   while ((m = re.exec(html))) srcs.push(m[1]);
-  var ctx = { console: console, setTimeout: function () { return 0; }, clearTimeout: function () {},
+  var errs = [];
+  var probeConsole = Object.create(console);
+  probeConsole.error = function () { errs.push('console.error: ' + Array.prototype.join.call(arguments, ' ')); };
+  probeConsole.warn = function () { errs.push('console.warn: ' + Array.prototype.join.call(arguments, ' ')); };
+  var ctx = { console: probeConsole, __probeErrors: errs,
+    onerror: function (m) { errs.push('window.onerror: ' + m); },
+    addEventListener: function (t, fn) { if (t === 'error') ctx.__errHandler = fn; },
+    setTimeout: function () { return 0; }, clearTimeout: function () {},
     setInterval: function () { return 0; }, clearInterval: function () {},
     document: mkDoc(), localStorage: mkLS(), navigator: { userAgent: 'probe' } };
   ctx.window = ctx; ctx.globalThis = ctx;
@@ -64,8 +71,9 @@ function scanAnomaly(s, label, out) {
   Object.keys(attrs).forEach(function (k) { chk(attrs[k], 'attrs.' + k); });
 }
 
+var PROBE_CTX = null;
 function run() {
-  var APP = loadGame().ST;
+  PROBE_CTX = loadGame(); var APP = PROBE_CTX.ST;
   var MC = APP.svc.matterCore, OF = APP.svc.offers, PUN = APP.svc.punish, E = APP.rt.engine, PR = APP.svc.promote;
   var C = {}; /* 全局覆盖计数 */
   /* 调动类型 */
@@ -88,37 +96,61 @@ function run() {
     return _tr.apply(this, arguments);
   };
 
-  var SEEDS = [11, 22, 33, 44, 55, 66];
-  var STRATS = ['random', 'first', 'last'];
+  var SEEDS = (process.env.SEEDS || '11,22,33,44,55,66').split(',').map(Number);
+  var STRATS = (process.env.STRATS || 'robust,harmonious,aggressive').split(',');
+  var DISP = { robust: 'delegate-deputy', harmonious: 'delegate-deputy', aggressive: 'push-downward' };
   var findings = [], runSummaries = [];
   var MAXM = 600;
 
   SEEDS.forEach(function (seed) {
     STRATS.forEach(function (strat, si) {
-      var s = E.newRun(seed * 1000 + si + 1);
+      var s = E.newRun(seed * 1000 + si + 1, { education: 'bachelor' });
       if (APP.svc.entry && APP.svc.entry.accept && !(s.entry && s.entry.accepted)) APP.svc.entry.accept(s);
       if (!s.monthEvents || !s.monthEvents.items) APP.svc.gen.monthly(s);
       var redline = 0, resolved = 0, maxLv = s.lv, pick = 0, stuck = 0;
       for (var i = 0; i < MAXM; i++) {
         try {
-          var cards = (s.monthEvents && s.monthEvents.items) || [];
-          for (var c = 0; c < cards.length; c++) {
-            var card = cards[c];
-            if (!card || card.done || !card.uid) continue;
-            var ins = MC.byUid(s, card.uid);
-            if (!ins || !ins.opts || !ins.opts.length) continue;
-            pick = strat === 'first' ? 0 : strat === 'last' ? ins.opts.length - 1 : (i * 7 + c * 3) % ins.opts.length;
-            var r = MC.resolveInstance(s, card.uid, pick);
-            if (r !== null) {
-              resolved++;
-              if (/党|中共/.test(JSON.stringify(r).slice(0, 600))) redline++;
+          if (s.pendingReview && !s.over) PUN.resolveReview(s, 'full');
+          var F = APP.svc.family, R = APP.svc.rest;
+          if (F && R) { var fam = F.init(s);
+            if (F.canMeet(s)) F.startCourt(s, F.offers(s, 4).sort(function (a, b) { return a.risk - b.risk; })[0]);
+            if ((fam.married || fam.courting) && F.actLeft(fam, s))
+              F.act(s, fam.married ? (s.money >= 1000 ? 'feast' : 'cold') : (s.money >= 800 ? 'date' : 'walk'));
+            if (F.canMarry(s)) F.marry(s);
+            R.apply(s, 'sportFree');
+            if (s.attrs.health < 65) R.apply(s, s.money >= 15000 ? 'sanatorium' : 'rest');
+          }
+          if (s.date.m === 6 && s.promoAskY !== s.date.y && PR.canApply(s).ok) {
+            s.promoAskY = s.date.y;
+            var pr = PR.tryPromote(s);
+            if (pr.ok) E.beginPromotion(s, pr); else if (pr.called) PR.bumpStay(s, false);
+          }
+          var G = APP.svc.gen, guard2 = 0;
+          while (!s.over && guard2++ < 16) {
+            var list = G.instances(s).filter(function (e) { return !e.done; });
+            if (!list.length) break;
+            var ev = list[0], pick = -1;
+            if (ev.briefing) pick = 0;
+            else if (ev.personalAvailable) {
+              pick = ev.opts.findIndex(function (o) { return o.personal && o.core2Option && o.core2Option.strategy === strat; });
+              if (pick < 0) pick = ev.opts.findIndex(function (o) { return o.personal && o.core2Authorization === (strat === 'harmonious' ? 'modified' : 'adopted'); });
             }
+            if (pick < 0) pick = ev.opts.findIndex(function (o) { return o.core2Disposition === DISP[strat]; });
+            if (pick < 0) pick = ev.opts.findIndex(function (o) { return o.available !== false; });
+            if (pick < 0) break;
+            var r = G.resolve(s, ev.uid, pick);
+            if (!r) break;
+            resolved++;
+            if (/党|中共/.test(JSON.stringify(r).slice(0, 600))) redline++;
           }
           scanAnomaly(s, 's' + seed + '/' + strat + ' M' + i, findings);
           if (s.over) break;
-          if (s.pendingOffer) {
-            var pi = strat === 'last' ? (s.pendingOffer.list || [1]).length - 1 : 0;
-            if (!E.resolvePending(s, pi)) { findings.push('s' + seed + '/' + strat + ' 第' + i + '月择岗失败 type=' + s.pendingOffer.type); break; }
+          var guard = 0;
+          while (s.pendingOffer && !s.over && guard++ < 4) {
+            var list = s.pendingOffer.list || [];
+            var pi = list.reduce(function (best, c2, ix) { return OF.pvOf(c2).pv > OF.pvOf(list[best]).pv ? ix : best; }, 0);
+            if (!OF.apply(s, pi)) { findings.push('s' + seed + '/' + strat + ' 第' + i + '月择岗失败 type=' + s.pendingOffer.type); break; }
+            if (s.pendingReview && !s.over) PUN.resolveReview(s, 'full');
           }
           var before = s.date.y * 100 + s.date.m;
           E.nextMonth(s);
@@ -128,6 +160,7 @@ function run() {
       }
       var ending = '';
       try { if (s.over) { var ef = E.endingFor ? E.endingFor(s) : null; ending = (ef && (ef.title || ef.name || ef.kind)) || s.overText || 'over'; } } catch (e2) { ending = 'endingFor异常:' + e2.message; }
+      console.log('  done s' + seed + '/' + strat + ' lv' + s.lv);
       runSummaries.push('s' + seed + '/' + strat + '：lv' + s.lv + '(峰' + maxLv + ') ' + s.date.y + '年 办卡' + resolved +
         (redline ? ' 红线' + redline : '') + (stuck ? ' 阻塞' : '') + (s.over ? ' 结局[' + ending + ']' : ' 未结局'));
     });
@@ -147,6 +180,9 @@ function run() {
   if (!findings.length) console.log('  无');
   findings.slice(0, 40).forEach(function (f) { console.log('  ' + f); });
   console.log('共 ' + findings.length + ' 条异常');
+  var errs = (PROBE_CTX && PROBE_CTX.__probeErrors) || [];
+  console.log('=== 控制台/页面错误捕获（预挂 onerror+console.error/warn） ===');
+  console.log('  共 ' + errs.length + ' 条'); errs.slice(0, 20).forEach(function (e) { console.log('  ' + e); });
 }
 
 run();

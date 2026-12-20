@@ -3491,7 +3491,7 @@ matters: [], projects: []
         }) };
     }
     var band = profile.band || 'county';
-    var bandName = { county: '县级', city: '市级', province: '省级', central: '全国' }[band] || band;
+    var bandName = { town: '乡镇', street: '街道', county: '县级', city: '市级', province: '省级', central: '全国' }[band] || band;
     var responsibilityScale = { county: 1, city: 0.92, province: 0.84, central: 0.76 }[band] || 0.85;
     /* 三项目 impact 总量按层级归一：各线原始 impact 保留相对权重，
      * 总量拉齐到同一层级目标，跨线一任政绩差只来自打法与状态。 */
@@ -4008,7 +4008,7 @@ matters: [], projects: []
   }
   MC.enrichSeatProfile = enrichSeatProfile;
   function specialSeatProfile(id) {
-    var bandName = { town: '乡镇', county: '县级', city: '市级', province: '省级', central: '中央' }[id.band] || id.band;
+    var bandName = { town: '乡镇', street: '街道', county: '县级', city: '市级', province: '省级', central: '中央' }[id.band] || id.band;
     var kind = id.kind || 'staff', title = id.title || '';
     function mk(seat, verbs, forbidden, resources, attention, crossRole, lines) {
       return enrichSeatProfile(seatProfile({
@@ -4323,7 +4323,7 @@ matters: [], projects: []
       }
       /* 第5步：通用座位——副职/内设/科员/属地/政府与委员会班子都生成座位约束，
        * 不再只有县民政局长有 profile。attention 决定月度议程容量。 */
-      var bandName = { town: '乡镇', county: '县级', city: '市级', province: '省级', central: '中央' }[id.band] || id.band;
+      var bandName = { town: '乡镇', street: '街道', county: '县级', city: '市级', province: '省级', central: '中央' }[id.band] || id.band;
       var crossRole = crossRoleForLine(id.line, id.band, id.kind === 'inner' ? 'inner-chief' : 'department-chief');
       if (id.territorial || id.platformType === 'street' || id.platformType === 'township') {
         var terrChief = id.kind === 'chief' || id.kind === 'chair';
@@ -4920,7 +4920,7 @@ matters: [], projects: []
         profile.platform === 'township' || profile.band === 'town' ? '镇里' : '属地') +
         '先把现场和诉求分清，县级部门该接的要接走。';
     } else if (ctx.coordinationRole && /统筹/.test(ctx.coordinationRole)) {
-      var coordBand = { county: '县级', city: '市级', province: '省级', central: '全国' }[profile.band] || '本级';
+      var coordBand = { town: '乡镇', street: '街道', county: '县级', city: '市级', province: '省级', central: '全国' }[profile.band] || '县级';
       var coordNouns = bandLineNouns(profile);
       ctx.decisionShort = type === 'money' ? coordBand + '财政保哪一项、压哪一项' :
         '哪个部门牵头' + String(ctx.object || '').slice(0, 10) + '、谁担逾期责任';
@@ -5490,7 +5490,7 @@ matters: [], projects: []
       ctx.object + '：' + (crossLineRole || ctx.decisionShort);
     var conflict = seed.conflict
       .replace(/本级政府/g, { county: '县政府', city: '市政府', province: '省政府', central: '国务院' }[profile.band] || '县政府')
-      .replace(/本级/g, { county: '县级', city: '市级', province: '省级', central: '国家级' }[profile.band] || '县级')
+      .replace(/本级/g, { town: '乡镇级', street: '街道级', county: '县级', city: '市级', province: '省级', central: '国家级' }[profile.band] || '县级')
       .replace(/报送有关方面/g, '报送了')
       .replace(/需求有关方面/g, '需求')
       .replace(/进点有关方面/g, '进点后')
