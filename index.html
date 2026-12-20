@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#F8F6F1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -115,45 +115,10 @@
 <script src="L2-services/appoint.js"></script>
 <script src="L2-services/promote.js"></script>
 <script src="L2-services/career.js"></script>
-<script src="L5-content/lines/cross-month.js"></script>
-<script src="L5-content/lines/foundation-business.js"></script>
-<script src="L5-content/lines/sector-scenarios.js"></script>
-<script src="L5-content/lines/department-functions.js"></script>
-<script src="L5-content/scenario-authoring.js"></script>
-<script src="L5-content/canon.js"></script>
-<script src="L5-content/corpus.js"></script>
-<script src="L5-content/llm-bodies.js"></script>
-<script src="L5-content/llm-frags.js"></script>
-<script src="L5-content/band-layer.js"></script>
-<script src="L5-content/corpus-style.js"></script>
-<script src="L5-content/scenario-fill.js"></script>
-<script src="L5-content/project-catalog.js"></script>
-<script src="L5-content/project-types.js"></script>
-<script src="L5-content/business-cases.js"></script>
-<script src="L5-content/event-types.js"></script>
-<script src="L5-content/harvest/approval.js"></script>
-<script src="L5-content/harvest/clerical.js"></script>
-<script src="L5-content/harvest/deliberation.js"></script>
-<script src="L5-content/harvest/emergency.js"></script>
-<script src="L5-content/harvest/followup.js"></script>
-<script src="L5-content/harvest/handling-doc.js"></script>
-<script src="L5-content/harvest/handling-fund.js"></script>
-<script src="L5-content/harvest/handling-site.js"></script>
-<script src="L5-content/harvest/hr-eval.js"></script>
-<script src="L5-content/harvest/integrity-trap.js"></script>
-<script src="L5-content/harvest/linkage-derive.js"></script>
-<script src="L5-content/harvest/petition.js"></script>
-<script src="L5-content/harvest/planning.js"></script>
-<script src="L5-content/harvest/project-card.js"></script>
-<script src="L5-content/harvest/stats-report.js"></script>
-<script src="L5-content/harvest/supervision.js"></script>
-<script src="L5-content/harvest/window-service.js"></script>
-<script src="L5-content/harvest/follow-profiles.js"></script>
-<script src="L5-content/event-type-map.js"></script>
-<script src="L5-content/event-catalog.js"></script>
-<script src="L5-content/lines/mca-pilot.js"></script>
-<script src="L5-content/project-branch.js"></script>
-<script src="L5-content/legacy-decisions.js"></script>
+<!-- L5 语料块（约 29MiB bundle）不再同步加载：清单在此登记，boot.js 首屏后
+     逐块动态加载（带进度、块间让帧），全部就绪才挂载。源文件清单与分块规则见
+     platform/scripts/build-corpus.js，改语料后重跑该脚本生成 bundle+清单。 -->
+<script src="L5-content/lazy-manifest.js"></script>
 <script src="L3-runtime/save.js"></script>
 <script src="L3-runtime/engine.js"></script>
 

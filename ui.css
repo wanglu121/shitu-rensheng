@@ -401,7 +401,7 @@ body[data-tab="home"] #app .blk.promobar { display: flex; }
   .ev-filters { gap: var(--st-sp-2); }
   .ev-filter { min-height: 44px; padding: var(--st-sp-8) var(--st-sp-8); font-size: var(--md-sys-typescale-body-small-size); }
   .ev-density { min-height: 44px; padding: var(--st-sp-4) var(--st-sp-8); }
-  .ev-slots { display: none; }
+  .ev-slots { display: flex; }
   #app .ev-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--st-sp-8); }
   #app .ev-list .evc { min-height: 124px; padding: var(--st-sp-12) var(--st-sp-8); border-radius: var(--md-sys-shape-corner-small); }
   #app .ev-list .evc-title { font-size: var(--md-sys-typescale-body-large-size) !important; line-height: var(--st-dens-title-lh, 1.45) !important; margin-bottom: 0; }
@@ -1036,3 +1036,30 @@ md-list-item.arch-row.link .arch-end {
   display: inline-flex; align-items: center; gap: var(--st-sp-8);
 }
 
+
+/* ---- UI复查修复（2026-12-20）：触摸目标/长按/overscroll/横屏 ---- */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, .sheet-input, .doc-scroll {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.doc-scroll, .sheet-scroll, .app-sidebar { overscroll-behavior: contain; }
+.st-tabs { overscroll-behavior-x: contain; }
+@media (max-width: 899px) {
+  .perf-card .perf-review, .chip, .st-foot .ev-skip { min-height: 44px; }
+  label:has(> input[type="checkbox"]) {
+    display: flex; align-items: center; gap: 8px; min-height: 44px; }
+}
+/* 手机横屏（宽>899 落桌面布局）：压缩壳层保内容高度，导航保留。 */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --header-h: 48px; --footer-h: 56px; }
+  #app { grid-template-columns: 160px minmax(0, 1fr); }
+  .app-sidebar { padding: var(--st-sp-12) var(--st-sp-8) var(--st-sp-12) var(--st-sp-16); }
+  .workspace-head { padding: var(--st-sp-8) var(--st-sp-24); }
+  .workspace-content { padding: var(--st-sp-16) var(--st-sp-24) var(--st-sp-24); }
+  .sidebar-context { padding-top: var(--st-sp-12); }
+}
+/* 不可用选项置灰 + 选项分组标题（UI复查） */
+.opt-btn.opt-unavailable { opacity: .45; }
+.ev-opt-group {
+  font-size: var(--md-sys-typescale-label-medium-size); color: var(--ink-3);
+  margin: var(--st-sp-12) 0 var(--st-sp-4); letter-spacing: .05em;
+}

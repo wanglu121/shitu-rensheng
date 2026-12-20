@@ -137,7 +137,8 @@
   function sortRank(s, ev) {
     if (ev.incident) return 0;                              /* 突发事件最先（3.5.1） */
     if (ev.required || ev.source === 'key') return 0;
-    if (ev.urgency >= 2) return 1;
+    if (ev.urgency >= 85) return 1;  /* core2 urgency 0-100 量纲 */
+    if (ev.urgency >= 70) return 2;
     if ((ev.priority || 0) >= 2) return 2;                  /* 头等重要的事排在易恶化之前 */
     if (ev.decay || (ev.decayLvl || 0) >= 1) return 3;
     return 4;
@@ -155,8 +156,8 @@
    *   ——事都处理完了，不存在「还剩几个月恶化」。 */
   function attrBadges(ev, done) {
     var out = [];
-    if (ev.urgency >= 2) out.push(['evc-urg', '急']);
-    else if (ev.urgency === 1) out.push(['evc-urg soft', '催']);
+    if (ev.urgency >= 85) out.push(['evc-urg', '急']);
+    else if (ev.urgency >= 70) out.push(['evc-urg soft', '催']);
     if (ev.source !== 'key') {
       if ((ev.priority || 0) >= 2) out.push(['evc-pri top', '头等']);
       else if ((ev.priority || 0) === 1) out.push(['evc-pri', '重点']);
@@ -438,12 +439,26 @@
       foot: function (foot) { foot.appendChild(h('span', 'muted', '回顾这次处理')); }
     }, [{ key: 'receipt', tab: '', build: function (pane) {
       pane.appendChild(h('div', 'receipt-state', receiptStatus(rec)));
-      pane.appendChild(h('h2', 'receipt-label', '当时选择'));
+      pane.appendChild(h('h2', 'receipt-label',
+        '当时选择' + (rec.disposition ? '（处置）' : rec.meetingVotes ? '（会议表决）' : '（亲自办）')));
       pane.appendChild(h('div', 'ev-detail-body', rec.text || '此存档未记录选择文本。'));
       pane.appendChild(h('h2', 'receipt-label', '办理结果'));
       pane.appendChild(h('div', 'ev-detail-body', rec.outcome || '此存档未记录结果文本。'));
       var decision = rec.caseId && ST.svc.decision.find(s,rec.caseId);
       if (decision && decision.meeting) meetingRecord(pane,decision);
+      /* 会议票型呈现（审计残余7）：core2 班子会议逐成员票向。 */
+      if (rec.meetingVotes && rec.meetingVotes.length) {
+        pane.appendChild(h('h2', 'receipt-label',
+          (rec.meetingName || '会议') + '票向'));
+        var posText = { support: '赞成', modify: '附条件赞成',
+          defer: '主张缓议', reject: '反对' };
+        rec.meetingVotes.forEach(function (v) {
+          pane.appendChild(h('p', 'meeting-opinion',
+            (v.isPlayer ? '你' : v.title + v.name) + '：' +
+            (posText[v.position] || v.position) +
+            (v.reason ? '。' + v.reason : '')));
+        });
+      }
       var effects = rec.effects;
       if (!effects) {
         pane.appendChild(h('div', 'receipt-note', '此存档未记录逐项变化。'));
@@ -466,7 +481,9 @@
         changes.appendChild(cash);
       }
       pane.appendChild(h('h2', 'receipt-label', '本次结算变化'));
-      pane.appendChild(changes.children.length ? changes : h('div', 'receipt-note', '本次未产生个人属性或现金变化。'));
+      if (changes.children.length) pane.appendChild(changes);
+      else pane.appendChild(h('div', 'receipt-note',
+        '五本账变动见个人页流水（每笔可追溯到事项）。'));
     } }]);
   }
   EV.focusPending = function () {
@@ -697,7 +714,14 @@
      * 外层保留 .opt-btn / .k / .t 选择器——现有 CSS 与 ui-hooks 验收不变。 */
     function buildOpts(pane) {
       var opts = h('div', 'ev-detail-opts');
+      var lastGroup = null;
       ev.opts.forEach(function (o, i) {
+        var group = o.core2Disposition ? '处置（不耗注意力）' :
+          o.personal && o.attentionCost ? '亲自办（耗注意力）' : '阅知';
+        if (group !== lastGroup) {
+          lastGroup = group;
+          opts.appendChild(h('div', 'ev-opt-group', group));
+        }
         var b = h('md-list-item', 'opt-btn');
         b.setAttribute('type', 'button');
         b.setAttribute('role', 'button');
@@ -714,7 +738,9 @@
         }
         b.addEventListener('click', function () {
           if (o.available === false) {
-            if (V.ui) V.ui.notice('注意力不足：请改选交办、压给下级、暂缓观察或退回重报。');
+            if (V.ui) V.ui.notice(o.core2Disposition ?
+              '该处置当前不可用（授权程序中），请改选其他方式。' :
+              '注意力不足：请改选交办、压给下级、暂缓观察或退回重报。');
             return;
           }
           var item = s.monthEvents.items.filter(function (it) { return it.uid === ev.uid; })[0];
@@ -929,7 +955,7 @@
     }
     [['all', '全部'], ['todo', '待办'], ['done', '已办']].forEach(function (entry) {
       var b = h('md-filter-chip', 'ev-filter');
-      b.setAttribute('label', entry[1]);
+      b.setAttribute('label', entry[1] + ' ' + counts[entry[0]]);
       b.setAttribute('data-filter', entry[0]);
       if (listFilter === entry[0]) b.setAttribute('selected', '');
       b.addEventListener('click', function () { listFilter = entry[0]; paint(); });
@@ -961,7 +987,7 @@
       bar.appendChild(h('span', 'inc-dot'));
       var txt = h('div', 'inc-bar-txt');
       txt.appendChild(h('b', null, '突发事件'));
-      txt.appendChild(h('div', 'muted', '共 ' + incs.length + ' 件 · 弹窗提示，不占本月 ' + EV.SLOTS + ' 件名额'));
+      txt.appendChild(h('div', 'muted', '共 ' + incs.length + ' 件 · 弹窗提示，计入本月收件箱 ' + slotMax(s) + ' 件'));
       bar.appendChild(txt);
       var go = V.mkBtn('warn', '立即处理 ›', 'sm');
       go.addEventListener('click', function () {
@@ -1007,14 +1033,14 @@
     });
     if (slotsLeft(s) <= 0) {
       var full = h('div', 'ev-full', reqN > 0
-        ? '本月 ' + EV.SLOTS + ' 件名额已用尽，但还有 ' + reqN + ' 件必办事项未处理 —— 先办完再结束本月'
+        ? '本月 ' + slotMax(s) + ' 件名额已用尽，但还有 ' + reqN + ' 件必办事项未处理 —— 先办完再结束本月'
         : '本月名额已满 —— 点下面「结束本月」进入月结');
       wrap.appendChild(full);
     } else if (reqN > 0) {
       var hint0 = h('div', 'ev-hint warn',
         '本月还有 ' + reqN + ' 件已恶化的必办事项没办 —— 先办完它们，其余事项才会解锁。' +
-        ' 必办占本月 ' + EV.SLOTS + ' 件名额，办满 ' + EV.SLOTS + ' 件即进入月结。' +
-        (incN > 0 ? '（突发事件走弹窗，不计入这 ' + EV.SLOTS + ' 件名额，上方横幅可直接点「立即处理」。）' : ''));
+        ' 必办占本月 ' + slotMax(s) + ' 件名额，办满 ' + slotMax(s) + ' 件即进入月结。' +
+        (incN > 0 ? '（突发事件走弹窗，横幅可直接点「立即处理」。）' : ''));
       wrap.appendChild(hint0);
     } else if (ST.svc.gen.instances(s).some(function (ev) { return !isDone(s, ev.uid); })) {
       var hint = h('div', 'ev-hint', '收件箱还有 ' + slotsLeft(s) + ' 件没处置。注意力剩余 ' +
@@ -1220,6 +1246,7 @@
    * （调重开接口，与底栏重开同入口）+ 可直接关闭；档案随本局保留，
    * 开新局后即新档案。 */
   function openEndingSheet(s) {
+    if (s.over && ST.rt.engine && ST.rt.engine.finalizeOver) ST.rt.engine.finalizeOver(s);
     var e = s.over && s.over.ending;
     openSheet({
       level: 'L4',
@@ -1230,6 +1257,20 @@
     }, [
       { key: 'all', tab: '', build: function (pane) {
         pane.appendChild(h('div', 'inc-body', (e && e.phrase) ? e.phrase : '到点下车。'));
+        var settle = s.over && s.over.settlement;
+        if (s.over && s.over.fullTitle)
+          pane.appendChild(h('div', 'inc-body', '终局职务：' + s.over.fullTitle +
+            ' · 在职 ' + s.over.years + ' 年 · ' + s.age + ' 岁'));
+        if (settle) {
+          var by = settle.achievementByAccount || {};
+          pane.appendChild(h('div', 'inc-body', '政绩分账：条线 ' + (by.line || 0) +
+            ' · 班子 ' + (by.leadership || 0) + ' · 其他 ' + (by.other || 0) +
+            '（合计 ' + settle.achievementTotal + '）'));
+          (settle.projects || []).slice(0, 5).forEach(function (pr) {
+            pane.appendChild(h('div', 'inc-body', '项目交接：' + pr.name + ' · ' +
+              pr.status + ' · 已结算政绩 ' + pr.achievementCredited));
+          });
+        }
         pane.appendChild(h('div', 'ev-detail-div'));
         var row = h('div', 'ev-detail-opts');
         var again = h('md-list-item', 'opt-btn');

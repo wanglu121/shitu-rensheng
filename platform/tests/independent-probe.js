@@ -85,6 +85,16 @@ function loadGame() {
     if (!fs.existsSync(f)) throw new Error('index.html 引用的脚本不存在：' + srcs[i]);
     vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: srcs[i] });
   }
+  /* 语料 bundle：浏览器里 boot.js 在同步脚本后逐块动态加载、挂载前就绪；
+   * 探针按清单顺序同步执行同样的块（不依赖仓库加载器，自己读清单）。 */
+  var chunks = (ctx.ST && ctx.ST.lazyCorpus) || [];
+  for (var j = 0; j < chunks.length; j++) {
+    var cf = path.join(ROOT, chunks[j]);
+    if (!fs.existsSync(cf)) throw new Error('懒加载清单引用的语料块不存在：' + chunks[j]);
+    vm.runInContext(fs.readFileSync(cf, 'utf8'), ctx, { filename: chunks[j] });
+    srcs.push(chunks[j]);
+  }
+  if (ctx.ST) ctx.ST._lazyCorpusDone = true;
   return { ctx: ctx, srcs: srcs };
 }
 

@@ -1,6 +1,7 @@
 package com.wanglu.shitu;
 
 import android.content.Context;
+import android.util.Log;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONArray;
@@ -14,12 +15,25 @@ import java.security.MessageDigest;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 端侧存储桥接：注入为 window.STNative。
  * 一个存档键 = 一个 JSON 文件；原子写入（.tmp → rename）+ 写前 .bak 备份 + SHA-256 校验和。
  * 依据：方案 v1.5 §3.5.1、Q10（各端独立、不迁移）、Q11（不加密、只做校验和）、N14。
+ *
+ * 2026-12-20 性能第二轮：写入改异步。setItem/removeItem 只登记 pending 并入队
+ * 单线程写队列即返回（返回值=true 表示已接受，不再表示已落盘）；同键多次写入
+ * 合并为最新值一次落盘。getItem/listKeys 先读 pending，保证读己之写。
+ * MainActivity.onPause/onDestroy 调 flush() 等队列排空，防进程被杀丢档；
+ * 页面 pagehide 时 JS 侧也会调 flush()。落盘失败保留 pending，下次写入重试。
  */
 public class StorageBridge {
 
@@ -27,6 +41,19 @@ public class StorageBridge {
     private static final String TAG_KEY = "key";
     private static final String TAG_VALUE = "value";
     private static final String TAG_CHECKSUM = "checksum";
+    private static final String TAG = "StorageBridge";
+    /** pending 删除墓碑（与真实空串值区分） */
+    private static final String TOMBSTONE = "\u0000__removed__";
+
+    private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "st-save-writer");
+        t.setDaemon(true);
+        return t;
+    });
+    /** key -> 待落盘值（TOMBSTONE=待删除）；落盘成功且未被新值覆盖时清除 */
+    private final ConcurrentHashMap<String, String> pending = new ConcurrentHashMap<>();
+    /** 已在队列中等待落盘的键，避免同键重复入队 */
+    private final Set<String> queued = ConcurrentHashMap.newKeySet();
 
     public StorageBridge(Context ctx) {
         dir = new File(ctx.getFilesDir(), "saves");
@@ -71,6 +98,8 @@ public class StorageBridge {
     @JavascriptInterface
     public String getItem(String key) {
         if (key == null) return null;
+        String p = pending.get(key);
+        if (p != null) return TOMBSTONE.equals(p) ? null : p;
         File f = fileOf(key);
         for (File candidate : new File[]{f, new File(f.getPath() + ".bak")}) {
             if (!candidate.exists()) continue;
@@ -83,15 +112,58 @@ public class StorageBridge {
     @JavascriptInterface
     public boolean setItem(String key, String value) {
         if (key == null) return false;
+        pending.put(key, value == null ? "" : value);
+        enqueue(key);
+        return true;
+    }
+
+    @JavascriptInterface
+    public boolean removeItem(String key) {
+        if (key == null) return false;
+        pending.put(key, TOMBSTONE);
+        enqueue(key);
+        return true;
+    }
+
+    /** 等待写队列排空（上限 5 秒）。宿主 onPause/onDestroy 与页面 pagehide 时调用。 */
+    @JavascriptInterface
+    public boolean flush() {
+        if (pending.isEmpty()) return true;
+        CountDownLatch latch = new CountDownLatch(1);
+        writer.execute(latch::countDown);
+        try {
+            return latch.await(5, TimeUnit.SECONDS) && pending.isEmpty();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private void enqueue(String key) {
+        if (!queued.add(key)) return; // 已排队：落盘时读 pending 最新值即可
+        writer.execute(() -> {
+            queued.remove(key);
+            String v = pending.get(key);
+            if (v == null) return;
+            boolean ok = TOMBSTONE.equals(v) ? deleteSync(key) : writeSync(key, v);
+            if (ok) {
+                // 仅当 pending 仍是刚落盘的值才清除；期间有新写入则保留并再排一轮
+                if (!pending.remove(key, v) && pending.containsKey(key)) enqueue(key);
+            } else {
+                Log.w(TAG, "存档落盘失败，保留 pending 待下次写入重试: " + key);
+            }
+        });
+    }
+
+    private boolean writeSync(String key, String value) {
         try {
             File f = fileOf(key);
             // 正式损坏时保留原来的有效备份，不能用坏文件把备份覆盖。
             if (valueFrom(f, key) != null) copy(f, new File(f.getPath() + ".bak"));
-            String v = value == null ? "" : value;
             JSONObject o = new JSONObject();
             o.put(TAG_KEY, key);
-            o.put(TAG_VALUE, v);
-            o.put(TAG_CHECKSUM, hash(v));
+            o.put(TAG_VALUE, value);
+            o.put(TAG_CHECKSUM, hash(value));
             File tmp = new File(f.getPath() + ".tmp");
             try (FileOutputStream out = new FileOutputStream(tmp, false)) {
                 out.write(o.toString().getBytes(StandardCharsets.UTF_8));
@@ -106,9 +178,7 @@ public class StorageBridge {
         }
     }
 
-    @JavascriptInterface
-    public boolean removeItem(String key) {
-        if (key == null) return false;
+    private boolean deleteSync(String key) {
         try {
             File f = fileOf(key);
             // 删除正式 + .bak + .tmp：不残留可恢复旧值，否则 getItem 回退读 .bak 会让「删除失效」。
@@ -126,23 +196,28 @@ public class StorageBridge {
 
     @JavascriptInterface
     public String listKeys() {
-        List<String> keys = new ArrayList<>();
+        Set<String> keys = new HashSet<>();
         File[] files = dir.listFiles((d, name) -> name.endsWith(".json"));
-        if (files == null) return new JSONArray().toString();
-        for (File f : files) {
-            try {
-                JSONObject o = new JSONObject(read(f));
-                String key = o.optString(TAG_KEY, "");
-                String v = o.optString(TAG_VALUE, "");
-                // 与 Node/Windows 对齐：文件名必须等于 key 的哈希。
-                // 否则被改名或复制过来的存档文件会被当成有效 key 返回。
-                if (!fileOf(key).getName().equals(f.getName())) continue;
-                if (hash(v).equals(o.optString(TAG_CHECKSUM))) keys.add(key);
-            } catch (Exception ignored) {
-                // 跳过损坏文件
+        if (files != null) {
+            for (File f : files) {
+                try {
+                    JSONObject o = new JSONObject(read(f));
+                    String key = o.optString(TAG_KEY, "");
+                    String v = o.optString(TAG_VALUE, "");
+                    // 与 Node/Windows 对齐：文件名必须等于 key 的哈希。
+                    // 否则被改名或复制过来的存档文件会被当成有效 key 返回。
+                    if (!fileOf(key).getName().equals(f.getName())) continue;
+                    if (hash(v).equals(o.optString(TAG_CHECKSUM))) keys.add(key);
+                } catch (Exception ignored) {
+                    // 跳过损坏文件
+                }
             }
         }
-        return new JSONArray(keys).toString();
+        // 合并 pending：未落盘的新键可见，待删除键不可见
+        pending.forEach((k, v) -> {
+            if (TOMBSTONE.equals(v)) keys.remove(k); else keys.add(k);
+        });
+        return new JSONArray(new ArrayList<>(keys)).toString();
     }
 
     private static void copy(File from, File to) throws Exception {

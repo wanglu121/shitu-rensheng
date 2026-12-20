@@ -34,25 +34,45 @@
       return out;
     });
   }
+  /* 按需组装（2026-12-20 性能第二轮）：bandScenes / variants 全量预组装实测
+   * 约 1.6s（Node）且产物 JSON 约 206MiB，构建期预组装成文件不可行；
+   * 目录期只组装索引字段（body/opts/roles/phase），场景与岗位视图改为
+   * 首次访问时组装并缓存为普通属性，组装结果与全量预组装逐字一致。 */
+  function lazyProp(t, key, build) {
+    Object.defineProperty(t, key, {
+      enumerable: true, configurable: true,
+      get: function () {
+        var v = build();
+        Object.defineProperty(t, key, { value: v, enumerable: true, configurable: true, writable: true });
+        return v;
+      },
+      set: function (v) {
+        Object.defineProperty(t, key, { value: v, enumerable: true, configurable: true, writable: true });
+      }
+    });
+  }
   function packToTemplate(pack) {
     var t = {};
-    for (var k of Object.keys(pack)) if (k !== 'vbuild' && k !== 'vkeys') t[k] = pack[k];
+    for (var k of Object.keys(pack)) if (k !== 'vbuild') t[k] = pack[k];
     t.opts = deriveOpts(pack.opts);
-    /* 正文与档位场景由语料层按文种渲染（2026-12-12 呈现机制接线）：
-     * 包只存骨架（facts），正文在此组合；场景查表重建，不命中则不建（回退单正文）。 */
+    /* 正文由语料层按文种渲染（2026-12-12 呈现机制接线）：包只存骨架（facts），
+     * 正文在此组合（扫描/指纹期即用，保持目录期组装）；档位场景按需组装。 */
     t.body = ST.styleRender.body(pack);
-    t.bandScenes = ST.styleRender.bandScenes(pack) || undefined;
-    /* special 线（follow/derive/trap/crisis/link）的变体重建必须读首档场景，
-     * 查表意外不命中时用顶层正文兜底，避免目录组装期炸掉。 */
-    if (!t.bandScenes && pack.vbuild === 'special' && pack.bandGate && pack.bandGate.length) {
-      t.bandScenes = {};
-      t.bandScenes[pack.bandGate[0]] = {
-        band: pack.bandGate[0], sceneScale: 'local',
-        targetBands: [{ town: 'county', county: 'town', city: 'county', province: 'city', central: 'province' }[pack.bandGate[0]]],
-        title: t.title, body: t.body,
-        actions: t.opts.map(function (o) { return o.text; })
-      };
-    }
+    lazyProp(t, 'bandScenes', function () {
+      var scenes = ST.styleRender.bandScenes(pack) || undefined;
+      /* special 线（follow/derive/trap/crisis/link）的变体重建必须读首档场景，
+       * 查表意外不命中时用顶层正文兜底，避免组装期炸掉。 */
+      if (!scenes && pack.vbuild === 'special' && pack.bandGate && pack.bandGate.length) {
+        scenes = {};
+        scenes[pack.bandGate[0]] = {
+          band: pack.bandGate[0], sceneScale: 'local',
+          targetBands: [{ town: 'county', county: 'town', city: 'county', province: 'city', central: 'province' }[pack.bandGate[0]]],
+          title: t.title, body: t.body,
+          actions: t.opts.map(function (o) { return o.text; })
+        };
+      }
+      return scenes;
+    });
     /* 框句人名槽：追加在声明末位——既有槽位的取值序列与指纹原文不变（m08530②：
      * 姓名不计入指纹），调度侧不动。 */
     if (/\{person\}/.test(t.body) && !(pack.slots && pack.slots.person)) {
@@ -60,11 +80,14 @@
       t.slots.person = { kind: 'person' };
     }
     if (pack.vkeys) {
-      /* 岗位视图重建走语料层（corpus.buildVariants），与收割器共用同一份实现。 */
-      var probe = { vkeys: pack.vkeys, vbuild: pack.vbuild, bandScenes: t.bandScenes,
-        bandGate: t.bandGate, title: t.title, body: t.body, source: t.source, slots: t.slots,
-        flags: t.flags, opts: t.opts, line: t.line, ownerScope: t.ownerScope, size: t.size };
-      t.variants = C.corpus.buildVariants(probe);
+      /* 岗位视图按需重建（corpus.buildVariants，与收割器共用同一份实现）。
+       * vkeys 保留在模板上供 addTemplates 派生 roles/phase，不触发组装。 */
+      lazyProp(t, 'variants', function () {
+        var probe = { vkeys: pack.vkeys, vbuild: pack.vbuild, bandScenes: t.bandScenes,
+          bandGate: t.bandGate, title: t.title, body: t.body, source: t.source, slots: t.slots,
+          flags: t.flags, opts: t.opts, line: t.line, ownerScope: t.ownerScope, size: t.size };
+        return C.corpus.buildVariants(probe);
+      });
     }
     return t;
   }

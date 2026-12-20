@@ -5,11 +5,11 @@
  * 「本局终止只有两类：到龄退休，或中途出局（撤职、开除、移送司法、健康归零）」。
  * 七档自上而下取**第一条命中**者；终局职级一律以退休当月或出局当月的职级为准。
  *
- * ⚠ 规格内部冲突（已按原文照录，未擅自改动）：
- *   【已裁定 2026-11-01】第六档「功成身退」原为「厅局级**及以上**」，与第七档冲突。
- *   在严格自上而下首命中规则下，任何省部级及以上玩家必先命中第六档，
- *   第七档恒不可达。原文未给出消歧说明，此处保留原表顺序（_check 校验顺序与原文一致），
- *   并在 orderConflict 中登记，供规则设计者裁定后再改。
+ * 2026-12-20 审计修复：旧表有空洞（lv10 口碑75、lv7-9 口碑<70 等无档可落），
+ * 且终局口碑受月度回归（基线52）牵引够不着70。现每档 cond 带结构化 when 树，
+ * engine.endingFor 自上而下首命中；口碑门槛保留，同时政绩分档作或条件
+ * （achievementRatio = 政绩累计 / 本级 Bz，功成≥0.45、青史≥0.70）——
+ * 政绩是长期核验累计，与「功成/留名」语义一致，也不被终局一月状态抹掉。
  * ========================================================================== */
 (function (ST) {
   'use strict';
@@ -23,16 +23,18 @@
         i: 1, key: 'jailed', name: '身陷囹圄',
         cond: {
           text: '移送司法并经法院判决有罪',
-          judicialConviction: true          /* 是否已被法院判决有罪 */
+          judicialConviction: true,
+          when: { judicialConviction: true }
         },
         phrase: '起高楼、宴宾客，楼塌了'
       },
       {
         i: 2, key: 'dismissed', name: '黯然去职',
         cond: {
-          text: '因撤职或开除出局，未涉刑',
-          outType: ['dismiss', 'expel'],    /* 见 powers.levels 的 key */
-          judicialConviction: false
+          text: '因撤职、开除或劝退去职，未涉刑',
+          outType: ['dismiss', 'expel'],
+          judicialConviction: false,
+          when: { outType: ['dismiss', 'expel'], judicialConviction: false }
         },
         phrase: '走的时候，没人送'
       },
@@ -41,49 +43,71 @@
         cond: {
           text: '健康归零出局，且无待处理处分',
           healthZero: true,
-          pendingDiscipline: false          /* 是否有待处理处分 */
+          pendingDiscipline: false,
+          when: { healthZero: true, pendingDiscipline: false }
         },
         phrase: '倒在了任上'
       },
       {
         i: 4, key: 'thin', name: '履薄而终',
         cond: {
-          text: '正常退休，但任内有记过及以上处分',
+          text: '正常退休但任内有记过及以上处分；或健康归零时仍有待处理处分',
           normalRetire: true,
-          maxDiscipline: 'demerit'          /* 任内出现过记过及以上（记过、记大过、撤职、开除）*/
+          maxDiscipline: 'demerit',
+          when: { anyOf: [
+            { normalRetire: true, maxDiscipline: 'demerit' },
+            { healthZero: true, pendingDiscipline: true }
+          ] }
         },
         phrase: '落地了，可档案里留着一笔'
       },
       {
         i: 5, key: 'safe', name: '平安落地',
         cond: {
-          text: '正常退休，无记过及以上处分，口碑 < 70；或终局职级在处级及以下',
+          text: '正常退休，无记过及以上处分，且终局职级处级及以下；或口碑<70且政绩未达功成分档',
           normalRetire: true,
-          lvMax: 6,                         /* M0 1c 新体系：处级及以下 = lv0–lv6（副处5/正处6） */
-          maxDiscipline: null               /* 无记过及以上 */
+          lvMax: 6,
+          maxDiscipline: null,
+          when: { normalRetire: true, maxDiscipline: null, anyOf: [
+            { lvMax: 6 },
+            { reputationBelow: 70, achievementRatioBelow: 0.45 }
+          ] }
         },
         phrase: '一辈子没出大错，也没出大名'
       },
       {
         i: 6, key: 'retired', name: '功成身退',
         cond: {
-          text: '正常退休，无记过及以上处分，口碑 ≥ 70；且终局职级厅局级至副省部级，或省部级及以上但口碑 < 85',
+          text: '正常退休，无记过及以上处分；厅局至副省部级且口碑≥70或政绩达0.45倍本级Bz；省部级及以上未达青史门槛者亦归此档',
           normalRetire: true,
-          lvMin: 7,                         /* M0 1c 新体系：厅局级 lv7（副厅7/正厅8） */
-          lvMax: 9,                         /* 至副省部级 lv9（副省9，上界收在此处使第七档可达） */
+          lvMin: 7,
+          lvMax: 9,
           maxDiscipline: null,
-          reputationMin: 70
+          reputationMin: 70,
+          achievementRatioMin: 0.45,
+          when: { normalRetire: true, maxDiscipline: null, anyOf: [
+            { lvMin: 7, lvMax: 9,
+              anyOf: [{ reputationMin: 70 }, { achievementRatioMin: 0.45 }] },
+            { lvMin: 10,
+              allOf: [
+                { anyOf: [{ reputationMin: 70 }, { achievementRatioMin: 0.45 }] },
+                { not: { anyOf: [{ reputationMin: 85 }, { achievementRatioMin: 0.70 }] } }
+              ] }
+          ] }
         },
         phrase: '到点下车，身后有口碑'
       },
       {
         i: 7, key: 'renowned', name: '青史留名',
         cond: {
-          text: '正常退休，终局职级省部级及以上，处分清白，口碑 ≥ 85',
+          text: '正常退休，终局职级省部级及以上，处分清白，且口碑≥85或政绩达0.70倍本级Bz',
           normalRetire: true,
-          lvMin: 10,                        /* M0 1c 新体系：省部级及以上 = lv10–lv13（正省10/副国11/正国12/主席13） */
-          maxDiscipline: null,              /* 处分清白 */
-          reputationMin: 85
+          lvMin: 10,
+          maxDiscipline: null,
+          reputationMin: 85,
+          achievementRatioMin: 0.70,
+          when: { normalRetire: true, maxDiscipline: null, lvMin: 10,
+            anyOf: [{ reputationMin: 85 }, { achievementRatioMin: 0.70 }] }
         },
         phrase: '这一行，史书上留了你的名字'
       }
@@ -115,7 +139,7 @@
       hit: false,
       resolved: true,
       resolvedAt: '2026-11-01',
-      decision: '第六档加 lvMax:7；第七档更名为「青史留名」',
+      decision: '第六档收厅局至副省部、省部未达青史门槛归第六档；第七档更名为「青史留名」；2026-12-20 补空洞并加政绩分档或条件',
       alsoRename: { from: '名垂一方', to: '青史留名', why: '「一方」指向主政一方，对非主官/非地方岗不普适' }
     },
 
@@ -174,12 +198,18 @@
     /* M0 1c 新体系边界：处级及以下 lv0–6 / 厅级起 lv7 / 省部级起 lv10 */
     if (E.tiers[4].cond.lvMax !== 6) e.push('平安落地须「处级及以下」（新体系 lvMax=6）');
     if (E.tiers[5].cond.lvMin !== 7) e.push('功成身退须「厅局级及以上」（新体系 lvMin=7）');
-    if (E.tiers[5].cond.lvMax !== 9) e.push('功成身退上界须收在副省部级（lv9），否则第七档不可达');
+    if (E.tiers[5].cond.lvMax !== 9) e.push('功成身退主区间上界须收在副省部级（lv9）');
     if (E.tiers[5].cond.reputationMin !== 70) e.push('功成身退口碑门槛应为 70');
+    if (E.tiers[5].cond.achievementRatioMin !== 0.45) e.push('功成身退政绩分档应为 0.45 倍本级 Bz');
     if (E.tiers[6].cond.lvMin !== 10) e.push('青史留名须「省部级及以上」（新体系 lvMin=10）');
     if (E.tiers[6].cond.reputationMin !== 85) e.push('青史留名口碑门槛应为 85');
-    /* 可达性：档位区间不得重叠覆盖上档 —— 第 6 档 lvMax(9) + 1 必须等于第 7 档 lvMin(10) */
-    if (E.tiers[5].cond.lvMax + 1 !== E.tiers[6].cond.lvMin) e.push('第六档上界与第七档下界不连续,必有玩家落不进任何一档或上档恒不可达');
+    if (E.tiers[6].cond.achievementRatioMin !== 0.70) e.push('青史留名政绩分档应为 0.70 倍本级 Bz');
+    /* 无空洞：每档必须带结构化 when 树，engine 首命中才有据可依；
+     * lv10 口碑75、lv7 口碑60 等旧空洞由 safe/retired 的 anyOf 覆盖，
+     * 全网格实测见 _dev/system-adaptation-ending-ui-validation.js。 */
+    for (i = 0; i < E.tiers.length; i++) {
+      if (!E.tiers[i].cond.when) e.push(E.tiers[i].name + ' 缺少结构化 when 判定树');
+    }
 
     /* 判定条件须与 ranks.js 的职级口径自洽 */
     if (ST.cfg.ranks && ST.cfg.ranks.byLv) {

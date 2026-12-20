@@ -1,10 +1,9 @@
 'use strict';
-/* 事件来源配平（用户 2026-11-10：「上级下发的会不会太多了」）
+/* 事件来源配平（新核心口径，2026-12-20）
  * ----------------------------------------------------------------------------
- * 背景：内容库 bureau 737 / people 139 / cross 81 / key 62，抽取侧原先没有来源
- * 配额，实测 20% 的月份六张卡清一色「上级下发」。
- * 现在三处配平：P.draw 的 1/sqrt(条数) 权重、G.refill 预留 40% 非 bureau、
- * G.monthly 末尾 rebalanceFinalItems（单来源 ≤ 半数，可从通用线借 people/cross）。
+ * 背景：旧口径按模板 source 分类，core2 事项不在模板库、全被误判为
+ * bureau「上级下发」100%。现 _dev/sourcetest.js 按 core2 inboxSourceKind
+ * 归大类（状态驱动/日常/项目/种子/非条线/属地/回箱/日历）断言配平。
  *
  * 为什么单独成文件、且用子进程：本组抽样要跑 12 局 × 24 月，
  * 若和 effecttest 同进程，前序用例推进过的引擎状态会让结果偏移（实测多 21 次
@@ -33,7 +32,7 @@ function run() {
     return results;
   }
   const passed = parseInt(m[1], 10), failed = parseInt(m[2], 10);
-  results.push({ name: '事件来源配平（' + passed + ' 项）', ok: failed === 0 && passed >= 2 });
+  results.push({ name: '事件来源配平（' + passed + ' 项）', ok: failed === 0 && passed >= 4 });
   if (failed > 0) {
     out.split('\n').forEach(function (l) {
       if (l.indexOf('FAIL') >= 0) results.push({ name: l.trim(), ok: false });

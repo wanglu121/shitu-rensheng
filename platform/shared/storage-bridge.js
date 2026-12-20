@@ -9,11 +9,12 @@
  *   1) window.STNative                                  Android addJavascriptInterface
  *   2) 原生 localStorage 透传                          开发调试 / 宿主未注入时
  *
- * native 接口（同步，宿主侧实现原子写入 + 校验和 + .bak 回退）：
- *   string getItem(string key)        -> 值或 null
- *   bool   setItem(string key, string value)
- *   bool   removeItem(string key)
- *   string listKeys()                 -> JSON 数组字符串
+ * native 接口（宿主侧原子写入 + 校验和 + .bak 回退；写入异步排队落盘）：
+ *   string getItem(string key)        -> 值或 null（先读未落盘 pending）
+ *   bool   setItem(string key, string value)   -> true=已接受入队
+ *   bool   removeItem(string key)              -> true=已接受入队
+ *   string listKeys()                 -> JSON 数组字符串（合并 pending）
+ *   bool   flush()                    -> 等写队列排空（pagehide/宿主 onPause 调）
  *
  * 依据：方案 v1.5 §3.5.1、Q2/Q10/Q11/Q13/Q14。
  * 注意：本文件必须是 index.html 中**第一个**脚本（在 L0-config/index.js 之前）。
@@ -97,6 +98,18 @@
       get length() { return Object.keys(mem).length; },
       clear: function () { mem = Object.create(null); }
     };
+  }
+
+  /* 宿主异步写队列：页面隐藏/卸载前请宿主排空队列，防未落盘存档丢失。
+   * 旧宿主无 flush 方法时静默跳过（同步写时代不需要）。 */
+  if (native && typeof native.flush === 'function' && global.addEventListener) {
+    var flushNative = function () { try { native.flush(); } catch (e) { } };
+    global.addEventListener('pagehide', flushNative);
+    if (global.document && global.document.addEventListener) {
+      global.document.addEventListener('visibilitychange', function () {
+        if (global.document.visibilityState === 'hidden') flushNative();
+      });
+    }
   }
 
   var installed = false;

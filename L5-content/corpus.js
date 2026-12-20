@@ -547,13 +547,20 @@
     return String(text).replace(/^(?:完整办理|实质办理|分步办理|分期办理|程序性办理|程序合规|违规强推|违规取利|不当操作)[：:]\s*/,
       '').replace(/^(?:利益输送|违纪行为|处分风险)[：:]\s*/, '');
   };
+  /* 同一选项文本在各岗位视图/档位场景里反复规范化，记忆化（键=advance+原文）。 */
+  var actionTextCache = Object.create(null);
   corpus.actionText = function (o) {
+    var cacheKey = (o.advance ? '1' : '0') + '|' + o.text;
+    var hit = actionTextCache[cacheKey];
+    if (hit !== undefined) return hit;
     // 角色版本保留该题实质动作，剥离旧稿的拟办/档位标签和重复的报审尾句。
     var text = corpus.cleanOption(o.text).replace(/；(?:将拟办意见报主管负责人审定|报主管审定)$/, '');
     var first = text.indexOf('：');
     if (!o.advance && first > 0 && first < 25 && text.length - first > 12) text = text.slice(first + 1);
-    return text.replace(/^拟(?:建议|组织|提出|安排|核查)?/, '').replace(/科员自行/g, '未经授权')
+    text = text.replace(/^拟(?:建议|组织|提出|安排|核查)?/, '').replace(/科员自行/g, '未经授权')
       .replace(/[。；]+$/, '');
+    actionTextCache[cacheKey] = text;
+    return text;
   };
   /* 首长（D.head/E.head）视角的选项包装：本部门办理与跨机关协调的权限不同，
    * 协调者不发放本部门的款项、不启动项目——权限收敛仍归调用方，这里只管措辞。 */

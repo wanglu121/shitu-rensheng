@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     // private static final int PAPER = 0xFFF8F6F1;
 
     private WebView web;
+    private StorageBridge storage;
     private long lastBackAt = 0L;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -50,12 +51,16 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(false);
-        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        // 随包 assets 随 APK 版本更新，允许缓存/字节码缓存：
+        // LOAD_NO_CACHE 会让每次启动重读重解析约39MB脚本，旗舰机也迟滞
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMediaPlaybackRequiresUserGesture(true);
-        // 跟随系统字体/无障碍缩放由 WebSettings 默认处理；Q18 的小屏适配在 CSS 侧
+        // 系统字体缩放：WebView 默认 textZoom=100 不跟随 fontScale，须显式设置
+        s.setTextZoom(Math.round(getResources().getConfiguration().fontScale * 100));
 
         // 仅加载随包 assets，无远程内容，故 addJavascriptInterface 的攻击面可控
-        web.addJavascriptInterface(new StorageBridge(this), "STNative");
+        storage = new StorageBridge(this);
+        web.addJavascriptInterface(storage, "STNative");
 
         // 外链一律交给系统浏览器。没有 WebViewClient 时外链会在 WebView 内打开，
         // 而返回键是「双击退出」逻辑，玩家会被困在网页里出不来。
@@ -169,8 +174,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        // 存档由 save.js 在每次 step 后同步写入 STNative，无需额外 flush；
-        // 此处仅保留生命周期钩子，M3 阶段按需接入前后台自动存档。
+        // 存档写入已异步化（StorageBridge 写队列）：进后台前等队列排空，
+        // 防进程被系统回收时丢掉未落盘的存档。
+        if (storage != null) storage.flush();
         if (web != null) web.onPause();
     }
 
@@ -182,6 +188,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (storage != null) storage.flush();
         if (web != null) web.destroy();
         super.onDestroy();
     }

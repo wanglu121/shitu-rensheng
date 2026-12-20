@@ -1,4 +1,4 @@
-# 仕途人生（v0.80 试玩版）
+# 仕途人生（v0.81 试玩版）
 
 > **先读这一段再往下看**
 >
@@ -7,9 +7,9 @@
 > 3. **版本号以仓库根 [`version.json`](version.json) 为唯一真源**；Android 安装包版本由它驱动，`platform/tests/version-consistency.test.js` 强制 README 头部、`build.gradle` 与它三者一致。
 > 4. 典型例子：v0.69 节写的「每年年初随机抽两个考察窗口」已在 2026-12-09 改为「2～12 月逐月以 0.09 掷骰、实际考察每年最多两次」——照 v0.69 节理解会算错。
 
-Windows（.NET 8 + WebView2 薄壳）与 Android（WebView 壳）共用纯前端规则层。两端静态资源由 `platform/scripts/sync-assets.js` 生成，可用 `--check` 只读核对源文件、实际副本与 SHA-256 清单。`index.html` 可直接打开试玩；Windows 存档在 `%LOCALAPPDATA%\ShituRensheng\saves`，Android 在应用私有 `filesDir/saves`。
+Android（WebView 壳）单端，纯前端规则层。静态资源由 `platform/scripts/sync-assets.js` 同步到 Android assets，可用 `--check` 只读核对源文件、实际副本与 SHA-256 清单。`index.html` 可直接打开试玩；Android 存档在应用私有 `filesDir/saves`。
 
-当前规则与本轮改造见 [项目改造记录（2026-12-09）](docs/PROJECT-IMPROVEMENTS.md)。下方各版本条目是历史记录；当前采用八选四、2～12 月逐月随机考察、每年最多实际考察两次。全条线选项改写和决定关联后续保留。网页启动按钮配置见 [.trae/environments/run.json](.trae/environments/run.json)。
+当前规则与本轮改造见 [项目改造记录（2026-12-09）](docs/PROJECT-IMPROVEMENTS.md)。下方各版本条目是历史记录；当前采用新事务核心（收件箱 + 注意力、亲自处置/交办、五本账、绩效与政绩分离）、2～12 月状态调制的人事考察、每年最多实际考察两次。全条线选项改写和决定关联后续保留。网页启动按钮配置见 [.trae/environments/run.json](.trae/environments/run.json)。
 
 ## v0.70–v0.75（2026-12-08 ~ 12-11）
 

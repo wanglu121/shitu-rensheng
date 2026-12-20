@@ -936,7 +936,9 @@
            * 高配入局——「政议局委员」与「省委书记」两段都要在）：帽子占①段，
            * 原①段身份移到③段职务前，不丢头衔。 */
           if (out.committee && out.committee !== hat)
-            out.admin = [out.admin, out.committee].filter(Boolean).join('，');
+            out.admin = (!out.admin || out.committee.slice(-out.admin.length) === out.admin)
+              ? out.committee
+              : [out.admin, out.committee].filter(Boolean).join('，');
           out.committee = hat;
         }
         else out.admin = [out.admin, hat].filter(Boolean).join('，');
@@ -965,7 +967,7 @@
         return '省政府副秘书长兼办公厅主任（办公厅正职、政府中层，兼办公厅组委会书记）';
       return '本机关正职（一班人马之首）';
     }
-    if (kind === 'exec') return '常务副职（含金量高于一般副职）';
+    if (kind === 'exec') return '常务副职（主持日常工作，副职中排名在前）';
     if (kind === 'deputy') return /副/.test(t) ? '副职（非常务）' : '副职';
     if (kind === 'clerk' || kind === 'staff') return '非领导职务（仅职级，不含领导岗位）';
     if (kind === 'inner') {
@@ -1381,9 +1383,13 @@
       /* developed 择向不得越过管理权限锁：省级岗 lv<9 时省名仍沿用现职 */
       prov = (crossProv && o.developed && band === 'province') ? PP.pickDeveloped(rng, N.prov, curTier)
         : crossProv ? rng.pick(N.prov) : (base.prov || rng.pick(N.prov));
-      city = (lv >= 7) ? ((o.developed && band === 'city') ? PP.pickDeveloped(rng, N.city, curTier) : rng.pick(N.city))
+      /* 辖区链一致性：上级辖区换了，下级辖区必须跟着换——否则出现
+       * 「南岛省·临湖市」这类市不属该省、县不属该市的错位拼盘。 */
+      var provChanged = prov !== base.prov;
+      city = (lv >= 7 || provChanged) ? ((o.developed && band === 'city') ? PP.pickDeveloped(rng, N.city, curTier) : rng.pick(N.city))
         : (base.city || rng.pick(N.city));
-      county = (lv >= 5) ? ((o.developed && band === 'county') ? PP.pickDeveloped(rng, N.county, curTier) : rng.pick(N.county))
+      var cityChanged = city !== base.city;
+      county = (lv >= 5 || cityChanged) ? ((o.developed && band === 'county') ? PP.pickDeveloped(rng, N.county, curTier) : rng.pick(N.county))
         : (base.county || rng.pick(N.county));
       town = (o.developed && band === 'town') ? PP.pickDeveloped(rng, N.town, curTier) : rng.pick(N.town);
     }
@@ -1634,7 +1640,9 @@
       /* o.noCmt（2026-12-09 用户：副书记来源不回常委）：副书记已是班子第二/
        * 三把手，候选政府副职再带常委身份是降序使用——20% 入常掷骰对副书记
        * 来源不生效（掷骰照常执行保持 rng 流稳定，仅覆盖结果）。 */
-      govCmt = (kind === 'exec' || o.cmtKeep) ? true : (!o.noCmt && gcRoll < 0.20);
+      govCmt = kind === 'exec' ? true : o.noCmt ? false :
+        (typeof o.cmtKeep === 'number' ? gcRoll < o.cmtKeep
+          : o.cmtKeep ? true : gcRoll < 0.20);
     }
     /* 政府主官/副职的机关终检（2026-11-20 实测：本机关内部晋升席的副县长
      * org.top 停在「县住房和城乡建设局」，而 lineOrg 已是「县人民政府」——
@@ -1651,6 +1659,9 @@
         : (band === 'town' ? town : band === 'county' ? county : band === 'city' ? city : prov) + C.GOV_NAME[band];
       if (org.top !== govTop) { org.top = govTop; org.mid = ''; }
     }
+    if (sysI === 'party' && /^(?:副)?书记$/.test(String(title).replace(/^常务/, '')) &&
+        C.isCommitteeOrgan && C.isCommitteeOrgan({ dept: org.top, band: band }))
+      cLine = 'party-lead';
     var drafted = { band: band, org: org, title: title, kind: kind };
     PP.assignUnits(drafted, lv, rng, org);
     if (ST.cfg.institutions.chiefOnly(org.top) && kind !== 'chief') return null;
@@ -1760,8 +1771,10 @@
       N.prov.filter(function (pn) { return e.provExclude.indexOf(pn) < 0; }) : N.prov;
     var prov = (base.prov && provPool0.indexOf(base.prov) >= 0) ? base.prov
       : rng.pick(provPool0);
-    var city = base.city || rng.pick(N.city);
-    var county = base.county || rng.pick(N.county);
+    /* 省被重抽（排除表/名册外）时市县跟着重抽，避免辖区错位拼盘 */
+    var provRedrawn = prov !== base.prov;
+    var city = provRedrawn ? rng.pick(N.city) : (base.city || rng.pick(N.city));
+    var county = provRedrawn ? rng.pick(N.county) : (base.county || rng.pick(N.county));
     var town = base.town || rng.pick(N.town);
     if (o.rePlaces) {
       /* 异地辖区（独立子流，不扰动主候选流）：o.developed 时当前层级辖区名
@@ -1779,9 +1792,11 @@
       /* developed 择向不得越过管理权限锁（同 PP.candidate 口径） */
       prov = (crossProvS && o.developed && band === 'province') ? PP.pickDeveloped(pRng, provPool, curTierS)
         : crossProvS ? pRng.pick(provPool) : (base.prov || pRng.pick(provPool));
-      city = (lvS >= 7) ? ((o.developed && band === 'city') ? PP.pickDeveloped(pRng, N.city, curTierS) : pRng.pick(N.city))
+      var provChangedS = prov !== base.prov;
+      city = (lvS >= 7 || provChangedS) ? ((o.developed && band === 'city') ? PP.pickDeveloped(pRng, N.city, curTierS) : pRng.pick(N.city))
         : (base.city || pRng.pick(N.city));
-      county = (lvS >= 5) ? ((o.developed && band === 'county') ? PP.pickDeveloped(pRng, N.county, curTierS) : pRng.pick(N.county))
+      var cityChangedS = city !== base.city;
+      county = (lvS >= 5 || cityChangedS) ? ((o.developed && band === 'county') ? PP.pickDeveloped(pRng, N.county, curTierS) : pRng.pick(N.county))
         : (base.county || pRng.pick(N.county));
       town = (o.developed && band === 'town') ? PP.pickDeveloped(pRng, N.town, curTierS) : pRng.pick(N.town);
     }
@@ -1803,6 +1818,10 @@
       { post: { band: band, prov: prov, city: city, county: county, town: town }, seed: s.seed },
       e.dept, effectiveBand, place);
     var line = (ST.svc.entry && ST.svc.entry.lineOf) ? ST.svc.entry.lineOf(e.dept) : 'gov';
+    /* 委员会本级书记/副书记（含高配兼下级书记）落岗条线是 party-lead，
+     * 不是 gov——lineOf(县委) 回落 gov 会让书记岗按政府口出事。 */
+    if (e.sys === 'party' && C.isCommitteeOrgan && C.isCommitteeOrgan(e) &&
+        /^(?:副)?书记$|^主席$/.test(String(e.title || ''))) line = 'party-lead';
     return {
       band: band, lv: lv, kind: e.kind, title: e.title, base: e.title,
       seat: e.seat || (e.unit ? [band, e.dept, e.unit, e.title].join('|') : null),
@@ -1947,7 +1966,7 @@
         var org = orgS || '';
         var adm = r.admin || '';
         if (ft && adm && org && org.slice(-adm.length) !== adm &&
-            ft.indexOf(org + adm) < 0) {
+            adm.indexOf(org) !== 0 && ft.indexOf(org + adm) < 0) {
           /* 把③段纯职务替换成「机构＋职务」；①②段原样保留 */
           ft = ft.replace(adm, org + adm);
           return ft + numbered;

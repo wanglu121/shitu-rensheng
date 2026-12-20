@@ -18,9 +18,12 @@ function near(a, b, tol) { return Math.abs(a - b) <= (tol == null ? 0.01 : tol);
 /* ---------- 1. 风险属性存在、方向正确 ---------- */
 console.log('\n[1] 廉政风险属性');
 var s0 = ST.rt.engine.newRun(1, {});
-var RK0 = ST.cfg.effect.risk;
 ok(typeof s0.attrs.risk === 'number', '新开局有 risk 属性', 'risk=' + s0.attrs.risk);
-ok(s0.attrs.risk === RK0.init, '初值取自 effect.risk.init', s0.attrs.risk);
+ok(s0.core2 && s0.attrs.risk === s0.core2.ledgers.risk,
+  '风险初值取自五本账 risk 账（新核心唯一真源）', s0.attrs.risk);
+ok(s0.core2.ledgers.trust === 50 && s0.core2.ledgers.team === 55 &&
+   s0.core2.ledgers.rep === 52 && s0.core2.ledgers.achievement === 0,
+  '五本账初值 trust50/team55/rep52/政绩0');
 ok(s0.attrs.clean === undefined, '旧的 clean 属性已移除');
 ok(ST.model.ATTRS.some(function (a) { return a.key === 'risk' && a.name === '风险' && a.max === 100; }),
   'ATTRS 里 risk 名称为「风险」，上限 100');
@@ -35,24 +38,29 @@ ok(S.poor.risk > S.pass.risk && S.pass.risk > S.good.risk && S.good.risk > S.gre
 ok(S.poor.risk > 0, '糊弄档堆高风险');
 ok(S.great.risk < 0, '较真档压低风险');
 
-/* ---------- 3. 圈子 → 风险基线 → 审查风险（D 工程：基线只读 circle） ---------- */
-console.log('\n[3] 圈子抬高风险基线、风险传导成审查压力');
-var CK = ST.cfg.effect.risk;
-function riskAfter(circle, months) {
+/* ---------- 3. 五本账回归与风险传导（旧圈子漂移已删） ---------- */
+console.log('\n[3] 五本账月度回归、风险账传导审查风险');
+function ledgerAfter(init, months) {
   var s = ST.rt.engine.newRun(7, {});
-  s.attrs.circle = circle; s.attrs.risk = CK.init;
-  for (var i = 0; i < months; i++) {
-    s.monthEvents = null;                 /* 不投放事件，只看漂移与传导 */
-    ST.rt.engine.nextMonth(s);
-    if (s.over) break;
-  }
-  return { risk: s.attrs.risk, review: s.reviewRisk || 0 };
+  var core = s.core2;
+  core.matters = []; core.projects = []; core.agenda = null; core.consequences = [];
+  Object.keys(init).forEach(function (k) { core.ledgers[k] = init[k]; });
+  for (var i = 0; i < months; i++) ST.svc.matterCore.advanceMonth(core, s.seed);
+  ST.svc.matterCore.syncAttrs(s);
+  return { ledgers: core.ledgers, risk: s.attrs.risk, review: s.reviewRisk || 0 };
 }
-var lo = riskAfter(20, 60), hi = riskAfter(95, 60);
-ok(hi.risk > lo.risk + 8, '长期广圈子把风险基线抬得更高（' +
-  hi.risk.toFixed(1) + ' vs ' + lo.risk.toFixed(1) + '）');
-ok(hi.review > lo.review, '风险更高 → 审查风险更高（' +
-  hi.review.toFixed(1) + ' vs ' + lo.review.toFixed(1) + '）');
+var hiR = ledgerAfter({ risk: 85, trust: 92 }, 12);
+var loR = ledgerAfter({ risk: 4, trust: 18 }, 12);
+ok(hiR.ledgers.risk < 85 && hiR.ledgers.risk > 25,
+  '高风险账向基线 25 回归（不靠圈子漂移）', hiR.ledgers.risk.toFixed(1));
+ok(loR.ledgers.risk > 4 && loR.ledgers.risk < 25,
+  '低风险账向基线 25 回归', loR.ledgers.risk.toFixed(1));
+ok(hiR.ledgers.trust < 92 && loR.ledgers.trust > 18,
+  '上级信任账向基线 52 双向回归',
+  hiR.ledgers.trust.toFixed(1) + ' / ' + loR.ledgers.trust.toFixed(1));
+ok(hiR.review > loR.review, '风险账更高 → 同步后审查风险更高',
+  hiR.review.toFixed(1) + ' vs ' + loR.review.toFixed(1));
+ok(hiR.risk === hiR.ledgers.risk, 'attrs.risk 与五本账 risk 同步一致');
 
 /* ---------- 4. 涉腐选项直接抬风险 ---------- */
 console.log('\n[4] 涉腐选项');
@@ -99,42 +107,45 @@ ok(skP.rep < -0.4, '久拖民生：口碑下降', 'rep ' + skP.rep.toFixed(2));
 ok(skK.log.length > 0, '搁置代价有内部结算痕迹（不再写玩家可见月报）', JSON.stringify(skK.log.slice(0, 1)));
 
 /* ---------- 6. 圈子 → 过会概率（D 工程：netBoost 改读 circle） ---------- */
-console.log('\n[6] 圈子 → 晋升过会概率');
-function probWith(circle) {
+console.log('\n[6] 上级信任（trust 账）→ 晋升过会概率');
+function probWith(trust) {
   var s = ST.rt.engine.newRun(5, {});
-  s.attrs.circle = circle;
+  s.core2.ledgers.trust = trust;
+  ST.svc.matterCore.syncAttrs(s);
   var r = ST.svc.promote.prob(s);
   return r ? r : null;
 }
 var pLo = probWith(10), pHi = probWith(95);
 ok(pLo && pHi, 'prob 可计算');
-ok(pHi.netBoost > 1 && pLo.netBoost < 1, 'netBoost 随圈子上下浮动',
+ok(pHi.netBoost > 1 && pLo.netBoost < 1, 'netBoost 随上级信任账上下浮动',
   pLo.netBoost + ' / ' + pHi.netBoost);
 ok(pHi.netBoost <= ST.cfg.effect.netProb.cap[1] + 1e-9, 'netBoost 封顶生效');
-ok(pHi.p >= pLo.p, '圈子广者总概率不低于圈子窄者', pLo.p + ' vs ' + pHi.p);
+ok(pHi.p >= pLo.p, '信任高者总概率不低于信任低者', pLo.p + ' vs ' + pHi.p);
 
-/* ---------- 7. 面板 → 政绩 ---------- */
-console.log('\n[7] 年度治理成效 → 政绩');
-var governanceOffice = require('./_office-fixture')(ST);
-var s7 = governanceOffice('gov', 'M', 9);
-s7.panelY0 = { gdp: s7.panels.gdp, budget: s7.panels.budget, env: s7.panels.env, debt: s7.panels.debt };
-s7.panels.gdp = s7.panelY0.gdp * 1.05;
-s7.panels.budget = s7.panelY0.budget * 1.05;
-s7.panels.env = s7.panelY0.env + 1;
-s7.panels.debt = s7.panelY0.debt * 1.00;
+/* ---------- 7. 政绩只认项目核验（旧 panelYear 已停发） ---------- */
+console.log('\n[7] 项目核验政绩 / 面板不再折政绩');
+var s7 = ST.rt.engine.newRun(9, {});
 var pol0 = ST.model.polTotal(s7);
 var r7 = ST.rt.engine.panelYear(s7, []);
-ok(r7 && r7.pol > 0, '实实在在的发展 → 政绩为正', r7 && r7.pol);
-ok(ST.model.polTotal(s7) > pol0, '政绩已入账');
-var s7b = governanceOffice('gov', 'M', 9);
-s7b.panelY0 = { gdp: s7b.panels.gdp, budget: s7b.panels.budget, env: s7b.panels.env, debt: s7b.panels.debt };
-s7b.panels.gdp = s7b.panelY0.gdp * 0.90;
-s7b.panels.budget = s7b.panelY0.budget * 0.90;
-s7b.panels.env = s7b.panelY0.env - 2;
-s7b.panels.debt = s7b.panelY0.debt * 1.20;
-var r7b = ST.rt.engine.panelYear(s7b, []);
-ok(r7b && r7b.pol < 0, '经济下滑、债务攀升 → 政绩为负', r7b && r7b.pol);
-ok(s7.panelY0 && near(s7.panelY0.gdp, s7.panels.gdp), '年度基线已刷新到下一年');
+ok(r7 && r7.pol === 0 && r7.scope === 'matter-core',
+  '新核心下 panelYear 停发（静态面板不折政绩）', JSON.stringify(r7));
+ok(ST.model.polTotal(s7) === pol0, 'panelYear 不入政绩账');
+var core7 = s7.core2;
+var rej = ST.svc.matterCore.applyLedger(core7, { source: 'qa', reason: '普通处置想直接给政绩',
+  achievement: { amount: 30, kind: 'option' } });
+ok(rej.entry.rejectedAchievement && core7.ledgers.achievement === 0,
+  '普通选项政绩被拒绝（须长期核验）');
+var acc7 = ST.svc.matterCore.applyLedger(core7, { source: 'qa', reason: '项目建成核验',
+  achievement: { amount: 42, kind: 'project-completed', projectId: 'qa-p1', account: 'line' } });
+ok(acc7.ok && core7.ledgers.achievement === 42, '项目建成核验政绩入五本账');
+ST.svc.matterCore.syncAttrs(s7);
+ok(ST.model.polTotal(s7) === pol0 + 42, '核验政绩同步进晋升政绩账 polLedger',
+  ST.model.polTotal(s7) + ' vs ' + (pol0 + 42));
+ST.svc.matterCore.syncAttrs(s7);
+ok(ST.model.polTotal(s7) === pol0 + 42, '重复同步不双记政绩');
+var claw = ST.svc.matterCore.applyLedger(core7, { source: 'qa', reason: '项目烂尾追扣',
+  achievement: { amount: -12, kind: 'project-failed-clawback', projectId: 'qa-p1', account: 'line' } });
+ok(claw.ok && core7.ledgers.achievement === 30, '烂尾追扣政绩');
 
 /* ---------- 8. 条线面板区分 ---------- */
 console.log('\n[8] 条线区分度');

@@ -431,6 +431,24 @@
    * 局终开新局前都可查；开新局即新档案。 */
   var RISK_CLEAR = { warn: 0.60, demerit: 0.55, major: 0.50, demote: 0.45 };
 
+  /* 审查清账同步扣 core 风险账（审计3）：attrs.risk 每月被
+   * matterCore.syncAttrs 以 core.ledgers.risk 覆盖，只清 attrs
+   * 等于没清。经 applyLedger 入账留痕，attrs 同步到清账后值；
+   * 未审结事实的风险底线在 resolveReview 末尾统一抬回。 */
+  function clearRisk(s, factor, reason) {
+    if (!s.attrs || typeof s.attrs.risk !== 'number') return;
+    var core = s.core2, MC = ST.svc.matterCore;
+    var base = core && core.ledgers && typeof core.ledgers.risk === 'number' ?
+      core.ledgers.risk : s.attrs.risk;
+    var target = Math.round(base * factor * 10) / 10;
+    if (core && core.ledgers && MC && MC.applyLedger && target !== base) {
+      MC.applyLedger(core, { source: 'discipline-review-clear',
+        reason: reason, effects: { risk: Math.round((target - base) * 10) / 10 } });
+      target = core.ledgers.risk;
+    }
+    s.attrs.risk = target;
+  }
+
   PUN.ATT_NAME = ATT_NAME;
 
   /* 累计尚未经过司法裁判的已核实涉腐所得；行政审结和退赃不删金额。
@@ -567,7 +585,7 @@
       }
       /* 撤职以下处分下达 → 廉洁风险值大幅降低（清账） */
       var cf = RISK_CLEAR[t.key];
-      if (cf && typeof s.attrs.risk === 'number') s.attrs.risk = Math.round(s.attrs.risk * cf * 10) / 10;
+      if (cf) clearRisk(s, cf, '审查处分下达清账：已核实事实结案，风险账按处分档位核减');
       facts.forEach(function (e) {
         e.status = exempt.indexOf(e) >= 0 ? 'exempt' : 'handled';
         e.closedAt = { y: s.date.y, m: s.date.m };
@@ -579,7 +597,15 @@
       exempt.forEach(function (e) {
         e.status = 'exempt'; e.closedAt = { y: s.date.y, m: s.date.m }; e.outcome = 'none';
       });
-      if (typeof s.attrs.risk === 'number') s.attrs.risk = Math.round(s.attrs.risk * 0.9 * 10) / 10;
+      clearRisk(s, 0.9, '审查通过清账：未发现应予处分事实，风险账小幅核减');
+      if (!facts.length) {
+        /* 无事实审查拉长例行间隔（审计3二选一选此项）：保底计时
+         * 推后12个月，高风险无事实也不再反复弹窗；新事实出现时
+         * 审查仍由事实年龄/概率触发，不受此冷却影响。 */
+        var ny = s.date.y + Math.floor((s.date.m - 1 + 12) / 12);
+        var nm = ((s.date.m - 1 + 12) % 12) + 1;
+        s._lastReviewAt = { y: ny, m: nm };
+      }
     }
     /* 本次已核实的线索结案；未纳入本次审查的实际违规保留，不被一并清账。 */
     var remaining = PUN.pendingEvidence(s);
@@ -590,7 +616,21 @@
     Object.keys(closedNatures).forEach(function (n) {
       if (!remaining.some(function (e) { return e.nature === n; })) PUN.clearNature(s, n);
     });
-    if (s.attrs) s.attrs.risk = Math.max(s.attrs.risk || 0, PUN.riskFloor(s));
+    if (s.attrs) {
+      var floor = PUN.riskFloor(s);
+      if ((s.attrs.risk || 0) < floor) {
+        var core2 = s.core2, MC2 = ST.svc.matterCore;
+        if (core2 && core2.ledgers && MC2 && MC2.applyLedger &&
+            core2.ledgers.risk < floor)
+          MC2.applyLedger(core2, { source: 'discipline-review-floor',
+            reason: '未审结违规事实风险底线：风险账抬至底线',
+            effects: { risk: Math.round((floor - core2.ledgers.risk) * 10) / 10 } });
+        s.attrs.risk = core2 && core2.ledgers ?
+          Math.max(core2.ledgers.risk, floor) : floor;
+      }
+      /* 与 syncAttrs 的 reviewRisk 差额逻辑对齐，防已清风险复活。 */
+      if (s.core2) s.core2.lastSyncedReviewRisk = s.reviewRisk || 0;
+    }
     if (exempt.length && filed) note += '；另' + exempt.length + '项有合理说明的轻微程序瑕疵免予处分';
 
     /* 审查记录（晋升页「处分记录」可查） */

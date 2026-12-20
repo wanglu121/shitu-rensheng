@@ -209,6 +209,14 @@
       slotsTo: 10,              /* 冷岗翻身候选数 */
       rotateCoreBias: 1.2,      /* 冷岗未晋升者，轮岗向候选 pv ×1.2（优先出二线） */
       note: 'm16562④/A4：冷岗翻身 8→10；score.js coldPostRevive 段为同义配置，以本段为准'
+    },
+
+    /* 来源座位路径表参数（审计 P1）：常委副职概率按来源座位分档，
+     * 主席席只在空缺轮次进中央交流池。路径权重表在 offers.pathPool。 */
+    pathPools: {
+      cmtViceP: { partyChief: 0.65, govChief: 0.35, generic: 0.40, ministry: 0.25 },
+      chairmanVacancyP: 0.15,
+      note: '县长以副市长为主、县委书记常委口更重；部委处长下地方班子为少数席'
     }
   };
 
@@ -319,3 +327,4 @@
 })(typeof window !== 'undefined'
    ? (window.ST = window.ST || {})
    : (global.ST = global.ST || {}));
+

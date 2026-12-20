@@ -46,7 +46,7 @@
   function _set(key, value) { if (!key) return false; try { return localStorage.setItem(key, value) !== false; } catch (e) { return false; } }
   function _del(key) { if (!key) return false; try { return localStorage.removeItem(key) !== false; } catch (e) { return false; } }
   function writeState(key, s) {
-    try { return _set(key, JSON.stringify(compact(s))); } catch (e) { return false; }
+    try { return _set(key, JSON.stringify(s)); } catch (e) { return false; }
   }
 
   /* 格式检查：带 v 标记的状态体才算存档 */
@@ -56,6 +56,50 @@
     try { s = JSON.parse(raw); } catch (e) { return null; }
     if (!s || typeof s !== 'object' || !s.v) return null;
     return s;
+  }
+
+  /* core2（新事务核心）结构校验：导入砖档的根源是此前完全不查 core2，
+   * 坏档导入后 ensure() 静默重置五本账/项目/班子。现导入前逐项查，
+   * 返回中文原因（null=合格），importText 把原因抛给 UI 提示玩家。 */
+  function core2Problem(s) {
+    function obj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
+    function num(v) { return typeof v === 'number' && isFinite(v); }
+    function objs(v) { return Array.isArray(v) && v.every(obj); }
+    if (!obj(s) || !obj(s.core2))
+      return '缺少新核心数据 core2（旧版存档或存档码不完整），请用当前版本重新导出后再导入';
+    var c = s.core2;
+    if (c.schema !== 3 && c.schema !== 2)
+      return 'core2 版本不受支持（schema=' + c.schema + '），请用当前版本重新导出';
+    if (!num(c.month) || c.month < 0) return 'core2.month 无效';
+    if (!obj(c.ledgers)) return 'core2 缺少五本账 ledgers';
+    var badLedger = ['trust', 'team', 'rep', 'risk'].filter(function (k) {
+      return !num(c.ledgers[k]) || c.ledgers[k] < 0 || c.ledgers[k] > 100;
+    });
+    if (badLedger.length) return 'core2 五本账数值无效：' + badLedger.join('、');
+    if (!num(c.ledgers.achievement)) return 'core2 政绩账 achievement 无效';
+    if (!objs(c.matters)) return 'core2.matters 不是事项数组';
+    if (!c.matters.every(function (m) {
+      return typeof m.id === 'string' && typeof m.status === 'string';
+    })) return 'core2.matters 有事项缺 id/status';
+    if (!objs(c.projects)) return 'core2.projects 不是项目数组';
+    if (!c.projects.every(function (pr) {
+      return typeof pr.id === 'string' && typeof pr.name === 'string' &&
+        num(pr.progress) && typeof pr.status === 'string';
+    })) return 'core2.projects 有项目缺 id/name/progress/status';
+    if (!obj(c.perfYear) || !num(c.perfYear.weighted) || !num(c.perfYear.weight) ||
+        !objs(c.perfYear.items)) return 'core2.perfYear 绩效年账结构无效';
+    var arrFields = ['ledgerEntries', 'achievementLedger', 'riskLedger',
+      'resultLog', 'perfHistory', 'consequences'];
+    for (var i = 0; i < arrFields.length; i++) {
+      var k = arrFields[i];
+      if (c[k] != null && !Array.isArray(c[k])) return 'core2.' + k + ' 不是数组';
+    }
+    if (c.team != null && (!obj(c.team) || !objs(c.team.members)))
+      return 'core2.team 班子结构无效';
+    if (c.grassrootsCadres != null &&
+        (!obj(c.grassrootsCadres) || !objs(c.grassrootsCadres.cadres)))
+      return 'core2.grassrootsCadres 基层干部结构无效';
+    return null;
   }
 
   function validImport(s) {
@@ -86,7 +130,7 @@
       num(s.lv) && s.lv >= 0 && s.lv < (ST.cfg.ranks.count || 14) && Math.floor(s.lv) === s.lv &&
       num(s.age) && num(s.stats.months) && s.stats.months >= 0 &&
       ['rep', 'sub', 'net', 'health'].every(function (k) { return num(s.attrs[k]); });
-    if (!core || !safeTree(s, 0) || !optional(s.name, function (x) { return typeof x === 'string'; })) return false;
+    if (!core || !safeTree(s, 0) || core2Problem(s) || !optional(s.name, function (x) { return typeof x === 'string'; })) return false;
     if (!objectArrays(s, ['polLedger', 'projects', 'chains', 'punish', 'docs', 'cvLog', 'perfLog',
         'postHis', 'careerPosts', 'dutyLedger', 'reviewLog', 'followQueue', 'followBacklog',
         'followHandover', 'people', 'pool', 'assetLog', 'loans', 'trapLedger', '_deferredIncidents',
@@ -492,6 +536,16 @@
 
   function prepare(s) {
     if (!s || typeof s !== 'object') return null;
+    /* 本地读档遇 core2 缺失/损坏：不再静默重置——挂 _saveNotice 由 UI 明示，
+     * 事务账按当前岗位重建，人事/资产/履历保留。导入路径则直接拒绝（见 importText）。 */
+    var c2p = core2Problem(s);
+    if (c2p) {
+      s._saveNotice = '存档的新核心数据有问题（' + c2p + '）。事务账已按当前岗位重建，' +
+        '人事、资产与履历保留；如有当前版本导出的存档码，建议重新导入。';
+      if (ST.svc.matterCore && ST.svc.matterCore.init) {
+        try { ST.svc.matterCore.init(s); } catch (e) { /* 留给 ensure 兜底，提示已挂 */ }
+      }
+    }
     if (ST.svc.terms) ST.svc.terms.migrate(s);
     var oldPost = s.rankSystem !== 'foundation' && s.post && Object.assign({}, s.post);
     migrateBand(s);
@@ -696,9 +750,11 @@
       return ok;
     },
 
+    core2Problem: core2Problem,
+
     /* 导出：把当前进度转成一串 base64 文本（旧版 import/export） */
     exportText: function (s) {
-      var json = JSON.stringify(compact(s));
+      var json = JSON.stringify(s);
       return btoa(unescape(encodeURIComponent(json)));
     },
 
@@ -711,8 +767,10 @@
       } catch (e) {
         throw new Error('存档码格式不对');
       }
-      if (!s || !s.v) throw new Error('存档格式不对');
-      if (!validImport(s)) throw new Error('存档缺少必要的游戏状态或数值无效');
+      if (!s || !s.v) throw new Error('存档格式不对：缺少版本标记 v');
+      var c2prob = core2Problem(s);
+      if (c2prob) throw new Error('存档导入被拒绝：' + c2prob);
+      if (!validImport(s)) throw new Error('存档缺少必要的游戏状态或数值无效（请确认存档码完整、由当前版本导出）');
       if (slot == null) slot = 'auto';
       return R.save.slotWrite(s, slot);
     }

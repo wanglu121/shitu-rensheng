@@ -78,7 +78,7 @@ delete legacy.careerPosts;
 delete legacy.decisionCases;
 check(save.importText(save.exportText(legacy), 2), true, '旧版字段缺省仍可导入');
 const old = save.slotRead(2);
-check(old.attrs.risk, 25, '旧版廉洁属性迁移');
+check(old.attrs.risk, old.core2.ledgers.risk, '风险以五本账为真源（旧廉洁属性不再覆盖）');
 check(old.monthEvents, legacy.monthEvents, '旧版当月事务原样恢复');
 assert.doesNotThrow(() => ST.rt.engine.nextMonth(old));
 checks++;

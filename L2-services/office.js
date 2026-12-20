@@ -14,7 +14,9 @@
     var stamp = [lv, p.band, p.platformType, p.sys, p.title, p.kind, p.dept, p.deptName, p.lineOrg, p.orgClass, p.line, p.standing,
       p.core, p.circle, p.signal, p.pv, p.idle,
       p.prov, p.city, p.county, p.town, p.org && p.org.top, p.org && p.org.mid, p.org && p.org.sec, p.org && p.org.sub,
-      p.seat, Array.isArray(p.areas) ? p.areas.join(',') : '', p.highConfig && p.highConfig.seat].join('|');
+      p.seat, p.seatNo, Array.isArray(p.hats) ? p.hats.join(',') : '',
+      Array.isArray(p.areas) ? p.areas.join(',') : '',
+      p.highConfig && p.highConfig.localBand, p.highConfig && p.highConfig.seat].join('|');
     var cached = identities.get(p);
     if (cached && cached.stamp === stamp) return cached.value;
     var sys = C.postSys(p), band = p.band || 'county', title = String(p.title || '');
@@ -83,6 +85,16 @@
       core: postCore, circle: typeof p.circle === 'number' ? p.circle : 0,
       signal: signal, pv: typeof p.pv === 'number' ? p.pv : null, idle: !!p.idle,
       sys: sys, kind: kind, title: title, dept: dept, inner: inner, areas:areas,
+      /* 真实落岗身份包透传（纵向收官审计阻断1）：sysCandidate 的裸标题
+       * （主席/副总理/副主任/院长/书记）本身分不出席位，seat/seatNo/
+       * hats/highConfig 才是席位真源，下游 seatProfileFor/playerTeamRole
+       * 必须优先按这些字段判定，不再靠标题反推。deptName 供简报与
+       * 非条线文本用真实机关名，不再泛称局机关/中央机关。 */
+      seat: p.seat || null, seatNo: p.seatNo == null ? null : p.seatNo,
+      hats: Array.isArray(p.hats) ? p.hats.slice() : [],
+      highConfig: p.highConfig ? { localBand: p.highConfig.localBand || null,
+        seat: p.highConfig.seat || null } : null,
+      deptName: p.deptName || dept,
       committee: committee, govHead: govHead, standing: standing, requires: req, scope: scope,
       line: line, unitSupport: unitSupport, role: role, authority: authority, duty: duty,
       leader: ['staff', 'clerk'].indexOf(kind) < 0,

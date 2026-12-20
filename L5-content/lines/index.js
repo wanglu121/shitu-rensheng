@@ -54,7 +54,9 @@
         throw new Error('模板 ' + (t.id || '#' + i) + ' 缺少合法 affair 声明' +
           '（应为 ' + AFFAIRS.join('/') + ' 之一；见 L0-config/fitness.js）');
       }
-      if (t.variants) {
+      /* 目录期按需组装的模板带 vkeys：变体 affair 由 buildVariants 按角色派生
+       * （C=executive，其余 supervisory，均合法），不在登记期触发组装校验。 */
+      if (!t.vkeys && t.variants) {
         var vk = Object.keys(t.variants);
         for (var q = 0; q < vk.length; q++) {
           if (AFFAIRS.indexOf(t.variants[vk[q]].affair) < 0) {
@@ -70,7 +72,16 @@
        * 而 generate.pushableOne / C.byCell 等老代码按 t.roles / t.phase 粗筛。
        * 这里把「服务格位并集」与「代表 phase / opts」补上，避免主题族被判成
        * 无角色模板（抽进池却推不上桌）。变体键支持 'M' / 'M@gov' 两维。 */
-      if (t.variants) {
+      if (t.vkeys) {
+        /* 按需组装模板：roles 由 vkeys 派生（与变体键同序同集），不触发组装；
+         * phase/opts/size 目录期已在模板上（pack 原字段），无需读首变体。 */
+        var seen2 = {}, rs2 = [];
+        for (var j2 = 0; j2 < t.vkeys.length; j2++) {
+          var k2 = t.vkeys[j2], at2 = k2.indexOf('@'), r2 = at2 < 0 ? k2 : k2.slice(0, at2);
+          if (!seen2[r2]) { seen2[r2] = 1; rs2.push(r2); }
+        }
+        t.roles = rs2;
+      } else if (t.variants) {
         var keys = Object.keys(t.variants), seen = {}, rs = [];
         for (var j = 0; j < keys.length; j++) {
           var k = keys[j], at = k.indexOf('@'), r = at < 0 ? k : k.slice(0, at);

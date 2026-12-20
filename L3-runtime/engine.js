@@ -283,7 +283,9 @@
   /* ---------------- 月推进 ---------------- */
   E.nextMonth = function (s) {
     var log = [];
-    if (s.over) return { state: s, log: log, yearEnd: null, over: s.over };
+    /* 处分撤职/开除在 punish 里落 s.over（无 y/m、无 settlement）：
+     * 下一次推进先补齐终局结算，不让结局卡读到半成品。 */
+    if (s.over) { E.finalizeOver(s); return { state: s, log: log, yearEnd: null, over: s.over }; }
 
     if (ST.svc.career) ST.svc.career.observe(s);
     s.date.m++;
@@ -296,25 +298,25 @@
     if (ST.svc.matterCore) ST.svc.matterCore.syncAttrs(s);
     var ye = newYear ? E.yearEnd(s, { retiring: retiring }) : null;
     if (ye) log = log.concat(ye.log);
-    if (retiring && !s.over) {
-      s.over = { y: s.date.y, m: s.date.m, reason: 'retire', ending: E.endingFor(s) };
-      log.push(RP.retireEnd(E.retireAge(s)));
-    }
-    if (s.over) return { state: s, log: log, yearEnd: ye, over: s.over };
+    if (s.over) { E.finalizeOver(s); return { state: s, log: log, yearEnd: ye, over: s.over }; }
 
     /* 健康归零出局（2.5 结局第 3 档「鞠躬尽瘁」的触发口，2026-12-15 用户裁定加回）。
      * 健康只减不增（3.1.1）、恢复全靠玩家主动休整（rest.js）。事件与 Δ 结算的
      * 保护线把健康夹在 healthMin(10)——即「病倒住院」的边缘；到这一步还没把
      * 身体当回事（不来一次 rest/sanatorium），下月开局即倒在工作岗位上。
-     * 放在 yearEnd 之后、当月一切判定之前：健康归零优先于退休（履职到最后一月）。 */
+     * 优先级（2026-12-20 审计修复）：健康归零优先于同月到龄退休——倒在任上
+     * 不是平安退休。待处理处分（未解除处分/待审查/待审证据）存在时不归
+     * 「鞠躬尽瘁」，由 endingFor 首命中落「履薄而终」。 */
     if (s.attrs && typeof s.attrs.health === 'number' && s.attrs.health <= (ST.cfg.settle.guard.healthMin || 10)) {
-      var tiersH = (ST.cfg.ending && ST.cfg.ending.tiers) || [];
-      var tierH = null;
-      for (var th = 0; th < tiersH.length; th++) if (tiersH[th].key === 'exhausted') { tierH = tiersH[th]; break; }
-      s.over = { y: s.date.y, m: s.date.m, reason: 'health', ending: tierH };
+      E.finalizeOver(s, { reason: 'health' });
       log.push(RP.healthCollapse());
       return { state: s, log: log, yearEnd: ye, over: s.over };
     }
+    if (retiring && !s.over) {
+      E.finalizeOver(s, { reason: 'retire' });
+      log.push(RP.retireEnd(E.retireAge(s)));
+    }
+    if (s.over) return { state: s, log: log, yearEnd: ye, over: s.over };
 
     /* 到期反馈计入当下年度，不重复记原事件件数；在审查与新月投放前兑现。 */
     /* 旧 decisionCases 已退役：后果到期由 Matter consequence queue 统一处理。 */
@@ -814,7 +816,7 @@
           /* 辞退也是职务变化：任命模板套不上（免职通知与任职通知是两种公文），
            * 按 2026-11-09 定做的《辞退决定》模板补红头（2026-11-09 用户定做）。 */
           archiveDismissDocs(s, postSnap(s), { quit: true });
-          s.over = { y: s.date.y, m: s.date.m, reason: 'dismiss', ending: tierD };
+          E.finalizeOver(s, { reason: 'dismiss', ending: tierD });
           log.push(RP.trainingDismiss());
           pushDoc(s, { kind: '辞退', title: '劝退', summary: '两度培训考核不合格，按 4.4 予以劝退' });
           /* 完整旧年度仍需完成薪酬与资产结算，退休/劝退月份不再发在岗月薪。 */
@@ -1260,29 +1262,137 @@
 
   E.refreshEvents = refreshEvents;
 
-  /* ---------------- 结局判定（M0 简化：只分到龄退休档位） ---------------- */
-  E.endingFor = function (s) {
-    var list = cfg().ending && cfg().ending.tiers, i, t;
-    var lv = s.lv;
-    var hasDemerit = false;
-
-    for (i = 0; i < (s.punish || []).length; i++) {
-      var p = s.punish[i];
-      if (p && (p.key === 'demerit' || p.key === 'major' || p.key === 'demote' || p.key === 'dismiss' || p.key === 'expel')) hasDemerit = true;
+  /* ---------------- 结局判定（七档首命中，2026-12-20 审计修复） ----------------
+   * 旧实现用自创职级带（lv>=8 prov / lv>=6 bureau）与 ending.js 七档表错位，
+   * 且表本身有空洞（lv10 口碑75 无档），13 局全落平安落地。现按 tiers 的
+   * 结构化 cond.when 树自上而下首命中；口碑门槛保留，政绩分档作或条件
+   * （终局口碑被月度回归基线 52 牵引够不着 70，政绩是长期核验累计）。 */
+  function endingContext(s, ctx) {
+    ctx = ctx || {};
+    var over = s.over || {};
+    var reason = ctx.reason || over.reason || 'retire';
+    var demeritKeys = (cfg().ending && cfg().ending.rule.demeritOrAbove) ||
+      ['demerit', 'major', 'demote', 'dismiss', 'expel'];
+    var hasDemerit = (s.punish || []).some(function (p) {
+      return p && demeritKeys.indexOf(p.key) >= 0;
+    });
+    var pending = false;
+    if (ST.svc.punish) {
+      try {
+        pending = (ST.svc.punish.active && ST.svc.punish.active(s).length > 0) ||
+          (ST.svc.punish.pendingEvidence && ST.svc.punish.pendingEvidence(s).length > 0);
+      } catch (e) { pending = false; }
     }
-
-    /* 到龄退休的档位：履薄而终 / 平安落地 / 功成身退 / 名垂一方（自上而下第一条命中） */
-    var band = lv >= 8 ? 'prov' : (lv >= 6 ? 'bureau' : (lv >= 4 ? 'div' : 'low'));
-    var key;
-    if (hasDemerit) key = 'thin';
-    else if (band === 'prov' && s.attrs.rep >= 85) key = 'renowned';
-    else if (band === 'prov' || band === 'bureau') { key = s.attrs.rep >= 70 ? 'retired' : 'safe'; }
-    else key = 'safe';
-
-    if (list) {
-      for (i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
+    if (s.pendingReview) pending = true;
+    var rep = s.core2 && s.core2.ledgers && typeof s.core2.ledgers.rep === 'number'
+      ? s.core2.ledgers.rep : (s.attrs && s.attrs.rep) || 0;
+    var pol = 0;
+    try { pol = ST.model && ST.model.polTotal ? ST.model.polTotal(s) : 0; } catch (e) { pol = 0; }
+    if (s.core2 && s.core2.ledgers && typeof s.core2.ledgers.achievement === 'number')
+      pol = Math.max(pol, s.core2.ledgers.achievement);
+    var bzTab = (cfg().score && cfg().score.bz) || [];
+    var idx = s.lv <= 2 ? 0 : (s.lv <= 4 ? 1 : (s.lv <= 6 ? 2 :
+      (s.lv <= 8 ? 3 : (s.lv <= 10 ? 4 : 5))));
+    var bz = (bzTab[idx] && bzTab[idx].bz) || 420;
+    var judicial = ctx.judicialConviction != null ? ctx.judicialConviction
+      : !!(over.judgment || (reason === 'expel' && over.transfer));
+    return {
+      reason: reason,
+      lv: ctx.lv != null ? ctx.lv : s.lv,
+      reputation: ctx.reputation != null ? ctx.reputation : rep,
+      achievement: ctx.achievement != null ? ctx.achievement : pol,
+      achievementRatio: ctx.achievementRatio != null ? ctx.achievementRatio : pol / bz,
+      hasDemerit: ctx.hasDemerit != null ? ctx.hasDemerit : hasDemerit,
+      pendingDiscipline: ctx.pendingDiscipline != null ? ctx.pendingDiscipline : pending,
+      judicialConviction: judicial,
+      healthZero: ctx.healthZero != null ? ctx.healthZero : reason === 'health',
+      normalRetire: ctx.normalRetire != null ? ctx.normalRetire : reason === 'retire',
+      outType: ctx.outType || (reason === 'dismiss' || reason === 'expel' ? reason : null)
+    };
+  }
+  function endingMatch(when, c) {
+    if (!when) return false;
+    return Object.keys(when).every(function (k) {
+      var v = when[k];
+      if (k === 'anyOf') return v.some(function (w) { return endingMatch(w, c); });
+      if (k === 'allOf') return v.every(function (w) { return endingMatch(w, c); });
+      if (k === 'not') return !endingMatch(v, c);
+      if (k === 'judicialConviction') return c.judicialConviction === v;
+      if (k === 'outType') return v.indexOf(c.outType) >= 0;
+      if (k === 'healthZero') return c.healthZero === v;
+      if (k === 'pendingDiscipline') return c.pendingDiscipline === v;
+      if (k === 'normalRetire') return c.normalRetire === v;
+      if (k === 'maxDiscipline') return v === null ? !c.hasDemerit : c.hasDemerit;
+      if (k === 'lvMin') return c.lv >= v;
+      if (k === 'lvMax') return c.lv <= v;
+      if (k === 'reputationMin') return c.reputation >= v;
+      if (k === 'reputationBelow') return c.reputation < v;
+      if (k === 'achievementRatioMin') return c.achievementRatio >= v;
+      if (k === 'achievementRatioBelow') return c.achievementRatio < v;
+      return false;
+    });
+  }
+  E.endingContext = endingContext;
+  E.endingFor = function (s, ctx) {
+    var list = (cfg().ending && cfg().ending.tiers) || [];
+    var c = endingContext(s, ctx);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].cond && endingMatch(list[i].cond.when, c)) return list[i];
     }
-    return { key: key, name: '平安落地', phrase: '' };
+    /* when 树已覆盖全部组合（验证脚本全网格实测）；兜底不静默造档名。 */
+    return list.filter(function (t) { return t.key === 'safe'; })[0] ||
+      { key: 'safe', name: '平安落地', phrase: '' };
+  };
+
+  /* 终局落定唯一入口：补 y/m、定档、接 careerSettlement 存 settlement。
+   * punish 撤职/开除路径只写 {reason, ending[, judgment]}，由 nextMonth
+   * 顶部或结局卡渲染前调用本函数补齐（幂等）。 */
+  E.finalizeOver = function (s, over) {
+    if (!s) return null;
+    if (over) s.over = Object.assign({}, s.over || {}, over);
+    if (!s.over) return null;
+    if (ST.svc.matterCore && ST.svc.matterCore.syncAttrs) {
+      try { ST.svc.matterCore.syncAttrs(s); } catch (e) { /* 结算呈现不阻断终局 */ }
+    }
+    if (s.over.y == null) s.over.y = s.date && s.date.y;
+    if (s.over.m == null) s.over.m = s.date && s.date.m;
+    if (!s.over.reason) s.over.reason = 'retire';
+    if (!s.over.ending) s.over.ending = E.endingFor(s, { reason: s.over.reason });
+    var months = (s.stats && s.stats.months) || 0;
+    s.over.years = Math.round(months / 12 * 10) / 10;
+    s.over.age = s.age;
+    s.over.lv = s.lv;
+    var pp = ST.svc.postpath;
+    s.over.fullTitle = (pp && pp.fullTitle) ? pp.fullTitle(s)
+      : ((s.post && (s.post.title || s.post.deptName)) || '');
+    if (!s.over.settlement && ST.svc.matterCore && ST.svc.matterCore.careerSettlement && s.core2) {
+      try {
+        var profile = ST.svc.matterCore.profileForState
+          ? ST.svc.matterCore.profileForState(s) : s.core2.seatProfile;
+        s.over.settlement = ST.svc.matterCore.careerSettlement(s.core2, profile);
+      } catch (e) { s.over.settlement = null; }
+    }
+    return s.over;
+  };
+
+  /* 主席（lv13）任满 60 月任期结算：任期锚读 stats.months-lastMoveMonth，
+   * 与 matter-core 任期口径一致；确认连任后下一任期再满 60 月才再弹。 */
+  E.chairTermDue = function (s) {
+    if (!s || s.over || s.lv !== 13) return null;
+    var served = Math.max(0, ((s.stats && s.stats.months) || 0) - (s.lastMoveMonth || 0));
+    var acked = s.chairTermAckedThrough || 0;
+    if (served < 60 || served < acked + 60) return null;
+    return { servedMonths: served, termNo: Math.floor(served / 60),
+      settlement: (ST.svc.matterCore && ST.svc.matterCore.careerSettlement && s.core2)
+        ? ST.svc.matterCore.careerSettlement(s.core2,
+            ST.svc.matterCore.profileForState ? ST.svc.matterCore.profileForState(s) : null)
+        : null };
+  };
+  E.ackChairTerm = function (s) {
+    if (!s) return false;
+    var served = Math.max(0, ((s.stats && s.stats.months) || 0) - (s.lastMoveMonth || 0));
+    s.chairTermAckedThrough = Math.floor(served / 60) * 60;
+    return true;
   };
 
   /* 本局是否已结束 */

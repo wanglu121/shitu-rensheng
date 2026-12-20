@@ -81,7 +81,13 @@ function exercise(ls, label) {
 function state(name) {
   return { v: 'm0.1', lv: 0, name: name || '测试员', age: 22,
     date: { y: 1, m: 1 }, post: {}, attrs: { rep: 60, sub: 60, net: 30, health: 90 },
-    panels: {}, stats: { months: 0 }, perf: {}, polLedger: [] };
+    panels: {}, stats: { months: 0 }, perf: {}, polLedger: [],
+    core2: { schema: 3, month: 1, matters: [], projects: [],
+      ledgers: { trust: 50, team: 55, rep: 52, risk: 18, achievement: 0 },
+      perfYear: { weighted: 0, weight: 0, items: [] },
+      ledgerEntries: [], achievementLedger: [], riskLedger: [],
+      resultLog: [], perfHistory: [], consequences: [], team: null,
+      grassrootsCadres: null } };
 }
 function exerciseSave(sb) {
   var save = sb.ST.rt.save, s = state();
@@ -198,7 +204,7 @@ function run() {
     save.slotWrite(before, 0);
     [{ v: 1 }, Object.assign(state(), { date: { y: 1, m: 13 } }),
       Object.assign(state(), { lv: -1 }), Object.assign(state(), { attrs: {} })].forEach(function (s) {
-      assert.throws(function () { save.importText(save.exportText(s), 0); }, /游戏状态/);
+      assert.throws(function () { save.importText(save.exportText(s), 0); }, /存档/);
       assert.strictEqual(save.slotRead(0).name, '正常档');
     });
   });

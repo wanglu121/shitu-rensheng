@@ -18,6 +18,7 @@
     "platform/tests/",
     "platform/android/app/src/main/assets/",
     "platform/android/app/build/",
-    "node_modules/"
+    "node_modules/",
+    "L5-content/bundle/"
   ]
 }
