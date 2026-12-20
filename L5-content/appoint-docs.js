@@ -60,6 +60,28 @@
   /* 候选岗位可能换辖区（晋升到市/省），地名按候选 band 取，缺省回落到现任（m15060） */
   function bandOfC(s, c) { return (c && c.band) || bandOf(s); }
 
+  /* 高配席（市委常委/副市长兼县委书记、省委常委/副省长兼市委书记）：
+   * 候选 band 是上级层级，实质机关在下级辖区。文书必须按两顶职务分别
+   * 行文——常委/副职归上级、书记归下级、民大主任归下级民代会，
+   * 不能按 band 把人写成上级委员会书记/上级民大主任（错座假结论）。 */
+  function highInfo(s, c) {
+    if (!c || !c.highConfig) return null;
+    var localBand = c.highConfig.localBand;
+    var st = candState(s, c);
+    var localPlace = AP.place(st, false, localBand);
+    var upperPlace = AP.place(st, false, c.band);
+    return { seat: c.highConfig.seat, localBand: localBand, upperBand: c.band,
+      localPlace: localPlace, upperPlace: upperPlace,
+      localCmt: cmtNameAt(localBand, localPlace),
+      upperCmt: cmtNameAt(c.band, upperPlace),
+      viceTitle: c.band === 'province' ? '副省长' : '副市长' };
+  }
+  /* 临江高配入局席：省委书记兼政议局委员（hats 带政议局委员） */
+  function isLinjiangSeat(c) {
+    return !!(c && c.band === 'province' && (c.lv || 0) >= 11 &&
+      (c.hats || []).indexOf('政议局委员') >= 0);
+  }
+
   /* 本级 / 上级 地名（按候选层级上推；bandOpt 可显式指定候选 band） */
   AP.place = function (s, up, bandOpt) {
     var p = s.post || {}, band = bandOpt || bandOf(s), self, upper;
@@ -86,7 +108,11 @@
    * A1p=中央委员会；E₁=部门本身（内设处科室自任）。 */
   AP.orgName = function (s, type, c) {
     var band = bandOfC(s, c);
-    var self = AP.place(s, false, band), upper = AP.place(s, true, band);
+    var cs = candState(s, c);
+    var self = AP.place(cs, false, band), upper = AP.place(cs, true, band);
+    var hiOrg = highInfo(s, c);
+    if (hiOrg && type === 'B1') return hiOrg.localPlace + '民众代表大会';
+    if (hiOrg && type === 'B2') return hiOrg.upperPlace + '民大常委会';
     var central = band === 'central';
     var C = ST.cfg && ST.cfg.posts;
     if (C && C.centralPost && C.centralPost(c) && (type === 'A1' || type === 'P1'))
@@ -139,6 +165,10 @@
     var kind = c.kind;
     var sys = postSys(c);
     var P = (ST.cfg && ST.cfg.posts) || null;
+    if (c.highConfig) {
+      /* 常委高配进上级常委会；副职高配（副市长兼县委书记）不进上级常委会 */
+      return { board: false, committee: c.highConfig.seat === 'standing', seat: null };
+    }
     var centralPost = P && P.centralPost && P.centralPost(c);
     if (centralPost) {
       var boardName = centralPost.boards[0] || '';
@@ -680,6 +710,8 @@
      * 代字必须跟着发文机关走——县级检察院的批准文号是「石鼓民大常〔年〕n号」，
      * 不能写成「全国民大常」，否则文号与红头机关对不上（2026-11-08 修正）。 */
     if (type === 'D' && (bnd0 === 'central' || bnd0 === 'province')) pUp = '全国';
+    var hiNo = highInfo(s, c);
+    if (hiNo && type === 'B1') pSelf = shortPlace(hiNo.localPlace);
     return tpl
       .replace(/\{上地\}/g, pUp)
       .replace(/\{地\}/g, pSelf)
@@ -814,6 +846,28 @@
     /* 宪法第 62 条：总理人选由「国家元首提名」；副总理、政务委员、各部部长、
      * 秘书长由「政务院总理提名」。不可一律写「总理提名」（总理不能提名自己）。 */
     var nominator = /^总理$/.test(String(post).replace(/^常务/, '')) ? '国家元首' : '政务院总理';
+    var hi = highInfo(s, c);
+    if (hi) {
+      if (type === 'A1' && hi.seat === 'standing')
+        return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：' + name +
+          '同志任' + hi.upperCmt + '常委。原任职务按有关规定办理。';
+      if (type === 'A1' && hi.seat === 'deputy')
+        return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：' + name +
+          '同志任' + hi.localCmt + '书记，提名为' + hi.upperPlace + hi.viceTitle +
+          '人选。原任职务按有关规定办理。';
+      if (type === 'A1p')
+        return '经' + date + hi.upperCmt + '常委会会议研究决定：' + name + '同志任' +
+          hi.localCmt + '书记。原任职务按有关规定办理。';
+      if (type === 'B1')
+        return '（根据' + hi.localPlace + '第' + jie + '届民众代表大会主席团提名，' +
+          hi.localPlace + '第' + jie + '届民众代表大会第' + ci + '次会议' + date +
+          '通过）选举：' + name + '为' + hi.localPlace + '民大常委会主任。';
+      if (type === 'B2')
+        return '（根据' + hi.upperPlace + '人民政府' +
+          (hi.upperBand === 'province' ? '省长' : '市长') + '提请，' + hi.upperPlace +
+          '民大常委会第' + jie + '届第' + ci + '次会议' + date + '通过）决定任命：' +
+          name + '为' + hi.upperPlace + hi.viceTitle + '。';
+    }
 
     switch (type) {
       case 'A0':
@@ -863,8 +917,10 @@
              * 现实写法「经省委研究决定：××同志任市委委员、常委、副书记」。 */
             var needCmt = (c.type === 'reuse' || c.type === 'promote') && c.prev &&
               !orgMembership(null, c.prev).committee;
+            /* 临江入局席：政议局委员与省委书记两顶职务同文并列，不漏帽 */
+            var hatPrefix = isLinjiangSeat(c) ? '政议局委员、' : '';
             return '经' + date + upCmtTxt(band, upper, central) + '会议研究决定：' + name + '同志任' +
-              cmtNameAt(band, self) + (needCmt ? '委员、常委、' : '') + legal + rankTail + '。原任职务按有关规定办理。';
+              hatPrefix + cmtNameAt(band, self) + (needCmt ? '委员、常委、' : '') + legal + rankTail + '。原任职务按有关规定办理。';
           }
           /* 党委常委兼任的部门正职：这一份只明确**党内身份**（进常委会），
            * 部门职务由本级党委那一份任免，避免两份文件重复同一句话。 */
@@ -951,8 +1007,11 @@
             return '根据' + upCmtName(band, upper, central) + '决定，经' +
               cmtNameAt(band, self) + '全体会议通过：' + name + '同志任' + ptA1p + rankTail + '。';
           }
+          /* 常委兼任部门正职：本级这一份也要写明常委身份，不能只写部长 */
+          var standingPrefix = isStandingDept(c)
+            ? (cmtNameAt(band, self) + '常委，兼任') : '';
           return '经' + date + cmtNameAt(band, self) + '常委会会议研究决定：' + name + '同志任' +
-            ptA1p + rankTail + '。原任职务按有关规定办理。';
+            standingPrefix + ptA1p + rankTail + '。原任职务按有关规定办理。';
         }
         if (central) return '经' + date + '中央委员会（政议局主持日常工作）会议研究决定：任' + name +
           '同志为' + joinDeptLegal(dept, legal) + rankTail + '。原任职务按有关规定免去。';
@@ -1163,6 +1222,11 @@
     var central = band === 'central';
     var legal = sys === 'court' || sys === 'procuratorate' || sys === 'supervisory';
     var POSTS = ST.cfg && ST.cfg.posts;
+    if (c.highConfig) {
+      return c.highConfig.seat === 'standing'
+        ? { seq: ['A1', 'A1p', 'B1'], note: '常委高配兼下级书记：上级委员会决定任常委 → 本级委员会决定任下级书记 → 下级民代会选举民大常委会主任，职务分记' }
+        : { seq: ['A1', 'B2', 'B1'], note: '副职高配兼下级书记：上级委员会决定任下级书记并提名政府副职人选 → 上级民大常委会决定任命副职 → 下级民代会选举民大常委会主任，职务分记' };
+    }
     var seat = POSTS && POSTS.centralPost && POSTS.centralPost(c);
     if (seat) {
       var partyHat = seat.hats.some(function (h) { return /^政议局|^中央纪委第一副书记/.test(h); });
@@ -1422,7 +1486,7 @@
          * 常委部门正职：常委身份已在，不需上级再批准进常委会——本级党委研究决定
          * 兼任即可，只发本级一份（A₁′）（2026-11-14 用户结合现实校准：本级要发文）。 */
         if (isStandingDept(c) && (c.type === 'reuse' || c.type === 'promote') &&
-            c.prev && orgMembership(null, c.prev).committee) {
+            c.prev && c.prev.band === band && orgMembership(null, c.prev).committee) {
           return { seq: ['A1p'], note: '常委兼任部门正职（已有常委身份）：本级委员会研究决定兼任，只发本级一份' };
         }
         if (isStandingDept(c))
@@ -1633,7 +1697,7 @@
     var m = (s.date && s.date.m) || 1;
     var labelSet = ['一', '二', '三', '四', '五'];
     var files = seq.seq.map(function (type, i) {
-      var body = bodyOf(s, type, c);
+      var body = bodyOf(candState(s, c), type, c);
       return {
         label: seq.seq.length > 1 ? ('【文件' + labelSet[i] + '】') : '【任命文件】',
         type: type,
@@ -1943,6 +2007,8 @@
     }
     var pack = AP.build(s, c, from);
     pack.kind = '任免';
+    pack.procedure = '任前公示5个工作日，公示无异议后组织谈话、宣布任命。';
+    pack.note = (pack.note ? pack.note + '；' : '') + pack.procedure;
     pack.dateText = AP.yearOf(s) + '年' + ((s.date && s.date.m) || 1) + '月';
     /* 新岗位在组委会里有席位时，另附一份内部任免文书（组委会任免由批准的
      * 组委会织决定，与政府/民大常委会那几份不是一回事） */

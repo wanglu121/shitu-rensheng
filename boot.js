@@ -74,7 +74,56 @@
       return;
     }
 
-    /* ③ 挂载 */
+    /* ③ 语料懒加载：L5 bundle 逐块动态加载（首屏先出进度，块间让帧），
+     * 全部就绪才挂载——挂载即读存档/开新局供给，语料未齐不能先挂。 */
+    var chunks = ST.lazyCorpus || [];
+    if (chunks.length && !ST._lazyCorpusDone) {
+      loadCorpus(chunks, function () { mount(sum); });
+      return;
+    }
+    mount(sum);
+  }
+
+  function loadCorpus(chunks, done) {
+    var app = document.getElementById('app');
+    var box = document.createElement('div');
+    box.style.cssText = 'max-width:420px;margin:18vh auto 0;padding:24px 22px;text-align:center;' +
+      'font:15px/1.7 -apple-system,"PingFang SC",sans-serif;color:var(--md-sys-color-on-surface,#333);';
+    box.innerHTML = '<div style="font-size:22px;font-weight:700;letter-spacing:.2em;">仕途人生</div>' +
+      '<div id="st-boot-tip" style="margin:14px 0 8px;opacity:.75;">正在加载语料…</div>' +
+      '<div style="height:6px;border-radius:3px;background:rgba(0,0,0,.12);overflow:hidden;">' +
+      '<div id="st-boot-bar" style="height:100%;width:0;background:#8C1F28;transition:width .2s;"></div></div>';
+    if (app) app.appendChild(box);
+    var tip = box.querySelector('#st-boot-tip'), bar = box.querySelector('#st-boot-bar');
+    var i = 0;
+    function next() {
+      if (i >= chunks.length) {
+        ST._lazyCorpusDone = true;
+        if (box.parentNode) box.parentNode.removeChild(box);
+        done();
+        return;
+      }
+      var src = chunks[i];
+      if (tip) tip.textContent = '正在加载语料 ' + (i + 1) + ' / ' + chunks.length + '…';
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = function () {
+        i++;
+        if (bar) bar.style.width = Math.round(i / chunks.length * 100) + '%';
+        /* 让一帧给进度条与输入，避免块间连续解析冻住界面 */
+        if (window.requestAnimationFrame) requestAnimationFrame(function () { setTimeout(next, 0); });
+        else setTimeout(next, 0);
+      };
+      s.onerror = function () {
+        fail('启动失败：语料加载失败', [src + ' 未能加载，请确认安装包完整。']);
+      };
+      document.body.appendChild(s);
+    }
+    next();
+  }
+
+  function mount(sum) {
+    /* ④ 挂载 */
     try {
       ST.view.app.mount(document.getElementById('app'));
     } catch (e) {
@@ -82,12 +131,12 @@
       throw e;
     }
 
-    /* ④ 存储可用性：memory 模式不落盘，必须明确告知玩家，不能静默丢档 */
+    /* ⑤ 存储可用性：memory 模式不落盘，必须明确告知玩家，不能静默丢档 */
     var info = window.ST_STORAGE_INFO;
     if (info && info.persistent === false) {
       warn('当前环境无法保存存档', [
         '浏览器禁用了本地存储（隐私模式或站点数据被拦截），进度只存在内存里，刷新即丢。',
-        '请改用普通窗口打开，或使用已安装的 Windows / Android 版本。'
+        '请改用普通窗口打开，或使用已安装的 Android 版本。'
       ]);
     }
 
