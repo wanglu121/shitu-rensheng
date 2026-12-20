@@ -1,6 +1,6 @@
 {
-  "version": "0.80",
-  "versionCode": 22,
-  "updatedAt": "2026-12-15",
+  "version": "0.81",
+  "versionCode": 23,
+  "updatedAt": "2026-12-20",
   "note": "版本号唯一真源：Android build.gradle 读取本文件；README 头部版本号由 platform/tests/version-consistency.test.js 校验。"
 }
