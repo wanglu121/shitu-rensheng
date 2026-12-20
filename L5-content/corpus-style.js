@@ -22279,8 +22279,11 @@ ST.styleRender = (function () {
       if (txt.indexOf(BOILER) === 0) txt = txt.slice(BOILER.length);
       return txt;
     }
-    var first = T.firstTable[firstSentKey(pack) + '|' + band];
+    var key = firstSentKey(pack);
+    var first = T.firstTable[key + '|' + band];
     if (first == null) return null;
+    /* bundle 恒等条目压成空串（build-corpus.js）：空串即「首句不变」，回填原首句 */
+    if (first === '') first = key;
     var sents = issueSents(pack);
     if (!sents.length) return null;
     return first + '。' + sents.slice(1).join('');
@@ -22313,8 +22316,10 @@ ST.styleRender = (function () {
     var out = null;
     for (var i = 0; i < pack.bandGate.length; i++) {
       var band = pack.bandGate[i];
-      var sb = sceneBody(pack, band);
-      if (sb == null) continue;
+      /* sceneIssue 每档只算一次（原 sceneBody 与 issue 字段各算一遍，目录组装期翻倍） */
+      var issue = sceneIssueOf(pack, band);
+      if (issue == null) continue;
+      var sb = assemble(frameOf(pack), issue, '', '');
       out = out || {};
       var unit = !!(T.unitSet && T.unitSet[pack.id]);
       out[band] = {
@@ -22323,7 +22328,7 @@ ST.styleRender = (function () {
         targetBands: [unit ? band : ADJ[band]],
         title: T.titleTable[pack.title + '|' + band] || pack.title,
         /* sceneIssue：档位适配后的卡点文本，运行时 instBody 重组实情句用 */
-        issue: sceneIssueOf(pack, band),
+        issue: issue,
         body: sb,
         actions: bandActionsOf(pack, band)
       };
