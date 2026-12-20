@@ -1000,6 +1000,19 @@
   P.sysPosts = function (band, lv) {
     if (band === 'central' && lv >= 11) return P.centralSeats(lv);
     var out = [];
+    /* 中央民大专委会/工委会（2026-12-20 wang 修订设定）：除乡镇外
+     * 各级民大均设专委会与工委会，中央专委会主任委员 lv10、
+     * 副主任委员 lv9，是省委书记平级落点与退二线安置席。 */
+    if (band === 'central' && lv === 10) {
+      out.push({ sys: 'peoplecongress', band: band, lv: 10, title: '主任委员',
+        kind: 'chief', dept: '全国民众代表大会专门委员会', standing: false });
+    }
+    if (band === 'central' && lv === 9) {
+      out.push({ sys: 'peoplecongress', band: band, lv: 9, title: '副主任委员',
+        kind: 'deputy', dept: '全国民众代表大会专门委员会', standing: false });
+      out.push({ sys: 'peoplecongress', band: band, lv: 9, title: '主任',
+        kind: 'chief', dept: '全国民众代表大会常务委员会工作委员会', standing: false });
+    }
     if (typeof lv !== 'number' || lv < 0) return out;
     function add(sys, l, title, kind, dept, standing, extra) {
       if (l !== lv) return;

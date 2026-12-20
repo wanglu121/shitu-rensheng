@@ -6092,9 +6092,9 @@ matters: [], projects: []
       { role: 'police', title: '政务委员、政务院组委会成员兼公安部组委会书记、部长', lv: 11, baseLv: 10, mainIdentity: '政务委员、政务院组委会成员', concurrentPost: '公安部组委会书记、部长', govGroup: true, portfolio: '主身份政务委员（副国级）、政务院组委会成员，兼公安部组委会书记、部长（正部级）：公安部全面工作与政法口协调', lines: ['pub'], gov: true, govMember: true },
       { role: 'court', title: '最高人民法院院长', lv: 11, portfolio: '最高人民法院审判工作（列席）', lines: ['court'], attendee: true },
       { role: 'proc', title: '最高人民检察院检察长', lv: 11, portfolio: '最高人民检察院检察工作（列席）', lines: ['proc'], attendee: true },
-      { role: 'npcVice2', title: '全国民大常委会副主任', lv: 11, portfolio: '民大常委会分管工作（列席）', lines: ['npc'], attendee: true },
-      { role: 'npcVice3', title: '全国民大常委会副主任', lv: 11, portfolio: '民大常委会分管工作（列席）', lines: ['npc'], attendee: true },
-      { role: 'npcVice4', title: '全国民大常委会副主任', lv: 11, portfolio: '民大常委会分管工作（列席）', lines: ['npc'], attendee: true }
+      { role: 'npcVice2', title: '全国民大常委会副主任', lv: 11, portfolio: '分管专门委员会与法制工作委员会：法规审议与备案审查', lines: ['npc'], attendee: true },
+      { role: 'npcVice3', title: '全国民大常委会副主任', lv: 11, portfolio: '分管预算工作委员会与监督工作：预决算审查与执法检查', lines: ['npc'], attendee: true },
+      { role: 'npcVice4', title: '全国民大常委会副主任', lv: 11, portfolio: '分管代表工作委员会：代表议案建议与选举联络', lines: ['npc'], attendee: true }
     ].map(function (d) { d.termMonths = MC.CENTRAL_TERM_MONTHS; return d; });
     if (band === 'town') return [
       /* F7九职位包：书记兼民代会主席、副书记兼镇长、副书记兼政法委员、
@@ -9616,6 +9616,107 @@ matters: [], projects: []
     recordRepetition(core, matter);
     return matter;
   }
+  /* 中央双重身份条线槽（2026-12-20 残留清理）：委员/副总理/
+   * 政务委员的条线事项不再用部委运营种子填箱，决策对象升中央
+   * 尺度——全国规则、省份排序、人事布局、改革授权、风险底线。
+   * 对象按分管线取，形态按白名单六类轮换，生涯账防重复。 */
+  var CENTRAL_DUAL_LINE_OBJECTS = {
+    org: ['省部级干部梯队布局', '选人用人全国规则', '编制职数全国总量与省份排序', '干部考核指标体系', '中央与地方干部交流布局', '基层组织建设全国标准'],
+    prop: ['重大政策宣传全国口径', '意识形态阵地责任规则', '出版广播全国监管规则', '舆情处置全国分级标准', '宣传资源省份排序', '文化改革授权边界'],
+    united: ['民族宗教工作全国部署', '民营经济政策全国口径', '新的社会阶层人士工作规则', '港澳台侨工作布局', '统战资源排序与授权', '宗教活动场所管理规则'],
+    polaff: ['政法工作全国规则', '执法司法监督全国标准', '信访工作全国排序', '社会治安防控全国布局', '政法队伍人事布局', '重大涉稳风险底线'],
+    office: ['中央文件制发规则', '中央会议议事规则', '中央决定督查全国清单', '中央机关运转排序', '保密与档案全国标准', '中央值班与应急报告规则'],
+    superv: ['巡视工作全国布局', '纪检监察全国规则', '问责尺度全国统一', '监察对象覆盖排序', '廉政风险底线', '纪检监察干部人事布局'],
+    npc: ['立法议程全国排序', '代表建议办理全国规则', '备案审查全国标准', '民大专委会工作布局', '选举工作全国规则', '监督工作全国清单'],
+    gov: ['宏观调控工具排序', '中央预算盘子切分', '重大工程全国排序', '转移支付公式', '全国统一市场规则', '地方债务风险底线'],
+    govOffice: ['政务院议事规则', '部委请示审批排序', '政务公开全国标准', '政府督查全国清单', '跨部门协调授权边界', '政务服务全国规则'],
+    dev: ['国家重大战略排序', '产业政策全国规则', '重大项目审批排序', '能源保供全国调度', '价格调控风险底线', '区域协调省份排序'],
+    fin: ['中央预算与转移支付盘子', '地方债务置换额度切分', '税制改革授权边界', '财政风险底线', '专项资金全国排序', '国库资金调度规则'],
+    tech: ['科技创新全国布局', '重点产业链全国排序', '数据治理全国规则', '知识产权保护规则', '工业政策授权边界', '数字基础设施排序'],
+    agri: ['粮食安全风险底线', '农业补贴全国规则', '高标准农田建设排序', '乡村振兴资金切分', '种业振兴全国布局', '农产品价格调控规则'],
+    edu: ['教育公平全国规则', '高校布局与学位排序', '教材审定全国标准', '职业教育改革授权', '校园安全风险底线', '教师队伍人事布局'],
+    health: ['医保养老全国统筹', '公共卫生风险底线', '医疗资源省份排序', '药品供应全国规则', '健康中国改革授权', '医务人员人事布局'],
+    pub: ['社会治安防控全国布局', '执法办案全国规则', '警力资源省份排序', '重大安保风险底线', '公安队伍人事布局', '户籍与出入境全国规则'],
+    mca: ['社会救助全国标准', '养老服务全国规则', '基层治理改革授权', '慈善事业监管规则', '退役军人安置排序', '社会组织登记全国规则'],
+    justice: ['法治建设全国规则', '行政执法监督标准', '公共法律服务排序', '社区矫正全国规则', '律师行业监管规则', '法治政府考核体系'],
+    hrss: ['就业政策全国规则', '社保基金风险底线', '人才政策全国布局', '劳动关系协调规则', '职业技能培训排序', '事业单位人事改革授权'],
+    culture: ['文化产业全国布局', '文物保护全国规则', '旅游市场监管标准', '公共文化服务排序', '文化改革授权边界', '意识形态安全底线'],
+    mem: ['安全生产全国督查', '应急管理全国规则', '灾害救助排序', '危化品安全风险底线', '消防救援全国布局', '应急物资储备规则'],
+    housing: ['房地产调控全国规则', '保障性住房排序', '城市更新改革授权', '建筑安全风险底线', '公积金全国统筹规则', '城乡建设标准体系'],
+    transport: ['综合交通全国布局', '重大交通工程排序', '运输安全风险底线', '物流成本全国规则', '交通资金省份切分', '新能源交通改革授权'],
+    water: ['流域治理全国规则', '水资源调配排序', '防汛抗旱风险底线', '重大水利工程排序', '水生态补偿标准', '农村供水全国规则'],
+    mee: ['生态环境全国规则', '污染防治攻坚排序', '碳排放全国布局', '生态补偿标准', '环境风险底线', '环保督察全国清单'],
+    natres: ['国土空间规划全国规则', '耕地保护风险底线', '矿产资源全国布局', '土地指标省份排序', '生态修复改革授权', '不动产登记全国规则'],
+    fsr: ['金融监管全国规则', '国资国企改革授权', '金融风险底线', '国有资本布局排序', '地方金融监管规则', '央企人事布局'],
+    tax: ['税制改革授权边界', '税收征管全国规则', '减税降费排序', '税务稽查全国清单', '非税收入管理规则', '国际税收协调布局'],
+    audit: ['审计监督全国清单', '审计整改责任规则', '重大政策跟踪审计排序', '审计结果运用规则', '经济责任审计标准', '审计队伍人事布局'],
+    cyber: ['网络安全全国规则', '数据安全风险底线', '网络内容治理标准', '数字经济改革授权', '关键信息基础设施布局', '网信工作考核体系'],
+    court: ['司法改革授权边界', '审判质效全国标准', '法院人事布局', '执行工作全国规则', '司法公开全国清单', '涉诉信访风险底线'],
+    power: ['电力保供全国调度', '电网建设全国布局', '电价改革授权边界', '新能源消纳全国规则', '电力安全风险底线', '跨省输电排序'],
+    data: ['数据要素全国规则', '统计制度改革授权', '数据安全风险底线', '数字政府全国布局', '数据共享排序', '统计数据质量标准'],
+    policy: ['重大政策研究全国议题', '改革方案论证排序', '政策评估全国标准', '智库资源全国布局', '文件起草规则', '调研工作全国清单'],
+    proc: ['检察改革授权边界', '法律监督全国规则', '公益诉讼全国布局', '检察人事布局', '批捕起诉质量标准', '涉检信访风险底线']
+  };
+  var CENTRAL_DUAL_FORMS = [
+    { kind: 'rules', cls: '定规则', title: '{obj}：全国规则怎么定',
+      body: '{obj}各省份口径不一，部委与省份主官都在等中央定规则。规则定宽了下面各行其是，定窄了基层没法执行，本月必须拿出全国口径。',
+      robust: '定全国统一规则并公开例外清单，省份按规则执行', aggressive: '一刀切收紧规则，例外一律不批', harmonious: '全国规则先定框架，省份细则报备后执行', delay: '规则先不定，等更多省份反馈' },
+    { kind: 'order', cls: '定排序', title: '{obj}：省份排序与额度切分',
+      body: '{obj}的盘子就这么大，各省份报上来的需求翻了一倍。排序公式不定，下面就停摆；切分不公，省份整改与推进动力一起没了。',
+      robust: '按公式公开排序切分，困难省份保底线', aggressive: '按绩效排名切分，末位省份自己想办法', harmonious: '新老公式过渡一年，排序分步到位', delay: '沿用去年排序，明年再调公式' },
+    { kind: 'layout', cls: '定人事布局', title: '{obj}：人事布局定盘',
+      body: '{obj}涉及一批省部级岗位与梯队安排，几个省份和部委都在探口风。布局不定，人心浮动；定错了，后面几年都要还账。',
+      robust: '按梯队与岗位匹配定布局，标准公开、程序走完', aggressive: '直接点将定人，不走梯队程序', harmonious: '先交流历练一轮，再定最终布局', delay: '布局先压着，等换届窗口再定' },
+    { kind: 'auth', cls: '改革授权', title: '{obj}：改革授权边界划在哪',
+      body: '{obj}的改革申请报上来，申请方要突破现行规则，守规则的部委说口子一开全国跟进。授权边界必须由中央划清。',
+      robust: '授权清单与负面清单一并下发，核验后扩围', aggressive: '全面放开授权，省份自己担责', harmonious: '先授权无争议部分，争议项专题研究', delay: '授权先不批，等条件成熟再议' },
+    { kind: 'bottomline', cls: '风险底线', title: '{obj}：风险底线划在哪',
+      body: '{obj}的风险指标连续两个季度逼近警戒线，省份报送与群众感受对不上。底线不定，下面就敢把风险往后拖。',
+      robust: '划定风险底线并挂牌督办，假整改当场核', aggressive: '底线一律从严，触线省份通报问责', harmonious: '底线分档管理，困难省份给整改期', delay: '先观察一个季度再定底线' },
+    { kind: 'direction', cls: '定方向', title: '{obj}：方向定调与口径统一',
+      body: '{obj}的方向之争传到省份层面，两种口径都有部委背书。中央不定调，下面就各取所需，政策效果互相抵消。',
+      robust: '明确方向与口径，配套政策同步下发', aggressive: '强行统一口径，不同意见一律收回', harmonious: '方向先定，执行节奏允许省份错峰', delay: '含糊表态，等形势明朗再定调' }
+  ];
+  MC.ensureCentralDualLineSupply = function (core, profile, dual, deficit) {
+    var created = [], month = Math.max(1, core.month || 1), guard = 0;
+    while (created.length < deficit && guard < 12) {
+      guard += 1;
+      var line = pickCareer(core, dual.lines, function (l) {
+        return { kind: 'cen-dual-line:' + l, topic: 'cen-dual-line|' + l };
+      }, { record: true }) || dual.primaryLine;
+      var objects = CENTRAL_DUAL_LINE_OBJECTS[line] ||
+        CENTRAL_DUAL_LINE_OBJECTS.gov;
+      var object = pickCareer(core, objects, function (o) {
+        return { kind: 'cen-dual-object:' + line, topic: line + '|' + o };
+      }, { record: true });
+      var form = pickCareer(core, CENTRAL_DUAL_FORMS, function (f) {
+        return { kind: 'cen-dual-form:' + f.kind, topic: line + '|' + object + ':' + f.kind, form: f.kind };
+      }, { record: true });
+      var seedId = 'central-dual-line-' + dual.role + '-' + line + '-' +
+        form.kind + '-' + month + '-' + guard;
+      if (core.matters.some(function (m) { return m.seedId === seedId; })) continue;
+      var fill = function (text) { return String(text).replace(/\{obj\}/g, object); };
+      var matter = MC.createMatter(core, {
+        seedId: seedId, title: fill(form.title), body: fill(form.body),
+        source: 'central-dual-line', identityClass: 'line', dualRole: dual.role,
+        kind: 'matter', weight: 2, urgency: 74 + Math.floor(hash(seedId) * 14),
+        impact: 78 + Math.floor(hash(seedId + 'i') * 16),
+        seatProfileId: profile.id,
+        seat: { line: line, band: 'central', kind: 'chief', scope: 'department' },
+        seedLine: line, portfolioLine: line, inboxSourceKind: 'central-dual-line',
+        attentionCost: 1, resources: { attention: 1 }, deadlineMonth: month + 2,
+        actors: [{ role: 'province-leader', name: '省份与部委主官' }],
+        context: { object: object, opponent: '口径不一的省份与部委',
+          resource: '中央规则与排序权', sticking: '全国口径与省份执行冲突',
+          deadlineText: '本月内', decisionObject: form.cls, decisionClass: form.cls },
+        options: dualMatterOptions(object, form.robust, form.aggressive,
+          form.harmonious, form.delay, dual.role, 'chairman')
+      });
+      recordRepetition(core, matter);
+      created.push(matter);
+    }
+    return created;
+  };
   MC.ensureDualSupply = function (core, profile) {
     var dual = MC.dualIdentityFor(profile);
     if (!dual) return [];
@@ -10812,7 +10913,8 @@ matters: [], projects: []
       resources: { attention: 1 }, deadlineMonth: month + 2, place: ctx.place,
       actors: [{ role: 'nonline-counterparty', name: ctx.upper },
         { role: 'nonline-subordinate', name: ctx.subordinate }],
-      context: { object: item.object + (centralRole ? ':' + centralRole : '') +
+      context: { object: item.object,
+        objectKey: item.object + (centralRole ? ':' + centralRole : '') +
           (nlCycle > 1 ? ':' + nlForm.key : ''),
         opponent: ctx.upper, resource: NONLINE_LABELS[category],
         sticking: '红线与人情账', deadlineText: '本月内',
@@ -13031,9 +13133,14 @@ matters: [], projects: []
       (dual.transferredBlocks || []).forEach(function (b) {
         (b.lines || []).forEach(function (l) {
           if (transferredLines.indexOf(l) < 0) transferredLines.push(l); }); });
-      MC.ensureSeedSupply(core, profile, profileOrState && profileOrState.post ? profileOrState : null,
-        { freshCap: lineDeficit, identityClass: 'line', dualRole: dual.role,
-          transferredLines: transferredLines });
+      if (dual.teamKind === 'central') {
+        /* 中央双重身份条线槽走中央尺度专属供给，不用部委运营种子。 */
+        MC.ensureCentralDualLineSupply(core, profile, dual, lineDeficit);
+      } else {
+        MC.ensureSeedSupply(core, profile, profileOrState && profileOrState.post ? profileOrState : null,
+          { freshCap: lineDeficit, identityClass: 'line', dualRole: dual.role,
+            transferredLines: transferredLines });
+      }
     } else {
       MC.ensureSeedSupply(core, profile, profileOrState && profileOrState.post ? profileOrState : null);
     }

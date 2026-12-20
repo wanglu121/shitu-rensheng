@@ -2044,7 +2044,8 @@
    * 只附加呈现数据：不改择岗池构成/概率，不改晋升参数；判定落选
    * 不阻断择岗（去向已由组织安排，文案明示不受影响）。
    * 副职高配（兼副市长/副省长）不是常委席空缺，不套用常委考察
-   * 判定，只给高配安排说明，避免把政府副职写成入常。
+   * 判定，但同样呈现下级书记之间的考察竞争（对手+评分），
+   * 文案不把政府副职写成入常。
    * 幂等：contest 已挂则直接返回，重复打开浮层不重复判定/记账；
    * 引擎直建的 senior pendingOffer 与旧存档由视图层打开时补挂。 */
   function contestScoreText(v) {
@@ -2105,12 +2106,34 @@
         var dc = pend.list[deputyIdx[0]];
         var viceName = dc.band === 'province' ? '副省长' : '副市长';
         var localName = dc.highConfig.localBand === 'city' ? '市委书记' : '县委书记';
-        var dLines = ['副职高配安排：' + viceName + '兼' + localName +
-          '，组织考察已按程序进行，选定后下发任命。'];
-        items.push({ kind: 'highConfig-deputy', seat: viceName + '兼' + localName,
-          candidateIdx: deputyIdx, candidates: [], winnerName: null,
-          playerWon: null, playerInContest: true, outcome: dLines[0],
-          comfort: null, lines: dLines });
+        /* 副职高配同样呈现考察判定：对手名+双方评分+胜负结论，
+         * 与常委高配一致，不再只有安排说明。 */
+        var dr = PR.judgeDeputyHighConfig
+          ? PR.judgeDeputyHighConfig(s, dc.band) : null;
+        if (dr) {
+          var dRows = dr.candidates.map(function (c) {
+            return { name: c.name, title: c.title, lv: c.lv,
+              player: !!c.player, score: c.score };
+          });
+          var dComfort = dr.playerWon ? null
+            : '组织谈话安抚：这次先服从组织安排，下次' + viceName +
+              '兼' + localName + '席位空缺优先考虑你；本次择岗去向不受影响，仍可按组织安排选择。';
+          var dLines2 = [viceName + '兼' + localName + '考察：' +
+            contestRowsText(dRows) + '。', dr.outcome + '。'];
+          if (dComfort) dLines2.push(dComfort);
+          items.push({ kind: 'highConfig-deputy', seat: dr.seat,
+            candidateIdx: deputyIdx, candidates: dRows,
+            winnerName: dr.winnerName, playerWon: !!dr.playerWon,
+            playerInContest: true, promotion: dr.promotion || null,
+            outcome: dr.outcome, comfort: dComfort, lines: dLines2 });
+        } else {
+          var dLines = ['副职高配安排：' + viceName + '兼' + localName +
+            '，组织考察已按程序进行，选定后下发任命。'];
+          items.push({ kind: 'highConfig-deputy', seat: viceName + '兼' + localName,
+            candidateIdx: deputyIdx, candidates: [], winnerName: null,
+            playerWon: null, playerInContest: true, outcome: dLines[0],
+            comfort: null, lines: dLines });
+        }
       }
       /* 中央席：按目标职级分组（lv11 委员档/政务委员等副国级席位、
        * lv12 政议局常委、lv13 中央委员会主席），每档判一次。

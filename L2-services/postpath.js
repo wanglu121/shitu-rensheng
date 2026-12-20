@@ -1859,7 +1859,8 @@
       var congress = [];
       for (var n = 0; n < bands.length; n++) {
         congress = congress.concat(C.sysPosts(bands[n], lv).filter(function (p) {
-          return p.sys === 'peoplecongress' && (p.kind === 'deputy' || p.kind === 'inner');
+          return p.sys === 'peoplecongress' && (p.kind === 'deputy' || p.kind === 'inner' ||
+            /专门委员会|工作委员会/.test(p.dept || ''));
         }));
       }
       congress.sort(function (a, b) { return Number(b.kind === 'deputy') - Number(a.kind === 'deputy'); });

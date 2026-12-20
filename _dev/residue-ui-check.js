@@ -115,7 +115,7 @@ function checkContest(pend, label) {
   assert(!text.includes('补缺政议局委员'), '政务委员席被误写为政议局委员补缺');
 }
 
-/* 5) 副职高配：兼副市长不是常委席，不套用常委考察判定 */
+/* 5) 副职高配：兼副市长不是常委席，但同样呈现对手+双方评分 */
 {
   const s = state(6, '书记', 'county', 300, 90, '松丘县委');
   const pend = { type: 'promote', y: 2040, m: 6, list: [
@@ -123,9 +123,33 @@ function checkContest(pend, label) {
       highConfig: { localBand: 'county', seat: 'deputy' } }] };
   OF.attachContest(s, pend);
   const text = checkContest(pend, '副职高配');
-  assert.strictEqual(pend.contest.items[0].kind, 'highConfig-deputy');
+  const item = pend.contest.items[0];
+  assert.strictEqual(item.kind, 'highConfig-deputy');
   assert(text.includes('副市长兼县委书记'), '副职高配说明缺失');
   assert(!text.includes('常委席位考察'), '副职高配被误写为常委考察');
+  const rival = item.candidates.filter(c => !c.player)[0];
+  assert(rival && rival.name && rival.title === '县委书记', '副职高配对手缺失');
+  assert(text.includes(rival.name + '（县委书记）评分 '), '副职高配对手评分未呈现');
+  assert(/你（县委书记）评分 \d\.\d{3}/.test(text), '副职高配玩家评分未呈现');
+  assert(typeof item.playerWon === 'boolean' && item.winnerName, '副职高配胜负未呈现');
+}
+
+/* 5b) 副市长胜出入常：玩家为副市长，常委席考察对手为县委书记 */
+{
+  const s = state(7, '副市长', 'city', 600, 95, '竹丘市人民政府');
+  const pend = { type: 'reuse', y: 2040, m: 6, list: [
+    { band: 'city', lv: 7, title: '副市长', deptName: '竹丘市人民政府',
+      standing: true,
+      highConfig: { localBand: 'county', seat: 'standing' } }] };
+  OF.attachContest(s, pend);
+  const text = checkContest(pend, '副市长胜出入常');
+  const item = pend.contest.items[0];
+  assert.strictEqual(item.playerWon, true, '强势副市长应胜出入常: ' + text);
+  const rival = item.candidates.filter(c => !c.player)[0];
+  assert(rival.title === '县委书记', '副市长入常对手应为县委书记');
+  assert(text.includes(rival.name + '（县委书记）评分 '), '对手评分未呈现');
+  assert(/你（副市长）评分 \d\.\d{3}/.test(text), '玩家评分未呈现');
+  assert(text.includes('考察胜出入常'), '入常结论未呈现');
 }
 
 /* 6) 普通候选不挂 contest */
