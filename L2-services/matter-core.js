@@ -34,6 +34,7 @@
       grassrootsCadres: null, grassrootsHistory: [],
       handoverRecords: [], handoverSeq: 0, seatTenure: null,
       nonLineLastMonth: 0, nonLineLog: [], redlineLog: [], temptationAccepted: 0,
+      pendingDisciplineFacts: [],
       archive: { matters: 0, matterStatuses: {}, supplyHistory: [], ledgerEntries: 0,
         ledgerBySource: {}, achievementByKind: {}, riskEntries: 0,
         consequencesFired: 0, routineLog: 0, supplyLog: 0 },
@@ -99,6 +100,7 @@ matters: [], projects: []
     core.nonLineLastMonth = core.nonLineLastMonth || 0;
     core.nonLineLog = core.nonLineLog || []; core.redlineLog = core.redlineLog || [];
     core.temptationAccepted = core.temptationAccepted || 0;
+    core.pendingDisciplineFacts = core.pendingDisciplineFacts || [];
     core.handlingLog = core.handlingLog || [];
     core.archive = core.archive || { matters: 0, matterStatuses: {}, supplyHistory: [], ledgerEntries: 0,
       ledgerBySource: {}, achievementByKind: {}, riskEntries: 0,
@@ -119,6 +121,9 @@ matters: [], projects: []
    * 绩效只进当年 perfYear；政绩只允许长期影响核验类入账，普通选项带
    * achievement 会被拒绝并记入 entry.rejectedAchievement。 */
   MC.ACHIEVEMENT_KINDS = ['project-completed', 'project-operating', 'project-failed-clawback', 'long-term-verified'];
+  /* 政绩负下限（审计残余4）：烂尾清算保留负信号，但扣回不得
+   * 过头把生涯账打穿——地板-10，超出部分截断并记 requested。 */
+  MC.ACHIEVEMENT_FLOOR = -10;
   MC.applyLedger = function (core, spec) {
     spec = spec || {};
     if (!spec.source || !spec.reason) return { ok: false, error: 'ledger-source-reason-required' };
@@ -170,12 +175,14 @@ matters: [], projects: []
           error: 'achievement-requires-long-term-verification' };
       } else {
         var beforeAch = L.achievement;
-        L.achievement += ach.amount;
-        entry.delta.achievement = ach.amount;
-        entry.achievement = { amount: ach.amount, kind: ach.kind, projectId: ach.projectId || null,
+        L.achievement = Math.max(MC.ACHIEVEMENT_FLOOR, beforeAch + ach.amount);
+        var appliedAch = Math.round((L.achievement - beforeAch) * 100) / 100;
+        entry.delta.achievement = appliedAch;
+        entry.achievement = { amount: appliedAch, requested: ach.amount,
+          floored: appliedAch !== ach.amount, kind: ach.kind, projectId: ach.projectId || null,
           account: ach.account || null, before: beforeAch, after: L.achievement };
         var achRow = { month: month, matterId: entry.matterId, source: spec.source,
-          reason: spec.reason, project: ach.projectId || null, projectId: ach.projectId || null, amount: ach.amount, kind: ach.kind,
+          reason: spec.reason, project: ach.projectId || null, projectId: ach.projectId || null, amount: appliedAch, requested: ach.amount, kind: ach.kind,
           account: ach.account || null,
           before: beforeAch, after: L.achievement, ledgerId: entry.id };
         core.achievementLedger.push(achRow);
@@ -194,6 +201,43 @@ matters: [], projects: []
     entry.after = { trust: L.trust, team: L.team, rep: L.rep, risk: L.risk, achievement: L.achievement };
     core.ledgerEntries.push(entry);
     return { ok: true, entry: entry };
+  };
+
+  /* ---- 处分立案队列（纵向收官审计阻断2）----
+   * 诱惑暴露查实/人事红线/危机强推都是已发生的违规事实，必须进
+   * punish 的 disciplineEvidence 才能被审查定档；此前只写风险账，
+   * 审查永远无事实可查（1377次全通过、处分0）。
+   * core 层没有 state 引用（advanceMonth/afterChannelResolve 只拿
+   * core），事实先入 core.pendingDisciplineFacts 队列，由
+   * syncAttrs/resolveInstance 拿到 state 时统一落账（uid 幂等，
+   * recordEvidence 自带去重，重复 flush 不双记）。 */
+  MC.queueDisciplineFact = function (core, fact) {
+    if (!core || !fact || !fact.uid) return null;
+    core.pendingDisciplineFacts = core.pendingDisciplineFacts || [];
+    if (core.pendingDisciplineFacts.some(function (f) { return f.uid === fact.uid; }))
+      return null;
+    var row = { uid: fact.uid, nature: fact.nature || 'duty',
+      points: fact.points || 6, proven: fact.proven !== false,
+      mitigable: !!fact.mitigable, note: fact.note || '',
+      month: Math.max(1, core.month || 1) };
+    if (fact.amount != null) row.amount = fact.amount;
+    if (fact.criminal) row.criminal = true;
+    core.pendingDisciplineFacts.push(row);
+    return row;
+  };
+  MC.flushDisciplineFacts = function (s) {
+    if (!s || !s.core2 || !ST.svc.punish || !ST.svc.punish.recordEvidence) return 0;
+    var core = s.core2, queue = core.pendingDisciplineFacts || [];
+    if (!queue.length) return 0;
+    var landed = 0;
+    queue.forEach(function (f) {
+      if (ST.svc.punish.recordEvidence(s,
+        { nature: f.nature, points: f.points, proven: f.proven,
+          mitigable: f.mitigable, amount: f.amount, criminal: f.criminal },
+        f.uid, f.note)) landed += 1;
+    });
+    core.pendingDisciplineFacts = [];
+    return landed;
   };
 
   MC.STATUSES = ['inbox','active','awaiting_authorization','implementing','monitoring','closed','escalated','failed'];
@@ -273,14 +317,43 @@ matters: [], projects: []
   MC.findMatter = function (core, id) {
     return (core.matters || []).filter(function (m) { return m.id === id; })[0] || null;
   };
+  /* 玩家可见文本清洗（审计4/5）：context.object 曾拼入英文
+   * action/form（grab:account、名单:appeal），回访/延期标题直接
+   * 泄漏。action 词换中文动作名，form 后缀整段剥掉（形态已由
+   * context.form 与标题后缀表达，不靠 object 尾巴）。 */
+  var OBJECT_ACTION_CN = { grab: '抢盘子', claim: '揽活', complain: '告状',
+    leak: '放风', credit: '抢功', shield: '护短', dodge: '推责',
+    procedure: '卡程序', shirk: '撂挑子', alliance: '串联' };
+  function cleanObjectText(text) {
+    var out = String(text == null ? '' : text);
+    Object.keys(OBJECT_ACTION_CN).forEach(function (k) {
+      out = out.replace(new RegExp(k + '(?=[:：]|$)', 'g'), OBJECT_ACTION_CN[k]);
+    });
+    out = out.replace(/[:：](appeal|audit|supervision|capacity|standard|oldaccount|order|account|accept|auth|people|resource|direction|rules|personnel|accountability|acceptance|chairman|premier)(?=[:：]|$)/g, '');
+    return out.replace(/[:：]+$/, '').trim();
+  }
+  MC.cleanObjectText = cleanObjectText;
   MC.createMatter = function (core, spec) {
     spec = centralScaleGate(spec || {});
     core.matterSeq = (core.matterSeq || 0) + 1;
     var month = Math.max(1, core.month || 1);
+    /* 未命名事项硬闸（审计5）：标题缺失/占位名不许进收件箱，
+     * 按决策对象派生具体标题；context.object/decisionObject
+     * 同步清洗英文 action/form 泄漏。 */
+    if (spec.context) {
+      if (spec.context.object) spec.context.object = cleanObjectText(spec.context.object);
+      if (spec.context.decisionObject)
+        spec.context.decisionObject = cleanObjectText(spec.context.decisionObject);
+    }
+    var matterTitle = cleanObjectText(spec.title || '');
+    if (!matterTitle || matterTitle === '未命名事项') {
+      var derivedObject = spec.context && cleanObjectText(spec.context.object || '');
+      matterTitle = derivedObject ? derivedObject + '待定' : '本月待办事项';
+    }
     var matter = {
       id: spec.id || ('matter-' + core.matterSeq),
       seedId: spec.seedId || spec.id || ('seed-' + core.matterSeq),
-      title: spec.title || '未命名事项', body: spec.body || '',
+      title: matterTitle, body: spec.body || '',
       source: spec.source || 'seed', kind: spec.kind || 'matter',
       seat: clone(spec.seat || { line: 'mca', band: 'county', kind: 'chief', scope: 'department' }),
       actors: clone(spec.actors || []),
@@ -856,12 +929,12 @@ matters: [], projects: []
   function matterContext(matter) {
     var ctx = matter.context || {};
     return {
-      object: ctx.object || matter.topic || matter.originalTitle || matter.title || '这件事',
+      object: cleanObjectText(ctx.object || matter.topic || matter.originalTitle || matter.title || '这件事'),
       sticking: ctx.sticking || '争议环节',
       resource: ctx.resource || '手头资源',
       opponent: ctx.opponent || '承办单位',
       deadlineText: ctx.deadlineText || '本月内',
-      decisionObject: ctx.decisionObject || '下一步怎么办'
+      decisionObject: cleanObjectText(ctx.decisionObject || '下一步怎么办')
     };
   }
   MC.matterContext = matterContext;
@@ -990,9 +1063,11 @@ matters: [], projects: []
       riskEntry: action === 'defer-observe' ? matter.title + '暂缓观察' :
         action === 'push-downward' ? matter.title + '压给下级办理' :
         action === 'delegate-deputy' ? matter.title + '交办后责任仍在自己身上' : null });
-    /* 干部事项交办处置也动关系账（幅度按交办口径）：镇街主官
-     * 注意力被状态/会议事项占满时，干部关系不能因此冻结。 */
-    if (matter.grassroots && MC.afterChannelResolve)
+    /* 干部/NPC 事项交办处置也动关系账（幅度按交办口径，审计4）：
+     * 注意力被占满时关系不能因此冻结；非条线处置不走此钩子
+     * （诱惑/红线只认亲自定案，交办不产生处分事实）。 */
+    if ((matter.grassroots || (matter.stateDriven && matter.stateDriven.npc)) &&
+        MC.afterChannelResolve)
       MC.afterChannelResolve(core, matter, { dispositionOnly: true,
         label: spec.label,
         strategy: action === 'defer-observe' ? 'delay' :
@@ -1115,7 +1190,7 @@ matters: [], projects: []
      * 后续；决策对象已轮换，不是原题重演。 */
     if (returnDecision)
       detail = '《' + (matter.originalTitle || matter.title) + '》处置回报，' +
-        '这次要定的是' + RETURN_DECISION_LABEL[returnDecision] + '。' + detail;
+        '这次定的是' + RETURN_DECISION_LABEL[returnDecision].replace(/^定/, '') + '。' + detail;
     if (matter.seat && matter.seat.band === 'central') {
       title = MC.centralCleanText(title); detail = MC.centralCleanText(detail);
     }
@@ -1167,8 +1242,11 @@ matters: [], projects: []
       matter.returnCount = (matter.returnCount || 0) + 1;
       matter.returnHistory = matter.returnHistory || [];
       matter.returnHistory.push({ month: month, action: action, outcome: outcome, detail: detail });
+      /* 标签本身已带“定”（定方向/定规则）时不再叠一层，免“定定方向”。 */
       matter.title = returnDecision
-        ? title + '（定' + RETURN_DECISION_LABEL[returnDecision] + '）' : title;
+        ? title + '（' + (/^定/.test(RETURN_DECISION_LABEL[returnDecision]) ?
+            RETURN_DECISION_LABEL[returnDecision] :
+            '定' + RETURN_DECISION_LABEL[returnDecision]) + '）' : title;
       matter.body = detail;
       matter.options = returnOptions(matter, category);
       matter.inboxSourceKind = 'disposition-return';
@@ -3647,6 +3725,80 @@ matters: [], projects: []
     var DP = ST.cfg && ST.cfg.deptprofiles;
     return DP && DP.byId ? DP.byId(line) : null;
   }
+  /* 真实落岗席位判定（审计阻断1）：sysCandidate 落岗只有裸标题
+   * （主席/总理/主任/副总理/副主任/院长/书记/部长）+ seat/seatNo/
+   * hats/highConfig。席位真源是这组字段：centralSeats 的 seat 形如
+   * 'sys|dept|title|n'，副总理/民大副主任靠 seatNo 分席，第一席
+   * 民大副主任靠 hats 政议局委员与 2/3/4 席区分，监察院长靠
+   * sys=supervisory+hats 中央纪委第一副书记与中纪委书记区分。
+   * 输入可以是 office.describe 结果或已 enrich 的 profile。 */
+  function postSeatOf(x) {
+    if (!x) return null;
+    var seat = x.postSeat || x.seat;
+    if (!seat || typeof seat !== 'string') return null;
+    return (seat.indexOf('|') >= 0 || /^high-(county|city)-(standing|deputy)$/.test(seat) ||
+      seat === 'province-linjiang-chief' || /^town-(economy|society)$/.test(seat) ||
+      seat === 'central-org-retirees') ? seat : null;
+  }
+  MC.postSeatOf = postSeatOf;
+  function centralRoleOf(x) {
+    if (!x) return null;
+    var seat = postSeatOf(x), parts = seat ? seat.split('|') : [];
+    var sys = parts[0] || x.sys || x.system || '';
+    var dept = parts[1] || x.dept || '';
+    var title = parts[2] || x.title || '';
+    var no = x.seatNo != null ? x.seatNo : (parts[3] ? Number(parts[3]) : null);
+    var hats = x.hats || [];
+    if (seat === 'province-linjiang-chief') return 'linjiang';
+    if (x.band === 'province' && x.prov === '临江省' &&
+        hats.indexOf('政议局委员') >= 0 && title === '书记') return 'linjiang';
+    if (x.band !== 'central' && !(parts.length >= 3)) return null;
+    if (sys === 'party' && dept === '中央委员会' && title === '主席') return 'chairman';
+    if (sys === 'gov' && dept === '政务院' && title === '总理') return 'premier';
+    if (sys === 'gov' && title === '副总理')
+      return 'vp' + (no >= 1 && no <= 4 ? no : 1);
+    if (sys === 'peoplecongress' && title === '主任') return 'npcChair';
+    if (sys === 'peoplecongress' && title === '副主任') {
+      if (no === 1 || hats.indexOf('政议局委员') >= 0) return 'npcVice';
+      return 'npcVice' + (no >= 2 && no <= 4 ? no : 2);
+    }
+    if (sys === 'disc' && title === '书记') return 'superv';
+    if ((sys === 'supervisory' && title === '院长') ||
+        hats.indexOf('中央纪委第一副书记') >= 0)
+      return 'supervVice';
+    if (sys === 'party' && dept === '中央办公厅' && title === '主任') return 'office';
+    if (sys === 'party' && dept === '中央组织部' && title === '部长') return 'org';
+    if (sys === 'party' && dept === '中央宣传部' && title === '部长') return 'prop';
+    if (sys === 'party' && dept === '中央统一战线工作部' && title === '部长') return 'united';
+    if (sys === 'party' && dept === '中央政法委员会' && title === '书记') return 'polaff';
+    if (title === '政务院秘书长' ||
+        (hats.indexOf('政务委员') >= 0 && /政务院办公厅/.test(dept))) return 'govSecGen';
+    if (sys === 'police' && title === '公安部部长') return 'police';
+    if (sys === 'court' && title === '院长') return 'court';
+    if (sys === 'procuratorate' && title === '检察长') return 'proc';
+    return null;
+  }
+  MC.centralRoleOf = centralRoleOf;
+  /* 中央席位玩家可见全称（与 teamRoleDefs 名册 title 同口径）。 */
+  var CENTRAL_ROLE_TITLE = {
+    chairman: '中央委员会主席', premier: '政议局常委兼总理',
+    npcChair: '政议局常委兼全国民大常委会主任',
+    superv: '政议局常委兼中央纪委书记',
+    office: '政议局常委兼中央办公厅主任',
+    vp1: '政议局委员兼副总理', vp2: '政议局委员兼副总理',
+    vp3: '政议局委员兼副总理', vp4: '政议局委员兼副总理',
+    org: '政议局委员兼中央组织部部长', prop: '政议局委员兼中央宣传部部长',
+    united: '政议局委员兼中央统战部部长', polaff: '政议局委员兼中央政法委书记',
+    npcVice: '政议局委员兼全国民大常委会副主任',
+    npcVice2: '全国民大常委会副主任', npcVice3: '全国民大常委会副主任',
+    npcVice4: '全国民大常委会副主任',
+    linjiang: '政议局委员兼临江省委书记',
+    supervVice: '中央纪委第一副书记兼国家监察院院长',
+    govSecGen: '政务委员、政务院组委会成员兼政务院秘书长',
+    police: '政务委员、政务院组委会成员兼公安部组委会书记、部长',
+    court: '最高人民法院院长', proc: '最高人民检察院检察长'
+  };
+  MC.CENTRAL_ROLE_TITLE = CENTRAL_ROLE_TITLE;
   function enrichSeatProfile(profile, id) {
     if (!profile || !id) return profile;
     profile = clone(profile);
@@ -3675,9 +3827,57 @@ matters: [], projects: []
     profile.hats = id.hats ? clone(id.hats) : profile.hats || null;
     profile.gaopei = id.gaopei ? clone(id.gaopei) : profile.gaopei || null;
     profile.teamScenario = id.teamScenario ? clone(id.teamScenario) : profile.teamScenario || null;
+    /* 真实落岗身份包（审计阻断1）：seat/seatNo/highConfig/deptName
+     * 从 describe 透传进 profile，playerTeamRole/gaopeiFor 优先按
+     * 席位判定；裸标题同步规范化为玩家可见全称（副总理第2席仍是
+     * 政议局委员兼副总理，席位区分靠 teamRole=vp2 不靠标题）。 */
+    profile.kind = id.kind || profile.kind || null;
+    profile.postSeat = postSeatOf(id) || profile.postSeat || null;
+    profile.seatNo = id.seatNo != null ? id.seatNo :
+      (profile.seatNo != null ? profile.seatNo : null);
+    profile.highConfig = id.highConfig ? clone(id.highConfig) :
+      (profile.highConfig || null);
+    profile.deptName = id.deptName || profile.deptName || profile.dept || null;
+    profile.prov = id.prov || profile.prov || null;
+    var placeOverride = null;
+    var centralRole = centralRoleOf(Object.assign({}, id,
+      { postSeat: profile.postSeat, seatNo: profile.seatNo, hats: profile.hats }));
+    if (centralRole) {
+      profile.teamRole = centralRole;
+      profile.title = CENTRAL_ROLE_TITLE[centralRole] || profile.title;
+      if (centralRole === 'linjiang') {
+        profile.gaopei = { key: 'centralLinjiang', place: '临江省' };
+        placeOverride = '临江省';
+      }
+    } else if (profile.highConfig && profile.highConfig.localBand) {
+      var hcLocal = profile.highConfig.localBand;
+      var hcKey = hcLocal === 'county' ?
+        (profile.highConfig.seat === 'standing' ? 'cityStandingCounty' : 'cityViceCounty') :
+        (profile.highConfig.seat === 'standing' ? 'provStandingCity' : 'provViceCity');
+      var hcPlace = hcLocal === 'county' ? id.county : id.city;
+      var hcUpper = hcKey === 'cityStandingCounty' ? '市委常委' :
+        hcKey === 'cityViceCounty' ? '副市长' :
+        hcKey === 'provStandingCity' ? '省委常委' : '副省长';
+      profile.gaopei = { key: hcKey, place: hcPlace || null };
+      if (hcPlace) {
+        profile.title = hcUpper + '兼' + hcPlace + '委书记';
+        placeOverride = hcPlace;
+      }
+    } else if (id.band === 'town' && id.sys === 'disc' && id.title === '书记') {
+      profile.title = '镇纪委书记';
+    } else if (id.band === 'town' && id.sys === 'police' && id.title === '所长') {
+      profile.title = '派出所所长';
+    } else if ((id.band === 'city' || id.band === 'province') &&
+        id.title === '秘书长' && id.line === 'office') {
+      /* 市/省委秘书长是常委席（secGen），不是办公厅主任（office）：
+       * dept 形如临湖市委秘书长，标题规范化为市委/省委秘书长。 */
+      profile.title = (id.band === 'city' ? '市委' : '省委') + '秘书长';
+      profile.teamRole = 'secGen';
+    }
     /* 属地是座位的一部分：同级平调换县/市/省，座位标识随属地变，
-     * 旧属地未结事项移交继任者；生涯已用账在 core 上不随座位重置。 */
-    profile.place = id.place || id.placeName || profile.place ||
+     * 旧属地未结事项移交继任者；生涯已用账在 core 上不随座位重置。
+     * 高配属地按下级辖区（县委书记的属地是县，不是上级市）。 */
+    profile.place = placeOverride || id.place || id.placeName || profile.place ||
       (id.band === 'province' ? id.prov : id.band === 'city' ? id.city :
        id.band === 'town' ? id.town : id.county) || null;
     if (profile.place && profile.id.indexOf('-place-') < 0)
@@ -3710,6 +3910,13 @@ matters: [], projects: []
       profile.rank = gaopeiLv.toRank;
       profile.standing = !!gaopeiLv.standing;
       profile.promotion = clone(gaopeiLv.promotion);
+    } else if (typeof id.lv === 'number' && id.lv > 0 && id.deptName) {
+      /* 真实落岗职级是真源（describe 透传 s.lv/post.lv），不再按
+       * 标题猜 lv11/lv12；合成座位输入无 lv 时走下面的标题口径。 */
+      profile.baseLv = id.lv; profile.careerLv = id.lv; profile.lv = id.lv;
+      if (RANK_BY_LV[id.lv]) profile.rank = RANK_BY_LV[id.lv];
+      if (centralRole && ['chairman','premier','npcChair','superv','office']
+          .indexOf(centralRole) >= 0) profile.standing = true;
     } else if (id.band === 'central' && /中央委员会主席/.test(profile.title || '')) {
       /* 主席 lv13 与常委 lv12 同为正国级，分工与决策权重不同，
        * 无晋升关系（F11）；lv 只记座位权重，不作晋升格。 */
@@ -4049,6 +4256,15 @@ matters: [], projects: []
     var id = input.line && input.band && input.kind ? input : null;
     if (!id && input.post && ST.svc.office) id = ST.svc.office.describe(input);
     if (id) {
+      /* 镇纪委书记/派出所所长/街道纪工委/街道民大工委是班子成员
+       * 兼专线主官，不是属地主官（审计阻断1）：territorial 平台
+       * 只决定班子层级，座位约束走各自专线 profile。 */
+      if ((id.territorial || id.platformType === 'street' || id.platformType === 'township') &&
+          ['disc','supervisory','police','peoplecongress','court','procuratorate']
+            .indexOf(id.sys) >= 0) {
+        var terrSpecial = specialSeatProfile(id);
+        if (terrSpecial) return terrSpecial;
+      }
       if ((id.territorial || id.platformType === 'street' || id.platformType === 'township') &&
           id.scope !== 'department') {
         var terrChief0 = id.kind === 'chief' || id.kind === 'chair';
@@ -6419,7 +6635,19 @@ matters: [], projects: []
     if (!profile) return null;
     var title = String(profile.title || '');
     var g = profile.gaopei;
+    /* 真实落岗优先按 highConfig/seat 判定（审计阻断1）：裸标题
+     * “书记”+highConfig{localBand,seat} 才是高配四座位真源，
+     * 临江靠 seat=province-linjiang-chief/hats 政议局委员；
+     * 复合标题正则只作合成座位输入的兼容回落。 */
+    var hc = profile.highConfig;
     var key = g && g.key ? g.key :
+      hc && hc.localBand === 'county' ?
+        (hc.seat === 'standing' ? 'cityStandingCounty' : 'cityViceCounty') :
+      hc && hc.localBand === 'city' ?
+        (hc.seat === 'standing' ? 'provStandingCity' : 'provViceCity') :
+      postSeatOf(profile) === 'province-linjiang-chief' ? 'centralLinjiang' :
+      profile.prov === '临江省' && (profile.hats || []).indexOf('政议局委员') >= 0 ?
+        'centralLinjiang' :
       /市委常委.*县委书记/.test(title) ? 'cityStandingCounty' :
       /副市长.*县委书记/.test(title) ? 'cityViceCounty' :
       /省委常委.*市委书记/.test(title) ? 'provStandingCity' :
@@ -6467,7 +6695,7 @@ matters: [], projects: []
     if (!d) return null;
     var lightBlock = d.standing ? null :
       MC.portfolioBlocksFor(d.upperBand, 'viceUrban').filter(function (b) { return b.light; })[0];
-    return Object.assign({ key: key, role: d.role || (d.standing ? 'gaopeiStanding' : 'gaopeiVice'),
+    var result = Object.assign({ key: key, role: d.role || (d.standing ? 'gaopeiStanding' : 'gaopeiVice'),
       bureau: !!d.bureau, meetingParty: !!(d.standing || d.bureau),
       title: title || (d.upperTitle + '兼' + d.lowerTitle),
       /* 占席口径（wang 2026-12-19 两轮裁定）：常委高配是空缺席位
@@ -6489,7 +6717,17 @@ matters: [], projects: []
       lightPortfolio: lightBlock ? lightBlock.label : '',
       lightBlockKey: lightBlock ? lightBlock.key : null,
       mix: d.standing || d.bureau ? { upper: 3, lower: 3, cross: 2 } :
-        { upper: 2, lower: 4, cross: 2 } }, d, g && g.place ? { place: g.place } : {});
+        { upper: 2, lower: 4, cross: 2 } }, d);
+    /* 真实落岗属地覆盖样本属地（临河县/临河市只是合成座位样本）：
+     * 下级标题与晋升标题随真实县/市名走，不串样本名。 */
+    if (g && g.place && g.place !== d.place) {
+      result.place = g.place;
+      result.lowerTitle = g.place + '委书记';
+      result.promotion = Object.assign({}, result.promotion,
+        { toTitle: result.upperTitle + '兼' + result.lowerTitle });
+      if (!title) result.title = result.upperTitle + '兼' + result.lowerTitle;
+    }
+    return result;
   };
   MC.gaopeiPortfolioPlan = function (key) {
     var g = MC.gaopeiFor({ title: '', gaopei: { key: key } });
@@ -6548,6 +6786,12 @@ matters: [], projects: []
     if (kind0 === 'central') {
       var ct = String(profile.title || '');
       var cdefs = teamRoleDefs('central', null);
+      /* 席位真源优先（seat/seatNo/hats/sys/dept），标题正则只作
+       * 合成复合标题输入的回落：副总理2/3/4席、民大副主任2/3/4席、
+       * 监察院长、两高主官、民大主任都靠席位分，不靠裸标题猜。 */
+      var seatRole = centralRoleOf(profile);
+      if (seatRole && cdefs.some(function (d) { return d.role === seatRole; }))
+        return seatRole;
       if (profile.teamRole && cdefs.some(function (d) { return d.role === profile.teamRole; }))
         return profile.teamRole;
       if (/中央委员会主席/.test(ct)) return 'chairman';
@@ -6559,8 +6803,11 @@ matters: [], projects: []
         return 'vp1';
       }
       if (/总理/.test(ct)) return 'premier';
-      if (/全国民大常委会主任/.test(ct)) return 'npcChair';
-      if (/全国民大常委会副主任/.test(ct)) return 'npcVice';
+      if (/民大常委会主任/.test(ct) && !/副主任/.test(ct)) return 'npcChair';
+      if (/民大常委会副主任/.test(ct))
+        return (profile.hats || []).indexOf('政议局委员') >= 0 ||
+          profile.seatNo === 1 ? 'npcVice' :
+          'npcVice' + (profile.seatNo >= 2 && profile.seatNo <= 4 ? profile.seatNo : 2);
       if (/中央纪委第一副书记|国家监察院院长/.test(ct)) return 'supervVice';
       if (/中央纪委书记/.test(ct)) return 'superv';
       if (/中央办公厅主任/.test(ct)) return 'office';
@@ -6572,13 +6819,16 @@ matters: [], projects: []
       if (/公安部.*部长/.test(ct)) return 'police'; /* 政务委员兼公安部组委会书记、部长 */
       if (/最高人民法院院长/.test(ct)) return 'court';
       if (/最高人民检察院检察长/.test(ct)) return 'proc';
-      if (profile.line === 'org') return 'org';
-      if (profile.line === 'prop') return 'prop';
-      if (profile.line === 'united') return 'united';
-      if (profile.line === 'polaff') return 'polaff';
-      if (profile.line === 'npc') return 'npcVice';
-      if (profile.line === 'superv') return 'superv';
-      if (profile.line === 'office') return 'office';
+      if (profile.line === 'court' && profile.kind === 'chief') return 'court';
+      if (profile.line === 'proc' && profile.kind === 'chief') return 'proc';
+      if (profile.sys === 'supervisory' && profile.kind === 'chief') return 'supervVice';
+      if (profile.line === 'org' && profile.kind === 'chief') return 'org';
+      if (profile.line === 'prop' && profile.kind === 'chief') return 'prop';
+      if (profile.line === 'united' && profile.kind === 'chief') return 'united';
+      if (profile.line === 'polaff' && profile.kind === 'chief') return 'polaff';
+      if (profile.line === 'npc' && profile.kind === 'chief') return 'npcChair';
+      if (profile.line === 'superv' && profile.kind === 'chief') return 'superv';
+      if (profile.line === 'office' && profile.kind === 'chief') return 'office';
       return null;
     }
     var title = String(profile.title || '');
@@ -6588,14 +6838,21 @@ matters: [], projects: []
     if (profile.teamRole && defs.some(function (d) { return d.role === profile.teamRole; }))
       return profile.teamRole;
     if (kind0 === 'town' || kind0 === 'street') {
+      /* 专线班子成员先于属地主官判定（审计阻断1）：镇纪委书记/
+       * 派出所所长/街道纪工委书记/街道民大工委主任的 seat 曾被
+       * 压成 territorial-chief，按 sys/hats/title 先认专线席。 */
+      if (profile.sys === 'disc' || profile.sys === 'supervisory' ||
+          /纪委书记|纪工委书记|监察室主任/.test(title + hats)) return 'superv';
+      if (profile.sys === 'police' || /派出所所长/.test(title + hats)) return 'police';
+      if (profile.sys === 'peoplecongress' || /民大工委主任/.test(title + hats))
+        return kind0 === 'street' ? 'npc' : null;
       if (profile.seat === 'territorial-chief')
         return profile.system === 'party' ? 'secretary' : 'head';
       if (/组织委员|宣传委员/.test(title + hats)) return 'org';
-      if (/纪委书记|纪工委书记|监察室主任/.test(title + hats)) return 'superv';
       if (/统战委员/.test(title + hats)) return 'united';
-      if (/派出所所长/.test(title + hats)) return 'police';
-      if (/民大工委主任/.test(title + hats)) return 'npc';
       if (/副书记/.test(title)) return 'deputySec';
+      if (postSeatOf(profile) === 'town-economy') return 'exec';
+      if (postSeatOf(profile) === 'town-society') return 'viceSocial';
       if (profile.seat === 'territorial-deputy' || /副镇长|街道副主任|副主任/.test(title)) {
         if (kind0 === 'town')
           return /经济|农业|集镇|城建|水利/.test(areas) ? 'exec' : 'viceSocial';
@@ -6606,6 +6863,11 @@ matters: [], projects: []
     }
     if (profile.seat === 'party-chief') return 'secretary';
     if (profile.seat === 'gov-chief') return 'head';
+    /* 市/省委秘书长是常委席 secGen（审计阻断1），与列席的
+     * 副秘书长兼办公厅主任 office 分开：裸标题秘书长+office 线
+     * +市/省层级即 secGen，不再误认办公厅主任。 */
+    if ((kind0 === 'city' || kind0 === 'province') && profile.line === 'office' &&
+        /^(市委|省委)?秘书长$/.test(title)) return 'secGen';
     if (profile.line === 'office' && (profile.seat === 'party-dept-chief' || /办公室主任|办公厅主任/.test(title)))
       return 'office';
     if (profile.line === 'govOffice' && kind0 === 'province' && /副秘书长兼办公厅主任/.test(title))
@@ -6641,7 +6903,7 @@ matters: [], projects: []
     if (!role || role === 'secretary' || role === 'head' ||
         role === 'chairman' || role === 'premier') return null;
     var g0 = MC.gaopeiFor && MC.gaopeiFor(profile);
-    if (g0 && g0.bureau) return null; /* 临江高配走纵向双重供给，不套条线双重 */
+    if (g0) return null; /* 高配走纵向双重供给（上级/下级/交叉），不套条线双重配比 */
     var kind = teamKind(profile);
     var def = teamRoleDefs(kind, MC.teamScenarioFor(profile))
       .filter(function (d) { return d.role === role; })[0];
@@ -6758,14 +7020,24 @@ matters: [], projects: []
   }
   MC.teamMember = teamMember;
   function memberLabel(m) { return m ? m.title + m.name : '班子成员'; }
+  /* 关系边际递减（审计残余2）：越接近顶格/底格，同等示好/
+   * 得罪的实际增量越小但不归零，顶格后仍保留区分；配合月度
+   * 分档衰减，关系不再全员顶格失去信息。 */
+  MC.relationDelta = function (current, delta) {
+    if (!delta) return 0;
+    var factor;
+    if (delta > 0) factor = current >= 38 ? 0.12 : current >= 30 ? 0.25 :
+      current >= 20 ? 0.45 : current >= 10 ? 0.65 : current >= 0 ? 0.85 : 1;
+    else factor = current <= -38 ? 0.2 : current <= -30 ? 0.4 :
+      current <= -20 ? 0.65 : current <= -10 ? 0.85 : 1;
+    return Math.round(delta * factor * 100) / 100;
+  };
   MC.adjustRelation = function (core, role, delta, reason, matter) {
     var m = teamMember(core, role);
     if (!m || m.isPlayer || !delta) return null;
     var before = m.relation;
-    if (delta > 0 && m.relation >= 30) return m;
-    if (delta === 1 && m.relation >= 18) return m;
-    if (delta > 0 && m.relation > 25) delta = Math.ceil(delta / 2);
-    m.relation = clamp(m.relation + delta, -50, 50);
+    delta = MC.relationDelta(m.relation, delta);
+    m.relation = clamp(Math.round((m.relation + delta) * 100) / 100, -50, 50);
     m.stance = m.relation >= 12 ? '支持' : m.relation <= -8 ? '掣肘' : '中立';
     core.team.relationLog.push({ month: Math.max(1, core.month || 1), role: role,
       title: m.title, name: m.name, delta: m.relation - before, relation: m.relation,
@@ -6834,7 +7106,8 @@ matters: [], projects: []
       var modifyFloor = negotiation === 'harmonious' ? -1.1 : -0.45;
       v.position = v.score >= 0.95 ? 'support' : v.score >= modifyFloor ? 'modify' :
         v.score >= -1.5 ? 'defer' : 'reject';
-      v.reason = v.conceded ? '会前沟通已吸收其意见，附条件支持' :
+      v.reason = v.conceded && (v.position === 'support' || v.position === 'modify') ?
+        '会前沟通已吸收其意见，附条件支持' :
         v.position === 'support' ? '分管利害与方案方向一致' :
         v.position === 'modify' ? '原则同意，要求收缩范围或补资金来源' :
         v.position === 'defer' ? '材料与责任边界未清，主张缓议' : '触及分管红线或程序风险，反对上会通过';
@@ -7164,6 +7437,14 @@ matters: [], projects: []
         riskEntry: ctx.object + '拖延' }, teamEffects: ctx.delayTeam || [] }
     ];
   }
+  /* 会议票型呈现（审计残余7）：逐成员票向+理由，供回执/UI。 */
+  MC.meetingVoteText = function (votes) {
+    return (votes || []).map(function (v) {
+      return (v.isPlayer ? '你' : v.title + v.name) +
+        { support: '赞成', modify: '附条件赞成', defer: '主张缓议', reject: '反对' }[v.position] +
+        (v.reason ? '（' + v.reason + '）' : '');
+    }).join('；');
+  };
   MC.resolveTeamMeeting = function (core, matter, option) {
     var profile = core.seatProfile || MC.seatProfileFor(core.seatProfileId);
     MC.applyEffects(core, matter, option);
@@ -7179,9 +7460,7 @@ matters: [], projects: []
       meeting: topic.meeting, outcome: outcome, counts: vote.counts, negotiation: option.strategy });
     var outcomeText = { adopted: '表决通过', modified: '附条件通过，范围收缩',
       deferred: '缓议，补齐条件后重议', rejected: '表决未通过' }[outcome];
-    var voteText = vote.votes.map(function (v) {
-      return v.title + v.name + { support: '赞成', modify: '附条件赞成', defer: '主张缓议', reject: '反对' }[v.position];
-    }).join('；');
+    var voteText = MC.meetingVoteText(vote.votes);
     matter.history.push({ month: month, from: matter.status, to: matter.status,
       reason: matter.meeting.name + outcomeText + '：' + voteText });
     MC.applyLedger(core, { matterId: matter.id, source: 'team-meeting-vote',
@@ -9993,8 +10272,11 @@ matters: [], projects: []
     if (team.lastDecayMonth !== Math.max(1, core.month || 1)) {
       team.lastDecayMonth = Math.max(1, core.month || 1);
       team.members.forEach(function (m) {
-        if (!m.isPlayer && Math.abs(m.relation) > 15)
-          m.relation += m.relation > 0 ? -1 : 1;
+        if (m.isPlayer) return;
+        var abs = Math.abs(m.relation);
+        var decay = abs > 38 ? 3 : abs > 28 ? 2 : abs > 15 ? 1 : 0;
+        if (decay) m.relation += m.relation > 0 ? -decay : decay;
+        m.stance = m.relation >= 12 ? '支持' : m.relation <= -8 ? '掣肘' : '中立';
       });
     }
     if (['secretary','head','deputySec','exec','viceSocial','chairman','premier'].indexOf(role) >= 0)
@@ -10350,6 +10632,19 @@ matters: [], projects: []
   var CADRE_TRAITS = ['能人治村、说话管用','老书记威望高、宗族影响大','年轻书记干劲足、经验浅',
     '群众基础好、账目经得起查','账目不清、群众有反映','派系对立、两边都不服','项目配合积极、要政策要资金',
     '守摊子、怕担责','调解能力强、信访压得住','考核年年靠后、班子不齐'];
+  /* 描述性 trait 映射到 NPC 五类性情（审计4）：此前村干部 trait
+   * 永不命中抢政绩/争资金/护下属/避责任/守程序分支。展示文本
+   * 仍用原 trait，分支判断用 nature；旧存档干部按 trait 现映射。 */
+  var CADRE_NATURE = {
+    '能人治村、说话管用': '抢政绩', '老书记威望高、宗族影响大': '护下属',
+    '年轻书记干劲足、经验浅': '争资金', '群众基础好、账目经得起查': '守程序',
+    '账目不清、群众有反映': '避责任', '派系对立、两边都不服': '护下属',
+    '项目配合积极、要政策要资金': '争资金', '守摊子、怕担责': '避责任',
+    '调解能力强、信访压得住': '守程序', '考核年年靠后、班子不齐': '避责任' };
+  MC.cadreNatureOf = function (cadre) {
+    if (!cadre) return null;
+    return cadre.nature || CADRE_NATURE[cadre.trait] || null;
+  };
   function cadreAppeals(pp, kind) {
     var pool = [];
     if (pp.industryHeat >= 68) pool.push(kind === 'town' ? '园区征地补偿与车间用工名额' : '商圈改造补偿与商户安置');
@@ -10391,9 +10686,10 @@ matters: [], projects: []
       var cadreName = ST.svc.entity
         ? ST.svc.entity.claimPerson(core, 'cadre|' + key + '|' + i)
         : '干部' + (i + 1);
+      var cadreTrait = CADRE_TRAITS[Math.floor(h('trait') * CADRE_TRAITS.length)];
       return { id: 'cadre-' + kind + '-' + i, name: cadreName,
         unit: unit, title: unit.replace(/村$|社区$/, '') + (kind === 'town' ? '村书记' : '社区书记'),
-        trait: CADRE_TRAITS[Math.floor(h('trait') * CADRE_TRAITS.length)],
+        trait: cadreTrait, nature: CADRE_NATURE[cadreTrait],
         appeal: appeals[i % appeals.length],
         ability: 45 + Math.floor(h('ability') * 48),
         prestige: 40 + Math.floor(h('prestige') * 56),
@@ -10560,10 +10856,14 @@ matters: [], projects: []
     var pp = MC.placeProfileFor(profile);
     var upper = { staff: '科长', inner: '分管副职', deputy: '局长', 'dept-chief': '分管领导',
       territorial: b.upper, leader: b.upper, central: '主席' }[tier];
+    /* 机关名用真实 deptName（审计5），不再局机关/中央机关泛称；
+     * 合成座位无 deptName 时才回落泛称。 */
     var unit = { staff: '科室', inner: '处室', deputy: '分管科室',
-      'dept-chief': profile.band === 'province' ? '厅机关' :
-        profile.band === 'central' ? '部机关' : '局机关',
-      territorial: pp.place, leader: pp.place, central: '中央机关' }[tier];
+      'dept-chief': profile.deptName || profile.dept ||
+        (profile.band === 'province' ? '厅机关' :
+        profile.band === 'central' ? '部机关' : '局机关'),
+      territorial: pp.place, leader: pp.place,
+      central: profile.deptName || profile.dept || '中央机关' }[tier];
     var subordinate = { staff: '同科室同事', inner: '处室干部', deputy: '科室负责人',
       'dept-chief': '中层干部', territorial: '村社区书记', leader: '部门与下级主官',
       central: '部委与省份主官' }[tier];
@@ -10842,6 +11142,9 @@ matters: [], projects: []
         harmoniousTail: '，先补一半见效再追加', delayTail: '，资源等下季盘子' }
     ];
     var nlForm = nlForms[(nlCycle - 1) % nlForms.length];
+    /* 诱惑类不拼形态尾巴（审计5）：接受选项拼「违规的通报追责」
+     * 语义冲突，靠围猎母题轮换区分，不靠尾巴。 */
+    var useNlForm = nlCycle > 1 && category !== 'temptation';
     var centralRole = ctx.tier === 'central' ? MC.playerTeamRole(profile) : null;
     var effectsByCategory = {
       personnel: { robust: { perf: 87, trust: 2, team: 0, rep: 2, risk: -2 },
@@ -10869,7 +11172,7 @@ matters: [], projects: []
       var fx = Object.assign({}, effectsByCategory[strategy]);
       if (strategy === 'delay') fx.riskEntry = item.object + '拖延';
       var label = nonLineText(item[strategy], ctx) +
-        (nlCycle > 1 ? nlForm[strategy + 'Tail'] : '');
+        (useNlForm ? nlForm[strategy + 'Tail'] : '');
       /* 中央座位分化：主席定规则/作风/问责，总理定盘子/排序/成本，
        * 同一非条线母题不得逐字进两个座位。 */
       if (centralRole === 'chairman')
@@ -10892,13 +11195,13 @@ matters: [], projects: []
     var nlTitle = nonLineText(item.title, ctx) +
       (centralRole === 'chairman' ? '：定规则与问责尺度'
         : centralRole === 'premier' ? '：定盘子与排序' : '') +
-      (nlCycle > 1 ? '（' + nlForm.suffix + '）' : '');
+      (useNlForm ? '（' + nlForm.suffix + '）' : '');
     var nlBody = nonLineText(item.body, ctx) +
       (centralRole === 'chairman'
         ? '主席要定的是' + item.object + '的规则、作风与问责尺度，部委省份都看着口径。'
         : centralRole === 'premier'
         ? '总理要定的是' + item.object + '的盘子、排序与执行成本，副总理们等着分工。' : '') +
-      (nlCycle > 1 ? nlForm.tail : '') +
+      (useNlForm ? nlForm.tail : '') +
       (clause ? clause.text + '。' : '');
     var matter = MC.createMatter(core, {
       seedId: seedId, title: nlTitle,
@@ -10915,7 +11218,7 @@ matters: [], projects: []
         { role: 'nonline-subordinate', name: ctx.subordinate }],
       context: { object: item.object,
         objectKey: item.object + (centralRole ? ':' + centralRole : '') +
-          (nlCycle > 1 ? ':' + nlForm.key : ''),
+          (useNlForm ? ':' + nlForm.key : ''),
         opponent: ctx.upper, resource: NONLINE_LABELS[category],
         sticking: '红线与人情账', deadlineText: '本月内',
         decisionObject: item.object + '怎么定', form: item.kind },
@@ -11162,10 +11465,11 @@ matters: [], projects: []
    * 追责、诱惑收益与暴露风险、非条线红线账。政绩只经核验认定
    * 入账（long-term-verified / 追扣 clawback），不给点击政绩。 */
   MC.afterChannelResolve = function (core, matter, option) {
-    if (matter.stateDriven && !(option && option.dispositionOnly)) {
+    if (matter.stateDriven) {
       var sdw = stateDriven(core), ref = matter.stateDriven.stateRef || {};
       var strategy = option && option.strategy;
-      if (ref.debtId) {
+      /* 债务余额只认亲自定案；交办处置不改债务账（回报再定）。 */
+      if (ref.debtId && !(option && option.dispositionOnly)) {
         var debt = sdw.debts.filter(function (d) { return d.id === ref.debtId; })[0];
         if (debt) {
           /* 金额保留一位小数：处置后余额真实变化，不再每轮都是
@@ -11179,7 +11483,12 @@ matters: [], projects: []
       }
       if (matter.stateDriven.npc) {
         var npc = matter.stateDriven.npc;
-        var delta = strategy === 'robust' ? 2 : strategy === 'harmonious' ? 3 :
+        /* NPC 关系单次记账（审计4）：此前 options.teamEffects 与
+         * 这里各记一遍（robust +2+2）。teamEffects 已从 NPC 选项
+         * 移除，这里是唯一记账点；交办处置也记关系，幅度减半。 */
+        var delta = option && option.dispositionOnly ?
+          (strategy === 'aggressive' ? -2 : strategy === 'delay' ? -1 : 1) :
+          strategy === 'robust' ? 2 : strategy === 'harmonious' ? 3 :
           strategy === 'aggressive' ? -4 : -2;
         if (npc.role && core.team) MC.adjustRelation(core, npc.role, delta,
           matter.title + '处置', matter);
@@ -11188,7 +11497,7 @@ matters: [], projects: []
           var cadre = core.grassrootsCadres.cadres.filter(function (c) {
             return c.id === npc.cadreId; })[0];
           if (cadre) {
-            cadre.relation = clamp(cadre.relation + delta * 2, -50, 50);
+            cadre.relation = clamp(cadre.relation + MC.relationDelta(cadre.relation, delta * 2), -50, 50);
             cadre.cooperation = clamp(cadre.cooperation +
               (strategy === 'delay' ? -6 : strategy === 'aggressive' ? -3 : 5), 0, 100);
             cadre.log.push({ month: core.month, action: npc.action, strategy: strategy });
@@ -11210,8 +11519,11 @@ matters: [], projects: []
       var cadre = core.grassrootsCadres.cadres.filter(function (c) {
         return c.id === matter.grassroots.cadreId; })[0];
       if (cadre) {
-        var relDelta = { robust: 4, harmonious: 6, aggressive: -6, delay: -4 }[strategy] || 0;
-        cadre.relation = clamp(cadre.relation + relDelta, -60, 80);
+        var relDelta = option.dispositionOnly ?
+          (strategy === 'aggressive' ? -3 : strategy === 'delay' ? -2 : 2) :
+          ({ robust: 4, harmonious: 6, aggressive: -6, delay: -4 }[strategy] || 0);
+        relDelta = MC.relationDelta(cadre.relation, relDelta);
+        cadre.relation = clamp(cadre.relation + relDelta, -50, 50);
         if (matter.grassroots.form === 'assessment')
           cadre.assessment = clamp(cadre.assessment +
             (strategy === 'robust' ? 5 : strategy === 'aggressive' ? -3 : strategy === 'delay' ? -4 : 2), 0, 100);
@@ -11275,6 +11587,24 @@ matters: [], projects: []
         MC.applyLedger(core, { matterId: matter.id, source: 'nonline-redline',
           reason: NONLINE_LABELS[cat] + '红线入账：' + option.label,
           effects: { risk: 1.2 }, riskEntry: matter.title + '触碰红线' });
+      }
+      /* 处分事实入队（审计阻断2）：人事红线（定关系人/力推自己人/
+       * 考察走过场）与危机强推（先定性停职/压舆情/一刀切/先抓人）
+       * 是已发生的违规行为，直接生成可核查事实；诱惑接受要等暴露
+       * 查实才生成（见 processConsequences），未暴露不凭风险定罪。
+       * 站队/考察谈话/组织安抚的强硬表态不是违纪，不生成事实。 */
+      if (!option.dispositionOnly && strategy === 'aggressive' &&
+          cat === 'personnel' && matter.nonLine.kind === 'candidate') {
+        MC.queueDisciplineFact(core, {
+          uid: 'fact:personnel-redline:' + matter.id, nature: 'style',
+          points: 10, proven: true, mitigable: false,
+          note: '违规用人：' + matter.title + '，' + option.label });
+      }
+      if (!option.dispositionOnly && strategy === 'aggressive' && cat === 'crisis') {
+        MC.queueDisciplineFact(core, {
+          uid: 'fact:crisis-force:' + matter.id, nature: 'duty',
+          points: 6, proven: true, mitigable: true,
+          note: '危机处置强推：' + matter.title + '，' + option.label });
       }
       if (cat === 'temptation') {
         var activeProject = (core.projects || []).filter(function (p) {
@@ -12002,6 +12332,53 @@ matters: [], projects: []
       harmonious: '先保户籍生，缺口用扩班分流',
       delay: '维持划片等新校交付' }
   ];
+  /* 状态事项座位透镜（审计残余1）：同一状态触发（债务到期/
+   * 指标触线/日历/语法）在不同座位换决策对象与选项尺度——
+   * 范围按层级（村社现场→地市排序）、权限按座位（科员核实
+   * 报送→主官定盘子）、口径按条线/班子。中央已有专属供给，
+   * NPC 行动已有具体行动人，均不套透镜。 */
+  function applyStateSeatLens(c, profile) {
+    if (!c || profile.band === 'central' || c.trigger === 'npc-action' ||
+        c.trigger === 'central-state') return c;
+    var scope = { town: '村社现场', street: '社区现场', county: '全县乡镇部门',
+      city: '区县与市直部门', province: '地市与省直部门' }[profile.band] || '辖区单位';
+    var seat = profile.seat || '', role = MC.playerTeamRole(profile);
+    var authority = role === 'secretary' || role === 'chairman' ? '定方向与责任' :
+      role === 'head' || role === 'premier' ? '定盘子与排序' :
+      /chief/.test(seat) ? '定排序与责任' :
+      /deputy|vice|exec/.test(seat) || role ? '定分管清单' :
+      /inner/.test(seat) ? '拟口径清单报审' : '核实清单后报送';
+    var seatWord = /chief|secretary|head/.test(seat) || role === 'secretary' || role === 'head' ? '主官' :
+      /deputy|vice|exec/.test(seat) || role ? '副职' :
+      /inner/.test(seat) ? '内设' : '科员';
+    var bandWord = { town: '镇', street: '街', county: '县', city: '市', province: '省' }[profile.band] || '';
+    var lineNoun = profile.lineName && profile.lineName.indexOf('通用') < 0 ?
+      profile.lineName : (profile.dept || profile.title || '本部门');
+    var lineShort = lineNoun.replace(/事务|工作|（通用）/g, '').slice(0, 4);
+    var authorityShort = { '定方向与责任': '定方向', '定盘子与排序': '定盘子',
+      '定排序与责任': '定排序', '定分管清单': '定分管',
+      '拟口径清单报审': '拟口径', '核实清单后报送': '核实报送' }[authority] || authority;
+    c.decisionObject = scope + authority + '：' + c.object;
+    c.object = c.object + '（' + scope + '·' + authority + '）';
+    var titleTail = '（' + bandWord + '·' + lineShort + seatWord + '）';
+    if ((c.title + titleTail).length <= 42) c.title += titleTail;
+    var bodyTail = '你这次要' + authority + '，范围是' + scope + '，按' + lineNoun + '口径办。';
+    if ((c.body + bodyTail).length <= 150) c.body += bodyTail;
+    var tails = { robust: '，' + lineShort + '按' + scope + authority,
+      aggressive: '，' + lineShort + '在' + scope + '先通报后整改',
+      harmonious: '，' + lineShort + '在' + scope + '分批推进',
+      delay: '，等' + scope + '底数摸清' };
+    (c.options || []).forEach(function (o) {
+      var tail = tails[o.strategy] || ('，' + scope);
+      if ((o.label + tail).length > 46)
+        tail = '（' + lineShort + authorityShort + '）';
+      o.label = (o.label + tail).length <= 46 ? o.label + tail :
+        o.label.slice(0, 46 - tail.length) + tail;
+    });
+    c.seatLens = { scope: scope, authority: authority, lineNoun: lineNoun };
+    return c;
+  }
+  MC.applyStateSeatLens = applyStateSeatLens;
   function stateCandidates(core, profile, dual, gaopei) {
     var sd = stateDriven(core), month = Math.max(1, core.month || 1);
     var pp = MC.placeProfileFor(profile);
@@ -12153,22 +12530,22 @@ matters: [], projects: []
     var indicator = [
       { k: 'risk', bad: L.risk >= 48, object: '风险账压降', actor: '上级督查组',
         opponent: '报喜不报忧的承办部门', resource: '督查整改力量',
-        sticking: '风险账已升到' + Math.round(L.risk) + '，积压事项还在增加',
+        sticking: '风险账已升到' + riskBand(L.risk) + '，积压事项还在增加',
         whyNow: '上级督查本月进驻，先查风险账',
         consequence: '督查通报后，考核与人事一起受影响' },
       { k: 'trust', bad: L.trust <= 40, object: '上级信任修复', actor: '上级分管领导',
         opponent: '汇报口径不一的部门', resource: '重点工作汇报与整改清单',
-        sticking: '上级信任只剩' + Math.round(L.trust) + '，请示事项开始被退回',
+        sticking: '上级信任已' + ledgerBand(L.trust) + '，请示事项开始被退回',
         whyNow: '分管领导本月听取专题汇报',
         consequence: '信任继续掉，重大事项授权更难通过' },
       { k: 'rep', bad: L.rep <= 40, object: '群众口碑修复', actor: '反映问题的群众',
         opponent: '推诿投诉的承办单位', resource: '投诉办理与公开答复',
-        sticking: '群众口碑只剩' + Math.round(L.rep) + '，投诉积压未清',
+        sticking: '群众口碑已' + ledgerBand(L.rep) + '，投诉积压未清',
         whyNow: '群众满意度测评本月抽样',
         consequence: '测评垫底，年终考核直接扣分' },
       { k: 'team', bad: L.team <= 42, object: '班子凝聚修复', actor: '班子成员',
         opponent: '会上表态会后打折的成员', resource: '班子议程与分工调整',
-        sticking: '班子账只剩' + Math.round(L.team) + '，决定执行常打折',
+        sticking: '班子凝聚已' + ledgerBand(L.team) + '，决定执行常打折',
         whyNow: '下月重要议题要上会，票数没把握',
         consequence: '议题过不了会，全年安排被卡住' }
     ].filter(function (x) { return x.bad; })[0];
@@ -12703,6 +13080,7 @@ matters: [], projects: []
      * 不是等玩家点名。行动改变关系与项目状态。 */
     var npc = stateNpcCandidate(core, profile, pp, identity);
     if (npc) out.push(npc);
+    out.forEach(function (c) { applyStateSeatLens(c, profile); });
     return out;
   }
   function stateNpcCandidate(core, profile, pp, identity) {
@@ -12722,7 +13100,8 @@ matters: [], projects: []
       var roster = MC.grassrootsCadresFor(core, profile);
       if (roster) roster.cadres.forEach(function (c) {
         actors.push({ type: 'cadre', cadreId: c.id, rosterKey: roster.key,
-          label: c.title + c.name, trait: c.trait, relation: c.relation,
+          label: c.title + c.name, trait: MC.cadreNatureOf(c),
+          displayTrait: c.trait, relation: c.relation,
           appeal: c.appeal, cooperation: c.cooperation,
           pressure: Math.abs(c.relation) + (100 - c.cooperation) / 3 +
             (c.relation < 0 ? 14 : 0) });
@@ -12906,11 +13285,9 @@ matters: [], projects: []
       npc: { type: a.type, role: a.role || null, cadreId: a.cadreId || null,
         rosterKey: a.rosterKey || null, label: a.label, action: action },
       stateRef: { npcLabel: a.label },
-      options: stateOptions(robust, aggressive, harmonious, delay, {
-        robustTeam: a.role ? [{ role: a.role, delta: 2 }] : [],
-        aggressiveTeam: a.role ? [{ role: a.role, delta: -4 }] : [],
-        harmoniousTeam: a.role ? [{ role: a.role, delta: 3 }] : [],
-        delayTeam: a.role ? [{ role: a.role, delta: -2 }] : [] }) };
+      /* 关系账只在 afterChannelResolve 记一次，不再带 teamEffects
+       * 双记（审计4）。 */
+      options: stateOptions(robust, aggressive, harmonious, delay, {}) };
   }
   MC.stateNpcCandidate = stateNpcCandidate;
   function stateQuotaPlan(profile, dual, gaopei) {
@@ -12933,6 +13310,7 @@ matters: [], projects: []
     if (inbox >= 6) return ['line', 'line'];
     return ['line', 'line'];
   }
+  MC.stateCandidates = stateCandidates;
   MC.ensureStateDrivenSupply = function (core, profile, dual, gaopei) {
     var sd = stateDriven(core), month = Math.max(1, core.month || 1);
     if (sd.lastSupplyMonth === month && sd.lastProfileId === profile.id) return [];
@@ -13055,6 +13433,76 @@ matters: [], projects: []
     if (m.kind === 'project-node' || m.projectId) return true;
     return /followup|return|escalation/.test(String(m.source || ''));
   };
+  /* 入职首月适应供给（审计残余6）：首月只出适应类事项——
+   * 听汇报、核清单、见班子、摸底数、定近期排序；重案/越权/
+   * 债务到期等一律推迟到次月，不让新官上任第一天就拍重板。 */
+  MC.ensureAdaptationSupply = function (core, profile, dual, gaopei) {
+    var scope = { town: '各村社', street: '各社区', county: '各乡镇与县直部门',
+      city: '各区县与市直部门', province: '各地市与省直部门',
+      central: '各省份与部委' }[profile.band] || '各单位';
+    var lineNoun = profile.lineName && profile.lineName.indexOf('通用') < 0 ?
+      profile.lineName : (profile.dept || profile.title || '本部门');
+    var pp = MC.placeProfileFor(profile);
+    var team = core.team && core.team.members.filter(function (m) { return !m.isPlayer; });
+    var member = team && team[0] ? team[0].title + team[0].name : lineNoun + '副职';
+    var projects = stateProjectsFor(core, profile);
+    var projectName = projects[0] ? projects[0].name : lineNoun + '在办工作';
+    var variants = [
+      { title: '听取' + lineNoun + '分工汇报，摸清谁管什么',
+        body: '到任第一周，' + member + '汇报分工与近期重点。你先听全貌，不急着改分工，卡点逐项记下。',
+        object: lineNoun + '分工与近期重点' },
+      { title: '核在办清单：积压与到期事项过筛',
+        body: '办公室送来在办清单，积压和临近到期的排在前面。你只过筛排序，重案留到摸清底数后再定。',
+        object: '在办积压与到期清单' },
+      { title: '逐个见班子成员与科室负责人谈话',
+        body: '谈话名单排满本周，每人谈分管工作、队伍状态和最难的一件事。你听真话，不当场许诺。',
+        object: '班子与科室负责人谈话' },
+      { title: '摸清' + pp.place + '基本盘与风险底数',
+        body: scope + '的基本数据与风险点汇总成册，财政、稳定、项目三本底账先看清，再谈新动作。',
+        object: pp.place + '基本盘与风险底数' },
+      { title: '看' + projectName + '进度，只核不拍新盘子',
+        body: projectName + '承办单位汇报进度与卡点。你核实节点和资金，不在首月追加新盘子。',
+        object: projectName + '进度核实' },
+      { title: '定近期排序：先保运转与到期事项',
+        body: '首月排序只定三件事：日常运转不断档、到期事项不逾期、风险点有人盯。其余排进下月议程。',
+        object: '首月近期工作排序' },
+      { title: '熟悉会议、签批与督办节奏',
+        body: '办公室汇报会议排期、签批权限和督办流程。你把节奏定下来，避免首月议程失控。',
+        object: '会议签批督办节奏' },
+      { title: '到' + scope + '一线走访听意见',
+        body: '首月走访不带新要求，只听一线与群众对' + lineNoun + '工作的意见，回来整理成清单。',
+        object: '一线走访意见清单' }
+    ];
+    var identities;
+    if (dual) identities = ['line','line','line','team','team','cross','line','team'];
+    else if (gaopei) identities = ['team','team','team','line','line','line','cross','cross'];
+    else identities = variants.map(function () {
+      return MC.isLeadershipProfile(profile) ? 'team' : 'line'; });
+    var created = [];
+    variants.forEach(function (v, i) {
+      var seedId = 'adaptation-' + (i + 1);
+      if (core.matters.some(function (m) { return m.seedId === seedId; })) return;
+      created.push(MC.createMatter(core, {
+        seedId: seedId, title: v.title, body: v.body,
+        source: 'adaptation', channel: 'adaptation',
+        inboxSourceKind: 'adaptation', identityClass: identities[i],
+        seat: { line: profile.line, band: profile.band, kind: profile.seat, scope: profile.scope },
+        seatProfileId: profile.id, seedLine: profile.line,
+        actors: [{ role: 'office', name: member }],
+        resources: { attention: 1 }, attentionCost: 1,
+        deadlineMonth: 2, urgency: 45 + i, impact: 40,
+        context: { object: v.object, decisionObject: v.object,
+          actor: member, opponent: '急于让你表态的人', resource: '首月调研与谈话时间',
+          sticking: '底数未摸清就被催着拍板' },
+        options: stateOptions(
+          '逐项听完记下卡点，排序后再定',
+          '当场指出积压问题，限期整改汇报',
+          '先听最急的几件，其余排进下月',
+          '先看不表态，材料齐了再议')
+      }));
+    });
+    return created;
+  };
   MC.buildAgenda = function (core, profileOrState) {
     var profile = null;
     if (profileOrState && profileOrState.post) profile = MC.seatProfileFor(profileOrState);
@@ -13082,7 +13530,17 @@ matters: [], projects: []
      * （赶在项目改名、班子重建之前），到期回访进新座位收件箱，
      * 身份按新座位配比槽位（双重/高配/主官占班子槽，条线占条线槽）。 */
     if (MC.detectSeatSwitch) MC.detectSeatSwitch(core, profile);
+    var firstMonth = core.month === 1;
+    if (!firstMonth) openMatters(core).forEach(function (m) {
+      if (m.channel === 'adaptation')
+        MC.transition(core, m, 'closed', '适应期结束，未办适应事项归档');
+    });
     var channelIdentity = (dual || gaopei || MC.isLeadershipProfile(profile)) ? 'team' : 'line';
+    if (firstMonth) {
+      if (MC.ensureLineProjects && !centralChief) MC.ensureLineProjects(core, profile);
+      if (MC.isLeadershipProfile(profile) || dual || gaopei) MC.ensureTeam(core, profile);
+      MC.ensureAdaptationSupply(core, profile, dual, gaopei);
+    } else {
     if (MC.ensureHandoverSupply) MC.ensureHandoverSupply(core, profile, channelIdentity);
     /* 村/社区干部实体：镇街主官每月1件会议外协调占属地槽位，
      * 镇街科员每2月1件；双重身份镇街成员在双重供给内占条线槽。 */
@@ -13145,6 +13603,7 @@ matters: [], projects: []
       MC.ensureSeedSupply(core, profile, profileOrState && profileOrState.post ? profileOrState : null);
     }
     if (MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
+    }
     var month = core.month;
     var routineSeed = 'routine-' + month;
     if (!core.matters.some(function (m) { return m.seedId === routineSeed; })) {
@@ -13181,6 +13640,7 @@ matters: [], projects: []
     });
     if (MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
     var candidates = openMatters(core).filter(function (m) {
+      if (firstMonth) return m.channel === 'adaptation';
       return !(profile.place && m.place && m.place !== profile.place &&
         m.channel === 'state-driven');
     }).slice().sort(function (a, b) {
@@ -13299,8 +13759,14 @@ matters: [], projects: []
       return m.seedId === 'briefing-' + month;
     })[0];
     if (!briefing) {
+      /* 简报标题带机关名（审计5）：复合身份（高配/兼职）用规范化
+       * 全称，其余用真实机关名，不再裸标题「副总理运行简报」。 */
+      var briefingHead = (profile.gaopei || /兼/.test(profile.title || '')) ?
+        profile.title :
+        (profile.deptName && !/(秘书长|书记|主任|部长|院长|所长|检察长)$/.test(profile.deptName) ?
+          profile.deptName : (profile.dept || profile.title));
       briefing = MC.createMatter(core, {
-        seedId: 'briefing-' + month, title: profile.title + '运行简报', body: '',
+        seedId: 'briefing-' + month, title: briefingHead + '运行简报', body: '',
         source: 'routine-briefing', status: 'monitoring', weight: 0.5,
         actors: [{ role: 'routine-system', name: '日常运行监测' }],
         resources: { attention: 0 },
@@ -13425,6 +13891,19 @@ matters: [], projects: []
         var expChance = exp.soft ? 0.1 : Math.min(0.75, 0.3 + 0.12 * (exp.acceptedCount || 1));
         var exposed = hash((core.seed || 20261218) + '|temptation|' + exp.matterId) < expChance;
         if (exposed) {
+          /* 暴露查实生成廉政事实（审计阻断2）：点数随接受次数递增
+           * （第1次10点，每多一次+3，封顶22），婉拒未报告被查实
+           * 较轻（6点）。事实入队，syncAttrs/resolveInstance 落账
+           * 后审查按事实定档，不再只扣账本数值。 */
+          MC.queueDisciplineFact(core, {
+            uid: 'fact:temptation-exposed:' + exp.matterId,
+            nature: 'integrity',
+            points: exp.soft ? 6 :
+              Math.min(22, 10 + 3 * Math.max(0, (exp.acceptedCount || 1) - 1)),
+            proven: true, mitigable: false,
+            note: (exp.soft ? '围猎婉拒未报告被核查查实：' :
+              '接受围猎好处被核查查实（累计接受' + (exp.acceptedCount || 1) + '次）：') +
+              exp.title });
           var expClaw = Math.min(2, core.ledgers.achievement > 0 ? 1.5 : 0);
           MC.applyLedger(core, { matterId: exp.matterId, source: 'nonline-temptation-exposed',
             reason: '围猎暴露：核查查实《' + exp.title + '》利益输送，问责与追扣同步',
@@ -13630,7 +14109,7 @@ matters: [], projects: []
         return { uid: ins.uid, tplId: ins.tplId, matterId: ins.matterId, core2: true,
           required: !!ins.required, incident: !!ins.incident,
           inbox: !!ins.inbox, attentionCost: ins.attentionCost,
-          inboxSourceKind: ins.inboxSourceKind };
+          inboxSourceKind: ins.inboxSourceKind || (ins.briefing ? 'briefing' : 'other') };
       }),
       done: prevDone, slotN: instances.length,
       inboxSize: core.agenda ? core.agenda.inboxSize : instances.length - 1,
@@ -13646,8 +14125,25 @@ matters: [], projects: []
     };
     return s.monthEvents;
   };
+  function ledgerBand(v) {
+    return v >= 70 ? '较稳' : v >= 55 ? '平稳' : v >= 40 ? '吃紧' : '告急';
+  }
+  function riskBand(v) {
+    return v < 30 ? '低位' : v < 50 ? '需盯' : v < 70 ? '偏高' : '高位';
+  }
+  var instancesCache = { core: null, key: null, arr: null };
   MC.monthlyInstances = function (s) {
     var core = MC.ensure(s);
+    /* 性能：渲染路径每 patch 调 ~20 次；同月同状态直接复用。
+     * 键含已办数/注意力/事项数，结算后自动失效。 */
+    var cacheKey = [core.month, core.seatProfileId,
+      core.agenda && core.agenda.handledMatterIds ?
+        core.agenda.handledMatterIds.length : 0,
+      s.monthEvents && s.monthEvents.done ? s.monthEvents.done.length : 0,
+      core.agenda ? core.agenda.attentionUsed : 0,
+      core.matters.length].join('|');
+    if (instancesCache.core === core && instancesCache.key === cacheKey)
+      return instancesCache.arr;
     if (!core.month) core.month = 1;
     var profile = MC.profileForState(s);
     core.seatProfileId = profile.id;
@@ -13695,7 +14191,7 @@ matters: [], projects: []
         incident: !!matter.interrupt, seatProfileId: matter.seatProfileId, seedLine: matter.seedLine,
         conflictKey: matter.conflictKey, skeletonKey: matter.skeletonKey, adapter: matter.adapter,
         size: cost >= 2 ? 1.5 : 1, required: !!matter.interrupt, core2: true,
-        inbox: true, inboxSize: att.inboxSize, inboxSourceKind: matter.inboxSourceKind,
+        inbox: true, inboxSize: att.inboxSize, inboxSourceKind: matter.inboxSourceKind || matter.source || 'other',
         attentionCost: cost, attentionBudget: att.budget, attentionUsed: att.used,
         attentionRemaining: att.remaining, personalAvailable: personalAvailable,
         matterId: matter.id, seedId: matter.seedId, returnCount: matter.returnCount || 0,
@@ -13737,7 +14233,7 @@ matters: [], projects: []
     }).join('、') + '。' : '';
     var inboxText = '收件箱' + core.agenda.inboxCount + '件，注意力剩' + att.remaining + '/' + att.budget + '。' +
       (agendaTitles ? '在办：' + agendaTitles + '。' : '');
-    arr.push({ uid: briefingUid, tplId: 'core2.briefing', title: briefing.title, core2: true,
+    arr.push({ uid: briefingUid, tplId: 'core2.briefing', title: briefing.title, core2: true, inboxSourceKind: 'briefing',
       inbox: false, briefing: true, attentionCost: 0, attentionBudget: att.budget,
       attentionUsed: att.used, attentionRemaining: att.remaining, inboxSize: att.inboxSize,
       matterId: briefing.id, seedId: briefing.seedId, status: briefing.status,
@@ -13747,14 +14243,17 @@ matters: [], projects: []
           '日常已办结：' + (core.stateDriven.briefingAuto || [])
             .filter(function (b) { return b.month === core.month; })
             .map(function (b) { return briefingTitle(b.text); }).join('；') + '。' : '') +
-        '上级信任' + Math.round(core.ledgers.trust) +
-        '，班子' + Math.round(core.ledgers.team) +
-        '，口碑' + Math.round(core.ledgers.rep) + '，风险账' + Math.round(core.ledgers.risk) + '。',
+        /* 简报不裸报账本数值（审计5），改定性档位。 */
+        '上级信任' + ledgerBand(core.ledgers.trust) +
+        '，班子' + ledgerBand(core.ledgers.team) +
+        '，口碑' + ledgerBand(core.ledgers.rep) +
+        '，风险账' + riskBand(core.ledgers.risk) + '。',
       bodyFull: briefing.title, source: 'own', cluster: 'livelihood', size: 0.5, required: false,
       personalOpts: briefing.options.map(function (o) { return { tier: 'good', text: o.label, decide: o.strategy, d: {}, core2Option: o, personal: true, attentionCost: 0, available: true }; }),
       dispositionOpts: [],
       opts: briefing.options.map(function (o) { return { tier: 'good', text: o.label, decide: o.strategy, d: {}, core2Option: o, personal: true, attentionCost: 0, available: true }; }),
       done: done.filter(function (d) { return d.uid === briefingUid; })[0] || null });
+    instancesCache = { core: core, key: cacheKey, arr: arr };
     return arr;
   };
   /* 第8步：新核心五本账是晋升评分的唯一来源。
@@ -13763,6 +14262,9 @@ matters: [], projects: []
    * 不再用 core 存量覆盖台账（旧年度治理等遗留入账也不会被抹掉或双记）。 */
   MC.syncAttrs = function (s) {
     var core = MC.ensure(s); s.attrs = s.attrs || {};
+    /* 处分事实先落账再算风险底线：审查触发读 pendingEvidence，
+     * 队列里的事实不落账就永远查不到（审计阻断2）。 */
+    MC.flushDisciplineFacts(s);
     /* 任期锚唯一口径（2026-12-20 双口径合并）：engine 的
      * stats.months 月数轴 + lastMoveMonth/lastPromoMonth 是唯一
      * 真相，matter-core 座位任期只读此锚，不再自算一套。 */
@@ -13803,6 +14305,27 @@ matters: [], projects: []
     s.acc = { sum: core.perfYear.weighted / 10, count: core.perfYear.weight,
       byTier: { poor: 0, pass: 0, good: 0, great: 0 }, penalty: penalty };
     return s.attrs;
+  };
+  /* 退役模板回放（审计残余9）：旧档已办记录的模板已退役时，
+   * 按 done 记录回放原标题/选择，选项为空只能查阅不能重办；
+   * 不得用当月新事项顶替旧记录。 */
+  MC.byUid = function (s, uid) {
+    var done = s && s.monthEvents && (s.monthEvents.done || []).filter(function (d) {
+      return d.uid === uid; })[0];
+    var item = s && s.monthEvents && (s.monthEvents.items || []).filter(function (it) {
+      return it.uid === uid; })[0];
+    var core = s && s.core2;
+    var matterId = item && item.matterId ||
+      (String(uid).indexOf('core2:') === 0 ? String(uid).slice(6) : null);
+    var matter = core && matterId ? MC.findMatter(core, matterId) : null;
+    if (done && (!item || String(item.tplId || '').indexOf('core2.') !== 0 ||
+        (done.tplId && String(done.tplId).indexOf('core2.') !== 0) || !matter)) {
+      return { uid: uid, tplId: done.tplId || (item && item.tplId) || null,
+        title: done.title || '原报送记录', body: done.text || '',
+        bodyFull: done.title || '', opts: [], personalOpts: [], dispositionOpts: [],
+        done: done, retiredReplay: true, core2: false, source: 'own' };
+    }
+    return MC.monthlyInstances(s).filter(function (x) { return x.uid === uid; })[0] || null;
   };
   MC.resolveInstance = function (s, uid, optIdx) {
     var ins = MC.monthlyInstances(s).filter(function (x) { return x.uid === uid; })[0];
@@ -13853,6 +14376,8 @@ matters: [], projects: []
       }
     }
     if (!result || !result.ok) return null;
+    /* 本次定案产生的人事/危机事实立即落账，不等下月同步。 */
+    MC.flushDisciplineFacts(s);
     MC.syncAttrs(s);
     var attAfter = MC.attentionState(core);
     if (s.monthEvents) {
@@ -13866,10 +14391,17 @@ matters: [], projects: []
       matterId: matter.id, matterStatus: matter.status,
       disposition: chosen.core2Disposition || null,
       attentionCost: chosen.attentionCost || 0, attentionRemaining: attAfter.remaining,
+      meetingVotes: matter.meeting && matter.meeting.votes ? clone(matter.meeting.votes) : null,
+      meetingName: matter.meeting ? matter.meeting.name : null,
+      meetingResult: matter.meeting ? matter.meeting.result : null,
       outcome: chosen.core2Disposition ?
         '事项已处置：' + chosen.text + '；办成后直接结案进简报，只有部分办成、失控或新冲突才回箱一次。' :
-        '事项已定案并转入' + (matter.status === 'awaiting_authorization' ? '授权程序' : '监测') +
-        '；绩效当年结算，政绩只在项目影响核验后入账。',
+        (matter.meeting && matter.meeting.votes ?
+          matter.meeting.name + { adopted: '表决通过', modified: '附条件通过，范围收缩',
+            deferred: '缓议，补齐条件后重议', rejected: '表决未通过' }[matter.meeting.result] +
+          '。票向：' + MC.meetingVoteText(matter.meeting.votes) + '。' :
+          '事项已定案并转入' + (matter.status === 'awaiting_authorization' ? '授权程序' : '监测') +
+          '；绩效当年结算，政绩只在项目影响核验后入账。'),
       effects: { attrs: {}, panels: {} } };
     s.monthEvents.done.push(rec);
     (s.cvLog = s.cvLog || []).push({ uid: uid, tplId: ins.tplId, y: s.date && s.date.y, m: s.date && s.date.m,
@@ -13943,9 +14475,7 @@ matters: [], projects: []
       var arr = MC.monthlyInstances(s);
       return uid == null ? arr : arr.filter(function (x) { return x.uid === uid; });
     };
-    ST.svc.gen.byUid = function (s, uid) {
-      return MC.monthlyInstances(s).filter(function (x) { return x.uid === uid; })[0] || null;
-    };
+    ST.svc.gen.byUid = function (s, uid) { return MC.byUid(s, uid); };
     ST.svc.gen.resolve = function (s, uid, optIdx) {
       if (String(uid).indexOf('core2:') !== 0) return null;
       return MC.resolveInstance(s, uid, optIdx);
