@@ -306,6 +306,16 @@
     s.post.kind = PP.kindAt(band, s.lv || 0, s.post.title);
 
     s.post.line = EN.lineOf(dept.name);
+    /* 入职岗同样带含金量：核心部门与靠后部门从第一任起产出
+     * 就有差，不等第一次择岗才补 signal。 */
+    var DP = ST.cfg.deptprofiles;
+    s.post.core = DP && DP.coreWeightOf ? DP.coreWeightOf(dept.name) : 0.70;
+    s.post.circle = 0;
+    var entryValue = ((DP && DP.tierWeight ? DP.tierWeight(s.post.line) : 0.45) +
+      s.post.core) / 2;
+    s.post.signal = entryValue >= 0.70 ? 'reuse' :
+      entryValue >= 0.45 ? 'train' : 'level';
+    s.post.idle = false;
     /* 科室配比池：条线以最终机关为准——genPost 按随机机关落的那套配比可能
      * 条线对不上（重摇换部门），这里按最终条线重抽。 */
     if (ST.cfg.secRatio) ST.cfg.secRatio.assign(s, s.post.org, null);

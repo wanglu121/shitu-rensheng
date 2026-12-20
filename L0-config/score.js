@@ -256,10 +256,10 @@
         ]
       },
       tiers: {
-        8: { opening: 0.85 },
-        9: { opening: 0.82 },
-        10: { opening: 0.78 },
-        11: { opening: 0.72 }
+        8: { opening: 0.85, benchmarkPolScale: 1.12 },
+        9: { opening: 0.82, benchmarkPolScale: 1.22 },
+        10: { opening: 0.74, applicantsPerSeat: 4.2, benchmarkPolScale: 1.55 },
+        11: { opening: 0.68, applicantsPerSeat: 4.2, benchmarkPolScale: 1.48 }
       }
     },
 

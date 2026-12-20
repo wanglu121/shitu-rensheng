@@ -239,7 +239,9 @@
     return round ? (round.model === 'profile-v2' ? round.slots : 1) : annualSeats(s, s.date.y).length;
   };
   function rivalCount(s, slots) {
-    return slots ? Math.max(slots + 1, Math.ceil(slots * S0().seniorVacancies.applicantsPerSeat)) - 1 : 0;
+    var rule = seniorRule(s.lv) || {};
+    var perSeat = rule.applicantsPerSeat || S0().seniorVacancies.applicantsPerSeat;
+    return slots ? Math.max(slots + 1, Math.ceil(slots * perSeat)) - 1 : 0;
   }
   /* 只计算，不写状态。平调保留同级进度，实际提级/降级后的任期从头计算。 */
   PR.vacancyProgress = function (s) {
@@ -273,6 +275,14 @@
     var waitY = frozen ? ST.svc.punish.waitYears(s) : 0;
     var ly = E.getTenure(s, 'rank'), py = E.getTenure(s, 'post');
     var need = gateOf(s.lv), got = PR.norms(s).detail.polPts;
+    /* 排队层（部委/省厅非一把手，lv<=6）政绩门槛按非一把手量级折半：
+     * 门槛按一把手项目政绩校准（lv6 需 145），而排队座位无项目主导权，
+     * 实测 robust 经营 32 年累计仅 64–96、lv6→7 到达率 50% 且中位间隔
+     * 15.9 年，卡点全是政绩不足——与「年限+绩效排队」裁定相悖（2026-12-20
+     * 残留清理子任务B 实测，_dev/queue-tier-validation.js）。折半后仍保留
+     * 政绩门槛，只是按该座位真实供给量级。 */
+    if (typeof need === 'number' && PR.competitionTier(s) === 'queue')
+      need = Math.round(need * 0.5);
     var items = [
       { key: 'lvYears', label: '层级年限', cur: ly,
         curText: ly + ' 年 ' + E.tenureMonths(s, 'rank') + ' 月',
@@ -376,7 +386,7 @@
             synthetic: true });
         }
         profile.polLedger.push({ y: Math.max(0, s.date.y - 1), m: 12,
-          amount: benchmark.pol, note: '普通玩法履职基准 · ' + benchmark.id, synthetic: true });
+          amount: benchmark.pol * (rule.benchmarkPolScale || 1), note: '普通玩法履职基准 · ' + benchmark.id, synthetic: true });
         /* 画像不凭空获得重大办成、招商、清廉风评等奖励。 */
         if (!PR.qualification(profile).ok) continue;
         /* 对手有名有姓（2026-12-20 校准轮）：名字由实体生成器按
@@ -442,7 +452,7 @@
         reviewRisk: bench.risk, punish: [], perfLog: [],
         perf: { year: s.date.y - 1, score: bench.perf,
           band: ST.svc.perf.band(bench.perf) },
-        polLedger: [{ y: s.date.y - 1, m: 12, amount: bench.pol * (lv >= 8 ? 1 : 0.35 + 0.06 * lv),
+        polLedger: [{ y: s.date.y - 1, m: 12, amount: bench.pol * ((seniorRule(lv) || {}).benchmarkPolScale || 1) * (lv >= 8 ? 1 : 0.35 + 0.06 * lv),
           note: '履职基准', synthetic: true }],
         post: { band: lv >= 11 ? 'central' : lv >= 9 ? 'province' : 'city',
           title: title } } };
@@ -698,8 +708,13 @@
       var E2 = ST.rt.engine;
       var yearsRatio = Math.min(1.6, E2.getTenure(s, 'rank') /
         Math.max(1, row.minYears));
-      p = row.base * 1.15 * (0.72 + 0.45 * nm.f1) *
-        (0.78 + 0.3 * yearsRatio) * eduBoost;
+      /* 系数校准（2026-12-20 残留清理子任务B 实测）：原式 p 中位 0.93–0.95
+       * 全顶格，lv2→6 间隔与最低年限逐年相等、8 局无方差，绩效差异被封顶
+       * 吞掉——「年限+绩效」只剩年限。下调基数、拉开绩效/年限梯度并给排队
+       * 层单独封顶 0.82（停留修正仍可往上累），robust 绩效下 lv5/lv6
+       * p≈0.65/0.55，仍高于主官层（lv6 中位 0.41），竞争弱的排序不变。 */
+      p = Math.min(0.82, row.base * 0.78 * (0.55 + 0.65 * nm.f1) *
+        (0.72 + 0.38 * yearsRatio) * eduBoost);
       comp = 1;
     } else if (tier === 'chief-vacancy') {
       var rivalTitle = (s.post && s.post.title) || '同级主官';
@@ -1027,4 +1042,4 @@
 })(typeof window !== 'undefined'
    ? (window.ST = window.ST || {})
    : (global.ST = global.ST || {}));
-
+

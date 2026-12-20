@@ -12,6 +12,7 @@
     var lv = candidate ? p.lv : s && s.lv;
     if (typeof lv !== 'number') lv = typeof p.lv === 'number' ? p.lv : 0;
     var stamp = [lv, p.band, p.platformType, p.sys, p.title, p.kind, p.dept, p.deptName, p.lineOrg, p.orgClass, p.line, p.standing,
+      p.core, p.circle, p.signal, p.pv, p.idle,
       p.prov, p.city, p.county, p.town, p.org && p.org.top, p.org && p.org.mid, p.org && p.org.sec, p.org && p.org.sub,
       p.seat, Array.isArray(p.areas) ? p.areas.join(',') : '', p.highConfig && p.highConfig.seat].join('|');
     var cached = identities.get(p);
@@ -67,7 +68,20 @@
       kind === 'chief' ? '主持本机关业务，依法决定职责范围内事项' :
         '审核分管业务，组织落实机关班子决定';
     var areas = p.areas && p.areas.length ? p.areas : ST.svc.postpath && ST.svc.postpath.govAreas(s || {}, p) || [];
+    /* 岗位含金量随身份走：择岗落地的 signal/core 是真源；入职岗
+     * 与旧档缺字段时按条线档位+部门核心度现算，不回写岗位。 */
+    var DP = ST.cfg.deptprofiles;
+    var postCore = typeof p.core === 'number' ? p.core :
+      (DP && DP.coreWeightOf ? DP.coreWeightOf(dept) : 0.70);
+    var lineW = DP && DP.tierWeight ? DP.tierWeight(line) : 0.45;
+    var contentValue = (lineW + postCore) / 2;
+    if (committee || govHead || standing) contentValue = Math.max(contentValue, 0.85);
+    var signal = p.idle ? 'edge' :
+      ['reuse', 'train', 'level', 'edge'].indexOf(p.signal) >= 0 ? p.signal :
+      contentValue >= 0.70 ? 'reuse' : contentValue >= 0.45 ? 'train' : 'level';
     var value = { lv: lv, band: band, affairBand: affairBand, platformType: platformType, territorial: territorial,
+      core: postCore, circle: typeof p.circle === 'number' ? p.circle : 0,
+      signal: signal, pv: typeof p.pv === 'number' ? p.pv : null, idle: !!p.idle,
       sys: sys, kind: kind, title: title, dept: dept, inner: inner, areas:areas,
       committee: committee, govHead: govHead, standing: standing, requires: req, scope: scope,
       line: line, unitSupport: unitSupport, role: role, authority: authority, duty: duty,

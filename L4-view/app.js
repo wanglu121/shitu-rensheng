@@ -5352,6 +5352,24 @@
   function openOffer() {
     var pend = S.pendingOffer;
     if (!pend || !ST.svc.offers) return;
+    /* 高配/中央判定呈现：makePending 生成时已挂 contest；引擎直建的
+     * 高层实缺 pendingOffer 与旧存档在此补挂（幂等，不重复判定）。
+     * 判定结果同时进日志（toast+完整日志），独立于浮层可见；落选
+     * 只显示组织安抚文案，不阻断择岗。 */
+    if (ST.svc.offers.attachContest) {
+      try { ST.svc.offers.attachContest(S, pend); } catch (e) { /* 呈现失败不阻断择岗 */ }
+    }
+    var contest = pend.contest || null;
+    var contestByIdx = {};
+    if (contest && contest.items) {
+      contest.items.forEach(function (it) {
+        (it.candidateIdx || []).forEach(function (idx) { contestByIdx[idx] = it; });
+      });
+      if (!contest._logged) {
+        contest._logged = true;
+        contest.items.forEach(function (it) { pushLog(it.lines.join('')); });
+      }
+    }
     var PP = ST.svc.postpath;
     var trainingMove = pend.reason === '培训期考核不合格，转岗后继续培训';
     var idlePlacing = pend.type === 'idle' || pend.placement === 'idle';
@@ -5387,6 +5405,21 @@
               '岗位，选定即任命（6.5）。层级年限与岗位年限从任命之月重新计算。');
     sh.body.appendChild(tip);
 
+    /* 组织考察结果块：对手名+职务、双方评分、胜负结论、落选安抚，
+     * 浮层顶部整段呈现，候选行再标一句指向此处。 */
+    if (contest && contest.lines && contest.lines.length) {
+      var cBox = h('div', 'offer-contest');
+      cBox.style.cssText = 'border:1px solid var(--ink-3);border-radius:var(--st-sp-8);' +
+        'padding:var(--st-sp-8) var(--st-sp-12);margin:0 0 var(--st-sp-12);' +
+        'font-size:var(--md-sys-typescale-body-small-size);line-height:1.7;';
+      var cHead = h('b', null, '组织考察结果');
+      cBox.appendChild(cHead);
+      contest.lines.forEach(function (line) {
+        cBox.appendChild(h('div', null, line));
+      });
+      sh.body.appendChild(cBox);
+    }
+
     pend.list.forEach(function (c, i) {
       var CS = PP.candSummary(S, c);
       /* 去向行：官方 md-list-item（岗位进 headline 槽，地域/风土/理由/标注进 supporting-text 槽）。 */
@@ -5408,6 +5441,21 @@
       sup.appendChild(sub);
       sup.appendChild(h('div', 'offer-reason', (ST.cfg.ranks.byLv(c.lv).name || '') +
         ' · ' + (c.transitionReason || '按任职条件安排')));
+      /* 高配/中央候选行标注判定结论，明细在浮层顶部组织考察结果块。 */
+      var cItem = contestByIdx[i];
+      if (cItem) {
+        var cText = cItem.kind === 'highConfig-deputy'
+          ? '副职高配安排，组织考察说明见上方。'
+          : cItem.playerWon
+            ? (cItem.kind === 'central' ? '中央席位考察排序第一，' : '常委席位考察胜出，') +
+              '对手与评分见上方。'
+            : (cItem.kind === 'central' ? '中央席位考察结果与组织谈话见上方，' :
+              '常委席位考察结果与组织谈话见上方，') + '本次择岗不受影响。';
+        var cLine = h('div', 'offer-contest-line', cText);
+        cLine.style.cssText = 'font-size:var(--md-sys-typescale-body-small-size);' +
+          'margin-top:var(--st-sp-4);line-height:1.5;';
+        sup.appendChild(cLine);
+      }
       var meta = h('div');
       meta.style.cssText = 'display:flex;gap: var(--st-sp-8);align-items:center;margin-top: var(--st-sp-8);flex-wrap:wrap;';
       /* signal：目标岗位的培养价值/变动信号四档（重用/历练/平调/边缘）。

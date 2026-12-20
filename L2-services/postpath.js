@@ -1918,6 +1918,9 @@
      * 开头的场合去重，省/市/县不受影响（那里 place 是辖区名、org 是「辖区+部门」）。 */
     var placeS = PP.placePath(probe) || '';
     var orgS = PP.orgPath(probe);
+    /* 高配席的实质机关在下级辖区（副市长兼县委书记的机关是县委），
+     * orgPath 按 band=city 拼会出「白海市县委」；候选行改用 deptName。 */
+    if (c.highConfig && c.deptName) orgS = c.deptName;
     if (placeS === '中央' && orgS && orgS.indexOf('中央') === 0) placeS = '';
     return {
       place: placeS,
@@ -1942,7 +1945,8 @@
         if (CFG().centralPost && CFG().centralPost(c)) return ft + numbered;
         var org = orgS || '';
         var adm = r.admin || '';
-        if (ft && adm && org && ft.indexOf(org + adm) < 0) {
+        if (ft && adm && org && org.slice(-adm.length) !== adm &&
+            ft.indexOf(org + adm) < 0) {
           /* 把③段纯职务替换成「机构＋职务」；①②段原样保留 */
           ft = ft.replace(adm, org + adm);
           return ft + numbered;
