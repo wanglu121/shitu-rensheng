@@ -26,7 +26,7 @@ const loadMs = Date.now() - t0;
 check('全部脚本+bundle 加载无错', r.bad.length === 0, r.bad.join('; '));
 const ST = r.ST, C = ST.content;
 console.log('Node 全量加载 ' + loadMs + 'ms（改造前约 3500ms），templates=' + C.templates.length);
-check('模板总数 4710', C.templates.length === 4710);
+check('模板总数 4242', C.templates.length === 4242); /* 2026-12-20 死文件批次删 project-branch 468 张种子：4710 → 4242 */
 const lazyBytes = (ST.lazyCorpus || []).reduce((a, s) => a + fs.statSync(path.join(ROOT, s)).size, 0);
 console.log('lazy bundle ' + (ST.lazyCorpus || []).length + ' 块 ' + (lazyBytes / 1048576).toFixed(2) + ' MiB');
 check('bundle 总量 < 语料源 33.16 MiB', lazyBytes < 33.16 * 1048576);

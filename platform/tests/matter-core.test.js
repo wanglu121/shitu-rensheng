@@ -108,8 +108,8 @@ function run() {
     ci.agenda.matterIds[0] === interrupt.id && !ci.agenda.matterIds.includes(displacedId) &&
     displaced && displaced.deferrals >= 1 && displaced.status === 'escalated' && ci.ledgers.risk > riskBefore);
 
-  /* 日常自动结算，只异常升级。 */
-  const sr = {}; MC.init(sr); const cr = sr.core2; cr.month = 1;
+  /* 日常自动结算，只异常升级。首月只出适应事项，异常入箱用次月验。 */
+  const sr = {}; MC.init(sr); const cr = sr.core2; cr.month = 2;
   const routineOk = MC.createRoutine(cr, { title: '救助发放监测', metric: 20, threshold: 70 });
   const settled = MC.settleRoutine(cr, routineOk);
   t('日常正常自动结算进简报日志', settled.ok && !settled.escalated && routineOk.status === 'closed' &&
@@ -197,11 +197,11 @@ function run() {
       .every(x => sources.has(x)));
 
   const matterSrc = fs.readFileSync(path.join(__dirname, '../../L2-services/matter-core.js'), 'utf8');
-  const oldSrc = ['L2-services/apply.js', 'L2-services/perf.js', 'L0-config/settle.js']
-    .map(f => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8')).join('\n');
-  t('新核心不调用旧档位结算且旧入口标明边界',
-    !/ST\.svc\.apply|ST\.svc\.perf|ST\.cfg\.settle/.test(matterSrc.replace(/\/\*[\s\S]*?\*\//g, '')) &&
-    (oldSrc.match(/边界（第3步）/g) || []).length >= 3);
+  /* 方案A：旧档位结算文件已全删，新核心不引用。 */
+  t('新核心不调用旧档位结算且旧文件已删',
+    !/ST\.svc\.apply|ST\.cfg\.settle/.test(matterSrc.replace(/\/\*[\s\S]*?\*\//g, '')) &&
+    !fs.existsSync(path.join(__dirname, '../../L2-services/apply.js')) &&
+    !fs.existsSync(path.join(__dirname, '../../L0-config/settle.js')));
 
 
   /* 第4步：座位约束与旧模板种子适配。 */
@@ -279,12 +279,15 @@ function run() {
   t('民政种子越权选项在adapter中被改写',
     mcaAdapted.some(r => r.audit.rewrites.some(x => x.from.includes('核定各社区收费'))));
 
-  const legacySample = ST.content.templates.filter((_, i) => i % 47 === 0);
-  const auditStats = MC.auditSeedAdapter(legacySample, 'county-mca-chief');
-  t('旧模板抽样拒绝改写统计可追踪', auditStats.total === legacySample.length &&
+  /* 方案A：旧模板清零，抽样改抽36条线池种子（含抢救冲突）过adapter。 */
+  const seedSample = Object.keys(MC.LINE_PROFILES)
+    .flatMap(line => MC.lineMatters(line).filter((_, i) => i % 47 === 0));
+  const auditStats = MC.auditSeedAdapter(seedSample, 'county-mca-chief');
+  t('条线种子抽样拒绝改写统计可追踪且旧模板为0', ST.content.templates.length === 0 &&
+    auditStats.total === seedSample.length &&
     auditStats.agenda + auditStats.routineDownward + auditStats.rejected === auditStats.total &&
-    auditStats.rejected > 0 && auditStats.crossLineRole + auditStats.coordinationRole >= 0 && auditStats.ignoredTierOptions > 0 &&
-    auditStats.legacyForbiddenOptions >= 0);
+    auditStats.agenda > 0 && auditStats.rejected > 0 && auditStats.rewrites > 0 &&
+    auditStats.ignoredTierOptions === 0 && auditStats.legacyForbiddenOptions === 0);
 
 
   /* 第5步：新 Matter 议程成为月度供给主路径（多岗位、非八选四）。 */
@@ -334,38 +337,38 @@ function run() {
       i.dispositionOpts.every(o => o.attentionCost === 0 && o.available))));
   t('新议程正文无填充词', !/原件|缺页|个工作日|份材料|销号|台账|职责：|\{[^}]+\}/.test(allText));
 
-  /* 冷却账本：同种子下月不得复演，下下月 seed 仍在 24 月冷却内。 */
+  /* 冷却账本：首月只出适应事项，种子账从次月新鲜供给验；
+   * 同种子下月不得复演，seed 仍在 24 月冷却内。 */
   const coolState = postState(samplePosts[1][1]);
+  coolState.core2.month = 2;
   const month1Seeds = ST.svc.gen.instances(coolState).filter(i => !i.briefing).map(i => i.seedId);
-  t('种子抽取写入重复账本', month1Seeds.every(id => coolState.core2.repetition.seed[id] === 1) &&
+  t('种子抽取写入重复账本', month1Seeds.every(id => coolState.core2.repetition.seed[id] === 2) &&
     Object.keys(coolState.core2.repetition.conflict).length > 0 &&
     Object.keys(coolState.core2.repetition.skeleton).length > 0);
   MC.advanceMonth(coolState.core2, coolState.seed);
   ST.svc.gen.instances(coolState);
-  const month2NewSeeds = coolState.core2.supplyLog.filter(x => x.month === 2).map(x => x.seedId);
+  const month2NewSeeds = coolState.core2.supplyLog.filter(x => x.month === 3).map(x => x.seedId);
   t('seed冷却生效下月新供给不复演', month2NewSeeds.every(id => !month1Seeds.includes(id)));
   const probeSeedId = month1Seeds.find(id =>
-    ST.content.templates.some(x => x.id === id) ||
     MC.mcaMatters.concat(MC.lineMatters('mca'), MC.lineMatters('justice'), MC.lineMatters('fin'))
       .some(x => x.id === id));
-  const probeSeed = ST.content.templates.find(x => x.id === probeSeedId) ||
-    MC.mcaMatters.concat(MC.lineMatters('mca'), MC.lineMatters('justice'), MC.lineMatters('fin'))
-      .find(x => x.id === probeSeedId);
+  const probeSeed = MC.mcaMatters.concat(MC.lineMatters('mca'), MC.lineMatters('justice'), MC.lineMatters('fin'))
+    .find(x => x.id === probeSeedId);
   const probe = MC.adaptSeed(coolState.core2, probeSeed,
     MC.profileForState(coolState), { dryRun: true });
-  t('conflict/skeleton冷却可判定', MC.cooldownHit(coolState.core2, probe.spec).seed === true);
+  const coolHit = MC.cooldownHit(coolState.core2, probe.spec);
+  t('conflict/skeleton冷却可判定', coolHit.seed === true && coolHit.conflict === true &&
+    coolHit.skeleton === true);
 
   /* 旧入口封死：非 core2 uid 不结算，gen 入口全部指向新核心。 */
   const legacyState = postState(samplePosts[1][1]);
   ST.svc.gen.monthly(legacyState);
   t('旧八选四入口不再结算', ST.svc.gen.resolve(legacyState, 'legacy-uid-1', 0) === null &&
-    !!ST.svc.gen._legacySupply && ST.svc.gen._core2Hooked === true);
-  const genSrc = fs.readFileSync(path.join(__dirname, '../../L2-services/generate.js'), 'utf8');
+    !ST.svc.gen._legacySupply);
   const engineSrc = fs.readFileSync(path.join(__dirname, '../../L3-runtime/engine.js'), 'utf8');
-  t('generate/engine月推进切新核心',
-    /matterCore\.monthlySupply/.test(genSrc) && /matterCore\.monthlyInstances/.test(genSrc) &&
-    /matterCore\.monthlySupply\(s\)/.test(engineSrc) &&
-    !/ST\.svc\.gen\.monthly\(s\)/.test(engineSrc));
+  t('gen/engine月推进切新核心',
+    /MC\.monthlySupply/.test(matterSrc) && /MC\.monthlyInstances/.test(matterSrc) &&
+    !fs.existsSync(path.join(__dirname, '../../L2-services/generate.js')));
 
   /* 通用岗位 resolve 走新核心并同步账本。 */
   const finState = postState(samplePosts[1][1]);
@@ -421,7 +424,7 @@ function run() {
   const archiveState = {}; MC.init(archiveState); const archiveCore = archiveState.core2;
   archiveCore.month = 60;
   const oldMatter = MC.createMatter(archiveCore, { seedId: 'old-seed', title: '旧事项',
-    source: 'legacy-seed-supply', kind: 'matter', status: 'closed',
+    source: 'curated-seed-adapter', kind: 'matter', status: 'closed',
     conflictKey: 'mca|完成认定', skeletonKey: 'department-chief|doc|完成认定' });
   oldMatter.createdMonth = 1; oldMatter.updatedMonth = 2;
   MC.applyLedger(archiveCore, { source: 'test-archive', reason: '旧账本', effects: { trust: 1 } });
@@ -452,6 +455,8 @@ function run() {
     secretaryProfile.inboxSize >= 7 && secretaryProfile.inboxSize <= 8 && secretaryProfile.attention === 4);
 
   const attState = postState(samplePosts[0][1]);
+  /* 首月只出适应事项（cost1），大事注意力用次月议程验。 */
+  attState.core2.month = 2; attState.core2.agenda = null; attState.core2.supplyKey = null;
   const attIns0 = ST.svc.gen.instances(attState).filter(i => !i.briefing);
   const attMajorIns = attIns0.find(i => i.attentionCost === 2);
   const majorRec = MC.resolveInstance(attState, attMajorIns.uid, 0);
@@ -533,6 +538,7 @@ function run() {
       .every(m => freshByMonth[m] >= 3));
 
   const emergState = postState(samplePosts[0][1]);
+  emergState.core2.month = 2; emergState.core2.agenda = null; emergState.core2.supplyKey = null;
   let emergIns = ST.svc.gen.instances(emergState).filter(i => !i.briefing);
   const emergMajor = emergIns.find(i => i.attentionCost === 2);
   MC.resolveInstance(emergState, emergMajor.uid, 0);
@@ -1699,9 +1705,8 @@ function run() {
     adapter: { form: 'completion' }, options: [{ label: '甲' }] });
   MC.recordRepetition(quotaCore, { seedId: 'q2', source: 'fin-seed',
     adapter: { form: 'scarcity' }, options: [{ label: '乙' }] });
-  t('旧种子形态配额账只记旧种子供给', quotaCore.repetition.legacyTotal === 1 &&
-    quotaCore.repetition.legacyFormCount.completion === 1 &&
-    quotaCore.repetition.legacyFormLast.completion === 5);
+  t('方案A后形态配额账已退役', quotaCore.repetition.legacyTotal === undefined &&
+    quotaCore.repetition.legacyFormCount === undefined);
   const tailSet = new Set();
   ['mca','fin','org','court'].forEach(line => MC.lineMatters(line).forEach(m =>
     m.options.forEach(o => { const i = o.label.lastIndexOf('，'); if (i >= 0) tailSet.add(o.label.slice(i)); })));
@@ -1772,7 +1777,8 @@ function run() {
     cityTeam.members.some(m => m.title === '市长') &&
     MC.buildAgenda(cityCore, cityProfile).length === 8);
 
-  /* 乡镇/街道班子（2026-12-19 wang 扩充）：基层权力是真权力 */
+  /* 乡镇/街道班子（2026-12-19 wang 扩充）：基层权力是真权力。
+   * 首月只出适应事项，会议/条线/交叉样本统一看次月 samples[1]。 */
   const townSecInput = { line: 'gov', band: 'town', kind: 'chief', scope: 'territorial',
     sys: 'party', title: '镇委书记', territorial: true, platformType: 'township' };
   const townHeadInput = { line: 'gov', band: 'town', kind: 'chief', scope: 'territorial',
@@ -1791,8 +1797,8 @@ function run() {
     townSecTerm.inboxTotal === townSecTerm.inboxCapacity &&
     townHeadTerm.inboxTotal === townHeadTerm.inboxCapacity &&
     townSecTerm.sources['team-meeting'] >= 12 && townHeadTerm.sources['team-meeting'] >= 12 &&
-    townSecTerm.samples[0].matters.some(m => /镇委会会议/.test(m.title)) &&
-    townHeadTerm.samples[0].matters.some(m => /镇长办公会/.test(m.title)));
+    townSecTerm.samples[1].matters.some(m => /镇委会会议/.test(m.title)) &&
+    townHeadTerm.samples[1].matters.some(m => /镇长办公会/.test(m.title)));
   const streetSecTerm = MC.runLeadershipTerm(streetSecInput, 'robust', 20261218, 12);
   const streetHeadTerm = MC.runLeadershipTerm('street-director', 'robust', 20261218, 12);
   t('街道班子具名且书记主任满箱上会',
@@ -1803,8 +1809,8 @@ function run() {
     streetSecTerm.members.length === 8 &&
     streetSecTerm.inboxTotal === streetSecTerm.inboxCapacity &&
     streetHeadTerm.inboxTotal === streetHeadTerm.inboxCapacity &&
-    streetSecTerm.samples[0].matters.some(m => /街道工委会议/.test(m.title)) &&
-    streetHeadTerm.samples[0].matters.some(m => /街道主任办公会/.test(m.title)));
+    streetSecTerm.samples[1].matters.some(m => /街道工委会议/.test(m.title)) &&
+    streetHeadTerm.samples[1].matters.some(m => /街道主任办公会/.test(m.title)));
   t('乡镇街道长项目是属地项目且责任分担',
     townSecTerm.projects.length === 3 &&
     townSecTerm.projects.some(p => /人居环境/.test(p.name)) &&
@@ -1822,9 +1828,9 @@ function run() {
     orgDualTerm.inboxTotal === orgDualTerm.inboxCapacity &&
     orgDualTerm.identityCounts.line >= 30 && orgDualTerm.identityCounts.team >= 18 &&
     orgDualTerm.identityCounts.cross >= 8 &&
-    orgDualTerm.samples[0].matters.some(m => m.identityClass === 'line' && /干部|编制|人才|基层组织/.test(m.title + m.body)) &&
-    orgDualTerm.samples[0].matters.some(m => m.identityClass === 'team') &&
-    orgDualTerm.samples[0].matters.some(m => m.identityClass === 'cross'));
+    orgDualTerm.samples[1].matters.some(m => m.identityClass === 'line' && /干部|编制|人才|基层组织/.test(m.title + m.body)) &&
+    orgDualTerm.samples[1].matters.some(m => m.identityClass === 'team') &&
+    orgDualTerm.samples[1].matters.some(m => m.identityClass === 'cross'));
   const govOfficeProfile = MC.seatProfileFor({ line: 'govOffice', band: 'county', kind: 'chief',
     scope: 'department', sys: 'gov', title: '县政府办公室主任' });
   const officeProfile = MC.seatProfileFor({ line: 'office', band: 'county', kind: 'chief',
@@ -1843,7 +1849,7 @@ function run() {
   t('乡镇组织委员挂组织宣传口基层事务',
     townOrgTerm.role === 'org' && townOrgTerm.inboxTotal === townOrgTerm.inboxCapacity &&
     townOrgTerm.identityCounts.line >= 30 && townOrgTerm.identityCounts.cross >= 8 &&
-    townOrgTerm.samples[0].matters.some(m => m.identityClass === 'line' && /村|换届|文明村|书屋/.test(m.title + m.body)));
+    townOrgTerm.samples[1].matters.some(m => m.identityClass === 'line' && /村|换届|文明村|书屋/.test(m.title + m.body)));
   /* 身份切换：组织部部长未入常 -> 入常兼部长，构成随之变化。 */
   const switchState = {}; MC.init(switchState); const switchCore = switchState.core2;
   switchCore.seed = 20261218; switchCore.month = 1;
@@ -1883,8 +1889,8 @@ function run() {
   t('市委书记省长专属池不漏县级称谓',
     citySecTerm.inboxTotal === citySecTerm.inboxCapacity &&
     provHeadTerm.inboxTotal === provHeadTerm.inboxCapacity &&
-    citySecTerm.samples[0].matters.some(m => /市委常委会会议/.test(m.title)) &&
-    provHeadTerm.samples[0].matters.some(m => /省政府常务会议/.test(m.title)) &&
+    citySecTerm.samples[1].matters.some(m => /市委常委会会议/.test(m.title)) &&
+    provHeadTerm.samples[1].matters.some(m => /省政府常务会议/.test(m.title)) &&
     !citySecTerm.samples.concat(provHeadTerm.samples)
       .some(sm => sm.matters.some(m => /县域|请县长定|乡镇书记空缺/.test(m.title + m.body))) &&
     provHeadTerm.projects.some(pr => /区域协调战略|改革试点扩面/.test(pr.name)));
@@ -1933,9 +1939,9 @@ function run() {
     gaopeiTerm.inboxTotal === gaopeiTerm.inboxCapacity &&
     gaopeiTerm.identityCounts.team >= 30 && gaopeiTerm.identityCounts.line >= 30 &&
     gaopeiTerm.identityCounts.cross >= 18 &&
-    gaopeiTerm.samples[0].matters.some(m => /市委常委会会议/.test(m.title)) &&
-    gaopeiTerm.samples[0].matters.some(m => m.identityClass === 'cross' && /盯着|回避/.test(m.title)) &&
-    gaopeiTerm.samples[0].matters.some(m => m.identityClass === 'line' && /临河县/.test(m.title)) &&
+    gaopeiTerm.samples[1].matters.some(m => /市委常委会会议/.test(m.title)) &&
+    gaopeiTerm.core.matters.some(m => MC.identityClassOf(gaopeiTerm.core, m) === 'cross' && /盯着|回避/.test(m.title)) &&
+    gaopeiTerm.samples[1].matters.some(m => m.identityClass === 'line' && /临河县/.test(m.title)) &&
     gaopeiTerm.members.some(m => m.isPlayer && /市委常委兼临河县委书记/.test(m.title)) &&
     gaopeiTerm.projects.some(pr => pr.account === 'line') &&
     gaopeiTerm.projects.some(pr => pr.account === 'leadership'));

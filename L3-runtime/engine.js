@@ -307,7 +307,7 @@
      * 优先级（2026-12-20 审计修复）：健康归零优先于同月到龄退休——倒在任上
      * 不是平安退休。待处理处分（未解除处分/待审查/待审证据）存在时不归
      * 「鞠躬尽瘁」，由 endingFor 首命中落「履薄而终」。 */
-    if (s.attrs && typeof s.attrs.health === 'number' && s.attrs.health <= (ST.cfg.settle.guard.healthMin || 10)) {
+    if (s.attrs && typeof s.attrs.health === 'number' && s.attrs.health <= 10 /* healthMin 原 cfg.settle.guard，旧配置已退役 */) {
       E.finalizeOver(s, { reason: 'health' });
       log.push(RP.healthCollapse());
       return { state: s, log: log, yearEnd: ye, over: s.over };

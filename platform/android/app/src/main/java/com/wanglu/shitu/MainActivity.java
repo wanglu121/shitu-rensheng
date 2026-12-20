@@ -159,6 +159,17 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        // 先关最顶层弹窗（事项详情/择岗/审查等），JS 返回是否消费了这次返回
+        if (web != null) {
+            web.evaluateJavascript(
+                "(window.ST&&ST.view&&ST.view.closeTopSheet&&ST.view.closeTopSheet())?'1':'0'",
+                value -> { if (!"\"1\"".equals(value)) backExit(); });
+            return;
+        }
+        backExit();
+    }
+
+    private void backExit() {
         // 有历史可退时先退历史，避免外部网页打开后被「双击退出」逻辑困住
         if (web != null && web.canGoBack()) { web.goBack(); return; }
         // Q18：Android 返回键不直接退出，双按确认，避免误触丢掉未落盘的界面状态

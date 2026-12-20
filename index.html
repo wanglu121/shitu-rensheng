@@ -40,28 +40,17 @@
 <script src="L0-config/deptprofiles.js"></script>
 <script src="L0-config/institution-data.js"></script>
 <script src="L0-config/institutions.js"></script>
-<script src="L0-config/sec-ratio.js"></script>
 <script src="L0-config/panel.js"></script>
-<script src="L0-config/settle.js"></script>
-<script src="L0-config/decision-play.js"></script>
-<script src="L0-config/meetings.js"></script>
 <script src="L0-config/effect.js"></script>
 <script src="L0-config/score.js"></script>
-<script src="L0-config/scale.js"></script>
-<script src="L0-config/slot.js"></script>
-<script src="L0-config/matrix.js"></script>
-<script src="L0-config/chain.js"></script>
 <script src="L0-config/posts.js"></script>
 <script src="L0-config/move.js"></script>
 <script src="L0-config/powers.js"></script>
-<script src="L0-config/perf.js"></script>
 <script src="L0-config/salary.js"></script>
-<script src="L0-config/doc.js"></script>
 <script src="L0-config/econ.js"></script>
 <script src="L0-config/ending.js"></script>
 <script src="L0-config/asset.js"></script>
 <script src="L0-config/expense.js"></script>
-<script src="L0-config/fitness.js"></script>
 
 <!-- L1 数据模型 -->
 <script src="L1-model/state.js"></script>
@@ -74,29 +63,16 @@
 
 <!-- L5 内容层 -->
 <script src="L5-content/names.js"></script>
-<script src="L5-content/matters.js"></script>
 <script src="L5-content/orgs.js"></script>
 <script src="L5-content/lines/index.js"></script>
 <script src="L5-content/lines/foundation-lines.js"></script>
-  <script src="L5-content/flavorwords.js"></script>
-  <script src="L5-content/linewords.js"></script>
+<script src="L5-content/lines/rescued-conflicts.js"></script>
 <script src="L5-content/report.js"></script>
 <script src="L5-content/appoint-docs.js"></script>
 
 <!-- L3 运行时 -->
-<script src="L2-services/template.js"></script>
-<script src="L2-services/instantiate.js"></script>
-<script src="L2-services/pool.js"></script>
-<script src="L2-services/linkage.js"></script>
-<script src="L2-services/supply.js"></script>
-<script src="L2-services/generate.js"></script>
-<script src="L2-services/decision.js"></script>
-<script src="L2-services/meeting.js"></script>
-<script src="L2-services/business-flow.js"></script>
-  <script src="L2-services/mattertype.js"></script>
-  <script src="L2-services/project.js"></script>
+<script src="L2-services/legacy-shim.js"></script>
 <script src="L2-services/matter-core.js"></script>
-  <script src="L2-services/apply.js"></script>
   <script src="L2-services/panel.js"></script>
 <script src="L2-services/perf.js"></script>
 <script src="L2-services/punish.js"></script>
@@ -108,17 +84,13 @@
 <script src="L2-services/worldtree.js"></script>
 <script src="L2-services/worldaxis.js"></script>
   <script src="L2-services/people.js"></script>
-  <script src="L2-services/leader.js"></script>
   <script src="L2-services/postpath.js"></script>
 <script src="L2-services/entry.js"></script>
   <script src="L2-services/offers.js"></script>
 <script src="L2-services/appoint.js"></script>
 <script src="L2-services/promote.js"></script>
 <script src="L2-services/career.js"></script>
-<!-- L5 语料块（约 29MiB bundle）不再同步加载：清单在此登记，boot.js 首屏后
-     逐块动态加载（带进度、块间让帧），全部就绪才挂载。源文件清单与分块规则见
-     platform/scripts/build-corpus.js，改语料后重跑该脚本生成 bundle+清单。 -->
-<script src="L5-content/lazy-manifest.js"></script>
+<!-- 方案A（2026-12-20）：旧语料 bundle 已全删，无懒加载块。 -->
 <script src="L3-runtime/save.js"></script>
 <script src="L3-runtime/engine.js"></script>
 

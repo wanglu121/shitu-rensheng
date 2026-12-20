@@ -9,7 +9,7 @@ const suites = [
   'entrytest','placetest','laddertest','reusetest','sectest','calendartest','familytest',
   'assettest','loantest','expensetest','peopletest','perftest','event-adaptation-test',
   'department-functions-test','event-exposure-test','eventlookup-test','eventsupplytest','eventyeartest','inctest',
-  'monththeme-test','project-rhythm-test','project-branch-test',
+  'monththeme-test','project-rhythm-test', /* project-branch-test 已随 project-branch.js 删除（2026-12-20 死文件批次）摘除 */
   'reqtest','linktest','skiptest','project-business-test','scenario-fill-test',
   'decisionplaytest','decisionfollowtest','career-iteration-test','discipline-consequence-test','discipline-review-test',
   'justice-review-test','promotion-metrics-test','promotionflow-test','senior-vacancy-test',

@@ -2,6 +2,9 @@
 'use strict';
 /* ============================================================================
  * _dev/project-branch-test.js —— 项目状态分支事件（第五步第二层）回归测试
+ * 【已失效】2026-12-20 死文件批次删除 L5-content/project-branch.js（468 张种子
+ * 本就被 matter-core 拒绝、不进供给），本测试断言的模板注册已不存在，已从
+ * regression.js 摘除；文件保留待 wang 定去留，勿再跑。
  * ----------------------------------------------------------------------------
  * 断言（第 4 步换读数：risky 改暴露度过阈值、poorSettle 改结算结果 idle/defused/partial）：
  *   1. 状态推导：solid/risky/poorSettle/stagnant 按 settled、暴露度与 blocked/attempt

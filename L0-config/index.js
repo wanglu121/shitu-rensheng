@@ -19,24 +19,16 @@
   ST.cfg.MANIFEST = [
     { key: 'ranks',  name: '职级与年限',   src: '3.2 / T24 T25' },
     { key: 'panel',  name: '政府面板',     src: '3.4' },
-    { key: 'settle', name: '结算四档',     src: '3.4 / 3.5.2 / 3.5.4' },
     { key: 'score',  name: '晋升评分',     src: '6.9 / 6.10 / T36 T37 T39 + 6.9 旁注' },
-    { key: 'scale',  name: '数量级与经济档', src: '3.5.13 / 7 系数' },
-    { key: 'slot',   name: '槽位与领域簇', src: '3.5.3.1 / 3.5.3.2 / 3.5.6' },
-    { key: 'matrix', name: '七阶段×五角色位', src: '3.5.14' },
-    { key: 'chain',  name: '项目链',       src: '3.5.17' },
     { key: 'posts',  name: '岗位与职务头衔', src: '3.3 / 3.3.7 / 3.3.8 / 6.5' },
     { key: 'move',   name: '调动与五路',   src: '6.1–6.3 / T37' },
     { key: 'powers', name: '处分五档',     src: '5.1–5.7' },
-    { key: 'perf',   name: '绩效四档',     src: '4.1 / 4.2' },
     { key: 'salary', name: '薪酬',         src: '4.3 / 4.4' },
     { key: 'salaryTransfer', name: '薪酬·跨部门调动', src: '4.3.2 调动薪酬 60%~120%', base: 'salary' },
-    { key: 'doc',    name: '任命文件',     src: '3.6 / T21' },
     { key: 'econ',   name: '经济基本面',   src: '3.4.5' },
     { key: 'ending', name: '结局七档',     src: '2.5' },
     { key: 'asset',  name: '资产与股票',   src: '3.1 / 3.5.2' },
     { key: 'effect', name: '效应层',       src: '用户口径 2026-11-08 / 3.1.2 / 3.4.5' },
-    { key: 'fitness', name: '事件准入规则', src: '用户口径 2026-11-11 / 3.5.14 职权 / 3.5.2 量级 S' },
     { key: 'calendar', name: '真实日历',   src: '用户口径 2026-11-11 / 3.1 时间线 / 6.2 任期' }
   ];
 

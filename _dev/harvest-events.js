@@ -24,10 +24,12 @@ if (r.bad.length) { console.error('LOAD BAD:', r.bad); process.exit(1); }
 const ST = r.ST, C = ST.content, G = ST.svc.gen;
 const T = C.templates;
 
-/* ---- 分支事件边界：活跃目录在前，project-branch 追加在后 ---- */
+/* ---- 分支事件边界：活跃目录在前，project-branch 追加在后
+ * （2026-12-20 死文件批次已删 project-branch，无分支模板时全量为活跃目录）---- */
 const BRANCH_RE = /pj(stag|risky|solid|poor|abort)/;
 let splitAt = T.findIndex(t => BRANCH_RE.test(t.id));
-if (splitAt < 0 || T.slice(splitAt).some(t => !BRANCH_RE.test(t.id))) {
+if (splitAt < 0) splitAt = T.length;
+if (T.slice(splitAt).some(t => !BRANCH_RE.test(t.id))) {
   console.error('分支事件边界异常：splitAt=' + splitAt); process.exit(1);
 }
 const active = T.slice(0, splitAt);

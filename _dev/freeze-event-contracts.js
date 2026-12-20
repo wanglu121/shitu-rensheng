@@ -17,7 +17,7 @@ if(sourceIndex>=0) {
 }
 const rows=ST.content.templates.filter(t=>['follow','trap','derive','crisis','link'].includes(t.line) ||
   t.foundationDaily && !t.id.includes('.F4.') &&
-  !(ST.content.foundationRows[t.line]||[]).some(r=>r[0]===t.id)).map(t=>{
+  !((ST.content.foundationRows||{})[t.line]||[]).some(r=>r[0]===t.id)).map(t=>{
     const out={};
     for (const key of keys) if(t[key]!==undefined) out[key]=t[key];
     const old=original[t.id],ranks=[0,1,3,4,5,6,7,8,9,10,11,12,13];

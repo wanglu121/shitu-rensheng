@@ -152,12 +152,8 @@
       Number.isInteger(v.m) && v.m >= 1 && v.m <= 12; }
     function numbers(v, keys) { return obj(v) && keys.every(function (k) { return num(v[k]); }); }
     function facts(v) {
-      var axes = ST.content.scenarioFill.axes;
-      return obj(v) && Object.keys(axes).every(function (k) {
-        /* 第五轴 defect 是多句事实题材新增，旧档与单句题材缺省合法（2026-12-11） */
-        if (v[k] == null) return k === 'defect';
-        return axes[k].indexOf(v[k]) >= 0;
-      });
+      /* 方案A：scenario-fill 语料已删，旧档 caseFacts 只验结构不验轴值。 */
+      return obj(v);
     }
     function factResult(v) {
       return obj(v) && ['verified','pending','improper'].indexOf(v.status) >= 0 &&
@@ -165,9 +161,9 @@
     }
     function scene(v) { return obj(v) && typeof v.body === 'string' && strings(v.targetBands); }
     function episode(v) {
-      var spec = obj(v) && ST.content.businessCases[v.key];
-      return spec && Array.isArray(spec.stages) && Number.isInteger(v.step) &&
-        v.step >= 0 && v.step < spec.stages.length;
+      /* 方案A：business-cases 语料已删，旧档 businessFlow 只验结构。 */
+      return obj(v) && typeof v.key === 'string' &&
+        Number.isInteger(v.step) && v.step >= 0;
     }
     function follow(v) {
       return obj(v) && optional(v.businessFlow, episode) && ['root','parent'].every(function (k) {
@@ -710,7 +706,9 @@
       var raw = _get(key);
       if (!raw) return null;
       var s = _parse(raw);
-      if (!s) return null;
+      if (!s) return { corrupted: true, slot: slotOfArg(slot, 'auto'),
+        name: '存档已损坏', ageStr: '—', lvName: '—', dateStr: '无法读取',
+        place: '可删除后重新保存', postTitle: '', postDept: '' };
       var info = slotOf(s);
       info.key = key;
       info.size = raw.length;

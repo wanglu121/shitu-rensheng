@@ -24,6 +24,62 @@
     return e;
   }
 
+
+  /* 会议票型逐人列表卡（2026-12-20 呈现层）：汇总 chips + 逐人行
+   * （头像字/姓名职务/票向徽标/理由），异议在前、支持可折叠。
+   * votes: [{name,title,position,reason,isPlayer/me,member}] */
+  var VOTE_POS = { support: '赞成', modify: '附条件赞成',
+    defer: '主张缓议', reject: '反对' };
+  function voteRowEl(v) {
+    var isMe = !!(v.isPlayer || v.me);
+    var row = h('article', 'vote-row pos-' + (v.position || 'support') +
+      (isMe ? ' is-player' : ''));
+    var avatar = h('span', 'member-avatar', isMe ? '你' : String(v.name || '?').slice(0, 1));
+    avatar.setAttribute('aria-hidden', 'true');
+    row.appendChild(avatar);
+    var main = h('div', 'vote-main');
+    var hd = h('div', 'vote-hd');
+    hd.appendChild(h('b', null, isMe ? '你' : (v.name || '—')));
+    hd.appendChild(h('span', 'vote-title',
+      (v.title || '') + (v.member === false ? ' · 列席' : '')));
+    main.appendChild(hd);
+    if (v.reason) main.appendChild(h('p', 'vote-reason', v.reason));
+    row.appendChild(main);
+    row.appendChild(h('span', 'vote-badge pos-' + (v.position || 'support'),
+      VOTE_POS[v.position] || v.position || ''));
+    return row;
+  }
+  function voteListEl(votes, opts) {
+    opts = opts || {};
+    var wrap = h('section', 'vote-list');
+    var order = { reject: 0, defer: 1, modify: 2, support: 3 };
+    var rows = (votes || []).slice().sort(function (a, b) {
+      return (order[a.position] == null ? 9 : order[a.position]) -
+        (order[b.position] == null ? 9 : order[b.position]);
+    });
+    var counts = {};
+    rows.forEach(function (v) { counts[v.position] = (counts[v.position] || 0) + 1; });
+    var summary = h('div', 'vote-summary');
+    summary.appendChild(h('span', 'ui-chip', '共 ' + rows.length + ' 人'));
+    ['support', 'modify', 'defer', 'reject'].forEach(function (k) {
+      if (counts[k]) summary.appendChild(h('span', 'vote-badge pos-' + k,
+        VOTE_POS[k] + ' ' + counts[k]));
+    });
+    wrap.appendChild(summary);
+    var dissent = rows.filter(function (v) { return v.position !== 'support'; });
+    var support = rows.filter(function (v) { return v.position === 'support'; });
+    dissent.forEach(function (v) { wrap.appendChild(voteRowEl(v)); });
+    if (support.length && opts.foldSupport && dissent.length) {
+      var det = h('details', 'ui-fold');
+      det.appendChild(h('summary', null, '赞成意见 ' + support.length + ' 人 ›'));
+      support.forEach(function (v) { det.appendChild(voteRowEl(v)); });
+      wrap.appendChild(det);
+    } else {
+      support.forEach(function (v) { wrap.appendChild(voteRowEl(v)); });
+    }
+    return wrap;
+  }
+
   EV.SLOTS = 4;
 
   /* 每月固定办 4 件是硬规则，必办也照常占名额（用户 m06307 纠正）。
@@ -223,7 +279,7 @@
     card.setAttribute('role', 'button');
     card.setAttribute('aria-label', ev.title + (done ? '，查看已办回执' : locked ? '，暂不可办理' : '，查看并办理'));
     card.setAttribute('aria-disabled', locked ? 'true' : 'false');
-    card.tabIndex = !locked ? 0 : -1;
+    card.tabIndex = 0;
 
     var top = h('div', 'evc-top');
     var tag = h('span', 'evc-src ' + src.cls, src.name);
@@ -238,7 +294,6 @@
       if (isKey && b[0].indexOf('evc-pri') >= 0) return;   /* key 源已有「重点」徽章 */
       top.appendChild(h('span', b[0], b[1]));
     });
-    top.appendChild(h('span', 'evc-when', '本月内'));
     card.appendChild(top);
 
     card.appendChild(h('div', 'evc-title', ev.title));
@@ -274,17 +329,19 @@
     if (locked) card.setAttribute('aria-label', ev.title + '，暂不可办理：' + ft.textContent);
     card.appendChild(ft);
 
-    if (!locked) {
-      function open() {
-        if (s.over) openEndingSheet(s);
-        else if (done) openReceipt(s, ev);
-        else onOpen(ev);
+    function open() {
+      if (locked) {
+        if (V.ui) V.ui.notice('暂不可办理：' + ft.textContent + '。先处理上面那件，这件会自动解锁。');
+        return;
       }
-      card.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
-      });
-      card.addEventListener('click', open);
+      if (done) openReceipt(s, ev);
+      else if (s.over) openEndingSheet(s);
+      else onOpen(ev);
     }
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+    });
+    card.addEventListener('click', open);
     return card;
   }
 
@@ -450,14 +507,7 @@
       if (rec.meetingVotes && rec.meetingVotes.length) {
         pane.appendChild(h('h2', 'receipt-label',
           (rec.meetingName || '会议') + '票向'));
-        var posText = { support: '赞成', modify: '附条件赞成',
-          defer: '主张缓议', reject: '反对' };
-        rec.meetingVotes.forEach(function (v) {
-          pane.appendChild(h('p', 'meeting-opinion',
-            (v.isPlayer ? '你' : v.title + v.name) + '：' +
-            (posText[v.position] || v.position) +
-            (v.reason ? '。' + v.reason : '')));
-        });
+        pane.appendChild(voteListEl(rec.meetingVotes, { foldSupport: true }));
       }
       var effects = rec.effects;
       if (!effects) {
@@ -511,10 +561,7 @@
       var section = h('section','meeting-session');
       section.appendChild(h('h3',null,v.name + ' · ' + C.results[v.result]));
       section.appendChild(h('p','muted',v.rule + ' · 本人' + v.access.label));
-      v.members.forEach(function (r) {
-        section.appendChild(h('p','meeting-opinion',(r.me ? '你' : r.name) + '（' + r.title +
-          (r.member ? '' : '·列席') + '）：' + C.positions[r.position] + '。' + r.reason));
-      });
+      section.appendChild(voteListEl(v.members, { foldSupport: true }));
       section.appendChild(h('p','receipt-note',v.note));
       pane.appendChild(section);
     });
@@ -568,21 +615,7 @@
           section.appendChild(h('h2','receipt-label',v.name));
           section.appendChild(h('p','muted',v.rule + ' · 本人' + v.access.label));
           var members = v.members.filter(function (r) { return !r.me; });
-          // 争点直接可见；支持意见仍可完整展开，不能只隐藏不同意见。
-          members.filter(function (r) { return r.position !== 'support'; }).forEach(function (r) {
-            section.appendChild(h('p','meeting-opinion',r.name + '（' + r.title +
-              (r.member ? '' : '·列席') + '）：' + C.positions[r.position] + '。' + r.reason));
-          });
-          var supports = members.filter(function (r) { return r.position === 'support'; });
-          if (supports.length) {
-            var details = h('details','ev-supporting');
-            details.appendChild(h('summary',null,'支持意见 ' + supports.length + ' 人'));
-            supports.forEach(function (r) {
-              details.appendChild(h('p','meeting-opinion',r.name + '（' + r.title +
-                (r.member ? '' : '·列席') + '）：' + r.reason));
-            });
-            section.appendChild(details);
-          }
+          section.appendChild(voteListEl(members, { foldSupport: true }));
           section.appendChild(h('p','receipt-note',v.note));
           pane.appendChild(section);
         });
@@ -728,15 +761,24 @@
         var k = h('span', 'k', String.fromCharCode(65 + i));
         k.setAttribute('slot', 'start');
         b.appendChild(k);
-        var optLabel = o.text;
-        if (o.core2Disposition) optLabel = '处置：' + optLabel;
-        else if (o.personal && o.attentionCost) optLabel = '亲自办（耗注意力' + o.attentionCost + '）：' + optLabel;
-        b.appendChild(h('span', 't', optLabel));
+        b.appendChild(h('span', 't', o.text));
+        if (o.personal && o.attentionCost) {
+          var cost = h('span', 'ui-chip', '注意力 ' + o.attentionCost);
+          cost.setAttribute('slot', 'end');
+          b.appendChild(cost);
+        }
         if (o.available === false) {
           b.classList.add('opt-unavailable');
           b.setAttribute('aria-disabled', 'true');
         }
+        var armed = false;
         b.addEventListener('click', function () {
+          if (o.decide === 'improper' && !armed) {
+            armed = true;
+            b.classList.add('opt-armed');
+            if (V.ui) V.ui.notice('这一步有违规风险，落子无悔。再点一次确认执行。');
+            return;
+          }
           if (o.available === false) {
             if (V.ui) V.ui.notice(o.core2Disposition ?
               '该处置当前不可用（授权程序中），请改选其他方式。' :
@@ -755,7 +797,7 @@
             return;
           }
           onChanged && onChanged();
-          if (V.ui) V.ui.notice(receiptStatus(rec) + '：' + ev.title);
+          if (V.ui) V.ui.notice(receiptStatus(rec) + '：' + ev.title + (rec.outcome ? '。' + rec.outcome : ''));
         });
         opts.appendChild(b);
       });
@@ -770,7 +812,7 @@
       title: ev.title,
       foot: function (foot) {
         /* 名额与不可撤销用纯文字说明，不依赖颜色（§7.3 / §12.4） */
-        foot.appendChild(h('span', 'muted', '选好就办理 · 收件箱每件须亲自办或处置 · 注意力剩余 ' + ((s.monthEvents && s.monthEvents.attentionRemaining) != null ? s.monthEvents.attentionRemaining : '—')));
+        foot.appendChild(h('span', 'muted', '选好即办理，不可撤销 · 注意力剩余 ' + ((s.monthEvents && s.monthEvents.attentionRemaining) != null ? s.monthEvents.attentionRemaining : '—')));
         var skip = h('md-text-button', 'ev-skip', '稍后办理');
         skip.addEventListener('click', closeSheet);
         foot.appendChild(skip);
@@ -869,9 +911,13 @@
 
   EV.card = function (s, onChange) {
     var wrap = h('div', 'ev-wrap');
-    if (!s.monthEvents || !s.monthEvents.items) return wrap;
-
+    if (!s.monthEvents || !s.monthEvents.items) {
+      wrap.appendChild(h('div', 'ev-empty', '本月事务尚未生成。点「结束本月」可进入下月。'));
+      return wrap;
+    }
     wrap.appendChild(slotsBar(s));
+    var blockers = h('div', 'ev-blockers');
+    wrap.appendChild(blockers);
     var agendas = (s.decisionCases || []).filter(function (c) {
       return c.meeting && c.ownerScope === ST.svc.project.scopeOf(s.post);
     }).slice(-6);
@@ -918,7 +964,11 @@
           groups[v.id].appendChild(b);
         });
       });
-      wrap.appendChild(meetings);
+      var mfold = h('details', 'meeting-fold');
+      var msum = h('summary', null, '决策会议与落实 · ' + agendas.length + ' 项议题');
+      mfold.appendChild(msum);
+      mfold.appendChild(meetings);
+      wrap.appendChild(mfold);
     }
 
     var monthKey = [s.seed, s.date.y, s.date.m].join('-');
@@ -987,14 +1037,14 @@
       bar.appendChild(h('span', 'inc-dot'));
       var txt = h('div', 'inc-bar-txt');
       txt.appendChild(h('b', null, '突发事件'));
-      txt.appendChild(h('div', 'muted', '共 ' + incs.length + ' 件 · 弹窗提示，计入本月收件箱 ' + slotMax(s) + ' 件'));
+      txt.appendChild(h('div', 'muted', '共 ' + incs.length + ' 件 · 须先处置，不占本月日常件数'));
       bar.appendChild(txt);
       var go = V.mkBtn('warn', '立即处理 ›', 'sm');
       go.addEventListener('click', function () {
         EV.openIncident(s, incs[0], function () { onChange && onChange(); });
       });
       bar.appendChild(go);
-      wrap.appendChild(bar);
+      blockers.appendChild(bar);
     }
 
     /* 待择岗（上级已决定去向，须先选定岗位）：与突发同理阻断本月其余事务。
@@ -1012,7 +1062,7 @@
         if (ST.view && ST.view.openOffer) ST.view.openOffer();
       });
       ob.appendChild(og);
-      wrap.appendChild(ob);
+      blockers.appendChild(ob);
     }
     if (s.pendingReview) {
       var review = h('div', 'inc-bar review-block');
@@ -1023,7 +1073,7 @@
       var reviewBtn = V.mkBtn('warn', '处理审查');
       reviewBtn.addEventListener('click', function () { EV.openReview(s, onChange); });
       review.appendChild(reviewBtn);
-      wrap.appendChild(review);
+      blockers.appendChild(review);
     }
 
     var reqN = requiredLeft(s);

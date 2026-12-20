@@ -99,9 +99,10 @@ function chain(s, p, pick) {
   ok(String(P.finOf(p).label).indexOf('烂尾') >= 0, '财务口径标注烂尾');
   /* 进度定格 */
   ok(String(P.progress(s, p).label).indexOf('烂尾') >= 0, '进度面板标注烂尾');
-  /* 善后模板：每条玩家线 1 张，四档齐全，槽位落到本项目 */
+  /* 善后模板：原 project-branch 每条玩家线 1 张，2026-12-20 死文件批次已删
+   * （种子本不进供给），现应为 0；下方逐张断言随之为 no-op，保留作回归哨。 */
   const abortTpls = ST.content.templates.filter(t => t.projState === 'terminated');
-  eq(abortTpls.length, ST.content.lineOrder.length - 5, '每条玩家线 1 张烂尾善后模板');
+  eq(abortTpls.length, 0, 'project-branch 已删除，无烂尾善后模板');
   abortTpls.forEach(t => {
     eq(t.affair, 'executive', t.id + ' 善后为主办事项');
     eq(t.opts.length, 4, t.id + ' 四档选项');

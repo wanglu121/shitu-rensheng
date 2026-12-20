@@ -165,7 +165,7 @@
 
   /* ---------------- core2 读取（2026-12-20 UI 适配审计） ----------------
    * 此前 L4 零 core2 引用：项目屏读旧 S.projects 恒空、绩效明细把权重当件数、
-   * 五本账无屏展示、people 屏好感按哈希造假。以下助手统一读新核心真账，
+   * 五本账无屏展示、people 屏好感按哈希造假。以下助手统一读实际账目，
    * 各屏只做呈现，不再用旧字段/哈希派生冒充。 */
   function core2() { return (S && S.core2) || null; }
   var LEDGER_DEFS = [
@@ -186,6 +186,14 @@
     if (entry && entry.perf) parts.push('绩效 ' + Math.round(entry.perf.score) + ' 分');
     return parts.join(' · ');
   }
+  /* core 内部月序换算真实年月：以当前 core 月对齐 S.date 往回推。 */
+  function ledgerMonthText(m) {
+    var c = core2();
+    if (!c || !S.date || typeof m !== 'number') return '—';
+    var back = (c.month || m) - m;
+    var total = (S.date.y * 12 + (S.date.m - 1)) - back;
+    return ymText({ y: Math.floor(total / 12), m: (total % 12) + 1 });
+  }
   function recentLedger(n) {
     var c = core2();
     return ((c && c.ledgerEntries) || []).slice(-(n || 6)).reverse();
@@ -201,7 +209,7 @@
   }
   function projectStatusText(pr) {
     return { active: '在建 ' + Math.round(pr.progress || 0) + '%',
-      operating: '已建成运营', completed: '已完成', failed: '已烂尾' }[pr.status] || pr.status;
+      operating: '已建成运营', completed: '已完成', failed: '已烂尾' }[pr.status] || '推进中';
   }
   /* 绩效明细真实件数：perfYear.items 逐件记账，count 是件数不是权重
    * （旧 acc.count = perfYear.weight，权重冒充件数）。 */
@@ -251,6 +259,256 @@
   function relationText(v) {
     if (typeof v !== 'number') return '—';
     return (v > 0 ? '+' : '') + Math.round(v);
+  }
+
+  /* ---------------- 呈现层组件（2026-12-20 全局优化） ----------------
+   * 新机制不再塞回执文字：五本账仪表盘、判定对决卡、班子成员卡、
+   * 项目状态卡、处分文书、结算卡均为真组件，数据只读 core2/判定实账。
+   * 全部原生 DOM、无新依赖；只建当前页，性能口径不变。 */
+  function clampPct(v) { return Math.max(0, Math.min(100, v)); }
+  function meterEl(label, value, pct, tone, suffix) {
+    var wrap = h('div', 'ui-meter tone-' + (tone || 'gold'));
+    var hd = h('div', 'ui-meter-hd');
+    hd.appendChild(h('span', 'ui-meter-name', label));
+    hd.appendChild(h('b', 'ui-meter-val',
+      (typeof value === 'number' ? Math.round(value * 10) / 10 : value) + (suffix || '')));
+    wrap.appendChild(hd);
+    var track = h('div', 'ui-meter-track');
+    track.setAttribute('role', 'meter');
+    track.setAttribute('aria-label', label);
+    track.setAttribute('aria-valuenow', String(Math.round(clampPct(pct))));
+    var fill = h('i');
+    fill.style.width = clampPct(pct) + '%';
+    track.appendChild(fill);
+    wrap.appendChild(track);
+    return wrap;
+  }
+  function ledgerTone(key, v) {
+    if (v == null) return 'gold';
+    if (key === 'risk') return v >= 60 ? 'red' : v >= 40 ? 'gold' : 'green';
+    if (key === 'achievement') return v < 0 ? 'red' : 'gold';
+    return v >= 60 ? 'green' : v >= 35 ? 'gold' : 'red';
+  }
+  function ledgerVerdict(key, v) {
+    if (v == null) return '暂无记录';
+    if (key === 'trust') return netVerdict(Math.round(v));
+    if (key === 'team') return subVerdict(Math.round(v));
+    if (key === 'rep') return repVerdict(Math.round(v));
+    if (key === 'risk') return riskVerdict(Math.round(v));
+    return v < 0 ? '政绩为负，项目核验在追扣' : '只在建成、运营与长期影响核验后入账';
+  }
+  function openLedgerDetail(key, name) {
+    var sh = sheet(name + ' · 流水');
+    var v = ledgerVal(key);
+    sh.body.appendChild(meterEl(name, v == null ? '—' : v,
+      key === 'achievement' ? clampPct((v || 0) / 3) : (v || 0),
+      ledgerTone(key, v)));
+    sh.body.appendChild(h('p', 'ui-note', ledgerVerdict(key, v) +
+      '。每一笔涨跌都记在账上，可追溯到具体事项。'));
+    var all = ((core2() && core2().ledgerEntries) || []).filter(function (e) {
+      return e.delta && typeof e.delta[key] === 'number' && Math.abs(e.delta[key]) >= 0.05;
+    });
+    var entries = all.slice(-20).reverse();
+    if (!entries.length) sh.body.appendChild(h('p', 'ui-note', '暂无变动记录。'));
+    else sh.body.appendChild(h('p', 'ui-note', '共 ' + all.length + ' 笔，显示最近 ' + entries.length + ' 笔。'));
+    entries.forEach(function (e) {
+      var row = h('div', 'ui-flow-row');
+      row.appendChild(h('span', 'ui-flow-month', ledgerMonthText(e.month)));
+      row.appendChild(h('span', 'ui-flow-reason', e.reason || '事项处置'));
+      var d = Math.round(e.delta[key] * 10) / 10;
+      row.appendChild(h('b', 'ui-flow-delta ' + ((key === 'risk' ? d <= 0 : d >= 0) ? 'up' : 'down'),
+        (d > 0 ? '+' : '') + d));
+      sh.body.appendChild(row);
+    });
+    return sh;
+  }
+  /* 五本账仪表盘：五格量表 + 判语，点格看该账流水（原为状态按钮+文字流水）。 */
+  function ledgerDashboard() {
+    var wrap = h('div', 'ledger-dash');
+    LEDGER_DEFS.forEach(function (d) {
+      var v = ledgerVal(d[0]);
+      var cell = h('button', 'ledger-cell');
+      cell.type = 'button';
+      cell.setAttribute('aria-label', d[1] + ' ' + (v == null ? '暂无' : Math.round(v)) + '，查看流水');
+      cell.appendChild(meterEl(d[1], v == null ? '—' : v,
+        d[0] === 'achievement' ? clampPct((v || 0) / 3) : (v || 0),
+        ledgerTone(d[0], v)));
+      cell.appendChild(h('span', 'ledger-verdict', ledgerVerdict(d[0], v)));
+      cell.addEventListener('click', function () { openLedgerDetail(d[0], d[1]); });
+      wrap.appendChild(cell);
+    });
+    return wrap;
+  }
+  function memberCardEl(m, kind) {
+    var card = h('article', 'member-card');
+    var avatar = h('span', 'member-avatar', String(m.name || '?').slice(0, 1));
+    avatar.setAttribute('aria-hidden', 'true');
+    card.appendChild(avatar);
+    var main = h('div', 'member-main');
+    var hd = h('div', 'member-hd');
+    hd.appendChild(h('b', null, m.name || '—'));
+    var tags = [];
+    if (kind === 'grassroots') tags.push('基层');
+    if (m.standing) tags.push('常委');
+    if (m.govMember) tags.push('政府班子');
+    if (m.attendee) tags.push('列席');
+    if (m.trait) tags.push(m.trait);
+    tags.slice(0, 3).forEach(function (t) { hd.appendChild(h('span', 'ui-chip', t)); });
+    main.appendChild(hd);
+    main.appendChild(h('div', 'member-post',
+      (m.title || '—') + (m.portfolio ? ' · 分管' + m.portfolio : '') +
+      (m.unit ? ' · ' + m.unit : '')));
+    var sub = m.appeal ? '诉求：' + m.appeal
+      : m.stance ? '立场：' + m.stance : '';
+    if (sub) main.appendChild(h('div', 'member-sub', sub));
+    if (typeof m.relation === 'number') {
+      var rel = h('div', 'member-rel');
+      rel.appendChild(h('span', null, '关系 ' + relationText(m.relation)));
+      var track = h('span', 'member-rel-track');
+      var fill = h('i', m.relation < 0 ? 'neg' : '');
+      fill.style.width = clampPct((m.relation + 50)) + '%';
+      track.appendChild(fill);
+      rel.appendChild(track);
+      main.appendChild(rel);
+    }
+    card.appendChild(main);
+    return card;
+  }
+  function memberListEl(members, kind, foldAfter) {
+    var wrap = h('div', 'member-list');
+    var head = foldAfter ? members.slice(0, foldAfter) : members;
+    head.forEach(function (m) { wrap.appendChild(memberCardEl(m, kind)); });
+    if (foldAfter && members.length > foldAfter) {
+      var det = h('details', 'ui-fold');
+      det.appendChild(h('summary', null, '其余 ' + (members.length - foldAfter) + ' 人 ›'));
+      members.slice(foldAfter).forEach(function (m) {
+        det.appendChild(memberCardEl(m, kind));
+      });
+      wrap.appendChild(det);
+    }
+    return wrap;
+  }
+  function projectCardEl(pr) {
+    var card = h('article', 'project-card status-' + (pr.status || 'active'));
+    var hd = h('div', 'project-hd');
+    hd.appendChild(h('h3', null, pr.name || '项目'));
+    hd.appendChild(h('span', 'ui-chip chip-' + (pr.status || 'active'),
+      projectStatusText(pr)));
+    card.appendChild(hd);
+    card.appendChild(meterEl('进度', pr.progress || 0, pr.progress || 0,
+      pr.status === 'failed' ? 'red' : 'green', '%'));
+    if (typeof pr.quality === 'number') {
+      var dims = h('div', 'project-dims');
+      dims.appendChild(meterEl('质量', pr.quality || 0, pr.quality || 0,
+        (pr.quality || 0) >= 60 ? 'green' : 'gold'));
+      dims.appendChild(meterEl('支持', pr.support || 0, pr.support || 0,
+        (pr.support || 0) >= 60 ? 'green' : 'gold'));
+      dims.appendChild(meterEl('债务', pr.debt || 0, pr.debt || 0,
+        (pr.debt || 0) >= 60 ? 'red' : 'gold'));
+      dims.appendChild(meterEl('风险', pr.risk || 0, pr.risk || 0,
+        (pr.risk || 0) >= 60 ? 'red' : 'gold'));
+      card.appendChild(dims);
+    }
+    var foot = h('div', 'project-foot');
+    foot.appendChild(h('span', null,
+      '责任份额 ' + Math.round((pr.responsibility || 0) * 100) + '%'));
+    foot.appendChild(h('span', null,
+      '已结算政绩 ' + (Math.round((pr.achievementCredited || 0) * 10) / 10)));
+    if (pr.handover) foot.appendChild(h('span', null, '交接：' + pr.handover));
+    card.appendChild(foot);
+    return card;
+  }
+  /* 高配/补缺判定对决卡：候选人逐行评分条，胜者/本人高亮，
+   * 结论与安抚分开呈现（原为整段文字）。 */
+  function contestCardEl(item) {
+    var card = h('section', 'contest-card');
+    var hd = h('div', 'contest-hd');
+    hd.appendChild(h('b', null, '组织考察 · ' + (item.seat || '席位补缺')));
+    hd.appendChild(h('span', 'ui-chip ' +
+      (item.playerWon ? 'chip-win' : item.playerWon === false ? 'chip-lose' : ''),
+      item.playerWon ? '你胜出' : item.playerWon === false ? '本次未胜出' : '组织安排'));
+    card.appendChild(hd);
+    var rows = (item.candidates || []).slice().sort(function (a, b) {
+      return (b.score || 0) - (a.score || 0);
+    });
+    var max = rows.reduce(function (a, r) { return Math.max(a, r.score || 0); }, 0) || 1;
+    rows.forEach(function (r, i) {
+      var isWinner = item.winnerName ? r.name === item.winnerName : i === 0;
+      var row = h('div', 'contest-row' + (r.player ? ' is-player' : '') +
+        (isWinner ? ' is-winner' : ''));
+      var who = h('div', 'contest-who');
+      who.appendChild(h('b', null, (r.player ? '你 · ' : '') + (r.name || '—')));
+      who.appendChild(h('span', null, r.title || ''));
+      if (isWinner) who.appendChild(h('span', 'ui-chip chip-win', '胜出'));
+      row.appendChild(who);
+      var bar = h('div', 'contest-bar');
+      var fill = h('i');
+      fill.style.width = clampPct((r.score || 0) / max * 100) + '%';
+      bar.appendChild(fill);
+      row.appendChild(bar);
+      row.appendChild(h('b', 'contest-score',
+        typeof r.score === 'number' ? r.score.toFixed(2) : '—'));
+      card.appendChild(row);
+    });
+    if (item.outcome) card.appendChild(h('p', 'contest-outcome', item.outcome));
+    if (item.comfort) card.appendChild(h('p', 'ui-note', item.comfort));
+    var proc = (item.lines || []).filter(function (l) {
+      return /程序|考察组|公示/.test(l) && l !== item.outcome && l !== item.comfort;
+    }).pop();
+    if (proc) card.appendChild(h('p', 'contest-proc', proc));
+    return card;
+  }
+  /* 处分文书正式版式：决定书抬头 + 字段格 + 状态印。 */
+  function punishDocEl(p) {
+    var active = !p.released && (p.endY == null || S.date.y < p.endY);
+    var card = h('article', 'punish-doc' + (active ? ' active' : ' released'));
+    card.appendChild(h('div', 'doc-label', '处分决定 · 归档件'));
+    card.appendChild(h('div', 'punish-title', p.name || '处分'));
+    var grid = h('div', 'doc-fields');
+    [['作出时间', ymText(p)],
+     ['处分期', p.periodYears ? p.periodYears + ' 年' : '无（撤职/开除）'],
+     ['解除时间', p.released ? calYear(p.releasedY || p.endY || p.y) + ' 年'
+       : p.endY ? calYear(p.endY) + ' 年' : '—'],
+     ['当前状态', p.endY == null ? '已终止职务' : active ? '处分期内' : '已解除']
+    ].forEach(function (f) {
+      var cell = h('div', 'doc-field');
+      cell.appendChild(h('span', null, f[0]));
+      cell.appendChild(h('b', null, f[1]));
+      grid.appendChild(cell);
+    });
+    card.appendChild(grid);
+    if (p.note) card.appendChild(h('p', 'punish-note', p.note));
+    card.appendChild(h('span', 'punish-stamp', active ? '处分期内' : '已解除'));
+    return card;
+  }
+  /* 生涯/任期结算组件：政绩分账条 + 历年绩效 + 项目交接卡。 */
+  function settlementEl(settle) {
+    var wrap = h('div', 'settlement');
+    if (!settle) return wrap;
+    var by = settle.achievementByAccount || {};
+    var total = Math.max(1, Math.abs(settle.achievementTotal || 0));
+    var accounts = h('div', 'settlement-accounts');
+    [['条线', by.line || 0], ['班子', by.leadership || 0], ['其他', by.other || 0]]
+      .forEach(function (a) {
+        accounts.appendChild(meterEl(a[0] + '政绩', a[1],
+          clampPct(Math.abs(a[1]) / total * 100), a[1] < 0 ? 'red' : 'gold'));
+      });
+    wrap.appendChild(accounts);
+    if (settle.perfHistory && settle.perfHistory.length) {
+      var perf = h('div', 'settlement-perf');
+      perf.appendChild(h('span', 'ui-note', '历年绩效'));
+      settle.perfHistory.forEach(function (v, i) {
+        perf.appendChild(h('span', 'ui-chip', '第' + (i + 1) + '年 ' + v));
+      });
+      wrap.appendChild(perf);
+    }
+    var projs = settle.projects || [];
+    if (projs.length > 8) wrap.appendChild(h('p', 'ui-note',
+      '项目共 ' + projs.length + ' 项，显示前 8 项。'));
+    projs.slice(0, 8).forEach(function (pr) {
+      wrap.appendChild(projectCardEl(pr));
+    });
+    return wrap;
   }
 
   /* ---------------- 组件 ---------------- */
@@ -368,7 +626,7 @@
      * 唯一真相是 s.stats.months 这条从入职起算的总月数轴。 */
     var totalM = (S.stats && S.stats.months) || 0;
     labels.appendChild(h('span', null, '入职 ' + Math.floor(totalM / 12) + ' 年 ' + (totalM % 12) + ' 月'));
-    labels.appendChild(h('span', null, '距本级退休 ' + pg.yearsLeft + ' 年'));
+    labels.appendChild(h('span', null, '距退休 ' + pg.yearsLeft + ' 年'));
     tenure.appendChild(labels);
     tenure.appendChild(progressBar(pg.pct));
     card.appendChild(tenure);
@@ -434,48 +692,9 @@
    * 十个入口里有两个（同僚/考核）尚未接入，两处都标「待接」，不装成可用。 */
   /* NAV 入口图标：官方 Material Symbols（单色 currentColor，随主题），替代原 emoji。
    * 只记图标名，SVG 由 ico() 按需取；定义必须早于 NAV（NAV 在顶层引用）。 */
-  var NAV_ICONS = {
-    archive:  'folder',
-    board:    'bar_chart',
-    save:     'save',
-    rest:     'bedtime',
-    family:   'family_restroom',
-    assets:   'currency_yuan',
-    projects: 'apartment',
-    amb:      'music_note',
-    cfg:      'fact_check',
-    peers:    'groups',
-    perf:     'speed'
-  };
-
-  var NAV = [
-    { key: 'archive',  ico: NAV_ICONS.archive, label: '档案', desc: '履历 · 文书 · 关键人物' },
-    /* 桌面右栏菜单的看板入口（§5.1 / §9.3）：与右栏看板摘要行同构，都进三页签弹窗。
-     * 移动端「其他」页已有 boardPane 摘要行，故 morePane 会排除本项避免重复。 */
-    { key: 'board',    ico: NAV_ICONS.board, label: '地方看板', desc: '风土 · 财政 · 部门', on: openBoardAuto },
-    { key: 'save',     ico: NAV_ICONS.save, label: '存档', desc: '存读档 · 槽位管理', on: openSave },
-    { key: 'rest',     ico: NAV_ICONS.rest, label: '休整', desc: '请假调养 · 恢复健康', on: openRest },
-    { key: 'family',   ico: NAV_ICONS.family, label: '家属', desc: '婚姻 · 子女 · 家庭', on: openFamily },
-    { key: 'assets',   ico: NAV_ICONS.assets, label: '资产', desc: '收入 · 房产 · 投资', on: openAssets },
-    { key: 'projects', ico: NAV_ICONS.projects, label: '项目', desc: '在手项目与推进', on: openProjects },
-    { key: 'amb',      ico: NAV_ICONS.amb, label: '环境音', desc: '合成五声琶音 · 随季节换调', on: toggleAmb },
-    { key: 'cfg',      ico: NAV_ICONS.cfg, label: '自检', desc: 'L0 配置自检', on: openCfg },
-    { key: 'peers',    ico: NAV_ICONS.peers, label: '同僚', desc: '关系网 · 未接入', off: true },
-    { key: 'perf',     ico: NAV_ICONS.perf, label: '考核', desc: '年度考核 · 未接入', off: true }
-  ];
 
   /* 环境音开关（用户 2026-11-09：背景要定期轮换，声音也一样）。
    * 无配乐素材，用 WebAudio 合成五声琶音占位；调式随游戏内季节换。 */
-  function toggleAmb() {
-    var AMB = ST.view.amb;
-    if (!AMB) return;
-    var onv = AMB.toggle();
-    render();
-    if (ST.view.toast) {
-      ST.view.toast(onv ? ('环境音已开：' + AMB.name() + '（音量很低，可在菜单里再关）')
-                        : '环境音已关。');
-    }
-  }
 
   /* 游戏内季节：1-3 月春、4-6 夏、7-9 秋、10-12 冬。
    * 38 年 456 个月里画面底色跟着季节换 —— 固定一种底色必然看腻（用户 2026-11-09）。
@@ -492,44 +711,12 @@
     if (ST.view.amb && ST.view.amb.syncMonths) ST.view.amb.syncMonths(ST.model.monthsInGame(S));
   }
 
-  function navGo(it) {
-    if (it.off) return;
-    /* 档案双端同构：点一下都进同一个三页签弹窗，落点不再按屏宽分叉。 */
-    if (it.key === 'archive') { openArchive(curArc); return; }
-    if (it.on) it.on();
-  }
 
   /* 等格网格单元：图标 + 文字。列数由 .nav-grid 的 CSS 决定（2 列分组）。 */
-  function navItem(it) {
-    var b = h('button', 'nav-cell' + (it.off ? ' off' : ''));
-    b.setAttribute('type', 'button');
-    b.appendChild(icoEl('nc-ico', it.ico));   /* 官方图标常量（受信文本，非用户输入） */
-    b.appendChild(h('span', 'nc-label', it.label));
-    /* 未接入项：button 原生 disabled 挡住点击与键盘聚焦，navGo 的 if(it.off) return 是双保险；
-     * 不设 pointer-events:none，保留视觉层 cursor:not-allowed。 */
-    if (it.off) {
-      b.appendChild(h('span', 'nc-tag', '待接'));
-      b.setAttribute('disabled', '');
-      b.setAttribute('aria-disabled', 'true');
-    }
-    b.addEventListener('click', function () { navGo(it); });
-    return b;
-  }
 
   /* 桌面右栏：等格网格菜单（取代竖排长列表）。
    * 含 board 入口（§5.1 右栏「档案·看板·存档」）；家属/资产两项不列入，
    * 摘要行已落在右栏底部，菜单里再放会分叉。 */
-  function navList() {
-    var nav = h('nav', 'menu card');
-    nav.appendChild(h('div', 'menu-hd', '功能'));
-    var grid = h('div', 'nav-grid');
-    NAV.forEach(function (it) {
-      if (it.key === 'family' || it.key === 'assets') return;
-      grid.appendChild(navItem(it));
-    });
-    nav.appendChild(grid);
-    return nav;
-  }
 
   /* 折叠卡：默认收起，只留一行摘要。主屏要让「本月待办」一屏放完。 */
   function foldCard(title, summaryText) {
@@ -628,7 +815,7 @@
       var pb = h('div', 'pm-fold-body');
       pb.appendChild(muted(dg.since ? '自' + calYear(dg.since.y) + '年' + dg.since.m +
         '月开始记录；本年度已观察 ' + dg.months + ' 个月，资格满足 ' + dg.eligibleMonths + ' 个月。' :
-        '从本版本继续游玩后开始记录，不补算旧年度的考察机会。'));
+        '从从现在开始记录，不补算往年考察机会。'));
       pb.appendChild(kv('本年实际晋升考察', '上级 ' + dg.orgAttempts + ' 次 · 自请 ' + dg.ownAttempts + ' 次'));
       /* 2026-12-15 用户拍板：资格不符导致的白命中单列透出，不计入考察次数 */
       if (dg.qualFails) pb.appendChild(kv('条件不符未考察', dg.qualFails + ' 次（最近：' + dg.qualLast + '）'));
@@ -701,10 +888,10 @@
         (ca.ok && ca.standing ? ' · 当前排名 ' + ca.standing.rank + '/' + ca.standing.total +
           ' · 本轮录取前 ' + ca.standing.slots + ' 名' :
           ' · 达到资格且有空缺时才进入竞争') :
-        '当前评估分 S=' + (ca.S || 0).toFixed(2) + '　岗位匹配 pv=' + (ca.pv || 0).toFixed(2) +
-        '　本次晋升机会 ' + Math.round((ca.p || 0) * 100) + '%　（同岗多人竞争，S 越高越占优）' +
+        '评估分 ' + (ca.S || 0).toFixed(2) + '　岗位匹配 ' + (ca.pv || 0).toFixed(2) +
+        '　本次晋升机会 ' + Math.round((ca.p || 0) * 100) + '%　（同岗多人竞争，评估分越高越占优）' +
         (ca.famBoost && Math.round(ca.famBoost * 1000) !== 1000
-          ? '\n家庭助力 ×' + (Math.round(ca.famBoost * 1000) / 1000) + '：对象的条件婚后乘在晋升概率上（人脉/口碑已折半入账）。'
+          ? '\n家庭助力 ×' + (Math.round(ca.famBoost * 1000) / 1000) + '：对象的条件婚后乘在晋升概率上（信任与口碑已折半入账）。'
           : '') +
         (ca.fame ? '\n本年「风评清廉」在册：组织评价好，评估与过会都略有加分。' : '');
       db.appendChild(extra);
@@ -724,7 +911,7 @@
           ['ready', 'open'].indexOf(ca.vacancy.status) >= 0 && ca.standing) {
         sh.body.appendChild(h('h3', null, '本年度候选人 · ' + ca.standing.slots + ' 个名额 / ' +
           ca.standing.total + ' 人'));
-        sh.body.appendChild(muted('对手依据普通玩法实测履历校准，与你共用资格和六项评分公式。有缺时按排名录取前 ' +
+        sh.body.appendChild(muted('候选人与你共用资格和评分口径。有缺时按排名录取前 ' +
           ca.standing.slots + ' 名；你通过后优先选择可担任岗位，岗位好坏由自己的选择决定。名单年内固定。'));
         /* 候选人明细收进可展开块：默认只露排名摘要，申请按钮常驻底栏不需长滚 */
         var candBox = h('details', 'pm-cands');
@@ -745,7 +932,7 @@
             ' · 本级 ' + E.getTenure(p, 'rank') + ' 年 · 本岗 ' + E.getTenure(p, 'post') + ' 年'));
           var chips = h('div', 'pm-chips');
           [['绩效', sc.f.detail.perf], ['政绩', sc.f.detail.polPts + '/' + sc.f.detail.bz],
-           ['人脉', p.attrs.net], ['僚属', p.attrs.sub], ['口碑', p.attrs.rep]].forEach(function (c) {
+           ['上级信任', p.attrs.net], ['班子', p.attrs.sub], ['口碑', p.attrs.rep]].forEach(function (c) {
             var chip = h('span', 'pm-chip');
             chip.appendChild(h('i', null, c[0]));
             chip.appendChild(h('b', null, String(c[1])));
@@ -778,7 +965,9 @@
     btn.disabled = !canAsk;
     if (!canAsk) btn.style.opacity = '.45';
     btn.addEventListener('click', function () {
-      if (!canAsk) return;
+      if (!canAsk || btn.disabled) return;
+      btn.disabled = true;
+      confirmSheet('确认申请', '申请一年只有一次，提交即占用本年名额，未通过也要等次年。确定提交？', function () {
       S.promoAskY = S.date.y;          // 申请即占用本年名额
       var r = PR.tryPromote(S);
       if (!r.called) {
@@ -816,6 +1005,7 @@
           '，未进入录取范围；本年度不再重复考察。' :
           '本次申请未通过（本次机会 ' + Math.round(rp * 100) + '%）。停留时间会累积为下次的优势。');
       }
+      }, { yesText: '提交申请' });
     });
     if (sh.foot) sh.foot.appendChild(btn);
     else sh.body.appendChild(btn);
@@ -835,11 +1025,6 @@
     sh.body.appendChild(b);
   }
 
-  function rankName(lv) {
-    var R = ST.cfg.ranks;
-    var r = (R.byLv ? R.byLv(lv) : null) || (R.levels && R.levels[lv]);
-    return (r && r.name) || ('lv' + lv);
-  }
 
   /* 面板数值精度：小额单位（万元/年、万元/亩、%/年）保留 1 位小数，
    * 其余按整数，避免「居民收入 2.4 万」被四舍五入成「2 万」。 */
@@ -948,7 +1133,7 @@
         activity.appendChild(cell);
       });
       card.appendChild(activity);
-      card.appendChild(h('div', 'duty-note', '按新核心办理账统计：亲自处置耗注意力，交办处置办成后直接结案、失控才回箱。'));
+      card.appendChild(h('div', 'duty-note', '按办理记录统计：亲自处置耗注意力，交办处置办成后直接结案、失控才回箱。'));
     }
     if (metrics.length) card.appendChild(h('div', 'duty-note', '条线关注事项：' + metrics.join('、')));
     return card;
@@ -988,111 +1173,9 @@
     return card;
   }
 
-  function attrCard() {
-    var pf0 = ST.svc.perf ? ST.svc.perf.yearScore(S) : { score: 0, band: 'pass' };
-    var summary = '绩效 ' + pf0.score + ' · 健康 ' + Math.round(S.attrs.health) +
-      ' · 口碑 ' + Math.round(S.attrs.rep) + ' · 风险 ' + Math.round(S.attrs.risk) +
-      ' · 政绩 ' + Math.round(ST.model.polTotal(S));
-    var card = foldCard('自身状态', summary);
-
-    /* 当年绩效（4.1 用户口径 m01617）：办一件事记一次档位分，年度取平均 */
-    if (ST.svc.perf) {
-      var pf = ST.svc.perf.yearScore(S);
-      var bn = ST.svc.perf.bandName[pf.band] || pf.band;
-      card.appendChild(statRow('本年绩效（' + bn + '）', String(pf.score),
-        pf.score / 100, pf.band === 'fail' ? 'c-red' : 'c-green', '分', 0));
-      var pn = h('div', 'muted');
-      pn.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin: calc(var(--st-sp-2) * -1) 0 var(--st-sp-8);';
-      var pd0 = perfDetail();
-      pn.textContent = '已办 ' + pd0.count + ' 件：优秀 ' + pd0.tiers.excellent +
-        ' · 良好 ' + pd0.tiers.good + ' · 合格 ' + pd0.tiers.pass +
-        ' · 不合格 ' + pd0.tiers.poor + '（按件记账、权重计分，年度取加权平均）';
-      card.appendChild(pn);
-    }
-
-    ST.model.ATTRS.forEach(function (a) {
-      var v = S.attrs[a.key] || 0;
-      var denom = a.max >= 1000 ? 200 : 100;      // 政绩是累计值，进度条按 200 做刻度
-      var fl2 = (S._flash && S._flash.attr && S._flash.attr[a.key]) || 0;
-      /* 风险是「越大越危险」的反向指标：低绿、中金、高红；
-       * 其余属性越高越好（健康专门用红条，因为它是资源不是评价）。 */
-      var cls = a.key === 'health' ? 'c-red' : a.key === 'pol' ? 'c-gold'
-        : a.key === 'risk' ? (v >= 55 ? 'c-red' : (v >= 35 ? 'c-gold' : 'c-green')) : 'c-blue';
-      /* 风险 / 健康条不能只靠条色：附「高/中/低」档位字，健康跌破履职线另附文字（§12.4） */
-      var label = a.name;
-      if (a.key === 'risk') label = '风险（' + (v >= 55 ? '高' : (v >= 35 ? '中' : '低')) + '）';
-      if (a.key === 'health') label = '健康（' +
-        (v < 60 ? '低 · 未达履职线' : (v >= 80 ? '高' : '中')) + '）';
-      card.appendChild(statRow(label, String(Math.round(v)), v / denom, cls, null, fl2));
-    });
-
-    /* 薪酬与处分状态（4.3 / 5.1）*/
-    if (ST.svc.salary && S.pay) {
-      var row = h('div', 'payrow');
-      row.appendChild(h('span', 'k', '存款'));
-      row.appendChild(h('b', null, ST.svc.salary.format(S.money)));
-      row.appendChild(h('span', 'k', '月薪'));
-      row.appendChild(h('b', null, String(ST.svc.salary.monthly(S))));
-      row.appendChild(h('span', 'k', '年终补贴'));
-      row.appendChild(h('b', null, ST.svc.salary.format(ST.svc.salary.yearEndSubsidy(S))));
-      card.appendChild(row);
-
-      /* 每月开销（用户 m14808）：工资不是白拿的，日子要花钱 */
-      if (ST.svc.expense && ST.svc.expense.monthly) {
-        var xm = ST.svc.expense.monthly(S);
-        var due = (ST.svc.asset && ST.svc.asset.monthlyDue) ? ST.svc.asset.monthlyDue(S) : 0;
-        var row2 = h('div', 'payrow');
-        row2.appendChild(h('span', 'k', '月支出'));
-        row2.appendChild(h('b', null, String(xm + due)));
-        row2.appendChild(h('span', 'k', '每月结余'));
-        var net = ST.svc.salary.monthly(S) - xm - due;
-        var nb = h('b', null, (net < 0 ? '− ' : '') + Math.abs(net));
-        if (net < 0) nb.style.color = 'var(--red)';
-        row2.appendChild(nb);
-        card.appendChild(row2);
-      }
-    }
-    if (ST.svc.punish && ST.svc.punish.frozen(S)) {
-      var act = ST.svc.punish.active(S);
-      var pn2 = h('div', 'punishrow');
-      pn2.appendChild(h('span', 'tag', '处分期内'));
-      pn2.appendChild(h('span', null, act.map(function (p) {
-        return p.name + '（还剩 ' + Math.max(0, p.endY - S.date.y) + ' 年）';
-      }).join('、') + '　期间不得晋升、不得评优'));
-      card.appendChild(pn2);
-    }
-
-    /* 待审查提示（用户 2026-11-11）：审查不占突发位，独立阻断——主屏先给一眼提示 */
-    if (S.pendingReview) {
-      var rvRow = h('div', 'punishrow');
-      rvRow.appendChild(h('span', 'tag key', '待审查'));
-      rvRow.appendChild(h('span', null, '组织审查待处置：点击「进入下月」拉起说明弹窗，态度会影响处分档位'));
-      card.appendChild(rvRow);
-    }
-
-    /* 处分与审查记录入口（用户 2026-11-11）：常驻可点，处分记录永久留存可查 */
-    if (ST.svc.punish) {
-      var prRow = h('div', 'payrow');
-      prRow.appendChild(h('span', 'k', '处分'));
-      var recN = ST.svc.punish.records(S).length;
-      var revN = (S.reviewLog || []).length;
-      var plBtn = mkBtn('ghost', '处分与审查记录' +
-        (recN + revN ? '（' + recN + '/' + revN + '）' : ''), 'sm');
-      plBtn.setAttribute('type', 'button');
-      plBtn.addEventListener('click', function () { openPunishRecords(S); });
-      prRow.appendChild(plBtn);
-      card.appendChild(prRow);
-    }
-
-    var note = h('div', 'muted');
-    note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);';
-    note.textContent = '政绩为跨年累计值，不清零；其余四项 0~100。';
-    card.appendChild(note);
-    return card;
-  }
 
   function eventCard() {
-    if (!ST.view.events) return h('div', 'card', '事件屏未加载');
+    if (!ST.view.events) return h('div', 'card', '事件页暂不可用');
     /* 用户 2026-11-09：办完一件事不做整屏闪烁刷新——走免动画重绘，
      * 数据（已办标记/名额/左栏数值）即时就位，观感是局部更新。 */
     return ST.view.events.card(S, onEventChanged);
@@ -1147,6 +1230,7 @@
     rebuildBlock('archive', archiveCard);   /* 履历多一条 */
     rebuildBlock('status', statusCard);     /* 健康/僚属/人脉/口碑 变了 */
     rebuildBlock('perf', perfCard);         /* 绩效可能加档 */
+    rebuildBlock('people', peopleCard);
     rebuildBlock('local', localDeptCard);   /* 项目阶段与地方指标即时同步 */
     rebuildBlock('assets', assetCard);      /* 涉腐所得等资产变化即时同步 */
     rebuildBlock('family', familyCard);
@@ -1156,22 +1240,6 @@
     return true;
   }
 
-  function settlementLines(settle) {
-    var lines = [];
-    if (!settle) return lines;
-    var by = settle.achievementByAccount || {};
-    lines.push('政绩分账：条线 ' + (by.line || 0) + ' · 班子 ' + (by.leadership || 0) +
-      ' · 其他 ' + (by.other || 0) + '（合计 ' + settle.achievementTotal + '）');
-    if (settle.perfHistory && settle.perfHistory.length)
-      lines.push('历年绩效：' + settle.perfHistory.join(' · '));
-    (settle.projects || []).slice(0, 8).forEach(function (pr) {
-      lines.push('项目交接：' + pr.name + ' · ' + projectStatusText(pr) +
-        ' · 责任份额 ' + Math.round((pr.responsibility || 0) * 100) +
-        '% · 已结算政绩 ' + pr.achievementCredited +
-        (pr.handover ? ' · ' + pr.handover : ''));
-    });
-    return lines;
-  }
   function endingCard() {
     if (S.over && ST.rt.engine.finalizeOver) ST.rt.engine.finalizeOver(S);
     var e = S.over && S.over.ending;
@@ -1182,24 +1250,52 @@
       : Math.round(((S.stats && S.stats.months) || 0) / 12 * 10) / 10;
     var fullTitle = (S.over && S.over.fullTitle) ||
       ((ST.svc.postpath && ST.svc.postpath.fullTitle) ? ST.svc.postpath.fullTitle(S) : '');
-    var lines = [
-      '终局职务：' + (fullTitle || playerRankName()) + '（' + playerRankName() + '）',
-      '入职 ' + (cal() ? cal().baseOf(S) : 2026) + ' 年 · 在职 ' + years + ' 年 · ' + S.age + ' 岁',
-      '政绩累计：' + (Math.round(ST.model.polTotal(S) * 10) / 10),
-      '五本账：' + LEDGER_DEFS.map(function (d) {
-        var v = ledgerVal(d[0]);
-        return d[1] + ' ' + (v == null ? '—' : Math.round(v));
-      }).join(' · ') + ' · 健康 ' + Math.round(S.attrs.health)
-    ].concat(settlementLines(S.over && S.over.settlement));
-    /* 履历：任职段逐条（档案同源） */
-    archiveEntries().filter(function (x) { return x.kind === '任职'; }).slice(-10)
-      .forEach(function (x) {
-        lines.push('履历：' + ymText(x) + ' ' + x.title);
-      });
-    (S.punish || []).forEach(function (x) {
-      lines.push('处分：' + ymText(x) + ' ' + (x.name || x.key) + (x.note ? ' · ' + x.note : ''));
+    var kpis = h('div', 'ending-kpis');
+    [['终局职务', fullTitle || playerRankName()],
+     ['职级', playerRankName()],
+     ['在职', years + ' 年 · ' + S.age + ' 岁'],
+     ['入职', (cal() ? cal().baseOf(S) : 2026) + ' 年'],
+     ['政绩累计', String(Math.round(ST.model.polTotal(S) * 10) / 10)],
+     ['健康', String(Math.round(S.attrs.health))]
+    ].forEach(function (k) {
+      var cell = h('div', 'ending-kpi');
+      cell.appendChild(h('span', null, k[0]));
+      cell.appendChild(h('b', null, k[1]));
+      kpis.appendChild(cell);
     });
-    lines.forEach(function (txt) { card.appendChild(h('div', 'muted', txt)); });
+    card.appendChild(kpis);
+    card.appendChild(h('h3', 'ui-section-title', '五本账终局'));
+    card.appendChild(ledgerDashboard());
+    var payRow = h('div', 'ui-entry-row');
+    var cashV = (ST.svc.asset && ST.svc.asset.detail) ? ST.svc.asset.detail(S) : {};
+    var salV = (ST.svc.salary && ST.svc.salary.monthly) ? ST.svc.salary.monthly(S) : 0;
+    var cashBtn = mkBtn('ghost', (cashV.illegal > 0 ? '总现金 ' : '现金 ') + fmtMoney(cashV.totalCash || 0) + ' · 月薪 ' + fmtMoney(salV) + ' ›', 'sm');
+    cashBtn.addEventListener('click', function () { openCashModal(); });
+    payRow.appendChild(cashBtn);
+    var punBtn = mkBtn('ghost', '处分与审查记录 ›', 'sm');
+    punBtn.addEventListener('click', function () { openPunishRecords(S); });
+    payRow.appendChild(punBtn);
+    card.appendChild(payRow);
+    if (S.over && S.over.settlement) {
+      card.appendChild(h('h3', 'ui-section-title', '生涯结算'));
+      card.appendChild(settlementEl(S.over.settlement));
+    }
+    var cv = archiveEntries().filter(function (x) { return x.kind === '任职'; }).slice(-10);
+    if (cv.length) {
+      card.appendChild(h('h3', 'ui-section-title', '任职履历'));
+      var tl = h('div', 'ending-timeline');
+      cv.forEach(function (x) {
+        var row = h('div', 'ending-tl-row');
+        row.appendChild(h('span', 'ui-flow-month', ymText(x)));
+        row.appendChild(h('span', null, x.title));
+        tl.appendChild(row);
+      });
+      card.appendChild(tl);
+    }
+    if ((S.punish || []).length) {
+      card.appendChild(h('h3', 'ui-section-title', '处分记录'));
+      S.punish.forEach(function (x) { card.appendChild(punishDocEl(x)); });
+    }
     if (S.over.judgment) {
       var j = S.over.judgment;
       card.appendChild(h('div', 'phrase', '双开并移送司法 · 有期徒刑 ' + j.months + ' 个月'));
@@ -1226,8 +1322,6 @@
     card.appendChild(again);
     return card;
   }
-
-  /* 主席任满 60 月：任期结算卡 + 连任确认（确认后下一任期再满 60 月才再出现） */
   function chairTermCard() {
     var due = ST.rt.engine.chairTermDue && ST.rt.engine.chairTermDue(S);
     if (!due) return null;
@@ -1235,9 +1329,7 @@
     card.appendChild(h('div', 'tier', '任期结算 · 第' + due.termNo + '任期届满'));
     card.appendChild(h('div', 'phrase',
       '主席任职已满 ' + due.servedMonths + ' 个月。以下为本任期结算，确认后连任进入下一任期。'));
-    settlementLines(due.settlement).forEach(function (txt) {
-      card.appendChild(h('div', 'muted', txt));
-    });
+    card.appendChild(settlementEl(due.settlement));
     var ok = mkBtn('primary', '确认连任');
     ok.style.marginTop = 'var(--st-sp-12)';
     ok.addEventListener('click', function () {
@@ -1304,35 +1396,29 @@
   /* 记录弹窗：处分（含已解除，5.3 recordPermanent）+ 历次审查（含态度与结论）。
    * 档案跟着局走：局终（endingCard）仍可查，开新局后随档案清空。 */
   function openPunishRecords(s2) {
-    var list = h('div', 'ev-detail-body');
+    var list = h('div', 'punish-records');
     var recs = ST.svc.punish.records(s2);
     var revs = s2.reviewLog || [];
     if (!recs.length && !revs.length) {
-      list.appendChild(h('div', 'muted', '暂无处分与审查记录。干干净净，不代表没人看着。'));
+      list.appendChild(h('p', 'ui-empty', '暂无处分与审查记录。干干净净，不代表没人看着。'));
     }
     if (recs.length) {
-      list.appendChild(h('div', 'st-more', '—— 处分记录（终身留存）——'));
-      recs.forEach(function (p) {
-        var one = h('div', 'payrow');
-        one.appendChild(h('span', 'tag' + (p.released ? '' : ' key'), p.name));
-        one.appendChild(h('span', null, ymText(p) + ' · ' +
-          (p.released ? ('已解除（' + calYear(p.releasedY || p.endY || p.y) + ' 年）') : '处分期内') +
-          (p.note ? ' · ' + p.note : '')));
-        list.appendChild(one);
-      });
+      list.appendChild(h('h3', 'ui-section-title', '处分决定 · 终身留存'));
+      recs.slice().reverse().forEach(function (p) { list.appendChild(punishDocEl(p)); });
     }
     if (revs.length) {
-      var dv = h('div', 'ev-detail-div');
-      list.appendChild(dv);
-      list.appendChild(h('div', 'st-more', '—— 审查记录 ——'));
-      revs.forEach(function (r) {
-        var one = h('div', 'payrow');
-        one.appendChild(h('span', 'tag', r.outcome === 'none' ? '无事' : r.name));
-        one.appendChild(h('span', null, ymText(r) + ' · ' +
-          (r.kind === 'implicate' ? '被人牵连' : r.kind === 'routine' ? '例行核查' : '线索核查') +
-          ' · 态度：' + (r.attName || '') +
+      list.appendChild(h('h3', 'ui-section-title', '审查记录'));
+      revs.slice().reverse().forEach(function (r) {
+        var row = h('div', 'review-row');
+        row.appendChild(h('span', 'ui-chip' + (r.outcome === 'none' ? ' chip-win' : ' chip-lose'),
+          r.outcome === 'none' ? '无事' : r.name));
+        var main = h('div', 'review-main');
+        main.appendChild(h('b', null, ymText(r) + ' · ' +
+          (r.kind === 'implicate' ? '被人牵连' : r.kind === 'routine' ? '例行核查' : '线索核查')));
+        main.appendChild(h('span', null, '态度：' + (r.attName || '—') +
           (r.note ? ' · ' + r.note : r.outcome === 'none' ? ' · 无处分' : '')));
-        list.appendChild(one);
+        row.appendChild(main);
+        list.appendChild(row);
       });
     }
     sheet('处分与审查记录', {
@@ -1340,10 +1426,8 @@
       panes: [{ key: 'all', label: '记录', build: function (pane) { pane.appendChild(list); } }]
     });
   }
-
-  /* 重开：清档 + 重新立名入职。桌面在底部条，移动端在「更多」页。 */
   function doReset() {
-    confirmSheet('重开一局', '当前进度会丢失，确定重开？', function () {
+    confirmSheet('重开一局', '自动存档会被清除，手动存档保留。确定重开？', function () {
     /* 用户 m10955①：原来这里传 newRun(0)，而 E.newRun 的种子逻辑是
      * `if (!seed && seed !== 0) seed = Date.now()` —— 传 0 会被当成「明确指定 0」，
      * 于是每次重开都是同一个世界、同一批事件，看起来像「点了没反应，
@@ -1446,7 +1530,9 @@
         btn.classList.toggle('primary', kind === 'primary');
       }
     }
-    if (btn.textContent !== txt) btn.textContent = txt;
+    var tn = btn.firstChild;
+    if (!tn || tn.nodeType !== 3) { btn.insertBefore(document.createTextNode(txt), btn.firstChild); }
+    else if (tn.textContent !== txt) tn.textContent = txt;
     btn.disabled = !!S.over;
   }
 
@@ -1511,9 +1597,13 @@
   }
 
   /* ---------------- 交互 ---------------- */
+  var stepBusy = false;
   function step() {
-    if (!S || S.over) return;
+    if (!S || S.over || stepBusy) return;
+    stepBusy = true;
+    setTimeout(function () { stepBusy = false; }, 350);
     flushSave();
+    if (S._named && S.entry && !S.entry.accepted) { openEntry(); return; }
     /* 上级决定的调动/晋升优先级最高（用户 m02947）：待择岗未定就不放行下个月，
      * 直接把择岗浮层弹出来——否则玩家可以一直点下月，任命永远不落地。 */
     if (S.pendingOffer && ST.svc.offers) { openOffer(); return; }
@@ -1540,9 +1630,14 @@
       return;
     }
     var r = ST.rt.engine.nextMonth(S);
-    if (r.log && r.log.length) r.log.forEach(pushLog);
+    if (r.log && r.log.length) {
+      r.log.slice(1).forEach(function (t) { logAll.unshift(t); });
+      if (logAll.length > 60) logAll.length = 60;
+      pushLog(r.log.length === 1 ? r.log[0]
+        : nowLabel() + '：' + r.log[0] + '（另有 ' + (r.log.length - 1) + ' 条，设置里看完整日志）');
+    }
     else if (S.date.m === 1) pushLog(nowLabel() + '开始了。');
-    if (S.over) pushLog('本局结束：' + (S.over.ending ? S.over.ending.name : ''));
+    if (S.over) { pushLog('本局结束：' + (S.over.ending ? S.over.ending.name : '')); setTab('events'); }
     /* 突发事件弹窗（3.5.1 第 2 类）：每月最多弹一次；关掉弹窗不阻塞进入下月（规则层未对突发做进月拦截） */
     /* 弹窗优先级（用户 2026-11-11）：审查 > 突发事件 > 待择岗。
      * 审查处置时当月未出的突发已顺延下月，不会出现「审查完了又弹本月突发」。 */
@@ -1675,6 +1770,7 @@
     var panels = document.querySelectorAll('.cfg-panel');
     if (!panels.length) return;
     var top = panels[panels.length - 1];
+    if (top.getAttribute('data-locked')) return;
     if (ev.preventDefault) ev.preventDefault();
     var x = top.querySelector('.st-x');
     if (x) x.click();                                          /* 让该浮层自身关闭流程完整跑完 */
@@ -1684,6 +1780,19 @@
     setTimeout(refreshModalState, 300);
   }
 
+  /* 安卓返回键：宿主先问这里，有弹窗就关最顶层并消费，无弹窗才走双击退出。 */
+  V.closeTopSheet = function () {
+    var panels = document.querySelectorAll('.cfg-panel');
+    if (!panels.length) return false;
+    var top = panels[panels.length - 1];
+    if (top.getAttribute('data-locked')) return true;
+    var x = top.querySelector('.st-x');
+    if (x) x.click();
+    else if (top.parentNode) top.parentNode.removeChild(top);
+    refreshModalState();
+    setTimeout(refreshModalState, 300);
+    return true;
+  };
   function ensureEsc() {
     if (escBound) return;
     escBound = true;
@@ -1724,6 +1833,7 @@
      * （refreshModalState / sheetEscHandler / ensureOfferClick / ui.js 都按它找），
      * 遮罩、焦点陷阱与 Esc 由官方组件自带；.cfg-sheet 仍作内容壳，样式契约不变。 */
     var mask = h('md-dialog', 'cfg-panel');
+    if (opts.locked) mask.setAttribute('data-locked', '1');
     mask.setAttribute('data-level', level);
     mask.setAttribute('type', 'modal');
     var sheetEl = h('div', 'cfg-sheet');
@@ -1740,7 +1850,7 @@
     var xic = h('md-icon');
     xic.innerHTML = ico('close');
     x.appendChild(xic);
-    head.appendChild(x);
+    if (!opts.locked) head.appendChild(x);
     sheetEl.appendChild(head);
 
     var tabsEl = null, panesWrap = h('div', 'st-panes'), paneMap = {}, firstPane = null;
@@ -1820,13 +1930,13 @@
     x.addEventListener('click', inst.close);
     /* 点遮罩：官方派发宿主 cancel（可取消）；Esc 走内部 dialog 的 cancel 由组件自关，
      * 完成后派发宿主 closed——两条路都汇到 inst.close（closed 幂等）。 */
-    mask.addEventListener('cancel', function (ev) { ev.preventDefault(); inst.close(); });
+    mask.addEventListener('cancel', function (ev) { ev.preventDefault(); if (!opts.locked) inst.close(); });
     mask.addEventListener('closed', function () { inst.close(); });
 
     /* 层级：合计最多 2 层；开新层前若已有 2 层，替换当前最顶层（触发它自己的关闭流程）。
      * 同样只按 .cfg-panel 取，不带属性选择器。 */
     var existing = document.querySelectorAll('.cfg-panel');
-    if (existing.length >= 2) {
+    if (existing.length >= 3) {
       var last = existing[existing.length - 1];
       var lx = last.querySelector('.st-x');
       if (lx) lx.click();
@@ -1854,14 +1964,21 @@
   /* ---------------- 原生 confirm/alert/prompt 替代（统一 sheet 模态） ----------------
    * WebView（尤其 Android）可能禁用/不返回 prompt，原生 dialog 也破坏纸墨风一致性，
    * 故全部迁到应用内 sheet 模态（2026-11-09）。导入存档原依赖 prompt，现改弹窗内文本域。 */
-  function confirmSheet(title, msg, onYes) {
+  function confirmSheet(title, msg, onYes, opts) {
+    opts = opts || {};
     var sh = sheet(title);
     sh.body.appendChild(h('div', 'sheet-msg', msg));
     var row = h('div', 'sheet-btns');
-    var no = mkBtn('ghost', '取消');
-    var yes = mkBtn('primary', '确定');
-    no.addEventListener('click', function () { sh.close(); });
-    yes.addEventListener('click', function () { sh.close(); if (onYes) onYes(); });
+    var no = mkBtn('ghost', opts.noText || '取消');
+    var yes = mkBtn('primary', opts.yesText || '确定');
+    if (opts.danger) yes.classList.add('btn-danger');
+    var done = false;
+    no.addEventListener('click', function () { if (done) return; done = true; sh.close(); });
+    yes.addEventListener('click', function () {
+      if (done) return; done = true;
+      yes.disabled = true; no.disabled = true;
+      sh.close(); if (onYes) onYes();
+    });
     row.appendChild(no); row.appendChild(yes);
     sh.body.appendChild(row);
     return sh;
@@ -1997,7 +2114,7 @@
         ['条件', inlove.bg.name + ' · ' + inlove.trait.name],
         ['娘家', inlove.fam.name],
         ['认识', F.courtMonths(S) + ' 个月（' + ymText(f.courtSince) + '起）'],
-        ['带来', '人脉 ' + (inlove.net > 0 ? '+' : '') + inlove.net + '　口碑 ' + (inlove.rep > 0 ? '+' : '') + inlove.rep +
+        ['带来', '信任 ' + (inlove.net > 0 ? '+' : '') + inlove.net + '　口碑 ' + (inlove.rep > 0 ? '+' : '') + inlove.rep +
           '　健康 ' + (inlove.health > 0 ? '+' : '') + (inlove.health || 0) + '　家人出事概率 ×' + inlove.risk]
       ];
       crows.forEach(function (r) {
@@ -2023,10 +2140,12 @@
         mb.textContent = '去登记结婚';
         mb.addEventListener('click', function () {
           var sp = f.courting;
+          confirmSheet('登记结婚', '与' + sp.name + '登记结婚？婚后信任与口碑会变化，家里的事也要管。', function () {
           F.marry(S);
           famNotice = '与' + sp.name + '登记结婚。感情 ' + Math.round(f.love) + ' / 100。';
           ST.rt.save.write(S);
           refresh();
+          }, { yesText: '登记' });
         });
         sh.body.appendChild(mb);
       } else {
@@ -2041,10 +2160,12 @@
 
       var drop = h('md-text-button', 'ev-skip', '相处下来不合适，就到这里 ›');
       drop.addEventListener('click', function () {
+        confirmSheet('结束接触', '就到这里？这桩事散了，感情清零。', function () {
         F.dropCourt(S, 1);
         famNotice = '这桩事散了。';
         ST.rt.save.write(S);
         refresh();
+        }, { yesText: '结束' });
       });
       sh.body.appendChild(drop);
       return sh;
@@ -2053,7 +2174,7 @@
     if (!f.married) {
       var tip = h('div', 'muted');
       tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-4) 0 var(--st-sp-8);';
-      tip.textContent = f.divorced ? '目前离异。再成立家庭，感情要从头处。' : '尚未成家。成了家，人脉与口碑会有变化；家里的事也要管。';
+      tip.textContent = f.divorced ? '目前离异。再成立家庭，感情要从头处。' : '尚未成家。成了家，上级信任与口碑会有变化；家里的事也要管。';
       sh.body.appendChild(tip);
       if (F.canMeet(S)) {
         /* 入口行：官方 md-list-item type="button"（标题进 headline 槽，说明进 supporting-text 槽）。 */
@@ -2068,7 +2189,7 @@
         d2.textContent = '会给你 4 位条件不同的人。选定一位先进接触期处一处，处得好再谈婚嫁；也可以都不选（两年后再给机会）。';
         b.appendChild(d2);
         b.addEventListener('click', function () {
-          openMatch(host ? refresh : null);
+          openMatch(refresh);
         });
         sh.body.appendChild(b);
       } else {
@@ -2091,7 +2212,7 @@
       ['娘家', c.fam.name],
       ['感情', f.love + ' / 100' + (f.love < 40 ? '（不睦，影响晋升）' : f.love < 60 ? '（有点淡）' : '（和睦）')],
       ['成婚', f.since ? ymText(f.since) : '—'],
-      ['助力条件', '人脉 ' + (c.net > 0 ? '+' : '') + c.net + '　口碑 ' + (c.rep > 0 ? '+' : '') + c.rep +
+      ['助力条件', '信任 ' + (c.net > 0 ? '+' : '') + c.net + '　口碑 ' + (c.rep > 0 ? '+' : '') + c.rep +
         '　健康 ' + (c.health > 0 ? '+' : '') + (c.health || 0) + '　家人出事概率 ×' + c.risk],
       ['子女', (f.kids || 0) + ' / 3 个']
     ];
@@ -2117,11 +2238,13 @@
       var childPlan = F.childPreview ? F.childPreview(S) : null;
       kb.textContent = '商量要个孩子' + (childPlan ? ' · 一次性开支 ' + childPlan.cost + ' 元' : '');
       kb.addEventListener('click', function () {
+        confirmSheet('商量要个孩子', '添丁有一次性开支，之后每月也有养育支出。确定要孩子？', function () {
         var r = F.haveChild(S);
         famNotice = r ? ('添了一个孩子，现在 ' + r.kids + ' 个，花费 ' + (r.cost / 10000).toFixed(2) + ' 万元。')
           : '眼下还不合适。';
         ST.rt.save.write(S);
         refresh();
+        }, { yesText: '要孩子' });
       });
       sh.body.appendChild(kb);
     } else if ((f.kids || 0) < 3 && S.age <= 46 && f.love < (F.CHILD_LOVE || 60)) {
@@ -2169,7 +2292,7 @@
     }
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-4) 0 var(--st-sp-8);';
-    tip.textContent = '选定一位先进接触期，处得好再谈婚嫁；不选也可以。婚姻改变人脉与口碑，也带来家里的风险。';
+    tip.textContent = '选定一位先进接触期，处得好再谈婚嫁；不选也可以。婚姻改变上级信任与口碑，也带来家里的风险。';
     sh.body.appendChild(tip);
 
     cands.forEach(function (c) {
@@ -2188,7 +2311,7 @@
       sup.appendChild(d);
       var m = h('div');
       m.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);display:flex;gap: var(--st-sp-8);color:var(--ink-2);';
-      m.appendChild(h('span', null, '人脉 ' + (c.net > 0 ? '+' : '') + c.net));
+      m.appendChild(h('span', null, '信任 ' + (c.net > 0 ? '+' : '') + c.net));
       m.appendChild(h('span', null, '口碑 ' + (c.rep > 0 ? '+' : '') + c.rep));
       m.appendChild(h('span', null, '健康 ' + (c.health > 0 ? '+' : '') + (c.health || 0)));
       m.appendChild(h('span', null, '家人风险 ×' + c.risk));
@@ -2206,9 +2329,11 @@
 
     var skip = h('md-text-button', 'ev-skip', '这次都不合适，两年后再说 ›');
     skip.addEventListener('click', function () {
+      confirmSheet('这次都不选', '跳过这次机会，两年后才能再安排见面。确定？', function () {
       F.skip(S);
       ST.rt.save.write(S);
       fin();
+      }, { yesText: '跳过' });
     });
     sh.body.appendChild(skip);
     return sh;
@@ -2276,51 +2401,31 @@
   }
 
   function fmtMoney(v) {
-    if (v >= 10000) return (Math.round(v / 1000) / 10) + ' 万';
+    if (Math.abs(v) >= 10000) return (Math.round(v / 1000) / 10) + ' 万';
     return Math.round(v) + ' 元';
   }
 
   /* ---------------- 3.5.17 重点项目（在建 / 已建成） ---------------- */
   function openProjects() {
     var sh = sheet('重点项目');
-    var tip = h('div', 'muted');
-    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-2) 0 var(--st-sp-8);';
-    tip.textContent = '项目是跨年的长账：推进靠每月事项与处置，建成、运营核验后才结算政绩；烂尾会追扣。进度、质量、债务与风险都是真账。';
-    sh.body.appendChild(tip);
+    sh.body.appendChild(h('p', 'ui-note',
+      '项目是跨年的长账：推进靠每月事项与处置，建成、运营核验后才结算政绩；烂尾会追扣。'));
     var list = coreProjects();
     if (!list.length) {
-      var none = h('div', 'muted');
-      none.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-8) 0;';
-      none.textContent = '暂无在手项目。任职后本条线/班子的项目会自动立项进入这里。';
-      sh.body.appendChild(none);
+      sh.body.appendChild(h('p', 'ui-empty',
+        '暂无在手项目。任职后本条线/班子的项目会自动立项进入这里。'));
       return sh;
     }
-    list.forEach(function (pr) {
-      var card = h('div', 'card');
-      card.style.cssText = 'margin: var(--st-sp-8) 0;padding: var(--st-sp-12) var(--st-sp-12);';
-      var hd = h('div', 'card-hd');
-      hd.appendChild(h('h2', null, pr.name));
-      hd.appendChild(h('span', 'aside', projectStatusText(pr)));
-      card.appendChild(hd);
-      var bar = h('div', 'progress');
-      bar.style.margin = 'var(--st-sp-8) 0 var(--st-sp-8)';
-      var fill = h('i');
-      fill.style.width = Math.max(0, Math.min(100, pr.progress || 0)) + '%';
-      bar.appendChild(fill);
-      card.appendChild(bar);
-      card.appendChild(kv('质量 / 支持', Math.round(pr.quality || 0) + ' / ' + Math.round(pr.support || 0)));
-      card.appendChild(kv('债务 / 风险', Math.round(pr.debt || 0) + ' / ' + Math.round(pr.risk || 0)));
-      card.appendChild(kv('责任份额', Math.round((pr.responsibility || 0) * 100) + '%'));
-      card.appendChild(kv('已结算政绩', String(Math.round((pr.achievementCredited || 0) * 10) / 10)));
-      if (pr.handover) card.appendChild(kv('交接', String(pr.handover)));
-      sh.body.appendChild(card);
-    });
+    var summary = h('div', 'ui-summary-chips');
+    [['在建', 'active'], ['运营', 'operating'], ['完成', 'completed'], ['烂尾', 'failed']]
+      .forEach(function (x) {
+        var n = list.filter(function (pr) { return pr.status === x[1]; }).length;
+        if (n) summary.appendChild(h('span', 'ui-chip chip-' + x[1], x[0] + ' ' + n));
+      });
+    sh.body.appendChild(summary);
+    list.forEach(function (pr) { sh.body.appendChild(projectCardEl(pr)); });
     return sh;
   }
-
-  /* ---------------- 资产浮层（3.1：现金 / 房产汽车 / 非法所得）---------------- */
-  /* 资产内容构建。host 为空＝弹层，host 为容器＝内联进「家业」页（用户 2026-11-09：
-   * 家庭成员、资产、资产操作要在同一个页签里直接做，不该再点一层浮层）。 */
   function openAssets(host) {
     /* 同 openFamily：防止被直接当 click 回调时 MouseEvent 冒充 host */
     if (host && !(host.body && typeof host.close === 'function')) host = null;
@@ -2601,10 +2706,12 @@
       if (m.qty) {
         var sb = h('md-outlined-button', 'opt-btn ghost', '全部卖出（' + fmtMoney(m.value) + '）');
         sb.addEventListener('click', function () {
+          confirmSheet('全部卖出', m.name + ' 全部卖出约 ' + fmtMoney(m.value) + '？', function () {
           var r = A.sellStock(S, m.code, m.qty / 1000);
           if (!r.ok) { notice.textContent = r.msg || '没卖成。'; return; }
           done('卖出' + m.name + '，得款 ' + fmtMoney(r.gross || 0) +
             '（' + ((r.profit || 0) >= 0 ? '赚' : '亏') + fmtMoney(Math.abs(r.profit || 0)) + '）。');
+          }, { yesText: '卖出' });
         });
         btns.appendChild(sb);
       }
@@ -2628,9 +2735,11 @@
       var ob = mkBtn('primary', '收下（风险 +12，留下利益往来记录）');
       ob.style.marginTop = 'var(--st-sp-8)';
       ob.addEventListener('click', function () {
+        confirmSheet('收下这批票', '动用 ' + fmtMoney(off.cost) + ' 来路不明资金，风险 +12，留下利益往来记录。确定收下？', function () {
         var r = A.takeOffer(S);
         if (!r.ok) { notice.textContent = r.msg || '没成。'; return; }
         done('收下了。票在账户里，这笔人情迟早要还。');
+        }, { yesText: '收下' });
       });
       oc.appendChild(ob);
       sh.body.appendChild(oc);
@@ -2670,7 +2779,7 @@
     dd.textContent = '删除';
     dd.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);padding: var(--st-sp-4) var(--st-sp-8);color:var(--red);';
     dd.addEventListener('click', function () {
-      confirmSheet('删除存档', '删除选中的存档格？该格进度不可恢复。', function () {
+      confirmSheet('删除存档', '删除第 ' + (idx + 1) + ' 格存档？该格进度不可恢复。', function () {
         if (!ST.rt.save.deleteSlot(idx)) {
           alertSheet('删除失败', '存档未能删除，请稍后重试。'); return;
         }
@@ -2685,10 +2794,12 @@
       (info.place || '—') + ' · ' + info.postTitle + ' · ' + (info.postDept || '');
     d.appendChild(sub);
     var load = mkBtn('primary', undefined, 'sm');
-    load.textContent = '继续';
+    load.textContent = info.corrupted ? '已损坏，无法读取' : '读取这一局';
     load.style.cssText = 'width:100%;margin-top:10px;';
+    if (info.corrupted) load.disabled = true;
     load.addEventListener('click', function () {
-      confirmSheet('读取存档', idx === 'auto' ? '继续自动存档的进度？' :
+      if (info.corrupted) return;
+      confirmSheet('读取存档', idx === 'auto' ? '读取自动存档的进度？' :
         '读取第 ' + (idx + 1) + ' 格？当前自动存档将被该局覆盖。', function () {
       var s2 = ST.rt.save.loadSlot(idx);
       if (!s2) { alertSheet('读档失败', '该存档格读取失败，可能已损坏。'); return; }
@@ -2700,9 +2811,15 @@
         setTimeout(function () { alertSheet('存档提示', notice0); }, 60);
       }   /* 老档面板对账 */
       sh.close();
-      /* 读档换局：部件缓存里的日期/状态/按钮文案都指向旧局，摘掉重建 */
+      /* 读档换局：清上一局日志与部件缓存，走与启动相同的恢复链 */
+      toast = []; logAll = []; famNotice = '';
       cachedActions = cachedTabbar = cachedFab = cachedTopbar = null;
+      setTab(S.over ? 'events' : 'home');
       render();
+      if (!S._named) openStart(function () { if (S.entry && !S.entry.accepted && !S.over) openEntry(); });
+      else if (S.entry && !S.entry.accepted && !S.over) openEntry();
+      else if (S.pendingReview && V.events) setTimeout(function () { V.events.openReview(S, onEventChanged); }, 300);
+      else if (S.pendingOffer && !S.over) setTimeout(openOffer, 300);
       });
     });
     d.appendChild(load);
@@ -2717,7 +2834,7 @@
     var b = sh.body;
     var note = h('div');
     note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;color:var(--ink-3);margin-bottom: var(--st-sp-8);';
-    note.textContent = '自动存档留一份在当前进度。底部 9 格是手动存档，可任选一个继续。';
+    note.textContent = '自动存档随进度更新；手动存档共 9 格，下面只列已有存档，保存时可选任意一格。';
     b.appendChild(note);
 
     var grid = h('div');
@@ -2771,10 +2888,15 @@
     copy.addEventListener('click', function () {
       var txt = ST.rt.save.exportText(S);
       function showCode() {
-        var ta = h('textarea');
+        var ta = b.querySelector('.export-code');
+        if (!ta) {
+          ta = h('textarea', 'export-code');
+          ta.readOnly = true;
+          ta.setAttribute('aria-label', '存档码，长按全选复制');
+          b.appendChild(ta);
+        }
         ta.value = txt;
-        ta.readOnly = true;
-        b.appendChild(ta);
+        ta.focus(); ta.select();
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         try {
@@ -2789,7 +2911,7 @@
 
     var imp = mkBtn('ghost', '导入存档', 'sm');
     imp.addEventListener('click', function () {
-      promptSheet('导入存档', '把导出的存档码粘贴到下面（Android WebView 的 prompt 常被禁用，故用此文本域）：', function (txt) {
+      promptSheet('导入存档', '把导出的存档码粘贴到下面，导入后覆盖第一格手动存档：', function (txt) {
         if (!txt || !txt.trim()) return;
         try {
           confirmSheet('覆盖存档', '导入会覆盖第一格手动存档，确认继续？', function () {
@@ -2853,7 +2975,15 @@
 
   function archiveContent(b, cur) {
     if (cur === 'cv') {
-      archiveEntries().slice().reverse().forEach(function (e) { b.appendChild(cvRowEl(e)); });
+      var cvList = archiveEntries().slice().reverse();
+      if (!cvList.length) b.appendChild(h('p', 'ui-empty', '尚无履历。任职与处分会自动记在这里。'));
+      cvList.slice(0, 20).forEach(function (e) { b.appendChild(cvRowEl(e)); });
+      if (cvList.length > 20) {
+        var cvFold = h('details', 'ui-fold');
+        cvFold.appendChild(h('summary', null, '更早的 ' + (cvList.length - 20) + ' 条 ›'));
+        cvList.slice(20).forEach(function (e) { cvFold.appendChild(cvRowEl(e)); });
+        b.appendChild(cvFold);
+      }
     } else if (cur === 'docs') {
       var docs = S.docs || [];
       if (!docs.length) {
@@ -2863,7 +2993,7 @@
         empty.textContent = '尚无任免文书。晋升、重用、调动后，红头文件会自动归档到这里。';
         b.appendChild(empty);
       } else {
-        docs.forEach(function (d) {
+        docs.slice().reverse().forEach(function (d) {
           /* 缩略卡只给标题与文号；点「查看原件」按红头文件版式整幅打开（用户 2026-11-09：
            * 档案里的文书要能像翻扫描件一样看，而不是一段纯文本）。 */
           /* 官方 md-list-item：标题+文号进 headline 槽，发文机关/日期进 supporting-text 槽，
@@ -2889,44 +3019,23 @@
       }
       var n2 = h('div', 'muted');
       n2.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);';
-      n2.textContent = '文书编号与发文机关按 3.6 决策表生成，入档后不随存档清理。点开可看原件版式。';
+      n2.textContent = '文书编号与发文机关按任免程序生成，入档后不随存档清理。点开可看原件版式。';
       b.appendChild(n2);
     } else if (cur === 'people') {
       var cp = corePeople();
-      var rows = cp.team.map(function (m) {
-        return { name: m.name, post: m.title, rel: m.relation, tag: '班子' };
-      }).concat(cp.grassroots.map(function (c) {
-        return { name: c.name, post: c.title, rel: c.relation, tag: '基层' };
-      }));
-      if (!rows.length) {
-        var pe = h('div');
-        pe.style.cssText = 'padding: var(--st-sp-24) var(--st-sp-8);text-align:center;font-size: var(--md-sys-typescale-body-small-size);color:var(--ink-3);' +
-          'border:1px dashed var(--line-2);border-radius: var(--md-sys-shape-corner-medium);margin-top: var(--st-sp-8);line-height:1.8;';
-        pe.textContent = '当前岗位暂无班子/基层名册；进入领导班子或乡镇街道岗位后按实账列出。';
-        b.appendChild(pe);
+      if (!cp.team.length && !cp.grassroots.length) {
+        b.appendChild(h('p', 'ui-empty',
+          '当前岗位暂无班子/基层名册；进入领导班子或乡镇街道岗位后按实际关系列出。'));
       } else {
-        var tbl = h('div');
-        tbl.style.cssText = 'border:1px solid var(--md-sys-color-outline-variant);border-radius: var(--md-sys-shape-corner-medium);overflow:hidden;margin-top: var(--st-sp-8);background:var(--md-sys-color-surface-container-low);';
-        var hd = h('div');
-        hd.style.cssText = 'display:grid;grid-template-columns:88px 1fr 64px 52px;padding: var(--st-sp-8) var(--st-sp-12);background:var(--md-sys-color-surface-container);' +
-          'font-size: var(--md-sys-typescale-body-small-size);color:var(--ink-3);border-bottom:1px solid var(--line);';
-        ['姓名', '职务', '关系', '名册'].forEach(function (c) { hd.appendChild(h('span', null, c)); });
-        tbl.appendChild(hd);
-        rows.forEach(function (r) {
-          var row = h('div');
-          row.style.cssText = 'display:grid;grid-template-columns:88px 1fr 64px 52px;padding: var(--st-sp-8) var(--st-sp-12);align-items:baseline;' +
-            'border-bottom:1px dashed var(--line);font-size: var(--md-sys-typescale-body-small-size);';
-          row.appendChild(h('span', null, r.name));
-          row.appendChild(h('span', null, r.post || '—'));
-          row.appendChild(h('span', null, relationText(r.rel)));
-          row.appendChild(h('span', null, r.tag));
-          tbl.appendChild(row);
-        });
-        b.appendChild(tbl);
-        var n3 = h('div', 'muted');
-        n3.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-8);line-height:1.7;';
-        n3.textContent = '名册与关系值来自新核心班子/基层实账，随任职、共事与表决变动。';
-        b.appendChild(n3);
+        if (cp.team.length) {
+          b.appendChild(h('h3', 'ui-section-title', '领导班子 · ' + cp.team.length + ' 人'));
+          b.appendChild(memberListEl(cp.team, 'team'));
+        }
+        if (cp.grassroots.length) {
+          b.appendChild(h('h3', 'ui-section-title', '基层干部 · ' + cp.grassroots.length + ' 人'));
+          b.appendChild(memberListEl(cp.grassroots, 'grassroots'));
+        }
+        b.appendChild(h('p', 'ui-note', '名册与关系值随任职、共事与表决变动。'));
       }
     }
   }
@@ -2953,7 +3062,8 @@
    * text 一串，退化为纯文本展示 —— 不重排、不补造字段。 */
   /* 红头文书版式卡：docViewer 与「任命文书」弹窗共用（2026-11-09 抽出） */
   function docCard(d) {
-    var card = h('div', 'doc-card');
+    var isPunish = /处分|审查/.test(String(d.kind || '') + String(d.title || ''));
+    var card = h('div', 'doc-card' + (isPunish ? ' doc-punish' : ' doc-appoint'));
     card.appendChild(h('div', 'doc-label', (d.kind || '任免') + ' · 归档件'));
 
     if (d.org) {
@@ -3002,7 +3112,7 @@
 
   /* ---------------- 配置自检浮层（复用统一工厂，不再自建遮罩） ---------------- */
   function openCfg() {
-    var sh = sheet('L0 配置自检', { level: 'L2' });
+    var sh = sheet('配置自检', { level: 'L2' });
     /* 用户 2026-11-09：弹窗加宽、两列排完、关闭钮在右下角，不再上下滑长条 */
     sh.sheet.classList.add('cfg-wide');
     var x = sh.head.querySelector('.st-x');
@@ -3123,10 +3233,10 @@
   }
   var pageScroll = {};
   var PAGE_INFO = {
-    home: ['个人档案', '任职信息、仕途进度与自身状态'],
-    events: ['本月事务', '收件箱事项亲自处置或交办，注意力有限，先办要紧的'],
-    estate: ['家庭与资产', '照顾家人，安排收入与生活'],
-    local: ['治理与考核', '查看绩效、地方、部门与项目进展']
+    home: ['个人', '任职信息、仕途进度与自身状态'],
+    events: ['事件', '本月事项亲自处置或交办，注意力有限，先办要紧的'],
+    estate: ['家业', '照顾家人，安排收入与生活'],
+    local: ['治理', '查看考核、班子、地方与项目进展']
   };
   function workspaceHead() {
     var head = h('div', 'workspace-head');
@@ -3147,13 +3257,14 @@
     var max = S.monthEvents && S.monthEvents.slotN || 4;
     if (title) title.textContent = info[0];
     if (sub) sub.textContent = curTab() === 'events' ? '本月收件箱 · 已办 ' + (max - left) + ' / ' + max : info[1];
-    if (month) {
-      month.textContent = ymText(S.date) + (curTab() === 'events' ? ' · 已办 ' + (max - left) + ' / ' + max : '');
-    }
+    if (month) month.textContent = ymText(S.date);
     var topDate = $('.app-date');
     if (topDate) topDate.textContent = ymText(S.date);
+    var leftN = V.events ? V.events.slotsLeft(S) : 0;
     var count = root.querySelector('.nav-count');
-    if (count) count.textContent = String(V.events ? V.events.slotsLeft(S) : 0);
+    if (count) count.textContent = leftN > 0 ? '待办 ' + leftN : '';
+    var evTab = document.querySelector('md-navigation-tab[data-tab="events"]');
+    if (evTab) evTab.setAttribute('label', leftN > 0 ? '事件 · ' + leftN : '事件');
     var ctx = root.querySelector('.sidebar-context');
     if (ctx) {
       ctx.querySelector('.sidebar-name').textContent = S.name;
@@ -3195,43 +3306,6 @@
    * 桌面不显示（左栏有完整面板）。
    * 2026-11-08：加入「人脉」「廉洁」——用户口径是首屏必须把核心要素展示清楚，
    * 而人脉与廉洁恰恰是这一版新增了后果的两项，藏起来等于没做。 */
-  function statStrip() {
-    var b = h('div', 'strip');
-    var rk = Math.round(S.attrs.risk);
-    var isLeader = ST.svc.office && ST.svc.office.describe(S).leader;
-    var cells = [
-      { k: '政绩', v: Math.round(ST.model.polTotal(S) * 10) / 10, c: 'gold' },
-      { k: '口碑', v: Math.round(S.attrs.rep), c: 'red' },
-      { k: '僚属', v: Math.round(S.attrs.sub), c: 'blue' },
-      { k: '人脉', v: Math.round(S.attrs.net), c: 'blue' },
-      { k: '风险', v: rk, c: (rk >= 55 ? 'red' : (rk >= 35 ? 'gold' : 'green')),
-        tag: (rk >= 55 ? '高风险' : (rk >= 35 ? '中风险' : '低风险')) },
-      /* 健康 60 是履职线（用户 2026-11-09）：跌破即无法履职，所以 60 以下一律标红，
-       * 而不是等到掉到 40 才提醒——那时人早已在闲职上了。 */
-      { k: '健康', v: Math.round(S.attrs.health), c: (S.attrs.health < 60 ? 'red' : 'green'),
-        tag: (S.attrs.health < 60 ? '未达履职线' : '履职正常') }
-    ];
-    /* 政治资源（威望）：领导才显示——科员没有威望这回事（领导端第五波） */
-    if (isLeader && ST.svc.leader) {
-      var pv = ST.svc.leader.prestige(S);
-      cells.push({ k: '威望', v: Math.round(pv * 10) / 10, c: 'gold',
-        tag: pv >= 1 ? '可动用督办' : '还在攒' });
-    }
-    cells.forEach(function (c) {
-      var cell = h('div', 'st-cell c-' + c.c);
-      cell.appendChild(h('span', 'st-k', c.k));
-      cell.appendChild(h('b', 'st-v', String(c.v)));
-      /* 状态色不能只靠颜色：风险 / 健康各附一行可见档位字（§4.1 / §12.4），
-       * 释义也不再只塞 title。 */
-      if (c.tag) cell.appendChild(h('span', 'st-tag', c.tag));
-      /* 风险是反向指标：数值越大越危险，必须写清楚，否则容易被当成「安全余量」 */
-      if (c.k === '风险') cell.title = '风险 ' + c.v + '：数值越大越容易进入审查视线，' +
-        '是否处分依据核实的违规事实';
-      if (c.k === '人脉') cell.title = '人脉 ' + c.v + '：影响过会概率，也会抬高长期风险';
-      b.appendChild(cell);
-    });
-    return b;
-  }
 
   function pageHead(title, sub) {
     var hd = h('div', 'page-hd');
@@ -3255,15 +3329,6 @@
     if (v >= 35) return '点头之交居多，真办事得托几层';
     return '几乎没门路，遇事只能按程序走';
   }
-  function verdictRow(name, v, text) {
-    var r = h('div', 'vd');
-    r.appendChild(h('span', 'vd-k', name));
-    var b = h('b', 'vd-v', String(v));
-    b.className = 'vd-v ' + (v >= 55 ? 'c-green' : (v >= 35 ? 'c-gold' : 'c-red'));
-    r.appendChild(b);
-    r.appendChild(h('span', 'vd-t', text));
-    return r;
-  }
 
   function peopleCard() {
     var cp = corePeople();
@@ -3273,76 +3338,28 @@
     var card = foldCard('班子与基层',
       '班子 ' + teamV + ' · 上级信任 ' + trustV + (n ? ' · 名册 ' + n + ' 人' : ''));
     card.open = true;
-    var g = h('div', 'vd-box');
-    g.appendChild(verdictRow('班子', teamV, subVerdict(teamV)));
-    g.appendChild(verdictRow('上级信任', trustV, netVerdict(trustV)));
+    var g = h('div', 'people-gauges');
+    g.appendChild(meterEl('班子', teamV, teamV, ledgerTone('team', teamV)));
+    g.appendChild(meterEl('上级信任', trustV, trustV, ledgerTone('trust', trustV)));
     card.appendChild(g);
-    function prow(name, post, rel) {
-      var row = h('div', 'ppl');
-      row.appendChild(h('span', 'ppl-dot'));
-      var mid = h('div', 'ppl-mid');
-      mid.appendChild(h('b', null, name));
-      mid.appendChild(h('span', null, post || '—'));
-      row.appendChild(mid);
-      row.appendChild(h('span', 'ppl-rel', '关系 ' + relationText(rel)));
-      return row;
-    }
-    function groupRow(txt) {
-      var gr = h('div');
-      gr.style.cssText = 'font-size: var(--md-sys-typescale-label-small-size);color:var(--ink-3);margin: var(--st-sp-8) 0 var(--st-sp-2);letter-spacing:.05em;';
-      gr.textContent = txt;
-      return gr;
-    }
-    if (n) {
-      var list = h('div', 'ppl-list');
+    if (!n) {
+      card.appendChild(h('p', 'ui-empty',
+        '当前岗位暂无班子名册；进入领导班子或乡镇街道岗位后，同僚与基层干部会在这里按实际关系列出。'));
+    } else {
       if (cp.team.length) {
-        list.appendChild(groupRow('领导班子（关系为实账，随共事与表决变动）'));
-        cp.team.forEach(function (m) {
-          list.appendChild(prow(m.name, m.title + (m.portfolio ? ' · ' + m.portfolio : ''), m.relation));
-        });
+        card.appendChild(h('h3', 'ui-section-title', '领导班子 · ' + cp.team.length + ' 人'));
+        card.appendChild(memberListEl(cp.team, 'team', 6));
       }
       if (cp.grassroots.length) {
-        list.appendChild(groupRow('基层干部' + (cp.grassrootsPlace ? ' · ' + cp.grassrootsPlace : '')));
-        cp.grassroots.forEach(function (c) {
-          list.appendChild(prow(c.name, c.title + (c.unit ? ' · ' + c.unit : ''), c.relation));
-        });
+        card.appendChild(h('h3', 'ui-section-title',
+          '基层干部' + (cp.grassrootsPlace ? ' · ' + cp.grassrootsPlace : '') +
+          ' · ' + cp.grassroots.length + ' 人'));
+        card.appendChild(memberListEl(cp.grassroots, 'grassroots', 4));
       }
-      card.appendChild(list);
-    } else {
-      var empty = h('div', 'muted');
-      empty.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;padding: var(--st-sp-8) 0 var(--st-sp-2);color:var(--ink-3);';
-      empty.textContent = '当前岗位暂无班子名册；进入领导班子或乡镇街道岗位后，同僚与基层干部会在这里按实账列出。';
-      card.appendChild(empty);
     }
-    var note = h('div', 'muted');
-    note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.75;margin-top: var(--st-sp-8);color:var(--ink-3);';
-    note.textContent = '班子决定交办与表决落不落地；上级信任影响考察与过会。关系值随处置、会议与交接实账变动。';
-    card.appendChild(note);
+    card.appendChild(h('p', 'ui-note',
+      '班子决定交办与表决落不落地；上级信任影响考察与过会。关系值随处置、会议与交接实际变动。'));
     return card;
-  }
-
-  /* ---------------- 地方看板：主屏一行摘要 + 弹窗三页签 ----------------
-   * 三张卡纵向堆叠是「一滑到底」的病灶。主屏只留一行 .sumline，点开进弹窗，
-   * 风土 / 财政 / 部门各占一段（.st-pane），一屏读完一段。 */
-  function boardPane() {
-    var wrap = h('div', 'page board-page');
-    /* 门槛随 13+1 新建制平移：副科级 = lv3（2026-12-12 修）。 */
-    var locked = (S.lv || 0) < 3;
-    var PP = ST.svc.postpath;
-    var place = (S.post && S.post.place) || (PP && PP.placePath ? PP.placePath(S) : '');
-    var flavor = '';
-    if (PP && PP.placeFlavor) {
-      try { flavor = PP.placeFlavor(S) || ''; } catch (e) { flavor = ''; }
-    }
-    /* 用户 2026-11-10：中央任职以全国为维度——摘要行不再叫「地方」 */
-    var isNat = (S.post && S.post.band) === 'central';
-    var txt = (isNat ? '全国' : '地方') + (place ? ' · ' + place : '') + (flavor ? ' · ' + flavor : '');
-    /* 按裁决由 JS 文字带出可点提示（视觉层 .sumline::after 已去 content）；
-     * 锁定态给完整解锁指引，比纯箭头信息量大。 */
-    var line = sumLine(txt, locked ? '职级锁定 · 副科级解锁 ›' : '查看 ›', locked);
-    line.addEventListener('click', openBoardAuto);
-    wrap.appendChild(line);
-    return wrap;
   }
 
   /* 看板统一入口：未解锁给指引弹窗、解锁给三页签弹窗。
@@ -3495,27 +3512,6 @@
     return { body: body, close: function () {}, root: wrap };
   }
 
-  function estatePane() {
-    var box = h('div', 'page estate-page');
-    box.appendChild(pageHead('家业', '家人 · 资产 · 进出'));
-
-    var F = ST.svc.family;
-    var fam = F ? F.init(S) : null;
-    var famTxt = fam && fam.married && fam.spouse
-      ? ('家庭 · ' + fam.spouse.name + ' · 感情 ' + Math.round(fam.love) + ' / 100')
-      : (fam && fam.courting ? ('家庭 · 与' + fam.courting.name + '接触中') : '家庭 · 尚未成家');
-    /* 按裁决由 JS 文字带出可点提示（视觉层 .sumline::after 已去 content） */
-    var famLine = sumLine(famTxt, '查看 ›');
-    famLine.addEventListener('click', function () { openFamily(); });
-    box.appendChild(famLine);
-
-    var d = ST.svc.asset ? ST.svc.asset.detail(S) : {};
-    /* 按裁决由 JS 文字带出可点提示（视觉层 .sumline::after 已去 content） */
-    var astLine = sumLine('资产 · 身家 ' + fmtMoney(d.total || 0) + ' · 现金 ' + fmtMoney(d.cash || 0), '查看 ›');
-    astLine.addEventListener('click', function () { openAssetsSummary(); });
-    box.appendChild(astLine);
-    return box;
-  }
 
   /* 资产弹窗四行摘要：收入 / 支出 / 房产 / 投资，每行点开看该段明细。 */
   function assetSummaryLines() {
@@ -3625,34 +3621,10 @@
   /* ---------------- 其他页：档案入口 ----------------
    * 移动端「其他」页只留一条 .sumline 入口，点开进三页签弹窗（与桌面同构）。
    * 分组/筛选类入口不占用网格行；curArc 仍作默认页签。 */
-  function archivePane() {
-    var box = h('div', 'page archive-page');
-    /* 按裁决由 JS 文字带出可点提示（视觉层 .sumline::after 已去 content） */
-    var line = sumLine('档案 · 履历 / 文书 / 关键人物', '查看 ›');
-    line.addEventListener('click', function () { openArchive(curArc); });
-    box.appendChild(line);
-    return box;
-  }
 
   /* 「其他」页：档案（archivePane 的摘要行）与地方看板（boardPane 的摘要行）
    * 都不占网格行；board 也排除（移动端已有看板摘要行，避免重复）。
    * 这里只放其余入口的 2 列等格网格。 */
-  function morePane() {
-    var box = h('div', 'page more-page');
-    box.appendChild(pageHead('其他', '存档 · 休整 · 项目 · 重开'));
-    var card = h('div', 'card menu');
-    var grid = h('div', 'nav-grid');
-    NAV.forEach(function (it) {
-      if (it.key === 'archive' || it.key === 'board' || it.key === 'family' || it.key === 'assets') return;
-      grid.appendChild(navItem(it));
-    });
-    card.appendChild(grid);
-    box.appendChild(card);
-    var reset = mkBtn('ghost', '重开一局', 'wide');
-    reset.addEventListener('click', doReset);
-    box.appendChild(reset);
-    return box;
-  }
 
   /* 桌面导航轨项（官方 navigation-rail 令牌：56×32 药丸指示器 + 24 图标 + label-medium）。
    * 官方包里没有导航轨组件，这是自建件；数值全部读 theme.css 里的官方令牌。
@@ -3856,6 +3828,9 @@
     tabs.setAttribute('aria-label', '档案展示内容');
     tabs.appendChild(cvBtn); tabs.appendChild(docBtn);
     hd.appendChild(tabs);
+    var allBtn = mkBtn('ghost', '全部档案 ›', 'sm');
+    allBtn.addEventListener('click', function () { openArchive(curArc); });
+    hd.appendChild(allBtn);
     card.appendChild(hd);
 
     var body = h('div', 'arch-body');
@@ -3896,40 +3871,6 @@
   /* ---- 自身状态卡：健康 / 僚属 / 人脉 / 口碑 四钮 ----
    * 用户 2026-11-10：每个数值两行就够 —— 第 1 行左名字、右数值；第 2 行一句描述。
    * 原来是「名字 / 数值 / 描述」竖排三行，卡片被撑高且右半边空着。 */
-  function statusBtn(label, val, verdict, onclick) {
-    /* 状态格：官方 md-list-item（名称进 headline 槽，数值进 end 槽，进度条与判语进 supporting-text 槽）。 */
-    var b = h('md-list-item', 'st-btn ' + (val < 35 ? 'c-red' : (val < 60 ? 'c-gold' : 'c-green')));
-    b.setAttribute('type', 'button');
-    b.setAttribute('data-focus-key', 'status-' + label);
-    b.setAttribute('aria-label', label + ' ' + val + '，' + verdict + '，查看详情');
-    var stK = h('span', 'st-k', label);
-    stK.setAttribute('slot', 'headline');
-    var stV = h('b', 'st-v', String(val));
-    stV.setAttribute('slot', 'end');
-    b.appendChild(stK);
-    b.appendChild(stV);
-    var stSup = h('span', 'st-sup');
-    stSup.setAttribute('slot', 'supporting-text');
-    /* A·档案朱印（2026-12-12）：状态卡细进度条，宽度取真实数值；政绩无上限不画 */
-    if (label !== '累计政绩') {
-      var bar = h('i', 'st-bar');
-      var fill = h('i', null);
-      fill.style.width = Math.max(0, Math.min(100, val)) + '%';
-      bar.appendChild(fill);
-      stSup.appendChild(bar);
-    }
-    var tiers = label === '健康' ? ['精力旺盛', '身体够用', '注意休养', '履职勉强'] :
-      label === '僚属' ? ['一呼百应', '基本配合', '各有盘算', '配合不畅'] :
-      label === '人脉' ? ['门路通畅', '往来正常', '点头之交', '门路有限'] :
-      label === '口碑' ? ['风评良好', '名声尚可', '褒贬不一', '风评一般'] : null;
-    var brief = tiers ? tiers[val >= 75 ? 0 : val >= (label === '健康' ? 60 : 55) ? 1 : val >= (label === '健康' ? 40 : 35) ? 2 : 3] :
-      label === '风险' ? (val >= 80 ? '风险很高' : val >= 60 ? '风险偏高' : val >= 40 ? '有些苗头' : '目前风险较低') :
-      label === '累计政绩' ? '随工作累计' : verdict;
-    stSup.appendChild(h('span', 'st-t', brief));
-    b.appendChild(stSup);
-    b.addEventListener('click', onclick);
-    return b;
-  }
   /* 廉洁风险口径（用户 2026-11-11：风险值放自身状态，数值越大腐败风险越高）。
    * 档位沿用 effect.js RISK：60/80 两档警戒线，达线即红。 */
   function riskVerdict(v) {
@@ -3941,118 +3882,31 @@
   function statusCard() {
     var card = h('div', 'card');
     var hd = h('div', 'card-hd');
-    hd.appendChild(h('h2', null, '自身状态'));
-    /* 用户 2026-11-09：右边的「健康 · 僚属 · 人脉 · 口碑」小字不用再展示，四个按钮足够 */
+    hd.appendChild(h('h2', null, '自身状态 · 五本账'));
+    hd.appendChild(h('span', 'aside', '点任意一账看流水'));
     card.appendChild(hd);
-    var grid = h('div', 'status-grid');
     var hp = Math.round(S.attrs.health);
-    var healthBtn = statusBtn('健康', hp, healthVerdict(hp), openRest);
-    healthBtn.className = 'st-btn ' + (hp < 60 ? 'c-red' : 'c-green');
-    grid.appendChild(healthBtn);
-    var sub = Math.round(S.attrs.sub);
-    grid.appendChild(statusBtn('班子', sub, subVerdict(sub), function () { peersModal(); }));
-    var net = Math.round(S.attrs.net);
-    grid.appendChild(statusBtn('上级信任', net, netVerdict(net), function () { peopleModal(); }));
-    var rep = Math.round(S.attrs.rep);
-    grid.appendChild(statusBtn('口碑', rep, repVerdict(rep),
-      function () { alertSheet('口碑 · ' + rep, repVerdict(rep) + '。口碑随事务处置和工作表现自然变化。'); }));
-    /* 廉洁风险（用户 2026-11-11）：累积型，数值越大腐败风险越高；
-     * 变化跟随已定机制（处置方式/涉腐击中/每月场合漂移），此处只读展示。 */
-    var risk = Math.round(S.attrs.risk || 0);
-    var riskBtn = statusBtn('风险', risk, riskVerdict(risk),
-      function () { alertSheet('风险 · ' + risk, riskVerdict(risk) + '。风险越高越容易进入审查视线。是否处分依据核实的违规事实；例行核查及有合理说明的轻微程序瑕疵可无处分结案。'); });
-    riskBtn.className = 'st-btn ' + (risk >= 60 ? 'c-red' : risk >= 40 ? 'c-gold' : 'c-green');
-    grid.appendChild(riskBtn);
-    var pol = Math.round(ST.model.polTotal(S) * 10) / 10;
-    var polBtn = statusBtn('累计政绩', pol, '随事务办理与工作表现累计',
-      function () { alertSheet('累计政绩', '当前政绩 ' + pol + '。政绩只在项目建成、运营与长期影响核验后入账，普通处置不直接给政绩。'); });
-    polBtn.className = 'st-btn';
-    grid.appendChild(polBtn);
-    card.appendChild(grid);
-    /* 五本账 + 近期流水（新核心真账）：处置的每一笔涨跌都可追溯到事项与理由。 */
+    var health = h('button', 'health-strip');
+    health.type = 'button';
+    health.appendChild(meterEl('健康', hp, hp, hp < 60 ? 'red' : 'green'));
+    health.appendChild(h('span', 'ledger-verdict', healthVerdict(hp) + ' · 点开休整 ›'));
+    health.addEventListener('click', openRest);
+    card.appendChild(health);
+    card.appendChild(ledgerDashboard());
     var c2 = core2();
-    if (c2 && c2.ledgers) {
-      var lh = h('div', 'duty-note', '五本账流水（共 ' +
-        (c2.ledgerEntries || []).length + ' 笔，列最近 5 笔）：');
-      lh.style.marginTop = 'var(--st-sp-8)';
-      card.appendChild(lh);
+    if (c2 && c2.ledgerEntries && c2.ledgerEntries.length) {
+      card.appendChild(h('h3', 'ui-section-title',
+        '近期流水 · 共 ' + c2.ledgerEntries.length + ' 笔'));
       recentLedger(5).forEach(function (e) {
-        var dt = ledgerDeltaText(e);
-        card.appendChild(h('div', 'duty-note',
-          '第' + e.month + '月 · ' + e.reason + (dt ? '（' + dt + '）' : '')));
+        var row = h('div', 'ui-flow-row');
+        row.appendChild(h('span', 'ui-flow-month', ledgerMonthText(e.month)));
+        row.appendChild(h('span', 'ui-flow-reason', e.reason || '事项处置'));
+        row.appendChild(h('span', 'ui-flow-delta', ledgerDeltaText(e)));
+        card.appendChild(row);
       });
     }
     return card;
   }
-
-  /* ---- 僚属弹窗：同班子同事 + 分管部门负责人（people.js 生成，随任职同步），
-   *       好感随僚属值浮动。用户 2026-11-17：副县长的僚属应是同县其他副县长
-   *       和分管的局局长，不能再是科员/主任科员。 ---- */
-  function peersModal() {
-    var sh = sheet('班子 · 同僚');
-    var cp = corePeople();
-    var tip = muted('同班子成员按新核心名册列出，关系值是共事与表决积累的实账，不是估算好感。');
-    tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin: 0 0 var(--st-sp-8);';
-    sh.body.appendChild(tip);
-    if (!cp.team.length && !cp.grassroots.length) {
-      sh.body.appendChild(muted('当前岗位暂无班子名册；进入领导班子或乡镇街道岗位后这里会列出同僚与基层干部。'));
-      return sh;
-    }
-    var list = h('div', 'ppl-list');
-    cp.team.forEach(function (m) {
-      var row = h('div', 'ppl');
-      row.appendChild(h('span', 'ppl-dot'));
-      var mid = h('div', 'ppl-mid');
-      mid.appendChild(h('b', null, m.name));
-      mid.appendChild(h('span', null, m.title + (m.portfolio ? ' · ' + m.portfolio : '') +
-        (m.stance ? ' · ' + m.stance : '')));
-      row.appendChild(mid);
-      row.appendChild(h('span', 'ppl-rel', '关系 ' + relationText(m.relation)));
-      list.appendChild(row);
-    });
-    cp.grassroots.forEach(function (c) {
-      var row = h('div', 'ppl');
-      row.appendChild(h('span', 'ppl-dot'));
-      var mid = h('div', 'ppl-mid');
-      mid.appendChild(h('b', null, c.name));
-      mid.appendChild(h('span', null, c.title + (c.unit ? ' · ' + c.unit : '')));
-      row.appendChild(mid);
-      row.appendChild(h('span', 'ppl-rel', '关系 ' + relationText(c.relation)));
-      list.appendChild(row);
-    });
-    sh.body.appendChild(list);
-    return sh;
-  }
-
-  /* ---- 人脉弹窗：关联人物（上级 / 协作单位领导 / 师长 / 旧友 / 亲戚） ----
-   * 用户 2026-11-14：人脉必须是位置高于自己的人——僚属（手下）不进这个弹窗。 */
-  function peopleModal() {
-    var sh = sheet('上级信任 · 班子与基层');
-    var trustV = Math.round(ledgerVal('trust') != null ? ledgerVal('trust') : (S.attrs.net || 0));
-    sh.body.appendChild(muted('上级信任 ' + trustV + '：' + netVerdict(trustV) +
-      '。信任账随处置与后果回箱实账变动，考察与过会读这本账。'));
-    var cp = corePeople();
-    if (!cp.team.length && !cp.grassroots.length) {
-      sh.body.appendChild(muted('当前岗位暂无班子/基层名册。'));
-      return sh;
-    }
-    var tbl = h('div');
-    tbl.style.cssText = 'border:1px solid var(--md-sys-color-outline-variant);border-radius: var(--md-sys-shape-corner-medium);overflow:hidden;margin-top: var(--st-sp-8);background:var(--md-sys-color-surface-container-low);';
-    function prow(name, post, rel) {
-      var row = h('div');
-      row.style.cssText = 'display:grid;grid-template-columns:88px 1fr 64px;padding: var(--st-sp-8) var(--st-sp-12);align-items:baseline;border-bottom:1px dashed var(--line);font-size: var(--md-sys-typescale-body-small-size);';
-      row.appendChild(h('span', null, name));
-      row.appendChild(h('span', null, post || '—'));
-      row.appendChild(h('span', null, '关系 ' + relationText(rel)));
-      tbl.appendChild(row);
-    }
-    cp.team.forEach(function (m) { prow(m.name, m.title, m.relation); });
-    cp.grassroots.forEach(function (c) { prow(c.name, c.title, c.relation); });
-    sh.body.appendChild(tbl);
-    return sh;
-  }
-
-  /* ---- 考核卡：横条展示当年绩效，点击看逐年 ---- */
   function bandTxt(b) {
     var P = ST.svc.perf;
     return (P && P.bandName && P.bandName[b]) || b || '';
@@ -4084,8 +3938,9 @@
     row.appendChild(perfY);
     var right = h('span', 'perf-right');
     right.setAttribute('slot', 'end');
-    right.appendChild(h('b', 'perf-score', String(y.score)));
-    right.appendChild(h('span', 'perf-band', bandTxt(y.band)));
+    var pd0 = perfDetail();
+    right.appendChild(h('b', 'perf-score', pd0.count ? String(y.score) : '尚未记账'));
+    if (pd0.count) right.appendChild(h('span', 'perf-band', bandTxt(y.band)));
     right.appendChild(h('span', 'perf-go', '历年 ›'));
     row.appendChild(right);
     row.addEventListener('click', function () { perfModal(); });
@@ -4106,7 +3961,7 @@
   function annualModal() {
     var sh = sheet('年度述职'), reports = (S.annualReports || []).slice().reverse();
     if (!reports.length) {
-      sh.body.appendChild(muted('完成本版本第一个年结后，自动保存年度述职。旧年度只保留原有考核记录，不补写当时的成绩和责任。'));
+      sh.body.appendChild(muted('完成第一次年终结算后，这里会自动保存年度述职。'));
       return sh;
     }
     var select = h('select', 'annual-year');
@@ -4197,7 +4052,7 @@
     var sh = sheet('家庭成员');
     var F = ST.svc.family;
     var f = F ? F.init(S) : null;
-    if (!f) { sh.body.appendChild(muted('家庭系统未接入。')); return sh; }
+    if (!f) { sh.body.appendChild(muted('家庭账目暂不可用。')); return sh; }
     var members = [];
     if (f.married && f.spouse) {
       /* 配偶年龄动态算（2026-11-22 用户实测修复）：按出生年随游戏年份增长，
@@ -4269,7 +4124,7 @@
     card.appendChild(hd);
     var F = ST.svc.family;
     var f = F ? F.init(S) : null;
-    if (!f) { card.appendChild(muted('家庭系统未接入。')); return card; }
+    if (!f) { card.appendChild(muted('家庭账目暂不可用。')); return card; }
     if (f.married && f.spouse) {
       card.appendChild(famMember(f.spouse.name, '配偶', Math.round(f.love)));
       /* 2026-11-18：孩子从 f.kidAt 读（旧 f.children 字段不存在，卡片从来不显示孩子）。
@@ -4367,7 +4222,7 @@
     hd.appendChild(h('span', 'aside', '身家 ' + fmtMoney(d.total || 0)));
     card.appendChild(hd);
     var grid = h('div', 'asset2');
-    grid.appendChild(assetBox('现金', fmtMoney(d.totalCash || 0), function () { openCashModal(); }));
+    grid.appendChild(assetBox(d.illegal > 0 ? '总现金（含来路不明）' : '现金', fmtMoney(d.totalCash || 0), function () { openCashModal(); }));
     grid.appendChild(assetBox('福利金', [
       '公积金：' + fmtMoney(a.providentFund || 0),
       '年金：' + fmtMoney(a.annuity || 0)
@@ -4378,6 +4233,11 @@
     /* 四格一律包一层：直接传函数引用会把 PointerEvent 当第一个实参塞进回调 */
     grid.appendChild(assetBox('股票', '市值 ' + fmtMoney(d.stockVal || 0), function () { openStockModal(); }));
     card.appendChild(grid);
+    var fullRow = h('div', 'ui-entry-row');
+    var fullBtn = mkBtn('ghost', '完整账目 · 买卖与收支 ›', 'wide');
+    fullBtn.addEventListener('click', function () { openAssets(); });
+    fullRow.appendChild(fullBtn);
+    card.appendChild(fullRow);
     return card;
   }
 
@@ -4391,9 +4251,6 @@
     var mIncome = (ST.svc.salary && ST.svc.salary.monthly) ? ST.svc.salary.monthly(S) : 0;
     var mFund = Math.round(mIncome * 0.12);
     var mAnnuity = Math.round(mIncome * 0.04);
-    /* 标题下两行：公积金 / 年金当前余额 */
-    sh.body.appendChild(kv('公积金', fmtMoney(a.providentFund || 0)));
-    sh.body.appendChild(kv('年金', fmtMoney(a.annuity || 0)));
     /* 框一：公积金（累计 + 月入账） */
     var sec1 = h('div', 'sec-t', '公积金');
     sec1.style.cssText = 'margin: var(--st-sp-12) 0 var(--st-sp-8);font-size: var(--md-sys-typescale-body-medium-size);font-weight:600;color:var(--gold);';
@@ -4425,54 +4282,29 @@
     var PUN = ST.svc.punish;
     var recs = PUN ? (PUN.records ? PUN.records(S) : (S.punish || [])) : [];
     if (!recs.length) {
-      sh.body.appendChild(muted('尚无处分记录。违反纪律时，按审查定档流程会在此留档。'));
+      sh.body.appendChild(h('p', 'ui-empty', '尚无处分记录。违反纪律时，按审查定档流程会在此留档。'));
     } else {
-      var now = S.date.y;
-      recs.slice().reverse().forEach(function (p) {
-        var active = !p.released && now < p.endY;
-        var row = h('div', 'card');
-        row.style.cssText = 'margin: 0 0 var(--st-sp-8);padding: var(--st-sp-8) var(--st-sp-12);';
-        var top = h('div', 'row-between');
-        top.appendChild(h('b', null, p.name || '处分'));
-        top.appendChild(h('span', 'badge ' + (active ? 'red' : 'blue'),
-          p.endY == null ? '已终止职务' : active ? '处分期内' : '已解除'));
-        row.appendChild(top);
-        var info = h('div', 'muted');
-        info.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin-top: var(--st-sp-8);';
-        info.textContent = ymText({ y: p.y, m: p.m }) + '　处分期 ' + p.periodYears + ' 年' +
-          (p.endY ? '　解除 ' + calYear(p.endY) + ' 年' : '　无处分期（撤职/开除）');
-        row.appendChild(info);
-        if (p.note) {
-          var note = h('div', 'muted');
-          note.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.6;margin-top: var(--st-sp-4);color:var(--ink-3);';
-          note.textContent = p.note;
-          row.appendChild(note);
-        }
-        sh.body.appendChild(row);
-      });
+      sh.body.appendChild(h('h3', 'ui-section-title', '处分决定'));
+      recs.slice().reverse().forEach(function (p) { sh.body.appendChild(punishDocEl(p)); });
     }
     var reviews = S.reviewLog || [];
-    if (reviews.length) {
-      sh.body.appendChild(h('h3', null, '审查记录'));
-      reviews.slice().reverse().forEach(function (r) {
-        var row = h('div', 'card');
-        row.style.cssText = 'margin: 0 0 var(--st-sp-8);padding: var(--st-sp-8) var(--st-sp-12);';
-        row.appendChild(h('b', null, r.outcome === 'none' ? '无处分' : r.name));
-        row.appendChild(muted(ymText(r) + ' · ' + (r.kind === 'routine' ? '例行核查' :
-          r.kind === 'implicate' ? '牵连核查' : '线索核查') + ' · ' + (r.attName || '')));
-        if (r.note) row.appendChild(muted(r.note));
-        sh.body.appendChild(row);
-      });
-    } else {
-      sh.body.appendChild(muted('尚无审查记录。'));
-    }
-    var foot = muted('处分期内不得晋升、不得评优；记过 / 记大过只在处分当年封顶与不涨薪。');
-    foot.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.7;margin-top: var(--st-sp-8);';
-    sh.body.appendChild(foot);
+    sh.body.appendChild(h('h3', 'ui-section-title', '审查记录'));
+    if (!reviews.length) sh.body.appendChild(h('p', 'ui-empty', '尚无审查记录。'));
+    reviews.slice().reverse().forEach(function (r) {
+      var row = h('div', 'review-row');
+      row.appendChild(h('span', 'ui-chip' + (r.outcome === 'none' ? ' chip-win' : ' chip-lose'),
+        r.outcome === 'none' ? '无处分' : r.name));
+      var main = h('div', 'review-main');
+      main.appendChild(h('b', null, ymText(r) + ' · ' +
+        (r.kind === 'routine' ? '例行核查' : r.kind === 'implicate' ? '牵连核查' : '线索核查')));
+      main.appendChild(h('span', null, (r.attName || '') + (r.note ? ' · ' + r.note : '')));
+      row.appendChild(main);
+      sh.body.appendChild(row);
+    });
+    sh.body.appendChild(h('p', 'ui-note',
+      '处分期内不得晋升、不得评优；记过 / 记大过只在处分当年封顶与不涨薪。'));
     return sh;
   }
-
-  /* 现金弹窗：顶栏总现金 → 月薪框（逐项）→ 支出框（逐项），分区不混排 */
   function openCashModal() {
     var sh = sheet('现金');
     var A = ST.svc.asset;
@@ -4536,7 +4368,7 @@
     if (typeof initialNotice !== 'string') initialNotice = '';
     var sh = sheet('固定资产');
     var A = ST.svc.asset;
-    if (!A) { sh.body.appendChild(muted('资产系统未接入。')); return sh; }
+    if (!A) { sh.body.appendChild(muted('资产账目暂不可用。')); return sh; }
     var notice = V.ui.feedback();
     V.ui.say(notice, initialNotice, 'success');
 
@@ -4566,9 +4398,11 @@
           /* 变现：按当前估值换成现金，进未申报池，年终审查要说明 */
           var cv = h('md-outlined-button', 'opt-btn ghost fa-sell', '变现');
           cv.addEventListener('click', function () {
-            var r = A.sellIllicitProp(S, idx);
-            if (!r.ok) { V.ui.say(notice, r.msg); return; }
-            onBought(r.msg);
+            confirmSheet('变现违规资产', p.name + ' 变现约 ' + fmtMoney(p.value) + '，进未申报现金，年终要说明来路。确定？', function () {
+              var r = A.sellIllicitProp(S, idx);
+              if (!r.ok) { V.ui.say(notice, r.msg); return; }
+              onBought(r.msg);
+            }, { yesText: '变现' });
           });
           right.appendChild(cv);
           row.appendChild(right);
@@ -4618,9 +4452,11 @@
       /* 正常房/车也能变现；有未结清贷款时服务层会拒绝并给提示 */
       var sell = h('md-outlined-button', 'opt-btn ghost fa-sell', '出售');
       sell.addEventListener('click', function () {
-        var r = A.sellProp(S, kind);
-        if (!r.ok) { V.ui.say(notice, r.msg); return; }
-        onBought(r.msg);
+        confirmSheet('出售' + label, '出售 ' + def.name + '？成交后不可撤销。', function () {
+          var r = A.sellProp(S, kind);
+          if (!r.ok) { V.ui.say(notice, r.msg); return; }
+          onBought(r.msg);
+        }, { yesText: '出售' });
       });
       row2.appendChild(sell);
       cell.appendChild(row2);
@@ -4688,7 +4524,9 @@
         b.addEventListener('click', function () {
           var chk = A.canBuy(S, kind, def.key, y);
           if (!chk.ok) { say('购买失败：' + chk.msg); return; }
-          finish(A.buy(S, kind, def.key, y));
+          confirmSheet('确认分期购买', def.name + '：首付 ' + fmtMoney(q.down) + '，之后每月月供 ' + q.monthly + ' 元，共 ' + y + ' 年。确定成交？', function () {
+            finish(A.buy(S, kind, def.key, y));
+          }, { yesText: '成交' });
         });
         plans.appendChild(b);
       });
@@ -4699,7 +4537,9 @@
       full.addEventListener('click', function () {
         var chk = A.canBuy(S, kind, def.key, 0);
         if (!chk.ok) { say('购买失败：' + chk.msg); return; }
-        finish(A.buy(S, kind, def.key, 0));
+        confirmSheet('确认全款购买', def.name + ' 全款 ' + priceWan + ' 万，成交后不可撤销。确定？', function () {
+          finish(A.buy(S, kind, def.key, 0));
+        }, { yesText: '成交' });
       });
       btns.appendChild(full);
       var inst = h('md-outlined-button', 'opt-btn ghost', '分期购买');
@@ -4732,7 +4572,7 @@
   function openStockModal() {
     var sh = sheet('股票');
     var A = ST.svc.asset;
-    if (!A) { sh.body.appendChild(muted('资产系统未接入。')); return sh; }
+    if (!A) { sh.body.appendChild(muted('资产账目暂不可用。')); return sh; }
     var notice = V.ui.feedback();
 
     function done(msg) {
@@ -4859,13 +4699,19 @@
   function stripRow(label, tip, canOpen, onOpen) {
     var wrap = h('div', 'ld-sec');
     var btn = sumLine(label, tip, !canOpen);
-    btn.disabled = !canOpen;
     btn.setAttribute('aria-disabled', canOpen ? 'false' : 'true');
     var pane = h('div', 'ld-pane');
     pane.id = 'governance-' + label.split(' · ')[0];
     btn.setAttribute('aria-controls', pane.id);
     if (canOpen) btn.setAttribute('aria-expanded', 'false');
     pane.style.display = 'none';
+    if (!canOpen) {
+      btn.addEventListener('click', function () {
+        if (V.ui) V.ui.notice(tip.indexOf('解锁') >= 0
+          ? '这一项要到副科级才解锁——先把手里的事办稳，晋升之后这里会打开。'
+          : '暂无内容：立项或接手项目后，这里会列出在手项目。');
+      });
+    }
     if (canOpen) {
       var openFlag = false;
       btn.addEventListener('click', function () {
@@ -4919,12 +4765,7 @@
         row.addEventListener('click', function () {
           open2 = !open2;
           if (open2 && !tl.childNodes.length) {
-            tl.appendChild(h('div', 'pj-tl-row',
-              '质量 ' + Math.round(pr.quality || 0) + ' · 支持 ' + Math.round(pr.support || 0) +
-              ' · 债务 ' + Math.round(pr.debt || 0) + ' · 风险 ' + Math.round(pr.risk || 0)));
-            tl.appendChild(h('div', 'pj-tl-row',
-              '责任份额 ' + Math.round((pr.responsibility || 0) * 100) +
-              '% · 已结算政绩 ' + (Math.round((pr.achievementCredited || 0) * 10) / 10)));
+            tl.appendChild(projectCardEl(pr));
             tl.appendChild(h('div', 'pj-tl-row cur',
               pr.status === 'operating' ? '已建成运营，政绩按运营核验分期入账'
               : pr.status === 'failed' ? '已烂尾，政绩已追扣'
@@ -4981,13 +4822,13 @@
         var duty = dutyStatsCore();
         pane.appendChild(cell4([
           ['预算参考区间', budget],
-          ['机关规模参考', staff != null ? staff + ' 人' : '—'],
-          ['项目数量', deptProjN + ' 项'],
+          ['机关规模（估算）', staff != null ? '约 ' + staff + ' 人' : '—'],
+          ['在手项目', deptProjN + ' 项'],
           ['本年已办', duty ? duty.yearHandled + ' 件' : '—']
         ]));
         if (duty) pane.appendChild(muted('本年办理 ' + duty.yearHandled + ' 件（亲自处置 ' +
           duty.yearPersonal + ' 件、绩效记账 ' + duty.yearPerf + ' 件），累计办结 ' + duty.closedTotal + ' 件。'));
-        pane.appendChild(muted('预算与机关规模为背景参考；办理记录和在手项目按新核心真账统计。'));
+        pane.appendChild(muted('预算与机关规模为背景估算；办理记录和在手项目按实际账目统计。'));
       });
 
     /* —— 地方条：风土是地方特点的概括，并入本条（用户 2026-11-11）：
@@ -5014,11 +4855,9 @@
         var g = (S.panels && typeof S.panels.gdp === 'number') ? Math.round(S.panels.gdp) : null;
         var f = (S.panels && typeof S.panels.budget === 'number') ? Math.round(S.panels.budget) : null;
         /* 人口：优先取面板真值（万人，随层级量级），缺省再按辖区名确定性派生 */
-        var pop = (S.panels && typeof S.panels.pop === 'number') ? Math.round(S.panels.pop)
-          : (place ? (30 + h32(place + '|pop') % 70) : null);
+        var pop = (S.panels && typeof S.panels.pop === 'number') ? Math.round(S.panels.pop) : null;
         /* 宜居程度：用环境指数（0–100） */
-        var liv = (S.panels && typeof S.panels.env === 'number') ? Math.round(S.panels.env)
-          : (place ? (40 + h32(place + '|liv') % 55) : null);
+        var liv = (S.panels && typeof S.panels.env === 'number') ? Math.round(S.panels.env) : null;
         pane.appendChild(cell4([
           ['GDP', g != null ? g + ' 亿' : '—'],
           ['财政收入', f != null ? f + ' 亿' : '—'],
@@ -5045,6 +4884,14 @@
     card.appendChild(rowProj);
     if (!hideDeptRow) card.appendChild(rowDept);
     card.appendChild(rowPlace);
+    var entryRow = h('div', 'ui-entry-row');
+    var boardBtn = mkBtn('ghost', ((S.post && S.post.band) === 'central' ? '全国看板' : '地方看板') + ' · 风土财政部门 ›', 'sm');
+    boardBtn.addEventListener('click', openBoardAuto);
+    entryRow.appendChild(boardBtn);
+    var projBtn = mkBtn('ghost', '全部项目 ›', 'sm');
+    projBtn.addEventListener('click', function () { openProjects(); });
+    entryRow.appendChild(projBtn);
+    card.appendChild(entryRow);
     var dutyCore = dutyStatsCore();
     if ((hideDeptRow || S.lv < 3) && dutyCore) {
       var stats = dutyCore;
@@ -5056,7 +4903,7 @@
         duties.appendChild(stat);
       });
       card.appendChild(duties);
-      card.appendChild(h('div', 'duty-note', '履职按新核心办理账统计；项目成果在建成、运营核验后结算政绩。'));
+      card.appendChild(h('div', 'duty-note', '履职按办理记录统计；项目成果在建成、运营核验后结算政绩。'));
     }
 
     return card;
@@ -5216,7 +5063,6 @@
     }
     setRow('存档 / 读档', '槽位管理', function () { sh.close(); openSave(); });
     setRow('完整日志', '最近的操作与通知', function () { sh.close(); openLogFull(); });
-    setRow('配置自检', '检查游戏配置', openCfg);
     /* 环境音：进独立弹窗做开关与切换 */
     setRow('环境音', '开关 · 切换背景音', function () { sh.close(); openAmbientSheet(); });
     /* 外观：点按在 跟随系统 / 浅色 / 深色 之间轮换，当前值写在描述里 */
@@ -5229,7 +5075,7 @@
       if (d) d.textContent = '当前：' + THEME_NAME[themeGet()] + ' · 点按切换';
     }
     paintTheme();
-    setRow('重开一局', '当前进度会丢失', doReset).classList.add('danger-row');
+    setRow('重开一局', '自动存档清除 · 手动档保留', doReset).classList.add('danger-row');
     return sh;
   }
 
@@ -5300,6 +5146,7 @@
 
     /* 治理页：考核（顶部） + 项目/部门/地方（副科级解锁，纯展示） */
     put(perfCard, 'perf', 'local', colL);
+    put(peopleCard, 'people', 'local', colL);
     put(localDeptCard, 'local', 'local', colR);
 
     /* body 级部件：首次创建、之后原地更新（触控流畅度，见 ensureBodyParts 注释） */
@@ -5325,7 +5172,7 @@
     var curGiven = cur.slice(1);
     var pick = surnames.indexOf(curSur) >= 0 ? curSur : (surnames[0] || '张');
 
-    var sh = sheet('开局 · 立名');
+    var sh = sheet('开局 · 立名', { locked: true });
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.8;margin: var(--st-sp-2) 0 var(--st-sp-8);';
     tip.textContent = '先定姓，再写名。名可以自己填（一或两个字），留空就按本局种子随机取一个。';
@@ -5444,10 +5291,10 @@
   /* 入职后玩法说明：一屏三行，讲清注意力、五本账、绩效与政绩的区别。 */
   function openGuide() {
     if (S._guideSeen) return;
-    var sh = sheet('怎么当这个官');
+    var sh = sheet('怎么当这个官', { onClose: function () { if (!S._guideSeen) { S._guideSeen = true; try { ST.rt.save.write(S); } catch (e) {} } } });
     [
       '每月收件箱比注意力多：要紧的事亲自处置，其余交办——交办办成直接结案，失控或只办成一半才会回箱。',
-      '盯住五本账：上级信任、班子、口碑、风险账随处置实账变动，状态屏能看最近几笔流水的来由。',
+      '盯住五本账：上级信任、班子、口碑、风险账、政绩，随处置变动，个人页能看最近几笔流水的来由。',
       '绩效是当年办事质量、年底结算；政绩只在项目建成、运营核验后入账——拖延和糊弄的账，迟早会回来找你。'
     ].forEach(function (txt) {
       var d = h('div', 'muted', txt);
@@ -5470,7 +5317,7 @@
   function openEntry() {
     var EN = ST.svc.entry, PP = ST.svc.postpath;
     if (!EN || !PP) return;
-    var sh = sheet('入职分配');
+    var sh = sheet('入职分配', { locked: true });
     var notice = h('div', 'doc-notice');
     notice.style.cssText = 'font-size: var(--md-sys-typescale-body-medium-size);line-height:2;padding: var(--st-sp-8) 0 var(--st-sp-12);';
     notice.textContent = EN.noticeText(S);
@@ -5498,7 +5345,7 @@
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin: var(--st-sp-8) 0 var(--st-sp-4);line-height:1.7;color:var(--ink-3);';
     tip.textContent = left > 0
-      ? '不满意可以放弃重摇，本局还剩 ' + left + ' 次（2.2：至多五次，用毕锁定）。'
+      ? '不满意可以放弃重摇，本局还剩 ' + left + ' 次，用完就只能就位。'
       : '重摇次数已用尽，只能就位。';
     sh.body.appendChild(tip);
 
@@ -5523,6 +5370,8 @@
       var rr = mkBtn('ghost', '重新分配');
       rr.style.flex = '1';
       rr.addEventListener('click', function () {
+        if (rr.disabled) return;
+        rr.disabled = true; ok.disabled = true;
         var r = EN.reroll(S, ST.svc.rng.stream(S, 'entry'));
         if (!r.ok) return;
         ST.rt.save.write(S);
@@ -5585,28 +5434,25 @@
         : pend.type === 'demote'
           ? '降级安排：按处分/考核决定降一级任职。只有这一个去向，选定即下发任免通知，职级与岗位年限重新计算。'
           : pend.type !== 'promote'
-          ? '平级调整，' + pend.list.length + ' 个去向（6.6 重用向）。选定即任命，岗位年限重新计算。'
+          ? '平级调整，' + pend.list.length + ' 个去向（重用向）。选定即任命，岗位年限重新计算。'
           : (isRankUp
             ? '职级晋升：在本部门本机关内由科员晋为主任科员，不跨部门、不换岗。主任科员是职级，不是领导职务。'
             : '上级推了 ' + pend.list.length + ' 个' + (targetRank ? targetRank.name : '') +
-              '岗位，选定即任命（6.5）。层级年限与岗位年限从任命之月重新计算。');
+              '岗位，选定即任命。层级年限与岗位年限从任命之月重新计算。');
     sh.body.appendChild(tip);
 
     /* 组织考察结果块：对手名+职务、双方评分、胜负结论、落选安抚，
      * 浮层顶部整段呈现，候选行再标一句指向此处。 */
-    if (contest && contest.lines && contest.lines.length) {
-      var cBox = h('div', 'offer-contest');
-      cBox.style.cssText = 'border:1px solid var(--ink-3);border-radius:var(--st-sp-8);' +
-        'padding:var(--st-sp-8) var(--st-sp-12);margin:0 0 var(--st-sp-12);' +
-        'font-size:var(--md-sys-typescale-body-small-size);line-height:1.7;';
-      var cHead = h('b', null, '组织考察结果');
-      cBox.appendChild(cHead);
-      contest.lines.forEach(function (line) {
-        cBox.appendChild(h('div', null, line));
+    if (contest && contest.items && contest.items.length) {
+      contest.items.forEach(function (item) {
+        sh.body.appendChild(contestCardEl(item));
       });
+    } else if (contest && contest.lines && contest.lines.length) {
+      var cBox = h('div', 'offer-contest');
+      cBox.appendChild(h('b', null, '组织考察结果'));
+      contest.lines.forEach(function (line) { cBox.appendChild(h('div', null, line)); });
       sh.body.appendChild(cBox);
     }
-
     pend.list.forEach(function (c, i) {
       var CS = PP.candSummary(S, c);
       /* 去向行：官方 md-list-item（岗位进 headline 槽，地域/风土/理由/标注进 supporting-text 槽）。 */
@@ -5693,7 +5539,7 @@
     });
     var foot = h('div', 'muted');
     foot.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);margin-top: var(--st-sp-12);color:var(--ink-3);';
-    foot.textContent = senior ? '选定一岗后生效。' : '选定即生效；未选者不消耗、留池（6.5 规则③）。';
+    foot.textContent = senior ? '选定一岗后生效。' : '选定即生效；未选者不消耗、留待下轮。';
     sh.body.appendChild(foot);
   }
   /* 暴露给事件层（待择岗横幅）与 ensureOfferClick（主屏任意位置重拉择岗） */
@@ -5735,7 +5581,7 @@
 
     var tip = h('div', 'muted');
     tip.style.cssText = 'font-size: var(--md-sys-typescale-body-small-size);line-height:1.75;margin: var(--st-sp-4) 0 var(--st-sp-12);color:var(--ink-3);';
-    tip.textContent = pack.note || '按 3.6 规格生成文件序列，自上而下呈阅。';
+    tip.textContent = pack.note || '按任免程序生成，自上而下呈阅。';
     sh.body.appendChild(tip);
 
     /* 任免文书一打开就把「年限已重算 / 申请通道状态」摆在最上面（m03397） */

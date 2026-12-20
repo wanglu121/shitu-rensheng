@@ -8,10 +8,10 @@
  *      'loading'，boot() 推迟到 DOMContentLoaded——照抄该语义，不测 DOM 渲染）；
  *   3. 断言全部自己写，覆盖「玩家视角」的关键不变量。
  *
- * 覆盖：脚本加载 / 分层就位 / 配置自检 / 开局 / 月度循环（每月八件、uid 唯一、
- * 模板不连月重复）/ 真实卡面质量（正文非空、选项四档、无占位符残留）/
- * 存档闭环与容错 / 语料模板全可渲染 / 语料统一入口对普通模板安全 /
- * 新玩法模块就位 / 平台三模式 / 版本单一真源。
+ * 覆盖：脚本加载 / 分层就位 / 配置自检 / 开局 / 月度循环（收件箱+简报、
+ * uid 唯一、新供给种子不复演）/ 真实卡面质量（正文非空、选项四档、
+ * 无占位符残留）/ 存档闭环与容错 / 方案A旧语料清零与条线池供给 /
+ * 新核心模块就位且旧引擎模块已删 / 平台三模式 / 版本单一真源。
  *
  * 用法：node platform/tests/independent-probe.js
  * ========================================================================== */
@@ -85,8 +85,7 @@ function loadGame() {
     if (!fs.existsSync(f)) throw new Error('index.html 引用的脚本不存在：' + srcs[i]);
     vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: srcs[i] });
   }
-  /* 语料 bundle：浏览器里 boot.js 在同步脚本后逐块动态加载、挂载前就绪；
-   * 探针按清单顺序同步执行同样的块（不依赖仓库加载器，自己读清单）。 */
+  /* 方案A后无语料 bundle/懒加载清单；若清单再出现，探针仍按序同步执行。 */
   var chunks = (ctx.ST && ctx.ST.lazyCorpus) || [];
   for (var j = 0; j < chunks.length; j++) {
     var cf = path.join(ROOT, chunks[j]);
@@ -130,15 +129,6 @@ function run() {
     if (APP.svc.entry && APP.svc.entry.accept && !(s.entry && s.entry.accepted)) APP.svc.entry.accept(s);
     if (!s.monthEvents || !s.monthEvents.items) APP.svc.gen.monthly(s);
     return s;
-  }
-
-  var TPLMAP = null;
-  function tplById(id) {
-    if (!TPLMAP) {
-      TPLMAP = {};
-      (APP.content.templates || []).forEach(function (t) { TPLMAP[t.id] = t; });
-    }
-    return TPLMAP[id];
   }
 
   check('开局：newRun → 入职就位 → 本月事务清单', function () {
@@ -224,93 +214,77 @@ function run() {
     return '未抛异常，返回 ' + (r ? '有效档' : 'null');
   });
 
-  check('内容层：每张带 factFill 的模板在「自己的 band 场景」下都能渲染', function () {
-    var s = newGame(20260712);
-    var corpusTpls = (APP.content.templates || []).filter(function (t) { return !!t.factFill; });
-    var plainTpls = (APP.content.templates || []).filter(function (t) { return !t.factFill; });
-    var bad = [];
-    corpusTpls.forEach(function (tpl) {
-      var bands = Object.keys(tpl.bandScenes || {});
-      if (!bands.length) { bad.push(tpl.id + ' 没有 bandScenes'); return; }
-      var ok = false, lastErr = null;
-      for (var b = 0; b < bands.length; b++) {
-        var seat = JSON.parse(JSON.stringify({ lv: s.lv, post: s.post, attrs: s.attrs, date: s.date, name: s.name, entry: s.entry, canon: s.canon, rng: s.rng }));
-        seat.post = Object.assign({}, seat.post, { band: bands[b] });
-        try {
-          var r = APP.content.corpus.render(tpl, seat, {});
-          if (r && String(r.body || '').trim() && r.opts && r.opts.length) { ok = true; break; }
-        } catch (e) { lastErr = e; }
-      }
-      if (!ok) bad.push(tpl.id + ' :: ' + (lastErr && lastErr.message));
-    });
-    if (bad.length) throw new Error(bad.length + ' 张渲染不出来（例：' + bad.slice(0, 3).join(' | ') + '）');
-    return '语料模板 ' + corpusTpls.length + ' 张全部可渲染；另有 ' + plainTpls.length + ' 张普通模板';
+  check('内容层：方案A旧语料模板清零且无懒加载清单', function () {
+    var tpls = APP.content.templates || [];
+    if (tpls.length !== 0) throw new Error('旧模板未清零：' + tpls.length + ' 张');
+    if (APP.content.corpus) throw new Error('旧语料统一入口 corpus 仍在');
+    if ((APP.lazyCorpus || []).length) throw new Error('懒加载语料清单仍在');
+    return '模板 0 张，无 corpus 入口，无懒加载块';
   });
 
-  check('语料统一入口 corpus.render 对普通模板（无 factFill）不得抛异常', function () {
-    var s = newGame(20260712);
-    var plain = (APP.content.templates || []).filter(function (t) { return !t.factFill; });
-    if (!plain.length) throw new Error('没有普通模板，模板结构变了？');
-    var bad = [];
-    plain.forEach(function (tpl) {
-      try {
-        var r = APP.content.corpus.render(tpl, s, {});
-        if (!r || typeof r.body !== 'string') bad.push(tpl.id + ' 返回结构不对');
-      } catch (e) { bad.push(tpl.id + ' :: ' + e.message); }
+  check('条线池供给：36条合并条线均有种子且抢救冲突并入', function () {
+    var MC = APP.svc.matterCore;
+    if (!MC) throw new Error('svc.matterCore 缺失');
+    var lines = Object.keys(MC.LINE_PROFILES || {});
+    if (lines.length !== 36) throw new Error('合并条线数不对：' + lines.length);
+    var empty = lines.filter(function (l) { return !MC.lineMatters(l).length; });
+    if (empty.length) throw new Error('无种子条线：' + empty.join(','));
+    var rescued = APP.content.rescuedConflicts || [];
+    if (!rescued.length) throw new Error('抢救冲突文本为空');
+    var bad = rescued.filter(function (c) { return !c.id || !c.line || !c.title || !c.body; });
+    if (bad.length) throw new Error(bad.length + ' 条抢救冲突字段不全');
+    var unreachable = rescued.filter(function (c) {
+      return !MC.lineMatters(c.line).some(function (m) { return m.id === c.id; });
     });
-    if (bad.length) throw new Error(bad.length + ' 张普通模板经统一入口渲染失败（例：' + bad.slice(0, 3).join(' | ') + '）');
-    return plain.length + ' 张普通模板经统一入口渲染均不抛异常';
+    if (unreachable.length) throw new Error(unreachable.length + ' 条抢救冲突未并入对应条线池');
+    var total = lines.reduce(function (n, l) { return n + MC.lineMatters(l).length; }, 0);
+    return '36 条线共 ' + total + ' 件种子，抢救冲突 ' + rescued.length + ' 条全部可达';
   });
 
-  check('案情插槽：带 bandScenes 的固定文案模板按档位渲染，正文与选项随档位变、案情保留', function () {
-    var s = newGame(20260712);
-    var tpl = (APP.content.templates || []).filter(function (t) { return t.id === 'gov.M6.public_service'; })[0];
-    if (!tpl) throw new Error('找不到试点模板 gov.M6.public_service');
-    if (!tpl.bandScenes || Object.keys(tpl.bandScenes).length < 4) throw new Error('试点模板没有四个档位场景');
-    var bands = ['county', 'city', 'province', 'central'];
-    var bodies = [], optSets = [], caseKept = 0, optCount = 0;
-    bands.forEach(function (b) {
-      var seat = JSON.parse(JSON.stringify({
-        lv: s.lv, post: s.post, attrs: s.attrs, date: s.date, name: s.name,
-        entry: s.entry, canon: s.canon, rng: s.rng
-      }));
-      seat.post = Object.assign({}, seat.post, { band: b });
-      var r = APP.content.corpus.render(tpl, seat, {});
-      bodies.push(String(r.body || ''));
-      var ots = (r.opts || []).map(function (o) { return o.text; });
-      optSets.push(ots.join('|'));
-      if (ots.length === 4) optCount++;
-      if (String(r.body || '').indexOf('转办与自动回复被算成实际解决') >= 0) caseKept++;
-    });
-    if (new Set(bodies).size !== 4) throw new Error('四个档位的正文没有各不相同');
-    /* 2026-12-12 呈现机制接线后：档位差异改由场景首句口径承担（依据/边界行
-     * 按篇幅红线不进正文），案情保留改核卡点词逐档在场（下方 caseKept）。 */
-    var sceneFirst = bands.map(function (b) {
-      return String((tpl.bandScenes[b] || {}).body || '').split(/[。！？]/)[0];
-    });
-    bands.forEach(function (b, i) {
-      if (sceneFirst[i] && bodies[i].indexOf(sceneFirst[i]) < 0)
-        throw new Error(b + ' 档正文未取对应场景首句');
-    });
-    if (optCount !== 4) throw new Error('有档位的选项不是四档');
-    if (caseKept !== 4) throw new Error('案情在部分档位丢失了（保留 ' + caseKept + '/4）');
-    /* 选项保留模板原案的具体措辞（档位差异体现在正文边界口径上） */
-    var orig = (tpl.opts || []).map(function (o) { return o.text; }).join('|');
-    if (optSets[0] !== orig) throw new Error('选项被改写，模板原案措辞丢失');
-    return '四档正文各不相同（案情四档全保留），选项保留原案四档';
+  check('座位分化：同线县/市主官议程满箱且决策范围不同', function () {
+    var MC = APP.svc.matterCore;
+    function agendaText(input) {
+      var st = {}; MC.init(st);
+      var c = st.core2; c.seed = 20261218; c.month = 2;
+      return MC.buildAgenda(c, MC.seatProfileFor(input))
+        .map(function (m) { return m.title + '|' + m.body; });
+    }
+    var county = agendaText({ line: 'mca', band: 'county', kind: 'chief',
+      scope: 'department', sys: 'gov', title: '县民政局局长', place: '临湖县' });
+    var city = agendaText({ line: 'mca', band: 'city', kind: 'chief',
+      scope: 'department', sys: 'gov', title: '市民政局局长', place: '临湖市' });
+    if (county.length !== 6 || city.length !== 6)
+      throw new Error('议程未满箱：县 ' + county.length + ' / 市 ' + city.length);
+    if (county.join('\n') === city.join('\n')) throw new Error('县/市议程文本无分化');
+    if (!county.some(function (x) { return x.indexOf('全县乡镇部门') >= 0; }))
+      throw new Error('县级议程缺县域决策范围');
+    if (!city.some(function (x) { return x.indexOf('区县与市直部门') >= 0; }))
+      throw new Error('市级议程缺市域决策范围');
+    return '县/市各 6 件满箱，决策范围按层级分化';
   });
 
-  check('新玩法模块就位：leader / mattertype / 事件类型 / 项目分支', function () {
+  check('新核心模块就位且旧引擎模块已删', function () {
     var need = [
-      ['svc.leader', APP.svc.leader], ['svc.mattertype', APP.svc.mattertype],
-      ['content.eventTypes', APP.content.eventTypes], ['content.eventTypeMap', APP.content.eventTypeMap],
-      ['content.foundationAudit', APP.content.foundationAudit],
-      ['content.projectTypes', APP.content.projectTypes], ['content.projectVariants', APP.content.projectVariants]
+      ['svc.matterCore', APP.svc.matterCore],
+      ['svc.gen.monthly', APP.svc.gen && APP.svc.gen.monthly],
+      ['svc.gen.instances', APP.svc.gen && APP.svc.gen.instances],
+      ['svc.gen.resolve', APP.svc.gen && APP.svc.gen.resolve],
+      ['svc.meeting', APP.svc.meeting], ['svc.project', APP.svc.project],
+      ['content.rescuedConflicts', APP.content.rescuedConflicts],
+      ['content.lines', APP.content.lines]
     ];
     var miss = need.filter(function (x) { return !x[1]; });
     if (miss.length) throw new Error('缺失：' + miss.map(function (x) { return x[0]; }).join(','));
-    var audit = APP.content.foundationAudit || {};
-    return need.length + ' 个模块齐备；项目分支变体 ' + Object.keys(APP.content.projectVariants || {}).length + ' 组；目录审计 ' + (audit.count || audit.total || '?') + ' 条';
+    var gone = [
+      ['svc.leader', APP.svc.leader], ['svc.mattertype', APP.svc.mattertype],
+      ['content.eventTypes', APP.content.eventTypes],
+      ['content.eventTypeMap', APP.content.eventTypeMap],
+      ['content.foundationAudit', APP.content.foundationAudit],
+      ['content.projectTypes', APP.content.projectTypes],
+      ['content.projectVariants', APP.content.projectVariants]
+    ].filter(function (x) { return !!x[1]; });
+    if (gone.length) throw new Error('旧模块未删：' + gone.map(function (x) { return x[0]; }).join(','));
+    return need.length + ' 个新核心面齐备，7 个旧模块已删';
   });
 
   check('平台：storage-bridge 三模式符合契约', function () {

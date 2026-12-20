@@ -25,17 +25,6 @@ function collect(root = ROOT) {
     if (!p || files.indexOf(p) >= 0) continue;
     files.push(p);
   }
-  /* L5 语料懒加载块：index.html 只引用清单，bundle 块由 boot.js 动态加载，
-   * 必须随包分发——按清单登记顺序纳入同步（清单缺失则不补，校验会报缺文件）。 */
-  const manifestPath = path.join(root, 'L5-content', 'lazy-manifest.js');
-  if (fs.existsSync(manifestPath)) {
-    const manifest = fs.readFileSync(manifestPath, 'utf8');
-    const chunkRe = /"(L5-content\/bundle\/corpus-\d+\.js)"/g;
-    let cm;
-    while ((cm = chunkRe.exec(manifest))) {
-      if (files.indexOf(cm[1]) < 0) files.push(cm[1]);
-    }
-  }
   /* BGM 曲目目录：整目录纳入同步（音频不被 index.html 直接引用，
    * 但必须随包分发；含 CREDITS.md 出处说明）。 */
   const bgmDir = path.join(root, 'assets', 'bgm');

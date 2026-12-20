@@ -3428,8 +3428,20 @@ matters: [], projects: []
   Object.keys(MC.LINE_PROFILES).forEach(function (line) {
     MC.LINE_PROFILES[line].matters = buildLineMatters(line, MC.LINE_PROFILES[line].domains, MC.LINE_PROFILES[line].toolbox);
   });
+  /* 方案A抢救冲突文本并入条线池（gov/org/superv 为主，补三线 curated）。 */
+  var RESCUED_BY_LINE = {};
+  ((ST.content && ST.content.rescuedConflicts) || []).forEach(function (c) {
+    var seed = { id: c.id, line: c.line, title: c.title, body: c.body,
+      topic: c.title, conflict: c.body, curated: true, weight: 2, scale: 3, options: [],
+      context: { object: c.title.split('：')[0], form: 'rescued-conflict',
+        domain: 'rescued', decisionObject: c.title.split('：')[0] + '怎么定',
+        sticking: '各方说法与实际落实对不上', deadlineText: '本月内' } };
+    (RESCUED_BY_LINE[c.line] = RESCUED_BY_LINE[c.line] || []).push(seed);
+  });
+  MC.rescuedConflicts = RESCUED_BY_LINE;
   MC.lineMatters = function (line) {
-    return MC.LINE_PROFILES[line] ? MC.LINE_PROFILES[line].matters : [];
+    if (!MC.LINE_PROFILES[line]) return [];
+    return MC.LINE_PROFILES[line].matters.concat(RESCUED_BY_LINE[line] || []);
   };
   MC.projectIdForBand = function (baseId, band) {
     return !band || band === 'county' ? baseId : baseId + '-' + band;
@@ -5803,7 +5815,6 @@ matters: [], projects: []
     if (!m) return 'other';
     if (m.meeting && m.meeting.topic) return 'meeting:' + (m.meeting.topic.domain || '') + ':' + (m.meeting.topic.meeting || '');
     if (m.escalation && m.escalation.trigger) return 'real-escalation:' + m.escalation.trigger;
-    if (m.adapter && m.adapter.form && m.source === 'legacy-seed-supply') return 'legacy:' + m.adapter.form;
     if (m.context && m.context.form) return 'curated:' + m.context.form;
     if (m.team && m.team.kind) return (m.source || 'team') + ':' + m.team.kind;
     return m.inboxSourceKind || m.source || 'other';
@@ -5889,23 +5900,6 @@ matters: [], projects: []
     if (matter.skeletonKey) core.repetition.skeleton[matter.skeletonKey] = month;
     if (matter.options && matter.options.length)
       core.repetition.optionGroup[matter.options.map(function (o) { return o.label; }).join('|')] = month;
-    /* 旧种子冲突形态配额账：完成认定类种子在模板池只占约一成，
-     * 但几乎全是高 scale，展示占比被放大到约三分之一；按累计展示
-     * 占比限流，而不是降低语义过滤把不合语境的种子放回来。 */
-    if (matter.source === 'legacy-seed-supply' && matter.adapter && matter.adapter.form) {
-      core.repetition.legacyFormCount = core.repetition.legacyFormCount || {};
-      core.repetition.legacyFormLast = core.repetition.legacyFormLast || {};
-      var lf = matter.adapter.form;
-      core.repetition.legacyFormCount[lf] = (core.repetition.legacyFormCount[lf] || 0) + 1;
-      core.repetition.legacyFormLast[lf] = month;
-      core.repetition.legacyTotal = (core.repetition.legacyTotal || 0) + 1;
-      /* 形态配额按近36个月滚动窗算（生涯口径）：长生涯/平调不因
-       * 累计上限把某一形态永久锁死，窗内占比仍封顶。 */
-      core.repetition.legacyFormMonths = core.repetition.legacyFormMonths || [];
-      core.repetition.legacyFormMonths.push([month, lf]);
-      core.repetition.legacyFormMonths = core.repetition.legacyFormMonths
-        .filter(function (row) { return row[0] > month - 48; });
-    }
     /* 生涯已用账：所有进箱事项都记，跨座位继承。 */
     careerRecord(core, 'seed', matter.seedId);
     careerRecord(core, 'kind', matterKindKey(matter));
@@ -5915,16 +5909,6 @@ matters: [], projects: []
     if (matter.options && matter.options.length)
       careerRecord(core, 'optionGroup', matter.options.map(function (o) { return o.label; }).join('|'));
   }
-  /* 近36个月旧种子形态窗内计数（配额口径）。 */
-  function legacyFormWindow(core) {
-    var month = Math.max(1, core.month || 1);
-    var counts = {}, total = 0;
-    ((core.repetition && core.repetition.legacyFormMonths) || []).forEach(function (row) {
-      if (row[0] > month - 36) { counts[row[1]] = (counts[row[1]] || 0) + 1; total += 1; }
-    });
-    return { counts: counts, total: total };
-  }
-  MC.legacyFormWindow = legacyFormWindow;
   MC.recordRepetition = recordRepetition;
   function cooldownHit(core, spec) {
     spec = spec || {};
@@ -6076,149 +6060,19 @@ matters: [], projects: []
     var transferredLines = (opts.transferredLines || []).filter(function (l) {
       return l && l !== profile.line && MC.LINE_PROFILES && MC.LINE_PROFILES[l]; });
     function fillTransferred() {
-      if (!transferredLines.length || freshBudget < 2) return;
+      /* 只剩1个新鲜条线槽时也先给移交线：回报/非条线占满其余条线槽的
+       * 月份，移交口不能整月消失（原分管口有回报与交叉事项在场）。 */
+      if (!transferredLines.length || freshBudget < 1) return;
       if (created.some(function (m) { return m.transferredLine; })) return;
       var tLine = pickCareer(core, transferredLines, function (l) {
         return { kind: 'transferred-line:' + l, topic: 'transferred-line|' + l }; }, { record: true });
       fillCurated(Math.min(freshBudget, created.length + 1), false, tLine);
     }
     fillTransferred();
-    fillCurated(Math.min(4, Math.max(created.length, freshBudget - 1)), false);
-    if (freshBudget <= created.length) return created;
-    var templates = (ST.content && ST.content.templates) || [];
-    var seedBase = (state && state.seed) || core.seed || 20261218;
-    var band = profile.affairBand || profile.band;
-    var pool = templates.filter(function (t) {
-      if (openSeedIds[t.id]) return false;
-      var cls = MC.seedSupplyClass(profile, t);
-      if (cls === 'reject') return false;
-      var upwardTransform = cls === 'own' && ['city','province','central'].indexOf(profile.band) >= 0;
-      var downwardTransform = cls === 'own' && ['county','town'].indexOf(profile.band) >= 0 &&
-        !/省级|市域|全国|跨省|部级/.test(String(t.topic || t.title || '') + String(t.conflict || ''));
-      var territorialTransform = cls === 'coordination' &&
-        (profile.platform === 'street' || profile.platform === 'township' || /^territorial-/.test(profile.seat || '') ||
-          (profile.seat === 'staff' && profile.line === 'gov'));
-      if (!upwardTransform && !downwardTransform && !territorialTransform && t.bandGate && t.bandGate.length &&
-          t.bandGate.indexOf(band) < 0 && t.bandGate.indexOf(profile.band) < 0) return false;
-      return true;
-    }).map(function (t) {
-      if (!t._legacyForm) t._legacyForm = legacyForm({ topic: t.topic || t.title || '',
-        conflict: t.conflict || (t.facts && t.facts.issue) || t.body || '' });
-      return { tpl: t, supplyClass: MC.seedSupplyClass(profile, t), form: t._legacyForm,
-        /* 旧种子排序按生涯已用账+画像亲和，不按月份/座位重洗：
-         * 平调换属地后见过的种子/形态仍排在后面。 */
-        rank: hash(seedBase + '|' + profile.line + '|' + t.id) * 0.2 +
-          careerPenalty(core, 'seed', t.id) * 2 +
-          careerPenalty(core, 'form', t._legacyForm) -
-          placeAffinity(ppSeed, t._legacyForm === 'money' ? 'fiscal' :
-            t._legacyForm === 'backlog' ? 'backlog' :
-            t._legacyForm === 'public' ? 'petition' : t._legacyForm) };
-    }).sort(function (a, b) { return a.rank - b.rank; });
-    var openCross = open.some(function (m) { return m.adapter && m.adapter.crossLineRole; });
-    var crossCap = inboxSize >= 6 && !openCross ? 1 : 0;
-    var crossSlot = crossCap > 0 && month % (MC.LINE_PROFILES && MC.LINE_PROFILES[profile.line] ? 4 : 3) === 0;
-    var rounds = [
-      { supplyClass: 'own', relax: false, limit: crossSlot ? freshBudget - 1 : freshBudget },
-      { supplyClass: 'coordination', relax: false, limit: crossSlot ? freshBudget - 1 : freshBudget },
-      { supplyClass: 'cross', relax: false },
-      { supplyClass: 'own', relax: true }, { supplyClass: 'coordination', relax: true },
-      { supplyClass: 'cross', relax: true },
-      { supplyClass: 'own', relax: true, aggregate: true },
-      { supplyClass: 'own', relax: true, archetypeLimit: 99, objectLimit: 2, aggregate: true },
-      { supplyClass: 'coordination', relax: true, aggregate: true },
-      { supplyClass: 'coordination', relax: true, archetypeLimit: 99, objectLimit: 2, aggregate: true },
-      { supplyClass: 'own', relax: true, archetypeLimit: 99, objectLimit: 99, aggregate: true, seedReuseAfter: 12 },
-      { supplyClass: 'coordination', relax: true, archetypeLimit: 99, objectLimit: 99, aggregate: true, seedReuseAfter: 12 }
-    ];
-    var createdCross = 0;
-    var legacyFormMonth = {};
-    /* 旧种子形态配额（段A第6项）：近36个月滚动窗占比封顶——
-     * 通用/核验/分歧收紧到14%（窗内至多7件），完成认定12%（至多6），
-     * 其余17%（至多9）；同形态每月至多1件。供给不足先由专线处境
-     * 补箱，种子复用轮次后置且仍受窗内绝对上限约束，不靠放宽
-     * 语义过滤或空月凑数。 */
-    function formQuotaOk(form, relaxShare, emergency) {
-      if (!form) return true;
-      if (legacyFormMonth[form]) return false;
-      var win = legacyFormWindow(core);
-      var count = win.counts[form] || 0;
-      var absCap = form === 'completion' ? 6 :
-        ['general','verify','dispute'].indexOf(form) >= 0 ? 7 : 9;
-      if (count >= absCap + (emergency ? 2 : 0)) return false;
-      var last = core.repetition && core.repetition.legacyFormLast &&
-        core.repetition.legacyFormLast[form];
-      if (form === 'completion' && last != null && month - last < 3) return false;
-      if (win.total >= 3) {
-        var shareCap = form === 'completion' ? 0.12 :
-          ['general','verify','dispute'].indexOf(form) >= 0 ? 0.14 : 0.17;
-        if (count + 1 > shareCap * (win.total + 1) +
-            (emergency ? 6 : relaxShare ? 2 : 1)) return false;
-      }
-      return true;
-    }
-    function runRounds(roundList) {
-    for (var r = 0; r < roundList.length && created.length < freshBudget; r++) {
-      var round = roundList[r];
-      for (var j = 0; j < pool.length && created.length < freshBudget &&
-          (round.limit == null || created.length < round.limit); j++) {
-        var item = pool[j], tpl = item.tpl;
-        if (item.supplyClass !== round.supplyClass) continue;
-        if (item.supplyClass === 'cross' && createdCross >= crossCap) continue;
-        if (openSeedIds[tpl.id]) continue;
-        /* 配额预检放在 adaptSeed 之前，避免被限流形态反复做干跑适配。 */
-        if (item.form && !formQuotaOk(item.form, !!round.seedReuseAfter, !!round.emergency)) continue;
-        var result = MC.adaptSeed(core, tpl, profile, { dryRun: true, allowAggregate: !!round.aggregate });
-        if (result.disposition !== 'agenda') continue;
-        var archetypeLimit = round.archetypeLimit || (round.relax ? 2 : 1);
-        if ((archetypeCounts[result.seed.archetype] || 0) >= archetypeLimit) continue;
-        if ((objectCounts[result.spec.context.object] || 0) >= (round.objectLimit || 1)) continue;
-        /* 形态配额：任一旧种子冲突形态累计展示占比封顶（完成认定
-         * 15%、其余 22%），同形态每月至多 1 件，完成认定跨月冷却
-         * 3 个月。供给不足时由专线处境（已先填）与聚合批量口径、
-         * 回报补箱，不放宽语义过滤，seed 复用轮次也不放宽配额。 */
-        var legacyFormKey = result.spec.adapter && result.spec.adapter.form;
-        if (legacyFormKey && !formQuotaOk(legacyFormKey, !!round.seedReuseAfter, !!round.emergency)) continue;
-        var hit = cooldownHit(core, result.spec);
-        if (hit.seed) {
-          var lastSeedMonth = core.repetition && core.repetition.seed &&
-            core.repetition.seed[result.spec.seedId];
-          if (!round.seedReuseAfter || lastSeedMonth == null ||
-              month - lastSeedMonth < round.seedReuseAfter) continue;
-        }
-        if (!round.relax && (hit.conflict || hit.skeleton)) continue;
-        if (hit.optionGroup && !round.seedReuseAfter) continue;
-        var made = MC.adaptSeed(core, tpl, profile, { source: 'legacy-seed-supply', allowAggregate: !!round.aggregate });
-        if (accept(made.matter, made.seed)) {
-          if (legacyFormKey) legacyFormMonth[legacyFormKey] = 1;
-          if (item.supplyClass === 'cross') createdCross += 1;
-          core.supplyLog.push({ month: month, profileId: profile.id, seedId: tpl.id,
-            seedLine: made.seed.line, supplyClass: item.supplyClass,
-            crossLineRole: made.audit.crossLineRole,
-            coordinationRole: made.audit.coordinationRole,
-            conflictKey: made.matter.conflictKey, skeletonKey: made.matter.skeletonKey,
-            fresh: true });
-        }
-      }
-    }
-    }
-    runRounds(rounds.filter(function (x) { return !x.seedReuseAfter; }));
-    /* 形态配额限流后供给不足时，优先用专线处境补箱（含移交线），
-     * 再走种子复用轮次（仍受形态窗内上限），最后专线兜底；
-     * 不放宽旧种子语义过滤、不靠空月或超额回报凑数。 */
+    /* 方案A（2026-12-20 wang定）：旧种子系统全删，条线池填满新鲜预算，
+     * 不再给旧种子留位；不足时 relax 补箱（种子冷却12月后可复用）。 */
+    fillCurated(freshBudget, false);
     if (created.length < freshBudget) { fillTransferred(); fillCurated(freshBudget, true); }
-    if (created.length < freshBudget)
-      runRounds(rounds.filter(function (x) { return x.seedReuseAfter; }));
-    if (created.length < freshBudget) { fillTransferred(); fillCurated(freshBudget, true); }
-    if (created.length < freshBudget) {
-      /* 最后兜底：可用形态少的线（自然资源/科技等）形态窗内上限
-       * 放宽2件、占比宽限放大，先保满箱；语义过滤不放宽。 */
-      runRounds([
-        { supplyClass: 'own', relax: true, archetypeLimit: 99, objectLimit: 99,
-          aggregate: true, seedReuseAfter: 6, emergency: true },
-        { supplyClass: 'coordination', relax: true, archetypeLimit: 99, objectLimit: 99,
-          aggregate: true, seedReuseAfter: 6, emergency: true }
-      ]);
-    }
     return created;
   };
   /* ---- 班子层一期（县级先行，市/省同机制放大）----
@@ -9393,6 +9247,14 @@ matters: [], projects: []
       return MC.DISPOSITIONS[m.handling.action].label;
     return '作出安排';
   }
+  /* 事项属地：place 字段优先；项目节点等事项 place 为空时从
+   * seatProfileId 的 -place- 后缀还原（平调后旧属地升级靠它拦截）。 */
+  function matterPlaceOf(m) {
+    if (!m) return null;
+    if (m.place) return m.place;
+    var hit = /-place-(.+)$/.exec(m.seatProfileId || '');
+    return hit ? hit[1] : null;
+  }
   MC.queueEscalation = function (core, origin, trigger, detail, dueIn) {
     if (!origin || !escalationEligible(origin)) return null;
     core.escalationQueue = core.escalationQueue || [];
@@ -9408,6 +9270,7 @@ matters: [], projects: []
     if (!originTitle || originTitle === '未命名事项')
       originTitle = (ctx.object && ctx.object !== '这件事' ? ctx.object : '分管口事项') + '处置';
     var entry = { id: 'esc-' + core.escalationSeq, originMatterId: origin.id,
+      originPlace: matterPlaceOf(origin),
       originTitle: originTitle,
       originObject: ctx.object, originLine: origin.seedLine || origin.portfolioLine || null,
       originResource: ctx.resource, originOpponent: ctx.opponent,
@@ -9429,6 +9292,7 @@ matters: [], projects: []
     var best = null, bestScore = -Infinity;
     core.matters.forEach(function (m) {
       if (!escalationEligible(m)) return;
+      if (profile.place && matterPlaceOf(m) && matterPlaceOf(m) !== profile.place) return;
       if (lines && lines.length && m.seedLine && lines.indexOf(m.seedLine) < 0 &&
           lines.indexOf(m.portfolioLine) < 0) return;
       if (m.lastEscalationMonth && month - m.lastEscalationMonth < 12) return;
@@ -9463,8 +9327,9 @@ matters: [], projects: []
       if (e.consumedMonth || e.dueMonth > month || e.dueMonth < month - 6) return false;
       if (lines && lines.length && e.originLine && lines.indexOf(e.originLine) < 0) return false;
       var origin = MC.findMatter(core, e.originMatterId);
-      if (origin && profile.place && origin.place && origin.place !== profile.place)
-        return false; /* 旧属地升级队列不带到新属地 */
+      var originPlace = e.originPlace || matterPlaceOf(origin);
+      if (profile.place && originPlace && originPlace !== profile.place)
+        return false; /* 旧属地升级队列不带到新属地（旧档条目无 originPlace 时从 origin 还原） */
       if (origin && origin.lastEscalationMonth && month - origin.lastEscalationMonth < 12 &&
           e.createdMonth <= origin.lastEscalationMonth) return false;
       return true;
@@ -13624,8 +13489,12 @@ matters: [], projects: []
       }
     });
     openMatters(core).forEach(function (m) {
+      /* 月界后果按旧座位生成、createdMonth 已是当月：属地不一致时
+       * 同样移交继任者，不等下月（会议督办旧地名曾这样串进新属地）。 */
+      var oldPlace = profile.place && matterPlaceOf(m) &&
+        matterPlaceOf(m) !== profile.place;
       if ((m.kind === 'matter' || m.kind === 'project-node') && m.seatProfileId &&
-          m.seatProfileId !== profile.id && m.createdMonth < month) {
+          m.seatProfileId !== profile.id && (m.createdMonth < month || oldPlace)) {
         MC.transition(core, m, 'closed', '任职变动，事项移交继任者');
       }
       if (dual && m.dualRole && m.dualRole !== dual.role && m.createdMonth < month) {
@@ -13684,6 +13553,10 @@ matters: [], projects: []
       }
       candidates.forEach(function (m) { if (!MC.isReturnMatter(m)) trySelectDual(m, false); });
       candidates.forEach(function (m) { if (MC.isReturnMatter(m)) trySelectDual(m, false); });
+      /* 配比优先于回报上限：回报上限被某一类回报占满时，未满的身份槽
+       * 先用同类回报补（临江 cross 曾被 line 回报挤掉、team 回报靠
+       * 无配比兜底占位），最后才无配比填箱保满箱。 */
+      candidates.forEach(function (m) { trySelectDual(m, true); });
       candidates.forEach(function (m) { trySelect(m, true, true); });
     } else {
       candidates.forEach(function (m) { if (!MC.isReturnMatter(m)) trySelect(m, false, false); });
@@ -13955,7 +13828,7 @@ matters: [], projects: []
       if (!oldClosed) return true;
       archivedMatters += 1; core.archive.matters += 1;
       core.archive.matterStatuses[m.status] = (core.archive.matterStatuses[m.status] || 0) + 1;
-      if (m.kind === 'matter' && ['legacy-seed-supply','mca-seed','justice-seed','fin-seed','curated-seed-adapter','consequence'].indexOf(m.source) >= 0)
+      if (m.kind === 'matter' && ['mca-seed','justice-seed','fin-seed','curated-seed-adapter','consequence'].indexOf(m.source) >= 0)
         core.archive.supplyHistory.push([m.createdMonth, m.seedId, m.conflictKey, m.skeletonKey]);
       return false;
     });
@@ -14456,40 +14329,108 @@ matters: [], projects: []
     });
     return summary;
   };
-  /* 第5步：UI instances/resolve 与月度供给全部切新核心（所有座位）。
-   * 旧 generate/supply/pool/instantiate/decision/project 入口保留在
-   * _legacySupply 仅供审计对照，运行时不再被调用；非 core2 uid 直接拒绝，
-   * 防止旧八选四卡片被重新带回。逐卡委托选项由旧 leader/instantiate 注入，
-   * 新议程选项只来自 Matter.options，因此不会出现。 */
-  if (ST.svc.gen && !ST.svc.gen._core2Hooked) {
-    var legacy = {
-      instances: ST.svc.gen.instances, resolve: ST.svc.gen.resolve,
-      monthly: ST.svc.gen.monthly, slotsLeft: ST.svc.gen.slotsLeft,
-      ensureYear: ST.svc.gen.ensureYear, purge: ST.svc.gen.purge,
-      reconcileOffice: ST.svc.gen.reconcileOffice,
-      reinstateDeferredIncidents: ST.svc.gen.reinstateDeferredIncidents
-    };
-    ST.svc.gen._legacySupply = legacy;
-    ST.svc.gen.monthly = function (s) { return MC.monthlySupply(s); };
-    ST.svc.gen.instances = function (s, uid) {
-      var arr = MC.monthlyInstances(s);
-      return uid == null ? arr : arr.filter(function (x) { return x.uid === uid; });
-    };
-    ST.svc.gen.byUid = function (s, uid) { return MC.byUid(s, uid); };
-    ST.svc.gen.resolve = function (s, uid, optIdx) {
-      if (String(uid).indexOf('core2:') !== 0) return null;
-      return MC.resolveInstance(s, uid, optIdx);
-    };
-    ST.svc.gen.slotsLeft = function (s) {
-      var arr = MC.monthlyInstances(s);
-      return arr.filter(function (ins) { return !ins.done; }).length;
-    };
-    ST.svc.gen.ensureYear = function (s) { return MC.monthlySupply(s); };
-    ST.svc.gen.purge = function (s) { return MC.monthlySupply(s); };
-    ST.svc.gen.reconcileOffice = function (s) { return MC.monthlySupply(s); };
-    ST.svc.gen.reinstateDeferredIncidents = function () { return 0; };
-    ST.svc.gen._core2Hooked = true;
-  }
+  /* 方案A（2026-12-20 wang定）：旧供给引擎全删，gen 入口由新核心直建。
+   * 非 core2 uid 直接拒绝，防止旧八选四卡片被重新带回。 */
+  ST.svc.gen = ST.svc.gen || {};
+  ST.svc.gen.monthly = function (s) { return MC.monthlySupply(s); };
+  ST.svc.gen.instances = function (s, uid) {
+    var arr = MC.monthlyInstances(s);
+    return uid == null ? arr : arr.filter(function (x) { return x.uid === uid; });
+  };
+  ST.svc.gen.byUid = function (s, uid) { return MC.byUid(s, uid); };
+  ST.svc.gen.resolve = function (s, uid, optIdx) {
+    if (String(uid).indexOf('core2:') !== 0) return null;
+    return MC.resolveInstance(s, uid, optIdx);
+  };
+  ST.svc.gen.slotsLeft = function (s) {
+    return MC.monthlyInstances(s).filter(function (ins) { return !ins.done; }).length;
+  };
+  ST.svc.gen.ensureYear = function (s) { return MC.monthlySupply(s); };
+  ST.svc.gen.purge = function (s) { return MC.monthlySupply(s); };
+  ST.svc.gen.reconcileOffice = function (s) { return MC.monthlySupply(s); };
+  ST.svc.gen.deriveOdds = function () { return 1; };
+  ST.svc.gen.incidentMonths = function (s) { return [s && s.date ? s.date.m : 1]; };
+  /* 落马关联（修审计bug：旧实现往 s.pool 塞旧卡，新核心从不读，静默丢失）。
+   * 现在直接生成 core2 事项进收件箱：关系人落马，纪委/组织要你说明
+   * 往来与利益关系；同一人物只注一次。 */
+  ST.svc.gen.fallenHook = function (s, p) {
+    if (!p || !p.name) return 0;
+    s.fdUsed = s.fdUsed || {};
+    if (s.fdUsed['fd.' + p.name]) return 0;
+    s.fdUsed['fd.' + p.name] = 1;
+    var core = MC.ensure(s);
+    var profile = MC.profileForState(s);
+    var matter = MC.createMatter(core, {
+      seedId: 'fallen-' + p.name,
+      title: p.name + '落马：说明往来与利益关系',
+      body: '与你有往来的' + p.name + '已被审查调查。组织部门来函，要求你书面说明与他的工作往来、礼品礼金与利益关系，并自查分管领域有没有经他打招呼办的事。说明口径本月内报送，拖延会被记为不配合。',
+      source: 'fallen-association', kind: 'matter', weight: 2,
+      urgency: 94, impact: 82, interrupt: true,
+      seatProfileId: profile.id,
+      seat: { line: profile.line, band: profile.band, kind: 'chief', scope: profile.scope },
+      seedLine: profile.line, inboxSourceKind: 'emergency', attentionCost: 1,
+      resources: { attention: 1 }, deadlineMonth: Math.max(1, core.month || 1) + 1,
+      actors: [{ role: 'fallen', name: p.name },
+        { role: 'reviewer', name: '组织部门与纪检监察机关' }],
+      context: { object: p.name + '落马关联说明', opponent: '审查调查组',
+        resource: '个人廉洁账与组织信任', sticking: '往来说明与自查范围',
+        deadlineText: '本月内', decisionObject: '说明口径与自查范围怎么定',
+        form: 'integrity' },
+      options: [
+        { label: '如实全报：往来、礼品、自查结果一并书面报送', strategy: 'robust',
+          effects: { perf: 86, trust: 3, team: 0, rep: 2, risk: -4 } },
+        { label: '主动扩大自查：分管领域经他协调事项逐件复核', strategy: 'aggressive',
+          effects: { perf: 80, trust: 2, team: -2, rep: 3, risk: -2 } },
+        { label: '只报工作往来，私人交往简略带过', strategy: 'harmonious',
+          effects: { perf: 64, trust: -1, team: 1, rep: 0, risk: 3 } },
+        { label: '先观望审查进展，说明拖到下月', strategy: 'delay',
+          effects: { perf: 42, trust: -4, team: 0, rep: -3, risk: 7 } }
+      ]
+    });
+    recordRepetition(core, matter);
+    core.supplyLog = core.supplyLog || [];
+    core.supplyLog.push({ month: core.month, profileId: profile.id,
+      seedId: matter.seedId, seedLine: profile.line, fresh: true,
+      channel: 'fallen-association' });
+    if (core.agenda && core.agenda.month === core.month) core.agenda = null;
+    return 1;
+  };
+  /* 审查优先于突发（修审计bug：旧顺延只清队列+暂存模板，下月 reinstate
+   * 是空转，突发等于丢弃）。现在把未办突发事项标记顺延：撤下当月
+   * 条目与队列，事项本体保留，下月议程自然重新入选（interrupt 高优先）。 */
+  ST.svc.gen.deferIncidents = function (s) {
+    var me = s.monthEvents;
+    if (!me || !me.incidentQueue || !me.incidentQueue.length) return 0;
+    var done = {};
+    (me.done || []).forEach(function (d) { done[d.uid || d.tplId] = true; });
+    var left = me.incidentQueue.filter(function (uid) { return !done[uid]; });
+    if (left.length) {
+      var core = MC.ensure(s);
+      left.forEach(function (uid) {
+        var matter = MC.findMatter(core, String(uid).replace(/^core2:/, ''));
+        if (matter && ['closed', 'failed'].indexOf(matter.status) < 0) {
+          matter.deferrals = (matter.deferrals || 0) + 1;
+          matter.inboxMonth = null;
+          matter.history.push({ month: core.month, from: matter.status,
+            to: matter.status, reason: '审查优先，突发顺延下月' });
+        }
+      });
+      me.items = me.items.filter(function (it) { return left.indexOf(it.uid) < 0; });
+      s._deferredIncidents = (s._deferredIncidents || []).concat(left);
+      if (core.agenda && core.agenda.month === core.month) {
+        core.agenda.matterIds = core.agenda.matterIds.filter(function (id) {
+          return left.indexOf('core2:' + id) < 0;
+        });
+      }
+    }
+    me.incidentQueue = [];
+    return left.length;
+  };
+  ST.svc.gen.reinstateDeferredIncidents = function (s) {
+    var left = s._deferredIncidents;
+    s._deferredIncidents = null;
+    return left ? left.length : 0;
+  };
 
   MC.runMcaTerm = function (strategy, seed, months) {
     return MC.runLineTerm('mca', strategy, seed, months || 60);

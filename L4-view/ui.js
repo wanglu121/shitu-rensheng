@@ -138,8 +138,12 @@
       el.className = 'ui-notice';
       el.setAttribute('role', 'status');
       el.setAttribute('aria-live', 'polite');
-      document.body.appendChild(el);
     }
+    /* sheet 是 md-dialog top layer，body 上的 notice 永远被遮罩盖住：
+     * 有弹窗时把 notice 挂进最顶层弹窗内部，无弹窗挂 body。 */
+    var panels = document.querySelectorAll('.cfg-panel');
+    var host = panels.length ? panels[panels.length - 1] : document.body;
+    if (el.parentNode !== host) host.appendChild(el);
     el.textContent = text;
     el.classList.add('show');
     clearTimeout(noticeTimer);
