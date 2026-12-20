@@ -95,7 +95,8 @@ function run() {
 
   /* ── 六、红线扫描（新分支内容） ───────────────────────── */
   {
-    const files = ['L2-services/matter-core.js', 'L2-services/mattertype.js', 'L0-config/score.js'];
+    /* 2026-12-21 更新：mattertype.js 已随方案A旧引擎退役删除，改扫 legacy-shim.js（旧活面）。 */
+    const files = ['L2-services/matter-core.js', 'L2-services/legacy-shim.js', 'L0-config/score.js'];
     /* 2026-12-19 用户裁定：注释不算，红线只管会进游戏的内容——扫描前剥掉注释。 */
     let hit = [];
     files.forEach(f => {
