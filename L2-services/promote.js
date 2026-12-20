@@ -288,6 +288,17 @@
         need: '< ' + E.retireAge(s) + ' 岁', ok: s.age < E.retireAge(s), reason: '已到退休年龄' }
     ];
     var blocked = fitnessBlock(s), seniorBlocked = seniorQualification(s);
+    /* 五本账硬效应（2026-12-20 映射定版）：口碑账向下——过低
+     * 直接刷掉晋升资格；上级信任向上——过低暂缓提拔（位置
+     * 好坏与核心部门资格先看信任账）。 */
+    if (s.lv >= 4 && (s.attrs.rep || 0) < 30) items.push({ key: 'repFloor',
+      label: '群众口碑', cur: Math.round(s.attrs.rep || 0), need: '≥ 30',
+      ok: false, reason: '口碑过低（' + Math.round(s.attrs.rep || 0) +
+        '），群众基础不牢，刷掉本轮晋升资格' });
+    if (s.lv >= 6 && (s.attrs.net || 0) < 25) items.push({ key: 'trustFloor',
+      label: '上级信任', cur: Math.round(s.attrs.net || 0), need: '≥ 25',
+      ok: false, reason: '上级信任不足（' + Math.round(s.attrs.net || 0) +
+        '），暂缓提拔到核心岗位' });
     if (blocked) items.push(Object.assign({ ok: false }, blocked));
     if (typeof need === 'number') items.push({ key: 'pol', label: '政绩门槛',
       cur: got, need: need, unit: '分', ok: got >= need,
@@ -368,7 +379,16 @@
           amount: benchmark.pol, note: '普通玩法履职基准 · ' + benchmark.id, synthetic: true });
         /* 画像不凭空获得重大办成、招商、清廉风评等奖励。 */
         if (!PR.qualification(profile).ok) continue;
-        out.push({ id: 'candidate-' + (i + 1), label: '候选人' + (i + 1), profile: profile });
+        /* 对手有名有姓（2026-12-20 校准轮）：名字由实体生成器按
+         * 局种子确定性生成并记入生涯账，同名不重复；基准档案
+         * 只供履历量级，不再以「候选人N」匿名出场。 */
+        var rivalName = ST.svc.entity && ST.svc.entity.claimPerson
+          ? ST.svc.entity.claimPerson(s, 'senior-rival|' + s.date.y + '|' + s.lv + '|' + i)
+          : '候选人' + (i + 1);
+        profile.name = rivalName;
+        out.push({ id: 'candidate-' + (i + 1),
+          label: rivalName + '（' + (profile.post.title || '同级干部') + '）',
+          name: rivalName, profile: profile });
         break;
       }
     }
@@ -397,6 +417,118 @@
       cutoffScore: slots && rows[slots - 1] ? rows[slots - 1].score : null,
       rivalScore: candidates.length ? Math.max.apply(null, candidates.map(function (r) { return r.score; })) : null,
       candidates: candidates, rows: rows };
+  };
+  /* ---- 高配竞争与中央进出判定（2026-12-20 接线轮）----
+   * 复用补缺评分 seniorScore 与基准履历量级，对手有名有姓。
+   * 高配语义不变：常委席空缺考察二选一，下级书记胜出晋升一格
+   * 直接入常，副职胜出只得常委身份；落选者从未入常、无降格。
+   * 中央进出走补缺竞争中央版，无全会卡口；副国级以上任期
+   * 60 月、极少轮换，届满默认连任/分工调整。 */
+  function namedRivalProfile(s, key, lv, title) {
+    var c = S0().seniorVacancies;
+    var rng = ST.svc.rng.at(s.seed, 'named-rival|' + key + '|' + s.date.y);
+    var rows = (c.benchmarks || {})[Math.min(11, Math.max(8, lv))] || [];
+    var bench = rows.length ? rng.pick(rows) :
+      { pol: 220, perf: 82, net: 58, sub: 68, rep: 59, risk: 28, history: [82, 82, 82] };
+    var name = ST.svc.entity && ST.svc.entity.claimPerson
+      ? ST.svc.entity.claimPerson(s, 'rival|' + key + '|' + s.date.y)
+      : title;
+    var months = (s.stats && s.stats.months) || 240;
+    return { name: name, title: title, lv: lv,
+      profile: { seed: s.seed, lv: lv, age: s.age, education: 'bachelor',
+        date: { y: s.date.y, m: 1 }, stats: { months: months },
+        lastPromoMonth: months - 36, lastMoveMonth: months - 24,
+        attrs: { health: 85, net: bench.net, sub: bench.sub, rep: bench.rep },
+        reviewRisk: bench.risk, punish: [], perfLog: [],
+        perf: { year: s.date.y - 1, score: bench.perf,
+          band: ST.svc.perf.band(bench.perf) },
+        polLedger: [{ y: s.date.y - 1, m: 12, amount: bench.pol * (lv >= 8 ? 1 : 0.35 + 0.06 * lv),
+          note: '履职基准', synthetic: true }],
+        post: { band: lv >= 11 ? 'central' : lv >= 9 ? 'province' : 'city',
+          title: title } } };
+  }
+  PR.judgeStandingContest = function (s, band) {
+    var isProv = band === 'province';
+    var viceTitle = isProv ? '副省长' : '副市长';
+    var lowerTitle = isProv ? '市委书记' : '县委书记';
+    var viceLv = isProv ? 9 : 7, lowerLv = isProv ? 8 : 6;
+    var playerIsLower = s.lv === lowerLv &&
+      /书记/.test(String((s.post && s.post.title) || ''));
+    var playerIsVice = s.lv === viceLv &&
+      String((s.post && s.post.title) || '').indexOf(viceTitle) >= 0;
+    function entry(kind, title, lv, isPlayer) {
+      if (isPlayer) return { kind: kind, name: '你', title: title, lv: lv,
+        player: true, score: PR.seniorScore(s).score };
+      var rival = namedRivalProfile(s,
+        'standing-' + band + '-' + kind, lv, title);
+      return { kind: kind, name: rival.name, title: title, lv: lv,
+        player: false, score: PR.seniorScore(rival.profile).score };
+    }
+    var vice = entry('vice', viceTitle, viceLv, playerIsVice);
+    var lower = entry('gaopei', lowerTitle, lowerLv, playerIsLower);
+    var winner = lower.score > vice.score ? 'gaopei' : 'vice';
+    var result = { band: band, seat: isProv ? '省委常委席位' : '市委常委席位',
+      candidates: [vice, lower], winner: winner,
+      winnerName: winner === 'gaopei' ? lower.name : vice.name,
+      playerWon: (winner === 'gaopei' && playerIsLower) ||
+        (winner === 'vice' && playerIsVice),
+      promotion: winner === 'gaopei'
+        ? { fromLv: lowerLv, toLv: viceLv, note: lowerTitle + '晋升一格直接入常（高配）' }
+        : null,
+      outcome: winner === 'gaopei'
+        ? lower.name + '（' + lowerTitle + '）考察胜出，晋升并直接入常；' +
+          vice.name + '落选，保持普通' + viceTitle + '、分工不变'
+        : vice.name + '（' + viceTitle + '）考察胜出入常；' + lower.name +
+          '保持' + lowerTitle + '常态任职' };
+    if (ST.svc.matterCore && ST.svc.matterCore.standingContestFor)
+      result.defs = ST.svc.matterCore.standingContestFor(band, winner).defs;
+    s.standingContestLog = s.standingContestLog || [];
+    s.standingContestLog.push({ y: s.date.y, band: band, winner: winner,
+      winnerName: result.winnerName, playerWon: result.playerWon });
+    return result;
+  };
+  /* 中央席位空缺概率：副国级以上极少轮换，任期未满基本不空缺，
+   * 届满以连任/分工调整为主，轮换是例外。 */
+  PR.centralVacancyChance = function (s) {
+    if (s.lv < 11) return null;
+    var months = Math.max(0, ((s.stats && s.stats.months) || 0) -
+      (s.lastMoveMonth || 0));
+    if (months < 36) return 0.05;
+    if (months < 60) return 0.15;
+    return 0.5;
+  };
+  PR.judgeCentralContest = function (s, target) {
+    var specs = {
+      member: { seat: '政议局委员席位', fromLv: 10, toLv: 11,
+        rivals: [['省委书记', 10], ['部长', 10], ['省长', 10]] },
+      standing: { seat: '政议局常委席位', fromLv: 11, toLv: 12,
+        rivals: [['副总理', 11], ['中央组织部部长', 11], ['省委书记', 11]] },
+      chairman: { seat: '中央委员会主席', fromLv: 12, toLv: 13,
+        rivals: [['总理', 12], ['全国民大常委会主任', 12], ['中央纪委书记', 12]] }
+    };
+    var spec = specs[target] || specs.member;
+    var player = { name: '你', title: (s.post && s.post.title) || '现职',
+      lv: s.lv, player: true, score: PR.seniorScore(s).score };
+    var rivals = spec.rivals.map(function (r, i) {
+      var rival = namedRivalProfile(s, 'central-' + target + '-' + i, r[1], r[0]);
+      return { name: rival.name, title: r[0], lv: r[1], player: false,
+        score: PR.seniorScore(rival.profile).score };
+    });
+    var rows = rivals.concat([player]).sort(function (a, b) {
+      return b.score - a.score; });
+    var won = rows[0] === player;
+    var result = { target: target, seat: spec.seat, fromLv: spec.fromLv,
+      toLv: spec.toLv, candidates: rows, playerWon: won,
+      winnerName: rows[0].name,
+      vacancyChance: PR.centralVacancyChance(s),
+      outcome: won
+        ? '考察排序第一，你补缺' + spec.seat + '（无全会卡口，任命落账）'
+        : rows[0].name + '（' + rows[0].title + '）排序在前补缺' + spec.seat +
+          '，你保持现职，组织谈话安抚后下次优先考虑' };
+    s.centralContestLog = s.centralContestLog || [];
+    s.centralContestLog.push({ y: s.date.y, target: target, won: won,
+      winnerName: result.winnerName });
+    return result;
   };
   /* 查看只展示待核验机会与概率；实际申请/组织考察才查供给并计次。
    * 已查结果整年固定，后续查看、换岗、换通道、读档都不能重新核验。 */
@@ -479,6 +611,22 @@
       reason: won ? '' : '本轮录取前 ' + standing.slots + ' 名，当前排名第 ' + standing.rank + ' 名，未进入录取范围' };
   }
 
+  /* 竞争烈度按平台/职级分层（2026-12-20 wang 裁定，魔改不重构）：
+   * 部委/省厅机关处级及以下非一把手竞争弱、排队晋升（年限+绩效
+   * 为主）；县市地方主官与部门一把手起空缺驱动+有名对手；厅级
+   * 以上补缺竞争全开（seniorRule）。其余低层级保留加权概率。 */
+  PR.competitionTier = function (s) {
+    if (seniorRule(s.lv)) return 'senior-vacancy';
+    var post = s.post || {};
+    var band = post.band || 'county';
+    var kind = post.kind || 'staff';
+    if (s.lv >= 5 && s.lv <= 7 &&
+        (kind === 'chief' || PR.isLocalLeader(s))) return 'chief-vacancy';
+    if (s.lv <= 6 && ['central', 'province', 'city'].indexOf(band) >= 0 &&
+        ['staff', 'clerk', 'inner', 'deputy', 'exec'].indexOf(kind) >= 0)
+      return 'queue';
+    return 'weighted';
+  };
   PR.prob = function (s) {
     var C = S0(), F = C.formula;
     var row = C.base[s.lv];
@@ -542,10 +690,33 @@
     var FMx = ST.cfg.effect && ST.cfg.effect.fame;
     var fameHit = !!(FMx && PR.fameOn(s));
     if (fameHit && FMx.pX) p *= FMx.pX;
+    /* 竞争分层触发器：排队层概率主要由年限+绩效（竞争系数与
+     * 人脉过会弱化）；主官层空缺驱动——有名对手评分差直接调
+     * 概率，任期进度越接近届满空缺权重越高。 */
+    var tier = PR.competitionTier(s), rival = null;
+    if (tier === 'queue') {
+      var E2 = ST.rt.engine;
+      var yearsRatio = Math.min(1.6, E2.getTenure(s, 'rank') /
+        Math.max(1, row.minYears));
+      p = row.base * 1.15 * (0.72 + 0.45 * nm.f1) *
+        (0.78 + 0.3 * yearsRatio) * eduBoost;
+      comp = 1;
+    } else if (tier === 'chief-vacancy') {
+      var rivalTitle = (s.post && s.post.title) || '同级主官';
+      var named = namedRivalProfile(s, 'chief-vacancy-' + s.lv, s.lv, rivalTitle);
+      var rivalScore = PR.seniorScore(named.profile).score;
+      rival = { name: named.name, title: rivalTitle,
+        score: +rivalScore.toFixed(3) };
+      var lim2 = PR.tenureLimit(s);
+      var opening = lim2 > 0
+        ? 0.72 + 0.28 * Math.min(1, postTenure(s) / lim2) : 0.9;
+      p *= opening * Math.max(0.6, Math.min(1.4, 1.02 + (sc.S - rivalScore)));
+    }
     /* B2（P0652）：内层封顶 0.85 —— base×g×bias 乘完停留修正之前先取 0.85 */
     p = Math.min(p, F.cap.inner);
     p = Math.min(p + stay, F.cap.outer);
     return {
+      tier: tier, rival: rival,
       from: s.lv, to: s.lv + 1, mode: row.mode, minYears: row.minYears,
       S: +sc.S.toFixed(3), g: +g.toFixed(3), pv: pv, bias: +bias.toFixed(3),
       comp: comp, stayFix: stay, netBoost: +netBoost.toFixed(3), eduBoost: eduBoost, p: +p.toFixed(4),
@@ -745,6 +916,43 @@
    * 非领导职务 tenureLimit=0，不参与 ②③（6.2：届满强制轮换不含非领导）。
    * 综合分口径见 PR.moveScore：0.60×S + 0.40×属性加权，即用户口径 m01677
    * 「口碑/僚属/人脉/健康不进绩效，进调动时的加权」。 */
+  /* 考察窗口概率由状态调制（2026-12-20 wang 裁定）：不做固定
+   * 周期触发，随机性保留；任期进度/政绩达标/上级空缺/年龄
+   * 窗口/绩效只调权重。履历间隔因此长短不一，不机械化。 */
+  PR.windowChance = function (s) {
+    var W = (ST.cfg.move && ST.cfg.move.windows) || {};
+    var base = typeof W.monthlyChance === 'number' ? W.monthlyChance : 0.09;
+    var factors = {};
+    var lim = PR.tenureLimit(s);
+    var py = postTenure(s);
+    var progress = lim > 0 ? py / lim : Math.min(1, py / 3);
+    factors.tenure = progress < 0.34 ? 0.55 : progress < 0.67 ? 0.9 :
+      progress < 1 ? 1.35 : 1.8;
+    var norms = PR.norms(s);
+    var gate = gateOf(s.lv + 1);
+    var polRatio = gate ? norms.detail.polPts / gate : 1;
+    factors.pol = polRatio < 0.7 ? 0.7 : polRatio < 1 ? 1 : 1.3;
+    factors.vacancy = 1;
+    if (seniorRule(s.lv)) {
+      var vp = PR.vacancyProgress(s);
+      if (vp && typeof vp.opening === 'number')
+        factors.vacancy = 0.7 + vp.opening;
+    }
+    var rankRow = ST.cfg.ranks && ST.cfg.ranks.byLv
+      ? ST.cfg.ranks.byLv(s.lv) : null;
+    var retire = rankRow && rankRow.retireAge ? rankRow.retireAge : 60;
+    var yearsLeft = retire - (s.age || 40);
+    factors.age = yearsLeft <= 5 ? 1.25 :
+      (s.age || 40) < 45 && s.lv >= 6 ? 1.1 : 0.95;
+    var band = (s.perf && s.perf.band) || 'pass';
+    factors.perf = band === 'excellent' ? 1.2 : band === 'good' ? 1.1 :
+      band === 'fail' ? 0.6 : 1;
+    var p = base * factors.tenure * factors.pol * factors.vacancy *
+      factors.age * factors.perf;
+    return { p: Math.max(0.02, Math.min(0.3, p)), base: base,
+      factors: factors, tenureProgress: +progress.toFixed(2),
+      polRatio: +polRatio.toFixed(2) };
+  };
   PR.flatRules = function (s) {
     var W = (ST.cfg.move && ST.cfg.move.windows) || {};
     /* 退居二线的闲职务（用户 2026-11-09 二次澄清）：
@@ -759,6 +967,11 @@
         return { kind: 'stay', reason: '现职为闲职、健康未达履职线，原地休养' };
       }
     }
+    /* 中央席位进出：主席/常委不走平级轮岗降格，副国级五年
+     * 任期未满不轮换（极少轮换口径）。 */
+    if (s.lv >= 12) return { kind: 'stay', reason: '中央常委以上不安排平级轮岗' };
+    if (s.lv === 11 && postTenure(s) < 5)
+      return { kind: 'stay', reason: '副国级任期未满五年，极少轮换' };
     var B = { fail: 0, pass: 1, good: 2, excellent: 3 };
     var band = (s.perf && s.perf.band) || 'fail';
     var lim = PR.tenureLimit(s);
@@ -767,6 +980,13 @@
     /* 硬约束（用户 2026-12-08）：平级调动须岗位任职满 1 年。
      * 下面的重用、轮岗门槛本就高于 1 年，这里显式写死，防止以后调低门槛时被绕过。 */
     if (py < 1) return { kind: 'stay', reason: '岗位任职未满 1 年，不安排平级调动' };
+    /* 班子账横向：僚属团结过低，组织被动轮岗换环境（未届满
+     * 也动，但须满 2 年且概率触发，不机械）。 */
+    if (lim > 0 && py >= 2 && (s.attrs.sub || 0) < 35 &&
+        ST.svc.rng.stream(s, 'team-rotate').next() < 0.5) {
+      return { kind: 'rotate', reason: '班子磨合不畅（僚属团结 ' +
+        Math.round(s.attrs.sub || 0) + '），组织安排平级轮岗换环境' };
+    }
     if (lim > 0 && py >= lim) {
       if (B[band] >= B[W.rotateBand || 'pass'])
         return { kind: 'rotate', reason: '到职位任期（' + lim + ' 年）且绩效合格以上 → 平级轮岗' };
@@ -807,3 +1027,4 @@
 })(typeof window !== 'undefined'
    ? (window.ST = window.ST || {})
    : (global.ST = global.ST || {}));
+

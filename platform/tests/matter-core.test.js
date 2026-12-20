@@ -750,9 +750,9 @@ function run() {
   const scoreCfg = ST.cfg.score;
   const benchRows = Object.values(scoreCfg.seniorVacancies.benchmarks).flat();
   t('Bz/政绩门槛/高层基准按新核心量级校准',
-    scoreCfg.bz.map(x => x.bz).join(',') === '100,180,260,310,360,410' &&
-    scoreCfg.formula.polGate[11] === 250 && scoreCfg.formula.riskGate.max === 75 &&
-    benchRows.every(r => r.pol >= 195 && r.pol <= 345 && r.perf >= 70 && r.perf <= 88 &&
+    scoreCfg.bz.map(x => x.bz).join(',') === '160,290,420,520,600,680' &&
+    scoreCfg.formula.polGate[11] === 380 && scoreCfg.formula.riskGate.max === 75 &&
+    benchRows.every(r => r.pol >= 260 && r.pol <= 470 && r.perf >= 70 && r.perf <= 88 &&
       r.rep <= 70 && r.risk >= 15 && r.risk <= 55));
   function qualState(pol, risk) {
     return { seed: 1, lv: 6, age: 42, date: { y: 2030, m: 6 },

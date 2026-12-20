@@ -435,7 +435,11 @@
       log.push(RP.tenureCount(s.postYears, s.lvYears));
     } else if (!s.over && s.date.m >= 2) {
       var WCD = (cfg().move && cfg().move.windows) || {};
-      var mp = (typeof WCD.monthlyChance === 'number') ? WCD.monthlyChance : 0.09;
+      /* 窗口概率由状态调制（任期进度/政绩达标/上级空缺/年龄
+       * 窗口），不做固定周期；随机子流不变。 */
+      var mp = ST.svc.promote.windowChance
+        ? ST.svc.promote.windowChance(s).p
+        : (typeof WCD.monthlyChance === 'number') ? WCD.monthlyChance : 0.09;
       if (ST.svc.rng.stream(s, 'moveWin').next() < mp) {
         if (ST.svc.matterCore) ST.svc.matterCore.syncAttrs(s);
         pw7 = E.personnelWindow(s);

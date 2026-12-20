@@ -35,7 +35,7 @@ function run(seed, strategy) {
   const row = { seed, strategy, entryBand: s.post.band, entryDept: s.post.deptName,
     maxLv: s.lv, rankAge: { [s.lv]: s.age }, rankYear: { [s.lv]: 0 },
     attempts: [], blockers: {}, months: 0, ending: null, finalLv: null,
-    polByYear: [], perf: [], ledgers: null, projects: null, punishments: 0 };
+    polByYear: [], perf: [], ledgers: null, projects: null, punishments: 0, moves: [] };
   const realTry = PR.tryPromote;
   PR.tryPromote = function (state, opt) {
     const before = { lv: state.lv, age: state.age, year: state.stats.months / 12,
@@ -62,6 +62,7 @@ function run(seed, strategy) {
       const index = pend.list.reduce((best, c, i, list) =>
         (OF.pvOf(c).pv > OF.pvOf(list[best]).pv ? i : best), 0);
       assert(OF.apply(s, index), '选岗落地失败 ' + seed + '/' + strategy);
+      row.moves.push({ month: s.stats.months, age: s.age, lv: s.lv, title: s.post.title, type: pend.type });
       if (s.lv > old) for (let lv = old + 1; lv <= s.lv; lv++) {
         if (row.rankAge[lv] == null) { row.rankAge[lv] = s.age; row.rankYear[lv] = +(s.stats.months / 12).toFixed(1); }
       }
@@ -128,6 +129,7 @@ function run(seed, strategy) {
       completedMonth: p.completedMonth, credited: +p.achievementCredited.toFixed(1) }));
     row.punishments = (s.punish || []).length;
     row.perfMedian = median((s.perfLog || []).map(x => x.score));
+    row.moveIntervals = row.moves.map((m, i) => i ? m.month - row.moves[i-1].month : m.month);
     return row;
   } finally { PR.tryPromote = realTry; }
 }

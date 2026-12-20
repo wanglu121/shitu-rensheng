@@ -1185,6 +1185,25 @@ matters: [], projects: []
     return { matter: matter, outcome: outcome, category: category, detail: detail };
   };
 
+  /* 政绩量级校准（2026-12-20 调动+校准轮）：政绩按核验进度分期入账，
+   * 不再只在 50/75 节点悬崖式发放——旧口径下一任 36 月进度常停在
+   * 节点前，主官一任政绩近 0、跨线差十余倍，随机起点比打法更决定
+   * 命运。各线三项目 impact 总量按层级归一（条线性格在事项与权力
+   * 工具，不在政绩倍率；深度分档不等于政绩分档），层级越高总量
+   * 越大、梯度单调，主席份额最高。分期核验仍是长期核验渠道，
+   * 日常事项不直接给政绩，绩效/政绩口径不变。 */
+  MC.ACHIEVEMENT_SCALE = {
+    installmentRate: 0.58,
+    lineImpactTotal: { county: 112, city: 175, province: 215, central: 260 },
+    leadershipImpactTotal: { town: 74, street: 70, county: 100, city: 128,
+      province: 160, central: 205 }
+  };
+  function verifiedFactor(p) {
+    return clamp((0.55 + p.quality / 160) * (0.75 + p.support / 220) *
+      (0.8 + p.legitimacy / 250) *
+      Math.max(0.55, 1 - p.risk / 280 - p.debt / 420), 0.35, 1.15);
+  }
+
   MC.advanceProjects = function (core, seed) {
     MC.ensureProjectMatters(core);
     var currentProfile = core.seatProfile || (core.seatProfileId && MC.seatProfileFor ? MC.seatProfileFor(core.seatProfileId) : null);
@@ -1195,6 +1214,10 @@ matters: [], projects: []
       var exactSeat = !currentProfile || MC.projectMatchesProfile(p, currentProfile);
       var sameLine = exactSeat || !currentProfile || (p.line || 'mca') === currentProfile.line;
       var responsibilityFactor = exactSeat ? 1 : sameLine ? 0.55 : 0.2;
+      /* 政府主官的 gov 综合线项目与班子项目同一份工作，不双份认定。 */
+      if (currentProfile && currentProfile.line === 'gov' &&
+          currentProfile.scope === 'government' && p.line === 'gov' &&
+          !p.leadership) responsibilityFactor = 0;
       var successorSpeed = exactSeat ? 1 : sameLine ? 0.75 : 0.42;
       var beforeProgress = p.progress, beforeStatus = p.status;
       if (p.status === 'operating') {
@@ -1202,7 +1225,7 @@ matters: [], projects: []
           /* 运营影响随年限衰减：建成后前十年核验，之后不再永久发政绩。 */
           var operatingYears = Math.max(1, Math.ceil((core.month - (p.completedMonth || core.month)) / 12));
           var decay = Math.max(0, 1 - (operatingYears - 1) / 10);
-          var yearly = Math.round(p.impact * 0.06 * (p.quality / 70) * p.responsibility * responsibilityFactor * decay * 100) / 100;
+          var yearly = Math.round(p.impact * 0.035 * (p.quality / 70) * p.responsibility * responsibilityFactor * decay * 100) / 100;
           if (yearly) {
             MC.applyLedger(core, { matterId: p.projectMatterId, source: 'project-operating',
               reason: p.name + '运营影响年度核验',
@@ -1289,25 +1312,39 @@ matters: [], projects: []
         p.support = clamp(p.support + (core.ledgers.rep - 52) / 110, 0, 100);
         p.demand = clamp(p.demand + 0.25, 0, 100);
       }
+      /* 分期核验：每季度按新增核验进度入账，质量/支持/合法性/风险
+       * 决定核验系数；节点只留痕与触发节点事项，不再悬崖式发政绩。 */
+      if (p.verifiedProgress == null) p.verifiedProgress = beforeProgress;
+      if (sameLine && core.month % 3 === 0 && p.progress > p.verifiedProgress &&
+          p.risk < 82 && p.debt < 95) {
+        var delta = p.progress - p.verifiedProgress;
+        var installment = Math.round(p.impact * (delta / 100) * p.responsibility *
+          responsibilityFactor * MC.ACHIEVEMENT_SCALE.installmentRate *
+          verifiedFactor(p) * 100) / 100;
+        if (installment > 0) {
+          MC.applyLedger(core, { matterId: p.projectMatterId,
+            source: 'project-verified-installment',
+            reason: p.name + '核验进度' + Math.round(p.verifiedProgress) + '%→' +
+              Math.round(p.progress) + '%，质量' + Math.round(p.quality) +
+              '、支持' + Math.round(p.support) + '，责任份额' +
+              Math.round(p.responsibility * 100) + '%分期认定',
+            achievement: { amount: installment, kind: 'long-term-verified',
+              projectId: p.id,
+              account: p.achievementAccount || (p.leadership || String(p.id).indexOf('leadership-') === 0 ? 'leadership' : 'line') } });
+          p.achievementCredited = (p.achievementCredited || 0) + installment;
+        }
+        p.verifiedProgress = p.progress;
+      }
       p.verifiedMilestones = p.verifiedMilestones || [];
       (String(p.id).indexOf('leadership-') === 0 ? [35, 50, 65, 80] : [50, 75]).forEach(function (mark) {
         if (sameLine && p.progress >= mark && p.verifiedMilestones.indexOf(mark) < 0 &&
             p.quality >= 57 && p.legitimacy >= 54 && p.support >= 47 && p.risk < 62) {
           p.verifiedMilestones.push(mark);
-          var milestoneGain = Math.max(0.5, Math.round(p.impact * (String(p.id).indexOf('leadership-') === 0 ? 0.14 : 0.09) * p.responsibility * responsibilityFactor *
-            (0.7 + p.quality / 160) * (0.75 + p.support / 220) *
-            (0.8 + p.legitimacy / 250) * Math.max(0.55, 1 - p.risk / 280 - p.debt / 420) * 100) / 100);
-          MC.applyLedger(core, { matterId: p.projectMatterId, source: 'project-milestone-verified',
-            reason: p.name + '到达' + mark + '%节点且质量/合法性/支持核验通过，责任份额' +
-              Math.round(p.responsibility * 100) + '%',
-            achievement: { amount: milestoneGain, kind: 'long-term-verified', projectId: p.id,
-              account: p.achievementAccount || (p.leadership || String(p.id).indexOf('leadership-') === 0 ? 'leadership' : 'line') } });
-          p.achievementCredited += milestoneGain;
         }
       });
       if (p.risk >= 82 || p.debt >= 95) {
         p.status = 'failed';
-        var loss = Math.round((p.impact * 0.45 * p.responsibility * responsibilityFactor +
+        var loss = Math.round((p.impact * 0.45 * MC.ACHIEVEMENT_SCALE.installmentRate * p.responsibility * responsibilityFactor +
             Math.max(0, p.debt - 15) / 7 * responsibilityFactor -
             p.progress / 22 + Math.max(0, 45 - p.quality) / 10) * 10) / 10 +
             Math.max(0, p.achievementCredited || 0);
@@ -1318,7 +1355,10 @@ matters: [], projects: []
           riskEntry: p.name + '烂尾清算' });
       } else if (p.progress >= 100) {
         p.status = 'operating'; p.completedMonth = core.month;
-        var gain = Math.max(0, Math.round((p.impact * (0.45 + p.quality / 130) * (0.55 + p.support / 140) * p.responsibility * responsibilityFactor - p.debt * 0.12 * responsibilityFactor) * 10) / 10 - Math.max(0, p.achievementCredited || 0));
+        var gain = Math.max(0, Math.round((p.impact * MC.ACHIEVEMENT_SCALE.installmentRate *
+          verifiedFactor(p) * p.responsibility * responsibilityFactor -
+          p.debt * 0.05 * responsibilityFactor) * 10) / 10 -
+          Math.max(0, p.achievementCredited || 0));
         MC.applyLedger(core, { matterId: p.projectMatterId, source: 'project-completed',
           reason: p.name + '建成运营并核验影响',
           achievement: { amount: gain, kind: 'project-completed', projectId: p.id,
@@ -3291,6 +3331,13 @@ matters: [], projects: []
         (['party-chief','party-deputy'].indexOf(profile.seat) >= 0 ||
          (MC.teamKind && ['town','street'].indexOf(MC.teamKind(profile)) >= 0)))
       return MC.ensureLeadershipProjects(core, profile);
+    /* 政府主官（县长/市长/省长/总理）的 gov 综合线与班子全局
+     * 项目是同一份工作，只走班子账一份，不双份认定——旧口径下
+     * 政府主官一任政绩约为书记两倍、总理约为主席两倍。 */
+    if (profile.line === 'gov' && profile.scope === 'government' &&
+        MC.ensureLeadershipProjects && MC.isLeadershipProfile &&
+        MC.isLeadershipProfile(profile))
+      return MC.ensureLeadershipProjects(core, profile);
     return MC.ensureLineProjectsInner(core, profile);
   };
   MC.ensureLineProjectsInner = function (core, profile) {
@@ -3313,14 +3360,17 @@ matters: [], projects: []
     }
     var band = profile.band || 'county';
     var bandName = { county: '县级', city: '市级', province: '省级', central: '全国' }[band] || band;
-    var responsibilityScale = { county: 1, city: 0.82, province: 0.62, central: 0.45 }[band] || 0.7;
-    var impactScale = { county: 1, city: 1.18, province: 1.35, central: 1.55 }[band] || 1;
+    var responsibilityScale = { county: 1, city: 0.92, province: 0.84, central: 0.76 }[band] || 0.85;
+    /* 三项目 impact 总量按层级归一：各线原始 impact 保留相对权重，
+     * 总量拉齐到同一层级目标，跨线一任政绩差只来自打法与状态。 */
+    var impactTotal = lp.projects.reduce(function (a, d) { return a + d.impact; }, 0) || 1;
+    var impactScale = (MC.ACHIEVEMENT_SCALE.lineImpactTotal[band] || 112) / impactTotal;
     return lp.projects.map(function (def) {
       var id = MC.projectIdForBand(def.id, band);
       var p = project(core, id);
       if (!p) {
         p = MC.newProject(id, band === 'county' ? def.name : bandName + def.name,
-          Math.round(def.impact * impactScale), profile.line, band);
+          Math.round(def.impact * impactScale * 10) / 10, profile.line, band);
         Object.assign(p, clone(def.initial || {}));
         p.baseProjectId = def.id; p.ownerName = def.owner; p.beneficiaries = def.beneficiaries;
         var seatScale = profile.seat === 'staff' ? 0.45 : /inner/.test(profile.seat || '') ? 0.6 :
@@ -3328,6 +3378,7 @@ matters: [], projects: []
         p.responsibility = Math.round(def.responsibility * responsibilityScale * seatScale * 100) / 100;
         p.nodeActions = clone(def.nodeActions); p.evaluation = lp.toolbox.evaluation;
         p.redlines = clone(lp.toolbox.redlines); p.verifiedMilestones = [];
+        p.verifiedProgress = p.progress || 0;
         core.projects.push(p);
       } else {
         p.baseProjectId = p.baseProjectId || def.id; p.ownerName = p.ownerName || def.owner;
@@ -3359,7 +3410,7 @@ matters: [], projects: []
       matters: core.matters.length,
       matterStatuses: core.matters.reduce(function (acc, x) { acc[x.status] = (acc[x.status] || 0) + 1; return acc; }, {}),
       pendingConsequences: core.consequences.filter(function (c) { return c.status === 'pending'; }).length,
-      projects: core.projects.filter(function (p) { return p.line === line && p.band === 'county' && !p.leadership; }).map(function (p) {
+      projects: core.projects.filter(function (p) { return p.band === 'county' && (line === 'gov' ? p.leadership : p.line === line && !p.leadership); }).map(function (p) {
         return { id: p.id, name: p.name, status: p.status, progress: Math.round(p.progress),
           quality: Math.round(p.quality), cost: Math.round(p.cost), debt: Math.round(p.debt),
           legitimacy: Math.round(p.legitimacy), support: Math.round(p.support),
@@ -7317,8 +7368,12 @@ matters: [], projects: []
   };
   MC.ensureLeadershipProjects = function (core, profile) {
     var band = teamKind(profile), b = bandInfo(band), role = MC.playerTeamRole(profile);
-    var share = { secretary: 0.45, head: 0.55, deputySec: 0.5, exec: 0.45, viceSocial: 0.42, vice: 0.42, viceAgri: 0.42, viceUrban: 0.42, viceStanding: 0.44, policeVice: 0.42, gaopeiStanding: 0.3, gaopeiVice: 0.14, chairman: 0.45, premier: 0.55, linjiang: 0.35 }[role] || (band === 'central' ? 0.42 : 0.38);
-    var impactScale = { secretary: 1, head: 0.55, deputySec: 1.25, exec: 0.95, viceSocial: 1.05, vice: 1.1, viceAgri: 1.1, viceUrban: 1.1, viceStanding: 1.05, policeVice: 1.1, gaopeiStanding: 0.85, gaopeiVice: 0.5, chairman: 1, premier: 0.55, linjiang: 0.8 }[role] || 1.1;
+    var share = { secretary: 0.45, head: 0.55, deputySec: 0.5, exec: 0.45, viceSocial: 0.42, vice: 0.42, viceAgri: 0.42, viceUrban: 0.42, viceStanding: 0.44, policeVice: 0.42, gaopeiStanding: 0.32, gaopeiVice: 0.16, chairman: 0.65, premier: 0.55, linjiang: 0.38 }[role] || (band === 'central' ? 0.42 : 0.38);
+    /* 双重身份两本账并行时班子份额打折，避免条线+班子双满额
+     * 反超主官；高配份额已单独定低，不再叠加折扣。 */
+    if (MC.dualIdentityFor && MC.dualIdentityFor(profile) &&
+        ['gaopeiStanding', 'gaopeiVice', 'linjiang'].indexOf(role) < 0)
+      share = Math.round(share * 0.55 * 100) / 100;
     var placeName = MC.placeProfileFor(profile).place;
     var defs = band === 'town' ? [
       { id: 'leadership-town-industry', name: placeName + '特色产业与扶贫车间', impact: 24,
@@ -7373,14 +7428,18 @@ matters: [], projects: []
         'leadership|' + band + '|' + placeName + '|' + def.id,
         { place: band === 'central' ? '' : placeName, field: field, suffix: '' });
     });
+    var leadershipTotal = defs.reduce(function (a, d) { return a + d.impact; }, 0) || 1;
+    var leadershipScale = (MC.ACHIEVEMENT_SCALE.leadershipImpactTotal[band] || 100) / leadershipTotal;
     return defs.map(function (def, i) {
       var p = project(core, def.id);
       if (!p) {
-        p = MC.newProject(def.id, def.name, Math.round(def.impact * impactScale), profile.line, band);
+        p = MC.newProject(def.id, def.name,
+          Math.round(def.impact * leadershipScale * 10) / 10, profile.line, band);
         Object.assign(p, { progress: 20 - i * 4, quality: 58 - i, legitimacy: 60 - i,
           support: 56 - i, risk: 15 + i, momentum: 60 - i * 3 });
+        p.verifiedProgress = p.progress;
         p.leadership = true; p.ownerName = def.owner; p.beneficiaries = def.beneficiaries;
-        p.responsibility = share; p.responsibilityShare = band === 'central' ? { chairman: 0.45, premier: 0.55 } : { secretary: 0.45, head: 0.55 };
+        p.responsibility = share; p.responsibilityShare = band === 'central' ? { chairman: 0.65, premier: 0.55 } : { secretary: 0.45, head: 0.55 };
         p.nodeActions = ['按节点推进并公开质量口径', '收缩范围先保核心部分',
           '加码抢进度并接受反弹', '暂停等待条件成熟'];
         p.evaluation = '项目建成运营核验、债务与群众支持';
@@ -8820,6 +8879,7 @@ matters: [], projects: []
           '加码抢进度并接受反弹', '暂停等待县里口径'];
         p.evaluation = '基层受益反馈与县级考核核验'; p.redlines = ['虚报完成', '关系户优先', '瞒报风险'];
         p.verifiedMilestones = []; p.achievementAccount = 'line';
+        p.verifiedProgress = p.progress || 0;
         core.projects.push(p);
       }
       return p;
@@ -10288,7 +10348,34 @@ matters: [], projects: []
         robust: '区分责任：烂摊子的给整改期，躺平的调整',
         aggressive: '两人一并调整，立规矩',
         harmonious: '先约谈提醒，半年后再评估',
-        delay: '结果先不公布，明年再说' }
+        delay: '结果先不公布，明年再说' },
+      /* 浅层人事政治（纵向主线口径）：考察谈话/组织安抚/站队风声
+       * 只做事项层，影响信任与班子关系账；真人提名竞争与圈子经营
+       * 留横向章节，接口见 MC.personnelPoliticsState。 */
+      { kind: 'inspection-talk', tiers: ['inner','deputy','dept-chief','territorial','leader','central'],
+        object: '考察谈话',
+        title: '组织考察谈话：{upper}问你的工作与班子',
+        body: '组织部门考察组约你谈话，问{unit}工作、班子配合和下一步打算。谈话记录进考察材料，答得虚实都留痕。期限本月内。',
+        robust: '实事求是汇报：成绩、问题、班子分歧都摆明',
+        aggressive: '只报成绩，顺带点几个人的问题',
+        harmonious: '多谈班子集体，个人打算含糊带过',
+        delay: '申请改期，先摸清考察组意图' },
+      { kind: 'org-comfort', tiers: ['deputy','dept-chief','territorial','leader','central'],
+        object: '组织安抚',
+        title: '考察落选之后：组织部门来谈话安抚',
+        body: '这一轮考察你没进名单，组织部门来谈话：肯定工作、说明名额有限、承诺下次优先考虑。态度记在组织眼里，班子里也在看你怎么接。期限本月内。',
+        robust: '表态服从安排，工作清单照常推进',
+        aggressive: '当面质疑考察公正，要求复核材料',
+        harmonious: '感谢组织，私下请{upper}指点短板',
+        delay: '情绪挂在脸上，重要工作先放一放' },
+      { kind: 'stance-rumor', tiers: ['inner','deputy','dept-chief','territorial','leader','central'],
+        object: '站队风声',
+        title: '人事风声传遍{unit}：要不要表态站队',
+        body: '{upper}调整的风声传开，{subordinate}分头来探你的态度，有人递话邀你一起去汇报工作。站错队伤前途，不表态也可能被记一笔。期限本月内。',
+        robust: '不站队：按职责汇报工作，人事听组织安排',
+        aggressive: '明确站队，抢先去汇报表忠心',
+        harmonious: '两边都不得罪，工作照常、人情照走',
+        delay: '装不知道，风声过了再说' }
     ],
     operations: [
       { kind: 'duty', tiers: ['staff','inner','deputy'], object: '值班与文件流转',
@@ -10665,6 +10752,27 @@ matters: [], projects: []
       riskEntry: highRisk ? pp.place + '离任交接风险偏高，离任后回访核查' : null });
     return record;
   };
+  /* 交接唯一口径（2026-12-20 双口径合并）：择岗落地换岗时先按
+   * 快照认账（项目责任份额/积压/风险/关系，分期核验跟人），
+   * 旧 project.onTransfer 只管项目实体归属（跟部门），不再
+   * 决定政绩权益。座位切换检测只作兜底，不重复记录。 */
+  MC.noteTransfer = function (s, candidate, type) {
+    if (!s || !s.core2 || !candidate) return null;
+    var core = s.core2;
+    if (!core.seatTenure || (core.seatTenure.servedMonths || 0) < 1) return null;
+    var prevProfile = core.seatTenure.profile;
+    if (!prevProfile || prevProfile.title === candidate.title &&
+        (candidate.county || candidate.city || candidate.prov || '') ===
+        (prevProfile.place || '')) return null;
+    var nextProfile = { title: candidate.title, band: candidate.band,
+      line: candidate.line || prevProfile.line,
+      place: candidate.county || candidate.city || candidate.prov ||
+        candidate.town || '' };
+    var record = MC.recordHandover(core, prevProfile, nextProfile);
+    core.handoverRecordedFor = { month: Math.max(1, core.month || 1),
+      fromTitle: prevProfile.title, toTitle: candidate.title, type: type };
+    return record;
+  };
   MC.createHandoverMatter = function (core, profile, record, followup, identityClass) {
     var month = Math.max(1, core.month || 1);
     var seedId = 'handover-' + record.id + '-' + followup.kind;
@@ -10756,7 +10864,11 @@ matters: [], projects: []
       return null;
     }
     var record = null;
-    if (month > tenure.sinceMonth && tenure.servedMonths >= 1)
+    /* 择岗落地时已快照交接（MC.noteTransfer）的，不重复记录。 */
+    var already = core.handoverRecordedFor &&
+      core.handoverRecordedFor.month >= month - 1 &&
+      core.handoverRecordedFor.fromTitle === tenure.profile.title;
+    if (!already && month > tenure.sinceMonth && tenure.servedMonths >= 1)
       record = MC.recordHandover(core, tenure.profile, profile);
     core.seatTenure = { key: key, profile: clone(profile), sinceMonth: month,
       lastServedMonth: month, servedMonths: 1 };
@@ -10935,6 +11047,30 @@ matters: [], projects: []
           reason: NONLINE_LABELS[cat] + '定案：' + option.label,
           effects: { risk: strategy === 'delay' ? 0.5 : strategy === 'robust' ? -0.3 : 0.1 },
           riskEntry: strategy === 'delay' ? matter.title + '拖延未定' : null });
+        /* 浅层人事政治落账：考察谈话/组织安抚/站队风声的处置写入
+         * politics 账并直接动信任（评分人脉项）与班子关系；深层
+         * 提名竞争/圈子经营留横向章节，读此账即可。 */
+        var politicsKind = matter.nonLine.kind;
+        if (cat === 'personnel' &&
+            ['inspection-talk', 'org-comfort', 'stance-rumor'].indexOf(politicsKind) >= 0 &&
+            !option.dispositionOnly) {
+          core.politics = core.politics || { log: [], stance: 'none',
+            lastTalkMonth: 0, comfortCount: 0 };
+          var trustDelta = strategy === 'robust' ? 0.8 :
+            strategy === 'harmonious' ? 0.4 :
+            strategy === 'aggressive' ? -0.6 : -0.4;
+          if (politicsKind === 'inspection-talk') core.politics.lastTalkMonth = month;
+          if (politicsKind === 'org-comfort') core.politics.comfortCount += 1;
+          if (politicsKind === 'stance-rumor')
+            core.politics.stance = strategy === 'aggressive' ? 'aligned' :
+              strategy === 'robust' ? 'neutral' : 'hedging';
+          core.politics.log.push({ month: month, kind: politicsKind,
+            strategy: strategy, title: matter.title });
+          MC.applyLedger(core, { matterId: matter.id, source: 'personnel-politics',
+            reason: '人事事项处置：' + option.label + '，组织印象与班子关系入账',
+            effects: { trust: trustDelta,
+              team: strategy === 'aggressive' ? -0.5 : strategy === 'delay' ? -0.3 : 0.3 } });
+        }
       }
     }
   };
@@ -11254,6 +11390,17 @@ matters: [], projects: []
    * 职级与晋升账。副国级及以上任期正式60月（见 CENTRAL_TERM_POLICY），
    * 届满默认连任或按晋升/分工调整，特例轮换非常例。
    * 完整结局系统未定，不在此发明。 */
+  /* 浅层人事政治状态（纵向主线）：考察谈话/组织安抚/站队风声
+   * 事项处置账。横向章节做真人提名竞争与圈子经营时读此接口，
+   * 纵向不展开。 */
+  MC.personnelPoliticsState = function (core) {
+    var p = core.politics || { log: [], stance: 'none', lastTalkMonth: 0,
+      comfortCount: 0 };
+    return { stance: p.stance, lastTalkMonth: p.lastTalkMonth,
+      comfortCount: p.comfortCount, log: clone(p.log || []),
+      horizontalChapterHooks: ['nomination-contest', 'faction-management',
+        'inspection-hearing'] };
+  };
   MC.careerSettlement = function (core, profile) {
     profile = profile || core.seatProfile || {};
     var byAccount = { line: 0, leadership: 0, other: 0 };
@@ -13285,6 +13432,15 @@ matters: [], projects: []
    * 不再用 core 存量覆盖台账（旧年度治理等遗留入账也不会被抹掉或双记）。 */
   MC.syncAttrs = function (s) {
     var core = MC.ensure(s); s.attrs = s.attrs || {};
+    /* 任期锚唯一口径（2026-12-20 双口径合并）：engine 的
+     * stats.months 月数轴 + lastMoveMonth/lastPromoMonth 是唯一
+     * 真相，matter-core 座位任期只读此锚，不再自算一套。 */
+    if (s.stats) core.tenureAnchor = {
+      statsMonths: s.stats.months || 0,
+      lastMoveMonth: s.lastMoveMonth || 0,
+      lastPromoMonth: s.lastPromoMonth || 0,
+      postTenureMonths: Math.max(0, (s.stats.months || 0) - (s.lastMoveMonth || 0)),
+      rankTenureMonths: Math.max(0, (s.stats.months || 0) - (s.lastPromoMonth || 0)) };
     s.polLedger = s.polLedger || [];
     var known = {};
     s.polLedger.forEach(function (e) { if (e.coreLedgerId) known[e.coreLedgerId] = true; });

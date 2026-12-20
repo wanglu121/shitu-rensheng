@@ -427,57 +427,23 @@
     return bare + (parentBand === 'province' ? '省委' : '市委');
   };
 
-  /* 跨级高配：上级党委常委下兼下级书记（用户 2026-11-11：参考现实、适当简化）。
-   * 返回 {seat, label} 或 null：
-   *   · 重要城市市委书记 → {seat:'常委', label:'××省委常委'}；
-   *   · 重点县委书记   → {seat:'常委', label:'××市委常委'}；
-   * 命中率按岗位所在地经济档浮动，与任职者无关，稳定可复现。
-   * 说明：直辖市须整套按省级建制建模（市委书记/市长/各局同为省级），属较大改动，
-   * 本版不引入半个直辖市，避免「市委书记副国级、市长正厅级」的建制错配。 */
+  /* 跨级高配唯一口径（2026-12-20 双口径合并）：高配只来自
+   * post.highConfig——常委席空缺考察胜出晋升入常、副职高配、
+   * 临江经济大省高配，职级实打实提升并落账。旧版按属地档位
+   * 概率打的高配标签已删除，不再与 matter-core 场景语义双重
+   * 描述同一座位；无 highConfig 即非常规高配座位。 */
   PP.highConfigSecretary = function (s) {
     var p = s.post || {}, band = p.band || 'county';
-    if (p.highConfig) {
-      var land = band === 'city' ? p.city : p.prov;
-      var seat = p.highConfig.seat;
-      return { seat:seat === 'standing' ? '常委' : '政府副职', label:land +
-        (seat === 'standing' ? '委常委' : band === 'city' ? '副市长' : '副省长') };
-    }
-    if (s.rankSystem === 'foundation') return null;
-    if (band !== 'city' && band !== 'county') return null;
-    var Ps = ST.cfg.posts;
-    var sysNow = (Ps && Ps.postSys) ? Ps.postSys({ title: p.title, deptName: p.deptName || (p.org && p.org.top) }) : (p.sys || 'gov');
-    if (sysNow !== 'party' || (p.kind || '') !== 'chief' || !/^书记$/.test(String(p.title || ''))) return null;
-    /* 党委工作部门书记（政法委/组织部/宣传部…书记）是本级常委兼部门正职，
-     * 不吃跨级高配——与 fullTitle ①段的 isWorkDeptSec 闸同口径
-     * （2026-12-08 审计：县政法委书记曾被误判高配、徽章跳副厅）。 */
-    var deptL0 = String(p.deptName || (p.org && p.org.top) || '');
-    if ((Ps.PARTY_DEPTS || []).some(function (pd) { return deptL0.indexOf(pd.name) >= 0; })) return null;
-    var place = PP.nearName(s);
-    var tier = PP.tierOfPlace(place);
-    var prob = (band === 'city')
-      ? (tier === 'T1' ? 0.80 : tier === 'T2' ? 0.50 : 0.20)
-      : (tier === 'T1' ? 0.35 : tier === 'T2' ? 0.18 : 0.06);
-    return stablePick(band + ':' + place + ':hc', 1000) < prob
-      ? { seat: '常委', label: PP.parentCmtOrg(s) + '常委' }
-      : null;
+    if (!p.highConfig) return null;
+    var land = band === 'city' ? p.city : p.prov;
+    var seat = p.highConfig.seat;
+    return { seat: seat === 'standing' ? '常委' : '政府副职', label: land +
+      (seat === 'standing' ? '委常委' : band === 'city' ? '副市长' : '副省长') };
   };
 
-  /* 跨级高配常委的级别（用户 2026-12-08：主页级别徽章须与职务对齐）：
-   * 上级常委会成员＝上一级班子的副职格位——市委常委＝副厅（BAND_LEAD.city-1）、
-   * 省委常委＝副省（BAND_LEAD.province-1）。hc 未命中返回 null；
-   * 显示层取「个人 lv 与常委席位级」的高者，消除「正处级」徽章配
-   * 「市委常委」职务的错配。级别跟岗走（s.lv=c.lv 口径）：调离高配辖区
-   * 席位自然消失，徽章随之回落，与现有降级逻辑同构。 */
+  /* 高配级别即个人职级（晋升已落账），显示层不再取席位级高者。 */
   PP.highConfigLv = function (s) {
-    if (s.post && s.post.highConfig) return s.lv;
-    var hc = PP.highConfigSecretary(s);
-    if (!hc) return null;
-    var band = (s.post && s.post.band) || 'county';
-    var Ps = ST.cfg.posts;
-    var lead = Ps && Ps.GRADE_SPEC && Ps.GRADE_SPEC.BAND_LEAD;
-    if (!lead) return null;
-    var parentBand = band === 'county' ? 'city' : (band === 'city' ? 'province' : null);
-    return parentBand ? (lead[parentBand] - 1) : null;
+    return (s.post && s.post.highConfig) ? s.lv : null;
   };
 
   PP.govName = function (s) {

@@ -2023,6 +2023,11 @@
 
     var prevDoc = { kind: '任免', title: '任 ' + c.title };
     var oldBand = (s.post && s.post.band) || '';
+    /* 交接快照认账（唯一口径）：换岗落地前先快照旧座位项目
+     * 责任份额/积压/风险/关系，政绩分期核验跟人；下方
+     * project.onTransfer 只管项目实体归属，不决定政绩权益。 */
+    if (ST.svc.matterCore && ST.svc.matterCore.noteTransfer)
+      ST.svc.matterCore.noteTransfer(s, c, pend.type);
     s.post = {
       band: c.band, lv: c.lv, kind: c.kind, title: c.title, depth: c.depth,
       core: c.core, circle: c.circle, sys: c.sys || 'gov',
@@ -2076,9 +2081,11 @@
     delete s._nearRetirePlacing;
     delete s._idleLvUp;
 
-    /* 项目跟部门不跟人（2026-11-23 用户口径）：择岗落地 = 真正换部门，
-     * 原部门未完成项目移交（k 清零、记 former，调回后从零累进）。
-     * s.post 已更新为新岗位，onTransfer 只清不属于新部门的项目，同部门内晋升不误伤。 */
+    /* 项目实体跟部门（归属口径）：择岗落地 = 真正换部门，原部门
+     * 未完成项目实体移交继任者。政绩权益不走此路——以落地前
+     * matter-core 快照认账为准（责任份额分期核验跟人，2026-12-20
+     * 双口径合并）。s.post 已更新，onTransfer 只清不属于新部门的
+     * 项目，同部门内晋升不误伤。 */
     if (ST.svc.project && ST.svc.project.onTransfer) {
       ST.svc.project.onTransfer(s, pend.type, oldP);
     }
