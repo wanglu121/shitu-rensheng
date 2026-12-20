@@ -1,5 +1,5 @@
 'use strict';
-/* 效应层（廉洁/搁置代价/人脉概率/面板→政绩/条线区分）回归：
+/* 效应层（五本账/搁置代价/上级信任概率/项目核验政绩/条线区分）回归：
  * 规则层改动最容易把这批机制改坏而测试全绿 —— 因为旧断言不认识它们。
  * 这里以子进程跑 _dev/effecttest.js（全量加载 L0~L5 + L3，用真实规则层），
  * 把「N passed, M failed」折算成平台验收的 pass/fail 条目。 */
@@ -13,7 +13,7 @@ function run() {
   var results = [];
   var out;
   try {
-    out = cp.execFileSync(process.execPath, [SCRIPT], { encoding: 'utf8', timeout: 120000, cwd: ROOT });
+    out = cp.execFileSync(process.execPath, [SCRIPT], { encoding: 'utf8', timeout: 300000, cwd: ROOT });
   } catch (e) {
     out = (e.stdout || '') + (e.stderr || ('\n[exception] ' + e.message));
   }

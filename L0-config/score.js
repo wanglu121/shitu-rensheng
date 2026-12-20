@@ -401,7 +401,11 @@
     /* ---- ⑨ 五路去向岗位数（6.5、6.10 P0661；「晋升闲职」＝临近退休或健康甚差） ----
      * 2026-12-08 统一：此前本表仍是规格原值（晋升 6／重用 4／轮岗 1），与 move.slots
      * 和运行时（offers.CAP）的现行值不一致。现行值以 move.slots 为准，本表与其相同。 */
-    outcomes: { promote: 8, promoteIdle: 2, reuse: 6, rotate: 4, demote: 1 }
+    outcomes: { promote: 8, promoteIdle: 2, reuse: 6, rotate: 4, demote: 1 },
+
+    /* signal 相对含量阈值（审计 P2 重用通胀）：目标含量相对来源座位
+     * 含量差达到 reuseDelta 才标重用，科员/主任科员恒不标重用。 */
+    signal: { reuseDelta: 0.08, rotateReuseDelta: 0.12, trainFloor: -0.18 }
   };
 
   /* ---------------- 自检 ---------------- */
