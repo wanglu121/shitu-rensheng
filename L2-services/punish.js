@@ -10,8 +10,11 @@
  *   3. 绩效封顶与不涨薪**只施加于处分当年**；但「处分期内不得晋升、不得评优」覆盖整个处分期。
  * ----------------------------------------------------------------------------
  * 状态：s.punish[] 每条形如
- *   { key, name, i, y, m, periodYears, endY, released, demoted, fromReview, note }
+ *   { key, name, i, y, m, periodYears, endY, endM, released, releasedY,
+ *     releasedM, status, statusText, stampText, terminal, demoted, note }
  *   endY = y + periodYears（不含当年，即 y 年起算、到 y+periodYears 年 1 月解除）
+ *   撤职/开除 terminal=true、无处分期，statusText/stampText 为「已终止职务」，
+ *   不得标「处分期内」；其余期满解除写 releasedY/releasedM。
  * ========================================================================== */
 (function (ST) {
   'use strict';
@@ -27,8 +30,45 @@
     return null;
   }
 
+  /* 处分记录字段补齐（旧档只有 endY/released 时现算，不造新事实）：
+   * 解除年月、当前状态与印章文案一处定口径，视图直接读。 */
+  function normalizeRecord(s, p) {
+    if (!p) return p;
+    var L = levelOf(p.key);
+    p.terminal = p.periodYears == null && !!(L && L.gameOver) ||
+      p.key === 'dismiss' || p.key === 'expel';
+    if (p.terminal) {
+      p.periodYears = null; p.endY = null; p.endM = null;
+      p.released = false; p.releasedY = null; p.releasedM = null;
+      p.status = 'terminated';
+      p.statusText = '已终止职务'; p.stampText = '已终止职务';
+      return p;
+    }
+    if (p.periodYears != null && p.endY == null) p.endY = p.y + p.periodYears;
+    p.endM = p.endY == null ? null : 1;
+    if (p.released) {
+      if (p.releasedY == null) p.releasedY = p.endY;
+      if (p.releasedM == null) p.releasedM = 1;
+      p.status = 'released';
+      p.statusText = '已解除'; p.stampText = '已解除';
+    } else if (p.endY != null && s && s.date && s.date.y >= p.endY) {
+      /* 期满未走 releaseDue 的旧档读数：状态按已解除呈现，
+       * released 标志仍由年结 releaseDue 落账。 */
+      p.releasedY = p.endY; p.releasedM = 1;
+      p.status = 'released';
+      p.statusText = '已解除'; p.stampText = '已解除';
+    } else {
+      p.releasedY = null; p.releasedM = null;
+      p.status = 'active';
+      p.statusText = '处分期内'; p.stampText = '处分期内';
+    }
+    return p;
+  }
+  PUN.normalizeRecord = normalizeRecord;
   /* 已解除的记录也算存在（5.3 recordPermanent），但不再产生冻结与封顶 */
-  PUN.records = function (s) { return (s.punish || []); };
+  PUN.records = function (s) {
+    return (s.punish || []).map(function (p) { return normalizeRecord(s, p); });
+  };
   PUN.active = function (s) {
     var y = s.date.y;
     return (s.punish || []).filter(function (p) { return !p.released && p.y <= y && y < p.endY; });
@@ -122,7 +162,12 @@
       y: y, m: m,
       periodYears: periodYears,
       endY: periodYears == null ? null : y + periodYears,
-      released: false,
+      endM: periodYears == null ? null : 1,
+      released: false, releasedY: null, releasedM: null,
+      terminal: !!L.gameOver,
+      status: L.gameOver ? 'terminated' : 'active',
+      statusText: L.gameOver ? '已终止职务' : '处分期内',
+      stampText: L.gameOver ? '已终止职务' : '处分期内',
       demoted: false,
       fromReview: !!opts.fromReview,
       nature: opts.nature || null,
@@ -171,10 +216,20 @@
     s.docs = s.docs || [];
     var summ = (opts.note || '') + (rec.demoted ? '；同时降一级' : '');
     if (opts.relNote) summ += '；' + opts.relNote;
+    var placeName = (s.post && (s.post.placeName || s.post.regionName)) || s.placeName || '';
+    var orgName = (placeName ? placeName : '') + '纪检监察机关';
+    var bodyText = '经核查，' + (s.name || '当事人') + '存在' + (opts.note || L.note || '违纪问题') +
+      '。依据有关规定，决定给予' + L.name + '处分' +
+      (periodYears == null ? '。' : '，处分期' + periodYears + '年，自决定之日起计算，期满按程序解除。') +
+      (rec.demoted ? '同时降一级，降级岗位按程序择定。' : '') +
+      (opts.relNote ? opts.relNote + '。' : '');
     s.docs.push({
       y: y, m: m, kind: '处分',
-      title: L.name,
-      summary: summ
+      org: orgName, no: orgName + '〔' + (2025 + y) + '〕' + m + '号',
+      title: '关于给予' + (s.name || '当事人') + L.name + '处分的决定',
+      label: '【处分决定】', type: key,
+      to: s.name || '', seal: orgName,
+      body: bodyText, summary: summ
     });
     if (opts.relNote) rec.relNote = opts.relNote;
 
@@ -570,10 +625,10 @@
         name = '双开·移送司法';
         note += '；累计核实涉案金额' + (justice.amount / 10000).toFixed(2) +
           '万元，双开并移送司法；司法裁判模拟：有期徒刑' + judgment.months +
-          '个月（基准' + judgment.baseMonths + '个月' +
-          (judgment.confession ? '，如实交代从宽' : '') +
-          (judgment.fullRestitution ? '，主动足额退赃从宽' : '') +
-          '）；未退本金' + (judgment.outstanding / 10000).toFixed(2) + '万元';
+          '个月' +
+          (judgment.confession ? '（如实交代，已从宽）' : '') +
+          (judgment.fullRestitution ? '（主动足额退赃，已从宽）' : '') +
+          '；未退本金' + (judgment.outstanding / 10000).toFixed(2) + '万元';
       }
       var penalty = PUN.add(s, t.key, { fromReview: true, note: note, transfer: t.transfer,
         nature: t.nature, evidenceIds: charge.map(function (e) { return e.uid; }) });
@@ -666,8 +721,15 @@
   PUN.releaseDue = function (s) {
     var y = s.date.y, out = [];
     (s.punish || []).forEach(function (p) {
-      if (p.released || p.endY == null) return;
-      if (y >= p.endY) { p.released = true; p.releasedY = y; out.push(p); }
+      normalizeRecord(s, p);
+      if (p.terminal || p.released || p.endY == null) return;
+      if (y >= p.endY) {
+        p.released = true;
+        p.releasedY = p.endY; p.releasedM = 1;
+        p.status = 'released';
+        p.statusText = '已解除'; p.stampText = '已解除';
+        out.push(p);
+      }
     });
     return out;
   };

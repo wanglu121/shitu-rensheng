@@ -247,14 +247,15 @@
     return f;
   };
 
-  /* 接触期没结果（相处久了淡掉 / 玩家主动散） */
+  /* 接触期没结果（相处久了淡掉 / 玩家主动散）：与结束接触的确认文案一致，
+   * 感情清零；无论哪种散法都进一年冷却，防反复结束接触重抽候选人绕过间隔。 */
   F.dropCourt = function (s, why) {
     var f = F.init(s);
     if (!f.courting) return f;
     f.courting = null;
     f.courtSince = null;
-    f.love = Math.max(0, Math.round((f.love || 0) / 2));
-    if (!why) f.nextMeetY = s.date.y + 1;
+    f.love = 0;
+    f.nextMeetY = Math.max(f.nextMeetY || 0, s.date.y + 1);
     return f;
   };
 
@@ -263,6 +264,7 @@
    * 与结婚门槛同标；不足时 UI 明确提示还差多少。 */
   F.CHILD_LOVE = 60;
   F.CHILD_GAP_MONTHS = 12;
+  F.CHILD_MAX_AGE = 46;   /* 超过此岁不再添孩子；提示文案见 childBlock，视图直接读 msg */
   /* 费用与新生儿信息按本次决定确定，预览和资金不足的尝试不消耗推进随机流。 */
   F.childPreview = function (s) {
     var f = F.init(s), kidNo = (f.kidAt || []).length;
@@ -275,16 +277,28 @@
     };
     return { birth: birth, cost: 4000 + Math.round(r.next() * 6000) };
   };
-  F.canChild = function (s) {
+  /* 不能要孩子的原因（null＝可以）：判定与提示文案同源，视图只需渲染 msg，
+   * 不再自己拼条件——此前年龄 >46 时各分支都不命中，入口静默消失无提示。 */
+  F.childBlock = function (s) {
     var f = F.init(s);
-    if (s.over || !f.married) return false;
-    if ((f.kids || 0) >= 3) return false;
-    if (s.age > 46) return false;
-    if (f.love < F.CHILD_LOVE) return false;
-    if (f.childAt && monthsBetween(f.childAt, s.date) < F.CHILD_GAP_MONTHS) return false;
-    if ((s.money || 0) < F.childPreview(s).cost) return false;
-    return true;
+    if (s.over) return { key: 'over', msg: '本局已结束。' };
+    if (!f.married) return { key: 'unmarried', msg: '还没成家。' };
+    if ((f.kids || 0) >= 3) return { key: 'max', msg: '孩子已经有 3 个了，家里就不再添了。' };
+    if (s.age > F.CHILD_MAX_AGE)
+      return { key: 'age', msg: '已经 ' + s.age + ' 岁了，家里就不再添孩子了。' };
+    if (f.love < F.CHILD_LOVE)
+      return { key: 'love', msg: '要孩子也要感情到位：亲密度到 ' + F.CHILD_LOVE +
+        ' 以上才会谈这件事（现在 ' + Math.round(f.love) + '，还差 ' +
+        Math.max(0, F.CHILD_LOVE - Math.round(f.love)) + '）。这个月多陪陪家里。' };
+    if (f.childAt && monthsBetween(f.childAt, s.date) < F.CHILD_GAP_MONTHS)
+      return { key: 'gap', msg: '上次添丁后至少间隔一年再考虑下一个孩子，还需 ' +
+        (F.CHILD_GAP_MONTHS - monthsBetween(f.childAt, s.date)) + ' 个月。' };
+    var cost = F.childPreview(s).cost;
+    if ((s.money || 0) < cost)
+      return { key: 'money', msg: '先准备好添丁的一次性开支（' + cost + ' 元），再一起商量。' };
+    return null;
   };
+  F.canChild = function (s) { return !F.childBlock(s); };
 
   F.haveChild = function (s) {
     var f = F.init(s);

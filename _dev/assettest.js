@@ -98,6 +98,9 @@ ok('持有 5000 股', a.stocks[m0.code].qty === 5000, a.stocks[m0.code].qty + ' 
 ok('成本＝价格×5000', a.stocks[m0.code].cost === bs.cost, W(bs.cost) + '万');
 ok('现金扣了同样的数', A.cash(s) === 500000 - bs.cost);
 ok('这次全用干净钱', bs.fromIllegal === 0 && a.stocks[m0.code].dirty === 0);
+ok('买股记入资产流水', (s.assetLog || []).some(function (x) {
+  return x.kind === 'stock-buy' && x.amount === -bs.cost;
+}));
 var m1 = A.market(s)[0];
 ok('行情里能看见持仓', m1.qty === 5000 && m1.value === 5000 * m1.price, W(m1.value) + '万');
 var ss = A.sellStock(s, m0.code, 5);
@@ -105,6 +108,9 @@ ok('全卖成功', ss.ok, ss.msg);
 ok('卖得款进现金', ss.gross > 0 && A.cash(s) === 500000 - bs.cost + ss.gross);
 ok('盈亏＝得款−成本', ss.profit === ss.gross - bs.cost, (ss.profit >= 0 ? '赚 ' : '亏 ') + W(Math.abs(ss.profit)) + '万');
 ok('清仓后没这只票了', !a.stocks[m0.code]);
+ok('卖股记入资产流水', (s.assetLog || []).some(function (x) {
+  return x.kind === 'stock-sell' && x.amount === ss.gross;
+}));
 
 console.log('—— 八、「递话」的票：市价八折、只动黑钱 ——');
 a.illegal = 0;
@@ -123,6 +129,9 @@ ok('收下了', tof.ok, tof.msg);
 ok('黑钱被扣掉票价', Math.round(a.illegal) === 400000 - off.cost, W(a.illegal) + '万');
 ok('票记成持有、且全额算黑的', a.stocks[off.code].qty === 5000 && a.stocks[off.code].dirty === off.cost);
 ok('欠下一份人情', a.favors === 1);
+ok('低价接股记入资产流水', (s.assetLog || []).some(function (x) {
+  return x.kind === 'stock-buy' && x.amount === -off.cost && /低价接股/.test(x.note);
+}));
 ok('利益股票的审查风险 +12', s.reviewRisk === risk0 + 12, risk0 + ' → ' + s.reviewRisk);
 ok('同年不再递话', A.offer(s) === null);
 var tof2 = A.takeOffer(s);

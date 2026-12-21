@@ -34,10 +34,10 @@ function run() {
   /* ---- 1. ?open= 钩子 → 目标函数映射完整（防工厂改名静默失效） ---- */
   const hooks = [
     ['save',     'openSave',     app],
-    ['archive',  'openArchive',  app],
-    ['cv',       'openArchive',  app],
+    ['archive',  'archiveCard',  app],
+    ['cv',       'archiveCard',  app],
     ['doc',      'docViewer',    app],
-    ['people',   'openArchive',  app],
+    ['people',   'peopleCard',   app],
     ['rest',     'openRest',     app],
     ['family',   'openFamily',   app],
     ['match',    'openMatch',    app],
@@ -59,7 +59,7 @@ function run() {
   t('?tab= 钩子保留', /qs\.get\('tab'\)/.test(app) && /function\s+setTab\s*\(/.test(app));
   t('?open=N 钩子保留', /qs\.get\('open'\)/.test(app) && /openByIndex/.test(app) && /openByIndex/.test(ve));
   t('?ev= 钩子保留', /qs\.get\('ev'\)/.test(app) && /openById/.test(ve));
-  t('?cfg=1 钩子保留', /qs\.get\('cfg'\)/.test(app));
+  t('?cfg=1 配置自检已删(假入口)', !/qs\.get\('cfg'\)/.test(app));
   t('?months=N 推进钩子保留', /qs\.get\('months'\)/.test(app));
 
   /* ---- 2. 统一浮层工厂：旧签名兼容 + Escape 单点 ---- */
@@ -113,6 +113,18 @@ function run() {
   t('viewport 允许缩放', html.indexOf('user-scalable=no') < 0 && html.indexOf('maximum-scale') < 0);
   t('保留启动导出 mount/state', /mount\s*:\s*function|mount\s*\(/.test(app) && /state\s*:\s*function/.test(app));
   t('保留 ST.view.events.card 调用', /ST\.view\.events\.card/.test(app));
+
+  /* 逐屏对照入口契约 */
+  t('处分 tab 只列真处分、逐条点开文书并可返回', /openPunishRecords\(S, p\)/.test(app) &&
+    /renderPunish/.test(app) && /返回记录列表/.test(app) &&
+    !/renderReview|审查记录/.test(app) && /punishPeriodInfo/.test(app) &&
+    /还剩 ' \+ remain \+ ' 个月/.test(app));
+  t('考察结果快照可回看', /openInspectionResult/.test(app) && /上次考察结果/.test(app));
+  t('个人页不重复上级信任/班子', /ledgerDashboard\(\['rep', 'risk', 'achievement'\]\)/.test(app));
+  t('设置入口带文字', /settings-label/.test(app) && /'设置'/.test(app));
+  t('存档空位可存入且自动档置顶', /save-empty/.test(app) && /so\.auto/.test(app));
+  t('会议沟通不二次扣亲办', !/chargeMeetingPrep/.test(ve));
+  t('内部数值文案不进视图', !/风险 \+12|完整日志|留待下轮/.test(app + ve));
 
   return out;
 }

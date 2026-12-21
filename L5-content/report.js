@@ -73,14 +73,13 @@
 
   /* 围猎旧账被翻出 */
   R.trapDug = function (note, rr, take) {
-    return '围猎旧账被翻出（' + note + '）：审查风险 +' + rr +
+    return '围猎旧账被翻出（' + note + '）：审查风险上升' +
       (take ? '，违规所得被追缴' : '');
   };
 
   /* 风评清廉命中 */
-  R.fameHit = function (risk, chancePct) {
-    return '风评清廉（风险 ' + risk + '，本年概率 ' + chancePct +
-      '%）：组织评价好，本年度晋升评估更有利';
+  R.fameHit = function () {
+    return '风评清廉：组织评价好，本年度晋升评估更有利';
   };
 
   /* 处分期满解除 */
@@ -150,17 +149,16 @@
   };
 
   /* ---- 晋升考察 ---- */
-  R.vacancyCheck = function (attempt, openingPct, reason) {
-    return '上级组织补缺核验：第 ' + attempt + ' 次，有缺概率 ' + openingPct + '%。' + reason;
+  R.vacancyCheck = function (attempt, reason) {
+    return '上级组织补缺核验：第 ' + attempt + ' 次。' + (reason || '');
   };
-  R.seniorExam = function (seatDesc, attempt, openingPct, S, rank, total, slots) {
+  R.seniorExam = function (seatDesc, attempt, rank, total, slots) {
     return '上级组织实缺考察：' + seatDesc +
-      '，第 ' + attempt + ' 次补缺核验有缺概率 ' + openingPct +
-      '%，综合分 ' + S + '，排名 ' + rank + '/' + total +
+      '，第 ' + attempt + ' 次补缺核验，排序第 ' + rank + '/' + total +
       '，本轮录取前 ' + slots + ' 名。';
   };
-  R.examInvite = function (S, rankName, pPct, netNote) {
-    return '上级发起考核：综合评价 S=' + S + '，' + rankName + '晋升机会 p=' + pPct + '%' + netNote;
+  R.examInvite = function (rankName) {
+    return '上级发起考核：考察拟晋升' + rankName + '人选，按综合评价排序。';
   };
   R.examPassSkip = function (rankName) {
     return '考核通过，破格提拔：越级晋升' + rankName + '——待择岗';
@@ -184,7 +182,7 @@
     return reason + '：暂留现岗休养，待符合岗位年限及安置条件';
   };
   R.guizhang = function (years, sec) {
-    return '主任科员任职已满 ' + years + ' 年未晋升 → 任' + sec + '股长（部门自任，职级不变，pv +10%）';
+    return '主任科员任职已满 ' + years + ' 年未晋升 → 任' + sec + '股长（部门自任，职级不变）';
   };
   R.flatStay = function (reason) {
     return '平级考察：' + reason + '，原地不动';
@@ -194,8 +192,8 @@
   R.reusePending = function (reason, n) {
     return '平级重用（' + reason + '）：待择岗 ' + n + ' 选 1';
   };
-  R.reusePlaced = function (reason, dept, core) {
-    return '平级重用（' + reason + '）：' + dept + '，部门核心度 → ' + core;
+  R.reusePlaced = function (reason, dept) {
+    return '平级重用（' + reason + '）：' + dept;
   };
   R.rotatePending = function (reason) {
     return '交流轮岗（' + reason + '）：待择岗（上级已定，选定即任命）';
@@ -210,7 +208,7 @@
     return '边缘化平调（' + reason + '）：转任闲职，待择岗';
   };
   R.marginalPlaced = function (reason, od, nd) {
-    return '边缘化平调（' + reason + '）：' + od + ' → ' + nd + '，部门核心度 0.20';
+    return '边缘化平调（' + reason + '）：' + od + ' → ' + nd;
   };
   R.stayPut = function (reason) {
     return '原地不动（' + reason + '）';

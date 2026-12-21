@@ -40,7 +40,7 @@
     upkeepRate: 0.005,   /* 有房：物业/取暖/维修 = 房价 × 0.5%/年，折算到月 */
 
     /* ---- 养车：油、保险、停车、保养，元/月（按车型）---- */
-    carUpkeep: { car_a: 600, car_b: 950, car_c: 1500 },
+    carUpkeep: { car_a: 600, car_b: 950, car_c: 1500, car_d: 2400 },
 
     /* ---- 赡养老人：未婚给老家寄钱，婚后两边老人都要管 ---- */
     parents: { single: 200, married: 400 },
@@ -99,6 +99,12 @@
       if (!(E.spouseExtra > 0 && E.spouseExtra < 1)) e.push('spouseExtra 应在 (0,1)');
       if (!(E.kidLiving > 0 && E.kidLiving < 1)) e.push('kidLiving 应在 (0,1)');
       if (!(E.upkeepRate > 0 && E.upkeepRate < 0.05)) e.push('upkeepRate 应在 (0,0.05)');
+      var carKeys = ['car_a', 'car_b', 'car_c', 'car_d'], carLast = 0;
+      carKeys.forEach(function (k) {
+        var v = E.carUpkeep && E.carUpkeep[k];
+        if (!(v > carLast)) e.push('carUpkeep.' + k + ' 应为正数且随车型递增');
+        if (v > 0) carLast = v;
+      });
       if (!(E.parents.married >= E.parents.single)) e.push('parents.married 不应低于 single');
       var NL0 = (ST.cfg.ranks && ST.cfg.ranks.count) || 14;
       if (!E.social || E.social.length !== NL0) e.push('social 应覆盖 lv0~lv' + (NL0 - 1) + ' 共 ' + NL0 + ' 档');

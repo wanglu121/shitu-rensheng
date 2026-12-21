@@ -313,22 +313,24 @@
      * repGradient 压概率/评分，lv6 以上极低（<5）才冻结资格；上级信任
      * 向上——过低暂缓提拔。 */
     if (s.lv >= 6 && (s.attrs.rep || 0) < 5) items.push({ key: 'repFloor',
-      label: '群众口碑', cur: Math.round(s.attrs.rep || 0), need: '≥ 5',
-      ok: false, reason: '口碑极低（' + Math.round(s.attrs.rep || 0) +
-        '），群众基础严重不牢，冻结本轮晋升资格' });
+      label: '群众口碑', cur: '极低', curText: '群众基础严重不牢', need: '口碑回升',
+      ok: false, reason: '群众口碑极低，群众基础严重不牢，冻结本轮晋升资格' });
     if (s.lv >= 6 && (s.attrs.net || 0) < 25) items.push({ key: 'trustFloor',
-      label: '上级信任', cur: Math.round(s.attrs.net || 0), need: '≥ 25',
-      ok: false, reason: '上级信任不足（' + Math.round(s.attrs.net || 0) +
-        '），暂缓提拔到核心岗位' });
+      label: '上级信任', cur: '不足', curText: '上级信任不足', need: '信任回升',
+      ok: false, reason: '上级信任不足，暂缓提拔到核心岗位' });
     if (blocked) items.push(Object.assign({ ok: false }, blocked));
-    if (typeof need === 'number') items.push({ key: 'pol', label: '政绩门槛',
-      cur: got, need: need, unit: '分', ok: got >= need,
-      reason: '政绩不足（' + got.toFixed(0) + ' / ' + need + '）' });
+    if (typeof need === 'number') items.push({ key: 'pol', label: '政绩积累',
+      cur: got >= need ? '已达本级要求' : '未达本级要求',
+      curText: got >= need ? '政绩积累已达本级要求' : '政绩积累未达本级要求',
+      need: '达到本级要求', ok: got >= need,
+      reason: '政绩积累未达本级要求' });
     var RG = (S0().formula || {}).riskGate;
     if (RG && s.lv >= RG.fromLv) items.push({ key: 'risk', label: '风险账',
-      cur: Math.round(s.reviewRisk || 0), need: '< ' + RG.max,
+      cur: (s.reviewRisk || 0) < RG.max ? '可控' : '偏高',
+      curText: (s.reviewRisk || 0) < RG.max ? '风险账可控' : '风险账偏高',
+      need: '风险可控',
       ok: (s.reviewRisk || 0) < RG.max,
-      reason: '风险账过高（' + Math.round(s.reviewRisk || 0) + ' / ' + RG.max + '），暂缓晋升' });
+      reason: '风险账偏高，暂缓晋升' });
     if (seniorBlocked) items.push(Object.assign({ ok: false,
       reason: seniorBlocked.label + '：' + seniorBlocked.need }, seniorBlocked));
     if (s.over) items.unshift({ key: 'over', label: '本局状态', cur: '已结束',
@@ -581,13 +583,13 @@
       outcome: won
         ? '考察排序第一，你补缺' + spec.seat + '（无全会卡口，任命落账）'
         : rows[0].name + '（' + rows[0].title + '）排序在前补缺' + spec.seat +
-          '，你保持现职，组织谈话安抚后下次优先考虑' };
+          '，你保持现职；组织已就考察结果谈话说明' };
     s.centralContestLog = s.centralContestLog || [];
     s.centralContestLog.push({ y: s.date.y, target: target, won: won,
       winnerName: result.winnerName });
     return result;
   };
-  /* 查看只展示待核验机会与概率；实际申请/组织考察才查供给并计次。
+  /* 查看只展示待核验机会（不露内部概率）；实际申请/组织考察才查供给并计次。
    * 已查结果整年固定，后续查看、换岗、换通道、读档都不能重新核验。 */
   PR.vacancy = function (s) {
     var rule = seniorRule(s.lv);
@@ -600,13 +602,11 @@
     if (round) return result('filled', round.won ? '本轮已通过考察' : '本轮未进入晋升录取范围',
       checked ? null : { attempt: null, opening: null });
     if (checked && checked.status !== 'open')
-      return result(checked.status, '本年度第 ' + checked.attempt + ' 次核验（有缺概率 ' +
-        Math.round(checked.opening * 100) + '%）：' +
+      return result(checked.status, '本年度第 ' + checked.attempt + ' 次核验：' +
         (checked.status === 'none' ? '无可补缺席位' : '暂无可任命席位') + '，本年不再重复核验');
     if (s.date.m < c.firstMonth || s.date.m > c.lastMonth)
       return result('outside', '当前不在补缺期');
-    if (!checked) return result('ready', '第 ' + progress.attempt + ' 次补缺核验待提交 · 有缺概率 ' +
-      Math.round(progress.opening * 100) + '%');
+    if (!checked) return result('ready', '第 ' + progress.attempt + ' 次补缺核验待提交');
     var seats = annualSeats(s, checked.y).filter(function (seat) {
       return ST.svc.office.assess(s, seat, 'promote').ok;
     });
@@ -842,11 +842,73 @@
     return { called: true, roll: +roll.toFixed(4), ok: ok, skip: skip, info: info };
 
   };
+  /* 上次考察结果快照（供视图回看）：成功、失败、补缺无缺都写；
+   * 只留年月、结论、排序、对手名与职务、长短板，不含精确分/概率。
+   * 视图层也可经此入口补写高配/中央席位判定结果。 */
+  PR.recordInspection = function (s, snap) {
+    if (!s || !snap) return null;
+    var cands = (snap.candidates || []).map(function (c) {
+      return { name: c.name || c.label || '', title: c.title ||
+        (c.profile && c.profile.post ? c.profile.post.title : '') || '',
+        player: !!c.player };
+    }).filter(function (c) { return c.name; });
+    s.lastInspection = {
+      y: snap.y != null ? snap.y : (s.date && s.date.y),
+      m: snap.m != null ? snap.m : (s.date && s.date.m),
+      ok: !!snap.ok, senior: !!snap.senior,
+      seat: snap.seat || null,
+      rank: snap.rank || null, total: snap.total || null,
+      slots: snap.slots || null,
+      strong: (snap.strong || []).slice(), weak: (snap.weak || []).slice(),
+      candidates: cands,
+      reason: snap.reason || ''
+    };
+    return s.lastInspection;
+  };
+  function inspectionBandsOf(s) {
+    try {
+      var f = PR.S(s).f;
+      var names = [['绩效', f.f1], ['政绩', f.f2], ['人脉', f.f3],
+        ['僚属', f.f4], ['口碑', f.f5], ['廉洁', f.f7]]
+        .filter(function (x) { return typeof x[1] === 'number'; })
+        .sort(function (a, b) { return b[1] - a[1]; });
+      if (!names.length) return { strong: [], weak: [] };
+      return { strong: names.slice(0, 2).map(function (x) { return x[0]; }),
+        weak: names.slice(-2).reverse().map(function (x) { return x[0]; }) };
+    } catch (e) { return { strong: [], weak: [] }; }
+  }
+  function snapshotFromResult(s, result) {
+    if (!result || (!result.called && !result.vacancyChecked)) return;
+    var info = result.info || {}, standing = info.standing || null;
+    var bands = inspectionBandsOf(s);
+    var cands = [];
+    if (standing && standing.rows) cands = standing.rows;
+    else if (info.rival) cands = [{ name: info.rival.name, title: info.rival.title },
+      { name: '你', title: (s.post && s.post.title) || '现职', player: true }];
+    var seat = null;
+    if (result.seat) seat = (result.seat.deptName ? result.seat.deptName + ' · ' : '') +
+      (result.seat.title || '');
+    else if (result.seats && result.seats.length > 1)
+      seat = result.seats.length + ' 个可任命席位';
+    PR.recordInspection(s, {
+      ok: !!result.ok, senior: !!info.senior, seat: seat,
+      rank: result.rank || (standing ? standing.rank : null),
+      total: standing ? standing.total : null,
+      slots: standing ? standing.slots : null,
+      strong: bands.strong, weak: bands.weak, candidates: cands,
+      reason: result.ok ? '考察通过，进入择岗；选定岗位后任命生效。'
+        : result.vacancyChecked && !result.called
+          ? '本年度补缺核验已完成：' + (result.reason || '暂无可任命席位') + '。'
+          : info.senior ? '未进入本轮录取范围，本年度不再重复考察。'
+          : '本次考察未通过。补齐短板、积累任职与政绩后再申请。'
+    });
+  }
   /* 只记录实际调用结果；canApply/prob 等阅读入口不产生诊断记录或掷骰。 */
   var tryPromotion = PR.tryPromote;
   PR.tryPromote = function (s, opt) {
     var result = tryPromotion(s, opt);
     if (ST.svc.career) ST.svc.career.attempt(s, opt, result);
+    snapshotFromResult(s, result);
     return result;
   };
 
@@ -967,9 +1029,9 @@
      * 重用 / 交流轮岗 / 边缘化 —— 6.2「届满一律平级，不降级」。 */
     var lim = PR.tenureLimit(s);
     var base = '届满 ' + lim + ' 年，';
-    if (ms.score >= OR.reuseAt) return { outcome: 'reuse', info: ms, reason: base + '综合分 ' + ms.score + ' ≥ ' + OR.reuseAt };
-    if (ms.score >= OR.stayAt) return { outcome: 'rotate', info: ms, reason: base + '综合分 ' + ms.score };
-    return { outcome: 'marginal', info: ms, reason: base + '综合分 ' + ms.score + ' < ' + OR.stayAt };
+    if (ms.score >= OR.reuseAt) return { outcome: 'reuse', info: ms, reason: base + '综合评价靠前，安排平级重用' };
+    if (ms.score >= OR.stayAt) return { outcome: 'rotate', info: ms, reason: base + '综合评价居中，安排交流轮岗' };
+    return { outcome: 'marginal', info: ms, reason: base + '综合评价靠后，转任二线岗位' };
   };
 
   /* ---------------- 平级三规则（用户 m15059：「只按公式出结果」） ----------------
@@ -1050,8 +1112,7 @@
      * 也动，但须满 2 年且概率触发，不机械）。 */
     if (lim > 0 && py >= 2 && (s.attrs.sub || 0) < 35 &&
         ST.svc.rng.stream(s, 'team-rotate').next() < 0.5) {
-      return { kind: 'rotate', reason: '班子磨合不畅（僚属团结 ' +
-        Math.round(s.attrs.sub || 0) + '），组织安排平级轮岗换环境' };
+      return { kind: 'rotate', reason: '班子磨合不畅，组织安排平级轮岗换环境' };
     }
     if (lim > 0 && py >= lim) {
       if (B[band] >= B[W.rotateBand || 'pass'])
@@ -1072,12 +1133,12 @@
       }
       var roll = p > 0 ? ST.svc.rng.stream(s, 'reuse').next() : 1;
       if (roll < p) {
-        return { kind: 'reuse', reason: '任职 ' + py + ' 年、绩效良好以上，综合分 ' + score.toFixed(2) +
-          ' 达到重用线 ' + at + ' → 平级重用', p: +p.toFixed(3), score: score };
+        return { kind: 'reuse', reason: '任职 ' + py + ' 年、绩效良好以上，综合评价靠前 → 平级重用',
+          p: +p.toFixed(3), score: score };
       }
       return { kind: 'stay', p: +p.toFixed(3), score: score, reason: p > 0
-        ? '综合分 ' + score.toFixed(2) + ' 达到重用线，本次考察未获重用'
-        : '综合分 ' + score.toFixed(2) + ' 未到重用线 ' + at };
+        ? '综合评价靠前，本次考察未获重用'
+        : '综合评价尚未靠前，本次不安排平级重用' };
     }
     return { kind: 'stay' };
   };

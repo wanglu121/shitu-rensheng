@@ -130,7 +130,8 @@
 
     /* ③ 养车 */
     if (d && d.car) {
-      var cu = C.carUpkeep[d.car.key] || C.carUpkeep.car_a;
+      /* 未知新车型按最高档估，不回落最低档少算养车钱 */
+      var cu = C.carUpkeep[d.car.key] || C.carUpkeep.car_d || C.carUpkeep.car_a;
       out.push({ key: 'car', name: '养车', amount: Math.round(cu * infl), note: d.car.name });
     }
 
@@ -241,6 +242,9 @@
     if (paid > 0) {
       E.spent += paid;
       if (ST.svc.asset && ST.svc.asset.spend) ST.svc.asset.spend(s, paid);
+      if (ST.svc.asset && ST.svc.asset.log)
+        ST.svc.asset.log(s, 'living', -paid,
+          '生活支出' + (short > 0 ? '（应付 ' + total + ' 元，实付 ' + paid + ' 元）' : ''));
     }
     E.lastTotal = total;
     E.lastPaid = paid;

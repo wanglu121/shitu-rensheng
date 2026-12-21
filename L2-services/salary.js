@@ -165,13 +165,19 @@
     if (s.pay) s.pay.daysPaid = (s.pay.daysPaid || 0) + 1;
     
     /* 公积金与年金入账 (m01849) */
+    var fund = 0, annuity = 0;
     if (ST.svc.asset && ST.svc.asset.init) {
       var a = ST.svc.asset.init(s);
       /* 假设公积金每月入账到手工资的 12%, 年金 4% (可后续调至 config) */
-      var fund = Math.round(v * 0.12), annuity = Math.round(v * 0.04);
+      fund = Math.round(v * 0.12); annuity = Math.round(v * 0.04);
       a.providentFund += fund;
       a.annuity += annuity;
       ST.svc.asset.income(s, fund + annuity);
+    }
+    /* 工资流水一条：amount 只记到手现金，公积金/年金在 note 里交代（非现金） */
+    if (v > 0 && ST.svc.asset && ST.svc.asset.log) {
+      ST.svc.asset.log(s, 'salary', v, '工资到账' +
+        (fund || annuity ? '（公积金 ' + fund + ' 元、年金 ' + annuity + ' 元另入账户）' : ''));
     }
     
     return v;
@@ -231,6 +237,8 @@
     out.subsidy = typeof earnedSubsidy === 'number' ? earnedSubsidy : SAL.yearEndSubsidy(s);
     s.money = (s.money || 0) + out.subsidy;
     if (ST.svc.asset && ST.svc.asset.income) ST.svc.asset.income(s, out.subsidy);
+    if (out.subsidy > 0 && ST.svc.asset && ST.svc.asset.log)
+      ST.svc.asset.log(s, 'salary', out.subsidy, '年终补贴到账');
 
     if (!s.pay) return out;
     out.bonusBefore = s.pay.perfBonus + s.pay.postBonus;

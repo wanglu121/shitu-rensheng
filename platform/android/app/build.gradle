@@ -81,7 +81,18 @@ android {
 tasks.register('syncWebAssets') {
     def repoRoot = file("$rootDir/../..")
     def assetsDir = file("$projectDir/src/main/assets")
+    /* 输入必须覆盖全部源码：此前只声明 index.html，只改 JS/CSS 时
+     * Gradle 判定 up-to-date 跳过同步，旧 assets 打进包（2026-12-21
+     * 真机新 UI 标签下仍是旧事项内容即此风险）。 */
     inputs.file(new File(repoRoot, 'index.html'))
+    inputs.file(new File(repoRoot, 'app.css'))
+    inputs.file(new File(repoRoot, 'ui.css'))
+    inputs.file(new File(repoRoot, 'boot.js'))
+    ['L0-config', 'L1-model', 'L2-services', 'L3-runtime', 'L4-view',
+     'L5-content', 'platform/shared', 'assets'].each { dir ->
+        def d = new File(repoRoot, dir)
+        if (d.isDirectory()) inputs.dir(d)
+    }
     outputs.dir(assetsDir)
     doLast {
         def html = new File(repoRoot, 'index.html').getText('UTF-8')

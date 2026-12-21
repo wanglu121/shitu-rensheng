@@ -138,7 +138,7 @@
         !objectFields(s, ['rng', 'pay', 'acc', 'entry', 'asset', 'family', 'skipLedger', 'evSkip',
           'evShow', 'fpShow', 'sceneShow', 'linkState', '_monthSrcUsed', 'panelBase', 'panelY0',
           'worldAxis', 'pendingReview', 'pendingOffer', 'perfPlan', 'over', 'stocks', 'careerDiag', 'riskLedger',
-          'caseFactShown', 'canon']) ||
+          'caseFactShown', 'canon', 'lastInspection']) ||
         !textFields(s.post, ['band', 'kind', 'title', 'deptName', 'lineOrg', 'sys', 'line',
           'prov', 'city', 'county', 'town', 'place']) ||
         !objectFields(s.post, ['org']) || !optional(s.post.clusters, strings) || !optional(s.post.hats,strings)) return false;
@@ -344,9 +344,36 @@
           return numbers(p, ['stage', 'total']) && textFields(p, ['name', 'ownerPlace', 'dept']) &&
             typeof p.own === 'boolean' && typeof p.done === 'boolean' && typeof p.scheduled === 'boolean';
         }) && numbers(r.perf, ['score', 'rawScore']) && typeof r.perf.band === 'string' &&
-        numbers(r.duties, ['count']) && obj(r.duties.byTier) && obj(r.panels) && diag(r.diagnosis) &&
+        numbers(r.duties, ['count']) && obj(r.duties.byTier) &&
+        ['total', 'personal', 'delegated', 'deferred', 'returned', 'meetingAbsent']
+          .every(function (k) { return optional(r.duties[k], num); }) &&
+        optional(r.duties.byAction, obj) && optional(r.duties.source, function (x) {
+          return typeof x === 'string'; }) &&
+        optional(r.cashBeforeSubsidy, num) && optional(r.cashAfterSubsidy, num) &&
+        optional(r.cashBasis, function (x) { return typeof x === 'string'; }) &&
+        optional(r.cashNote, function (x) { return typeof x === 'string'; }) &&
+        obj(r.panels) && diag(r.diagnosis) &&
         optional(r.governance, function (g) { return numbers(g, ['pol']); });
     })) return false;
+    if (s.lastInspection && !(date(s.lastInspection) &&
+        typeof s.lastInspection.ok === 'boolean' &&
+        optional(s.lastInspection.senior, function (x) { return typeof x === 'boolean'; }) &&
+        optional(s.lastInspection.seat, function (x) { return typeof x === 'string'; }) &&
+        ['rank', 'total', 'slots'].every(function (k) {
+          return optional(s.lastInspection[k], function (n) {
+            return Number.isInteger(n) && n > 0; });
+        }) &&
+        optional(s.lastInspection.strong, strings) &&
+        optional(s.lastInspection.weak, strings) &&
+        optional(s.lastInspection.reason, function (x) { return typeof x === 'string'; }) &&
+        optional(s.lastInspection.candidates, function (cs) {
+          return objects(cs) && cs.every(function (c) {
+            return typeof c.name === 'string' &&
+              optional(c.title, function (x) { return typeof x === 'string'; }) &&
+              optional(c.player, function (x) { return typeof x === 'boolean'; }) &&
+              c.score === undefined;
+          });
+        }))) return false;
     if (s.monthEvents != null) {
       var me = s.monthEvents;
       if (!obj(me) || !objects(me.items) || !objects(me.done) ||

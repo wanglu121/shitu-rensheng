@@ -57,7 +57,17 @@
     return a.income;
   };
 
-  /* 生活支出入账（expense.payMonth 扣款时调）：只累计，不写流水，避免每月一条刷屏 */
+  /* 资产流水统一入口：{y,m,kind,amount,note}，amount 带符号（入正出负；
+   * 旧条目多为正数幅度，kind/note 标明方向）。工资/生活/休整/股票走这里，
+   * 其余存量 push 点保持原样。 */
+  A.log = function (s, kind, amount, note) {
+    A.init(s);
+    s.assetLog.push({ y: s.date ? s.date.y : 0, m: s.date ? s.date.m : 0,
+      kind: kind, amount: Math.round(amount || 0), note: note || '' });
+  };
+
+  /* 生活支出累计（expense.payMonth 扣款时调）：累计与流水分开，
+   * 流水由调用方按具体名目用 A.log 记（生活/休整各一条）。 */
   A.spend = function (s, v) {
     var a = A.init(s);
     if (!(v > 0)) return a.spent;
@@ -701,6 +711,7 @@
     h.cost = (h.cost || 0) + cost;
     h.dirty = (h.dirty || 0) + use.illegal;          /* 这笔持仓里有多少是黑钱买的 */
     a.stocks[code] = h;
+    A.log(s, 'stock-buy', -cost, '买入' + chk.item.name + ' ' + qty + ' 股');
     return { ok: true, code: code, qty: qty, cost: cost, price: price, fromIllegal: use.illegal,
       msg: '买入' + chk.item.name + ' ' + qty + ' 股' };
   };
@@ -728,6 +739,8 @@
 
     s.money = A.cash(s) + gross;                      /* 卖票的钱是干净现金 */
     if (dirtyOut > 0) markDirty(s, dirtyOut);         /* 黑钱换过票，仍然要说明来路 */
+    A.log(s, 'stock-sell', gross, '卖出' + chk.item.name + ' ' + qty + ' 股（' +
+      (gross - costOut >= 0 ? '赚 ' : '亏 ') + Math.abs(gross - costOut) + ' 元）');
     return {
       ok: true, code: code, qty: qty, price: price, gross: gross,
       profit: gross - costOut, dirty: dirtyOut,
@@ -764,6 +777,7 @@
     h.cost = (h.cost || 0) + off.cost;
     h.dirty = (h.dirty || 0) + off.cost;               /* 全是黑钱 */
     a.stocks[off.code] = h;
+    A.log(s, 'stock-buy', -off.cost, '低价接股 ' + off.name + ' ' + off.qty + ' 股');
     a.favors += 1;
     a.offY = s.date.y;
     /* 低价接股（人情）＝廉政类（m17568 性质记账） */

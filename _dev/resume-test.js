@@ -13,10 +13,12 @@ function at(s, y, m) {
 const s = E.newRun(61120);
 EN.accept(s);
 const entry = JSON.parse(JSON.stringify(s.careerPosts[0]));
-eq(O.resume(s).length, 1, '入职只产生一个任职区间');
-eq(O.resume(s)[0].active, true, '现任区间显示至今');
-eq(O.resume(s)[0].end, null, '现任没有虚构结束日期');
-ok(O.resume(s)[0].title.endsWith('担任科员'), '入职履历保留实际科员职务');
+eq(O.resume(s).length, 2, '入职履历含教育一条与一个任职区间');
+eq(O.resume(s)[0].kind, '教育', '教育履历列在任职之前');
+ok(/毕业$/.test(O.resume(s)[0].title), '教育履历显示学历档位');
+eq(O.resume(s)[1].active, true, '现任区间显示至今');
+eq(O.resume(s)[1].end, null, '现任没有虚构结束日期');
+ok(O.resume(s)[1].title.endsWith('担任科员'), '入职履历保留实际科员职务');
 const originalPlace = ST.svc.postpath.placePath(s);
 at(s, 2, 6);
 ok(OF.makePending(s, 'promote'), '真实晋升候选可生成');

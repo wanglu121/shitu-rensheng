@@ -116,6 +116,8 @@ const spent = ST.svc.asset.init(resting).spent;
 ok(ST.svc.rest.apply(resting, 'rest').ok, '付费修养成功');
 eq(resting.money, 7000, '实际扣除修养费用');
 eq(resting.asset.spent - spent, 3000, '修养费用进入累计支出');
+ok((resting.assetLog || []).some(x => x.kind === 'rest' && x.amount === -3000),
+  '休整费用记入资产流水');
 const afterRest = JSON.stringify(resting);
 eq(ST.svc.rest.apply(resting, 'sanatorium').ok, false, '同月不能重复付费休整');
 eq(JSON.stringify(resting), afterRest, '重复休整不重复扣款或记账');

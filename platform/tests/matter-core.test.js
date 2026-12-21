@@ -15,8 +15,8 @@ function run() {
 
   const s = {}; MC.init(s); const core = s.core2; core.month = 1;
   const agenda = MC.buildAgenda(core);
-  t('月度收件箱6件且注意力预算3点未预扣', agenda.length === 6 && core.agenda.inboxSize === 6 &&
-    core.agenda.attentionBudget === 3 && core.agenda.attentionUsed === 0 && core.agenda.attentionRemaining === 3);
+  t('主官月度收件箱6选4且亲办件数未预扣', agenda.length === 6 && core.agenda.inboxSize === 6 &&
+    core.agenda.attentionBudget === 4 && core.agenda.attentionUsed === 0 && core.agenda.attentionRemaining === 4);
   t('事项实体含座位/参与者/资源/期限/历史',
     agenda.every(m => m.id && m.seedId && m.source && m.seat && m.actors.length &&
       m.resources && m.deadlineMonth && m.history.length && Array.isArray(m.consequences)));
@@ -44,8 +44,8 @@ function run() {
   const s2 = {}; MC.init(s2); const core2 = s2.core2; core2.month = 1;
   const first = MC.buildAgenda(core2);
   t('收件箱大于亲自办理能力形成取舍',
-    first.length === 6 && core2.agenda.attentionBudget === 3 &&
-    first.reduce((n, m) => n + MC.attentionCostOf(m), 0) > 3);
+    first.length === 6 && core2.agenda.attentionBudget === 4 &&
+    first.reduce((n, m) => n + MC.attentionCostOf(m), 0) > 4);
 
   const s3 = {}; MC.init(s3); const core3 = s3.core2; core3.month = 1;
   const seedMatter = MC.buildAgenda(core3).find(m => m.weight >= 3) || MC.buildAgenda(core3)[0];
@@ -97,16 +97,15 @@ function run() {
   proj.status = 'operating'; proj.progress = 100; MC.syncProjectMatter(cp, proj.id);
   t('项目状态与Matter状态同步', MC.findMatter(cp, proj.projectMatterId).status === 'monitoring');
 
-  /* 突发抢占但不删除被挤事项。 */
+  /* 突发层独立通道：不进收件箱、不挤普通事项、不占名额。 */
   const si = {}; MC.init(si); const ci = si.core2; ci.month = 1;
   const before = MC.buildAgenda(ci).map(m => m.id);
-  const displacedId = before[before.length - 1];
-  const riskBefore = ci.ledgers.risk;
   const interrupt = MC.createInterrupt(ci, { title: '养老机构夜间失火', body: '需要立即疏散并核查值守。' });
-  const displaced = MC.findMatter(ci, displacedId);
-  t('突发抢占议程且被挤事项延期升风险',
-    ci.agenda.matterIds[0] === interrupt.id && !ci.agenda.matterIds.includes(displacedId) &&
-    displaced && displaced.deferrals >= 1 && displaced.status === 'escalated' && ci.ledgers.risk > riskBefore);
+  t('突发独立通道不挤收件箱不占名额',
+    ci.agenda.matterIds.join() === before.join() &&
+    (ci.agenda.incidentIds || []).includes(interrupt.id) &&
+    interrupt.attentionCost === 0 && MC.attentionCostOf(interrupt) === 0 &&
+    MC.disposeMatter(ci, interrupt, 'defer-observe').ok === false);
 
   /* 日常自动结算，只异常升级。首月适应最多2件+真实事项，异常入箱用次月验。 */
   const sr = {}; MC.init(sr); const cr = sr.core2; cr.month = 2;
@@ -192,9 +191,12 @@ function run() {
   MC.resolveMatter(cc, delayC, delayC.options.find(o => o.strategy === 'delay'));
   MC.advanceMonth(cc, 1); MC.advanceMonth(cc, 1); MC.advanceMonth(cc, 1);
   cc.ledgerEntries.forEach(e => sources.add(e.source));
+  /* 突发不再挤占普通事项（无 emergency-displacement），处置本身入账。 */
+  MC.resolveMatter(ci, interrupt, interrupt.options[0]);
   t('授权/突发/日常/后果等路径都走sourced ledger',
-    ['meeting-authorization', 'emergency-displacement', 'routine-anomaly', 'consequence-due']
-      .every(x => sources.has(x)));
+    ['meeting-authorization', 'routine-anomaly', 'consequence-due']
+      .every(x => sources.has(x)) &&
+    ci.ledgerEntries.some(e => e.matterId === interrupt.id && e.source && e.reason));
 
   const matterSrc = fs.readFileSync(path.join(__dirname, '../../L2-services/matter-core.js'), 'utf8');
   /* 方案A：旧档位结算文件已全删，新核心不引用。 */
@@ -299,11 +301,11 @@ function run() {
     ['县民政局长', { band: 'county', kind: 'chief', title: '局长', deptName: '临湖县民政局', sys: 'gov', org: { top: '临湖县民政局', band: 'county' } }, 7],
     ['县财政局长', { band: 'county', kind: 'chief', title: '局长', deptName: '临湖县财政局', sys: 'gov', org: { top: '临湖县财政局', band: 'county' } }, 7],
     ['县司法副局长', { band: 'county', kind: 'deputy', title: '副局长', deptName: '临湖县司法局', sys: 'gov', org: { top: '临湖县司法局', band: 'county' } }, 7],
-    ['县民政内设科长', { band: 'county', kind: 'inner', title: '科长', deptName: '临湖县民政局', sys: 'gov', org: { top: '临湖县民政局', mid: '社会救助科', band: 'county' } }, 5],
-    ['乡镇科员', { band: 'town', kind: 'staff', title: '科员', deptName: '青山镇人民政府', sys: 'gov', org: { top: '青山镇人民政府', band: 'town' } }, 5],
+    ['县民政内设科长', { band: 'county', kind: 'inner', title: '科长', deptName: '临湖县民政局', sys: 'gov', org: { top: '临湖县民政局', mid: '社会救助科', band: 'county' } }, 7],
+    ['乡镇科员', { band: 'town', kind: 'staff', title: '科员', deptName: '青山镇人民政府', sys: 'gov', org: { top: '青山镇人民政府', band: 'town' } }, 6],
     ['街道主任', { band: 'county', kind: 'chief', title: '主任', deptName: '望岳街道办事处', sys: 'gov', platformType: 'street', org: { top: '望岳街道办事处', band: 'county' } }, 7],
     ['市教育局长', { band: 'city', kind: 'chief', title: '局长', deptName: '安平市教育局', sys: 'gov', org: { top: '安平市教育局', band: 'city' } }, 7],
-    ['省厅处长', { band: 'province', kind: 'inner', title: '处长', deptName: '河东省民政厅', sys: 'gov', org: { top: '河东省民政厅', mid: '社会救助处', band: 'province' } }, 5]
+    ['省厅处长', { band: 'province', kind: 'inner', title: '处长', deptName: '河东省民政厅', sys: 'gov', org: { top: '河东省民政厅', mid: '社会救助处', band: 'province' } }, 7]
   ];
   const sampled = samplePosts.map(([name, post, expect]) => {
     const st = postState(post);
@@ -322,7 +324,7 @@ function run() {
       x.me.attentionBudget === x.profile.attention &&
       x.me.attentionRemaining === x.profile.attention &&
       x.ins.filter(i => !i.briefing).every(i => i.inbox && i.attentionRemaining === x.profile.attention &&
-        i.dispositionOpts.length === 4) &&
+        i.dispositionOpts.length === (i.isMeeting ? 0 : 4)) &&
       x.ins[x.ins.length - 1].attentionCost === 0 &&
       ST.svc.gen.slotsLeft(x.st) === x.expect));
   const allText = sampled.flatMap(x => x.ins.map(i =>
@@ -333,7 +335,9 @@ function run() {
       i.title.includes(i.adapter.crossLineRole))));
   t('亲自选项无旧逐卡委托且处置选项单列', !/委托|交办给|还没共过事/.test(allText) &&
     sampled.every(x => x.ins.filter(i => !i.briefing).every(i =>
-      i.personalOpts.length === 4 && i.dispositionOpts.length === 4 && i.opts.length === 8 &&
+      i.personalOpts.length === 4 &&
+      i.dispositionOpts.length === (i.isMeeting ? 0 : 4) &&
+      i.opts.length === (i.isMeeting ? 4 : 8) &&
       i.dispositionOpts.every(o => o.attentionCost === 0 && o.available))));
   t('新议程正文无填充词', !/原件|缺页|个工作日|份材料|销号|台账|职责：|\{[^}]+\}/.test(allText));
 
@@ -413,7 +417,7 @@ function run() {
   const ministryState = postState({ band: 'central', kind: 'inner', title: '处长',
     deptName: '民政部', sys: 'gov', org: { top: '民政部', mid: '社会救助司', band: 'central' } });
   const ministryIns = ST.svc.gen.instances(ministryState);
-  t('部委处长收件箱4件精力3格', ministryIns.filter(i => !i.briefing).length === 4 &&
+  t('部委处长内设6选3', ministryIns.filter(i => !i.briefing).length === 6 &&
     ministryIns[0].attentionBudget === 3 &&
     ministryIns[ministryIns.length - 1].briefing);
   const archetypeA = MC.extractSeed({ id: 'a', line: 'justice', title: '司法所建设：现在能算办完吗' });
@@ -446,31 +450,95 @@ function run() {
   const deputyProfile = MC.seatProfileFor({ line: 'justice', band: 'county', kind: 'deputy', scope: 'department' });
   const innerProfile = MC.seatProfileFor({ line: 'mca', band: 'county', kind: 'inner', scope: 'inner' });
   const staffProfile = MC.seatProfileFor({ line: 'gov', band: 'town', kind: 'staff', scope: 'staff' });
-  t('座位收件箱/精力规格主官6/3副职6/3内设科员4/3县长书记8/4',
-    chiefProfile.inboxSize === 6 && chiefProfile.attention === 3 &&
+  t('几选几规格科员5选3内设副职6选3主官6选4班子正职8选4',
+    chiefProfile.inboxSize === 6 && chiefProfile.attention === 4 &&
     deputyProfile.inboxSize === 6 && deputyProfile.attention === 3 &&
-    innerProfile.inboxSize === 4 && innerProfile.attention === 3 &&
-    staffProfile.inboxSize === 4 && staffProfile.attention === 3 &&
-    headProfile.inboxSize >= 7 && headProfile.inboxSize <= 8 && headProfile.attention === 4 &&
-    secretaryProfile.inboxSize >= 7 && secretaryProfile.inboxSize <= 8 && secretaryProfile.attention === 4);
+    innerProfile.inboxSize === 6 && innerProfile.attention === 3 &&
+    staffProfile.inboxSize === 5 && staffProfile.attention === 3 &&
+    headProfile.inboxSize === 8 && headProfile.attention === 4 &&
+    secretaryProfile.inboxSize === 8 && secretaryProfile.attention === 4);
+
+  /* 会议选法占额：沟通/圆融占亲办1件，硬推/暂缓不占，未办自动缺席。 */
+  function secretaryMonth() {
+    const st = {}; MC.init(st); const c = st.core2; c.month = 1;
+    const prof = MC.seatProfileFor({ line: 'party-lead', band: 'county',
+      kind: 'chief', scope: 'committee', sys: 'party', title: '县委书记' });
+    c.seatProfile = prof; c.seatProfileId = prof.id;
+    const ag = MC.buildAgenda(c, prof);
+    return { st, c, prof, meeting: ag.find(m => MC.isMeetingMatter(m)) };
+  }
+  const meetCostCase = secretaryMonth();
+  t('会议沟通圆融占1件硬推暂缓不占',
+    !!meetCostCase.meeting &&
+    meetCostCase.meeting.options.every(o =>
+      MC.attentionCostOf(meetCostCase.meeting, o) ===
+        (o.strategy === 'robust' || o.strategy === 'harmonious' ? 1 : 0)) &&
+    MC.attentionCostOf(meetCostCase.meeting) === 0 &&
+    meetCostCase.c.agenda.meetingTotal >= 1);
+  const meetRobust = secretaryMonth();
+  MC.handleInboxMonth(meetRobust.c, 'robust', null);
+  t('会议沟通亲办扣1件并记会议已办',
+    meetRobust.meeting.handling && meetRobust.meeting.handling.action === 'personal' &&
+    meetRobust.meeting.handling.attentionCost === 1 &&
+    meetRobust.c.agenda.meetingHandledIds.includes(meetRobust.meeting.id));
+  const meetFull = secretaryMonth();
+  meetFull.c.agenda.attentionUsed = meetFull.c.agenda.attentionBudget;
+  meetFull.c.agenda.attentionRemaining = 0;
+  MC.handleInboxMonth(meetFull.c, 'robust', null);
+  t('亲办满额时会议沟通不可透支转自动缺席',
+    meetFull.meeting.handling && meetFull.meeting.handling.action === 'meeting-absent' &&
+    meetFull.meeting.meeting.absent === true &&
+    meetFull.c.health === 90);
+  const meetHard = secretaryMonth();
+  meetHard.c.agenda.attentionUsed = meetHard.c.agenda.attentionBudget;
+  meetHard.c.agenda.attentionRemaining = 0;
+  MC.handleInboxMonth(meetHard.c, 'aggressive', null);
+  t('亲办满额时会议硬推不占额仍可表决',
+    meetHard.meeting.handling && meetHard.meeting.handling.action === 'personal' &&
+    meetHard.meeting.handling.attentionCost === 0 &&
+    meetHard.c.agenda.attentionUsed === meetHard.c.agenda.attentionBudget);
+  const meetIgnore = secretaryMonth();
+  MC.advanceMonth(meetIgnore.c, 20261218);
+  t('会议未办进下月自动缺席委托投票',
+    meetIgnore.meeting.handling &&
+    meetIgnore.meeting.handling.action === 'meeting-absent' &&
+    meetIgnore.meeting.handling.automatic === true &&
+    meetIgnore.meeting.meeting.delegated === true);
+  /* 高配副职兼下级班子正职按班子正职8选4，配比不被6件箱截断。 */
+  const gaopeiQuotaState = {}; MC.init(gaopeiQuotaState); gaopeiQuotaState.core2.month = 1;
+  const gaopeiQuotaProfile = MC.seatProfileFor({ line: 'gov', band: 'city',
+    kind: 'deputy', scope: 'government', sys: 'gov', title: '副市长兼临河县委书记' });
+  const gaopeiQuotaAgenda = MC.buildAgenda(gaopeiQuotaState.core2, gaopeiQuotaProfile);
+  t('高配副职兼县委书记8选4且配比完整',
+    gaopeiQuotaAgenda.length === 8 && gaopeiQuotaState.core2.agenda.inboxSize === 8 &&
+    gaopeiQuotaState.core2.agenda.attentionBudget === 4 &&
+    gaopeiQuotaState.core2.agenda.composition.identity.line === 4 &&
+    gaopeiQuotaState.core2.agenda.composition.identity.team === 2 &&
+    gaopeiQuotaState.core2.agenda.composition.identity.cross === 2);
+  /* 大事占1件、后果放大：同选项账目增量为普通事项的1.6倍。 */
+  function majorDelta(major) {
+    const st = {}; MC.init(st); const c = st.core2; c.month = 1;
+    const m = MC.createMatter(c, { seedId: 'major-amp-' + major, title: '放大测试',
+      body: 'x', source: 'test', status: 'active', weight: major ? 3 : 1,
+      major, options: [{ label: '定案', strategy: 'robust',
+        effects: { perf: 80, trust: 2, rep: -1 } }] });
+    MC.resolveMatter(c, m, m.options[0]);
+    const entry = c.ledgerEntries[c.ledgerEntries.length - 1];
+    return { cost: MC.attentionCostOf(m), trust: entry.delta.trust };
+  }
+  const majorAmp = majorDelta(true), plainAmp = majorDelta(false);
+  t('大事占亲办1件且后果放大1.6倍',
+    majorAmp.cost === 1 && plainAmp.cost === 1 &&
+    Math.abs(majorAmp.trust / plainAmp.trust - MC.MAJOR_EFFECT_FACTOR) < 0.01);
 
   const attState = postState(samplePosts[0][1]);
   /* 首月适应最多2件，大事注意力用次月议程验。 */
   attState.core2.month = 2; attState.core2.agenda = null; attState.core2.supplyKey = null;
-  const attIns0 = ST.svc.gen.instances(attState).filter(i => !i.briefing);
-  const attMajorIns = attIns0.find(i => i.attentionCost === 2);
+  const attIns0 = ST.svc.gen.instances(attState).filter(i => !i.briefing && !i.isMeeting);
+  const attMajorIns = attIns0.find(i => i.major) || attIns0[0];
   const majorRec = MC.resolveInstance(attState, attMajorIns.uid, 0);
-  const attIns1 = ST.svc.gen.instances(attState).filter(i => !i.briefing && !i.done);
-  const secondMajor = attIns1.find(i => i.attentionCost === 2);
-  const blockedPersonal = secondMajor ? MC.resolveInstance(attState, secondMajor.uid, 0) : null;
-  const dispIdx = secondMajor ? secondMajor.opts.findIndex(o => o.core2Disposition === 'delegate-deputy') : -1;
-  const dispRec = secondMajor ? MC.resolveInstance(attState, secondMajor.uid, dispIdx) : null;
-  t('大事亲自办耗2且注意力不足时只能处置',
-    !!majorRec && majorRec.attentionCost === 2 && majorRec.attentionRemaining === 1 &&
-    !!secondMajor && secondMajor.personalAvailable === false && blockedPersonal === null &&
-    !!dispRec && dispRec.disposition === 'delegate-deputy' && dispRec.attentionRemaining === 1 &&
-    attState.core2.ledgerEntries.some(e => e.source === 'disposition-delegate-deputy') &&
-    attState.core2.consequences.some(c => c.kind === 'disposition-return' && c.status === 'pending'));
+  t('大事占亲办1件',
+    !!majorRec && majorRec.attentionCost === 1);
 
   function dispositionCase(action) {
     const st = {}; MC.init(st); const c = st.core2; c.month = 1;
@@ -504,7 +572,7 @@ function run() {
       const r = MC.processDispositionReturn(c, m, action);
       if (r && !outcomes.includes(r.outcome)) outcomes.push(r.outcome);
       if (action === 'push-downward' && r && r.outcome === 'downward-dragged-bigger') {
-        outcomes.push('grown:' + (m.attentionCost === 2 && m.urgency > 50));
+        outcomes.push('grown:' + (m.attentionCost === 1 && m.major && m.urgency > 50));
       }
     }
     return outcomes;
@@ -540,21 +608,30 @@ function run() {
   const emergState = postState(samplePosts[0][1]);
   emergState.core2.month = 2; emergState.core2.agenda = null; emergState.core2.supplyKey = null;
   let emergIns = ST.svc.gen.instances(emergState).filter(i => !i.briefing);
-  const emergMajor = emergIns.find(i => i.attentionCost === 2);
+  const emergMajor = emergIns.find(i => i.major) || emergIns[0];
   MC.resolveInstance(emergState, emergMajor.uid, 0);
-  emergIns = ST.svc.gen.instances(emergState).filter(i => !i.briefing && !i.done);
-  const emergOrdinary = emergIns.find(i => i.attentionCost === 1);
-  if (emergOrdinary) MC.resolveInstance(emergState, emergOrdinary.uid, 0);
+  const emergDoneUids = new Set([emergMajor.uid]);
+  for (let k = 0; k < 8 &&
+      emergState.core2.agenda.attentionUsed < emergState.core2.agenda.attentionBudget; k++) {
+    const left = ST.svc.gen.instances(emergState)
+      .filter(i => !i.briefing && !i.done && !i.isMeeting && i.personalAvailable &&
+        !emergDoneUids.has(i.uid));
+    if (!left.length) break;
+    emergDoneUids.add(left[0].uid);
+    MC.resolveInstance(emergState, left[0].uid, 0);
+  }
   const emergInterrupt = MC.createInterrupt(emergState.core2,
     { title: '突发测试', body: '必须立即处置。' });
   const emergInstance = ST.svc.gen.instances(emergState)
     .find(i => i.matterId === emergInterrupt.id);
   const emergRec = emergInstance ? MC.resolveInstance(emergState, emergInstance.uid, 0) : null;
-  t('突发抢注意力可透支亲自处置',
-    !!emergInstance && emergInstance.incident && emergInstance.attentionCost === 2 &&
-    emergInstance.personalAvailable && !!emergRec &&
-    emergState.core2.agenda.attentionUsed > emergState.core2.agenda.attentionBudget &&
-    emergState.core2.agenda.attentionRemaining === 0);
+  t('突发亲办满额也可办且不占名额不扣健康',
+    !!emergInstance && emergInstance.incident && emergInstance.attentionCost === 0 &&
+    emergInstance.personalAvailable && emergInstance.dispositionOpts.length === 0 &&
+    !!emergRec && emergRec.noSlot === true &&
+    emergState.core2.agenda.attentionUsed === emergState.core2.agenda.attentionBudget &&
+    emergState.core2.agenda.attentionRemaining === 0 &&
+    emergState.core2.health === 90);
 
   const ignoreState = {}; MC.init(ignoreState); const ignoreCore = ignoreState.core2;
   ignoreCore.month = 1;
@@ -1734,7 +1811,7 @@ function run() {
     team.members.every(m => m.title && m.portfolio && m.trait && typeof m.relation === 'number') &&
     team.members.filter(m => m.isPlayer).length === 1 &&
     team.members.some(m => m.role === 'head' && m.party && m.gov));
-  t('县班子名册对齐F8：政府办/党委办列席、专职副书记兼政法、常委副县长与公安副县长',
+  t('县班子名册对齐F8：政府办/委员会办列席、专职副书记兼政法、常委副县长与公安副县长',
     team.members.length === 15 &&
     team.members.filter(m => m.standing).length === 9 &&
     team.members.some(m => m.role === 'govOffice' && m.title === '县政府办公室主任' &&
@@ -2249,7 +2326,9 @@ function run() {
     chairmanNonLine.every(m => m.tier === 'central') &&
     chairmanRun.core.matters.filter(m => m.channel === 'nonline')
       .every(m => MC.identityClassOf(chairmanRun.core, m) === 'team') &&
-    new Set(chairmanNonLine.map(m => m.category)).size >= 4);
+    /* 围猎/危机已拆入突发层，普通非条线只剩人事/运转/联动三类 */
+    new Set(chairmanNonLine.map(m => m.category)).size >= 3 &&
+    chairmanNonLine.every(m => ['personnel','operations','linkage'].includes(m.category)));
   const temptRun = runMonths({ line: 'party-lead', band: 'county', kind: 'chief',
     scope: 'committee', sys: 'party', title: '县委书记' }, 12);
   const temptMatter = MC.createNonLineMatter(temptRun.core,

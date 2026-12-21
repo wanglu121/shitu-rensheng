@@ -1,6 +1,6 @@
 'use strict';
-/* 月度节奏 + 首月适应验证（2026-12-21 wang 批准）：
- * 1 首月适应 1-2 件、其余真实事项，选项分化；
+/* 月度节奏 + 首月供给验证（2026-12-21 wang 批准，后同日删适应事项）：
+ * 1 首月适应 0 件、全真实事项；
  * 2 未亲办进下月自动交办/暂缓（按性质），入账+后果队列；
  * 3 供给满箱、后果回箱、策略分叉不回退；
  * 4 科员座位前3个月随机原文（不精选，种子固定可复现）打印供报告引用。
@@ -28,11 +28,11 @@ const firstMonth = seats.map(([label, input]) => {
   const s = fresh(1); const profile = MC.seatProfileFor(input);
   const agenda = MC.buildAgenda(s.core2, profile);
   const adapt = agenda.filter(m => m.channel === 'adaptation');
-  check(adapt.length >= 1 && adapt.length <= 2, label + '首月适应1-2件', String(adapt.length));
+  check(adapt.length === 0, label + '首月适应0件', String(adapt.length));
   check(agenda.length === (profile.inboxSize || 6), label + '首月满箱', agenda.length + '/' + profile.inboxSize);
-  check(agenda.some(m => m.channel !== 'adaptation'), label + '首月有真实事项');
-  const optSets = adapt.map(m => m.options.map(o => o.label).join('|'));
-  check(new Set(optSets).size === optSets.length, label + '适应选项互不相同');
+  check(agenda.every(m => m.channel !== 'adaptation'), label + '首月全真实事项');
+  const optSets = agenda.map(m => MC.optionsForMatter(m).map(o => o.label).join('|'));
+  check(new Set(optSets).size === optSets.length, label + '首月选项组互不相同');
   return { seat: label, inbox: agenda.length, adaptation: adapt.length,
     titles: agenda.map(m => (m.channel === 'adaptation' ? '[适应] ' : '') + m.title) };
 });
@@ -92,6 +92,41 @@ for (let m = 1; m <= 3; m++) {
   MC.handleInboxMonth(clerk.core2, 'robust', null);
   MC.advanceMonth(clerk.core2, 20261218);
 }
+
+/* 5 几选几配额核 + 会议选法占额（2026-12-21 裁定） */
+const quotaCases = [
+  ['科员5选3', { line: 'hrss', band: 'city', kind: 'clerk', scope: 'staff', sys: 'gov' }, 5, 3],
+  ['内设6选3', { line: 'mca', band: 'province', kind: 'inner', scope: 'inner', sys: 'gov' }, 6, 3],
+  ['副职6选3', { line: 'mca', band: 'county', kind: 'deputy', scope: 'department', sys: 'gov' }, 6, 3],
+  ['主官6选4', { line: 'mca', band: 'county', kind: 'chief', scope: 'department', sys: 'gov' }, 6, 4],
+  ['班子正职8选4', { line: 'party-lead', band: 'county', kind: 'chief', scope: 'committee', sys: 'party', title: '县委书记' }, 8, 4]
+];
+quotaCases.forEach(([label, input, inbox, quota]) => {
+  const prof = MC.seatProfileFor(input);
+  check(prof.inboxSize === inbox && prof.attention === quota, label,
+    prof.inboxSize + '选' + prof.attention);
+});
+const secState = fresh(1);
+const secProfile = MC.seatProfileFor(quotaCases[4][1]);
+secState.core2.seatProfile = secProfile; secState.core2.seatProfileId = secProfile.id;
+const secAgenda = MC.buildAgenda(secState.core2, secProfile);
+const secMeeting = secAgenda.find(m => MC.isMeetingMatter(m));
+check(!!secMeeting, '书记首月有会议事项');
+if (secMeeting) {
+  check(secMeeting.options.every(o =>
+    MC.attentionCostOf(secMeeting, o) ===
+      (o.strategy === 'robust' || o.strategy === 'harmonious' ? 1 : 0)),
+    '会议沟通圆融占1件硬推暂缓不占');
+  MC.advanceMonth(secState.core2, 20261218);
+  check(secMeeting.handling && secMeeting.handling.action === 'meeting-absent',
+    '会议未办自动缺席委托投票');
+}
+const gaopeiState = fresh(1);
+const gaopeiProfile = MC.seatProfileFor({ line: 'gov', band: 'city', kind: 'deputy',
+  scope: 'government', sys: 'gov', title: '副市长兼临河县委书记' });
+const gaopeiAgenda = MC.buildAgenda(gaopeiState.core2, gaopeiProfile);
+check(gaopeiAgenda.length === 8 && gaopeiState.core2.agenda.attentionBudget === 4,
+  '高配副职兼县委书记8选4', gaopeiAgenda.length + '/' + gaopeiState.core2.agenda.inboxSize);
 
 console.log(JSON.stringify({ firstMonth, autoMix,
   supply: { fullMonths, totalMonths, returns }, achievement: ach,

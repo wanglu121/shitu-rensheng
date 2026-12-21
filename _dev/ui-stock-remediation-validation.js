@@ -20,9 +20,14 @@ function check(ok, name) {
 ['function navList', 'function navItem', 'function toggleAmb', 'function attrCard',
  'function statStrip', 'function peersModal', 'function morePane', 'function boardPane',
  'var NAV =', "'待接'"].forEach(t => check(!app.includes(t), '死代码删除 ' + t));
-// 功能接回
-['全部档案 ›', '地方看板',
- '处分与审查记录 ›'].forEach(t => check(app.includes(t), '入口接回 ' + t));
+// 功能接回（2026-12-21 重复入口删除后口径：档案页签即全部、
+ // 关键人物接真实名单、地方指标并入治理横行）
+['关键人物', 'keyPeopleGroups', '上级与人脉',
+ '处分记录'].forEach(t => check(app.includes(t), '入口接回 ' + t));
+['全部档案 ›', 'function openArchive',
+ 'function openBoard',
+ 'function openPunishSheet']
+ .forEach(t => check(!app.includes(t), '重复入口删除 ' + t));
 // 防重与锁定
 check(app.includes('var done = false;'), 'confirmSheet 防重复');
 check(app.includes('data-locked'), '开局锁定弹窗');
@@ -36,7 +41,7 @@ check(ev.includes('暂不可办理：'), '锁定卡点击反馈');
 check(ev.includes('ev-blockers'), '阻断横幅置顶容器');
 check(!ev.includes("'处置：' + optLabel"), '选项前缀删除');
 check(ev.includes('opt-armed'), '违规选项二次确认');
-check(ev.includes('不占本月日常件数'), '突发文案一致');
+check(ev.includes('不占本月亲办件数'), '突发文案一致');
 // 存档
 check(save.includes('corrupted: true'), '损坏存档可见');
 check(app.includes('读取这一局'), '读档按钮文案');

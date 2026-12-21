@@ -2007,7 +2007,7 @@
     }
     var pack = AP.build(s, c, from);
     pack.kind = '任免';
-    pack.procedure = '任前公示5个工作日，公示无异议后组织谈话、宣布任命。';
+    pack.procedure = '任命按程序办理，选定后下发任命通知并生效。';
     pack.note = (pack.note ? pack.note + '；' : '') + pack.procedure;
     pack.dateText = AP.yearOf(s) + '年' + ((s.date && s.date.m) || 1) + '月';
     /* 新岗位在组委会里有席位时，另附一份内部任免文书（组委会任免由批准的

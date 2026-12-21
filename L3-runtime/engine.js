@@ -99,9 +99,49 @@
      * 再投放本月 8 件事。重摇/改选岗位走 entry.resyncLine 的同款重建。 */
     if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
     refreshEvents(s);
+    archiveEntryDoc(s);
 
     return s;
   };
+
+  /* 初始入职任命归档：开局即有一纸任命文件进档案；重摇换岗时
+   * 替换旧入职文书（entry 标记），不叠加、不留过期岗位文书。 */
+  function archiveEntryDoc(s) {
+    if (!s || !s.post) return null;
+    var p = s.post;
+    var org = (p.org && p.org.top) || p.deptName || '';
+    /* 系统口 deptName 是简称（人民法院），发文机关补辖区全称，
+     * 内设机构（org.mid）不进发文机关。 */
+    if (ST.svc.postpath && ST.svc.postpath.orgPath) {
+      try {
+        var full = ST.svc.postpath.orgPath({ post: p, lv: s.lv, seed: s.seed }) || '';
+        var mid = p.org && p.org.mid;
+        if (mid && full.slice(-mid.length) === mid) full = full.slice(0, -mid.length);
+        if (full.length > org.length) org = full;
+      } catch (e) { /* 简称兜底 */ }
+    }
+    var disp = ST.svc.postpath && ST.svc.postpath.display
+      ? ST.svc.postpath.display(s) : (org + (p.title || ''));
+    var year = ST.cfg.calendar && ST.cfg.calendar.yearOf
+      ? ST.cfg.calendar.yearOf(s) : ((s.baseYear || 2026) + ((s.date && s.date.y) || 1) - 1);
+    var body = '经研究决定，分配' + (s.name || '') + '同志到' + disp + '工作。';
+    var doc = {
+      y: (s.date && s.date.y) || 1, m: (s.date && s.date.m) || 1,
+      kind: '任免', entry: true,
+      title: '关于' + (s.name || '') + '同志入职任命的通知',
+      no: '', org: org, body: body,
+      dateText: year + '年' + (((s.date && s.date.m) || 1)) + '月',
+      to: org ? org + '各科室：' : '',
+      label: '【入职任命文件】', type: 'entry',
+      seal: org ? org + '（印章）' : '',
+      summary: org + ' · 入职任命：' + disp,
+      text: org + '　' + body
+    };
+    s.docs = (s.docs || []).filter(function (d) { return !d.entry; });
+    s.docs.unshift(doc);
+    return doc;
+  }
+  E.archiveEntryDoc = archiveEntryDoc;
 
   /* 9 格政府面板初值。层级 → 区间；无区间时退回 init。
    * 一致性口径（用户 m05026）：GDP 为锚 → 财政收入按 gdpShare 推得并夹到本级区间 →
@@ -301,12 +341,15 @@
     if (s.over) { E.finalizeOver(s); return { state: s, log: log, yearEnd: ye, over: s.over }; }
 
     /* 健康归零出局（2.5 结局第 3 档「鞠躬尽瘁」的触发口，2026-12-15 用户裁定加回）。
-     * 健康只减不增（3.1.1）、恢复全靠玩家主动休整（rest.js）。事件与 Δ 结算的
+     * 健康是唯一长期身体数值：超额仅突发透支扣健康，恢复靠玩家主动
+     * 休整（rest.js）；判定前先与 core.health 单账对账。事件与 Δ 结算的
      * 保护线把健康夹在 healthMin(10)——即「病倒住院」的边缘；到这一步还没把
      * 身体当回事（不来一次 rest/sanatorium），下月开局即倒在工作岗位上。
      * 优先级（2026-12-20 审计修复）：健康归零优先于同月到龄退休——倒在任上
      * 不是平安退休。待处理处分（未解除处分/待审查/待审证据）存在时不归
      * 「鞠躬尽瘁」，由 endingFor 首命中落「履薄而终」。 */
+    if (s.core2 && ST.svc.matterCore && ST.svc.matterCore.healthOf)
+      s.attrs.health = ST.svc.matterCore.healthOf(s.core2, s);
     if (s.attrs && typeof s.attrs.health === 'number' && s.attrs.health <= 10 /* healthMin 原 cfg.settle.guard，旧配置已退役 */) {
       E.finalizeOver(s, { reason: 'health' });
       log.push(RP.healthCollapse());
@@ -367,7 +410,15 @@
 
     /* 在建项目的月度财政影响：建设期出钱、建成后才回流（3.5.17） */
     /* 旧项目链月度财政已退役：长周期项目在 Matter core advanceProjects 中推进。 */
-    if (ST.svc.panel) ST.svc.panel.derive(s);
+    if (ST.svc.panel) {
+      if (ST.svc.panel.tickMonth) ST.svc.panel.tickMonth(s);
+      ST.svc.panel.derive(s);
+      if (ST.svc.panel.rotateRoster) {
+        var rot = ST.svc.panel.rotateRoster(s);
+        if (rot) log.push('人事调整：' + rot.dept + rot.title + '由' +
+          rot.from + '调整为' + rot.to + '。');
+      }
+    }
 
     // [M2] 月初：补投放事件、插入项目链节点
 
@@ -563,7 +614,7 @@
       + 0.40 * CL((0.012 - debtG) / 0.030, -1.5, 1.5);
     var partyChief = identity && identity.authority === 'party-chief', governed = [];
     if (partyChief) {
-      /* 党委主官考察实际部署、协调和督办，经济指标不直接当作其行政执行成绩。
+      /* 委员会主官考察实际部署、协调和督办，经济指标不直接当作其行政执行成绩。
        * 未形成落实证据的会议不计成功；同一个人多顶帽子只走一个年度口径。 */
       governed = (s.decisionCases || []).filter(function (c) {
         var last = c.history && c.history[c.history.length - 1];
@@ -640,7 +691,7 @@
     s.fame.chance = +chance.toFixed(3);
     if (ST.svc.rng.stream(s, 'fame').next() < chance) {
       s.fame.hit = true;
-      if (log) log.push(RP.fameHit(Math.round(risk), (chance * 100).toFixed(0)));
+      if (log) log.push(RP.fameHit());
     }
     return s.fame;
   };
@@ -908,8 +959,11 @@
     var pv = OF.pvOf(candidate);
     candidate.pv = pv.pv; candidate.pvParts = pv.parts;
     candidate.coreName = OF.coreName(candidate.core); candidate.signal = OF.signalOf(candidate);
+    if (OF.decorateCandidate) OF.decorateCandidate(s, candidate);
     s.pendingOffer = { type: type, list: [candidate], y: s.date.y, m: s.date.m,
-      payOnAppointment: true, targetLv: to };
+      payOnAppointment: true, targetLv: to,
+      footText: '选定一岗后任命生效；其余岗位随本轮择岗结束，不留待下一轮。',
+      note: '选定一岗后任命生效；其余岗位随本轮择岗结束，不留待下一轮。' };
     var applied = OF.apply(s, 0);
     if (!applied) s.pendingOffer = null;
     return !!applied;
@@ -939,8 +993,14 @@
       var placement = placing.idle ? 'idle' : 'active';
       var seats = PR.seniorAppointments(s, placement);
       if (!seats.length) return null;
+      seats.forEach(function (c) {
+        if (ST.svc.offers && ST.svc.offers.decorateCandidate)
+          ST.svc.offers.decorateCandidate(s, c);
+      });
       s.pendingOffer = { type: 'promote', list: seats, y: s.date.y, m: s.date.m,
-        targetLv: seats[0].lv, seniorYear: s.date.y, placement: placement, payOnAppointment: true };
+        targetLv: seats[0].lv, seniorYear: s.date.y, placement: placement, payOnAppointment: true,
+        footText: '选定一岗后任命生效；其余岗位随本轮择岗结束，不留待下一轮。',
+        note: '选定一岗后任命生效；其余岗位随本轮择岗结束，不留待下一轮。' };
       return { pending: s.pendingOffer, why: why };
     }
     if (PR.requiresVacancy(s.lv + 1) && result.skip) return null;
@@ -992,15 +1052,13 @@
     var participated = !!pr.called;
     if (participated) s._pwAttempts = (s._pwAttempts || 0) + 1;
     if (pr.vacancyChecked && !pr.called)
-      log.push(RP.vacancyCheck(pr.vacancyAttempt, Math.round(pr.opening * 100), pr.reason));
+      log.push(RP.vacancyCheck(pr.vacancyAttempt, pr.reason));
     if (pr.called) {
       var _R = cfg().ranks.byLv(s.lv + 1);
       if (pr.info.senior) log.push(RP.seniorExam(pr.seats.length > 1 ? pr.seats.length + ' 个可任命席位' :
-        pr.seat.deptName + ' · ' + pr.seat.title), pr.vacancyAttempt, Math.round(pr.opening * 100),
-        pr.info.S.toFixed(4), pr.rank, pr.info.standing.total, pr.info.standing.slots);
-      else log.push(RP.examInvite(pr.info.S.toFixed(2), _R.name, (pr.info.p * 100).toFixed(0),
-        pr.info.netBoost && pr.info.netBoost !== 1
-          ? '（上级信任 ' + Math.round(s.attrs.net) + ' → 过会系数 ×' + pr.info.netBoost.toFixed(2) + '）' : ''));
+        pr.seat.deptName + ' · ' + pr.seat.title, pr.vacancyAttempt,
+        pr.rank, pr.info.standing.total, pr.info.standing.slots));
+      else log.push(RP.examInvite(_R.name));
       if (promoted && pr.skip) {
         /* 破格提拔（P0637）：政绩与综合评价都过硬，再掷一次命中 → 越一级 */
         var _R2 = cfg().ranks.byLv(s.lv + 2);
@@ -1062,7 +1120,7 @@
       s.post.core = Math.min(0.50, +( (s.post.core || 0.30) + 0.10 ).toFixed(2));
       s._guizhangBoost = true;
       pushDoc(s, { kind: '任命', title: '任' + sec + '股长',
-        summary: '本部门自行任命：' + sec + '股长（虚线领导，主任科员职级不变，职位含量提升）' });
+        summary: '本部门自行任命：' + sec + '股长（虚线领导，主任科员职级不变）' });
       /* 部门自任股长也是一纸任命（2026-11-09）：按 E₁ 部门自任补一份红头入档。
        * addon=虚线加挂：正文只写「任」、不写「免去原任职务」。 */
       archiveRedDocs(s, 'reuse', { title: sec + '股长', kind: 'inner', addon: true });
@@ -1076,7 +1134,7 @@
       if (!participated) s._pwAttempts = (s._pwAttempts || 0) + 1;
       applyOutcome(s, { outcome: fw.kind, info: null, reason: fw.reason }, log);
     } else if (fw.reason) {
-      /* 进入过重用判定但未命中：把综合分与结论写进月报，玩家看得到为什么原地不动 */
+      /* 进入过重用判定但未命中：把定性结论写进月报，玩家看得到为什么原地不动 */
       log.push(RP.flatStay(fw.reason));
     }
     return { log: log, promoted: false, pr: pr };
@@ -1101,7 +1159,7 @@
         s.post.core = Math.min(1.00, +(s.post.core + 0.25).toFixed(2));
         E.stampTenure(s, 'post');
         if (ST.svc.salary) ST.svc.salary.markPostChange(s, 'reuse');
-        log.push(RP.reusePlaced(mv.reason, s.post.deptName || '', s.post.core));
+        log.push(RP.reusePlaced(mv.reason, s.post.deptName || ''));
         pushDoc(s, { kind: '重用', title: '平级重用', summary: '调整到' + (s.post.deptName || '重要岗位') + '，职级不变' });
       }
     } else if (mv.outcome === 'rotate') {
@@ -1150,13 +1208,19 @@
   }
 
   /* 无界面时（Node 跑批、冒烟测试）自动把待选岗位落定；
-   * mode: best=挑 pv 最高 / worst=最低 / rand=随机 */
+   * mode: best/worst 为内部跑批策略（按内部含量挑），展示序本身不按含量排。 */
   E.resolvePending = function (s, mode) {
     if (!s.pendingOffer) return null;
     var list = s.pendingOffer.list;
     var idx = 0;
     if (mode === 'rand') idx = Math.floor(ST.svc.rng.stream(s, 'pick').next() * list.length);
-    else if (mode === 'worst') idx = list.length - 1;   // 已按 pv 降序
+    else if (mode === 'best' || mode === 'worst') {
+      list.forEach(function (c, i) {
+        var v = typeof c.pv === 'number' ? c.pv : 0;
+        var cur = typeof list[idx].pv === 'number' ? list[idx].pv : 0;
+        if (mode === 'best' ? v > cur : v < cur) idx = i;
+      });
+    }
     var r = ST.svc.offers.apply(s, idx);
     /* 待择岗也可能是重用时，刷新一次职务显示 */
     if (ST.svc.postpath) ST.svc.postpath.refresh(s, false);
@@ -1196,6 +1260,8 @@
           y: s.date.y, m: s.date.m, kind: '任免',
           title: f.docTitle, no: f.docNo,
           org: f.org || '', body: f.body || '', dateText: f.dateText || '',
+          to: f.to || '', label: f.label || '', type: f.type || '',
+          seal: f.seal || '',
           summary: f.org + ' · ' + f.docTitle,
           text: f.org + '　' + f.docNo + '　' + (f.body || '')
         });
@@ -1244,6 +1310,8 @@
           y: s.date.y, m: s.date.m, kind: pack.kind || '免职',
           title: f.docTitle, no: f.docNo,
           org: f.org || '', body: f.body || '', dateText: f.dateText || '',
+          to: f.to || '', label: f.label || '', type: f.type || '',
+          seal: f.seal || '',
           summary: f.org + ' · ' + f.docTitle,
           text: f.org + '　' + f.docNo + '　' + (f.body || '')
         });

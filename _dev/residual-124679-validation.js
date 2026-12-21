@@ -119,7 +119,7 @@ const out = {};
     '晋升同步队列只记实际扣回');
 })();
 
-/* ---- 6 首月适应供给（2026-12-21 改：适应1-2件+真实事项） ---- */
+/* ---- 6 首月供给（2026-12-21 适应事项整删：首月全真实事项） ---- */
 (function () {
   const seats = [
     { label: '县委书记', input: { line: 'party-lead', band: 'county', kind: 'chief', scope: 'committee', sys: 'party', title: '县委书记' } },
@@ -134,9 +134,9 @@ const out = {};
     const adaptN = agenda.filter(m => m.channel === 'adaptation').length;
     const framework = agenda.filter(m =>
       FRAMEWORK.test(m.title + m.body)).length;
-    check(adaptN >= 1 && adaptN <= 2 &&
-      agenda.some(m => m.channel !== 'adaptation'),
-      seat.label + '首月适应1-2件+真实事项',
+    check(adaptN === 0 &&
+      agenda.every(m => m.channel !== 'adaptation'),
+      seat.label + '首月适应0件+全真实事项',
       agenda.map(m => m.channel + ':' + m.title).join(';'));
     check(agenda.length === (profile.inboxSize || 6),
       seat.label + '首月收件箱装满', agenda.length + '/' + profile.inboxSize);

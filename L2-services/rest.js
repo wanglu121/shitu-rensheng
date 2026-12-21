@@ -79,11 +79,26 @@
     var info = chk.info;
     s.money = Math.max(0, (s.money || 0) - info.cost);
     if (info.cost > 0 && ST.svc.asset && ST.svc.asset.spend) ST.svc.asset.spend(s, info.cost);
-    s.attrs.health = Math.min(100, (s.attrs.health || 0) + info.health);
+    if (info.cost > 0 && ST.svc.asset && ST.svc.asset.log)
+      ST.svc.asset.log(s, 'rest', -info.cost, '休整·' + nameOf(key));
+    /* 休整回健康走 core.health 单账（数据策略：健康单账）：
+     * 先对账外部 attrs 改动，再按实际回升量（封顶 100）入账，
+     * applyHealthDelta 双写 attrs.health 并落 healthLog 一条。 */
+    var gained = info.health;
+    if (s.core2 && ST.svc.matterCore && ST.svc.matterCore.applyHealthDelta) {
+      var mc = ST.svc.matterCore;
+      var before = mc.healthOf(s.core2, s);
+      gained = Math.min(100, before + info.health) - before;
+      mc.applyHealthDelta(s.core2, gained, s, '休整：' + nameOf(key));
+    } else {
+      var beforeAttrs = s.attrs.health || 0;
+      s.attrs.health = Math.min(100, beforeAttrs + info.health);
+      gained = s.attrs.health - beforeAttrs;
+    }
 
     var u = uid(s);
     u[key] = 1;
-    return { ok: true, health: s.attrs.health, cost: info.cost, gained: info.health };
+    return { ok: true, health: s.attrs.health, cost: info.cost, gained: gained };
   };
 
   ST.svc.rest = R;

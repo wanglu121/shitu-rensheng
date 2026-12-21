@@ -11,7 +11,7 @@
  *   ① 「所推各岗均为与玩家现职级相匹配（晋升类为高一职级）的合法职位，
  *      职级标注严格取自 3.3.7，不得臆造」
  *   ② 含金量 = 部门核心度 × 地区档位 × 是否领导职，量化为 pv（6.10）
- *   ③ 未选者不消耗、留池；选定并确认即生成任命通知（3.6）
+ *   ③ 选定并确认即生成任命通知（3.6）；未选岗位随本轮择岗结束，不留待下一轮
  *   ⑥ 机关与地区节点须在落点确定前先行物化
  * ========================================================================== */
 (function (ST) {
@@ -101,6 +101,48 @@
     return v >= 0.82 ? 'reuse' : (v >= 0.50 ? 'train' : 'level');
   };
   OF.signalName = function (sig) { return SIG_NAME[sig] || ''; };
+
+  /* 择岗候选分管字段：候选数据自带 areas/portfolio/dutyText，视图不必
+   * 再猜；副职按候选机关现算分管，正职/非领导为空（主持全面/执行事务）。 */
+  OF.decorateCandidate = function (s, c) {
+    if (!c) return c;
+    var PP = ST.svc.postpath;
+    if (!c.line && ST.svc.entry && ST.svc.entry.lineOf)
+      c.line = ST.svc.entry.lineOf(c.deptName || (c.org && c.org.top) || '') || c.line;
+    if ((!c.clusters || !c.clusters.length) && PP && PP.lineClusters && c.line)
+      c.clusters = (PP.lineClusters(c.line) || []).slice();
+    if (c.areas && c.areas.length)
+      c.areas = c.areas.map(function (x) {
+        return String(x).replace(/^分管/, '');
+      }).filter(Boolean);
+    var duty = '';
+    if (c.areas && c.areas.length) duty = c.areas.join('、');
+    else if (PP && PP.dutyText) {
+      try {
+        duty = PP.dutyText({ seed: s && s.seed, lv: c.lv, post: c }, c) || '';
+      } catch (e) { duty = ''; }
+    }
+    if (duty && (!c.areas || !c.areas.length))
+      c.areas = duty.split('、').map(function (x) {
+        return x.replace(/^分管/, '');
+      }).filter(Boolean);
+    c.portfolio = (duty || '').replace(/^分管/, '');
+    c.dutyText = c.portfolio;
+    return c;
+  };
+  /* 候选池展示序：按所在地/层级/机关/职务稳定排序，不按内部含量
+   * 降序泄漏岗位好坏——好坏由玩家自己判断。 */
+  OF.candidateOrder = function (a, b) {
+    var BAND = { town: 0, county: 1, city: 2, province: 3, central: 4 };
+    function key(c) {
+      return [BAND[c.band] != null ? BAND[c.band] : 9,
+        c.prov || '', c.city || '', c.county || '', c.town || '',
+        c.deptName || (c.org && c.org.top) || '', c.title || '',
+        c.seat || ''].join('|');
+    }
+    var ka = key(a), kb = key(b);
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  };
 
   /* 党委主官 → 同级政府主官 的烂活拦截（2026-11-25 #295 用户红线）。
    * 书记（委员会书记/主席）与市长/县长/省长/镇长同 band 同 lv 同为 chief，
@@ -2208,8 +2250,9 @@
     /* 6.5 规则①：晋升类必须严格高一职级（破格提拔 s._skipLevel 时为高两级） */
     var toLv = Math.min(((ST.cfg.ranks && ST.cfg.ranks.count) || 14) - 1, lv + 1 + (s._skipLevel ? 1 : 0));
     if (type === 'promote') list = list.filter(function (c) { return c.lv === toLv && !OF.isIdlePost(c); });
-    /* 含金量从高到低排，玩家一眼看出哪个是「要害」 */
-    list.sort(function (a, b) { return b.pv - a.pv; });
+    list.forEach(function (c) { OF.decorateCandidate(s, c); });
+    /* 展示序不按内部含量排（见 candidateOrder），避免排序本身泄漏好坏 */
+    list.sort(OF.candidateOrder);
 
     /* 批内辖区专名避让（2026-11-26 用户截图：晋升/重用批出两个「东岭市人民政府市长」
      * ——两个候选分属不同省，抽名对不同的省算出**同名市/县**，dupKey 含省判为不同岗
@@ -2267,6 +2310,7 @@
       seat.type = 'promote'; seat.tag = '实缺任命';
       seat.pv = pv.pv; seat.pvParts = pv.parts;
       seat.coreName = OF.coreName(seat.core); seat.signal = OF.signalOf(seat);
+      OF.decorateCandidate(s, seat);
       return seat;
     }
     return null;
@@ -2320,6 +2364,7 @@
       c.transitionReason = OF.reasonFor(s && s.post && s.post.title ? s : actor, c, type);
       c.pv = rating.pv; c.pvParts = rating.parts; c.coreName = OF.coreName(c.core);
       c.signal = OF.signalOf(c, s && s.post && s.post.title ? s : actor);
+      OF.decorateCandidate(s, c);
       out.push(c);
     }
     return out;
@@ -2338,6 +2383,7 @@
       var rating = OF.pvOf(idle);
       idle.pv = rating.pv; idle.pvParts = rating.parts; idle.coreName = OF.coreName(idle.core);
       idle.signal = OF.signalOf(idle);
+      OF.decorateCandidate(s, idle);
       return [single, idle];
     }
     if (s.lv > 11) return [];
@@ -2361,9 +2407,6 @@
    * 文案不把政府副职写成入常。
    * 幂等：contest 已挂则直接返回，重复打开浮层不重复判定/记账；
    * 引擎直建的 senior pendingOffer 与旧存档由视图层打开时补挂。 */
-  function contestScoreText(v) {
-    return (typeof v === 'number' ? v : 0).toFixed(3);
-  }
   function contestPlayerTitle(s) {
     var p = s.post || {}, dept = p.deptName || '', title = p.title || '现职';
     /* 「随门省人民政府省长」收成「随门省省长」：政府机关名尾巴不进称谓。 */
@@ -2380,10 +2423,37 @@
       return r.name + '（' + r.title + '）考察排序第' + (i + 1) + '，' + grade;
     }).join('；');
   }
-  var PROCEDURE_LINE = '任前公示5个工作日，公示无异议后组织谈话、宣布任命。';
+  /* 点选即生效，不承诺公示时限；只写真实程序：选定后下发任命。 */
+  var PROCEDURE_LINE = '任命按程序办理，选定后下发任命通知并生效。';
+  var OFFER_FOOT = '选定一岗后任命生效；其余岗位随本轮择岗结束，不留待下一轮。';
+  /* 补缺/高配判定结果快照：成功失败都写，供视图回看；不含精确分。 */
+  function recordContestInspection(s, contest) {
+    var PR = ST.svc.promote;
+    if (!PR || !PR.recordInspection || !contest || !contest.items ||
+        !contest.items.length || contest._inspectionRecorded) return;
+    contest._inspectionRecorded = true;
+    var item = contest.items[0];
+    var rows = (item.candidates || []).slice().sort(function (a, b) {
+      return (b.score || 0) - (a.score || 0);
+    });
+    var rank = null;
+    rows.forEach(function (r, i) { if (r.player) rank = i + 1; });
+    PR.recordInspection(s, {
+      ok: !!item.playerWon, senior: true, seat: item.seat || null,
+      rank: rank, total: rows.length || null, slots: 1,
+      candidates: rows,
+      reason: item.outcome || item.comfort || ''
+    });
+  }
   OF.attachContest = function (s, pend) {
     if (!s || !pend || !Array.isArray(pend.list) || !pend.list.length) return null;
-    if (pend.contest) return pend.contest;
+    pend.list.forEach(function (c) { OF.decorateCandidate(s, c); });
+    if (!pend.footText) pend.footText = OFFER_FOOT;
+    if (!pend.note) pend.note = OFFER_FOOT;
+    if (pend.contest) {
+      recordContestInspection(s, pend.contest);
+      return pend.contest;
+    }
     var PR = ST.svc.promote;
     if (!PR) return null;
     var items = [], removeIdx = {};
@@ -2406,9 +2476,8 @@
         });
         var inContest = rows.some(function (c) { return c.player; });
         var comfort = r.playerWon ? null : inContest
-          ? '组织谈话安抚：这次先服从组织安排，下次' +
-            (band === 'province' ? '省委' : '市委') +
-            '常委席位空缺优先考虑你；该席已由胜出者补缺，本轮其余去向仍可选择。'
+          ? '组织谈话说明：本次' + (band === 'province' ? '省委' : '市委') +
+            '常委席位已由胜出者补缺，你保持现职；本轮其余去向仍可选择。'
           : '组织已就该常委席位考察结果谈话说明；该席已由胜出者补缺，本轮其余去向仍可选择。';
         if (!r.playerWon) standingIdx[band].forEach(function (ix) { removeIdx[ix] = 1; });
         var lines = [r.seat + '考察：' + contestRowsText(rows) + '。', r.outcome + '。'];
@@ -2434,8 +2503,8 @@
               player: !!c.player, score: c.score };
           });
           var dComfort = dr.playerWon ? null
-            : '组织谈话安抚：这次先服从组织安排，下次' + viceName +
-              '兼' + localName + '席位空缺优先考虑你；该席已由胜出者补缺，本轮其余去向仍可选择。';
+            : '组织谈话说明：本次' + viceName + '兼' + localName +
+              '席位已由胜出者补缺，你保持现职；本轮其余去向仍可选择。';
           if (!dr.playerWon) deputyIdx.forEach(function (ix) { removeIdx[ix] = 1; });
           var dLines2 = [viceName + '兼' + localName + '考察：' +
             contestRowsText(dRows) + '。', dr.outcome + '。'];
@@ -2482,8 +2551,8 @@
         var winnerRow = rows.filter(function (c) {
           return c.name === r.winnerName; })[0] || rows[0];
         var comfort = r.playerWon ? null
-          : '组织谈话安抚：这次先服从组织安排，下次中央席位空缺优先考虑你；' +
-            '该席已由排序在前者补缺，本轮其余去向仍可选择。';
+          : '组织谈话说明：本次中央席位已由排序在前者补缺，你保持现职；' +
+            '本轮其余去向仍可选择。';
         if (!r.playerWon) centralIdx[lvKey].forEach(function (ix) { removeIdx[ix] = 1; });
         var lines = ['中央席位考察（' + seatLabel + '）：' +
           contestRowsText(rows) + '。'];
@@ -2495,7 +2564,7 @@
         items.push({ kind: 'central', target: spec[0], seat: seatLabel,
           candidateIdx: centralIdx[lvKey], candidates: rows,
           winnerName: r.winnerName, playerWon: !!r.playerWon,
-          playerInContest: true, vacancyChance: r.vacancyChance,
+          playerInContest: true,
           outcome: lines[1], comfort: comfort, lines: lines });
       });
     } catch (e) {
@@ -2527,6 +2596,7 @@
       winnerName: first.winnerName, playerWon: first.playerWon,
       outcome: first.outcome,
       comfort: (items.filter(function (it) { return it.comfort; })[0] || {}).comfort || null };
+    recordContestInspection(s, pend.contest);
     return pend.contest;
   };
 
@@ -2546,6 +2616,8 @@
     OF.attachContest(s, s.pendingOffer);
     if (!s.pendingOffer.list.length) { s.pendingOffer = null; return null; }
     s.pendingOffer.procedure = PROCEDURE_LINE;
+    s.pendingOffer.footText = OFFER_FOOT;
+    s.pendingOffer.note = OFFER_FOOT;
     return s.pendingOffer;
   };
 
@@ -2645,6 +2717,8 @@
       org: Object.assign({}, c.org), deptName: c.deptName,
       seat: c.seat || null, seatNo: c.seatNo || null, hats: (c.hats || []).slice(),
       areas: (c.areas || []).slice(),
+      portfolio: c.portfolio || c.dutyText || '',
+      dutyText: c.dutyText || c.portfolio || '',
       highConfig: c.highConfig || null,
       lineOrg: c.lineOrg || (c.org && c.org.top) || c.deptName,
       requires: c.requires || (ST.cfg.posts.boundReqOf && ST.cfg.posts.boundReqOf(c)),
@@ -2791,6 +2865,8 @@
             y: s.date.y, m: s.date.m, kind: dpack.kind || '免职',
             title: f.docTitle, no: f.docNo,
             org: f.org || '', body: f.body || '', dateText: f.dateText || '',
+            to: f.to || '', label: f.label || '', type: f.type || '',
+            seal: f.seal || '',
             summary: f.org + ' · ' + f.docTitle,
             text: f.org + '　' + f.docNo + '　' + (f.body || '')
           });
@@ -2806,6 +2882,8 @@
             y: s.date.y, m: s.date.m, kind: '任免',
             title: f.docTitle, no: f.docNo,
             org: f.org || '', body: f.body || '', dateText: f.dateText || '',
+            to: f.to || '', label: f.label || '', type: f.type || '',
+            seal: f.seal || '',
             summary: f.org + ' · ' + f.docTitle,
             text: f.org + '　' + f.docNo + '　' + (f.body || '')
           });

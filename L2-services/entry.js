@@ -344,6 +344,9 @@
 
     /* 同步引导语：确保分配时文本与 s.post.deptName 绝对一致 (m01792) */
     s.narration = '· 你叫 ' + s.name + '，从今天起在 ' + s.post.deptName + ' 当差。';
+    /* 入职任命文书随最终岗位走：重摇替换旧文书，不留过期岗位。 */
+    if (ST.rt && ST.rt.engine && ST.rt.engine.archiveEntryDoc)
+      ST.rt.engine.archiveEntryDoc(s);
     return s.post;
   };
 
@@ -414,6 +417,9 @@
     if (s.post && now) s.post.line = now;
     s.entry.accepted = true;
     s.entry.line = now || before;
+    if (ST.rt && ST.rt.engine && ST.rt.engine.archiveEntryDoc &&
+        s.stats && s.stats.months === 0)
+      ST.rt.engine.archiveEntryDoc(s);
     if (ST.svc.office && s.stats.months === 0) ST.svc.office.recordPost(s, true);
   };
   EN.left = function (s) { return EN.MAX_REROLL - ((s.entry && s.entry.rerolls) || 0); };

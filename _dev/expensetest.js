@@ -33,6 +33,9 @@ function partOf(s, key) {
 console.log('—— 一、配置自检 ——');
 var errs = ST.cfg._check.expense();
 ok('配置自检通过', errs.length === 0, errs.join('；'));
+var carD = fresh(); A.init(carD).car = 'car_d';
+ok('进口好车有自己的养车档（不回落最低档）', partOf(carD, 'car') === 2400,
+  partOf(carD, 'car') + ' 元/月');
 
 console.log('—— 二、科员县直未婚：月支出占月薪四成上下 ——');
 var s = fresh();
@@ -134,6 +137,13 @@ var r1 = X.payMonth(p1, log1);
 ok('扣款成功', r1.paid === r1.total && r1.short === 0, r1.total + ' 元');
 ok('现金减少', p1.money === 100000 - r1.total, p1.money + ' 元');
 ok('累计支出记账', A.init(p1).spent === r1.total, A.init(p1).spent + ' 元');
+ok('生活支出记入资产流水', (p1.assetLog || []).some(function (x) {
+  return x.kind === 'living' && x.amount === -r1.paid;
+}), JSON.stringify((p1.assetLog || []).slice(-1)[0]));
+var salPaid = SAL.payMonth(p1);
+ok('工资记入资产流水', (p1.assetLog || []).some(function (x) {
+  return x.kind === 'salary' && x.amount === salPaid && /工资到账/.test(x.note);
+}), JSON.stringify((p1.assetLog || []).slice(-1)[0]));
 ok('不该有抱怨日志', log1.length === 0, log1.join(' / '));
 
 var p2 = fresh();

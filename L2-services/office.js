@@ -188,7 +188,7 @@
     return { ok: true, reason: type === 'promote' ? '按目标职级任职' :
       type === 'demote' ? '免去原职，按降低后的职级任职' : '按闲职安置规则任职' };
   };
-  /* 履历只读取任职与处分；办事流水仍供事件责任与后续使用。 */
+  /* 履历读取教育、任职与处分；办事流水仍供事件责任与后续使用。 */
   function resumeMonth(r) { return ((r.y || 1) - 1) * 12 + (r.m || 1) - 1; }
   function resumeDate(n) { return { y: Math.floor(n / 12) + 1, m: n % 12 + 1 }; }
   function conciseTitle(t) {
@@ -274,6 +274,11 @@
   O.recordPost = function (s, changed) { s.careerPosts = postStarts(s, changed); };
   O.resume = function (s) {
     var starts = postStarts(s, false), rows = [], punishSeen = {};
+    /* 教育履历：档内只有学历档位（无学校/专业/毕业年月），按入职年首列一条，
+     * 不虚构院校；老档无 education 字段回落本科（与 state/ranks 口径一致）。 */
+    var eduName = { bachelor: '本科毕业', master: '硕士研究生毕业',
+      doctor: '博士研究生毕业' }[s.education] || '本科毕业';
+    rows.push({ y: 1, m: 1, kind: '教育', title: eduName, body: '' });
     starts.forEach(function (p, i) {
       var next = starts[i + 1], end = next ? { y: next.y, m: next.m } :
         s.over ? { y: s.date.y, m: s.date.m } : null;
@@ -296,7 +301,8 @@
       if (r.outcome && r.outcome !== 'none') penalty(r);
     });
     return rows.sort(function (a, b) {
-      return Number(!!a.active) - Number(!!b.active) || resumeMonth(a) - resumeMonth(b);
+      return Number(!!a.active) - Number(!!b.active) || resumeMonth(a) - resumeMonth(b) ||
+        Number(a.kind !== '教育') - Number(b.kind !== '教育');
     });
   };
   O.stats = function (s, year) {

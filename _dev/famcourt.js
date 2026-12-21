@@ -78,6 +78,11 @@ ok('孩子有记录时序', !!f.childAt, JSON.stringify(f.childAt));
 ok('孩子有姓名性别', !!(f.kidAt && f.kidAt[0] && f.kidAt[0].name && f.kidAt[0].sex),
   f.kidAt && f.kidAt[0] ? (f.kidAt[0].name + '（' + (f.kidAt[0].sex === 'f' ? '女' : '男') + '）') : '无');
 
+s.age = 47;
+var ageBlock = F.childBlock(s);
+ok('超过 46 岁不能再添孩子且有明确原因', !F.canChild(s) && ageBlock && ageBlock.key === 'age' &&
+  /47 岁/.test(ageBlock.msg), ageBlock && ageBlock.msg);
+
 console.log('—— 六、处太久没结果 → 淡了 ——');
 var s2 = ST.rt.engine.newRun(20261101);
 s2.age = 29; s2.money = 300000;
@@ -98,8 +103,9 @@ var f3 = F.init(s3);
 F.startCourt(s3, F.offers(s3, 4)[0]);
 var lv3 = f3.love;
 F.dropCourt(s3, 1);
-ok('散伙后感情减半', f3.love === Math.round(lv3 / 2), lv3 + ' → ' + f3.love);
-ok('不会再记录冷却期（主动散）', !f3.nextMeetY);
+ok('散伙后感情清零（与确认文案一致）', f3.love === 0, lv3 + ' → ' + f3.love);
+ok('主动散也进一年冷却（防重抽候选人）', f3.nextMeetY === s3.date.y + 1 && !F.canMeet(s3),
+  'nextMeetY=' + f3.nextMeetY);
 
 console.log('\n合计 ' + total + ' 项，失败 ' + bad + ' 项');
 process.exit(bad ? 1 : 0);

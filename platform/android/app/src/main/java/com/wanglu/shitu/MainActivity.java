@@ -30,8 +30,9 @@ import android.widget.Toast;
  */
 public class MainActivity extends Activity {
 
-    /** 皮肤：背景透明，由 HTML 的 theme.css (M3 官方令牌) 控制 surface 色。 */
-    // private static final int PAPER = 0xFFF8F6F1;
+    /** 宣纸底色（与 app.css --paper 一致）。WebView/根容器必须不透明：
+     * 透明底在滚动/弹窗合成时旧帧透出，即真机重影根因（2026-12-21）。 */
+    private static final int PAPER = 0xFFF3EFE6;
 
     private WebView web;
     private StorageBridge storage;
@@ -43,8 +44,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         web = new WebView(this);
-        // WebView 背景透明，让 theme.css body 背景（--md-sys-color-surface）显现
-        web.setBackgroundColor(Color.TRANSPARENT);
+        web.setBackgroundColor(PAPER);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -83,7 +83,8 @@ public class MainActivity extends Activity {
         // 用一层容器吃 insets，WebView 保持 full-bleed：页面的 position:fixed
         // 底部操作条因此落在安全区之内，不会被手势导航条压住。
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.TRANSPARENT);
+        root.setBackgroundColor(PAPER);
+        getWindow().setBackgroundDrawable(new ColorDrawable(PAPER));
         root.addView(web, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
