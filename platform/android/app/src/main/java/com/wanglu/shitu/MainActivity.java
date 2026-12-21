@@ -3,6 +3,7 @@ package com.wanglu.shitu;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -79,9 +80,17 @@ public class MainActivity extends Activity {
         // 随包 assets 随 APK 版本更新，允许缓存/字节码缓存：
         // LOAD_NO_CACHE 会让每次启动重读重解析约39MB脚本，旗舰机也迟滞
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        // 让 index.html 的 viewport meta（width=device-width, initial-scale=1,
+        // viewport-fit=cover）生效；overview 兜底：内容宽于可视宽时整页缩放
+        // 贴合，不右切（2026-12-22 真机布局宽约可视 1.22 倍、右侧出屏）。
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
         s.setMediaPlaybackRequiresUserGesture(true);
-        // 系统字体缩放：WebView 默认 textZoom=100 不跟随 fontScale，须显式设置
-        s.setTextZoom(Math.round(getResources().getConfiguration().fontScale * 100));
+        // 系统大字号封顶 115%（2026-12-22 wang 定：不能太大）：
+        // WebView 默认按系统 fontScale 全量缩放，大字号档会把固定版式
+        // 撑溢出；封顶后仍比标准档大一号，但不破一屏布局。
+        float fontScale = getResources().getConfiguration().fontScale;
+        s.setTextZoom(Math.min(115, Math.round(fontScale * 100)));
         // 固定版式游戏：关缩放，防捏合缩放的合成层缩放残留与误触放大。
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
@@ -166,6 +175,23 @@ public class MainActivity extends Activity {
         // Window.getInsetsController() 在 API 37 上会返回 null 并抛 NPE（真机闪退根因）。
         applySystemBars();
         root.requestApplyInsets();
+
+        // file:// assets 无 HTTP 缓存头，LOAD_DEFAULT 下覆盖升级可能继续吃
+        // 旧 CSS/JS（改了 UI 真机却还是旧版的嫌疑项之一）。versionCode 一变
+        // 清一次 WebView 缓存，同版本内仍享缓存；clearCache 不动存档
+        // （存档走 StorageBridge 原生目录）。
+        try {
+            long vc = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode()
+                    : getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            SharedPreferences sp = getSharedPreferences("host", MODE_PRIVATE);
+            if (sp.getLong("webCacheVersion", -1L) != vc) {
+                web.clearCache(true);
+                sp.edit().putLong("webCacheVersion", vc).apply();
+            }
+        } catch (Exception ignored) {
+            // 取不到版本号时不阻断启动，退回 LOAD_DEFAULT 行为
+        }
 
         web.loadUrl("file:///android_asset/index.html");
     }

@@ -337,7 +337,7 @@ async function handlePanel(seen) {
 
   /* ---- ③ 四页入口扫掠：点得开、关得掉、无死入口 ---- */
   await tab('home');
-  for (const name of ['考核', '健康', '口碑', '风险', '政绩', '履历', '文书', '处分']) {
+  for (const name of ['历年考核', '健康', '口碑', '风险', '政绩', '履历', '文书', '处分']) {
     await tab('home');
     const b = findBtn(name, document.getElementById('app'));
     ok(b, '个人页入口存在：' + name);

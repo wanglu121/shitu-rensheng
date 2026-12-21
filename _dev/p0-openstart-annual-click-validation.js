@@ -132,7 +132,8 @@ function makeWorld(fixture) {
     }
   };
   const sheet = (title, opts) => {
-    const sh = { title, opts: opts || {}, body: new FakeEl('div'), closed: false,
+    const sh = { title, opts: opts || {}, body: new FakeEl('div'),
+      sheet: new FakeEl('div'), closed: false,
       close() { this.closed = true; } };
     rec.sheets.push(sh); return sh;
   };
@@ -140,7 +141,8 @@ function makeWorld(fixture) {
     createTextNode: t => ({ nodeType: 3, textContent: String(t) }) };
   const factory = new Function('ST', 'document', 'sheet', 'render', 'ico', 'flushSave',
     'openEntry', 'openOffer', 'setTab', 'pushLog', 'nowLabel', 'maybePopIncident',
-    'var S = ST.__fixture; var V = ST.view; var stepBusy = false;\n' + REAL_FNS +
+    'var S = ST.__fixture; var V = ST.view; var stepBusy = false;' +
+    ' var cachedFab = null; function curTab() { return "events"; }\n' + REAL_FNS +
     '\nreturn { openStart, primaryActionState, nextButton, syncNextButton, step,' +
     ' openAnnualSelfEval, pendingAnnualSelfEval, getS: function () { return S; } };');
   ST.__fixture = fixture;
@@ -167,7 +169,7 @@ async function main() {
       const swap = byClass(sh.body, 'swap-btn')[0];
       const chipsBox = byClass(sh.body, 'name-chips')[0];
       const eduCards = byClass(sh.body, 'edu-card');
-      const go = walk(sh.body).filter(e => e.tagName === 'BUTTON' &&
+      const go = walk(sh.sheet).concat(walk(sh.body)).filter(e => e.tagName === 'BUTTON' &&
         e.classList.contains('btn') && e.textContent.includes('入职'))[0];
       check('换一换/学历卡/入职按钮已生成', !!swap && eduCards.length === 3 && !!go,
         'swap=' + (swap && swap.textContent) + ' edu=' + eduCards.length);
@@ -198,8 +200,7 @@ async function main() {
       check('学历卡点选硕士', eduCards[1].classList.contains('on') &&
         eduCards[1].getAttribute('aria-checked') === 'true' &&
         !eduCards[0].classList.contains('on'));
-      const help = walk(sh.body).filter(e => e.id === 'entry-education-help')[0];
-      check('学历说明随选更新', !!help && help.textContent.includes('硕士：24岁'));
+      check('学历卡副文案随卡展示', eduCards[1].textContent.includes('县级、市级或省级机关'));
       /* 自定义姓非法校验 */
       const errBox = byClass(sh.body, 'form-feedback')[0];
       surInp.value = 'A1'; surInp.dispatch('input'); go.click();
@@ -234,7 +235,7 @@ async function main() {
       dice.click();
       check('随机取名填入名字', /^[一-龥]{1,2}$/.test(givenInp.value), givenInp.value);
       givenInp.value = '';
-      walk(sh.body).filter(e => e.tagName === 'BUTTON' &&
+      walk(sh.sheet).concat(walk(sh.body)).filter(e => e.tagName === 'BUTTON' &&
         e.classList.contains('btn') && e.textContent.includes('入职'))[0].click();
       check('名字留空随机入职', sh.closed &&
         /^[一-龥]{2,3}$/.test(api.getS().name), api.getS().name);
@@ -291,7 +292,7 @@ async function main() {
   /* 优先级：待择岗时先择岗，述职不抢、不崩 */
   {
     const fixture = annualFixture();
-    fixture.pendingOffer = { flowStage: 'review' };
+    fixture.pendingOffer = { type: 'promote', flowStage: 'review' };
     const { api, rec } = makeWorld(fixture);
     const state = api.primaryActionState() || {};
     check('待择岗优先于述职文案', state.text === '查看考察结果' &&

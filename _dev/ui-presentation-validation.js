@@ -66,7 +66,7 @@ const sandbox = {
   core2: () => ({ ledgerEntries: [] }),
   sheet: () => ({ body: new El('div') })
 };
-const names = ['clampPct', 'meterEl', 'ledgerTone', 'ledgerVerdict',
+const names = ['cleanVisible', 'clampPct', 'meterEl', 'ledgerTone', 'ledgerVerdict',
   'openLedgerDetail', 'ledgerDashboard', 'memberCardEl', 'memberListEl',
   'projectCardEl', 'contestCardEl', 'punishImpactList', 'punishPeriodInfo', 'punishDocEl', 'settlementEl'];
 const code = names.map(n => extract(app, n)).join('\n') +
@@ -129,7 +129,8 @@ const votes = voteListEl([
 ], { foldSupport: true });
 check(findAll(votes, 'vote-row').length === 3, '票型逐人行');
 check(!/反对 1/.test(textOf(votes)), '票型只倾向不汇总精确票数');
-check(findAll(votes, 'vote-row')[0].className.includes('pos-reject'), '异议在前');
+check(findAll(votes, 'vote-badge')[0].className.includes('pos-reject') &&
+  !findAll(votes, 'vote-row')[0].className.includes('pos-'), '异议在前且整行不染色');
 
 /* ---- 静态接线 ---- */
 [['ledgerDashboard()', '状态卡接仪表盘'], ['contestCardEl(item)', '择岗接对决卡'],

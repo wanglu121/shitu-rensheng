@@ -3,8 +3,8 @@
  *
  * 口径：A版设计稿（aban-xian-dai-jiao-hu-dui-bi-gao.html）的令牌与动效
  * 是已批准值；本校验锁住已对齐项，防层叠残留/硬切退场/重影嫌疑项回潮。
- * 尚未对齐、待 wang 定的差距（实底遮罩 vs 半透明、常驻 CTA 占高、
- * textZoom 跟随系统字号、整页重建渲染）不在此断言，见渲染差距报告。
+ * 尚未对齐的差距（实底遮罩 vs 半透明、整页重建渲染）不在此断言；
+ * 通栏 CTA 与大字号封顶 115% 已 wang 定（2026-12-22），在此锁住。
  *
  * 用法：node _dev/render-parity-validation.js（失败退出码 1）
  */
@@ -111,16 +111,53 @@ for (const m of stripAt(noComments).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
 const dupPairs = [...sp.values()].filter(v => v > 1).length;
 check('层叠重复对 ≤23（实测 ' + dupPairs + '）', dupPairs <= 23);
 
-/* 7. 底部占用预算：CTA(46+5+2) + 页签(46+2+2) = 103px 不得再涨
- *    （稿面只有 58px 页签；常驻 CTA 去留待 wang 定，此处只防继续膨胀） */
+/* 7. 底部通栏（2026-12-22 wang 定）：进月按钮与页签合成一层，
+ *    通栏 48 + 页签 58 = 106，无间隙无圆角；非事件页只剩页签 58，
+ *    阻断态通栏例外出现，见 app.js syncNextButton。 */
 function px(re) { /* 取最后一处（级联生效值，横屏分档在前不算） */
   const all = [...noComments.matchAll(new RegExp(re.source, 'g'))];
   return all.length ? +all[all.length - 1][1] : NaN;
 }
 const fabBtn = px(/\.fab-main \.btn \{ min-height: (\d+)px/);
-const tabMin = px(/\.tabbar \.tab \{ min-height: (\d+)px/);
-check('底部占用预算 CTA+页签 ≤103px（实测 ' + (fabBtn + 7 + tabMin + 4) + '）',
-  fabBtn + 7 + tabMin + 4 <= 103);
+const tabH = px(/\.tabbar \{ order: 4; height: calc\((\d+)px/);
+check('页签栏 58px 对稿（实测 ' + tabH + '）', tabH === 58);
+check('事件页底部通栏+页签 =106px（实测 ' + (fabBtn + tabH) + '）',
+  fabBtn + tabH === 106);
+check('通栏无间隙无圆角与页签同层',
+  /\.fab-main \{ order: 3; padding: 0; background: var\(--card\); border-top: 1px solid var\(--line\); \}/.test(noComments) &&
+  /border-radius: 0;/.test(noComments) &&
+  /body:has\(\.fab-main:not\(\.fab-hidden\)\) \.tabbar \{ border-top: 0; \}/.test(noComments));
+const mainJava = fs.readFileSync(path.join(ROOT,
+  'platform/android/app/src/main/java/com/wanglu/shitu/MainActivity.java'), 'utf8');
+check('系统大字号封顶 115%',
+  /setTextZoom\(Math\.min\(115,/.test(mainJava));
+check('CTA 非事件页隐藏（fab-hidden）',
+  /\.fab-main\.fab-hidden \{ display: none; \}/.test(noComments) &&
+  /fab-hidden/.test(appJs));
+check('CTA 在页签上方（order 3<4）',
+  /\.fab-main \{ order: 3;/.test(noComments) &&
+  /\.tabbar \{ order: 4;/.test(noComments));
+/* 7b. 个人页对稿防回归：裸四格大数值、历年考核卡、档案裸三钮、
+ *     状态选择器不得再写永不匹配的后代式、资产副文案不挂同槽 */
+check('状态四格裸格大数值 21px',
+  /\.blk\[data-blk="status"\] \.ledger-cell \.ui-meter-val \{ font-size: 21px/.test(noComments));
+check('无永不匹配 .blk .card 后代选择器',
+  !/\.blk\[data-blk="status"\] \.card \{/.test(noComments) &&
+  !/display: contents; \}/.test(noComments.split('status')[1] || ''));
+check('历年考核卡在个人页渲染链',
+  /function perfCard\(\)/.test(appJs) && /put\(perfCard, 'perf'/.test(appJs));
+check('档案裸三钮无外层卡',
+  !/arch-card/.test(appJs) && !/\.arch-card/.test(noComments));
+check('资产副文案不挂 supporting-text 槽',
+  !/abSub\.setAttribute\('slot'/.test(appJs));
+check('投票 pos 只给徽标',
+  /\.vote-badge\.pos-support/.test(noComments) &&
+  !/vote-row pos-/.test(evJs));
+check('事件抽屉有把手拖拽',
+  (evJs.match(/sheet-grab/g) || []).length >= 1 && /dy > 70/.test(evJs));
+check('开局红钮钉底+学历两行卡',
+  /start-foot/.test(appJs) && /edu-cost/.test(appJs) &&
+  /\.start-foot \.btn\.primary \{[^}]*background: var\(--red\)/.test(noComments));
 
 /* 8. 字号阶梯封顶（400dp 不松散）：fs-md 上限 14.5、fs-lg 上限 16.5 */
 check('字号阶梯封顶', /--fs-md: clamp\(13\.5px, 3\.9vw, 14\.5px\)/.test(noComments) &&

@@ -257,8 +257,8 @@
     var cv = typeof cleanVisible === 'function' ? cleanVisible
       : function (x) { return x; };
     var isMe = !!(v.isPlayer || v.me);
-    var row = h('article', 'vote-row pos-' + (v.position || 'support') +
-      (isMe ? ' is-player' : ''));
+    /* pos-* 只给徽标：挂到整行会把整行染成红绿底（A 极简白底冲突）。 */
+    var row = h('article', 'vote-row' + (isMe ? ' is-player' : ''));
     var avatar = h('span', 'member-avatar', isMe ? '你' : String(v.name || '?').slice(0, 1));
     avatar.setAttribute('aria-hidden', 'true');
     row.appendChild(avatar);
@@ -661,11 +661,11 @@
     if (cardBadge) top.appendChild(h('span', cardBadge[0], cardBadge[1]));
     if (!done) {
       top.appendChild(h('span', 'evc-cost' + (ev.major ? ' major' : ''),
-        ev.isMeeting ? '会议 · 沟通/圆融占 1 件'
+        ev.isMeeting ? '会议 · 占亲办 1'
         : ev.briefing ? '阅知 · 不占亲办'
         : (isHard && !isInc) ? '必办 · 不占亲办'
         : (ev.major ? '大事 · ' : '') +
-          (ev.projectName ? '项目节点 · ' : '') + '占亲办 1 件'));
+          (ev.projectName ? '项目节点 · ' : '') + '占亲办 1'));
     }
     head.appendChild(top);
 
@@ -693,9 +693,9 @@
       ft.appendChild(h('span', 'evc-lock-tag', '先处置突发事件'));
     } else if (waitOffer) {
       ft.appendChild(h('span', 'evc-lock-tag', '先完成择岗'));
-    } else {
-      ft.appendChild(h('span', 'evc-go', '办理 ›'));
     }
+    /* 正常可办卡不再固定一行「办理 ›」：整卡头可点，每卡省约 29px，
+     * 六张卡一屏多放一件。已办/锁定/名额满的状态行保留。 */
     if (locked) head.setAttribute('aria-label', cleanVisible(ev.title) + '，暂不可办理：' + ft.textContent);
     head.appendChild(ft);
 
@@ -763,6 +763,12 @@
     sheet.setAttribute('data-level', level);
     mask.setAttribute('data-level', level);
 
+    /* 抽屉把手与 app.js sheet() 同款：真元素可拖拽关闭。
+     * 此前事件抽屉没有把手、拖不动，标题还被 form-half 的 padding-top 贴顶。 */
+    var grab = h('div', 'sheet-grab');
+    grab.setAttribute('aria-hidden', 'true');
+    grab.appendChild(h('i'));
+    sheet.appendChild(grab);
     var head = h('div', 'st-head');
     var title = h('div', 'st-title', opt.title || '');
     title.id = 'ev-detail-title';
@@ -820,6 +826,35 @@
     }
 
     x.addEventListener('click', closeSheet);
+    (function () {
+      var sy = 0, dy = 0, drag = false;
+      grab.addEventListener('pointerdown', function (e) {
+        if (!mask.classList.contains('form-half')) return;
+        drag = true; sy = e.clientY; dy = 0;
+        try { grab.setPointerCapture(e.pointerId); } catch (err) {}
+        sheet.style.transition = 'none';
+      });
+      grab.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        dy = Math.max(0, e.clientY - sy);
+        sheet.style.transform = 'translateY(' + dy + 'px)';
+      });
+      function end(cancelled) {
+        if (!drag) return;
+        drag = false;
+        if (!cancelled && dy > 70) {
+          sheet.style.transition = 'transform 200ms cubic-bezier(.32,.72,.24,1)';
+          sheet.style.transform = 'translateY(100%)';
+          setTimeout(closeSheet, 200);
+        } else {
+          sheet.style.transition = 'transform 220ms cubic-bezier(.32,.72,.24,1)';
+          sheet.style.transform = '';
+        }
+        dy = 0;
+      }
+      grab.addEventListener('pointerup', function () { end(false); });
+      grab.addEventListener('pointercancel', function () { end(true); });
+    })();
     /* 点遮罩：官方派发宿主 cancel（可取消）；Esc 走内部 dialog 的 cancel 由组件自关，
      * 完成后派发宿主 closed——两条路都汇到 closeSheet（幂等）。 */
     mask.addEventListener('click', function (ev) { if (ev.target === mask) closeSheet(); });
