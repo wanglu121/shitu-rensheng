@@ -124,9 +124,9 @@
     return list[list.length - 1];
   };
 
-  /* 部门全称（用户 m20348）：「市市场监督管理局」这种「层级字 + 市场监督管理局」
+  /* 部门全称（用户 m20348）：「市发展改革委员会」这种「层级字 + 部门名」
    * 拼出来的双市字样是错的，读起来像「市市监督管理局」。要写成全称
-   * 「随云市市场监督管理局」，用玩家真实的辖区名替换掉开头的层级字。 */
+   * 「随云市发展改革委员会」，用玩家真实的辖区名替换掉开头的层级字。 */
   PP.deptFull = function (s, name, band, place) {
     var str = String(name || '');
     if (!str) return str;
@@ -377,7 +377,7 @@
       org.mid = rng.pick(O.townSection);
     }
     post.org = org;
-    /* 部门全称：市市场监督管理局 → 随云市市场监督管理局（用户 m20348） */
+    /* 部门全称：市发展改革委员会 → 随云市发展改革委员会（用户 m20348） */
     post.deptName = PP.deptFull(s, org.top, band);
     post.depth = depth;
     PP.assignUnits(post, lv, rng, org);
@@ -491,11 +491,12 @@
     mca: ['livelihood', 'office_affairs'], hrss: ['livelihood', 'office_affairs'],
     health: ['livelihood'], natres: ['urban'], housing: ['urban'],
     mee: ['urban', 'transport'], mem: ['transport', 'urban', 'livelihood'],
-    samr: ['commerce_soe', 'livelihood'], tax: ['statistics', 'commerce_soe'],
+    tax: ['statistics', 'commerce_soe'],
     tobacco: ['commerce_soe'], fsr: ['commerce_soe', 'statistics'],
     power: ['tech', 'commerce_soe'], transport: ['transport', 'urban'],
-    commerce: ['commerce_soe', 'statistics'], agri: ['agri_water', 'supply', 'office_affairs'],
-    miit: ['tech', 'commerce_soe'], org: ['office_affairs'], prop: ['culture', 'livelihood'],
+    agri: ['agri_water', 'supply', 'office_affairs'],
+    tech: ['tech', 'commerce_soe'], govOffice: ['office_affairs', 'statistics'],
+    data: ['statistics', 'office_affairs'], water: ['agri_water', 'transport'], org: ['office_affairs'], prop: ['culture', 'livelihood'],
     polaff: ['justice', 'livelihood', 'urban'], united: ['livelihood', 'commerce_soe'],
     cyber: ['tech', 'office_affairs', 'statistics'], office: ['office_affairs', 'statistics'],
     policy: ['office_affairs', 'statistics'], justice: ['justice'], culture: ['culture'],
@@ -658,25 +659,23 @@
         { re: /民政局/, d: ['社会救助', '养老服务', '社会组织', '殡葬管理'] },
         { re: /人社|人力资源/, d: ['就业创业', '社会保险', '劳动关系', '人才服务'] },
         { re: /卫生健康/, d: ['公共卫生', '医政药政', '老龄健康', '医保衔接'] },
-        { re: /教育局|教育厅/, d: ['基础教育', '职业教育', '校园安全', '教师队伍'] },
+        { re: /教育和体育|教体|教工委/, d: ['基础教育', '职业教育', '校园安全', '体育场馆开放'] },
         { re: /财政/, d: ['预算执行', '国库支付', '政府债务', '国资管理'] },
-        { re: /发展改革|发改/, d: ['项目投资', '经济运行', '价格管理', '能源调度'] },
+        { re: /发展改革|发改/, d: ['项目投资', '经济运行', '价格管理', '商务流通', '市场监管'] },
         { re: /自然资源/, d: ['国土空间规划', '耕地保护', '不动产登记', '地灾防治'] },
         { re: /住房和城乡建设|住建/, d: ['市政建设', '房地产市场监管', '保障性住房', '村镇建设'] },
         { re: /交通运输/, d: ['公路养护', '运输市场监管', '治超治限', '港航管理'] },
         { re: /农业农村/, d: ['乡村振兴', '粮食生产', '动物防疫', '农村改革'] },
         { re: /生态环境/, d: ['污染防治', '环境监测', '环评审批', '生态保护'] },
-        { re: /市场监督管理|市场监管/, d: ['食品安全', '药品安全', '质量监督', '消费维权'] },
         { re: /应急管理/, d: ['安全生产', '防灾减灾', '消防协调', '森林防火'] },
         { re: /文化旅游/, d: ['公共文化', '旅游市场', '文物保护', '非遗传承'] },
         { re: /司法局/, d: ['人民调解', '普法宣传', '社区矫正', '法律援助'] },
         { re: /审计/, d: ['财政审计', '经济责任审计', '投资审计'] },
-        { re: /统计/, d: ['经济普查', '统计执法', '运行监测'] },
+        { re: /数据统计|数统/, d: ['经济普查', '统计执法', '数据共享', '运行监测'] },
         { re: /水务|水利/, d: ['防汛抗旱', '河湖管理', '农村饮水', '水利工程'] },
-        { re: /信访/, d: ['接访办理', '积案化解'] },
-        { re: /政务|行政审批|大数据/, d: ['政务服务', '数据共享', '营商环境'] },
+        { re: /人民政府办公室|人民政府办公厅|政务院办公厅/, d: ['督查督办', '信访积案化解', '政务公开', '机关事务'] },
+        { re: /技术发展/, d: ['产业技改', '科技项目', '知识产权', '中小企业服务'] },
         { re: /乡村振兴/, d: ['衔接资金', '防返贫监测', '驻村帮扶'] },
-        { re: /林业/, d: ['林政资源', '森林防火', '造林绿化'] }
       ];
       for (var di = 0; di < DEPT_DUTY.length; di++) {
         if (DEPT_DUTY[di].re.test(dnGov)) {
@@ -829,7 +828,7 @@
         }
         /* 兜底（走到这里的只剩 chief 正职）：
          *   · 政府本级正职（县长/市长/省长/镇长）→ 入常（3.3.2）；
-         *   · 政府组成部门正职（发改/教育/卫健局长、委员会主任）→ **不入常**。
+         *   · 政府组成部门正职（发改/卫健主任、教体局长、委员会主任）→ **不入常**。
          * 旧的 `|| depTap < 40` 让部门正职有 40% 概率随机戴上「县委常委」帽子——
          * 既越级（县委常委是副处 lv4，部门正职才正科 lv3）也不合现实（常委不兼
          * 政府部门正职）。党委工作部门正职由常委兼任已在上面 sysNow==='party'
@@ -1449,7 +1448,7 @@
       dept = C.organInTitle(title, cSys) || C.sysOrgan(cSys, band);
     }
     /* 委员会系统正副职（委员会中央主席、纪律委员会书记、民大常委会主任、政议局委员等）：
-     * 挂在「委员会中央」上，不挂业务局——否则出现「委员会中央主席挂市场监督管理总局」 */
+     * 挂在「委员会中央」上，不挂业务局——否则出现「委员会中央主席挂发展改革委员会」 */
     if (!dept && /^(committee|party)$/.test(cSys) && /委员会|政议局|纪律委员会|民大常委会/.test(title)) {
       dept = band === 'central' ? '中央委员会' : C.cmtOrg ? C.cmtOrg({ post: { band: band }, seed: s.seed }) : null;
     }
@@ -1595,7 +1594,7 @@
       title = C.govCommitteeTitle(title);
     }
 
-    /* 内设机构头衔按单位类型（用户 2026-11-14）：「市教育局办公室」的正副职
+    /* 内设机构头衔按单位类型（用户 2026-11-14）：「市教体局办公室」的正副职
      * 叫主任／副主任，不叫科长／副科长——单位名叫「办公室」就不该套「科」的
      * 职务名。职级仍按阶梯（副科级等）不变，只换职务名。 */
     if (depth >= 2 && org.mid && /办公室$/.test(org.mid) &&
@@ -1699,7 +1698,7 @@
       sys: (sysI && sysI !== 'gov') ? sysI : (o.sys || 'gov'),
       prov: prov, city: city, county: county, town: town,
       org: org,
-      /* 候选行/任命文书都读 deptName：这里就给全称，避免「市市场监督管理局」（m20348） */
+      /* 候选行/任命文书都读 deptName：这里就给全称，避免「市发展改革委员会」（m20348） */
       deptName: PP.deptFull({ post: { band: band, prov: prov, city: city, county: county, town: town }, seed: s.seed },
         org.top, band, band === 'province' ? prov : band === 'city' ? city : band === 'county' ? county : town),
       line: cLine,

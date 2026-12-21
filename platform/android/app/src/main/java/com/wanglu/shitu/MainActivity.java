@@ -3,6 +3,7 @@ package com.wanglu.shitu;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
@@ -31,9 +32,11 @@ import android.widget.Toast;
  */
 public class MainActivity extends Activity {
 
-    /** 宣纸底色（与 app.css --paper 一致）。WebView/根容器必须不透明：
-     * 透明底在滚动/弹窗合成时旧帧透出，即真机重影根因（2026-12-21）。 */
-    private static final int PAPER = 0xFFF3EFE6;
+    /** A版底色（与 app.css --paper 一致：浅色白、深色近黑）。
+     * WebView/根容器必须不透明：透明底在滚动/弹窗合成时旧帧透出，
+     * 即真机重影根因（2026-12-21）。 */
+    private static final int PAPER_LIGHT = 0xFFFFFFFF;
+    private static final int PAPER_DARK = 0xFF111111;
 
     private WebView web;
     private StorageBridge storage;
@@ -50,8 +53,11 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         getWindow().setWindowAnimations(0);
 
+        int paper = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                ? PAPER_DARK : PAPER_LIGHT;
         web = new WebView(this);
-        web.setBackgroundColor(PAPER);
+        web.setBackgroundColor(paper);
         // 不给 WebView/root setLayerType(HARDWARE)：WebView 自带合成器，
         // 外加一层整屏离屏缓冲只会多一份可残留的旧帧。硬件加速走窗口标志即可。
         // overscroll 辉光是额外绘制层，滚动到边/弹窗关闭时易留痕，一律关。
@@ -109,12 +115,12 @@ public class MainActivity extends Activity {
         // 用一层容器吃 insets，WebView 保持 full-bleed：页面的 position:fixed
         // 底部操作条因此落在安全区之内，不会被手势导航条压住。
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(PAPER);
+        root.setBackgroundColor(paper);
         root.setOverScrollMode(View.OVER_SCROLL_NEVER);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             root.setForceDarkAllowed(false);
         }
-        getWindow().setBackgroundDrawable(new ColorDrawable(PAPER));
+        getWindow().setBackgroundDrawable(new ColorDrawable(paper));
         root.addView(web, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
@@ -165,7 +171,7 @@ public class MainActivity extends Activity {
     }
 
     /** 状态栏/导航栏使用默认系统外观（浅色模式深色文字、深色模式浅色文字），
-     * 与页面宣纸底色不冲突；避免人为染色导致不同模式下不适。 */
+     * 与页面白/近黑底色不冲突；避免人为染色导致不同模式下不适。 */
     private void applySystemBars() {
         Window w = getWindow();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

@@ -129,27 +129,27 @@
       gDefault: { hit: 1.2, neutral: 1.0, conflict: 0.8 },
       /* 风味 → 契合条线（f=fit）；其余条线中性，冲突条线 f=weak */
       flavorFit: {
-        coastal: ['commerce', 'transport', 'samr', 'culture'],
-        plains: ['agri', 'dev', 'samr', 'fin'],
+        coastal: ['dev', 'transport', 'culture'],
+        plains: ['agri', 'dev', 'fin'],
         hills: ['natres', 'mem', 'mee', 'culture'],
         river: ['transport', 'mee', 'culture', 'housing'],
-        grassland: ['agri', 'miit', 'mee'],
+        grassland: ['agri', 'tech', 'mee'],
         oldind: ['mem', 'mee', 'hrss', 'fsr']
       },
       /* 发展档成因 → 议题富集条线（g=hit）；与禀赋冲突条线 g=conflict（如 T3 欠发达×高新） */
       causeHit: {
-        location: ['commerce', 'transport'],
-        policy: ['dev', 'miit'],
+        location: ['dev', 'transport'],
+        policy: ['dev', 'tech'],
         resource: ['natres', 'mem', 'power'],
-        industry: ['miit', 'commerce'],
+        industry: ['tech', 'dev'],
         legacy: ['hrss', 'mee', 'fin'],
         population: ['mca', 'edu', 'health']
       },
       /* 经济档议题修正（P0177 总表）：T1 创新治理/外资合规/城市病/围猎密集；
        * T2 增长与民生并重；T3 脱贫兜底/争转移支付/人才外流/生态权衡 */
       g: {
-        T1: { hit: ['dev', 'cyber', 'commerce', 'prop', 'fsr', 'natres'], conflict: ['agri', 'mca'] },
-        T2: { hit: ['dev', 'fin', 'edu', 'health', 'mca', 'samr'], conflict: [] },
+        T1: { hit: ['dev', 'cyber', 'prop', 'fsr', 'natres'], conflict: ['agri', 'mca'] },
+        T2: { hit: ['dev', 'fin', 'edu', 'health', 'mca'], conflict: [] },
         T3: { hit: ['mca', 'agri', 'fin', 'mee', 'hrss'], conflict: ['fsr', 'cyber'] }
       },
       note: 'P0180：合计约 0.56–1.56 倍；不改变 pv、不构成硬绑定；规格可编辑数值'

@@ -13,7 +13,7 @@
     var box = document.createElement('div');
     box.setAttribute('role', 'alert');
     box.style.cssText = 'max-width:560px;margin:40px auto;padding:16px 18px;background:#fff;' +
-      'border:1px solid #E7C9C6;border-radius:12px;color:#8C1F28;font:14px/1.7 -apple-system,"PingFang SC",sans-serif;';
+      'border:1px solid #eeeeee;border-radius:16px;color:#e60012;font:14px/1.7 -apple-system,"PingFang SC",sans-serif;';
     var h = document.createElement('div');
     h.style.cssText = 'font-size:17px;font-weight:700;margin-bottom:8px;';
     h.textContent = title;
@@ -32,8 +32,8 @@
   function warn(title, lines) {
     var box = document.createElement('div');
     box.setAttribute('role', 'alert');
-    box.style.cssText = 'position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:999;max-width:560px;margin:0 auto;padding:14px 16px;background:#FFF8E6;' +
-      'border:1px solid #E0C68A;border-radius:12px;color:#7A5A12;font:14px/1.7 -apple-system,"PingFang SC",sans-serif;';
+    box.style.cssText = 'position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:999;max-width:560px;margin:0 auto;padding:14px 16px;background:#ffffff;' +
+      'border:1px solid #eeeeee;border-radius:16px;color:#111111;font:14px/1.7 -apple-system,"PingFang SC",sans-serif;';
     var t = document.createElement('div');
     t.style.cssText = 'font-size:16px;font-weight:700;margin-bottom:6px;';
     t.textContent = title;
@@ -97,7 +97,7 @@
       ]);
     }
 
-    console.log('%c仕途人生 · M0 骨架', 'color:#8C1F28;font-weight:700');
+    console.log('%c仕途人生 · M0 骨架', 'color:#e60012;font-weight:700');
     console.log('配置自检：' + sum.pass + ' / ' + sum.total + ' 全绿');
     console.log('当前状态：', ST.view.app.state());
   }

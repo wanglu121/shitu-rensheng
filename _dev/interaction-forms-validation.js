@@ -29,9 +29,9 @@ const css = fs.readFileSync(path.join(root, 'app.css'), 'utf8');
 const expect = [
   ['突发弹窗', ev, /openIncident[\s\S]{0,4000}?form: 'popup'/],
   ['审查弹窗', ev, /title: '组织审查'/],
-  ['事项/会议列表内展开', ev, /buildInlinePanel/],
-  ['展开卡顶对齐一屏', ev, /scrollIntoView\(\{ block: 'start' \}\)/],
-  ['办完自动定位下一件', ev, /expandedUid = nextUid; focusUid = nextUid/],
+  ['事项/会议底部抽屉', ev, /openEventDrawer[\s\S]{0,500}?form: 'half'/],
+  ['滑动交办暂缓', ev, /wrapSwipe/],
+  ['办完回信息流不排队', ev, /resolveWithFeedback/],
   ['回执一行toast不弹层', ev, /oneLine: true/],
   ['回执弹窗', ev, /form: 'popup', title: cleanVisible\(ev\.title\)/],
   ['结局整页', ev, /form: 'full',\s*\n\s*title: cleanVisible\('本局结束/],
@@ -51,17 +51,16 @@ const expect = [
 ];
 for (const [name, src, re] of expect) check(name, re.test(src));
 check('app.js 无 <select> 创建', !/h\('select'/.test(app));
-check('事件详情不再开半屏', !/ev-decision-sheet/.test(ev));
+check('事件详情底部抽屉', /ev-drawer/.test(ev) && /ev-drawer/.test(css));
 check('进下月CTA底部常驻滚动区外', /\.fab-main \{[^}]*flex: none/.test(css) && /\.workspace-content \{[^}]*overflow-y: auto/.test(css));
-check('展开选项一屏紧凑', /\.ev-inline \.opt-btn \{ min-height: 44px/.test(css));
-check('首件自动展开', /firstPend/.test(ev) && /EV\.enterPage/.test(ev));
-check('手动收起不强开', /userCollapsed = !!expanded/.test(ev));
+check('抽屉选项一屏紧凑', /\.ev-inline \.opt-btn \{ min-height: 44px/.test(css));
+check('信息流不自动展开抢选感', !/firstPend/.test(ev) && /EV\.enterPage/.test(ev));
 check('办结高亮锚点', /justDoneUid = ev\.uid/.test(ev) && /evc-just-done/.test(css));
 check('切tab入场动画', /page-in/.test(app) && /\.workspace-content\.page-in \.blk \{ animation: st-rise/.test(css));
 check('弹窗入场动画', /form-popup \.cfg-sheet \{ animation: st-pop/.test(css) && /form-half \.cfg-sheet \{ animation: st-sheet-up/.test(css));
-check('展开动画', /\.ev-inline \{ animation: st-expand/.test(css));
+check('抽屉上滑动画', /form-half \.cfg-sheet \{ animation: st-sheet-up/.test(css));
 check('toast滑入淡出', /\.ui-notice\.show \{[^}]*opacity: 1/.test(css));
-check('事项题衬线照稿', /\.evc-title \{ font-family: var\(--serif\); font-size: 17px/.test(css));
+check('A版事项题无衬线', /\.evc-title,\.ev-meeting-title\{font-family:var\(--font\)/.test(css));
 check('toast一行截断', /\.ui-notice\.one-line \{ white-space: nowrap/.test(css));
 for (const form of ['popup', 'half', 'full'])
   check('CSS .form-' + form, css.includes('.cfg-panel.form-' + form));

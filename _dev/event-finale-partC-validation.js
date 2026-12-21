@@ -223,7 +223,7 @@ const LINE_CHIEFS = [
   ['data', 'gov', '普通档', '市数据局长', '省数据局长', '国家数据局局长', false],
   ['mee', 'gov', '普通档', '市生态环境局长', '省生态环境厅长', '生态环境部部长', false],
   ['npc', 'peoplecongress', '普通档', '市民大常委会主任', '省民大常委会主任', '全国民大常委会主任', false],
-  ['edu', 'gov', '稍完整', '市教育局长', '省教育厅长', '教育部部长', false],
+  ['edu', 'gov', '稍完整', '市教体局长', '省教育和体育工作委员会主任', '教育和体育工作委员会主任', false],
   ['justice', 'gov', '稍完整', '市司法局长', '省司法厅长', '司法部部长', false]
 ];
 for (const band of ['city', 'province', 'central']) {
@@ -257,7 +257,7 @@ const JUNIOR = {
   innerCentralFin: { label: '内设·部委', input: { line: 'fin', band: 'central', kind: 'inner', scope: 'inner', sys: 'gov', title: '财政部预算司司长' } },
   staffCountyMca: { label: '科员·县', input: { line: 'mca', band: 'county', kind: 'staff', scope: 'staff', sys: 'gov', title: '县民政局科员' } },
   staffCityHealth: { label: '科员·市', input: { line: 'health', band: 'city', kind: 'staff', scope: 'staff', sys: 'gov', title: '市卫生健康委科员' } },
-  staffProvEdu: { label: '科员·省', input: { line: 'edu', band: 'province', kind: 'staff', scope: 'staff', sys: 'gov', title: '省教育厅科员' } },
+  staffProvEdu: { label: '科员·省', input: { line: 'edu', band: 'province', kind: 'staff', scope: 'staff', sys: 'gov', title: '省教育和体育工作委员会科员' } },
   staffCentralJustice: { label: '科员·部委', input: { line: 'justice', band: 'central', kind: 'staff', scope: 'staff', sys: 'gov', title: '司法部科员' } },
   staffTown: { label: '科员·镇', input: { line: 'gov', band: 'town', kind: 'staff', scope: 'territorial', sys: 'gov', title: '镇政府科员', territorial: true, platformType: 'township' } },
   staffStreet: { label: '科员·街道', input: { line: 'gov', band: 'county', kind: 'staff', scope: 'territorial', sys: 'gov', title: '街道办事处科员', territorial: true, platformType: 'street' } }

@@ -1,5 +1,5 @@
 /* ============================================================================
- * L4-view / view-events.js —— 事件屏（8 选 4）
+ * L4-view / view-events.js —— 事件屏（几选几 · A版信息流）
  * ----------------------------------------------------------------------------
  * 设计见 DESIGN-EVENTS.md。三条硬规则：
  *   ① 保留全部 8 件及原始顺序；概览或列表展示
@@ -16,14 +16,10 @@
   var TIER_NAME = { poor: '差', pass: '合格', good: '良好', great: '优秀' };
   var TIER_CLS = { poor: 't-poor', pass: 't-pass', good: 't-good', great: 't-great' };
   var evSubTab = 'events', listMonth = ''; /* 事件页子tab：events/meetings */
-  /* 列表内展开（2026-12-21 wang）：点卡在列表里展开选项、点选即办，
-   * 不再开半屏详情（半屏没铺满还要下滑）。同时只展开一件；办完自动
-   * 展开并定位下一件。expandedUid 跨重绘保留，focusUid 触发滚动定位。 */
+  /* A版信息流（2026-12-21 wang 定版）：整月事项先全列出来保选感，
+   * 点卡开底部抽屉看详情选项；普通事项可右滑交办、左滑暂缓。
+   * expandedUid/focusUid 仅保留给旧验收入口兼容，不再驱动列表内展开。 */
   var expandedUid = null, focusUid = null;
-  /* 首件自动展开连点（2026-12-21 wang）：进事件页第一件待办直接展开好，
-   * 选完自动下一件，一只手连点办完一个月。手动收起后本轮不再强开
-   * （userCollapsed），切回事件页/换月/换子tab 时重置。justDoneUid 给
-   * 刚办结卡一记短高亮，沉底位置变化有视觉锚点。 */
   var userCollapsed = false, justDoneUid = null;
   function scrollToCard(uid) {
     if (!uid || typeof document === 'undefined') return;
@@ -37,6 +33,153 @@
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
     else run();
+  }
+
+  /* 即时反馈 + 真撤销：处置 API 本身不可逆，提交前整状态快照；
+   * 撤销时原地还原同一 state 引用。违规/突发/审查/择岗/终局不给撤销。
+   * 反馈条期间玩家点别处即视为确认并收起，避免快照吞掉后续操作。 */
+  var undoTimer = null, undoOutside = null;
+  function dismissUndo() {
+    if (undoTimer) { clearTimeout(undoTimer); undoTimer = null; }
+    if (undoOutside && typeof document !== 'undefined')
+      document.removeEventListener('pointerdown', undoOutside, true);
+    undoOutside = null;
+    if (typeof document !== 'undefined') {
+      var old = document.querySelector('.undo-bar');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+    }
+  }
+  function showUndoFeedback(text, snapshot, s, onChanged) {
+    dismissUndo();
+    if (typeof document === 'undefined' || !document.body) return;
+    var bar = h('div', 'undo-bar');
+    bar.setAttribute('role', 'status');
+    bar.appendChild(h('span', 'undo-txt', cleanVisible(text)));
+    if (snapshot) {
+      var btn = h('button', null, '撤销');
+      btn.type = 'button';
+      btn.addEventListener('click', function () {
+        var restored;
+        try { restored = JSON.parse(snapshot); } catch (e) { dismissUndo(); return; }
+        Object.keys(s).forEach(function (k) { delete s[k]; });
+        Object.keys(restored).forEach(function (k) { s[k] = restored[k]; });
+        justDoneUid = null; expandedUid = null; focusUid = null;
+        dismissUndo();
+        if (onChanged) onChanged();
+        if (V.ui) V.ui.notice('已撤销，事项回到待办。', { oneLine: true });
+      });
+      bar.appendChild(btn);
+    }
+    document.body.appendChild(bar);
+    undoOutside = function (e) {
+      if (!bar.contains(e.target)) dismissUndo();
+    };
+    document.addEventListener('pointerdown', undoOutside, true);
+    undoTimer = setTimeout(dismissUndo, 5200);
+  }
+  function resolveWithFeedback(s, ev, i, onChanged) {
+    var opt = (ev.opts || [])[i] || {};
+    var snapshot = null;
+    if (!ev.incident && opt.decide !== 'improper') {
+      try { snapshot = JSON.stringify(s); } catch (e) { snapshot = null; }
+    }
+    var rec = ST.svc.gen.resolve(s, ev.uid, i);
+    if (!rec) {
+      if (onChanged) onChanged();
+      if (V.ui) V.ui.notice(blockedNotice(s));
+      return null;
+    }
+    expandedUid = null; focusUid = null; justDoneUid = ev.uid;
+    if (onChanged) onChanged();
+    var outcome1 = String(rec.outcome || '').split(/[。；]/)[0];
+    var allowUndo = snapshot && !s.pendingOffer && !s.pendingReview && !s.over;
+    showUndoFeedback(receiptStatus(rec) + '：' + ev.title +
+      (outcome1 ? ' · ' + outcome1 : ''), allowUndo ? snapshot : null, s, onChanged);
+    return rec;
+  }
+  function dispositionEntry(ev, dir) {
+    var entries = (ev.opts || []).map(function (o, i) { return { o: o, i: i }; })
+      .filter(function (e) {
+        return e.o.core2Disposition && e.o.available !== false;
+      });
+    if (dir === 'left')
+      return entries.filter(function (e) {
+        return e.o.core2Disposition === 'defer-observe';
+      })[0] || null;
+    return entries.filter(function (e) {
+      return e.o.core2Disposition !== 'defer-observe';
+    })[0] || null;
+  }
+  /* 滑动处置：只给有真实处置选项的普通事项。会议/必办/突发/简报/
+   * 锁定/已办不滑；授权程序中只有暂缓可用时，右滑只作橡皮筋提示。 */
+  function wrapSwipe(s, ev, card, onChange) {
+    var lock = lockState(s, ev);
+    if (lock.done || lock.locked || ev.isMeeting || ev.required ||
+        ev.incident || ev.briefing || s.over) return card;
+    var right = dispositionEntry(ev, 'right');
+    var left = dispositionEntry(ev, 'left');
+    if (!right && !left) return card;
+    var wrap = h('div', 'swipe-wrap');
+    var under = h('div', 'swipe-under');
+    under.setAttribute('aria-hidden', 'true');
+    under.appendChild(h('span', 'u-l', right ? '交办' : ''));
+    under.appendChild(h('span', 'u-r', left ? '暂缓' : ''));
+    wrap.appendChild(under);
+    wrap.appendChild(card);
+    var startX = 0, startY = 0, dx = 0, dragging = false, dead = false;
+    var suppressClickUntil = 0;
+    card.addEventListener('click', function (e) {
+      if (Date.now() < suppressClickUntil) {
+        e.preventDefault(); e.stopPropagation();
+      }
+    }, true);
+    card.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      startX = e.clientX; startY = e.clientY; dx = 0;
+      dragging = false; dead = false;
+      card.style.transition = 'none';
+    });
+    card.addEventListener('pointermove', function (e) {
+      if (dead || !startX && !startY) return;
+      var mx = e.clientX - startX, my = e.clientY - startY;
+      if (!dragging) {
+        if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx) * 1.15) {
+          dead = true; return;
+        }
+        if (Math.abs(mx) < 9) return;
+        dragging = true;
+        try { card.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      dx = mx;
+      if (dx > 0 && !right) dx = Math.min(dx, 26);
+      if (dx < 0 && !left) dx = Math.max(dx, -26);
+      dx = Math.max(-132, Math.min(132, dx));
+      wrap.setAttribute('data-dir', dx > 4 ? 'right' : dx < -4 ? 'left' : '');
+      card.style.transform = 'translateX(' + dx + 'px)';
+    });
+    function finish(e, cancelled) {
+      var wasDragging = dragging;
+      dragging = false; startX = 0; startY = 0;
+      if (!wasDragging) return;
+      suppressClickUntil = Date.now() + 350;
+      var entry = !cancelled && dx >= 72 ? right
+        : !cancelled && dx <= -72 ? left : null;
+      card.style.transition = 'transform .18s ease-out, opacity .18s ease-out';
+      if (entry) {
+        card.style.transform = 'translateX(' + (dx > 0 ? 112 : -112) + '%)';
+        card.style.opacity = '0';
+        setTimeout(function () {
+          resolveWithFeedback(s, ev, entry.i, onChange);
+        }, 150);
+      } else {
+        card.style.transform = '';
+        wrap.removeAttribute('data-dir');
+      }
+      dx = 0;
+    }
+    card.addEventListener('pointerup', function (e) { finish(e, false); });
+    card.addEventListener('pointercancel', function (e) { finish(e, true); });
+    return wrap;
   }
 
   function h(tag, cls, text) {
@@ -266,40 +409,11 @@
     return meta;
   }
 
-  /* ---------------- 精力指示（2026-12-21 wang 茫然感） ----------------
-   * 原头部只报「注意力 0/2」+ 已处置圆点，玩家没意识到精力概念，
-   * 一件大事耗完才发现后面全不能选。现顶部先说人话：本月能亲自办
-   * 几件 + 精力格子（办一件扣一格看得见），大事顶两件明说。 */
+  /* 亲办余量只供卡面禁用态与抽屉提示；事件页头不再摆额度条/待办数
+   * （wang 2026-12-21 圈删多余块，项目卡置顶后直接事件/会议子 tab）。 */
   function energyLeft(s) {
     return (s.monthEvents && s.monthEvents.attentionRemaining != null)
       ? s.monthEvents.attentionRemaining : null;
-  }
-  /* 事件页头部一行：年月 · 待办（与 CTA 余下同口径）· 精力格。
-   * 说明墙/已处置计数/主题注全删（2026-12-21 wang 截图）。 */
-  function slotsBar(s) {
-    var bar = h('div', 'ev-headline');
-    var cal = ST.cfg && ST.cfg.calendar;
-    var ym = s.date ? ((cal && cal.yearOf ? cal.yearOf(s) : 2025 + s.date.y) + ' 年 ' + s.date.m + ' 月') : '';
-    bar.appendChild(h('b', 'ev-headline-ym', ym));
-    bar.appendChild(h('span', 'ev-headline-todo',
-      '待办 ' + pendingCount(s) + ' 件'));
-    var budget = s.monthEvents && s.monthEvents.attentionBudget;
-    var attnLeft = energyLeft(s);
-    if (budget != null && attnLeft != null) {
-      var pips = h('div', 'ev-energy');
-      pips.setAttribute('role', 'img');
-      pips.setAttribute('aria-label', '本月亲办还剩 ' + attnLeft + ' 件，共 ' + budget + ' 件');
-      for (var i = 0; i < budget; i++) {
-        var pip = h('i', i < attnLeft ? 'on' : 'off');
-        pip.setAttribute('aria-hidden', 'true');
-        pips.appendChild(pip);
-      }
-      var wrap = h('div', 'ev-energy-wrap');
-      wrap.appendChild(h('span', 'ev-energy-label', '亲办 ' + attnLeft + '/' + budget + ' 件'));
-      wrap.appendChild(pips);
-      bar.appendChild(wrap);
-    }
-    return bar;
   }
 
   /* 参与项目阶段条：置顶紧凑列在手项目进度；本月有节点事项的项目
@@ -493,7 +607,7 @@
     var attnLeft = energyLeft(s);
     var noEnergy = !done && cost > 0 && attnLeft != null && attnLeft < cost;
 
-    var expanded = !done && !locked && expandedUid === ev.uid;
+    var expanded = false;
     var card = h('div', 'evc ' + (done ? 'evc-done' : '') + (locked ? ' evc-locked' : '') +
       (noEnergy && !locked ? ' evc-noenergy' : '') +
       (expanded ? ' evc-expanded' : '') +
@@ -503,8 +617,8 @@
     /* 卡头是展开开关，选项区在卡内（嵌套按钮不合法，故开关只挂卡头）。 */
     var head = h('div', 'evc-head');
     head.setAttribute('role', 'button');
-    head.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    head.setAttribute('aria-label', cleanVisible(ev.title) + (done ? '，查看已办回执' : locked ? '，暂不可办理' : expanded ? '，收起选项' : '，展开选项办理'));
+    head.setAttribute('aria-haspopup', 'dialog');
+    head.setAttribute('aria-label', cleanVisible(ev.title) + (done ? '，查看已办回执' : locked ? '，暂不可办理' : '，打开详情办理'));
     head.setAttribute('aria-disabled', locked ? 'true' : 'false');
     head.tabIndex = 0;
     card.appendChild(head);
@@ -531,7 +645,7 @@
 
     head.appendChild(h('div', 'evc-title', cleanVisible(ev.title)));
     /* 展开时正文在选项区上方完整出现，卡面摘要与之重复，隐藏省一屏高度。 */
-    if (!done && !expanded) head.appendChild(h('div', 'evc-sum', cleanVisible(ev.body)));
+    if (!done) head.appendChild(h('div', 'evc-sum', cleanVisible(ev.body)));
 
 
     var ft = h('div', 'evc-ft');
@@ -554,7 +668,7 @@
     } else if (waitOffer) {
       ft.appendChild(h('span', 'evc-lock-tag', '先完成择岗'));
     } else {
-      ft.appendChild(h('span', 'evc-go', expanded ? '收起 ⌃' : '办理 ⌄'));
+      ft.appendChild(h('span', 'evc-go', '办理 ›'));
     }
     if (locked) head.setAttribute('aria-label', cleanVisible(ev.title) + '，暂不可办理：' + ft.textContent);
     head.appendChild(ft);
@@ -566,19 +680,12 @@
       }
       if (done) openReceipt(s, ev);
       else if (s.over) openEndingSheet(s);
-      else {
-        expandedUid = expanded ? null : ev.uid;
-        focusUid = expanded ? null : ev.uid;
-        userCollapsed = !!expanded;
-        if (onChange) onChange();
-        if (focusUid) scrollToCard(focusUid);
-      }
+      else openEventDrawer(s, ev, onChange);
     }
     head.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
     });
     head.addEventListener('click', open);
-    if (expanded) card.appendChild(buildInlinePanel(s, ev, onChange));
     return card;
   }
 
@@ -781,16 +888,14 @@
     var ev = arr[(n || 1) - 1];
     if (!ev) return false;
     evSubTab = ev.isMeeting ? 'meetings' : 'events';
-    expandedUid = ev.uid; focusUid = ev.uid;
     (onChanged || function () {})();
-    scrollToCard(ev.uid);
+    openEventDrawer(s, ev, onChanged);
     return true;
   };
 
 
-  /* 列表内展开面板（2026-12-21 wang）：正文 + 选项同卡，一屏放下——
-   * 卡面摘要隐藏、徽标不重复、票型折叠一行、选项紧凑 44px。
-   * 点选即办，回执一行 toast，自动展开定位下一件。 */
+  /* 底部抽屉面板（A版）：正文 + 选项同抽屉，点选即办并关抽屉，
+   * 回到信息流自己挑下一件，不用队列替玩家决定顺序。 */
   function buildInlinePanel(s, ev, onChanged) {
     var panel = h('div', 'ev-inline');
 
@@ -1013,32 +1118,8 @@
               '本月亲办件数已满。可以改选不占亲办的交办/暂缓/退回，或关掉直接进下月自动处置。');
             return;
           }
-          /* 办前记同类顺序，办完自动展开定位下一件（同子tab内顺延，绕回首件）。 */
-          var order = sortEvents(s, ST.svc.gen.instances(s).filter(function (x) {
-            return !x.incident && !!x.isMeeting === !!ev.isMeeting;
-          })).map(function (x) { return x.uid; });
-          var rec = ST.svc.gen.resolve(s, ev.uid, i);
-          if (!rec) {
-            onChanged && onChanged();
-            if (V.ui) V.ui.notice(blockedNotice(s));
-            return;
-          }
-          var idx = order.indexOf(ev.uid), nextUid = null;
-          for (var k = 1; k <= order.length; k++) {
-            var cand = order[(idx + k) % order.length];
-            if (cand !== ev.uid && !isDone(s, cand)) { nextUid = cand; break; }
-          }
-          expandedUid = nextUid; focusUid = nextUid; justDoneUid = ev.uid; userCollapsed = false;
-          onChanged && onChanged();
-          /* 回执一行 toast，不弹层：状态 + 事项 + 结果首句，详情点已办卡回看。 */
-          var outcome1 = String(rec.outcome || '').split(/[。；]/)[0];
-          if (V.ui) V.ui.notice(cleanVisible(receiptStatus(rec) + '：' + ev.title +
-            (outcome1 ? ' · ' + outcome1 : '')), { oneLine: true });
-          if (nextUid) scrollToCard(nextUid);
-          else {
-            var cta = document.querySelector('.fab-main [data-focus-key="primary-action"]');
-            if (cta) cta.focus({ preventScroll: true });
-          }
+          closeSheet();
+          resolveWithFeedback(s, ev, i, onChanged);
         });
         return b;
       }
@@ -1087,6 +1168,17 @@
     buildOpts(panel);
     buildVotes(panel);
     return panel;
+  }
+
+  function openEventDrawer(s, ev, onChanged) {
+    openSheet({
+      level: 'L4', form: 'half', className: 'ev-drawer',
+      title: cleanVisible((ev.isMeeting ? '会议 · ' : '') + ev.title),
+      subtitle: ev.isMeeting ? '看清议题与倾向，再表态'
+        : ev.briefing ? '阅知不占亲办' : '亲自办占 1 件，交办/暂缓不占'
+    }, [{ key: 'detail', tab: '', build: function (pane) {
+      pane.appendChild(buildInlinePanel(s, ev, onChanged));
+    } }]);
   }
 
   /* ---------------- 对外：整块事件区 ---------------- */
@@ -1177,12 +1269,11 @@
       wrap.appendChild(h('div', 'ev-empty', '本月事务尚未生成。点「结束本月」可进入下月。'));
       return wrap;
     }
-    wrap.appendChild(slotsBar(s));
     var strip = projectStrip(s);
     if (strip) wrap.appendChild(strip);
     if (s.core2 && s.core2.month === 1) {
       wrap.appendChild(h('div', 'ev-hint ev-firstmonth',
-        '挑要紧的亲自办，余下进下月自动交办或暂缓；大事也只占 1 件，后果更重。'));
+        '点卡亲自办；普通事项右滑交办、左滑暂缓。'));
     }
     var blockers = h('div', 'ev-blockers');
     wrap.appendChild(blockers);
@@ -1192,17 +1283,6 @@
     /* 事件页子tab（2026-12-21 wang 纠正）：底部仍四tab，事件页顶部
      * 「事件N / 会议N」各带待处理数，点开只展示对应类型；已处理
      * 自动沉底置灰，不再待办/已办筛选胶囊。 */
-    /* 首件自动展开：当前子tab第一件待办（未锁）直接展开，不抢焦点不滚动；
-     * 已展开的若已办结/被锁则顺延到下一件待办，保持连点不断档。 */
-    if (!userCollapsed) {
-      var cur = expandedUid && arr.filter(function (e) { return e.uid === expandedUid; })[0];
-      if (!cur || isDone(s, cur.uid) || lockState(s, cur).locked) {
-        var firstPend = arr.filter(function (e) {
-          return !!e.isMeeting === (evSubTab === 'meetings') && !isDone(s, e.uid) && !lockState(s, e).locked;
-        })[0];
-        expandedUid = firstPend ? firstPend.uid : null;
-      }
-    }
     var breakdown = EV.pendingBreakdown(s);
     var evPending = breakdown.events, mtPending = breakdown.meetings;
     var sub = h('div', 'ev-subtabs');
@@ -1237,18 +1317,18 @@
         var mz = h('section', 'ev-meetings');
         meetingEvs.forEach(function (ev) {
           var lock = lockState(s, ev);
-          var expanded = !lock.done && !lock.locked && expandedUid === ev.uid;
+          var expanded = false;
           var mc = h('div', 'ev-meeting-card' + (lock.done ? ' done' : '') + (lock.done && justDoneUid === ev.uid ? ' evc-just-done' : '') +
             (lock.locked ? ' locked' : '') + (expanded ? ' evc-expanded' : ''));
           mc.setAttribute('data-event', ev.uid);
           var mhead = h('div', 'ev-meeting-head');
           mhead.setAttribute('role', 'button'); mhead.tabIndex = 0;
-          mhead.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          mhead.setAttribute('aria-haspopup', 'dialog');
           mhead.setAttribute('aria-disabled', lock.locked ? 'true' : 'false');
           mhead.setAttribute('aria-label', meetingTitle(ev) +
             (lock.done ? '，已表决，查看回执'
-              : lock.locked ? '，暂不可办理：' + lock.lockText
-              : expanded ? '，收起表态选项' : '，展开表态选项'));
+               : lock.locked ? '，暂不可办理：' + lock.lockText
+              : '，打开详情表态'));
           mhead.appendChild(h('span', 'ev-meeting-tag', '会议'));
           mhead.appendChild(h('b', 'ev-meeting-title', meetingTitle(ev)));
           var proposer = meetingProposer(ev);
@@ -1256,7 +1336,7 @@
             (proposer ? '提出：' + proposer + ' · ' : '') +
             (lock.done ? '已表决 · 回执 ›'
               : lock.locked ? lock.lockText
-              : expanded ? '收起 ⌃' : '待表决 · 沟通/圆融占 1 件 ⌄')));
+              : '待表决 · 沟通/圆融占 1 件 ›')));
           function toggleMeeting() {
             if (lock.done) openReceipt(s, ev);
             else if (lock.locked) {
@@ -1264,20 +1344,13 @@
                 '。先处理上面那件，这件会自动解锁。');
             }
             else if (s.over) openEndingSheet(s);
-            else {
-              expandedUid = expanded ? null : ev.uid;
-              focusUid = expanded ? null : ev.uid;
-              userCollapsed = !!expanded;
-              if (onChange) onChange();
-              if (focusUid) scrollToCard(focusUid);
-            }
+            else openEventDrawer(s, ev, onChange);
           }
           mhead.addEventListener('click', toggleMeeting);
           mhead.addEventListener('keydown', function (e) {
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleMeeting(); }
           });
           mc.appendChild(mhead);
-          if (expanded) mc.appendChild(buildInlinePanel(s, ev, onChange));
           mz.appendChild(mc);
         });
         wrap.appendChild(mz);
@@ -1285,7 +1358,7 @@
     } else {
       var evs = sinkDone(arr.filter(function (ev) { return !ev.isMeeting; }));
       evs.forEach(function (ev) {
-        list.appendChild(eventCard(s, ev, onChange));
+        list.appendChild(wrapSwipe(s, ev, eventCard(s, ev, onChange), onChange));
       });
       wrap.appendChild(list);
       if (!evs.length) {
@@ -1340,17 +1413,9 @@
     }
 
     var reqN = requiredLeft(s);
-    var pendN = pendingCount(s);
-    if (pendN > 0) {
-      var freeOnly = dispositionOnly(s);
-      var hint = h('div', 'ev-hint' + (reqN > 0 ? ' warn' : ''),
-        (reqN > 0 ? '有 ' + reqN + ' 件必办已恶化堵门：不能交办暂缓，必须亲自定案后才能进入下月。' : '') +
-        '亲办还剩 ' +
-        ((s.monthEvents && s.monthEvents.attentionRemaining) != null ? s.monthEvents.attentionRemaining : '—') +
-        ' 件。余下 ' + pendN +
-        ' 件不必逐件处置——事件不点则进下月自动交办/暂缓，会议不点则缺席委托投票，后果照常入账。' +
-        (freeOnly ? ' 亲办件数已满，可直接进入下月。' : ''));
-      wrap.appendChild(hint);
+    if (reqN > 0) {
+      wrap.appendChild(h('div', 'ev-hint warn',
+        '有 ' + reqN + ' 件必办须亲自定案，不能交办暂缓；定案前不能进入下月。'));
     }
     return wrap;
   };
@@ -1610,14 +1675,13 @@
     var ev = arr.filter(function (e) { return e.uid === key || e.tplId === key; })[0] || arr[0];
     if (ev) {
       evSubTab = ev.isMeeting ? 'meetings' : 'events';
-      expandedUid = ev.uid; focusUid = ev.uid;
       if (cb) cb();
-      scrollToCard(ev.uid);
+      openEventDrawer(s, ev, cb);
     }
   };
 
-  /* 切回事件页时重置手动收起态，首件重新自动展开（app.setTab 调用）。 */
-  EV.enterPage = function () { userCollapsed = false; };
+  /* 切页时收起撤销条，避免旧快照跨页生效（app.setTab 调用）。 */
+  EV.enterPage = function () { userCollapsed = false; dismissUndo(); };
   EV.slotsLeft = slotsLeft;
   EV.pendingCount = pendingCount;
   EV.requiredLeft = requiredLeft;

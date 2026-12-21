@@ -108,7 +108,7 @@ const LINES = {
   court:{name:'法院',chief:'院长',sys:'court',county:'临湖县人民法院'},
   proc:{name:'检察院',chief:'检察长',sys:'procuratorate',county:'临湖县人民检察院'},
   cyber:{name:'网信',chief:'主任',sys:'party',county:'临湖县委网信办'},
-  edu:{name:'教育和体育',chief:'局长',sys:'gov',county:'临湖县教育和体育局'},
+  edu:{name:'教育和体育',chief:'局长',sys:'gov',county:'临湖县教体局'},
   audit:{name:'审计',chief:'局长',sys:'gov',county:'临湖县审计局'},
   water:{name:'水利',chief:'局长',sys:'gov',county:'临湖县水利局'},
   united:{name:'统一战线工作部',chief:'部长',sys:'party',county:'临湖县委统一战线工作部'},

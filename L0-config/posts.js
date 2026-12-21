@@ -494,7 +494,21 @@
       var fixed = P.govCommitteeTitle(String(o.title || ''));
       return fixed !== String(o.title || '') ? fixed : null;
     }
-    if (sys === 'gov' || sys === 'police') return null;
+    if (sys === 'gov' || sys === 'police') {
+      /* 政府特殊建制称谓：办公厅（室）主任、审计署审计长、电网负责人，
+       * 不套政府阶梯局长/部长。 */
+      var gt = String(o.title || '');
+      var govFixed = /人民政府办公室$|人民政府办公厅$|政务院办公厅$/.test(d)
+          ? gt.replace(/^(.*?)(常务)?(副)?(?:局长|厅长|部长)$/, '$1$2$3主任')
+        : /审计署$/.test(d)
+          ? gt.replace(/^(.*?)(常务)?(副)?(?:局长|厅长|部长)$/, '$1$2$3审计长')
+        : /(供电公司|电网公司|国家电网)$/.test(d)
+          ? (/^(?:常务)?副/.test(gt.replace(/^.*?(常务副|副)(?:局长|厅长|部长|总经理)$/, '$1'))
+              ? gt.replace(/^(.*?)(?:常务)?副(?:局长|厅长|部长|总经理)$/, '$1副总经理')
+              : gt.replace(/^(.*?)(?:局长|厅长|部长|总经理)$/, '$1负责人'))
+        : gt;
+      return govFixed !== gt ? govFixed : null;
+    }
     /* 已是本系统称谓（书记/部长/主任/院长/检察长/院长/主席/常委/委员/庭长/队长…）不动 */
     if (/书记|部长|主任|院长|检察长|院长|主席|常委|委员|秘书长|庭长|队长|科长|处长|股长/.test(t)) return null;
     var kind = o.kind || '';

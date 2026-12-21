@@ -198,7 +198,7 @@
    * 「人民法院局长」——委员会正副职称主任/副主任、法院院长/副院长、检察院
    * 检察长/副检察长，不套政府阶梯的局长/副局长）。真源＝posts.postTitleOf
    * （单一真源，候选/文书/UI 共用），此处只补 people.js 漏走这道闸的三处：
-   *   · postOf 各分支拼「部门＋titleAt」后过闸（发改局长→主任、法院局长→院长）；
+   *   · postOf 各分支拼「部门＋titleAt」后过闸（发改主任、法院局长→院长）；
    *   · PE.peers 同僚/直管拼串后过闸。
    * postTitleOf 对已是本系统称谓（院长/主任/书记…）返回 null，幂等、不误改。 */
   function postT(title, deptName, s) {
@@ -243,7 +243,7 @@
     /* 2026-11-18：亲戚＝亲朋中任高级干部者，按普通高职纽带现算职务，
      * 不再显示「（家眷）」（旧档仍兼容下方 post 快照）。 */
     /* 直属领导·本机关正职（部门副职/科员的上级）：如民政部副部长→民政部部长、
-     * 县教育局副局长→县教育局局长、县委办副主任→县委办主任。部门名随玩家现机关。 */
+     * 县教体局副局长→县教体局局长、县委办副主任→县委办主任。部门名随玩家现机关。 */
     if (p.role === 'lead-same') {
       var sp = s.post || {};
       var sd = sp.deptName || (sp.org && sp.org.top) || '';
@@ -275,7 +275,7 @@
         return postT(sd + pd.chief, sd, s);   /* 党委部门：县委办公室主任/组织部长 */
       }
       if (C.GOV_CHIEF.test(st) || C.GOV_DEPUTY.test(st)) return govOf(curBand, sp) + st;
-      return postT(sd + st, sd, s);              /* 政府部门：教育局局长 → 过闸（发改→主任） */
+      return postT(sd + st, sd, s);              /* 政府部门：教体局局长 → 过闸（发改→主任） */
     }
     /* 直属领导·本级政府分管副职（部门正职的上级）：省民政厅厅长→分管民政的
      * 副省长、市民政局局长→分管民政的副市长——同为**本级**政府副职档，
@@ -410,7 +410,7 @@
           C.postSys && C.postSys({ deptName: sd0, title: t0 }) === 'party') {
         addLeader('chief-party-up', 'leader', 1);
       } else {
-        /* 政府组成部门正职（民政厅长/教育局长）→ 本级政府分管副职 */
+        /* 政府组成部门正职（民政厅长/教体局长）→ 本级政府分管副职 */
         addLeader('lead-up', 'leader', 1);
       }
     } else if (govBoard) {

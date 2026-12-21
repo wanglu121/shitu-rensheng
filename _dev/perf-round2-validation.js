@@ -72,10 +72,9 @@ for (const seed of Object.keys(BASE)) {
   check('供给指纹 seed=' + seed, h === BASE[seed], h);
 }
 
-/* ⑤ material 修剪 */
-const matBytes = fs.statSync(path.join(ROOT, 'L4-view/vendor/material.js')).size;
-console.log('material.js ' + matBytes + ' bytes（改造前 490640）');
-check('material < 200KB', matBytes < 200 * 1024);
+/* ⑤ Material Web 组件包与 theme.css 已删（2026-12-21 A 版落地后清残留） */
+check('material.js 已删除', !fs.existsSync(path.join(ROOT, 'L4-view/vendor/material.js')));
+check('theme.css 已删除', !fs.existsSync(path.join(ROOT, 'theme.css')));
 
 console.log(fail ? 'FAIL ' + fail : 'ALL OK');
 process.exit(fail ? 1 : 0);

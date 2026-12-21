@@ -304,7 +304,7 @@ function run() {
     ['县民政内设科长', { band: 'county', kind: 'inner', title: '科长', deptName: '临湖县民政局', sys: 'gov', org: { top: '临湖县民政局', mid: '社会救助科', band: 'county' } }, 7],
     ['乡镇科员', { band: 'town', kind: 'staff', title: '科员', deptName: '青山镇人民政府', sys: 'gov', org: { top: '青山镇人民政府', band: 'town' } }, 6],
     ['街道主任', { band: 'county', kind: 'chief', title: '主任', deptName: '望岳街道办事处', sys: 'gov', platformType: 'street', org: { top: '望岳街道办事处', band: 'county' } }, 7],
-    ['市教育局长', { band: 'city', kind: 'chief', title: '局长', deptName: '安平市教育局', sys: 'gov', org: { top: '安平市教育局', band: 'city' } }, 7],
+    ['市教体局长', { band: 'city', kind: 'chief', title: '局长', deptName: '安平市教体局', sys: 'gov', org: { top: '安平市教体局', band: 'city' } }, 7],
     ['省厅处长', { band: 'province', kind: 'inner', title: '处长', deptName: '河东省民政厅', sys: 'gov', org: { top: '河东省民政厅', mid: '社会救助处', band: 'province' } }, 7]
   ];
   const sampled = samplePosts.map(([name, post, expect]) => {

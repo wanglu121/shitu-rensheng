@@ -2607,7 +2607,7 @@ matters: [], projects: []
         { id: 'govOffice-supervision', name: '督办信访与政务公开提质', impact: 42, owner: '县人民政府办公室', beneficiaries: '信访群众与办事企业群众',
           responsibility: 0.72, initial: { progress: 11, quality: 57, support: 54, legitimacy: 65, demand: 66 },
           nodeActions: ['督办实效信访化解与公开质量同步核验', '先化解重复信访和公开争议', '集中通报虚假办结单位', '维持现有转办公开节奏'] },
-        { id: 'govOffice-service', name: '机关事务与政务服务保障', impact: 34, owner: '县机关事务管理局', beneficiaries: '机关干部职工与办事群众',
+        { id: 'govOffice-service', name: '机关事务与政务服务保障', impact: 34, owner: '县人民政府办公室', beneficiaries: '机关干部职工与办事群众',
           responsibility: 0.64, initial: { progress: 12, quality: 56, support: 52, legitimacy: 64, demand: 60 },
           nodeActions: ['机关资产调剂与服务保障同步规范', '先保窗口和应急保障需求', '集中清理超标准占用资产', '维持现有机关事务安排'] }
       ],
@@ -3389,7 +3389,7 @@ matters: [], projects: []
         opponents: ["要求违规择校的关系家长", "违规办学的民办机构", "拖欠待遇的学校举办者", "违规办赛的赛事运营方"],
         crossLineRole: "核学位教师校园安全与体育青年承接",
         resources: ["学位招生名额", "教师编制职称", "教育经费拨付", "校园安全检查", "体育赛事场馆与青年活动名额"],
-        chiefVerbs: ["定学位招生盘子", "审教师编制待遇", "督办校园安全", "管体育赛事青年活动", "协调乡镇学校", "请示上级教育体育局"],
+        chiefVerbs: ["定学位招生盘子", "审教师编制待遇", "督办校园安全", "管体育赛事青年活动", "协调乡镇学校", "请示上级教体部门"],
         deputyVerbs: ["分管招生教师安全", "协调学校场馆", "督办校园隐患整改", "提体育青年活动方案", "请示局长"],
         innerVerbs: ["拟招生学位方案", "把关教师职称材料", "拟校园安全检查清单", "督查学校赛事", "请示"],
         staffVerbs: ["核学位学籍材料", "核对教师待遇台账", "记录校园安全检查", "拟稿汇报", "留痕", "请示主管"],
@@ -3400,13 +3400,13 @@ matters: [], projects: []
           deferred: "等待期间学位焦虑、校园隐患和青年活动不满扩大" }
       },
       projects: [
-        { id: "edu-seats", name: "学位供给与招生公平", impact: 46, owner: "县教育和体育局", beneficiaries: "学生与家长",
+        { id: "edu-seats", name: "学位供给与招生公平", impact: 46, owner: "县教体局", beneficiaries: "学生与家长",
           responsibility: 0.76, initial: {"progress": 11, "quality": 57, "support": 55, "legitimacy": 65, "demand": 72, "risk": 16},
           nodeActions: ["学位扩容与招生公开同步推进", "先保随迁子女与困难家庭学位", "集中整治违规招生择校收费", "维持现有招生学位节奏"] },
-        { id: "edu-teachers", name: "教师队伍与校园安全", impact: 47, owner: "县教育和体育局", beneficiaries: "教师学生与家长",
+        { id: "edu-teachers", name: "教师队伍与校园安全", impact: 47, owner: "县教体局", beneficiaries: "教师学生与家长",
           responsibility: 0.77, initial: {"progress": 10, "quality": 58, "support": 54, "legitimacy": 66, "demand": 70, "risk": 18},
           nodeActions: ["教师待遇与校园隐患整改同步压实", "先清拖欠待遇与高风险隐患", "集中整治校园安全瞒报与违规办学", "维持现有教师安全节奏"] },
-        { id: "edu-sports-youth", name: "体育赛事场馆与青年发展", impact: 42, owner: "县教育和体育局", beneficiaries: "青少年与青年群体",
+        { id: "edu-sports-youth", name: "体育赛事场馆与青年发展", impact: 42, owner: "县教体局", beneficiaries: "青少年与青年群体",
           responsibility: 0.72, initial: {"progress": 12, "quality": 56, "support": 57, "legitimacy": 64, "demand": 67, "risk": 14},
           nodeActions: ["体育赛事安全与青年活动同步提升", "先保学生体育与青年就业活动", "集中整治违规办赛与场馆闲置", "维持现有体育青年节奏"] }
       ],
@@ -5134,11 +5134,11 @@ matters: [], projects: []
     if (profile.seat === 'staff') return '基层承办单位';
     if (profile.seat === 'inner-chief' || /-inner$/.test(profile.seat)) return '下级报送单位';
     return { fin: '申请资金的预算单位', justice: '执法单位与当事人', mca: '基层经办单位与服务机构',
-      audit: '被审计单位', superv: '被审查对象与关系人', org: '申请增编部门', prop: '业务部门与违规传播主体', polaff: '推诿责任的政法单位', dev: '项目申报单位', housing: '建设与施工单位',
-      health: '医疗机构', edu: '学校与家长', transport: '承运与施工单位', water: '用水与施工单位',
+      audit: '被审计单位', superv: '被审查对象与关系人', org: '申请增编部门', prop: '业务部门与违规传播主体', polaff: '推诿责任的政法单位', dev: '违规项目与市场经营主体', housing: '建设与施工单位',
+      health: '医疗机构与定点医药机构', edu: '学校与家长', transport: '承运与施工单位', water: '用水与施工单位',
       agri: '村集体与经营主体', court: '当事人与被执行人', proc: '侦查审判机关与关系人', cyber: '平台企业与造谣账号', mee: '排污企业', mem: '生产经营单位', pub: '涉事单位与群众', united: '要求违规安排的关系人', policy: '要求迎合结论的业务部门',
-      samr: '经营主体', hrss: '用人单位', power: '要求插队接电与窃电违规用电户', data: '虚报直报企业与干预统计部门', natres: '违法占地与要求违规批地单位', npc: '敷衍议案建议与干预代表履职关系人', medins: '定点医药机构', office: '要求插队上会与督办推诿单位',
-      gov: '争资源与推诿责任的部门', govOffice: '信访公开推诿与占用机关资产单位', dev: '违规项目与市场经营主体' }[profile.line] || '承办单位与受影响方';
+      hrss: '用人单位', power: '要求插队接电与窃电违规用电户', data: '虚报直报企业与干预统计部门', natres: '违法占地与要求违规批地单位', npc: '敷衍议案建议与干预代表履职关系人', office: '要求插队上会与督办推诿单位',
+      gov: '争资源与推诿责任的部门', govOffice: '信访公开推诿与占用机关资产单位' }[profile.line] || '承办单位与受影响方';
   }
   function resourceFor(profile, seed) {
     if (profile.platform === 'street' || profile.platform === 'township' ||
@@ -5259,7 +5259,12 @@ matters: [], projects: []
     if (profile.line === 'court') return '院长';
     if (profile.line === 'proc') return '检察长';
     if (['office','govOffice','policy','cyber','dev','health','npc'].indexOf(profile.line) >= 0) return '主任';
-    if (profile.line === 'power') return '经理';
+    if (profile.line === 'fsr') return profile.band === 'county' ? '局长' : '主任';
+    if (profile.line === 'edu') return profile.band === 'province' ? '主任'
+      : profile.band === 'central' ? '部长' : '局长';
+    if (profile.line === 'audit' && profile.band === 'central') return '审计长';
+    if (['tax','tobacco','data'].indexOf(profile.line) >= 0) return '局长';
+    if (profile.line === 'power') return '负责人';
     if (profile.band === 'province') return '厅长';
     if (profile.band === 'central') return '部长';
     return '局长';
@@ -5795,10 +5800,10 @@ matters: [], projects: []
     });
   }
   var TERRITORIAL_LINES = ['gov','govOffice','mca','housing','health','edu','transport','water','agri',
-    'mee','mem','pub','samr','justice','culture','hrss','medins','natres','commerce','org','prop','cyber','data','tech','dev','fin'];
+    'mee','mem','pub','justice','culture','hrss','natres','org','prop','cyber','data','tech','dev','fin'];
   var LOCAL_KEYWORDS = /村|社区|居民|村民|群众|物业|停车|网格|信访|救助|养老|低保|残疾|儿童|学校|医院|道路|桥梁|河道|防汛|消防|安全|环境|垃圾|市场|商户|土地|宅基地|农田|纠纷|调解|治安|反诈|就业|医保|社保|住房|危房|供水|公交|食品|殡葬|婚姻|退役|安置|应急|储备|热线|工单/;
   var COORDINATION_LINES = ['gov','govOffice','dev','fin','mca','housing','health','edu','transport','water',
-    'agri','mee','mem','pub','samr','justice','culture','hrss','medins','natres','commerce','office','data','tech'];
+    'agri','mee','mem','pub','justice','culture','hrss','natres','office','data','tech'];
   var MAJOR_KEYWORDS = /财政|预算|资金|资格|名单|债务|库款|项目|工程|产业|招商|稳定|信访|安全|事故|防汛|救灾|民生|学校|医院|道路|供水|环境|土地|住房|就业|救助|养老|干部|班子|改革|重大|全县|全市|全省/;
   function coordinationRoleFor(profile, seed) {
     var seat = profile.seat || '';
@@ -7694,7 +7699,7 @@ matters: [], projects: []
     { key: 'cen-gov-food-energy', domain: 'emergency', meeting: 'gov', title: '粮食能源保供调度', risk: 76,
       body: '迎峰度夏用电与粮食收购撞期，产粮省要收购资金，工业省要保电指标，调度顺序要定。' },
     { key: 'cen-gov-market', domain: 'reform', meeting: 'gov', title: '全国统一市场规则', risk: 62,
-      body: '地方保护与市场分割被点名，统一市场规则要砍各省土政策，商务口与省份意见对立。' },
+      body: '地方保护与市场分割被点名，统一市场规则要砍各省土政策，贸易和市场监管口与省份意见对立。' },
     { key: 'cen-gov-audit', domain: 'discipline', meeting: 'gov', title: '审计整改全国责任清单', risk: 60,
       body: '审计整改清单涉及九个部委，两个部整改不到位，政务院秘书长督办记录摆在桌上。' }
   ];
@@ -7766,7 +7771,7 @@ matters: [], projects: []
     { key: 'street-safety', domain: 'emergency', meeting: 'gov', title: '安全生产与九小场所整治', risk: 70,
       body: '九小场所消防隐患逾期，街道无执法权，县应急局要联合整治，商铺业主集体来谈。' },
     { key: 'street-petition', domain: 'stability', meeting: 'party', title: '信访积案与网格化解', risk: 62,
-      body: '三件信访积案在网格里串联，县信访局压街道包案，副书记说源头在县级部门。' },
+      body: '三件信访积案在网格里串联，县人民政府办公室信访室压街道包案，副书记说源头在县级部门。' },
     { key: 'street-business', domain: 'project', meeting: 'gov', title: '商圈秩序与占道经营', risk: 54,
       body: '商圈占道经营整治，城管执法要街道配合，商户说一整治就关门，居民投诉天天打。' },
     { key: 'street-units', domain: 'reform', meeting: 'party', title: '辖区单位共建与资源开放', risk: 44,
@@ -8391,7 +8396,7 @@ matters: [], projects: []
         harmonious: '属地先处置，县里补物资', delay: '等雨停了再统一处置',
         member: 'viceUrban', ally: 'deputySec' },
       { kind: 'escalation', title: '条线请示升级到政府', object: '条线请示',
-        body: '教育局请示学位缺口要新增投入，财政说超预算，{viceSocial}请你拍板。',
+        body: '教体局请示学位缺口要新增投入，财政说超预算，{viceSocial}请你拍板。',
         robust: '动预备费保学位，审计同步跟进', aggressive: '压其他项目，学位钱一次到位',
         harmonious: '先租校舍过渡，明年列预算', delay: '学位先挤一挤，明年再说',
         member: 'viceSocial', ally: 'exec' },
@@ -8691,7 +8696,7 @@ matters: [], projects: []
         harmonious: '先共建活动，资源逐步开放', delay: '维持现状，各管各的',
         member: 'npc', ally: 'deputySec' },
       { kind: 'stability-duty', title: '重点信访包案责任', object: '包案责任',
-        body: '县信访局压下重点积案包案名单，{deputySec}说源头在县级部门，街道包不住。',
+        body: '县人民政府办公室信访室压下重点积案包案名单，{deputySec}说源头在县级部门，街道包不住。',
         robust: '工委书记包最难一案，源头问题报县里', aggressive: '责任全压社区，出了事问责社区书记',
         harmonious: '街道社区共同包案', delay: '名单先放着，人盯住就行',
         member: 'deputySec', ally: 'superv' },
@@ -9317,7 +9322,7 @@ matters: [], projects: []
     { kind: 'prov-education', title: '省属高校与学位布局', object: '高校布局',
       body: '省属高校扩招与校区建设争资金，{viceSocial}请省长定排序，几个地市争新校区落地。',
       robust: '按学科与就业排序，校区落地公开比选', aggressive: '资金全压双一流建设',
-      harmonious: '先保扩招学位，校区分期', delay: '等教育部批复再定', member: 'viceSocial', ally: 'exec' });
+      harmonious: '先保扩招学位，校区分期', delay: '等上级教体部门批复再定', member: 'viceSocial', ally: 'exec' });
   TEAM_MATTER_POOLS.townSecretary.push(
     { kind: 'town-cadre', title: '村书记后备人选', object: '村干部人选',
       body: '{org}报村书记后备名单，两个村现任书记不胜任但换人怕闹，{head}担心征地项目断档。',
@@ -9419,7 +9424,7 @@ matters: [], projects: []
     { kind: 'premier-education', title: '高校与学位全国布局', object: '高校布局',
       body: '高校扩招与校区建设争资金，{vp4}请总理定排序，几个省份争新校区落地。',
       robust: '按学科与就业排序，公开比选', aggressive: '资金全压双一流',
-      harmonious: '先保扩招学位校区分期', delay: '等教育部批复', member: 'vp4', ally: 'vp1' });
+      harmonious: '先保扩招学位校区分期', delay: '等教育和体育工作委员会批复', member: 'vp4', ally: 'vp1' });
   MEETING_TOPICS.push(
     { key: 'cadre-training', domain: 'personnel', meeting: 'party', title: '年轻干部挂职与梯队', risk: 46,
       body: '组织部报年轻干部挂职名单与后备梯队，部门主官不愿放骨干，乡镇盼着人下去。' },
@@ -10550,7 +10555,7 @@ matters: [], projects: []
       { key: 'eco-landslide', object: '地质灾害点搬迁安置', actor: '灾害点村民', opponent: '不愿搬迁的留守老人', resource: '搬迁安置资金与宅基地', sticking: '避险搬迁与故土难离冲突', robust: '搬迁安置房先行，老人结对帮扶', aggressive: '强制撤离危房户并封房', harmonious: '先搬最危险户，其余监测预警', delay: '维持监测等雨季结束' },
       { key: 'eco-forest', object: '生态公益林补偿与砍伐', actor: '林农', opponent: '盗伐林木的经营者', resource: '公益林补偿资金', sticking: '生态保护与林农收益冲突', robust: '补偿足额发放与盗伐查处同步', aggressive: '查处盗伐并没收木材', harmonious: '先补补偿欠账，管护分期加强', delay: '维持补偿标准等上级调整' },
       { key: 'eco-road', object: '通村公路塌方与客运班线', actor: '出行村民', opponent: '停运的客运班线经营者', resource: '公路抢修资金', sticking: '道路安全与出行需求冲突', robust: '塌方抢修与临时接驳同步', aggressive: '查处停运经营者并收回线路', harmonious: '先通便道，班线分期恢复', delay: '维持停运等抢修资金' },
-      { key: 'eco-teacher', object: '山区教师留不住与村小撤并', actor: '山区学生家长', opponent: '要求撤并村小的教育部门', resource: '教师补贴与校车指标', sticking: '教育质量与就近入学冲突', robust: '教师补贴倾斜与村小保留同步评估', aggressive: '叫停撤并并通报决策部门', harmonious: '先保低年级村小，高年级集中', delay: '维持现状等生源变化' },
+      { key: 'eco-teacher', object: '山区教师留不住与村小撤并', actor: '山区学生家长', opponent: '要求撤并村小的教体部门', resource: '教师补贴与校车指标', sticking: '教育质量与就近入学冲突', robust: '教师补贴倾斜与村小保留同步评估', aggressive: '叫停撤并并通报决策部门', harmonious: '先保低年级村小，高年级集中', delay: '维持现状等生源变化' },
       { key: 'eco-water', object: '饮水源保护与养殖退出', actor: '饮水源下游村民', opponent: '水源地养殖户', resource: '养殖退出补偿', sticking: '饮水安全与养殖收益冲突', robust: '退出补偿对表，水源巡查同步', aggressive: '强制关停水源地养殖场', harmonious: '先限养整改，退出分期推进', delay: '维持养殖等补偿资金' },
       { key: 'eco-tourism', object: '生态旅游开发与村民分红', actor: '景区村民', opponent: '独占收益的开发公司', resource: '生态旅游经营权', sticking: '开发收益与村民权益冲突', robust: '经营权公开竞标，村民分红写入合同', aggressive: '收回违规经营权并通报', harmonious: '先分红兑现，合同分期规范', delay: '维持原合同等到期' },
       { key: 'eco-clinic', object: '村卫生室医生与巡回医疗', actor: '山区村民', opponent: '不愿下乡的乡镇医生', resource: '村医补贴与巡回车', sticking: '医疗可及与医生意愿冲突', robust: '村医补贴倾斜与巡回医疗排表同步', aggressive: '通报拒下乡医生并扣绩效', harmonious: '先保巡回频次，村医培养分期', delay: '维持现状等招聘' },

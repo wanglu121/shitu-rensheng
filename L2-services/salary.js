@@ -35,7 +35,7 @@
      * 所以这里一律要求后面跟「局/厅/委员会/部」等部门后缀。 */
     if (/财政(局|厅|委员会|部)/.test(d)) return 'finance';
     if (/公安(局|厅|部)/.test(d)) return 'police';
-    if (/(教育|教育厅|教育局|教育委员会)/.test(d) && !/人民政府/.test(d)) return 'education';
+    if (/(教育和体育|教体|教工委)/.test(d) && !/人民政府/.test(d)) return 'education';
     if (/民政(局|厅|部|委员会)/.test(d)) return 'civilAffairs';
     return 'govGeneral';
   }
@@ -135,9 +135,9 @@
     var bonus = pay.perfBonus + pay.postBonus;              /* 相加不连乘 */
     var regionCoef = (pay.unitBand === 'central' && C.anchor.centralNoRegionCoef)
       ? 1 : (C.salaryCoef[pay.region] || 1);
-    
+
     var gross = Math.round(pay.base * regionCoef * (1 + bonus));
-    
+
     return gross;
   };
 
@@ -163,7 +163,7 @@
     /* 累计合法收入（3.1 财产来源说明的分母） */
     if (ST.svc.asset && ST.svc.asset.income) ST.svc.asset.income(s, v);
     if (s.pay) s.pay.daysPaid = (s.pay.daysPaid || 0) + 1;
-    
+
     /* 公积金与年金入账 (m01849) */
     var fund = 0, annuity = 0;
     if (ST.svc.asset && ST.svc.asset.init) {
@@ -179,7 +179,7 @@
       ST.svc.asset.log(s, 'salary', v, '工资到账' +
         (fund || annuity ? '（公积金 ' + fund + ' 元、年金 ' + annuity + ' 元另入账户）' : ''));
     }
-    
+
     return v;
   };
 

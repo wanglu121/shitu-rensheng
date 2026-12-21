@@ -115,7 +115,7 @@ function run() {
   t('保留 ST.view.events.card 调用', /ST\.view\.events\.card/.test(app));
 
   /* 逐屏对照入口契约 */
-  t('处分入口只列真处分、逐条点开文书并可返回', /openPunishRecords\(S\)/.test(app) && /arch-entry-row/.test(app) &&
+  t('处分入口只列真处分、逐条点开文书并可返回', /openPunishRecords\(S\)/.test(app) && /arch-row3/.test(app) &&
     /renderPunish/.test(app) && /返回记录列表/.test(app) &&
     !/renderReview|审查记录/.test(app) && /punishPeriodInfo/.test(app) &&
     /还剩 ' \+ remain \+ ' 个月/.test(app));

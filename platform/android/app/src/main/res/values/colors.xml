@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 自适应图标背景：君朱单色。
      取纯色而非图案，保证任何 launcher 形状遮罩裁切后边缘不露底。
-     前景纹样为官印金边纹，背景取深朱红，整体观感接近传统官署匾额/印章。 -->
+     前景纹样为圆印纹，背景取 A 版红点缀，与应用内红头/圆印一致。 -->
 <resources>
-    <color name="ic_launcher_background">#A5363B</color>
+    <color name="ic_launcher_background">#E60012</color>
 </resources>

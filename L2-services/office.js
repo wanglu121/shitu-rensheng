@@ -41,7 +41,9 @@
     var canonicalLine = ST.svc.entry && ST.svc.entry.lineOf(dept);
     var line = p.line || canonicalLine || 'dept';
     if (territorial && sys === 'gov') line = 'gov';
-    if (canonicalLine && ['commerce','samr','medins','miit','disc','govOffice','tech','data','water','fsr'].indexOf(line) >= 0)
+    var DP0 = ST.cfg.deptprofiles;
+    if (canonicalLine && (!DP0 || !DP0.isNamed || !DP0.isNamed(line) ||
+        ['disc','govOffice','tech','data','water','fsr'].indexOf(line) >= 0))
       line = canonicalLine;
     /* 旧档曾把党委办记作gov；身份读取纠正路由，不改写玩家岗位或已办记录。 */
     if ((sys === 'party' || sys === 'committee') &&

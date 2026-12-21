@@ -16,7 +16,7 @@ const LINES = {
   cyber: { name: '网信', chief: '主任', sys: 'party', inner: '网络舆情处',
     county: '临湖县委网信办', city: '安平市委网信办', province: '河东省委网信办', central: '中央网信办' },
   edu: { name: '教育和体育', chief: '局长', sys: 'gov', inner: '基础教育科',
-    county: '临湖县教育和体育局', city: '安平市教育和体育局', province: '河东省教育和体育厅', central: '教育和体育工作部' }
+    county: '临湖县教体局', city: '安平市教体局', province: '河东省教育和体育工作委员会', central: '教育和体育工作委员会' }
 };
 function postFor(line, seatKey) {
   const c = LINES[line];
@@ -30,7 +30,7 @@ function postFor(line, seatKey) {
     'city-chief': ['市主官', mk('city', 'chief', line === 'edu' ? '局长' : c.chief, c.city)],
     'province-inner': ['省内设', mk('province', 'inner', '处长', c.province, c.inner)],
     'central-inner': ['部委内设', mk('central', 'inner', '处长', c.central, c.inner)],
-    'central-chief': ['部委主官', mk('central', 'chief', line === 'edu' ? '部长' : c.chief, c.central)]
+    'central-chief': ['部委主官', mk('central', 'chief', line === 'edu' ? '主任' : c.chief, c.central)]
   }[seatKey];
 }
 const SEAT_KEYS = ['county-staff', 'county-inner', 'county-deputy', 'county-chief',
@@ -218,7 +218,7 @@ const blindRules = {
   edu: /教育|学位|招生|教师|校园|体育|青年|学生/g
 };
 function mask(text) {
-  return String(text).replace(/人民法院|人民检察院|网信办|教育和体育局/g, '[部门]');
+  return String(text).replace(/人民法院|人民检察院|网信办|教体局/g, '[部门]');
 }
 const blindRows = [];
 for (const [line, r] of Object.entries(lineRuns)) {
