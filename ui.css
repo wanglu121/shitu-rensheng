@@ -1,13 +1,15 @@
 /* ui.css —— 表单控件与无障碍细节（2026-12-21 重写后只剩这一层；
-   视觉系统全在 app.css。无 transition/animation，防 WebView 重影。 */
-input, select, textarea { font: inherit; color: inherit; }
+   视觉系统全在 app.css。轻动画纪律见 app.css 打磨层（transform/opacity 短时）。
+   控件一律实底、无内阴影、无原生 appearance 附加绘制层。 */
+input, select, textarea { font: inherit; color: inherit; box-shadow: none; }
 input[type="text"], input[type="number"], select, textarea {
   min-height: 48px; border: 1px solid var(--line-2); border-radius: var(--r-md);
   background: var(--card); padding: 10px 14px;
 }
+input[type="text"], input[type="number"], textarea { -webkit-appearance: none; appearance: none; }
 input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-color: var(--green); }
 details > summary { -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  * { scroll-behavior: auto !important; }
+  * { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }

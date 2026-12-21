@@ -122,16 +122,25 @@ if (dead.length) {
   console.log('✓ CSS 无死类');
 }
 
-if (/\b(transition|animation)\s*:/.test(css)) { fail = 1; console.log('✗ 出现 transition/animation'); }
-else console.log('✓ 无 transition/animation');
+/* 轻动画纪律（2026-12-21 wang 要动画）：transition 只许 transform/opacity/
+ * background-color/border-color/color，时长 ≤260ms（办结高亮 animation 例外
+ * ≤600ms）；禁 will-change/半透明遮罩式整层动画，防重影复发。 */
+const trans = [...css.matchAll(/transition:\s*([^;}]+)/g)].map(m => m[1]);
+const badTrans = trans.filter(v => v.trim() !== 'none !important' && (!/^(transform|opacity|background-color|border-color|color|visibility)\b/.test(v.trim())
+  || v.split(',').some(part => !/^\s*(transform|opacity|background-color|border-color|color|visibility)\b/.test(part)
+    || [...part.matchAll(/(\d+)ms/g)].some(m => +m[1] > 260))));
+if (badTrans.length) { fail = 1; console.log('✗ transition 越界:', badTrans.join(' | ')); }
+else console.log('✓ transition 仅 transform/opacity/颜色且 ≤260ms（' + trans.length + ' 处）');
+if (/will-change\s*:/.test(css)) { fail = 1; console.log('✗ 出现 will-change'); }
+else console.log('✓ 无 will-change');
 if (/content-visibility\s*:/.test(css)) { fail = 1; console.log('✗ 出现 content-visibility'); }
 else console.log('✓ 无 content-visibility');
 
 const keyframes = [...css.matchAll(/@keyframes\s+([a-z-]+)/g)].map(m => m[1]);
-const allowedKf = []; // 二轮真机重影：keyframes 全撤
+const allowedKf = ['st-rise', 'st-pop', 'st-sheet-up', 'st-expand', 'st-done']; // 轻动画白名单：transform/opacity/背景色
 const badKf = keyframes.filter(k => !allowedKf.includes(k));
 if (badKf.length) { fail = 1; console.log('✗ 非闪标 keyframes:', badKf.join(', ')); }
-else console.log('✓ 无 keyframes');
+else console.log('✓ keyframes 仅轻动画白名单（' + keyframes.join(',') + '）');
 
 function stripMinmax(v) {
   let out = '', i = 0;

@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -43,8 +44,26 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        // 渲染层（2026-12-21 重影根治）：显式开窗口硬件加速（manifest 未关，
+        // 此处写死防主题/清单变更时悄悄退回软件绘制）；关窗口动画，
+        // 避免进出场动画帧与 WebView 首帧叠影。
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+        getWindow().setWindowAnimations(0);
+
         web = new WebView(this);
         web.setBackgroundColor(PAPER);
+        // 不给 WebView/root setLayerType(HARDWARE)：WebView 自带合成器，
+        // 外加一层整屏离屏缓冲只会多一份可残留的旧帧。硬件加速走窗口标志即可。
+        // overscroll 辉光是额外绘制层，滚动到边/弹窗关闭时易留痕，一律关。
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // 原生滚动条与页面内滚动条重复且单独重绘，关（页面已隐藏滚动条）。
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
+        // 页面自带深色主题（prefers-color-scheme）：关系统强制深色/算法变暗，
+        // 防双重反色 + 变暗滤镜层重绘（forceDark 是整层滤镜，重影嫌疑项）。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            web.setForceDarkAllowed(false);
+        }
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -57,6 +76,13 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(true);
         // 系统字体缩放：WebView 默认 textZoom=100 不跟随 fontScale，须显式设置
         s.setTextZoom(Math.round(getResources().getConfiguration().fontScale * 100));
+        // 固定版式游戏：关缩放，防捏合缩放的合成层缩放残留与误触放大。
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            s.setAlgorithmicDarkeningAllowed(false);
+        }
 
         // 仅加载随包 assets，无远程内容，故 addJavascriptInterface 的攻击面可控
         storage = new StorageBridge(this);
@@ -84,6 +110,10 @@ public class MainActivity extends Activity {
         // 底部操作条因此落在安全区之内，不会被手势导航条压住。
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(PAPER);
+        root.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            root.setForceDarkAllowed(false);
+        }
         getWindow().setBackgroundDrawable(new ColorDrawable(PAPER));
         root.addView(web, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -195,7 +225,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (web != null) web.onResume();
+        if (web != null) {
+            web.onResume();
+            // 回前台强制整面失效重绘，清掉后台期间可能残留的旧帧。
+            web.invalidate();
+        }
     }
 
     @Override

@@ -15078,37 +15078,19 @@ matters: [], projects: []
       max = max || 16;
       return out.length > max ? out.slice(0, max - 1) + '…' : out;
     }
-    var briefingSections = [];
-    var ordinaryAgenda = agenda.filter(function (m) { return !m.interrupt; });
-    if (ordinaryAgenda.length) {
-      var agendaLines = ordinaryAgenda.slice(0, 4).map(function (m) { return shortBrief(m.title); });
-      if (ordinaryAgenda.length > 4) agendaLines.push('另有' + (ordinaryAgenda.length - 4) + '件');
-      briefingSections.push({ label: '在办 · ' + core.agenda.inboxCount + '件', lines: agendaLines });
-    }
-    if (ownProjects.length) briefingSections.push({ label: '项目进度',
-      lines: ownProjects.map(function (p) {
-        return shortBrief(p.name, 14) + ' ' + MC.projectStage(p) + ' ' +
-          Math.round(p.progress) + '%';
-      }) });
-    var recentResults = (core.resultLog || []).filter(function (r) {
-      return r.month >= core.month - 1;
-    }).slice(-3);
-    if (recentResults.length) briefingSections.push({ label: '刚办结',
-      lines: recentResults.map(function (r) { return shortBrief(r.title); }) });
+    /* 简报瘦身（2026-12-21）：至多 3 区、每区至多 2 行。优先
+     * 逾期升级 / 账目提醒 / 项目进度；余位才给在办（只报件数、
+     * 不列标题，事件页已有）和日常办结（合并一句，不逐项播报）。
+     * 刚办结不再单列标题，并入日常区报件数。 */
+    var briefingCandidates = [];
     var riskMatters = openMatters(core).filter(function (m) {
       return m.status === 'escalated' || m.deadlineMonth < core.month;
-    }).slice(0, 3);
-    if (riskMatters.length) briefingSections.push({ label: '逾期升级',
-      lines: riskMatters.map(function (m) { return shortBrief(m.title); }) });
-    var autoDone = (core.stateDriven && core.stateDriven.briefingAuto || [])
-      .filter(function (b) { return b.month === core.month; });
-    if (autoDone.length) {
-      var autoLines = autoDone.slice(0, 3).map(function (b) { return shortBrief(b.text, 22); });
-      if (autoDone.length > 3) autoLines.push('另有' + (autoDone.length - 3) + '项');
-      briefingSections.push({ label: '日常办结', lines: autoLines });
-    }
-    /* 账目提醒：不裸报数值（审计5）；只报异常档（吃紧/告急、风险偏高/高位），
-     * 同档账名合并一句，正常账目不逐项播报。 */
+    });
+    if (riskMatters.length) briefingCandidates.push({
+      label: '逾期升级' + (riskMatters.length > 2 ? ' · ' + riskMatters.length + '件' : ''),
+      lines: riskMatters.slice(0, 2).map(function (m) { return shortBrief(m.title); }) });
+    /* 账目提醒：不裸报数值；只报异常档（吃紧/告急、风险偏高/高位），
+     * 同档账名合并、整区压成一行，正常账目不逐项播报。 */
     var ledgerAlerts = {};
     [['上级信任', core.ledgers.trust], ['班子', core.ledgers.team],
      ['口碑', core.ledgers.rep]].forEach(function (pair) {
@@ -15123,7 +15105,36 @@ matters: [], projects: []
     if (riskBandNow === '偏高' || riskBandNow === '高位')
       alertLines.push('风险账' + riskBandNow);
     if (alertLines.length)
-      briefingSections.push({ label: '账目提醒', lines: alertLines });
+      briefingCandidates.push({ label: '账目提醒', lines: [alertLines.join('；')] });
+    if (ownProjects.length) briefingCandidates.push({
+      label: '项目进度' + (ownProjects.length > 2 ? ' · 共' + ownProjects.length + '项' : ''),
+      lines: ownProjects.slice(0, 2).map(function (p) {
+        return shortBrief(p.name, 14) + ' ' + MC.projectStage(p) + ' ' +
+          Math.round(p.progress) + '%';
+      }) });
+    var ordinaryAgenda = agenda.filter(function (m) { return !m.interrupt; });
+    if (ordinaryAgenda.length) briefingCandidates.push({ label: '在办',
+      lines: ['本月在办 ' + core.agenda.inboxCount + ' 件，见事件页'] });
+    var autoDone = (core.stateDriven && core.stateDriven.briefingAuto || [])
+      .filter(function (b) { return b.month === core.month; });
+    var recentResults = (core.resultLog || []).filter(function (r) {
+      return r.month >= core.month - 1;
+    });
+    if (autoDone.length || recentResults.length) {
+      var dailyLines = [];
+      if (autoDone.length) {
+        var riskHot = autoDone.some(function (b) {
+          return /偏高|挂牌督办/.test(String(b.text || ''));
+        });
+        dailyLines.push(riskHot
+          ? '日常事务已自动办结，风险积压逐件挂牌督办'
+          : '日常事务已自动办结，运行监测正常');
+      }
+      if (recentResults.length)
+        dailyLines.push('刚办结 ' + recentResults.length + ' 件，结果见回执');
+      briefingCandidates.push({ label: '日常办结', lines: dailyLines.slice(0, 2) });
+    }
+    var briefingSections = briefingCandidates.slice(0, 3);
     /* 标题截短：机关全称过长时截机关名、保留「运行简报」后缀可辨。 */
     var briefingDisplayTitle = briefing.title.length > 18 ?
       briefing.title.replace(/运行简报$/, '').slice(0, 13) + '…运行简报' : briefing.title;

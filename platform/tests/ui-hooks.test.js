@@ -115,12 +115,12 @@ function run() {
   t('保留 ST.view.events.card 调用', /ST\.view\.events\.card/.test(app));
 
   /* 逐屏对照入口契约 */
-  t('处分 tab 只列真处分、逐条点开文书并可返回', /openPunishRecords\(S, p\)/.test(app) &&
+  t('处分入口只列真处分、逐条点开文书并可返回', /openPunishRecords\(S\)/.test(app) && /arch-entry-row/.test(app) &&
     /renderPunish/.test(app) && /返回记录列表/.test(app) &&
     !/renderReview|审查记录/.test(app) && /punishPeriodInfo/.test(app) &&
     /还剩 ' \+ remain \+ ' 个月/.test(app));
   t('考察结果快照可回看', /openInspectionResult/.test(app) && /上次考察结果/.test(app));
-  t('个人页不重复上级信任/班子', /ledgerDashboard\(\['rep', 'risk', 'achievement'\]\)/.test(app));
+  t('个人页指标四格不重复上级信任/班子', /ledgerDashboard\(\['rep', 'risk', 'achievement'\], health\)/.test(app) && !/lifeCard/.test(app));
   t('设置入口带文字', /settings-label/.test(app) && /'设置'/.test(app));
   t('存档空位可存入且自动档置顶', /save-empty/.test(app) && /so\.auto/.test(app));
   t('会议沟通不二次扣亲办', !/chargeMeetingPrep/.test(ve));

@@ -126,7 +126,7 @@
     var close = mask.querySelector('.st-x');
     if (close) UI.focusWhenReady(close);
   };
-  UI.notice = function (text) {
+  UI.notice = function (text, opts) {
     var el = document.querySelector('.ui-notice');
     if (!el) {
       el = document.createElement('div');
@@ -140,6 +140,7 @@
     var host = panels.length ? panels[panels.length - 1] : document.body;
     if (el.parentNode !== host) host.appendChild(el);
     el.textContent = text;
+    el.classList.toggle('one-line', !!(opts && opts.oneLine));
     el.classList.add('show');
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(function () { el.classList.remove('show'); }, 4200);

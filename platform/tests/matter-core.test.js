@@ -734,12 +734,12 @@ function run() {
   const mcaBriefing = ST.svc.gen.instances(postState(samplePosts[0][1])).find(i => i.briefing);
   /* 2026-12-21 真机简报结构化：分区短句，不再墙文本拼全标题；
    * 按线汇报改查 briefingSections 的项目进度区（短名）。 */
-  t('简报按线汇报且无内部词',
+  t('简报按线汇报且无内部词（瘦身至多3区每区2行）',
     !/养老照护体系|救助精准化|社区治理规则|auto-settled/.test(finBriefing.body) &&
-    (finBriefing.briefingSections || []).some(sec => sec.label === '项目进度' &&
-      sec.lines.some(l => l.includes('预算绩效与零基预算'))) &&
-    finBriefing.body.includes('政府债务风险化解') &&
-    (mcaBriefing.briefingSections || []).some(sec => sec.label === '项目进度' &&
+    (finBriefing.briefingSections || []).length <= 3 &&
+    (finBriefing.briefingSections || []).every(sec => sec.lines.length <= 2) &&
+    (finBriefing.briefingSections || []).some(sec => sec.label.indexOf('项目进度') === 0) &&
+    (mcaBriefing.briefingSections || []).some(sec => sec.label.indexOf('项目进度') === 0 &&
       sec.lines.some(l => l.includes('养老照护体系'))));
 
   const justiceIrrelevant = MC.adaptSeed(cl,
