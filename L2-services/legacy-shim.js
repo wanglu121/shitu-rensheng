@@ -120,7 +120,7 @@
   T.SOURCES = ['bureau', 'own', 'incident', 'people', 'cross', 'key'];
   T.SOURCE_META = {
     bureau:   { name: '上级交办', cls: 'src-bureau' },
-    own:      { name: '本线事务', cls: 'src-own' },
+    own:      { name: '本部门事务', cls: 'src-own' },
     people:   { name: '民生诉求', cls: 'src-people' },
     cross:    { name: '跨部门转交', cls: 'src-cross' },
     incident: { name: '突发事件', cls: 'src-incident' },

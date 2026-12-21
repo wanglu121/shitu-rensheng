@@ -652,10 +652,15 @@ function run() {
 
   const finBriefing = ST.svc.gen.instances(postState(samplePosts[1][1])).find(i => i.briefing);
   const mcaBriefing = ST.svc.gen.instances(postState(samplePosts[0][1])).find(i => i.briefing);
+  /* 2026-12-21 真机简报结构化：分区短句，不再墙文本拼全标题；
+   * 按线汇报改查 briefingSections 的项目进度区（短名）。 */
   t('简报按线汇报且无内部词',
     !/养老照护体系|救助精准化|社区治理规则|auto-settled/.test(finBriefing.body) &&
-    finBriefing.body.includes('在办项目：预算绩效与零基预算改革') && finBriefing.body.includes('政府债务风险化解') &&
-    mcaBriefing.body.includes('在办项目：养老照护体系'));
+    (finBriefing.briefingSections || []).some(sec => sec.label === '项目进度' &&
+      sec.lines.some(l => l.includes('预算绩效与零基预算'))) &&
+    finBriefing.body.includes('政府债务风险化解') &&
+    (mcaBriefing.briefingSections || []).some(sec => sec.label === '项目进度' &&
+      sec.lines.some(l => l.includes('养老照护体系'))));
 
   const justiceIrrelevant = MC.adaptSeed(cl,
     { id: 'repair-cross-irrelevant', line: 'miit', crossLine: true, projectType: 'tech',

@@ -256,10 +256,28 @@ function run() {
     if (county.length !== 6 || city.length !== 6)
       throw new Error('议程未满箱：县 ' + county.length + ' / 市 ' + city.length);
     if (county.join('\n') === city.join('\n')) throw new Error('县/市议程文本无分化');
-    if (!county.some(function (x) { return x.indexOf('全县乡镇部门') >= 0; }))
+    /* 2026-12-21 真机：座位透镜框架短语不再拼进玩家标题/正文，
+     * 分化查内部 decisionObject/seatLens 字段 + 文本不全同。 */
+    function agendaObjs(input) {
+      var st = {}; MC.init(st);
+      var c = st.core2; c.seed = 20261218; c.month = 2;
+      return MC.buildAgenda(c, MC.seatProfileFor(input));
+    }
+    var countyObjs = agendaObjs({ line: 'mca', band: 'county', kind: 'chief',
+      scope: 'department', sys: 'gov', title: '县民政局局长', place: '临湖县' });
+    var cityObjs = agendaObjs({ line: 'mca', band: 'city', kind: 'chief',
+      scope: 'department', sys: 'gov', title: '市民政局局长', place: '临湖市' });
+    function lensText(list) {
+      return list.map(function (m) {
+        return JSON.stringify(m.context || {}) + '|' + (m.decisionObject || '');
+      }).join('\n');
+    }
+    if (!/全县|乡镇|县域/.test(lensText(countyObjs)))
       throw new Error('县级议程缺县域决策范围');
-    if (!city.some(function (x) { return x.indexOf('区县与市直部门') >= 0; }))
+    if (!/区县|市直|市域/.test(lensText(cityObjs)))
       throw new Error('市级议程缺市域决策范围');
+    if (/（市·|（县·|（定/.test(county.concat(city).join('\n')))
+      throw new Error('玩家标题仍带座位/决策框架后缀');
     return '县/市各 6 件满箱，决策范围按层级分化';
   });
 

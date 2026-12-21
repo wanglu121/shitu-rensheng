@@ -1367,22 +1367,43 @@
     return sheet('完整日志', { level: 'L3', panes: panes, foot: '按页翻看，每页一小段，不做一长段滚动。' });
   }
 
-  /* Shared primary action: current blocking task, routine work, then month end. */
-  function nextButton() {
+  /* Shared primary action: current blocking task, routine work, then month end.
+   * 文案只在这里算一份，nextButton（新建）与 syncNextButton（原地更新）共用，
+   * 免得两处复制逻辑改一漏一。注意力已不足以亲办任何剩余事项时（为 0，或
+   * 只剩 1 点而余下全是大事），CTA 直接指向不耗注意力的处置——原只说
+   * 「查看待办 · 还需 X 件」，玩家点进去面对全灰的亲办选项，不知还能
+   * 转交/暂缓/退回（真机问题 2026-12-21）。点击去向不变：step() 仍去待办。 */
+  function primaryActionState() {
     var left = ST.view.events ? ST.view.events.slotsLeft(S) : 0;
     var reqN = ST.view.events && ST.view.events.requiredLeft ? ST.view.events.requiredLeft(S) : 0;
     var incident = V.events && V.events.incidentPending && V.events.incidentPending(S);
-    /* 还有待办时不是「结束本月」：用 M3 次级强调的 tonal 按钮，「结束本月」才用实心。 */
     var waiting = !S.over && (left > 0 || reqN > 0);
-    var next = mkBtn(waiting ? 'tonal' : 'primary');
-    next.setAttribute('data-focus-key', 'primary-action');
-    next.textContent = S.over ? '本局已结束'
+    var blocked = S.over || S.pendingOffer || S.pendingReview || incident;
+    var free = (!blocked && waiting && ST.view.events && ST.view.events.dispositionOnly)
+      ? ST.view.events.dispositionOnly(S) : null;
+    var text = S.over ? '本局已结束'
       : S.pendingOffer ? '选择岗位'
       : S.pendingReview ? '处理组织审查'
       : incident ? '处置突发事件'
+      : free ? (free.attention > 0 ? '注意力不足亲办' : '注意力已用完') +
+          ' · 转交/暂缓/退回处置余下 ' + free.count + ' 件'
       : reqN > 0 ? '查看必办事项 · ' + reqN + ' 件'
       : left > 0 ? '查看待办 · 还需 ' + left + ' 件'
       : '结束本月，进入下月';
+    return { left: left, reqN: reqN, waiting: waiting, free: free, text: text };
+  }
+  function actionStatusText(state) {
+    if (S.over) return '本局已结束';
+    if (state.free) return (state.free.attention > 0 ? '注意力不足亲办' : '注意力已用完') +
+      '，余下 ' + state.free.count + ' 件用转交/暂缓/退回处置';
+    return state.left > 0 ? '本月事务还需办理 ' + state.left + ' 件' : '本月日常事务已办满';
+  }
+  function nextButton() {
+    var state = primaryActionState();
+    /* 还有待办时不是「结束本月」：用 M3 次级强调的 tonal 按钮，「结束本月」才用实心。 */
+    var next = mkBtn(state.waiting ? 'tonal' : 'primary');
+    next.setAttribute('data-focus-key', 'primary-action');
+    next.textContent = state.text;
     if (S.over) next.disabled = true;
     /* M3 扩展 FAB 规格：主操作带前置图标（slot="icon"）；容器高度在 CSS 里给 56dp */
     var ic = h('md-icon');
@@ -1468,8 +1489,7 @@
     }
     var L = h('div', 'act-side act-l');
     L.appendChild(h('b', 'action-date', ymText(S.date)));
-    var left = V.events ? V.events.slotsLeft(S) : 0;
-    L.appendChild(h('span', 'action-status', S.over ? '本局已结束' : left > 0 ? '本月事务还需办理 ' + left + ' 件' : '本月日常事务已办满'));
+    L.appendChild(h('span', 'action-status', actionStatusText(primaryActionState())));
     var C = h('div', 'act-c');
     C.appendChild(nextButton());
     var R = h('div', 'act-side act-r');
@@ -1508,18 +1528,9 @@
   /* 主操作钮的文案与形态只由这几个状态决定，逐项同步、不变就不写。 */
   function syncNextButton(btn) {
     if (!btn) return;
-    var left = ST.view.events ? ST.view.events.slotsLeft(S) : 0;
-    var reqN = ST.view.events && ST.view.events.requiredLeft ? ST.view.events.requiredLeft(S) : 0;
-    var incident = V.events && V.events.incidentPending && V.events.incidentPending(S);
-    var waiting = !S.over && (left > 0 || reqN > 0);
-    var kind = waiting ? 'tonal' : 'primary';
-    var txt = S.over ? '本局已结束'
-      : S.pendingOffer ? '选择岗位'
-      : S.pendingReview ? '处理组织审查'
-      : incident ? '处置突发事件'
-      : reqN > 0 ? '查看必办事项 · ' + reqN + ' 件'
-      : left > 0 ? '查看待办 · 还需 ' + left + ' 件'
-      : '结束本月，进入下月';
+    var state = primaryActionState();
+    var kind = state.waiting ? 'tonal' : 'primary';
+    var txt = state.text;
     if (btn.getAttribute('data-kind') !== kind) {
       btn.setAttribute('data-kind', kind);
       /* 标签名决定形态视觉：tonal=filled-tonal / primary=filled，不符就换件。 */
@@ -1541,8 +1552,7 @@
     var d = cachedActions.querySelector('.action-date');
     if (d) d.textContent = ymText(S.date);
     var st = cachedActions.querySelector('.action-status');
-    var left = V.events ? V.events.slotsLeft(S) : 0;
-    var stTxt = S.over ? '本局已结束' : left > 0 ? '本月事务还需办理 ' + left + ' 件' : '本月日常事务已办满';
+    var stTxt = actionStatusText(primaryActionState());
     if (st && st.textContent !== stTxt) st.textContent = stTxt;
     syncNextButton(cachedActions.querySelector('[data-focus-key="primary-action"]'));
   }
@@ -3335,8 +3345,10 @@
     var teamV = Math.round(ledgerVal('team') != null ? ledgerVal('team') : (S.attrs.sub || 0));
     var trustV = Math.round(ledgerVal('trust') != null ? ledgerVal('trust') : (S.attrs.net || 0));
     var n = cp.team.length + cp.grassroots.length;
-    var card = foldCard('班子与基层',
-      '班子 ' + teamV + ' · 上级信任 ' + trustV + (n ? ' · 名册 ' + n + ' 人' : ''));
+    /* 去重（真机问题 2026-12-21）：卡默认展开，摘要再写「班子 55 · 上级
+     * 信任 50」，与紧下面的两条数值条同值重复、每项出现两行。摘要只留
+     * 名册人数，班子/上级信任只由数值条呈现一份（数据本就一份，非双渲染）。 */
+    var card = foldCard('班子与基层', n ? '名册 ' + n + ' 人' : '暂无名册');
     card.open = true;
     var g = h('div', 'people-gauges');
     g.appendChild(meterEl('班子', teamV, teamV, ledgerTone('team', teamV)));

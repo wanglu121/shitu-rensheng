@@ -119,6 +119,29 @@
       return (r.uid || r.id) === uid;
     });
   }
+  /* 剩余事项是否已无一件能亲办（真机问题 2026-12-21）：注意力为 0，或只剩
+   * 1 点而余下全是耗 2 点的大事时，亲办选项全禁用，玩家只能走不耗注意力的
+   * 处置（转交/暂缓/退回）。主 CTA 与待办提示据此改文案，别再只说「还需
+   * X 件」让玩家对着一排灰选项猜。口径：有必办时只看必办（其余事项被锁，
+   * 哪怕亲办得起也点不了）；简报阅知耗 0 点、亲办选项可用，不算此列。
+   * 返回 { count, attention } 或 null（还有能亲办的 / 无待办 / 注意力未知）。 */
+  function dispositionOnly(s) {
+    var me = s && s.monthEvents;
+    if (!me || !me.items || me.attentionRemaining == null) return null;
+    var left = slotsLeft(s), reqN = requiredLeft(s);
+    if (left <= 0 && reqN <= 0) return null;
+    var pool = ST.svc.gen.instances(s).filter(function (ev) {
+      return !ev.incident && !isDone(s, ev.uid) && (reqN <= 0 || ev.required);
+    });
+    if (!pool.length) return null;
+    var canPersonal = pool.some(function (ev) {
+      return (ev.opts || []).some(function (o) {
+        return o.personal && o.available !== false;
+      });
+    });
+    if (canPersonal) return null;
+    return { count: Math.max(left, reqN), attention: me.attentionRemaining };
+  }
 
   /* ---------------- 突发事件（3.5.1 第 2 类） ----------------
    * 用户 m07406④ 纠正：突发事件是「弹窗」性质，单独一条线，不出现在待办列表里；
@@ -148,6 +171,24 @@
       || (ST.content && ST.content.eventSources) || {};
     return M[k] || { name: k, cls: '' };
   }
+  /* 标签具体化（真机截图 2026-12-21）：「本线事务」是框架词泄漏。
+   * 简报标题已明说运行简报，不再挂标签（返回 null）；本部门事项用
+   * 真实机关名（民政局事务/县委事务…），取不到才兜底「本部门事务」。 */
+  function srcLabel(s, ev) {
+    var meta = srcMeta(ev.source);
+    if (ev.briefing) return null;
+    if (ev.source === 'own') {
+      var dept = String((s && s.post && s.post.deptName) || '').trim();
+      /* 机关全称过长时去地名前缀（临湖市人力资源和社会保障局→
+       * 人力资源和社会保障局），不硬切出省略号残名。 */
+      if (dept.length > 10) {
+        var stripped = dept.replace(/^.{2,5}?(市|县|省|区)/, '');
+        dept = stripped.length >= 4 ? stripped : dept.slice(-9);
+      }
+      return { name: dept ? dept + '事务' : '本部门事务', cls: meta.cls };
+    }
+    return meta;
+  }
 
   /* ---------------- 名额指示 ---------------- */
   function slotsBar(s) {
@@ -157,9 +198,13 @@
     var n = doneCount(s);
     left.appendChild(h('span', 'muted', '　已处置 ' + n + ' / ' + slotMax(s)));
     if (s.monthEvents && s.monthEvents.attentionBudget != null) {
-      left.appendChild(h('span', 'muted', '　·　注意力剩余 ' +
-        s.monthEvents.attentionRemaining + ' / ' + s.monthEvents.attentionBudget +
-        '（大事2·普通1·简报0）'));
+      /* 头部精简（真机截图 2026-12-21）：原「注意力剩余 0/2（大事2·普通1·
+       * 简报0）」断行挤压进度点；耗点数选项徽章已明说，头部只报余量，
+       * 用完时直接指路不耗注意力的处置。ev-attn 不断行（ui.css 末尾）。 */
+      var attnLeft = s.monthEvents.attentionRemaining;
+      left.appendChild(h('span', 'muted ev-attn', '　·　注意力 ' +
+        attnLeft + '/' + s.monthEvents.attentionBudget +
+        (attnLeft <= 0 ? ' · 余下用转交/暂缓/退回' : '')));
     }
     /* 月度形势（第四步）：当月主题非「常规推进」时补一句形势引子，
      * 让来源配额的波动「有事可指」；文案在 corpus.monthThemes。 */
@@ -271,7 +316,7 @@
     var waitOffer = !isHard && !!(s && s.pendingOffer); /* 择岗未完成：先择岗才能办其余 */
     var noSlot = !isHard && slotsLeft(s) <= 0;
     var locked = !done && (waitReq || waitInc || waitOffer || waitReview || noSlot);
-    var src = srcMeta(ev.source);
+    var src = srcLabel(s, ev);
 
     var card = h('div', 'evc ' + (done ? 'evc-done' : '') + (locked ? ' evc-locked' : '') +
       (isHard || isKey || isInc ? ' evc-key' : ''));
@@ -282,8 +327,7 @@
     card.tabIndex = 0;
 
     var top = h('div', 'evc-top');
-    var tag = h('span', 'evc-src ' + src.cls, src.name);
-    top.appendChild(tag);
+    if (src) top.appendChild(h('span', 'evc-src ' + src.cls, src.name));
     /* 「必办」只给真正占名额、不办就过不去的派生事项（3.5.12）。
      * 重点事项（source==='key'）是可以拖的 —— 拖的代价在人脉上，不是不让你推月。
      * 原来这里把 key 也标成「必办」，但系统并不拦，标签就在替玩家做判断（2026-11-08 改）。
@@ -688,12 +732,12 @@
     /* 局终拦截（用户 2026-11-11）：结束后点击任何事件一律弹结局评语，
      * 不再进处置弹窗——可关闭、可再来一局（走重开接口）。 */
     if (s && s.over) { openEndingSheet(s); return; }
-    var src = srcMeta(ev.source);
+    var src = srcLabel(s, ev);
 
     /* 段一「事务描述」：来源 / 急件 / 联动 / 协办 / 正文 / 项目进度，一屏一段 */
     function buildDesc(pane) {
       var tags = h('div', 'ev-detail-tags');
-      tags.appendChild(h('span', 'evc-src ' + src.cls, src.name));
+      if (src) tags.appendChild(h('span', 'evc-src ' + src.cls, src.name));
       attrBadges(ev, false).forEach(function (b) {
         if (ev.source === 'key' && b[0].indexOf('evc-pri') >= 0) return;
         tags.appendChild(h('span', b[0], b[1]));
@@ -723,7 +767,24 @@
       });
       var mainText = main.join('\n');
       if (mainText.length > 220) question.classList.add('ev-question-long');
-      question.appendChild(h('div', 'ev-detail-body', mainText));
+      /* 简报分区渲染（真机截图 2026-12-21）：在办/项目/办结/账目提醒
+       * 各成一区短句列表，不再一整段墙文本；无分区数据时回退正文。 */
+      if (ev.briefing && ev.briefingSections && ev.briefingSections.length) {
+        var brief = h('div', 'brief-sections');
+        ev.briefingSections.forEach(function (sec) {
+          var box = h('section', 'brief-sec');
+          box.appendChild(h('h3', 'brief-sec-t', sec.label));
+          var ul = h('ul', 'brief-list');
+          (sec.lines || []).forEach(function (line) {
+            ul.appendChild(h('li', null, line));
+          });
+          box.appendChild(ul);
+          brief.appendChild(box);
+        });
+        question.appendChild(brief);
+      } else {
+        question.appendChild(h('div', 'ev-detail-body', mainText));
+      }
       pane.appendChild(question);
       if (history.length) {
         var hdetails = h('details','ev-supporting');
@@ -747,59 +808,115 @@
      * 外层保留 .opt-btn / .k / .t 选择器——现有 CSS 与 ui-hooks 验收不变。 */
     function buildOpts(pane) {
       var opts = h('div', 'ev-detail-opts');
-      var lastGroup = null;
-      ev.opts.forEach(function (o, i) {
-        var group = o.core2Disposition ? '处置（不耗注意力）' :
-          o.personal && o.attentionCost ? '亲自办（耗注意力）' : '阅知';
-        if (group !== lastGroup) {
-          lastGroup = group;
-          opts.appendChild(h('div', 'ev-opt-group', group));
+      var attLeft = (s.monthEvents && s.monthEvents.attentionRemaining != null)
+        ? s.monthEvents.attentionRemaining : null;
+      /* 分组 + 可用置顶（真机问题 2026-12-21）：原按生成序直排，亲办在前、
+       * 处置在后；注意力为 0 时首屏全是禁用亲办，玩家看不到下面能点的处置。
+       * 现按亲办（耗注意力）/处置（免费）/阅知分组，含可用选项的组排前、
+       * 组内可用排前（同档保生成序）；两组都可用时仍亲办在前，不改习惯。
+       * 字母按展示序重编（A 起顺排），结算/会议仍传原始下标 i，不受重排影响。 */
+      var GROUP_DEFS = [
+        { key: 'personal', base: 0 },
+        { key: 'disposition', base: 1 },
+        { key: 'read', base: 2 }
+      ];
+      function groupKeyOf(o) {
+        return o.core2Disposition ? 'disposition'
+          : o.personal && o.attentionCost ? 'personal' : 'read';
+      }
+      var entries = ev.opts.map(function (o, i) {
+        return { o: o, i: i, group: groupKeyOf(o) };
+      });
+      var groups = GROUP_DEFS.map(function (def) {
+        var rows = entries.filter(function (e) { return e.group === def.key; })
+          .sort(function (a, b) {
+            return ((a.o.available === false) - (b.o.available === false)) || (a.i - b.i);
+          });
+        return { key: def.key, base: def.base, rows: rows,
+          hasAvailable: rows.some(function (e) { return e.o.available !== false; }) };
+      }).filter(function (g) { return g.rows.length; })
+        .sort(function (a, b) {
+          return ((b.hasAvailable ? 1 : 0) - (a.hasAvailable ? 1 : 0)) || (a.base - b.base);
+        });
+      var personalGroup = groups.filter(function (g) { return g.key === 'personal'; })[0];
+      var personalBlocked = !!(personalGroup && !personalGroup.hasAvailable);
+      function groupLabel(g) {
+        if (g.key === 'personal') {
+          if (!g.hasAvailable) {
+            var need = Math.min.apply(null, g.rows.map(function (e) { return e.o.attentionCost || 0; }));
+            return '亲自办（耗注意力）· 注意力不足，需 ' + need + ' 点' +
+              (attLeft != null ? '（剩余 ' + attLeft + '）' : '');
+          }
+          return '亲自办（耗注意力）';
         }
-        var b = h('md-list-item', 'opt-btn');
-        b.setAttribute('type', 'button');
-        b.setAttribute('role', 'button');
-        var k = h('span', 'k', String.fromCharCode(65 + i));
-        k.setAttribute('slot', 'start');
-        b.appendChild(k);
-        b.appendChild(h('span', 't', o.text));
-        if (o.personal && o.attentionCost) {
-          var cost = h('span', 'ui-chip', '注意力 ' + o.attentionCost);
-          cost.setAttribute('slot', 'end');
-          b.appendChild(cost);
-        }
-        if (o.available === false) {
-          b.classList.add('opt-unavailable');
-          b.setAttribute('aria-disabled', 'true');
-        }
-        var armed = false;
-        b.addEventListener('click', function () {
-          if (o.decide === 'improper' && !armed) {
-            armed = true;
-            b.classList.add('opt-armed');
-            if (V.ui) V.ui.notice('这一步有违规风险，落子无悔。再点一次确认执行。');
-            return;
+        if (g.key === 'disposition')
+          return '处置（不耗注意力）' + (personalBlocked && g.hasAvailable ? '· 现在可直接选' : '');
+        return '阅知';
+      }
+      var shown = 0;
+      groups.forEach(function (g) {
+        opts.appendChild(h('div', 'ev-opt-group', groupLabel(g)));
+        g.rows.forEach(function (entry) {
+          var o = entry.o, i = entry.i;
+          var b = h('md-list-item', 'opt-btn');
+          b.setAttribute('type', 'button');
+          b.setAttribute('role', 'button');
+          var k = h('span', 'k', String.fromCharCode(65 + shown++));
+          k.setAttribute('slot', 'start');
+          b.appendChild(k);
+          /* 禁用原因改由组标题 + 右侧徽章明说，正文尾巴上的「（注意力不足）/
+           * （授权程序中不可用）」与之重复，展示时去掉（数据原文不动）。 */
+          var label = String(o.text || '')
+            .replace(/（注意力不足）$/, '')
+            .replace(/（授权程序中不可用）$/, '');
+          b.appendChild(h('span', 't', label));
+          var chipText = null;
+          if (o.personal && o.attentionCost)
+            chipText = o.available === false ? '需注意力 ' + o.attentionCost
+              : '注意力 ' + o.attentionCost;
+          else if (o.core2Disposition && o.available === false)
+            chipText = '授权程序中';
+          if (chipText) {
+            var chip = h('span', 'ui-chip', chipText);
+            chip.setAttribute('slot', 'end');
+            b.appendChild(chip);
           }
           if (o.available === false) {
-            if (V.ui) V.ui.notice(o.core2Disposition ?
-              '该处置当前不可用（授权程序中），请改选其他方式。' :
-              '注意力不足：请改选交办、压给下级、暂缓观察或退回重报。');
-            return;
+            b.classList.add('opt-unavailable');
+            b.setAttribute('aria-disabled', 'true');
           }
-          var item = s.monthEvents.items.filter(function (it) { return it.uid === ev.uid; })[0];
-          if (o.decide !== 'improper' && ST.svc.meeting.route(s,item,ev)) { openMeeting(s,ev,i,onChanged); return; }
-          closeSheet();
-          var rec = ST.svc.gen.resolve(s, ev.uid, i);
-          if (!rec) {
+          var armed = false;
+          b.addEventListener('click', function () {
+            if (o.decide === 'improper' && !armed) {
+              armed = true;
+              b.classList.add('opt-armed');
+              if (V.ui) V.ui.notice('这一步有违规风险，落子无悔。再点一次确认执行。');
+              return;
+            }
+            if (o.available === false) {
+              if (V.ui) V.ui.notice(o.core2Disposition ?
+                '该处置当前不可用（授权程序中），请改选其他方式。' :
+                '注意力不足：亲办需 ' + (o.attentionCost || 1) + ' 点' +
+                (attLeft != null ? '，剩余 ' + attLeft + ' 点' : '') +
+                '。请改选不耗注意力的处置（转交、暂缓或退回）。');
+              return;
+            }
+            var item = s.monthEvents.items.filter(function (it) { return it.uid === ev.uid; })[0];
+            if (o.decide !== 'improper' && ST.svc.meeting.route(s,item,ev)) { openMeeting(s,ev,i,onChanged); return; }
+            closeSheet();
+            var rec = ST.svc.gen.resolve(s, ev.uid, i);
+            if (!rec) {
+              onChanged && onChanged();
+              /* 结算被挡必须说明原因（2026-12-14 用户录屏：静默返回看起来像
+               * 「点了没反应」）。原因与列表卡的锁定口径一致。 */
+              if (V.ui) V.ui.notice(blockedNotice(s));
+              return;
+            }
             onChanged && onChanged();
-            /* 结算被挡必须说明原因（2026-12-14 用户录屏：静默返回看起来像
-             * 「点了没反应」）。原因与列表卡的锁定口径一致。 */
-            if (V.ui) V.ui.notice(blockedNotice(s));
-            return;
-          }
-          onChanged && onChanged();
-          if (V.ui) V.ui.notice(receiptStatus(rec) + '：' + ev.title + (rec.outcome ? '。' + rec.outcome : ''));
+            if (V.ui) V.ui.notice(receiptStatus(rec) + '：' + ev.title + (rec.outcome ? '。' + rec.outcome : ''));
+          });
+          opts.appendChild(b);
         });
-        opts.appendChild(b);
       });
       pane.appendChild(opts);
     }
@@ -1087,15 +1204,23 @@
         : '本月名额已满 —— 点下面「结束本月」进入月结');
       wrap.appendChild(full);
     } else if (reqN > 0) {
+      var freeReq = dispositionOnly(s);
       var hint0 = h('div', 'ev-hint warn',
         '本月还有 ' + reqN + ' 件已恶化的必办事项没办 —— 先办完它们，其余事项才会解锁。' +
         ' 必办占本月 ' + slotMax(s) + ' 件名额，办满 ' + slotMax(s) + ' 件即进入月结。' +
+        (freeReq ? ' 注意力' + (freeReq.attention > 0 ? '不足亲办' : '已用完') +
+          '，必办事项用不耗注意力的转交/暂缓/退回处置即可。' : '') +
         (incN > 0 ? '（突发事件走弹窗，横幅可直接点「立即处理」。）' : ''));
       wrap.appendChild(hint0);
     } else if (ST.svc.gen.instances(s).some(function (ev) { return !isDone(s, ev.uid); })) {
-      var hint = h('div', 'ev-hint', '收件箱还有 ' + slotsLeft(s) + ' 件没处置。注意力剩余 ' +
-        ((s.monthEvents && s.monthEvents.attentionRemaining) != null ? s.monthEvents.attentionRemaining : '—') +
-        '：亲自办大事耗2、普通耗1，未亲自办须交办/压下级/暂缓/退回。');
+      var freeOnly = dispositionOnly(s);
+      var hint = h('div', 'ev-hint', freeOnly
+        ? '收件箱还有 ' + freeOnly.count + ' 件没处置。注意力' +
+          (freeOnly.attention > 0 ? '剩余 ' + freeOnly.attention + '，不足亲办余下事项' : '已用完') +
+          '：点开事项，用不耗注意力的转交/暂缓/退回处置即可。'
+        : '收件箱还有 ' + slotsLeft(s) + ' 件没处置。注意力剩余 ' +
+          ((s.monthEvents && s.monthEvents.attentionRemaining) != null ? s.monthEvents.attentionRemaining : '—') +
+          '：亲自办大事耗2、普通耗1，未亲自办须交办/压下级/暂缓/退回。');
       wrap.appendChild(hint);
     }
     return wrap;
@@ -1112,12 +1237,12 @@
     if (typeof ev === 'function') { onChanged = ev; ev = null; }
     if (!ev) { var incs = incidentList(s); if (incs.length) ev = incs[0]; }
     if (!ev) return;
-    var src = srcMeta(ev.source);
+    var src = srcLabel(s, ev);
 
     /* 段一「事件来文」：来源 / 突发标记 / 正文 */
     function buildNotice(pane) {
       var hd = h('div', 'inc-hd');
-      hd.appendChild(h('span', 'evc-src ' + src.cls, src.name));
+      if (src) hd.appendChild(h('span', 'evc-src ' + src.cls, src.name));
       hd.appendChild(h('span', 'inc-urg', '突发·提示'));
       pane.appendChild(hd);
       pane.appendChild(h('div', 'inc-body', ev.body));
@@ -1359,6 +1484,7 @@
 
   EV.slotsLeft = slotsLeft;
   EV.requiredLeft = requiredLeft;
+  EV.dispositionOnly = dispositionOnly;
   EV.doneCount = doneCount;
   EV.incidentPending = incidentPending;
 
