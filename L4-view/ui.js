@@ -11,12 +11,7 @@
   /* 可聚焦元素：原生控件 + 官方 Material 自定义元素。
    * 官方组件把真实按钮放在 shadow DOM 里，外层 focus() 转发进去；
    * document.activeElement 指向外层（shadow host），contains / === 判断都成立。 */
-  var FOCUS_SEL = 'button, input, select, textarea, a[href], [tabindex], ' +
-    'md-filled-button, md-outlined-button, md-text-button, md-filled-tonal-button, md-elevated-button, ' +
-    'md-icon-button, md-filled-icon-button, md-filled-tonal-icon-button, md-outlined-icon-button, ' +
-    'md-fab, md-filter-chip, md-assist-chip, md-switch, md-slider, md-radio, ' +
-    'md-outlined-text-field, md-filled-text-field, md-outlined-select, md-filled-select, md-list-item, ' +
-    'md-primary-tab, md-secondary-tab';
+  var FOCUS_SEL = 'button, input, select, textarea, a[href], [tabindex]';
 
   /* 官方组件的 focus() 依赖 shadow DOM 里的按钮，首次渲染前是 undefined。
    * 立即试一次，下一拍再试一次（此时 Lit 已完成首次渲染）。 */

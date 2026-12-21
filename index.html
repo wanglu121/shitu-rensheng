@@ -7,9 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>仕途人生</title>
-<!-- 主题令牌（生成物：platform/scripts/build-theme.js）。只定义变量，不含任何类规则；
-     放在 app.css / ui.css 之前，两者读到的都是同一套 M3 令牌。 -->
-<link rel="stylesheet" href="theme.css">
+<!-- 呈现层 2026-12-21 从零重写：app.css 为唯一设计系统，ui.css 只放表单/无障碍细节。
+     不再加载 theme.css（M3 令牌）与 Material Web 组件包。 -->
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="ui.css">
 <!-- 随包内嵌的 Roboto 拉丁子集（base64，无网络请求） -->
@@ -94,10 +93,7 @@
 <script src="L3-runtime/save.js"></script>
 <script src="L3-runtime/engine.js"></script>
 
-<!-- 第三方前端产物（生成物：platform/scripts/build-vendor.js）
-     官方 @material/web 组件包 + 官方 Material Symbols 图标子集；经典脚本、运行时零网络。
-     必须在 L4 视图层之前：视图层直接用 ST_MATERIAL / ST_ICONS。 -->
-<script src="L4-view/vendor/material.js"></script>
+<!-- Material Symbols 图标子集（经典脚本、运行时零网络）；组件全部原生 button/div。 -->
 <script src="L4-view/vendor/icons.js"></script>
 
 <!-- L4 视图层 -->

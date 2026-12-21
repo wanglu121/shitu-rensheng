@@ -66,9 +66,9 @@ function staticChecks() {
   let html = '';
   try { html = read('index.html'); } catch (e) { check('index.html 可读', false, String(e.message)); return; }
 
-  const cssOrder = ['theme.css', 'app.css', 'ui.css', 'L4-view/vendor/fonts.css'];
+  const cssOrder = ['app.css', 'ui.css', 'L4-view/vendor/fonts.css'];
   const cssPos = cssOrder.map(href => html.indexOf('href="' + href + '"'));
-  check('样式引用顺序：theme → app → ui → fonts',
+  check('样式引用顺序：app → ui → fonts（2026-12-21 重写，theme.css 不再加载）',
     cssPos.every((p, i) => p >= 0 && (i === 0 || p > cssPos[i - 1])),
     cssOrder.map((h, i) => h + '@' + cssPos[i]).join(' '));
 
@@ -78,7 +78,7 @@ function staticChecks() {
   const loaded = [];
   let m;
   while ((m = loaderRe.exec(html))) loaded.push(m[1]);
-  const vendorScripts = ['L4-view/vendor/material.js', 'L4-view/vendor/icons.js'];
+  const vendorScripts = ['L4-view/vendor/icons.js'];
   const missingVendor = vendorScripts.filter(s => loaded.indexOf(s) < 0);
   check('vendor 脚本以无属性 <script src> 形式被加载器命中', missingVendor.length === 0,
     missingVendor.length ? '加载器看不到: ' + missingVendor.join(', ') : loaded.length + ' 个脚本全部命中');

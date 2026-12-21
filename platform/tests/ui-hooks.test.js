@@ -43,7 +43,7 @@ function run() {
     ['match',    'openMatch',    app],
     ['promo',    'openPromo',    app],
     ['projects', 'openProjects', app],
-    ['assets',   'openAssets',   app],
+    ['assets',   'openCashModal', app],
     ['appoint',  'openAppoint',  app]
   ];
   const missingBranch = hooks.filter(([key]) => !new RegExp("op === '" + key + "'").test(app));
@@ -96,14 +96,14 @@ function run() {
   /* ---- 4. 分段与时序 ---- */
   t('弹窗页签/分段带 .on 激活态', /'st-tab' \+ \(i === 0 \? ' on'/.test(app)
     || /st-tab on/.test(app));
-  /* md-dialog 换装（用户 2026-12-15 授权）：事件层浮层与 app.js sheet() 同款，
-   * 遮罩/焦点陷阱/Esc 由官方组件自带；旧自绘淡出（FADE_MS / .ev-closing）整体移除。 */
-  t('事件层浮层走官方 md-dialog（宿主 + type=modal + show）',
-    /h\('md-dialog',\s*'cfg-panel'\)/.test(ve)
-    && /setAttribute\('type',\s*'modal'\)/.test(ve)
-    && /mask\.show\(\)/.test(ve)
-    && /addEventListener\('cancel'/.test(ve) && /addEventListener\('closed'/.test(ve)
-    && !/FADE_MS/.test(ve) && !/ev-closing/.test(ve));
+  /* 呈现层重写（2026-12-21）：原生 div 弹窗，实底遮罩瞬时出现，
+   * 无 Material Web、无淡出动画（真机重影根源）。 */
+  t('事件层浮层走原生弹窗（cfg-panel + 点遮罩关闭）',
+    /h\('div',\s*'cfg-panel'\)/.test(ve)
+    && /ev\.target === mask/.test(ve)
+    && !/h\('md-dialog'/.test(ve) && !/FADE_MS/.test(ve) && !/ev-closing/.test(ve));
+  t('不再加载 Material Web / theme.css',
+    html.indexOf('src="L4-view/vendor/material.js"') < 0 && html.indexOf('href="theme.css"') < 0);
   t('弹窗关闭不出现一长段滚动', /\.st-panes/.test(css) && /\.st-pane/.test(css));
 
   /* ---- 5. 内容真实性 / 可访问性 / 规则层边界 ---- */

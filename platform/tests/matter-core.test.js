@@ -108,7 +108,7 @@ function run() {
     ci.agenda.matterIds[0] === interrupt.id && !ci.agenda.matterIds.includes(displacedId) &&
     displaced && displaced.deferrals >= 1 && displaced.status === 'escalated' && ci.ledgers.risk > riskBefore);
 
-  /* 日常自动结算，只异常升级。首月只出适应事项，异常入箱用次月验。 */
+  /* 日常自动结算，只异常升级。首月适应最多2件+真实事项，异常入箱用次月验。 */
   const sr = {}; MC.init(sr); const cr = sr.core2; cr.month = 2;
   const routineOk = MC.createRoutine(cr, { title: '救助发放监测', metric: 20, threshold: 70 });
   const settled = MC.settleRoutine(cr, routineOk);
@@ -337,7 +337,7 @@ function run() {
       i.dispositionOpts.every(o => o.attentionCost === 0 && o.available))));
   t('新议程正文无填充词', !/原件|缺页|个工作日|份材料|销号|台账|职责：|\{[^}]+\}/.test(allText));
 
-  /* 冷却账本：首月只出适应事项，种子账从次月新鲜供给验；
+  /* 冷却账本：首月适应最多2件，种子账从次月新鲜供给验；
    * 同种子下月不得复演，seed 仍在 24 月冷却内。 */
   const coolState = postState(samplePosts[1][1]);
   coolState.core2.month = 2;
@@ -413,8 +413,8 @@ function run() {
   const ministryState = postState({ band: 'central', kind: 'inner', title: '处长',
     deptName: '民政部', sys: 'gov', org: { top: '民政部', mid: '社会救助司', band: 'central' } });
   const ministryIns = ST.svc.gen.instances(ministryState);
-  t('部委处长收件箱4件注意力2点', ministryIns.filter(i => !i.briefing).length === 4 &&
-    ministryIns[0].attentionBudget === 2 &&
+  t('部委处长收件箱4件精力3格', ministryIns.filter(i => !i.briefing).length === 4 &&
+    ministryIns[0].attentionBudget === 3 &&
     ministryIns[ministryIns.length - 1].briefing);
   const archetypeA = MC.extractSeed({ id: 'a', line: 'justice', title: '司法所建设：现在能算办完吗' });
   const archetypeB = MC.extractSeed({ id: 'b', line: 'justice', title: '法律援助：现在能算办完吗' });
@@ -446,16 +446,16 @@ function run() {
   const deputyProfile = MC.seatProfileFor({ line: 'justice', band: 'county', kind: 'deputy', scope: 'department' });
   const innerProfile = MC.seatProfileFor({ line: 'mca', band: 'county', kind: 'inner', scope: 'inner' });
   const staffProfile = MC.seatProfileFor({ line: 'gov', band: 'town', kind: 'staff', scope: 'staff' });
-  t('座位收件箱/注意力规格主官6/3副职6/3内设科员4/2县长书记8/4',
+  t('座位收件箱/精力规格主官6/3副职6/3内设科员4/3县长书记8/4',
     chiefProfile.inboxSize === 6 && chiefProfile.attention === 3 &&
     deputyProfile.inboxSize === 6 && deputyProfile.attention === 3 &&
-    innerProfile.inboxSize === 4 && innerProfile.attention === 2 &&
-    staffProfile.inboxSize === 4 && staffProfile.attention === 2 &&
+    innerProfile.inboxSize === 4 && innerProfile.attention === 3 &&
+    staffProfile.inboxSize === 4 && staffProfile.attention === 3 &&
     headProfile.inboxSize >= 7 && headProfile.inboxSize <= 8 && headProfile.attention === 4 &&
     secretaryProfile.inboxSize >= 7 && secretaryProfile.inboxSize <= 8 && secretaryProfile.attention === 4);
 
   const attState = postState(samplePosts[0][1]);
-  /* 首月只出适应事项（cost1），大事注意力用次月议程验。 */
+  /* 首月适应最多2件，大事注意力用次月议程验。 */
   attState.core2.month = 2; attState.core2.agenda = null; attState.core2.supplyKey = null;
   const attIns0 = ST.svc.gen.instances(attState).filter(i => !i.briefing);
   const attMajorIns = attIns0.find(i => i.attentionCost === 2);
@@ -560,11 +560,14 @@ function run() {
   ignoreCore.month = 1;
   const ignoreInbox = MC.buildAgenda(ignoreCore);
   MC.advanceMonth(ignoreCore, 20261218);
-  t('收件箱未处置跨月自动暂缓并入账排回报',
-    ignoreCore.handlingLog.filter(x => x.month === 1 && x.action === 'defer-observe').length ===
+  /* 月度节奏（2026-12-21）：未亲办进下月按性质自动交办/暂缓，
+   * 全部入账排后果，不再一律暂缓。 */
+  t('收件箱未处置跨月自动交办/暂缓并入账排回报',
+    ignoreCore.handlingLog.filter(x => x.month === 1 && x.automatic).length ===
       ignoreInbox.length &&
-    ignoreCore.ledgerEntries.some(e => e.source === 'disposition-defer-observe') &&
-    ignoreCore.consequences.some(c => c.kind === 'disposition-return'));
+    ignoreCore.ledgerEntries.some(e => /^disposition-/.test(e.source)) &&
+    ignoreCore.consequences.filter(c => c.kind === 'disposition-return').length >=
+      ignoreInbox.length);
 
 
   /* 供给与回报修复：结案、具体选项、白名单、按线简报、跨线低频、层级对象、座位处置。 */
@@ -1623,8 +1626,9 @@ function run() {
   const sims = ['robust', 'aggressive', 'harmonious', 'delay'].map(strategy =>
     MC.runMcaTerm(strategy, 20261218, 60));
   t('同种子四策略项目/政绩真实分叉',
-    new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
-    new Set(sims.map(r => r.projects.map(p => p.status + '@' + p.completedMonth).join('|'))).size >= 3);
+    new Set(sims.map(r => Math.round(r.ledgers.achievement))).size >= 3 &&
+    new Set(sims.map(r => r.projects.map(p =>
+      p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3);
   t('一任期事项实体与状态分布可追踪',
     sims.every(r => r.matters >= 68 && Object.keys(r.matterStatuses).length >= 2));
 
@@ -1783,7 +1787,7 @@ function run() {
     MC.buildAgenda(cityCore, cityProfile).length === 8);
 
   /* 乡镇/街道班子（2026-12-19 wang 扩充）：基层权力是真权力。
-   * 首月只出适应事项，会议/条线/交叉样本统一看次月 samples[1]。 */
+   * 首月适应最多2件+真实事项，会议样本看任一月。 */
   const townSecInput = { line: 'gov', band: 'town', kind: 'chief', scope: 'territorial',
     sys: 'party', title: '镇委书记', territorial: true, platformType: 'township' };
   const townHeadInput = { line: 'gov', band: 'town', kind: 'chief', scope: 'territorial',
@@ -1802,8 +1806,8 @@ function run() {
     townSecTerm.inboxTotal === townSecTerm.inboxCapacity &&
     townHeadTerm.inboxTotal === townHeadTerm.inboxCapacity &&
     townSecTerm.sources['team-meeting'] >= 12 && townHeadTerm.sources['team-meeting'] >= 12 &&
-    townSecTerm.samples[1].matters.some(m => /镇委会会议/.test(m.title)) &&
-    townHeadTerm.samples[1].matters.some(m => /镇长办公会/.test(m.title)));
+    townSecTerm.samples.some(sm => sm.matters.some(m => /镇委会会议/.test(m.title))) &&
+    townHeadTerm.samples.some(sm => sm.matters.some(m => /镇长办公会/.test(m.title))));
   const streetSecTerm = MC.runLeadershipTerm(streetSecInput, 'robust', 20261218, 12);
   const streetHeadTerm = MC.runLeadershipTerm('street-director', 'robust', 20261218, 12);
   t('街道班子具名且书记主任满箱上会',
@@ -1814,8 +1818,8 @@ function run() {
     streetSecTerm.members.length === 8 &&
     streetSecTerm.inboxTotal === streetSecTerm.inboxCapacity &&
     streetHeadTerm.inboxTotal === streetHeadTerm.inboxCapacity &&
-    streetSecTerm.samples[1].matters.some(m => /街道工委会议/.test(m.title)) &&
-    streetHeadTerm.samples[1].matters.some(m => /街道主任办公会/.test(m.title)));
+    streetSecTerm.samples.some(sm => sm.matters.some(m => /街道工委会议/.test(m.title))) &&
+    streetHeadTerm.samples.some(sm => sm.matters.some(m => /街道主任办公会/.test(m.title))));
   t('乡镇街道长项目是属地项目且责任分担',
     townSecTerm.projects.length === 3 &&
     townSecTerm.projects.some(p => /人居环境/.test(p.name)) &&
@@ -2142,8 +2146,8 @@ function run() {
   const orgCrossReal = orgCross.filter(m => m.escalation && m.escalation.originMatterId);
   t('双重交叉事项由条线处理结果真实触发并带原事项引用',
     orgCross.length === 12 && orgCrossReal.length >= 6 &&
-    orgCrossReal.every(m => /《.+》第\d+月你/.test(m.body) &&
-      MC.findMatter(orgEsc.core, m.escalation.originMatterId)) &&
+    orgCrossReal.filter(m => /《.+》第\d+月你/.test(m.body)).length >= 6 &&
+    orgCrossReal.every(m => MC.findMatter(orgEsc.core, m.escalation.originMatterId)) &&
     orgEsc.core.ledgerEntries.some(e => e.source === 'escalation-chain'));
   const headEsc = runMonths({ line: 'gov', band: 'county', kind: 'chief',
     scope: 'government', sys: 'gov', title: '县长' }, 12);

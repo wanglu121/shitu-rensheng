@@ -1023,6 +1023,24 @@ matters: [], projects: []
     if (strategy === 'aggressive' && actions.indexOf('push-downward') >= 0) return 'push-downward';
     return actions[0];
   };
+  /* 月度节奏（2026-12-21 wang 批准）：收件箱多于注意力保留，但未亲办
+   * 不强制逐件处置——进下月时按事项性质自动默认处置：急/重/到期/
+   * 回访类交办（座位默认交办动作），轻缓类暂缓观察；授权程序中只暂缓。
+   * 玩家此前可点开改处置；自动处置同样进后果队列与账本，不是免费消失。 */
+  MC.autoDispositionFor = function (core, matter) {
+    var profile = core.seatProfile ||
+      (core.seatProfileId ? MC.seatProfileFor(core.seatProfileId) : null);
+    var delegate = MC.dispositionsForProfile(profile)[0].action;
+    if (!matter) return delegate;
+    if (matter.status === 'awaiting_authorization') return 'defer-observe';
+    if (matter.interrupt || matter.required || matter.followUpPending ||
+        (matter.returnCount || 0) > 0) return delegate;
+    var month = Math.max(1, core.month || 1);
+    if ((matter.deadlineMonth || 99) <= month) return delegate;
+    if ((matter.urgency || 0) >= 70 || (matter.impact || 0) >= 70) return delegate;
+    if ((matter.urgency || 0) < 55 && (matter.impact || 0) < 60) return 'defer-observe';
+    return delegate;
+  };
   function matterContext(matter) {
     var ctx = matter.context || {};
     return {
@@ -1075,11 +1093,21 @@ matters: [], projects: []
       aggressive: '追究' + ctx.opponent + '打折责任，通报并扣考核',
       harmonious: '责任分清但从轻处理，先把剩余部分办完',
       delay: '责任先不追究，等办结后再算总账' };
-    else if (decision === 'personnel') labels = {
-      robust: '换承办负责人接手' + ctx.object + '，交接清单当面签',
-      aggressive: '承办负责人停职检查，' + ctx.opponent + '另派人接手',
-      harmonious: '增派骨干协助原负责人，不换人先补位',
-      delay: '人不换，等' + ctx.opponent + '自己调整' };
+    else if (decision === 'personnel') {
+      var staffSeat = (matter.seatProfile && matter.seatProfile.seat === 'staff') ||
+        /-(staff|clerk)(-|$)/.test(matter.seatProfileId || '') ||
+        (matter.seatProfileId && MC.seatProfileFor &&
+        (MC.seatProfileFor(matter.seatProfileId) || {}).seat === 'staff');
+      labels = staffSeat ? {
+        robust: '把' + ctx.object + '交接清单报科长，请科长定承办人',
+        aggressive: '书面报告承办卡点，请科长换人接手',
+        harmonious: '请同事协助原承办人，先补齐材料',
+        delay: '登记在办，等科长明确承办安排' } : {
+        robust: '换承办负责人接手' + ctx.object + '，交接清单当面签',
+        aggressive: '承办负责人停职检查，' + ctx.opponent + '另派人接手',
+        harmonious: '增派骨干协助原负责人，不换人先补位',
+        delay: '人不换，等' + ctx.opponent + '自己调整' };
+    }
     else if (decision === 'rules') labels = {
       robust: '按补齐依据定' + ctx.object + '规则，明确' + ctx.resource + '和责任人',
       aggressive: '依据仍不足以放行，限' + ctx.opponent + ctx.deadlineText + '补齐关键证据',
@@ -1145,7 +1173,8 @@ matters: [], projects: []
     if (matter.status === 'awaiting_authorization' && action !== 'defer-observe')
       MC.transition(core, matter, 'active', '授权事项改走收件箱处置');
     matter.handling = { action: action, label: spec.label, month: month,
-      assignee: spec.assignee, outcome: null };
+      assignee: spec.assignee, outcome: null,
+      automatic: !!(context && context.automatic) };
     matter.handledMonth = month;
     matter.choice = { label: spec.label, strategy: action, month: month };
     if (action === 'defer-observe') {
@@ -1155,7 +1184,8 @@ matters: [], projects: []
     }
     if (action === 'return-resubmit') matter.deadlineMonth = Math.max(matter.deadlineMonth, month + 2);
     MC.applyLedger(core, { matterId: matter.id, source: 'disposition-' + action,
-      reason: matter.title + '处置：' + spec.label, effects: clone(spec.effects),
+      reason: matter.title + ((context && context.automatic) ? '自动处置：' : '处置：') + spec.label,
+      effects: clone(spec.effects),
       perf: { score: spec.perf, weight: 0.25, label: matter.title },
       riskEntry: action === 'defer-observe' ? matter.title + '暂缓观察' :
         action === 'push-downward' ? matter.title + '压给下级办理' :
@@ -1179,7 +1209,8 @@ matters: [], projects: []
     }
     core.handlingLog = core.handlingLog || [];
     core.handlingLog.push({ month: month, matterId: matter.id, seedId: matter.seedId,
-      action: action, personal: false, attentionCost: 0, consequenceId: consequence.id });
+      action: action, personal: false, attentionCost: 0, consequenceId: consequence.id,
+      automatic: !!(context && context.automatic) });
     if (core.agenda && core.agenda.month === month) {
       core.agenda.handledMatterIds = core.agenda.handledMatterIds || [];
       if (core.agenda.handledMatterIds.indexOf(matter.id) < 0) core.agenda.handledMatterIds.push(matter.id);
@@ -3748,7 +3779,12 @@ matters: [], projects: []
     spec.verbs = spec.verbs || [];
     spec.forbidden = spec.forbidden || [];
     spec.escalationThreshold = spec.escalationThreshold || { minScale: 1, requiresAny: [] };
-    spec.attention = spec.attention || 3;
+    /* 精力下限 3（2026-12-21 wang 真机茫然感）：科员/内设原精力 2，
+     * 一件大事耗 2 就整月耗完，其余卡点开全是禁用选项，玩家没意识到
+     * 精力概念就先撞墙。判断：不降大事耗点（大事顶两件普通事的取舍
+     * 要保留），抬精力下限到 3——办完大事还剩 1 格办一件普通事，
+     * 或办 3 件普通事。座位差异改由收件箱量（4/6/8）表达。 */
+    spec.attention = Math.max(3, spec.attention || 3);
     if (!spec.inboxSize) {
       spec.inboxSize = spec.seat === 'staff' || spec.seat === 'inner-chief' ||
         /-inner$/.test(spec.seat || '') ? 4 :
@@ -12320,8 +12356,19 @@ matters: [], projects: []
       /deputy|vice|exec/.test(seat) || role ? '副职' :
       /inner/.test(seat) ? '内设' : '科员';
     var bandWord = { town: '镇', street: '街', county: '县', city: '市', province: '省' }[profile.band] || '';
-    var lineNoun = profile.lineName && profile.lineName.indexOf('通用') < 0 ?
-      profile.lineName : (profile.dept || profile.title || '本部门');
+    var SHORT_LINE = { hrss: '人社', mca: '民政', fin: '财政', dev: '发改',
+      housing: '住建', transport: '交通', agri: '农业农村', mem: '应急',
+      culture: '文旅', health: '卫健', edu: '教育', pub: '公安' };
+    var lineNoun = SHORT_LINE[profile.line] ||
+      (profile.lineName && profile.lineName.indexOf('通用') < 0 ?
+      profile.lineName : (profile.dept || organNounFromTitle(profile.title) || '本部门'));
+    function organNounFromTitle(t) {
+      t = String(t || '');
+      if (/书记$/.test(t)) return t.replace(/书记$/, '');
+      if (/^(县长|市长|省长|镇长|区长)$/.test(t)) return t.replace(/长$/, '政府');
+      if (/主任$/.test(t)) return t.replace(/主任$/, '办事处');
+      return t;
+    }
     var lineShort = lineNoun.replace(/事务|工作|（通用）/g, '').slice(0, 4);
     var authorityShort = { '定方向与责任': '定方向', '定盘子与排序': '定盘子',
       '定排序与责任': '定排序', '定分管清单': '定分管',
@@ -13424,42 +13471,48 @@ matters: [], projects: []
     var scope = { town: '各村社', street: '各社区', county: '各乡镇与县直部门',
       city: '各区县与市直部门', province: '各地市与省直部门',
       central: '各省份与部委' }[profile.band] || '各单位';
-    var lineNoun = profile.lineName && profile.lineName.indexOf('通用') < 0 ?
-      profile.lineName : (profile.dept || profile.title || '本部门');
+    var SHORT_LINE = { hrss: '人社', mca: '民政', fin: '财政', dev: '发改',
+      housing: '住建', transport: '交通', agri: '农业农村', mem: '应急',
+      culture: '文旅', health: '卫健', edu: '教育', pub: '公安' };
+    var lineNoun = SHORT_LINE[profile.line] ||
+      (profile.lineName && profile.lineName.indexOf('通用') < 0 ?
+      profile.lineName : (profile.dept || organNounFromTitle(profile.title) || '本部门'));
+    function organNounFromTitle(t) {
+      t = String(t || '');
+      if (/书记$/.test(t)) return t.replace(/书记$/, '');
+      if (/^(县长|市长|省长|镇长|区长)$/.test(t)) return t.replace(/长$/, '政府');
+      if (/主任$/.test(t)) return t.replace(/主任$/, '办事处');
+      return t;
+    }
     var pp = MC.placeProfileFor(profile);
     var team = core.team && core.team.members.filter(function (m) { return !m.isPlayer; });
     var member = team && team[0] ? team[0].title + team[0].name : lineNoun + '副职';
     var projects = stateProjectsFor(core, profile);
     var projectName = projects[0] ? projects[0].name : lineNoun + '在办工作';
+    /* 首月适应最多 2 件（2026-12-21 wang：4 件全听汇报/摸情况，
+     * 第一月无事可办）。其余槽位走真实条线供给（buildAgenda 首月
+     * 不再只装适应事项）；这两件也具体到机关/人/事、选项分化。 */
     var variants = [
-      { title: '听取' + lineNoun + '分工汇报，摸清谁管什么',
-        body: '到任第一周，' + member + '汇报分工与近期重点。你先听全貌，不急着改分工，卡点逐项记下。',
-        object: lineNoun + '分工与近期重点' },
-      { title: '核在办清单：积压与到期事项过筛',
-        body: '办公室送来在办清单，积压和临近到期的排在前面。你只过筛排序，重案留到摸清底数后再定。',
-        object: '在办积压与到期清单' },
-      { title: '逐个见班子成员与科室负责人谈话',
-        body: '谈话名单排满本周，每人谈分管工作、队伍状态和最难的一件事。你听真话，不当场许诺。',
-        object: '班子与科室负责人谈话' },
-      { title: '摸清' + pp.place + '基本盘与风险底数',
-        body: scope + '的基本数据与风险点汇总成册，财政、稳定、项目三本底账先看清，再谈新动作。',
-        object: pp.place + '基本盘与风险底数' },
-      { title: '看' + projectName + '进度，只核不拍新盘子',
-        body: projectName + '承办单位汇报进度与卡点。你核实节点和资金，不在首月追加新盘子。',
-        object: projectName + '进度核实' },
-      { title: '定近期排序：先保运转与到期事项',
-        body: '首月排序只定三件事：日常运转不断档、到期事项不逾期、风险点有人盯。其余排进下月议程。',
-        object: '首月近期工作排序' },
-      { title: '熟悉会议、签批与督办节奏',
-        body: '办公室汇报会议排期、签批权限和督办流程。你把节奏定下来，避免首月议程失控。',
-        object: '会议签批督办节奏' },
-      { title: '到' + scope + '一线走访听意见',
-        body: '首月走访不带新要求，只听一线与群众对' + lineNoun + '工作的意见，回来整理成清单。',
-        object: '一线走访意见清单' }
+      { title: '听' + member + '汇报' + lineNoun + '分工',
+        body: '到任第一周，' + member + '带分工表来汇报：谁管什么、哪几件压在手里、' +
+          projectName + '卡在哪一步。你先听全貌，卡点逐项记下，不急着改分工。',
+        object: lineNoun + '分工与卡点',
+        options: ['逐项问清卡点，记下责任人和期限',
+          '只听与' + projectName + '有关的，其余书面报',
+          '当场调整一处明显错位的分工',
+          '先不表态，听完一周再定'] },
+      { title: '核' + lineNoun + '在办清单，积压先过筛',
+        body: '办公室把' + lineNoun + '在办清单送来，积压最久和本月到期的排在前面，' +
+          '其中' + projectName + '的节点就在本月。你只过筛排序，重案留到摸清底数后再定。',
+        object: lineNoun + '积压与到期清单',
+        options: ['到期件逐件定责任人，积压件排下月',
+          '先挑积压最久的三件问清原委',
+          '清单全收，本周内书面反馈排序',
+          '请办公室按轻重缓急重排再报'] }
     ];
     var identities;
-    if (dual) identities = ['line','line','line','team','team','cross','line','team'];
-    else if (gaopei) identities = ['team','team','team','line','line','line','cross','cross'];
+    if (dual) identities = ['line','team'];
+    else if (gaopei) identities = ['team','line'];
     else identities = variants.map(function () {
       return MC.isLeadershipProfile(profile) ? 'team' : 'line'; });
     var created = [];
@@ -13478,11 +13531,7 @@ matters: [], projects: []
         context: { object: v.object, decisionObject: v.object,
           actor: member, opponent: '急于让你表态的人', resource: '首月调研与谈话时间',
           sticking: '底数未摸清就被催着拍板' },
-        options: stateOptions(
-          '逐项听完记下卡点，排序后再定',
-          '当场指出积压问题，限期整改汇报',
-          '先听最急的几件，其余排进下月',
-          '先看不表态，材料齐了再议')
+        options: stateOptions(v.options[0], v.options[1], v.options[2], v.options[3])
       }));
     });
     return created;
@@ -13524,7 +13573,8 @@ matters: [], projects: []
       if (MC.ensureLineProjects && !centralChief) MC.ensureLineProjects(core, profile);
       if (MC.isLeadershipProfile(profile) || dual || gaopei) MC.ensureTeam(core, profile);
       MC.ensureAdaptationSupply(core, profile, dual, gaopei);
-    } else {
+    }
+    {
     if (MC.ensureHandoverSupply) MC.ensureHandoverSupply(core, profile, channelIdentity);
     /* 村/社区干部实体：镇街主官每月1件会议外协调占属地槽位，
      * 镇街科员每2月1件；双重身份镇街成员在双重供给内占条线槽。 */
@@ -13628,12 +13678,11 @@ matters: [], projects: []
     });
     if (MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
     var candidates = openMatters(core).filter(function (m) {
-      if (firstMonth) return m.channel === 'adaptation';
       return !(profile.place && m.place && m.place !== profile.place &&
         m.channel === 'state-driven');
     }).slice().sort(function (a, b) {
       function score(m) {
-        return (m.interrupt ? 1000 : 0) + (m.status === 'awaiting_authorization' ? 500 : 0) +
+        return (m.interrupt ? 1000 : 0) + (m.channel === 'adaptation' ? 120 : 0) + (m.status === 'awaiting_authorization' ? 500 : 0) +
           (m.meeting && m.meeting.topic ? 40 : 0) + m.urgency + m.impact / 5 + m.deferrals * 6 +
           Math.max(0, month - m.deadlineMonth) * 22 + (m.status === 'escalated' ? 18 : 0);
       }
@@ -13645,14 +13694,16 @@ matters: [], projects: []
     core.attention = budget;
     var inboxSize = profile.inboxSize || 6;
     var returnCap = profile.returnCap == null ? Math.floor(inboxSize * 0.34) : profile.returnCap;
-    var selected = [], selectedReturns = 0, selectedCross = 0;
+    var selected = [], selectedReturns = 0, selectedCross = 0, selectedAdapt = 0;
     function trySelect(m, allowReturn, allowCross) {
       if (selected.indexOf(m) >= 0 || selected.length >= inboxSize) return false;
+      if (m.channel === 'adaptation' && selectedAdapt >= 2) return false;
       var isReturn = MC.isReturnMatter(m);
       var isCross = !!(m.adapter && m.adapter.crossLineRole);
       if (isReturn && !allowReturn && selectedReturns >= returnCap) return false;
       if (isCross && !allowCross && selectedCross >= 1) return false;
       selected.push(m);
+      if (m.channel === 'adaptation') selectedAdapt += 1;
       if (isReturn) selectedReturns += 1;
       if (isCross) selectedCross += 1;
       return true;
@@ -14026,16 +14077,22 @@ matters: [], projects: []
     return result;
   };
   MC.advanceMonth = function (core, seed) {
-    /* 收件箱未处置不能免费跨月：月末自动暂缓观察，入账并排回报。 */
+    /* 月度节奏（2026-12-21）：未亲办事项进下月时按性质自动交办/暂缓，
+     * 入账并排后果回报；不强制玩家逐件清账。 */
+    var autoDisposed = [];
     if (core.agenda && core.agenda.month === core.month) {
       var handledIds = core.agenda.handledMatterIds || [];
       (core.agenda.matterIds || []).slice().forEach(function (id) {
         if (handledIds.indexOf(id) >= 0) return;
         var m = MC.findMatter(core, id);
-        if (m && ['inbox','active','escalated','awaiting_authorization'].indexOf(m.status) >= 0)
-          MC.disposeMatter(core, m, 'defer-observe', { automatic: true });
+        if (m && ['inbox','active','escalated','awaiting_authorization'].indexOf(m.status) >= 0) {
+          var action = MC.autoDispositionFor(core, m);
+          var r = MC.disposeMatter(core, m, action, { automatic: true });
+          if (r.ok) autoDisposed.push({ matterId: m.id, title: m.title, action: action });
+        }
       });
     }
+    core.lastAutoDisposed = autoDisposed;
     if (core.month > 0 && core.month % 12 === 0) MC.closePerfYear(core);
     core.month = Math.max(1, (core.month || 0) + 1);
     core.agenda = null;
@@ -14065,7 +14122,7 @@ matters: [], projects: []
       .forEach(function (m) { MC.settleRoutine(core, m); });
     MC.regressLedgers(core);
     MC.advanceProjects(core, seed);
-    return { month: core.month, firedConsequences: fired };
+    return { month: core.month, firedConsequences: fired, autoDisposed: autoDisposed };
   };
 
 
@@ -14160,7 +14217,7 @@ matters: [], projects: []
         });
       personalOpts.forEach(function (o) {
         o.personal = true; o.attentionCost = cost; o.available = personalAvailable;
-        if (!personalAvailable) o.text += '（注意力不足）';
+        if (!personalAvailable) o.text += '（精力不足）';
       });
       var dispositionOpts = MC.dispositionsForProfile(profile).map(function (spec, idx) {
         var dispositionAvailable = matter.status !== 'awaiting_authorization' || spec.action === 'defer-observe';

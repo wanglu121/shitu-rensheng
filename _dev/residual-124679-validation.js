@@ -1,7 +1,7 @@
 'use strict';
 /* 审计残余 1/2/4/6/7/9 验收（2026-12-20 wang 定）：
  * 1 state 跨座位同题率 + 层级尺度；2 关系饱和递减/衰减；
- * 4 政绩负下限；6 首月适应供给；7 会议票型；9 退役回放
+ * 4 政绩负下限；6 首月适应供给（2026-12-21 改：适应1-2件+真实事项）；7 会议票型；9 退役回放
  * （9 的完整断言在 save-validation-test.js，此处只查 byUid）。
  * 用法：node _dev/residual-124679-validation.js */
 const ST = require('./_loadall')();
@@ -119,7 +119,7 @@ const out = {};
     '晋升同步队列只记实际扣回');
 })();
 
-/* ---- 6 首月适应供给 ---- */
+/* ---- 6 首月适应供给（2026-12-21 改：适应1-2件+真实事项） ---- */
 (function () {
   const seats = [
     { label: '县委书记', input: { line: 'party-lead', band: 'county', kind: 'chief', scope: 'committee', sys: 'party', title: '县委书记' } },
@@ -131,10 +131,12 @@ const out = {};
     const core = freshCore(1);
     const profile = MC.seatProfileFor(seat.input);
     const agenda = MC.buildAgenda(core, profile);
-    const allAdapt = agenda.every(m => m.channel === 'adaptation');
+    const adaptN = agenda.filter(m => m.channel === 'adaptation').length;
     const framework = agenda.filter(m =>
       FRAMEWORK.test(m.title + m.body)).length;
-    check(allAdapt, seat.label + '首月全适应事项',
+    check(adaptN >= 1 && adaptN <= 2 &&
+      agenda.some(m => m.channel !== 'adaptation'),
+      seat.label + '首月适应1-2件+真实事项',
       agenda.map(m => m.channel + ':' + m.title).join(';'));
     check(agenda.length === (profile.inboxSize || 6),
       seat.label + '首月收件箱装满', agenda.length + '/' + profile.inboxSize);

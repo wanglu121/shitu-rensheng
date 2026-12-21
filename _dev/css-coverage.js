@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* css-coverage.js —— 呈现层类名契约断言（2026-12-21 去层化后建立）
+/* css-coverage.js —— 呈现层类名契约断言（2026-12-21 从零重写后更新）
  *
  * 断言：
  *  1. JS 实际输出的每个类名，在 app.css/ui.css 里有样式定义，
@@ -18,34 +18,21 @@ const ROOT = path.join(__dirname, '..');
 
 /* 有意无样式的 JS 类名：值 = 原因。新增无样式类必须在这里登记。 */
 const WHITELIST = {
-  // 桌面侧栏/底栏：JS 仍构建（类名契约），单列范式下 display:none，内部样式已删
-  'workspace-nav': '桌面导航轨，单列范式永不显示',
-  'sidebar-context': '桌面侧栏，永不显示', 'sidebar-name': '桌面侧栏，永不显示',
-  'sidebar-rank': '桌面侧栏，永不显示', 'sidebar-age': '桌面侧栏，永不显示',
-  'sidebar-detail': '桌面侧栏，永不显示', 'nav-count': '桌面导航轨，永不显示',
-  'rail-ind': '桌面导航轨，永不显示', 'ti': '桌面导航轨图标，永不显示',
-  'tl': '桌面导航轨文字，永不显示',
-  'actions-inner': '桌面底栏，永不显示', 'act-side': '桌面底栏，永不显示',
-  'act-l': '桌面底栏，永不显示', 'act-c': '桌面底栏，永不显示',
-  'act-r': '桌面底栏，永不显示', 'action-date': '桌面底栏，永不显示',
-  'action-status': '桌面底栏，永不显示',
   // 列容器：样式挂在 .col（display:contents）上，三列名只是 JS 分块标记
   'col-l': '由 .col 统一 display:contents', 'col-c': '由 .col 统一 display:contents',
   'col-r': '由 .col 统一 display:contents',
-  // 按钮形态标记：视觉由 md- 标签名决定（filled/tonal），类名只作探针契约
-  'primary': 'mkBtn 形态标记，视觉在标签名', 'tonal': 'mkBtn 形态标记，视觉在标签名',
+  // 按钮形态标记：视觉由 .btn.primary/.tonal 等组合类决定
+  'primary': 'mkBtn 形态标记', 'tonal': 'mkBtn 形态标记',
   // 内联 style.cssText 已给全样式，类名只作结构标记
   'card-soft': '内联样式', 'doc-notice': '内联样式', 'doc-to': '内联样式',
   'kv-row': '内联样式', 'sec-t': '内联样式', 'unit': '内联样式',
   'evc-result': '内联样式',
-  // 结构包裹：自身不排版，子元素各有样式；或复用 inc-bar/sd-cell 的样式
+  // 结构包裹：自身不排版，子元素各有样式
   'offer-block': '复用 .inc-bar', 'review-block': '复用 .inc-bar',
   'stock': '复用 .sd-cell', 'offer-contest': '结构包裹，继承正文',
   'offer-contest-line': '结构包裹，继承正文', 'settlement': '结构包裹',
   'ending-timeline': '结构包裹，行样式在 .ending-tl-row',
   'punish-records': '结构包裹',
-  // 只被 querySelector 引用、从不创建（防御性查询）
-  'nav-list': '仅查询不创建',
 };
 /* 动态拼接的类名族：'tone-' + tone 等，前缀本身不是类名 */
 const DYNAMIC_PREFIXES = ['tone-', 'chip-', 'pos-', 'sig-', 'status-'];
@@ -135,14 +122,16 @@ if (dead.length) {
   console.log('✓ CSS 无死类');
 }
 
+if (/\b(transition|animation)\s*:/.test(css)) { fail = 1; console.log('✗ 出现 transition/animation'); }
+else console.log('✓ 无 transition/animation');
 if (/content-visibility\s*:/.test(css)) { fail = 1; console.log('✗ 出现 content-visibility'); }
 else console.log('✓ 无 content-visibility');
 
 const keyframes = [...css.matchAll(/@keyframes\s+([a-z-]+)/g)].map(m => m[1]);
-const allowedKf = ['fl-up', 'fl-down', 'num-up', 'num-down']; // 数值闪标，非入场动画
+const allowedKf = []; // 二轮真机重影：keyframes 全撤
 const badKf = keyframes.filter(k => !allowedKf.includes(k));
 if (badKf.length) { fail = 1; console.log('✗ 非闪标 keyframes:', badKf.join(', ')); }
-else console.log(`✓ keyframes 仅数值闪标 (${keyframes.join(', ')})`);
+else console.log('✓ 无 keyframes');
 
 function stripMinmax(v) {
   let out = '', i = 0;

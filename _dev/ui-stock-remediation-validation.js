@@ -7,7 +7,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const app = read('L4-view/app.js');
 const ev = read('L4-view/view-events.js');
 const ui = read('L4-view/ui.js');
-const css = read('ui.css');
+const css = read('app.css') + read('ui.css');
 const boot = read('boot.js');
 const java = read('platform/android/app/src/main/java/com/wanglu/shitu/MainActivity.java');
 const save = read('L3-runtime/save.js');
@@ -21,7 +21,7 @@ function check(ok, name) {
  'function statStrip', 'function peersModal', 'function morePane', 'function boardPane',
  'var NAV =', "'待接'"].forEach(t => check(!app.includes(t), '死代码删除 ' + t));
 // 功能接回
-['全部档案 ›', '完整账目 · 买卖与收支', '全部项目 ›', '风土财政部门',
+['全部档案 ›', '地方看板',
  '处分与审查记录 ›'].forEach(t => check(app.includes(t), '入口接回 ' + t));
 // 防重与锁定
 check(app.includes('var done = false;'), 'confirmSheet 防重复');
@@ -46,9 +46,8 @@ check(app.includes('export-code'), '导出文本域复用');
   .forEach(t => check(!app.includes(t), '文案扫除 ' + t));
 // CSS
 check(css.includes('--safe-left'), '安全区左右');
-check(css.includes('max-width: 899px) {\n  :root { --header-h: 48px; }') ||
-      css.includes('and (max-width: 899px)'), '横屏壳层分档');
+check(css.includes('@media (orientation: landscape) and (max-height: 500px)'), '横屏壳层分档');
 check(boot.includes('position:fixed'), 'boot 警告固定定位');
-check(boot.includes('aria-valuenow'), 'boot 进度无障碍');
+check(boot.includes("setAttribute('role', 'alert')"), 'boot 警告无障碍');
 console.log(fail ? ('FAILURES ' + fail) : 'ui-stock-remediation ALL OK');
 process.exit(fail ? 1 : 0);

@@ -11,6 +11,7 @@
 
   function fail(title, lines) {
     var box = document.createElement('div');
+    box.setAttribute('role', 'alert');
     box.style.cssText = 'max-width:560px;margin:40px auto;padding:16px 18px;background:#fff;' +
       'border:1px solid #E7C9C6;border-radius:12px;color:#8C1F28;font:14px/1.7 -apple-system,"PingFang SC",sans-serif;';
     var h = document.createElement('div');
@@ -30,6 +31,7 @@
   /* 非致命告警：保留 #app 可用，只把风险讲清楚 */
   function warn(title, lines) {
     var box = document.createElement('div');
+    box.setAttribute('role', 'alert');
     box.style.cssText = 'position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:999;max-width:560px;margin:0 auto;padding:14px 16px;background:#FFF8E6;' +
       'border:1px solid #E0C68A;border-radius:12px;color:#7A5A12;font:14px/1.7 -apple-system,"PingFang SC",sans-serif;';
     var t = document.createElement('div');
