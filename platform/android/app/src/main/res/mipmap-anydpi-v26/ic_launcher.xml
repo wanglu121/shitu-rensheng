@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 自适应启动图标（API 26+）。
+<!-- 自适应启动图标（API 26+，minSdk 26，无 PNG 兜底）。
      背景单色避开任何 launcher mask（圆/方圆）裁切不露底；
-     前景用官方印纹（同一素材放大后居中，留在 72dp 安全区内），
-     解决旧方形 PNG 被 mask 裁掉圆角后视觉偏小的缺陷。
-     v26- 继续走 mipmap-*/ic_launcher.png 兜底。 -->
+     前景为矢量 drawable/ic_launcher_foreground.xml，书册留在中央安全区内。 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />

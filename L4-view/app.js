@@ -4710,7 +4710,7 @@
     var inn = h('div', 'app-topbar-in');
     var brand = h('div', 'app-brand');
     var mark = h('img', 'brand-icon');
-    mark.src = 'assets/branding/app-icon.png';
+    mark.src = 'assets/branding/app-icon.svg';
     mark.alt = '';
     mark.width = 36; mark.height = 36;
     brand.appendChild(mark);

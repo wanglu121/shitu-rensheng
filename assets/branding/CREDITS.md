@@ -1,7 +1,7 @@
 # 仕途人生 · 应用图标
 
-2026-12-09 新图标为本次界面重设计生成的书册与阶梯插画。制作时提取独立书册主图，保留纸页和阶梯细节，透明化红色背景后居中，统一放在品牌朱红 `#A5363B` 底上。
+A 版现代极简图标：红底 `#E60012`、白色打开的书册、浅红阶梯，全部矢量文本，无位图素材。
 
-网页标识、favicon、Apple touch icon、Windows ICO、Android 普通图标和自适应前景都来自同一主图。Android 108dp 前景画布内主图宽度为 53%，完整落在中央直径 66dp 的圆形安全区内；安装器可按圆形或圆角方形裁切。
-
-生成源为本次 Image Gen 独立图标设计。初始 text_to_image URL 返回生成中占位，未用于成品；成功生成的独立图标经过必要取景后随包分发。运行时不请求图像服务。
+- 网页标识、favicon、顶栏品牌图：`assets/branding/app-icon.svg`（同一文件）。
+- Android 自适应图标：背景色 `@color/ic_launcher_background`（`#E60012`），前景矢量 `platform/android/app/src/main/res/drawable/ic_launcher_foreground.xml`，入口 `mipmap-anydpi-v26/ic_launcher.xml`。minSdk 26，不再需要各密度 PNG 兜底。
+- 图标改版只改上述两个文本文件，连接器可直接推送，不再有二进制图标推不上去的问题。
