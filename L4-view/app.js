@@ -4408,7 +4408,7 @@
    * 不输入则随机」。姓氏从命名池挑（也可直接填），名留空则由本局种子随机。 */
   function openStart(onDone) {
     var N = ST.content.names || {};
-    var surnames = (N.surnames || []).slice(0, 24);
+    var surnames = (N.surnames || []).slice(0, 12);
     var cur = String(S.name || '');
     var curSur = cur.slice(0, 1);
     var curGiven = cur.slice(1);

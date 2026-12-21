@@ -31,20 +31,23 @@
      损伤区外扩、滚动时逐 tile 重栅格化模糊，WebView 旧 tile 残留即重影。
      层次改靠 1px 描边 + 实色底差。--shadow 保留变量名兼容旧引用，恒 none。 */
   --shadow: none;
-  --r-lg: 18px;
-  --r-md: 14px;
-  --r-sm: 10px;
-  /* 360dp 一屏不溢出、400dp 不松散：字号/间距随宽微调并封顶 */
-  --fs-xs: clamp(11.5px, 3.3vw, 12.5px);
-  --fs-sm: clamp(13px, 3.7vw, 14px);
-  --fs-md: clamp(14.5px, 4.1vw, 15.5px);
-  --fs-lg: clamp(16px, 4.6vw, 18px);
+  --r-lg: 14px;
+  --r-md: 11px;
+  --r-sm: 8px;
+  /* 实机校准（2026-12-21）：vivo X300 Ultra 360×792dp / Xiaomi 17 Ultra
+     400×869dp，扣状态栏+底栏+CTA 后可用约 700/780dp。字号阶梯整体降一档
+     （360: 11.2/12.6/14.0/15.5，400 封顶 11.5/13/14.5/16.5），间距同步收，
+     360 一屏放下个人页与展开事项，400 只微放大不松散。 */
+  --fs-xs: clamp(11px, 3.1vw, 11.5px);
+  --fs-sm: clamp(12.5px, 3.5vw, 13px);
+  --fs-md: clamp(13.5px, 3.9vw, 14.5px);
+  --fs-lg: clamp(15px, 4.3vw, 16.5px);
   --st-sp-2: 2px;
-  --st-sp-4: clamp(3px, 1.1vw, 5px);
-  --st-sp-8: clamp(7px, 2.2vw, 9px);
-  --st-sp-12: clamp(10px, 3.3vw, 14px);
-  --st-sp-16: clamp(14px, 4.4vw, 18px);
-  --st-sp-24: clamp(20px, 6.6vw, 26px);
+  --st-sp-4: clamp(3px, 1vw, 4px);
+  --st-sp-8: clamp(6px, 1.9vw, 8px);
+  --st-sp-12: clamp(8px, 2.8vw, 11px);
+  --st-sp-16: clamp(11px, 3.6vw, 14px);
+  --st-sp-24: clamp(16px, 5.3vw, 20px);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -1467,4 +1470,401 @@ body[data-tab="home"] .workspace-sub { display: none; }
 .ui-notice.show {
   visibility: visible; opacity: 1; transform: translateY(0);
   transition: opacity 170ms ease-out, transform 170ms ease-out;
+}
+
+/* ==========================================================================
+   实机空间收紧（2026-12-21 wang：空间傻大）
+   基准：360×792dp（vivo X300 Ultra）/ 400×869dp（Xiaomi 17 Ultra），
+   扣状态栏+底栏+CTA 可用约 700/780dp。上一层「照稿打磨」把 hero/CTA/
+   卡距又撑回设计稿像素，个人页在 360 溢出约一成、展开卡贴边。
+   本层只收尺寸：字号阶梯已在 :root 降一档，此处把打磨层写死的
+   13.5/15/16/17/25/27px 等同步降一档，卡 padding/间隔/圆角、页头 hero、
+   指标格、事项/展开卡、底栏 CTA 一并收紧；400dp 靠 clamp 封顶 +
+   末尾 min-width 微调，只大一线不松散。
+   触控底线：CTA/页签 46、展开选项 44、子 tab 38、行内入口 ≥34。
+   动画纪律不变：本层不新增/不改任何 animation/transition，
+   无阴影模糊、无 will-change、无半透明遮罩，防重影规则原样保留。
+   ========================================================================== */
+
+/* --- 基础行高与图标 --- */
+body { line-height: 1.55; }
+.ic svg { width: 18px; height: 18px; }
+
+/* --- 顶栏/页头：双标题再压一档 --- */
+.app-topbar-in { padding: 3px max(14px, var(--safe-right)) 3px max(14px, var(--safe-left)); }
+.app-brand { gap: 8px; }
+.brand-icon { width: 24px; height: 24px; border-radius: 6px; }
+.app-topbar-t { font-size: 15.5px; letter-spacing: .12em; }
+.app-date { font-size: 12px; }
+.settings-btn { min-height: 36px; padding: 0 9px; gap: 3px; }
+.settings-label { font-size: 12px; }
+.workspace-head { padding: 8px max(16px, var(--safe-right)) 2px max(16px, var(--safe-left)); gap: 10px; }
+.workspace-title { font-size: 21px; line-height: 1.25; }
+.workspace-sub { font-size: 12px; margin-top: 1px; line-height: 1.4; }
+.workspace-month { padding: 2px 9px; font-size: 11.5px; line-height: 1.4; }
+body[data-tab="home"] .workspace-head,
+body[data-tab="events"] .workspace-head { padding-top: 6px; padding-bottom: 0; }
+body[data-tab="home"] .workspace-title,
+body[data-tab="events"] .workspace-title { font-size: 18px; line-height: 1.25; }
+.workspace-content { padding: 8px max(13px, var(--safe-right)) 16px max(13px, var(--safe-left)); }
+.blk { margin-bottom: 8px; }
+.blk[data-blk="hero"], .blk[data-blk="promo"] { margin-bottom: 8px; }
+.blk[data-blk="status"] { margin-bottom: 8px; }
+.page-hd { margin: 2px 2px 8px; gap: 8px; }
+.page-hd h1 { font-size: 20px; }
+
+/* --- 底栏 CTA/页签 --- */
+.fab-main { padding: 5px max(13px, var(--safe-right)) 2px max(13px, var(--safe-left)); }
+.fab-main .btn { min-height: 46px; border-radius: 13px; font-size: 15px; }
+.tabbar { padding: 2px max(8px, var(--safe-right)) calc(2px + var(--safe-bottom)) max(8px, var(--safe-left)); }
+.tabbar .tab { min-height: 46px; border-radius: 11px; font-size: 11.5px; gap: 1px; }
+.tabbar .tab .ic svg { width: 20px; height: 20px; }
+.tab-badge { top: 2px; min-width: 16px; height: 16px; font-size: 10.5px; }
+.ui-notice { bottom: calc(118px + var(--safe-bottom)); padding: 9px 13px; font-size: 12.5px; border-radius: 11px; }
+.ui-notice.one-line { bottom: calc(118px + var(--safe-bottom)); }
+
+/* --- 按钮/卡片/标签通用 --- */
+.btn { min-height: 44px; padding: 8px 16px; border-radius: 12px; }
+.btn.sm { min-height: 36px; padding: 5px 12px; border-radius: 10px; }
+.card, .inline-panel { padding: 12px 13px; border-radius: var(--r-lg); }
+.card-hd, .ip-hd { margin-bottom: 8px; gap: 10px; }
+.card-hd h2, .ip-hd h2, .hd-ico { font-size: 15px; }
+.ui-section-title { font-size: 15px; margin: 13px 0 7px; }
+.ui-note { line-height: 1.6; }
+.ui-empty { padding: 18px 12px; }
+.ui-chip, .badge, .chip { padding: 2px 8px; font-size: 11px; line-height: 1.35; }
+.ui-summary-chips { gap: 6px; margin-bottom: 9px; }
+.card-aside-btn { min-height: 36px; }
+.ui-entry-row { margin-top: 9px; }
+.form-feedback { padding: 8px 11px; margin-bottom: 9px; }
+details.card.fold > summary { padding: 12px 13px; }
+details.card.fold > *:not(summary) { margin-left: 13px; margin-right: 13px; }
+details.card.fold > *:last-child { margin-bottom: 13px; }
+.promobar, .sumline, .offer-row, .set-row, .doc-thumb, .pj-row, .love-btn {
+  gap: 9px; padding: 11px 13px; min-height: 52px; border-radius: var(--r-lg);
+}
+.sumline, .offer-row, .set-row, .doc-thumb, .pj-row, .love-btn { margin-bottom: 8px; border-radius: var(--r-md); }
+.pm-r { font-size: 17px; }
+
+/* --- 个人页 hero：恢复印章让位（打磨层 shorthand 曾覆盖 padding-right） --- */
+.hero { padding: 12px 54px 11px 14px; border-radius: 15px; }
+.hero .badge.rank { top: 9px; right: 10px; width: 40px; height: 40px; font-size: 12px; }
+.hero-top { gap: 8px; }
+.hero-name { font-size: 22px; line-height: 1.25; }
+.hero-age { font-size: 12px; }
+.hero-post { margin-top: 5px; gap: 2px; }
+.hero-ttl { line-height: 1.4; }
+.hero-ttl b { font-size: 14.5px; }
+.hero-post2 { font-size: 12.5px; line-height: 1.5; }
+.tenure { margin-top: 8px; }
+.tenure-labels { margin-bottom: 3px; line-height: 1.35; }
+.hero .progress { height: 5px; }
+
+/* --- 个人页 promo --- */
+.promo-wrap { gap: 3px; }
+.promobar { padding: 9px 12px; gap: 2px 9px; border-radius: 12px; }
+.promo-hd { font-size: 12px; line-height: 1.35; }
+.promo-big { margin: 0; gap: 6px; }
+.promo-from { font-size: var(--fs-sm); }
+.promo-to { font-size: 15px; line-height: 1.35; }
+.promo-meter { height: 5px; margin: 3px 0; }
+.promobar .pm-s { font-size: 12px; line-height: 1.45; }
+.promo-apply { margin-top: 5px; padding: 5px 9px; border-radius: 9px; font-size: 12px; line-height: 1.4; }
+.promo-last { min-height: 26px; padding: 1px 6px; font-size: 12px; }
+
+/* --- 个人页 status 指标格（健康/口碑/风险/政绩 2×2） --- */
+.blk[data-blk="status"] .card { gap: 6px; padding: 10px 12px 9px; }
+.blk[data-blk="status"] .card-hd { margin-bottom: 0; align-items: center; }
+.blk[data-blk="status"] .card-hd h2 { font-size: 14.5px; line-height: 1.3; }
+.status-perf, .blk[data-blk="status"] .card-aside-btn { min-height: 34px; font-size: 12px; }
+.ledger-dash { gap: 6px; }
+.ledger-cell, .blk[data-blk="status"] .health-strip { padding: 6px 9px; border-radius: 10px; }
+.ledger-cell .ui-meter-hd, .health-strip .ui-meter-hd { margin-bottom: 2px; line-height: 1.3; }
+.ledger-cell .ui-meter-name, .health-strip .ui-meter-name { font-size: 12px; }
+.ledger-cell .ui-meter-val, .health-strip .ui-meter-val { font-size: 14px; }
+.ledger-verdict { margin-top: 2px; font-size: 11px; line-height: 1.35; }
+.stat { padding: 8px 0; }
+.stat-hd, .ui-meter-hd { margin-bottom: 4px; }
+.people-summary { gap: 8px; }
+.people-sum-btn { min-height: 38px; border-radius: 10px; }
+.ui-flow-row { padding: 7px 0; gap: 8px; }
+.ui-flow-detail { padding: 2px 0 9px 84px; line-height: 1.6; }
+
+/* --- 个人页档案一行 --- */
+.arch-card { padding: 9px 12px; }
+.arch-entry-row { gap: 6px; }
+.arch-entry-t { font-size: 15px; }
+.arch-entry-btn { min-height: 34px; padding: 4px 10px; font-size: 12px; }
+
+/* --- 事件页头栈：headline/项目/子 tab --- */
+.ev-wrap { gap: 8px; }
+.ev-headline { gap: 10px; padding: 2px 2px 7px; }
+.ev-headline-ym { font-size: 15px; line-height: 1.35; }
+.ev-headline-todo { font-size: 12px; }
+.ev-energy { gap: 4px; }
+.ev-energy i { width: 18px; height: 10px; border-radius: 3px; }
+.ev-energy-label { font-size: 12px; }
+.ev-energy-note { font-size: 12px; line-height: 1.55; }
+.ev-projects { padding: 9px 12px; margin-bottom: 8px; gap: 5px; border-radius: 12px; }
+.ev-projects-hd, .ev-projects-hd-btn { font-size: 12px; min-height: 26px; }
+.ev-project-row { font-size: 12.5px; gap: 8px; }
+button.ev-project-row { min-height: 38px; }
+.ev-project-track { width: 60px; }
+.ev-project-more { min-height: 32px; padding: 4px 0; font-size: 12px; }
+.ev-subtabs { gap: 7px; margin: 0 0 8px; }
+.ev-subtab { min-height: 38px; padding: 6px 0; font-size: 13px; gap: 5px; }
+.ev-subtab-badge { min-width: 16px; height: 16px; line-height: 16px; font-size: 10.5px; }
+.ev-toolbar, .ev-filters { gap: 6px; }
+.ev-filter, .ev-density, .vol-chip, .name-chip { min-height: 36px; padding: 5px 13px; }
+.ev-slots { padding: 10px 13px; border-radius: var(--r-lg); }
+.ev-hint, .ev-energy-banner, .ev-firstmonth { padding: 9px 12px; line-height: 1.6; }
+.ev-empty { padding: 28px 12px; }
+.ev-zone-hd { margin: 8px 2px 5px; font-size: 12px; }
+
+/* --- 事项卡（折叠态） --- */
+.ev-list, .ev-grid3, .ev-list-compact { gap: 8px; }
+.evc { padding: 10px 12px; border-radius: var(--r-lg); }
+.evc-top { gap: 5px; margin-bottom: 5px; }
+.evc-src, .evc-urg, .evc-pri, .evc-decay, .evc-cost {
+  font-size: 11px; padding: 2px 8px; line-height: 1.35;
+}
+.evc-title { font-size: 15.5px; line-height: 1.4; }
+.evc-sum { margin-top: 3px; font-size: 12.5px; line-height: 1.5; }
+.evc-ft { margin-top: 6px; padding-top: 6px; }
+.evc-go, .evc-done-tag, .evc-lock-tag, .evc-noenergy-tag { font-size: 12.5px; line-height: 1.4; }
+.inc-bar { padding: 11px 13px; gap: 9px; border-radius: var(--r-lg); }
+.inc-hd { margin-bottom: 7px; gap: 6px; }
+.inc-body { line-height: 1.7; }
+.ev-meetings { gap: 7px; }
+.ev-meeting-card { padding: 9px 11px; border-radius: 11px; }
+.ev-meeting-head { gap: 7px; }
+.ev-meeting-title { font-size: 14px; line-height: 1.4; }
+.ev-meeting-meta { font-size: 11.5px; }
+.ev-meeting-tag { font-size: 10.5px; padding: 1px 5px; }
+
+/* --- 展开事项卡：一屏放下正文+亲办钮+处置折叠 --- */
+.evc-expanded { padding-top: 10px; padding-bottom: 10px; }
+.evc-expanded .evc-ft { margin-top: 6px; }
+.ev-inline { margin-top: 7px; padding-top: 7px; }
+.ev-inline .ev-detail-body { font-size: 12.5px; line-height: 1.55; }
+.ev-inline .ev-status-line { margin-top: 0; font-size: 12px; line-height: 1.5; }
+.ev-inline .ev-detail-opts { gap: 5px; margin-top: 7px; }
+.ev-inline .ev-opt-group { font-size: 11px; line-height: 1.4; margin-top: 1px; }
+.ev-inline .opt-btn { min-height: 44px; padding: 7px 10px; border-radius: 11px; font-size: 12.5px; line-height: 1.45; gap: 8px; }
+.ev-inline .opt-btn .k { width: 22px; height: 22px; font-size: 11.5px; }
+.ev-inline .ev-dispo-fold > summary { min-height: 38px; padding: 6px 11px; font-size: 12px; }
+.ev-disposition-fold > .opt-btn, .ev-extra-fold > .opt-btn { margin: 0 8px 8px; }
+.ev-inline .ev-supporting { margin-top: 3px; }
+.ev-inline .ev-supporting > summary { min-height: 32px; font-size: 12px; }
+.ev-inline .ev-energy-banner { padding: 7px 10px; font-size: 12px; line-height: 1.55; }
+.ev-inline .brief-sections { gap: 5px; }
+.ev-inline .brief-sec { padding: 7px 10px; }
+.brief-sec { padding: 9px 12px; border-radius: 11px; }
+.brief-sec-t { font-size: 12px; margin-bottom: 2px; }
+.brief-list { font-size: 12px; line-height: 1.55; padding-left: 16px; }
+.ev-votes-fold { margin-top: 6px; }
+.ev-votes-fold > summary { min-height: 36px; font-size: 12px; }
+.meeting-route { font-size: 12px; margin-top: 5px; }
+
+/* --- 选项/详情（半屏与整页共用） --- */
+.ev-detail-opts { gap: 7px; margin-top: 10px; }
+.opt-btn { gap: 9px; padding: 10px 12px; min-height: 46px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; }
+.opt-btn .k { width: 24px; height: 24px; font-size: 12px; }
+.opt-btn.compact, .opt-btn.short { padding: 8px 11px; min-height: 42px; }
+.ev-dispo-fold { border-radius: 11px; }
+.ev-dispo-fold > summary, .ev-dispo-fold-hd { min-height: 42px; padding: 8px 12px; }
+.ev-dispo-fold-body { gap: 7px; padding: 0 10px 10px; }
+.ev-skip { min-height: 40px; }
+.ev-detail-title { font-size: 19px; line-height: 1.4; }
+.ev-detail-tags { margin: 6px 0; gap: 5px; }
+.ev-detail-body { line-height: 1.7; }
+.ev-detail-div { margin: 12px 0 2px; }
+.ev-question { margin-top: 10px; }
+.ev-question-long { line-height: 1.65; }
+.ev-supporting, .ev-status-line { margin-top: 6px; line-height: 1.6; }
+.receipt-note, .receipt-changes { line-height: 1.65; margin-top: 6px; }
+
+/* --- 弹窗三档 --- */
+.cfg-panel.form-popup { padding: 16px; }
+.cfg-panel.form-popup .cfg-sheet { border-radius: 20px; }
+.cfg-panel.form-half .cfg-sheet { border-radius: 20px 20px 0 0; }
+.cfg-panel.form-half .cfg-sheet::before { width: 38px; height: 4px; margin-top: 8px; }
+.cfg-sheet { border-radius: 20px 20px 0 0; }
+.st-head { padding: 12px 16px 6px; gap: 10px; }
+.st-title { font-size: 17px; line-height: 1.35; }
+.st-x { width: 40px; height: 40px; }
+.st-tabs { gap: 5px; padding: 3px 16px 8px; }
+.st-tab { min-height: 38px; padding: 5px 14px; }
+.st-pane { padding: 4px 16px 18px; }
+.cfg-panel.form-half .st-pane { padding-bottom: 14px; }
+.st-foot { padding: 9px 16px calc(9px + var(--safe-bottom)); gap: 10px; }
+.sheet-foot { gap: 8px; margin-top: 12px; }
+.sheet-btns { gap: 8px; margin-top: 11px; }
+.sheet-msg { line-height: 1.7; }
+.sheet-input, .export-code { min-height: 96px; padding: 10px 12px; border-radius: 11px; }
+.cfg-grid { gap: 8px; }
+.cfg-row { padding: 8px 0; gap: 10px; }
+.cfg-close-row { margin-top: 11px; }
+
+/* --- 家业/一方/档案等其余页同步降一档 --- */
+.asset2, .grid2 { gap: 8px; }
+.asset-box { padding: 11px; min-height: 88px; border-radius: 11px; }
+.asset-box [slot="supporting-text"] { margin-top: 4px; font-size: 17px; }
+.cash-total { font-size: 26px; margin: 2px 0 8px; }
+.cash-illicit { padding: 7px 10px; margin-bottom: 9px; }
+.fam-row { padding: 9px 0; gap: 10px; }
+.fa-grid, .sd-grid { gap: 8px; }
+.fa-cell, .sd-cell { padding: 12px; border-radius: 11px; }
+.fa-main, .sd-v { font-size: 16px; margin-top: 4px; }
+.fa-sub, .fa-due, .sd-cost, .sd-tip { line-height: 1.55; }
+.fa-row, .sd-row1 { padding: 9px 0; gap: 10px; }
+.fa-buy, .fa-sell, .sd-buy, .sd-sell { min-height: 42px; padding: 7px 14px; border-radius: 11px; }
+.fa-plans { gap: 8px; margin-top: 9px; }
+.sd-head { margin-bottom: 8px; gap: 8px; }
+.sd-help-pop { padding: 9px 12px; line-height: 1.65; margin-bottom: 9px; }
+.sd-btns { gap: 8px; margin-top: 9px; }
+.perf-strip, .perf-row { min-height: 48px; gap: 10px; }
+.perf-score { font-size: 26px; }
+.annual-item { padding: 8px 0; gap: 10px; }
+.board-lock { padding: 20px 12px; line-height: 1.7; }
+.ld-pane { gap: 8px; }
+.ld-flavor, .flavor-q { line-height: 1.7; }
+.pj-sec { gap: 8px; }
+.project-card { padding: 12px; margin-bottom: 8px; border-radius: 11px; }
+.project-hd { margin-bottom: 8px; }
+.project-dims { gap: 3px 14px; margin-top: 6px; }
+.project-foot { margin-top: 8px; gap: 5px 13px; }
+.stat-band { gap: 5px; margin: 6px 0; }
+.stat-cell { padding: 5px 3px; border-radius: 8px; }
+.stat-cell .n, .stat-cell .d { font-size: 10.5px; line-height: 1.35; }
+.stat-cell .v { font-size: 14px; line-height: 1.35; }
+.member-list { gap: 8px; }
+.member-card { gap: 10px; padding: 11px 12px; border-radius: 11px; }
+.member-avatar { width: 38px; height: 38px; font-size: 16px; }
+.member-post { line-height: 1.5; }
+.member-sub { line-height: 1.55; margin-top: 3px; }
+.ppl-list { gap: 6px; }
+.ui-fold > summary { padding: 8px 0; }
+.meeting-board, .meeting-session { gap: 9px; }
+.meeting-entry { padding: 11px 13px; line-height: 1.6; border-radius: 11px; }
+.meeting-choice { min-height: 40px; padding: 7px 14px; }
+.meeting-actions { gap: 8px; }
+.vote-list { gap: 6px; }
+.vote-row { padding: 8px 0; gap: 10px; }
+.vote-reason { line-height: 1.55; }
+.arch-tabs { gap: 5px; }
+.arch-tabs .chip { min-height: 38px; padding: 5px 11px; }
+.arch-row { padding: 9px 2px; gap: 10px; }
+.arch-row.link { padding: 9px 2px; }
+.arch-t { line-height: 1.45; }
+.arch-b { line-height: 1.6; }
+.doc-card, .punish-doc { padding: 20px 18px; }
+.doc-org { font-size: 20px; margin-top: 6px; }
+.doc-title, .punish-title { font-size: 17px; margin-top: 10px; line-height: 1.5; }
+.doc-body { margin-top: 13px; line-height: 1.85; }
+.doc-fields { gap: 8px; margin-top: 12px; }
+.doc-field { padding: 8px 11px; }
+.doc-foot { margin-top: 15px; line-height: 1.8; }
+.doc-seal, .punish-stamp { width: 76px; height: 76px; right: 16px; bottom: 16px; }
+.ending-seal { width: 68px; height: 68px; }
+.ft-box { gap: 12px; }
+.ft-v { font-size: 18px; line-height: 1.6; }
+.ft-seg { padding: 8px 0; gap: 10px; }
+.ft-post, .ft-note { line-height: 1.65; }
+.pm-card { gap: 9px; }
+.pm-lead { line-height: 1.7; }
+.pm-chips { gap: 6px; }
+.pm-stat { gap: 8px; }
+.pm-stat-i { padding: 10px; border-radius: 11px; }
+.pm-stat-i b { font-size: 18px; }
+.pm-cands { gap: 8px; }
+.pm-candidate { padding: 11px 13px; border-radius: 11px; }
+.pm-cand-sub, .pm-cand-fine { line-height: 1.6; }
+.pm-row { padding: 7px 0; }
+.contest-card { padding: 12px; margin-bottom: 9px; border-radius: 11px; }
+.contest-hd { margin-bottom: 9px; }
+.contest-row { padding: 8px 0; gap: 3px 12px; }
+.contest-outcome { line-height: 1.65; }
+.ending { padding: 20px 16px; }
+.ending h2 { font-size: 24px; }
+.ending-kpis { gap: 8px; margin: 14px 0; }
+.ending-kpi { padding: 11px 6px; border-radius: 11px; }
+.ending-kpi b { font-size: 20px; }
+.ending-tl-row { padding: 7px 0; gap: 10px; }
+.namelab { margin: 13px 0 8px; }
+.name-chips { gap: 6px; }
+.name-chip { min-width: 46px; min-height: 38px; font-size: 15px; }
+.name-sur { font-size: 23px; }
+.name-input, .name-dice { min-height: 46px; border-radius: 11px; }
+.name-input { padding: 8px 13px; font-size: 15px; }
+.name-dice { padding: 8px 16px; }
+.vol-row { padding: 8px 0; gap: 8px; }
+.duty-stats { gap: 8px; }
+.duty-stat { padding: 10px; border-radius: 11px; }
+.duty-stat b { font-size: 18px; }
+.duty-note { line-height: 1.65; margin-top: 8px; }
+.vd { padding: 8px 0; gap: 12px; }
+.u-note { line-height: 1.65; margin: 6px 0; }
+.u-lead { line-height: 1.75; padding: 6px 0 12px; }
+.u-mt { margin-top: 12px; }
+.u-box { padding: 6px 13px; margin: 8px 0; border-radius: 11px; }
+.u-flavor { line-height: 1.7; padding: 8px 0 5px; }
+.sec-t { margin: 13px 0 6px; }
+.kv-row { padding: 8px 0; gap: 13px; }
+.doc-notice { padding: 18px; line-height: 1.9; margin-bottom: 11px; }
+.guide-item { gap: 11px; padding: 12px 13px; margin-bottom: 9px; border-radius: 11px; }
+.guide-no { width: 26px; height: 26px; }
+.guide-txt { line-height: 1.7; }
+.dept-list, .dept-roster { gap: 7px; }
+.dept-row { min-height: 46px; padding: 8px 10px; border-radius: 11px; }
+.dept-avatar { width: 30px; height: 30px; }
+.dept-name { line-height: 1.4; }
+.dept-chief, .dept-deputy { line-height: 1.45; }
+.dept-duty { line-height: 1.45; }
+.local-tabs { margin-bottom: 8px; }
+.local-tabs .chip { min-height: 36px; }
+.local-body { padding: 11px 13px; border-radius: var(--r-lg); }
+.annual-years { gap: 6px; margin: 3px 0 9px; }
+.annual-years .chip { min-height: 36px; padding: 5px 13px; }
+.edu-cards { gap: 7px; margin: 7px 0; }
+.edu-card { min-height: 44px; padding: 9px 11px; border-radius: 11px; }
+.save-grid { gap: 5px; margin-bottom: 9px; }
+.save-actions { margin: 8px 0; }
+.save-empty { min-height: 40px; padding: 7px 11px; }
+.log { line-height: 1.65; }
+.phrase { line-height: 1.75; }
+
+/* --- 400dp：只微放大一线，不松散（字号已由 clamp 封顶） --- */
+@media (min-width: 381px) {
+  .workspace-content { padding-left: max(14px, var(--safe-left)); padding-right: max(14px, var(--safe-right)); }
+  .workspace-head { padding-left: max(17px, var(--safe-left)); padding-right: max(17px, var(--safe-right)); }
+  .card, .inline-panel { padding: 13px 14px; }
+  .hero { padding: 13px 56px 12px 15px; }
+  .hero-name { font-size: 23px; }
+  .evc { padding: 11px 13px; }
+  .evc-title { font-size: 16px; }
+  .promobar { padding: 10px 13px; }
+  .blk[data-blk="status"] .card { padding: 11px 13px 10px; }
+  .arch-card { padding: 10px 13px; }
+}
+
+/* --- 360dp 再收一线：边距/印章/指标格，保一屏 --- */
+@media (max-width: 380px) {
+  .workspace-content { padding-left: max(12px, var(--safe-left)); padding-right: max(12px, var(--safe-right)); }
+  .workspace-head { padding-left: max(14px, var(--safe-left)); padding-right: max(14px, var(--safe-right)); }
+  .hero { padding-right: 52px; }
+  .hero .badge.rank { width: 38px; height: 38px; }
+  .card, .inline-panel { padding: 11px 12px; }
+  .blk[data-blk="status"] .card { padding: 9px 10px 8px; }
+  .ledger-cell, .blk[data-blk="status"] .health-strip { padding: 6px 8px; }
+  .promobar { padding: 9px 11px; }
+  .arch-card { padding: 8px 10px; }
+  .evc { padding: 10px 11px; }
+  .ev-inline .opt-btn { padding: 7px 9px; }
+  .opt-btn { padding: 9px 11px; }
+  .dept-row { padding: 7px 9px; }
+  .doc-card, .punish-doc { padding: 17px 14px; }
+  .st-pane { padding-left: 14px; padding-right: 14px; }
+  .st-head, .st-tabs { padding-left: 14px; padding-right: 14px; }
+  .ev-project-track { width: 52px; }
 }
