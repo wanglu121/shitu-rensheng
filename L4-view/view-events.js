@@ -280,9 +280,9 @@
 
   EV.SLOTS = 4;
 
-  /* 每月固定办 4 件是硬规则，必办也照常占名额（用户 m06307 纠正）。
-   * 必办未办完时把普通事件置灰，只是为了让必办优先，而不是让必办不占名额。
-   * 例外：突发事件（3.5.1 第 2 类）不占日常事务名额 → noSlot 的那条不计入。 */
+  /* 必办（2026-12-22 wang 定）：不占亲办名额、不能交办暂缓、未定案
+   * 堵进下月，但不锁其余事项办理顺序（防名额花完后卡死）。
+   * 突发同样不占名额 → noSlot 的那条不计入已办计数。 */
   function doneCount(s) {
     return ((s.monthEvents && s.monthEvents.done) || []).filter(function (r) {
       return !r.noSlot;
@@ -590,9 +590,9 @@
 
   function eventCard(s, ev, onChange) {
     var done = isDone(s, ev.uid);
-    /* 硬必办＝派生/恶化事件（3.5.12）：必须先办，未办完时普通事件置灰；
-     * 但必办照常占本月 3 件名额（用户 m06307 纠正）。重点事项（source==='key'）
-     * 只是描金标签＋排序靠前，仍属普通事件，必办未清时一并置灰。 */
+    /* 硬必办＝派生/恶化事件（3.5.12）：须亲自定案、不占亲办名额、
+     * 未定案堵进下月，不锁其余事项。重点事项（source==='key'）
+     * 只是描金标签＋排序靠前，仍属普通事件。 */
     var isHard = !!ev.required;
     var isInc = !!ev.incident;
     var isKey = !isHard && ev.source === 'key';
@@ -638,6 +638,7 @@
       top.appendChild(h('span', 'evc-cost' + (ev.major ? ' major' : ''),
         ev.isMeeting ? '会议 · 沟通/圆融占 1 件'
         : ev.briefing ? '阅知 · 不占亲办'
+        : (isHard && !isInc) ? '必办 · 不占亲办'
         : (ev.major ? '大事 · ' : '') +
           (ev.projectName ? '项目节点 · ' : '') + '占亲办 1 件'));
     }
@@ -1044,7 +1045,7 @@
             var need = Math.min.apply(null, g.rows.map(function (e) { return e.o.attentionCost || 0; }));
             return '亲自办 · 亲办件数已满' + (attLeft != null ? '（还剩 ' + attLeft + ' 件）' : '');
           }
-          return '亲自办（占亲办 1 件）';
+          return (ev.required && !ev.incident) ? '亲自定案（必办不占亲办）' : '亲自办（占亲办 1 件）';
         }
         if (g.key === 'meeting')
           return '会议表态 · 沟通/圆融占亲办 1 件，硬推/暂缓不占' +
@@ -1175,7 +1176,9 @@
       level: 'L4', form: 'half', className: 'ev-drawer',
       title: cleanVisible((ev.isMeeting ? '会议 · ' : '') + ev.title),
       subtitle: ev.isMeeting ? '看清议题与倾向，再表态'
-        : ev.briefing ? '阅知不占亲办' : '亲自办占 1 件，交办/暂缓不占'
+        : ev.briefing ? '阅知不占亲办'
+        : (ev.required && !ev.incident) ? '必办须亲自定案 · 不占亲办 · 定案前不能进下月'
+        : '亲自办占 1 件，交办/暂缓不占'
     }, [{ key: 'detail', tab: '', build: function (pane) {
       pane.appendChild(buildInlinePanel(s, ev, onChanged));
     } }]);
@@ -1415,7 +1418,7 @@
     var reqN = requiredLeft(s);
     if (reqN > 0) {
       wrap.appendChild(h('div', 'ev-hint warn',
-        '有 ' + reqN + ' 件必办须亲自定案，不能交办暂缓；定案前不能进入下月。'));
+        '有 ' + reqN + ' 件必办须亲自定案，不能交办暂缓，不占亲办件数；定案前不能进入下月。'));
     }
     return wrap;
   };

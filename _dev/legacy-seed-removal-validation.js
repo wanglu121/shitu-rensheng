@@ -116,11 +116,16 @@ for (const [name, post] of POSTS) {
   const matter = s.core2.matters.find(m => m.source === 'fallen-association');
   const stillOpen = matter && ['closed', 'failed'].indexOf(matter.status) < 0;
   MC.advanceMonth(s.core2, s.seed);
-  const agenda = MC.buildAgenda(s.core2, MC.profileForState(s));
-  check('deferIncidents 顺延不丢、下月回议程',
-    q.length >= 1 && deferred >= 1 && stillOpen &&
-    agenda.some(m => m.id === matter.id),
-    'queue=' + q.length + ' deferred=' + deferred);
+  MC.buildAgenda(s.core2, MC.profileForState(s));
+  /* 突发不进普通议程 selected，挂 agenda.incidentIds 强制弹窗；
+   * 旧断言查 selected 能过，恰因落马事项漏激活停在 inbox 被
+   * 当普通件装箱——那正是落马卡死的根源（2026-12-22）。 */
+  const backInIncident = (s.core2.agenda.incidentIds || []).indexOf(matter.id) >= 0;
+  const resolved = MC.resolveMatter(s.core2, matter, MC.optionsForMatter(matter)[0]);
+  check('deferIncidents 顺延不丢、下月回突发通道且可处置',
+    q.length >= 1 && deferred >= 1 && stillOpen && backInIncident &&
+    resolved.ok,
+    'queue=' + q.length + ' deferred=' + deferred + ' status=' + matter.status);
 }
 
 console.log(fail ? 'FAIL ' + fail : 'ALL OK');

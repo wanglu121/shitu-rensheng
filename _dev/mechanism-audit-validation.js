@@ -88,6 +88,16 @@ check(Object.values(agg).reduce((n, a) => n + a.projNodes, 0) > 0, '项目节点
     const mm = MC.findMatter(s.core2, blocked.required[0].id);
     check(MC.disposeMatter(s.core2, mm, 'delegate-deputy').ok === false,
       '必办不能交办绕过');
+    /* 必办免费（2026-12-22 wang 定）：不占亲办名额，名额花完也能定案，
+     * 防月末卡死；仍堵进月（上方 blocked 已证）。 */
+    check(MC.attentionCostOf(mm) === 0 && mm.attentionCost === 0,
+      '必办不占亲办名额', 'cost=' + MC.attentionCostOf(mm));
+    s.core2.agenda.attentionUsed = s.core2.agenda.attentionBudget;
+    s.core2.agenda.attentionRemaining = 0;
+    const reqIns = MC.monthlyInstances(s).filter(x => x.matterId === mm.id)[0];
+    check(!!reqIns && reqIns.attentionCost === 0 &&
+      reqIns.personalOpts.every(o => o.available),
+      '亲办名额已满时必办仍可亲自定案');
     const monthBefore = s.core2.month;
     MC.resolveMatter(s.core2, mm, MC.optionsForMatter(mm)[0]);
     const adv2 = MC.advanceMonth(s.core2, s.seed);
@@ -162,6 +172,31 @@ check(Object.values(agg).reduce((n, a) => n + a.projNodes, 0) > 0, '项目节点
     '围猎考本心/突发考处置标记');
   check(/tier=prov-leader/.test(samples['省委书记'].crisis),
     '省主官专属突发档');
+}
+
+/* 6 落马关联说明不卡死（2026-12-22 外部检查）：注入即激活、
+ * 经实例处置成功；旧存档停在 inbox 的突发处置时自愈激活。 */
+{
+  const s = fresh(31337, SEATS[2][2]);
+  MC.buildAgenda(s.core2, MC.seatProfileFor(SEATS[2][1]));
+  ST.svc.gen.fallenHook(s, { name: '落马关系人' });
+  const fm = s.core2.matters.find(m => m.source === 'fallen-association');
+  check(!!fm && fm.status === 'active', '落马关联注入即激活', fm && fm.status);
+  ST.svc.gen.monthly(s);
+  const ins = ST.svc.gen.instances(s).find(e => e.matterId === fm.id);
+  const rec = ins && ST.svc.gen.resolve(s, ins.uid, 0);
+  check(!!rec && fm.status !== 'inbox' && fm.status !== 'active',
+    '落马关联可处置结案', fm.status);
+  /* 旧存档自愈：手工把突发打回 inbox，处置仍须成功 */
+  const s2 = fresh(31338, SEATS[2][2]);
+  MC.buildAgenda(s2.core2, MC.seatProfileFor(SEATS[2][1]));
+  ST.svc.gen.fallenHook(s2, { name: '旧档关系人' });
+  const fm2 = s2.core2.matters.find(m => m.source === 'fallen-association');
+  fm2.status = 'inbox';
+  ST.svc.gen.monthly(s2);
+  const ins2 = ST.svc.gen.instances(s2).find(e => e.matterId === fm2.id);
+  const rec2 = ins2 && ST.svc.gen.resolve(s2, ins2.uid, 0);
+  check(!!rec2 && fm2.status !== 'inbox', '旧存档 inbox 突发处置自愈', fm2.status);
 }
 
 console.log(failures.length ? '\nFAILURES: ' + failures.join('; ') : '\nALL OK');

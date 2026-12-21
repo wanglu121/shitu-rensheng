@@ -541,7 +541,7 @@ matters: [], projects: []
       /* 突发层（2026-12-21 wang 恢复原设计）：围猎/说情/突发独立
        * 通道，不占几选几名额，亲办成本恒 0。 */
       attentionCost: spec.source === 'routine-briefing' || isMeetingSpec ||
-        isRoutineSpec || spec.interrupt ? 0 : 1,
+        isRoutineSpec || spec.interrupt || spec.required ? 0 : 1,
       inboxMonth: spec.inboxMonth || null, inboxSourceKind: spec.inboxSourceKind || null,
       handledMonth: spec.handledMonth || null, handling: clone(spec.handling || null),
       deferrals: spec.deferrals || 0, returnCount: spec.returnCount || 0,
@@ -694,6 +694,11 @@ matters: [], projects: []
   MC.resolveMatter = function (core, matterOrId, option) {
     var matter = typeof matterOrId === 'string' ? MC.findMatter(core, matterOrId) : matterOrId;
     if (!matter || !option) return { ok: false, error: 'matter-or-option-not-found' };
+    /* 突发自愈（2026-12-22 落马卡死）：突发事项创建时应已激活，
+     * 个别注入路径漏激活会停在 inbox、处置恒被拒、弹窗无限重拉
+     * 锁死整局；处置前补激活，已卡死的存档也能解。 */
+    if (matter.status === 'inbox' && (matter.interrupt || matter.sudden))
+      MC.transition(core, matter, 'active', '突发事项补激活，强制弹窗处置');
     if (['active','escalated'].indexOf(matter.status) < 0) {
       return { ok: false, error: 'matter-not-resolvable', status: matter.status, matter: matter };
     }
@@ -1371,6 +1376,9 @@ matters: [], projects: []
   MC.attentionCostOf = function (matter, option) {
     if (!matter || matter.source === 'routine-briefing') return 0;
     if (matter.interrupt || matter.sudden) return 0; /* 突发不占名额 */
+    /* 必办（2026-12-22 wang 定）：不占亲办名额、仍须亲自定案堵进月，
+     * 防名额先花完后必办无额可办卡死；不锁其余事项办理顺序。 */
+    if (matter.required) return 0;
     if (MC.isMeetingMatter(matter))
       return option ? MC.meetingOptionCost(matter, option) : 0;
     return 1;
@@ -14390,12 +14398,14 @@ matters: [], projects: []
       })[0];
       if (reqCand) {
         reqCand.required = true; reqCand.requiredCandidate = false;
+        reqCand.attentionCost = 0;
+        if (reqCand.resources) reqCand.resources.attention = 0;
         reqCand.requiredMonth = month;
         reqCand.urgency = 100;
         if (reqCand.title.indexOf('必办：') !== 0)
           reqCand.title = '必办：' + reqCand.title;
         reqCand.body = '这件事已经恶化（' + (reqCand.requiredReason || '拖延升级') +
-          '），不能再交办或暂缓，必须亲自定案后才能进入下月。' + reqCand.body;
+          '），不能再交办或暂缓，必须亲自定案后才能进入下月（不占本月亲办件数）。' + reqCand.body;
         reqCand.history.push({ month: month, from: reqCand.status,
           to: reqCand.status, reason: '恶化派生必办：' + (reqCand.requiredReason || '') });
       }
@@ -15502,6 +15512,10 @@ matters: [], projects: []
           effects: { perf: 42, trust: -4, team: 0, rep: -3, risk: 7 } }
       ]
     });
+    /* 与其余突发同口径：创建即激活。漏激活停在 inbox 时
+     * resolveMatter 恒拒处置，弹窗关了又弹、其余事项全锁，
+     * 整局卡死（2026-12-22 外部检查指出，实测复现）。 */
+    MC.transition(core, matter, 'active', '落马关联说明进入突发通道，强制弹窗处置');
     recordRepetition(core, matter);
     core.supplyLog = core.supplyLog || [];
     core.supplyLog.push({ month: core.month, profileId: profile.id,
