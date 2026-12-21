@@ -1,10 +1,13 @@
 /* ============================================================================
  * L0-config / powers.js —— 处分体系：六档处分 / 处分期 / 独立降级 / 后果定档
- * _src: 5.1（表 6x3 五档处分）× 5.3（处分期计算与解除）× 5.4（降级与职级处理）
+ * _src: 5.1（表 6x3，旧五档已扩为六档）× 5.3（处分期计算与解除）× 5.4（降级与职级处理）
  *       × 5.7（可编辑参数）+ 5.2（定档矩阵，供 5.7 参数挂接）
  * ----------------------------------------------------------------------------
  * 记过冻结晋升两年，记大过与降级分开。无级可降时折算五年限制。
  * 撤职与开除均为本局结束（出局），无解除概念，periodYears 记 null。
+ * 行政终局口径（wang 2026-12-22）：纯行政开除即撤职——行政定档
+ * 最高到撤职（黯然去职）；开除只随移送司法产生（双开，身陷囹圄），
+ * 定档矩阵不得出现 expel，司法资格由 punish.justiceOf 独立判定。
  * ========================================================================== */
 (function (ST) {
   'use strict';
@@ -53,14 +56,14 @@
         periodYears: null, demote: false, gameOver: true,
         perfCap: null, payFreeze: null, promoteFreeze: null,
         canBeExcellent: false,
-        note: '撤销现任职务，本局结束（出局）。撤职不设降级前置（5.4）。'
+        note: '撤销现任职务，本局结束（出局），未涉刑落「黯然去职」。撤职是行政处分的终局档，不设降级前置（5.4）。'
       },
       {
         i: 6, key: 'expel', name: '开除',
         periodYears: null, demote: false, gameOver: true,
         perfCap: null, payFreeze: null, promoteFreeze: null,
         canBeExcellent: false,
-        note: '解除公职，本局结束；涉嫌犯罪移送司法机关。移送司法一律按开除处理（5.5）。'
+        note: '解除公职，本局结束；只随移送司法产生（双开），落「身陷囹圄」。移送司法一律按开除处理（5.5），行政定档不直接落开除。'
       }
     ],
 
@@ -101,8 +104,9 @@
       {
         key: 'integrity', name: '廉政类',
         acts: ['受贿', '侵占', '利益输送', '以权谋私'],
-        grades: ['demerit', 'major', 'major', 'expel'],
-        transferJusticeOnExpel: false
+        /* 严重档行政终局为撤职；涉案金额/犯罪事实达司法标准时
+         * resolveReview 另行升为开除+移送司法（双开），不走矩阵。 */
+        grades: ['demerit', 'major', 'major', 'dismiss']
       },
       {
         key: 'style', name: '作风类',
@@ -117,8 +121,7 @@
       {
         key: 'loyalty', name: '忠诚程序类',
         acts: ['对抗审查', '跑风漏气', '串供毁证'],
-        grades: ['demerit', 'major', 'major', 'expel'],
-        transferJusticeOnExpel: false
+        grades: ['demerit', 'major', 'major', 'dismiss']
       }
     ],
 
@@ -143,8 +146,8 @@
     adjust: {
       lighterDropBands: 1,
       lighterFloorKey: 'warn',          /* 情节较轻降一档，最低落点警告 */
-      severeDirectTo: ['dismiss', 'expel'],  /* 情节特别严重直接落撤职或开除 */
-      expelAutoTransferJustice: false   /* 开除不自动等于犯罪，司法须满足核实事实标准。 */
+      severeDirectTo: ['dismiss'],  /* 情节特别严重行政直落撤职；开除只随移送司法 */
+      expelAutoTransferJustice: false   /* 行政定档不产生开除，司法须满足核实事实标准。 */
     },
 
     /* ---- 5.5 审查（供绩效与处分联动）---- */
@@ -248,10 +251,16 @@
       }
       if (!g.acts || !g.acts.length) e.push(g.name + ' 缺少行为类型');
     }
-    /* 原文两组硬校验 */
+    /* 行政终局口径硬校验：纯行政开除即撤职，矩阵最高到撤职；
+     * 开除只由司法移送产生，矩阵任何格不得为 expel。 */
     var integrity = P.gradeMatrix[1], loyalty = P.gradeMatrix[4];
-    if (integrity && integrity.grades.join() !== 'demerit,major,major,expel') e.push('廉政类定档应为 记过/记大过/记大过/开除');
-    if (loyalty && loyalty.grades.join() !== 'demerit,major,major,expel') e.push('忠诚程序类定档应为 记过/记大过/记大过/开除');
+    if (integrity && integrity.grades.join() !== 'demerit,major,major,dismiss') e.push('廉政类定档应为 记过/记大过/记大过/撤职');
+    if (loyalty && loyalty.grades.join() !== 'demerit,major,major,dismiss') e.push('忠诚程序类定档应为 记过/记大过/记大过/撤职');
+    for (i = 0; i < P.gradeMatrix.length; i++) {
+      if (P.gradeMatrix[i].grades.indexOf('expel') >= 0)
+        e.push(P.gradeMatrix[i].name + ' 定档矩阵不得含开除（行政终局为撤职，开除只随移送司法）');
+    }
+    if (P.adjust.severeDirectTo.join() !== 'dismiss') e.push('情节特别严重行政直落应为撤职');
 
     /* 5.7 参数 */
     if (P.params.periodYearsOptions.join() !== '1,2,3,5') e.push('5.7 处分期年数应为 1/2/3/5');

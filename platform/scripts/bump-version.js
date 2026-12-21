@@ -91,6 +91,20 @@ function applyBump(root, opts) {
     }
   }
 
+  /* boot.js 显示版本号副本同步：设置页读 ST.APP_VERSION，file:// 读不到
+   * version.json；version-consistency.test.js 强制三者一致。 */
+  const bootFile = path.join(root, 'boot.js');
+  if (fs.existsSync(bootFile)) {
+    const before = fs.readFileSync(bootFile, 'utf8');
+    const after = before
+      .replace(/ST\.APP_VERSION = '[^']*'/, "ST.APP_VERSION = '" + next.version + "'")
+      .replace(/ST\.APP_VERSION_CODE = \d+/, 'ST.APP_VERSION_CODE = ' + next.versionCode);
+    if (after !== before) {
+      if (!opts.dryRun) fs.writeFileSync(bootFile, after, 'utf8');
+      changed.push('boot.js');
+    }
+  }
+
   return {
     from: { version: cur.version, versionCode: cur.versionCode },
     to: next,

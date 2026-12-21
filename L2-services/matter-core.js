@@ -259,6 +259,61 @@ matters: [], projects: []
     return landed;
   };
 
+  /* ---- 围猎/说情实际收取金额（外部测试 P2-4/P2-5）----
+   * 此前接受围猎只给项目加速与风险，非法所得收益侧为空，处分
+   * 事实 amount 恒 0、司法移送永不触发。金额口径：econ
+   * bribeByRank 是涉案累计量级（科员至科级 T2 0.5–50 万、处级
+   * 30–500 万、厅级 100–1000 万、更高 1000 万–1 亿），单次围猎
+   * 好处取其低端零头按座位档缩放：科员购物卡/红包小额，主官
+   * 干股/代持大额。司法门槛 3 万（powers.justice）：科员/内设/
+   * 副职单次不达线、累犯累计才达线；部门主官以上单次大额可
+   * 达线。单笔达 30 万（门槛 10 倍）标 criminal。亲属请托类
+   * 围猎与无金钱说情不产生金额，只记人情账与作风事实。 */
+  var TEMPTATION_AMOUNT_WAN = {
+    staff: [0.2, 0.8], inner: [0.5, 2], deputy: [0.8, 2.5],
+    'dept-chief': [2, 10], territorial: [2, 10], leader: [8, 40],
+    'prov-leader': [30, 150], central: [50, 250]
+  };
+  MC.temptationAmount = function (core, matter) {
+    var nl = matter && matter.nonLine;
+    if (!nl) return 0;
+    if (nl.category === 'temptation' && nl.kind === 'relative') return 0;
+    if (nl.category === 'pleading' && nl.kind !== 'case-plead') return 0;
+    if (nl.category !== 'temptation' && nl.category !== 'pleading') return 0;
+    var range = TEMPTATION_AMOUNT_WAN[nl.tier] || TEMPTATION_AMOUNT_WAN['dept-chief'];
+    if (nl.category === 'pleading') range = [range[0], Math.max(range[0], range[1] * 0.6)];
+    var g = hash((core.seed || 20261218) + '|temptation-amount|' + matter.id);
+    return Math.round((range[0] + (range[1] - range[0]) * g) * 10000 / 100) * 100;
+  };
+  MC.CRIMINAL_AMOUNT = 300000;
+  /* 非法所得入队：core 层无 state，与处分事实同路，syncAttrs/
+   * 定案后 flush 到 asset.addIllegal（进 asset.illegal 与
+   * assetLog，审查退赃/追缴从同一池子扣，双向对上）。 */
+  MC.queueIllegalGain = function (core, gain) {
+    if (!core || !gain || !gain.uid || !(gain.amount > 0)) return null;
+    core.pendingIllegalGains = core.pendingIllegalGains || [];
+    if (core.pendingIllegalGains.some(function (x) { return x.uid === gain.uid; }))
+      return null;
+    var row = { uid: gain.uid, amount: Math.round(gain.amount),
+      note: gain.note || '', month: Math.max(1, core.month || 1) };
+    core.pendingIllegalGains.push(row);
+    return row;
+  };
+  MC.flushIllegalGains = function (s) {
+    if (!s || !s.core2 || !ST.svc.asset || !ST.svc.asset.addIllegal) return 0;
+    var core = s.core2, queue = core.pendingIllegalGains || [];
+    if (!queue.length) return 0;
+    queue.forEach(function (g) { ST.svc.asset.addIllegal(s, g.amount, g.note); });
+    core.pendingIllegalGains = [];
+    return queue.length;
+  };
+  function amountText(amount) {
+    return amount >= 10000 ?
+      '约' + (Math.round(amount / 1000) / 10) + '万元' :
+      '约' + amount + '元';
+  }
+  MC.amountText = amountText;
+
   MC.STATUSES = ['inbox','active','awaiting_authorization','implementing','monitoring','closed','escalated','failed'];
   MC.TRANSITIONS = {
     inbox: ['active','escalated','closed','failed'],
@@ -12341,10 +12396,22 @@ matters: [], projects: []
           note: '违规用人：' + matter.title + '，' + option.label });
       }
       if (!option.dispositionOnly && strategy === 'aggressive' && cat === 'pleading') {
+        /* 说情收钱（赞助经费类）是廉政事实：实际收取金额入非法
+         * 所得并记事实 amount，累计达司法门槛可移送；无金钱说情
+         * 只记作风事实，不虚构金额。 */
+        var pleadAmount = MC.temptationAmount(core, matter);
+        if (pleadAmount > 0)
+          MC.queueIllegalGain(core, { uid: 'gain:pleading:' + matter.id,
+            amount: pleadAmount,
+            note: '说情收取好处·' + matter.title });
         MC.queueDisciplineFact(core, {
-          uid: 'fact:pleading-redline:' + matter.id, nature: 'style',
+          uid: 'fact:pleading-redline:' + matter.id,
+          nature: pleadAmount > 0 ? 'integrity' : 'style',
           points: 8, proven: true, mitigable: false,
-          note: '接受说情违规办事：' + matter.title + '，' + option.label });
+          amount: pleadAmount > 0 ? pleadAmount : undefined,
+          criminal: pleadAmount >= MC.CRIMINAL_AMOUNT,
+          note: '接受说情违规办事：' + matter.title + '，' + option.label +
+            (pleadAmount > 0 ? '，收取好处' + amountText(pleadAmount) : '') });
       }
       if (!option.dispositionOnly && strategy === 'aggressive' && cat === 'crisis') {
         MC.queueDisciplineFact(core, {
@@ -12356,21 +12423,30 @@ matters: [], projects: []
         var activeProject = (core.projects || []).filter(function (p) {
           return p.status === 'active'; })[0];
         if (strategy === 'aggressive') {
-          /* 真实收益：项目节点提前、关系顺畅；真实风险：暴露概率
-           * 随接受次数上升，3个月后核查到期结算。 */
+          /* 真实收益：实际收取金额入非法所得（短期撑体面）+ 项目
+           * 节点提前、关系顺畅；真实风险：暴露概率随接受次数上升，
+           * 3个月后核查到期结算，暴露事实带金额进司法累计。 */
           core.temptationAccepted = (core.temptationAccepted || 0) + 1;
+          var gainAmount = MC.temptationAmount(core, matter);
+          if (gainAmount > 0)
+            MC.queueIllegalGain(core, { uid: 'gain:temptation:' + matter.id,
+              amount: gainAmount,
+              note: '围猎收取好处·' + matter.title });
           if (activeProject) {
             activeProject.momentum = clamp(activeProject.momentum + 6, 0, 100);
             activeProject.progress = clamp(activeProject.progress + 1, 0, 100);
           }
           MC.applyLedger(core, { matterId: matter.id, source: 'nonline-temptation-gain',
-            reason: '接受围猎好处：项目节点提前、关系顺畅，风险账同步记入',
+            reason: '接受围猎好处' +
+              (gainAmount > 0 ? '：收取' + amountText(gainAmount) + '，' : '：') +
+              '项目节点提前、关系顺畅，风险账同步记入',
             effects: { team: 0.8, trust: 0.3, risk: 1 },
             riskEntry: '围猎好处已接受，核查风险未闭环' });
           MC.scheduleConsequence(core, { originMatterId: matter.id,
             kind: 'temptation-exposure', dueMonth: month + 3,
             payload: { nonLineExposure: { matterId: matter.id, title: matter.title,
               projectId: activeProject && activeProject.id,
+              amount: gainAmount,
               acceptedCount: core.temptationAccepted } } });
         } else if (strategy === 'robust') {
           if (activeProject)
@@ -14265,7 +14341,8 @@ matters: [], projects: []
       core.supplyKey = null;
       preservedAgenda = { handledMatterIds: (core.agenda.handledMatterIds || []).slice(),
         meetingHandledIds: (core.agenda.meetingHandledIds || []).slice(),
-        attentionUsed: core.agenda.attentionUsed || 0 };
+        attentionUsed: core.agenda.attentionUsed || 0,
+        attentionBudget: core.agenda.attentionBudget };
     }
     var dual = MC.dualIdentityFor ? MC.dualIdentityFor(profile) : null;
     var gaopei = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
@@ -14606,15 +14683,25 @@ matters: [], projects: []
       return (m.interrupt || m.sudden) &&
         ['inbox','active','escalated'].indexOf(m.status) >= 0;
     }).map(function (m) { return m.id; });
+    /* 择岗当月预算沿用裁剪（外部测试 P2-1）：旧座位用量原样带入
+     * 新座位会 used>budget、余量归零。按新预算裁剪 used；预算因
+     * 换座位变小且旧用量已满时再让 1 件，保证新座位当月至少能
+     * 亲办 1 件，不整月只能交办。 */
+    var preservedUsed = 0;
+    if (preservedAgenda) {
+      preservedUsed = Math.min(preservedAgenda.attentionUsed, budget);
+      if (preservedAgenda.attentionBudget != null &&
+          preservedAgenda.attentionBudget > budget && preservedUsed >= budget)
+        preservedUsed = Math.max(0, budget - 1);
+    }
     core.agenda = { month: month, version: MC.AGENDA_VERSION,
       matterIds: selected.map(function (m) { return m.id; }),
       incidentIds: incidentIds,
       requiredIds: selected.filter(function (m) { return m.required; })
         .map(function (m) { return m.id; }),
       briefingId: briefing.id,
-      attentionUsed: preservedAgenda ? preservedAgenda.attentionUsed : 0,
-      attentionRemaining: Math.max(0, budget -
-        (preservedAgenda ? preservedAgenda.attentionUsed : 0)),
+      attentionUsed: preservedUsed,
+      attentionRemaining: Math.max(0, budget - preservedUsed),
       handledMatterIds: preservedAgenda ? preservedAgenda.handledMatterIds : [],
       /* 会议分区计数真源：事件/会议子 tab 待处理数由此派生。 */
       meetingTotal: selected.filter(function (m) {
@@ -14753,8 +14840,13 @@ matters: [], projects: []
             points: exp.soft ? 6 :
               Math.min(22, 10 + 3 * Math.max(0, (exp.acceptedCount || 1) - 1)),
             proven: true, mitigable: false,
+            /* 实际收取金额随事实进司法累计（旧后果无 amount 时
+             * 按 0 处理，不虚构）；单笔达 30 万标 criminal。 */
+            amount: exp.amount > 0 ? exp.amount : undefined,
+            criminal: (exp.amount || 0) >= MC.CRIMINAL_AMOUNT,
             note: (exp.soft ? '围猎婉拒未报告被核查查实：' :
-              '接受围猎好处被核查查实（累计接受' + (exp.acceptedCount || 1) + '次）：') +
+              '接受围猎好处被核查查实（累计接受' + (exp.acceptedCount || 1) + '次' +
+              (exp.amount > 0 ? '，收取' + amountText(exp.amount) : '') + '）：') +
               exp.title });
           var expClaw = Math.min(2, core.ledgers.achievement > 0 ? 1.5 : 0);
           MC.applyLedger(core, { matterId: exp.matterId, source: 'nonline-temptation-exposed',
@@ -15225,6 +15317,7 @@ matters: [], projects: []
     /* 处分事实先落账再算风险底线：审查触发读 pendingEvidence，
      * 队列里的事实不落账就永远查不到（审计阻断2）。 */
     MC.flushDisciplineFacts(s);
+    MC.flushIllegalGains(s);
     /* 任期锚唯一口径（2026-12-20 双口径合并）：engine 的
      * stats.months 月数轴 + lastMoveMonth/lastPromoMonth 是唯一
      * 真相，matter-core 座位任期只读此锚，不再自算一套。 */
@@ -15348,6 +15441,7 @@ matters: [], projects: []
     if (!result || !result.ok) return null;
     /* 本次定案产生的人事/危机事实立即落账，不等下月同步。 */
     MC.flushDisciplineFacts(s);
+    MC.flushIllegalGains(s);
     MC.syncAttrs(s);
     var attAfter = MC.attentionState(core);
     if (s.monthEvents) {

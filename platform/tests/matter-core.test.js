@@ -1937,21 +1937,21 @@ function run() {
     townOrgTerm.identityCounts.line >= 30 && townOrgTerm.identityCounts.cross >= 8 &&
     townOrgTerm.samples[1].matters.some(m => m.identityClass === 'line' && /村|换届|文明村|书屋/.test(m.title + m.body)));
   /* 身份切换：组织部部长未入常 -> 入常兼部长，构成随之变化。 */
-  const switchState = {}; MC.init(switchState); const switchCore = switchState.core2;
-  switchCore.seed = 20261218; switchCore.month = 1;
+  const p21State = {}; MC.init(p21State); const p21Core = p21State.core2;
+  p21Core.seed = 20261218; p21Core.month = 1;
   const plainOrgProfile = MC.seatProfileFor(Object.assign({}, orgStandingInput, { standing: false }));
-  const plainAgenda = MC.buildAgenda(switchCore, plainOrgProfile);
-  const plainTeam = plainAgenda.filter(m => MC.identityClassOf(switchCore, m) !== 'line').length;
-  MC.handleInboxMonth(switchCore, 'robust', null);
-  MC.advanceMonth(switchCore, 20261218);
-  const standingAgenda = MC.buildAgenda(switchCore,
+  const plainAgenda = MC.buildAgenda(p21Core, plainOrgProfile);
+  const plainTeam = plainAgenda.filter(m => MC.identityClassOf(p21Core, m) !== 'line').length;
+  MC.handleInboxMonth(p21Core, 'robust', null);
+  MC.advanceMonth(p21Core, 20261218);
+  const standingAgenda = MC.buildAgenda(p21Core,
     MC.seatProfileFor(orgStandingInput));
   const standingCounts = { line: 0, team: 0, cross: 0 };
-  standingAgenda.forEach(m => { standingCounts[MC.identityClassOf(switchCore, m)] += 1; });
+  standingAgenda.forEach(m => { standingCounts[MC.identityClassOf(p21Core, m)] += 1; });
   t('条线主官升常委兼部长后收件箱构成变化',
     plainTeam === 0 && standingAgenda.length === 6 &&
     standingCounts.line === 3 && standingCounts.team === 2 && standingCounts.cross === 1 &&
-    switchCore.team.playerRole === 'org');
+    p21Core.team.playerRole === 'org');
 
   /* 班子层扩市省（2026-12-19 wang 先推送再扩）：名册对 F9/F10，
    * 市/省书记市长省长专属池与议题，双重身份 3/2/1，中央只留名册。 */
@@ -2343,6 +2343,56 @@ function run() {
     temptRun.core.ledgerEntries.some(e => e.source === 'nonline-temptation-gain') &&
     temptRun.core.consequences.some(c => c.kind === 'temptation-exposure' &&
       c.status === 'pending'));
+
+  /* 外部测试 P2-1 回归：择岗当月旧用量超新预算须裁剪、余量不归零 */
+  const extP21State = {}; MC.init(extP21State);
+  const extP21Core = extP21State.core2; extP21Core.month = 1; extP21Core.seed = 20261218;
+  MC.buildAgenda(extP21Core, MC.seatProfileFor({ line: 'gov', band: 'county',
+    kind: 'chief', scope: 'government', sys: 'gov', title: '县长' }));
+  const extOldBudget = extP21Core.agenda.attentionBudget;
+  extP21Core.agenda.attentionUsed = extOldBudget; /* 旧座位当月已用满 */
+  MC.buildAgenda(extP21Core, MC.seatProfileFor({ line: 'mca', band: 'county',
+    kind: 'staff', scope: 'staff', sys: 'gov', title: '县民政局科员' }));
+  t('择岗当月亲办用量按新预算裁剪且余量不归零',
+    extOldBudget > extP21Core.agenda.attentionBudget &&
+    extP21Core.agenda.attentionUsed <= extP21Core.agenda.attentionBudget &&
+    extP21Core.agenda.attentionRemaining >= 1);
+
+  /* 外部测试 P2-4/P2-5 回归：围猎收取金额入非法所得，暴露事实带金额；
+   * 科员单次不达司法门槛、省主官单笔达刑事标记线、亲属请托无金额。 */
+  const extP25State = { date: { y: 1, m: 1 }, money: 0, assetLog: [] };
+  MC.init(extP25State);
+  const extP25Core = extP25State.core2; extP25Core.month = 1; extP25Core.seed = 20261218;
+  const extP25Profile = MC.seatProfileFor({ line: 'party-lead', band: 'county',
+    kind: 'chief', scope: 'committee', sys: 'party', title: '县委书记' });
+  MC.buildAgenda(extP25Core, extP25Profile);
+  /* 围猎池含亲属请托（无金额）；跨月抽到带金额的围猎再断言收益侧 */
+  let extP25Matter = null;
+  for (let mth = 2; mth <= 24 && !extP25Matter; mth++) {
+    extP25Core.month = mth;
+    const cand = MC.createNonLineMatter(extP25Core, extP25Profile, 'team',
+      'temptation', { sudden: true });
+    if (cand && MC.temptationAmount(extP25Core, cand) > 0) extP25Matter = cand;
+  }
+  MC.resolveMatter(extP25Core, extP25Matter,
+    extP25Matter.options.filter(o => o.strategy === 'aggressive')[0]);
+  const extP25Queued = (extP25Core.pendingIllegalGains || []).slice();
+  MC.flushIllegalGains(extP25State);
+  t('围猎接受收取金额入非法所得与资产流水',
+    extP25Queued.length === 1 && extP25Queued[0].amount >= 80000 &&
+    extP25State.asset.illegal === extP25Queued[0].amount &&
+    extP25State.assetLog.some(e => e.kind === 'illegal' &&
+      e.amount === extP25Queued[0].amount) &&
+    extP25Core.consequences.some(c => c.kind === 'temptation-exposure' &&
+      c.payload.nonLineExposure.amount === extP25Queued[0].amount));
+  const extAmtOf = (tier, kind) => MC.temptationAmount(extP25Core,
+    { id: 'amt-' + tier + '-' + kind,
+      nonLine: { category: 'temptation', kind, tier } });
+  t('围猎金额按座位缩放且低座位单次不达司法门槛',
+    extAmtOf('staff', 'gift') > 0 && extAmtOf('staff', 'gift') < 30000 &&
+    extAmtOf('deputy', 'gift') < 30000 &&
+    extAmtOf('prov-leader', 'fund-share') >= MC.CRIMINAL_AMOUNT &&
+    extAmtOf('leader', 'relative') === 0);
 
   return out;
 }

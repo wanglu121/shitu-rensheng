@@ -352,17 +352,19 @@
   }
   function openLedgerDetail(key, name) {
     var v = ledgerVal(key);
-    sh.body.appendChild(meterEl(name, v == null ? '—' : v,
-      key === 'achievement' ? clampPct((v || 0) / 3) : (v || 0),
-      ledgerTone(key, v)));
-    sh.body.appendChild(h('p', 'ui-note', ledgerVerdict(key, v) + '。'));
     /* 整数展示：不足 0.5 的变动四舍五入为 0，不进流水列表免得满屏 ±0。 */
     var all = ((core2() && core2().ledgerEntries) || []).filter(function (e) {
       return e.delta && typeof e.delta[key] === 'number' && Math.abs(e.delta[key]) >= 0.5;
     });
     var entries = all.slice(-20).reverse();
-    /* 空态/短列表 popup，长流水才 half（半屏空洞治理）。 */
+    /* 空态/短列表 popup，长流水才 half（半屏空洞治理）。
+     * sheet 必须先建再往 body 里放量表/判语——此前 sh 先用后声明，
+     * 点口碑/风险/政绩任一格直接抛错（功能触发审计 2026-12-22）。 */
     var sh = sheet(name + ' · 流水', { form: entries.length > 4 ? 'half' : 'popup' });
+    sh.body.appendChild(meterEl(name, v == null ? '—' : v,
+      key === 'achievement' ? clampPct((v || 0) / 3) : (v || 0),
+      ledgerTone(key, v)));
+    sh.body.appendChild(h('p', 'ui-note', ledgerVerdict(key, v) + '。'));
     if (!entries.length) sh.body.appendChild(h('p', 'ui-note', '暂无变动记录。'));
     else sh.body.appendChild(h('p', 'ui-note', '共 ' + all.length + ' 笔，显示最近 ' + entries.length + ' 笔。'));
     /* 一行式流水：日期 + 事项短题 + 处置短句 + 数值；整段回执原文
@@ -1487,8 +1489,16 @@
     var blocked = S.over || S.pendingOffer || S.pendingReview || incident ||
       reqN > 0 || annual;
     /* 月度节奏（2026-12-21）：未亲办不拦进月，CTA 明说自动处置。 */
+    /* CTA 文案与 openOffer 实际去向对齐：只有晋升/补缺先看考察结果，
+     * 轮岗/重用/闲职/降级直达择岗屏（此前一律写「查看考察结果」，
+     * 点进去却是择岗，文案与去向不符——功能触发审计 2026-12-22）。 */
+    var offerNeedsResult = S.pendingOffer && S.pendingOffer.flowStage !== 'choose' &&
+      (S.pendingOffer.type === 'promote' || S.pendingOffer.seniorYear != null ||
+        !!(S.pendingOffer.contest &&
+          ((S.pendingOffer.contest.items && S.pendingOffer.contest.items.length) ||
+           (S.pendingOffer.contest.lines && S.pendingOffer.contest.lines.length))));
     var text = S.over ? '重新开局'
-      : S.pendingOffer ? (S.pendingOffer.flowStage === 'choose' ? '去择岗' : '查看考察结果')
+      : S.pendingOffer ? (offerNeedsResult ? '查看考察结果' : '去择岗')
       : S.pendingReview ? '处理组织审查'
       : incident ? '处置突发事件'
       : reqN > 0 ? '有必办须先定案（' + reqN + ' 件）'
@@ -1833,7 +1843,8 @@
     if (appEl) { if (n > 0) appEl.setAttribute('inert', ''); else appEl.removeAttribute('inert'); }
     /* 非最顶层弹窗 inert：只有最上一层可交互 */
     Array.prototype.forEach.call(panels, function (p, i) {
-      if (i === n - 1) p.removeAttribute('inert');
+      /* 退场中的顶层也保持 inert，不能被本同步摘掉（键盘重触发防护） */
+      if (i === n - 1 && !p.classList.contains('closing')) p.removeAttribute('inert');
       else p.setAttribute('inert', '');
     });
   }
@@ -1845,6 +1856,10 @@
     if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
     /* 按 DOM 契约取最顶层：只看 .cfg-panel、不带属性选择器，覆盖两类浮层 */
     var panels = document.querySelectorAll('.cfg-panel');
+    /* 退场动画中的层已不可交互，Esc 落到其下一层，别被吞掉 */
+    panels = Array.prototype.filter.call(panels, function (p) {
+      return !p.classList.contains('closing');
+    });
     if (!panels.length) return;
     var top = panels[panels.length - 1];
     if (top.getAttribute('data-locked')) return;
@@ -1859,7 +1874,10 @@
 
   /* 安卓返回键：宿主先问这里，有弹窗就关最顶层并消费，无弹窗才走双击退出。 */
   V.closeTopSheet = function () {
-    var panels = document.querySelectorAll('.cfg-panel');
+    var panels = Array.prototype.filter.call(
+      document.querySelectorAll('.cfg-panel'), function (p) {
+        return !p.classList.contains('closing');
+      });
     if (!panels.length) return false;
     var top = panels[panels.length - 1];
     if (top.getAttribute('data-locked')) return true;
@@ -1903,6 +1921,13 @@
     mask.setAttribute('data-level', level);
     var sheetEl = h('div', 'cfg-sheet');
     sheetEl.setAttribute('data-level', level);
+
+    /* 半屏抽屉把手：真元素可拖拽关闭（对齐设计稿 grab，下拖 >70px 关闭，
+     * 未过阈值同曲线弹回）。整页/弹窗形态由 CSS 隐藏把手。 */
+    var grab = h('div', 'sheet-grab');
+    grab.setAttribute('aria-hidden', 'true');
+    grab.appendChild(h('i'));
+    sheetEl.appendChild(grab);
 
     /* 标题行 */
     var head = h('div', 'st-head');
@@ -1979,22 +2004,82 @@
       /* 同一浮层内列表→原件等形态切换（档案列表半屏、文书原件整页）：
        * 只换 mask 形态类，不重开浮层，返回列表时切回。 */
       setForm: function (form) {
+        if (inst.closed) return;
         mask.classList.remove('form-popup', 'form-half', 'form-full');
         mask.classList.add('form-' + form);
+        sheetEl.style.transform = '';
+        sheetEl.style.transition = '';
       },
       setPane: function (key) { if (paneMap[key]) activate(key); },
+      /* 关闭走退场动画（对齐设计稿，不再硬切）：beginClose 立即置 closed
+       * 并摘栈（Esc/返回键/点遮罩在退场中重复触发只消费不重入），
+       * finishClose 在动画后移除宿主、还焦点、回调 onClose。
+       * 减少动态偏好下零等待直接移除。 */
       close: function () {
-        if (inst.closed) return;
-        inst.closed = true;
-        var i = sheetStack.indexOf(inst);
-        if (i >= 0) sheetStack.splice(i, 1);
-        /* 弹窗关闭：先还焦点，再移除宿主；重复关闭有守卫 */
-        if (mask.parentNode) mask.parentNode.removeChild(mask);
-        refreshModalState();
-        if (V.ui) V.ui.restoreFocus(inst.trigger);
-        if (typeof opts.onClose === 'function') opts.onClose();
+        if (!beginClose()) return;
+        var ms = reducedMotion() ? 0
+          : mask.classList.contains('form-half') ? 220 : 180;
+        if (ms) setTimeout(finishClose, ms); else finishClose();
       }
     };
+    function reducedMotion() {
+      try {
+        return !!(window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      } catch (e) { return false; }
+    }
+    function beginClose() {
+      if (inst.closed) return false;
+      inst.closed = true;
+      var i = sheetStack.indexOf(inst);
+      if (i >= 0) sheetStack.splice(i, 1);
+      mask.classList.add('closing');
+      /* 退场动画期间立即不可交互：CSS 已挡指针，inert 再挡键盘焦点
+       * 回车/空格重触发（如述职选项连按重复入账）。 */
+      mask.setAttribute('inert', '');
+      mask.setAttribute('aria-hidden', 'true');
+      return true;
+    }
+    function finishClose() {
+      if (mask.parentNode) mask.parentNode.removeChild(mask);
+      refreshModalState();
+      if (V.ui) V.ui.restoreFocus(inst.trigger);
+      if (typeof opts.onClose === 'function') opts.onClose();
+    }
+    /* 把手拖拽：只在半屏形态、未锁定、未关闭时响应。 */
+    (function () {
+      var sy = 0, dy = 0, drag = false;
+      grab.addEventListener('pointerdown', function (e) {
+        if (inst.closed || opts.locked ||
+            !mask.classList.contains('form-half')) return;
+        drag = true; sy = e.clientY; dy = 0;
+        try { grab.setPointerCapture(e.pointerId); } catch (err) {}
+        sheetEl.style.transition = 'none';
+      });
+      grab.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        dy = Math.max(0, e.clientY - sy);
+        sheetEl.style.transform = 'translateY(' + dy + 'px)';
+      });
+      function end(cancelled) {
+        if (!drag) return;
+        drag = false;
+        if (!cancelled && dy > 70 && beginClose()) {
+          /* 从当前拖拽位置继续滑出，不跳回原点再播退场。 */
+          sheetEl.style.transition =
+            'transform 200ms cubic-bezier(.32,.72,.24,1)';
+          sheetEl.style.transform = 'translateY(100%)';
+          setTimeout(finishClose, reducedMotion() ? 0 : 200);
+        } else {
+          sheetEl.style.transition =
+            'transform 220ms cubic-bezier(.32,.72,.24,1)';
+          sheetEl.style.transform = '';
+        }
+        dy = 0;
+      }
+      grab.addEventListener('pointerup', function () { end(false); });
+      grab.addEventListener('pointercancel', function () { end(true); });
+    })();
 
     x.addEventListener('click', inst.close);
     /* 点遮罩：官方派发宿主 cancel（可取消）；Esc 走内部 dialog 的 cancel 由组件自关，
@@ -2558,7 +2643,9 @@
   var sh;      /* 存档浮层 */
 
   function openSave() {
-    if (sh && sh.mask && sh.mask.parentNode) return;   /* 已在显示 */
+    /* 已在显示才挡重开；退场动画中 mask 还在 DOM 里但 closed 已置位，
+     * 存入/覆盖/导入/删除后立即 openSave() 重开不能被旧层吞掉。 */
+    if (sh && !sh.closed && sh.mask && sh.mask.parentNode) return;
     sh = sheet('存档', { form: 'half' });
     var b = sh.body;
     var note = h('div');
@@ -4142,7 +4229,7 @@
       render();
       /* 浮层最多 2 层：若底下还压着别的弹窗，打开购买页时会把本弹窗挤掉。
        * 此时重开一个固定资产弹窗，保证成交结果一定看得见（2026-11-12 实测补）。 */
-      if (!sh.mask || !sh.mask.parentNode) {
+      if (sh.closed || !sh.mask || !sh.mask.parentNode) {
         openFixedAssetModal(msg, focusKind);
         return;
       }
@@ -4932,6 +5019,7 @@
       if (d) d.textContent = '当前：' + THEME_NAME[themeGet()] + ' · 点按切换';
     }
     paintTheme();
+    setRow('版本', 'v' + (ST.APP_VERSION || '—') + ' · A 现代极简', function () {});
     setRow('重开一局', '自动存档清除 · 手动档保留', doReset).classList.add('danger-row');
     return sh;
   }
@@ -5675,6 +5763,9 @@
       } else if (S.entry && !S.entry.accepted && !S.over && qs.get('entryok') !== '1') setTimeout(function () {
         if (S.entry && !S.entry.accepted && !S.over) openEntry();
       }, 40);
+      /* 就位后指南未看完就杀进程：首月内重开补弹，别让玩法说明永久丢失 */
+      else if (!S.over && S.entry && S.entry.accepted && !S._guideSeen &&
+               S.stats && S.stats.months === 0) setTimeout(openGuide, 40);
       else if (S.pendingOffer && !S.over) setTimeout(openOffer, 40);
 
       /* ?open=N 验收用：直接展开第 N 张卡的选项（截图/自检「选项与事件是否对得上」） */

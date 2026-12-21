@@ -22,7 +22,7 @@
     { key: 'score',  name: '晋升评分',     src: '6.9 / 6.10 / T36 T37 T39 + 6.9 旁注' },
     { key: 'posts',  name: '岗位与职务头衔', src: '3.3 / 3.3.7 / 3.3.8 / 6.5' },
     { key: 'move',   name: '调动与五路',   src: '6.1–6.3 / T37' },
-    { key: 'powers', name: '处分五档',     src: '5.1–5.7' },
+    { key: 'powers', name: '处分六档',     src: '5.1–5.7' },
     { key: 'salary', name: '薪酬',         src: '4.3 / 4.4' },
     { key: 'salaryTransfer', name: '薪酬·跨部门调动', src: '4.3.2 调动薪酬 60%~120%', base: 'salary' },
     { key: 'econ',   name: '经济基本面',   src: '3.4.5' },

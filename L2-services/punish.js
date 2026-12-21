@@ -235,10 +235,11 @@
 
     /* 撤职 / 开除 → 本局结束。
      * 结局档位按 ending.js tiers 首命中（2.5）：
-     *   开除且移送司法（integrity/loyalty 的 expel 档带 transferJusticeOnExpel）→ 1「身陷囹圄」
-     *   其余（撤职未涉刑）→ 2「黯然去职」。
-     * 赋档对象（含 name/phrase），L4-view endingCard() 直接读 e.name/e.phrase。
-     * transfer 由 fromReview 的 tierOf 结果经 opts 传入（行级 transferJusticeOnExpel 或全局开关）。 */
+     *   开除且移送司法（双开，opts.transfer）→ 1「身陷囹圄」
+     *   撤职（行政终局，未涉刑）→ 2「黯然去职」。
+     * 行政定档最高到撤职，纯行政开除即撤职（wang 2026-12-22）；
+     * 开除只由 resolveReview 的司法移送分支产生并带 transfer。
+     * 赋档对象（含 name/phrase），L4-view endingCard() 直接读 e.name/e.phrase。 */
     if (L.gameOver) {
       var tiers = (ST.cfg.ending && ST.cfg.ending.tiers) || [];
       var tierKey = 'dismissed';
@@ -400,8 +401,9 @@
     for (var i = 0; i < rows.length; i++) if (rows[i].key === nature) row = rows[i];
     if (!row) row = rows[0];
     var key = row.grades[band] || 'warn';
-    /* 廉政/忠诚程序类落开除的一律同时移送司法（5.2 adjust.expelAutoTransferJustice）→ 结局落 1 档 */
-    var transfer = false;  /* 司法资格独立由核实事实判定，行政开除不自动等于犯罪。 */
+    /* 行政定档最高到撤职（纯行政开除即撤职）；司法资格独立由
+     * 核实事实判定，达标时 resolveReview 升为开除+移送司法。 */
+    var transfer = false;
     return { key: key, nature: nature, band: band, isLeader: isLeader, transfer: transfer };
   };
 
@@ -603,9 +605,14 @@
       restitution = ST.svc.asset.restitute(s, justice.amount, opts.restitute === true);
     }
     if (justice && justice.transfer) {
+      /* 开除的唯一产生处：移送司法（双开）。 */
       t.key = 'expel'; t.transfer = true;
       judgment = sentence(s, justice, attK, restitution);
       justice.facts.forEach(function (e) { e.judicialHandled = true; });
+    } else if (t && t.key === 'expel') {
+      /* 钳制：无司法移送不得落开除，行政终局为撤职（防定档矩阵
+       * 日后改动复活纯行政开除；现矩阵已无 expel 格）。 */
+      t.key = 'dismiss'; t.transfer = false;
     }
 
     if (filed && t) {

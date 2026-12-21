@@ -39,18 +39,28 @@
    * 撤销时原地还原同一 state 引用。违规/突发/审查/择岗/终局不给撤销。
    * 反馈条期间玩家点别处即视为确认并收起，避免快照吞掉后续操作。 */
   var undoTimer = null, undoOutside = null;
-  function dismissUndo() {
+  /* 反馈条退场淡出（对齐设计稿 toast .25s 过渡），不再硬切移除；
+   * 被新反馈条替换或点撤销时即时移除，避免两条同位叠影。 */
+  function dismissUndo(instant) {
     if (undoTimer) { clearTimeout(undoTimer); undoTimer = null; }
     if (undoOutside && typeof document !== 'undefined')
       document.removeEventListener('pointerdown', undoOutside, true);
     undoOutside = null;
     if (typeof document !== 'undefined') {
-      var old = document.querySelector('.undo-bar');
-      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var old = document.querySelector('.undo-bar:not(.leaving)');
+      if (old && old.parentNode) {
+        if (instant) old.parentNode.removeChild(old);
+        else {
+          old.classList.add('leaving');
+          setTimeout(function () {
+            if (old.parentNode) old.parentNode.removeChild(old);
+          }, 180);
+        }
+      }
     }
   }
   function showUndoFeedback(text, snapshot, s, onChanged) {
-    dismissUndo();
+    dismissUndo(true);
     if (typeof document === 'undefined' || !document.body) return;
     var bar = h('div', 'undo-bar');
     bar.setAttribute('role', 'status');
@@ -64,7 +74,7 @@
         Object.keys(s).forEach(function (k) { delete s[k]; });
         Object.keys(restored).forEach(function (k) { s[k] = restored[k]; });
         justDoneUid = null; expandedUid = null; focusUid = null;
-        dismissUndo();
+        dismissUndo(true);
         if (onChanged) onChanged();
         if (V.ui) V.ui.notice('已撤销，事项回到待办。', { oneLine: true });
       });
@@ -127,7 +137,15 @@
     wrap.appendChild(under);
     wrap.appendChild(card);
     var startX = 0, startY = 0, dx = 0, dragging = false, dead = false;
-    var suppressClickUntil = 0;
+    var suppressClickUntil = 0, rafId = 0;
+    /* transform 写合并到帧回调：pointermove 高频直写会在 WebView 里
+     * 一帧多次失效重绘；旋转对齐设计稿 dx/70deg（封顶 ±2deg 防晕）。 */
+    function paintSwipe() {
+      rafId = 0;
+      var rot = Math.max(-2, Math.min(2, dx / 70));
+      card.style.transform =
+        'translateX(' + dx + 'px) rotate(' + rot + 'deg)';
+    }
     card.addEventListener('click', function (e) {
       if (Date.now() < suppressClickUntil) {
         e.preventDefault(); e.stopPropagation();
@@ -155,22 +173,29 @@
       if (dx < 0 && !left) dx = Math.max(dx, -26);
       dx = Math.max(-132, Math.min(132, dx));
       wrap.setAttribute('data-dir', dx > 4 ? 'right' : dx < -4 ? 'left' : '');
-      card.style.transform = 'translateX(' + dx + 'px)';
+      if (!rafId && typeof requestAnimationFrame === 'function')
+        rafId = requestAnimationFrame(paintSwipe);
+      else if (!rafId) paintSwipe();
     });
     function finish(e, cancelled) {
       var wasDragging = dragging;
       dragging = false; startX = 0; startY = 0;
       if (!wasDragging) return;
       suppressClickUntil = Date.now() + 350;
+      if (rafId && typeof cancelAnimationFrame === 'function')
+        cancelAnimationFrame(rafId);
+      rafId = 0;
       var entry = !cancelled && dx >= 72 ? right
         : !cancelled && dx <= -72 ? left : null;
-      card.style.transition = 'transform .18s ease-out, opacity .18s ease-out';
+      /* 回弹/飞出同抽屉曲线（稿面 .25s，码 220ms 略收）。 */
+      card.style.transition =
+        'transform 220ms cubic-bezier(.32,.72,.24,1), opacity 220ms ease-out';
       if (entry) {
         card.style.transform = 'translateX(' + (dx > 0 ? 112 : -112) + '%)';
         card.style.opacity = '0';
         setTimeout(function () {
           resolveWithFeedback(s, ev, entry.i, onChange);
-        }, 150);
+        }, 180);
       } else {
         card.style.transform = '';
         wrap.removeAttribute('data-dir');

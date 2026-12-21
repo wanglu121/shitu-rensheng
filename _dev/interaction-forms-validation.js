@@ -60,7 +60,7 @@ check('切tab入场动画', /page-in/.test(app) && /\.workspace-content\.page-in
 check('弹窗入场动画', /form-popup \.cfg-sheet \{ animation: st-pop/.test(css) && /form-half \.cfg-sheet \{ animation: st-sheet-up/.test(css));
 check('抽屉上滑动画', /form-half \.cfg-sheet \{ animation: st-sheet-up/.test(css));
 check('toast滑入淡出', /\.ui-notice\.show \{[^}]*opacity: 1/.test(css));
-check('A版事项题无衬线', /\.evc-title,\.ev-meeting-title\{font-family:var\(--font\)/.test(css));
+check('A版事项题无衬线', /\.evc-title,\s*\.ev-meeting-title\s*\{\s*font-family:\s*var\(--font\)/.test(css));
 check('toast一行截断', /\.ui-notice\.one-line \{ white-space: nowrap/.test(css));
 for (const form of ['popup', 'half', 'full'])
   check('CSS .form-' + form, css.includes('.cfg-panel.form-' + form));

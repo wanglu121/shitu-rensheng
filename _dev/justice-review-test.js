@@ -66,6 +66,47 @@ for (const mutate of [
   mutate(s);
   assert.throws(()=>ST.rt.save.importText(ST.rt.save.exportText(s)),/存档/);checks++;
 }
+/* 行政终局口径（wang 2026-12-22）：纯行政开除即撤职，行政定档
+ * 最高到撤职（黯然去职）；开除只随移送司法产生（双开，身陷囹圄）。 */
+ok(ST.cfg.powers.gradeMatrix.every(r=>!r.grades.includes('expel')),
+  '定档矩阵不得含开除');
+eq(ST.cfg.powers.adjust.severeDirectTo,['dismiss'],'特别严重行政直落撤职');
+function chiefState() {
+  const s=make('fin','M',91); s.date={y:1,m:1}; s.disciplineEvidence=[];
+  s.punish=[]; s.reviewRisk=0; s.attrs.risk=12; A.init(s); return s;
+}
+{ /* 局长洗钱型事实：30 点、无金额，领导上浮落严重档——旧口径落纯行政开除 */
+  const s=chiefState();
+  P.recordEvidence(s,{nature:'integrity',points:30,proven:true},'launder','洗白黑钱');
+  const out=review(s,'partial');
+  eq(out.outcome,'dismiss','廉政严重未达司法标准落撤职');
+  eq(s.over.reason,'dismiss','撤职出局原因');
+  eq(s.over.ending.key,'dismissed','撤职落黯然去职');
+  ok(!s.over.judgment,'撤职无司法判决');
+  ok(s.docs.some(d=>/撤职处分/.test(d.title||'')),'撤职文书');
+  ok(!s.docs.some(d=>/开除/.test(d.title||'')),'不得出现开除文书');
+}
+for (const [nature,fact,label] of [
+  ['integrity',{nature:'integrity',points:40,amount:10000,proven:true},'廉政严重金额未达门槛'],
+  ['loyalty',{nature:'loyalty',points:40,proven:true},'忠诚程序严重'],
+  ['oversight',{nature:'oversight',points:40,proven:true},'履职监督严重']
+]) {
+  const s=state();
+  P.recordEvidence(s,fact,'severe-'+nature,label);
+  const out=review(s,'partial');
+  eq(out.outcome,'dismiss',label+'落撤职');
+  eq(s.over.ending.key,'dismissed',label+'落黯然去职');
+  ok(!s.over.judgment,label+'无司法判决');
+}
+{ /* 开除只随移送司法：明确犯罪事实（金额为零）→双开+身陷囹圄 */
+  const s=state();
+  P.recordEvidence(s,{nature:'integrity',points:12,amount:0,criminal:true,proven:true},
+    'criminal','明确犯罪事实');
+  const out=review(s,'partial');
+  eq(out.outcome,'expel','犯罪事实移送司法落开除');
+  eq(s.over.ending.key,'jailed','开除移送司法落身陷囹圄');
+  ok(!!s.over.judgment,'开除必带司法判决');
+}
 const output={checks,matrix};
 /* 结果文件写到 --out= 指定路径、回归日志目录或系统临时目录，
  * 不再依赖固定的 /workspace 路径（2026-12-11） */

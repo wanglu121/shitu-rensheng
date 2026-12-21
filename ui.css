@@ -3,11 +3,11 @@
    控件一律实底、无内阴影、无原生 appearance 附加绘制层。 */
 input, select, textarea { font: inherit; color: inherit; box-shadow: none; }
 input[type="text"], input[type="number"], select, textarea {
-  min-height: 48px; border: 1px solid var(--line-2); border-radius: var(--r-md);
+  min-height: 48px; border: 1px solid var(--line-2); border-radius: 12px; /* 对齐设计稿 input 圆角 12 */
   background: var(--card); padding: 10px 14px;
 }
 input[type="text"], input[type="number"], textarea { -webkit-appearance: none; appearance: none; }
-input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-color: var(--red); }
+input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--red); }
 details > summary { -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) {

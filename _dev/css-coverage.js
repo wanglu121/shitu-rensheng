@@ -30,6 +30,14 @@ const WHITELIST = {
   // 结构包裹：自身不排版，子元素各有样式
   'offer-block': '复用 .inc-bar', 'review-block': '复用 .inc-bar',
   'stock': '复用 .sd-cell', 'offer-contest': '结构包裹，继承正文',
+  // 密度/形态标记：视觉由组合的基类决定，标记只供 JS/验收定位
+  'archive-compact': '密度标记', 'hero-compact': '密度标记',
+  'personal-compact': '密度标记', 'promo-compact': '密度标记',
+  'status-compact': '密度标记', 'mobile-action': '形态标记',
+  'promo-sheet': '抽屉标记，样式走 .cfg-sheet', 'health-cell': '格标记，样式走 .ledger-cell',
+  'ft-lead': '结构包裹，子元素 .ft-k/.ft-v 有样式',
+  'ui-meter': '结构包裹，子元素 .ui-meter-hd/-track 有样式',
+  'form-': '动态拼接 form-popup/half/full 的前缀残片',
   'offer-contest-line': '结构包裹，继承正文', 'settlement': '结构包裹',
   'ending-timeline': '结构包裹，行样式在 .ending-tl-row',
   'punish-records': '结构包裹',
@@ -126,18 +134,26 @@ if (dead.length) {
  * background-color/border-color/color，时长 ≤260ms（办结高亮 animation 例外
  * ≤600ms）；禁 will-change/半透明遮罩式整层动画，防重影复发。 */
 const trans = [...css.matchAll(/transition:\s*([^;}]+)/g)].map(m => m[1]);
-const badTrans = trans.filter(v => v.trim() !== 'none !important' && (!/^(transform|opacity|background-color|border-color|color|visibility)\b/.test(v.trim())
-  || v.split(',').some(part => !/^\s*(transform|opacity|background-color|border-color|color|visibility)\b/.test(part)
-    || [...part.matchAll(/(\d+)ms/g)].some(m => +m[1] > 260))));
+const badTrans = trans.filter(v => {
+  const t = v.trim();
+  if (t === 'none !important') return false;
+  /* 量表填充 width 过渡（稿面额度条 .35s）：只许单独 width 且 ≤320ms，
+   * 作用域由 render-parity-validation 限定在 5px 量表填充选择器。 */
+  if (/^width\s+\d+ms\b/.test(t))
+    return [...t.matchAll(/(\d+)ms/g)].some(m => +m[1] > 320);
+  return !/^(transform|opacity|background-color|border-color|color|visibility)\b/.test(t)
+    || t.split(',').some(part => !/^\s*(transform|opacity|background-color|border-color|color|visibility)\b/.test(part)
+      || [...part.matchAll(/(\d+)ms/g)].some(m => +m[1] > 260));
+});
 if (badTrans.length) { fail = 1; console.log('✗ transition 越界:', badTrans.join(' | ')); }
-else console.log('✓ transition 仅 transform/opacity/颜色且 ≤260ms（' + trans.length + ' 处）');
+else console.log('✓ transition 仅 transform/opacity/颜色 ≤260ms（量表 width ≤320ms 例外）（' + trans.length + ' 处）');
 if (/will-change\s*:/.test(css)) { fail = 1; console.log('✗ 出现 will-change'); }
 else console.log('✓ 无 will-change');
 if (/content-visibility\s*:/.test(css)) { fail = 1; console.log('✗ 出现 content-visibility'); }
 else console.log('✓ 无 content-visibility');
 
 const keyframes = [...css.matchAll(/@keyframes\s+([a-z-]+)/g)].map(m => m[1]);
-const allowedKf = ['st-rise', 'st-pop', 'st-sheet-up', 'st-expand', 'st-done']; // 轻动画白名单：transform/opacity/背景色
+const allowedKf = ['st-rise', 'st-pop', 'st-sheet-up', 'st-sheet-down', 'st-pop-out', 'st-rise-out', 'st-expand', 'st-done', 'undo-in']; // 轻动画白名单：transform/opacity/背景色
 const badKf = keyframes.filter(k => !allowedKf.includes(k));
 if (badKf.length) { fail = 1; console.log('✗ 非闪标 keyframes:', badKf.join(', ')); }
 else console.log('✓ keyframes 仅轻动画白名单（' + keyframes.join(',') + '）');

@@ -9,6 +9,12 @@
 (function (ST) {
   'use strict';
 
+  /* 显示版本号：与仓库根 version.json 同步（bump-version.js 递增时一并改写，
+   * platform/tests/version-consistency.test.js 强制一致）。file:// 下读不到
+   * version.json，故在此留一份受校验的副本，供设置页显示。 */
+  ST.APP_VERSION = '0.81';
+  ST.APP_VERSION_CODE = 23;
+
   function fail(title, lines) {
     var box = document.createElement('div');
     box.setAttribute('role', 'alert');
@@ -97,7 +103,7 @@
       ]);
     }
 
-    console.log('%c仕途人生 · M0 骨架', 'color:#e60012;font-weight:700');
+    console.log('%c仕途人生 v' + ST.APP_VERSION + ' · A 现代极简', 'color:#e60012;font-weight:700');
     console.log('配置自检：' + sum.pass + ' / ' + sum.total + ' 全绿');
     console.log('当前状态：', ST.view.app.state());
   }

@@ -1,5 +1,5 @@
 'use strict';
-/* 五年内容改动的相关回归；条件矩阵单独运行 scenario-fill-test.js。 */
+/* 五年内容改动的相关回归（scenario-fill-test 已于 2026-12-22 随退役 API 探针清理删除）。 */
 const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),auditDir='/workspace/shitu-system-audit';
 const suites=['_dev/event-exposure-test.js','_dev/project-business-test.js',

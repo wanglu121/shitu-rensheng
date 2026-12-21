@@ -8,7 +8,7 @@ PASS=0; FAIL=0; FAILED_LIST=""
 # 单个测试超时上限（秒）。effecttest.js 实测约 35s（360 次 newRun 模拟很重），给 120s 容纳慢测试、又能拦真挂起。
 # 没有此保护时，个别测试挂起会无限等待（曾致全量回归假死 47 分钟）。
 PER_TEST_TIMEOUT=120
-ALREADY="varianttest.js themetest.js flavortest.js linetest.js appointtest.js systemtest.js laddertest.js boardtest.js redarchtest.js dismissdoc-test.js doctest3.js exectest.js attrtagtest.js sourcetest.js skiptest.js skiptest2.js inctest.js reviewtest.js effecttest.js linktest.js pooltest.js traptest.js dutytest.js checkmore7.js run_all.tests.js saveTest.js postrolecheck.js"
+ALREADY="varianttest.js themetest.js linetest.js appointtest.js systemtest.js laddertest.js boardtest.js redarchtest.js dismissdoc-test.js doctest3.js exectest.js sourcetest.js skiptest.js skiptest2.js inctest.js reviewtest.js effecttest.js dutytest.js run_all.tests.js saveTest.js postrolecheck.js"
 
 run() {
   local name="$1"; shift
@@ -46,7 +46,6 @@ echo '==================== 仕途人生 全量回归 ===================='
 echo '-- 机制与主题族 --'
 run varianttest.js        node _dev/varianttest.js
 run themetest.js          node _dev/themetest.js
-run flavortest.js         node _dev/flavortest.js
 run linetest.js           node _dev/linetest.js
 
 echo '-- 任命文书体系 --'
@@ -61,24 +60,18 @@ run doctest3.js           node _dev/doctest3.js
 run exectest.js           node _dev/exectest.js
 
 echo '-- 事件与规则 --'
-run attrtagtest.js        node _dev/attrtagtest.js
 run sourcetest.js         node _dev/sourcetest.js
 run skiptest.js           node _dev/skiptest.js
 run skiptest2.js          node _dev/skiptest2.js
 run inctest.js            node _dev/inctest.js
 run reviewtest.js         node _dev/reviewtest.js
 run effecttest.js         node _dev/effecttest.js
-run linktest.js           node _dev/linktest.js
-run pooltest.js           node _dev/pooltest.js
-run traptest.js           node _dev/traptest.js
 run dutytest.js           node _dev/dutytest.js
 
 echo '-- 存档 / 平台 / 内容 --'
 run run-tests.js          node platform/scripts/run-tests.js
 run saveTest.js           node _dev/saveTest.js
 run check.js              node _dev/check.js
-run checkmore7.js         node _dev/checkmore7.js
-run lint.js               node _dev/lint.js
 run content-scan.js       node platform/scripts/content-scan.js
 
 echo '-- 其余测试（自动补齐，大小写不敏感：saveTest.js 曾被 *test*.js 漏掉）--'

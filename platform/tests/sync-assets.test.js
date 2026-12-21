@@ -66,6 +66,14 @@ function run() {
     fs.writeFileSync(path.join(options.root, 'index.html'), '<script src="../escape.js"></script>');
     assert.strictEqual(assets.sync(options).identical, false);
   });
+  test('清单外残留文件（如退役 theme.css）校验失败、同步清掉', options => {
+    assets.sync(options);
+    const stale = path.join(options.targets[1], 'theme.css');
+    fs.writeFileSync(stale, '/* old ui */');
+    assert.strictEqual(assets.verify(options).ok, false);
+    assert.strictEqual(assets.sync(options).identical, true);
+    assert.strictEqual(fs.existsSync(stale), false);
+  });
   return results;
 }
 module.exports = { run };

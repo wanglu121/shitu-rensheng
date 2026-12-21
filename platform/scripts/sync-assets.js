@@ -59,6 +59,23 @@ function sourceFiles(root) {
   return { list, missing };
 }
 
+/* 目标目录里清单外的文件（如已退役的 theme.css 旧样式）会原样打进 APK，
+ * 必须被校验发现、被同步清掉；assets 目录整体由本脚本生成，无平台自有文件。 */
+function extraFiles(target, list) {
+  const active = new Set(list.concat(['assets-manifest.json']));
+  const extras = [];
+  (function walk(dir, rel) {
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of entries) {
+      const r = rel ? rel + '/' + e.name : e.name;
+      if (e.isDirectory()) walk(path.join(dir, e.name), r);
+      else if (!active.has(r)) extras.push(r);
+    }
+  })(target, '');
+  return extras;
+}
+
 /* 独立验证源文件、每一端的实际副本与各自清单。不能靠重同步掩盖损坏。 */
 function verify(options = {}) {
   const root = options.root || ROOT, targets = options.targets || TARGETS;
@@ -76,6 +93,8 @@ function verify(options = {}) {
           JSON.stringify(manifest.files) !== JSON.stringify(expected)) {
         errors.push(target + ': manifest differs from source');
       }
+      for (const rel of extraFiles(target, list))
+        errors.push(path.join(target, rel) + ': stale file not in manifest');
       for (const entry of expected) {
         const dst = path.join(target, entry.path);
         try {
@@ -112,17 +131,9 @@ function sync(options = {}) {
   for (const target of targets) {
     fs.mkdirSync(target, { recursive: true });
     const manifestPath = path.join(target, 'assets-manifest.json');
-    // 仅删除前一版同步清单中已退役的分层脚本（如语料改 bundle 后退役的源文件
-    // 副本），保留平台自身资源与音频/品牌目录。
-    let previous;
-    try { previous = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch (e) { previous = null; }
-    if (previous && Array.isArray(previous.order)) {
-      const active = new Set(list);
-      for (const rel of previous.order) {
-        if (typeof rel === 'string' && /^L[0-5]-[^/]+\/.+\.js$/.test(rel) && !active.has(rel))
-          fs.rmSync(path.join(target, rel), { force: true });
-      }
-    }
+    // 删除清单外残留（退役脚本/旧样式等），否则会原样打进 APK。
+    for (const rel of extraFiles(target, list))
+      fs.rmSync(path.join(target, rel), { force: true });
     fs.writeFileSync(manifestPath, json, 'utf8');
   }
 

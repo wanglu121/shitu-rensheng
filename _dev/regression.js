@@ -4,21 +4,29 @@
 const { spawn } = require('node:child_process');
 const fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..');
+/* 2026-12-22 外部测试 P2-3 清理：引用已退役 API 且实跑崩溃的探针已删
+ * （lint/department-functions/monththeme/project-rhythm/linktest/
+ * project-business/scenario-fill/decisionplay/decisionfollow/
+ * discipline-consequence/discipline-review/subregresstest/
+ * system-boundaries），名单同步摘除；处分/司法断言由
+ * justice-review-test 现行覆盖。 */
 const suites = [
-  'check','lint','appointmatrixtest','boardtest','demotepay-test','docheadtest','doctest3',
+  'check','appointmatrixtest','boardtest','demotepay-test','docheadtest','doctest3',
   'entrytest','placetest','laddertest','reusetest','sectest','calendartest','familytest',
   'assettest','loantest','expensetest','peopletest','perftest','event-adaptation-test',
-  'department-functions-test','event-exposure-test','eventlookup-test','eventsupplytest','eventyeartest','inctest',
-  'monththeme-test','project-rhythm-test', /* project-branch-test 已随 project-branch.js 删除（2026-12-20 死文件批次）摘除 */
-  'reqtest','linktest','skiptest','project-business-test','scenario-fill-test',
-  'decisionplaytest','decisionfollowtest','career-iteration-test','discipline-consequence-test','discipline-review-test',
+  'event-exposure-test','eventlookup-test','eventsupplytest','eventyeartest','inctest',
+   /* project-branch-test 已随 project-branch.js 删除（2026-12-20 死文件批次）摘除 */
+  'reqtest','skiptest',
+  'career-iteration-test',
   'justice-review-test','promotion-metrics-test','promotionflow-test','senior-vacancy-test',
   'lifecycle-boundaries-test','foundation-alignment-test','foundation-system-test','global-system-test',
-  'resume-test','save-validation-test','subregresstest','systemtest','system-boundaries-test',
-  'player-sim-test','player-sim-senior-test','player-sim-project-test'
+  'resume-test','save-validation-test','systemtest',
+  'player-sim-test','player-sim-senior-test','player-sim-project-test',
+  /* 功能触发审计（2026-12-22）：真实 mount + 点按路径，防入口丢失/点开崩 */
+  'trigger-audit-test'
 ].map(name => `_dev/${name}.js`).concat('platform/scripts/run-tests.js');
 const logDir = process.env.SHITU_REGRESSION_LOG_DIR;
-/* 单套件超时上限（毫秒）。默认 600s：慢套件（monththeme-test 等）在 2 核机器上
+/* 单套件超时上限（毫秒）。默认 600s：慢套件在 2 核机器上
    单跑就要 4 分钟，360s 余量太小，任何并发都会把它顶成假失败。 */
 const TIMEOUT = (parseInt(process.env.SHITU_REGRESSION_TIMEOUT || '600', 10)) * 1000;
 /* 并行 worker 数：默认「核数-1」，上限 4；机器核多就跑得更快。
@@ -30,13 +38,13 @@ const WORKERS = Math.max(1, Math.min(4, Math.max(2, (os.cpus() || []).length - 1
    合起来占全量 CPU 的九成；其余 38 个各在 23 秒内，全套 CPU 合计约 200 秒。
    用法：bash _dev/fullregress.sh --fast   或   SHITU_REGRESSION_FAST=1 */
 const SLOW_SUITES = new Set([
-  '_dev/monththeme-test.js', '_dev/discipline-review-test.js', '_dev/expensetest.js',
-  '_dev/boardtest.js', '_dev/eventsupplytest.js', '_dev/discipline-consequence-test.js',
+  '_dev/expensetest.js',
+  '_dev/boardtest.js', '_dev/eventsupplytest.js',
   '_dev/inctest.js', '_dev/global-system-test.js', '_dev/eventyeartest.js',
   '_dev/calendartest.js', '_dev/foundation-system-test.js', '_dev/career-iteration-test.js',
-  '_dev/lifecycle-boundaries-test.js', '_dev/scenario-fill-test.js',
+  '_dev/lifecycle-boundaries-test.js',
   '_dev/event-adaptation-test.js', '_dev/player-sim-test.js', '_dev/player-sim-senior-test.js',
-  '_dev/player-sim-project-test.js'
+  '_dev/player-sim-project-test.js', '_dev/trigger-audit-test.js'
 ]);
 const FAST = process.argv.includes('--fast') || process.env.SHITU_REGRESSION_FAST === '1';
 if (logDir) fs.mkdirSync(logDir,{recursive:true});

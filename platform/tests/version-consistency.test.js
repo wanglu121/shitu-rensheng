@@ -16,6 +16,7 @@ var ROOT = path.resolve(__dirname, '..', '..');
 var VER_FILE = path.join(ROOT, 'version.json');
 var GRADLE_FILE = path.join(ROOT, 'platform', 'android', 'app', 'build.gradle');
 var README_FILE = path.join(ROOT, 'README.md');
+var BOOT_FILE = path.join(ROOT, 'boot.js');
 
 function run() {
   var results = [];
@@ -46,6 +47,15 @@ function run() {
     var head = fs.readFileSync(README_FILE, 'utf8').split('\n').slice(0, 6).join('\n');
     assert.ok(head.indexOf('v' + v.version) >= 0,
       'README 前 6 行应包含 v' + v.version + '，实际头部：' + JSON.stringify(head.slice(0, 80)));
+  });
+
+  test('boot.js 显示版本号（设置页）与 version.json 一致', function () {
+    var v = JSON.parse(fs.readFileSync(VER_FILE, 'utf8'));
+    var b = fs.readFileSync(BOOT_FILE, 'utf8');
+    assert.ok(b.indexOf("ST.APP_VERSION = '" + v.version + "'") >= 0,
+      'boot.js APP_VERSION 应为 ' + v.version);
+    assert.ok(b.indexOf('ST.APP_VERSION_CODE = ' + v.versionCode) >= 0,
+      'boot.js APP_VERSION_CODE 应为 ' + v.versionCode);
   });
 
   test('release 构建具备专用签名配置（缺密钥时明确回退 debug）', function () {

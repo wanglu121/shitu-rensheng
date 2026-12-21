@@ -9,7 +9,7 @@
 
 Android（WebView 壳）单端，纯前端规则层。静态资源由 `platform/scripts/sync-assets.js` 同步到 Android assets，可用 `--check` 只读核对源文件、实际副本与 SHA-256 清单。`index.html` 可直接打开试玩；Android 存档在应用私有 `filesDir/saves`。
 
-当前规则与本轮改造见 [项目改造记录（2026-12-09）](docs/PROJECT-IMPROVEMENTS.md)。下方各版本条目是历史记录；当前采用新事务核心（收件箱 + 注意力、亲自处置/交办、五本账、绩效与政绩分离）、2～12 月状态调制的人事考察、每年最多实际考察两次。全条线选项改写和决定关联后续保留。网页启动按钮配置见 [.trae/environments/run.json](.trae/environments/run.json)。
+当前规则与本轮改造见 [项目改造记录（2026-12-09）](docs/PROJECT-IMPROVEMENTS.md)。下方各版本条目是历史记录；当前采用新事务核心（每月几选几亲办、交办/暂缓自动处置、五本账、绩效与政绩分离），界面为 A 现代极简（白底大留白、信息流卡片、滑动交办/暂缓、底部抽屉）、2～12 月状态调制的人事考察、每年最多实际考察两次。全条线选项改写和决定关联后续保留。网页启动按钮配置见 [.trae/environments/run.json](.trae/environments/run.json)。
 
 ## v0.70–v0.75（2026-12-08 ~ 12-11）
 
