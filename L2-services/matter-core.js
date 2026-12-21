@@ -121,6 +121,13 @@ matters: [], projects: []
       core.health = s.attrs && typeof s.attrs.health === 'number' ? s.attrs.health : 90;
     core.health = clamp(core.health, 0, 100);
     if (core.healthSyncedValue === undefined) core.healthSyncedValue = null;
+    /* 玩家名单一真源：班子玩家席位名必须与 s.name 同步，
+     * 不能另生成一个人名导致三页两个「你」。 */
+    if (s.name) core.playerName = s.name;
+    if (core.team && core.team.members && core.playerName)
+      core.team.members.forEach(function (m) {
+        if (m.isPlayer) m.name = core.playerName;
+      });
     core.healthLog = core.healthLog || [];
     return core;
   };
@@ -6681,9 +6688,9 @@ matters: [], projects: []
       { role: 'superv', title: '政议局常委兼中央纪委书记', lv: 12, portfolio: '监督执纪、巡视与问责底线', lines: ['superv'], party: true, standing: true, bureau: true },
       { role: 'office', title: '政议局常委兼中央办公厅主任', lv: 12, portfolio: '委员会事务常务：日常协调、议程与督查', lines: ['office','policy'], party: true, standing: true, bureau: true },
       { role: 'vp1', title: '政议局委员兼副总理', lv: 11, portfolio: '分管发展改革、财政金融、税务与国资', lines: ['dev','fin','fsr','tax'], party: true, gov: true, bureau: true, govMember: true },
-      { role: 'vp2', title: '政议局委员兼副总理', lv: 11, portfolio: '分管工业信息、科技、能源与数据', lines: ['tech','power','data'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'vp2', title: '政议局委员兼副总理', lv: 11, portfolio: '分管工业、科技、能源与数据', lines: ['tech','power','data'], party: true, gov: true, bureau: true, govMember: true },
       { role: 'vp3', title: '政议局委员兼副总理', lv: 11, portfolio: '分管农业农村、水利、自然资源与生态环境', lines: ['agri','water','natres','mee'], party: true, gov: true, bureau: true, govMember: true },
-      { role: 'vp4', title: '政议局委员兼副总理', lv: 11, portfolio: '分管教育、文化旅游、卫生健康、人力资源与民政', lines: ['edu','culture','health','hrss','mca'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'vp4', title: '政议局委员兼副总理', lv: 11, portfolio: '分管教体、文化旅游、卫生健康、人力资源与民政', lines: ['edu','culture','health','hrss','mca'], party: true, gov: true, bureau: true, govMember: true },
       { role: 'org', title: '政议局委员兼中央组织部部长', lv: 11, portfolio: '干部、编制与考核', lines: ['org','hrss'], party: true, bureau: true },
       { role: 'prop', title: '政议局委员兼中央宣传部部长', lv: 11, portfolio: '宣传、舆情与意识形态', lines: ['prop','culture','cyber'], party: true, bureau: true },
       { role: 'united', title: '政议局委员兼中央统战部部长', lv: 11, portfolio: '统战、民族宗教与民营经济', lines: ['united'], party: true, bureau: true },
@@ -6743,7 +6750,7 @@ matters: [], projects: []
       { role: 'united', title: b.party + '统战部部长', portfolio: '统战、民族宗教与民营经济', lines: ['united'], party: true, standing: true },
       { role: 'viceStanding', title: b.vice, portfolio: band === 'province' ?
           '常委副职：交通运输、工业、生态环境、自然资源与城建' :
-          '常委副职：自然资源、城建、交通、生态环境与工信招商',
+          '常委副职：自然资源、城建、交通、生态环境与产业招商',
         lines: ['housing','transport','natres','mee','tech'], party: true, gov: true, standing: true, govMember: true },
       { role: 'policeVice', title: b.vice, portfolio: '分管政法公安，兼' +
           (band === 'province' ? '省公安厅厅长' : band === 'city' ? '市公安局局长' : '县公安局局长'),
@@ -6751,12 +6758,12 @@ matters: [], projects: []
       { role: 'viceAgri', title: b.vice, portfolio: band === 'county' ? '农业农村与水利' :
           band === 'city' ? '农业农村与民政' : '涉农：农业农村、水利与乡村振兴',
         lines: band === 'city' ? ['agri','water','mca'] : ['agri','water'], gov: true, govMember: true },
-      { role: 'viceSocial', title: b.vice, portfolio: band === 'county' ? '教育、卫生与民政' :
-          '教科文卫：教育、科技、文化旅游与卫生健康',
+      { role: 'viceSocial', title: b.vice, portfolio: band === 'county' ? '教体、卫生与民政' :
+          '教科文卫：教体、科技、文化旅游与卫生健康',
         lines: band === 'county' ? ['edu','health','mca','hrss'] : ['edu','health','culture','tech'], gov: true, govMember: true },
       { role: 'viceUrban', title: b.vice, portfolio: band === 'county' ? '应急、住建与城市运行' :
-          band === 'city' ? '工业商贸：产业、商务、市监与数据' :
-          '财经商贸：金融国资、商务与市监',
+          band === 'city' ? '工业商贸：产业、商贸流通、市场秩序与数据' :
+          '财经商贸：金融国资、商贸流通与市场秩序',
         lines: band === 'county' ? ['mem','housing','transport'] : ['dev','fsr','data','tax'],
         gov: true, govMember: true }
     ];
@@ -6821,11 +6828,11 @@ matters: [], projects: []
         { key: 'city-construction', label: '自然资源与城建', lines: ['housing','natres'], weight: 2, affinity: ['viceUrban','viceSocial','viceAgri'] },
         { key: 'city-transport', label: '交通运输', lines: ['transport'], weight: 1, affinity: ['viceUrban','viceAgri','viceSocial'] },
         { key: 'city-ecology', label: '生态环境', lines: ['mee'], weight: 1, affinity: ['viceAgri','viceUrban','viceSocial'] },
-        { key: 'city-industry', label: '工信招商', lines: ['tech'], weight: 1, affinity: ['viceUrban','viceSocial','viceAgri'] }
+        { key: 'city-industry', label: '产业招商', lines: ['tech'], weight: 1, affinity: ['viceUrban','viceSocial','viceAgri'] }
       ],
       viceUrban: [
         { key: 'city-park-industry', label: '产业园区与招商（与属地园区相关）', lines: ['dev'], weight: 1, light: true, affinity: ['viceSocial','viceAgri'] },
-        { key: 'city-commerce', label: '商务与市场监管', lines: ['dev'], weight: 2, affinity: ['viceSocial','viceAgri','exec'] },
+        { key: 'city-commerce', label: '商贸流通与市场秩序', lines: ['dev'], weight: 2, affinity: ['viceSocial','viceAgri','exec'] },
         { key: 'city-data', label: '数据与政务数字化', lines: ['data'], weight: 1, affinity: ['viceSocial','exec','viceAgri'] },
         { key: 'city-finance-tax', label: '金融国资与税务协调', lines: ['fsr','tax'], weight: 1, affinity: ['exec','viceSocial','viceAgri'] }
       ],
@@ -6835,7 +6842,7 @@ matters: [], projects: []
         { key: 'city-civil', label: '民政', lines: ['mca'], weight: 1, affinity: ['viceSocial','viceUrban'] }
       ],
       viceSocial: [
-        { key: 'city-edu', label: '教育', lines: ['edu'], weight: 1, affinity: ['viceAgri','viceUrban'] },
+        { key: 'city-edu', label: '教体', lines: ['edu'], weight: 1, affinity: ['viceAgri','viceUrban'] },
         { key: 'city-tech', label: '科技', lines: ['tech'], weight: 1, affinity: ['viceUrban','viceAgri'] },
         { key: 'city-culture', label: '文化旅游', lines: ['culture'], weight: 1, affinity: ['viceAgri','viceUrban'] },
         { key: 'city-health', label: '卫生健康', lines: ['health'], weight: 1, affinity: ['viceAgri','viceUrban'] }
@@ -6852,7 +6859,7 @@ matters: [], projects: []
       viceUrban: [
         { key: 'prov-regional-industry', label: '区域产业协作（与属地产业相关）', lines: ['dev'], weight: 1, light: true, affinity: ['viceSocial','viceAgri'] },
         { key: 'prov-finance', label: '金融国资', lines: ['fsr'], weight: 2, affinity: ['exec','viceSocial','viceAgri'] },
-        { key: 'prov-commerce', label: '商务与市场监管', lines: ['dev'], weight: 1, affinity: ['viceSocial','viceAgri','exec'] },
+        { key: 'prov-commerce', label: '商贸流通与市场秩序', lines: ['dev'], weight: 1, affinity: ['viceSocial','viceAgri','exec'] },
         { key: 'prov-data-tax', label: '数据与税务协调', lines: ['data','tax'], weight: 1, affinity: ['viceSocial','exec','viceAgri'] }
       ],
       viceAgri: [
@@ -6860,7 +6867,7 @@ matters: [], projects: []
         { key: 'prov-water', label: '水利', lines: ['water'], weight: 1, affinity: ['viceUrban','viceSocial'] }
       ],
       viceSocial: [
-        { key: 'prov-edu', label: '教育', lines: ['edu'], weight: 1, affinity: ['viceAgri','viceUrban'] },
+        { key: 'prov-edu', label: '教体', lines: ['edu'], weight: 1, affinity: ['viceAgri','viceUrban'] },
         { key: 'prov-tech', label: '科技', lines: ['tech'], weight: 1, affinity: ['viceUrban','viceAgri'] },
         { key: 'prov-culture', label: '文化旅游', lines: ['culture'], weight: 1, affinity: ['viceAgri','viceUrban'] },
         { key: 'prov-health', label: '卫生健康', lines: ['health'], weight: 1, affinity: ['viceAgri','viceUrban'] }
@@ -7259,6 +7266,11 @@ matters: [], projects: []
       return 'office';
     if (profile.line === 'govOffice' && kind0 === 'province' && /副秘书长兼办公厅主任/.test(title))
       return 'govDeputySec';
+    /* 政府秘书长是政府班子席位（govOffice），不是无班子部门正职；
+     * 省政府秘书长与副秘书长兼办公厅主任是两个人。 */
+    if ((profile.line === 'gov' || profile.line === 'govOffice') &&
+        /秘书长/.test(title) && !/副秘书长兼/.test(title))
+      return 'govOffice';
     if (profile.line === 'govOffice' && (/办公室主任|秘书长/.test(title) || profile.seat === 'department-chief'))
       return 'govOffice';
     if (profile.seat === 'party-deputy') return 'deputySec';
@@ -7272,7 +7284,8 @@ matters: [], projects: []
       return profile.line;
     if (profile.line === 'polaff' && profile.standing) return 'deputySec';
     if (profile.seat === 'gov-deputy' || profile.seat === 'standing-member') {
-      if (profile.standing && profile.seat === 'standing-member') return 'viceStanding';
+      /* 常委副职占常委副职席，不因分管农业等口子掉到普通副职席。 */
+      if (profile.standing) return 'viceStanding';
       if (/工业|商贸|财经|金融国资|数据/.test(areas + title) && kind0 !== 'county') return 'viceUrban';
       if (/农业|农村|水利|涉农/.test(areas + title)) return 'viceAgri';
       if (/应急|住建|城市运行|城管/.test(areas + title)) return 'viceUrban';
@@ -7350,17 +7363,29 @@ matters: [], projects: []
     var gaopei = MC.gaopeiFor(profile);
     var scenario = MC.teamScenarioFor(profile);
     var scenarioKey = scenario ? JSON.stringify(scenario) : null;
+    /* 班子属地键：同层级调到另一个县/市/街道必须换班子，
+     * 不能旧班子人名残留到新座位。中央班子属地恒定。 */
+    var teamPlace = band === 'central' ? '中央'
+      : band === 'street'
+        ? (String(profile.deptName || '').match(/^(.*街道)/) || [])[1] ||
+          profile.place || ''
+        : profile.place || '';
+    var teamKey = band + '|' + teamPlace + '|' + (scenarioKey || '');
     if (!core.team || core.team.band !== band ||
-        (core.team.scenarioKey || null) !== scenarioKey) {
+        (core.team.scenarioKey || null) !== scenarioKey ||
+        (core.team.key && core.team.key !== teamKey) ||
+        (!core.team.key && core.team.place && teamPlace &&
+         core.team.place !== teamPlace)) {
       var seedBase = (core.seed || 20261218) + '|' + band;
       var roleDefs = teamRoleDefs(band, scenario);
       core.team = { band: band, playerRole: role, meetingSeq: 0, meetings: [], relationLog: [],
         portfolioTransfers: clone(roleDefs.portfolioTransfers || []),
         portfolioMap: clone(roleDefs.portfolioMap || {}),
         members: roleDefs.map(function (d, i) {
-          var teamPlace = MC.placeProfileFor(profile).place;
-          if (ST.svc.entity && teamPlace) ST.svc.entity.reservePlace(core, teamPlace);
-          var name = ST.svc.entity
+          var claimPlace = MC.placeProfileFor(profile).place;
+          if (ST.svc.entity && claimPlace) ST.svc.entity.reservePlace(core, claimPlace);
+          var name = d.role === role && core.playerName ? core.playerName
+            : ST.svc.entity
             ? ST.svc.entity.claimPerson(core,
                 'team|' + band + '|' + teamPlace + '|' + d.role)
             : '班子成员' + (i + 1);
@@ -7386,6 +7411,8 @@ matters: [], projects: []
           rivalRole: gaopei.contestRivalRole,
           note: '空缺席位考察竞争：下级书记晋升入常，分管副职落选、从未入常' } : null;
       core.team.scenarioKey = scenarioKey;
+      core.team.place = profile.place || teamPlace;
+      core.team.key = teamKey;
       /* 高配占席与分工移交已在 teamRoleDefs 场景里完成：常委高配
        * 是空缺席位考察竞争的结果（下级书记晋升入常，落选副职
        * 从未入常、保持普通副职与原分工，常务入常不动）；副职
@@ -7398,6 +7425,19 @@ matters: [], projects: []
     core.team.playerRole = role;
     core.team.members.forEach(function (m) {
       m.isPlayer = m.role === role;
+      if (m.isPlayer && core.playerName) m.name = core.playerName;
+      /* 同班子内换座位（总理→主席、县长→书记等）：旧席此前写的是
+       * 玩家名，玩家离席后必须恢复继任者人名，否则三页出现两个
+       * 玩家名、旧席被同名过滤吞掉。继任者按建班子同一认领键
+       * 生成，玩家日后回该席再离席仍是同一继任者。 */
+      if (!m.isPlayer && core.playerName && m.name === core.playerName) {
+        m.name = ST.svc.entity
+          ? ST.svc.entity.claimPerson(core,
+              'team|' + band + '|' + teamPlace + '|' + m.role)
+          : '继任者';
+        m.relation = Math.round(
+          hash((core.seed || 20261218) + '|' + band + '|rel|' + m.role) * 26 - 10);
+      }
       m.stance = m.isPlayer ? '本人' : m.relation >= 12 ? '支持' : m.relation <= -8 ? '掣肘' : '中立';
     });
     return core.team;
@@ -8227,14 +8267,14 @@ matters: [], projects: []
         owner: '街道办事处、城管与商户', beneficiaries: '商圈商户与周边居民' }
     ] : band === 'city' ? [
       { id: 'leadership-city-industry', name: placeName + '产业园区整合与主导产业培育', impact: 34,
-        owner: '市发改、工信与各区县园区', beneficiaries: '园区企业与就业群众' },
+        owner: '市发改、产业部门与各区县园区', beneficiaries: '园区企业与就业群众' },
       { id: 'leadership-city-livelihood', name: placeName + '学位床位与老旧小区补短板', impact: 30,
-        owner: '市教育、卫健、民政与住建局', beneficiaries: '学位床位与老旧小区居民' },
+        owner: '市教体、卫健、民政与住建部门', beneficiaries: '学位床位与老旧小区居民' },
       { id: 'leadership-city-governance', name: placeName + '信访积案与债务风险化解', impact: 26,
         owner: '市政法委、财政局与属地区县', beneficiaries: '信访积案当事人与困难区县' }
     ] : band === 'province' ? [
       { id: 'leadership-province-strategy', name: placeName + '产业布局与区域协调战略', impact: 38,
-        owner: '省发改、工信与各地市', beneficiaries: '全省企业与就业群众' },
+        owner: '省发改、产业部门与各地市', beneficiaries: '全省企业与就业群众' },
       { id: 'leadership-province-reform', name: placeName + '改革试点扩面与营商环境', impact: 34,
         owner: '省委改革办、省直厅局与试点地市', beneficiaries: '市场主体与办事群众' },
       { id: 'leadership-province-governance', name: placeName + '债务与安全风险化解', impact: 30,
@@ -8248,9 +8288,9 @@ matters: [], projects: []
         owner: '财政金融部门、纪检监察与各省', beneficiaries: '困难省份与风险领域群众' }
     ] : [
       { id: 'leadership-' + band + '-industry', name: placeName + '产业提质与园区升级', impact: 30,
-        owner: '发改、工信与园区管委会', beneficiaries: '园区企业与就业群众' },
+        owner: '发改、产业部门与园区管委会', beneficiaries: '园区企业与就业群众' },
       { id: 'leadership-' + band + '-livelihood', name: placeName + '民生补短板工程', impact: 26,
-        owner: '教育、卫生、民政与住建部门', beneficiaries: '学位床位与老旧小区居民' },
+        owner: '教体、卫生、民政与住建部门', beneficiaries: '学位床位与老旧小区居民' },
       { id: 'leadership-' + band + '-governance', name: placeName + '基层治理与风险化解', impact: 22,
         owner: '政法、应急与属地乡镇街道', beneficiaries: '基层群众与信访积案当事人' }
     ];
@@ -14835,20 +14875,27 @@ matters: [], projects: []
     MC.archiveCore(core, 24);
     return result;
   };
+  /* 必办堵门判定（单一真源）：引擎进月前与 advanceMonth 共用。
+   * 此前只有 advanceMonth 拦、引擎 nextMonth 不看返回值就先翻日历
+   * 发薪结年，绕过 UI 调用（探针/脚本）会让日历与 core.month
+   * 永久错位、供给停在旧月（independent-probe 第 11 月「种子复演」
+   * 实为同一批供给日志被重复读到）。 */
+  MC.requiredBlocking = function (core) {
+    if (!core || !core.agenda || core.agenda.month !== core.month) return [];
+    var handledReq = core.agenda.handledMatterIds || [];
+    return (core.agenda.matterIds || []).map(function (id) {
+      return MC.findMatter(core, id);
+    }).filter(function (m) {
+      return m && m.required && handledReq.indexOf(m.id) < 0 &&
+        ['inbox','active','escalated','awaiting_authorization'].indexOf(m.status) >= 0;
+    });
+  };
   MC.advanceMonth = function (core, seed) {
     /* 必办堵门：恶化派生件未亲自定案，不进下月、不自动处置其余件。 */
-    if (core.agenda && core.agenda.month === core.month) {
-      var handledReq = core.agenda.handledMatterIds || [];
-      var blocking = (core.agenda.matterIds || []).map(function (id) {
-        return MC.findMatter(core, id);
-      }).filter(function (m) {
-        return m && m.required && handledReq.indexOf(m.id) < 0 &&
-          ['inbox','active','escalated','awaiting_authorization'].indexOf(m.status) >= 0;
-      });
-      if (blocking.length) return { blocked: true, month: core.month,
-        required: blocking.map(function (m) { return { id: m.id, title: m.title }; }),
-        autoDisposed: [], firedConsequences: [] };
-    }
+    var blocking = MC.requiredBlocking(core);
+    if (blocking.length) return { blocked: true, month: core.month,
+      required: blocking.map(function (m) { return { id: m.id, title: m.title }; }),
+      autoDisposed: [], firedConsequences: [] };
     /* 月度节奏（2026-12-21）：未亲办事项进下月时按性质自动交办/暂缓，
      * 入账并排后果回报；不强制玩家逐件清账。 */
     var autoDisposed = [];

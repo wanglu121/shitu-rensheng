@@ -2738,6 +2738,10 @@
     /* 平级交流不抹掉在现职级等待的修正；晋升、降级或重用才重新计算。 */
     var rankChanged = ST.cfg.ranks.careerLevel(s.lv) !== ST.cfg.ranks.careerLevel(from);
     if (rankChanged || pend.type === 'reuse') s.stayFix = 0;
+    /* 调动换座位：人物好感按旧班子人名记账，留着会串到新座位
+     * 同名/同职人物身上，落地即清。名册由 panel 按身份同步，
+     * 同地保留生成人名、玩家/班子席位换当前真源。 */
+    s.peopleFavor = {};
     var ENG = ST.rt && ST.rt.engine;
     if (ENG && ENG.stampTenure) ENG.stampTenure(s, rankChanged ? 'rank' : 'post');
     else { s.lvYears = 0; s.postYears = 0; }

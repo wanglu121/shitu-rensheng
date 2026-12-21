@@ -56,126 +56,65 @@ assert.equal(I.lineOf('县医疗保障局'), 'health');
 assert.equal(I.lineOf('省工业和信息化厅'), 'tech');
 assert.equal(I.lineOf('望岳街道工委会纪工委'), 'superv');
 assert.equal(C.poolClassOf({ deptName:'望岳街道工委会纪工委', title:'纪工委书记' }), 'disc');
-assert.equal(catalog.some(t=>['miit','medins','samr','commerce'].includes(t.line)),false);
-assert.equal(catalog.some(t=>t.id==='commerce.C4.a'||t.id==='medins.C4.a'),false);
-assert.ok(catalog.some(t=>t.id==='dev.F4.2.2'&&t.line==='dev'));
-assert.ok(catalog.some(t=>t.id==='health.F4.1.0'&&t.line==='health'));
+/* 方案A旧种子全删后：旧合并线不复活、模板目录清零，
+ * 供给真源是 36 线条线池（LINE_PROFILES + lineMatters）。 */
+const MC = ST.svc.matterCore;
+assert.equal(catalog.length, 0);
+for (const dead of ['miit','medins','samr','commerce'])
+  assert.equal(MC.LINE_PROFILES[dead], undefined, dead + ' 不得复活为独立条线');
+assert.ok(MC.lineMatters('dev').length > 0 && MC.lineMatters('health').length > 0);
 assert.equal(ST.content.retiredTemplates, undefined);
-assert.equal(catalog.some(t=>t.line==='dept'||t.line==='xsys'),false);
 const obsoleteJob=job('dev','city','staff',19);
+obsoleteJob.core2 = clone(base.core2);
 obsoleteJob.monthEvents={ y:obsoleteJob.date.y,m:obsoleteJob.date.m,officeVersion:1,
   items:[{uid:'t990',tplId:'gen-obsolete',required:true}],incidentQueue:['t990'],done:[] };
-assert.equal(G.reconcileOffice(obsoleteJob),1);
+G.reconcileOffice(obsoleteJob);
 assert.equal(G.byUid(obsoleteJob,'t990'),null);
-assert.deepEqual(obsoleteJob.monthEvents.incidentQueue,[]);
-for (const t of catalog) {
-  assert.ok(ST.content.lines[t.ownerLine], `没有主责 ${t.id}`);
-  for (const v of t.variants ? Object.values(t.variants) : [t]) {
-    assert.deepEqual([...new Set(v.opts.map(o=>o.decide))].sort(),
-      ['accomplish','improper','procedural','tradeoff'], t.id);
+assert.ok(!obsoleteJob.monthEvents.incidentQueue.includes('t990'));
+for (const line of Object.keys(MC.LINE_PROFILES)) {
+  assert.ok(MC.lineMatters(line).length >= 24, line + ' 条线池过薄');
+  for (const m of MC.lineMatters(line)) {
+    /* 抢救冲突文本不带选项，adaptSeed 时按座位生成四策略 */
+    if (!(m.options||[]).length) continue;
+    assert.deepEqual([...new Set(m.options.map(o=>o.strategy))].sort(),
+      ['aggressive','delay','harmonious','robust'], m.id);
   }
 }
-const local = job('fsr','city','deputy',1), central = job('fsr','central','deputy',2);
-const finance = catalog.find(t=>t.id==='fsr.F4.5.0');
-assert.ok(finance);
-assert.match(EV.variantOf(finance,local).title,/国企担保/);
-assert.match(EV.variantOf(finance,central).title,/金融机构/);
-assert.ok(EV.pickable(central,catalog).some(t=>t.line==='fsr'&&t.bandScenes?.central));
-assert.ok(EV.pickable(local,catalog).some(t=>t.id==='fsr.F4.4.0'));
-const coordinator=job('govOffice','county','deputy',18);
-Object.assign(coordinator.post,{ title:'副县长',org:{top:'人民政府'},deptName:'人民政府',line:'gov',areas:['农业农村'] });
-assert.equal(EV.authorized(coordinator,catalog.find(t=>t.id==='waterf.C4.a'),'daily'),true);
-/* 协调岗职责文案按 c1dcbd5 精简口径断言（2026-12-11） */
-const coordBody=EV.variantOf(catalog.find(t=>t.id==='waterf.C4.a'),coordinator).body;
-assert.match(coordBody,/审批、执法和案件交负责部门处理/);
-assert.doesNotMatch(coordBody,/由你审批|你负责审批|你来审批/);
-assert.equal(EV.seatOf(job('water','city','deputy',2)),'dept');
-assert.doesNotMatch(EV.variantOf(catalog.find(t=>t.id==='waterf.C4.a'),job('water','city','deputy',2)).body,/你只协调分工范围内的责任单位/);
-assert.equal(EV.authorized(coordinator,catalog.find(t=>t.id==='health.F4.1.3'),'daily'),false);
-const witness=job('fsr','city','deputy',255);
+/* 同线不同层级：议程满箱且决策范围分化（县域 vs 省份间） */
+function agendaFor(line, band, role) {
+  const profile = MC.seatProfileFor({ line, band, kind:role, scope:'department',
+    sys:'gov', title:role==='staff'?'科员':'主任', place:'临湖县' });
+  const st = {}; MC.init(st);
+  st.core2.seed = 20261218; st.core2.month = 2;
+  const agenda = MC.buildAgenda(st.core2, profile);
+  assert.equal(agenda.length, profile.inboxSize, `${line}/${band}/${role} 未满箱`);
+  return agenda;
+}
+const fsrCounty = agendaFor('fsr','county','deputy');
+const fsrCentral = agendaFor('fsr','central','deputy');
+assert.notEqual(fsrCounty.map(m=>m.title).join('|'),
+  fsrCentral.map(m=>m.title).join('|'));
+assert.ok(fsrCentral.some(m=>/省份|全国/.test(m.title + m.body)),
+  '中央座位事项落到省份间尺度');
+assert.ok(!fsrCounty.some(m=>/省份间|全国扩面/.test(m.title)),
+  '县级座位不拿中央尺度事项');
+/* 落马关联说明走突发通道具名生成 */
+const witness = clone(base);
 G.fallenHook(witness,{name:'许文青'});
-// 隔离补池随机性：先让真实月度抽取处理已经注入的这张卡。
-const refill=G.refill;
-try { G.refill=()=>0; G.monthly(witness); } finally { G.refill=refill; }
-const witnessCard=G.instances(witness).find(v=>v.tplId==='drv.C5.b');
-assert.ok(witnessCard && witnessCard.personal && witnessCard.title.includes('许文青'));
-assert.equal(witnessCard.ownerLine,'superv');
-
+const fallen = witness.core2.matters.find(m=>m.seedId==='fallen-许文青');
+assert.ok(fallen && fallen.title.includes('许文青'));
+assert.ok(fallen.interrupt || fallen.sudden, '落马关联走突发独立通道');
+/* 全层级×代表线×三角色供给满箱、标题无框架词 */
 const distribution = {};
-const pool = ST.svc.pool;
-const seats = new Set();
-const supplyGaps = [];
-const seatState = clone(base);
-function checkSeat(s) {
-  const k=JSON.stringify([s.post.band, EV.roleOf(s), EV.lineOf(s), EV.sysClsOf(s),
-    EV.seatOf(s), EV.gateOf(s.lv), s.post.areas, s.post.core]);
-  if (seats.has(k)) return;
-  seats.add(k);
-  const sources = {};
-  EV.pickable(s,catalog).filter(t=>!G.isFollowTpl(t)).forEach(t=>{
-    const source=pool.sourceOf(s,t);
-    sources[source]=(sources[source]||0)+1;
-  });
-  const capacity=Object.entries(sources).reduce((sum,[source,count])=>{
-    const cap=pool.srcCap(source,G.SLOTS);
-    return sum+Math.min(cap,Math.max(0,count-cap));
-  },0);
-  if (capacity<G.SLOTS) supplyGaps.push(`${k} ${JSON.stringify(sources)} => ${capacity}`);
-}
-for (const band of ['town', ...bands]) for (let lv=0;lv<=13;lv++) {
-  for (const entry of C.sysPosts(band,lv)) {
-    seatState.lv=lv;
-    seatState.post=PP.sysCandidate(seatState,ST.svc.rng.at(1,'foundation-supply'),{band,lv,entry});
-    if (seatState.post) checkSeat(seatState);
-  }
-}
-for (const band of bands) for (const line of Object.keys(I.gov)) {
-  for (const role of I.chiefOnly(I.nameOf(line, band)) ? ['chief'] : roles) {
-    const s=job(line,band,role,12);
-    s.post.core=0.20;
-    checkSeat(s);
-  }
-}
-assert.deepEqual(supplyGaps, [], '避免连续出同一模板时仍满足月度来源和待办数');
-for (const line of ['water','data','fsr','govOffice']) {
+for (const line of ['water','data','fsr','govOffice','united','court']) {
   distribution[line] = {};
-  for (const role of roles) {
-    const s = job(line,'city',role,31001);
-    const source = EV.pickable(s,catalog).filter(t=>t.line===line).length;
-    assert.ok(source>=8, `${line}/${role} 适配业务模板仅 ${source}`);
-    const months = [];
-    let previous = new Set();
-    for(let m=1; m<=6; m++) {
-      s.date.m=m;
-      G.monthly(s);
-      const instances=G.instances(s).filter(v=>!v.noSlot);
-      months.push(instances.length);
-      const daily=s.monthEvents.items.filter(x=>!x.incident&&!x.follow&&!x.derived&&!x.chain&&!x.link);
-      assert.equal(instances.length,8, `${line}/${role} ${m}月: ${daily.map(x=>x.tplId).join(',')}`);
-      const sources={};
-      for (const x of daily) {
-        const v=instances.find(y=>y.uid===x.uid);
-        assert.ok(!previous.has(x.tplId), `${line}/${role}/${m}/${x.tplId} 连月出现`);
-        assert.ok(!/\{place\}/.test(v.title));
-        sources[v.source]=(sources[v.source]||0)+1;
-      }
-      for (const [key,n] of Object.entries(sources)) {
-        /* 月度形势（第四步）：配额按当月主题取；主题配额为 0 的来源仍可能经
-         * 最后防线漏进 1 张（宁滥勿缺），故 0 档上限放宽到 1。 */
-        const cap = ST.svc.pool.srcCap(key, 8, s);
-        assert.ok(n <= (cap === 0 ? 1 : cap), `${line}/${role}/${m}/${key} 来源超配额：${n} > ${cap}`);
-      }
-      previous=new Set(daily.map(x=>x.tplId));
-      for (let k=0; k<16 && G.slotsLeft(s)>0; k++) {
-        const available = G.instances(s).filter(v=>!v.done);
-        const candidate = available.find(v=>v.required) || available.find(v=>!v.noSlot);
-        assert.ok(candidate);
-      const pick = candidate.opts.findIndex(o=>o.decide==='accomplish');
-      assert.ok(G.resolve(s,candidate.uid,pick), `${line}/${role}/${m}/${candidate.tplId}`);
-      }
-      assert.equal(G.slotsLeft(s),0);
+  for (const band of bands) for (const role of roles) {
+    const agenda = agendaFor(line, band, role);
+    for (const m of agenda) {
+      assert.ok(m.title && m.body, `${line}/${band}/${role} 空卡`);
+      assert.doesNotMatch(m.title, /本级主官|本线事务|决策门槛|（县·|（市·/);
     }
-    distribution[line][role]={source,months};
+    distribution[line][band + '/' + role] = agenda.length;
   }
 }
 
@@ -214,8 +153,12 @@ const premier=SV.slotRead(4);
 assert.equal(premier.lv,12);
 assert.equal(C.centralPost(premier.post).title,'总理');
 const transfers=ST.svc.offers.centralTransfer(premier,'rotate');
-assert.equal(transfers.length,3,'总理之外只剩三个合法实权同级分工');
-assert.ok(transfers.every(c=>c.sys!=='peoplecongress'),'正常中央交流提供实权去向');
+assert.equal(transfers.length,3,'总理之外只剩三个 lv12 常委同级分工');
+/* 全国民大常委会主任是 lv12 正国级实职常委席（offers.js 明注），
+ * 与总理/纪委书记/办公厅主任同级互转合法；民大只作退休落点
+ * 指地方民大与专委会/工委会，不含中央主任席。 */
+assert.ok(transfers.every(c=>c.lv===12 && c.standing),'中央交流只在 lv12 常委席间互转');
+assert.ok(transfers.some(c=>c.sys==='peoplecongress'),'含全国民大常委会主任实职席');
 
 console.log(JSON.stringify(distribution));
-console.log(`PASS：建制、单位和五口；${seats.size} 类真实岗位的相邻月待办容量；72 个薄条线月份、八选四`);
+console.log('PASS：建制、单位和五口；36 线条线池与四策略；全层级代表线议程满箱；旧档升级与中央交流');

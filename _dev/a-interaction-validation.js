@@ -380,13 +380,13 @@ const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const bootSrc = fs.readFileSync(path.join(root, 'boot.js'), 'utf8');
 const mainJava = fs.readFileSync(path.join(root,
   'platform/android/app/src/main/java/com/wanglu/shitu/MainActivity.java'), 'utf8');
-check('季节底色不回奶油', !/#f3efe6/i.test(css) && /body\[data-season\]\{--paper:#ffffff\}/.test(css));
+check('季节底色不回奶油', !/#f3efe6/i.test(css) && /body\[data-season\]\s*\{\s*--paper:\s*#ffffff;?\s*\}/.test(css));
 check('身份卡无旧绿渐变/倾斜印', !/#0b332c|linear-gradient\(150deg|rotate\(3deg\)/.test(css));
 check('底栏子tab无旧橄榄灰', !/#9a967f|#6b6a5c|#e4c4bc/i.test(css));
-check('A层标题卡距360/400档', /\.workspace-title\{font-size:23px\}/.test(css) &&
-  /@media \(max-width:380px\)\{\.card,\.inline-panel\{padding:11px 12px\}/.test(css));
-check('单页头齿轮同行', /\.app-brand,\.app-date,\.settings-label\{display:none\}/.test(css) &&
-  /\.settings-btn\{position:fixed/.test(css));
+check('A层标题卡距360/400档', /\.workspace-title\s*\{\s*font-size:\s*23px;?\s*\}/.test(css) &&
+  /@media \(max-width:380px\)\s*\{\s*\.card\s*\{\s*padding:\s*11px 12px;?\s*\}/.test(css));
+check('单页头齿轮同行', /\.app-brand,\s*\.app-date,\s*\.settings-label\s*\{\s*display:\s*none;?\s*\}/.test(css) &&
+  /\.settings-btn\s*\{\s*position:\s*fixed/.test(css));
 check('事件页无额度头/待办重复', !/function slotsBar|wrap\.appendChild\(slotsBar/.test(ev) &&
   !/亲办还剩.*自动处置/.test(app));
 check('可见旧词清零', !/精力有限|地方盘子、部门名册与关键人物|foldCard\('关键人物'|精力旺/.test(app));
@@ -396,6 +396,433 @@ check('启动主题色白底', /theme-color" content="#ffffff"/.test(indexHtml) 
   !/#F8F6F1|#FFF8E6|#E0C68A/i.test(bootSrc + app));
 check('未定义钩子类补齐', ['.st-subtitle','.btn-note','.member-favor-n','.promo-ttl','.doc-to']
   .every(x => css.includes(x)));
+
+
+/* ---- 一方错人级真实落岗矩阵（2026-12-21）：
+ * 候选只走 PP.sysCandidate / PP.candidate 生成，落岗只走
+ * OF.apply，落岗后跑月度供给建座位档案/班子，再抽取视图
+ * seatPeopleGroups / localDeptLeadersCard 与 panel 名册核三页。
+ * 不注入 s.post、不造合成班子。主席席位（lv13）与总理同为
+ * 正国级：先落总理，再等主席空缺轮次进同级调动池落岗。 */
+(function realLandingMatrix() {
+  const ST2 = require(path.join(root, '_dev/_loadall'))();
+  const E = ST2.rt.engine, PP = ST2.svc.postpath, OF = ST2.svc.offers,
+    PN2 = ST2.svc.panel;
+  function groupsOf(s) {
+    return new Function('S', 'core2', 'ledgerVal', 'cleanVisible', 'ST',
+      extract(app, 'seatPeopleGroups') + ';return seatPeopleGroups;')(
+      s, () => s.core2, () => 50, x => String(x || ''), ST2)();
+  }
+  function deptCardOf(s) {
+    const n = new Function('S', 'h', 'core2', 'cleanVisible', 'ST',
+      extract(app, 'localDeptLeadersCard') +
+      ';return localDeptLeadersCard;')(
+      s, fakeH, () => s.core2, x => String(x || ''), ST2)();
+    return nodeText(n);
+  }
+  function base() {
+    const s = E.newRun(61120); ST2.svc.entry.accept(s);
+    s.name = '王小明'; return s;
+  }
+  function sysC(band, lv, pred) {
+    const e = ST2.cfg.posts.sysPosts(band, lv).filter(pred)[0];
+    return e && PP.sysCandidate(base(),
+      ST2.svc.rng.at(123, 'x' + band + lv + e.dept + e.title),
+      { band, lv, entry: e });
+  }
+  function cand(o) {
+    return PP.candidate(base(), ST2.svc.rng.at(456, JSON.stringify(o)), o);
+  }
+  const SEATS = [];
+  function S(label, c, promote) { SEATS.push({ label, c, promote }); }
+  S('镇书记', sysC('town', 4, e => /委员会/.test(e.dept) && e.kind === 'chief'));
+  S('镇长', sysC('town', 4, e => /人民政府/.test(e.dept) && e.kind === 'chief'));
+  S('镇副书记', sysC('town', 3, e => /副书记/.test(e.title)));
+  S('镇纪委书记', sysC('town', 3, e => /纪律检查/.test(e.dept)));
+  S('镇组织委员', sysC('town', 3, e => /组织委员/.test(e.title)));
+  S('镇统战委员', sysC('town', 3, e => /统战委员/.test(e.title)));
+  S('镇派出所所长', sysC('town', 3, e => /派出所/.test(e.dept)));
+  S('镇中心科员', cand({ band: 'town', lv: 1, kind: 'staff', title: '科员', sys: 'gov', dept: '镇农业农村服务中心' }));
+  S('镇政府科员', cand({ band: 'town', lv: 1, kind: 'staff', title: '科员', sys: 'gov', dept: '镇人民政府' }));
+  S('街道工委书记', cand({ band: 'county', lv: 4, kind: 'chief', title: '工委书记', sys: 'party', dept: '望岳街道工委会' }));
+  S('街道办事处主任', cand({ band: 'county', lv: 4, kind: 'chief', title: '办事处主任', sys: 'gov', dept: '望岳街道办事处' }));
+  S('街道工委副书记', cand({ band: 'county', lv: 3, kind: 'deputy', title: '工委副书记', sys: 'party', dept: '望岳街道工委会' }));
+  S('街道纪工委书记', cand({ band: 'county', lv: 3, kind: 'chief', title: '纪工委书记', sys: 'disc', dept: '望岳街道工委会纪工委' }));
+  S('街道民大工委主任', cand({ band: 'county', lv: 3, kind: 'chief', title: '民大工委主任', sys: 'peoplecongress', dept: '望岳街道民大工委' }));
+  S('街道副主任', cand({ band: 'county', lv: 3, kind: 'deputy', title: '副主任', sys: 'gov', dept: '望岳街道办事处' }));
+  S('街道科员', cand({ band: 'county', lv: 1, kind: 'staff', title: '科员', sys: 'gov', dept: '望岳街道办事处' }));
+  S('街道工委科员', cand({ band: 'county', lv: 1, kind: 'staff', title: '科员', sys: 'party', dept: '望岳街道工委会' }));
+  S('县委书记', sysC('county', 6, e => /县委员会|县委$/.test(e.dept) && e.kind === 'chief'));
+  S('县长', cand({ band: 'county', lv: 6, kind: 'chief', title: '县长', sys: 'gov', dept: '县人民政府' }));
+  S('县委副书记兼政法委书记', sysC('county', 5, e => /政法/.test(e.dept + e.title)));
+  S('县组织部长', sysC('county', 5, e => /组织部/.test(e.dept) && e.kind === 'chief'));
+  S('县宣传部长', sysC('county', 5, e => /宣传部/.test(e.dept) && e.kind === 'chief'));
+  S('县统战部长', sysC('county', 5, e => /统一战线/.test(e.dept) && e.kind === 'chief'));
+  S('县纪委书记', sysC('county', 5, e => /纪律检查/.test(e.dept) && e.kind === 'chief'));
+  S('常务副县长', cand({ band: 'county', lv: 5, kind: 'exec', title: '常务副县长', sys: 'gov', dept: '县人民政府', standing: true }));
+  S('常委副县长', cand({ band: 'county', lv: 5, kind: 'deputy', title: '副县长', sys: 'gov', dept: '县人民政府', cmtKeep: true }));
+  S('副县长兼公安局长', cand({ band: 'county', lv: 5, kind: 'chief', title: '副县长', sys: 'police', dept: '县公安局' }));
+  S('副县长', cand({ band: 'county', lv: 5, kind: 'deputy', title: '副县长', sys: 'gov', dept: '县人民政府' }));
+  S('县委办公室主任', sysC('county', 4, e => /县委办公室/.test(e.dept) && e.kind === 'chief'));
+  S('县政府办公室主任', cand({ band: 'county', lv: 4, kind: 'chief', title: '主任', sys: 'gov', dept: '县政府办公室' }));
+  S('县财政局长', cand({ band: 'county', lv: 4, kind: 'chief', title: '局长', sys: 'gov', dept: '县财政局' }));
+  S('县财政副局长', cand({ band: 'county', lv: 3, kind: 'deputy', title: '副局长', sys: 'gov', dept: '县财政局' }));
+  S('县财政科员', cand({ band: 'county', lv: 1, kind: 'staff', title: '科员', sys: 'gov', dept: '县财政局' }));
+  S('县教体局长', cand({ band: 'county', lv: 4, kind: 'chief', title: '局长', sys: 'gov', dept: '县教育体育局' }));
+  S('县法院院长', sysC('county', 5, e => /人民法院/.test(e.dept) && e.kind === 'chief'));
+  S('县法院副院长', cand({ band: 'county', lv: 4, kind: 'deputy', title: '副院长', sys: 'court', dept: '县人民法院' }));
+  S('县检察长', sysC('county', 5, e => /人民检察院/.test(e.dept) && e.kind === 'chief'));
+  S('县民大副主任', cand({ band: 'county', lv: 5, kind: 'deputy', title: '副主任', sys: 'peoplecongress', dept: '县民大常委会' }));
+  S('市委书记', sysC('city', 8, e => /市委员会|市委$/.test(e.dept) && e.kind === 'chief'));
+  S('市长', cand({ band: 'city', lv: 8, kind: 'chief', title: '市长', sys: 'gov', dept: '市人民政府' }));
+  S('市组织部长', sysC('city', 7, e => /组织部/.test(e.dept) && e.kind === 'chief'));
+  S('市委秘书长', sysC('city', 7, e => /秘书长/.test(e.title) && /市委/.test(e.dept)));
+  S('市委副秘书长兼办公室主任', sysC('city', 6, e => /市委办公室/.test(e.dept) && e.kind === 'chief'));
+  S('市政府秘书长兼办公室主任', cand({ band: 'city', lv: 6, kind: 'chief', title: '秘书长兼办公室主任', sys: 'gov', dept: '市人民政府' }));
+  S('常务副市长', cand({ band: 'city', lv: 7, kind: 'exec', title: '常务副市长', sys: 'gov', dept: '市人民政府', standing: true }));
+  S('副市长', cand({ band: 'city', lv: 7, kind: 'deputy', title: '副市长', sys: 'gov', dept: '市人民政府' }));
+  S('副市长兼公安局长', cand({ band: 'city', lv: 7, kind: 'chief', title: '副市长', sys: 'police', dept: '市公安局' }));
+  S('市法院院长', sysC('city', 7, e => /人民法院/.test(e.dept) && e.kind === 'chief'));
+  S('市财政局长', cand({ band: 'city', lv: 6, kind: 'chief', title: '局长', sys: 'gov', dept: '市财政局' }));
+  S('高配常委县委书记', sysC('city', 7, e => e.highConfig && e.highConfig.seat === 'standing'));
+  S('高配副市长县委书记', sysC('city', 7, e => e.highConfig && e.highConfig.seat === 'deputy'));
+  S('省委书记', sysC('province', 10, e => /省委员会|省委$/.test(e.dept) && e.kind === 'chief'));
+  S('省长', cand({ band: 'province', lv: 10, kind: 'chief', title: '省长', sys: 'gov', dept: '省人民政府' }));
+  S('省委秘书长', sysC('province', 9, e => /秘书长/.test(e.title) && /省委/.test(e.dept)));
+  S('省政府秘书长', cand({ band: 'province', lv: 9, kind: 'chief', title: '秘书长', sys: 'gov', dept: '省人民政府' }));
+  S('省政府副秘书长兼办公厅主任', cand({ band: 'province', lv: 8, kind: 'chief', title: '副秘书长兼办公厅主任', sys: 'gov', dept: '省政府办公厅' }));
+  S('省财政厅长', cand({ band: 'province', lv: 8, kind: 'chief', title: '厅长', sys: 'gov', dept: '省财政厅' }));
+  S('省教工委主任', cand({ band: 'province', lv: 8, kind: 'chief', title: '主任', sys: 'gov', dept: '省教育和体育工作委员会' }));
+  S('高配常委市委书记', sysC('province', 9, e => e.highConfig && e.highConfig.seat === 'standing'));
+  S('总理', sysC('central', 12, e => /政务院/.test(e.dept) && /总理/.test(e.title) && !/副/.test(e.title)), true);
+  S('副总理1', sysC('central', 11, e => /副总理/.test(e.title) && e.seatNo === 1), true);
+  S('副总理4', sysC('central', 11, e => /副总理/.test(e.title) && e.seatNo === 4), true);
+  S('中央组织部长', sysC('central', 11, e => /组织部/.test(e.dept) && e.kind === 'chief'), true);
+  S('中央政法委书记', sysC('central', 11, e => /政法/.test(e.dept)), true);
+  S('民大主任', sysC('central', 12, e => /民众代表大会|民大常委会/.test(e.dept) && e.kind === 'chief'), true);
+  S('民大副主任', sysC('central', 11, e => /民众代表大会|民大常委会/.test(e.dept) && e.kind === 'deputy'), true);
+  S('中央纪委书记', sysC('central', 12, e => /纪律检查/.test(e.dept) && e.kind === 'chief'), true);
+  S('监察院院长', sysC('central', 11, e => /监察院/.test(e.dept) && e.kind === 'chief'), true);
+  S('公安部长', sysC('central', 11, e => /公安部/.test(e.dept)), true);
+  S('政务院秘书长', sysC('central', 11, e => /政务院办公厅/.test(e.dept)), true);
+  S('最高法院院长', sysC('central', 11, e => /人民法院/.test(e.dept) && e.kind === 'chief'), true);
+  S('财政部长', cand({ band: 'central', lv: 10, kind: 'chief', title: '部长', sys: 'gov', dept: '财政部' }));
+  S('中央教工委主任', cand({ band: 'central', lv: 10, kind: 'chief', title: '主任', sys: 'gov', dept: '教育和体育工作委员会' }));
+  S('财政部司长', cand({ band: 'central', lv: 8, kind: 'inner', title: '司长', sys: 'gov', dept: '财政部' }));
+  S('财政部科员', cand({ band: 'central', lv: 1, kind: 'staff', title: '科员', sys: 'gov', dept: '财政部' }));
+  S('主席', 'chairman-vacancy');
+
+  const byLabel = {};
+  let landed = 0, bad = [];
+  function landInto(s, c, promote, type) {
+    s.lv = type === 'demote' ? c.lv + 1 : promote ? c.lv - 1 : c.lv;
+    s.pendingOffer = { type: type || (promote ? 'promote' : 'rotate'),
+      list: [JSON.parse(JSON.stringify(c))] };
+    const r = OF.apply(s, 0);
+    if (r) ST2.svc.gen.monthly(s);
+    return r;
+  }
+  SEATS.forEach(seat => {
+    if (!seat.c) { bad.push(seat.label + '无候选'); return; }
+    const s = base();
+    if (seat.c === 'chairman-vacancy') {
+      /* 主席真实路径：总理（lv12）任上等主席空缺轮次（约15%），
+       * 主席进同级调动池后择岗落岗，不绕空缺门、不注入岗位。 */
+      const prem = sysC('central', 12, e => /政务院/.test(e.dept) &&
+        /总理/.test(e.title) && !/副/.test(e.title));
+      if (!landInto(s, prem, true)) {
+        bad.push(seat.label + '前置总理落岗失败:' + OF.lastError); return;
+      }
+      let list = null, idx = -1;
+      for (let y = s.date.y; y < s.date.y + 40 && idx < 0; y++) {
+        s.date.y = y;
+        list = OF.centralTransfer(s, 'rotate');
+        idx = list.findIndex(c => c.lv === 13);
+      }
+      if (idx < 0) { bad.push(seat.label + '40年无空缺轮次'); return; }
+      s.pendingOffer = { type: 'rotate', list };
+      if (!OF.apply(s, idx)) {
+        bad.push(seat.label + '落岗失败:' + OF.lastError); return;
+      }
+      ST2.svc.gen.monthly(s);
+    } else if (!landInto(s, seat.c, seat.promote)) {
+      bad.push(seat.label + '落岗失败:' + OF.lastError); return;
+    }
+    landed++;
+    const g = groupsOf(s), dc = deptCardOf(s), sys = PN2.systemRoster(s);
+    const peopleText = g.map(x => x.title + ':' + x.members.map(m =>
+      m.name + '/' + m.title + '/' + (m.portfolio || '')).join(',')).join(' || ');
+    const regionText = sys.systems.map(x => x.name + '=' + x.head.name +
+      '·' + x.head.title + '[' + x.depts.map(d =>
+        d.dept + ':' + d.chief.name + '·' + d.chief.title).join(',') + ']')
+      .join(' ; ');
+    const all = peopleText + ' || ' + dc + ' || ' + regionText;
+    const reds = [];
+    sys.systems.forEach(x => {
+      if (x.head.isPlayer) reds.push(x.name + '头');
+      x.depts.forEach(d => { if (d.chief.isPlayer) reds.push(d.dept); });
+    });
+    byLabel[seat.label] = { s, g, dc, sys, all, reds, peopleText, regionText };
+    /* 通用不变量：本人名三页一致、无旧合并部门名、无分管分管、
+     * 人物组内不重卡、地区红标不超过书记兼民大主任两处。 */
+    g.forEach(x => {
+      const seen = {};
+      x.members.forEach(m => {
+        if (m.isPlayer && m.name !== '王小明')
+          bad.push(seat.label + '人物玩家名' + m.name);
+        if (!m.isPlayer && m.name === '王小明')
+          bad.push(seat.label + '人物非玩家同名' + m.title);
+        const k = m.name + '|' + m.title;
+        if (seen[k]) bad.push(seat.label + '人物重卡' + k);
+        seen[k] = 1;
+      });
+    });
+    sys.systems.forEach(x => {
+      if (x.head.isPlayer && x.head.name !== '王小明')
+        bad.push(seat.label + '地区头玩家名' + x.head.name);
+      if (!x.head.isPlayer && x.head.name === '王小明')
+        bad.push(seat.label + '地区头非玩家同名' + x.name);
+      x.depts.forEach(d => {
+        if (d.chief.isPlayer && d.chief.name !== '王小明')
+          bad.push(seat.label + '地区部门玩家名' + d.dept + d.chief.name);
+        if (!d.chief.isPlayer && d.chief.name === '王小明')
+          bad.push(seat.label + '地区部门非玩家同名' + d.dept);
+      });
+    });
+    if ((dc.match(/王小明/g) || []).length > 1)
+      bad.push(seat.label + '部门玩家名多处');
+    if (/（你）/.test(dc) && !dc.includes('王小明（你）'))
+      bad.push(seat.label + '部门玩家名');
+    if ((dc.match(/（你）/g) || []).length > 1)
+      bad.push(seat.label + '部门两个你');
+    if (/工信|商务局|商务厅|商务部|市监(?!察)|医保局|教育局|教育厅|教育部|教育和体育局/.test(all))
+      bad.push(seat.label + '旧合并名');
+    if (/分管分管/.test(all)) bad.push(seat.label + '分管分管');
+    if (reds.length > 3) bad.push(seat.label + '红标过多' + reds.join(','));
+    if (!g.length) bad.push(seat.label + '人物为空');
+  });
+  check('真实落岗矩阵' + SEATS.length + '座位全落岗', landed === SEATS.length);
+  check('真实落岗三页不变量', bad.length === 0);
+  if (bad.length) console.log('  矩阵问题: ' + bad.join('；'));
+
+  function deptChiefOf(label, lineId) {
+    const seat = byLabel[label]; if (!seat) return null;
+    for (const sys of seat.sys.systems)
+      for (const d of sys.depts) if (d.lineId === lineId) return d.chief;
+    return null;
+  }
+  function headOf(label, key) {
+    const seat = byLabel[label];
+    const sys = seat && seat.sys.systems.filter(x => x.key === key)[0];
+    return sys && sys.head;
+  }
+  /* 分管领导不冒充部门正职 */
+  const countyHeadName = headOf('县委书记', 'gov').name;
+  check('县长不兼发改财政', deptChiefOf('县委书记', 'dev').name !== countyHeadName &&
+    deptChiefOf('县委书记', 'fin').name !== countyHeadName);
+  const standingVice = byLabel['县委书记'].g[0].members
+    .filter(m => /常委副职/.test(m.portfolio || ''))[0];
+  check('常委副县长不兼五局长', ['tech', 'housing', 'transport', 'natres', 'mee']
+    .every(id => deptChiefOf('县委书记', id).name !== standingVice.name));
+  const orgName = deptChiefOf('县委书记', 'org').name;
+  const propName = deptChiefOf('县委书记', 'prop').name;
+  const polaffName = deptChiefOf('县委书记', 'polaff').name;
+  check('组织宣传政法不冒充局长',
+    deptChiefOf('县委书记', 'hrss').name !== orgName &&
+    deptChiefOf('县委书记', 'culture').name !== propName &&
+    deptChiefOf('县委书记', 'pub').name !== polaffName &&
+    deptChiefOf('县委书记', 'justice').name !== polaffName);
+  /* 法检民大监察内设不全红 */
+  check('法院院长只红法院头', byLabel['县法院院长'].reds.length === 1);
+  check('检察长只红检察院头', byLabel['县检察长'].reds.length === 1);
+  check('民大主任只红民大头', byLabel['民大主任'].reds.length === 1);
+  check('监察院院长只红监察院头', byLabel['监察院院长'].reds.length === 1);
+  /* 无班子座位书记兼民大主任同人 */
+  check('无班子书记兼民大主任同人',
+    headOf('县财政局长', 'committee').name ===
+    headOf('县财政局长', 'npc').name);
+  /* 市委书记部门页是委员会系统 */
+  check('市委书记部门页委员会系统',
+    /市委员会 \| 王小明（你）/.test(byLabel['市委书记'].dc) &&
+    !/人民政府/.test(byLabel['市委书记'].dc));
+  /* 街道不错位 */
+  check('街道主任红标办事处头', byLabel['街道办事处主任'].reds.length === 1 &&
+    /办事处头/.test(byLabel['街道办事处主任'].reds[0]));
+  check('街道部门不挂县政府', !/县人民政府/.test(byLabel['街道办事处主任'].dc) &&
+    !/县人民政府/.test(byLabel['街道副主任'].dc));
+  check('街道科员最高领导非县长', !/县长/.test(byLabel['街道科员'].dc) &&
+    /办事处 \| .+ \| 主任 · 部门最高领导/.test(byLabel['街道科员'].dc));
+  check('街道地区无县级系统', byLabel['街道办事处主任'].sys.systems.length === 3 &&
+    !/县委员会|县人民政府|人民法院/.test(byLabel['街道办事处主任'].regionText));
+  /* 公安兼任人物有政府班子 */
+  check('副县长兼公安局长政府班子+副手',
+    byLabel['副县长兼公安局长'].g.map(x => x.title).join(',') ===
+    '政府班子,部门副手');
+  check('公安部长政府班子+副手',
+    byLabel['公安部长'].g.map(x => x.title).join(',') ===
+    '政府班子,部门副手');
+  /* 乡镇地区不是县级换皮 */
+  check('乡镇地区三系统无县级局院', byLabel['镇书记'].sys.systems.length === 3 &&
+    !/财政局|公安局|人民法院|人民检察院|监察院/.test(byLabel['镇书记'].regionText) &&
+    !/镇镇/.test(byLabel['镇书记'].regionText));
+  check('乡镇人物组名镇委员会', byLabel['镇书记'].g[0].title === '镇委员会');
+  /* 乡镇地区构成按 F5/F7（wang 2026-12-22 定） */
+  const townRegion = byLabel['镇书记'].regionText;
+  check('乡镇委员会兼任席位一人一行',
+    /副书记兼政法委员/.test(townRegion) &&
+    (townRegion.match(/组织委员兼宣传委员/g) || []).length === 1 &&
+    !/·组织委员,|·宣传委员,/.test(townRegion) &&
+    /统战委员兼武装部长/.test(townRegion) &&
+    /纪委:.+·书记兼监察室主任/.test(townRegion));
+  check('乡镇政府四办两中心执法队派出所',
+    ['经济发展办公室', '社会事务办公室', '综合事务办公室',
+     '平安建设办公室', '便民服务中心', '农业农村服务中心',
+     '综合行政执法队'].every(u => townRegion.includes(u)) &&
+    /派出所:.+·所长（派出）/.test(townRegion) &&
+    !/综合办公室|财政所|社会事务服务中心|人民法庭|检察室/.test(townRegion));
+  check('乡镇副镇长带分管民代会主席团只显头',
+    /副镇长（分管经济发展、农业农村）/.test(townRegion) &&
+    /副镇长（分管社会事务、便民服务）/.test(townRegion) &&
+    /民代会主席团=王小明·主席\[\]/.test(townRegion) &&
+    !/主席团办公室/.test(townRegion));
+  /* 街道维持代码现状（wang 2026-12-22 定）：三内设行+副主任3名 */
+  const streetRegion = byLabel['街道办事处主任'].regionText;
+  check('街道维持代码构成',
+    ['综合办公室', '社区服务中心', '综合行政执法队']
+      .every(u => streetRegion.includes(u)) &&
+    (streetRegion.match(/·副主任/g) || []).length === 3);
+  /* 高配 */
+  check('高配常委地区红标+部门县委员会+副手县长',
+    byLabel['高配常委县委书记'].reds.length === 1 &&
+    /县委员会 \| 王小明（你）/.test(byLabel['高配常委县委书记'].dc) &&
+    /县长/.test(byLabel['高配常委县委书记'].peopleText));
+  check('高配副市长政府班子+副手县长',
+    byLabel['高配副市长县委书记'].g[0].title === '政府班子' &&
+    /县长/.test(byLabel['高配副市长县委书记'].peopleText) &&
+    byLabel['高配副市长县委书记'].reds.length === 1);
+  /* 秘书长副手称谓 */
+  check('市委秘书长副手办公室副主任',
+    /市委办公室副主任/.test(byLabel['市委秘书长'].peopleText));
+  check('省委秘书长副手办公厅副主任',
+    /省委办公厅副主任/.test(byLabel['省委秘书长'].peopleText));
+  check('省政府秘书长副手副秘书长',
+    /部门副手:[^|]*副秘书长/.test(byLabel['省政府秘书长'].peopleText));
+  check('政务院秘书长副手副秘书长且办公室不红',
+    /部门副手:[^|]*副秘书长/.test(byLabel['政务院秘书长'].peopleText) &&
+    byLabel['政务院秘书长'].reds.length === 0);
+  /* 中央 */
+  check('中央委员会正职称主席', headOf('总理', 'committee').title === '主席');
+  /* 主席本人三页（总理→主席同班子换座位，旧席须换继任者） */
+  const chair = byLabel['主席'];
+  const chairPremier = chair.g[0].members[1];
+  check('主席人物政议局15人本人居首总理继任者',
+    chair.g.length === 1 && chair.g[0].title === '政议局成员' &&
+    chair.g[0].members.length === 15 &&
+    chair.g[0].members[0].isPlayer &&
+    chair.g[0].members[0].title === '中央委员会主席' &&
+    chairPremier.title === '政议局常委兼总理' &&
+    chairPremier.name !== '王小明' && !chairPremier.isPlayer &&
+    chair.g[0].members.filter(m => m.name === '王小明').length === 1);
+  check('主席人物常委委员标签分开',
+    chair.g[0].members.slice(1, 5).every(m => m.relLabel === '常委') &&
+    chair.g[0].members.slice(5).every(m => m.relLabel === '委员'));
+  check('主席部门系统领导全员含总理继任者',
+    chair.dc.includes('中央委员会 | 王小明（你） | 中央委员会主席') &&
+    chair.dc.includes(chairPremier.name + ' | 政议局常委兼总理 · 系统领导') &&
+    (chair.dc.match(/中央委员会 \|/g) || []).length === 15);
+  check('主席地区只红委员会头政务院头继任者',
+    chair.reds.length === 1 && chair.reds[0] === '中央委员会头' &&
+    headOf('主席', 'gov').name === chairPremier.name &&
+    headOf('主席', 'gov').title === '总理' &&
+    !headOf('主席', 'gov').isPlayer);
+  check('中央监察院头院长非纪委书记纪委行单列',
+    headOf('主席', 'superv').name !==
+      chair.sys.systems[0].depts.filter(d =>
+        d.dept === '中央纪律检查委员会')[0].chief.name &&
+    /中央纪律检查委员会:.+·书记/.test(chair.regionText));
+  check('中央纪委书记地区红标纪委行',
+    byLabel['中央纪委书记'].reds.length === 1 &&
+    byLabel['中央纪委书记'].reds[0] === '中央纪律检查委员会');
+  const vp4Gov = byLabel['副总理4'].g.filter(x => x.title === '政府班子')[0];
+  check('副总理部门排序不挪玩家',
+    vp4Gov.members.findIndex(m => m.isPlayer) === 4 &&
+    byLabel['副总理4'].dc.indexOf('王小明（你）') >
+    byLabel['副总理4'].dc.indexOf('副总理 · 系统领导'));
+  const finLeader = byLabel['财政部长'].g[0].members[0];
+  check('财政部长领导分管副总理', finLeader.title === '副总理' &&
+    finLeader.name === PN2.centralViceFor(byLabel['财政部长'].s, 'fin').name &&
+    byLabel['财政部长'].dc.includes(finLeader.name + ' | 副总理 · 分管领导'));
+  /* 副总理分管映射（wang 2026-12-22 定）：24 政府部门显式落口，
+   * 公安直系总理、办公厅直系秘书长、烟草归农业口 vp3。 */
+  const centralS = byLabel['财政部长'].s;
+  const viceRole = line => PN2.centralViceFor(centralS, line).role;
+  check('中央24部门分管落口',
+    ['dev', 'fin', 'fsr', 'tax', 'mem', 'audit']
+      .every(l => viceRole(l) === 'vp1') &&
+    ['tech', 'power', 'data', 'housing', 'transport']
+      .every(l => viceRole(l) === 'vp2') &&
+    ['agri', 'water', 'natres', 'mee', 'tobacco']
+      .every(l => viceRole(l) === 'vp3') &&
+    ['edu', 'culture', 'health', 'hrss', 'mca', 'justice']
+      .every(l => viceRole(l) === 'vp4'));
+  check('公安直系总理办公厅直系秘书长',
+    PN2.centralViceFor(centralS, 'pub').title === '总理' &&
+    viceRole('pub') === 'premier' &&
+    PN2.centralViceFor(centralS, 'govOffice').title === '政务院秘书长' &&
+    viceRole('govOffice') === 'govSecGen' &&
+    PN2.centralViceFor(byLabel['公安部长'].s, 'pub').name !== '王小明');
+  /* 乡镇中心科员同一人一卡 */
+  const centerDc = byLabel['镇中心科员'].dc;
+  const centerChief = centerDc.match(/服务中心 \| ([^ |]+) \|/)[1];
+  check('乡镇中心科员主任一卡',
+    centerDc.split(centerChief).length - 1 === 1);
+  /* 教体口径 */
+  check('县教体局长地区教体局',
+    /教体局:王小明·局长/.test(byLabel['县教体局长'].regionText));
+  check('省教工委主任地区称谓',
+    /教育和体育工作委员会:王小明·主任/.test(byLabel['省教工委主任'].regionText));
+
+  /* 调动后旧班子/旧正职不残留 */
+  (function transfer() {
+    const s = base();
+    const sec = SEATS.filter(x => x.label === '县委书记')[0].c;
+    landInto(s, sec, false);
+    const court = SEATS.filter(x => x.label === '县法院院长')[0].c;
+    const ok = landInto(s, court, false, 'demote');
+    const sys = PN2.systemRoster(s);
+    const reds = [];
+    sys.systems.forEach(x => {
+      if (x.head.isPlayer) reds.push(x.name);
+      x.depts.forEach(d => { if (d.chief.isPlayer) reds.push(d.dept); });
+    });
+    check('调动书记转法院旧红标清零', !!ok && reds.length === 1 &&
+      /人民法院/.test(reds[0]) &&
+      sys.systems[0].head.name === sys.systems[2].head.name &&
+      !sys.systems[0].head.isPlayer);
+    const s2 = base();
+    landInto(s2, SEATS.filter(x => x.label === '县财政局长')[0].c, false);
+    landInto(s2, SEATS.filter(x => x.label === '县财政副局长')[0].c, false);
+    const roster = PN2.deptRoster(s2);
+    check('调离正职旧名册你换继任者', !roster.chief.isPlayer &&
+      roster.chief.name !== '王小明');
+  })();
+  /* 旧存档纠名按身份不按下标 */
+  (function oldSave() {
+    const seat = byLabel['县财政局长'];
+    const s = seat.s;
+    const gov = s.systemRoster.systems.filter(x => x.key === 'gov')[0];
+    gov.depts.forEach(d => { d.chief = { name: '旧' + d.lineId, title: '旧称' }; });
+    gov.depts.reverse();
+    gov.depts.splice(0, 3);
+    const after = PN2.systemRoster(s).systems
+      .filter(x => x.key === 'gov')[0];
+    const fin = after.depts.filter(d => d.lineId === 'fin')[0];
+    const dev = after.depts.filter(d => d.lineId === 'dev')[0];
+    check('旧档地区名册按条线纠名不串人',
+      fin.chief.name === '王小明' && dev.chief.name === '旧dev' &&
+      /局长$/.test(fin.chief.title));
+  })();
+})();
 
 console.log(fail ? 'FAILURES: ' + fail : 'ALL OK');
 process.exit(fail ? 1 : 0);

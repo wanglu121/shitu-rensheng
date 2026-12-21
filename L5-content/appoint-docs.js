@@ -1699,7 +1699,7 @@
     var files = seq.seq.map(function (type, i) {
       var body = bodyOf(candState(s, c), type, c);
       return {
-        label: seq.seq.length > 1 ? ('【文件' + labelSet[i] + '】') : '【任命文件】',
+        label: '任免文件',
         type: type,
         org: AP.orgName(s, type, c),
         docTitle: AP.docTitle(s, type, c),
@@ -1782,7 +1782,7 @@
     if (f11) {
       if (!f11.boards.length) return null;
       var name = s.name || '该同志', org0 = '中央委员会';
-      return { label:'【文件附】', type:'GB', org:org0, docNo:AP.boardDocNo(s,c),
+      return { label:'组委会任免文件', type:'GB', org:org0, docNo:AP.boardDocNo(s,c),
         docTitle:'关于' + name + '同志组委会任职的通知', seal:'委员会（印章）', red:null,
         body:'经' + org0 + '批准：\n' + f11.boards.map(function (b) {
           return '　　' + name + '同志任' + b + '。';
@@ -1856,7 +1856,7 @@
       (seat === '主任' ? '主持组委会全面工作。' : '在组委会中按分工履行职责。') + '\n' +
       '　　组委会会议一般每月召开一次，讨论干部任免事项须三分之二以上成员到会。';
     return {
-      label: '【文件附】',
+      label: '组委会任免文件',
       type: 'GB',
       org: approver,
       docTitle: '关于' + nm + '同志任' + org + '组委会' + seatText + '的通知',
@@ -1888,7 +1888,7 @@
       '　　该同志作为驻在单位组委会成员，参加组委会会议，履行监督职责。';
     var code = (band === 'central') ? '中纪' : shortPlace(self) + '纪';
     return {
-      label: '【文件附】', type: 'JW', org: approver,
+      label: '派驻任免文件', type: 'JW', org: approver,
       docTitle: '关于' + nm + '同志任' + org + '纪检监察组组长的通知',
       docNo: code + '任〔' + y + '〕' + n + '号',
       seal: '纪律检查委员会（印章）',
@@ -1966,11 +1966,11 @@
     });
     var CN = ['一', '二', '三', '四', '五', '六'];
     files.forEach(function (f, i) {
-      f.label = files.length > 1 ? ('【文件' + (CN[i] || '附') + '】') : '【任命文件】';
+      f.label = '任免文件';
     });
     var bd = AP.boardDoc(s, c);
     if (bd) {
-      bd.label = '【文件' + (CN[files.length] || '附') + '】';
+      bd.label = '组委会任免文件';
       files.push(bd);
     }
     return {
@@ -2015,10 +2015,10 @@
     var bd = AP.boardDoc(s, c);
     if (bd) {
       var CN = ['一', '二', '三', '四', '五', '六'];
-      bd.label = '【文件' + (CN[pack.files.length] || '附') + '】';
+      bd.label = '组委会任免文件';
       pack.board = bd;
       pack.files = pack.files.concat([bd]);
-      pack.note = (pack.note ? pack.note + '；' : '') + '另附组委会（组委会）任免，由批准设立的委员会发文';
+      pack.note = (pack.note ? pack.note + '；' : '') + '另附组委会任免，由批准设立的委员会发文';
     }
     return pack;
   };

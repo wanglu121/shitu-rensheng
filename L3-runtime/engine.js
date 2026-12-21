@@ -327,6 +327,18 @@
      * 下一次推进先补齐终局结算，不让结局卡读到半成品。 */
     if (s.over) { E.finalizeOver(s); return { state: s, log: log, yearEnd: null, over: s.over }; }
 
+    /* 必办堵门在引擎层先拦（与 UI 守卫同口径）：未亲自定案不进下月。
+     * 必须在翻日历/发薪/年结之前判定——此前只靠 UI 拦、advanceMonth
+     * 返回 blocked 被忽略，绕过 UI 调用会让日历前进而供给停在旧月，
+     * 两边永久错位且重复发薪。 */
+    if (s.core2 && ST.svc.matterCore && ST.svc.matterCore.requiredBlocking) {
+      var blockingReq = ST.svc.matterCore.requiredBlocking(s.core2);
+      if (blockingReq.length) return { state: s, log: log, yearEnd: null,
+        over: null, blocked: true,
+        required: blockingReq.map(function (m) {
+          return { id: m.id, title: m.title }; }) };
+    }
+
     if (ST.svc.career) ST.svc.career.observe(s);
     s.date.m++;
     s.stats.months++;

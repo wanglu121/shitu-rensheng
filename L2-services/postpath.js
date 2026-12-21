@@ -998,7 +998,7 @@
 
   /* 经济档中文（3.1.2） */
   PP.tierLabel = function (tier) {
-    return { T1: '发达', T2: '中等', T3: '欠发达' }[tier] || '';
+    return { T1: '发达', T2: '平稳', T3: '欠发达' }[tier] || '';
   };
 
   /* 地域风味中文（P0178 六风味，与地名语素同源） */
@@ -1033,8 +1033,8 @@
     var fav = (s.worldAxis && s.worldAxis.flavor) || PP.flavorOf(s.seed, p.band);
     var ft = PP.flavorLabel(fav);
     var parts = [];
-    if (tier) parts.push('经济' + PP.tierLabel(tier) + '（' + tier + '档）');
-    if (ft) parts.push('风味 · ' + ft);
+    if (tier) parts.push('经济' + PP.tierLabel(tier));
+    if (ft) parts.push(ft);
     if (!parts.length) return bits.join(' · ');
     return bits.join(' · ') + '（' + parts.join('，') + '）';
   };
@@ -1075,7 +1075,7 @@
      * 风味描述必须跟它走；候选岗尚未定薪（无 s.pay.region 可用）时才回落到地名哈希。 */
     var tier = (s.pay && s.pay.region) ? s.pay.region
       : PP.tierOfPlace(subj || p.deptName || band);
-    var tierLine = tier === 'T1' ? '经济发达' : (tier === 'T3' ? '欠发达' : '经济中等');
+    var tierLine = tier === 'T1' ? '经济发达' : (tier === 'T3' ? '经济欠发达' : '经济平稳');
     var M = {
       coastal: '沿海开放早，商贸与港口物流活跃，外资外贸日盛',
       plains: '一马平川，粮棉油与种粮大县密集，人口稠密',
