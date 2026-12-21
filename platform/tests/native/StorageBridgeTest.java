@@ -30,13 +30,16 @@ public final class StorageBridgeTest {
         String key = "st.save.v1.auto";
         File file = new File(root, "saves/" + fileNameOf(key));
         check(bridge.setItem(key, "甲"), "first write");
+        bridge.flush();   /* setItem 是异步落盘：断言磁盘状态前必须等写队列排空 */
         check(bridge.setItem(key, "乙"), "atomic replacement");
+        bridge.flush();
         check("乙".equals(new StorageBridge(new Context(root)).getItem(key)), "restart");
         JSONObject env = new JSONObject(Files.readString(file.toPath()));
         check(key.equals(env.getString("key")), "compatible lowercase envelope");
         Files.writeString(file.toPath(), "broken");
         check("甲".equals(bridge.getItem(key)), "backup fallback");
         check(bridge.setItem(key, "丙"), "save after corruption");
+        bridge.flush();
         Files.writeString(file.toPath(), "broken again");
         check("甲".equals(bridge.getItem(key)), "healthy backup retained");
         check(bridge.removeItem(key), "delete formal/backup/temp");
@@ -45,6 +48,7 @@ public final class StorageBridgeTest {
         /* ---- listKeys：只列出校验通过、且文件名与 key 哈希一致的文件 ---- */
         String key2 = "st.save.v1.slot.0";
         check(bridge.setItem(key2, "丁"), "second key write");
+        bridge.flush();
         String listed = bridge.listKeys();
         check(listed.contains(key2), "listKeys contains written key");
         check(!listed.contains(key), "deleted key not listed");

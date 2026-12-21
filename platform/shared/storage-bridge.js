@@ -12,7 +12,7 @@
  * native 接口（宿主侧原子写入 + 校验和 + .bak 回退；写入异步排队落盘）：
  *   string getItem(string key)        -> 值或 null（先读未落盘 pending）
  *   bool   setItem(string key, string value)   -> true=已接受入队
- *   bool   removeItem(string key)              -> true=已接受入队
+ *   bool   removeItem(string key)              -> true=删除完成且正式/备份/临时文件均已消失（false=删除未成功，调用方须保留存档卡）
  *   string listKeys()                 -> JSON 数组字符串（合并 pending）
  *   bool   flush()                    -> 等写队列排空（pagehide/宿主 onPause 调）
  *

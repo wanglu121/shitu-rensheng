@@ -23,8 +23,19 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const LIB_DIR = path.join(ROOT, '.ci-libs');
 const OUT_DIR = path.join(ROOT, '.ci-out');
 
-const JSON_JAR_URL = 'https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar';
-const ANDROID_JAR_URL = 'https://repo1.maven.org/maven2/org/robolectric/android-all/14-robrolectric-10818077/android-all-14-robolectric-10818077.jar';
+/* Maven 依赖：按相对路径声明，逐个镜像回退。
+ * repo1.maven.org 直连在部分网络环境会 404 或长时间挂起，
+ * 因此顺序尝试 Maven Central 与国内镜像，哪个通用用哪个。
+ * android-all 约 130MB，首个镜像不通时会自动换下一个。 */
+const MAVEN_MIRRORS = [
+  'https://repo1.maven.org/maven2',
+  'https://maven.aliyun.com/repository/public',
+  'https://maven.aliyun.com/repository/central'
+];
+const DEPS = [
+  { name: 'json.jar', path: 'org/json/json/20240303/json-20240303.jar' },
+  { name: 'android.jar', path: 'org/robolectric/android-all/14-robolectric-10818077/android-all-14-robolectric-10818077.jar' }
+];
 
 function parseArgs(argv) {
   return {
@@ -62,7 +73,7 @@ function download(url, dest) {
   return new Promise((resolve, reject) => {
     const go = (u, depth) => {
       if (depth > 5) return reject(new Error('重定向过多：' + u));
-      https.get(u, { headers: { 'User-Agent': 'shitu-ci' } }, res => {
+      const req = https.get(u, { headers: { 'User-Agent': 'shitu-ci' }, timeout: 120000 }, res => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           res.resume();
           return go(new URL(res.headers.location, u).toString(), depth + 1);
@@ -76,19 +87,29 @@ function download(url, dest) {
         res.pipe(ws);
         ws.on('finish', () => { ws.close(); fs.renameSync(tmp, dest); resolve(dest); });
         ws.on('error', reject);
-      }).on('error', reject);
+      });
+      /* 挂死的连接不占着整条验收流程：超时即失败，换下一个镜像。 */
+      req.on('timeout', () => { req.destroy(new Error('下载超时（120s）')); });
+      req.on('error', reject);
     };
     go(url, 0);
   });
 }
 
-async function ensureJar(url, name) {
+async function ensureJar(relPath, name) {
   fs.mkdirSync(LIB_DIR, { recursive: true });
   const dest = path.join(LIB_DIR, name);
   if (fs.existsSync(dest) && fs.statSync(dest).size > 1000) return dest;
-  process.stdout.write('  下载 ' + name + ' …\n');
-  await download(url, dest);
-  return dest;
+  const errs = [];
+  for (const mirror of MAVEN_MIRRORS) {
+    const url = mirror + '/' + relPath;
+    try {
+      process.stdout.write('  下载 ' + name + '（' + mirror + '）…\n');
+      await download(url, dest);
+      return dest;
+    } catch (e) { errs.push(mirror + ' → ' + e.message); }
+  }
+  throw new Error('依赖 ' + name + ' 下载失败（已试 ' + MAVEN_MIRRORS.length + ' 个镜像）：\n    ' + errs.join('\n    '));
 }
 
 function runSync(cmd, args, opts) {
@@ -123,13 +144,15 @@ async function stepAndroidJava() {
     console.log('  跳过：未找到 javac（装 JDK 17+ 并设置 JAVA_HOME，或把 javac 放入 PATH）');
     return { ok: true, skipped: true };
   }
+  /* --with-java 是显式请求：依赖下载失败必须判失败，不能静默跳过——
+   * 否则「Android 原生存储验证」会长期处于从未执行的状态而无人知晓。 */
   let jsonJar, androidJar;
   try {
-    jsonJar = await ensureJar(JSON_JAR_URL, 'json.jar');
-    androidJar = await ensureJar(ANDROID_JAR_URL, 'android.jar');
+    jsonJar = await ensureJar(DEPS[0].path, DEPS[0].name);
+    androidJar = await ensureJar(DEPS[1].path, DEPS[1].name);
   } catch (e) {
-    console.log('  跳过：依赖下载失败（' + e.message + '）');
-    return { ok: true, skipped: true };
+    console.log('  失败：' + e.message);
+    return { ok: false, code: 1 };
   }
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const cpSep = path.delimiter;
@@ -143,7 +166,7 @@ async function stepAndroidJava() {
     return { ok: false, code: compile.code };
   }
   const t = runSync(process.execPath, ['platform/scripts/test-android-storage.js'],
-    { env: { JSON_JAR: jsonJar } });
+    { env: { JSON_JAR: jsonJar, ANDROID_JAR: androidJar } });
   if (t.code !== 0) {
     console.log(t.out);
     return { ok: false, code: t.code };

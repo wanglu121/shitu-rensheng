@@ -122,7 +122,21 @@ public class StorageBridge {
         if (key == null) return false;
         pending.put(key, TOMBSTONE);
         enqueue(key);
-        return true;
+        /* 删除结果必须如实上报（docs/PROJECT-IMPROVEMENTS.md「Android 删除失败仍返回 true」）：
+         * 删除是异步落盘的，等这一次删除任务真正结束后再核对正式档/备份/临时文件
+         * 是否都已消失；只入队就返回 true 会把删除失败当成功，存档卡随即被移除。
+         * 不用 flush()：删除失败时 pending 墓碑会一直留着，flush 会白等满 5 秒。 */
+        CountDownLatch latch = new CountDownLatch(1);
+        writer.execute(latch::countDown);
+        try {
+            latch.await(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+        File f = fileOf(key);
+        return !(f.exists() || new File(f.getPath() + ".bak").exists()
+            || new File(f.getPath() + ".tmp").exists());
     }
 
     /** 等待写队列排空（上限 5 秒）。宿主 onPause/onDestroy 与页面 pagehide 时调用。 */
@@ -150,7 +164,11 @@ public class StorageBridge {
                 // 仅当 pending 仍是刚落盘的值才清除；期间有新写入则保留并再排一轮
                 if (!pending.remove(key, v) && pending.containsKey(key)) enqueue(key);
             } else {
-                Log.w(TAG, "存档落盘失败，保留 pending 待下次写入重试: " + key);
+                /* 写者线程是单线程池：日志调用本身抛异常会把线程打死，
+                 * 后续所有存档写入都排不进来。日志失败不能影响写入链路。 */
+                try {
+                    Log.w(TAG, "存档落盘失败，保留 pending 待下次写入重试: " + key);
+                } catch (Throwable ignored) { }
             }
         });
     }
