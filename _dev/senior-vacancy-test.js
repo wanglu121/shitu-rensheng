@@ -34,7 +34,7 @@ for(let lv=8;lv<=11;lv++){
     const revised=copy(s);
     revised.post=PP.candidate(revised,ST.svc.rng.at(seed,'new-post'),{band:PP.bandPool(lv)[0],lv,sys:'gov'});
     revised.date.m=10;
-    eq(OF.seniorSeats(revised,revised.date.y),seats,'同一年度换月及平调不更换已发布岗位');
+    eq(OF.seniorSeats(revised,revised.date.y).map(c=>c.seat),seats.map(c=>c.seat),'同一年度换月及平调不更换已发布岗位（席位身份不变，呈现文案随现职）');
   }
 }
 for (const lv of [11,12,13]) {

@@ -369,7 +369,19 @@
         var matching = rows.filter(function (row) { return row.education === ed.key; });
         if (!matching.length) matching = rows.filter(function (row) { return row.education === 'bachelor'; });
         if (!matching.length) break;
-        var benchmark = rng.pick(matching), education = benchmark.education;
+        var benchmark0 = rng.pick(matching), education = benchmark0.education;
+        /* 对手个体抖动（2026-12-22 调速）：此前同行对手分数完全相同，
+         * 16 名对手录取线恒等于最高行、四分位距为 0，是墙不是竞争。
+         * 量级照 namedRivalProfile，走同一 rng 流保种子确定性。 */
+        var benchmark = Object.assign({}, benchmark0, {
+          pol: benchmark0.pol * (0.88 + rng.next() * 0.24),
+          perf: Math.round(benchmark0.perf + (rng.next() * 10 - 5)),
+          net: Math.round(benchmark0.net + (rng.next() * 16 - 8)),
+          sub: Math.round(benchmark0.sub + (rng.next() * 16 - 8)),
+          rep: Math.round(benchmark0.rep + (rng.next() * 16 - 8)),
+          risk: Math.round(benchmark0.risk + (rng.next() * 12 - 6)),
+          history: (benchmark0.history || []).map(function (h) {
+            return Math.round(h + (rng.next() * 8 - 4)); }) });
         var arrival = ranks.educationStartAge[education];
         for (var lv = ranks.educationStartLv[education]; lv < s.lv; lv++)
           arrival += S0().base[lv].minYears;
@@ -760,7 +772,10 @@
        * 吞掉——「年限+绩效」只剩年限。下调基数、拉开绩效/年限梯度并给排队
        * 层单独封顶 0.82（停留修正仍可往上累），robust 绩效下 lv5/lv6
        * p≈0.65/0.55，仍高于主官层（lv6 中位 0.41），竞争弱的排序不变。 */
-      p = Math.min(0.82, row.base * 0.78 * (0.55 + 0.65 * nm.f1) *
+      /* 2026-12-22 调速：排队层是年限+绩效排队，绩效良好（f1≈0.84）
+       * 且年限达标者应基本首轮过（wang：最优贴最低年限链），
+       * 系数 0.78→1.00、封顶 0.82→0.92；绩效差者仍被 f1 拉开。 */
+      p = Math.min(0.92, row.base * 1.00 * (0.55 + 0.65 * nm.f1) *
         (0.72 + 0.38 * yearsRatio) * eduBoost);
       comp = 1;
     } else if (tier === 'chief-vacancy') {
@@ -771,8 +786,8 @@
         score: +rivalScore.toFixed(3) };
       var lim2 = PR.tenureLimit(s);
       var opening = lim2 > 0
-        ? 0.72 + 0.28 * Math.min(1, postTenure(s) / lim2) : 0.9;
-      p *= opening * Math.max(0.6, Math.min(1.4, 1.02 + (sc.S - rivalScore)));
+        ? 0.90 + 0.10 * Math.min(1, postTenure(s) / lim2) : 0.97;
+      p *= opening * Math.max(0.75, Math.min(1.5, 1.10 + 1.5 * (sc.S - rivalScore)));
     }
     /* 口碑梯度：低口碑压概率（排队/主官/加权三层一致），
      * 停留修正仍可累积，长期低口碑者晋升显著变慢而非卡死。 */
@@ -1057,7 +1072,7 @@
     factors.tenure = progress < 0.34 ? 0.55 : progress < 0.67 ? 0.9 :
       progress < 1 ? 1.35 : 1.8;
     var norms = PR.norms(s);
-    var gate = gateOf(s.lv + 1);
+    var gate = gateOf(s.lv);
     var polRatio = gate ? norms.detail.polPts / gate : 1;
     factors.pol = polRatio < 0.7 ? 0.7 : polRatio < 1 ? 1 : 1.3;
     factors.vacancy = 1;
@@ -1077,7 +1092,16 @@
       band === 'fail' ? 0.6 : 1;
     var p = base * factors.tenure * factors.pol * factors.vacancy *
       factors.age * factors.perf;
-    return { p: Math.max(0.02, Math.min(0.3, p)), base: base,
+    /* 资格已达标者组织应及时考察（2026-12-22 调速）：此前窗口概率
+     * 不看层级年限是否达标，达标后还要等随机窗口数月、未达标时
+     * 窗口却照开并可能平调重置岗位年限。达标（含政绩门）时月概率
+     * 保底 0.32，年度两次上限不变——最优打法失败后数月内有第二次
+     * 机会，而不是整年作废；未达标者维持状态调制原值。 */
+    factors.eligible = 1;
+    try {
+      if (PR.qualification(s).ok) { factors.eligible = 3.5; p = Math.max(p, 0.32); }
+    } catch (e) { /* 资格判定异常时不放大窗口 */ }
+    return { p: Math.max(0.02, Math.min(0.45, p)), base: base,
       factors: factors, tenureProgress: +progress.toFixed(2),
       polRatio: +polRatio.toFixed(2) };
   };
@@ -1108,6 +1132,25 @@
     /* 硬约束（用户 2026-12-08）：平级调动须岗位任职满 1 年。
      * 下面的重用、轮岗门槛本就高于 1 年，这里显式写死，防止以后调低门槛时被绕过。 */
     if (py < 1) return { kind: 'stay', reason: '岗位任职未满 1 年，不安排平级调动' };
+    /* 晋升资格临近/已达标时不平调（2026-12-22 调速）：平级重用/轮岗
+     * 重置岗位年限，达标前一年内被平调会让岗位年限重新不满 1 年、
+     * 晋升整年被堵——组织平调不应抹掉即将到点的晋升资格。
+     * 距层级年限达标不足 12 个月（含已达标）一律原地等考察；
+     * 届满轮岗同理让位于晋升（expire.promoteFirst 口径）。 */
+    var rankRow2 = S0().base[s.lv];
+    if (rankRow2 && !(s.post && s.post.idle) && ST.rt && ST.rt.engine) {
+      var rankMonths = Math.max(0, ((s.stats && s.stats.months) || 0) -
+        (s.lastPromoMonth || 0));
+      if (rankMonths >= rankRow2.minYears * 12 - 12) {
+        /* 但政绩门未过者不能原地困死：平调到能积累政绩的座位正是
+         * 出路（博士 lv6 政绩 140/145 卡死实测）。只有政绩已达标
+         * （或无政绩门）时才护住岗位年限。 */
+        var polItem = PR.qualification(s).items.filter(function (x) {
+          return x.key === 'pol'; })[0];
+        if (!polItem || polItem.ok)
+          return { kind: 'stay', reason: '晋升年限临近达标，暂不平级调动' };
+      }
+    }
     /* 班子账横向：僚属团结过低，组织被动轮岗换环境（未届满
      * 也动，但须满 2 年且概率触发，不机械）。 */
     if (lim > 0 && py >= 2 && (s.attrs.sub || 0) < 35 &&

@@ -55,11 +55,13 @@ for(let lv=0;lv<=11;lv++){
 const senior=candidate(7);
 senior.polLedger=[{y:18,m:3,amount:1,note:'边界'}];
 const polCondition=PR.canApply(senior).items.find(x=>x.key==='pol');
-senior.polLedger[0].amount=polCondition.need-0.1;
+/* 政绩门 need 是展示文案（不露内部数值），门槛数值按 cfg 真源算 */
+const polGate=Math.round(ST.cfg.score.bz[3].bz*ST.cfg.score.formula.polGateRatio[7]);
+senior.polLedger[0].amount=polGate-0.1;
 const insufficient=PR.canApply(senior).items.find(x=>x.key==='pol');
 eq(insufficient.ok,false,'差0.1分仍未满足政绩门槛');
-eq(insufficient.cur,polCondition.need-0.1,'显示实际小数，不四舍五入成达标');
-senior.polLedger[0].amount=polCondition.need;
+eq(insufficient.cur,'未达本级要求','未达标只显定性结论，不露内部数值');
+senior.polLedger[0].amount=polGate;
 eq(PR.canApply(senior).ok,true,'真实到线才可以考察');
 const ended=candidate(7);ended.age=E.retireAge(ended)-1;
 eq(PR.tryPromote(ended).called,true,'退休前一年仍可晋升考察');
@@ -81,7 +83,7 @@ E.nextMonth(lowRisk);E.nextMonth(highRisk);
 ok(highRisk.reviewRisk>lowRisk.reviewRisk,'面板风险通过真实月份增加审查风险');
 ok(PR.S(highRisk).S<PR.S(lowRisk).S,'月度风险传导后综合分下降');
 ok(PR.prob(highRisk).p<PR.prob(lowRisk).p,'月度风险传导后晋升机会下降');
-// 实际平级任命不抹掉本职级的停留修正，重用和职级变化仍清零。
+// 实际平级任命不抹掉本职级的停留修正（重用/轮岗都保留），只有职级变化清零（2026-12-22 调速）。
 for(const type of ['rotate','reuse','promote']){
   const s=make('fin','D');s.date={y:10,m:6};s.stats.months=113;
   s.lastMoveMonth=0;s.lastPromoMonth=0;s.stayFix=0.21;
@@ -90,7 +92,7 @@ for(const type of ['rotate','reuse','promote']){
   ok(OF.makePending(s,type),'真实候选池可生成：'+type);
   ok(s.pendingOffer.list.every(c=>O.assess(s,c,type).ok),'真实候选满足任职权限');
   ok(OF.apply(s,0),'真实任命可以落地');
-  eq(s.stayFix,type==='rotate'?0.21:0,'交流保留停留修正；重用与晋升清零');
+  eq(s.stayFix,type==='promote'?0:0.21,'平级调动保留停留修正；晋升清零');
 }
 const apex=candidate(13);
 apex.post=PP.sysCandidate(apex,ST.svc.rng.at(81210,'apex'),

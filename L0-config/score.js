@@ -94,9 +94,9 @@
     { from: 2,  to: 3,  base: 0.85, mode: 'threeTracks', step: 0.08, cap: 0.16, minYears: 1 },
     { from: 3,  to: 4,  base: 0.80, mode: 'threeTracks', step: 0.10, cap: 0.20, minYears: 2 },
     { from: 4,  to: 5,  base: 0.70, mode: 'fiveWays',    step: 0.08, cap: 0.24, minYears: 3 },
-    { from: 5,  to: 6,  base: 0.64, mode: 'fiveWays',    step: 0.07, cap: 0.28, minYears: 3 },
-    { from: 6,  to: 7,  base: 0.54, mode: 'fiveWays',    step: 0.06, cap: 0.30, minYears: 5 },
-    { from: 7,  to: 8,  base: 0.46, mode: 'fiveWays',    step: 0.06, cap: 0.30, minYears: 3 },
+    { from: 5,  to: 6,  base: 0.72, mode: 'fiveWays',    step: 0.07, cap: 0.28, minYears: 3 },
+    { from: 6,  to: 7,  base: 0.66, mode: 'fiveWays',    step: 0.06, cap: 0.30, minYears: 5 },
+    { from: 7,  to: 8,  base: 0.66, mode: 'fiveWays',    step: 0.06, cap: 0.30, minYears: 3 },
     /* 2026-11-09 二次校准（用户：「国家级概率还是太低，稍微再高点」）：正厅以上四档
      * base 抬到 0.75~0.85（内层仍有 0.85 上限）。杠杆扫描证明卡的不是年限也不是中段，
      * 而是「过了正厅之后还剩几次考察」。此调平数值按「好的继承」原样保留，仅索引后移一位。 */
@@ -190,9 +190,9 @@
     base: B,
     stayRule: {
       accumulate: true,
-      resetOn: ['promote', 'reuse'],
+      resetOn: ['promote'],
       overCap: false,
-      note: '每多停留一次未晋升，下次晋升概率累加一个 step，累计不超过 cap；晋升或重用后清零（P0635）'
+      note: '每多停留一次未晋升，下次晋升概率累加一个 step，累计不超过 cap；晋升后清零，平级重用/轮岗不清零（2026-12-22 调速：等待资历跟人走，不因组织平调抹掉）'
     },
     /* 正厅起：年度补缺轮次有固定的匿名履职画像，资格和评分与玩家共用。
      * 以下画像分布是游戏平衡参数，不是现实干部统计，也不是最终分区间。
@@ -204,7 +204,7 @@
       firstMonth: 2, lastMonth: 11, bonusScale: 0.20, bonusCap: 0.05,
       /* 同职级连续任职期间，每次有效年度供给核验后增加 5 个百分点。
        * 有缺、无缺都计次；两条通道同年共用结果，资格不足与查看不计次。 */
-      openingStep: 0.04, openingCap: 0.95,
+      openingStep: 0.02, openingCap: 0.99,
       profileAttempts: 16, tenureExtra: 6,
       education: [
         { key: 'bachelor', weight: 0.55 }, { key: 'master', weight: 0.30 },
@@ -255,11 +255,18 @@
           { id:'doctor-631252-l11-42-6-attempt', education:'doctor', pol:451.2, perf:83, net:62.1, sub:72.9, rep:61.8, risk:34.0, punish:'clean', history:[83,84,83] }
         ]
       },
+      /* 2026-12-22 调速（wang：最优打法 61/62 岁到正国）：
+       * opening 是不区分打法的纯噪声延迟，四级首轮全有缺原仅 35%，
+       * 期望白等 1.14 年——抬到 0.95+，空缺纹理保留在落选竞争里；
+       * lv10/11 applicantsPerSeat 4.2 使 16 名对手录取线恒等于最高
+       * benchmark 行（博士行墙），统一回 2.2；benchmarkPolScale 按
+       * 真实 robust 首次尝试 S 锚定下调（lv9 S中位0.78/对手0.80、
+       * lv10 0.86/0.90、lv11 0.91/0.92），和气 S 低 0.1 左右仍被挡。 */
       tiers: {
-        8: { opening: 0.85, benchmarkPolScale: 1.12 },
-        9: { opening: 0.82, benchmarkPolScale: 1.22 },
-        10: { opening: 0.74, applicantsPerSeat: 4.2, benchmarkPolScale: 1.55 },
-        11: { opening: 0.68, applicantsPerSeat: 4.2, benchmarkPolScale: 1.48 }
+        8: { opening: 0.97, benchmarkPolScale: 1.02 },
+        9: { opening: 0.97, benchmarkPolScale: 0.92 },
+        10: { opening: 0.96, benchmarkPolScale: 1.25 },
+        11: { opening: 0.95, benchmarkPolScale: 1.25 }
       }
     },
 
@@ -323,7 +330,12 @@
        *   · lv8~10 也小幅下调（0.48/0.50/0.52 → 0.42/0.42/0.44），
        *     让国家级不再被「政绩闸门 + 年龄截断」双重卡死（用户 2026-11-09：
        *     「国家级干部要全部做出务实选择概率还只有 4% 会不会有点太低」）。 */
-      polGateRatio: { 6: 0.345, 7: 0.356, 8: 0.462, 9: 0.45, 10: 0.567, 11: 0.559 },
+      /* 2026-12-22 博士压档（wang：设定最快 62 岁，压到贴链）：博士
+       * 省/部委非一把手起步政绩供给低，lv6 门 145 使最优打法在达标年
+       * 被迫平调、再被岗位年限拖一年（10 局中位 63）；lv6 占比
+       * 0.345→0.30（145→126）、lv8 0.462→0.44（240→229），只压
+       * 政绩门不碰年限链与学历加成口径。 */
+      polGateRatio: { 6: 0.30, 7: 0.356, 8: 0.44, 9: 0.45, 10: 0.567, 11: 0.559 },
       /* 第8步：风险爆表不能靠年限熬进厅级。lv6起审查风险（新核心风险账同步值）
        * 达到75即暂缓晋升；认真经营稳态约35–48，不受影响。 */
       riskGate: { fromLv: 6, max: 75 },
@@ -331,13 +343,13 @@
         /* 2026-11-09：lv7 以上（正厅→正国）的空缺紧张度下调，
          * 0.16/0.12/0.09/0.06 → 0.18/0.15/0.12/0.09。低职级形状不动。 */
         curve: [0.75, 0.70, 0.65, 0.55, 0.45, 0.35, 0.28, 0.22, 0.22, 0.20, 0.20, 0.18],
-        k0: 0.50,
+        k0: 0.72,
         /* 相对竞争力：同一个空缺，谁更硬谁上。competition 再乘 (g(S)/g(0.5))^contrast，
          * 即「竞争力相对同僚平均水平」的倍数。contrast=1 时，S=0.9 的人竞争系数是
          * S=0.5 的 1.41 倍、S=0.3 的 0.72 倍 —— 高能力者不被一律压平。
          * 实测 contrast=3 / k0=0.50：做事的人正厅 74%、副省 9%、正省 0.7%；
          * 混日子的人正处 53%、副厅 23%。contrast=1 时两者几乎分不开（省部全 0）。 */
-        contrast: 3,
+        contrast: 4,
         note: '规格外参数：curve=空缺紧张度形状（固定），k0=难度旋钮（调平只动它），contrast=竞争力区分度'
       }
     },

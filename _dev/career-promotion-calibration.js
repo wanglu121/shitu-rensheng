@@ -4,7 +4,7 @@
  * 自动选岗：待择岗中选 pv 最高者（玩家可见岗位含金量排序），闲职同理。
  * 家庭/休整采用 career-balance 的普通经营策略，避免把健康/家庭随机当晋升卡关。
  * 策略：亲自办选项 robust/aggressive/harmonious/delay；注意力不足时分别
- * 交办副职/压下级/交办副职/暂缓。自主申请：每年6月资格满足即申请一次。 */
+ * 交办副职/压下级/交办副职/暂缓。自主申请：资格达标当月即申请（一年一次，最优打法口径，2026-12-22 由固定6月改）。 */
 const assert = require('assert');
 const loaded = require('./_loadbrowser')({ skipBoot: true });
 assert.deepStrictEqual(loaded.bad, []);
@@ -80,7 +80,7 @@ function run(seed, strategy) {
       if (F.canMarry(s)) F.marry(s);
       R.apply(s, 'sportFree');
       if (s.attrs.health < 65) R.apply(s, s.money >= 15000 ? 'sanatorium' : 'rest');
-      if (s.date.m === 6 && s.promoAskY !== s.date.y) {
+      if (s.promoAskY !== s.date.y) {
         const ca = PR.canApply(s);
         if (ca.ok) {
           s.promoAskY = s.date.y;
@@ -99,13 +99,13 @@ function run(seed, strategy) {
         let index = -1;
         if (ev.briefing) index = 0;
         else if (ev.personalAvailable) {
-          const want = ev.opts.findIndex(o => o.personal && o.core2Option &&
+          const want = ev.opts.findIndex(o => o.personal && o.available !== false && o.core2Option &&
             o.core2Option.strategy === strategy);
-          const auth = ev.opts.findIndex(o => o.personal && o.core2Authorization ===
+          const auth = ev.opts.findIndex(o => o.personal && o.available !== false && o.core2Authorization ===
             (strategy === 'delay' ? 'deferred' : strategy === 'harmonious' ? 'modified' : 'adopted'));
           index = want >= 0 ? want : auth;
         }
-        if (index < 0) index = ev.opts.findIndex(o => o.core2Disposition === DISPOSITION[strategy]);
+        if (index < 0) index = ev.opts.findIndex(o => o.available !== false && o.core2Disposition === DISPOSITION[strategy]);
         if (index < 0) index = ev.opts.findIndex(o => o.available !== false);
         assert(index >= 0, '无可用选项 ' + ev.title);
         const rec = G.resolve(s, ev.uid, index);

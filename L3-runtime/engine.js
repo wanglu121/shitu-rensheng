@@ -1139,6 +1139,13 @@
       log.push(RP.guizhang(E.getTenure(s, 'rank'), sec));
     }
 
+    /* 晋升考察已实际发起但未通过：累计停留修正，且本窗不再平级
+     * 调动（2026-12-22 调速）——落选同窗被重用/轮岗会重置岗位年限
+     * 并抹掉等待资历，下一次考察被岗位年限整年堵住。 */
+    if (participated && !promoted) {
+      ST.svc.promote.bumpStay(s, false);
+      return { log: log, promoted: false, pr: pr };
+    }
     /* ②③ 平级三规则（只按公式；年度考核已满两次则不再发起，2026-12-09） */
     var fw = ST.svc.promote.flatRules(s);
     if ((fw.kind === 'reuse' || fw.kind === 'rotate' || fw.kind === 'marginal') &&

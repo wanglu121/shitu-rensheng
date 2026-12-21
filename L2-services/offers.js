@@ -2735,9 +2735,11 @@
     if (PPx && PPx.fixExec) { PPx.fixExec(s); s.post.postKind = s.post.kind; }
     /* 年限归零（用户 m02945）：层级真的变了（晋升/降级）→ 层级年限与岗位年限
      * 同时归零；同层级调动（重用/轮岗/闲职）→ 只归零岗位年限。 */
-    /* 平级交流不抹掉在现职级等待的修正；晋升、降级或重用才重新计算。 */
+    /* 平级调动（重用/轮岗）不抹掉在现职级等待的修正，等待资历跟人
+     * 走；只有层级真的变了（晋升/降级）才重新计算（2026-12-22 调速，
+     * 原口径重用清零使组织重用反而拖慢晋升）。 */
     var rankChanged = ST.cfg.ranks.careerLevel(s.lv) !== ST.cfg.ranks.careerLevel(from);
-    if (rankChanged || pend.type === 'reuse') s.stayFix = 0;
+    if (rankChanged) s.stayFix = 0;
     /* 调动换座位：人物好感按旧班子人名记账，留着会串到新座位
      * 同名/同职人物身上，落地即清。名册由 panel 按身份同步，
      * 同地保留生成人名、玩家/班子席位换当前真源。 */
