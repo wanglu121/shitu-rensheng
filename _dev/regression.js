@@ -26,7 +26,12 @@ const suites = [
   'resume-test','save-validation-test','systemtest',
   'player-sim-test','player-sim-senior-test','player-sim-project-test',
   /* 功能触发审计（2026-12-22）：真实 mount + 点按路径，防入口丢失/点开崩 */
-  'trigger-audit-test'
+  'trigger-audit-test',
+  /* 2026-12-23 从 _dev 散落脚本里筛出的真门禁（确定性、断言可证伪、测活机制）：
+     post-value 项目价值口径 / residue 新核心生成文本无框架词 / offertest 晋升推荐池 /
+     saveSmoke 存档读写 / ui-presentation 呈现结构 / promotion-pace 晋升节奏标定 */
+  'post-value-validation', 'residue-cleanup-validation', 'offertest',
+  '_saveSmoke', 'ui-presentation-validation', 'promotion-pace-validation'
 ].map(name => `_dev/${name}.js`).concat('platform/scripts/run-tests.js');
 const logDir = process.env.SHITU_REGRESSION_LOG_DIR;
 /* 单套件超时上限（毫秒）。默认 600s：慢套件在 2 核机器上

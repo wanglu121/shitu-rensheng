@@ -77,8 +77,40 @@
   顶替被删的 `_dev/skiptest.js`（它测的是旧引擎的搁置权重机制，已无对应物），
   回归套件数不减少。
 
+
+## 附带清理：_dev 下的失效脚本（2026-12-23 第二轮）
+
+回归清单外的散落脚本也一并体检过：**逐个实跑 326 个只读脚本**（会写文件的那批单独隔离，
+不实跑，避免旧语料改写工具污染代码），结果：
+
+| 结果 | 数量 | 说明 |
+|---|---|---|
+| FAIL | 218 | 其中 161 个直接「缺已删模块/文件」（L0-config/settle.js 等）、20 个调用已删 API、5 个读已删字段、5 个断言失败、25 个其他 |
+| PASS | 102 | 其中 44 个带真断言、58 个只打印不判定 |
+| TIMEOUT | 6 | 单文件跑满 25s 仍未结束 |
+
+处置：
+
+- **进回归清单（6 个）**——确实还在测活机制、断言可证伪、连跑三次输出完全一致、耗时 < 7s：
+  `post-value-validation`（项目价值口径 + 框架词为 0）、`residue-cleanup-validation`
+  （新核心生成文本无占位框架词）、`offertest`（晋升推荐池与建制准入）、
+  `_saveSmoke`（存档读写与读档不丢状态）、`ui-presentation-validation`（呈现结构）、
+  `promotion-pace-validation`（晋升节奏标定常量）。
+- **删除（447 个）**——崩溃的、超时的、只打印不判定的探针，以及旧语料的一次性改写工具
+  （`fix-*.js` / `gen-frames-*.js` / `lines-batch-*` / `order-lock.js` 等）。
+  `_dev/` 从 508 个文件降到 **69 个**：49 个回归套件 + 5 个 helper/被引用的测量脚本
+  + 2 个运行器 + 7 份工作记录文档 + 6 个被游戏代码注释引用的证据脚本。
+- **保留但不进清单**：
+  - `effecttest.js` / `sourcetest.js` —— 平台验收 `platform/tests/` 以子进程调用它们；
+  - `_loadall.js` / `_loadbrowser.js` / `_office-fixture.js` / `_event-exposure.js` —— 公共 helper；
+  - `build-institutions.js` / `career-balance.js` / `career-promotion-calibration.js` /
+    `fitnesstest.js` / `queue-tier-validation.js` / `system-adaptation-ending-ui-validation.js`
+    —— 被 **游戏代码注释** 当作「证据出处」引用（`L0-config/score.js`、`L0-config/ending.js`、
+    `L2-services/promote.js`、`L0-config/institution-data.js`），删掉会留下悬空指针，故保留。
+
+删除的文件全部保留在 git 历史里，需要时可按名字取回。
+
 ## 尚未处理
 
-- `_dev/` 下另有约 115 个**不在回归清单**的失效探针（引用已删 API 的调试脚本、
-  一次性探针、旧事件系统验证脚本）。它们不影响回归可信度，因此本轮未动；
-  是否清理待定。
+- 本轮已把 `_dev/` 下 447 个失效脚本清掉（详见上一节）。
+- `_dev/` 现有 62 个文件：49 个回归套件 + 3 个 helper + 2 个运行器 + 7 份工作记录文档。

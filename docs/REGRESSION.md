@@ -9,10 +9,10 @@
 
 | 档 | 命令 | 套件 | 实测 CPU 合计 | 墙钟（2 worker） |
 |---|---|---|---|---|
-| **快档** | `bash _dev/fullregress.sh --fast` | 35 个（跳过 8 个慢套件 + 平台验收里的 effect/source-balance） | 约 130s | 约 70s |
-| **全档** | `bash _dev/fullregress.sh` | **43 个** | **358s** | 约 4 分钟 |
+| **快档** | `bash _dev/fullregress.sh --fast` | 41 个（跳过 8 个慢套件 + 平台验收里的 effect/source-balance） | 约 129s | 约 70s |
+| **全档** | `bash _dev/fullregress.sh` | **49 个** | **286s** | 约 3.5 分钟 |
 
-快档约快 **2.5 倍**，适合日常改动后随手跑一遍；全档留给发布前。
+快档约快 **2.2 倍**，适合日常改动后随手跑一遍；全档留给发布前。
 也可用环境变量：`SHITU_REGRESSION_FAST=1 bash _dev/fullregress.sh`。
 
 ## 为什么慢：长周期生涯模拟
@@ -21,17 +21,18 @@
 
 | 套件 | 实测 | 慢在哪 |
 |---|---|---|
-| `platform/scripts/run-tests.js` | **56.1s** | 平台验收（含 effect / source-balance 两个慢套件） |
-| `_dev/trigger-audit-test.js` | **49.1s** | 真实 mount + 点按路径审计 |
-| `_dev/player-sim-senior-test.js` | **38.7s** | 高层生涯模拟 |
-| `_dev/player-sim-test.js` | **23.5s** | 玩家行为链仿真（8671 项断言） |
-| `_dev/eventsupplytest.js` | **15.9s** | 30 种子 × 18 月供给配平（6049 项断言） |
-| `_dev/boardtest.js` | **15.1s** | 面板各层级组合 |
-| `_dev/player-sim-project-test.js` | **13.3s** | 项目事项状态机仿真 |
-| `_dev/resume-test.js` | **13.2s** | 履历时间轴（含真实晋升落地） |
-| `_dev/eventyeartest.js` | **11.9s** | 3 局 × 36 月推进 |
+| `_dev/trigger-audit-test.js` | **45.9s** | 真实 mount + 点按路径审计 |
+| `platform/scripts/run-tests.js` | **35.1s** | 平台验收（含 effect / source-balance 两个慢套件） |
+| `_dev/player-sim-senior-test.js` | **32.3s** | 高层生涯模拟 |
+| `_dev/player-sim-test.js` | **19.1s** | 玩家行为链仿真（8671 项断言） |
+| `_dev/eventsupplytest.js` | **15.2s** | 30 种子 × 18 月供给配平（6049 项断言） |
+| `_dev/player-sim-project-test.js` | **12.6s** | 项目事项状态机仿真 |
+| `_dev/eventyeartest.js` | **12.1s** | 3 局 × 36 月推进 |
+| `_dev/boardtest.js` | **10.3s** | 面板各层级组合 |
+| `_dev/post-value-validation.js` | **7.0s** | 项目价值口径与生成文本扫描 |
+| `_dev/resume-test.js` | **9.6s** | 履历时间轴（含真实晋升落地） |
 
-其余 34 个套件各自都在 **10 秒内**。
+其余 40 个套件各自都在 **10 秒内**。
 
 ## 超时上限
 
@@ -62,4 +63,6 @@
 ## 套件清单与僵尸测试清理
 
 2026-12-23 引擎重写后，回归清单里 22 个套件因引用已删 API 而全红，已按
-「修 / 删 / 重写」逐条处置，详见 [REGRESSION-CLEANUP.md](REGRESSION-CLEANUP.md)。
+「修 / 删 / 重写」逐条处置；随后又体检了 `_dev/` 下全部散落脚本，
+实跑 326 个只读脚本后清掉 447 个失效探针、另 6 个真门禁补进清单。
+详见 [REGRESSION-CLEANUP.md](REGRESSION-CLEANUP.md)。
