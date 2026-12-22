@@ -17,6 +17,7 @@
     "platform/scripts/content-redlines.json",
     "platform/tests/",
     "platform/android/app/src/main/assets/",
+    "platform/windows/assets/",
     "platform/android/app/build/",
     "node_modules/",
     "L5-content/bundle/"
