@@ -4,7 +4,8 @@
  * ----------------------------------------------------------------------------
  * 实发年薪 = 当年月薪×12 + 年终补贴
  *   当年月薪 = 入职单位层级基数（一经入职即锚定、与职级无关）× 地区经济系数
- *   年终补贴 = 部门基数 × 层级系数 × 地区系数（固定额，不参与任何加成）
+ *   年终补贴 = 部门基数 × 绩效档系数 × 地区系数（固定额，不参与任何加成；
+ *              绩效档取上一年绩效，1 月结算上一年时定档，与职级无关）
  * 三类加成只作用于月薪基数、按百分比相加不连乘，次年 1 月执行。
  * ========================================================================== */
 (function (ST) {
@@ -37,11 +38,16 @@
     salaryCoef: { T1: 1.3, T2: 1.0, T3: 0.8 },
     salaryCoefNames: { T1: '发达', T2: '普通', T3: '欠发达' },
 
-    /* ---- 年终补贴 = 部门基数 × 层级系数 × 地区系数 ---- */
+    /* ---- 年终补贴 = 部门基数 × 绩效档系数 × 地区系数 ---- */
     yearEnd: {
-      formula: '部门基数×层级系数×地区系数',
+      formula: '部门基数×绩效档系数×地区系数',
       fixedAmount: true,          /* 固定额，不参与任何百分比加成 */
-      recomputeAt: '次年1月',      /* 按次年 1 月所在部门／层级／地区重算 */
+      recomputeAt: '次年1月',      /* 1 月结算上一年：部门／地区按结算时点，绩效档取上一年绩效 */
+      /* 绩效档系数：档位与 score.perf.bands 同口径（不合格[0,50)／合格[50,70)／
+       * 良好[70,90)／优秀[90,100]）。合格（称职）锚定 1.0，良好 1.15、优秀 1.3
+       * 等步上浮；不合格 0.3 重扣（与不涨薪／暂缓晋升同向）。无上年绩效
+       * （首年，s.perf 为初始合格档）按合格 1.0。职级不进公式。 */
+      perfCoef: { fail: 0.3, pass: 1.0, good: 1.15, excellent: 1.3 },
       deptBase: {
         govGeneral: 35000,        /* 政府综合 */
         finance: 40000,           /* 财政（专项津贴）*/
@@ -51,8 +57,11 @@
         /* ⚠待定：4.3 原文只给「政府综合／财政／公安／教育／民政」五项示例基数，
            并注明「其他留待调平」，其余部门基数为空白，需在数值调平阶段补全。*/
       },
+      /* 待调平部门基数共 21 项，本表为真源（长度由 salary 自检锁定为 21；
+         文档/代码不得另写 18/22 之类旧数）。 */
       deptBasePending: ['政府办公厅（室）', '发展改革', '技术发展', '金融资产监督管理', '税务', '烟草专卖', '司法', '人力资源和社会保障', '卫生健康', '教育和体育', '文化和旅游', '应急管理', '住房和城乡建设', '交通运输', '农业农村', '水利', '自然资源', '生态环境', '审计', '数据统计', '电网'],
-      /** 层级系数：M0 1c 新 14 级坐标系（lv0–lv13）
+      /** 层级系数（降级基数折算专用，见 demotion.rebaseByLevelCoef；
+       * 2026-12-22 起不再进年终补贴公式）：M0 1c 新 14 级坐标系（lv0–lv13）
        * 按用户 m04212 规格：科员 1.0 起、逐级累加、正省 1.9、国家级统一 2.0。
        * 平移规则（「好的继承」）：旧职级名的数值完全不动；旧「主任科员 1.1」拆为
        * 新 lv1 四主 1.05 / lv2 二主 1.1（过渡档，股长级）；新增 lv13 主席与正国同为 2.0
@@ -129,6 +138,15 @@
       deferPromotion: true       /* 暂缓晋升 */
     },
 
+    /* ---- 福利金与基数增长（原 L2/L4 硬编码，2026-12-22 收进 L0）----
+     * 公积金/年金按当月月薪比例入账（非现金）；晋升时基数累加 promoBaseRaise
+     * （m01747 暂定 15%，与职务变动加成 postChange.reuse 同值不同义，勿合并）；
+     * 年度调薪按考核档 annualRaise（4.3 合格 3%／良好 6%／优秀 10%，
+     * 不合格与处分冻结当年不涨，见 newYear）。 */
+    welfare: { providentRate: 0.12, annuityRate: 0.04 },
+    promoBaseRaise: 0.15,
+    annualRaise: { pass: 0.03, good: 0.06, excellent: 0.10 },
+
     /* ---- 基数封顶（用户 2026-11-25：50 多岁副厅月薪 5w+ 不合理，薪资要有调控）----
      * 年度调薪（4.3 合格 3%／良好 6%／优秀 10%）与晋升基数累加（m01747 ×1.15）
      * 都是乘法复利，三十年优秀路线基数会滚到 7 万+，叠加加成后月薪破 5 万。
@@ -144,7 +162,7 @@
      *   择岗/直改落地当月即生效（不等次年 1 月——处分/绩效降级是即时惩罚，
      *   等 1 月会被年度涨薪对冲掉）。
      * 职务变动加成一并清零（源职务变动，降级即失效）；绩效加成保留（年度考核口径）。
-     * 年终补贴按 lv 查 levelCoef，降级后次年自动缩水，无需额外处理。 */
+     * 年终补贴按上一年绩效档发（perfCoef），与职级无关，降级不直接改补贴。 */
     demotion: {
       payCut: true,            /* 降级即减薪总开关 */
       immediate: true,         /* 落地当月生效，不等次年 1 月 */
@@ -174,7 +192,12 @@
     }
 
     /* 年终补贴 */
-    if (S.yearEnd.formula !== '部门基数×层级系数×地区系数') e.push('年终补贴公式应为 部门基数×层级系数×地区系数');
+    if (S.yearEnd.formula !== '部门基数×绩效档系数×地区系数') e.push('年终补贴公式应为 部门基数×绩效档系数×地区系数');
+    var pc = S.yearEnd.perfCoef || {};
+    if (pc.fail !== 0.3 || pc.pass !== 1.0 || pc.good !== 1.15 || pc.excellent !== 1.3)
+      e.push('年终补贴绩效档系数应为 不合格0.3／合格1.0／良好1.15／优秀1.3');
+    if (!(pc.fail < pc.pass && pc.pass < pc.good && pc.good < pc.excellent))
+      e.push('年终补贴绩效档系数应随档位单调递增');
     if (S.yearEnd.fixedAmount !== true) e.push('年终补贴为固定额、不参与加成');
     var lc = S.yearEnd.levelCoef;
     e = e.concat(U.len(Object.keys(lc), (ST.cfg.ranks && ST.cfg.ranks.count) || 14, '层级系数'));
@@ -191,6 +214,20 @@
       e.push('地区系数应为 中央1.6／T1 1.3／T2 1.0／T3 0.7');
     }
     if (!S.yearEnd.deptBase.govGeneral || !S.yearEnd.deptBase.police) e.push('部门基数缺少示例项');
+    /* 部门基数待调平真源 deptBasePending 锁定 21 项且不重复（2026-12-22 统一，
+       防文档/代码再漂移出 18/22 的说法）。 */
+    var deptPending = S.yearEnd.deptBasePending;
+    if (!Array.isArray(deptPending) || deptPending.length !== 21) {
+      e.push('deptBasePending 应为 21 项，实为 ' +
+        (Array.isArray(deptPending) ? deptPending.length : '非数组'));
+    } else {
+      for (i = 0; i < deptPending.length; i++) {
+        if (deptPending.indexOf(deptPending[i]) !== i) {
+          e.push('deptBasePending 重复项：' + deptPending[i]);
+          break;
+        }
+      }
+    }
 
     /* 绩效加成与 4.2 四档一致、且与 perf.js 同值 */
     var pb = S.perfBonus;
@@ -209,6 +246,14 @@
     if (S.postChange.reuse !== 0.15) e.push('同级重用加成应为 0.15');
     if (S.postChange.sameYearTakeMax !== true) e.push('同年多次职务变动应取 max 不叠加');
     if (S.postChange.multiplicative !== false) e.push('职务变动加成与绩效加成应相加不连乘');
+
+    /* 福利金比例与基数增长：定值锁定，改数值须同步 L2 入账与 L4 展示口径 */
+    if (!S.welfare || S.welfare.providentRate !== 0.12 || S.welfare.annuityRate !== 0.04)
+      e.push('welfare 应为 公积金0.12／年金0.04');
+    if (S.promoBaseRaise !== 0.15) e.push('promoBaseRaise 应为 0.15（晋升基数累加）');
+    if (!S.annualRaise || S.annualRaise.pass !== 0.03 || S.annualRaise.good !== 0.06 ||
+        S.annualRaise.excellent !== 0.10)
+      e.push('annualRaise 应为 合格0.03／良好0.06／优秀0.10');
 
     /* 基数封顶倍数：基数增长点（年度调薪/晋升累加）之后钳在 unitBase×baseCapRatio */
     if (!(S.baseCapRatio > 1 && S.baseCapRatio <= 6)) e.push('baseCapRatio 应在 (1,6]');

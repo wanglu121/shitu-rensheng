@@ -135,6 +135,38 @@ function run() {
     assert.strictEqual(sb.localStorage.length, 0);
   });
 
+  test('落盘回执：flush 如实报告 native 成败，memory 恒 false（R8）', function () {
+    var okNative = makeNative(); okNative.flush = function () { return true; };
+    var sb1 = boot({ native: okNative });
+    assert.strictEqual(sb1.ST_STORAGE_INFO.flush(), true);
+    assert.strictEqual(sb1.ST.rt.save.flushWrite(state()).ok, true);
+    assert.strictEqual(sb1.ST.rt.save.verify('auto').ok, true);
+
+    var badNative = makeNative(); badNative.flush = function () { return false; };
+    var sb2 = boot({ native: badNative });
+    assert.strictEqual(sb2.ST_STORAGE_INFO.flush(), false);
+    var receipt = sb2.ST.rt.save.flushWrite(state());
+    assert.strictEqual(receipt.written, true, '入队成功');
+    assert.strictEqual(receipt.ok, false, '落盘未确认不得报成功');
+    assert.strictEqual(sb2.ST.rt.save.verify('auto').ok, false);
+
+    var sb3 = boot({ localStorage: false });
+    assert.strictEqual(sb3.ST_STORAGE_INFO.flush(), false, 'memory 模式不落盘');
+    assert.strictEqual(sb3.ST.rt.save.verify('auto').ok, false);
+
+    var sb4 = boot({});
+    assert.strictEqual(sb4.ST_STORAGE_INFO.flush(), true, 'localStorage 同步写即落盘');
+  });
+
+  test('导入长度上限：超限拒绝且不覆盖（R7）', function () {
+    var sb = boot({}), save = sb.ST.rt.save;
+    save.slotWrite(state('正常档'), 0);
+    assert.throws(function () {
+      save.importText('A'.repeat(save.MAX_IMPORT_CHARS + 1), 0);
+    }, /过长/);
+    assert.strictEqual(save.slotRead(0).name, '正常档');
+  });
+
   test('无 localStorage 环境：内存兜底不抛异常', function () {
     var sb = boot({ localStorage: false });
     assert.strictEqual(sb.ST_STORAGE_INFO.mode, 'memory');

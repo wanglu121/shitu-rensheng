@@ -22,6 +22,10 @@
   'use strict';
 
   var N_SLOTS = 9;
+  /* 导入存档码长度上限（字符）：生涯后期存档 JSON 为 MB 级、base64 后
+   * 数百万字符，16Mi 字符留足余量；无上限时粘贴超大文本会在 atob/JSON.parse
+   * 前就把内存顶满（外部分析 R7）。超限在解码前拒绝，不动现有槽位。 */
+  var MAX_IMPORT_CHARS = 16 * 1024 * 1024;
   var KEY_PREFIX = 'st.save.v2';
   var AUTO = KEY_PREFIX + '.auto';
   var LEGACY = KEY_PREFIX;
@@ -46,6 +50,12 @@
   function _set(key, value) { if (!key) return false; try { return localStorage.setItem(key, value) !== false; } catch (e) { return false; } }
   function _del(key) { if (!key) return false; try { return localStorage.removeItem(key) !== false; } catch (e) { return false; } }
   function writeState(key, s) {
+    /* 落盘前剪状态层日志（cvLog 定长、polLedger 按年汇总）：存量大档
+     * 首次保存即瘦身，不必等进月。剪枝失败不阻断存档本身。 */
+    try {
+      if (ST.svc.matterCore && ST.svc.matterCore.pruneStateLogs)
+        ST.svc.matterCore.pruneStateLogs(s);
+    } catch (e) { /* 剪枝异常不丢档 */ }
     try { return _set(key, JSON.stringify(s)); } catch (e) { return false; }
   }
 
@@ -634,7 +644,9 @@
       });
       if (repaired) me0.incidentQueue = q0;
     }
-    if (ST.svc.office && ST.svc.gen && ST.svc.gen.reconcileOffice) ST.svc.gen.reconcileOffice(s);
+    /* 读档对账：按当前岗位重投当月议程壳并 syncAttrs（议程本体走
+     * core.agenda 缓存，不重抽事项；旧 reconcileOffice 别名即此）。 */
+    if (ST.svc.office && ST.svc.gen && ST.svc.gen.monthly) ST.svc.gen.monthly(s);
     return s;
   }
 
@@ -673,6 +685,7 @@
     LEGACY: LEGACY,
     SLOTS: SLOTS,
     COUNT: N_SLOTS,
+    MAX_IMPORT_CHARS: MAX_IMPORT_CHARS,
 
     /* 本地 key（slot.0 ~ slot.8，'auto' 两组） */
     keyFor: function (slot) {
@@ -681,6 +694,44 @@
 
     /* ---- 自动存档（引擎每次推进后写一行，留一个“续玩”故事位） ---- */
     write: function (s) { return writeState(AUTO, s); },
+
+    /* 落盘回执（外部分析 R8）：write 的 true 在 Android 只表示已入队，
+     * 真正落盘成败要等宿主 flush。flushWrite = 写 auto + 等队列排空，
+     * 返回 {written, flushed, ok}；日常自动存档不走这里（同步等 fsync
+     * 是点击迟滞主因），只供设置页校验等玩家主动确认的场合。 */
+    flushWrite: function (s) {
+      var written = writeState(AUTO, s);
+      var info = (typeof window !== 'undefined' && window.ST_STORAGE_INFO) ||
+        (typeof global !== 'undefined' && global.ST_STORAGE_INFO) || null;
+      var flushed = !!(info && typeof info.flush === 'function' && info.flush());
+      return { written: written, flushed: flushed, ok: written && flushed,
+        mode: info ? info.mode : 'unknown' };
+    },
+
+    /* 存档校验（设置页入口）：先等落盘队列排空，再读回指定槽位验
+     * 结构——flush 未排空时读回的是 pending 内存值，验了也白验，
+     * 故 flushed=false 直接判失败并说明，不冒充校验通过。 */
+    verify: function (slot) {
+      var info = (typeof window !== 'undefined' && window.ST_STORAGE_INFO) ||
+        (typeof global !== 'undefined' && global.ST_STORAGE_INFO) || null;
+      var flushed = !!(info && typeof info.flush === 'function' && info.flush());
+      var key = keyOf(slot, 'auto');
+      if (!key) return { ok: false, flushed: flushed, reason: '槽位无效' };
+      if (!flushed) return { ok: false, flushed: false,
+        reason: info && info.mode === 'memory'
+          ? '当前为内存模式，存档不落盘（刷新即丢）'
+          : '落盘队列未能排空，存档可能尚未写入磁盘' };
+      var raw = _get(key);
+      if (!raw) return { ok: false, flushed: true, reason: '该槽位没有存档' };
+      var s = _parse(raw);
+      if (!s) return { ok: false, flushed: true, size: raw.length, reason: '存档已损坏（无法解析）' };
+      var c2 = core2Problem(s);
+      if (c2) return { ok: false, flushed: true, size: raw.length, reason: c2 };
+      var slotInfo = R.save.slotInfo(slot == null ? 'auto' : slot);
+      return { ok: true, flushed: true, size: raw.length,
+        name: s.name || '', dateStr: slotInfo ? slotInfo.dateStr : '',
+        lvName: slotInfo ? slotInfo.lvName : '' };
+    },
 
     /* 读档：读 auto 格，旧版单槽存档首次读档时迁入 slot.0 */
     read: function () {
@@ -779,6 +830,10 @@
 
     /* 导出：把当前进度转成一串 base64 文本（旧版 import/export） */
     exportText: function (s) {
+      try {
+        if (ST.svc.matterCore && ST.svc.matterCore.pruneStateLogs)
+          ST.svc.matterCore.pruneStateLogs(s);
+      } catch (e) { /* 同 writeState：剪枝失败不阻断导出 */ }
       var json = JSON.stringify(s);
       return btoa(unescape(encodeURIComponent(json)));
     },
@@ -786,8 +841,12 @@
     /* 导入：把 base64 文本写进指定槽位（默认 auto，UI 可显式指定 slot.0） */
     importText: function (txt, slot) {
       var s;
+      var code = (typeof txt === 'string' ? txt : '').trim();
+      if (code.length > MAX_IMPORT_CHARS)
+        throw new Error('存档码过长（超过 ' + Math.round(MAX_IMPORT_CHARS / 1024 / 1024) +
+          'MB 上限），请确认粘贴的是完整存档码而非其他文本');
       try {
-        var json = decodeURIComponent(escape(atob((txt || '').trim())));
+        var json = decodeURIComponent(escape(atob(code)));
         s = JSON.parse(json);
       } catch (e) {
         throw new Error('存档码格式不对');

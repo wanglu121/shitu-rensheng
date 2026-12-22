@@ -223,9 +223,14 @@
       (periodYears == null ? '。' : '，处分期' + periodYears + '年，自决定之日起计算，期满按程序解除。') +
       (rec.demoted ? '同时降一级，降级岗位按程序择定。' : '') +
       (opts.relNote ? opts.relNote + '。' : '');
+    /* 文号年份 = 处分作出年份（公历），不是违纪发生年：y 是局内年序号，
+     * 经 calendar 翻译（baseYear 起点，默认 2026）；旧写法硬编码 2025+y
+     * 在非默认 baseYear 的局里会与任命文书年份对不上。 */
+    var docYear = (ST.cfg.calendar && ST.cfg.calendar.yearOf)
+      ? ST.cfg.calendar.yearOf(s) : ((s.baseYear || 2026) + y - 1);
     s.docs.push({
       y: y, m: m, kind: '处分',
-      org: orgName, no: orgName + '〔' + (2025 + y) + '〕' + m + '号',
+      org: orgName, no: orgName + '〔' + docYear + '〕' + m + '号',
       title: '关于给予' + (s.name || '当事人') + L.name + '处分的决定',
       label: '【处分决定】', type: key,
       to: s.name || '', seal: orgName,
@@ -483,10 +488,11 @@
    * 硬约束（用户 2026-11-11）：**不是所有处分都能清账**——
    *   · 撤职 / 开除：本局结束，档案封存，无清账概念（不在本表即不清）；
    *   · 警告 / 记过 / 记大过 / 降级：按档递减清账（越重清得越少）；
-   *   · 无事：只算「线索淡去」（reviewRisk ×0.4、risk ×0.9），不算清账。
+   *   · 无事：只算「线索淡去」（reviewRisk ×reviewRiskFade、risk ×routineRiskClear），不算清账。
    * 但无论结果如何，处分与审查记录全部入档（s.punish / s.reviewLog / docs），
    * 局终开新局前都可查；开新局即新档案。 */
-  var RISK_CLEAR = { warn: 0.60, demerit: 0.55, major: 0.50, demote: 0.45 };
+  /* 系数真源在 L0-config/powers.js review.riskClear（2026-12-22 收拢） */
+  function riskClearOf(key) { return (cfg().review.riskClear || {})[key]; }
 
   /* 审查清账同步扣 core 风险账（审计3）：attrs.risk 每月被
    * matterCore.syncAttrs 以 core.ledgers.risk 覆盖，只清 attrs
@@ -555,7 +561,7 @@
       if (pple[j] && pple[j].fallen) { rel = pple[j]; break; }
     }
     var facts = PUN.pendingEvidence(s);
-    var kind = rel ? 'implicate' : facts.length || (s.reviewRisk || 0) >= 60 ? 'evidence' : 'routine';
+    var kind = rel ? 'implicate' : facts.length || (s.reviewRisk || 0) >= cfg().review.evidenceBandBase ? 'evidence' : 'routine';
     /* 牵连审查发生 → 僚属名单里随机一人也被带走调查（先置灰显示，
      * 下次岗位变动名单换血后自动出新人——2026-11-20 用户口径） */
     if (kind === 'implicate' && ST.svc.people && ST.svc.people.peers) {
@@ -646,7 +652,7 @@
           title: '司法裁判（游戏模拟）', summary: note });
       }
       /* 撤职以下处分下达 → 廉洁风险值大幅降低（清账） */
-      var cf = RISK_CLEAR[t.key];
+      var cf = riskClearOf(t.key);
       if (cf) clearRisk(s, cf, '审查处分下达清账：已核实事实结案，风险账按处分档位核减');
       facts.forEach(function (e) {
         e.status = exempt.indexOf(e) >= 0 ? 'exempt' : 'handled';
@@ -659,7 +665,7 @@
       exempt.forEach(function (e) {
         e.status = 'exempt'; e.closedAt = { y: s.date.y, m: s.date.m }; e.outcome = 'none';
       });
-      clearRisk(s, 0.9, '审查通过清账：未发现应予处分事实，风险账小幅核减');
+      clearRisk(s, cfg().review.routineRiskClear, '审查通过清账：未发现应予处分事实，风险账小幅核减');
       if (!facts.length) {
         /* 无事实审查拉长例行间隔（审计3二选一选此项）：保底计时
          * 推后12个月，高风险无事实也不再反复弹窗；新事实出现时
@@ -671,8 +677,10 @@
     }
     /* 本次已核实的线索结案；未纳入本次审查的实际违规保留，不被一并清账。 */
     var remaining = PUN.pendingEvidence(s);
-    s.reviewRisk = remaining.length ? Math.max(80, Math.round((s.reviewRisk || 0) * 0.4 * 10) / 10) :
-      filed ? 0 : Math.round((s.reviewRisk || 0) * 0.4 * 10) / 10;
+    var fade = cfg().review.reviewRiskFade;
+    s.reviewRisk = remaining.length ?
+      Math.max(cfg().review.reviewRiskRemainingFloor, Math.round((s.reviewRisk || 0) * fade * 10) / 10) :
+      filed ? 0 : Math.round((s.reviewRisk || 0) * fade * 10) / 10;
     var closedNatures = {};
     facts.forEach(function (e) { if (e.status !== 'pending') closedNatures[e.nature] = true; });
     Object.keys(closedNatures).forEach(function (n) {
@@ -690,8 +698,14 @@
         s.attrs.risk = core2 && core2.ledgers ?
           Math.max(core2.ledgers.risk, floor) : floor;
       }
-      /* 与 syncAttrs 的 reviewRisk 差额逻辑对齐，防已清风险复活。 */
-      if (s.core2) s.core2.lastSyncedReviewRisk = s.reviewRisk || 0;
+      /* 与 syncAttrs 的 reviewRisk 差额逻辑对齐，防已清风险复活：
+       * excess 按清账后 reviewRisk 与风险账的差额重定，不留旧增量。 */
+      if (s.core2) {
+        s.core2.lastSyncedReviewRisk = s.reviewRisk || 0;
+        s.core2.reviewExcess = Math.max(0,
+          (s.reviewRisk || 0) - ((s.core2.ledgers && s.core2.ledgers.risk) || 0));
+        s.core2.reviewExcessMonth = s.core2.month;
+      }
     }
     if (exempt.length && filed) note += '；另' + exempt.length + '项有合理说明的轻微程序瑕疵免予处分';
 

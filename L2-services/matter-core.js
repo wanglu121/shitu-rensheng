@@ -1,7 +1,33 @@
 /* 新事务核心：统一 Matter 状态机、五本账、绩效/政绩分离、长项目状态。
  * Android 单端新核心，不兼容旧存档；旧模板只作内容种子，不再决定结算骨架。
  * 结算边界：新核心所有指标变化只经 MC.applyLedger 的 sourced ledger 入口，
- * 不调用旧 ST.svc.apply / ST.svc.perf / ST.cfg.settle 的档位发奖；第5步起 gen 月度供给/实例/结算入口全部切到本核心，旧供给仅作未引用兼容壳。 */
+ * 不调用旧 ST.svc.apply / ST.svc.perf / ST.cfg.settle 的档位发奖；第5步起 gen 月度供给/实例/结算入口全部切到本核心，旧供给仅作未引用兼容壳。
+ * ----------------------------------------------------------------------------
+ * 区块目录（2026-12-22 加索引；只加注释、不切文件不改逻辑。定位用区块标记
+ * 名 grep，如 `grep -n '\[MC-07\]' L2-services/matter-core.js`，不用行号防漂移。
+ * 拆分三期排期见 OPEN-ITEMS.md「matter-core 拆分三期排期」）：
+ *   [MC-01] 初始化与五本账（newLedgers/init/ensure）
+ *   [MC-02] 结算单入口与处分/围猎队列（applyLedger/queueDisciplineFact/temptationAmount）
+ *   [MC-03] 事项状态机与文本清洗（STATUSES/createMatter/transition/中央尺度闸）
+ *   [MC-04] 会议/项目/突发/日常统一入口（授权/项目节点/中断/日常）
+ *   [MC-05] 收件箱、注意力与座位化处置（dispositions/disposeMatter/项目推进）
+ *   [MC-06] 三条线权力工具箱与处境池（lineMatters 条线事项数据与生成）
+ *   [MC-07] 座位约束与旧模板种子适配（seatProfile/adaptSeed/seedToMatter）
+ *   [MC-08] 月度议程主路径：属地画像/生涯已用账/种子供给（ensureSeedSupply）
+ *   [MC-09] 班子层（teamRoleDefs/分工口块/班子会议与投票）
+ *   [MC-10] 领导项目数据与供给（ensureLeadershipProjects 大数据表）
+ *   [MC-11] 双重身份供给 3/2/1 装箱（ensureDualSupply）
+ *   [MC-12] 交叉/升级真实化（escalation/cross/teamDemand）
+ *   [MC-13] 属地专属事项与领导供给（placeMatterSeeds/ensureLeadershipSupply）
+ *   [MC-14] 村/社区干部实体（grassrootsCadres）
+ *   [MC-15] 非条线渠道三类 + 突发层三类（createNonLineMatter/突发排期）
+ *   [MC-16] 联动链（scheduleLinkageNext/createLinkageRing）
+ *   [MC-17] 离任交接完整化（recordHandover/detectSeatSwitch）
+ *   [MC-18] 高配纵向双重身份（gaopei/人事政治/生涯结算/长跑模拟）
+ *   [MC-19] 状态驱动生成（stateCandidates/ensureStateDrivenSupply）
+ *   [MC-20] 议程装配与后果链（buildAgenda/processConsequences）
+ *   [MC-21] 归档压缩/绩效年/进月/月度供给与实例结算（archiveCore/advanceMonth/monthlySupply/resolveInstance）
+ * ========================================================================== */
 (function (ST) {
   'use strict';
   var MC = ST.svc.matterCore = {};
@@ -13,6 +39,10 @@
   }
   MC.hash = hash;
 
+  /* 开局值 ≠ 回归均衡（regressLedgers）：trust 50→52、risk 18→25，
+   * team/rep 开局即均衡。risk 均衡高于开局是常态暴露——风评清廉
+   * 安全区 risk≤20 要靠处置挣来，不做任何事风险会缓慢爬向 25。 */
+  /* ===== [MC-01] 初始化与五本账 ===== */
   MC.newLedgers = function () {
     return { trust: 50, team: 55, rep: 52, risk: 18, achievement: 0 };
   };
@@ -134,6 +164,7 @@ matters: [], projects: []
   function project(core, id) {
     return core.projects.filter(function (p) { return p.id === id; })[0];
   }
+  /* ===== [MC-02] 结算单入口与处分/围猎队列 ===== */
   /* ---- 第3步：结算单入口 ----
    * 所有新核心指标变化（信任/班子/口碑/风险/绩效/政绩）只经 applyLedger。
    * 每笔 entry 记录 month/matterId/source/reason 与 before/after/delta；
@@ -314,6 +345,7 @@ matters: [], projects: []
   }
   MC.amountText = amountText;
 
+  /* ===== [MC-03] 事项状态机与文本清洗 ===== */
   MC.STATUSES = ['inbox','active','awaiting_authorization','implementing','monitoring','closed','escalated','failed'];
   MC.TRANSITIONS = {
     inbox: ['active','escalated','closed','failed'],
@@ -654,6 +686,59 @@ matters: [], projects: []
     if (origin) origin.consequences.push(c.id);
     return c;
   };
+  /* 处置回执伏笔句（2026-12-22）：后果链一月滞后保留，但回执要埋一句
+   * 具体伏笔，让玩家知道这事下月还会显形。只认真正滞后显形的后果
+   * （拖延回箱／强推反弹／升级队列／授权重议／联动下一环／交办回报／
+   * 会议督办与余波／围猎暴露）；例行办结类（verification-close、
+   * escalation-close、team-meeting-close、verification）不加，
+   * 无滞后后果的处置回执保持原样。按后果类型选句，一次只埋一句。 */
+  MC.FORESHADOW_LINES = {
+    'deferred-escalated-close': '这事还没完，上级已经盯上这笔拖延账，月底前还会有人来问。',
+    'deferred-followup': '这事还没完，拖下去的账下个月还会有人来问。',
+    'aggressive-backlash': '这事还没完，受影响的一方还没表态，反弹多半在后面。',
+    'delayed-decision': '这事还没完，延期期间矛盾还在发酵，下个月还会有人来问。',
+    'meeting-deferred': '这事还没完，承办单位还等着新口径，下个月还会找上门来。',
+    'authorization-retry': '这事还没完，条件补齐后还要重议，承办单位还会来对口径。',
+    'authorization': '这事还没完，授权程序走完之前，承办单位还会来对口径。',
+    'implementation-close': '这事还没完，强推落地的反弹还没显形，接下来还会有人来反映。',
+    'team-meeting-fallout': '这事还没完，议题没过，提议的一方还会换个说法再来。',
+    'team-meeting-retry': '这事还没完，缓议的议题下个月还要上会，各方都在补材料。',
+    'team-meeting-followup': '这事还没完，决议落到承办单位手里，督办时还会有人来汇报。',
+    'linkage-next': '这事还没完，下一环联动已经排上，相关单位还会找上门来对接。',
+    'temptation-exposure': '这事还没完，这笔人情账还没过明路，往后还会有人来问。',
+    'resource-contest': '这事还没完，资源和排序定了这一处，其他分管口还会来争。',
+    'disposition-return': '这事还没完，交办出去的活要回报，办成什么样还得再看。'
+  };
+  MC.FORESHADOW_PRIORITY = Object.keys(MC.FORESHADOW_LINES);
+  MC.foreshadowLine = function (kind) {
+    return MC.FORESHADOW_LINES[kind] || null;
+  };
+  /* 处置前快照：处置后比对新增的滞后后果／升级条目，选一句伏笔。 */
+  MC.foreshadowSnapshot = function (core) {
+    var snap = { cons: {}, esc: {} };
+    (core.consequences || []).forEach(function (c) { snap.cons[c.id] = 1; });
+    (core.escalationQueue || []).forEach(function (e) { snap.esc[e.id] = 1; });
+    return snap;
+  };
+  MC.foreshadowSince = function (core, snap, matterId) {
+    if (!core || !snap) return null;
+    var kinds = {};
+    (core.consequences || []).forEach(function (c) {
+      if (snap.cons[c.id] || c.status !== 'pending') return;
+      if (matterId && c.originMatterId !== matterId) return;
+      if (MC.FORESHADOW_LINES[c.kind]) kinds[c.kind] = 1;
+    });
+    (core.escalationQueue || []).forEach(function (e) {
+      if (snap.esc[e.id] || e.consumedMonth) return;
+      if (matterId && e.originMatterId !== matterId) return;
+      if (MC.FORESHADOW_LINES[e.trigger]) kinds[e.trigger] = 1;
+    });
+    for (var i = 0; i < MC.FORESHADOW_PRIORITY.length; i++) {
+      var k = MC.FORESHADOW_PRIORITY[i];
+      if (kinds[k]) return MC.FORESHADOW_LINES[k];
+    }
+    return null;
+  };
   MC.MAJOR_EFFECT_FACTOR = 1.6;
   MC.isMeetingMatter = function (matter) {
     return !!(matter && (matter.isMeeting || matter.matterType === 'meeting' ||
@@ -757,6 +842,7 @@ matters: [], projects: []
     if (['active','escalated'].indexOf(matter.status) < 0) {
       return { ok: false, error: 'matter-not-resolvable', status: matter.status, matter: matter };
     }
+    var foreSnap = MC.foreshadowSnapshot(core);
     if (matter.meeting && matter.meeting.topic && MC.resolveTeamMeeting) {
       var meetingResult = MC.resolveTeamMeeting(core, matter, option);
       if (meetingResult && meetingResult.ok && matter.escalation &&
@@ -765,6 +851,8 @@ matters: [], projects: []
           dueMonth: Math.max(1, core.month || 1) + 1,
           payload: { escalationClose: { originMatterId: matter.escalation.originMatterId,
             strategy: option.strategy || 'robust', title: matter.title } } });
+      if (meetingResult && meetingResult.ok)
+        meetingResult.foreshadow = MC.foreshadowSince(core, foreSnap, matter.id);
       return meetingResult;
     }
     MC.applyEffects(core, matter, option);
@@ -855,7 +943,8 @@ matters: [], projects: []
     var chain = matter.context && matter.context.chain;
     if (chain && chain.ring < 3 && MC.scheduleLinkageNext)
       MC.scheduleLinkageNext(core, matter, option);
-    return { ok: true, matter: matter, option: option };
+    return { ok: true, matter: matter, option: option,
+      foreshadow: MC.foreshadowSince(core, foreSnap, matter.id) };
   };
   /* 兼容旧调用：种子对象先实体化，再走同一状态机；不再直接写历史记录。 */
   MC.resolveOption = function (core, seed, option) {
@@ -872,6 +961,7 @@ matters: [], projects: []
     return result.ok ? option : null;
   };
 
+  /* ===== [MC-04] 会议/项目/突发/日常统一入口 ===== */
   /* ---- 第2步：会议/项目/突发/日常统一入口 ---- */
   MC.prepareAuthorization = function (core, matterOrId, state, option) {
     var matter = typeof matterOrId === 'string' ? MC.findMatter(core, matterOrId) : matterOrId;
@@ -941,6 +1031,7 @@ matters: [], projects: []
   };
   MC.decideAuthorization = function (core, matterOrId, result) {
     var matter = typeof matterOrId === 'string' ? MC.findMatter(core, matterOrId) : matterOrId;
+    var foreSnap = MC.foreshadowSnapshot(core);
     if (!matter || matter.status !== 'awaiting_authorization') {
       return { ok: false, error: 'matter-not-awaiting-authorization', matter: matter || null };
     }
@@ -983,7 +1074,8 @@ matters: [], projects: []
     } else {
       MC.transition(core, matter, 'closed', '会议否决，事项关闭');
     }
-    return { ok: true, matter: matter, authorization: auth, result: result };
+    return { ok: true, matter: matter, authorization: auth, result: result,
+      foreshadow: MC.foreshadowSince(core, foreSnap, matter.id) };
   };
 
   MC.projectMatchesProfile = function (p, profile) {
@@ -1182,6 +1274,7 @@ matters: [], projects: []
 
 
 
+  /* ===== [MC-05] 收件箱、注意力与座位化处置 ===== */
   /* ---- 第7步修复：收件箱、注意力与座位化处置 ----
    * 亲自决策耗注意力；未亲自办必须处置。处置按座位语义生成：主官可交副职/
    * 压下级，内设交承办人并请分管领导定口径，科员只能请主管、转交、暂缓、
@@ -1523,7 +1616,8 @@ matters: [], projects: []
       core.agenda.handledMatterIds = core.agenda.handledMatterIds || [];
       if (core.agenda.handledMatterIds.indexOf(matter.id) < 0) core.agenda.handledMatterIds.push(matter.id);
     }
-    return { ok: true, matter: matter, action: action, consequence: consequence };
+    return { ok: true, matter: matter, action: action, consequence: consequence,
+      foreshadow: MC.foreshadowLine(consequence.kind) };
   };
   /* 会议缺席/委托投票（2026-12-21 wang 会议与事情分开）：沟通/圆融
    * 占亲办 1 件、硬推/暂缓不占；整件未办则会议照常表决、本人
@@ -2039,6 +2133,7 @@ matters: [], projects: []
   ];
   MC.mcaMatters = MCA_MATTERS;
 
+  /* ===== [MC-06] 三条线权力工具箱与处境池 ===== */
   /* ---- 三条线权力工具箱与处境池 ----
    * 条线不是题材包：每条线先定义管什么钱/人/名额/许可执法、评价压力、
    * 红线、典型对手和跨线角色，再由领域处境生成事项。同一处境到市/省/部
@@ -4134,6 +4229,7 @@ matters: [], projects: []
     };
   };
 
+  /* ===== [MC-07] 座位约束与旧模板种子适配 ===== */
   /* ---- 第4步：座位约束与旧模板种子适配 ----
    * 旧模板只提供 seedId/line/topic/conflict/actorsHint/projectHint/scale。
    * tier/decide/mods/startProject/旧选项骨架一律不进入新核心；选项、动词、
@@ -6184,6 +6280,7 @@ matters: [], projects: []
       return ['inbox','active','escalated','awaiting_authorization'].indexOf(m.status) >= 0;
     });
   }
+  /* ===== [MC-08] 月度议程主路径：属地画像/生涯已用账/种子供给 ===== */
   /* ---- 第5步：新 Matter 议程成为月度供给主路径 ----
    * 种子来自旧模板池，但只经 adaptSeed 进入：本线优先，跨线项目只生成本座位
    * 角色事项；抽取带重复账本冷却（seed 24月 / conflict 6月 / skeleton 2月，
@@ -6467,8 +6564,10 @@ matters: [], projects: []
     careerRecord(core, 'topic', matterTopicKey(matter));
     if (matter.adapter && matter.adapter.form) careerRecord(core, 'form', matter.adapter.form);
     else if (matter.context && matter.context.form) careerRecord(core, 'form', matter.context.form);
-    if (matter.options && matter.options.length)
-      careerRecord(core, 'optionGroup', matter.options.map(function (o) { return o.label; }).join('|'));
+    /* optionGroup 不进生涯账：无任何 careerPenalty('optionGroup') 读者，
+     * 选项组重复只由 repetition.optionGroup 的 12 个月冷却控制；生涯账
+     * 里以整组选项原文为键只写不读，300 个月占 140KB 且无上限增长。
+     * 存量由 archiveCore 清空。 */
   }
   MC.recordRepetition = recordRepetition;
   function cooldownHit(core, spec) {
@@ -6678,6 +6777,7 @@ matters: [], projects: []
     if (created.length < freshBudget) { fillTransferred(); fillCurated(freshBudget, true); }
     return created;
   };
+  /* ===== [MC-09] 班子层与分工口块 ===== */
   /* ---- 班子层一期（县级先行，市/省同机制放大）----
    * 班子成员是实体：姓名、职务、分管口、诉求立场、与玩家关系账。
    * 常委会/政府常务会是 Matter 子记录：议题按成员分管利害+立场+
@@ -7998,8 +8098,11 @@ matters: [], projects: []
       matter.scopeFactor = outcome === 'modified' ? 0.6 : 1;
       MC.transition(core, matter, 'implementing', outcomeText + '，交承办单位实施');
       if (outcome === 'modified' || hash(topic.key + '|followup') < 0.45)
+        /* 督办后果到期时原会议事项同步转监测：此前只派生督办件、原事项
+         * 永远停在 implementing 不归档（300 个月积压 111 件/约 0.55MB）。 */
         MC.scheduleConsequence(core, { originMatterId: matter.id, kind: 'team-meeting-followup',
-          dueMonth: month + 2, payload: { teamFollowup: { kind: 'implementation', title: topic.title, place: profile.place,
+          dueMonth: month + 2, payload: { transitionMatterId: matter.id, to: 'monitoring',
+            teamFollowup: { kind: 'implementation', title: topic.title, place: profile.place,
             outcome: outcome, domain: topic.domain, meeting: topic.meeting,
             proposerRole: topic.proposerRole, scopeFactor: matter.scopeFactor } } });
       else MC.scheduleConsequence(core, { originMatterId: matter.id, kind: 'team-meeting-close',
@@ -8305,6 +8408,7 @@ matters: [], projects: []
       matterId: matter.id, title: matter.title, meeting: matter.authorization.route,
       outcome: result, authorization: true });
   };
+  /* ===== [MC-10] 领导项目数据与供给 ===== */
   MC.ensureLeadershipProjects = function (core, profile) {
     var band = teamKind(profile), b = bandInfo(band), role = MC.playerTeamRole(profile);
     var share = { secretary: 0.45, head: 0.55, deputySec: 0.5, exec: 0.45, viceSocial: 0.42, vice: 0.42, viceAgri: 0.42, viceUrban: 0.42, viceStanding: 0.44, policeVice: 0.42, gaopeiStanding: 0.32, gaopeiVice: 0.16, chairman: 0.65, premier: 0.55, linjiang: 0.38 }[role] || (band === 'central' ? 0.42 : 0.38);
@@ -9301,6 +9405,7 @@ matters: [], projects: []
         member: 'linjiang', ally: 'vp1' }
     ]
   };
+  /* ===== [MC-11] 双重身份供给 3/2/1 装箱 ===== */
   /* ---- 双重身份供给：条线/班子/交叉按 3/2/1 装箱 ----
    * 条线事务县级走专线处境+旧种子（ensureSeedSupply 封顶），乡镇/
    * 街道走基层落点池（村/社区决策对象，不下放县局事项）；班子事务
@@ -9867,6 +9972,7 @@ matters: [], projects: []
     return { line: line, object: d.object, actor: d.actor, opponent: d.opponent,
       resource: d.resource, sticking: d.sticking, robust: d.robust };
   }
+  /* ===== [MC-12] 交叉/升级真实化 ===== */
   /* ---- 交叉/升级真实化（段A第1项）----
    * 双重身份交叉事项与主官升级事项不再纯池生成：由条线事项的
    * 处理结果（处置回报部分办成/失控、亲自拖延、强推反弹、授权
@@ -10597,6 +10703,7 @@ matters: [], projects: []
     }
     return created;
   };
+  /* ===== [MC-13] 属地专属事项与领导供给 ===== */
   /* ---- 属地专属事项（wang 2026-12-19 扩围）----
    * 10类属地画像各有专属处境池：产业、财政、债务、历史包袱驱动的
    * 专属对象与冲突（资源型县的矿权/塌陷、农业县的灌溉/粮仓、债务
@@ -11146,6 +11253,7 @@ matters: [], projects: []
     created.forEach(function (m) { recordRepetition(core, m); });
     return created;
   };
+  /* ===== [MC-14] 村/社区干部实体 ===== */
   /* ---- 村/社区干部实体、离任交接、非条线渠道（段B第3/4/5项）----
    * 三类事项都占现有收件箱配比槽位（条线/班子/上级名额内替换），
    * 不加箱、不挤占条线与班子主体：身份构成（双重3/2/1、高配
@@ -11357,6 +11465,7 @@ matters: [], projects: []
     return matter;
   };
 
+  /* ===== [MC-15] 非条线渠道三类 + 突发层三类 ===== */
   /* ---- 非条线渠道（普通收件箱）三类 + 突发层三类 ----
    * 2026-12-21 wang 纠正：围猎/说情/突发原设计是独立突发层，
    * 不占几选几名额、强制弹窗；此前被稀释成普通非条线事项占名额
@@ -11975,6 +12084,7 @@ matters: [], projects: []
       { sudden: true });
   };
 
+  /* ===== [MC-16] 联动链 ===== */
   /* ---- 联动链（恢复原设计七链的轻版）----
    * 跨机关联动不是单件：亲自定案后下一环两月后到，上一环档位
    * 决定下一环难易；三环走完（定分工→核边界/经费→验收回访）。
@@ -12042,6 +12152,7 @@ matters: [], projects: []
     return matter;
   };
 
+  /* ===== [MC-17] 离任交接完整化 ===== */
   /* ---- 离任交接完整化 ---- */
   function seatTenureKey(profile) {
     return [profile.id, profile.title || '', profile.place || '', profile.line || '',
@@ -12121,9 +12232,9 @@ matters: [], projects: []
     return record;
   };
   /* 交接唯一口径（2026-12-20 双口径合并）：择岗落地换岗时先按
-   * 快照认账（项目责任份额/积压/风险/关系，分期核验跟人），
-   * 旧 project.onTransfer 只管项目实体归属（跟部门），不再
-   * 决定政绩权益。座位切换检测只作兜底，不重复记录。 */
+   * 快照认账（项目责任份额/积压/风险/关系，分期核验跟人）；项目
+   * 实体跟部门由 advanceProjects 继任推进+折减核验。座位切换
+   * 检测只作兜底，不重复记录。 */
   MC.noteTransfer = function (s, candidate, type) {
     if (!s || !s.core2 || !candidate) return null;
     var core = s.core2;
@@ -12140,6 +12251,57 @@ matters: [], projects: []
     core.handoverRecordedFor = { month: Math.max(1, core.month || 1),
       fromTitle: prevProfile.title, toTitle: candidate.title, type: type };
     return record;
+  };
+  /* 择岗落岗必办移交（wang 2026-12-22：择岗高于必办，调走不管旧事）：
+   * 必办是旧座位恶化派生的堵门件，此前绑人——落岗同月议程/monthEvents
+   * 不重建，旧必办继续堵新座位进月（buildAgenda 座位切换清理也漏
+   * 同月派生、同属地换岗）。现落岗时（offers.apply，noteTransfer 快照
+   * 之后、改岗之前）把全部未办必办随交接移交继任者：事项关闭并记
+   * handedOverRequired、从当月议程与 monthEvents 摘除、记交接账
+   * （ledger + 本月交接记录 requiredHandover 清单）。突发（interrupt）
+   * 不在此列，仍按突发优先级处置。返回移交清单。 */
+  MC.handoverRequiredOnTransfer = function (s, candidate) {
+    if (!s || !s.core2) return [];
+    var core = s.core2;
+    var month = Math.max(1, core.month || 1);
+    var handed = openMatters(core).filter(function (m) {
+      return m.required && !m.interrupt;
+    });
+    if (!handed.length) return [];
+    var list = handed.map(function (m) {
+      return { id: m.id, title: m.originalTitle || m.title,
+        reason: m.requiredReason || null };
+    });
+    handed.forEach(function (m) {
+      m.handedOverRequired = { month: month,
+        toTitle: candidate ? candidate.title : null };
+      MC.transition(core, m, 'closed', '择岗落岗，旧座位必办移交继任者');
+    });
+    if (core.agenda) {
+      var drop = function (ids) {
+        return (ids || []).filter(function (id) {
+          return !handed.some(function (m) { return m.id === id; });
+        });
+      };
+      core.agenda.matterIds = drop(core.agenda.matterIds);
+      if (core.agenda.requiredIds) core.agenda.requiredIds = drop(core.agenda.requiredIds);
+    }
+    if (s.monthEvents && s.monthEvents.items) {
+      s.monthEvents.items = s.monthEvents.items.filter(function (it) {
+        return !handed.some(function (m) { return m.id === it.matterId; });
+      });
+    }
+    instancesCache.key = null; /* 实例缓存键不含事项状态，强制重建 */
+    var records = core.handoverRecords || [];
+    var record = records[records.length - 1];
+    if (record && record.month === month) record.requiredHandover = list;
+    MC.applyLedger(core, { source: 'handover-required',
+      matterIds: list.map(function (x) { return x.id; }),
+      reason: '离任交接：旧座位未办必办' + list.length + '件随交接移交继任者（' +
+        list.map(function (x) { return x.title; }).join('、') +
+        '），不堵新座位进月',
+      effects: { team: 0.1 } });
+    return list;
   };
   MC.createHandoverMatter = function (core, profile, record, followup, identityClass) {
     var month = Math.max(1, core.month || 1);
@@ -12497,6 +12659,7 @@ matters: [], projects: []
     }
   };
 
+  /* ===== [MC-18] 高配纵向双重身份 ===== */
   /* ---- 高配纵向双重身份 ----
    * 上级班子席位+下级主官：双重会议（上级投票、下级主持）、
    * 资源倾斜与避嫌、双重考核双账。常委高配收件箱8格=上级3/
@@ -12953,6 +13116,7 @@ matters: [], projects: []
       samples: samples, core: core };
   };
 
+  /* ===== [MC-19] 状态驱动生成 ===== */
   /* ---- 状态驱动生成（wang 2026-12-20 定思路）----
    * 一味增加事件不是长久之计：事项从世界状态长出来，不从池子抽。
    * 组件是语义槽不是文本片段：候选先以结构化因果链存在（谁、什么事、
@@ -14312,6 +14476,7 @@ matters: [], projects: []
     return purged;
   };
   MC.AGENDA_VERSION = 6; /* +必办派生堵门/分类构成上限/联动链供给口径 */
+  /* ===== [MC-20] 议程装配与后果链 ===== */
   MC.buildAgenda = function (core, profileOrState) {
     var profile = null;
     if (profileOrState && profileOrState.post) profile = MC.seatProfileFor(profileOrState);
@@ -14734,7 +14899,11 @@ matters: [], projects: []
       }
       if (payload.dispositionReturn) {
         var dm = MC.findMatter(core, payload.dispositionReturn.matterId);
-        c.dispositionResult = MC.processDispositionReturn(core, dm, payload.dispositionReturn.action);
+        /* 后果回执只留紧凑摘要：整件 matter 副本无读者，300 个月时
+         * 三类回执副本占存档约 0.77MB（consequences 本体仅约 53KB）。 */
+        var dispR = MC.processDispositionReturn(core, dm, payload.dispositionReturn.action);
+        c.dispositionResult = dispR ? { matterId: dm && dm.id,
+          outcome: dispR.outcome || null, category: dispR.category || null } : null;
       }
       if (payload.seedId) {
         var allCurated = MCA_MATTERS.concat(MC.lineMatters('mca'), MC.lineMatters('justice'), MC.lineMatters('fin'));
@@ -14773,7 +14942,11 @@ matters: [], projects: []
       }
       if (payload.authorizationMatterId) {
         var am = MC.findMatter(core, payload.authorizationMatterId);
-        if (am && am.status === 'awaiting_authorization') c.authorizationResult = MC.decideAuthorization(core, am);
+        if (am && am.status === 'awaiting_authorization') {
+          var authR = MC.decideAuthorization(core, am);
+          c.authorizationResult = { ok: !!(authR && authR.ok), matterId: am.id,
+            result: authR && authR.authorization ? authR.authorization.result : null };
+        }
       }
       if (payload.reactivateAuthorizationId) {
         var rm = MC.findMatter(core, payload.reactivateAuthorizationId);
@@ -14877,24 +15050,58 @@ matters: [], projects: []
       }
       if (payload.transitionMatterId && payload.to) {
         var tm = MC.findMatter(core, payload.transitionMatterId);
-        if (tm) c.transitionResult = MC.transition(core, tm, payload.to, '后果到期：' + c.kind);
+        if (tm) {
+          var transR = MC.transition(core, tm, payload.to, '后果到期：' + c.kind);
+          c.transitionResult = { ok: !!(transR && transR.ok), matterId: tm.id,
+            to: payload.to, error: transR && transR.error || null };
+        }
       }
       fired.push(c);
     });
     return fired;
   };
-  /* 年度归档压缩：完整生涯不能把每件已结事项、每笔账和每项已到期后果
-   * 永久留在存档里。保留最近24个月明细，更早的只留状态/来源/政绩汇总与
-   * 紧凑供给历史（月份、seed、conflict、skeleton），供重复审计。 */
+  /* 归档压缩（advanceMonth 每月调用，年末 closePerfYear 亦调用）：
+   * 完整生涯不能把每件已结事项、每笔账和每项已到期后果永久留在存档里。
+   * 保留最近24个月明细，更早的只留状态/来源/政绩汇总与紧凑供给历史
+   * （月份、seed、conflict、skeleton），供重复审计；resultLog 同窗留
+   * 计数，repetition 按冷却窗剪，careerUsed 只清只写不读的 optionGroup。 */
+  /* ===== [MC-21] 归档压缩/绩效年/进月/月度供给与实例结算 ===== */
   MC.archiveCore = function (core, keepMonths) {
-    var cutoff = Math.max(1, core.month || 1) - (keepMonths == null ? 24 : keepMonths);
-    if (cutoff <= 1) return { cutoff: cutoff, matters: 0, ledgerEntries: 0 };
+    var month = Math.max(1, core.month || 1);
+    var cutoff = month - (keepMonths == null ? 24 : keepMonths);
     core.archive = core.archive || { matters: 0, matterStatuses: {}, supplyHistory: [], ledgerEntries: 0,
       ledgerBySource: {}, achievementByKind: {}, riskEntries: 0,
       consequencesFired: 0, routineLog: 0, supplyLog: 0 };
+    /* 待到期后果引用的事项不得归档：后果到期要 findMatter 回写原事项。
+     * 引用口径覆盖 origin 与 payload 内全部事项 id 字段。 */
+    var pendingRefs = {};
+    (core.consequences || []).forEach(function (c) {
+      if (c.status !== 'pending') return;
+      var p = c.payload || {};
+      [c.originMatterId, p.matterId, p.transitionMatterId, p.activateMatterId,
+        p.followUpMatterId, p.authorizationMatterId, p.reactivateAuthorizationId,
+        p.dispositionReturn && p.dispositionReturn.matterId,
+        p.escalationClose && p.escalationClose.originMatterId,
+        p.teamFollowup && p.teamFollowup.retryOf].forEach(function (id) {
+        if (id) pendingRefs[id] = true;
+      });
+    });
+    (core.consequences || []).forEach(function (c) {
+      ['dispositionResult', 'authorizationResult', 'transitionResult'].forEach(function (k) {
+        if (c[k] && c[k].matter) c[k] = { ok: c[k].ok !== false,
+          matterId: c[k].matter.id || c.originMatterId || null,
+          outcome: c[k].outcome || null, category: c[k].category || null };
+      });
+    });
     var archivedMatters = 0;
     core.matters = core.matters.filter(function (m) {
-      var oldClosed = ['closed','failed'].indexOf(m.status) >= 0 && m.kind !== 'project' &&
+      /* 项目事项是 core.projects 的镜像，ensureProjectMatters 会按项目
+       * 实体重建缺失镜像，单独归档只会复活且丢历史，故不归档（体积小，
+       * 300 个月约 48KB）；项目实体本身承载运营核验与简报，同样保留。
+       * implementing/monitoring 的非项目事项正常应在数月内转监测/结案，
+       * 超过保留窗且无待到期后果引用即为无路可走的存量堵门件，一并归档。 */
+      var oldClosed = ['closed','failed','implementing','monitoring'].indexOf(m.status) >= 0 &&
+        m.kind !== 'project' && !pendingRefs[m.id] &&
         (m.updatedMonth || m.createdMonth || 1) < cutoff;
       if (!oldClosed) return true;
       archivedMatters += 1; core.archive.matters += 1;
@@ -14956,11 +15163,96 @@ matters: [], projects: []
       core.archive.supplyLog += 1;
       return false;
     });
-    return { cutoff: cutoff, matters: archivedMatters, ledgerEntries: archivedLedger };
+    /* resultLog 只被简报读最近 1 个月（累计办结无 UI 读者），保留窗外
+     * 只留计数与 outcome 分布，不再整生涯累积（300 个月 1799 条/439KB）。 */
+    var archivedResults = 0;
+    core.archive.resultLog = core.archive.resultLog || 0;
+    core.archive.resultByOutcome = core.archive.resultByOutcome || {};
+    core.resultLog = (core.resultLog || []).filter(function (r) {
+      if (r.month >= cutoff) return true;
+      archivedResults += 1; core.archive.resultLog += 1;
+      var oc = r.outcome || 'unknown';
+      core.archive.resultByOutcome[oc] = (core.archive.resultByOutcome[oc] || 0) + 1;
+      return false;
+    });
+    /* repetition 是冷却账：读者只判 month-last<span（cooldownHit 与供给
+     * 预过滤，span=MC.COOLDOWN），窗外条目删之零玩法变化。种子兜底复用
+     * 判 >=12 个月，落在 seed 冷却 24 个月窗内，不受影响。 */
+    var prunedRepetition = 0;
+    if (core.repetition) {
+      Object.keys(MC.COOLDOWN).forEach(function (table) {
+        var rows = core.repetition[table];
+        if (!rows) return;
+        var span = MC.COOLDOWN[table];
+        Object.keys(rows).forEach(function (k) {
+          if (month - rows[k] >= span) { delete rows[k]; prunedRepetition += 1; }
+        });
+      });
+    }
+    /* careerUsed 的 seed/kind/topic/form 是全生涯重复控制记忆（跨座位
+     * 继承、36 个月半衰），不截断——截断会让多年前用过的种子与从未用过
+     * 等同，违背全生涯防重复口径；其体积靠 optionGroup 清空控制：
+     * 该表只写不读（选项组冷却走 repetition），存量整表清空留计数。 */
+    var clearedOptionGroups = 0;
+    if (core.careerUsed && core.careerUsed.optionGroup &&
+        Object.keys(core.careerUsed.optionGroup).length) {
+      clearedOptionGroups = Object.keys(core.careerUsed.optionGroup).length;
+      core.archive.careerOptionGroupsCleared =
+        (core.archive.careerOptionGroupsCleared || 0) + clearedOptionGroups;
+      core.careerUsed.optionGroup = {};
+    }
+    return { cutoff: cutoff, matters: archivedMatters, ledgerEntries: archivedLedger,
+      resultLog: archivedResults, repetition: prunedRepetition,
+      careerOptionGroups: clearedOptionGroups };
+  };
+  /* 状态层日志剪枝（cvLog/polLedger 在 core 之外，存档写入前调用）：
+   * cvLog 读者只有年度冻结（beginYear 读被考核年）、旧档证据迁移
+   * （disciplineEvidence 未建时读 improper 记录）与履历首岗回溯
+   * （ownerPlace 首条）；保留上年+当年、首条 ownerPlace，证据未迁移
+   * 时不剪。polLedger 读者只用 y/amount/decayExempt 与年度 note 排除，
+   * 上年以前按年汇总保总额与衰减口径，政绩真源不丢账。 */
+  MC.pruneStateLogs = function (s) {
+    var out = { cvLog: 0, polLedger: 0 };
+    if (!s || !s.date || typeof s.date.y !== 'number') return out;
+    if (Array.isArray(s.cvLog) && Array.isArray(s.disciplineEvidence)) {
+      var keepFromY = s.date.y - 1;
+      var firstPlaced = null;
+      for (var i = 0; i < s.cvLog.length; i++)
+        if (s.cvLog[i] && s.cvLog[i].ownerPlace) { firstPlaced = s.cvLog[i]; break; }
+      var beforeCv = s.cvLog.length;
+      s.cvLog = s.cvLog.filter(function (r) {
+        return r && (r.y >= keepFromY || r === firstPlaced);
+      });
+      out.cvLog = beforeCv - s.cvLog.length;
+      if (out.cvLog) s.cvLogArchived = (s.cvLogArchived || 0) + out.cvLog;
+    }
+    if (Array.isArray(s.polLedger)) {
+      var aggBeforeY = s.date.y - 1, groups = {}, order = [], kept = [];
+      s.polLedger.forEach(function (e) {
+        if (!e || typeof e.y !== 'number' || e.y >= aggBeforeY) { kept.push(e); return; }
+        var key = e.y + '|' + (e.decayExempt ? 'x' : 'd') + '|' +
+          (e.note === '年度治理成效' ? 'g' : '');
+        if (!groups[key]) {
+          groups[key] = { y: e.y, m: 12, amount: 0,
+            note: e.note === '年度治理成效' ? '年度治理成效' : '政绩台账年度汇总',
+            decayExempt: !!e.decayExempt, aggregated: true };
+          order.push(groups[key]);
+        }
+        groups[key].amount += e.amount || 0;
+      });
+      if (order.length) {
+        out.polLedger = s.polLedger.length - kept.length - order.length;
+        s.polLedger = order.concat(kept);
+      }
+    }
+    return out;
   };
   MC.regressLedgers = function (core) {
-    /* 关系与风险不会永久停在极值：信任/班子/口碑向中枢回归，风险向常态
-     * 暴露回归。仍经 applyLedger 入账，避免无来源改账。 */
+    /* 关系与风险不会永久停在极值：每月向均衡回归 4%（半衰期约 17 月；
+     * 旧引擎 attrs 回归 2%→60 已随 core2 退役，勿混）。均衡 trust52/
+     * team55/rep52/risk25 与开局值的关系见 newLedgers 注释。120 月
+     * 探针（3 种子×好/懒）：好打法 risk 3~19、懒打法 ~98，处置流量
+     * 远大于回归牵引，基准不改。仍经 applyLedger 入账。 */
     var base = { trust: 52, team: 55, rep: 52, risk: 25 }, effects = {}, moved = false;
     Object.keys(base).forEach(function (k) {
       var delta = (base[k] - core.ledgers[k]) * 0.04;
@@ -15046,6 +15338,9 @@ matters: [], projects: []
       .forEach(function (m) { MC.settleRoutine(core, m); });
     MC.regressLedgers(core);
     MC.advanceProjects(core, seed);
+    /* 每月归档：此前只在年末 closePerfYear 归档，24 个月保留窗实际漂移
+     * 到 36 个月，存档体积随之多留一整年明细。月度归档使各日志恒定长。 */
+    MC.archiveCore(core, 24);
     return { month: core.month, firedConsequences: fired, autoDisposed: autoDisposed };
   };
 
@@ -15309,7 +15604,11 @@ matters: [], projects: []
     return arr;
   };
   /* 第8步：新核心五本账是晋升评分的唯一来源。
-   * trust→net（上级信任/人脉）、team→sub、rep→rep、risk→risk/reviewRisk；
+   * trust→net（上级信任/人脉，向上）、team→sub（班子团结，横向）、
+   * rep→rep（口碑，向下）三账分开入账、分别进晋升 f3/f4/f5，不重复计数。
+   * attrs.circle 是 D 工程「圈子」退役字段：五本账无此账，syncAttrs 不再
+   * 把 trust 镜像进 circle（旧镜像会让两字段语义合并）；新核心无 circle
+   * 读者，字段仅作旧档兼容保留。risk→risk/reviewRisk；
    * achievement 只经核验队列幂等写入 polLedger，attrs.pol 读台账总额，
    * 不再用 core 存量覆盖台账（旧年度治理等遗留入账也不会被抹掉或双记）。 */
   MC.syncAttrs = function (s) {
@@ -15342,22 +15641,42 @@ matters: [], projects: []
     core.pendingPromotionPol = [];
     s.attrs.health = MC.healthOf(core, s);
     s.attrs.rep = core.ledgers.rep; s.attrs.sub = core.ledgers.team;
-    s.attrs.net = core.ledgers.trust; s.attrs.circle = core.ledgers.trust;
+    s.attrs.net = core.ledgers.trust;
     s.attrs.risk = core.ledgers.risk;
     s.attrs.pol = s.polLedger.reduce(function (n, e) { return n + (e.amount || 0); }, 0);
-    /* 审查风险以新核心风险账为基线；处分/资产等外加审查增量保留衰减后的超出部分，
-     * 不被月度同步直接抹掉。 */
+    /* 审查风险 = 风险账基线 + 外加增量 excess（资产/家庭/围猎/处分等
+     * 直接写 s.reviewRisk 的部分）。excess 持久化在 core.reviewExcess，
+     * 按月 ×0.9 衰减（只在 core.month 推进时计，不按 syncAttrs 调用
+     * 次数——旧写法 excess 只活一次同步，第二次就被抹回基线，120 月
+     * 探针 reviewExcess 恒 0，2026-12-22 R6 修）。外部增减以
+     * prevReview-lastSynced 识别：风险账自身变化不产生差额。 */
     var prevReview = typeof s.reviewRisk === 'number' ? s.reviewRisk : core.ledgers.risk;
     var prevSynced = typeof core.lastSyncedReviewRisk === 'number' ? core.lastSyncedReviewRisk : prevReview;
-    var excess = Math.max(0, prevReview - prevSynced) * 0.9;
+    var excess = Math.max(0, (core.reviewExcess || 0) + (prevReview - prevSynced));
+    if (typeof core.reviewExcessMonth !== 'number') core.reviewExcessMonth = core.month;
+    if (core.month > core.reviewExcessMonth) {
+      excess *= Math.pow(0.9, core.month - core.reviewExcessMonth);
+      core.reviewExcessMonth = core.month;
+    }
+    if (excess < 0.05) excess = 0;
+    core.reviewExcess = excess;
     var floor = ST.svc.punish && ST.svc.punish.riskFloor ? ST.svc.punish.riskFloor(s) : 0;
     s.reviewRisk = clamp(Math.max(core.ledgers.risk + excess, floor), 0, 100);
     core.lastSyncedReviewRisk = s.reviewRisk;
     /* 绩效兼容壳：旧 perf.yearScore 只读 acc，数值来自新核心当年 perfYear；
-     * 保留 acc.penalty 等年度修正，不被同步清掉。 */
+     * byTier 按 perfYear.items 分数分档真算（90/70/50，与 perf 分档、
+     * 视图 perfDetail 同口径，不再恒零）；保留 acc.penalty 年度修正
+     * （现无生产写入方，请假扣分已随 leave 选项退役，保留读兼容）。 */
     var penalty = s.acc && typeof s.acc.penalty === 'number' ? s.acc.penalty : 0;
+    var byTier = { poor: 0, pass: 0, good: 0, great: 0 };
+    (core.perfYear.items || []).forEach(function (it) {
+      if (it.score >= 90) byTier.great++;
+      else if (it.score >= 70) byTier.good++;
+      else if (it.score >= 50) byTier.pass++;
+      else byTier.poor++;
+    });
     s.acc = { sum: core.perfYear.weighted / 10, count: core.perfYear.weight,
-      byTier: { poor: 0, pass: 0, good: 0, great: 0 }, penalty: penalty };
+      byTier: byTier, penalty: penalty };
     return s.attrs;
   };
   /* 退役模板回放（审计残余9）：旧档已办记录的模板已退役时，
@@ -15467,6 +15786,11 @@ matters: [], projects: []
           '事项已定案并转入' + (matter.status === 'awaiting_authorization' ? '授权程序' : '监测') +
           '；绩效当年结算，政绩只在项目影响核验后入账。'),
       effects: { attrs: {}, panels: {} } };
+    /* 滞后后果伏笔句进回执（办理结果）：无滞后后果不加。 */
+    if (result && result.foreshadow) {
+      rec.foreshadow = result.foreshadow;
+      rec.outcome += result.foreshadow;
+    }
     s.monthEvents.done.push(rec);
     (s.cvLog = s.cvLog || []).push({ uid: uid, tplId: ins.tplId, y: s.date && s.date.y, m: s.date && s.date.m,
       kind: '办事', title: ins.title, body: rec.text, decide: rec.decide, outcome: rec.outcome });
@@ -15563,10 +15887,10 @@ matters: [], projects: []
   ST.svc.gen.slotsLeft = function (s) {
     return MC.monthlyInstances(s).filter(function (ins) { return !ins.done; }).length;
   };
-  ST.svc.gen.ensureYear = function (s) { return MC.monthlySupply(s); };
-  ST.svc.gen.purge = function (s) { return MC.monthlySupply(s); };
-  ST.svc.gen.reconcileOffice = function (s) { return MC.monthlySupply(s); };
-  ST.svc.gen.deriveOdds = function () { return 1; };
+  /* 旧别名 ensureYear/purge/reconcileOffice/deriveOdds 已删（2026-12-22 R3）：
+   * 三者都只是 monthlySupply 的改名垫片，deriveOdds 恒 1 无读者。换岗后
+   * 重供给统一走 gen.monthly——monthlySupply 按新 profile 签名重建议程、
+   * detectSeatSwitch 做离任交接快照，不存在「建 1 年实例/净化旧池」一说。 */
   ST.svc.gen.incidentMonths = function (s) { return [s && s.date ? s.date.m : 1]; };
   /* 落马关联（修审计bug：旧实现往 s.pool 塞旧卡，新核心从不读，静默丢失）。
    * 现在直接生成 core2 事项进收件箱：关系人落马，纪委/组织要你说明

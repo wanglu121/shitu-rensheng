@@ -1035,19 +1035,8 @@
     return PR.isLocalLeader(s) ? (T.localYears || 5) : (T.deptYears || 3);
   };
 
-  PR.decideMove = function (s, promoted) {
-    var M = ST.cfg.move, OR = M.outcomeRule;
-    var ms = PR.moveScore(s);
-    if (promoted) return { outcome: 'promote', info: ms, reason: '晋升成功' };
-
-    /* 只有「任期届满」这一年才判落点（调用方已保证），届时三种结果必居其一：
-     * 重用 / 交流轮岗 / 边缘化 —— 6.2「届满一律平级，不降级」。 */
-    var lim = PR.tenureLimit(s);
-    var base = '届满 ' + lim + ' 年，';
-    if (ms.score >= OR.reuseAt) return { outcome: 'reuse', info: ms, reason: base + '综合评价靠前，安排平级重用' };
-    if (ms.score >= OR.stayAt) return { outcome: 'rotate', info: ms, reason: base + '综合评价居中，安排交流轮岗' };
-    return { outcome: 'marginal', info: ms, reason: base + '综合评价靠后，转任二线岗位' };
-  };
+  /* PR.decideMove 已删（2026-12-22 R3）：零调用方，届满落点判定现行
+   * 走 flatRules（未届满重用概率 / 届满轮岗或边缘化），见下。 */
 
   /* ---------------- 平级三规则（用户 m15059：「只按公式出结果」） ----------------
    * 考察窗里先跑 tryPromote（晋升考察），未成再跑这里。

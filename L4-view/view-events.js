@@ -409,6 +409,50 @@
     return incidentList(s).length > 0;
   }
 
+  /* 年终述职自评待办：年结后（1–2 月）触发一次，不占月度名额。
+   * 判定只在这里一份，app.js 的 pendingAnnualSelfEval 转调本函数。 */
+  function pendingAnnualSelfEval(s) {
+    if (!s || s.over || !s.date || s.date.m > 2) return null;
+    var reports = s.annualReports || [];
+    var r = reports[reports.length - 1];
+    return r && r.year === s.date.y - 1 && !r.selfEval ? r : null;
+  }
+
+  /* ---- 交互阻断优先级单一真源（2026-12-22 统一）----
+   * 局终 > 审查 > 突发 > 择岗 > 必办 > 述职。
+   * 此前 CTA（择岗在审查前）、step()（择岗在审查前）、进月后弹窗
+   * （审查>突发>择岗）、读档/mount 自动弹窗、事件卡锁、结算提示各写
+   * 一份顺序，叠加时互相打架。现全部读 blockingPriority(state) 返回的
+   * 当前最高阻断 key（无阻断返回 null），不得再在别处复制顺序。
+   * opts.only   只考虑这些 key（如事件卡锁只认审查/突发/择岗，
+   *             必办/述职/局终不锁卡，旧口径不变）；
+   * opts.exempt 本场景豁免的 key（如必办卡豁免突发/择岗、不豁免审查）；
+   * opts.flags  调用方已算好的阻断布尔（免重复扫实例），未给的 key
+   *             按 state 现算。 */
+  var BLOCKING_ORDER = ['over', 'review', 'incident', 'offer', 'required', 'annual'];
+  function blockingFlag(s, key) {
+    if (key === 'over') return !!(s && s.over);
+    if (key === 'review') return !!(s && s.pendingReview);
+    if (key === 'incident') return !!(s && incidentPending(s));
+    if (key === 'required') return !!(s && requiredLeft(s) > 0);
+    if (key === 'offer') return !!(s && s.pendingOffer);
+    if (key === 'annual') return !!pendingAnnualSelfEval(s);
+    return false;
+  }
+  function blockingPriority(s, opts) {
+    if (!s) return null;
+    opts = opts || {};
+    for (var i = 0; i < BLOCKING_ORDER.length; i++) {
+      var key = BLOCKING_ORDER[i];
+      if (opts.only && opts.only.indexOf(key) < 0) continue;
+      if (opts.exempt && opts.exempt.indexOf(key) >= 0) continue;
+      var on = opts.flags && Object.prototype.hasOwnProperty.call(opts.flags, key)
+        ? !!opts.flags[key] : blockingFlag(s, key);
+      if (on) return key;
+    }
+    return null;
+  }
+
   /* 来源标签：内容层只定义一次（template.SOURCE_META），视图这里取兜底 */
   function srcMeta(k) {
     var M = (ST.svc.template && ST.svc.template.SOURCE_META)
@@ -599,18 +643,20 @@
 
   /* 锁定口径一处定（2026-12-21）：事件卡与会议卡共用——突发/择岗/
    * 审查未清时未办事项一律暂不可办理（必办豁免突发/择岗，不豁免审查），
-   * 已办回执不受锁。会议卡此前不查锁，能绕过阻断直接表决。 */
+   * 已办回执不受锁。会议卡此前不查锁，能绕过阻断直接表决。
+   * 先后顺序读 blockingPriority 真源：本场景只认审查/突发/择岗三项
+   * （必办/述职/局终不锁卡），必办卡再豁免突发/择岗。 */
   function lockState(s, ev) {
     var done = isDone(s, ev.uid);
     var isHard = !!ev.required;
-    var waitInc = !isHard && incidentPending(s);
-    var waitReview = !!s.pendingReview;
-    var waitOffer = !isHard && !!s.pendingOffer;
-    var locked = !done && (waitInc || waitOffer || waitReview);
-    return { done: done, waitInc: waitInc, waitReview: waitReview,
-      waitOffer: waitOffer, locked: locked,
-      lockText: waitReview ? '先处理组织审查'
-        : waitInc ? '先处置突发事件' : waitOffer ? '先完成择岗' : '' };
+    var top = blockingPriority(s, { only: ['review', 'incident', 'offer'],
+      exempt: isHard ? ['incident', 'offer'] : [] });
+    return { done: done, waitInc: top === 'incident',
+      waitReview: top === 'review', waitOffer: top === 'offer',
+      locked: !done && !!top,
+      lockText: top === 'review' ? '先处理组织审查'
+        : top === 'incident' ? '先处置突发事件'
+        : top === 'offer' ? '先完成择岗' : '' };
   }
 
   function eventCard(s, ev, onChange) {
@@ -870,12 +916,13 @@
   /* 「影响预告 / 后果提示」已整体移除（用户 2026-11-09）：怎么选是玩家自己决定，
    * UI 不预告哪个选项更优；增减直接反映在个人维度与地方/部门面板上。 */
 
-  /* 结算被挡时的提示文案：与列表卡的锁定口径（eventCard 的 waitReq/waitInc/
-   * waitOffer/waitReview/noSlot）保持一致，按阻断优先级取第一条。 */
+  /* 结算被挡时的提示文案：与列表卡锁定口径一致，取 blockingPriority
+   * 真源在审查/突发/择岗三项中的最高阻断（必办/述职不挡结算）。 */
   function blockedNotice(s) {
-    if (s.pendingReview) return '先处理组织审查，才能办理其他事项';
-    if (incidentPending(s)) return '先处置' + ((incidentList(s)[0] || {}).suddenLabel || '突发事件') + '，才能办理其他事项';
-    if (s.pendingOffer) return '先完成择岗，才能办理其他事项';
+    var top = blockingPriority(s, { only: ['review', 'incident', 'offer'] });
+    if (top === 'review') return '先处理组织审查，才能办理其他事项';
+    if (top === 'incident') return '先处置' + ((incidentList(s)[0] || {}).suddenLabel || '突发事件') + '，才能办理其他事项';
+    if (top === 'offer') return '先完成择岗，才能办理其他事项';
     return '这一项暂时办不了，请稍后再试';
   }
 
@@ -1450,6 +1497,20 @@
       }
     }
 
+    /* 阻断横幅按 blockingPriority 真源顺序叠放：审查 > 突发 > 择岗
+     * （必办提示随后，见下）。各条入口都在，最高阻断排最前。 */
+    if (s.pendingReview) {
+      var review = h('div', 'inc-bar review-block');
+      var text = h('div', 'inc-bar-txt');
+      text.appendChild(h('b', null, '组织审查待处理'));
+      text.appendChild(h('div', 'muted', '处理后才能继续办理本月事务'));
+      review.appendChild(text);
+      var reviewBtn = V.mkBtn('warn', '处理审查');
+      reviewBtn.addEventListener('click', function () { EV.openReview(s, onChange); });
+      review.appendChild(reviewBtn);
+      blockers.appendChild(review);
+    }
+
     var incs = incidentList(s);
     if (incs.length) {
       var bar = h('div', 'inc-bar');
@@ -1483,18 +1544,6 @@
       ob.appendChild(og);
       blockers.appendChild(ob);
     }
-    if (s.pendingReview) {
-      var review = h('div', 'inc-bar review-block');
-      var text = h('div', 'inc-bar-txt');
-      text.appendChild(h('b', null, '组织审查待处理'));
-      text.appendChild(h('div', 'muted', '处理后才能继续办理本月事务'));
-      review.appendChild(text);
-      var reviewBtn = V.mkBtn('warn', '处理审查');
-      reviewBtn.addEventListener('click', function () { EV.openReview(s, onChange); });
-      review.appendChild(reviewBtn);
-      blockers.appendChild(review);
-    }
-
     var reqN = requiredLeft(s);
     if (reqN > 0) {
       wrap.appendChild(h('div', 'ev-hint warn',
@@ -1771,6 +1820,9 @@
   EV.dispositionOnly = dispositionOnly;
   EV.doneCount = doneCount;
   EV.incidentPending = incidentPending;
+  EV.pendingAnnualSelfEval = pendingAnnualSelfEval;
+  EV.blockingPriority = blockingPriority;
+  EV.BLOCKING_ORDER = BLOCKING_ORDER;
 
 })(typeof window !== 'undefined'
    ? (window.ST = window.ST || {})

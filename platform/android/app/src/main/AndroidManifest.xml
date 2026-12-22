@@ -2,7 +2,7 @@
 <!-- 单机离线：不声明 INTERNET 权限（Q2/N01）。资源全部随包在 assets 中。 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="仕途人生"

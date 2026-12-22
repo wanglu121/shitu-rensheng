@@ -1361,9 +1361,17 @@
   }
 
   var saveTimer = null;
+  var saveFailNoted = false;
   function flushSave() {
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-    ST.rt.save.write(S);
+    /* 落盘失败不得静默（外部分析 R8）：写入被拒时提示一次，恢复后清标记；
+     * Android 入队成功≠落盘，真正确认走设置页「存档校验」的 flush 回执。 */
+    if (ST.rt.save.write(S)) { saveFailNoted = false; return true; }
+    if (!saveFailNoted) {
+      saveFailNoted = true;
+      if (ST.view.toast) ST.view.toast('自动存档写入失败，进度可能未保存');
+    }
+    return false;
   }
   function onEventChanged() {
     /* 性能：先更新 UI，存档延后合并写（生涯后期存档 MB 级，
@@ -1555,6 +1563,14 @@
     return sheet('最近动态（本会话最近 60 条）', { level: 'L3', form: chunks.length > 1 ? 'half' : 'popup', panes: panes, foot: '按页翻看，每页一小段，不做一长段滚动。' });
   }
 
+  /* 交互阻断优先级单一真源在 view-events.js（blockingPriority：
+   * 局终 > 审查 > 突发 > 择岗 > 必办 > 述职）。CTA 文案、step() 进月拦截、
+   * 进月后/读档/mount 自动弹窗都读它，本文件不再复制顺序。 */
+  function blockingPriority(state, opts) {
+    return V.events && V.events.blockingPriority
+      ? V.events.blockingPriority(state || S, opts) : null;
+  }
+
   /* Shared primary action: current blocking task, routine work, then month end.
    * 文案只在这里算一份，nextButton（新建）与 syncNextButton（原地更新）共用，
    * 免得两处复制逻辑改一漏一。注意力已不足以亲办任何剩余事项时（为 0，或
@@ -1566,14 +1582,17 @@
       ? ST.view.events.pendingCount(S) : 0;
     var incident = V.events && V.events.incidentPending && V.events.incidentPending(S);
     var reqN = V.events && V.events.requiredLeft ? V.events.requiredLeft(S) : 0;
-    /* 年终述职自评：年结后触发一次，不占月度名额；审查/突发/择岗/必办优先，
-     * 它们处置完后，下一次进月前仍会先述职。本函数只算状态、绝不弹窗：
-     * 此前在这里 openAnnualSelfEval() 后 return undefined，nextButton/
-     * syncNextButton 读 state.waiting 直接抛错、述职一触发就崩（P0，
-     * 2026-12-21）；弹窗改由 step() 点 CTA 时开。 */
+    /* 年终述职自评：年结后触发一次，不占月度名额，优先级最低（真源
+     * blockingPriority），更高阻断处置完后进月前仍会先述职。本函数只算
+     * 状态、绝不弹窗：此前在这里 openAnnualSelfEval() 后 return undefined，
+     * nextButton/syncNextButton 读 state.waiting 直接抛错、述职一触发就崩
+     * （P0，2026-12-21）；弹窗改由 step() 点 CTA 时开。 */
     var annual = pendingAnnualSelfEval();
-    var blocked = S.over || S.pendingOffer || S.pendingReview || incident ||
-      reqN > 0 || annual;
+    /* 已算好的布尔传给真源，免它重复扫实例；先后只由真源定。 */
+    var top = blockingPriority(S, { flags: {
+      over: !!S.over, review: !!S.pendingReview, incident: !!incident,
+      required: reqN > 0, offer: !!S.pendingOffer, annual: !!annual } });
+    var blocked = !!top;
     /* 月度节奏（2026-12-21）：未亲办不拦进月，CTA 明说自动处置。 */
     /* CTA 文案与 openOffer 实际去向对齐：只有晋升/补缺先看考察结果，
      * 轮岗/重用/闲职/降级直达择岗屏（此前一律写「查看考察结果」，
@@ -1585,19 +1604,19 @@
            (S.pendingOffer.contest.lines && S.pendingOffer.contest.lines.length))));
     var MN = ['一','二','三','四','五','六','七','八','九','十','十一','十二'];
     var nextM = MN[(S.date.m) % 12];
-    var text = S.over ? '重新开局'
-      : S.pendingOffer ? (offerNeedsResult ? '查看考察结果' : '去择岗')
-      : S.pendingReview ? '处理组织审查'
-      : incident ? '处置突发事件'
-      : reqN > 0 ? '先定必办'
-      : annual ? '完成年度述职'
+    /* 文案只按真源给出的最高阻断映射，不在此重排先后。 */
+    var text = top === 'over' ? '重新开局'
+      : top === 'review' ? '处理组织审查'
+      : top === 'incident' ? '处置突发事件'
+      : top === 'offer' ? (offerNeedsResult ? '查看考察结果' : '去择岗')
+      : top === 'required' ? '先定必办'
+      : top === 'annual' ? '完成年度述职'
       : '进入' + nextM + '月';
     /* 角标只挂得对文案时才出：必办文案挂必办件数，普通进月挂余件；
-     * 审查/择岗/突发/述职/局终叠加必办时不把「N 件」张冠李戴到别的文案上。 */
-    var reqText = !S.over && !S.pendingOffer && !S.pendingReview &&
-      !incident && reqN > 0;
-    return { left: pend, reqN: reqN, annualSelfEval: !!annual,
-      waiting: !!blocked && !S.over, free: null, text: text,
+     * 更高阻断叠加必办时不把「N 件」张冠李戴到别的文案上。 */
+    var reqText = top === 'required';
+    return { left: pend, reqN: reqN, annualSelfEval: !!annual, blocking: top,
+      waiting: blocked && top !== 'over', free: null, text: text,
       badge: reqText ? reqN + ' 件'
         : (!blocked && pend > 0) ? '余 ' + pend + ' 件' : '' };
   }
@@ -1763,7 +1782,7 @@
     bd.textContent = state.badge || ''; bd.hidden = !state.badge;
     btn.disabled = false;
     /* CTA 只在事件页常驻（对稿 s04）；个人/家业/一方不占底栏高度。
-     * 阻断态（择岗/审查/突发/必办/述职/局终）例外：入口必须随处可见，
+     * 阻断态（局终/审查/突发/择岗/必办/述职）例外：入口必须随处可见，
      * 否则玩家在个人页看不到下一步。顺序由 CSS order 保证 CTA 在页签上方。 */
     var fabVisible = !(curTab() !== 'events' && !state.waiting && !S.over);
     if (cachedFab) cachedFab.classList.toggle('fab-hidden', !fabVisible);
@@ -1825,37 +1844,35 @@
   function step() {
     if (!S || stepBusy) return;
     if (S.over) { doReset(); return; }
-    /* 防连点只锁真正进月那一步：阻断态开屏（择岗/审查/突发/述职）不占锁，
+    /* 防连点只锁真正进月那一步：阻断态开屏（审查/突发/择岗/述职）不占锁，
      * 否则处置完突发立刻点 CTA 会被 350ms 锁吞掉、看起来像按钮没反应
      * （触发审计 2026-12-22 实测轮岗 CTA 被吞）。 */
     flushSave();
     if (S._named && S.entry && !S.entry.accepted) { openEntry(); return; }
-    /* 上级决定的调动/晋升优先级最高（用户 m02947）：待择岗未定就不放行下个月，
-     * 直接把择岗浮层弹出来——否则玩家可以一直点下月，任命永远不落地。 */
-    if (S.pendingOffer && ST.svc.offers) { openOffer(); return; }
-    /* 组织审查未处置（用户 2026-11-11）：优先级**高于突发事件**——
-     * 审查不处置不放行下月；处置时当月未出的突发自动顺延下月。 */
-    if (S.pendingReview && ST.view.events && ST.view.events.openReview) {
+    /* 进月拦截只认 blockingPriority 真源的最高阻断（局终已在上方处理）：
+     * 审查不处置不放行下月、处置时当月未出的突发自动顺延下月
+     * （用户 2026-11-11）；突发须强制处置、关弹窗不解除（2026-11-09）；
+     * 待择岗未定不放行、直接弹择岗浮层，否则任命永远不落地
+     * （用户 m02947；择岗高于必办——调走不管旧事）；必办堵门跳事件页
+     * 亲自定案；述职最后，进月前先归档
+     * （弹窗只在这里开，primaryActionState 只报状态不弹窗）。 */
+    var top = blockingPriority(S);
+    if (top === 'review' && ST.view.events && ST.view.events.openReview) {
       ST.view.events.openReview(S, onEventChanged);
       return;
     }
-    /* 突发事件未处置：与必办同理，先处置才能继续（用户裁定 2026-11-09：突发须强制，
-     * 不可跳过）。关掉弹窗不解除阻断，故进月前再拦一次并重拉本窗。 */
-    if (ST.view.events && ST.view.events.incidentPending && ST.view.events.incidentPending(S)) {
+    if (top === 'incident' && ST.view.events && ST.view.events.openIncident) {
       ST.view.events.openIncident(S, null, onEventChanged);
       return;
     }
-    /* 必办堵门：恶化派生件未亲自定案不进下月，跳到事件页先办它。 */
-    if (ST.view.events && ST.view.events.requiredLeft &&
-        ST.view.events.requiredLeft(S) > 0) {
+    if (top === 'offer' && ST.svc.offers) { openOffer(); return; }
+    if (top === 'required') {
       setTab('events');
       if (ST.view.toast) ST.view.toast('有必办事项已恶化，必须亲自定案后才能进入下月');
       render();
       return;
     }
-    /* 年终述职未归档：择岗/审查/突发/必办都处置完后、进下月前先述职
-     * （弹窗只在这里开，primaryActionState 只报状态不弹窗）。 */
-    if (pendingAnnualSelfEval()) { openAnnualSelfEval(); return; }
+    if (top === 'annual') { openAnnualSelfEval(); return; }
     /* 月度节奏（2026-12-21）：未亲办事项不拦进月，advanceMonth 按性质
      * 自动交办/暂缓并入账排后果；注意力耗尽可直接进下月。 */
     stepBusy = true;
@@ -1869,17 +1886,18 @@
     }
     else if (S.date.m === 1) pushLog(nowLabel() + '开始了。');
     if (S.over) { pushLog('本局结束：' + (S.over.ending ? S.over.ending.name : '')); setTab('home'); }
-    /* 突发事件弹窗（3.5.1 第 2 类）：每月最多弹一次；关掉弹窗不阻塞进入下月（规则层未对突发做进月拦截） */
-    /* 弹窗优先级（用户 2026-11-11）：审查 > 突发事件 > 待择岗。
-     * 审查处置时当月未出的突发已顺延下月，不会出现「审查完了又弹本月突发」。 */
-    var revNow = !!(S.pendingReview && !S.over && ST.view.events.openReview);
-    var incShown = !revNow && maybePopIncident();
-    /* 晋升/重用产生的待择岗必须当场弹窗（用户 m02917：只进日志不弹，玩家永远
-     * 不知道要择岗，人事窗口从此卡死）。之前 openOffer 只在 mount 时弹一次。 */
-    var pendNow = S.pendingOffer && !S.over;
+    /* 进月后自动弹窗只弹 blockingPriority 真源的最高阻断：
+     * 审查处置时当月未出的突发已顺延下月，不会出现「审查完了又弹本月
+     * 突发」；突发每月最多弹一次（maybePopIncident）；晋升/重用产生的
+     * 待择岗必须当场弹窗（用户 m02917：只进日志不弹，玩家永远不知道要
+     * 择岗，人事窗口从此卡死）；择岗高于必办（调走不管旧事，旧必办随
+     * 交接移交继任者，见 offers.apply 落岗移交）。必办/述职不自动弹窗
+     * （旧行为不变），局终不弹窗。 */
+    var topNow = blockingPriority(S);
+    var incShown = topNow === 'incident' && maybePopIncident();
     ST.rt.save.write(S);
     render();
-    if (revNow) {
+    if (topNow === 'review' && ST.view.events && ST.view.events.openReview) {
       setTimeout(function () {
         ST.view.events.openReview(S, onEventChanged);
       }, 400);
@@ -1887,10 +1905,11 @@
       setTimeout(function () {
         ST.view.events.openIncident(S, null, function () {
           render();
-          if (pendNow && S.pendingOffer && !S.over) openOffer();
+          /* 突发处置后重算真源：轮到择岗才拉择岗（择岗高于必办）。 */
+          if (blockingPriority(S) === 'offer') openOffer();
         });
       }, 400);
-    } else if (pendNow) {
+    } else if (topNow === 'offer') {
       setTimeout(openOffer, 300);
     }
   }
@@ -2778,8 +2797,10 @@
       render();
       if (!S._named) openStart(function () { if (S.entry && !S.entry.accepted && !S.over) openEntry(); });
       else if (S.entry && !S.entry.accepted && !S.over) openEntry();
-      else if (S.pendingReview && V.events) setTimeout(function () { V.events.openReview(S, onEventChanged); }, 300);
-      else if (S.pendingOffer && !S.over) setTimeout(openOffer, 300);
+      /* 读档恢复链自动弹窗读 blockingPriority 真源：只有最高阻断是
+       * 审查/择岗才自动弹（突发/必办/述职靠 CTA+横幅，旧行为不变）。 */
+      else if (blockingPriority(S) === 'review' && V.events) setTimeout(function () { V.events.openReview(S, onEventChanged); }, 300);
+      else if (blockingPriority(S) === 'offer') setTimeout(openOffer, 300);
       });
     });
     d.appendChild(load);
@@ -3838,11 +3859,10 @@
     r.appendChild(right);
     return r;
   }
+  /* 述职待办判定真源在 view-events.js（与 blockingPriority 同处），此处转调。 */
   function pendingAnnualSelfEval() {
-    if (!S || S.over || !S.date || S.date.m > 2) return null;
-    var reports = S.annualReports || [];
-    var r = reports[reports.length - 1];
-    return r && r.year === S.date.y - 1 && !r.selfEval ? r : null;
+    return V.events && V.events.pendingAnnualSelfEval
+      ? V.events.pendingAnnualSelfEval(S) : null;
   }
   function openAnnualSelfEval() {
     var r = pendingAnnualSelfEval();
@@ -4203,14 +4223,15 @@
 
   /* 福利金弹窗（用户 2026-11-11）：标题「福利金」下两行（公积金 / 年金当前余额），
    * 其后两个框——框一「累计公积金 + 月公积金」，框二「累计年金 + 月年金」。
-   * 月入账口径与 salary.js payMonth 一致：公积金 = 月薪×12%，年金 = 月薪×4%。 */
+   * 月入账口径与 salary.js payMonth 一致：比例读 L0 welfare，不在此另写一份。 */
   function openWelfareModal() {
     var sh = sheet('福利金', { form: 'popup' });   /* 两框四行无列表，不撑半屏 */
     var A = ST.svc.asset;
     var a = A ? A.init(S) : {};
     var mIncome = (ST.svc.salary && ST.svc.salary.monthly) ? ST.svc.salary.monthly(S) : 0;
-    var mFund = Math.round(mIncome * 0.12);
-    var mAnnuity = Math.round(mIncome * 0.04);
+    var W = (ST.cfg.salary && ST.cfg.salary.welfare) || { providentRate: 0.12, annuityRate: 0.04 };
+    var mFund = Math.round(mIncome * W.providentRate);
+    var mAnnuity = Math.round(mIncome * W.annuityRate);
     /* 框一：公积金（累计 + 月入账） */
     var sec1 = h('div', 'sec-t', '公积金');
 
@@ -4229,7 +4250,8 @@
     box2.appendChild(kv('累计年金', fmtMoney(a.annuity || 0)));
     box2.appendChild(kv('月年金', fmtMoney(mAnnuity)));
     sh.body.appendChild(box2);
-    var note = muted('公积金与年金随每月发薪自动入账（12% / 4%），计入总资产；购房全款或首付优先使用公积金。年金保留在专项账户，退休时展示累计余额。');
+    var note = muted('公积金与年金随每月发薪自动入账（' + Math.round(W.providentRate * 100) + '% / ' +
+      Math.round(W.annuityRate * 100) + '%），计入总资产；购房全款或首付优先使用公积金。年金保留在专项账户，退休时展示累计余额。');
     note.classList.add('u-note');
     sh.body.appendChild(note);
     return sh;
@@ -5204,6 +5226,22 @@
       return b;
     }
     setRow('存档 / 读档', '槽位管理', function () { openSave(); });
+    /* 存档校验：主动等落盘队列排空并读回自动档验结构（R8 回执入口） */
+    setRow('存档校验', '确认自动档已落盘', function () {
+      var receipt = ST.rt.save.flushWrite(S);
+      if (!receipt.ok) {
+        alertSheet('存档校验', receipt.written
+          ? '存档已提交，但落盘未能确认（队列未排空或当前不落盘），请稍后再校验。'
+          : '自动存档写入失败，进度可能未保存。');
+        return;
+      }
+      var v = ST.rt.save.verify('auto');
+      if (!v.ok) { alertSheet('存档校验', '校验未通过：' + v.reason); return; }
+      alertSheet('存档校验', '自动档已落盘并通过结构校验。' +
+        (v.name ? '角色：' + v.name + '（' + (v.lvName || '') + '）' : '') +
+        (v.dateStr ? '，进度至 ' + v.dateStr : '') +
+        '，存档大小约 ' + Math.max(1, Math.round(v.size / 1024)) + ' KB。');
+    });
     setRow('最近动态', '本会话最近 60 条', function () { openLogFull(); });
     /* 环境音：进独立弹窗做开关与切换 */
     var amb = ST.view.amb;
@@ -5964,7 +6002,9 @@
       /* 就位后指南未看完就杀进程：首月内重开补弹，别让玩法说明永久丢失 */
       else if (!S.over && S.entry && S.entry.accepted && !S._guideSeen &&
                S.stats && S.stats.months === 0) setTimeout(openGuide, 40);
-      else if (S.pendingOffer && !S.over) setTimeout(openOffer, 40);
+      /* mount 自动弹窗读 blockingPriority 真源：择岗只是最高阻断时才弹，
+       * 审查/突发/必办在场时不抢（靠 CTA+横幅，旧行为不变）。 */
+      else if (blockingPriority(S) === 'offer') setTimeout(openOffer, 40);
 
       /* ?open=N 验收用：直接展开第 N 张卡的选项（截图/自检「选项与事件是否对得上」） */
       var openN = parseInt(qs.get('open') || '0', 10);
@@ -6038,21 +6078,27 @@
       var deptQ = qs.get('dept');
       if (deptQ && S.post) {
         S.post.deptName = deptQ;
-        /* 3.5.12：换部门要净化旧池，按新条线重生成，否则还是旧部门的事 */
-        if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(S);
+        /* 换部门按新条线重投当月议程，否则还是旧部门的事 */
         S.post.line = ST.svc.inst.lineOf(S);
         if (ST.svc.gen && ST.svc.gen.monthly) ST.svc.gen.monthly(S);
         ST.rt.save.write(S);
         render();
       }
 
-      /* ?forceReq=1 造几件「久拖未办」的必办事项，验收置灰/必办交互用 */
-      if (qs.get('forceReq') === '1' && S.pool) {
-        S.pool.slice(0, 4).forEach(function (it) { it.decay = 12; });
-        var _fo = ST.svc.gen.deriveOdds;
-        ST.svc.gen.deriveOdds = function () { return 1; };
-        if (ST.svc.gen && ST.svc.gen.monthly) ST.svc.gen.monthly(S);
-        ST.svc.gen.deriveOdds = _fo;
+      /* ?forceReq=1 把当月议程前几件标成必办，验收置灰/必办堵门交互用
+       * （旧版改 s.pool decay + deriveOdds 垫片，新核心无此二物）。 */
+      if (qs.get('forceReq') === '1' && S.core2 && ST.svc.matterCore) {
+        var _mc = ST.svc.matterCore;
+        _mc.monthlySupply(S);
+        ((S.core2.agenda && S.core2.agenda.matterIds) || []).slice(0, 2)
+          .forEach(function (id) {
+            var _m = _mc.findMatter(S.core2, id);
+            if (_m && !_m.incident) {
+              _m.required = true;
+              _m.requiredReason = '验收钩子强制必办';
+            }
+          });
+        _mc.monthlySupply(S);
         ST.rt.save.write(S);
         render();
       }

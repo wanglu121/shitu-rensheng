@@ -599,6 +599,95 @@ async function handlePanel(seen) {
     await closeAll();
   }
 
+  /* ---- ⑦b 阻断优先级单一真源 + 落岗必办移交（2026-12-22 wang 裁定）----
+   * 局终 > 审查 > 突发 > 择岗 > 必办 > 述职（择岗高于必办，调走不管
+   * 旧事）。矩阵逐项剥离断言真源顺序；叠加态走真实 CTA 点按；带未办
+   * 必办择岗落新座位后旧必办随交接移交继任者、不再阻断。 */
+  {
+    const EV = ST.view.events, MC = ST.svc.matterCore;
+    eq(EV.BLOCKING_ORDER.join('>'),
+      'over>review>incident>offer>required>annual', '阻断优先级真源顺序');
+    const flags = { over: true, review: true, incident: true,
+      offer: true, required: true, annual: true };
+    for (const key of EV.BLOCKING_ORDER) {
+      eq(EV.blockingPriority({}, { flags }), key, '叠加阻断最高项：' + key);
+      flags[key] = false;
+    }
+    eq(EV.blockingPriority({}, { flags }), null, '无阻断返回 null');
+    eq(EV.blockingPriority({}, { flags: { over: true, review: true,
+      incident: true, offer: true, required: true, annual: true },
+      only: ['review', 'incident', 'offer'],
+      exempt: ['incident', 'offer'] }), 'review',
+      '必办卡豁免突发/择岗、不豁免审查');
+  }
+  if (!S().over && !S().pendingOffer && !S().pendingReview &&
+      !ST.view.events.incidentPending(S())) {
+    const MC = ST.svc.matterCore, core = S().core2;
+    /* 隔离新必办派生：清候选标记，只验旧必办移交本身。 */
+    core.matters.forEach(m => { m.requiredCandidate = false; });
+    const handled = (core.agenda && core.agenda.handledMatterIds) || [];
+    const reqMatter = (core.agenda.matterIds || [])
+      .map(id => MC.findMatter(core, id))
+      .find(m => m && !m.interrupt && !m.required &&
+        handled.indexOf(m.id) < 0 && !MC.isMeetingMatter(m) &&
+        ['inbox', 'active', 'escalated'].indexOf(m.status) >= 0);
+    ok(reqMatter, '有可注入必办的当月事项');
+    reqMatter.required = true;
+    reqMatter.requiredReason = '审计注入：旧座位必办';
+    const reqItem = S().monthEvents.items.find(i => i.matterId === reqMatter.id);
+    if (reqItem) reqItem.required = true;
+    const reqInst = ST.svc.gen.instances(S())
+      .find(e => e.matterId === reqMatter.id);
+    if (reqInst) reqInst.required = true;
+    await tab('events'); await tab('home');
+    eq(ST.view.events.blockingPriority(S()), 'required', '仅必办时最高阻断为必办');
+    ok(cta().textContent.trim().startsWith('先定必办'), '仅必办时 CTA 先定必办（带件数角标）');
+    ok(ST.svc.offers.makePending(S(), 'rotate'), '带必办可生成待择岗');
+    await tab('events'); await tab('home');
+    eq(ST.view.events.blockingPriority(S()), 'offer', '择岗高于必办');
+    eq(cta().textContent.trim(), '去择岗', '必办+择岗叠加 CTA 指向择岗');
+    S().pendingReview = ST.svc.punish.makeReview(S());
+    await tab('events'); await tab('home');
+    eq(ST.view.events.blockingPriority(S()), 'review', '审查高于择岗/必办');
+    eq(cta().textContent.trim(), '处理组织审查', '审查+择岗+必办叠加 CTA 指向审查');
+    S().pendingReview = null;
+    await tab('events'); await tab('home');
+    eq(cta().textContent.trim(), '去择岗', '审查清除后 CTA 回到择岗');
+    /* 真实点按落岗：CTA → 择岗屏 → 选岗 → 确认 → 任免文书 */
+    cta().click(); await sleep(80);
+    ok(/择岗|选 1/.test(title(top())), '带必办点 CTA 直达择岗屏');
+    const row = btns(top()).find(b => b.classList.contains('offer-row'));
+    ok(row, '择岗候选行存在（带必办）');
+    row.click(); await sleep(80);
+    eq(title(top()), '确认去向', '带必办选岗二次确认');
+    clickBtn('确定', top()); await sleep(120);
+    eq(title(top()), '任免通知', '带必办落岗下发任免文书');
+    ok(!S().pendingOffer, '落岗后待择岗清除');
+    clickBtn('确认·就任', top()); await settle();
+    eq(panels().length, 0, '任免文书关得掉（带必办落岗）');
+    eq(reqMatter.status, 'closed', '旧必办落岗时已移交关闭');
+    ok(reqMatter.handedOverRequired &&
+      reqMatter.handedOverRequired.toTitle === S().post.title,
+      '旧必办记移交去向（新座位）');
+    eq(ST.view.events.requiredLeft(S()), 0, '落新座位后必办不再阻断');
+    ok(MC.requiredBlocking(core).every(m => m.id !== reqMatter.id),
+      '旧必办不在堵门清单');
+    ok(ST.view.events.blockingPriority(S()) !== 'required',
+      '落岗后最高阻断不是旧必办');
+    ok((core.ledgerEntries || []).some(e =>
+      e.source === 'handover-required' &&
+      (e.matterIds || []).indexOf(reqMatter.id) >= 0),
+      '旧必办移交记交接账（ledger）');
+    const handover = (core.handoverRecords || [])
+      .filter(r => r.requiredHandover);
+    if (handover.length) {
+      ok(handover[handover.length - 1].requiredHandover
+        .some(x => x.id === reqMatter.id), '交接记录含必办移交清单');
+    }
+    await tab('home');
+    ok(!cta().textContent.trim().startsWith('先定必办'), '落岗后 CTA 不再先定必办');
+  }
+
   /* ---- ⑧ 退场动画 inert + 存档重开 ---- */
   /* 读档是部件缓存清空后重建的首帧路径：存入审查阻断态，读回落个人页
    * 胶囊必须出现（不能把阻断入口修没），与首帧非阻断隐藏成对回归。 */

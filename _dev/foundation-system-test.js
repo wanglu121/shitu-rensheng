@@ -6,7 +6,7 @@ const ST = loaded.ST, C = ST.cfg.posts, I = ST.cfg.institutions;
 const { gen:G, inst:EV, postpath:PP, office:O } = ST.svc, { engine:E, save:SV } = ST.rt;
 const bands = ['county','city','province','central'];
 const roles = ['staff','deputy','chief'];
-const catalog = ST.content.templates;
+const catalog = ST.content.templates; /* 退役空壳已删，应为 undefined */
 assert.deepEqual(C._check(), []);
 assert.deepEqual(ST.cfg.deptprofiles.check(), []);
 /* 2026-12-15 用户口径：npc 0.03 全额回填政府口（民大只作退休前落点，基层入职无民大场景） */
@@ -59,7 +59,7 @@ assert.equal(C.poolClassOf({ deptName:'望岳街道工委会纪工委', title:'�
 /* 方案A旧种子全删后：旧合并线不复活、模板目录清零，
  * 供给真源是 36 线条线池（LINE_PROFILES + lineMatters）。 */
 const MC = ST.svc.matterCore;
-assert.equal(catalog.length, 0);
+assert.equal(catalog, undefined);
 for (const dead of ['miit','medins','samr','commerce'])
   assert.equal(MC.LINE_PROFILES[dead], undefined, dead + ' 不得复活为独立条线');
 assert.ok(MC.lineMatters('dev').length > 0 && MC.lineMatters('health').length > 0);
@@ -68,7 +68,7 @@ const obsoleteJob=job('dev','city','staff',19);
 obsoleteJob.core2 = clone(base.core2);
 obsoleteJob.monthEvents={ y:obsoleteJob.date.y,m:obsoleteJob.date.m,officeVersion:1,
   items:[{uid:'t990',tplId:'gen-obsolete',required:true}],incidentQueue:['t990'],done:[] };
-G.reconcileOffice(obsoleteJob);
+G.monthly(obsoleteJob); /* 旧 reconcileOffice 别名已删，读档对账即 monthlySupply */
 assert.equal(G.byUid(obsoleteJob,'t990'),null);
 assert.ok(!obsoleteJob.monthEvents.incidentQueue.includes('t990'));
 for (const line of Object.keys(MC.LINE_PROFILES)) {

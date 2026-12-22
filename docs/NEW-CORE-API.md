@@ -18,14 +18,14 @@ const ST = loaded.ST;
 
 ## 1. 旧供给引擎已整体退役（一律不可再引用）
 
-`ST.content.templates.length === 0`，`ST.content.all().length === 0`。
+`ST.content.templates` / `ST.content.all` / `addTemplates` / `byLine` / `byCell` 均已删（引用即崩）。
 
 下列 API **全部不存在**，引用即崩：
 - `ST.svc.template.checkAll` / `ST.content.templates`
 - `ST.svc.inst.roleOf`（只有 `inst.lineOf`）
-- `ST.svc.project.start / makeInstance / byUid`（project 只剩辖区/范围/地名：jurisdictionOf/scopeOf/placeOf/ensureOwners/belongs）
-- `ST.svc.gen.markDone / settleSkips / deriveAtOf`（`deriveOdds` 是空壳恒返回 1）
-- `ST.svc.gen.SLOTS / TARGET`、`ST.svc.pool.COOL / CROSS_MONTH_BOOST / PROJECT_ENTRY_BOOST / sourceOf / srcCap`（pool 只剩 `monthIndex`）
+- `ST.svc.project.start / makeInstance / byUid / placeOf / ensureOwners / belongs / onTransfer`（project 只剩 jurisdictionOf/scopeOf；项目移交走 matter-core noteTransfer + advanceProjects 继任推进）
+- `ST.svc.gen.markDone / settleSkips / deriveAtOf / deriveOdds / ensureYear / purge / reconcileOffice`（后三者曾是 monthlySupply 改名垫片，2026-12-22 已删，换岗重供给统一 `gen.monthly`）
+- `ST.svc.gen.SLOTS / TARGET`、`ST.svc.pool`（整族已删，含 monthIndex）、`ST.svc.decision`、`ST.svc.meeting.route/preview/canReview/summary/credit`（meeting 只剩 name/identities/access）
 - `ST.svc.linkage`（整个服务没了）、`ST.svc.inst.authorized`、`G.FOLLOW_PROFILES`、`G.isFollowTpl`、`G.followRouteFor`
 - `s.pool`（整组事件池没了）、`s.evSkip`、`s.skipLedger`、`s.followQueue`、`s.followBacklog`
 - `G.INCIDENT_MAX`、`P.COOL`、`G.TARGET`
@@ -97,7 +97,7 @@ s.post = ST.svc.postpath.sysCandidate(s, ST.svc.rng.at(seed,'tag'), {band, lv, e
 - `ST.svc.promote` (PR)：prob / canApply / S / norms / tryPromote / qualification / placement /
   vacancy / vacancyProgress / seniorCandidates / seniorSeats / seniorAppointment /
   seniorScore / seniorStanding / seniorSlots / centralVacancyChance / competition /
-  competitionTier / tenureLimit / flatRules / decideMove / moveScore / recordInspection /
+  competitionTier / tenureLimit / flatRules / moveScore / recordInspection /（decideMove 已删，届满落点走 flatRules）
   educationBoost / isLocalLeader / fameOn / bumpStay / repGradient / pv
   - `canApply(s)` → `{ok, items:[{key,label,cur,curText,need,unit,ok,reason}], p,S,pv,comp,to,fame,senior,qualified,vacancy,vacancyProgress,famBoost}`
   - **items 的 key 现在只有 lvYears / postYears / punish / retire，没有 'pol'**。

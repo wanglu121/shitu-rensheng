@@ -1,9 +1,9 @@
 /* ============================================================================
  * platform/shared/file-storage-backend.js —— 端侧文件存储「参考实现」
  * ----------------------------------------------------------------------------
- * 这是文件存储契约的 Node 参考实现，仅用于端到端测试；宿主侧是 Java/C# 实现。
- * Android 使用小写文件名与字段；Windows 为兼容既有存档保留大写文件名、
- * PascalCase 字段。Node 通过不代表原生安装包通过，须另跑原生验证。
+ * 这是文件存储契约的 Node 参考实现，仅用于端到端测试；宿主侧是 Android Java 实现
+ * （Windows 宿主已删除）。Android 使用小写文件名与字段。
+ * Node 通过不代表原生安装包通过，须另跑原生验证。
  *
  * 读写、备份回退和错误传播须遵循同一行为契约，Node 文件格式如下：
  *   ① 文件名  = sha256(key) 十六进制小写 前 32 字符 + ".json"
@@ -33,7 +33,7 @@ function FileStorageBackend(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
-/* sha256 十六进制小写（与 Java String.format("%02x") / C# ToString("x2") 一致） */
+/* sha256 十六进制小写（与 Java String.format("%02x") 一致） */
 FileStorageBackend.prototype._hash = function (s) {
   return crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 };

@@ -1,6 +1,6 @@
 # 下一轮待办（2026-11-04 停笔时留档）
 
-本页是历史留档，以下旧口径和机器环境不作为现行操作指令。下一轮先读 [项目改造记录（2026-12-09）](docs/PROJECT-IMPROVEMENTS.md)，其中记录了当前规则、测试范围和待确认的项目启动语义。
+本页是历史留档（v0.28 基线），以下旧口径和机器环境不作为现行操作指令。现行入口先读 [新引擎 API 速查](docs/NEW-CORE-API.md)、[设计合同](docs/DESIGN-CONTRACT.md) 与 [platform/README.md](platform/README.md)；[项目改造记录（2026-12-09）](docs/PROJECT-IMPROVEMENTS.md) 只到 2026-12-12，其八选四/双端/Windows 口径已失效。
 
 ## 一句话现状
 

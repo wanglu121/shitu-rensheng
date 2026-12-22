@@ -3,16 +3,17 @@
  * ----------------------------------------------------------------------------
  * 旧供给引擎（supply/pool/linkage/business-flow/apply/decision/generate/
  * instantiate/template/project/leader/mattertype/meeting）已全删；此处只留
- * 新核心与视图仍在读的函数：会议身份、项目辖区、条线判定、来源标签、
- * 旧决策分支兜底。供给入口 gen 由 matter-core 尾部直接建立。
+ * 新核心与视图仍在读的函数：会议身份、项目辖区、条线判定、来源标签。
+ * 无调用方的旧桩（decision/pool/meeting 路由预览/project 实体查询/
+ * content.templates 空壳）已删，门禁断言其不存在。供给入口 gen 由
+ * matter-core 尾部直接建立。
  * ========================================================================== */
 (function (ST) {
   'use strict';
   ST.svc = ST.svc || {};
   ST.content = ST.content || {};
-  if (!ST.content.templates) ST.content.templates = [];
 
-  /* ---- project 活面：辖区/范围/地名（career/engine/offers/save/view 在读）---- */
+  /* ---- project 活面：辖区/范围（career/engine/offers/save 在读）---- */
   var P = ST.svc.project = {};
   P.jurisdictionOf = function (post) {
     post = post || {};
@@ -27,35 +28,13 @@
     post = post || {};
     return JSON.stringify([P.jurisdictionOf(post), post.sys || 'gov', post.deptName || '']);
   };
-  P.placeOf = function (post) {
-    post = post || {};
-    if (post.place) return post.place;
-    if (post.band === 'central') return '中央';
-    var n = post.band === 'province' ? 1 : post.band === 'city' ? 2 : post.band === 'town' ? 4 : 3;
-    return ['prov', 'city', 'county', 'town'].slice(0, n).map(function (k) {
-      return post[k] || '';
-    }).filter(Boolean).join(' · ');
-  };
-  P.ensureOwners = function (s, oldPost) {
-    var post = oldPost || s.post || {};
-    (s.projects || []).forEach(function (p) {
-      if (p.ownerScope) {
-        if (!p.ownerPlace && p.ownerScope === P.scopeOf(post)) p.ownerPlace = P.placeOf(post);
-        return;
-      }
-      p.ownerScope = p.deptName === (post.deptName || '') && !(p.former && p.former.length)
-        ? P.scopeOf(post) : 'legacy:' + JSON.stringify([p.deptName || '', p.place || '', p.id]);
-      p.ownerPlace = p.ownerPlace || (p.ownerScope.indexOf('legacy:') === 0 ? p.place : P.placeOf(post)) || '';
-    });
-  };
-  P.belongs = function (s, p) { P.ensureOwners(s); return p.ownerScope === P.scopeOf(s.post); };
-  P.onTransfer = function () { return 0; };
-  P.byUid = function () { return null; };
-  P.outcomeOf = function () { return null; };
+  /* 项目移交无钩子（2026-12-22 R3 删空操作 onTransfer）：离任快照认账
+   * 走 matter-core noteTransfer/detectSeatSwitch，离任项目由继任者
+   * 推进、本人按折减责任份额核验走 advanceProjects——都是真实行为，
+   * 不需要 project 层再挂一个空调用。 */
 
   /* ---- meeting 活面：会议名/身份/参议资格（matter-core 授权程序在读）---- */
   var M = ST.svc.meeting = {};
-  M.date = function (at) { return { y: Math.floor((at - 1) / 12), m: (at - 1) % 12 + 1 }; };
   M.name = function (s, type) {
     var p = s.post || {}, b = p.band || 'county';
     if (b === 'central') return type === 'party' ? '政议局会议' : '政务院常务会';
@@ -96,13 +75,6 @@
       label: chair ? '主持' : member ? type === 'party' && hats.partyDeputy ? '参议·委员会副书记' : '参议'
         : related ? '列席汇报' : '无相关列席身份' };
   };
-  /* 旧会议路由/预览随旧模板退役：新核心会议走 Matter 子记录。 */
-  M.route = function () { return ''; };
-  M.preview = function () { return null; };
-  M.canReview = function () { return false; };
-  M.summary = function () { return null; };
-  M.credit = function () { return 0; };
-
   /* ---- inst 活面：条线判定（entry/app 调试在读）---- */
   var I = ST.svc.inst = {};
   I.lineOf = function (s, pid) {
@@ -117,7 +89,6 @@
 
   /* ---- template 活面：来源标签（view-events/lines 在读）---- */
   var T = ST.svc.template = {};
-  T.SOURCES = ['bureau', 'own', 'incident', 'people', 'cross', 'key'];
   T.SOURCE_META = {
     bureau:   { name: '上级交办', cls: 'src-bureau' },
     own:      { name: '本部门事务', cls: 'src-own' },
@@ -129,18 +100,4 @@
     key:      { name: '重点事项', cls: 'src-key' }
   };
 
-  /* ---- decision 旧分支兜底：新核心不产生 decisionCases ---- */
-  var D = ST.svc.decision = {};
-  D.find = function () { return null; };
-  D.reviewMeeting = function () { return false; };
-  D.supplementMeeting = function () { return false; };
-  D.press = function () { return false; };
-  D.tick = function () { return 0; };
-
-  /* ---- pool 活面：月序号（旧分支残留引用兜底）---- */
-  var PL = ST.svc.pool = {};
-  PL.monthIndex = function (s) {
-    var d = (s && s.date) || {};
-    return ((d.y || 1) * 12) + (d.m || 1);
-  };
 })(typeof window !== 'undefined' ? (window.ST = window.ST || {}) : (global.ST = global.ST || {}));

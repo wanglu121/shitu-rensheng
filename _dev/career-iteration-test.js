@@ -52,7 +52,7 @@ function run() {
   var ST = loaded.ST;
   ok(ST && ST.svc && ST.svc.career && ST.rt.save, '生涯服务与存档服务已就位');
   eq(loaded.bad, [], '真实脚本顺序加载无错误（skipBoot 跳过 DOM 启动器）');
-  eq(ST.content.all().length, 0, '旧模板语料已清零（不再有旧模板目录可校验）');
+  eq(typeof ST.content.all, 'undefined', '旧模板目录接口已退役（content.templates 空壳已删）');
   eq(typeof ST.svc.template.checkAll, 'undefined', '旧模板校验接口 checkAll 已退役');
   eq(typeof ST.svc.inst.authorized, 'undefined', '旧岗位授权接口 authorized 已退役');
   eq(typeof ST.svc.linkage, 'undefined', '旧联动服务 linkage 已退役');

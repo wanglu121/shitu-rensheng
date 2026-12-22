@@ -69,6 +69,45 @@ try {
   eq(PR.flatRules(far).kind, 'reuse', '层级年限尚远、满 24 个月且绩效良好以上仍可重用');
 } finally { ST.svc.rng.stream = oldStream; }
 
+/* 外部分析 R1 回归：副国级（lv11）任期届满 + 绩效不合格 → marginal，
+ * applyOutcome 曾引用未定义 pr 抛 ReferenceError，且抛在日期已推进、
+ * core 未推进之间。真实落岗状态改到副国级座位走完整人事窗。 */
+const seniorMarginal = qualified();
+seniorMarginal.lv = 11;
+seniorMarginal.post.band = 'central'; seniorMarginal.post.kind = 'deputy';
+seniorMarginal.post.title = '副总理'; seniorMarginal.post.sys = 'gov';
+seniorMarginal.post.idle = false;
+seniorMarginal.age = 52; seniorMarginal.attrs.health = 90; seniorMarginal.attrs.sub = 70;
+seniorMarginal.lastMoveMonth = seniorMarginal.stats.months - 72;
+seniorMarginal.lastPromoMonth = seniorMarginal.stats.months;
+seniorMarginal.perf = { year: 10, score: 30, band: 'fail' };
+seniorMarginal.pendingOffer = null; seniorMarginal._pwAttempts = 0;
+eq(PR.flatRules(seniorMarginal).kind, 'marginal', 'lv11 任期届满绩效不合格判边缘化平调');
+const seniorWindow = E.personnelWindow(seniorMarginal);
+eq(seniorWindow.promoted, false, 'lv11 marginal 人事窗不抛错且未晋升');
+ok(seniorMarginal.pendingOffer && seniorMarginal.pendingOffer.type === 'rotate' &&
+  seniorMarginal.pendingOffer.list.length > 0,
+  'lv11 marginal 落平级轮岗待择岗');
+ok(seniorWindow.log.some(line => line.includes('同级分工调整')),
+  'lv11 marginal 月报留同级分工调整日志');
+/* nextMonth 同成功兜底：人事窗抛错时日期与 core 仍同月推进。 */
+const guardState = qualified();
+guardState.date = { y: 11, m: 5 };
+guardState.pendingOffer = null; guardState._pwAttempts = 0;
+const coreMonthBefore = guardState.core2.month;
+const realWindow = E.personnelWindow, realChance = PR.windowChance;
+try {
+  PR.windowChance = () => ({ p: 1 });
+  E.personnelWindow = () => { throw new Error('模拟人事窗异常'); };
+  const guardRes = E.nextMonth(guardState);
+  eq(guardState.date.m, 6, '人事窗异常时日期照常推进');
+  eq(guardState.core2.month, coreMonthBefore + 1, '人事窗异常时 core 同步推进不脱节');
+  ok(guardRes.log.some(line => line.includes('人事调整本月未完成')),
+    '人事窗异常进月报留痕');
+  ok(guardState.monthEvents && guardState.monthEvents.coreMonth === guardState.core2.month,
+    '人事窗异常时新月供给照常投放');
+} finally { E.personnelWindow = realWindow; PR.windowChance = realChance; }
+
 /* 跨年绩效结算 + 被考核年度的处分封顶（2026-12-23 对齐新核心）：
  * 新架构的年度绩效来自 Matter 核心账 core2.perfYear，不再由 s.acc 手填，
  * 因此这里按核心口径造出「无处分 96 分（优秀档）」的对照，再验证当年处分的封顶。 */
@@ -271,7 +310,7 @@ partyOffice.post.org = { top: '县委办公室', mid: '' }; partyOffice.post.dep
 partyOffice.post.kind = 'chief'; partyOffice.post.title = '主任'; partyOffice.post.line = 'gov';
 partyOffice.post.band = 'county'; partyOffice.post.county = '河东县'; partyOffice.post.lv = partyOffice.lv = 3;
 eq(ST.svc.inst.lineOf(partyOffice), 'office', '党委办公室旧gov字段按真实机关纠正职责路由');
-ST.svc.gen.ensureYear(partyOffice, true);
+ST.svc.gen.monthly(partyOffice); /* 旧 ensureYear 别名已删 */
 for (let k = 0; k < 18; k++) {
   ST.svc.gen.monthly(partyOffice);
   const items = ST.svc.gen.instances(partyOffice).filter(x => !x.incident);

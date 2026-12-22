@@ -1,4 +1,7 @@
-/* 五级建制业务条线和流程口。流程卡须另显式指向主责。 */
+/* 五级建制业务条线和流程口。流程卡须另显式指向主责。
+ * tier 与 L0-config/deptprofiles.js 同档（核心/重要/一般/二线，2026-12-22
+ * R5 对齐：data/policy=二线、govOffice=核心、tech=重要）；分档真源在
+ * deptprofiles（coreWeight/handWeight 读它），本表 tier 仅作内容标注。 */
 (function (C) {
   'use strict';
   C.defineLine({"key":"gov","name":"政府综合","tier":"核心","depts":["人民政府","政务院","街道办事处"],"clusters":["agri_water","transport","commerce_soe","tech","livelihood","justice","culture","urban","supply","office_affairs"],"note":"本级政府集体决策、统筹跨部门公共事务；乡镇和街道的属地协调。"});
@@ -25,7 +28,7 @@
   C.defineLine({"key":"united","name":"统一战线工作部","tier":"核心","depts":["统一战线工作部","统战部"],"clusters":["office_affairs","culture","commerce_soe"],"note":"社会各界联络、政治安排、民族宗教事务与青年统一战线。"});
   C.defineLine({"key":"cyber","name":"网信","tier":"重要","depts":["网络安全和信息化委员会办公室","网信办","网信"],"clusters":["tech","office_affairs","statistics"],"note":"网上的一条视频就能惊动一层楼：舆情巡查、转办闭环、网络安全协调，快与准之间没有缓冲"});
   C.defineLine({"key":"office","name":"办公厅","tier":"核心","depts":["委员会办公厅","委员会常委会办公厅"],"clusters":["office_affairs","archive","statistics"],"note":"委员会综合服务口：重要文稿起草、专项督查督办、会议组织、综合协调与日常运转，权限不大而事务最杂"});
-  C.defineLine({"key":"policy","name":"政策研究室","tier":"次重要","depts":["政策研究室","研究室"],"clusters":["office_affairs","statistics"],"note":"调研—出稿：稿子写得再好也要有人看，写得再空也要有人签"});
+  C.defineLine({"key":"policy","name":"政策研究室","tier":"二线","depts":["政策研究室","研究室"],"clusters":["office_affairs","statistics"],"note":"调研—出稿：稿子写得再好也要有人看，写得再空也要有人签"});
   C.defineLine({"key":"justice","name":"司法","tier":"重要","depts":["司法局","司法厅"],"clusters":["justice","office_affairs","livelihood"],"note":"司法行政口：行政复议纠错、执法监督与逐利性罚款整治、律师公证鉴定惩戒、社区矫正脱管，纠别人的错也担自己的责"});
   C.defineLine({"key":"culture","name":"文化和旅游","tier":"重要","depts":["文化和旅游局","文化和旅游厅","文旅部"],"clusters":["culture","urban","office_affairs"],"note":"文旅产业、公共文化服务、文旅市场、非遗与文物保护。"});
   C.defineLine({"key":"audit","name":"审计","tier":"重要","depts":["审计局","审计厅","审计署"],"clusters":["statistics","office_affairs","commerce_soe"],"note":"公共资金、投资、国有资产和领导人员经济责任审计及整改。"});
@@ -33,16 +36,16 @@
   C.defineLine({"key":"court","name":"法院","tier":"核心","depts":["人民法院","法院"],"clusters":["justice","office_affairs","statistics"],"note":"审判机关：案件审理、执行攻坚、涉诉信访化解；不告不理，不代替行政机关作决策，终局权力最怕一步走错"});
   C.defineLine({"key":"proc","name":"检察院","tier":"核心","depts":["人民检察院","检察院"],"clusters":["justice","office_affairs","statistics"],"note":"检察机关：审查起诉、侦查活动监督、公益诉讼、羁押必要性审查、线索移送，诉与不诉都是权力"});
   C.defineLine({"key":"superv","name":"监察院","tier":"核心","depts":["监察院"],"clusters":["justice","office_affairs","statistics"],"note":"监察口：问题线索初核、立案调查与留置、专项监察与监察建议、政务处分；查的都是熟人，打听案情的话从四处来"});
-  C.defineLine({"key":"derive","name":"衍生事件（久拖未办的第二段）","tier":"重要","depts":[],"clusters":["office_affairs","statistics","livelihood","justice","culture","urban"],"note":"不由玩家职级/部门直接抽取，只由 generate.js 派生通道使用（规格 :271 / :563）"});
-  C.defineLine({"key":"follow","name":"后续事件（办结后的下文）","tier":"重要","depts":[],"clusters":["office_affairs"],"note":"只由 generate.js 后续通道使用：领导关注/突发/违纪/越权/重点类事务办结后按所选档位接续"});
+  C.defineLine({"key":"derive","name":"衍生事件（久拖未办的第二段）","tier":"重要","depts":[],"clusters":["office_affairs","statistics","livelihood","justice","culture","urban"],"note":"流程口：久拖恶化派生件的归属标签，由 matter-core 必办派生通道产生，不由玩家职级/部门直接抽取"});
+  C.defineLine({"key":"follow","name":"后续事件（办结后的下文）","tier":"重要","depts":[],"clusters":["office_affairs"],"note":"流程口：办结后续/回访件的归属标签，由 matter-core 后果队列产生"});
   C.defineLine({"key":"trap","name":"围猎","tier":"二线","depts":[],"clusters":["livelihood","urban","commerce_soe","office_affairs","transport","tech","agri_water","justice","culture","statistics","supply","archive"],"note":"突发事件专用：围猎、诱惑、说情。不绑条线，按职级分档"});
   C.defineLine({"key":"crisis","name":"危机处置","tier":"二线","depts":[],"clusters":["livelihood","urban","commerce_soe","office_affairs","transport","tech","agri_water","justice","culture","statistics","supply","archive"],"note":"突发事件专用：天灾、人祸、热点、群体事件。突发压力轨，与围猎（诱惑轨）成双轨"});
-  C.defineLine({"key":"link","name":"跨机构联动","tier":"核心","depts":[],"clusters":["office_affairs","justice","agri_water","urban"],"note":"联动链专属模板：只由 L2-services/linkage.js 按链投放，不进日常池"});
+  C.defineLine({"key":"link","name":"跨机构联动","tier":"核心","depts":[],"clusters":["office_affairs","justice","agri_water","urban"],"note":"流程口：跨机构联动链件的归属标签，由 matter-core 三环联动链产生，不进日常池"});
   C.defineLine({"key":"party-lead","name":"委员会履责","tier":"重要","depts":[],"clusters":["office_affairs"],"note":""});
   C.defineLine({"key":"duty-personnel","name":"机关组织人事","tier":"重要","depts":[],"clusters":["office_affairs"],"note":""});
   C.defineLine({"key":"duty-office","name":"机关综合运转","tier":"重要","depts":[],"clusters":["office_affairs"],"note":""});
   C.defineLine({"key":"water","name":"水利","tier":"一般","depts":["水利局","水利厅","水利部"],"clusters":["agri_water"],"note":""});
-  C.defineLine({"key":"data","name":"数据统计","tier":"一般","depts":["数据统计局","数统局"],"clusters":["statistics"],"note":""});
-  C.defineLine({"key":"govOffice","name":"政府办公厅（室）","tier":"一般","depts":["人民政府办公室","人民政府办公厅","政务院办公厅"],"clusters":["office_affairs"],"note":""});
-  C.defineLine({"key":"tech","name":"技术发展","tier":"一般","depts":["技术发展局","技术发展厅","技术发展部"],"clusters":["tech","commerce_soe"],"note":""});
+  C.defineLine({"key":"data","name":"数据统计","tier":"二线","depts":["数据统计局","数统局"],"clusters":["statistics"],"note":""});
+  C.defineLine({"key":"govOffice","name":"政府办公厅（室）","tier":"核心","depts":["人民政府办公室","人民政府办公厅","政务院办公厅"],"clusters":["office_affairs"],"note":""});
+  C.defineLine({"key":"tech","name":"技术发展","tier":"重要","depts":["技术发展局","技术发展厅","技术发展部"],"clusters":["tech","commerce_soe"],"note":""});
 })(typeof window !== 'undefined' ? window.ST.content : global.ST.content);

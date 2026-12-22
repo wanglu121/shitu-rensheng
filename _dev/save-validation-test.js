@@ -163,7 +163,31 @@ function main() {
   check(legacy[0].title, '旧事项', '迁入的旧事项保留原题');
   check(save.core2Problem(migrated), null, '迁移后的档不再有 core2 结构问题');
 
-  /* ⑤ 读回档可继续推进（不抛错） */
+  /* ⑤ 导入长度上限（R7）：超限在解码前拒绝且不覆盖旧档；上限本身留足余量 */
+  ok(save.MAX_IMPORT_CHARS >= 8 * 1024 * 1024, '导入上限不低于 8Mi 字符（后期 MB 级存档可导入）');
+  assert.throws(() => save.importText('A'.repeat(save.MAX_IMPORT_CHARS + 1), 0),
+    /过长/, '超限存档码必须被拒');
+  checks++;
+  check(save.exportText(save.slotRead(0)), good, '超限存档码不覆盖旧档');
+  assert.throws(() => save.importText(null, 0), /存档/, '非字符串导入必须报错而非崩溃');
+  checks++;
+
+  /* ⑥ 落盘回执与校验（R8）：flushWrite/verify 如实报告，不冒充成功 */
+  const receipt = save.flushWrite(base);
+  ok(receipt.written === true, 'flushWrite 写入自动档成功');
+  ok(typeof receipt.flushed === 'boolean' && receipt.ok === (receipt.written && receipt.flushed),
+    'flushWrite 回执 ok = written && flushed');
+  const verified = save.verify('auto');
+  if (receipt.flushed) {
+    ok(verified.ok === true && verified.size > 0, '落盘确认后 verify 读回自动档通过');
+  } else {
+    ok(verified.ok === false && /落盘|内存/.test(verified.reason),
+      '无法确认落盘时 verify 判失败并说明原因');
+  }
+  ok(save.verify(8).ok === false, '空槽位 verify 不冒充通过');
+  ok(save.verify(99).ok === false, '非法槽位 verify 不冒充通过');
+
+  /* ⑦ 读回档可继续推进（不抛错） */
   const cont = save.slotRead(0);
   assert.doesNotThrow(() => E.nextMonth(cont), '读回的合法档可继续推进月份');
   checks++;

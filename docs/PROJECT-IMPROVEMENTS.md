@@ -1,5 +1,7 @@
 # 项目改造记录 · 2026-12-09
 
+> ⚠️ **历史记录（2026-12-22 标注）**：本文只记录到 2026-12-12。下文「feat/dual-platform-installer 分支 / 八选四 / 双端资源 / Windows 宿主与安装器 / 三端存档」均已被取代——现行是 `android-only-core`、Android 单端、每月几选几（科员 5选3、内设/副职 6选3、主官 6选4、班子正职 8选4）。现行入口：[新引擎 API 速查](NEW-CORE-API.md)、[设计合同](DESIGN-CONTRACT.md)、[../platform/README.md](../platform/README.md)。下文涉及 `platform/windows/` 的路径均已不存在，仅作当时记录保留。
+
 当前 `feat/dual-platform-installer` 的新职位、职级与部门条线见 [新建制迁移复核](FOUNDATION-MIGRATION.md)。
 
 2026-12-10 起，现行发布回归用 `bash _dev/fullregress.sh`。它按浏览器的真实顺序加载现行模板，覆盖职级、任免、项目、事件接续、历史存档及双端资源。**2026-12-12 起分两档**：日常改动后跑 `bash _dev/fullregress.sh --fast`（跳过 15 个长周期生涯模拟套件，CPU 309s、墙钟约 90s，比全档快 8 倍），发布前再跑全档；单套件超时上限从 360s 放宽到 600s（慢套件 monththeme 实测 298s，旧上限只剩 62s 余量，一有并发就假失败）。分档与实测耗时见 [回归分档与耗时实测](REGRESSION.md)。测五年内容容量可另运行 `node _dev/event-capacity-test.js`，跑真实生涯可另运行 `node _dev/career-lifecycle-test.js`。`_dev/legacyregress.sh` 仍可运行历史探针；其中依赖退役模板、原 22 格配额和旧任用规则的用例不适用现行目录。

@@ -7,8 +7,8 @@
  *      删除彻底（修复「删除后仍能读回」bug）/ 算法对齐（文件名·信封·checksum）。
  *   ② 端到端：用**真实 save.js** + **真实 storage-bridge.js** 走 native 路径，
  *      模拟「写入 → 杀进程/重启 → 读档完整还原」「篡改文件安全回退」「空目录启动」。
- * 该测试不编译 Java/C#，不能代替原生安装包验收。Windows 既有大写文件名/
- * PascalCase 信封仍保持兼容，Node 与 Android 使用小写。
+ * 该测试不编译 Java，不能代替原生安装包验收（Windows 宿主已删除，
+ * 不再有大写文件名/PascalCase 信封兼容对象；Node 与 Android 使用小写）。
  * 用法：node platform/scripts/run-tests.js（自动纳入）或 node 本文件。
  * ========================================================================== */
 'use strict';

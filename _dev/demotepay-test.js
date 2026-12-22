@@ -9,7 +9,8 @@
  *   ② 集成：处分降级择岗（PUN.add demote → resolvePending）落地面薪双降
  *   ③ 集成：兜底直改降级（摘掉 offers）面薪双降
  *   ④ 集成：4.4 绩效降级兜底直改（猴补 perf.yearScore=fail）面薪双降
- *   ⑤ 年终补贴按 lv 查 levelCoef，降级后自动缩水 */
+ *   ⑤ 年终补贴按上一年绩效档发（部门基数×绩效档系数×地区系数），与 lv 无关
+ *   ⑥ 处分文号年份 = 处分作出年份（公历），非违纪年 */
 var ST = require('./_loadall.js')();
 var ENG = ST.rt.engine;
 var PUN = ST.svc.punish;
@@ -128,16 +129,55 @@ ok(s4.pay.base < base4, '4.4 兜底基数折减：' + base4 + ' → ' + s4.pay.b
 ok(!!s4.pay.demoteLog, '4.4 兜底生成减薪记录');
 
 console.log('='.repeat(72));
-console.log('⑤ 年终补贴随 lv 自动缩水（levelCoef 查表现成，无需额外处理）');
+console.log('⑤ 年终补贴按绩效档发：同部门同地区绩效高者补贴高，与 lv 无关');
+/* 民政部门基数 32000 × 地区 T2 系数 1.0；绩效档系数
+ * 不合格0.3／合格1.0／良好1.15／优秀1.3（score.perf.bands 同口径）。 */
 var s5 = mkDeputy(62014, 4);
 forcedPay(s5, 'city', 8000);
-var sub5 = SAL.yearEndSubsidy(s5);
-var lvBefore5 = s5.lv;
-SAL.onDemote(s5, lvBefore5, lvBefore5 - 1);
-s5.lv = lvBefore5 - 1;                    /* 职级由调用方改，补贴查 lv 现值 */
-var sub5b = SAL.yearEndSubsidy(s5);
-ok(s5.lv === lvBefore5 - 1 && sub5b < sub5,
-  '年终补贴 ' + sub5 + ' → ' + sub5b + '（lv' + s5.lv + ' 层级系数 ' + LC['lv' + s5.lv] + '）');
+var subByBand = {};
+['fail', 'pass', 'good', 'excellent'].forEach(function (band) {
+  s5.perf = { year: 5, score: 0, band: band };
+  subByBand[band] = SAL.yearEndSubsidy(s5);
+});
+ok(subByBand.fail === 9600 && subByBand.pass === 32000 &&
+   subByBand.good === 36800 && subByBand.excellent === 41600,
+  '四档补贴 9600/32000/36800/41600（实得 ' +
+  [subByBand.fail, subByBand.pass, subByBand.good, subByBand.excellent].join('/') + '）');
+ok(subByBand.excellent > subByBand.good && subByBand.good > subByBand.pass &&
+   subByBand.pass > subByBand.fail, '绩效档越高补贴越高');
+s5.perf = { year: 5, score: 95, band: 'excellent' };
+var subLv4 = SAL.yearEndSubsidy(s5);
+s5.lv = 9;
+ok(SAL.yearEndSubsidy(s5) === subLv4, '同部门同地区同绩效，lv4 与 lv9 补贴相同（' + subLv4 + '）');
+SAL.onDemote(s5, 9, 8); s5.lv = 8;
+ok(SAL.yearEndSubsidy(s5) === subLv4, '降级不直接改年终补贴（仍按绩效档）');
+delete s5.perf;
+ok(SAL.yearEndSubsidy(s5) === 32000, '无上年绩效（首年）按合格 1.0 发');
+/* 年结时点：1 月结算上一年，补贴取刚定档的上一年绩效，
+ * 不是 s.perf 里再上一年旧档（预置 fail，定档 excellent 应发优秀档）。 */
+var s6 = mkDeputy(62015, 4);
+forcedPay(s6, 'city', 8000);
+s6.perf = { year: 4, score: 20, band: 'fail' };
+var origYs6 = ST.svc.perf.yearScore;
+ST.svc.perf.yearScore = function () { return { score: 95, rawScore: 95, band: 'excellent' }; };
+try { ENG.yearEnd(s6); } finally { ST.svc.perf.yearScore = origYs6; }
+var rep6 = (s6.annualReports || [])[s6.annualReports.length - 1];
+ok(rep6 && rep6.subsidy === 41600,
+  '年结补贴取上一年刚定档绩效（优秀 41600，实得 ' + (rep6 && rep6.subsidy) + '）');
+
+console.log('='.repeat(72));
+console.log('⑥ 处分文号年份 = 作出年份，非违纪年');
+/* baseYear 2030、局内第 5 年作出处分 → 文号〔2034〕；
+ * 违纪在第 2 年（2031），硬编码 2025+y 会写成〔2029〕，两者都不得出现。 */
+var s7 = mkDeputy(62016, 4);
+s7.baseYear = 2030;
+s7.date = { y: 5, m: 3 };
+PUN.add(s7, 'warn', { note: '第2年收受礼金，事后查实' });
+var doc7 = (s7.docs || []).filter(function (d) { return d.kind === '处分'; })[0];
+ok(!!doc7 && doc7.no.indexOf('〔2034〕') >= 0,
+  '处分文号用作出年 2034：' + (doc7 && doc7.no));
+ok(!!doc7 && doc7.no.indexOf('〔2031〕') < 0 && doc7.no.indexOf('〔2029〕') < 0,
+  '文号不取违纪年 2031、也不硬编码 2029');
 
 console.log('='.repeat(72));
 console.log(fails ? 'FAILED=' + fails : '全部通过');

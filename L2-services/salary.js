@@ -5,7 +5,8 @@
  *   实发年薪 = 当年月薪×12 + 年终补贴
  *   月薪     = 入职单位层级基数 × 地区经济系数 ×(1 + 绩效加成 + 职务变动加成)
  *              —— 基数按**入职时单位层级**锚定，与职级无关，仅每年 1 月可变更
- *   年终补贴 = 部门基数 × 层级系数 × 地区系数（固定额，不参与任何百分比加成）
+ *   年终补贴 = 部门基数 × 绩效档系数 × 地区系数（固定额，不参与任何百分比加成；
+ *              绩效档取上一年绩效 s.perf.band，1 月结算上一年时定档，与职级无关）
  *   加成     = 绩效加成(0/5%/15%/30%) 与 职务变动加成(晋升30%/重用15%) **按百分比相加、不连乘**
  *              同一自然年多次职务变动取 max 不叠加；次年 1 月起执行
  * 4.4 联动：绩效不合格当年一律不涨薪、暂缓晋升
@@ -44,8 +45,8 @@
   /* 职级提升时的基数累加更新 (m01747) */
   SAL.updateBaseOnPromo = function (s, newLv) {
     if (!s.pay) return;
-    /* 涨幅累加而非乘法：假设每升一级基数增加原基数的 15%（此处需根据文档具体数字调整，暂定 15%） */
-    var promoRaise = 0.15;
+    /* 涨幅累加而非乘法：每升一级基数增加原基数的 promoBaseRaise（暂定 15%，真源 L0） */
+    var promoRaise = cfg().promoBaseRaise;
     s.pay.base = Math.round(s.pay.base * (1 + promoRaise));
     /* 基数封顶（用户 2026-11-25 薪资调控）：晋升跳档也不例外 */
     var cap = SAL.baseCap(s);
@@ -141,19 +142,23 @@
     return gross;
   };
 
-  /* 年终补贴 = 部门基数 × 层级系数 × 地区系数 */
-  SAL.yearEndSubsidy = function (s) {
+  /* 绩效档系数：band 缺省取 s.perf.band（上一年度绩效，engine.yearEnd 在
+   * 1 月结算上一年时先定档再算补贴）；无上年绩效（首年初始合格档／字段缺失）
+   * 按合格 1.0。职级不参与。 */
+  SAL.perfCoefOf = function (s, band) {
+    var pc = cfg().yearEnd.perfCoef || {};
+    var b = band || (s && s.perf && s.perf.band) || 'pass';
+    return typeof pc[b] === 'number' ? pc[b] : (typeof pc.pass === 'number' ? pc.pass : 1);
+  };
+
+  /* 年终补贴 = 部门基数 × 绩效档系数 × 地区系数 */
+  SAL.yearEndSubsidy = function (s, band) {
     var C = cfg(), pay = s.pay;
     if (!pay) return 0;
     var deptBase = C.yearEnd.deptBase[deptKeyOf(s)] || C.yearEnd.deptBase.govGeneral;
-    var lc = C.yearEnd.levelCoef['lv' + s.lv];
-    if (typeof lc !== 'number') {
-      /* lv10/lv11 规格为 2.0（副国/正国），见 salary.js 职责说明；此处为兜底外推版本，不参与正式计算 */
-      lc = 1.0 + s.lv * 0.1;
-    }
     var rcKey = (pay.unitBand === 'central') ? 'central' : pay.region;
     var rc = C.yearEnd.regionCoef[rcKey] || 1;
-    return Math.round(deptBase * lc * rc);
+    return Math.round(deptBase * SAL.perfCoefOf(s, band) * rc);
   };
 
   /* 每月发放（在月推进里调）*/
@@ -168,8 +173,9 @@
     var fund = 0, annuity = 0;
     if (ST.svc.asset && ST.svc.asset.init) {
       var a = ST.svc.asset.init(s);
-      /* 假设公积金每月入账到手工资的 12%, 年金 4% (可后续调至 config) */
-      fund = Math.round(v * 0.12); annuity = Math.round(v * 0.04);
+      /* 公积金/年金按月薪比例入账（真源 L0 welfare，默认 12% / 4%） */
+      var W = cfg().welfare;
+      fund = Math.round(v * W.providentRate); annuity = Math.round(v * W.annuityRate);
       a.providentFund += fund;
       a.annuity += annuity;
       ST.svc.asset.income(s, fund + annuity);
@@ -195,10 +201,10 @@
 
   /* 降级薪酬折减（用户 2026-11-09 定口径：降级减薪，月薪按新职级重算）。
    * 月薪基数原本锚定入职单位层级、与职级无关（4.3）——晋升不动它，降级也不能白降。
-   * 复用 4.3 年终补贴的层级系数表作职级比例：base ×= lc[新lv] / lc[旧lv]，
+   * 复用层级系数表（levelCoef，现仅供降级折算）作职级比例：base ×= lc[新lv] / lc[旧lv]，
    * 降一级约 -6%~7%；择岗/直改落地当月即生效（不等次年 1 月，防被年度涨薪对冲）。
    * 职务变动加成一并清零（源于职务变动，降级即失效）；绩效加成保留。
-   * 年终补贴按 lv 查 levelCoef，降后次年自动缩水，此处不重复处理。
+   * 年终补贴按上一年绩效档发、与职级无关，降级不直接改补贴，此处不处理。
    * 返回减薪记录 {oldLv,newLv,oldBase,newBase}；未降级 / 未启用返回 null。 */
   SAL.onDemote = function (s, oldLv, newLv) {
     if (!s || !s.pay) return null;
@@ -260,7 +266,7 @@
 
       /* 4.3 绩效与涨幅联动：基数随年度递增 (3%, 6%, 10%)，
        * 之后钳在「入职单位层级基数 × baseCapRatio」（用户 2026-11-25 薪资调控） */
-      var raise = (band === 'excellent') ? 0.10 : (band === 'good' ? 0.06 : 0.03);
+      var raise = C.annualRaise[band] != null ? C.annualRaise[band] : C.annualRaise.pass;
       s.pay.base = Math.round(s.pay.base * (1 + raise));
       var cap = SAL.baseCap(s);
       if (cap > 0 && s.pay.base > cap) { s.pay.base = cap; out.capped = true; }

@@ -23,13 +23,10 @@ youhua_full.txt
 Thumbs.db
 desktop.ini
 
-# 双端随包资源：由 platform/scripts/sync-assets.js 生成，不入库
-platform/windows/assets/
+# Android 随包资源：由 platform/scripts/sync-assets.js 生成，不入库
 platform/android/app/src/main/assets/
 
 # 宿主构建产物
-platform/windows/bin/
-platform/windows/obj/
 platform/android/.gradle/
 platform/android/build/
 platform/android/app/build/
@@ -49,8 +46,6 @@ platform/android/keystore.properties
 platform/android/*.jks
 platform/android/*.keystore
 
-# Windows 安装器产物
-platform/windows/installer/output/
 
 # CI 临时依赖与产物
 .ci-libs/
@@ -61,7 +56,3 @@ platform/android/keystore/
 
 # 收割对账报告（临时产物）
 .tmp/
-
-# .NET 构建产物（契约测试工程）
-platform/windows/tests/**/bin/
-platform/windows/tests/**/obj/

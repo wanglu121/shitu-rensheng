@@ -42,11 +42,10 @@ function run() {
   var ST = loaded.ST;
   ok(ST && ST.svc && ST.svc.gen && ST.svc.matterCore, '新核心与供给入口已就位');
   eq(loaded.bad, [], '真实脚本顺序加载无错误（skipBoot 跳过 DOM 启动器）');
-  eq(ST.content.all().length, 0, '旧模板语料已清零：供给只走新 Matter 议程，没有旧事件池');
+  eq(typeof ST.content.all, 'undefined', '旧模板目录接口已退役：供给只走新 Matter 议程，没有旧事件池');
   eq(typeof ST.svc.gen.SLOTS, 'undefined', '旧供给引擎的 SLOTS 常量已退役');
   eq(typeof ST.svc.linkage, 'undefined', '旧联动服务 linkage 已退役');
-  eq(Object.keys(ST.svc.pool || {}).join(','), 'monthIndex',
-    '旧事件池 pool 只剩月份索引，供给配额等旧接口已退役');
+  eq(typeof ST.svc.pool, 'undefined', '旧事件池 pool 接口已退役（含 monthIndex 桩）');
 
   var E = ST.rt.engine, G = ST.svc.gen, MC = ST.svc.matterCore, PP = ST.svc.postpath;
 

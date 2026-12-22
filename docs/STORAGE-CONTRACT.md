@@ -1,9 +1,10 @@
-# 端侧存档契约（Windows / Android / Node 参考实现）
+# 端侧存档契约（Android / Node 参考实现；Windows 为历史记录）
 
-> 适用范围：安装包内的存档读写。三端共用同一套**行为契约**，文件格式有一处**历史遗留差异**（见第三节），已显式记录，不再靠口口相传。
-> 真源：行为契约写在 `platform/shared/file-storage-backend.js` 头部注释；宿主实现分别在 `platform/windows/StorageBridge.cs`、`platform/android/app/src/main/java/com/wanglu/shitu/StorageBridge.java`。
+> ⚠️ **Android 单端（2026-12-22 标注）**：Windows 宿主已删除，`platform/windows/`、`StorageBridge.cs`、`test-windows-storage.ps1` 均不存在；下文 Windows 行/第三节/验证条目只作历史记录，不再是现行契约对象。现行只有 Android 宿主 + Node 参考实现共用同一套行为契约。
+> 适用范围：安装包内的存档读写。
+> 真源：行为契约写在 `platform/shared/file-storage-backend.js` 头部注释；宿主实现在 `platform/android/app/src/main/java/com/wanglu/shitu/StorageBridge.java`。
 
-## 一、行为契约（三端必须一致）
+## 一、行为契约（Android 与 Node 参考实现必须一致）
 
 | # | 规则 | 违反时的后果 |
 |---|---|---|
@@ -16,7 +17,7 @@
 
 第 ⑥ 条里的「文件名 ↔ key 一致性」原先只有 Node 参考实现和 Windows 做了，Android 漏了——2026-12-11 已补齐，并在 `platform/tests/native/StorageBridgeTest.java` 加了对应覆盖。
 
-## 二、三端实现对照
+## 二、实现对照（Windows 行为历史行）
 
 | | 宿主 | 存档目录 | 文件名 | 信封字段 | 原子写 |
 |---|---|---|---|---|---|
@@ -26,7 +27,7 @@
 
 Windows 侧比对文件名时用 `StringComparison.OrdinalIgnoreCase`，因此大小写差异不影响判定。
 
-## 三、已知差异：Windows 的文件格式
+## 三、历史差异：已删除的 Windows 端文件格式
 
 Windows 端沿用**早期版本已写出的存档格式**：文件名是大写十六进制、信封字段是 PascalCase。
 
@@ -51,10 +52,12 @@ node platform/scripts/run-tests.js      # 平台验收（含 Node 参考实现 +
 JSON_JAR=/path/to/org-json.jar node platform/scripts/test-android-storage.js
 ```
 
-- Windows 侧：`platform/windows/tests/StorageBridgeContract/` 是零依赖契约测试工程（不引 NuGet），编译**真实** `StorageBridge.cs` 并逐条跑第一节六条规则，含 Windows 既有格式（大写文件名 + PascalCase 信封）；24 项断言，提交 `7346410` 实测 24/24（.NET 8.0.428）。入口 `platform/scripts/test-windows-storage.ps1`，需 .NET 8 SDK。在 Windows 上装包的人工行为验证仍是当前契约覆盖的薄弱点。
+- Windows 侧（历史，已删除）：`platform/windows/tests/StorageBridgeContract/` 是零依赖契约测试工程（不引 NuGet），编译**真实** `StorageBridge.cs` 并逐条跑第一节六条规则，含 Windows 既有格式（大写文件名 + PascalCase 信封）；24 项断言，提交 `7346410` 实测 24/24（.NET 8.0.428）。入口 `platform/scripts/test-windows-storage.ps1`，需 .NET 8 SDK。在 Windows 上装包的人工行为验证仍是当前契约覆盖的薄弱点。
 
 ## 五、与存档业务层的关系
 
 `L3-runtime/save.js` 只用 `getItem/setItem/removeItem`，并同时接受浏览器的 `undefined` 与宿主的布尔返回值：宿主返回 `false` 或抛异常时，存档接口**如实返回失败**，手动保存、导入、删除界面据此显示真实结果。
 
 浏览器试玩版走 passthrough 模式（原生 `localStorage` 透传），行为与接入宿主前完全一致。
+
+**全生涯记忆保留裁定（2026-12-22 wang 批准）**：存档约 1.89MB 可接受，`core.careerUsed`（seed/kind/topic/form 全生涯重复控制账）保留不再压缩/剪枝（仅只写不读的 `optionGroup` 可清，见 `matter-core.js` `archiveCore`）；后续不得以瘦身为由削掉全生涯记忆，体积再涨先报 wang 再议。

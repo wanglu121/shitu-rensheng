@@ -3,13 +3,13 @@
 > **先读这一段再往下看**
 >
 > 1. 本 README 是**项目全量历史**。每个 `## vX.YX` 小节记录的是**该版本当时**的规则与验证数字，**不是当前口径**——包括资源文件数、回归通过数、考察窗口等具体数字。
-> 2. **当前唯一有效的规则与验收范围**见 [项目改造记录（2026-12-09）](docs/PROJECT-IMPROVEMENTS.md) 及其后更新的 [逐系统审视](docs/SYSTEM-AUDIT.md)、[跨系统改造](docs/SYSTEM-CAUSALITY.md)、[事件系统重构](docs/event-system-refactor.md)。
+> 2. **现行入口**：新引擎接口见 [新引擎 API 速查](docs/NEW-CORE-API.md)，平台与构建见 [platform/README.md](platform/README.md)，设计口径见 [设计合同](docs/DESIGN-CONTRACT.md)，回归分档见 [docs/REGRESSION.md](docs/REGRESSION.md)。[项目改造记录（2026-12-09）](docs/PROJECT-IMPROVEMENTS.md) 只记录到 2026-12-12，其中「八选四 / 双端 / Windows / feat 分支」已被「几选几 / Android 单端 / android-only-core」取代；`NEXT.md`、`OPEN-ITEMS.md` 同为历史留档（v0.28 基线、旧五档处分等），处分现行六档以 `L0-config/powers.js` 与 OPEN-ITEMS 的 C9 为准。
 > 3. **版本号以仓库根 [`version.json`](version.json) 为唯一真源**；Android 安装包版本由它驱动，`platform/tests/version-consistency.test.js` 强制 README 头部、`build.gradle` 与它三者一致。
 > 4. 典型例子：v0.69 节写的「每年年初随机抽两个考察窗口」已在 2026-12-09 改为「2～12 月逐月以 0.09 掷骰、实际考察每年最多两次」——照 v0.69 节理解会算错。
 
 Android（WebView 壳）单端，纯前端规则层。静态资源由 `platform/scripts/sync-assets.js` 同步到 Android assets，可用 `--check` 只读核对源文件、实际副本与 SHA-256 清单。`index.html` 可直接打开试玩；Android 存档在应用私有 `filesDir/saves`。
 
-当前规则与本轮改造见 [项目改造记录（2026-12-09）](docs/PROJECT-IMPROVEMENTS.md)。下方各版本条目是历史记录；当前采用新事务核心（每月几选几亲办、交办/暂缓自动处置、五本账、绩效与政绩分离），界面为 A 现代极简（白底大留白、信息流卡片、滑动交办/暂缓、底部抽屉）、2～12 月状态调制的人事考察、每年最多实际考察两次。全条线选项改写和决定关联后续保留。网页启动按钮配置见 [.trae/environments/run.json](.trae/environments/run.json)。
+当前规则见上方现行入口。下方各版本条目是历史记录；当前采用新事务核心（每月几选几亲办、交办/暂缓自动处置、五本账、绩效与政绩分离），界面为人生叙事版（奶油焦糖、信息流卡片、滑动交办/暂缓、底部抽屉、悬浮进月胶囊，真机未验，见 `_dev/FEATURE-INVENTORY-20261222.md`）、2～12 月状态调制的人事考察、每年最多实际考察两次。全条线选项改写和决定关联后续保留。网页启动按钮配置见 [.trae/environments/run.json](.trae/environments/run.json)。
 
 ## v0.70–v0.75（2026-12-08 ~ 12-11）
 

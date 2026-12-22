@@ -1,5 +1,7 @@
 # 仕途人生 · 双端 UI / 交互设计案（初版）
 
+> ⚠️ **已被取代（2026-12-22 标注）**：本文是双端初版设计案，Windows 三栏范式与 `platform/windows/assets` 基线均已不存在。现行 Android 单端界面为人生叙事版（奶油焦糖、底部四页签、悬浮进月胶囊），入口清单与真机未验标注见 `_dev/FEATURE-INVENTORY-20261222.md`；本文仅作历史记录。
+
 > 作者：UI 设计师（墨白）
 > 基线：`platform/android/app/src/main/assets` 与 `platform/windows/assets` 的现行实现（`L4-view/app.js` + `app.css`）
 > 范围：双端同一页面口径下的交互重排。**不含规则层改动**，只动 L4 视图与 `app.css`。

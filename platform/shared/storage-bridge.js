@@ -124,6 +124,17 @@
   global.ST_STORAGE_INFO = {
     mode: native ? 'native' : (original ? 'passthrough' : 'memory'),
     installed: installed,
+    /* 落盘回执（2026-12-22）：native 等写队列排空并如实返回成败——
+     * setItem 的 true 只表示已入队，落盘失败此前只进 Logcat、玩家无感；
+     * 透传 localStorage 是同步写，写成功即落盘；memory 模式恒 false。
+     * 旧宿主无 flush 方法时返回 false（无法确认落盘，不冒充成功）。 */
+    flush: function () {
+      if (native) {
+        if (typeof native.flush !== 'function') return false;
+        try { return !!native.flush(); } catch (e) { return false; }
+      }
+      return !!original;
+    },
     /* memory 模式**不落盘**：宿主未注入且浏览器禁用了 localStorage。
        页面据此显式告警，避免玩家以为存档成功（刷新即丢）。 */
     persistent: !!native || !!original

@@ -20,6 +20,9 @@
 (function (ST) {
   'use strict';
   var DP = {};
+  /* merged-36 = 36 条合并职能线（与 matter-core LINE_PROFILES 一一对应）；
+   * DP.LINES 共 38 条 = 36 线 + disc（纪委合署系统 id，内容并入 superv）
+   * + dept（未具名通用兜底，ref=0）。VERSION 指合并线数，不是数组长度。 */
   DP.VERSION = 'merged-36';
 
   /* ---- 四档核心度（6.10.7）与上手度档 ---- */
@@ -30,7 +33,10 @@
 
   /* ---- 合并后条线总册（旧商务/市监/医保/工信不再单列） ----
    * id    条线 key（内容文件与事件池用）
-   * ref   3.5.7 原条款号（1～34）
+   * ref   3.5.7 原条款号（溯源用，运行时只判 ref>0 是否具名，见 isNamed；
+   *       重号是原文合并条款：28=办公厅+政策研究室、34=法院+检察院+监察院；
+   *       缺号 6/15/19/22 是已合并旧线；35~38 为后补建制线 govOffice/water/
+   *       data/tech；dept 通用兜底 ref=0。重号/缺号无运行时影响，勿改号凑齐）
    * name  条线名（面板标题、UI 显示）
    * tier  6.10.7 核心度档
    * hand  上手度档（入职池加权）
@@ -372,6 +378,16 @@
     });
     var ids = DP.ids();
     if (ids.length !== DP.LINES.length) e.push('ids 数量不符');
+    /* 38 = 36 合并线 + disc + dept；ref 重号只许原文合并条款 28/34，
+     * ref=0 只许 dept 兜底（2026-12-22 R5 锁口径，防再漂移）。 */
+    if (DP.LINES.length !== 38) e.push('DP.LINES 应为 38 条（36 合并线+disc+dept），实为 ' + DP.LINES.length);
+    var refSeen = {};
+    DP.LINES.forEach(function (L) {
+      if (L.ref === 0 && L.id !== 'dept') e.push(L.id + ' ref=0 只许 dept 兜底');
+      if (refSeen[L.ref] && [28, 34].indexOf(L.ref) < 0)
+        e.push('ref 重号只许 28/34 合并条款：' + L.ref + '（' + refSeen[L.ref] + '/' + L.id + '）');
+      refSeen[L.ref] = L.id;
+    });
     /* 合并后口径：旧商务/市监并入 dev、医保并入 health、工信并入 tech，
      * 不得再以独立条线 id 出现；disc 只作纪委/监察合署的系统 id。 */
     ['miit','samr','commerce','medins'].forEach(function (id) {

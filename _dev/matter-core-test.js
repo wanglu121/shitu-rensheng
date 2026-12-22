@@ -15,6 +15,7 @@
  *   M5 月度循环：uid 唯一、必办堵门必可解（不得硬锁死）
  *   M6 存档：schema 3 往返一致；旧档 schema 2 迁移成 closed 历史而非丢弃
  *   M7 长跑不崩、终局结构合法
+ *   M8 处置回执伏笔句：滞后后果才埋、无滞后不加、按类型选句
  * ========================================================================== */
 const assert = require('node:assert/strict');
 const loaded = require('./_loadbrowser')({ skipBoot: true });
@@ -186,4 +187,44 @@ eq(loaded.bad, [], '按 index.html 顺序加载无错误');
   }
 }
 
-console.log(checks + '/' + checks + ' PASS：新事务核心契约（账本/状态机/项目/堵门/存档/长跑）');
+/* ---------- M8 处置回执伏笔句：滞后后果才埋，无滞后不加 ---------- */
+{
+  Object.keys(MC.FORESHADOW_LINES).forEach(function (k) {
+    ok(!/中国|中共|党委|党组|党/.test(MC.FORESHADOW_LINES[k]),
+      '伏笔句不含框架词：' + k);
+  });
+  function mkMatter(core, id, impact) {
+    const m = MC.createMatter(core, {
+      id: id, title: '伏笔测试事项' + id, body: '伏笔测试正文。', source: 'core-test',
+      kind: 'matter', weight: 1, impact: impact == null ? 50 : impact,
+      options: [{ label: '稳妥定案', strategy: 'robust' },
+        { label: '先放一放', strategy: 'delay' },
+        { label: '强力推进', strategy: 'aggressive' }]
+    });
+    MC.transition(core, m, 'active', '伏笔测试激活');
+    return m;
+  }
+  /* 普通定案只排例行办结（verification-close）→ 无伏笔 */
+  const coreA = MC.init({});
+  const rA = MC.resolveMatter(coreA, mkMatter(coreA, 'fore-a'), { label: '稳妥定案', strategy: 'robust' });
+  ok(rA.ok && !rA.foreshadow, '无滞后后果不加伏笔句');
+  /* 拖延排 deferred-followup（下月回箱）→ 伏笔句 */
+  const coreB = MC.init({});
+  const rB = MC.resolveMatter(coreB, mkMatter(coreB, 'fore-b'), { label: '先放一放', strategy: 'delay' });
+  ok(rB.ok && rB.foreshadow === MC.FORESHADOW_LINES['deferred-followup'],
+    '拖延处置回执埋伏笔：' + rB.foreshadow);
+  ok(coreB.consequences.some(function (c) {
+    return c.kind === 'deferred-followup' && c.dueMonth > coreB.month;
+  }), '拖延后果仍滞后显形（dueMonth 在下月之后）');
+  /* 强推排 implementation-close → 反弹伏笔（与拖延句不同，按类型选句） */
+  const coreC = MC.init({});
+  const rC = MC.resolveMatter(coreC, mkMatter(coreC, 'fore-c'), { label: '强力推进', strategy: 'aggressive' });
+  ok(rC.ok && rC.foreshadow === MC.FORESHADOW_LINES['implementation-close'],
+    '强推处置回执埋反弹伏笔：' + rC.foreshadow);
+  ok(rB.foreshadow !== rC.foreshadow, '伏笔句按后果类型区分');
+  eq(MC.foreshadowLine('verification-close'), null, '例行办结无伏笔句');
+  eq(MC.foreshadowLine('disposition-return'), MC.FORESHADOW_LINES['disposition-return'],
+    '交办回报有伏笔句');
+}
+
+console.log(checks + '/' + checks + ' PASS：新事务核心契约（账本/状态机/项目/堵门/存档/长跑/回执伏笔）');

@@ -1,5 +1,7 @@
 # 仕途人生 · 新建制迁移复核
 
+> ⚠️ **历史记录（2026-12-22 标注）**：本文落在已退役的 `feat/dual-platform-installer` 双端分支上，「双端资源」口径已失效；现行 `android-only-core` Android 单端，入口见 [新引擎 API 速查](NEW-CORE-API.md)。
+
 新体系直接落在 `feat/dual-platform-installer`。职位、职级和机关的依据是 `refactor/m0` 的 [DESIGN-FOUNDATION.md](../DESIGN-FOUNDATION.md)，本次采用其中的 M0 基线，再把新建制接入当前分支的事件、考察、任免、存档及双端资源。没有把后续事务引擎的重构一起切进来。
 
 ## 玩家会看到什么

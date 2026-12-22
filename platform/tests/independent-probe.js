@@ -215,11 +215,10 @@ function run() {
   });
 
   check('内容层：方案A旧语料模板清零且无懒加载清单', function () {
-    var tpls = APP.content.templates || [];
-    if (tpls.length !== 0) throw new Error('旧模板未清零：' + tpls.length + ' 张');
+    if (APP.content.templates !== undefined) throw new Error('旧模板空壳仍在');
     if (APP.content.corpus) throw new Error('旧语料统一入口 corpus 仍在');
     if ((APP.lazyCorpus || []).length) throw new Error('懒加载语料清单仍在');
-    return '模板 0 张，无 corpus 入口，无懒加载块';
+    return '模板接口已退役，无 corpus 入口，无懒加载块';
   });
 
   check('条线池供给：36条合并条线均有种子且抢救冲突并入', function () {

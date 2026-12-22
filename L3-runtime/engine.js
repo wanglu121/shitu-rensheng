@@ -95,9 +95,7 @@
     ST.svc.perf.resetYear(s);
     if (ST.svc.matterCore) ST.svc.matterCore.init(s);
 
-    /* 事件更新机制（用户 2026-11-14）：开局岗位生成后先建 1 年事件实例，
-     * 再投放本月 8 件事。重摇/改选岗位走 entry.resyncLine 的同款重建。 */
-    if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
+    /* 开局岗位生成后投放本月议程。重摇/改选岗位走 entry.resyncLine 同款重投。 */
     refreshEvents(s);
     archiveEntryDoc(s);
 
@@ -507,8 +505,15 @@
         : (typeof WCD.monthlyChance === 'number') ? WCD.monthlyChance : 0.09;
       if (ST.svc.rng.stream(s, 'moveWin').next() < mp) {
         if (ST.svc.matterCore) ST.svc.matterCore.syncAttrs(s);
-        pw7 = E.personnelWindow(s);
-        log = log.concat(pw7.log);
+        /* 同成功兜底：日期已推进，人事窗异常不得阻断 core 推进与新月供给，
+         * 否则日历与事项引擎永久错位且连点继续错位。窗内已落地的状态
+         * （如待择岗）保留，本月照常进月，异常只进月报留痕。 */
+        try {
+          pw7 = E.personnelWindow(s);
+          log = log.concat(pw7.log);
+        } catch (e) {
+          log.push('人事调整本月未完成（' + (e && e.message || e) + '），其余事项照常推进。');
+        }
       }
     }
 
@@ -581,83 +586,14 @@
     return 0.20;
   }
 
-  /* ============ 年度治理成效：把一年的面板账折成政绩（2026-11-08）============
-   * 用户口径：面板指标（GDP/财政收入/环境/债务）必须影响走势，不能只是看板。
-   * 折成「政绩」而不是直接加绩效，理由是：政绩就是「发展成果」这个属性本身，
-   * 而它在晋升评分里权重最高（处级以上 0.30~0.34）——链条刚好接得上。
-   * 一件公文不产生政绩（DAILY_POL=0），但一年的账要算。
-   * 基准口径（2026-11-08 按实机数据重标）：GDP 年增 0.6%、财政 0.5%、债务 1.2%
-   * 视为「过得去」，超基准加分、低于基准扣分；环境按指数点直接算（每年 0.5 点算满分）。
-   * 标定依据：四档打法的年化增速实测 —— 较真 +0.8%、圆融 +0.4%、
-   * 糊弄 −2.4%，基线取在圆融与较真之间，于是「办得实」才拿得到正分。
-   * 政绩单位约本级 Bz 的 1.5%：治理得满分一年约 2% Bz，十年两成，与一条项目链相当。 */
+  /* 年度治理成效（旧面板折政绩，2026-11-08 起、2026-12-22 R3 收缩）：
+   * 新核心政绩只认项目建成/运营/烂尾核验（matter-core advanceProjects
+   * 分期核验入账），静态面板再折 polLedger 会双记且无故扣分，故停发。
+   * 保留函数与返回形状供 yearEnd→career.finishYear 归档与 effecttest
+   * 断言「停发」；旧面板折算本体（GDP/财政/环境/债务加权）已删。 */
   E.panelYear = function (s, log, year) {
-    /* 第8步：新核心下政绩只认项目建成/运营/烂尾核验。旧面板已不由事项选择驱动，
-     * 年度治理成效再入 polLedger 会与核验政绩双记且静态面板会无故扣分，故停发。 */
-    if (s.core2) { s.panelY0 = null; return { scope: 'matter-core', pol: 0 }; }
-    var P = s.panels || {}, B = s.panelY0;
-    var keys = ['gdp', 'budget', 'env', 'debt'];
-    var snap = function () {
-      var o = {};
-      keys.forEach(function (k) { if (typeof P[k] === 'number') o[k] = P[k]; });
-      return o;
-    };
-    /* 首年只落基线，不出结果（否则开局那一年凭空算出一笔政绩） */
-    if (!B || typeof B.gdp !== 'number' || !B.gdp) { s.panelY0 = snap(); return null; }
-    var identity = ST.svc.office && ST.svc.office.describe(s);
-    /* 部门和内设干部的业务成果已经进入办理、项目与整改账。全辖区增长不能
-     * 再当作其个人治理功劳；调岗前后的归属按真实岗位记录区分。 */
-    if (identity && !(identity.govHead && identity.kind === 'chief' ||
-        identity.committee && (identity.kind === 'chief' || identity.kind === 'chair'))) {
-      var stats = ST.svc.office.stats(s, year);
-      s.panelY0 = snap();
-      if (log && stats.count) log.push(RP.dutyStats(stats));
-      return { scope: 'department', pol: 0, count: stats.count };
-    }
-    var rel = function (a, b) { return (b > 0 && typeof a === 'number') ? (a - b) / b : 0; };
-    var gdpG = rel(P.gdp, B.gdp), finG = rel(P.budget, B.budget);
-    var envD = (typeof P.env === 'number' && typeof B.env === 'number') ? P.env - B.env : 0;
-    var debtG = rel(P.debt, B.debt);
-    var CL = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
-    var score =
-        1.00 * CL((gdpG - 0.006) / 0.020, -1.5, 1.5)
-      + 0.60 * CL((finG - 0.005) / 0.020, -1.5, 1.5)
-      + 0.50 * CL(envD / 0.50, -1.5, 1.5)
-      + 0.40 * CL((0.012 - debtG) / 0.030, -1.5, 1.5);
-    var partyChief = identity && identity.authority === 'party-chief', governed = [];
-    if (partyChief) {
-      /* 委员会主官考察实际部署、协调和督办，经济指标不直接当作其行政执行成绩。
-       * 未形成落实证据的会议不计成功；同一个人多顶帽子只走一个年度口径。 */
-      governed = (s.decisionCases || []).filter(function (c) {
-        var last = c.history && c.history[c.history.length - 1];
-        return c.meeting && c.meeting.authority === 'party-chief' && c.closed &&
-          c.ownerScope === ST.svc.project.scopeOf(s.post) && last && last.y === (year || s.date.y) &&
-          ['fulfilled','shortfall','accountability'].indexOf(c.status) >= 0;
-      });
-      var fulfilled = governed.filter(function (c) { return c.status === 'fulfilled'; }).length;
-      var failed = governed.filter(function (c) { return c.status !== 'fulfilled'; }).length;
-      score = governed.length ? CL((fulfilled - failed) / governed.length, -1.5, 1.5) : 0;
-    }
-
-    /* 政绩单位 ≈ 本级 Bz 的 1.5%：满分一年约 1.5×2.25×1.5% ≈ 5% Bz，
-     * 十年治理得好约三成 Bz，和一条项目链的分量相当，不至于盖过具体做事。 */
-    var bzTab = (ST.cfg.score && ST.cfg.score.bz) || [];
-    var idx = s.lv <= 2 ? 0 : (s.lv <= 4 ? 1 : (s.lv <= 6 ? 2 : (s.lv <= 8 ? 3 : (s.lv <= 10 ? 4 : 5))));
-    var bz = (bzTab[idx] && bzTab[idx].bz) || 200;
-    var add = Math.round(score * bz * 0.015 * 10) / 10;
-    if (add) {
-      ST.model.addPol(s, add, partyChief ? '年度统筹督办成效' : '年度行政治理成效');
-      if (Math.abs(add) >= 0.5 && log) {
-        var pct = function (v) { return (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%'; };
-        if (partyChief) log.push(RP.govParty(governed.length, add));
-        else log.push(RP.govAdmin(pct(gdpG), pct(finG),
-          (envD >= 0 ? '+' : '') + envD.toFixed(1), pct(debtG), add));
-      }
-    }
-    s.panelY0 = snap();
-    return { score: Math.round(score * 100) / 100, pol: add,
-      responsibility:partyChief ? 'party-chief' : 'gov-chief', verified:governed.length,
-      gdpG: gdpG, finG: finG, envD: envD, debtG: debtG };
+    s.panelY0 = null;
+    return { scope: 'matter-core', pol: 0 };
   };
 
   /* 围猎挂账（m15065）：先收后退/小额多次/代收挂靠/违规请托这类中间态
@@ -713,7 +649,9 @@
     opt = opt || {};
     var log = [];
     var annualDraft = ST.svc.career ? ST.svc.career.beginYear(s, s.date.y - 1) : null;
-    var earnedSubsidy = ST.svc.salary ? ST.svc.salary.yearEndSubsidy(s) : 0;
+    /* 年终补贴按上一年绩效档发：须等下方绩效定档（s.perf 更新）后再算，
+     * 此处 s.perf 还是再上一年档位；部门／地区仍取定档时点（不合格转岗前）。 */
+    var earnedSubsidy = 0;
 
     /* 「当年有效」的晋升加成标记清零（大事优秀办结、招商重大成果；P0637）。
      * 年限与停留修正由 nextMonth 的 1 月分支统一累计，年结不重复计年。 */
@@ -750,6 +688,7 @@
     /* 历年考核沉淀（2026-11-09 用户定稿：考核卡点开要能看入职以来历年等次）。
      * 只追加日志数组，不改结算逻辑本身。 */
     (s.perfLog = s.perfLog || []).push({ year: s.perf.year, score: r.score, band: r.band });
+    earnedSubsidy = ST.svc.salary ? ST.svc.salary.yearEndSubsidy(s) : 0;
 
     /* A7（4.4）不合格分级处理 —— 按用户 2026-11-08 定稿的状态机执行：
      *
@@ -808,13 +747,13 @@
         /* 转岗 = 换岗，岗位年限归零（层级年限照算） */
         E.stampTenure(s, 'post');
         s.postYears = 0;
-        /* 项目跟部门不跟人（2026-11-23 用户口径）：培训转岗换部门 = 调离，原部门未完成项目移交。 */
-        if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'transfer', oldPostT);
+        /* 项目跟部门不跟人（2026-11-23 用户口径）：培训转岗换部门 = 调离，
+         * 原部门项目由继任者推进、本人折减核验（matter-core advanceProjects）；
+         * 交接快照由下次供给 detectSeatSwitch 补记。 */
         E.syncPostLine(s);
         /* 培训转岗也是调动（用户 2026-11-14 事件更新机制）：结果=变化，
-         * 清空事件池、按新部门重建 1 年实例 */
-        if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
-        else if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
+         * 按新部门重投当月议程。 */
+        if (ST.svc.gen && ST.svc.gen.monthly) ST.svc.gen.monthly(s);
         /* 4.4 培训转岗也是调动：补一份平级调动红头（2026-11-09 定规） */
         archiveRedDocs(s, 'rotate');
       };
@@ -990,7 +929,6 @@
   E.refreshPostEvents = function (s) {
     var done = s.monthEvents && s.monthEvents.done ? s.monthEvents.done.slice() : [];
     s._deferredIncidents = null;
-    if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
     s.monthEvents = null;
     E.refreshEvents(s);
     if (done.length && s.monthEvents) s.monthEvents.done = done.concat(s.monthEvents.done || []);
@@ -1043,7 +981,7 @@
    *   ① tryPromote（层级年限+职位年限+冻结期+政绩门槛+退休截断都在里面）→ 晋升候选池；
    *   ② 未晋升、未届满：职位年限满足（windows.reusePostYears 满）、绩效良好以上且调动
    *      综合分达到重用线 → 按概率平级重用（见 promote.flatRules）；
-   *   ③ 到任期：绩效合格以上 → 平级轮岗；不合格 → 边缘化平调（承接原 decideMove 口径）。
+   *   ③ 到任期：绩效合格以上 → 平级轮岗；不合格 → 边缘化平调（flatRules）。
    * 股长（m15059）：主任科员年限久未晋升且绩效合格以上 → 部门自任股长，职级不变。
    * 年度上限（2026-12-09 用户口径）：一年内最多发起两次考核，第一次不通过允许
    * 发起第二次。只有实际发起晋升考察或平级安排才计次；同一次人事流程只计一次，
@@ -1194,8 +1132,12 @@
       }
     } else if (mv.outcome === 'marginal') {
       if (s.lv >= 11) {
-        if (ST.svc.offers.makePending(s, 'rotate')) log.push(RP.marginalSenior(s.pendingOffer.list.length));
-        return { log:log, promoted:false, pr:pr };
+        /* 副国级边缘化走平级轮岗择岗（不降闲职）；pr 只在 personnelWindow
+         * 作用域存在，此处无晋升结果可报，须为 null（曾引用未定义 pr 抛
+         * ReferenceError，且抛在日期已推进、core 未推进之间造成脱节）。 */
+        if (ST.svc.offers && ST.svc.offers.makePending(s, 'rotate'))
+          log.push(RP.marginalSenior(s.pendingOffer.list.length));
+        return { log: log, promoted: false, pr: null };
       }
       /* 边缘化平调：到二线/闲职，核心度降到最低档。同样先择岗再落地（m02947）。 */
       delete s.post.guizhang;
@@ -1208,13 +1150,11 @@
         s.post.core = 0.20;
         E.stampTenure(s, 'post');
         if (ST.svc.postpath) ST.svc.postpath.refresh(s, true);
-        /* 项目跟部门不跟人（2026-11-23 用户口径）：边缘化平调换部门 = 调离，原部门未完成项目移交。 */
-        if (ST.svc.project && ST.svc.project.onTransfer) ST.svc.project.onTransfer(s, 'marginal', oldPost);
+        /* 项目跟部门不跟人（2026-11-23 用户口径）：边缘化平调换部门 = 调离，
+         * 原部门项目由继任者推进、本人折减核验（matter-core advanceProjects）。 */
         E.syncPostLine(s);
-        /* 同上：边缘化也是换部门，池子必须按新条线净化。
-         * 事件更新机制（用户 2026-11-14）：边缘化=变化 → 清空事件池重建 1 年实例。 */
-        if (ST.svc.gen && ST.svc.gen.ensureYear) ST.svc.gen.ensureYear(s, true);
-        else if (ST.svc.gen && ST.svc.gen.purge) ST.svc.gen.purge(s);
+        /* 同上：边缘化也是换部门，按新条线重投当月议程。 */
+        if (ST.svc.gen && ST.svc.gen.monthly) ST.svc.gen.monthly(s);
         log.push(RP.marginalPlaced(mv.reason, od, s.post.deptName));
         pushDoc(s, { kind: '平调', title: '边缘化平调', summary: od + ' → ' + s.post.deptName + '，职级不变' });
         /* 池空直改也换部门了：补红头（2026-11-09） */

@@ -5,10 +5,12 @@
  *   · 岗位分「块块」（地方属地）与「条条」（垂直条线）；
  *   · 入职涵盖乡镇基层科员与省直、市直、部委基层科员；
  *   · 除乡镇外，县直/市直/省直/部委的起始岗位一律只从「入职池条线」抽，
- *     并按 6.10.7 的上手度档加权；二线档与未具名部门不进池；
+ *     并按 6.10.7 的上手度档加权；未具名部门（dept 通用）不进池，
+ *     二线档（数据统计/政策研究室）低权重进池（hand=low / 类内 w=0.30），
+ *     不是零概率——随机起点要覆盖全部 36 合并线；
  *   · 分配结果以任命通知下达，不满意可放弃重摇：每局至多五次，用毕锁定。
- * 实现说明：内容层目前只铺了「政府综合」一条线的模板，但**岗位分配**与
- * 模板条线无关，所以这里用工整的部门名池按上手度加权，机制与规格一致。
+ * 实现说明：岗位分配与事项供给条线无关（供给走 matter-core 36 线），
+ * 这里用部门名池按五口比例（posts.POOL_W）+ 上手度加权抽岗。
  * ========================================================================== */
 (function (ST) {
   'use strict';
@@ -56,7 +58,8 @@
   /* --------------------------------------------------------------------------
    * 五大口入职单位（用户 2026-11-27 定，真源 F2.1；2026-12-06 批次2 落地）
    * ----------------------------------------------------------------------------
-   * 政府（含公安）45 / 委员会 30 / 法检 12 / 纪检（纪委+监察院）10 / 民代会 3，
+   * 政府（含公安）48 / 委员会 30 / 法检 12 / 纪检（纪委+监察院）10 / 民代会 0
+   * （2026-12-15 起 npc 0.03 全额回填政府口，民大只作退休前落点），
    * 比例见 L0-config/posts.js 的 P.POOL_W（五大池统一按此分配）。五个口先抽，
    * 再在口内抽层级与单位，所以各项概率是**精确**的，不会被「乡镇档只有政府」
    * 之类的层级结构带偏。委员会口占比高贴合现实中党委编制占比高的实际。
@@ -106,8 +109,8 @@
     return ({ province: '省委', city: '市委', county: '县委' }[band] || '县委') + short;
   }
 
-  /* 部门名 → 条线 key。先按 3.4.2 deptAlias 归到条线口径，
-   * 已铺内容的条线（edu/dev/fin/pub）用自己的线，其余落 gov 综合兜底。 */
+  /* 部门名 → 条线 key（36 合并线 id）：先走 institutions 别名表，
+   * 再走 panel.lineKeyOfDept 兜底；认不出落 dept 通用。 */
   EN.lineOf = function (name) {
     var line = ST.cfg.institutions && ST.cfg.institutions.lineOf(name);
     if (line) return line;
@@ -161,33 +164,42 @@
   /* 某个口在某个层级的单位全表（类内归一化前的原始权重） */
   EN.classItems = function (cls, band) {
     if (cls === 'gov') return EN.govItems(band);
+    /* tier 按 deptprofiles 条线分档派生，不再全口写死 major：
+     * 组织/宣传/政法/统战/办公厅 core、网信 major、政策研究室 second、
+     * 纪检/法检 core、民大 major（与 govItems 同口径）。 */
+    var DP = ST.cfg.deptprofiles;
+    var tierOfName = function (name) {
+      var line = ST.cfg.institutions && ST.cfg.institutions.lineOf(name);
+      return line && DP ? DP.tierOf(line) : 'major';
+    };
     if (cls === 'party') {
       return EN.CLASS_PARTY.map(function (d) {
-        return {
-          name: d.short ? partyLabel(band, d.name) : d.name,
-          tier: 'major', w: d.w, sys: d.sys || 'party', cls: 'party'
-        };
+        var name = d.short ? partyLabel(band, d.name) : d.name;
+        return { name: name, tier: tierOfName(name), w: d.w,
+          sys: d.sys || 'party', cls: 'party' };
       });
     }
     if (cls === 'disc') {
       return EN.CLASS_DISC.map(function (d) {
-        return { name: d.name, tier: 'major', w: d.w, sys: d.sys, cls: 'disc' };
+        return { name: d.name, tier: tierOfName(d.name), w: d.w, sys: d.sys, cls: 'disc' };
       });
     }
     if (cls === 'npc') {
       return EN.CLASS_NPC.map(function (d) {
-        return { name: CFG().sysOrganLabel(d.sys, band), tier: 'major', w: d.w, sys: d.sys, cls: 'npc' };
+        var name = CFG().sysOrganLabel(d.sys, band);
+        return { name: name, tier: tierOfName(name), w: d.w, sys: d.sys, cls: 'npc' };
       });
     }
     if (cls === 'legal') {
       return EN.CLASS_LEGAL.map(function (d) {
-        return { name: CFG().sysOrganLabel(d.sys, band), tier: 'major', w: d.w, sys: d.sys, cls: 'legal' };
+        var name = CFG().sysOrganLabel(d.sys, band);
+        return { name: name, tier: tierOfName(name), w: d.w, sys: d.sys, cls: 'legal' };
       });
     }
     return [];
   };
 
-  /* 全表（四口平铺，权重已按 P.POOL_W 缩放到口比例）。
+  /* 全表（五口平铺、npc 权重 0 不出列，权重已按 P.POOL_W 缩放到口比例）。
    * 层级只对政府口开放乡镇档，故本表按 band 给出——band=town 时只有政府口。 */
   EN.deptItems = function (band) {
     var W = (ST.cfg.posts && ST.cfg.posts.POOL_W) || { gov: 1 };
@@ -204,7 +216,7 @@
     return out;
   };
 
-  /* 抽一个口（政府 60 / 委员会 20 / 民代会 8 / 法检 12）。
+  /* 抽一个口（现行 POOL_W：政府 48 / 委员会 30 / 法检 12 / 纪检 10 / 民代会 0）。
    * 2026-12-15 用户口径：npc 0（民大只作退休前落点，基层入职无民大场景）。
    * 零权键过滤：pickWeighted 对 w=0 键存在 r=0 空区间边界，直接剔除。 */
   EN.pickClass = function (rng) {
@@ -225,7 +237,7 @@
     return pickWeighted(rng, arr).band;
   };
 
-  /* 抽一个部门名（带层级后缀）。cls 缺省时按四口整体抽。 */
+  /* 抽一个部门名（带层级后缀）。cls 缺省时按五口整体抽。 */
   EN.pickDept = function (rng, band, cls) {
     if (band === 'town') {
       var u = pickWeighted(rng, EN.TOWN_UNITS);
@@ -253,8 +265,8 @@
   /* 抽一个完整的入职岗位：口 + 层级 + 部门 + 单位/内设 + 职务名（3.3 阶梯） */
   EN.roll = function (s, rng) {
     var PP = ST.svc.postpath;
-    /* 先抽口（政府 60／委员会 20／民代会 8／法检 12），再在口内抽层级，
-     * 这样四项概率是精确的；乡镇档只对政府口开放（见 EN.CLASS_BANDS）。 */
+    /* 先抽口（POOL_W 五口，npc=0），再在口内抽层级，
+     * 这样各项概率是精确的；乡镇档只对政府口开放（见 EN.CLASS_BANDS）。 */
     var cls = EN.pickClass(rng);
     var band = EN.pickBand(rng, cls, s);
     var dept = EN.pickDept(rng, band, cls);
@@ -325,18 +337,13 @@
     return s.post;
   };
 
-  /* 用户 m10955②：入职通知里的岗位是**可重摇**的，条线一变事件池就全错。
-   * `E.newRun` 末尾已经按第一次 roll 的部门投放了本月 6 件事，重摇只换岗位
-   * 不清池，于是「县发展改革委员会市场监督管理股」开局第一屏全是财政的预算事。
-   * 这里在条线变化时把池与本月投放整体重建一次。 */
+  /* 用户 m10955②：入职通知里的岗位是**可重摇**的，条线一变当月议程就全错。
+   * `E.newRun` 末尾已经按第一次 roll 的部门投放了本月议程，重摇只换岗位
+   * 不重投，于是「县发展改革委员会市场监督管理股」开局第一屏全是财政的预算事。
+   * 这里在岗位变化时按新岗位整体重投当月议程（monthlySupply 按新
+   * profile 签名重建议程构成，旧座位未结事项不进新收件箱）。 */
   function resyncLine(s) {
-    var G = ST.svc.gen, E = ST.rt && ST.rt.engine;
-    try { if (G && G.purge) G.purge(s); } catch (e) { }
-    /* 事件更新机制（用户 2026-11-14）：重摇/改选=岗位变化 → 清空事件池，
-     * 按新岗位重建 1 年实例（ensureYear 内部含 refill 多遍补足），随后
-     * refreshEvents 重投本月清单。 */
-    if (G && G.ensureYear) { try { G.ensureYear(s, true); } catch (e) { s.pool = []; } }
-    else s.pool = [];
+    var E = ST.rt && ST.rt.engine;
     s.monthEvents = null;
     try { if (E && E.refreshEvents) E.refreshEvents(s); } catch (e) { }
 

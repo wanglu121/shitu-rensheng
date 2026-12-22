@@ -285,7 +285,7 @@ function run() {
   const seedSample = Object.keys(MC.LINE_PROFILES)
     .flatMap(line => MC.lineMatters(line).filter((_, i) => i % 47 === 0));
   const auditStats = MC.auditSeedAdapter(seedSample, 'county-mca-chief');
-  t('条线种子抽样拒绝改写统计可追踪且旧模板为0', ST.content.templates.length === 0 &&
+  t('条线种子抽样拒绝改写统计可追踪且旧模板接口已退役', ST.content.templates === undefined &&
     auditStats.total === seedSample.length &&
     auditStats.agenda + auditStats.routineDownward + auditStats.rejected === auditStats.total &&
     auditStats.agenda > 0 && auditStats.rejected > 0 && auditStats.rewrites > 0 &&
@@ -437,6 +437,82 @@ function run() {
   t('年度归档压缩旧事项与账本', archived.matters === 1 && archived.ledgerEntries === 1 &&
     !archiveCore.matters.includes(oldMatter) && archiveCore.archive.supplyHistory.length === 1 &&
     archiveCore.archive.ledgerBySource['test-archive'].count === 1);
+  /* 外部分析 R2：存档定长——堵门 implementing/resultLog/repetition/
+   * careerUsed.optionGroup/后果回执副本一并归档剪枝，玩法记忆不误伤。 */
+  const pruneState = {}; MC.init(pruneState); const pruneCore = pruneState.core2;
+  pruneCore.month = 60;
+  const stuckImpl = MC.createMatter(pruneCore, { seedId: 'stuck-impl', title: '堵门实施件',
+    source: 'team-meeting', kind: 'matter', status: 'implementing' });
+  stuckImpl.createdMonth = 1; stuckImpl.updatedMonth = 2;
+  const pendingImpl = MC.createMatter(pruneCore, { seedId: 'pending-impl', title: '待后果实施件',
+    source: 'team-meeting', kind: 'matter', status: 'implementing' });
+  pendingImpl.createdMonth = 1; pendingImpl.updatedMonth = 2;
+  const projectImpl = MC.createMatter(pruneCore, { seedId: 'project-impl', title: '项目镜像件',
+    source: 'project', kind: 'project', status: 'implementing' });
+  projectImpl.createdMonth = 1; projectImpl.updatedMonth = 2;
+  MC.scheduleConsequence(pruneCore, { originMatterId: pendingImpl.id,
+    kind: 'team-meeting-followup', dueMonth: 62,
+    payload: { transitionMatterId: pendingImpl.id, to: 'monitoring' } });
+  pruneCore.consequences.push({ id: 'consequence-blob', originMatterId: stuckImpl.id,
+    kind: 'verification-close', dueMonth: 59, status: 'fired', firedMonth: 59,
+    payload: {}, transitionResult: { ok: true, matter: { id: stuckImpl.id, title: '整件副本' } } });
+  pruneCore.resultLog = [
+    { month: 1, matterId: 'a', outcome: 'personally-decided' },
+    { month: 2, matterId: 'b', outcome: 'personally-decided' },
+    { month: 59, matterId: 'c', outcome: 'verified-closed' }];
+  pruneCore.repetition = { seed: { 'old-seed': 1, 'fresh-seed': 59 },
+    conflict: { 'old-conflict': 50, 'fresh-conflict': 59 },
+    skeleton: { 'old-skeleton': 50 }, domain: { 'old-domain': 50 },
+    optionGroup: { 'old-og': 40, 'fresh-og': 59 } };
+  pruneCore.careerUsed = { seed: { 'seed-a': { count: 3, last: 1 } }, kind: {}, topic: {},
+    optionGroup: { '整组选项原文': { count: 1, last: 59 } }, form: {} };
+  const pruneResult = MC.archiveCore(pruneCore, 24);
+  t('归档清堵门implementing但保待后果与项目镜像',
+    !pruneCore.matters.includes(stuckImpl) && pruneCore.matters.includes(pendingImpl) &&
+    pruneCore.matters.includes(projectImpl) && pruneResult.matters === 1);
+  t('归档剪resultLog留计数与outcome分布',
+    pruneCore.resultLog.length === 1 && pruneCore.resultLog[0].matterId === 'c' &&
+    pruneCore.archive.resultLog === 2 &&
+    pruneCore.archive.resultByOutcome['personally-decided'] === 2);
+  t('归档按冷却窗剪repetition且窗内保留',
+    pruneCore.repetition.seed['old-seed'] === undefined &&
+    pruneCore.repetition.seed['fresh-seed'] === 59 &&
+    pruneCore.repetition.conflict['old-conflict'] === undefined &&
+    pruneCore.repetition.optionGroup['old-og'] === undefined &&
+    pruneCore.repetition.optionGroup['fresh-og'] === 59);
+  t('归档清careerUsed只写不读optionGroup且全生涯种子账保留',
+    Object.keys(pruneCore.careerUsed.optionGroup).length === 0 &&
+    pruneCore.careerUsed.seed['seed-a'].count === 3 &&
+    pruneCore.archive.careerOptionGroupsCleared === 1);
+  t('归档摘除后果回执整件matter副本',
+    pruneCore.consequences.every(c => !c.transitionResult || !c.transitionResult.matter) &&
+    pruneCore.consequences.some(c => c.id === 'consequence-blob' &&
+      c.transitionResult.matterId === stuckImpl.id));
+  const logState = { date: { y: 10, m: 6 }, disciplineEvidence: [],
+    cvLog: [
+      { uid: 'first', y: 1, m: 1, ownerPlace: '青坪县' },
+      { uid: 'old', y: 5, m: 3 },
+      { uid: 'prev', y: 9, m: 12 },
+      { uid: 'now', y: 10, m: 5 }],
+    polLedger: [
+      { y: 5, m: 3, amount: 10, note: '核验一', decayExempt: true },
+      { y: 5, m: 9, amount: 5, note: '核验二', decayExempt: true },
+      { y: 6, m: 12, amount: 7, note: '年度治理成效' },
+      { y: 9, m: 12, amount: 3, note: '上年核验', decayExempt: true }] };
+  const polSumBefore = logState.polLedger.reduce((n, e) => n + e.amount, 0);
+  const logPrune = MC.pruneStateLogs(logState);
+  t('cvLog定长保上年当年与首岗回溯条且留计数',
+    logState.cvLog.map(r => r.uid).join() === 'first,prev,now' &&
+    logState.cvLogArchived === 1 && logPrune.cvLog === 1);
+  t('polLedger按年汇总保总额与年度治理口径',
+    logState.polLedger.reduce((n, e) => n + e.amount, 0) === polSumBefore &&
+    logState.polLedger.some(e => e.y === 5 && e.amount === 15 && e.aggregated) &&
+    logState.polLedger.some(e => e.y === 6 && e.note === '年度治理成效') &&
+    logState.polLedger.some(e => e.y === 9 && e.note === '上年核验'));
+  const legacyLogState = { date: { y: 10, m: 6 },
+    cvLog: [{ uid: 'old-improper', y: 5, m: 3, decide: 'improper' }] };
+  MC.pruneStateLogs(legacyLogState);
+  t('证据未迁移旧档不剪cvLog', legacyLogState.cvLog.length === 1);
   const regressState = {}; MC.init(regressState); const regressCore = regressState.core2;
   regressCore.month = 1; regressCore.ledgers = { trust: 100, team: 100, rep: 100, risk: 0, achievement: 0 };
   MC.regressLedgers(regressCore);
@@ -832,12 +908,32 @@ function run() {
     syncState.attrs.pol === 35 && syncCore.pendingPromotionPol.length === 0 &&
     syncState.polLedger.every(e => e.coreLedgerId && e.note.includes('新核心政绩核验')));
   syncCore.ledgers.trust = 62; syncCore.ledgers.team = 71; syncCore.ledgers.rep = 60;
+  syncState.attrs.circle = 13; /* 退役字段：syncAttrs 不得把 trust 镜像进 circle */
   syncCore.ledgers.risk = 38; syncCore.perfYear = { weighted: 840, weight: 10, items: [] };
   MC.syncAttrs(syncState);
   t('五本账与晋升S口径对齐',
     syncState.attrs.net === 62 && syncState.attrs.sub === 71 && syncState.attrs.rep === 60 &&
+    syncState.attrs.circle === 13 &&
     syncState.attrs.risk === 38 && syncState.reviewRisk === 38 &&
     ST.svc.perf.yearScore(syncState, 2030).score === 82);
+  /* R6：外加审查增量 excess 持久化、按月衰减，不被重复 syncAttrs 抹掉；
+   * acc.byTier 按 perfYear.items 真算。R3：垫片别名/空钩子已删。 */
+  syncState.reviewRisk += 20;
+  MC.syncAttrs(syncState); MC.syncAttrs(syncState);
+  const excessKept = syncState.reviewRisk === 58;
+  syncCore.month += 1; MC.syncAttrs(syncState);
+  t('审查excess跨同步保留且按月衰减', excessKept &&
+    Math.abs(syncState.reviewRisk - 56) < 0.01);
+  syncCore.perfYear = { weighted: 840, weight: 10,
+    items: [{ score: 95 }, { score: 72 }, { score: 55 }, { score: 40 }] };
+  MC.syncAttrs(syncState);
+  t('acc.byTier按perfYear真算', syncState.acc.byTier.great === 1 &&
+    syncState.acc.byTier.good === 1 && syncState.acc.byTier.pass === 1 &&
+    syncState.acc.byTier.poor === 1);
+  t('垫片别名与空钩子已删', !('ensureYear' in ST.svc.gen) &&
+    !('purge' in ST.svc.gen) && !('reconcileOffice' in ST.svc.gen) &&
+    !('deriveOdds' in ST.svc.gen) && !('onTransfer' in ST.svc.project) &&
+    !('decideMove' in ST.svc.promote));
   const scoreCfg = ST.cfg.score;
   const benchRows = Object.values(scoreCfg.seniorVacancies.benchmarks).flat();
   t('Bz/政绩门槛/高层基准按新核心量级校准',

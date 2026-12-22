@@ -160,7 +160,16 @@
       evidenceMonthlyP: 0.45,           /* 有实际违规事实，每月独立核查概率 */
       evidenceMaxMonths: 6,            /* 从事实发生月起计；期间不因例行审查重置 */
       evidenceBaseRisk: 12,            /* 未审结事实的风险底线 = 基数 + 事实点数 */
-      evidenceBandBase: 60              /* 定档看事实情节，不拿立案门槛冒充情节分 */
+      evidenceBandBase: 60,             /* 定档看事实情节，不拿立案门槛冒充情节分 */
+      /* 审结清账（原 punish.js 硬编码 RISK_CLEAR 等，2026-12-22 收进 L0）：
+       * 处分下达后 attrs.risk 按档乘系数核减，越重清得越少；撤职/开除
+       * 本局结束不在表内即不清。reviewRisk 审结后乘 fade 回落，但仍有
+       * 未审结事实时不低于 remainingFloor（线索未清、审查风险不假性归零）；
+       * 无处分通过时 risk 只小幅核减 routineRiskClear（线索淡去，非清账）。 */
+      riskClear: { warn: 0.60, demerit: 0.55, major: 0.50, demote: 0.45 },
+      routineRiskClear: 0.9,
+      reviewRiskFade: 0.4,
+      reviewRiskRemainingFloor: 80
     },
 
     /* 后果定档只认玩家不当处置造成的增量损失；事故原有损失不计责任。
@@ -261,6 +270,18 @@
         e.push(P.gradeMatrix[i].name + ' 定档矩阵不得含开除（行政终局为撤职，开除只随移送司法）');
     }
     if (P.adjust.severeDirectTo.join() !== 'dismiss') e.push('情节特别严重行政直落应为撤职');
+
+    /* 审结清账系数：四档递减、终局档不在表内、回落与下限为定值 */
+    var rc = P.review.riskClear || {};
+    if (rc.warn !== 0.60 || rc.demerit !== 0.55 || rc.major !== 0.50 || rc.demote !== 0.45)
+      e.push('review.riskClear 应为 警告0.60／记过0.55／记大过0.50／降级0.45');
+    if (!(rc.warn > rc.demerit && rc.demerit > rc.major && rc.major > rc.demote))
+      e.push('review.riskClear 应随处分加重递减（越重清得越少）');
+    if (rc.dismiss != null || rc.expel != null) e.push('撤职/开除不得清账（本局结束）');
+    if (P.review.routineRiskClear !== 0.9) e.push('review.routineRiskClear 应为 0.9');
+    if (P.review.reviewRiskFade !== 0.4) e.push('review.reviewRiskFade 应为 0.4');
+    if (P.review.reviewRiskRemainingFloor !== 80)
+      e.push('review.reviewRiskRemainingFloor 应为 80（有未审结事实时审查风险下限）');
 
     /* 5.7 参数 */
     if (P.params.periodYearsOptions.join() !== '1,2,3,5') e.push('5.7 处分期年数应为 1/2/3/5');
