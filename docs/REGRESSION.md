@@ -9,7 +9,7 @@
 
 | 档 | 命令 | 套件 | 实测 CPU 合计 | 墙钟（2 worker） |
 |---|---|---|---|---|
-| **快档** | `bash _dev/fullregress.sh --fast` | 41 个（跳过 8 个慢套件 + 平台验收里的 effect/source-balance） | 约 129s | 约 70s |
+| **快档** | `bash _dev/fullregress.sh --fast` | 41 个（跳过 8 个慢套件 + 平台验收里的 effect/source-balance） | **138s** | 约 70s |
 | **全档** | `bash _dev/fullregress.sh` | **49 个** | **286s** | 约 3.5 分钟 |
 
 快档约快 **2.2 倍**，适合日常改动后随手跑一遍；全档留给发布前。
