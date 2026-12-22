@@ -743,7 +743,9 @@
         objectKey: item.object + (centralRole ? ':' + centralRole : '') +
           (useNlForm ? ':' + nlForm.key : ''),
         opponent: ctx.upper, resource: I.NONLINE_LABELS[category],
-        sticking: '红线与人情账', deadlineText: '本月内',
+        sticking: { temptation: '好处收不收的边界', pleading: '人情与程序的边界',
+          crisis: '处置时限与责任', personnel: '人选与程序', operations: '运转与责任分工',
+          linkage: '牵头与配合责任' }[category] || '责任边界', deadlineText: '本月内',
         decisionObject: item.object + '怎么定', form: item.kind,
         /* 同时只跑一条联动链：已有链在途的联动件按普通件办，
          * 不叠链刷环。 */

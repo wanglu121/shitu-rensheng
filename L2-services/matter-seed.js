@@ -1260,6 +1260,45 @@
   /* 市/省条线事项的标题决策对象与正文首句：按条线盘子/口径/督查与
    * 冲突类型生成，同一条线不同种子换问法，区县/市县是排序对象。 */
   I.bandLineFrame = function bandLineFrame(profile, seed, ctx, type) {
+    /* 跨线种子（seed.line 与座位线不同）标题后半只围绕本事项对象，
+     * 不贴座位线的盘子名词（财政的转移支付贴到采购争议上）。 */
+    if (seed.line && seed.line !== profile.line) {
+      var unit0 = profile.band === 'central' ? '省份' : profile.band === 'province' ? '市县' : '区县';
+      var O0 = I.shortNounText(ctx.object, 12);
+      var h0 = Math.floor(I.hash((seed.seedId || seed.topic) + '|' + profile.band) * 100000);
+      var crossShorts = {
+        money: [O0 + '的钱先保哪一项', '各' + unit0 + O0 + '缺口谁先补', O0 + '排序谁先谁后',
+          '哪个' + unit0 + '的' + O0 + '先压减', O0 + '增量投向哪个' + unit0, '困难' + unit0 + '的' + O0 + '保到什么程度'],
+        people: [O0 + '名额先给哪个' + unit0, '各' + unit0 + O0 + '名单排序谁在前',
+          '哪个' + unit0 + '的' + O0 + '先扩面', O0 + '在' + unit0 + '间怎么轮候',
+          '困难' + unit0 + '的' + O0 + '先补哪一批', O0 + '名额怎么调'],
+        safety: ['哪个' + unit0 + '先停产整改', O0 + '先查哪个' + unit0,
+          O0 + '隐患在哪个' + unit0 + '先清零', '各' + unit0 + '整改时限怎么分档',
+          '哪个' + unit0 + '的' + O0 + '要挂牌督办', O0 + '不合格的' + unit0 + '怎么处置'],
+        project: [O0 + '先在哪个' + unit0 + '开工', '各' + unit0 + O0 + '批次怎么排',
+          O0 + '先投哪个' + unit0, '哪个' + unit0 + '的' + O0 + '先验收',
+          O0 + '在' + unit0 + '间怎么分工不重复', '进度落后的' + unit0 + '怎么督办'],
+        personnel: [O0 + '在各' + unit0 + '怎么调剂', O0 + '先在哪个' + unit0 + '试行',
+          '哪个' + unit0 + '的班子先调整', O0 + '发现的问题怎么整改',
+          '各' + unit0 + '考核结果怎么运用', O0 + '增量给哪个' + unit0],
+        rule: [O0 + '先在哪个' + unit0 + '试点', '各' + unit0 + '执行' + O0 + '的过渡期多长',
+          O0 + '的例外情形谁来审批', O0 + '怎么修订',
+          '哪个' + unit0 + '先按新口径考核', O0 + '与考核怎么挂钩'],
+        general: [O0 + '先督哪个' + unit0, O0 + '在各' + unit0 + '怎么排批次',
+          O0 + '先向哪个' + unit0 + '倾斜', O0 + '在哪个' + unit0 + '先落地',
+          '哪个' + unit0 + '的' + O0 + '先整改', O0 + '结果怎么与考核挂钩']
+      };
+      var list0 = crossShorts[type] || crossShorts.general;
+      ctx.decisionShort = list0[h0 % list0.length];
+      ctx.bodyLead = ['各' + unit0 + '都来争' + O0 + '，排序不定，下面就停摆。',
+        unit0 + '报上来的' + O0 + '账对不上，要先定。',
+        O0 + '口径不定，各' + unit0 + '各行其是，投诉已经上来了。',
+        O0 + '结果摆在桌上，末位' + unit0 + '等着说法。',
+        O0 + '就这么多，' + unit0 + '之间多分少分要说清理由。',
+        '先试点还是全域推开，' + unit0 + '意见对立，等你拍板。'][Math.floor(h0 / 6) % 6];
+      ctx.decisionObject = O0 + '在各' + unit0 + '之间的排序、口径和责任';
+      return ctx;
+    }
     var nouns = I.bandLineNouns(profile);
     var pool = nouns[0], rule = nouns[1], check = nouns[2];
     var unit = profile.band === 'central' ? '省份' : profile.band === 'province' ? '市县' : '区县';
@@ -1962,13 +2001,13 @@
           var opp = String(ctx.opponent || '承办单位');
           if (opp.length > 10) { var t2 = opp.replace(/^.*的/, ''); opp = t2.length >= 2 ? t2 : opp.slice(0, 10); }
           var tails = [dl + '要定。', '期限' + dl + '。', dl + '拿出结论。', dl + '定下来。',
-            '最迟' + dl + '。', dl + '，' + tool + '口径要定。',
+            '最迟' + dl + '定下来。', dl + '，' + tool + '口径要定。',
             opp + '等着答复，' + dl + '定。', dl + '要给' + opp + '明确说法。',
-            '拖过' + dl + '，责任就落到你头上。', dl + '拍板，逾期通报。',
-            '节点卡在' + dl + '，不能再拖。', dl + '定方案、定责任人。',
+            '拖过期限，责任就落到你头上。', dl + '拍板，逾期通报。',
+            '节点卡死了，' + dl + '不能再拖。', dl + '定方案、定责任人。',
             opp + '已催了两次，' + dl + '答复。', dl + '拿出处置意见。',
             '考核节点在' + dl + '，先定再说。', dl + '定下来，' + opp + '好执行。',
-            '最晚' + dl + '，过期按拖延记。', dl + '要见结果。'];
+            dl + '定不下来，按拖延记。', dl + '要见结果。'];
           return tails[Math.floor(I.seedHash(seed) / 64) % tails.length];
         })());
     var actors = [

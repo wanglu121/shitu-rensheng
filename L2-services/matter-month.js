@@ -177,12 +177,18 @@
         reqCand.title = reqCand.title.replace(/^必办：/, '')
           .replace(/^(暂缓后矛盾升级|处置失控|未办完|退回后出现新分歧)：/, '');
         var rctx = MC.matterContext ? MC.matterContext(reqCand) : {};
-        reqCand.body = (rctx.opponent || '承办单位') + '已多次催办，' +
-          (rctx.sticking || '关键环节') + '一直卡着，' +
+        /* opponent 多是违规/推诿一方，不是催办主体，不能写成对方催办；
+         * 正文只说卡点、期限与拖下去的后果，原正文的框架首句一并去掉，
+         * 只留新情况与核对项，避免同一骨架说两遍。 */
+        reqCand.body = '这件已拖到不能再拖：' +
+          (rctx.sticking || '关键环节') + '仍未定，' +
           (rctx.deadlineText || '本月内') + '不定，' +
           (reqCand.requiredReason || '矛盾还会扩大') +
-          '，下月更被动。这件不占亲办件数，但须你亲自定。' +
-          reqCand.body.replace(/^上次交办的「[^」]*」回报：[^。]*。/, '');
+          '。不占亲办件数，但须你亲自定。' +
+          reqCand.body
+            .replace(/^上次交办的「[^」]*」回报：[^。]*。/, '')
+            .replace(/^[^。]*处置失控：[^。]*。/, '')
+            .replace(/^[^。]*把[^。]*扩大成新争议[^。]*。/, '');
         reqCand.history.push({ month: month, from: reqCand.status,
           to: reqCand.status, reason: '恶化派生必办：' + (reqCand.requiredReason || '') });
       }

@@ -1626,7 +1626,7 @@
           appeal: [
             [d.actor + '等答复', d.actor + '找上门：' + d.object + '卡在' + d.sticking + '上，' + d.opponent + '不认账。' + domainOld + '。本月要给' + d.actor + '一个说法，拖下去人只会越聚越多。'],
             [d.actor + '联名反映', d.actor + '联名反映' + d.object + '：' + d.sticking + '拖了几个月，' + d.opponent + '一直说在研究。' + domainOld + '，再拖下去要升级信访。本月必须给答复，' + d.evaluation + '也压在这里。'],
-            [d.actor + '排队等结果', d.object + '的窗口排队排到门外，' + d.actor + '等了半天没结果，卡在' + d.sticking + '。' + d.opponent + '说人手不够，' + domainOld + '。窗口本月不疏通，排队的人就要去上级反映。']]
+            [d.actor + '排队等结果', d.object + '的窗口排队排到门外，' + d.actor + '等了半天没结果，卡在' + d.sticking + '。' + d.opponent + '说人手不够，' + domainOld + '。' + ['窗口本月不疏通，排队的人就要去上级反映。','再不开窗分流，人群就要堵到大门口。','本月不定分流办法，排队只会越排越长。','等结果的人已经排到街上，本月必须疏通。','窗口堵一天，投诉就多一批。','本月把窗口秩序理顺，给排队的人交底。'][Math.floor(I.hash(d.object + d.actor) * 6)]]]
         };
         var anchor = (anchors[form] || anchors.appeal)[av];
         title = d.object + '：' + anchor[0];

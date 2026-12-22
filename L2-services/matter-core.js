@@ -463,7 +463,7 @@ matters: [], projects: []
     var out = I.cleanObjectText(title)
       .replace(/（定[^）]{1,6}）$/, '').replace(/（验收）$/, '').trim();
     if (/运行简报$/.test(out))
-      return out.length > max ? out.replace(/运行简报$/, '').slice(0, max - 5) + '…运行简报' : out;
+      return out.length > max ? out.replace(/运行简报$/, '').slice(0, max - 4) + '运行简报' : out;
     /* 冒号结构去重：头里的括号补充、尾巴里复述的标题头都去掉。 */
     var colon = out.indexOf('：');
     if (colon >= 4) {
@@ -493,13 +493,11 @@ matters: [], projects: []
         return head + '：' + tail.slice(0, idx2);
       if (head.length >= (max <= 18 ? 6 : 8) && head.length <= max)
         return head;
-      if (head.length + 4 <= max)
-        return head + '：' + tail.slice(0, max - head.length - 2) + '…';
-      return head.slice(0, max - 1) + '…';
+      return head.length <= max ? head : head.slice(0, max);
     }
     var cut = out.slice(0, max);
     var comma = Math.max(cut.lastIndexOf('，'), cut.lastIndexOf('、'));
-    return (comma >= 14 ? cut.slice(0, comma) : cut.slice(0, max - 1) + '…');
+    return (comma >= 14 ? cut.slice(0, comma) : cut.replace(/（[^）]*$/, '').trim());
   }
   MC.shortMatterTitle = I.shortMatterTitle;
   /* 选项呈现：短句动作+代价。超长只从尾部按分句丢弃拼接尾巴
@@ -530,10 +528,45 @@ matters: [], projects: []
   MC.shortNounText = I.shortNounText;
   /* 正文系统腔清理：「期限本月内。」是系统字段直译，换成自然
    * 说法并按标题轮换，不让每件正文都同一句尾巴。 */
-  I.cleanBodyText = function cleanBodyText(body, seedText) {
-    var variants = ['本月内要定。', '拖过本月，事情只会更难办。',
-      '本月不定，下月更被动。', '月底前要给个说法。'];
-    var v = variants[Math.floor(I.hash(String(seedText || body || '')) * variants.length)];
+  I.cleanBodyText = function cleanBodyText(body, seedText, spec) {
+    spec = spec || {};
+    var ctx = spec.context || {};
+    var opp = ctx.opponent && String(ctx.opponent).length <= 10 ? ctx.opponent : '';
+    var obj = ctx.object ? I.shortNounText(ctx.object, 10) : '';
+    var text = String(seedText || '') + String(body || '');
+    var pool;
+    if (spec.required || (spec.urgency || 0) >= 85)
+      pool = ['这件拖不得，月底前必须定案。', '再拖下去，责任就落到你头上。',
+        opp ? opp + '已经催到门口，本月必须答复。' : '催办的人已经到了门口，本月必须答复。',
+        '期限卡死在本月，逾期按失职记。', '本月不定，上级督查就要点名。',
+        obj ? obj + '这件账，本月必须结清说法。' : '这笔账本月必须结清说法。',
+        '拖过这个月，处置成本只会翻倍。', '月底前定案，没有再议的余地。'];
+    else if (/资金|预算|拨付|经费|债务|采购/.test(text))
+      pool = ['钱的口子本月要扎紧，排序定下来才能拨。', '盘子就这么大，本月定先保哪一项。',
+        opp ? opp + '等着拨付结论，月底前答复。' : '等拨付的单位排着队，月底前答复。',
+        '本月不定排序，下月拨付全线停摆。', '账算清了再拍板，最迟月底。',
+        '拖到下月，缺口只会更大。', '月底前把钱分到哪几项说清。',
+        obj ? obj + '的资金安排，本月落定。' : '资金安排本月落定。'];
+    else if (/安全|隐患|事故|消防|防汛/.test(text))
+      pool = ['隐患不过月，本月必须处置到位。', '再拖一天，风险就多一分。',
+        '月底前整改结论要报上来。', opp ? opp + '的整改时限本月到期。' : '整改时限本月到期。',
+        '本月不定处置办法，出事就是你的责任。', '先停还是先改，本月拍板。',
+        '检查组下月进点，本月先自查清零。', '拖过本月，隐患就要挂牌督办。'];
+    else if (/群众|居民|村民|投诉|信访|排队/.test(text))
+      pool = ['群众等着答复，本月要给说法。', '再拖下去，反映的人只会更多。',
+        opp ? opp + '的答复本月到期。' : '答复期限本月到期。',
+        '月底前把处理结果公开。', '本月不定，信访就要升级。',
+        '先办哪一批，本月排出来。', '拖过本月，旧答复就成了新投诉。',
+        obj ? obj + '这件事，本月给群众交底。' : '这件事本月给群众交底。'];
+    else
+      pool = ['本月内要定。', '拖过本月，事情只会更难办。', '本月不定，下月更被动。',
+        '月底前要给个说法。', opp ? opp + '还在等你的结论。' : '承办单位还在等你的结论。',
+        '节点卡在本月，不能再往后推。', '本月拍板，下面好执行。',
+        '再议下去，窗口期就过了。', '月底前定方案、定责任人。',
+        obj ? obj + '的处置意见，本月拿出来。' : '处置意见本月拿出来。',
+        '拖到下月，考核节点就撞上了。', '本月定下来，余下按节点推进。'];
+    var v = pool[Math.floor(I.hash(String(seedText || body || '') + '|' +
+      (spec.source || '') + '|' + (spec.urgency || '')) * pool.length)];
     return String(body || '')
       .replace(/期限本月内定。/g, v)
       .replace(/，期限本月内。/g, '。' + v)
@@ -541,7 +574,7 @@ matters: [], projects: []
       .replace(/期限本月内，办不好[^。]*直接扣分。/g, v)
       .replace(/期限本月内，/g, '本月内，')
       .replace(/期限本月内。/g, v)
-      .replace(/期限本月底前。/g, '本月底前要定。');
+      .replace(/期限本月底前。/g, v);
   }
   MC.cleanBodyText = I.cleanBodyText;
   MC.createMatter = function (core, spec) {
@@ -580,7 +613,7 @@ matters: [], projects: []
     var matter = {
       id: spec.id || ('matter-' + core.matterSeq),
       seedId: spec.seedId || spec.id || ('seed-' + core.matterSeq),
-      title: matterTitle, body: I.cleanBodyText(spec.body || '', matterTitle),
+      title: matterTitle, body: I.cleanBodyText(spec.body || '', matterTitle, spec),
       source: spec.source || 'seed', kind: spec.kind || 'matter',
       seat: I.clone(spec.seat || { line: 'mca', band: 'county', kind: 'chief', scope: 'department' }),
       actors: I.clone(spec.actors || []),
@@ -1321,12 +1354,13 @@ matters: [], projects: []
         var tailParts = titleTail.split('：');
         var decisionTail = tailParts.length > 1
           ? tailParts[tailParts.length - 1] : '';
-        if (decisionTail && decisionTail.indexOf(O) < 0 &&
-            O.indexOf(decisionTail) < 0)
-          O = O + '（' + I.shortNounText(decisionTail, 8) + '）';
         var S = I.shortNounText(mctx.sticking, 10);
+        if (!S || S === '红线与人情账')
+          S = decisionTail ? I.shortNounText(decisionTail, 10) : O + '的责任边界';
         var actor = matter.actors && matter.actors[0] && matter.actors[0].name &&
           matter.actors[0].name.length <= 8 ? matter.actors[0].name : '承办人';
+        var affected = matter.actors && matter.actors[1] && matter.actors[1].name &&
+          matter.actors[1].name.length <= 10 ? matter.actors[1].name : '';
         var byAction = {
           'delegate-deputy': seat === 'territorial-chief' ?
             '交街道分管领导牵头' + O + '社区处置，' + S + '先清' :
@@ -1342,14 +1376,27 @@ matters: [], projects: []
             '请分管领导定' + O + '口径后承办，卡在' + S :
             '请主管定' + O + '口径后承办，卡在' + S,
           'transfer-handler': '转交' + actor + '办理' + O + '，' + S + '留痕',
-          'defer-observe': '暂缓' + O + '下月再议，' + S + '可能升级',
+          'defer-observe': '暂缓' + O + '下月再议，' + S + '可能升级' + (affected ? '，' + affected + '先安抚' : ''),
           'return-resubmit': seat === 'staff' ?
             '退回补齐' + O + '材料，' + S + '说清后再报' :
             (/-inner$/.test(seat) || seat === 'inner-chief') ?
             '退回下级补报' + O + '依据，' + S + '说清后再拟' :
             '退回重报' + O + '，' + S + '补齐依据后再上会'
         };
-        if (byAction[action]) spec.label = byAction[action];
+        if (byAction[action]) {
+          spec.label = byAction[action];
+          /* 回报方式按事项轮换，交办选项不再每件同一句尾巴。 */
+          var reportTails = {
+            'delegate-deputy': ['，月底前书面回报', '，办结结果报我过目', '，卡点变化随时报告', '，逾期要说明原因'],
+            'push-downward': ['，月底前报办结情况', '，进度一周一报', '，办不完提前报告', '，结果向群众公开'],
+            'assign-handler': ['，月底前报进度', '，办结后书面销账', '，疑难问题及时请示', '，逾期说明原因'],
+            'delegate-community': ['，月底前报处置结果', '，居民反馈一并报', '，办不完街道接手', '，进度上墙公开'],
+            'transfer-handler': ['，转交单写明时限', '，接收方签字确认', '，月底前回报结果', '，全程留痕备查'],
+            'return-resubmit': ['，补齐后重新上会', '，缺什么列清单', '，月底前报回', '，依据不全不再受理']
+          }[action];
+          if (reportTails)
+            spec.label += reportTails[Math.floor(I.hash(String(matter.title || '') + action) * reportTails.length)];
+        }
         spec.assignee = action === 'defer-observe' ? '自己盯着' : spec.assignee;
       }
       return spec;
@@ -1428,11 +1475,21 @@ matters: [], projects: []
     ctx.resource = I.shortNounText(ctx.resource);
     var decision = MC.returnDecisionFor(matter, category);
     var labels;
-    if (decision === 'resource') labels = {
-      robust: '把' + ctx.resource + '一次补足，' + ctx.object + '剩余部分' + ctx.deadlineText + '办结',
-      aggressive: ctx.resource + '只批一半，缺口由' + ctx.opponent + '自筹并书面说明',
-      harmonious: ctx.resource + '分两期拨付，' + ctx.opponent + '先办最急部分',
-      delay: ctx.resource + '暂不追加，' + ctx.object + '维持现状等下月盘子' };
+    /* resource 不全是钱（验收、辟谣协作、窗口都进过这里）：只有真
+     * 资金/额度类才用批一半、自筹、分期拨付；其余按定清/先定最急
+     * 部分说，避免把验收和辟谣当经费批。 */
+    if (decision === 'resource') {
+      var fundLike = /资金|经费|预算|盘子|补贴|额度|名额|指标|案款|专户|拨付|救助金|专项款/.test(ctx.resource);
+      labels = fundLike ? {
+        robust: '把' + ctx.resource + '一次补足，' + ctx.object + '剩余部分' + ctx.deadlineText + '办结',
+        aggressive: ctx.resource + '只批一半，缺口由承办单位自筹并书面说明',
+        harmonious: ctx.resource + '分两期拨付，先办最急部分',
+        delay: ctx.resource + '暂不追加，' + ctx.object + '维持现状等下月盘子' } : {
+        robust: '把' + ctx.resource + '一次定清，' + ctx.object + '剩余部分' + ctx.deadlineText + '办结',
+        aggressive: ctx.resource + '只先定最急部分，其余由' + ctx.opponent + '书面说明怎么办',
+        harmonious: ctx.resource + '分两步定，先办最急部分',
+        delay: ctx.resource + '暂不定，' + ctx.object + '维持现状等下月再议' };
+    }
     else if (decision === 'acceptance') labels = {
       robust: '逐项验收' + ctx.object + '已办部分，合格的关闭、不合格的限期整改',
       aggressive: '验收不过一律退回，' + ctx.opponent + '重新办并通报',
@@ -1440,7 +1497,7 @@ matters: [], projects: []
       delay: '验收先缓，等' + ctx.opponent + '自查报告' };
     else if (decision === 'accountability') labels = {
       robust: '核清' + ctx.object + '拖延责任，责任人当面交账并限期办结',
-      aggressive: '追究' + ctx.opponent + '打折责任，通报并扣考核',
+      aggressive: '对' + ctx.opponent + '通报问责并扣考核，剩余部分限期办结',
       harmonious: '责任分清但从轻处理，先把剩余部分办完',
       delay: '责任先不追究，等办结后再算总账' };
     else if (decision === 'personnel') {

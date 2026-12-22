@@ -78,6 +78,10 @@ function run() {
     eq(blocking.length, 1, at + '：必办堵门只锁一件（每月至多派生一件）');
     eq(blocking[0].id, reqInst.matterId, at + '：堵门事项就是当月那件必办');
     ok(String(reqInst.title).indexOf('必办：') < 0 && String(reqInst.title).indexOf('暂缓后矛盾升级') < 0, at + '：必办标题去框架前缀只留事项名');
+    ok(String(reqInst.body).indexOf('已多次催办') < 0 && String(reqInst.body).indexOf('处置失控：') < 0,
+      at + '：必办正文不把违规方写成催办主体、不重复框架首句');
+    ok(!reqInst.personalOpts.some(function (o) { return /验收|辟谣|窗口/.test(o.text) && /只批一半|分两期拨付/.test(o.text); }),
+      at + '：非资金类资源选项不用批钱话术');
 
     /* 1. 必办不能交办、不能暂缓 */
     eq(reqInst.dispositionOpts.length, 0, at + '：必办事项没有交办/暂缓处置项，不能绕过亲办定案');

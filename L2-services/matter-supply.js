@@ -732,7 +732,7 @@
     var meetingName = I.meetingNameFor(profile, govRole ? 'gov' :
       I.teamKind(profile) === 'central' ? 'bureau' : 'party');
     var obj = entry.originObject || '这件事';
-    var shortObj = obj.length > 14 ? obj.slice(0, 14) : obj;
+    var shortObj = I.shortNounText(obj, 14);
     var ref = '《' + entry.originTitle + '》第' + entry.handlingMonth + '月你' +
       entry.handlingLabel + '，' + entry.detail + '。';
     var pp = MC.placeProfileFor(profile);
