@@ -364,7 +364,7 @@ matters: [], projects: []
    * 语境的试点（授权边界/核验扩围）是中央决策，不在禁入之列。 */
   MC.CENTRAL_DECISION_WHITELIST = ['定方向', '定规则', '定人事布局',
     '定排序', '改革授权', '风险底线'];
-  I.CENTRAL_LOCAL_FORM = /议程谁先谁后|议程排序|先行试点|试点并公示节点|不留排队口子|分两批兑现|等条件成熟再启动|先维持现状|项目排期|排队公示/;
+  I.CENTRAL_LOCAL_FORM = /议程谁先谁后|议程排序|先行试点|试点并公示节点|不留排队口子|分两批兑现|等条件成熟再启动|先维持现状|项目排期|排队公示|窗口排队|排队等候|等了半天|办事群众排队|窗口经办|基层窗口/;
   MC.centralLocalFormHits = function (text) {
     var hits = [], re = new RegExp(I.CENTRAL_LOCAL_FORM.source, 'g'), m;
     while ((m = re.exec(String(text || '')))) hits.push(m[0]);
@@ -395,7 +395,13 @@ matters: [], projects: []
         .replace(/等条件成熟再启动/g, '等专题研究后再下发')
         .replace(/先维持现状/g, '维持全国现行口径')
         .replace(/项目排期/g, '项目排序规则')
-        .replace(/排队公示/g, '公开排序');
+        .replace(/排队公示/g, '公开排序')
+        .replace(/[^，。；]{0,12}窗口排队[^，。；]*/g, '全国基层服务窗口等待时长督查')
+        .replace(/[^，。；]{0,12}排队等候[^，。；]*/g, '全国经办服务时限标准核查')
+        .replace(/等了半天/g, '等待时长超标')
+        .replace(/办事群众排队/g, '基层经办等待时长')
+        .replace(/窗口经办/g, '全国经办服务标准')
+        .replace(/基层窗口/g, '全国基层服务标准');
       if (out !== text) stripped.push(text);
       return out;
     }
@@ -1423,10 +1429,10 @@ matters: [], projects: []
     var decision = MC.returnDecisionFor(matter, category);
     var labels;
     if (decision === 'resource') labels = {
-      robust: '给' + ctx.object + '补齐' + ctx.resource + '，剩余部分' + ctx.deadlineText + '办结',
-      aggressive: '资源只给一半，逼' + ctx.opponent + '自己想办法补齐',
-      harmonious: '与' + ctx.opponent + '分担剩余成本，资源分期到位',
-      delay: '资源先不补，等下个盘子再议' + ctx.object };
+      robust: '把' + ctx.resource + '一次补足，' + ctx.object + '剩余部分' + ctx.deadlineText + '办结',
+      aggressive: ctx.resource + '只批一半，缺口由' + ctx.opponent + '自筹并书面说明',
+      harmonious: ctx.resource + '分两期拨付，' + ctx.opponent + '先办最急部分',
+      delay: ctx.resource + '暂不追加，' + ctx.object + '维持现状等下月盘子' };
     else if (decision === 'acceptance') labels = {
       robust: '逐项验收' + ctx.object + '已办部分，合格的关闭、不合格的限期整改',
       aggressive: '验收不过一律退回，' + ctx.opponent + '重新办并通报',

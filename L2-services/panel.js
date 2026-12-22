@@ -486,6 +486,17 @@
         return { name: person('sectionChief' + i), title: innerTitle,
           duty: '负责' + duty, unit: duty.slice(0, 8) + innerSuffix };
       });
+      /* 岗位已生成到科/处：直系领导与岗位 org 链同源（同司同处），
+       * 不再按 duties 另造一个对不上的司/处。 */
+      var org = (post && post.org) || {};
+      if (org.sub) sections[0] = { name: person('sectionChief0'),
+        title: org.sub + '长', duty: '负责' + org.sub,
+        unit: (org.mid || '') + (org.sec || '') + org.sub };
+      else if (org.sec) sections[0] = { name: person('sectionChief0'),
+        title: org.sec + '长', duty: '负责' + org.sec,
+        unit: (org.mid || '') + org.sec };
+      else if (org.mid) sections[0] = { name: person('sectionChief0'),
+        title: org.mid + '长', duty: '负责' + org.mid, unit: org.mid };
       var innerStaff = [
         { name: person('innerDeputy'), title: '副' + innerTitle, duty: '协助分管业务把关' },
         { name: person('staff1'), title: '一级科员', duty: '承办业务台账' },
@@ -562,6 +573,8 @@
       (old.deputies || []).slice(0, 2).forEach(function (d, i) {
         d.title = depTitles[i] || depTitles[0];
       });
+      if (!old.dispatched) old.dispatched = { name: person('dispatch|' + (ownLineId() || old.dept)),
+        title: '派驻纪检监察组组长', duty: '派驻监督 · 班子成员' };
       if (!old.sections || !old.innerStaff) {
         var extra = buildSections(old.dept);
         old.sections = extra.sections; old.innerStaff = extra.innerStaff;
@@ -600,6 +613,8 @@
       others: buildOthers(dept), rotatedAt: null };
     var sec2 = buildSections(dept);
     roster.sections = sec2.sections; roster.innerStaff = sec2.innerStaff;
+    roster.dispatched = { name: person('dispatch|' + (ownLineId() || dept)),
+      title: '派驻纪检监察组组长', duty: '派驻监督 · 班子成员' };
     s.deptRoster = roster;
     return syncChiefWithSystem(roster);
   };
@@ -758,6 +773,8 @@
         superv: /监察院|纪律检查委员会/ }[system];
       var inSystem = profile.line === system || post.line === system ||
         sysMark.test(pDept);
+      /* 派驻纪检监察组由纪委监委派出、向派出机关负责，不是监察院内设部门。 */
+      units = units.filter(function (u) { return u !== '派驻纪检监察组'; });
       return units.map(function (unit) {
         var title = unit === '派驻纪检监察组' ? '组长'
           : I.unitTitle ? I.unitTitle(unit) : '主任';

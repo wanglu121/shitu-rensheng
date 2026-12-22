@@ -173,10 +173,16 @@
         if (reqCand.resources) reqCand.resources.attention = 0;
         reqCand.requiredMonth = month;
         reqCand.urgency = 100;
-        if (reqCand.title.indexOf('必办：') !== 0)
-          reqCand.title = '必办：' + reqCand.title;
-        reqCand.body = '这件事已经恶化（' + (reqCand.requiredReason || '拖延升级') +
-          '），不能再交办或暂缓，必须亲自定案后才能进入下月（不占本月亲办件数）。' + reqCand.body;
+        /* 必办标题只留事项名（卡面已有必办重标），去框架前缀堆叠。 */
+        reqCand.title = reqCand.title.replace(/^必办：/, '')
+          .replace(/^(暂缓后矛盾升级|处置失控|未办完|退回后出现新分歧)：/, '');
+        var rctx = MC.matterContext ? MC.matterContext(reqCand) : {};
+        reqCand.body = (rctx.opponent || '承办单位') + '已多次催办，' +
+          (rctx.sticking || '关键环节') + '一直卡着，' +
+          (rctx.deadlineText || '本月内') + '不定，' +
+          (reqCand.requiredReason || '矛盾还会扩大') +
+          '，下月更被动。这件不占亲办件数，但须你亲自定。' +
+          reqCand.body.replace(/^上次交办的「[^」]*」回报：[^。]*。/, '');
         reqCand.history.push({ month: month, from: reqCand.status,
           to: reqCand.status, reason: '恶化派生必办：' + (reqCand.requiredReason || '') });
       }

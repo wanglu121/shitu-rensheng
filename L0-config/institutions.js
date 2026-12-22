@@ -104,6 +104,8 @@
     var line = I.lineOf(name);
     if (/^(court|proc|superv|npc)$/.test(line || '') && kind !== 'staff' && kind !== 'clerk') return result;
     if (lv > max || (band === 'town' && kind !== 'staff' && kind !== 'clerk' && lv > 2)) return result;
+    /* 设定内设到科（wang 2026-12-22 裁定按设定）：中央司-处-科，
+     * 科员直系领导为科长。 */
     var depth = band === 'central' ? (lv <= 4 ? 3 : lv <= 6 ? 2 : 1) :
       band === 'province' && lv <= 4 ? 2 : 1;
     for (var i = 0; i < depth && data; i++) {

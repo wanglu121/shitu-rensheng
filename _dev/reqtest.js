@@ -77,7 +77,7 @@ function run() {
     if (!reqInst) return;
     eq(blocking.length, 1, at + '：必办堵门只锁一件（每月至多派生一件）');
     eq(blocking[0].id, reqInst.matterId, at + '：堵门事项就是当月那件必办');
-    ok(String(reqInst.title).indexOf('必办') >= 0, at + '：必办事项标题带必办标记');
+    ok(String(reqInst.title).indexOf('必办：') < 0 && String(reqInst.title).indexOf('暂缓后矛盾升级') < 0, at + '：必办标题去框架前缀只留事项名');
 
     /* 1. 必办不能交办、不能暂缓 */
     eq(reqInst.dispositionOpts.length, 0, at + '：必办事项没有交办/暂缓处置项，不能绕过亲办定案');

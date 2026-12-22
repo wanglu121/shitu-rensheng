@@ -3612,6 +3612,12 @@
         out = out.slice(0, 2);
       return out;
     }
+    /* 派驻组长由纪委监委派出、向派出机关负责，监督对象含部门正职，
+     * 不是正职下属；部门正职/副职人物里以派驻监督·班子成员出现。 */
+    if ((isOwnChief || isDeptDeputy) && roster && roster.dispatched &&
+        !/监察院|纪律检查委员会|纪工委/.test(dept))
+      groups.push({ title: '派驻监督', kind: 'team', members: [
+        person(roster.dispatched, '派驻监督 · 班子成员', 'team')] });
     var managed = dedupe(managedChiefs()).filter(function (m) {
       return m.name !== S.name;
     });
@@ -4175,7 +4181,6 @@
       card.appendChild(loveBarBtn(Math.round(f.love), function () { openFamily(); }));
       /* 密度治理：家庭助力乘数行下沉晋升弹窗，家业页不堆说明。 */
     } else if (f.courting) {
-      card.appendChild(muted('与 ' + f.courting.name + ' 接触中。'));
       card.appendChild(loveBarBtn(Math.round(f.love), function () { openFamily(); }));
     } else {
       card.appendChild(muted('还没有对象。认识人、处对象、成家立业，都从这里开始。'));
