@@ -1087,7 +1087,7 @@
       var goChoose = mkBtn('primary', '去择岗（候选池 ' + S.pendingOffer.list.length + ' 个岗位）', 'wide');
       goChoose.addEventListener('click', function () {
         S.pendingOffer.flowStage = 'choose';
-        ST.rt.save.write(S); sh.close(); openOffer();
+        scheduleSave(); sh.close(); openOffer();
       });
       sh.body.appendChild(goChoose);
     }
@@ -1277,7 +1277,7 @@
       var r = PR.tryPromote(S);
       if (!r.called) {
         if (!r.vacancyChecked) S.promoAskY = null;  // 无缺核验已经提交，保留本年记录。
-        else ST.rt.save.write(S);
+        else scheduleSave();
         sh.close();
         if (r.vacancyChecked) render();
         alertBox(r.reason || '本次不能申请'); return;
@@ -1288,7 +1288,7 @@
          * 也不出浮层，掷骰成功被静默吞掉；现退回引擎直改落岗。 */
         var transition = ST.rt.engine.beginPromotion(S, r);
         var pendOk = transition && transition.pending;
-        ST.rt.save.write(S);
+        scheduleSave();
         sh.close();
         render();
         if (pendOk) openOffer();
@@ -1314,7 +1314,7 @@
           }) : [],
           reason: r.info.senior ? '未进入本轮录取范围，本年度不再重复考察。' :
             '本次申请未通过。停留时间会累积为下次的优势，补齐短板再申请。' };
-        ST.rt.save.write(S);
+        scheduleSave();
         sh.close();
         render();
         openInspectionResult();
@@ -1362,6 +1362,7 @@
 
   var saveTimer = null;
   var saveFailNoted = false;
+  var SAVE_MERGE_MS = 400;
   function flushSave() {
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     /* 落盘失败不得静默（外部分析 R8）：写入被拒时提示一次，恢复后清标记；
@@ -1373,19 +1374,51 @@
     }
     return false;
   }
+  /* 统一防抖写档（2026-12-22）：自动存档一律走这里合并成一次落盘——首笔起
+   * 400ms 窗口，窗口内的后续操作并入同一次写。玩家主动确认的场合（显式保存/
+   * 导出/导入/存档校验）与页面隐藏、关闭、卸载走 flushNow 立即落盘，不等定时器。 */
+  function scheduleSave() {
+    /* 非浏览器环境（Node 探针/回归）没有页面生命周期兜底，延后只会丢写：直接写。 */
+    if (typeof document === 'undefined' || !document.addEventListener) { flushSave(); return; }
+    if (!saveTimer) saveTimer = setTimeout(flushSave, SAVE_MERGE_MS);
+    hookSaveFlush();
+  }
+  /* 取消挂起的合并写：删自动档/读档/重开前调用。flushSave 读的是当前 S，
+   * 定时器不会写回旧值，但会把刚删掉的自动档重新写出来。 */
+  function cancelPendingSave() {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  }
+  /* 排空宿主写队列并如实回报（入队≠落盘）。notify=true 时未确认落盘要提示玩家。 */
+  function confirmLanded(notify) {
+    var info = (typeof window !== 'undefined' && window.ST_STORAGE_INFO) || null;
+    if (!info || typeof info.flush !== 'function') return true;   /* 无桥接信息：不冒充失败 */
+    var ok = !!info.flush();
+    if (!ok && notify && ST.view.toast) {
+      ST.view.toast(info.mode === 'memory'
+        ? '当前为内存模式，存档不落盘（刷新即丢）'
+        : '存档落盘未确认，可在设置页用「存档校验」复核');
+    }
+    return ok;
+  }
+  /* 强制立即落盘：取消挂起 → 立即写 auto（失败提示照旧）→ 排空宿主队列。 */
+  function flushNow(notify) {
+    var written = flushSave();
+    return written && confirmLanded(notify);
+  }
+  function hookSaveFlush() {
+    if (hookSaveFlush._hooked) return;
+    hookSaveFlush._hooked = true;
+    /* 隐藏/卸载都要「先写后排空」：桥接层自己的 pagehide 监听注册得更早，
+     * 只写不排空时，我们这次写入会排在它排空之后而留在队列里。 */
+    var hard = function () { flushNow(false); };
+    document.addEventListener('visibilitychange', function () { if (document.hidden) hard(); });
+    window.addEventListener('pagehide', hard);
+    window.addEventListener('beforeunload', hard);
+  }
   function onEventChanged() {
     /* 性能：先更新 UI，存档延后合并写（生涯后期存档 MB 级，
      * 同步写+fsync 是点击迟滞主因）；进月/切后台时 flush。 */
-    if (!saveTimer) {
-      saveTimer = setTimeout(flushSave, 400);
-      if (!onEventChanged._hooked) {
-        onEventChanged._hooked = true;
-        document.addEventListener('visibilitychange', function () {
-          if (document.hidden) flushSave();
-        });
-        window.addEventListener('pagehide', flushSave);
-      }
-    }
+    scheduleSave();
     /* 用户 2026-11-10：办完一件事不整屏重绘（render 会 clear(root) 重建三栏，
      * 观感就是「选完刷新了一下」）。改成只把受影响的块原地换内容：
      * 事件区、档案（计数）、自身状态（含考核头行）、底部按钮。
@@ -1530,7 +1563,7 @@
     ok.style.marginTop = 'var(--st-sp-12)';
     ok.addEventListener('click', function () {
       ST.rt.engine.ackChairTerm(S);
-      ST.rt.save.write(S);
+      scheduleSave();
       pushLog('任期结算已确认，连任进入下一任期。');
       render();
     });
@@ -1725,9 +1758,10 @@
      * `if (!seed && seed !== 0) seed = Date.now()` —— 传 0 会被当成「明确指定 0」，
      * 于是每次重开都是同一个世界、同一批事件，看起来像「点了没反应，
      * 非得刷新页面才换一局」。这里不传参，让它按时间取种子。 */
+    cancelPendingSave();               /* 先撤挂起的合并写，别把刚清掉的旧局写回去 */
     ST.rt.save.clear();
     S = ST.rt.engine.newRun();
-    ST.rt.save.write(S);
+    flushSave();                       /* 新局立即落盘，不等防抖窗口 */
     toast = [];
     logAll = [];
     famNotice = '';
@@ -1895,7 +1929,7 @@
      * （旧行为不变），局终不弹窗。 */
     var topNow = blockingPriority(S);
     var incShown = topNow === 'incident' && maybePopIncident();
-    ST.rt.save.write(S);
+    scheduleSave();
     render();
     if (topNow === 'review' && ST.view.events && ST.view.events.openReview) {
       setTimeout(function () {
@@ -2395,7 +2429,7 @@
         var r = F.act(S, def.key);
         if (!r.ok) { famNotice = r.msg; }
         else { famNotice = r.name + '：感情 ' + (r.add >= 0 ? '+' : '') + Math.round(r.add) + '，现在 ' + Math.round(r.love) + ' / 100。'; }
-        ST.rt.save.write(S);
+        scheduleSave();
         after();
       });
       sh.body.appendChild(b);
@@ -2472,7 +2506,7 @@
           confirmSheet('登记结婚', '与' + sp.name + '登记结婚？婚后信任与口碑会变化，家里的事也要管。', function () {
           F.marry(S);
           famNotice = '与' + sp.name + '登记结婚。感情 ' + Math.round(f.love) + ' / 100。';
-          ST.rt.save.write(S);
+          scheduleSave();
           refresh();
           }, { yesText: '登记' });
         });
@@ -2492,7 +2526,7 @@
         confirmSheet('结束接触', '就到这里？这桩事散了，感情清零。', function () {
         F.dropCourt(S, 1);
         famNotice = '这桩事散了。';
-        ST.rt.save.write(S);
+        scheduleSave();
         refresh();
         }, { yesText: '结束' });
       });
@@ -2570,7 +2604,7 @@
         var r = F.haveChild(S);
         famNotice = r ? ('添了一个孩子，现在 ' + r.kids + ' 个，花费 ' + fmtMoney(r.cost) + '。')
           : '眼下还不合适。';
-        ST.rt.save.write(S);
+        scheduleSave();
         refresh();
         }, { yesText: '要孩子' });
       });
@@ -2653,7 +2687,7 @@
       row.addEventListener('click', function () {
         F.startCourt(S, c);
         famNotice = '与' + c.name + '开始接触。往后每个月可以看场电影、吃顿饭或者出去走走，把感情处上来。';
-        ST.rt.save.write(S);
+        scheduleSave();
         fin();
       });
       sh.body.appendChild(row);
@@ -2663,7 +2697,7 @@
     skip.addEventListener('click', function () {
       confirmSheet('这次都不选', '跳过这次机会，两年后才能再安排见面。确定？', function () {
       F.skip(S);
-      ST.rt.save.write(S);
+      scheduleSave();
       fin();
       }, { yesText: '跳过' });
     });
@@ -2720,7 +2754,7 @@
         if (!chk.ok) return;
         var r = R.apply(S, it.key);
         if (!r.ok) return;
-        ST.rt.save.write(S);
+        scheduleSave();
         sh.close();
         render();
         openRest(sh.trigger);
@@ -2784,6 +2818,7 @@
     dd.addEventListener('click', function () {
       confirmSheet('删除存档', idx === 'auto' ? '清除损坏的自动存档？手动存档不受影响。' :
         '删除第 ' + (idx + 1) + ' 格存档？该格进度不可恢复。', function () {
+        if (idx === 'auto') cancelPendingSave();   /* 删自动档前撤挂起，否则定时器会把刚删的档写回来 */
         var ok = idx === 'auto' ? ST.rt.save.clear() : ST.rt.save.deleteSlot(idx);
         if (!ok) { alertSheet('删除失败', '存档未能删除，请稍后重试。'); return; }
         sh.close(); openSave();
@@ -2804,6 +2839,7 @@
       if (info.corrupted) return;
       confirmSheet('读取存档', idx === 'auto' ? '读取自动存档的进度？' :
         '读取第 ' + (idx + 1) + ' 格？当前自动存档将被该局覆盖。', function () {
+      cancelPendingSave();             /* 读档换局前撤挂起，防定时器把上一局写回自动档 */
       var s2 = ST.rt.save.loadSlot(idx);
       if (!s2) { alertSheet('读档失败', '该存档格读取失败，可能已损坏。'); return; }
       S = s2;
@@ -2856,7 +2892,9 @@
       emptyCard.type = 'button';
       emptyCard.textContent = '第 ' + (slot + 1) + ' 格 · 空位 — 点此存入 ›';
       emptyCard.addEventListener('click', function () {
+        flushSave();                   /* 显式保存：先结清挂起的合并写，再写槽位 */
         if (!ST.rt.save.slotWrite(S, slot)) { alertSheet('保存失败', '存档未能写入，请稍后重试。'); return; }
+        confirmLanded(true);           /* 排空宿主队列并如实回报（入队≠落盘） */
         sh.close(); openSave();
       });
       grid.appendChild(emptyCard);
@@ -2875,9 +2913,11 @@
           (info ? info.name + ' · ' + info.dateStr : '空档'));
         pick.style.cssText = 'width:100%;margin-bottom:8px;';
         function writeSlot() {
+          flushSave();                 /* 显式保存：先结清挂起的合并写，再写槽位 */
           if (!ST.rt.save.slotWrite(S, slot)) {
             alertSheet('保存失败', '存档未能写入，请稍后重试。'); return;
           }
+          confirmLanded(true);         /* 排空宿主队列并如实回报（入队≠落盘） */
           chooser.close();
           sh.close();
           openSave();
@@ -2893,6 +2933,7 @@
 
     var copy = mkBtn('primary', '导出当前存档码', 'sm');
     copy.addEventListener('click', function () {
+      flushNow(true);                  /* 导出前强制立即落盘（玩家主动确认的场合） */
       var txt = ST.rt.save.exportText(S);
       function showCode() {
         var ta = b.querySelector('.export-code');
@@ -2923,7 +2964,9 @@
         try {
           confirmSheet('覆盖存档', '导入会覆盖第一格手动存档且不会自动读档，确认继续？', function () {
             try {
+              flushNow(true);          /* 导入前强制立即落盘，结清挂起的合并写 */
               if (!ST.rt.save.importText(txt, 0)) throw new Error('存档写入失败，请稍后重试');
+              confirmLanded(true);     /* 导入写的是手动槽位，同样要等宿主队列排空 */
               sh.close();
               openSave();
             } catch (e) {
@@ -3913,7 +3956,7 @@
           source: 'annual-self-eval', reason: calYear(r.year) + '年度述职：' + o.label,
           effects: o.effects
         });
-        ST.rt.save.write(S);
+        scheduleSave();
         sh.close(); render();
         if (ST.view.toast) ST.view.toast('述职已归档');
       });
@@ -4466,7 +4509,7 @@
     }
 
     function onBought(msg) {
-      ST.rt.save.write(S);
+      scheduleSave();
       render();
       /* 浮层最多 2 层：若底下还压着别的弹窗，打开购买页时会把本弹窗挤掉。
        * 此时重开一个固定资产弹窗，保证成交结果一定看得见（2026-11-12 实测补）。 */
@@ -4569,7 +4612,7 @@
 
       function finish(r) {
         if (!r.ok) { say('购买失败：' + (r.msg || '没买成。')); return; }
-        ST.rt.save.write(S);
+        scheduleSave();
         sh.close();
         onDone(r.msg + (r.fromFund ? '，使用公积金 ' + fmtMoney(r.fromFund) : ''));
       }
@@ -4587,7 +4630,7 @@
     var notice = V.ui.feedback();
 
     function done(msg) {
-      ST.rt.save.write(S);
+      scheduleSave();
       render();
       draw();                       /* 就地刷新：买入后卖出按钮立刻显示现值 */
       V.ui.say(notice, msg, 'success');
@@ -5251,6 +5294,7 @@
     setRow('存档 / 读档', '槽位管理', function () { openSave(); });
     /* 存档校验：主动等落盘队列排空并读回自动档验结构（R8 回执入口） */
     setRow('存档校验', '确认自动档已落盘', function () {
+      cancelPendingSave();             /* 校验前撤挂起：验的就是当前这一刻的落盘结果 */
       var receipt = ST.rt.save.flushWrite(S);
       if (!receipt.ok) {
         alertSheet('存档校验', receipt.written
@@ -5502,7 +5546,7 @@
       S._named = true;
       /* 存档失败（隐私模式/存储被禁/写满）也不能把玩家困在立名屏——
        * 先尽力存档，无论成败都关弹窗、进主屏（用户 2026-11-11 开局健壮性）。 */
-      try { ST.rt.save.write(S); } catch (e) { try { console.warn('开局存档失败（已跳过，不影响进入）', e); } catch (_) {} }
+      try { flushSave(); } catch (e) { try { console.warn('开局存档失败（已跳过，不影响进入）', e); } catch (_) {} }
       sh.close();
       render();
       /* m20265：此时岗位还能被「重新分配」重摇，当差行必须等就位（accept）后再打，
@@ -5519,7 +5563,7 @@
   /* 入职后玩法说明：一屏三行，讲清注意力、五本账、绩效与政绩的区别。 */
   function openGuide() {
     if (S._guideSeen) return;
-    var sh = sheet('怎么当这个官', { form: 'full', onClose: function () { if (!S._guideSeen) { S._guideSeen = true; try { ST.rt.save.write(S); } catch (e) {} } } });
+    var sh = sheet('怎么当这个官', { form: 'full', onClose: function () { if (!S._guideSeen) { S._guideSeen = true; try { scheduleSave(); } catch (e) {} } } });
     [
       '每月收件箱比亲办件数多：大事也只占 1 件、后果更重。挑要紧的亲自办，其余可交办/暂缓，或进下月自动处置，后果照常入账。拖到恶化的必办不占亲办件数，但必须亲自定案才能进下月。',
       '个人页叙事行盯住：健康、口碑、风险、政绩，随处置变动，点开每一行能看流水来由；上级信任与班子关系在处置回执和一方人物里看。',
@@ -5534,7 +5578,7 @@
     go.classList.add('u-mt');
     go.addEventListener('click', function () {
       S._guideSeen = true;
-      ST.rt.save.write(S);
+      scheduleSave();
       sh.close();
       setTab('events');
     });
@@ -5593,7 +5637,7 @@
       /* 就位后岗位才算定案，此时才值得打「当差」这一行（m20265） */
       pushLog('你叫 ' + S.name + '，从今天起在 ' + (PP.orgPath(S) || (S.post && S.post.deptName) || '机关') +
         ' 当差，任' + (PP.shortTitle(S) || (S.post && S.post.title) || '') + '。');
-      ST.rt.save.write(S);
+      scheduleSave();
       sh.close();
       render();
       openGuide();
@@ -5607,7 +5651,7 @@
         rr.disabled = true; ok.disabled = true;
         var r = EN.reroll(S, ST.svc.rng.stream(S, 'entry'));
         if (!r.ok) return;
-        ST.rt.save.write(S);
+        scheduleSave();
         sh.close();
         render();
         openEntry();
@@ -5648,7 +5692,7 @@
         var know = mkBtn('primary', seniorNotice ? '知悉，进入竞争' : '知悉，查看考察结果', 'wide');
         know.addEventListener('click', function () {
           pend.noticeSeen = true;
-          ST.rt.save.write(S);
+          scheduleSave();
           nsh.close();
           openCompetitionResult(pend, contest);
         });
@@ -5710,7 +5754,7 @@
     var go = mkBtn('primary', '去择岗（候选池 ' + pend.list.length + ' 个岗位）', 'wide');
     go.addEventListener('click', function () {
       pend.flowStage = 'choose';
-      ST.rt.save.write(S);
+      scheduleSave();
       sh.close();
       openOfferPosts(pend, contest);
     });
@@ -5784,11 +5828,11 @@
             (senior ? '。本轮不再另派岗位。' : '，已重新生成合法去向。'));
           S.pendingOffer = null;
           if (!senior) { ST.svc.offers.makePending(S, pend.type); if (S.pendingOffer) S.pendingOffer.flowStage = 'choose'; }
-          ST.rt.save.write(S);
+          scheduleSave();
           sh.close(); render(); if (S.pendingOffer) openOffer();
           return;
         }
-        ST.rt.save.write(S);
+        scheduleSave();
         sh.close();
         /* 年限锚点已在 offers.apply 里盖章，这里立刻把新读数与申请通道状态喊出来 */
         var nt = tenureNote(r ? (r.type || pend.type) : pend.type);
@@ -5914,7 +5958,7 @@
       /* 红头文件已在 offers.apply（服务层落地处）生成并归档（2026-11-09 定规：
        * 晋升、重用、轮岗不管谁发起，玩家择岗落定即入档完整红头）——
        * 这里只收文书、不再重复归档，否则档案里每份文件出现两遍。 */
-      ST.rt.save.write(S);
+      scheduleSave();
       sh.close();
       /* pushLog 必须在 render 之前——之前写在 render 之后，这条「任命生效」
        * 要等下一次渲染才出现，等于当场看不见（顺带修掉）。 */
@@ -5951,7 +5995,7 @@
          * 组织→司法→公安），看起来像「随机坏了」。改为不传参，让引擎按时间取种；
          * ?seed=0 仍按 0 处理，验收复现不受影响。 */
         S = ST.rt.engine.newRun(seed == null ? undefined : (parseInt(seed, 10) >>> 0));
-        ST.rt.save.write(S);
+        flushSave();
         fresh = true;
       }
       /* 老档对账：层级与辖区面板量级不符（旧版重摇不重取面板）→ 按本级重取，
@@ -6010,7 +6054,7 @@
         out.textContent = txt;
         document.body.appendChild(out);
       }, 350);
-      if (qs.get('entryok') === '1' && S.entry) { ST.svc.entry.accept(S); ST.rt.save.write(S); }
+      if (qs.get('entryok') === '1' && S.entry) { ST.svc.entry.accept(S); scheduleSave(); }
       /* 立名屏：不只是新局才弹——只要这一局还没立过名就要弹。
        * 之前只判 fresh（存档里已有旧局就再也不弹，玩家看到的永远是 newRun 里的随机名，
        * 这就是「目前只有随机」的根因，用户 m07406①）。 */
@@ -6059,23 +6103,23 @@
             ST.rt.engine.resolvePending(S, auto === 'lazy' ? 'worst' : (auto === 'mix' ? 'rand' : 'best'));
           }
         }
-        ST.rt.save.write(S);
+        scheduleSave();
         render();
       }
 
       /* ?done=N 自动办掉前 N 件（验收用）；?ev=模板id 直接展开某件 */
       var dn = parseInt(qs.get('done') || '0', 10);
-      if (dn > 0 && ST.view.events) { ST.view.events.autoDone(S, dn); ST.rt.save.write(S); render(); }
+      if (dn > 0 && ST.view.events) { ST.view.events.autoDone(S, dn); scheduleSave(); render(); }
 
       /* ?offer=promote|reuse 强制弹择岗浮层（验收用） */
       var of1 = qs.get('offer');
       if (of1 && ST.svc.offers) {
         ST.svc.offers.makePending(S, of1);
-        ST.rt.save.write(S);
+        scheduleSave();
         if (qs.get('take') === '1') {
           /* 验收：直接选定第 1 个岗位，把「任免文书 + 年限重算提醒」一屏截全 */
           var rrQa = ST.svc.offers.apply(S, 0);
-          ST.rt.save.write(S);
+          scheduleSave();
           var ntQa = rrQa ? tenureNote(rrQa.type) : '';
           if (ntQa) pushLog(ntQa);
           render();
@@ -6093,7 +6137,7 @@
       if (qs.get('entry') === '1' && ST.svc.entry) {
         S.entry = null;
         ST.svc.entry.roll(S, ST.svc.rng.stream(S, 'entry'));
-        ST.rt.save.write(S);
+        scheduleSave();
         render();
         openEntry();
       }
@@ -6105,7 +6149,7 @@
         /* 换部门按新条线重投当月议程，否则还是旧部门的事 */
         S.post.line = ST.svc.inst.lineOf(S);
         if (ST.svc.gen && ST.svc.gen.monthly) ST.svc.gen.monthly(S);
-        ST.rt.save.write(S);
+        scheduleSave();
         render();
       }
 
@@ -6123,7 +6167,7 @@
             }
           });
         _mc.monthlySupply(S);
-        ST.rt.save.write(S);
+        scheduleSave();
         render();
       }
 
@@ -6131,7 +6175,7 @@
       if (qs.get('inc') === '1' && ST.svc.gen && ST.svc.gen.monthly) {
         S.date.m = (ST.svc.gen.incidentMonths(S)[0] || S.date.m);
         ST.svc.gen.monthly(S);
-        ST.rt.save.write(S);
+        scheduleSave();
         render();
         var incOn = maybePopIncident();
         if (incOn) {
@@ -6146,7 +6190,7 @@
       if (bandQ && ST.rt.engine.reinitPanels) {
         S.post.band = bandQ;
         ST.rt.engine.reinitPanels(S, true);
-        ST.rt.save.write(S);
+        scheduleSave();
         render();
       }
 
@@ -6155,7 +6199,7 @@
         core2().projects.push({ id: 'qa-proj-1', name: '临水大道改造项目',
           status: 'active', progress: 35, quality: 62, support: 58,
           debt: 20, risk: 25, responsibility: 0.7, achievementCredited: 0 });
-        ST.rt.save.write(S);
+        scheduleSave();
         render();
       }
 
@@ -6178,7 +6222,7 @@
             if (qs.get('marry') === '1') FM.marry(S);
           }
         }
-        ST.rt.save.write(S);
+        scheduleSave();
         render();
       }
 
@@ -6187,7 +6231,7 @@
         if (qs.get('cash')) S.money = Math.round(parseFloat(qs.get('cash')) * 10000) || 0;
         if (qs.get('illegal')) ST.svc.asset.addIllegal(S, Math.round(parseFloat(qs.get('illegal')) * 10000) || 0, '验收注入');
         if (qs.get('income')) ST.svc.asset.income(S, Math.round(parseFloat(qs.get('income')) * 10000) || 0);
-        ST.rt.save.write(S);
+        scheduleSave();
         render();
       }
 
@@ -6200,7 +6244,7 @@
         AS.addIllicitProp(S, 'house', 'flat_old');
         AS.addIllicitProp(S, 'car', 'car_a');
         AS.addIllicitStock(S, Math.round(IW * 10000 * 0.2));
-        ST.rt.save.write(S);
+        scheduleSave();
         render();
       }
 
@@ -6213,7 +6257,7 @@
         if (!S.money || S.money < 500000) S.money = 2500000;
         var lres = ST.svc.asset.buy(S, lk, lkey, ly);
         if (!lres.ok) console.warn('[qa] 按揭失败：' + lres.msg);
-        ST.rt.save.write(S);
+        scheduleSave();
         render();
       }
 
@@ -6231,7 +6275,7 @@
           S.pendingOffer = { type: 'promote', list: [ce], y: S.date.y, m: S.date.m };
           if (ST.svc.offers && ST.svc.offers.apply) {
             ST.svc.offers.apply(S, 0);
-            ST.rt.save.write(S);
+            scheduleSave();
             render();
           }
         }

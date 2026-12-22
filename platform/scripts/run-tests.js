@@ -22,13 +22,15 @@ const suites = [
   { name: 'version-consistency', mod: require('../tests/version-consistency.test.js') },
   { name: 'bump-version', mod: require('../tests/bump-version.test.js') },
   { name: 'independent-probe', mod: require('../tests/independent-probe.js') },
+  { name: 'lifecycle-boundaries', mod: require('../tests/lifecycle-boundaries.test.js') },
   /* event-order-lock 已退役（方案A删 event-type-map，顺序锁整体失效）。 */
   { name: 'sync-assets', mod: require('./sync-assets.js') },
   { name: 'content-scan', mod: require('./content-scan.js') }
 ];
 
 const RUN_LIST = ['storage-bridge', 'entry-pool', 'file-storage-backend', 'effect', 'source-balance',
-  'ui-hooks', 'matter-core', 'asset-integrity', 'version-consistency', 'bump-version', 'independent-probe'];
+  'ui-hooks', 'matter-core', 'asset-integrity', 'version-consistency', 'bump-version', 'independent-probe',
+  'lifecycle-boundaries'];
 
 /* --skip=a,b 跳过指定套件；--only=a,b 只跑指定套件 */
 function argList(name) {

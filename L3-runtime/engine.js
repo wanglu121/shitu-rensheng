@@ -310,10 +310,6 @@
     var r = cfg().ranks.byLv(s.lv);
     return r ? r.retireAge : 60;
   };
-  E.preRetireAge = function (s) {
-    var r = cfg().ranks.byLv(s.lv);
-    return r ? r.preRetire : 59;
-  };
 
   /* 距退休还有几年（用于简报） */
   E.yearsToRetire = function (s) { return Math.max(0, E.retireAge(s) - s.age); };
@@ -926,13 +922,6 @@
     if (ST.svc.postpath && ST.svc.postpath.lineClusters)
       s.post.clusters = (ST.svc.postpath.lineClusters(s.post.line) || ['office_affairs']).slice();
   };
-  E.refreshPostEvents = function (s) {
-    var done = s.monthEvents && s.monthEvents.done ? s.monthEvents.done.slice() : [];
-    s._deferredIncidents = null;
-    s.monthEvents = null;
-    E.refreshEvents(s);
-    if (done.length && s.monthEvents) s.monthEvents.done = done.concat(s.monthEvents.done || []);
-  };
 
   /* 自主申请与组织考察共同进入这里，破格标记、健康安置和空池兜底不再分叉。 */
   E.beginPromotion = function (s, result) {
@@ -1421,9 +1410,6 @@
     s.chairTermAckedThrough = Math.floor(served / 60) * 60;
     return true;
   };
-
-  /* 本局是否已结束 */
-  E.isOver = function (s) { return !!s.over; };
 
   /* 简报用的进度信息 */
   E.progress = function (s) {
