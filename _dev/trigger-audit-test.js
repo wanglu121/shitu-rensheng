@@ -247,9 +247,15 @@ async function tab(n) {
     .find(b => b.getAttribute('data-tab') === n);
   ok(t, '底栏页签存在：' + n);
   t.click(); await sleep(30);
-  eq(document.body.getAttribute('data-tab'), n, '切到页签 ' + n);
+  eq(document.body.getAttribute('data-tab'), n, '切到页签 ' + n + ' panels=' + panels().map(p=>title(p)).join(',') + ' tabDisabled=' + t.disabled + ' listeners=' + ((t._listeners.click||[]).length) + ' parent=' + (t.parentNode&&t.parentNode.className));
 }
 const cta = () => document.querySelector('[data-focus-key="primary-action"]');
+/* 胶囊显隐口径（wang 2026-12-22）：只在事件页常驻，个人/家业/一方隐藏，
+ * 阻断态任意页出现。fab-hidden 是唯一隐藏开关（app.css display:none）。 */
+const fabShown = () => {
+  const fab = document.querySelector('.fab-main');
+  return !!fab && !fab.classList.contains('fab-hidden');
+};
 
 async function handlePanel(seen) {
   const p = top(); if (!p) return false;
@@ -266,7 +272,7 @@ async function handlePanel(seen) {
   } else if (/组织审查/.test(t)) {
     b = bs.find(x => /全部交代/.test(x.textContent)) || bs[0];
   } else if (/审查结论/.test(t)) { await closeAll(); return true; }
-  else if (/确认|提示/.test(t)) {
+  else if (/确认|提示|这个月就到这里/.test(t)) {
     b = bs.find(x => /确定|提交|知道了|确认/.test(x.textContent)) || bs[0];
   } else {
     b = bs.find(x => x.classList.contains('opt-btn')) || bs[0];
@@ -278,6 +284,11 @@ async function handlePanel(seen) {
 
 (async () => {
   /* ---- ① 开局：选姓 / 学历 / 入职 / 指南 ---- */
+  /* 首帧（mount 同步渲染、选姓屏未弹）：落在个人页且无阻断，胶囊不得显示。
+   * 回归 wang 2026-12-22 真机视频：首帧个人页带胶囊、切页后才消失——
+   * ensureBodyParts 首次创建分支未同步显隐。 */
+  eq(document.body.getAttribute('data-tab') || 'home', 'home', '首帧落个人页');
+  ok(!fabShown(), '首帧个人页无胶囊（非阻断）');
   await sleep(150);
   eq(title(top()), '你叫什么名字？', '开局选姓屏触发');
   ok(top().getAttribute('data-locked'), '选姓屏锁定（不可误关）');
@@ -293,6 +304,20 @@ async function handlePanel(seen) {
   clickBtn('开始履职', top()); await settle();
   eq(panels().length, 0, '指南关得掉');
   eq(document.body.getAttribute('data-tab'), 'events', '指南后落事件页');
+  ok(fabShown(), '事件页胶囊常驻');
+  ok(document.querySelector('.ev-month-big'), '事件页月份大字');
+  ok(document.querySelectorAll('.quota-dots i').length >= 3, '亲办额度圆点');
+  ok(/进入.月/.test(cta().textContent), '胶囊文案进入下月');
+  /* 胶囊显隐逐页真实点按：非事件页隐藏、切回事件页恢复、再切回个人页隐藏 */
+  await tab('home'); ok(!fabShown(), '切个人页胶囊隐藏');
+  eq(document.querySelectorAll('.narr-row').length, 4, '个人页叙事四行');
+  ok(document.querySelector('.hero-sky'), '个人页头图城市剪影');
+  ok(document.querySelector('.life-scale'), '人生刻度');
+  await tab('estate'); ok(!fabShown(), '切家业页胶囊隐藏');
+  await tab('local'); ok(!fabShown(), '切一方页胶囊隐藏');
+  await tab('events'); ok(fabShown(), '切回事件页胶囊恢复');
+  await tab('home'); ok(!fabShown(), '再切回个人页胶囊隐藏');
+  await tab('events');
   ok(ST.view.events.pendingCount(S()) > 0, '首月事项已投放');
   ok(ST.view.events.slotsLeft(S()) > 0, '首月亲办名额 > 0');
 
@@ -339,7 +364,7 @@ async function handlePanel(seen) {
   await tab('home');
   for (const name of ['历年考核', '健康', '口碑', '风险', '政绩', '履历', '文书', '处分']) {
     await tab('home');
-    const b = findBtn(name, document.getElementById('app'));
+    const b = btns(document.getElementById('app')).find(x => x.textContent.includes(name));
     ok(b, '个人页入口存在：' + name);
     b.click(); await sleep(60);
     ok(panels().length > 0, '个人页入口点得开：' + name + ' -> ' + title(top()));
@@ -421,8 +446,10 @@ async function handlePanel(seen) {
 
   /* ---- ⑤ 强制择岗全流程：通知→考察→择岗→确认→任免文书 ---- */
   if (!S().over && !S().pendingOffer) {
+    await sleep(500); await closeAll();
     ok(ST.svc.offers.makePending(S(), 'promote'), '晋升待择岗可生成');
     await tab('home');
+    ok(fabShown(), '择岗阻断态个人页胶囊出现');
     ok(/查看考察结果|去择岗/.test(cta().textContent), 'CTA 指向择岗流程');
     const lv0 = S().lv;
     cta().click(); await sleep(80);
@@ -447,6 +474,10 @@ async function handlePanel(seen) {
   /* ---- ⑥ 审查 / 突发强制触发 ---- */
   if (!S().over) {
     S().pendingReview = ST.svc.punish.makeReview(S());
+    /* 注入后须经真实切页渲染同步（同页 setTab 不重渲染；真实审查经进月
+     * render 落地，同步在那一帧完成）。 */
+    await tab('events'); await tab('home');
+    ok(fabShown(), '审查阻断态个人页胶囊出现');
     await tab('events');
     ok(document.body.textContent.includes('组织审查待处理'), '审查横幅入口在');
     eq(cta().textContent.trim(), '处理组织审查', 'CTA 指向审查');
@@ -466,7 +497,9 @@ async function handlePanel(seen) {
     item.incident = true; item.required = true;
     S().monthEvents.incidentQueue = [inst.uid];
     S().monthEvents.incidentShown = false;
-    await tab('home'); await tab('events');
+    await tab('home');
+    ok(fabShown(), '突发阻断态个人页胶囊出现');
+    await tab('events');
     ok(ST.view.events.incidentPending(S()), '突发待处置成立');
     eq(cta().textContent.trim(), '处置突发事件', 'CTA 指向突发');
     cta().click(); await sleep(80);
@@ -497,6 +530,9 @@ async function handlePanel(seen) {
   }
 
   /* ---- ⑧ 退场动画 inert + 存档重开 ---- */
+  /* 读档是部件缓存清空后重建的首帧路径：存入审查阻断态，读回落个人页
+   * 胶囊必须出现（不能把阻断入口修没），与首帧非阻断隐藏成对回归。 */
+  if (!S().over) S().pendingReview = ST.svc.punish.makeReview(S());
   document.querySelector('[data-focus-key="settings"]').click(); await sleep(60);
   clickBtn('存档 / 读档', top()); await sleep(80);
   eq(title(top()), '存档', '存档屏点得开');
@@ -513,6 +549,23 @@ async function handlePanel(seen) {
     ok(closing[0].hasAttribute('inert'), '退场层立即 inert（键盘不可重触发）');
   }
   await settle(); await closeAll();
+  if (!S().over && S().pendingReview) {
+    document.querySelector('[data-focus-key="settings"]').click(); await sleep(60);
+    clickBtn('存档 / 读档', top()); await sleep(80);
+    const loads = btns(top()).filter(b => b.textContent.trim() === '读取这一局');
+    ok(loads.length >= 2, '自动档与手动档读取入口齐全');
+    loads[loads.length - 1].click(); await sleep(60);
+    clickBtn('确定', top()); /* 读档确认：同步换局+清缓存+render 首帧 */
+    eq(document.body.getAttribute('data-tab'), 'home', '读档首帧落个人页');
+    ok(fabShown(), '读档首帧审查阻断态胶囊出现');
+    eq(cta().textContent.trim(), '处理组织审查', '读档首帧 CTA 指向审查');
+    await sleep(420); /* 读档后审查弹窗自动重拉 */
+    eq(title(top()), '组织审查', '读档后审查弹窗触发');
+    btns(top()).find(b => b.textContent.includes('全部交代')).click();
+    await sleep(120);
+    ok(!S().pendingReview, '读档审查处置后清除');
+    await closeAll();
+  }
 
   /* ---- ⑨ 家业：相亲 / 休整 / 股票 ---- */
   if (!S().over) {
@@ -537,7 +590,7 @@ async function handlePanel(seen) {
       }
     }
     await tab('home');
-    clickBtn('健康', document.getElementById('app')); await sleep(80);
+    btns(document.getElementById('app')).find(b=>b.textContent.includes('健康')).click(); await sleep(80);
     eq(title(top()), '休整', '健康格进休整');
     const sport = btns(top()).find(b => b.textContent.includes('去运动'));
     if (sport && !sport.disabled) {

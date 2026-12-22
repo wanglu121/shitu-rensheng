@@ -637,7 +637,7 @@
       (noEnergy && !locked ? ' evc-noenergy' : '') +
       (expanded ? ' evc-expanded' : '') +
       (done && justDoneUid === ev.uid ? ' evc-just-done' : '') +
-      (isHard || isKey || isInc ? ' evc-key' : ''));
+      (isHard || isKey || isInc ? ' evc-key' : '') + (isHard && !done ? ' evc-required' : ''));
     card.setAttribute('data-event', ev.uid);
     /* 卡头是展开开关，选项区在卡内（嵌套按钮不合法，故开关只挂卡头）。 */
     var head = h('div', 'evc-head');
@@ -663,7 +663,7 @@
       top.appendChild(h('span', 'evc-cost' + (ev.major ? ' major' : ''),
         ev.isMeeting ? '会议 · 占亲办 1'
         : ev.briefing ? '阅知 · 不占亲办'
-        : (isHard && !isInc) ? '必办 · 不占亲办'
+         : (isHard && !isInc) ? '必办 · 不占亲办 · 躲不过去'
         : (ev.major ? '大事 · ' : '') +
           (ev.projectName ? '项目节点 · ' : '') + '占亲办 1'));
     }
@@ -1332,6 +1332,23 @@
       wrap.appendChild(h('div', 'ev-empty', '本月事务尚未生成。点「结束本月」可进入下月。'));
       return wrap;
     }
+    var MN2 = ['一','二','三','四','五','六','七','八','九','十','十一','十二'];
+    var mh = h('div', 'ev-month-head');
+    mh.appendChild(h('div', 'ev-month-big', MN2[s.date.m - 1] + '月'));
+    var pendN = pendingCount(s);
+    var budget = (s.monthEvents && s.monthEvents.attentionBudget) || 3;
+    var usedN = Math.max(0, budget - Math.max(0, slotsLeft(s)));
+    var msub = h('div', 'ev-month-sub',
+      (pendN > 0 ? pendN + ' 件事等你定' : '本月的事都定了') +
+      ' · 亲办 ' + usedN + '/' + budget);
+    var dots = h('span', 'quota-dots');
+    for (var qi = 0; qi < budget; qi++) {
+      var qd = h('i', qi < usedN ? 'used' : null);
+      dots.appendChild(qd);
+    }
+    msub.appendChild(dots);
+    mh.appendChild(msub);
+    wrap.appendChild(mh);
     var strip = projectStrip(s);
     if (strip) wrap.appendChild(strip);
     if (s.core2 && s.core2.month === 1) {

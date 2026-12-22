@@ -82,6 +82,8 @@ class FakeEl {
     (this._listeners[type] || []).slice().forEach(fn => fn({ type, target: this }));
   }
   click() { if (!this.disabled) this.dispatch('click'); }
+  querySelector(sel) { const cls = sel.replace(/^\./, '');
+    return walk(this).find(e => e.classList.contains(cls)) || null; }
 }
 function walk(el, out) {
   out = out || [];
@@ -103,7 +105,7 @@ function extract(src, name) {
 }
 const REAL_FNS = ['h', 'clear', 'mkBtn', 'cal', 'calYear', 'core2', 'muted',
   'bandTxt', 'perfRowEl', 'pendingAnnualSelfEval', 'openAnnualSelfEval',
-  'primaryActionState', 'nextButton', 'syncNextButton', 'step', 'openStart']
+  'primaryActionState', 'primaryClick', 'confirmSheet', 'nextButton', 'syncNextButton', 'step', 'openStart']
   .map(n => extract(app, n)).join('\n');
 
 /* ---- 世界搭建：真实函数 + 契约桩（sheet/render/存档/引擎） ---- */
@@ -282,7 +284,7 @@ async function main() {
         rec.ledger.length === 1 && rec.ledger[0].source === 'annual-self-eval',
         JSON.stringify(r.selfEval));
       check('述职后CTA回进入下月',
-        api.primaryActionState().text === '进入下月');
+        /^进入.月$/.test(api.primaryActionState().text));
       await sleep(400);   /* step 的 350ms 防连点 */
       api.nextButton().click();
       check('述职后点CTA正常进下月', rec.nextMonths === 1 &&
@@ -308,7 +310,7 @@ async function main() {
     fixture.annualReports[0].selfEval = { key: 'full', label: 'x' };
     const { api, rec } = makeWorld(fixture);
     check('已述职CTA进入下月',
-      (api.primaryActionState() || {}).text === '进入下月');
+      /^进入.月$/.test((api.primaryActionState() || {}).text || ''));
     let btn = null; try { btn = api.nextButton(); } catch (e) { /* 已在上段报 */ }
     if (btn) btn.click();
     check('已述职点CTA进月无弹窗', rec.nextMonths === 1 && rec.sheets.length === 0);

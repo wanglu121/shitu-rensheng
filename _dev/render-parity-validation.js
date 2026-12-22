@@ -26,15 +26,14 @@ function check(name, ok) {
 }
 
 /* 1. 稿面令牌（浅色）：红/墨/次级/描边/绿/金与设计稿 :root 一致 */
-for (const [token, val] of [['--red', '#e60012'], ['--ink', '#111111'],
-    ['--ink-3', '#8a8a8a'], ['--line', '#eeeeee'], ['--green', '#0a9d58'],
-    ['--gold', '#e8890c'], ['--seg', '#f2f2f2'], ['--seg-on', '#ffffff']]) {
+for (const [token, val] of [['--paper', '#FDF8EE'], ['--accent', '#9A6B42'],
+    ['--accent-deep', '#7C5230'], ['--accent-tint', '#EFC98F'],
+    ['--ink', '#2E2118'], ['--line', '#EFE0C8']]) {
   check('令牌 ' + token + '=' + val,
     new RegExp(token + ':\\s*' + val).test(noComments));
 }
 /* 暗色分段走令牌，不许再叠硬编码暗色覆盖块 */
-check('暗色 seg 令牌', /--seg:\s*#222222/.test(noComments) &&
-  /--seg-on:\s*#333333/.test(noComments));
+check('暗色 seg 令牌', /--seg:\s*#3A2C20/.test(noComments));
 check('无 arch-tabs 暗色硬编码覆盖',
   !/data-theme="dark"\] \.arch-tabs/.test(noComments));
 
@@ -121,12 +120,15 @@ function px(re) { /* 取最后一处（级联生效值，横屏分档在前不�
 const fabBtn = px(/\.fab-main \.btn \{ min-height: (\d+)px/);
 const tabH = px(/\.tabbar \{ order: 4; height: calc\((\d+)px/);
 check('页签栏 58px 对稿（实测 ' + tabH + '）', tabH === 58);
-check('事件页底部通栏+页签 =106px（实测 ' + (fabBtn + tabH) + '）',
-  fabBtn + tabH === 106);
-check('通栏无间隙无圆角与页签同层',
-  /\.fab-main \{ order: 3; padding: 0; background: var\(--card\); border-top: 1px solid var\(--line\); \}/.test(noComments) &&
-  /border-radius: 0;/.test(noComments) &&
-  /body:has\(\.fab-main:not\(\.fab-hidden\)\) \.tabbar \{ border-top: 0; \}/.test(noComments));
+check('悬浮胶囊 48px（实测 ' + fabBtn + '）', fabBtn === 48);
+check('悬浮胶囊替通栏（fixed 右下+999圆角+深阶焦糖）',
+  /\.fab-main \{ position: fixed;/.test(noComments) &&
+  /\.fab-main \.btn \{[^}]*border-radius: 999px/.test(noComments) &&
+  /background: var\(--accent-deep\)/.test(noComments));
+check('胶囊确认弹窗文案', /这个月就到这里？/.test(appJs) && /将自动交办或暂缓/.test(appJs));
+check('叙事行+人生刻度+月份大字', /narr-row/.test(appJs) && /life-scale/.test(appJs) &&
+  /ev-month-big/.test(evJs) && /quota-dots/.test(evJs));
+check('渐变只 hero 头图', (noComments.match(/linear-gradient/g) || []).length === 1);
 const mainJava = fs.readFileSync(path.join(ROOT,
   'platform/android/app/src/main/java/com/wanglu/shitu/MainActivity.java'), 'utf8');
 check('系统大字号封顶 115%',
@@ -134,13 +136,10 @@ check('系统大字号封顶 115%',
 check('CTA 非事件页隐藏（fab-hidden）',
   /\.fab-main\.fab-hidden \{ display: none; \}/.test(noComments) &&
   /fab-hidden/.test(appJs));
-check('CTA 在页签上方（order 3<4）',
-  /\.fab-main \{ order: 3;/.test(noComments) &&
-  /\.tabbar \{ order: 4;/.test(noComments));
+check('页签栏 order 4', /\.tabbar \{ order: 4;/.test(noComments));
 /* 7b. 个人页对稿防回归：裸四格大数值、历年考核卡、档案裸三钮、
  *     状态选择器不得再写永不匹配的后代式、资产副文案不挂同槽 */
-check('状态四格裸格大数值 21px',
-  /\.blk\[data-blk="status"\] \.ledger-cell \.ui-meter-val \{ font-size: 21px/.test(noComments));
+check('叙事行数值右对齐大字', /\.narr-val \{[^}]*text-align: right/.test(noComments));
 check('无永不匹配 .blk .card 后代选择器',
   !/\.blk\[data-blk="status"\] \.card \{/.test(noComments) &&
   !/display: contents; \}/.test(noComments.split('status')[1] || ''));
@@ -155,9 +154,9 @@ check('投票 pos 只给徽标',
   !/vote-row pos-/.test(evJs));
 check('事件抽屉有把手拖拽',
   (evJs.match(/sheet-grab/g) || []).length >= 1 && /dy > 70/.test(evJs));
-check('开局红钮钉底+学历两行卡',
+check('开局主钮钉底+学历两行卡',
   /start-foot/.test(appJs) && /edu-cost/.test(appJs) &&
-  /\.start-foot \.btn\.primary \{[^}]*background: var\(--red\)/.test(noComments));
+  /\.start-foot \.btn\.primary \{[^}]*background: var\(--accent-deep\)/.test(noComments));
 
 /* 8. 字号阶梯封顶（400dp 不松散）：fs-md 上限 14.5、fs-lg 上限 16.5 */
 check('字号阶梯封顶', /--fs-md: clamp\(13\.5px, 3\.9vw, 14\.5px\)/.test(noComments) &&

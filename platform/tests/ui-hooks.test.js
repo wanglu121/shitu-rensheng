@@ -120,7 +120,7 @@ function run() {
     !/renderReview|审查记录/.test(app) && /punishPeriodInfo/.test(app) &&
     /还剩 ' \+ remain \+ ' 个月/.test(app));
   t('考察结果快照可回看', /openInspectionResult/.test(app) && /上次考察结果/.test(app));
-  t('个人页指标四格不重复上级信任/班子', /ledgerDashboard\(\['rep', 'risk', 'achievement'\], health\)/.test(app) && !/lifeCard/.test(app));
+  t('个人页叙事四行不重复上级信任/班子', /function narrRow/.test(app) && /身体还撑得住/.test(app) && /点开流水/.test(app) && !/lifeCard/.test(app));
   t('设置入口带文字', /settings-label/.test(app) && /'设置'/.test(app));
   t('存档空位可存入且自动档置顶', /save-empty/.test(app) && /so\.auto/.test(app));
   t('会议沟通不二次扣亲办', !/chargeMeetingPrep/.test(ve));

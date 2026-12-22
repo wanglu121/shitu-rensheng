@@ -12,7 +12,7 @@ let fail = 0;
 function check(name, ok) { console.log((ok ? 'OK  ' : 'FAIL') + ' ' + name); if (!ok) fail++; }
 
 /* 静态接线 */
-check('白底黑字红点缀变量', /--paper: #ffffff/.test(css) && /--ink: #111111/.test(css) && /--red: #e60012/.test(css));
+check('奶油焦糖浅一档令牌', /--paper: #FDF8EE/.test(css) && /--accent: #9A6B42/.test(css) && /--accent-deep: #7C5230/.test(css));
 check('选姓96换一换+自定义', /换一换/.test(app) && /customSurname|surnameInput|自定义/.test(app));
 check('档案一行三入口直达', /arch-row3/.test(app) && /openCvSheet/.test(app) && /openDocsSheet/.test(app) && /openPunishRecords\(S\)/.test(app));
 check('事件底部抽屉', /function openEventDrawer/.test(ev) && /form: 'half', className: 'ev-drawer'/.test(ev));
@@ -20,7 +20,7 @@ check('滑动处置接真实选项', /function wrapSwipe/.test(ev) && /dispositi
 check('会议必办突发简报不滑', /ev\.isMeeting \|\| ev\.required/.test(ev) && /ev\.incident \|\| ev\.briefing/.test(ev));
 check('撤销快照且违规不给', /JSON\.stringify\(s\)/.test(ev) && /opt\.decide !== 'improper'/.test(ev) && /pendingOffer/.test(ev));
 check('项目置顶+事件会议子tab', /projectStrip\(s\)/.test(ev) && /\['events', '事件'/.test(ev) && /\['meetings', '会议'/.test(ev));
-check('必办CTA明示', /有必办须先定案/.test(app));
+check('必办胶囊明示', /先定必办/.test(app) && /blocking/.test(app));
 check('补缺组织通知弹窗无拒绝', /sheet\('组织通知', \{ form: 'popup' \}\)/.test(app) && /知悉，进入竞争/.test(app) && !/拒绝参加|放弃竞争/.test(app));
 check('竞争考察结果锁定', /locked: true/.test(app) && /竞争结果/.test(app));
 check('年终述职自评', /pendingAnnualSelfEval/.test(app) && /annual-self-eval/.test(app));
@@ -380,7 +380,7 @@ const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const bootSrc = fs.readFileSync(path.join(root, 'boot.js'), 'utf8');
 const mainJava = fs.readFileSync(path.join(root,
   'platform/android/app/src/main/java/com/wanglu/shitu/MainActivity.java'), 'utf8');
-check('季节底色不回奶油', !/#f3efe6/i.test(css) && /body\[data-season\]\s*\{\s*--paper:\s*#ffffff;?\s*\}/.test(css));
+check('季节底色奶油焦糖', /body\[data-season\]\s*\{\s*--paper:\s*#FDF8EE;?\s*\}/.test(css));
 check('身份卡无旧绿渐变/倾斜印', !/#0b332c|linear-gradient\(150deg|rotate\(3deg\)/.test(css));
 check('底栏子tab无旧橄榄灰', !/#9a967f|#6b6a5c|#e4c4bc/i.test(css));
 check('A层标题卡距360/400档', /\.workspace-title\s*\{\s*font-size:\s*23px;?\s*\}/.test(css) &&

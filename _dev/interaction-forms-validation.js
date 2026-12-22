@@ -52,7 +52,7 @@ const expect = [
 for (const [name, src, re] of expect) check(name, re.test(src));
 check('app.js 无 <select> 创建', !/h\('select'/.test(app));
 check('事件详情底部抽屉', /ev-drawer/.test(ev) && /ev-drawer/.test(css));
-check('进下月CTA底部常驻滚动区外', /\.fab-main \{[^}]*flex: none/.test(css) && /\.workspace-content \{[^}]*overflow-y: auto/.test(css));
+check('进月胶囊悬浮页签上方', /\.fab-main \{ position: fixed;/.test(css) && /bottom: calc\(72px/.test(css));
 check('抽屉选项一屏紧凑', /\.ev-inline \.opt-btn \{ min-height: 44px/.test(css));
 check('信息流不自动展开抢选感', !/firstPend/.test(ev) && /EV\.enterPage/.test(ev));
 check('办结高亮锚点', /justDoneUid = ev\.uid/.test(ev) && /evc-just-done/.test(css));
