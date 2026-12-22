@@ -2626,7 +2626,7 @@
    * ------------------------------------------------------------------------ */
   OF.apply = function (s, idx) {
     var pend = s.pendingOffer;
-    if (!pend) return null;
+    if (!pend || pend.consumed) return null;   /* 已消费候选池不可重武装（P1） */
     var c = pend.list[idx];
     if (!c) return null;
     if (c.contestLost) { OF.lastError = '该席位考察未胜出，已由胜出者补缺'; return null; }
@@ -2771,6 +2771,7 @@
     /* 科室配比池：轮岗/调动落地重抽一套，同条线时要求与原岗不同。 */
     if (ST.cfg.secRatio) ST.cfg.secRatio.assign(s, c.org || s.post.org, oldP.ratioMix);
     var disp = PP.display(s);
+    pend.consumed = true;   /* 消费戳：残留层闭包里的旧 pend 不得再落任命 */
     s.pendingOffer = null;
     if (pend.reason === '培训期考核不合格，转岗后继续培训' && s.perfPlan) {
       s.perfPlan.waitingOffer = false;

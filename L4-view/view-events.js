@@ -225,6 +225,14 @@
       .replace(/\u515a\u5458/g, '成员').replace(/\u515a\u7eaa/g, '纪律')
       .replace(/\u515a/g, '组织').replace(/\u4e2d\u56fd/g, '全国');
   }
+  /* 卡面摘要截断（外部报告 P2-3）：两行 line-clamp 在部分 WebView
+   * 不画省略号、DOM 文本也无标记，看着像硬切。JS 先截到约两行量
+   * 并补「…」，CSS clamp 只作宽度兜底；完整正文展开/详情仍在。 */
+  function summaryText(t) {
+    var out = cleanVisible(String(t || '')).trim();
+    if (out.length <= 52) return out;
+    return out.slice(0, 52).replace(/[，。；：、\s]+$/, '') + '…';
+  }
   /* 会议卡字段归一：matter.meeting.topic 是议题对象、proposer 未落字段，
    * 旧视图直拼出 [object Object] 且提出人永不显示。标题取实例 title
    * （会议名：议题），议题取 topic.title，提出人从正文「提出人是X」解析。 */
@@ -717,7 +725,7 @@
 
     head.appendChild(h('div', 'evc-title', cleanVisible(ev.title)));
     /* 展开时正文在选项区上方完整出现，卡面摘要与之重复，隐藏省一屏高度。 */
-    if (!done) head.appendChild(h('div', 'evc-sum', cleanVisible(ev.body)));
+    if (!done) head.appendChild(h('div', 'evc-sum', summaryText(ev.body)));
 
 
     var ft = h('div', 'evc-ft');

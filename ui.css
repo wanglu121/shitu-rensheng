@@ -8,7 +8,8 @@ input[type="text"], input[type="number"], select, textarea {
 }
 input[type="text"], input[type="number"], textarea { -webkit-appearance: none; appearance: none; }
 input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--red); }
-details > summary { -webkit-tap-highlight-color: transparent; }
+details > summary { -webkit-tap-highlight-color: transparent; min-height: 44px; } /* 热区 P2-5：折叠行整行可点至少 44 高 */
+label:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; animation: none !important; transition: none !important; }

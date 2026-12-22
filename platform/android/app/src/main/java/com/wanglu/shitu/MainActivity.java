@@ -88,9 +88,9 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(true);
         // 系统大字号封顶 115%（2026-12-22 wang 定：不能太大）：
         // WebView 默认按系统 fontScale 全量缩放，大字号档会把固定版式
-        // 撑溢出；封顶后仍比标准档大一号，但不破一屏布局。
-        float fontScale = getResources().getConfiguration().fontScale;
-        s.setTextZoom(Math.min(115, Math.round(fontScale * 100)));
+        // 撑溢出；封顶后仍比标准档大一号，但不破一屏布局。封顶内
+        // （如 1.15 档）必须真响应，125/150 档只到 115（外部报告 P2-4）。
+        applyTextZoom(getResources().getConfiguration().fontScale);
         // 固定版式游戏：关缩放，防捏合缩放的合成层缩放残留与误触放大。
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
@@ -194,6 +194,21 @@ public class MainActivity extends Activity {
         }
 
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    /** 系统字号 → WebView textZoom，封顶 115%。页面 CSS 不再写
+     * -webkit-text-size-adjust:100% 压制它（app.css body 注释）。 */
+    private void applyTextZoom(float fontScale) {
+        if (web == null) return;
+        web.getSettings().setTextZoom(Math.min(115, Math.round(fontScale * 100)));
+    }
+
+    /** 运行中改系统字号：manifest 已把 fontScale 列入 configChanges，
+     * Activity 不重建（不丢 WebView 状态），这里重读并封顶应用。 */
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyTextZoom(newConfig.fontScale);
     }
 
     /** 状态栏/导航栏使用默认系统外观（浅色模式深色文字、深色模式浅色文字），

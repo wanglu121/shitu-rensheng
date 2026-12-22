@@ -187,6 +187,19 @@ function main() {
   ok(save.verify(8).ok === false, '空槽位 verify 不冒充通过');
   ok(save.verify(99).ok === false, '非法槽位 verify 不冒充通过');
 
+  /* ⑥b P3-5：缺 _named 但已有生涯数据的档读回视为已立名，不重弹；
+   * 真新档（未入职 0 月）不推断，立名屏照常。 */
+  const namedless = copy(base);
+  delete namedless._named;
+  namedless.entry = Object.assign({}, namedless.entry, { accepted: true });
+  namedless.stats = Object.assign({}, namedless.stats, { months: 14 });
+  check(save.importText(save.exportText(namedless), 4), true, '缺 _named 的生涯档可导入');
+  check(save.slotRead(4)._named, true, '有生涯数据缺 _named 读回推断已立名');
+  const freshNamedless = E.newRun(424242, { education: 'bachelor' });
+  delete freshNamedless._named;
+  check(save.importText(save.exportText(freshNamedless), 5), true, '真新档可导入');
+  ok(!save.slotRead(5)._named, '真新档缺 _named 不推断（仍弹立名）');
+
   /* ⑦ 读回档可继续推进（不抛错） */
   const cont = save.slotRead(0);
   assert.doesNotThrow(() => E.nextMonth(cont), '读回的合法档可继续推进月份');

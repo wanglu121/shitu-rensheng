@@ -524,21 +524,60 @@ async function handlePanel(seen) {
     const lv0 = S().lv;
     cta().click(); await sleep(80);
     eq(title(top()), '组织通知', '补缺/考察先弹组织通知（非常驻按钮）');
-    clickBtn('知悉', top()); await sleep(80);
+    /* P1 回归（外部报告 2026-12-22）：连点「知悉」不得叠多层锁定考察结果。
+     * dispatchEvent 模拟退场 inert 前已排队的连点（绕过 disabled/inert，
+     * 只验处理函数自身的防重入，不靠指针层拦截假绿）。 */
+    const knowBtn = findBtn('知悉', top());
+    ok(knowBtn, '知悉按钮存在');
+    knowBtn.click();
+    knowBtn.dispatchEvent({ type: 'click', bubbles: true });
+    knowBtn.dispatchEvent({ type: 'click', bubbles: true });
+    await sleep(80);
     ok(/考察结果|竞争结果/.test(title(top())), '知悉后看考察结果');
     ok(top().getAttribute('data-locked'), '考察结果屏锁定，须去择岗');
-    clickBtn('去择岗', top()); await sleep(80);
+    eq(panels().filter(p => /考察结果|竞争结果/.test(title(p))).length, 1,
+      '连点知悉只出一层考察结果（单例）');
+    /* P2-1 回归：连点「去择岗」不得叠多层择岗弹窗，任命后残留层不清场。 */
+    const goBtn = findBtn('去择岗', top());
+    ok(goBtn, '去择岗按钮存在');
+    goBtn.click();
+    goBtn.dispatchEvent({ type: 'click', bubbles: true });
+    goBtn.dispatchEvent({ type: 'click', bubbles: true });
+    goBtn.dispatchEvent({ type: 'click', bubbles: true });
+    await sleep(80);
     ok(/择岗/.test(title(top())), '考察后进择岗屏');
+    eq(panels().filter(p => /择岗|选 1/.test(title(p))).length, 1,
+      '连点去择岗只出一层择岗弹窗（单例）');
     const row = btns(top()).find(b => b.classList.contains('offer-row'));
     ok(row, '择岗候选行存在');
-    row.click(); await sleep(80);
+    row.click();
+    row.dispatchEvent({ type: 'click', bubbles: true });
+    row.dispatchEvent({ type: 'click', bubbles: true });
+    await sleep(80);
     eq(title(top()), '确认去向', '选岗二次确认');
-    clickBtn('确定', top()); await sleep(120);
+    eq(panels().filter(p => title(p) === '确认去向').length, 1,
+      '连点候选行只出一层确认弹窗（单例）');
+    const yesBtn = findBtn('确定', top());
+    ok(yesBtn, '确认去向确定按钮存在');
+    yesBtn.click();
+    yesBtn.dispatchEvent({ type: 'click', bubbles: true });
+    await sleep(120);
     eq(title(top()), '任免通知', '择岗后下发任免文书');
     ok(!S().pendingOffer, '任命后待择岗清除');
     ok(S().lv > lv0, '晋升职级落地');
+    const lv1 = S().lv;
     clickBtn('确认·就任', top()); await settle();
-    eq(panels().length, 0, '任免文书关得掉');
+    eq(panels().length, 0, '任命流程结束清残留层（无择岗/考察残层）');
+    /* P1 残留层重武装回归：任命生效后，旧知悉/去择岗/候选行/确定的
+     * 排队连点不得重新武装候选池白拿第二次晋升（绕年限）。 */
+    knowBtn.dispatchEvent({ type: 'click', bubbles: true });
+    goBtn.dispatchEvent({ type: 'click', bubbles: true });
+    row.dispatchEvent({ type: 'click', bubbles: true });
+    yesBtn.dispatchEvent({ type: 'click', bubbles: true });
+    await sleep(150);
+    eq(panels().length, 0, '残留层连点不再弹择岗/确认');
+    ok(!S().pendingOffer, '残留层连点不重新武装候选池');
+    eq(S().lv, lv1, '残留层连点不白拿第二次晋升');
   }
 
   /* ---- ⑥ 审查 / 突发强制触发 ---- */

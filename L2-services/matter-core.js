@@ -447,8 +447,12 @@ matters: [], projects: []
       out = out.replace(pair.re, pair.cn);
     });
     /* form 后缀后常跟座位透镜括号（…:appeal（区县与市直部门·…）），
-     * 旧正则只认冒号/结尾，英文 form 就漏进回访标题与选项。 */
-    out = out.replace(/[:：](appeal|audit|supervision|capacity|standard|oldaccount|order|account|accept|auth|people|resource|direction|rules|personnel|accountability|acceptance|chairman|premier)(?=[:：（]|$)/g, '');
+     * 也常被 decisionObject 拼接成「…:appeal怎么定」（外部报告 P2-2）：
+     * 后跟中文同样是内部形态后缀，整段剥掉，只认英文词边界。 */
+    out = out.replace(/[:：](appeal|audit|supervision|capacity|standard|oldaccount|order|account|accept|auth|people|resource|direction|rules|personnel|accountability|acceptance|chairman|premier)(?![A-Za-z])/g, '');
+    /* 残留半角冒号（中央座位透镜「对象:定方向」等拼接串）统一全角；
+     * 数字间冒号（时刻类）不动。 */
+    out = out.replace(/([^0-9]):(?=[^0-9]|$)/g, '$1：');
     /* 座位/范围后缀（市·人力资源科员）（区县与市直部门·核实清单后报送）
      * 是内部定位字段，不进玩家可见标题/对象名。 */
     out = out.replace(/（[^）]*·[^）]*）/g, '');
@@ -729,6 +733,33 @@ matters: [], projects: []
     'disposition-return': '这事还没完，交办出去的活要回报，办成什么样还得再看。'
   };
   MC.FORESHADOW_PRIORITY = Object.keys(MC.FORESHADOW_LINES);
+  /* 后果类型中文名（外部报告 P2-2）：kind 是内部枚举，但到期原因串
+   * 进五本账流水详情上屏（「后果到期：implementation-close」），
+   * 凡写进 reason/history 的一律走这里换中文，未知类型兜底不露英文。 */
+  MC.CONSEQUENCE_LABELS = {
+    'deferred-escalated-close': '拖延账被上级收走',
+    'deferred-followup': '拖延事项回箱',
+    'aggressive-backlash': '强推反弹',
+    'delayed-decision': '延期发酵',
+    'meeting-deferred': '会议缓议后续',
+    'authorization-retry': '授权重议',
+    'authorization': '授权程序',
+    'implementation-close': '强推落地转监测',
+    'team-meeting-fallout': '会议未过余波',
+    'team-meeting-retry': '议题缓议再上会',
+    'team-meeting-followup': '决议督办',
+    'team-meeting-close': '会议决议办结',
+    'linkage-next': '联动下一环',
+    'temptation-exposure': '人情账暴露核查',
+    'resource-contest': '资源排序余波',
+    'disposition-return': '交办回报',
+    'verification-close': '核验办结',
+    'verification': '核验结果',
+    'escalation-close': '升级事项办结'
+  };
+  MC.consequenceLabel = function (kind) {
+    return MC.CONSEQUENCE_LABELS[kind] || '后续事项';
+  };
   MC.foreshadowLine = function (kind) {
     return MC.FORESHADOW_LINES[kind] || null;
   };

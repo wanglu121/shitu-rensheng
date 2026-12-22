@@ -2261,7 +2261,7 @@
           { role: 'counterparty', name: c.opponent }],
         context: { object: c.object, opponent: c.opponent, resource: c.resource,
           sticking: c.sticking, deadlineText: c.deadlineText || '本月内',
-          decisionObject: c.object + '怎么定',
+          decisionObject: I.cleanObjectText(c.object) + '怎么定',
           form: 'state-' + c.trigger + (c.formVariant ? '-' + c.formVariant : '') },
         team: MC.isLeadershipProfile(profile) || dual || gaopei ?
           { kind: 'state-' + c.trigger, memberRole: c.npc && c.npc.role || null } : null,

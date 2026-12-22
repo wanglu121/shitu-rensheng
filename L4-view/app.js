@@ -1084,9 +1084,15 @@
     sh.body.appendChild(card);
     sh.body.appendChild(muted('结果快照只保留结论、排序与长短板，不展示精确评分。'));
     if (S.pendingOffer && S.pendingOffer.list && S.pendingOffer.list.length) {
-      var goChoose = mkBtn('primary', '去择岗（候选池 ' + S.pendingOffer.list.length + ' 个岗位）', 'wide');
+      var pend0 = S.pendingOffer;
+      var goChoose = mkBtn('primary', '去择岗（候选池 ' + pend0.list.length + ' 个岗位）', 'wide');
+      var goChooseDone = false;
       goChoose.addEventListener('click', function () {
-        S.pendingOffer.flowStage = 'choose';
+        /* 连点一次 + 候选池已消费/换轮时不碰新池、不抛空引用。 */
+        if (goChooseDone) return;
+        goChooseDone = true; goChoose.disabled = true;
+        if (S.pendingOffer !== pend0) { sh.close(); return; }
+        pend0.flowStage = 'choose';
         scheduleSave(); sh.close(); openOffer();
       });
       sh.body.appendChild(goChoose);
@@ -2130,6 +2136,24 @@
 
   function sheet(title, opts) {
     opts = opts || {};
+    /* 单例浮层（外部报告 P1/P2-1，2026-12-22）：opts.key 标识同类流程屏
+     * （组织通知/考察结果/择岗/确认去向），同 key 未关闭层已在栈上时直接
+     * 复用、绝不叠第二层——连点排队、CTA 重拉、定时重弹都只生效一次。
+     * opts.owner 为流程状态对象（pendingOffer）：同 key 但 owner 已换
+     * （上一轮残留层）则先关残留再开新层，不把旧流程的屏复用给新一轮。
+     * 复用时 inst.reused=true，调用方据此跳过重复建内容。 */
+    if (opts.key) {
+      var sameKey = sheetStack.filter(function (x) {
+        return x.key === opts.key && !x.closed;
+      });
+      for (var ski = 0; ski < sameKey.length; ski++) {
+        if (!opts.owner || sameKey[ski].owner === opts.owner) {
+          sameKey[ski].reused = true;
+          return sameKey[ski];
+        }
+        sameKey[ski].close();   /* 上一轮残留层：清掉再开本轮 */
+      }
+    }
     var level = opts.level || 'L4';
     var defs = (opts.panes && opts.panes.length) ? opts.panes : null;
     var trigger = opts.trigger || document.activeElement;      /* 打开前的焦点，关闭时还原 */
@@ -2139,6 +2163,7 @@
      * 遮罩、焦点陷阱与 Esc 由官方组件自带；.cfg-sheet 仍作内容壳，样式契约不变。 */
     var mask = h('div', 'cfg-panel form-' + (opts.form || 'half'));
     if (opts.locked) mask.setAttribute('data-locked', '1');
+    if (opts.key) mask.setAttribute('data-sheet-key', opts.key);
     mask.setAttribute('data-level', level);
     var sheetEl = h('div', 'cfg-sheet');
     sheetEl.setAttribute('data-level', level);
@@ -2222,6 +2247,7 @@
     var inst = {
       mask: mask, sheet: sheetEl, head: head, body: firstPane, foot: footEl,
       panes: paneMap, closed: false, trigger: trigger,
+      key: opts.key || null, owner: opts.owner || null, reused: false,
       /* 同一浮层内列表→原件等形态切换（档案列表半屏、文书原件整页）：
        * 只换 mask 形态类，不重开浮层，返回列表时切回。 */
       setForm: function (form) {
@@ -2313,10 +2339,19 @@
      * 同样只按 .cfg-panel 取，不带属性选择器。 */
     var existing = document.querySelectorAll('.cfg-panel');
     if (existing.length >= 3) {
-      var last = existing[existing.length - 1];
-      var lx = last.querySelector('.st-x');
-      if (lx) lx.click();
-      else if (last.parentNode) last.parentNode.removeChild(last);
+      /* 锁定层（考察结果等流程屏）不被层级上限挤掉：无 .st-x 时旧逻辑
+       * 直接 removeChild 摘 DOM，锁定语义被绕过、栈与 DOM 还不一致。
+       * 只挤最顶层非锁定层；全是锁定层时宁可超层（单例已防同类叠层）。 */
+      var evict = null;
+      for (var exi = existing.length - 1; exi >= 0; exi--) {
+        if (!existing[exi].getAttribute('data-locked') &&
+            !existing[exi].classList.contains('closing')) { evict = existing[exi]; break; }
+      }
+      if (evict) {
+        var lx = evict.querySelector('.st-x');
+        if (lx) lx.click();
+        else if (evict.parentNode) evict.parentNode.removeChild(evict);
+      }
     }
     sheetStack.push(inst);
 
@@ -2338,10 +2373,23 @@
   /* ---------------- 原生 confirm/alert/prompt 替代（统一 sheet 模态） ----------------
    * WebView（尤其 Android）可能禁用/不返回 prompt，原生 dialog 也破坏纸墨风一致性，
    * 故全部迁到应用内 sheet 模态（2026-11-09）。导入存档原依赖 prompt，现改弹窗内文本域。 */
+  /* 择岗流程清场（P2-1）：任命生效/流程结束时关掉本流程全部残留层
+   * （通知/考察结果/择岗/确认去向），只留任免文书或主屏。残留层闭包
+   * 持有已消费的 pendingOffer，留着就能点「去择岗」重新武装候选池。 */
+  var OFFER_SHEET_KEYS = ['offer-notice', 'offer-result', 'offer-posts', 'offer-confirm'];
+  function closeOfferSheets(except) {
+    sheetStack.slice().forEach(function (inst) {
+      if (inst !== except && OFFER_SHEET_KEYS.indexOf(inst.key) >= 0) inst.close();
+    });
+  }
+
   function confirmSheet(title, msg, onYes, opts) {
     opts = opts || {};
-    /* onClose 透传 sheet：✕/Esc/遮罩关闭也回调，不只取消/确定两钮。 */
-    var sh = sheet(title, { form: 'popup', onClose: opts.onClose });
+    /* onClose 透传 sheet：✕/Esc/遮罩关闭也回调，不只取消/确定两钮。
+     * key/owner 透传单例：同流程确认连点只出一层。 */
+    var sh = sheet(title, { form: 'popup', onClose: opts.onClose,
+      key: opts.key, owner: opts.owner });
+    if (sh.reused) return sh;
     sh.body.appendChild(h('div', 'sheet-msg', msg));
     var row = h('div', 'sheet-btns');
     var no = mkBtn('ghost', opts.noText || '取消');
@@ -5690,12 +5738,19 @@
          * 也不做常驻按钮/横幅。关掉弹窗不解除，CTA 仍会重拉本通知。 */
         var seniorNotice = pend.seniorYear != null ||
           !!(contest && contest.items && contest.items.length);
-        var nsh = sheet('组织通知', { form: 'popup' });
+        var nsh = sheet('组织通知', { form: 'popup', key: 'offer-notice', owner: pend });
+        if (nsh.reused) return;
         nsh.body.appendChild(h('p', 'ui-note', seniorNotice
           ? '本轮补缺空缺已经核实，你已进入候选范围。先参加竞争考察，名次定了再择岗。'
           : '组织已对你进行晋升考察。考察结果已经形成，知悉后查看结果并择岗。'));
         var know = mkBtn('primary', seniorNotice ? '知悉，进入竞争' : '知悉，查看考察结果', 'wide');
+        var knowDone = false;
         know.addEventListener('click', function () {
+          /* 连点只生效一次（P1）：排队连点在退场 inert 前派发也只认首击；
+           * 本轮候选池已被消费（残留层）时只关层、不再开考察结果。 */
+          if (knowDone) return;
+          knowDone = true; know.disabled = true;
+          if (S.pendingOffer !== pend) { nsh.close(); return; }
           pend.noticeSeen = true;
           scheduleSave();
           nsh.close();
@@ -5711,9 +5766,13 @@
   }
   /* 13a 补缺竞争 / 14 考察结果：只出名次与长短板，不列岗位。 */
   function openCompetitionResult(pend, contest) {
+    /* 候选池已消费/已换轮（残留层连点）不得再开结果屏重新武装（P1）。 */
+    if (!pend || S.pendingOffer !== pend) return;
     var senior = pend.seniorYear != null ||
       !!(contest && contest.items && contest.items.length);
-    var sh = sheet(senior ? '高层补缺 · 竞争结果' : '晋升考察结果', { form: 'full', locked: true });
+    var sh = sheet(senior ? '高层补缺 · 竞争结果' : '晋升考察结果',
+      { form: 'full', locked: true, key: 'offer-result', owner: pend });
+    if (sh.reused) return;
     var tip = h('div', 'muted'); tip.classList.add('u-note');
     tip.textContent = senior
       ? '先竞争定名次。名次已定，点下方「去择岗」再看本轮可任命的岗位。'
@@ -5757,7 +5816,13 @@
       } catch (e) {}
     }
     var go = mkBtn('primary', '去择岗（候选池 ' + pend.list.length + ' 个岗位）', 'wide');
+    var goDone = false;
     go.addEventListener('click', function () {
+      /* 连点只生效一次（P2-1）；任命已生效的残留层点去择岗只关层，
+       * 不得凭闭包里的旧 pend 重新打开候选池（P1 白拿第二次晋升）。 */
+      if (goDone) return;
+      goDone = true; go.disabled = true;
+      if (S.pendingOffer !== pend) { sh.close(); return; }
       pend.flowStage = 'choose';
       scheduleSave();
       sh.close();
@@ -5768,6 +5833,8 @@
   }
   /* 13b 择岗：只列岗位，确认后下发任命文书（15）。 */
   function openOfferPosts(pend, contest) {
+    /* 同上：已消费/已换轮的候选池不许再开择岗屏。 */
+    if (!pend || S.pendingOffer !== pend) return;
     var PP = ST.svc.postpath;
     var trainingMove = pend.reason === '培训期考核不合格，转岗后继续培训';
     var idlePlacing = pend.type === 'idle' || pend.placement === 'idle';
@@ -5776,7 +5843,9 @@
     var senior = pend.seniorYear != null;
     var title = senior ? (idleRankUp ? '高层晋升 · 闲职安置' : '择岗 · 高层实缺') :
       trainingMove ? '培训转岗' : idleRankUp ? '晋升·闲职安置' : ST.svc.offers.label(pend.type);
-    var sh = sheet(title + (!senior || pend.list.length > 1 ? '（' + pend.list.length + ' 选 1）' : ''), { form: 'full' });
+    var sh = sheet(title + (!senior || pend.list.length > 1 ? '（' + pend.list.length + ' 选 1）' : ''),
+      { form: 'full', key: 'offer-posts', owner: pend });
+    if (sh.reused) return;
     var tip = h('div', 'muted');
     tip.classList.add('u-note');
     /* ⑦ 晋升只显示具体职位，不显示「含量」（pv / 部门核心度 / 平台比较）；
@@ -5826,19 +5895,28 @@
         ' · ' + cleanVisible(c.transitionReason || '按任职条件安排')));
       b.appendChild(sup);
       b.addEventListener('click', function () {
+        /* 残留择岗层（候选池已消费/已换轮）点候选行只清场，不开确认、
+         * 不走 apply 失败分支重新生成候选池（P1 重武装根源）。 */
+        if (S.pendingOffer !== pend) { sh.close(); render(); return; }
         confirmSheet('确认去向', '选定「' + CS.main + '」即下发任免通知，不可撤销。确定？', function () {
+        /* 确认期间候选池已被消费（连点/残留确认）：直接清场，
+         * 绝不把「已消费」误判为复核失败去 makePending 新池。 */
+        if (S.pendingOffer !== pend) { closeOfferSheets(); render(); return; }
         var r = ST.svc.offers.apply(S, i);
         if (!r) {
+          /* 只有本轮活池复核失败才重新生成合法去向；清池也只清本轮，
+           * 不误杀期间新生成的一轮 pendingOffer。 */
           pushLog('该去向未通过任职复核：' + (ST.svc.offers.lastError || '岗位信息已变化') +
             (senior ? '。本轮不再另派岗位。' : '，已重新生成合法去向。'));
-          S.pendingOffer = null;
+          if (S.pendingOffer === pend) S.pendingOffer = null;
           if (!senior) { ST.svc.offers.makePending(S, pend.type); if (S.pendingOffer) S.pendingOffer.flowStage = 'choose'; }
           scheduleSave();
-          sh.close(); render(); if (S.pendingOffer) openOffer();
+          closeOfferSheets(); render(); if (S.pendingOffer) openOffer();
           return;
         }
         scheduleSave();
-        sh.close();
+        /* 任命生效即清本流程全部残留层（P2-1），只留随后打开的任免文书。 */
+        closeOfferSheets();
         /* 年限锚点已在 offers.apply 里盖章，这里立刻把新读数与申请通道状态喊出来 */
         var nt = tenureNote(r ? (r.type || pend.type) : pend.type);
         if (nt) pushLog(nt);
@@ -5853,7 +5931,7 @@
             : (ST.svc.appoint ? ST.svc.appoint.appointPack(S, r.offer, r.type || pend.type) : null);
           if (pack) openAppoint(pack, nt);
         }
-        });
+        }, { key: 'offer-confirm', owner: pend });
       });
       sh.body.appendChild(b);
     });
@@ -5897,7 +5975,8 @@
   /* ---------------- 3.6 任命红头文件 ---------------- */
   function openAppoint(pack, note) {
     var AP = ST.svc.appoint;
-    var sh = sheet('任免通知', { form: 'full' });
+    var sh = sheet('任免通知', { form: 'full', key: 'offer-appoint', owner: pack });
+    if (sh.reused) return;
 
     var tip = h('div', 'muted');
     tip.classList.add('u-note');
@@ -5959,12 +6038,16 @@
     var footRow = h('div');
     footRow.style.cssText = 'margin-top: var(--st-sp-8);display:flex;gap: var(--st-sp-8);';
     var ok = mkBtn('primary', '确认·就任');
+    var okDone = false;
     ok.addEventListener('click', function () {
+      if (okDone) return;
+      okDone = true; ok.disabled = true;
       /* 红头文件已在 offers.apply（服务层落地处）生成并归档（2026-11-09 定规：
        * 晋升、重用、轮岗不管谁发起，玩家择岗落定即入档完整红头）——
        * 这里只收文书、不再重复归档，否则档案里每份文件出现两遍。 */
       scheduleSave();
       sh.close();
+      closeOfferSheets();   /* 流程结束清残留层（P2-1 兜底清场） */
       /* pushLog 必须在 render 之前——之前写在 render 之后，这条「任命生效」
        * 要等下一次渲染才出现，等于当场看不见（顺带修掉）。 */
       pushLog('任命生效：' + (pack.title || '') + '（已归档 ' + (pack.files || []).length + ' 份）');

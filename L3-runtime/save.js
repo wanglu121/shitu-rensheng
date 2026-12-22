@@ -569,6 +569,13 @@
 
   function prepare(s) {
     if (!s || typeof s !== 'object') return null;
+    /* 立名标记推断（外部报告 P3-5）：导入/导出整档 JSON 本不丢 _named，
+     * 但旧档、引擎直建档或标记缺失的档已有生涯进度时，重弹立名屏会
+     * 让玩家被迫改名。已入职/已推进月份/核心已走过首月即视为已立名；
+     * 真新档（未入职、0 月）仍正常弹立名。 */
+    if (!s._named && ((s.entry && s.entry.accepted) ||
+        (s.stats && s.stats.months > 0) ||
+        (s.core2 && s.core2.month > 1))) s._named = true;
     /* 本地读档遇 core2 缺失/损坏：不再静默重置——挂 _saveNotice 由 UI 明示，
      * 事务账按当前岗位重建，人事/资产/履历保留。导入路径则直接拒绝（见 importText）。 */
     var c2p = core2Problem(s);

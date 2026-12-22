@@ -434,7 +434,7 @@
     .forEach(function (c) {
       c.status = 'fired'; c.firedMonth = core.month;
       var payload = c.payload || {}, origin = c.originMatterId && MC.findMatter(core, c.originMatterId);
-      if (payload.effects) MC.applyEffects(core, origin || { title: c.kind, weight: 0.5 }, { label: '后果到期', effects: payload.effects }, { source: 'consequence-due', reason: (origin ? origin.title : c.kind) + '后果到期：' + c.kind });
+      if (payload.effects) MC.applyEffects(core, origin || { title: c.kind, weight: 0.5 }, { label: '后果到期', effects: payload.effects }, { source: 'consequence-due', reason: (origin ? origin.title : MC.consequenceLabel(c.kind)) + '后果到期：' + MC.consequenceLabel(c.kind) });
       if (payload.linkageNext) {
         c.createdMatterId = MC.createLinkageRing(core, payload.linkageNext).id;
       }
@@ -592,7 +592,7 @@
       if (payload.transitionMatterId && payload.to) {
         var tm = MC.findMatter(core, payload.transitionMatterId);
         if (tm) {
-          var transR = MC.transition(core, tm, payload.to, '后果到期：' + c.kind);
+          var transR = MC.transition(core, tm, payload.to, '后果到期：' + MC.consequenceLabel(c.kind));
           c.transitionResult = { ok: !!(transR && transR.ok), matterId: tm.id,
             to: payload.to, error: transR && transR.error || null };
         }
@@ -1075,7 +1075,7 @@
       return { uid: uid, tplId: 'core2.' + matter.seedId, title: displayTitle, body: displayBody,
         bodyFull: matter.title + '｜' + matter.body + (matter.authorization ?
           '｜授权程序：' + matter.authorization.meetingName + '，' +
-          matter.authorization.participants.map(function (x) { return x.title + ':' + x.position; }).join('，') : ''),
+          matter.authorization.participants.map(function (x) { return x.title + '：' + x.position; }).join('，') : ''),
         source: matter.interrupt ? 'incident' : isMajor ? 'key' : 'own', cluster: 'livelihood',
         incident: !!matter.interrupt,
         suddenCategory: matter.sudden ? matter.sudden.category : null,

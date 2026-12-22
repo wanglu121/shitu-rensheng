@@ -225,6 +225,17 @@ eq(loaded.bad, [], '按 index.html 顺序加载无错误');
   eq(MC.foreshadowLine('verification-close'), null, '例行办结无伏笔句');
   eq(MC.foreshadowLine('disposition-return'), MC.FORESHADOW_LINES['disposition-return'],
     '交办回报有伏笔句');
+  /* P2-2：decisionObject 拼接串与后果枚举不得英文/半角冒号上屏 */
+  eq(MC.cleanObjectText('救助名单:appeal怎么定'), '救助名单怎么定',
+    'decisionObject 的 :appeal 后跟中文也要剥');
+  eq(MC.cleanObjectText('张三救助grab:auth怎么定'), '张三救助抢盘子怎么定',
+    'action+form 拼接串换中文并剥 form');
+  eq(MC.cleanObjectText('省份考核:定方向怎么定'), '省份考核：定方向怎么定',
+    '半角冒号拼接串统一全角');
+  eq(MC.consequenceLabel('implementation-close'), '强推落地转监测',
+    '后果 kind 上屏走中文名');
+  ok(!/[A-Za-z]/.test(MC.consequenceLabel('unknown-kind')),
+    '未知后果 kind 兜底不露英文');
 }
 
 console.log(checks + '/' + checks + ' PASS：新事务核心契约（账本/状态机/项目/堵门/存档/长跑/回执伏笔）');
