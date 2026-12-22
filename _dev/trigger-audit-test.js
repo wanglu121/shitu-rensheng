@@ -726,6 +726,51 @@ async function handlePanel(seen) {
     await closeAll();
   }
 
+  /* ---- ⑧b 入口链自动弹窗：重开/mount 与读档同一入口 ----
+   * 审查/突发/述职进游戏即按 blockingPriority 弹最高阻断（此前 mount
+   * 只弹择岗、读档只弹审查/择岗）。突发 incidentShown=true（杀进程时
+   * 弹窗未处置）重开必须重弹。 */
+  if (!S().over && !S().pendingOffer) {
+    const inst2 = ST.svc.gen.instances(S()).filter(e => !e.briefing && !e.incident)[0];
+    const item2 = S().monthEvents.items.find(i => i.uid === inst2.uid);
+    item2.incident = true; item2.required = true;
+    S().monthEvents.incidentQueue = [inst2.uid];
+    S().monthEvents.incidentShown = true; /* 模拟上次已弹未处置就杀进程 */
+    S().pendingReview = ST.svc.punish.makeReview(S());
+    ok(ST.view.app.popTopBlockingOnEntry(0), '入口链审查+突发叠加有弹窗');
+    await sleep(80);
+    eq(title(top()), '组织审查', '入口链只弹最高阻断（审查高于突发）');
+    btns(top()).find(b => b.textContent.includes('全部交代')).click();
+    await sleep(120); await closeAll();
+    /* 审查处置已把当月突发顺延下月（队列清空，正确行为）；重新注入
+     * 未处置突发验入口链重弹。 */
+    S().monthEvents.incidentQueue = [inst2.uid];
+    S().monthEvents.incidentShown = true;
+    ok(ST.view.app.popTopBlockingOnEntry(0), '入口链审查清除后突发弹窗');
+    await sleep(80);
+    ok(btns(top()).some(b => b.classList.contains('opt-btn')),
+      '突发已弹未处置重开重弹（incidentShown 不挡入口链）');
+    btns(top()).find(b => b.classList.contains('opt-btn')).click();
+    await sleep(120); await closeAll();
+    ok(!ST.view.events.incidentPending(S()), '入口链突发处置后阻断解除');
+    /* 述职：1 月 + 上年报告未自评 → 入口链弹述职 */
+    const date0 = { y: S().date.y, m: S().date.m };
+    const reports0 = S().annualReports;
+    S().date.m = 1;
+    S().annualReports = [{ year: S().date.y - 1,
+      perf: { score: 80, band: 'good' }, duties: { count: 40, personal: 20 } }];
+    ok(ST.view.app.popTopBlockingOnEntry(0), '入口链述职待办有弹窗');
+    await sleep(80);
+    ok(/年度述职/.test(title(top())), '入口链述职弹窗触发');
+    btns(top()).find(b => b.textContent.includes('成绩问题都摆上台面')).click();
+    await sleep(120); await closeAll();
+    ok(!!S().annualReports[0].selfEval, '入口链述职处置后归档');
+    S().date.y = date0.y; S().date.m = date0.m; S().annualReports = reports0;
+    item2.incident = false; item2.required = false;
+    S().monthEvents.incidentQueue = [];
+    await settle(); await tab('home'); await settle();
+  }
+
   /* ---- ⑨ 家业：相亲 / 休整 / 股票 ---- */
   if (!S().over) {
     S().age = Math.max(S().age, 26);

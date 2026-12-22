@@ -1923,6 +1923,30 @@
     return true;
   }
 
+  /* 进游戏入口链（重开 mount / 读档恢复）统一自动弹窗：按
+   * blockingPriority 真源只弹最高阻断——审查/突发/择岗/述职进游戏
+   * 即弹，不再靠玩家自己找 CTA+横幅（此前 mount 只弹择岗、读档只弹
+   * 审查/择岗，审查/突发/述职重开后不弹）。必办无弹窗形态（事件页
+   * 重卡+胶囊直达），局终不弹。突发重开重弹：incidentShown 只防
+   * 同月进月重复弹，杀进程时弹窗未处置的突发进游戏必须再弹。 */
+  function popTopBlockingOnEntry(delay) {
+    if (!S || S.over) return false;
+    var top = blockingPriority(S);
+    var ms = delay == null ? 300 : delay;
+    if (top === 'review' && V.events && V.events.openReview) {
+      setTimeout(function () { V.events.openReview(S, onEventChanged); }, ms);
+      return true;
+    }
+    if (top === 'incident' && V.events && V.events.openIncident) {
+      if (S.monthEvents) S.monthEvents.incidentShown = true;
+      setTimeout(function () { V.events.openIncident(S, null, onEventChanged); }, ms);
+      return true;
+    }
+    if (top === 'offer') { setTimeout(openOffer, ms); return true; }
+    if (top === 'annual') { setTimeout(openAnnualSelfEval, ms); return true; }
+    return false;
+  }
+
   /* ---------------- 通用浮层（统一工厂） ----------------
    * 收口此前散落的多套浮层。所有弹层统一输出契约结构：
    *   .cfg-panel[data-level][role=dialog][aria-modal]
@@ -2797,10 +2821,9 @@
       render();
       if (!S._named) openStart(function () { if (S.entry && !S.entry.accepted && !S.over) openEntry(); });
       else if (S.entry && !S.entry.accepted && !S.over) openEntry();
-      /* 读档恢复链自动弹窗读 blockingPriority 真源：只有最高阻断是
-       * 审查/择岗才自动弹（突发/必办/述职靠 CTA+横幅，旧行为不变）。 */
-      else if (blockingPriority(S) === 'review' && V.events) setTimeout(function () { V.events.openReview(S, onEventChanged); }, 300);
-      else if (blockingPriority(S) === 'offer') setTimeout(openOffer, 300);
+      /* 读档恢复链与 mount 同一入口：最高阻断（审查/突发/择岗/述职）
+       * 进游戏即弹，见 popTopBlockingOnEntry。 */
+      else popTopBlockingOnEntry(300);
       });
     });
     d.appendChild(load);
@@ -5907,6 +5930,7 @@
     /* 结局评语弹窗的「再来一局」走重开接口（用户 2026-11-11）：
      * 弹确认（进度丢失提示）→ 落新档重开，与底栏「重开」同一入口。 */
     doReset: function () { doReset(); },
+    popTopBlockingOnEntry: function (delay) { return popTopBlockingOnEntry(delay); },
     mount: function (el) {
       root = el;
       themeApply(themeGet());   /* 外观偏好：尽早落到 data-theme，避免首帧用错配色 */
@@ -6002,9 +6026,9 @@
       /* 就位后指南未看完就杀进程：首月内重开补弹，别让玩法说明永久丢失 */
       else if (!S.over && S.entry && S.entry.accepted && !S._guideSeen &&
                S.stats && S.stats.months === 0) setTimeout(openGuide, 40);
-      /* mount 自动弹窗读 blockingPriority 真源：择岗只是最高阻断时才弹，
-       * 审查/突发/必办在场时不抢（靠 CTA+横幅，旧行为不变）。 */
-      else if (blockingPriority(S) === 'offer') setTimeout(openOffer, 40);
+      /* mount 入口链与读档恢复同一入口：最高阻断（审查/突发/择岗/
+       * 述职）进游戏即弹，见 popTopBlockingOnEntry。 */
+      else popTopBlockingOnEntry(40);
 
       /* ?open=N 验收用：直接展开第 N 张卡的选项（截图/自检「选项与事件是否对得上」） */
       var openN = parseInt(qs.get('open') || '0', 10);

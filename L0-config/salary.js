@@ -49,17 +49,34 @@
        * （首年，s.perf 为初始合格档）按合格 1.0。职级不进公式。 */
       perfCoef: { fail: 0.3, pass: 1.0, good: 1.15, excellent: 1.3 },
       deptBase: {
-        govGeneral: 35000,        /* 政府综合 */
+        govGeneral: 35000,        /* 政府综合（兜底防御值，正常路径不命中）*/
         finance: 40000,           /* 财政（专项津贴）*/
         police: 45000,            /* 公安（加班补贴）*/
         education: 32000,         /* 教育 */
         civilAffairs: 32000       /* 民政 */
-        /* ⚠待定：4.3 原文只给「政府综合／财政／公安／教育／民政」五项示例基数，
-           并注明「其他留待调平」，其余部门基数为空白，需在数值调平阶段补全。*/
       },
-      /* 待调平部门基数共 21 项，本表为真源（长度由 salary 自检锁定为 21；
-         文档/代码不得另写 18/22 之类旧数）。 */
-      deptBasePending: ['政府办公厅（室）', '发展改革', '技术发展', '金融资产监督管理', '税务', '烟草专卖', '司法', '人力资源和社会保障', '卫生健康', '教育和体育', '文化和旅游', '应急管理', '住房和城乡建设', '交通运输', '农业农村', '水利', '自然资源', '生态环境', '审计', '数据统计', '电网'],
+      /* 36 条合并职能线部门基数（2026-12-22 补齐并细化，wang 裁定：
+       * 区分多一点、尽量都不一样、差距不太大）。逐线给值 30500–45500，
+       * 36 线全不同，均值约 36300。排序依据（量级/油水/忙闲）：
+       * 公安加班执勤最高；烟草专卖、税务垂直、电网企业化次之；
+       * 财政管钱、金融资产管国资、审计监督、发改综合经济再次；
+       * 纪检监察、组织人事、数据统计、技术发展（工信科技）居上；
+       * 法检、政府综合、政法委、应急、交通、住建居中上；
+       * 两办、网信、人社、自然资源、司法、农业、水利、生态居中下；
+       * 宣传、文旅、卫生、统战、政研、民大清闲居下；
+       * 教育、民政民生部门最低。补贴按 s.post.line 命中本表；
+       * 未命中才走 deptName 旧映射与 govGeneral 35000 兜底（防御）。 */
+      deptBaseByLine: {
+        pub: 45500, tobacco: 44200, tax: 43700, power: 43100,
+        fin: 42300, fsr: 41600, audit: 40800, dev: 40200,
+        superv: 39600, org: 39100, data: 38600, tech: 38100,
+        court: 37600, proc: 37100, gov: 36700, polaff: 36300,
+        mem: 35900, transport: 35600, housing: 35300, office: 35000,
+        govOffice: 34700, cyber: 34400, hrss: 34100, natres: 33800,
+        justice: 33500, agri: 33200, water: 32900, mee: 32600,
+        prop: 32300, culture: 32000, health: 31700, united: 31400,
+        policy: 31100, npc: 30900, edu: 30700, mca: 30500
+      },
       /** 层级系数（降级基数折算专用，见 demotion.rebaseByLevelCoef；
        * 2026-12-22 起不再进年终补贴公式）：M0 1c 新 14 级坐标系（lv0–lv13）
        * 按用户 m04212 规格：科员 1.0 起、逐级累加、正省 1.9、国家级统一 2.0。
@@ -82,9 +99,29 @@
         lv12: 2.0,   /* 正国家级 */
         lv13: 2.0    /* 正国家级·主席（与正国同级同酬，只分工） */
       },
-      /** 地区系数（与 salaryCoef 不同：年终补贴另一套）
-       * 4.3 规格：中央 1.6 / T1 发达 1.3 / T2 普通 1.0 / T3 欠发达 0.7 */
-      regionCoef: { central: 1.6, T1: 1.3, T2: 1.0, T3: 0.7 }
+      /** 地区系数锚点（与 salaryCoef 不同：年终补贴另一套）
+       * 原 4.3 规格：中央 1.6 / T1 发达 1.3 / T2 普通 1.0 / T3 欠发达 0.7。
+       * 2026-12-22 wang 裁定三档太粗：地方改按所在地实际经济指标连续取值
+       * （见 regionCoefCont），本表只作面板数据缺失时的档位兜底与中央档。
+       * 三套地区系数分清：salaryCoef（月薪，T1 1.3/T2 1.0/T3 0.8，不动）、
+       * expense.regionCoef（支出，T1 1.3/T2 1.0/T3 0.75，不动）、
+       * 本处年终补贴地区系数（连续映射，中央 1.6）。 */
+      regionCoef: { central: 1.6, T1: 1.3, T2: 1.0, T3: 0.7 },
+      /* 年终补贴地区系数连续映射（2026-12-22）：
+       *   score = 0.7·ln(居民人均可支配收入 / 本级 T2 基准)
+       *         + 0.3·ln((一般公共预算收入/GDP) / 0.09)
+       *   系数  = clamp(1 + 0.9·score, 0.65, 1.45)
+       * 收入与财政均取 s.panels 真源（panel 地区指标，initPanels 已按
+       * 经济档缩放、逐月随治理演化），同 T 档不同地方系数不同，
+       * 经济指标越高系数不低（单调）。收入基准＝panel.js income
+       * initByLevel 区间几何均值（本级 T2 中位），财政份额基准 0.09
+       * ＝gdpShare 区间 [0.06,0.12] 中位。中央部委不看地方盘，恒 1.6。
+       * 面板缺失（旧档/调试构造）退回 regionCoef 档位锚点。 */
+      regionCoefCont: {
+        min: 0.65, max: 1.45, central: 1.6, slope: 0.9,
+        incomeWeight: 0.7, fiscalWeight: 0.3, fiscalShareRef: 0.09,
+        incomeRefByBand: { town: 1.897, county: 3.175, city: 4.724, province: 5.586 }
+      }
     },
 
     /* ---- 年度绩效加成：次年 1 月执行，只作用于月薪基数，不连乘 ---- */
@@ -211,23 +248,45 @@
     }
     var rc = S.yearEnd.regionCoef;
     if (rc.central !== 1.6 || rc.T1 !== 1.3 || rc.T2 !== 1.0 || rc.T3 !== 0.7) {
-      e.push('地区系数应为 中央1.6／T1 1.3／T2 1.0／T3 0.7');
+      e.push('补贴地区系数锚点应为 中央1.6／T1 1.3／T2 1.0／T3 0.7');
     }
+    /* 连续映射纪律（wang 2026-12-22）：地方按经济指标连续取值，
+     * 钳 [0.65,1.45]，中央单独 1.6，四级收入基准齐全且逐级递增。 */
+    var cont = S.yearEnd.regionCoefCont || {};
+    if (cont.min !== 0.65 || cont.max !== 1.45 || cont.central !== 1.6)
+      e.push('regionCoefCont 应为 min0.65/max1.45/central1.6');
+    var refs = cont.incomeRefByBand || {};
+    if (!(refs.town > 0 && refs.town < refs.county && refs.county < refs.city &&
+          refs.city < refs.province))
+      e.push('regionCoefCont.incomeRefByBand 应四级齐全且递增');
+    if (Math.abs((cont.incomeWeight || 0) + (cont.fiscalWeight || 0) - 1) > 1e-9)
+      e.push('regionCoefCont 收入/财政权重应和为 1');
     if (!S.yearEnd.deptBase.govGeneral || !S.yearEnd.deptBase.police) e.push('部门基数缺少示例项');
-    /* 部门基数待调平真源 deptBasePending 锁定 21 项且不重复（2026-12-22 统一，
-       防文档/代码再漂移出 18/22 的说法）。 */
-    var deptPending = S.yearEnd.deptBasePending;
-    if (!Array.isArray(deptPending) || deptPending.length !== 21) {
-      e.push('deptBasePending 应为 21 项，实为 ' +
-        (Array.isArray(deptPending) ? deptPending.length : '非数组'));
-    } else {
-      for (i = 0; i < deptPending.length; i++) {
-        if (deptPending.indexOf(deptPending[i]) !== i) {
-          e.push('deptBasePending 重复项：' + deptPending[i]);
-          break;
-        }
-      }
-    }
+    /* 36 线部门基数全命中（2026-12-22 补齐）：线 id 清单与合并职能
+     * 表一致，缺线或非正数即自检失败，兜底 35000 不许成正常路径。 */
+    var DEPT_LINES = ['mca','justice','fin','org','prop','polaff','superv',
+      'office','gov','govOffice','dev','tech','fsr','tax','tobacco','health',
+      'hrss','pub','culture','mem','housing','transport','agri','court',
+      'proc','cyber','edu','audit','water','united','policy','power','data',
+      'natres','mee','npc'];
+    var byLine = S.yearEnd.deptBaseByLine || {};
+    DEPT_LINES.forEach(function (line) {
+      if (!(byLine[line] > 0)) e.push('部门基数缺线：' + line);
+    });
+    if (Object.keys(byLine).length !== DEPT_LINES.length)
+      e.push('deptBaseByLine 应为 36 项，实为 ' + Object.keys(byLine).length);
+    /* 细化纪律（wang 2026-12-22）：尽量逐线不同、差距不太大、均值不漂移。 */
+    var baseVals = DEPT_LINES.map(function (l) { return byLine[l]; });
+    var distinct = {};
+    baseVals.forEach(function (v) { distinct[v] = 1; });
+    if (Object.keys(distinct).length < 30)
+      e.push('deptBaseByLine 不同值应≥30，实为 ' + Object.keys(distinct).length);
+    var bMin = Math.min.apply(null, baseVals), bMax = Math.max.apply(null, baseVals);
+    if (bMin < 30000 || bMax > 46000)
+      e.push('deptBaseByLine 区间应在 30000–46000，实为 ' + bMin + '–' + bMax);
+    var bMean = baseVals.reduce(function (a, b) { return a + b; }, 0) / baseVals.length;
+    if (bMean < 35000 || bMean > 37000)
+      e.push('deptBaseByLine 均值应在 35000–37000，实为 ' + Math.round(bMean));
 
     /* 绩效加成与 4.2 四档一致、且与 perf.js 同值 */
     var pb = S.perfBonus;

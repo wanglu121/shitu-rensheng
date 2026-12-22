@@ -29,7 +29,17 @@
 
   function cfg() { return ST.cfg.salary; }
 
-  /* 部门 → 年终补贴部门基数档（4.3 只给 5 项示例，其余归「政府综合」）*/
+  /* 部门基数：优先按 post.line 命中 36 线基数表；线缺失时按部门名
+   * 旧映射；再缺失走 govGeneral 35000 兜底（防御，正常路径不命中）。 */
+  SAL.deptBaseOf = function (s) {
+    var C = cfg();
+    var line = s && s.post && s.post.line;
+    var byLine = C.yearEnd.deptBaseByLine || {};
+    if (line && byLine[line] > 0) return { base: byLine[line], hit: 'line', line: line };
+    var key = deptKeyOf(s);
+    if (C.yearEnd.deptBase[key] > 0) return { base: C.yearEnd.deptBase[key], hit: 'deptName', key: key };
+    return { base: C.yearEnd.deptBase.govGeneral || 35000, hit: 'fallback' };
+  };
   function deptKeyOf(s) {
     var d = (s.post && s.post.deptName) || '';
     /* 注意：「人民政府办公室」里「民」+「政」连在一起，裸测 /民政/ 会误命中，
@@ -151,14 +161,38 @@
     return typeof pc[b] === 'number' ? pc[b] : (typeof pc.pass === 'number' ? pc.pass : 1);
   };
 
-  /* 年终补贴 = 部门基数 × 绩效档系数 × 地区系数 */
+  /* 年终补贴地区系数（2026-12-22 连续化）：按所在地实际经济指标取值，
+   * 不再只看 T1/T2/T3 三档。真源 s.panels：居民人均可支配收入（万元）
+   * 与一般公共预算收入/GDP 财政份额，按本级 T2 基准归一化后加权对数
+   * 映射，钳 [0.65, 1.45]；中央部委恒 1.6；面板缺失退回档位锚点。
+   * 与月薪 salaryCoef、支出 expense.regionCoef 是三套口径，互不影响。
+   * 公式与参数真源 L0-config/salary.js yearEnd.regionCoefCont。 */
+  SAL.subsidyRegionCoefOf = function (s) {
+    var C = cfg(), pay = s && s.pay;
+    if (!pay) return 1;
+    var rc = C.yearEnd.regionCoef || {};
+    if (pay.unitBand === 'central') return rc.central || 1.6;
+    var cont = C.yearEnd.regionCoefCont || {};
+    var p = s.panels || {};
+    var band = (s.post && s.post.band) || pay.unitBand;
+    var incomeRef = cont.incomeRefByBand && cont.incomeRefByBand[band];
+    var income = p.income, gdp = p.gdp, budget = p.budget;
+    if (!(income > 0) || !(incomeRef > 0) || !(gdp > 0) || !(budget > 0)) {
+      return rc[pay.region] || 1;   /* 面板缺失：档位锚点兜底 */
+    }
+    var score = (cont.incomeWeight || 0.7) * Math.log(income / incomeRef) +
+      (cont.fiscalWeight || 0.3) * Math.log((budget / gdp) / (cont.fiscalShareRef || 0.09));
+    var coef = 1 + (cont.slope || 0.9) * score;
+    var lo = cont.min || 0.65, hi = cont.max || 1.45;
+    return Math.min(hi, Math.max(lo, coef));
+  };
+
+  /* 年终补贴 = 部门基数 × 绩效档系数 × 地区系数（连续映射，见上） */
   SAL.yearEndSubsidy = function (s, band) {
-    var C = cfg(), pay = s.pay;
+    var pay = s.pay;
     if (!pay) return 0;
-    var deptBase = C.yearEnd.deptBase[deptKeyOf(s)] || C.yearEnd.deptBase.govGeneral;
-    var rcKey = (pay.unitBand === 'central') ? 'central' : pay.region;
-    var rc = C.yearEnd.regionCoef[rcKey] || 1;
-    return Math.round(deptBase * SAL.perfCoefOf(s, band) * rc);
+    var deptBase = SAL.deptBaseOf(s).base;
+    return Math.round(deptBase * SAL.perfCoefOf(s, band) * SAL.subsidyRegionCoefOf(s));
   };
 
   /* 每月发放（在月推进里调）*/

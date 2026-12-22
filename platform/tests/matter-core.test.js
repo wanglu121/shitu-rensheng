@@ -198,7 +198,11 @@ function run() {
       .every(x => sources.has(x)) &&
     ci.ledgerEntries.some(e => e.matterId === interrupt.id && e.source && e.reason));
 
-  const matterSrc = fs.readFileSync(path.join(__dirname, '../../L2-services/matter-core.js'), 'utf8');
+  /* 2026-12-22 拆分后事务核心为 9 文件，源码断言读全部 matter-*.js。 */
+  const matterSrc = fs.readdirSync(path.join(__dirname, '../../L2-services'))
+    .filter(f => /^matter-.*\.js$/.test(f)).sort()
+    .map(f => fs.readFileSync(path.join(__dirname, '../../L2-services', f), 'utf8'))
+    .join('\n');
   /* 方案A：旧档位结算文件已全删，新核心不引用。 */
   t('新核心不调用旧档位结算且旧文件已删',
     !/ST\.svc\.apply|ST\.cfg\.settle/.test(matterSrc.replace(/\/\*[\s\S]*?\*\//g, '')) &&
@@ -2489,6 +2493,49 @@ function run() {
     extAmtOf('deputy', 'gift') < 30000 &&
     extAmtOf('prov-leader', 'fund-share') >= MC.CRIMINAL_AMOUNT &&
     extAmtOf('leader', 'relative') === 0);
+
+  /* 存档膨胀修复（2026-12-22）：超期未结清扫 + 未结存量封顶 +
+   * 36 线部门基数全命中（兜底不进正常路径）。 */
+  const staleState = {}; MC.init(staleState); const staleCore = staleState.core2;
+  staleCore.month = 30;
+  const staleMatter = MC.createMatter(staleCore, { seedId: 'stale-seed',
+    title: '长期未结回报件', body: '交办回报后长期排不进议程。',
+    source: 'curated-seed-adapter', status: 'active',
+    options: [{ label: '定案', strategy: 'robust', effects: {} }] });
+  staleMatter.updatedMonth = 20; staleMatter.createdMonth = 18;
+  const freshMatter = MC.createMatter(staleCore, { seedId: 'fresh-seed',
+    title: '本月新件', body: '刚回报待处置。', source: 'curated-seed-adapter',
+    status: 'active', options: [{ label: '定案', strategy: 'robust', effects: {} }] });
+  freshMatter.updatedMonth = 29; freshMatter.createdMonth = 29;
+  const swept = MC.sweepStaleMatters(staleCore, {});
+  t('超期未结事项清扫结案入账、新件不受影响',
+    swept === 1 && staleMatter.status === 'closed' &&
+    freshMatter.status === 'active' &&
+    staleCore.archive.staleClosed === 1 &&
+    staleCore.ledgerEntries.some(e => e.source === 'stale-matter-close') &&
+    staleCore.resultLog.some(r => r.outcome === 'stale-closed'));
+  const capState = {}; MC.init(capState); const capCore = capState.core2;
+  capCore.month = 10;
+  for (let i = 0; i < MC.OPEN_MATTER_CAP + 5; i++) {
+    const cm = MC.createMatter(capCore, { seedId: 'cap-' + i, title: '存量件' + i,
+      body: '封顶测试。', source: 'curated-seed-adapter', status: 'active',
+      options: [{ label: '定案', strategy: 'robust', effects: {} }] });
+    cm.updatedMonth = 9; cm.createdMonth = 9;
+  }
+  MC.sweepStaleMatters(capCore, {});
+  t('未结存量封顶48件、超额最旧先结',
+    capCore.matters.filter(m => m.status === 'active').length === MC.OPEN_MATTER_CAP);
+  const DEPT_LINES = ['mca','justice','fin','org','prop','polaff','superv',
+    'office','gov','govOffice','dev','tech','fsr','tax','tobacco','health',
+    'hrss','pub','culture','mem','housing','transport','agri','court',
+    'proc','cyber','edu','audit','water','united','policy','power','data',
+    'natres','mee','npc'];
+  t('36线部门基数全命中基数表、兜底不进正常路径',
+    DEPT_LINES.every(line => {
+      const hit = ST.svc.salary.deptBaseOf({ post: { line, deptName: '' } });
+      return hit.hit === 'line' && hit.base > 0;
+    }) &&
+    ST.svc.salary.deptBaseOf({ post: { line: 'no-such-line', deptName: '某局' } }).base === 35000);
 
   return out;
 }

@@ -134,6 +134,9 @@ console.log('⑤ 年终补贴按绩效档发：同部门同地区绩效高者补
  * 不合格0.3／合格1.0／良好1.15／优秀1.3（score.perf.bands 同口径）。 */
 var s5 = mkDeputy(62014, 4);
 forcedPay(s5, 'city', 8000);
+/* 地区系数连续映射：面板钉在本级 T2 基准（收入 4.724 万、财政份额
+ * 0.09）→ 系数恰 1.0，四档期望值与旧三档口径一致可比。 */
+s5.panels = { income: 4.724, gdp: 4000, budget: 360 };
 var subByBand = {};
 ['fail', 'pass', 'good', 'excellent'].forEach(function (band) {
   s5.perf = { year: 5, score: 0, band: band };
@@ -157,6 +160,7 @@ ok(SAL.yearEndSubsidy(s5) === 32000, '无上年绩效（首年）按合格 1.0 �
  * 不是 s.perf 里再上一年旧档（预置 fail，定档 excellent 应发优秀档）。 */
 var s6 = mkDeputy(62015, 4);
 forcedPay(s6, 'city', 8000);
+s6.panels = { income: 4.724, gdp: 4000, budget: 360 };
 s6.perf = { year: 4, score: 20, band: 'fail' };
 var origYs6 = ST.svc.perf.yearScore;
 ST.svc.perf.yearScore = function () { return { score: 95, rawScore: 95, band: 'excellent' }; };
@@ -178,6 +182,44 @@ ok(!!doc7 && doc7.no.indexOf('〔2034〕') >= 0,
   '处分文号用作出年 2034：' + (doc7 && doc7.no));
 ok(!!doc7 && doc7.no.indexOf('〔2031〕') < 0 && doc7.no.indexOf('〔2029〕') < 0,
   '文号不取违纪年 2031、也不硬编码 2029');
+
+console.log('='.repeat(72));
+console.log('⑦ 补贴地区系数连续映射：同档不同地不同值、单调、上下限、中央档');
+/* 同为 T2 县：收入/财政不同 → 系数不同（旧三档恒 1.0）。 */
+function coefAt(band, region, income, gdp, budget, unitBand) {
+  var sx = mkDeputy(62020, 4);
+  sx.post.band = band;
+  forcedPay(sx, unitBand || band, 8000, region);
+  sx.panels = { income: income, gdp: gdp, budget: budget };
+  return SAL.subsidyRegionCoefOf(sx);
+}
+var cPoor = coefAt('county', 'T2', 2.6, 150, 10.5);    /* 穷县：收入低、财政份额 0.07 */
+var cRich = coefAt('county', 'T2', 4.0, 380, 41.8);    /* 富县：收入高、财政份额 0.11 */
+ok(cRich > cPoor && cPoor < 1 && cRich > 1,
+  '同 T2 档两县系数不同且分居 1 两侧：穷县 ' + cPoor.toFixed(3) + ' / 富县 ' + cRich.toFixed(3));
+/* 单调性：收入逐级升、财政份额逐级升，系数不降。 */
+var mono = [2.4, 2.8, 3.175, 3.6, 4.2].map(function (inc) {
+  return coefAt('county', 'T2', inc, 250, 22.5);
+});
+var monoOk = mono.every(function (v, i) { return i === 0 || v >= mono[i - 1]; });
+var monoF = [0.06, 0.075, 0.09, 0.105, 0.12].map(function (sh) {
+  return coefAt('county', 'T2', 3.175, 250, 250 * sh);
+});
+monoOk = monoOk && monoF.every(function (v, i) { return i === 0 || v >= monoF[i - 1]; });
+ok(monoOk, '单调性：收入/财政份额越高系数不低（' +
+  mono.map(function (v) { return v.toFixed(3); }).join('→') + '）');
+/* 上下限钳制：极富/极穷不越 [0.65,1.45]。 */
+ok(coefAt('county', 'T1', 12, 900, 160) === 1.45, '极富县系数钳上限 1.45');
+ok(coefAt('county', 'T3', 1.0, 60, 2.4) === 0.65, '极穷县系数钳下限 0.65');
+/* 中央档恒 1.6，不看地方盘；面板缺失退回档位锚点。 */
+ok(coefAt('central', 'T2', 2.0, 100, 5, 'central') === 1.6, '中央部委系数恒 1.6');
+var sNoPanel = mkDeputy(62021, 4);
+forcedPay(sNoPanel, 'county', 8000, 'T3');
+sNoPanel.panels = {};
+ok(SAL.subsidyRegionCoefOf(sNoPanel) === 0.7, '面板缺失退回 T3 锚点 0.7');
+/* 月薪/支出两套系数不动。 */
+ok(ST.cfg.salary.salaryCoef.T1 === 1.3 && ST.cfg.salary.salaryCoef.T3 === 0.8 &&
+   ST.cfg.expense.regionCoef.T3 === 0.75, '月薪 salaryCoef 与支出系数未动');
 
 console.log('='.repeat(72));
 console.log(fails ? 'FAILED=' + fails : '全部通过');

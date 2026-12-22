@@ -1,0 +1,2103 @@
+/* 事务核心拆分文件：条线权力工具箱与处境池数据 [MC-06]。
+ * 与 matter-core.js 同属 MC 命名空间，私有符号经 MC._i（下文 I）共享；
+ * 加载顺序见 index.html（原 [MC] 区块序），勿单独调序。 */
+(function (ST) {
+  'use strict';
+  var MC = ST.svc.matterCore = ST.svc.matterCore || {};
+  var I = MC._i = MC._i || {};
+  /* ===== [MC-06] 三条线权力工具箱与处境池 ===== */
+  /* ---- 三条线权力工具箱与处境池 ----
+   * 条线不是题材包：每条线先定义管什么钱/人/名额/许可执法、评价压力、
+   * 红线、典型对手和跨线角色，再由领域处境生成事项。同一处境到市/省/部
+   * 或副职/内设/科员时，adaptSeed 会换决策对象与权力动词，而不是原样复用。 */
+  /* 深度分档（wang 2026-12-19 定档不变）：最普通7线少扩、稍完整5线
+   * 中扩、最实24线重点扩。扩池方式是组合变体生成，不是堆模板：
+   * 领域×冲突形态×子对象×并发因素（条线权力工具箱的钱/名额/许可/
+   * 人群具体名词），正文与选项随组合变。 */
+  I.LINE_DEPTH_TIER = {
+    ordinary: ['united', 'policy', 'power', 'data', 'natres', 'mee', 'npc'],
+    mid: ['cyber', 'edu', 'audit', 'water', 'justice']
+  };
+  I.lineVariantCount = function lineVariantCount(line) {
+    if (I.LINE_DEPTH_TIER.ordinary.indexOf(line) >= 0) return 2;
+    if (I.LINE_DEPTH_TIER.mid.indexOf(line) >= 0) return 3;
+    return 4;
+  }
+  MC.lineVariantCount = I.lineVariantCount;
+  I.lineMatter = function lineMatter(line, domain, form, domainIndex, variant, toolbox) {
+    variant = variant || 0;
+    toolbox = toolbox || {};
+    /* 8种冲突形态：同一领域在不同形态下卡点、期限和取舍都不同，
+     * 选项随形态变，不再12领域x4形态共用同一组选项。 */
+    var forms = [
+      { key: 'scarcity', suffix: '资源不够分', scale: 3,
+        body: function (d) { return d.actor + '要先办最急的一批，' + d.opponent + '坚持按原名单走。' + d.resource + '只够覆盖约六成，先给谁、谁排队，本月底前要定。'; },
+        tails: [{ robust: '，先保最急一批', aggressive: '，不留排队口子', harmonious: '，分两批兑现', delay: '，等资源补齐再分' }, { robust: '，急难的先兑现', aggressive: '，一次分完不留尾巴', harmonious: '，先保六成、余下排队公示', delay: '，等下一批资源到位' }, { robust: '，按困难程度排序分配', aggressive: '，集中资源一次到位', harmonious: '，各片区轮流兑现', delay: '，维持原名单再观察' }] },
+      { key: 'compliance', suffix: '报了完成，事没办成', scale: 3,
+        body: function (d) { return d.opponent + '报了完成，' + d.actor + '拿着未落实的证据找上门。卡在' + d.sticking + '，再拖下去投诉还会升级。'; },
+        tails: [{ robust: '，以实际办成为准', aggressive: '，通报假完成', harmonious: '，先认已办实部分', delay: '，等核验口径统一' }, { robust: '，核实一件认定一件', aggressive: '，退回完成报告追责', harmonious: '，已落实的先结、未落实的限期办', delay: '，先按完成上报再说' }, { robust: '，受益人确认后才认定', aggressive: '，扣减考核并约谈负责人', harmonious: '，分两批认定', delay: '，维持原认定等抽查' }] },
+      { key: 'deadline', suffix: '考核节点只剩几天', scale: 4,
+        body: function (d, n) { return '考核节点只剩' + n.days + '天。' + d.opponent + '要先按完成上报，' + d.actor + '要求先解决' + d.sticking + '。先报了，核验时会被打回。'; },
+        tails: [{ robust: '，赶在节点前做实', aggressive: '，节点前必须见结果', harmonious: '，先报已完成部分', delay: '，错过节点也要等条件' }, { robust: '，节点前逐项办结', aggressive: '，加班加点抢节点', harmonious: '，实事求是报进度', delay: '，先报完成、核验再补' }, { robust: '，保质量赶节点', aggressive: '，节点完不成问责', harmonious: '，先保最关键指标', delay: '，等条件成熟再冲刺' }] },
+      { key: 'pressure', suffix: '对方拿停办要挟', scale: 3,
+        body: function (d) { return d.opponent + '放话：不放宽' + d.sticking + '的口径就停办。' + d.actor + '怕服务中断，让步一次，口径以后就守不住。'; },
+        tails: [{ robust: '，口径不让、运转另找替代', aggressive: '，停办要挟不接受', harmonious: '，先保运转、口径分步收紧', delay: '，先稳住对方再说' }, { robust: '，守住底线、备好替代方案', aggressive: '，停办就换承接方', harmonious: '，过渡期保留、到期收紧', delay: '，先答应下来再慢慢谈' }, { robust: '，不放宽口径、另找承接力量', aggressive: '，通报要挟行为', harmonious: '，分步收紧、先保服务不断', delay: '，暂缓表态观察' }] },
+      { key: 'audit-return', suffix: '报送被核验打回', scale: 3,
+        body: function (d) { return '上月报送的' + d.object + '被核验打回：' + d.sticking + '没有闭环。' + d.opponent + '想先报完成，' + d.actor + '还在等结果。'; },
+        tails: [{ robust: '，逐项整改后重新报验', aggressive: '，追究报送失实', harmonious: '，先整改无争议项', delay: '，等下轮核验再处理' }, { robust: '，整改闭环后重新报送', aggressive: '，通报报送单位', harmonious: '，先办结无争议项、争议项挂账', delay: '，先办结再慢慢整改' }, { robust: '，逐项对账后报验', aggressive: '，约谈报送负责人', harmonious: '，单位自查、县里复验', delay: '，等核验口径明确' }] },
+      { key: 'sequencing', suffix: '批次顺序吵翻了', scale: 3,
+        body: function (d) { return d.actor + '为谁先进第一批吵翻了，' + d.opponent + '还想插队。' + d.resource + '只够先办一批，顺序不定，后面全堵住。'; },
+        tails: [{ robust: '，按公开标准排批次', aggressive: '，取消插队名额', harmonious: '，急难先行、其余公示排队', delay: '，批次先不定' }, { robust: '，评分排序并公示', aggressive: '，插队的排到最后', harmonious: '，第一批保急难、第二批保覆盖', delay: '，维持原顺序' }, { robust: '，公开标准、按序推进', aggressive: '，集中资源先攻最难一批', harmonious: '，各片区轮流推进', delay: '，谁催得急先办谁' }] },
+      { key: 'capacity', suffix: '基层接不住', scale: 3,
+        body: function (d) { return '任务压下去了，基层承接' + d.object + '的人手和场地不够。' + d.opponent + '只报数量，' + d.actor + '反映质量已经在掉。'; },
+        tails: [{ robust: '，先补承接力量再扩面', aggressive: '，压减任务量保质量', harmonious: '，分片试点再推广', delay: '，等承接条件成熟' }, { robust: '，人手场地补齐再扩面', aggressive: '，砍掉低效任务保质量', harmonious: '，先试点后推广', delay: '，维持任务量观察' }, { robust: '，按承接能力定任务量', aggressive: '，只报数量的通报', harmonious: '，分片包干、县里督办', delay: '，等基层自行消化' }] },
+      { key: 'public', suffix: '投诉已经公开化', scale: 4,
+        body: function (d) { return d.object + '被公开质疑，' + d.actor + '联名投诉。' + d.opponent + '想先把舆情压下去，卡点还是' + d.sticking + '。'; },
+        tails: [{ robust: '，公开核查结果和时限', aggressive: '，先查造谣源头', harmonious: '，先回应最集中的诉求', delay: '，等热度过去再处理' }, { robust: '，当面答复并公开时限', aggressive: '，严查造谣账号', harmonious: '，约谈各方先办能办的', delay: '，只发情况说明' }, { robust: '，逐件核实、属实就整改公开', aggressive: '，通报处理结果追责失职', harmonious: '，先退费补偿再谈责任', delay: '，压住舆情等风头过' }] }
+    ];
+    var f = forms[form];
+    /* 形态尾巴按条线×领域×形态分 3 种呈现，不再 8 套尾巴跨
+     * 12 领域×36 线原样复用。 */
+    var tailHash = 0, tailKey = line + '|' + domain.key + '|' + f.key;
+    for (var thi = 0; thi < tailKey.length; thi++) tailHash = (tailHash * 31 + tailKey.charCodeAt(thi)) >>> 0;
+    var tails = f.tails[tailHash % f.tails.length];
+    var n = { people: 18 + domainIndex * 7 + form * 11 + variant * 13,
+      money: 120 + domainIndex * 85 + form * 160 + variant * 90,
+      days: 7 + ((domainIndex + form * 3 + variant) % 4) * 7 };
+    /* ---- 组合变体轴 ---- */
+    var objectParts = String(domain.object).split(/与|和|、|及/)
+      .map(function (x) { return x.trim(); }).filter(function (x) { return x.length >= 3; });
+    var focus = objectParts.length > 1
+      ? objectParts[(variant + form) % objectParts.length] : domain.object;
+    var concurrentTypes = ['money', 'quotas', 'permits', 'people'];
+    var concurrentType = concurrentTypes[(variant + form + domainIndex) % 4];
+    var concurrentPool = toolbox[concurrentType] || [];
+    /* 并发名词必须与领域相关（共享二字词组），不拿安置岗位卡养老床位 */
+    var domainText = domain.object + domain.resource + domain.actor + domain.sticking;
+    function relevance(noun) {
+      var score = 0;
+      for (var ci = 0; ci + 1 < noun.length; ci++)
+        if (domainText.indexOf(noun.slice(ci, ci + 2)) >= 0) score += 1;
+      return score;
+    }
+    var concurrentNoun = domain.resource, bestRel = 0;
+    concurrentPool.forEach(function (noun, ni) {
+      var rel = relevance(noun) +
+        ((ni + variant + form) % Math.max(1, concurrentPool.length) === 0 ? 0.5 : 0);
+      if (rel > bestRel) { bestRel = rel; concurrentNoun = noun; }
+    });
+    if (bestRel < 1) concurrentNoun = concurrentType === 'people' ? domain.actor : domain.resource;
+    var concurrentClause = {
+      money: '偏偏' + concurrentNoun + '今年只到位约六成，缺口约' + n.money +
+        '万元，要从这件事的盘子里挤，财政那边已经打了招呼。',
+      quotas: '偏偏' + concurrentNoun + '本批次已经排满，硬插一批就要挤掉别家，排队名单公示在墙上。',
+      permits: '偏偏' + concurrentNoun + '的办理窗口本月只剩' + n.days +
+        '天，逾期就要重新排队，窗口那边不给通融。',
+      people: '偏偏' + concurrentNoun + '已经联名反映两次，约' + n.people +
+        '人等答复，再拖就要去上级部门。'
+    }[concurrentType];
+    var variantObject = variant === 0 ? domain.object
+      : focus + '（' + concurrentNoun + '）';
+    var suffixVariants = {
+      scarcity: ['资源不够分', '盘子只够六成', '先给谁吵翻了'],
+      compliance: ['报了完成，事没办成', '台账好看，现场对不上', '销号了，问题还在'],
+      deadline: ['考核节点只剩几天', '节点压到跟前了', '月底要交账'],
+      pressure: ['对方拿停办要挟', '不放宽就停摆', '承接方撂挑子'],
+      'audit-return': ['报送被核验打回', '核验没过关', '整改清单退回来了'],
+      sequencing: ['批次顺序吵翻了', '谁先进第一批', '排队名单有人不服'],
+      capacity: ['基层接不住', '人手场地都缺', '任务压下去变了样'],
+      public: ['投诉已经公开化', '联名反映压不住', '舆情已经起来了']
+    };
+    var titleSuffix = (suffixVariants[f.key] || [f.suffix])[
+      (variant + domainIndex) % (suffixVariants[f.key] || [f.suffix]).length];
+    var variantTails = {
+      money: { robust: '，' + concurrentNoun + '同步对表公示',
+        aggressive: '，' + concurrentNoun + '不留缺口',
+        harmonious: '，' + concurrentNoun + '分两批对表兑现',
+        delay: '，' + concurrentNoun + '等下一批到位再说' },
+      quotas: { robust: '，' + concurrentNoun + '名单同步公示',
+        aggressive: '，' + concurrentNoun + '不留插队口子',
+        harmonious: '，' + concurrentNoun + '分两批排队公示',
+        delay: '，' + concurrentNoun + '等下一批名额' },
+      permits: { robust: '，' + concurrentNoun + '窗口时限一并定死',
+        aggressive: '，' + concurrentNoun + '逾期不补办',
+        harmonious: '，' + concurrentNoun + '分两批报批',
+        delay: '，' + concurrentNoun + '等下个窗口再办' },
+      people: { robust: '，当面答复' + concurrentNoun + '并公示时限',
+        aggressive: '，先查带头造谣的，再答复' + concurrentNoun,
+        harmonious: '，先答复' + concurrentNoun + '最集中的诉求',
+        delay: '，等' + concurrentNoun + '反映平息再说' }
+    }[concurrentType];
+    var projectEffects = {
+      robust: { progress: 2, quality: 9, legitimacy: 7, support: 5, cost: 5, debt: 1, momentum: 6 },
+      aggressive: { progress: 7, quality: -5, legitimacy: -8, support: -7, debt: 10, risk: 11, momentum: 8 },
+      harmonious: { progress: 1, quality: 2, legitimacy: 2, support: 4, cost: 2, momentum: 3 },
+      /* 领域日常事项拖延不等于项目节点暂停：项目损伤轻于节点事项，
+       * 否则领域轮换后拖延策略把三个项目均匀拖烂尾。 */
+      delay: { progress: -2, quality: -5, legitimacy: -5, support: -6, risk: 7, momentum: -8 }
+    };
+    var bias = domain.bias || {};
+    function effects(strategy, base) {
+      var e = I.clone(base); e.project = I.clone(projectEffects[strategy]); e.project.id = domain.project;
+      Object.keys(bias[strategy] || {}).forEach(function (k) { e[k] = (e[k] || 0) + bias[strategy][k]; });
+      if (strategy === 'delay') e.riskEntry = domain.object + '拖延形成可追责风险';
+      if (strategy === 'aggressive' && domain.redline) e.riskEntry = '强推触碰' + domain.redline;
+      return e;
+    }
+    var bodyText = (variant > 0 && focus !== domain.object
+        ? '这回卡的是' + focus + '这一头。' : '') +
+      f.body(domain, n) + concurrentClause +
+      (domain.quantity ? domain.quantity + '。' : '');
+    /* 专线形态正文句式按同一哈希分化，避免同一句跨 36 线复演。 */
+    var bodyVariants = [
+      ['先报了，核验时会被打回', '抢报完成，核验过不了关', '先报上去，抽查时会被退回'],
+      ['再拖下去投诉还会升级', '拖久了，投诉只会更多', '再不处理，反映会继续升级'],
+      ['只够覆盖约六成', '满打满算只够六成', '资源缺口约四成'],
+      ['顺序不定，后面全堵住', '批次不定，后续全卡住', '顺序吵不清，推进就停滞'],
+      ['让步一次，口径以后就守不住', '口径一松，以后更难守', '这次让了，下次更难拒绝'],
+      ['质量已经在掉', '服务质量已经下滑', '基层反映质量守不住了']];
+    bodyVariants.forEach(function (group) {
+      if (bodyText.indexOf(group[0]) >= 0)
+        bodyText = bodyText.replace(group[0], group[tailHash % group.length]);
+    });
+    return {
+      id: line + '-' + domain.key + '-' + f.key + '-v' + variant,
+      line: line, curated: true,
+      title: variantObject + '：' + titleSuffix,
+      body: bodyText,
+      topic: variantObject + '：' + titleSuffix, conflict: bodyText, scale: f.scale,
+      weight: f.scale >= 4 ? 3 : 2, projectId: domain.project,
+      escalationFlags: ['cross-township', 'collective-complaint', 'county-rule', 'county-funding', 'major-institution-risk'],
+      context: { object: variantObject, baseObject: domain.object, focus: focus,
+        concurrentType: concurrentType, concurrentNoun: concurrentNoun,
+        variant: variant, sticking: domain.sticking, opponent: domain.opponent,
+        resource: domain.resource, actor: domain.actor, domain: domain.key, form: f.key,
+        evaluation: domain.evaluation, redline: domain.redline,
+        returnInfo: domain.returnInfo, deadlineText: '本月底前' },
+      options: [
+        { label: domain.robust + tails.robust + variantTails.robust, strategy: 'robust', effects: effects('robust', { perf: 88, trust: 2, team: -1, rep: 4, risk: -2 }) },
+        { label: domain.aggressive + tails.aggressive + variantTails.aggressive, strategy: 'aggressive', effects: effects('aggressive', { perf: 79, trust: 3, team: -3, rep: -3, risk: 5 }) },
+        { label: domain.harmonious + tails.harmonious + variantTails.harmonious, strategy: 'harmonious', effects: effects('harmonious', { perf: 76, trust: 0, team: 4, rep: 2, risk: 1 }) },
+        { label: domain.delay + tails.delay + variantTails.delay, strategy: 'delay', effects: effects('delay', { perf: 43, trust: -4, team: -1, rep: -5, risk: 7 }) }
+      ]
+    };
+  }
+  I.buildLineMatters = function buildLineMatters(line, domains, toolbox) {
+    var out = [];
+    var variants = I.lineVariantCount(line);
+    domains.forEach(function (d, i) {
+      for (var form = 0; form < 8; form++)
+        for (var v = 0; v < variants; v++)
+          out.push(I.lineMatter(line, d, form, i, v, toolbox));
+    });
+    return out;
+  }
+  MC.LINE_PROFILES = {
+    mca: {
+      id: 'mca', name: '民政',
+      toolbox: {
+        money: ['民政专项资金', '福彩公益金', '救助与养老补贴'], people: ['困难家庭', '老年人', '残疾人', '儿童与妇女', '退役军人'],
+        quotas: ['低保与特困名额', '养老床位', '安置岗位', '慈善资助名额'],
+        permits: ['社会组织登记监管', '养老机构监管', '婚姻收养登记', '殡葬服务监管'],
+        evaluation: '救助精准率、养老床位质量、基层投诉和审计错发',
+        redlines: ['错保漏保', '机构安全事故', '捐赠定向输送', '替社区街道决定自治事项'],
+        opponents: ['基层经办单位', '养老与殡葬机构', '财政部门', '街道社区'],
+        crossLineRole: '核受益范围与基层承接',
+        resources: ['救助与安置名额', '民政专项资金', '养老机构监管', '基层治理规则', '福彩公益金'],
+        chiefVerbs: ['定名单', '调资金', '管机构', '定规则', '督办', '协调', '请示'],
+        deputyVerbs: ['分管核查', '协调乡镇街道', '督办机构', '提名单方案', '请示领导'],
+        innerVerbs: ['拟名单口径', '把关机构材料', '拟分配方案', '督查基层', '请示'],
+        staffVerbs: ['入户核查', '核对资格', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '基层已按新名单或新规则办结，受益对象确认到账或入住',
+          partial: '只解决了已公示对象，边缘家庭和机构床位仍卡在资格复核',
+          bad: '被停发或未入选对象集体投诉，机构把责任推回局里',
+          resubmit: '乡镇补齐入户记录后，争议集中到边缘情形如何统一口径',
+          deferred: '等待期间新增困难家庭和机构隐患，名单压力继续累积' }
+      },
+      projects: [
+        { id: 'mca-care', name: '养老照护体系', impact: 42, owner: '县民政局', beneficiaries: '老年人与家属',
+          responsibility: 0.7, initial: { progress: 8, quality: 56, support: 58, legitimacy: 62, demand: 68 },
+          nodeActions: ['补齐夜班与护理员培训', '收缩床位扩张保照护质量', '加码新建床位抢进度', '暂停扩床等待运营补贴'] },
+        { id: 'mca-relief', name: '救助精准化', impact: 38, owner: '县民政局', beneficiaries: '困难家庭',
+          responsibility: 0.72, initial: { progress: 12, quality: 58, support: 60, legitimacy: 64, demand: 66 },
+          nodeActions: ['逐户复核并同步公开停错补漏', '先保边缘家庭过渡救助', '批量停发抢精准率', '维持名单等待审计'] },
+        { id: 'mca-community', name: '社区治理规则', impact: 30, owner: '县民政局', beneficiaries: '社区居民',
+          responsibility: 0.62, initial: { progress: 10, quality: 55, support: 57, legitimacy: 60, demand: 61 },
+          nodeActions: ['统一议事规则并培训街道', '选社区试点后推广', '县级直接核定收费方案', '只发指导意见观察'] }
+      ],
+      domains: [
+        { key: 'elder-beds', project: 'mca-care', object: '养老床位与夜班值守', actor: '失能老人家属', opponent: '养老机构', resource: '养老补贴与护理员名额', sticking: '床位数量与夜间照护质量', evaluation: '机构安全与入住满意度', redline: '单人夜班和虚报床位', robust: '补贴补齐夜班并公开排班，得罪压缩人力成本的机构', aggressive: '限期整改并处罚机构，接受床位短期减少', harmonious: '机构内部调班加社区志愿者补位，先保运转', delay: '等专项检查再处理夜班隐患', returnInfo: '家属反馈夜班到岗情况和床位缩减影响' },
+        { key: 'relief-list', project: 'mca-relief', object: '低保特困名单', actor: '排队申请的困难家庭', opponent: '乡镇街道经办单位', resource: '救助名额与专项资金', sticking: '资格认定与实际困难不一致', evaluation: '错保漏保率', redline: '关系保和批量错停', robust: '逐户复核停错补漏并公开，得罪乡镇经办单位', aggressive: '先批量停发再申诉恢复，接受群众投诉', harmonious: '乡镇自查加边缘家庭过渡救助', delay: '维持名单等待审计口径', returnInfo: '停发户申诉、补漏户到账和乡镇复核进度' },
+        { key: 'community-rule', project: 'mca-community', object: '社区议事与公共收益规则', actor: '租住居民和业主', opponent: '街道与物业', resource: '县级示范规则与培训力量', sticking: '居民自治程序与收费执行', evaluation: '集体投诉和议事参与率', redline: '替社区决定自治事项', robust: '出台示范规则并培训街道，不直接核定收费', aggressive: '县级统一核定收费方案，接受自治争议', harmonious: '选三个社区试点议事规则', delay: '只发指导意见让街道自行协调', returnInfo: '各社区议事参与、收费争议和街道执行口径' },
+        { key: 'charity', project: 'mca-relief', object: '慈善捐赠定向使用', actor: '未获资助的困难家庭', opponent: '捐赠企业与慈善组织', resource: '捐赠资金与资助名额', sticking: '捐赠意愿与公平分配边界', evaluation: '捐赠公开和受益公平', redline: '定向输送关系户', robust: '公开捐赠条件并按困难程度排序，得罪捐赠方', aggressive: '暂停涉事慈善项目并全面核查', harmonious: '保留合法定向部分，其余进入公开池', delay: '等慈善组织自查报告', returnInfo: '捐赠方是否撤资、受助名单公示和投诉变化' },
+        { key: 'disability', project: 'mca-relief', object: '残疾人补贴与无障碍改造', actor: '残疾人家庭', opponent: '基层经办与施工单位', resource: '补贴名额与改造资金', sticking: '证件资格、实际需求与施工质量', evaluation: '补贴精准和改造可用率', redline: '注销资格继续领补', robust: '资格与需求双核后排序改造', aggressive: '先停注销资格补贴再处理申诉', harmonious: '分片改造并保留申诉通道', delay: '维持现有发放和改造顺序', returnInfo: '停补申诉、无障碍设施实际使用和施工返工' },
+        { key: 'veterans', project: 'mca-relief', object: '退役军人安置岗位', actor: '待安置退役军人', opponent: '接收单位', resource: '安置岗位与优抚资金', sticking: '评分规则与岗位适配', evaluation: '安置率和信访量', redline: '暗箱指定岗位', robust: '公开评分并为落选者对接岗位', aggressive: '优先最困难一人并承担规则争议', harmonious: '协调多家单位共同分担岗位', delay: '暂缓安置等下一批岗位', returnInfo: '接收单位到岗、落选者信访和岗位适配反馈' },
+        { key: 'marriage-adoption', project: 'mca-relief', object: '婚姻收养登记积压', actor: '等待登记的家庭', opponent: '基层初审单位', resource: '登记审核力量与统一口径', sticking: '材料口径与儿童利益审查', evaluation: '积压量和登记差错', redline: '绕过监护与收养审查', robust: '统一口径逐户复核并说明救济渠道', aggressive: '先办材料齐全户，积压争议后置', harmonious: '联合司法街道逐户补件', delay: '继续等上级细则', returnInfo: '积压户办结、补件争议和儿童监护复核结果' },
+        { key: 'funeral', project: 'mca-community', object: '殡葬减免与收费', actor: '治丧群众', opponent: '殡葬服务机构', resource: '惠民减免资金与监管权', sticking: '减免项目被打包收费', evaluation: '退费率和投诉量', redline: '强制消费和减免落空', robust: '逐项退费并公开价目，得罪机构', aggressive: '停业整顿涉事机构，接受服务供给压力', harmonious: '约谈机构限期自查退费', delay: '等价格部门统一检查', returnInfo: '退费到账、机构价目公示和新的打包收费投诉' },
+        { key: 'social-org', project: 'mca-community', object: '社会组织年报与项目落地', actor: '服务对象', opponent: '社会组织负责人', resource: '登记监管与购买服务名额', sticking: '年报好看但项目未落地', evaluation: '组织活跃度和项目履约', redline: '空转组织套取购买服务', robust: '按履约证据决定年检和购买服务资格', aggressive: '暂停问题组织购买服务并公开通报', harmonious: '限期整改并保留基层服务', delay: '先通过年检等下轮评估', returnInfo: '项目实际服务人数、组织整改和购买服务续约' },
+        { key: 'children-women', project: 'mca-relief', object: '困境儿童与妇女家庭服务', actor: '困境儿童家庭', opponent: '基层服务机构', resource: '转介名额与家庭服务资金', sticking: '电话通知算服务还是实际到达', evaluation: '实际到达率和监护风险', redline: '泄露求助者信息', robust: '按实际到达和监护风险重新排序服务', aggressive: '暂停低效服务机构并追回资金', harmonious: '街道社区分片补访', delay: '维持电话回访口径', returnInfo: '家庭实际接受服务、监护风险和信息保密反馈' },
+        { key: 'lottery', project: 'mca-care', object: '福彩公益金项目分配', actor: '养老救助项目申报单位', opponent: '争抢资金的部门和机构', resource: '福彩公益金', sticking: '公益用途与项目绩效', evaluation: '公益金使用绩效', redline: '公益金挪作一般支出', robust: '按受益人数和履约证据分配公益金', aggressive: '砍掉低效项目集中投养老救助', harmonious: '三类项目等比例保留', delay: '暂缓分配等待更多申报', returnInfo: '公益金项目开工、受益人数和低效项目退出情况' },
+        { key: 'divisions', project: 'mca-community', object: '区划地名与地址服务', actor: '使用新地址的居民', opponent: '邮递医疗等服务单位', resource: '地名库与接口协调权', sticking: '新旧地名映射与服务连续性', evaluation: '地址识别差错率', redline: '未批准地名先行使用', robust: '核准映射并要求服务单位并行查询', aggressive: '限期切换新地名并通报滞后单位', harmonious: '新旧编码过渡期双轨运行', delay: '等各单位自行更新目录', returnInfo: '地址误投、医疗邮递目录更新和居民投诉' }
+      ]
+    },
+    justice: {
+      id: 'justice', name: '司法',
+      toolbox: {
+        money: ['法律援助经费', '公共法律服务购买资金', '社区矫正保障经费'], people: ['行政相对人', '法律援助申请人', '社区矫正对象', '律师公证鉴定从业者'],
+        quotas: ['法律援助案件名额', '调解员与矫正社工力量', '合法性审查席位'],
+        permits: ['律师公证鉴定监管', '规范性文件备案审查', '行政执法监督', '社区矫正执行'],
+        evaluation: '行政复议纠错率、行政诉讼败诉率、执法监督整改和法律服务到达率',
+        redlines: ['干预法院裁判', '以协调代替复议决定', '泄露矫正对象隐私', '逐利性执法背书'],
+        opponents: ['被复议执法部门', '行政相对人', '律师公证鉴定机构', '乡镇司法所'],
+        crossLineRole: '审合法性与执法边界',
+        resources: ['合法性审查意见', '行政复议决定权', '执法监督权', '法律援助名额', '社区矫正力量'],
+        chiefVerbs: ['定合法性口径', '决定复议纠错', '监督执法', '调法律服务资源', '督办', '协调', '请示'],
+        deputyVerbs: ['分管复议应诉', '协调执法部门', '督办司法所', '提纠错方案', '请示领导'],
+        innerVerbs: ['拟合法性意见', '把关复议文书', '拟执法监督清单', '督查下级', '请示'],
+        staffVerbs: ['核卷宗证据', '拟复议意见', '记录调解', '汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '执法部门已按复议或合法性意见纠错，当事人确认救济结果',
+          partial: '只纠正程序问题，实体争议和赔偿责任仍未定清',
+          bad: '当事人转入行政诉讼或信访，执法部门公开质疑司法局口径',
+          resubmit: '执法部门补齐卷宗后，争议集中到处罚依据是否充分',
+          deferred: '等待期间执法决定继续执行，当事人损失和诉讼风险扩大' }
+      },
+      projects: [
+        { id: 'justice-reconsideration', name: '行政争议实质化解', impact: 40, owner: '县司法局', beneficiaries: '行政相对人与执法部门',
+          responsibility: 0.7, initial: { progress: 10, quality: 57, support: 54, legitimacy: 66, demand: 64 },
+          nodeActions: ['复议纠错与执法培训同步推进', '先化解无争议争议保合法性', '集中撤销问题执法决定', '等待法院判决再统一口径'] },
+        { id: 'justice-legal-service', name: '公共法律服务均等化', impact: 36, owner: '县司法局', beneficiaries: '困难群众与基层居民',
+          responsibility: 0.66, initial: { progress: 12, quality: 56, support: 59, legitimacy: 62, demand: 67 },
+          nodeActions: ['法律援助名额向乡镇倾斜并公开轮候', '先保值班律师和调解员到岗', '集中采购法律服务抢覆盖率', '维持现有站点等待经费'] },
+        { id: 'justice-corrections', name: '社区矫正与安置帮教衔接', impact: 34, owner: '县司法局', beneficiaries: '社区矫正对象与社区居民',
+          responsibility: 0.68, initial: { progress: 9, quality: 55, support: 52, legitimacy: 63, demand: 60 },
+          nodeActions: ['矫正社工与就业帮扶同步补齐', '分级监管保重点对象不脱管', '集中排查并从严处置违规', '维持打卡监管等待人员补充'] }
+      ],
+      domains: [
+        { key: 'reconsideration', project: 'justice-reconsideration', object: '行政复议纠错', actor: '被处罚的经营户', opponent: '作出处罚的执法部门', resource: '复议决定权与卷宗审查力量', sticking: '处罚依据与程序瑕疵', evaluation: '复议纠错率和诉讼败诉率', redline: '以协调代替复议决定', robust: '依法撤销或变更问题处罚并培训执法部门，得罪执法部门', aggressive: '集中撤销同类处罚并通报责任单位', harmonious: '先纠程序问题，实体争议调解化解', delay: '延长审查等待执法部门补证', returnInfo: '当事人是否撤诉、执法部门整改和同类处罚复发' },
+        { key: 'litigation', project: 'justice-reconsideration', object: '行政应诉败诉风险', actor: '起诉政府的当事人', opponent: '被诉行政机关', resource: '应诉统筹与合法性意见', sticking: '答复材料与原始卷宗不一致', evaluation: '行政诉讼败诉率', redline: '干预法院裁判', robust: '如实补正卷宗并提前纠错，不干预法院', aggressive: '要求被诉机关负责人出庭并公开整改', harmonious: '诉前调解无争议部分', delay: '等法院开庭再统一答复口径', returnInfo: '法院裁判、调解履行和被诉机关整改结果' },
+        { key: 'legality-review', project: 'justice-reconsideration', object: '重大决策合法性审查', actor: '受决策影响的群众和企业', opponent: '起草决策的业务部门', resource: '合法性审查意见', sticking: '决策程序与权限边界', evaluation: '重大决策合法性审查覆盖率', redline: '未审先定和越权决策', robust: '退回补齐程序后出具合法性意见，得罪业务部门', aggressive: '公开通报未审先定并暂停实施', harmonious: '先审无争议部分，争议条款试点', delay: '暂缓出具意见等待领导协调', returnInfo: '决策是否补程序、争议条款修改和实施投诉' },
+        { key: 'enforcement-supervision', project: 'justice-reconsideration', object: '逐利性罚款执法监督', actor: '被罚款的小商户', opponent: '基层执法队伍', resource: '执法监督与案卷评查权', sticking: '罚款指标与执法裁量', evaluation: '执法案卷合格率', redline: '为逐利执法背书', robust: '抽查案卷退还违规罚款并调整裁量基准', aggressive: '暂停问题执法队伍处罚权限', harmonious: '执法部门自查加司法局复核', delay: '等上级执法监督检查', returnInfo: '退罚款到账、商户投诉和执法裁量复发' },
+        { key: 'legal-aid', project: 'justice-legal-service', object: '法律援助名额分配', actor: '等待援助的困难当事人', opponent: '承办律师与乡镇司法所', resource: '法律援助经费与律师名额', sticking: '案件难度与援助质量', evaluation: '法律援助到达率和满意度', redline: '援助案件走过场', robust: '按案件风险排序并公开轮候，得罪低质量承办律师', aggressive: '砍掉低质量援助机构集中保重点案件', harmonious: '值班律师先提供初步帮助', delay: '维持现有排队顺序', returnInfo: '受援人案件进展、律师履约和轮候投诉' },
+        { key: 'mediation', project: 'justice-legal-service', object: '人民调解协议履行', actor: '纠纷当事人', opponent: '拒绝履行的另一方', resource: '调解员力量与司法确认接口', sticking: '协商纪要与正式协议混淆', evaluation: '调解协议履行率', redline: '强迫调解放弃救济', robust: '区分协议与纪要并引导司法确认', aggressive: '公开通报拒不履行方并联动执法', harmonious: '再次调解分期履行', delay: '等当事人自行协商', returnInfo: '协议履行金额、司法确认和纠纷是否转诉讼' },
+        { key: 'corrections', project: 'justice-corrections', object: '社区矫正脱管风险', actor: '社区居民与矫正对象家属', opponent: '乡镇司法所', resource: '矫正社工与定位监管力量', sticking: '打卡正常但实际行踪不明', evaluation: '脱管漏管率', redline: '泄露矫正对象隐私', robust: '分级核查行踪并补就业帮扶，不公开隐私', aggressive: '集中排查并从严处置违规对象', harmonious: '司法所与社区网格共同走访', delay: '维持打卡监管等待人员补充', returnInfo: '重点对象行踪、就业帮扶和社区投诉' },
+        { key: 'lawyers', project: 'justice-legal-service', object: '律师公证鉴定行业监管', actor: '办事群众', opponent: '律师公证鉴定机构', resource: '行业监管与惩戒建议权', sticking: '执业范围与文书质量', evaluation: '行业投诉和惩戒整改', redline: '无资格执业', robust: '按执业范围核查文书并暂停问题业务', aggressive: '集中通报惩戒问题机构', harmonious: '行业协会自查加司法局抽查', delay: '等投诉积累后统一检查', returnInfo: '机构整改、文书返工和当事人投诉变化' },
+        { key: 'rulemaking', project: 'justice-reconsideration', object: '规范性文件备案审查', actor: '受文件影响的企业群众', opponent: '文件制定部门', resource: '备案审查意见', sticking: '文件增设义务是否越权', evaluation: '备案审查纠错率', redline: '红头文件代替法规', robust: '提出审查意见要求修改越权条款，得罪制定部门', aggressive: '暂停执行问题文件并公开说明', harmonious: '先修改无争议条款，争议条款论证', delay: '暂缓审查等待制定部门解释', returnInfo: '文件修改、已执行事项纠正和企业投诉' },
+        { key: 'public-service', project: 'justice-legal-service', object: '乡镇公共法律服务站点', actor: '乡镇居民', opponent: '乡镇政府与服务机构', resource: '购买服务资金与值班律师', sticking: '站点挂牌但无人值班', evaluation: '基层法律服务到达率', redline: '空转站点套取购买服务', robust: '按实际咨询和办案量续约站点', aggressive: '撤掉空转站点集中到中心镇', harmonious: '巡回服务覆盖偏远乡镇', delay: '维持挂牌等待年度评估', returnInfo: '站点值班、咨询办结和偏远乡镇覆盖' },
+        { key: 'rehabilitation', project: 'justice-corrections', object: '戒毒与出所安置衔接', actor: '出所人员家属', opponent: '接收社区与帮扶机构', resource: '安置帮教名额与社工力量', sticking: '移交签收与实际服务脱节', evaluation: '出所人员服务接续率', redline: '泄露戒毒隐私', robust: '逐人核实接收服务并保护隐私', aggressive: '通报拒收社区并限期落实', harmonious: '社区与家属共同制定帮扶计划', delay: '等接收单位自行联系', returnInfo: '出所人员就业、复吸风险和社区接收反馈' },
+        { key: 'legal-education', project: 'justice-legal-service', object: '普法责任与执法释法', actor: '被执法群众', opponent: '只发传单的执法部门', resource: '普法考核与释法培训', sticking: '宣传次数与实际理解脱节', evaluation: '普法到达和执法投诉', redline: '以普法代替依法执法', robust: '把释法质量纳入执法部门考核', aggressive: '通报只做形式普法的部门', harmonious: '执法现场同步释法试点', delay: '维持发传单和讲座口径', returnInfo: '群众理解、执法投诉和部门释法整改' }
+      ]
+    },
+    fin: {
+      id: 'fin', name: '财政',
+      toolbox: {
+        money: ['县级预算盘子', '国库库款', '转移支付', '政府债券与债务额度'], people: ['预算单位', '工资与民生保障对象', '政府采购供应商', '债务债权人'],
+        quotas: ['预算指标', '采购计划', '债务限额', '绩效评价名额'],
+        permits: ['预算追加审核', '国库集中支付', '政府采购监督', '国有资产处置审核'],
+        evaluation: '预算执行率、库款保障、债务风险、采购质疑和绩效评价结果运用',
+        redlines: ['无预算拨款', '隐性债务', '截留挪用专项资金', '先上车后补票'],
+        opponents: ['申请追加的预算单位', '项目主管部门', '采购代理与供应商', '融资平台'],
+        crossLineRole: '审预算来源与拨付条件',
+        resources: ['预算指标', '国库库款', '债务限额', '采购监督权', '绩效评价结果'],
+        chiefVerbs: ['定预算盘子', '审拨付条件', '控债务', '压低效支出', '督办', '协调', '请示'],
+        deputyVerbs: ['分管预算执行', '协调预算单位', '督办采购绩效', '提压减方案', '请示领导'],
+        innerVerbs: ['拟预算方案', '把关拨付依据', '拟绩效口径', '督查单位', '请示'],
+        staffVerbs: ['核预算指标', '核拨付凭证', '拟审核意见', '汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '预算单位已按新指标执行，库款和项目进度同步恢复',
+          partial: '只保住了工资民生，项目尾款和采购付款仍卡在指标',
+          bad: '预算单位停工或供应商索赔，隐性欠款被审计和舆情同时盯上',
+          resubmit: '单位补齐绩效和合同依据后，争议集中到追加规模',
+          deferred: '等待期间库款更紧，债务到期和工资保障同时逼近' }
+      },
+      projects: [
+        { id: 'fin-budget', name: '预算绩效与零基预算改革', impact: 42, owner: '县财政局', beneficiaries: '全县预算单位与群众',
+          responsibility: 0.72, initial: { progress: 11, quality: 58, support: 53, legitimacy: 65, demand: 63 },
+          nodeActions: ['砍低效项目并公开绩效结果', '先保工资民生再压一般支出', '全面零基重编预算', '维持基数预算等待财力恢复'] },
+        { id: 'fin-debt', name: '政府债务风险化解', impact: 44, owner: '县财政局', beneficiaries: '全县财政与债权人',
+          responsibility: 0.74, initial: { progress: 8, quality: 56, support: 50, legitimacy: 64, demand: 66, debt: 28, risk: 30 },
+          nodeActions: ['置换高息债务并压新增项目', '先保到期本息再谈展期', '举新债保全部项目进度', '拖欠工程款等待土地收入'] },
+        { id: 'fin-treasury', name: '国库集中支付与采购绩效', impact: 34, owner: '县财政局', beneficiaries: '预算单位与供应商',
+          responsibility: 0.66, initial: { progress: 14, quality: 59, support: 56, legitimacy: 63, demand: 61 },
+          nodeActions: ['支付时限与采购绩效同步公开', '先保中小供应商账款', '集中清退低效采购项目', '维持人工审核等待系统升级'] }
+      ],
+      domains: [
+        { key: 'budget-balance', project: 'fin-budget', object: '预算收支缺口', actor: '工资民生保障对象', opponent: '申请追加的预算单位', resource: '县级预算盘子', sticking: '保工资民生还是保工程项目', evaluation: '预算平衡和执行率', redline: '无预算拨款', robust: '保工资民生砍低效项目，得罪预算单位', aggressive: '全面压减一般支出并冻结新增项目', harmonious: '各单位等比例压减', delay: '先拖欠项目尾款等待收入', returnInfo: '工资民生保障、项目停工和单位追加申请变化' },
+        { key: 'treasury-cash', project: 'fin-treasury', object: '国库库款调度', actor: '等待拨款的民生单位', opponent: '抢先申请支付的项目单位', resource: '国库库款', sticking: '支付顺序与库款安全线', evaluation: '库款保障倍数', redline: '超库款拨付', robust: '按工资民生债务项目顺序公开调度', aggressive: '冻结非急需支付保库款', harmonious: '分批支付并协商供应商账期', delay: '谁催得急先付谁', returnInfo: '库款余额、工资到账和供应商催款变化' },
+        { key: 'debt-maturity', project: 'fin-debt', object: '政府债务到期安排', actor: '债权人与项目承建单位', opponent: '融资平台和项目主管部门', resource: '债务限额与置换额度', sticking: '到期本息与新增项目冲突', evaluation: '债务率和逾期风险', redline: '隐性债务和违规担保', robust: '置换高息债务并压新增项目，得罪主管部门', aggressive: '冻结全部非民生项目保偿债', harmonious: '与债权人协商展期并分批偿还', delay: '拖欠工程款等待土地收入', returnInfo: '债务展期、工程款拖欠和新增隐性债务线索' },
+        { key: 'procurement', project: 'fin-treasury', object: '政府采购中标争议', actor: '落标供应商', opponent: '采购单位与代理机构', resource: '采购监督权与支付指标', sticking: '评审标准与中标结果一致性', evaluation: '采购质疑投诉率', redline: '围标串标和先采购后补手续', robust: '暂停支付并复核评审，得罪采购单位', aggressive: '废标重采并通报代理机构', harmonious: '先采购无争议部分', delay: '等合同履行后再处理质疑', returnInfo: '质疑处理、重新采购进度和供应商索赔' },
+        { key: 'performance', project: 'fin-budget', object: '预算绩效评价结果运用', actor: '项目受益群众', opponent: '低效项目主管部门', resource: '绩效评价结果与下年指标', sticking: '花钱进度与实际效果脱节', evaluation: '绩效结果与预算挂钩率', redline: '绩效造假', robust: '按绩效砍下年指标并公开，得罪主管部门', aggressive: '清退低效项目收回资金', harmonious: '保留项目但限期整改', delay: '绩效评价只归档不运用', returnInfo: '低效项目退出、资金收回和受益效果变化' },
+        { key: 'public-assets', project: 'fin-budget', object: '行政事业单位国有资产处置', actor: '使用资产的单位职工', opponent: '申请低价处置的单位', resource: '资产处置审核权', sticking: '评估价格与闲置资产利用', evaluation: '资产盘活率', redline: '低价处置国有资产', robust: '公开评估拍卖并盘活闲置资产', aggressive: '集中收回闲置资产统一调配', harmonious: '单位间调剂使用', delay: '维持闲置等待处置时机', returnInfo: '资产拍卖收入、调剂使用和低价处置线索' },
+        { key: 'social-funds', project: 'fin-budget', object: '社保基金财政补助', actor: '参保群众', opponent: '社保经办与主管部门', resource: '社保财政补助指标', sticking: '基金缺口与补助责任', evaluation: '社保待遇按时足额发放', redline: '挪用社保基金', robust: '按精算缺口补助并压经办浪费', aggressive: '冻结非待遇支出保发放', harmonious: '分期补助并协商扩面征缴', delay: '拖欠补助等待上级转移支付', returnInfo: '待遇发放、基金结余和经办整改' },
+        { key: 'non-tax', project: 'fin-treasury', object: '非税收入与票据退付', actor: '缴费企业群众', opponent: '执收单位', resource: '非税票据与退付指标', sticking: '重复缴款与退付范围', evaluation: '非税收入规范率', redline: '乱收费和票款不一致', robust: '查重后依法退付并纠正票据', aggressive: '暂停问题执收项目', harmonious: '先退无争议重复缴款', delay: '等执收单位自查', returnInfo: '退付到账、重复票据和乱收费投诉' },
+        { key: 'emergency-funds', project: 'fin-treasury', object: '应急支出与补助结算', actor: '受灾群众', opponent: '申请应急资金的部门', resource: '应急预备费与库款', sticking: '先拨付救灾还是先核清单', evaluation: '应急资金到达速度和审计问题', redline: '截留挪用救灾资金', robust: '先拨急需部分并同步公开清单', aggressive: '冻结非救灾支出保应急', harmonious: '部门垫付后财政结算', delay: '等清单齐全再拨付', returnInfo: '救灾物资到达、资金清单和审计疑点' },
+        { key: 'accounting', project: 'fin-budget', object: '决算会计口径纠错', actor: '使用决算报告的决策者', opponent: '报送单位财务人员', resource: '会计监督与决算审核权', sticking: '代管款与自有收入混列', evaluation: '决算差错率', redline: '虚增收入', robust: '拆分资金归属并重报决算，得罪报送单位', aggressive: '通报虚增收入单位并扣指标', harmonious: '先更正重大差错', delay: '维持口径等审计发现', returnInfo: '决算重报、收入虚增纠正和审计反馈' },
+        { key: 'financial-capital', project: 'fin-debt', object: '财政出资权益与股利', actor: '国有企业职工', opponent: '申请提取股利的经营主体', resource: '财政出资人审核权', sticking: '未兑现股利与可用资金混淆', evaluation: '国有资本收益收缴率', redline: '把权益当现金预算', robust: '只确认已到账有决议的收益', aggressive: '清退低效出资并收回资金', harmonious: '分期收缴并保留企业运转', delay: '把预计股利列入预算平衡', returnInfo: '股利到账、企业运转和出资退出进度' },
+        { key: 'transfer-payment', project: 'fin-budget', object: '上级转移支付配套', actor: '项目受益乡镇', opponent: '要求县级全额配套的主管部门', resource: '转移支付与县级配套指标', sticking: '配套比例与县级财力', evaluation: '转移支付执行率', redline: '虚假配套和资金闲置', robust: '按财力分档配套并公开项目排序', aggressive: '放弃低效转移支付项目', harmonious: '乡镇与县级共同分担配套', delay: '先申报后想配套办法', returnInfo: '转移支付到账、配套落实和资金闲置情况' }
+      ]
+    },
+    org: {
+      id: 'org', name: '组织部',
+      toolbox: {
+        money: ['干部教育培训经费', '基层组织建设经费', '人才引进补助'], people: ['县管干部', '公务员与事业人员', '基层组织书记', '引进人才'],
+        quotas: ['领导职数', '机构编制', '公务员招录名额', '培训与挂职名额'],
+        permits: ['干部考察任免程序', '机构编制审核', '公务员招录与调配', '个人有关事项核查'],
+        evaluation: '干部选任质量、编制使用效益、考核区分度、基层组织覆盖与群众满意度',
+        redlines: ['带病提拔', '跑官要官和说情打招呼', '超职数超编制配备', '考核造假与档案造假'],
+        opponents: ['推荐单位主要领导', '被考察干部及关系人', '要求增编的部门', '乡镇街道组织'],
+        crossLineRole: '核干部程序、编制职数与考核责任',
+        resources: ['干部考察任免程序', '机构编制与领导职数', '年度考核结果', '公务员招录调配', '基层组织建设督导'],
+        chiefVerbs: ['定考察方案', '提出任免建议', '核编制职数', '定考核口径', '督办组织建设', '协调常委', '请示书记'],
+        deputyVerbs: ['分管干部考察', '协调推荐单位', '督办编制考核', '提人选方案', '请示部长'],
+        innerVerbs: ['拟考察方案', '把关干部档案', '拟编制调整建议', '督查基层组织', '请示'],
+        staffVerbs: ['核干部档案', '记录考察谈话', '核对编制台账', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '考察程序和任免建议已按新口径办结，相关单位确认干部到岗与编制落位',
+          partial: '只解决了程序材料，人选适配、编制来源或考核结果运用仍未定清',
+          bad: '被调整干部和推荐单位质疑程序公正，说情与信访同时找上门',
+          resubmit: '推荐单位补齐考察材料后，争议集中到人选条件和职数来源',
+          deferred: '等待期间岗位空缺和基层组织软弱问题扩大，干部思想波动加剧' }
+      },
+      projects: [
+        { id: 'org-cadre', name: '干部选任质量与梯队建设', impact: 44, owner: '县委组织部', beneficiaries: '全县干部队伍与服务群众',
+          responsibility: 0.74, initial: { progress: 10, quality: 58, support: 52, legitimacy: 66, demand: 65 },
+          nodeActions: ['考察核实与人选适配同步把关', '先补关键岗位空缺再优化梯队', '集中调整干部抢换届进度', '维持现有人选等待更合适时机'] },
+        { id: 'org-establishment', name: '机构编制与职数规范运行', impact: 36, owner: '县委组织部', beneficiaries: '全县机关事业单位',
+          responsibility: 0.7, initial: { progress: 12, quality: 57, support: 50, legitimacy: 64, demand: 62 },
+          nodeActions: ['严控总量并盘活空编支持一线', '先保民生执法岗位再压机关增编', '集中核销超编混编问题', '暂缓调整等待机构改革'] },
+        { id: 'org-evaluation', name: '考核评价与基层组织建设', impact: 38, owner: '县委组织部', beneficiaries: '乡镇街道与基层组织',
+          responsibility: 0.68, initial: { progress: 11, quality: 56, support: 55, legitimacy: 63, demand: 64 },
+          nodeActions: ['考核结果与干部使用真正挂钩', '先整顿软弱涣散基层组织', '集中排名通报压实责任', '维持现有考核口径观察'] }
+      ],
+      domains: [
+        { key: 'cadre-selection', project: 'org-cadre', object: '关键岗位人选考察', actor: '岗位空缺单位干部群众', opponent: '推荐单位主要领导与关系人', resource: '考察谈话与任免建议权', sticking: '人选能力口碑与岗位适配不一致', evaluation: '干部选任质量', redline: '带病提拔和说情打招呼', robust: '扩大考察范围核实争议后提出任免建议，得罪推荐领导', aggressive: '否决争议人选并通报推荐单位', harmonious: '先安排主持工作观察适配再正式任命', delay: '暂缓考察等待人选争议自行平息', returnInfo: '考察谈话新情况、人选到岗表现和说情信访变化', quantity: '涉及1个关键岗位和多名考察对象' },
+        { key: 'cadre-inspection', project: 'org-cadre', object: '干部个人有关事项核查', actor: '被核查干部家属', opponent: '瞒报漏报的被核查干部', resource: '个人事项报告与核查比对', sticking: '报告内容与核查结果不一致', evaluation: '个人事项填报一致率', redline: '瞒报漏报后仍带病提拔', robust: '逐项核实并按规定处理瞒报，得罪被核查干部', aggressive: '集中通报瞒报干部并冻结提拔', harmonious: '先补报说明，重大不一致再核查处理', delay: '暂存核查结果等待干部自行说明', returnInfo: '补报说明、核查一致率和处理结果反馈', quantity: '涉及一批县管干部的报告核查' },
+        { key: 'establishment-quota', project: 'org-establishment', object: '机构编制与领导职数', actor: '一线缺编单位', opponent: '要求增编增职的机关部门', resource: '编制总量与领导职数', sticking: '总量严控与一线缺人冲突', evaluation: '编制使用效益', redline: '超职数超编制配备', robust: '盘活空编优先一线并严控机关增编，得罪申请部门', aggressive: '集中核销超编混编并冻结新增职数', harmonious: '部门间调剂编制先解一线急需', delay: '维持现有编制等待机构改革', returnInfo: '空编盘活、超编核销和一线到岗情况', quantity: '涉及多个部门的编制与职数申请' },
+        { key: 'assessment', project: 'org-evaluation', object: '年度考核结果运用', actor: '实绩突出但排名靠后的干部', opponent: '考核排名靠前的单位负责人', resource: '考核等次与干部使用建议', sticking: '考核分数与实际工作成效脱节', evaluation: '考核区分度和结果运用率', redline: '考核造假和轮流坐庄', robust: '按实绩校正考核并与干部使用挂钩，得罪排名单位', aggressive: '公开考核短板并约谈末位单位', harmonious: '保留等次但把短板纳入整改清单', delay: '考核只归档不运用', returnInfo: '考核校正、干部使用和末位单位整改', quantity: '涉及全县单位年度考核等次' },
+        { key: 'civil-service', project: 'org-cadre', object: '公务员招录与调配', actor: '等待招录调配的年轻干部', opponent: '要求定向照顾的用人单位', resource: '招录名额与调配程序', sticking: '岗位需求与公平招录边界', evaluation: '招录公平和岗位适配', redline: '萝卜招聘和违规调配', robust: '公开岗位条件并按程序招录调配，得罪用人单位', aggressive: '取消问题岗位并通报责任单位', harmonious: '先调配无争议岗位，争议岗位重新论证', delay: '暂缓招录等待岗位条件调整', returnInfo: '招录报名、调配到岗和公平性质疑', quantity: '涉及一批招录与调配岗位' },
+        { key: 'grassroots-party', project: 'org-evaluation', object: '软弱涣散基层组织整顿', actor: '村社区组织成员与群众', opponent: '不愿配合整顿的基层书记', resource: '基层组织建设经费与督导力量', sticking: '组织生活形式化与书记能力不足', evaluation: '基层组织覆盖和群众满意度', redline: '以台账代替组织建设', robust: '派驻指导并按实绩调整不胜任书记', aggressive: '集中整顿并通报排名靠后组织', harmonious: '结对帮扶先补组织生活短板', delay: '维持现有整顿名单观察', returnInfo: '组织生活实际开展、书记调整和群众反馈', quantity: '涉及多个村社区基层组织' },
+        { key: 'cadre-training', project: 'org-cadre', object: '干部培训与挂职锻炼', actor: '年轻干部', opponent: '不愿放人的原单位', resource: '培训与挂职名额', sticking: '培训名额分配与岗位锻炼实效', evaluation: '干部能力提升和挂职成效', redline: '培训名额照顾关系户', robust: '按岗位短板分配培训挂职名额，得罪原单位', aggressive: '取消低效培训并集中选派一线挂职', harmonious: '分批培训并保留单位运转力量', delay: '暂缓选派等待工作空档', returnInfo: '培训到课、挂职单位评价和干部成长反馈', quantity: '涉及一批培训与挂职名额' },
+        { key: 'rotation', project: 'org-cadre', object: '重点岗位干部交流轮岗', actor: '长期在同一岗位的干部', opponent: '不愿交流的部门负责人', resource: '干部交流建议与岗位空缺', sticking: '岗位熟悉度与廉政风险平衡', evaluation: '重点岗位轮岗覆盖率', redline: '长期不交流形成利益固化', robust: '按年限和风险推动重点岗位交流，得罪部门负责人', aggressive: '集中交流超期任职干部', harmonious: '先交流风险最高岗位', delay: '维持现有岗位安排等待换届', returnInfo: '交流到岗、工作交接和廉政风险变化', quantity: '涉及多个重点岗位干部' },
+        { key: 'archives', project: 'org-cadre', object: '干部人事档案审核', actor: '拟提拔干部', opponent: '档案材料不齐的推荐单位', resource: '档案审核与任前把关', sticking: '三龄两历记载不一致', evaluation: '档案审核差错率', redline: '档案造假后仍任用', robust: '逐卷核实不一致记载后提出任用建议', aggressive: '冻结问题档案干部提拔并追责', harmonious: '先补齐原始证明再进入考察', delay: '暂缓审核等待单位补材料', returnInfo: '档案补证、年龄工龄认定和提拔程序进展', quantity: '涉及一批拟提拔干部档案' },
+        { key: 'talent', project: 'org-cadre', object: '人才引进与编制保障', actor: '引进人才与用人企业', opponent: '要求优先保障的部门', resource: '人才编制与补助名额', sticking: '人才待遇承诺与编制总量冲突', evaluation: '人才到岗率和留存率', redline: '虚假承诺人才待遇', robust: '按产业需求排序保障编制待遇，得罪申请部门', aggressive: '砍掉低效人才项目集中保急需人才', harmonious: '分期兑现待遇并保留引进通道', delay: '暂缓兑现等待编制空缺', returnInfo: '人才到岗、待遇兑现和企业留存反馈', quantity: '涉及一批引进人才编制待遇' },
+        { key: 'party-fees', project: 'org-evaluation', object: '组织经费收缴与基层组织建设经费', actor: '基层组织成员', opponent: '经费使用不规范的基层组织', resource: '组织经费分配', sticking: '经费下拨与实际活动脱节', evaluation: '组织建设经费使用绩效', redline: '截留挪用组织经费', robust: '按活动实效分配经费并公开使用情况', aggressive: '收回低效组织建设经费并通报', harmonious: '保留基本经费，增量与活动挂钩', delay: '维持平均分配等待审计', returnInfo: '经费到账、活动实际开展和组织成员反馈', quantity: '涉及全县基层组织经费' },
+        { key: 'discipline-education', project: 'org-evaluation', object: '干部监督与提醒函询', actor: '被提醒干部', opponent: '不愿配合监督的单位负责人', resource: '提醒函询与组织监督', sticking: '苗头问题与正式处理边界', evaluation: '干部监督问题整改率', redline: '以提醒代替应处理问题', robust: '提醒函询并跟踪整改，线索按程序移交', aggressive: '集中约谈问题单位负责人', harmonious: '谈心谈话先纠苗头问题', delay: '暂存问题线索等待更多证据', returnInfo: '干部说明、整改结果和问题是否转纪委', quantity: '涉及一批苗头性干部问题' }
+      ]
+    },
+    prop: {
+      id: 'prop', name: '宣传部',
+      toolbox: {
+        money: ['宣传文化专项资金', '出版广电扶持资金', '基层文化服务经费'], people: ['新闻媒体从业者', '出版广电机构', '文化工作者', '基层群众'],
+        quotas: ['重大主题宣传版面', '出版选题与播出时段', '文化项目扶持名额'],
+        permits: ['新闻发布口径审核', '出版物与广播电视监管', '版权登记与侵权查处协调', '意识形态阵地管理'],
+        evaluation: '舆论引导效果、重大主题宣传到达率、出版广电阵地安全、群众文化满意度',
+        redlines: ['压制真实信息造成舆情反噬', '意识形态阵地失守', '盗版侵权放任', '虚假宣传和造假典型'],
+        opponents: ['抢发消息的自媒体', '出版广电机构', '业务部门负责人', '版权权利人'],
+        crossLineRole: '定宣传口径与阵地边界',
+        resources: ['新闻发布口径', '宣传阵地与版面时段', '出版版权广电监管', '重大主题宣传组织', '舆情研判'],
+        chiefVerbs: ['定宣传口径', '组织重大宣传', '管出版广电阵地', '研判舆情', '督办意识形态', '协调常委', '请示书记'],
+        deputyVerbs: ['分管新闻出版', '协调媒体机构', '督办舆情处置', '提口径方案', '请示部长'],
+        innerVerbs: ['拟宣传口径', '把关新闻稿件', '拟阵地管理方案', '督查下级', '请示'],
+        staffVerbs: ['核新闻事实', '记录舆情线索', '核对版权材料', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '宣传口径和阵地管理已按新方案执行，媒体与群众反馈趋稳',
+          partial: '只稳住了主流媒体，自媒体传播和基层阵地仍有盲区',
+          bad: '口径前后不一致引发二次舆情，业务部门与媒体互相推责',
+          resubmit: '业务部门补齐事实材料后，争议集中到发布时间和定性表述',
+          deferred: '等待期间谣言扩散，出版广电问题内容继续传播' }
+      },
+      projects: [
+        { id: 'prop-public-opinion', name: '舆论引导与重大主题宣传', impact: 42, owner: '县委宣传部', beneficiaries: '全县群众与媒体',
+          responsibility: 0.72, initial: { progress: 11, quality: 57, support: 54, legitimacy: 63, demand: 66 },
+          nodeActions: ['事实核实与口径发布同步推进', '先回应群众关切再组织主题宣传', '集中宣传抢占舆论高地', '等待事实完全清楚再发声'] },
+        { id: 'prop-publishing', name: '出版版权广电阵地治理', impact: 38, owner: '县委宣传部', beneficiaries: '读者观众与权利人',
+          responsibility: 0.7, initial: { progress: 10, quality: 56, support: 52, legitimacy: 64, demand: 61 },
+          nodeActions: ['出版版权广电问题清单化治理', '先保合法内容供给再整治违规', '集中查处盗版与违规播出', '维持现有监管等待上级部署'] },
+        { id: 'prop-culture', name: '意识形态责任与文化供给', impact: 36, owner: '县委宣传部', beneficiaries: '基层群众与文化工作者',
+          responsibility: 0.66, initial: { progress: 12, quality: 55, support: 57, legitimacy: 62, demand: 63 },
+          nodeActions: ['意识形态责任与文化服务同步压实', '先补基层文化供给短板', '集中通报阵地管理问题', '维持现有文化活动安排'] }
+      ],
+      domains: [
+        { key: 'public-opinion', project: 'prop-public-opinion', object: '突发事件舆情口径', actor: '关注事件的群众', opponent: '抢发消息的自媒体与业务部门', resource: '新闻发布口径与媒体协调', sticking: '事实未清与群众知情需求冲突', evaluation: '舆情处置时效和公信力', redline: '压制真实信息造成反噬', robust: '核实已确认事实后及时发布并滚动更新，得罪想压消息的部门', aggressive: '集中辟谣并约谈抢发账号', harmonious: '先发布已知事实，争议部分说明核查中', delay: '等待全部事实清楚再统一发声', returnInfo: '群众追问、谣言扩散和业务部门事实更新', quantity: '涉及一起突发事件的舆论传播' },
+        { key: 'theme-campaign', project: 'prop-public-opinion', object: '重大主题宣传组织', actor: '基层群众', opponent: '只完成版面任务的媒体单位', resource: '宣传版面与基层宣讲力量', sticking: '宣传数量与实际到达脱节', evaluation: '主题宣传到达率', redline: '造假典型和形式主义宣传', robust: '按群众接受度组织宣传并核实到达效果', aggressive: '集中版面时段强推主题宣传', harmonious: '媒体宣传与基层宣讲分工推进', delay: '维持现有宣传节奏等待上级方案', returnInfo: '群众知晓度、媒体到达和基层宣讲反馈', quantity: '涉及全县重大主题宣传安排' },
+        { key: 'press-release', project: 'prop-public-opinion', object: '新闻发布会口径审核', actor: '参会记者与群众', opponent: '不愿公开短板的业务部门', resource: '发布口径审核权', sticking: '公开透明与部门形象维护冲突', evaluation: '新闻发布公信力', redline: '发布虚假信息', robust: '如实发布问题与整改措施，得罪业务部门', aggressive: '公开通报部门短板并限期整改', harmonious: '先发布无争议事实，争议问题说明核查', delay: '推迟发布会等待部门统一口径', returnInfo: '记者追问、群众评价和部门整改公开', quantity: '涉及一场新闻发布会口径' },
+        { key: 'publishing', project: 'prop-publishing', object: '出版物内容与发行监管', actor: '读者与学校', opponent: '违规出版发行机构', resource: '出版监管与发行检查', sticking: '内容合规与市场供给平衡', evaluation: '出版物阵地安全', redline: '违规出版物进入校园', robust: '下架问题出版物并补齐合法供给', aggressive: '集中查处违规出版发行机构', harmonious: '先隔离问题批次再逐项审查', delay: '等待上级出版检查部署', returnInfo: '问题出版物下架、合法供给和读者投诉', quantity: '涉及一批出版物发行检查' },
+        { key: 'copyright', project: 'prop-publishing', object: '版权侵权与盗版治理', actor: '版权权利人', opponent: '盗版销售与传播主体', resource: '版权登记与侵权查处协调', sticking: '侵权证据与合法传播边界', evaluation: '版权保护和侵权查处率', redline: '放任盗版侵权', robust: '固定证据后协调查处并保护合法传播', aggressive: '集中打击盗版销售网络', harmonious: '先下架明显侵权内容，争议部分核权', delay: '等待权利人补齐权属证明', returnInfo: '侵权内容下架、权利人反馈和盗版复发', quantity: '涉及一批版权侵权线索' },
+        { key: 'broadcasting', project: 'prop-publishing', object: '广播电视播出阵地管理', actor: '观众听众', opponent: '违规播出的广电机构', resource: '播出时段与节目监管', sticking: '节目收视与阵地安全冲突', evaluation: '广播电视阵地安全', redline: '违规节目播出', robust: '停播问题节目并补齐优质内容供给', aggressive: '集中整顿违规播出机构', harmonious: '先调整播出时段再审查节目内容', delay: '维持现有播出等待年度检查', returnInfo: '节目调整、观众反馈和违规复发', quantity: '涉及一批广播电视节目播出' },
+        { key: 'ideology', project: 'prop-culture', object: '意识形态阵地责任落实', actor: '基层组织成员与群众', opponent: '阵地管理松懈的单位负责人', resource: '意识形态督导与通报', sticking: '责任清单与实际管理脱节', evaluation: '意识形态责任落实率', redline: '阵地失守后仍报平安', robust: '按阵地清单督查并约谈失职负责人', aggressive: '集中通报阵地管理问题单位', harmonious: '先补制度短板再逐项督查', delay: '维持现有责任清单观察', returnInfo: '阵地整改、单位责任落实和风险隐患变化', quantity: '涉及多个意识形态阵地单位' },
+        { key: 'cultural-products', project: 'prop-culture', object: '文化产品扶持与精品创作', actor: '文化工作者与群众', opponent: '争抢扶持资金的创作主体', resource: '文化扶持资金与展演平台', sticking: '扶持分配与作品质量脱节', evaluation: '文化产品群众满意度', redline: '扶持资金照顾关系户', robust: '按作品质量和群众评价分配扶持，得罪申报主体', aggressive: '砍掉低效文化项目集中扶持精品', harmonious: '分档扶持保留基层创作', delay: '暂缓扶持等待更多作品申报', returnInfo: '作品展演、群众评价和扶持资金使用', quantity: '涉及一批文化扶持项目' },
+        { key: 'online-rumor', project: 'prop-public-opinion', object: '网络谣言与自媒体传播', actor: '被谣言误导的群众', opponent: '造谣传谣账号', resource: '舆情研判与平台协调', sticking: '辟谣速度与事实核实冲突', evaluation: '谣言处置时效', redline: '以删帖代替事实回应', robust: '核实事实后公开辟谣并协调平台处置', aggressive: '集中约谈造谣账号并公开通报', harmonious: '先提示群众勿信，核实后完整回应', delay: '等待热度自然消退', returnInfo: '谣言传播范围、群众信任和平台处置结果', quantity: '涉及一批网络谣言传播' },
+        { key: 'emergency-communication', project: 'prop-public-opinion', object: '应急信息发布与群众安抚', actor: '受灾受影响群众', opponent: '信息报送迟缓的业务部门', resource: '应急发布通道与媒体协调', sticking: '信息准确与发布速度冲突', evaluation: '应急信息到达率', redline: '迟报瞒报应急信息', robust: '滚动发布已核实信息并说明未知部分', aggressive: '通报迟报部门并接管信息发布', harmonious: '部门与宣传部联合发布分工核实', delay: '等待完整信息后一次性发布', returnInfo: '群众接收、恐慌情绪和部门报送速度', quantity: '涉及一次应急信息发布' },
+        { key: 'external-publicity', project: 'prop-public-opinion', object: '对外宣传与城市形象传播', actor: '外来投资者与游客', opponent: '夸大宣传的项目单位', resource: '对外宣传渠道与素材审核', sticking: '形象包装与真实情况边界', evaluation: '对外宣传公信力', redline: '虚假宣传误导投资者', robust: '核实素材真实性后组织对外宣传，得罪项目单位', aggressive: '撤下夸大宣传并通报责任单位', harmonious: '先宣传已落地成果，规划部分标注进度', delay: '暂缓对外宣传等待项目落地', returnInfo: '投资者反馈、游客评价和虚假宣传投诉', quantity: '涉及一批对外宣传素材' },
+        { key: 'grassroots-culture', project: 'prop-culture', object: '基层文化服务供给', actor: '乡镇社区群众', opponent: '空转的基层文化站点', resource: '基层文化经费与活动平台', sticking: '站点挂牌与实际活动脱节', evaluation: '基层文化服务到达率', redline: '文化经费空转套取', robust: '按实际活动和群众参与续拨经费', aggressive: '撤掉空转站点集中到中心乡镇', harmonious: '巡回文化服务覆盖偏远村社区', delay: '维持现有站点等待年度评估', returnInfo: '文化活动实际开展、群众参与和站点整改', quantity: '涉及多个基层文化站点' }
+      ]
+    },
+    polaff: {
+      id: 'polaff', name: '政法委员会',
+      toolbox: {
+        money: ['平安建设经费', '政法队伍教育整顿经费', '矛盾纠纷化解经费'], people: ['政法干警', '信访群众', '矛盾纠纷当事人', '基层网格员'],
+        quotas: ['政法协调会议议题', '平安建设考核名额', '重点矛盾包案名额'],
+        permits: ['政法工作统筹协调', '重大疑难案件协调程序', '政法队伍建设督导', '平安建设考核'],
+        evaluation: '社会治安满意度、矛盾化解率、信访积案化解、政法队伍违纪违法率',
+        redlines: ['干预个案裁判和侦查', '以协调代替法定程序', '压案不办', '政法队伍违纪违法包庇'],
+        opponents: ['不愿配合协调的政法单位', '信访积案当事人', '涉案关系人', '乡镇街道负责人'],
+        crossLineRole: '协调政法单位与平安建设责任',
+        resources: ['政法协调会议', '平安建设考核', '矛盾包案督办', '政法队伍督导', '维稳统筹'],
+        chiefVerbs: ['协调政法单位', '督办平安建设', '定协调程序', '压实维稳责任', '督办队伍建设', '协调常委', '请示书记'],
+        deputyVerbs: ['分管平安建设', '协调政法单位', '督办矛盾化解', '提协调方案', '请示书记'],
+        innerVerbs: ['拟协调方案', '把关会议材料', '拟平安考核口径', '督查基层', '请示'],
+        staffVerbs: ['核矛盾台账', '记录协调会议', '核对信访材料', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '政法单位已按协调程序落实，矛盾当事人确认化解或进入法定程序',
+          partial: '只明确了牵头单位，案件程序、信访诉求或队伍整改仍未落地',
+          bad: '协调被指干预个案，信访群众和政法单位同时质疑程序',
+          resubmit: '政法单位补齐程序材料后，争议集中到责任分工和法定边界',
+          deferred: '等待期间矛盾升级，信访积案和治安风险继续累积' }
+      },
+      projects: [
+        { id: 'polaff-safety', name: '平安建设与矛盾风险统筹', impact: 44, owner: '县委政法委员会', beneficiaries: '全县群众',
+          responsibility: 0.72, initial: { progress: 11, quality: 57, support: 56, legitimacy: 63, demand: 67 },
+          nodeActions: ['矛盾排查化解与平安考核同步压实', '先化解重点信访积案再扩面', '集中整治治安突出问题', '维持现有平安建设节奏'] },
+        { id: 'polaff-team', name: '政法队伍建设与执法司法协调', impact: 40, owner: '县委政法委员会', beneficiaries: '政法干警与当事人',
+          responsibility: 0.7, initial: { progress: 10, quality: 56, support: 51, legitimacy: 65, demand: 62 },
+          nodeActions: ['队伍教育整顿与程序协调同步推进', '先纠执法司法衔接堵点', '集中通报队伍违纪违法问题', '等待上级教育整顿部署'] },
+        { id: 'polaff-stability', name: '维稳应急与社会治安综合治理', impact: 38, owner: '县委政法委员会', beneficiaries: '全县群众与基层单位',
+          responsibility: 0.68, initial: { progress: 9, quality: 55, support: 54, legitimacy: 62, demand: 65 },
+          nodeActions: ['风险研判与应急处置预案同步完善', '先保重点时段和重点区域稳定', '集中清查治安隐患', '维持值班值守等待风险显现'] }
+      ],
+      domains: [
+        { key: 'major-case-coordination', project: 'polaff-team', object: '重大疑难案件协调程序', actor: '案件当事人家属', opponent: '程序衔接不畅的政法单位', resource: '政法协调会议程序', sticking: '协调统筹与干预个案边界', evaluation: '案件程序衔接效率', redline: '干预个案裁判和侦查', robust: '只协调程序衔接和时限，不干预实体决定，得罪想走捷径的关系人', aggressive: '集中督办超期环节并通报责任单位', harmonious: '政法单位先沟通程序堵点再开协调会', delay: '等待办案单位自行衔接', returnInfo: '程序衔接进度、当事人反馈和干预质疑', quantity: '涉及一起重大疑难案件程序协调' },
+        { key: 'petition-stability', project: 'polaff-safety', object: '信访积案包案化解', actor: '信访积案当事人', opponent: '推诿责任的责任单位', resource: '包案督办与平安考核', sticking: '诉求合理部分与历史遗留责任', evaluation: '信访积案化解率', redline: '压案不办和简单截访', robust: '逐案核实诉求并压实责任单位化解，得罪推诿单位', aggressive: '集中约谈积案责任单位负责人', harmonious: '先解决合理诉求，历史问题分步处理', delay: '维持包案名单等待政策变化', returnInfo: '当事人息诉、责任单位落实和重复信访变化', quantity: '涉及一批信访积案' },
+        { key: 'public-safety', project: 'polaff-safety', object: '社会治安突出问题整治', actor: '辖区群众', opponent: '治安隐患场所经营者', resource: '平安建设考核与治安督导', sticking: '整治力度与经营秩序平衡', evaluation: '社会治安满意度', redline: '运动式整治后迅速反弹', robust: '按群众反映排序整治并建立长效巡查', aggressive: '集中清查治安隐患场所', harmonious: '公安与街道分片整治先保重点区域', delay: '维持日常巡查等待专项行动', returnInfo: '治安案件、群众满意度和隐患反弹', quantity: '涉及多个治安隐患区域' },
+        { key: 'court-proc-coordination', project: 'polaff-team', object: '执法司法衔接堵点', actor: '案件当事人', opponent: '衔接推诿的政法单位', resource: '政法协调与流程督办', sticking: '证据移交与程序时限不一致', evaluation: '执法司法衔接效率', redline: '以协调代替法定程序', robust: '统一移交清单和时限，只协调程序不干预实体', aggressive: '通报超期移交单位并限期整改', harmonious: '先衔接无争议案件，争议程序逐项论证', delay: '等待上级衔接规范出台', returnInfo: '案件移交时限、当事人等待和程序争议', quantity: '涉及一批执法司法衔接案件' },
+        { key: 'team-education', project: 'polaff-team', object: '政法队伍教育整顿', actor: '基层群众', opponent: '违纪违法政法干警', resource: '队伍督导与问题线索移交', sticking: '自查自纠与严肃处理边界', evaluation: '政法队伍违纪违法率', redline: '包庇队伍违纪违法', robust: '自查与核查结合，问题线索移交纪委，得罪涉事干警', aggressive: '集中通报队伍违纪违法典型', harmonious: '先教育整改，严重问题依法处理', delay: '维持日常教育等待上级部署', returnInfo: '干警自查、线索移交和群众满意度', quantity: '涉及全县政法队伍教育整顿' },
+        { key: 'grid-governance', project: 'polaff-safety', object: '基层网格与矛盾排查', actor: '村社区居民', opponent: '网格工作形式化的乡镇街道', resource: '网格员力量与平安考核', sticking: '网格台账与实际排查脱节', evaluation: '矛盾排查发现率', redline: '以台账代替走访排查', robust: '按实际走访和矛盾发现考核网格', aggressive: '通报网格空转乡镇并约谈负责人', harmonious: '网格与社区民警联合走访先保重点户', delay: '维持现有网格台账口径', returnInfo: '矛盾发现、走访实际和居民反馈', quantity: '涉及全县基层网格排查' },
+        { key: 'emergency-stability', project: 'polaff-stability', object: '群体性事件维稳处置协调', actor: '聚集群众', opponent: '诉求对应的责任部门', resource: '维稳统筹与应急协调', sticking: '群众诉求与现场秩序平衡', evaluation: '群体性事件处置效果', redline: '简单压制激化矛盾', robust: '现场倾听诉求并压实责任部门当场回应', aggressive: '集中清场并依法处置带头人员', harmonious: '选派代表协商，现场分流疏导', delay: '等待群众自行散去再处理诉求', returnInfo: '现场秩序、诉求回应和后续信访变化', quantity: '涉及一起群体性聚集风险' },
+        { key: 'anti-gang', project: 'polaff-safety', object: '扫黑除恶与行业清源', actor: '受侵害群众商户', opponent: '涉黑涉恶关系网', resource: '线索协调与行业督导', sticking: '线索核查与行业监管衔接', evaluation: '涉黑涉恶线索办结率', redline: '压案不办和保护伞包庇', robust: '线索逐条核查并同步行业清源，得罪关系网', aggressive: '集中打击涉黑涉恶团伙', harmonious: '先整治行业乱象，刑事线索依法移交', delay: '暂存线索等待更多证据', returnInfo: '线索办结、行业整改和群众安全感', quantity: '涉及一批涉黑涉恶线索' },
+        { key: 'minors-protection', project: 'polaff-safety', object: '未成年人保护与校园周边治理', actor: '学生家长', opponent: '校园周边违规经营者', resource: '平安校园考核与部门协调', sticking: '校园安全与经营秩序平衡', evaluation: '校园周边治安满意度', redline: '校园安全隐患长期不改', robust: '协调公安教育街道整治校园周边并长效巡查', aggressive: '集中清查校园周边违规场所', harmonious: '先整治最危险点位再逐步扩面', delay: '维持日常巡查等待开学检查', returnInfo: '校园周边案件、家长满意度和隐患整改', quantity: '涉及多所学校周边治理' },
+        { key: 'political-security', project: 'polaff-stability', object: '政治安全风险研判', actor: '基层干部群众', opponent: '风险报送迟缓的单位', resource: '风险研判与信息统筹', sticking: '风险敏感性与信息准确性平衡', evaluation: '政治安全风险发现处置率', redline: '迟报瞒报重大风险', robust: '逐项研判风险并压实属地责任，不扩大化处理', aggressive: '集中排查重点风险并通报迟报单位', harmonious: '先核实信息真伪再分级处置', delay: '暂存风险信息等待进一步核实', returnInfo: '风险核实、属地处置和迟报整改', quantity: '涉及一批政治安全风险信息' },
+        { key: 'legal-supervision', project: 'polaff-team', object: '执法司法监督协调', actor: '被执法群众', opponent: '执法不规范的政法单位', resource: '执法监督协调与考核', sticking: '监督纠错与办案独立边界', evaluation: '执法司法规范化水平', redline: '以监督名义干预个案', robust: '只监督程序规范，个案实体交办案单位', aggressive: '集中评查执法案卷并通报问题', harmonious: '先整改共性程序问题', delay: '等待上级执法监督检查', returnInfo: '案卷评查、程序整改和群众投诉', quantity: '涉及一批执法司法监督事项' },
+        { key: 'mediation-system', project: 'polaff-safety', object: '矛盾纠纷多元化解体系', actor: '纠纷当事人', opponent: '推诿调解的基层单位', resource: '调解经费与包案督办', sticking: '调解成功率与协议履行脱节', evaluation: '矛盾纠纷化解率', redline: '强迫调解放弃救济', robust: '按协议履行考核调解并保留诉讼救济', aggressive: '通报调解空转单位并收回经费', harmonious: '人民调解与司法确认衔接推进', delay: '维持现有调解数量口径', returnInfo: '协议履行、纠纷转诉讼和当事人满意度', quantity: '涉及全县矛盾纠纷化解体系' }
+      ]
+    },
+    superv: {
+      id: 'superv', name: '纪律委员会/监察院',
+      toolbox: {
+        money: ['审查调查保障经费', '巡察工作经费', '廉政教育经费'], people: ['被审查调查对象', '举报群众', '巡察对象单位干部', '纪检监察干部'],
+        quotas: ['问题线索处置名额', '初核与立案名额', '留置场所与审查力量', '巡察批次'],
+        permits: ['谈话函询', '初步核实', '立案审查调查', '留置措施审批程序', '政务处分建议'],
+        evaluation: '线索处置质效、案件查办质量、留置安全、巡察整改率、群众满意度',
+        redlines: ['打听案情和说情干预', '办人情案关系案', '留置安全事故', '泄露审查调查秘密'],
+        opponents: ['被审查对象关系人', '打听案情的领导干部', '巡察整改推诿单位', '举报不实的当事人'],
+        crossLineRole: '查责任线索与纪律边界',
+        resources: ['问题线索处置', '初核与审查调查力量', '谈话函询', '留置审批程序', '巡察整改督办'],
+        chiefVerbs: ['定线索处置方向', '批准初核立案', '主持案件议事', '督办巡察整改', '协调委员会', '请示上级纪委'],
+        deputyVerbs: ['筛分问题线索', '组织初核', '谈话函询', '提出处置建议', '督办整改', '请示书记'],
+        innerVerbs: ['核查问题线索', '拟初核方案', '把关证据材料', '提出处置建议', '请示'],
+        staffVerbs: ['核对线索证据', '记录谈话函询', '整理审查材料', '拟稿汇报', '留痕保密', '请示主管'],
+        returnVocabulary: { delivered: '线索已按程序处置，证据链和处分建议经集体议事确认',
+          partial: '只查清部分事实，责任定性、涉案金额或整改落实仍未闭环',
+          bad: '打听案情和说情压力公开化，被审查对象串供或转移证据',
+          resubmit: '承办室补齐证据后，争议集中到定性量纪和责任划分',
+          deferred: '等待期间被审查对象串供毁证，举报群众继续上访' }
+      },
+      projects: [
+        { id: 'superv-clues', name: '问题线索处置与初核质量', impact: 42, owner: '县纪律委员会/监察院', beneficiaries: '举报群众与干部队伍',
+          responsibility: 0.72, initial: { progress: 11, quality: 58, support: 52, legitimacy: 66, demand: 64 },
+          nodeActions: ['线索分类处置与初核质量同步把关', '先处置群众反映强烈线索', '集中清理积压问题线索', '暂存疑难线索等待证据'] },
+        { id: 'superv-cases', name: '审查调查与留置安全规范', impact: 44, owner: '县纪律委员会/监察院', beneficiaries: '被审查对象与干部队伍',
+          responsibility: 0.74, initial: { progress: 9, quality: 57, support: 49, legitimacy: 67, demand: 63, risk: 24 },
+          nodeActions: ['证据链与留置安全同步规范', '先保重点案件质量再扩面', '集中查办典型案件形成震慑', '等待上级纪委指导再推进'] },
+        { id: 'superv-inspection', name: '巡察整改与监督治理', impact: 38, owner: '县纪律委员会/监察院', beneficiaries: '巡察对象单位与群众',
+          responsibility: 0.68, initial: { progress: 12, quality: 56, support: 54, legitimacy: 64, demand: 62 },
+          nodeActions: ['巡察发现问题与整改督办同步压实', '先整改群众反映强烈问题', '集中通报巡察整改不力单位', '维持现有巡察节奏观察'] }
+      ],
+      domains: [
+        { key: 'clue-screening', project: 'superv-clues', object: '问题线索分类处置', actor: '举报群众', opponent: '被举报干部关系人', resource: '线索处置会议与初核力量', sticking: '线索可查性与干部影响平衡', evaluation: '线索处置质效', redline: '压案不办和选择性处置', robust: '按证据和影响分类处置并集体议事，得罪关系人', aggressive: '集中初核群众反映强烈线索', harmonious: '先谈话函询，证据不足再初核', delay: '暂存线索等待更多举报', returnInfo: '线索处置结果、举报群众反馈和关系人施压', quantity: '涉及一批问题线索分类处置' },
+        { key: 'preliminary-verification', project: 'superv-clues', object: '初步核实证据链', actor: '举报群众', opponent: '被核查干部', resource: '初核力量与证据调取', sticking: '证据充分性与核查时限', evaluation: '初核成案率', redline: '无证据先定性', robust: '逐项固定证据后提出立案建议', aggressive: '扩大初核范围并同步谈话相关人员', harmonious: '先核实关键证据再决定立案', delay: '延长初核等待被核查人说明', returnInfo: '证据固定、被核查人说明和立案建议', quantity: '涉及一起重点线索初步核实' },
+        { key: 'talk-inquiry', project: 'superv-clues', object: '谈话函询说明核实', actor: '被函询干部', opponent: '说明含糊的被函询干部', resource: '谈话函询程序', sticking: '干部说明与客观证据不一致', evaluation: '谈话函询办结质量', redline: '以函询代替应立案调查', robust: '对照证据追问不一致说明并决定下一步处置', aggressive: '转入初步核实并扩大核查范围', harmonious: '先补说明材料再决定是否初核', delay: '暂存函询结果等待干部补充', returnInfo: '干部说明、证据比对和处置方式变化', quantity: '涉及一批谈话函询事项' },
+        { key: 'case-filing', project: 'superv-cases', object: '立案审查调查决定', actor: '举报群众', opponent: '被审查干部及关系人', resource: '立案审批与审查力量', sticking: '立案条件与干部影响平衡', evaluation: '立案案件质量', redline: '办人情案关系案', robust: '证据达到立案条件后集体议事决定，得罪关系人', aggressive: '集中立案典型案件形成震慑', harmonious: '先初核补证再决定立案时机', delay: '暂缓立案等待上级纪委意见', returnInfo: '立案决定、被审查人配合和说情压力', quantity: '涉及一起拟立案审查调查案件' },
+        { key: 'detention-safety', project: 'superv-cases', object: '留置措施与安全保障', actor: '被留置人员家属', opponent: '要求提前解除留置的关系人', resource: '留置审批程序与安全保障', sticking: '审查需要与被留置人权益平衡', evaluation: '留置安全和案件质量', redline: '留置安全事故', robust: '严格审批留置并同步保障医疗饮食安全', aggressive: '扩大留置范围抢审查进度', harmonious: '先谈话突破，确有必要再留置', delay: '暂缓留置等待证据更充分', returnInfo: '留置安全、审查突破和家属反馈', quantity: '涉及一起留置措施审批' },
+        { key: 'inquiry-pressure', project: 'superv-cases', object: '打听案情与说情干预', actor: '办案干部', opponent: '打听案情的领导干部', resource: '办案纪律与干预登记', sticking: '人情压力与办案独立冲突', evaluation: '打听案情登记处置率', redline: '泄露审查调查秘密', robust: '登记打听干预并报告上级纪委，得罪打听者', aggressive: '公开通报干预办案典型', harmonious: '婉拒打听并提醒办案纪律', delay: '不登记不报告，继续办案观察', returnInfo: '干预登记、上级纪委反馈和办案压力变化', quantity: '涉及多起打听案情说情事项' },
+        { key: 'inspection-rectification', project: 'superv-inspection', object: '巡察整改督办', actor: '巡察对象单位群众', opponent: '整改推诿的单位负责人', resource: '巡察整改督办与考核', sticking: '整改报告与实际问题解决脱节', evaluation: '巡察整改完成率', redline: '纸面整改和虚假销号', robust: '逐项核验整改实效后销号，得罪单位负责人', aggressive: '通报整改不力单位并约谈负责人', harmonious: '先整改群众反映强烈问题', delay: '维持整改台账等待回头看', returnInfo: '问题实际解决、群众评价和虚假整改线索', quantity: '涉及多个巡察对象单位整改' },
+        { key: 'accountability', project: 'superv-inspection', object: '失职失责问责定性', actor: '受损失群众', opponent: '被问责干部', resource: '问责调查与责任划分', sticking: '集体责任与个人责任划分', evaluation: '问责精准度', redline: '问责泛化和替罪羊问责', robust: '按职责权限逐人划分责任后提出问责建议', aggressive: '集中问责失职干部形成震慑', harmonious: '先提醒整改，严重失职再问责', delay: '暂缓问责等待责任更清楚', returnInfo: '责任划分、干部申辩和群众损失挽回', quantity: '涉及一起失职失责问责事项' },
+        { key: 'integrity-education', project: 'superv-inspection', object: '廉政教育与警示震慑', actor: '干部', opponent: '把廉政教育当形式任务的单位', resource: '警示案例与教育平台', sticking: '教育形式与实际震慑脱节', evaluation: '廉政教育实效', redline: '以教育代替查处', robust: '用身边案例开展警示并跟踪整改', aggressive: '集中通报典型案件形成震慑', harmonious: '分层分类教育先保重点岗位', delay: '维持现有廉政教育安排', returnInfo: '干部受教育反馈、主动交代问题和违纪变化', quantity: '涉及全县廉政警示教育' },
+        { key: 'power-supervision', project: 'superv-inspection', object: '重点岗位权力运行监督', actor: '办事群众企业', opponent: '权力寻租的重点岗位干部', resource: '日常监督与专项检查', sticking: '监督覆盖与岗位廉政风险', evaluation: '重点岗位监督发现率', redline: '监督走过场放任寻租', robust: '按廉政风险排序监督重点岗位并督促整改', aggressive: '集中检查重点岗位权力运行', harmonious: '先监督群众反映强烈岗位', delay: '维持日常监督等待线索', returnInfo: '权力运行问题、群众投诉和岗位整改', quantity: '涉及多个重点岗位监督' },
+        { key: 'clue-transfer', project: 'superv-clues', object: '审计移送线索处置', actor: '审计发现问题涉及群众', opponent: '被移送单位负责人', resource: '移送线索初核力量', sticking: '审计证据与纪律定性衔接', evaluation: '移送线索办结率', redline: '移送线索压案不办', robust: '逐条初核审计移送线索并反馈审计部门', aggressive: '集中查办审计移送典型问题', harmonious: '先核实金额责任再决定立案', delay: '暂存移送线索等待审计补充', returnInfo: '线索查实、责任处理和审计反馈', quantity: '涉及一批审计移送问题线索' },
+        { key: 'case-quality', project: 'superv-cases', object: '案件审理定性量纪', actor: '被审查干部', opponent: '要求从轻处理的关系人', resource: '案件审理与集体议事', sticking: '事实证据与定性量纪平衡', evaluation: '案件审理质量', redline: '定性量纪畸轻畸重', robust: '按证据和规定定性量纪并集体议事，得罪关系人', aggressive: '从严处理典型案件形成震慑', harmonious: '区分主动交代与对抗审查情节', delay: '暂缓审理等待补充证据', returnInfo: '处分决定、干部申辩和案件质量评查', quantity: '涉及一起案件审理定性量纪' }
+      ]
+    }    ,
+    office: {
+      id: 'office', name: '委员会办公厅（室）',
+      toolbox: {
+        money: ['委员会运转与督查经费', '社会工作与志愿服务经费', '档案保密设施经费'], people: ['委员会领导班子', '各部门主要负责人', '社会工作者与志愿者', '档案保密工作人员'],
+        quotas: ['领导日程与会议议题', '督办事项批次', '涉密文件知悉范围', '档案接收与开放批次'],
+        permits: ['文稿审核签发程序', '会议议题准入', '督查督办立项', '保密审查与档案开放审核'],
+        evaluation: '文稿会议质效、督办办结真实率、保密安全、档案完整率、社会工作覆盖与领导服务满意度',
+        redlines: ['泄露委员会秘密和领导未公开事项', '以纪要代替集体决定', '督办虚假销号', '档案损毁丢失和违规开放'],
+        opponents: ['要求插队上会的部门', '督办整改推诿单位', '打听领导日程和会议内容的人', '档案移交不齐单位'],
+        crossLineRole: '核文稿会议程序、督办节点与保密档案边界',
+        resources: ['文稿会议程序', '领导日程协调', '督查督办', '保密审查', '档案管理', '社会工作统筹'],
+        chiefVerbs: ['定文稿会议安排', '统筹领导日程', '立项督查督办', '管保密档案', '协调社会工作', '请示书记'],
+        deputyVerbs: ['分管文稿会议', '协调领导日程', '督办重点事项', '提保密档案方案', '请示主任'],
+        innerVerbs: ['拟文稿会议方案', '把关督办材料', '拟保密档案清单', '督查基层社会工作', '请示'],
+        staffVerbs: ['核文稿会议材料', '记录领导日程', '核对督办档案台账', '拟稿汇报', '留痕保密', '请示主管'],
+        returnVocabulary: { delivered: '文稿会议和督办事项已按程序办结，领导批示、档案归卷与责任单位确认齐全',
+          partial: '只完成文稿或会议程序，督办实效、档案完整或社会工作落地仍未闭环',
+          bad: '会议内容和领导日程外泄，督办单位以纸面报告应付，档案缺卷问题扩大',
+          resubmit: '承办单位补齐材料后，争议集中到议题准入、督办口径和保密范围',
+          deferred: '等待期间领导日程冲突、督办事项逾期和档案积压同时扩大' }
+      },
+      projects: [
+        { id: 'office-service', name: '文稿会议与领导日程服务', impact: 40, owner: '县委员会办公室', beneficiaries: '委员会领导班子与各部门',
+          responsibility: 0.72, initial: { progress: 11, quality: 58, support: 52, legitimacy: 66, demand: 64, risk: 8 },
+          nodeActions: ['文稿质量与会议议题准入同步把关', '先保重大会议和领导日程秩序', '集中压减会议文件数量', '维持现有文会节奏观察'] },
+        { id: 'office-supervision', name: '督查督办与保密档案规范', impact: 42, owner: '县委员会办公室', beneficiaries: '委员会决策落实与档案利用单位',
+          responsibility: 0.74, initial: { progress: 10, quality: 57, support: 50, legitimacy: 67, demand: 63, risk: 22 },
+          nodeActions: ['督办实效核验与保密档案同步规范', '先查逾期督办和涉密风险', '集中通报虚假销号单位', '等待上级办公厅指导再推进'] },
+        { id: 'office-social', name: '社会工作与基层治理协调', impact: 36, owner: '县委社会工作部', beneficiaries: '社区居民、社会组织与志愿者',
+          responsibility: 0.66, initial: { progress: 12, quality: 56, support: 55, legitimacy: 64, demand: 62 },
+          nodeActions: ['社会组织建设与志愿服务同步统筹', '先补社区治理薄弱环节', '集中整顿形式化志愿活动', '维持现有社会工作安排观察'] }
+      ],
+      domains: [
+        { key: 'draft-review', project: 'office-service', object: '重要文稿审核签发', actor: '等待文件落地的部门', opponent: '要求跳过审核的起草部门', resource: '文稿审核与签发程序', sticking: '文稿质量与发文时限冲突', evaluation: '文稿差错率和发文质效', redline: '未经审核签发委员会文件', robust: '逐项核实文稿依据后送签，得罪起草部门', aggressive: '退回问题文稿并通报起草单位', harmonious: '先发无争议部分，争议条款补论证', delay: '暂缓签发等待部门自行修改', returnInfo: '文稿修改、签发进度和部门执行反馈', quantity: '涉及一批重要文稿审核签发' },
+        { key: 'meeting-agenda', project: 'office-service', object: '委员会会议议题准入', actor: '等待上会的部门', opponent: '要求插队上会的部门负责人', resource: '会议议题与领导时间', sticking: '议题成熟度与部门急迫程度冲突', evaluation: '会议决策质量', redline: '以纪要代替集体决定', robust: '按成熟度和重要性排议题，得罪插队部门', aggressive: '砍掉不成熟议题并通报准备不力单位', harmonious: '先专题协调再上会决策', delay: '暂缓排会等待材料补齐', returnInfo: '议题准备、会议决定和部门落实反馈', quantity: '涉及多个部门上会议题' },
+        { key: 'leader-schedule', project: 'office-service', object: '领导日程与调研安排', actor: '基层调研点群众', opponent: '要求临时加塞的部门和接待单位', resource: '领导日程协调权', sticking: '调研实效与接待安排冲突', evaluation: '领导服务满意度和调研实效', redline: '泄露领导未公开行程', robust: '按问题导向排调研并严控陪同接待，得罪加塞单位', aggressive: '取消形式化调研点并通报', harmonious: '合并同类调研先看问题最集中点位', delay: '维持原日程等待部门再协调', returnInfo: '调研发现问题、领导批示和基层反馈', quantity: '涉及一批领导调研日程' },
+        { key: 'supervision', project: 'office-supervision', object: '委员会督查督办销号', actor: '等待问题解决的群众', opponent: '纸面整改的督办单位', resource: '督查督办与通报考核', sticking: '整改报告与实际办成脱节', evaluation: '督办办结真实率', redline: '督办虚假销号', robust: '现场核验整改实效后销号，得罪督办单位', aggressive: '通报虚假销号并约谈负责人', harmonious: '先销号已办成部分，剩余限期整改', delay: '维持督办台账等待回头看', returnInfo: '问题实际解决、群众评价和虚假整改线索', quantity: '涉及多个委员会督办事项' },
+        { key: 'secrecy', project: 'office-supervision', object: '涉密文件知悉范围', actor: '需要传达落实的干部', opponent: '要求扩大知悉范围的部门', resource: '保密审查与文件流转', sticking: '传达落实与保密范围冲突', evaluation: '保密安全事故率', redline: '泄露委员会秘密', robust: '按最小知悉范围传达并登记流转，得罪申请部门', aggressive: '集中清查违规复印转发并通报', harmonious: '分层传达公开部分，涉密部分定向传达', delay: '暂缓传达等待保密审查', returnInfo: '文件流转登记、知悉范围和泄密风险变化', quantity: '涉及一批涉密文件传达' },
+        { key: 'archives', project: 'office-supervision', object: '档案接收与开放审核', actor: '查档群众与研究人员', opponent: '移交缺卷的档案形成单位', resource: '档案接收与开放审核', sticking: '档案完整性与开放利用冲突', evaluation: '档案完整率和查档满意度', redline: '档案损毁丢失和违规开放', robust: '逐卷核验补齐后接收并依法开放，得罪移交单位', aggressive: '通报缺卷单位并冻结其档案利用便利', harmonious: '先接收完整卷宗，缺卷限期补齐', delay: '暂缓接收等待单位整理', returnInfo: '缺卷补齐、查档利用和开放审核反馈', quantity: '涉及多家单位档案移交' },
+        { key: 'social-work', project: 'office-social', object: '社会工作者与志愿服务统筹', actor: '社区居民与志愿者', opponent: '把志愿服务当形式任务的单位', resource: '社会工作经费与志愿者队伍', sticking: '活动数量与服务实效脱节', evaluation: '志愿服务覆盖和群众满意度', redline: '以活动照片代替实际服务', robust: '按社区需求派单志愿服务并核验实效', aggressive: '取消形式化活动并通报组织单位', harmonious: '先服务独居老人等重点群体', delay: '维持现有志愿活动安排', returnInfo: '服务对象反馈、志愿者留存和社区问题解决', quantity: '涉及全县志愿服务项目' },
+        { key: 'social-org-party', project: 'office-social', object: '社会组织建设与治理协调', actor: '社会组织成员与服务对象', opponent: '不愿配合组织建设指导的社会组织', resource: '社会组织建设指导与协调', sticking: '组织自治与组织引领边界', evaluation: '社会组织建设覆盖质量', redline: '以组织建设名义干预社会组织正常自治', robust: '分类指导社会组织建设并协调治理难题', aggressive: '集中整顿长期不活动社会组织', harmonious: '先培育示范社会组织再推广', delay: '维持现有联系指导方式', returnInfo: '组织活动、成员反馈和治理问题变化', quantity: '涉及一批社会组织建设指导' },
+        { key: 'instruction-tracking', project: 'office-supervision', object: '领导批示件跟踪落实', actor: '批示涉及群众', opponent: '只报进展不解决问题的承办单位', resource: '批示件督办与反馈', sticking: '办理速度与问题解决质量冲突', evaluation: '批示件办结质量', redline: '批示件虚报办结', robust: '逐件核验问题解决后反馈领导，得罪承办单位', aggressive: '通报批示件办理不力单位', harmonious: '先反馈阶段进展并明确剩余节点', delay: '暂存批示件等待单位报告', returnInfo: '问题解决、群众反馈和领导再批示', quantity: '涉及一批领导批示件' },
+        { key: 'document-seal', project: 'office-service', object: '用印与文件流转审核', actor: '等待用印的部门', opponent: '材料不齐要求先盖章的部门', resource: '委员会印章与文件流转程序', sticking: '办事效率与用印审核冲突', evaluation: '用印差错率', redline: '无签发页用印和空白盖章', robust: '核齐签发页后用印并登记，得罪申请部门', aggressive: '冻结违规用印申请并通报', harmonious: '先办材料齐全件，缺件补齐再印', delay: '暂缓用印等待材料补齐', returnInfo: '用印登记、文件流转和违规申请变化', quantity: '涉及一批用印申请' },
+        { key: 'emergency-duty', project: 'office-service', object: '委员会应急值守与信息报送', actor: '突发事件涉及群众', opponent: '迟报瞒报的属地部门', resource: '应急值守与信息报送渠道', sticking: '信息准确性与报送时限冲突', evaluation: '突发信息报送及时准确率', redline: '迟报瞒报突发事件信息', robust: '核实关键事实后第一时间报送并持续续报', aggressive: '通报迟报单位并约谈负责人', harmonious: '先报已核实部分，未核实部分标注待核', delay: '等待情况完全清楚再报送', returnInfo: '事件处置进展、领导指示和信息续报质量', quantity: '涉及一起突发事件信息报送' },
+        { key: 'grassroots-burden', project: 'office-social', object: '基层减负与会议文件压减', actor: '乡镇社区干部', opponent: '习惯发文开会留痕的部门', resource: '会议文件统筹与督查考核', sticking: '工作落实与基层负担平衡', evaluation: '基层会议文件数量和满意度', redline: '以减负名义弱化必要督查', robust: '合并会议文件并取消重复报表，得罪发文部门', aggressive: '集中通报加重基层负担典型', harmonious: '先压减重复报表保留必要督查', delay: '维持现有会议文件节奏', returnInfo: '基层负担变化、工作落实和部门反馈', quantity: '涉及全县会议文件压减' }
+      ]
+    },
+    gov: {
+      id: 'gov', name: '政府综合',
+      toolbox: {
+        money: ['县级统筹财力', '重大项目配套资金', '民生实事资金'], people: ['政府班子成员', '各部门主要负责人', '乡镇街道负责人', '项目与民生服务对象'],
+        quotas: ['重大事项上会名额', '土地能耗与资金指标', '民生实事项目名额', '改革试点名额'],
+        permits: ['政府常务会议决策程序', '跨部门任务分工', '重大项目统筹调度', '应急指挥协调'],
+        evaluation: '重大项目推进、民生实事兑现、财政风险、安全生产、群众满意度和上级考核',
+        redlines: ['无预算无来源承诺项目', '以会议纪要代替法定审批', '隐性债务和违规担保', '重大安全风险瞒报'],
+        opponents: ['争资金争指标的部门', '要求政府兜底的项目单位', '推诿跨部门事项的牵头单位', '要求超前承诺的招商对象'],
+        crossLineRole: '定牵头部门、统筹资源与逾期责任',
+        resources: ['政府常务会议', '跨部门分工调度', '县级统筹财力', '重大项目推进', '应急指挥协调'],
+        chiefVerbs: ['定政府统筹方案', '分配跨部门任务', '调度重大项目', '统筹财政土地能耗', '压实逾期责任', '请示书记'],
+        deputyVerbs: ['分管领域统筹', '协调跨部门事项', '督办重大项目', '提资源分配方案', '请示县长'],
+        innerVerbs: ['拟统筹方案', '把关上会材料', '拟任务分工清单', '督查部门落实', '请示'],
+        staffVerbs: ['核统筹事项进展', '记录协调会议', '核对资金土地能耗条件', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '跨部门事项已明确牵头、资金来源和完成节点，责任部门确认兑现路径',
+          partial: '只定了牵头部门，资金土地能耗或群众兑现仍未闭环',
+          bad: '部门互相推诿、项目单位要求政府兜底，财政与安全风险同时扩大',
+          resubmit: '部门补齐材料后，争议集中到资源分配、责任划分和完成时限',
+          deferred: '等待期间重大项目停滞、民生承诺逾期和风险隐患扩大' }
+      },
+      projects: [
+        { id: 'gov-coordination', name: '跨部门统筹与重大事项推进', impact: 46, owner: '县人民政府', beneficiaries: '全县企业群众与各部门',
+          responsibility: 0.76, initial: { progress: 11, quality: 58, support: 52, legitimacy: 66, demand: 66 },
+          nodeActions: ['牵头责任与资源保障同步明确', '先推进群众企业最急事项', '集中调度逾期重大事项', '维持部门自行协调观察'] },
+        { id: 'gov-livelihood', name: '民生实事与刚性保障兑现', impact: 44, owner: '县人民政府', beneficiaries: '全县居民',
+          responsibility: 0.74, initial: { progress: 12, quality: 57, support: 55, legitimacy: 65, demand: 68 },
+          nodeActions: ['民生承诺与资金来源同步落实', '先保教育医疗养老等刚性保障', '集中兑现逾期民生实事', '暂缓新增民生承诺等待财力'] },
+        { id: 'gov-risk', name: '财政土地能耗与安全风险统筹', impact: 42, owner: '县人民政府', beneficiaries: '全县企业群众',
+          responsibility: 0.72, initial: { progress: 10, quality: 56, support: 50, legitimacy: 64, demand: 63, risk: 26 },
+          nodeActions: ['财政土地能耗与安全风险同步统筹', '先化解债务和重大安全隐患', '集中清理违规承诺与担保', '维持现有风险管控观察'] }
+      ],
+      domains: [
+        { key: 'major-project', project: 'gov-coordination', object: '重大项目跨部门推进', actor: '项目周边群众与企业', opponent: '推诿审批配套的部门', resource: '政府统筹调度与配套资金', sticking: '项目进度与审批配套条件冲突', evaluation: '重大项目开工投产率', redline: '以会议纪要代替法定审批', robust: '明确牵头和配套节点后统筹推进，得罪推诿部门', aggressive: '集中调度逾期项目并约谈部门负责人', harmonious: '先推进无争议标段，争议部分补手续', delay: '暂缓调度等待部门自行协调', returnInfo: '项目节点、配套兑现和企业群众反馈', quantity: '涉及多个重大项目推进' },
+        { key: 'fiscal-guarantee', project: 'gov-risk', object: '刚性支出与项目排期冲突', actor: '工资民生保障对象', opponent: '要求优先拨付的项目单位', resource: '县级统筹财力', sticking: '刚性保障与项目投入排序', evaluation: '库款保障和民生兑现率', redline: '无预算无来源承诺项目', robust: '先保刚性支出再排项目资金，得罪项目单位', aggressive: '压减非刚性项目并通报争资金部门', harmonious: '分期安排项目资金保刚性底线', delay: '维持原排期等待财力好转', returnInfo: '库款水平、刚性兑现和项目停工风险', quantity: '涉及全县资金排期统筹' },
+        { key: 'land-energy', project: 'gov-risk', object: '用地能耗指标统筹', actor: '等待落地的企业', opponent: '争指标的乡镇和园区', resource: '土地能耗指标', sticking: '指标总量与项目需求冲突', evaluation: '指标使用效益和项目落地率', redline: '违规承诺土地能耗指标', robust: '按产出效益排序分配指标，得罪申请单位', aggressive: '收回低效项目指标重新分配', harmonious: '分期保障重点项目指标', delay: '暂缓分配等待上级指标', returnInfo: '指标使用、项目落地和低效项目退出', quantity: '涉及一批用地能耗指标' },
+        { key: 'investment-attraction', project: 'gov-coordination', object: '招商项目承诺边界', actor: '本地就业群众', opponent: '要求政府兜底回购的招商对象', resource: '招商政策与配套承诺', sticking: '项目落地与政府承诺风险平衡', evaluation: '招商项目实际投产率', redline: '违规担保和政府回购承诺', robust: '依法兑现政策但拒绝兜底回购，得罪招商对象', aggressive: '终止高风险招商项目并通报', harmonious: '分期兑现支持政策与投产挂钩', delay: '暂缓签约等待风险评估', returnInfo: '项目投产、就业税收和承诺兑现风险', quantity: '涉及一个重大招商项目' },
+        { key: 'livelihood', project: 'gov-livelihood', object: '民生实事项目排序', actor: '等待民生改善的居民', opponent: '要求本领域优先的部门', resource: '民生实事资金与项目名额', sticking: '民生需求与财力承载冲突', evaluation: '民生实事兑现率和群众满意度', redline: '民生承诺无资金来源', robust: '按群众急迫程度排序并公开资金来源', aggressive: '砍掉形象工程集中保民生实事', harmonious: '分年度实施民生项目先办最急部分', delay: '暂缓确定民生实事等待财力', returnInfo: '项目建成、群众评价和资金使用', quantity: '涉及一批民生实事项目' },
+        { key: 'safety', project: 'gov-risk', object: '重大安全隐患跨部门整治', actor: '隐患周边群众', opponent: '整改推诿的属地和行业部门', resource: '政府应急指挥与整治资金', sticking: '整改责任与停产影响平衡', evaluation: '重大隐患整改率', redline: '重大安全风险瞒报', robust: '明确行业属地责任并限期整治，得罪推诿部门', aggressive: '先停产封控隐患点位再整治', harmonious: '分阶段整改先消除最危险部分', delay: '维持监测等待部门整改', returnInfo: '隐患消除、群众安全感和停产影响', quantity: '涉及多处重大安全隐患' },
+        { key: 'emergency', project: 'gov-risk', object: '突发事件政府应急统筹', actor: '受灾受影响群众', opponent: '迟报瞒报的属地部门', resource: '应急指挥与救援物资', sticking: '救援速度与信息准确平衡', evaluation: '应急处置时效和群众安置率', redline: '迟报瞒报突发事件', robust: '统一指挥救援安置并同步核实信息', aggressive: '集中调集力量先处置最危险区域', harmonious: '属地先处置，县级力量梯次增援', delay: '等待情况清楚再启动统筹', returnInfo: '人员安置、救援进展和次生风险', quantity: '涉及一起突发事件应急统筹' },
+        { key: 'reform-pilot', project: 'gov-coordination', object: '改革试点任务分工', actor: '企业群众办事对象', opponent: '不愿牵头的改革部门', resource: '改革试点名额与统筹调度', sticking: '改革收益与部门利益调整冲突', evaluation: '改革试点落地率', redline: '以试点名义突破法定权限', robust: '明确牵头配合和容错边界后推进改革', aggressive: '集中攻坚改革堵点并通报推诿部门', harmonious: '先试点无争议环节再扩面', delay: '暂缓试点等待上级细则', returnInfo: '办事便利变化、部门配合和群众评价', quantity: '涉及多项改革试点任务' },
+        { key: 'business-environment', project: 'gov-coordination', object: '营商环境跨部门堵点', actor: '办事企业', opponent: '互为前置的审批部门', resource: '政府协调与审批改革', sticking: '审批程序与企业时限冲突', evaluation: '企业办事时限和满意度', redline: '违规减免法定审批条件', robust: '并联审批并明确部门时限，得罪审批部门', aggressive: '通报审批超时部门并约谈负责人', harmonious: '先解决高频事项堵点', delay: '维持现有审批流程观察', returnInfo: '审批时限、企业评价和违规减免风险', quantity: '涉及一批企业审批堵点' },
+        { key: 'department-dispute', project: 'gov-coordination', object: '跨部门职责争议裁定', actor: '等待办事的群众企业', opponent: '互相推诿的部门负责人', resource: '政府任务分工裁定权', sticking: '职责边界与历史惯例冲突', evaluation: '跨部门事项办结率', redline: '职责争议长期搁置损害群众利益', robust: '按职责清单裁定牵头配合，得罪推诿部门', aggressive: '通报推诿部门并纳入考核', harmonious: '先指定临时牵头再完善职责清单', delay: '暂缓裁定等待部门协商', returnInfo: '事项办结、部门配合和群众评价', quantity: '涉及多起跨部门职责争议' },
+        { key: 'superior-task', project: 'gov-coordination', object: '上级紧急专项交办', actor: '专项涉及群众', opponent: '要求延期上报的承办部门', resource: '政府统筹与督办力量', sticking: '交办时限与实际完成质量冲突', evaluation: '上级交办办结质量', redline: '虚报专项完成情况', robust: '分解任务核验实效后上报，得罪承办部门', aggressive: '集中攻坚并每日调度交办事项', harmonious: '先报已完成部分，剩余明确节点', delay: '申请延期等待部门完成', returnInfo: '专项实际成效、上级反馈和群众评价', quantity: '涉及一项上级紧急交办' },
+        { key: 'asset-allocation', project: 'gov-risk', object: '国有资产与闲置资源统筹', actor: '需要公共服务的居民', opponent: '占用闲置资产的单位', resource: '国有资产调剂与处置统筹', sticking: '资产保值与公共服务需求冲突', evaluation: '闲置资产盘活率', redline: '低价处置国有资产', robust: '评估后调剂闲置资产保公共服务，得罪占用单位', aggressive: '集中清理长期闲置资产并通报', harmonious: '先调剂无争议资产', delay: '维持资产占用现状等待评估', returnInfo: '资产盘活、公共服务改善和处置收益', quantity: '涉及一批闲置国有资产' }
+      ]
+    },
+    govOffice: {
+      id: 'govOffice', name: '政府办公厅（室）',
+      toolbox: {
+        money: ['政务运转经费', '机关事务保障经费', '信访与政务公开经费'], people: ['政府领导班子', '各部门承办人员', '信访群众', '机关干部职工'],
+        quotas: ['政府会议议题', '督办事项批次', '机关用房车辆名额', '政务公开信息批次'],
+        permits: ['公文审核签发程序', '政府会议组织', '信访转办督查', '政务公开审查', '机关事务调剂'],
+        evaluation: '政务运转效率、督办办结真实率、信访化解率、政务公开质量、机关事务保障满意度',
+        redlines: ['以会议纪要代替政府决定', '信访事项虚假办结', '违规不公开应公开信息', '机关资产私用和超标准保障'],
+        opponents: ['要求插队上会的部门', '信访推诿单位', '要求不公开信息的部门', '占用机关资产的单位'],
+        crossLineRole: '核政务运转程序、督办节点与公开信访边界',
+        resources: ['政府会议公文程序', '政务督办', '信访转办督查', '政务公开审查', '机关事务保障'],
+        chiefVerbs: ['定政务运转安排', '组织政府会议', '立项政务督办', '管信访公开', '调剂机关事务', '请示县长'],
+        deputyVerbs: ['分管政务运转', '协调政府会议', '督办信访公开', '提机关事务方案', '请示主任'],
+        innerVerbs: ['拟会议公文方案', '把关督办信访材料', '拟公开审查清单', '督查机关事务', '请示'],
+        staffVerbs: ['核会议公文材料', '记录信访转办', '核对公开机关事务台账', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '政务事项已按程序运转，督办、信访答复、公开文本与责任单位确认齐全',
+          partial: '只完成会议公文程序，督办实效、信访化解或公开质量仍未闭环',
+          bad: '信访群众重复上访、公开信息被质疑，机关事务保障投诉扩大',
+          resubmit: '承办单位补齐材料后，争议集中到督办口径、公开范围和信访责任',
+          deferred: '等待期间政府会议积压、信访重复件和机关保障投诉扩大' }
+      },
+      projects: [
+        { id: 'govOffice-operation', name: '政务运转与会议公文规范', impact: 38, owner: '县人民政府办公室', beneficiaries: '政府领导班子与各部门',
+          responsibility: 0.7, initial: { progress: 12, quality: 58, support: 53, legitimacy: 66, demand: 62, risk: 8 },
+          nodeActions: ['会议议题与公文审核同步规范', '先保政府常务会议运转秩序', '集中压减会议文件数量', '维持现有政务运转节奏'] },
+        { id: 'govOffice-supervision', name: '督办信访与政务公开提质', impact: 42, owner: '县人民政府办公室', beneficiaries: '信访群众与办事企业群众',
+          responsibility: 0.72, initial: { progress: 11, quality: 57, support: 54, legitimacy: 65, demand: 66 },
+          nodeActions: ['督办实效信访化解与公开质量同步核验', '先化解重复信访和公开争议', '集中通报虚假办结单位', '维持现有转办公开节奏'] },
+        { id: 'govOffice-service', name: '机关事务与政务服务保障', impact: 34, owner: '县人民政府办公室', beneficiaries: '机关干部职工与办事群众',
+          responsibility: 0.64, initial: { progress: 12, quality: 56, support: 52, legitimacy: 64, demand: 60 },
+          nodeActions: ['机关资产调剂与服务保障同步规范', '先保窗口和应急保障需求', '集中清理超标准占用资产', '维持现有机关事务安排'] }
+      ],
+      domains: [
+        { key: 'gov-meeting', project: 'govOffice-operation', object: '政府会议议题组织', actor: '等待政府决策的部门', opponent: '材料不成熟要求上会的部门', resource: '政府会议议题与领导时间', sticking: '议题成熟度与决策时限冲突', evaluation: '政府会议决策质量', redline: '以会议纪要代替政府决定', robust: '审核议题成熟度后排会，得罪申请部门', aggressive: '退回不成熟议题并通报准备不力单位', harmonious: '先专题协调再上常务会议', delay: '暂缓排会等待材料补齐', returnInfo: '会议决定、部门落实和议题准备质量', quantity: '涉及多个政府会议议题' },
+        { key: 'gov-document', project: 'govOffice-operation', object: '政府公文审核签发', actor: '等待政策落地的企业群众', opponent: '要求跳过合法性审核的起草部门', resource: '公文审核签发程序', sticking: '发文时限与合法性审核冲突', evaluation: '公文差错率和政策落地率', redline: '未经审核签发政府文件', robust: '核齐依据和会签后送签，得罪起草部门', aggressive: '退回问题公文并通报起草单位', harmonious: '先发无争议政策，争议条款补论证', delay: '暂缓签发等待部门修改', returnInfo: '公文修改、政策执行和企业群众反馈', quantity: '涉及一批政府公文审核' },
+        { key: 'gov-supervision', project: 'govOffice-supervision', object: '政府督办事项销号', actor: '等待问题解决的群众', opponent: '纸面办结的承办部门', resource: '政务督办与通报考核', sticking: '办结报告与实际解决脱节', evaluation: '督办办结真实率', redline: '督办虚假销号', robust: '核验实际解决后销号，得罪承办部门', aggressive: '通报虚假办结并约谈负责人', harmonious: '先销号已解决部分，剩余限期办理', delay: '维持督办台账等待回头看', returnInfo: '问题实际解决、群众评价和虚假办结线索', quantity: '涉及多个政府督办事项' },
+        { key: 'petition-transfer', project: 'govOffice-supervision', object: '信访事项转办督查', actor: '信访群众', opponent: '互相推诿的责任单位', resource: '信访转办与督查权', sticking: '信访诉求合理性与责任划分冲突', evaluation: '信访化解率和重复访率', redline: '信访事项虚假办结', robust: '明确责任单位并跟踪化解，得罪推诿单位', aggressive: '通报信访推诿单位并约谈负责人', harmonious: '先解决合理诉求，争议部分依法答复', delay: '继续转办等待单位协商', returnInfo: '诉求解决、群众评价和重复上访变化', quantity: '涉及一批重复信访事项' },
+        { key: 'disclosure', project: 'govOffice-supervision', object: '政务公开信息审查', actor: '申请公开的群众企业', opponent: '要求不公开的承办部门', resource: '政务公开审查权', sticking: '公开透明与保密隐私边界', evaluation: '政务公开质量和依申请公开满意度', redline: '违规不公开应公开信息', robust: '依法审查后公开应公开信息，得罪承办部门', aggressive: '通报违规不公开部门', harmonious: '公开无争议部分，敏感部分依法说明', delay: '暂缓公开等待部门说明', returnInfo: '公开文本、申请群众反馈和复议诉讼风险', quantity: '涉及一批政务公开申请' },
+        { key: 'hotline', project: 'govOffice-supervision', object: '政务热线工单督办', actor: '拨打热线的群众', opponent: '工单虚假办结的承办单位', resource: '热线工单督办与考核', sticking: '办结时限与实际解决冲突', evaluation: '热线工单实际解决率', redline: '热线工单虚假办结', robust: '回访核实解决后办结，得罪承办单位', aggressive: '通报工单造假单位并约谈负责人', harmonious: '先解决高频诉求工单', delay: '维持工单流转等待单位办理', returnInfo: '群众回访评价、重复工单和实际解决情况', quantity: '涉及一批政务热线工单' },
+        { key: 'agency-assets', project: 'govOffice-service', object: '机关用房车辆调剂', actor: '缺办公保障的窗口单位', opponent: '超标准占用用房车辆的单位', resource: '机关用房车辆调剂权', sticking: '保障需求与资产总量冲突', evaluation: '机关资产使用效益', redline: '机关资产私用和超标准保障', robust: '核定标准后调剂资产，得罪占用单位', aggressive: '集中清理超标准占用并通报', harmonious: '先调剂闲置资产保窗口需求', delay: '维持资产占用现状等待清查', returnInfo: '资产调剂、窗口保障和占用单位反馈', quantity: '涉及多家单位机关资产调剂' },
+        { key: 'reception', project: 'govOffice-service', object: '公务接待与会议保障', actor: '参会部门与基层干部', opponent: '要求超标准接待的接待单位', resource: '公务接待与会议保障经费', sticking: '保障质量与节约标准冲突', evaluation: '公务接待合规率', redline: '超标准公务接待', robust: '按标准保障会议接待，得罪接待单位', aggressive: '取消超标准安排并通报', harmonious: '合并会议保障先保必要环节', delay: '维持原接待方案等待审核', returnInfo: '会议保障质量、费用支出和合规检查', quantity: '涉及一批公务接待保障' },
+        { key: 'emergency-duty', project: 'govOffice-operation', object: '政府应急值守信息报送', actor: '突发事件涉及群众', opponent: '迟报瞒报的属地部门', resource: '政府值守与信息报送渠道', sticking: '报送时限与信息准确冲突', evaluation: '突发信息报送及时准确率', redline: '迟报瞒报突发事件信息', robust: '核实关键事实后报送并持续续报', aggressive: '通报迟报单位并约谈负责人', harmonious: '先报已核实部分，未核实标注待核', delay: '等待情况完全清楚再报送', returnInfo: '事件处置、领导指示和信息续报质量', quantity: '涉及一起突发事件信息报送' },
+        { key: 'data-reporting', project: 'govOffice-operation', object: '政务信息与数据报送', actor: '需要决策信息的政府领导', opponent: '报喜不报忧的部门', resource: '政务信息汇总与审核', sticking: '信息真实性与部门形象冲突', evaluation: '政务信息采用率和准确率', redline: '政务信息造假', robust: '核实数据后如实报送问题，得罪报送部门', aggressive: '通报信息造假部门', harmonious: '先报已核实数据，问题部分补充说明', delay: '暂缓报送等待部门核实', returnInfo: '领导批示、数据核实和部门整改', quantity: '涉及一批政务信息报送' },
+        { key: 'leader-schedule', project: 'govOffice-operation', object: '政府领导日程协调', actor: '基层调研点群众企业', opponent: '要求临时加塞的部门', resource: '政府领导日程协调权', sticking: '调研实效与部门接待冲突', evaluation: '领导服务满意度和调研实效', redline: '泄露领导未公开行程', robust: '按问题导向排日程并严控陪同，得罪加塞部门', aggressive: '取消形式化调研安排并通报', harmonious: '合并同类调研先看问题点位', delay: '维持原日程等待部门协调', returnInfo: '调研发现、领导批示和基层反馈', quantity: '涉及一批政府领导日程' },
+        { key: 'service-window', project: 'govOffice-service', object: '政务服务窗口保障协调', actor: '办事群众企业', opponent: '窗口人员不到位的部门', resource: '政务服务大厅协调权', sticking: '窗口服务质量与部门人员安排冲突', evaluation: '窗口办事满意度', redline: '窗口只收件不办事', robust: '压实部门窗口授权和人员到岗，得罪部门负责人', aggressive: '通报窗口服务差部门并约谈', harmonious: '先补高频窗口人员授权', delay: '维持窗口现状等待部门调整', returnInfo: '办事时限、群众评价和窗口授权落实', quantity: '涉及多个政务服务窗口' }
+      ]
+    },
+    dev: {
+      id: 'dev', name: '发展改革',
+      toolbox: {
+        money: ['政府投资计划资金', '产业与消费促进资金', '能源保供与储备资金'], people: ['项目单位', '企业商户', '消费者', '能源保供对象'],
+        quotas: ['项目立项核准备案名额', '政府投资计划额度', '能耗与产能指标', '展会补贴与市场准入名额'],
+        permits: ['规划与项目审批', '企业投资核准备案', '价格监测与监管', '市场监管执法', '药品流通监管'],
+        evaluation: '投资项目落地、经济运行、消费外贸、市场秩序、食品药品安全、能源保供和价格稳定',
+        redlines: ['违规审批和先建后批', '政府投资超概算无来源', '哄抬价格和市场垄断', '药品流通质量安全失守'],
+        opponents: ['要求违规审批的项目单位', '产能过剩企业', '哄抬价格经营者', '药品流通违规企业'],
+        crossLineRole: '核规划项目投资边界、市场秩序与能源价格风险',
+        resources: ['发展规划', '项目立项核准备案', '政府投资计划', '商务流通促进', '市场监管执法', '能源价格调度'],
+        chiefVerbs: ['定规划项目盘子', '审批核准备案', '调度投资能源', '管市场价格秩序', '督办药品流通', '请示县长'],
+        deputyVerbs: ['分管规划项目', '协调投资商务', '督办市场监管', '提能源价格方案', '请示主任'],
+        innerVerbs: ['拟规划项目方案', '把关审批备案材料', '拟市场价格监管清单', '督查能源药品流通', '请示'],
+        staffVerbs: ['核项目审批材料', '记录市场价格监测', '核对能源药品流通台账', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '规划项目、市场秩序或能源保供已按新口径落地，企业群众确认实际成效',
+          partial: '只完成审批备案程序，项目投产、市场秩序或保供实效仍未闭环',
+          bad: '项目违规上马、价格异动或药品流通风险扩大，企业群众投诉集中',
+          resubmit: '项目单位补齐材料后，争议集中到投资边界、能耗产能和市场准入',
+          deferred: '等待期间项目停滞、产能过剩和保供价格风险扩大' }
+      },
+      projects: [
+        { id: 'dev-planning', name: '规划与重大项目投资落地', impact: 46, owner: '县发展改革委员会', beneficiaries: '全县企业群众',
+          responsibility: 0.74, initial: { progress: 11, quality: 58, support: 52, legitimacy: 66, demand: 66, risk: 8 },
+          nodeActions: ['规划引领与项目审批质量同步把关', '先推进成熟重大项目落地', '集中清理违规低效项目', '维持现有项目盘子观察'] },
+        { id: 'dev-market', name: '商务流通与市场监管秩序', impact: 42, owner: '县发展改革委员会', beneficiaries: '企业商户与消费者',
+          responsibility: 0.72, initial: { progress: 12, quality: 57, support: 54, legitimacy: 65, demand: 64 },
+          nodeActions: ['促消费外贸与市场秩序同步规范', '先整治食品药品和价格乱象', '集中查处垄断不正当竞争', '维持现有市场监管节奏'] },
+        { id: 'dev-energy', name: '能源保供与价格秩序稳定', impact: 40, owner: '县发展改革委员会', beneficiaries: '居民企业与保供对象',
+          responsibility: 0.7, initial: { progress: 10, quality: 56, support: 52, legitimacy: 64, demand: 65, risk: 24 },
+          nodeActions: ['能源保供与价格监测同步调度', '先保民生用能和必需品供应', '集中查处哄抬价格囤积居奇', '维持现有保供价格安排'] }
+      ],
+      domains: [
+        { key: 'planning', project: 'dev-planning', object: '发展规划项目库排序', actor: '等待项目落地的乡镇企业', opponent: '要求临时插队入规划的部门', resource: '规划项目库与投资导向', sticking: '规划严肃性与临时项目需求冲突', evaluation: '规划项目落地率', redline: '规划朝令夕改和违规插队', robust: '按规划成熟度排序项目库，得罪插队部门', aggressive: '清退低效规划项目并通报', harmonious: '先推进成熟项目，临时项目补论证', delay: '维持项目库等待规划调整', returnInfo: '项目落地、投资完成和乡镇企业反馈', quantity: '涉及一批规划项目库排序' },
+        { key: 'project-approval', project: 'dev-planning', object: '重大项目立项核准备案', actor: '项目周边群众', opponent: '手续不齐要求先批的项目单位', resource: '项目立项核准备案权', sticking: '项目进度与审批条件冲突', evaluation: '项目审批质量和投产率', redline: '违规审批和先建后批', robust: '核齐用地能耗资金条件后审批，得罪项目单位', aggressive: '退回违规项目并通报申报单位', harmonious: '先备案无争议部分，争议部分补手续', delay: '暂缓审批等待项目单位补件', returnInfo: '项目开工投产、群众反馈和违规风险', quantity: '涉及多个重大项目审批' },
+        { key: 'investment-plan', project: 'dev-planning', object: '政府投资计划安排', actor: '等待公共设施改善的群众', opponent: '要求超概算追加的项目单位', resource: '政府投资计划额度', sticking: '投资需求与财力承载冲突', evaluation: '政府投资效益和超概算率', redline: '政府投资超概算无来源', robust: '按效益排序投资计划并严控概算，得罪项目单位', aggressive: '压减低效投资项目并通报', harmonious: '分期安排投资先保民生项目', delay: '维持原投资计划等待财力', returnInfo: '项目建成、投资效益和超概算变化', quantity: '涉及全县政府投资计划' },
+        { key: 'capacity', project: 'dev-planning', object: '产能过剩与产业调整', actor: '产业工人与下游企业', opponent: '过剩产能企业负责人', resource: '产能指标与产业政策', sticking: '就业税收与产能退出冲突', evaluation: '产能利用率和产业升级成效', redline: '违规新增过剩产能', robust: '按能耗效益压减过剩产能并安置工人', aggressive: '集中关停低效过剩产能', harmonious: '分期技改升级替代落后产能', delay: '维持现有产能等待市场出清', returnInfo: '产能退出、工人安置和企业转型', quantity: '涉及一批过剩产能企业' },
+        { key: 'commerce-trade', project: 'dev-market', object: '外贸外资项目服务', actor: '出口企业与外资项目工人', opponent: '要求超政策承诺的外资项目', resource: '商务促进政策与展会名额', sticking: '项目落地与政策边界冲突', evaluation: '外贸增长和外资项目投产率', redline: '超政策承诺招商引资', robust: '依法兑现政策并服务项目落地，得罪索要承诺方', aggressive: '终止高风险外资项目并通报', harmonious: '分期兑现支持与投产出口挂钩', delay: '暂缓签约等待风险评估', returnInfo: '出口订单、项目投产和就业税收', quantity: '涉及一批外贸外资项目' },
+        { key: 'consumption', project: 'dev-market', object: '促消费活动与补贴分配', actor: '消费者与商户', opponent: '套取补贴的经营者', resource: '促消费补贴与活动名额', sticking: '消费拉动与补贴套取风险平衡', evaluation: '消费增长和补贴绩效', redline: '虚假交易套取消费补贴', robust: '核验真实交易后发放补贴，得罪套补商户', aggressive: '集中查处套补商户并追回补贴', harmonious: '先补贴民生必需消费', delay: '暂缓促消费活动等待核查', returnInfo: '消费数据、商户经营和补贴套取线索', quantity: '涉及一批促消费补贴' },
+        { key: 'market-entity', project: 'dev-market', object: '经营主体登记与信用监管', actor: '办事企业群众', opponent: '虚假登记经营者', resource: '登记注册与信用监管', sticking: '准入便利与虚假登记风险平衡', evaluation: '经营主体活跃度和信用监管成效', redline: '虚假登记和信用监管失守', robust: '便利登记同步信用核验，得罪虚假登记人', aggressive: '集中清理虚假登记主体', harmonious: '先办无争议登记，异常主体核查', delay: '维持登记审核节奏观察', returnInfo: '主体活跃、虚假登记清理和群众投诉', quantity: '涉及一批经营主体登记监管' },
+        { key: 'food-drug-circulation', project: 'dev-market', object: '食品药品流通质量监管', actor: '消费者与患者', opponent: '违规流通企业', resource: '食品药品流通监管执法', sticking: '供应便利与质量安全冲突', evaluation: '食品药品抽检合格率', redline: '药品流通质量安全失守', robust: '全链条核查流通质量并下架问题产品', aggressive: '集中查处违规流通企业并公开曝光', harmonious: '先下架高风险批次再全面核查', delay: '维持日常抽检等待结果', returnInfo: '抽检结果、问题产品召回和消费者反馈', quantity: '涉及一批食品药品流通企业' },
+        { key: 'special-equipment', project: 'dev-market', object: '特种设备安全监管', actor: '设备使用群众企业', opponent: '带病运行设备单位', resource: '特种设备检验与执法', sticking: '生产经营与设备安全冲突', evaluation: '特种设备隐患整改率', redline: '特种设备带病运行', robust: '检验核实后停用隐患设备并限期整改', aggressive: '集中封停高风险特种设备', harmonious: '先整改最危险设备', delay: '维持监测等待检验排期', returnInfo: '隐患整改、设备复检和群众安全感', quantity: '涉及一批特种设备隐患' },
+        { key: 'price', project: 'dev-energy', object: '生活必需品价格监测监管', actor: '消费者', opponent: '哄抬价格经营者', resource: '价格监测与监管执法', sticking: '市场定价与保供稳价冲突', evaluation: '必需品价格稳定率', redline: '哄抬价格和囤积居奇', robust: '监测价格并查处哄抬行为，得罪经营者', aggressive: '集中查处价格违法并公开曝光', harmonious: '先投放储备平抑价格', delay: '继续监测等待价格回落', returnInfo: '价格走势、储备投放和消费者反馈', quantity: '涉及一批生活必需品价格' },
+        { key: 'energy-supply', project: 'dev-energy', object: '能源保供与有序用能', actor: '居民与保供企业', opponent: '超指标用能企业', resource: '能源指标与保供调度', sticking: '民生保供与企业生产冲突', evaluation: '能源保供率和有序用能执行率', redline: '民生用能断供', robust: '先保民生和重点企业，压减低效用能', aggressive: '集中限停超指标用能企业', harmonious: '错峰用能分担保供压力', delay: '维持现有用能安排等待增供', returnInfo: '保供情况、企业生产和居民投诉', quantity: '涉及全县能源保供调度' },
+        { key: 'grain-reserve', project: 'dev-energy', object: '粮食物资储备轮换', actor: '居民与应急保供对象', opponent: '储备轮换违规企业', resource: '粮食物资储备与轮换计划', sticking: '储备安全与轮换效益冲突', evaluation: '储备数量质量达标率', redline: '储备粮油虚报和违规轮换', robust: '逐仓核验数量质量后轮换，得罪承储企业', aggressive: '集中清查储备违规并追责', harmonious: '先轮换临期储备保质量', delay: '维持储备等待轮换窗口', returnInfo: '储备数量质量、轮换收益和保供能力', quantity: '涉及一批粮食物资储备' }
+      ]
+    },
+    tech: {
+      id: 'tech', name: '技术发展',
+      toolbox: {
+        money: ['技改与产业扶持资金', '科技计划项目资金', '中小企业服务与知识产权资助资金'], people: ['工业企业', '科研团队', '中小企业', '发明人与权利人'],
+        quotas: ['技改补贴名额', '专精特新培育名额', '高新技术企业认定推荐名额', '科技项目立项名额'],
+        permits: ['高新技术企业认定推荐', '科技项目立项验收', '知识产权保护与纠纷调解', '无线电频率台站管理'],
+        evaluation: '工业技改实效、科技项目转化、高新企业质量、知识产权保护和中小企业获得感',
+        redlines: ['虚报技改套取补贴', '高新认定包装造假', '科技项目重复申报和验收放水', '侵犯知识产权行政背书'],
+        opponents: ['虚报技改企业', '包装高新认定的中介', '重复申报科技项目单位', '侵权企业'],
+        crossLineRole: '核产业技改、科技项目真实性与知识产权边界',
+        resources: ['产业项目与技改资金', '高新技术企业认定', '科技计划项目', '知识产权保护', '中小企业培育', '工业互联网与无线电管理'],
+        chiefVerbs: ['定产业技改盘子', '审高新认定推荐', '管科技项目验收', '护知识产权', '培育专精特新', '请示县长'],
+        deputyVerbs: ['分管产业技改', '协调科技项目', '督办知识产权纠纷', '提企业培育方案', '请示局长'],
+        innerVerbs: ['拟技改扶持方案', '把关高新认定材料', '拟科技项目验收口径', '督查知识产权保护', '请示'],
+        staffVerbs: ['核技改设备发票', '核对研发费用台账', '记录知识产权纠纷', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '技改设备已投产、科技成果已转化或知识产权纠纷已实质化解，企业确认实际成效',
+          partial: '只完成认定立项程序，设备投产、成果转化或侵权停止仍未闭环',
+          bad: '虚报技改、高新包装或侵权风险扩大，企业投诉和资金追回压力集中',
+          resubmit: '企业补齐材料后，争议集中到研发真实性、设备投产和权利归属',
+          deferred: '等待期间企业技改停滞、项目逾期和侵权损失扩大' }
+      },
+      projects: [
+        { id: 'tech-industry', name: '产业技改与专精特新培育', impact: 45, owner: '县技术发展局', beneficiaries: '工业企业与产业工人',
+          responsibility: 0.73, initial: { progress: 11, quality: 57, support: 53, legitimacy: 65, demand: 67, risk: 10 },
+          nodeActions: ['技改扶持与投产验收同步把关', '先培育成熟专精特新企业', '集中清理虚报技改项目', '维持现有产业扶持盘子观察'] },
+        { id: 'tech-innovation', name: '科技项目与成果转化', impact: 44, owner: '县技术发展局', beneficiaries: '科研团队与应用企业',
+          responsibility: 0.72, initial: { progress: 10, quality: 56, support: 52, legitimacy: 64, demand: 66 },
+          nodeActions: ['科技立项与成果转化同步考核', '先转化成熟科研成果', '集中清理重复申报项目', '维持现有科技项目节奏'] },
+        { id: 'tech-ip', name: '知识产权保护与质量提升', impact: 40, owner: '县技术发展局', beneficiaries: '发明人企业与消费者',
+          responsibility: 0.7, initial: { progress: 12, quality: 57, support: 54, legitimacy: 66, demand: 63, risk: 18 },
+          nodeActions: ['知识产权保护与专利质量同步提升', '先处置重大侵权纠纷', '集中清理非正常专利申请', '维持现有知识产权服务节奏'] }
+      ],
+      domains: [
+        { key: 'tech-upgrade', project: 'tech-industry', object: '企业技改补贴核验', actor: '等待技改投产的企业工人', opponent: '虚报设备投资的企业', resource: '技改补贴资金', sticking: '扶持进度与设备真实投产冲突', evaluation: '技改投产率和补贴绩效', redline: '虚报技改套取补贴', robust: '逐台核验设备发票与投产后拨付，得罪虚报企业', aggressive: '追回虚报补贴并通报企业', harmonious: '先拨付已投产部分，未投产部分验收后拨付', delay: '暂缓拨付等待企业补证', returnInfo: '设备投产、产能变化和补贴追回情况', quantity: '涉及一批企业技改补贴' },
+        { key: 'sme-cultivation', project: 'tech-industry', object: '专精特新企业培育名额', actor: '中小企业与产业工人', opponent: '包装指标争名额的企业', resource: '专精特新培育名额', sticking: '名额有限与企业真实创新能力冲突', evaluation: '专精特新企业成长率', redline: '包装指标骗取培育名额', robust: '按研发与市场指标排序培育，得罪包装企业', aggressive: '取消包装企业培育资格并通报', harmonious: '先培育成熟企业，其余列入观察梯队', delay: '维持培育名单等待复核', returnInfo: '企业订单、研发投入和梯队成长', quantity: '涉及一批中小企业培育名额' },
+        { key: 'industrial-chain', project: 'tech-industry', object: '产业链关键项目引进', actor: '本地配套企业与工人', opponent: '索要超政策承诺的项目方', resource: '产业项目扶持政策', sticking: '补链需求与政策边界冲突', evaluation: '产业链项目投产率', redline: '超政策承诺引进产业项目', robust: '依法兑现政策并核验投产节点，得罪索要承诺方', aggressive: '终止高风险产业项目并通报', harmonious: '分期支持与投产配套挂钩', delay: '暂缓签约等待产业链评估', returnInfo: '项目投产、本地配套和就业税收', quantity: '涉及多个产业链关键项目' },
+        { key: 'industrial-internet', project: 'tech-industry', object: '工业互联网改造补贴', actor: '制造企业与技术工人', opponent: '只装系统不应用的供应商', resource: '数字化改造补贴', sticking: '系统上线与实际应用成效冲突', evaluation: '工业互联网实际应用率', redline: '虚报数字化改造成效', robust: '按实际应用数据验收补贴，得罪供应商', aggressive: '追回虚报改造补贴并通报', harmonious: '先验收已应用产线，其余限期上线', delay: '暂缓验收等待应用数据', returnInfo: '产线应用、效率变化和企业反馈', quantity: '涉及一批工业互联网改造' },
+        { key: 'hightech-cert', project: 'tech-innovation', object: '高新技术企业认定推荐', actor: '真实研发企业', opponent: '包装研发费用的中介机构', resource: '高新认定推荐名额', sticking: '认定数量与研发真实性冲突', evaluation: '高新企业研发质量和存续率', redline: '高新认定包装造假', robust: '核研发人员费用与成果后推荐，得罪中介', aggressive: '取消包装企业推荐并通报中介', harmonious: '先推荐证据齐全企业，争议企业补核', delay: '暂缓推荐等待研发核验', returnInfo: '认定通过、研发投入和企业存续', quantity: '涉及一批高新认定推荐' },
+        { key: 'rd-project', project: 'tech-innovation', object: '科技计划项目立项验收', actor: '科研团队与应用单位', opponent: '重复申报科技项目的单位', resource: '科技计划项目资金', sticking: '立项进度与成果真实性冲突', evaluation: '科技项目验收质量和转化率', redline: '科技项目重复申报和验收放水', robust: '查重并按成果验收拨付，得罪重复申报单位', aggressive: '终止重复项目并追回资金', harmonious: '先验收成熟成果，争议部分复核', delay: '暂缓验收等待成果证据', returnInfo: '成果验收、资金使用和应用反馈', quantity: '涉及一批科技计划项目' },
+        { key: 'innovation-platform', project: 'tech-innovation', object: '创新平台建设扶持', actor: '企业研发人员与高校团队', opponent: '只挂牌不运行的平台申报方', resource: '创新平台扶持资金', sticking: '挂牌数量与实际运行冲突', evaluation: '创新平台实际运行率', redline: '虚报创新平台运行成效', robust: '核人员设备与课题后扶持，得罪挂牌方', aggressive: '撤销空转平台资格并通报', harmonious: '先扶持已运行平台，其余限期整改', delay: '维持平台名单等待运行评估', returnInfo: '平台课题、人员到岗和企业使用', quantity: '涉及一批创新平台扶持' },
+        { key: 'achievement-transfer', project: 'tech-innovation', object: '科技成果转化对接', actor: '应用企业与科研团队', opponent: '夸大成果成熟度的转让方', resource: '成果转化服务与资金', sticking: '转化速度与成果成熟度冲突', evaluation: '科技成果实际转化率', redline: '夸大成果骗取转化资金', robust: '核中试数据后对接转化，得罪转让方', aggressive: '终止虚假转化项目并追责', harmonious: '先中试验证再扩大应用', delay: '暂缓转化等待中试结果', returnInfo: '中试结果、企业应用和收益分配', quantity: '涉及一批科技成果转化' },
+        { key: 'ip-protection', project: 'tech-ip', object: '知识产权侵权纠纷处置', actor: '权利人与消费者', opponent: '拒不停侵的侵权企业', resource: '知识产权行政保护', sticking: '维权速度与证据认定冲突', evaluation: '侵权纠纷实质化解率', redline: '侵犯知识产权行政背书', robust: '核权利证据后责令停侵，得罪侵权企业', aggressive: '集中查处侵权企业并公开曝光', harmonious: '先停高风险侵权产品再调解赔偿', delay: '暂缓处置等待证据补齐', returnInfo: '停侵情况、赔偿履行和市场反馈', quantity: '涉及一批知识产权侵权纠纷' },
+        { key: 'patent-quality', project: 'tech-ip', object: '专利质量与非正常申请清理', actor: '真实发明人与企业', opponent: '批量编造专利的代理机构', resource: '知识产权资助资金', sticking: '专利数量与质量冲突', evaluation: '高价值专利占比', redline: '非正常专利申请套取资助', robust: '按授权维持与应用质量资助，得罪代理机构', aggressive: '取消编造专利资助并通报代理', harmonious: '先资助已应用专利，其余观察维持', delay: '维持资助等待质量评估', returnInfo: '专利授权维持、应用和资助追回', quantity: '涉及一批专利资助清理' },
+        { key: 'radio-frequency', project: 'tech-ip', object: '无线电频率台站干扰处置', actor: '通信用户与重点单位', opponent: '擅自设台干扰的单位', resource: '无线电频率台站管理', sticking: '用频需求与干扰秩序冲突', evaluation: '无线电干扰处置率', redline: '擅自设台干扰重要通信', robust: '监测定位后责令关停干扰台站', aggressive: '集中查处擅自设台并没收设备', harmonious: '先保障重点通信再规范用频', delay: '继续监测等待干扰源确认', returnInfo: '干扰消除、台站整改和用户反馈', quantity: '涉及一批无线电台站干扰' },
+        { key: 'sme-service', project: 'tech-industry', object: '中小企业清欠与服务', actor: '被拖欠账款的中小企业', opponent: '拖欠账款的大企业与项目单位', resource: '中小企业服务协调', sticking: '清欠进度与付款方资金冲突', evaluation: '中小企业账款清偿率', redline: '以服务名义向企业摊派收费', robust: '逐笔核账并压实清偿时限，得罪拖欠方', aggressive: '通报恶意拖欠单位并限制扶持', harmonious: '先清小额账款，大额分期清偿', delay: '维持协调等待付款方筹资', returnInfo: '账款清偿、企业经营和投诉变化', quantity: '涉及一批中小企业账款清欠' }
+      ]
+    },
+    fsr: {
+      id: 'fsr', name: '金融资产监督管理',
+      toolbox: {
+        money: ['国有资本经营收益', '国企改革与风险处置资金', '地方金融风险处置协调资源'], people: ['国有企业职工', '金融机构客户', '地方金融组织', '国有资产承租受让方'],
+        quotas: ['国企负责人考核名额', '国有资产处置审批名额', '混合所有制改革试点名额', '风险处置支持额度'],
+        permits: ['国有资产处置审核', '国企重大事项审核', '地方金融组织监管协调', '产权交易监督'],
+        evaluation: '金融风险处置、国企经营质量、国有资产保值增值和职工债权人权益保障',
+        redlines: ['隐性担保和违规兜底', '国有资产低价处置', '干预金融机构正常经营', '国企人事考核走过场'],
+        opponents: ['隐瞒风险的金融机构', '低价处置资产的国企负责人', '逃废债务企业', '要求违规兜底的项目方'],
+        crossLineRole: '核金融风险、国企债务与国有资产处置边界',
+        resources: ['金融机构风险协调处置', '国企资产人事考核', '国有资产处置审核', '产权交易监督', '国有资本经营收益', '地方金融组织监管'],
+        chiefVerbs: ['定金融风险处置盘子', '审国企重大事项', '管国有资产处置', '考核国企负责人', '督办产权交易', '请示县长'],
+        deputyVerbs: ['分管金融风险协调', '协调国企改革', '督办资产处置', '提考核处置方案', '请示主任'],
+        innerVerbs: ['拟风险处置方案', '把关资产评估材料', '拟国企考核口径', '督查产权交易', '请示'],
+        staffVerbs: ['核国企资产台账', '核对债务与担保清单', '记录风险处置会议', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '金融风险已隔离、国企债务已压降或国有资产已规范处置，职工债权人权益得到保障',
+          partial: '只完成方案审批程序，风险出清、债务偿还或资产交割仍未闭环',
+          bad: '隐性担保、低价处置或逃废债风险扩大，职工债权人投诉集中',
+          resubmit: '企业补齐材料后，争议集中到资产估值、债务责任和处置程序',
+          deferred: '等待期间机构风险、国企债务和资产流失风险扩大' }
+      },
+      projects: [
+        { id: 'fsr-risk', name: '地方金融风险处置', impact: 47, owner: '县金融资产监督管理局', beneficiaries: '金融消费者与辖区企业',
+          responsibility: 0.74, initial: { progress: 10, quality: 56, support: 51, legitimacy: 64, demand: 68, risk: 30 },
+          nodeActions: ['风险隔离与客户权益同步处置', '先处置高风险机构业务', '集中打击非法金融活动', '维持现有风险监测观察'] },
+        { id: 'fsr-soe', name: '国企改革与经营质量提升', impact: 45, owner: '县金融资产监督管理局', beneficiaries: '国企职工与辖区群众',
+          responsibility: 0.73, initial: { progress: 11, quality: 57, support: 52, legitimacy: 65, demand: 66, risk: 16 },
+          nodeActions: ['国企改革与人事考核同步压实', '先推进成熟改革企业', '集中清理僵尸低效企业', '维持现有国企经营盘子观察'] },
+        { id: 'fsr-assets', name: '国有资产规范处置与保值增值', impact: 43, owner: '县金融资产监督管理局', beneficiaries: '全体辖区群众',
+          responsibility: 0.72, initial: { progress: 12, quality: 58, support: 53, legitimacy: 66, demand: 64 },
+          nodeActions: ['资产清查与规范处置同步推进', '先处置闲置低效资产', '集中追回流失国有资产', '维持现有资产处置节奏'] }
+      ],
+      domains: [
+        { key: 'institution-risk', project: 'fsr-risk', object: '辖区金融机构风险协调处置', actor: '金融消费者与辖区企业', opponent: '隐瞒不良资产的机构负责人', resource: '金融风险协调处置', sticking: '风险暴露与客户挤兑风险冲突', evaluation: '金融风险隔离处置率', redline: '隐性担保和违规兜底', robust: '核实风险后隔离处置并保障客户权益，得罪机构负责人', aggressive: '公开风险并集中处置问题业务', harmonious: '先保障小额客户权益再分步处置', delay: '维持监测等待上级处置方案', returnInfo: '风险隔离、客户兑付和机构经营变化', quantity: '涉及辖区金融机构风险处置' },
+        { key: 'illegal-finance', project: 'fsr-risk', object: '非法集资风险排查处置', actor: '参与群众与辖区商户', opponent: '以高息揽资的非法集资组织者', resource: '非法金融活动排查', sticking: '处置速度与群众损失挽回冲突', evaluation: '非法集资风险处置率', redline: '放任非法集资扩大', robust: '排查资金链后协同处置并挽损，得罪组织者', aggressive: '集中查处非法集资并公开警示', harmonious: '先冻结高风险资金再逐户核损', delay: '继续排查等待证据齐全', returnInfo: '资金冻结、群众挽损和风险扩散', quantity: '涉及一批非法集资风险排查' },
+        { key: 'local-finance-org', project: 'fsr-risk', object: '地方金融组织监管', actor: '小微企业与金融消费者', opponent: '违规放贷收费的地方金融组织', resource: '地方金融组织监管', sticking: '融资服务与违规经营冲突', evaluation: '地方金融组织合规率', redline: '放任地方金融组织违规经营', robust: '核业务台账后限期整改违规经营', aggressive: '停业整顿高风险地方金融组织', harmonious: '先整改高收费业务再全面规范', delay: '维持日常监管等待检查排期', returnInfo: '违规整改、企业融资和消费者投诉', quantity: '涉及一批地方金融组织监管' },
+        { key: 'guarantee-risk', project: 'fsr-risk', object: '融资担保代偿风险处置', actor: '被担保小微企业', opponent: '逃废债务的被担保企业', resource: '融资担保风险处置', sticking: '代偿责任与追偿能力冲突', evaluation: '担保代偿追偿率', redline: '违规担保和隐性兜底', robust: '核担保责任后代偿并追偿，得罪逃废债企业', aggressive: '集中追偿逃废债并限制融资', harmonious: '先代偿保企业经营再分期追偿', delay: '暂缓代偿等待企业自救', returnInfo: '代偿金额、追偿进度和企业存续', quantity: '涉及一批融资担保代偿' },
+        { key: 'soe-reform', project: 'fsr-soe', object: '国有企业改革重组', actor: '国企职工与债权人', opponent: '阻挠改革保既得利益的管理层', resource: '国企改革重组审批', sticking: '改革效率与职工安置冲突', evaluation: '国企改革经营质量', redline: '借改革侵吞国有资产', robust: '清产核资后重组并安置职工，得罪管理层', aggressive: '集中清理僵尸企业并追责', harmonious: '先重组成熟企业，其余分步改革', delay: '维持现有企业结构等待方案', returnInfo: '企业经营、职工安置和债权处置', quantity: '涉及一批国企改革重组' },
+        { key: 'soe-personnel', project: 'fsr-soe', object: '国企负责人考核任免建议', actor: '国企职工与出资人', opponent: '考核数据造假的国企负责人', resource: '国企负责人考核', sticking: '经营业绩与考核真实性冲突', evaluation: '国企负责人考核公信力', redline: '国企人事考核走过场', robust: '核审计业绩后提出考核任免建议，得罪造假负责人', aggressive: '通报考核造假并建议免职', harmonious: '先考核业绩清晰企业，争议企业复核', delay: '暂缓考核等待审计结果', returnInfo: '考核结果、企业经营和职工反馈', quantity: '涉及一批国企负责人考核' },
+        { key: 'soe-debt', project: 'fsr-soe', object: '国有企业债务风险压降', actor: '国企职工与债权人', opponent: '隐瞒债务的国企负责人', resource: '国企债务监管', sticking: '保经营与压债务冲突', evaluation: '国企资产负债率和偿债能力', redline: '国企隐性债务和违规担保', robust: '逐笔核债务担保后压降，得罪隐瞒负责人', aggressive: '集中处置高风险债务并追责', harmonious: '先压高息债务，经营性债务展期规范', delay: '维持债务结构等待经营好转', returnInfo: '债务余额、偿债能力和职工工资', quantity: '涉及一批国企债务压降' },
+        { key: 'zombie-soe', project: 'fsr-soe', object: '僵尸低效企业清理', actor: '企业职工与债权人', opponent: '靠输血维持的僵尸企业管理层', resource: '僵尸企业处置', sticking: '清理效率与职工安置冲突', evaluation: '僵尸企业清理率', redline: '长期输血维持僵尸企业', robust: '核资产债务后分类处置并安置职工', aggressive: '集中注销僵尸企业并追责', harmonious: '先处置无职工企业，其余分步安置', delay: '继续维持等待重组机会', returnInfo: '企业注销、职工安置和债权清偿', quantity: '涉及一批僵尸低效企业' },
+        { key: 'asset-disposal', project: 'fsr-assets', object: '国有资产处置审核', actor: '辖区群众与潜在受让方', opponent: '要求低价受让资产的关系方', resource: '国有资产处置审核权', sticking: '处置速度与资产价值冲突', evaluation: '国有资产处置增值率', redline: '国有资产低价处置', robust: '评估公开竞价后处置，得罪关系方', aggressive: '终止低价处置并追查责任', harmonious: '先处置权属清晰资产，争议资产复核', delay: '暂缓处置等待评估完善', returnInfo: '处置价格、交割进度和群众反馈', quantity: '涉及一批国有资产处置' },
+        { key: 'capital-income', project: 'fsr-assets', object: '国有资本经营收益收缴', actor: '辖区群众与国企职工', opponent: '截留收益的国企管理层', resource: '国有资本经营收益', sticking: '企业留利与收益上缴冲突', evaluation: '国有资本收益收缴率', redline: '截留挪用国有资本收益', robust: '核利润后按比例收缴收益，得罪管理层', aggressive: '追缴截留收益并通报企业', harmonious: '先收缴成熟企业收益，困难企业分期', delay: '暂缓收缴等待企业经营好转', returnInfo: '收益入库、企业经营和职工待遇', quantity: '涉及一批国有资本收益收缴' },
+        { key: 'property-trading', project: 'fsr-assets', object: '国有产权交易监督', actor: '竞买人与辖区群众', opponent: '围标串标的竞买方', resource: '产权交易监督', sticking: '交易效率与公开公平冲突', evaluation: '产权交易公开竞价率', redline: '国有产权场外低价交易', robust: '公开挂牌竞价并监督交割，得罪围标方', aggressive: '终止围标交易并追查责任', harmonious: '先交易权属清晰产权，争议产权复核', delay: '暂缓交易等待挂牌条件', returnInfo: '竞价结果、交割进度和投诉变化', quantity: '涉及一批国有产权交易' },
+        { key: 'asset-inventory', project: 'fsr-assets', object: '国有资产清查盘活', actor: '辖区群众与使用单位', opponent: '隐瞒闲置资产的单位负责人', resource: '国有资产清查盘活', sticking: '盘活收益与权属争议冲突', evaluation: '闲置国有资产盘活率', redline: '隐瞒占用国有资产', robust: '逐项清查权属后盘活闲置资产，得罪隐瞒单位', aggressive: '集中收回被占用国有资产并追责', harmonious: '先盘活权属清晰资产，争议资产确权', delay: '维持清查等待权属核实', returnInfo: '资产盘活收益、权属确权和占用清理', quantity: '涉及一批国有资产清查盘活' }
+      ]
+    },
+    tax: {
+      id: 'tax', name: '税务',
+      toolbox: {
+        money: ['税收与社保费收入', '出口退税与留抵退税资金', '减税降费政策红利'], people: ['纳税人缴费人', '重点税源企业', '个体工商户', '社保缴费单位'],
+        quotas: ['稽查选案名额', '退税审核批次', '纳税信用修复名额', '优惠政策享受资格'],
+        permits: ['税务登记与发票管理', '退税审核', '税收优惠核验', '税务稽查处理处罚'],
+        evaluation: '组织收入质量、减税降费落实、退税效率、稽查质效和纳税人满意度',
+        redlines: ['收过头税和预征摊派', '选择性执法和人情稽查', '虚开发票骗取退税', '泄露纳税人信息'],
+        opponents: ['偷逃税企业', '虚开发票团伙', '要求收过头税的地方压力', '骗取税收优惠的企业'],
+        crossLineRole: '核税收政策、发票链条与企业真实经营边界',
+        resources: ['税收征管', '税务稽查', '退税审核', '税收优惠核验', '发票管理', '纳税信用管理'],
+        chiefVerbs: ['定征管稽查盘子', '审退税优惠', '管发票风险', '组织收入依法征收', '督办欠税清缴', '请示上级税务局'],
+        deputyVerbs: ['分管征管稽查', '协调退税审核', '督办欠税清缴', '提风险应对方案', '请示局长'],
+        innerVerbs: ['拟征管稽查方案', '把关退税优惠材料', '拟发票风险清单', '督查基层税务所', '请示'],
+        staffVerbs: ['核申报发票数据', '核对退税凭证', '记录纳税人诉求', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '税款已依法入库、退税已到账或稽查已结案，纳税人确认办理结果',
+          partial: '只完成申报审核程序，税款入库、退税到账或案件结案仍未闭环',
+          bad: '收过头税、虚开发票或骗税风险扩大，企业投诉和执法风险集中',
+          resubmit: '纳税人补齐材料后，争议集中到经营真实性、发票链条和优惠资格',
+          deferred: '等待期间欠税累积、退税积压和企业资金压力扩大' }
+      },
+      projects: [
+        { id: 'tax-collection', name: '依法组织收入与税源管理', impact: 45, owner: '县税务局', beneficiaries: '辖区群众与纳税人',
+          responsibility: 0.73, initial: { progress: 12, quality: 58, support: 52, legitimacy: 66, demand: 66, risk: 14 },
+          nodeActions: ['税源管理与依法征收同步压实', '先管好重点税源企业', '集中清缴历史欠税', '维持现有征管节奏观察'] },
+        { id: 'tax-service', name: '退税优惠与纳税服务', impact: 43, owner: '县税务局', beneficiaries: '企业与个体工商户',
+          responsibility: 0.72, initial: { progress: 11, quality: 57, support: 55, legitimacy: 65, demand: 65 },
+          nodeActions: ['退税效率与风险核验同步提升', '先办无争议退税优惠', '集中清理退税积压', '维持现有纳税服务节奏'] },
+        { id: 'tax-compliance', name: '税务稽查与发票风险治理', impact: 44, owner: '县税务局', beneficiaries: '守法纳税人与辖区群众',
+          responsibility: 0.72, initial: { progress: 10, quality: 56, support: 53, legitimacy: 64, demand: 64, risk: 22 },
+          nodeActions: ['稽查选案与发票治理同步推进', '先查重大虚开骗税线索', '集中打击虚开发票团伙', '维持现有风险应对节奏'] }
+      ],
+      domains: [
+        { key: 'revenue-pressure', project: 'tax-collection', object: '组织收入进度与依法征收', actor: '纳税企业与辖区群众', opponent: '要求提前预征摊派的地方压力', resource: '税收征收管理', sticking: '收入进度与依法征收冲突', evaluation: '组织收入质量和企业满意度', redline: '收过头税和预征摊派', robust: '依法按期征收并说明税源实情，得罪施压方', aggressive: '公开拒绝预征摊派并向上报告', harmonious: '先催缴到期税款，未到期不提前征收', delay: '维持征收节奏等待税源回升', returnInfo: '税款入库、企业经营和投诉变化', quantity: '涉及全县组织收入进度' },
+        { key: 'key-tax-source', project: 'tax-collection', object: '重点税源企业管理', actor: '重点企业与辖区群众', opponent: '隐瞒收入的重点税源企业', resource: '重点税源管理', sticking: '服务企业与核实税基冲突', evaluation: '重点税源申报准确率', redline: '选择性执法和人情征管', robust: '核经营数据后辅导申报，得罪隐瞒企业', aggressive: '集中核查重点企业并补税处罚', harmonious: '先辅导自查补报，拒不整改再稽查', delay: '维持日常管理等待申报期', returnInfo: '申报补税、企业经营和税源变化', quantity: '涉及一批重点税源企业' },
+        { key: 'arrears', project: 'tax-collection', object: '欠税清缴与强制执行', actor: '守法纳税人与辖区群众', opponent: '转移资产逃避欠税的企业', resource: '欠税清缴执法', sticking: '清缴力度与企业存续冲突', evaluation: '欠税清缴率', redline: '放任欠税和选择性清缴', robust: '核资产后分期清缴并保经营，得罪逃税企业', aggressive: '集中强制执行欠税并公开曝光', harmonious: '先清小额欠税，大额分期清缴', delay: '暂缓清缴等待企业自救', returnInfo: '欠税入库、企业存续和职工工资', quantity: '涉及一批欠税清缴' },
+        { key: 'social-fee', project: 'tax-collection', object: '社会保险费征收争议', actor: '缴费职工与用人单位', opponent: '少报缴费基数的用人单位', resource: '社保费征收管理', sticking: '征收进度与职工权益冲突', evaluation: '社保费申报准确率', redline: '放任少报缴费基数', robust: '核工资基数后辅导补缴，得罪用人单位', aggressive: '集中核查少报单位并追缴', harmonious: '先补缴职工个人部分，单位部分分期', delay: '维持征收等待基数核实', returnInfo: '社保补缴、职工权益和单位经营', quantity: '涉及一批社保费征收争议' },
+        { key: 'tax-refund', project: 'tax-service', object: '出口与留抵退税审核', actor: '等待退税的企业工人', opponent: '骗取退税的企业', resource: '退税审核权', sticking: '退税速度与骗税风险冲突', evaluation: '退税到账效率和骗税拦截率', redline: '虚开发票骗取退税', robust: '核发票货物流后快速退税，得罪骗税企业', aggressive: '集中查处骗税企业并追回退税', harmonious: '先退无争议部分，争议部分核查', delay: '暂缓退税等待凭证核实', returnInfo: '退税到账、企业资金和骗税拦截', quantity: '涉及一批退税审核' },
+        { key: 'tax-preference', project: 'tax-service', object: '减税降费优惠落实', actor: '小微企业与个体工商户', opponent: '骗取税收优惠的企业', resource: '税收优惠核验', sticking: '政策直达与资格真实性冲突', evaluation: '减税降费落实率', redline: '骗取税收优惠和政策截留', robust: '核资格后直达优惠，得罪骗取企业', aggressive: '追回骗取优惠并通报企业', harmonious: '先落实无争议优惠，争议资格复核', delay: '暂缓落实等待资格核实', returnInfo: '优惠到账、企业经营和投诉变化', quantity: '涉及一批减税降费落实' },
+        { key: 'individual-tax', project: 'tax-service', object: '个人所得税汇算争议', actor: '纳税职工与家庭', opponent: '虚报专项扣除的纳税人', resource: '个税汇算审核', sticking: '退税便利与扣除真实性冲突', evaluation: '个税汇算准确率', redline: '虚报扣除骗取退税', robust: '核扣除凭证后办理汇算，得罪虚报人', aggressive: '集中核查虚报扣除并追缴', harmonious: '先退无争议税款，争议扣除复核', delay: '暂缓汇算等待凭证补齐', returnInfo: '退税到账、补税入库和纳税人反馈', quantity: '涉及一批个税汇算争议' },
+        { key: 'tax-credit', project: 'tax-service', object: '纳税信用评价修复', actor: '守信企业与交易伙伴', opponent: '造假修复信用的企业', resource: '纳税信用管理', sticking: '信用激励与修复真实性冲突', evaluation: '纳税信用评价公信力', redline: '纳税信用评价造假', robust: '核整改事实后修复信用，得罪造假企业', aggressive: '取消造假修复并降级信用', harmonious: '先修复已整改企业，争议企业观察', delay: '维持信用等级等待整改验证', returnInfo: '信用修复、企业融资和申报行为', quantity: '涉及一批纳税信用修复' },
+        { key: 'audit-selection', project: 'tax-compliance', object: '税务稽查选案与查处', actor: '守法纳税人与辖区群众', opponent: '偷逃税企业负责人', resource: '税务稽查执法', sticking: '稽查力度与企业经营冲突', evaluation: '稽查查补率和结案质量', redline: '选择性执法和人情稽查', robust: '按风险选案查处并保障申辩，得罪偷税企业', aggressive: '集中稽查高风险企业并公开曝光', harmonious: '先自查补报，拒不整改再稽查', delay: '暂缓选案等待线索核实', returnInfo: '查补税款、企业整改和申辩结果', quantity: '涉及一批税务稽查案件' },
+        { key: 'false-invoice', project: 'tax-compliance', object: '虚开发票团伙治理', actor: '守法企业与辖区群众', opponent: '虚开发票团伙', resource: '发票风险管理', sticking: '打击速度与证据链完整冲突', evaluation: '虚开发票拦截率', redline: '虚开发票骗取退税', robust: '核发票链条后协同打击虚开团伙', aggressive: '集中查处虚开企业并移送公安', harmonious: '先停高风险发票开具再逐户核查', delay: '继续监测等待证据链齐全', returnInfo: '虚开拦截、税款追回和企业整改', quantity: '涉及一批虚开发票治理' },
+        { key: 'invoice-service', project: 'tax-compliance', object: '发票申领与风险核验', actor: '正常经营企业与商户', opponent: '超经营规模申领发票的企业', resource: '发票申领管理', sticking: '用票便利与虚开风险冲突', evaluation: '发票申领便利度和风险拦截率', redline: '无依据限票和放任虚开', robust: '核经营规模后足量供票，得罪超量申领企业', aggressive: '集中核查异常用票企业并限票', harmonious: '先保障正常用票，异常部分核查', delay: '维持供票额度等待经营核实', returnInfo: '企业用票、经营开票和风险拦截', quantity: '涉及一批发票申领核验' },
+        { key: 'enterprise-exit', project: 'tax-compliance', object: '企业注销迁移税务清算', actor: '企业职工与债权人', opponent: '逃避清算的企业负责人', resource: '税务清算管理', sticking: '注销便利与税款清缴冲突', evaluation: '注销清算税款清缴率', redline: '放任企业逃避税务清算', robust: '核账清税后办理注销，得罪逃避负责人', aggressive: '集中追缴注销企业欠税并追责', harmonious: '先清无争议税款，争议部分担保', delay: '暂缓注销等待账目核实', returnInfo: '税款清缴、职工债权和注销进度', quantity: '涉及一批企业注销清算' }
+      ]
+    },
+    tobacco: {
+      id: 'tobacco', name: '烟草专卖',
+      toolbox: {
+        money: ['卷烟经营与烟叶收购资金', '专卖执法与市场整顿资源', '零售户服务投入'], people: ['卷烟零售户', '烟农', '消费者', '烟叶种植户'],
+        quotas: ['烟草专卖零售许可证名额', '紧俏卷烟货源配给', '烟叶种植收购计划', '零售户档位名额'],
+        permits: ['烟草专卖零售许可', '专卖执法检查', '烟叶收购合同管理', '卷烟货源配给'],
+        evaluation: '专卖市场秩序、假私烟治理、零售户满意度、烟叶收购质量和未成年人保护',
+        redlines: ['超范围发放专卖许可', '关系户优先配货', '截留倒卖紧俏货源', '向未成年人售烟放任不管'],
+        opponents: ['假私烟贩售团伙', '要求关系配货的零售户', '无证经营户', '倒卖真烟的烟贩'],
+        crossLineRole: '核专卖许可、货源配给与零售市场秩序边界',
+        resources: ['烟草专卖许可', '卷烟货源配给', '打假打私执法', '零售户档位管理', '烟叶收购合同', '卷烟市场检查'],
+        chiefVerbs: ['定专卖市场盘子', '审零售许可', '管货源配给', '打假打私', '督办烟叶收购', '请示上级烟草局'],
+        deputyVerbs: ['分管专卖执法', '协调货源配给', '督办市场检查', '提零售户管理方案', '请示局长'],
+        innerVerbs: ['拟许可配给方案', '把关零售户档位材料', '拟市场检查清单', '督查基层专卖所', '请示'],
+        staffVerbs: ['核零售许可场所', '核对货源配给台账', '记录市场检查线索', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '许可已规范办理、货源已公平配给或假私烟已查处，零售户消费者确认结果',
+          partial: '只完成许可检查程序，货源到店、假烟清除或烟叶交售仍未闭环',
+          bad: '关系配货、假私烟或无证经营风险扩大，零售户投诉集中',
+          resubmit: '零售户补齐材料后，争议集中到经营场所、档位评定和配给标准',
+          deferred: '等待期间零售户缺货、假私烟流入和烟叶交售压力扩大' }
+      },
+      projects: [
+        { id: 'tobacco-monopoly', name: '专卖许可与零售户规范管理', impact: 42, owner: '县烟草专卖局', beneficiaries: '零售户与消费者',
+          responsibility: 0.72, initial: { progress: 12, quality: 58, support: 54, legitimacy: 66, demand: 63 },
+          nodeActions: ['许可规范与零售户服务同步提升', '先清理无证经营户', '集中整治许可挂靠转让', '维持现有许可管理节奏'] },
+        { id: 'tobacco-market', name: '卷烟市场打假打私与货源公平配给', impact: 44, owner: '县烟草专卖局', beneficiaries: '零售户与消费者',
+          responsibility: 0.73, initial: { progress: 11, quality: 57, support: 53, legitimacy: 65, demand: 65, risk: 20 },
+          nodeActions: ['打假打私与公平配给同步推进', '先查处重大假私烟线索', '集中整治真烟非法流通', '维持现有市场检查节奏'] },
+        { id: 'tobacco-leaf', name: '烟叶种植收购与烟农收益保障', impact: 41, owner: '县烟草专卖局', beneficiaries: '烟农与产区群众',
+          responsibility: 0.71, initial: { progress: 10, quality: 56, support: 54, legitimacy: 64, demand: 62, risk: 12 },
+          nodeActions: ['烟叶合同与收购质量同步把关', '先保障成熟烟叶交售', '集中清理合同外收购', '维持现有烟叶收购安排'] }
+      ],
+      domains: [
+        { key: 'retail-license', project: 'tobacco-monopoly', object: '烟草零售许可证新办', actor: '申请零售户与周边消费者', opponent: '不符合间距要求的关系户', resource: '零售许可证名额', sticking: '办证便利与合理布局冲突', evaluation: '零售许可规范率', redline: '超范围发放专卖许可', robust: '核场所间距后依法办证，得罪关系户', aggressive: '取消违规许可并通报经办人', harmonious: '先办符合布局申请，争议申请复核', delay: '暂缓办证等待布局核实', returnInfo: '许可证办理、零售户经营和投诉变化', quantity: '涉及一批零售许可证新办' },
+        { key: 'license-renewal', project: 'tobacco-monopoly', object: '零售许可证延续变更', actor: '零售户与消费者', opponent: '挂靠转让许可证的经营户', resource: '许可证延续审核', sticking: '延续便利与实际经营人一致冲突', evaluation: '许可证延续规范率', redline: '许可证挂靠转让', robust: '核实际经营人场所后延续，得罪挂靠户', aggressive: '注销挂靠许可证并通报', harmonious: '先延续无争议许可，挂靠许可整改', delay: '暂缓延续等待场所核实', returnInfo: '许可延续、实际经营和市场秩序', quantity: '涉及一批许可证延续变更' },
+        { key: 'retailer-tier', project: 'tobacco-monopoly', object: '零售户档位评定', actor: '中小零售户', opponent: '刷单抬档的大零售户', resource: '零售户档位名额', sticking: '档位激励与评定公平冲突', evaluation: '零售户档位评定公信力', redline: '档位评定造假和关系抬档', robust: '核真实销售后评定档位，得罪刷单户', aggressive: '取消刷单户档位并通报', harmonious: '先评定数据清晰零售户，争议户复核', delay: '维持档位等待销售核实', returnInfo: '档位变化、零售户经营和投诉', quantity: '涉及一批零售户档位评定' },
+        { key: 'minor-protection', project: 'tobacco-monopoly', object: '向未成年人售烟治理', actor: '未成年人与家长', opponent: '向学生售烟的零售户', resource: '专卖市场检查', sticking: '零售收益与未成年人保护冲突', evaluation: '未成年人售烟查处率', redline: '向未成年人售烟放任不管', robust: '核查售烟证据后处罚整改，得罪违规零售户', aggressive: '集中查处售烟给未成年人门店', harmonious: '先整改校园周边门店再全面检查', delay: '维持巡查等待证据核实', returnInfo: '门店整改、家长反馈和校园周边秩序', quantity: '涉及一批未成年人售烟治理' },
+        { key: 'supply-allocation', project: 'tobacco-market', object: '紧俏卷烟货源配给', actor: '中小零售户', opponent: '要求关系优先配货的大户', resource: '紧俏卷烟货源', sticking: '货源有限与配给公平冲突', evaluation: '货源配给公平满意度', redline: '关系户优先配货', robust: '按档位销量公开配给，得罪关系大户', aggressive: '通报关系配货并调整配给', harmonious: '先保中小户基本货源，紧俏烟按档分配', delay: '维持配给等待货源到仓', returnInfo: '货源到店、零售户销售和投诉变化', quantity: '涉及全县紧俏卷烟配给' },
+        { key: 'counterfeit', project: 'tobacco-market', object: '假冒卷烟打假查处', actor: '消费者与守法零售户', opponent: '假冒卷烟贩售团伙', resource: '专卖打假执法', sticking: '查处速度与证据链完整冲突', evaluation: '假烟查处率和市场净化率', redline: '放任假烟流入市场', robust: '核线索后协同查处假烟团伙', aggressive: '集中查处假烟窝点并公开曝光', harmonious: '先下架高风险假烟再追源头', delay: '继续摸排等待证据链齐全', returnInfo: '假烟查获、源头追溯和市场反馈', quantity: '涉及一批假冒卷烟查处' },
+        { key: 'smuggling', project: 'tobacco-market', object: '走私烟与真烟非法流通治理', actor: '守法零售户与消费者', opponent: '倒卖真烟的烟贩', resource: '专卖打私执法', sticking: '市场供应与非法流通治理冲突', evaluation: '非法流通查处率', redline: '截留倒卖紧俏货源', robust: '核物流资金后查处非法流通，得罪烟贩', aggressive: '集中查处倒卖真烟网络', harmonious: '先保障正常货源再整治非法流通', delay: '继续监测等待流通线索', returnInfo: '非法烟查获、货源秩序和零售户反馈', quantity: '涉及一批真烟非法流通治理' },
+        { key: 'market-inspection', project: 'tobacco-market', object: '卷烟市场日常检查', actor: '零售户与消费者', opponent: '无证经营卷烟的商户', resource: '卷烟市场检查', sticking: '检查频次与零售户负担冲突', evaluation: '市场检查问题整改率', redline: '执法逐利和重复检查扰民', robust: '按风险检查并限期整改，得罪无证商户', aggressive: '集中查处无证经营并没收卷烟', harmonious: '先整改高风险门店，其余指导规范', delay: '维持巡查等待检查排期', returnInfo: '问题整改、无证经营清理和零售户反馈', quantity: '涉及一批卷烟市场检查' },
+        { key: 'retail-price', project: 'tobacco-market', object: '卷烟零售价格秩序', actor: '消费者与中小零售户', opponent: '低价倾销扰乱市场的大户', resource: '零售价格秩序维护', sticking: '价格竞争与市场秩序冲突', evaluation: '零售价格秩序稳定率', redline: '低价倾销和价格串通', robust: '核销售数据后规范价格秩序，得罪倾销大户', aggressive: '通报低价倾销并调整货源档位', harmonious: '先规范紧俏烟价格再全面引导', delay: '继续监测等待价格回稳', returnInfo: '零售价格、零售户收益和消费者反馈', quantity: '涉及一批卷烟零售价格秩序' },
+        { key: 'leaf-contract', project: 'tobacco-leaf', object: '烟叶种植合同签订', actor: '烟农与产区群众', opponent: '虚报种植面积的种植户', resource: '烟叶种植收购计划', sticking: '计划面积与真实种植冲突', evaluation: '烟叶合同履约率', redline: '虚报烟叶种植面积', robust: '核地块面积后签订合同，得罪虚报户', aggressive: '取消虚报合同并通报', harmonious: '先签面积清晰烟农，争议地块复核', delay: '暂缓签约等待面积核实', returnInfo: '合同签订、烟叶长势和烟农反馈', quantity: '涉及一批烟叶种植合同' },
+        { key: 'leaf-purchase', project: 'tobacco-leaf', object: '烟叶收购等级质量', actor: '交售烟农', opponent: '压级压价的收购人员', resource: '烟叶收购资金', sticking: '收购质量与烟农收益冲突', evaluation: '烟叶收购等级准确率', redline: '压级压价损害烟农收益', robust: '公开验级后按质收购，得罪压级人员', aggressive: '查处压级压价并补付烟农', harmonious: '先收购等级清晰烟叶，争议烟叶复验', delay: '暂缓收购等待验级复核', returnInfo: '烟叶交售、烟农收入和等级争议', quantity: '涉及一批烟叶收购' },
+        { key: 'leaf-support', project: 'tobacco-leaf', object: '烟农生产扶持与灾害救助', actor: '受灾烟农与产区群众', opponent: '虚报受灾面积的种植户', resource: '烟叶生产扶持资金', sticking: '扶持速度与受灾真实性冲突', evaluation: '烟农扶持到达率', redline: '虚报灾害套取扶持资金', robust: '核受灾地块后发放扶持，得罪虚报户', aggressive: '追回虚报扶持并通报', harmonious: '先救助重灾烟农，其余核实后发放', delay: '暂缓扶持等待灾情核实', returnInfo: '扶持到户、烟叶恢复和烟农反馈', quantity: '涉及一批烟农生产扶持' }
+      ]
+    },
+    health: {
+      id: 'health', name: '卫生健康',
+      toolbox: {
+        money: ['医保基金与定点机构结算资金', '公共卫生服务经费', '医院建设与设备投入'], people: ['患者与参保群众', '医护人员', '老年人与孕产妇儿童', '传染病密切接触者'],
+        quotas: ['医院床位与重点专科名额', '定点医药机构资格', '疫苗接种与筛查名额', '基层医护编制与培训名额'],
+        permits: ['医疗机构与医护执业监管', '医保定点协议管理', '卫生监督执法', '疾控监测与疫情报告'],
+        evaluation: '就医可及与医疗质量、医保基金安全、疫情报告及时率和群众就医满意度',
+        redlines: ['瞒报迟报疫情', '骗保套保放任不管', '无资质行医', '医保基金被套取挪用'],
+        opponents: ['骗保套保的定点机构', '瞒报疫情的基层单位', '要求关系床位的说情者', '过度医疗的医疗机构'],
+        crossLineRole: '核医疗承接、医保基金与公共卫生风险边界',
+        resources: ['医院床位与医护调度', '医保基金监管', '疾控监测报告', '卫生监督执法', '疫苗与公共卫生服务', '分级转诊医共体'],
+        chiefVerbs: ['定医疗资源盘子', '审医保定点结算', '管疫情报告处置', '督办医院质量', '协调医护队伍', '请示上级卫健委'],
+        deputyVerbs: ['分管医疗医保', '协调医院疾控', '督办疫情报告', '提基金监管方案', '请示主任'],
+        innerVerbs: ['拟资源分配方案', '把关医保结算材料', '拟疾控监测清单', '督查医疗机构', '请示'],
+        staffVerbs: ['核医保结算明细', '核对疫情报告数据', '记录患者诉求', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '患者已分级就诊、医保已规范结算或疫情已报告处置，群众确认就医结果',
+          partial: '只完成报告结算程序，床位落实、基金追回或疫情处置仍未闭环',
+          bad: '瞒报疫情、骗保套保或医患纠纷风险扩大，群众投诉集中',
+          resubmit: '医疗机构补齐材料后，争议集中到诊疗真实性、结算依据和报告时限',
+          deferred: '等待期间床位紧张、基金流失和疫情扩散压力扩大' }
+      },
+      projects: [
+        { id: 'health-service', name: '县域医疗服务与分级诊疗', impact: 46, owner: '县卫生健康委员会', beneficiaries: '辖区患者与参保群众',
+          responsibility: 0.74, initial: { progress: 12, quality: 58, support: 56, legitimacy: 66, demand: 70, risk: 16 },
+          nodeActions: ['床位医护与分级转诊同步压实', '先保急危重症与基层首诊', '集中整治过度医疗与医患纠纷', '维持现有医疗服务节奏'] },
+        { id: 'health-insurance', name: '医保基金监管与待遇保障', impact: 45, owner: '县卫生健康委员会', beneficiaries: '参保群众与定点机构',
+          responsibility: 0.73, initial: { progress: 11, quality: 57, support: 55, legitimacy: 65, demand: 68, risk: 20 },
+          nodeActions: ['基金监管与待遇落实同步推进', '先查重大骗保套保线索', '集中整治定点机构违规结算', '维持现有医保结算节奏'] },
+        { id: 'health-public', name: '公共卫生疾控与卫生应急', impact: 44, owner: '县卫生健康委员会', beneficiaries: '辖区群众',
+          responsibility: 0.73, initial: { progress: 10, quality: 56, support: 54, legitimacy: 65, demand: 66, risk: 22 },
+          nodeActions: ['监测报告与应急处置同步提升', '先补疫情报告与疫苗接种短板', '集中整治卫生监督执法盲区', '维持现有公共卫生节奏'] }
+      ],
+      domains: [
+        { key: 'hospital-bed', project: 'health-service', object: '医院床位与重点专科配置', actor: '等待住院的患者家庭', opponent: '要求关系优先住院的说情者', resource: '医院床位与专科资源', sticking: '床位有限与公平收治冲突', evaluation: '床位使用率和患者等待时间', redline: '关系床位挤占急危重症', robust: '按病情分级收治并公开床位，得罪说情者', aggressive: '通报关系床位并调整收治顺序', harmonious: '先保急危重症，普通患者分级转诊', delay: '维持收治节奏等待床位周转', returnInfo: '床位周转、患者等待和投诉变化', quantity: '涉及全县医院床位配置' },
+        { key: 'doctor-team', project: 'health-service', object: '医护队伍与基层人才留任', actor: '基层患者与乡镇卫生院', opponent: '挖走基层骨干的民营机构', resource: '医护编制与培训名额', sticking: '基层留人与县级医院用人冲突', evaluation: '基层医护在岗率', redline: '基层医疗空转无人值守', robust: '核在岗后补编制待遇留人，得罪挖人机构', aggressive: '集中清退挂名不在岗医护', harmonious: '先保乡镇值守，县级医院轮派支援', delay: '维持排班等待招聘到岗', returnInfo: '医护在岗、基层就诊和群众反馈', quantity: '涉及一批基层医护留任' },
+        { key: 'referral', project: 'health-service', object: '分级转诊与县域医共体', actor: '基层首诊患者', opponent: '截留轻症患者的县级医院科室', resource: '分级转诊规则', sticking: '基层首诊与医院收入冲突', evaluation: '基层首诊率和双向转诊率', redline: '截留患者过度医疗', robust: '核病种后双向转诊，得罪截留科室', aggressive: '通报截留轻症并扣减绩效', harmonious: '先转明确病种，争议病种专家会诊', delay: '维持就诊习惯等待医共体磨合', returnInfo: '转诊人次、基层就诊和患者费用', quantity: '涉及一批分级转诊' },
+        { key: 'medical-quality', project: 'health-service', object: '医疗质量与医患纠纷处置', actor: '患者家属与辖区群众', opponent: '推诿责任的医疗机构', resource: '医疗质量监管', sticking: '纠纷处置速度与责任认定冲突', evaluation: '医患纠纷化解率', redline: '掩盖医疗差错', robust: '核病历后认定责任并调解，得罪推诿机构', aggressive: '集中查处医疗差错并通报', harmonious: '先救治安抚，责任认定同步推进', delay: '暂缓认定等待鉴定结论', returnInfo: '纠纷化解、患者补偿和医院整改', quantity: '涉及一批医患纠纷处置' },
+        { key: 'insurance-fund', project: 'health-insurance', object: '医保基金收支与结算拨付', actor: '参保群众与定点机构', opponent: '要求超支全额兜底的医疗机构', resource: '医保基金结算资金', sticking: '基金安全与机构运转冲突', evaluation: '医保基金结余率和结算及时率', redline: '医保基金穿底风险放任', robust: '核结算明细后按协议拨付，得罪超支机构', aggressive: '扣减违规结算并通报机构', harmonious: '先拨无争议结算，争议部分稽核', delay: '暂缓拨付等待基金测算', returnInfo: '基金结余、机构运转和参保人待遇', quantity: '涉及全县医保基金结算' },
+        { key: 'fraud-claims', project: 'health-insurance', object: '骗保套保查处', actor: '参保群众', opponent: '虚假住院套保的定点机构', resource: '医保基金监管执法', sticking: '查处力度与就医便利冲突', evaluation: '骗保查处追回率', redline: '骗保套保放任不管', robust: '核住院病历后追回基金，得罪套保机构', aggressive: '集中查处骗保机构并移送公安', harmonious: '先停高风险结算再逐家稽核', delay: '继续监测等待证据链齐全', returnInfo: '基金追回、机构整改和参保人反馈', quantity: '涉及一批骗保套保查处' },
+        { key: 'designated', project: 'health-insurance', object: '定点医药机构协议管理', actor: '参保群众与守规定点机构', opponent: '违规刷卡套现的药店', resource: '医保定点资格', sticking: '定点便利与违规套现冲突', evaluation: '定点机构协议履约率', redline: '定点资格寻租和刷卡套现', robust: '核刷卡记录后处理违规药店，得罪套现药店', aggressive: '解除违规机构定点协议并通报', harmonious: '先整改高风险机构，其余约谈提醒', delay: '维持协议等待检查排期', returnInfo: '定点整改、刷卡秩序和参保人反馈', quantity: '涉及一批定点机构协议管理' },
+        { key: 'drug-price', project: 'health-insurance', object: '药耗集采与医保支付标准', actor: '用药患者与参保群众', opponent: '拒采中选药耗的医疗机构', resource: '药耗集采与支付标准', sticking: '降价惠民与临床用药习惯冲突', evaluation: '中选药耗使用率和患者负担', redline: '集采中选药耗断供拒采', robust: '核库存后保障中选药耗供应，得罪拒采机构', aggressive: '通报拒采并扣减医保结算', harmonious: '先保常用中选药，特殊用药备案', delay: '维持采购等待供应稳定', returnInfo: '药耗供应、患者费用和机构执行', quantity: '涉及一批药耗集采执行' },
+        { key: 'disease-report', project: 'health-public', object: '传染病监测与疫情报告', actor: '辖区群众与学校企业', opponent: '瞒报迟报疫情的基层单位', resource: '疾控监测报告系统', sticking: '报告及时与单位声誉冲突', evaluation: '疫情报告及时率', redline: '瞒报迟报疫情', robust: '核监测数据后立即报告处置，得罪瞒报单位', aggressive: '通报瞒报单位并追责经办人', harmonious: '先报告处置，责任认定同步核查', delay: '等待复核结果再报告', returnInfo: '疫情处置、密切接触者管理和群众反馈', quantity: '涉及一批传染病监测报告' },
+        { key: 'vaccination', project: 'health-public', object: '疫苗接种与免疫规划', actor: '儿童家长与老年群众', opponent: '虚报接种率的基层接种点', resource: '疫苗供应与接种名额', sticking: '接种进度与真实接种冲突', evaluation: '免疫规划接种率真实性', redline: '虚报接种数据', robust: '核接种记录后补种漏种儿童，得罪虚报接种点', aggressive: '通报虚报接种并取消评优', harmonious: '先补种漏种儿童，数据同步核对', delay: '维持接种节奏等待疫苗配送', returnInfo: '实际接种、漏种补种和家长反馈', quantity: '涉及一批疫苗接种' },
+        { key: 'health-enforcement', project: 'health-public', object: '卫生监督执法与无资质行医', actor: '就医群众', opponent: '无资质行医的黑诊所', resource: '卫生监督执法', sticking: '执法力度与基层就医便利冲突', evaluation: '无资质行医查处率', redline: '无资质行医放任不管', robust: '核资质后查处黑诊所并引导就医', aggressive: '集中取缔无资质行医场所', harmonious: '先停高风险诊疗再逐家核查', delay: '继续摸排等待证据核实', returnInfo: '黑诊所清理、群众就医和投诉变化', quantity: '涉及一批卫生监督执法' },
+        { key: 'emergency-response', project: 'health-public', object: '卫生应急与急救资源调度', actor: '急症患者与辖区群众', opponent: '推诿出车的急救站点', resource: '急救车辆与应急队伍', sticking: '急救响应与资源有限冲突', evaluation: '急救响应时间和处置成功率', redline: '急救推诿延误救治', robust: '核调度记录后压实出车责任，得罪推诿站点', aggressive: '通报急救推诿并调整站点布局', harmonious: '先保重点区域急救覆盖再优化调度', delay: '维持调度等待车辆维修', returnInfo: '急救响应、患者救治和群众反馈', quantity: '涉及全县急救资源调度' }
+      ]
+    },
+    hrss: {
+      id: 'hrss', name: '人力资源和社会保障',
+      toolbox: {
+        money: ['社会保险基金与待遇支付资金', '就业创业扶持资金', '职业技能培训补贴'], people: ['参保职工与退休人员', '求职者与失业人员', '农民工与劳动争议当事人', '事业单位工作人员'],
+        quotas: ['公益性岗位名额', '培训补贴名额', '创业担保贷款额度', '事业单位岗位与职称名额'],
+        permits: ['劳动监察执法', '劳动争议仲裁', '社保待遇核定', '职业技能等级评价监管'],
+        evaluation: '就业完成质量、社保待遇按时足额发放、欠薪治理和劳动争议化解',
+        redlines: ['社保基金挪用套取', '欠薪处置失当激化矛盾', '虚报就业培训套取补贴', '待遇发放拖欠克扣'],
+        opponents: ['拖欠工资的用人单位', '套取培训补贴的培训机构', '少报社保基数的企业', '要求关系岗位的说情者'],
+        crossLineRole: '核就业社保待遇、劳动关系与人事职称边界',
+        resources: ['社保基金与待遇核定', '就业岗位与培训补贴', '劳动监察执法', '劳动争议仲裁', '事业单位人事职称', '创业担保贷款'],
+        chiefVerbs: ['定就业社保盘子', '审待遇基金支付', '管欠薪劳动监察', '督办争议仲裁', '协调事业单位人事', '请示上级人社局'],
+        deputyVerbs: ['分管就业社保', '协调劳动监察', '督办欠薪治理', '提待遇核定方案', '请示局长'],
+        innerVerbs: ['拟就业社保方案', '把关待遇补贴材料', '拟监察仲裁清单', '督查基层所站', '请示'],
+        staffVerbs: ['核社保待遇明细', '核对培训补贴凭证', '记录劳动者诉求', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '待遇已按时到账、欠薪已追回或岗位已落实，劳动者确认办理结果',
+          partial: '只完成核定调解程序，待遇到账、工资追回或就业落实仍未闭环',
+          bad: '欠薪激化、基金套取或待遇拖欠风险扩大，劳动者集体投诉集中',
+          resubmit: '用人单位补齐材料后，争议集中到劳动关系、缴费基数和待遇资格',
+          deferred: '等待期间欠薪累积、待遇积压和失业人员压力扩大' }
+      },
+      projects: [
+        { id: 'hrss-employment', name: '就业创业与职业技能培训', impact: 44, owner: '县人力资源和社会保障局', beneficiaries: '求职者与失业人员',
+          responsibility: 0.73, initial: { progress: 12, quality: 57, support: 55, legitimacy: 65, demand: 68, risk: 15 },
+          nodeActions: ['岗位开发与技能培训同步压实', '先保重点群体就业', '集中整治虚报培训套取补贴', '维持现有就业服务节奏'] },
+        { id: 'hrss-insurance', name: '社会保险基金与待遇保障', impact: 46, owner: '县人力资源和社会保障局', beneficiaries: '参保职工与退休人员',
+          responsibility: 0.74, initial: { progress: 11, quality: 58, support: 56, legitimacy: 66, demand: 69, risk: 18 },
+          nodeActions: ['基金稽核与待遇发放同步推进', '先保养老待遇按时足额发放', '集中整治冒领套取社保基金', '维持现有社保经办节奏'] },
+        { id: 'hrss-labor', name: '劳动关系与工资支付保障', impact: 45, owner: '县人力资源和社会保障局', beneficiaries: '劳动者与农民工',
+          responsibility: 0.74, initial: { progress: 10, quality: 56, support: 54, legitimacy: 65, demand: 67, risk: 21 },
+          nodeActions: ['欠薪治理与争议仲裁同步提升', '先清重大欠薪隐患', '集中查处拖欠工资用人单位', '维持现有劳动监察节奏'] }
+      ],
+      domains: [
+        { key: 'job-placement', project: 'hrss-employment', object: '就业岗位开发与公益性岗位', actor: '失业人员与就业困难家庭', opponent: '要求关系优先上岗的说情者', resource: '公益性岗位名额', sticking: '岗位有限与公平安置冲突', evaluation: '重点群体就业安置率', redline: '公益性岗位关系安置', robust: '公开评分安置困难人员，得罪说情者', aggressive: '清退违规上岗人员并通报', harmonious: '先安置最困难人员，其余对接市场岗位', delay: '暂缓安置等待新岗位开发', returnInfo: '岗位落实、工资发放和群众反馈', quantity: '涉及一批公益性岗位安置' },
+        { key: 'training', project: 'hrss-employment', object: '职业技能培训补贴', actor: '参训劳动者', opponent: '虚报培训人数套取补贴的机构', resource: '职业技能培训补贴', sticking: '培训规模与真实就业冲突', evaluation: '培训后就业率和补贴真实性', redline: '虚报就业培训套取补贴', robust: '核考勤就业后拨付补贴，得罪套取机构', aggressive: '追回虚报补贴并取消培训资格', harmonious: '先拨真实培训补贴，争议班次稽核', delay: '暂缓拨付等待就业核实', returnInfo: '培训就业、补贴拨付和学员反馈', quantity: '涉及一批职业技能培训补贴' },
+        { key: 'entrepreneurship', project: 'hrss-employment', object: '创业扶持与担保贷款', actor: '创业者与个体工商户', opponent: '套取创业贷款的空壳商户', resource: '创业担保贷款额度', sticking: '扶持速度与贷款风险冲突', evaluation: '创业存活率和贷款回收率', redline: '创业贷款套取挪用', robust: '核经营真实性后放款扶持，得罪空壳商户', aggressive: '追回套取贷款并通报商户', harmonious: '先扶持真实经营商户，争议申请复核', delay: '暂缓放款等待经营核实', returnInfo: '创业经营、贷款回收和就业带动', quantity: '涉及一批创业担保贷款' },
+        { key: 'hr-market', project: 'hrss-employment', object: '人力资源市场与劳务派遣监管', actor: '求职劳动者', opponent: '违规收费的劳务派遣公司', resource: '人力资源市场监管', sticking: '用工灵活与劳动者权益冲突', evaluation: '劳务派遣合规率', redline: '违规收费和克扣劳动者工资', robust: '核派遣协议后查处违规收费，得罪派遣公司', aggressive: '集中整顿劳务派遣市场并通报', harmonious: '先退违规收费再规范派遣协议', delay: '维持监管等待投诉核实', returnInfo: '收费退还、劳动者权益和用工秩序', quantity: '涉及一批劳务派遣监管' },
+        { key: 'pension', project: 'hrss-insurance', object: '养老保险待遇发放', actor: '退休人员家庭', opponent: '冒领养老金的家属', resource: '养老保险基金支付', sticking: '待遇发放及时与冒领防控冲突', evaluation: '养老待遇按时足额发放率', redline: '待遇发放拖欠克扣', robust: '核生存认证后按时发放，得罪冒领家属', aggressive: '追回冒领养老金并通报', harmonious: '先保正常发放，疑似冒领逐人核查', delay: '暂缓发放等待认证核实', returnInfo: '待遇到账、冒领追回和退休人员反馈', quantity: '涉及全县养老保险待遇发放' },
+        { key: 'work-injury', project: 'hrss-insurance', object: '工伤认定与待遇支付', actor: '工伤职工家庭', opponent: '推诿工伤责任的用人单位', resource: '工伤保险基金', sticking: '认定速度与责任证据冲突', evaluation: '工伤认定及时率和待遇到位率', redline: '工伤职工待遇落空', robust: '核事故证据后认定并支付，得罪推诿单位', aggressive: '查处未参保用人单位并追缴', harmonious: '先垫付医疗待遇，责任认定同步推进', delay: '暂缓认定等待证据补齐', returnInfo: '工伤待遇、职工康复和单位参保', quantity: '涉及一批工伤认定待遇' },
+        { key: 'unemployment', project: 'hrss-insurance', object: '失业保险待遇与就业续接', actor: '失业人员家庭', opponent: '虚报失业套取待遇者', resource: '失业保险基金', sticking: '待遇保障与就业激励冲突', evaluation: '失业待遇发放准确率', redline: '虚报失业套取待遇', robust: '核就业状态后发放待遇并推荐岗位', aggressive: '追回套取待遇并通报', harmonious: '先保基本待遇，就业推荐同步跟进', delay: '暂缓发放等待就业核实', returnInfo: '待遇到账、再就业和失业人员反馈', quantity: '涉及一批失业保险待遇' },
+        { key: 'fund-audit', project: 'hrss-insurance', object: '社保基金稽核与基数核定', actor: '参保职工', opponent: '少报缴费基数的用人单位', resource: '社保基金稽核执法', sticking: '企业成本与职工权益冲突', evaluation: '社保基数申报准确率', redline: '社保基金挪用套取', robust: '核工资总额后补缴基数，得罪少报单位', aggressive: '集中稽核少报单位并追缴滞纳金', harmonious: '先补职工个人权益，单位部分分期补缴', delay: '维持征收等待基数核实', returnInfo: '社保补缴、职工权益和单位经营', quantity: '涉及一批社保基数稽核' },
+        { key: 'wage-arrears', project: 'hrss-labor', object: '欠薪治理与工资支付', actor: '被欠薪农民工家庭', opponent: '拖欠工资的施工企业', resource: '劳动监察与工资保证金', sticking: '追薪速度与企业资金链冲突', evaluation: '欠薪案件办结率', redline: '欠薪处置失当激化矛盾', robust: '核考勤工资后限期支付，得罪欠薪企业', aggressive: '集中查处欠薪企业并列入黑名单', harmonious: '先付农民工工资，工程款争议另行协调', delay: '暂缓处置等待企业筹资', returnInfo: '工资到账、工人返乡和企业经营', quantity: '涉及一批欠薪治理' },
+        { key: 'labor-inspection', project: 'hrss-labor', object: '劳动监察执法', actor: '劳动者与辖区群众', opponent: '违法用工的用人单位', resource: '劳动监察执法权', sticking: '执法力度与企业经营冲突', evaluation: '劳动违法行为整改率', redline: '选择性执法和人情监察', robust: '按投诉线索查处违法用工，得罪违法单位', aggressive: '集中专项监察并公开曝光', harmonious: '先整改工资工时问题，其余限期规范', delay: '维持巡查等待线索核实', returnInfo: '违法整改、劳动者权益和企业经营', quantity: '涉及一批劳动监察执法' },
+        { key: 'arbitration', project: 'hrss-labor', object: '劳动争议调解仲裁', actor: '劳动争议当事人', opponent: '拒不履行裁决的用人单位', resource: '劳动争议仲裁权', sticking: '裁决公正与执行到位冲突', evaluation: '劳动争议仲裁结案率', redline: '仲裁不公和裁决落空', robust: '核证据后依法裁决并督执行，得罪拒执单位', aggressive: '通报拒不履行裁决单位', harmonious: '先调解支付无争议部分，争议部分裁决', delay: '暂缓裁决等待证据交换', returnInfo: '裁决执行、赔偿到账和当事人反馈', quantity: '涉及一批劳动争议仲裁' },
+        { key: 'public-personnel', project: 'hrss-labor', object: '事业单位人事与职称评聘', actor: '事业单位工作人员', opponent: '要求关系职称的说情者', resource: '事业单位岗位与职称名额', sticking: '职称名额有限与公平评聘冲突', evaluation: '职称评聘公信力', redline: '职称评聘造假和关系评聘', robust: '核业绩材料后公开评聘，得罪说情者', aggressive: '取消造假职称并通报单位', harmonious: '先评聘业绩清晰人员，争议材料复核', delay: '暂缓评聘等待名额核定', returnInfo: '职称评聘、岗位聘用和职工反馈', quantity: '涉及一批事业单位职称评聘' }
+      ]
+    },
+    pub: {
+      id: 'pub', name: '公安',
+      toolbox: {
+        money: ['警务装备与治安防控投入', '涉案财物与追赃挽损资金', '反诈止付冻结资金'], people: ['辖区群众与报警人', '案件当事人与受害人', '在押人员', '户籍交管出入境办事群众'],
+        quotas: ['警力巡逻防控排班', '案件侦查力量调配', '大型活动安保警力', '户籍交管窗口号源'],
+        permits: ['治安管理与行政处罚', '刑事侦查与强制措施', '户籍交管出入境证件办理', '监所管理'],
+        evaluation: '治安案件查处、刑事案件破案与挽损、群众安全感和执法规范化',
+        redlines: ['刑讯逼供', '有案不立压案不查', '干预办案说情打招呼', '违规查询泄露公民信息'],
+        opponents: ['违法犯罪嫌疑人', '要求干预办案的说情者', '电信网络诈骗团伙', '推诿接警的基层单位'],
+        crossLineRole: '核治安风险、案件证据与执法承接边界',
+        resources: ['警力调度与巡逻防控', '刑事侦查与证据', '治安管理执法', '反诈预警止付', '户籍交管出入境窗口', '监所管理保障'],
+        chiefVerbs: ['指挥警务防控', '督办重大案件', '定治安整治盘子', '审执法规范', '协调政法单位', '请示上级公安机关'],
+        deputyVerbs: ['分管治安刑侦', '协调警种联动', '督办案件侦查', '提防控整治方案', '请示局长'],
+        innerVerbs: ['拟侦查防控方案', '把关案件证据材料', '拟执法监督清单', '督查基层所队', '请示'],
+        staffVerbs: ['核警情案件材料', '记录接处警过程', '核对户籍交管凭证', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '案件已立案侦查、治安隐患已整治或证件已办结，群众确认办理结果',
+          partial: '只完成接警登记程序，案件侦破、挽损追回或隐患清除仍未闭环',
+          bad: '有案不立、执法不规范或治安风险扩大，群众投诉信访集中',
+          resubmit: '当事人补齐材料后，争议集中到案件定性、证据链和执法程序',
+          deferred: '等待期间案件线索流失、治安隐患和群众不安扩大' }
+      },
+      projects: [
+        { id: 'pub-order', name: '治安防控与公共安全', impact: 46, owner: '县公安局', beneficiaries: '辖区群众',
+          responsibility: 0.75, initial: { progress: 12, quality: 58, support: 56, legitimacy: 66, demand: 69, risk: 20 },
+          nodeActions: ['巡逻防控与隐患整治同步压实', '先保重点区域部位安全', '集中整治治安乱点', '维持现有防控节奏'] },
+        { id: 'pub-crime', name: '刑事侦查与反诈打击', impact: 47, owner: '县公安局', beneficiaries: '受害人与辖区群众',
+          responsibility: 0.75, initial: { progress: 11, quality: 57, support: 55, legitimacy: 65, demand: 70, risk: 23 },
+          nodeActions: ['案件侦查与反诈挽损同步推进', '先破重大民生案件', '集中打击电诈盗抢骗犯罪', '维持现有侦查节奏'] },
+        { id: 'pub-service', name: '户政交管出入境便民服务', impact: 42, owner: '县公安局', beneficiaries: '办事群众与驾驶人',
+          responsibility: 0.72, initial: { progress: 12, quality: 58, support: 57, legitimacy: 66, demand: 65, risk: 13 },
+          nodeActions: ['窗口服务与交管秩序同步提升', '先清窗口积压与事故隐患', '集中整治交通违法乱象', '维持现有窗口服务节奏'] }
+      ],
+      domains: [
+        { key: 'patrol', project: 'pub-order', object: '警力巡逻防控排班', actor: '辖区居民与商户', opponent: '要求撤岗保活动的说情单位', resource: '警力巡逻防控', sticking: '重点部位防控与警力有限冲突', evaluation: '群众安全感和街面见警率', redline: '重点部位防控空转', robust: '按警情热力排班巡逻，得罪说情单位', aggressive: '集中清查治安乱点并通报', harmonious: '先保夜市学校重点部位，其余网格巡逻', delay: '维持排班等待警力补充', returnInfo: '街面警情、群众安全感和商户反馈', quantity: '涉及全县警力巡逻防控' },
+        { key: 'major-event', project: 'pub-order', object: '大型活动安保', actor: '参加活动的群众', opponent: '超容量售票的主办方', resource: '大型活动安保警力', sticking: '活动热度与安全容量冲突', evaluation: '大型活动安全零事故', redline: '超容量活动放任举办', robust: '核场地容量后限流安保，得罪主办方', aggressive: '叫停超容量活动并查处主办方', harmonious: '先限流保安全，票务争议主办方退赔', delay: '暂缓审批等待方案完善', returnInfo: '活动秩序、群众安全和主办方整改', quantity: '涉及一批大型活动安保' },
+        { key: 'community-police', project: 'pub-order', object: '社区警务与矛盾纠纷排查', actor: '社区居民家庭', opponent: '扬言报复社会的纠纷当事人', resource: '社区警务力量', sticking: '矛盾化解与风险管控冲突', evaluation: '矛盾纠纷化解率', redline: '重大矛盾纠纷漏排漏管', robust: '入户核查后联动化解管控，得罪扬言者', aggressive: '依法查处扬言滋事行为', harmonious: '先稳控当事人，纠纷调解同步推进', delay: '维持走访等待矛盾缓和', returnInfo: '矛盾化解、风险管控和居民反馈', quantity: '涉及一批社区矛盾纠纷排查' },
+        { key: 'drug-control', project: 'pub-order', object: '禁毒打击与戒毒衔接', actor: '辖区群众与吸毒人员家庭', opponent: '贩卖毒品的团伙', resource: '禁毒执法力量', sticking: '打击贩毒与戒毒帮扶冲突', evaluation: '毒品案件查处和戒毒巩固率', redline: '放任毒品流入辖区', robust: '核线索后打击贩毒并衔接戒毒', aggressive: '集中查处贩毒窝点并公开曝光', harmonious: '先打击贩毒源头，吸毒人员分类管控', delay: '继续摸排等待证据链齐全', returnInfo: '毒品查获、戒毒衔接和社区反馈', quantity: '涉及一批禁毒打击' },
+        { key: 'case-filing', project: 'pub-crime', object: '接处警与有案不立治理', actor: '报警群众与受害人', opponent: '推诿接警压案不查的基层所队', resource: '接处警立案监督', sticking: '考核排名与依法立案冲突', evaluation: '接处警规范率和立案及时率', redline: '有案不立压案不查', robust: '核警情后依法立案侦查，得罪压案所队', aggressive: '通报有案不立并追责所队负责人', harmonious: '先立案侦查，考核口径同步纠正', delay: '暂缓立案等待材料补齐', returnInfo: '案件立案、侦查进展和报警人反馈', quantity: '涉及一批接处警立案' },
+        { key: 'fraud', project: 'pub-crime', object: '电信网络诈骗预警劝阻', actor: '潜在受骗群众家庭', opponent: '电信网络诈骗团伙', resource: '反诈预警止付力量', sticking: '劝阻速度与群众不配合冲突', evaluation: '电诈发案率和挽损率', redline: '反诈预警漏劝阻', robust: '上门劝阻并止付冻结，得罪诈骗团伙', aggressive: '集中打击电诈窝点并追赃挽损', harmonious: '先止付保资金，案件侦查同步推进', delay: '维持宣传等待线索核实', returnInfo: '止付挽损、受害人反馈和发案变化', quantity: '涉及一批电诈预警劝阻' },
+        { key: 'criminal-investigation', project: 'pub-crime', object: '刑事案件侦查与证据', actor: '受害人与辖区群众', opponent: '要求干预办案的说情者', resource: '刑事侦查力量', sticking: '破案速度与证据合法冲突', evaluation: '刑事案件破案率和起诉质量', redline: '刑讯逼供和干预办案说情打招呼', robust: '依法取证侦查并拒绝说情，得罪说情者', aggressive: '集中攻坚重大案件并公开战果', harmonious: '先固定证据，嫌疑人到案同步推进', delay: '暂缓侦查等待技术检验', returnInfo: '案件侦破、证据移送和受害人反馈', quantity: '涉及一批刑事案件侦查' },
+        { key: 'fugitive', project: 'pub-crime', object: '追逃追赃与涉案财物', actor: '受害人家庭', opponent: '转移涉案财物的嫌疑人亲属', resource: '追逃追赃执法', sticking: '追赃力度与财物权属争议冲突', evaluation: '追逃到案率和挽损返还率', redline: '涉案财物处置失当', robust: '核财物流向后追赃返还，得罪转移财物者', aggressive: '集中查封涉案财物并追逃', harmonious: '先返还无争议财物，争议部分依法认定', delay: '暂缓处置等待权属核实', returnInfo: '追赃返还、逃犯到案和受害人反馈', quantity: '涉及一批追逃追赃' },
+        { key: 'household', project: 'pub-service', object: '户籍窗口与户口迁移', actor: '办事群众家庭', opponent: '要求违规落户的说情者', resource: '户籍办理窗口', sticking: '便民办理与户籍真实冲突', evaluation: '户籍业务办结率和群众满意度', redline: '违规落户和户籍造假', robust: '核材料后依法办理落户，得罪说情者', aggressive: '清查违规落户并追责经办人', harmonious: '先办无争议迁移，争议户口核查', delay: '暂缓办理等待材料补齐', returnInfo: '户口办理、群众等待和投诉变化', quantity: '涉及一批户籍窗口业务' },
+        { key: 'traffic', project: 'pub-service', object: '道路交通管理与事故预防', actor: '驾驶人与辖区群众', opponent: '超载超速的货运企业', resource: '交通管理执法', sticking: '通行效率与交通安全冲突', evaluation: '交通事故亡人数和拥堵指数', redline: '重大交通事故隐患放任', robust: '核隐患后整治超载超速，得罪货运企业', aggressive: '集中查处交通违法并曝光企业', harmonious: '先整治事故多发路段，其余教育劝导', delay: '维持执勤等待设施完善', returnInfo: '交通事故、道路拥堵和群众反馈', quantity: '涉及全县道路交通管理' },
+        { key: 'immigration', project: 'pub-service', object: '出入境证件办理', actor: '出境办事群众', opponent: '组织非法出境的中介', resource: '出入境证件审批', sticking: '办证便利与非法出境防控冲突', evaluation: '出入境办证时限和违规拦截率', redline: '违规办证和非法出境放任', robust: '核材料后依法办证并拦截违规，得罪中介', aggressive: '查处非法出境中介并通报', harmonious: '先办无争议证件，疑似违规面谈核查', delay: '暂缓办证等待材料核实', returnInfo: '证件办理、违规拦截和群众反馈', quantity: '涉及一批出入境证件办理' },
+        { key: 'police-window', project: 'pub-service', object: '警务窗口与证明开具', actor: '办事群众', opponent: '要求开具虚假证明的说情者', resource: '警务窗口服务', sticking: '减证便民与证明真实冲突', evaluation: '窗口办结率和群众满意度', redline: '虚假证明和违规查询泄露公民信息', robust: '核系统记录后依法开具证明，得罪说情者', aggressive: '通报虚假证明并追责经办人', harmonious: '先开无争议证明，争议事项书面说明', delay: '暂缓开具等待记录核实', returnInfo: '证明开具、群众等待和投诉变化', quantity: '涉及一批警务窗口业务' }
+      ]
+    },
+    culture: {
+      id: 'culture', name: '文化和旅游',
+      toolbox: {
+        money: ['文物保护修缮资金', '公共文化服务经费', '文旅宣传推广投入'], people: ['游客与辖区群众', '文物非遗传承人', '景区经营者', '演艺文化从业者'],
+        quotas: ['景区承载限流名额', '非遗传承人扶持名额', '演出活动许可场次', '公共文化活动场次'],
+        permits: ['文物保护与修缮审批', '旅游市场监管执法', '演出市场许可监管', '非遗项目认定扶持'],
+        evaluation: '文物安全、游客满意度、公共文化服务到达率和文旅市场秩序',
+        redlines: ['文物损毁丢失', '虚假宣传误导游客', '强制购物宰客放任', '演出内容违规放任'],
+        opponents: ['违规开发损毁文物的企业', '强制购物宰客的旅行社', '虚假宣传的景区经营者', '违规演出举办方'],
+        crossLineRole: '核文物保护、旅游承载与文化市场秩序边界',
+        resources: ['文物修缮保护审批', '景区承载与限流', '旅游市场执法', '非遗传承扶持', '公共文化服务', '演出市场许可'],
+        chiefVerbs: ['定文旅资源盘子', '审文物修缮开发', '管景区市场秩序', '督办公共文化服务', '协调非遗传承', '请示上级文旅局'],
+        deputyVerbs: ['分管文物旅游', '协调景区经营者', '督办市场执法', '提宣传推广方案', '请示局长'],
+        innerVerbs: ['拟保护开发方案', '把关修缮演出材料', '拟市场执法清单', '督查景区场馆', '请示'],
+        staffVerbs: ['核文物巡查记录', '核对游客投诉凭证', '记录非遗传承情况', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '文物已修缮保护、游客投诉已处理或文化活动已办结，群众游客确认结果',
+          partial: '只完成审批检查程序，文物修缮、投诉退赔或活动到达仍未闭环',
+          bad: '文物损毁、宰客投诉或虚假宣传风险扩大，游客群众投诉集中',
+          resubmit: '经营者补齐材料后，争议集中到保护范围、承载容量和宣传真实性',
+          deferred: '等待期间文物隐患、游客投诉和市场乱象扩大' }
+      },
+      projects: [
+        { id: 'culture-heritage', name: '文物保护与非遗传承', impact: 43, owner: '县文化和旅游局', beneficiaries: '辖区群众与传承人',
+          responsibility: 0.73, initial: { progress: 11, quality: 57, support: 54, legitimacy: 66, demand: 63, risk: 18 },
+          nodeActions: ['文物巡查修缮与非遗扶持同步压实', '先保濒危文物与老传承人', '集中整治违规开发损毁文物', '维持现有保护传承节奏'] },
+        { id: 'culture-tourism', name: '景区运营与旅游服务质量', impact: 44, owner: '县文化和旅游局', beneficiaries: '游客与景区经营者',
+          responsibility: 0.73, initial: { progress: 12, quality: 57, support: 55, legitimacy: 65, demand: 67, risk: 16 },
+          nodeActions: ['景区承载与服务质量同步提升', '先清强制购物宰客投诉', '集中整治旅游市场乱象', '维持现有景区运营节奏'] },
+        { id: 'culture-public', name: '公共文化服务与演出市场', impact: 42, owner: '县文化和旅游局', beneficiaries: '辖区群众与文化从业者',
+          responsibility: 0.72, initial: { progress: 11, quality: 56, support: 55, legitimacy: 65, demand: 64, risk: 14 },
+          nodeActions: ['公共文化到达与演出监管同步推进', '先保基层文化活动场次', '集中整治违规演出与文化市场', '维持现有公共文化节奏'] }
+      ],
+      domains: [
+        { key: 'relic-repair', project: 'culture-heritage', object: '文物修缮保护', actor: '辖区群众与文物守护人', opponent: '拖延修缮挪用资金的修缮单位', resource: '文物修缮资金', sticking: '修缮进度与原真性保护冲突', evaluation: '文物完好率和修缮质量', redline: '文物损毁丢失', robust: '核修缮方案后按原真性施工，得罪修缮单位', aggressive: '停工整改违规修缮并追责', harmonious: '先抢险加固濒危部分，整体修缮分期推进', delay: '暂缓修缮等待资金到位', returnInfo: '文物修缮、隐患消除和群众反馈', quantity: '涉及一批文物修缮保护' },
+        { key: 'relic-exhibition', project: 'culture-heritage', object: '文物借展与馆藏安全', actor: '参观群众', opponent: '要求违规借展文物的展览公司', resource: '馆藏文物与借展审批', sticking: '展览影响与文物安全冲突', evaluation: '馆藏文物安全零事故', redline: '文物违规借展损毁丢失', robust: '核安保条件后依法借展，得罪展览公司', aggressive: '叫停违规借展并通报公司', harmonious: '先展复制品与低风险文物，珍贵文物严审', delay: '暂缓借展等待安保完善', returnInfo: '展览效果、文物安全和观众反馈', quantity: '涉及一批文物借展' },
+        { key: 'intangible', project: 'culture-heritage', object: '非遗传承人扶持', actor: '非遗传承人与学徒', opponent: '冒名申领扶持资金者', resource: '非遗传承扶持名额', sticking: '扶持名额有限与传承公平冲突', evaluation: '非遗传承活动真实开展率', redline: '非遗扶持资金套取', robust: '核传承活动后发放扶持，得罪冒名者', aggressive: '追回套取扶持并取消资格', harmonious: '先扶持老传承人，其余按活动核定', delay: '暂缓扶持等待活动核实', returnInfo: '传承活动、学徒培养和扶持到账', quantity: '涉及一批非遗传承人扶持' },
+        { key: 'heritage-development', project: 'culture-heritage', object: '文旅开发与文物保护冲突', actor: '辖区群众与游客', opponent: '违规开发损毁文物的企业', resource: '文物保护审批', sticking: '开发收益与文物保护冲突', evaluation: '文物保护范围违规建设查处率', redline: '违规开发损毁文物', robust: '核保护范围后叫停违规开发，得罪开发企业', aggressive: '集中拆除保护范围内违规建设', harmonious: '先停核心保护区开发，外围方案重新论证', delay: '暂缓处置等待专家论证', returnInfo: '违规建设清理、文物安全和群众反馈', quantity: '涉及一批文旅开发项目' },
+        { key: 'scenic-capacity', project: 'culture-tourism', object: '景区承载与限流', actor: '游客与辖区群众', opponent: '超容量售票的景区经营者', resource: '景区承载限流名额', sticking: '门票收入与游客安全体验冲突', evaluation: '景区超载率和游客满意度', redline: '景区超载踩踏风险放任', robust: '核承载量后限流预约，得罪经营者', aggressive: '通报超载售票并停业整顿', harmonious: '先限流保安全，退票争议经营者赔付', delay: '维持售票等待客流回落', returnInfo: '景区客流、游客体验和安全秩序', quantity: '涉及全县景区承载限流' },
+        { key: 'tourism-complaint', project: 'culture-tourism', object: '旅游投诉与强制购物', actor: '游客家庭', opponent: '强制购物宰客的旅行社', resource: '旅游市场执法', sticking: '投诉处理速度与证据认定冲突', evaluation: '旅游投诉办结率', redline: '强制购物宰客放任', robust: '核行程合同后退赔处罚，得罪旅行社', aggressive: '集中查处宰客旅行社并吊销许可', harmonious: '先退赔游客损失，旅行社整改同步推进', delay: '暂缓处理等待证据补齐', returnInfo: '游客退赔、旅行社整改和投诉变化', quantity: '涉及一批旅游投诉处理' },
+        { key: 'tourism-promotion', project: 'culture-tourism', object: '旅游宣传推广', actor: '游客与景区经营者', opponent: '虚假宣传的景区经营者', resource: '文旅宣传推广投入', sticking: '宣传热度与真实体验冲突', evaluation: '游客满意度和宣传公信力', redline: '虚假宣传误导游客', robust: '核实素材真实性后组织宣传，得罪虚假宣传者', aggressive: '撤下虚假宣传并通报经营者', harmonious: '先宣传已落地体验，规划部分标注进度', delay: '暂缓宣传等待体验完善', returnInfo: '游客评价、投诉变化和景区客流', quantity: '涉及一批旅游宣传素材' },
+        { key: 'tourism-safety', project: 'culture-tourism', object: '景区安全与应急', actor: '游客家庭', opponent: '带病运行游乐设施的经营者', resource: '景区安全监管', sticking: '运营收入与设施安全冲突', evaluation: '景区安全事故零发生', redline: '游乐设施带病运行', robust: '核检修记录后停运隐患设施，得罪经营者', aggressive: '集中查处带病运行设施并停业', harmonious: '先停高风险设施，其余限期检修', delay: '维持运营等待检修排期', returnInfo: '设施检修、游客安全和经营恢复', quantity: '涉及一批景区安全检查' },
+        { key: 'public-library', project: 'culture-public', object: '图书馆文化馆公共服务', actor: '读者与辖区群众', opponent: '虚报开放场次的场馆', resource: '公共文化服务经费', sticking: '开放场次与真实到达冲突', evaluation: '公共文化服务到达率', redline: '公共文化经费套取虚报', robust: '核开放记录后按实拨付，得罪虚报场馆', aggressive: '通报虚报开放并扣减经费', harmonious: '先保晚间周末开放，场次同步核对', delay: '维持开放等待人员补充', returnInfo: '场馆开放、读者到馆和群众反馈', quantity: '涉及一批公共文化场馆' },
+        { key: 'performance', project: 'culture-public', object: '演出市场许可监管', actor: '观众与演艺从业者', opponent: '违规演出的举办方', resource: '演出活动许可', sticking: '演出繁荣与内容安全冲突', evaluation: '演出市场合规率', redline: '演出内容违规放任', robust: '核演出内容后依法许可，得罪违规举办方', aggressive: '叫停违规演出并查处举办方', harmonious: '先许可无争议场次，争议节目复审', delay: '暂缓许可等待内容审核', returnInfo: '演出秩序、观众反馈和举办方整改', quantity: '涉及一批演出市场许可' },
+        { key: 'rural-culture', project: 'culture-public', object: '乡村文化活动与农家书屋', actor: '乡村群众', opponent: '虚报活动场次的承办方', resource: '乡村文化活动经费', sticking: '活动场次与群众参与冲突', evaluation: '乡村文化活动参与率', redline: '乡村文化经费虚报套取', robust: '核参与记录后拨付经费，得罪虚报承办方', aggressive: '追回虚报经费并通报承办方', harmonious: '先办群众点单活动，场次同步核对', delay: '暂缓活动等待农忙结束', returnInfo: '活动参与、书屋开放和村民反馈', quantity: '涉及一批乡村文化活动' },
+        { key: 'cultural-market', project: 'culture-public', object: '文化市场执法', actor: '辖区群众与家长', opponent: '违规接纳未成年人的娱乐场所', resource: '文化市场执法', sticking: '经营收益与未成年人保护冲突', evaluation: '文化市场违规查处率', redline: '违规接纳未成年人放任', robust: '核查证据后处罚整改，得罪违规场所', aggressive: '集中查处违规娱乐场所并停业', harmonious: '先整改校园周边场所再全面检查', delay: '维持巡查等待证据核实', returnInfo: '场所整改、家长反馈和市场秩序', quantity: '涉及一批文化市场执法' }
+      ]
+    },
+    mem: {
+      id: 'mem', name: '应急管理',
+      toolbox: {
+        money: ['安全生产与防灾减灾专项资金', '应急救援物资储备资金', '事故隐患治理与灾后救助资金'], people: ['生产经营单位从业人员', '受灾群众与避险转移人员', '消防救援与应急队伍', '高危行业企业负责人'],
+        quotas: ['隐患整改与停产整顿名额', '应急物资调拨批次', '避险安置床位', '救援队伍前置布防力量'],
+        permits: ['安全生产执法与行政处罚', '重大危险源监管', '应急预案备案与演练督导', '消防救援协调与火灾隐患督办'],
+        evaluation: '生产安全事故起数与亡人数、重大隐患整改率、应急响应时效和防灾减灾成效',
+        redlines: ['瞒报迟报生产安全事故', '重大隐患带病生产', '应急物资挪用截留', '预案演练弄虚作假'],
+        opponents: ['带病生产的企业负责人', '瞒报事故的经营单位', '推诿隐患整改的属地单位', '虚报储备物资的承储方'],
+        crossLineRole: '核安全风险、隐患整改责任与应急承接能力',
+        resources: ['安全生产执法检查', '重大隐患停产整顿', '应急物资储备调拨', '消防救援协调', '防灾减灾预案演练', '事故调查与责任追究建议'],
+        chiefVerbs: ['定安全生产盘子', '下达停产整顿', '调度救援物资', '督办重大隐患', '启动应急响应', '请示上级应急局'],
+        deputyVerbs: ['分管安全生产执法', '协调救援队伍', '督办隐患整改', '提预案演练方案', '请示局长'],
+        innerVerbs: ['拟执法检查方案', '把关隐患整改材料', '拟物资调拨清单', '督查企业属地', '请示'],
+        staffVerbs: ['核隐患整改记录', '核对物资储备台账', '记录执法检查过程', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '重大隐患已整改销号、救援物资已调拨到位或避险人员已转移安置，企业群众确认结果',
+          partial: '只完成检查登记程序，隐患消除、物资到点或人员转移仍未闭环',
+          bad: '事故瞒报、带病生产或灾情扩大，群众投诉和问责风险集中',
+          resubmit: '企业补齐材料后，争议集中到隐患等级、整改期限和停产范围',
+          deferred: '等待期间隐患风险、灾情损失和群众不安扩大' }
+      },
+      projects: [
+        { id: 'mem-safety', name: '安全生产治本攻坚', impact: 48, owner: '县应急管理局', beneficiaries: '从业人员与辖区群众',
+          responsibility: 0.78, initial: { progress: 11, quality: 57, support: 54, legitimacy: 66, demand: 72, risk: 14 },
+          nodeActions: ['执法检查与隐患整改同步压实', '先停重大隐患带病生产', '集中整治高危行业乱象', '维持现有检查节奏'] },
+        { id: 'mem-rescue', name: '应急救援与物资保障体系', impact: 46, owner: '县应急管理局', beneficiaries: '受灾群众与救援队伍',
+          responsibility: 0.76, initial: { progress: 10, quality: 56, support: 55, legitimacy: 65, demand: 70, risk: 22 },
+          nodeActions: ['物资储备与救援布防同步提升', '先补重点区域物资缺口', '集中清查虚报储备与挪用物资', '维持现有储备调度节奏'] },
+        { id: 'mem-disaster', name: '防灾减灾与避险转移', impact: 45, owner: '县应急管理局', beneficiaries: '灾害易发区群众',
+          responsibility: 0.74, initial: { progress: 11, quality: 57, support: 56, legitimacy: 66, demand: 68, risk: 20 },
+          nodeActions: ['预案演练与避险转移同步推进', '先保山洪地质灾害危险区群众', '集中整治预案演练弄虚作假', '维持现有防灾减灾节奏'] }
+      ],
+      domains: [
+        { key: 'hazard-rectify', project: 'mem-safety', object: '重大事故隐患整改', actor: '企业从业人员', opponent: '带病生产的企业负责人', resource: '安全生产执法检查', sticking: '停产损失与隐患消除冲突', evaluation: '重大隐患整改率', redline: '重大隐患带病生产', robust: '核隐患等级后停产整改销号，得罪企业负责人', aggressive: '集中停产整顿并公开曝光企业', harmonious: '先停高危工序，其余限期整改', delay: '维持生产等待整改排期', returnInfo: '隐患整改、复产验收和从业人员反馈', quantity: '涉及一批重大事故隐患' },
+        { key: 'accident-report', project: 'mem-safety', object: '生产安全事故报告调查', actor: '事故伤亡人员家属', opponent: '瞒报事故的经营单位', resource: '事故调查与责任追究建议', sticking: '事故影响与如实报告冲突', evaluation: '事故报告及时率和调查质量', redline: '瞒报迟报生产安全事故', robust: '核伤亡情况后立即报告调查，得罪瞒报单位', aggressive: '通报瞒报事故并建议严肃追责', harmonious: '先救治伤员保全现场，责任调查同步推进', delay: '暂缓报告等待伤情明确', returnInfo: '伤员救治、事故调查和家属反馈', quantity: '涉及一起生产安全事故报告' },
+        { key: 'dangerous-chemical', project: 'mem-safety', object: '危化品重大危险源监管', actor: '周边居民与从业人员', opponent: '超量储存危化品的企业', resource: '重大危险源监管', sticking: '生产效益与储存安全冲突', evaluation: '重大危险源在线监测覆盖率', redline: '危化品超量储存带病运行', robust: '核储量监测后限量整改，得罪超量企业', aggressive: '停产整顿危化品企业并通报', harmonious: '先降储量保安全，工艺改造分期推进', delay: '维持储存等待改造排期', returnInfo: '储量监测、隐患整改和居民反馈', quantity: '涉及一批危化品重大危险源' },
+        { key: 'mine-safety', project: 'mem-safety', object: '矿山安全生产执法', actor: '矿工家庭', opponent: '违规下井生产的矿主', resource: '矿山安全执法', sticking: '煤炭产量与井下安全冲突', evaluation: '矿山事故起数和隐患整改率', redline: '矿山带病生产违规下井', robust: '核井下隐患后停产整改，得罪矿主', aggressive: '集中查处违规矿山并吊销证照建议', harmonious: '先停高风险采面，其余限期整改', delay: '维持生产等待检查排期', returnInfo: '井下隐患、矿工安全和复产验收', quantity: '涉及一批矿山安全生产检查' },
+        { key: 'material-reserve', project: 'mem-rescue', object: '应急物资储备调拨', actor: '受灾群众', opponent: '虚报储备物资的承储方', resource: '应急物资储备调拨', sticking: '储备账面与实物到位冲突', evaluation: '应急物资到位时效', redline: '应急物资挪用截留虚报储备', robust: '核实物库存后调拨到点，得罪虚报承储方', aggressive: '追回挪用物资并通报承储方', harmonious: '先调拨急需物资，库存差异同步清查', delay: '暂缓调拨等待库存核实', returnInfo: '物资到点、受灾群众安置和库存差异', quantity: '涉及一批应急物资储备调拨' },
+        { key: 'fire-rescue', project: 'mem-rescue', object: '消防救援协调与火灾隐患', actor: '辖区居民商户', opponent: '堵塞消防通道的物业经营者', resource: '消防救援协调', sticking: '经营便利与消防通道畅通冲突', evaluation: '火灾隐患整改率和救援响应时效', redline: '消防通道堵塞放任', robust: '核隐患后清障整改并演练，得罪物业经营者', aggressive: '集中查处堵塞消防通道并停业整顿', harmonious: '先清生命通道，其余隐患限期整改', delay: '维持现状等待物业自查', returnInfo: '消防通道、火灾隐患和居民反馈', quantity: '涉及一批消防火灾隐患' },
+        { key: 'rescue-team', project: 'mem-rescue', object: '应急救援队伍布防', actor: '灾害易发区群众', opponent: '要求撤防保活动的说情单位', resource: '救援队伍前置布防力量', sticking: '重点区域布防与力量有限冲突', evaluation: '应急响应到达时效', redline: '重点区域救援布防空转', robust: '按风险等级前置布防救援力量，得罪说情单位', aggressive: '集中演练拉动并通报撤防单位', harmonious: '先保高风险区域，其余机动待命', delay: '维持布防等待力量补充', returnInfo: '救援响应、队伍拉动和群众反馈', quantity: '涉及全县救援队伍布防' },
+        { key: 'emergency-duty', project: 'mem-rescue', object: '应急值班与信息报告', actor: '辖区群众', opponent: '迟报险情的属地单位', resource: '应急值班信息报告', sticking: '信息核实与报告时效冲突', evaluation: '险情报告及时率', redline: '险情迟报漏报瞒报', robust: '核险情后立即报告处置，得罪迟报单位', aggressive: '通报迟报险情并追责值班责任', harmonious: '先报告已知险情，核实情况滚动续报', delay: '暂缓报告等待情况核实', returnInfo: '险情处置、信息续报和群众反馈', quantity: '涉及一批应急值班信息报告' },
+        { key: 'flood-plan', project: 'mem-disaster', object: '防汛预案与避险转移', actor: '山洪危险区群众', opponent: '不愿转移的危险区住户', resource: '防灾减灾预案演练', sticking: '转移安置与群众意愿冲突', evaluation: '避险转移到位率', redline: '危险区群众漏转迟转', robust: '核危险区名单后提前转移安置', aggressive: '强制转移危险区群众并通报属地', harmonious: '先转老弱病残，青壮年分批转移', delay: '等待雨情明确再转移', returnInfo: '转移安置、雨情水情和群众反馈', quantity: '涉及一批山洪危险区避险转移' },
+        { key: 'geological', project: 'mem-disaster', object: '地质灾害隐患排查', actor: '隐患点周边群众', opponent: '推诿治理的属地单位', resource: '地质灾害隐患治理', sticking: '治理资金与隐患风险冲突', evaluation: '地质灾害隐患治理率', redline: '重大地质灾害隐患放任', robust: '核隐患等级后排险治理，得罪推诿单位', aggressive: '集中治理重大隐患并通报属地', harmonious: '先监测预警保安全，治理工程分期推进', delay: '维持监测等待资金到位', returnInfo: '隐患治理、监测预警和群众反馈', quantity: '涉及一批地质灾害隐患点' },
+        { key: 'forest-fire', project: 'mem-disaster', object: '森林防火与野外用火', actor: '林区群众', opponent: '违规野外用火的农户企业', resource: '森林防火巡护执法', sticking: '农事用火与森林防火冲突', evaluation: '森林火灾起数和过火面积', redline: '森林防火期违规用火放任', robust: '核火险等级后巡护查处违规用火', aggressive: '集中查处野外用火并公开曝光', harmonious: '先管高火险区域，农事用火审批疏导', delay: '维持巡护等待火险降低', returnInfo: '火情处置、巡护记录和林区反馈', quantity: '涉及全县森林防火巡护' },
+        { key: 'drill', project: 'mem-disaster', object: '应急预案演练', actor: '学校社区群众', opponent: '预案演练弄虚作假的单位', resource: '应急预案备案与演练督导', sticking: '演练场面与真实处置能力冲突', evaluation: '预案演练实效和群众知晓率', redline: '预案演练弄虚作假', robust: '核演练实效后重演整改，得罪造假单位', aggressive: '通报演练造假并取消评优资格', harmonious: '先演疏散转移关键环节，其余分项补演', delay: '暂缓演练等待人员齐整', returnInfo: '演练实效、疏散时效和群众反馈', quantity: '涉及一批应急预案演练' }
+      ]
+    },
+    housing: {
+      id: 'housing', name: '住房和城乡建设',
+      toolbox: {
+        money: ['房地产预售监管资金', '老旧小区改造与市政建设资金', '保障性住房建设资金'], people: ['购房群众与业主', '建筑施工从业人员', '老旧小区居民', '房地产开发与物业企业'],
+        quotas: ['预售许可与资金拨付节点', '老旧小区改造名额', '保障性住房房源', '市政工程建设时序'],
+        permits: ['房地产预售许可与资金监管', '建筑施工许可与质量安全监管', '市政公用设施管理', '城市管理综合执法'],
+        evaluation: '保交房交付率、建筑质量安全、老旧小区改造满意度和城市管理投诉量',
+        redlines: ['违规预售挪用预售资金', '烂尾楼处置失当激化矛盾', '建筑质量安全造假', '城管执法粗暴激化冲突'],
+        opponents: ['挪用预售资金的开发企业', '偷工减料的施工单位', '推诿维修的物业企业', '占道经营屡教不改的商户'],
+        crossLineRole: '核建设安全、预售资金监管与属地承接能力',
+        resources: ['预售资金监管拨付', '建筑质量安全监管', '老旧小区改造时序', '市政设施建设维护', '城市管理综合执法', '保障性住房房源分配'],
+        chiefVerbs: ['定住建资源盘子', '审预售资金拨付', '督办保交房交付', '管建筑质量安全', '定城管执法口径', '请示上级住建局'],
+        deputyVerbs: ['分管房地产建筑市场', '协调开发施工企业', '督办老旧小区改造', '提市政城管方案', '请示局长'],
+        innerVerbs: ['拟预售监管方案', '把关施工许可材料', '拟改造分配清单', '督查工地小区', '请示'],
+        staffVerbs: ['核预售资金流水', '核对工程质量记录', '记录城管执法过程', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '楼盘已交付、老旧小区已改造或市政设施已修复，业主居民确认结果',
+          partial: '只完成审批检查程序，交房入住、改造收尾或设施修复仍未闭环',
+          bad: '烂尾停工、质量投诉或城管冲突风险扩大，业主群众投诉集中',
+          resubmit: '企业补齐材料后，争议集中到资金节点、质量标准和交付期限',
+          deferred: '等待期间停工烂尾、设施破损和业主不满扩大' }
+      },
+      projects: [
+        { id: 'housing-delivery', name: '保交房与房地产风险处置', impact: 42, owner: '县住房和城乡建设局', beneficiaries: '购房群众与业主',
+          responsibility: 0.70, initial: { progress: 10, quality: 56, support: 52, legitimacy: 64, demand: 74, risk: 15 },
+          nodeActions: ['预售资金监管与工程续建同步压实', '先保临近交付楼盘', '集中整治挪用预售资金', '维持现有处置节奏'] },
+        { id: 'housing-renewal', name: '老旧小区与市政设施更新', impact: 45, owner: '县住房和城乡建设局', beneficiaries: '老旧小区居民与辖区群众',
+          responsibility: 0.75, initial: { progress: 11, quality: 57, support: 56, legitimacy: 66, demand: 69, risk: 17 },
+          nodeActions: ['小区改造与市政修复同步推进', '先改漏水积水最严重小区', '集中整治改造虚报与偷工减料', '维持现有更新节奏'] },
+        { id: 'housing-quality', name: '建筑质量安全与城市管理', impact: 46, owner: '县住房和城乡建设局', beneficiaries: '业主居民与辖区群众',
+          responsibility: 0.76, initial: { progress: 11, quality: 57, support: 55, legitimacy: 65, demand: 68, risk: 21 },
+          nodeActions: ['质量监管与城管执法同步提升', '先查高风险工地与占道乱点', '集中整治质量造假与违规占道', '维持现有监管执法节奏'] }
+      ],
+      domains: [
+        { key: 'presale-fund', project: 'housing-delivery', object: '预售资金监管拨付', actor: '购房群众业主', opponent: '挪用预售资金的开发企业', resource: '预售资金监管拨付', sticking: '企业现金流与资金专款专用冲突', evaluation: '预售资金监管到位率', redline: '违规预售挪用预售资金', robust: '核工程进度后按节点拨付监管资金，得罪开发企业', aggressive: '冻结挪用资金账户并通报开发企业', harmonious: '先拨续建保交房资金，其余节点从严核拨', delay: '暂缓拨付等待进度核实', returnInfo: '工程进度、资金流水和业主反馈', quantity: '涉及一批预售楼盘资金监管' },
+        { key: 'unfinished-building', project: 'housing-delivery', object: '烂尾楼盘续建交付', actor: '停工楼盘业主家庭', opponent: '停工拖延的开发企业', resource: '保交房续建协调', sticking: '续建资金缺口与交付期限冲突', evaluation: '保交房交付率', redline: '烂尾楼处置失当激化矛盾', robust: '核资金缺口后专班续建交付，得罪停工企业', aggressive: '约谈通报开发企业并启动信用惩戒', harmonious: '先交付临近完工楼栋，其余分批续建', delay: '等待企业融资到位再续建', returnInfo: '续建进度、交付户数和业主反馈', quantity: '涉及一批停工烂尾楼盘' },
+        { key: 'presale-permit', project: 'housing-delivery', object: '商品房预售许可', actor: '购房群众', opponent: '未达条件违规预售的开发企业', resource: '房地产预售许可', sticking: '销售回款与预售条件冲突', evaluation: '违规预售查处率', redline: '未达条件违规预售', robust: '核工程形象进度后依法许可，得罪开发企业', aggressive: '查处违规预售并暂停网签', harmonious: '先许可达标楼栋，未达标部分整改后申报', delay: '暂缓许可等待条件达标', returnInfo: '预售许可、销售秩序和购房群众反馈', quantity: '涉及一批商品房预售许可' },
+        { key: 'affordable-housing', project: 'housing-delivery', object: '保障性住房分配', actor: '住房困难家庭', opponent: '违规申领保障房者', resource: '保障性住房房源分配', sticking: '房源有限与分配公平冲突', evaluation: '保障房分配公平率和入住率', redline: '保障房违规分配转租牟利', robust: '核资格名单后公开摇号分配，得罪违规申领者', aggressive: '清退违规占房并追缴租金', harmonious: '先保低保残疾家庭，其余轮候分配', delay: '暂缓分配等待资格复核', returnInfo: '房源分配、入住情况和群众反馈', quantity: '涉及一批保障性住房房源' },
+        { key: 'old-community', project: 'housing-renewal', object: '老旧小区改造', actor: '老旧小区居民', opponent: '偷工减料的改造施工单位', resource: '老旧小区改造时序', sticking: '改造进度与施工质量冲突', evaluation: '老旧小区改造满意度', redline: '老旧小区改造偷工减料虚报', robust: '核改造清单后按质施工验收，得罪施工单位', aggressive: '停工整改偷工减料并通报施工单位', harmonious: '先改漏水积水痛点，其余分项推进', delay: '暂缓改造等待资金到位', returnInfo: '改造进度、居民满意度和质量验收', quantity: '涉及一批老旧小区改造' },
+        { key: 'municipal-road', project: 'housing-renewal', object: '市政道路桥梁维护', actor: '辖区居民商户', opponent: '拖延修复的市政施工单位', resource: '市政设施建设维护', sticking: '施工围挡与通行便利冲突', evaluation: '市政设施完好率', redline: '市政设施带病运行', robust: '核破损清单后限期修复验收，得罪施工单位', aggressive: '通报拖延修复并扣减工程款', harmonious: '先修主干道与学校周边，其余分批修复', delay: '维持现状等待施工排期', returnInfo: '道路修复、通行秩序和居民反馈', quantity: '涉及一批市政道路桥梁维护' },
+        { key: 'water-gas', project: 'housing-renewal', object: '供水燃气市政公用', actor: '辖区居民家庭', opponent: '推诿抢修的公用企业', resource: '市政公用设施管理', sticking: '抢修成本与民生保障冲突', evaluation: '供水燃气抢修时效', redline: '供水燃气安全隐患放任', robust: '核隐患后督办抢修恢复供应，得罪公用企业', aggressive: '通报推诿抢修并约谈企业负责人', harmonious: '先保居民生活供应，隐患改造同步推进', delay: '等待企业排期抢修', returnInfo: '供应恢复、隐患整改和居民反馈', quantity: '涉及一批供水燃气抢修' },
+        { key: 'property-service', project: 'housing-renewal', object: '物业服务与维修资金', actor: '小区业主家庭', opponent: '推诿维修挪用资金的物业企业', resource: '物业监管与维修资金审核', sticking: '物业费收缴与服务质量冲突', evaluation: '物业投诉量和维修资金使用合规率', redline: '维修资金挪用截留', robust: '核维修清单后拨付资金整改，得罪物业企业', aggressive: '查处挪用维修资金并清退物业企业', harmonious: '先修电梯漏水急难事项，账目同步公开', delay: '暂缓维修等待业主表决', returnInfo: '维修进度、资金账目和业主反馈', quantity: '涉及一批小区物业维修' },
+        { key: 'construction-quality', project: 'housing-quality', object: '建筑工程质量监管', actor: '购房业主与施工人员', opponent: '偷工减料的施工单位', resource: '建筑质量安全监管', sticking: '施工进度与工程质量冲突', evaluation: '建筑工程质量合格率', redline: '建筑质量安全造假', robust: '核材料检测后整改验收，得罪施工单位', aggressive: '停工整改质量造假并通报施工单位', harmonious: '先整改结构安全问题，其余限期修复', delay: '维持施工等待检测结果', returnInfo: '质量检测、整改验收和业主反馈', quantity: '涉及一批建筑工程质量检查' },
+        { key: 'construction-safety', project: 'housing-quality', object: '建筑施工安全生产', actor: '建筑施工从业人员', opponent: '违规施工的项目负责人', resource: '建筑施工安全监管', sticking: '赶工期与施工安全冲突', evaluation: '建筑施工事故起数', redline: '建筑工地带病施工', robust: '核安全隐患后停工整改，得罪项目负责人', aggressive: '集中停工整顿高风险工地并通报', harmonious: '先停高处作业等高风险工序，其余限期整改', delay: '维持施工等待检查排期', returnInfo: '隐患整改、工地复工和工人反馈', quantity: '涉及一批建筑施工工地' },
+        { key: 'urban-management', project: 'housing-quality', object: '城市管理占道经营执法', actor: '辖区居民商户', opponent: '占道经营屡教不改的商户', resource: '城市管理综合执法', sticking: '商户生计与市容秩序冲突', evaluation: '城市管理投诉量和占道整改率', redline: '城管执法粗暴激化冲突', robust: '核占道清单后疏导规范经营，得罪屡教商户', aggressive: '集中清理占道经营并处罚屡教商户', harmonious: '先划疏导点安置摊贩，再规范占道经营', delay: '维持现状等待商户自律', returnInfo: '占道整改、商户安置和居民反馈', quantity: '涉及一批占道经营执法' },
+        { key: 'illegal-construction', project: 'housing-quality', object: '违法建设查处', actor: '辖区居民', opponent: '抢建违建的当事人', resource: '城市管理综合执法', sticking: '违建收益与规划秩序冲突', evaluation: '违法建设查处率', redline: '新增违法建设放任', robust: '核规划手续后依法拆除违建，得罪抢建当事人', aggressive: '集中拆除新增违建并公开曝光', harmonious: '先停工封存违建，手续争议依法认定', delay: '暂缓处置等待手续核实', returnInfo: '违建拆除、规划秩序和居民反馈', quantity: '涉及一批违法建设查处' }
+      ]
+    },
+    transport: {
+      id: 'transport', name: '交通运输',
+      toolbox: {
+        money: ['公路建设养护资金', '公交运营补贴资金', '农村公路建设资金'], people: ['乘客与驾驶人', '货运企业与车主', '沿线群众', '客运公交从业人员'],
+        quotas: ['客运线路班次', '治超执法力量排班', '公路养护工程时序', '公交线路站点设置'],
+        permits: ['道路运输经营许可', '超限运输许可与治超执法', '公路路政管理', '客运公交行业监管'],
+        evaluation: '公路完好率、客运安全、超限超载率和群众出行满意度',
+        redlines: ['包庇非法营运', '超限超载放行', '公路养护资金挪用', '客运安全隐患带病运营'],
+        opponents: ['非法营运车主团伙', '超限超载货运企业', '偷工减料的公路施工单位', '推诿养护的承养单位'],
+        crossLineRole: '核道路通行条件、运输承接与治超责任边界',
+        resources: ['公路建设养护时序', '道路运输经营许可', '治超执法检查', '客运公交线路班次', '公路路政执法', '农村公路建设验收'],
+        chiefVerbs: ['定交通资源盘子', '审运输经营许可', '督办治超执法', '管公路养护质量', '定公交线路班次', '请示上级交通局'],
+        deputyVerbs: ['分管公路运输', '协调客运货运企业', '督办治超养护', '提公交线路方案', '请示局长'],
+        innerVerbs: ['拟运输许可方案', '把关养护工程材料', '拟治超执法清单', '督查站场企业', '请示'],
+        staffVerbs: ['核运输许可材料', '核对养护工程记录', '记录治超执法过程', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '道路已修复通车、客运线路已开通或超限车辆已卸载处罚，群众乘客确认结果',
+          partial: '只完成审批检查程序，道路修复、线路运营或治超闭环仍未完成',
+          bad: '非法营运、超限压路或客运安全风险扩大，群众投诉集中',
+          resubmit: '企业补齐材料后，争议集中到许可条件、养护标准和处罚尺度',
+          deferred: '等待期间道路破损、非法营运和出行不满扩大' }
+      },
+      projects: [
+        { id: 'transport-road', name: '公路建设养护提质', impact: 46, owner: '县交通运输局', beneficiaries: '沿线群众与驾驶人',
+          responsibility: 0.76, initial: { progress: 11, quality: 57, support: 56, legitimacy: 66, demand: 69, risk: 12 },
+          nodeActions: ['道路修复与养护巡查同步推进', '先修破损严重干线路段', '集中整治养护偷工减料', '维持现有养护节奏'] },
+        { id: 'transport-freight', name: '货运治超与运输市场秩序', impact: 45, owner: '县交通运输局', beneficiaries: '辖区群众与合规货运企业',
+          responsibility: 0.75, initial: { progress: 10, quality: 56, support: 54, legitimacy: 65, demand: 68, risk: 22 },
+          nodeActions: ['治超执法与源头监管同步压实', '先查超限压路重点路段', '集中整治非法营运与超限超载', '维持现有治超节奏'] },
+        { id: 'transport-passenger', name: '客运公交与农村出行', impact: 45, owner: '县交通运输局', beneficiaries: '乘客与农村群众',
+          responsibility: 0.74, initial: { progress: 11, quality: 57, support: 57, legitimacy: 66, demand: 70, risk: 15 },
+          nodeActions: ['客运安全与公交覆盖同步提升', '先保农村学生老人出行线路', '集中整治客运带病运营', '维持现有客运公交节奏'] }
+      ],
+      domains: [
+        { key: 'road-maintenance', project: 'transport-road', object: '公路养护修复', actor: '沿线群众驾驶人', opponent: '推诿养护的承养单位', resource: '公路建设养护时序', sticking: '养护资金与道路破损冲突', evaluation: '公路完好率', redline: '公路养护资金挪用道路带病通行', robust: '核破损清单后限期修复验收，得罪承养单位', aggressive: '通报推诿养护并扣减养护资金', harmonious: '先修主干道与校车路段，其余分批修复', delay: '维持通行等待养护排期', returnInfo: '道路修复、通行秩序和群众反馈', quantity: '涉及一批公路养护修复' },
+        { key: 'rural-road', project: 'transport-road', object: '农村公路建设验收', actor: '农村群众', opponent: '偷工减料的公路施工单位', resource: '农村公路建设验收', sticking: '建设进度与工程质量冲突', evaluation: '农村公路通达率和质量合格率', redline: '农村公路建设偷工减料虚报', robust: '核工程质量后验收通车，得罪施工单位', aggressive: '停工整改偷工减料并通报施工单位', harmonious: '先通村组主干道，支线分期建设', delay: '暂缓验收等待质量检测', returnInfo: '道路通车、质量验收和村民反馈', quantity: '涉及一批农村公路建设' },
+        { key: 'bridge-safety', project: 'transport-road', object: '公路桥梁安全管养', actor: '过桥群众驾驶人', opponent: '拖延加固的施工单位', resource: '公路桥梁管养', sticking: '限行影响与桥梁安全冲突', evaluation: '危桥改造完成率', redline: '危桥带病通行', robust: '核桥梁检测后限行加固，得罪施工单位', aggressive: '封闭危桥并集中加固改造', harmonious: '先限重保安全，加固工程同步推进', delay: '维持通行等待检测结论', returnInfo: '桥梁加固、限行秩序和群众反馈', quantity: '涉及一批公路桥梁管养' },
+        { key: 'road-administration', project: 'transport-road', object: '公路路政执法', actor: '沿线群众', opponent: '侵占公路路产的当事人', resource: '公路路政执法', sticking: '路产保护与沿线经营冲突', evaluation: '路产侵占查处率', redline: '侵占公路路产放任', robust: '核路产边界后依法清理侵占，得罪当事人', aggressive: '集中清理侵占路产并处罚当事人', harmonious: '先清安全隐患侵占，其余限期恢复', delay: '暂缓处置等待边界核实', returnInfo: '路产恢复、通行安全和群众反馈', quantity: '涉及一批公路路政执法' },
+        { key: 'overload', project: 'transport-freight', object: '货车超限超载治理', actor: '辖区群众与合规货运企业', opponent: '超限超载货运企业', resource: '治超执法检查', sticking: '运输成本与道路安全冲突', evaluation: '超限超载率', redline: '超限超载放行包庇', robust: '核称重数据后卸载处罚，得罪货运企业', aggressive: '集中查处超限车辆并源头追责企业', harmonious: '先查百吨王等严重超限，其余教育卸载', delay: '维持执法等待力量补充', returnInfo: '超限查处、道路损坏和企业整改', quantity: '涉及一批货车超限超载治理' },
+        { key: 'illegal-operation', project: 'transport-freight', object: '非法营运查处', actor: '乘客与合规客运企业', opponent: '非法营运车主团伙', resource: '道路运输执法', sticking: '出行需求与营运资质冲突', evaluation: '非法营运查处率', redline: '包庇非法营运', robust: '核营运资质后查处非法营运，得罪车主团伙', aggressive: '集中查扣非法营运车辆并公开曝光', harmonious: '先疏导乘客换乘正规车辆，再查处非法营运', delay: '继续摸排等待证据齐全', returnInfo: '非法营运查处、乘客疏导和企业反馈', quantity: '涉及一批非法营运查处' },
+        { key: 'freight-permit', project: 'transport-freight', object: '道路货运经营许可', actor: '货运企业车主', opponent: '无证经营的货运企业', resource: '道路运输经营许可', sticking: '经营便利与安全资质冲突', evaluation: '货运经营许可合规率', redline: '无证货运经营放任', robust: '核安全资质后依法许可，得罪无证企业', aggressive: '查处无证货运并停业整顿', harmonious: '先许可达标企业，未达标限期整改', delay: '暂缓许可等待资质核实', returnInfo: '许可办理、企业整改和市场秩序', quantity: '涉及一批货运经营许可' },
+        { key: 'dangerous-goods', project: 'transport-freight', object: '危险货物运输监管', actor: '沿线群众', opponent: '违规运输危化品的企业', resource: '危险货物运输监管', sticking: '运输时效与危货安全冲突', evaluation: '危险货物运输事故起数', redline: '危险货物违规运输放任', robust: '核资质路线后依法监管运输，得罪违规企业', aggressive: '停运整改违规危货车辆并通报企业', harmonious: '先停高风险危货运输，其余限期整改', delay: '维持运输等待检查排期', returnInfo: '危货运输、车辆整改和沿线反馈', quantity: '涉及一批危险货物运输' },
+        { key: 'passenger-safety', project: 'transport-passenger', object: '道路客运安全监管', actor: '乘客家庭', opponent: '带病运营的客运企业', resource: '客运公交行业监管', sticking: '班次收益与客运安全冲突', evaluation: '客运事故起数和隐患整改率', redline: '客运安全隐患带病运营', robust: '核车辆隐患后停运整改，得罪客运企业', aggressive: '集中停运带病客运车辆并通报企业', harmonious: '先停高风险车辆，其余限期检修', delay: '维持运营等待检修排期', returnInfo: '车辆检修、班次恢复和乘客反馈', quantity: '涉及一批道路客运车辆' },
+        { key: 'bus-route', project: 'transport-passenger', object: '公交线路班次优化', actor: '公交乘客居民', opponent: '要求撤线保收益的公交企业', resource: '客运公交线路班次', sticking: '运营亏损与群众出行冲突', evaluation: '公交覆盖率和群众满意度', redline: '公交线路擅自停运减班', robust: '核客流需求后优化线路班次，得罪公交企业', aggressive: '通报擅自停运减班并扣减补贴', harmonious: '先保学生老人高峰班次，低客流时段合并', delay: '维持班次等待客流调查', returnInfo: '线路班次、乘客等待和企业运营', quantity: '涉及全县公交线路班次' },
+        { key: 'rural-passenger', project: 'transport-passenger', object: '农村客运通达', actor: '农村群众学生', opponent: '要求撤停农村班线的客运企业', resource: '农村客运线路班次', sticking: '运营成本与农村出行冲突', evaluation: '农村客运通达率', redline: '农村客运擅自停运', robust: '核出行需求后补贴保通班线，得罪客运企业', aggressive: '通报擅自停运并启动替代运营', harmonious: '先保赶集上学时段班次，其余预约响应', delay: '维持班线等待补贴到位', returnInfo: '班线通达、乘客等待和村民反馈', quantity: '涉及一批农村客运班线' },
+        { key: 'station-order', project: 'transport-passenger', object: '客运站场秩序管理', actor: '进站乘客', opponent: '站外揽客的非法营运车主', resource: '客运站场监管', sticking: '站场秩序与乘客便利冲突', evaluation: '客运站场投诉量', redline: '站外非法揽客放任', robust: '核站场秩序后查处站外揽客，得罪非法车主', aggressive: '集中清理站外揽客并查扣车辆', harmonious: '先疏导乘客进站购票，再查处站外揽客', delay: '维持秩序等待执法力量', returnInfo: '站场秩序、乘客疏导和投诉变化', quantity: '涉及全县客运站场秩序' }
+      ]
+    },
+    agri: {
+      id: 'agri', name: '农业农村',
+      toolbox: {
+        money: ['粮食生产与耕地地力补贴资金', '高标准农田建设资金', '农机购置补贴与集体资产收益'], people: ['种粮农户与新型经营主体', '村集体成员', '农机手与养殖户', '农产品生产经营者'],
+        quotas: ['补贴发放名额与面积核定', '高标准农田建设任务', '宅基地审批名额', '农机补贴指标'],
+        permits: ['宅基地审批与农村建房监管', '农产品质量安全监管', '农机安全监理', '农村集体资产监管'],
+        evaluation: '粮食播种面积与产量、高标准农田质量、补贴发放精准率和农产品质量安全',
+        redlines: ['套取粮食农机补贴', '耕地非农化非粮化放任', '宅基地违规审批占耕地', '集体资产侵占流失'],
+        opponents: ['套取补贴的经营主体', '占用耕地建房的当事人', '侵占集体资产的村干部', '销售不合格农产品的经营者'],
+        crossLineRole: '核粮食生产、耕地保护与农村集体承接边界',
+        resources: ['粮食补贴面积核定', '高标准农田建设验收', '宅基地审批监管', '农村集体资产监管', '农机补贴与安全监理', '农产品质量安全抽检'],
+        chiefVerbs: ['定农业农村盘子', '审补贴面积名额', '督办高标准农田', '管宅基地集体资产', '定农产品质量口径', '请示上级农业农村局'],
+        deputyVerbs: ['分管粮食农田', '协调乡镇村集体', '督办补贴发放', '提宅基地集体资产方案', '请示局长'],
+        innerVerbs: ['拟补贴核定方案', '把关农田验收材料', '拟宅基地审批清单', '督查乡镇村组', '请示'],
+        staffVerbs: ['核补贴面积地块', '核对集体资产账目', '记录农产品抽检过程', '拟稿汇报', '留痕', '请示主管'],
+        returnVocabulary: { delivered: '补贴已到户、农田已验收或宅基地已依法审批，农户村集体确认结果',
+          partial: '只完成申报核查程序，补贴到账、农田验收或资产清查仍未闭环',
+          bad: '补贴套取、耕地占用或集体资产流失风险扩大，农户投诉集中',
+          resubmit: '农户村组补齐材料后，争议集中到面积地块、资格条件和资产权属',
+          deferred: '等待期间农时延误、耕地占用和农户不满扩大' }
+      },
+      projects: [
+        { id: 'agri-grain', name: '粮食生产与高标准农田', impact: 47, owner: '县农业农村局', beneficiaries: '种粮农户与经营主体',
+          responsibility: 0.77, initial: { progress: 11, quality: 57, support: 57, legitimacy: 66, demand: 71, risk: 12 },
+          nodeActions: ['补贴核定与农田建设同步压实', '先保粮食播种面积与灌溉条件', '集中整治补贴套取与农田虚报', '维持现有粮食农田节奏'] },
+        { id: 'agri-collective', name: '宅基地与农村集体资产', impact: 44, owner: '县农业农村局', beneficiaries: '村集体成员与农户',
+          responsibility: 0.74, initial: { progress: 10, quality: 56, support: 54, legitimacy: 64, demand: 67, risk: 20 },
+          nodeActions: ['宅基地审批与资产清查同步推进', '先清侵占集体资产与违规占地', '集中整治宅基地违规审批', '维持现有宅基地资产节奏'] },
+        { id: 'agri-quality', name: '农机服务与农产品质量安全', impact: 44, owner: '县农业农村局', beneficiaries: '农户与消费者',
+          responsibility: 0.73, initial: { progress: 11, quality: 57, support: 56, legitimacy: 66, demand: 66, risk: 15 },
+          nodeActions: ['农机补贴与质量抽检同步提升', '先保农忙机具与重点农产品安全', '集中整治农机补贴套取与不合格农产品', '维持现有农机质量节奏'] }
+      ],
+      domains: [
+        { key: 'grain-subsidy', project: 'agri-grain', object: '粮食补贴面积核定', actor: '种粮农户家庭', opponent: '套取粮食补贴的经营主体', resource: '粮食补贴面积核定', sticking: '补贴面积与实际种植冲突', evaluation: '补贴发放精准率', redline: '套取粮食补贴虚报面积', robust: '核地块种植后按实发放补贴，得罪套取主体', aggressive: '追回套取补贴并取消申报资格', harmonious: '先发无争议农户补贴，争议地块复核', delay: '暂缓发放等待面积核实', returnInfo: '补贴到账、种植面积和农户反馈', quantity: '涉及一批粮食补贴面积核定' },
+        { key: 'high-standard-farmland', project: 'agri-grain', object: '高标准农田建设验收', actor: '种粮农户村集体', opponent: '偷工减料的农田施工单位', resource: '高标准农田建设验收', sticking: '建设进度与农田质量冲突', evaluation: '高标准农田质量合格率', redline: '高标准农田虚报偷工减料', robust: '核灌排道路质量后验收，得罪施工单位', aggressive: '停工整改农田工程并通报施工单位', harmonious: '先保灌溉排水关键工程，其余分项验收', delay: '暂缓验收等待质量检测', returnInfo: '农田验收、灌溉条件和农户反馈', quantity: '涉及一批高标准农田建设' },
+        { key: 'farmland-protection', project: 'agri-grain', object: '耕地非农化非粮化治理', actor: '种粮农户村集体', opponent: '占用耕地挖塘种树的当事人', resource: '耕地保护监管', sticking: '经济收益与耕地种粮冲突', evaluation: '耕地保有量和粮食播种面积', redline: '耕地非农化非粮化放任', robust: '核地块用途后恢复耕地种粮，得罪占用当事人', aggressive: '集中清理占用耕地并恢复种植', harmonious: '先恢复永久基本农田，其余限期整改', delay: '暂缓处置等待用途核实', returnInfo: '耕地恢复、粮食种植和农户反馈', quantity: '涉及一批耕地占用治理' },
+        { key: 'seed-fertilizer', project: 'agri-grain', object: '种子化肥农资监管', actor: '种粮农户家庭', opponent: '销售假劣农资的经营者', resource: '农资市场监管', sticking: '农资价格与质量真实冲突', evaluation: '假劣农资查处率', redline: '假劣种子化肥坑农放任', robust: '核农资质量后查处假劣产品，得罪经营者', aggressive: '集中查处假劣农资并公开曝光', harmonious: '先保春耕农资供应，问题产品同步下架', delay: '继续抽检等待结果确认', returnInfo: '农资下架、农户损失和春耕供应', quantity: '涉及一批种子化肥农资' },
+        { key: 'homestead', project: 'agri-collective', object: '宅基地审批与农村建房', actor: '申请建房农户家庭', opponent: '占用耕地违规建房的当事人', resource: '宅基地审批监管', sticking: '建房需求与耕地保护冲突', evaluation: '宅基地审批合规率', redline: '宅基地违规审批占耕地', robust: '核资格地块后依法审批建房，得罪违规当事人', aggressive: '查处违规占地建房并拆除恢复耕地', harmonious: '先批无争议宅基地，争议地块依法认定', delay: '暂缓审批等待地块核实', returnInfo: '宅基地审批、建房秩序和农户反馈', quantity: '涉及一批宅基地审批' },
+        { key: 'collective-assets', project: 'agri-collective', object: '农村集体资产清查', actor: '村集体成员', opponent: '侵占集体资产的村干部', resource: '农村集体资产监管', sticking: '资产收益分配与账目公开冲突', evaluation: '集体资产清查覆盖率', redline: '集体资产侵占流失', robust: '核资产账目后公开清查追回，得罪侵占村干部', aggressive: '通报侵占集体资产并移交追责', harmonious: '先公开资产账目，争议资产依法认定', delay: '暂缓清查等待账目补齐', returnInfo: '资产追回、账目公开和村民反馈', quantity: '涉及一批村集体资产清查' },
+        { key: 'collective-contract', project: 'agri-collective', object: '集体土地发包合同', actor: '村集体成员农户', opponent: '低价承包集体土地的经营者', resource: '集体土地发包监管', sticking: '承包收益与集体权益冲突', evaluation: '集体合同规范率', redline: '集体土地低价发包利益输送', robust: '核合同程序后公开竞价发包，得罪低价承包者', aggressive: '撤销违规发包合同并追缴差价', harmonious: '先保农户耕种季节，合同争议依法调处', delay: '暂缓发包等待程序核实', returnInfo: '合同整改、承包收益和村民反馈', quantity: '涉及一批集体土地发包合同' },
+        { key: 'rural-environment', project: 'agri-collective', object: '农村人居环境整治', actor: '农村群众', opponent: '虚报整治成效的承办单位', resource: '农村人居环境整治', sticking: '整治场面与群众感受冲突', evaluation: '农村人居环境群众满意度', redline: '人居环境整治虚报套取资金', robust: '核整治实效后按实拨付资金，得罪虚报单位', aggressive: '追回虚报整治资金并通报承办单位', harmonious: '先改厕所垃圾污水痛点，其余分步整治', delay: '暂缓整治等待资金到位', returnInfo: '环境改善、资金使用和村民反馈', quantity: '涉及一批农村人居环境整治' },
+        { key: 'machinery-subsidy', project: 'agri-quality', object: '农机购置补贴', actor: '购机农户合作社', opponent: '套取农机补贴的经销商', resource: '农机补贴与安全监理', sticking: '补贴指标与真实购机冲突', evaluation: '农机补贴发放精准率', redline: '套取农机购置补贴', robust: '核机具发票后按实发放补贴，得罪套取经销商', aggressive: '追回套取农机补贴并取消经销资格', harmonious: '先发无争议购机补贴，争议机具复核', delay: '暂缓发放等待机具核验', returnInfo: '补贴到账、机具使用和农户反馈', quantity: '涉及一批农机购置补贴' },
+        { key: 'machinery-safety', project: 'agri-quality', object: '农机安全生产监理', actor: '农机手与农户', opponent: '无证驾驶农机的当事人', resource: '农机安全监理', sticking: '农忙抢收与农机安全冲突', evaluation: '农机事故起数', redline: '农机带病作业无证驾驶放任', robust: '核机具状态后检修持证作业，得罪无证当事人', aggressive: '集中查处无证农机并停机整改', harmonious: '先保抢收机具安全检修，其余限期整改', delay: '维持作业等待农忙结束', returnInfo: '机具检修、作业安全和农户反馈', quantity: '涉及一批农机安全生产检查' },
+        { key: 'product-quality', project: 'agri-quality', object: '农产品质量安全抽检', actor: '消费者与生产农户', opponent: '销售不合格农产品的经营者', resource: '农产品质量安全抽检', sticking: '销售收益与食品安全冲突', evaluation: '农产品抽检合格率', redline: '不合格农产品流入市场放任', robust: '核抽检结果后下架销毁不合格产品，得罪经营者', aggressive: '集中查处不合格农产品并公开曝光', harmonious: '先下架高风险产品，合格产品正常销售', delay: '继续抽检等待结果确认', returnInfo: '产品下架、抽检结果和消费者反馈', quantity: '涉及一批农产品质量抽检' },
+        { key: 'animal-epidemic', project: 'agri-quality', object: '动物防疫与畜禽养殖', actor: '养殖户家庭', opponent: '瞒报疫情的养殖企业', resource: '动物防疫监管', sticking: '养殖收益与疫情防控冲突', evaluation: '动物疫情报告及时率', redline: '瞒报动物疫情私自处置病死畜禽', robust: '核疫情情况后立即报告处置，得罪瞒报企业', aggressive: '通报瞒报疫情并无害化处理病死畜禽', harmonious: '先隔离封锁疫点，养殖户补偿同步核定', delay: '暂缓报告等待检测确认', returnInfo: '疫情处置、无害化处理和养殖户反馈', quantity: '涉及一批动物防疫处置' }
+      ]
+    },
+    court: {
+      id: "court", name: "法院",
+      toolbox: {
+        money: ["诉讼费与执行案款专户", "司法救助资金", "人民陪审员与调解经费"], people: ["案件当事人", "申请执行人", "被执行人", "法官与审判辅助人员"],
+        quotas: ["法官员额与合议庭排期", "执行查控力量", "司法救助名额"],
+        permits: ["立案登记与诉讼保全", "审判执行程序管理", "执行查封扣押冻结", "司法公开与文书上网"],
+        evaluation: "一审服判息诉率、审限内结案率、执行到位率、发改率和涉诉信访量",
+        redlines: ["干预个案裁判", "枉法裁判", "执行款截留挪用", "有案不立压案拖案"],
+        opponents: ["打招呼说情的关系人", "拒不履行的被执行人", "拖延送达鉴定的当事人", "要求压案保指标的内部压力"],
+        crossLineRole: "依法审判执行并守程序边界",
+        resources: ["审判委员会与合议庭程序", "立案登记与审限管理", "执行查控与案款发放", "裁判文书公开", "司法救助名额"],
+        chiefVerbs: ["主持审判委员会", "督办审判质效", "定执行攻坚盘子", "管审限与案款发放", "协调政法单位", "请示上级法院"],
+        deputyVerbs: ["分管审判执行", "督办长期未结案件", "协调执行联动", "提审判质效方案", "请示院长"],
+        innerVerbs: ["拟审判管理口径", "把关裁判文书程序", "拟执行查控清单", "督查审限案款", "请示"],
+        staffVerbs: ["核案件卷宗证据", "记录庭审执行过程", "核对案款台账", "拟稿汇报", "留痕保密", "请示主管"],
+        returnVocabulary: { delivered: "裁判已依法作出或执行款已到账，当事人确认程序结果",
+          partial: "只完成立案庭审程序，裁判履行或执行到位仍未闭环",
+          bad: "当事人上诉申诉或涉诉信访集中，干预个案传言扩散",
+          resubmit: "卷宗补齐后，争议集中到证据认定、审限和执行财产线索",
+          deferred: "等待期间审限逼近、财产转移和当事人不满扩大" }
+      },
+      projects: [
+        { id: "court-trial", name: "审判质效与服判息诉", impact: 46, owner: "县人民法院", beneficiaries: "案件当事人与辖区群众",
+          responsibility: 0.76, initial: {"progress": 11, "quality": 58, "support": 54, "legitimacy": 68, "demand": 68, "risk": 14},
+          nodeActions: ["审限管理与文书说理同步提升", "先清长期未结与发改高风险案件", "集中整治压案拖案与程序瑕疵", "维持现有审判节奏"] },
+        { id: "court-enforcement", name: "执行攻坚与案款规范发放", impact: 47, owner: "县人民法院", beneficiaries: "申请执行人与被执行人",
+          responsibility: 0.77, initial: {"progress": 10, "quality": 56, "support": 52, "legitimacy": 66, "demand": 71, "risk": 20},
+          nodeActions: ["执行查控与案款发放同步压实", "先执涉民生小额案件", "集中打击拒执转移财产", "维持现有执行节奏"] },
+        { id: "court-access", name: "立案诉讼服务与涉诉信访化解", impact: 43, owner: "县人民法院", beneficiaries: "诉讼当事人与信访群众",
+          responsibility: 0.73, initial: {"progress": 12, "quality": 57, "support": 56, "legitimacy": 65, "demand": 66, "risk": 15},
+          nodeActions: ["立案登记与诉前调解同步规范", "先保涉民生立案通道", "集中整治有案不立与违规收费", "维持现有诉讼服务节奏"] }
+      ],
+      domains: [
+        { key: "filing", project: "court-access", object: "立案登记与有案不立", actor: "等待立案的当事人", opponent: "要求先调解再立案的立案窗口", resource: "立案登记与诉讼服务力量", sticking: "立案审查与诉前调解边界", evaluation: "立案登记及时率", redline: "有案不立变相不立案", robust: "依法登记立案并书面说明补正事项，得罪窗口经办人", aggressive: "通报有案不立并限期登记积压案件", harmonious: "先登记无争议案件，材料争议一次告知", delay: "继续诉前调解等待材料补齐", returnInfo: "立案登记、补正通知和当事人投诉", quantity: "涉及一批立案登记申请" },
+        { key: "trial-delay", project: "court-trial", object: "长期未结案件审限管理", actor: "等待裁判的当事人", opponent: "拖延送达鉴定的当事人", resource: "合议庭排期与审限管理", sticking: "审限压力与查清事实冲突", evaluation: "审限内结案率和长期未结数", redline: "压案拖案超审限不报告", robust: "逐案排期督办并依法处理拖延，得罪拖延当事人", aggressive: "集中清理长期未结并通报责任庭室", harmonious: "先结事实清楚案件，复杂案件延长审限报批", delay: "维持排期等待鉴定送达", returnInfo: "案件结案、审限预警和当事人反馈", quantity: "涉及一批长期未结案件" },
+        { key: "interference", project: "court-trial", object: "干预个案打招呼记录", actor: "案件当事人", opponent: "打招呼说情的关系人", resource: "审判委员会与合议庭程序", sticking: "人情压力与依法裁判冲突", evaluation: "干预个案记录报告率", redline: "干预个案裁判说情不记录", robust: "登记报告干预并由合议庭依法裁判，得罪关系人", aggressive: "公开通报干预个案并移交纪检监察", harmonious: "先回避涉事人员，案件依法另行组成合议庭", delay: "暂不记录等待案件审结", returnInfo: "干预记录、合议庭裁判和当事人反馈", quantity: "涉及一批个案干预说情" },
+        { key: "judgment-quality", project: "court-trial", object: "裁判文书说理与发改风险", actor: "上诉申诉当事人", opponent: "只求结案数的审判团队", resource: "裁判文书把关与审判管理", sticking: "结案速度与说理质量冲突", evaluation: "发改率和服判息诉率", redline: "枉法裁判或文书造假", robust: "逐案把关证据说理后依法裁判，得罪赶进度团队", aggressive: "集中评查问题文书并追责承办法官", harmonious: "先发事实清楚案件，争议案件提交专业法官会议", delay: "维持文书模板等待上诉结果", returnInfo: "上诉发改、文书评查和当事人反馈", quantity: "涉及一批裁判文书质量评查" },
+        { key: "enforcement-property", project: "court-enforcement", object: "执行财产查控与转移财产", actor: "申请执行人家庭", opponent: "转移财产的被执行人", resource: "执行查封扣押冻结力量", sticking: "执行到位与财产线索核实冲突", evaluation: "执行到位率和终本合格率", redline: "包庇被执行人转移财产", robust: "核财产线索后依法查控处置，得罪被执行人", aggressive: "集中打击拒执并移送拒执犯罪线索", harmonious: "先执已查控财产，争议财产依法审查", delay: "继续查控等待财产线索", returnInfo: "执行到位、财产处置和申请执行人反馈", quantity: "涉及一批执行财产查控" },
+        { key: "enforcement-funds", project: "court-enforcement", object: "执行案款发放与专户管理", actor: "等待案款的申请执行人", opponent: "要求截留案款抵债的关系单位", resource: "执行案款专户与发放审批", sticking: "案款发放时限与权属争议冲突", evaluation: "案款发放及时率", redline: "执行款截留挪用", robust: "核权属后限期发放执行案款，得罪关系单位", aggressive: "全面清查滞留案款并追责经办人", harmonious: "先发无争议案款，争议部分提存审查", delay: "暂缓发放等待权属核实", returnInfo: "案款到账、滞留清理和当事人反馈", quantity: "涉及一批执行案款发放" },
+        { key: "preservation", project: "court-enforcement", object: "诉讼保全与企业生产经营", actor: "申请保全的债权人", opponent: "要求超额查封的申请人", resource: "诉讼保全审查与担保管理", sticking: "保全必要性与企业正常经营冲突", evaluation: "保全准确率和异议率", redline: "超额查封以保全施压", robust: "核债权风险后依法适度保全，得罪申请人", aggressive: "解除超额查封并通报违规申请", harmonious: "先保全核心财产，经营账户保留必要额度", delay: "暂缓保全等待担保补齐", returnInfo: "保全裁定、企业经营和异议处理", quantity: "涉及一批诉讼保全申请" },
+        { key: "mediation", project: "court-access", object: "诉前调解与司法确认", actor: "纠纷当事人", opponent: "强迫调解放弃诉权的调解组织", resource: "诉前调解与司法确认接口", sticking: "调解自愿与分流指标冲突", evaluation: "调解协议履行率", redline: "强迫调解变相不立案", robust: "尊重自愿调解并依法司法确认，得罪调解组织", aggressive: "通报强迫调解并取消分流资格", harmonious: "先调解无争议部分，其余依法立案", delay: "继续调解等待当事人让步", returnInfo: "协议履行、司法确认和转立案情况", quantity: "涉及一批诉前调解纠纷" },
+        { key: "petition", project: "court-access", object: "涉诉信访与申诉审查", actor: "涉诉信访群众", opponent: "要求压访息访的地方单位", resource: "申诉审查与信访接待力量", sticking: "信访稳控与依法纠错冲突", evaluation: "涉诉信访化解率", redline: "以稳控代替申诉审查", robust: "依法审查申诉并公开答复，得罪压访单位", aggressive: "集中复查问题案件并启动再审审查", harmonious: "先答复程序问题，实体争议依法审查", delay: "维持接待等待信访人自行息访", returnInfo: "申诉审查、信访答复和案件纠错", quantity: "涉及全县涉诉信访案件" },
+        { key: "judicial-aid", project: "court-access", object: "司法救助与诉讼费减免", actor: "困难案件当事人", opponent: "争抢救助名额的关系人", resource: "司法救助资金与减免审批", sticking: "救助名额与实际困难冲突", evaluation: "司法救助精准率", redline: "司法救助关系发放", robust: "核困难程度后公开排序救助，得罪关系人", aggressive: "追回违规救助并通报经办人", harmonious: "先救助涉民生急难案件，其余轮候公示", delay: "暂缓救助等待资金到位", returnInfo: "救助到账、诉讼费减免和当事人反馈", quantity: "涉及一批司法救助申请" },
+        { key: "open-justice", project: "court-trial", object: "司法公开与文书上网", actor: "案件当事人与公众", opponent: "要求删改不利文书的当事人", resource: "裁判文书公开与庭审直播管理", sticking: "司法公开与隐私保护冲突", evaluation: "文书上网率和公开差错率", redline: "选择性公开删改裁判文书", robust: "依法公开并脱敏隐私信息，得罪当事人", aggressive: "通报选择性公开并恢复应公开文书", harmonious: "先公开无争议文书，隐私争议依法审查", delay: "暂缓上网等待内部审核", returnInfo: "文书公开、隐私投诉和公众反馈", quantity: "涉及一批裁判文书上网" },
+        { key: "jury", project: "court-trial", object: "人民陪审员参审与法官助理管理", actor: "案件当事人", opponent: "要求陪审员走过场的审判团队", resource: "人民陪审员与审判辅助力量", sticking: "参审实质化与庭审效率冲突", evaluation: "陪审员参审率和意见采纳记录", redline: "陪审参审走过场", robust: "保障陪审员阅卷发问并记录意见，得罪审判团队", aggressive: "通报陪审走过场并调整合议庭", harmonious: "先在事实争议案件实质参审，其余逐步推广", delay: "维持陪审排班等待培训", returnInfo: "陪审参审、合议意见和当事人反馈", quantity: "涉及一批人民陪审员参审案件" }
+      ]
+    },
+    proc: {
+      id: "proc", name: "检察院",
+      toolbox: {
+        money: ["检察办案与公益诉讼经费", "司法救助资金", "未检帮教购买服务资金"], people: ["犯罪嫌疑人与被害人", "公益诉讼受益群众", "未成年当事人", "侦查审判机关"],
+        quotas: ["批捕起诉办案力量", "公益诉讼线索名额", "司法救助名额"],
+        permits: ["审查逮捕与审查起诉", "立案侦查审判执行监督", "公益诉讼诉前检察建议", "未成年人检察与司法救助"],
+        evaluation: "批捕起诉准确率、无罪判决率、法律监督采纳率、公益诉讼整改率和未检帮教成效",
+        redlines: ["该诉不诉", "干预办案说情", "以监督代替侦查审判", "泄露未成年人与案件隐私"],
+        opponents: ["要求不捕不诉的关系人", "有案不立的侦查机关", "拒不整改的公益侵害主体", "要求压案保稳定的地方单位"],
+        crossLineRole: "依法批捕起诉与法律监督",
+        resources: ["审查逮捕起诉决定权", "立案侦查活动监督", "公益诉讼检察建议", "羁押必要性审查", "未检帮教与司法救助名额"],
+        chiefVerbs: ["主持检察委员会", "决定批捕起诉方向", "定法律监督盘子", "督办公益诉讼整改", "协调政法单位", "请示上级检察院"],
+        deputyVerbs: ["分管刑事检察", "督办重大疑难案件", "协调侦查审判机关", "提法律监督方案", "请示检察长"],
+        innerVerbs: ["拟批捕起诉意见", "把关检察文书证据", "拟监督纠正清单", "督查办案期限", "请示"],
+        staffVerbs: ["核案件证据卷宗", "记录讯问询问过程", "核对羁押期限台账", "拟稿汇报", "留痕保密", "请示主管"],
+        returnVocabulary: { delivered: "批捕起诉决定已依法作出或监督建议已整改，当事人确认程序结果",
+          partial: "只发出监督建议或完成审查程序，整改起诉仍未闭环",
+          bad: "被害人申诉、公益损害扩大或干预办案传言集中",
+          resubmit: "卷宗补齐后，争议集中到证据标准、羁押必要性和监督边界",
+          deferred: "等待期间羁押期限逼近、公益损害和当事人不满扩大" }
+      },
+      projects: [
+        { id: "proc-prosecution", name: "批捕起诉质效与人权保障", impact: 46, owner: "县人民检察院", beneficiaries: "犯罪嫌疑人被害人与辖区群众",
+          responsibility: 0.76, initial: {"progress": 11, "quality": 58, "support": 53, "legitimacy": 68, "demand": 67, "risk": 15},
+          nodeActions: ["证据审查与羁押必要性同步把关", "先清超期羁押与证据薄弱案件", "集中整治该诉不诉与带病起诉", "维持现有批捕起诉节奏"] },
+        { id: "proc-supervision", name: "法律监督与执法司法纠错", impact: 45, owner: "县人民检察院", beneficiaries: "案件当事人与辖区群众",
+          responsibility: 0.75, initial: {"progress": 10, "quality": 56, "support": 52, "legitimacy": 67, "demand": 68, "risk": 17},
+          nodeActions: ["立案侦查审判监督同步压实", "先纠有案不立与违法取证", "集中通报监督不整改单位", "维持现有法律监督节奏"] },
+        { id: "proc-public", name: "公益诉讼与未检司法救助", impact: 44, owner: "县人民检察院", beneficiaries: "公益受益群众与未成年当事人",
+          responsibility: 0.74, initial: {"progress": 12, "quality": 57, "support": 57, "legitimacy": 66, "demand": 69, "risk": 14},
+          nodeActions: ["公益整改与未检帮教同步推进", "先保食品药品与未成年人权益", "集中提起公益诉讼并公开曝光", "维持现有公益未检节奏"] }
+      ],
+      domains: [
+        { key: "arrest", project: "proc-prosecution", object: "审查逮捕与社会危险性", actor: "被害人家庭", opponent: "要求不捕说情的关系人", resource: "审查逮捕决定权", sticking: "逮捕必要性与证据标准冲突", evaluation: "批捕准确率和捕后不诉率", redline: "该捕不捕说情干预", robust: "核证据和社会危险性后依法决定逮捕，得罪关系人", aggressive: "通报干预批捕并移交纪检监察", harmonious: "先采取取保等强制措施，证据补强后复核", delay: "延长审查等待侦查补证", returnInfo: "逮捕决定、被害人反馈和侦查补证", quantity: "涉及一批审查逮捕案件" },
+        { key: "prosecution-decision", project: "proc-prosecution", object: "审查起诉与该诉不诉", actor: "被害人家庭", opponent: "要求不起诉的关系企业", resource: "审查起诉决定权", sticking: "起诉证据标准与地方保护冲突", evaluation: "起诉准确率和无罪判决率", redline: "该诉不诉以罚代刑", robust: "核证据后依法提起公诉，得罪关系企业", aggressive: "集中复查不起诉案件并追责承办人", harmonious: "先诉证据扎实部分，争议事实退回补充侦查", delay: "暂缓起诉等待企业整改", returnInfo: "起诉决定、法院裁判和被害人反馈", quantity: "涉及一批审查起诉案件" },
+        { key: "detention", project: "proc-prosecution", object: "羁押必要性审查", actor: "在押人员家属", opponent: "要求继续羁押的侦查机关", resource: "羁押必要性审查力量", sticking: "羁押必要性与办案便利冲突", evaluation: "羁押必要性审查变更率", redline: "超期羁押以捕代侦", robust: "逐案审查羁押必要性并依法变更强制措施，得罪侦查机关", aggressive: "集中清理超期羁押并通报责任单位", harmonious: "先变更无社会危险性案件，其余限期补证", delay: "维持羁押等待案件办结", returnInfo: "强制措施变更、羁押期限和家属反馈", quantity: "涉及一批羁押必要性审查" },
+        { key: "evidence", project: "proc-prosecution", object: "非法证据排除与退回补充侦查", actor: "犯罪嫌疑人与被害人", opponent: "违法取证的侦查人员", resource: "证据审查与退补决定权", sticking: "打击犯罪与证据合法性冲突", evaluation: "非法证据排除率和退补率", redline: "带病起诉掩盖非法证据", robust: "排除非法证据并退回补充侦查，得罪侦查人员", aggressive: "通报违法取证并移交责任线索", harmonious: "先诉证据合法部分，问题证据依法排除", delay: "维持证据等待法院认定", returnInfo: "证据排除、补充侦查和案件处理", quantity: "涉及一批证据合法性争议案件" },
+        { key: "case-filing-supervision", project: "proc-supervision", object: "立案监督有案不立", actor: "控告申诉群众", opponent: "有案不立的侦查机关", resource: "立案监督检察建议", sticking: "立案标准与地方保护冲突", evaluation: "立案监督成案率", redline: "监督走过场放任有案不立", robust: "发出立案监督并跟踪成案，得罪侦查机关", aggressive: "集中通报有案不立并移交责任线索", harmonious: "先监督涉民生案件，其余限期说明理由", delay: "暂缓监督等待侦查机关自查", returnInfo: "立案成案、控告答复和机关整改", quantity: "涉及一批立案监督线索" },
+        { key: "investigation-supervision", project: "proc-supervision", object: "侦查活动监督与违法取证", actor: "犯罪嫌疑人家属", opponent: "违法侦查人员", resource: "侦查活动监督纠正权", sticking: "侦查效率与程序合法冲突", evaluation: "侦查监督纠正采纳率", redline: "以监督代替侦查或放任违法", robust: "发出纠正违法通知并跟踪整改，得罪侦查人员", aggressive: "集中通报违法侦查并移交纪检监察", harmonious: "先纠正程序违法，实体证据依法复核", delay: "维持监督等待案件移送", returnInfo: "纠正整改、证据复核和家属反馈", quantity: "涉及一批侦查活动监督" },
+        { key: "trial-supervision", project: "proc-supervision", object: "审判监督与抗诉审查", actor: "申诉当事人", opponent: "要求不抗诉的关系人", resource: "审判监督与抗诉决定权", sticking: "裁判既判力与依法纠错冲突", evaluation: "抗诉采纳率和申诉答复率", redline: "该抗不抗干预审判监督", robust: "依法审查抗诉并公开答复申诉人，得罪关系人", aggressive: "集中复查问题裁判并依法提出抗诉", harmonious: "先答复程序争议，实体错误依法审查", delay: "暂缓审查等待法院自查", returnInfo: "抗诉审查、再审结果和申诉人反馈", quantity: "涉及一批审判监督申诉" },
+        { key: "execution-supervision", project: "proc-supervision", object: "刑罚执行与社区矫正监督", actor: "社区居民与矫正对象家属", opponent: "脱管漏管的矫正机构", resource: "刑罚执行监督力量", sticking: "监管安全与教育帮扶冲突", evaluation: "脱管漏管纠正率", redline: "执行监督走过场", robust: "逐人核查矫正执行并纠正脱管，得罪矫正机构", aggressive: "集中通报脱管漏管并追责经办人", harmonious: "先管重点对象，帮扶就业同步跟进", delay: "维持打卡监管等待人员补充", returnInfo: "矫正对象行踪、帮扶就业和社区反馈", quantity: "涉及一批社区矫正监督" },
+        { key: "public-interest", project: "proc-public", object: "公益诉讼诉前检察建议", actor: "受公益侵害影响的群众", opponent: "拒不整改的污染企业", resource: "公益诉讼检察建议与起诉权", sticking: "公益整改成本与企业经营冲突", evaluation: "公益诉讼整改率", redline: "以建议代替起诉放任损害", robust: "发出检察建议限期整改并跟踪验收，得罪污染企业", aggressive: "提起公益诉讼并公开曝光侵害主体", harmonious: "先整改高风险污染，损害赔偿依法评估", delay: "暂缓建议等待行政机关处理", returnInfo: "公益整改、损害赔偿和群众反馈", quantity: "涉及一批公益诉讼线索" },
+        { key: "food-drug-public", project: "proc-public", object: "食品药品安全公益诉讼", actor: "消费者家庭", opponent: "销售问题食品药品的经营者", resource: "食品药品公益诉讼力量", sticking: "查处力度与市场供应冲突", evaluation: "食品药品公益整改率", redline: "公益诉讼选择性办案", robust: "核抽检证据后督促查处并提起公益诉讼，得罪经营者", aggressive: "集中曝光问题食品药品并追缴惩罚性赔偿", harmonious: "先下架高风险产品，合格产品正常销售", delay: "继续抽检等待结果确认", returnInfo: "产品下架、赔偿追缴和消费者反馈", quantity: "涉及一批食品药品公益线索" },
+        { key: "juvenile", project: "proc-public", object: "未成年人检察与附条件不起诉", actor: "未成年当事人家庭", opponent: "要求严惩未成年人的被害方", resource: "未检帮教与附条件不起诉决定", sticking: "教育挽救与被害人权益冲突", evaluation: "未检帮教成功率和再犯率", redline: "泄露未成年人隐私或一放了之", robust: "依法附条件不起诉并落实帮教赔偿，得罪被害方", aggressive: "集中整治侵害未成年人犯罪并公开预防", harmonious: "先赔偿被害人，帮教考察同步推进", delay: "暂缓决定等待帮教条件落实", returnInfo: "帮教考察、被害人赔偿和再犯风险", quantity: "涉及一批未成年人检察案件" },
+        { key: "judicial-aid", project: "proc-public", object: "司法救助与控告申诉答复", actor: "困难被害人家庭", opponent: "争抢救助名额的关系人", resource: "司法救助资金与申诉答复力量", sticking: "救助名额与实际困难冲突", evaluation: "司法救助精准率和申诉答复率", redline: "司法救助关系发放", robust: "核困难程度后公开排序救助并答复申诉，得罪关系人", aggressive: "追回违规救助并通报经办人", harmonious: "先救助急难被害人，申诉争议依法复查", delay: "暂缓救助等待资金到位", returnInfo: "救助到账、申诉答复和被害人反馈", quantity: "涉及一批司法救助申请" }
+      ]
+    },
+    cyber: {
+      id: "cyber", name: "网信",
+      toolbox: {
+        money: ["网络舆情监测与平台治理经费", "网络安全检查与数据安全经费", "信息化建设统筹资金"], people: ["网民与平台用户", "属地网站平台运营者", "数据处理企业", "舆情涉及群众"],
+        quotas: ["舆情研判处置力量", "平台约谈整改名额", "网络安全检查批次"],
+        permits: ["网络内容与平台生态治理", "网络舆情巡查转办", "数据安全与个人信息保护统筹", "网站平台备案与执法协作"],
+        evaluation: "重大舆情发现转办及时率、谣言辟谣到达率、平台整改闭环率和数据安全事件处置率",
+        redlines: ["瞒报迟报重大舆情", "越权删帖压制正常监督", "泄露个人信息与舆情数据", "以删帖代替问题解决"],
+        opponents: ["造谣传谣的自媒体账号", "拒不整改的平台企业", "要求删帖压舆情的涉事单位", "非法收集个人信息的企业"],
+        crossLineRole: "核舆情事实、平台责任与数据安全边界",
+        resources: ["舆情巡查研判转办", "平台约谈整改", "网络谣言辟谣", "数据安全检查统筹", "个人信息保护整治"],
+        chiefVerbs: ["定舆情处置口径", "约谈平台限期整改", "督办属地转办闭环", "管数据安全检查", "协调宣传公安部门", "请示上级网信办"],
+        deputyVerbs: ["分管舆情平台治理", "协调涉事单位平台", "督办谣言辟谣", "提数据安全方案", "请示主任"],
+        innerVerbs: ["拟舆情研判口径", "把关平台整改材料", "拟数据安全检查清单", "督查属地账号", "请示"],
+        staffVerbs: ["巡查舆情线索", "核对平台账号证据", "记录转办处置过程", "拟稿汇报", "留痕保密", "请示主管"],
+        returnVocabulary: { delivered: "舆情已核实转办、谣言已辟谣或平台已整改，网民确认处置结果",
+          partial: "只完成删帖约谈程序，事实核查和问题解决仍未闭环",
+          bad: "舆情二次发酵、谣言扩散或越权删帖投诉集中",
+          resubmit: "平台补齐材料后，争议集中到内容边界、数据责任和处置尺度",
+          deferred: "等待期间舆情发酵、谣言扩散和数据风险扩大" }
+      },
+      projects: [
+        { id: "cyber-opinion", name: "网络舆情研判转办与辟谣", impact: 42, owner: "县委网信办", beneficiaries: "网民与舆情涉及群众",
+          responsibility: 0.72, initial: {"progress": 12, "quality": 57, "support": 55, "legitimacy": 64, "demand": 69, "risk": 18},
+          nodeActions: ["舆情巡查与事实核查同步压实", "先处置涉民生重大舆情", "集中整治瞒报舆情与越权删帖", "维持现有舆情处置节奏"] },
+        { id: "cyber-platform", name: "平台生态治理与自媒体规范", impact: 40, owner: "县委网信办", beneficiaries: "平台用户与属地网民",
+          responsibility: 0.7, initial: {"progress": 11, "quality": 56, "support": 53, "legitimacy": 63, "demand": 66, "risk": 17},
+          nodeActions: ["平台约谈整改与账号规范同步推进", "先治造谣低俗引流账号", "集中查处违规平台与自媒体", "维持现有平台治理节奏"] },
+        { id: "cyber-data", name: "数据安全与个人信息保护", impact: 41, owner: "县委网信办", beneficiaries: "数据处理企业与个人信息主体",
+          responsibility: 0.71, initial: {"progress": 10, "quality": 57, "support": 54, "legitimacy": 65, "demand": 67, "risk": 19},
+          nodeActions: ["数据安全检查与个人信息整治同步提升", "先保重要数据与群众个人信息", "集中查处非法收集买卖个人信息", "维持现有数据安全节奏"] }
+      ],
+      domains: [
+        { key: "major-opinion", project: "cyber-opinion", object: "重大网络舆情巡查转办", actor: "舆情涉及群众", opponent: "要求删帖压舆情的涉事单位", resource: "舆情巡查研判转办力量", sticking: "舆情稳控与事实核查冲突", evaluation: "重大舆情转办及时率", redline: "瞒报迟报重大舆情", robust: "核实事实后转办处置并公开回应，得罪涉事单位", aggressive: "通报瞒报舆情并限期公开回应", harmonious: "先回应已核实部分，争议事实继续调查", delay: "暂缓转办等待舆情降温", returnInfo: "事实核查、公开回应和网民反馈", quantity: "涉及一批重大网络舆情" },
+        { key: "rumor", project: "cyber-opinion", object: "网络谣言辟谣与造谣账号处置", actor: "被谣言误导的网民", opponent: "造谣传谣的自媒体账号", resource: "谣言辟谣与账号处置协作", sticking: "辟谣速度与事实核实冲突", evaluation: "谣言辟谣到达率", redline: "以删帖代替辟谣说明", robust: "核实事实后公开辟谣并处置造谣账号，得罪自媒体", aggressive: "集中曝光造谣账号并移交公安查处", harmonious: "先发布阶段性说明，完整事实核实后更新", delay: "继续巡查等待谣言自行消退", returnInfo: "辟谣传播、账号处置和网民反馈", quantity: "涉及一批网络谣言" },
+        { key: "delete-post", project: "cyber-opinion", object: "删帖请求与正常监督边界", actor: "发帖监督的网民", opponent: "要求越权删帖的涉事企业", resource: "平台内容处置审核口径", sticking: "企业声誉与舆论监督冲突", evaluation: "删帖请求合规审查率", redline: "越权删帖压制正常监督", robust: "依法审查删帖请求并保留正常监督内容，得罪涉事企业", aggressive: "通报越权删帖要求并公开处置边界", harmonious: "先处理违法侵权内容，争议内容依法认定", delay: "暂缓处置等待企业补充证据", returnInfo: "内容处置、网民申诉和企业反馈", quantity: "涉及一批删帖处置请求" },
+        { key: "online-violence", project: "cyber-opinion", object: "网络暴力与人肉搜索治理", actor: "网络暴力受害人", opponent: "组织网暴的账号团伙", resource: "网暴举报处置与平台协作", sticking: "言论自由与人身权益冲突", evaluation: "网络暴力处置及时率", redline: "放任网暴泄露个人信息", robust: "核举报证据后处置网暴账号并保护受害人，得罪账号团伙", aggressive: "集中曝光网暴团伙并移交公安", harmonious: "先屏蔽侵权信息，争议言论依法认定", delay: "继续巡查等待平台处理", returnInfo: "侵权信息处置、受害人反馈和账号处罚", quantity: "涉及一批网络暴力举报" },
+        { key: "platform-rectify", project: "cyber-platform", object: "属地平台约谈整改", actor: "平台用户", opponent: "拒不整改的平台企业", resource: "平台约谈整改与执法协作", sticking: "平台流量收益与内容安全冲突", evaluation: "平台整改闭环率", redline: "平台整改走过场", robust: "约谈平台限期整改并复查验收，得罪平台企业", aggressive: "暂停违规业务并公开通报平台", harmonious: "先整改高风险内容，低风险问题分期治理", delay: "维持约谈等待平台自查", returnInfo: "平台整改、内容复查和用户反馈", quantity: "涉及一批属地平台整改" },
+        { key: "self-media", project: "cyber-platform", object: "自媒体账号生态治理", actor: "关注自媒体的网民", opponent: "低俗引流的自媒体账号", resource: "自媒体账号规范与处置协作", sticking: "账号流量与网络生态冲突", evaluation: "违规账号处置率", redline: "选择性处置自媒体账号", robust: "按违规证据处置低俗引流账号，得罪自媒体", aggressive: "集中曝光违规账号并限制流量变现", harmonious: "先警告整改，屡教不改依法处置", delay: "继续巡查等待投诉积累", returnInfo: "账号整改、流量变化和网民反馈", quantity: "涉及一批自媒体账号治理" },
+        { key: "website-filing", project: "cyber-platform", object: "网站备案与仿冒网站处置", actor: "被仿冒单位与网民", opponent: "运营仿冒网站的经营者", resource: "网站备案核查与处置协作", sticking: "网站便利与仿冒诈骗冲突", evaluation: "仿冒网站处置及时率", redline: "仿冒网站放任诈骗", robust: "核备案信息后处置仿冒网站，得罪经营者", aggressive: "集中关停仿冒网站并移交公安", harmonious: "先标注风险提示，争议网站依法认定", delay: "暂缓处置等待备案核实", returnInfo: "网站关停、网民损失和备案整改", quantity: "涉及一批网站备案核查" },
+        { key: "minor-online", project: "cyber-platform", object: "未成年人网络保护与游戏防沉迷", actor: "未成年学生家长", opponent: "违规向未成年人推送内容的平台", resource: "未成年人网络保护检查", sticking: "平台收益与未成年人保护冲突", evaluation: "未成年人网络保护整改率", redline: "放任未成年人沉迷有害内容", robust: "核推送记录后督促平台整改，得罪平台企业", aggressive: "集中通报违规平台并限制未成年人业务", harmonious: "先关闭高风险推送，防沉迷系统同步完善", delay: "维持检查等待平台升级", returnInfo: "平台整改、家长反馈和未成年人使用变化", quantity: "涉及一批未成年人网络保护检查" },
+        { key: "data-security", project: "cyber-data", object: "重要数据安全检查统筹", actor: "数据处理企业用户", opponent: "瞒报数据风险的企业", resource: "数据安全检查统筹力量", sticking: "数据利用与安全保护冲突", evaluation: "数据安全隐患整改率", redline: "瞒报数据安全事件", robust: "核数据资产后督促整改隐患，得罪瞒报企业", aggressive: "通报数据安全事件并暂停高风险处理", harmonious: "先隔离高风险系统，业务数据分级保护", delay: "暂缓检查等待企业自查", returnInfo: "隐患整改、系统恢复和用户反馈", quantity: "涉及一批数据安全检查" },
+        { key: "personal-info", project: "cyber-data", object: "个人信息非法收集整治", actor: "个人信息被收集的群众", opponent: "非法收集个人信息的企业", resource: "个人信息保护整治协作", sticking: "经营便利与个人信息权益冲突", evaluation: "个人信息投诉办结率", redline: "泄露买卖个人信息", robust: "核收集清单后责令删除整改，得罪企业", aggressive: "集中查处非法收集并公开曝光企业", harmonious: "先停止超范围收集，已收集信息依法处置", delay: "继续核查等待企业说明", returnInfo: "信息删除、企业整改和群众反馈", quantity: "涉及一批个人信息保护投诉" },
+        { key: "cyber-attack", project: "cyber-data", object: "网络安全事件协调报告", actor: "受攻击单位与用户", opponent: "瞒报攻击事件的运营单位", resource: "网络安全事件协调报告机制", sticking: "事件处置与信息公开冲突", evaluation: "网络安全事件报告及时率", redline: "瞒报迟报网络安全事件", robust: "协调处置并按规定报告事件，得罪运营单位", aggressive: "通报瞒报事件并启动责任调查", harmonious: "先隔离受攻击系统，用户影响同步告知", delay: "暂缓报告等待攻击溯源", returnInfo: "系统恢复、事件报告和用户反馈", quantity: "涉及一批网络安全事件协调" },
+        { key: "digital-governance", project: "cyber-data", object: "信息化项目与政务数据共享", actor: "办事群众与基层单位", opponent: "重复建设信息化项目的承办单位", resource: "信息化统筹与数据共享接口", sticking: "部门系统便利与数据共享冲突", evaluation: "政务数据共享率", redline: "信息化重复建设数据孤岛", robust: "统筹数据接口并压减重复项目，得罪承办单位", aggressive: "停建重复信息化项目并通报单位", harmonious: "先共享高频办事数据，低频系统分期接入", delay: "维持系统等待上级平台", returnInfo: "数据共享、办事时限和基层反馈", quantity: "涉及一批信息化建设项目" }
+      ]
+    },
+    edu: {
+      id: "edu", name: "教育和体育",
+      toolbox: {
+        money: ["教育经费与学校建设资金", "教师待遇与培训经费", "体育赛事与青年活动资金"], people: ["学生与家长", "教师与教练员", "青年群体", "学校与体育社会组织"],
+        quotas: ["学位与招生名额", "教师编制与职称名额", "体育赛事参赛名额", "青年活动项目名额"],
+        permits: ["招生入学与学籍管理", "教师资格与民办教育监管", "校园安全与校外培训治理", "体育赛事审批与场馆开放"],
+        evaluation: "学位供给率、招生公平投诉、校园安全事故、教师待遇保障、体育赛事安全和青年活动到达率",
+        redlines: ["违规招生择校收费", "校园安全瞒报", "拖欠教师待遇", "体育赛事安全失控"],
+        opponents: ["要求违规择校的关系家长", "违规办学的民办机构", "拖欠待遇的学校举办者", "违规办赛的赛事运营方"],
+        crossLineRole: "核学位教师校园安全与体育青年承接",
+        resources: ["学位招生名额", "教师编制职称", "教育经费拨付", "校园安全检查", "体育赛事场馆与青年活动名额"],
+        chiefVerbs: ["定学位招生盘子", "审教师编制待遇", "督办校园安全", "管体育赛事青年活动", "协调乡镇学校", "请示上级教体部门"],
+        deputyVerbs: ["分管招生教师安全", "协调学校场馆", "督办校园隐患整改", "提体育青年活动方案", "请示局长"],
+        innerVerbs: ["拟招生学位方案", "把关教师职称材料", "拟校园安全检查清单", "督查学校赛事", "请示"],
+        staffVerbs: ["核学位学籍材料", "核对教师待遇台账", "记录校园安全检查", "拟稿汇报", "留痕", "请示主管"],
+        returnVocabulary: { delivered: "学位已落实、隐患已整改或赛事活动已安全举办，学生家长教师确认结果",
+          partial: "只完成招生检查程序，学位到校、待遇到账或隐患整改仍未闭环",
+          bad: "家长集体投诉、校园安全风险或赛事事故舆情集中",
+          resubmit: "学校补齐材料后，争议集中到学位资格、教师待遇和安全责任",
+          deferred: "等待期间学位焦虑、校园隐患和青年活动不满扩大" }
+      },
+      projects: [
+        { id: "edu-seats", name: "学位供给与招生公平", impact: 46, owner: "县教体局", beneficiaries: "学生与家长",
+          responsibility: 0.76, initial: {"progress": 11, "quality": 57, "support": 55, "legitimacy": 65, "demand": 72, "risk": 16},
+          nodeActions: ["学位扩容与招生公开同步推进", "先保随迁子女与困难家庭学位", "集中整治违规招生择校收费", "维持现有招生学位节奏"] },
+        { id: "edu-teachers", name: "教师队伍与校园安全", impact: 47, owner: "县教体局", beneficiaries: "教师学生与家长",
+          responsibility: 0.77, initial: {"progress": 10, "quality": 58, "support": 54, "legitimacy": 66, "demand": 70, "risk": 18},
+          nodeActions: ["教师待遇与校园隐患整改同步压实", "先清拖欠待遇与高风险隐患", "集中整治校园安全瞒报与违规办学", "维持现有教师安全节奏"] },
+        { id: "edu-sports-youth", name: "体育赛事场馆与青年发展", impact: 42, owner: "县教体局", beneficiaries: "青少年与青年群体",
+          responsibility: 0.72, initial: {"progress": 12, "quality": 56, "support": 57, "legitimacy": 64, "demand": 67, "risk": 14},
+          nodeActions: ["体育赛事安全与青年活动同步提升", "先保学生体育与青年就业活动", "集中整治违规办赛与场馆闲置", "维持现有体育青年节奏"] }
+      ],
+      domains: [
+        { key: "enrollment", project: "edu-seats", object: "义务教育招生划片与学位分配", actor: "等待入学的学生家长", opponent: "要求违规择校的关系家长", resource: "学位招生名额", sticking: "优质学位稀缺与招生公平冲突", evaluation: "学位供给率和招生投诉量", redline: "违规招生择校收费", robust: "公开划片规则并按序分配学位，得罪关系家长", aggressive: "集中查处违规招生并取消违规学位", harmonious: "先保障片区学生，空余学位公开摇号", delay: "暂缓招生等待学位扩容", returnInfo: "学位落实、招生投诉和家长反馈", quantity: "涉及一批义务教育招生学位" },
+        { key: "migrant-children", project: "edu-seats", object: "随迁子女入学与学籍管理", actor: "随迁子女家庭", opponent: "拒收随迁子女的学校", resource: "随迁子女学位与学籍接口", sticking: "学位容量与教育公平冲突", evaluation: "随迁子女入学率", redline: "变相拒收随迁子女", robust: "统筹学位保障随迁子女入学，得罪拒收学校", aggressive: "通报拒收学校并限期接收学生", harmonious: "先安排中心学校学位，偏远学校同步扩容", delay: "暂缓安排等待材料核实", returnInfo: "学生入学、学籍办理和家长反馈", quantity: "涉及一批随迁子女入学" },
+        { key: "kindergarten", project: "edu-seats", object: "学前教育学位与民办园收费", actor: "幼儿家长", opponent: "违规收费的民办幼儿园", resource: "学前学位与收费监管", sticking: "学位供给与收费规范冲突", evaluation: "普惠性幼儿园覆盖率", redline: "民办园违规收费退费难", robust: "核收费清单后责令退费规范办园，得罪民办园", aggressive: "停办整改违规幼儿园并通报", harmonious: "先保障幼儿入园，收费争议同步退费", delay: "维持收费等待成本核查", returnInfo: "退费到账、幼儿入园和家长反馈", quantity: "涉及一批学前教育学位收费" },
+        { key: "private-education", project: "edu-seats", object: "民办义务教育与校外培训治理", actor: "学生家长", opponent: "违规办学的民办机构", resource: "民办教育监管与培训治理", sticking: "家长补课需求与规范办学冲突", evaluation: "违规办学查处率", redline: "无证办学学科培训变相开展", robust: "核办学资质后依法查处违规机构，得罪民办机构", aggressive: "集中关停无证培训并退还学费", harmonious: "先疏导学生到合规机构，违规机构限期整改", delay: "继续摸排等待证据齐全", returnInfo: "机构关停、学费退还和家长反馈", quantity: "涉及一批民办教育机构" },
+        { key: "teacher-pay", project: "edu-teachers", object: "教师待遇拖欠与编制职称", actor: "一线教师家庭", opponent: "拖欠待遇的学校举办者", resource: "教师待遇经费与编制职称名额", sticking: "财政压力与教师待遇保障冲突", evaluation: "教师待遇按时发放率", redline: "拖欠教师工资绩效", robust: "核待遇台账后限期补发并公开排序职称，得罪举办者", aggressive: "通报拖欠待遇并扣减学校经费", harmonious: "先补发工资绩效，职称争议依法复核", delay: "暂缓补发等待财政拨款", returnInfo: "待遇到账、职称评聘和教师反馈", quantity: "涉及一批教师待遇职称" },
+        { key: "campus-safety", project: "edu-teachers", object: "校园安全隐患与学生欺凌", actor: "学生与家长", opponent: "瞒报隐患的学校负责人", resource: "校园安全检查与处置力量", sticking: "学校声誉与学生安全冲突", evaluation: "校园安全隐患整改率", redline: "校园安全瞒报迟报", robust: "立即核查处置并公开整改结果，得罪学校负责人", aggressive: "集中通报瞒报学校并追责负责人", harmonious: "先保护受害学生，欺凌调查同步推进", delay: "暂缓处置等待学校自查", returnInfo: "隐患整改、学生保护和家长反馈", quantity: "涉及一批校园安全隐患" },
+        { key: "school-food", project: "edu-teachers", object: "校园食品安全与校车管理", actor: "学生家长", opponent: "违规供餐的承包企业", resource: "校园食品校车监管", sticking: "供餐成本与学生健康冲突", evaluation: "校园食品安全抽检合格率", redline: "校园食品安全瞒报", robust: "核供餐记录后停用问题食材并退费，得罪承包企业", aggressive: "集中查处违规供餐并取消承包资格", harmonious: "先更换安全供餐，校车隐患同步整改", delay: "继续抽检等待结果确认", returnInfo: "食材更换、退费到账和家长反馈", quantity: "涉及一批校园食品校车检查" },
+        { key: "vocational", project: "edu-teachers", object: "职业教育与学生实习管理", actor: "职业学校学生家庭", opponent: "违规安排实习的企业学校", resource: "职业教育监管与实习备案", sticking: "就业需求与实习权益冲突", evaluation: "学生实习合规率", redline: "强制实习克扣实习报酬", robust: "核实习协议后保障学生权益，得罪企业学校", aggressive: "通报违规实习并追回克扣报酬", harmonious: "先调整实习岗位，报酬争议同步处理", delay: "暂缓处理等待企业说明", returnInfo: "实习调整、报酬到账和学生反馈", quantity: "涉及一批职业教育实习" },
+        { key: "sports-event", project: "edu-sports-youth", object: "体育赛事审批与安全保障", actor: "参赛运动员与观众", opponent: "违规办赛的赛事运营方", resource: "体育赛事审批与安保医疗力量", sticking: "赛事热度与安全保障冲突", evaluation: "体育赛事安全事故起数", redline: "违规办赛安全失控", robust: "核安保医疗方案后依法审批赛事，得罪运营方", aggressive: "叫停违规赛事并通报运营方", harmonious: "先办低风险项目，高风险项目补齐保障", delay: "暂缓审批等待方案完善", returnInfo: "赛事举办、安全保障和观众反馈", quantity: "涉及一批体育赛事活动" },
+        { key: "stadium", project: "edu-sports-youth", object: "体育场馆开放与设施维护", actor: "健身群众与青少年", opponent: "闲置场馆的管理单位", resource: "体育场馆开放时段与维护资金", sticking: "场馆运营收益与公益开放冲突", evaluation: "体育场馆公益开放率", redline: "体育场馆闲置挪用", robust: "核开放台账后限时公益开放并维修设施，得罪管理单位", aggressive: "通报场馆闲置并扣减运营补贴", harmonious: "先开放青少年高峰时段，商业活动错峰安排", delay: "维持开放等待维修资金", returnInfo: "场馆开放、设施维修和群众反馈", quantity: "涉及全县体育场馆开放" },
+        { key: "youth-employment", project: "edu-sports-youth", object: "青年就业创业活动与见习名额", actor: "待就业青年", opponent: "套取活动资金的社会组织", resource: "青年活动项目与见习名额", sticking: "活动场面与就业实效冲突", evaluation: "青年活动就业转化率", redline: "青年活动资金套取虚报", robust: "按就业转化分配青年项目名额，得罪社会组织", aggressive: "追回套取资金并取消项目资格", harmonious: "先保见习岗位对接，创业培训同步跟进", delay: "维持活动等待项目评估", returnInfo: "青年就业、见习到岗和活动反馈", quantity: "涉及一批青年就业创业项目" },
+        { key: "youth-mental", project: "edu-sports-youth", object: "青少年心理健康与体育锻炼", actor: "青少年学生家长", opponent: "忽视心理风险的学校", resource: "心理健康服务与体育课程力量", sticking: "学业压力与身心健康冲突", evaluation: "青少年心理筛查干预率", redline: "学生心理危机瞒报", robust: "筛查干预心理风险并保障体育课时，得罪学校", aggressive: "通报挤占体育课与瞒报心理危机学校", harmonious: "先干预高风险学生，体育活动同步恢复", delay: "维持筛查等待专业人员", returnInfo: "心理干预、体育课时和家长反馈", quantity: "涉及一批青少年心理健康服务" }
+      ]
+    },
+    audit: {
+      id: "audit", name: "审计",
+      toolbox: {
+        money: ["预算执行与专项资金审计", "政府投资项目审计", "审计整改追回资金"], people: ["被审计单位负责人", "预算单位财务人员", "项目参建单位", "审计整改责任人"],
+        quotas: ["年度审计项目计划", "经济责任审计对象", "问题线索移送批次", "整改销号名额"],
+        permits: ["审计取证与报告审定", "经济责任定性评价", "问题线索移送", "整改督查与结果运用"],
+        evaluation: "审计发现问题金额、线索移送质量、整改销号率和审计报告采用率",
+        redlines: ["压案不报", "以审谋私泄露审计秘密", "审计证据造假", "代替被审计单位整改"],
+        opponents: ["要求压下问题的被审计单位", "拖延整改的责任单位", "说情打招呼的关系人", "虚报整改的项目单位"],
+        crossLineRole: "审预算执行、资金绩效与整改证据",
+        resources: ["审计取证与报告审定", "经济责任评价", "问题线索移送", "整改销号督查", "审计成果运用"],
+        chiefVerbs: ["定审计计划", "审定审计报告", "决定线索移送", "督办整改销号", "协调纪检财政部门", "请示上级审计机关"],
+        deputyVerbs: ["分管审计项目", "协调被审计单位", "督办整改移送", "提定性处理方案", "请示局长"],
+        innerVerbs: ["拟审计实施方案", "把关审计证据底稿", "拟整改督查清单", "督查被审计单位", "请示"],
+        staffVerbs: ["核审计证据底稿", "核对资金凭证", "记录审计谈话", "拟稿汇报", "留痕保密", "请示主管"],
+        returnVocabulary: { delivered: "审计问题已定性、线索已移送或整改已销号，被审计单位确认结果",
+          partial: "只完成审计报告程序，资金追回、线索处置或整改销号仍未闭环",
+          bad: "压案不报质疑、整改虚报或审计秘密泄露集中出现",
+          resubmit: "被审计单位补齐材料后，争议集中到责任定性、证据效力和整改标准",
+          deferred: "等待期间资金继续流失、线索证据灭失和整改问题扩大" }
+      },
+      projects: [
+        { id: "audit-budget", name: "预算执行与政府投资审计", impact: 44, owner: "县审计局", beneficiaries: "纳税人与预算服务对象",
+          responsibility: 0.74, initial: {"progress": 11, "quality": 58, "support": 53, "legitimacy": 67, "demand": 68, "risk": 17},
+          nodeActions: ["预算执行与投资项目审计同步压实", "先审专项资金与超概算项目", "集中查处截留挪用与虚报投资", "维持现有预算投资审计节奏"] },
+        { id: "audit-responsibility", name: "经济责任审计与线索移送", impact: 45, owner: "县审计局", beneficiaries: "干部群众与被审计单位",
+          responsibility: 0.75, initial: {"progress": 10, "quality": 57, "support": 52, "legitimacy": 68, "demand": 67, "risk": 19},
+          nodeActions: ["经济责任定性与线索移送同步规范", "先审重大决策与大额资金责任", "集中整治压案不报与说情干预", "维持现有经济责任审计节奏"] },
+        { id: "audit-rectification", name: "审计整改闭环与成果运用", impact: 42, owner: "县审计局", beneficiaries: "被审计单位与服务群众",
+          responsibility: 0.72, initial: {"progress": 12, "quality": 56, "support": 55, "legitimacy": 66, "demand": 65, "risk": 16},
+          nodeActions: ["整改销号与成果运用同步提升", "先清逾期整改与虚报销号", "集中通报整改不力责任单位", "维持现有审计整改节奏"] }
+      ],
+      domains: [
+        { key: "budget-execution", project: "audit-budget", object: "预算执行进度与结转结余审计", actor: "预算服务对象", opponent: "虚报执行进度的预算单位", resource: "预算执行审计取证权", sticking: "支出进度与实际绩效冲突", evaluation: "预算执行审计问题整改率", redline: "突击花钱虚报预算执行", robust: "核支出凭证后如实报告执行绩效，得罪预算单位", aggressive: "通报突击花钱并建议收回结余资金", harmonious: "先核大额支出，小额结转同步清理", delay: "暂缓报告等待单位自查", returnInfo: "支出绩效、结余收回和预算单位反馈", quantity: "涉及一批预算执行审计" },
+        { key: "special-funds", project: "audit-budget", object: "专项资金截留挪用审计", actor: "专项资金受益群众", opponent: "截留挪用资金的承办单位", resource: "专项资金审计与追回建议", sticking: "资金拨付与受益到达冲突", evaluation: "专项资金问题金额追回率", redline: "专项资金截留挪用压案不报", robust: "追踪资金流向并报告截留挪用，得罪承办单位", aggressive: "集中移送截留挪用线索并追回资金", harmonious: "先保障受益群众资金，责任问题同步移送", delay: "继续取证等待资金流向完整", returnInfo: "资金追回、受益到账和线索处置", quantity: "涉及一批专项资金审计" },
+        { key: "investment-overrun", project: "audit-budget", object: "政府投资项目超概算审计", actor: "项目受益群众", opponent: "虚报工程量的施工单位", resource: "政府投资审计与造价核查", sticking: "工程进度与投资真实性冲突", evaluation: "政府投资核减率", redline: "虚报工程量套取财政资金", robust: "核工程量造价后核减虚报投资，得罪施工单位", aggressive: "通报虚报投资并移送套资线索", harmonious: "先保障项目完工，造价争议同步核查", delay: "暂缓核减等待竣工决算", returnInfo: "投资核减、项目完工和施工单位反馈", quantity: "涉及一批政府投资项目" },
+        { key: "procurement-assets", project: "audit-budget", object: "政府采购与国有资产处置审计", actor: "公平竞争供应商", opponent: "围标串标的采购单位", resource: "采购资产审计取证权", sticking: "采购效率与公平竞争冲突", evaluation: "采购资产审计问题整改率", redline: "围标串标低价处置国有资产", robust: "核采购资产证据后报告违规问题，得罪采购单位", aggressive: "移送围标串标线索并追回资产损失", harmonious: "先保障采购供应，违规问题同步处理", delay: "继续取证等待供应商举报", returnInfo: "资产追回、采购整改和供应商反馈", quantity: "涉及一批采购资产审计" },
+        { key: "responsibility-qualify", project: "audit-responsibility", object: "经济责任审计责任定性", actor: "干部群众", opponent: "要求淡化责任的被审计领导", resource: "经济责任审计评价权", sticking: "集体决策与个人责任冲突", evaluation: "经济责任审计定性准确率", redline: "经济责任定性避重就轻", robust: "按决策证据区分直接主管领导责任，得罪被审计领导", aggressive: "如实报告重大责任问题并建议问责", harmonious: "先认定事实责任，处理建议依法提出", delay: "暂缓定性等待补充证据", returnInfo: "责任认定、问责处理和干部反馈", quantity: "涉及一批经济责任审计" },
+        { key: "major-decision", project: "audit-responsibility", object: "重大经济决策程序审计", actor: "受决策影响的群众企业", opponent: "违规决策的责任单位", resource: "重大决策审计取证权", sticking: "决策效率与程序合规冲突", evaluation: "重大决策审计问题整改率", redline: "重大决策未批先建造成损失", robust: "核决策程序后报告违规损失，得罪责任单位", aggressive: "移送违规决策线索并建议追责", harmonious: "先止损保项目，决策责任同步认定", delay: "暂缓报告等待项目结果", returnInfo: "损失止损、责任追究和群众反馈", quantity: "涉及一批重大经济决策" },
+        { key: "clue-transfer", project: "audit-responsibility", object: "审计问题线索移送", actor: "举报群众", opponent: "说情压案的关系人", resource: "问题线索移送权", sticking: "线索保密与及时移送冲突", evaluation: "审计线索移送及时率", redline: "压案不报线索私下处置", robust: "核线索证据后依法移送纪检监察，得罪关系人", aggressive: "集中移送压案线索并报告说情干预", harmonious: "先移送证据确凿线索，争议线索补充取证", delay: "暂缓移送等待证据完整", returnInfo: "线索受理、调查处置和举报反馈", quantity: "涉及一批审计问题线索" },
+        { key: "evidence-dispute", project: "audit-responsibility", object: "审计取证与被审计单位异议", actor: "被审计单位职工", opponent: "拒不提供资料的被审计单位", resource: "审计取证与异议复核", sticking: "审计独立与单位申辩冲突", evaluation: "审计异议复核准确率", redline: "审计证据造假选择性取证", robust: "依法取证并复核异议后审定报告，得罪被审计单位", aggressive: "通报拒不配合审计并依法处理", harmonious: "先固定关键证据，异议事项逐项复核", delay: "暂缓报告等待单位补资料", returnInfo: "证据补齐、异议复核和报告审定", quantity: "涉及一批审计取证异议" },
+        { key: "rectification-close", project: "audit-rectification", object: "审计整改销号与回头看", actor: "审计问题受影响群众", opponent: "虚报整改销号的责任单位", resource: "整改督查销号权", sticking: "整改台账与实际效果冲突", evaluation: "审计整改销号真实率", redline: "虚报整改纸面销号", robust: "现场核验整改效果后销号，得罪责任单位", aggressive: "通报虚报整改并重新挂牌督办", harmonious: "先整改群众急难问题，制度问题分期销号", delay: "维持销号等待回头看", returnInfo: "整改效果、资金追回和群众反馈", quantity: "涉及一批审计整改问题" },
+        { key: "result-use", project: "audit-rectification", object: "审计报告公开与成果运用", actor: "关注审计结果的群众", opponent: "要求不公开报告的被审计单位", resource: "审计结果公开与运用建议", sticking: "单位声誉与审计公开冲突", evaluation: "审计成果运用率", redline: "审计报告压案不公开", robust: "依法公开审计结果并跟踪运用，得罪被审计单位", aggressive: "集中通报典型审计问题责任单位", harmonious: "先公开整改结果，敏感线索依法保密", delay: "暂缓公开等待整改完成", returnInfo: "报告公开、制度完善和群众反馈", quantity: "涉及一批审计报告成果" },
+        { key: "rectification-accountability", project: "audit-rectification", object: "审计整改不力问责建议", actor: "审计问题受影响群众", opponent: "逾期不整改的责任领导", resource: "整改问责建议权", sticking: "整改难度与责任追究冲突", evaluation: "逾期整改问题清零率", redline: "审计整改逾期无人问责", robust: "核逾期原因后提出问责建议，得罪责任领导", aggressive: "集中移送整改不力线索并通报", harmonious: "先限期整改，问责建议同步提出", delay: "继续督办等待单位整改", returnInfo: "整改完成、问责处理和群众反馈", quantity: "涉及一批逾期整改问题" },
+        { key: "audit-plan", project: "audit-rectification", object: "年度审计计划与力量统筹", actor: "等待审计监督的群众", opponent: "要求取消审计项目的单位", resource: "审计项目计划统筹权", sticking: "审计力量与监督覆盖冲突", evaluation: "重点领域审计覆盖率", redline: "人情审计选择性监督", robust: "按风险排序审计项目并公开计划，得罪相关单位", aggressive: "集中审计高风险资金项目领域", harmonious: "先审民生资金，低风险项目轮审覆盖", delay: "维持计划等待力量调配", returnInfo: "审计覆盖、问题发现和单位反馈", quantity: "涉及年度审计项目计划" }
+      ]
+    },
+    water: {
+      id: "water", name: "水利",
+      toolbox: {
+        money: ["防洪工程与维修养护资金", "农村供水灌溉资金", "河湖治理与采砂监管经费"], people: ["沿河居民", "灌区农户", "城乡用水群众", "采砂经营者"],
+        quotas: ["水库泄洪调度权限", "灌溉供水水量指标", "河道采砂许可量", "防汛抢险物资队伍"],
+        permits: ["取水许可与水量调度", "河道采砂许可执法", "河湖岸线占用审批", "水利工程建设监管"],
+        evaluation: "防洪安全、供水保障率、灌溉水利用率、河湖采砂秩序和险情报告及时率",
+        redlines: ["瞒报险情", "违规采砂", "水库违规超汛限运行", "农村饮水安全造假"],
+        opponents: ["违规采砂经营者", "占用河湖岸线的建设单位", "争抢灌溉水量的用水户", "瞒报隐患的工程管理单位"],
+        crossLineRole: "核防洪供水灌溉与河湖采砂承接",
+        resources: ["水库调度与防汛抢险", "供水灌溉水量分配", "河道采砂许可执法", "河湖岸线监管", "水利工程维修养护"],
+        chiefVerbs: ["定防汛调度方案", "分供水灌溉水量", "管河湖采砂执法", "督办工程隐患整改", "协调乡镇用水户", "请示上级水利部门"],
+        deputyVerbs: ["分管防汛供水河湖", "协调乡镇灌区", "督办险情隐患整改", "提水量调度方案", "请示局长"],
+        innerVerbs: ["拟水量调度方案", "把关采砂许可材料", "拟防汛检查清单", "督查水库河道", "请示"],
+        staffVerbs: ["巡查水库河道险情", "核对水量采砂台账", "记录防汛调度过程", "拟稿汇报", "留痕", "请示主管"],
+        returnVocabulary: { delivered: "险情已处置、供水灌溉已保障或违规采砂已查处，沿河用水群众确认结果",
+          partial: "只完成调度检查程序，险情排除、供水到户或河道恢复仍未闭环",
+          bad: "瞒报险情、违规采砂反弹或供水灌溉纠纷集中",
+          resubmit: "乡镇单位补齐材料后，争议集中到水量分配、采砂许可和工程责任",
+          deferred: "等待期间汛情发展、供水短缺和河道破坏扩大" }
+      },
+      projects: [
+        { id: "water-flood", name: "防洪减灾与水旱灾害防御", impact: 46, owner: "县水利局", beneficiaries: "沿河居民与低洼地区群众",
+          responsibility: 0.76, initial: {"progress": 11, "quality": 57, "support": 56, "legitimacy": 66, "demand": 71, "risk": 20},
+          nodeActions: ["水库调度与堤防隐患整改同步压实", "先保重点水库与山洪危险区", "集中整治瞒报险情与超汛限运行", "维持现有防洪防御节奏"] },
+        { id: "water-supply", name: "城乡供水与灌溉保障", impact: 45, owner: "县水利局", beneficiaries: "城乡用水群众与灌区农户",
+          responsibility: 0.75, initial: {"progress": 12, "quality": 56, "support": 57, "legitimacy": 65, "demand": 70, "risk": 17},
+          nodeActions: ["农村供水与灌溉水量调度同步提升", "先保饮水安全与粮食灌溉用水", "集中整治供水造假与争水纠纷", "维持现有供水灌溉节奏"] },
+        { id: "water-river", name: "河湖岸线与采砂秩序治理", impact: 43, owner: "县水利局", beneficiaries: "沿河居民与用水群众",
+          responsibility: 0.73, initial: {"progress": 10, "quality": 55, "support": 54, "legitimacy": 64, "demand": 68, "risk": 19},
+          nodeActions: ["河湖岸线清理与采砂执法同步推进", "先治违规采砂与行洪障碍", "集中查处非法采砂占用岸线", "维持现有河湖治理节奏"] }
+      ],
+      domains: [
+        { key: "reservoir-release", project: "water-flood", object: "水库泄洪调度与下游预警", actor: "水库下游居民", opponent: "要求蓄水保供的用水单位", resource: "水库泄洪调度权", sticking: "防洪安全与蓄水供水冲突", evaluation: "水库调度指令执行率", redline: "水库违规超汛限运行", robust: "按汛限水位泄洪并提前预警下游，得罪用水单位", aggressive: "强制泄洪并通报违规蓄水单位", harmonious: "分级泄洪并保障下游转移时间", delay: "暂缓泄洪等待降雨预报", returnInfo: "水位变化、下游转移和供水影响", quantity: "涉及全县重点水库调度" },
+        { key: "flash-flood", project: "water-flood", object: "山洪预警与群众转移", actor: "山洪危险区居民", opponent: "不愿转移的危险区住户", resource: "山洪预警转移组织", sticking: "预警准确与转移成本冲突", evaluation: "山洪预警转移及时率", redline: "山洪险情瞒报迟报", robust: "发布预警并组织危险区群众转移，得罪不愿转移住户", aggressive: "强制转移危险区群众并封控道路", harmonious: "先转移老人儿童，青壮年值守观察", delay: "继续监测等待雨情明确", returnInfo: "群众转移、雨情水情和安置反馈", quantity: "涉及一批山洪危险区" },
+        { key: "levee-danger", project: "water-flood", object: "堤防险情抢护与隐患整改", actor: "堤防保护区居民", opponent: "瞒报隐患的工程管理单位", resource: "防汛抢险物资队伍", sticking: "工程形象与堤防安全冲突", evaluation: "堤防隐患整改率", redline: "瞒报堤防险情隐患", robust: "立即抢护险情并报告隐患，得罪管理单位", aggressive: "集中通报瞒报险情并追责单位", harmonious: "先抢护高风险堤段，低风险隐患同步整改", delay: "继续巡查等待汛期结束", returnInfo: "险情排除、堤防加固和居民反馈", quantity: "涉及一批堤防险情隐患" },
+        { key: "flood-supplies", project: "water-flood", object: "防汛物资队伍储备调用", actor: "受洪水威胁群众", opponent: "虚报物资储备的乡镇单位", resource: "防汛物资队伍调拨", sticking: "物资储备与抢险需求冲突", evaluation: "防汛物资到位率", redline: "防汛物资虚报挪用", robust: "核物资台账后调拨抢险物资，得罪乡镇单位", aggressive: "通报虚报储备并追回挪用物资", harmonious: "先调拨急需物资，储备缺口同步补齐", delay: "维持储备等待险情发生", returnInfo: "物资到位、队伍集结和抢险反馈", quantity: "涉及全县防汛物资队伍" },
+        { key: "rural-drinking", project: "water-supply", object: "农村饮水安全与供水水质", actor: "农村用水群众", opponent: "供水水质造假的运营单位", resource: "农村供水监管与维修资金", sticking: "供水成本与饮水安全冲突", evaluation: "农村饮水安全达标率", redline: "农村饮水安全数据造假", robust: "核水质后限期整改供水设施，得罪运营单位", aggressive: "通报水质造假并暂停运营资格", harmonious: "先送应急饮用水，设施整改同步推进", delay: "继续检测等待水质复核", returnInfo: "水质达标、供水恢复和群众反馈", quantity: "涉及一批农村供水工程" },
+        { key: "irrigation-allocation", project: "water-supply", object: "灌溉水量分配与争水调解", actor: "灌区种粮农户", opponent: "争抢水量的上游用水户", resource: "灌溉水量调度指标", sticking: "上游用水与下游灌溉冲突", evaluation: "灌溉用水保障率", redline: "灌溉水量分配暗箱操作", robust: "公开轮灌计划并保障下游用水，得罪上游用水户", aggressive: "强制限水并处罚违规取水户", harmonious: "错峰轮灌并协商补偿下游农户", delay: "维持现状等待降雨补水", returnInfo: "轮灌执行、作物长势和农户反馈", quantity: "涉及全县主要灌区用水" },
+        { key: "water-source", project: "water-supply", object: "饮用水水源地保护与取水许可", actor: "城乡用水群众", opponent: "违规取水排污的企业", resource: "取水许可与水源监管", sticking: "企业生产与水源安全冲突", evaluation: "水源地水质达标率", redline: "水源地违规取水排污", robust: "核取水许可后查处违规企业，得罪企业", aggressive: "吊销违规取水许可并通报企业", harmonious: "先保障饮水取水，企业限期整改", delay: "继续监测等待水质变化", returnInfo: "水质改善、企业整改和群众反馈", quantity: "涉及一批饮用水水源地" },
+        { key: "project-maintenance", project: "water-supply", object: "水利工程维修养护与水费征收", actor: "灌区用水农户", opponent: "拖欠水费的用水大户", resource: "工程维修资金与水费征收", sticking: "工程养护与用水成本冲突", evaluation: "水利工程完好率", redline: "维修资金挪用工程带病运行", robust: "核工程隐患后维修并依法征收水费，得罪用水大户", aggressive: "通报拖欠水费并限制违规用水", harmonious: "先维修骨干工程，水费分期缴纳", delay: "暂缓维修等待资金到位", returnInfo: "工程恢复、水费收缴和农户反馈", quantity: "涉及一批水利维修工程" },
+        { key: "sand-mining", project: "water-river", object: "河道采砂许可与非法采砂执法", actor: "沿河居民", opponent: "非法采砂经营者", resource: "采砂许可与执法力量", sticking: "砂石供应与河道安全冲突", evaluation: "非法采砂查处率", redline: "违规采砂破坏河道堤防", robust: "依法查处非法采砂并恢复河道，得罪采砂经营者", aggressive: "集中打击非法采砂并扣押设备", harmonious: "先停采危险河段，合法采砂规范管理", delay: "继续巡查等待证据齐全", returnInfo: "采砂停采、河道恢复和居民反馈", quantity: "涉及一批河道采砂点" },
+        { key: "shoreline-occupation", project: "water-river", object: "河湖岸线占用与行洪障碍清理", actor: "沿河居民", opponent: "占用岸线的建设单位", resource: "河湖岸线监管执法", sticking: "建设收益与行洪安全冲突", evaluation: "河湖岸线占用清理率", redline: "占用河湖岸线阻碍行洪", robust: "依法清理岸线占用并恢复行洪，得罪建设单位", aggressive: "强制拆除行洪障碍并通报单位", harmonious: "先清理高风险障碍，低风险占用限期整改", delay: "暂缓清理等待建设单位自查", returnInfo: "障碍清理、行洪恢复和居民反馈", quantity: "涉及一批河湖岸线占用" },
+        { key: "ecological-flow", project: "water-river", object: "小水电生态流量与河道断流", actor: "下游用水群众", opponent: "截流发电的小水电站", resource: "生态流量调度监管", sticking: "发电收益与河道生态冲突", evaluation: "生态流量达标率", redline: "小水电截流造成河道断流", robust: "核生态流量后限期泄放，得罪小水电站", aggressive: "通报截流断流并限制发电", harmonious: "错峰发电保障生态流量与灌溉", delay: "继续监测等待来水增加", returnInfo: "河道流量、发电影响和群众反馈", quantity: "涉及一批小水电站" },
+        { key: "soil-conservation", project: "water-river", object: "水土保持与生产建设项目监管", actor: "项目周边居民", opponent: "未落实水保措施的建设单位", resource: "水土保持监管执法", sticking: "建设进度与水土保持冲突", evaluation: "水土保持措施落实率", redline: "未批先建水土流失失控", robust: "核水保方案后责令整改，得罪建设单位", aggressive: "停工整改水保违规项目并通报", harmonious: "先治理高风险边坡，低风险措施同步补齐", delay: "暂缓处理等待项目完工", returnInfo: "边坡治理、水土流失和居民反馈", quantity: "涉及一批生产建设项目" }
+      ]
+    },
+    united: {
+      id: "united", name: "统一战线工作部",
+      toolbox: {
+        money: ["民族宗教与代表人士工作经费", "民营经济联谊服务资金", "少数民族发展项目资金"], people: ["社会各界代表人士", "民营企业家", "民族宗教界人士", "新的社会阶层人士"],
+        quotas: ["社会各界人士政治安排推荐名额", "代表人士培训名额", "联谊组织活动名额", "民族发展项目名额"],
+        permits: ["社会各界人士推荐协商", "民族宗教事务协调", "商会联谊组织指导", "新的社会阶层联络服务"],
+        evaluation: "社会各界人士安排协商质量、民营企业诉求办结率、民族宗教和谐稳定和联谊组织覆盖率",
+        redlines: ["违规安排人事", "以统战名义谋取私利", "干预宗教内部事务", "承诺组织人事结果"],
+        opponents: ["要求违规安排的关系人", "借统战谋利的企业组织", "制造民族宗教矛盾的人员", "拒不协商的安排对象"],
+        crossLineRole: "核社会各界人士协商、民族宗教与民营经济联谊承接",
+        resources: ["社会各界人士推荐协商", "民族宗教协调服务", "民营经济联谊服务", "新的社会阶层联络", "代表人士培训培养"],
+        chiefVerbs: ["定统战协商方案", "推荐社会各界代表人士", "协调民族宗教事务", "服务民营经济联谊", "协调组织宣传部门", "请示上级统战部"],
+        deputyVerbs: ["分管代表人士民族宗教", "协调协商团体商会组织", "督办企业诉求办理", "提政治安排建议", "请示部长"],
+        innerVerbs: ["拟代表人士名单方案", "把关协商安排材料", "拟民族宗教协调清单", "督查基层统战工作", "请示"],
+        staffVerbs: ["核代表人士材料", "记录协商联谊过程", "核对民族宗教台账", "拟稿汇报", "留痕保密", "请示主管"],
+        returnVocabulary: { delivered: "协商安排已落实、企业诉求已办结或民族宗教矛盾已化解，统战对象确认结果",
+          partial: "只完成座谈协商程序，安排落实、诉求解决或矛盾化解仍未闭环",
+          bad: "违规安排质疑、民族宗教矛盾或企业诉求积压集中",
+          resubmit: "基层组织补齐材料后，争议集中到人选条件、协商程序和服务边界",
+          deferred: "等待期间代表人士不满、企业诉求和民族宗教风险扩大" }
+      },
+      projects: [
+        { id: "united-representation", name: "社会各界代表人士培养与政治安排", impact: 32, owner: "县委统战部", beneficiaries: "社会各界代表人士与各界群众",
+          responsibility: 0.6, initial: {"progress": 3, "quality": 54, "support": 53, "legitimacy": 63, "demand": 62, "risk": 17},
+          nodeActions: ["代表人士培养与协商安排同步规范", "先完善各界代表干部梯队储备", "集中整治违规安排人事", "维持现有代表人士工作节奏"] },
+        { id: "united-economy", name: "民营经济与新的社会阶层联谊服务", impact: 33, owner: "县委统战部", beneficiaries: "民营企业家与新的社会阶层人士",
+          responsibility: 0.59, initial: {"progress": 4, "quality": 53, "support": 55, "legitimacy": 62, "demand": 65, "risk": 16},
+          nodeActions: ["企业诉求办理与联谊组织建设同步提升", "先解决民营企业急难诉求", "集中整治借统战谋利行为", "维持现有经济统战节奏"] },
+        { id: "united-ethnic", name: "民族宗教和谐与基层治理", impact: 34, owner: "县委统战部", beneficiaries: "各族群众与宗教界人士",
+          responsibility: 0.62, initial: {"progress": 2, "quality": 54, "support": 54, "legitimacy": 64, "demand": 64, "risk": 19},
+          nodeActions: ["民族团结创建与宗教事务服务同步推进", "先化解民族宗教矛盾风险", "集中整治非法宗教活动", "维持现有民族宗教工作节奏"] }
+      ],
+      domains: [
+        { key: "political-arrangement", project: "united-representation", object: "社会各界人士政治安排推荐协商", actor: "社会各界代表人士", opponent: "要求违规安排的关系人", resource: "政治安排推荐协商名额", sticking: "人选条件与关系请托冲突", evaluation: "政治安排协商规范率", redline: "违规安排人事承诺结果", robust: "按条件协商推荐社会各界人士，得罪关系人", aggressive: "通报违规请托并取消不合规推荐", harmonious: "先协商成熟人选，争议人选补充考察", delay: "暂缓推荐等待组织部门意见", returnInfo: "协商结果、人选反馈和组织部门意见", quantity: "涉及一批社会各界人士安排" },
+        { key: "democratic-parties", project: "united-representation", object: "各界协商团体基层组织服务保障", actor: "各界协商团体成员", opponent: "占用团体活动资源的单位", resource: "团体组织服务保障经费", sticking: "团体活动与资源保障冲突", evaluation: "各界协商团体组织活动覆盖率", redline: "干预各界协商团体内部事务", robust: "保障团体组织活动并尊重内部事务，得罪占用单位", aggressive: "通报占用团体资源并限期退还", harmonious: "先保障基本活动，场地经费同步协调", delay: "维持保障等待经费安排", returnInfo: "组织活动、成员反馈和资源保障", quantity: "涉及全县各界协商团体基层组织" },
+        { key: "nonparty", project: "united-representation", object: "无团体人士联谊与建言献策", actor: "无团体代表人士", opponent: "忽视建言的业务部门", resource: "联谊建言协商平台", sticking: "建言质量与部门采纳冲突", evaluation: "无团体人士建言采纳率", redline: "联谊活动形式主义走过场", robust: "组织协商建言并跟踪部门采纳，得罪业务部门", aggressive: "通报建言办理不力部门", harmonious: "先采纳成熟建议，争议建议专题协商", delay: "暂缓协商等待课题成熟", returnInfo: "建言采纳、部门办理和人士反馈", quantity: "涉及一批无团体人士建言" },
+        { key: "cadre-training", project: "united-representation", object: "各界代表干部培训与梯队储备", actor: "各界代表干部", opponent: "争抢培训名额的关系单位", resource: "代表人士培训名额", sticking: "培训名额与梯队建设冲突", evaluation: "各界代表干部培训覆盖率", redline: "培训名额关系分配", robust: "按梯队需求分配培训名额，得罪关系单位", aggressive: "取消关系分配名额并通报单位", harmonious: "先培训后备梯队，骨干分期轮训", delay: "暂缓培训等待名额增加", returnInfo: "培训完成、梯队储备和干部反馈", quantity: "涉及一批各界代表干部培训" },
+        { key: "private-enterprise", project: "united-economy", object: "民营企业座谈与诉求纾困", actor: "民营企业家", opponent: "推诿企业诉求的业务部门", resource: "企业诉求协调督办", sticking: "企业诉求与部门职责冲突", evaluation: "民营企业诉求办结率", redline: "以统战服务谋取企业利益", robust: "清单化督办企业诉求，得罪业务部门", aggressive: "通报诉求办理不力部门", harmonious: "先解决急难诉求，政策争议专题协商", delay: "继续座谈等待部门回复", returnInfo: "诉求办结、企业经营和部门反馈", quantity: "涉及一批民营企业诉求" },
+        { key: "chamber", project: "united-economy", object: "商会组织建设与规范管理", actor: "商会会员企业", opponent: "借商会谋利的负责人", resource: "商会组织指导服务", sticking: "商会自治与规范管理冲突", evaluation: "商会组织规范化率", redline: "商会成为利益输送平台", robust: "指导商会规范换届财务管理，得罪负责人", aggressive: "通报商会违规并暂停活动资格", harmonious: "先整改财务问题，组织活动同步规范", delay: "维持现状等待商会自查", returnInfo: "商会整改、会员反馈和活动开展", quantity: "涉及全县商会组织" },
+        { key: "new-social", project: "united-economy", object: "新的社会阶层人士联络服务", actor: "新的社会阶层人士", opponent: "忽视联络服务的基层单位", resource: "新的社会阶层联谊平台", sticking: "人士流动与组织覆盖冲突", evaluation: "新的社会阶层联络覆盖率", redline: "联络服务泄露个人信息", robust: "摸清底数并搭建联谊服务平台，得罪基层单位", aggressive: "通报联络服务空白基层单位", harmonious: "先联系骨干人士，普通成员分批覆盖", delay: "暂缓联络等待底数摸清", returnInfo: "联络覆盖、活动参与和人士反馈", quantity: "涉及一批新的社会阶层人士" },
+        { key: "overseas", project: "united-economy", object: "侨务联谊与海外人才引进", actor: "海外侨胞与归侨侨眷", opponent: "借侨务谋利的中介组织", resource: "侨务联谊服务资源", sticking: "联谊服务与招商引资冲突", evaluation: "侨胞诉求办结率", redline: "借侨务联谊谋取私利", robust: "依法服务侨胞并规范人才引进，得罪中介组织", aggressive: "通报借侨谋利行为并取消合作", harmonious: "先解决侨胞急难诉求，人才项目依法对接", delay: "维持联谊等待项目成熟", returnInfo: "侨胞诉求、人才落地和中介整改", quantity: "涉及一批侨务联谊事项" },
+        { key: "ethnic-unity", project: "united-ethnic", object: "民族团结创建与互嵌社区", actor: "各族社区居民", opponent: "制造民族隔阂的人员", resource: "民族团结创建经费", sticking: "创建活动与实际融合冲突", evaluation: "民族团结创建群众满意度", redline: "民族团结创建形式主义", robust: "以互嵌社区服务推进民族团结，得罪制造隔阂人员", aggressive: "依法处置煽动民族矛盾行为", harmonious: "先办民生互助活动，文化交流同步开展", delay: "维持创建等待活动安排", returnInfo: "社区融合、居民反馈和矛盾变化", quantity: "涉及一批民族团结社区" },
+        { key: "religion-places", project: "united-ethnic", object: "宗教活动场所管理服务", actor: "宗教界人士与信教群众", opponent: "非法宗教活动组织者", resource: "宗教事务协调服务", sticking: "宗教活动与场所安全冲突", evaluation: "宗教活动场所规范化率", redline: "非法宗教活动失控", robust: "依法服务管理宗教场所并查处非法活动，得罪组织者", aggressive: "集中取缔非法宗教活动场所", harmonious: "先保障合法活动安全，违规问题依法整改", delay: "继续巡查等待证据齐全", returnInfo: "场所整改、活动秩序和信教群众反馈", quantity: "涉及一批宗教活动场所" },
+        { key: "ethnic-religion-dispute", project: "united-ethnic", object: "民族宗教矛盾纠纷调解", actor: "矛盾涉及群众", opponent: "煽动矛盾纠纷的人员", resource: "民族宗教矛盾调解机制", sticking: "群众诉求与宗教民族因素冲突", evaluation: "民族宗教矛盾化解率", redline: "民族宗教矛盾瞒报激化", robust: "依法调解矛盾并处置煽动行为，得罪煽动人员", aggressive: "集中通报煽动矛盾行为并依法处理", harmonious: "先解决民生诉求，民族宗教因素同步疏导", delay: "暂缓调解等待情绪降温", returnInfo: "矛盾化解、群众反馈和风险变化", quantity: "涉及一批民族宗教矛盾" },
+        { key: "minority-development", project: "united-ethnic", object: "少数民族发展资金项目", actor: "少数民族聚居村群众", opponent: "争抢发展资金的关系村", resource: "少数民族发展项目资金", sticking: "资金有限与发展需求冲突", evaluation: "少数民族发展项目绩效", redline: "民族发展资金关系分配", robust: "按发展需求公开分配项目资金，得罪关系村", aggressive: "取消关系分配项目并通报村组", harmonious: "先保基础设施项目，产业项目分期安排", delay: "暂缓分配等待项目申报", returnInfo: "项目开工、群众受益和资金使用", quantity: "涉及一批少数民族发展项目" }
+      ]
+    },
+    policy: {
+      id: "policy", name: "政策研究室",
+      toolbox: {
+        money: ["重大课题调研经费", "智库专家咨询费用", "改革试点评估资金"], people: ["基层调研对象", "智库专家学者", "改革试点单位", "政策涉及群众企业"],
+        quotas: ["重大调研课题名额", "智库专家评审席位", "改革试点评估批次", "重要文稿起草任务"],
+        permits: ["决策咨询建议", "改革方案论证评估", "重要文稿起草", "调研成果呈报"],
+        evaluation: "调研报告采用率、改革方案论证质量、文稿差错率和政策跟踪评估准确率",
+        redlines: ["数据造假", "迎合领导写结论", "泄露未公开决策", "越权发文代替决策"],
+        opponents: ["要求迎合结论的业务部门", "提供虚假数据的调研单位", "争抢课题经费的智库机构", "要求提前泄露方案的关系人"],
+        crossLineRole: "核调研数据、改革方案与决策咨询证据",
+        resources: ["重大课题调研", "改革方案论证评估", "重要文稿起草", "智库专家评审", "政策跟踪问效"],
+        chiefVerbs: ["定重大调研课题", "审定调研报告", "论证改革方案", "组织智库评审", "协调业务部门调研", "请示委员会领导"],
+        deputyVerbs: ["分管调研文稿改革", "协调智库试点单位", "督办课题报告进度", "提改革方案建议", "请示主任"],
+        innerVerbs: ["拟调研提纲方案", "把关数据文稿质量", "拟改革评估清单", "督查基层调研", "请示"],
+        staffVerbs: ["核调研数据材料", "记录座谈访谈过程", "核对政策文件依据", "拟稿汇报", "留痕保密", "请示主管"],
+        returnVocabulary: { delivered: "调研报告已呈报采用、改革方案已论证或文稿已审定，决策层确认结果",
+          partial: "只完成调研起草程序，数据核实、方案论证或成果转化仍未闭环",
+          bad: "数据造假质疑、迎合结论批评或未公开决策泄露集中",
+          resubmit: "部门专家补齐材料后，争议集中到数据口径、改革风险和文稿表述",
+          deferred: "等待期间决策窗口关闭、改革风险扩大和文稿时效丧失" }
+      },
+      projects: [
+        { id: "policy-research", name: "重大课题调研与决策咨询", impact: 32, owner: "县委政策研究室", beneficiaries: "决策层与政策涉及群众",
+          responsibility: 0.58, initial: {"progress": 5, "quality": 54, "support": 52, "legitimacy": 63, "demand": 63, "risk": 16},
+          nodeActions: ["重大课题调研与数据核验同步压实", "先调研群众企业急难问题", "集中整治数据造假迎合结论", "维持现有课题调研节奏"] },
+        { id: "policy-reform", name: "改革方案论证与试点评估", impact: 33, owner: "县委政策研究室", beneficiaries: "改革试点单位与群众企业",
+          responsibility: 0.59, initial: {"progress": 4, "quality": 53, "support": 51, "legitimacy": 62, "demand": 64, "risk": 18},
+          nodeActions: ["改革论证与试点评估同步推进", "先评估高风险改革方案", "集中纠治试点造假虚报成效", "维持现有改革论证节奏"] },
+        { id: "policy-writing", name: "重要文稿与智库成果转化", impact: 31, owner: "县委政策研究室", beneficiaries: "决策层与智库专家",
+          responsibility: 0.57, initial: {"progress": 5, "quality": 55, "support": 53, "legitimacy": 64, "demand": 62, "risk": 15},
+          nodeActions: ["重要文稿质量与智库评审同步提升", "先保障重大会议文稿", "集中整治文稿抄袭数据失实", "维持现有文稿智库节奏"] }
+      ],
+      domains: [
+        { key: "topic-selection", project: "policy-research", object: "重大调研课题选题立项", actor: "政策涉及群众企业", opponent: "争抢课题经费的业务部门", resource: "重大课题调研经费", sticking: "课题热度与决策需求冲突", evaluation: "重大课题决策采用率", redline: "课题立项关系分配经费", robust: "按决策需求公开选题立项，得罪业务部门", aggressive: "取消关系课题并通报部门", harmonious: "先立项急难课题，储备课题分期研究", delay: "暂缓立项等待领导点题", returnInfo: "课题进展、经费使用和决策采用", quantity: "涉及年度重大调研课题" },
+        { key: "grassroots-sample", project: "policy-research", object: "基层调研样本与座谈访谈", actor: "基层群众企业", opponent: "安排假样本的基层单位", resource: "基层调研组织力量", sticking: "调研效率与样本真实冲突", evaluation: "基层调研样本真实率", redline: "调研走过场样本造假", robust: "随机抽样访谈基层群众企业，得罪基层单位", aggressive: "通报假样本并重新组织调研", harmonious: "先访谈重点对象，随机样本同步补充", delay: "维持座谈等待基层安排", returnInfo: "样本真实性、群众诉求和基层反馈", quantity: "涉及一批基层调研样本" },
+        { key: "data-verification", project: "policy-research", object: "调研数据核验与口径统一", actor: "数据涉及群众企业", opponent: "提供虚假数据的业务部门", resource: "调研数据核验权", sticking: "数据好看与真实情况冲突", evaluation: "调研数据准确率", redline: "数据造假迎合领导结论", robust: "核原始数据后如实报告问题，得罪业务部门", aggressive: "通报数据造假并退回调研报告", harmonious: "先核关键数据，争议口径注明来源", delay: "暂缓报告等待部门补数据", returnInfo: "数据修正、报告采用和部门反馈", quantity: "涉及一批调研数据核验" },
+        { key: "report-submission", project: "policy-research", object: "调研报告呈报与决策采用", actor: "政策涉及群众", opponent: "要求删改问题结论的部门", resource: "调研报告呈报渠道", sticking: "问题结论与部门形象冲突", evaluation: "调研报告批示采用率", redline: "迎合领导删改调研结论", robust: "如实呈报问题与对策建议，得罪相关部门", aggressive: "专题报告重大风险问题并建议督办", harmonious: "先呈报成熟建议，争议问题补充论证", delay: "暂缓呈报等待结论统一", returnInfo: "领导批示、部门整改和群众反馈", quantity: "涉及一批调研报告呈报" },
+        { key: "reform-feasibility", project: "policy-reform", object: "改革方案可行性论证", actor: "改革涉及群众企业", opponent: "强推不成熟方案的业务部门", resource: "改革方案论证评估", sticking: "改革速度与风险防控冲突", evaluation: "改革方案论证通过率", redline: "改革方案未经论证强行实施", robust: "全面论证改革风险后提出建议，得罪业务部门", aggressive: "建议暂停高风险改革方案实施", harmonious: "先试点成熟改革，争议改革补充论证", delay: "暂缓论证等待方案完善", returnInfo: "论证结论、试点安排和群众反馈", quantity: "涉及一批改革方案论证" },
+        { key: "pilot-evaluation", project: "policy-reform", object: "改革试点成效评估", actor: "试点地区群众企业", opponent: "虚报试点成效的试点单位", resource: "改革试点评估力量", sticking: "试点形象与实际成效冲突", evaluation: "改革试点评估准确率", redline: "试点成效造假虚报", robust: "第三方评估试点真实成效，得罪试点单位", aggressive: "通报试点造假并建议取消资格", harmonious: "先评估群众获得感，制度成效同步核查", delay: "暂缓评估等待试点期满", returnInfo: "试点成效、群众评价和推广建议", quantity: "涉及一批改革试点评估" },
+        { key: "policy-tracking", project: "policy-reform", object: "政策跟踪问效与调整建议", actor: "政策受益群众企业", opponent: "忽视政策副作用的业务部门", resource: "政策跟踪评估机制", sticking: "政策初衷与执行效果冲突", evaluation: "政策跟踪评估覆盖率", redline: "政策失效瞒报不调整", robust: "跟踪政策效果并提出调整建议，得罪业务部门", aggressive: "专题报告政策失效风险并建议暂停", harmonious: "先调整急难条款，整体政策评估后修订", delay: "继续观察等待数据积累", returnInfo: "政策调整、群众受益和部门反馈", quantity: "涉及一批政策跟踪评估" },
+        { key: "opinion-consultation", project: "policy-reform", object: "改革方案跨部门意见征求", actor: "改革涉及单位群众", opponent: "拒不反馈意见的业务部门", resource: "跨部门协商论证平台", sticking: "部门利益与改革共识冲突", evaluation: "改革意见征求办结率", redline: "改革方案未征求意见强行上会", robust: "逐部门征求意见并记录分歧，得罪业务部门", aggressive: "通报拒不反馈意见部门", harmonious: "先形成共识条款，分歧事项专题协商", delay: "暂缓上会等待意见齐全", returnInfo: "意见采纳、方案修改和部门反馈", quantity: "涉及一批改革方案征求意见" },
+        { key: "important-writing", project: "policy-writing", object: "重要讲话文稿起草审定", actor: "会议参会单位群众", opponent: "要求夸大成绩的业务部门", resource: "重要文稿起草力量", sticking: "文稿气势与事实准确冲突", evaluation: "重要文稿差错率", redline: "文稿数据失实夸大成绩", robust: "核实数据事实后起草文稿，得罪业务部门", aggressive: "退回夸大成绩材料并通报部门", harmonious: "先肯定真实成绩，问题部署同步写实", delay: "暂缓定稿等待数据核实", returnInfo: "文稿审定、会议反响和部门反馈", quantity: "涉及一批重要会议文稿" },
+        { key: "think-tank", project: "policy-writing", object: "智库专家评审与课题委托", actor: "智库专家学者", opponent: "争抢课题经费的智库机构", resource: "智库课题委托经费", sticking: "专家独立与课题导向冲突", evaluation: "智库成果采用率", redline: "智库课题经费利益输送", robust: "公开委托评审智库课题，得罪智库机构", aggressive: "取消利益输送课题并通报机构", harmonious: "先委托成熟课题，新兴课题公开征集", delay: "暂缓委托等待专家评审", returnInfo: "智库成果、经费使用和专家反馈", quantity: "涉及一批智库委托课题" },
+        { key: "policy-interpretation", project: "policy-writing", object: "政策解读建议与舆论引导", actor: "政策涉及群众企业", opponent: "曲解政策谋利的经营主体", resource: "政策解读建议渠道", sticking: "政策宣传与真实边界冲突", evaluation: "政策解读准确率", redline: "政策解读夸大误导群众", robust: "准确解读政策边界并回应疑问，得罪经营主体", aggressive: "通报曲解政策行为并公开澄清", harmonious: "先解读高频疑问，争议条款专题说明", delay: "暂缓解读等待实施细则", returnInfo: "群众理解、企业执行和舆论反馈", quantity: "涉及一批政策解读事项" },
+        { key: "confidential-release", project: "policy-writing", object: "研究成果保密与发布转化", actor: "研究成果使用单位", opponent: "要求提前泄露方案的关系人", resource: "研究成果呈报发布渠道", sticking: "成果转化与决策保密冲突", evaluation: "研究成果转化率", redline: "泄露未公开决策研究成果", robust: "按保密程序呈报转化研究成果，得罪关系人", aggressive: "通报泄露未公开方案行为", harmonious: "先转化公开成果，涉密成果内部呈报", delay: "暂缓发布等待决策公开", returnInfo: "成果采用、保密审查和单位反馈", quantity: "涉及一批研究成果转化" }
+      ]
+    }
+,
+    power: {
+      id: "power", name: "电网",
+      toolbox: {
+        money: ["电网建设改造投资", "农网升级与业扩配套资金", "抢修保电与线损治理经费"], people: ["城乡用电户", "工商业报装企业", "分布式光伏用户", "频繁停电台区居民"],
+        quotas: ["业扩报装接电容量", "有序用电负荷指标", "抢修队伍与备品备件", "农网改造项目批次"],
+        permits: ["业扩报装与接电送电", "有序用电方案执行", "供电设施保护与隐患整治", "分布式电源并网服务"],
+        evaluation: "供电可靠率、业扩接电时限、故障抢修及时率、综合线损率和频繁停电投诉量",
+        redlines: ["违规停电", "关系接电插队", "业扩吃拿卡要", "瞒报停电故障"],
+        opponents: ["要求插队接电的关系企业", "窃电与违规用电户", "破坏供电设施的施工单位", "瞒报故障的基层站所"],
+        crossLineRole: "核供电容量、接电时限与保电承接",
+        resources: ["供电调度与负荷管理", "业扩报装接电服务", "故障抢修队伍", "农网改造与线损治理", "供电设施巡检保护"],
+        chiefVerbs: ["定保供电方案", "管业扩接电秩序", "督办频繁停电治理", "协调政府企业用电", "请示上级电网公司"],
+        deputyVerbs: ["分管运检营销农电", "协调乡镇企业用户", "督办抢修接电进度", "提负荷调度方案", "请示经理"],
+        innerVerbs: ["拟业扩接电方案", "把关供电方案材料", "拟停电治理清单", "督查基层站所", "请示"],
+        staffVerbs: ["巡查供电设施隐患", "核对报装计量台账", "记录抢修接电过程", "拟稿汇报", "留痕", "请示主管"],
+        returnVocabulary: { delivered: "故障已修复送电、业扩已接电或停电台区已治理，用电户确认结果",
+          partial: "只完成勘查派单程序，送电恢复、接电投运或隐患消除仍未闭环",
+          bad: "频繁停电投诉、关系接电质疑或违规停电舆情集中",
+          resubmit: "企业站所补齐材料后，争议集中到接电容量、费用边界和停电责任",
+          deferred: "等待期间负荷缺口、故障影响和接电积压扩大" }
+      },
+      projects: [
+        { id: "power-reliability", name: "供电可靠性与频繁停电治理", impact: 34, owner: "县供电公司", beneficiaries: "城乡用电户与频繁停电台区居民",
+          responsibility: 0.62, initial: {"progress": 2, "quality": 52, "support": 50, "legitimacy": 61, "demand": 68, "risk": 21},
+          nodeActions: ["频繁停电台区改造与抢修提速同步压实", "先治投诉集中的停电台区", "集中整治瞒报停电与违规停电", "维持现有保供电节奏"] },
+        { id: "power-expansion", name: "业扩报装与接电服务提速", impact: 32, owner: "县供电公司", beneficiaries: "报装企业与新增用电户",
+          responsibility: 0.6, initial: {"progress": 5, "quality": 53, "support": 54, "legitimacy": 62, "demand": 66, "risk": 17},
+          nodeActions: ["业扩流程压缩与容量开放同步推进", "先清积压报装与民生接电", "集中整治关系接电吃拿卡要", "维持现有业扩报装节奏"] },
+        { id: "power-loss", name: "线损治理与农村电网改造", impact: 33, owner: "县供电公司", beneficiaries: "农村用电户与低电压台区居民",
+          responsibility: 0.61, initial: {"progress": 4, "quality": 53, "support": 52, "legitimacy": 62, "demand": 65, "risk": 18},
+          nodeActions: ["高损台区治理与农网改造同步推进", "先改低电压与高线损台区", "集中查处窃电与计量造假", "维持现有农网改造节奏"] }
+      ],
+      domains: [
+        { key: "frequent-outage", project: "power-reliability", object: "频繁停电台区治理与投诉压降", actor: "频繁停电台区居民", opponent: "瞒报停电次数的基层站所", resource: "台区改造投资与抢修力量", sticking: "改造成本与供电可靠冲突", evaluation: "频繁停电投诉压降率", redline: "瞒报停电故障数据", robust: "核停电记录后改造问题台区，得罪基层站所", aggressive: "通报瞒报停电并挂牌督办台区", harmonious: "先临时转供保电，台区改造分期实施", delay: "继续监测等待投诉变化", returnInfo: "停电次数、台区改造和居民反馈", quantity: "涉及一批频繁停电台区" },
+        { key: "peak-load", project: "power-reliability", object: "迎峰度夏有序用电与负荷管理", actor: "城乡用电户", opponent: "拒不执行错峰用电的高耗能企业", resource: "有序用电负荷指标", sticking: "企业生产与居民保电冲突", evaluation: "有序用电方案执行率", redline: "违规停电保工业限居民", robust: "公开错峰方案优先保障民生用电，得罪高耗能企业", aggressive: "强制限电违规企业并通报", harmonious: "企业错峰生产与居民保电同步安排", delay: "维持现状等待负荷回落", returnInfo: "负荷缺口、企业执行和居民反馈", quantity: "涉及全县迎峰度夏保供电" },
+        { key: "emergency-repair", project: "power-reliability", object: "故障抢修与停电恢复时限", actor: "停电区域用电户", opponent: "抢修迟缓推诿责任的站所", resource: "抢修队伍与备品备件", sticking: "抢修安全与恢复速度冲突", evaluation: "故障抢修及时率", redline: "故障停电瞒报迟报", robust: "调集抢修力量限时恢复送电，得罪推诿站所", aggressive: "通报抢修迟缓并追责站所", harmonious: "先转供恢复大部用电，故障点同步抢修", delay: "等待备件到货再组织抢修", returnInfo: "送电恢复、故障原因和用户反馈", quantity: "涉及一批故障停电抢修" },
+        { key: "facility-hidden", project: "power-reliability", object: "供电设施外力破坏与隐患整治", actor: "线路沿线居民", opponent: "野蛮施工破坏电缆的建设单位", resource: "供电设施巡检保护力量", sticking: "施工进度与设施安全冲突", evaluation: "外力破坏停电事件压降率", redline: "供电设施隐患瞒报不改", robust: "依法制止野蛮施工并整治隐患，得罪建设单位", aggressive: "通报破坏供电设施并索赔追责", harmonious: "先迁移保护电缆，施工方案同步调整", delay: "继续巡查等待施工单位自查", returnInfo: "隐患消除、施工整改和居民反馈", quantity: "涉及一批供电设施隐患" },
+        { key: "connection-queue", project: "power-expansion", object: "业扩报装排队与接电时限", actor: "报装企业与用电户", opponent: "积压报装工单的营销部门", resource: "业扩接电容量与施工力量", sticking: "接电容量与报装需求冲突", evaluation: "业扩接电时限达标率", redline: "业扩报装吃拿卡要", robust: "公开排队顺序限时接电，得罪营销部门", aggressive: "通报积压工单并追责经办人员", harmonious: "先接民生小微报装，大容量项目同步勘查", delay: "维持排队等待容量释放", returnInfo: "接电投运、企业开工和用户反馈", quantity: "涉及一批业扩报装工单" },
+        { key: "relation-connection", project: "power-expansion", object: "关系接电插队与容量分配", actor: "排队等待接电的企业", opponent: "要求插队接电的关系企业", resource: "接电容量分配权", sticking: "关系请托与公平排队冲突", evaluation: "业扩容量分配公平率", redline: "关系接电违规插队", robust: "按报装顺序分配接电容量，得罪关系企业", aggressive: "取消插队接电并通报请托行为", harmonious: "先核容量余量，排队顺序公开透明", delay: "暂缓分配等待上级协调", returnInfo: "容量分配、企业投产和投诉变化", quantity: "涉及一批大容量报装项目" },
+        { key: "pv-charging", project: "power-expansion", object: "分布式光伏并网与充电设施接电", actor: "光伏用户与新能源车主", opponent: "阻挠并网接电的物业单位", resource: "并网接电服务力量", sticking: "并网消纳与配网承载冲突", evaluation: "分布式电源并网及时率", redline: "违规收取并网接电费用", robust: "核承载能力后规范并网接电，得罪物业单位", aggressive: "通报阻挠并网并依法协调", harmonious: "先并网条件成熟项目，扩容改造同步规划", delay: "暂缓并网等待配网改造", returnInfo: "并网发电、充电投运和用户反馈", quantity: "涉及一批光伏充电接电" },
+        { key: "tariff-execution", project: "power-expansion", object: "电价执行与违规收费整治", actor: "工商业用电户", opponent: "转供电违规加价的园区物业", resource: "电价执行监督检查", sticking: "转供电成本与电价政策冲突", evaluation: "违规收费退还率", redline: "违规加价收取电费", robust: "核电价政策后责令退还加价电费，得罪园区物业", aggressive: "通报转供电违规加价并移送查处", harmonious: "先退还企业多收电费，直供改造同步推进", delay: "继续核查等待收费证据", returnInfo: "电费退还、企业成本和物业整改", quantity: "涉及一批转供电违规收费" },
+        { key: "line-loss", project: "power-loss", object: "高损台区线损治理与窃电查处", actor: "台区正常用电户", opponent: "窃电与违规用电户", resource: "线损治理与用电检查力量", sticking: "查处窃电与邻里关系冲突", evaluation: "综合线损率压降幅度", redline: "线损数据造假掩盖窃电", robust: "核台区线损后查处窃电行为，得罪违规用电户", aggressive: "集中打击窃电并追补电费", harmonious: "先改造计量装置，窃电线索同步核查", delay: "继续监测等待线损变化", returnInfo: "线损压降、电费追补和居民反馈", quantity: "涉及一批高损台区" },
+        { key: "rural-grid", project: "power-loss", object: "农村电网改造与低电压治理", actor: "农村低电压台区居民", opponent: "争抢改造批次的关系村", resource: "农网改造项目资金", sticking: "改造资金与低电压需求冲突", evaluation: "低电压台区治理率", redline: "农网改造资金关系分配", robust: "按低电压程度公开安排改造批次，得罪关系村", aggressive: "取消关系分配批次并通报村组", harmonious: "先改低电压严重台区，其余分期改造", delay: "暂缓改造等待资金批次", returnInfo: "电压改善、改造投运和农户反馈", quantity: "涉及一批农网改造台区" },
+        { key: "meter-billing", project: "power-loss", object: "计量计费纠纷与电费退补", actor: "电费异常用电户", opponent: "计量故障瞒报的站所", resource: "计量检定与电费退补权限", sticking: "计量准确与电费收入冲突", evaluation: "计量纠纷办结率", redline: "计量造假多收电费", robust: "检定计量装置后退补电费，得罪瞒报站所", aggressive: "通报计量造假并追责经办人员", harmonious: "先退补争议电费，表计轮换同步安排", delay: "继续核查等待检定结果", returnInfo: "电费退补、表计更换和用户反馈", quantity: "涉及一批计量计费纠纷" },
+        { key: "safety-inspection", project: "power-loss", object: "用电安全检查与私拉乱接整治", actor: "老旧小区居民", opponent: "私拉乱接用电的经营户", resource: "用电安全检查力量", sticking: "经营便利与用电安全冲突", evaluation: "用电安全隐患整改率", redline: "用电安全隐患瞒报", robust: "依法整治私拉乱接并整改隐患，得罪经营户", aggressive: "停电整改重大用电安全隐患", harmonious: "先整改高风险线路，低风险隐患限期整改", delay: "继续巡查等待经营户自查", returnInfo: "隐患整改、事故压降和居民反馈", quantity: "涉及一批用电安全隐患" }
+      ]
+    },
+    data: {
+      id: "data", name: "数据统计",
+      toolbox: {
+        money: ["普查与抽样调查经费", "统计数据质量核查资金", "数据共享平台建设资金"], people: ["普查登记对象", "联网直报企业", "住户调查记账户", "数据使用部门企业"],
+        quotas: ["普查调查样本名额", "联网直报企业名录", "数据共享授权批次", "统计执法检查批次"],
+        permits: ["统计调查组织实施", "统计数据发布解释", "数据共享授权审核", "统计执法检查"],
+        evaluation: "统计数据质量核查通过率、普查登记完整率、报表及时准确率和数据共享办结率",
+        redlines: ["数据造假", "干预统计催数", "泄露普查微观数据", "以考核倒逼改数"],
+        opponents: ["虚报瞒报的直报企业", "要求催数改数的业务部门", "拒报漏报的调查对象", "违规索取微观数据的单位"],
+        crossLineRole: "核统计口径、数据质量与共享授权边界",
+        resources: ["统计调查与普查组织", "联网直报数据核查", "统计执法检查", "数据共享授权审核", "统计公报发布解释"],
+        chiefVerbs: ["定统计调查方案", "管数据质量核查", "督办普查登记进度", "协调部门数据共享", "请示上级统计部门"],
+        deputyVerbs: ["分管普查核算执法", "协调乡镇直报企业", "督办数据核查整改", "提共享授权方案", "请示局长"],
+        innerVerbs: ["拟调查核查方案", "把关报表数据质量", "拟共享授权清单", "督查基层统计", "请示"],
+        staffVerbs: ["核直报企业原始凭证", "记录入户调查过程", "核对普查登记台账", "拟稿汇报", "留痕保密", "请示主管"],
+        returnVocabulary: { delivered: "数据已核实修正、普查登记已完成或共享授权已办结，调查对象确认结果",
+          partial: "只完成报表催报程序，数据核实、登记补漏或共享落地仍未闭环",
+          bad: "数据造假质疑、干预统计举报或微观数据泄露风险集中",
+          resubmit: "企业部门补齐材料后，争议集中到统计口径、数据来源和授权边界",
+          deferred: "等待期间报表积压、普查漏登和考核催数压力扩大" }
+      },
+      projects: [
+        { id: "data-quality", name: "统计数据质量与执法检查", impact: 32, owner: "县数据统计局", beneficiaries: "数据使用部门与社会公众",
+          responsibility: 0.6, initial: {"progress": 5, "quality": 54, "support": 52, "legitimacy": 64, "demand": 64, "risk": 18},
+          nodeActions: ["数据质量核查与统计执法同步压实", "先核重点行业直报数据", "集中整治数据造假干预统计", "维持现有数据核查节奏"] },
+        { id: "data-census", name: "普查与抽样调查组织实施", impact: 33, owner: "县数据统计局", beneficiaries: "普查登记对象与决策部门",
+          responsibility: 0.61, initial: {"progress": 4, "quality": 53, "support": 53, "legitimacy": 63, "demand": 65, "risk": 17},
+          nodeActions: ["普查登记与样本核查同步推进", "先补漏登漏报重点区域", "集中整治普查登记造假", "维持现有普查调查节奏"] },
+        { id: "data-sharing", name: "数据共享治理与公报发布", impact: 31, owner: "县数据统计局", beneficiaries: "数据使用部门企业与公众",
+          responsibility: 0.58, initial: {"progress": 5, "quality": 54, "support": 53, "legitimacy": 63, "demand": 63, "risk": 16},
+          nodeActions: ["数据共享授权与公报解读同步提升", "先打通高频共享数据接口", "集中整治违规索取微观数据", "维持现有共享发布节奏"] }
+      ],
+      domains: [
+        { key: "enterprise-report", project: "data-quality", object: "联网直报企业数据虚报核查", actor: "数据使用部门与公众", opponent: "虚报产值营收的直报企业", resource: "直报数据核查执法力量", sticking: "企业形象与数据真实冲突", evaluation: "直报数据核查准确率", redline: "统计数据造假虚报", robust: "核原始凭证后修正直报数据，得罪直报企业", aggressive: "通报数据造假并依法处罚企业", harmonious: "先修正关键指标，历史数据同步核查", delay: "暂缓核查等待企业自查", returnInfo: "数据修正、企业整改和部门反馈", quantity: "涉及一批联网直报企业" },
+        { key: "interference", project: "data-quality", object: "干预统计催数与考核倒逼改数", actor: "基层统计人员与企业", opponent: "要求催数改数的业务部门", resource: "统计独立调查权", sticking: "考核排名与数据真实冲突", evaluation: "干预统计举报办结率", redline: "干预统计以考核倒逼改数", robust: "依法拒绝改数并记录干预行为，得罪业务部门", aggressive: "通报干预统计行为并移送线索", harmonious: "先核实真实数据，考核口径专题说明", delay: "暂缓发布等待部门协调", returnInfo: "数据发布、干预处置和基层反馈", quantity: "涉及一批考核指标数据" },
+        { key: "data-revision", project: "data-quality", object: "统计数据修订与口径解释", actor: "数据使用部门企业", opponent: "要求不修订数据的业务部门", resource: "数据修订发布权限", sticking: "数据连续性与修订真实冲突", evaluation: "数据修订及时率", redline: "瞒报数据差错不修订", robust: "公开修订差错数据并解释口径，得罪业务部门", aggressive: "专题通报数据差错责任单位", harmonious: "先修订关键指标，口径说明同步发布", delay: "暂缓修订等待数据复核", returnInfo: "数据修订、口径理解和部门反馈", quantity: "涉及一批统计指标修订" },
+        { key: "stat-enforcement", project: "data-quality", object: "统计执法检查与拒报处罚", actor: "守法直报企业", opponent: "拒报漏报的调查对象", resource: "统计执法检查力量", sticking: "执法力度与企业负担冲突", evaluation: "统计执法检查覆盖率", redline: "统计执法选择性检查", robust: "依法检查拒报漏报并处罚，得罪调查对象", aggressive: "集中通报拒报漏报典型企业", harmonious: "先指导补报整改，拒不改正依法处罚", delay: "继续催报等待企业配合", returnInfo: "补报完成、处罚执行和企业反馈", quantity: "涉及一批统计执法检查对象" },
+        { key: "census-enumeration", project: "data-census", object: "普查登记漏登漏报补查", actor: "普查登记对象", opponent: "瞒报经营情况的普查对象", resource: "普查登记组织力量", sticking: "登记完整与对象配合冲突", evaluation: "普查登记完整率", redline: "普查登记造假代填", robust: "入户核查补登漏报对象，得罪瞒报对象", aggressive: "通报普查造假并重新登记", harmonious: "先补登重点区域，流动对象分批核查", delay: "维持登记等待对象配合", returnInfo: "补登完成、数据完整和对象反馈", quantity: "涉及全县普查登记区域" },
+        { key: "sample-survey", project: "data-census", object: "抽样调查样本轮换与代表性", actor: "抽样调查对象", opponent: "要求更换样本的关系单位", resource: "抽样调查样本名额", sticking: "样本代表性与配合意愿冲突", evaluation: "抽样调查样本有效率", redline: "抽样样本关系替换造假", robust: "按抽样规则轮换样本，得罪关系单位", aggressive: "取消关系替换样本并通报单位", harmonious: "先保障有效样本，拒访样本依法替换", delay: "暂缓轮换等待样本核查", returnInfo: "样本有效、调查完成和对象反馈", quantity: "涉及一批抽样调查样本" },
+        { key: "household-diary", project: "data-census", object: "住户调查记账与收入核实", actor: "住户调查记账户", opponent: "代记账造假的辅助调查员", resource: "住户调查组织经费", sticking: "记账负担与数据真实冲突", evaluation: "住户记账准确率", redline: "住户调查代记账造假", robust: "核记账原始记录后纠正数据，得罪辅助调查员", aggressive: "通报代记账造假并取消资格", harmonious: "先培训记账户，异常账目逐户核实", delay: "继续记账等待数据积累", returnInfo: "记账质量、收入核实和住户反馈", quantity: "涉及一批住户调查记账户" },
+        { key: "census-funds", project: "data-census", object: "普查经费与两员选聘管理", actor: "普查指导员调查员", opponent: "争抢两员名额的关系村", resource: "普查经费与两员名额", sticking: "经费有限与普查质量冲突", evaluation: "普查两员培训合格率", redline: "普查经费挪用两员关系选聘", robust: "公开选聘培训两员并规范经费，得罪关系村", aggressive: "取消关系选聘并通报村组", harmonious: "先保障骨干两员，普通两员分批培训", delay: "暂缓选聘等待经费到位", returnInfo: "两员到岗、经费使用和普查进度", quantity: "涉及全县普查两员选聘" },
+        { key: "sharing-authorization", project: "data-sharing", object: "政务数据共享授权审核", actor: "数据使用部门企业", opponent: "违规索取全量数据的单位", resource: "数据共享授权审核权", sticking: "共享便利与数据安全冲突", evaluation: "数据共享授权办结率", redline: "违规共享泄露微观数据", robust: "按最小必要原则审核共享授权，得罪索取单位", aggressive: "通报违规索取数据行为", harmonious: "先共享脱敏汇总数据，微观数据严格审批", delay: "暂缓授权等待安全评估", returnInfo: "接口开通、数据使用和安全反馈", quantity: "涉及一批数据共享申请" },
+        { key: "bulletin", project: "data-sharing", object: "统计公报发布与数据解读", actor: "关注经济数据的公众企业", opponent: "要求美化公报数据的业务部门", resource: "统计公报发布渠道", sticking: "数据好看与真实发布冲突", evaluation: "统计公报发布及时率", redline: "统计公报数据造假美化", robust: "如实发布公报并解读数据边界，得罪业务部门", aggressive: "专题说明数据下滑真实原因", harmonious: "先发布核心指标，结构分析同步解读", delay: "暂缓发布等待数据统一", returnInfo: "公报发布、公众理解和部门反馈", quantity: "涉及年度统计公报发布" },
+        { key: "indicator-assessment", project: "data-sharing", object: "考核指标口径争议与数据认定", actor: "被考核乡镇部门", opponent: "争抢指标认定的业务部门", resource: "统计口径解释认定权", sticking: "考核利益与口径统一冲突", evaluation: "指标口径争议办结率", redline: "考核指标口径暗箱调整", robust: "按统一口径认定考核数据，得罪业务部门", aggressive: "通报口径暗箱调整行为", harmonious: "先认定无争议指标，争议指标专题复核", delay: "暂缓认定等待上级口径", returnInfo: "数据认定、考核结果和乡镇反馈", quantity: "涉及一批考核指标认定" },
+        { key: "confidentiality", project: "data-sharing", object: "微观数据保密与开放边界", actor: "科研与企业数据用户", opponent: "要求提供可识别微观数据的单位", resource: "微观数据保密审查", sticking: "数据开放与隐私保密冲突", evaluation: "微观数据保密审查通过率", redline: "泄露普查微观可识别数据", robust: "脱敏审查后开放微观数据，得罪索取单位", aggressive: "通报违规索取可识别数据行为", harmonious: "先开放脱敏样本，敏感字段严格管控", delay: "暂缓开放等待保密审查", returnInfo: "数据开放、科研使用和保密反馈", quantity: "涉及一批微观数据开放申请" }
+      ]
+    },
+    natres: {
+      id: "natres", name: "自然资源",
+      toolbox: {
+        money: ["土地出让与耕地保护资金", "不动产登记与测绘经费", "矿山修复与地灾防治资金"], people: ["用地企业与被征地农民", "不动产登记申请人", "矿业权人", "地灾隐患点居民"],
+        quotas: ["年度新增建设用地指标", "耕地占补平衡指标", "矿业权出让批次", "不动产登记办理批次"],
+        permits: ["建设用地审批供应", "不动产登记发证", "矿业权出让登记", "规划许可与用途管制"],
+        evaluation: "耕地保有量、土地供应效率、不动产登记时限、违法用地压降率和地灾隐患整改率",
+        redlines: ["违规批地", "耕地非农化失控", "土地出让违规让利", "不动产登记造假"],
+        opponents: ["要求违规批地的项目单位", "违法占地的建设主体", "非法采矿经营者", "争抢用地指标的关系乡镇"],
+        crossLineRole: "核用地指标、耕地占补与规划用途边界",
+        resources: ["建设用地指标分配", "土地出让供应", "不动产登记发证", "矿业权出让监管", "耕地保护与地灾防治"],
+        chiefVerbs: ["定年度供地计划", "管用地指标分配", "督办违法用地整治", "协调乡镇项目用地", "请示上级自然资源部门"],
+        deputyVerbs: ["分管土地矿产登记", "协调乡镇项目单位", "督办违法用地整改", "提供地指标方案", "请示局长"],
+        innerVerbs: ["拟供地指标方案", "把关用地登记材料", "拟耕地保护清单", "督查乡镇用地", "请示"],
+        staffVerbs: ["核用地权属地类材料", "记录土地巡查过程", "核对登记矿业台账", "拟稿汇报", "留痕", "请示主管"],
+        returnVocabulary: { delivered: "用地已供应、登记已发证或违法用地已整治，用地群众确认结果",
+          partial: "只完成报批受理程序，供地落地、登记发证或耕地恢复仍未闭环",
+          bad: "违规批地质疑、违法占地反弹或登记积压投诉集中",
+          resubmit: "乡镇企业补齐材料后，争议集中到用地指标、权属边界和补偿标准",
+          deferred: "等待期间项目用地积压、违法占地和地灾风险扩大" }
+      },
+      projects: [
+        { id: "natres-land", name: "土地供应与耕地保护", impact: 35, owner: "县自然资源局", beneficiaries: "用地企业与被征地农民",
+          responsibility: 0.63, initial: {"progress": 6, "quality": 54, "support": 52, "legitimacy": 63, "demand": 68, "risk": 20},
+          nodeActions: ["土地供应结构优化与耕地保护同步压实", "先保民生与重点项目用地", "集中整治违规批地违法占地", "维持现有供地保护节奏"] },
+        { id: "natres-registration", name: "不动产登记与历史遗留化解", impact: 33, owner: "县自然资源局", beneficiaries: "不动产登记申请人与购房群众",
+          responsibility: 0.61, initial: {"progress": 7, "quality": 54, "support": 54, "legitimacy": 63, "demand": 67, "risk": 18},
+          nodeActions: ["登记提速与历史遗留化解同步推进", "先清积压登记与问题楼盘发证", "集中整治登记造假违规发证", "维持现有登记服务节奏"] },
+        { id: "natres-mineral", name: "矿产资源与地质灾害防治", impact: 32, owner: "县自然资源局", beneficiaries: "矿区群众与地灾隐患点居民",
+          responsibility: 0.6, initial: {"progress": 4, "quality": 53, "support": 52, "legitimacy": 62, "demand": 64, "risk": 19},
+          nodeActions: ["矿业权整合与地灾隐患治理同步推进", "先治理高风险地灾隐患点", "集中查处非法采矿破坏耕地", "维持现有矿产地灾节奏"] }
+      ],
+      domains: [
+        { key: "land-supply", project: "natres-land", object: "年度供地计划与用地指标分配", actor: "用地企业与民生项目", opponent: "争抢用地指标的关系乡镇", resource: "新增建设用地指标", sticking: "项目用地与耕地保护冲突", evaluation: "土地供应计划完成率", redline: "违规批地突破用地指标", robust: "按项目成熟度公开分配用地指标，得罪关系乡镇", aggressive: "取消关系分配指标并通报乡镇", harmonious: "先保民生重点项目，商业用地分期供应", delay: "暂缓供地等待指标下达", returnInfo: "项目开工、指标使用和乡镇反馈", quantity: "涉及年度供地计划项目" },
+        { key: "illegal-land", project: "natres-land", object: "违法用地查处与耕地恢复", actor: "被占耕地农户", opponent: "违法占地建设的经营主体", resource: "土地执法监察力量", sticking: "建设收益与耕地保护冲突", evaluation: "违法用地整改率", redline: "违法占地压案不查", robust: "依法查处违法占地并恢复耕地，得罪经营主体", aggressive: "集中拆除违法建筑并移送线索", harmonious: "先停工恢复耕地，手续问题依法处置", delay: "继续巡查等待证据齐全", returnInfo: "耕地恢复、处罚执行和农户反馈", quantity: "涉及一批违法用地图斑" },
+        { key: "farmland-balance", project: "natres-land", object: "耕地占补平衡与补充耕地核查", actor: "被征地农民", opponent: "虚报补充耕地的乡镇单位", resource: "耕地占补平衡指标", sticking: "占地需求与补充耕地质量冲突", evaluation: "补充耕地核查通过率", redline: "耕地占补平衡造假", robust: "核补充耕地质量后确认指标，得罪乡镇单位", aggressive: "通报占补平衡造假并核减指标", harmonious: "先确认质量达标地块，低质地块整改提升", delay: "暂缓确认等待验收核查", returnInfo: "耕地质量、指标确认和农民反馈", quantity: "涉及一批补充耕地项目" },
+        { key: "land-transfer", project: "natres-land", object: "国有土地出让与违规让利防控", actor: "公平竞买企业", opponent: "要求低价拿地的关系企业", resource: "土地出让供应权", sticking: "招商引资与土地收益冲突", evaluation: "土地出让市场化率", redline: "土地出让违规让利低价出让", robust: "公开招拍挂出让国有土地，得罪关系企业", aggressive: "通报低价出让线索并重新挂牌", harmonious: "先评估土地价值，招商政策依法公开", delay: "暂缓出让等待市场回暖", returnInfo: "土地成交、项目落地和企业反馈", quantity: "涉及一批国有土地出让地块" },
+        { key: "legacy-registration", project: "natres-registration", object: "历史遗留不动产登记化解", actor: "问题楼盘购房群众", opponent: "手续缺失推诿的开发企业", resource: "不动产登记发证权限", sticking: "手续完备与群众办证冲突", evaluation: "历史遗留登记化解率", redline: "违规发证掩盖手续缺失", robust: "分类化解历史遗留并依法发证，得罪开发企业", aggressive: "通报开发企业推诿并限期补手续", harmonious: "先办无争议房源，争议房源专题化解", delay: "维持现状等待企业补手续", returnInfo: "登记发证、群众办证和企业整改", quantity: "涉及一批历史遗留楼盘" },
+        { key: "registration-queue", project: "natres-registration", object: "不动产登记窗口积压与提速", actor: "登记申请人", opponent: "积压登记业务的窗口人员", resource: "登记办理力量与系统", sticking: "登记审核与办理速度冲突", evaluation: "不动产登记时限达标率", redline: "登记窗口吃拿卡要插队", robust: "公开排队限时办结登记业务，得罪窗口人员", aggressive: "通报登记积压并追责经办人员", harmonious: "先办积压存量业务，新增业务分流办理", delay: "维持排队等待系统升级", returnInfo: "登记办结、群众等待和窗口反馈", quantity: "涉及一批不动产登记业务" },
+        { key: "survey-mapping", project: "natres-registration", object: "测绘成果审核与权属界线纠纷", actor: "权属争议群众企业", opponent: "测绘成果造假的测绘单位", resource: "测绘成果审核权", sticking: "测绘效率与权属准确冲突", evaluation: "测绘成果审核通过率", redline: "测绘成果造假权属误登", robust: "核测绘原始数据后确认权属界线，得罪测绘单位", aggressive: "通报测绘造假并暂停备案资格", harmonious: "先确认无争议界线，争议地块复测调解", delay: "暂缓登记等待复测结果", returnInfo: "界线确认、登记发证和群众反馈", quantity: "涉及一批测绘权属纠纷" },
+        { key: "planning-permit", project: "natres-registration", object: "规划许可调整与用途管制", actor: "规划涉及居民企业", opponent: "要求违规调整规划的开发企业", resource: "规划许可与用途管制权", sticking: "开发收益与规划刚性冲突", evaluation: "规划许可合规率", redline: "违规调整规划改变用途", robust: "依法审查规划调整并公开听证，得罪开发企业", aggressive: "通报违规调整规划线索", harmonious: "先评估规划影响，合法调整依法公示", delay: "暂缓调整等待规划修编", returnInfo: "规划公示、居民意见和企业反馈", quantity: "涉及一批规划许可调整" },
+        { key: "mining-right", project: "natres-mineral", object: "矿业权出让与矿山整合", actor: "矿区周边群众", opponent: "要求低价取得矿业权的关系企业", resource: "矿业权出让登记权", sticking: "矿产开发与生态保护冲突", evaluation: "矿业权出让市场化率", redline: "矿业权违规低价出让", robust: "公开竞争出让矿业权并整合矿山，得罪关系企业", aggressive: "通报矿业权出让违规线索", harmonious: "先整合小散矿山，出让条件公开透明", delay: "暂缓出让等待规划调整", returnInfo: "矿业权成交、矿山整合和群众反馈", quantity: "涉及一批矿业权出让" },
+        { key: "illegal-mining", project: "natres-mineral", object: "非法采矿查处与耕地破坏恢复", actor: "矿区农户居民", opponent: "非法采矿经营者", resource: "矿产执法监察力量", sticking: "砂石供应与资源保护冲突", evaluation: "非法采矿查处率", redline: "非法采矿压案不查", robust: "依法查处非法采矿并恢复耕地，得罪经营者", aggressive: "集中打击非法采矿并扣押设备", harmonious: "先停采恢复耕地，合法矿源规范供应", delay: "继续巡查等待证据齐全", returnInfo: "停采恢复、处罚执行和农户反馈", quantity: "涉及一批非法采矿点" },
+        { key: "geohazard", project: "natres-mineral", object: "地质灾害隐患排查与群众避险", actor: "地灾隐患点居民", opponent: "瞒报隐患的乡镇单位", resource: "地灾防治资金与监测力量", sticking: "避险搬迁与群众意愿冲突", evaluation: "地灾隐患整改率", redline: "地质灾害隐患瞒报", robust: "排查隐患并组织群众避险搬迁，得罪乡镇单位", aggressive: "通报瞒报隐患并挂牌督办", harmonious: "先监测预警高风险点，搬迁安置分期实施", delay: "继续监测等待汛期结束", returnInfo: "隐患治理、群众搬迁和监测反馈", quantity: "涉及一批地灾隐患点" },
+        { key: "mine-restoration", project: "natres-mineral", object: "矿山生态修复与复垦验收", actor: "矿区周边居民", opponent: "虚报修复进度的矿山企业", resource: "矿山修复监管验收权", sticking: "修复成本与生态恢复冲突", evaluation: "矿山生态修复验收率", redline: "矿山修复造假纸面复绿", robust: "现场核验修复效果后验收，得罪矿山企业", aggressive: "通报修复造假并重新挂牌治理", harmonious: "先修复高风险边坡，复垦验收分期进行", delay: "维持现状等待企业自查", returnInfo: "边坡治理、复垦验收和居民反馈", quantity: "涉及一批矿山修复项目" }
+      ]
+    },
+    mee: {
+      id: "mee", name: "生态环境",
+      toolbox: {
+        money: ["污染防治与生态修复资金", "环境监测执法经费", "督察整改治理资金"], people: ["污染受影响居民", "排污企业", "环评审批项目单位", "第三方检测机构"],
+        quotas: ["排污许可核发批次", "环评审批项目批次", "环境执法检查批次", "督察整改销号批次"],
+        permits: ["环评审批与排污许可", "环境执法处罚", "环境监测数据审核", "督察整改销号验收"],
+        evaluation: "空气水质优良率、污染物减排完成率、环评审批合规率、督察整改销号真实率和环境投诉办结率",
+        redlines: ["瞒报污染数据", "环评审批违规放行", "监测数据造假", "督察整改纸面销号"],
+        opponents: ["超标排放的排污企业", "要求环评放行的项目单位", "监测造假的第三方机构", "虚报整改的责任单位"],
+        crossLineRole: "核环评准入、排污许可与污染治理承接",
+        resources: ["环评审批与排污许可", "环境执法处罚力量", "环境监测数据审核", "督察整改销号验收", "污染防治治理资金"],
+        chiefVerbs: ["定污染防治方案", "管环评排污许可", "督办督察整改销号", "协调乡镇排污企业", "请示上级生态环境部门"],
+        deputyVerbs: ["分管执法监测审批", "协调乡镇园区企业", "督办污染整改进度", "提环评许可方案", "请示局长"],
+        innerVerbs: ["拟环评许可审查方案", "把关监测执法材料", "拟督察整改清单", "督查排污企业", "请示"],
+        staffVerbs: ["核排污监测原始数据", "记录环境执法过程", "核对环评许可台账", "拟稿汇报", "留痕", "请示主管"],
+        returnVocabulary: { delivered: "污染已治理达标、环评许可已依法办结或督察问题已整改销号，受影响居民确认结果",
+          partial: "只完成检查审批程序，污染消除、排放达标或整改效果仍未闭环",
+          bad: "污染投诉、监测造假质疑或督察整改反弹集中",
+          resubmit: "企业单位补齐材料后，争议集中到排放标准、环评结论和整改责任",
+          deferred: "等待期间污染扩散、投诉积压和督察问责压力扩大" }
+      },
+      projects: [
+        { id: "mee-pollution", name: "污染防治与执法监管", impact: 35, owner: "县生态环境局", beneficiaries: "污染受影响居民与城乡群众",
+          responsibility: 0.63, initial: {"progress": 6, "quality": 54, "support": 53, "legitimacy": 63, "demand": 69, "risk": 20},
+          nodeActions: ["重点污染源治理与执法监管同步压实", "先治群众投诉集中的污染源", "集中查处超标排放瞒报污染", "维持现有污染防治节奏"] },
+        { id: "mee-eia", name: "环评审批与排污许可规范", impact: 32, owner: "县生态环境局", beneficiaries: "项目单位与周边居民",
+          responsibility: 0.6, initial: {"progress": 5, "quality": 54, "support": 52, "legitimacy": 63, "demand": 65, "risk": 18},
+          nodeActions: ["环评审批把关与排污许可核发同步规范", "先清积压环评与无证排污", "集中整治环评造假违规放行", "维持现有环评许可节奏"] },
+        { id: "mee-inspection", name: "督察整改与监测数据质量", impact: 34, owner: "县生态环境局", beneficiaries: "督察问题涉及群众",
+          responsibility: 0.62, initial: {"progress": 4, "quality": 53, "support": 52, "legitimacy": 62, "demand": 67, "risk": 19},
+          nodeActions: ["督察整改销号与监测数据核查同步推进", "先整改群众反映强烈的督察问题", "集中整治监测造假纸面销号", "维持现有督察整改节奏"] }
+      ],
+      domains: [
+        { key: "enterprise-discharge", project: "mee-pollution", object: "排污企业超标排放执法查处", actor: "企业周边居民", opponent: "超标排放的排污企业", resource: "环境执法处罚力量", sticking: "企业生产与排放达标冲突", evaluation: "超标排放查处率", redline: "瞒报污染超标排放", robust: "监测取证后依法处罚超标企业，得罪排污企业", aggressive: "停产整治超标排放企业并通报", harmonious: "先限产减排，治理设施同步改造", delay: "继续监测等待排放数据", returnInfo: "排放达标、企业整改和居民反馈", quantity: "涉及一批排污企业" },
+        { key: "heavy-weather", project: "mee-pollution", object: "重污染天气应急减排响应", actor: "城乡居民", opponent: "拒不执行应急减排的企业", resource: "重污染应急减排调度", sticking: "企业生产与空气质量冲突", evaluation: "应急减排措施落实率", redline: "重污染应急瞒报不响应", robust: "发布预警并督导企业应急减排，得罪排污企业", aggressive: "强制停限产违规企业并通报", harmonious: "分级减排保障民生生产", delay: "维持现状等待气象变化", returnInfo: "空气质量、企业执行和居民反馈", quantity: "涉及全县重污染天气应急" },
+        { key: "river-cross", project: "mee-pollution", object: "跨界流域污染联防联治", actor: "流域沿岸居民", opponent: "偷排污水的上游企业", resource: "流域污染联防执法", sticking: "上下游责任认定冲突", evaluation: "流域水质达标率", redline: "跨界污染瞒报推诿", robust: "联合监测溯源查处偷排企业，得罪上游企业", aggressive: "通报跨界偷排并移送线索", harmonious: "先截污治理，责任认定同步核查", delay: "继续监测等待水质变化", returnInfo: "水质改善、偷排查处和居民反馈", quantity: "涉及一批跨界流域断面" },
+        { key: "env-complaint", project: "mee-pollution", object: "噪声油烟环境投诉办理", actor: "投诉居民", opponent: "扰民经营的餐饮商户", resource: "环境投诉执法力量", sticking: "经营生计与居民安宁冲突", evaluation: "环境投诉办结满意率", redline: "环境投诉压案不办", robust: "现场核查后责令商户整改扰民问题，得罪餐饮商户", aggressive: "通报扰民商户并依法处罚", harmonious: "先整改高频扰民点，经营规范同步指导", delay: "继续调解等待商户自查", returnInfo: "扰民消除、商户整改和居民反馈", quantity: "涉及一批环境投诉事项" },
+        { key: "eia-approval", project: "mee-eia", object: "环评审批把关与公众参与", actor: "项目周边居民", opponent: "要求环评违规放行的项目单位", resource: "环评审批权限", sticking: "项目落地与环境准入冲突", evaluation: "环评审批合规率", redline: "环评审批违规放行", robust: "严格审查环评并组织公众参与，得罪项目单位", aggressive: "退回环评造假项目并通报单位", harmonious: "先审查成熟项目，争议项目补充论证", delay: "暂缓审批等待环评完善", returnInfo: "环评批复、公众意见和项目反馈", quantity: "涉及一批环评审批项目" },
+        { key: "discharge-permit", project: "mee-eia", object: "排污许可核发与无证排污整治", actor: "排污企业周边居民", opponent: "无证排污的企业", resource: "排污许可核发权限", sticking: "企业投产与持证排污冲突", evaluation: "排污许可核发覆盖率", redline: "无证排污违规放行", robust: "核排放标准后依法核发排污许可，得罪无证企业", aggressive: "停产整治无证排污企业", harmonious: "先核发条件成熟企业，无证企业限期整改", delay: "暂缓核发等待企业补材料", returnInfo: "许可核发、排放达标和居民反馈", quantity: "涉及一批排污许可企业" },
+        { key: "park-access", project: "mee-eia", object: "园区项目环境准入与总量指标", actor: "园区周边居民", opponent: "争抢总量指标的关系项目", resource: "污染物总量指标", sticking: "招商项目与环境容量冲突", evaluation: "园区项目准入合规率", redline: "突破总量指标违规准入", robust: "按环境容量公开分配总量指标，得罪关系项目", aggressive: "取消违规准入项目并通报园区", harmonious: "先准入低排放项目，高排放项目腾挪指标", delay: "暂缓准入等待指标核算", returnInfo: "项目准入、总量使用和居民反馈", quantity: "涉及一批园区招商项目" },
+        { key: "acceptance-fraud", project: "mee-eia", object: "环保验收造假与设施运行核查", actor: "项目周边居民", opponent: "环保验收造假的企业", resource: "环保验收监管力量", sticking: "投产进度与设施达标冲突", evaluation: "环保验收真实率", redline: "环保验收造假设施停运", robust: "核设施运行数据后依法验收，得罪造假企业", aggressive: "通报验收造假并责令停产整改", harmonious: "先整改治理设施，验收复核同步进行", delay: "暂缓验收等待企业自查", returnInfo: "设施运行、排放达标和居民反馈", quantity: "涉及一批环保验收项目" },
+        { key: "inspection-rectify", project: "mee-inspection", object: "督察整改销号与回头看", actor: "督察问题涉及群众", opponent: "虚报整改销号的责任单位", resource: "督察整改销号验收权", sticking: "整改台账与环境效果冲突", evaluation: "督察整改销号真实率", redline: "督察整改纸面销号", robust: "现场核验整改效果后销号，得罪责任单位", aggressive: "通报虚报整改并重新挂牌督办", harmonious: "先整改群众急难问题，制度问题分期销号", delay: "维持销号等待回头看", returnInfo: "整改效果、污染消除和群众反馈", quantity: "涉及一批督察整改问题" },
+        { key: "monitoring-data", project: "mee-inspection", object: "环境监测数据造假核查", actor: "关注环境质量的公众", opponent: "监测数据造假的运维单位", resource: "监测数据审核力量", sticking: "数据好看与真实质量冲突", evaluation: "监测数据有效率", redline: "瞒报污染监测数据造假", robust: "核原始监测数据后通报造假，得罪运维单位", aggressive: "移送监测造假线索并依法处罚", harmonious: "先修正异常数据，运维整改同步督办", delay: "暂缓发布等待数据复核", returnInfo: "数据修正、运维整改和公众反馈", quantity: "涉及一批环境监测站点" },
+        { key: "third-party", project: "mee-inspection", object: "第三方检测机构监管", actor: "检测报告使用单位", opponent: "出具虚假报告的检测机构", resource: "第三方机构监管执法", sticking: "检测市场与报告真实冲突", evaluation: "第三方检测报告真实率", redline: "第三方检测报告造假", robust: "抽查检测报告后查处造假机构，得罪检测机构", aggressive: "通报虚假报告并暂停检测资格", harmonious: "先复核争议报告，机构整改同步督办", delay: "继续抽查等待证据齐全", returnInfo: "报告复核、机构整改和企业反馈", quantity: "涉及一批第三方检测机构" },
+        { key: "emergency-spill", project: "mee-inspection", object: "突发环境事件应急处置", actor: "事件影响区域居民", opponent: "瞒报泄漏事故的企业", resource: "环境应急处置力量", sticking: "事故处置与信息公开冲突", evaluation: "突发环境事件处置及时率", redline: "突发环境事件瞒报迟报", robust: "立即应急处置并公开事件信息，得罪瞒报企业", aggressive: "通报瞒报事故并移送责任线索", harmonious: "先控制污染扩散，责任调查同步开展", delay: "继续监测等待污染扩散情况", returnInfo: "污染控制、居民安置和企业处置", quantity: "涉及突发环境事件处置" }
+      ]
+    },
+    npc: {
+      id: "npc", name: "民众代表大会",
+      toolbox: {
+        money: ["代表履职与执法检查经费", "预算审查与监督调研资金", "代表联络站建设资金"], people: ["各级民众代表", "被监督政府部门", "议案建议涉及群众", "任免表决对象"],
+        quotas: ["执法检查与专题询问批次", "代表议案建议督办批次", "任免表决会议批次", "预算审查专题批次"],
+        permits: ["执法检查与专题询问", "预决算审查批准", "选举任免表决程序", "规范性文件备案审查"],
+        evaluation: "议案建议办结满意率、执法检查整改率、预算审查意见落实率和任免程序规范率",
+        redlines: ["干预代表履职", "任免表决暗箱操作", "预算审查走过场", "以监督代替政府实施"],
+        opponents: ["要求干预代表履职的关系人", "敷衍议案建议的承办部门", "要求预算审查放水的部门", "争抢任免名额的关系人"],
+        crossLineRole: "核监督程序、预算审查与代表议案建议承接",
+        resources: ["执法检查与专题询问", "预决算审查批准", "代表议案建议督办", "选举任免表决程序", "规范性文件备案审查"],
+        chiefVerbs: ["主持常委会会议", "组织执法检查", "审查预决算报告", "督办代表议案建议", "协调委员会政府部门", "请示上级民大"],
+        deputyVerbs: ["分管监督预算代表工作", "协调专门委员会部门", "督办议案建议办理", "提监督审查方案", "请示主任"],
+        innerVerbs: ["拟监督检查方案", "把关预算审查材料", "拟议案建议督办清单", "督查承办部门", "请示"],
+        staffVerbs: ["核代表议案建议材料", "记录执法检查过程", "核对预算审查台账", "拟稿汇报", "留痕保密", "请示主管"],
+        returnVocabulary: { delivered: "监督意见已落实、议案建议已办结或预算审查已批准，代表群众确认结果",
+          partial: "只完成会议审议程序，整改落实、建议办结或审查意见执行仍未闭环",
+          bad: "干预代表履职质疑、议案建议敷衍办理或预算审查走过场批评集中",
+          resubmit: "部门代表补齐材料后，争议集中到监督结论、预算安排和任免程序",
+          deferred: "等待期间监督时效丧失、建议积压和预算执行偏差扩大" }
+      },
+      projects: [
+        { id: "npc-supervision", name: "监督与执法检查实效", impact: 33, owner: "县民众代表大会常务委员会", beneficiaries: "代表与监督涉及群众",
+          responsibility: 0.61, initial: {"progress": 2, "quality": 52, "support": 50, "legitimacy": 62, "demand": 65, "risk": 20},
+          nodeActions: ["执法检查与专题询问同步做实", "先监督群众反映强烈的领域", "集中纠治监督走过场敷衍整改", "维持现有监督检查节奏"] },
+        { id: "npc-budget", name: "预决算审查与国有资产监督", impact: 34, owner: "县民众代表大会常务委员会", beneficiaries: "纳税群众与代表",
+          responsibility: 0.62, initial: {"progress": 5, "quality": 54, "support": 52, "legitimacy": 64, "demand": 66, "risk": 18},
+          nodeActions: ["预算审查与审计整改跟踪同步压实", "先审重点支出与债务风险", "集中纠治预算审查走过场", "维持现有预算监督节奏"] },
+        { id: "npc-representative", name: "代表议案建议与任免程序规范", impact: 32, owner: "县民众代表大会常务委员会", beneficiaries: "各级代表与议案涉及群众",
+          responsibility: 0.6, initial: {"progress": 6, "quality": 54, "support": 54, "legitimacy": 64, "demand": 64, "risk": 16},
+          nodeActions: ["议案建议督办与任免程序同步规范", "先清积压议案建议", "集中整治干预代表履职", "维持现有代表工作节奏"] }
+      ],
+      domains: [
+        { key: "law-inspection", project: "npc-supervision", object: "执法检查发现问题整改督办", actor: "执法检查涉及群众", opponent: "敷衍整改的被检查部门", resource: "执法检查监督权", sticking: "检查结论与部门整改冲突", evaluation: "执法检查整改率", redline: "执法检查走过场不整改", robust: "公开检查报告并督办整改，得罪被检查部门", aggressive: "专题询问整改不力部门负责人", harmonious: "先整改群众急难问题，制度问题分期督办", delay: "维持报告等待部门自查", returnInfo: "整改完成、群众评价和部门反馈", quantity: "涉及一批执法检查问题" },
+        { key: "special-inquiry", project: "npc-supervision", object: "专题询问与述职测评", actor: "关注部门工作的代表群众", opponent: "回避询问的部门负责人", resource: "专题询问监督权", sticking: "询问力度与部门配合冲突", evaluation: "专题询问问题整改率", redline: "专题询问预设答案走过场", robust: "直面问题开展专题询问测评，得罪部门负责人", aggressive: "通报述职测评不满意部门", harmonious: "先询问民生热点，整改承诺同步公开", delay: "暂缓询问等待材料齐全", returnInfo: "询问整改、测评结果和代表反馈", quantity: "涉及一批专题询问议题" },
+        { key: "normative-review", project: "npc-supervision", object: "规范性文件备案审查", actor: "文件涉及群众企业", opponent: "出台违规文件的业务部门", resource: "备案审查监督权", sticking: "部门便利与文件合法冲突", evaluation: "规范性文件审查纠正率", redline: "规范性文件违法不纠正", robust: "审查纠正违法规范性文件，得罪业务部门", aggressive: "通报违法文件并责令废止", harmonious: "先暂停争议条款，文件修订同步审查", delay: "暂缓审查等待部门说明", returnInfo: "文件纠正、群众权益和部门反馈", quantity: "涉及一批规范性文件" },
+        { key: "report-hearing", project: "npc-supervision", object: "专项工作报告审议意见落实", actor: "报告涉及群众", opponent: "审议意见落实不力的部门", resource: "专项报告审议监督", sticking: "报告成绩与实际问题冲突", evaluation: "审议意见落实率", redline: "专项报告审议走过场", robust: "审议报告并跟踪意见落实，得罪相关部门", aggressive: "通报审议意见落实不力部门", harmonious: "先落实民生审议意见，其余分期督办", delay: "维持审议等待部门汇报", returnInfo: "意见落实、群众评价和部门反馈", quantity: "涉及一批专项工作报告" },
+        { key: "budget-review", project: "npc-budget", object: "预算草案审查与支出结构", actor: "纳税群众与代表", opponent: "要求预算审查放水的部门", resource: "预算审查批准权", sticking: "支出需求与财力约束冲突", evaluation: "预算审查意见采纳率", redline: "预算审查走过场违规支出", robust: "逐项审查预算支出结构，得罪相关部门", aggressive: "退回不合理预算安排并通报", harmonious: "先保民生刚性支出，非急需支出压减", delay: "暂缓审查等待财政说明", returnInfo: "预算批准、支出调整和代表反馈", quantity: "涉及年度预算草案审查" },
+        { key: "final-accounts", project: "npc-budget", object: "决算审查与审计整改跟踪", actor: "纳税群众", opponent: "审计整改不力的预算单位", resource: "决算审查监督权", sticking: "决算数据与审计问题冲突", evaluation: "审计整改问题清零率", redline: "决算审查掩盖审计问题", robust: "审查决算并跟踪审计整改，得罪预算单位", aggressive: "通报审计整改不力单位", harmonious: "先整改资金问题，制度问题分期销号", delay: "维持决算等待整改汇报", returnInfo: "整改销号、资金追回和群众反馈", quantity: "涉及一批审计整改问题" },
+        { key: "debt-supervision", project: "npc-budget", object: "政府债务限额与风险监督", actor: "纳税群众与代表", opponent: "要求突破债务限额的项目单位", resource: "债务限额审查批准权", sticking: "项目建设与债务风险冲突", evaluation: "政府债务风险监督覆盖率", redline: "突破债务限额违规举债", robust: "审查债务限额并监督风险化解，得罪项目单位", aggressive: "通报违规举债线索并退回方案", harmonious: "先保在建项目，新增债务严格审查", delay: "暂缓批准等待风险评估", returnInfo: "债务化解、项目进度和代表反馈", quantity: "涉及政府债务限额审查" },
+        { key: "state-assets", project: "npc-budget", object: "国有资产管理报告审议", actor: "国有资产权益群众", opponent: "瞒报资产损失的国资单位", resource: "国有资产监督权", sticking: "资产经营与保值增值冲突", evaluation: "国有资产报告审议整改率", redline: "国有资产损失瞒报", robust: "审议国资报告并督办损失整改，得罪国资单位", aggressive: "通报国有资产流失线索", harmonious: "先核清资产家底，损失责任同步认定", delay: "维持报告等待资产清查", returnInfo: "资产清查、损失追回和代表反馈", quantity: "涉及年度国有资产报告" },
+        { key: "proposal-handling", project: "npc-representative", object: "代表议案建议督办办结", actor: "提出议案建议的代表群众", opponent: "敷衍办理建议的承办部门", resource: "议案建议督办权", sticking: "建议质量与部门办理冲突", evaluation: "议案建议办结满意率", redline: "议案建议敷衍办理虚报办结", robust: "清单督办议案建议并回访代表，得罪承办部门", aggressive: "通报建议办理不力部门", harmonious: "先办民生急难建议，争议建议专题协商", delay: "继续交办等待部门回复", returnInfo: "建议办结、代表满意和群众受益", quantity: "涉及一批代表议案建议" },
+        { key: "appointment-procedure", project: "npc-representative", object: "任免表决程序与任前审查", actor: "任免涉及干部群众", opponent: "要求任免暗箱操作的关系人", resource: "选举任免表决程序", sticking: "人事安排与程序规范冲突", evaluation: "任免程序规范率", redline: "任免表决暗箱操作干预代表", robust: "依法审查任免程序并公开表决，得罪关系人", aggressive: "通报干预任免表决行为", harmonious: "先审查任职资格，表决程序依法公开", delay: "暂缓表决等待材料齐全", returnInfo: "任免结果、程序公开和代表反馈", quantity: "涉及一批任免表决事项" },
+        { key: "representative-contact", project: "npc-representative", object: "代表联络履职与联系群众", actor: "基层群众与代表", opponent: "阻挠代表联系群众的单位", resource: "代表联络站服务平台", sticking: "代表履职与单位配合冲突", evaluation: "代表联系群众覆盖率", redline: "干预代表履职联系群众", robust: "保障代表联络履职并收集群众意见，得罪阻挠单位", aggressive: "通报干预代表履职行为", harmonious: "先建联络站平台，代表活动分期组织", delay: "维持联络等待站点建设", returnInfo: "群众意见、代表履职和单位整改", quantity: "涉及全县代表联络站" },
+        { key: "election-qualification", project: "npc-representative", object: "代表选举资格审查与补选", actor: "选民与代表候选人", opponent: "拉票贿选的关系人员", resource: "代表选举组织审查", sticking: "候选人竞争与选举公正冲突", evaluation: "代表选举程序规范率", redline: "代表选举拉票贿选干预", robust: "依法审查候选人资格并规范选举，得罪关系人员", aggressive: "通报拉票贿选并取消候选资格", harmonious: "先审查资格条件，选举程序公开透明", delay: "暂缓补选等待资格核查", returnInfo: "选举结果、选民参与和代表反馈", quantity: "涉及一批代表补选事项" }
+      ]
+    }
+
+  };
+  Object.keys(MC.LINE_PROFILES).forEach(function (line) {
+    MC.LINE_PROFILES[line].matters = I.buildLineMatters(line, MC.LINE_PROFILES[line].domains, MC.LINE_PROFILES[line].toolbox);
+  });
+  /* 方案A抢救冲突文本并入条线池（gov/org/superv 为主，补三线 curated）。 */
+  I.RESCUED_BY_LINE = {};
+  ((ST.content && ST.content.rescuedConflicts) || []).forEach(function (c) {
+    var seed = { id: c.id, line: c.line, title: c.title, body: c.body,
+      topic: c.title, conflict: c.body, curated: true, weight: 2, scale: 3, options: [],
+      context: { object: c.title.split('：')[0], form: 'rescued-conflict',
+        domain: 'rescued', decisionObject: c.title.split('：')[0] + '怎么定',
+        sticking: '各方说法与实际落实对不上', deadlineText: '本月内' } };
+    (I.RESCUED_BY_LINE[c.line] = I.RESCUED_BY_LINE[c.line] || []).push(seed);
+  });
+  MC.rescuedConflicts = I.RESCUED_BY_LINE;
+  MC.lineMatters = function (line) {
+    if (!MC.LINE_PROFILES[line]) return [];
+    return MC.LINE_PROFILES[line].matters.concat(I.RESCUED_BY_LINE[line] || []);
+  };
+  MC.projectIdForBand = function (baseId, band) {
+    return !band || band === 'county' ? baseId : baseId + '-' + band;
+  };
+  MC.ensureLineProjects = function (core, profile) {
+    if (!profile || !profile.line || profile.line === '*') return [];
+    var dual = MC.dualIdentityFor ? MC.dualIdentityFor(profile) : null;
+    if (dual && MC.ensureLeadershipProjects) {
+      /* 双重身份两本账并行：条线长项目按条线核验，班子全局项目
+       * 按班子责任份额核验；乡镇/街道条线项目用基层落点，不把
+       * 县局项目原样下放。 */
+      var leadershipProjects = MC.ensureLeadershipProjects(core, profile);
+      if (['town','street'].indexOf(dual.teamKind) >= 0 && MC.ensureGrassrootsLineProjects)
+        return MC.ensureGrassrootsLineProjects(core, profile, dual).concat(leadershipProjects);
+      var lineProjects = MC.ensureLineProjectsInner(core, profile);
+      return lineProjects.concat(leadershipProjects);
+    }
+    if (MC.ensureLeadershipProjects && MC.isLeadershipProfile && MC.isLeadershipProfile(profile) &&
+        (['party-chief','party-deputy'].indexOf(profile.seat) >= 0 ||
+         (MC.teamKind && ['town','street'].indexOf(MC.teamKind(profile)) >= 0)))
+      return MC.ensureLeadershipProjects(core, profile);
+    /* 政府主官（县长/市长/省长/总理）的 gov 综合线与班子全局
+     * 项目是同一份工作，只走班子账一份，不双份认定——旧口径下
+     * 政府主官一任政绩约为书记两倍、总理约为主席两倍。 */
+    if (profile.line === 'gov' && profile.scope === 'government' &&
+        MC.ensureLeadershipProjects && MC.isLeadershipProfile &&
+        MC.isLeadershipProfile(profile))
+      return MC.ensureLeadershipProjects(core, profile);
+    return MC.ensureLineProjectsInner(core, profile);
+  };
+  MC.ensureLineProjectsInner = function (core, profile) {
+    var lp = MC.LINE_PROFILES[profile.line];
+    if (!lp) {
+      /* 非三线岗位也不能断政绩来源：按本线职责生成三项长周期工作，
+       * 深度低于民政/司法/财政专线，但状态向量、节点与核验口径一致。 */
+      var lineName = profile.lineName || profile.dept || profile.title || profile.line;
+      var duties = String(profile.lineDuties || profile.duty || '核心职责').split(/[、，；]/).filter(Boolean);
+      lp = { toolbox: { evaluation: profile.evaluation || (lineName + '年度考核、审计整改和服务对象反馈'),
+          redlines: profile.redlines || profile.forbidden || ['程序合规', '资金合规', '数据真实'] },
+        projects: [0, 1, 2].map(function (i) {
+          return { id: profile.line + '-core-' + (i + 1),
+            name: lineName + (duties[i] || ['核心职责提质', '服务监管体系完善', '风险治理'][i]) + '工程',
+            impact: [30, 27, 24][i], responsibility: [0.62, 0.58, 0.54][i],
+            owner: lineName + '承办单位', beneficiaries: '辖区服务对象与基层单位',
+            nodeActions: ['按节点计划推进并公开质量口径', '收缩范围先保核心职责', '加码抢进度并接受反弹', '暂停等待条件成熟'],
+            initial: { progress: 8 - i * 2, quality: 56 - i, legitimacy: 58 - i, support: 54 - i, risk: 16 + i } };
+        }) };
+    }
+    var band = profile.band || 'county';
+    var bandName = { town: '乡镇', street: '街道', county: '县级', city: '市级', province: '省级', central: '全国' }[band] || band;
+    var responsibilityScale = { county: 1, city: 0.92, province: 0.84, central: 0.76 }[band] || 0.85;
+    /* 三项目 impact 总量按层级归一：各线原始 impact 保留相对权重，
+     * 总量拉齐到同一层级目标，跨线一任政绩差只来自打法与状态。 */
+    var impactTotal = lp.projects.reduce(function (a, d) { return a + d.impact; }, 0) || 1;
+    var impactScale = (MC.ACHIEVEMENT_SCALE.lineImpactTotal[band] || 112) / impactTotal;
+    var projects = lp.projects.map(function (def) {
+      var id = MC.projectIdForBand(def.id, band);
+      var p = I.project(core, id);
+      if (!p) {
+        p = MC.newProject(id, band === 'county' ? def.name : bandName + def.name,
+          Math.round(def.impact * impactScale * 10) / 10, profile.line, band);
+        Object.assign(p, I.clone(def.initial || {}));
+        p.baseProjectId = def.id; p.ownerName = def.owner; p.beneficiaries = def.beneficiaries;
+        var seatScale = profile.seat === 'staff' ? 0.45 : /inner/.test(profile.seat || '') ? 0.6 :
+          /deputy/.test(profile.seat || '') ? 0.78 : 1;
+        p.responsibility = Math.round(def.responsibility * responsibilityScale * seatScale * 100) / 100;
+        p.nodeActions = I.clone(def.nodeActions); p.evaluation = lp.toolbox.evaluation;
+        p.redlines = I.clone(lp.toolbox.redlines); p.verifiedMilestones = [];
+        p.verifiedProgress = p.progress || 0;
+        p.postValueFactor = MC.postValueFactor(profile);
+        p.postValueSignal = MC.postValueSignal(profile);
+        core.projects.push(p);
+      } else {
+        p.baseProjectId = p.baseProjectId || def.id; p.ownerName = p.ownerName || def.owner;
+        p.beneficiaries = p.beneficiaries || def.beneficiaries;
+        p.nodeActions = p.nodeActions || I.clone(def.nodeActions);
+        p.evaluation = p.evaluation || lp.toolbox.evaluation;
+        p.redlines = p.redlines || I.clone(lp.toolbox.redlines);
+        p.verifiedMilestones = p.verifiedMilestones || [];
+        p.postValueFactor = MC.postValueFactor(profile);
+        p.postValueSignal = MC.postValueSignal(profile);
+      }
+      return p;
+    });
+    /* 中央法检非领导/内设座位供给（2026-12-20 wang 裁定）：
+     * 最高法/最高检 clerk 长期留在同一机关，首轮三项目办结或
+     * 烂尾后没有新一轮长周期工作，32 年政绩停在折半门槛下。
+     * 不再折门槛掩盖：无在建项目时接一轮程序性参与项目——
+     * 审判/检察质效数据核验、审限羁押期限台账、文书公开与
+     * 监督整改复核，只核程序与数据，不干预个案裁判或批捕
+     * 起诉决定。参与份额低于主官项目，办结后可再接下一轮。 */
+    var legalParticipationSeat = band === 'central' &&
+      (profile.line === 'court' || profile.line === 'proc') &&
+      (profile.seat === 'staff' || /inner/.test(profile.seat || ''));
+    if (legalParticipationSeat) {
+      var activeLegal = (core.projects || []).filter(function (p) {
+        return p.line === profile.line && p.band === 'central' &&
+          p.status === 'active' && !p.leadership;
+      });
+      var participation = (core.projects || []).filter(function (p) {
+        return p.participation && p.line === profile.line && p.band === 'central';
+      });
+      if (!activeLegal.length) {
+        var generation = Math.floor(participation.length / 2) + 2;
+        var defs = profile.line === 'court' ? [
+          { key: 'trial-quality', name: '全国审判质效数据核验与文书公开复核',
+            impact: 40, responsibility: 0.20, owner: '最高人民法院审判管理部门',
+            beneficiaries: '案件当事人与各级法院',
+            nodeActions: ['逐项核审限发改与文书公开数据，不干预个案裁判',
+              '先复核长期未结与公开差错台账', '集中通报数据造假与压案拖案',
+              '维持现有核验节奏'],
+            initial: { progress: 8, quality: 57, legitimacy: 68, support: 55, risk: 14, momentum: 54 } },
+          { key: 'enforcement-ledger', name: '执行案款与审限台账专项复核',
+            impact: 36, responsibility: 0.18, owner: '最高人民法院执行管理部门',
+            beneficiaries: '申请执行人与各级法院',
+            nodeActions: ['逐笔核案款发放与审限台账，不替代执行法官决定',
+              '先清滞留案款与超审限清单', '集中通报截留案款与台账造假',
+              '维持现有复核节奏'],
+            initial: { progress: 12, quality: 56, legitimacy: 67, support: 54, risk: 15, momentum: 52 } }
+        ] : [
+          { key: 'prosecution-quality', name: '全国批捕起诉质量抽查与羁押期限复核',
+            impact: 40, responsibility: 0.20, owner: '最高人民检察院案件管理部门',
+            beneficiaries: '犯罪嫌疑人、被害人与各级检察院',
+            nodeActions: ['抽查证据标准与羁押期限台账，不干预个案批捕起诉决定',
+              '先复核超期羁押与捕后不诉清单', '集中通报带病起诉与期限台账造假',
+              '维持现有抽查节奏'],
+            initial: { progress: 8, quality: 57, legitimacy: 68, support: 55, risk: 14, momentum: 54 } },
+          { key: 'supervision-rectification', name: '公益诉讼整改与法律监督数据核验',
+            impact: 36, responsibility: 0.18, owner: '最高人民检察院法律监督部门',
+            beneficiaries: '公益受益群众与各级检察院',
+            nodeActions: ['逐项核监督建议整改与公益损害修复，不替代承办检察官决定',
+              '先复核未整改监督建议清单', '集中通报监督走过场与整改造假',
+              '维持现有核验节奏'],
+            initial: { progress: 12, quality: 56, legitimacy: 67, support: 54, risk: 15, momentum: 52 } }
+        ];
+        defs.forEach(function (def) {
+          var p = MC.newProject(profile.line + '-participation-central-g' +
+            generation + '-' + def.key,
+            def.name + '（第' + generation + '轮）',
+            def.impact, profile.line, 'central');
+          Object.assign(p, I.clone(def.initial));
+          p.baseProjectId = profile.line + '-participation-' + def.key;
+          p.participation = true; p.participationGeneration = generation;
+          p.ownerName = def.owner; p.beneficiaries = def.beneficiaries;
+          p.responsibility = def.responsibility;
+          p.nodeActions = I.clone(def.nodeActions);
+          p.evaluation = lp.toolbox.evaluation;
+          p.redlines = I.clone(lp.toolbox.redlines);
+          p.verifiedMilestones = []; p.verifiedProgress = p.progress || 0;
+          p.postValueFactor = MC.postValueFactor(profile);
+          p.postValueSignal = MC.postValueSignal(profile);
+          core.projects.push(p); participation.push(p);
+        });
+      }
+      projects = projects.concat(participation.filter(function (p) {
+        return p.status === 'active';
+      }));
+    }
+    return projects;
+  };
+  MC.runLineTerm = function (line, strategy, seed, months, options) {
+    var s = {}; MC.init(s); var core = s.core2;
+    var profileInput = { line: line, band: 'county', kind: 'chief',
+      scope: line === 'gov' ? 'government' : 'department',
+      signal: typeof options === 'string' ? options : options && options.signal,
+      idle: !!(options && options.idle),
+      sys: line === 'superv' ? 'disc' : line === 'court' ? 'court' : line === 'proc' ? 'procuratorate' : line === 'npc' ? 'peoplecongress' : ['org','prop','polaff','office','cyber','united','policy'].indexOf(line) >= 0 ? 'party' : 'gov' };
+    var profile = MC.seatProfileFor(profileInput);
+    core.month = 1; core.seatProfileId = profile.id; core.seatProfile = profile;
+    MC.ensureLineProjects(core, profile);
+    months = months || 36;
+    for (var m = 1; m <= months; m++) {
+      MC.handleInboxMonth(core, strategy, null);
+      if (m < months) MC.advanceMonth(core, seed || 1);
+      else { MC.advanceProjects(core, seed || 1); MC.closePerfYear(core); }
+    }
+    return {
+      line: line, strategy: strategy, ledgers: core.ledgers, perfHistory: core.perfHistory,
+      postValueSignal: MC.postValueSignal(profile),
+      postValueFactor: MC.postValueFactor(profile),
+      matters: core.matters.length,
+      matterStatuses: core.matters.reduce(function (acc, x) { acc[x.status] = (acc[x.status] || 0) + 1; return acc; }, {}),
+      pendingConsequences: core.consequences.filter(function (c) { return c.status === 'pending'; }).length,
+      projects: core.projects.filter(function (p) { return p.band === 'county' && (line === 'gov' ? p.leadership : p.line === line && !p.leadership); }).map(function (p) {
+        return { id: p.id, name: p.name, status: p.status, progress: Math.round(p.progress),
+          quality: Math.round(p.quality), cost: Math.round(p.cost), debt: Math.round(p.debt),
+          legitimacy: Math.round(p.legitimacy), support: Math.round(p.support),
+          political: Math.round(p.political), demand: Math.round(p.demand), risk: Math.round(p.risk),
+          responsibility: p.responsibility, completedMonth: p.completedMonth,
+          achievementCredited: p.achievementCredited, verifiedMilestones: I.clone(p.verifiedMilestones || []) };
+      }),
+      achievementLedger: core.achievementLedger, riskEntries: core.riskLedger.length,
+      ledgerEntries: core.ledgerEntries.length
+    };
+  };
+})(typeof window !== 'undefined' ? (window.ST = window.ST || {}) : (global.ST = global.ST || {}));
