@@ -110,7 +110,26 @@
 
 删除的文件全部保留在 git 历史里，需要时可按名字取回。
 
+## 活代码里的悬空指针（已修）
+
+重写时删掉了若干测量探针，却没同步更新**游戏代码注释**里对它们的引用，读者照着跑会找不到文件。
+本轮一并修掉（改的是注释，不改行为）：
+
+| 位置 | 原来指向 | 改成 |
+|---|---|---|
+| `L0-config/effect.js` | `_dev/effectdiag.js`（已退役） | `_dev/effecttest.js`（效应机制方向）+ `_dev/player-sim-test.js`（画像分离度与长期分布） |
+| `L3-runtime/engine.js` | `_dev/effectdiag.js`（已退役） | 保留实测数字，只去掉失效文件名 |
+| `_dev/effecttest.js` | `_dev/effectdiag.js`（已退役） | `_dev/player-sim-test.js` |
+| `L5-content/lines/index.js` | `_dev/lint.js`（已退役） | 注明模板注册器已退役、当前无调用方，条线注册表仍在用 |
+
+改完重新同步了 Android 资源（`node platform/scripts/sync-assets.js`，77 文件哈希一致）。
+
 ## 尚未处理
 
 - 本轮已把 `_dev/` 下 447 个失效脚本清掉（详见上一节）。
-- `_dev/` 现有 62 个文件：49 个回归套件 + 3 个 helper + 2 个运行器 + 7 份工作记录文档。
+- `_dev/` 现有 69 个文件：49 个回归套件 + 5 个 helper/被引用的测量脚本 + 2 个运行器
+  + 7 份工作记录文档 + 6 个被游戏代码注释引用的证据脚本。
+- `platform/windows/assets/`（135 文件）是 Windows 平台删除后遗留的**整份应用副本**，
+  以及 `platform/windows/tests/StorageBridgeContract/` 里只剩的 `bin/`、`obj/` 编译产物。
+  两者都不被任何构建脚本引用，但里面仍是旧代码（含旧红线词），所以红线扫描要专门排除它。
+  是否一并删除待定。
