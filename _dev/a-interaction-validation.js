@@ -83,6 +83,27 @@ check('政府市长取班子', roster.systems[1].head.name === '唐国强');
 check('民大主任书记兼', roster.systems[2].head.name === '江海平');
 check('政府部门正职成册', roster.systems[1].depts.length >= 20 && roster.systems[1].depts.every(d => d.chief.name));
 check('组织部长取常委', roster.systems[0].depts[0].chief.name === '李组织');
+/* 民大/法/检/监内设按设定 F6.3（wang 2026-12-22 截图问民大
+ * 只有这几个部门）：民大三工委会+六专委会共 9、不设办公室；
+ * 法院民生/审判监督庭+办公室，检察院三局+办公室，监察院
+ * 7 室组（监督检察室非检查）。名单单源 institutions.I.units。 */
+check('民大内设三工委六专委无办公室',
+  roster.systems[2].depts.map(d => d.dept).join(',') ===
+  '代表工作委员会,法制工作委员会,预算工作委员会,宪法和法律委员会,' +
+  '监察和司法委员会,财政经济委员会,环境与资源保护委员会,' +
+  '农业与农村委员会,社会建设委员会' &&
+  roster.systems[2].depts.every(d => d.chief.title === '主任'));
+check('法院内设按F6.3',
+  roster.systems[3].depts.map(d => d.dept + '·' + d.chief.title).join(',') ===
+  '立案庭·庭长,刑事审判庭·庭长,民生审判庭·庭长,审判监督庭·庭长,' +
+  '执行局·局长,办公室·主任');
+check('检察院内设地方称局',
+  roster.systems[4].depts.map(d => d.dept + '·' + d.chief.title).join(',') ===
+  '民事检察局·局长,刑事检察局·局长,侦察局·局长,办公室·主任');
+check('监察院内设七室组',
+  roster.systems[5].depts.map(d => d.dept + '·' + d.chief.title).join(',') ===
+  '综合办公室·主任,案件监督管理室·主任,信访室·主任,监督检察室·主任,' +
+  '案件审理室·主任,审查调查室·主任,派驻纪检监察组·组长');
 const dept = PN.deptRoster(s);
 check('部门分管科室与科内骨干', dept.sections.length === 3 && dept.innerStaff.length === 3);
 
@@ -637,6 +658,18 @@ check('未定义钩子类补齐', ['.st-subtitle','.btn-note','.member-favor-n',
   check('检察长只红检察院头', byLabel['县检察长'].reds.length === 1);
   check('民大主任只红民大头', byLabel['民大主任'].reds.length === 1);
   check('监察院院长只红监察院头', byLabel['监察院院长'].reds.length === 1);
+  /* 地方委员会部门列表含纪委行（wang 2026-12-22 截图），
+   * 书记兼监察院院长同一人；玩家任纪委书记两处同标。 */
+  check('县委员会部门含纪委行同监察院头',
+    /纪律检查委员会:([^·|]+)·书记兼监察院院长/.test(
+      byLabel['县财政局长'].regionText) &&
+    byLabel['县财政局长'].regionText.match(
+      /纪律检查委员会:([^·|]+)·/)[1] ===
+      headOf('县财政局长', 'superv').name);
+  check('县纪委书记纪委行与监察院头同标',
+    byLabel['县纪委书记'].reds.length === 2 &&
+    byLabel['县纪委书记'].reds.some(r => /纪律检查委员会/.test(r)) &&
+    byLabel['县纪委书记'].reds.some(r => /监察院头/.test(r)));
   /* 无班子座位书记兼民大主任同人 */
   check('无班子书记兼民大主任同人',
     headOf('县财政局长', 'committee').name ===

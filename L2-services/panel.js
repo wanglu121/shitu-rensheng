@@ -734,16 +734,41 @@
           chief: { name: person(system + '|' + id), title: d.chief, src: 'gen' } };
       });
     }
-    function fixedDepts(system, rows) {
-      return rows.map(function (r) {
-        var unit = r[0];
-        var playerHere = (post.kind === 'inner' || post.kind === 'chief') &&
+    /* 民大/法院/检察院/监察院内设机构按设定 F6.3，名单单源
+     * institutions.I.units，不在此写死（此前写死 4/5/4/3 个，
+     * 法制/财经/教科文卫委员会等设定不存在的名字冒了出来，
+     * 民大还多了一个设定明说不设的办公室）。民大县/市/省/
+     * 中央同构 9 个：代表/法制/预算三工委会 + 六专委会，
+     * 不设办公室；I.units 中央民大返回空（中央内设岗另走），
+     * 地区展示借 province 档取同一名单。称谓层级差异在
+     * I.units 内：法院办公厅县/市称办公室，检察院三厅地方
+     * 称局、办公厅地方称办公室。 */
+    function fixedDepts(system) {
+      var I = ST.cfg.institutions;
+      var probe = { npc: '民众代表大会', court: '人民法院',
+        proc: '人民检察院', superv: '监察院' }[system];
+      var units = I && I.units
+        ? I.units(probe, system === 'npc' && band === 'central'
+            ? 'province' : band)
+        : [];
+      /* 玩家标记须先认系统归属：办公室/办公厅是通用名，
+       * 政务院秘书长不能因为部门名含「办公厅」就红到法院行。 */
+      var sysMark = { npc: /民大常委会|民众代表大会/,
+        court: /人民法院/, proc: /人民检察院/,
+        superv: /监察院|纪律检查委员会/ }[system];
+      var inSystem = profile.line === system || post.line === system ||
+        sysMark.test(pDept);
+      return units.map(function (unit) {
+        var title = unit === '派驻纪检监察组' ? '组长'
+          : I.unitTitle ? I.unitTitle(unit) : '主任';
+        var playerHere = inSystem &&
+          (post.kind === 'inner' || post.kind === 'chief') &&
           ((post.org && post.org.mid === unit) ||
            (pDept.indexOf(unit) >= 0 && pDept !== unit));
         return { dept: unit, lineId: 'inner:' + system + ':' + unit,
           chief: playerHere
-            ? { name: s.name || '你', title: r[1], isPlayer: true, src: 'player' }
-            : { name: person(system + '|' + unit), title: r[1], src: 'gen' } };
+            ? { name: s.name || '你', title: title, isPlayer: true, src: 'player' }
+            : { name: person(system + '|' + unit), title: title, src: 'gen' } };
       });
     }
     function teamRow(deptName, title, member, tag) {
@@ -868,30 +893,34 @@
           depts: deptEntries(GOV_LINES, 'gov') },
         { key: 'npc', name: PN.lineDept('npc', band, prefix).dept,
           head: npcHead,
-          depts: fixedDepts('npc', [['民大办公室', '主任'],
-            ['法制委员会', '主任'], ['财经委员会', '主任'],
-            ['教科文卫委员会', '主任']]) },
+          depts: fixedDepts('npc') },
         { key: 'court', name: PN.lineDept('court', band, prefix).dept,
           head: headPerson('courtHead', '院长', courtMember, isCourtSeat),
-          depts: fixedDepts('court', [['立案庭', '庭长'],
-            ['刑事审判庭', '庭长'], ['民事审判庭', '庭长'],
-            ['行政审判庭', '庭长'], ['执行局', '局长']]) },
+          depts: fixedDepts('court') },
         { key: 'proc', name: PN.lineDept('proc', band, prefix).dept,
           head: headPerson('procHead', '检察长', procMember, isProcSeat),
-          depts: fixedDepts('proc', [['第一检察部', '主任'],
-            ['第二检察部', '主任'], ['第三检察部', '主任'],
-            ['公益诉讼检察部', '主任']]) },
+          depts: fixedDepts('proc') },
         { key: 'superv', name: PN.lineDept('superv', band, prefix).dept,
           head: headPerson('supervHead', '院长', supervMember, isSupervSeat),
-          depts: fixedDepts('superv', [['监督检查室', '主任'],
-            ['审查调查室', '主任'], ['案件审理室', '主任']]) }
+          depts: fixedDepts('superv') }
       ];
-      /* 中央纪委书记与监察院院长分设：纪委行进委员会系统，
-       * 否则纪委书记本人在地区页无行、监察院头又冒充其人。
-       * 地方纪委书记兼监察院院长，已由监察院头覆盖，不重复。 */
+      /* 纪委行进委员会系统：中央纪委书记与监察院院长分设
+       * 两人；地方纪委书记兼监察院院长同一人，委员会部门
+       * 列表也要有纪委行（wang 2026-12-22 截图：县委员会
+       * 七部门独缺纪委），书记与监察院头同名同标记。
+       * src 不取 gen，避免轮换只换纪委行与监察院头串人。 */
       if (band === 'central')
         systems[0].depts.splice(4, 0, teamRow('中央纪律检查委员会',
           '书记', teamByRole(['superv']), 'centralSuperv'));
+      else {
+        var supHead = systems[5].head;
+        systems[0].depts.splice(4, 0, {
+          dept: prefix + '纪律检查委员会',
+          lineId: 'inner:committee:纪律检查委员会',
+          chief: { name: supHead.name, title: '书记兼监察院院长',
+            isPlayer: !!supHead.isPlayer,
+            src: supHead.src === 'gen' ? 'team' : supHead.src } });
+      }
       /* 高配/临江：玩家在上级地区名册里要有自己的红标行，
        * 落在下级委员会，不冒充上级部门正职。 */
       var hc = post.highConfig || profile.highConfig;
