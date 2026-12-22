@@ -1,164 +1,209 @@
+#!/usr/bin/env node
 'use strict';
-/* 真实模板与服务：跨月机会对照、权限和名额、年度事实与存档兼容。 */
-const assert = require('assert'), fs = require('fs');
-const loaded = require('./_loadbrowser')({ skipBoot: true }), ST = loaded.ST;
-const { gen: G, inst: I, pool: PL, linkage: L, career: C, promote: PR, office: O } = ST.svc;
-const E = ST.rt.engine, save = ST.rt.save, make = require('./_office-fixture')(ST);
-const clone = x => JSON.parse(JSON.stringify(x));
-let checks = 0;
+/* ============================================================================
+ * _dev/career-iteration-test.js —— 生涯年度述职与存档兼容回归（新架构）
+ * ----------------------------------------------------------------------------
+ * 旧文件把已退役的 linkage / followQueue / 模板目录、跨月联动根事项、首环概率
+ * 对照混在一起：ST.svc.linkage、ST.svc.template.checkAll、ST.content.templates、
+ * G.FOLLOW_PROFILES、followQueue/followBacklog、G.deriveOdds、PL.CROSS_MONTH_BOOST
+ * 等机制随旧供给引擎整体删除。本文件整段删除对应断言，不留空壳，只保留新架构
+ * 里真实存在的部分：
+ *   1. C.observe / C.diagnose 只读：观察同月防重、诊断不改状态、旧档（缺
+ *      family 字段）诊断不补写家庭字段、引擎进月自动留痕当月资格；
+ *   2. C.beginYear / C.finishYear 年度述职与冻结：真实年结生成年度报告，
+ *      述职冻结当年事实（改现金与履历不改旧年报）、重复年结不覆盖历史、
+ *      beginYear 草稿与已存年报互不影响；
+ *   3. save.exportText / importText 往返：年度事实、诊断账、随机流、当月清单
+ *      原样保留；旧档（删字段）仍可导入且不伪造数据；非法字段导入抛错且不
+ *      覆盖旧档。
+ * 玩家与岗位一律由引擎生成：E.newRun + entry.accept。
+ *
+ * 用法：node _dev/career-iteration-test.js
+ * ========================================================================== */
+
+/* node 里没有 localStorage（save.js 走 localStorage 落盘），先装一个桩。 */
+(function () {
+  var LS = {};
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true, writable: true,
+    value: {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(LS, k) ? LS[k] : null; },
+      setItem: function (k, v) { LS[k] = String(v); },
+      removeItem: function (k) { delete LS[k]; },
+      clear: function () { LS = {}; },
+      key: function (i) { return Object.keys(LS)[i] || null; },
+      get length() { return Object.keys(LS).length; }
+    }
+  });
+})();
+
+var assert = require('node:assert/strict');
+
+var checks = 0;
 function ok(v, msg) { assert.ok(v, msg); checks++; }
 function eq(a, b, msg) { assert.deepStrictEqual(a, b, msg); checks++; }
-eq(loaded.bad, [], '真实脚本顺序无加载错误');
-eq(ST.svc.template.checkAll(ST.content.all()).errors, [], '全库模板和决定定义有效');
-const roots = ST.content.templates.filter(t =>
-  ['fin.C4.y','housing.C4.y','transport.C4.y','gov.C4.y'].includes(t.id) && t.crossMonthRoot);
-eq(roots.length, 4, '经审定的四个资金、验收与回访入口仍在现行目录');
-const snapshot = ST.content.templates, odds = L.START_ODDS, boost = PL.CROSS_MONTH_BOOST, projectBoost = PL.PROJECT_ENTRY_BOOST;
+function clone(x) { return JSON.parse(JSON.stringify(x)); }
 
-/* 同一适岗节点、同一种子、同月，仅改变首环概率。 */
-const eligible = make('fin', 'C');
-let low = 0, high = 0;
-for (let seed = 1; seed <= 500; seed++) {
-  const s = clone(eligible); s.seed = seed;
-  L.START_ODDS = 0.45; const before = L.nextFor(s);
-  L.START_ODDS = odds; const after = L.nextFor(s);
-  if (before) low++; if (after) high++;
-  ok(!before || !!after, '提高概率不丢失原先命中的适岗首环');
-}
-ok(high > low + 50, '真实联动投放函数的首环机会实质增加');
-L.START_ODDS = odds;
+var SEEDS = [631201, 20260712, 424242];
+var NMONTHS = 24;
 
-/* 普通月度清单对照：旧内容/旧权重/旧概率 vs 新内容/新权重/新概率。
- * 没有事后塞卡，没有改岗位或自动批准项目。 */
-function sample(next) {
-  ST.content.templates = next ? snapshot : snapshot.filter(t => !t.crossMonthRoot);
-  L.START_ODDS = next ? odds : 0.45; PL.CROSS_MONTH_BOOST = next ? boost : 1;
-  PL.PROJECT_ENTRY_BOOST = next ? projectBoost : 1;
-  let rootOffers = 0, projectOffers = 0, linkOffers = 0;
-  for (const [line, role] of [['fin', 'C'], ['housing', 'M'], ['transport', 'D'], ['gov', 'C']]) {
-    for (let seed = 1; seed <= 24; seed++) {
-      const s = make(line, role, 310000 + seed);
-      /* fixture复制了初始局的子流；对照样本按各自seed初始化真实抽牌流。 */
-      s.rng = {};
-      G.monthly(s);
-      const items = s.monthEvents.items.filter(it => !it.incident);
-      eq(items.length, 8, '对照每月日常八件');
-      eq(items.filter(it => it.follow || it.chain || it.link || it.derived).length <= 1, true, '额外事项每月至多一件');
-      const sources = {};
-      items.filter(it => !it.link && !it.chain && !it.follow && !it.derived).forEach(it => {
-        const t = ST.content.templates.find(t => t.id === it.tplId);
-        const src = PL.sourceOf(s, t); sources[src] = (sources[src] || 0) + 1;
-        if (t.crossMonthRoot || G.FOLLOW_PROFILES[t.id] || G.isFollowTpl(t)) rootOffers++;
-        if (t.opts.some(o => o.startProject && o.startProject.approved)) projectOffers++;
-      });
-      Object.keys(sources).forEach(src => {
-        /* 月度形势（第四步）：配额按当月主题取；0 配额来源保留最后防线 1 张豁免。 */
-        const cap = PL.srcCap(src, 8, s);
-        ok(sources[src] <= (cap === 0 ? 1 : cap), '来源配额保持（含最后防线豁免）');
-      });
-      linkOffers += items.filter(it => it.link).length;
-      eq(s.projects.length, 0, '出现入口不会自动批准或创建项目');
+function run() {
+  var loaded = require('./_loadbrowser.js')({ skipBoot: true });
+  var ST = loaded.ST;
+  ok(ST && ST.svc && ST.svc.career && ST.rt.save, '生涯服务与存档服务已就位');
+  eq(loaded.bad, [], '真实脚本顺序加载无错误（skipBoot 跳过 DOM 启动器）');
+  eq(ST.content.all().length, 0, '旧模板语料已清零（不再有旧模板目录可校验）');
+  eq(typeof ST.svc.template.checkAll, 'undefined', '旧模板校验接口 checkAll 已退役');
+  eq(typeof ST.svc.inst.authorized, 'undefined', '旧岗位授权接口 authorized 已退役');
+  eq(typeof ST.svc.linkage, 'undefined', '旧联动服务 linkage 已退役');
+
+  var E = ST.rt.engine, C = ST.svc.career, G = ST.svc.gen, PR = ST.svc.promote;
+  var save = ST.rt.save;
+
+  /* ---------------- 一、诊断只读：观察防重、诊断不改状态 ---------------- */
+  var s = E.newRun(20260712);
+  ST.svc.entry.accept(s);
+  G.monthly(s);
+  ST.svc.office.recordPost(s, true);
+  eq(s.careerDiag, undefined, '开局还没有诊断账（未观察过）');
+  C.observe(s);
+  eq(s.careerDiag.months.length, 1, '观察一次记一行当月资格');
+  eq(s.careerDiag.months[0].observed, true, '观察行标记为已观察');
+  eq(s.careerDiag.months[0].y, s.date.y, '观察行记的是当年');
+  eq(s.careerDiag.months[0].m, s.date.m, '观察行记的是当月');
+  ok(Array.isArray(s.careerDiag.months[0].blockers), '观察行记录资格缺口清单');
+
+  var snapshot = JSON.stringify(s);
+  for (var n = 0; n < 10; n++) C.diagnose(s);
+  eq(JSON.stringify(s), snapshot, '重复读诊断纯只读：不推进随机流、不改任何状态');
+  C.observe(s);
+  eq(JSON.stringify(s), snapshot, '同月重复观察防重：不重复计数、不改状态');
+
+  /* 引擎进月自动留痕：刚结束那个月补一行，当月还没过完不新增。 */
+  E.nextMonth(s);
+  eq(s.careerDiag.months.length, 1, '进月后仍是原来那一行（刚结束的月份已观察过）');
+  eq(s.careerDiag.months[0].m, 1, '已观察的行仍指向原来那个月');
+  E.nextMonth(s);
+  eq(s.careerDiag.months.length, 2, '再进一月，引擎为新结束的月份补一行观察');
+  eq(s.careerDiag.months[1].m, 2, '新增观察行记的是刚结束的那个月');
+
+  var observed = s.careerDiag.months.filter(function (x) { return x.observed && x.y === s.date.y; });
+  var diag = C.diagnose(s);
+  eq(diag.months, observed.length, '诊断统计的观察月数与实际观察行一致');
+  eq(typeof diag.current, 'string', '诊断给出当前资格口径说明');
+  ok(diag.blockers && typeof diag.blockers === 'object', '诊断统计资格缺口分布');
+
+  /* 旧档缺家庭字段：诊断只读，不补写。 */
+  var legacy = clone(s);
+  delete legacy.family;
+  var legacyText = JSON.stringify(legacy);
+  C.diagnose(legacy);
+  eq(JSON.stringify(legacy), legacyText, '读旧档诊断不补写家庭字段（旧档保持原样）');
+
+  /* 真实尝试留档：资格不符时留痕但不冒充考察。 */
+  var attempt = PR.tryPromote(s);
+  eq(s.careerDiag.attempts.length, 1, '真实尝试在诊断账里留档');
+  eq(C.diagnose(s).orgAttempts + C.diagnose(s).ownAttempts, attempt.called ? 1 : 0,
+    '不满足条件的调用不冒充考察次数');
+  eq(s.careerDiag.attempts[0].called, attempt.called, '留档记录如实写明是否发起考察');
+
+  /* ---------------- 二、年度述职：真实年结、冻结、幂等 ---------------- */
+  var lives = SEEDS.map(function (seed) {
+    var live = E.newRun(seed);
+    ST.svc.entry.accept(live);
+    for (var n2 = 0; n2 < NMONTHS && !live.over; n2++) {
+      if (live.pendingReview) ST.svc.punish.resolveReview(live, 'full');
+      if (live.pendingOffer) ST.svc.offers.apply(live, 0);
+      ST.view.events.autoPlay(live, 'good');
+      E.nextMonth(live);
     }
-  }
-  return { months: 96, rootOffers, projectOffers, linkOffers };
-}
-let before, after;
-try { before = sample(false); after = sample(true); }
-finally { ST.content.templates = snapshot; L.START_ODDS = odds; PL.CROSS_MONTH_BOOST = boost; PL.PROJECT_ENTRY_BOOST = projectBoost; }
-ok(after.rootOffers > before.rootOffers, '实际月清单中的跨月根事项增加');
-console.log('monthly comparison ' + JSON.stringify({ before, after }));
-ok(after.projectOffers > before.projectOffers, '实际月清单中的合法立项入口增加');
+    return live;
+  });
 
-/* 每张新业务卡都走合法岗位、所选决定与真实后续队列。 */
-for (const t of roots) {
-  for (const decide of ['accomplish', 'tradeoff', 'procedural', 'improper']) {
-    const s = make(t.ownerLine, 'C', 61120, 'county');
-    ok(I.authorized(s, t, 'pool'), t.id + ' 对应真实岗位可参与');
-    s.monthEvents = { y: s.date.y, m: s.date.m, items: [{ uid: 'root', tplId: t.id }], done: [] };
-    const ins = G.byUid(s, 'root');
-    const index = ins.opts.findIndex(o => o.decide === decide);
-    const rec = G.resolve(s, 'root', index);
-    ok(rec && rec.followRoute, t.id + ' 实际选择产生跨月后续');
-    const fw = s.followQueue[0] || s.followBacklog[0];
-    eq(fw.root.choice.decide, decide, '后续保存真实决定');
-    eq(fw.ring, 1, '第一环不越过两环边界');
-    if (decide === 'procedural') eq(fw.route, 'approval', '报审不能冒充验收或兑现');
-    if (t.line === 'fin' && decide === 'tradeoff') eq(fw.route, 'phased', '财政分期接阶段对账');
-    if (t.line === 'govOffice' && decide === 'tradeoff') eq(fw.route, 'petitionStage', '分步协调接群众回访');
-    if (['housing', 'transport'].includes(t.line) && decide === 'tradeoff')
-      eq(fw.route, 'acceptanceStage', '工程分段接验收复核');
-    eq(s.projects.length, 0, '既有工程验收与资金保障不重新立项');
-    eq(G.followRouteFor(t, { decide }, { ring: 2, route: fw.route }), null, '两环后不再续接');
-  }
-  ok(!I.authorized(make('org', 'C', 61120, 'county'), t, 'pool'), '组织机关不能取得行政业务入口');
-}
-const financeStaff = make('fin', 'C'); financeStaff.post.org.mid = '人事科';
-ok(!I.authorized(financeStaff, roots.find(t=>t.id==='fin.C4.y'), 'pool'), '人事科不能取财政保障业务');
+  lives.forEach(function (live, idx) {
+    var at = 'seed' + SEEDS[idx];
+    var reports = live.annualReports || [];
+    eq(reports.length, Math.floor(live.stats.months / 12),
+      at + '：每个走完的年度存一份述职');
+    ok(reports.length >= 1, at + '：至少跑完一个完整年度');
+    reports.forEach(function (rep) {
+      var yr = at + ' 第' + rep.year + '年度述职';
+      eq(rep.diagnosis.months, 12, yr + '：诊断记满十二个实际月份');
+      ok(rep.keyItems.length > 0, yr + '：含真实办理记录');
+      ok(rep.duties.count > 0, yr + '：办理件数来自真实办理日志');
+      ok(rep.posts.length > 0, yr + '：含当年任职记录');
+      eq(rep.perf.score, live.perfLog[rep.year - 1].score, yr + '：述职考核与实际年结一致');
+      eq(rep.cash, rep.cashAfterSubsidy, yr + '：年末现金口径为年终补贴入账后余额');
+      eq(rep.cashBasis, 'after-subsidy', yr + '：现金口径标记正确');
+    });
 
-/* 月度诊断由游玩写入，阅读和重复观察不推进随机流、不重复计数。 */
-const s = make('fin', 'C');
-G.monthly(s); O.recordPost(s, true);
-C.observe(s);
-const record = JSON.stringify(s);
-for (let n = 0; n < 10; n++) C.diagnose(s);
-eq(JSON.stringify(s), record, '读取诊断纯只读');
-C.observe(s); eq(JSON.stringify(s), record, '同月观察防重');
-const missingFamily = clone(s); delete missingFamily.family;
-const oldFields = JSON.stringify(missingFamily);
-C.diagnose(missingFamily);
-eq(JSON.stringify(missingFamily), oldFields, '读取旧档诊断不补写家庭字段');
-const r = PR.tryPromote(s);
-eq(s.careerDiag.attempts.length, 1, '真实尝试留档');
-eq(C.diagnose(s).orgAttempts + C.diagnose(s).ownAttempts, r.called ? 1 : 0, '不满足条件的调用不冒充考察');
+    /* 冻结：改未来的现金与履历，旧年报一字不动。 */
+    var history = clone(reports);
+    var firstCash = reports[0].cash;
+    live.money += 12345;
+    if (live.cvLog[0]) live.cvLog[0].outcome = '未来变化';
+    eq(live.annualReports, history, at + '：现金和后续结果变化不改旧年度事实');
+    eq(history[0].cash, firstCash, at + '：旧年现金不含未来收入');
 
-/* 跑完两个真实年度，再改未来事实，过去述职应完全不变。 */
-let live = E.newRun(631201); ST.svc.entry.accept(live);
-for (let n = 0; n < 24 && !live.over; n++) {
-  if (live.pendingReview) ST.svc.punish.resolveReview(live, 'full');
-  if (live.pendingOffer) ST.svc.offers.apply(live, 0);
-  ST.view.events.autoPlay(live, 'good');
-  const oldYear = live.date.y, yearEnding = live.date.m === 12, cashAtYearEnd = live.money;
-  E.nextMonth(live);
-  if (yearEnding) {
-    const report = live.annualReports.find(r => r.year === oldYear);
-    eq(report.cash, cashAtYearEnd, '年度现金冻结在次年薪酬和支出之前');
-    ok(report.posts.every(p => p.y <= oldYear && p.end.y <= oldYear), '年结任命不混入旧年述职');
-  }
+    /* beginYear 草稿是副本，改草稿不改已存年报；finishYear 同年不重复入账。 */
+    var draft = C.beginYear(live, reports[0].year);
+    ok(draft && draft.year === reports[0].year, at + '：beginYear 能重建当年述职草稿');
+    draft.cash = -1;
+    draft.year = 999;
+    eq(live.annualReports[0].cash, firstCash, at + '：beginYear 草稿是副本，改草稿不改已存年报');
+    var before = live.annualReports.length;
+    C.finishYear(live, C.beginYear(live, reports[0].year), live.perfLog[0], null, 0);
+    eq(live.annualReports.length, before, at + '：重复年结不覆盖历史年报');
+    eq(live.annualReports[0].year, reports[0].year, at + '：重复年结后旧年报仍在');
+  });
+
+  /* ---------------- 三、存档往返：年度事实/诊断账/随机流/当月清单不丢 ---------------- */
+  var live = lives[0];
+  ok(save.slotWrite(live, 0), '真实状态能写进手动槽位');
+  ok(save.importText(save.exportText(live), 1), '导出文本能导回槽位');
+  var restored = save.slotRead(1);
+  ok(restored, '槽位能读回来');
+  eq(restored.annualReports, live.annualReports, '读档保留年度事实');
+  eq(restored.careerDiag, live.careerDiag, '读档保留诊断账');
+  eq(restored.rng, live.rng, '读档不重抽（随机流原样保留）');
+  eq(restored.monthEvents, clone(live.monthEvents), '读档保持当月清单');
+
+  /* 旧档（删字段）仍可导入，且不伪造不存在的数据。 */
+  var old = clone(live);
+  delete old.careerDiag;
+  delete old.annualReports;
+  ok(save.importText(save.exportText(old), 2), '缺诊断账与年度述职的旧档仍可导入');
+  var oldRestored = save.slotRead(2);
+  eq(oldRestored.annualReports, undefined, '旧档不伪造年度述职');
+  eq(oldRestored.careerDiag, undefined, '旧档不伪造诊断账');
+
+  /* 非法字段导入抛错，且不覆盖已存的合法档。 */
+  var badInputs = [
+    ['诊断月行资格缺口字段类型错', function (x) { x.careerDiag.months[0].blockers = {}; }],
+    ['诊断尝试集合类型错', function (x) { x.careerDiag.attempts = {}; }],
+    ['年度述职考核字段缺失', function (x) { x.annualReports[0].perf = null; }],
+    ['年度述职项目集合类型错', function (x) { x.annualReports[0].projects = {}; }],
+    ['年度述职诊断月数字段类型错', function (x) { x.annualReports[0].diagnosis.months = '12'; }]
+  ];
+  badInputs.forEach(function (pair) {
+    var bad = clone(live);
+    pair[1](bad);
+    assert.throws(function () { save.importText(save.exportText(bad), 1); }, /存档/);
+    checks++;
+    eq(save.slotRead(1).annualReports, live.annualReports,
+      '非法字段（' + pair[0] + '）导入被拒且不覆盖旧档');
+  });
+
+  console.log('种子=' + JSON.stringify(SEEDS) + '  结局=' +
+    JSON.stringify(lives.map(function (x) { return (x.annualReports || []).length; })) +
+    '  非法档用例=' + badInputs.length);
+  console.log(checks + '/' + checks + ' PASS：诊断只读（观察防重、旧档不补写）＋ 年度述职冻结与年结幂等 ＋ 存档往返不丢年度事实/诊断账/随机流/当月清单、坏档抛错不覆盖');
 }
-eq(live.annualReports.length, 2, '每个完整年度保存一份述职');
-eq(live.annualReports[0].diagnosis.months, 12, '首年记录十二个实际月份');
-ok(live.annualReports[0].keyItems.length > 0, '年度述职包含真实办理记录');
-eq(live.annualReports[0].perf.score, live.perfLog[0].score, '述职考核与实际年结一致');
-const history = clone(live.annualReports), originalCash = history[0].cash;
-live.money += 12345;
-if (live.cvLog[0]) live.cvLog[0].outcome = '未来变化';
-eq(live.annualReports, history, '现金和后续结果变化不改旧年事实');
-eq(history[0].cash, originalCash, '旧年现金不含未来收入');
-const governanceView = clone(live);
-governanceView.polLedger = [{ y: 2, m: 1, amount: 12, note: '年度治理成效' },
-  { y: 2, m: 6, amount: 3, note: '事件结算' }];
-eq(C.beginYear(governanceView, 2).pol, 3, '旧年度治理不冒充次年事件成果');
-save.slotWrite(live, 0);
-ok(save.importText(save.exportText(live), 1), '新述职和诊断可真实导出导入');
-const restored = save.slotRead(1);
-eq(restored.annualReports, live.annualReports, '读档保留年度事实');
-eq(restored.careerDiag, live.careerDiag, '读档保留诊断账');
-eq(restored.rng, live.rng, '读档不重抽');
-eq(restored.monthEvents, clone(live.monthEvents), '读档保持当月清单');
-const legacy = clone(live); delete legacy.careerDiag; delete legacy.annualReports;
-ok(save.importText(save.exportText(legacy), 2), '旧档可继续');
-eq(save.slotRead(2).annualReports, undefined, '不伪造旧年度述职');
-for (const mutate of [
-  x => { x.careerDiag.months[0].blockers = {}; },
-  x => { x.careerDiag.attempts = {}; },
-  x => { x.annualReports[0].perf = null; },
-  x => { x.annualReports[0].projects = {}; },
-  x => { x.annualReports[0].diagnosis.months = '12'; }
-]) {
-  const bad = clone(live); mutate(bad);
-  assert.throws(() => save.importText(save.exportText(bad), 1), /存档/); checks++;
-  eq(save.slotRead(1).annualReports, live.annualReports, '非法新字段不覆盖原存档');
+
+try {
+  run();
+} catch (e) {
+  console.error('FAIL：' + (e && e.message ? e.message : e));
+  process.exit(1);
 }
-const result = { checks, linkage: { seeds: 500, before: low, after: high }, monthly: { before, after } };
-if (process.env.SHITU_ITERATION_REPORT) fs.writeFileSync(process.env.SHITU_ITERATION_REPORT, JSON.stringify(result, null, 2));
-console.log(checks + '/' + checks + ' PASS: career iteration ' + JSON.stringify(result));
+process.exit(0);

@@ -1,137 +1,144 @@
 'use strict';
+/* 全局岗位供给：重用与轮岗候选池的规模、准入、层级/条线匹配与实职身份。
+   测的是新引擎 offers/office/postpath 服务真实存在的机制：
+   OF.build / O.assess / O.describe / OF.isIdlePost /
+   PP.bandPool / PP.sysCandidate。
+   候选数量按层级与画像浮动，这里不写死条数。 */
 const assert = require('assert');
-const ST = require('./_loadbrowser')().ST;
-const make = require('./_office-fixture')(ST);
-const { office: O, inst: I, gen: G, offers: OF, postpath: PP, linkage: L } = ST.svc;
+const loaded = require('./_loadbrowser')({skipBoot:true}), ST = loaded.ST;
+const {offers:OF, office:O, postpath:PP, rng:R, entry:EN} = ST.svc;
+const E = ST.rt.engine;
 let checks = 0;
-function ok(v, why) { assert.ok(v, why); checks++; }
-function eq(a, b, why) { assert.deepStrictEqual(a, b, why); checks++; }
-const tpl = id => ST.content.all().find(t => t.id === id);
-const sourceCases = [['org', 'M'], ['party-lead', 'D'], ['party-lead', 'M']];
-for (const [line, role] of sourceCases) {
-  for (let seed = 1; seed <= 24; seed++) {
-    const s = make(line, role, seed);
-    if (line === 'org') {
-      const minister = ST.cfg.posts.sysPosts('city', 7).find(e => e.dept === '市委组织部' && e.title === '部长');
-      s.post = PP.sysCandidate(s, ST.svc.rng.at(seed, 'real-standing'), { band: 'city', lv: minister.lv, entry:minister });
-      s.lv = minister.lv;
+function ok(v,msg){assert.ok(v,msg);checks++;}
+function eq(a,b,msg){assert.deepStrictEqual(a,b,msg);checks++;}
+
+/* 玩家一律由引擎生成：newRun → entry.accept → postpath.candidate */
+function player(seed, lv, band, kind, sys) {
+  const s = E.newRun(seed, {education:'bachelor'});
+  EN.accept(s);
+  s.lv = lv;
+  s.post = PP.candidate(s, R.at(seed, 'global-system'), {band, lv, sys: sys || 'gov', kind: kind});
+  s.post.lv = lv;
+  s.date = {y:14, m:6};
+  s.age = 42;
+  s.stats = {months:200, eventsDone:0, promote:0};
+  s.lastPromoMonth = 60; s.lastMoveMonth = 60;
+  s.attrs = {pol:0, health:85, rep:60, sub:60, net:40, circle:20, risk:10};
+  s.perf = {year:13, score:85, band:'good'};
+  s.perfLog = []; s.polLedger = []; s.punish = []; s.perfPlan = null;
+  s.pendingOffer = null; s.pendingReview = null; s.reviewRisk = 0; s.stayFix = 0;
+  return s;
+}
+
+/* 常规平级流动（lv≤10）：候选必须落在本级允许流动的层级档内 */
+const FLOW_PROFILES = [
+  [1,'county','staff','gov'], [3,'county','deputy','gov'], [4,'county','chief','gov'],
+  [6,'city','chief','gov'], [8,'province','chief','gov'], [10,'central','chief','gov']
+];
+const SEEDS = [81001, 81002, 81003];
+
+function main() {
+  eq(loaded.bad, [], '真实脚本全部加载');
+  const reuseCounts = [], rotateCounts = [];
+
+  for (const [lv, band, kind, sys] of FLOW_PROFILES) {
+    for (const seed of SEEDS) {
+      const tag = 'lv' + lv + '/' + band + '/' + kind + '/seed' + seed;
+      const s = player(seed, lv, band, kind, sys);
+      const self = O.describe(s);
+      for (const type of ['reuse', 'rotate']) {
+        const list = OF.build(s, type);
+        ok(list.length > 0, type + ' 候选池非空：'+tag);
+        ok(list.length <= OF.CAP[type], type + ' 候选数不超过供给上限（不写死条数）：'+tag);
+        if (type === 'reuse') reuseCounts.push(list.length);
+        else rotateCounts.push(list.length);
+        list.forEach(c => {
+          ok(O.assess(s, c, type).ok, '每条候选都通过任职准入：'+tag+'/'+c.title);
+          eq(ST.cfg.ranks.careerLevel(c.lv), ST.cfg.ranks.careerLevel(s.lv),
+            '候选与来源岗位同级（平级调动不越级）：'+tag);
+          ok(PP.bandPool(c.lv).indexOf(c.band) >= 0, '候选层级档是该职级真实建制档：'+tag+'/'+c.band);
+          const cid = O.describe(s, c);
+          const raw = EN.lineOf(c.org.top) || EN.lineOf(c.deptName);
+          ok(!!raw, '候选机关能归到真实条线：'+tag+'/'+c.title);
+          ok(cid.line === raw || (cid.committee && cid.line === 'party-lead'),
+            '候选条线与其真实机关一致（委员会岗位按党务归口）：'+tag+'/'+c.title);
+          ok(!!c.deptName && !!(c.org && c.org.top), '候选挂在真实机关上：'+tag+'/'+c.title);
+          ok(!OF.isIdlePost(c), '平级供给不落闲职：'+tag+'/'+c.title);
+          if (self.leader)
+            ok(O.describe(s, c).leader === true, '调动后仍是实职领导职务：'+tag+'/'+c.title);
+        });
+      }
     }
+  }
+
+  /* 央地交流（副国级及以上）：席位按中央建制给出，职级仍同级 */
+  for (const [lv, band, kind] of [[11,'central','chief'], [12,'central','chief'], [13,'central','chief']]) {
+    for (const seed of SEEDS) {
+      const tag = 'lv' + lv + '/中央交流/seed' + seed;
+      const s = player(seed, lv, band, kind);
+      for (const type of ['reuse', 'rotate']) {
+        const list = OF.build(s, type);
+        ok(list.length > 0, '高层同级交流有席位：'+tag);
+        list.forEach(c => {
+          ok(O.assess(s, c, type).ok, '高层交流候选通过任职准入：'+tag+'/'+c.title);
+          eq(ST.cfg.ranks.careerLevel(c.lv), ST.cfg.ranks.careerLevel(s.lv),
+            '高层交流只在同级之间：'+tag+'/'+c.title);
+          ok(!OF.isIdlePost(c), '高层交流只给实权席位：'+tag+'/'+c.title);
+          ok(c.band === 'central' || (c.band === 'province' && c.lv >= 10),
+            '高层交流席位来自中央建制或央地交流省席：'+tag+'/'+c.band);
+        });
+        if (type === 'reuse') reuseCounts.push(list.length);
+        else rotateCounts.push(list.length);
+      }
+    }
+  }
+  /* 候选规模随层级与画像浮动，不是固定条数 */
+  ok(new Set(reuseCounts).size > 1, '重用候选数量随层级/画像变化（不写死 6）');
+  ok(new Set(rotateCounts).size > 1, '轮岗候选数量随层级/画像变化（不写死 4）');
+  ok(Math.max.apply(null, reuseCounts) > Math.min.apply(null, reuseCounts),
+    '高层交流的可任席位少于基层重用池（规模随层级变化）');
+
+  /* 跨系统调动：候选真的跨到别的系统，且仍是实职 */
+  for (const seed of SEEDS) {
+    const tag = '跨系统/seed' + seed;
+    const s = player(seed, 6, 'city', 'chief', 'gov');
+    const all = OF.build(s, 'reuse').concat(OF.build(s, 'rotate'));
+    const systems = Array.from(new Set(all.map(c => c.sys)));
+    ok(systems.length >= 2, '候选池真的跨系统流动：'+tag+'/' + systems.join(','));
+    all.forEach(c => {
+      ok(O.assess(s, c, 'rotate').ok || O.assess(s, c, 'reuse').ok, '跨系统候选同样通过准入：'+tag+'/'+c.title);
+      ok(O.describe(s, c).leader === true, '跨系统调动后保留实职领导身份：'+tag+'/'+c.title);
+      ok(!OF.isIdlePost(c), '跨系统调动不落闲职：'+tag+'/'+c.title);
+      const cid = O.describe(s, c);
+      const raw = EN.lineOf(c.org.top) || EN.lineOf(c.deptName);
+      ok(cid.line === raw || (cid.committee && cid.line === 'party-lead'),
+        '跨系统候选条线与机关一致：'+tag+'/'+c.title);
+    });
+  }
+
+  /* 党委专职副书记：平级重用/轮岗不降格为普通副职，保留委员会实职身份 */
+  const row = (ST.cfg.posts.sysPosts('county', 5) || [])
+    .filter(r => r.title === '副书记' && r.dept === '县委')[0];
+  ok(!!row, '建制表里有真实的县委副书记席位');
+  for (const seed of SEEDS) {
+    const tag = '县委副书记/seed' + seed;
+    const s = player(seed, 5, 'county', 'chief', 'party');
+    s.post = PP.sysCandidate(s, R.at(seed, 'global-system'), {band:'county', lv:5, entry:row});
+    s.post.lv = 5;
+    eq(O.describe(s).committee, true, '本人身份是委员会领导：'+tag);
+    eq(O.describe(s).title, '副书记', '本人职务是专职副书记：'+tag);
     for (const type of ['reuse', 'rotate']) {
-      const candidates = OF.build(s, type);
-      eq(candidates.length, type === 'reuse' ? 6 : 4, '合法候选供给 ' + line + '/' + role + '/' + seed);
-      candidates.forEach(c => ok(O.assess(s, c, type).ok, '所有生成路径最终准入'));
-      if (role === 'D' && line === 'party-lead')
-        ok(candidates.every(c => O.describe(s, c).committee && c.title === '副书记'), '副书记交流保留实职身份');
-      if (line === 'org') ok(candidates.every(c =>
-        c.band !== 'city' || O.describe(s, c).standing), '市委常委同层重用不丢常委身份');
+      const list = OF.build(s, type);
+      ok(list.length > 0, type + ' 有候选：'+tag);
+      list.forEach(c => {
+        ok(O.assess(s, c, type).ok, '专职副书记的候选通过准入：'+tag+'/'+c.title);
+        eq(O.describe(s, c).committee, true, '调动后仍是委员会领导实职：'+tag+'/'+c.title);
+        eq(c.title, '副书记', '专职副书记不被降格为普通副职：'+tag+'/'+c.title);
+      });
     }
   }
 }
-const deputy = make('party-lead', 'D');
-eq(PP.dutyText(deputy), '组织群团协调、组织建设', '专职副书记不套委员会办公室文秘分工');
-ok(PP.qualifier(deputy).includes('专职副书记'), '副书记身份说明对应党群领导职责');
-const illegal = PP.candidate(deputy, ST.svc.rng.at(9, 'invalid'), {
-  band: 'county', lv: 4, kind: 'deputy', title: '副县长', sys: 'gov' });
-deputy.pendingOffer = { type: 'reuse', list: [illegal] };
-const before = JSON.stringify(deputy);
-eq(OF.apply(deputy, 0), null, '旧档非法待选被落地复核拒绝');
-eq(JSON.stringify(deputy), before, '非法任命不改薪酬、岗位、履历、项目或随机流');
-const retained = make('org', 'M'); delete retained.post.lv;
-const title = retained.post.title;
-PP.display(retained); PP.display(retained);
-eq(retained.post.title, title, '显示旧档不按行政阶梯改写组织部长职务');
-eq(O.describe(retained).standing, true, '旧档常委绑定仍能识别');
-const people = make('fin', 'C');
-people.post.org.mid = '人事科';
-eq(I.lineOf(people), 'duty-personnel', '人事科与财政业务科归口不同');
-ok(!I.authorized(people, tpl('lk.bud1'), 'link'), '人事科不能编财政预算草案');
-ok(I.pickable(people).every(t => t.line === 'duty-personnel'), '内设支持事务来自自己的职责');
-const cases = [['fin', 'C'], ['fin', 'I'], ['fin', 'D'], ['gov', 'D'], ['gov', 'E'],
-  ['gov', 'M'], ['party-lead', 'D'], ['party-lead', 'M'], ['org', 'M'], ['court', 'M'],
-  ['proc', 'E'], ['npc', 'M'], ['audit', 'C'], ['housing', 'M']];
-let months = 0;
-for (const [line, role] of cases) {
-  const s = make(line, role);
-  for (let m = 0; m < 18; m++) {
-    s.monthEvents = null;
-    const me = G.monthly(s), instances = G.instances(s);
-    eq(me.items.filter(x => !x.incident).length, 8, '月度八件 ' + line + '/' + role + '/' + m);
-    eq(instances.length, me.items.length, '所有预留事项都能显示，不暗中丢卡');
-    for (const ins of instances) {
-      if (ins.link) ok(L.officeAllows(s, ins.tplId), '联动节点属于实际主办职责');
-      if (!ins.derived && !ins.follow && !ins.incident && !ins.link && !ins.chain && !ins.personal)
-        ok(I.authorized(s, tpl(ins.tplId), 'daily'), '所有日常事项符合岗位和阶段 ' + ins.tplId);
-    }
-    const ordered = instances.filter(x => x.required).concat(instances.filter(x => !x.required));
-    let used = 0;
-    for (const ins of ordered) {
-      if (!ins.incident && used >= 4) break;
-      const index = ins.opts.findIndex(o => o.decide === (m % 3 === 0 ? 'procedural' : 'accomplish'));
-      ok(G.resolve(s, ins.uid, index < 0 ? 0 : index), '真实结算入口能办理');
-      if (!ins.incident) used++;
-    }
-    eq(G.slotsLeft(s), 0, '四件办理上限不变');
-    s.date.m++; if (s.date.m > 12) { s.date.m = 1; s.date.y++; }
-    ST.svc.decision.tick(s, []);
-    months++;
-  }
-}
-const staff = make('fin', 'C'), chief = make('gov', 'M');
-for (const s of [staff, chief]) {
-  s.panelY0 = { gdp: 1000, budget: 100, env: 50, debt: 100 };
-  Object.assign(s.panels, { gdp: 1100, budget: 120, env: 55, debt: 90 });
-}
-eq(ST.rt.engine.panelYear(staff, []).pol, 0, '科员不把全辖区GDP增长领作个人政绩');
-ok(ST.rt.engine.panelYear(chief, []).pol > 0, '政府主官仍按实际辖区治理结算');
-for (const s of [make('party-lead', 'D'), people]) {
-  const original = I.pickable(s)[0];
-  const after = G.pickDerive(s, 'after', original);
-  ok(after, '党委和内设岗位的搁置问题仍有后果');
-  const copy = O.consequence(s, after, false);
-  ok(I.authorized(s, copy, 'derive'), '后果使用本岗位责任版本');
-  ok(!/自行批准|直接批复|决定开工/.test(copy.opts[0].text), '后果不借行政审批权限');
-}
-const high = make('gov', 'M'); high.lv = 13;
-high.post = PP.sysCandidate(high, ST.svc.rng.at(1, 'high'), {
-  band:'central', lv:13, entry:ST.cfg.posts.centralSeats(13)[0]
-});
-ok(O.describe(high).committee, '最高党务岗位按委员会职责办理');
-eq(O.describe(high).authority, 'party-chief', '主席不按普通行政副职办理');
-eq(OF.build(high, 'promote').length, 0, '最高职级不产生同级假晋升');
-eq(ST.cfg.ranks.careerLevel(12), ST.cfg.ranks.careerLevel(13), '主席席位与其他正国级同级');
-for (const [line, expected] of [['party-lead', /县委书记$/], ['court', /人民法院院长$/],
-  ['proc', /人民检察院检察长$/], ['npc', /常务委员会主任$/]]) {
-  const s = make(line, 'D');
-  ST.svc.people.refreshAll(s); ST.svc.people.describe(s);
-  const leader = s.people.find(p => p.role === 'lead-same');
-  ok(leader && expected.test(leader.post), '直属领导属于真实本机关 ' + line);
-}
-const inner = make('fin', 'I');
-ok(ST.svc.punish.tierOf(inner, 60).isLeader, '内设负责人承担领导责任');
-ok(ST.svc.punish.tierOf(high, 60).isLeader, '最高委员会负责人承担领导责任');
-ok(!ST.svc.punish.tierOf(staff, 60).isLeader, '科员不混入领导处分线');
-const oldMonth = make('fin', 'C');
-G.monthly(oldMonth);
-delete oldMonth.monthEvents.officeVersion; // 真实旧档没有当前权限版本标记。
-const oldDaily = oldMonth.monthEvents.items.filter(it => !it.incident);
-oldDaily[0].tplId = 'gov.M3.a';
-oldDaily[1].tplId = 'gov.M3.a';
-oldMonth.monthEvents.done = [{ uid: oldDaily[0].uid, tplId: 'gov.M3.a',
-  title: '旧年度已办事项', text: '原决定完整保留', tier: 'pass', decide: 'procedural' }];
-const receipt = JSON.stringify(oldMonth.monthEvents.done), balance = oldMonth.money;
-eq(G.reconcileOffice(oldMonth), 1, '旧月只替换不相容的未办卡');
-eq(oldMonth.monthEvents.items.filter(it => !it.incident).length, 8, '旧月修复后仍有八件含已办记录');
-eq(G.instances(oldMonth).length, oldMonth.monthEvents.items.length, '已办旧事项可作为归档记录回看');
-eq(JSON.stringify(oldMonth.monthEvents.done), receipt, '旧决定不重算或丢失');
-eq(oldMonth.money, balance, '读档修复不重复发薪或扣现金');
-eq(G.slotsLeft(oldMonth), 3, '读档保留已用名额');
-const repaired = JSON.stringify(oldMonth.monthEvents);
-eq(G.reconcileOffice(oldMonth), 0, '再次读档修复幂等');
-eq(JSON.stringify(oldMonth.monthEvents), repaired, '相同月份不反复换卡');
-const ledger = make('fin', 'C'), ins = { uid: 'ledger', tplId: 'fin.C4.c' };
-O.note(ledger, ins, { uid: ins.uid, decide: 'procedural' });
-O.note(ledger, ins, { uid: ins.uid, decide: 'procedural' });
-eq(O.stats(ledger).count, 1, '岗位办理台账幂等');
-ledger.post = make('edu', 'C').post;
-eq(O.stats(ledger).count, 0, '换部门不把旧单位办件显示为新岗位成果');
-console.log(checks + '/' + checks + ' PASS：全局岗位、候选、职责、后果、归属；' + months + ' 个真实岗位月');
+try { main(); }
+catch (err) { console.error('FAIL：' + ((err && err.message) || err)); process.exit(1); }
+console.log(checks + '/' + checks + ' PASS：重用与轮岗候选供给、准入、层级条线匹配与实职身份');
+process.exit(0);

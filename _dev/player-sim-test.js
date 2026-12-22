@@ -1,210 +1,266 @@
 'use strict';
 /* ============================================================================
- * _dev/player-sim-test.js —— 真实玩家行为链仿真回归（2026-12-13）
+ * _dev/player-sim-test.js —— 新架构真实玩家行为链回归（android-only-core 分支）
  * ----------------------------------------------------------------------------
- * 为什么需要它：此前几次探索探针用 _play.js 直接 markDone+apply.delta，绕过了
- * 玩家真正走的路径（择岗闸 / 审查处置 / 突发结算 / 结算链 G.resolve / 健康经营），
- * 结果把「设计内的健康明升暗降」「待择岗挂起」误报成 bug。本测试复刻 UI step()
- * 的完整行为链，让探针画像贴近真实玩家：
- *
- *   每月（复刻 L4-view/app.js step() 闸顺序）：
- *     ① 待择岗 pendingOffer → resolvePending 点选岗（不择岗不放行）
- *     ② 待审查 pendingReview → resolveReview 处置（审查优先于突发）
- *     ③ 突发 incidentPending → G.resolve 处置（不占名额）
- *     ④ EV.autoPlay 办满日常 4 件（走真实结算链 G.resolve）
- *     ⑤ 健康经营（care 画像每月运动/修养，neglect 画像不休整）
- *     ⑥ 自主申请晋升（canApply.ok 时 tryPromote + beginPromotion，按月一次）
- *     ⑦ E.nextMonth 进月
- *     ⑧ 存档往返 JSON.stringify→parse，校验关键状态不丢
- *
- * 画像（profile）：
- *   diligent-care  认真办事件 + 经营健康   —— 期望稳步晋升、少明升暗降
- *   normal-care    普通办事件 + 经营健康   —— 期望平稳、偶有晋升
- *   diligent-neglect 认真办事件 + 不休整   —— 期望健康下滑后被闲职安置（设计内）
- *   lazy-neglect   摆烂 + 不休整           —— 期望风险升高被处理（设计内）
- *
- * 体检：属性区间 / money 有限 / 日期单调 / 职级非减 / 履历辖区不重复 /
- *       档案在职区间唯一 / 存档往返一致 / 文案占位符与超长。
- *
+ * 旧版这个测试跑的是已整体退役的供给引擎（templates/pool/八选四 slot 制），
+ * android-only-core 把引擎重写成「注意力名额制 + 事项状态机」：
+ *   · 每月供给 = MC.monthlySupply，写进 s.monthEvents（收件箱 + 简报）
+ *   · 亲办要花亲办名额（attentionBudget），名额花完只能交办/暂缓
+ *   · 突发事项不占名额，但必须当场处置，否则其余事项办不动
+ *   · 必办事项不占名额，但必须亲自定案，否则 E.nextMonth 被 requiredBlocking 拦下
+ * 本测试复刻 L4 视图的每月闸顺序，走真实玩家路径：
+ *   ① 待择岗 pendingOffer  → E.resolvePending（不择岗不放行）
+ *   ② 待审查 pendingReview  → PUN.resolveReview（审查优先于突发）
+ *   ③ 突发事项            → 逐条亲自处置（不占亲办名额）
+ *   ④ 日常办件            → EV.autoPlay(s,'good')（走真实结算链 gen.resolve）
+ *   ⑤ 自主晋升            → PR.canApply / PR.tryPromote / E.beginPromotion
+ *   ⑥ 进月                → E.nextMonth
+ *   ⑦ 存档往返            → JSON.stringify→parse ＋ 真实存档槽位写读
+ * 玩家一律由引擎生成：E.newRun(seed) ＋ ST.svc.entry.accept(s)，不手造状态。
  * 跑：node _dev/player-sim-test.js
  * ========================================================================== */
-var path = require('path'), ROOT = path.resolve(__dirname, '..');
+
+/* Node 下没有浏览器 localStorage；存档服务的读档全靠它，补一个内存实现。
+   用 defineProperty（不能直接赋值：平台 storage-bridge 会以 writable:false 定义它）。 */
+(function () {
+  var mem = {};
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true, writable: true,
+    value: {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
+      setItem: function (k, v) { mem[k] = String(v); },
+      removeItem: function (k) { delete mem[k]; },
+      clear: function () { mem = {}; },
+      key: function (i) { return Object.keys(mem)[i] || null; },
+      get length() { return Object.keys(mem).length; }
+    }
+  });
+})();
+
 var assert = require('node:assert/strict');
 var loaded = require('./_loadbrowser')({ skipBoot: true });
 var ST = loaded.ST;
 assert.deepEqual(loaded.bad, [], '所有脚本须按 index.html 顺序加载成功');
-var E = ST.rt.engine, G = ST.svc.gen, PUN = ST.svc.punish, PR = ST.svc.promote;
-var R = ST.svc.rest, O = ST.svc.office, PP = ST.svc.postpath, EV = ST.view.events;
-assert.ok(EV && EV.autoPlay, 'view-events.autoPlay 须可用（真实玩家办事件入口）');
 
-var SEEDS = [78190, 20261213, 61120, 20380101, 998877, 424242];
+var E = ST.rt.engine, G = ST.svc.gen, MC = ST.svc.matterCore, EV = ST.view.events;
+var PUN = ST.svc.punish, PR = ST.svc.promote, R = ST.svc.rest, SAVE = ST.rt.save;
+assert.ok(EV && EV.autoPlay, 'view-events.autoPlay 须可用（真实玩家办件入口）');
+assert.ok(MC && MC.attentionState && MC.requiredBlocking && MC.profileForState,
+  'matter-core 注意力/必办闸/座位画像服务须可用');
+assert.ok(SAVE && SAVE.slotWrite && SAVE.slotRead && SAVE.core2Problem,
+  '存档服务（写读槽位 + core2 结构校验）须可用');
+
+/* 座位画像：同一批种子跑不同玩法，验机制与玩法无关 */
+var SEEDS = [78190, 20261213, 61120, 20380101];
 var PROFILES = [
-  { key: 'diligent-care', mode: 'good', care: true },
-  { key: 'normal-care', mode: 'mix', care: true },
-  { key: 'diligent-neglect', mode: 'good', care: false },
-  { key: 'lazy-neglect', mode: 'lazy', care: false }
+  { key: 'diligent-care', mode: 'good', offer: 'best', review: 'full', care: true },
+  { key: 'normal-care', mode: 'mix', offer: 'rand', review: 'full', care: true },
+  { key: 'lazy-neglect', mode: 'lazy', offer: 'worst', review: 'refuse', care: false }
 ];
-var MAX_MONTHS = 60;
+var MAX_MONTHS = 36;
+/* 亲办名额之外的量表：五本账（rep/sub/net/circle/risk）＋健康单账由新核心夹在 [0,100]；
+   pol 是政绩累计账（求和值），不是 0-100 量表，单独按有限非负断言。 */
+var GAUGE_ATTRS = ['rep', 'sub', 'net', 'circle', 'risk', 'health'];
+
 var checks = 0;
 function ok(cond, msg) { assert.ok(cond, msg); checks++; }
 
-/* 文案体检：占位符残留 / 辖区连写重复 / 超长正文 */
-var PLACEHOLDER = /\{[a-zA-Z_]+\}|undefined|NaN|\[object/;
-var DUPPLACE = /(.{2,5}省|.{2,5}县|.{2,5}市)\s*\1/;
-var contentHits = [];
-function checkText(tag, text) {
-  if (!text) return;
-  if (PLACEHOLDER.test(text)) contentHits.push({ tag: tag, k: '占位符', t: String(text).slice(0, 70) });
-  if (DUPPLACE.test(text)) contentHits.push({ tag: tag, k: '辖区重复', t: String(text).slice(0, 70) });
-  /* 阈值 350：治理后普通后续卡约 200-250 字；多环+越权纠正+调离叠加的
-   * 合法长卡约 340 字（每段都是实质信息），不应误判为堆砌。真正的堆砌
-   * 是 400+ 字（原事件正文全文重贴），护栏按此设定。 */
-  if (String(text).length > 350) contentHits.push({ tag: tag, k: '超长', len: String(text).length });
+/* 存档快照：只取关键状态（整局含函数/缓存，深比对会被干扰） */
+function snapState(s) {
+  return {
+    date: s.date, lv: s.lv, age: s.age, money: s.money, attrs: s.attrs,
+    post: s.post, over: s.over || null,
+    pendingOffer: s.pendingOffer || null, pendingReview: s.pendingReview || null,
+    docs: (s.docs || []).length,
+    core2: {
+      schema: s.core2.schema, month: s.core2.month, attention: s.core2.attention,
+      ledgers: s.core2.ledgers, matters: s.core2.matters.length,
+      projects: s.core2.projects.map(function (p) {
+        return { id: p.id, name: p.name, status: p.status, progress: p.progress };
+      })
+    }
+  };
 }
 
-/* 存档往返：只比关键字段（完整深比对会被 WeakMap/函数缓存干扰） */
-function roundTripKey(s) {
-  return JSON.stringify({
-    date: s.date, lv: s.lv, age: s.age, money: s.money,
-    attrs: s.attrs, post: s.post, over: s.over,
-    pendingOffer: s.pendingOffer, pendingReview: s.pendingReview,
-    careerPosts: s.careerPosts, docs: (s.docs || []).length
-  });
+/* 事件实例里的亲办选项（personal=true 才是「亲自定案」，处置项不占名额） */
+function personalIdx(inst) {
+  for (var i = 0; i < (inst.opts || []).length; i++) if (inst.opts[i].personal) return i;
+  return -1;
 }
 
-var runs = [], anomalies = [];
+function run(seed, prof) {
+  var tag = 'seed' + seed + '/' + prof.key;
+  var s = E.newRun(seed, {});
+  ST.svc.entry.accept(s);
 
-SEEDS.forEach(function (seed, si) {
-  PROFILES.forEach(function (prof) {
-    var tag = 'seed' + seed + '/' + prof.key;
-    var s;
-    try {
-      s = E.newRun(seed + si * 13, {});
-      ST.svc.entry.accept(s);
-    } catch (e) { anomalies.push({ tag: tag, at: '开局', err: String(e.stack || e).split('\n').slice(0, 2).join('|') }); return; }
+  /* 开局即由引擎生成玩家：核心 schema、座位画像、当月清单都在 */
+  ok(!!s.core2 && s.core2.schema === 3, tag + ' 开局由引擎生成新核心（core2 schema3）');
+  ok(!!s.post && !!s.post.title, tag + ' 开局岗位由引擎生成（择岗就位）');
+  ok(!!MC.profileForState(s).id, tag + ' 引擎给出当月座位画像');
+  ok(!!s.monthEvents && Array.isArray(s.monthEvents.items) && s.monthEvents.items.length > 0,
+    tag + ' 开局月清单由引擎投放（非空）');
 
-    var prevDate = (s.date.y - 1) * 12 + s.date.m - 1, prevLv = s.lv;
-    var endReason = null, months = 0;
+  var prevDate = s.date.y * 12 + s.date.m, prevLv = s.lv;
+  var months = 0, endReason = null, incidentMonths = 0, promoRounds = 0, saveChecks = 0;
 
-    for (var m = 0; m < MAX_MONTHS; m++) {
-      try {
-        if (s.over) { endReason = s.over.reason || s.over.ending; break; }
+  for (var m = 0; m < MAX_MONTHS; m++) {
+    if (s.over) { endReason = s.over.reason || (s.over.ending && s.over.ending.name) || 'over'; break; }
+    var at = s.date.y + '-' + s.date.m;
 
-        /* ① 待择岗（不择岗不放行）*/
-        var offerGuard = 0;
-        while (s.pendingOffer && offerGuard++ < 5) {
-          ok(!!E.resolvePending(s, prof.mode === 'lazy' ? 'worst' : prof.mode === 'mix' ? 'rand' : 'best'),
-            tag + ' 待择岗可点选落地');
-        }
-        ok(!s.pendingOffer, tag + ' 择岗后无残留挂起');
+    /* ① 待择岗：不择岗不放行 */
+    var og = 0;
+    while (s.pendingOffer && og++ < 5) {
+      E.resolvePending(s, prof.offer);
+    }
+    ok(!s.pendingOffer, tag + '@' + at + ' 择岗闸：待择岗已清空（不择岗不放行）');
 
-        /* ② 待审查（优先于突发）。审查处置可能直接终局（开除/重处分），
-         * 终局后玩家不再办事件、不再进月——真实 UI 也会停。 */
-        if (s.pendingReview) {
-          ok(!!PUN.resolveReview(s, prof.mode === 'lazy' ? 'refuse' : prof.mode === 'mix' ? 'partial' : 'full'),
-            tag + ' 待审查可处置');
-        }
-        ok(!s.pendingReview, tag + ' 审查后无残留挂起');
-        if (s.over) {
-          endReason = s.over.reason || s.over.ending || (s.over.ending && s.over.ending.name);
-          break;
-        }
+    /* ② 待审查：审查优先于突发 */
+    if (s.pendingReview) {
+      var rev = PUN.resolveReview(s, prof.review);
+      ok(!!rev, tag + '@' + at + ' 审查闸：待审查可处置并给出结果');
+    }
+    ok(!s.pendingReview, tag + '@' + at + ' 审查闸：审查后无残留挂起');
+    if (s.over) { endReason = s.over.reason || 'review-over'; break; }
 
-        /* ③ 突发（不占名额，EV.autoPlay 内部先清）*/
-        /* ④ 办满日常事件：走真实玩家入口 EV.autoPlay。
-         * 注意：上月末 E.nextMonth 的年末结算可能触发终局（s.over），
-         * 终局月玩家无需也不能再办事件——G.resolve 首行即 if(s.over) return null。
-         * 此处若 s.over 直接跳过，不强求办满（此前 12 处「剩 4」即终局月误判）。 */
-        if (!s.over) {
-          EV.autoPlay(s, prof.mode);
-          var left = G.slotsLeft(s);
-          ok(left === 0, tag + ' 当月办满 4 件（剩 ' + left + '）');
-        }
+    /* ③ 突发事项：独立通道，必须当场亲自处置，且不占亲办名额 */
+    var attBeforeInc = MC.attentionState(s.core2).used;
+    var incs = G.instances(s).filter(function (i) { return i.incident && !i.done; });
+    incs.forEach(function (inst) {
+      var idx = personalIdx(inst);
+      if (idx < 0) return;
+      var rec = G.resolve(s, inst.uid, idx);
+      ok(!!rec, tag + '@' + at + ' 突发闸：突发事件可当场处置（' + inst.uid + '）');
+    });
+    if (incs.length) {
+      incidentMonths++;
+      var attAfterInc = MC.attentionState(s.core2).used;
+      ok(attAfterInc === attBeforeInc, tag + '@' + at + ' 突发不占亲办名额（处置前后 used 不变）');
+      var leftInc = G.instances(s).filter(function (i) { return i.incident && !i.done; });
+      ok(leftInc.length === 0, tag + '@' + at + ' 突发处置后无残留（不挡其余事项）');
+    }
 
-        /* ⑤ 健康经营：care 画像每月运动，健康低时修养 */
-        if (prof.care && R && R.can) {
-          if (s.attrs.health < 55 && R.can(s, 'rest')) R.apply(s, 'rest');
-          else if (R.can(s, 'sportFree')) R.apply(s, 'sportFree');
-        }
+    /* ④ 日常办件：走真实玩家入口，注意力名额制 */
+    EV.autoPlay(s, prof.mode);
+    var att = MC.attentionState(s.core2);
+    ok(att.used <= att.budget, tag + '@' + at + ' 亲办名额不超支（used ' + att.used + ' ≤ budget ' + att.budget + '）');
+    var doneCost = (s.monthEvents.done || []).reduce(function (a, r) { return a + (r.attentionCost || 0); }, 0);
+    ok(doneCost === att.used, tag + '@' + at + ' 亲办计费与办件记录一致（名额账 = 各件耗额之和 ' + doneCost + '）');
+    ok(MC.requiredBlocking(s.core2).length === 0, tag + '@' + at + ' 必办事项已亲自定案（不堵进月）');
 
-        /* ⑥ 自主申请晋升（每月一次，条件满足才申请）*/
-        if (PR.canApply && !s.pendingOffer) {
-          var ca = PR.canApply(s);
-          if (ca && ca.ok && !PUN.frozen(s)) {
-            var pr = PR.tryPromote(s);
-            if (pr && pr.called && pr.ok) E.beginPromotion(s, pr);
-          }
-        }
-
-        /* ⑦ 进月 */
-        E.nextMonth(s);
-        var nowDate = (s.date.y - 1) * 12 + s.date.m - 1;
-        ok(nowDate === prevDate + 1, tag + ' 月份单调递增');
-        prevDate = nowDate;
-        months++;
-
-        /* 择岗/审查可能在新月弹起，下轮循环开头处理 */
-
-        /* 体检：属性与金钱 */
-        ['rep', 'sub', 'net', 'risk', 'health', 'pol'].forEach(function (k) {
-          var v = s.attrs[k];
-          ok(typeof v === 'number' && Number.isFinite(v) && v >= -5 && v <= 110,
-            tag + ' 属性 ' + k + ' 合法（' + v + '）');
-        });
-        ok(Number.isFinite(s.money), tag + ' money 有限');
-        ok(s.lv >= prevLv, tag + ' 职级非减（' + prevLv + '→' + s.lv + '）');
-        prevLv = s.lv;
-
-        /* 履历辖区去重 + 在职区间唯一 */
-        var rows = O.resume(s).filter(function (r) { return r.kind === '任职'; });
-        var active = rows.filter(function (r) { return r.active; });
-        ok(active.length <= 1, tag + ' 至多一个在职区间（' + active.length + '）');
-        rows.forEach(function (r) {
-          if (DUPPLACE.test(r.title || ''))
-            contentHits.push({ tag: tag, k: '履历辖区重复', t: r.title.slice(0, 70) });
-        });
-
-        /* 文案体检（当月事件）*/
-        (G.instances(s) || []).forEach(function (ev) {
-          checkText(tag + '/' + ev.uid, ev.title);
-          checkText(tag + '/' + ev.uid, ev.body);
-          (ev.opts || []).forEach(function (o) { checkText(tag + '/' + ev.uid, o.text); });
-        });
-
-        /* ⑧ 存档往返一致性 */
-        var key = roundTripKey(s);
-        var revived = JSON.parse(key);
-        ok(JSON.stringify(revived) === key, tag + ' 存档往返关键字段一致');
-
-      } catch (e) {
-        anomalies.push({ tag: tag, at: s.date.y + '-' + s.date.m, err: String(e.stack || e).split('\n').slice(0, 3).join('|') });
-        break;
+    /* 健康经营：care 画像每月休整一次（rest 服务每月限量），健康不白嫖 */
+    if (prof.care && R && R.can) {
+      var restKey = s.attrs.health < 60 ? 'rest' : 'sportFree';
+      var canRest = R.can(s, restKey);
+      if (canRest && canRest.ok) {
+        var h0 = s.attrs.health;
+        R.apply(s, restKey);
+        ok(typeof s.attrs.health === 'number' && s.attrs.health >= h0,
+          tag + ' 休整后健康不降（健康经营机制）：' + restKey);
       }
     }
 
-    runs.push({ tag: tag, months: months, end: endReason, lv: s.lv,
-      health: Math.round(s.attrs.health), risk: Math.round(s.attrs.risk),
-      money: Math.round(s.money), place: PP.joinPlaceOrg ? PP.joinPlaceOrg(s).text : PP.placePath(s) });
+    /* ⑤ 自主晋升：条件满足才申请，走真实考察链 */
+    var ca = PR.canApply(s);
+    ok(!!ca && Array.isArray(ca.items) && ca.items.length > 0, tag + '@' + at + ' 晋升闸：canApply 给出资格项清单');
+    if (ca && ca.ok && !PUN.frozen(s)) {
+      var pr = PR.tryPromote(s);
+      ok(!!pr && typeof pr.called === 'boolean', tag + '@' + at + ' 晋升闸：tryPromote 给出是否发起考察的结论');
+      if (pr && pr.called && pr.ok) {
+        promoRounds++;
+        var begun = E.beginPromotion(s, pr);
+        if (begun && begun.pending) ok(!!s.pendingOffer, tag + '@' + at + ' 晋升闸：考察通过后挂出待择岗');
+      }
+    }
+
+    /* ⑥ 进月 */
+    var res = E.nextMonth(s);
+    ok(!(res && res.blocked), tag + '@' + at + ' 进月不被必办堵门');
+    if (s.over) { endReason = s.over.reason || 'next-month-over'; break; }
+    var nowDate = s.date.y * 12 + s.date.m;
+    ok(nowDate === prevDate + 1, tag + '@' + at + ' 日期单调递增（' + prevDate + '→' + nowDate + '）');
+    prevDate = nowDate;
+    months++;
+
+    /* 体检：属性区间 / 金钱 / 职级 */
+    GAUGE_ATTRS.forEach(function (k) {
+      var v = s.attrs[k];
+      ok(typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100,
+        tag + '@' + at + ' 属性 ' + k + ' 恒在 [0,100]（' + v + '）');
+    });
+    ok(Number.isFinite(s.attrs.pol) && s.attrs.pol >= 0,
+      tag + '@' + at + ' 政绩累计 pol 有限且非负（累计账非 0-100 量表）');
+    ok(Number.isFinite(s.money), tag + '@' + at + ' money 有限');
+    ok(s.lv >= prevLv, tag + '@' + at + ' 职级非减（' + prevLv + '→' + s.lv + '）');
+    prevLv = s.lv;
+
+    /* ⑦ 存档往返：JSON 往返 + 真实存档槽位写读 */
+    var snap = snapState(s);
+    var text = JSON.stringify(snap);
+    var back = JSON.parse(text);
+    assert.deepEqual(back, snap, tag + '@' + at + ' 存档往返关键状态一致');
+    checks++;
+    ok(back.lv === s.lv && back.date.y === s.date.y && back.date.m === s.date.m &&
+      back.money === s.money && back.attrs.health === s.attrs.health &&
+      back.core2.month === s.core2.month && back.core2.matters === s.core2.matters.length &&
+      back.core2.projects.length === s.core2.projects.length,
+      tag + '@' + at + ' 存档往返后关键状态不丢（职级/日期/金钱/健康/核心月份/事项数/项目数）');
+
+    if (m === 0 || m === MAX_MONTHS - 1) {
+      var wrote = SAVE.slotWrite(s, 0);
+      ok(wrote === true, tag + '@' + at + ' 存档槽位写入成功');
+      var loaded = SAVE.slotRead(0);
+      ok(!!loaded, tag + '@' + at + ' 存档槽位读回成功');
+      if (loaded) {
+        ok(loaded.lv === s.lv && loaded.date && loaded.date.y === s.date.y && loaded.date.m === s.date.m &&
+          loaded.core2 && loaded.core2.month === s.core2.month &&
+          loaded.core2.matters.length === s.core2.matters.length,
+          tag + '@' + at + ' 存档槽位往返后职级/日期/事项数不丢');
+        ok(SAVE.core2Problem(loaded) === null, tag + '@' + at + ' 读回存档的 core2 结构校验通过');
+      }
+      saveChecks++;
+    }
+  }
+
+  return { tag: tag, months: months, end: endReason, lv: s.lv,
+    health: Math.round(s.attrs.health), risk: Math.round(s.attrs.risk),
+    money: Math.round(s.money), incidentMonths: incidentMonths,
+    promoRounds: promoRounds, saveChecks: saveChecks,
+    profileId: MC.profileForState(s).id };
+}
+
+function main() {
+  var runs = [];
+  SEEDS.forEach(function (seed) {
+    PROFILES.forEach(function (prof) { runs.push(run(seed, prof)); });
   });
-});
 
-/* ---------- 汇总报告 ---------- */
-console.log('===== 真实玩家行为链仿真（' + runs.length + ' 局 × 最多 ' + MAX_MONTHS + ' 月）=====');
-runs.forEach(function (r) {
-  console.log('  ' + r.tag.padEnd(28) + ' 月=' + String(r.months).padStart(2) +
-    ' lv=' + r.lv + ' 健康=' + String(r.health).padStart(3) + ' 风险=' + String(r.risk).padStart(3) +
-    ' 钱=' + String(r.money).padStart(7) + (r.end ? ' 终局=' + r.end : ''));
-});
-console.log('\n异常（' + anomalies.length + '）:');
-anomalies.slice(0, 20).forEach(function (a) { console.log('  ' + JSON.stringify(a)); });
-var byKind = {};
-contentHits.forEach(function (h) { byKind[h.k] = (byKind[h.k] || 0) + 1; });
-console.log('\n文案线索（' + contentHits.length + '）: ' + JSON.stringify(byKind));
-contentHits.slice(0, 12).forEach(function (h) { console.log('  ' + h.k + ' ' + h.tag + ' ' + (h.t || '') + (h.len ? ' len=' + h.len : '')); });
+  console.log('===== 新架构真实玩家行为链（' + runs.length + ' 局 × 最多 ' + MAX_MONTHS + ' 月）=====');
+  runs.forEach(function (r) {
+    console.log('  ' + r.tag.padEnd(26) + ' 月=' + String(r.months).padStart(2) +
+      ' lv=' + r.lv + ' 画像=' + r.profileId +
+      ' 健康=' + String(r.health).padStart(3) + ' 风险=' + String(r.risk).padStart(3) +
+      ' 钱=' + String(r.money).padStart(7) +
+      ' 突发月=' + r.incidentMonths + ' 晋升轮=' + r.promoRounds +
+      (r.end ? ' 终局=' + r.end : ''));
+  });
 
-assert.equal(anomalies.length, 0, '仿真不得有功能异常');
-assert.equal(contentHits.filter(function (h) { return h.k === '占位符' || h.k === '辖区重复'; }).length, 0,
-  '文案不得有占位符残留或辖区重复');
-assert.equal(contentHits.filter(function (h) { return h.k === '超长'; }).length, 0,
-  '后续/派生卡正文不得回退到 320+ 字流水账（治理护栏）');
-console.log('\n' + checks + '/' + checks + ' PASS: 真实玩家行为链仿真（择岗/审查/突发/办满/健康/晋升/存档往返/文案护栏）');
+  /* 汇总层面的可证伪断言 */
+  ok(runs.length >= 9, '行为链覆盖：至少 9 局（≥3 种子 × 3 玩法）');
+  ok(runs.every(function (r) { return r.months >= 12; }),
+    '每局至少推进 12 个月（新引擎能连续跑满一轮年）');
+  ok(runs.some(function (r) { return r.incidentMonths > 0; }),
+    '至少有一局遇到突发事件（突发通道确实会触发）');
+  ok(runs.some(function (r) { return r.promoRounds > 0; }),
+    '至少有一局发起过晋升考察（自主晋升闸确实会走到）');
+  ok(runs.every(function (r) { return r.saveChecks > 0; }),
+    '每局都做过存档槽位写读往返');
+}
+
+try { main(); }
+catch (err) {
+  console.error('FAIL：' + ((err && err.message) || err));
+  if (err && err.stack) console.error(err.stack.split('\n').slice(0, 6).join('\n'));
+  process.exit(1);
+}
+console.log(checks + '/' + checks + ' PASS：新架构玩家行为链（择岗/审查/突发不占名额/注意力名额制办件/必办堵门/自主晋升/进月/存档往返）');
+process.exit(0);

@@ -1,6 +1,9 @@
 'use strict';
 var path=require('path');var ROOT=path.resolve(__dirname,'..');global.window=global;
-['index','ranks','panel','settle','score','scale','slot','matrix','chain','posts','move','powers','perf','salary','doc','econ','ending'].forEach(function(n){require(path.join(ROOT,'L0-config',n+'.js'));});
+/* 2026-12-23：settle/scale/slot/matrix/chain/perf/doc 随旧供给引擎退役，
+ * 只列现存配置；少一个文件这条测试直接崩，不会静默跳过。 */
+['index','ranks','panel','score','posts','move','powers','salary','econ','ending',
+ 'deptprofiles','expense','institutions','institution-data'].forEach(function(n){require(path.join(ROOT,'L0-config',n+'.js'));});
 ['L1-model/state.js','L2-services/rng.js','L5-content/names.js','L5-content/orgs.js','L2-services/postpath.js','L2-services/offers.js','L2-services/appoint.js'].forEach(function(f){require(path.join(ROOT,f));});
 var ST=global.ST,AP=ST.svc.appoint,D=ST.cfg.deptprofiles,P=ST.cfg.posts;
 var bad=[], n=0, sysCount={};

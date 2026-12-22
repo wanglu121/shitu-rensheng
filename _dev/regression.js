@@ -16,7 +16,10 @@ const suites = [
   'assettest','loantest','expensetest','peopletest','perftest','event-adaptation-test',
   'event-exposure-test','eventlookup-test','eventsupplytest','eventyeartest','inctest',
    /* project-branch-test 已随 project-branch.js 删除（2026-12-20 死文件批次）摘除 */
-  'reqtest','skiptest',
+  'reqtest',
+  /* 2026-12-23：skiptest（测旧引擎的搁置权重，随旧供给引擎退役）已删；
+     换成新事务核心的契约测试 matter-core-test（账本/状态机/堵门/存档）。 */
+  'matter-core-test',
   'career-iteration-test',
   'justice-review-test','promotion-metrics-test','promotionflow-test','senior-vacancy-test',
   'lifecycle-boundaries-test','foundation-alignment-test','foundation-system-test','global-system-test',
@@ -34,17 +37,13 @@ const TIMEOUT = (parseInt(process.env.SHITU_REGRESSION_TIMEOUT || '600', 10)) * 
 const os = require('node:os');
 const WORKERS = Math.max(1, Math.min(4, Math.max(2, (os.cpus() || []).length - 1)));
 /* 快档：跳过「长周期生涯模拟」这类慢套件，日常改动不必等它们。
-   名单来自 2026-12-12 实测耗时（2 核沙箱）：这 15 个各跑 34~298 秒，
-   合起来占全量 CPU 的九成；其余 38 个各在 23 秒内，全套 CPU 合计约 200 秒。
+   名单来自 2026-12-23 重写后的实测耗时（2 核沙箱，全档 43 套件 CPU 合计 358s）：
+   下列 8 个各跑 12~49 秒，其余 35 个都在 10 秒内。
    用法：bash _dev/fullregress.sh --fast   或   SHITU_REGRESSION_FAST=1 */
 const SLOW_SUITES = new Set([
-  '_dev/expensetest.js',
-  '_dev/boardtest.js', '_dev/eventsupplytest.js',
-  '_dev/inctest.js', '_dev/global-system-test.js', '_dev/eventyeartest.js',
-  '_dev/calendartest.js', '_dev/foundation-system-test.js', '_dev/career-iteration-test.js',
-  '_dev/lifecycle-boundaries-test.js',
-  '_dev/event-adaptation-test.js', '_dev/player-sim-test.js', '_dev/player-sim-senior-test.js',
-  '_dev/player-sim-project-test.js', '_dev/trigger-audit-test.js'
+  '_dev/trigger-audit-test.js', '_dev/player-sim-senior-test.js', '_dev/player-sim-test.js',
+  '_dev/eventsupplytest.js', '_dev/boardtest.js', '_dev/player-sim-project-test.js',
+  '_dev/resume-test.js', '_dev/eventyeartest.js'
 ]);
 const FAST = process.argv.includes('--fast') || process.env.SHITU_REGRESSION_FAST === '1';
 if (logDir) fs.mkdirSync(logDir,{recursive:true});

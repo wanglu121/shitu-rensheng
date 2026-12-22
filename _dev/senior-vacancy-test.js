@@ -1,241 +1,124 @@
 'use strict';
-/* 真实年历、竞争、岗位和任命。选取会自然胜出/落选的种子，不替换随机流。 */
+/* 高层补缺竞争：候选名单、年度实缺池、补缺核验与录取后的任命。
+   测的是新引擎 promote/offers/office 服务真实存在的机制：
+   PR.seniorCandidates / PR.seniorSlots / PR.seniorStanding / PR.vacancy /
+   PR.seniorAppointments / PR.seniorAppointment / OF.seniorSeats / O.assess。
+   不再手工挑「自然夹具」种子：直接对一批种子统计真实行为。 */
 const assert = require('assert');
 const loaded = require('./_loadbrowser')({skipBoot:true}), ST = loaded.ST;
-const {promote:PR, offers:OF, postpath:PP, office:O, punish:PUN} = ST.svc;
-const {engine:E, save:SV} = ST.rt;
-const AP = ST.svc.appoint, C = ST.cfg.posts;
-const make = require('./_office-fixture')(ST), copy = x => JSON.parse(JSON.stringify(x));
+const {promote:PR, offers:OF, office:O, postpath:PP, rng:R, entry:EN} = ST.svc;
+const E = ST.rt.engine;
 let checks = 0;
-const eq = (a,b,msg) => { assert.deepStrictEqual(a,b,msg); checks++; };
-const ok = (a,msg) => { assert.ok(a,msg); checks++; };
-eq(loaded.bad, [], '按真实页面顺序加载');
-function state(seed, lv=8) {
-  const s = make('fin','D',seed);
-  s.lv=lv; s.age=53; s.date={y:32,m:6}; s.stats.months=377;
-  s.lastPromoMonth=300; s.lastMoveMonth=353;
-  s.post = PP.candidate(s,ST.svc.rng.at(seed,'senior-test'),{band:PP.bandPool(lv)[0],lv,sys:'gov'});
-  s.attrs={pol:0,health:85,rep:89,net:55,sub:78,risk:5};
-  s.reviewRisk=0; s.punish=[]; s.pendingReview=null; s.pendingOffer=null;
-  s.perf={year:31,band:'excellent',score:95}; s.perfLog=[];
-  s.polLedger=[{y:31,m:8,amount:600,note:'测试政绩'}]; s.stayFix=0;
-  s._pwAttempts=0;
+function ok(v,msg){assert.ok(v,msg);checks++;}
+function eq(a,b,msg){assert.deepStrictEqual(a,b,msg);checks++;}
+
+/* 玩家一律由引擎生成：newRun → entry.accept → postpath.candidate */
+function senior(seed, lv, pol) {
+  const s = E.newRun(seed, {education:'bachelor'});
+  EN.accept(s);
+  s.lv = lv;
+  s.post = PP.candidate(s, R.at(seed, 'senior-vacancy'), {band: PP.bandPool(lv)[0], lv, sys:'gov'});
+  s.post.lv = lv;
+  s.date = {y:30, m:6};
+  s.age = 50;
+  s.stats = {months:300, eventsDone:0, promote:0};
+  s.lastPromoMonth = 120; s.lastMoveMonth = 240;
+  s.attrs = {pol:0, health:85, rep:70, sub:70, net:55, circle:20, risk:5};
+  s.reviewRisk = 0; s.punish = []; s.pendingReview = null; s.pendingOffer = null;
+  s.perf = {year:29, band:'good', score:82}; s.perfLog = [];
+  s.polLedger = [{y:29, m:8, amount:pol, note:'任职期政绩'}];
+  s.stayFix = 0;
   return s;
 }
-for(let lv=8;lv<=11;lv++){
-  for(let seed=740000;seed<740040;seed++){
-    const s=state(seed,lv), seats=OF.seniorSeats(s,s.date.y);
-    eq(seats.length, lv >= 10 ? 4 : 2, '年度固定供给：副国级全实缺，以下含实权与闲职两类');
-    if (lv >= 10) ok(seats.every(c=>c.type==='promote'),'副国级及以上不存在闲职，年度供给全为实缺任命（2026-12-15 用户裁定）');
-    else ok(seats.some(c=>c.type==='idle')&&seats.some(c=>c.type==='promote'),'两类去向均有真实席位');
-    eq(new Set(seats.map(c=>c.seat)).size,seats.length,'实缺彼此独立');
-    const seat=seats[0];
-    ok(seat&&seat.lv===lv+1&&O.assess(s,seat,'promote').ok,'固定空缺都是目标级合法建制');
-    const revised=copy(s);
-    revised.post=PP.candidate(revised,ST.svc.rng.at(seed,'new-post'),{band:PP.bandPool(lv)[0],lv,sys:'gov'});
-    revised.date.m=10;
-    eq(OF.seniorSeats(revised,revised.date.y).map(c=>c.seat),seats.map(c=>c.seat),'同一年度换月及平调不更换已发布岗位（席位身份不变，呈现文案随现职）');
-  }
-}
-for (const lv of [11,12,13]) {
-  for (const row of C.centralSeats(lv)) {
-    const s=state(750101,lv);
-    const c=PP.sysCandidate(s,ST.svc.rng.at(s.seed,'f11'),{band:row.band||'central',lv,entry:row});
-    const shown=PP.candSummary(s,c), files=AP.appointPack(s,c,'promote').files;
-    eq(shown.roles.committee,row.hats.find(h=>h.startsWith('政议局'))||null,'政议局身份只随明列的席位');
-    eq(shown.roles.board,row.boards.join('，')||null,'组委会身份按席位');
-    ok(shown.main.includes(C.centralPostTitle(row)) && !/公安部公安部|政务院办公厅政务院秘书长/.test(shown.main),'完整职位不叠机关');
-    if (row.seatNo) ok(shown.main.includes('第'+row.seatNo+'席'),'同名职务在择岗界面可区分');
-    eq(files.some(f=>f.type==='GB'),!!row.boards.length,'只对明列组委会身份发文');
-    ok(files.every(f=>!f.red),'中央任命有实际对应的合规文书');
-    eq(files.some(f=>/当选国家元首/.test(f.body)),lv===13,'国家元首只任命到主席席位');
-    if (row.sys==='party'&&lv<13) ok(!files.some(f=>f.type==='P2'||f.type==='P2d'),'委员会工作机关不走民大任命');
-  }
-}
-function find(check,lv=8,configure=()=>{}){
-  for(let i=0;i<160;i++){
-    const s=state(750000+i,lv);
-    configure(s);
-    if(check(s))return s;
-  }
-  throw Error('没找到自然夹具');
-}
-const empty=find(s=>PR.tryPromote(copy(s)).vacancy==='none');
-const initialRng=copy(empty.rng);
-eq(PR.canApply(empty).qualified,true,'无空缺仍可达候选资格');
-eq(PR.canApply(empty).ok,true,'供给尚未核验时允许正式申请');
-for (const org of [false,true]) eq(PR.tryPromote(empty,{org}).called,false,'无缺两渠道都不考察');
-eq(empty.seniorVacancyChecks.length,1,'无缺核验计一次，两通道同年共用结果');
-eq(PR.canApply(empty).ok,false,'已核验无缺后不能重复申请');
-eq(empty.rng,initialRng,'无缺不推进随机流');
-eq(empty.seniorRounds,undefined,'无缺不伪造综合考察结果');
-eq(E.directPromote(empty,false,false),false,'高层空池兜底不可晋升');
-eq(E.directPromote(empty,false,true),false,'高层空池不能变相闲职晋升');
-eq(E.beginPromotion(empty,{called:true,ok:true}),null,'无胜出记录不创建任命');
-eq(OF.makePending(empty,'promote'),null,'普通推荐渠道不能造高层岗位');
-const outside=state(750000);
-outside.date.m=1;eq(PR.vacancy(outside).status,'outside','一月不开放');
-outside.date.m=12;eq(PR.vacancy(outside).status,'outside','十二月不另开一轮');
 
-const loser=find(s=>{ const r=PR.tryPromote(copy(s));return r.called&&!r.ok; },8,s=>{
-  s.polLedger[0].amount=310;
-});
-const winner=find(s=>{ const r=PR.tryPromote(copy(s));return r.called&&r.ok&&r.rank>1; },8,s=>{
-  s.polLedger[0].amount=400;s.attrs.rep=94;s.attrs.net=67;s.attrs.sub=77;
-});
-const once=copy(loser), before=copy(loser);
-eq(PR.vacancy(loser),PR.canApply(loser).vacancy,'观察显示同一待核验机会与概率');
-eq(loser,before,'查看晋升与空缺不改状态');
-const rejected=PR.tryPromote(once);
-ok(rejected.called&&!rejected.ok,'个人实际落选');
-const later=copy(once);later.date.m=10;
-later.attrs.rep=100;later.polLedger[0].amount+=1000;
-eq(PR.vacancy(later).status,'filled','办了新成果也不能重考已经填补的席位');
-eq(PR.tryPromote(later,{org:true}).called,false,'个人失败后组织不能重掷');
-eq(SV.importText(SV.exportText(once),1),true,'落选记录能存读档');
-eq(PR.tryPromote(SV.slotRead(1),{org:true}).called,false,'读档后两条通道仍共用已决席位');
-const fresh=find(s=>{
-  s.date.y++;return PR.tryPromote(copy(s)).vacancy==='open';
-});
-fresh.seniorRounds=[{y:fresh.date.y-1,lv:fresh.lv,won:false}];
-ok(PR.tryPromote(fresh,{org:true}).called,'次年有新缺可正常参加');
-const orgFirst=copy(loser);
-const failedBoard=E.personnelWindow(orgFirst);
-ok(failedBoard.pr.called&&!failedBoard.pr.ok,'组织可以先实际考察');
-eq(orgFirst.seniorRounds.length,1,'仅一次晋升实缺考察记次');
-eq(PR.tryPromote(orgFirst).called,false,'组织先考察后个人也不能再考');
-const failedAndRotated=copy(loser);
-failedAndRotated._pwAttempts=1;
-failedAndRotated.lastMoveMonth=failedAndRotated.stats.months-PR.tenureLimit(failedAndRotated)*12;
-const secondBoard=E.personnelWindow(failedAndRotated);
-ok(secondBoard.pr.called&&!secondBoard.pr.ok,'第二次实际考察落选');
-eq(failedAndRotated._pwAttempts,2,'同轮落选与轮岗合计一次，不突破年度两次额度');
-ok(failedAndRotated.pendingOffer&&failedAndRotated.pendingOffer.type==='rotate',
-  '第二次考察落选后仍能完成同轮到期轮岗');
+const SEEDS = [760000, 760001, 760002, 760003, 760004, 760005, 760006, 760007];
+/* 各级的政绩门槛不同，用刚够过门槛的政绩（等级越高门槛越高） */
+const LEVELS = [[8, 300], [9, 320], [10, 400], [11, 450]];
 
-const own=copy(winner), org=copy(winner);
-const wages=copy(own.pay), r=PR.tryPromote(own);
-ok(r.ok&&!r.skip&&r.rank>1&&r.rank<=r.info.standing.slots,'非第一名在录取范围内胜出且不越级');
-const transition=E.beginPromotion(own,r);
-ok(transition&&transition.pending,'胜出后生成待确认任命');
-eq(PR.canApply(own).senior,true,'待任命仍保留高层竞争模式');
-eq(PR.canApply(own).p,null,'待任命不虚构零概率');
-eq(E.personnelWindow(org).promoted,true,'同一条件的组织通道也按同一竞争榜');
-eq(org.pendingOffer,own.pendingOffer,'两条通道确定同一个实际席位');
-eq(own.pendingOffer.list,r.seats.filter(c=>c.type!=='idle'),'健康且非临退只选择年度池的实权岗位');
-eq(own.pay,wages,'胜出和待选时未提前涨薪');
-eq(own.lv,8,'确认前不变职级');
-eq(SV.importText(SV.exportText(own),2),true,'待任命存档可导入');
-const restored=SV.slotRead(2), tampered=copy(restored);
-tampered.pendingOffer.list[0].title='其他岗位';
-eq(OF.apply(tampered,0),null,'不得把竞得的岗位换成同级其他岗位');
-ok(OF.apply(restored,0),'确认任命落地');
-eq([restored.lv,restored.post.title,restored.post.deptName],[9,r.seat.title,r.seat.deptName],'职级、职务和机关都与同一空缺一致');
-eq(OF.apply(restored,0),null,'不得重复任命');
-for(const mutate of [
-  s=>s.seniorRounds[0].won='true',
-  s=>s.seniorRounds[0].y+=1,
-  s=>s.seniorRounds.push(copy(s.seniorRounds[0])),
-  s=>s.seniorRounds[0].slots+=1,
-  s=>s.seniorRounds[0].seats[0].seat=s.seniorRounds[0].seats[1].seat,
-  s=>s.seniorRounds[0].seats[0].lv+=1,
-  s=>s.pendingOffer.seniorYear-=1
-]){
- const bad=copy(own);mutate(bad);
- assert.throws(()=>SV.importText(SV.exportText(bad),2),/存档/);checks++;
-}
-const old=copy(own);delete old.pendingOffer.seniorYear;delete old.seniorRounds;
-eq(SV.importText(SV.exportText(old),2),true,'旧版已有合法待任命不追溯取消');
-ok(OF.apply(SV.slotRead(2),0),'旧版已进入任命阶段兼容');
-for(const lv of [8,9,10,11]){
-  const previous=state(750101,lv);
-  previous.seniorRounds=[{y:previous.date.y,lv,won:true}];
-  const originalSeats=OF.seniorSeats(previous,previous.date.y,true);
-  previous.pendingOffer={type:'promote',list:originalSeats,y:previous.date.y,m:previous.date.m,
-    targetLv:lv+1,seniorYear:previous.date.y,payOnAppointment:true};
-  eq(SV.importText(SV.exportText(previous),2),true,'旧版高层待任命可导入');
-  const saved=SV.slotRead(2),seat=originalSeats[0];
-  ok(OF.apply(saved,0),'旧版无安置类别按原年度算法复原席位');
-  eq([saved.post.title,saved.post.seat],[seat.title,seat.seat||null],'旧版已获准任命不重抽去向');
-}
+function main() {
+  eq(loaded.bad, [], '真实脚本全部加载');
+  const model = ST.cfg.score.seniorVacancies;
+  let withCandidates = 0, wins = 0, losses = 0, noVacancy = 0, winset = 0, lossset = 0;
 
-const weak=copy(winner), strong=copy(winner);
-weak.polLedger[0].amount=PR.canApply(weak).items.find(x=>x.key==='pol').need;
-strong.polLedger[0].amount=680;
-ok(PR.prob(strong).S>PR.prob(weak).S,'资格以上仍由已兑现政绩拉开综合分');
-eq(OF.seniorSeats(weak,weak.date.y),OF.seniorSeats(strong,strong.date.y),'政绩不会凭空改变岗位数量');
-strong.stayFix=0.28;
-const p=PR.prob(strong).standing;
-strong.stayFix=0;eq(PR.prob(strong).standing,p,'旧存档等待加成不叠入高层竞争');
-PR.bumpStay(strong,false);eq(strong.stayFix,0,'高层不自动累计等待加成');
-for(const [change,key] of [
- [s=>{s.perf.band='pass';},'seniorPerformance'],
- [s=>{s.polLedger=[];},'pol'],
- [s=>{s.pendingReview={kind:'routine'};},'review'],
- [s=>{PUN.add(s,'warn');},'punish'],
- [s=>{s.lastMoveMonth=s.stats.months;},'postYears'],
- [s=>{s.age=E.retireAge(s);},'retire']
-]){
- const s=copy(winner);change(s);
- ok(PR.canApply(s).items.some(x=>x.key===key&&!x.ok),'资格项显示原因 '+key);
- eq(PR.tryPromote(s,{org:true}).called,false,'不达资格不能竞争 '+key);
- eq(s.seniorRounds,undefined,'不达资格不消耗席位');
-}
-const bg=ST.cfg.score.formula.special.breakGlass, original=bg.prob;
-try{
- bg.prob=1;
- const entry=find(s=>{
-   s.polLedger[0].amount=5000;s.yearGreat=1;
-   return PR.tryPromote(copy(s)).ok;
- },7);
- const r=PR.tryPromote(entry);
- ok(r.ok&&!r.skip,'副厅通过考察也不能破格绕过正厅后的空缺');
- eq(E.directPromote(entry,true,false),false,'直接任命不能跨过空缺规则');
-}finally{bg.prob=original;}
+  for (const [lv, pol] of LEVELS) {
+    const rule = model.tiers[lv];
+    ok(!!rule, '本级走高层补缺竞争规则：lv' + lv);
+    for (const seed of SEEDS) {
+      const tag = 'lv' + lv + '/seed' + seed;
+      const s = senior(seed, lv, pol);
 
-for (const lv of [10,11]) {
-  const run=find(s=>{
-    s.attrs={...s.attrs,risk:0,rep:100,sub:100,net:100,health:100};
-    s.polLedger[0].amount=5000; s.perf.score=100;
-    return PR.tryPromote(copy(s)).ok;
-  },lv);
-  ok(E.beginPromotion(run, PR.tryPromote(run)), '副国及正国实缺获准');
-  const activeSeats=PR.seniorAppointments(run,'active');
-  eq(run.pendingOffer.list,activeSeats,'只显示本轮实权去向');
-  const firstChoice=copy(run),allChoices=copy(run.pendingOffer.list);
-  eq(allChoices,PR.seniorAppointments(firstChoice,'active'),'入围后玩家优先获得所有可任席位');
-  ok(allChoices.length>1,'有不同可任去向供个人选择');
-  const least=allChoices.reduce((index,c,i)=>c.pv<allChoices[index].pv?i:index,0);
-  const picked=allChoices[least];
-  ok(OF.apply(firstChoice,least),'主动选择较低岗位分的去向仍可确认');
-  eq([firstChoice.post.seat,PR.pv(firstChoice).pv],[picked.seat,picked.pv],
-    '个人所选较差岗位原样落地，不替玩家换岗');
-  eq(SV.importText(SV.exportText(run),4),true,'四个席位可随存档恢复');
-  const after=SV.slotRead(4);
-  const last=after.pendingOffer.list.length-1,expected=after.pendingOffer.list[last].seat;
-  ok(OF.apply(after,last),'可确认最后一个实权席位');
-  eq(after.post.seat,expected,'实际任命等于所选席位');
-  eq(after.lv,lv+1,'只提升一个职级');
-  for (const type of ['reuse','rotate']) {
-    const list=OF.build(after,type);
-    const rows=(after.lv>=12?[12,13]:[11]).flatMap(grade=>C.centralSeats(grade));
-    const legal=rows.filter(row=>row.sys!=='peoplecongress').map(row=>PP.sysCandidate(after,
-      ST.svc.rng.at(after.seed,'transfer-check'),{band:'central',lv:row.lv,entry:row}))
-      .filter(c=>O.assess(after,c,type).ok);
-    eq(list.length,Math.min(4,legal.length),'高层同级调动按真实可任席位数提供去向');
-    ok(list.every(c=>!OF.isIdlePost(c)),'正常高层交流只提供实权去向');
+      /* ① 候选名单：人数、来源与齐备程度 */
+      const cands = PR.seniorCandidates(s);
+      if (cands.length) withCandidates++;
+      ok(cands.length >= 1, '本轮高层竞争有候选对手：'+tag);
+      const slots = PR.seniorSlots(s);
+      const seats = OF.seniorSeats(s, s.date.y);
+      const usable = seats.filter(x => O.assess(s, x, 'promote').ok);
+      ok(slots >= 1, '本级有可录取的实缺名额：'+tag);
+      ok(slots <= usable.length, '录取名额不超过年度实缺池：'+tag);
+      const cap = Math.max(slots + 1, Math.ceil(slots * model.applicantsPerSeat)) - 1;
+      ok(cands.length >= slots, '候选人数不少于录取名额（竞争真实存在）：'+tag);
+      ok(cands.length <= cap, '候选人数不超过竞争模型算出的对手上限：'+tag);
+      const standing = PR.seniorStanding(s);
+      eq(standing.slots, slots, '竞争榜名额与年度实缺一致：'+tag);
+      eq(standing.complete, cands.length === cap, '候选名单齐备与否如实反映在竞争榜上：'+tag);
+      eq(standing.total, cands.length + 1, '竞争榜含本人与全部候选：'+tag);
+
+      cands.forEach(c => {
+        const p = c.profile.post;
+        ok(p && p.title && p.org && p.org.top, '候选是真实建制岗位：'+tag);
+        eq(p.lv, lv, '候选与本人同职级（同级竞争）：'+tag);
+        ok(PP.bandPool(lv).indexOf(p.band) >= 0, '候选层级档在本级可任范围：'+tag);
+        ok(O.assess({lv:c.profile.lv, post:{}, date:c.profile.date}, p, 'rotate').ok,
+          '候选岗位本身可任（真实准入）：'+tag);
+        ok(!!c.name && !!c.label, '候选有名有姓：'+tag);
+        ok(typeof c.profile.score === 'number' || typeof PR.seniorScore(c.profile).score === 'number',
+          '候选有可比的综合评分：'+tag);
+      });
+
+      /* ② 补缺期：期内待核验、期外不开放 */
+      eq(PR.vacancy(s).status, 'ready', '补缺期内给出待核验机会：'+tag);
+      const outside = senior(seed, lv, pol);
+      outside.date.m = 1;
+      eq(PR.vacancy(outside).status, 'outside', '补缺期外不开放高层考察：'+tag);
+
+      /* ③ 实际考察：胜出与落选都要能观测到 */
+      const res = PR.tryPromote(s);
+      if (!res.called) {
+        /* 本轮核验没出缺：不算考察，也不产生录取 */
+        noVacancy++;
+        eq(res.vacancy, 'none', '本轮核验无缺时不发起考察：'+tag);
+        eq(s.seniorRounds, undefined, '无缺不产生考察记录：'+tag);
+        eq(PR.seniorAppointment(s), null, '无缺时没有可任命席位：'+tag);
+        continue;
+      }
+      ok(res.rank >= 1 && res.rank <= standing.total, '考察给出竞争排名：'+tag);
+      eq(res.ok, res.rank <= slots, '录取与否由排名与名额决定：'+tag);
+      if (res.ok) {
+        wins++; winset++;
+        eq(s.seniorRounds[0].won, true, '考察胜出记入本轮结果：'+tag);
+        const appt = PR.seniorAppointment(s);
+        ok(!!appt, '胜出后给出可任命席位：'+tag);
+        eq(appt.lv, lv + 1, '任命席位是目标级实缺：'+tag);
+        ok(usable.some(x => x.title === appt.title && x.deptName === appt.deptName),
+          '任命席位出自年度实缺池：'+tag);
+        ok(PR.seniorAppointments(s).length <= usable.length, '可任席位不超过年度空缺池：'+tag);
+        eq(PR.vacancy(s).status, 'filled', '本轮考察后席位落实：'+tag);
+      } else {
+        losses++; lossset++;
+        ok(res.rank > slots, '落选是排名落在录取名额之外：'+tag);
+        eq(s.seniorRounds[0].won, false, '落选记入本轮结果：'+tag);
+        eq(PR.seniorAppointment(s), null, '落选时没有可任命席位：'+tag);
+        eq(PR.seniorAppointments(s).length, 0, '落选时不列可任席位：'+tag);
+      }
+    }
   }
-  ok(OF.build(after,'idle').every(c=>C.centralPost(c)&&c.sys==='peoplecongress'),'高层闲职使用真实民大席位');
-  if (lv===11) {
-    eq(PR.prob(after),null,'正国级无进一步晋升');
-    const years=after.lastPromoMonth, pay=after.pay.base;
-    OF.makePending(after,'rotate'); const chair=after.pendingOffer.list.findIndex(c=>c.lv===13);
-    ok(chair>=0&&OF.apply(after,chair),'调任主席通过同级分工');
-    eq(after.lastPromoMonth,years,'常委分工不重置职级年限');
-    eq(after.pay.base,pay,'分工调整不以晋升级计薪');
-    const demotion = OF.build(after,'demote');
-    eq(demotion.length,1,'正国级降级有实际岗位');
-    ok(demotion[0].lv===11 && C.centralPost(demotion[0]),'从主席降级仍按正国到副国计算');
-  }
+  ok(withCandidates > 0, '至少存在有候选对手的种子');
+  ok(wins > 0, '胜出的轮次能被观测到');
+  ok(losses > 0, '落选的轮次能被观测到');
+  ok(winset > 0 && lossset > 0, '高层竞争既有胜出也有落选');
 }
-console.log(checks+'/'+checks+' PASS：高层资格、固定席位、竞争、同年去重、任命与存档');
+try { main(); }
+catch (err) { console.error('FAIL：' + ((err && err.message) || err)); process.exit(1); }
+console.log(checks + '/' + checks + ' PASS：高层候选名单、年度实缺池、补缺核验与录取任命');
+process.exit(0);

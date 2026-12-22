@@ -1,148 +1,177 @@
-#!/usr/bin/env node
-/* _dev/eventyear.js —— 事件更新机制回归（用户 2026-11-14 定稿）
- * 验证：
- *  A. 配置：P.COOL=2（同类事件实例两个月内只出现一次）、G.TARGET=96（一年名义供给）
- *  B. 开局：newRun 选定职位后生成 1 年实例（池量远超旧 TARGET=29），当月 8 件照发
- *  C. 两月冷却：连续 36 个月，任何模板不许在相邻两个月重复出现
- *  D. 调动=变化：offers.apply 落地后事件池整体重建（全部实例 born=当月），
- *     本月已摊开的月清单不动（在办凭据不换）
- *  E. 调动=不变：不调动连走 18 个月，池量始终维持在一年供给水平、无空白月
- *  F. ensureYear(s,true) 直调：清空后多遍补足，一次到位
- * 用法：node _dev/eventyear.js
- */
 'use strict';
-const ST = require('./_loadbrowser.js')().ST;
-const E = ST.rt.engine, G = ST.svc.gen, P = ST.svc.pool,
-      EN = ST.svc.entry, OF = ST.svc.offers, I = ST.svc.inst;
+/* _dev/eventyeartest.js —— 年度节奏回归（新架构口径）
+ * ----------------------------------------------------------------------------
+ * 测的是新核心的月度供给节奏：
+ *   ① 连续 36 个月推进，每月都有可办事项（无空白月），月份确实逐月推进；
+ *   ② 同一事项不重复上台：同月 uid 唯一；同一供给种子在冷却期
+ *      （MC.COOLDOWN.seed 个月）内不复演；
+ *   ③ 调动/晋级落点后，月清单随座位画像刷新（profileId 重打标、旧座位的事
+ *      不进新清单、条线与亲办额度随新画像变）；
+ *   ④ ST.svc.gen.monthly 幂等：连续两次调用不改变清单，也不推进随机流。
+ *
+ * 旧口径（P.COOL / G.TARGET / s.pool）随旧供给引擎整体退役，引用即崩。
+ *
+ * 用法：node _dev/eventyeartest.js
+ */
+const assert = require('node:assert/strict');
+const loaded = require('./_loadbrowser.js')({ skipBoot: true });
+const ST = loaded.ST;
+assert.deepEqual(loaded.bad, [], '加载器必须零坏脚本（skipBoot 才能跳过 boot.js）');
+const E = ST.rt.engine, G = ST.svc.gen, MC = ST.svc.matterCore,
+      OF = ST.svc.offers, PP = ST.svc.postpath, RNG = ST.svc.rng;
 
-let pass = 0, fail = 0;
-function ok(name, cond, extra) {
-  if (cond) pass++;
-  else { fail++; console.log('  FAIL ' + name + (extra !== undefined ? ' :: ' + extra : '')); }
+let checks = 0;
+const errs = [];
+function ok(cond, msg) { checks++; if (!cond) errs.push(msg); }
+
+const MONTHS = 36;
+
+/* 把当月能办的件都办掉（真实玩家路径：ST.svc.gen.resolve；含授权续办步） */
+function clearMonth(s) {
+  for (let pass = 0; pass < 60; pass++) {
+    let acted = false;
+    for (const ins of G.instances(s)) {
+      if (ins.done) continue;
+      const pi = ins.opts.findIndex(o => o.personal && o.available !== false);
+      const di = ins.opts.findIndex(o => !o.personal && o.available !== false);
+      const idx = pi >= 0 ? pi : di;
+      if (idx < 0) continue;
+      if (G.resolve(s, ins.uid, idx)) acted = true;
+    }
+    if (!acted) break;
+  }
 }
 
-/* ---------- A. 配置 ---------- */
-console.log('=== A 配置 ===');
-ok('P.COOL=2', P.COOL === 2, P.COOL);
-ok('G.TARGET=96（一年=8×12）', G.TARGET === 96, G.TARGET);
-ok('G.ensureYear 存在', typeof G.ensureYear === 'function', typeof G.ensureYear);
+/* 落点候选（全部由引擎生成）：换到另一个 band/line 的岗位 */
+const TARGETS = [
+  { tag: '县民政局长', cand: { band: 'county', lv: 6, sys: 'gov', kind: 'chief', dept: '民政局', title: '局长' } },
+  { tag: '部委司长', cand: { band: 'central', lv: 8, sys: 'gov', kind: 'inner', dept: '民政部', title: '司长' } },
+  { tag: '县长', cand: { band: 'county', lv: 7, sys: 'gov', kind: 'chief', dept: '人民政府', title: '县长' } }
+];
 
-/* ---------- B. 开局年度实例 ---------- */
-console.log('=== B 开局生成 1 年实例 ===');
-const startPools = [];
-[11, 22, 33, 44, 55].forEach(function (seed) {
-  const s = E.newRun(seed);
-  EN.accept(s);
-  startPools.push({ seed: seed, n: (s.pool || []).length, line: I.lineOf(s),
-    dept: s.post.deptName, items: s.monthEvents ? s.monthEvents.items.length : 0 });
-});
-startPools.forEach(function (r) {
-  console.log('  seed ' + r.seed + ' [' + r.dept + '/' + r.line + '] 池=' + r.n +
-    ' 当月件=' + r.items);
-  ok('开局池量 > 旧TARGET(29)·seed' + r.seed, r.n > 29, r.n);
-  ok('当月清单非空·seed' + r.seed, r.items >= 6, r.items);
-});
-const maxStart = Math.max.apply(null, startPools.map(r => r.n));
-ok('富条线开局池量可观（≥60）', maxStart >= 60, maxStart);
+const SEEDS = [11, 22, 33];
 
-/* ---------- C. 两月冷却（36 个月连续投放） ---------- */
-console.log('=== C 同类事件实例两个月内只出现一次 ===');
-[11, 77].forEach(function (seed) {
-  const s = E.newRun(seed);
-  EN.accept(s);
-  const seen = {};   // tplId -> 上一次出现的绝对月序
-  let viol = null, guard = 0;
-  while (!s.over && guard++ < 36) {
-    E.nextMonth(s);
-    const me = s.monthEvents;
-    if (!me || !me.items) continue;
-    const nowM = s.date.y * 12 + s.date.m;
-    me.items.forEach(function (it) {
-      if (!it || !it.tplId || it.chain || it.incident || it.follow || it.derived || it.link) return;
-      const last = seen[it.tplId];
-      if (last != null && nowM - last < 2 && !viol) {
-        viol = it.tplId + ' 于间隔 ' + (nowM - last) + ' 个月重复（seed ' + seed + '）';
+SEEDS.forEach(seed => {
+  const s = E.newRun(seed, { education: 'master' });
+  ST.svc.entry.accept(s);
+
+  const seenSeed = {};        /* 供给种子 → 最近一次投放的绝对月序 */
+  let months = 0, blanks = 0, uidDups = 0, coolViol = [], over = false;
+
+  for (let i = 0; i < MONTHS; i++) {
+    G.monthly(s);
+
+    /* ④ 幂等：连续两次 monthly 不改清单、不动随机流 */
+    const meBefore = JSON.stringify(s.monthEvents);
+    const rngBefore = JSON.stringify(s.rng);
+    G.monthly(s);
+    ok(JSON.stringify(s.monthEvents) === meBefore,
+      'seed ' + seed + '：G.monthly 必须幂等（第 ' + (i + 1) + ' 月清单不该变）');
+    ok(JSON.stringify(s.rng) === rngBefore,
+      'seed ' + seed + '：G.monthly 不得推进随机流（第 ' + (i + 1) + ' 月）');
+
+    /* 月序推进 */
+    ok(s.core2.month === i + 1,
+      'seed ' + seed + '：月份必须逐月推进（第 ' + (i + 1) + ' 月应为 ' + (i + 1) + '，实为 ' + s.core2.month + '）');
+
+    const items = s.monthEvents.items || [];
+    const uids = items.map(x => x.uid);
+    if (new Set(uids).size !== uids.length) uidDups++;
+
+    const doneSet = new Set((s.monthEvents.done || []).map(d => d.uid));
+    const open = items.filter(it => !doneSet.has(it.uid));
+    const openReal = open.filter(it => it.tplId !== 'core2.briefing');
+    if (openReal.length === 0) blanks++;
+
+    /* ② 同一供给种子在冷却期内不复演 */
+    const cur = s.core2.month;
+    (s.core2.supplyLog || []).filter(x => x.month === cur).forEach(x => {
+      const last = seenSeed[x.seedId];
+      if (last != null && cur - last < MC.COOLDOWN.seed) {
+        coolViol.push(x.seedId + ' 间隔 ' + (cur - last) + ' 个月复演');
       }
-      seen[it.tplId] = nowM;
+      seenSeed[x.seedId] = cur;
     });
+
+    months++;
+    clearMonth(s);
+    const r = E.nextMonth(s);
+    if (r && r.over) { over = true; break; }
+    ok(!(r && r.blocked), 'seed ' + seed + '：第 ' + (i + 1) + ' 月推进不得被必办堵门卡住');
   }
-  ok('36 个月无相邻月重复·seed' + seed, !viol, viol || ('覆盖 ' + guard + ' 个月'));
+
+  ok(months === MONTHS || over, 'seed ' + seed + '：应推进满 ' + MONTHS + ' 个月（实际 ' + months + '）');
+  ok(blanks === 0, 'seed ' + seed + '：不得出现空白月（无空白月）');
+  ok(uidDups === 0, 'seed ' + seed + '：同月事项 uid 不得重复');
+  ok(coolViol.length === 0,
+    'seed ' + seed + '：同一供给种子在 ' + MC.COOLDOWN.seed + ' 个月冷却期内不得复演（' + coolViol.slice(0, 3).join('；') + '）');
+
+  /* ③ 调动/晋级落点后，月清单随座位画像刷新 */
+  const oldProfile = MC.profileForState(s).id;
+  let target = null;
+  for (const t of TARGETS) {
+    const cand = PP.candidate(s, RNG.at(seed, 'target-' + t.tag), t.cand);
+    if (!cand) continue;
+    const candProfile = MC.seatProfileFor({ post: cand }).id;
+    if (candProfile !== oldProfile) { target = { tag: t.tag, post: cand, profile: candProfile }; break; }
+  }
+  ok(!!target, 'seed ' + seed + '：引擎必须生成得出与当前画像不同的落点岗位');
+  if (target) {
+    s.post = target.post;
+    s.lv = target.post.lv;             /* 与任命落地同口径：职级随岗位走 */
+    E.nextMonth(s);
+    const profile = MC.profileForState(s);
+    ok(profile.id === target.profile, 'seed ' + seed + '：落岗后画像应为 ' + target.profile);
+    ok(profile.id !== oldProfile, 'seed ' + seed + '：落岗后画像必须换掉旧的（' + oldProfile + '）');
+    ok(s.monthEvents.profileId === profile.id,
+      'seed ' + seed + '：月清单必须按新画像重打标（' + s.monthEvents.profileId + ' ≠ ' + profile.id + '）');
+    const items = G.instances(s).filter(i => !i.briefing);
+    ok(items.every(i => i.seatProfileId === profile.id),
+      'seed ' + seed + '：新清单事项必须全属新画像（' + profile.id + '）');
+    ok(items.length > 0, 'seed ' + seed + '：落岗当月清单不能空');
+    ok(s.monthEvents.attentionBudget === profile.attention,
+      'seed ' + seed + '：亲办额度必须随新画像变（' + s.monthEvents.attentionBudget + ' vs ' + profile.attention + '）');
+    const lines = {};
+    items.forEach(i => { if (i.seedLine) lines[i.seedLine] = (lines[i.seedLine] || 0) + 1; });
+    const dom = Object.keys(lines).sort((a, b) => lines[b] - lines[a])[0];
+    ok(dom === profile.line,
+      'seed ' + seed + '：落岗后清单主导条线必须是新画像条线（' + profile.line + '，实为 ' + dom + '）');
+
+    /* 真实调动流程（ST.svc.offers）：调动落地后清单仍按当前画像刷新 */
+    const before = MC.profileForState(s).id;
+    const pend = OF.makePending(s, 'rotate');
+    if (pend && pend.list && pend.list.length) {
+      let landed = false;
+      for (let i = 0; i < pend.list.length; i++) {
+        if (OF.apply(s, i)) { landed = true; break; }
+      }
+      ok(landed, 'seed ' + seed + '：真实调动必须能落地');
+      if (landed) {
+        G.monthly(s);
+        const now = MC.profileForState(s).id;
+        ok(s.monthEvents.profileId === now,
+          'seed ' + seed + '：调动落地后月清单必须按当前画像打标（' + s.monthEvents.profileId + ' ≠ ' + now + '）');
+        if (now !== before) {
+          ok(s.monthEvents.profileId !== before,
+            'seed ' + seed + '：换了画像就必须换清单打标');
+        }
+        clearMonth(s);
+        E.nextMonth(s);
+        /* 下月：旧座位事项移交继任者，整份清单归新画像 */
+        const after = G.instances(s).filter(i => !i.briefing);
+        ok(after.length > 0, 'seed ' + seed + '：调动后的下月清单不能空');
+        ok(after.every(i => i.seatProfileId === now),
+          'seed ' + seed + '：调动后的下月清单事项必须全属当前画像（' + now + '）');
+      }
+    }
+  }
 });
 
-/* ---------- D. 调动=变化：清池重建、当月清单整体刷新（2026-11-17 用户口径） ---------- */
-console.log('=== D 调动落地重建事件池 ===');
-(function () {
-  const s = E.newRun(77);
-  EN.accept(s);
-  /* 先走几个月，让池里出现「更早月份出生」的实例 */
-  for (let i = 0; i < 4; i++) E.nextMonth(s);
-  const absM0 = s.date.y * 12 + s.date.m;
-  const oldBorn = (s.pool || []).filter(it => (it.born.y * 12 + it.born.m) < absM0).length;
-  ok('前置：池中存在早期实例', oldBorn > 0, oldBorn);
-  const meBefore = s.monthEvents;
-  const uidBefore = meBefore ? meBefore.items.map(x => x.uid).join(',') : '';
-  const oldLine = I.lineOf(s), oldDept = s.post.deptName;
-
-  /* 走真实调动链路：上级发起轮岗 → 玩家择岗落地 */
-  s.pendingOffer = null;
-  const pend = OF.makePending(s, 'rotate') || OF.makePending(s, 'reuse') ||
-               OF.makePending(s, 'promote') || OF.makePending(s, 'idle');
-  ok('前置：能造出待择岗', !!pend, pend && pend.type);
-  if (pend) {
-    const r = OF.apply(s, 0);
-    ok('apply 落地成功', !!r, r && r.type);
-    const absM1 = s.date.y * 12 + s.date.m;
-    const stale = (s.pool || []).filter(it => (it.born.y * 12 + it.born.m) < absM1).length;
-    ok('调动后池全部为当月新建实例', stale === 0, stale + ' 条旧实例残留');
-    ok('调动后池量维持一年供给', (s.pool || []).length > 29, (s.pool || []).length);
-    ok('调动后当月清单整组刷新（新地区/新职务/新部门/新级别的事立刻上台）',
-      s.monthEvents && s.monthEvents !== meBefore &&
-      s.monthEvents.items.map(x => x.uid).join(',') !== uidBefore);
-    ok('刷新后当月清单仍是当月年月', s.monthEvents &&
-      s.monthEvents.y === s.date.y && s.monthEvents.m === s.date.m);
-    console.log('  调动：' + oldDept + '(' + oldLine + ') → ' + s.post.deptName +
-      '(' + I.lineOf(s) + ')，池=' + s.pool.length);
-  }
-})();
-
-/* ---------- E. 调动=不变：持续续生成、无空白月 ---------- */
-console.log('=== E 不调动持续生成 ===');
-(function () {
-  const s = E.newRun(33);
-  EN.accept(s);
-  let guard = 0, minPool = 1e9, minItems = 1e9, emptyMonth = null;
-  while (!s.over && guard++ < 18) {
-    E.nextMonth(s);
-    if (s.pendingOffer) { /* 待择岗挂着也算「未变化」，不清池 */ }
-    minPool = Math.min(minPool, (s.pool || []).length);
-    const n = (s.monthEvents && s.monthEvents.items || []).length;
-    minItems = Math.min(minItems, n);
-    if (n < 6 && !emptyMonth) emptyMonth = s.date.y + '-' + s.date.m + ' 仅 ' + n + ' 件';
-  }
-  ok('18 个月池量不低于 θ', minPool >= G.THETA, 'minPool=' + minPool);
-  ok('18 个月无空白月（≥6 件）', !emptyMonth, emptyMonth || ('minItems=' + minItems));
-  console.log('  18 个月：最小池=' + minPool + '，最少当月件=' + minItems);
-})();
-
-/* ---------- F. ensureYear(force) 直调 ---------- */
-console.log('=== F ensureYear 清空重建 ===');
-(function () {
-  const s = E.newRun(99);
-  EN.accept(s);
-  for (let i = 0; i < 3; i++) E.nextMonth(s);
-  const n0 = s.pool.length;
-  s.pool = s.pool.slice(0, 3);          // 人为砸穿池子
-  const n = G.ensureYear(s, true);
-  ok('ensureYear(true) 返回池量', n === s.pool.length, n + ' vs ' + s.pool.length);
-  ok('砸穿后一次补足（≥60）', s.pool.length >= 60, s.pool.length + '（前 ' + n0 + '）');
-  const absM = s.date.y * 12 + s.date.m;
-  const stale = s.pool.filter(it => (it.born.y * 12 + it.born.m) < absM).length;
-  ok('重建后全部为当月实例', stale === 0, stale);
-  /* 非强制：只补不足，不清空 */
-  const keep = s.pool.length;
-  G.ensureYear(s, false);
-  ok('ensureYear(false) 不清池', s.pool.length >= keep, s.pool.length + ' vs ' + keep);
-})();
-
-console.log('\n' + pass + '/' + (pass + fail) + ' checks passed');
-process.exit(fail ? 1 : 0);
+if (errs.length) {
+  console.log('❌ ' + errs.length + ' 项不合格');
+  errs.slice(0, 12).forEach(e => console.log('   - ' + e));
+  process.exit(1);
+}
+console.log(checks + '/' + checks + ' PASS：' + SEEDS.length + ' 局各推进 ' + MONTHS +
+  ' 个月无空白月、同月 uid 唯一、供给种子冷却期内不复演，落岗后清单随画像刷新，gen.monthly 幂等');
+process.exit(0);

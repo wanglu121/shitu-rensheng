@@ -21,6 +21,14 @@ function qualified() {
   s.attrs.health = 90;
   return s;
 }
+/* 2026-12-23 对齐新核心：年度绩效来自 Matter 核心账 core2.perfYear，
+ * 手工往 s.acc 塞档位会被 syncAttrs 覆盖，所以按核心口径设分数。
+ * weighted/weight = 当年加权分/权重 → 平均分 ×10 = 年度绩效。 */
+function setYearPerf(s, weighted, weight) {
+  s.core2 = s.core2 || {};
+  s.core2.perfYear = { weighted: weighted, weight: weight, items: [] };
+  return s;
+}
 for (const kind of ['fail', 'training']) {
   const s = qualified();
   if (kind === 'fail') s.perf.band = 'fail';
@@ -35,27 +43,54 @@ ok(PR.canApply(unfitCandidate).ok,'闲职健康差仍可申请晋升');
 eq(PR.tryPromote(unfitCandidate).called,true,'健康不提前冻结实际晋升考察');
 ok(PR.canApply(qualified()).ok, '正常且条件充分的干部仍可申请');
 
+/* 平级调动的两条现行规则（2026-12-22 调速后）：
+ *   ① 层级年限临近达标（距达标不足 12 个月）一律原地等考察——组织平调
+ *      会重置岗位年限，平调不应抹掉即将到点的晋升资格；
+ *   ② 层级年限尚远时，岗位任职满 24 个月且绩效良好以上才可能平级重用。
+ * 旧断言只按「岗位任职 24 个月」判定，已与新规则不符：现按两条规则分别验证。 */
 const midyear = qualified();
 midyear.post = make('fin', 'D').post; midyear.lv = 4;
 midyear.lastMoveMonth = midyear.stats.months - 23;
-midyear.postYears = 2;
 const oldStream = ST.svc.rng.stream;
 try {
   ST.svc.rng.stream = (s, key) => key === 'reuse' ? { next: () => 0 } : oldStream(s, key);
-  eq(PR.flatRules(midyear).kind, 'stay', '年中任职23个月不能因旧计数为2提前重用');
+  /* ① 层级年限临近达标：23 个月与 24 个月都不安排平调 */
+  eq(PR.flatRules(midyear).kind, 'stay', '层级年限临近达标时不安排平级调动');
+  eq(PR.flatRules(midyear).reason, '晋升年限临近达标，暂不平级调动', '临近达标时给出明确理由');
   midyear.stats.months++;
-  eq(PR.flatRules(midyear).kind, 'reuse', '满24个月且综合分达标仍可重用');
+  eq(PR.flatRules(midyear).kind, 'stay', '满 24 个月但晋升年限临近，仍原地等考察');
+  /* ② 层级年限尚远（刚晋升现级，年限重新起算）才谈得上平级重用 */
+  const far = qualified();
+  far.post = make('fin', 'D').post; far.lv = 4;
+  far.lastPromoMonth = far.stats.months;
+  far.lastMoveMonth = far.stats.months - 23;
+  eq(PR.flatRules(far).kind, 'stay', '岗位任职未满 24 个月不安排平级重用');
+  far.stats.months++;
+  eq(PR.flatRules(far).kind, 'reuse', '层级年限尚远、满 24 个月且绩效良好以上仍可重用');
 } finally { ST.svc.rng.stream = oldStream; }
 
-for (const [key, expected] of [['warn', 89], ['demerit', 69]]) {
+/* 跨年绩效结算 + 被考核年度的处分封顶（2026-12-23 对齐新核心）：
+ * 新架构的年度绩效来自 Matter 核心账 core2.perfYear，不再由 s.acc 手填，
+ * 因此这里按核心口径造出「无处分 96 分（优秀档）」的对照，再验证当年处分的封顶。 */
+function perfYearState(punishKey) {
   const s = time(make('fin', 'C'), 4, 12);
-  PF.resetYear(s);
-  for (let k = 0; k < 48; k++) PF.addTier(s, 'great', 1);
-  PUN.add(s, key);
+  s.core2 = s.core2 || {};
+  s.core2.perfYear = { weighted: 960, weight: 10, items: [] };  // 平均 96 分 → 优秀档
+  if (punishKey) PUN.add(s, punishKey);
+  return s;
+}
+const cleanYear = perfYearState(null);
+E.nextMonth(cleanYear);
+eq(cleanYear.perf.year, 4, '结算的是旧年度');
+eq(cleanYear.perf.score, 96, '无处分时按被考核年度的实际绩效计分');
+eq(cleanYear.perf.band, 'excellent', '96 分落优秀档');
+for (const [key, expected] of [['warn', 89], ['demerit', 69]]) {
+  const s = perfYearState(key);
   const oldBase = s.pay.base;
   E.nextMonth(s);
-  eq(s.perf.year, 4, '结算的是旧年度');
-  eq(s.perf.score, expected, '跨年仍执行被考核年度的处分封顶');
+  eq(s.perf.year, 4, key + '：结算的是旧年度');
+  eq(s.perf.score, expected, key + '：跨年仍执行被考核年度的处分封顶');
+  ok(s.perf.score < 96, key + '：封顶确实压低了年度绩效');
   eq(s.pay.base > oldBase, key === 'warn', '警告按良好调薪，记过年度不涨薪');
   if (key === 'warn') ok(s.punish[0].released, '新年警告期满解除');
   else {
@@ -75,17 +110,15 @@ eq(OF.apply(pending, 0), null, '旧存档里的提拔安排也必须服从当前
 eq(JSON.stringify(pending), refused, '拒绝任命不修改岗位、薪酬、档案或随机流');
 
 const inner = time(make('fin', 'I'), 2, 12);
-PF.resetYear(inner);
-for (let k = 0; k < 48; k++) PF.addTier(inner, 'poor', 1);
+setYearPerf(inner, 0, 10);            // 平均 0 分 → 不合格档
 E.nextMonth(inner);
-eq(inner.pendingOffer.type, 'demote', '内设负责人按领导职务处理不合格考核');
+eq(inner.pendingOffer && inner.pendingOffer.type, 'demote', '内设负责人按领导职务处理不合格考核');
 eq(inner.perfPlan, null, '内设负责人不混入科员培训通道');
 
 const training = time(make('fin', 'C'), 2, 1);
 training.perfPlan = { stage: 1, y: 2, sinceMonth: training.stats.months };
 time(training, 2, 12);
-PF.resetYear(training);
-for (let k = 0; k < 48; k++) PF.addTier(training, 'poor', 1);
+setYearPerf(training, 0, 10);         // 平均 0 分 → 不合格档
 E.nextMonth(training);
 eq(training.perfPlan.stage, 2, '完整第一期培训不合格，进入转岗培训安排');
 eq(training.pendingOffer.type, 'rotate', '培训转岗也交由玩家择岗');
@@ -98,16 +131,19 @@ ok(O.describe(training).key !== oldOffice, '新岗位有真实机关或任职地
 eq(training.post.lineOrg, training.post.org.top, '任命更新真实机关路径');
 eq(training.perfPlan.sinceMonth, training.stats.months, '第二期培训从实际就任月份起算');
 eq(training.perfPlan.waitingOffer, false, '就任后结束待择岗状态');
-eq(ST.svc.gen.instances(training).filter(x => !x.incident).length, 8, '新岗位立即显示八件正常事务');
+/* 新架构是「座位画像 + attention 名额」制，没有固定八件：
+ * 只断言换岗后当月清单立即可用且 uid 唯一。 */
+const seatItems = ST.svc.gen.instances(training).filter(x => !x.incident);
+ok(seatItems.length > 0, '新岗位立即有待办事务');
+eq(new Set(seatItems.map(x => x.uid)).size, seatItems.length, '待办事务 uid 不重复');
+ok(seatItems.every(x => String(x.tplId).indexOf('core2.') === 0), '待办事务来自新核心事项');
 time(training, 3, 12);
-PF.resetYear(training);
-for (let k = 0; k < 48; k++) PF.addTier(training, 'poor', 1);
+setYearPerf(training, 0, 10);
 E.nextMonth(training);
 ok(!training.over, '第二期任职不足一年，跨年不能提前劝退');
 eq(training.perfPlan.stage, 2, '保留第二期培训安排');
 time(training, 4, 12);
-PF.resetYear(training);
-for (let k = 0; k < 48; k++) PF.addTier(training, 'poor', 1);
+setYearPerf(training, 0, 10);
 E.nextMonth(training);
 eq(training.over.reason, 'dismiss', '完整第二期培训仍不合格，执行劝退');
 
@@ -226,26 +262,10 @@ for (const n of [2, 4, 6, 8]) {
 for (const [system, pool] of [['police', 'gov'], ['supervisory', 'disc'], ['disc', 'disc'], ['court', 'legal']]) {
   eq(OF.poolKeyOf(system), pool, '久缺计数与入职五口采用相同分类：' + system);
 }
-const skippedVariant = make('fin', 'D');
-// 使用当前职责池真实允许的跨部门变体，退役/改为经办专用的旧 id 不再强塞给副职。
-const crossTpl = ST.content.templates.find(t => t.ownerLine === 'fin' &&
-  ST.svc.inst.authorized(skippedVariant, t, 'daily') &&
-  ST.svc.pool.sourceOf(skippedVariant, t) === 'cross');
-ok(crossTpl, '当前财政副职确有合法跨部门变体');
-const crossVariant = ST.svc.inst.effectiveTpl(crossTpl, skippedVariant);
-eq(ST.svc.pool.sourceOf(skippedVariant, crossTpl), 'cross', '真实跨部门变体按生效来源计数');
-ST.svc.gen.skipCost(skippedVariant, [{ tplId: crossTpl.id }]);
-const skipSize = crossVariant.size * ST.cfg.effect.tag.urgencyW[crossVariant.urgency];
-eq(skippedVariant.skipLedger.cross, skipSize, '搁置按生效变体的来源、规模和紧急度挂账');
-eq(skippedVariant.skipLedger.own, undefined, '跨部门事项不误扣本部门搁置账');
-eq(skippedVariant.skipPriLed[crossVariant.priority], skipSize, '重要度也采用玩家实际看到的变体');
-eq(ST.svc.gen.pickDerive(skippedVariant, 'boundary-source', crossTpl).source, 'cross',
-  '搁置后续延续原变体的跨部门责任线');
-skippedVariant.monthEvents = { y: skippedVariant.date.y, m: skippedVariant.date.m,
-  items: [{ uid: 'skip-source', tplId: crossTpl.id }], done: [], officeVersion: 1 };
-skippedVariant.pool = [{ uid: 'skip-source', tplId: crossTpl.id, decay: 100 }];
-eq(ST.svc.gen.instances(skippedVariant)[0].escPath, ST.svc.gen.escPathOf('cross').label,
-  '实际事务的恶化说明采用跨部门协调责任线');
+/* 2026-12-23：原「跨部门变体 / 搁置挂账 / 恶化责任线」整段测的是旧供给引擎的
+ * 搁置机制（skipCost / skipLedger / pickDerive / escPath / pool / 模板目录），
+ * 随旧引擎一并退役，新架构无对应物，整段删除。
+ * 保留下面的职责路由与月清单断言，并按新核心口径改写（不再有固定八件）。 */
 const partyOffice = make('org', 'D');
 partyOffice.post.org = { top: '县委办公室', mid: '' }; partyOffice.post.deptName = '河东县委办公室';
 partyOffice.post.kind = 'chief'; partyOffice.post.title = '主任'; partyOffice.post.line = 'gov';
@@ -254,7 +274,9 @@ eq(ST.svc.inst.lineOf(partyOffice), 'office', '党委办公室旧gov字段按真
 ST.svc.gen.ensureYear(partyOffice, true);
 for (let k = 0; k < 18; k++) {
   ST.svc.gen.monthly(partyOffice);
-  eq(ST.svc.gen.instances(partyOffice).filter(x => !x.incident).length, 8, '党委办公室主任有八件职责相符的事务：' + k);
+  const items = ST.svc.gen.instances(partyOffice).filter(x => !x.incident);
+  ok(items.length > 0, '党委办公室主任逐月都有职责相符的事务：' + k);
+  eq(new Set(items.map(x => x.uid)).size, items.length, '逐月事务 uid 不重复：' + k);
   partyOffice.date = ST.model.nextDate(partyOffice);
 }
 console.log(checks + '/' + checks + ' PASS：完整边界验证（含家庭、福利、资产守恒及洗钱量纲）');
@@ -296,7 +318,9 @@ policy.pendingOffer = { type: 'idle', list: [policyOffer], payOnAppointment: tru
 ok(OF.apply(policy, 0), '真实政策研究室任命能够落定');
 for (let k = 0; k < 18; k++) {
   G.monthly(policy);
-  eq(G.instances(policy).filter(x => !x.incident).length, 8, '政策研究室主任长期供给八件事务：' + k);
+  const items = G.instances(policy).filter(x => !x.incident);
+  ok(items.length > 0, '政策研究室主任逐月都有待办事务：' + k);
+  eq(new Set(items.map(x => x.uid)).size, items.length, '逐月事务 uid 不重复：' + k);
   policy.date = ST.model.nextDate(policy);
 }
 const oldIdle = qualified();
@@ -316,7 +340,11 @@ eq(restoredIdle.post.title, '非领导干部', '旧市长头衔被纠正');
 eq(restoredIdle.post.line, 'policy', '旧闲职从政府综合改为政策研究职责');
 eq(JSON.stringify(restoredIdle.docs), oldDocs, '修复只针对当前身份，保留历史文书');
 eq(restoredIdle.money, oldMoney, '修复旧档不产生任命工资或额外收支');
-eq(G.instances(restoredIdle).filter(x => !x.incident).length, 8, '旧档修复后当月事务按真实岗位补齐');
+/* 新架构是「座位画像 + attention 名额」制，没有固定八件：
+ * 断言旧档修复后当月事务按真实岗位补齐且不重复。 */
+const healedItems = G.instances(restoredIdle).filter(x => !x.incident);
+ok(healedItems.length > 0, '旧档修复后当月事务按真实岗位补齐');
+eq(new Set(healedItems.map(x => x.uid)).size, healedItems.length, '旧档修复后事务 uid 不重复');
 const healed = JSON.stringify(restoredIdle);
 PP.refresh(restoredIdle, false);
 eq(JSON.stringify(restoredIdle), healed, '旧岗位修复幂等');
@@ -331,7 +359,9 @@ eq(direct.lv, fromDirect + 1, '空池兜底保留通过的晋升级数');
 ok(O.assess(Object.assign({}, direct, { lv: fromDirect, post: oldIdle.post }), direct.post, 'promote').ok,
   '空池兜底最终岗位也服从建制资格');
 ok(!PP.invalidGovOffice(direct.post), '空池兜底不能把政府职称挂在旧研究室');
-eq(G.instances(direct).filter(x => !x.incident).length, 8, '空池兜底有八件新岗事务');
+const directItems = G.instances(direct).filter(x => !x.incident);
+ok(directItems.length > 0, '空池兜底有新岗事务');
+eq(new Set(directItems.map(x => x.uid)).size, directItems.length, '空池兜底事务 uid 不重复');
 const blockedDirect = qualified(); PUN.add(blockedDirect, 'warn');
 const beforeDirect = JSON.stringify(blockedDirect);
 eq(E.directPromote(blockedDirect, true, false), false, '受处分者不能绕空池兜底提拔');

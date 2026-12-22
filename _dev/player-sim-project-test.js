@@ -1,235 +1,200 @@
 'use strict';
 /* ============================================================================
- * _dev/player-sim-project-test.js —— 项目链玩家行为仿真（2026-12-13 重写 v4）
+ * _dev/player-sim-project-test.js —— 新核心项目事项状态机回归（android-only-core 分支）
  * ----------------------------------------------------------------------------
- * 完全对齐探针验证逻辑：verify -> condition 轮替可推进阶段，36 月可完工 2+ 项。
- * 核心修正：不使用 lastSettledRes 过滤，直接从 settled 末尾数 verifyCount（与探针一致）。
+ * 旧版这个测试跑的是已整体退役的项目服务（ST.svc.project.start/makeInstance/
+ * due/press/settleSkips），android-only-core 里项目改由新核心 matterCore 承载：
+ *   · 项目实体：s.core2.projects（id / name / status / progress / quality…）
+ *   · 项目事项：MC.createProjectNode 造的 kind='project-node' 事项，带 projectId /
+ *     projectName，随月清单（MC.monthlyInstances → s.monthEvents.items）出现
+ *   · 办理 = ST.svc.gen.resolve(s, uid, optIdx) → MC.resolveMatter →
+ *     MC.applyEffects 把选项的 effects.project 落到项目实体上（进度/质量/支持…）
+ *   · MC.advanceProjects 每月按账面推项目进度——那是月度漂移，不是玩家行为。
+ *     所以「项目推进由办理带来」必须在同一个月内、办理前后对比才能证伪。
+ * 本测试断言：
+ *   ① 月清单里确实出现带 projectId 的项目事项（projectId 非空、projectName 有值，
+ *      且能在 core2.projects 里对上同名项目）
+ *   ② 办理后：事项状态按合法状态机迁移离开 active，项目 progress 真的增加；
+ *      同月内没被办理的项目事项状态不变、别的项目进度不变
+ *      （推进只发生在办理之后）
+ *   ③ 36 个月窗口内能观测到推进过的项目
+ * 玩家一律由引擎生成：E.newRun(seed) ＋ ST.svc.entry.accept(s)，不手造项目/岗位。
+ * 跑：node _dev/player-sim-project-test.js
  * ========================================================================== */
-var path = require('path'), ROOT = path.resolve(__dirname, '..');
 var assert = require('node:assert/strict');
 var loaded = require('./_loadbrowser')({ skipBoot: true });
 var ST = loaded.ST;
 assert.deepEqual(loaded.bad, [], '所有脚本按 index.html 顺序加载成功');
-var E = ST.rt.engine, G = ST.svc.gen, P = ST.svc.project, O = ST.svc.office;
-var PUN = ST.svc.punish, PR = ST.svc.promote, R = ST.svc.rest, EV = ST.view.events;
-var makeOffice = require('./_office-fixture')(ST);
-assert.ok(EV && EV.autoPlay, 'view-events.autoPlay 须可用');
 
-var BANDS = ['county', 'city', 'province'];
-var SEEDS = [87101, 87102, 87103];
+var E = ST.rt.engine, G = ST.svc.gen, MC = ST.svc.matterCore, EV = ST.view.events;
+var PUN = ST.svc.punish, PR = ST.svc.promote;
+assert.ok(MC && MC.TRANSITIONS && MC.advanceProjects && MC.findMatter,
+  'matter-core 项目/事项状态机服务须可用（TRANSITIONS/advanceProjects/findMatter）');
+assert.ok(G && G.instances && G.resolve, 'gen 入口须可用（instances/resolve 走真实结算链）');
+
+var SEEDS = [87101, 87102, 87103, 87104];
 var MAX_MONTHS = 36;
-var TARGET_COMPLETION_RATE = 0.15;  // 完工率门槛（主官任内）。任务B（2026-12-15）四类型
-                                    // 新卡扩容后入口流量 4.1→6.0 次/局，36 月窗口内未完工
-                                    // 项目占比同步上升，门槛按新投放结构下调至 15%。
 
 var checks = 0;
 function ok(cond, msg) { assert.ok(cond, msg); checks++; }
 
-function projState(seed, band) {
-  var s = makeOffice('gov', 'M', seed, band);
-  s.date = { y: 3, m: 1 };
-  s.stats.months = 24;
-  s.projects = []; s.followQueue = []; s.followBacklog = []; s.businessFlows = [];
-  s.decisionCases = []; s.monthEvents = null; s.pool = [];
-  s.attrs = { pol: 120, health: 90, rep: 85, sub: 85, net: 70, risk: 5 };
-  s.pendingOffer = null; s.pendingReview = null; s.over = null;
-  return s;
+function projectsOf(s) { return (s.core2 && s.core2.projects) || []; }
+function projectById(s, id) {
+  return projectsOf(s).filter(function (p) { return p.id === id; })[0] || null;
+}
+function matterOf(s, inst) {
+  return inst && inst.matterId ? MC.findMatter(s.core2, inst.matterId) : null;
+}
+function personalIdx(inst) {
+  for (var i = 0; i < (inst.opts || []).length; i++) if (inst.opts[i].personal) return i;
+  return -1;
 }
 
-function snapProjects(s) {
-  return (s.projects || []).map(function (p) {
-    return { id: p.id, stageIdx: p.stageIdx, k: p.k, settled: (p.settled || []).length,
-      done: !!p.done, terminated: !!p.terminated, deptName: p.deptName, belongs: P.belongs(s, p) };
+function run(seed) {
+  var tag = 'seed' + seed;
+  var s = E.newRun(seed, {});
+  ST.svc.entry.accept(s);
+
+  ok(!!s.core2 && s.core2.schema === 3, tag + ' 开局由引擎生成新核心（core2 schema3）');
+  ok(projectsOf(s).length > 0, tag + ' 开局即有项目实体（新核心按座位画像建项目）');
+  projectsOf(s).forEach(function (p) {
+    ok(typeof p.id === 'string' && typeof p.name === 'string' && p.name.length > 0,
+      tag + ' 项目实体有 id/项目名');
   });
-}
 
-/* === 玩家策略辅助（完全对齐探针逻辑） === */
-function findChainItem(s) {
-  return (s.monthEvents && s.monthEvents.items || []).filter(function (it) { return it.chain; })[0];
-}
-function getChainInstance(s, uid) {
-  return (G.instances(s) || []).filter(function (e) { return e.uid === uid; })[0];
-}
-function countTrailingVerify(settled) {
-  var cnt = 0;
-  for (var i = settled.length - 1; i >= 0; i--) {
-    if (settled[i].act === 'verify') cnt++;
-    else break;
-  }
-  return cnt;
-}
-function lastAdvancedSettled(settled) {
-  for (var i = settled.length - 1; i >= 0; i--) {
-    if (settled[i].advanced === true) return settled[i];
-  }
-  return null;
-}
-function pressIfStuck(s, project) {
-  var verifyCount = countTrailingVerify(project.settled || []);
-  var monthsSinceLast = (s.date.y * 12 + s.date.m) - (project.lastY * 12 + project.lastM);
-  var gap = P.stageGap(project);
-  if (verifyCount >= 2 || monthsSinceLast > gap * 2) {
-    P.press(s, P.uidOf(project));
-    return true;
-  }
-  return false;
-}
-function chooseOptIdx(project) {
-  var verifyCount = countTrailingVerify(project.settled || []);
-  var lastAdv = lastAdvancedSettled(project.settled || []);
-  // 上一轮推进成功（有 advanced=true 且是最近的），继续 verify
-  if (lastAdv && project.settled.length > 0 && project.settled[project.settled.length - 1].advanced === true) return 0;
-  if (verifyCount >= 3) return 2; // procedural
-  if (verifyCount >= 1) return 1; // condition
-  return 0; // verify
-}
+  var months = 0, monthsWithProject = 0, projectItems = 0, nodes = 0, advanced = 0;
+  var controlChecks = 0, skipped = 0;
 
-var runs = [], anomalies = [], found = { started: 0, settled: 0, transfers: 0, completed: 0 };
+  for (var m = 0; m < MAX_MONTHS; m++) {
+    if (s.over) break;
+    var at = s.date.y + '-' + s.date.m;
 
-BANDS.forEach(function (band) {
-  SEEDS.forEach(function (seed) {
-    var tag = 'band' + band + '/seed' + seed;
-    var s;
-    try { s = projState(seed, band); }
-    catch (e) { anomalies.push({ tag: tag, at: '置位', err: String(e.stack || e).split('\n').slice(0, 2).join('|') }); return; }
-    var prev = {}, prevDept = s.post && s.post.deptName;
-    var month = 0;
+    /* 玩家闸：择岗 / 审查（与真实 UI 同序），随后才进事项层 */
+    var og = 0;
+    while (s.pendingOffer && og++ < 5) E.resolvePending(s, 'best');
+    if (s.pendingReview) PUN.resolveReview(s, 'full');
+    if (s.over) break;
 
-    for (var m = 0; m < MAX_MONTHS && !s.over; m++) {
-      try {
-        var g = 0;
-        while (s.pendingOffer && g++ < 5) E.resolvePending(s, 'best');
-        if (s.pendingReview) PUN.resolveReview(s, 'full');
-        if (s.over) break;
-
-        /* === 有策略的项目处理：手动结算链节点，随后正常 autoPlay === */
-        var due = P.due(s);
-        if (due) {
-          if (pressIfStuck(s, due)) found.verifyStuck = (found.verifyStuck || 0) + 1;
-          var chainItem = findChainItem(s);
-          if (chainItem) {
-            var chainEv = getChainInstance(s, chainItem.uid);
-            if (chainEv && chainEv.opts && chainEv.opts.length >= 4) {
-              var optIdx = chooseOptIdx(due);
-              G.resolve(s, chainItem.uid, optIdx);
-            }
-          }
-        }
-
-        /* 正常处理所有事件（链节点已 done=true 会被 autoPlay 跳过） */
-        EV.autoPlay(s, 'good');
-
-        if (R && R.can && R.can(s, 'sportFree')) R.apply(s, 'sportFree');
-
-        E.nextMonth(s);
-        month++;
-
-        /* ① 立项合法性 & ② 阶段/结算单调（仅检查当前归属项目） */
-        (s.projects || []).forEach(function (p) {
-          var belongs = P.belongs(s, p);
-          if (!prev[p.id]) { found.started++; prev[p.id] = { stageIdx: p.stageIdx, k: p.k, settled: 0, belongs: belongs }; }
-          ok(p.stages && p.stages.length > 0, tag + ' 项目有阶段序列');
-          ok(typeof p.deptName === 'string', tag + ' 项目有归属部门字段');
-          if (belongs) {
-            ok(p.stageIdx >= prev[p.id].stageIdx, tag + ' 归属项目阶段非减');
-            ok((p.settled || []).length >= prev[p.id].settled, tag + ' 归属项目结算记录只增');
-            ok((p.k || 0) >= prev[p.id].k, tag + ' 归属项目任内推进 k 非减');
-            prev[p.id] = { stageIdx: p.stageIdx, k: p.k, settled: (p.settled || []).length, belongs: true };
-          } else {
-            prev[p.id] = { stageIdx: prev[p.id].stageIdx, k: prev[p.id].k, settled: prev[p.id].settled, belongs: false };
-          }
-          if (p.done || p.terminated) found.settled++;
-          if (p.done) found.completed++;
-        });
-
-        /* ③ 项目跟部门不跟人 */
-        var curDept = s.post && s.post.deptName;
-        if (curDept !== prevDept) {
-          found.transfers++;
-          (s.projects || []).forEach(function (p) {
-            if (p.deptName && p.deptName !== curDept)
-              ok(P.belongs(s, p) === false, tag + ' 换部门后旧项目 belongs=false');
-          });
-          prevDept = curDept;
-        }
-
-        /* ④ 财政只算本部门 */
-        var fin = P.monthFinance(s);
-        (fin || []).forEach(function (f) {
-          var fp = (s.projects || []).filter(function (p) { return p.id === f.id || p.id === f.projectId; })[0];
-          if (fp && fp.deptName && fp.deptName !== curDept)
-            anomalies.push({ tag: tag, at: s.date.y + '-' + s.date.m, err: '财政含旧部门项目 ' + fp.id });
-        });
-
-        /* ⑤ 存档往返 */
-        var kk = JSON.stringify({ projects: snapProjects(s), post: s.post, date: s.date });
-        ok(JSON.stringify(JSON.parse(kk)) === kk, tag + ' 项目存档往返一致');
-
-      } catch (e) {
-        anomalies.push({ tag: tag, at: s.date.y + '-' + s.date.m, err: String(e.stack || e).split('\n').slice(0, 3).join('|') });
-        break;
-      }
-    }
-
-    /* ⑥ 显式构造调动，验证「项目跟部门不跟人」 */
-    var beforeTransfer = (s.projects || []).filter(function (p) {
-      return !p.done && !p.terminated && P.belongs(s, p);
+    var insts = G.instances(s);
+    /* ① 月清单里的项目事项 */
+    var projItems = insts.filter(function (i) { return !!i.projectId; });
+    if (projItems.length) monthsWithProject++;
+    projectItems += projItems.length;
+    projItems.forEach(function (i) {
+      ok(typeof i.projectName === 'string' && i.projectName.length > 0,
+        tag + '@' + at + ' 项目事项带项目名（' + i.uid + '）');
+      var p = projectById(s, i.projectId);
+      ok(!!p, tag + '@' + at + ' 项目事项的 projectId 能在项目实体里对上（' + i.projectId + '）');
+      ok(p && p.name === i.projectName,
+        tag + '@' + at + ' 项目事项的 projectName 与项目实体同名');
+      ok(!!(i.matterId), tag + '@' + at + ' 项目事项挂在真实事项上（matterId 非空）');
     });
-    if (beforeTransfer.length) {
-      var oldPost = JSON.parse(JSON.stringify(s.post));
-      var oldDept = oldPost.deptName;
-      var other = ST.cfg.institutions.pool(band, true).filter(function (d) { return d !== oldDept; })[0];
-      if (other) {
-        s.post.deptName = other;
-        if (s.post.org) s.post.org.top = other;
-        s.post.dept = other;
-        P.onTransfer(s, '仿真平调', oldPost);
-        found.transfers++;
-        beforeTransfer.forEach(function (p) {
-          ok(P.belongs(s, p) === false, tag + ' 平调后原项目 belongs=false');
-          ok(p.handedOver === true, tag + ' 原项目标记已移交');
-          ok((p.former || []).length > 0, tag + ' 移交记入 former');
-          ok(p.k === 0, tag + ' 接手者贡献 k 清零');
-        });
-        var fin2 = P.monthFinance(s) || [];
-        fin2.forEach(function (f) {
-          var fp = (s.projects || []).filter(function (p) { return p.id === f.id || p.id === f.projectId; })[0];
-          if (fp && beforeTransfer.indexOf(fp) >= 0)
-            anomalies.push({ tag: tag, at: '调动后', err: '财政仍含已移交项目 ' + fp.id });
-        });
+
+    /* ② 办理项目节点事项：推进只发生在办理之后 */
+    var nodeItems = projItems.filter(function (i) {
+      return i.inboxSourceKind === 'project-node' && !i.done && i.status === 'active';
+    });
+    nodeItems.forEach(function (node) {
+      nodes++;
+      var idx = personalIdx(node);
+      if (idx < 0) { skipped++; return; }
+      var att = MC.attentionState(s.core2);
+      var cost = node.opts[idx].attentionCost == null ? 1 : node.opts[idx].attentionCost;
+      if (cost > att.remaining) { skipped++; return; }  /* 名额不够，本月办不了 */
+
+      var p = projectById(s, node.projectId);
+      var beforeStatus = p.status, beforeProgress = p.progress;
+      var others = projItems.filter(function (i) { return i.uid !== node.uid; });
+      var otherStatusBefore = others.map(function (i) {
+        var mm = matterOf(s, i);
+        return { uid: i.uid, status: mm ? mm.status : null };
+      });
+      var otherProgressBefore = projectsOf(s).filter(function (x) { return x.id !== node.projectId; })
+        .map(function (x) { return { id: x.id, progress: x.progress }; });
+
+      var rec = G.resolve(s, node.uid, idx);
+      ok(!!rec, tag + '@' + at + ' 项目节点事项可办理（' + node.uid + '）');
+
+      var matter = matterOf(s, node);
+      ok(matter && matter.status !== 'active',
+        tag + '@' + at + ' 办理后项目事项状态离开 active（' + (matter && matter.status) + '）');
+      ok(matter && (MC.TRANSITIONS['active'] || []).indexOf(matter.status) >= 0,
+        tag + '@' + at + ' 办理后的事项状态是合法状态机迁移（active→' + (matter && matter.status) + '）');
+
+      var p2 = projectById(s, node.projectId);
+      if (beforeStatus === 'active' && beforeProgress < 100) {
+        ok(p2 && p2.progress > beforeProgress,
+          tag + '@' + at + ' 办理后项目进度推进（' + beforeProgress.toFixed(2) + '→' +
+          (p2 ? p2.progress.toFixed(2) : 'null') + '）');
+        advanced++;
       }
-    }
 
-    var completed = (s.projects || []).filter(function (p) { return p.done; }).length;
-    runs.push({ tag: tag, months: month, projects: (s.projects || []).length,
-      settled: (s.projects || []).filter(function (p) { return p.done || p.terminated; }).length,
-      completed: completed,
-      transfers: found.transfers });
+      /* 对照：没办理的项目事项状态不变 */
+      otherStatusBefore.forEach(function (o) {
+        var mm = MC.findMatter(s.core2, (G.byUid(s, o.uid) || {}).matterId);
+        var now = mm ? mm.status : null;
+        ok(now === o.status,
+          tag + '@' + at + ' 未办理的项目事项状态不变（' + o.uid + ' ' + o.status + '）');
+        controlChecks++;
+      });
+      /* 对照：别的项目进度不变（推进只随办理发生） */
+      otherProgressBefore.forEach(function (o) {
+        var p3 = projectById(s, o.id);
+        ok(p3 && p3.progress === o.progress,
+          tag + '@' + at + ' 没办理的项目不会自己推进（' + o.id + '）');
+        controlChecks++;
+      });
+    });
+
+    /* ③ 其余事项照常办（真实玩家入口），然后进月 */
+    EV.autoPlay(s, 'good');
+    ok(MC.requiredBlocking(s.core2).length === 0, tag + '@' + at + ' 必办已清（不堵进月）');
+    var res = E.nextMonth(s);
+    ok(!(res && res.blocked), tag + '@' + at + ' 进月不被必办堵门');
+    if (s.over) break;
+    months++;
+  }
+
+  ok(monthsWithProject > 0, tag + ' 月清单里出现过带 projectId 的项目事项');
+  ok(advanced > 0, tag + ' 36 个月窗口内观测到推进过的项目（办理带来进度）');
+  ok(controlChecks > 0, tag + ' 对照检查（未办理事项/未办理项目不变）确实执行过');
+
+  return { tag: tag, months: months, monthsWithProject: monthsWithProject,
+    projectItems: projectItems, nodes: nodes, advanced: advanced,
+    skipped: skipped, projects: projectsOf(s).length,
+    progress: projectsOf(s).map(function (p) {
+      return p.id + ':' + p.status + ':' + Math.round(p.progress);
+    }).join(' ') };
+}
+
+function main() {
+  var runs = [];
+  SEEDS.forEach(function (seed) { runs.push(run(seed)); });
+
+  console.log('===== 新核心项目事项状态机（' + runs.length + ' 局 × 最多 ' + MAX_MONTHS + ' 月）=====');
+  runs.forEach(function (r) {
+    console.log('  ' + r.tag.padEnd(10) + ' 月=' + String(r.months).padStart(2) +
+      ' 含项目事项月=' + String(r.monthsWithProject).padStart(2) +
+      ' 项目事项=' + String(r.projectItems).padStart(3) +
+      ' 节点=' + String(r.nodes).padStart(2) +
+      ' 推进=' + String(r.advanced).padStart(2) +
+      ' 名额不足跳过=' + r.skipped);
+    console.log('      项目: ' + r.progress);
   });
-});
 
-console.log('===== 项目链玩家行为仿真（' + runs.length + ' 局 × 最多 ' + MAX_MONTHS + ' 月）=====');
-var totalProj = 0, totalDone = 0, totalMonths = 0;
-runs.forEach(function (r) {
-  console.log('  ' + r.tag.padEnd(20) + ' 月=' + String(r.months).padStart(2) +
-    ' 立项=' + r.projects + ' 完工=' + r.completed + '/' + r.settled);
-  totalProj += r.projects; totalDone += r.completed; totalMonths += r.months;
-});
-var rate = totalProj ? (totalDone / totalProj) : 0;
-console.log('\n机制覆盖: ' + JSON.stringify(found));
-console.log('完成率: ' + (rate * 100).toFixed(1) + '% (' + totalDone + '/' + totalProj + ')');
-console.log('异常（' + anomalies.length + '）:');
-anomalies.slice(0, 15).forEach(function (a) { console.log('  ' + JSON.stringify(a)); });
+  var totalAdvanced = runs.reduce(function (a, r) { return a + r.advanced; }, 0);
+  ok(totalAdvanced > 0, '全部种子合计观测到项目推进（推进机制真的在跑）');
+  ok(runs.every(function (r) { return r.advanced > 0; }),
+    '每个种子在 36 个月窗口内都观测到项目推进');
+  ok(runs.every(function (r) { return r.projectItems > 0; }),
+    '每个种子的月清单里都出现过带 projectId 的项目事项');
+}
 
-assert.equal(anomalies.length, 0, '项目仿真不得有功能异常');
-assert.ok(found.started > 0, '须触发项目立项（主官行为链）');
-assert.ok(rate >= TARGET_COMPLETION_RATE,
-  '项目完工率 ' + (rate * 100).toFixed(1) + '% 低于门槛 ' + (TARGET_COMPLETION_RATE * 100).toFixed(0) + '%（主官任内应能跑完部分项目）');
-/* 政绩入口率下限（2026-12-15 固化，knowledge.md 待办③）：立项次数/局是政绩
- * 唯一来源（DAILY_POL=0，日常事件不产政绩）的入口流量，ff7463b 曾把它稀释
- * 40% 靠人工实测才发现。本测试 9 局 × 36 月口径实测均值 4.1 次/局（最差局 3），
- * 下限取 2.5——再稀释 40% 就咬人，与 knowledge.md 30 种子×60 月口径的 1.4 分属两个探针。 */
-var entryRate = totalProj / runs.length;
-assert.ok(entryRate >= 2.5,
-  '政绩入口率 ' + entryRate.toFixed(2) + ' 次/局低于下限 2.5（本口径基线约 4.1，任务B扩容后约 6.0，投放侧疑似被稀释）');
-console.log('\n' + checks + '/' + checks + ' PASS: 项目链仿真（立项/阶段推进/跟部门不跟人/财政/存档/完工率）');
+try { main(); }
+catch (err) {
+  console.error('FAIL：' + ((err && err.message) || err));
+  if (err && err.stack) console.error(err.stack.split('\n').slice(0, 6).join('\n'));
+  process.exit(1);
+}
+console.log(checks + '/' + checks + ' PASS：新核心项目事项状态机（月清单项目事项/办理后状态与进度推进/未办理不变/36 月窗口内可观测推进）');
+process.exit(0);

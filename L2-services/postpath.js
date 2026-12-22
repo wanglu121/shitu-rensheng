@@ -1882,7 +1882,12 @@
         }));
       }
       congress.sort(function (a, b) { return Number(b.kind === 'deputy') - Number(a.kind === 'deputy'); });
-      if (congress.length) {
+      /* 2026-12-23 修（引擎重写带来的回归）：专门委员会纳入候选后，中央层只剩
+       * 一席（如全国民众代表大会专门委员会主任委员）。中央岗位不显示辖区，
+       * 「异地同职」不成立——两席会退化成同一个岗位，闲职等于空转。
+       * 这一席改走下面的通用落点，保证两席是不同岗位。 */
+      var loneCentral = congress.length === 1 && congress[0].band === 'central';
+      if (congress.length && !(loneCentral && o.slot)) {
         var row = congress[(o.slot || 0) % congress.length];
         return PP.sysCandidate(s, rng, {
           band: row.band, lv: lv, entry: row, rePlaces: !!o.slot, placeSalt: 'idle-' + (o.slot || 0)

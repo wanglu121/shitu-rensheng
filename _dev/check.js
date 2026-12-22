@@ -10,10 +10,14 @@ var ROOT = path.resolve(__dirname, '..');
 
 global.window = global; // 配置模块里的 window 兜底
 
+/* 2026-12-23 引擎重写后对齐：settle/scale/slot/matrix/chain/perf/doc/fitness
+ * 八个配置模块随旧供给引擎一并退役（L0-config 现存 17 个文件）。
+ * 清单改成「现存即应加载」，少一个就红——避免以后再攒出僵尸配置。 */
 var ORDER = [
-  'index', 'calendar', 'ranks', 'panel', 'settle', 'score', 'scale', 'slot', 'matrix',
-  'chain', 'posts', 'move', 'powers', 'perf', 'salary', 'doc', 'econ', 'ending',
-  'asset', 'effect', 'fitness'
+  'index', 'calendar', 'ranks', 'panel', 'score', 'posts', 'move', 'powers',
+  'salary', 'econ', 'ending', 'asset', 'effect',
+  /* 以下不进 MANIFEST（无 _check 自检项），但同属 L0 配置层，必须能加载 */
+  'deptprofiles', 'expense', 'institutions', 'institution-data'
 ];
 
 var loaded = [], missing = [];

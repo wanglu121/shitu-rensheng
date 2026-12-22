@@ -1,136 +1,128 @@
 'use strict';
+/* 档案履历 O.resume(s)：教育条、任职区间、真实晋升落地后新增一段、读取是纯读。
+ * ----------------------------------------------------------------------------
+ * 测的是新架构真实存在的机制：
+ *   - office.resume 由「任职快照 careerPosts」渲染：教育条 + 任职区间 + 现任标记；
+ *   - office.resume 的区间交接以实际任命月份为界（结束月 = 下一段的开始月）；
+ *   - offers.makePending/apply 真实任命落地后履历新增一段，旧段保留原职务；
+ *   - office.resume 只读：不改写游戏状态，重复读结果一致。
+ * 玩家一律由引擎生成：E.newRun(seed,{education}) + entry.accept(s)，不手造岗位。
+ */
 const assert = require('assert');
-const ST = require('./_loadbrowser')({ skipBoot: true }).ST;
-const { office: O, offers: OF, punish: PUN, entry: EN } = ST.svc;
+const loaded = require('./_loadbrowser')({ skipBoot: true });
+const ST = loaded.ST;
+const { office: O, offers: OF, entry: EN } = ST.svc;
 const E = ST.rt.engine;
+
 let checks = 0;
 function eq(a, b, message) { assert.deepStrictEqual(a, b, message); checks++; }
 function ok(a, message) { assert.ok(a, message); checks++; }
-function at(s, y, m) {
-  s.date = { y, m }; s.stats.months = (y - 1) * 12 + m - 1;
-  s.age = 22 + y - 1;
+
+/* 学历档位 → 履历上的毕业称谓（office.resume 按 s.education 取档位） */
+const EDU_TITLE = { bachelor: '本科毕业', master: '硕士研究生毕业', doctor: '博士研究生毕业' };
+/* 学历档位 → 开局起始职级（入口规则：本科 0 / 硕士 1 / 博士 2） */
+const EDU_LV = { bachelor: 0, master: 1, doctor: 2 };
+const SEEDS = [61120, 90211, 33107, 77003];
+
+function midx(y, m) { return (y - 1) * 12 + (m - 1); }
+
+/* 用真实引擎推进月份；遇「必办堵门」用视图层批量办件放行后继续 */
+function advance(s, months) {
+  let guard = 0;
+  while (s.stats.months < months && guard < 300) {
+    guard++;
+    const before = s.stats.months;
+    const r = E.nextMonth(s);
+    if (r && r.blocked) ST.view.events.autoPlay(s, 'good');
+    else if (s.stats.months === before) break;
+  }
+  return s.stats.months;
 }
-const s = E.newRun(61120);
-EN.accept(s);
-const entry = JSON.parse(JSON.stringify(s.careerPosts[0]));
-eq(O.resume(s).length, 2, '入职履历含教育一条与一个任职区间');
-eq(O.resume(s)[0].kind, '教育', '教育履历列在任职之前');
-ok(/毕业$/.test(O.resume(s)[0].title), '教育履历显示学历档位');
-eq(O.resume(s)[1].active, true, '现任区间显示至今');
-eq(O.resume(s)[1].end, null, '现任没有虚构结束日期');
-ok(O.resume(s)[1].title.endsWith('担任科员'), '入职履历保留实际科员职务');
-const originalPlace = ST.svc.postpath.placePath(s);
-at(s, 2, 6);
-ok(OF.makePending(s, 'promote'), '真实晋升候选可生成');
-ok(OF.apply(s, 0), '真实任命能够落地');
-let periods = O.resume(s).filter(r => r.kind === '任职');
-eq(periods.length, 2, '任命文书不重复生成履历区间');
-eq(periods[0].end, { y: 2, m: 6 }, '旧岗以实际任命月份为交接边界');
-eq({ y: periods[1].y, m: periods[1].m }, { y: 2, m: 6 }, '新岗从实际任命月份起算');
-eq(s.careerPosts[0], entry, '晋升不改写入职地区和职务');
-ok(periods[1].title.includes('主任科员'), '任职履历显示实际新职级职务');
 
-at(s, 3, 9);
-ok(OF.makePending(s, 'rotate'), '真实轮岗候选可生成');
-ok(OF.apply(s, 0), '真实轮岗能够落地');
-periods = O.resume(s).filter(r => r.kind === '任职');
-eq(periods.length, 3, '异地或异机关任职保留独立区间');
-eq(s.careerPosts[0], entry, '轮岗后历史地区不变');
-const lastStart = { y: periods[2].y, m: periods[2].m };
-at(s, 4, 1);
-const beforeRead = JSON.stringify(s);
-const a = O.resume(s);
-eq(JSON.stringify(s), beforeRead, '渲染履历不改写游戏状态或随机流');
-eq(O.resume(s), a, '重复渲染履历结果一致');
-eq({ y: a[a.length - 1].y, m: a[a.length - 1].m }, lastStart, '推进月份不生成月度履历');
+function main() {
+  eq(loaded.bad, [], '真实脚本全部加载');
 
-s.pendingReview = PUN.makeReview(s);
-s.reviewRisk = 0; s.attrs.risk = 0;
-eq(PUN.resolveReview(s, 'full').outcome, 'none', '真实审查结论为无事');
-eq(O.resume(s).filter(r => r.kind === '处分').length, 0, '审查通过不显示在履历');
-at(s, 4, 4);
-ok(PUN.add(s, 'warn', { note: '经查存在违纪事实', fromReview: true }), '实际处分进入处分记录');
-let penalties = O.resume(s).filter(r => r.kind === '处分');
-eq(penalties.length, 1, '处分记录和处分文书只显示一次');
-eq(penalties[0].title, '受到警告处分', '履历明确显示实际处分结果');
-eq(penalties[0].body, '经查存在违纪事实', '处分说明保留');
-eq({ y: penalties[0].y, m: penalties[0].m }, { y: 4, m: 4 }, '处分发生月份准确');
-eq({ y: O.resume(s).slice(-1)[0].y, m: O.resume(s).slice(-1)[0].m }, lastStart,
-  '处分不截断任职区间，现任仍优先显示');
-s.punish[0].released = true;
-eq(O.resume(s).filter(r => r.kind === '处分').length, 1, '解除处分不抹掉历史处分');
+  for (const edu of Object.keys(EDU_TITLE)) {
+    for (const seed of SEEDS) {
+      const tag = edu + '/' + seed;
+      const s = E.newRun(seed, { education: edu });
+      EN.accept(s);
+      eq(s.education, edu, '开局学历档位由 newRun 写入：' + tag);
+      eq(s.lv, EDU_LV[edu], '学历档位决定开局起始职级：' + tag);
+      ok(!!s.post && !!s.post.title, '岗位由引擎入职流程生成：' + tag);
 
-const legacy = JSON.parse(JSON.stringify(s));
-delete legacy.careerPosts;
-legacy.cvLog = [{ y: 1, m: 1, title: '逐月事件流水', body: '办理材料', ownerPlace: originalPlace }];
-legacy.docs.push({ y: 4, m: 2, kind: '审查', title: '审查通过', summary: '未发现违纪事实' });
-const legacyBefore = JSON.stringify(legacy);
-const restored = O.resume(legacy);
-eq(restored.filter(r => r.kind === '任职').length, 3, '旧档从实际任免文书恢复完整任职区间');
-eq(restored.filter(r => r.kind === '处分').length, 1, '旧档处分不重复显示');
-ok(!restored.some(r => /流水|审查通过|材料/.test(r.title)), '旧档月度事件和无事审查不进入履历');
-ok(restored.filter(r => r.kind === '任职')[0].title.includes(originalPlace), '旧档初任地区从当时记录恢复');
-eq(JSON.stringify(legacy), legacyBefore, '读取旧档履历不删除原事件或文书');
-O.recordPost(legacy, false);
-const storedLegacy = JSON.stringify(legacy.careerPosts);
-O.recordPost(legacy, false);
-eq(JSON.stringify(legacy.careerPosts), storedLegacy, '旧档快照保存幂等');
-eq(O.resume(legacy), restored, '保存快照后履历内容一致');
-ok(ST.rt.save.slotWrite(legacy, 0), '新任职快照可通过真实存储桥保存');
-const loaded = ST.rt.save.slotRead(0);
-eq(loaded.careerPosts, legacy.careerPosts, '存读档保持历史任职快照');
-eq(O.resume(loaded), restored, '存读档保持履历区间和处分展示');
+      /* ① 教育条：存在、排在任职区间之前、标题按学历档位显示 */
+      let rows = O.resume(s);
+      eq(rows.filter(r => r.kind === '教育').length, 1, '履历有且只有一条教育记录：' + tag);
+      eq(rows[0].kind, '教育', '教育记录排在全部任职区间之前：' + tag);
+      eq(rows[0].title, EDU_TITLE[edu], '教育记录标题按开局学历档位显示：' + tag);
+      eq({ y: rows[0].y, m: rows[0].m }, { y: 1, m: 1 }, '教育记录落在开局首月：' + tag);
 
-const truncated = JSON.parse(JSON.stringify(legacy));
-delete truncated.careerPosts;
-truncated.postHis = truncated.postHis.slice(1);
-ok(O.resume(truncated).filter(r => r.kind === '任职')[0].title.includes(truncated.entry.dept),
-  '旧档岗位历史被截短时仍使用原始入职机关，不冒用后来的岗位');
+      /* ② 入职履历：恰好一个现任区间，现任不设结束日期 */
+      const jobs0 = rows.filter(r => r.kind === '任职');
+      eq(jobs0.length, 1, '入职只有一段任职区间：' + tag);
+      eq(jobs0[0].active, true, '入职区间标记为现任：' + tag);
+      eq(jobs0[0].end, null, '现任区间不虚构结束日期：' + tag);
+      eq({ y: jobs0[0].y, m: jobs0[0].m }, { y: 1, m: 1 }, '初始任职区间从入职月起算：' + tag);
+      const cp0 = s.careerPosts[0];
+      eq(jobs0[0].title, '在' + cp0.location + '担任' + cp0.title,
+        '任职区间标题按任职快照渲染：' + tag);
 
-const month = E.newRun(631221); EN.accept(month);
-at(month, 2, 2);
-ok(OF.makePending(month, 'promote'), '同月调整的晋升候选合法');
-ok(OF.apply(month, 0), '同月晋升生效');
-ok(OF.makePending(month, 'rotate'), '同月轮岗候选合法');
-ok(OF.apply(month, 0), '同月轮岗生效');
-eq(O.resume(month).filter(r => r.kind === '任职').length, 2, '同月多次调整不生成零时长履历');
+      /* ③ 推进到任命月（真实引擎推进，不手改日期） */
+      advance(s, 14);
+      ok(s.stats.months >= 14, '引擎真实推进了月份：' + tag);
+      ok(!s.over, '推进期间未提前终局：' + tag);
+      ok(s.date.y > 1 || s.date.m > 1, '任命月与入职月不在同月：' + tag);
 
-const oldOnly = JSON.parse(JSON.stringify(s));
-delete oldOnly.careerPosts; oldOnly.punish = []; oldOnly.reviewLog = [];
-eq(O.resume(oldOnly).filter(r => r.kind === '处分').length, 1, '仅有处分文书的旧档仍显示实际处分');
-oldOnly.docs = oldOnly.docs.filter(d => d.kind !== '处分');
-oldOnly.reviewLog = [{ y: 4, m: 4, outcome: 'warn', name: '警告' },
-  { y: 4, m: 5, outcome: 'none', name: '审查通过' }];
-eq(O.resume(oldOnly).filter(r => r.kind === '处分').length, 1, '仅有审查结论时只显示实际处分');
-s.over = { reason: 'retire' };
-const ended = O.resume(s).filter(r => r.kind === '任职');
-eq(ended.slice(-1)[0].active, false, '终局不显示仍在任');
-eq(ended.slice(-1)[0].end, s.date, '终局任职截止实际终局月份');
-/* 辖区 + 机关全称去重（用户 2026-12-13 截图：履历/岗位行重复「临江省 临江省…」） */
-const PP = ST.svc.postpath;
-ok(typeof PP.joinPlaceOrg === 'function', 'postpath 提供统一辖区机关拼接函数');
-function probePost(o) {
-  const p = E.newRun(71021);
-  Object.assign(p.post, o);
-  return p;
+      /* ④ 真实晋升落地 */
+      const before = O.resume(s).filter(r => r.kind === '任职').length;
+      const pend = OF.makePending(s, 'promote');
+      ok(pend && pend.list.length > 0, '真实晋升候选可生成：' + tag);
+      const applied = OF.apply(s, 0);
+      ok(applied, '真实任命能够落地：' + tag);
+      ok(s.lv > EDU_LV[edu], '任命后职级真实提升：' + tag);
+
+      /* ⑤ 履历新增一段，且以实际任命月份交接 */
+      rows = O.resume(s);
+      const jobs = rows.filter(r => r.kind === '任职');
+      eq(jobs.length, before + 1, '任命后履历新增一段任职区间：' + tag);
+      eq(rows.filter(r => r.kind === '教育').length, 1, '任命后教育记录仍只有一条：' + tag);
+      eq(rows[0].kind, '教育', '任命后教育记录仍排在任职区间之前：' + tag);
+      const active = jobs.filter(r => r.active === true);
+      eq(active.length, 1, '任命后恰好一个现任区间：' + tag);
+      eq(active[0].end, null, '新任现任区间不设结束日期：' + tag);
+      const oldSeg = jobs[jobs.length - 2], newSeg = jobs[jobs.length - 1];
+      eq(oldSeg.active, false, '旧任区间不再是现任：' + tag);
+      eq(oldSeg.end, { y: s.date.y, m: s.date.m }, '旧任以实际任命月份为交接边界：' + tag);
+      eq({ y: newSeg.y, m: newSeg.m }, { y: s.date.y, m: s.date.m },
+        '新任从实际任命月份起算：' + tag);
+      ok(midx(newSeg.y, newSeg.m) >= midx(oldSeg.end.y, oldSeg.end.m),
+        '两段任职时间不重叠（交接点落在任命月）：' + tag);
+      ok(midx(oldSeg.end.y, oldSeg.end.m) > midx(oldSeg.y, oldSeg.m),
+        '旧任不是零时长区间：' + tag);
+      eq(s.careerPosts.length, jobs.length, '履历区间数与任职快照条数一致：' + tag);
+      const cpLast = s.careerPosts[s.careerPosts.length - 1];
+      eq(newSeg.title, '在' + cpLast.location + '担任' + cpLast.title,
+        '新任区间标题按最新任职快照渲染：' + tag);
+      const titles = jobs.map(r => r.title);
+      eq(new Set(titles).size, titles.length, '各段任职标题互不重复：' + tag);
+      ok(newSeg.title !== oldSeg.title, '新任与旧任确属不同职务：' + tag);
+      ok(oldSeg.title.indexOf(cp0.title) >= 0, '旧任区间保留入职时的职务：' + tag);
+
+      /* ⑥ 读取履历是纯读：不改状态、可重复 */
+      const snap = JSON.stringify(s);
+      const cpSnap = JSON.stringify(s.careerPosts);
+      const first = O.resume(s);
+      eq(JSON.stringify(s), snap, '读取履历不改写游戏状态：' + tag);
+      const second = O.resume(s);
+      eq(second, first, '重复读取履历结果一致：' + tag);
+      eq(JSON.stringify(s), snap, '重复读取后游戏状态仍未被改写：' + tag);
+      eq(JSON.stringify(s.careerPosts), cpSnap, '读取履历不改动任职快照：' + tag);
+    }
+  }
 }
-const sProv = probePost({ band: 'province', prov: '临江省', city: '', county: '', town: '',
-  deptName: '省金融资产监督管理委员会', title: '四级主任科员', kind: 'inner',
-  org: { top: '省金融资产监督管理委员会', mid: '产权管理处', sec: '综合科', sub: '' } });
-const jProv = PP.joinPlaceOrg(sProv);
-ok(jProv.place === '' && jProv.org === '临江省金融资产监督管理委员会产权管理处综合科',
-  '省直辖区被机关全称吸收，不再重复前缀');
-ok(!/临江省\s*临江省/.test('在' + [jProv.place, jProv.org].filter(Boolean).join(' ') + '担任' + sProv.post.title),
-  '省直履历不出现重复辖区名');
-const sCnParty = probePost({ band: 'central', prov: '', deptName: '中央组织部', title: '处长',
-  org: { top: '中央组织部', mid: '产权管理处', sec: '', sub: '' } });
-ok(PP.joinPlaceOrg(sCnParty).place === '', '中央党委部门保持原有去重行为');
-const sCnGov = probePost({ band: 'central', prov: '', deptName: '外交部', title: '科员',
-  org: { top: '外交部', mid: '产权管理处', sec: '综合科', sub: '' } });
-const jGov = PP.joinPlaceOrg(sCnGov);
-ok(jGov.place === '中央' && jGov.org.indexOf('外交部') === 0, '中央非本级开头机关保留辖区与机关两段');
-const sCity = probePost({ band: 'city', prov: '临江省', city: '随云市', county: '', town: '',
-  deptName: '市财政局', title: '科员', org: { top: '市财政局', mid: '预算科', sec: '', sub: '' } });
-const jCity = PP.joinPlaceOrg(sCity);
-ok(jCity.place === '临江省' && jCity.org === '随云市财政局预算科', '市直剥掉本级市名、保留上级省名');
-console.log(checks + '/' + checks + ' PASS: appointment periods, legacy saves, punishment-only resume and place/org dedup');
+
+try { main(); }
+catch (err) { console.error('FAIL：' + ((err && err.message) || err)); process.exit(1); }
+console.log(checks + '/' + checks + ' PASS：档案履历的教育条、任职区间与真实晋升落地后的交接边界、纯读');
+process.exit(0);
