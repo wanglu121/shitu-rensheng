@@ -823,7 +823,10 @@ details.card.fold > *:last-child { margin-bottom: 13px; }
 .doc-thumb { margin-bottom: 8px; border-radius: var(--r-md); }
 /* --- 个人页 hero：恢复印章让位（打磨层 shorthand 曾覆盖 padding-right） --- */
 .hero { --hero-pt: 12px; --hero-pl: 14px; --hero-pr: 58px; padding: var(--hero-pt) var(--hero-pr) 11px var(--hero-pl); border-radius: 16px; }
-.hero .badge.rank { top: 9px; right: 12px; width: 42px; height: 42px; font-size: 12px; }
+/* 职级徽标与姓名行同高（头图 54+8 后姓名行约 62 起）：top 9 时与右上固定
+   齿轮（safe+8 起 40 高）纵横重叠，齿轮 z60 压住徽标大半；52 落在
+   hero 右内边距预留带内，不增高、不碰职务行。 */
+.hero .badge.rank { top: 52px; right: 12px; width: 42px; height: 42px; font-size: 12px; }
 .hero-top { gap: 8px; }
 .hero-name { line-height: 1.25; }
 .hero-age { font-size: 12px; color: var(--accent-deep); font-weight: 600; }
