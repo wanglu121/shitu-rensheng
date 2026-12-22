@@ -338,7 +338,7 @@
         body: '{upper}调整的风声传开，{subordinate}分头来探你的态度，有人递话邀你一起去汇报工作。站错队伤前途，不表态也可能被记一笔。期限本月内。',
         robust: '不站队：按职责汇报工作，人事听组织安排',
         aggressive: '明确站队，抢先去汇报表忠心',
-        harmonious: '两边都不得罪，工作照常、人情照走',
+        harmonious: '两边都照顾到，工作照常、人情照走',
         delay: '装不知道，风声过了再说' }
     ],
     operations: [
@@ -872,8 +872,8 @@
       MC.SEAT_PROFILES['county-mca-chief'];
     var matter = MC.createMatter(core, {
       seedId: 'linkage-' + spec.chainId + '-ring' + spec.ring,
-      title: '联动第' + spec.ring + '环：' + stage,
-      body: '上次定的「' + spec.object + '」走到下一环：' + stage + '。' +
+      title: spec.object + '：' + stage,
+      body: '上次定的「' + spec.object + '」推进到' + stage + '。' +
         (spec.prevStrategy === 'robust' ? '上一环分工定得清，这一环各方按单推进，只剩边界要核。' :
          spec.prevStrategy === 'harmonious' ? '上一环各让了一步，这一环争议部分要当面定清。' :
          spec.prevStrategy === 'aggressive' ? '上一环强推留了反弹，这一环对方带着意见来谈。' :

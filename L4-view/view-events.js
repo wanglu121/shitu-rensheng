@@ -496,7 +496,12 @@
   /* 参与项目阶段条：置顶紧凑列在手项目进度；本月有节点事项的项目
    * 明标，玩家感知节点到来（节点事项本身在待办列表带项目标签）。 */
   function projectStrip(s) {
-    var projects = ((s.core2 && s.core2.projects) || []).filter(function (p) {
+    var core = s.core2 || {};
+    var pool = (ST.svc.matterCore && ST.svc.matterCore.projectsForProfile &&
+        core.seatProfile)
+      ? ST.svc.matterCore.projectsForProfile(core, core.seatProfile)
+      : (core.projects || []);
+    var projects = pool.filter(function (p) {
       return p.status === 'active' || p.status === 'operating';
     });
     if (!projects.length) return null;

@@ -379,6 +379,101 @@ matters: [], projects: []
     if (/方向|战略|定调|口径/.test(t)) return '定方向';
     return '定规则';
   };
+  /* 属地层级闸（wang 2026-12-22 真机：部委出「松湾县民大会议
+   * 议案」）：事项属地比座位管辖细两级以上（中央-县/市、省-县、
+   * 市-镇）即单点地方事项越级供给，创建层改辖区口径（全国/
+   * 全省/全市）；细一级是正常下级督查（中央点名某省、省点名
+   * 某市）保留。临江高配省名保留。无地名的地方机构形态
+   * （县民大/县政府）同理改辖区机构口径。 */
+  I.BAND_RANK = { town: 1, street: 1, county: 2, city: 3, province: 4, central: 5 };
+  I.BAND_SCOPE_WORD = { county: '全县', city: '全市', province: '全省', central: '全国' };
+  I.LOCALITY_RANK = { '镇': 1, '街道': 1, '县': 2, '区': 2, '市': 3, '省': 4 };
+  I.GENERIC_PLACE_STEM = /^(各|全|某|哪个|困难|末位|区|市|县|乡镇|农村|集|都市|城|新|老|跨|在|到|去|回|离|进|出|是|的|和|与|及|等|先|再|就|都|还|已|未|不|无|有|一|两|三|几|多|少|大|小|上|下|中|内|外|本|该|此|其|之|为|被|把|让|给|向|从|对|于|以|因|由|经|过|后|前|间|里|边|面|方|部|局|厅|委|院|办|组|队|所|站|中心|园区|社区|村|农贸|互|边贸|物流|产业|化工|科创|老旧|山洪|危险|采空|塌陷|临时|安置|主城|新院|院|灌|景|学|校|厂|矿|港|湾|岛|山|河|湖|江|海|田|园|桥|路|街|巷|村镇|市县|区县|省市|县市|镇街|街道)/;
+  MC.jurisdictionHits = function (band, text) {
+    var seatRank = I.BAND_RANK[band] || 0, hits = [];
+    if (seatRank < 3) return hits;
+    var re = /([\u4e00-\u9fa5]{2,3})(街道|镇|县|市|省)(?=(?:民大|委员会|政府|法院|检察院|监察院|会议|代表|平台|园区|债务|项目|考核|整改|排序|局|厅|委|办|中心|学校|医院|企业|群众|居民|村民|干部|书记|县长|市长|镇长|主任|局长|厅长|集镇|整治|建设|发展|治理|服务|民生|就业|社保|养老|教育|医疗|交通|水利|农业|产业|招商|征地|拆迁|信访|安全|消防|防汛|环保|市场|窗口|经办|补贴|救助|低保|文化|旅游|应急|司法|审计|财政|税务|金融|数据|统计|生态|住房|城乡|农村|乡村|社区|的))/g, m;
+    while ((m = re.exec(String(text || '')))) {
+      if (m[1] + m[2] === '临江省') continue;
+      if (I.GENERIC_PLACE_STEM.test(m[1]) || /[和与]/.test(m[1]) || /乡镇$/.test(m[0])) continue;
+      if (seatRank - (I.LOCALITY_RANK[m[2]] || 0) >= 2) hits.push(m[0]);
+    }
+    return hits;
+  };
+  I.jurisdictionGate = function jurisdictionGate(spec) {
+    if (!spec || !spec.seat) return spec;
+    var band = spec.seat.band, seatRank = I.BAND_RANK[band] || 0;
+    if (seatRank < 3) return spec;
+    var scope = I.BAND_SCOPE_WORD[band] || '辖区', stripped = 0;
+    function clean(text) {
+      if (!text) return text;
+      var out = String(text).replace(
+        /([\u4e00-\u9fa5]{2,3})(街道|镇|县|市|省)(?=(?:民大|委员会|政府|法院|检察院|监察院|会议|代表|平台|园区|债务|项目|考核|整改|排序|局|厅|委|办|中心|学校|医院|企业|群众|居民|村民|干部|书记|县长|市长|镇长|主任|局长|厅长|集镇|整治|建设|发展|治理|服务|民生|就业|社保|养老|教育|医疗|交通|水利|农业|产业|招商|征地|拆迁|信访|安全|消防|防汛|环保|市场|窗口|经办|补贴|救助|低保|文化|旅游|应急|司法|审计|财政|税务|金融|数据|统计|生态|住房|城乡|农村|乡村|社区|的))/g,
+        function (whole, stem, suffix) {
+          if (whole === '临江省' || I.GENERIC_PLACE_STEM.test(stem) || /[和与]/.test(stem) || /乡镇$/.test(whole)) return whole;
+          if (seatRank - (I.LOCALITY_RANK[suffix] || 0) < 2) return whole;
+          stripped++; return scope;
+        });
+      /* 群众形态闸（wang 2026-12-22：部委事项群众找上门不合
+       * 层级）：找上门/联名反映/等答复/窗口排队只许属地基层，
+       * 省/中央改信访转办督查、舆情研判口径。 */
+      if (seatRank >= 4) {
+        out = out.replace(/找上门/g, '通过信访渠道反映')
+          .replace(/联名反映/g, '联名信访转办')
+          .replace(/等答复/g, '信访转办待督查')
+          .replace(/[^，。；]{0,12}窗口排队[^，。；]*/g, '基层服务窗口等待时长督查')
+          .replace(/排队等候/g, '经办服务时限核查');
+      }
+      /* 无地名地方机构：县民大/镇政府等细两级机构改辖区口径。 */
+      out = out.replace(/(县|镇|街道)(民大|委员会|政府|法院|检察院|监察院)/g,
+        function (whole, lvl, organ) {
+          if (seatRank - (I.LOCALITY_RANK[lvl] || 0) < 2) return whole;
+          stripped++; return scope + organ;
+        });
+      return out;
+    }
+    spec.title = clean(spec.title); spec.body = clean(spec.body);
+    (spec.options || []).forEach(function (o) { o.label = clean(o.label); });
+    if (spec.context) ['object', 'sticking', 'resource', 'opponent',
+      'decisionObject', 'actor'].forEach(function (k) {
+        if (spec.context[k]) spec.context[k] = clean(spec.context[k]); });
+    if (stripped) spec.jurisdictionGate = { band: band, strippedLocalities: stripped };
+    return spec;
+  };
+  MC.jurisdictionGate = I.jurisdictionGate;
+  /* 选项权力尺度闸（wang 2026-12-22：科员选项强压省份接受）：
+   * 科员只拟稿/核数/请示/报批，内设拟方案报批，副职协调建议
+   * 报正职定案，强压/拍板/定清只许正职主官。按当前座位
+   * profile.seat 分档改写选项动词，效果数值不动。 */
+  I.powerScaleGate = function powerScaleGate(core, spec) {
+    var profile = core && core.seatProfile;
+    var role = (profile && profile.seat) || (spec.seat && spec.seat.kind) || '';
+    if (!/staff|inner|deputy|vice|exec/.test(role)) return spec;
+    var staff = /staff/.test(role), inner = /inner/.test(role);
+    (spec.options || []).forEach(function (o) {
+      if (!o.label) return;
+      if (staff || inner) {
+        o.label = o.label
+          .replace(/强压各方接受：([^，。]*)一律按我方方案/g,
+            '拟稿建议按我方方案报批：$1请领导定夺')
+          .replace(/强压/g, '拟稿建议')
+          .replace(/按上一环口径定清/g, staff ? '核数后拟稿报批' : '拟方案报批')
+          .replace(/定清/g, staff ? '核清报批' : '拟清报批')
+          .replace(/拍板/g, '报批请示')
+          .replace(/一律按我方方案/g, '建议按我方方案报批')
+          .replace(/通报问责/g, '拟稿建议通报问责')
+          .replace(/冻结/g, '拟稿建议冻结');
+      } else {
+        o.label = o.label
+          .replace(/强压各方接受/g, '协调各方接受建议方案')
+          .replace(/强压/g, '协调推动')
+          .replace(/拍板/g, '协调后报正职定案')
+          .replace(/一律按我方方案/g, '建议按我方方案推进');
+      }
+    });
+    return spec;
+  };
+  MC.powerScaleGate = I.powerScaleGate;
   I.centralScaleGate = function centralScaleGate(spec) {
     if (!spec || !spec.seat || spec.seat.band !== 'central') return spec;
     var stripped = [];
@@ -465,6 +560,7 @@ matters: [], projects: []
   I.shortMatterTitle = function shortMatterTitle(title, max) {
     max = max || 26;
     var out = I.cleanObjectText(title)
+      .replace(/^(未办完|未办结|处置失控|暂缓后矛盾升级|退回后出现新分歧|补齐依据后待定|联动第\d+环)：/, '')
       .replace(/（定[^）]{1,6}）$/, '').replace(/（验收）$/, '').trim();
     if (/运行简报$/.test(out))
       return out.length > max ? out.replace(/运行简报$/, '').slice(0, max - 4) + '运行简报' : out;
@@ -510,6 +606,9 @@ matters: [], projects: []
     max = max || 38;
     var out = I.cleanObjectText(label)
       .replace(/（[^）]*(核实报送|定方向|定盘子|定排序|定分管|拟口径)）$/, '')
+      /* 选项代价句式（wang 2026-12-22：「得罪派遣公司是什么鬼」）：
+       * 「得罪/触怒/惹恼XX」不是代价说明，兜底换具体后果。 */
+      .replace(/，(得罪|触怒|惹恼)[^，。]*$/, '，对方可能反弹施压')
       .trim();
     while (out.length > max) {
       var comma = out.lastIndexOf('，');
@@ -582,7 +681,7 @@ matters: [], projects: []
   }
   MC.cleanBodyText = I.cleanBodyText;
   MC.createMatter = function (core, spec) {
-    spec = I.centralScaleGate(spec || {});
+    spec = I.centralScaleGate(I.jurisdictionGate(I.powerScaleGate(core, spec || {})));
     core.matterSeq = (core.matterSeq || 0) + 1;
     var month = Math.max(1, core.month || 1);
     /* 未命名事项硬闸（审计5）：标题缺失/占位名不许进收件箱，
@@ -1782,11 +1881,11 @@ matters: [], projects: []
       detail = assignee + '已经办成：' + ctx.object + '的' + ctx.sticking + '已经定清，' +
         ctx.resource + '落实到责任人，' + ctx.opponent + '确认按新口径执行。事项结案，结果只进简报。';
     } else if (category === 'partial') {
-      title = '未办完：' + ctx.object;
+      title = ctx.object + '还没办结，剩余部分待定';
       detail = assignee + '只办成无争议部分，' + ctx.sticking + '还没解决。剩余部分' + ctx.deadlineText + '定案，再拖前期成果会被拖回去。';
       matter.urgency = I.clamp(matter.urgency + 8, 0, 100);
     } else if (category === 'bad') {
-      title = (action === 'return-resubmit' ? '退回后出现新分歧：' : '处置失控：') + ctx.object;
+      title = ctx.object + (action === 'return-resubmit' ? '退回后争议扩大，待重新定案' : '处置后争议扩大，待重新定案');
       detail = assignee + '处置失控：' + ctx.opponent + '把' + ctx.sticking + '扩大成新争议，受影响方要求重新定案。';
       matter.urgency = I.clamp(matter.urgency + 16, 0, 100);
       matter.impact = I.clamp(matter.impact + 8, 0, 100);
@@ -1796,7 +1895,7 @@ matters: [], projects: []
         if (matter.resources) matter.resources.attention = 1;
       }
     } else if (category === 'resubmit') {
-      title = '补齐依据后待定：' + ctx.object;
+      title = ctx.object + '依据补齐，待定案';
       detail = ctx.opponent + '补齐了主要依据，' + ctx.sticking + '有了核查结果，剩余责任等你定。';
       matter.urgency = I.clamp(matter.urgency - 4, 0, 100);
     } else if (category === 'deferred') {

@@ -280,6 +280,15 @@
     profile.place = placeOverride || id.place || id.placeName || profile.place ||
       (id.band === 'province' ? id.prov : id.band === 'city' ? id.city :
        id.band === 'town' ? id.town : id.county) || null;
+    /* 旧属地残留清零：新座位 band 与 place 后缀不符（升中央还
+     * 挂旧县名）即丢弃，中央非临江属地为空，供给按全国口径。 */
+    var effBand = id.platform === 'street' || id.platformType === 'street' ? 'street' :
+      id.platform === 'township' || id.platformType === 'township' ? 'town' : id.band;
+    var bandSuffix = { town: /[镇乡]$/, street: /街道$/, county: /[县区]$/,
+      city: /市$/, province: /省$/ }[effBand];
+    if (id.band === 'central' && profile.place !== '临江省') profile.place = null;
+    else if (profile.place && bandSuffix && !bandSuffix.test(profile.place) &&
+        !placeOverride) profile.place = null;
     if (profile.place && profile.id.indexOf('-place-') < 0)
       profile.id = profile.id + '-place-' + profile.place;
     profile.portfolioPlan = id.portfolioPlan ? I.clone(id.portfolioPlan) : profile.portfolioPlan || null;
@@ -2148,6 +2157,20 @@
       if (profileOrPlace.platform === 'street') b = 'street';
       else if (profileOrPlace.platform === 'township') b = 'town';
     } else if (typeof profileOrPlace === 'string') place = profileOrPlace;
+    /* 属地层级一致性（wang 2026-12-22：部委座位残留旧县名，
+     * 日历事项拼出「松湾县民大会议」）：place 后缀与 band 不符
+     * 即旧座位残留，丢弃回落本级默认属地；中央除临江高配外
+     * 属地恒为全国。高配下级辖区（市常委兼县委书记 place=县、
+     * band=city）由 gaopei 标记放行。 */
+    var placeSuffix = { town: /[镇乡]$/, street: /街道$/, county: /[县区]$/,
+      city: /市$/, province: /省$/ }[b];
+    var gaopeiPlace = profileOrPlace && typeof profileOrPlace === 'object' &&
+      profileOrPlace.gaopei && profileOrPlace.gaopei.place === place;
+    if (b === 'central') {
+      if (place !== '临江省') place = '全国';
+    } else if (place && placeSuffix && !placeSuffix.test(place) && !gaopeiPlace) {
+      place = null;
+    }
     if (!place) place = I.DEFAULT_PLACE[b] || '临湖县';
     var arch;
     if (place.indexOf('临江') >= 0) {

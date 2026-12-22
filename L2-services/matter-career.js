@@ -609,7 +609,7 @@
     { kind: 'vice-bypass', title: '部门绕过{lowerHead}直接请示你', object: '越级请示',
       body: '{place}几个局长绕过{lowerHead}直接来请示资金，理由是书记在上级班子里说话管用。{lowerHead}已经知道，脸色不好看。',
       robust: '请示退回政府程序，资金排序由{lowerHead}牵头', aggressive: '直接批了，效率就是政绩',
-      harmonious: '先听汇报，决定走政府常务会', delay: '请示先放着，两边都不得罪' },
+      harmonious: '先听汇报，决定走政府常务会', delay: '请示先放着，等两边自己谈拢' },
     { kind: 'vice-blame', title: '出了事{lowerHead}说书记定的', object: '责任边界',
       body: '{place}项目出问题，{lowerHead}在上级调研时说：这是书记定的方案，政府只是执行。你的副职身份让责任边界全糊了。',
       robust: '当场划清：方向书记定、执行政府担，纪要公开', aggressive: '把责任全推给政府执行不力',
@@ -1049,6 +1049,12 @@
         MC.centralLocalFormHits(String(c.title || '') + String(c.body || '') +
           (c.options || []).map(function (o) { return o.label; }).join('')).length)
       reasons.push('central-local-form');
+    /* 属地层级闸：细两级以上单点属地候选拒绝重抽（创建层
+     * jurisdictionGate 清洗兜底，候选层先拒）。 */
+    if (profile && MC.jurisdictionHits &&
+        MC.jurisdictionHits(profile.band, String(c.title || '') +
+          String(c.body || '')).length)
+      reasons.push('jurisdiction-mismatch');
     return { ok: reasons.length === 0, reasons: reasons };
   };
   I.stateSeatVerb = function stateSeatVerb(profile) {

@@ -238,4 +238,37 @@ eq(loaded.bad, [], '按 index.html 顺序加载无错误');
     '未知后果 kind 兜底不露英文');
 }
 
+/* M9 属地层级闸（wang 2026-12-22 真机：部委出松湾县民大会议议案） */
+{
+  const core = MC.init({});
+  const m = MC.createMatter(core, {
+    title: '松湾县民大会议议案与代表建议办理',
+    body: '松湾县民大会议本月召开，代表建议要当面答复。',
+    source: 'test', kind: 'matter',
+    seat: { line: 'hrss', band: 'central', kind: 'chief', scope: 'department' },
+    options: [{ label: '逐件核办理实绩', strategy: 'robust' },
+      { label: '先出答复函', strategy: 'delay' }]
+  });
+  ok(m.title.indexOf('松湾县') < 0 && m.body.indexOf('松湾县') < 0,
+    '中央座位不得供给县名事项：' + m.title);
+  ok(m.title.indexOf('全国') === 0, '县名改全国口径：' + m.title);
+  eq(MC.jurisdictionHits('central', '松湾县民大会议议案').length, 1,
+    '中央-县属地命中');
+  eq(MC.jurisdictionHits('central', '石湾省考核排序').length, 0,
+    '中央点名某省是正常下级督查不拦');
+  eq(MC.jurisdictionHits('province', '松湾县民大会议议案').length, 1,
+    '省-县属地命中');
+  eq(MC.jurisdictionHits('province', '北洲市考核排序').length, 0,
+    '省点名某市不拦');
+  eq(MC.jurisdictionHits('city', '樟田镇集镇整治').length, 1, '市-镇属地命中');
+  eq(MC.placeProfileFor({ band: 'central', place: '松湾县' }).place, '全国',
+    '中央座位残留旧县名回落全国');
+  eq(MC.placeProfileFor({ band: 'central', place: '临江省' }).place, '临江省',
+    '临江高配属地保留');
+  eq(MC.placeProfileFor({ band: 'province', place: '松湾县' }).place, '临湖省',
+    '省座位残留县名回落本级默认');
+  ok(MC.shortOptionLabel('核派遣协议后查处违规收费，得罪派遣公司')
+    .indexOf('得罪') < 0, '选项得罪句式兜底清零');
+}
+
 console.log(checks + '/' + checks + ' PASS：新事务核心契约（账本/状态机/项目/堵门/存档/长跑/回执伏笔）');

@@ -181,7 +181,11 @@
   function coreProjects() {
     var c = core2();
     var order = { active: 0, operating: 1, completed: 2, failed: 3 };
-    return ((c && c.projects) || []).slice().sort(function (a, b) {
+    var pool = (c && ST.svc.matterCore && ST.svc.matterCore.projectsForProfile &&
+        c.seatProfile)
+      ? ST.svc.matterCore.projectsForProfile(c, c.seatProfile)
+      : ((c && c.projects) || []);
+    return pool.slice().sort(function (a, b) {
       return (order[a.status] == null ? 9 : order[a.status]) -
         (order[b.status] == null ? 9 : order[b.status]) ||
         (b.progress || 0) - (a.progress || 0);

@@ -751,9 +751,9 @@ function run() {
     deliveredCase.c.resultLog.some(x => x.matterId === deliveredCase.m.id && x.detail.includes('救助资金拨付')));
   t('处置部分办成或失控带新正文新选项只回一次',
     !!partialCase && !!badCase && partialCase.m.status === 'active' && partialCase.m.returnCount === 1 &&
-    partialCase.m.title.includes('未办完') && partialCase.m.body.includes('只办成无争议部分') &&
+    partialCase.m.title.includes('还没办结') && partialCase.m.body.includes('只办成无争议部分') &&
     partialCase.m.options.some(o => o.label.includes('救助资金拨付')) &&
-    badCase.m.title.includes('处置失控') && badCase.m.body.includes('新争议'));
+    badCase.m.title.includes('争议扩大') && badCase.m.body.includes('新争议'));
   if (partialCase) {
     partialCase.c.month = 3;
     MC.disposeMatter(partialCase.c, partialCase.m, 'delegate-deputy');
