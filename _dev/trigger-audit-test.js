@@ -321,6 +321,72 @@ async function handlePanel(seen) {
   ok(ST.view.events.pendingCount(S()) > 0, '首月事项已投放');
   ok(ST.view.events.slotsLeft(S()) > 0, '首月亲办名额 > 0');
 
+  /* ---- ①b 独立复核回归：切页滚动记忆 / 胶囊双击与 stale 确认 /
+   * 必办抽屉无处置假入口 / 必办+审查叠加角标不张冠李戴 ---- */
+  await tab('home');
+  document.querySelector('.workspace-content').scrollTop = 321;
+  await tab('events');
+  document.querySelector('.workspace-content').scrollTop = 123;
+  await tab('home');
+  eq(document.querySelector('.workspace-content').scrollTop, 321,
+    '切页滚动：个人页恢复自己的偏移（不继承事件页）');
+  await tab('events');
+  eq(document.querySelector('.workspace-content').scrollTop, 123,
+    '切页滚动：事件页恢复自己的偏移（不继承个人页）');
+  document.querySelector('.workspace-content').scrollTop = 0;
+  if (ST.view.events.pendingCount(S()) > 0 && !panels().length) {
+    const date0 = S().date.y * 12 + S().date.m;
+    cta().click(); cta().click(); await sleep(60);
+    eq(panels().length, 1, '胶囊快速双击只叠一层确认');
+    eq(title(top()), '这个月就到这里？', '胶囊确认弹窗触发');
+    /* stale：开窗后状态已变，点确定不得再进一月 */
+    S().stats.months += 1;
+    clickBtn('确定', top()); await settle();
+    eq(S().date.y * 12 + S().date.m, date0, 'stale 确认不进月');
+    S().stats.months -= 1;
+    await closeAll();
+  }
+  {
+    const inst = ST.svc.gen.instances(S())
+      .find(e => !e.done && !e.briefing && !e.incident &&
+        (e.opts || []).some(o => o.core2Disposition));
+    ok(inst, '有带处置组的事项可注入必办');
+    const item = S().monthEvents.items.find(i => i.uid === inst.uid);
+    const wasRequired = item.required;
+    item.required = true;
+    /* 实例缓存里这件仍带着生成时的处置组（必办晋升后抽屉假入口的真实形态）：
+     * 直接置实例 required，渲染层必须过滤 disposition 组。 */
+    inst.required = true;
+    await tab('home'); await tab('events');
+    const card = document.querySelectorAll('.evc')
+      .find(c => c.getAttribute('data-event') === inst.uid);
+    ok(card, '必办卡在事件列表');
+    card.querySelector('.evc-head').click(); await sleep(60);
+    ok(top(), '必办抽屉点得开');
+    eq(btns(top()).filter(b =>
+      b.getAttribute('data-opt-group') === 'disposition').length, 0,
+      '必办抽屉无交办/暂缓/退回假入口');
+    ok(!top().textContent.includes('交办/暂缓/退回'),
+      '必办抽屉无处置折叠行');
+    await closeAll();
+    /* 必办 + 审查叠加：CTA 是审查文案，角标不得挂必办件数 */
+    S().pendingReview = ST.svc.punish.makeReview(S());
+    await tab('home');
+    eq(cta().textContent.trim(), '处理组织审查', '必办+审查叠加 CTA 指向审查');
+    const badge = cta().querySelector('.fab-badge');
+    ok(!badge || badge.hidden || !badge.textContent.trim(),
+      '必办+审查叠加角标不张冠李戴');
+    ok(document.body.classList.contains('primary-visible'),
+      '阻断态个人页 body.primary-visible（底部留白同源）');
+    S().pendingReview = null;
+    item.required = wasRequired;
+    inst.required = wasRequired;
+    await tab('events'); await tab('home');
+    ok(!document.body.classList.contains('primary-visible'),
+      '非阻断个人页胶囊隐藏且不留大底白');
+    await tab('events');
+  }
+
   /* ---- ② 事件页：子 tab / 项目条 / 抽屉选项 / 撤销 / 滑动交办 ---- */
   const subs = document.querySelectorAll('.ev-subtab');
   eq(subs.length, 2, '事件/会议子 tab 齐全');
@@ -433,7 +499,11 @@ async function handlePanel(seen) {
         ok(handled, '必办卡点得开并可定案');
       } else if (++stuck > 3) {
         throw new Error('FAIL: 进月卡死，CTA=' + cta().textContent +
-          ' date=' + S().date.y + '-' + S().date.m);
+          ' date=' + S().date.y + '-' + S().date.m +
+          ' panels=' + document.querySelectorAll('.cfg-panel')
+            .map(p => p.className + ':' + title(p)).join(',') +
+          ' req=' + ST.view.events.requiredLeft(S()) +
+          ' pend=' + ST.view.events.pendingCount(S()));
       }
     }
   }
@@ -613,6 +683,49 @@ async function handlePanel(seen) {
     await closeAll();
   }
 
+  /* ---- ⑨b 独立复核回归：lv11 刻度尾巴 / lv12·13 终点态刻度与冻结行 /
+   * 叙事危险态红 / hero 入职年不重复 ---- */
+  if (!S().over) {
+    const lv0 = S().lv, pun0 = (S().punish || []).slice();
+    S().punish = pun0.concat([{ key: 'demerit', name: '记过',
+      y: S().date.y, m: 1, periodYears: 2, endY: S().date.y + 2,
+      released: false }]);
+    S().lv = 11;
+    await tab('estate'); await tab('home');
+    let scale = document.querySelector('.life-scale');
+    ok(scale, 'lv11 人生刻度在');
+    ok(scale.textContent.includes('副国家级') &&
+      scale.textContent.includes('正国家级'), 'lv11 刻度两端职级');
+    ok(!scale.textContent.includes('…… 正国级'),
+      'lv11 刻度无重复「…… 正国级」尾巴');
+    for (const topLv of [12, 13]) {
+      S().lv = topLv;
+      await tab('estate'); await tab('home');
+      scale = document.querySelector('.life-scale');
+      ok(scale && scale.textContent.includes('已到顶'),
+        'lv' + topLv + ' 终点态刻度保留（已到顶）');
+      ok(document.querySelector('[data-focus-key="promotion"]'),
+        'lv' + topLv + ' 晋升卡保留');
+      ok(document.body.textContent.includes('晋升冻结至'),
+        'lv' + topLv + ' 处分冻结行保留');
+    }
+    S().lv = lv0; S().punish = pun0;
+    const hp0 = S().attrs.health;
+    S().attrs.health = 30;
+    await tab('estate'); await tab('home');
+    const dangerVals = document.querySelectorAll('.narr-val.danger');
+    ok(dangerVals.length >= 1 &&
+      [...dangerVals].some(v => v.textContent.trim() === '30'),
+      '健康亮红灯数值语义红（.narr-val.danger）');
+    S().attrs.health = hp0;
+    const heroAge = document.querySelector('.hero-age');
+    ok(heroAge && !heroAge.textContent.includes('入职'),
+      'hero 年龄行不重复入职年');
+    ok(document.querySelector('.tenure-labels').textContent.includes('距退休'),
+      'tenure 行保留距退休');
+    await tab('events');
+  }
+
   /* ---- ⑩ 退休结局 ---- */
   if (!S().over) {
     S().age = ST.rt.engine.retireAge(S());
@@ -625,6 +738,23 @@ async function handlePanel(seen) {
     await tab('home');
     ok(document.body.textContent.includes('重新开局'), '结局卡有重新开局入口');
     eq(cta().textContent.trim(), '重新开局', '终局 CTA 指向重开');
+  }
+
+  /* ---- ⑪ 独立复核回归：结局结算项目交接对象格式化 ---- */
+  if (S().over) {
+    S().over.settlement = { achievementTotal: 0, achievementByAccount: {},
+      perfHistory: [], projects: [{ name: '回归项目', status: 'active',
+        progress: 50, responsibility: 0.55, achievementCredited: 3,
+        handover: { fromRole: 'secretary', toRole: 'head', month: 1,
+          shareBefore: 0.45, shareAfter: 0.55 } }] };
+    await settle(); /* 终局退场层清完、页签 disabled 还原后再切页重渲染 */
+    await tab('estate'); await tab('home');
+    ok(document.body.textContent.includes('交接：书记 → 行政主官'),
+      '项目交接格式化 fromRole→toRole');
+    ok(document.body.textContent.includes('责任份额 45% → 55%'),
+      '项目交接责任份额变化');
+    ok(!document.body.textContent.includes('[object Object]'),
+      '结局页无 [object Object]');
   }
 
   console.log('trigger-audit-test: ' + checks + ' checks passed');

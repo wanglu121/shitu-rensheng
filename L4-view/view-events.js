@@ -1072,11 +1072,14 @@
       }
       var isMeeting = !!ev.isMeeting;
       /* 会议详情只留四种表态（沟通/硬推/圆融/暂缓），通用处置项是
-       * 假入口（结算必失败），整组不展示。 */
+       * 假入口（结算必失败），整组不展示。必办同理：不可交办/暂缓/退回，
+       * disposition 组在抽屉里是假入口，一并过滤（只留亲自定案）。 */
       var meetingOrder = { robust: 0, harmonious: 1, aggressive: 2, delay: 3 };
       var entries = ev.opts.map(function (o, i) {
         return { o: o, i: i, group: isMeeting ? 'meeting' : groupKeyOf(o) };
-      }).filter(function (e) { return !isMeeting || !e.o.core2Disposition; })
+      }).filter(function (e) {
+        return !((isMeeting || ev.required) && e.o.core2Disposition);
+      })
         .sort(function (a, b) {
           if (!isMeeting) return a.i - b.i;
           var ao = meetingOrder[meetingStrategy(a.o)], bo = meetingOrder[meetingStrategy(b.o)];
@@ -1329,7 +1332,7 @@
   EV.card = function (s, onChange) {
     var wrap = h('div', 'ev-wrap');
     if (!s.monthEvents || !s.monthEvents.items) {
-      wrap.appendChild(h('div', 'ev-empty', '本月事务尚未生成。点「结束本月」可进入下月。'));
+      wrap.appendChild(h('div', 'ev-empty', '本月事务尚未生成。点下方胶囊进入下月。'));
       return wrap;
     }
     var MN2 = ['一','二','三','四','五','六','七','八','九','十','十一','十二'];

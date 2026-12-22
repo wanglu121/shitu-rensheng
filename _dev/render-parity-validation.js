@@ -124,7 +124,7 @@ check('悬浮胶囊 48px（实测 ' + fabBtn + '）', fabBtn === 48);
 check('悬浮胶囊替通栏（fixed 右下+999圆角+深阶焦糖）',
   /\.fab-main \{ position: fixed;/.test(noComments) &&
   /\.fab-main \.btn \{[^}]*border-radius: 999px/.test(noComments) &&
-  /background: var\(--accent-deep\)/.test(noComments));
+  /\.fab-main \.btn \{[^}]*background: var\(--accent-fill\)/.test(noComments));
 check('胶囊确认弹窗文案', /这个月就到这里？/.test(appJs) && /将自动交办或暂缓/.test(appJs));
 check('叙事行+人生刻度+月份大字', /narr-row/.test(appJs) && /life-scale/.test(appJs) &&
   /ev-month-big/.test(evJs) && /quota-dots/.test(evJs));
@@ -156,11 +156,90 @@ check('事件抽屉有把手拖拽',
   (evJs.match(/sheet-grab/g) || []).length >= 1 && /dy > 70/.test(evJs));
 check('开局主钮钉底+学历两行卡',
   /start-foot/.test(appJs) && /edu-cost/.test(appJs) &&
-  /\.start-foot \.btn\.primary \{[^}]*background: var\(--accent-deep\)/.test(noComments));
+  /\.start-foot \.btn\.primary \{[^}]*background: var\(--accent-fill\)/.test(noComments));
 
 /* 8. 字号阶梯封顶（400dp 不松散）：fs-md 上限 14.5、fs-lg 上限 16.5 */
 check('字号阶梯封顶', /--fs-md: clamp\(13\.5px, 3\.9vw, 14\.5px\)/.test(noComments) &&
   /--fs-lg: clamp\(15px, 4\.3vw, 16\.5px\)/.test(noComments));
+
+/* 9. 独立复核修复回归（2026-12-22）：暗色对比度/会议卡/头图/胶囊遮挡/令牌收尾 */
+function tokenVal(name, dark) {
+  const blocks = dark
+    ? [...noComments.matchAll(/--accent-fill: (#[0-9A-Fa-f]{6})/g)].map(m => m[1])
+    : null;
+  if (blocks) return blocks[blocks.length - 1];
+  const m = new RegExp(name + ':\\s*(#[0-9A-Fa-f]{6})').exec(noComments);
+  return m && m[1];
+}
+function lum(hex) {
+  const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+function contrast(a, b) {
+  const x = lum(a), y = lum(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+const fillLight = tokenVal('--accent-fill');
+const fillDark = tokenVal('--accent-fill', true);
+const onFill = tokenVal('--on-accent-fill');
+check('深底令牌明暗分离（浅 ' + fillLight + ' / 暗 ' + fillDark + '）',
+  fillLight === '#7C5230' && fillDark === '#6E4A2A');
+check('深底配奶油字对比 ≥4.5（明 ' + contrast(fillLight, onFill).toFixed(2) +
+  ' / 暗 ' + contrast(fillDark, onFill).toFixed(2) + '）',
+  contrast(fillLight, onFill) >= 4.5 && contrast(fillDark, onFill) >= 4.5);
+check('头图渐变入令牌且暗色深底（暗 ' +
+  contrast('#4A3420', '#F5EBDC').toFixed(2) + '）',
+  /--hero-top: #F7E3C2/.test(noComments) && /--hero-top: #4A3420/.test(noComments) &&
+  /linear-gradient\(180deg, var\(--hero-top\)/.test(noComments) &&
+  contrast('#4A3420', '#F5EBDC') >= 4.5);
+check('深底面不再用 accent-deep 作底（考核卡/胶囊/会议标签/开局钮）',
+  /\.perf-card \{[^}]*background: var\(--accent-fill\)/.test(noComments) &&
+  /\.ev-meeting-tag \{[^}]*background: var\(--accent-fill\)/.test(noComments) &&
+  !/start-foot \.btn\.primary \{ background: var\(--red\)/.test(noComments) &&
+  !/data-theme="dark"\] \.start-foot/.test(noComments));
+check('会议卡 360 档 meta 整行换行（父级 head flex-wrap）',
+  /\.ev-meeting-head \{ flex-wrap: wrap; \}/.test(noComments) &&
+  /\.ev-meeting-head \.ev-meeting-meta \{ flex: 0 0 100%; \}/.test(noComments) &&
+  !/\.ev-meeting-meta \{ flex-basis: 100%; \}/.test(noComments));
+check('头图剪影双侧出血（宽度含左右 padding 变量）',
+  /\.hero-sky \{[^}]*width: calc\(100% \+ var\(--hero-pl/.test(noComments) &&
+  /margin: calc\(-1 \* var\(--hero-pt/.test(noComments) &&
+  /preserveAspectRatio="xMidYMin slice"/.test(appJs));
+check('胶囊可见才留 84px 底白（primary-visible 同源同步）',
+  /body\.primary-visible \.workspace-content \{ padding-bottom: 84px; \}/
+    .test(noComments) &&
+  /\.workspace-content \{ padding-bottom: 16px; \}/.test(noComments) &&
+  /classList\.toggle\('primary-visible', fabVisible\)/.test(appJs));
+check('计数徽标改深阶焦糖（页签/子tab/三入口）',
+  /\.tab-badge \{[^}]*background: var\(--accent-fill\)/.test(noComments) &&
+  /\.ev-subtabs \.on \.ev-subtab-badge \{ background: var\(--accent-fill\)/
+    .test(noComments) &&
+  /\.arch-row3 button b \{ color: var\(--accent-deep\)/.test(noComments));
+check('确认主钮焦糖/遮罩暖棕/圆角 14 档',
+  /\.btn\.primary \{ background: var\(--accent-fill\)/.test(noComments) &&
+  /\.btn\.primary\.btn-danger[^}]*background: var\(--red\)/.test(noComments) &&
+  /--mask: #2A1B10/.test(noComments) &&
+  /\.cfg-panel\.form-popup \{[^}]*background: var\(--mask\)/.test(noComments) &&
+  !/border-radius: 20px/.test(noComments));
+check('晋升可申请/必办徽标焦糖统一，叙事危险态语义红',
+  /\.promo-apply\.ready \{ color: var\(--accent-deep\); background: var\(--accent-soft\)/
+    .test(noComments) &&
+  /\.evc-urg\.key \{ background: var\(--accent-soft\); color: var\(--accent-deep\)/
+    .test(noComments) &&
+  /\.narr-val\.danger \{ color: var\(--red\)/.test(noComments));
+
+check('四页重排叙事行式（家业身家大字/一方地名大字/结局分档印/存档三态）',
+  /estate-total/.test(appJs) && /estate-stage/.test(appJs) &&
+  /local-place-big/.test(appJs) && /SEAL_TXT/.test(appJs) &&
+  /save-current/.test(appJs) &&
+  /\.asset2 \{ display: grid; grid-template-columns: minmax\(0,1fr\); \}/.test(noComments) &&
+  /\.stat-band \{[^}]*grid-template-columns: minmax\(0,1fr\)/.test(noComments) &&
+  /\.ending-kpis \{[^}]*grid-template-columns: minmax\(0,1fr\)/.test(noComments) &&
+  /\.seal-renowned/.test(noComments) && /\.seal-jailed/.test(noComments));
+check('抽屉选项去盒子化+设置行式',
+  /\.ev-detail-opts \.opt-btn \{ border: 0; border-bottom: 1px solid var\(--line\)/.test(noComments) &&
+  /\.set-row \{[^}]*border-bottom: 1px solid var\(--line\)/.test(noComments));
 
 console.log(fail ? 'FAILURES: ' + fail : 'ALL OK');
 process.exit(fail ? 1 : 0);

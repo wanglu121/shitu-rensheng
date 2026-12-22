@@ -68,7 +68,7 @@ const sandbox = {
 };
 const names = ['cleanVisible', 'clampPct', 'meterEl', 'ledgerTone', 'ledgerVerdict',
   'openLedgerDetail', 'ledgerDashboard', 'memberCardEl', 'memberListEl',
-  'projectCardEl', 'contestCardEl', 'punishImpactList', 'punishPeriodInfo', 'punishDocEl', 'settlementEl'];
+  'handoverText', 'projectCardEl', 'contestCardEl', 'punishImpactList', 'punishPeriodInfo', 'punishDocEl', 'settlementEl'];
 const code = names.map(n => extract(app, n)).join('\n') +
   '\n;return {ledgerDashboard, memberListEl, projectCardEl, contestCardEl, punishDocEl, settlementEl};';
 const C = new Function(...Object.keys(sandbox), code)(...Object.values(sandbox));
@@ -88,9 +88,14 @@ check(/分管/.test(textOf(members)) && !/关系 \+18/.test(textOf(members)), '�
 
 const proj = C.projectCardEl({ name: '县域医共体', status: 'active', progress: 62,
   quality: 71, support: 58, debt: 44, risk: 30, responsibility: 0.55,
-  achievementCredited: 12.3 });
+  achievementCredited: 12.3,
+  handover: { fromRole: 'secretary', toRole: 'head', month: 1,
+    shareBefore: 0.45, shareAfter: 0.55 } });
 check(findAll(proj, 'ui-meter').length === 5, '项目卡五维量表');
 check(/在建 62%/.test(textOf(proj)) && /责任份额 55%/.test(textOf(proj)), '项目状态与责任份额');
+check(/交接：书记 → 行政主官/.test(textOf(proj)) &&
+  /责任份额 45% → 55%/.test(textOf(proj)) &&
+  !/\[object Object\]/.test(textOf(proj)), '项目交接对象格式化');
 
 const contest = C.contestCardEl({ seat: '市委常委席位', playerWon: true,
   winnerName: '王小明', outcome: '考察排序第一。', comfort: null,
