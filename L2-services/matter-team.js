@@ -112,17 +112,17 @@
       { role: 'police', title: '派出所所长', portfolio: '委员会委员：治安、平安建设办公室', lines: ['pub'], party: true, standing: true }
     ];
     if (band === 'street') return [
-      /* F5补充+F8：街道只设工委会（含纪工委）、办事处、民大工委三机构；
-       * 工委书记/主任lv4，工委副书记/副主任/纪工委书记/民大工委主任lv3。
-       * 不设组织/宣传委员（职能由工委副书记统筹）。 */
-      { role: 'secretary', title: '街道工委书记', portfolio: '街道方向、社区书记人事与工委会议', lines: ['*'], party: true, standing: true },
-      { role: 'head', title: '街道主任', portfolio: '办事处全面工作、经费盘子与辖区协调', lines: ['gov','fin'], party: true, gov: true, standing: true, govMember: true },
-      { role: 'deputySec', title: '街道工委副书记', portfolio: '组织建设、宣传舆情、社区组织与信访', lines: ['org','prop','office'], party: true, standing: true, attendee: true },
+      /* F5补充/F8（2026-12-23 wang批准）：四办一队、班子9人与乡镇同构；
+       * 书记兼民大工委主任（正科）、副书记兼主任、副书记兼政法委员。 */
+      { role: 'secretary', title: '街道工委书记', portfolio: '街道方向、社区书记人事与工委会议，兼民大工委主任', lines: ['*'], party: true, standing: true },
+      { role: 'head', title: '街道主任', portfolio: '办事处全面工作、经费盘子与辖区协调，工委副书记兼', lines: ['gov','fin'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'deputySec', title: '街道工委副书记', portfolio: '政法委员：平安建设办公室、综合行政执法队与信访调解', lines: ['polaff','pub','justice'], party: true, standing: true },
+      { role: 'exec', title: '街道副主任', portfolio: '工委委员：城市管理办公室，老旧小区改造与商圈秩序', lines: ['housing','transport','mem'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'viceSocial', title: '街道副主任', portfolio: '工委委员：社会事务办公室，民政救助、社区与物业协调', lines: ['mca','hrss','health'], party: true, gov: true, standing: true, govMember: true },
+      { role: 'org', title: '组织委员兼宣传委员', portfolio: '综合治理办公室：组织人事、宣传与综合协调', lines: ['org','prop','office'], party: true, standing: true },
+      { role: 'united', title: '统战委员', portfolio: '统战、民族宗教与侨台', lines: ['united'], party: true, standing: true },
       { role: 'superv', title: '街道纪工委书记', portfolio: '社区监督、救助与物业廉洁（上级纪委派出）', lines: ['superv'], party: true, standing: true },
-      { role: 'npc', title: '民大工委主任', portfolio: '民大工委：代表联络与辖区监督', lines: ['npc'], party: true, attendee: true },
-      { role: 'exec', title: '街道副主任', portfolio: '城管协调、老旧小区改造与商圈秩序', lines: ['housing','transport','mem'], gov: true, govMember: true },
-      { role: 'viceSocial', title: '街道副主任', portfolio: '民政救助初审、社区与网格', lines: ['mca','hrss','health'], gov: true, govMember: true },
-      { role: 'viceUrban', title: '街道副主任', portfolio: '安全生产、物业纠纷与辖区单位', lines: ['mem','housing','pub'], gov: true, govMember: true }
+      { role: 'police', title: '派出所所长', portfolio: '工委委员：治安、平安建设协同', lines: ['pub'], party: true, standing: true }
     ];
     /* F8县级：常委9席（书记、县长、专职副书记兼政法委书记、组织、
      * 纪委、常务、宣传、统战、常委副县长）；政府班子另含公安副县长、
@@ -629,8 +629,11 @@
       if (profile.sys === 'disc' || profile.sys === 'supervisory' ||
           /纪委书记|纪工委书记|监察室主任/.test(title + hats)) return 'superv';
       if (profile.sys === 'police' || /派出所所长/.test(title + hats)) return 'police';
+      /* 书记兼民大工委主任（2026-12-23）：先认工委书记，不被兼任帽子带偏；
+       * 旧档独立民大工委主任席已并入书记，落书记席。 */
+      if (/工委书记/.test(title)) return 'secretary';
       if (profile.sys === 'peoplecongress' || /民大工委主任/.test(title + hats))
-        return kind0 === 'street' ? 'npc' : null;
+        return kind0 === 'street' ? 'secretary' : null;
       if (profile.seat === 'territorial-chief')
         return profile.system === 'party' ? 'secretary' : 'head';
       if (/组织委员|宣传委员/.test(title + hats)) return 'org';
@@ -641,8 +644,7 @@
       if (profile.seat === 'territorial-deputy' || /副镇长|街道副主任|副主任/.test(title)) {
         if (kind0 === 'town')
           return /经济|农业|集镇|城建|水利/.test(areas) ? 'exec' : 'viceSocial';
-        return /城管|老旧小区|商圈/.test(areas) ? 'exec' :
-          /安全|物业|辖区单位/.test(areas) ? 'viceUrban' : 'viceSocial';
+        return /城市管理|城管|老旧小区|商圈/.test(areas) ? 'exec' : 'viceSocial';
       }
       return null;
     }

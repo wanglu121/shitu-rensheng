@@ -486,13 +486,15 @@
       return fixed !== String(o.title || '') ? fixed : null;
     }
     if (sys === 'gov' || sys === 'police') {
-      /* 政府特殊建制称谓：办公厅（室）主任、审计署审计长、电网负责人，
-       * 不套政府阶梯局长/部长。 */
+      /* 政府特殊建制称谓：办公厅（室）主任、审计署审计长、电网负责人/
+       * 副总经理、烟草局长/副局长（各级同名，不套厅长/部长阶梯）。 */
       var gt = String(o.title || '');
       var govFixed = /人民政府办公室$|人民政府办公厅$|政务院办公厅$/.test(d)
           ? gt.replace(/^(.*?)(常务)?(副)?(?:局长|厅长|部长)$/, '$1$2$3主任')
         : /审计署$/.test(d)
           ? gt.replace(/^(.*?)(常务)?(副)?(?:局长|厅长|部长)$/, '$1$2$3审计长')
+        : /烟草专卖局$/.test(d)
+          ? gt.replace(/^(.*?)(常务)?(副)?(?:局长|厅长|部长)$/, '$1$2$3局长')
         : /(供电公司|电网公司|国家电网)$/.test(d)
           ? (/^(?:常务)?副/.test(gt.replace(/^.*?(常务副|副)(?:局长|厅长|部长|总经理)$/, '$1'))
               ? gt.replace(/^(.*?)(?:常务)?副(?:局长|厅长|部长|总经理)$/, '$1副总经理')
@@ -1033,7 +1035,7 @@
     var I = ST.cfg.institutions;
     if (band === 'town') {
       add('party',4,'书记','chief',P.cmtLabel(band),false,{ hats:['民代会主席'] });
-      add('party',3,'副书记','deputy',P.cmtLabel(band),false,{ hats:['政法委员'], areas:['综合事务办公室','综合行政执法队'] });
+      add('party',3,'副书记','deputy',P.cmtLabel(band),false,{ hats:['政法委员'], areas:['综合治理办公室','综合行政执法队'] });
       add('gov',4,'镇长','chief','人民政府',false,{ hats:['镇委员会副书记'] });
       add('gov',3,'副镇长','deputy','人民政府',false,{ seat:'town-economy', areas:['经济发展办公室','农业农村服务中心'], hats:['镇委员会委员'] });
       add('gov',3,'副镇长','deputy','人民政府',false,{ seat:'town-society', areas:['社会事务办公室','便民服务中心'], hats:['镇委员会委员'] });
@@ -1133,14 +1135,23 @@
       if (band === 'county') {
         add('court',2,'庭长','inner',P.sysOrganLabel('court',band),false,{ unit:I.dispatch.court });
         add('procuratorate',2,'主任','inner',P.sysOrganLabel('procuratorate',band),false,{ unit:I.dispatch.procuratorate });
+        /* 街道四办一队+班子9人+梯队五档（F5补充/F8，2026-12-23 wang批准）：
+         * 书记兼民大工委主任（正科）、副书记兼主任；lv3七席分管落办；
+         * lv2四办主任/执法队队长，科员注明所在办，本单位内可一路升。 */
         ['望岳','白沙','临川','桂花桥','青石桥','朝阳'].forEach(function (street) {
           var head = street + '街道';
-          add('party',4,'工委书记','chief',head + I.street.party,false);
-          add('gov',4,'办事处主任','chief',head + I.street.gov,false);
-          add('party',3,'工委副书记','deputy',head + I.street.party,false);
-          add('gov',3,'办事处副主任','deputy',head + I.street.gov,false);
-          add('disc',3,'纪工委书记','chief',head + '工委会纪工委',false);
-          add('peoplecongress',3,'民大工委主任','chief',head + I.street.peoplecongress,false);
+          add('party',4,'工委书记','chief',head + I.street.party,false,{ hats:['民大工委主任'] });
+          add('gov',4,'办事处主任','chief',head + I.street.gov,false,{ hats:['工委副书记'] });
+          add('party',3,'工委副书记','deputy',head + I.street.party,false,{ hats:['政法委员'], areas:['平安建设办公室','综合行政执法队'] });
+          add('gov',3,'办事处副主任','deputy',head + I.street.gov,false,{ seat:'street-urban', areas:['城市管理办公室'], hats:['工委委员'] });
+          add('gov',3,'办事处副主任','deputy',head + I.street.gov,false,{ seat:'street-society', areas:['社会事务办公室'], hats:['工委委员'] });
+          add('party',3,'组织委员','deputy',head + I.street.party,false,{ hats:['宣传委员'], areas:['综合治理办公室'] });
+          add('party',3,'统战委员','deputy',head + I.street.party,false);
+          add('disc',3,'纪工委书记','chief',head + '工委会纪工委',false,{ hats:['工委委员'] });
+          add('police',3,'所长','chief',head + '派出所',false,{ hats:['工委委员'], areas:['平安建设办公室'] });
+          I.streetUnits.forEach(function (unit) {
+            add('gov',2,I.unitTitle(unit,false),'inner',head + I.street.gov,false,{ unit:unit });
+          });
         });
       }
       if (band === 'city' || band === 'province') {
@@ -1150,8 +1161,13 @@
             { seat:'high-' + localBand + '-' + seat, highConfig:{ localBand:localBand, seat:seat } });
         });
       }
-      I.pool(band, true).filter(I.chiefOnly).forEach(function (dept) {
-        add('gov', L - 2, /烟草/.test(dept) ? '局长' : '负责人', 'chief', dept);
+      /* 电网/烟草两档（F6.4，2026-12-23 wang 裁定）：不设内设，只负责人
+       * （L-2）＋副手（L-3）——县供电副总经理/县烟草副局长 lv3、市 lv5、
+       * 省 lv7、中央 lv9，副手低正职一档保晋升连贯。供电副职称副总经理。 */
+      I.pool(band, true).filter(I.leaderOnly).forEach(function (dept) {
+        var tobacco = /烟草/.test(dept);
+        add('gov', L - 2, tobacco ? '局长' : '负责人', 'chief', dept);
+        add('gov', L - 3, tobacco ? '副局长' : '副总经理', 'deputy', dept);
       });
       var pol = P.sysOrgan('police', band);
       add('police', L - 2, band === 'central' ? '常务副部长' : band === 'province' ? '常务副厅长' : '常务副局长',

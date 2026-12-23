@@ -31,7 +31,7 @@
         "org": {"干部股":null,"组织股":null,"老干部股":null},
         "prop": {"理论股":null,"新闻股":null,"出版和广播电视管理股":null},
         "united": {"民族宗教股":null,"各界人士股":null,"经济统战股":null},
-        "polaff": {"综治股":null,"维稳股":null,"政治部":null},
+        "polaff": {"综治中心":null,"维稳股":null,"政治部":null},
         "policy": {"调研股":null,"文稿股":null,"综合股":null},
         "cyber": {"网络内容股":null,"网络安全股":null,"网络数据股":null}
       },

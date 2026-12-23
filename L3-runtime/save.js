@@ -539,7 +539,9 @@
         p.seat = row.seat; p.seatNo = row.seatNo; p.hats = row.hats.slice(); p.standing = row.standing;
       }
     }
-    if (!I.chiefOnly(p.org.top) || p.kind === 'chief')
+    /* 电网/烟草负责人＋副手两档均不设内设（F6.4）：assignUnits 对其
+     * pickPath 恒空，正副职都跑一遍清掉旧档可能残留的 mid/sec/sub。 */
+    if (!I.leaderOnly(p.org.top) || p.kind === 'chief' || p.kind === 'deputy')
       PP.assignUnits(p, s.lv, ST.svc.rng.at(s.seed, 'foundation-office-migration'), p.org);
     if (s.monthEvents) delete s.monthEvents.officeVersion;
   }

@@ -22,6 +22,14 @@ for (const [name, cls, pool] of [
   assert.equal(C.poolClassOf(job), pool, name);
 }
 assert.equal(I.town.length, 7);
+/* 2026-12-23 wang 翻原文档纠正：乡镇综合治理办公室（非综合事务办公室）、
+ * 乡镇不设综治中心、县级不设综治办（常务副书记不兼综治办主任）。 */
+assert.ok(I.town.includes('综合治理办公室') && !I.town.includes('综合事务办公室')
+  && !I.town.some(n=>n.includes('综治中心')), '乡镇机构称谓按纠正后设定');
+assert.ok(C.sysPosts('town',3).some(e=>(e.areas||[]).includes('综合治理办公室')), '副书记分管综合治理办公室');
+assert.ok(!C.sysPosts('county',4).some(e=>(e.hats||[]).some(h=>h.includes('综治办'))), '县级不设综治办');
+/* 2026-12-23 wang 定：县级综治中心为县委政法委内设部门（占 3 股之一）。 */
+assert.ok(Object.keys(I.units('县委政法委员会','county')).includes('综治中心'), '县综治中心为政法委内设');
 assert.equal(C.sysPosts('town',4).length, 2);
 assert.equal(C.sysPosts('town',3).length, 7);
 assert.equal(C.sysPosts('county',2).filter(e=>e.unit===I.dispatch.court || e.unit===I.dispatch.procuratorate).length, 2);
@@ -35,6 +43,17 @@ for (const [ix, band] of bands.entries()) {
 assert.equal(C.sysPosts('county',4).filter(e=>(e.hats||[]).includes('老干部股股长')).length,1);
 assert.equal(C.sysPosts('central',9).filter(e=>(e.hats||[]).includes('老干部局局长')).length,1);
 assert.equal(C.sysPosts('province',9).filter(e=>e.highConfig).length,2);
+/* 电网/烟草负责人＋副手两档（F6.4，2026-12-23 wang 裁定）：副手低正职一档
+ * 保连贯（县 lv3/lv4、市 lv5/lv6、省 lv7/lv8、中央 lv9/lv10），供电副职
+ * 称副总经理；不设内设、入职池排除科员直入。 */
+for (const [ix, band] of bands.entries()) {
+  const dlv = ix * 2 + 3;
+  const dep = C.sysPosts(band, dlv).filter(e=>I.leaderOnly(e.dept));
+  const chief = C.sysPosts(band, dlv + 1).filter(e=>I.leaderOnly(e.dept));
+  assert.deepEqual(dep.map(e=>e.title+'/'+e.kind).sort(), ['副局长/deputy','副总经理/deputy'], band+' 副手席');
+  assert.deepEqual(chief.map(e=>e.title+'/'+e.kind).sort(), ['局长/chief','负责人/chief'].sort(), band+' 正职席');
+  assert.ok(!I.pool(band, false).some(n=>I.leaderOnly(n)), band+' 入职池不含电网/烟草');
+}
 
 const base = E.newRun(2015231);
 ST.svc.entry.accept(base);
@@ -56,6 +75,17 @@ assert.equal(I.lineOf('县医疗保障局'), 'health');
 assert.equal(I.lineOf('省工业和信息化厅'), 'tech');
 assert.equal(I.lineOf('望岳街道工委会纪工委'), 'superv');
 assert.equal(C.poolClassOf({ deptName:'望岳街道工委会纪工委', title:'纪工委书记' }), 'disc');
+/* 街道四办一队+班子9人+梯队（F5补充，2026-12-23 wang批准） */
+assert.deepEqual(I.streetUnits, ['综合治理办公室','社会事务办公室','平安建设办公室','城市管理办公室','综合行政执法队']);
+assert.deepEqual(I.units('望岳街道办事处','county'), I.streetUnits);
+const streetLv4 = ST.cfg.posts.sysPosts('county',4).filter(x=>/街道/.test(x.dept));
+assert.ok(streetLv4.some(x=>x.title==='工委书记' && (x.hats||[]).includes('民大工委主任')), '书记兼民大工委主任');
+assert.ok(streetLv4.some(x=>x.title==='办事处主任' && (x.hats||[]).includes('工委副书记')), '副书记兼主任');
+assert.ok(!streetLv4.some(x=>x.title==='民大工委主任'), '民大工委主任不单列');
+const streetLv3 = ST.cfg.posts.sysPosts('county',3).filter(x=>/街道|派出所/.test(x.dept) && /望岳/.test(x.dept));
+assert.equal(streetLv3.length, 7, '街道lv3七席: '+streetLv3.map(x=>x.title).join(','));
+const streetLv2 = ST.cfg.posts.sysPosts('county',2).filter(x=>/望岳街道/.test(x.dept));
+assert.deepEqual(streetLv2.map(x=>x.unit).sort(), [...I.streetUnits].sort(), 'lv2四办主任+队长');
 /* 方案A旧种子全删后：旧合并线不复活、模板目录清零，
  * 供给真源是 36 线条线池（LINE_PROFILES + lineMatters）。 */
 const MC = ST.svc.matterCore;

@@ -3623,10 +3623,16 @@
       if (territorial && isSystemDeputy && !isOwnChief &&
           playerMember && playerMember.govMember) {
         var govSys = sysOf('gov');
+        /* 乡镇分管单位按 F5/F7 对标：社会事务副镇长看社会事务办公室＋
+         * 便民服务中心窗口，经发副镇长看经济发展办公室（含财政）＋
+         * 农业农村服务中心；综合行政执法队归副书记兼政法委员，不在此列。
+         * 街道仍看社区服务中心/执法队。 */
         var want = /社会|民政|社区/.test(String(playerMember &&
           playerMember.portfolio || title))
-          ? /社会事务服务中心|社区服务中心/
-          : /财政所|农业农村服务中心|综合行政执法队|社区服务中心/;
+          ? /社会事务办公室|便民服务中心|社区服务中心/
+          : region.band === 'town'
+            ? /经济发展办公室|农业农村服务中心/
+            : /农业农村服务中心|综合行政执法队|社区服务中心/;
         return govSys ? govSys.depts.filter(function (d) {
           return want.test(d.dept) && !d.chief.isPlayer;
         }).map(function (d) {

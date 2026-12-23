@@ -142,7 +142,7 @@
 
   /* 乡镇不设业务局，由政府统一调度（3.3 P0103）：只有综合性内设机构 */
   EN.TOWN_UNITS = ST.cfg.institutions.town.map(function (name) {
-    return { name: name, w: /综合事务/.test(name) ? 1 : /服务中心/.test(name) ? 0.45 : 0.70 };
+    return { name: name, w: /综合治理/.test(name) ? 1 : /服务中心/.test(name) ? 0.45 : 0.70 };
   });
 
   /* 县直含街道办（m15063）：街道办是县的派出机关，科员进街道办属于「县直」档 */

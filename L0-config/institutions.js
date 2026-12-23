@@ -27,10 +27,13 @@
     tobacco: row('烟草专卖局','烟草专卖局','烟草专卖局'),
     power: row('供电公司','电网公司','国家电网')
   };
-  I.town = ['经济发展办公室','社会事务办公室','综合事务办公室','平安建设办公室',
+  I.town = ['经济发展办公室','社会事务办公室','综合治理办公室','平安建设办公室',
     '便民服务中心','综合行政执法队','农业农村服务中心'];
   I.dispatch = { court: '人民法庭', procuratorate: '检察室', supervisory: '监察室', police: '派出所' };
   I.street = { party: '工委会', gov: '办事处', peoplecongress: '民大工委' };
+  /* 街道四办一队（F5补充，2026-12-23 wang批准）：综合治理=党政+党建、
+   * 社会事务=民政社区物业、平安建设=综治网格、城市管理=街道核心口。 */
+  I.streetUnits = ['综合治理办公室','社会事务办公室','平安建设办公室','城市管理办公室','综合行政执法队'];
   var aliases = {
     dev: /发改委|发展改革|商务[局部厅]|市场(?:监督)?管理/,
     govOffice: /人民政府(?:办公室|办公厅|秘书长)|政府[办办公厅]|政务院(?:办公厅|秘书长)|信访局|机关事务管理局/,
@@ -71,7 +74,7 @@
     if (aliases.govOffice.test(n)) return 'govOffice';
     for (var i = 0; i < keys.length; i++) if (aliases[keys[i]].test(n)) return keys[i];
     if (/街道工委会/.test(n)) return 'office';
-    if (/街道办事处|人民政府$|^政务院$/.test(n) || I.town.indexOf(n) >= 0) return 'gov';
+    if (/街道办事处|人民政府$|^政务院$/.test(n) || I.town.indexOf(n) >= 0 || I.streetUnits.indexOf(n) >= 0) return 'gov';
     return null;
   };
   I.pool = function (band, leaders) {
@@ -80,14 +83,17 @@
     return Object.keys(I.gov).filter(function (k) { return leaders || k !== 'tobacco' && k !== 'power'; })
       .map(function (k) { return I.gov[k][i]; });
   };
-  I.chiefOnly = function (name) { return ['power','tobacco'].indexOf(I.lineOf(name)) >= 0; };
+  /* 电网/烟草不设内设机构（F6.4 差异条，2026-12-23 wang 裁定补副手保职级
+   * 连贯）：整机构只出负责人＋副手两档（正职 L-2、副手 L-3），不生成
+   * 股/科/处/司岗，科员亦不直入（pool(band,false) 排除，见上）。 */
+  I.leaderOnly = function (name) { return ['power','tobacco'].indexOf(I.lineOf(name)) >= 0; };
   I.nameOf = function (line, band) {
     return I.gov[line] && I.gov[line][B.indexOf(band)] || '';
   };
   I.units = function (name, band) {
     var key = I.lineOf(name);
     if (band === 'town') return /人民政府$/.test(name) ? I.town : [];
-    if (/街道/.test(name)) return [];
+    if (/街道/.test(name)) return /办事处$/.test(name) ? I.streetUnits : [];
     if (key === 'court') return ['立案庭','刑事审判庭','民生审判庭','审判监督庭','执行局',
       band === 'county' || band === 'city' ? '办公室' : '办公厅'];
     if (key === 'proc') return ['民事检察','刑事检察','侦察'].map(function (x) { return x + (band === 'central' ? '厅' : '局'); })

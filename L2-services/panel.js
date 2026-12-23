@@ -838,7 +838,7 @@
               teamByRole(['viceSocial']), 'townVice'),
             innerRow('经济发展办公室', '主任', 'townEconOffice'),
             innerRow('社会事务办公室', '主任', 'townSocialOffice'),
-            innerRow('综合事务办公室', '主任', 'townGeneralOffice'),
+            innerRow('综合治理办公室', '主任', 'townGeneralOffice'),
             innerRow('平安建设办公室', '主任', 'townPeaceOffice'),
             innerRow('便民服务中心', '主任', 'townServiceCenter'),
             innerRow('农业农村服务中心', '主任', 'townAgri'),
@@ -850,25 +850,37 @@
           depts: [] }
       ];
     } else if (band === 'street') {
-      var npcMember = teamByRole(['npc']);
-      var isNpcSeat = playerRole === 'npc' || /民大工委$/.test(pDept);
+      /* 街道四办一队+班子9人（F5补充，2026-12-23 wang批准）：书记兼
+       * 民大工委主任同一人；内设四办+执法队，派出所标派出。 */
+      var npcHeadStreet = { name: committeeHead.name, title: '主任',
+        isPlayer: !!committeeHead.isPlayer, src: committeeHead.src };
       systems = [
         { key: 'committee', name: committeeName, head: committeeHead,
           depts: [
-            teamRow(prefix + '纪工委', '书记', teamByRole(['superv']), 'streetSuperv'),
-            teamRow(committeeName, '工委副书记', teamByRole(['deputySec']), 'streetDeputySec')
+            teamRow(committeeName, '副书记兼政法委员',
+              teamByRole(['deputySec']), 'streetPolaff'),
+            teamRow(committeeName, '组织委员兼宣传委员',
+              teamByRole(['org']), 'streetOrg'),
+            teamRow(committeeName, '统战委员',
+              teamByRole(['united']), 'streetUnited'),
+            teamRow(prefix + '纪工委', '书记',
+              teamByRole(['superv']), 'streetSuperv')
           ] },
         { key: 'gov', name: govName, head: govHeadPerson,
           depts: [
-            teamRow(govName, '副主任', teamByRole(['exec']), 'streetExec'),
-            teamRow(govName, '副主任', teamByRole(['viceSocial']), 'streetViceSocial'),
-            teamRow(govName, '副主任', teamByRole(['viceUrban']), 'streetViceUrban'),
-            teamRow(prefix + '综合办公室', '主任', null, 'streetOffice'),
-            teamRow(prefix + '社区服务中心', '主任', null, 'streetCommunity'),
-            teamRow(prefix + '综合行政执法队', '队长', null, 'streetLaw')
+            teamRow(govName, '副主任（分管城市管理）',
+              teamByRole(['exec']), 'streetExec'),
+            teamRow(govName, '副主任（分管社会事务）',
+              teamByRole(['viceSocial']), 'streetViceSocial'),
+            innerRow('综合治理办公室', '主任', 'streetGeneralOffice'),
+            innerRow('社会事务办公室', '主任', 'streetSocialOffice'),
+            innerRow('平安建设办公室', '主任', 'streetPeaceOffice'),
+            innerRow('城市管理办公室', '主任', 'streetUrbanOffice'),
+            innerRow('综合行政执法队', '队长', 'streetLaw'),
+            teamRow(prefix + '派出所', '所长（派出）',
+              teamByRole(['police']), 'streetPolice')
           ] },
-        { key: 'npc', name: prefix + '民大工委',
-          head: headPerson('npcHead', '主任', npcMember, isNpcSeat),
+        { key: 'npc', name: prefix + '民大工委', head: npcHeadStreet,
           depts: [] }
       ];
     } else {

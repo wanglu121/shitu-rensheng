@@ -1990,9 +1990,9 @@ function run() {
   t('街道班子具名且书记主任满箱上会',
     streetSecTerm.members.some(m => m.title === '街道主任') &&
     streetSecTerm.members.some(m => m.title === '街道纪工委书记') &&
-    streetSecTerm.members.some(m => m.title === '民大工委主任') &&
-    !streetSecTerm.members.some(m => /组织委员|宣传委员/.test(m.title)) &&
-    streetSecTerm.members.length === 8 &&
+    streetSecTerm.members.some(m => /兼民大工委主任/.test(m.portfolio || '')) &&
+    streetSecTerm.members.some(m => /组织委员|宣传委员/.test(m.title)) &&
+    streetSecTerm.members.length === 9 &&
     streetSecTerm.inboxTotal === streetSecTerm.inboxCapacity &&
     streetHeadTerm.inboxTotal === streetHeadTerm.inboxCapacity &&
     streetSecTerm.samples.some(sm => sm.matters.some(m => /街道工委会议/.test(m.title))) &&

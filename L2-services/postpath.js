@@ -51,13 +51,13 @@
     if (/^政议局委员$/.test(t)) return 'deputy';
     /* 单位本级正职（一级政府主官或部门主官；national 政务院组成人员：政务委员／政务院秘书长亦为副国级正职；
      * 地方各级政府秘书长/办公室主任同为本级政府组成人员正职格位——市政府秘书长＝正处级，2026-11-14） */
-    if (/^(局长|厅长|部长|县长|市长|省长|总理|镇长|政务委员|政务院秘书长|省政府副秘书长兼办公厅主任|市政府秘书长兼办公室主任|县政府办公室主任|省政府秘书长|市政府秘书长|副秘书长兼办公厅主任)$/.test(t)) return 'chief';
+    if (/^(局长|厅长|部长|县长|市长|省长|总理|镇长|政务委员|政务院秘书长|省政府副秘书长兼办公厅主任|市政府秘书长兼办公室主任|县政府办公室主任|省政府秘书长|市政府秘书长|副秘书长兼办公厅主任|负责人)$/.test(t)) return 'chief';
     /* 党委／纪委本级的书记是正职，副书记与常委是副职——都不是「内设机构负责人」
      * （m24110；此前「副书记」会落到末尾的 inner，被误当内设职位）。 */
     if (/^书记$|^纪委书记$|^委员会书记$/.test(t)) return 'chief';
     if (/^副书记$|^常委$|^常务委员会委员$/.test(t)) return 'deputy';
     /* 单位本级副职（法检监/民大常委会的副职也算，见 P.EXEC_BASE） */
-    if (/^(副县长|副市长|副省长|副总理|副局长|副厅长|副部长|副镇长|副院长|副检察长|副院长|副主任|副主席)$/.test(t)) return 'deputy';
+    if (/^(副县长|副市长|副省长|副总理|副局长|副厅长|副部长|副镇长|副院长|副检察长|副院长|副主任|副主席|副总经理)$/.test(t)) return 'deputy';
     /* 内设机构正职：司长/处长/科长/股长（3.3 阶梯里属「内设」，不是单位主官） */
     return 'inner';
   };
@@ -1593,6 +1593,13 @@
     if (kind !== 'inner' && C.isGovCommitteeOrg && C.isGovCommitteeOrg(org.top || '')) {
       title = C.govCommitteeTitle(title);
     }
+    /* 电网公司制称谓（F6.4 两档）：正职负责人、副手副总经理，不套政府
+     * 阶梯局长/副局长——通用 candidate 路径在此收口（sysCandidate 路径
+     * 由 sysPosts 条目直接给称谓）。烟草局长/副局长与阶梯名一致、不动。 */
+    if ((kind === 'chief' || kind === 'deputy') && C.postTitleOf &&
+        ST.cfg.institutions.leaderOnly(org.top || '')) {
+      title = C.postTitleOf({ sys: 'gov', deptName: org.top || '', title: title, kind: kind }) || title;
+    }
 
     /* 内设机构头衔按单位类型（用户 2026-11-14）：「市教体局办公室」的正副职
      * 叫主任／副主任，不叫科长／副科长——单位名叫「办公室」就不该套「科」的
@@ -1663,7 +1670,9 @@
       cLine = 'party-lead';
     var drafted = { band: band, org: org, title: title, kind: kind };
     PP.assignUnits(drafted, lv, rng, org);
-    if (ST.cfg.institutions.chiefOnly(org.top) && kind !== 'chief') return null;
+    /* 电网/烟草只负责人＋副手两档（F6.4）：chief/deputy 放行，内设/科员/
+     * 常务副职一律不出（不设内设、不设常务，科员不直入）。 */
+    if (ST.cfg.institutions.leaderOnly(org.top) && kind !== 'chief' && kind !== 'deputy') return null;
     title = drafted.title;
     kind = drafted.kind;
     depth = drafted.depth;
