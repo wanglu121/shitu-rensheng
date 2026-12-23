@@ -79,4 +79,23 @@ ok(OF.apply(reuse, 0), '平级重用任命成功');
 eq(reuse.lv, 4, '重用落地不改变职级');
 eq(reuse.lastPromoMonth, rankStamp, '重用保留职级任期');
 eq(reuse.lastMoveMonth, reuse.stats.months, '重用只重置岗位任期');
+/* 省直科级内部晋升原单位席可达（2026-12-23 BAND_POOL lv3/lv4 缺 province 补漏）：
+   F10/INNER_TITLE 省厅处下设科 lv3 副科长、lv4 科长俱在，省直二主→副科长、
+   副科长→科长都必须有本机关内部晋升席，不得被 bandOkOwn 挡掉。 */
+for (const [fromLv, wantTitle] of [[2, '副科长'], [3, '科长']]) {
+  for (const seed of [71001, 71002, 71003]) {
+    const s = state(fromLv, seed + fromLv);
+    s.post = PP.candidate(s, R.at(seed, 'province-own'), { band: 'province', lv: fromLv, sys: 'gov' });
+    s.post.lv = fromLv;
+    const pend = OF.makePending(s, 'promote');
+    ok(pend && pend.list.length > 0, '省直 lv' + fromLv + ' 晋升池可生成');
+    const own = pend.list.filter(c => c.internal);
+    eq(own.length, 1, '省直 lv' + fromLv + ' 恰有一席本机关内部晋升');
+    eq(own[0].band, 'province', '内部晋升席留在省直');
+    eq(own[0].lv, fromLv + 1, '内部晋升席高一个职级');
+    eq(own[0].title, wantTitle, '省直内部晋升职务为' + wantTitle);
+    eq(own[0].deptName, s.post.deptName, '内部晋升席不换机关');
+    ok(O.assess(s, own[0], 'promote').ok, '内部晋升席通过任职准入：' + wantTitle);
+  }
+}
 console.log(checks + '/' + checks + ' PASS：页面加载、推荐池、建制、择岗与实际任命');

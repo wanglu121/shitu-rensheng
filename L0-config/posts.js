@@ -113,13 +113,16 @@
    * 旧「lv≥4 不落乡镇」按新体系为「lv≥5 不落乡镇」（乡镇正职委员会书记走职位包，不经此池）。
    * 2026-12-12 审计 A1（保留）：部委职级档在层级池断档——lv3/lv4/lv5 补中央岗
    * （新建制部委内设 司→处→科，副科长/科长/副处长均为建制内领导职务），
-   * 此前断档致部委二主晋升 100% 下地方。 */
+   * 此前断档致部委二主晋升 100% 下地方。
+   * 2026-12-23 补漏：省直同档断档——F10/INNER_TITLE 省厅 lv3 副科长、lv4 科长
+   * （处下设科）俱在，唯本池缺 province，致省直内部晋升原单位席被
+   * bandOkOwn 挡掉；权重取与 lv0–2/lv5–6 省直档一致的 2。 */
   P.BAND_POOL = {
     0: { county: 5, town: 3, city: 2, province: 2, central: 1 },
     1: { county: 5, town: 3, city: 2, province: 2, central: 1 },
     2: { county: 5, town: 3, city: 2, province: 2, central: 1 },
-    3: { county: 5, town: 2, city: 3, central: 1 },
-    4: { county: 5, town: 2, city: 3, central: 1 },
+    3: { county: 5, town: 2, city: 3, province: 2, central: 1 },
+    4: { county: 5, town: 2, city: 3, province: 2, central: 1 },
     5: { county: 4, city: 4, province: 2, central: 1 },
     6: { county: 3, city: 4, province: 2, central: 1 },
     7: { city: 4, province: 5, central: 1 },
