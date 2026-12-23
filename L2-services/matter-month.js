@@ -15,10 +15,16 @@
     core.seatProfileId = profile.id; core.seatProfile = profile;
     if (!core.month) core.month = 1;
     /* 身份切换（条线主官升常委兼部长等）即使 profile id 相同，
-     * standing/teamRole/line 变了也要重建当月议程构成。 */
+     * standing/teamRole/line 变了也要重建当月议程构成。乡镇内设
+     * 办公室互调（社会事务办↔经济发展办）profile id/标题/属地全同，
+     * 必须把 inner/dept/kind 与场景原型纳入签名，否则旧议程缓存
+     * 会把上一办公室的供给带进新座位。 */
+    var sceneProto = MC.scenePrototypeFor ? MC.scenePrototypeFor(profile) : null;
     var profileSignature = [profile.id, profile.standing ? 'standing' : 'plain',
       profile.teamRole || '', profile.line || '', profile.title || '',
-      profile.place || '',
+      profile.place || '', profile.inner || '', profile.deptName || '',
+      profile.kind || '', profile.platformType || profile.platform || '',
+      sceneProto ? sceneProto.key : '',
       profile.teamScenario ? JSON.stringify(profile.teamScenario) : ''].join('|');
     /* 议程缓存带供给版本号：旧版本议程（旧档持久化的事项与选项）
      * 不再原样返回，重建当月议程；已办清单与已耗精力保留，
@@ -53,11 +59,19 @@
       if (MC.isLeadershipProfile(profile) || dual || gaopei) MC.ensureTeam(core, profile);
     }
     {
+    /* 预生成场景库接管（民政 27 原型，matter-scene.js）：命中座位普通
+     * 收件箱只抽成品场景，旧拼接供给（种子/状态/非条线/干部实体/属地
+     * 科员/班子填充）停供不混供；项目节点/突发/交接/回报/必办等机制
+     * 通道保留。未命中座位以下全部旧供给不变。 */
+    if (sceneProto && MC.purgeLegacySupplyForScene)
+      MC.purgeLegacySupplyForScene(core, profile, sceneProto);
+    if (!sceneProto && MC.purgeSceneSupplyForLegacy)
+      MC.purgeSceneSupplyForLegacy(core, profile);
     if (MC.ensureHandoverSupply) MC.ensureHandoverSupply(core, profile, channelIdentity);
     /* 村/社区干部实体：镇街主官每月1件会议外协调占属地槽位，
      * 镇街科员每2月1件；双重身份镇街成员在双重供给内占条线槽。 */
     var agendaKind = I.teamKind(profile);
-    if ((agendaKind === 'town' || agendaKind === 'street') && !dual && !gaopei) {
+    if (!sceneProto && (agendaKind === 'town' || agendaKind === 'street') && !dual && !gaopei) {
       var cadreCadence = profile.seat === 'staff' ? 2 : 1;
       var cadreThisMonth = core.matters.some(function (m) {
         return m.channel === 'grassroots-cadre' && m.createdMonth === core.month &&
@@ -67,12 +81,13 @@
     }
     /* 非条线渠道（条线座位）：占条线种子槽位，种子供给自动减量。
      * 主官/双重/高配的非条线在各自供给配额内生成。 */
-    if (!dual && !gaopei && !MC.isLeadershipProfile(profile) &&
+    if (!sceneProto && !dual && !gaopei && !MC.isLeadershipProfile(profile) &&
         MC.nonLineDue(core, profile))
       MC.createNonLineMatter(core, profile, 'line');
     /* 积压真实触发：反复未入箱/逾期升级的条线事项排入升级队列，
-     * 下月以交叉/主官升级形态回到玩家面前，带原事项引用。 */
-    I.openMatters(core).forEach(function (m) {
+     * 下月以交叉/主官升级形态回到玩家面前，带原事项引用。场景库座位
+     * 不排升级队列（升级件是旧拼接文本，场景件积压走必办派生）。 */
+    if (!sceneProto) I.openMatters(core).forEach(function (m) {
       if (!I.escalationEligible(m)) return;
       if ((m.deferrals || 0) >= 3)
         MC.queueEscalation(core, m, 'backlog',
@@ -86,13 +101,18 @@
       MC.ensureLeadershipProjects(core, profile);
     MC.ensureProjectMatters(core);
     /* 状态驱动供给先行：项目/债务/指标/积压/日历/冲突语法/NPC
-     * 到点生成，池子供给按剩余预算补位（开局与外部冲击兜底）。 */
-    MC.ensureStateDrivenSupply(core, profile, dual, gaopei);
-    if (gaopei) MC.ensureGaopeiSupply(core, profile);
-    else if (dual) MC.ensureDualSupply(core, profile);
-    else if (MC.ensureLeadershipSupply) MC.ensureLeadershipSupply(core, profile);
-    if (MC.ensureTerritorialStaffSupply) MC.ensureTerritorialStaffSupply(core, profile);
-    if (gaopei || centralChief) {
+     * 到点生成，池子供给按剩余预算补位（开局与外部冲击兜底）。
+     * 场景库座位停状态/班子/属地旧供给，收件箱由场景库抽满。 */
+    if (!sceneProto) {
+      MC.ensureStateDrivenSupply(core, profile, dual, gaopei);
+      if (gaopei) MC.ensureGaopeiSupply(core, profile);
+      else if (dual) MC.ensureDualSupply(core, profile);
+      else if (MC.ensureLeadershipSupply) MC.ensureLeadershipSupply(core, profile);
+      if (MC.ensureTerritorialStaffSupply) MC.ensureTerritorialStaffSupply(core, profile);
+    }
+    if (sceneProto) {
+      MC.ensureSceneSupply(core, profile, sceneProto);
+    } else if (gaopei || centralChief) {
       /* 高配与中央主官收件箱由班子供给装满，不用条线旧种子填箱
        * （主席/总理的决策对象是全国规则与排序，不是条线个案）。 */
     } else if (dual && ['town','street'].indexOf(dual.teamKind) >= 0) {
@@ -114,7 +134,7 @@
     } else {
       MC.ensureSeedSupply(core, profile, profileOrState && profileOrState.post ? profileOrState : null);
     }
-    if (MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
+    if (!sceneProto && MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
     }
     var month = core.month;
     var routineSeed = 'routine-' + month;
@@ -154,7 +174,7 @@
         MC.transition(core, m, 'closed', '项目与当前任职不一致，移交该部门负责人');
       }
     });
-    if (MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
+    if (!sceneProto && MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
     /* 必办派生（轻版）：恶化候选每月至多派生1件——排序最前、
      * 不能交办暂缓、不亲自定案不能进下月；已有必办未清不派生新的。 */
     var openNow = I.openMatters(core);
@@ -1004,8 +1024,14 @@
   MC.monthlyInstances = function (s) {
     var core = MC.ensure(s);
     /* 性能：渲染路径每 patch 调 ~20 次；同月同状态直接复用。
-     * 键含已办数/注意力/事项数，结算后自动失效。 */
+     * 键含已办数/注意力/事项数，结算后自动失效；另含岗位身份
+     * （部门/内设/职务），同月换岗即使 profile id 不变也失效，
+     * 不把上一座位实例带进新座位。 */
+    var post = s.post || {}, org = post.org || {};
     var cacheKey = [core.month, core.seatProfileId,
+      post.band || '', post.kind || '', post.title || '',
+      post.deptName || '', org.top || '', org.mid || '', org.sec || '',
+      org.sub || '', post.standing ? 'standing' : '',
       core.agenda && core.agenda.handledMatterIds ?
         core.agenda.handledMatterIds.length : 0,
       s.monthEvents && s.monthEvents.done ? s.monthEvents.done.length : 0,
@@ -1380,12 +1406,13 @@
       meetingResult: matter.meeting ? matter.meeting.result : null,
       outcome: chosen.core2Disposition ?
         '事项已处置：' + chosen.text + '；办成后直接结案进简报，只有部分办成、失控或新冲突才回箱一次。' :
+        (option && option.receipt ? option.receipt :
         (matter.meeting && matter.meeting.votes ?
           matter.meeting.name + { adopted: '表决通过', modified: '附条件通过，范围收缩',
             deferred: '缓议，补齐条件后重议', rejected: '表决未通过' }[matter.meeting.result] +
           '。票向：' + MC.meetingVoteText(matter.meeting.votes) + '。' :
           '事项已定案并转入' + (matter.status === 'awaiting_authorization' ? '授权程序' : '监测') +
-          '；绩效当年结算，政绩只在项目影响核验后入账。'),
+          '；绩效当年结算，政绩只在项目影响核验后入账。')),
       effects: { attrs: {}, panels: {} } };
     /* 滞后后果伏笔句进回执（办理结果）：无滞后后果不加。 */
     if (result && result.foreshadow) {

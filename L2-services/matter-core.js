@@ -681,7 +681,13 @@ matters: [], projects: []
   }
   MC.cleanBodyText = I.cleanBodyText;
   MC.createMatter = function (core, spec) {
-    spec = I.centralScaleGate(I.jurisdictionGate(I.powerScaleGate(core, spec || {})));
+    /* 预生成场景库成品文本（spec.sceneLib）：标题/正文/选项/回执是整段
+     * 成品，座位权限与层级可见已在写作时按原型卡死，不再过拼接文本的
+     * 改写闸（权力尺度/属地/中央尺度）与截短（选项整句截尾会丢决策
+     * 对象）。闸只服务旧拼接供给。 */
+    var finishedText = !!(spec && spec.sceneLib);
+    spec = finishedText ? spec
+      : I.centralScaleGate(I.jurisdictionGate(I.powerScaleGate(core, spec || {})));
     core.matterSeq = (core.matterSeq || 0) + 1;
     var month = Math.max(1, core.month || 1);
     /* 未命名事项硬闸（审计5）：标题缺失/占位名不许进收件箱，
@@ -692,12 +698,13 @@ matters: [], projects: []
       if (spec.context.decisionObject)
         spec.context.decisionObject = I.cleanObjectText(spec.context.decisionObject);
     }
-    var matterTitle = I.shortMatterTitle(spec.title || '');
+    var matterTitle = finishedText ? String(spec.title || '').trim()
+      : I.shortMatterTitle(spec.title || '');
     if (!matterTitle || matterTitle === '未命名事项') {
       var derivedObject = spec.context && I.cleanObjectText(spec.context.object || '');
       matterTitle = derivedObject ? I.shortMatterTitle(derivedObject + '待定') : '本月待办事项';
     }
-    (spec.options || []).forEach(function (o) {
+    if (!finishedText) (spec.options || []).forEach(function (o) {
       if (o && o.label) o.label = I.shortOptionLabel(o.label);
     });
     /* 几选几（2026-12-21 wang 定稿）：亲办只按件计，大事也占 1 件，
@@ -716,7 +723,9 @@ matters: [], projects: []
     var matter = {
       id: spec.id || ('matter-' + core.matterSeq),
       seedId: spec.seedId || spec.id || ('seed-' + core.matterSeq),
-      title: matterTitle, body: I.cleanBodyText(spec.body || '', matterTitle, spec),
+      title: matterTitle,
+      body: finishedText ? String(spec.body || '')
+        : I.cleanBodyText(spec.body || '', matterTitle, spec),
       source: spec.source || 'seed', kind: spec.kind || 'matter',
       seat: I.clone(spec.seat || { line: 'mca', band: 'county', kind: 'chief', scope: 'department' }),
       actors: I.clone(spec.actors || []),
@@ -769,6 +778,7 @@ matters: [], projects: []
       handover: I.clone(spec.handover || null),
       nonLine: I.clone(spec.nonLine || null),
       stateDriven: I.clone(spec.stateDriven || null),
+      sceneLib: I.clone(spec.sceneLib || null),
       centralScale: I.clone(spec.centralScale || null)
     };
     matter.resources = matter.resources || {};

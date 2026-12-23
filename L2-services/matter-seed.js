@@ -232,6 +232,10 @@
      * 席位判定；裸标题同步规范化为玩家可见全称（副总理第2席仍是
      * 政议局委员兼副总理，席位区分靠 teamRole=vp2 不靠标题）。 */
     profile.kind = id.kind || profile.kind || null;
+    /* 内设机构名透传：乡镇社会事务办公室科员/主任与经济发展办等同为
+     * 属地座位，场景库原型判定靠 inner 区分（matter-scene.js）。 */
+    profile.inner = id.inner || profile.inner || null;
+    profile.platformType = id.platformType || profile.platformType || null;
     profile.postSeat = I.postSeatOf(id) || profile.postSeat || null;
     profile.seatNo = id.seatNo != null ? id.seatNo :
       (profile.seatNo != null ? profile.seatNo : null);

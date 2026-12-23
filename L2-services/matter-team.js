@@ -641,7 +641,15 @@
       if (/副书记/.test(title)) return 'deputySec';
       if (I.postSeatOf(profile) === 'town-economy') return 'exec';
       if (I.postSeatOf(profile) === 'town-society') return 'viceSocial';
-      if (profile.seat === 'territorial-deputy' || /副镇长|街道副主任|副主任/.test(title)) {
+      /* seat=territorial-deputy 同时承载乡镇/街道内设机构负责人
+       * （社会事务办公室主任、综合行政执法队队长等 kind=inner）与
+       * 真正的班子副职（副镇长/街道副主任 kind=deputy）。内设负责人
+       * 不是班子成员，不能因 seat 名被认成副镇长双重身份。 */
+      var territorialDeputy = /副镇长|街道副主任|办事处副主任/.test(title) ||
+        ((profile.seat === 'territorial-deputy' || /副主任/.test(title)) &&
+         profile.kind !== 'inner' && profile.kind !== 'staff' &&
+         profile.kind !== 'clerk');
+      if (territorialDeputy) {
         if (kind0 === 'town')
           return /经济|农业|集镇|城建|水利/.test(areas) ? 'exec' : 'viceSocial';
         return /城市管理|城管|老旧小区|商圈/.test(areas) ? 'exec' : 'viceSocial';

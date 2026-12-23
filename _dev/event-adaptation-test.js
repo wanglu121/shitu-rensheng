@@ -160,8 +160,13 @@ SEEDS.forEach(seed => {
   ok(kinds['县长'].indexOf('team-meeting') >= 0 && kinds['市民政局长'].indexOf('team-meeting') < 0,
     '班子会议来源（team-meeting）只应出现在县长画像');
   ok(kinds['镇长'].indexOf('team-meeting') >= 0, '镇长（属地主官）也应有班子会议来源');
-  ok(kinds['部委司长'].indexOf('state-central-state') >= 0 && kinds['县民政局长'].indexOf('state-central-state') < 0,
-    '中央尺度状态来源（state-central-state）只应出现在部委画像');
+  /* 民政场景库接管（2026-12-23）：民政部司长与县民政局长普通供给
+   * 都只出 scene-lib，旧状态驱动（含 state-central-state）停供。 */
+  ok(kinds['部委司长'].indexOf('scene-lib') >= 0 &&
+     kinds['县民政局长'].indexOf('scene-lib') >= 0 &&
+     !kinds['部委司长'].some(k => /^(state-|fresh-seed|nonline-)/.test(k)) &&
+     !kinds['县民政局长'].some(k => /^(state-|fresh-seed|nonline-)/.test(k)),
+    '民政座位普通供给由场景库接管，旧状态/种子/非条线停供');
   ok(kinds['镇长'].indexOf('grassroots-cadre') >= 0 && kinds['县民政局长'].indexOf('grassroots-cadre') < 0,
     '村社干部来源（grassroots-cadre）只应出现在属地画像');
   ok(new Set(SEATS.map(x => kinds[x.tag].join('+'))).size >= 3,

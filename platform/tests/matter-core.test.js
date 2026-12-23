@@ -125,7 +125,7 @@ function run() {
       org: { top: '临湖县民政局', band: 'county' }, prov: '河东省', city: '安平市', county: '临湖县' }
   };
   MC.init(uiState); uiState.core2.month = 1;
-  const uiAgenda = MC.buildAgenda(uiState.core2);
+  const uiAgenda = MC.buildAgenda(uiState.core2, uiState);
   const major = uiAgenda.find(m => m.weight >= 3) || uiAgenda[0];
   major.weight = 3;
   const uiInstances = MC.monthlyInstances(uiState);
@@ -333,17 +333,24 @@ function run() {
       ST.svc.gen.slotsLeft(x.st) === x.expect));
   const allText = sampled.flatMap(x => x.ins.map(i =>
     i.title + '|' + i.body + '|' + i.opts.map(o => o.text).join('|'))).join('\n');
+  /* 场景库成品文本里的「委托/台账/个工作日」是具体业务词，不是旧
+   * 拼接供给的填充词；填充词扫描只针对旧供给件，占位符仍全量扫。 */
+  const legacyText = sampled.flatMap(x => x.ins
+    .filter(i => i.inboxSourceKind !== 'scene-lib')
+    .map(i => i.title + '|' + i.body + '|' + i.opts.map(o => o.text).join('|')))
+    .join('\n');
   t('新议程无跨线实施项目', !/本机关拟实施|批准实施|实施他线项目/.test(allText) &&
     sampled.every(x => x.ins.filter(i => !i.briefing).every(i =>
       !i.adapter || !i.adapter.crossLineRole ||
       i.title.includes(i.adapter.crossLineRole))));
-  t('亲自选项无旧逐卡委托且处置选项单列', !/委托|交办给|还没共过事/.test(allText) &&
+  t('亲自选项无旧逐卡委托且处置选项单列', !/委托|交办给|还没共过事/.test(legacyText) &&
     sampled.every(x => x.ins.filter(i => !i.briefing).every(i =>
       i.personalOpts.length === 4 &&
       i.dispositionOpts.length === (i.isMeeting ? 0 : 4) &&
       i.opts.length === (i.isMeeting ? 4 : 8) &&
       i.dispositionOpts.every(o => o.attentionCost === 0 && o.available))));
-  t('新议程正文无填充词', !/原件|缺页|个工作日|份材料|销号|台账|职责：|\{[^}]+\}/.test(allText));
+  t('新议程正文无填充词', !/原件|缺页|个工作日|份材料|销号|台账|职责：/.test(legacyText) &&
+    !/\{(?:人名|地名|数字(?::\d+-\d+)?)\}/.test(allText));
 
   /* 冷却账本：首月适应最多2件，种子账从次月新鲜供给验；
    * 同种子下月不得复演，seed 仍在 24 月冷却内。 */

@@ -20,6 +20,8 @@ const suites = [
   /* 2026-12-23：skiptest（测旧引擎的搁置权重，随旧供给引擎退役）已删；
      换成新事务核心的契约测试 matter-core-test（账本/状态机/堵门/存档）。 */
   'matter-core-test',
+  /* 民政场景库接线：27 原型映射、五座位停旧供、占位符/回执/去重循环 */
+  'scene-lib-test',
   'career-iteration-test',
   'justice-review-test','promotion-metrics-test','promotionflow-test','senior-vacancy-test',
   'lifecycle-boundaries-test','foundation-alignment-test','foundation-system-test','global-system-test',

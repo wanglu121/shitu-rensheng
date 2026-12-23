@@ -10,7 +10,10 @@
   I.seatTenureKey = function seatTenureKey(profile) {
     return [profile.id, profile.title || '', profile.place || '', profile.line || '',
       profile.band || '', profile.standing ? 'standing' : '',
-      profile.teamRole || '', profile.gaopei ? profile.gaopei.key : ''].join('|');
+      profile.teamRole || '', profile.gaopei ? profile.gaopei.key : '',
+      /* 同镇内设办公室互调画像 id 不变，任期/交接判定须认 inner */
+      profile.inner || '', profile.deptName || '', profile.kind || '',
+      profile.platformType || profile.platform || ''].join('|');
   }
   MC.recordHandover = function (core, prevProfile, nextProfile) {
     var month = Math.max(1, core.month || 1);
@@ -2334,5 +2337,5 @@
     });
     return purged;
   };
-  MC.AGENDA_VERSION = 6; /* +必办派生堵门/分类构成上限/联动链供给口径 */
+  MC.AGENDA_VERSION = 7; /* +民政场景库接管供给（旧议程缓存重建） */
 })(typeof window !== 'undefined' ? (window.ST = window.ST || {}) : (global.ST = global.ST || {}));
