@@ -1036,10 +1036,10 @@ function run() {
     sims.every(r => r.projects.length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
-  t('三线政绩只来自项目核验且责任份额入账', lineTerms.every(({ sims }) =>
+  t('三线政绩只来自长期核验（项目/任命）且责任份额入账', lineTerms.every(({ sims }) =>
     sims.every(r => r.achievementLedger.every(a =>
       ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
-      a.projectId && a.reason)) &&
+      (a.projectId || a.source === 'org-appointment-verify') && a.reason)) &&
     sims[0].projects.every(p => p.responsibility > 0.5 && p.responsibility < 0.8)));
 
 
@@ -1130,10 +1130,10 @@ function run() {
     sims.every(r => r.projects.length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
-  t('委员会四线政绩只来自项目核验', partyTerms.every(({ sims }) =>
+  t('委员会四线政绩只来自长期核验（项目/任命）', partyTerms.every(({ sims }) =>
     sims.every(r => r.achievementLedger.every(a =>
       ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
-      a.projectId && a.reason))));
+      (a.projectId || a.source === 'org-appointment-verify') && a.reason))));
 
 
   /* 办公综合四线：委员会办公厅、政府综合、政府办公厅、发展改革。 */
@@ -1219,10 +1219,10 @@ function run() {
     sims.every(r => r.projects.length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
-  t('办公综合四线政绩只来自项目核验', officeTerms.every(({ sims }) =>
+  t('办公综合四线政绩只来自长期核验（项目/任命）', officeTerms.every(({ sims }) =>
     sims.every(r => r.achievementLedger.every(a =>
       ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
-      a.projectId && a.reason))));
+      (a.projectId || a.source === 'org-appointment-verify') && a.reason))));
 
   /* 经济四线：技术发展、金融资产监督管理、税务、烟草专卖。 */
   const economyLines = ['tech', 'fsr', 'tax', 'tobacco'];
@@ -1298,10 +1298,10 @@ function run() {
     sims.every(r => r.projects.length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
-  t('经济四线政绩只来自项目核验', economyTerms.every(({ sims }) =>
+  t('经济四线政绩只来自长期核验（项目/任命）', economyTerms.every(({ sims }) =>
     sims.every(r => r.achievementLedger.every(a =>
       ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
-      a.projectId && a.reason))));
+      (a.projectId || a.source === 'org-appointment-verify') && a.reason))));
 
   /* 民生四线：卫生健康、人力资源和社会保障、公安、文化和旅游。 */
   const livelihoodLines = ['health', 'hrss', 'pub', 'culture'];
@@ -1382,10 +1382,10 @@ function run() {
     sims.every(r => r.projects.length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
-  t('民生四线政绩只来自项目核验', livelihoodTerms.every(({ sims }) =>
+  t('民生四线政绩只来自长期核验（项目/任命）', livelihoodTerms.every(({ sims }) =>
     sims.every(r => r.achievementLedger.every(a =>
       ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
-      a.projectId && a.reason))));
+      (a.projectId || a.source === 'org-appointment-verify') && a.reason))));
 
   /* 建设四线：应急管理、住房和城乡建设（含城管）、交通运输、农业农村。 */
   const constructionLines = ['mem', 'housing', 'transport', 'agri'];
@@ -1479,10 +1479,10 @@ function run() {
     sims.every(r => r.projects.length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
-  t('建设四线政绩只来自项目核验', constructionTerms.every(({ sims }) =>
+  t('建设四线政绩只来自长期核验（项目/任命）', constructionTerms.every(({ sims }) =>
     sims.every(r => r.achievementLedger.every(a =>
       ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
-      a.projectId && a.reason))));
+      (a.projectId || a.source === 'org-appointment-verify') && a.reason))));
 
   /* 司法网信教育四线：法院、检察院、网信、教育和体育（含青年）。 */
   const judicialLines = ['court', 'proc', 'cyber', 'edu'];
@@ -1579,10 +1579,10 @@ function run() {
     sims.every(r => r.projects.length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
-  t('司法网信教育四线政绩只来自项目核验', judicialTerms.every(({ sims }) =>
+  t('司法网信教育四线政绩只来自长期核验（项目/任命）', judicialTerms.every(({ sims }) =>
     sims.every(r => r.achievementLedger.every(a =>
       ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
-      a.projectId && a.reason))));
+      (a.projectId || a.source === 'org-appointment-verify') && a.reason))));
 
 
   /* 审计水利统战政研四线：审计/水利稍完整，统战/政研最普通但同框架。 */
@@ -1680,10 +1680,10 @@ function run() {
     sims.every(r => r.projects.length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
-  t('审计水利统战政研四线政绩只来自项目核验', auditWaterTerms.every(({ sims }) =>
+  t('审计水利统战政研四线政绩只来自长期核验（项目/任命）', auditWaterTerms.every(({ sims }) =>
     sims.every(r => r.achievementLedger.every(a =>
       ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
-      a.projectId && a.reason))));
+      (a.projectId || a.source === 'org-appointment-verify') && a.reason))));
 
   /* 最普通档最后五线：电网/数据统计/自然资源/生态环境/民众代表大会，量级下调但同框架。 */
   const ordinaryLines = ['power', 'data', 'natres', 'mee', 'npc'];
@@ -1778,10 +1778,10 @@ function run() {
     sims.every(r => r.projects.length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
-  t('最普通档五线政绩只来自项目核验', ordinaryTerms.every(({ sims }) =>
+  t('最普通档五线政绩只来自长期核验（项目/任命）', ordinaryTerms.every(({ sims }) =>
     sims.every(r => r.achievementLedger.every(a =>
       ['project-completed','project-operating','project-failed-clawback','long-term-verified'].includes(a.kind) &&
-      a.projectId && a.reason))));
+      (a.projectId || a.source === 'org-appointment-verify') && a.reason))));
   const expected36 = ['org','prop','polaff','united','superv','office','policy','cyber',
     'gov','govOffice','dev','fin','tech','fsr','tax','tobacco','power','data',
     'mca','edu','health','hrss','justice','pub','culture','audit','mem',

@@ -27,7 +27,9 @@ function ok(v, msg) { assert.ok(v, msg); checks++; }
 function eq(a, b, msg) { assert.deepStrictEqual(a, b, msg); checks++; }
 
 /* 引擎在自动游玩中会自然派生必办（恶化候选），这几个种子在 18 个月内都能遇到。 */
-var SEEDS = [7932, 23770, 31689, 55446];
+/* 2026-12-24 纵向组织空缺件占一格后供给构成变化，31689 不再在
+ * 18 个月内派生必办（机制未坏，其余种子照常派生），换 1037。 */
+var SEEDS = [7932, 23770, 1037, 55446];
 var NMONTHS = 18;
 
 function run() {

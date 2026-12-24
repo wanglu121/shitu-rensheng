@@ -47,6 +47,8 @@
       nonLineLastMonth: 0, nonLineLog: [], redlineLog: [], temptationAccepted: 0,
       suddenLastMonth: 0, suddenLog: [],
       pendingDisciplineFacts: [],
+      org: { seq: 0, nextDueMonth: null, pending: null, appointments: [],
+        log: [], originCounts: {}, deptTendency: {} },
       archive: { matters: 0, matterStatuses: {}, supplyHistory: [], ledgerEntries: 0,
         ledgerBySource: {}, achievementByKind: {}, riskEntries: 0,
         consequencesFired: 0, routineLog: 0, supplyLog: 0 },
@@ -115,6 +117,9 @@ matters: [], projects: []
     core.suddenLog = core.suddenLog || [];
     core.temptationAccepted = core.temptationAccepted || 0;
     core.pendingDisciplineFacts = core.pendingDisciplineFacts || [];
+    core.org = core.org || { seq: 0, nextDueMonth: null, pending: null,
+      agendaQueue: null,
+      appointments: [], log: [], originCounts: {}, deptTendency: {} };
     core.handlingLog = core.handlingLog || [];
     core.archive = core.archive || { matters: 0, matterStatuses: {}, supplyHistory: [], ledgerEntries: 0,
       ledgerBySource: {}, achievementByKind: {}, riskEntries: 0,
@@ -779,6 +784,7 @@ matters: [], projects: []
       nonLine: I.clone(spec.nonLine || null),
       stateDriven: I.clone(spec.stateDriven || null),
       sceneLib: I.clone(spec.sceneLib || null),
+      org: I.clone(spec.org || null),
       centralScale: I.clone(spec.centralScale || null)
     };
     matter.resources = matter.resources || {};
@@ -914,11 +920,13 @@ matters: [], projects: []
    * 不做卡面标签配额：任一类每月至多占半箱（供给不足时兜底放行保满箱）。 */
   MC.CATEGORY_LABELS = { meeting: '会议', project: '项目节点', return: '处置回报',
     handover: '离任交接', nonline: '机关事务', state: '状态驱动', team: '班子事务',
-    routine: '日常异常', line: '条线事务', sudden: '突发层' };
+    routine: '日常异常', line: '条线事务', sudden: '突发层', org: '组织人事' };
   MC.categoryOf = function (matter) {
     if (!matter) return 'line';
     if (matter.interrupt || matter.sudden) return 'sudden';
+    /* 人事议题挂在会议里就是会议件，不再单列组织事件类。 */
     if (MC.isMeetingMatter(matter)) return 'meeting';
+    if (matter.org) return 'org';
     var k = matter.inboxSourceKind || '', src = matter.source || '';
     if (matter.kind === 'project-node' || /^project/.test(src) || k === 'project-node') return 'project';
     if (k === 'disposition-return' || k === 'consequence' || src === 'consequence' ||
@@ -1013,6 +1021,12 @@ matters: [], projects: []
       if (meetingResult && meetingResult.ok)
         meetingResult.foreshadow = MC.foreshadowSince(core, foreSnap, matter.id);
       return meetingResult;
+    }
+    if (matter.org && MC.resolveOrgMatter) {
+      var orgResult = MC.resolveOrgMatter(core, matter, option);
+      if (orgResult && orgResult.ok)
+        orgResult.foreshadow = MC.foreshadowSince(core, foreSnap, matter.id);
+      return orgResult;
     }
     MC.applyEffects(core, matter, option);
     if (option.teamEffects && MC.applyTeamEffects) MC.applyTeamEffects(core, matter, option);
@@ -1737,6 +1751,27 @@ matters: [], projects: []
       matter && matter.seat && matter.seat.seat ? matter.seat : null);
     if (MC.isMeetingMatter(matter))
       return { ok: false, error: 'meeting-not-disposable', matter: matter, action: action };
+    /* 组织空缺件不走交办/暂缓处置：未亲办进下月由组织部按考察
+     * 排序任命（玩家放弃话语权），不进处置回报链。 */
+    if (matter.org && MC.resolveOrgMatter) {
+      if (['inbox','active','escalated'].indexOf(matter.status) < 0)
+        return { ok: false, error: 'matter-not-disposable', status: matter.status, matter: matter };
+      if (matter.status === 'inbox' || matter.status === 'escalated')
+        MC.transition(core, matter, 'active', '组织空缺件未亲办，按考察排序任命');
+      var orgAuto = MC.resolveOrgMatter(core, matter, {
+        label: '未表态，组织部按考察排序任命', strategy: 'harmonious',
+        orgCandidateId: null,
+        effects: { perf: 58, perfWeight: 0.3, trust: -1, team: -1, rep: 0, risk: 1 } });
+      matter.handling = { action: 'org-auto', label: '未表态，按考察排序任命',
+        month: Math.max(1, core.month || 1), automatic: !!(context && context.automatic) };
+      matter.handledMonth = Math.max(1, core.month || 1);
+      if (core.agenda && core.agenda.month === core.month) {
+        core.agenda.handledMatterIds = core.agenda.handledMatterIds || [];
+        if (core.agenda.handledMatterIds.indexOf(matter.id) < 0)
+          core.agenda.handledMatterIds.push(matter.id);
+      }
+      return orgAuto;
+    }
     /* 突发层强制亲办：不许交办/暂缓/自动处置绕过弹窗。 */
     if (matter && (matter.interrupt || matter.sudden))
       return { ok: false, error: 'sudden-not-disposable', matter: matter, action: action };

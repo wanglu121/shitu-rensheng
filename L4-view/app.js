@@ -4899,6 +4899,8 @@
           row.appendChild(h('span', 'who' + (d.chief.isPlayer ? ' me-red' : ''),
             cleanVisible(d.chief.name + ' · ' + d.chief.title +
               (d.chief.isPlayer ? '（你）' : ''))));
+          if (d.chief.note)
+            row.appendChild(h('span', 'sys-note', cleanVisible(d.chief.note)));
           return row;
         }
         var first = sys.key === 'gov' ? sys.depts.slice(0, 8) : sys.depts;

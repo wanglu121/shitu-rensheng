@@ -1172,6 +1172,8 @@ button.ev-project-row { min-height: 36px; }
 .sys-head { margin-left: auto; color: var(--ink-2); font-size: var(--fs-sm); text-align: right; }
 .sys-depts { border-top: 0; padding: 0 2px 8px 14px; }
 .sys-dept { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+.sys-dept { flex-wrap: wrap; }
+.sys-dept .sys-note { flex-basis: 100%; text-align: right; font-size: var(--fs-xs, 11px); opacity: .72; }
 .sys-dept:last-child { border-bottom: 0; }
 .sys-dept .who { font-weight: 600; text-align: right; }
 .me-red { color: var(--accent-deep); font-weight: 700; }

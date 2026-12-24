@@ -67,6 +67,9 @@
       MC.purgeLegacySupplyForScene(core, profile, sceneProto);
     if (!sceneProto && MC.purgeSceneSupplyForLegacy)
       MC.purgeSceneSupplyForLegacy(core, profile);
+    /* 纵向组织玩法：空缺低频触发，占收件箱一格（主官占会议格）；
+     * 先于各供给生成，种子/场景/班子供给按剩余格数补位不超箱。 */
+    if (MC.ensureOrgSupply) MC.ensureOrgSupply(core, profile);
     if (MC.ensureHandoverSupply) MC.ensureHandoverSupply(core, profile, channelIdentity);
     /* 村/社区干部实体：镇街主官每月1件会议外协调占属地槽位，
      * 镇街科员每2月1件；双重身份镇街成员在双重供给内占条线槽。 */
@@ -135,6 +138,10 @@
       MC.ensureSeedSupply(core, profile, profileOrState && profileOrState.post ? profileOrState : null);
     }
     if (!sceneProto && MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
+    /* 人事议题挂会：空缺队列挂进本月既有会议（不新增卡）；
+     * 部门主官无会议供给则召开局长办公会，主官无会议排队
+     * 满 1 个月召开人事专题会。须在各供给之后、装箱之前。 */
+    if (MC.attachOrgMeetingAgenda) MC.attachOrgMeetingAgenda(core, profile);
     }
     var month = core.month;
     var routineSeed = 'routine-' + month;
@@ -338,12 +345,14 @@
             !(m.handling && m.handling.returnMonth === month)) m.inboxSourceKind = 'carryover';
         m.inboxMonth = month;
       }
-      var key = m.channel && m.createdMonth === month ? 'freshSeed' :
-        m.inboxSourceKind === 'fresh-seed' ? 'freshSeed' :
-        m.inboxSourceKind === 'project-node' ? 'projectNode' :
+      /* 新鲜口径：当月新生成且非回报/项目节点/日常异常的事项
+       * 都算新鲜（联动链、人事议题等机制件当月生成也是新件，
+       * 不能因无 channel 落进 other 把新鲜占比算低）。 */
+      var key = m.inboxSourceKind === 'project-node' ? 'projectNode' :
         m.inboxSourceKind === 'routine-anomaly' ? 'routineAnomaly' :
         m.inboxSourceKind === 'disposition-return' ? 'dispositionReturn' :
         /^team-/.test(m.inboxSourceKind || '') ? 'team' :
+        m.createdMonth === month ? 'freshSeed' :
         composition.hasOwnProperty(m.inboxSourceKind) ? m.inboxSourceKind : 'other';
       composition[key] += 1;
       if (/^nonline-/.test(m.inboxSourceKind || '')) composition.channel.nonLine += 1;
@@ -601,6 +610,8 @@
             detail: '本轮核查未发现问题，风险账仍在，下次接受暴露概率更高。' });
         }
       }
+      if (payload.orgVerify && MC.verifyOrgAppointment)
+        MC.verifyOrgAppointment(core, payload.orgVerify);
       if (payload.teamFollowup && MC.createTeamFollowup)
         c.createdMatterId = (MC.createTeamFollowup(core, payload.teamFollowup) || {}).id;
       if (payload.resultLog && origin) {
@@ -1084,7 +1095,7 @@
       var personalAvailable = personalOpts.some(function (o) { return o.available; });
       /* 会议无通用交办/暂缓处置：选法只有沟通/硬推/圆融/暂缓上会，
        * 整件不选进下月自动缺席委托投票，不再挂点了必失败的处置项。 */
-      var dispositionOpts = (MC.isMeetingMatter(matter) || matter.interrupt || matter.required) ? [] :
+      var dispositionOpts = (MC.isMeetingMatter(matter) || matter.interrupt || matter.required || matter.org) ? [] :
         MC.dispositionsForProfile(profile, matter).map(function (spec, idx) {
           var dispositionAvailable = matter.status !== 'awaiting_authorization' || spec.action === 'defer-observe';
           return { tier: idx === 0 ? 'good' : 'pass',

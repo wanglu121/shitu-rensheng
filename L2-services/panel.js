@@ -538,6 +538,7 @@
         roster.chief = { name: entry.chief.name,
           title: entryIsHead ? roster.chief.title : entry.chief.title,
           duty: roster.chief.duty || '主持全面工作',
+          note: entry.chief.note || null,
           isPlayer: !!entry.chief.isPlayer };
       } else if (roster.chief.rotated) {
         entry.chief = { name: roster.chief.name, title: entry.chief.title,
@@ -546,6 +547,7 @@
         roster.chief = { name: entry.chief.name,
           title: entryIsHead ? roster.chief.title : entry.chief.title,
           duty: roster.chief.duty || '主持全面工作',
+          note: entry.chief.note || null,
           isPlayer: !!entry.chief.isPlayer };
       }
       return roster;
@@ -970,6 +972,42 @@
             isPlayer: true, src: 'player' } });
       }
     }
+    /* 纵向组织玩法写回：任命结果 overlay 到部门行（只覆盖生成
+     * 人名行，班子/玩家席位不动），空缺行显空缺待任命。按
+     * lineId+band+属地匹配，玩家调离后旧地任命不再串显。 */
+    function orgOverlay(roster) {
+      var org = s.core2 && s.core2.org;
+      if (!org || !roster) return roster;
+      var appts = (org.appointments || []).filter(function (a) {
+        return a.lineId && a.band === band &&
+          (band === 'central' || !a.place || a.place === prefix);
+      });
+      var vacant = {};
+      if (org.pending && org.pending.lineId)
+        vacant[org.pending.lineId] = org.pending;
+      ((s.core2 && s.core2.matters) || []).forEach(function (m) {
+        if (m.org && m.org.vacancy && m.org.vacancy.lineId &&
+            ['inbox', 'active', 'escalated'].indexOf(m.status) >= 0)
+          vacant[m.org.vacancy.lineId] = m.org.vacancy;
+      });
+      roster.systems.forEach(function (sys) {
+        sys.depts.forEach(function (d) {
+          if (!d.chief || d.chief.isPlayer || d.chief.src === 'team') return;
+          var mine = appts.filter(function (a) {
+            return a.lineId === d.lineId; });
+          if (mine.length) {
+            var a = mine[mine.length - 1];
+            d.chief = { name: a.name, title: d.chief.title, src: 'org',
+              note: '现任 · ' + a.via + '到任' +
+                (a.origin ? ' · ' + a.origin : '') };
+          } else if (vacant[d.lineId]) {
+            d.chief = { name: '空缺', title: d.chief.title, src: 'vacant',
+              note: '待任命 · 组织部考察中' };
+          }
+        });
+      });
+      return roster;
+    }
     if (s.systemRoster && s.systemRoster.key === key &&
         s.systemRoster.systems &&
         s.systemRoster.systems.length === systems.length) {
@@ -1007,11 +1045,11 @@
           return x.key === sys.key;
         })[0] || sys;
       });
-      return old;
+      return orgOverlay(old);
     }
     s.systemRoster = { key: key, place: prefix, band: band,
       systems: systems, rotatedAt: null };
-    return s.systemRoster;
+    return orgOverlay(s.systemRoster);
   };
   PN.rotateSystemRoster = function (s) {
     if (!s.systemRoster || !s.date || s.date.m !== 1) return null;

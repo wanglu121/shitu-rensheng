@@ -22,6 +22,8 @@ const suites = [
   'matter-core-test',
   /* 民政场景库接线：27 原型映射、五座位停旧供、占位符/回执/去重循环 */
   'scene-lib-test',
+  /* 纵向组织玩法：分层/空缺/常委会表决/一方写回/半年核验 */
+  'org-play-test',
   'career-iteration-test',
   'justice-review-test','promotion-metrics-test','promotionflow-test','senior-vacancy-test',
   'lifecycle-boundaries-test','foundation-alignment-test','foundation-system-test','global-system-test',

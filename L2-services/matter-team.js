@@ -1290,9 +1290,21 @@
     }).join('；');
   };
   MC.resolveTeamMeeting = function (core, matter, option) {
+    /* 部门主官单位会议（局长办公会等）没有班子，走单位表决。 */
+    if (matter.meeting && matter.meeting.unit && MC.resolveUnitMeeting)
+      return MC.resolveUnitMeeting(core, matter, option);
     var profile = core.seatProfile || MC.seatProfileFor(core.seatProfileId);
     MC.applyEffects(core, matter, option);
     var topic = matter.meeting.topic;
+    /* 组织提名议题：人选适配进票型质量（常委看人选成色投票，
+     * 不是只看提出人关系）；缺席时组织部排序第一人选上会。 */
+    if (matter.org) {
+      var orgCand = matter.org.candidates.filter(function (x) {
+        return x.id === option.orgCandidateId; })[0] ||
+        matter.org.candidates.slice().sort(function (a, b) {
+          return b.fit - a.fit; })[0];
+      if (orgCand) topic.quality = (orgCand.fit - 65) / 35;
+    }
     var vote = MC.teamVote(core, profile, topic, option.strategy,
       { excludePlayer: !!(option && option.excludePlayer) });
     var outcome = vote.outcome;
@@ -1314,8 +1326,11 @@
         modified: { trust: 0.4, team: 0.8, rep: 0, risk: -0.4 },
         deferred: { trust: -0.7, team: -0.3, rep: -0.4, risk: 0.7 },
         rejected: { trust: -1.2, team: -0.8, rep: -0.6, risk: 0.8 } }[outcome],
-      perf: { score: { adopted: 88, modified: 82, deferred: 58, rejected: 52 }[outcome],
-        weight: 1.5, label: topic.title },
+      /* 任命不刷绩效：组织议题绩效只记选项小权重，质量半年后
+       * 核验进政绩长期账。 */
+      perf: matter.org ? null
+        : { score: { adopted: 88, modified: 82, deferred: 58, rejected: 52 }[outcome],
+          weight: 1.5, label: topic.title },
       riskEntry: outcome === 'rejected' ? topic.title + '上会未通过，议程受挫' :
         outcome === 'deferred' ? topic.title + '缓议' : null });
     vote.votes.forEach(function (v) {
@@ -1332,7 +1347,15 @@
       } else if (option.strategy === 'delay' && v.position === 'support') delta -= 2;
       MC.adjustRelation(core, v.role, delta, topic.title + outcomeText, matter);
     });
-    if (outcome === 'adopted' || outcome === 'modified') {
+    if (matter.org && MC.afterOrgMeeting) {
+      var orgAppt = MC.afterOrgMeeting(core, matter, option, outcome);
+      MC.transition(core, matter, 'monitoring',
+        orgAppt ? orgAppt.name + '任命落定，进入监测'
+          : '提名未过，空缺保留再考察');
+      MC.scheduleConsequence(core, { originMatterId: matter.id,
+        kind: 'org-matter-close', dueMonth: month + 1,
+        payload: { transitionMatterId: matter.id, to: 'closed' } });
+    } else if (outcome === 'adopted' || outcome === 'modified') {
       matter.scopeFactor = outcome === 'modified' ? 0.6 : 1;
       MC.transition(core, matter, 'implementing', outcomeText + '，交承办单位实施');
       if (outcome === 'modified' || I.hash(topic.key + '|followup') < 0.45)
@@ -1369,7 +1392,10 @@
     }
     core.resultLog = core.resultLog || [];
     core.resultLog.push({ month: month, matterId: matter.id, seedId: matter.seedId,
-      title: topic.title, outcome: 'meeting-' + outcome, label: matter.meeting.name + outcomeText,
+      title: topic.title, outcome: 'meeting-' + outcome,
+      label: matter.org && matter.org.appointedName
+        ? matter.org.appointedName + '任' + matter.org.vacancy.post
+        : matter.meeting.name + outcomeText,
       detail: voteText });
     return { ok: true, matter: matter, option: option, vote: vote, outcome: outcome };
   };
