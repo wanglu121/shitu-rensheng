@@ -30,6 +30,35 @@ assert.ok(C.sysPosts('town',3).some(e=>(e.areas||[]).includes('综合治理办�
 assert.ok(!C.sysPosts('county',4).some(e=>(e.hats||[]).some(h=>h.includes('综治办'))), '县级不设综治办');
 /* 2026-12-23 wang 定：县级综治中心为县委政法委内设部门（占 3 股之一）。 */
 assert.ok(Object.keys(I.units('县委政法委员会','county')).includes('综治中心'), '县综治中心为政法委内设');
+/* 2026-12-23 内设补齐审计批：硬错误与职能大项替换、群团职能不占名额、
+ * 民大各级一致只到主任副主任层、监察院6室派驻组非内设。 */
+assert.equal(I.units('县监察院','county').length, 6, '监察院6室');
+assert.ok(!I.units('县监察院','county').includes('派驻纪检监察组'), '派驻组不是监察院内设');
+for (const band of bands) assert.equal(I.units('民众代表大会',band).length, 9, band+' 民大3工委+6专委各级一致');
+assert.ok(Object.keys(I.units('县人民政府办公室','county')).includes('信访股'), '县政府办信访显性');
+assert.ok(Object.keys(I.units('县发展改革委员会','county')).includes('商务和市场监督管理股'), '县发改商务显性');
+assert.ok(Object.keys(I.units('县公安局','county')).includes('交通管理大队')
+  && !Object.keys(I.units('县公安局','county')).includes('政治部'), '县公安交通恢复、政治部兼任不占名额');
+assert.ok(Object.keys(I.units('市公安局','city')).includes('经济犯罪侦查支队'), '市公安经侦恢复');
+assert.ok(Object.keys(I.units('省公安厅','province')).includes('经济犯罪侦查总队')
+  && Object.keys(I.units('省公安厅','province')).includes('政治部'), '省公安经侦+政治部显性');
+assert.ok(Object.keys(I.units('公安部','central')).includes('经济犯罪侦查局')
+  && Object.keys(I.units('公安部','central')).includes('政治部')
+  && !Object.keys(I.units('公安部','central')).includes('网络安全保卫局'), '公安部网安移除、经侦政治部显性');
+assert.ok(Object.keys(I.units('县民政局','county')).includes('社会救助和拥军优抚股'), '县民政退役军人显性');
+assert.ok(Object.keys(I.units('市委办公室','city')).includes('社会工作科'), '市委办社会工作显性');
+assert.ok(Object.keys(I.units('市委组织部','city')).includes('编制委员会办公室'), '市组织部编办显性');
+assert.ok(Object.keys(I.units('省委办公室','province')).includes('档案处')
+  && !Object.keys(I.units('省委办公室','province')).includes('机关事务管理处'), '省委办档案显性、机关事务不误植党委口');
+assert.ok(Object.keys(I.units('省技术发展厅','province')).includes('知识产权处'), '省技术发展知识产权显性');
+assert.ok(Object.keys(I.units('省民政厅','province')).includes('残疾人儿童福利处'), '省民政残疾人福利显性');
+assert.ok(Object.keys(I.units('中央组织部','central')).includes('干部教育培训局')
+  && !Object.keys(I.units('中央组织部','central')).includes('机关事务管理局'), '中央组织部干部教育培训显性');
+assert.ok(Object.keys(I.units('中央办公厅','central')).includes('社会工作局')
+  && Object.keys(I.units('中央办公厅','central')).includes('档案局'), '中央办公厅社会工作/档案显性');
+assert.ok(Object.keys(I.units('技术发展部','central')).includes('知识产权司'), '中央技术发展知识产权显性');
+assert.ok(Object.keys(I.units('民政部','central')).includes('残疾人福利和慈善事业司'), '中央民政残疾人福利显性');
+assert.ok(!JSON.stringify(ST.cfg.institutionData.units).match(/港澳台|知识分了|非党派|数字中国|机关党委|党建科/), '内设名无现实地名/错别字/禁用词残留');
 assert.equal(C.sysPosts('town',4).length, 2);
 assert.equal(C.sysPosts('town',3).length, 7);
 assert.equal(C.sysPosts('county',2).filter(e=>e.unit===I.dispatch.court || e.unit===I.dispatch.procuratorate).length, 2);

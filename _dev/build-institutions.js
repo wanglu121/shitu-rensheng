@@ -226,7 +226,7 @@ const names = {
   '政府办公室': 'govOffice', '政府办公厅': 'govOffice', '政务院办公厅': 'govOffice',
   '发改委': 'dev', '卫健委': 'health', '数统局': 'data', '数据统计局': 'data',
   '金融资产监督管理局': 'fsr', '金融资产监督管理委员会': 'fsr',
-  '教体局': 'edu', '教工委（教体厅）': 'edu', '教育和体育工作委员会': 'edu',
+  '教体局': 'edu', '教工委（教体厅）': 'edu', '教工委': 'edu', '教育和体育工作委员会': 'edu',
   '技术发展局': 'tech', '技术发展厅': 'tech', '技术发展部': 'tech',
   '县委办': 'office', '市委办': 'office', '省委办': 'office', '中央办公厅': 'office',
   '组织部': 'org', '中央组织部': 'org', '宣传部': 'prop', '中央宣传部': 'prop',
@@ -278,42 +278,10 @@ const county = flat(between('**（二）部门内设机构（股/室）名称', 
 const city = flat(between('**市直部门内设机构', '### F10'));
 const province = nested(between('**省直部门内设机构', '### F11'), false);
 const central = nested(between('**中央部门内设机构', '### 人事政治'), true);
-// F1/F6.1 take precedence over the overseas headings in earlier working lists.
-for (const [row, oldName, newName] of [
-  [province.united, '港澳台海外统战处', '青年联络处'],
-  [central.united, '港澳台海外统战局', '青年联络局']
-]) {
-  const children = row[oldName];
-  if (!children) continue;
-  delete row[oldName];
-  row[newName] = Array.isArray(children) ? ['综合科', '青年联络科', '交流服务科'] :
-    { 综合处: ['综合科','文秘科','档案科'], 青年联络处: ['联络科','交流科','活动科'],
-      代表服务处: ['服务科','调研科','协调科'] };
-}
-// 出入境管理局的旧表残留现实地名科室，架空口径统一为境外科（F1 优先级同上）。
-for (const [row, oldName, newName] of [
-  [central.pub['出入境管理局']['公民出入境处'], '往来港澳台科', '往来境外科']
-]) {
-  const children = row;
-  if (!Array.isArray(children)) continue;
-  const idx = children.indexOf(oldName);
-  if (idx < 0) continue;
-  children[idx] = newName;
-}
-city.org['人才工作科'] = null;
+// 老干部下设取现实清单（市6科/省6科/中央6处），岗位生成只取前3个正式
+// 下设席位，其余为描述性职能，不另生成岗位（设定 F6.1 老干部样板）。
 province.org['老干部处'] = province.org['老干部处'].slice(0, 3);
-central.edu = {
-  高等教育司: { 综合处:['综合科','文秘科','档案科'], 高教管理处:['教学科','专业科','质量科'], 学生工作处:['学籍科','就业科','资助科'] },
-  基础教育司: { 综合处:['综合科','文秘科','档案科'], 义务教育处:['招生科','均衡科','控辍科'], 学前教育处:['托幼科','质量科','师资科'] },
-  职业与成人教育司: { 综合处:['综合科','文秘科','档案科'], 职业教育处:['专业科','实训科','校企科'], 继续教育处:['培训科','课程科','资历科'] },
-  体育工作司: { 综合处:['综合科','文秘科','档案科'], 群众体育处:['设施科','健身科','指导科'], 青少年体育处:['训练科','赛事科','体质科'] },
-  教师工作司: { 综合处:['综合科','文秘科','档案科'], 教师发展处:['培训科','校长科','师德科'], 师资管理处:['资格科','配置科','待遇科'] },
-  教育督导司: { 综合处:['综合科','文秘科','档案科'], 督政处:['指标科','评估科','整改科'], 督学处:['教学科','安全科','申诉科'] }
-};
-// The three formal subordinate units are the selectable sections; service desks
-// within the old-cadre bureau remain descriptive, rather than extra job slots.
 central.org['老干部局'] = Object.fromEntries(Object.entries(central.org['老干部局']).slice(0, 3));
-central.mca['社会救助司']['拥军优抚处'] = ['优待褒扬科', '移交安置科', '军休服务科'];
 const data = { fields, units: { county, city, province, central } };
 for (const band of Object.keys(data.units)) {
   const expected = { county:3, city:4, province:5, central:6 }[band];
