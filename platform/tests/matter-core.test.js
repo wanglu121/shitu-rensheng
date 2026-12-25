@@ -364,14 +364,11 @@ function run() {
   ST.svc.gen.instances(coolState);
   const month2NewSeeds = coolState.core2.supplyLog.filter(x => x.month === 3).map(x => x.seedId);
   t('seed冷却生效下月新供给不复演', month2NewSeeds.every(id => !month1Seeds.includes(id)));
-  const probeSeedId = month1Seeds.find(id =>
-    MC.mcaMatters.concat(MC.lineMatters('mca'), MC.lineMatters('justice'), MC.lineMatters('fin'))
-      .some(x => x.id === id));
-  const probeSeed = MC.mcaMatters.concat(MC.lineMatters('mca'), MC.lineMatters('justice'), MC.lineMatters('fin'))
-    .find(x => x.id === probeSeedId);
-  const probe = MC.adaptSeed(coolState.core2, probeSeed,
-    MC.profileForState(coolState), { dryRun: true });
-  const coolHit = MC.cooldownHit(coolState.core2, probe.spec);
+  /* 县财政局长已由场景库接管，探针直接用首月真实进箱事项的
+   * seed/conflict/skeleton 键验冷却判定，不再回旧条线种子池找。 */
+  const probeMatter = coolState.core2.matters.find(m =>
+    month1Seeds.includes(m.seedId) && m.conflictKey && m.skeletonKey);
+  const coolHit = MC.cooldownHit(coolState.core2, probeMatter);
   t('conflict/skeleton冷却可判定', coolHit.seed === true && coolHit.conflict === true &&
     coolHit.skeleton === true);
 
