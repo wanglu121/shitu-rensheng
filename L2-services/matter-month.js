@@ -42,14 +42,52 @@
       { key: 'quota-cadre', domain: 'personnel', title: '干部队伍与空缺补齐安排',
         body: '空缺岗位与后备人选名单摆在桌上，补齐顺序与考察安排会上要定。' },
       { key: 'quota-stability', domain: 'stability', title: '信访稳定与风险排查',
-        body: '积案与风险点逐项过，包案分工与化解时限会上要定。' }
+        body: '积案与风险点逐项过，包案分工与化解时限会上要定。' },
+      { key: 'quota-inspect', domain: 'discipline', title: '督查整改与问责尺度',
+        body: '督查发现的问题逐项过，整改时限与问责尺度会上要定。' },
+      { key: 'quota-livelihood', domain: 'livelihood', title: '群众诉求集中事项办理',
+        body: '近期群众诉求集中的事项逐项过，办结时限与责任分工会上要定。' },
+      { key: 'quota-safety', domain: 'emergency', title: '安全生产与风险隐患排查',
+        body: '风险隐患清单逐项过，停产整改与督办分工会上要定。' },
+      { key: 'quota-reform', domain: 'reform', title: '重点改革任务推进节点',
+        body: '重点改革任务节点逐项过，牵头分工与验收口径会上要定。' }
     ];
     var created = [];
+    /* 高配两场会议上下级各一场（兼职双重身份）：第一场上级
+     * 班子会议（team），第二场下级班子会议（line）。 */
+    var gaopei = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
     for (var i = 0; i < need; i++) {
-      var topic = topics[(month + i + openMeetings.length) % topics.length];
       var isTeam = quota.tier === 'team';
-      var name = isTeam && I.meetingNameFor
-        ? I.meetingNameFor(profile, i % 2 ? 'gov' : 'party')
+      var gaopeiUpper = !!gaopei && (openMeetings.length + i) % 2 === 0;
+      var topic = null, meetingSide = gaopei
+        ? (gaopeiUpper && /政府|政务院/.test(gaopei.upperMeeting || '')
+          ? 'gov' : 'party')
+        : i % 2 ? 'gov' : 'party';
+      /* 班子定额会议议题从该层级议题池轮换（议题真分化，不再
+       * 四个通用议题打转）；党委/政府侧按议题本身。 */
+      if (isTeam && I.meetingTopicsFor && I.teamKind) {
+        var pool = I.meetingTopicsFor(gaopei
+          ? (gaopeiUpper ? gaopei.upperBand : gaopei.lowerBand)
+          : I.teamKind(profile));
+        var sidePool = pool.filter(function (t) {
+          return t.meeting === meetingSide;
+        });
+        if (sidePool.length) {
+          var picked = sidePool[(month + openMeetings.length) %
+            sidePool.length];
+          topic = { key: picked.key, domain: picked.domain,
+            title: picked.title,
+            body: fiscalText + picked.body.replace(/\{head\}/g,
+              profile.title || '主官') };
+        }
+      }
+      if (!topic) {
+        topic = topics[(month + i + openMeetings.length) % topics.length];
+      }
+      var name = gaopei ? (gaopeiUpper ? gaopei.upperMeeting
+          : gaopei.lowerMeeting) + '会议'
+        : isTeam && I.meetingNameFor
+        ? I.meetingNameFor(profile, meetingSide)
         : (profile.deptName || profile.title || '本单位') + '办公会';
       var matter = MC.createMatter(core, {
         seedId: 'quota-meeting-' + month + '-' + profile.id + '-' +
@@ -60,10 +98,13 @@
         isMeeting: true,
         meeting: { name: name, unit: !isTeam,
           topic: { key: topic.key + '-' + month, title: topic.title,
-            domain: topic.domain, meeting: i % 2 ? 'gov' : 'party',
+            domain: topic.domain, meeting: meetingSide,
             risk: 55, quality: 0, proposerRole: 'org' } },
         seatProfileId: profile.id, seatProfile: I.clone(profile),
         seedLine: profile.line, topic: topic.title,
+        /* 班子定额会议是班子身份，负责人办公会与高配下级会议
+         * 是条线（下级）身份。 */
+        identityClass: isTeam && (!gaopei || gaopeiUpper) ? 'team' : 'line',
         place: profile.place,
         actors: [{ role: 'responsible-seat', name: profile.title }],
         context: { object: topic.title, sticking: '排序未定',
@@ -113,7 +154,12 @@
       profile.teamRole || '', profile.line || '', profile.title || '',
       profile.place || '', profile.inner || '', profile.deptName || '',
       profile.kind || '', profile.platformType || profile.platform || '',
-      sceneProto ? sceneProto.key : '',
+      sceneProto ? sceneProto.line + '/' + sceneProto.key + ':' +
+        (sceneProto.filter || '') +
+        (sceneProto.parts ? '+' + sceneProto.parts.map(function (pt) {
+          return pt.proto.line + '/' + pt.proto.key + ':' +
+            (pt.proto.filter || '');
+        }).join('+') : '') : '',
       profile.teamScenario ? JSON.stringify(profile.teamScenario) : ''].join('|');
     /* 议程缓存带供给版本号：旧版本议程（旧档持久化的事项与选项）
      * 不再原样返回，重建当月议程；已办清单与已耗精力保留，
@@ -145,13 +191,17 @@
     var channelIdentity = (dual || gaopei || MC.isLeadershipProfile(profile)) ? 'team' : 'line';
     if (firstMonth) {
       if (MC.ensureLineProjects && !centralChief) MC.ensureLineProjects(core, profile);
-      if (MC.isLeadershipProfile(profile) || dual || gaopei) MC.ensureTeam(core, profile);
     }
+    /* 班子名册每月确保：座位池接管后双重/班子供给不再顺带建班子，
+     * 身份切换（未入常→入常）也要把 playerRole 更新到新席位。 */
+    if (MC.isLeadershipProfile(profile) || dual || gaopei) MC.ensureTeam(core, profile);
     {
-    /* 预生成场景库接管（民政 27 原型，matter-scene.js）：命中座位普通
-     * 收件箱只抽成品场景，旧拼接供给（种子/状态/非条线/干部实体/属地
-     * 科员/班子填充）停供不混供；项目节点/突发/交接/回报/必办等机制
-     * 通道保留。未命中座位以下全部旧供给不变。 */
+    /* 预生成场景库接管（部门条线原型 + 乡镇/街道/各级班子/中央
+     * 座位池，matter-scene.js）：命中座位普通收件箱按定额只抽成品
+     * 场景（科员4、负责人6+1会议、班子6+2会议），旧拼接供给
+     * （种子/状态/非条线/干部实体/属地科员/班子填充/双重配比）
+     * 停供不混供；项目节点/突发/交接/回报/必办/组织议题等机制
+     * 通道保留。未命中座位（高配、中央非四原型席位等）旧供给不变。 */
     if (sceneProto && MC.purgeLegacySupplyForScene)
       MC.purgeLegacySupplyForScene(core, profile, sceneProto);
     if (!sceneProto && MC.purgeSceneSupplyForLegacy)
@@ -202,15 +252,12 @@
       else if (MC.ensureLeadershipSupply) MC.ensureLeadershipSupply(core, profile);
       if (MC.ensureTerritorialStaffSupply) MC.ensureTerritorialStaffSupply(core, profile);
     }
-    if (MC.ensureSceneLocalSupply)
-      MC.ensureSceneLocalSupply(core, profile,
-        profileOrState && profileOrState.post ? profileOrState : null);
     if (sceneProto) {
       MC.ensureSceneSupply(core, profile, sceneProto,
         profileOrState && profileOrState.post ? profileOrState : null);
     } else if (gaopei || centralChief) {
-      /* 高配与中央主官收件箱由班子供给装满，不用条线旧种子填箱
-       * （主席/总理的决策对象是全国规则与排序，不是条线个案）。 */
+      /* 高配收件箱由高配供给装满，不用条线旧种子填箱；中央主官
+       * （主席/总理）已由中央座位池接管，此处仅库未加载时兜底。 */
     } else if (dual && ['town','street'].indexOf(dual.teamKind) >= 0) {
       /* 基层双重身份条线事务走村/社区落点池，不再用县级种子填箱。 */
     } else if (dual) {
@@ -230,27 +277,16 @@
     } else {
       MC.ensureSeedSupply(core, profile, profileOrState && profileOrState.post ? profileOrState : null);
     }
-    /* 人事议题挂会：空缺队列挂进本月既有会议（不新增卡）；
-     * 部门主官无会议供给则召开局长办公会，主官无会议排队
-     * 满 1 个月召开人事专题会。须在各供给之后、装箱之前。 */
-    if (MC.attachOrgMeetingAgenda) MC.attachOrgMeetingAgenda(core, profile);
+    /* 定额会议先补额，人事议题再挂会：座位池接管后班子会议只剩
+     * 定额会议，须先开出来人事议题才能挂进既有会议不新增卡；
+     * 部门主官无会议供给则召开局长办公会，主官无会议排队满
+     * 1 个月召开人事专题会。须在各供给之后、装箱之前。 */
     if (MC.ensureQuotaMeetings) MC.ensureQuotaMeetings(core, profile,
       profileOrState && profileOrState.post ? profileOrState : null);
+    if (MC.attachOrgMeetingAgenda) MC.attachOrgMeetingAgenda(core, profile);
     /* 班子补箱在会议补额之后：补箱预算按定额总箱算，会议已占格
      * 不再重复补会议把事项挤出装箱。 */
     if (!sceneProto && MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
-    /* 定额满箱兜底：供给仍差格时班子/属地 v2 库多抽（重复抽件
-     * 按次数均衡，不空箱）。 */
-    var quotaNow = MC.quotaForProfile ? MC.quotaForProfile(profile) : null;
-    if (quotaNow && MC.ensureSceneLocalSupply) {
-      var openNow = I.openMatters(core).filter(function (m) {
-        return !m.seatProfileId || m.seatProfileId === profile.id;
-      }).length;
-      if (openNow < quotaNow.inbox)
-        MC.ensureSceneLocalSupply(core, profile,
-          profileOrState && profileOrState.post ? profileOrState : null,
-          quotaNow.inbox - openNow);
-    }
     }
     var month = core.month;
     var routineSeed = 'routine-' + month;
@@ -402,17 +438,21 @@
       if (isCross) selectedCross += 1;
       return true;
     }
-    if (dual || gaopei) {
+    if ((dual || gaopei) && !sceneProto) {
       /* 双重身份按 3/2/1、高配按上级/下级/交叉配比装箱：
-       * 先非回报、再回报，类内按优先级；回报不冲破配比。 */
+       * 先非回报、再回报，类内按优先级；回报不冲破配比。
+       * 座位池接管的双重身份班子成员不套配比（事项全由座位池
+       * 定额供给，会议另计），走普通装箱。 */
       var mixCaps = dual ? { line: dual.mix.line,
           team: dual.mix.team + quotaSpec.meetings, cross: dual.mix.cross } :
         { line: gaopei.mix.lower, team: gaopei.mix.upper, cross: gaopei.mix.cross };
       var selectedIdentity = { line: 0, team: 0, cross: 0 };
-      function trySelectDual(m, allowReturn) {
+      function trySelectDual(m, allowReturn, allowDupObject,
+          allowDupOptionGroup, allowCategoryOverflow) {
         var cls = MC.identityClassOf(core, m);
         if (selectedIdentity[cls] >= mixCaps[cls]) return false;
-        if (!trySelect(m, allowReturn, false)) return false;
+        if (!trySelect(m, allowReturn, false, allowDupObject,
+            allowDupOptionGroup, allowCategoryOverflow)) return false;
         selectedIdentity[cls] += 1;
         return true;
       }
@@ -420,8 +460,12 @@
       candidates.forEach(function (m) { if (MC.isReturnMatter(m)) trySelectDual(m, false); });
       /* 配比优先于回报上限：回报上限被某一类回报占满时，未满的身份槽
        * 先用同类回报补（临江 cross 曾被 line 回报挤掉、team 回报靠
-       * 无配比兜底占位），最后才无配比填箱保满箱。 */
+       * 无配比兜底占位），最后才无配比填箱保满箱。未满身份槽的
+       * 放宽遍（同对象/同选项组/分类超额）也先于无配比兜底，
+       * 免得定额会议等 team 件挤掉下级/交叉槽。 */
       candidates.forEach(function (m) { trySelectDual(m, true); });
+      candidates.forEach(function (m) { trySelectDual(m, true, true, false, true); });
+      candidates.forEach(function (m) { trySelectDual(m, true, true, true, true); });
       candidates.forEach(function (m) { trySelect(m, true, true, false); });
       candidates.forEach(function (m) { trySelect(m, true, true, true, false, true); });
       candidates.forEach(function (m) { trySelect(m, true, true, true, true, true); });

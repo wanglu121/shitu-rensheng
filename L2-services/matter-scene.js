@@ -6,13 +6,33 @@
  * 部门内原型各 60 件（L5-content/scene-mca.js，由
  * _dev/scene-lib/build-mca-lib.js 从入库版 md 生成）。
  *
- * 接管口径（不混供）：座位命中 27 原型之一时，普通收件箱供给全部由
- * 本库抽件——旧种子（ensureSeedSupply）、状态驱动、非条线、村社区干部、
- * 属地科员、班子填充等旧拼接供给对该座位停供（buildAgenda 按
- * scenePrototypeFor 分流）。保留的机制通道（不是文本供给池）：项目
- * 节点（政绩来源）、突发层、离任交接、处置回报/后果链、必办派生、
- * 运行简报。未命中座位（跨线分管副职、入常/双重身份、街道社会事务
- * 办、其他条线）旧供给不变。
+ * 接管口径（不混供）：座位命中原型时，普通收件箱供给全部由本库
+ * 按定额抽件（科员4、负责人6+1会议、班子6+2会议，会议走定额
+ * 会议补额）——旧种子（ensureSeedSupply）、状态驱动、非条线、
+ * 村社区干部、属地科员、班子填充等旧拼接供给对该座位停供
+ * （buildAgenda 按 scenePrototypeFor 分流）。保留的机制通道
+ * （不是文本供给池）：项目节点（政绩来源）、突发层、离任交接、
+ * 处置回报/后果链、必办派生、组织议题、运行简报。
+ * 座位池（2026-12-25 扩库接管，wang 纠正：乡镇/街道不是部门
+ * 条线，只是按同样方式分原型补事件，接线按座位池不进条线注册）：
+ * 乡镇三原型各120件、街道三原型各60件、县/市/省班子五原型各
+ * 60件、中央四原型各120件（scene-v2-local.js），映射见
+ * sceneLocalPrototypeFor，优先于部门条线原型（乡镇各办中心座位
+ * 不再按对口条线抽件）。供给账（新鲜消耗，机制件占格时更久）：
+ * 乡镇科员120/4=30月、负责人与委员会成员120/6=20月；街道
+ * 60/4=15月、60/6=10月；县市省班子60/6=10月；中央120/6=20月。
+ * 未命中座位（中央委员部长/两高/民大副主任等非四原型席位、
+ * 闲置岗）旧供给不变。
+ *
+ * 兼职双重身份（2026-12-25 wang 定：两边池、主多兼少）：兼职
+ * 座位不再只出一个池——主身份池与兼职池按 4:2 分定额 6 件
+ * （机制件占格时按剩余预算同比例，见 ensureSceneSupply 分池
+ * 配额）。普通常委池按分口过滤（宣传/统战件只给本口常委，
+ * 组织/纪委/秘书长只抽班子通用件，别口件不进箱）；政府副职池
+ * 按分管条线过滤；乡镇/街道委员会池按角色标题分池（书记只抽
+ * 书记件、镇长/街道主任只抽正职件，不再同池串角色）。高配走
+ * 下级主官主池+上级班子兼职池。过滤保留原 seedId（源原型+
+ * 件号），生涯已用账不重洗。
  *
  * 抽件与循环：生涯已用账（core.careerUsed.seed）记每件抽取次数与最近
  * 月份，跨座位/属地继承。未抽过的先抽；60 件抽完后按「次数少、最近
@@ -37,8 +57,8 @@
   /* 多线注册表（2026-12-24 wang 批准15线接线）：线 id 与 salary
    * DEPT_LINES 一致；content 为 L5-content/scene-<line>.js 挂载名，
    * 库未加载的线不接管（旧供给不变），逐批上线不混供。townInner
-   * 为乡镇原型内设名（乡镇/街道整体单独做，此处仅部门线在乡镇的
-   * 派出/对口座位，与民政社会事务办同口径）。 */
+   * 为乡镇内设对口名，仅座位池库未加载时作部门线回落（乡镇/街道
+   * 座位常态由座位池接管，不进条线注册）。 */
   var SCENE_LINES = {
     mca: { content: 'sceneMca', dept: /民政/, townInner: /社会事务办公室/,
       resource: '民政专项资金' },
@@ -112,6 +132,156 @@
     });
   };
 
+  /* ---- 分口分类与双池构造（兼职主多兼少，2026-12-25） ----
+   * 分类只看标题（正文常提别部门，拿正文分口必串口）。通用件=
+   * 常委会票/包案/分管评价/分工协调等任何常委都要办的事；
+   * 宣传、统战、政法口件只进本口常委的兼职池。 */
+  var STANDING_PROP = /宣传|舆情|文明|融媒体|广播|图书馆|文化|非遗|县志|市志|省志|标语|宣讲|新闻|媒体|出版|院团|纪念馆|博物馆|直播|主播|广告|电影|文艺|理论|谣言|辟谣|汇报片|文旅|预警信息|事故通报|主题报道|舆论/;
+  var STANDING_UNITED = /统战|商会|民营|企业家|企业诉求|企业反映|宗教|新阶层|客商|聚居|侨|民族|自由职业|各界人士|非公|留学|人才联谊|社会组织/;
+  var STANDING_POL = /政法|司法救助|律师|调解员|涉法|法治副校长|平安建设|网格/;
+  var STANDING_ORG = /组织工作|组织部|选派分歧/;
+  var STANDING_SUPERV = /纪委|监察|巡察/;
+  MC.standingPortOf = function (scene) {
+    var t = String((scene && scene[0]) || '');
+    var prop = STANDING_PROP.test(t), united = STANDING_UNITED.test(t);
+    if (prop && united) return 'both';
+    if (prop) return 'prop';
+    if (united) return 'united';
+    if (STANDING_POL.test(t)) return 'polaff';
+    if (STANDING_ORG.test(t)) return 'org';
+    if (STANDING_SUPERV.test(t)) return 'superv';
+    return 'generic';
+  };
+  /* 政府副职/副总理池按分管条线分口：标题命中条线关键词才算
+   * 该口件；分管部门评价/人选/汇报/考核申诉/包案等是副职通用
+   * 件。无命中且非通用式样的件按通用处理（标题口径之外的
+   * 跨口协调本就是副职活），但命中别口的件绝不进箱。 */
+  var DEPUTY_LINE_RULES = [
+    ['fin', /财政|预算|转移支付|平台债务|债务风险|债务置换|债务化解|财政调度/],
+    ['dev', /立项|项目库|招商|产业转移|开发区|飞地|重大项目|基建投资|园区.*分成|引资/],
+    ['fsr', /产业基金|国企|省属企业|市属企业|金融|薪酬考核|工资总额|货币政策/],
+    ['tax', /税收|减税/],
+    ['data', /统计|数字政府|政务数据|数据共享/],
+    ['tech', /科技|半导体|制造业|工业用地|新能源车|科创|孵化器|通信基站|产业试点|产业园|园区蒸汽|化工园区/],
+    ['power', /电力|能源|煤电|充电桩|迎峰度夏|油气|新能源消纳/],
+    ['agri', /农业农村局|农田|粮食|生猪|菜篮子|农产品|养殖|种业|收储|农业|耕地保护/],
+    ['water', /水库|水利|河道|供水|饮用水|水网|灌区|采砂|水源地/],
+    ['natres', /自然资源局|用地|土地指标|矿山|耕地|房地产/],
+    ['mee', /环保|污染|污水|垃圾|生态|水质|大气|督察整改|养殖污染/],
+    ['housing', /住建局|小区|住房|棚改|供暖|燃气|停车|保交楼|住宅|老旧小区|供热/],
+    ['transport', /交通局|交通|公交|大桥|港口|物流|铁路|高速公路|县道|道路|索道/],
+    ['edu', /教育局|高校|学位|教师|学校|职业教育|学科|校车/],
+    ['health', /医院|医保|疾控|药品|医共体|卫生院|食品安全/],
+    ['mca', /民政局|养老|照护|托育|救助|特困|退役军人|慈善|供养/],
+    ['hrss', /就业|社保|技能培训|养老金|人才公寓|职称/],
+    ['culture', /文旅局|景区|文物|体育|文旅|文化/],
+    ['mem', /应急|消防|地震|安全生产|安全隐患|安全整治|防汛|化工厂|化工园区安全/],
+    ['pub', /公安|反诈|命案|走私|禁毒|治安/],
+    ['justice', /法律服务|司法|矫正|律师|调解/],
+    ['audit', /审计/],
+    ['govOffice', /政务服务|公共资源交易|窗口排队|跨省通办|行政审批/]
+  ];
+  var DEPUTY_GENERIC = /分管部门|分管厅局|分管领域|向.*汇报|考核指标|考核.*申诉|考核禀赋|迎检|包案|信访接待|通气|磨合|人选意见|评价意见|考察意见|分工|常务会|副职人选|正职评价|分管口|经济形势|经济运行|试点名单|预算盘子|预算压减|预算申报|迎检数据|数据把关|数据争议/;
+  MC.deputySceneLinesOf = function (scene) {
+    var t = String((scene && scene[0]) || '');
+    if (DEPUTY_GENERIC.test(t)) return null; /* null=通用件 */
+    var lines = DEPUTY_LINE_RULES.filter(function (r) {
+      return r[1].test(t);
+    }).map(function (r) { return r[0]; });
+    return lines.length ? lines : null;
+  };
+  function entriesOf(proto) {
+    return (proto.scenes || []).map(function (entry0, i) {
+      if (entry0 && entry0.scene)
+        return { scene: entry0.scene, srcKey: entry0.srcKey || proto.key,
+          no: entry0.no || i + 1 };
+      return { scene: entry0, srcKey: proto.key, no: i + 1 };
+    });
+  }
+  /* 过滤池：保留源原型 key 与件号（seedId 不变），filter 标记
+   * 进议程签名与清退比对，换分口时旧别口未结件清退。 */
+  function filterProto(proto, pred, filterName) {
+    if (!proto) return null;
+    var kept = entriesOf(proto).filter(function (e) {
+      return pred(e.scene);
+    });
+    if (!kept.length) return null;
+    var out = Object.create(proto);
+    out.scenes = kept; out.filter = filterName;
+    kept.forEach(function (e) { e.proto = out; });
+    return out;
+  }
+  function localProto(pool, role) {
+    var lib = ST.content && ST.content.sceneV2 &&
+      ST.content.sceneV2[pool];
+    if (!lib) return null;
+    var proto = (lib.prototypes || []).filter(function (p) {
+      return p.key === role || p.role === role;
+    })[0];
+    if (!proto) return null;
+    proto = Object.create(proto);
+    proto.line = pool; proto.v2 = true; proto.local = true;
+    return proto;
+  }
+  /* 条线主官池（兼职座位的主身份/兼职身份取件用，绕开班子
+   * 席位排除——组织部长兼常委的主池就是组织部部长池）。 */
+  function lineChiefProto(line, band) {
+    var lib = sceneLibFor(line);
+    if (!lib || !lib.prototypes) return null;
+    var key = SCENE_LINES[line].v2 ? band + '-chief'
+      : band + '-' + line + '-chief';
+    var proto = lib.prototypes.filter(function (p) {
+      return p.key === key;
+    })[0];
+    if (!proto) return null;
+    proto = Object.create(proto);
+    proto.line = line;
+    if (SCENE_LINES[line].v2) proto.v2 = true;
+    return proto;
+  }
+  /* 双池复合原型：主池 share 2/3、兼职池 1/3（6 件=4+2）。
+   * 每件 entry 带 part/proto/identity，抽件按池配额、事项按
+   * 来源池记 sceneLib 与身份账。 */
+  function dualProto(main, concurrent, mainLabel, concLabel) {
+    if (!main) return concurrent;
+    if (!concurrent) return main;
+    var scenes = [];
+    [[main, 0, 'main'], [concurrent, 1, 'concurrent']].forEach(
+      function (part) {
+        entriesOf(part[0]).forEach(function (e) {
+          scenes.push({ scene: e.scene, srcKey: e.srcKey, no: e.no,
+            part: part[1], proto: part[0], identity: part[2] });
+        });
+      });
+    return { key: main.key + '+' + concurrent.key,
+      name: (mainLabel || main.name) + '兼' + (concLabel || concurrent.name),
+      band: main.band, line: main.line, v2: main.v2, local: main.local,
+      scenes: scenes, dual: true,
+      parts: [
+        { proto: main, share: 2 / 3, identity: 'main',
+          label: mainLabel || main.name },
+        { proto: concurrent, share: 1 / 3, identity: 'concurrent',
+          label: concLabel || concurrent.name }
+      ] };
+  }
+  function standingProtoFor(kind, port) {
+    return filterProto(localProto('teams-' + kind, 'standing'),
+      function (scene) {
+        var p = MC.standingPortOf(scene);
+        return p === 'generic' || p === port ||
+          (p === 'both' && (port === 'prop' || port === 'united'));
+      }, 'standing:' + port);
+  }
+  function govDeputyProtoFor(kind, lines) {
+    return filterProto(localProto('teams-' + kind, 'gov-deputy'),
+      function (scene) {
+        var ls = MC.deputySceneLinesOf(scene);
+        return !ls || (lines || []).some(function (l) {
+          return ls.indexOf(l) >= 0;
+        });
+      }, 'gov-deputy:' + (lines || []).join(','));
+  }
+
   /* ---- 座位 → 原型映射 ----
    * 判定字段：band + line/inner + title（职务名是座位身份真源，lv 只作
    * 记录不作闸——合成座位输入常缺 lv 或 lv 与标题不一致）。职级对照
@@ -182,6 +352,12 @@
 
   MC.scenePrototypeFor = function (profile) {
     if (!profile) return null;
+    /* 座位池优先：乡镇/街道/各级班子/中央四原型座位由座位池接管
+     * 定额供给（双重身份的班子成员同此口径，旧拼接停供不混供）；
+     * 高配与中央非四原型席位在 sceneLocalPrototypeFor 内排除。 */
+    var localProto = MC.sceneLocalPrototypeFor
+      ? MC.sceneLocalPrototypeFor(profile) : null;
+    if (localProto) return localProto;
     /* 双重身份/高配/入常/班子席位不是部门内原型，旧供给不变。 */
     if (profile.standing || profile.gaopei || profile.teamRole ||
         profile.idle) return null;
@@ -203,8 +379,8 @@
     if (!table) return null;
     var line = null;
     if (band === 'town') {
-      /* 乡镇原型只认该线乡镇内设（民政社会事务办/财政所/司法所等）；
-       * 街道 band=county/platform=street 不命中，乡镇整体单独做。 */
+      /* 乡镇座位常态已被座位池接管（见函数头）；此处仅座位池库
+       * 未加载时的部门线回落，只认该线乡镇内设对口名。 */
       if (profile.platform && profile.platform !== 'township') return null;
       var inner = profile.inner || '';
       if (profile.line && SCENE_LINES[profile.line] &&
@@ -212,8 +388,7 @@
           SCENE_LINES[profile.line].townInner.test(inner) &&
           sceneLibFor(profile.line)) line = profile.line;
       /* 共享内设名（经济发展办=财政/住建、社会事务办=民政/卫生）
-       * 无 line 时只认民政历史口径，通用乡镇座位不被条线库吞掉；
-       * 乡镇整体单独做时再定分流。 */
+       * 无 line 时只认民政历史口径，通用乡镇座位不被条线库吞掉。 */
       var lines = line ? [] : ['mca'];
       for (var li = 0; li < lines.length; li++) {
         var reg = SCENE_LINES[lines[li]];
@@ -616,7 +791,12 @@
     if (!proto) return [];
     if (!proto.line) proto.line = 'mca';
     var month = Math.max(1, core.month || 1);
-    var supplyKey = month + '|' + profile.id + '|scene|' + proto.key;
+    var supplyKey = month + '|' + profile.id + '|scene|' + proto.key +
+      '|' + (proto.filter || '') +
+      (proto.parts ? '|' + proto.parts.map(function (pt) {
+        return pt.proto.line + '/' + pt.proto.key + ':' +
+          (pt.proto.filter || '');
+      }).join('+') : '');
     if (core.supplyKey === supplyKey) return [];
     core.supplyKey = supplyKey; core.supplyMonth = month;
     core.supplyProfileId = profile.id;
@@ -645,14 +825,17 @@
      * 哈希 tiebreak 带属地（同座位不同属地顺序不同，平调不重洗）。 */
     var tags = MC.endowmentTagsFor(core, profile, state);
     var order = proto.scenes.map(function (entry0, i) {
-      /* 内设合并池 entry 为 {scene,srcKey,no}，其余为场景数组本身。 */
+      /* 内设合并池/过滤池/双池 entry 为 {scene,srcKey,no,...}，
+       * 其余为场景数组本身。双池件按来源池算 seedId（主池与
+       * 兼职池件号不撞、生涯账各记各的）。 */
       var scene = entry0 && entry0.scene ? entry0.scene : entry0;
-      var srcKey = entry0 && entry0.srcKey ? entry0.srcKey : proto.key;
+      var pproto = (entry0 && entry0.proto) || proto;
+      var srcKey = entry0 && entry0.srcKey ? entry0.srcKey : pproto.key;
       var no = entry0 && entry0.no ? entry0.no : i + 1;
-      var seedId = (proto.line === 'mca' && !proto.pooledInner
+      var seedId = (pproto.line === 'mca' && !pproto.pooledInner
         ? 'scene-mca-' : 'scene-') +
-        (proto.v2 ? proto.line + '-' : '') + srcKey + '-' + no +
-        (proto.v2 ? '-v2' : '');
+        (pproto.v2 ? pproto.line + '-' : '') + srcKey + '-' + no +
+        (pproto.v2 ? '-v2' : '');
       var usedEntry = used[seedId] || { count: 0, last: 0 };
       var condText = scene[3] || '';
       var condTags = MC.sceneTagsFor(condText);
@@ -660,7 +843,10 @@
         condTags = MC.sceneTagsFor(scene[0] + scene[1]);
       var linked = condTags.some(function (t) {
         return tags.indexOf(t) >= 0; });
-      return { scene: scene, no: no, seedId: seedId, condTags: condTags,
+      return { scene: scene, no: no, seedId: seedId, proto: pproto,
+        part: entry0 && entry0.part != null ? entry0.part : 0,
+        identity: (entry0 && entry0.identity) || 'main',
+        condTags: condTags,
         condText: condText, effectText: scene[4] || '', linked: linked,
         count: usedEntry.count || 0, last: usedEntry.last || 0,
         tie: I.hash((core.seed || 20261218) + '|scene-order|' + pp.place +
@@ -681,12 +867,46 @@
         (!b.linked && b.condTags.length ? 0.25 : 0);
       return ea - eb || a.last - b.last || a.tie - b.tie;
     });
-    var scale = { town: 2, county: 2, city: 3, province: 3,
-      central: 4 }[profile.band] || 2;
+    /* 量级：座位池按池层级（街道 profile.band=county 不能套县级
+     * 部门口径），部门线按 band；双池逐件按来源池算。 */
+    function scaleOf(pproto) {
+      return pproto.local
+        ? { township: 2, street: 2, 'teams-county': 3, 'teams-city': 3,
+            'teams-province': 4, 'teams-central': 4 }[pproto.line] || 3
+        : { town: 2, county: 2, city: 3, province: 3,
+            central: 4 }[profile.band] || 2;
+    }
+    function resourceOf(pproto) {
+      return { township: '属地统筹资源', street: '属地统筹资源',
+        'teams-county': '县级财政统筹', 'teams-city': '市级财政统筹',
+        'teams-province': '省级财政统筹',
+        'teams-central': '中央财政统筹' }[pproto.line];
+    }
+    /* 双池配额主多兼少：主池 2/3、兼职池 1/3（6 件=4+2，机制
+     * 件占格后按剩余预算同比例）；某池件被未结件占满时另一池
+     * 补位保满箱，不因配额空箱。 */
+    var partQuota = null;
+    if (proto.parts && proto.parts.length > 1) {
+      var mainQuota = Math.max(1, Math.round(freshBudget * 2 / 3));
+      partQuota = [mainQuota, Math.max(0, freshBudget - mainQuota)];
+    }
+    var picks = [], partUsed = [0, 0];
+    order.forEach(function (x) {
+      if (picks.length >= freshBudget) return;
+      if (partQuota && partUsed[x.part] >= partQuota[x.part]) return;
+      picks.push(x); partUsed[x.part]++;
+    });
+    if (picks.length < freshBudget) order.forEach(function (x) {
+      if (picks.length >= freshBudget || picks.indexOf(x) >= 0) return;
+      picks.push(x);
+    });
     var created = [];
-    for (var i = 0; i < order.length && created.length < freshBudget; i++) {
-      var pick = order[i];
-      var filled = MC.fillScene(core, profile, proto, pick.scene, pick.seedId);
+    for (var i = 0; i < picks.length; i++) {
+      var pick = picks[i];
+      var pproto = pick.proto || proto;
+      var scale = scaleOf(pproto);
+      var poolResource = resourceOf(pproto);
+      var filled = MC.fillScene(core, profile, pproto, pick.scene, pick.seedId);
       var options = filled.options.map(function (o, idx) {
         var strategy = MC.sceneStrategyFor(o.label, idx);
         var effects = MC.sceneEffectsFor(o.label, strategy, scale,
@@ -703,15 +923,26 @@
         title: filled.title, body: filled.body,
         source: 'scene-lib', channel: 'scene-lib',
         inboxSourceKind: 'scene-lib', kind: 'matter',
-        sceneLib: { line: proto.line, proto: proto.key, protoName: proto.name,
-          no: pick.no },
+        sceneLib: { line: pproto.line, proto: pproto.key,
+          protoName: pproto.name, no: pick.no, local: !!pproto.local,
+          identity: pick.identity, filter: pproto.filter || null },
         seat: { profileId: profile.id, platform: profile.platform,
           system: profile.system || profile.sys, seat: profile.seat,
           band: profile.band, affairBand: profile.affairBand,
-          line: proto.line, scope: profile.scope,
+          /* 座位池不是条线：seat/seed/portfolio 的 line 记座位本身
+           * 的条线身份（gov/party-lead 等），池 id 只记 sceneLib。 */
+          line: pproto.local ? profile.line : pproto.line,
+          scope: profile.scope,
           jurisdiction: profile.jurisdiction },
         seatProfileId: profile.id, seatProfile: I.clone(profile),
-        seedLine: proto.line, portfolioLine: proto.line, topic: filled.title,
+        seedLine: pproto.local ? profile.line : pproto.line,
+        portfolioLine: pproto.local ? profile.line : pproto.line,
+        /* 班子原型事项是班子身份（构成/身份账），科员与各办中心
+         * 负责人是条线身份；双池逐件按来源池记（组织部长主池
+         * 条线件记 line、常委兼职件记 team）。 */
+        identityClass: pproto.local &&
+          ['staff', 'inner'].indexOf(pproto.key) < 0 ? 'team' : 'line',
+        topic: filled.title,
         place: pp.place,
         actors: [
           { role: 'responsible-seat', name: profile.title },
@@ -719,20 +950,23 @@
         ],
         context: { object: I.shortNounText(filled.title, 12),
           sticking: '处置口径待定',
-          resource: (profile.resources && profile.resources[0]) ||
-            (SCENE_LINES[proto.line] || {}).resource || '专项资金',
+          resource: poolResource ||
+            (profile.resources && profile.resources[0]) ||
+            (SCENE_LINES[pproto.line] || {}).resource || '专项资金',
           opponent: filled.placeStem + '相关单位',
           decisionObject: filled.title, deadlineText: '本月内',
-          form: 'scene-' + proto.key, domain: proto.line + '-scene' },
-        conflictKey: proto.line + '-scene|' + proto.key + '|' + pick.no,
-        skeletonKey: 'scene|' + proto.key,
+          form: 'scene-' + pproto.key, domain: pproto.line + '-scene' },
+        conflictKey: pproto.line + '-scene|' + pproto.key + '|' + pick.no,
+        skeletonKey: 'scene|' + pproto.key,
         weight: scale >= 4 ? 2 : 1,
         urgency: 55 + Math.floor(h * 30),
         impact: 50 + Math.floor(((h * 7) % 1) * 30),
         deadlineMonth: month + 2,
         resources: { attention: 1 }, attentionCost: 1,
         linkage: { tags: pick.condTags, linked: pick.linked,
-          condText: pick.condText, effectText: pick.effectText,
+          /* 已接线旧线件无条件/效应行：标注口径补常规件，不留空。 */
+          condText: pick.condText || '常规件（无地方条件触发）',
+          effectText: pick.effectText || '效应按选项面板效应账写回',
           endowment: tags.slice() },
         options: options
       });
@@ -740,148 +974,195 @@
       I.recordRepetition(core, matter);
       core.supplyLog = core.supplyLog || [];
       core.supplyLog.push({ month: month, profileId: profile.id,
-        seedId: pick.seedId, seedLine: proto.line, supplyClass: 'scene-lib',
-        proto: proto.key, fresh: true });
+        seedId: pick.seedId, seedLine: pproto.line, supplyClass: 'scene-lib',
+        proto: pproto.key, identity: pick.identity, fresh: true });
       created.push(matter);
     }
     return created;
   };
 
-  /* ---- 乡镇/街道/各级班子 v2 库（每月至多2件联动件混入） ----
-   * 每原型仅12件第一阶段扩写，撑不起班子6件/月全供给，故不接管：
-   * 每月抽至多2件进事项格（占定额），其余由现有班子/属地供给
-   * 补满，会议仍走现有会议供给+补额。扩库到60+/原型再谈接管。 */
-  MC.sceneLocalPrototypeFor = function (profile) {
-    if (!profile || !ST.content || !ST.content.sceneV2) return null;
-    var kind = MC.teamKind ? MC.teamKind(profile) : profile.band;
-    var lib = null, role = null;
-    if (kind === 'town' || kind === 'street') {
-      lib = ST.content.sceneV2[kind === 'town' ? 'township' : 'street'];
-      var tr = MC.playerTeamRole ? MC.playerTeamRole(profile) : null;
-      if (profile.seat === 'staff' || profile.kind === 'staff' ||
-          profile.kind === 'clerk') role = 'staff';
-      else if (profile.kind === 'inner') role = 'inner';
-      else if (tr === 'secretary' || tr === 'head') role = 'team-chief';
-      else if (tr) role = 'team-deputy';
-      else role = 'inner';
-    } else if (['county','city','province','central'].indexOf(kind) >= 0) {
-      var tr2 = MC.playerTeamRole ? MC.playerTeamRole(profile) : null;
-      if (!tr2) return null;
-      lib = ST.content.sceneV2['teams-' + kind];
-      if (kind === 'central') {
-        role = tr2 === 'chairman' ? 'secretary'
-          : tr2 === 'premier' ? 'premier'
-          : /^vp/.test(tr2) ? 'vice-premier' : 'councilor';
-      } else {
-        role = tr2 === 'secretary' ? 'secretary'
-          : tr2 === 'head' ? 'gov-chief'
-          : tr2 === 'deputySec' ? 'deputy-secretary'
-          : /^(exec|vice|govOffice|policeVice)/.test(tr2) ? 'gov-deputy'
-          : 'standing';
-      }
-    }
-    if (!lib || !role) return null;
-    var proto = (lib.prototypes || []).filter(function (p) {
-      return p.key === role || p.role === role;
-    })[0];
-    if (!proto) return null;
-    proto = Object.create(proto);
-    proto.line = kind === 'town' ? 'township' : kind === 'street'
-      ? 'street' : 'teams-' + kind;
-    proto.v2 = true; proto.local = true;
-    return proto;
+  /* ---- 座位池原型映射（乡镇/街道/各级班子/中央，扩库接管） ----
+   * 乡镇/街道不是部门条线：科员（月4）、各办中心主任副主任
+   * （月6+1会议）、委员会成员（月6+2会议）三原型，委员会池
+   * 再按角色标题分池——书记只抽书记件、镇长/街道主任只抽正职
+   * 件（2026-12-25 wang：镇书记镇长分池，不再同池串角色）；
+   * 专职副书记兼政法委员走副书记主池+平安口兼职池；副镇长/
+   * 街道副主任按分管口过滤；组织委员（兼宣传）、统战委员
+   * （兼武装）、派出所所长有专属标题件，按角色分池。
+   * 县/市/省班子：书记兼民大主任（书记主池+民大兼职池）、
+   * 政府正职单池、专职副书记兼政法委书记（副书记主池+政法委
+   * 兼职池）、常务/常委副职（政府副职主池按分管过滤+常委通用
+   * 兼职池）、分管副职（政府副职主池按分管过滤+分管首线主官
+   * 兼职池）、公安副职兼公安局长（公安主池+政府副职兼职池）、
+   * 组织/宣传/统战/纪委主官与秘书长兼常委（本部门主官主池+
+   * 常委分口兼职池，宣传/统战抽本口+通用，组织/纪委/秘书长
+   * 只抽通用，别口件不进箱）、两办主任列席（本办主池+班子
+   * 通用兼职池）。
+   * 中央：主席/总理单池；副总理按分管过滤单池；政务委员兼
+   * 公安部长/政务院秘书长（政务委员主池按口过滤+兼任部门
+   * 主官兼职池，主身份政务委员）。中央其余席位（委员部长、
+   * 两高主官、民大正副主任、监察院院长）不在四原型内，保留
+   * 旧供给；高配走下级主官主池+上级班子通用兼职池（主多兼
+   * 少）；闲置岗不接管。 */
+  var TOWN_ROLE_FILTERS = {
+    secretary: /^(书记|街道书记|工委书记)/,
+    head: /^(镇长|街道主任)/,
+    deputySec: /^专职副书记/,
+    superv: /^纪委书记/,
+    peace: /^分管平安(副镇长|副主任)/,
+    org: /^组织委员/,
+    united: /^统战委员/,
+    police: /^派出所所长/
   };
-  MC.ensureSceneLocalSupply = function (core, profile, state, extraCap) {
-    var proto = MC.sceneLocalPrototypeFor(profile);
-    if (!proto) return [];
-    var month = Math.max(1, core.month || 1);
-    var already = core.matters.filter(function (m) {
-      return m.createdMonth === month && m.sceneLib && m.sceneLib.local &&
-        m.seatProfileId === profile.id &&
-        ['closed','failed'].indexOf(m.status) < 0;
-    }).length;
-    var capMax = (MC.quotaForProfile &&
-      MC.quotaForProfile(profile).tier === 'team' ? 3 : 2) +
-      (extraCap || 0);
-    var cap = Math.max(0, capMax - already);
-    if (!cap) return [];
-    /* 复用抽件逻辑但封顶2件：临时借 freshBudget 口径——直接调
-     * ensureSceneSupply 前先占位 supplyKey 不可行，故此处独立抽件。 */
-    var used = I.careerUsed(core).seed;
-    var pp = MC.placeProfileFor(profile);
-    var tags = MC.endowmentTagsFor(core, profile, state);
-    var openSeedIds = {};
-    core.matters.forEach(function (m) {
-      if (['closed','failed'].indexOf(m.status) < 0) openSeedIds[m.seedId] = true;
-    });
-    var order = proto.scenes.map(function (scene, i) {
-      var seedId = 'scene-' + proto.line + '-' + proto.key + '-' +
-        (i + 1) + '-v2';
-      var e = used[seedId] || { count: 0, last: 0 };
-      var condTags = MC.sceneTagsFor(scene[3] || '');
-      return { scene: scene, no: i + 1, seedId: seedId,
-        condTags: condTags, condText: scene[3] || '',
-        effectText: scene[4] || '',
-        linked: condTags.some(function (t) { return tags.indexOf(t) >= 0; }),
-        count: e.count || 0, last: e.last || 0,
-        tie: I.hash((core.seed || 20261218) + '|local|' + pp.place + '|' + seedId) };
-    }).filter(function (x) { return !openSeedIds[x.seedId]; })
-      .sort(function (a, b) {
-        return (b.linked - a.linked) || a.count - b.count ||
-          a.last - b.last || a.tie - b.tie;
-      });
-    var scale = { town: 2, street: 2, county: 3, city: 3,
-      province: 4, central: 4 }[MC.teamKind ? MC.teamKind(profile)
-      : profile.band] || 3;
-    var created = [];
-    for (var i = 0; i < order.length && created.length < cap; i++) {
-      var pick = order[i];
-      var filled = MC.fillScene(core, profile, proto, pick.scene, pick.seedId);
-      var options = filled.options.map(function (o, idx) {
-        var strategy = MC.sceneStrategyFor(o.label, idx);
-        var effects = MC.sceneEffectsFor(o.label, strategy, scale,
-          filled.title, profile);
-        effects.perf = Math.max(30, Math.min(98,
-          effects.perf + MC.conditionFitDelta(o.label, tags)));
-        return { label: o.label, receipt: o.receipt, strategy: strategy,
-          effects: effects,
-          panelEffect: MC.panelEffectFor(o.label, strategy, profile) };
-      });
-      var matter = MC.createMatter(core, {
-        seedId: pick.seedId, title: filled.title, body: filled.body,
-        source: 'scene-lib', channel: 'scene-lib',
-        inboxSourceKind: 'scene-lib', kind: 'matter',
-        sceneLib: { line: proto.line, proto: proto.key,
-          protoName: proto.name, no: pick.no, local: true },
-        seatProfileId: profile.id, seatProfile: I.clone(profile),
-        seedLine: proto.line, portfolioLine: proto.line,
-        topic: filled.title, place: pp.place,
-        actors: [{ role: 'responsible-seat', name: profile.title },
-          { role: 'counterparty', name: filled.person }],
-        context: { object: I.shortNounText(filled.title, 12),
-          sticking: '处置口径待定', resource: '属地统筹资源',
-          opponent: filled.placeStem + '相关单位',
-          decisionObject: filled.title, deadlineText: '本月内',
-          form: 'scene-' + proto.key, domain: proto.line + '-scene' },
-        conflictKey: proto.line + '-scene|' + proto.key + '|' + pick.no,
-        skeletonKey: 'scene|' + proto.key,
-        weight: 1.5, urgency: 65, impact: 65,
-        deadlineMonth: month + 2,
-        resources: { attention: 1 }, attentionCost: 1,
-        linkage: { tags: pick.condTags, linked: pick.linked,
-          condText: pick.condText, effectText: pick.effectText,
-          endowment: tags.slice() },
-        options: options
-      });
-      I.applyPlaceEffects(matter, pp);
-      I.recordRepetition(core, matter);
-      core.supplyLog = core.supplyLog || [];
-      core.supplyLog.push({ month: month, profileId: profile.id,
-        seedId: pick.seedId, seedLine: proto.line,
-        supplyClass: 'scene-lib-local', proto: proto.key, fresh: true });
-      created.push(matter);
+  function townTeamProtoFor(kind, tr, profile) {
+    var pool = kind === 'town' ? 'township' : 'street';
+    var team = localProto(pool, 'team');
+    if (!team) return null;
+    var areas = ((profile.areas || []).join('、') + ' ' +
+      String(profile.portfolio || ''));
+    if (['secretary', 'head', 'superv', 'org', 'united', 'police']
+        .indexOf(tr) >= 0)
+      return filterProto(team, function (scene) {
+        return TOWN_ROLE_FILTERS[tr].test(scene[0]);
+      }, pool + ':' + tr);
+    if (tr === 'deputySec')
+      return dualProto(
+        filterProto(team, function (scene) {
+          return TOWN_ROLE_FILTERS.deputySec.test(scene[0]);
+        }, pool + ':deputySec'),
+        filterProto(team, function (scene) {
+          return TOWN_ROLE_FILTERS.peace.test(scene[0]);
+        }, pool + ':peace'),
+        '专职副书记', '政法委员');
+    if (tr === 'exec' || tr === 'viceSocial') {
+      var viceRe = kind === 'town'
+        ? (tr === 'exec' ? /^分管(农业|建设|经济|财政)副镇长|^副镇长/
+            : /^分管(民政|平安)副镇长|^副镇长/)
+        : (tr === 'exec' ? /^分管城管副主任|^副主任/
+            : /^分管(民政|平安|综合治理)副主任|^副主任/);
+      /* 分管口与标题对不上时（如副镇长分管水利）按 areas 再认
+       * 一次农业/建设口，不把人赶到无件可抽。 */
+      if (kind === 'town' && /水利|农业/.test(areas)) viceRe =
+        /^分管(农业|建设)副镇长|^副镇长/;
+      return filterProto(team, function (scene) {
+        return viceRe.test(scene[0]);
+      }, pool + ':' + tr);
     }
-    return created;
+    /* 其余角色剔除书记/正职/副书记/纪委标题件后抽委员会件。 */
+    return filterProto(team, function (scene) {
+      return !/^(书记|街道书记|工委书记|镇长|街道主任|专职副书记|纪委书记)/
+        .test(scene[0]);
+    }, pool + ':' + tr + '-generic');
+  }
+  MC.sceneLocalPrototypeFor = function (profile) {
+    if (!profile || profile.idle || !ST.content || !ST.content.sceneV2)
+      return null;
+    var kind = MC.teamKind ? MC.teamKind(profile) : profile.band;
+    /* 高配纵向双重：下级主官是主身份（主池），上级班子席位
+     * 是兼职（兼职池只抽通用件，不抽别口分管件）。 */
+    var gaopei = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
+    if (gaopei) {
+      var lower = localProto('teams-' + gaopei.lowerBand, 'secretary');
+      var upper = gaopei.bureau
+        ? filterProto(localProto('teams-central', 'councilor'),
+            function (scene) {
+              return !MC.deputySceneLinesOf(scene);
+            }, 'councilor:generic')
+        : gaopei.standing ? standingProtoFor(gaopei.upperBand, 'generic')
+        : govDeputyProtoFor(gaopei.upperBand, []);
+      return dualProto(lower, upper, gaopei.lowerTitle, gaopei.upperTitle);
+    }
+    if (kind === 'town' || kind === 'street') {
+      var pool = kind === 'town' ? 'township' : 'street';
+      if (profile.seat === 'staff' || profile.kind === 'staff' ||
+          profile.kind === 'clerk') return localProto(pool, 'staff');
+      if (profile.kind === 'inner') return localProto(pool, 'inner');
+      var tr = MC.playerTeamRole ? MC.playerTeamRole(profile) : null;
+      if (tr) return townTeamProtoFor(kind, tr, profile);
+      if (['chief', 'chair', 'deputy', 'exec'].indexOf(profile.kind) >= 0)
+        return filterProto(localProto(pool, 'team'), function (scene) {
+          return !/^(书记|街道书记|工委书记|镇长|街道主任)/.test(scene[0]);
+        }, pool + ':team-generic');
+      return localProto(pool, 'inner');
+    }
+    if (['county', 'city', 'province'].indexOf(kind) >= 0) {
+      var role = MC.playerTeamRole ? MC.playerTeamRole(profile) : null;
+      if (!role) return null;
+      var dual = MC.dualIdentityFor ? MC.dualIdentityFor(profile) : null;
+      var lines = (dual && dual.lines) || profile.portfolioLines ||
+        (profile.line ? [profile.line] : []);
+      if (role === 'secretary')
+        return dualProto(localProto('teams-' + kind, 'secretary'),
+          lineChiefProto('npc', kind), '书记', '民大常委会主任');
+      if (role === 'head') return localProto('teams-' + kind, 'gov-chief');
+      if (role === 'deputySec')
+        return dualProto(localProto('teams-' + kind, 'deputy-secretary'),
+          lineChiefProto('polaff', kind), '专职副书记', '政法委书记');
+      if (role === 'exec' || role === 'viceStanding')
+        return dualProto(govDeputyProtoFor(kind, lines),
+          standingProtoFor(kind, 'generic'),
+          role === 'exec' ? '常务副职' : '常委副职', '常委');
+      if (/^vice/.test(role))
+        return dualProto(govDeputyProtoFor(kind, lines),
+          lines.length ? lineChiefProto(lines[0], kind) : null,
+          '政府副职', '分管条线');
+      if (role === 'policeVice')
+        return dualProto(lineChiefProto('pub', kind),
+          govDeputyProtoFor(kind, ['pub', 'justice']),
+          '公安局长', '政府副职');
+      if (['org', 'prop', 'united', 'superv', 'secGen'].indexOf(role) >= 0) {
+        var mainLine = role === 'secGen' ? 'office' : role;
+        var port = role === 'prop' ? 'prop'
+          : role === 'united' ? 'united' : 'generic';
+        return dualProto(lineChiefProto(mainLine, kind),
+          standingProtoFor(kind, port),
+          profile.title || mainLine, '常委');
+      }
+      if (role === 'office')
+        return dualProto(lineChiefProto('office', kind),
+          standingProtoFor(kind, 'generic'), '委员会办公室主任', '列席常委会');
+      if (role === 'govOffice' || role === 'govDeputySec')
+        return dualProto(lineChiefProto('govOffice', kind),
+          govDeputyProtoFor(kind, []), '政府办公室', '列席政府常务会');
+      return standingProtoFor(kind, 'generic');
+    }
+    if (kind === 'central') {
+      var crole = MC.playerTeamRole ? MC.playerTeamRole(profile) : null;
+      if (!crole) return null;
+      if (crole === 'chairman') return localProto('teams-central', 'secretary');
+      if (crole === 'premier') return localProto('teams-central', 'premier');
+      if (/^vp/.test(crole)) {
+        var vpLines = { vp1: ['dev', 'fin', 'fsr', 'tax'],
+          vp2: ['tech', 'power', 'data'],
+          vp3: ['agri', 'water', 'natres', 'mee'],
+          vp4: ['edu', 'culture', 'health', 'hrss', 'mca'] }[crole] || [];
+        return filterProto(localProto('teams-central', 'vice-premier'),
+          function (scene) {
+            var ls = MC.deputySceneLinesOf(scene);
+            return !ls || vpLines.some(function (l) {
+              return ls.indexOf(l) >= 0;
+            });
+          }, 'vice-premier:' + crole);
+      }
+      if (crole === 'police' || crole === 'govSecGen') {
+        /* 政务委员池含政法口件与政务院秘书长专属件：秘书长抽
+         * 专属件+政务院运转通用件、政法口件不进箱；公安部长
+         * 不抽秘书长专属件。 */
+        var concLine = crole === 'police' ? 'pub' : 'govOffice';
+        var polRe = /公安|政法|司法|信访|反诈|命案|走私|禁毒|消防|地震|安全|监察|矫正|治安|边境|积案|包案|退役军人|应急|欠薪|保交楼|法治|普法|律师|调解|网格|平安|综治|犯罪|罪犯|减刑|假释|执行|复议|诉讼|仲裁|辅警|派出所|戒毒|追逃|涉诈|诈骗|谣言|欺凌|精神障碍|危爆|烟花|救援|救灾|防汛|山洪|滑坡|尾矿|优抚|烈士|接访|稳定|见义勇为|公证|知识产权侵权|个人信息|电信诈骗|环境污染犯罪|医患纠纷|随军家属|刑满释放|危化品|燃气管道|水库|灾害|火灾|极端天气|安保|保畅|调犯|失信|被执行人|法律援助|矛盾排查|涉案|电话卡|银行卡|冻结时序/;
+        return dualProto(
+          filterProto(localProto('teams-central', 'councilor'),
+            function (scene) {
+              var isSecGen = /^政务院秘书长/.test(scene[0]);
+              if (crole === 'police') return !isSecGen;
+              return isSecGen || !polRe.test(scene[0]);
+            }, 'councilor:' + crole),
+          lineChiefProto(concLine, 'central'),
+          '政务委员', crole === 'police' ? '公安部部长' : '政务院秘书长');
+      }
+      return null;
+    }
+    return null;
   };
 
   /* 接管时清理旧供给未结件（旧档中途接管/同月换岗不混供）：机制件
@@ -904,13 +1185,23 @@
   }
   MC.purgeLegacySupplyForScene = function (core, profile, proto) {
     if (!proto) return [];
+    /* 双池两边都算本座位供给；过滤池连 filter 一起比对，换分口
+     * （组织部长抽到宣传件的旧档）未结别口件清退不串供。 */
+    var allowed = {};
+    (proto.parts ? proto.parts.map(function (pt) { return pt.proto; })
+      : [proto]).forEach(function (p) {
+        allowed[p.line + '/' + p.key] = p.filter || null;
+      });
     return purgeSupply(core, profile, function (m) {
-      return m.channel !== 'scene-lib' ||
-        !m.sceneLib || m.sceneLib.proto !== proto.key;
+      /* 原型 key 跨线/跨池同名（county-chief、staff、secretary），
+       * 必须连 line/座位池一起比对，换线换池旧件不串供。 */
+      if (m.channel !== 'scene-lib' || !m.sceneLib) return true;
+      var k = m.sceneLib.line + '/' + m.sceneLib.proto;
+      if (!(k in allowed)) return true;
+      return !!allowed[k] && m.sceneLib.filter !== allowed[k];
     }, '场景库接管本座位供给，旧供给事项移交承办单位');
   };
-  /* 离开场景库座位（同镇社会事务办→经济发展办等画像 id 不变）时，
-   * 未结场景件随交接移交，不留在新座位收件箱混供。 */
+  /* 离开场景库座位时，未结场景件随交接移交，不留在新座位混供。 */
   MC.purgeSceneSupplyForLegacy = function (core, profile) {
     return purgeSupply(core, profile, function (m) {
       return m.channel === 'scene-lib';

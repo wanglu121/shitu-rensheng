@@ -84,7 +84,7 @@ const county = { band: 'county', place: '青山县' };
   ok(a && b && a.key === b.key, '内设正副同池 ' + (a && a.key));
   ok(a.scenes.length >= 120, '内设合并池≥120 实得' + a.scenes.length);
 }
-/* 县委书记：6+2，班子 v2 联动件混入 */
+/* 县委书记：6+2，县班子座位池书记原型接管定额供给（不混供） */
 {
   const ctx = mkState('county-party-secretary',
     Object.assign({}, county, { deptName: '青山县委', title: '县委书记',
@@ -92,9 +92,20 @@ const county = { band: 'county', place: '青山县' };
   if (MC.ensureTeam) MC.ensureTeam(ctx.core, ctx.profile);
   const { meetings, matters } = agendaOf(ctx);
   eq(meetings.length, 2, '书记2会议 实得' + meetings.length);
-  ok(matters.length <= 6, '书记事项≤6 实得' + matters.length);
-  ok(matters.some(m => m.sceneLib && m.sceneLib.local),
-    '班子 v2 联动件进箱');
+  eq(matters.length, 6, '书记事项定额6 实得' + matters.length);
+  ok(matters.every(m => m.channel !== 'scene-lib' ||
+    (m.sceneLib && ((m.sceneLib.local &&
+     m.sceneLib.line === 'teams-county' && m.sceneLib.proto === 'secretary') ||
+     (m.sceneLib.line === 'npc' && m.sceneLib.identity === 'concurrent')))),
+    '书记场景件主池出自县班子座位池书记原型、兼职池出自民大');
+  const secMain = matters.filter(m => m.channel === 'scene-lib' &&
+    m.sceneLib.identity === 'main').length;
+  const secConc = matters.filter(m => m.channel === 'scene-lib' &&
+    m.sceneLib.identity === 'concurrent').length;
+  ok(secMain > secConc && secConc >= 1,
+    '书记兼民大主任双池主多兼少（主' + secMain + '/兼' + secConc + '）');
+  ok(matters.filter(m => m.channel === 'scene-lib').length >= 4,
+    '书记座位池件为主供给');
 }
 /* 面板效应写回：构造带 panelEffect 选项定案后 flush 落账 */
 {

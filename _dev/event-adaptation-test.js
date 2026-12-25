@@ -88,6 +88,7 @@ SEEDS.forEach(seed => {
   const profiles = {};   /* 座位 → 画像 id */
   const lineSets = {};   /* 座位 → 清单条线集合 */
   const kinds = {};      /* 座位 → 来源集合 */
+  const pools = {};      /* 座位 → 场景库池集合（seedId 前缀） */
   const cats = {};       /* 座位 → 分类集合 */
   const budgets = {};    /* 座位 → 亲办额度 */
 
@@ -101,6 +102,10 @@ SEEDS.forEach(seed => {
     profiles[seat.tag] = profile.id;
     lineSets[seat.tag] = uniq(agendaItems(s).map(i => i.seedLine).filter(Boolean));
     kinds[seat.tag] = uniq(agendaItems(s).map(i => i.inboxSourceKind));
+    pools[seat.tag] = uniq(agendaItems(s).map(i => {
+      const m = /^scene-(teams-county|teams-city|teams-province|teams-central|township|street|[a-z]+)-/.exec(i.seedId || '');
+      return m ? m[1] : null;
+    }).filter(Boolean));
     cats[seat.tag] = uniq(agendaItems(s).map(i => i.category));
     budgets[seat.tag] = s.monthEvents.attentionBudget;
 
@@ -157,10 +162,16 @@ SEEDS.forEach(seed => {
   ok(new Set(mcaSeats.concat(govSeats, supSeats).map(t => lineSets[t].join('+'))).size >= 3,
     '三类画像的清单条线集合必须互不相同');
 
-  /* E：来源分化 —— 班子/属地/中央口径的来源只出现在对应画像 */
-  ok(kinds['县长'].indexOf('team-meeting') >= 0 && kinds['市民政局长'].indexOf('team-meeting') < 0,
-    '班子会议来源（team-meeting）只应出现在县长画像');
-  ok(kinds['镇长'].indexOf('team-meeting') >= 0, '镇长（属地主官）也应有班子会议来源');
+  /* E：来源分化 —— 座位池接管（2026-12-25）：县长/镇长普通供给
+   * 只出各自座位池场景件，会议走定额会议，旧班子/村社拼接停供；
+   * 分化看池与原型，不再看旧来源名。 */
+  ok(pools['县长'].join() === 'teams-county' && pools['镇长'].join() === 'township',
+    '县长/镇长场景件只出各自座位池（县长=' + pools['县长'] + ' 镇长=' + pools['镇长'] + '）');
+  ok(kinds['县长'].indexOf('quota-meeting') >= 0 &&
+     kinds['镇长'].indexOf('quota-meeting') >= 0 &&
+     kinds['县长'].indexOf('team-meeting') < 0 &&
+     kinds['镇长'].indexOf('team-meeting') < 0,
+    '班子会议走定额会议，旧 team-meeting 停供');
   /* 民政场景库接管（2026-12-23）：民政部司长与县民政局长普通供给
    * 都只出 scene-lib，旧状态驱动（含 state-central-state）停供。 */
   ok(kinds['部委司长'].indexOf('scene-lib') >= 0 &&
@@ -168,10 +179,13 @@ SEEDS.forEach(seed => {
      !kinds['部委司长'].some(k => /^(state-|fresh-seed|nonline-)/.test(k)) &&
      !kinds['县民政局长'].some(k => /^(state-|fresh-seed|nonline-)/.test(k)),
     '民政座位普通供给由场景库接管，旧状态/种子/非条线停供');
-  ok(kinds['镇长'].indexOf('grassroots-cadre') >= 0 && kinds['县民政局长'].indexOf('grassroots-cadre') < 0,
-    '村社干部来源（grassroots-cadre）只应出现在属地画像');
-  ok(new Set(SEATS.map(x => kinds[x.tag].join('+'))).size >= 3,
-    '不同画像的清单来源集合必须分化（当前 ' + SEATS.map(x => x.tag + '=[' + kinds[x.tag].join(',') + ']').join(' | ') + '）');
+  ok(kinds['镇长'].indexOf('grassroots-cadre') < 0 &&
+     kinds['县民政局长'].indexOf('grassroots-cadre') < 0 &&
+     !kinds['镇长'].some(k => /^(state-|fresh-seed|nonline-)/.test(k)) &&
+     !kinds['县长'].some(k => /^(state-|fresh-seed|nonline-)/.test(k)),
+    '座位池接管后旧村社/状态/种子/非条线拼接对镇长县长停供');
+  ok(new Set(SEATS.map(x => pools[x.tag].join('+') + '|' + kinds[x.tag].join('+'))).size >= 3,
+    '不同画像的清单池/来源集合必须分化（当前 ' + SEATS.map(x => x.tag + '=[' + pools[x.tag].join(',') + '|' + kinds[x.tag].join(',') + ']').join(' | ') + '）');
 
   /* F：分类分化 —— 会议类只出现在班子/属地画像 */
   ok(cats['县长'].indexOf('meeting') >= 0, '县长画像的清单应有会议类事项');

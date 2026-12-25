@@ -1232,11 +1232,15 @@
     var month = Math.max(1, core.month || 1);
     var created = [];
     var counts = I.dualOpenCounts(core, profile);
+    /* 定额口径下双重身份只剩中央非四原型席位（地方双重已由座位池
+     * 接管）：事项6+会议2，条线3/交叉1之外班子事项须2件（会议
+     * 另由定额补额到2场），故中央班子目标 mix.team+1。 */
+    var teamTarget = dual.mix.team + (dual.teamKind === 'central' ? 1 : 0);
     /* 班子事务：每月一次会议（常委/政府班子/列席）+ 成员诉求/交办。 */
     var openMeeting = I.openMatters(core).some(function (m) {
       return m.meeting && m.meeting.topic && MC.identityClassOf(core, m) === 'team';
     });
-    if (counts.team < dual.mix.team && !openMeeting) {
+    if (counts.team < teamTarget && !openMeeting) {
       var kind = dual.teamKind;
       var topicPool = I.meetingTopicsFor(kind);
       var wantGov = ['exec','viceStanding','policeVice','viceAgri','viceSocial','viceUrban','govOffice','govDeputySec','vp1','vp2','vp3','vp4','govSecGen'].indexOf(dual.role) >= 0 ||
@@ -1269,7 +1273,7 @@
       if (meeting) { created.push(meeting); counts.team += 1; }
     }
     var guard = 0;
-    while (counts.team < dual.mix.team && guard < 6) {
+    while (counts.team < teamTarget && guard < 6) {
       guard += 1;
       var demand = I.createTeamDemandMatter(core, profile, dual, guard);
       if (!demand) continue;
@@ -1281,6 +1285,17 @@
       var cross = I.createCrossMatter(core, profile, dual, guard);
       if (!cross) continue;
       created.push(cross); counts.cross += 1;
+    }
+    /* 中央双重：交叉件若是会议形态，会占掉定额会议的一个名额，
+     * 事项格随之少一件（6事项+2会议变5+2）；补一件班子诉求
+     * 把事项格补回6，会议仍是2场。 */
+    if (dual.teamKind === 'central' &&
+        I.openMatters(core).some(function (m) {
+          return m.createdMonth === month && MC.isMeetingMatter(m) &&
+            MC.identityClassOf(core, m) === 'cross';
+        })) {
+      var extraDemand = I.createTeamDemandMatter(core, profile, dual, 9);
+      if (extraDemand) { created.push(extraDemand); counts.team += 1; }
     }
     /* 村/社区干部实体事项每月占1个条线槽位（会议外协调），
      * 非条线渠道每3月占1个条线槽位：3/2/1构成不变。 */

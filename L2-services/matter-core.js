@@ -784,6 +784,9 @@ matters: [], projects: []
       nonLine: I.clone(spec.nonLine || null),
       stateDriven: I.clone(spec.stateDriven || null),
       sceneLib: I.clone(spec.sceneLib || null),
+      /* 联动标注（条件标签/条件原文/效应原文/禀赋快照）：场景库
+       * 供给写入，定案与面板写回读它；白名单漏掉会静默丢标注。 */
+      linkage: I.clone(spec.linkage || null),
       org: I.clone(spec.org || null),
       centralScale: I.clone(spec.centralScale || null)
     };

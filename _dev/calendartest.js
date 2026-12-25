@@ -82,6 +82,10 @@ var live = E.newRun(20261103);
 var months = 0, crossYear = 0, leapFeb = 0, auditBad = [];
 for (var m = 0; m < 40 && !live.over; m++) {
   var beforeY = live.date.y, beforeM = live.date.m;
+  /* 真实玩家路径先办当月件（含必办）再进月；必办未办会按设计
+   * 挡住进月，闲置 40 个月测的不是日历而是阻断。 */
+  if (ST.view && ST.view.events && ST.view.events.autoPlay)
+    ST.view.events.autoPlay(live, 'good');
   E.nextMonth(live);
   months++;
   if (live.date.m === 1 && beforeM === 12) crossYear++;

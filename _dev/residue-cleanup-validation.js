@@ -51,6 +51,24 @@ for (const [k, input] of Object.entries(CHIEFS)) {
   console.log(k, 'meetings', meet.length, 'topMeetingOpt', JSON.stringify(top), 'npc', JSON.stringify(npc));
   assert(top[1] <= 25, k + ' 会议选项最高频仍过高 ' + top[1]);
 }
+/* 座位池接管（2026-12-25）后班子主官与高配普通供给只出
+ * 场景件（高配下级主官主池+上级班子兼职池），状态驱动 NPC
+ * 行动形态在保留旧供给的中央非四原型席位上验。 */
+for (const input of [
+  { line: 'org', band: 'central', kind: 'chief', scope: 'department', sys: 'party', title: '中央组织部长' },
+  { line: 'prop', band: 'central', kind: 'chief', scope: 'department', sys: 'party', title: '中央宣传部长' },
+  { line: 'united', band: 'central', kind: 'chief', scope: 'department', sys: 'party', title: '中央统战部长' },
+  { line: 'court', band: 'central', kind: 'chief', scope: 'department', sys: 'court', title: '最高人民法院院长' },
+  { line: 'npc', band: 'central', kind: 'deputy', scope: 'department', sys: 'peoplecongress', title: '全国民大常委会副主任' }
+]) {
+  /* 不同处置策略改变班子关系账，NPC 形态随关系分化（放风/串联/
+   * 撂挑子只在关系恶化时出现），四策略都跑才验得全形态。 */
+  for (const strat of ['robust', 'aggressive', 'harmonious', 'delay']) {
+    capture(input, 60, strat).rows.forEach(r => {
+      if (r.npc) npcAll[r.npc] = (npcAll[r.npc] || 0) + 1;
+    });
+  }
+}
 console.log('NPC forms total', JSON.stringify(npcAll), 'kinds', Object.keys(npcAll).length);
 assert(Object.keys(npcAll).length >= 8, 'NPC行动形态不足8种');
 // aggressive 量级

@@ -4,7 +4,9 @@
  * 硬校验后生成 L5-content/scene-v2-{gov,party,organ,local}.js。
  * 挂载：ST.content.sceneV2 = { lineId: { prototypes: [
  *   { key, name, band, role, scenes: [[标题, 正文, [[选项, 回执]×4], 条件, 效应], ...] }
- * ] } }，lineId 用游戏 36 线 id。
+ * ] } }，部门条线 lineId 用游戏 36 线 id；乡镇/街道/各级班子/中央
+ * 不是部门条线，按座位池挂 township/street/teams-{county,city,
+ * province,central}，不进条线注册（wang 2026-12-25 纠正）。
  * 占位符仅 {人名}{地名}{数字}，运行时换。任一校验失败：打印全部错误、退出非 0、不写文件。
  * 用法：node _dev/scene-lib-v2/build-v2.js
  */
@@ -15,12 +17,16 @@ const path = require('path');
 const SRC_DIR = __dirname;
 const OUT_DIR = path.join(__dirname, '..', '..', 'L5-content');
 
-/* 文件 -> { lineId, group, kind }。kind 决定原型槽位表（顺序即 ## 标题顺序，逐槽核对标题关键词）。
- * line:       县/市/省/中央 × 经办/内设正副职/部门副职/部门正职，16 原型 × 6 件
- * enterprise: 县/市/省/中央 × 副职/正职（power/tobacco 无经办与内设），8 原型 × 6 件
- * local:      科员/办公室正副职/班子副职/班子正职（township/street），4 原型 × 12 件
- * teams:      普通常委/政府副职/专职副书记/政府正职/书记，5 原型 × 12 件
- * teamsCentral: 政务委员/副总理/总理/中央书记，4 原型 × 12 件
+/* 文件 -> { lineId, group, kind, scenesPer? }。kind 决定原型槽位表
+ * （顺序即 ## 标题顺序，逐槽核对标题关键词）；scenesPer 为每原型
+ * 硬件数（座位池扩库后按定额口径：科员月4、负责人月6+1会议、
+ * 班子月6+2会议，件数撑月数见 matter-scene.js 供给账）。
+ * line:       县/市/省/中央 × 经办/内设正副职/部门副职各 6 件、部门正职 12 件（薄池扩）
+ * enterprise: 县/市/省/中央 × 副职 6 件/正职 12 件（power/tobacco 无经办与内设）
+ * local:      科员/各办中心主任副主任/委员会成员（township 3 原型 × 120 件，
+ *             street 3 原型 × 60 件）
+ * teams:      普通常委/政府副职/专职副书记/政府正职/书记，5 原型 × 60 件
+ * teamsCentral: 政务委员/副总理/总理/中央书记，4 原型 × 120 件
  */
 const FILES = [
   // gov
@@ -45,13 +51,13 @@ const FILES = [
   { file: 'court.md', lineId: 'court', group: 'organ', kind: 'line' },
   { file: 'procuratorate.md', lineId: 'proc', group: 'organ', kind: 'line' },
   { file: 'minda.md', lineId: 'npc', group: 'organ', kind: 'line' },
-  // local
-  { file: 'township.md', lineId: 'township', group: 'local', kind: 'local' },
-  { file: 'street.md', lineId: 'street', group: 'local', kind: 'local' },
-  { file: 'teams-county.md', lineId: 'teams-county', group: 'local', kind: 'teams', band: 'county' },
-  { file: 'teams-city.md', lineId: 'teams-city', group: 'local', kind: 'teams', band: 'city' },
-  { file: 'teams-province.md', lineId: 'teams-province', group: 'local', kind: 'teams', band: 'province' },
-  { file: 'teams-central.md', lineId: 'teams-central', group: 'local', kind: 'teamsCentral', band: 'central' },
+  // local（座位池，非部门条线）
+  { file: 'township.md', lineId: 'township', group: 'local', kind: 'local', scenesPer: [120, 120, 192] },
+  { file: 'street.md', lineId: 'street', group: 'local', kind: 'local', scenesPer: [60, 60, 96] },
+  { file: 'teams-county.md', lineId: 'teams-county', group: 'local', kind: 'teams', band: 'county', scenesPer: 60 },
+  { file: 'teams-city.md', lineId: 'teams-city', group: 'local', kind: 'teams', band: 'city', scenesPer: 60 },
+  { file: 'teams-province.md', lineId: 'teams-province', group: 'local', kind: 'teams', band: 'province', scenesPer: 60 },
+  { file: 'teams-central.md', lineId: 'teams-central', group: 'local', kind: 'teamsCentral', band: 'central', scenesPer: [156, 120, 120, 120] },
 ];
 
 const BANDS = ['county', 'city', 'province', 'central'];
@@ -72,7 +78,7 @@ function slotsFor(spec) {
     for (const band of BANDS) {
       for (const role of roles) {
         slots.push({
-          key: `${band}-${role}`, band, role, scenesPer: 6,
+          key: `${band}-${role}`, band, role, scenesPer: role === 'chief' ? 12 : 6,
           headingOk: spec.kind === 'line'
             ? (h) => BAND_KW[band].test(h) && ROLE_KW[role](h)
             : (h) => BAND_KW[band].test(h) && (role === 'deputy' ? /副/.test(h) : !/副/.test(h)),
@@ -84,12 +90,13 @@ function slotsFor(spec) {
   if (spec.kind === 'local') {
     const defs = [
       ['staff', /^科员/],
-      ['inner', /^办公室正副职/],
-      ['team-deputy', /^班子副职/],
-      ['team-chief', /^班子正职/],
+      ['inner', /^各办中心主任副主任/],
+      ['team', /委员会成员/],
     ];
-    return defs.map(([role, re]) => ({
-      key: role, band: spec.lineId, role, scenesPer: 12, headingOk: (h) => re.test(h),
+    return defs.map(([role, re], i) => ({
+      key: role, band: spec.lineId, role,
+      scenesPer: Array.isArray(spec.scenesPer) ? spec.scenesPer[i] : spec.scenesPer,
+      headingOk: (h) => re.test(h),
     }));
   }
   if (spec.kind === 'teams') {
@@ -100,8 +107,10 @@ function slotsFor(spec) {
       ['gov-chief', /^政府正职/],
       ['secretary', /^书记$/],
     ];
-    return defs.map(([role, re]) => ({
-      key: role, band: spec.band, role, scenesPer: 12, headingOk: (h) => re.test(h),
+    return defs.map(([role, re], i) => ({
+      key: role, band: spec.band, role,
+      scenesPer: Array.isArray(spec.scenesPer) ? spec.scenesPer[i] : spec.scenesPer,
+      headingOk: (h) => re.test(h),
     }));
   }
   if (spec.kind === 'teamsCentral') {
@@ -111,8 +120,10 @@ function slotsFor(spec) {
       ['premier', /^总理$/],
       ['secretary', /^中央书记/],
     ];
-    return defs.map(([role, re]) => ({
-      key: role, band: spec.band, role, scenesPer: 12, headingOk: (h) => re.test(h),
+    return defs.map(([role, re], i) => ({
+      key: role, band: spec.band, role,
+      scenesPer: Array.isArray(spec.scenesPer) ? spec.scenesPer[i] : spec.scenesPer,
+      headingOk: (h) => re.test(h),
     }));
   }
   throw new Error(`未知 kind: ${spec.kind}`);
@@ -129,6 +140,8 @@ const BANNED = [
   ['党委', /党委/],
   ['党组', /党组/],
   ['国务院', /国务院/],
+  ['政协', /政协/],
+  ['残联', /残联/],
   ['港澳台', /港澳台|香港|澳门|台湾/],
   ['人大', /人大(?![多家伙])/],
   ['党', /党/],
@@ -233,13 +246,17 @@ function parseFile(spec, errors) {
       if (!proto) { errors.push(`${where(ln)}: ### 出现在 ## 原型之前`); return; }
       finishScene(ln);
       const no = Number(m[1]);
-      // 件号两种口径并存：每原型从 1 重排，或全文件连续编号。
-      // 硬校验：原型内严格 +1 递增，且全文件首件为 1（缺件/重号靠此与件数双查）。
+      // 件号口径并存：每原型从 1 重排、全文件连续编号，或样本件号
+      // 保留后扩库件号续排（teams-city/province 原型内 12 跳 61）。
+      // 硬校验：全文件首件为 1；原型内件号严格递增（teams 允许跳号，
+      // 其余严格 +1），缺件/重号靠件数+标题唯一+递增三查。
       if (proto.scenes.length === 0 && prototypes.length === 0 && no !== 1) {
         errors.push(`${where(ln)}: 全文件首件号应为 1，实际 ${no}`);
       }
-      if (proto.lastNo !== undefined && no !== proto.lastNo + 1) {
-        errors.push(`${where(ln)}: [${proto.name}] 件号应为 ${proto.lastNo + 1}，实际 ${no}`);
+      if (proto.lastNo !== undefined &&
+          (spec.kind === 'teams' ? no <= proto.lastNo : no !== proto.lastNo + 1)) {
+        errors.push(`${where(ln)}: [${proto.name}] 件号应为 ${proto.lastNo + 1}` +
+          `${spec.kind === 'teams' ? ' 起严格递增' : ''}，实际 ${no}`);
       }
       proto.lastNo = no;
       scene = { no, title: m[2], bodyLines: [], options: [], cond: null, effect: null, lineNo: ln };
@@ -344,7 +361,7 @@ function main() {
     out.push(` * 从 _dev/scene-lib-v2/{${specs.map((s) => s.file.replace(/\.md$/, '')).join(',')}}.md 生成，勿手改。`);
     out.push(' * ST.content.sceneV2[lineId].prototypes[].scenes[] =');
     out.push(' * [标题,正文,[[选项,回执]×4],条件,效应]，占位符 {人名}{地名}{数字} 运行时换。');
-    out.push(` * 本文件：${specs.length} 线 ${protoCount} 原型 ${sceneCount} 件。 */`);
+    out.push(` * 本文件：${specs.length} ${group === 'local' ? '座位池' : '线'} ${protoCount} 原型 ${sceneCount} 件。 */`);
     out.push('(function (ST) {');
     out.push("  'use strict';");
     out.push('  var C = ST.content = ST.content || {};');
@@ -365,7 +382,7 @@ function main() {
     out.push('');
     const outPath = path.join(OUT_DIR, `scene-v2-${group}.js`);
     fs.writeFileSync(outPath, out.join('\n'), 'utf8');
-    console.log(`scene-v2-${group}.js: ${specs.length} 线 ${protoCount} 原型 ${sceneCount} 件 ${fs.statSync(outPath).size} 字节`);
+    console.log(`scene-v2-${group}.js: ${specs.length} ${group === 'local' ? '座位池' : '线'} ${protoCount} 原型 ${sceneCount} 件 ${fs.statSync(outPath).size} 字节`);
   }
   console.log(`合计：${FILES.length} 文件 ${totalScenes} 件，校验全部通过。`);
 }

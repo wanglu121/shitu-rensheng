@@ -4,9 +4,10 @@
  * _dev/scene-lib-test.js —— 民政场景库接线回归（2026-12-23）
  * ----------------------------------------------------------------------------
  * 1. 数据：27 原型 × 60 件、每件 4 选项带回执、占位符只有三类；
- * 2. 座位映射：27 原型真实落岗（postpath.candidate）逐一命中对应原型；
- *    负例（乡镇经济发展办、街道社会事务办、财政局长、副县长、入常
- *    民政局长）不命中，旧供给不变；
+ * 2. 座位映射：民政条线原型真实落岗（postpath.candidate）逐一命中；
+ *    乡镇座位 2026-12-25 起由乡镇座位池接管（科员/各办中心主任
+ *    副主任原型，不再按民政对口内设抽件），分管副县长由县班子
+ *    政府副职原型接管；入常民政局长（非常委席位构造）不命中；
  * 3. 接管：乡镇科员/县民政局长/市民政局科长/省民政厅厅长/民政部处长
  *    各跑 12 个月，普通收件箱只出 scene-lib（+处置回报/项目节点等
  *    机制件），旧拼接供给（fresh-seed、state、nonline、team、
@@ -87,8 +88,8 @@ function protoKeyOf(s) {
 
 /* ---- 2. 27 原型映射 ---- */
 var SEATS = [
-  ['town-staff', { band: 'town', lv: 0, sys: 'gov', kind: 'staff', dept: '人民政府', title: '科员', inner: '社会事务办公室' }],
-  ['town-social-chief', { band: 'town', lv: 2, sys: 'gov', kind: 'inner', dept: '人民政府', title: '主任', inner: '社会事务办公室' }],
+  ['staff', { band: 'town', lv: 0, sys: 'gov', kind: 'staff', dept: '人民政府', title: '科员', inner: '社会事务办公室' }],
+  ['inner', { band: 'town', lv: 2, sys: 'gov', kind: 'inner', dept: '人民政府', title: '主任', inner: '社会事务办公室' }],
   ['county-mca-staff', { band: 'county', lv: 0, sys: 'gov', kind: 'staff', dept: '县民政局', title: '科员' }],
   ['county-mca-inner', { band: 'county', lv: 2, sys: 'gov', kind: 'inner', dept: '县民政局', title: '股长' }],
   ['county-mca-deputy', { band: 'county', lv: 3, sys: 'gov', kind: 'deputy', dept: '县民政局', title: '副局长' }],
@@ -121,13 +122,14 @@ SEATS.forEach(function (pair, i) {
 });
 /* 负例 */
 eq(protoKeyOf(land(2001, { band: 'town', lv: 0, sys: 'gov', kind: 'staff',
-  dept: '人民政府', title: '科员', inner: '经济发展办公室' })), null,
-  '乡镇经济发展办科员不命中');
+  dept: '人民政府', title: '科员', inner: '经济发展办公室' })), 'staff',
+  '乡镇经济发展办科员命中乡镇座位池科员原型');
 eq(protoKeyOf(land(2002, { band: 'county', lv: 4, sys: 'gov', kind: 'chief',
   dept: '县财政局', title: '局长', line: 'fin' })), 'county-fin-chief',
   '县财政局长命中财政库（2026-12-24 第一批接线）');
 eq(protoKeyOf(land(2003, { band: 'county', lv: 5, sys: 'gov', kind: 'deputy',
-  dept: '人民政府', title: '副县长' })), null, '分管副县长（跨线）不命中');
+  dept: '人民政府', title: '副县长' })), 'gov-deputy+county-edu-chief',
+  '分管副县长双池：政府副职主池+分管首线兼职池');
 eq(protoKeyOf(land(2004, { band: 'county', lv: 4, sys: 'gov', kind: 'chief',
   dept: '县民政局', title: '局长', standing: true })), null,
   '入常民政局长（双重身份）不命中');
@@ -208,19 +210,19 @@ RUN_SEATS.forEach(function (pair, si) {
     }).map(function (x) { return x.inboxSourceKind; });
   }
   ok(ordinaryKinds().indexOf('scene-lib') >= 0,
-    '乡镇社会事务办科员同月初始供给为场景库');
+    '乡镇科员同月初始供给为座位池场景库');
   town.post.org.mid = '经济发展办公室';
   ST.svc.gen.monthly(town);
   var econKinds = ordinaryKinds();
-  ok(econKinds.indexOf('scene-lib') < 0 &&
-     econKinds.some(function (k) { return OLD_KINDS.test(k); }),
-    '同镇调经济发展办后场景件清退、旧供给恢复 ' + econKinds.join(','));
+  ok(econKinds.filter(function (k) { return k === 'scene-lib'; }).length >= 4 &&
+     !econKinds.some(function (k) { return OLD_KINDS.test(k); }),
+    '同镇调经济发展办后仍由乡镇座位池供给 ' + econKinds.join(','));
   town.post.org.mid = '社会事务办公室';
   ST.svc.gen.monthly(town);
   var socialKinds = ordinaryKinds();
   ok(socialKinds.filter(function (k) { return k === 'scene-lib'; }).length >= 4 &&
      !socialKinds.some(function (k) { return OLD_KINDS.test(k); }),
-    '同镇调回社会事务办后场景库重新接管 ' + socialKinds.join(','));
+    '同镇调回社会事务办后座位池继续供给 ' + socialKinds.join(','));
 })();
 
 /* ---- 4. 去重与循环 ---- */

@@ -25,7 +25,7 @@ function bucket(kind) {
   return k;
 }
 
-var cnt = {}, raw = {}, allSame = 0, months = 0, briefings = 0;
+var cnt = {}, raw = {}, allSame = 0, months = 0, briefings = 0, dupMonths = 0;
 for (var seed = 1; seed <= 12; seed++) {
   var s = ST.rt.engine.newRun(seed, {});
   if (s.entry) ST.svc.entry.accept(s);
@@ -33,7 +33,7 @@ for (var seed = 1; seed <= 12; seed++) {
     ST.rt.engine.nextMonth(s);
     if (s.pendingOffer && ST.rt.engine.resolvePending) ST.rt.engine.resolvePending(s, 'best');
     var items = (s.monthEvents && s.monthEvents.items) || [];
-    var seen = {}, n = 0;
+    var seen = {}, n = 0, tplSeen = {}, dup = false;
     items.forEach(function (it) {
       if (it.incident) return;
       if (it.tplId === 'core2.briefing' || it.inbox === false) { briefings++; return; }
@@ -42,9 +42,12 @@ for (var seed = 1; seed <= 12; seed++) {
       var b = bucket(kind);
       cnt[b] = (cnt[b] || 0) + 1;
       seen[b] = 1;
+      if (tplSeen[it.tplId]) dup = true;
+      tplSeen[it.tplId] = 1;
       n++;
     });
     if (n > 1 && Object.keys(seen).length === 1) allSame++;
+    if (dup) dupMonths++;
     months++;
   }
 }
@@ -61,9 +64,14 @@ console.log('  大类分布: ' + JSON.stringify(cnt) +
 console.log('  原始来源: ' + JSON.stringify(raw));
 
 ok(tot > 0 && maxPct < 68, '任一来源大类不压倒性（<68%）', maxBucket + ' ' + maxPct.toFixed(1) + '%');
-/* 科员定额4件全由场景库接管，整月同源是接管设计而非供给单一。 */
-ok(allSame / months < 0.15, '整月同源月份受控（<15%，科员场景库接管）',
+/* 座位池/场景库接管（2026-12-25）后科员定额4件全出成品场景，
+ * 整月同源（inboxSourceKind 同为 scene-lib）是接管设计本身，
+ * 不再是供给单一的证据；单调与否改看同月是否重复同一件
+ * （tplId 重复）与来源大类是否仍多类在供。整月同源率只报数。 */
+console.log('  整月同源率（接管口径，仅报数）: ' +
   (allSame / months * 100).toFixed(1) + '% (' + allSame + '/' + months + ')');
+ok(dupMonths / months < 0.05, '同月重复同一件月份受控（<5%）',
+  (dupMonths / months * 100).toFixed(1) + '% (' + dupMonths + '/' + months + ')');
 ok(Object.keys(cnt).length >= 4, '来源大类至少四类在供', Object.keys(cnt).join(','));
 ok(briefings > 0, '简报已排除在收件箱来源外', String(briefings));
 
