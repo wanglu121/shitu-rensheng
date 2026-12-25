@@ -34,10 +34,60 @@
   var MC = ST.svc.matterCore = ST.svc.matterCore || {};
   var I = MC._i = MC._i || {};
 
-  function sceneLib() {
-    return (ST.content && ST.content.sceneMca) || null;
+  /* 多线注册表（2026-12-24 wang 批准15线接线）：线 id 与 salary
+   * DEPT_LINES 一致；content 为 L5-content/scene-<line>.js 挂载名，
+   * 库未加载的线不接管（旧供给不变），逐批上线不混供。townInner
+   * 为乡镇原型内设名（乡镇/街道整体单独做，此处仅部门线在乡镇的
+   * 派出/对口座位，与民政社会事务办同口径）。 */
+  var SCENE_LINES = {
+    mca: { content: 'sceneMca', dept: /民政/, townInner: /社会事务办公室/,
+      resource: '民政专项资金' },
+    fin: { content: 'sceneFin', dept: /财政/, townInner: /经济发展办公室/,
+      resource: '财政资金' },
+    housing: { content: 'sceneHousing', dept: /住房|住建/,
+      townInner: /经济发展办公室|村镇建设|建设办公室/, resource: '住建专项资金' },
+    edu: { content: 'sceneEdu', dept: /教育/, townInner: /中心校|教育办公室/,
+      resource: '教育专项资金' },
+    health: { content: 'sceneHealth', dept: /卫生健康|卫健/,
+      townInner: /社会事务办公室|卫生院|卫生办公室/, resource: '卫生健康专项资金' },
+    hrss: { content: 'sceneHrss', dept: /人力资源|人社/,
+      townInner: /人社所|劳动保障/, resource: '就业社保专项资金' },
+    dev: { content: 'sceneDev', dept: /发展改革|发改/, townInner: /经济发展办公室/,
+      resource: '发改专项资金' },
+    tech: { content: 'sceneTech', dept: /技术发展/, townInner: /经济发展办公室/,
+      resource: '技术发展专项资金' },
+    natres: { content: 'sceneNatres', dept: /自然资源/, townInner: /自然资源所|国土所/,
+      resource: '自然资源专项资金' },
+    transport: { content: 'sceneTransport', dept: /交通运输/,
+      townInner: /经济发展办公室|交通管理站|交管站/, resource: '交通专项资金' },
+    agri: { content: 'sceneAgri', dept: /农业农村/, townInner: /农业农村服务中心|农技站/,
+      resource: '农业专项资金' },
+    water: { content: 'sceneWater', dept: /水利/, townInner: /水利站/,
+      resource: '水利专项资金' },
+    mee: { content: 'sceneMee', dept: /生态环境/, townInner: /综合行政执法队|环保站|生态环境/,
+      resource: '生态环境专项资金' },
+    culture: { content: 'sceneCulture', dept: /文化和旅游|文旅/,
+      townInner: /文化站|文旅/, resource: '文旅专项资金' },
+    mem: { content: 'sceneMem', dept: /应急/, townInner: /平安建设办公室|应急/,
+      resource: '应急专项资金' },
+    justice: { content: 'sceneJustice', dept: /司法/, townInner: /司法所/,
+      resource: '司法专项资金' }
+  };
+  function sceneLibFor(line) {
+    var reg = SCENE_LINES[line];
+    if (!reg || !ST.content) return null;
+    return ST.content[reg.content] || null;
   }
-  MC.sceneLibLoaded = function () { return !!sceneLib(); };
+  function sceneLib() { return sceneLibFor('mca'); }
+  MC.sceneLibLoaded = function (line) {
+    return line ? !!sceneLibFor(line)
+      : Object.keys(SCENE_LINES).some(function (l) { return sceneLibFor(l); });
+  };
+  MC.sceneLinesLoaded = function () {
+    return Object.keys(SCENE_LINES).filter(function (l) {
+      return sceneLibFor(l);
+    });
+  };
 
   /* ---- 座位 → 原型映射 ----
    * 判定字段：band + line/inner + title（职务名是座位身份真源，lv 只作
@@ -47,29 +97,37 @@
    * 副处长5/处长6/副厅长7/厅长8；部经办0-2/副科长3/科长4/副处长5/
    * 处长6/副司长7/司长8/副部长9/部长10；乡镇科员0-1/社会事务办
    * 主任2。市/省/部科员·四主·二主共用「经办」原型（角色矩阵口径）。 */
-  var TITLE_TO_KEY = {
-    town: { staff: 'town-staff', '主任': 'town-social-chief' },
-    county: { staff: 'county-mca-staff', '股长': 'county-mca-inner',
-      '副局长': 'county-mca-deputy', '局长': 'county-mca-chief' },
-    city: { staff: 'city-mca-staff', '副科长': 'city-mca-inner-deputy',
-      '科长': 'city-mca-inner', '副局长': 'city-mca-deputy',
-      '局长': 'city-mca-chief' },
-    province: { staff: 'province-mca-staff',
-      '副科长': 'province-mca-inner-deputy', '科长': 'province-mca-inner',
-      '副处长': 'province-mca-division-deputy',
-      '处长': 'province-mca-division', '副厅长': 'province-mca-deputy',
-      '厅长': 'province-mca-chief' },
-    central: { staff: 'central-mca-staff',
-      '副科长': 'central-mca-inner-deputy', '科长': 'central-mca-inner',
-      '副处长': 'central-mca-division-deputy',
-      '处长': 'central-mca-division',
-      '副司长': 'central-mca-bureau-deputy', '司长': 'central-mca-bureau',
-      '副部长': 'central-mca-deputy', '部长': 'central-mca-chief' }
+  /* 原型 key 形如 <band>-<line>-<role>（民政乡镇两原型为历史 key
+   * town-staff/town-social-chief，旧档已用账不改名）。 */
+  var TITLE_TO_ROLE = {
+    town: { staff: 'staff', '主任': 'chief', '所长': 'chief', '站长': 'chief', '校长': 'chief' },
+    county: { staff: 'staff', '股长': 'inner',
+      '副局长': 'deputy', '局长': 'chief', '副主任': 'deputy', '主任': 'chief' },
+    city: { staff: 'staff', '副科长': 'inner-deputy',
+      '科长': 'inner', '副局长': 'deputy', '局长': 'chief',
+      '副主任': 'deputy', '主任': 'chief' },
+    province: { staff: 'staff',
+      '副科长': 'inner-deputy', '科长': 'inner',
+      '副处长': 'division-deputy', '处长': 'division',
+      '副厅长': 'deputy', '厅长': 'chief',
+      '副主任': 'deputy', '主任': 'chief' },
+    central: { staff: 'staff',
+      '副科长': 'inner-deputy', '科长': 'inner',
+      '副处长': 'division-deputy', '处长': 'division',
+      '副司长': 'bureau-deputy', '司长': 'bureau',
+      '副部长': 'deputy', '部长': 'chief',
+      '副主任': 'deputy', '主任': 'chief', '副局长': 'deputy', '局长': 'chief' }
   };
+  function protoKeyFor(line, band, role) {
+    if (line === 'mca' && band === 'town')
+      return role === 'staff' ? 'town-staff' : 'town-social-chief';
+    return band + '-' + line + '-' + role;
+  }
   var STAFF_TITLES = ['科员', '四级主任科员', '二级主任科员', '主任科员'];
   /* 长后缀先匹配，避免副局长被局长吞掉。 */
   var TITLE_SUFFIXES = ['副科长', '副处长', '副司长', '副局长', '副厅长',
-    '副部长', '科长', '处长', '司长', '局长', '厅长', '部长', '股长', '主任'];
+    '副部长', '副主任', '科长', '处长', '司长', '局长', '厅长', '部长',
+    '股长', '主任', '所长', '站长', '校长'];
 
   function titleKeyOf(profile) {
     var title = String(profile.title || '')
@@ -87,8 +145,7 @@
   }
 
   MC.scenePrototypeFor = function (profile) {
-    var lib = sceneLib();
-    if (!lib || !profile) return null;
+    if (!profile) return null;
     /* 双重身份/高配/入常/班子席位不是部门内原型，旧供给不变。 */
     if (profile.standing || profile.gaopei || profile.teamRole ||
         profile.idle) return null;
@@ -97,16 +154,34 @@
     var sys = profile.sys || profile.system;
     if (sys && sys !== 'gov') return null;
     var band = profile.band;
-    var table = TITLE_TO_KEY[band];
+    var table = TITLE_TO_ROLE[band];
     if (!table) return null;
+    var line = null;
     if (band === 'town') {
-      /* 乡镇原型只认社会事务办公室（经济发展/综合治理/平安建设办科员
-       * 与主任不在民政库内）；街道 band=county/platform=street 不命中。 */
+      /* 乡镇原型只认该线乡镇内设（民政社会事务办/财政所/司法所等）；
+       * 街道 band=county/platform=street 不命中，乡镇整体单独做。 */
       if (profile.platform && profile.platform !== 'township') return null;
-      if (!/社会事务办公室/.test(profile.inner || '')) return null;
+      var inner = profile.inner || '';
+      if (profile.line && SCENE_LINES[profile.line] &&
+          SCENE_LINES[profile.line].townInner &&
+          SCENE_LINES[profile.line].townInner.test(inner) &&
+          sceneLibFor(profile.line)) line = profile.line;
+      /* 共享内设名（经济发展办=财政/住建、社会事务办=民政/卫生）
+       * 无 line 时只认民政历史口径，通用乡镇座位不被条线库吞掉；
+       * 乡镇整体单独做时再定分流。 */
+      var lines = line ? [] : ['mca'];
+      for (var li = 0; li < lines.length; li++) {
+        var reg = SCENE_LINES[lines[li]];
+        if (reg.townInner && reg.townInner.test(inner) &&
+            sceneLibFor(lines[li])) { line = lines[li]; break; }
+      }
+      if (!line) return null;
     } else {
-      if (profile.line !== 'mca') return null;
-      if (!/民政/.test(profile.deptName || profile.dept || '')) return null;
+      line = profile.line;
+      var reg2 = SCENE_LINES[line];
+      if (!reg2 || !sceneLibFor(line)) return null;
+      if (!reg2.dept.test(profile.deptName || profile.dept || ''))
+        return null;
     }
     var tkey = titleKeyOf(profile);
     if (!tkey || !table[tkey]) return null;
@@ -114,13 +189,19 @@
     var kind = profile.kind;
     if (kind) {
       var want = tkey === 'staff' ? ['staff', 'clerk'] :
-        /^副(局长|厅长|部长)$/.test(tkey) ? ['deputy', 'exec'] :
-        /^(局长|厅长|部长)$/.test(tkey) ? ['chief'] : ['inner'];
+        /^副(局长|厅长|部长|主任)$/.test(tkey) ? ['deputy', 'exec'] :
+        /^(局长|厅长|部长)$/.test(tkey) ? ['chief'] :
+        /^(主任|所长|站长|校长)$/.test(tkey) ? ['chief', 'inner'] :
+        ['inner'];
       if (want.indexOf(kind) < 0) return null;
     }
-    var key = table[tkey];
+    var key = protoKeyFor(line, band, table[tkey]);
+    var lib = sceneLibFor(line);
     var proto = lib.prototypes.filter(function (p) { return p.key === key; })[0];
-    return proto || null;
+    if (!proto) return null;
+    proto = Object.create(proto);
+    proto.line = line;
+    return proto;
   };
 
   /* ---- 选项策略分类（效果映射） ----
@@ -266,6 +347,17 @@
       ? ST.svc.entity.nameAt(core.seed || 20261218,
           'scene|' + seedId + '|' + month, 0)
       : '王秀英';
+    /* 库文称呼是老{人名}/小{人名}，占位符在称呼里只该填姓——填全名
+     * 上屏成「老王秀英」。老与裸{人名}同人（同姓），小是另一人
+     * （attempt 1 的姓），免得承租人与运营公司同名同姓。 */
+    var surname = ST.svc.entity && ST.svc.entity.surnameAt
+      ? ST.svc.entity.surnameAt(core.seed || 20261218,
+          'scene|' + seedId + '|' + month, 0)
+      : '王';
+    var surname2 = ST.svc.entity && ST.svc.entity.surnameAt
+      ? ST.svc.entity.surnameAt(core.seed || 20261218,
+          'scene|' + seedId + '|' + month, 1)
+      : '李';
     var stems = placeStems(core, profile);
     var stem0 = stems[rng.int(stems.length)];
     var stem1 = stems.filter(function (s) { return s !== stem0; })[0] || stem0;
@@ -293,6 +385,8 @@
           stem0 + '$1、' + stem1)
         .replace(/(转到|分到|送到|调到|邻近|另一个)\{地名\}/g, '$1' + stem1)
         .replace(/\{地名\}/g, stem0)
+        .replace(/老\{人名\}/g, '老' + surname)
+        .replace(/小\{人名\}/g, '小' + surname2)
         .replace(/\{人名\}/g, person)
         /* 单位只认明确量词表（长词优先），不能贪吃后文——
          * 「订旅馆{数字}间住{数字:3-5}晚」若按任意 4 字捕获，
@@ -319,6 +413,7 @@
   MC.ensureSceneSupply = function (core, profile, proto) {
     proto = proto || MC.scenePrototypeFor(profile);
     if (!proto) return [];
+    if (!proto.line) proto.line = 'mca';
     var month = Math.max(1, core.month || 1);
     var supplyKey = month + '|' + profile.id + '|scene|' + proto.key;
     if (core.supplyKey === supplyKey) return [];
@@ -344,7 +439,8 @@
     /* 排序：抽取次数少优先（未抽完不复用），同次数最近抽取早优先，
      * 哈希 tiebreak 带属地（同座位不同属地顺序不同，平调不重洗）。 */
     var order = proto.scenes.map(function (scene, i) {
-      var seedId = 'scene-mca-' + proto.key + '-' + (i + 1);
+      var seedId = (proto.line === 'mca' ? 'scene-mca-' : 'scene-') +
+        proto.key + '-' + (i + 1);
       var entry = used[seedId] || { count: 0, last: 0 };
       return { scene: scene, no: i + 1, seedId: seedId,
         count: entry.count || 0, last: entry.last || 0,
@@ -372,15 +468,15 @@
         title: filled.title, body: filled.body,
         source: 'scene-lib', channel: 'scene-lib',
         inboxSourceKind: 'scene-lib', kind: 'matter',
-        sceneLib: { line: 'mca', proto: proto.key, protoName: proto.name,
+        sceneLib: { line: proto.line, proto: proto.key, protoName: proto.name,
           no: pick.no },
         seat: { profileId: profile.id, platform: profile.platform,
           system: profile.system || profile.sys, seat: profile.seat,
           band: profile.band, affairBand: profile.affairBand,
-          line: 'mca', scope: profile.scope,
+          line: proto.line, scope: profile.scope,
           jurisdiction: profile.jurisdiction },
         seatProfileId: profile.id, seatProfile: I.clone(profile),
-        seedLine: 'mca', portfolioLine: 'mca', topic: filled.title,
+        seedLine: proto.line, portfolioLine: proto.line, topic: filled.title,
         place: pp.place,
         actors: [
           { role: 'responsible-seat', name: profile.title },
@@ -388,11 +484,12 @@
         ],
         context: { object: I.shortNounText(filled.title, 12),
           sticking: '处置口径待定',
-          resource: (profile.resources && profile.resources[0]) || '民政专项资金',
+          resource: (profile.resources && profile.resources[0]) ||
+            (SCENE_LINES[proto.line] || {}).resource || '专项资金',
           opponent: filled.placeStem + '相关单位',
           decisionObject: filled.title, deadlineText: '本月内',
-          form: 'scene-mca-' + proto.key, domain: 'mca-scene' },
-        conflictKey: 'mca-scene|' + proto.key + '|' + pick.no,
+          form: 'scene-' + proto.key, domain: proto.line + '-scene' },
+        conflictKey: proto.line + '-scene|' + proto.key + '|' + pick.no,
         skeletonKey: 'scene|' + proto.key,
         weight: scale >= 4 ? 2 : 1,
         urgency: 55 + Math.floor(h * 30),
@@ -405,7 +502,7 @@
       I.recordRepetition(core, matter);
       core.supplyLog = core.supplyLog || [];
       core.supplyLog.push({ month: month, profileId: profile.id,
-        seedId: pick.seedId, seedLine: 'mca', supplyClass: 'scene-lib',
+        seedId: pick.seedId, seedLine: proto.line, supplyClass: 'scene-lib',
         proto: proto.key, fresh: true });
       created.push(matter);
     }
