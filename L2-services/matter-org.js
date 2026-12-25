@@ -710,6 +710,10 @@
    * 调用）：表决通过才任命，缓议/未过空缺保留、下轮会议再议
    * 或组织部再考察；任命不刷绩效，质量半年后核验进政绩。 */
   MC.afterOrgMeeting = function (core, matter, option, outcome) {
+    /* 主动人事（一方点人发起）：写回名册图谱，不走空缺提名账。 */
+    if (matter.org.action && ST.svc.orgRoster &&
+        ST.svc.orgRoster.applyAction)
+      return ST.svc.orgRoster.applyAction(core, matter, outcome);
     var cands = matter.org.candidates;
     var chosen = cands.filter(function (x) {
       return x.id === option.orgCandidateId; })[0] ||
@@ -827,7 +831,9 @@
     core.resultLog.push({ month: month, matterId: matter.id,
       seedId: matter.seedId, title: matter.meeting.topic.title,
       outcome: 'meeting-' + outcome,
-      label: matter.org.appointedName
+      label: matter.org.outcome === 'dismissed'
+        ? matter.org.appointedName + '免职，' + matter.org.vacancy.post + '空出'
+        : matter.org.appointedName
         ? matter.org.appointedName + '任' + matter.org.vacancy.post
         : matter.meeting.name + outcomeText,
       detail: voteText });

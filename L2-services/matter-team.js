@@ -1393,7 +1393,9 @@
     core.resultLog = core.resultLog || [];
     core.resultLog.push({ month: month, matterId: matter.id, seedId: matter.seedId,
       title: topic.title, outcome: 'meeting-' + outcome,
-      label: matter.org && matter.org.appointedName
+      label: matter.org && matter.org.outcome === 'dismissed'
+        ? matter.org.appointedName + '免职，' + matter.org.vacancy.post + '空出'
+        : matter.org && matter.org.appointedName
         ? matter.org.appointedName + '任' + matter.org.vacancy.post
         : matter.meeting.name + outcomeText,
       detail: voteText });

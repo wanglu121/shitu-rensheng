@@ -24,6 +24,8 @@ const suites = [
   'scene-lib-test',
   /* 纵向组织玩法：分层/空缺/常委会表决/一方写回/半年核验 */
   'org-play-test',
+  /* 一方名册与主动组织：座位口径/配比/三指标/权限/月一次/表决写回 */
+  'org-roster-test',
   'career-iteration-test',
   'justice-review-test','promotion-metrics-test','promotionflow-test','senior-vacancy-test',
   'lifecycle-boundaries-test','foundation-alignment-test','foundation-system-test','global-system-test',

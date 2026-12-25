@@ -3154,7 +3154,7 @@
     var scroller = root && root.querySelector('.workspace-content');
     var oldTab = curTab();
     /* 一方默认地区：每次从别的页切进来都回到「地区」段。 */
-    if (t === 'local' && oldTab !== 'local') localSubTab = 'place';
+    if (t === 'local' && oldTab !== 'local') localSubTab = null;
     /* 切回事件页收起撤销条。 */
     if (t === 'events' && oldTab !== 'events' && V.events && V.events.enterPage) V.events.enterPage();
     if (scroller) pageScroll[oldTab] = scroller.scrollTop;
@@ -5165,42 +5165,524 @@
     return part === 'dept' ? localDeptLeadersCard() : localRegionCard();
   }
 
-  /* 一方页（A版）：地区 / 人物 / 部门 三段，默认地区，
-   * 一屏只看一段，不再地方+部门+人物整页堆叠。切 tab 只换本卡 body，
-   * 不整页 render；页内进月/办结重建保留子 tab，从别的页切入由 setTab 重置地区。 */
-  function localPageCard() {
-    /* 去卡里套卡：外层不再是 card、也不重复「一方」标题（工作区头已有），
-     * 只留子 tab 行 + 内容；内容面样式由 CSS 给 .local-body/.local-inner。 */
-    var card = h('div', 'local-page');
-    var tabs = h('div', 'arch-tabs local-tabs');
+  /* ==== 一方重设计（2026-12-25 wang 定稿）：按座位分段 tab、部门人物合一。
+   * 地方盘子只常委/政府正副职；全地区名册+候选人池只五人小组；
+   * 其余只所在班子+管理范围。人物三指标，点开半屏三按钮主动人事。 ==== */
+  var localSysTab = 'gov';
+  function orgView() {
+    return ST.svc.orgRoster ? ST.svc.orgRoster.build(S) : null;
+  }
+  function orgMeter(label, v) {
+    var wrap = h('span', 'org-meter');
+    wrap.appendChild(h('span', 'org-meter-k', label));
+    var track = h('span', 'org-meter-track');
+    var fill = h('i');
+    fill.style.width = Math.max(0, Math.min(100, v || 0)) + '%';
+    fill.className = v >= 70 ? 'hi' : v >= 45 ? 'mid' : 'lo';
+    track.appendChild(fill);
+    wrap.appendChild(track);
+    wrap.appendChild(h('b', 'org-meter-v', String(v == null ? '—' : v)));
+    return wrap;
+  }
+  function orgPersonRow(view, p) {
+    var row = h('button', 'org-person' + (p.isPlayer ? ' is-player' : ''));
+    row.type = 'button';
+    row.appendChild(h('span', 'org-avatar',
+      cleanVisible((p.name || '？').slice(0, 1))));
+    var main = h('span', 'org-person-main');
+    var hd = h('span', 'org-person-hd');
+    hd.appendChild(h('b', null, cleanVisible(p.name + (p.isPlayer ? '（你）' : ''))));
+    hd.appendChild(h('span', 'org-person-title', cleanVisible(p.title)));
+    if (p.relLabel) hd.appendChild(h('span', 'ui-chip', cleanVisible(p.relLabel)));
+    main.appendChild(hd);
+    main.appendChild(h('span', 'org-person-unit',
+      cleanVisible(p.unit + (p.current ? ' · 现任' + p.current : '') +
+        (p.portfolio ? ' · ' + p.portfolio : ''))));
+    if (!p.isPlayer) {
+      var ind = h('span', 'org-indicators');
+      ind.appendChild(orgMeter('能力', p.ability));
+      ind.appendChild(orgMeter('好感', p.favor));
+      ind.appendChild(h('span', 'org-faction ' +
+        (p.faction === '本土派' ? 'local' : 'reform'),
+        cleanVisible(p.faction)));
+      main.appendChild(ind);
+    } else {
+      main.appendChild(h('span', 'org-faction ' +
+        (p.faction === '本土派' ? 'local' : 'reform'),
+        cleanVisible(p.faction)));
+    }
+    row.appendChild(main);
+    row.appendChild(h('span', 'org-chev', '›'));
+    row.addEventListener('click', function () { openOrgPerson(view, p); });
+    return row;
+  }
+  function orgPersonList(view, people) {
+    var wrap = h('div', 'org-people');
+    var seen = {};
+    (people || []).filter(function (p) {
+      if (!p || p.vacant) return false;
+      var k = p.id;
+      if (seen[k]) return false;
+      seen[k] = 1; return true;
+    }).forEach(function (p) { wrap.appendChild(orgPersonRow(view, p)); });
+    if (!wrap.children.length)
+      wrap.appendChild(h('p', 'ui-empty', '暂无名册。'));
+    return wrap;
+  }
+  function orgUnitCard(view, u) {
+    var det = h('details', 'org-unit');
+    var sum = h('summary');
+    var left = h('span', 'org-unit-main');
+    left.appendChild(h('b', 'org-unit-name', cleanVisible(u.name)));
+    var chiefText = u.chiefVacant ? '正职空缺'
+      : u.chief.title + ' ' + u.chief.name;
+    var vac = [];
+    if (u.chiefVacant) vac.push('正职空缺 1');
+    if (u.deputyVacant) vac.push('副职空缺 ' + u.deputyVacant);
+    var sub = h('span', 'org-unit-sub');
+    sub.appendChild(document.createTextNode(cleanVisible(
+      chiefText + ' · 副职 ' + u.deputyCount + ' 人')));
+    if (vac.length) {
+      sub.appendChild(document.createTextNode(' · '));
+      sub.appendChild(h('span', 'org-vacant', vac.join(' · ')));
+    }
+    left.appendChild(sub);
+    sum.appendChild(left);
+    sum.appendChild(h('span', 'org-chev', '›'));
+    det.appendChild(sum);
+    var body = h('div', 'org-unit-body');
+    body.appendChild(orgPersonList(view,
+      [u.chief].concat(u.deputies)));
+    det.appendChild(body);
+    return det;
+  }
+  function orgUnitList(view, units) {
+    var wrap = h('div', 'org-units');
+    (units || []).forEach(function (u) {
+      wrap.appendChild(orgUnitCard(view, u));
+    });
+    if (!wrap.children.length)
+      wrap.appendChild(h('p', 'ui-empty', '暂无单位名册。'));
+    return wrap;
+  }
+  function openOrgPerson(view, p) {
+    var OR = ST.svc.orgRoster;
+    var sh = sheet(cleanVisible(p.name + ' · ' + p.title), { form: 'half' });
+    function draw() {
+      sh.body.innerHTML = '';
+      sh.body.appendChild(h('p', 'org-sheet-unit',
+        cleanVisible(p.unit + (p.current ? ' · 现任' + p.current : '') +
+          (p.portfolio ? ' · ' + p.portfolio : '') +
+          (p.origin ? ' · ' + p.origin : ''))));
+      if (!p.isPlayer) {
+        var ind = h('div', 'org-sheet-indicators');
+        ind.appendChild(orgMeter('能力', p.ability));
+        ind.appendChild(orgMeter('好感度', p.favor));
+        ind.appendChild(h('span', 'org-faction ' +
+          (p.faction === '本土派' ? 'local' : 'reform'),
+          cleanVisible(p.faction)));
+        sh.body.appendChild(ind);
+      }
+      var actions = OR ? OR.actionsFor(view, p) : [];
+      if (!actions.length) return;
+      var row = h('div', 'org-action-row');
+      var names = { transfer: '调换', dismiss: '免职', promote: '提拔' };
+      actions.forEach(function (act) {
+        var b = mkBtn(act === 'dismiss' ? 'warn' : 'primary', names[act]);
+        b.disabled = !!view.initiatedThisMonth;
+        b.addEventListener('click', function () {
+          if (act === 'dismiss') {
+            confirmSheet('免职' + p.name,
+              '免去' + p.name + '的' + p.unit + p.title +
+              '职务，会议多一个事项表决，通过才生效。确定发起？',
+              function () { doInitiate(p, act, null, sh); },
+              { yesText: '会议加一个事项' });
+          } else {
+            drawTargets(act);
+          }
+        });
+        row.appendChild(b);
+      });
+      sh.body.appendChild(row);
+      if (view.initiatedThisMonth)
+        sh.body.appendChild(h('p', 'org-action-note',
+          '本月已发起 · 主动发起人事一个月只能一次，下月可再发起'));
+    }
+    function drawTargets(act) {
+      var OR2 = ST.svc.orgRoster;
+      var targets = OR2.targetsFor(view, p, act);
+      sh.body.innerHTML = '';
+      sh.body.appendChild(h('p', 'org-sheet-unit',
+        cleanVisible((act === 'transfer' ? '调换到同级空缺岗位'
+          : '提拔到高一级空缺岗位') + '，选岗位后会议多一个事项表决')));
+      if (!targets.length) {
+        sh.body.appendChild(h('p', 'ui-empty',
+          act === 'transfer' ? '当前没有同级空缺岗位。'
+            : '当前没有高一级空缺岗位。'));
+      }
+      targets.forEach(function (t) {
+        var b = mkBtn('ghost', cleanVisible(t.label), 'wide org-target');
+        b.addEventListener('click', function () {
+          confirmSheet((act === 'transfer' ? '调换' : '提拔') + p.name,
+            '拟' + (act === 'transfer' ? '调换' : '提拔') + p.name +
+            '任' + t.unit + t.title + '，会议多一个事项表决，通过才生效。确定发起？',
+            function () { doInitiate(p, act, t.id, sh); },
+            { yesText: '会议加一个事项' });
+        });
+        sh.body.appendChild(b);
+      });
+      var back = mkBtn('ghost', '返回', 'wide');
+      back.addEventListener('click', draw);
+      sh.body.appendChild(back);
+    }
+    function doInitiate(person, act, targetId, sheetInst) {
+      var r = ST.svc.orgRoster.initiate(S, person.id, act, targetId);
+      if (ST.view.toast) ST.view.toast(r.msg);
+      if (r.ok) {
+        sheetInst.close();
+        scheduleSave();
+        render({ animate: false });
+      }
+    }
+    draw();
+    return sh;
+  }
+  function localPlaceCard() {
+    var card = h('div', 'local-inner-plain');
+    var PN0 = ST.svc.panel;
+    var region = PN0 && PN0.regionInfo ? PN0.regionInfo(S)
+      : { band: (S.post && S.post.band) || 'county', place: '' };
+    var place = region.place;
+    var MC = ST.svc.matterCore;
+    var pp = MC && MC.placeProfileFor ? MC.placeProfileFor(
+      { place: place, band: region.band }) : null;
+    if (place) {
+      card.appendChild(h('div', 'estate-kicker', '你主政/任职的这一方'));
+      card.appendChild(h('div', 'local-place-big', cleanVisible(place)));
+    }
+    var PN = ST.svc.panel;
+    if (PN && PN.statBand && S.panels) {
+      var bandEl = h('div', 'stat-band');
+      PN.statBand(S).forEach(function (c) {
+        var cell = h('div', 'stat-cell');
+        cell.appendChild(h('div', 'n', c.name));
+        cell.appendChild(h('div', 'v',
+          Math.round(c.value).toLocaleString('zh-CN') + c.unit));
+        if (c.delta != null) {
+          var up = c.delta >= 0;
+          var good = up === c.goodWhenUp;
+          cell.appendChild(h('div', 'd ' + (c.key === 'debtRatio' && up && c.value > 100
+            ? 'warn' : good ? 'good' : 'bad'),
+            (up ? '▲' : '▼') + (c.deltaLabel || '同比') + ' ' + (up ? '+' : '') +
+            Math.round(c.delta) + (c.deltaUnit || '%')));
+        }
+        bandEl.appendChild(cell);
+      });
+      card.appendChild(bandEl);
+    }
+    if (pp) {
+      card.appendChild(h('p', 'ld-flavor',
+        cleanVisible(pp.place + '以' + pp.industry + '立身，' + pp.fiscal + '；' +
+        pp.weakness + '是短板，' + pp.baggage + '压着账。班子' +
+        (pp.cohesion >= 60 ? '磨合较顺' : pp.cohesion >= 50 ? '各有主张' : '磨合吃紧') +
+        '，' + pp.strength + '是拿得出手的底子。')));
+    }
+    if (!place && !pp)
+      card.appendChild(h('p', 'ui-empty', '当前岗位暂无地区数据。'));
+    return card;
+  }
+  function orgRosterTab(view) {
+    var wrap = h('div', 'org-roster');
+    var fc = view.factionCounts;
+    var total = Math.max(1, fc['本土派'] + fc['改革派']);
+    var fcard = h('div', 'org-faction-card');
+    var fhd = h('div', 'org-faction-hd');
+    fhd.appendChild(h('b', null, '派系格局'));
+    fhd.appendChild(h('span', null,
+      '本土派 ' + fc['本土派'] + ' 人 · 改革派 ' + fc['改革派'] + ' 人'));
+    fcard.appendChild(fhd);
+    var bar = h('div', 'org-faction-bar');
+    var fill = h('i');
+    fill.style.width = Math.round(fc['本土派'] / total * 100) + '%';
+    bar.appendChild(fill);
+    fcard.appendChild(bar);
+    fcard.appendChild(h('p', 'org-faction-note',
+      '当前空缺 ' + view.vacancyCount + ' 处 · 你属' + view.player.faction));
+    wrap.appendChild(fcard);
+    var search = h('input', 'org-search');
+    search.type = 'search';
+    search.placeholder = '在名册内搜人或单位';
+    search.setAttribute('aria-label', '在名册内搜人或单位');
+    wrap.appendChild(search);
+    var tabs = h('div', 'org-sys-tabs');
     tabs.setAttribute('role', 'tablist');
-    tabs.setAttribute('aria-label', '一方展示内容');
-    card.appendChild(tabs);
-    var body = h('div', 'local-body');
-    card.appendChild(body);
-    var defs = [['place', '地区'], ['people', '人物'], ['dept', '部门']];
+    var body = h('div', 'org-sys-body');
     var btns = {};
-    function show(key) {
-      localSubTab = key;
-      defs.forEach(function (d) {
-        var on = d[0] === key;
-        btns[d[0]].classList.toggle('on', on);
-        btns[d[0]].setAttribute('aria-selected', on ? 'true' : 'false');
+    function showSys(key) {
+      localSysTab = key;
+      view.systems.forEach(function (sys) {
+        if (btns[sys.key]) {
+          btns[sys.key].classList.toggle('on', sys.key === key);
+          btns[sys.key].setAttribute('aria-selected',
+            sys.key === key ? 'true' : 'false');
+        }
       });
       body.innerHTML = '';
-      var inner = key === 'people' ? peopleCard(true) : localDeptCard(key);
-      inner.classList.add('local-inner');
-      body.appendChild(inner);
+      var sys = view.systems.filter(function (x) { return x.key === key; })[0] ||
+        view.systems[0];
+      if (!sys) return;
+      if (sys.team.length) {
+        body.appendChild(h('h3', 'ui-section-title',
+          cleanVisible(sys.name + '班子 · ' + sys.team.length + ' 人')));
+        body.appendChild(orgPersonList(view, sys.team));
+      }
+      body.appendChild(h('h3', 'ui-section-title',
+        '部门 · ' + sys.units.length + ' 个单位'));
+      body.appendChild(orgUnitList(view, sys.units));
     }
-    defs.forEach(function (d) {
-      var b = h('button', 'chip', d[1]);
+    view.systems.forEach(function (sys) {
+      var b = h('button', 'org-sys-tab');
       b.type = 'button';
       b.setAttribute('role', 'tab');
-      b.addEventListener('click', function () { show(d[0]); });
-      btns[d[0]] = b;
+      var sysLabel = { committee: '委员会', gov: '政府', npc: '民大',
+        court: '法院', proc: '检察院', superv: '监察院' }[sys.key] || sys.name;
+      b.appendChild(h('span', null, cleanVisible(sysLabel)));
+      b.appendChild(h('small', null, sys.units.length + ' 个单位'));
+      b.addEventListener('click', function () { showSys(sys.key); });
+      btns[sys.key] = b;
       tabs.appendChild(b);
     });
-    show(defs.some(function (d) { return d[0] === localSubTab; }) ? localSubTab : 'place');
+    wrap.appendChild(tabs);
+    wrap.appendChild(body);
+    search.addEventListener('input', function () {
+      var q = search.value.trim();
+      if (!q) { showSys(localSysTab); return; }
+      body.innerHTML = '';
+      var hits = [];
+      view.systems.forEach(function (sys) {
+        sys.team.forEach(function (p) {
+          if ((p.name + p.title + p.unit).indexOf(q) >= 0) hits.push(p);
+        });
+        sys.units.forEach(function (u) {
+          [u.chief].concat(u.deputies).forEach(function (p) {
+            if (p && !p.vacant &&
+                (p.name + p.title + p.unit).indexOf(q) >= 0) hits.push(p);
+          });
+        });
+      });
+      body.appendChild(h('h3', 'ui-section-title',
+        '搜索结果 · ' + hits.length + ' 人'));
+      body.appendChild(orgPersonList(view, hits));
+    });
+    showSys(view.systems.some(function (x) { return x.key === localSysTab; })
+      ? localSysTab : (view.systems[1] ? view.systems[1].key : 'committee'));
+    return wrap;
+  }
+  function orgCandidateTab(view) {
+    var wrap = h('div', 'org-candidates');
+    [['local', '本地候选'], ['external', '外地候选']].forEach(function (g) {
+      var list = view.candidates.filter(function (c) { return c.pool === g[0]; });
+      wrap.appendChild(h('h3', 'ui-section-title',
+        g[1] + ' · ' + list.length + ' 人'));
+      wrap.appendChild(orgPersonList(view, list));
+    });
+    return wrap;
+  }
+  function orgSelfPerson(view) {
+    return { id: 'player', name: S.name || '你', title: view.player.title,
+      unit: view.player.deptName, faction: view.player.faction,
+      isPlayer: true, vacant: false };
+  }
+
+  /* 一方页（2026-12-25 定稿）：按座位出 tab，够不着的段不出现。
+   * 五人小组：地方盘子/全地区名册/候选人池；常委与政府正副职：
+   * 地方盘子/所在班子/分管范围；部门正副职：单位班子/科室；
+   * 内设与科员：只有所在科室一段（无 tab）。 */
+  function localPageCard() {
+    var card = h('div', 'local-page');
+    var view = orgView();
+    if (!view) { /* 服务缺席兜底：旧三段 */
+      var fb = peopleCard(true);
+      fb.classList.add('local-inner');
+      card.appendChild(fb);
+      return card;
+    }
+    var P = view.player;
+    var defs = [];
+    function sysTeam(key) {
+      var sys = view.systems.filter(function (x) { return x.key === key; })[0];
+      return sys ? sys.team : [];
+    }
+    function sysUnits(key) {
+      var sys = view.systems.filter(function (x) { return x.key === key; })[0];
+      return sys ? sys.units : [];
+    }
+    function ownSystemKey() {
+      var found = 'gov';
+      view.systems.forEach(function (sys) {
+        if (sys.units.some(function (u) {
+          return view.ownUnit && u.id === view.ownUnit.id;
+        })) found = sys.key;
+      });
+      if (/人民法院$/.test(P.deptName)) return 'court';
+      if (/人民检察院$/.test(P.deptName)) return 'proc';
+      if (/监察院$|纪律检查委员会$/.test(P.deptName)) return 'superv';
+      if (/民大/.test(P.deptName)) return 'npc';
+      return found;
+    }
+    if (P.showPlace) defs.push(['place', '地方盘子', function () {
+      return localPlaceCard();
+    }]);
+    if (P.five) {
+      defs.push(['roster', '全地区名册', function () {
+        return orgRosterTab(view);
+      }]);
+      defs.push(['candidates', '候选人池', function () {
+        return orgCandidateTab(view);
+      }]);
+    } else if (P.isStaff || P.isInner) {
+      var innerName = view.band === 'central' ? '所在司'
+        : view.band === 'province' ? '所在处'
+        : view.band === 'city' ? '所在科' : '所在股';
+      defs.push(['section', innerName, function () {
+        var people = [];
+        var sec = view.innerUnits[0];
+        if (P.isStaff) {
+          if (sec) { people.push(sec.chief); people = people.concat(sec.deputies); }
+          people.push(orgSelfPerson(view));
+          people = people.concat(view.colleagues);
+        } else if (P.isInnerDeputy) {
+          if (sec) people.push(sec.chief);
+          people.push(orgSelfPerson(view));
+          people = people.concat(view.colleagues.slice(0, 3));
+        } else {
+          if (view.ownUnit && view.ownUnit.deputies[0])
+            people.push(view.ownUnit.deputies[0]);
+          people.push(orgSelfPerson(view));
+          if (sec) people = people.concat(sec.deputies);
+          people = people.concat(view.colleagues.slice(0, 3));
+        }
+        var wrap = h('div', 'local-inner-plain');
+        wrap.appendChild(h('p', 'people-seat',
+          cleanVisible(P.deptName + ' · ' + P.title)));
+        wrap.appendChild(orgPersonList(view, people));
+        return wrap;
+      }]);
+    } else if (P.role && (view.band === 'town' || view.band === 'street')) {
+      defs.push(['team', view.band === 'town' ? '乡镇班子' : '街道班子',
+        function () { return orgPersonList(view, sysTeam('committee')); }]);
+      var townUnits = sysUnits('gov');
+      if (['secretary', 'head'].indexOf(P.role) >= 0)
+        defs.push(['units', view.band === 'town' ? '全镇办公室' : '各办公室',
+          function () { return orgUnitList(view, townUnits); }]);
+      else if (view.managedUnits.length)
+        defs.push(['managed', '我分管的办公室', function () {
+          return orgUnitList(view, view.managedUnits);
+        }]);
+    } else if (P.role && (P.standing || P.govMember)) {
+      /* 常委/政府正副职（非五人）：所在班子 + 分管/本部门。 */
+      if (P.standing && P.govMember) {
+        defs.push(['standing', '常委会班子', function () {
+          return orgPersonList(view, sysTeam('committee'));
+        }]);
+        defs.push(['govteam', '政府班子', function () {
+          return orgPersonList(view, sysTeam('gov'));
+        }]);
+      } else if (P.standing) {
+        defs.push(['standing',
+          view.band === 'town' ? '镇委员会' : view.band === 'street'
+            ? '街道工委会' : '常委会班子', function () {
+            return orgPersonList(view, sysTeam('committee'));
+          }]);
+      } else {
+        defs.push(['govteam', '政府班子', function () {
+          return orgPersonList(view, sysTeam('gov'));
+        }]);
+      }
+      if (view.managedUnits.length)
+        defs.push(['managed', '我分管的部门', function () {
+          return orgUnitList(view, view.managedUnits);
+        }]);
+      else if (view.ownUnit && !P.govMember)
+        defs.push(['ownunit', '本部门', function () {
+          var wrap = h('div', 'local-inner-plain');
+          wrap.appendChild(orgUnitCard(view, view.ownUnit));
+          return wrap;
+        }]);
+    } else {
+      /* 部门正副职 / 法检民大监察院正副职：单位班子 + 科室/内设。 */
+      var osk = ownSystemKey();
+      var isOrgan = ['court', 'proc', 'superv', 'npc'].indexOf(osk) >= 0 &&
+        view.ownUnit && sysUnits(osk).indexOf(view.ownUnit) < 0;
+      defs.push(['unitteam', '单位班子', function () {
+        var people = [];
+        if (isOrgan) people = sysTeam(osk).slice();
+        else if (view.ownUnit)
+          people = [view.ownUnit.chief].concat(view.ownUnit.deputies);
+        if (!people.some(function (p) { return p && p.isPlayer; }))
+          people.push(orgSelfPerson(view));
+        if (view.dispatched) people.push(view.dispatched);
+        return orgPersonList(view, people);
+      }]);
+      if (isOrgan) {
+        defs.push(['organunits',
+          osk === 'npc' ? '各工委专委会' : '本院内设', function () {
+            return orgUnitList(view, sysUnits(osk));
+          }]);
+      } else if (P.isChief) {
+        defs.push(['sections', '本单位科室', function () {
+          return orgUnitList(view, view.innerUnits.slice(0, 3));
+        }]);
+      } else if (view.managedUnits.length) {
+        defs.push(['managed', '我分管的科室', function () {
+          return orgUnitList(view, view.managedUnits.slice(0, 3));
+        }]);
+      } else if (view.innerUnits.length) {
+        defs.push(['sections', '本单位科室', function () {
+          return orgUnitList(view, view.innerUnits.slice(0, 3));
+        }]);
+      }
+    }
+    if (!defs.length) defs.push(['section', '所在班子', function () {
+      return orgPersonList(view, [orgSelfPerson(view)]);
+    }]);
+    var body = h('div', 'local-body');
+    if (defs.length > 1) {
+      var tabs = h('div', 'arch-tabs local-tabs');
+      tabs.setAttribute('role', 'tablist');
+      tabs.setAttribute('aria-label', '一方展示内容');
+      card.appendChild(tabs);
+      var btns = {};
+      defs.forEach(function (d) {
+        var b = h('button', 'chip', d[1]);
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.addEventListener('click', function () { show(d[0]); });
+        btns[d[0]] = b;
+        tabs.appendChild(b);
+      });
+      card.appendChild(body);
+      var show = function (key) {
+        localSubTab = key;
+        defs.forEach(function (d) {
+          var on = d[0] === key;
+          btns[d[0]].classList.toggle('on', on);
+          btns[d[0]].setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        body.innerHTML = '';
+        var def = defs.filter(function (d) { return d[0] === key; })[0] || defs[0];
+        var inner = def[2]();
+        inner.classList.add('local-inner');
+        body.appendChild(inner);
+      };
+      show(defs.some(function (d) { return d[0] === localSubTab; })
+        ? localSubTab : defs[0][0]);
+    } else {
+      card.appendChild(body);
+      var only = defs[0][2]();
+      only.classList.add('local-inner');
+      body.appendChild(only);
+    }
     return card;
   }
 
@@ -5459,7 +5941,7 @@
     put(assetCard, 'assets', 'estate', colR);
     /* 休整不再在家业单开卡：唯一入口是个人页健康格。 */
 
-    /* 一方：地区/人物/部门三段，默认地区（项目在事件页，考核在个人页） */
+    /* 一方：按座位分段 tab（地方盘子/名册/班子/管理范围随座位出） */
     put(localPageCard, 'local', 'local', colL);
 
     /* body 级部件：首次创建、之后原地更新（触控流畅度，见 ensureBodyParts 注释） */
@@ -6419,7 +6901,7 @@
         var ds = S.docs || [];
         if (ds.length) docViewer(ds[Math.max(0, Math.min(di, ds.length - 1))]);
       }
-      else if (op === 'people') { setTab('local'); localSubTab = 'people'; render({ animate: false }); }
+      else if (op === 'people') { setTab('local'); localSubTab = null; render({ animate: false }); }
       else if (op === 'projects') { setTab('events'); openProjects(); }
       else if (op === 'rest') openRest();
       else if (op === 'family') openFamily();

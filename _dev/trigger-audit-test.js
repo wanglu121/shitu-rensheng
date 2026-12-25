@@ -453,14 +453,21 @@ async function handlePanel(seen) {
     await closeAll();
   }
   await tab('local');
-  const localBtns = btns(document.getElementById('app'));
-  eq(localBtns.map(b => b.textContent.trim()).join('/'), '地区/人物/部门',
-    '一方三段入口齐全');
-  for (const b of localBtns) {
-    b.click(); await sleep(30);
-    ok(document.getElementById('app').textContent.length > 50,
-      '一方子页有内容：' + b.textContent.trim());
-  }
+  /* 一方按座位分段（2026-12-25 定稿）：开局科员只有所在股一段，
+   * 无地方盘子/全地区名册/候选人池入口；人物行带三指标可点开。 */
+  const localText = document.getElementById('app').textContent;
+  ok(/能力\d+好感\d+(本土派|改革派)/.test(localText),
+    '一方科员段人物三指标上屏');
+  ok(!/地方盘子|全地区名册|候选人池/.test(localText),
+    '科员一方无够不着的段');
+  const personBtn = btns(document.getElementById('app'))
+    .find(x => /能力\d+/.test(x.textContent));
+  ok(personBtn, '一方人物行可点');
+  personBtn.click(); await sleep(60);
+  ok(panels().length > 0, '人物半屏点得开：' + title(top()));
+  ok(!/调换|免职|提拔/.test(top().textContent),
+    '科员点人物无主动人事按钮');
+  await closeAll();
   /* 设置：存档/最近动态/环境音/外观/重开取消 */
   document.querySelector('[data-focus-key="settings"]').click(); await sleep(60);
   eq(title(top()), '设置', '设置屏点得开');
