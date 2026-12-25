@@ -6,6 +6,95 @@
   var MC = ST.svc.matterCore = ST.svc.matterCore || {};
   var I = MC._i = MC._i || {};
   /* ===== [MC-20] 议程装配与后果链 ===== */
+  /* 定额会议补额（2026-12-25 wang：负责人6+1、班子6+2）：现有
+   * 班子/组织会议供给先行，不足的补开本单位办公会（负责人）或
+   * 班子会议（班子成员），议题带财政盘子真数字，人事议题继续
+   * 挂既有会议不另加。科员无会议。 */
+  MC.ensureQuotaMeetings = function (core, profile, state) {
+    var quota = MC.quotaForProfile ? MC.quotaForProfile(profile) : null;
+    if (!quota || !quota.meetings) return [];
+    var month = Math.max(1, core.month || 1);
+    var openMeetings = I.openMatters(core).filter(function (m) {
+      return MC.isMeetingMatter(m) && m.seatProfileId === profile.id &&
+        m.createdMonth >= month - 0 && !m.required;
+    });
+    var need = quota.meetings - openMeetings.length;
+    if (need <= 0) return [];
+    var fv = null;
+    if (state && ST.svc.panel && ST.svc.panel.fiscalView) {
+      try { fv = ST.svc.panel.fiscalView(state); } catch (e) { fv = null; }
+    }
+    var fvIncome = fv && (fv.monthlyIncome != null ? fv.monthlyIncome
+      : fv.monthIncome);
+    var fvSurplus = fv && (fv.monthlySurplus != null ? fv.monthlySurplus
+      : fv.monthSurplus);
+    var fiscalText = fv && typeof fv.balance === 'number'
+      ? '财政余额' + fv.balance.toFixed(1) + '亿元、月收入' +
+        fvIncome.toFixed(1) + '亿元、月结余' +
+        (fvSurplus >= 0 ? '+' : '') + fvSurplus.toFixed(1) +
+        '亿元、债务率' + Math.round(fv.debtRatio) + '%。'
+      : '';
+    var topics = [
+      { key: 'quota-fiscal', domain: 'fiscal', title: '本月财政盘子与支出排序',
+        body: fiscalText + '各口子报来的支出排不下，先保工资运转还是先保项目进度，会上要定排序。' },
+      { key: 'quota-project', domain: 'project', title: '在建项目进度与投入安排',
+        body: fiscalText + '在建项目月投入与进度对不上，续投、缩规模还是分期，会上要定。' },
+      { key: 'quota-cadre', domain: 'personnel', title: '干部队伍与空缺补齐安排',
+        body: '空缺岗位与后备人选名单摆在桌上，补齐顺序与考察安排会上要定。' },
+      { key: 'quota-stability', domain: 'stability', title: '信访稳定与风险排查',
+        body: '积案与风险点逐项过，包案分工与化解时限会上要定。' }
+    ];
+    var created = [];
+    for (var i = 0; i < need; i++) {
+      var topic = topics[(month + i + openMeetings.length) % topics.length];
+      var isTeam = quota.tier === 'team';
+      var name = isTeam && I.meetingNameFor
+        ? I.meetingNameFor(profile, i % 2 ? 'gov' : 'party')
+        : (profile.deptName || profile.title || '本单位') + '办公会';
+      var matter = MC.createMatter(core, {
+        seedId: 'quota-meeting-' + month + '-' + profile.id + '-' +
+          (openMeetings.length + i),
+        title: name + '：' + topic.title, body: topic.body,
+        source: 'quota-meeting', channel: 'quota-meeting',
+        inboxSourceKind: 'quota-meeting', kind: 'matter',
+        isMeeting: true,
+        meeting: { name: name, unit: !isTeam,
+          topic: { key: topic.key + '-' + month, title: topic.title,
+            domain: topic.domain, meeting: i % 2 ? 'gov' : 'party',
+            risk: 55, quality: 0, proposerRole: 'org' } },
+        seatProfileId: profile.id, seatProfile: I.clone(profile),
+        seedLine: profile.line, topic: topic.title,
+        place: profile.place,
+        actors: [{ role: 'responsible-seat', name: profile.title }],
+        context: { object: topic.title, sticking: '排序未定',
+          resource: '会议议程', opponent: '各口子',
+          decisionObject: topic.title, deadlineText: '本月内',
+          form: 'quota-meeting', domain: topic.domain },
+        conflictKey: 'quota-meeting|' + topic.key + '|' + month,
+        skeletonKey: 'quota-meeting',
+        weight: 1, urgency: 70, impact: 60,
+        deadlineMonth: month + 1,
+        resources: { attention: 1 }, attentionCost: 1,
+        options: (I.teamOptions ? I.teamOptions('meeting',
+          { object: topic.title }) : [
+          { label: '会前沟通后上会', strategy: 'robust',
+            effects: { perf: 86, trust: 1, team: 1, rep: 1, risk: -2 } },
+          { label: '直接上会表决', strategy: 'aggressive',
+            effects: { perf: 74, trust: 1, team: -3, rep: 0, risk: 3 } },
+          { label: '专题协调后上会', strategy: 'harmonious',
+            effects: { perf: 80, trust: 1, team: 2, rep: 0, risk: -1 } },
+          { label: '暂缓上会补材料', strategy: 'delay',
+            effects: { perf: 50, trust: -2, team: 0, rep: -2, risk: 4 } }
+        ]).map(function (o) {
+          return Object.assign({}, o,
+            { label: topic.title + '，' + o.label });
+        })
+      });
+      created.push(matter);
+    }
+    return created;
+  };
+
   MC.buildAgenda = function (core, profileOrState) {
     var profile = null;
     if (profileOrState && profileOrState.post) profile = MC.seatProfileFor(profileOrState);
@@ -113,8 +202,12 @@
       else if (MC.ensureLeadershipSupply) MC.ensureLeadershipSupply(core, profile);
       if (MC.ensureTerritorialStaffSupply) MC.ensureTerritorialStaffSupply(core, profile);
     }
+    if (MC.ensureSceneLocalSupply)
+      MC.ensureSceneLocalSupply(core, profile,
+        profileOrState && profileOrState.post ? profileOrState : null);
     if (sceneProto) {
-      MC.ensureSceneSupply(core, profile, sceneProto);
+      MC.ensureSceneSupply(core, profile, sceneProto,
+        profileOrState && profileOrState.post ? profileOrState : null);
     } else if (gaopei || centralChief) {
       /* 高配与中央主官收件箱由班子供给装满，不用条线旧种子填箱
        * （主席/总理的决策对象是全国规则与排序，不是条线个案）。 */
@@ -137,11 +230,27 @@
     } else {
       MC.ensureSeedSupply(core, profile, profileOrState && profileOrState.post ? profileOrState : null);
     }
-    if (!sceneProto && MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
     /* 人事议题挂会：空缺队列挂进本月既有会议（不新增卡）；
      * 部门主官无会议供给则召开局长办公会，主官无会议排队
      * 满 1 个月召开人事专题会。须在各供给之后、装箱之前。 */
     if (MC.attachOrgMeetingAgenda) MC.attachOrgMeetingAgenda(core, profile);
+    if (MC.ensureQuotaMeetings) MC.ensureQuotaMeetings(core, profile,
+      profileOrState && profileOrState.post ? profileOrState : null);
+    /* 班子补箱在会议补额之后：补箱预算按定额总箱算，会议已占格
+     * 不再重复补会议把事项挤出装箱。 */
+    if (!sceneProto && MC.ensureLeadershipFill) MC.ensureLeadershipFill(core, profile);
+    /* 定额满箱兜底：供给仍差格时班子/属地 v2 库多抽（重复抽件
+     * 按次数均衡，不空箱）。 */
+    var quotaNow = MC.quotaForProfile ? MC.quotaForProfile(profile) : null;
+    if (quotaNow && MC.ensureSceneLocalSupply) {
+      var openNow = I.openMatters(core).filter(function (m) {
+        return !m.seatProfileId || m.seatProfileId === profile.id;
+      }).length;
+      if (openNow < quotaNow.inbox)
+        MC.ensureSceneLocalSupply(core, profile,
+          profileOrState && profileOrState.post ? profileOrState : null,
+          quotaNow.inbox - openNow);
+    }
     }
     var month = core.month;
     var routineSeed = 'routine-' + month;
@@ -240,11 +349,12 @@
      * 件数只在亲自决策时扣减。高配兼下级班子正职（如副市长兼县委
      * 书记）座位档是副职，但配比合计 8 件，按班子正职 8 选 4 装箱，
      * 不让配比被 6 件箱截断。 */
-    var budget = gaopei ? MC.PICK_SPECS['team-chief'].quota :
-      profile.attention || core.attention || 3;
+    var quotaSpec = MC.quotaForProfile ? MC.quotaForProfile(profile)
+      : MC.PICK_SPECS.leader;
+    if (gaopei) quotaSpec = MC.PICK_SPECS.team;
+    var budget = quotaSpec.quota;
     core.attention = budget;
-    var inboxSize = gaopei ? MC.PICK_SPECS['team-chief'].inbox :
-      profile.inboxSize || 6;
+    var inboxSize = quotaSpec.inbox;
     var returnCap = profile.returnCap == null ? Math.floor(inboxSize * 0.34) : profile.returnCap;
     var selected = [], selectedReturns = 0, selectedCross = 0;
     /* 分类构成约束（不做标签配额）：任一粗分类至多占半箱，
@@ -257,8 +367,13 @@
       var opts = MC.optionsForMatter(m) || [];
       return opts.map(function (o) { return o.label; }).join('|');
     }
+    var selectedMeetings = 0;
     function trySelect(m, allowReturn, allowCross, allowDupObject, allowDupOptionGroup, allowCategoryOverflow) {
       if (selected.indexOf(m) >= 0 || selected.length >= inboxSize) return false;
+      /* 会议定额封顶（负责人1/班子2/科员0），必办与人事挂会豁免；
+       * 最后一遍 allowCategoryOverflow 时放行保满箱。 */
+      if (MC.isMeetingMatter(m) && !m.required && !allowCategoryOverflow &&
+          selectedMeetings >= quotaSpec.meetings) return false;
       /* 同月选项组全同只进一件（2026-12-21 wang：点开几件选项
        * 一字不差）。供给侧已跳过同组续扫；只有候选池确实耗尽、
        * 箱子仍不满的最后一遍才放行，满箱优先于空位。 */
@@ -279,6 +394,7 @@
       if (isReturn && !allowReturn && selectedReturns >= returnCap) return false;
       if (isCross && !allowCross && selectedCross >= 1) return false;
       selected.push(m);
+      if (MC.isMeetingMatter(m)) selectedMeetings += 1;
       selectedCategory[mCategory] = (selectedCategory[mCategory] || 0) + 1;
       if (ogKey) selectedOptionGroups[ogKey] = true;
       if (objKey) selectedObjectKeys[objKey] = true;
@@ -289,7 +405,8 @@
     if (dual || gaopei) {
       /* 双重身份按 3/2/1、高配按上级/下级/交叉配比装箱：
        * 先非回报、再回报，类内按优先级；回报不冲破配比。 */
-      var mixCaps = dual ? dual.mix :
+      var mixCaps = dual ? { line: dual.mix.line,
+          team: dual.mix.team + quotaSpec.meetings, cross: dual.mix.cross } :
         { line: gaopei.mix.lower, team: gaopei.mix.upper, cross: gaopei.mix.cross };
       var selectedIdentity = { line: 0, team: 0, cross: 0 };
       function trySelectDual(m, allowReturn) {
@@ -446,6 +563,8 @@
           return selected.some(function (m) { return m.id === id; });
         }) : [],
       profileId: profile.id, profileSignature: profileSignature, attentionBudget: budget,
+      quotaTier: quotaSpec.tier, matterQuota: quotaSpec.matters,
+      meetingQuota: quotaSpec.meetings,
       inboxSize: inboxSize, inboxCount: selected.length, composition: composition,
       categoryCap: categoryCap,
       freshSeedCount: freshThisMonth,
@@ -994,6 +1113,7 @@
    * slotN 等于收件箱+简报数量（每件都须亲自办或处置）；注意力另行表达。 */
   MC.monthlySupply = function (s) {
     var core = MC.ensure(s);
+    if (MC.flushPanelQueue) MC.flushPanelQueue(s);
     if (!core.month) core.month = 1;
     var profile = MC.profileForState(s);
     core.seatProfileId = profile.id;
@@ -1079,8 +1199,29 @@
           { tier: 'good', text: '暂缓' + authObj + '，补齐条件后重议', decide: 'authorization-deferred', d: {}, core2Authorization: 'deferred' },
           { tier: 'poor', text: '否决' + authObj + '方案', decide: 'authorization-rejected', d: {}, core2Authorization: 'rejected' }
         ] : MC.optionsForMatter(matter).map(function (o) {
+          var text = o.label;
+          /* 投资选项投入账上屏（财政透明）：首投占余额比与月结余
+           * 倍数，余额撑不过直接标明，玩家能判断是不是负担。 */
+          var pe = o.panelEffect;
+          if (pe && pe.balance <= -0.5 && ST.svc.panel &&
+              ST.svc.panel.fiscalView) {
+            var fv = null;
+            try { fv = ST.svc.panel.fiscalView(s); } catch (e) { fv = null; }
+            if (fv && typeof fv.balance === 'number') {
+              var first = -pe.balance;
+              var surplus = fv.monthlySurplus != null
+                ? fv.monthlySurplus : fv.monthSurplus;
+              text += '（首投约' + first.toFixed(1) + '亿元，占财政余额' +
+                (fv.balance > 0
+                  ? Math.round(first / fv.balance * 100) + '%'
+                  : '已超余额') +
+                (surplus > 0
+                  ? '，约' + (first / surplus).toFixed(1) + '个月结余'
+                  : '，月结余为负需举债或分期') + '）';
+            }
+          }
           return { tier: o.strategy === 'robust' ? 'great' : o.strategy === 'delay' ? 'poor' : 'good',
-            text: o.label, decide: o.strategy, d: {}, core2Option: o };
+            text: text, decide: o.strategy, d: {}, core2Option: o };
         });
       personalOpts.forEach(function (o) {
         o.personal = true;
@@ -1095,13 +1236,9 @@
       var personalAvailable = personalOpts.some(function (o) { return o.available; });
       /* 会议无通用交办/暂缓处置：选法只有沟通/硬推/圆融/暂缓上会，
        * 整件不选进下月自动缺席委托投票，不再挂点了必失败的处置项。 */
-      var dispositionOpts = (MC.isMeetingMatter(matter) || matter.interrupt || matter.required || matter.org) ? [] :
-        MC.dispositionsForProfile(profile, matter).map(function (spec, idx) {
-          var dispositionAvailable = matter.status !== 'awaiting_authorization' || spec.action === 'defer-observe';
-          return { tier: idx === 0 ? 'good' : 'pass',
-            text: spec.label + (dispositionAvailable ? '' : '（授权程序中不可用）'), decide: spec.action, d: {},
-            core2Disposition: spec.action, personal: false, attentionCost: 0, available: dispositionAvailable };
-        });
+      /* 定额全办（2026-12-25 wang）：取消滑走交办/暂缓，拖延只能
+       * 是件内选项；未办件进月时仍按性质自动处置（节奏不变）。 */
+      var dispositionOpts = [];
       var displayTitle = matter.title, displayBody = matter.body;
       if (matter.followUpPending) {
         var fctx = I.matterContext(matter);
@@ -1281,7 +1418,7 @@
     s.attrs.rep = core.ledgers.rep; s.attrs.sub = core.ledgers.team;
     s.attrs.net = core.ledgers.trust;
     s.attrs.risk = core.ledgers.risk;
-    s.attrs.pol = s.polLedger.reduce(function (n, e) { return n + (e.amount || 0); }, 0);
+    s.attrs.pol = Math.max(0, s.polLedger.reduce(function (n, e) { return n + (e.amount || 0); }, 0));
     /* 审查风险 = 风险账基线 + 外加增量 excess（资产/家庭/围猎/处分等
      * 直接写 s.reviewRisk 的部分）。excess 持久化在 core.reviewExcess，
      * 按月 ×0.9 衰减（只在 core.month 推进时计，不按 syncAttrs 调用
@@ -1399,6 +1536,7 @@
     /* 本次定案产生的人事/危机事实立即落账，不等下月同步。 */
     MC.flushDisciplineFacts(s);
     MC.flushIllegalGains(s);
+    if (MC.flushPanelQueue) MC.flushPanelQueue(s);
     MC.syncAttrs(s);
     var attAfter = MC.attentionState(core);
     if (s.monthEvents) {

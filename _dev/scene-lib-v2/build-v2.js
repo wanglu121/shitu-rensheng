@@ -1,0 +1,373 @@
+#!/usr/bin/env node
+/* _dev/scene-lib-v2/build-v2.js
+ * 新场景库建库：解析本目录 25 个 *.md（wang 抽读过关的样本扩库），
+ * 硬校验后生成 L5-content/scene-v2-{gov,party,organ,local}.js。
+ * 挂载：ST.content.sceneV2 = { lineId: { prototypes: [
+ *   { key, name, band, role, scenes: [[标题, 正文, [[选项, 回执]×4], 条件, 效应], ...] }
+ * ] } }，lineId 用游戏 36 线 id。
+ * 占位符仅 {人名}{地名}{数字}，运行时换。任一校验失败：打印全部错误、退出非 0、不写文件。
+ * 用法：node _dev/scene-lib-v2/build-v2.js
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const SRC_DIR = __dirname;
+const OUT_DIR = path.join(__dirname, '..', '..', 'L5-content');
+
+/* 文件 -> { lineId, group, kind }。kind 决定原型槽位表（顺序即 ## 标题顺序，逐槽核对标题关键词）。
+ * line:       县/市/省/中央 × 经办/内设正副职/部门副职/部门正职，16 原型 × 6 件
+ * enterprise: 县/市/省/中央 × 副职/正职（power/tobacco 无经办与内设），8 原型 × 6 件
+ * local:      科员/办公室正副职/班子副职/班子正职（township/street），4 原型 × 12 件
+ * teams:      普通常委/政府副职/专职副书记/政府正职/书记，5 原型 × 12 件
+ * teamsCentral: 政务委员/副总理/总理/中央书记，4 原型 × 12 件
+ */
+const FILES = [
+  // gov
+  { file: 'govOffice.md', lineId: 'govOffice', group: 'gov', kind: 'line' },
+  { file: 'data.md', lineId: 'data', group: 'gov', kind: 'line' },
+  { file: 'fsr.md', lineId: 'fsr', group: 'gov', kind: 'line' },
+  { file: 'pub.md', lineId: 'pub', group: 'gov', kind: 'line' },
+  { file: 'audit.md', lineId: 'audit', group: 'gov', kind: 'line' },
+  { file: 'tax.md', lineId: 'tax', group: 'gov', kind: 'line' },
+  { file: 'tobacco.md', lineId: 'tobacco', group: 'gov', kind: 'enterprise' },
+  { file: 'power.md', lineId: 'power', group: 'gov', kind: 'enterprise' },
+  // party
+  { file: 'org.md', lineId: 'org', group: 'party', kind: 'line' },
+  { file: 'propaganda.md', lineId: 'prop', group: 'party', kind: 'line' },
+  { file: 'united.md', lineId: 'united', group: 'party', kind: 'line' },
+  { file: 'politicalLaw.md', lineId: 'polaff', group: 'party', kind: 'line' },
+  { file: 'committeeOffice.md', lineId: 'office', group: 'party', kind: 'line' },
+  { file: 'policyResearch.md', lineId: 'policy', group: 'party', kind: 'line' },
+  { file: 'cyberspace.md', lineId: 'cyber', group: 'party', kind: 'line' },
+  { file: 'discipline.md', lineId: 'superv', group: 'party', kind: 'line' },
+  // organ
+  { file: 'court.md', lineId: 'court', group: 'organ', kind: 'line' },
+  { file: 'procuratorate.md', lineId: 'proc', group: 'organ', kind: 'line' },
+  { file: 'minda.md', lineId: 'npc', group: 'organ', kind: 'line' },
+  // local
+  { file: 'township.md', lineId: 'township', group: 'local', kind: 'local' },
+  { file: 'street.md', lineId: 'street', group: 'local', kind: 'local' },
+  { file: 'teams-county.md', lineId: 'teams-county', group: 'local', kind: 'teams', band: 'county' },
+  { file: 'teams-city.md', lineId: 'teams-city', group: 'local', kind: 'teams', band: 'city' },
+  { file: 'teams-province.md', lineId: 'teams-province', group: 'local', kind: 'teams', band: 'province' },
+  { file: 'teams-central.md', lineId: 'teams-central', group: 'local', kind: 'teamsCentral', band: 'central' },
+];
+
+const BANDS = ['county', 'city', 'province', 'central'];
+// ## 标题里的层级关键词（pub/tax 中央级标题是公安部/税务总局，无「中央」二字）
+const BAND_KW = { county: /县/, city: /市/, province: /省/, central: /中央|公安部|税务总局/ };
+const ROLE_KW = {
+  staff: (h) => /经办/.test(h),
+  inner: (h) => /内设正副职/.test(h),
+  deputy: (h) => /副职/.test(h) && !/内设/.test(h),
+  chief: (h) => /正职/.test(h) && !/内设/.test(h),
+};
+
+// 返回该 kind 的原型槽位表：[{key, band, role, scenesPer, headingOk(heading)}]
+function slotsFor(spec) {
+  if (spec.kind === 'line' || spec.kind === 'enterprise') {
+    const roles = spec.kind === 'line' ? ['staff', 'inner', 'deputy', 'chief'] : ['deputy', 'chief'];
+    const slots = [];
+    for (const band of BANDS) {
+      for (const role of roles) {
+        slots.push({
+          key: `${band}-${role}`, band, role, scenesPer: 6,
+          headingOk: spec.kind === 'line'
+            ? (h) => BAND_KW[band].test(h) && ROLE_KW[role](h)
+            : (h) => BAND_KW[band].test(h) && (role === 'deputy' ? /副/.test(h) : !/副/.test(h)),
+        });
+      }
+    }
+    return slots;
+  }
+  if (spec.kind === 'local') {
+    const defs = [
+      ['staff', /^科员/],
+      ['inner', /^办公室正副职/],
+      ['team-deputy', /^班子副职/],
+      ['team-chief', /^班子正职/],
+    ];
+    return defs.map(([role, re]) => ({
+      key: role, band: spec.lineId, role, scenesPer: 12, headingOk: (h) => re.test(h),
+    }));
+  }
+  if (spec.kind === 'teams') {
+    const defs = [
+      ['standing', /^普通常委/],
+      ['gov-deputy', /^政府副职/],
+      ['deputy-secretary', /^专职副书记/],
+      ['gov-chief', /^政府正职/],
+      ['secretary', /^书记$/],
+    ];
+    return defs.map(([role, re]) => ({
+      key: role, band: spec.band, role, scenesPer: 12, headingOk: (h) => re.test(h),
+    }));
+  }
+  if (spec.kind === 'teamsCentral') {
+    const defs = [
+      ['councilor', /^政务委员/],
+      ['vice-premier', /^副总理/],
+      ['premier', /^总理$/],
+      ['secretary', /^中央书记/],
+    ];
+    return defs.map(([role, re]) => ({
+      key: role, band: spec.band, role, scenesPer: 12, headingOk: (h) => re.test(h),
+    }));
+  }
+  throw new Error(`未知 kind: ${spec.kind}`);
+}
+
+/* 禁用词（玩家文本不得出现）。子串误伤处理：
+ * - 港/台单字不查（港口/疏港道/台账是正常词），查港澳台/香港/澳门/台湾；
+ * - 人大排除「人大多/人大家/人家伙」这类人+大X 的正常搭配；
+ * - 党委/党组/中共命中时不再重复报裸「党」。
+ */
+const BANNED = [
+  ['中国', /中国/],
+  ['中共', /中共/],
+  ['党委', /党委/],
+  ['党组', /党组/],
+  ['国务院', /国务院/],
+  ['港澳台', /港澳台|香港|澳门|台湾/],
+  ['人大', /人大(?![多家伙])/],
+  ['党', /党/],
+];
+function checkBanned(text, where, errors) {
+  let specificParty = false;
+  for (const [word, re] of BANNED) {
+    if (word === '党' && specificParty) continue;
+    if (re.test(text)) {
+      errors.push(`${where}: 含禁用词「${word}」: ${text.slice(0, 60)}`);
+      if (word === '中共' || word === '党委' || word === '党组') specificParty = true;
+    }
+  }
+}
+function checkPlaceholders(text, where, errors) {
+  const rest = text.replace(/\{(?:人名|地名|数字)\}/g, '');
+  if (/[{}]/.test(rest)) {
+    errors.push(`${where}: 含非法占位符（仅许 {人名}{地名}{数字}）: ${text.slice(0, 60)}`);
+  }
+}
+function checkText(text, where, errors) {
+  checkBanned(text, where, errors);
+  checkPlaceholders(text, where, errors);
+}
+
+const RE_PROTO = /^##\s+(.+?)\s*$/;
+const RE_SCENE = /^###\s+(\d+)\.\s*(.+?)\s*$/;
+const RE_OPTION = /^-?\s?([A-D])\.\s+(.+?)\s*$/;
+const RE_COND = /^（条件：(.+?)。效应：(.+)）$/;
+
+function parseFile(spec, errors) {
+  const slots = slotsFor(spec);
+  const text = fs.readFileSync(path.join(SRC_DIR, spec.file), 'utf8');
+  const lines = text.split(/\r?\n/);
+  const prototypes = [];
+  const titlesInLine = new Map(); // 标题 -> 首次出现位置（线内唯一）
+  let proto = null; // {slot, name, scenes}
+  let scene = null; // {no, title, bodyLines, options, cond, effect, lineNo}
+
+  const where = (ln) => `${spec.file}:${ln}`;
+
+  function finishScene(ln) {
+    if (!scene) return;
+    const at = `${spec.file} [${proto ? proto.name : '?'}] ### ${scene.no}. ${scene.title} (行${scene.lineNo})`;
+    const body = scene.bodyLines.join('');
+    if (!body) errors.push(`${at}: 正文为空`);
+    if (scene.options.length !== 4) {
+      errors.push(`${at}: 选项应为 4 个，实际 ${scene.options.length} 个`);
+    }
+    scene.options.forEach((opt, i) => {
+      const expect = 'ABCD'[i];
+      if (opt.letter !== expect) errors.push(`${at}: 第 ${i + 1} 个选项字母应为 ${expect}，实际 ${opt.letter}`);
+      if (!opt.text) errors.push(`${at}: 选项 ${opt.letter} 文本为空`);
+      if (!opt.receipt) errors.push(`${at}: 选项 ${opt.letter} 回执为空`);
+    });
+    if (scene.cond === null) errors.push(`${at}: 缺（条件：…。效应：…。）行`);
+    else {
+      if (!scene.cond) errors.push(`${at}: 条件为空`);
+      if (!scene.effect) errors.push(`${at}: 效应为空`);
+    }
+    if (titlesInLine.has(scene.title)) {
+      errors.push(`${at}: 标题在线内重复（首次见 ${titlesInLine.get(scene.title)}）`);
+    } else {
+      titlesInLine.set(scene.title, `行${scene.lineNo}`);
+    }
+    checkText(scene.title, `${at} 标题`, errors);
+    checkText(body, `${at} 正文`, errors);
+    scene.options.forEach((opt) => {
+      checkText(opt.text, `${at} 选项${opt.letter}`, errors);
+      checkText(opt.receipt, `${at} 回执${opt.letter}`, errors);
+    });
+    if (scene.cond !== null) {
+      checkText(scene.cond, `${at} 条件`, errors);
+      checkText(scene.effect, `${at} 效应`, errors);
+    }
+    if (proto) {
+      proto.scenes.push([
+        scene.title, body,
+        scene.options.map((o) => [o.text, o.receipt]),
+        scene.cond, scene.effect,
+      ]);
+    }
+    scene = null;
+  }
+
+  function finishProto(ln) {
+    finishScene(ln);
+    if (!proto) return;
+    if (proto.scenes.length !== proto.slot.scenesPer) {
+      errors.push(`${spec.file} [${proto.name}]: 件数应为 ${proto.slot.scenesPer}，实际 ${proto.scenes.length}`);
+    }
+    prototypes.push(proto);
+    proto = null;
+  }
+
+  lines.forEach((raw, idx) => {
+    const ln = idx + 1;
+    const line = raw.trim();
+    if (!line) return;
+    let m;
+    if ((m = line.match(RE_SCENE))) {
+      if (!proto) { errors.push(`${where(ln)}: ### 出现在 ## 原型之前`); return; }
+      finishScene(ln);
+      const no = Number(m[1]);
+      // 件号两种口径并存：每原型从 1 重排，或全文件连续编号。
+      // 硬校验：原型内严格 +1 递增，且全文件首件为 1（缺件/重号靠此与件数双查）。
+      if (proto.scenes.length === 0 && prototypes.length === 0 && no !== 1) {
+        errors.push(`${where(ln)}: 全文件首件号应为 1，实际 ${no}`);
+      }
+      if (proto.lastNo !== undefined && no !== proto.lastNo + 1) {
+        errors.push(`${where(ln)}: [${proto.name}] 件号应为 ${proto.lastNo + 1}，实际 ${no}`);
+      }
+      proto.lastNo = no;
+      scene = { no, title: m[2], bodyLines: [], options: [], cond: null, effect: null, lineNo: ln };
+    } else if ((m = line.match(RE_PROTO))) {
+      finishProto(ln);
+      const heading = m[1];
+      const slot = slots[prototypes.length];
+      if (!slot) {
+        errors.push(`${where(ln)}: 原型数超出预期 ${slots.length}，多出「${heading}」`);
+        proto = { slot: { key: '?', band: '?', role: '?', scenesPer: -1 }, name: heading, scenes: [] };
+        return;
+      }
+      if (!slot.headingOk(heading)) {
+        errors.push(`${where(ln)}: 第 ${prototypes.length + 1} 个原型标题「${heading}」与槽位 ${slot.key} 不符（顺序或命名漂移）`);
+      }
+      // name 去掉标题尾部的口径注释，如「科员（月4件口径）」->「科员」
+      const name = heading.replace(/（[^）]*）\s*$/, '');
+      checkText(name, `${where(ln)} 原型名`, errors);
+      proto = { slot, name, scenes: [] };
+    } else if (/^#\s/.test(line)) {
+      if (proto || scene) errors.push(`${where(ln)}: 一级标题出现在正文中间`);
+      // 文件头标题，忽略
+    } else if ((m = line.match(RE_OPTION)) && scene && scene.cond === null) {
+      const rest = m[2];
+      const cut = rest.indexOf('回执：');
+      if (cut < 0) {
+        errors.push(`${where(ln)}: 选项 ${m[1]} 缺「回执：」分隔`);
+        scene.options.push({ letter: m[1], text: rest, receipt: '' });
+      } else {
+        scene.options.push({
+          letter: m[1],
+          // pub/tax 选项以「——回执：」分隔，去掉尾部破折号
+          text: rest.slice(0, cut).replace(/[—–\-\s]+$/, ''),
+          receipt: rest.slice(cut + '回执：'.length).trim(),
+        });
+      }
+    } else if ((m = line.match(RE_COND)) && scene) {
+      if (scene.cond !== null) errors.push(`${where(ln)}: 条件效应行重复`);
+      if (scene.options.length !== 4) {
+        errors.push(`${where(ln)}: 条件效应行出现时选项只有 ${scene.options.length} 个（应为 4）`);
+      }
+      scene.cond = m[1].trim();
+      scene.effect = m[2].trim();
+    } else if (scene && scene.options.length === 0 && scene.cond === null) {
+      scene.bodyLines.push(line);
+    } else if (!proto && prototypes.length === 0) {
+      // 文件头口径说明（# 标题与首个 ## 之间），非玩家文本，忽略
+    } else {
+      errors.push(`${where(ln)}: 无法归类的行: ${line.slice(0, 60)}`);
+    }
+  });
+  finishProto(lines.length);
+
+  if (prototypes.length !== slots.length) {
+    errors.push(`${spec.file}: 原型数应为 ${slots.length}，实际 ${prototypes.length}`);
+  }
+  return {
+    lineId: spec.lineId,
+    prototypes: prototypes.map((p) => ({
+      key: p.slot.key, name: p.name, band: p.slot.band, role: p.slot.role, scenes: p.scenes,
+    })),
+  };
+}
+
+function main() {
+  const errors = [];
+
+  // 目录里不许有未登记的 .md（防漏建/误建）
+  const onDisk = fs.readdirSync(SRC_DIR).filter((f) => f.endsWith('.md')).sort();
+  const known = FILES.map((s) => s.file).sort();
+  if (JSON.stringify(onDisk) !== JSON.stringify(known)) {
+    errors.push(`.md 文件清单与登记不符: 磁盘=${onDisk.join(',')} 登记=${known.join(',')}`);
+  }
+
+  const parsed = new Map(); // lineId -> {prototypes}
+  let totalScenes = 0;
+  for (const spec of FILES) {
+    const result = parseFile(spec, errors);
+    parsed.set(spec.lineId, result);
+    totalScenes += result.prototypes.reduce((n, p) => n + p.scenes.length, 0);
+  }
+  const expectTotal = FILES.reduce(
+    (n, s) => n + slotsFor(s).reduce((m, slot) => m + slot.scenesPer, 0), 0);
+  if (totalScenes !== expectTotal) {
+    errors.push(`总件数应为 ${expectTotal}，实际 ${totalScenes}`);
+  }
+
+  if (errors.length) {
+    console.error(`build-v2 校验失败（${errors.length} 处），未写任何文件：`);
+    errors.forEach((e) => console.error('  - ' + e));
+    process.exit(1);
+  }
+
+  const groups = ['gov', 'party', 'organ', 'local'];
+  for (const group of groups) {
+    const specs = FILES.filter((s) => s.group === group);
+    const protoCount = specs.reduce((n, s) => n + parsed.get(s.lineId).prototypes.length, 0);
+    const sceneCount = specs.reduce(
+      (n, s) => n + parsed.get(s.lineId).prototypes.reduce((m, p) => m + p.scenes.length, 0), 0);
+    const out = [];
+    out.push(`/* L5-content/scene-v2-${group}.js 由 _dev/scene-lib-v2/build-v2.js`);
+    out.push(` * 从 _dev/scene-lib-v2/{${specs.map((s) => s.file.replace(/\.md$/, '')).join(',')}}.md 生成，勿手改。`);
+    out.push(' * ST.content.sceneV2[lineId].prototypes[].scenes[] =');
+    out.push(' * [标题,正文,[[选项,回执]×4],条件,效应]，占位符 {人名}{地名}{数字} 运行时换。');
+    out.push(` * 本文件：${specs.length} 线 ${protoCount} 原型 ${sceneCount} 件。 */`);
+    out.push('(function (ST) {');
+    out.push("  'use strict';");
+    out.push('  var C = ST.content = ST.content || {};');
+    out.push('  var V2 = C.sceneV2 = C.sceneV2 || {};');
+    for (const spec of specs) {
+      const { prototypes } = parsed.get(spec.lineId);
+      out.push(`  V2[${JSON.stringify(spec.lineId)}] = { prototypes: [`);
+      for (const p of prototypes) {
+        out.push(`    { key: ${JSON.stringify(p.key)}, name: ${JSON.stringify(p.name)}, band: ${JSON.stringify(p.band)}, role: ${JSON.stringify(p.role)}, scenes: [`);
+        for (const s of p.scenes) out.push(`      ${JSON.stringify(s)},`);
+        out.push('    ] },');
+      }
+      out.push('  ] };');
+    }
+    out.push("})(typeof window !== 'undefined'");
+    out.push('  ? (window.ST = window.ST || {})');
+    out.push('  : (global.ST = global.ST || {}));');
+    out.push('');
+    const outPath = path.join(OUT_DIR, `scene-v2-${group}.js`);
+    fs.writeFileSync(outPath, out.join('\n'), 'utf8');
+    console.log(`scene-v2-${group}.js: ${specs.length} 线 ${protoCount} 原型 ${sceneCount} 件 ${fs.statSync(outPath).size} 字节`);
+  }
+  console.log(`合计：${FILES.length} 文件 ${totalScenes} 件，校验全部通过。`);
+}
+
+main();

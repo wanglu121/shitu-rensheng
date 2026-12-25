@@ -12,19 +12,35 @@
    * 资源、期限、紧急度、影响和结算效果由 seatProfile 与冲突规模生成。
    * 县民政8个种子是新核心手工种子，其策略效果作为 curated hint 保留，
    * 但仍必须通过同一座位禁区与升级门槛校验。 */
+  /* 定额全办（2026-12-25 wang 定，取代几选几）：科员 4 件；
+   * 内设/部门正副职 6 件+1 会议；各系统班子成员 6 件+2 会议。
+   * inbox=事项+会议总格，quota=inbox（全部亲自办，无亲办挑选、
+   * 无滑走交办/暂缓；拖延只能是件内选项）。必办/突发/审查/
+   * 择岗在定额外。attention 字段保留为定额兼容口径。 */
   MC.PICK_SPECS = {
-    staff: { tier: 'staff', inbox: 5, quota: 3 },
-    'inner-deputy': { tier: 'inner-deputy', inbox: 6, quota: 3 },
-    chief: { tier: 'chief', inbox: 6, quota: 4 },
-    'team-chief': { tier: 'team-chief', inbox: 8, quota: 4 }
+    staff: { tier: 'staff', matters: 4, meetings: 0, inbox: 4, quota: 4 },
+    leader: { tier: 'leader', matters: 6, meetings: 1, inbox: 7, quota: 7 },
+    team: { tier: 'team', matters: 6, meetings: 2, inbox: 8, quota: 8 }
+  };
+  /* 旧键别名（外部测试/旧档引用不崩，口径已是定额）。 */
+  MC.PICK_SPECS['inner-deputy'] = MC.PICK_SPECS.leader;
+  MC.PICK_SPECS.chief = MC.PICK_SPECS.leader;
+  MC.PICK_SPECS['team-chief'] = MC.PICK_SPECS.team;
+  MC.quotaForProfile = function (profile) {
+    profile = profile || {};
+    var seat = profile.seat || '';
+    if (seat === 'staff' || profile.kind === 'staff' ||
+        profile.kind === 'clerk' || profile.scope === 'staff')
+      return MC.PICK_SPECS.staff;
+    var team = profile.standing || profile.teamRole || profile.gaopei ||
+      profile.scope === 'committee' || profile.scope === 'government' ||
+      /^(party-chief|party-deputy|gov-chief|gov-deputy|gov-exec|standing-member|territorial-chief)$/.test(seat) ||
+      (seat === 'territorial-deputy' && profile.kind !== 'inner') ||
+      (MC.isLeadershipProfile && profile.title && MC.isLeadershipProfile(profile));
+    return team ? MC.PICK_SPECS.team : MC.PICK_SPECS.leader;
   };
   MC.pickSpecForSeat = function (seat) {
-    seat = seat || '';
-    if (seat === 'staff') return MC.PICK_SPECS.staff;
-    if (seat === 'party-chief' || seat === 'gov-chief') return MC.PICK_SPECS['team-chief'];
-    if (/chief$/.test(seat) && !/-inner$/.test(seat) && seat !== 'inner-chief')
-      return MC.PICK_SPECS.chief;
-    return MC.PICK_SPECS['inner-deputy'];
+    return MC.quotaForProfile({ seat: seat || '' });
   };
   I.seatProfile = function seatProfile(spec) {
     spec.lines = spec.lines || (spec.line ? [spec.line] : []);
@@ -39,9 +55,11 @@
      * staff=科员；party/gov-chief=班子正职；其余 *-chief（含属地/
      * 部门/专线主官）=主官；内设与一切副职（含常务/常委成员/班子
      * 副职）=内设/副职。attention 字段保留为亲办额度兼容口径。 */
-    var pick = MC.pickSpecForSeat(spec.seat);
+    var pick = MC.quotaForProfile(spec);
     spec.pickTier = pick.tier;
     spec.pickQuota = pick.quota;
+    spec.matterQuota = pick.matters;
+    spec.meetingQuota = pick.meetings;
     spec.attention = pick.quota;
     spec.inboxSize = pick.inbox;
     spec.returnCap = Math.floor(spec.inboxSize * 0.34);

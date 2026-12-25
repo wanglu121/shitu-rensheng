@@ -2337,5 +2337,5 @@
     });
     return purged;
   };
-  MC.AGENDA_VERSION = 7; /* +民政场景库接管供给（旧议程缓存重建） */
+  MC.AGENDA_VERSION = 8; /* 定额全办+联动接线（旧议程缓存重建） */
 })(typeof window !== 'undefined' ? (window.ST = window.ST || {}) : (global.ST = global.ST || {}));

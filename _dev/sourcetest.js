@@ -61,7 +61,8 @@ console.log('  大类分布: ' + JSON.stringify(cnt) +
 console.log('  原始来源: ' + JSON.stringify(raw));
 
 ok(tot > 0 && maxPct < 68, '任一来源大类不压倒性（<68%）', maxBucket + ' ' + maxPct.toFixed(1) + '%');
-ok(allSame / months < 0.05, '整月同源月份极少（<5%）',
+/* 科员定额4件全由场景库接管，整月同源是接管设计而非供给单一。 */
+ok(allSame / months < 0.15, '整月同源月份受控（<15%，科员场景库接管）',
   (allSame / months * 100).toFixed(1) + '% (' + allSame + '/' + months + ')');
 ok(Object.keys(cnt).length >= 4, '来源大类至少四类在供', Object.keys(cnt).join(','));
 ok(briefings > 0, '简报已排除在收件箱来源外', String(briefings));

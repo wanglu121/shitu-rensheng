@@ -166,7 +166,7 @@ function run() {
     return months + ' 个月' + (blocked ? '（' + blocked + '）' : '');
   });
 
-  check('玩家可见质量：真实卡面正文非空、亲自四选项+处置四选项/简报一选项、无占位符残留', function () {
+  check('玩家可见质量：真实卡面正文非空、亲自四选项/简报一选项、无占位符残留', function () {
     var s = newGame(20260712);
     var total = 0, noBody = 0, badOpt = 0, ph = 0, ex = [];
     for (var mo = 0; mo < 6; mo++) {
@@ -178,15 +178,15 @@ function run() {
         if (!body.trim()) noBody++;
         var hit = body.match(/\{[a-zA-Z_][a-zA-Z0-9_]*\}/g);
         if (hit && hit.length) { ph++; if (ex.length < 5) ex.push((c.tplId || c.uid) + ':' + hit.slice(0, 3).join(',')); }
-        if (c.opts && c.opts.length !== (c.briefing ? 1 : 8)) badOpt++;
-        if (!c.briefing && (!c.inbox || !c.dispositionOpts || c.dispositionOpts.length !== 4)) badOpt++;
+        if (c.opts && c.opts.length !== (c.briefing ? 1 : 4)) badOpt++;
+        if (!c.briefing && (!c.inbox || !c.dispositionOpts || c.dispositionOpts.length !== 0)) badOpt++;
       });
       APP.rt.engine.nextMonth(s);
     }
     if (noBody) throw new Error(noBody + ' 张卡正文为空');
     if (badOpt) throw new Error(badOpt + ' 张卡选项数不符合议程/简报口径');
     if (ph) throw new Error(ph + ' 张卡正文残留占位符（例：' + ex.join(' | ') + '）');
-    return total + ' 张卡：正文非空、亲自四选项+处置四选项/简报一选项、无占位符';
+    return total + ' 张卡：正文非空、亲自四选项/简报一选项、无占位符';
   });
 
   check('存档闭环：写入 → 读回关键字段一致', function () {
@@ -252,7 +252,7 @@ function run() {
       scope: 'department', sys: 'gov', title: '县民政局局长', place: '临湖县' });
     var city = agendaText({ line: 'mca', band: 'city', kind: 'chief',
       scope: 'department', sys: 'gov', title: '市民政局局长', place: '临湖市' });
-    if (county.length !== 6 || city.length !== 6)
+    if (county.length !== 7 || city.length !== 7)
       throw new Error('议程未满箱：县 ' + county.length + ' / 市 ' + city.length);
     if (county.join('\n') === city.join('\n')) throw new Error('县/市议程文本无分化');
     /* 2026-12-21 真机：座位透镜框架短语不再拼进玩家标题/正文，

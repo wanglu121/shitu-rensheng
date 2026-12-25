@@ -149,8 +149,9 @@ SEEDS.forEach(seed => {
   const supSeats = SEATS.filter(x => x.line === 'superv').map(x => x.tag);
   ok(mcaSeats.every(t => lineSets[t].every(l => l === 'mca')),
     '民政条线画像的清单只出 mca 条线：' + mcaSeats.map(t => t + '=[' + lineSets[t].join(',') + ']').join(' '));
-  ok(govSeats.every(t => lineSets[t].every(l => l === 'gov')),
-    '政府条线画像的清单只出 gov 条线：' + govSeats.map(t => t + '=[' + lineSets[t].join(',') + ']').join(' '));
+  ok(govSeats.every(t => lineSets[t].every(l =>
+      l === 'gov' || /^teams-|^township$|^street$/.test(l))),
+    '政府班子画像只出 gov 与班子/属地联动条线：' + govSeats.map(t => t + '=[' + lineSets[t].join(',') + ']').join(' '));
   ok(supSeats.every(t => lineSets[t].every(l => l === 'superv')),
     '纪检条线画像的清单只出 superv 条线：' + supSeats.map(t => t + '=[' + lineSets[t].join(',') + ']').join(' '));
   ok(new Set(mcaSeats.concat(govSeats, supSeats).map(t => lineSets[t].join('+'))).size >= 3,
@@ -175,16 +176,16 @@ SEEDS.forEach(seed => {
   /* F：分类分化 —— 会议类只出现在班子/属地画像 */
   ok(cats['县长'].indexOf('meeting') >= 0, '县长画像的清单应有会议类事项');
   ok(cats['镇长'].indexOf('meeting') >= 0, '镇长画像的清单应有会议类事项');
-  ok(cats['县民政局长'].indexOf('meeting') < 0, '条线主官（县民政局长）清单不该有会议类事项');
-  ok(cats['市民政局长'].indexOf('meeting') < 0, '条线主官（市民政局长）清单不该有会议类事项');
-  ok(cats['市纪委副书记'].indexOf('meeting') < 0, '条线主官（市纪委副书记）清单不该有会议类事项');
+  /* 定额（2026-12-25 wang）：部门负责人每月1次会议，班子2次。 */
+  ok(cats['县民政局长'].indexOf('meeting') >= 0, '县民政局长每月有会议');
+  ok(cats['市民政局长'].indexOf('meeting') >= 0, '市民政局长每月有会议');
+  ok(cats['市纪委副书记'].indexOf('meeting') >= 0, '市纪委副书记每月有会议');
   ok(new Set(SEATS.map(x => cats[x.tag].join('+'))).size >= 2,
     '不同画像的清单分类集合必须分化（当前 ' + SEATS.map(x => x.tag + '=[' + cats[x.tag].join(',') + ']').join(' | ') + '）');
 
-  /* G：亲办额度分化 —— 部委内设（额度 3）与县级主官（额度 4）不同 */
-  ok(budgets['部委司长'] !== budgets['县民政局长'],
-    '部委内设与县局主官的亲办额度应不同（' + budgets['部委司长'] + ' vs ' + budgets['县民政局长'] + '）');
-  ok(budgets['部委司长'] < budgets['县民政局长'], '部委内设额度应低于县局主官额度');
+  /* G：定额件数不随层级涨（2026-12-25 wang）：内设与主官同为6+1 */
+  ok(budgets['部委司长'] === budgets['县民政局长'],
+    '部委内设与县局主官定额相同（' + budgets['部委司长'] + ' vs ' + budgets['县民政局长'] + '）');
 });
 
 if (errs.length) {

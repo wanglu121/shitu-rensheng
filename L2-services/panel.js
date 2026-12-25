@@ -17,6 +17,10 @@
 
   var PN = ST.svc.panel = {};
 
+  /* 9 格面板 key（与 L0-config/panel.js 同序）；月变化账按此记自然漂移。 */
+  var PANEL_KEYS = ['gdp', 'budget', 'pop', 'env', 'debt', 'land',
+    'income', 'landPrice', 'finCost'];
+
   PN.snapshot = function (s) {
     s.panelBase = {
       gdp: s.panels.gdp, income: s.panels.income,
@@ -96,6 +100,9 @@
     var ym = (s.date && s.date.y) + '-' + (s.date && s.date.m);
     if (led.lastTick === ym) return;
     led.lastTick = ym;
+    /* 月变化账的自然漂移基线：tick 前快照 9 格，tick 后差值即自然部分。 */
+    var beforeTick = {};
+    PANEL_KEYS.forEach(function (k) { beforeTick[k] = s.panels[k]; });
     var MC = ST.svc.matterCore;
     var pp = MC && MC.placeProfileFor
       ? MC.placeProfileFor({ place: led.place, band: led.band }) : null;
@@ -118,6 +125,23 @@
     s.panels.debt *= 1 + debtDelta + Math.max(0, fiscal - 65) / 35 * 0.002;
     if (s.panels.debt < 0) s.panels.debt = 0;
     PN.derive(s);
+    /* 财政月结（2026-12-25 财政透明）：月收入入库、月支出扣余额，
+     * 余额为负转债务并标 deficit；自然漂移与决策效应分账记
+     * s.panelMonthLedger，进月清旧月（保留本月已记的决策账）。 */
+    var settle = settleFiscalMonth(s, ym);
+    pruneMonthLedger(s, ym);
+    PANEL_KEYS.forEach(function (k) {
+      var d = (typeof s.panels[k] === 'number' &&
+          typeof beforeTick[k] === 'number')
+        ? s.panels[k] - beforeTick[k] : 0;
+      if (k === 'debt') d -= settle.debtFromDeficit;
+      if (Math.abs(d) > 1e-9)
+        pushMonthLedger(s, ym, k, d, 0, '自然漂移');
+    });
+    if (settle.debtFromDeficit > 0)
+      pushMonthLedger(s, ym, 'debt', settle.debtFromDeficit, 0, '赤字转债务');
+    if (Math.abs(settle.balanceDelta) > 1e-9)
+      pushMonthLedger(s, ym, 'balance', settle.balanceDelta, 0, '财政月结');
     if (s.date && s.date.m === 1) {
       if (PN.rotateRoster) PN.rotateRoster(s);
       if (PN.rotateSystemRoster) PN.rotateSystemRoster(s);
@@ -146,12 +170,426 @@
     var prevRatio = prev ? prev.debtRatio
       : (led.base.budget ? led.base.debt / led.base.budget * 100 : ratio);
     var deltaLabel = prev && months >= 12 ? '同比' : '较入职时年化';
-    return [
-      { key: 'gdp', name: '地区生产总值', value: s.panels.gdp, unit: '亿元', delta: yoy(s.panels.gdp, 'gdp'), deltaLabel: deltaLabel, goodWhenUp: true },
+    /* 年主显 + 月副显（2026-12-25 面板联动）：旧字段原样保留，
+     * 新增 monthDelta/naturalDelta/decisionDelta（本月变化拆自然/
+     * 你的决策，单位同格；债务率格为个百分点）与相对百分比
+     * monthDeltaPct 等；财政收入格另带完成预算% 一组字段。 */
+    var fv = PN.fiscalView(s);
+    var sum = PN.monthLedgerSummary(s).byKey;
+    function enrich(cell, ledgerKey, scale) {
+      var e = sum[ledgerKey] || { natural: 0, decision: 0 };
+      cell.naturalDelta = e.natural * scale;
+      cell.decisionDelta = e.decision * scale;
+      cell.monthDelta = cell.naturalDelta + cell.decisionDelta;
+      var baseVal = cell.value - cell.monthDelta;
+      cell.monthDeltaPct = baseVal ? cell.monthDelta / baseVal * 100 : 0;
+      cell.naturalDeltaPct = baseVal ? cell.naturalDelta / baseVal * 100 : 0;
+      cell.decisionDeltaPct = baseVal
+        ? cell.decisionDelta / baseVal * 100 : 0;
+      return cell;
+    }
+    var budgetCell = enrich(
       { key: 'budget', name: '一般公共预算收入', value: s.panels.budget, unit: '亿元', delta: yoy(s.panels.budget, 'budget'), deltaLabel: deltaLabel, goodWhenUp: true },
-      { key: 'pop', name: '常住人口', value: s.panels.pop, unit: '万人', delta: yoy(s.panels.pop, 'pop'), deltaLabel: deltaLabel, goodWhenUp: true },
-      { key: 'debtRatio', name: '政府债务率', value: ratio, unit: '%', delta: ratio - prevRatio, deltaUnit: '个百分点', deltaLabel: deltaLabel, goodWhenUp: false }
+      'budget', 1);
+    if (fv) {
+      budgetCell.budgetPct = fv.budgetPct;
+      budgetCell.yearIncome = fv.yearIncome;
+      budgetCell.budgetTarget = fv.budgetTarget;
+      budgetCell.schedulePct = fv.schedulePct;
+      budgetCell.budgetGapPct = fv.budgetGapPct;
+    }
+    return [
+      enrich({ key: 'gdp', name: '地区生产总值', value: s.panels.gdp, unit: '亿元', delta: yoy(s.panels.gdp, 'gdp'), deltaLabel: deltaLabel, goodWhenUp: true }, 'gdp', 1),
+      budgetCell,
+      enrich({ key: 'pop', name: '常住人口', value: s.panels.pop, unit: '万人', delta: yoy(s.panels.pop, 'pop'), deltaLabel: deltaLabel, goodWhenUp: true }, 'pop', 1),
+      /* 债务账记亿元，债务率副显换算个百分点（÷当年预算收入）。 */
+      enrich({ key: 'debtRatio', name: '政府债务率', value: ratio, unit: '%', delta: ratio - prevRatio, deltaUnit: '个百分点', deltaLabel: deltaLabel, goodWhenUp: false },
+        'debt', s.panels.budget ? 100 / s.panels.budget : 0)
     ];
+  };
+
+  /* ======================================================================
+   * 财政透明与面板联动账（2026-12-25，设计稿第八节 + 第三四节）
+   * ----------------------------------------------------------------------
+   * 财政盘子真值落 s.fiscal（亿元）：balance 余额 / monthlyIncome
+   * 月收入 / monthlyExpense 月支出 / monthlySurplus 月结余 / debt
+   * 债务余额（与 panels.debt 同步，panels 为真源）/ debtRatio
+   * 债务率%（=debt/budget*100，与 statBand 同口径）/ yearIncome
+   * 当年累计收入 / budgetTarget 年初预算 / budgetPct 完成预算% /
+   * schedulePct 时序进度% / budgetGapPct 完成-时序（个百分点）/
+   * deficit 赤字标红 / deficitAmount 最近一次赤字转债务额。
+   * 口径：月初入库——tickMonth 进新月即结该月收入支出；初始化时
+   * 当年累计按已到月份计（m 月 = m 个月收入），lastSettledMonth
+   * 防初始化当月被 tick 重复结算。调动换属地：旧盘子存回旧属地
+   * placeLedger、新属地恢复其旧盘子或重新派生，不串账。
+   * 月变化账 s.panelMonthLedger = [{month:'y-m', key, natural,
+   * decision, source}]，key 为 9 格 key 或 'balance'；金额单位同
+   * 格（亿元/亩/万人…），budget 决策账另带 pct（占年初预算百分点）。
+   * 进月清旧月。单月决策对财政收入的效应（deltaBudgetPct）累计
+   * 封顶 ±1.5 个百分点；余额/债务/地块是存量，按实际金额走
+   * （项目首投真实扣余额，设计稿第八节），债务/地块不得为负。
+   * ==================================================================== */
+  function num(v, dflt) {
+    return (typeof v === 'number' && isFinite(v)) ? v : dflt;
+  }
+  function clampNum(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function curYm(s) {
+    return ((s.date && s.date.y) || 1) + '-' + ((s.date && s.date.m) || 1);
+  }
+  function ymNum(ym) {
+    var p = String(ym || '').split('-');
+    return (parseInt(p[0], 10) || 0) * 12 + (parseInt(p[1], 10) || 0);
+  }
+  function normMonth(s, month) {
+    if (typeof month === 'string' && /^\d+-\d+$/.test(month)) return month;
+    if (typeof month === 'number' && isFinite(month))
+      return ((s.date && s.date.y) || 1) + '-' + month;
+    if (month && typeof month === 'object' && month.y && month.m)
+      return month.y + '-' + month.m;
+    return curYm(s);
+  }
+  /* 确定性种子哈希（不用 Math.random，同一存档每次派生一致）。 */
+  function hashStr(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = (h * 16777619) >>> 0;
+    }
+    return h;
+  }
+  function placeProfile(s) {
+    var MC = ST.svc.matterCore;
+    if (!MC || !MC.placeProfileFor) return null;
+    try {
+      return MC.placeProfileFor({ place: derivedPlace(s),
+        band: effectiveBand(s) });
+    } catch (e) { return null; }
+  }
+  /* 月支出占月收入比：债务率/财政压力越高越紧，夹 88%–98%。
+   * 例：债务率 68%、财政压力中游 → 约 92%（设计稿例 9.2/10）。 */
+  function expenseRatioFor(s, debtRatioPct) {
+    var pp = placeProfile(s);
+    var byDebt = clampNum((debtRatioPct - 20) / 120, 0, 1);
+    var byStress = pp && typeof pp.fiscalStress === 'number'
+      ? clampNum((pp.fiscalStress - 35) / 60, 0, 1) : byDebt;
+    return 0.88 + 0.10 * (0.7 * byDebt + 0.3 * byStress);
+  }
+  function syncFiscalDerived(s, f) {
+    var budget = num(s.panels && s.panels.budget, 0);
+    f.debt = num(s.panels && s.panels.debt, 0);
+    f.monthlySurplus = f.monthlyIncome - f.monthlyExpense;
+    f.debtRatio = budget > 0 ? f.debt / budget * 100 : 0;
+    f.debtRatioPct = f.debtRatio;
+    f.budgetPct = f.budgetTarget > 0
+      ? f.yearIncome / f.budgetTarget * 100 : 0;
+    var m = clampNum((s.date && s.date.m) || 1, 1, 12);
+    f.schedulePct = m / 12 * 100;
+    f.budgetGapPct = f.budgetPct - f.schedulePct;
+    /* UI 别名（地方页按 month* 读）。 */
+    f.monthIncome = f.monthlyIncome;
+    f.monthExpense = f.monthlyExpense;
+    f.monthSurplus = f.monthlySurplus;
+    f.budgetDonePct = f.budgetPct;
+    if (f.balance < 0) f.deficit = true;
+    return f;
+  }
+  function initFiscal(s, key) {
+    var annual = Math.max(0, num(s.panels.budget, 0));
+    var monthlyIncome = annual / 12;
+    var ratio = annual > 0 ? num(s.panels.debt, 0) / annual * 100 : 0;
+    var expenseRatio = expenseRatioFor(s, ratio);
+    var monthlyExpense = monthlyIncome * expenseRatio;
+    var surplus = monthlyIncome - monthlyExpense;
+    /* 余额 = 月结余 × 6–18 个月，月数由种子+属地确定性派生。 */
+    var months = 6 + hashStr(String(s.seed || '') + '|' + key) % 13;
+    var m = clampNum((s.date && s.date.m) || 1, 1, 12);
+    return syncFiscalDerived(s, {
+      placeKey: key,
+      year: (s.date && s.date.y) || 1,
+      balance: surplus * months,
+      monthlyIncome: monthlyIncome,
+      monthlyExpense: monthlyExpense,
+      monthlySurplus: surplus,
+      expenseRatio: expenseRatio,
+      debt: num(s.panels.debt, 0),
+      debtRatio: ratio,
+      yearIncome: monthlyIncome * m,
+      budgetTarget: annual,
+      budgetPct: 0, schedulePct: 0, budgetGapPct: 0,
+      deficit: false, deficitAmount: 0,
+      lastSettledMonth: curYm(s)
+    });
+  }
+  /* 财政盘子真值：无则派生并持久化，有则读真值（债务与
+   * panels.debt 同步、跨年重置当年累计与年初预算）。返回 s.fiscal
+   * 本身（活对象）；无 panels 时返回 null。 */
+  PN.fiscalView = function (s) {
+    if (!s || !s.panels) return null;
+    var key = placeKey(s);
+    var led = PN.placeLedger(s);
+    var f = s.fiscal;
+    if (f && f.placeKey && f.placeKey !== key) {
+      /* 换属地：旧盘子存回旧属地账，新属地恢复旧盘子或新派生。 */
+      s.placeLedger = s.placeLedger || {};
+      if (!s.placeLedger[f.placeKey]) {
+        var parts = String(f.placeKey).split('|');
+        s.placeLedger[f.placeKey] = { place: parts[0],
+          band: parts[1] || 'county',
+          base: { gdp: s.panels.gdp, budget: s.panels.budget,
+            pop: s.panels.pop, debt: s.panels.debt },
+          annual: [], lastTick: null };
+      }
+      s.placeLedger[f.placeKey].fiscal = f;
+      f = (led && led.fiscal) || null;
+      s.fiscal = f;
+      s.panelMonthLedger = [];
+    }
+    if (!f || typeof f !== 'object') {
+      f = s.fiscal = initFiscal(s, key);
+      return f;
+    }
+    /* 旧档/半成品字段补齐：缺哪项按现值派生，不整盘重置。 */
+    var annual = Math.max(0, num(s.panels.budget, 0));
+    if (typeof f.monthlyIncome !== 'number')
+      f.monthlyIncome = annual / 12;
+    if (typeof f.expenseRatio !== 'number')
+      f.expenseRatio = expenseRatioFor(s,
+        annual > 0 ? num(s.panels.debt, 0) / annual * 100 : 0);
+    if (typeof f.monthlyExpense !== 'number')
+      f.monthlyExpense = f.monthlyIncome * f.expenseRatio;
+    if (typeof f.balance !== 'number')
+      f.balance = (f.monthlyIncome - f.monthlyExpense) * 12;
+    if (typeof f.budgetTarget !== 'number' || !(f.budgetTarget > 0))
+      f.budgetTarget = annual;
+    if (typeof f.yearIncome !== 'number')
+      f.yearIncome = f.monthlyIncome *
+        clampNum((s.date && s.date.m) || 1, 1, 12);
+    if (typeof f.year !== 'number') f.year = (s.date && s.date.y) || 1;
+    if (typeof f.deficit !== 'boolean') f.deficit = f.balance < 0;
+    if (typeof f.deficitAmount !== 'number') f.deficitAmount = 0;
+    f.placeKey = key;
+    /* 跨年：当年累计清零、年初预算按当前 panels.budget 定，
+     * 当月收入由 tickMonth 月结入库（fiscalView 本身不入库）。 */
+    var y = (s.date && s.date.y) || f.year;
+    if (f.year < y) {
+      f.year = y;
+      f.yearIncome = 0;
+      f.budgetTarget = annual;
+    }
+    return syncFiscalDerived(s, f);
+  };
+
+  function pruneMonthLedger(s, month) {
+    if (!Array.isArray(s.panelMonthLedger)) s.panelMonthLedger = [];
+    var keepFrom = ymNum(month);
+    s.panelMonthLedger = s.panelMonthLedger.filter(function (e) {
+      return e && ymNum(e.month) >= keepFrom;
+    });
+  }
+  function pushMonthLedger(s, month, key, natural, decision, source, pct) {
+    if (!Array.isArray(s.panelMonthLedger)) s.panelMonthLedger = [];
+    var entry = { month: month, key: key, natural: natural,
+      decision: decision, source: source || '' };
+    if (typeof pct === 'number') entry.pct = pct;
+    s.panelMonthLedger.push(entry);
+    return entry;
+  }
+  /* 本月变化账汇总（只读本月，旧月账不冒充本月副显）。 */
+  PN.monthLedgerSummary = function (s, month) {
+    var ym = normMonth(s, month);
+    var byKey = {};
+    (Array.isArray(s.panelMonthLedger) ? s.panelMonthLedger : [])
+      .forEach(function (e) {
+        if (!e || e.month !== ym) return;
+        var slot = byKey[e.key] ||
+          (byKey[e.key] = { natural: 0, decision: 0, total: 0 });
+        slot.natural += num(e.natural, 0);
+        slot.decision += num(e.decision, 0);
+        slot.total = slot.natural + slot.decision;
+      });
+    return { month: ym, byKey: byKey };
+  };
+
+  /* 决策效应入账。deltaBalance/deltaDebt/deltaLand 按实际金额
+   * （亿元/亿元/亩，债务地块夹到不为负）；deltaBudgetPct 为占
+   * 年初预算的百分点，写 panels.budget 与当年累计，单月累计
+   * 封顶 ±1.5。source 记来源（事项/选项），month 缺省当月。
+   * 返回实际入账量 {balance,debt,land,budget,budgetPct,capped,
+   * deficit,fiscal}；无 panels 返回 null。应在 tickMonth 之后调，
+   * 否则本月决策账会被进月清账清掉（数值已入面板不受影响）。 */
+  PN.applyFiscal = function (s, opt) {
+    if (!s || !s.panels) return null;
+    opt = opt || {};
+    var f = PN.fiscalView(s);
+    var month = normMonth(s, opt.month);
+    pruneMonthLedger(s, month);
+    var source = opt.source || '决策';
+    var applied = { balance: 0, debt: 0, land: 0, budget: 0,
+      budgetPct: 0, capped: false };
+    var dBalance = num(opt.deltaBalance, 0);
+    if (dBalance) {
+      f.balance += dBalance;
+      applied.balance = dBalance;
+      pushMonthLedger(s, month, 'balance', 0, dBalance, source);
+    }
+    var dDebt = num(opt.deltaDebt, 0);
+    if (dDebt) {
+      var debtBefore = num(s.panels.debt, 0);
+      s.panels.debt = Math.max(0, debtBefore + dDebt);
+      applied.debt = s.panels.debt - debtBefore;
+      if (applied.debt)
+        pushMonthLedger(s, month, 'debt', 0, applied.debt, source);
+    }
+    var dLand = num(opt.deltaLand, 0);
+    if (dLand) {
+      var landBefore = num(s.panels.land, 0);
+      s.panels.land = Math.max(0, landBefore + dLand);
+      applied.land = s.panels.land - landBefore;
+      if (applied.land)
+        pushMonthLedger(s, month, 'land', 0, applied.land, source);
+    }
+    var dPct = num(opt.deltaBudgetPct, 0);
+    if (dPct) {
+      var used = 0;
+      s.panelMonthLedger.forEach(function (e) {
+        if (e.month === month && e.key === 'budget' &&
+            typeof e.pct === 'number') used += e.pct;
+      });
+      var allowed = clampNum(used + dPct, -1.5, 1.5) - used;
+      if (allowed !== dPct) applied.capped = true;
+      var amount = f.budgetTarget * allowed / 100;
+      /* panels.budget 与当年累计都不得被打成负数。 */
+      amount = Math.max(amount, -num(s.panels.budget, 0), -f.yearIncome);
+      var pctApplied = f.budgetTarget > 0
+        ? amount / f.budgetTarget * 100 : 0;
+      s.panels.budget = num(s.panels.budget, 0) + amount;
+      f.yearIncome += amount;
+      applied.budget = amount;
+      applied.budgetPct = pctApplied;
+      if (amount || pctApplied)
+        pushMonthLedger(s, month, 'budget', 0, amount, source, pctApplied);
+    }
+    syncFiscalDerived(s, f);
+    applied.deficit = f.deficit;
+    applied.fiscal = f;
+    return applied;
+  };
+
+  /* 财政月结（tickMonth 内调用）：月收入按当前 panels.budget/12
+   * 入库、月支出按 expenseRatio 扣余额；余额为负转债务、标红。 */
+  function settleFiscalMonth(s, ym) {
+    var out = { settled: false, balanceDelta: 0, debtFromDeficit: 0,
+      surplus: 0 };
+    var f = PN.fiscalView(s);
+    if (!f || f.lastSettledMonth === ym) return out;
+    var balBefore = f.balance;
+    f.monthlyIncome = Math.max(0, num(s.panels.budget, 0)) / 12;
+    f.monthlyExpense = f.monthlyIncome * f.expenseRatio;
+    out.surplus = f.monthlyIncome - f.monthlyExpense;
+    f.balance += out.surplus;
+    f.yearIncome += f.monthlyIncome;
+    if (f.balance < 0) {
+      out.debtFromDeficit = -f.balance;
+      s.panels.debt = num(s.panels.debt, 0) + out.debtFromDeficit;
+      f.balance = 0;
+      f.deficit = true;
+      f.deficitAmount = out.debtFromDeficit;
+    } else {
+      f.deficit = false;
+      f.deficitAmount = 0;
+    }
+    f.lastSettledMonth = ym;
+    syncFiscalDerived(s, f);
+    out.settled = true;
+    out.balanceDelta = f.balance - balBefore;
+    return out;
+  }
+  /* 任务口径别名：月结入口与既有 tickMonth 同一函数。 */
+  PN.monthlyTick = PN.tickMonth;
+
+  /* ---- 禀赋标签（设计稿第三节）：地方状态派生，约 10 个封顶。
+   * 返回中文标签字符串数组；缺数据不误报（无同比账不判外流、
+   * 无画像不判产业热、无项目/空缺数据不判在建/待补）。 ---- */
+  function bandMedian(s, key) {
+    var P = (ST.cfg.panel && ST.cfg.panel.panels) || [];
+    var band = effectiveBand(s);
+    if (band === 'street') band = 'town';
+    for (var i = 0; i < P.length; i++) {
+      if (P[i].key !== key || !P[i].initByLevel) continue;
+      var r = P[i].initByLevel[band] || P[i].initByLevel.county;
+      if (Array.isArray(r)) return (r[0] + r[1]) / 2;
+    }
+    return null;
+  }
+  /* 同比%：优先读 placeLedger 年度账；无年度账时用开局 base
+   * 年化（至少 6 个月才判，防开局噪声）；都无返回 null。 */
+  function panelYoy(s, key) {
+    var cur = s.panels && s.panels[key];
+    if (typeof cur !== 'number') return null;
+    var led = s.placeLedger && s.placeLedger[placeKey(s)];
+    var prev = led && led.annual && led.annual.length
+      ? led.annual[led.annual.length - 1] : null;
+    if (prev && typeof prev[key] === 'number' && prev[key] > 0)
+      return (cur / prev[key] - 1) * 100;
+    var base = (led && led.base && led.base[key]) ||
+      (s.panelBase && s.panelBase[key]);
+    var months = (s.stats && s.stats.months) || 0;
+    if (base > 0 && months >= 6)
+      return (Math.pow(cur / base, 12 / months) - 1) * 100;
+    return null;
+  }
+  PN.endowmentTags = function (s) {
+    if (!s || !s.panels) return [];
+    var p = s.panels, tags = [];
+    var budget = num(p.budget, 0);
+    var debtRatio = budget > 0 ? num(p.debt, 0) / budget * 100 : null;
+    var budgetYoy = panelYoy(s, 'budget');
+    var popYoy = panelYoy(s, 'pop');
+    var pp = placeProfile(s);
+    var heat = pp && typeof pp.industryHeat === 'number'
+      ? pp.industryHeat : null;
+    var landMedian = bandMedian(s, 'land');
+    var popMedian = bandMedian(s, 'pop');
+    /* 紧缺类 */
+    if ((debtRatio !== null && debtRatio > 80) ||
+        (budgetYoy !== null && budgetYoy < 0) ||
+        (s.fiscal && s.fiscal.deficit)) tags.push('财政紧');
+    if (typeof p.land === 'number' && landMedian &&
+        p.land < landMedian * 0.6) tags.push('地块紧');
+    if (popYoy !== null && popYoy < 0) tags.push('人口外流');
+    if (typeof p.env === 'number' && p.env < 55) tags.push('环境承压');
+    /* 底子/热度类：农业底子好 = 画像农业县，或人口低+地块多+热度低 */
+    if (heat !== null && heat > 70) tags.push('产业热');
+    if ((pp && pp.archetype === 'agri-county') ||
+        (typeof p.pop === 'number' && popMedian &&
+         p.pop < popMedian * 0.7 &&
+         typeof p.land === 'number' && landMedian &&
+         p.land > landMedian * 1.2 &&
+         heat !== null && heat < 50)) tags.push('农业底子好');
+    /* 在手状态类：项目/空缺兼容 core2、s.projects、core 三种形状 */
+    var projects = [s.core2 && s.core2.projects, s.projects,
+      s.core && s.core.projects].filter(function (a) {
+        return Array.isArray(a) && a.length;
+      })[0] || [];
+    if (projects.some(function (pr) {
+      return pr && (pr.status === 'active' ||
+        pr.status === 'implementing' || pr.status === 'building');
+    })) tags.push('项目在建');
+    var orgs = [s.core2 && s.core2.org, s.core && s.core.org, s.org];
+    var vacancy = orgs.some(function (o) {
+      return o && (o.pending || o.agendaQueue);
+    }) || (Array.isArray(s.vacancy) ? s.vacancy.length > 0 : !!s.vacancy) ||
+      !!(s.core2 && s.core2.vacancy);
+    if (vacancy) tags.push('空缺待补');
+    /* 富余类（条件适配的正向面，阈值与紧缺类镜像） */
+    if (debtRatio !== null && debtRatio < 40 &&
+        budgetYoy !== null && budgetYoy >= 0 &&
+        tags.indexOf('财政紧') < 0) tags.push('财政宽裕');
+    if (typeof p.land === 'number' && landMedian &&
+        p.land > landMedian * 1.4) tags.push('地块充裕');
+    if (popYoy !== null && popYoy > 1) tags.push('人口流入');
+    if (typeof p.env === 'number' && p.env >= 80) tags.push('环境优良');
+    return tags.slice(0, 10);
   };
 
   /* ---- 一方地区口径（2026-12-21 错人级修复）：真实落岗的

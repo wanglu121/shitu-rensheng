@@ -71,11 +71,34 @@
     mem: { content: 'sceneMem', dept: /应急/, townInner: /平安建设办公室|应急/,
       resource: '应急专项资金' },
     justice: { content: 'sceneJustice', dept: /司法/, townInner: /司法所/,
-      resource: '司法专项资金' }
+      resource: '司法专项资金' },
+    /* v2 新线（2026-12-25 wang 抽读过关）：政府剩余8+党委8+法检民大，
+     * 16 原型（四级×经办/内设正副/部门副/部门正），库在
+     * L5-content/scene-v2-*.js 挂 ST.content.sceneV2[line]。 */
+    govOffice: { v2: true, dept: /政府办公室|政务院办公厅|办公厅/, resource: '机关运行经费' },
+    data: { v2: true, dept: /数据|统计/, resource: '数据统计专项资金' },
+    fsr: { v2: true, dept: /金融|国有资产|国资/, resource: '金融国资监管资金' },
+    pub: { v2: true, dept: /公安/, resource: '公安专项资金' },
+    audit: { v2: true, dept: /审计/, resource: '审计专项资金' },
+    tax: { v2: true, dept: /税务/, resource: '税务专项资金' },
+    tobacco: { v2: true, dept: /烟草/, resource: '烟草专卖资金' },
+    power: { v2: true, dept: /电力|电网|供电/, resource: '电网建设资金' },
+    org: { v2: true, sys: 'party', dept: /组织部/, resource: '组织工作经费' },
+    prop: { v2: true, sys: 'party', dept: /宣传部/, resource: '宣传工作经费' },
+    united: { v2: true, sys: 'party', dept: /统战部/, resource: '统战工作经费' },
+    polaff: { v2: true, sys: 'party', dept: /政法委/, resource: '政法工作经费' },
+    office: { v2: true, sys: 'party', dept: /委员会办公室|办公厅/, resource: '机关运行经费' },
+    policy: { v2: true, sys: 'party', dept: /政研|政策研究/, resource: '政研工作经费' },
+    cyber: { v2: true, sys: 'party', dept: /网信/, resource: '网信工作经费' },
+    superv: { v2: true, sys: 'disc', dept: /纪委|监察/, resource: '纪检监察工作经费' },
+    court: { v2: true, sys: 'court', dept: /法院/, resource: '审判业务经费' },
+    proc: { v2: true, sys: 'procuratorate', dept: /检察院/, resource: '检察业务经费' },
+    npc: { v2: true, sys: 'peoplecongress', dept: /民大/, resource: '民大工作经费' }
   };
   function sceneLibFor(line) {
     var reg = SCENE_LINES[line];
     if (!reg || !ST.content) return null;
+    if (reg.v2) return (ST.content.sceneV2 || {})[line] || null;
     return ST.content[reg.content] || null;
   }
   function sceneLib() { return sceneLibFor('mca'); }
@@ -103,21 +126,32 @@
     town: { staff: 'staff', '主任': 'chief', '所长': 'chief', '站长': 'chief', '校长': 'chief' },
     county: { staff: 'staff', '股长': 'inner',
       '副局长': 'deputy', '局长': 'chief', '副主任': 'deputy', '主任': 'chief' },
-    city: { staff: 'staff', '副科长': 'inner-deputy',
+    city: { staff: 'staff', '副科长': 'inner',
       '科长': 'inner', '副局长': 'deputy', '局长': 'chief',
       '副主任': 'deputy', '主任': 'chief' },
     province: { staff: 'staff',
-      '副科长': 'inner-deputy', '科长': 'inner',
-      '副处长': 'division-deputy', '处长': 'division',
+      '副科长': 'inner', '科长': 'inner',
+      '副处长': 'inner', '处长': 'inner',
       '副厅长': 'deputy', '厅长': 'chief',
       '副主任': 'deputy', '主任': 'chief' },
     central: { staff: 'staff',
-      '副科长': 'inner-deputy', '科长': 'inner',
-      '副处长': 'division-deputy', '处长': 'division',
-      '副司长': 'bureau-deputy', '司长': 'bureau',
+      '副科长': 'inner', '科长': 'inner',
+      '副处长': 'inner', '处长': 'inner',
+      '副司长': 'inner', '司长': 'inner',
       '副部长': 'deputy', '部长': 'chief',
       '副主任': 'deputy', '主任': 'chief', '副局长': 'deputy', '局长': 'chief' }
   };
+  /* 法检/纪检/企业化线主官副职称谓（院长/检察长/纪委书记/经理）。 */
+  ['county','city','province','central'].forEach(function (b) {
+    var t = TITLE_TO_ROLE[b];
+    t['副院长'] = 'deputy'; t['院长'] = 'chief';
+    t['副检察长'] = 'deputy'; t['检察长'] = 'chief';
+    t['副书记'] = 'deputy'; t['书记'] = 'chief';
+    t['副总经理'] = 'deputy'; t['总经理'] = 'chief';
+    t['副经理'] = 'deputy'; t['经理'] = 'chief';
+    t['副股长'] = 'inner';
+    t['副部长'] = 'deputy'; t['部长'] = 'chief';
+  });
   function protoKeyFor(line, band, role) {
     if (line === 'mca' && band === 'town')
       return role === 'staff' ? 'town-staff' : 'town-social-chief';
@@ -125,9 +159,11 @@
   }
   var STAFF_TITLES = ['科员', '四级主任科员', '二级主任科员', '主任科员'];
   /* 长后缀先匹配，避免副局长被局长吞掉。 */
-  var TITLE_SUFFIXES = ['副科长', '副处长', '副司长', '副局长', '副厅长',
-    '副部长', '副主任', '科长', '处长', '司长', '局长', '厅长', '部长',
-    '股长', '主任', '所长', '站长', '校长'];
+  var TITLE_SUFFIXES = ['副总经理', '副检察长', '副科长', '副处长',
+    '副司长', '副局长', '副厅长', '副部长', '副主任', '副院长',
+    '副书记', '副经理', '副股长', '总经理', '检察长', '科长', '处长',
+    '司长', '局长', '厅长', '部长', '院长', '书记', '经理', '股长',
+    '主任', '所长', '站长', '校长'];
 
   function titleKeyOf(profile) {
     var title = String(profile.title || '')
@@ -152,7 +188,16 @@
     if (MC.dualIdentityFor && MC.dualIdentityFor(profile)) return null;
     if (MC.isLeadershipProfile && MC.isLeadershipProfile(profile)) return null;
     var sys = profile.sys || profile.system;
-    if (sys && sys !== 'gov') return null;
+    /* 系统门：政府线认 gov，党委线认 party，纪检/法检/民大认各自
+     * 系统；无 sys 的合成画像放行到 line/dept 双重核对。 */
+    var lineReg0 = SCENE_LINES[profile.line];
+    if (sys && lineReg0) {
+      var wantSys = lineReg0.sys || 'gov';
+      var sysOk = sys === wantSys ||
+        (wantSys === 'disc' && (sys === 'supervisory' || sys === 'party')) ||
+        (wantSys === 'party' && sys === 'disc' && profile.line === 'superv');
+      if (!sysOk) return null;
+    } else if (sys && sys !== 'gov' && !lineReg0) return null;
     var band = profile.band;
     var table = TITLE_TO_ROLE[band];
     if (!table) return null;
@@ -189,15 +234,50 @@
     var kind = profile.kind;
     if (kind) {
       var want = tkey === 'staff' ? ['staff', 'clerk'] :
-        /^副(局长|厅长|部长|主任)$/.test(tkey) ? ['deputy', 'exec'] :
-        /^(局长|厅长|部长)$/.test(tkey) ? ['chief'] :
+        /^副(局长|厅长|部长|主任|院长|检察长|书记|总经理|经理)$/.test(tkey) ? ['deputy', 'exec'] :
+        /^(局长|厅长|部长|院长|检察长|书记|总经理|经理)$/.test(tkey) ? ['chief', 'chair'] :
         /^(主任|所长|站长|校长)$/.test(tkey) ? ['chief', 'inner'] :
         ['inner'];
       if (want.indexOf(kind) < 0) return null;
     }
-    var key = protoKeyFor(line, band, table[tkey]);
+    var role = table[tkey];
     var lib = sceneLibFor(line);
-    var proto = lib.prototypes.filter(function (p) { return p.key === key; })[0];
+    if (!lib || !lib.prototypes) return null;
+    var proto = null;
+    if (SCENE_LINES[line].v2) {
+      /* v2 原型 key=<band>-<role>，内设正副已合并一池。 */
+      proto = lib.prototypes.filter(function (p) {
+        return p.key === band + '-' + role;
+      })[0] || null;
+      if (!proto) return null;
+      proto = Object.create(proto);
+      proto.line = line; proto.v2 = true;
+      return proto;
+    }
+    var key = protoKeyFor(line, band, role);
+    proto = lib.prototypes.filter(function (p) { return p.key === key; })[0];
+    if (role === 'inner') {
+      /* 已接线16线内设正副合并池（2026-12-25 wang：科室只是名字、
+       * 配比不同，不严格区分事情）：同 band 全部内设原型
+       * （副科/正科/副处/正处/副司/正司）场景并一池抽件，
+       * seedId 带源原型不撞号。 */
+      var innerRoles = ['inner', 'inner-deputy', 'division',
+        'division-deputy', 'bureau', 'bureau-deputy'];
+      var pooled = [], names = [];
+      lib.prototypes.forEach(function (p) {
+        var m = p.key.match(new RegExp('^' + band + '-' + line + '-(.+)$'));
+        if (m && innerRoles.indexOf(m[1]) >= 0) {
+          names.push(p.name);
+          p.scenes.forEach(function (sc, i) {
+            pooled.push({ scene: sc, srcKey: p.key, no: i + 1 });
+          });
+        }
+      });
+      if (pooled.length) {
+        return { key: band + '-' + line + '-inner', name: names.join('/'),
+          band: band, line: line, scenes: pooled, pooledInner: true };
+      }
+    }
     if (!proto) return null;
     proto = Object.create(proto);
     proto.line = line;
@@ -409,8 +489,129 @@
     };
   };
 
+  /* ---- 联动标注（2026-12-25 wang：事情与地方情况结合） ----
+   * v2 库每件自带条件/效应行；已接线16线旧库无标注，按标题/正文/
+   * 选项关键词离线口径补标（运行时确定性派生，不改文本）：条件标签
+   * 决定选件加权，选项资源需求与禀赋比对修正绩效，面板效应在
+   * 定案后经 core.panelQueue 写回财政/地块/债务账（flushPanelQueue
+   * 在有 state 的入口落账，带来源）。科员效应为零（只记绩效与
+   * 回执），负责人动条线切片，班子动全盘，量级按层级缩放。 */
+  var TAG_RULES = [
+    ['财政紧', /财政|预算|资金缺口|欠款|债务|融资|库款|保工资|经费紧张|钱紧/],
+    ['地块紧', /地块|用地|土地指标|征地|拆迁|工业用地|耕地/],
+    ['人口外流', /人口|外流|空心|留守|生源减少|老龄/],
+    ['环境承压', /环境|污染|排放|督察|水质|空气|生态|汛|旱|灾害/],
+    ['产业热', /招商|产业园|项目落地|企业入驻|订单|产能/],
+    ['农业底子好', /农业|农产品|经济作物|粮食|养殖|种植|农户/],
+    ['项目在建', /在建|施工|工期|建设进度|工程进度|投产/],
+    ['空缺待补', /空缺|缺编|人手不足|岗位空缺|补员|招录/]
+  ];
+  MC.sceneTagsFor = function (text) {
+    var tags = [];
+    TAG_RULES.forEach(function (r) {
+      if (r[1].test(String(text || ''))) tags.push(r[0]);
+    });
+    return tags;
+  };
+  /* 当前地方禀赋标签：优先 panel.endowmentTags(state 真值)，无
+   * state 时用属地画像（财政压力/产业热度）派生，口径一致。 */
+  MC.endowmentTagsFor = function (core, profile, state) {
+    if (state && ST.svc.panel && ST.svc.panel.endowmentTags) {
+      try { return ST.svc.panel.endowmentTags(state) || []; }
+      catch (e) { /* 落回画像派生 */ }
+    }
+    var pp = MC.placeProfileFor(profile || {});
+    var tags = [];
+    if (pp.fiscalStress >= 62 || pp.debtStress >= 65) tags.push('财政紧');
+    if (pp.industryHeat >= 68) tags.push('产业热');
+    if (pp.industryHeat <= 42) tags.push('农业底子好');
+    if (pp.backlogLevel >= 65) tags.push('项目在建');
+    if (core && (core.projects || []).some(function (p) {
+      return p.status === 'active'; })) tags.push('项目在建');
+    return tags.filter(function (t, i) { return tags.indexOf(t) === i; });
+  };
+  function optionNeed(label) {
+    var t = String(label || '');
+    if (/用地|征地|占地|亩|园区|厂房/.test(t)) return '地块紧';
+    if (/投入|投资|拨付|补助|补贴|建设|新建|扩建|举债|融资/.test(t))
+      return '财政紧';
+    if (/招商|引进企业|产业/.test(t)) return '产业热';
+    if (/农产品|经济作物|农业|养殖|种植/.test(t)) return '农业底子好';
+    return null;
+  }
+  /* 面板效应：方向由选项动作定，量级档 1-3；staff 恒零。 */
+  MC.panelEffectFor = function (label, strategy, profile) {
+    var seat = (profile && profile.seat) || '';
+    if (seat === 'staff' || (profile && profile.kind === 'staff'))
+      return null;
+    var t = String(label || '');
+    var team = MC.quotaForProfile &&
+      MC.quotaForProfile(profile).tier === 'team';
+    var mag = team ? 3 : 2;
+    var eff = null;
+    if (/立项|上马|新建|扩建|产业园|园区/.test(t) &&
+        strategy !== 'delay')
+      eff = { balance: -mag, debt: mag - 1, land: /用地|亩|园区|厂房/.test(t) ? -1 : 0 };
+    else if (/压减|冻结|追回|清收|盘活|处置资产|收回/.test(t))
+      eff = { balance: mag - 1, debt: -1 };
+    else if (/拨付|补助|补贴|投入|投资/.test(t) && strategy !== 'delay')
+      eff = { balance: -1 };
+    else if (/批地|供地|出让/.test(t))
+      eff = { land: -1, balance: 1 };
+    else if (/暂缓|推迟|搁置/.test(t) && /立项|项目|建设/.test(t))
+      eff = { balance: 0, land: 0 };
+    if (!eff) return null;
+    eff.mag = mag;
+    return eff;
+  };
+  /* 条件适配绩效修正：需求撞紧缺标签扣分，正对富余加分。
+   * 财政紧/地块紧是紧缺，产业热/农业底子好是富余。 */
+  MC.conditionFitDelta = function (label, tags) {
+    var need = optionNeed(label);
+    if (!need || !tags || !tags.length) return 0;
+    if ((need === '财政紧' || need === '地块紧') &&
+        tags.indexOf(need) >= 0) return -10;
+    if ((need === '产业热' || need === '农业底子好') &&
+        tags.indexOf(need) >= 0) return 7;
+    if (need === '农业底子好' && tags.indexOf('产业热') >= 0) return -4;
+    return 0;
+  };
+  /* 面板写回队列：applyEffects 只记账，flush 时落 state 真值。 */
+  MC.queuePanelEffect = function (core, matter, option) {
+    if (!option || !option.panelEffect) return;
+    core.panelQueue = core.panelQueue || [];
+    core.panelQueue.push({ month: Math.max(1, core.month || 1),
+      matterId: matter && matter.id, title: matter && matter.title,
+      label: option.label, effect: option.panelEffect });
+  };
+  MC.flushPanelQueue = function (s) {
+    if (!s || !s.core2 || !s.core2.panelQueue ||
+        !s.core2.panelQueue.length) return 0;
+    var q = s.core2.panelQueue.splice(0);
+    var PN = ST.svc.panel;
+    q.forEach(function (item) {
+      var e = item.effect || {};
+      /* 量级档换算：余额/债务按年财政收入比例（档1≈0.4%），
+       * 地块按可用地块比例（档1≈0.8%），封顶在 panel 侧。 */
+      var budget = (s.panels && s.panels.budget) || 20;
+      var land = (s.panels && s.panels.land) || 10000;
+      var delta = {
+        deltaBalance: (e.balance || 0) * budget * 0.004,
+        deltaDebt: (e.debt || 0) * budget * 0.004,
+        deltaLand: (e.land || 0) * land * 0.008,
+        source: item.title || '事项决策', month: item.month
+      };
+      if (PN && PN.applyFiscal) PN.applyFiscal(s, delta);
+      else if (s.panels) {
+        s.panels.debt = Math.max(0, (s.panels.debt || 0) + delta.deltaDebt);
+        s.panels.land = Math.max(0, (s.panels.land || 0) + delta.deltaLand);
+      }
+    });
+    return q.length;
+  };
+
   /* ---- 抽件供给（替代 ensureSeedSupply 的新鲜预算口径） ---- */
-  MC.ensureSceneSupply = function (core, profile, proto) {
+  MC.ensureSceneSupply = function (core, profile, proto, state) {
     proto = proto || MC.scenePrototypeFor(profile);
     if (!proto) return [];
     if (!proto.line) proto.line = 'mca';
@@ -424,11 +625,15 @@
         (!m.seatProfileId || m.seatProfileId === profile.id);
     });
     var returnOpen = open.filter(MC.isReturnMatter).length;
-    var inboxSize = profile.inboxSize || 6;
-    var returnCap = profile.returnCap == null
-      ? Math.floor(inboxSize * 0.34) : profile.returnCap;
-    var freshBudget = Math.max(0,
-      inboxSize - (open.length - returnOpen) - Math.min(returnOpen, returnCap));
+    /* 定额：事项格与会议格分开，场景库只填事项格（会议另行补额）。 */
+    var quota = MC.quotaForProfile ? MC.quotaForProfile(profile)
+      : { matters: 6, meetings: 1, tier: 'leader' };
+    var openMatters = open.filter(function (m) {
+      return !MC.isMeetingMatter(m); });
+    var returnCap = Math.floor(quota.matters * 0.34);
+    var freshBudget = Math.max(0, quota.matters -
+      (openMatters.length - returnOpen) -
+      Math.min(returnOpen, returnCap));
     if (!freshBudget) return [];
     var openSeedIds = {};
     core.matters.forEach(function (m) {
@@ -438,18 +643,44 @@
     var pp = MC.placeProfileFor(profile);
     /* 排序：抽取次数少优先（未抽完不复用），同次数最近抽取早优先，
      * 哈希 tiebreak 带属地（同座位不同属地顺序不同，平调不重洗）。 */
-    var order = proto.scenes.map(function (scene, i) {
-      var seedId = (proto.line === 'mca' ? 'scene-mca-' : 'scene-') +
-        proto.key + '-' + (i + 1);
-      var entry = used[seedId] || { count: 0, last: 0 };
-      return { scene: scene, no: i + 1, seedId: seedId,
-        count: entry.count || 0, last: entry.last || 0,
+    var tags = MC.endowmentTagsFor(core, profile, state);
+    var order = proto.scenes.map(function (entry0, i) {
+      /* 内设合并池 entry 为 {scene,srcKey,no}，其余为场景数组本身。 */
+      var scene = entry0 && entry0.scene ? entry0.scene : entry0;
+      var srcKey = entry0 && entry0.srcKey ? entry0.srcKey : proto.key;
+      var no = entry0 && entry0.no ? entry0.no : i + 1;
+      var seedId = (proto.line === 'mca' && !proto.pooledInner
+        ? 'scene-mca-' : 'scene-') +
+        (proto.v2 ? proto.line + '-' : '') + srcKey + '-' + no +
+        (proto.v2 ? '-v2' : '');
+      var usedEntry = used[seedId] || { count: 0, last: 0 };
+      var condText = scene[3] || '';
+      var condTags = MC.sceneTagsFor(condText);
+      if (!condTags.length && !condText)
+        condTags = MC.sceneTagsFor(scene[0] + scene[1]);
+      var linked = condTags.some(function (t) {
+        return tags.indexOf(t) >= 0; });
+      return { scene: scene, no: no, seedId: seedId, condTags: condTags,
+        condText: condText, effectText: scene[4] || '', linked: linked,
+        count: usedEntry.count || 0, last: usedEntry.last || 0,
         tie: I.hash((core.seed || 20261218) + '|scene-order|' + pp.place +
           '|' + seedId) };
     }).filter(function (x) { return !openSeedIds[x.seedId]; })
       .sort(function (a, b) {
         return a.count - b.count || a.last - b.last || a.tie - b.tie;
       });
+    /* 联动件占比：科员至少1/4、负责人2/6、班子3/6 被当前地方
+     * 状态触发；状态不成立的带条件件降权（排到常规件之后），
+     * 不硬禁（库薄时保满箱）。 */
+    /* 联动加权不压次数均衡：有效次数=抽取次数-联动0.5，同轮内
+     * 联动件先出，抽过一轮后让位未抽件（60件循环不反复同一批）。 */
+    order.sort(function (a, b) {
+      var ea = a.count - (a.linked ? 0.5 : 0) +
+        (!a.linked && a.condTags.length ? 0.25 : 0);
+      var eb = b.count - (b.linked ? 0.5 : 0) +
+        (!b.linked && b.condTags.length ? 0.25 : 0);
+      return ea - eb || a.last - b.last || a.tie - b.tie;
+    });
     var scale = { town: 2, county: 2, city: 3, province: 3,
       central: 4 }[profile.band] || 2;
     var created = [];
@@ -458,9 +689,13 @@
       var filled = MC.fillScene(core, profile, proto, pick.scene, pick.seedId);
       var options = filled.options.map(function (o, idx) {
         var strategy = MC.sceneStrategyFor(o.label, idx);
+        var effects = MC.sceneEffectsFor(o.label, strategy, scale,
+          filled.title, profile);
+        effects.perf = Math.max(30, Math.min(98,
+          effects.perf + MC.conditionFitDelta(o.label, tags)));
         return { label: o.label, receipt: o.receipt, strategy: strategy,
-          effects: MC.sceneEffectsFor(o.label, strategy, scale,
-            filled.title, profile) };
+          effects: effects,
+          panelEffect: MC.panelEffectFor(o.label, strategy, profile) };
       });
       var h = I.hash(pick.seedId + '|' + month);
       var matter = MC.createMatter(core, {
@@ -496,6 +731,9 @@
         impact: 50 + Math.floor(((h * 7) % 1) * 30),
         deadlineMonth: month + 2,
         resources: { attention: 1 }, attentionCost: 1,
+        linkage: { tags: pick.condTags, linked: pick.linked,
+          condText: pick.condText, effectText: pick.effectText,
+          endowment: tags.slice() },
         options: options
       });
       I.applyPlaceEffects(matter, pp);
@@ -504,6 +742,143 @@
       core.supplyLog.push({ month: month, profileId: profile.id,
         seedId: pick.seedId, seedLine: proto.line, supplyClass: 'scene-lib',
         proto: proto.key, fresh: true });
+      created.push(matter);
+    }
+    return created;
+  };
+
+  /* ---- 乡镇/街道/各级班子 v2 库（每月至多2件联动件混入） ----
+   * 每原型仅12件第一阶段扩写，撑不起班子6件/月全供给，故不接管：
+   * 每月抽至多2件进事项格（占定额），其余由现有班子/属地供给
+   * 补满，会议仍走现有会议供给+补额。扩库到60+/原型再谈接管。 */
+  MC.sceneLocalPrototypeFor = function (profile) {
+    if (!profile || !ST.content || !ST.content.sceneV2) return null;
+    var kind = MC.teamKind ? MC.teamKind(profile) : profile.band;
+    var lib = null, role = null;
+    if (kind === 'town' || kind === 'street') {
+      lib = ST.content.sceneV2[kind === 'town' ? 'township' : 'street'];
+      var tr = MC.playerTeamRole ? MC.playerTeamRole(profile) : null;
+      if (profile.seat === 'staff' || profile.kind === 'staff' ||
+          profile.kind === 'clerk') role = 'staff';
+      else if (profile.kind === 'inner') role = 'inner';
+      else if (tr === 'secretary' || tr === 'head') role = 'team-chief';
+      else if (tr) role = 'team-deputy';
+      else role = 'inner';
+    } else if (['county','city','province','central'].indexOf(kind) >= 0) {
+      var tr2 = MC.playerTeamRole ? MC.playerTeamRole(profile) : null;
+      if (!tr2) return null;
+      lib = ST.content.sceneV2['teams-' + kind];
+      if (kind === 'central') {
+        role = tr2 === 'chairman' ? 'secretary'
+          : tr2 === 'premier' ? 'premier'
+          : /^vp/.test(tr2) ? 'vice-premier' : 'councilor';
+      } else {
+        role = tr2 === 'secretary' ? 'secretary'
+          : tr2 === 'head' ? 'gov-chief'
+          : tr2 === 'deputySec' ? 'deputy-secretary'
+          : /^(exec|vice|govOffice|policeVice)/.test(tr2) ? 'gov-deputy'
+          : 'standing';
+      }
+    }
+    if (!lib || !role) return null;
+    var proto = (lib.prototypes || []).filter(function (p) {
+      return p.key === role || p.role === role;
+    })[0];
+    if (!proto) return null;
+    proto = Object.create(proto);
+    proto.line = kind === 'town' ? 'township' : kind === 'street'
+      ? 'street' : 'teams-' + kind;
+    proto.v2 = true; proto.local = true;
+    return proto;
+  };
+  MC.ensureSceneLocalSupply = function (core, profile, state, extraCap) {
+    var proto = MC.sceneLocalPrototypeFor(profile);
+    if (!proto) return [];
+    var month = Math.max(1, core.month || 1);
+    var already = core.matters.filter(function (m) {
+      return m.createdMonth === month && m.sceneLib && m.sceneLib.local &&
+        m.seatProfileId === profile.id &&
+        ['closed','failed'].indexOf(m.status) < 0;
+    }).length;
+    var capMax = (MC.quotaForProfile &&
+      MC.quotaForProfile(profile).tier === 'team' ? 3 : 2) +
+      (extraCap || 0);
+    var cap = Math.max(0, capMax - already);
+    if (!cap) return [];
+    /* 复用抽件逻辑但封顶2件：临时借 freshBudget 口径——直接调
+     * ensureSceneSupply 前先占位 supplyKey 不可行，故此处独立抽件。 */
+    var used = I.careerUsed(core).seed;
+    var pp = MC.placeProfileFor(profile);
+    var tags = MC.endowmentTagsFor(core, profile, state);
+    var openSeedIds = {};
+    core.matters.forEach(function (m) {
+      if (['closed','failed'].indexOf(m.status) < 0) openSeedIds[m.seedId] = true;
+    });
+    var order = proto.scenes.map(function (scene, i) {
+      var seedId = 'scene-' + proto.line + '-' + proto.key + '-' +
+        (i + 1) + '-v2';
+      var e = used[seedId] || { count: 0, last: 0 };
+      var condTags = MC.sceneTagsFor(scene[3] || '');
+      return { scene: scene, no: i + 1, seedId: seedId,
+        condTags: condTags, condText: scene[3] || '',
+        effectText: scene[4] || '',
+        linked: condTags.some(function (t) { return tags.indexOf(t) >= 0; }),
+        count: e.count || 0, last: e.last || 0,
+        tie: I.hash((core.seed || 20261218) + '|local|' + pp.place + '|' + seedId) };
+    }).filter(function (x) { return !openSeedIds[x.seedId]; })
+      .sort(function (a, b) {
+        return (b.linked - a.linked) || a.count - b.count ||
+          a.last - b.last || a.tie - b.tie;
+      });
+    var scale = { town: 2, street: 2, county: 3, city: 3,
+      province: 4, central: 4 }[MC.teamKind ? MC.teamKind(profile)
+      : profile.band] || 3;
+    var created = [];
+    for (var i = 0; i < order.length && created.length < cap; i++) {
+      var pick = order[i];
+      var filled = MC.fillScene(core, profile, proto, pick.scene, pick.seedId);
+      var options = filled.options.map(function (o, idx) {
+        var strategy = MC.sceneStrategyFor(o.label, idx);
+        var effects = MC.sceneEffectsFor(o.label, strategy, scale,
+          filled.title, profile);
+        effects.perf = Math.max(30, Math.min(98,
+          effects.perf + MC.conditionFitDelta(o.label, tags)));
+        return { label: o.label, receipt: o.receipt, strategy: strategy,
+          effects: effects,
+          panelEffect: MC.panelEffectFor(o.label, strategy, profile) };
+      });
+      var matter = MC.createMatter(core, {
+        seedId: pick.seedId, title: filled.title, body: filled.body,
+        source: 'scene-lib', channel: 'scene-lib',
+        inboxSourceKind: 'scene-lib', kind: 'matter',
+        sceneLib: { line: proto.line, proto: proto.key,
+          protoName: proto.name, no: pick.no, local: true },
+        seatProfileId: profile.id, seatProfile: I.clone(profile),
+        seedLine: proto.line, portfolioLine: proto.line,
+        topic: filled.title, place: pp.place,
+        actors: [{ role: 'responsible-seat', name: profile.title },
+          { role: 'counterparty', name: filled.person }],
+        context: { object: I.shortNounText(filled.title, 12),
+          sticking: '处置口径待定', resource: '属地统筹资源',
+          opponent: filled.placeStem + '相关单位',
+          decisionObject: filled.title, deadlineText: '本月内',
+          form: 'scene-' + proto.key, domain: proto.line + '-scene' },
+        conflictKey: proto.line + '-scene|' + proto.key + '|' + pick.no,
+        skeletonKey: 'scene|' + proto.key,
+        weight: 1.5, urgency: 65, impact: 65,
+        deadlineMonth: month + 2,
+        resources: { attention: 1 }, attentionCost: 1,
+        linkage: { tags: pick.condTags, linked: pick.linked,
+          condText: pick.condText, effectText: pick.effectText,
+          endowment: tags.slice() },
+        options: options
+      });
+      I.applyPlaceEffects(matter, pp);
+      I.recordRepetition(core, matter);
+      core.supplyLog = core.supplyLog || [];
+      core.supplyLog.push({ month: month, profileId: profile.id,
+        seedId: pick.seedId, seedLine: proto.line,
+        supplyClass: 'scene-lib-local', proto: proto.key, fresh: true });
       created.push(matter);
     }
     return created;

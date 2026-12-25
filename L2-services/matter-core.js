@@ -996,6 +996,8 @@ matters: [], projects: []
       }
     }
     if (e.project && MC.syncProjectMatter) MC.syncProjectMatter(core, e.project.id);
+    if (result.ok && option && option.panelEffect && MC.queuePanelEffect)
+      MC.queuePanelEffect(core, matter, option);
     return result.ok ? option : null;
   };
   MC.resolveMatter = function (core, matterOrId, option) {

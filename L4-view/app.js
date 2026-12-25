@@ -5347,47 +5347,371 @@
     draw();
     return sh;
   }
-  function localPlaceCard() {
-    var card = h('div', 'local-inner-plain');
+  /* ==== 地方页（2026-12-25 设计稿第八节）：财政盘子/9格/项目投入账/
+   * 条线切片。fiscalView 由 panel.js 提供，可能缺席——缺席显空态，
+   * 不造数；9格读 S.panels 真值，副显只给有真源的变化。 ==== */
+  function fiscalData() {
+    var PN = ST.svc.panel;
+    if (!PN || !PN.fiscalView) return null;
+    try {
+      var f = PN.fiscalView(S);
+      return f && typeof f === 'object' ? f : null;
+    } catch (e) { return null; }
+  }
+  function isNum(v) { return typeof v === 'number' && isFinite(v); }
+  function fmtYi(v) {
+    if (!isNum(v)) return '—';
+    if (Math.abs(v) >= 100) return Math.round(v).toLocaleString('zh-CN');
+    return v.toFixed(1).replace(/\.0$/, '');
+  }
+  function fmtPct(v) {
+    if (!isNum(v)) return '—';
+    return (Math.abs(v) >= 100 ? String(Math.round(v))
+      : v.toFixed(1).replace(/\.0$/, '')) + '%';
+  }
+  function fiscalCard(f, showEmpty) {
+    var card = h('div', 'local-fiscal');
+    var has = f && ['balance', 'monthIncome', 'monthExpense',
+      'monthSurplus', 'debt', 'debtRatio', 'budgetDonePct']
+      .some(function (k) { return isNum(f[k]); });
+    if (!has) {
+      if (!showEmpty) return null;
+      card.appendChild(h('div', 'fiscal-hd', '财政盘子'));
+      card.appendChild(h('p', 'ui-empty', '财政盘子数据暂未接入。'));
+      return card;
+    }
+    var hd = h('div', 'fiscal-hd');
+    hd.appendChild(h('span', null, '财政盘子'));
+    if (f.deficit || (isNum(f.monthSurplus) && f.monthSurplus < 0))
+      hd.appendChild(h('span', 'fiscal-deficit', '本月赤字'));
+    card.appendChild(hd);
+    if (isNum(f.balance)) {
+      var bal = h('div', 'fiscal-balance');
+      bal.appendChild(h('span', 'fiscal-balance-k', '财政余额'));
+      var bv = h('span', 'fiscal-balance-v');
+      bv.appendChild(document.createTextNode(fmtYi(f.balance)));
+      bv.appendChild(h('small', null, ' 亿元'));
+      bal.appendChild(bv);
+      card.appendChild(bal);
+    }
+    var cells = [
+      ['月收入', f.monthIncome, '亿元'],
+      ['月支出', f.monthExpense, '亿元'],
+      ['月结余', f.monthSurplus, '亿元'],
+      ['收入完成预算', f.budgetDonePct, '%']
+    ].filter(function (c) { return isNum(c[1]); });
+    if (cells.length) {
+      var grid = h('div', 'fiscal-grid');
+      cells.forEach(function (c) {
+        var cell = h('div', 'fiscal-cell');
+        cell.appendChild(h('div', 'fiscal-cell-k', c[0]));
+        var v = h('div', 'fiscal-cell-v' +
+          (c[0] === '月结余' && c[1] < 0 ? ' neg' : ''));
+        v.appendChild(document.createTextNode(
+          c[2] === '%' ? fmtPct(c[1]) : fmtYi(c[1])));
+        if (c[2] !== '%') v.appendChild(h('small', null, ' ' + c[2]));
+        cell.appendChild(v);
+        grid.appendChild(cell);
+      });
+      card.appendChild(grid);
+    }
+    if (isNum(f.debt) || isNum(f.debtRatio)) {
+      var debt = h('div', 'fiscal-debt');
+      var dhd = h('div', 'fiscal-debt-hd');
+      dhd.appendChild(h('span', null, '债务余额 ' +
+        (isNum(f.debt) ? fmtYi(f.debt) + ' 亿元' : '—')));
+      if (isNum(f.debtRatio))
+        dhd.appendChild(h('b', f.debtRatio > 100 ? 'neg'
+          : f.debtRatio > 80 ? 'warn' : null,
+          '债务率 ' + fmtPct(f.debtRatio)));
+      debt.appendChild(dhd);
+      if (isNum(f.debtRatio)) {
+        var bar = h('div', 'fiscal-debt-bar');
+        var fill = h('i', f.debtRatio > 100 ? 'neg'
+          : f.debtRatio > 80 ? 'warn' : null);
+        fill.style.width = Math.max(0, Math.min(100, f.debtRatio)) + '%';
+        bar.appendChild(fill);
+        debt.appendChild(bar);
+      }
+      card.appendChild(debt);
+    }
+    return card;
+  }
+  function statBandEl() {
+    var PN = ST.svc.panel;
+    if (!PN || !PN.statBand || !S.panels) return null;
+    var bandEl = h('div', 'stat-band');
+    PN.statBand(S).forEach(function (c) {
+      var cell = h('div', 'stat-cell');
+      cell.appendChild(h('div', 'n', c.name));
+      cell.appendChild(h('div', 'v',
+        Math.round(c.value).toLocaleString('zh-CN') + c.unit));
+      if (c.delta != null) {
+        var up = c.delta >= 0;
+        var good = up === c.goodWhenUp;
+        cell.appendChild(h('div', 'd ' +
+          (c.key === 'debtRatio' && up && c.value > 100
+            ? 'warn' : good ? 'good' : 'bad'),
+          (up ? '▲' : '▼') + (c.deltaLabel || '同比') + ' ' +
+          (up ? '+' : '') + Math.round(c.delta) + (c.deltaUnit || '%')));
+      }
+      bandEl.appendChild(cell);
+    });
+    return bandEl.children.length ? bandEl : null;
+  }
+  /* 9格年主显月副显：主显 S.panels 当年/现值；副显只读 statBand
+   * 同比与 fiscalView 本月数，没有真源的格不显副显。 */
+  function panel9El(f) {
+    if (!S.panels) return null;
+    var defs = (ST.cfg.panel && ST.cfg.panel.panels) || [
+      { key: 'gdp', name: '地区生产总值', unit: '亿元' },
+      { key: 'budget', name: '一般公共预算收入', unit: '亿元' },
+      { key: 'pop', name: '常住人口', unit: '万人' },
+      { key: 'env', name: '环境指数', unit: '指数' },
+      { key: 'debt', name: '政府债务余额', unit: '亿元' },
+      { key: 'land', name: '可用地块', unit: '亩' },
+      { key: 'income', name: '居民人均可支配收入', unit: '万元/年' },
+      { key: 'landPrice', name: '工业用地基准地价', unit: '万元/亩' },
+      { key: 'finCost', name: '举债综合融资成本', unit: '%/年' }
+    ];
+    var deltas = {};
+    var PN = ST.svc.panel;
+    if (PN && PN.statBand) {
+      try {
+        PN.statBand(S).forEach(function (c) { deltas[c.key] = c; });
+      } catch (e) { deltas = {}; }
+    }
+    var wrap = h('div', 'local-panel9-wrap');
+    wrap.appendChild(h('h3', 'ui-section-title', '地方九格'));
+    var grid = h('div', 'local-panel9');
+    var anySub = false;
+    defs.forEach(function (d) {
+      var v = S.panels[d.key];
+      if (!isNum(v)) return;
+      var cell = h('div', 'p9-cell');
+      cell.appendChild(h('div', 'p9-k', d.short || d.name));
+      var val = h('div', 'p9-v');
+      val.appendChild(document.createTextNode(
+        d.key === 'income' || d.key === 'finCost'
+          ? v.toFixed(1).replace(/\.0$/, '')
+          : d.unit === '亿元' ? fmtYi(v)
+          : Math.round(v).toLocaleString('zh-CN')));
+      val.appendChild(h('small', null, ' ' + d.unit));
+      cell.appendChild(val);
+      var sub = null, subCls = '';
+      if (d.key === 'budget' && f && isNum(f.monthIncome)) {
+        sub = '本月入库 ' + fmtYi(f.monthIncome) + ' 亿';
+      } else if (d.key === 'debt') {
+        var ratio = f && isNum(f.debtRatio) ? f.debtRatio
+          : deltas.debtRatio ? deltas.debtRatio.value : null;
+        if (isNum(ratio)) {
+          sub = '债务率 ' + fmtPct(ratio);
+          subCls = ratio > 100 ? ' warn' : '';
+        }
+      } else if (deltas[d.key] && deltas[d.key].delta != null) {
+        var c = deltas[d.key], up = c.delta >= 0;
+        sub = (up ? '▲' : '▼') + (c.deltaLabel || '同比') + ' ' +
+          (up ? '+' : '') + Math.round(c.delta) + (c.deltaUnit || '%');
+        subCls = up === c.goodWhenUp ? ' good' : ' bad';
+      }
+      if (sub) {
+        anySub = true;
+        cell.appendChild(h('div', 'p9-sub' + subCls, sub));
+      }
+      grid.appendChild(cell);
+    });
+    if (!grid.children.length) return null;
+    wrap.appendChild(grid);
+    if (anySub) wrap.appendChild(h('p', 'local-note',
+      '主显为当年值/现值，副显为本月或同比变化。'));
+    return wrap;
+  }
+  /* 在建项目投入账：读 matterCore 项目真源（coreProjects 已按座位
+   * 过滤）。投入金额字段若有才显亿元数并算占余额比；没有就只显
+   * 进度/状态/责任份额，不把抽象成本指数冒充金额。 */
+  function projectsEl(f, showEmpty) {
+    var list = coreProjects().filter(function (p) {
+      return p.status === 'active' || p.status === 'operating';
+    });
+    var wrap = h('div', 'local-projects');
+    wrap.appendChild(h('h3', 'ui-section-title',
+      '在建项目投入账' + (list.length ? ' · ' + list.length + ' 项' : '')));
+    if (!list.length) {
+      if (showEmpty)
+        wrap.appendChild(h('p', 'ui-empty', '暂无在建项目。'));
+      return showEmpty ? wrap : null;
+    }
+    list.slice(0, 6).forEach(function (pr) {
+      var row = h('div', 'proj-row');
+      var hd = h('div', 'proj-hd');
+      hd.appendChild(h('b', null, cleanVisible(pr.name || '项目')));
+      hd.appendChild(h('span', 'ui-chip chip-' + (pr.status || 'active'),
+        projectStatusText(pr)));
+      row.appendChild(hd);
+      var bar = h('div', 'proj-bar');
+      var fill = h('i');
+      fill.style.width = Math.max(0, Math.min(100, pr.progress || 0)) + '%';
+      bar.appendChild(fill);
+      row.appendChild(bar);
+      var meta = [];
+      var total = isNum(pr.investTotal) ? pr.investTotal
+        : isNum(pr.totalInvest) ? pr.totalInvest
+        : isNum(pr.invest) ? pr.invest : null;
+      var monthly = isNum(pr.monthInvest) ? pr.monthInvest
+        : isNum(pr.monthlyInvest) ? pr.monthlyInvest : null;
+      if (isNum(total)) meta.push('总投入 ' + fmtYi(total) + ' 亿元' +
+        (f && isNum(f.balance) && f.balance > 0
+          ? '（占余额 ' + fmtPct(total / f.balance * 100) + '）' : ''));
+      if (isNum(monthly)) meta.push('建设期月投 ' + fmtYi(monthly) + ' 亿元' +
+        (f && isNum(f.monthSurplus) && f.monthSurplus > 0
+          ? '（月结余 ' + (monthly / f.monthSurplus).toFixed(1)
+            .replace(/\.0$/, '') + ' 倍）' : ''));
+      if (isNum(pr.months) && pr.months > 0)
+        meta.push('已建设 ' + Math.round(pr.months) + ' 个月');
+      if (isNum(pr.responsibility))
+        meta.push('责任份额 ' + Math.round(pr.responsibility * 100) + '%');
+      if (meta.length)
+        row.appendChild(h('div', 'proj-meta', meta.join(' · ')));
+      wrap.appendChild(row);
+    });
+    if (list.length > 6)
+      wrap.appendChild(h('p', 'local-note',
+        '另有 ' + (list.length - 6) + ' 项在建/运营中。'));
+    return wrap;
+  }
+  function placeHeadEl(kicker) {
     var PN0 = ST.svc.panel;
     var region = PN0 && PN0.regionInfo ? PN0.regionInfo(S)
       : { band: (S.post && S.post.band) || 'county', place: '' };
-    var place = region.place;
+    var frag = h('div', 'local-place-head');
+    if (region.place) {
+      frag.appendChild(h('div', 'estate-kicker', kicker));
+      frag.appendChild(h('div', 'local-place-big',
+        cleanVisible(region.place)));
+    }
+    return { el: frag, region: region };
+  }
+  function placeFlavorEl(region) {
     var MC = ST.svc.matterCore;
     var pp = MC && MC.placeProfileFor ? MC.placeProfileFor(
-      { place: place, band: region.band }) : null;
-    if (place) {
-      card.appendChild(h('div', 'estate-kicker', '你主政/任职的这一方'));
-      card.appendChild(h('div', 'local-place-big', cleanVisible(place)));
+      { place: region.place, band: region.band }) : null;
+    if (!pp) return null;
+    return h('p', 'ld-flavor', cleanVisible(pp.place + '以' + pp.industry +
+      '立身，' + pp.fiscal + '；' + pp.weakness + '是短板，' + pp.baggage +
+      '压着账。班子' + (pp.cohesion >= 60 ? '磨合较顺'
+        : pp.cohesion >= 50 ? '各有主张' : '磨合吃紧') + '，' +
+      pp.strength + '是拿得出手的底子。'));
+  }
+  /* 本单位盘子简卡（部门正副职条线切片的底座）：只读名册与项目
+   * 真源的规模数，不冒充条线业务数据。 */
+  function unitBriefEl(view) {
+    var u = view.ownUnit;
+    var card = h('div', 'unit-brief');
+    card.appendChild(h('div', 'fiscal-hd', '本单位简卡'));
+    if (!u) {
+      card.appendChild(h('p', 'ui-empty', '本单位名册暂不可用。'));
+      return card;
     }
-    var PN = ST.svc.panel;
-    if (PN && PN.statBand && S.panels) {
-      var bandEl = h('div', 'stat-band');
-      PN.statBand(S).forEach(function (c) {
-        var cell = h('div', 'stat-cell');
-        cell.appendChild(h('div', 'n', c.name));
-        cell.appendChild(h('div', 'v',
-          Math.round(c.value).toLocaleString('zh-CN') + c.unit));
-        if (c.delta != null) {
-          var up = c.delta >= 0;
-          var good = up === c.goodWhenUp;
-          cell.appendChild(h('div', 'd ' + (c.key === 'debtRatio' && up && c.value > 100
-            ? 'warn' : good ? 'good' : 'bad'),
-            (up ? '▲' : '▼') + (c.deltaLabel || '同比') + ' ' + (up ? '+' : '') +
-            Math.round(c.delta) + (c.deltaUnit || '%')));
+    var rows = [];
+    rows.push(['单位', u.name]);
+    rows.push(['正职', u.chiefVacant ? '空缺'
+      : u.chief.title + ' ' + u.chief.name]);
+    rows.push(['副职', u.deputyCount + ' 人' +
+      (u.deputyVacant ? '（空缺 ' + u.deputyVacant + '）' : '')]);
+    if (view.innerUnits.length)
+      rows.push(['主要科室', view.innerUnits.map(function (x) {
+        return x.name;
+      }).join('、')]);
+    var active = coreProjects().filter(function (p) {
+      return p.status === 'active' || p.status === 'operating';
+    }).length;
+    rows.push(['在手项目', active + ' 项']);
+    rows.forEach(function (r) {
+      var row = h('div', 'unit-brief-row');
+      row.appendChild(h('span', 'unit-brief-k', r[0]));
+      row.appendChild(h('span', 'unit-brief-v', cleanVisible(r[1])));
+      card.appendChild(row);
+    });
+    return card;
+  }
+  /* 地方页三种口径：full 全盘（常委/政府正副职/五人小组）、
+   * town 乡镇街道盘子、slice 部门正副职本条线切片。 */
+  function localPlaceCard(view, mode) {
+    var card = h('div', 'local-inner-plain');
+    var f = fiscalData();
+    if (mode === 'slice') {
+      var P = view.player;
+      var lineId = view.ownUnit && view.ownUnit.lineId;
+      var dept = String(P.deptName || '');
+      var isFin = lineId === 'fin' || /财政/.test(dept);
+      var isNat = lineId === 'natres' || /自然资源/.test(dept);
+      card.appendChild(h('div', 'estate-kicker', '本条线切片'));
+      card.appendChild(h('div', 'local-place-big',
+        cleanVisible((view.ownUnit && view.ownUnit.name) || dept)));
+      if (isFin) {
+        card.appendChild(fiscalCard(f, true));
+      } else if (isNat) {
+        var land = S.panels && isNum(S.panels.land) ? S.panels.land : null;
+        var price = S.panels && isNum(S.panels.landPrice)
+          ? S.panels.landPrice : null;
+        if (land == null && price == null) {
+          var empty = h('div', 'local-fiscal');
+          empty.appendChild(h('div', 'fiscal-hd', '地块盘子'));
+          empty.appendChild(h('p', 'ui-empty', '地块数据暂未接入。'));
+          card.appendChild(empty);
+        } else {
+          var lc = h('div', 'local-fiscal');
+          lc.appendChild(h('div', 'fiscal-hd', '地块盘子'));
+          var grid = h('div', 'fiscal-grid');
+          [['可用地块', land, '亩'],
+           ['工业用地基准地价', price, '万元/亩']]
+            .filter(function (c) { return isNum(c[1]); })
+            .forEach(function (c) {
+              var cell = h('div', 'fiscal-cell');
+              cell.appendChild(h('div', 'fiscal-cell-k', c[0]));
+              var v = h('div', 'fiscal-cell-v');
+              v.appendChild(document.createTextNode(
+                Math.round(c[1]).toLocaleString('zh-CN')));
+              v.appendChild(h('small', null, ' ' + c[2]));
+              cell.appendChild(v);
+              grid.appendChild(cell);
+            });
+          lc.appendChild(grid);
+          card.appendChild(lc);
         }
-        bandEl.appendChild(cell);
-      });
-      card.appendChild(bandEl);
+      } else {
+        card.appendChild(h('p', 'local-note',
+          '本条线暂无单独盘子数据，先看本单位简卡。'));
+      }
+      card.appendChild(unitBriefEl(view));
+      var sliceProj = projectsEl(f, false);
+      if (sliceProj) card.appendChild(sliceProj);
+      return card;
     }
-    if (pp) {
-      card.appendChild(h('p', 'ld-flavor',
-        cleanVisible(pp.place + '以' + pp.industry + '立身，' + pp.fiscal + '；' +
-        pp.weakness + '是短板，' + pp.baggage + '压着账。班子' +
-        (pp.cohesion >= 60 ? '磨合较顺' : pp.cohesion >= 50 ? '各有主张' : '磨合吃紧') +
-        '，' + pp.strength + '是拿得出手的底子。')));
+    var head = placeHeadEl(mode === 'town'
+      ? '你任职的这一方' : '你主政/任职的这一方');
+    card.appendChild(head.el);
+    if (mode === 'town') {
+      var band = statBandEl();
+      if (band) card.appendChild(band);
+      var tf = fiscalCard(f, false);
+      if (tf) card.appendChild(tf);
+      if (!band && !tf)
+        card.appendChild(h('p', 'ui-empty', '本级盘子数据暂未接入。'));
+    } else {
+      card.appendChild(fiscalCard(f, true));
+      var p9 = panel9El(f);
+      if (p9) card.appendChild(p9);
+      else {
+        var sb = statBandEl();
+        if (sb) card.appendChild(sb);
+        else card.appendChild(h('p', 'ui-empty', '地方盘子数据暂未接入。'));
+      }
+      card.appendChild(projectsEl(f, true));
     }
-    if (!place && !pp)
+    var flavor = placeFlavorEl(head.region);
+    if (flavor) card.appendChild(flavor);
+    if (!head.region.place && mode !== 'town' && !S.panels && !f)
       card.appendChild(h('p', 'ui-empty', '当前岗位暂无地区数据。'));
     return card;
   }
@@ -5494,10 +5818,12 @@
       isPlayer: true, vacant: false };
   }
 
-  /* 一方页（2026-12-25 定稿）：按座位出 tab，够不着的段不出现。
-   * 五人小组：地方盘子/全地区名册/候选人池；常委与政府正副职：
-   * 地方盘子/所在班子/分管范围；部门正副职：单位班子/科室；
-   * 内设与科员：只有所在科室一段（无 tab）。 */
+  /* 一方两页（2026-12-25 设计稿第八节）：地方 / 人事，按座位可见，
+   * 够不着的页签不出现、不灰显；只有一页时不显页签栏。
+   * 科员/内设：只有人事（所在科室）；部门正副职：地方本条线切片 +
+   * 人事单位班子/科室；常委/政府正副职：地方全盘 + 人事班子/分管；
+   * 五人小组：地方全盘 + 人事全地区名册/候选人池；
+   * 乡镇街道班子：地方乡镇盘子 + 人事班子/办公室。 */
   function localPageCard() {
     var card = h('div', 'local-page');
     var view = orgView();
@@ -5508,7 +5834,7 @@
       return card;
     }
     var P = view.player;
-    var defs = [];
+    var territorial = view.band === 'town' || view.band === 'street';
     function sysTeam(key) {
       var sys = view.systems.filter(function (x) { return x.key === key; })[0];
       return sys ? sys.team : [];
@@ -5530,21 +5856,18 @@
       if (/民大/.test(P.deptName)) return 'npc';
       return found;
     }
-    if (P.showPlace) defs.push(['place', '地方盘子', function () {
-      return localPlaceCard();
-    }]);
-    if (P.five) {
-      defs.push(['roster', '全地区名册', function () {
-        return orgRosterTab(view);
-      }]);
-      defs.push(['candidates', '候选人池', function () {
-        return orgCandidateTab(view);
-      }]);
-    } else if (P.isStaff || P.isInner) {
-      var innerName = view.band === 'central' ? '所在司'
-        : view.band === 'province' ? '所在处'
-        : view.band === 'city' ? '所在科' : '所在股';
-      defs.push(['section', innerName, function () {
+    /* 人事页分段：[段名, 节点] 纵向排，段名即小标题。 */
+    function peopleSections() {
+      var secs = [];
+      if (P.five) {
+        secs.push(['全地区名册', orgRosterTab(view)]);
+        secs.push(['候选人池', orgCandidateTab(view)]);
+        return secs;
+      }
+      if (P.isStaff || P.isInner) {
+        var innerName = view.band === 'central' ? '所在司'
+          : view.band === 'province' ? '所在处'
+          : view.band === 'city' ? '所在科' : '所在股';
         var people = [];
         var sec = view.innerUnits[0];
         if (P.isStaff) {
@@ -5566,94 +5889,94 @@
         wrap.appendChild(h('p', 'people-seat',
           cleanVisible(P.deptName + ' · ' + P.title)));
         wrap.appendChild(orgPersonList(view, people));
-        return wrap;
-      }]);
-    } else if (P.role && (view.band === 'town' || view.band === 'street')) {
-      defs.push(['team', view.band === 'town' ? '乡镇班子' : '街道班子',
-        function () { return orgPersonList(view, sysTeam('committee')); }]);
-      var townUnits = sysUnits('gov');
-      if (['secretary', 'head'].indexOf(P.role) >= 0)
-        defs.push(['units', view.band === 'town' ? '全镇办公室' : '各办公室',
-          function () { return orgUnitList(view, townUnits); }]);
-      else if (view.managedUnits.length)
-        defs.push(['managed', '我分管的办公室', function () {
-          return orgUnitList(view, view.managedUnits);
-        }]);
-    } else if (P.role && (P.standing || P.govMember)) {
-      /* 常委/政府正副职（非五人）：所在班子 + 分管/本部门。 */
-      if (P.standing && P.govMember) {
-        defs.push(['standing', '常委会班子', function () {
-          return orgPersonList(view, sysTeam('committee'));
-        }]);
-        defs.push(['govteam', '政府班子', function () {
-          return orgPersonList(view, sysTeam('gov'));
-        }]);
-      } else if (P.standing) {
-        defs.push(['standing',
-          view.band === 'town' ? '镇委员会' : view.band === 'street'
-            ? '街道工委会' : '常委会班子', function () {
-            return orgPersonList(view, sysTeam('committee'));
-          }]);
-      } else {
-        defs.push(['govteam', '政府班子', function () {
-          return orgPersonList(view, sysTeam('gov'));
-        }]);
+        secs.push([innerName, wrap]);
+        return secs;
       }
-      if (view.managedUnits.length)
-        defs.push(['managed', '我分管的部门', function () {
-          return orgUnitList(view, view.managedUnits);
-        }]);
-      else if (view.ownUnit && !P.govMember)
-        defs.push(['ownunit', '本部门', function () {
-          var wrap = h('div', 'local-inner-plain');
-          wrap.appendChild(orgUnitCard(view, view.ownUnit));
-          return wrap;
-        }]);
-    } else {
+      if (territorial && P.role) {
+        secs.push([view.band === 'town' ? '乡镇班子' : '街道班子',
+          orgPersonList(view, sysTeam('committee'))]);
+        if (['secretary', 'head'].indexOf(P.role) >= 0)
+          secs.push([view.band === 'town' ? '全镇办公室' : '各办公室',
+            orgUnitList(view, sysUnits('gov'))]);
+        else if (view.managedUnits.length)
+          secs.push(['我分管的办公室',
+            orgUnitList(view, view.managedUnits)]);
+        return secs;
+      }
+      if (P.standing || P.govMember) {
+        /* 常委/政府正副职（非五人）：所在班子 + 分管/本部门。 */
+        if (P.standing)
+          secs.push([territorial
+            ? (view.band === 'town' ? '镇委员会' : '街道工委会')
+            : '常委会班子', orgPersonList(view, sysTeam('committee'))]);
+        if (P.govMember)
+          secs.push(['政府班子', orgPersonList(view, sysTeam('gov'))]);
+        if (view.managedUnits.length)
+          secs.push(['我分管的部门', orgUnitList(view, view.managedUnits)]);
+        else if (view.ownUnit && !P.govMember) {
+          var ownWrap = h('div', 'local-inner-plain');
+          ownWrap.appendChild(orgUnitCard(view, view.ownUnit));
+          secs.push(['本部门', ownWrap]);
+        }
+        if (secs.length) return secs;
+      }
       /* 部门正副职 / 法检民大监察院正副职：单位班子 + 科室/内设。 */
       var osk = ownSystemKey();
       var isOrgan = ['court', 'proc', 'superv', 'npc'].indexOf(osk) >= 0 &&
         view.ownUnit && sysUnits(osk).indexOf(view.ownUnit) < 0;
-      defs.push(['unitteam', '单位班子', function () {
-        var people = [];
-        if (isOrgan) people = sysTeam(osk).slice();
-        else if (view.ownUnit)
-          people = [view.ownUnit.chief].concat(view.ownUnit.deputies);
-        if (!people.some(function (p) { return p && p.isPlayer; }))
-          people.push(orgSelfPerson(view));
-        if (view.dispatched) people.push(view.dispatched);
-        return orgPersonList(view, people);
-      }]);
+      var teamPeople = [];
+      if (isOrgan) teamPeople = sysTeam(osk).slice();
+      else if (view.ownUnit)
+        teamPeople = [view.ownUnit.chief].concat(view.ownUnit.deputies);
+      if (!teamPeople.some(function (p) { return p && p.isPlayer; }))
+        teamPeople.push(orgSelfPerson(view));
+      if (view.dispatched) teamPeople.push(view.dispatched);
+      secs.push(['单位班子', orgPersonList(view, teamPeople)]);
       if (isOrgan) {
-        defs.push(['organunits',
-          osk === 'npc' ? '各工委专委会' : '本院内设', function () {
-            return orgUnitList(view, sysUnits(osk));
-          }]);
+        secs.push([osk === 'npc' ? '各工委专委会' : '本院内设',
+          orgUnitList(view, sysUnits(osk))]);
       } else if (P.isChief) {
-        defs.push(['sections', '本单位科室', function () {
-          return orgUnitList(view, view.innerUnits.slice(0, 3));
-        }]);
+        secs.push(['本单位科室',
+          orgUnitList(view, view.innerUnits.slice(0, 3))]);
       } else if (view.managedUnits.length) {
-        defs.push(['managed', '我分管的科室', function () {
-          return orgUnitList(view, view.managedUnits.slice(0, 3));
-        }]);
+        secs.push(['我分管的科室',
+          orgUnitList(view, view.managedUnits.slice(0, 3))]);
       } else if (view.innerUnits.length) {
-        defs.push(['sections', '本单位科室', function () {
-          return orgUnitList(view, view.innerUnits.slice(0, 3));
-        }]);
+        secs.push(['本单位科室',
+          orgUnitList(view, view.innerUnits.slice(0, 3))]);
       }
+      return secs;
     }
-    if (!defs.length) defs.push(['section', '所在班子', function () {
-      return orgPersonList(view, [orgSelfPerson(view)]);
-    }]);
+    function peoplePage() {
+      var wrap = h('div', 'local-inner-plain local-people');
+      peopleSections().forEach(function (s) {
+        wrap.appendChild(h('h3', 'ui-section-title local-sec-title', s[0]));
+        wrap.appendChild(s[1]);
+      });
+      return wrap;
+    }
+    var pages = [];
+    if (!P.isStaff && !P.isInner && territorial && P.role)
+      pages.push(['place', '地方', function () {
+        return localPlaceCard(view, 'town');
+      }]);
+    else if (P.five || P.standing || P.govMember)
+      pages.push(['place', '地方', function () {
+        return localPlaceCard(view, 'full');
+      }]);
+    else if (!P.isStaff && !P.isInner)
+      pages.push(['place', '地方', function () {
+        return localPlaceCard(view, 'slice');
+      }]);
+    pages.push(['people', '人事', peoplePage]);
     var body = h('div', 'local-body');
-    if (defs.length > 1) {
-      var tabs = h('div', 'arch-tabs local-tabs');
+    if (pages.length > 1) {
+      var tabs = h('div', 'arch-tabs local-tabs local-page-tabs');
       tabs.setAttribute('role', 'tablist');
-      tabs.setAttribute('aria-label', '一方展示内容');
+      tabs.setAttribute('aria-label', '一方地方与人事');
       card.appendChild(tabs);
       var btns = {};
-      defs.forEach(function (d) {
+      pages.forEach(function (d) {
         var b = h('button', 'chip', d[1]);
         b.type = 'button';
         b.setAttribute('role', 'tab');
@@ -5664,22 +5987,23 @@
       card.appendChild(body);
       var show = function (key) {
         localSubTab = key;
-        defs.forEach(function (d) {
+        pages.forEach(function (d) {
           var on = d[0] === key;
           btns[d[0]].classList.toggle('on', on);
           btns[d[0]].setAttribute('aria-selected', on ? 'true' : 'false');
         });
         body.innerHTML = '';
-        var def = defs.filter(function (d) { return d[0] === key; })[0] || defs[0];
+        var def = pages.filter(function (d) { return d[0] === key; })[0] ||
+          pages[0];
         var inner = def[2]();
         inner.classList.add('local-inner');
         body.appendChild(inner);
       };
-      show(defs.some(function (d) { return d[0] === localSubTab; })
-        ? localSubTab : defs[0][0]);
+      show(pages.some(function (d) { return d[0] === localSubTab; })
+        ? localSubTab : pages[0][0]);
     } else {
       card.appendChild(body);
-      var only = defs[0][2]();
+      var only = pages[0][2]();
       only.classList.add('local-inner');
       body.appendChild(only);
     }

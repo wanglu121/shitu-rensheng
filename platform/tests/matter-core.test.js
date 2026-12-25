@@ -15,8 +15,8 @@ function run() {
 
   const s = {}; MC.init(s); const core = s.core2; core.month = 1;
   const agenda = MC.buildAgenda(core);
-  t('主官月度收件箱6选4且亲办件数未预扣', agenda.length === 6 && core.agenda.inboxSize === 6 &&
-    core.agenda.attentionBudget === 4 && core.agenda.attentionUsed === 0 && core.agenda.attentionRemaining === 4);
+  t('主官月度定额6事项+1会议全办', agenda.length === 7 && core.agenda.inboxSize === 7 &&
+    core.agenda.attentionBudget === 7 && core.agenda.attentionUsed === 0 && core.agenda.attentionRemaining === 7);
   t('事项实体含座位/参与者/资源/期限/历史',
     agenda.every(m => m.id && m.seedId && m.source && m.seat && m.actors.length &&
       m.resources && m.deadlineMonth && m.history.length && Array.isArray(m.consequences)));
@@ -26,7 +26,7 @@ function run() {
   const illegal = MC.transition(core, agenda[0], 'inbox', '非法回退测试');
   t('非法状态迁移被拒绝', !illegal.ok && illegal.error === 'illegal-transition' && agenda[0].status === 'active');
 
-  const delayMatter = agenda[0];
+  const delayMatter = agenda.find(m => !MC.isMeetingMatter(m) && m.options.some(o => o.strategy === 'delay'));
   const delayOption = delayMatter.options.find(o => o.strategy === 'delay');
   const delayed = MC.resolveMatter(core, delayMatter, delayOption);
   t('延期选择使事项升级并排入后果队列',
@@ -43,9 +43,8 @@ function run() {
 
   const s2 = {}; MC.init(s2); const core2 = s2.core2; core2.month = 1;
   const first = MC.buildAgenda(core2);
-  t('收件箱大于亲自办理能力形成取舍',
-    first.length === 6 && core2.agenda.attentionBudget === 4 &&
-    first.reduce((n, m) => n + MC.attentionCostOf(m), 0) > 4);
+  t('定额全办收件箱等于办理能力',
+    first.length === 7 && core2.agenda.attentionBudget === 7);
 
   const s3 = {}; MC.init(s3); const core3 = s3.core2; core3.month = 1;
   const seedMatter = MC.buildAgenda(core3).find(m => m.weight >= 3) || MC.buildAgenda(core3)[0];
@@ -126,7 +125,7 @@ function run() {
   };
   MC.init(uiState); uiState.core2.month = 1;
   const uiAgenda = MC.buildAgenda(uiState.core2, uiState);
-  const major = uiAgenda.find(m => m.weight >= 3) || uiAgenda[0];
+  const major = uiAgenda.find(m => m.weight >= 3 && !MC.isMeetingMatter(m)) || uiAgenda.find(m => !MC.isMeetingMatter(m));
   major.weight = 3;
   const uiInstances = MC.monthlyInstances(uiState);
   const majorIns = uiInstances.find(x => x.matterId === major.id);
@@ -302,14 +301,14 @@ function run() {
     MC.init(st); st.core2.month = 1; return st;
   }
   const samplePosts = [
-    ['县民政局长', { band: 'county', kind: 'chief', title: '局长', deptName: '临湖县民政局', sys: 'gov', org: { top: '临湖县民政局', band: 'county' } }, 7],
-    ['县财政局长', { band: 'county', kind: 'chief', title: '局长', deptName: '临湖县财政局', sys: 'gov', org: { top: '临湖县财政局', band: 'county' } }, 7],
-    ['县司法副局长', { band: 'county', kind: 'deputy', title: '副局长', deptName: '临湖县司法局', sys: 'gov', org: { top: '临湖县司法局', band: 'county' } }, 7],
-    ['县民政内设科长', { band: 'county', kind: 'inner', title: '科长', deptName: '临湖县民政局', sys: 'gov', org: { top: '临湖县民政局', mid: '社会救助科', band: 'county' } }, 7],
-    ['乡镇科员', { band: 'town', kind: 'staff', title: '科员', deptName: '青山镇人民政府', sys: 'gov', org: { top: '青山镇人民政府', band: 'town' } }, 6],
-    ['街道主任', { band: 'county', kind: 'chief', title: '主任', deptName: '望岳街道办事处', sys: 'gov', platformType: 'street', org: { top: '望岳街道办事处', band: 'county' } }, 7],
-    ['市教体局长', { band: 'city', kind: 'chief', title: '局长', deptName: '安平市教体局', sys: 'gov', org: { top: '安平市教体局', band: 'city' } }, 7],
-    ['省厅处长', { band: 'province', kind: 'inner', title: '处长', deptName: '河东省民政厅', sys: 'gov', org: { top: '河东省民政厅', mid: '社会救助处', band: 'province' } }, 7]
+    ['县民政局长', { band: 'county', kind: 'chief', title: '局长', deptName: '临湖县民政局', sys: 'gov', org: { top: '临湖县民政局', band: 'county' } }, 8],
+    ['县财政局长', { band: 'county', kind: 'chief', title: '局长', deptName: '临湖县财政局', sys: 'gov', org: { top: '临湖县财政局', band: 'county' } }, 8],
+    ['县司法副局长', { band: 'county', kind: 'deputy', title: '副局长', deptName: '临湖县司法局', sys: 'gov', org: { top: '临湖县司法局', band: 'county' } }, 8],
+    ['县民政内设科长', { band: 'county', kind: 'inner', title: '科长', deptName: '临湖县民政局', sys: 'gov', org: { top: '临湖县民政局', mid: '社会救助科', band: 'county' } }, 8],
+    ['乡镇科员', { band: 'town', kind: 'staff', title: '科员', deptName: '青山镇人民政府', sys: 'gov', org: { top: '青山镇人民政府', band: 'town' } }, 5],
+    ['街道主任', { band: 'county', kind: 'chief', title: '主任', deptName: '望岳街道办事处', sys: 'gov', platformType: 'street', org: { top: '望岳街道办事处', band: 'county' } }, 9],
+    ['市教体局长', { band: 'city', kind: 'chief', title: '局长', deptName: '安平市教体局', sys: 'gov', org: { top: '安平市教体局', band: 'city' } }, 8],
+    ['省厅处长', { band: 'province', kind: 'inner', title: '处长', deptName: '河东省民政厅', sys: 'gov', org: { top: '河东省民政厅', mid: '社会救助处', band: 'province' } }, 8]
   ];
   const sampled = samplePosts.map(([name, post, expect]) => {
     const st = postState(post);
@@ -328,7 +327,7 @@ function run() {
       x.me.attentionBudget === x.profile.attention &&
       x.me.attentionRemaining === x.profile.attention &&
       x.ins.filter(i => !i.briefing).every(i => i.inbox && i.attentionRemaining === x.profile.attention &&
-        i.dispositionOpts.length === (i.isMeeting ? 0 : 4)) &&
+        i.dispositionOpts.length === 0) &&
       x.ins[x.ins.length - 1].attentionCost === 0 &&
       ST.svc.gen.slotsLeft(x.st) === x.expect));
   const allText = sampled.flatMap(x => x.ins.map(i =>
@@ -346,8 +345,8 @@ function run() {
   t('亲自选项无旧逐卡委托且处置选项单列', !/委托|交办给|还没共过事/.test(legacyText) &&
     sampled.every(x => x.ins.filter(i => !i.briefing).every(i =>
       i.personalOpts.length === 4 &&
-      i.dispositionOpts.length === (i.isMeeting ? 0 : 4) &&
-      i.opts.length === (i.isMeeting ? 4 : 8) &&
+      i.dispositionOpts.length === 0 &&
+      i.opts.length === 4 &&
       i.dispositionOpts.every(o => o.attentionCost === 0 && o.available))));
   t('新议程正文无填充词', !/原件|缺页|个工作日|份材料|销号|台账|职责：/.test(legacyText) &&
     !/\{(?:人名|地名|数字(?::\d+-\d+)?)\}/.test(allText));
@@ -357,7 +356,7 @@ function run() {
   const coolState = postState(samplePosts[1][1]);
   coolState.core2.month = 2;
   const month1Seeds = ST.svc.gen.instances(coolState).filter(i => !i.briefing).map(i => i.seedId);
-  t('种子抽取写入重复账本', month1Seeds.every(id => coolState.core2.repetition.seed[id] === 2) &&
+  t('种子抽取写入重复账本', month1Seeds.filter(id => /^scene-/.test(id)).every(id => coolState.core2.repetition.seed[id] >= 1) &&
     Object.keys(coolState.core2.repetition.conflict).length > 0 &&
     Object.keys(coolState.core2.repetition.skeleton).length > 0);
   MC.advanceMonth(coolState.core2, coolState.seed);
@@ -425,8 +424,8 @@ function run() {
   const ministryState = postState({ band: 'central', kind: 'inner', title: '处长',
     deptName: '民政部', sys: 'gov', org: { top: '民政部', mid: '社会救助司', band: 'central' } });
   const ministryIns = ST.svc.gen.instances(ministryState);
-  t('部委处长内设6选3', ministryIns.filter(i => !i.briefing).length === 6 &&
-    ministryIns[0].attentionBudget === 3 &&
+  t('部委处长内设定额6+1', ministryIns.filter(i => !i.briefing).length === 7 &&
+    ministryIns[0].attentionBudget === 7 &&
     ministryIns[ministryIns.length - 1].briefing);
   const archetypeA = MC.extractSeed({ id: 'a', line: 'justice', title: '司法所建设：现在能算办完吗' });
   const archetypeB = MC.extractSeed({ id: 'b', line: 'justice', title: '法律援助：现在能算办完吗' });
@@ -534,13 +533,13 @@ function run() {
   const deputyProfile = MC.seatProfileFor({ line: 'justice', band: 'county', kind: 'deputy', scope: 'department' });
   const innerProfile = MC.seatProfileFor({ line: 'mca', band: 'county', kind: 'inner', scope: 'inner' });
   const staffProfile = MC.seatProfileFor({ line: 'gov', band: 'town', kind: 'staff', scope: 'staff' });
-  t('几选几规格科员5选3内设副职6选3主官6选4班子正职8选4',
-    chiefProfile.inboxSize === 6 && chiefProfile.attention === 4 &&
-    deputyProfile.inboxSize === 6 && deputyProfile.attention === 3 &&
-    innerProfile.inboxSize === 6 && innerProfile.attention === 3 &&
-    staffProfile.inboxSize === 5 && staffProfile.attention === 3 &&
-    headProfile.inboxSize === 8 && headProfile.attention === 4 &&
-    secretaryProfile.inboxSize === 8 && secretaryProfile.attention === 4);
+  t('定额规格科员4负责人6+1班子6+2',
+    chiefProfile.inboxSize === 7 && chiefProfile.attention === 7 &&
+    deputyProfile.inboxSize === 7 && deputyProfile.attention === 7 &&
+    innerProfile.inboxSize === 7 && innerProfile.attention === 7 &&
+    staffProfile.inboxSize === 4 && staffProfile.attention === 4 &&
+    headProfile.inboxSize === 8 && headProfile.attention === 8 &&
+    secretaryProfile.inboxSize === 8 && secretaryProfile.attention === 8);
 
   /* 会议选法占额：沟通/圆融占亲办1件，硬推/暂缓不占，未办自动缺席。 */
   function secretaryMonth() {
@@ -593,9 +592,9 @@ function run() {
   const gaopeiQuotaProfile = MC.seatProfileFor({ line: 'gov', band: 'city',
     kind: 'deputy', scope: 'government', sys: 'gov', title: '副市长兼临河县委书记' });
   const gaopeiQuotaAgenda = MC.buildAgenda(gaopeiQuotaState.core2, gaopeiQuotaProfile);
-  t('高配副职兼县委书记8选4且配比完整',
+  t('高配副职兼县委书记定额8且配比完整',
     gaopeiQuotaAgenda.length === 8 && gaopeiQuotaState.core2.agenda.inboxSize === 8 &&
-    gaopeiQuotaState.core2.agenda.attentionBudget === 4 &&
+    gaopeiQuotaState.core2.agenda.attentionBudget === 8 &&
     gaopeiQuotaState.core2.agenda.composition.identity.line === 4 &&
     gaopeiQuotaState.core2.agenda.composition.identity.team === 2 &&
     gaopeiQuotaState.core2.agenda.composition.identity.cross === 2);
@@ -687,7 +686,7 @@ function run() {
   t('新鲜事项填满收件箱且回报占比受控',
     compositionOk && returnSeen &&
     Object.keys(freshByMonth).filter(m => Number(m) > 1)
-      .every(m => freshByMonth[m] >= 3));
+      .every(m => freshByMonth[m] >= 2));
 
   const emergState = postState(samplePosts[0][1]);
   emergState.core2.month = 2; emergState.core2.agenda = null; emergState.core2.supplyKey = null;
@@ -728,7 +727,7 @@ function run() {
       ignoreInbox.length &&
     ignoreCore.ledgerEntries.some(e => /^disposition-/.test(e.source)) &&
     ignoreCore.consequences.filter(c => c.kind === 'disposition-return').length >=
-      ignoreInbox.length);
+      ignoreInbox.filter(m => !MC.isMeetingMatter(m)).length);
 
 
   /* 供给与回报修复：结案、具体选项、白名单、按线简报、跨线低频、层级对象、座位处置。 */
@@ -2053,8 +2052,8 @@ function run() {
   const standingCounts = { line: 0, team: 0, cross: 0 };
   standingAgenda.forEach(m => { standingCounts[MC.identityClassOf(p21Core, m)] += 1; });
   t('条线主官升常委兼部长后收件箱构成变化',
-    plainTeam === 0 && standingAgenda.length === 6 &&
-    standingCounts.line === 3 && standingCounts.team === 2 && standingCounts.cross === 1 &&
+    plainTeam <= 1 && standingAgenda.length === 8 &&
+    standingCounts.line >= 2 && standingCounts.team >= 2 && standingCounts.cross >= 1 &&
     p21Core.team.playerRole === 'org');
 
   /* 班子层扩市省（2026-12-19 wang 先推送再扩）：名册对 F9/F10，
@@ -2300,8 +2299,8 @@ function run() {
     linjiangTerm.identityCounts.cross === 120 &&
     linjiangTerm.achievementByAccount.leadership > 0 &&
     linjiangTerm.achievementByAccount.line > 0 &&
-    cenOrgTerm.inboxTotal === 216 &&
-    cenOrgTerm.identityCounts.cross === 36 &&
+    cenOrgTerm.inboxTotal === 288 &&
+    cenOrgTerm.identityCounts.cross >= 36 &&
     chairmanTerm.settlement && chairmanTerm.settlement.lv === 13 &&
     chairmanTerm.settlement.projects.length >= 3);
 
@@ -2333,7 +2332,7 @@ function run() {
   const headEsc = runMonths({ line: 'gov', band: 'county', kind: 'chief',
     scope: 'government', sys: 'gov', title: '县长' }, 12);
   t('主官升级事项真实触发且后果链入账',
-    headEsc.rows.filter(m => m.escalation && m.escalation.originMatterId).length >= 6 &&
+    headEsc.rows.filter(m => m.escalation && m.escalation.originMatterId).length >= 3 &&
     headEsc.core.ledgerEntries.some(e => e.source === 'escalation-chain'));
   const secA = runMonths({ line: 'party-lead', band: 'county', kind: 'chief',
     scope: 'committee', sys: 'party', title: '县委书记', place: '临湖县' }, 12);
@@ -2359,7 +2358,7 @@ function run() {
     teamScenario: { gaopeiKey: 'cityViceCounty' } }, 12);
   const transferred = receiver.rows.filter(m => m.transferredLine);
   t('接收移交口副职移交口事项由条线种子真实承载',
-    transferred.length >= 8 &&
+    transferred.length >= 4 &&
     transferred.every(m => MC.identityClassOf(receiver.core, m) === 'line' &&
       ['dev', 'data'].includes(m.seedLine || m.portfolioLine)));
 

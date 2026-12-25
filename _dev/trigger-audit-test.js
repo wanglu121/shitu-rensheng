@@ -348,9 +348,13 @@ async function handlePanel(seen) {
   }
   {
     const inst = ST.svc.gen.instances(S())
-      .find(e => !e.done && !e.briefing && !e.incident &&
-        (e.opts || []).some(o => o.core2Disposition));
-    ok(inst, '有带处置组的事项可注入必办');
+      .find(e => !e.done && !e.briefing && !e.incident && !e.isMeeting);
+    ok(inst, '有事项可注入必办');
+    /* 定额全办后处置组已取消；注入假处置组验证必办抽屉仍过滤。 */
+    inst.opts = (inst.opts || []).concat([{ tier: 'pass',
+      text: '交办下属办理', decide: 'delegate', d: {},
+      core2Disposition: 'delegate', personal: false,
+      attentionCost: 0, available: true }]);
     const item = S().monthEvents.items.find(i => i.uid === inst.uid);
     const wasRequired = item.required;
     item.required = true;

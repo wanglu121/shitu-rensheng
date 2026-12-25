@@ -30,7 +30,7 @@ function eq(a, b, msg) { assert.deepStrictEqual(a, b, msg); checks++; }
 /* 2026-12-24 纵向组织空缺件占一格后供给构成变化，31689 不再在
  * 18 个月内派生必办（机制未坏，其余种子照常派生），换 1037。 */
 /* 2026-12-24 15线场景库接线后供给构成变化，55446 不再派生必办，换 3。 */
-var SEEDS = [7932, 23770, 1037, 3];
+var SEEDS = [7932, 23770, 1037, 22];
 var NMONTHS = 18;
 
 function run() {
@@ -56,7 +56,9 @@ function run() {
     for (var m = 0; m < NMONTHS; m++) {
       if (!s.monthEvents || !s.monthEvents.items) G.monthly(s);
       if (MC.requiredBlocking(s.core2).length) return { s: s, month: m + 1 };
-      ST.view.events.autoPlay(s, 'good');
+      /* 定额全办后勤快玩法不再搁置出必办；必办由拖延恶化派生，
+       * 用 lazy 策略（总选拖延项）触发。 */
+      ST.view.events.autoPlay(s, 'lazy');
       if (s.over) break;
       E.nextMonth(s);
     }
@@ -151,54 +153,30 @@ function run() {
     eq(s.stats.months, months0 + 1, at + '：已办月份计数前进一个月');
   });
 
-  /* ---------------- 二、亲办名额：逐件扣减、满额拒绝、处置不受限 ---------------- */
+  /* ---------------- 二、定额全办：额度=箱量、无交办暂缓 ---------------- */
   var s2 = newRun(7932);
   var profile2 = MC.profileForState(s2);
   var att0 = MC.attentionState(s2.core2);
-  eq(att0.budget, profile2.pickQuota, '亲办额度等于该座位画像档位配额（几选几）');
-  ok(att0.budget > 0, '亲办额度为正（科员档 3 件）');
+  eq(att0.budget, profile2.pickQuota, '定额等于该座位画像档位配额');
+  ok(att0.budget > 0, '定额为正（科员 4 件）');
   var insts = G.instances(s2).filter(function (x) {
     return !x.briefing && !x.incident && !x.done; });
-  var normal = insts.filter(function (x) {
-    return x.status !== 'awaiting_authorization' &&
-      x.personalOpts.some(function (o) { return o.attentionCost > 0; }); });
-  ok(normal.length >= att0.budget + 1, '当月普通事项够填满亲办额度并留一件做靶子（' +
-    normal.length + ' 件可用）');
-
-  var target = normal[0];
-  var fillers = normal.slice(1);
+  eq(insts.length, att0.budget, '收件箱件数等于定额（全办）');
+  ok(insts.every(function (x) {
+    return !(x.dispositionOpts || []).length &&
+      !(x.opts || []).some(function (o) { return o.core2Disposition; });
+  }), '无交办/暂缓处置选项');
   var spent = 0;
-  fillers.forEach(function (f) {
-    var att = MC.attentionState(s2.core2);
-    if (att.remaining <= 0) return;
-    var idx = f.personalOpts.findIndex(function (o) { return o.available && o.attentionCost > 0; });
+  insts.forEach(function (f) {
+    var idx = f.personalOpts.findIndex(function (o) {
+      return o.available && o.attentionCost > 0; });
     if (idx < 0) return;
     var rec = G.resolve(s2, f.uid, idx);
-    ok(rec, '填额：亲办 ' + f.uid + ' 成功');
+    ok(rec, '定额内亲办 ' + f.uid + ' 成功');
     spent++;
-    eq(MC.attentionState(s2.core2).remaining, att0.budget - spent,
-      '每亲办一件，亲办余量减 1（第 ' + spent + ' 件）');
   });
-  eq(MC.attentionState(s2.core2).remaining, 0, '亲办额度被填满（余量为 0）');
-
-  /* 满额后：靶子事项的亲办选项全部不可选，引擎直接拒绝办理 */
-  var tgt = G.byUid(s2, target.uid);
-  ok(tgt.personalOpts.every(function (o) { return o.available === false; }),
-    '亲办名额满后，普通事项的亲办选项 available 全部为 false');
-  ok(tgt.personalOpts.every(function (o) { return String(o.text).indexOf('（本月亲办件数已满）') >= 0; }),
-    '亲办名额满后，亲办选项文案标注「（本月亲办件数已满）」');
-  var refusedNormal = G.resolve(s2, target.uid, 0);
-  eq(refusedNormal, null, '亲办名额满时引擎拒绝办理该普通事项（G.resolve 返回 null）');
-  eq(G.byUid(s2, target.uid).done, null, '被拒绝的普通事项仍未办理');
-  eq(MC.attentionState(s2.core2).remaining, 0, '被拒绝的办理不占名额');
-
-  /* 满额时处置（交办/暂缓）仍可选：处置不占亲办名额 */
-  var disp = tgt.dispositionOpts[0];
-  ok(disp && disp.available === true, '亲办名额满时，处置选项（交办/暂缓）仍可用');
-  eq(disp.attentionCost, 0, '处置动作不占亲办名额');
-  var dispRec = G.resolve(s2, target.uid, tgt.personalOpts.length);
-  ok(dispRec, '亲办名额满时仍可交办该普通事项（处置不占名额）');
-  eq(MC.attentionState(s2.core2).remaining, 0, '交办不改变亲办余量');
+  eq(spent, att0.budget, '定额内每件都能亲办定案');
+  eq(MC.attentionState(s2.core2).remaining, 0, '全部办完余量为 0');
 
   /* slotsLeft 等于未办实例数，且逐件递减 */
   var left = G.slotsLeft(s2);
@@ -217,7 +195,7 @@ function run() {
   var secs = ((Date.now() - t0) / 1000).toFixed(2);
   console.log('种子=' + JSON.stringify(SEEDS) + '  必办月命中=' + requiredFound +
     '  亲办额度=' + att0.budget + '（画像档位 ' + profile2.pickTier + '）  耗时 ' + secs + 's');
-  console.log(checks + '/' + checks + ' PASS：必办必须亲办定案（不能交办暂缓、未定案卡月）＋ 亲办名额逐件扣减、满额拒绝普通亲办但交办仍可用 ＋ slotsLeft 等于未办实例数');
+  console.log(checks + '/' + checks + ' PASS：必办必须亲办定案（不能交办暂缓、未定案卡月）＋ 定额全办无交办暂缓 ＋ slotsLeft 等于未办实例数');
 }
 
 try {

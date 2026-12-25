@@ -720,11 +720,11 @@
     if (cardBadge) top.appendChild(h('span', cardBadge[0], cardBadge[1]));
     if (!done) {
       top.appendChild(h('span', 'evc-cost' + (ev.major ? ' major' : ''),
-        ev.isMeeting ? '会议 · 占亲办 1'
-        : ev.briefing ? '阅知 · 不占亲办'
-         : (isHard && !isInc) ? '必办 · 不占亲办 · 躲不过去'
+        ev.isMeeting ? '会议'
+        : ev.briefing ? '阅知'
+         : (isHard && !isInc) ? '必办 · 躲不过去'
         : (ev.major ? '大事 · ' : '') +
-          (ev.projectName ? '项目节点 · ' : '') + '占亲办 1'));
+          (ev.projectName ? '项目节点' : '本月事项')));
     }
     head.appendChild(top);
 
@@ -745,7 +745,7 @@
         head.appendChild(result);
       }
     } else if (noEnergy && !locked) {
-      ft.appendChild(h('span', 'evc-noenergy-tag', '亲办件数已满 · 将自动交办/暂缓 ›'));
+      ft.appendChild(h('span', 'evc-noenergy-tag', '未办完将进下月自动处置 ›'));
     } else if (waitReview) {
       ft.appendChild(h('span', 'evc-lock-tag', '先处理组织审查'));
     } else if (waitInc) {
@@ -1168,7 +1168,7 @@
             var need = Math.min.apply(null, g.rows.map(function (e) { return e.o.attentionCost || 0; }));
             return '亲自办 · 亲办件数已满' + (attLeft != null ? '（还剩 ' + attLeft + ' 件）' : '');
           }
-          return (ev.required && !ev.incident) ? '亲自定案（必办不占亲办）' : '亲自办（占亲办 1 件）';
+          return (ev.required && !ev.incident) ? '亲自定案（必办）' : '亲自办';
         }
         if (g.key === 'meeting')
           return '会议表态 · 沟通/圆融占亲办 1 件，硬推/暂缓不占' +

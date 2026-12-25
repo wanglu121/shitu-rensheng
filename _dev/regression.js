@@ -26,6 +26,8 @@ const suites = [
   'org-play-test',
   /* 一方名册与主动组织：座位口径/配比/三指标/权限/月一次/表决写回 */
   'org-roster-test',
+  'quota-link-test',
+  'panel-link-test',
   'career-iteration-test',
   'justice-review-test','promotion-metrics-test','promotionflow-test','senior-vacancy-test',
   'lifecycle-boundaries-test','foundation-alignment-test','foundation-system-test','global-system-test',

@@ -618,7 +618,7 @@
       month: month };
     matter.history.push({ month: month, from: matter.status,
       to: matter.status, reason: '作出选择：' + option.label });
-    var cands = matter.org.candidates;
+    var cands = (matter.org && matter.org.candidates) || [{ id: 'topic', fit: 68 }];
     var chosen = cands.filter(function (x) {
       return x.id === option.orgCandidateId; })[0] || null;
     var outcome, appt = null;
@@ -714,7 +714,7 @@
     if (matter.org.action && ST.svc.orgRoster &&
         ST.svc.orgRoster.applyAction)
       return ST.svc.orgRoster.applyAction(core, matter, outcome);
-    var cands = matter.org.candidates;
+    var cands = (matter.org && matter.org.candidates) || [{ id: 'topic', fit: 68 }];
     var chosen = cands.filter(function (x) {
       return x.id === option.orgCandidateId; })[0] ||
       cands.slice().sort(function (a, b) { return b.fit - a.fit; })[0];
@@ -744,7 +744,7 @@
   MC.resolveUnitMeeting = function (core, matter, option) {
     var month = Math.max(1, core.month || 1);
     MC.applyEffects(core, matter, option);
-    var cands = matter.org.candidates;
+    var cands = (matter.org && matter.org.candidates) || [{ id: 'topic', fit: 68 }];
     var chosen = cands.filter(function (x) {
       return x.id === option.orgCandidateId; })[0] ||
       cands.slice().sort(function (a, b) { return b.fit - a.fit; })[0];
@@ -815,15 +815,19 @@
         deferred: { trust: -0.6, team: -0.3, rep: -0.3, risk: 0.7 },
         rejected: { trust: -1, team: -0.8, rep: -0.5, risk: 0.8 }
       }[outcome],
-      perf: null,
+      perf: matter.org ? null : { score: { adopted: 88, modified: 82,
+        deferred: 58, rejected: 52 }[outcome], weight: 1,
+        label: matter.meeting.topic.title },
       riskEntry: outcome === 'rejected'
         ? matter.meeting.topic.title + '上会未通过'
         : outcome === 'deferred'
         ? matter.meeting.topic.title + '缓议' : null });
-    var appt = MC.afterOrgMeeting(core, matter, option, outcome);
+    var appt = matter.org ? MC.afterOrgMeeting(core, matter, option, outcome)
+      : null;
     MC.transition(core, matter, 'monitoring',
-      appt ? appt.name + '任命落定，进入监测'
-        : '提名未过，空缺保留再考察');
+      matter.org ? (appt ? appt.name + '任命落定，进入监测'
+        : '提名未过，空缺保留再考察')
+        : outcomeText + '，交承办科室落实');
     MC.scheduleConsequence(core, { originMatterId: matter.id,
       kind: 'org-matter-close', dueMonth: month + 1,
       payload: { transitionMatterId: matter.id, to: 'closed' } });
@@ -831,9 +835,9 @@
     core.resultLog.push({ month: month, matterId: matter.id,
       seedId: matter.seedId, title: matter.meeting.topic.title,
       outcome: 'meeting-' + outcome,
-      label: matter.org.outcome === 'dismissed'
+      label: matter.org && matter.org.outcome === 'dismissed'
         ? matter.org.appointedName + '免职，' + matter.org.vacancy.post + '空出'
-        : matter.org.appointedName
+        : matter.org && matter.org.appointedName
         ? matter.org.appointedName + '任' + matter.org.vacancy.post
         : matter.meeting.name + outcomeText,
       detail: voteText });
