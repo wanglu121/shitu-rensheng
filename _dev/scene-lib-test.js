@@ -124,7 +124,8 @@ eq(protoKeyOf(land(2001, { band: 'town', lv: 0, sys: 'gov', kind: 'staff',
   dept: '人民政府', title: '科员', inner: '经济发展办公室' })), null,
   '乡镇经济发展办科员不命中');
 eq(protoKeyOf(land(2002, { band: 'county', lv: 4, sys: 'gov', kind: 'chief',
-  dept: '县财政局', title: '局长' })), null, '县财政局长不命中');
+  dept: '县财政局', title: '局长', line: 'fin' })), 'county-fin-chief',
+  '县财政局长命中财政库（2026-12-24 第一批接线）');
 eq(protoKeyOf(land(2003, { band: 'county', lv: 5, sys: 'gov', kind: 'deputy',
   dept: '人民政府', title: '副县长' })), null, '分管副县长（跨线）不命中');
 eq(protoKeyOf(land(2004, { band: 'county', lv: 4, sys: 'gov', kind: 'chief',
@@ -194,9 +195,9 @@ RUN_SEATS.forEach(function (pair, si) {
     if (fin.over) break;
     E.nextMonth(fin);
   }
-  ok(!finTally['scene-lib'], '县财政局长不抽民政场景库');
-  ok(Object.keys(finTally).some(function (k) { return OLD_KINDS.test(k); }),
-    '县财政局长旧供给照常进箱 ' + JSON.stringify(finTally));
+  ok(finTally['scene-lib'] > 0, '县财政局长抽财政场景库（第一批接线）');
+  ok(!Object.keys(finTally).some(function (k) { return OLD_KINDS.test(k); }),
+    '县财政局长旧拼接供给停供 ' + JSON.stringify(finTally));
   console.log('unmatched county-finance-chief 构成', JSON.stringify(finTally));
 
   var town = land(4242, SEATS[0][1]);
@@ -269,6 +270,21 @@ RUN_SEATS.forEach(function (pair, si) {
   ok(nums[4] >= 15 && nums[4] <= 45, '百分比量级：' + nums[4]);
   ok(!/\{(?:人名|地名|数字(?::\d+-\d+)?)\}/.test(JSON.stringify(filled)),
     '填充后无占位符');
+  /* 称呼只填姓：老{人名}/小{人名} 不得上屏成老+全名，且老小不同人 */
+  var named = MC.fillScene(s.core2, profile, proto,
+    ['称呼核对', '科长老{人名}说材料齐了，运营公司小{人名}在楼下等，{人名}本人也到了。',
+     [['请老{人名}复核', '老{人名}复核完了'], ['报副司长', '报了'],
+      ['协调', '协调了'], ['暂缓', '缓了']]],
+    'scene-test-names');
+  var lao = named.body.match(/老(\S{1,2}?)说/)[1];
+  var xiao = named.body.match(/小(\S{1,2}?)在/)[1];
+  ok(named.body.indexOf('老' + lao + '说') >= 0 &&
+     named.body.indexOf(lao) === named.body.indexOf('老') + 1 &&
+     !/老\S{3}说/.test(named.body),
+    '老称呼只填姓：' + named.body);
+  ok(lao !== xiao, '老与小是不同的人：老' + lao + '/小' + xiao);
+  ok(named.options[0].label === '请老' + lao + '复核',
+    '选项里老称呼与正文同姓');
 })();
 
 console.log('scene-lib-test PASS（' + checks + ' 项断言）');
