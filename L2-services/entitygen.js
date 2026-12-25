@@ -140,6 +140,11 @@
   E.nameAt = function (seed, key, attempt, opts) {
     return personFromRng(rngAt(seed, 'entity|person|' + key + '|' + (attempt || 0)), opts);
   };
+  /* nameAt 同一人的姓（老X/小X 称呼用）：personFromRng 首抽即姓，
+   * 同 seed/key/attempt 复现首抽，与 nameAt 全名同姓（含复姓）。 */
+  E.surnameAt = function (seed, key, attempt) {
+    return rngAt(seed, 'entity|person|' + key + '|' + (attempt || 0)).pick(SURNAMES);
+  };
 
   /* ---- 地名 ---- */
   function stemsFor(level) {
