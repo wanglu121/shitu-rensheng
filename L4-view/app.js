@@ -3324,7 +3324,7 @@
       : ownLine === 'court' || /人民法院$/.test(dept) ? 'court'
       : ownLine === 'proc' || /人民检察院$/.test(dept) ? 'proc'
       : ownLine === 'superv' || ownLine === 'disc' ||
-        /监察院$|纪律检查委员会$|纪委$|纪工委$/.test(dept) ? 'superv'
+        /监察委员会$|纪律检查委员会$|纪委$|纪工委$/.test(dept) ? 'superv'
       : ownLine === 'npc' || /民大|民众代表大会/.test(dept) ? 'npc'
       : /街道办事处$/.test(dept) ? 'gov'
       : /街道工委会$|街道工委$/.test(dept) ? 'committee'
@@ -3342,7 +3342,7 @@
     var isNpcOrgan = /民大常委会$|民众代表大会常务委员会$|民大$|民大工委$/.test(dept);
     var isCourtOrgan = /人民法院$/.test(dept);
     var isProcOrgan = /人民检察院$/.test(dept);
-    var isSupervOrgan = /监察院$|纪律检查委员会$|纪委$|纪工委$/.test(dept);
+    var isSupervOrgan = /监察委员会$|纪律检查委员会$|纪委$|纪工委$/.test(dept);
     var isSystemOrgan = isCommitteeOrgan || isGovOrgan || isNpcOrgan ||
       isCourtOrgan || isProcOrgan || isSupervOrgan;
     var playerRole = (playerMember && playerMember.role) || profile.teamRole || '';
@@ -3366,7 +3366,7 @@
       (playerRole === 'superv' || /纪委书记|纪工委书记/.test(title));
     var isSupervChief = !territorial && (playerRole === 'superv' ||
       playerRole === 'supervVice' || seat === 'superv-chief' ||
-      (isSupervOrgan && /(院长|书记)$/.test(title) && !/副院长$|副书记$/.test(title)));
+      (isSupervOrgan && /(主任|书记)$/.test(title) && !/副主任$|副书记$/.test(title)));
     var isSystemChief = isSecretary || isGovChief || isNpcChief ||
       isCourtChief || isProcChief || isSupervChief || isTerritorialDisc;
     var concurrentChief = /兼[^兼]*(局长|部长|厅长|主任|院长|检察长|审计长|负责人|书记)$/.test(title) &&
@@ -3381,7 +3381,7 @@
     var isInnerDeputy = isInner && /^副/.test(title);
     var isStaff = seat === 'staff' || post.kind === 'staff' ||
       post.kind === 'clerk' || /科员$/.test(title);
-    /* 系统副手：副市长/副书记/民大副主任/副院长/副检察长/监察院副院长等，
+    /* 系统副手：副市长/副书记/民大副主任/副院长/副检察长/监察委员会副主任等，
      * 所在单位就是系统机关本身；副局长等是部门副手，不在此列。 */
     var isSystemDeputy = !isSystemChief && !isInner && !isStaff &&
       (/^(gov-deputy|party-deputy|territorial-deputy|gov-exec)$/.test(seat) ||
@@ -3526,12 +3526,13 @@
       if (head) team.push(person(head,
         head.isPlayer ? '你' : '直系上级', 'team'));
       var deputyTitle = systemKey === 'proc' ? '副检察长'
+        : systemKey === 'superv' ? '副主任'
         : /纪律检查委员会$|纪委$|纪工委$/.test(dept) ? '副书记' : '副院长';
       var teamVice = systemKey === 'superv' ? teamAll.filter(function (m) {
         return m.role === 'supervVice' && !m.isPlayer;
       })[0] : null;
       if (teamVice && isSupervChief)
-        team.push(person(teamVice, '监察院班子', 'team'));
+        team.push(person(teamVice, '监委班子', 'team'));
       else
         team = team.concat(rosterDeputyMembers(dept, deputyTitle));
       if ((isSystemDeputy || isTerritorialDisc) &&
@@ -3555,7 +3556,7 @@
         : systemKey === 'proc' ? '检察院班子'
         : systemKey === 'superv'
           ? (/纪工委/.test(dept) ? '纪工委班子'
-            : /纪委|纪律检查/.test(dept) ? '纪委班子' : '监察院班子')
+            : /纪委|纪律检查/.test(dept) ? '纪委班子' : '监委班子')
           : systemKey === 'committee' && region.band === 'town' ? '镇委员会'
           : systemKey === 'committee' && region.band === 'street' ? '街道工委会'
           : '领导班子';
@@ -3673,7 +3674,7 @@
     /* 派驻组长由纪委监委派出、向派出机关负责，监督对象含部门正职，
      * 不是正职下属；部门正职/副职人物里以派驻监督·班子成员出现。 */
     if ((isOwnChief || isDeptDeputy) && roster && roster.dispatched &&
-        !/监察院|纪律检查委员会|纪工委/.test(dept))
+        !/监察委员会|纪律检查委员会|纪工委/.test(dept))
       groups.push({ title: '派驻监督', kind: 'team', members: [
         person(roster.dispatched, '派驻监督 · 班子成员', 'team')] });
     var managed = dedupe(managedChiefs()).filter(function (m) {
@@ -5002,13 +5003,13 @@
       : line === 'court' || /人民法院$/.test(dept) ? 'court'
       : line === 'proc' || /人民检察院$/.test(dept) ? 'proc'
       : line === 'superv' || line === 'disc' ||
-        /监察院$|纪律检查委员会$|纪委$|纪工委$/.test(dept) ? 'superv'
+        /监察委员会$|纪律检查委员会$|纪委$|纪工委$/.test(dept) ? 'superv'
       : line === 'npc' || /民大常委会$|民众代表大会常务委员会$|民大工委$/.test(dept) ? 'npc'
       : /(中央委员会|(省|市|县|镇)(委员会|委)|街道工委会|街道工委)$/.test(dept) ||
         /委(组织部|宣传部|统战部|政法委员会|纪律检查委员会)$/.test(dept) ||
         /^(org|prop|united|polaff|office)$/.test(line) ? 'committee'
       : 'gov';
-    var isSystemOrgan = /(人民政府|政务院|街道办事处|中央委员会|(省|市|县|镇)(委员会|委)|街道工委会|街道工委|民大常委会|民众代表大会常务委员会|民大工委|人民法院|人民检察院|监察院|纪律检查委员会|纪委|纪工委)$/.test(dept);
+    var isSystemOrgan = /(人民政府|政务院|街道办事处|中央委员会|(省|市|县|镇)(委员会|委)|街道工委会|街道工委|民大常委会|民众代表大会常务委员会|民大工委|人民法院|人民检察院|监察委员会|纪律检查委员会|纪委|纪工委)$/.test(dept);
     var playerRole = (playerMember && playerMember.role) || profile.teamRole || '';
     var isSecGen = /秘书长/.test(title) && !/副秘书长兼/.test(title);
     if (highConfig && highConfig.seat === 'deputy') systemKey = 'gov';
@@ -5142,7 +5143,7 @@
         var comSys2 = sysOf('committee');
         if (comSys2) add(comSys2.name, comSys2.head, '系统领导');
       }
-      /* 监察院院长：纪委书记是系统领导。 */
+      /* 监察委员会主任：纪委书记是系统领导。 */
       if (systemKey === 'superv') systemLeaderEntry();
       selfEntry(dept);
     }
@@ -5193,6 +5194,7 @@
     var hd = h('span', 'org-person-hd');
     hd.appendChild(h('b', null, cleanVisible(p.name + (p.isPlayer ? '（你）' : ''))));
     hd.appendChild(h('span', 'org-person-title', cleanVisible(p.title)));
+    if (p.termFull) hd.appendChild(h('span', 'ui-chip jur-term-chip', '任满'));
     if (p.relLabel) hd.appendChild(h('span', 'ui-chip', cleanVisible(p.relLabel)));
     main.appendChild(hd);
     main.appendChild(h('span', 'org-person-unit',
@@ -5273,7 +5275,8 @@
       sh.body.appendChild(h('p', 'org-sheet-unit',
         cleanVisible(p.unit + (p.current ? ' · 现任' + p.current : '') +
           (p.portfolio ? ' · ' + p.portfolio : '') +
-          (p.origin ? ' · ' + p.origin : ''))));
+          (p.origin ? ' · ' + p.origin : '') +
+          (p.termFull ? ' · 任满' : ''))));
       if (!p.isPlayer) {
         var ind = h('div', 'org-sheet-indicators');
         ind.appendChild(orgMeter('能力', p.ability));
@@ -5708,6 +5711,8 @@
         else card.appendChild(h('p', 'ui-empty', '地方盘子数据暂未接入。'));
       }
       card.appendChild(projectsEl(f, true));
+      var jurSec = jurisdictionSection(view);
+      if (jurSec) card.appendChild(jurSec);
     }
     var flavor = placeFlavorEl(head.region);
     if (flavor) card.appendChild(flavor);
@@ -5769,7 +5774,7 @@
       b.type = 'button';
       b.setAttribute('role', 'tab');
       var sysLabel = { committee: '委员会', gov: '政府', npc: '民大',
-        court: '法院', proc: '检察院', superv: '监察院' }[sys.key] || sys.name;
+        court: '法院', proc: '检察院', superv: '监委' }[sys.key] || sys.name;
       b.appendChild(h('span', null, cleanVisible(sysLabel)));
       b.appendChild(h('small', null, sys.units.length + ' 个单位'));
       b.addEventListener('click', function () { showSys(sys.key); });
@@ -5812,6 +5817,128 @@
     });
     return wrap;
   }
+  /* 辖区班子（2026-12-25 wang 批准）：地方页 5 个辖区列表，
+   * 点入详情六系统 tab；人物点开半屏，三按钮按权限显隐
+   * （actionsFor 把关，五人小组外与上级任命系统无按钮）。 */
+  function jurChiefText(p) {
+    return p.title + ' ' + (p.vacant ? '空缺' : p.name) +
+      (p.termFull && !p.vacant ? '（任满）' : '');
+  }
+  function jurisdictionSection(view) {
+    var list = view.jurisdictions || [];
+    if (!list.length) return null;
+    var wrap = h('div', 'jur-section');
+    wrap.appendChild(h('h3', 'ui-section-title',
+      '辖区 · ' + list.length + ' 个'));
+    var parentLabel = view.band === 'province' ? '全省'
+      : view.band === 'city' ? '全市' : '全县';
+    list.forEach(function (j) {
+      var row = h('button', 'jur-row');
+      row.type = 'button';
+      var main = h('span', 'jur-row-main');
+      var hd = h('span', 'jur-row-hd');
+      hd.appendChild(h('b', null, cleanVisible(j.name)));
+      if (j.vacantCount)
+        hd.appendChild(h('span', 'ui-chip jur-vac-chip',
+          '空缺 ' + j.vacantCount));
+      if (j.termFullCount)
+        hd.appendChild(h('span', 'ui-chip jur-term-chip',
+          '任满 ' + j.termFullCount));
+      main.appendChild(hd);
+      main.appendChild(h('span', 'jur-row-sub', cleanVisible(
+        jurChiefText(j.secretary) + ' · ' + jurChiefText(j.head))));
+      main.appendChild(h('span', 'jur-row-sub', cleanVisible(
+        '常住人口 ' + fmtYi(j.pop) + ' 万人 · 居民收入增速 ' +
+        (j.incomeGrowth >= 0 ? '+' : '') + j.incomeGrowth.toFixed(1) +
+        '% · 财政收入 ' + fmtYi(j.budget) + ' 亿元（占' + parentLabel +
+        ' ' + j.budgetShare.toFixed(1) + '%）')));
+      row.appendChild(main);
+      row.appendChild(h('span', 'org-chev', '›'));
+      row.addEventListener('click', function () {
+        openJurisdiction(view, j);
+      });
+      wrap.appendChild(row);
+    });
+    return wrap;
+  }
+  function jurPersonList(view, people) {
+    var wrap = h('div', 'org-people');
+    (people || []).forEach(function (p) {
+      if (!p) return;
+      if (p.vacant) {
+        var row = h('div', 'org-person is-vacant');
+        row.appendChild(h('span', 'org-avatar', '空'));
+        var main = h('span', 'org-person-main');
+        var hd = h('span', 'org-person-hd');
+        hd.appendChild(h('b', null, '空缺'));
+        hd.appendChild(h('span', 'org-person-title',
+          cleanVisible(p.title)));
+        main.appendChild(hd);
+        main.appendChild(h('span', 'org-person-unit',
+          cleanVisible(p.unit)));
+        row.appendChild(main);
+        wrap.appendChild(row);
+        return;
+      }
+      wrap.appendChild(orgPersonRow(view, p));
+    });
+    if (!wrap.children.length)
+      wrap.appendChild(h('p', 'ui-empty', '暂无名册。'));
+    return wrap;
+  }
+  function openJurisdiction(view, j) {
+    var sh = sheet(cleanVisible(j.name), { form: 'full' });
+    var parentLabel = view.band === 'province' ? '全省'
+      : view.band === 'city' ? '全市' : '全县';
+    var meta = h('div', 'jur-meta');
+    [['常住人口', fmtYi(j.pop) + ' 万人'],
+     ['居民人均可支配收入', j.income.toFixed(1) + ' 万元/年'],
+     ['居民收入增速', (j.incomeGrowth >= 0 ? '+' : '') +
+       j.incomeGrowth.toFixed(1) + '%'],
+     ['财政收入', fmtYi(j.budget) + ' 亿元（占' + parentLabel + ' ' +
+       j.budgetShare.toFixed(1) + '%）']].forEach(function (c) {
+      var cell = h('div', 'jur-meta-cell');
+      cell.appendChild(h('div', 'jur-meta-k', c[0]));
+      cell.appendChild(h('div', 'jur-meta-v', cleanVisible(c[1])));
+      meta.appendChild(cell);
+    });
+    sh.body.appendChild(meta);
+    var tabs = h('div', 'org-sys-tabs jur-sys-tabs');
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', cleanVisible(j.name + '六系统班子'));
+    var body = h('div', 'org-sys-body');
+    var btns = {};
+    function showSys(key) {
+      j.systems.forEach(function (sys) {
+        if (btns[sys.key]) {
+          btns[sys.key].classList.toggle('on', sys.key === key);
+          btns[sys.key].setAttribute('aria-selected',
+            sys.key === key ? 'true' : 'false');
+        }
+      });
+      body.innerHTML = '';
+      var sys = j.systems.filter(function (x) { return x.key === key; })[0] ||
+        j.systems[0];
+      if (!sys) return;
+      body.appendChild(h('h3', 'ui-section-title',
+        cleanVisible(sys.name + '班子 · ' + sys.team.length + ' 人')));
+      body.appendChild(jurPersonList(view, sys.team));
+    }
+    j.systems.forEach(function (sys) {
+      var b = h('button', 'org-sys-tab');
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.appendChild(h('span', null, cleanVisible(sys.label)));
+      b.appendChild(h('small', null, sys.team.length + ' 人'));
+      b.addEventListener('click', function () { showSys(sys.key); });
+      btns[sys.key] = b;
+      tabs.appendChild(b);
+    });
+    sh.body.appendChild(tabs);
+    sh.body.appendChild(body);
+    showSys('committee');
+    return sh;
+  }
   function orgSelfPerson(view) {
     return { id: 'player', name: S.name || '你', title: view.player.title,
       unit: view.player.deptName, faction: view.player.faction,
@@ -5852,7 +5979,7 @@
       });
       if (/人民法院$/.test(P.deptName)) return 'court';
       if (/人民检察院$/.test(P.deptName)) return 'proc';
-      if (/监察院$|纪律检查委员会$/.test(P.deptName)) return 'superv';
+      if (/监察委员会$|纪律检查委员会$/.test(P.deptName)) return 'superv';
       if (/民大/.test(P.deptName)) return 'npc';
       return found;
     }
@@ -5920,7 +6047,7 @@
         }
         if (secs.length) return secs;
       }
-      /* 部门正副职 / 法检民大监察院正副职：单位班子 + 科室/内设。 */
+      /* 部门正副职 / 法检民大监察委员会正副职：单位班子 + 科室/内设。 */
       var osk = ownSystemKey();
       var isOrgan = ['court', 'proc', 'superv', 'npc'].indexOf(osk) >= 0 &&
         view.ownUnit && sysUnits(osk).indexOf(view.ownUnit) < 0;
