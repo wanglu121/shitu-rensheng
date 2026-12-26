@@ -20,6 +20,15 @@
  * 专职副书记无调动按钮；五人小组只有书记、县长可调换常委，
  * 其余三人只能调动非常委。部门主官对本单位内设正副职三按钮，
  * 经单位会议表决。图谱状态落 core.org.rosterByKey，任命写回同一账。
+ *
+ * 辖区班子（2026-12-25 wang 批准扩展，样本包第 17 件）：一个地方
+ * 5 个辖区（县管乡镇街道、市管县区、省管地市），点入展示六系统
+ * 班子；民大/法院/检察院/监察委员会为上级任命系统，只看不调。
+ * 五人小组可调辖区书记与政府正职（调换/免职/提拔三按钮，月一次，
+ * 走常委会表决，复用 initiate 同一通道）；五人小组外只看不调。
+ * 辖区确定性生成（种子+本级属地），人物三指标同口径，空缺/任满
+ * 落 rosterByKey 持久化；人口/财政收入按权重分摊本级 panels，
+ * 收入增速随书记与政府正职能力、空缺增减，任命写回后自动重算。
  * ========================================================================== */
 (function (ST) {
   'use strict';
@@ -70,13 +79,15 @@
     if (!st) {
       var arrivedFromElsewhere = Object.keys(core.org.rosterByKey).length > 0;
       st = core.org.rosterByKey[key] = {
-        key: key, overrides: {}, vacant: {}, candidates: null,
-        seeded: false, initiatedKey: null,
+        key: key, overrides: {}, vacant: {}, termFull: {},
+        candidates: null,
+        seeded: false, jurSeeded: false, initiatedKey: null,
         playerFaction: arrivedFromElsewhere ? '改革派' : '本土派'
       };
     }
     st.overrides = st.overrides || {};
     st.vacant = st.vacant || {};
+    st.termFull = st.termFull || {};
     return st;
   }
   OR.rosterState = rosterState;
@@ -170,8 +181,21 @@
         lineId: extra.lineId || null,
         ability: ind.ability, favor: ind.favor,
         faction: ind.faction, origin: ind.origin,
-        vacant: !!st.vacant[slotId]
+        vacant: !!st.vacant[slotId],
+        termFull: !!st.termFull[slotId],
+        jurId: extra.jurId || null, jurName: extra.jurName || null
       };
+      /* 兼任席位（书记兼民大主任、纪委书记兼监察委员会主任）与本人
+       * 同名同指标，不另生一个同名人。 */
+      if (extra.mirror) {
+        p.name = extra.mirror.name;
+        p.ability = extra.mirror.ability;
+        p.favor = extra.mirror.favor;
+        p.faction = extra.mirror.faction;
+        p.origin = extra.mirror.origin;
+        p.vacant = extra.mirror.vacant;
+        p.termFull = extra.mirror.termFull;
+      }
       if (ov) {
         if (ov.name) p.name = ov.name;
         if (typeof ov.ability === 'number') p.ability = ov.ability;
@@ -284,8 +308,8 @@
         teamList = organTeam(sys, '检察长', '副检察长', OR.deputyQuota(band, false),
           /人民检察院$/.test(deptName) && isDeputy);
       else if (sys.key === 'superv')
-        teamList = organTeam(sys, '院长', '副院长', OR.deputyQuota(band, false),
-          /监察院$/.test(deptName) && isDeputy);
+        teamList = organTeam(sys, '主任', '副主任', OR.deputyQuota(band, false),
+          /监察委员会$/.test(deptName) && isDeputy);
       else teamList = [];
       var units = sys.depts.filter(function (d) {
         /* 乡镇/街道系统行里混着班子席位行（副书记兼政法委员等），
@@ -355,7 +379,7 @@
     /* 派驻组长：驻在部门正副职班子段，标派驻监督，永不标下属。 */
     var dispatched = null;
     if (deptRoster && deptRoster.dispatched &&
-        !/监察院|纪律检查委员会|纪工委/.test(deptName)) {
+        !/监察委员会|纪律检查委员会|纪工委/.test(deptName)) {
       dispatched = person('dispatched:' + (ownUnit ? ownUnit.id : deptName),
         deptRoster.dispatched.name, '派驻纪检监察组组长',
         deptRoster.dept, 'superv', 65, 'dispatched', {});
@@ -417,6 +441,260 @@
         ability: c.ability, favor: c.favor, faction: c.faction,
         origin: c.origin, isPlayer: false, vacant: false };
     });
+
+    /* ---- 辖区班子：5 个辖区 × 六系统（县管乡镇街道、市管县区、
+     * 省管地市；乡镇街道与中央无下级辖区）。书记 tier75、政府
+     * 正职 tier70：政府正职提拔到书记岗、书记提拔到本级政府
+     * 副职任满岗，调换走同级空缺/任满岗，三按钮都有真目标。 ---- */
+    var jurisdictions = [];
+    (function buildJurisdictions() {
+      var childTypes = band === 'county' ? ['town', 'street']
+        : band === 'city' ? ['county', 'district']
+        : band === 'province' ? ['city'] : null;
+      if (!childTypes) return;
+      var EG = ST.svc.entity;
+      /* 类型构成确定性：县 1–2 街道其余镇，市 2–3 区其余县。 */
+      var types = [];
+      if (childTypes.length === 1) types = ['city', 'city', 'city', 'city', 'city'];
+      else {
+        var altCount = band === 'county'
+          ? 1 + Math.floor(hash(key + '|jurAlt') * 2)
+          : 2 + Math.floor(hash(key + '|jurAlt') * 2);
+        var order = [0, 1, 2, 3, 4].sort(function (a, b) {
+          return hash(key + '|jurType|' + a) - hash(key + '|jurType|' + b);
+        });
+        for (var ti = 0; ti < 5; ti++)
+          types.push(order.indexOf(ti) < altCount
+            ? childTypes[1] : childTypes[0]);
+      }
+      /* 辖区名确定性取地名池，5 个互不重名、不与本级属地同干。 */
+      var parentStem = prefix.replace(/(省|市|县|区|镇|街道)$/, '');
+      var usedStems = {};
+      if (parentStem) usedStems[parentStem] = 1;
+      function jurName(type, idx) {
+        var level = type === 'district' ? 'county' : type;
+        for (var attempt = 0; attempt < 60; attempt++) {
+          var nm = EG && EG.placeAt
+            ? EG.placeAt(s.seed || 1, level,
+                'orgRoster|' + key + '|jur|' + idx, attempt)
+            : '辖区' + (idx + 1) + '镇';
+          if (type === 'district') nm = nm.replace(/县$/, '区');
+          var stem = nm.replace(/(省|市|县|区|镇|街道)$/, '');
+          if (!usedStems[stem]) { usedStems[stem] = 1; return nm; }
+        }
+        return '辖区' + (idx + 1);
+      }
+      var names = types.map(function (t, i) { return jurName(t, i); });
+
+      /* 初始空缺/任满种子（样本包第 17 件口径）：一辖区政府正职
+       * 空缺、一辖区书记任满、一辖区政府正职任满；另本级一名
+       * 政府副职任满（书记提拔的落点）。只种一次，落 st 持久化。 */
+      if (!st.jurSeeded) {
+        st.jurSeeded = true;
+        var pickIdx = function (tag, exclude) {
+          var base = Math.floor(hash(key + '|' + tag) * 5) % 5;
+          for (var k = 0; k < 5; k++) {
+            var idx = (base + k) % 5;
+            if (exclude.indexOf(idx) < 0) return idx;
+          }
+          return base;
+        };
+        var vacHead = pickIdx('jurVacHead', []);
+        var termSec = pickIdx('jurTermSec', [vacHead]);
+        var termHead = pickIdx('jurTermHead', [vacHead, termSec]);
+        st.vacant['jur:' + vacHead + ':head'] = true;
+        st.termFull['jur:' + termSec + ':secretary'] = true;
+        st.termFull['jur:' + termHead + ':head'] = true;
+        var viceRoles = ['policeVice', 'viceAgri', 'viceSocial', 'viceUrban']
+          .filter(function (r) { return r !== playerRole; });
+        var viceRole = viceRoles[Math.floor(
+          hash(key + '|jurTermVice') * viceRoles.length) % viceRoles.length];
+        if (viceRole) st.termFull['team:' + viceRole] = true;
+      }
+      /* 本级政府副职任满当场反映到本次 view 的班子人物上。 */
+      systems.forEach(function (sys) {
+        sys.team.forEach(function (p) {
+          if (st.termFull[p.id]) p.termFull = true;
+        });
+      });
+
+      var TITLES = {
+        town: { sec: '镇委书记', head: '镇长', vice: '副镇长',
+          deputySec: '镇委副书记', superv: '镇纪委书记',
+          committee: '委员会', gov: '人民政府',
+          npc: '民代会主席团', npcHead: '主席', npcVice: '副主席',
+          court: '派出法庭', courtHead: '庭长', courtVice: '副庭长',
+          proc: '检察室', procHead: '主任', procVice: '副主任',
+          supervOrg: '监察室', supervHead: '主任', supervVice: '副主任',
+          typeLabel: '乡镇' },
+        street: { sec: '工委书记', head: '主任', vice: '副主任',
+          deputySec: '工委副书记', superv: '纪工委书记',
+          committee: '工委会', gov: '办事处',
+          npc: '民大工委', npcHead: '主任', npcVice: '副主任',
+          court: '派出法庭', courtHead: '庭长', courtVice: '副庭长',
+          proc: '检察室', procHead: '主任', procVice: '副主任',
+          supervOrg: '监察室', supervHead: '主任', supervVice: '副主任',
+          typeLabel: '街道' },
+        county: { sec: '县委书记', head: '县长', vice: '副县长',
+          deputySec: '县委副书记', superv: '县纪委书记', party: '县委',
+          committee: '委员会', gov: '人民政府',
+          npc: '民大常委会', npcHead: '主任', npcVice: '副主任',
+          court: '人民法院', courtHead: '院长', courtVice: '副院长',
+          proc: '人民检察院', procHead: '检察长', procVice: '副检察长',
+          supervOrg: '监察委员会', supervHead: '主任', supervVice: '副主任',
+          typeLabel: '县' },
+        district: { sec: '区委书记', head: '区长', vice: '副区长',
+          deputySec: '区委副书记', superv: '区纪委书记', party: '区委',
+          committee: '委员会', gov: '人民政府',
+          npc: '民大常委会', npcHead: '主任', npcVice: '副主任',
+          court: '人民法院', courtHead: '院长', courtVice: '副院长',
+          proc: '人民检察院', procHead: '检察长', procVice: '副检察长',
+          supervOrg: '监察委员会', supervHead: '主任', supervVice: '副主任',
+          typeLabel: '区' },
+        city: { sec: '市委书记', head: '市长', vice: '副市长',
+          deputySec: '市委副书记', superv: '市纪委书记', party: '市委',
+          committee: '委员会', gov: '人民政府',
+          npc: '民大常委会', npcHead: '主任', npcVice: '副主任',
+          court: '人民法院', courtHead: '院长', courtVice: '副院长',
+          proc: '人民检察院', procHead: '检察长', procVice: '副检察长',
+          supervOrg: '监察委员会', supervHead: '主任', supervVice: '副主任',
+          typeLabel: '市' }
+      };
+
+      /* 人口/财政按权重分摊本级 panels（合计即本级盘子），
+       * panels 缺项时按层级常规模板，仍与本级口径同源展示。 */
+      var panels = s.panels || {};
+      var parentPop = typeof panels.pop === 'number' && panels.pop > 0
+        ? panels.pop : { county: 55, city: 320, province: 4200 }[band];
+      var parentBudget = typeof panels.budget === 'number' && panels.budget > 0
+        ? panels.budget : { county: 18, city: 180, province: 2600 }[band];
+      var parentIncome = typeof panels.income === 'number' && panels.income > 0
+        ? panels.income : { county: 3.4, city: 4.6, province: 4.2 }[band];
+      var popW = [], budgetW = [], popSum = 0, budgetSum = 0;
+      for (var wi = 0; wi < 5; wi++) {
+        var w = 0.55 + hash(key + '|jurPopW|' + wi) * 1.1;
+        var bw = w * (0.7 + hash(key + '|jurBudgetW|' + wi) * 0.6);
+        popW.push(w); budgetW.push(bw); popSum += w; budgetSum += bw;
+      }
+      function round1(v) { return Math.round(v * 10) / 10; }
+
+      jurisdictions = names.map(function (name, idx) {
+        var type = types[idx], T = TITLES[type];
+        var jurId = 'jur:' + idx;
+        var territorialChild = type === 'town' || type === 'street';
+        function jp(role, title, unit, system, tier, slot, mirror) {
+          return person(jurId + ':' + role,
+            genName('jur|' + idx + '|' + role), title, unit, system,
+            tier, slot, { role: role, jurId: jurId, jurName: name,
+              mirror: mirror || null });
+        }
+        var secretary = jp('secretary', T.sec, name, 'committee', 75,
+          'jur-chief');
+        var head = jp('head', T.head, name, 'gov', 70, 'jur-chief');
+        var deputySec = jp('deputySec', T.deputySec, name + T.committee,
+          'committee', 65, 'jur-team');
+        var supervP = jp('superv', T.superv, name + T.committee,
+          'committee', 65, 'jur-team');
+        var committeeTeam, govTeam;
+        if (territorialChild) {
+          var exec = jp('exec', T.vice, name + T.gov, 'gov', 60, 'jur-team');
+          var viceSocial = jp('viceSocial', T.vice, name + T.gov, 'gov',
+            60, 'jur-team');
+          committeeTeam = [secretary, head, deputySec, exec, viceSocial,
+            jp('org', '组织委员兼宣传委员', name + T.committee,
+              'committee', 60, 'jur-team'),
+            jp('united', type === 'town' ? '统战委员兼武装部长' : '统战委员',
+              name + T.committee, 'committee', 60, 'jur-team'),
+            supervP,
+            jp('police', '派出所所长', name + '派出所',
+              'committee', 60, 'jur-team')];
+          govTeam = [head, exec, viceSocial];
+        } else {
+          var exec2 = jp('exec', '常务' + T.vice, name + T.gov, 'gov',
+            65, 'jur-team');
+          var viceStanding = jp('viceStanding', T.vice, name + T.gov,
+            'gov', 65, 'jur-team');
+          committeeTeam = [secretary, head, deputySec,
+            jp('org', T.party + '组织部部长', name + T.committee,
+              'committee', 65, 'jur-team'),
+            supervP, exec2,
+            jp('prop', T.party + '宣传部部长', name + T.committee,
+              'committee', 65, 'jur-team'),
+            jp('united', T.party + '统战部部长', name + T.committee,
+              'committee', 65, 'jur-team'),
+            viceStanding];
+          if (type === 'city')
+            committeeTeam.push(jp('secGen', '市委秘书长',
+              name + T.committee, 'committee', 65, 'jur-team'));
+          govTeam = [head, exec2, viceStanding,
+            jp('policeVice', T.vice, name + T.gov, 'gov', 60, 'jur-team'),
+            jp('viceAgri', T.vice, name + T.gov, 'gov', 60, 'jur-team'),
+            jp('viceSocial', T.vice, name + T.gov, 'gov', 60, 'jur-team'),
+            jp('viceUrban', T.vice, name + T.gov, 'gov', 60, 'jur-team')];
+        }
+        /* 上级任命系统：民大（书记兼任）、法院、检察院、
+         * 监察委员会（纪委书记兼任），只看不调。 */
+        var npcTeam = [jp('npcHead', T.npcHead, name + T.npc, 'npc', 70,
+          'jur-team', secretary)];
+        var npcViceCount = territorialChild ? 2 : 3;
+        for (var ni = 0; ni < npcViceCount; ni++)
+          npcTeam.push(jp('npcVice' + ni, T.npcVice, name + T.npc, 'npc',
+            60, 'jur-team'));
+        function organTeam(sysKey, orgName, headTitle, viceTitle,
+                           viceCount, mirrorHead) {
+          var team = [jp(sysKey + 'Head', headTitle, name + orgName,
+            sysKey, 65, 'jur-team', mirrorHead)];
+          for (var vi2 = 0; vi2 < viceCount; vi2++)
+            team.push(jp(sysKey + 'Vice' + vi2, viceTitle, name + orgName,
+              sysKey, 55, 'jur-team'));
+          return team;
+        }
+        var courtTeam = organTeam('court', T.court, T.courtHead,
+          T.courtVice, territorialChild ? 1 : 4, null);
+        var procTeam = organTeam('proc', T.proc, T.procHead, T.procVice,
+          territorialChild ? 1 : 4, null);
+        var supervTeam = organTeam('superv', T.supervOrg, T.supervHead,
+          T.supervVice, territorialChild ? 1 : 4, supervP);
+        var jurSystems = [
+          { key: 'committee', label: '委员会', name: name + T.committee,
+            team: committeeTeam },
+          { key: 'gov', label: '政府', name: name + T.gov, team: govTeam },
+          { key: 'npc', label: '民大', name: name + T.npc, team: npcTeam },
+          { key: 'court', label: '法院', name: name + T.court,
+            team: courtTeam },
+          { key: 'proc', label: '检察院', name: name + T.proc,
+            team: procTeam },
+          { key: 'superv', label: '监委', name: name + T.supervOrg,
+            team: supervTeam }
+        ];
+        /* 财政联动：增速由底子 + 书记/政府正职能力 - 空缺拖累，
+         * 任命或免职写回后下一次 build 自动重算。 */
+        var chiefAbility = [];
+        if (!secretary.vacant) chiefAbility.push(secretary.ability);
+        if (!head.vacant) chiefAbility.push(head.ability);
+        var avgAbility = chiefAbility.length
+          ? chiefAbility.reduce(function (a, b) { return a + b; }, 0) /
+            chiefAbility.length : 50;
+        var growth = -0.8 + hash(key + '|jurGrowth|' + idx) * 5.2 +
+          (avgAbility - 65) * 0.07 -
+          (secretary.vacant ? 1.6 : 0) - (head.vacant ? 1.6 : 0) -
+          (secretary.termFull || head.termFull ? 0.3 : 0);
+        return {
+          id: jurId, name: name, type: type, typeLabel: T.typeLabel,
+          secretary: secretary, head: head, systems: jurSystems,
+          pop: round1(parentPop * popW[idx] / popSum),
+          popShare: round1(popW[idx] / popSum * 100),
+          budget: round1(parentBudget * budgetW[idx] / budgetSum),
+          budgetShare: round1(budgetW[idx] / budgetSum * 100),
+          income: round1(parentIncome *
+            (0.72 + hash(key + '|jurIncome|' + idx) * 0.56)),
+          incomeGrowth: round1(growth),
+          vacantCount: (secretary.vacant ? 1 : 0) + (head.vacant ? 1 : 0),
+          termFullCount: (secretary.termFull ? 1 : 0) +
+            (head.termFull ? 1 : 0)
+        };
+      });
+    })();
 
     /* ---- 初始空缺种子：1 正职 + 3 副职 + 本单位内设副职 1 ---- */
     if (!st.seeded) {
@@ -499,6 +777,7 @@
         vacancyCount += (u.chiefVacant ? 1 : 0) + u.deputyVacant;
       });
     });
+    jurisdictions.forEach(function (j) { vacancyCount += j.vacantCount; });
 
     var view = {
       band: band, prefix: prefix, place: region.place, key: key,
@@ -506,7 +785,7 @@
       innerUnits: innerUnits, dispatched: dispatched,
       colleagues: colleagues, candidates: candidates,
       managedUnits: managedUnits, factionCounts: factionCounts,
-      vacancyCount: vacancyCount,
+      vacancyCount: vacancyCount, jurisdictions: jurisdictions,
       player: { role: playerRole, title: title, deptName: deptName,
         five: five, standing: standing, govMember: govMember,
         showPlace: showPlace, isStaff: isStaff, isInner: isInner,
@@ -532,6 +811,9 @@
     colleagues.forEach(indexPerson);
     candidates.forEach(indexPerson);
     if (dispatched) indexPerson(dispatched);
+    jurisdictions.forEach(function (j) {
+      j.systems.forEach(function (sys) { sys.team.forEach(indexPerson); });
+    });
     return view;
   };
 
@@ -541,6 +823,11 @@
     if (!p || p.isPlayer || p.vacant) return [];
     var player = view.player;
     if (p.slot === 'dispatched' || p.slot === 'staff') return [];
+    /* 辖区：只有书记与政府正职可调，且只有五人小组可调；
+     * 六系统其余班子成员（含上级任命系统）只看不调。 */
+    if (p.slot === 'jur-chief')
+      return player.five ? ['transfer', 'dismiss', 'promote'] : [];
+    if (p.slot === 'jur-team') return [];
     if (player.five) {
       if (p.slot === 'team') {
         /* 班子只有调换；县长/专职副书记（及书记本人）无按钮；
@@ -593,6 +880,27 @@
     if (view.player.five || view.band === 'town' || view.band === 'street') {
       view.systems.forEach(function (sys) { sys.units.forEach(addUnit); });
     }
+    if (view.player.five) {
+      /* 辖区书记/政府正职空缺进同一空缺池（调换/提拔落点）。 */
+      (view.jurisdictions || []).forEach(function (j) {
+        [j.secretary, j.head].forEach(function (p) {
+          if (p && p.vacant) out.push({ id: p.id, unit: j.name,
+            title: p.title, tier: p.tier, slot: 'jur-chief',
+            lineId: null, system: p.system, jurId: j.id,
+            jurBand: j.type,
+            label: j.name + p.title + '（正职空缺）' });
+        });
+      });
+      /* 本级班子空缺（免职/调动后出现）同池。 */
+      view.systems.forEach(function (sys) {
+        sys.team.forEach(function (p) {
+          if (p.vacant) out.push({ id: p.id, unit: p.unit,
+            title: p.title, tier: p.tier, slot: 'team', lineId: null,
+            system: sys.key,
+            label: p.unit + p.title + '（副职空缺）' });
+        });
+      });
+    }
     if (view.player.isChief && !view.player.role) {
       view.innerUnits.forEach(addUnit);
       if (view.ownUnit) addUnit(view.ownUnit);
@@ -603,13 +911,39 @@
       seen[x.id] = 1; return true;
     });
   };
+  /* 任满待调整岗：现任任满，调换/提拔可落（表决通过后现任进
+   * 候选池待安排）。只进 targetsFor，不进 vacantSlots 空缺池，
+   * 免得空缺事项把任满岗当真空缺提名。 */
+  OR.termFullTargets = function (view) {
+    if (!view.player.five) return [];
+    var out = [];
+    function add(p, unit, jurBand) {
+      if (!p || !p.termFull || p.vacant || p.isPlayer) return;
+      out.push({ id: p.id, unit: unit, title: p.title, tier: p.tier,
+        slot: p.slot, lineId: null, system: p.system,
+        jurId: p.jurId || null, jurBand: jurBand || null, termFull: true,
+        label: unit + p.title + '（任满待调整）',
+        incumbent: { name: p.name, ability: p.ability, favor: p.favor,
+          faction: p.faction, origin: p.origin, tier: p.tier,
+          slot: p.slot } });
+    }
+    (view.jurisdictions || []).forEach(function (j) {
+      add(j.secretary, j.name, j.type);
+      add(j.head, j.name, j.type);
+    });
+    view.systems.forEach(function (sys) {
+      sys.team.forEach(function (p) { add(p, p.unit, null); });
+    });
+    return out;
+  };
   OR.targetsFor = function (view, p, action) {
     if (action === 'dismiss') return [];
-    return OR.vacantSlots(view).filter(function (t) {
-      if (t.id === p.id) return false;
-      return action === 'transfer' ? t.tier === p.tier
-        : t.tier > p.tier && t.tier <= p.tier + 15;
-    });
+    return OR.vacantSlots(view).concat(OR.termFullTargets(view))
+      .filter(function (t) {
+        if (t.id === p.id) return false;
+        return action === 'transfer' ? t.tier === p.tier
+          : t.tier > p.tier && t.tier <= p.tier + 15;
+      });
   };
 
   var ACTION_NAME = { transfer: '调换', dismiss: '免职', promote: '提拔' };
@@ -657,7 +991,9 @@
       '，能力' + p.ability + '，好感度' + p.favor + '，' + p.faction + '。' +
       (action === 'dismiss'
         ? '拟免去其现职，岗位空出后另行考察补缺。'
-        : '拟' + ACTION_NAME[action] + '到' + toPost + '，该岗位现为空缺。') +
+        : '拟' + ACTION_NAME[action] + '到' + toPost +
+          (target.termFull ? '，该岗位现任任满待调整。'
+            : '，该岗位现为空缺。')) +
       '议题挂' + meetingName + '表决，通过才生效，未过则维持原状。';
     var orgSpec = {
       seq: (core.org.seq = (core.org.seq || 0) + 1),
@@ -670,11 +1006,13 @@
         current: p.current || null },
       fromSlot: p.slot === 'candidate' ? null : p.id,
       toSlot: target ? target.id : null,
+      targetIncumbent: target && target.incumbent ? target.incumbent : null,
       vacancy: { post: toPost || fromPost,
         dept: target ? target.unit : p.unit,
         title: target ? target.title : p.title,
         lineId: target ? target.lineId : p.lineId,
-        band: view.band, place: view.place },
+        band: target && target.jurBand ? target.jurBand : view.band,
+        place: target && target.jurId ? target.unit : view.place },
       candidates: [{ id: p.id, name: p.name, origin: p.origin,
         current: p.current || fromPost, fit: p.ability,
         integrityRisk: 8 }],
@@ -746,6 +1084,7 @@
     if (!st) return null;
     st.overrides = st.overrides || {};
     st.vacant = st.vacant || {};
+    st.termFull = st.termFull || {};
     var month = Math.max(1, core.month || 1);
     if (outcome !== 'adopted' && outcome !== 'modified') {
       /* 未过：维持原状，好感受损。 */
@@ -769,12 +1108,14 @@
       if (spec.fromSlot) {
         st.vacant[spec.fromSlot] = true;
         delete st.overrides[spec.fromSlot];
+        delete st.termFull[spec.fromSlot];
       }
       if (p.slot === 'candidate') {
         st.candidates = (st.candidates || []).filter(function (c) {
           return c.id !== p.id;
         });
-      } else if (p.slot === 'chief' || p.slot === 'deputy') {
+      } else if (p.slot === 'chief' || p.slot === 'deputy' ||
+                 p.slot === 'jur-chief') {
         /* 免职去向：降档进本地候选池待安排，不凭空消失。 */
         st.candidates = st.candidates || [];
         st.candidates.push({ id: 'cand:dismissed:' + spec.seq,
@@ -790,6 +1131,18 @@
         favor: favorAfter, faction: p.faction, origin: p.origin,
         note: '现任 · ' + ACTION_NAME[spec.action] + '到任' };
       delete st.vacant[spec.toSlot];
+      delete st.termFull[spec.toSlot];
+      /* 任满岗现任交接后进候选池待安排，不凭空消失。 */
+      if (spec.targetIncumbent && spec.targetIncumbent.name !== p.name) {
+        var inc = spec.targetIncumbent;
+        st.candidates = st.candidates || [];
+        st.candidates.push({ id: 'cand:termfull:' + spec.seq,
+          name: inc.name, pool: 'local', level: '待安排档',
+          tier: Math.max(40, (inc.tier || 70) - 10),
+          current: '任满交接待安排', ability: inc.ability,
+          favor: Math.max(10, (inc.favor || 50) - 5),
+          faction: inc.faction, origin: inc.origin });
+      }
       if (p.slot === 'candidate') {
         st.candidates = (st.candidates || []).filter(function (c) {
           return c.id !== p.id;
@@ -797,6 +1150,7 @@
       } else if (spec.fromSlot && p.slot !== 'team') {
         st.vacant[spec.fromSlot] = true;
         delete st.overrides[spec.fromSlot];
+        delete st.termFull[spec.fromSlot];
       }
     }
     var appt = { id: 'appt-active-' + spec.seq, post: spec.vacancy.post,

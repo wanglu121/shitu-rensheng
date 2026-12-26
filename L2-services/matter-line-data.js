@@ -476,7 +476,7 @@
       ]
     },
     superv: {
-      id: 'superv', name: '纪律委员会/监察院',
+      id: 'superv', name: '纪律委员会/监察委员会',
       toolbox: {
         money: ['审查调查保障经费', '巡察工作经费', '廉政教育经费'], people: ['被审查调查对象', '举报群众', '巡察对象单位干部', '纪检监察干部'],
         quotas: ['问题线索处置名额', '初核与立案名额', '留置场所与审查力量', '巡察批次'],
@@ -497,13 +497,13 @@
           deferred: '等待期间被审查对象串供毁证，举报群众继续上访' }
       },
       projects: [
-        { id: 'superv-clues', name: '问题线索处置与初核质量', impact: 42, owner: '县纪律委员会/监察院', beneficiaries: '举报群众与干部队伍',
+        { id: 'superv-clues', name: '问题线索处置与初核质量', impact: 42, owner: '县纪律委员会/监察委员会', beneficiaries: '举报群众与干部队伍',
           responsibility: 0.72, initial: { progress: 11, quality: 58, support: 52, legitimacy: 66, demand: 64 },
           nodeActions: ['线索分类处置与初核质量同步把关', '先处置群众反映强烈线索', '集中清理积压问题线索', '暂存疑难线索等待证据'] },
-        { id: 'superv-cases', name: '审查调查与留置安全规范', impact: 44, owner: '县纪律委员会/监察院', beneficiaries: '被审查对象与干部队伍',
+        { id: 'superv-cases', name: '审查调查与留置安全规范', impact: 44, owner: '县纪律委员会/监察委员会', beneficiaries: '被审查对象与干部队伍',
           responsibility: 0.74, initial: { progress: 9, quality: 57, support: 49, legitimacy: 67, demand: 63, risk: 24 },
           nodeActions: ['证据链与留置安全同步规范', '先保重点案件质量再扩面', '集中查办典型案件形成震慑', '等待上级纪委指导再推进'] },
-        { id: 'superv-inspection', name: '巡察整改与监督治理', impact: 38, owner: '县纪律委员会/监察院', beneficiaries: '巡察对象单位与群众',
+        { id: 'superv-inspection', name: '巡察整改与监督治理', impact: 38, owner: '县纪律委员会/监察委员会', beneficiaries: '巡察对象单位与群众',
           responsibility: 0.68, initial: { progress: 12, quality: 56, support: 54, legitimacy: 64, demand: 62 },
           nodeActions: ['巡察发现问题与整改督办同步压实', '先整改群众反映强烈问题', '集中通报巡察整改不力单位', '维持现有巡察节奏观察'] }
       ],
