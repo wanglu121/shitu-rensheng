@@ -14,21 +14,61 @@
    * 但仍必须通过同一座位禁区与升级门槛校验。 */
   /* 定额全办（2026-12-25 wang 定，取代几选几）：科员 4 件；
    * 内设/部门正副职 6 件+1 会议；各系统班子成员 6 件+2 会议。
+   * 中央 4 件事务+4 次会议只给副国级及以上干部（wang 同日
+   * 纠正：说的是副国及以上，不是中央基层；中央部委科员/内设/
+   * 副部长/部长仍按老规矩 4+0、6+1、6+1）。中央专属状态池
+   * 质量口径不变，部委座位仍走中央池（matter-state-slot.js）。
    * inbox=事项+会议总格，quota=inbox（全部亲自办，无亲办挑选、
    * 无滑走交办/暂缓；拖延只能是件内选项）。必办/突发/审查/
    * 择岗在定额外。attention 字段保留为定额兼容口径。 */
   MC.PICK_SPECS = {
     staff: { tier: 'staff', matters: 4, meetings: 0, inbox: 4, quota: 4 },
     leader: { tier: 'leader', matters: 6, meetings: 1, inbox: 7, quota: 7 },
-    team: { tier: 'team', matters: 6, meetings: 2, inbox: 8, quota: 8 }
+    team: { tier: 'team', matters: 6, meetings: 2, inbox: 8, quota: 8 },
+    'vice-national': { tier: 'team', central: true, viceNational: true,
+      matters: 4, meetings: 4, inbox: 8, quota: 8 }
   };
   /* 旧键别名（外部测试/旧档引用不崩，口径已是定额）。 */
   MC.PICK_SPECS['inner-deputy'] = MC.PICK_SPECS.leader;
   MC.PICK_SPECS.chief = MC.PICK_SPECS.leader;
   MC.PICK_SPECS['team-chief'] = MC.PICK_SPECS.team;
+  MC.PICK_SPECS['central-team'] = MC.PICK_SPECS['vice-national'];
+  /* 副国及以上判定：职级 lv≥11（副国11/正国12/主席13）、
+   * 中央席位角色（主席/总理/副总理/政务委员/委员部长/两高/
+   * 民大正副主任/监察委员会主任等 centralRoleOf 枚举）、政议局常委/
+   * 委员与政务委员帽子。部委正副职（部长正部 lv10、副部长
+   * lv9、司长及以下）一律不算。高配临江座位在省、兼中央身份
+   * 走双池会议上下级各场，不套 4+4（既有口径不变）。 */
+  MC.isViceNationalProfile = function (profile) {
+    profile = profile || {};
+    if (profile.kind === 'staff' || profile.kind === 'clerk' ||
+        profile.kind === 'inner' || profile.scope === 'staff' ||
+        profile.scope === 'inner' || profile.seat === 'staff')
+      return false;
+    if (profile.gaopei || profile.teamRole === 'linjiang') return false;
+    var role = profile.teamRole ||
+      (MC.centralRoleOf ? MC.centralRoleOf(profile) : null);
+    /* 只认中央席位角色枚举，地方 teamRole（secretary/secGen 等）
+     * 不是副国。 */
+    if ((profile.band === 'central' || profile.affairBand === 'central') &&
+        role && /^(chairman|premier|npcChair|superv|office|vp[1-4]|org|prop|united|polaff|npcVice[2-4]?|supervVice|govSecGen|police|court|proc)$/.test(role))
+      return true;
+    var lv = Math.max(profile.lv || 0, profile.careerLv || 0,
+      profile.baseLv || 0);
+    if (lv >= 11) return true;
+    if (/副国级|正国级/.test(profile.rank || '')) return true;
+    var hats = (profile.hats || []).join(' ');
+    if (/政务委员|政议局常委|政议局委员/.test(hats)) return true;
+    if (profile.band === 'central' || profile.affairBand === 'central')
+      return /中央委员会主席|政议局常委|政议局委员兼|政务委员|副总理|全国民大常委会(?:主任|副主任)|中央纪委书记|中央纪委第一副书记|国家监察委员会主任|最高人民法院院长|最高人民检察院检察长|政务院秘书长/.test(profile.title || '') ||
+        /^(?:政务院)?总理$/.test(profile.title || '');
+    return false;
+  };
   MC.quotaForProfile = function (profile) {
     profile = profile || {};
     var seat = profile.seat || '';
+    if (MC.isViceNationalProfile(profile))
+      return MC.PICK_SPECS['vice-national'];
     if (seat === 'staff' || profile.kind === 'staff' ||
         profile.kind === 'clerk' || profile.scope === 'staff')
       return MC.PICK_SPECS.staff;
@@ -147,7 +187,7 @@
    * （主席/总理/主任/副总理/副主任/院长/书记/部长）+ seat/seatNo/
    * hats/highConfig。席位真源是这组字段：centralSeats 的 seat 形如
    * 'sys|dept|title|n'，副总理/民大副主任靠 seatNo 分席，第一席
-   * 民大副主任靠 hats 政议局委员与 2/3/4 席区分，监察院长靠
+   * 民大副主任靠 hats 政议局委员与 2/3/4 席区分，监察委员会主任靠
    * sys=supervisory+hats 中央纪委第一副书记与中纪委书记区分。
    * 输入可以是 office.describe 结果或已 enrich 的 profile。 */
   I.postSeatOf = function postSeatOf(x) {
@@ -181,7 +221,7 @@
       return 'npcVice' + (no >= 2 && no <= 4 ? no : 2);
     }
     if (sys === 'disc' && title === '书记') return 'superv';
-    if ((sys === 'supervisory' && title === '院长') ||
+    if ((sys === 'supervisory' && title === '主任') ||
         hats.indexOf('中央纪委第一副书记') >= 0)
       return 'supervVice';
     if (sys === 'party' && dept === '中央办公厅' && title === '主任') return 'office';
@@ -211,7 +251,7 @@
     npcVice2: '全国民大常委会副主任', npcVice3: '全国民大常委会副主任',
     npcVice4: '全国民大常委会副主任',
     linjiang: '政议局委员兼临江省委书记',
-    supervVice: '中央纪委第一副书记兼国家监察院院长',
+    supervVice: '中央纪委第一副书记兼国家监察委员会主任',
     govSecGen: '政务委员、政务院组委会成员兼政务院秘书长',
     police: '政务委员、政务院组委会成员兼公安部组委会书记、部长',
     court: '最高人民法院院长', proc: '最高人民检察院检察长'
@@ -357,10 +397,21 @@
         !/副总理|副主任|第一副书记/.test(profile.title || '')) {
       profile.baseLv = 12; profile.careerLv = 12; profile.lv = 12; profile.rank = '正国级';
       profile.standing = true;
-    } else if (id.band === 'central') {
-      /* 政议局委员与其余 lv11 岗位（监察院院长、政务院秘书长、
-       * 公安部长、两高主官、民大副主任）均为副国级。 */
+    } else if (id.band === 'central' && centralRole) {
+      /* 政议局委员与其余 lv11 中央席位（监察委员会主任、政务院
+       * 秘书长、公安部长、两高主官、民大副主任）均为副国级。 */
       profile.baseLv = 11; profile.careerLv = 11; profile.lv = 11; profile.rank = '副国级';
+    } else if (id.band === 'central') {
+      /* 中央部委不是副国：部长正部 lv10、副部长 lv9、司长 lv8
+       * 及以下按 gradeOf/kind 落 lv，4+4 定额只认副国及以上，
+       * 不能把部委座位一律标 lv11。 */
+      var centralKindLv = { chief: 10, chair: 10, exec: 9, deputy: 9,
+        inner: 8, staff: 1, clerk: 1 }[id.kind] || 8;
+      profile.lv = profile.careerLv || profile.baseLv || centralKindLv;
+      profile.baseLv = profile.baseLv || profile.lv;
+      profile.careerLv = profile.careerLv || profile.lv;
+      profile.rank = { 10: '正部级', 9: '副部级', 8: '正厅级',
+        7: '副厅级' }[profile.lv] || profile.rank;
     } else if (id.scope === 'committee' && (id.kind === 'chief' || id.kind === 'chair') &&
         BAND_LEAD_LV[id.band]) {
       profile.baseLv = BAND_LEAD_LV[id.band];
