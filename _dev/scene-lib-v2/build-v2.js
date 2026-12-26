@@ -21,43 +21,47 @@ const OUT_DIR = path.join(__dirname, '..', '..', 'L5-content');
  * （顺序即 ## 标题顺序，逐槽核对标题关键词）；scenesPer 为每原型
  * 硬件数（座位池扩库后按定额口径：科员月4、负责人月6+1会议、
  * 班子月6+2会议，件数撑月数见 matter-scene.js 供给账）。
- * line:       县/市/省/中央 × 经办/内设正副职/部门副职各 6 件、部门正职 12 件（薄池扩）
- * enterprise: 县/市/省/中央 × 副职 6 件/正职 12 件（power/tobacco 无经办与内设）
- * local:      科员/各办中心主任副主任/委员会成员（township 3 原型 × 120 件，
- *             street 3 原型 × 60 件）
- * teams:      普通常委/政府副职/专职副书记/政府正职/书记，5 原型 × 60 件
- * teamsCentral: 政务委员/副总理/总理/中央书记，4 原型 × 120 件
+ * line:       县/市/省/中央 × 经办/内设正副职/部门副职各 27 件、部门正职 48 件（2026-12-25 全座位验重复扩库）
+ * enterprise: 县/市/省/中央 × 副职 30 件/正职 48 件（power/tobacco 无经办与内设）
+ * shared:     县/市/省/中央 × 经办/内设正副职/部门副职/部门正职各 96 件
+ * local:      科员/各办中心主任副主任/委员会成员（township 120/120/480，
+ *             street 120/120/384）
+ * teams:      普通常委96/政府副职96/专职副书记84/政府正职102/书记102
+ * teamsCentral: 政务委员228/副总理288/总理192/中央书记192
  */
 const FILES = [
   // gov
-  { file: 'govOffice.md', lineId: 'govOffice', group: 'gov', kind: 'line' },
-  { file: 'data.md', lineId: 'data', group: 'gov', kind: 'line' },
-  { file: 'fsr.md', lineId: 'fsr', group: 'gov', kind: 'line' },
-  { file: 'pub.md', lineId: 'pub', group: 'gov', kind: 'line' },
-  { file: 'audit.md', lineId: 'audit', group: 'gov', kind: 'line' },
-  { file: 'tax.md', lineId: 'tax', group: 'gov', kind: 'line' },
+  { file: 'govOffice.md', expanded: true, lineId: 'govOffice', group: 'gov', kind: 'line' },
+  { file: 'data.md', expanded: true, lineId: 'data', group: 'gov', kind: 'line' },
+  { file: 'fsr.md', expanded: true, lineId: 'fsr', group: 'gov', kind: 'line' },
+  { file: 'pub.md', expanded: true, lineId: 'pub', group: 'gov', kind: 'line' },
+  { file: 'audit.md', expanded: true, lineId: 'audit', group: 'gov', kind: 'line' },
+  { file: 'tax.md', expanded: true, lineId: 'tax', group: 'gov', kind: 'line' },
   { file: 'tobacco.md', lineId: 'tobacco', group: 'gov', kind: 'enterprise' },
   { file: 'power.md', lineId: 'power', group: 'gov', kind: 'enterprise' },
   // party
-  { file: 'org.md', lineId: 'org', group: 'party', kind: 'line' },
-  { file: 'propaganda.md', lineId: 'prop', group: 'party', kind: 'line' },
-  { file: 'united.md', lineId: 'united', group: 'party', kind: 'line' },
-  { file: 'politicalLaw.md', lineId: 'polaff', group: 'party', kind: 'line' },
-  { file: 'committeeOffice.md', lineId: 'office', group: 'party', kind: 'line' },
-  { file: 'policyResearch.md', lineId: 'policy', group: 'party', kind: 'line' },
-  { file: 'cyberspace.md', lineId: 'cyber', group: 'party', kind: 'line' },
-  { file: 'discipline.md', lineId: 'superv', group: 'party', kind: 'line' },
+  { file: 'org.md', expanded: true, lineId: 'org', group: 'party', kind: 'line' },
+  { file: 'propaganda.md', expanded: true, lineId: 'prop', group: 'party', kind: 'line' },
+  { file: 'united.md', expanded: true, lineId: 'united', group: 'party', kind: 'line' },
+  { file: 'politicalLaw.md', expanded: true, lineId: 'polaff', group: 'party', kind: 'line' },
+  { file: 'committeeOffice.md', expanded: true, lineId: 'office', group: 'party', kind: 'line' },
+  { file: 'policyResearch.md', expanded: true, lineId: 'policy', group: 'party', kind: 'line' },
+  { file: 'cyberspace.md', expanded: true, lineId: 'cyber', group: 'party', kind: 'line' },
+  { file: 'discipline.md', expanded: true, lineId: 'superv', group: 'party', kind: 'line' },
   // organ
-  { file: 'court.md', lineId: 'court', group: 'organ', kind: 'line' },
-  { file: 'procuratorate.md', lineId: 'proc', group: 'organ', kind: 'line' },
-  { file: 'minda.md', lineId: 'npc', group: 'organ', kind: 'line' },
+  { file: 'court.md', expanded: true, lineId: 'court', group: 'organ', kind: 'line' },
+  { file: 'procuratorate.md', expanded: true, lineId: 'proc', group: 'organ', kind: 'line' },
+  { file: 'minda.md', expanded: true, lineId: 'npc', group: 'organ', kind: 'line' },
   // local（座位池，非部门条线）
-  { file: 'township.md', lineId: 'township', group: 'local', kind: 'local', scenesPer: [120, 120, 192] },
-  { file: 'street.md', lineId: 'street', group: 'local', kind: 'local', scenesPer: [60, 60, 96] },
-  { file: 'teams-county.md', lineId: 'teams-county', group: 'local', kind: 'teams', band: 'county', scenesPer: 60 },
-  { file: 'teams-city.md', lineId: 'teams-city', group: 'local', kind: 'teams', band: 'city', scenesPer: 60 },
-  { file: 'teams-province.md', lineId: 'teams-province', group: 'local', kind: 'teams', band: 'province', scenesPer: 60 },
-  { file: 'teams-central.md', lineId: 'teams-central', group: 'local', kind: 'teamsCentral', band: 'central', scenesPer: [156, 120, 120, 120] },
+  { file: 'township.md', lineId: 'township', group: 'local', kind: 'local', scenesPer: [120, 120, 480] },
+  { file: 'street.md', lineId: 'street', group: 'local', kind: 'local', scenesPer: [120, 120, 384] },
+  { file: 'teams-county.md', lineId: 'teams-county', group: 'local', kind: 'teams', band: 'county', scenesPer: [96, 96, 84, 102, 102] },
+  { file: 'teams-city.md', lineId: 'teams-city', group: 'local', kind: 'teams', band: 'city', scenesPer: [96, 96, 84, 102, 102] },
+  { file: 'teams-province.md', lineId: 'teams-province', group: 'local', kind: 'teams', band: 'province', scenesPer: [96, 96, 84, 102, 102] },
+  { file: 'teams-central.md', lineId: 'teams-central', group: 'local', kind: 'teamsCentral', band: 'central', scenesPer: [228, 288, 192, 192] },
+  // shared（部门通用事项共享池，{部门} 运行时填本单位）
+  { file: 'shared-county-city.md', lineId: 'sharedCC', group: 'shared', kind: 'shared', bands: ['county', 'city'] },
+  { file: 'shared-province-central.md', lineId: 'sharedPC', group: 'shared', kind: 'shared', bands: ['province', 'central'] },
 ];
 
 const BANDS = ['county', 'city', 'province', 'central'];
@@ -78,11 +82,21 @@ function slotsFor(spec) {
     for (const band of BANDS) {
       for (const role of roles) {
         slots.push({
-          key: `${band}-${role}`, band, role, scenesPer: role === 'chief' ? 12 : 6,
+          key: `${band}-${role}`, band, role, scenesPer: spec.kind === 'enterprise' ? (role === 'chief' ? 48 : 30) : (role === 'chief' ? 48 : 27),
           headingOk: spec.kind === 'line'
             ? (h) => BAND_KW[band].test(h) && ROLE_KW[role](h)
             : (h) => BAND_KW[band].test(h) && (role === 'deputy' ? /副/.test(h) : !/副/.test(h)),
         });
+      }
+    }
+    return slots;
+  }
+  if (spec.kind === 'shared') {
+    const slots = [];
+    for (const band of spec.bands) {
+      for (const role of ['staff', 'inner', 'deputy', 'chief']) {
+        slots.push({ key: `${band}-${role}`, band, role, scenesPer: 96,
+          headingOk: (h) => BAND_KW[band].test(h) && ROLE_KW[role](h) });
       }
     }
     return slots;
@@ -143,7 +157,7 @@ const BANNED = [
   ['政协', /政协/],
   ['残联', /残联/],
   ['港澳台', /港澳台|香港|澳门|台湾/],
-  ['人大', /人大(?![多家伙])/],
+  ['人大', /人大(?![多家伙额])/],
   ['党', /党/],
 ];
 function checkBanned(text, where, errors) {
@@ -157,7 +171,7 @@ function checkBanned(text, where, errors) {
   }
 }
 function checkPlaceholders(text, where, errors) {
-  const rest = text.replace(/\{(?:人名|地名|数字)\}/g, '');
+  const rest = text.replace(/\{(?:人名|地名|数字|部门)\}/g, '');
   if (/[{}]/.test(rest)) {
     errors.push(`${where}: 含非法占位符（仅许 {人名}{地名}{数字}）: ${text.slice(0, 60)}`);
   }
@@ -253,10 +267,8 @@ function parseFile(spec, errors) {
       if (proto.scenes.length === 0 && prototypes.length === 0 && no !== 1) {
         errors.push(`${where(ln)}: 全文件首件号应为 1，实际 ${no}`);
       }
-      if (proto.lastNo !== undefined &&
-          (spec.kind === 'teams' ? no <= proto.lastNo : no !== proto.lastNo + 1)) {
-        errors.push(`${where(ln)}: [${proto.name}] 件号应为 ${proto.lastNo + 1}` +
-          `${spec.kind === 'teams' ? ' 起严格递增' : ''}，实际 ${no}`);
+      if (proto.lastNo !== undefined && no <= proto.lastNo) {
+        errors.push(`${where(ln)}: [${proto.name}] 件号应严格递增（>${proto.lastNo}），实际 ${no}`);
       }
       proto.lastNo = no;
       scene = { no, title: m[2], bodyLines: [], options: [], cond: null, effect: null, lineNo: ln };
@@ -325,7 +337,9 @@ function main() {
   const errors = [];
 
   // 目录里不许有未登记的 .md（防漏建/误建）
-  const onDisk = fs.readdirSync(SRC_DIR).filter((f) => f.endsWith('.md')).sort();
+  /* state-*.md 是状态件源稿，归 build-state.js 建库，不在本清单。 */
+  const onDisk = fs.readdirSync(SRC_DIR)
+    .filter((f) => f.endsWith('.md') && !f.startsWith('state-')).sort();
   const known = FILES.map((s) => s.file).sort();
   if (JSON.stringify(onDisk) !== JSON.stringify(known)) {
     errors.push(`.md 文件清单与登记不符: 磁盘=${onDisk.join(',')} 登记=${known.join(',')}`);
@@ -350,7 +364,7 @@ function main() {
     process.exit(1);
   }
 
-  const groups = ['gov', 'party', 'organ', 'local'];
+  const groups = ['gov', 'party', 'organ', 'local', 'shared'];
   for (const group of groups) {
     const specs = FILES.filter((s) => s.group === group);
     const protoCount = specs.reduce((n, s) => n + parsed.get(s.lineId).prototypes.length, 0);

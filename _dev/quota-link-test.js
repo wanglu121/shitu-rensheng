@@ -140,10 +140,12 @@ const county = { band: 'county', place: '青山县' };
 
 /* 投入账上屏（旧16线投资类）+ 共享池并入 */
 {
+  /* 县财政局长池已入源审改件（正文自带投入账，不叠推算 investAbs），
+   * 旧线推算投入账改用未审改的县农业农村局长池验。 */
   const ctx = mkState(
-    { line: 'fin', band: 'county', kind: 'chief', scope: 'department',
-      sys: 'gov', title: '局长', deptName: '青山县财政局' },
-    Object.assign({}, county, { deptName: '青山县财政局', title: '局长', kind: 'chief' }));
+    { line: 'agri', band: 'county', kind: 'chief', scope: 'department',
+      sys: 'gov', title: '局长', deptName: '青山县农业农村局' },
+    Object.assign({}, county, { deptName: '青山县农业农村局', title: '局长', kind: 'chief' }));
   const proto = MC.scenePrototypeFor(ctx.profile);
   ok(proto.scenes.length >= 120, '旧线池含共享96件 实得' + proto.scenes.length);
   eq(MC.sharedPoolSize('county', 'chief'), 96, '共享池县正职96件');
