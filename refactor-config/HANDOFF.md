@@ -219,3 +219,9 @@ bash _dev/fullregress.sh           # 全绿约 81/0（约 20 分钟）；redarch
 - **踩坑留档**：初版用 threshold 新线（risk≥22）触发，虽自身探针绿，但 `_probe_generation.js` 在 seed 42 第 93 月出现 7 张卡（既有来源配额兜底宁缺勿滥的边界，对照移除新规则后 3 seed 全绿）——判定为真扰动，改为挂既有 `examine` 机制信号后守门恢复。以后新增主题**优先挂既有信号接力，不新增阈值触发点**。
 - 探针 `_dev/_probe_m4_inspect.js`（26 项全绿）：注册校验、切片与变体对齐、规则顺序与自主生命、A① 文本记忆零新数值（含关闭记忆对照实验）、真实生成与卡数不增。Matter 全线探针与 lint/check/run-tests 全绿；全量回归 80/1，失败项 `redarchtest` 单跑 9m31s EXIT=0（并发超时误报）；双端 255 文件同步 identical。
 
+### B+C 第二批：主题族 ⑤「一件群众投诉」（2026-12-26）
+- **新增 1 文件** `L5-content/matters/complaint.js` + `index.html` 登记 1 行（C 口径），零内核改动：`M.define('complaint-cycle')`，七阶段忠于 `theme-daily-complaint`，17 切面全 `ref: 'xsys.R1.a'` 复用既有 12 具名 + 5 通用兜底变体，内容零重写、旧模板保留；`initiator: 'mass'`，关注方以 `mass` 0.5 为首、含 `disc` 线索边界；与 `pet-cycle`「重复访」分界明确（初次受理答复 vs 积案定调）。
+- 生成规则按第一批教训直接挂既有 `examine` 信号、追加末尾先到先得：`complaint-by-examine`（cooldown 24 / minGap 3），不改权重/rng/卡数。
+- 探针 `_dev/_probe_m4_complaint.js`（26 项全绿）：注册校验、切片与变体对齐、规则顺序与自主生命、A① 文本记忆零新数值（含关闭记忆对照实验）、真实生成与卡数不增；`_probe_generation.js` 360 月卡数守门绿。Matter 全线探针与 lint/check/run-tests 全绿；全量回归 **81 项通过 0 失败**；双端 256 文件同步 identical。
+- 探针口径修正：第一批 `_probe_m4_inspect.js` 与第二批 `_probe_m4_complaint.js` 的数量断言由硬编码总数改为「既有规则前缀顺序 + 本主题相对位置」，避免后续新增主题导致旧探针假失败。
+

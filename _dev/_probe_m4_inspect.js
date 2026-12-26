@@ -17,7 +17,8 @@ chk(M.check().length === 0, 'M.check() 0 错误');
 chk(M.generation.check().length === 0, 'GEN.check() 0 错误');
 chk(!!M.matters['inspect-cycle'], 'inspect-cycle 已注册');
 chk(M.matters['inspect-cycle'].title === '一轮督查检查', '标题忠于主题族');
-chk(M.order.length === 11, 'Matter 总数 10→11（实际 ' + M.order.length + '）');
+chk(M.order.length >= 11 && M.order.indexOf('inspect-cycle') >= 10,
+    'inspect-cycle 已注册且排在既有 10 条之后（当前 ' + M.order.length + ' 条）');
 chk(M.matters['inspect-cycle'].source === 'mechanism', '三源归属明确：mechanism');
 
 console.log('[B] 切片与既有模板/变体对齐（内容零重写）');
@@ -45,8 +46,11 @@ chk(def.stages.join('|') === '收底数|核台账|排迎检|认问题|定整改|
 
 console.log('[C] 既有生成规则顺序与自主生命未漂移');
 var genIds = M.generation.rules.map(function (r) { return r.id; });
-chk(genIds.length === 10 && genIds[genIds.length - 1] === 'inspect-by-examine',
-    '生成规则 9→10，新规则追加在末尾不改先到先得');
+chk(genIds.slice(0, 9).join(',') ===
+    'sup-by-project,cms-by-examine,criminal-by-justice,land-by-project,meeting-by-examine,' +
+    'jsd-by-risk,pet-by-unrest,pil-by-env,budget-by-debt' &&
+    genIds.indexOf('inspect-by-examine') === 9,
+    '既有 9 条规则顺序不变，inspect-by-examine 追加其后');
 chk(genIds.indexOf('meeting-by-examine') < genIds.indexOf('inspect-by-examine'),
     '既有 examine 信号先到先得顺序不变：meeting 仍先于 inspect');
 var s = E.newRun(777, {});
