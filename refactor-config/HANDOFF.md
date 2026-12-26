@@ -225,3 +225,9 @@ bash _dev/fullregress.sh           # 全绿约 81/0（约 20 分钟）；redarch
 - 探针 `_dev/_probe_m4_complaint.js`（26 项全绿）：注册校验、切片与变体对齐、规则顺序与自主生命、A① 文本记忆零新数值（含关闭记忆对照实验）、真实生成与卡数不增；`_probe_generation.js` 360 月卡数守门绿。Matter 全线探针与 lint/check/run-tests 全绿；全量回归 **81 项通过 0 失败**；双端 256 文件同步 identical。
 - 探针口径修正：第一批 `_probe_m4_inspect.js` 与第二批 `_probe_m4_complaint.js` 的数量断言由硬编码总数改为「既有规则前缀顺序 + 本主题相对位置」，避免后续新增主题导致旧探针假失败。
 
+### B+C 条线族第一批：「财政」+「财」具体化（2026-12-26）
+- **新增 1 文件** `L5-content/matters/fin.js` + `index.html` 登记 1 行（C 口径），零内核改动：`fin-cycle`「一笔财政资金的编报、评审、拨付与决算」，七阶段（编报需求→对账评审→定盘子→拨付执行→追加调度→决算报告→绩效问效），18 切面覆盖 C/D/E/M/P 五角色，旧模板全保留。
+- **「财」具体化落地（DESIGN-GAMEPLAY 4.2 / 第八节）**：fin 条线 168 张模板中 47 张带 `{amount}`（`kind:'money'`）槽，本声明 18 个切面 `ref` **全部指向这些既有含金额模板**，由 `I.money` 按职级/经济档/辖区财力现算具体金额进正文——钱成为每个切面的硬约束（经费报高、配套谁出、债务率压线、化债分配、贴息围猎、截留问责、决算差），零新增金额逻辑、零数值影响。A① 文本记忆自动生效。
+- **生成接入**：按「优先挂既有信号接力」直接挂 `examine`（`fin-by-examine`，cooldown 36 / minGap 4，追加末尾），不改权重/rng/卡数。**踩坑**：初版挂 `project` 信号（24/3 与 36/4 两档）均令 `_probe_generation.js` 在 seed 42 第 80 月掉到 7 张卡（既有来源配额兜底边界，对照移除后 3 seed 全绿），改挂 `examine` 守门恢复——后续条线族优先挂 `examine`，避开 `project`。
+- 探针 `_dev/_probe_m4_fin.js`（26 项全绿）：含「所有切面 ref 模板含 `{amount}`(kind:money) 槽」与「真实月度切面正文含具体金额数字」两条硬判据，以及零新数值对照实验、卡数不增。Matter 全线探针与 lint/check/run-tests 全绿；全量回归 **81 项通过 0 失败**；双端 257 文件同步 identical。
+
