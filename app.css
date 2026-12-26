@@ -1425,3 +1425,21 @@ body[data-tab="events"] .workspace-content, body.primary-visible .workspace-cont
 .unit-brief-row:last-child { border-bottom: 0; padding-bottom: 0; }
 .unit-brief-k { flex: none; width: 64px; color: var(--ink-3); }
 .unit-brief-v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* 辖区班子（2026-12-25）：地方页辖区列表 + 详情六系统 tab。
+ * 全 flex/grid minmax(0,1fr)，360/400dp 不溢出。 */
+.jur-section { margin-top: 4px; }
+.jur-row { display: flex; width: 100%; text-align: left; align-items: center; gap: 10px; padding: 11px 2px; border: 0; border-bottom: 1px solid var(--line); background: transparent; min-height: 56px; }
+.jur-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.jur-row-hd { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.jur-row-hd b { font-size: var(--fs-md); overflow-wrap: anywhere; }
+.jur-row-sub { color: var(--ink-3); font-size: var(--fs-sm); line-height: 1.45; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.jur-vac-chip { color: var(--red); font-weight: 700; }
+.jur-term-chip { color: var(--gold); font-weight: 700; }
+.jur-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.jur-meta-cell { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 9px 10px; min-width: 0; }
+.jur-meta-k { color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.4; }
+.jur-meta-v { font-size: var(--fs-md); font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.jur-sys-tabs { margin-bottom: 10px; }
+.org-person.is-vacant { cursor: default; }
+.org-person.is-vacant .org-avatar { background: var(--seg); color: var(--ink-3); }

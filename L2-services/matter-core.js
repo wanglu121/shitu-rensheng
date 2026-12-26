@@ -397,7 +397,7 @@ matters: [], projects: []
   MC.jurisdictionHits = function (band, text) {
     var seatRank = I.BAND_RANK[band] || 0, hits = [];
     if (seatRank < 3) return hits;
-    var re = /([\u4e00-\u9fa5]{2,3})(街道|镇|县|市|省)(?=(?:民大|委员会|政府|法院|检察院|监察院|会议|代表|平台|园区|债务|项目|考核|整改|排序|局|厅|委|办|中心|学校|医院|企业|群众|居民|村民|干部|书记|县长|市长|镇长|主任|局长|厅长|集镇|整治|建设|发展|治理|服务|民生|就业|社保|养老|教育|医疗|交通|水利|农业|产业|招商|征地|拆迁|信访|安全|消防|防汛|环保|市场|窗口|经办|补贴|救助|低保|文化|旅游|应急|司法|审计|财政|税务|金融|数据|统计|生态|住房|城乡|农村|乡村|社区|的))/g, m;
+    var re = /([\u4e00-\u9fa5]{2,3})(街道|镇|县|市|省)(?=(?:民大|委员会|政府|法院|检察院|监察委员会|会议|代表|平台|园区|债务|项目|考核|整改|排序|局|厅|委|办|中心|学校|医院|企业|群众|居民|村民|干部|书记|县长|市长|镇长|主任|局长|厅长|集镇|整治|建设|发展|治理|服务|民生|就业|社保|养老|教育|医疗|交通|水利|农业|产业|招商|征地|拆迁|信访|安全|消防|防汛|环保|市场|窗口|经办|补贴|救助|低保|文化|旅游|应急|司法|审计|财政|税务|金融|数据|统计|生态|住房|城乡|农村|乡村|社区|的))/g, m;
     while ((m = re.exec(String(text || '')))) {
       if (m[1] + m[2] === '临江省') continue;
       if (I.GENERIC_PLACE_STEM.test(m[1]) || /[和与]/.test(m[1]) || /乡镇$/.test(m[0])) continue;
@@ -413,7 +413,7 @@ matters: [], projects: []
     function clean(text) {
       if (!text) return text;
       var out = String(text).replace(
-        /([\u4e00-\u9fa5]{2,3})(街道|镇|县|市|省)(?=(?:民大|委员会|政府|法院|检察院|监察院|会议|代表|平台|园区|债务|项目|考核|整改|排序|局|厅|委|办|中心|学校|医院|企业|群众|居民|村民|干部|书记|县长|市长|镇长|主任|局长|厅长|集镇|整治|建设|发展|治理|服务|民生|就业|社保|养老|教育|医疗|交通|水利|农业|产业|招商|征地|拆迁|信访|安全|消防|防汛|环保|市场|窗口|经办|补贴|救助|低保|文化|旅游|应急|司法|审计|财政|税务|金融|数据|统计|生态|住房|城乡|农村|乡村|社区|的))/g,
+        /([\u4e00-\u9fa5]{2,3})(街道|镇|县|市|省)(?=(?:民大|委员会|政府|法院|检察院|监察委员会|会议|代表|平台|园区|债务|项目|考核|整改|排序|局|厅|委|办|中心|学校|医院|企业|群众|居民|村民|干部|书记|县长|市长|镇长|主任|局长|厅长|集镇|整治|建设|发展|治理|服务|民生|就业|社保|养老|教育|医疗|交通|水利|农业|产业|招商|征地|拆迁|信访|安全|消防|防汛|环保|市场|窗口|经办|补贴|救助|低保|文化|旅游|应急|司法|审计|财政|税务|金融|数据|统计|生态|住房|城乡|农村|乡村|社区|的))/g,
         function (whole, stem, suffix) {
           if (whole === '临江省' || I.GENERIC_PLACE_STEM.test(stem) || /[和与]/.test(stem) || /乡镇$/.test(whole)) return whole;
           if (seatRank - (I.LOCALITY_RANK[suffix] || 0) < 2) return whole;
@@ -430,7 +430,7 @@ matters: [], projects: []
           .replace(/排队等候/g, '经办服务时限核查');
       }
       /* 无地名地方机构：县民大/镇政府等细两级机构改辖区口径。 */
-      out = out.replace(/(县|镇|街道)(民大|委员会|政府|法院|检察院|监察院)/g,
+      out = out.replace(/(县|镇|街道)(民大|委员会|政府|法院|检察院|监察委员会)/g,
         function (whole, lvl, organ) {
           if (seatRank - (I.LOCALITY_RANK[lvl] || 0) < 2) return whole;
           stripped++; return scope + organ;
@@ -690,7 +690,7 @@ matters: [], projects: []
      * 成品，座位权限与层级可见已在写作时按原型卡死，不再过拼接文本的
      * 改写闸（权力尺度/属地/中央尺度）与截短（选项整句截尾会丢决策
      * 对象）。闸只服务旧拼接供给。 */
-    var finishedText = !!(spec && spec.sceneLib);
+    var finishedText = !!(spec && (spec.sceneLib || spec.stateSlot));
     spec = finishedText ? spec
       : I.centralScaleGate(I.jurisdictionGate(I.powerScaleGate(core, spec || {})));
     core.matterSeq = (core.matterSeq || 0) + 1;
@@ -784,6 +784,7 @@ matters: [], projects: []
       nonLine: I.clone(spec.nonLine || null),
       stateDriven: I.clone(spec.stateDriven || null),
       sceneLib: I.clone(spec.sceneLib || null),
+      stateSlot: I.clone(spec.stateSlot || null),
       /* 联动标注（条件标签/条件原文/效应原文/禀赋快照）：场景库
        * 供给写入，定案与面板写回读它；白名单漏掉会静默丢标注。 */
       linkage: I.clone(spec.linkage || null),

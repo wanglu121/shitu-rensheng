@@ -2337,5 +2337,5 @@
     });
     return purged;
   };
-  MC.AGENDA_VERSION = 9; /* 乡镇街道班子中央座位池接管定额供给（旧议程缓存重建） */
+  MC.AGENDA_VERSION = 13; /* 4+4只副国及以上、部委回老规矩（旧议程缓存重建） */
 })(typeof window !== 'undefined' ? (window.ST = window.ST || {}) : (global.ST = global.ST || {}));
