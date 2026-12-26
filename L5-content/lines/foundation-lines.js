@@ -35,7 +35,7 @@
   C.defineLine({"key":"npc","name":"民众代表大会","tier":"重要","depts":["民众代表大会","委员会常委会"],"clusters":["office_affairs","statistics","archive"],"note":"代议机关：法规草案审议、规划与预算审查、述职测评与专题询问、任免表决，程序一步错就全盘返工"});
   C.defineLine({"key":"court","name":"法院","tier":"核心","depts":["人民法院","法院"],"clusters":["justice","office_affairs","statistics"],"note":"审判机关：案件审理、执行攻坚、涉诉信访化解；不告不理，不代替行政机关作决策，终局权力最怕一步走错"});
   C.defineLine({"key":"proc","name":"检察院","tier":"核心","depts":["人民检察院","检察院"],"clusters":["justice","office_affairs","statistics"],"note":"检察机关：审查起诉、侦查活动监督、公益诉讼、羁押必要性审查、线索移送，诉与不诉都是权力"});
-  C.defineLine({"key":"superv","name":"监察院","tier":"核心","depts":["监察院"],"clusters":["justice","office_affairs","statistics"],"note":"监察口：问题线索初核、立案调查与留置、专项监察与监察建议、政务处分；查的都是熟人，打听案情的话从四处来"});
+  C.defineLine({"key":"superv","name":"监察委员会","tier":"核心","depts":["监察委员会"],"clusters":["justice","office_affairs","statistics"],"note":"监察口：问题线索初核、立案调查与留置、专项监察与监察建议、政务处分；查的都是熟人，打听案情的话从四处来"});
   C.defineLine({"key":"derive","name":"衍生事件（久拖未办的第二段）","tier":"重要","depts":[],"clusters":["office_affairs","statistics","livelihood","justice","culture","urban"],"note":"流程口：久拖恶化派生件的归属标签，由 matter-core 必办派生通道产生，不由玩家职级/部门直接抽取"});
   C.defineLine({"key":"follow","name":"后续事件（办结后的下文）","tier":"重要","depts":[],"clusters":["office_affairs"],"note":"流程口：办结后续/回访件的归属标签，由 matter-core 后果队列产生"});
   C.defineLine({"key":"trap","name":"围猎","tier":"二线","depts":[],"clusters":["livelihood","urban","commerce_soe","office_affairs","transport","tech","agri_water","justice","culture","statistics","supply","archive"],"note":"突发事件专用：围猎、诱惑、说情。不绑条线，按职级分档"});
