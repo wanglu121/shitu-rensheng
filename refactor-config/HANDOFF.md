@@ -1,7 +1,7 @@
 # 交接单 · 下次开盖即用
 
-> 最后更新：2026-12-26（M0–M3 全部完成并推送；挂账 B 结局叙述已落地；**M4 口径定稿**，见第八节）
-> 分支：`refactor/m0`，与 `origin/refactor/m0` 同步（末提交 `cfe7513`）。
+> 最后更新：2026-12-26（M0–M3 全部完成；挂账 B 结局叙述已落地；**M4 口径定稿 + A① 样板 + B/C 第一批落地**，见第八节）
+> 分支：`refactor/m0`，与 `origin/refactor/m0` 同步（末提交见 `git log -1`）。
 > **跨分支纪律（2026-12-26 用户重申）**：只看 `refactor/m0`，其他分支（含 `android-only-core` / `feat/dual-platform-installer`）改了什么一概不参照、不合并。
 > **不开打包**：用户 2026-12-26 明确「不打包」。
 > **开盖第一步**：`git branch --show-current` 确认是 `refactor/m0`，然后读本文件 + `MEMORY-refactor.md`。
@@ -212,4 +212,10 @@ bash _dev/fullregress.sh           # 全绿约 81/0（约 20 分钟）；redarch
 - `L2-services/matter.js` 新增 `M.memoryLine(s, matterId)`（纯读，不消费 rng、不写 state）：按当前事项关注方强度挑既有具名 NPC（`s.people`，alive 且未落马），从 `s.matterLog` 倒序择关注方/领域重叠的既往事项，按归档 `tier` 如实措辞成「×领导××（职务）对「某事项」那回办得稳妥还记得，这回仍盯着一宗地的出让。」；无既往事项只写在场句、无具名人物返回空串，绝不虚构。
 - `L2-services/generate.js` 在 `if (it.matter)` 处把补句追加到 `ins.body` 并重算 `bodyFull`；非 Matter 卡零注入。
 - 探针 `_dev/_probe_m4_memory.js`（17 项全绿）：纯读性（people/attrs/matterState/matterLog 前后 JSON 相等）、确定性、具名人物与旧事/档位引用、无占位符、无历史/无人物/老档边界、真实 `G.monthly` 命中 Matter 卡正文且非 Matter 卡零注入。Matter 全线探针（matter / mattersettle / multimatter / theme_matter / matterlog / generation）与 lint/check/run-tests 全绿；全量回归 **81 项通过 0 失败**；双端 254 文件同步 identical。
+
+### B+C 第一批：主题族 ④「一轮督查检查」（2026-12-26）
+- **新增 1 文件** `L5-content/matters/inspect.js` + `index.html` 登记 1 行（C 口径），**零内核改动**：`M.define('inspect-cycle')` 用 L0 注册表，七阶段忠于 `theme-daily-inspect` 的 `theme.stages`，17 个切面全部 `ref: 'xsys.G1.a'` 复用既有 12 具名格位 + 5 通用兜底变体，内容零重写、旧模板保留；覆盖 C/D/E/M/P 五角色，自主推进（STAGE_GAP=2）+ 关注方后果 + 收束即删并归档旁挂。
+- **生成规则挂既有信号**：在主题文件内 `ST.svc.matter.generation.rules.push({ source:'mechanism', id:'inspect-by-examine', kind:'examine', cooldown:24, minGap:3 })`，追加在末尾、先到先得，不改既有 9 条规则顺序与抽卡权重/rng/卡数。`index.html` 把该主题登记在 `L2-services/matter.js` 之后（L0 注册表与 L5 ref 模板已就位，且 `ST.svc.matter.generation` 已存在）。
+- **踩坑留档**：初版用 threshold 新线（risk≥22）触发，虽自身探针绿，但 `_probe_generation.js` 在 seed 42 第 93 月出现 7 张卡（既有来源配额兜底宁缺勿滥的边界，对照移除新规则后 3 seed 全绿）——判定为真扰动，改为挂既有 `examine` 机制信号后守门恢复。以后新增主题**优先挂既有信号接力，不新增阈值触发点**。
+- 探针 `_dev/_probe_m4_inspect.js`（26 项全绿）：注册校验、切片与变体对齐、规则顺序与自主生命、A① 文本记忆零新数值（含关闭记忆对照实验）、真实生成与卡数不增。Matter 全线探针与 lint/check/run-tests 全绿；全量回归 80/1，失败项 `redarchtest` 单跑 9m31s EXIT=0（并发超时误报）；双端 255 文件同步 identical。
 
