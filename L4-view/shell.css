@@ -247,12 +247,89 @@
 .sh-nr-line { margin: 0 0 8px; font-size: 13.5px; line-height: 1.85; color: var(--ink, #2B2A26); }
 .sh-nr-line:last-child { margin-bottom: 0; }
 
+/* ---- 档案速览可折叠条（真源 6.4：移动端收起避免竖屏塞满）---- */
+.sh-fold { padding: 0 0 0; }
+.sh-cv-toggle {
+  appearance: none; border: none; background: none; cursor: pointer;
+  width: 100%; display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 12px; margin: 0; text-align: left;
+  font: 600 13.5px/1.4 "Songti SC", "SimSun", serif; color: var(--ink, #2B2A26);
+}
+.sh-fold-arrow { color: var(--ink-3, #8A8478); font-size: 12px; }
+.sh-fold .sh-card-body { padding: 0 12px 10px; }
+
 /* ---- 占位页 ---- */
 .sh-placeholder { padding: 40px 12px; text-align: center; color: var(--ink-3, #8A8478);
   font: 15px/1.6 "Songti SC", "SimSun", serif; }
 
-/* ---- 移动端竖流（REDESIGN 6.4）---- */
+/* ---- 移动端竖流（REDESIGN 6.4：底部五页签 + 单手竖流 + 触控≥44px）----
+ * 只影响新壳（.sh-shell / body.sh-shell-on），旧 UI 的 .tabbar 与断点零改动。
+ * 字阶与配色同源 tokens，不缩水。 */
 @media (max-width: 860px) {
-  .sh-gov-grid { grid-template-columns: 1fr; }
+  /* 导航：桌面顶部 → 移动端底部固定五页签（含设置入口） */
+  .sh-tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    display: flex; align-items: stretch; gap: 0;
+    padding: 0 0 env(safe-area-inset-bottom, 0px); margin: 0;
+    border-top: 1px solid var(--line, #E8E2CE); border-bottom: none;
+    background: var(--paper, #F3F2E3);
+    box-shadow: 0 -2px 12px rgba(43, 42, 38, .08);
+  }
+  .sh-tab {
+    flex: 1 1 0; min-width: 0; min-height: 52px; padding: 8px 2px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-bottom: none; border-top: 2px solid transparent;
+    font-size: 13.5px; text-align: center; white-space: nowrap;
+  }
+  .sh-tab.on { border-top-color: var(--red, #8C1F28); border-bottom-color: transparent; }
+  .sh-set {
+    flex: 0 0 auto; min-width: 52px; min-height: 52px; margin-left: 0;
+    padding: 0 10px; border: none; border-left: 1px solid var(--line, #E8E2CE);
+    border-radius: 0; font-size: 12px;
+  }
+
+  /* 主内容：留出底部导航高度 + 安全区，避免最后一张卡被压住 */
+  .sh-page {
+    padding: 10px 10px calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+  .sh-gov-grid { grid-template-columns: 1fr; gap: 10px; }
   .sh-col-c { order: -1; }  /* 施政中栏（待办）置顶 */
+
+  /* 触控目标 ≥44px（真源 6.4 硬规范）；页签与设置按钮给到 52px 更适单手 */
+  .sh-next, .sh-tab, .sh-set, .sh-cv-toggle {
+    min-height: 44px;
+  }
+  .sh-tab { min-height: 52px; }
+  .sh-set { min-height: 52px; }
+  .sh-next { width: 100%; font-size: 15px; }
+  .sh-card { padding: 10px 12px; }
+  .sh-card-h { font-size: 14.5px; }
+
+  /* 施政页顶部名额指示：单手竖流里优先可读 */
+  .sh-slots { padding: 2px 0; }
+  .sh-dot { width: 13px; height: 13px; }
+
+  /* 档案速览默认收起，点击标题展开（桌面端始终展开） */
+  .sh-fold .sh-card-body { display: none; }
+  .sh-fold.open .sh-card-body { display: block; }
+  .sh-cv-toggle { min-height: 44px; }
+
+  /* 详情层：底部上滑全屏 + 整宽大按钮（真源 6.4）。
+   * 用 body.sh-shell-on 严格限定到新壳——弹窗挂在 body 下，旧 UI 零影响。 */
+  body.sh-shell-on .cfg-sheet[data-level] {
+    max-width: 100%; width: 100%;
+    height: 100dvh; max-height: 100dvh;
+    border-radius: 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  body.sh-shell-on .st-head,
+  body.sh-shell-on .st-foot { padding-left: 14px; padding-right: 14px; }
+  body.sh-shell-on .st-panes { padding-left: 14px; padding-right: 14px; }
+  body.sh-shell-on .st-x { min-width: 44px; min-height: 44px; }
+  body.sh-shell-on .opt-btn,
+  body.sh-shell-on .ev-skip,
+  body.sh-shell-on .st-foot button {
+    min-height: 50px; width: 100%; font-size: 14.5px;
+  }
+  body.sh-shell-on .ev-detail-opts { gap: 10px; }
 }

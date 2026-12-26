@@ -142,6 +142,11 @@
   /* 挂载：从存档读 state（与旧 app.mount 同源），渲染新壳。 */
   SH.shell.mount = function (elRoot) {
     root = elRoot;
+    /* body 标记：弹窗挂在 body 下（不在 #app 内），移动端详情层样式需要
+     * 仅对新壳生效——用 body.sh-shell-on 限定，旧 UI 零影响。 */
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.add('sh-shell-on');
+    }
     root.addEventListener('click', delegate);
     S = ST.rt.save.read();
     if (!S) {

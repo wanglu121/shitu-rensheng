@@ -100,19 +100,34 @@
   }
 
   /* 档案速览：上级信任（口碑档案读数）/ 风险 / 近期年度节点 */
+  /* 档案速览：移动端折叠为可展开条（真源 6.4「避免竖屏塞满」），
+   * 桌面端默认展开。一份 DOM 两版共用，靠 .sh-fold + CSS 断点控制。 */
   function archiveCard(g) {
-    var c = card('档案速览');
+    var c = el('section', 'sh-card sh-fold');
+    var toggle = el('button', 'sh-cv-toggle sh-card-h');
+    toggle.setAttribute('type', 'button');
+    toggle.appendChild(el('span', null, '档案速览'));
+    var arrow = el('span', 'sh-fold-arrow', '▾');
+    toggle.appendChild(arrow);
+    c.appendChild(toggle);
+
+    var body = el('div', 'sh-card-body');
     var a = g.archiveBrief;
-    c.appendChild(row('口碑（档案）', a.reputation != null ? a.reputation : '—'));
-    c.appendChild(row('风险暴露', a.risk));
+    body.appendChild(row('口碑（档案）', a.reputation != null ? a.reputation : '—'));
+    body.appendChild(row('风险暴露', a.risk));
     if (a.recentAnnual.length) {
       var list = el('ul', 'sh-annual');
       a.recentAnnual.forEach(function (n) {
         list.appendChild(el('li', null, n.year + ' · ' + (n.kind === 'appraisal' ? '考核' : '人事') +
           (n.tier ? ' · ' + n.tier : '')));
       });
-      c.appendChild(list);
+      body.appendChild(list);
     }
+    c.appendChild(body);
+    toggle.addEventListener('click', function () {
+      var open = c.classList.toggle('open');
+      arrow.textContent = open ? '▴' : '▾';
+    });
     return c;
   }
 
@@ -160,10 +175,12 @@
     var colR = el('div', 'sh-col sh-col-r');
 
     colL.appendChild(identityCard(g));
-    colL.appendChild(slotsCard(g));
     colL.appendChild(archiveCard(g));
 
     colC.appendChild(el('div', 'sh-date', g.date.y + ' 年 ' + g.date.m + ' 月'));
+    /* 名额指示放入中栏顶部（日期之后）：桌面端与真源 6.3「施政 · 本月待办 ●●○」同栏；
+     * 移动端 colC 置顶后自然成为「顶部名额指示」（6.4），一份 DOM 两版共用、无需 JS 分支。 */
+    colC.appendChild(slotsCard(g));
     /* 6 卡办理：复用事件模块（自带结算/择岗/突发/审查入口） */
     if (V.events && V.events.card) {
       colC.appendChild(V.events.card(S, function () {
