@@ -13,7 +13,7 @@ assert.deepEqual(ST.cfg.deptprofiles.check(), []);
 assert.deepEqual(C.POOL_W, { gov:0.48, party:0.30, legal:0.12, disc:0.10, npc:0 });
 assert.deepEqual(ST.cfg.ranks.minYearsChain, [2,2,1,2,3,3,5,3,5,3,5,5,null,null]);
 for (const [name, cls, pool] of [
-  ['公安部','gov','gov'], ['国家监察院','committee','disc'], ['中央纪律检查委员会','committee','disc'],
+  ['公安部','gov','gov'], ['国家监察委员会','committee','disc'], ['中央纪律检查委员会','committee','disc'],
   ['市委办公室','committee','party'], ['人民法院','court','legal'],
   ['人民检察院','procuratorate','legal'], ['全国民众代表大会常务委员会','npc','npc']
 ]) {
@@ -31,9 +31,9 @@ assert.ok(!C.sysPosts('county',4).some(e=>(e.hats||[]).some(h=>h.includes('综�
 /* 2026-12-23 wang 定：县级综治中心为县委政法委内设部门（占 3 股之一）。 */
 assert.ok(Object.keys(I.units('县委政法委员会','county')).includes('综治中心'), '县综治中心为政法委内设');
 /* 2026-12-23 内设补齐审计批：硬错误与职能大项替换、群团职能不占名额、
- * 民大各级一致只到主任副主任层、监察院6室派驻组非内设。 */
-assert.equal(I.units('县监察院','county').length, 6, '监察院6室');
-assert.ok(!I.units('县监察院','county').includes('派驻纪检监察组'), '派驻组不是监察院内设');
+ * 民大各级一致只到主任副主任层、监察委员会6室派驻组非内设。 */
+assert.equal(I.units('县监察委员会','county').length, 6, '监察委员会6室');
+assert.ok(!I.units('县监察委员会','county').includes('派驻纪检监察组'), '派驻组不是监察委员会内设');
 for (const band of bands) assert.equal(I.units('民众代表大会',band).length, 9, band+' 民大3工委+6专委各级一致');
 assert.ok(Object.keys(I.units('县人民政府办公室','county')).includes('信访股'), '县政府办信访显性');
 assert.ok(Object.keys(I.units('县发展改革委员会','county')).includes('商务和市场监督管理股'), '县发改商务显性');

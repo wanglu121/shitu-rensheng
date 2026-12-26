@@ -292,7 +292,7 @@ eq(ST.cfg.posts.sysPosts('town', 1).filter(p => p.kind === 'deputy' && p.sys ===
 const townChief = Object.assign({}, falseDeputy, { lv: 2, kind: 'chief', title: '书记' });
 const townState = Object.assign({}, clerk, { lv: 2, post: townChief });
 const townRoles = ST.svc.postpath.roles(townState);
-ok(!JSON.stringify(townRoles).includes('监察院'), '乡镇纪委不虚构不存在的监察院兼任职务');
+ok(!JSON.stringify(townRoles).includes('监察委员会'), '乡镇纪委不虚构不存在的监察委员会兼任职务');
 for (const n of [2, 4, 6, 8]) {
   const quota = OF.quota(n, ST.svc.rng.at(61012, 'pity-quota:' + n), ST.cfg.posts.POOL_W,
     { gov: 1, party: 3, npc: 3, legal: 3 });

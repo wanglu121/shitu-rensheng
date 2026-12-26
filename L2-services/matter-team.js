@@ -59,7 +59,7 @@
        * （主席lv13 + 总理/民大常委会主任/中纪委书记/中央办公厅
        * 主任lv12）+ 委员10人（副总理4、组织/宣传/统战/政法4、
        * 民大常委会副主任第一席兼组委会副书记、临江省委书记
-       * 高配入局lv11）。其余lv11（监察院院长、政务委员兼
+       * 高配入局lv11）。其余lv11（监察委员会主任、政务委员兼
        * 政务院秘书长、政务委员兼公安部部长、两高主官、民大
        * 副主任其余3席）不是委员。政务委员参考现实国务委员
        * （wang 2026-12-19）：政务委员是主身份、副国级来源，
@@ -88,7 +88,7 @@
       { role: 'polaff', title: '政议局委员兼中央政法委书记', lv: 11, portfolio: '政法、平安与信访稳定（中央政法委不设副职）', lines: ['polaff','pub','justice'], party: true, bureau: true },
       { role: 'npcVice', title: '政议局委员兼全国民大常委会副主任', lv: 11, portfolio: '民大常委会组委会副书记：立法计划与代表工作', lines: ['npc'], party: true, bureau: true },
       { role: 'linjiang', title: '政议局委员兼临江省委书记', lv: 11, portfolio: '经济大省高配入局：临江省全面工作兼省民大常委会主任', lines: ['*'], party: true, bureau: true },
-      { role: 'supervVice', title: '中央纪委第一副书记兼国家监察院院长', lv: 11, portfolio: '监察调查与纪委日常（列席政议局）', lines: ['superv'], party: true, attendee: true },
+      { role: 'supervVice', title: '中央纪委第一副书记兼国家监察委员会主任', lv: 11, portfolio: '监察调查与纪委日常（列席政议局）', lines: ['superv'], party: true, attendee: true },
       { role: 'govSecGen', title: '政务委员、政务院组委会成员兼政务院秘书长', lv: 11, baseLv: 10, mainIdentity: '政务委员、政务院组委会成员', concurrentPost: '政务院秘书长', govGroup: true, portfolio: '主身份政务委员（副国级）、政务院组委会成员，兼政务院秘书长（正部级）：政务院日常运转、常务会议程与部委协调', lines: ['govOffice'], gov: true, govMember: true },
       { role: 'police', title: '政务委员、政务院组委会成员兼公安部组委会书记、部长', lv: 11, baseLv: 10, mainIdentity: '政务委员、政务院组委会成员', concurrentPost: '公安部组委会书记、部长', govGroup: true, portfolio: '主身份政务委员（副国级）、政务院组委会成员，兼公安部组委会书记、部长（正部级）：公安部全面工作与政法口协调', lines: ['pub'], gov: true, govMember: true },
       { role: 'court', title: '最高人民法院院长', lv: 11, portfolio: '最高人民法院审判工作（列席）', lines: ['court'], attendee: true },
@@ -134,7 +134,7 @@
       { role: 'head', title: b.head, portfolio: '政府全面工作与财政盘子，副书记兼', lines: ['gov','fin','dev'], party: true, gov: true, standing: true, govMember: true },
       { role: 'deputySec', title: b.deputySec, portfolio: '专职副书记兼政法委书记：政法、平安与信访稳定', lines: ['polaff','pub','justice'], party: true, standing: true },
       { role: 'org', title: b.party + '组织部部长', portfolio: '干部、编制与考核', lines: ['org','hrss'], party: true, standing: true },
-      { role: 'superv', title: b.party.replace('委','') + '纪委书记', portfolio: '监督执纪与问责，兼监察院院长', lines: ['superv'], party: true, standing: true },
+      { role: 'superv', title: b.party.replace('委','') + '纪委书记', portfolio: '监督执纪与问责，兼监察委员会主任', lines: ['superv'], party: true, standing: true },
       { role: 'exec', title: b.exec, portfolio: band === 'county' ? '综合政务、发改、财政金融与应急' :
           '综合政务、发展改革、财政金融、人力资源与应急管理', lines: band === 'county' ? ['fin','dev','fsr','tax','govOffice'] : ['fin','dev','fsr','tax','govOffice','hrss','mem'], party: true, gov: true, standing: true, govMember: true },
       { role: 'prop', title: b.party + '宣传部部长', portfolio: '宣传、舆情与意识形态', lines: ['prop','culture','cyber'], party: true, standing: true },
@@ -573,7 +573,7 @@
       var cdefs = I.teamRoleDefs('central', null);
       /* 席位真源优先（seat/seatNo/hats/sys/dept），标题正则只作
        * 合成复合标题输入的回落：副总理2/3/4席、民大副主任2/3/4席、
-       * 监察院长、两高主官、民大主任都靠席位分，不靠裸标题猜。 */
+       * 监察委员会主任、两高主官、民大主任都靠席位分，不靠裸标题猜。 */
       var seatRole = I.centralRoleOf(profile);
       if (seatRole && cdefs.some(function (d) { return d.role === seatRole; }))
         return seatRole;
@@ -593,7 +593,7 @@
         return (profile.hats || []).indexOf('政议局委员') >= 0 ||
           profile.seatNo === 1 ? 'npcVice' :
           'npcVice' + (profile.seatNo >= 2 && profile.seatNo <= 4 ? profile.seatNo : 2);
-      if (/中央纪委第一副书记|国家监察院院长/.test(ct)) return 'supervVice';
+      if (/中央纪委第一副书记|国家监察委员会主任/.test(ct)) return 'supervVice';
       if (/中央纪委书记/.test(ct)) return 'superv';
       if (/中央办公厅主任/.test(ct)) return 'office';
       if (/中央组织部部长/.test(ct)) return 'org';
@@ -722,8 +722,13 @@
       baseLv: def.baseLv || null, mainIdentity: def.mainIdentity || null,
       concurrentPost: def.concurrentPost || null, govGroup: !!def.govGroup,
       party: !!def.party, gov: !!def.gov,
-      mix: { line: 3, team: 2, cross: 1 },
-      mixShare: { line: 0.5, team: 0.33, cross: 0.17 } };
+      /* 中央双重身份均为副国及以上（4 件事务，wang 2026-12-25
+       * 纠正口径）：双重配比条线2/班子1/交叉1，会议另计 4 场。 */
+      mix: kind === 'central' ? { line: 2, team: 1, cross: 1 }
+        : { line: 3, team: 2, cross: 1 },
+      mixShare: kind === 'central'
+        ? { line: 0.5, team: 0.25, cross: 0.25 }
+        : { line: 0.5, team: 0.33, cross: 0.17 } };
   };
   MC.applyDualIdentityProfile = function (profile) {
     var dual = MC.dualIdentityFor(profile);
@@ -1144,10 +1149,49 @@
     { key: 'cen-gov-audit', domain: 'discipline', meeting: 'gov', title: '审计整改全国责任清单', risk: 60,
       body: '审计整改清单涉及九个部委，两个部整改不到位，政务院秘书长督办记录摆在桌上。' }
   ];
+  /* 中央部门会议议题（部委负责人6+1的1场办公会用此池）：
+   * 部委内设/正副职/科员的会议是本部办公会、司处务会，决策对象
+   * 是全国规则文本、省份汇总排序、督查通报与部内分工，不套政议局
+   * /政务院议题。 */
+  I.CENTRAL_DEPT_MEETING_TOPICS = [
+    { key: 'cdept-rule-draft', domain: 'reform', meeting: 'dept', title: '全国性规则文本审议', risk: 62,
+      body: '规则文本送审稿摆在桌上，三个省反馈执行口径不一，法制司说再改要误了出台窗口。' },
+    { key: 'cdept-province-rank', domain: 'coordination', meeting: 'dept', title: '各省推进情况汇总排序', risk: 55,
+      body: '各省汇总数据到了，排名靠后的两个省报的完成率与抽查结果对不上，通报口径要定。' },
+    { key: 'cdept-inspect-notice', domain: 'discipline', meeting: 'dept', title: '督查通报点名尺度', risk: 64,
+      body: '督查发现四个省同类问题，通报点名到省还是只点问题，业务司与办公厅意见对立。' },
+    { key: 'cdept-budget-exec', domain: 'fiscal', meeting: 'dept', title: '部本级预算执行进度', risk: 58,
+      body: '预算执行过半，两个司支出进度垫底，财务司主张收回额度调给重点项目。' },
+    { key: 'cdept-cadre-vacancy', domain: 'personnel', meeting: 'dept', title: '司处级空缺补齐顺序', risk: 52,
+      body: '司处级空缺积了几个，后备名单与各司推荐人选对不上，补齐顺序会上定。' },
+    { key: 'cdept-policy-eval', domain: 'evaluation', meeting: 'dept', title: '已出台政策效果评估', risk: 57,
+      body: '政策出台一年，省份汇总显示效果不及预期，评估结论写不写实、要不要调整口径。' },
+    { key: 'cdept-cross-ministry', domain: 'coordination', meeting: 'dept', title: '跨部委协调事项清单', risk: 60,
+      body: '与兄弟部委交叉的事项积了几件，对方回函口径与本部主张不一致，协调层级要定。' },
+    { key: 'cdept-petition', domain: 'stability', meeting: 'dept', title: '信访转办件办理质量', risk: 59,
+      body: '转办到省里的信访件办结率上去了，群众满意率没跟上，复核范围要定。' },
+    { key: 'cdept-data-caliber', domain: 'evaluation', meeting: 'dept', title: '统计汇总口径统一', risk: 63,
+      body: '各省报送口径五花八门，汇总数年年对不上，口径统一要不要追溯重报。' },
+    { key: 'cdept-pilot', domain: 'reform', meeting: 'dept', title: '试点省份扩围评估', risk: 56,
+      body: '试点省效果分化，扩围名单加几个、摘牌条件定多严，业务司主张稳、办公厅催进度。' },
+    { key: 'cdept-fund-alloc', domain: 'fiscal', meeting: 'dept', title: '专项资金切分方案', risk: 68,
+      body: '专项资金切分到省，因素法与项目法比例吵了一轮，欠发达省联名要求保底。' },
+    { key: 'cdept-safety', domain: 'emergency', meeting: 'dept', title: '本系统安全风险排查', risk: 70,
+      body: '本系统风险隐患清单汇总到部，两个省整改逾期，约谈还是通报先行。' },
+    { key: 'cdept-assessment', domain: 'evaluation', meeting: 'dept', title: '对省考核指标瘦身', risk: 54,
+      body: '对省考核指标要瘦身，各司都想保自己的，砍哪几项会上定。' },
+    { key: 'cdept-publicity', domain: 'propaganda', meeting: 'dept', title: '政策解读口径审定', risk: 50,
+      body: '政策解读稿与基层执行感受对不上，宣传口径与业务口径要对齐再发。' },
+    { key: 'cdept-archive', domain: 'discipline', meeting: 'dept', title: '巡视审计整改销号', risk: 61,
+      body: '巡视审计整改清单到期，两个问题销号证据不足，纪检组说不能带病销号。' },
+    { key: 'cdept-livelihood', domain: 'livelihood', meeting: 'dept', title: '民生诉求集中事项研判', risk: 58,
+      body: '群众诉求集中的事项汇总到部，源头在政策口径还是执行走样，研判结论要定。' }
+  ];
   I.meetingTopicsFor = function meetingTopicsFor(kind) {
     return kind === 'town' ? I.TOWN_MEETING_TOPICS : kind === 'street' ? I.STREET_MEETING_TOPICS :
       kind === 'city' ? I.CITY_MEETING_TOPICS : kind === 'province' ? I.PROVINCE_MEETING_TOPICS :
-      kind === 'central' ? I.CENTRAL_MEETING_TOPICS : I.MEETING_TOPICS;
+      kind === 'central' ? I.CENTRAL_MEETING_TOPICS :
+      kind === 'central-dept' ? I.CENTRAL_DEPT_MEETING_TOPICS : I.MEETING_TOPICS;
   }
   MC.meetingTopicsFor = I.meetingTopicsFor;
   I.meetingNameFor = function meetingNameFor(profile, meeting) {
@@ -1250,16 +1294,57 @@
     return String(text).replace(/\{(\w+)\}/g, function (_, k) { return map[k] || ''; });
   }
   I.teamOptions = function teamOptions(kind, ctx) {
-    if (kind === 'meeting') return [
-      { label: '会前逐个沟通，吸收意见后上会', strategy: 'robust',
-        effects: { perf: 86, trust: 1, team: 1, rep: 1, risk: -2 } },
-      { label: '不沟通，直接上会表决', strategy: 'aggressive',
-        effects: { perf: 74, trust: 1, team: -3, rep: 0, risk: 3 } },
-      { label: '先专题协调，缩小范围再上会', strategy: 'harmonious',
-        effects: { perf: 80, trust: 1, team: 2, rep: 0, risk: -1 } },
-      { label: '暂缓上会，材料补齐再议', strategy: 'delay',
-        effects: { perf: 50, trust: -2, team: 0, rep: -2, risk: 4, riskEntry: ctx.object + '议题暂缓' } }
-    ];
+    if (kind === 'meeting') {
+      /* 会议选项按议题领域分化（2026-12-25 wang：中央件质量
+       * 优先，4 场会议/月不能件件同一套会前沟通骨架）：选项是
+       * 议题本身的决策分歧，不是上会程序；最优位按议题打散。 */
+      var byDomain = {
+        fiscal: ['先保工资运转，项目投入分期排', '重点支出全额保障，缺口举债补',
+          '各口子同比例压减，保底线不保增量', '排序暂缓，下月盘子明了再定'],
+        personnel: ['按空缺紧迫程度分批考察补齐', '名单整体一次表决，不再逐个酝酿',
+          '先补关键岗位，其余进后备名单', '补齐暂缓，人选再酝酿一轮'],
+        reform: ['先试点后扩围，授权边界写清', '全面推开，统一节点统一验收',
+          '分档推进，条件成熟的先行', '暂缓推进，等评估结论出来'],
+        discipline: ['点名通报，限期整改并回头看', '只通报问题不点名，内部督办',
+          '约谈主要负责人，整改与问责挂钩', '通报暂缓，先内部核实清楚'],
+        stability: ['包案到人，限期化解并回访', '压实属地责任，集中攻坚清仓',
+          '分类施策，先难后易逐件销号', '暂缓定案，等属地报告上来'],
+        project: ['保续建停缓新开工，盘子先紧后松', '重点项目全额保障，其余让路',
+          '分期建设缩规模，保功能不保排场', '排序暂缓，投入测算重做再议'],
+        livelihood: ['先保底线标准，配套资金分级担', '统一标准一步到位，财政兜底',
+          '分档过渡，低标准地区先补差', '暂缓定标，等财政测算结果'],
+        emergency: ['停产整改，督办到隐患清零', '边生产边整改，限期复查',
+          '分类停限，高风险先停', '暂缓处置，等排查复核结论'],
+        propaganda: ['口径与执行细节一并发布', '先发口径，执行细则随后补',
+          '分受众解读，基层口径单独拟', '暂缓发布，口径再对一轮'],
+        coordination: ['按统一口径通报排序，附抽查说明', '只通报问题不排名，逐个督办',
+          '分档通报，靠后的约谈说明', '暂缓通报，数据复核后再发'],
+        evaluation: ['评估结论如实写，口径同步调整', '结论先行，调整方案随后跟上',
+          '分项评估，成熟的先调不成熟的再看', '暂缓结论，样本扩围再评估']
+      };
+      var labels = ctx.tier === 'staff' ? [
+        '汇报核对结果，请示办理口径', '按上次口径先行办理并留痕',
+        '拟两种口径对照，报主管定', '等主管指示明确再办']
+        : byDomain[ctx.domain] || [
+        '会前逐个沟通，吸收意见后上会', '不沟通，直接上会表决',
+        '先专题协调，缩小范围再上会', '暂缓上会，材料补齐再议'];
+      var strategies = [
+        { strategy: 'robust',
+          effects: { perf: 86, trust: 1, team: 1, rep: 1, risk: -2 } },
+        { strategy: 'aggressive',
+          effects: { perf: 74, trust: 1, team: -3, rep: 0, risk: 3 } },
+        { strategy: 'harmonious',
+          effects: { perf: 80, trust: 1, team: 2, rep: 0, risk: -1 } },
+        { strategy: 'delay',
+          effects: { perf: 50, trust: -2, team: 0, rep: -2, risk: 4,
+            riskEntry: ctx.object + '议题暂缓' } }];
+      var opts = labels.map(function (label, i) {
+        return { label: label, strategy: strategies[i].strategy,
+          effects: strategies[i].effects };
+      });
+      var rot = I.hash ? I.hash(String(ctx.object || '')) % 4 : 0;
+      return opts.slice(rot).concat(opts.slice(0, rot));
+    }
     /* 班子选项带本事项对象：督办/成员通用句（书记督办：逐项核…)
      * 每月原文重复，话题前置对象短题后每件不同。 */
     var shortObj = I.shortNounText(ctx.object || '', 10);

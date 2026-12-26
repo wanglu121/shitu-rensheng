@@ -32,16 +32,16 @@ var E = ST.rt.engine, PP = ST.svc.postpath, MC = ST.svc.matterCore;
 
 /* ---- 1. 数据 ---- */
 var EXPECT = {
-  township: [['staff', 120], ['inner', 120], ['team', 192]],
-  street: [['staff', 60], ['inner', 60], ['team', 96]],
-  'teams-county': [['standing', 60], ['gov-deputy', 60],
-    ['deputy-secretary', 60], ['gov-chief', 60], ['secretary', 60]],
-  'teams-city': [['standing', 60], ['gov-deputy', 60],
-    ['deputy-secretary', 60], ['gov-chief', 60], ['secretary', 60]],
-  'teams-province': [['standing', 60], ['gov-deputy', 60],
-    ['deputy-secretary', 60], ['gov-chief', 60], ['secretary', 60]],
-  'teams-central': [['councilor', 156], ['vice-premier', 120],
-    ['premier', 120], ['secretary', 120]]
+  township: [['staff', 120], ['inner', 120], ['team', 480]],
+  street: [['staff', 120], ['inner', 120], ['team', 384]],
+  'teams-county': [['standing', 96], ['gov-deputy', 96],
+    ['deputy-secretary', 84], ['gov-chief', 102], ['secretary', 102]],
+  'teams-city': [['standing', 96], ['gov-deputy', 96],
+    ['deputy-secretary', 84], ['gov-chief', 102], ['secretary', 102]],
+  'teams-province': [['standing', 96], ['gov-deputy', 96],
+    ['deputy-secretary', 84], ['gov-chief', 102], ['secretary', 102]],
+  'teams-central': [['councilor', 228], ['vice-premier', 288],
+    ['premier', 192], ['secretary', 192]]
 };
 var total = 0;
 Object.keys(EXPECT).forEach(function (pool) {
@@ -67,32 +67,32 @@ Object.keys(EXPECT).forEach(function (pool) {
     });
   });
 });
-eq(total, 2064, '座位池共 2064 件');
+eq(total, 3684, '座位池共 3684 件');
 /* 供给账：件数/月定额事项数 = 新鲜供给撑月数 */
-eq(120 / 4, 30, '乡镇科员撑30月'); eq(120 / 6, 20, '乡镇负责人/委员会撑20月');
-eq(60 / 4, 15, '街道科员撑15月'); eq(60 / 6, 10, '街道负责人/委员会与县市省班子撑10月');
-eq(120 / 6, 20, '中央四原型撑20月');
+eq(120 / 4, 30, '乡镇科员撑30月'); eq(480 / 6, 80, '乡镇委员会池撑80月（角色主池+通用兼职池）');
+eq(120 / 4, 30, '街道科员撑30月'); eq(102 / 6, 17, '县市省班子正职池撑17月');
+eq(192 / 6, 32, '中央四原型撑32月');
 /* 薄池补齐：专属标题件数（乡镇各24、街道各12、秘书长36） */
 function titleCount(pool, key, re) {
   return ST.content.sceneV2[pool].prototypes
     .filter(function (p) { return p.key === key; })[0].scenes
     .filter(function (sc) { return re.test(sc[0]); }).length;
 }
-eq(titleCount('township', 'team', /^组织委员/), 24, '乡镇组织委员专属24件');
-eq(titleCount('township', 'team', /^统战委员/), 24, '乡镇统战委员专属24件');
-eq(titleCount('township', 'team', /^派出所所长/), 24, '乡镇派出所所长专属24件');
-eq(titleCount('street', 'team', /^组织委员/), 12, '街道组织委员专属12件');
-eq(titleCount('street', 'team', /^统战委员/), 12, '街道统战委员专属12件');
-eq(titleCount('street', 'team', /^派出所所长/), 12, '街道派出所所长专属12件');
-eq(titleCount('teams-central', 'councilor', /^政务院秘书长/), 36,
-  '政务院秘书长专属36件');
-/* 新v2正职池扩：19线正职原型各12件 */
+eq(titleCount('township', 'team', /^组织委员/), 42, '乡镇组织委员专属42件');
+eq(titleCount('township', 'team', /^统战委员/), 42, '乡镇统战委员专属42件');
+eq(titleCount('township', 'team', /^派出所所长/), 42, '乡镇派出所所长专属42件');
+eq(titleCount('street', 'team', /^组织委员/), 24, '街道组织委员专属24件');
+eq(titleCount('street', 'team', /^统战委员/), 24, '街道统战委员专属24件');
+eq(titleCount('street', 'team', /^派出所所长/), 24, '街道派出所所长专属24件');
+eq(titleCount('teams-central', 'councilor', /^政务院秘书长/), 60,
+  '政务院秘书长专属60件');
+/* 新v2正职池扩：19线正职原型各30件（2026-12-25 扩库降重复） */
 ['govOffice','data','fsr','pub','audit','tax','tobacco','power','org',
  'prop','united','polaff','office','policy','cyber','superv','court',
  'proc','npc'].forEach(function (line) {
   ST.content.sceneV2[line].prototypes.forEach(function (p) {
     if (/-chief$/.test(p.key))
-      eq(p.scenes.length, 12, line + '/' + p.key + ' 正职池12件');
+      eq(p.scenes.length, 48, line + '/' + p.key + ' 正职池48件');
   });
 });
 
@@ -148,13 +148,13 @@ var TOWN_SEATS = [
   ['township/staff', 'staff', { band: 'town', lv: 0, sys: 'gov', kind: 'staff', dept: '人民政府', title: '科员', inner: '社会事务办公室' }],
   ['township/inner', 'leader', { band: 'town', lv: 2, sys: 'gov', kind: 'inner', dept: '人民政府', title: '主任', inner: '社会事务办公室' }],
   ['township/inner', 'leader', { band: 'town', lv: 2, sys: 'gov', kind: 'inner', dept: '人民政府', title: '队长', inner: '综合行政执法队' }],
-  ['township/team', 'team', { band: 'town', lv: 4, sys: 'party', kind: 'chief', title: '书记' }],
-  ['township/team', 'team', { band: 'town', lv: 4, sys: 'gov', kind: 'chief', dept: '人民政府', title: '镇长' }],
-  ['township/team', 'team', { band: 'town', lv: 3, sys: 'gov', kind: 'deputy', dept: '人民政府', title: '副镇长' }],
+  ['township/team+team', 'team', { band: 'town', lv: 4, sys: 'party', kind: 'chief', title: '书记' }],
+  ['township/team+team', 'team', { band: 'town', lv: 4, sys: 'gov', kind: 'chief', dept: '人民政府', title: '镇长' }],
+  ['township/team+team', 'team', { band: 'town', lv: 3, sys: 'gov', kind: 'deputy', dept: '人民政府', title: '副镇长' }],
   ['township/team+team', 'team', { band: 'town', lv: 3, sys: 'party', kind: 'deputy', title: '副书记' }],
-  ['township/team', 'team', { band: 'town', lv: 3, sys: 'party', kind: 'deputy', title: '组织委员' }],
-  ['township/team', 'team', { band: 'town', lv: 3, sys: 'disc', kind: 'chief', title: '书记' }],
-  ['township/team', 'team', { band: 'town', lv: 3, sys: 'police', kind: 'chief', dept: '派出所', title: '所长' }]
+  ['township/team+team', 'team', { band: 'town', lv: 3, sys: 'party', kind: 'deputy', title: '组织委员' }],
+  ['township/team+team', 'team', { band: 'town', lv: 3, sys: 'disc', kind: 'chief', title: '书记' }],
+  ['township/team+team', 'team', { band: 'town', lv: 3, sys: 'police', kind: 'chief', dept: '派出所', title: '所长' }]
 ];
 TOWN_SEATS.forEach(function (row, i) {
   var r = protoOf(landCandidate(4000 + i * 137, row[2]));
@@ -165,13 +165,13 @@ TOWN_SEATS.forEach(function (row, i) {
 
 /* ---- 2b. 映射：街道/班子/中央真实 post ---- */
 var POST_SEATS = [
-  ['street/team', 'team', P('county', 'party', 'chief', '工委书记', '望岳街道工委会', { hats: ['民大工委主任'] }), 4],
-  ['street/team', 'team', P('county', 'gov', 'chief', '办事处主任', '望岳街道办事处', { hats: ['工委副书记'] }), 4],
+  ['street/team+team', 'team', P('county', 'party', 'chief', '工委书记', '望岳街道工委会', { hats: ['民大工委主任'] }), 4],
+  ['street/team+team', 'team', P('county', 'gov', 'chief', '办事处主任', '望岳街道办事处', { hats: ['工委副书记'] }), 4],
   ['street/team+team', 'team', P('county', 'party', 'deputy', '工委副书记', '望岳街道工委会', { hats: ['政法委员'] }), 3],
-  ['street/team', 'team', P('county', 'gov', 'deputy', '办事处副主任', '望岳街道办事处', { hats: ['工委委员'], areas: ['城市管理办公室'] }), 3],
-  ['street/team', 'team', P('county', 'party', 'deputy', '组织委员', '望岳街道工委会', { hats: ['宣传委员'] }), 3],
-  ['street/team', 'team', P('county', 'disc', 'chief', '纪工委书记', '望岳街道工委会纪工委', { hats: ['工委委员'] }), 3],
-  ['street/team', 'team', P('county', 'police', 'chief', '所长', '望岳街道派出所', { hats: ['工委委员'] }), 3],
+  ['street/team+team', 'team', P('county', 'gov', 'deputy', '办事处副主任', '望岳街道办事处', { hats: ['工委委员'], areas: ['城市管理办公室'] }), 3],
+  ['street/team+team', 'team', P('county', 'party', 'deputy', '组织委员', '望岳街道工委会', { hats: ['宣传委员'] }), 3],
+  ['street/team+team', 'team', P('county', 'disc', 'chief', '纪工委书记', '望岳街道工委会纪工委', { hats: ['工委委员'] }), 3],
+  ['street/team+team', 'team', P('county', 'police', 'chief', '所长', '望岳街道派出所', { hats: ['工委委员'] }), 3],
   ['street/inner', 'leader', P('county', 'gov', 'inner', '主任', '望岳街道办事处', { org: { top: '望岳街道办事处', mid: '城市管理办公室', sec: '', sub: '' } }), 2],
   ['street/inner', 'leader', P('county', 'gov', 'inner', '队长', '望岳街道办事处', { org: { top: '望岳街道办事处', mid: '综合行政执法队', sec: '', sub: '' } }), 2],
   ['street/staff', 'staff', P('county', 'gov', 'staff', '科员', '望岳街道办事处', { org: { top: '望岳街道办事处', mid: '社会事务办公室', sec: '', sub: '' } }), 0],
@@ -181,7 +181,7 @@ var POST_SEATS = [
   ['teams-county/gov-deputy+standing', 'team', P('county', 'gov', 'exec', '常务副县长', '青山县人民政府', { standing: true }), 5],
   ['teams-county/gov-deputy+county-mem-chief', 'team', P('county', 'gov', 'deputy', '副县长', '青山县人民政府'), 5],
   ['org/county-chief+standing', 'team', P('county', 'party', 'chief', '部长', '青山县委组织部', { standing: true }), 5],
-  ['superv/county-chief+standing', 'team', P('county', 'disc', 'chief', '书记', '青山县纪委', { standing: true, hats: ['监察院院长'] }), 5],
+  ['superv/county-chief+standing', 'team', P('county', 'disc', 'chief', '书记', '青山县纪委', { standing: true, hats: ['监察委员会主任'] }), 5],
   ['office/county-chief+standing', 'team', P('county', 'party', 'chief', '主任', '青山县委办公室'), 4],
   ['govOffice/county-chief+gov-deputy', 'team', P('county', 'gov', 'chief', '主任', '青山县人民政府办公室'), 4],
   ['teams-city/secretary+city-chief', 'team', P('city', 'party', 'chief', '书记', '临湖市委', { standing: true, hats: ['民大常委会主任'] }), 8],
@@ -218,18 +218,20 @@ POST_SEATS.forEach(function (row, i) {
   ok(r.proto.parts && r.proto.parts[0].share > r.proto.parts[1].share,
     row[0] + ' 主池份额大于兼职池');
 });
-/* 负例：中央非四原型席位不接管 */
+/* 中央部委正职接管（2026-12-25 wang 中央都验压重复：此前
+ * 非四原型席位走旧拼接，种子唯一但文本模板；现按本线正职
+ * 池+共享池接管）。 */
 [
-  ['中央组织部长', P('central', 'party', 'chief', '部长', '中央组织部', { standing: true, hats: ['政议局委员'] }), 11],
-  ['最高人民法院院长', P('central', 'court', 'chief', '院长', '最高人民法院'), 11]
+  ['中央组织部长', 'org/central-chief', P('central', 'party', 'chief', '部长', '中央组织部', { standing: true, hats: ['政议局委员'] }), 11],
+  ['最高人民法院院长', 'court/central-chief', P('central', 'court', 'chief', '院长', '最高人民法院'), 11]
 ].forEach(function (row, i) {
-  var r = protoOf(landPost(row[1], row[2], 6100 + i * 151));
-  eq(r.key, null, row[0] + ' 不进座位池（旧供给保留）');
+  var r = protoOf(landPost(row[2], row[3], 6100 + i * 151));
+  eq(r.key, row[1], row[0] + ' 按本线正职池接管');
 });
 
 /* ---- 3. 进箱：定额满箱 + 来源 ---- */
-var OLD_KINDS = /^(fresh-seed|state-|nonline-|team-|territorial-|grassroots-cadre|linkage-chain|dual-line|central-dual-line|carryover)/;
-var MECH_KINDS = /^(project-node|org-|handover-|disposition-return|consequence|authorization)/;
+var OLD_KINDS = /^(fresh-seed|state-(?!slot-)|nonline-|team-|territorial-|grassroots-cadre|linkage-chain|dual-line|central-dual-line|carryover)/;
+var MECH_KINDS = /^(project-node|org-|handover-|disposition-return|consequence|authorization|state-slot-)/;
 function agendaCheck(name, s, expectPoolKey) {
   var expectKeys = Array.isArray(expectPoolKey) ? expectPoolKey : [expectPoolKey];
   ST.svc.gen.monthly(s);
@@ -299,30 +301,35 @@ function agendaCheck(name, s, expectPoolKey) {
 agendaCheck('镇科员', landCandidate(7101, TOWN_SEATS[0][2]), 'township/staff');
 agendaCheck('镇社会事务办主任', landCandidate(7102, TOWN_SEATS[2][2]), 'township/inner');
 var townHeadAgenda = agendaCheck('镇长', landCandidate(7103, TOWN_SEATS[5][2]), 'township/team');
-townHeadAgenda.filter(function (m) { return m.channel === 'scene-lib'; })
-  .forEach(function (m) {
-    ok(/^镇长/.test(m.title), '镇长只抽镇长件，实得「' + m.title + '」');
+townHeadAgenda.filter(function (m) {
+  return m.channel === 'scene-lib' && m.sceneLib.identity === 'main';
+}).forEach(function (m) {
+    ok(/^镇长/.test(m.title), '镇长主池只抽镇长件，实得「' + m.title + '」');
   });
 var townSecAgenda = agendaCheck('镇书记', landCandidate(7105, TOWN_SEATS[4][2]), 'township/team');
-townSecAgenda.filter(function (m) { return m.channel === 'scene-lib'; })
-  .forEach(function (m) {
-    ok(/^书记/.test(m.title), '镇书记只抽书记件，实得「' + m.title + '」');
+townSecAgenda.filter(function (m) {
+  return m.channel === 'scene-lib' && m.sceneLib.identity === 'main';
+}).forEach(function (m) {
+    ok(/^书记/.test(m.title), '镇书记主池只抽书记件，实得「' + m.title + '」');
   });
 [['镇组织委员', 8, /^组织委员/], ['镇派出所所长', 10, /^派出所所长/]]
   .forEach(function (row) {
     agendaCheck(row[0], landCandidate(7110 + row[1], TOWN_SEATS[row[1]][2]),
       'township/team')
-      .filter(function (m) { return m.channel === 'scene-lib'; })
+      .filter(function (m) {
+        return m.channel === 'scene-lib' && m.sceneLib.identity === 'main';
+      })
       .forEach(function (m) {
-        ok(row[2].test(m.title), row[0] + '只抽专属件，实得「' + m.title + '」');
+        ok(row[2].test(m.title), row[0] + '主池只抽专属件，实得「' + m.title + '」');
       });
   });
 agendaCheck('副镇长', landCandidate(7104, TOWN_SEATS[6][2]), 'township/team');
 var streetSecAgenda = agendaCheck('街道工委书记', landPost(POST_SEATS[0][2], 4, 7201), 'street/team');
-streetSecAgenda.filter(function (m) { return m.channel === 'scene-lib'; })
-  .forEach(function (m) {
+streetSecAgenda.filter(function (m) {
+  return m.channel === 'scene-lib' && m.sceneLib.identity === 'main';
+}).forEach(function (m) {
     ok(/^(街道书记|工委书记|书记兼)/.test(m.title),
-      '街道书记只抽书记件，实得「' + m.title + '」');
+      '街道书记主池只抽书记件，实得「' + m.title + '」');
   });
 agendaCheck('街道科员', landPost(POST_SEATS[9][2], 0, 7202), 'street/staff');
 agendaCheck('县委书记', landPost(POST_SEATS[10][2], 6, 7203), ['teams-county/secretary', 'npc/county-chief']);
@@ -373,6 +380,28 @@ secGenAgenda.filter(function (m) {
 agendaCheck('市长', landPost(POST_SEATS[20][2], 8, 7206), 'teams-city/gov-chief');
 agendaCheck('省委书记', landPost(POST_SEATS[23][2], 10, 7207), ['teams-province/secretary', 'npc/province-chief']);
 agendaCheck('副总理', landPost(POST_SEATS[29][2], 11, 7208), 'teams-central/vice-premier');
+/* 副总理四席按正文分口路由：改造前两批（源件13–48）每件只进一席，
+ * 试点名单/人选意见/经济形势等通用标题不得四席通吃。 */
+(function () {
+  var vpProto = ST.content.sceneV2['teams-central'].prototypes
+    .filter(function (p) { return p.key === 'vice-premier'; })[0];
+  var vpLines = {
+    vp1: ['dev', 'fin', 'fsr', 'tax', 'mem', 'audit'],
+    vp2: ['tech', 'power', 'data', 'housing', 'transport'],
+    vp3: ['agri', 'water', 'natres', 'mee', 'tobacco'],
+    vp4: ['edu', 'culture', 'health', 'hrss', 'mca', 'justice']
+  };
+  vpProto.scenes.slice(0, 36).forEach(function (scene, i) {
+    var ls = MC.vicePremierSceneLinesOf(scene);
+    var seats = Object.keys(vpLines).filter(function (seat) {
+      return !ls || ls.some(function (line) {
+        return vpLines[seat].indexOf(line) >= 0;
+      });
+    });
+    eq(seats.length, 1, '副总理改造件' + (i + 13) + '「' + scene[0] +
+      '」只进一席，实得 ' + seats.join(','));
+  });
+})();
 agendaCheck('总理', landPost(POST_SEATS[28][2], 12, 7209), 'teams-central/premier');
 agendaCheck('中央主席', landPost(POST_SEATS[27][2], 13, 7210), 'teams-central/secretary');
 
@@ -406,17 +435,19 @@ function runMonths(name, s, months) {
   console.log(name, months + '月座位池件次', sceneSeen);
   return used;
 }
-/* 镇长分池后池深 25 件、月耗 6 件：约 4 个月抽完一轮，之后
- * 按次数均衡复演——断言复演前整池已抽遍，不提前重复。 */
+/* 镇长分池后池深 49 件（2026-12-25 全座位验重复扩库）、
+ * 场景月耗约 4 件：6 个月抽 30 件全唯一，不提前重复。 */
 var headUsed = runMonths('镇长', landCandidate(7301, TOWN_SEATS[5][2]), 6);
 var headSeeds = Object.keys(headUsed).filter(function (k) {
   return /^scene-township-team-/.test(k);
 });
-eq(headSeeds.length, 25, '镇长池 25 件整池抽遍后才复演');
+eq(headSeeds.length, 30, '镇长池 6 个月抽 30 件全唯一');
+ok(headSeeds.every(function (k) { return headUsed[k].count === 1; }),
+  '镇长池未抽完不重复');
 ok(headSeeds.every(function (k) { return headUsed[k].count >= 1; }),
   '镇长池每件至少抽过一次');
-/* 县委书记双池：主池 60 件 6 个月不复演；民大兼职池扩至 12 件
- * 月耗 2 件，6 个月抽完一轮，整池抽遍才重复。 */
+/* 县委书记双池：主池 102 件 6 个月不复演；民大兼职池 48+共享96 件，
+ * 状态件占槽2后场景余4件双池主3兼1上下，6 个月兼职抽约8件不重复。 */
 var secUsed = runMonths('县委书记', landPost(POST_SEATS[10][2], 6, 7302), 6);
 var secMainDup = Object.keys(secUsed).filter(function (k) {
   return /^scene-teams-county-secretary-/.test(k) && secUsed[k].count > 1;
@@ -425,6 +456,7 @@ eq(secMainDup, [], '书记主池未抽完不重复抽同件');
 var npcSeeds = Object.keys(secUsed).filter(function (k) {
   return /^scene-npc-/.test(k);
 });
-eq(npcSeeds.length, 12, '民大兼职池 12 件整池抽遍后才复演');
+ok(npcSeeds.length >= 8, '民大兼职池 6 个月至少抽 8 件全唯一 实得' + npcSeeds.length);
+ok(npcSeeds.every(function (k) { return secUsed[k].count === 1; }), '民大兼职池未抽完不重复');
 
 console.log('scene-local-test PASS（' + checks + ' 项断言）');

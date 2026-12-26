@@ -29,7 +29,7 @@ D.LINES.forEach(function(L){
       if(sys==='party'&&/(^|\+)(C|B1|B2)(\+|$)/.test(types)) note('党委走了政府/人大 '+types, deptBase+'|'+title+'|'+band);
       if(sys==='party'&&pack.board) note('党委发了党组文书', deptBase+'|'+title);
       if(sys==='peoplecongress'&&/(^|\+)C(\+|$)/.test(types)) note('人大走了政府 '+types, deptBase+'|'+title);
-      if(sys==='supervisory'&&pack.board) note('监察院发了党组文书', deptBase+'|'+title);
+      if(sys==='supervisory'&&pack.board) note('监察委员会发了党组文书', deptBase+'|'+title);
       pack.files.forEach(function(f){
         var t=f.org+'|'+f.docTitle+'|'+f.body;
         if(/人民法院法院|人民检察院检察院|委员会委员会|政府政府/.test(t)) note('机关名重复', t.slice(0,80));

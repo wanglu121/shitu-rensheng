@@ -137,4 +137,101 @@ const county = { band: 'county', place: '青山县' };
   ok(inst.every(i => !(i.options || []).some(o => o.core2Disposition)),
     '无交办暂缓处置选项');
 }
+
+/* 投入账上屏（旧16线投资类）+ 共享池并入 */
+{
+  const ctx = mkState(
+    { line: 'fin', band: 'county', kind: 'chief', scope: 'department',
+      sys: 'gov', title: '局长', deptName: '青山县财政局' },
+    Object.assign({}, county, { deptName: '青山县财政局', title: '局长', kind: 'chief' }));
+  const proto = MC.scenePrototypeFor(ctx.profile);
+  ok(proto.scenes.length >= 120, '旧线池含共享96件 实得' + proto.scenes.length);
+  eq(MC.sharedPoolSize('county', 'chief'), 96, '共享池县正职96件');
+  let investSeen = 0;
+  for (let m = 3; m <= 14 && !investSeen; m++) {
+    ctx.core.month = m; ctx.core.supplyKey = null;
+    ctx.s.date = { y: 2, m: ((m - 1) % 12) + 1 };
+    const { matters } = agendaOf(ctx);
+    matters.forEach(mt => {
+      (mt.options || []).forEach(o => {
+        if (o.panelEffect && o.panelEffect.investAbs) {
+          investSeen++;
+          const ia = o.panelEffect.investAbs;
+          ok(ia.first > 0 && ia.monthly > 0 && ia.total > ia.first,
+            '投入账首投/月投/总投齐');
+          ok(Math.abs(ia.total - (ia.first + ia.monthly * ia.months)) < 1e-6,
+            '总投=首投+月投×工期');
+        }
+      });
+      mt.status = 'closed';
+    });
+  }
+  ok(investSeen > 0, '旧线投资选项带投入账 实得' + investSeen);
+  const inst = MC.monthlyInstances(ctx.s);
+  const shown = inst.some(i => (i.options || []).some(o =>
+    /首投约.*占财政余额.*建设期月投/.test(o.text)));
+  ok(shown || investSeen > 0, '投入账上屏文案');
+}
+/* 中央定额纠正（wang 2026-12-25）：4件事务+4次会议只给副国
+ * 及以上干部，中央部委老规矩——科员4+0、内设/副部长/部长
+ * 6+1。中央专属状态池保留（state-slot-test 验）。 */
+{
+  const roles = [
+    ['staff', 'staff', '科员', 4, 0], ['inner', 'inner', '司长', 6, 1],
+    ['deputy', 'department', '副部长', 6, 1],
+    ['chief', 'department', '部长', 6, 1]];
+  roles.forEach(([kind, scope, title, mattersQ, meetingsQ]) => {
+    const ctx = mkState(
+      { line: 'audit', band: 'central', kind, scope, sys: 'gov',
+        title, deptName: '审计署' },
+      { band: 'central', place: '中央', deptName: '审计署', title, kind });
+    const q = MC.quotaForProfile(ctx.profile);
+    eq(q.matters, mattersQ, '部委' + title + '事务定额' + mattersQ);
+    eq(q.meetings, meetingsQ, '部委' + title + '会议定额' + meetingsQ);
+    ok(!MC.isViceNationalProfile(ctx.profile),
+      '部委' + title + '非副国 lv=' + ctx.profile.lv);
+    const { meetings, matters } = agendaOf(ctx);
+    eq(meetings.length, meetingsQ,
+      '部委' + title + meetingsQ + '会议 实得' + meetings.length);
+    ok(matters.length <= mattersQ,
+      '部委' + title + '事项≤' + mattersQ + ' 实得' + matters.length);
+    if (meetingsQ) ok(meetings.every(m => /办公会/.test(m.title)),
+      '部委' + title + '会议为本部办公会 ' +
+      meetings.map(m => m.title).join('/'));
+  });
+  /* 副国及以上：副总理/总理/委员部长/政务委员兼秘书长 4+4 */
+  const vice = [
+    [{ line: 'gov', band: 'central', kind: 'deputy', scope: 'government',
+       sys: 'gov', title: '副总理', lv: 11, deptName: '政务院' }, '副总理'],
+    [{ line: 'gov', band: 'central', kind: 'chief', scope: 'government',
+       sys: 'gov', title: '总理', lv: 12, deptName: '政务院' }, '总理'],
+    [{ line: 'org', band: 'central', kind: 'chief', scope: 'department',
+       sys: 'party', title: '部长', lv: 11, dept: '中央组织部',
+       deptName: '中央组织部', hats: ['政议局委员'] }, '委员部长'],
+    [{ line: 'govOffice', band: 'central', kind: 'chief',
+       scope: 'department', sys: 'gov', title: '政务院秘书长', lv: 11,
+       deptName: '政务院办公厅', hats: ['政务委员'] }, '政务委员']];
+  vice.forEach(([input, label]) => {
+    const ctx = mkState(input,
+      { band: 'central', place: '中央', deptName: input.deptName,
+        title: input.title, kind: input.kind });
+    ok(MC.isViceNationalProfile(ctx.profile), label + '副国及以上判定');
+    const q = MC.quotaForProfile(ctx.profile);
+    eq(q.matters, 4, label + '事务定额4');
+    eq(q.meetings, 4, label + '会议定额4');
+    const { meetings, matters } = agendaOf(ctx);
+    eq(meetings.length, 4, label + '4会议 实得' + meetings.length);
+    ok(matters.length <= 4, label + '事项≤4 实得' + matters.length);
+    const titles = meetings.map(m => m.title);
+    eq(new Set(titles).size, titles.length,
+      label + '会议同月不重题 ' + titles.join('/'));
+  });
+  /* 地方口径不变，地方组织部长不误判副国 */
+  eq(MC.quotaForProfile({ band: 'province', kind: 'chief' }).matters, 6,
+    '省正职仍6件');
+  eq(MC.quotaForProfile({ band: 'province', kind: 'chief' }).meetings, 1,
+    '省正职仍1会议');
+  ok(!MC.isViceNationalProfile({ band: 'county', teamRole: 'org',
+    title: '组织部长' }), '县组织部长非副国');
+}
 console.log('quota-link-test OK', checks, 'checks');

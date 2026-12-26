@@ -54,7 +54,7 @@ function visiblePost(c) {
 }
 function postValue(c,mode) {
   const levels={town:0,county:1,city:2,province:3,central:4};
-  const chief=/书记|乡长|镇长|县长|市长|省长|总理|部长|局长|主任|院长|检察长|监察长/.test(c.title)&&!/^副|常务副/.test(c.title);
+  const chief=/书记|乡长|镇长|县长|市长|省长|总理|部长|局长|主任|院长|检察长|主任/.test(c.title)&&!/^副|常务副/.test(c.title);
   const construction=mode==='visible-project'&&
     /人民政府|政务院|发展改革|住房|建设|交通|农业|商务/.test(c.dept);
   return Number(construction)*100+Number(construction&&chief)*40+(levels[c.band]||0)*10+Number(chief)*2;

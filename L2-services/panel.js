@@ -710,8 +710,8 @@
               : band === 'city' ? '中级人民法院' : '人民法院'))
         : line === 'proc'
           ? (band === 'central' ? '最高人民检察院' : prefix + '人民检察院')
-          : (band === 'central' ? '国家监察院' : prefix + '监察院');
-      var sChief = line === 'npc' ? '主任' : line === 'proc' ? '检察长' : '院长';
+          : (band === 'central' ? '国家监察委员会' : prefix + '监察委员会');
+      var sChief = line === 'npc' || line === 'superv' ? '主任' : line === 'proc' ? '检察长' : '院长';
       return { lineId: line, system: line, dept: sysDept,
         chief: sChief, deputy: PN.deputyTitleOf(sChief) };
     }
@@ -795,7 +795,8 @@
     }
     function chiefTitleOf(dept) {
       return /检察院$/.test(dept) ? '检察长'
-        : /法院$|监察院$/.test(dept) ? '院长'
+        : /监察委员会$/.test(dept) ? '主任'
+        : /法院$/.test(dept) ? '院长'
         : /纪律检查委员会$|政法委员会$|纪工委$/.test(dept) ? '书记'
         : /审计署$/.test(dept) ? '审计长'
         : /(供电公司|电网公司|国家电网)$/.test(dept) ? '负责人'
@@ -911,13 +912,13 @@
       })[0] || null;
       var duties = line && line.duties ? String(line.duties).split('、') : [];
       var innerTitle = /人民法院$/.test(deptName) ? '庭长'
-        : /人民检察院$|民大|纪律检查委员会$|监察院$|纪工委$/.test(deptName) ? '主任'
+        : /人民检察院$|民大|纪律检查委员会$|监察委员会$|纪工委$/.test(deptName) ? '主任'
         : band === 'central'
         ? (/组织部|宣传部|统战部|政法委员会|办公厅/.test(deptName) ? '局长' : '司长')
         : band === 'province' ? '处长' : '科长';
       var innerSuffix = innerTitle === '司长' ? '司'
         : innerTitle === '庭长' ? '庭'
-        : innerTitle === '主任' ? (/监察院$|纪律检查委员会$|纪工委$/.test(deptName) ? '室' : '部')
+        : innerTitle === '主任' ? (/监察委员会$|纪律检查委员会$|纪工委$/.test(deptName) ? '室' : '部')
         : innerTitle === '局长' ? '局' : innerTitle === '处长' ? '处' : '科';
       var sections = [0, 1, 2].map(function (i) {
         var duty = duties[i] || ['综合业务', '业务推进', '督查协调'][i];
@@ -1189,7 +1190,7 @@
           chief: { name: person(system + '|' + id), title: d.chief, src: 'gen' } };
       });
     }
-    /* 民大/法院/检察院/监察院内设机构按设定 F6.3，名单单源
+    /* 民大/法院/检察院/监察委员会内设机构按设定 F6.3，名单单源
      * institutions.I.units，不在此写死（此前写死 4/5/4/3 个，
      * 法制/财经/教科文卫委员会等设定不存在的名字冒了出来，
      * 民大还多了一个设定明说不设的办公室）。民大县/市/省/
@@ -1201,7 +1202,7 @@
     function fixedDepts(system) {
       var I = ST.cfg.institutions;
       var probe = { npc: '民众代表大会', court: '人民法院',
-        proc: '人民检察院', superv: '监察院' }[system];
+        proc: '人民检察院', superv: '监察委员会' }[system];
       var units = I && I.units
         ? I.units(probe, system === 'npc' && band === 'central'
             ? 'province' : band)
@@ -1210,10 +1211,10 @@
        * 政务院秘书长不能因为部门名含「办公厅」就红到法院行。 */
       var sysMark = { npc: /民大常委会|民众代表大会/,
         court: /人民法院/, proc: /人民检察院/,
-        superv: /监察院|纪律检查委员会/ }[system];
+        superv: /监察委员会|纪律检查委员会/ }[system];
       var inSystem = profile.line === system || post.line === system ||
         sysMark.test(pDept);
-      /* 派驻纪检监察组由纪委监委派出、向派出机关负责，不是监察院内设部门。 */
+      /* 派驻纪检监察组由纪委监委派出、向派出机关负责，不是监察委员会内设部门。 */
       units = units.filter(function (u) { return u !== '派驻纪检监察组'; });
       return units.map(function (unit) {
         var title = unit === '派驻纪检监察组' ? '组长'
@@ -1337,8 +1338,8 @@
             isPlayer: !!committeeHead.isPlayer, src: committeeHead.src };
       var courtMember = teamByRole(['court']);
       var procMember = teamByRole(['proc']);
-      /* 中央纪委书记（lv12）与监察院院长（第一副书记兼，lv11）
-       * 是两个人，监察院头认院长；地方纪委书记兼监察院院长同一人。 */
+      /* 中央纪委书记（lv12）与监察委员会主任（第一副书记兼，lv11）
+       * 是两个人，监察委员会头认主任；地方纪委书记兼监察委员会主任同一人。 */
       var supervMember = band === 'central'
         ? teamByRole(['supervVice']) || teamByRole(['superv'])
         : teamByRole(['superv', 'supervVice']);
@@ -1350,8 +1351,8 @@
          !/副检察长$/.test(pTitle) && post.kind === 'chief');
       var isSupervSeat = playerRole === 'supervVice' ||
         (band !== 'central' && playerRole === 'superv') ||
-        (/监察院$/.test(pDept) && /院长$/.test(pTitle) &&
-         !/副院长$/.test(pTitle) && post.kind === 'chief') ||
+        (/监察委员会$/.test(pDept) && /主任$/.test(pTitle) &&
+         !/副主任$/.test(pTitle) && post.kind === 'chief') ||
         (band !== 'central' && /纪律检查委员会$/.test(pDept) &&
          /书记$/.test(pTitle) && !/副书记$/.test(pTitle) &&
          post.kind === 'chief');
@@ -1370,14 +1371,14 @@
           head: headPerson('procHead', '检察长', procMember, isProcSeat),
           depts: fixedDepts('proc') },
         { key: 'superv', name: PN.lineDept('superv', band, prefix).dept,
-          head: headPerson('supervHead', '院长', supervMember, isSupervSeat),
+          head: headPerson('supervHead', '主任', supervMember, isSupervSeat),
           depts: fixedDepts('superv') }
       ];
-      /* 纪委行进委员会系统：中央纪委书记与监察院院长分设
-       * 两人；地方纪委书记兼监察院院长同一人，委员会部门
+      /* 纪委行进委员会系统：中央纪委书记与监察委员会主任分设
+       * 两人；地方纪委书记兼监察委员会主任同一人，委员会部门
        * 列表也要有纪委行（wang 2026-12-22 截图：县委员会
-       * 七部门独缺纪委），书记与监察院头同名同标记。
-       * src 不取 gen，避免轮换只换纪委行与监察院头串人。 */
+       * 七部门独缺纪委），书记与监察委员会头同名同标记。
+       * src 不取 gen，避免轮换只换纪委行与监察委员会头串人。 */
       if (band === 'central')
         systems[0].depts.splice(4, 0, teamRow('中央纪律检查委员会',
           '书记', teamByRole(['superv']), 'centralSuperv'));
@@ -1386,7 +1387,7 @@
         systems[0].depts.splice(4, 0, {
           dept: prefix + '纪律检查委员会',
           lineId: 'inner:committee:纪律检查委员会',
-          chief: { name: supHead.name, title: '书记兼监察院院长',
+          chief: { name: supHead.name, title: '书记兼监察委员会主任',
             isPlayer: !!supHead.isPlayer,
             src: supHead.src === 'gen' ? 'team' : supHead.src } });
       }

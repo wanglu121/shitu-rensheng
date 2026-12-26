@@ -176,13 +176,13 @@ SEEDS.forEach(seed => {
    * 都只出 scene-lib，旧状态驱动（含 state-central-state）停供。 */
   ok(kinds['部委司长'].indexOf('scene-lib') >= 0 &&
      kinds['县民政局长'].indexOf('scene-lib') >= 0 &&
-     !kinds['部委司长'].some(k => /^(state-|fresh-seed|nonline-)/.test(k)) &&
-     !kinds['县民政局长'].some(k => /^(state-|fresh-seed|nonline-)/.test(k)),
+     !kinds['部委司长'].some(k => /^(state-(?!slot)|fresh-seed|nonline-)/.test(k)) &&
+     !kinds['县民政局长'].some(k => /^(state-(?!slot)|fresh-seed|nonline-)/.test(k)),
     '民政座位普通供给由场景库接管，旧状态/种子/非条线停供');
   ok(kinds['镇长'].indexOf('grassroots-cadre') < 0 &&
      kinds['县民政局长'].indexOf('grassroots-cadre') < 0 &&
-     !kinds['镇长'].some(k => /^(state-|fresh-seed|nonline-)/.test(k)) &&
-     !kinds['县长'].some(k => /^(state-|fresh-seed|nonline-)/.test(k)),
+     !kinds['镇长'].some(k => /^(state-(?!slot)|fresh-seed|nonline-)/.test(k)) &&
+     !kinds['县长'].some(k => /^(state-(?!slot)|fresh-seed|nonline-)/.test(k)),
     '座位池接管后旧村社/状态/种子/非条线拼接对镇长县长停供');
   ok(new Set(SEATS.map(x => pools[x.tag].join('+') + '|' + kinds[x.tag].join('+'))).size >= 3,
     '不同画像的清单池/来源集合必须分化（当前 ' + SEATS.map(x => x.tag + '=[' + pools[x.tag].join(',') + '|' + kinds[x.tag].join(',') + ']').join(' | ') + '）');
@@ -197,9 +197,11 @@ SEEDS.forEach(seed => {
   ok(new Set(SEATS.map(x => cats[x.tag].join('+'))).size >= 2,
     '不同画像的清单分类集合必须分化（当前 ' + SEATS.map(x => x.tag + '=[' + cats[x.tag].join(',') + ']').join(' | ') + '）');
 
-  /* G：定额件数不随层级涨（2026-12-25 wang）：内设与主官同为6+1 */
-  ok(budgets['部委司长'] === budgets['县民政局长'],
-    '部委内设与县局主官定额相同（' + budgets['部委司长'] + ' vs ' + budgets['县民政局长'] + '）');
+  /* G：定额（2026-12-25 wang 纠正）：4+4只副国及以上，部委
+   * 司长老规矩6+1总格7，与县局主官同。 */
+  ok(budgets['部委司长'] === 7 && budgets['县民政局长'] === 7,
+    '部委司长6+1总格7、县局主官6+1总格7（' + budgets['部委司长'] +
+    ' vs ' + budgets['县民政局长'] + '）');
 });
 
 if (errs.length) {

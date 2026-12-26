@@ -135,7 +135,7 @@ eq(protoKeyOf(land(2004, { band: 'county', lv: 4, sys: 'gov', kind: 'chief',
   '入常民政局长（双重身份）不命中');
 
 /* ---- 3. 五座位接管跑 12 个月 ---- */
-var OLD_KINDS = /^(fresh-seed|state-|nonline-|team-|territorial-|grassroots-cadre|linkage-chain|dual-line|central-dual-line|carryover)/;
+var OLD_KINDS = /^(fresh-seed|state-(?!slot-)|nonline-|team-|territorial-|grassroots-cadre|linkage-chain|dual-line|central-dual-line|carryover)/;
 var RUN_SEATS = [SEATS[0], SEATS[5], SEATS[8], SEATS[17], SEATS[22]];
 RUN_SEATS.forEach(function (pair, si) {
   var s = land(4242 + si * 101, pair[1]);
@@ -177,7 +177,11 @@ RUN_SEATS.forEach(function (pair, si) {
     if (s.over) break;
     E.nextMonth(s);
   }
-  ok(sceneSeen >= 40, pair[0] + ' 12 个月场景件上屏 ' + sceneSeen + ' 件次');
+  /* 状态件占槽后科员场景月耗3、负责人4：12个月场景件≥36；
+   * 中央部委老规矩同此（4+4只副国及以上），下限留20容必办挤占。 */
+  var sceneFloor = /central/.test(pair[0]) ? 20 : 36;
+  ok(sceneSeen >= sceneFloor, pair[0] + ' 12 个月场景件上屏 ' +
+    sceneSeen + ' 件次');
   console.log(pair[0], '构成', JSON.stringify(tally));
 });
 
@@ -214,13 +218,13 @@ RUN_SEATS.forEach(function (pair, si) {
   town.post.org.mid = '经济发展办公室';
   ST.svc.gen.monthly(town);
   var econKinds = ordinaryKinds();
-  ok(econKinds.filter(function (k) { return k === 'scene-lib'; }).length >= 4 &&
+  ok(econKinds.filter(function (k) { return k === 'scene-lib'; }).length >= 3 &&
      !econKinds.some(function (k) { return OLD_KINDS.test(k); }),
     '同镇调经济发展办后仍由乡镇座位池供给 ' + econKinds.join(','));
   town.post.org.mid = '社会事务办公室';
   ST.svc.gen.monthly(town);
   var socialKinds = ordinaryKinds();
-  ok(socialKinds.filter(function (k) { return k === 'scene-lib'; }).length >= 4 &&
+  ok(socialKinds.filter(function (k) { return k === 'scene-lib'; }).length >= 3 &&
      !socialKinds.some(function (k) { return OLD_KINDS.test(k); }),
     '同镇调回社会事务办后座位池继续供给 ' + socialKinds.join(','));
 })();

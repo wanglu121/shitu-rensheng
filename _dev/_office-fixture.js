@@ -10,7 +10,7 @@ module.exports = function (ST) {
     band = band || (line === 'gov' || line === 'party-lead' ? 'county' : 'city');
     const departments = { fin: '财政局', dev: '发展改革局', agri: '农业农村局', audit: '审计局',
       culture: '文化旅游局', pub: '公安局', org: '市委组织部', npc: '民众代表大会常务委员会',
-      court: '人民法院', proc: '人民检察院', superv: '监察院', edu: '教育局',
+      court: '人民法院', proc: '人民检察院', superv: '监察委员会', edu: '教育局',
       health: '卫生健康局', housing: '住房建设局', transport: '交通运输局',
       natres: '自然资源局', united: '市委统一战线工作部', tax: '税务局' };
     const system = line === 'party-lead' || line === 'org' || line === 'united' ? 'party' :
@@ -34,7 +34,7 @@ module.exports = function (ST) {
       if (role === 'M') lv = band === 'city' ? 7 : 6;
     } else if (['npc', 'court', 'proc', 'superv'].includes(line) && role !== 'C' && role !== 'I') {
       title = (role === 'M' ? '' : role === 'E' ? '常务副' : '副') +
-        ({ npc: '主任', court: '院长', proc: '检察长', superv: '监察长' })[line];
+        ({ npc: '主任', court: '院长', proc: '检察长', superv: '主任' })[line];
       lv = role === 'M' ? 6 : 5;
     } else if (line === 'pub' && role === 'E') {
       title = '常务副局长'; lv = 5;

@@ -530,6 +530,15 @@ async function handlePanel(seen) {
     await sleep(500); await closeAll();
     ok(ST.svc.offers.makePending(S(), 'promote'), '晋升待择岗可生成');
     await tab('home');
+    /* 阻断序审查>择岗：26个月自然触发的审查先处理，再验择岗 CTA。 */
+    if (S().pendingReview) {
+      eq(cta().textContent.trim(), '处理组织审查', '审查在场 CTA 先指向审查');
+      cta().click(); await sleep(80);
+      const seenR = {};
+      for (let i = 0; i < 4 && S().pendingReview; i++)
+        await handlePanel(seenR);
+      await closeAll(); await tab('home');
+    }
     ok(fabShown(), '择岗阻断态个人页胶囊出现');
     ok(/查看考察结果|去择岗/.test(cta().textContent), 'CTA 指向择岗流程');
     const lv0 = S().lv;
