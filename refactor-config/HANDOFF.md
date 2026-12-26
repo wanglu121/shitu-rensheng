@@ -208,3 +208,8 @@ bash _dev/fullregress.sh           # 全绿约 81/0（约 20 分钟）；redarch
 3. 最后做 D 体感收口。
 - **红线**：M0–M4 不做开放式 AI 对话，只允许预置台词 + 措辞润色（挂账 B 的 `setPolisher()` 接口位与失败静默回落已落地，不内置 AI 服务）；12 锚点不丢；存档兼容；只看 `refactor/m0`；不打包；改 L0/L2/L5 后必跑 `node platform/scripts/sync-assets.js`。
 
+### 样板落地：A① 文本层记忆（2026-12-26，主题 `land-cycle`）
+- `L2-services/matter.js` 新增 `M.memoryLine(s, matterId)`（纯读，不消费 rng、不写 state）：按当前事项关注方强度挑既有具名 NPC（`s.people`，alive 且未落马），从 `s.matterLog` 倒序择关注方/领域重叠的既往事项，按归档 `tier` 如实措辞成「×领导××（职务）对「某事项」那回办得稳妥还记得，这回仍盯着一宗地的出让。」；无既往事项只写在场句、无具名人物返回空串，绝不虚构。
+- `L2-services/generate.js` 在 `if (it.matter)` 处把补句追加到 `ins.body` 并重算 `bodyFull`；非 Matter 卡零注入。
+- 探针 `_dev/_probe_m4_memory.js`（17 项全绿）：纯读性（people/attrs/matterState/matterLog 前后 JSON 相等）、确定性、具名人物与旧事/档位引用、无占位符、无历史/无人物/老档边界、真实 `G.monthly` 命中 Matter 卡正文且非 Matter 卡零注入。Matter 全线探针（matter / mattersettle / multimatter / theme_matter / matterlog / generation）与 lint/check/run-tests 全绿；全量回归 **81 项通过 0 失败**；双端 254 文件同步 identical。
+

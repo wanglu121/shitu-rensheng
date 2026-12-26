@@ -1605,6 +1605,14 @@
         ins.matter = it.matter;
         var MD = (ST.svc.matter && ST.svc.matter.matters) ? ST.svc.matter.matters[it.matter.matterId] : null;
         if (MD) ins.matterName = MD.title;
+        /* M4 A① 文本层记忆：既有具名人物 + 既往事项写进正文，零新数值 */
+        if (ST.svc.matter && ST.svc.matter.memoryLine) {
+          var memo = ST.svc.matter.memoryLine(s, it.matter.matterId);
+          if (memo) {
+            ins.body = (ins.body || '') + '\n' + memo;
+            ins.bodyFull = ins.title + '｜' + ins.body;
+          }
+        }
       }
       if (it.incident) { ins.incident = true; ins.required = true; ins.noSlot = true; ins.source = 'incident'; ins.urgency = 2; }
       ins.done = (me.done || []).filter(function (d) { return (d.uid || d.id) === it.uid; })[0] || null;

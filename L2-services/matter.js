@@ -121,6 +121,81 @@
     return entry;
   };
 
+  /* ---- M4 A① 文本层记忆（零新数值，2026-12-26 拍板）-----------------------
+   * 真源：DESIGN-GAMEPLAY 4.1「态度必须在事件文本里显形」、DESIGN-PERSON 5.3。
+   * 口径：不新增好感度/态度值/记忆条目数组，不改 s.people 与 attrs；
+   *   只把既有事实——具名人物（s.people）与既往事项（s.matterLog）——
+   *   写进当前事项切面的正文，让「有记忆的人」在文本里看得见。
+   * 只读纯函数：不消费 rng、不写 state；同局面同事项必得同一句。
+   * 无具名人物时返回空串；无既往事项时只写在场句，绝不虚构未发生的事。 */
+  function hashStr(x) {
+    var h = 5381, i;
+    for (i = 0; i < x.length; i++) h = ((h << 5) + h + x.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+  var REL_BY_WATCH = {
+    upper: ['leader', 'mentor', 'tongmen', 'kin', 'tongxiang', 'friend'],
+    peer: ['peer', 'subordinate', 'friend', 'tongxiang'],
+    mass: ['subordinate', 'friend', 'tongmen'],
+    disc: ['leader', 'subordinate'],
+    sub: ['subordinate'],
+    self: ['subordinate']
+  };
+  var REL_LABEL = {
+    leader: '领导', mentor: '师长', tongmen: '同门', tongxiang: '同乡',
+    friend: '旧友', kin: '亲戚', subordinate: '僚属', peer: '同僚'
+  };
+  var TIER_MEMO = {
+    great: '办得利落', good: '办得稳妥',
+    pass: '按规矩过了手', poor: '办得不太顺',
+    idle: '搁了一阵'
+  };
+  M.memoryLine = function (s, matterId) {
+    if (!s || !matterId) return '';
+    var def = M.matters[matterId], inst = s.matterState && s.matterState[matterId];
+    if (!def || !inst) return '';
+    var types = {};
+    (inst.watchers || def.watchers || []).forEach(function (w) {
+      if (w && w.strength > 0) types[w.type] = w.strength;
+    });
+    var pool = (s.people || []).filter(function (p) {
+      return p && p.name && p.alive !== false && !p.fallen;
+    });
+    if (!pool.length) return '';
+    /* 谁在盯 → 优先从对应关系里挑既有 NPC；同强度按声明顺序定，不碰 rng 流 */
+    var pref = null, best = -1;
+    Object.keys(types).forEach(function (t) {
+      var r = REL_BY_WATCH[t] || [];
+      if (!r.length || types[t] <= best) return;
+      if (pool.some(function (p) { return r.indexOf(p.rel) >= 0; })) {
+        pref = r; best = types[t];
+      }
+    });
+    var cand = pref ? pool.filter(function (p) { return pref.indexOf(p.rel) >= 0; }) : pool;
+    if (!cand.length) cand = pool;
+    var key = String(matterId) + '|' + (s.seed || 1) + '|';
+    var who = cand[hashStr(key + cand.map(function (p) { return p.name; }).join(',')) % cand.length];
+    var whoTxt = (who.label || REL_LABEL[who.rel] || '关系人') + who.name +
+      (who.post ? '（' + who.post + '）' : '');
+    /* 既往事项优先取关注方或领域与当前事项重叠的（记忆要对得上人/事），否则取最近一条 */
+    var log = Array.isArray(s.matterLog) ? s.matterLog : [];
+    var prev = null, latest = null;
+    for (var i = log.length - 1; i >= 0; i--) {
+      var e = log[i];
+      if (!e || e.id === matterId || !e.title) continue;
+      if (!latest) latest = e;
+      var overlap = (e.watchers || []).some(function (w) { return types[w.type]; }) ||
+        (e.domains || []).some(function (d) { return (def.domain || []).indexOf(d) >= 0; });
+      if (overlap) { prev = e; break; }
+    }
+    if (!prev) prev = latest;
+    if (prev) {
+      return whoTxt + '对「' + prev.title + '」那回' + (TIER_MEMO[prev.tier] || '收了尾') +
+        '还记得，这回仍盯着' + def.title + '。';
+    }
+    return whoTxt + '这回盯着' + def.title + '。';
+  };
+
   /* 推进：按转移表把当前阶段推向下一阶段/分支。
    * tier 为玩家该切面的处置档位（great/good/pass/poor）；转移表用 outcome 键，
    * 支持 'any' 兜底。无转移即事项自然收束（生命周期走完）。 */
