@@ -1398,7 +1398,7 @@
     matter.meeting.result = outcome; matter.meeting.votes = vote.votes;
     matter.meeting.counts = vote.counts; matter.meeting.decidedMonth = month;
     matter.meeting.negotiation = option.strategy;
-    core.team.meetings.push({ month: month, matterId: matter.id, title: topic.title,
+    if (core.team) core.team.meetings.push({ month: month, matterId: matter.id, title: topic.title,
       meeting: topic.meeting, outcome: outcome, counts: vote.counts, negotiation: option.strategy });
     var outcomeText = { adopted: '表决通过', modified: '附条件通过，范围收缩',
       deferred: '缓议，补齐条件后重议', rejected: '表决未通过' }[outcome];
