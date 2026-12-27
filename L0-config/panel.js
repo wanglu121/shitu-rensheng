@@ -203,42 +203,27 @@
         '电网': ['供电可靠率', '客户平均停电时间', '线损率', '报装时长']
       },
       /* 部门名 → 合并后条线口径。旧合并名只作识别映射，不再生成独立线。 */
-      deptAlias: [
-        { re: '人民政府办公室|人民政府办公厅|政务院办公厅|政府办公室|信访|机关事务', line: '政府办公厅（室）' },
-        { re: '发展改革|发改|商务|市场监督管理|市场监管', line: '发展改革' },
-        { re: '财政', line: '财政' },
-        { re: '技术发展|工业和信息化|工信|科学技术|科技|知识产权', line: '技术发展' },
-        { re: '金融资产|金融监督管理|金融监管|国有资产监督|国资', line: '金融资产监督管理' },
-        { re: '税务', line: '税务' },
-        { re: '烟草', line: '烟草专卖' },
-        { re: '公安|警察', line: '公安' },
-        { re: '民政|退役军人', line: '民政' },
-        { re: '司法', line: '司法' },
-        { re: '人力资源和社会保障|人社', line: '人力资源和社会保障' },
-        { re: '卫生健康|卫健|医疗保障|医保', line: '卫生健康' },
-        { re: '教育和体育|教育|教体|教工委|体育', line: '教育和体育' },
-        { re: '文化和旅游|文旅|文物', line: '文化和旅游' },
-        { re: '应急管理|应急|消防救援|矿山安全', line: '应急管理' },
-        { re: '住房和城乡建设|住建|城建', line: '住房和城乡建设' },
-        { re: '交通运输|交通', line: '交通运输' },
-        { re: '农业农村|农业', line: '农业农村' },
-        { re: '水利|水务', line: '水利' },
-        { re: '自然资源|国土|林业|林草', line: '自然资源' },
-        { re: '生态环境|环保', line: '生态环境' },
-        { re: '审计', line: '审计' },
-        { re: '数据统计|数统|统计|数据', line: '数据统计' },
-        { re: '电网|供电|电力', line: '电网' }
-      ]
+      /* 部门名 -> 条线口径名：走 institutions 专有词表判定 line，
+       * 再按此表译成口径名（2026-12-28 专有词表化，不用正则）。 */
+      lineNames: {
+        govOffice: '政府办公厅（室）', dev: '发展改革', fin: '财政',
+        tech: '技术发展', fsr: '金融资产监督管理', tax: '税务',
+        tobacco: '烟草专卖', pub: '公安', mca: '民政', justice: '司法',
+        hrss: '人力资源和社会保障', health: '卫生健康', edu: '教育和体育',
+        culture: '文化和旅游', mem: '应急管理', housing: '住房和城乡建设',
+        transport: '交通运输', agri: '农业农村', water: '水利',
+        natres: '自然资源', mee: '生态环境', audit: '审计',
+        data: '数据统计', power: '电网'
+      }
     }
   };
 
   /* 部门名 → 条线口径名；找不到返回 null（按政府综合处理） */
   ST.cfg.panel.lineOfDept = function (name) {
-    var A = (ST.cfg.panel.lineOverride && ST.cfg.panel.lineOverride.deptAlias) || [];
-    var n = String(name || '');
-    if (!n) return null;
-    for (var i = 0; i < A.length; i++) if (new RegExp(A[i].re).test(n)) return A[i].line;
-    return null;
+    var names = (ST.cfg.panel.lineOverride && ST.cfg.panel.lineOverride.lineNames) || {};
+    var I = ST.cfg.institutions;
+    var line = I && I.lineOf ? I.lineOf(name) : null;
+    return line ? (names[line] || null) : null;
   };
 
   /* ---- 部门归类（用户 m06307 裁定 + P0325）----
@@ -247,8 +232,10 @@
    * dept 通用部门事务：具名但未铺内容的条线（部门内业务居多、跨部门次之），
    *      以及未具名/冷门部门（不得含明确条线业务）
    */
-  ST.cfg.panel.GOV_DEPT_RE =
-    /人民政府|镇政府|乡政府|街道办事处|政府办公室|办公厅|办公室|政策研究室|研究室|督查室|综合处|秘书处/;
+  /* 政府综合机关名词表（专有词表，不用正则）。 */
+  ST.cfg.panel.GOV_DEPT_NAMES = ['人民政府', '镇政府', '乡政府', '街道办事处',
+    '政府办公室', '政府办公厅', '政务院办公厅', '政策研究室', '督查室',
+    '综合处', '秘书处'];
   ST.cfg.panel.LINE_OF_CONTENT = { '教育和体育': 'edu', '发展改革': 'dev', '财政': 'fin', '公安': 'pub' };
   ST.cfg.panel.lineKeyOfDept = function (name) {
     var P = ST.cfg.panel, d = String(name || '').replace(/[\s\u3000]/g, '');
@@ -259,12 +246,10 @@
     var DP = ST.cfg.deptprofiles;
     if (DP && DP.byDept) return DP.byDept(d);
     /* 兜底（deptprofiles 未加载时）：旧的粗映射 */
-    if (P.GOV_DEPT_RE.test(d)) return 'gov';
+    if (P.GOV_DEPT_NAMES.some(function (n) { return d.indexOf(n) >= 0; }))
+      return 'gov';
     var canon = P.lineOfDept(d);
     if (canon) return P.LINE_OF_CONTENT[canon] || 'dept';
-    if (/发展改革|发改/.test(d)) return 'dev';
-    if (/财政/.test(d)) return 'fin';
-    if (/公安/.test(d)) return 'pub';
     return 'dept';
   };
 

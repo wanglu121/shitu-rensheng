@@ -34,47 +34,91 @@
   /* 街道四办一队（F5补充，2026-12-23 wang批准）：综合治理=党政+党建、
    * 社会事务=民政社区物业、平安建设=综治网格、城市管理=街道核心口。 */
   I.streetUnits = ['综合治理办公室','社会事务办公室','平安建设办公室','城市管理办公室','综合行政执法队'];
-  var aliases = {
-    dev: /发改委|发展改革|商务[局部厅]|市场(?:监督)?管理/,
-    govOffice: /人民政府(?:办公室|办公厅|秘书长)|政府[办办公厅]|政务院(?:办公厅|秘书长)|信访局|机关事务管理局/,
-    tech: /技术发展|工业和信息化|工信[局厅部]|科学技术[部局厅]|知识产权局/,
-    health: /卫健委|卫生健康|医疗保障|医保局/,
-    edu: /教育和体育|教育[局厅部]|教体[局厅]|教工委|体育[局厅]/,
-    data: /数据统计|数统局|统计[局事务中心]|数据局/,
-    fsr: /金融资产|金融监督管理|金融监管局|国有资产监督|国资委/,
-    office: /(?:省委|市委|县委|镇委员会|委员会|中央)(?:办公厅|办公室)|(?:省委|市委|中央委员会|委员会中央)秘书长|档案[局馆]|机关工委|社会工作部|保密局/,
-    org: /组织部|编制委员会办公室|老干部局/,
-    prop: /宣传部|广电[局总]|新闻出版署|版权局/,
-    united: /统一战线工作部|统战部|民族宗教事务/,
-    polaff: /政法委员会|政法委/,
-    cyber: /网信办/,
-    policy: /政策研究室|政研室/,
-    pub: /公安[局部厅]|派出所/,
-    mca: /民政[局部厅]|退役军人事务/,
-    natres: /自然资源|林业局|林草局/,
-    hrss: /人力资源和社会保障|人社[局厅]/,
-    mee: /生态环境|环保[局厅]/,
-    housing: /住房和城乡建设|住建[局部厅]/,
-    culture: /文化和旅游|文旅[局厅部]|文物局/,
-    water: /水利[局厅部]/,
-    mem: /应急管理|应急[局厅]|消防救援|矿山安全监察/,
-    power: /供电公司|(?:国家)?电网/,
-    tobacco: /烟草/,
-    court: /人民法[院庭]/, proc: /检察[院室]/,
-    superv: /纪律检查委员会|纪律委员会|纪委|监察委员会|监察室|纪工委/,
-    npc: /民众代表大会|民代会|民大工委/,
-    fin: /财政[局厅部]/, audit: /审计[局厅署]/, tax: /税务[局总]/,
-    justice: /司法[局厅部]/, transport: /交通运输/, agri: /农业农村/
+  /* 专有词表（2026-12-28 wang 定：部门/条线匹配不用正则）：
+   * line id 枚举 + 部门名 -> line 显式映射。词条为机关专名/短名，
+   * 含合并职能旧名（只作识别，不生成独立线）；匹配取最长命中词条，
+   * 地名/辖区前缀不影响（「随云县民政局」「潮阳市委组织部」）。
+   * 新增部门名只往表里加词条，不写模式。 */
+  I.LINE_IDS = ['gov','govOffice','dev','edu','tech','health','data','fsr',
+    'fin','pub','natres','mca','justice','hrss','mee','water','housing',
+    'transport','agri','culture','mem','audit','tax','tobacco','power',
+    'office','org','prop','united','polaff','cyber','policy','superv',
+    'court','proc','npc'];
+  var DEPT_VOCAB = {
+    gov: ['人民政府','政务院','镇政府','乡政府','街道办事处'],
+    govOffice: ['人民政府办公室','人民政府办公厅','政务院办公厅','政府办公室',
+      '政府办公厅','人民政府秘书长','政务院秘书长','信访局','信访办公室',
+      '机关事务管理局','机关事务管理中心'],
+    dev: ['发展改革委员会','发展和改革委员会','发改委','商务局','商务厅',
+      '商务部','市场监督管理局','市场监督管理厅','市场监督管理总局','市场管理局'],
+    edu: ['教育和体育工作委员会','教育和体育局','教体局','教体厅','教工委',
+      '教育局','教育厅','教育部','体育局','体育厅'],
+    tech: ['技术发展局','技术发展厅','技术发展部','工业和信息化局',
+      '工业和信息化厅','工业和信息化部','工信局','工信厅','工信部',
+      '科学技术局','科学技术厅','科学技术部','知识产权局'],
+    health: ['卫生健康委员会','卫健委','医疗保障局','医保局'],
+    data: ['数据统计局','数统局','统计局','统计事务中心','数据局'],
+    fsr: ['金融资产监督管理局','金融资产监督管理委员会','金融监督管理总局',
+      '金融监督管理局','金融监管局','国有资产监督管理委员会','国资委'],
+    fin: ['财政局','财政厅','财政部'],
+    pub: ['公安局','公安厅','公安部','派出所'],
+    natres: ['自然资源局','自然资源厅','自然资源部','自然资源和规划局',
+      '林业局','林草局'],
+    mca: ['民政局','民政厅','民政部','退役军人事务局','退役军人事务厅',
+      '退役军人事务部'],
+    justice: ['司法局','司法厅','司法部'],
+    hrss: ['人力资源和社会保障局','人力资源和社会保障厅',
+      '人力资源和社会保障部','人社局','人社厅'],
+    mee: ['生态环境局','生态环境厅','生态环境部','环保局','环保厅'],
+    water: ['水利局','水利厅','水利部'],
+    housing: ['住房和城乡建设局','住房和城乡建设厅','住房和城乡建设部',
+      '住建局','住建厅','住建部'],
+    transport: ['交通运输局','交通运输厅','交通运输部','交通局','交通厅'],
+    agri: ['农业农村局','农业农村厅','农业农村部'],
+    culture: ['文化和旅游局','文化和旅游厅','文旅局','文旅厅','文旅部','文物局'],
+    mem: ['应急管理局','应急管理厅','应急管理部','应急局','应急厅',
+      '消防救援局','消防救援总队','消防救援支队','矿山安全监察局'],
+    audit: ['审计局','审计厅','审计署'],
+    tax: ['税务局','税务总局','税务分局','税务所'],
+    tobacco: ['烟草专卖局','烟草公司'],
+    power: ['供电公司','电网公司','国家电网','电力公司','供电局'],
+    office: ['委员会办公厅','委员会办公室','中央办公厅','省委办公厅',
+      '市委办公厅','省委办公室','市委办公室','县委办公室','镇委员会办公室',
+      '委员会秘书长','省委秘书长','市委秘书长','档案局','档案馆','机关工委',
+      '社会工作部','保密局','街道工委会'],
+    org: ['组织部','编制委员会办公室','机构编制委员会办公室','老干部局'],
+    prop: ['宣传部','广播电视局','广电局','广电总局','新闻出版署','版权局'],
+    united: ['统一战线工作部','统战部','民族宗教事务局','民族宗教事务委员会'],
+    polaff: ['政法委员会','政法委'],
+    cyber: ['网络安全和信息化委员会办公室','网信办'],
+    policy: ['政策研究室','政研室'],
+    superv: ['纪律检查委员会','纪律委员会','纪委','监察委员会','监察室',
+      '工委会纪工委','纪工委'],
+    court: ['人民法院','人民法庭'],
+    proc: ['人民检察院','检察室'],
+    npc: ['民众代表大会常务委员会','民众代表大会','民代会','民大常委会',
+      '工委会民大工委','民大工委','民大']
   };
-  var keys = Object.keys(aliases);
+  /* 乡镇/街道内设单位归政府综合（座位池接管，此处只定条线归属）。 */
+  I.town.concat(I.streetUnits).forEach(function (n) {
+    if (DEPT_VOCAB.gov.indexOf(n) < 0) DEPT_VOCAB.gov.push(n);
+  });
+  /* 词条按长度降序预排：最长命中胜出（「人民政府办公室」不被
+   * 「人民政府」吞、「网络安全和信息化委员会办公室」不被
+   * 「委员会办公室」吞、「编制委员会办公室」不被「委员会办公室」吞）。 */
+  var VOCAB_ENTRIES = [];
+  Object.keys(DEPT_VOCAB).forEach(function (line) {
+    DEPT_VOCAB[line].forEach(function (name) {
+      VOCAB_ENTRIES.push({ name: name, line: line });
+    });
+  });
+  VOCAB_ENTRIES.sort(function (a, b) { return b.name.length - a.name.length; });
+  I.deptVocab = DEPT_VOCAB;
   I.lineOf = function (name) {
-    var n = String(name || '');
-    // The same suffix can be part of a business unit's name, so match the parent office first.
-    if (aliases.office.test(n)) return 'office';
-    if (aliases.govOffice.test(n)) return 'govOffice';
-    for (var i = 0; i < keys.length; i++) if (aliases[keys[i]].test(n)) return keys[i];
-    if (/街道工委会/.test(n)) return 'office';
-    if (/街道办事处|人民政府$|^政务院$/.test(n) || I.town.indexOf(n) >= 0 || I.streetUnits.indexOf(n) >= 0) return 'gov';
+    var n = String(name || '').split(' ').join('').split('\u3000').join('');
+    if (!n) return null;
+    for (var i = 0; i < VOCAB_ENTRIES.length; i++)
+      if (n.indexOf(VOCAB_ENTRIES[i].name) >= 0) return VOCAB_ENTRIES[i].line;
     return null;
   };
   I.pool = function (band, leaders) {
@@ -92,8 +136,8 @@
   };
   I.units = function (name, band) {
     var key = I.lineOf(name);
-    if (band === 'town') return /人民政府$/.test(name) ? I.town : [];
-    if (/街道/.test(name)) return /办事处$/.test(name) ? I.streetUnits : [];
+    if (band === 'town') return String(name || '').slice(-4) === '人民政府' ? I.town : [];
+    if (String(name || '').indexOf('街道') >= 0) return String(name || '').slice(-3) === '办事处' ? I.streetUnits : [];
     if (key === 'court') return ['立案庭','刑事审判庭','民生审判庭','审判监督庭','执行局',
       band === 'county' || band === 'city' ? '办公室' : '办公厅'];
     if (key === 'proc') return ['民事检察','刑事检察','侦察'].map(function (x) { return x + (band === 'central' ? '厅' : '局'); })
@@ -111,7 +155,7 @@
     var fields = ['mid','sec','sub'], result = { mid:'', sec:'', sub:'' };
     var max = { town:2, county:2, city:4, province:6, central:8 }[band];
     var line = I.lineOf(name);
-    if (/^(court|proc|superv|npc)$/.test(line || '') && kind !== 'staff' && kind !== 'clerk') return result;
+    if (['court','proc','superv','npc'].indexOf(line) >= 0 && kind !== 'staff' && kind !== 'clerk') return result;
     if (lv > max || (band === 'town' && kind !== 'staff' && kind !== 'clerk' && lv > 2)) return result;
     /* 设定内设到科（wang 2026-12-22 裁定按设定）：中央司-处-科，
      * 科员直系领导为科长。 */
@@ -129,7 +173,9 @@
     return result;
   };
   I.unitTitle = function (unit, deputy) {
-    var t = /支队|大队|执法队$/.test(unit) ? '队长' :
+    var u = String(unit || '');
+    var t = (u.indexOf('支队') >= 0 || u.indexOf('大队') >= 0 ||
+      u.slice(-3) === '执法队') ? '队长' :
       ({ 股:'股长', 科:'科长', 处:'处长', 司:'司长', 局:'局长', 庭:'庭长', 厅:'厅长', 所:'所长' })[String(unit).slice(-1)] || '主任';
     return (deputy ? '副' : '') + t;
   };

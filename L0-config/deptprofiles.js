@@ -282,7 +282,22 @@
   /* 内设机构后缀：股/科/处/司/室（用户 m10175②：部门内不区分具体司处科局，
    * 统一按所属部门的业务走）。只在「整串匹配不到部门名」时把内设单位剥掉再试一次，
    * 不会影响「县人民政府办公室」这类本身就以「办公室」结尾的机关。 */
-  var INNER_SUFFIX = /(?:综合|财务|人事|秘书|办公|预算|审计|监察|法制|宣传|组织|纪检|督查|信访|信息|统计|规划|业务|办事|管理|服务|技术|后勤|保障|档案)?(?:股|科|处|司|室)$/;
+  /* 内设后缀词表（专有词表，不用正则）：业务词 + 股/科/处/司/室。 */
+  var INNER_WORDS = ['综合','财务','人事','秘书','办公','预算','审计','监察',
+    '法制','宣传','组织','纪检','督查','信访','信息','统计','规划','业务',
+    '办事','管理','服务','技术','后勤','保障','档案'];
+  var INNER_ENDS = ['股','科','处','司','室'];
+  function stripInnerSuffix(n) {
+    for (var i = 0; i < INNER_ENDS.length; i++) {
+      if (n.slice(-1) !== INNER_ENDS[i]) continue;
+      var base = n.slice(0, -1);
+      for (var j = 0; j < INNER_WORDS.length; j++)
+        if (base.slice(-INNER_WORDS[j].length) === INNER_WORDS[j])
+          return base.slice(0, -INNER_WORDS[j].length);
+      return base;
+    }
+    return n;
+  }
   var byDeptCache = {};
   DP.byDept = function (name) {
     if (!name) return 'dept';
@@ -308,9 +323,11 @@
      * 只认**精确本级形态**（地名+本级后缀 或 中央固定名），不碰「纪律委员会/政法委员会」等
      * 部门委员会（那些有各自条线）；gov 线已有 #287-289 省/全国体系制度模板，
      * 县级/市级体系模板由 #298① 补齐，映射后即按 bandGate 取对应层级内容。 */
-    var n = String(name || '').replace(/[\s\u3000]/g, '');
-    if (/委员会中央$/.test(n) || /^(政务院)$/.test(n) ||
-        /^(.+)?(县委|市委|省委|镇委员会|乡委员会)$/.test(n)) return 'gov';
+    var n = String(name || '').split(' ').join('').split('\u3000').join('');
+    if (n === '政务院' || ['委员会中央','县委','市委','省委','镇委员会',
+        '乡委员会'].some(function (suf) {
+          return n.slice(-suf.length) === suf;
+        })) return 'gov';
     return best || 'dept';
   };
 
@@ -322,7 +339,7 @@
    * 故 core 查表走本函数 + tierOf/tierWeight，不走 byDept。 */
   function matchLine(name) {
     if (!ORDER) buildOrder();
-    var n = String(name).replace(/[\s\u3000]/g, '');
+    var n = String(name).split(' ').join('').split('\u3000').join('');
     /* 取「最长命中的别名」而不是首个命中：
      * 「县人民政府办公室」里跨词边界出现了「民政」二字，若按首个命中
      * 会被判成民政条线。最长匹配（人民政府办公室 7 字 > 民政 2 字）
@@ -337,7 +354,7 @@
     }
     if (!best) {
       /* 末级：剥掉内设机构后缀再匹配一次（≥3 字才剥，避免「财务股」这类整条机构名误判） */
-      var cut = n.replace(INNER_SUFFIX, '');
+      var cut = stripInnerSuffix(n);
       if (cut.length >= 3 && cut !== n) {
         for (var i2 = 0; i2 < ORDER.length; i2++) {
           var L2 = ORDER[i2];

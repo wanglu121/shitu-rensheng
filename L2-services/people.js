@@ -157,7 +157,7 @@
   function matchPartyDept(deptName) {
     var d0 = String(deptName || '');
     return (ST.cfg.posts.PARTY_DEPTS || []).filter(function (d) {
-      if (d.name === '办公室') return /办公室|办公厅/.test(d0);
+      if (d.name === '办公室') return d0.indexOf('办公室') >= 0 || d0.indexOf('办公厅') >= 0;
       return d0.indexOf(d.name) >= 0;
     })[0] || null;
   }

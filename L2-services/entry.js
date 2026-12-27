@@ -117,13 +117,9 @@
     var P = ST.cfg && ST.cfg.panel;
     /* 用户 m06307 + P0325 归类：gov 综合 / 已铺内容条线 / dept 通用部门事务 */
     if (P && P.lineKeyOfDept) return P.lineKeyOfDept(name);
-    var d = name || '';
-    var canon = (P && P.lineOfDept) ? P.lineOfDept(d) : null;
+    var canon = (P && P.lineOfDept) ? P.lineOfDept(name || '') : null;
     var MAP = { '教育': 'edu', '发展改革': 'dev', '财政': 'fin', '公安': 'pub' };
     if (canon) return MAP[canon] || 'dept';
-    if (/发展改革|发改/.test(d)) return 'dev';
-    if (/财政/.test(d)) return 'fin';
-    if (/公安/.test(d)) return 'pub';
     return 'dept';
   };
 

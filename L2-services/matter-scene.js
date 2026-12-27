@@ -56,65 +56,91 @@
 
   /* 多线注册表（2026-12-24 wang 批准15线接线）：线 id 与 salary
    * DEPT_LINES 一致；content 为 L5-content/scene-<line>.js 挂载名，
-   * 库未加载的线不接管（旧供给不变），逐批上线不混供。townInner
-   * 为乡镇内设对口名，仅座位池库未加载时作部门线回落（乡镇/街道
+   * 库未加载的线不接管（旧供给不变），逐批上线不混供。部门名
+   * 判定走 institutions 专有词表；乡镇内设对口见 TOWN_INNER_LINES，
+   * 仅座位池库未加载时作部门线回落（乡镇/街道
    * 座位常态由座位池接管，不进条线注册）。 */
   var SCENE_LINES = {
-    mca: { content: 'sceneMca', dept: /民政/, townInner: /社会事务办公室/,
+    mca: { content: 'sceneMca',
       resource: '民政专项资金' },
-    fin: { content: 'sceneFin', dept: /财政/, townInner: /经济发展办公室/,
+    fin: { content: 'sceneFin',
       resource: '财政资金' },
-    housing: { content: 'sceneHousing', dept: /住房|住建/,
-      townInner: /经济发展办公室|村镇建设|建设办公室/, resource: '住建专项资金' },
-    edu: { content: 'sceneEdu', dept: /教育/, townInner: /中心校|教育办公室/,
+    housing: { content: 'sceneHousing',
+      resource: '住建专项资金' },
+    edu: { content: 'sceneEdu',
       resource: '教育专项资金' },
-    health: { content: 'sceneHealth', dept: /卫生健康|卫健/,
-      townInner: /社会事务办公室|卫生院|卫生办公室/, resource: '卫生健康专项资金' },
-    hrss: { content: 'sceneHrss', dept: /人力资源|人社/,
-      townInner: /人社所|劳动保障/, resource: '就业社保专项资金' },
-    dev: { content: 'sceneDev', dept: /发展改革|发改/, townInner: /经济发展办公室/,
+    health: { content: 'sceneHealth',
+      resource: '卫生健康专项资金' },
+    hrss: { content: 'sceneHrss',
+      resource: '就业社保专项资金' },
+    dev: { content: 'sceneDev',
       resource: '发改专项资金' },
-    tech: { content: 'sceneTech', dept: /技术发展/, townInner: /经济发展办公室/,
+    tech: { content: 'sceneTech',
       resource: '技术发展专项资金' },
-    natres: { content: 'sceneNatres', dept: /自然资源/, townInner: /自然资源所|国土所/,
+    natres: { content: 'sceneNatres',
       resource: '自然资源专项资金' },
-    transport: { content: 'sceneTransport', dept: /交通运输/,
-      townInner: /经济发展办公室|交通管理站|交管站/, resource: '交通专项资金' },
-    agri: { content: 'sceneAgri', dept: /农业农村/, townInner: /农业农村服务中心|农技站/,
+    transport: { content: 'sceneTransport',
+      resource: '交通专项资金' },
+    agri: { content: 'sceneAgri',
       resource: '农业专项资金' },
-    water: { content: 'sceneWater', dept: /水利/, townInner: /水利站/,
+    water: { content: 'sceneWater',
       resource: '水利专项资金' },
-    mee: { content: 'sceneMee', dept: /生态环境/, townInner: /综合行政执法队|环保站|生态环境/,
+    mee: { content: 'sceneMee',
       resource: '生态环境专项资金' },
-    culture: { content: 'sceneCulture', dept: /文化和旅游|文旅/,
-      townInner: /文化站|文旅/, resource: '文旅专项资金' },
-    mem: { content: 'sceneMem', dept: /应急/, townInner: /平安建设办公室|应急/,
+    culture: { content: 'sceneCulture',
+      resource: '文旅专项资金' },
+    mem: { content: 'sceneMem',
       resource: '应急专项资金' },
-    justice: { content: 'sceneJustice', dept: /司法/, townInner: /司法所/,
+    justice: { content: 'sceneJustice',
       resource: '司法专项资金' },
     /* v2 新线（2026-12-25 wang 抽读过关）：政府剩余8+党委8+法检民大，
      * 16 原型（四级×经办/内设正副/部门副/部门正），库在
      * L5-content/scene-v2-*.js 挂 ST.content.sceneV2[line]。 */
-    govOffice: { v2: true, dept: /政府办公室|政务院办公厅|办公厅/, resource: '机关运行经费' },
-    data: { v2: true, dept: /数据|统计/, resource: '数据统计专项资金' },
-    fsr: { v2: true, dept: /金融|国有资产|国资/, resource: '金融国资监管资金' },
-    pub: { v2: true, dept: /公安/, resource: '公安专项资金' },
-    audit: { v2: true, dept: /审计/, resource: '审计专项资金' },
-    tax: { v2: true, dept: /税务/, resource: '税务专项资金' },
-    tobacco: { v2: true, dept: /烟草/, resource: '烟草专卖资金' },
-    power: { v2: true, dept: /电力|电网|供电/, resource: '电网建设资金' },
-    org: { v2: true, sys: 'party', dept: /组织部/, resource: '组织工作经费' },
-    prop: { v2: true, sys: 'party', dept: /宣传部/, resource: '宣传工作经费' },
-    united: { v2: true, sys: 'party', dept: /统战部/, resource: '统战工作经费' },
-    polaff: { v2: true, sys: 'party', dept: /政法委/, resource: '政法工作经费' },
-    office: { v2: true, sys: 'party', dept: /委员会办公室|办公厅/, resource: '机关运行经费' },
-    policy: { v2: true, sys: 'party', dept: /政研|政策研究/, resource: '政研工作经费' },
-    cyber: { v2: true, sys: 'party', dept: /网信/, resource: '网信工作经费' },
-    superv: { v2: true, sys: 'disc', dept: /纪委|监察/, resource: '纪检监察工作经费' },
-    court: { v2: true, sys: 'court', dept: /法院/, resource: '审判业务经费' },
-    proc: { v2: true, sys: 'procuratorate', dept: /检察院/, resource: '检察业务经费' },
-    npc: { v2: true, sys: 'peoplecongress', dept: /民大/, resource: '民大工作经费' }
+    govOffice: { v2: true, resource: '机关运行经费' },
+    data: { v2: true, resource: '数据统计专项资金' },
+    fsr: { v2: true, resource: '金融国资监管资金' },
+    pub: { v2: true, resource: '公安专项资金' },
+    audit: { v2: true, resource: '审计专项资金' },
+    tax: { v2: true, resource: '税务专项资金' },
+    tobacco: { v2: true, resource: '烟草专卖资金' },
+    power: { v2: true, resource: '电网建设资金' },
+    org: { v2: true, sys: 'party', resource: '组织工作经费' },
+    prop: { v2: true, sys: 'party', resource: '宣传工作经费' },
+    united: { v2: true, sys: 'party', resource: '统战工作经费' },
+    polaff: { v2: true, sys: 'party', resource: '政法工作经费' },
+    office: { v2: true, sys: 'party', resource: '机关运行经费' },
+    policy: { v2: true, sys: 'party', resource: '政研工作经费' },
+    cyber: { v2: true, sys: 'party', resource: '网信工作经费' },
+    superv: { v2: true, sys: 'disc', resource: '纪检监察工作经费' },
+    court: { v2: true, sys: 'court', resource: '审判业务经费' },
+    proc: { v2: true, sys: 'procuratorate', resource: '检察业务经费' },
+    npc: { v2: true, sys: 'peoplecongress', resource: '民大工作经费' }
   };
+  /* 乡镇内设对口词表（专有词表，不用正则）：内设名 -> 对口条线。
+   * 仅座位池库未加载时作部门线回落；共享内设名对应多线，
+   * 无 line 时只认民政历史口径（见 scenePrototypeFor）。 */
+  var TOWN_INNER_LINES = {
+    '社会事务办公室': ['mca', 'health'],
+    '经济发展办公室': ['fin', 'housing', 'dev', 'tech', 'transport'],
+    '村镇建设办公室': ['housing'], '建设办公室': ['housing'],
+    '中心校': ['edu'], '教育办公室': ['edu'],
+    '卫生院': ['health'], '卫生办公室': ['health'],
+    '人社所': ['hrss'], '劳动保障所': ['hrss'], '劳动保障服务中心': ['hrss'],
+    '自然资源所': ['natres'], '国土所': ['natres'],
+    '交通管理站': ['transport'], '交管站': ['transport'],
+    '农业农村服务中心': ['agri'], '农技站': ['agri'],
+    '水利站': ['water'],
+    '综合行政执法队': ['mee'], '环保站': ['mee'],
+    '文化站': ['culture'],
+    '平安建设办公室': ['mem'], '应急办公室': ['mem'],
+    '司法所': ['justice']
+  };
+  /* 部门名 -> 条线：走 institutions 专有词表（line id 枚举 +
+   * deptName 显式映射），座位 line 与词表判定不一致不接管。 */
+  function deptLineOf(name) {
+    var I = ST.cfg && ST.cfg.institutions;
+    return I && I.lineOf ? I.lineOf(name) : null;
+  }
   function sceneLibFor(line) {
     var reg = SCENE_LINES[line];
     if (!reg || !ST.content) return null;
@@ -364,13 +390,24 @@
     '主任', '所长', '站长', '校长'];
 
   function titleKeyOf(profile) {
-    var title = String(profile.title || '')
-      .replace(/（[^）]*）/g, '').replace(/^(常务|第一)/, '').trim();
+    var title = String(profile.title || '');
+    /* 去括号注与常务/第一前缀：字符串操作，不用正则。 */
+    var open = title.indexOf('（');
+    while (open >= 0) {
+      var close = title.indexOf('）', open);
+      if (close < 0) break;
+      title = title.slice(0, open) + title.slice(close + 1);
+      open = title.indexOf('（');
+    }
+    ['常务', '第一'].forEach(function (pre) {
+      if (title.indexOf(pre) === 0) title = title.slice(pre.length);
+    });
+    title = title.trim();
     if (!title) return null;
     for (var i = 0; i < STAFF_TITLES.length; i++)
       if (title === STAFF_TITLES[i] ||
           title.slice(-STAFF_TITLES[i].length) === STAFF_TITLES[i] &&
-          /科员$/.test(title)) return 'staff';
+          title.slice(-2) === '科员') return 'staff';
     for (var j = 0; j < TITLE_SUFFIXES.length; j++) {
       var suf = TITLE_SUFFIXES[j];
       if (title.slice(-suf.length) === suf) return suf;
@@ -394,7 +431,7 @@
       if (!lib || sharedProto) return;
       sharedProto = (lib.prototypes || []).filter(function (x) {
         return x.key === band + '-' + role;
-      })[0] || (/^inner/.test(role) ? (lib.prototypes || []).filter(function (x) {
+      })[0] || ((role === 'innerChief' || role === 'innerVice') ? (lib.prototypes || []).filter(function (x) {
         return x.key === band + '-inner';
       })[0] : null) || null;
     });
@@ -464,39 +501,45 @@
        * 未加载时的部门线回落，只认该线乡镇内设对口名。 */
       if (profile.platform && profile.platform !== 'township') return null;
       var inner = profile.inner || '';
+      var innerLines = TOWN_INNER_LINES[inner] || [];
       if (profile.line && SCENE_LINES[profile.line] &&
-          SCENE_LINES[profile.line].townInner &&
-          SCENE_LINES[profile.line].townInner.test(inner) &&
+          innerLines.indexOf(profile.line) >= 0 &&
           sceneLibFor(profile.line)) line = profile.line;
       /* 共享内设名（经济发展办=财政/住建、社会事务办=民政/卫生）
        * 无 line 时只认民政历史口径，通用乡镇座位不被条线库吞掉。 */
-      var lines = line ? [] : ['mca'];
-      for (var li = 0; li < lines.length; li++) {
-        var reg = SCENE_LINES[lines[li]];
-        if (reg.townInner && reg.townInner.test(inner) &&
-            sceneLibFor(lines[li])) { line = lines[li]; break; }
-      }
+      if (!line && innerLines.indexOf('mca') >= 0 && sceneLibFor('mca'))
+        line = 'mca';
       if (!line) return null;
     } else {
       line = profile.line;
       var reg2 = SCENE_LINES[line];
       if (!reg2 || !sceneLibFor(line)) return null;
-      if (!reg2.dept.test(profile.deptName || profile.dept || ''))
+      if (deptLineOf(profile.deptName || profile.dept || '') !== line)
         return null;
     }
     var tkey = titleKeyOf(profile);
     if (!tkey || !table[tkey]) return null;
+    /* 民大专工委主任/副主任是内设岗（kind=inner，posts.js sysPosts），
+     * 标题映射却给 chief/deputy：主任会错配常委会主任池、副主任被
+     * kind 门挡住取不到池。内设主任/副主任按内设正副角色取池
+     * （city-innerChief=民大05、city-innerVice=民大04），不串池。 */
+    var roleOverride = null;
+    if (line === 'npc' && profile.kind === 'inner' &&
+        (tkey === '主任' || tkey === '副主任'))
+      roleOverride = tkey === '主任' ? 'innerChief' : 'innerVice';
     /* kind 一致性：标题与岗位类别冲突（如内设岗挂局长名）不接管。 */
     var kind = profile.kind;
-    if (kind) {
+    if (kind && !roleOverride) {
       var want = tkey === 'staff' ? ['staff', 'clerk'] :
-        /^副(局长|厅长|部长|主任|院长|检察长|审计长|书记|总经理|经理)$/.test(tkey) ? ['deputy', 'exec'] :
-        /^(局长|厅长|部长|院长|检察长|审计长|书记|总经理|经理)$/.test(tkey) ? ['chief', 'chair'] :
-        /^(主任|所长|站长|校长)$/.test(tkey) ? ['chief', 'inner'] :
+        ['副局长','副厅长','副部长','副主任','副院长','副检察长','副审计长',
+         '副书记','副总经理','副经理'].indexOf(tkey) >= 0 ? ['deputy', 'exec'] :
+        ['局长','厅长','部长','院长','检察长','审计长','书记','总经理',
+         '经理'].indexOf(tkey) >= 0 ? ['chief', 'chair'] :
+        ['主任','所长','站长','校长'].indexOf(tkey) >= 0 ? ['chief', 'inner'] :
         ['inner'];
       if (want.indexOf(kind) < 0) return null;
     }
-    var role = table[tkey];
+    var role = roleOverride || table[tkey];
     var lib = sceneLibFor(line);
     if (!lib || !lib.prototypes) return null;
     var proto = null;
@@ -504,7 +547,7 @@
       /* v2 原型 key=<band>-<role>，内设正副已合并一池。 */
       proto = lib.prototypes.filter(function (p) {
         return p.key === band + '-' + role;
-      })[0] || (/^inner/.test(role) ? lib.prototypes.filter(function (p) {
+      })[0] || ((role === 'innerChief' || role === 'innerVice') ? lib.prototypes.filter(function (p) {
         return p.key === band + '-inner';
       })[0] : null) || null;
       if (!proto) return null;
@@ -514,7 +557,7 @@
     }
     var key = protoKeyFor(line, band, role);
     proto = lib.prototypes.filter(function (p) { return p.key === key; })[0];
-    if (/^inner/.test(role) && !proto) {
+    if ((role === 'innerChief' || role === 'innerVice') && !proto) {
       /* 已接线16线内设正副合并池（2026-12-25 wang：科室只是名字、
        * 配比不同，不严格区分事情）：同 band 全部内设原型
        * （副科/正科/副处/正处/副司/正司）场景并一池抽件，
@@ -527,8 +570,9 @@
            'division-deputy', 'bureau', 'bureau-deputy'];
       var pooled = [], names = [];
       lib.prototypes.forEach(function (p) {
-        var m = p.key.match(new RegExp('^' + band + '-' + line + '-(.+)$'));
-        if (m && innerRoles.indexOf(m[1]) >= 0) {
+        var prefix = band + '-' + line + '-';
+        var suffix = p.key.indexOf(prefix) === 0 ? p.key.slice(prefix.length) : null;
+        if (suffix && innerRoles.indexOf(suffix) >= 0) {
           names.push(p.name);
           p.scenes.forEach(function (sc, i) {
             pooled.push({ scene: sc, srcKey: p.key, no: i + 1 });
@@ -1260,7 +1304,7 @@
         return dualProto(govDeputyProtoFor(kind, lines),
           standingProtoFor(kind, 'generic'),
           role === 'exec' ? '常务副职' : '常委副职', '常委');
-      if (/^vice/.test(role))
+      if (String(role).indexOf('vice') === 0)
         return dualProto(govDeputyProtoFor(kind, lines),
           lines.length ? lineChiefProto(lines[0], kind) : null,
           '政府副职', '分管条线');
@@ -1295,7 +1339,7 @@
       }
       if (crole === 'chairman') return localProto('teams-central', 'secretary');
       if (crole === 'premier') return localProto('teams-central', 'premier');
-      if (/^vp/.test(crole)) {
+      if (String(crole).indexOf('vp') === 0) {
         var vpLines = { vp1: ['dev', 'fin', 'fsr', 'tax', 'mem', 'audit'],
           vp2: ['tech', 'power', 'data', 'housing', 'transport'],
           vp3: ['agri', 'water', 'natres', 'mee', 'tobacco'],

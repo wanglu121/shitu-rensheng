@@ -194,8 +194,12 @@ SEEDS.forEach(seed => {
   ok(cats['县民政局长'].indexOf('meeting') >= 0, '县民政局长每月有会议');
   ok(cats['市民政局长'].indexOf('meeting') >= 0, '市民政局长每月有会议');
   ok(cats['市纪委副书记'].indexOf('meeting') >= 0, '市纪委副书记每月有会议');
-  ok(new Set(SEATS.map(x => cats[x.tag].join('+'))).size >= 2,
-    '不同画像的清单分类集合必须分化（当前 ' + SEATS.map(x => x.tag + '=[' + cats[x.tag].join(',') + ']').join(' | ') + '）');
+  /* 定额全办后各负责人座位都有会议+条线+状态+交接，分类集合
+   * 不再分化（2026-12-28 词表化后纪委全称座位也正确接管）；
+   * 分化由上方池/来源集合断言覆盖，此处只核分类齐全。 */
+  ok(SEATS.every(x => cats[x.tag].indexOf('meeting') >= 0 &&
+      cats[x.tag].indexOf('line') >= 0),
+    '各画像清单分类应含会议与条线（当前 ' + SEATS.map(x => x.tag + '=[' + cats[x.tag].join(',') + ']').join(' | ') + '）');
 
   /* G：定额（2026-12-25 wang 纠正）：4+4只副国及以上，部委
    * 司长老规矩6+1总格7，与县局主官同。 */

@@ -41,14 +41,12 @@
     return { base: C.yearEnd.deptBase.govGeneral || 35000, hit: 'fallback' };
   };
   function deptKeyOf(s) {
-    var d = (s.post && s.post.deptName) || '';
-    /* 注意：「人民政府办公室」里「民」+「政」连在一起，裸测 /民政/ 会误命中，
-     * 所以这里一律要求后面跟「局/厅/委员会/部」等部门后缀。 */
-    if (/财政(局|厅|委员会|部)/.test(d)) return 'finance';
-    if (/公安(局|厅|部)/.test(d)) return 'police';
-    if (/(教育和体育|教体|教工委)/.test(d) && !/人民政府/.test(d)) return 'education';
-    if (/民政(局|厅|部|委员会)/.test(d)) return 'civilAffairs';
-    return 'govGeneral';
+    /* 部门名 -> 条线走 institutions 专有词表（最长词条命中，
+     * 「人民政府办公室」判 govOffice 不误命中民政）。 */
+    var I = ST.cfg && ST.cfg.institutions;
+    var line = I && I.lineOf ? I.lineOf((s.post && s.post.deptName) || '') : null;
+    return { fin: 'finance', pub: 'police', edu: 'education',
+      mca: 'civilAffairs' }[line] || 'govGeneral';
   }
   SAL.deptKeyOf = deptKeyOf;
 
