@@ -74,14 +74,14 @@ const county = { band: 'county', place: '青山县' };
   const proto = MC.scenePrototypeFor(ctx.profile);
   ok(proto && proto.v2 && proto.line === 'court', '法院 v2 命中 ' + (proto && proto.key));
 }
-/* 内设合并池：市财政副科长与科长同池且池>60 */
+/* 五角色拆映射：市财政副科长innerVice/科长innerChief，无专池回退旧合并池供给 */
 {
   const mk = title => MC.seatProfileFor(
     { line: 'fin', band: 'city', kind: 'inner', scope: 'inner',
       sys: 'gov', title: title, deptName: '临湖市财政局' });
   const a = MC.scenePrototypeFor(mk('副科长'));
   const b = MC.scenePrototypeFor(mk('科长'));
-  ok(a && b && a.key === b.key, '内设正副同池 ' + (a && a.key));
+  ok(a && b && a.key === 'city-fin-innerVice' && b.key === 'city-fin-innerChief', '内设正副拆池 ' + (a && a.key) + '/' + (b && b.key));
   ok(a.scenes.length >= 120, '内设合并池≥120 实得' + a.scenes.length);
 }
 /* 县委书记：6+2，县班子座位池书记原型接管定额供给（不混供） */
@@ -140,15 +140,41 @@ const county = { band: 'county', place: '青山县' };
 
 /* 投入账上屏（旧16线投资类）+ 共享池并入 */
 {
-  /* 县财政局长池已入源审改件（正文自带投入账，不叠推算 investAbs），
-   * 旧线推算投入账改用未审改的县农业农村局长池验。 */
+  /* 县住建局长池2026-12-27已入源审改件（4920批，27池1620件整池
+   * 替换）：本线60件全带条件字段、正文自带数字，不叠推算
+   * investAbs（matter-scene ensureSceneSupply 只给无条件旧件算
+   * 推算投入账，避免两套数字打架）。先验住建新池这一口径，
+   * 再用仍未审改的县教育体育局长池验旧线推算投入账；
+   * 教育池入源审改时同样迁移到下一个未审改县正职池。 */
+  const hctx = mkState(
+    { line: 'housing', band: 'county', kind: 'chief', scope: 'department',
+      sys: 'gov', title: '局长', deptName: '青山县住房和城乡建设局' },
+    Object.assign({}, county, { deptName: '青山县住房和城乡建设局', title: '局长', kind: 'chief' }));
+  const hproto = MC.scenePrototypeFor(hctx.profile);
+  ok(hproto.scenes.length >= 120, '住建池含共享96件 实得' + hproto.scenes.length);
+  eq(MC.sharedPoolSize('county', 'chief'), 96, '共享池县正职96件');
+  const hown = hproto.scenes.filter(e => !e.shared);
+  eq(hown.length, 60, '住建县局长本线60件 实得' + hown.length);
+  ok(hown.every(e => (e.scene || e)[3]),
+    '住建新池本线60件全带条件字段');
+  let hInvest = 0;
+  for (let m = 3; m <= 14; m++) {
+    hctx.core.month = m; hctx.core.supplyKey = null;
+    hctx.s.date = { y: 2, m: ((m - 1) % 12) + 1 };
+    agendaOf(hctx).matters.forEach(mt => {
+      (mt.options || []).forEach(o => {
+        if (o.panelEffect && o.panelEffect.investAbs) hInvest++;
+      });
+      mt.status = 'closed';
+    });
+  }
+  eq(hInvest, 0, '住建新池不叠推算investAbs 实得' + hInvest);
   const ctx = mkState(
-    { line: 'agri', band: 'county', kind: 'chief', scope: 'department',
-      sys: 'gov', title: '局长', deptName: '青山县农业农村局' },
-    Object.assign({}, county, { deptName: '青山县农业农村局', title: '局长', kind: 'chief' }));
+    { line: 'edu', band: 'county', kind: 'chief', scope: 'department',
+      sys: 'gov', title: '局长', deptName: '青山县教育体育局' },
+    Object.assign({}, county, { deptName: '青山县教育体育局', title: '局长', kind: 'chief' }));
   const proto = MC.scenePrototypeFor(ctx.profile);
   ok(proto.scenes.length >= 120, '旧线池含共享96件 实得' + proto.scenes.length);
-  eq(MC.sharedPoolSize('county', 'chief'), 96, '共享池县正职96件');
   let investSeen = 0;
   for (let m = 3; m <= 14 && !investSeen; m++) {
     ctx.core.month = m; ctx.core.supplyKey = null;

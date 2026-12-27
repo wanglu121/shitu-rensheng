@@ -86,15 +86,42 @@ eq(titleCount('street', 'team', /^统战委员/), 24, '街道统战委员专属2
 eq(titleCount('street', 'team', /^派出所所长/), 24, '街道派出所所长专属24件');
 eq(titleCount('teams-central', 'councilor', /^政务院秘书长/), 60,
   '政务院秘书长专属60件');
-/* 新v2正职池扩：19线正职原型各30件（2026-12-25 扩库降重复） */
+/* 新v2正职池扩：19线正职原型各48件（2026-12-25 扩库降重复）；
+ * 金融15+审计22池入源（2026-12-27）后 fsr 市/中央正职、audit
+ * 县/市/中央正职为60件定版池，其余正职仍48件旧池。 */
+var CHIEF60 = { 'fsr/city-chief': 1, 'fsr/central-chief': 1,
+  'audit/county-chief': 1, 'audit/city-chief': 1, 'audit/central-chief': 1 };
 ['govOffice','data','fsr','pub','audit','tax','tobacco','power','org',
  'prop','united','polaff','office','policy','cyber','superv','court',
  'proc','npc'].forEach(function (line) {
   ST.content.sceneV2[line].prototypes.forEach(function (p) {
     if (/-chief$/.test(p.key))
-      eq(p.scenes.length, 48, line + '/' + p.key + ' 正职池48件');
+      eq(p.scenes.length, CHIEF60[line + '/' + p.key] ? 60 : 48, line + '/' + p.key + ' 正职池件数');
   });
 });
+/* 金融/审计五角色入源原型表：innerVice/innerChief 拆池，省/中央
+ * 内设两档并一原型120件，未入源 band（fsr县、fsr/audit省副正职）
+ * 保留旧池件数。 */
+eq(ST.content.sceneV2.fsr.prototypes.map(function (p) {
+  return [p.key, p.scenes.length];
+}), [['county-staff',27],['county-inner',27],['county-deputy',27],
+  ['county-chief',48],['city-staff',60],['city-innerVice',60],
+  ['city-innerChief',60],['city-deputy',60],['city-chief',60],
+  ['province-staff',60],['province-innerVice',120],
+  ['province-innerChief',120],['province-deputy',27],
+  ['province-chief',48],['central-staff',60],['central-innerVice',120],
+  ['central-innerChief',120],['central-deputy',60],['central-chief',60]],
+  'fsr 19原型1224件');
+eq(ST.content.sceneV2.audit.prototypes.map(function (p) {
+  return [p.key, p.scenes.length];
+}), [['county-staff',60],['county-innerVice',60],['county-innerChief',60],
+  ['county-deputy',60],['county-chief',60],['city-staff',60],
+  ['city-innerVice',60],['city-innerChief',60],['city-deputy',60],
+  ['city-chief',60],['province-staff',60],['province-innerVice',120],
+  ['province-innerChief',120],['province-deputy',27],
+  ['province-chief',48],['central-staff',60],['central-innerVice',120],
+  ['central-innerChief',120],['central-deputy',60],['central-chief',60]],
+  'audit 20原型1395件');
 
 /* ---- 落岗 helper ---- */
 function landCandidate(seed, spec) {
@@ -332,10 +359,10 @@ streetSecAgenda.filter(function (m) {
       '街道书记主池只抽书记件，实得「' + m.title + '」');
   });
 agendaCheck('街道科员', landPost(POST_SEATS[9][2], 0, 7202), 'street/staff');
-agendaCheck('县委书记', landPost(POST_SEATS[10][2], 6, 7203), ['teams-county/secretary', 'npc/county-chief']);
-agendaCheck('副县长', landPost(POST_SEATS[14][2], 5, 7204), ['teams-county/gov-deputy', 'mem/county-mem-chief']);
+agendaCheck('县委书记', landPost(POST_SEATS[10][2], 6, 7203), ['teams-county/secretary', 'npc/county-chief', 'shared/county-chief']);
+agendaCheck('副县长', landPost(POST_SEATS[14][2], 5, 7204), ['teams-county/gov-deputy', 'mem/county-mem-chief', 'shared/county-chief']);
 var orgAgenda = agendaCheck('县组织部长', landPost(POST_SEATS[15][2], 5, 7205),
-  ['org/county-chief', 'teams-county/standing']);
+  ['org/county-chief', 'teams-county/standing', 'shared/county-chief']);
 orgAgenda.filter(function (m) {
   return m.channel === 'scene-lib' && m.sceneLib.proto === 'standing';
 }).forEach(function (m) {
@@ -345,7 +372,7 @@ orgAgenda.filter(function (m) {
 var propAgenda = agendaCheck('县宣传部长',
   landPost(P('county', 'party', 'chief', '部长', '青山县委宣传部',
     { standing: true }), 5, 7211),
-  ['prop/county-chief', 'teams-county/standing']);
+  ['prop/county-chief', 'teams-county/standing', 'shared/county-chief']);
 propAgenda.filter(function (m) {
   return m.channel === 'scene-lib' && m.sceneLib.proto === 'standing';
 }).forEach(function (m) {
@@ -355,7 +382,7 @@ propAgenda.filter(function (m) {
 var agriViceAgenda = agendaCheck('分管农业副县长',
   landPost(P('county', 'gov', 'deputy', '副县长', '青山县人民政府',
     { areas: ['农业农村与水利'] }), 5, 7212),
-  ['teams-county/gov-deputy', 'agri/county-agri-chief']);
+  ['teams-county/gov-deputy', 'agri/county-agri-chief', 'shared/county-chief']);
 agriViceAgenda.filter(function (m) {
   return m.channel === 'scene-lib' && m.sceneLib.proto === 'gov-deputy';
 }).forEach(function (m) {
@@ -370,7 +397,7 @@ agendaCheck('高配市委常委兼县委书记',
     7, 7213),
   ['teams-county/secretary', 'teams-city/standing']);
 var secGenAgenda = agendaCheck('政务院秘书长', landPost(POST_SEATS[31][2], 11, 7214),
-  ['teams-central/councilor', 'govOffice/central-chief']);
+  ['teams-central/councilor', 'govOffice/central-chief', 'shared/central-chief']);
 secGenAgenda.filter(function (m) {
   return m.channel === 'scene-lib' && m.sceneLib.proto === 'councilor';
 }).forEach(function (m) {
@@ -378,7 +405,7 @@ secGenAgenda.filter(function (m) {
     .test(m.title), '政务院秘书长不抽政法口件，实得「' + m.title + '」');
 });
 agendaCheck('市长', landPost(POST_SEATS[20][2], 8, 7206), 'teams-city/gov-chief');
-agendaCheck('省委书记', landPost(POST_SEATS[23][2], 10, 7207), ['teams-province/secretary', 'npc/province-chief']);
+agendaCheck('省委书记', landPost(POST_SEATS[23][2], 10, 7207), ['teams-province/secretary', 'npc/province-chief', 'shared/province-chief']);
 agendaCheck('副总理', landPost(POST_SEATS[29][2], 11, 7208), 'teams-central/vice-premier');
 /* 副总理四席按正文分口路由：改造前两批（源件13–48）每件只进一席，
  * 试点名单/人选意见/经济形势等通用标题不得四席通吃。 */

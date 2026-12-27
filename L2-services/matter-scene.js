@@ -321,22 +321,23 @@
    * town-staff/town-social-chief，旧档已用账不改名）。 */
   var TITLE_TO_ROLE = {
     town: { staff: 'staff', '主任': 'chief', '所长': 'chief', '站长': 'chief', '校长': 'chief' },
-    county: { staff: 'staff', '股长': 'inner',
+    county: { staff: 'staff', '股长': 'innerChief',
       '副局长': 'deputy', '局长': 'chief', '副主任': 'deputy', '主任': 'chief' },
-    city: { staff: 'staff', '副科长': 'inner',
-      '科长': 'inner', '副局长': 'deputy', '局长': 'chief',
+    city: { staff: 'staff', '副科长': 'innerVice',
+      '科长': 'innerChief', '副局长': 'deputy', '局长': 'chief',
       '副主任': 'deputy', '主任': 'chief' },
     province: { staff: 'staff',
-      '副科长': 'inner', '科长': 'inner',
-      '副处长': 'inner', '处长': 'inner',
+      '副科长': 'innerVice', '科长': 'innerChief',
+      '副处长': 'innerVice', '处长': 'innerChief',
       '副厅长': 'deputy', '厅长': 'chief',
       '副主任': 'deputy', '主任': 'chief' },
     central: { staff: 'staff',
-      '副科长': 'inner', '科长': 'inner',
-      '副处长': 'inner', '处长': 'inner',
-      '副司长': 'inner', '司长': 'inner',
+      '副科长': 'innerVice', '科长': 'innerChief',
+      '副处长': 'innerVice', '处长': 'innerChief',
+      '副司长': 'innerVice', '司长': 'innerChief',
       '副部长': 'deputy', '部长': 'chief',
-      '副主任': 'deputy', '主任': 'chief', '副局长': 'deputy', '局长': 'chief' }
+      '副主任': 'deputy', '主任': 'chief', '副局长': 'deputy', '局长': 'chief',
+      '副审计长': 'deputy', '审计长': 'chief' }
   };
   /* 法检/纪检/企业化线主官副职称谓（院长/检察长/纪委书记/经理）。 */
   ['county','city','province','central'].forEach(function (b) {
@@ -346,7 +347,7 @@
     t['副书记'] = 'deputy'; t['书记'] = 'chief';
     t['副总经理'] = 'deputy'; t['总经理'] = 'chief';
     t['副经理'] = 'deputy'; t['经理'] = 'chief';
-    t['副股长'] = 'inner';
+    t['副股长'] = 'innerVice';
     t['副部长'] = 'deputy'; t['部长'] = 'chief';
   });
   function protoKeyFor(line, band, role) {
@@ -356,9 +357,9 @@
   }
   var STAFF_TITLES = ['科员', '四级主任科员', '二级主任科员', '主任科员'];
   /* 长后缀先匹配，避免副局长被局长吞掉。 */
-  var TITLE_SUFFIXES = ['副总经理', '副检察长', '副科长', '副处长',
+  var TITLE_SUFFIXES = ['副总经理', '副检察长', '副审计长', '副科长', '副处长',
     '副司长', '副局长', '副厅长', '副部长', '副主任', '副院长',
-    '副书记', '副经理', '副股长', '总经理', '检察长', '科长', '处长',
+    '副书记', '副经理', '副股长', '总经理', '检察长', '审计长', '科长', '处长',
     '司长', '局长', '厅长', '部长', '院长', '书记', '经理', '股长',
     '主任', '所长', '站长', '校长'];
 
@@ -393,7 +394,9 @@
       if (!lib || sharedProto) return;
       sharedProto = (lib.prototypes || []).filter(function (x) {
         return x.key === band + '-' + role;
-      })[0] || null;
+      })[0] || (/^inner/.test(role) ? (lib.prototypes || []).filter(function (x) {
+        return x.key === band + '-inner';
+      })[0] : null) || null;
     });
     if (!sharedProto) return proto;
     var sp = Object.create(sharedProto);
@@ -487,8 +490,8 @@
     var kind = profile.kind;
     if (kind) {
       var want = tkey === 'staff' ? ['staff', 'clerk'] :
-        /^副(局长|厅长|部长|主任|院长|检察长|书记|总经理|经理)$/.test(tkey) ? ['deputy', 'exec'] :
-        /^(局长|厅长|部长|院长|检察长|书记|总经理|经理)$/.test(tkey) ? ['chief', 'chair'] :
+        /^副(局长|厅长|部长|主任|院长|检察长|审计长|书记|总经理|经理)$/.test(tkey) ? ['deputy', 'exec'] :
+        /^(局长|厅长|部长|院长|检察长|审计长|书记|总经理|经理)$/.test(tkey) ? ['chief', 'chair'] :
         /^(主任|所长|站长|校长)$/.test(tkey) ? ['chief', 'inner'] :
         ['inner'];
       if (want.indexOf(kind) < 0) return null;
@@ -501,7 +504,9 @@
       /* v2 原型 key=<band>-<role>，内设正副已合并一池。 */
       proto = lib.prototypes.filter(function (p) {
         return p.key === band + '-' + role;
-      })[0] || null;
+      })[0] || (/^inner/.test(role) ? lib.prototypes.filter(function (p) {
+        return p.key === band + '-inner';
+      })[0] : null) || null;
       if (!proto) return null;
       proto = Object.create(proto);
       proto.line = line; proto.v2 = true;
@@ -509,13 +514,17 @@
     }
     var key = protoKeyFor(line, band, role);
     proto = lib.prototypes.filter(function (p) { return p.key === key; })[0];
-    if (role === 'inner') {
+    if (/^inner/.test(role) && !proto) {
       /* 已接线16线内设正副合并池（2026-12-25 wang：科室只是名字、
        * 配比不同，不严格区分事情）：同 band 全部内设原型
        * （副科/正科/副处/正处/副司/正司）场景并一池抽件，
        * seedId 带源原型不撞号。 */
-      var innerRoles = ['inner', 'inner-deputy', 'division',
-        'division-deputy', 'bureau', 'bureau-deputy'];
+      /* 五角色拆映射(2026-12-26 wang定): innerVice/innerChief有专池走专池;
+       * 无专池回退旧合并池不打断供给; chief回退不混入vice专池件。 */
+      var innerRoles = role === 'innerChief'
+        ? ['inner', 'innerChief', 'division', 'bureau']
+        : ['inner', 'inner-deputy', 'division',
+           'division-deputy', 'bureau', 'bureau-deputy'];
       var pooled = [], names = [];
       lib.prototypes.forEach(function (p) {
         var m = p.key.match(new RegExp('^' + band + '-' + line + '-(.+)$'));
@@ -527,7 +536,7 @@
         }
       });
       if (pooled.length) {
-        return withSharedPool({ key: band + '-' + line + '-inner',
+        return withSharedPool({ key: band + '-' + line + '-' + role,
           name: names.join('/'), band: band, line: line, scenes: pooled,
           pooledInner: true }, band, role);
       }

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /* _dev/scene-lib-v2/build-v2.js
  * 新场景库建库：解析本目录 25 个 *.md（wang 抽读过关的样本扩库），
- * 硬校验后生成 L5-content/scene-v2-{gov,party,organ,local}.js。
+ * 硬校验后生成 L5-content/scene-v2-{gov,gov2,party,organ,local,shared}.js。
+ * gov2 单独拆 fsr+audit（2026-12-27：两线五角色入源后 gov 达 6.03MB，
+ * 推送 413 超限；拆后 gov 约 2.3MB、gov2 约 3.8MB，挂载与件数不变）。
  * 挂载：ST.content.sceneV2 = { lineId: { prototypes: [
  *   { key, name, band, role, scenes: [[标题, 正文, [[选项, 回执]×4], 条件, 效应], ...] }
  * ] } }，部门条线 lineId 用游戏 36 线 id；乡镇/街道/各级班子/中央
@@ -21,7 +23,12 @@ const OUT_DIR = path.join(__dirname, '..', '..', 'L5-content');
  * （顺序即 ## 标题顺序，逐槽核对标题关键词）；scenesPer 为每原型
  * 硬件数（座位池扩库后按定额口径：科员月4、负责人月6+1会议、
  * 班子月6+2会议，件数撑月数见 matter-scene.js 供给账）。
- * line:       县/市/省/中央 × 经办/内设正副职/部门副职各 27 件、部门正职 48 件（2026-12-25 全座位验重复扩库）
+ * line:       县/市/省/中央 × 经办/内设正副职/部门副职各 27 件、部门正职 48 件（2026-12-25 全座位验重复扩库）；
+ *             已入源五角色池的线（fsr/audit，2026-12-27 金融15+审计22池入源）按 bandRoles
+ *             拆内设副职 innerVice/内设正职 innerChief，省/中央内设两档（副科+副处、
+ *             科长+处长，中央副处+副司、处长+司长）同角色并一原型 120 件，运行时
+ *             matter-scene 按 band-innerVice/innerChief 单 key 取池；未入源 band 保留
+ *             内设正副职合并池 inner（运行时回退）。scenesPer 逐原型件数与槽位同序。
  * enterprise: 县/市/省/中央 × 副职 30 件/正职 48 件（power/tobacco 无经办与内设）
  * shared:     县/市/省/中央 × 经办/内设正副职/部门副职/部门正职各 96 件
  * local:      科员/各办中心主任副主任/委员会成员（township 120/120/480，
@@ -33,9 +40,19 @@ const FILES = [
   // gov
   { file: 'govOffice.md', expanded: true, lineId: 'govOffice', group: 'gov', kind: 'line' },
   { file: 'data.md', expanded: true, lineId: 'data', group: 'gov', kind: 'line' },
-  { file: 'fsr.md', expanded: true, lineId: 'fsr', group: 'gov', kind: 'line' },
+  { file: 'fsr.md', expanded: true, lineId: 'fsr', group: 'gov2', kind: 'line',
+    bandRoles: { county: ['staff', 'inner', 'deputy', 'chief'],
+      city: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
+      province: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
+      central: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'] },
+    scenesPer: [27,27,27,48, 60,60,60,60,60, 60,120,120,27,48, 60,120,120,60,60] },
   { file: 'pub.md', expanded: true, lineId: 'pub', group: 'gov', kind: 'line' },
-  { file: 'audit.md', expanded: true, lineId: 'audit', group: 'gov', kind: 'line' },
+  { file: 'audit.md', expanded: true, lineId: 'audit', group: 'gov2', kind: 'line',
+    bandRoles: { county: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
+      city: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
+      province: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
+      central: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'] },
+    scenesPer: [60,60,60,60,60, 60,60,60,60,60, 60,120,120,27,48, 60,120,120,60,60] },
   { file: 'tax.md', expanded: true, lineId: 'tax', group: 'gov', kind: 'line' },
   { file: 'tobacco.md', lineId: 'tobacco', group: 'gov', kind: 'enterprise' },
   { file: 'power.md', lineId: 'power', group: 'gov', kind: 'enterprise' },
@@ -70,6 +87,8 @@ const BAND_KW = { county: /县/, city: /市/, province: /省/, central: /中央|
 const ROLE_KW = {
   staff: (h) => /经办/.test(h),
   inner: (h) => /内设正副职/.test(h),
+  innerVice: (h) => /内设副职/.test(h),
+  innerChief: (h) => /内设正职/.test(h),
   deputy: (h) => /副职/.test(h) && !/内设/.test(h),
   chief: (h) => /正职/.test(h) && !/内设/.test(h),
 };
@@ -77,12 +96,14 @@ const ROLE_KW = {
 // 返回该 kind 的原型槽位表：[{key, band, role, scenesPer, headingOk(heading)}]
 function slotsFor(spec) {
   if (spec.kind === 'line' || spec.kind === 'enterprise') {
-    const roles = spec.kind === 'line' ? ['staff', 'inner', 'deputy', 'chief'] : ['deputy', 'chief'];
     const slots = [];
     for (const band of BANDS) {
+      const roles = spec.kind === 'line'
+        ? ((spec.bandRoles && spec.bandRoles[band]) || ['staff', 'inner', 'deputy', 'chief'])
+        : ['deputy', 'chief'];
       for (const role of roles) {
         slots.push({
-          key: `${band}-${role}`, band, role, scenesPer: spec.kind === 'enterprise' ? (role === 'chief' ? 48 : 30) : (role === 'chief' ? 48 : 27),
+          key: `${band}-${role}`, band, role, scenesPer: Array.isArray(spec.scenesPer) ? spec.scenesPer[slots.length] : (spec.kind === 'enterprise' ? (role === 'chief' ? 48 : 30) : (role === 'chief' ? 48 : 27)),
           headingOk: spec.kind === 'line'
             ? (h) => BAND_KW[band].test(h) && ROLE_KW[role](h)
             : (h) => BAND_KW[band].test(h) && (role === 'deputy' ? /副/.test(h) : !/副/.test(h)),
@@ -364,7 +385,7 @@ function main() {
     process.exit(1);
   }
 
-  const groups = ['gov', 'party', 'organ', 'local', 'shared'];
+  const groups = ['gov', 'gov2', 'party', 'organ', 'local', 'shared'];
   for (const group of groups) {
     const specs = FILES.filter((s) => s.group === group);
     const protoCount = specs.reduce((n, s) => n + parsed.get(s.lineId).prototypes.length, 0);
