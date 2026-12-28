@@ -215,8 +215,15 @@
     if (sys === 'gov' && dept === '政务院' && title === '总理') return 'premier';
     if (sys === 'gov' && title === '副总理')
       return 'vp' + (no >= 1 && no <= 4 ? no : 1);
-    if (sys === 'peoplecongress' && title === '主任') return 'npcChair';
-    if (sys === 'peoplecongress' && title === '副主任') {
+    /* 中央民大工委会/专委会正副职（dept含工作委员会/专门委员会）
+     * 是内设座位，不是常委会主任/副主任席（2026-12-28民大516
+     * 入源实测：工委主任曾被认成npcChair）。常委会席dept以
+     * 常务委员会结尾；无dept的旧档输入维持原判定。 */
+    var npcInnerDept = /工作委员会|专门委员会/.test(dept) &&
+      !/常务委员会$/.test(dept);
+    if (sys === 'peoplecongress' && title === '主任' && !npcInnerDept)
+      return 'npcChair';
+    if (sys === 'peoplecongress' && title === '副主任' && !npcInnerDept) {
       if (no === 1 || hats.indexOf('政议局委员') >= 0) return 'npcVice';
       return 'npcVice' + (no >= 2 && no <= 4 ? no : 2);
     }

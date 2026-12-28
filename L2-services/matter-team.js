@@ -611,7 +611,9 @@
       if (profile.line === 'prop' && profile.kind === 'chief') return 'prop';
       if (profile.line === 'united' && profile.kind === 'chief') return 'united';
       if (profile.line === 'polaff' && profile.kind === 'chief') return 'polaff';
-      if (profile.line === 'npc' && profile.kind === 'chief') return 'npcChair';
+      if (profile.line === 'npc' && profile.kind === 'chief' &&
+          !/工作委员会|专门委员会/.test(String(profile.deptName ||
+            profile.dept || ''))) return 'npcChair';
       if (profile.line === 'superv' && profile.kind === 'chief') return 'superv';
       if (profile.line === 'office' && profile.kind === 'chief') return 'office';
       return null;

@@ -274,11 +274,11 @@
   }
   /* 条线主官池（兼职座位的主身份/兼职身份取件用，绕开班子
    * 席位排除——组织部长兼常委的主池就是组织部部长池）。 */
-  function lineChiefProto(line, band) {
+  function lineRoleProto(line, band, role) {
     var lib = sceneLibFor(line);
     if (!lib || !lib.prototypes) return null;
-    var key = SCENE_LINES[line].v2 ? band + '-chief'
-      : band + '-' + line + '-chief';
+    var key = SCENE_LINES[line].v2 ? band + '-' + role
+      : band + '-' + line + '-' + role;
     var proto = lib.prototypes.filter(function (p) {
       return p.key === key;
     })[0];
@@ -289,7 +289,32 @@
     /* 双池主官池并入部门通用共享池（2026-12-25 全座位验重复：
      * 组织部长/两办主任等主池仅30件、36月全重复50-60%，共享
      * 件是各部门真有的预算空缺迎检事，正职身份抽正对口）。 */
-    return withSharedPool(proto, band, 'chief');
+    return withSharedPool(proto, band, role);
+  }
+  function lineChiefProto(line, band) {
+    return lineRoleProto(line, band, 'chief');
+  }
+  /* 中央民大专委会/工委会正副职是内设座位（主任委员/副主任委员/
+   * 工委主任/工委副主任），标题/部门专有词表映射innerChief/
+   * innerVice；常委会主任/副主任不在此列（npcChair/npcVice席）。 */
+  function npcCentralInnerProto(profile) {
+    var title = String(profile.title || '');
+    var dept = String(profile.deptName || profile.dept ||
+      (profile.org && profile.org.top) || '');
+    if (!(profile.line === 'npc' || /民众代表大会|民大/.test(dept + title)))
+      return null;
+    if (/副主任委员/.test(title))
+      return lineRoleProto('npc', 'central', 'innerVice');
+    if (/主任委员/.test(title))
+      return lineRoleProto('npc', 'central', 'innerChief');
+    if (/工作委员会|专门委员会/.test(dept) &&
+        !/常务委员会$/.test(dept) && !/常委会/.test(title)) {
+      if (/副主任/.test(title))
+        return lineRoleProto('npc', 'central', 'innerVice');
+      if (/主任/.test(title))
+        return lineRoleProto('npc', 'central', 'innerChief');
+    }
+    return null;
   }
   /* 双池复合原型：主池 share 2/3、兼职池 1/3（6 件=4+2）。
    * 每件 entry 带 part/proto/identity，抽件按池配额、事项按
@@ -522,7 +547,7 @@
     /* 民大专工委主任/副主任是内设岗（kind=inner，posts.js sysPosts），
      * 标题映射却给 chief/deputy：主任会错配常委会主任池、副主任被
      * kind 门挡住取不到池。内设主任/副主任按内设正副角色取池
-     * （city-innerChief=民大05、city-innerVice=民大04），不串池。 */
+     * （民大516入源后各band innerChief/innerVice专池直接命中），不串池。 */
     var roleOverride = null;
     if (line === 'npc' && profile.kind === 'inner' &&
         (tkey === '主任' || tkey === '副主任'))
@@ -1331,11 +1356,12 @@
     if (kind === 'central') {
       var crole = MC.playerTeamRole ? MC.playerTeamRole(profile) : null;
       if (!crole) {
-        /* 网信/政研中央正职无班子席位角色，按本线正职池接管。 */
+        /* 网信/政研中央正职无班子席位角色，按本线正职池接管；
+         * 中央民大专工委副职无班子席位角色，按内设副职池接管。 */
         if (profile.kind === 'chief' &&
             ['policy', 'cyber'].indexOf(profile.line) >= 0)
           return lineChiefProto(profile.line, 'central');
-        return null;
+        return npcCentralInnerProto(profile);
       }
       if (crole === 'chairman') return localProto('teams-central', 'secretary');
       if (crole === 'premier') return localProto('teams-central', 'premier');
@@ -1372,11 +1398,21 @@
        * 院长/网信政研主任，2026-12-25 wang 中央都验）：此前不
        * 在四原型内走旧拼接，种子唯一但文本模板。现按本线正职
        * 池+共享池接管，班子会议定额不变。 */
+      /* 民大516入源（2026-12-28）：npc无chief池。常委会副主任
+       * （npcVice*）走central-deputy专池；常委会主任（npcChair）
+       * 无池返回null不串deputy池，保留旧供给。中央专委会/工委会
+       * 正职（主任委员/工委主任，kind=chief曾被playerTeamRole
+       * 归npcChair）与副职（副主任委员/工委副主任）是内设座位，
+       * 按标题/部门专有词表映射innerChief/innerVice专池。 */
+      var npcInnerProto = npcCentralInnerProto(profile);
+      if (npcInnerProto) return npcInnerProto;
+      if (['npcVice', 'npcVice2', 'npcVice3', 'npcVice4']
+          .indexOf(crole) >= 0)
+        return lineRoleProto('npc', 'central', 'deputy');
+      if (crole === 'npcChair') return null;
       var chiefLine = { org: 'org', prop: 'prop', united: 'united',
         polaff: 'polaff', office: 'office', superv: 'superv',
-        supervVice: 'superv', court: 'court', proc: 'proc',
-        npcChair: 'npc', npcVice: 'npc', npcVice2: 'npc',
-        npcVice3: 'npc', npcVice4: 'npc' }[crole] ||
+        supervVice: 'superv', court: 'court', proc: 'proc' }[crole] ||
         (profile.kind === 'chief' &&
           ['policy', 'cyber'].indexOf(profile.line) >= 0
           ? profile.line : null);
@@ -1416,7 +1452,7 @@
     /* 共享件 sceneLib 记 shared/<band>-<role>，是本座位供给，
      * 未结不许被清退移交（2026-12-25 全座位验重复顺手查出）。 */
     ['county', 'city', 'province', 'central'].forEach(function (b) {
-      ['staff', 'inner', 'deputy', 'chief'].forEach(function (r) {
+      ['staff', 'inner', 'innerVice', 'innerChief', 'deputy', 'chief'].forEach(function (r) {
         allowed['shared/' + b + '-' + r] = null;
       });
     });

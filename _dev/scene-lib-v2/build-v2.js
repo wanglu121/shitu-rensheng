@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /* _dev/scene-lib-v2/build-v2.js
  * 新场景库建库：解析本目录 25 个 *.md（wang 抽读过关的样本扩库），
- * 硬校验后生成 L5-content/scene-v2-{gov,gov2,party,organ,local,shared}.js。
+ * 硬校验后生成 L5-content/scene-v2-{gov,gov2,party,party2,organ,local,shared}.js。
+ * party2 单独拆 prop+policy+superv（2026-12-27 整批1929件入源：三线新入1320件后
+ * party 超单批推送上限；拆后挂载与件数不变，民大2池槽位不对齐未入本批）。
  * gov2 单独拆 fsr+audit（2026-12-27：两线五角色入源后 gov 达 6.03MB，
  * 推送 413 超限；拆后 gov 约 2.3MB、gov2 约 3.8MB，挂载与件数不变）。
  * 挂载：ST.content.sceneV2 = { lineId: { prototypes: [
@@ -58,17 +60,45 @@ const FILES = [
   { file: 'power.md', lineId: 'power', group: 'gov', kind: 'enterprise' },
   // party
   { file: 'org.md', expanded: true, lineId: 'org', group: 'party', kind: 'line' },
-  { file: 'propaganda.md', expanded: true, lineId: 'prop', group: 'party', kind: 'line' },
+  { file: 'propaganda.md', expanded: true, lineId: 'prop', group: 'party2', kind: 'line',
+    bandRoles: { county: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
+      city: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
+      province: ['staff', 'inner', 'deputy', 'chief'],
+      central: ['staff', 'inner', 'deputy', 'chief'] },
+    scenesPer: [60,60,60,27,48, 27,60,60,60,60, 60,27,27,48, 27,27,27,48] },
   { file: 'united.md', expanded: true, lineId: 'united', group: 'party', kind: 'line' },
   { file: 'politicalLaw.md', expanded: true, lineId: 'polaff', group: 'party', kind: 'line' },
   { file: 'committeeOffice.md', expanded: true, lineId: 'office', group: 'party', kind: 'line' },
-  { file: 'policyResearch.md', expanded: true, lineId: 'policy', group: 'party', kind: 'line' },
+  { file: 'policyResearch.md', expanded: true, lineId: 'policy', group: 'party2', kind: 'line',
+    bandRoles: { county: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
+      city: ['staff', 'innerVice', 'inner', 'deputy', 'chief'],
+      province: ['staff', 'inner', 'innerChief', 'deputy', 'chief'],
+      central: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'] },
+    scenesPer: [60,60,60,60,60, 60,60,27,27,48, 27,27,60,27,48, 27,60,60,27,60] },
   { file: 'cyberspace.md', expanded: true, lineId: 'cyber', group: 'party', kind: 'line' },
-  { file: 'discipline.md', expanded: true, lineId: 'superv', group: 'party', kind: 'line' },
+  { file: 'discipline.md', expanded: true, lineId: 'superv', group: 'party2', kind: 'line',
+    bandRoles: { county: ['staff', 'inner', 'deputy', 'chief'],
+      city: ['staff', 'inner', 'deputy', 'chief'],
+      province: ['staff', 'inner', 'innerChief', 'deputy', 'chief'],
+      central: ['staff', 'inner', 'deputy', 'chief'] },
+    scenesPer: [60,27,27,48, 27,27,27,48, 27,27,60,27,48, 27,27,27,60] },
   // organ
-  { file: 'court.md', expanded: true, lineId: 'court', group: 'organ', kind: 'line' },
+  { file: 'court.md', expanded: true, lineId: 'court', group: 'organ', kind: 'line',
+    bandRoles: { county: ['staff', 'inner', 'deputy', 'chief'],
+      city: ['staff', 'inner', 'deputy', 'chief'],
+      province: ['staff', 'inner', 'deputy', 'chief'],
+      central: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'] },
+    scenesPer: [27,27,27,48, 27,27,60,60, 27,27,27,48, 60,120,60,27,48] },
   { file: 'procuratorate.md', expanded: true, lineId: 'proc', group: 'organ', kind: 'line' },
-  { file: 'minda.md', expanded: true, lineId: 'npc', group: 'organ', kind: 'line' },
+  { file: 'minda.md', expanded: true, lineId: 'npc', group: 'organ', kind: 'line',
+    /* 民大516入源（2026-12-28 wang批准）：只有领导岗位，每band三原型
+     * innerVice/innerChief/deputy，无staff/chief池（常委会主任书记兼任/
+     * 中央npcChair无池不串池）；县/市/省41/61/27、中央39/63/27。 */
+    bandRoles: { county: ['innerVice', 'innerChief', 'deputy'],
+      city: ['innerVice', 'innerChief', 'deputy'],
+      province: ['innerVice', 'innerChief', 'deputy'],
+      central: ['innerVice', 'innerChief', 'deputy'] },
+    scenesPer: [41,61,27, 41,61,27, 41,61,27, 39,63,27] },
   // local（座位池，非部门条线）
   { file: 'township.md', lineId: 'township', group: 'local', kind: 'local', scenesPer: [120, 120, 480] },
   { file: 'street.md', lineId: 'street', group: 'local', kind: 'local', scenesPer: [120, 120, 384] },
@@ -385,7 +415,7 @@ function main() {
     process.exit(1);
   }
 
-  const groups = ['gov', 'gov2', 'party', 'organ', 'local', 'shared'];
+  const groups = ['gov', 'gov2', 'party', 'party2', 'organ', 'local', 'shared'];
   for (const group of groups) {
     const specs = FILES.filter((s) => s.group === group);
     const protoCount = specs.reduce((n, s) => n + parsed.get(s.lineId).prototypes.length, 0);

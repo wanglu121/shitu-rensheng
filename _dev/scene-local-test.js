@@ -90,7 +90,12 @@ eq(titleCount('teams-central', 'councilor', /^政务院秘书长/), 60,
  * 金融15+审计22池入源（2026-12-27）后 fsr 市/中央正职、audit
  * 县/市/中央正职为60件定版池，其余正职仍48件旧池。 */
 var CHIEF60 = { 'fsr/city-chief': 1, 'fsr/central-chief': 1,
-  'audit/county-chief': 1, 'audit/city-chief': 1, 'audit/central-chief': 1 };
+  'audit/county-chief': 1, 'audit/city-chief': 1, 'audit/central-chief': 1,
+  /* 整批1929入源（2026-12-27，民大2池未入）：宣传市/政研县中央/
+   * 监察中央/法院市正职为60件定版池。 */
+  'prop/city-chief': 1, 'policy/county-chief': 1,
+  'policy/central-chief': 1, 'superv/central-chief': 1,
+  'court/city-chief': 1 };
 ['govOffice','data','fsr','pub','audit','tax','tobacco','power','org',
  'prop','united','polaff','office','policy','cyber','superv','court',
  'proc','npc'].forEach(function (line) {
@@ -122,6 +127,16 @@ eq(ST.content.sceneV2.audit.prototypes.map(function (p) {
   ['province-chief',48],['central-staff',60],['central-innerVice',120],
   ['central-innerChief',120],['central-deputy',60],['central-chief',60]],
   'audit 20原型1395件');
+
+/* 民大516入源（2026-12-28 wang批准）：每band三原型
+ * innerVice/innerChief/deputy，无staff/chief池。 */
+eq(ST.content.sceneV2.npc.prototypes.map(function (p) {
+  return [p.key, p.scenes.length];
+}), [['county-innerVice',41],['county-innerChief',61],['county-deputy',27],
+  ['city-innerVice',41],['city-innerChief',61],['city-deputy',27],
+  ['province-innerVice',41],['province-innerChief',61],['province-deputy',27],
+  ['central-innerVice',39],['central-innerChief',63],['central-deputy',27]],
+  'npc 12原型516件');
 
 /* ---- 落岗 helper ---- */
 function landCandidate(seed, spec) {
@@ -202,7 +217,7 @@ var POST_SEATS = [
   ['street/inner', 'leader', P('county', 'gov', 'inner', '主任', '望岳街道办事处', { org: { top: '望岳街道办事处', mid: '城市管理办公室', sec: '', sub: '' } }), 2],
   ['street/inner', 'leader', P('county', 'gov', 'inner', '队长', '望岳街道办事处', { org: { top: '望岳街道办事处', mid: '综合行政执法队', sec: '', sub: '' } }), 2],
   ['street/staff', 'staff', P('county', 'gov', 'staff', '科员', '望岳街道办事处', { org: { top: '望岳街道办事处', mid: '社会事务办公室', sec: '', sub: '' } }), 0],
-  ['teams-county/secretary+county-chief', 'team', P('county', 'party', 'chief', '书记', '青山县委', { standing: true, hats: ['民大常委会主任'] }), 6],
+  ['teams-county/secretary', 'team', P('county', 'party', 'chief', '书记', '青山县委', { standing: true, hats: ['民大常委会主任'] }), 6],
   ['teams-county/gov-chief', 'team', P('county', 'gov', 'chief', '县长', '青山县人民政府'), 6],
   ['teams-county/deputy-secretary+county-chief', 'team', P('county', 'party', 'chief', '书记', '青山县委政法委员会', { standing: true, hats: ['县委副书记'] }), 5],
   ['teams-county/gov-deputy+standing', 'team', P('county', 'gov', 'exec', '常务副县长', '青山县人民政府', { standing: true }), 5],
@@ -211,11 +226,11 @@ var POST_SEATS = [
   ['superv/county-chief+standing', 'team', P('county', 'disc', 'chief', '书记', '青山县纪委', { standing: true, hats: ['监察委员会主任'] }), 5],
   ['office/county-chief+standing', 'team', P('county', 'party', 'chief', '主任', '青山县委办公室'), 4],
   ['govOffice/county-chief+gov-deputy', 'team', P('county', 'gov', 'chief', '主任', '青山县人民政府办公室'), 4],
-  ['teams-city/secretary+city-chief', 'team', P('city', 'party', 'chief', '书记', '临湖市委', { standing: true, hats: ['民大常委会主任'] }), 8],
+  ['teams-city/secretary', 'team', P('city', 'party', 'chief', '书记', '临湖市委', { standing: true, hats: ['民大常委会主任'] }), 8],
   ['teams-city/gov-chief', 'team', P('city', 'gov', 'chief', '市长', '临湖市人民政府'), 8],
   ['office/city-chief+standing', 'team', P('city', 'party', 'chief', '秘书长', '临湖市委秘书长', { standing: true }), 7],
   ['teams-city/gov-deputy+city-agri-chief', 'team', P('city', 'gov', 'deputy', '副市长', '临湖市人民政府'), 7],
-  ['teams-province/secretary+province-chief', 'team', P('province', 'party', 'chief', '书记', '青山省委', { standing: true, hats: ['民大常委会主任'] }), 10],
+  ['teams-province/secretary', 'team', P('province', 'party', 'chief', '书记', '青山省委', { standing: true, hats: ['民大常委会主任'] }), 10],
   ['teams-province/gov-chief', 'team', P('province', 'gov', 'chief', '省长', '青山省人民政府'), 10],
   ['teams-province/gov-deputy+province-edu-chief', 'team', P('province', 'gov', 'deputy', '副省长', '青山省人民政府'), 9],
   ['govOffice/province-chief+gov-deputy', 'team', P('province', 'gov', 'chief', '副秘书长兼办公厅主任', '青山省人民政府办公厅'), 8],
@@ -256,10 +271,43 @@ POST_SEATS.forEach(function (row, i) {
   eq(r.key, row[1], row[0] + ' 按本线正职池接管');
 });
 
+/* 民大座位映射（2026-12-28）：县工委副/主任走innerVice/innerChief
+ * 专池、常委会副主任走deputy池；中央常委会副主任走central-deputy，
+ * 常委会主任无chief池返回null不串池，专工委正副职走内设池。 */
+[
+  ['县工委副主任', 'npc/county-innerVice',
+    P('county', 'peoplecongress', 'inner', '副主任', '青山县民众代表大会常务委员会',
+      { org: { top: '青山县民众代表大会常务委员会', mid: '代表工作委员会', sec: '', sub: '' } }), 3],
+  ['县工委主任', 'npc/county-innerChief',
+    P('county', 'peoplecongress', 'inner', '主任', '青山县民众代表大会常务委员会',
+      { org: { top: '青山县民众代表大会常务委员会', mid: '代表工作委员会', sec: '', sub: '' } }), 4],
+  ['县常委会副主任', 'npc/county-deputy',
+    P('county', 'peoplecongress', 'deputy', '副主任', '青山县民众代表大会常务委员会'), 5],
+  ['中央专委主任委员', 'npc/central-innerChief',
+    P('central', 'peoplecongress', 'chief', '主任委员', '全国民众代表大会专门委员会'), 10],
+  ['中央专委副主任委员', 'npc/central-innerVice',
+    P('central', 'peoplecongress', 'deputy', '副主任委员', '全国民众代表大会专门委员会'), 9],
+  ['中央工委主任', 'npc/central-innerChief',
+    P('central', 'peoplecongress', 'chief', '主任', '全国民众代表大会常务委员会工作委员会'), 9],
+  ['中央常委会副主任', 'npc/central-deputy',
+    P('central', 'peoplecongress', 'deputy', '副主任', '全国民众代表大会常务委员会',
+      { seatNo: 2 }), 11]
+].forEach(function (row, i) {
+  var r = protoOf(landPost(row[2], row[3], 6200 + i * 151));
+  eq(r.key, row[1], row[0] + ' 映射 ' + row[1] + '（实得 ' + r.key + '）');
+  ok(r.proto.sharedPool, row[0] + ' 并入共享池回退');
+});
+(function () {
+  var r = protoOf(landPost(
+    P('central', 'peoplecongress', 'chief', '主任', '全国民众代表大会常务委员会',
+      { standing: true, hats: ['政议局常委'] }), 12, 6299));
+  eq(r.proto, null, '中央常委会主任无chief池返回null不串deputy池');
+})();
+
 /* ---- 3. 进箱：定额满箱 + 来源 ---- */
 var OLD_KINDS = /^(fresh-seed|state-(?!slot-)|nonline-|team-|territorial-|grassroots-cadre|linkage-chain|dual-line|central-dual-line|carryover)/;
 var MECH_KINDS = /^(project-node|org-|handover-|disposition-return|consequence|authorization|state-slot-)/;
-function agendaCheck(name, s, expectPoolKey) {
+function agendaCheck(name, s, expectPoolKey, opts) {
   var expectKeys = Array.isArray(expectPoolKey) ? expectPoolKey : [expectPoolKey];
   ST.svc.gen.monthly(s);
   var agenda = MC.buildAgenda(s.core2, s);
@@ -309,7 +357,7 @@ function agendaCheck(name, s, expectPoolKey) {
   });
   ok(sceneCount >= quota.matters - 2,
     name + ' 座位池件为主供给（' + sceneCount + '/' + quota.matters + '）');
-  if (expectKeys.length > 1) {
+  if (expectKeys.length > 1 && !(opts && opts.shared)) {
     var mainCount = matters.filter(function (m) {
       return m.channel === 'scene-lib' && m.sceneLib.identity === 'main';
     }).length;
@@ -359,7 +407,18 @@ streetSecAgenda.filter(function (m) {
       '街道书记主池只抽书记件，实得「' + m.title + '」');
   });
 agendaCheck('街道科员', landPost(POST_SEATS[9][2], 0, 7202), 'street/staff');
-agendaCheck('县委书记', landPost(POST_SEATS[10][2], 6, 7203), ['teams-county/secretary', 'npc/county-chief', 'shared/county-chief']);
+agendaCheck('县委书记', landPost(POST_SEATS[10][2], 6, 7203), 'teams-county/secretary');
+agendaCheck('县工委副主任', landPost(P('county', 'peoplecongress', 'inner', '副主任',
+  '青山县民众代表大会常务委员会',
+  { org: { top: '青山县民众代表大会常务委员会', mid: '代表工作委员会', sec: '', sub: '' } }),
+  3, 7231), ['npc/county-innerVice', 'shared/county-inner'], { shared: true });
+agendaCheck('县工委主任', landPost(P('county', 'peoplecongress', 'inner', '主任',
+  '青山县民众代表大会常务委员会',
+  { org: { top: '青山县民众代表大会常务委员会', mid: '代表工作委员会', sec: '', sub: '' } }),
+  4, 7232), ['npc/county-innerChief', 'shared/county-inner'], { shared: true });
+agendaCheck('县常委会副主任', landPost(P('county', 'peoplecongress', 'deputy', '副主任',
+  '青山县民众代表大会常务委员会'), 5, 7233),
+  ['npc/county-deputy', 'shared/county-deputy'], { shared: true });
 agendaCheck('副县长', landPost(POST_SEATS[14][2], 5, 7204), ['teams-county/gov-deputy', 'mem/county-mem-chief', 'shared/county-chief']);
 var orgAgenda = agendaCheck('县组织部长', landPost(POST_SEATS[15][2], 5, 7205),
   ['org/county-chief', 'teams-county/standing', 'shared/county-chief']);
@@ -405,7 +464,7 @@ secGenAgenda.filter(function (m) {
     .test(m.title), '政务院秘书长不抽政法口件，实得「' + m.title + '」');
 });
 agendaCheck('市长', landPost(POST_SEATS[20][2], 8, 7206), 'teams-city/gov-chief');
-agendaCheck('省委书记', landPost(POST_SEATS[23][2], 10, 7207), ['teams-province/secretary', 'npc/province-chief', 'shared/province-chief']);
+agendaCheck('省委书记', landPost(POST_SEATS[23][2], 10, 7207), 'teams-province/secretary');
 agendaCheck('副总理', landPost(POST_SEATS[29][2], 11, 7208), 'teams-central/vice-premier');
 /* 副总理四席按正文分口路由：改造前两批（源件13–48）每件只进一席，
  * 试点名单/人选意见/经济形势等通用标题不得四席通吃。 */
@@ -473,8 +532,8 @@ ok(headSeeds.every(function (k) { return headUsed[k].count === 1; }),
   '镇长池未抽完不重复');
 ok(headSeeds.every(function (k) { return headUsed[k].count >= 1; }),
   '镇长池每件至少抽过一次');
-/* 县委书记双池：主池 102 件 6 个月不复演；民大兼职池 48+共享96 件，
- * 状态件占槽2后场景余4件双池主3兼1上下，6 个月兼职抽约8件不重复。 */
+/* 县委书记：主池 102 件 6 个月不复演。民大516入源后npc无chief池，
+ * 书记兼民大常委会主任不再有兼职池（不串deputy池），只抽书记池。 */
 var secUsed = runMonths('县委书记', landPost(POST_SEATS[10][2], 6, 7302), 6);
 var secMainDup = Object.keys(secUsed).filter(function (k) {
   return /^scene-teams-county-secretary-/.test(k) && secUsed[k].count > 1;
@@ -483,7 +542,6 @@ eq(secMainDup, [], '书记主池未抽完不重复抽同件');
 var npcSeeds = Object.keys(secUsed).filter(function (k) {
   return /^scene-npc-/.test(k);
 });
-ok(npcSeeds.length >= 8, '民大兼职池 6 个月至少抽 8 件全唯一 实得' + npcSeeds.length);
-ok(npcSeeds.every(function (k) { return secUsed[k].count === 1; }), '民大兼职池未抽完不重复');
+eq(npcSeeds, [], '书记兼民大主任无chief池不串抽npc件');
 
 console.log('scene-local-test PASS（' + checks + ' 项断言）');
