@@ -87,11 +87,13 @@ function fail(m) { console.error('FAIL ' + m); process.exitCode = 1; }
 function main() {
   const files = fs.readdirSync(SRC_DIR)
     .filter(f => /^\d{2}-.+\.md$/.test(f)).sort();
-  if (files.length !== 27) fail('源文件应27实' + files.length);
+  if (files.length !== 27 && files.length !== 28)
+    fail('源文件应27/28实' + files.length);
   const prototypes = []; let total = 0;
   const titles = new Set(); let dupTitles = 0;
   files.forEach((file, i) => {
-    const [key, band] = PROTOTYPES[i];
+    const [key, band] = PROTOTYPES[i] ||
+      ['county-' + line + '-inner-deputy', 'county']; // 28=县内设副专池
     const name = file.replace(/^\d{2}-/, '').replace(/\.md$/, '');
     if (!file.startsWith(String(i + 1).padStart(2, '0') + '-'))
       fail(file + ' 编号不一致');
@@ -113,7 +115,7 @@ function main() {
         if (!/^\{(人名|地名|数字|数字:\d+-\d+)\}$/.test(ph))
           fail(at + ' 未知占位符 ' + ph);
       });
-      if (/国务院|(?<![财民行])政协|教育部(?!门)|人大代表|中国|中共|党委|党组|共青团|妇联|总工会|残联|科协(?!查)|工商联|计生协/.test(all))
+      if (/国务院|(?<![财民行])政协|教育部(?!门)|人大代表|中国|中共|党委|党组|共青团|妇联|总工会|残联|科协(?!调|查|同)|工商联|计生协/.test(all))
         fail(at + ' 红线/群团机构名');
       if (/（\d+-\d+）/.test(all)) fail(at + ' 区间未解析');
     });
@@ -122,7 +124,7 @@ function main() {
   });
   if (dupTitles) fail('标题重复 ' + dupTitles + ' 组');
   if (process.exitCode) { console.error('校验未过，不写文件'); return; }
-  console.log(line + ' 场景库：27原型×60=' + total + '件 映射' +
+  console.log(line + ' 场景库：' + prototypes.length + '原型×60=' + total + '件 映射' +
     JSON.stringify(mappingCounts));
   if (CHECK_ONLY) { console.log('--check 只校验'); return; }
   const L = [];

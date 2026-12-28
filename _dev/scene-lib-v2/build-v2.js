@@ -59,7 +59,10 @@ const FILES = [
   { file: 'tobacco.md', lineId: 'tobacco', group: 'gov', kind: 'enterprise' },
   { file: 'power.md', lineId: 'power', group: 'gov', kind: 'enterprise' },
   // party
-  { file: 'org.md', expanded: true, lineId: 'org', group: 'party', kind: 'line' },
+  { file: 'org.md', expanded: true, lineId: 'org', group: 'party', kind: 'line',
+    /* 承接补23件扩池入源（2026-12-29 wang批准整批）：04县正职+5、
+     * 08市正职+6、12省正职+3、16中央正职+9，scenesPer逐原型实数。 */
+    scenesPer: [27,27,27,53, 27,27,27,54, 27,27,27,51, 27,27,27,57] },
   { file: 'propaganda.md', expanded: true, lineId: 'prop', group: 'party2', kind: 'line',
     bandRoles: { county: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
       city: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
@@ -68,14 +71,28 @@ const FILES = [
     scenesPer: [60,60,60,27,48, 27,60,60,60,60, 60,27,27,48, 27,27,27,48] },
   { file: 'united.md', expanded: true, lineId: 'united', group: 'party', kind: 'line' },
   { file: 'politicalLaw.md', expanded: true, lineId: 'polaff', group: 'party', kind: 'line' },
-  { file: 'committeeOffice.md', expanded: true, lineId: 'office', group: 'party', kind: 'line' },
+  { file: 'committeeOffice.md', expanded: true, lineId: 'office', group: 'party', kind: 'line',
+    /* 委员会拆池516入源（2026-12-29 wang批准）：内设正副职拆
+     * innerVice/innerChief 独立池，四级五角色共20原型；
+     * scenesPer 逐原型实数（县27/13/14/27/48、市27/10/17/27/48、
+     * 省27/16/11/27/48、中央27/22/5/27/48），不凑60/池，
+     * 待重复率模拟再定加厚。 */
+    bandRoles: { county: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
+      city: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
+      province: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
+      central: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'] },
+    scenesPer: [27,13,14,27,48, 27,10,17,27,48, 27,16,11,27,48, 27,22,5,27,48] },
   { file: 'policyResearch.md', expanded: true, lineId: 'policy', group: 'party2', kind: 'line',
     bandRoles: { county: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'],
       city: ['staff', 'innerVice', 'inner', 'deputy', 'chief'],
       province: ['staff', 'inner', 'innerChief', 'deputy', 'chief'],
       central: ['staff', 'innerVice', 'innerChief', 'deputy', 'chief'] },
     scenesPer: [60,60,60,60,60, 60,60,27,27,48, 27,27,60,27,48, 27,60,60,27,60] },
-  { file: 'cyberspace.md', expanded: true, lineId: 'cyber', group: 'party', kind: 'line' },
+  { file: 'cyberspace.md', expanded: true, lineId: 'cyber', group: 'party', kind: 'line',
+    /* 承接补31件扩池入源（2026-12-29 wang批准整批）：01县经办+5、
+     * 02县内设+4、03县副职+5、04县正职+3、05市经办+3、06市内设+3、
+     * 07市副职+5、08市正职+3，scenesPer逐原型实数。 */
+    scenesPer: [32,31,32,51, 30,30,32,51, 27,27,27,48, 27,27,27,48] },
   { file: 'discipline.md', expanded: true, lineId: 'superv', group: 'party2', kind: 'line',
     bandRoles: { county: ['staff', 'inner', 'deputy', 'chief'],
       city: ['staff', 'inner', 'deputy', 'chief'],
