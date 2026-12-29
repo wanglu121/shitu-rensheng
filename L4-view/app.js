@@ -1681,7 +1681,7 @@
       var sig = primaryStateSig(state);
       primaryConfirmOpen = true;
       confirmSheet('这个月就到这里？',
-        '余下 ' + state.left + ' 件未亲办，将自动交办或暂缓，后果照常入账。',
+        '余下 ' + state.left + ' 件还没处理，将自动交办或暂缓，后果照常入账。',
         function () {
           primaryConfirmOpen = false;
           if (primaryStateSig(primaryActionState()) !== sig) return;
@@ -4010,7 +4010,7 @@
     sh.body.appendChild(perfRowEl('年度绩效', r.perf && r.perf.score,
       bandTxt(r.perf && r.perf.band)));
     sh.body.appendChild(muted('全年办理 ' + ((r.duties && r.duties.count) || 0) +
-      ' 件，其中亲办 ' + ((r.duties && r.duties.personal) || 0) + ' 件。述职口径定了，就记进本年档案。'));
+      ' 件，其中亲自处理 ' + ((r.duties && r.duties.personal) || 0) + ' 件。述职口径定了，就记进本年档案。'));
     var opts = [
       { key: 'full', label: '成绩讲足，问题点到为止',
         note: '上级印象加分；口碑略受影响。', effects: { trust: 1.2, rep: -0.6 } },
@@ -4070,7 +4070,7 @@
       var r = reports[curYear] || reports[0], d = r.diagnosis;
       body.appendChild(perfRowEl(calYear(r.year) + ' 年', r.perf.score, bandTxt(r.perf.band)));
       if (r.selfEval) body.appendChild(kv('述职口径', r.selfEval.label));
-      body.appendChild(kv('全年亲办 / 交办', (r.duties.personal || 0) + ' / ' + (r.duties.delegated || 0) + ' 件'));
+      body.appendChild(kv('全年亲自处理 / 交办', (r.duties.personal || 0) + ' / ' + (r.duties.delegated || 0) + ' 件'));
       body.appendChild(kv('全年办理合计', r.duties.count + ' 件'));
       body.appendChild(kv('事件与项目政绩入账', Math.round(r.pol) + ' 分'));
       if (r.governance) body.appendChild(kv('年度治理结算', Math.round(r.governance.pol) + ' 分'));
@@ -6600,7 +6600,7 @@
     if (S._guideSeen) return;
     var sh = sheet('怎么当这个官', { form: 'full', onClose: function () { if (!S._guideSeen) { S._guideSeen = true; try { scheduleSave(); } catch (e) {} } } });
     [
-      '每月收件箱比亲办件数多：大事也只占 1 件、后果更重。挑要紧的亲自办，其余可交办/暂缓，或进下月自动处置，后果照常入账。拖到恶化的必办不占亲办件数，但必须亲自定案才能进下月。',
+      '每月送到你手里的事，比你能亲自处理的多。挑要紧的亲自定，其余交办或暂缓；拖到下月的，后果照常入账。拖到恶化的事必须亲自定案，定案前不能进入下月。',
       '个人页叙事行盯住：健康、口碑、风险、政绩，随处置变动，点开每一行能看流水来由；上级信任与班子关系在处置回执和一方人物里看。',
       '绩效是当年办事质量、年底结算；政绩只在项目建成、运营核验后入账——拖延和糊弄的账，迟早会回来找你。'
     ].forEach(function (txt, i) {

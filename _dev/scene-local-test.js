@@ -663,4 +663,25 @@ var npcSeeds = Object.keys(secUsed).filter(function (k) {
 });
 eq(npcSeeds, [], '书记兼民大主任无chief池不串抽npc件');
 
+
+/* 模板腔回归（wang 2026-12-29：第一人称最大问题，案头/我在XX/我是职务
+ * 自报家门开口全库清除）：运行时语料计数须低于残留上限（案头研究/梳理
+ * 等书面工作词与他人案头、现场我在为自然用法，不在此限）。 */
+(function () {
+  var fs2 = require('fs'), path2 = require('path');
+  var dir = path2.join(__dirname, '..', 'L5-content');
+  var counts = { '我案头': 0, '我桌上': 0, '我是': 0, '我任': 0 };
+  fs2.readdirSync(dir).filter(function (f) { return /^scene-.*\.js$/.test(f); })
+    .forEach(function (f) {
+      var txt = fs2.readFileSync(path2.join(dir, f), 'utf8');
+      Object.keys(counts).forEach(function (w) {
+        counts[w] += txt.split(w).length - 1;
+      });
+    });
+  ok(counts['我案头'] <= 10, '我案头模板残留 ' + counts['我案头'] + ' 处须≤10');
+  ok(counts['我桌上'] <= 30, '我桌上模板残留 ' + counts['我桌上'] + ' 处须≤30');
+  ok(counts['我是'] <= 60, '我是职务自报残留 ' + counts['我是'] + ' 处须≤60');
+  ok(counts['我任'] <= 50, '我任职务自报残留 ' + counts['我任'] + ' 处须≤50');
+})();
+
 console.log('scene-local-test PASS（' + checks + ' 项断言）');
