@@ -169,8 +169,87 @@ function run() {
   console.log(checks + '/' + checks + ' PASS：新架构月度件数＝座位画像议程容量+1（容量三口径一致，突发不计入，uid 唯一、无空白月）');
 }
 
+/* 8. 开局同件打散（2026-12-29 模拟发现）：旧 pa 硬档位把
+ * 联动件顶到所有局开头（省厅长 chief-60 五局月1全中恒居首）、
+ * FNV tie 对尾号数字聚类（月1恒抽1–9号一小撮）。现软偏置+
+ * 雪崩哈希+轮次重洗：5 seed 月1两两重叠率须远低于旧0.317，
+ * chief-60 不再五局全在月1，前12月同件率低于旧0.85。 */
+function runScatter() {
+  var ST = global.ST, MC = ST.svc.matterCore;
+  function simChief(seed, months) {
+    var core = MC.init({ seed: seed }); core.seed = seed; core.month = 1;
+    core.playerName = '测试';
+    var profile = MC.seatProfileFor({ line: 'fin', band: 'province',
+      kind: 'chief', scope: 'department', sys: 'gov', title: '厅长',
+      deptName: '临江省财政厅' });
+    core.seatProfile = profile; core.seatProfileId = profile.id;
+    var s = { seed: seed, name: '测试', date: { y: 1, m: 1 }, lv: 9,
+      post: { band: 'province', place: '临江省', prov: '临江省',
+        deptName: '临江省财政厅', title: '厅长', kind: 'chief',
+        line: 'fin' },
+      core2: core,
+      panels: { gdp: 60000, budget: 6000, pop: 6000, env: 70,
+        debt: 30000, land: 500000, income: 5, landPrice: 80,
+        finCost: 4 },
+      attrs: {} };
+    var proto = MC.scenePrototypeFor(profile);
+    var byMonth = [];
+    for (var m = 1; m <= months; m++) {
+      core.month = m; core.supplyKey = null;
+      s.date = { y: 1 + Math.floor((m - 1) / 12), m: ((m - 1) % 12) + 1 };
+      var created = MC.ensureSceneSupply(core, profile, proto, s);
+      byMonth.push(created.map(function (x) { return x.seedId; }));
+      created.forEach(function (x) { x.status = 'closed'; });
+    }
+    return byMonth;
+  }
+  function overlap(sets) {
+    var pair = 0, n = 0;
+    for (var i = 0; i < sets.length; i++)
+      for (var j = i + 1; j < sets.length; j++) {
+        pair += sets[i].filter(function (x) {
+          return sets[j].indexOf(x) >= 0;
+        }).length / Math.min(sets[i].length, sets[j].length);
+        n++;
+      }
+    return pair / n;
+  }
+  var runs = [1, 2, 3, 4, 5].map(function (sd) {
+    return simChief(sd, 12);
+  });
+  var m1 = overlap(runs.map(function (r) { return r[0]; }));
+  var s12 = overlap(runs.map(function (r) {
+    return Array.from(new Set(r.flat()));
+  }));
+  var chief60Month1 = runs.filter(function (r) {
+    return r[0].some(function (x) { return /chief-60$/.test(x); });
+  }).length;
+  ok(m1 < 0.15, '5 seed 月1同件率 ' + m1.toFixed(3) + ' < 0.15（旧0.317）');
+  ok(s12 < 0.8, '5 seed 前12月同件率 ' + s12.toFixed(3) + ' < 0.8（旧0.85）');
+  ok(chief60Month1 < 5,
+    'chief-60 不再五局全在月1（实得 ' + chief60Month1 + '/5）');
+  runs.forEach(function (r, i) {
+    eq(r.flat().length, new Set(r.flat()).size,
+      'seed' + (i + 1) + ' 前12月无重复抽件（严格轮转不破）');
+  });
+  /* tie 雪崩：尾号相邻件 tie 不聚类、不同局不同序、同局确定 */
+  var ties = [];
+  for (var no = 1; no <= 60; no++)
+    ties.push(MC.sceneOrderTie(1, '临湖省',
+      'scene-province-fin-chief-' + no, 0));
+  eq(MC.sceneOrderTie(1, '临湖省', 'scene-province-fin-chief-60', 0),
+    ties[59], 'tie 同局确定');
+  ok(MC.sceneOrderTie(2, '临湖省', 'scene-province-fin-chief-60', 0) !==
+    ties[59], 'tie 随局种子变');
+  ok(MC.sceneOrderTie(1, '临湖省', 'scene-province-fin-chief-60', 1) !==
+    ties[59], 'tie 随轮次重洗');
+  console.log('开局打散：月1同件率=' + m1.toFixed(3) + ' 前12月同件率=' +
+    s12.toFixed(3) + ' chief-60月1=' + chief60Month1 + '/5');
+}
+
 try {
   run();
+  runScatter();
 } catch (e) {
   console.error('FAIL：' + (e && e.message ? e.message : e));
   process.exit(1);

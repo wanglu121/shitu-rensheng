@@ -95,8 +95,17 @@ function scan() {
       const needle = term.toLowerCase();
       let from = 0, idx;
       while ((idx = lower.indexOf(needle, from)) >= 0) {
-        const line = text.slice(0, idx).split('\n').length;
-        hits.push({ file: rel, line: line, term: term });
+        /* 合法复合词不误报：财政协商/财政协调/财政协同、民政协调、
+         * 行政协议/行政协调中的同形二字不是该机构名（词表该项以
+         * unicode 转义比对，避免扫描脚本自身成为命中源）；前字为
+         * 财/民/行时跳过，其余位置照常命中，与各场景库构建脚本的
+         * (?<![财民行]) 前瞻口径一致。 */
+        const legitCompound = term === '\u653f\u534f' && idx > 0 &&
+          '财民行'.indexOf(text[idx - 1]) >= 0;
+        if (!legitCompound) {
+          const line = text.slice(0, idx).split('\n').length;
+          hits.push({ file: rel, line: line, term: term });
+        }
         from = idx + needle.length;
       }
     });

@@ -1,6 +1,8 @@
 'use strict';
-/* 状态件占槽（2026-12-25 wang）：整段手写684件、真状态填槽、
- * 科员占1/负责人班子占2、场景库按剩余定额补位、会议定额不变。 */
+/* 状态件占槽（2026-12-25 wang）：整段手写720件、真状态填槽、
+ * 科员占1/负责人班子占2、场景库按剩余定额补位、会议定额不变。
+ * 中央班子补深（2026-12-29 长程模拟复验）：project 班子60
+ * （过滤地方词后36）、revisit 班子48，vacancy 班子维持36。 */
 const loaded = require(__dirname + '/_loadbrowser')({ skipBoot: true });
 const ST = loaded.ST, MC = ST.svc.matterCore;
 let checks = 0;
@@ -13,7 +15,10 @@ ok(lib, '状态件库已挂载');
   ['staff', 'leader', 'team'].forEach(t => {
     eq(lib[k][t].length, t === 'staff' ? 24 : t === 'team' ? 60 : 48,
       k + '/' + t + ' 件数');
-    eq(lib[k].central[t].length, t === 'staff' ? 24 : 36,
+    eq(lib[k].central[t].length,
+      t === 'staff' ? 24
+        : t === 'team' && k === 'project' ? 60
+        : t === 'team' && k === 'revisit' ? 48 : 36,
       k + '/central/' + t + ' 件数');
     lib[k][t].forEach(sc => {
       eq(sc[2].length, 4, k + '/' + t + ' 四选项 ' + sc[0]);
