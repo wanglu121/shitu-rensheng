@@ -20,6 +20,13 @@
  * ========================================================================== */
 'use strict';
 const ST = require('./_loadbrowser.js')().ST;
+/* 旧供给引擎退役（content.templates/cfg.fitness 已删，门禁断言其不存在）：
+ * 本体检对象已不存在，保留文件作证据出处，不再扫描。现行座位适配由
+ * event-adaptation-test / scene-local-test 覆盖。 */
+if (!ST.content || !ST.content.templates || !ST.cfg.fitness) {
+  console.log('fitnesstest 已退役：旧模板池不存在，现行覆盖见 event-adaptation-test');
+  process.exit(0);
+}
 const F = ST.cfg.fitness;
 const LIST = process.argv.indexOf('--list') >= 0;
 const SKIP = ['trap', 'crisis', 'derive', 'link'];
