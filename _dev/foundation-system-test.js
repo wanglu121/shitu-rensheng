@@ -36,7 +36,7 @@ assert.equal(I.units('县监察委员会','county').length, 6, '监察委员会6
 assert.ok(!I.units('县监察委员会','county').includes('派驻纪检监察组'), '派驻组不是监察委员会内设');
 for (const band of bands) assert.equal(I.units('民众代表大会',band).length, 9, band+' 民大3工委+6专委各级一致');
 assert.ok(Object.keys(I.units('县人民政府办公室','county')).includes('信访股'), '县政府办信访显性');
-assert.ok(Object.keys(I.units('县发展改革委员会','county')).includes('商务和市场监督管理股'), '县发改商务显性');
+assert.ok(Object.keys(I.units('县发展改革委员会','county')).includes('市场监督管理股'), '县发改商务显性');
 assert.ok(Object.keys(I.units('县公安局','county')).includes('交通管理大队')
   && !Object.keys(I.units('县公安局','county')).includes('政治部'), '县公安交通恢复、政治部兼任不占名额');
 assert.ok(Object.keys(I.units('市公安局','city')).includes('经济犯罪侦查支队'), '市公安经侦恢复');
@@ -54,10 +54,13 @@ assert.ok(Object.keys(I.units('省技术发展厅','province')).includes('知识
 assert.ok(Object.keys(I.units('省民政厅','province')).includes('残疾人儿童福利处'), '省民政残疾人福利显性');
 assert.ok(Object.keys(I.units('中央组织部','central')).includes('干部教育培训局')
   && !Object.keys(I.units('中央组织部','central')).includes('机关事务管理局'), '中央组织部干部教育培训显性');
-assert.ok(Object.keys(I.units('中央办公厅','central')).includes('社会工作局')
+assert.ok(Object.keys(I.units('中央办公厅','central')).includes('社会工作司')
   && Object.keys(I.units('中央办公厅','central')).includes('档案局'), '中央办公厅社会工作/档案显性');
-assert.ok(Object.keys(I.units('技术发展部','central')).includes('知识产权司'), '中央技术发展知识产权显性');
-assert.ok(Object.keys(I.units('民政部','central')).includes('残疾人福利和慈善事业司'), '中央民政残疾人福利显性');
+assert.ok(Object.keys(I.units('技术发展部','central')).includes('知识产权局'), '中央技术发展知识产权显性');
+assert.ok(Object.keys(I.units('民政部','central')).includes('退役军人事务司'), '中央民政退役军人事务司显性（合并部叫司）');
+assert.ok(Object.keys(I.units('发展改革委员会','central')).includes('商务司')
+  && Object.keys(I.units('发展改革委员会','central')).includes('市场监督管理局'), '发改商务司/市场监督管理局显性');
+assert.ok(Object.keys(I.units('中央组织部','central')).includes('老干部局'), '中央组织部老干部局正厅显性');
 assert.ok(!JSON.stringify(ST.cfg.institutionData.units).match(/港澳台|知识分了|非党派|数字中国|机关党委|党建科/), '内设名无现实地名/错别字/禁用词残留');
 assert.equal(C.sysPosts('town',4).length, 2);
 assert.equal(C.sysPosts('town',3).length, 7);
@@ -72,10 +75,9 @@ for (const [ix, band] of bands.entries()) {
 assert.equal(C.sysPosts('county',4).filter(e=>(e.hats||[]).includes('老干部股股长')).length,1);
 assert.equal(C.sysPosts('central',9).filter(e=>(e.hats||[]).includes('老干部局局长')).length,1);
 assert.equal(C.sysPosts('province',9).filter(e=>e.highConfig).length,2);
-/* 电网/烟草正职＋副手两档（F6.4，2026-12-23 wang 裁定）：副手低正职一档
+/* 电网总经理/烟草局长＋副手两档（F6.4，2026-12-23 wang 裁定）：副手低正职一档
  * 保连贯（县 lv3/lv4、市 lv5/lv6、省 lv7/lv8、中央 lv9/lv10），供电副职
- * 称副总经理；正职烟草称局长、电网称总经理（2026-12-29 wang 确认口径）；
- * 不设内设、入职池排除科员直入。 */
+ * 称副总经理；不设内设、入职池排除科员直入。 */
 for (const [ix, band] of bands.entries()) {
   const dlv = ix * 2 + 3;
   const dep = C.sysPosts(band, dlv).filter(e=>I.leaderOnly(e.dept));
