@@ -130,9 +130,21 @@
     var base = Math.round(target / (regionCoef * (1 + bonus)));
     s.pay.base = Math.max(200, base);
     if (daysPaid != null) s.pay.daysPaid = daysPaid;   /* 已发月数跨调动延续 */
+    /* 公式文本与实算一致：基数取整（及 200 下限）后实发月薪与
+     * 「原月薪 × 查表系数」可差数元，文本若只印查表系数两位数，
+     * 玩家按公式复算对不上实发。此处按实发反推有效系数印足
+     * 精度（5 位小数，原月薪量级下复算误差 <0.2 元），并把
+     * 实发额写进公式；查表系数另存 tableRatio 备查。 */
+    var actual = SAL.monthly(s);
+    var effRatio = oldMonthly > 0 ? actual / oldMonthly : ratio;
+    var effText = effRatio.toFixed(5).replace(/0+$/, '').replace(/\.$/, '.0');
+    if (effText.indexOf('.') >= 0 && effText.split('.')[1].length < 2)
+      effText = effRatio.toFixed(2);
     s.pay.transfer = {
-      fromUnit: '换算前原月薪 ' + oldMonthly, ratio: ratio,
-      text: '调动后月薪 = 原月薪 ' + oldMonthly + ' × ' + ratio.toFixed(2)
+      fromUnit: '换算前原月薪 ' + oldMonthly, ratio: effRatio,
+      tableRatio: ratio, actualMonthly: actual,
+      text: '调动后月薪 = 原月薪 ' + oldMonthly + ' × ' + effText +
+        ' = ' + actual
     };
     return s.pay;
   };

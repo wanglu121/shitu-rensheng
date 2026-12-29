@@ -2,7 +2,7 @@
  * L2-services/matter-state-slot.js —— 状态件占槽（2026-12-25 wang 批准）
  * ----------------------------------------------------------------------------
  * 降观感重复不靠拼句子：项目节点/人事空缺/回访核验三类整段手写成品
- * （L5-content/scene-state.js，684件），运行时只换真状态槽位——项目名与
+ * （L5-content/scene-state.js，720件），运行时只换真状态槽位——项目名与
  * 进度/质量/债务/风险/支持、空缺岗位与候选人能力/好感/派系、原事项与
  * 上次决定/间隔/当前值。状态从 core.projects、组织议程/名册空缺与候选
  * 池、已办决定与任命记录取真值，无真状态的类型当月不出，不编数凑槽。
@@ -59,6 +59,124 @@
       catch (e) { /* 落回占位名 */ }
     }
     return '王秀英';
+  }
+
+  /* 第一人称机改（2026-12-29）：状态件模板源（scene-state.js）
+   * 大量第二人称句式（你要定44/你手里19/你的113/你被76…，
+   * 全库「你」843处），与第一人称叙事口径冲突。模板源不在本
+   * 批改动范围，运行时在 fill 出口统一机改：高频句式先行
+   * （你要定→我来定、你要→我来、你们→我们），其余「你」指
+   * 玩家本人（无引语直呼，扫源确认）一律→「我」。生成件
+   * 标题/正文/选项/回执残留为零；模板源原文与 NPC/专项件
+   * 不在此列，残留见交付报告。 */
+  function firstPerson(text) {
+    return String(text || '')
+      .replace(/你们/g, '我们')
+      .replace(/你要定/g, '我来定')
+      .replace(/你要/g, '我来')
+      .replace(/你/g, '我');
+  }
+
+  /* 中央池地方词过滤：中央专属池混入地方处置口径（五人小组
+   * team池项目24/36、空缺22/36，标段项目team12/36），副总理
+   * 箱里出现五人小组处置标段即此。中央座位选件前过滤含地方
+   * 词的模板，剩池 project 11/26/12、vacancy 22/27/14、
+   * revisit 全保留（staff/leader/team），供给不塌；过滤后
+   * 为空则该类当月不出、场景补位，不回落地方口径凑数。
+   * 班子补深（2026-12-29 长程模拟复验）：project 班子新写真
+   * 中央件24、revisit 班子新写12，过滤后剩池 project 班子36、
+   * revisit 班子48，副总理 state 复演不再靠模板硬撑。 */
+  var CENTRAL_LOCAL_WORDS =
+    /五人小组|标段|县委|县政府|县长|市委|市政府|乡镇|街道办事处|村干部|村里|县里/;
+  function centralLocalScene(scene) {
+    return CENTRAL_LOCAL_WORDS.test(scene[0] + scene[1] +
+      JSON.stringify(scene[2]));
+  }
+
+  /* 支持率随实体派生：项目初始 support 扎堆 54 上下（各线
+   * initial 与兜底工程 54-i），状态件上屏件件 54% 像写死。
+   * 首次进状态件时按实体状态派生并写回项目账：种子+实体
+   * 哈希散布 ±8，质量/合法性/需求正向、风险负向修正；此后
+   * 是该项目真值，随选项与月推进涨落，不再重派生。已明显
+   * 脱离初始簇（<45 或 >62）的真值不覆盖。 */
+  function derivedSupport(core, p) {
+    var base = typeof p.support === 'number' ? p.support : 55;
+    if (!p.stateSupportDerived && base >= 45 && base <= 62) {
+      var h = I.hash ? I.hash((core.seed || 1) + '|support|' + p.id +
+        '|' + p.name) : 0.5;
+      var v = base + (h - 0.5) * 16 +
+        ((p.quality || 55) - 55) * 0.25 +
+        ((p.legitimacy || 60) - 60) * 0.2 +
+        ((p.demand || 55) - 55) * 0.1 -
+        Math.max(0, (p.risk || 0) - 25) * 0.15;
+      p.support = Math.max(5, Math.min(95, Math.round(v)));
+    }
+    p.stateSupportDerived = true;
+    return Math.round(p.support);
+  }
+
+  /* 实体名×模板领域匹配：项目实体名机拼进无关模板会出现
+   * 「债务化解智慧工地系统续费」式错位。模板带强领域具体
+   * 物（智慧工地/塔吊/钢筋/监理/施工方/续费等）而实体名
+   * 领域不符时，{项目}换通用名「在建工程」；选件排序另给
+   * 不符件 +2 已用惩罚，优先抽领域相符的模板，通用名只作
+   * 兜底，不常态顶替真项目名。 */
+  var SITE_SPECIFIC =
+    /智慧工地|塔吊|钢筋|浇筑|监理|施工方|施工日志|转包|苗木|电箱|主体结构|赶工|工地|边坡|停工待料/;
+  var DIGITAL_SPECIFIC = /系统续费|续费|运维费|信息化|监测系统|平台运维/;
+  function entityDomain(name) {
+    name = String(name || '');
+    if (/工程|建设|改造|道路|桥梁|水利|水库|河道|管网|园区|住房|交通|市政|绿化/.test(name))
+      return 'construction';
+    if (/系统|平台|数据|智慧|监测|信息化|网络/.test(name)) return 'digital';
+    if (/债务|化债|财政|预算|税收|审计|金融|国库|资金/.test(name))
+      return 'finance';
+    if (/养老|救助|社保|医保|教育|医疗|卫生|文化|体育|就业/.test(name))
+      return 'social';
+    if (/土地|用地|耕地/.test(name)) return 'land';
+    return 'governance';
+  }
+  /* 返回通用名（不符）或 null（相符）。 */
+  function sceneGenericName(entityName, scene) {
+    var text = scene[0] + scene[1];
+    var dom = entityDomain(entityName);
+    if (/智慧工地/.test(text) && dom !== 'construction') return '在建工程';
+    if (DIGITAL_SPECIFIC.test(text) && dom !== 'digital' &&
+        dom !== 'construction') return '在建工程';
+    if (SITE_SPECIFIC.test(text) && dom !== 'construction') return '在建工程';
+    return null;
+  }
+
+  /* 座位视角区分：县长/书记同走 team 池同实体，状态件同文
+   * 率高（审计 52%）。党政正职给标题视角词 + 正文视角句：
+   * 书记看方向/班子/干部账，政府正职看资金/工期/落实账，
+   * 同一件在两个座位上读起来是两件事。 */
+  function seatPerspective(profile, kind) {
+    /* 只限地方党政正职：中央副总理 seat 同为 gov-chief，
+     * 不能套「抓落实」视角词。 */
+    if (!profile || profile.band === 'central' ||
+        profile.affairBand === 'central') return null;
+    var seat = profile.seat || '';
+    var title = profile.title || '';
+    if (seat === 'party-chief' || /书记$/.test(title) && !/副书记$/.test(title) &&
+        profile.scope === 'committee') {
+      return { tag: title + '定盘',
+        lead: kind === 'vacancy'
+          ? '干部账先到我这里过一遍。'
+          : kind === 'revisit'
+          ? '回访结果先报到我这里，我看整改与干部责任。'
+          : '常委会这边，我先看方向与班子责任。' };
+    }
+    if (seat === 'gov-chief' || profile.scope === 'government' &&
+        profile.kind === 'chief') {
+      return { tag: title + '抓落实',
+        lead: kind === 'vacancy'
+          ? '政府班子这边，我先看分工衔接与到岗时限。'
+          : kind === 'revisit'
+          ? '回访结果先到政府这边，我看整改与落实进度。'
+          : '政府这边，我先看资金、工期与落实责任。' };
+    }
+    return null;
   }
 
   /* 项目进状态件的触发口径（节点驱动，不靠月份轮转碰运气）：
@@ -165,7 +283,7 @@
         '质量': Math.round(p.quality || 0),
         '债务': Math.round(p.stateDebtBase * (0.5 + (p.debt || 0) / 100) * 10) / 10,
         '风险': Math.round(p.risk || 0),
-        '支持': Math.round(p.support || 0),
+        '支持': derivedSupport(core, p),
         '月投': monthly,
         '余额': fv && typeof fv.balance === 'number'
           ? Math.round(fv.balance * 10) / 10 : '—',
@@ -335,15 +453,16 @@
     revisit: revisitSource };
 
   function fill(text, slots, profile, core) {
-    var pp = MC.placeProfileFor ? MC.placeProfileFor(profile) : {};
+    var pp = MC.placeProfileFor ? MC.placeProfileFor(profile, null, core && core.seed) : {};
     var all = Object.assign({
       '地名': String(pp.place || profile.place || '').replace(/(县|市|省|镇|街道)$/, ''),
       '部门': profile.deptName || profile.dept || profile.title || '',
       '人名': personName(core, 'stateSlot|' + profile.id)
     }, slots || {});
-    return String(text || '').replace(/\{([^}]+)\}/g, function (m, k) {
-      return all[k] != null && all[k] !== '' ? String(all[k]) : m;
-    });
+    return firstPerson(String(text || '').replace(/\{([^}]+)\}/g,
+      function (m, k) {
+        return all[k] != null && all[k] !== '' ? String(all[k]) : m;
+      }));
   }
 
   /* 既有机制件计入占槽：项目节点/组织空缺/交接回访/已生成状态件。 */
@@ -357,7 +476,8 @@
        * 场景供给已按未结件扣预算）。 */
       if (m.createdMonth !== month) return false;
       return m.kind === 'project-node' ||
-        m.channel === 'handover' || !!m.org;
+        m.channel === 'handover' || !!m.org ||
+        m.source === 'team-followup';
     }).length;
   }
 
@@ -377,10 +497,109 @@
         campaignCreated = MC.ensureSpecialCampaignSupply(core, profile,
           state) || [];
       } catch (e) { campaignCreated = []; }
+      /* 专项件同加座位视角 + 第一人称机改（与通用三类同口径）。 */
+      var campPersp = seatPerspective(profile, 'project');
+      campaignCreated.forEach(function (m) {
+        if (m.title) m.title = firstPerson(m.title);
+        if (m.body) m.body = firstPerson(m.body);
+        (m.options || []).forEach(function (o) {
+          if (o.label) o.label = firstPerson(o.label);
+          if (o.receipt) o.receipt = firstPerson(o.receipt);
+        });
+        if (campPersp) {
+          if (m.title && m.title.indexOf(campPersp.tag + '：') !== 0)
+            m.title = campPersp.tag + '：' + m.title;
+          if (m.body && m.body.indexOf(campPersp.lead) !== 0)
+            m.body = campPersp.lead + m.body;
+        }
+      });
       need -= campaignCreated.length;
       if (need <= 0) return campaignCreated;
     }
-    if (!lib) return campaignCreated;
+    /* NPC 主动行动占一状态槽（班子层每两月一件）：场景库接管
+     * 后状态驱动旧供给停供，NPC 候选只在旧供给里生成，班子
+     * 成员主动搞事（抢盘子/撂挑子/串联/放风…）对所有座位
+     * 断供。接回状态槽：候选/选项/关系账结算沿用
+     * stateNpcCandidate + afterChannelResolve，只换供给通道。
+     * 非场景座位旧供给自带 NPC，不在此重复。 */
+    var npcCreated = [];
+    if (tier === 'team' && month % 2 === 0 && need > 0 &&
+        MC.stateNpcCandidate && MC.scenePrototypeFor &&
+        MC.scenePrototypeFor(profile) &&
+        core.stateSlotNpcMonth !== month) {
+      if (MC.ensureTeam) MC.ensureTeam(core, profile);
+      var npcCand = null;
+      try {
+        npcCand = MC.stateNpcCandidate(core, profile,
+          MC.placeProfileFor ? MC.placeProfileFor(profile, null, core && core.seed) : {}, 'team');
+      } catch (e) { npcCand = null; }
+      if (npcCand && MC.validateStateCandidate &&
+          !MC.validateStateCandidate(core, profile, npcCand).ok)
+        npcCand = null;
+      if (npcCand) {
+        core.stateSlotNpcMonth = month;
+        var npcMatter = MC.createMatter(core, {
+          seedId: 'state-npc-' + month + '-' +
+            Math.floor((I.hash ? I.hash(profile.id + '|' +
+              npcCand.object + '|' + month) : 0) * 100000),
+          title: (seatPerspective(profile, 'revisit')
+            ? seatPerspective(profile, 'revisit').tag + '：' : '') +
+            firstPerson(npcCand.title),
+          body: (seatPerspective(profile, 'revisit')
+            ? seatPerspective(profile, 'revisit').lead : '') +
+            firstPerson(npcCand.body),
+          source: 'state-' + npcCand.trigger, channel: 'state-slot',
+          inboxSourceKind: 'state-slot-npc', kind: 'matter',
+          stateSlot: { kind: 'npc', tier: tier,
+            entityId: npcCand.npc.label, trigger: npcCand.trigger },
+          stateDriven: { trigger: npcCand.trigger,
+            whyNow: npcCand.whyNow, consequence: npcCand.consequence,
+            consequenceChain: true, stateRef: npcCand.stateRef || null,
+            npc: npcCand.npc },
+          seatProfileId: profile.id,
+          seatProfile: I.clone ? I.clone(profile) : profile,
+          seat: { profileId: profile.id, line: profile.line,
+            band: profile.band, kind: profile.kind, scope: profile.scope },
+          seedLine: profile.line, portfolioLine: profile.line,
+          identityClass: 'team', place: profile.place || null,
+          actors: [{ role: 'npc', name: npcCand.actor },
+            { role: 'counterparty', name: npcCand.opponent }],
+          context: { object: npcCand.object, opponent: npcCand.opponent,
+            resource: npcCand.resource, sticking: npcCand.sticking,
+            deadlineText: '本月内', form: 'state-' + npcCand.trigger,
+            domain: 'state-npc' },
+          conflictKey: 'state|npc|' + npcCand.object,
+          skeletonKey: 'state|npc|' + npcCand.npc.action,
+          weight: 2, urgency: 86, impact: 72,
+          deadlineMonth: month + 1,
+          resources: { attention: 1 }, attentionCost: 1,
+          team: { kind: 'state-' + npcCand.trigger,
+            memberRole: npcCand.npc.role || null },
+          options: (npcCand.options || []).map(function (o) {
+            var out = Object.assign({}, o);
+            if (out.label) out.label = firstPerson(out.label);
+            if (out.receipt) out.receipt = firstPerson(out.receipt);
+            return out;
+          })
+        });
+        if (I.recordRepetition) I.recordRepetition(core, npcMatter);
+        var sdNpc = I.stateDriven ? I.stateDriven(core) : null;
+        if (sdNpc) {
+          sdNpc.lastActorMonth[npcCand.npc.label] = month;
+          sdNpc.npcLog.push({ month: month, label: npcCand.npc.label,
+            action: npcCand.npc.action, matterId: npcMatter.id });
+          if (sdNpc.npcLog.length > 240) sdNpc.npcLog.splice(0, 60);
+        }
+        core.supplyLog = core.supplyLog || [];
+        core.supplyLog.push({ month: month, profileId: profile.id,
+          seedId: npcMatter.seedId, seedLine: profile.line,
+          supplyClass: 'state-slot', proto: 'npc', fresh: true });
+        npcCreated.push(npcMatter);
+        need -= 1;
+        if (need <= 0) return campaignCreated.concat(npcCreated);
+      }
+    }
+    if (!lib) return campaignCreated.concat(npcCreated);
     var kinds = ['project', 'vacancy', 'revisit'];
     var rot = month % kinds.length;
     kinds = kinds.slice(rot).concat(kinds.slice(0, rot));
@@ -409,10 +628,18 @@
     var kindRounds = kinds.concat(kinds);
     for (var ki = 0; ki < kindRounds.length && created.length < need; ki++) {
       var kind = kindRounds[ki];
-      var pool = central
+      var poolAll = central
         ? lib[kind] && lib[kind].central && lib[kind].central[tier]
         : lib[kind] && lib[kind][tier];
-      if (!pool || !pool.length) continue;
+      if (!poolAll || !poolAll.length) continue;
+      /* 中央过滤地方词模板（五人小组/标段等，见上）；seedId
+       * 编号仍按原池下标，已用账不因过滤错位。 */
+      var pool = central
+        ? poolAll.filter(function (scene) {
+            return !centralLocalScene(scene);
+          })
+        : poolAll;
+      if (!pool.length) continue;
       var src = null;
       try {
         src = SOURCES[kind](core, profile, state, usedEntities);
@@ -434,12 +661,17 @@
         if (!poolUse.length) poolUse = pool;
       }
       var order = poolUse.map(function (scene) {
-        var i = pool.indexOf(scene);
+        var i = poolAll.indexOf(scene);
         var seedId = 'state-' + kind + '-' +
           (central ? 'central-' : '') + tier + '-' + (i + 1);
         var u = used[seedId] || { count: 0, last: 0 };
+        /* 领域不符惩罚 +2：优先抽与实体名领域相符的模板，
+         * 不符件仍可轮到（届时换通用名），不把池抽干。 */
+        var generic = kind === 'project' && src.project
+          ? sceneGenericName(src.project.name, scene) : null;
         return { scene: scene, no: i + 1, seedId: seedId,
-          count: u.count || 0, last: u.last || 0,
+          count: (u.count || 0) + (generic ? 2 : 0), generic: generic,
+          last: u.last || 0,
           tie: I.hash((core.seed || 1) + '|stateSlot|' + kind + '|' +
             src.entityId + '|' + seedId) };
       }).sort(function (a, b) {
@@ -447,9 +679,14 @@
       });
       var pick = order[0];
       var scene = pick.scene;
+      /* 领域不符兜底：{项目}换通用名，实体账（projectId/
+       * 选项写回）仍绑真项目，只换上屏名。 */
+      var effSlots = pick.generic
+        ? Object.assign({}, src.slots, { '项目': pick.generic })
+        : src.slots;
       var scale = tier === 'team' ? 4 : tier === 'leader' ? 3 : 2;
       var options = scene[2].map(function (o, idx) {
-        var label = fill(o[0], src.slots, profile, core);
+        var label = fill(o[0], effSlots, profile, core);
         var strategy = MC.sceneStrategyFor
           ? MC.sceneStrategyFor(label, idx) : 'robust';
         var effects = MC.sceneEffectsFor
@@ -468,7 +705,7 @@
         var household = strategy === 'delay' || !MC.householdEffectFor
           ? null : MC.householdEffectFor(scene[4], idx);
         if (household) { pe = pe || {}; pe.household = household; }
-        return { label: label, receipt: fill(o[1], src.slots, profile, core),
+        return { label: label, receipt: fill(o[1], effSlots, profile, core),
           strategy: strategy, effects: effects, panelEffect: pe,
           /* 候选人好感写回：选项点名候选甲/乙才作用于该人，
            * 不点名的程序性选项不动好感（favorEffectsFor 点名
@@ -479,10 +716,13 @@
             })) ? MC.favorEffectsFor(label, strategy, src.candidates)
             : null };
       });
+      var persp = tier === 'team' ? seatPerspective(profile, kind) : null;
       var matter = MC.createMatter(core, {
         seedId: pick.seedId,
-        title: fill(scene[0], src.slots, profile, core),
-        body: fill(scene[1], src.slots, profile, core),
+        title: (persp ? persp.tag + '：' : '') +
+          fill(scene[0], effSlots, profile, core),
+        body: (persp ? persp.lead : '') +
+          fill(scene[1], effSlots, profile, core),
         source: 'state-slot', channel: 'state-slot',
         inboxSourceKind: 'state-slot-' + kind, kind: 'matter',
         stateSlot: { kind: kind, tier: tier, no: pick.no,
@@ -497,10 +737,10 @@
         place: profile.place || null,
         actors: [{ role: 'responsible-seat', name: profile.title },
           { role: 'counterparty', name: src.slots['人名'] || '' }],
-        context: { object: src.slots['项目'] || src.slots['空缺'] ||
-            src.slots['原事项'] || scene[0],
-          sticking: scene[3], resource: '状态账与定额槽位',
-          decisionObject: fill(scene[0], src.slots, profile, core),
+        context: { object: effSlots['项目'] || effSlots['空缺'] ||
+            effSlots['原事项'] || scene[0],
+          sticking: firstPerson(scene[3]), resource: '状态账与定额槽位',
+          decisionObject: fill(scene[0], effSlots, profile, core),
           deadlineText: '本月内', form: 'state-' + kind,
           domain: 'state-' + kind },
         conflictKey: 'state|' + kind + '|' + src.entityId,
@@ -509,8 +749,8 @@
         urgency: 82, impact: tier === 'team' ? 78 : 68,
         deadlineMonth: month + 1,
         resources: { attention: 1 }, attentionCost: 1,
-        linkage: { tags: [], linked: true, condText: scene[3],
-          effectText: scene[4], endowment: [] },
+        linkage: { tags: [], linked: true, condText: firstPerson(scene[3]),
+          effectText: firstPerson(scene[4]), endowment: [] },
         options: options
       });
       if (src.candidates && src.candidates.length)
@@ -535,6 +775,6 @@
       usedEntities[src.entityId] = true;
       created.push(matter);
     }
-    return campaignCreated.concat(created);
+    return campaignCreated.concat(npcCreated).concat(created);
   };
 })(typeof window !== 'undefined' ? (window.ST = window.ST || {}) : (global.ST = global.ST || {}));

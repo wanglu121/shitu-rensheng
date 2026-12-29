@@ -687,7 +687,7 @@
            C.GOV_CHIEF.test(e.title) || C.GOV_DEPUTY.test(e.title)));
         if (!downTeam && !srcCmt && e.sys === 'party' && BOARD_TITLE.test(e.title) && !e.standing) continue;
         if (!downTeam && !srcCmt && !srcBoard && e.standing && e.sys === 'party') {
-          var gRng = ST.svc.rng.at((s.seed || 1) ^ 0x51b7, 'standing-gate|' + b + '|' + e.dept + '|' + e.title);
+          var gRng = ST.svc.rng.at((s.seed != null ? s.seed : 1) ^ 0x51b7, 'standing-gate|' + b + '|' + e.dept + '|' + e.title + '|' + (s._offerSeq || 0));
           if (gRng.next() >= standGateP) continue;
         }
         var k = [b,e.sys,e.dept,e.title,e.unit,e.seat].join('|');
@@ -873,8 +873,9 @@
     /* o.noMove：调用方显式要求留原地（2026-11-18 下派乡镇席——县内部门→本县乡镇
      * 是基层履历重用的主通道，不吃系统口异地交流骰）。 */
     if (!mv && !o.noMove) {
-      var mRng = ST.svc.rng.at((s.seed || 1) ^ 0x51d3,
-        'sys-move|' + pick.band + '|' + pick.sys + '|' + pick.dept + '|' + pick.title);
+      var mRng = ST.svc.rng.at((s.seed != null ? s.seed : 1) ^ 0x51d3,
+        'sys-move|' + pick.band + '|' + pick.sys + '|' + pick.dept + '|' + pick.title +
+        '|' + (s._offerSeq || 0));
       mv = mRng.next() < moveP;
     }
     return PP.sysCandidate(s, rng, {
@@ -943,7 +944,7 @@
        * 不受影响（两个县的副县长分管相同是合法的）。 */
       if (c.kind === 'deputy' && ST.svc.postpath && ST.svc.postpath.dutyText) {
         try {
-          var duty = ST.svc.postpath.dutyText({ post: c, seed: s && s.seed || 0 }, c);
+          var duty = ST.svc.postpath.dutyText({ post: c, seed: s && s.seed != null ? s.seed : 0 }, c);
           var orgKey = String((c.org && c.org.top) || c.deptName || '');
           var dk = orgKey + '|' + c.title + '|' + duty;
           if (duty && dutySeen[dk]) return;
@@ -1151,6 +1152,12 @@
    *   type: promote / reuse / idle / rotate / demote
    * ------------------------------------------------------------------------ */
   OF.build = function (s, type) {
+    /* 择岗批次号（同 _reuseSeq 先例）：standing-gate/sys-move/
+     * place-clash 三处独立子流旧键不带批次，同一岗位每批同骰——
+     * 入常低频岗要么永远在池要么永远不在、异地交流恒定、撞名
+     * 换名序列恒定。批次号在 build 入口递增，同批多次
+     * sysPool/sysOffer 调用共用，下一批重掷。 */
+    s._offerSeq = (s._offerSeq || 0) + 1;
     var PP = ST.svc.postpath;
     var rng = ST.svc.rng.stream(s, 'offer');
     var C = ST.cfg.posts;
@@ -1785,7 +1792,7 @@
           /* kind-seq 子流带批次号：旧 tag 只含 lv+gIdx，rng.at 对同一 gIdx 每批
            * 重放同一序列——重用向变成「固定模式」（部分来源永远抽不到下派
            * 乡镇席）。s._reuseSeq 每次组池 +1，让每批重洗（2026-11-18）。 */
-          var ksRng = ST.svc.rng.at((s.seed || 1) ^ 0x3c6f,
+          var ksRng = ST.svc.rng.at((s.seed != null ? s.seed : 1) ^ 0x3c6f,
             'kind-seq|' + lv + '|' + gIdx + '|' + (s._reuseSeq || 0));
           var kR = govKinds[KIND_SEQ[Math.floor(ksRng.next() * KIND_SEQ.length)]];
           gIdx++;
@@ -2261,7 +2268,7 @@
      * org.top/deptName）。不剔席——所以 offertest 的 8 岗/promote 职级过滤不受影响，
      * 只是撞名的那个换成本批未用的市/县名。 */
     if (PP.avoidPlaceClash) {
-      var usedPl = {}, plRng = ST.svc.rng.at((s.seed || 1) ^ 0x51a7e, 'place-clash|' + type + '|' + lv);
+      var usedPl = {}, plRng = ST.svc.rng.at((s.seed != null ? s.seed : 1) ^ 0x51a7e, 'place-clash|' + type + '|' + lv + '|' + (s._offerSeq || 0));
       if (type === 'reuse' || type === 'rotate') {
         /* 玩家现职也占一个显示身份位（键与 avoidPlaceClash 内部一致） */
         var curKey = PP.placeClashKey(s.post);

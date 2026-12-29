@@ -39,6 +39,14 @@
  * 抽取早」循环复用（同件在箱未结时不重复抽）。60 件按每月约 4-6 件
  * 新鲜消耗约撑 11-15 个月，循环间隔即一轮全库——库加厚后自动拉长。
  *
+ * 身份/串口收口（2026-12-29）：副职双池兼职侧主官池逐件过
+ * 身份门（不足主池补）、身份门词表补正职口吻语境模式、
+ * gov-deputy 按正文自述分管口过滤、内设只抽本级子池
+ * （中央276合并池拆科/处/司+shared职级门）、标题内部标记
+ * 填充时剥离、补位守 shared 半箱与主兼配比（放宽顺序：
+ * 重复冷却→主兼配比→shared）、极小金额记一位小数/元、
+ * 占余额/占月结余百分比按真值重算（高置信模式）。
+ *
  * 效果映射：成品选项无 strategy/effects 字段。按选项文本关键词分类
  * 到现有四档策略（robust/aggressive/harmonious/delay，见
  * sceneStrategyFor），效果数值以 I.generatedEffects 为底（绩效/信任/
@@ -260,7 +268,9 @@
     if (!kept.length) return null;
     var out = Object.create(proto);
     out.scenes = kept; out.filter = filterName;
-    kept.forEach(function (e) { e.proto = out; });
+    /* shared 件保留 shared 来源原型（sceneLib 记 shared/<池>），
+     * 过滤主官池时不把 shared 件改记成主官池件。 */
+    kept.forEach(function (e) { if (!e.shared) e.proto = out; });
     return out;
   }
   function localProto(pool, role) {
@@ -290,8 +300,12 @@
     proto.line = line;
     if (SCENE_LINES[line].v2) proto.v2 = true;
     /* 双池主官池并入部门通用共享池（2026-12-25 全座位验重复：
-     * 组织部长/两办主任等主池仅30件、36月全重复50-60%，共享
-     * 件是各部门真有的预算空缺迎检事，正职身份抽正对口）。 */
+     * 主池仅30件、36月全重复50-60%）。但 shared 正职池是按
+     * 部门正职（县级即县局长）座位写的，组织部长/副县长等
+     * 双池座位并非该身份：本地双池的 shared 在 withLocalShared
+     * 身份门统一剥离后只重并身份中性件（副职兼公安局长是真
+     * 部门正职除外）；中央部门正职/民大内设在此直接按身份
+     * 对口与否并入（见 withSharedPool 民大过滤）。 */
     return withSharedPool(proto, band, role);
   }
   function lineChiefProto(line, band) {
@@ -353,14 +367,121 @@
           (p === 'both' && (port === 'prop' || port === 'united'));
       }, 'standing:' + port);
   }
+  /* 政府副职正文自述分管口（2026-12-29 串口修复）：标题分口
+   * 滤不掉正文「我分管工业商贸/我管交通这一口/城建这摊在我
+   * 分管范围里/分管教科文卫的副市长是我/（原N·分管交通）」——
+   * 分管农业的副市长抽到自述分管工业的件即身份串口。自述段
+   * 按专有词表映射条线，与玩家 portfolioLines 无交集即排除；
+   * 无自述或自述只是「我分管的6个部门/重点项目」等通用段
+   * 放行（仍过标题分口）。词表按合并职能：商务/市场秩序归
+   * 发改、医保归卫健口径在 health 规则内、工业归 tech。 */
+  var PORTFOLIO_SELF_RULES = [
+    ['dev', /发展改革|发改|招商|商务|市场秩序|市场监管/],
+    ['fin', /财政/], ['fsr', /金融|国资/], ['tax', /税务|税收/],
+    ['audit', /审计/], ['data', /统计|数据/],
+    ['govOffice', /政务服务/],
+    ['tech', /工业|科技|工信/], ['power', /能源|电力/],
+    ['mem', /应急|安全生产/], ['agri', /农业|粮食/],
+    ['water', /水利/], ['mee', /生态环境|环保/],
+    ['natres', /自然资源/], ['housing', /住房城乡建设|住建|城建|供暖/],
+    ['transport', /交通/], ['edu', /教育/],
+    ['health', /卫生|医保/], ['mca', /民政|退役军人/],
+    ['hrss', /人力资源|社会保障|社保|就业/],
+    ['culture', /文化旅游|文旅|文化|体育/],
+    ['pub', /公安/], ['justice', /司法/],
+    ['polaff', /政法/]
+  ];
+  MC.deputySelfLinesOf = function (scene) {
+    var title = String((scene && scene[0]) || '');
+    var body = String((scene && scene[1]) || '');
+    var segs = [];
+    var m;
+    var titleMark = title.match(/分管([^）]{2,14})）\s*$/);
+    if (titleMark) segs.push(titleMark[1]);
+    var re1 = /我分管(?:的)?([^，。；：]{2,18}?)(?=这一口|并协同|，|。|；|：|$)/g;
+    while ((m = re1.exec(body))) segs.push(m[1]);
+    var re2 = /我管([^，。；]{2,18}?)这一口/g;
+    while ((m = re2.exec(body))) segs.push(m[1]);
+    var re3 = /([^，。；]{2,20}?)这摊在我分管范围里/g;
+    while ((m = re3.exec(body))) segs.push(m[1]);
+    var re4 = /分管([^，。；]{2,18}?)的副(?:市长|县长|省长)是我/g;
+    while ((m = re4.exec(body))) segs.push(m[1]);
+    var lines = [];
+    segs.forEach(function (seg) {
+      /* 通用自述不认口：我分管的6个部门/领域/工作/重点项目。 */
+      if (/^\d|部门|领域|工作|范围|权限|^内|重点项目|指标|项目$/.test(seg))
+        return;
+      if (/教科文卫/.test(seg)) {
+        ['edu', 'tech', 'culture', 'health'].forEach(function (l) {
+          if (lines.indexOf(l) < 0) lines.push(l);
+        });
+        return;
+      }
+      if (/常务|综合口/.test(seg)) {
+        ['fin', 'dev', 'fsr', 'mem'].forEach(function (l) {
+          if (lines.indexOf(l) < 0) lines.push(l);
+        });
+      }
+      PORTFOLIO_SELF_RULES.forEach(function (r) {
+        if (r[1].test(seg) && lines.indexOf(r[0]) < 0)
+          lines.push(r[0]);
+      });
+    });
+    return lines.length ? lines : null;
+  };
   function govDeputyProtoFor(kind, lines) {
     return filterProto(localProto('teams-' + kind, 'gov-deputy'),
       function (scene) {
         var ls = MC.deputySceneLinesOf(scene);
-        return !ls || (lines || []).some(function (l) {
+        if (ls && !(lines || []).some(function (l) {
           return ls.indexOf(l) >= 0;
+        })) return false;
+        var self = MC.deputySelfLinesOf(scene);
+        return !self || (lines || []).some(function (l) {
+          return self.indexOf(l) >= 0;
         });
-      }, 'gov-deputy:' + (lines || []).join(','));
+      }, 'gov-deputy:' + (lines || []).join(',') + ':self');
+  }
+  /* 副职双池兼职侧（分管各线主官池）：玩家是分管副职、不是
+   * 该局局长，兼职池整池局长口吻（本局/拟报分管副县长/科里
+   * 等）不过身份门——兼职件逐件过身份门，只留身份中性件；
+   * 过滤后不足（乃至整池滤空）由主池补位保定额（ensureScene
+   * Supply 放宽顺序：主兼配比先于 shared 放宽）。真兼部门
+   * 正职（副职兼公安局长/专职副书记兼政法委书记/书记兼民大
+   * 主任）不走此门，身份对口整池保留。
+   * 全分管线合并（2026-12-29 长程模拟复验）：此前只取分管
+   * 首线，副市长农业口兼职池仅农业12件、主池分口件18件，
+   * 全池89件60月场景重复50.8%。分管几口就并几口的身份
+   * 中性件（农业12+水利34+民政20），不串口——每件仍逐件
+   * 过同一身份门，srcKey 记各线主官池、seedId 不撞号。 */
+  function viceConcurrentProto(lineOrLines, kind) {
+    var lines = Array.isArray(lineOrLines) ? lineOrLines
+      : [lineOrLines];
+    var scenes = [], seen = {}, firstChief = null;
+    lines.forEach(function (line) {
+      var chief = lineChiefProto(line, kind);
+      if (!chief) return;
+      if (!firstChief) firstChief = chief;
+      entriesOf(chief).forEach(function (e) {
+        if (e.shared) return; /* 部门 shared 正职件身份不对口 */
+        if (!localSharedIdentityFree(e.scene)) return;
+        var id = e.srcKey + '|' + e.no;
+        if (seen[id]) return;
+        seen[id] = true;
+        scenes.push({ scene: e.scene, srcKey: e.srcKey, no: e.no,
+          proto: chief });
+      });
+    });
+    if (!firstChief) return null;
+    var out = Object.create(firstChief);
+    /* key 保持首线主官池（双池 key/清退比对不变），全分管线
+     * 构成记在 filter 与各件 srcKey 上。 */
+    out.scenes = scenes;
+    out.filter = 'vice-concurrent-identity:' + lines.join(',');
+    out.sharedPool = false;
+    /* 整池滤空（如县应急局长池无一身份中性件）：保留空兼职
+     * 池占位，双池 key/配额结构不变，定额由主池补满。 */
+    return out;
   }
 
   /* ---- 座位 → 原型映射 ----
@@ -450,9 +571,63 @@
    * 12 件并入各线池，抽件排序带 +0.75 次数罚（本线未抽件优先，
    * 本线抽完先出共享件再复演），每月共享件至多占半箱。seedId
    * 按共享源记，换线不重看同一件。 */
-  function withSharedPool(proto, band, role) {
+  /* 内设 shared 池的座位职级（2026-12-29 查池构成）：county-
+   * inner 按股长、city-inner 按科级（科里通用，正副同池）、
+   * province-inner 与 central-inner 全池处长口吻（标题带
+   * （处长）标记）。司长/科长座位并入处长 shared 即串口，
+   * 故 inner 座位只在职级对口时并 shared：县股长、市科长/
+   * 副科长、省/中央处长。副职（副股长/副处长/副司长）与
+   * 正职 shared 口吻不对口，不并。innerTitle 缺省（民大
+   * 主任/副主任等非科处司称谓）保持旧口径。 */
+  var SHARED_INNER_LEVEL = { county: '股长', city: '科长',
+    province: '处长', central: '处长' };
+  var INNER_TITLES = ['股长', '副股长', '科长', '副科长',
+    '处长', '副处长', '司长', '副司长'];
+  function sharedInnerLevelOk(band, innerTitle) {
+    if (!innerTitle || INNER_TITLES.indexOf(innerTitle) < 0)
+      return true;
+    if (band === 'city')
+      return innerTitle === '科长' || innerTitle === '副科长';
+    return SHARED_INNER_LEVEL[band] === innerTitle;
+  }
+  function withSharedPool(proto, band, role, innerTitle) {
     var v2 = ST.content && ST.content.sceneV2;
     if (!proto || !v2 || band === 'town') return proto;
+    /* 中央司长/副司长身份中性 shared（2026-12-29 长程模拟
+     * 复验）：central-inner 全池处长口吻（拟报司领导），职级
+     * 门全排后司长池只剩本级60件、月抽4件第16月首复、36月
+     * 重复45.8%。新写身份中性内设通用池（本机构预算/空缺/
+     * 会签/迎检/保密等机构负责人审定事项，无职级自称、无
+     * 向司领导拟报，决策尺度按司级），司长/副司长并入；
+     * 逐件仍过身份门作硬护栏，源稿漂移即滤。 */
+    if (band === 'central' &&
+        (role === 'innerChief' || role === 'innerVice') &&
+        (innerTitle === '司长' || innerTitle === '副司长') &&
+        v2.sharedNeutral) {
+      var neutralProto = (v2.sharedNeutral.prototypes || [])
+        .filter(function (x) {
+          return x.key === 'central-inner-neutral';
+        })[0];
+      if (neutralProto) {
+        var nsp = Object.create(neutralProto);
+        nsp.line = 'shared'; nsp.v2 = true; nsp.shared = true;
+        var nScenes = entriesOf(proto).map(function (e) {
+          return { scene: e.scene, srcKey: e.srcKey, no: e.no,
+            proto: proto };
+        });
+        neutralProto.scenes.forEach(function (sc, i) {
+          if (!localSharedIdentityFree(sc)) return;
+          nScenes.push({ scene: sc,
+            srcKey: 'shared-central-inner-neutral', no: i + 1,
+            proto: nsp, shared: true });
+        });
+        var nOut = Object.create(proto);
+        nOut.scenes = nScenes; nOut.sharedPool = true;
+        return nOut;
+      }
+    }
+    if ((role === 'innerChief' || role === 'innerVice') &&
+        !sharedInnerLevelOk(band, innerTitle)) return proto;
     var sharedProto = null;
     ['sharedCC', 'sharedPC'].forEach(function (id) {
       var lib = v2[id];
@@ -470,6 +645,11 @@
       return { scene: e.scene, srcKey: e.srcKey, no: e.no, proto: proto };
     });
     sharedProto.scenes.forEach(function (sc, i) {
+      /* 民大专工委/常委会座位不是部门内设/副职（工委主任抽到
+       * 「本局窗口」、常委会副主任抽到「分管办公室」即串身份）：
+       * 只并身份中性件，与本地座位身份门同口径。部门座位
+       * （含部门正职）同角色并入全池，身份对口不受影响。 */
+      if (proto.line === 'npc' && !localSharedIdentityFree(sc)) return;
       /* 内设正副共用同一 shared 池，srcKey 统一 inner：晋升后
        * 生涯账认同一件，不当新件重抽（跨池去重）。 */
       var sharedRole = (role === 'innerChief' || role === 'innerVice') ? 'inner' : role;
@@ -488,7 +668,32 @@
    * 词表过滤标题，股室/窗口/食堂等部门内务不进书记县长箱
    * （座位错配）。中央席不并：central-chief shared 是部门正职
    * 件，套主席副总理串口，中央靠状态槽多占。已含 shared 的
-   * 双池（组织部长等主池已并）不重复并，seedId 同源生涯去重。 */
+   * 双池（组织部长等主池已并）不重复并，seedId 同源生涯去重。
+   * 身份门（2026-12-29 真实落岗抽件复核）：标题词表只滤主题，
+   * 滤不掉正文身份——county-chief shared 是按县局长座位写的
+   * （「我坐在局长位置上，本局……拟报分管副县长」），并给县长/
+   * 镇长即座位错配，96 件无一身份中性。故本地座位（班子/乡镇/
+   * 街道）只并身份中性件：全文含部门座位身份词（局长/本局/
+   * 股室/窗口/{部门}系统等显式词表）的 shared 不进本地箱。
+   * 结果（残留2已补）：新写身份中性领导层 shared 池
+   * sharedLocal（乡镇街道60/县60/市48/省48，班子与乡镇领导层
+   * 通用、非部门主官口吻、非部门内务），本地领导层座位
+   * （班子成员+两办主任，科员/各办中心主任不并）按层级并入
+   * 降重复；部门 shared 中性件（市级全市预算/巡察等）照常
+   * 并入。部门座位走 withSharedPool 同角色并入，身份对口，
+   * 不受此门影响。
+   * 双池绕门修复（2026-12-29 残留1）：副县长（兼职池=分管线
+   * 主官池）、组织/宣传/统战/纪委/两办主官、专职副书记（兼
+   * 政法委主官池）等双池座位的一侧经 lineChiefProto 已无过滤
+   * 并入整池 shared 正职件，旧逻辑「已含 shared 不重复并」
+   * 把身份门整池放行，县局长口吻（本局/股室/拟报分管副县长）
+   * 直进副县长、组织部长箱。故本地座位先剥离一切预并 shared
+   * 再按身份门重并，不论 shared 从哪一侧池进来；唯一例外是
+   * 副职兼公安局长/厅长（policeVice）——主身份就是真部门
+   * 正职，shared 正职件身份对口，整池保留。中央席单池无
+   * shared；旧池期政务委员兼政务院秘书长双池的兼职侧 shared
+   * 是部长口吻，同门剥离非中性件（兼公安部长是真部门正职，
+   * 保留）。 */
   var TEAM_SHARED_WORDS = ['预算盘子', '巡察', '积案', '信访', '考核',
     '审计整改', '迎检', '舆情', '满意度', '热线', '应急', '防汛',
     '包案', '述职', '财政供养', '专项资金', '整改', '接待日',
@@ -499,21 +704,91 @@
     '轮岗', '竞聘', '干部', '人事议题', '岗位', '晋升', '追加',
     '拨付', '经费', '盘活', '信息公开', '信息化', '数据口径',
     '招录名额', '事业单位', '专业结构', '紧缺专业'];
+  /* 部门座位身份词表：shared 件全文命中任一即身份不对口，
+   * 不进班子/乡镇/街道本地箱（见上方身份门说明）。 */
+  var LOCAL_SHARED_IDENTITY_WORDS = ['局长', '本局', '厅长', '本厅',
+    '部长', '司长', '股室', '股长', '科室', '科长', '处室', '处长',
+    '窗口', '分管副县长', '分管副市长', '部门正职', '部门副职',
+    '省级部门', '中央部门', '本部门', '{部门}',
+    /* 2026-12-29 补漏：city-chief shared 35 件靠「我在正职岗
+     * 上定/班子会上要我定调/我主持班子/副职意见摆到我面前」
+     * 等正职口吻绕过旧词表，并给市长/书记即部门正职串身份。
+     * 裸词只收自称本单位/正职岗类；定调/书记/县长/市长/
+     * 办公室主任等中性件也有的词走下方语境模式，不裸杀
+     * （sharedLocal 领导层中性件「巡察整改定调」须保留）。 */
+    '正职岗', '主持班子', '报正职', '分管副职', '分管副省长',
+    '科里', '股里', '局里', '厅里', '本委', '本院'];
+  var LOCAL_SHARED_IDENTITY_PATTERNS = [
+    /定调决策|要我定调|班子会上这件要我/,
+    /副职(意见|建议|担心|两种意见)/,
+    /归我定|看着我定|报我定|排序我定|送我定/,
+    /这摊[^。]{0,10}由我牵头/,
+    /* 向书记/县长/市长/省长拟报请示、书记县长批示交办：
+     * 部门正职向上报的口吻；裸提书记县长（联系县区督导等
+     * 中性件）不杀。 */
+    /(拟报|呈报|报|请|向)(书记|县长|市长|省长)(审定|批示|批准|定夺|汇报|通气)/,
+    /(书记|县长|市长|省长)(批示|交办|要求我|让我)/,
+    /* 办公室主任向我拟报请示是部门正职口吻；办公室主任排班
+     * 协调等中性件不杀。 */
+    /办公室主任[^，。]{0,8}(拟报|报我|请示|向我汇报|送到我|摆到我)/,
+    /我让办公室主任/
+  ];
+  function localSharedIdentityFree(sc) {
+    var text = String(sc[0] || '') + String(sc[1] || '') +
+      JSON.stringify(sc[2] || []) + String(sc[3] || '');
+    return !LOCAL_SHARED_IDENTITY_WORDS.some(function (w) {
+      return text.indexOf(w) >= 0;
+    }) && !LOCAL_SHARED_IDENTITY_PATTERNS.some(function (r) {
+      return r.test(text);
+    });
+  }
+  /* 身份门判定导出：shared 各池过门数扫描/回归用同一口径。 */
+  MC.localSharedIdentityFree = localSharedIdentityFree;
   function withLocalShared(proto, profile) {
     if (!proto || !profile) return proto;
     var kind = MC.teamKind ? MC.teamKind(profile) : profile.band;
-    if (kind === 'central') return proto;
-    var entries = entriesOf(proto);
-    if (entries.some(function (e) { return e.shared; })) return proto;
+    var teamRole = MC.playerTeamRole ? MC.playerTeamRole(profile) : null;
+    if (kind === 'central') {
+      /* 中央单池无 shared；旧池期政务委员兼政务院秘书长双池
+       * 兼职侧预并的 shared 是部长口吻，剥离非身份中性件。
+       * 兼公安部长/中央部门正职是真部门正职，整池保留。 */
+      if (teamRole !== 'govSecGen') return proto;
+      var cEntries = entriesOf(proto);
+      var cKept = cEntries.filter(function (e) {
+        return !e.shared || localSharedIdentityFree(e.scene);
+      });
+      if (cKept.length === cEntries.length) return proto;
+      var cOut = Object.create(proto);
+      cOut.scenes = cKept;
+      cOut.sharedPool = cKept.some(function (e) { return e.shared; });
+      if (proto.parts) cOut.parts = proto.parts;
+      return cOut;
+    }
+    /* 副职兼公安局长/厅长主身份是真部门正职，shared 正职件
+     * 身份对口，整池保留不剥离。 */
+    if (teamRole === 'policeVice') return proto;
+    /* 先剥离双池任一侧预并的 shared（lineChiefProto 无过滤
+     * 并入的整池部门正职件），再按身份门重并中性件——已含
+     * shared 不再是放行理由（见上方双池绕门修复说明）。 */
+    var allEntries = entriesOf(proto);
+    var hadShared = allEntries.some(function (e) { return e.shared; });
+    var entries = allEntries.filter(function (e) { return !e.shared; });
+    function stripped() {
+      var out0 = Object.create(proto);
+      out0.scenes = entries; out0.sharedPool = false;
+      if (proto.parts) out0.parts = proto.parts;
+      return out0;
+    }
     var band = (kind === 'town' || kind === 'street') ? 'county' : kind;
-    if (['county', 'city', 'province'].indexOf(band) < 0) return proto;
+    if (['county', 'city', 'province'].indexOf(band) < 0)
+      return hadShared ? stripped() : proto;
     var q = MC.quotaForProfile ? MC.quotaForProfile(profile) : null;
     var role = q && q.tier === 'staff' ? 'staff'
       : profile.kind === 'inner' ? 'inner'
       : profile.kind === 'deputy' ? 'deputy'
       : 'chief'; /* 常务副职分管财政发改，按 chief 通用件并 */
     var v2 = ST.content && ST.content.sceneV2;
-    if (!v2) return proto;
+    if (!v2) return hadShared ? stripped() : proto;
     var sharedProto = null;
     ['sharedCC', 'sharedPC'].forEach(function (id) {
       var lib = v2[id];
@@ -522,24 +797,52 @@
         return x.key === band + '-' + role;
       })[0] || null;
     });
-    if (!sharedProto) return proto;
+    /* 身份中性领导层池（残留2）：本地领导层座位按层级并入
+     * sharedLocal，科员与各办中心主任（内设）不并——领导层件
+     * 的决策对象（全辖区包案/盘子排序/迎检统筹）超出其权限。
+     * 件本身身份中性，仍过同一身份门作硬护栏，源稿漂移即滤。 */
+    var leaderBand = (kind === 'town' || kind === 'street') ? 'town' : kind;
+    var leaderProto = null;
+    if (q && q.tier !== 'staff' && profile.kind !== 'inner' &&
+        ['town', 'county', 'city', 'province'].indexOf(leaderBand) >= 0 &&
+        v2.sharedLocal) {
+      leaderProto = (v2.sharedLocal.prototypes || []).filter(function (x) {
+        return x.key === leaderBand + '-leader';
+      })[0] || null;
+    }
+    if (!sharedProto && !leaderProto)
+      return hadShared ? stripped() : proto;
     var isTeam = q && q.tier === 'team';
-    var sp = Object.create(sharedProto);
-    sp.line = 'shared'; sp.v2 = true; sp.shared = true;
     var scenes = entries.map(function (e) {
       return { scene: e.scene, srcKey: e.srcKey, no: e.no,
         part: e.part, shared: !!e.shared,
         proto: e.proto || proto, identity: e.identity };
     });
-    sharedProto.scenes.forEach(function (sc, i) {
-      if (isTeam && kind !== 'town' && kind !== 'street' &&
-          !TEAM_SHARED_WORDS.some(function (w) {
-            return String(sc[0]).indexOf(w) >= 0;
-          })) return;
-      scenes.push({ scene: sc, srcKey: 'shared-' + band + '-' + role,
-        no: i + 1, part: 0, identity: 'shared', proto: sp, shared: true });
-    });
-    if (scenes.length === entries.length) return proto;
+    if (sharedProto) {
+      var sp = Object.create(sharedProto);
+      sp.line = 'shared'; sp.v2 = true; sp.shared = true;
+      sharedProto.scenes.forEach(function (sc, i) {
+        if (!localSharedIdentityFree(sc)) return;
+        if (isTeam && kind !== 'town' && kind !== 'street' &&
+            !TEAM_SHARED_WORDS.some(function (w) {
+              return String(sc[0]).indexOf(w) >= 0;
+            })) return;
+        scenes.push({ scene: sc, srcKey: 'shared-' + band + '-' + role,
+          no: i + 1, part: 0, identity: 'shared', proto: sp, shared: true });
+      });
+    }
+    if (leaderProto) {
+      var lp = Object.create(leaderProto);
+      lp.line = 'shared'; lp.key = 'local-' + leaderBand;
+      lp.v2 = true; lp.shared = true;
+      leaderProto.scenes.forEach(function (sc, i) {
+        if (!localSharedIdentityFree(sc)) return;
+        scenes.push({ scene: sc, srcKey: 'shared-local-' + leaderBand,
+          no: i + 1, part: 0, identity: 'shared', proto: lp, shared: true });
+      });
+    }
+    if (scenes.length === entries.length)
+      return hadShared ? stripped() : proto;
     var out = Object.create(proto);
     out.scenes = scenes; out.sharedPool = true;
     if (proto.parts) out.parts = proto.parts;
@@ -557,6 +860,16 @@
       });
     });
     return n;
+  };
+  /* 身份中性领导层池深（残留2）：town/county/city/province。 */
+  MC.localLeaderPoolSize = function (band) {
+    var v2 = ST.content && ST.content.sceneV2;
+    var lib = v2 && v2.sharedLocal;
+    if (!lib) return 0;
+    var p = (lib.prototypes || []).filter(function (x) {
+      return x.key === band + '-leader';
+    })[0];
+    return p ? p.scenes.length : 0;
   };
 
   MC.scenePrototypeFor = function (profile) {
@@ -650,17 +963,65 @@
       if (!proto) return null;
       proto = Object.create(proto);
       proto.line = line; proto.v2 = true;
-      return withSharedPool(proto, band, role);
+      /* v2 内设120件池是两级拼池（2026-12-29 查池构成：
+       * fsr/audit 省级=科级60+处级60、中央=处级60+司级60，
+       * court 中央内设副=副处60+副庭长60）：按座位职级切本级
+       * 60件段，科长不抽处长件、司长不抽处长件。段序是入源
+       * 构造约定（前段低一级、后段高一级），件号保留原号
+       * seedId 不变。中央科长/副科长无本级段（池只有处/司
+       * 两级），回落整池不打断供给，shared 处长件仍按职级
+       * 门排除。27/60件单级合并池（内设正副合并）不动。 */
+      if ((role === 'innerChief' || role === 'innerVice') &&
+          proto.scenes && proto.scenes.length === 120 &&
+          (band === 'province' || band === 'central')) {
+        var seg = null;
+        if (band === 'province')
+          seg = (tkey === '科长' || tkey === '副科长') ? 0
+            : (tkey === '处长' || tkey === '副处长') ? 1 : null;
+        else
+          seg = (tkey === '处长' || tkey === '副处长') ? 0
+            : (tkey === '司长' || tkey === '副司长') ? 1 : null;
+        if (seg != null) {
+          proto.scenes = proto.scenes.slice(seg * 60, seg * 60 + 60)
+            .map(function (sc, i) {
+              return { scene: sc, srcKey: proto.key,
+                no: seg * 60 + i + 1 };
+            });
+          proto.innerLevel = tkey;
+        }
+      }
+      return withSharedPool(proto, band, role, tkey);
     }
     var key = protoKeyFor(line, band, role);
     proto = lib.prototypes.filter(function (p) { return p.key === key; })[0];
     if ((role === 'innerChief' || role === 'innerVice') && !proto) {
-      /* 已接线16线内设正副合并池（2026-12-25 wang：科室只是名字、
-       * 配比不同，不严格区分事情）：同 band 全部内设原型
-       * （副科/正科/副处/正处/副司/正司）场景并一池抽件，
-       * seedId 带源原型不撞号。 */
-      /* 五角色拆映射(2026-12-26 wang定): innerVice/innerChief有专池走专池;
-       * 无专池回退旧合并池不打断供给; chief回退不混入vice专池件。 */
+      /* 内设只抽本级子池（2026-12-29 串口修复，取代旧三级
+       * 合并池）：旧16线中央 innerChief 曾把科长60+处长60+
+       * 司长60+shared处长96并成276件，司长抽到科长件、科长
+       * 抽到司长件，决策尺度三级串口。子池构成：股长/科长=
+       * inner、副股长/副科长=inner-deputy、处长=division、
+       * 副处长=division-deputy、司长=bureau、副司长=
+       * bureau-deputy；shared 按职级门另判（见 withSharedPool，
+       * 司长不再并处长 shared，276→本级60）。原型 key 仍记
+       * band-line-role，件 seedId 带子池 srcKey 不撞号。
+       * 无本级子池时回落旧合并池不打断供给（县副股长14线
+       * 无 inner-deputy 专池、中央科长在 v2 线无段等残留）。 */
+      var INNER_SUBPOOL = { '股长': 'inner', '科长': 'inner',
+        '副股长': 'inner-deputy', '副科长': 'inner-deputy',
+        '处长': 'division', '副处长': 'division-deputy',
+        '司长': 'bureau', '副司长': 'bureau-deputy' };
+      var subSuffix = INNER_SUBPOOL[tkey];
+      var sub = subSuffix ? lib.prototypes.filter(function (p) {
+        return p.key === band + '-' + line + '-' + subSuffix;
+      })[0] : null;
+      if (sub) {
+        return withSharedPool({ key: band + '-' + line + '-' + role,
+          name: sub.name, band: band, line: line,
+          scenes: sub.scenes.map(function (sc, i) {
+            return { scene: sc, srcKey: sub.key, no: i + 1 };
+          }),
+          pooledInner: true, innerLevel: tkey }, band, role, tkey);
+      }
       var innerRoles = role === 'innerChief'
         ? ['inner', 'innerChief', 'division', 'bureau']
         : ['inner', 'inner-deputy', 'division',
@@ -679,13 +1040,13 @@
       if (pooled.length) {
         return withSharedPool({ key: band + '-' + line + '-' + role,
           name: names.join('/'), band: band, line: line, scenes: pooled,
-          pooledInner: true }, band, role);
+          pooledInner: true }, band, role, tkey);
       }
     }
     if (!proto) return null;
     proto = Object.create(proto);
     proto.line = line;
-    return withSharedPool(proto, band, role);
+    return withSharedPool(proto, band, role, tkey);
   };
 
   /* ---- 选项策略分类（效果映射） ----
@@ -842,7 +1203,7 @@
       }).filter(Boolean);
     } catch (e) { names = []; }
     if (!names.length) {
-      var pp = MC.placeProfileFor(profile);
+      var pp = MC.placeProfileFor(profile, null, core && core.seed);
       names = [String(pp.place || '临湖').replace(/(街道|镇|乡|县|区|市|省|村)$/, '')];
     }
     return names;
@@ -860,11 +1221,23 @@
    *                              如{经营分管盘子}）；裸{盘子}电力
    *                              =企业盘、其余（含烟草）=财政盘
    *   {财政:余额|月收|月支|月结余|债务|债务率|年收入}
-   *                              辖区真值，自带单位：≥1 亿记一位小数
+   *                              辖区真值，自带单位：年收入=全年
+   *                              预算口径（年初预算 budgetTarget，
+   *                              非当年累计 yearIncome——文本73处
+   *                              全是全年预算/总盘/占比分母口径，
+   *                              当年累计填充年初只剩1/12、占比
+   *                              全对不上）；≥1 亿记一位小数
    *                              亿元、<1 亿记万元整数、债务率整数%
    *                              （作者勿再在占位后加单位）
    * 盘子真值 PN.deptPoolView（占比 0.8%–1.2% 种子+属地+条线哈希）；
-   * 财政真值 PN.fiscalView。无 state（测试/预览）按 band 中位财力
+   * 财政真值 PN.fiscalView。中央席例外（2026-12-29 模拟发现）：
+   * 中央件金额是全国宏观框架数（研发3.6万亿中基础研究占6.5%
+   * =2340亿，百分比按作者锚中央年收入205000亿/统筹1%/分管
+   * 4920亿写死），按面板缩放即打碎算式——本地盘子填出7961万、
+   * 全国面板占比哈希1.076%也偏7.6%。中央席（band=central 或
+   * teams-central 座位池，含临江高配席）占位基数切全国锚固定
+   * 值不缩放，{财政:} 同走锚派生；企业中央锚电力38000亿/
+   * 烟草经营17000亿营收×1%。无 state（测试/预览）按 band 中位财力
    * 兜底（县 20 亿，取 L0-config budget initByLevel 中位），保证
    * 占位零残留；兜底 fiscalAbs.fallback=true。
    * 取整：万元四舍五入；同一槽位全文同值（标题/正文/选项/回执
@@ -879,9 +1252,98 @@
     if (typeof v !== 'number' || !isFinite(v)) v = 0;
     var sign = v < 0 ? '-' : '', a = Math.abs(v);
     if (a >= 1) return sign + a.toFixed(1) + '亿元';
-    return sign + Math.round(a * 10000) + '万元';
+    /* 极小金额（2026-12-29）：<5万记一位小数万元、<0.1万
+     * 记元，消「0万元」假零（0.4万曾四舍五入成0万元）。 */
+    var wan = a * 10000;
+    if (wan > 0 && wan < 0.1)
+      return sign + Math.round(wan * 10000) + '元';
+    if (wan > 0 && wan < 5) return sign + wan.toFixed(1) + '万元';
+    return sign + Math.round(wan) + '万元';
   }
   MC.fmtFiscalYi = fmtFiscalYi;
+  /* 盘子占位金额上屏：同极小金额口径。hasUnit 时返回带单位
+   * 文本（<0.1万改记元、≥1亿改记亿元，均吞掉作者写的
+   * 「万元」），无单位只返回数字串（单位在后文别处，≥1亿
+   * 记「亿」防八位万元数上屏）。亿元精度：≥100亿整数、
+   * 10–100亿一位小数、1–10亿两位小数去尾零——中央锚下
+   * 作者金额多为整亿（2340亿/900亿），整数档正好复现；
+   * 省市整亿/半亿金额一位小数内闭合。 */
+  function fmtWanAmount(wan, hasUnit) {
+    if (typeof wan !== 'number' || !isFinite(wan)) wan = 0;
+    var sign = wan < 0 ? '-' : '', a = Math.abs(wan);
+    if (a > 0 && a < 0.1 && hasUnit)
+      return sign + Math.round(a * 10000) + '元';
+    if (a >= 10000) {
+      var yi = a / 10000, yiText;
+      if (yi >= 10000)
+        return sign + (Math.round(yi / 100) / 100).toFixed(2)
+          .replace(/0$/, '').replace(/\.$/, '') +
+          (hasUnit ? '万亿元' : '万亿');
+      if (yi >= 100) yiText = String(Math.round(yi));
+      else if (yi >= 10)
+        yiText = (Math.round(yi * 10) / 10).toFixed(1)
+          .replace(/\.0$/, '');
+      else
+        yiText = (Math.round(yi * 100) / 100).toFixed(2)
+          .replace(/0$/, '').replace(/\.$/, '');
+      return sign + yiText + (hasUnit ? '亿元' : '亿');
+    }
+    if (a > 0 && a < 5)
+      return sign + a.toFixed(1) + (hasUnit ? '万元' : '');
+    return sign + Math.round(a) + (hasUnit ? '万元' : '');
+  }
+  MC.fmtWanAmount = fmtWanAmount;
+  /* 标题内部标记剥离（2026-12-29）：源稿标题尾缀的座位/
+   * 原件号标记（（原278·县长）（原文301）（省级部门正职）
+   * （处长）（局长定版）等1287件）是分池记账标记，不是
+   * 玩家文本，填充时剥掉；正文/选项不动，标题中段括号与
+   * 非座位尾缀（（上）（试行）等）不剥。源稿 md 不改，
+   * 构建脚本保留标记供分池核对，上屏收口在此。 */
+  function stripSceneTitleMarker(title) {
+    var t = String(title || '');
+    var re = /（(?:原\d+[^）]*|原文\d+|[^）]*部门(?:正职|副职)|[^）]*(?:科员|副股长|股长|副科长|科长|副处长|处长|副司长|司长|副局长|局长|副厅长|厅长|副部长|部长|副主任|主任|副书记|书记|镇长|县长|市长|省长|院长|检察长|副总经理|总经理|经理|定版|审定))）\s*$/;
+    var prev;
+    do { prev = t; t = t.replace(re, ''); } while (t !== prev);
+    return t.trim();
+  }
+  MC.stripSceneTitleMarker = stripSceneTitleMarker;
+  /* ---- 上屏百分比取整（2026-12-29 数字硬伤/假精度修复）----
+   * 语料转换残留「约占年收入6.99936%」「占县支出约0.00015%」
+   * 这类假精度：占位金额已按万元取整上屏，字面百分比却留
+   * 3–5 位小数，玩家按上屏数复算也对不上。填充层统一收口
+   * （只动标题/正文/选项/回执，不动条件/效应行的扣盘标注
+   * 比例——那是机器账，不是上屏文本）：
+   *   小数 >2 位：≥1% 记一位小数（6.99936→7、9.49992→9.5、
+   *     69.9989→70、111.994→112），<1% 记两位（0.097→0.1），
+   *     <0.005% 记「不足0.01%」（0.00015 不再假装精确）；
+   *   「约占…X%」「约X%」且 X≥1、两位小数：约数取整到一位
+   *     （约占1.43%→约占1.4%）；<1% 的约数保留两位
+   *     （约0.19% 本就是有效精度，不粗化成约0.2% 丢量级）；
+   *   其余一位/两位小数与整数百分比原样（完成率78.4% 是
+   *     29/37 的真值，执行率42% 整数率容得下万元取整差）。 */
+  function fmtPercentText(text) {
+    return String(text || '')
+      .replace(/(约占[^，。；%]{0,14}?|约)(\d+\.\d+)%/g,
+        function (whole, pre, num) {
+          var v = Number(num);
+          if (v < 0.005) return '不足0.01%';
+          if (v < 1) return whole;
+          var r = Math.round(v * 10) / 10;
+          return pre + (r % 1 === 0 ? String(r) : r.toFixed(1)) + '%';
+        })
+      .replace(/(\d+\.\d{3,})%/g, function (whole, num) {
+        var v = Number(num);
+        if (v < 0.005) return '不足0.01%';
+        if (v >= 1) {
+          var r1 = Math.round(v * 10) / 10;
+          return (r1 % 1 === 0 ? String(r1) : r1.toFixed(1)) + '%';
+        }
+        var r2 = Math.round(v * 100) / 100;
+        return (r2 % 1 === 0 ? String(r2)
+          : r2.toFixed(2).replace(/0$/, '')) + '%';
+      });
+  }
+  MC.fmtPercentText = fmtPercentText;
   function bandMedianBudget(band) {
     var P = (ST.cfg.panel && ST.cfg.panel.panels) || [];
     for (var i = 0; i < P.length; i++) {
@@ -894,9 +1356,19 @@
   /* 财政填充上下文：有 state 读真值，无 state 中位兜底。
    * 返回 {poolWan, sectionWan, portfolioWan, sharePct, budgetYi,
    * fiscal:{balance,...亿元, debtRatio %}, fallback}。 */
-  function fiscalFillContext(core, profile, state) {
+  /* 中央席判定：band=central 的部委/班子席，或 teams-central
+   * 座位池件（临江高配席 profile.band=province、件按中央锚
+   * 写），或 shared 中央段原型。中央件基数切全国锚（见上）。 */
+  function isCentralSeat(profile, proto) {
+    return (profile && profile.band === 'central') ||
+      (proto && (proto.line === 'teams-central' ||
+        /^central-/.test(proto.key || '')));
+  }
+  MC.isCentralSeat = isCentralSeat;
+  function fiscalFillContext(core, profile, state, proto) {
     var PN = ST.svc.panel;
-    if (state && state.panels && PN && PN.deptPoolView) {
+    var central = isCentralSeat(profile, proto);
+    if (!central && state && state.panels && PN && PN.deptPoolView) {
       try {
         var pool = PN.deptPoolView(state, profile);
         var fv = PN.fiscalView ? PN.fiscalView(state) : null;
@@ -910,11 +1382,16 @@
             monthlyIncome: fv.monthlyIncome,
             monthlyExpense: fv.monthlyExpense,
             monthlySurplus: fv.monthlySurplus, debt: fv.debt,
-            debtRatio: fv.debtRatio, yearIncome: fv.yearIncome },
+            debtRatio: fv.debtRatio,
+            yearIncome: fv.budgetTarget != null ? fv.budgetTarget
+              : fv.monthlyIncome * 12 },
           fallback: false };
       } catch (e) { /* 落兜底，不让填充崩掉供给 */ }
     }
-    var budgetYi = bandMedianBudget(profile && profile.band);
+    /* 中央席全国锚：年收入205000亿（作者锚，=budget initByLevel
+     * central 中位）、统筹占比固定1%，不读面板不哈希。 */
+    var budgetYi = central ? 205000
+      : bandMedianBudget(profile && profile.band);
     /* 兜底占比取区间中位 1%，财政派生与 initFiscal 同口径中位：
      * 月支=月收×93%、余额=月结余×12、债务=年收入×1.0。
      * 企业座位兜底走营收锚（与 panel.enterprise 同锚），
@@ -922,10 +1399,11 @@
     var entLine = PN && PN.enterpriseLineOf
       ? PN.enterpriseLineOf(profile && profile.line,
           profile && (profile.deptName || profile.dept)) : null;
+    var entBand = central ? 'central' : profile && profile.band;
     var entAnchor = entLine ? ({ power: { county: 12, city: 110,
         province: 1100, central: 38000 },
       tobacco: { county: 5, city: 45, province: 450,
-        central: 17000 } }[entLine][profile && profile.band] ||
+        central: 17000 } }[entLine][entBand] ||
       (entLine === 'power' ? 12 : 5)) : 0;
     var fiscalPoolWan = budgetYi * 10000 * 0.01;
     var entPoolWan = entLine ? entAnchor * 10000 * 0.01 : null;
@@ -945,8 +1423,10 @@
       fiscal: { balance: surplus * 12, monthlyIncome: monthlyIncome,
         monthlyExpense: monthlyExpense, monthlySurplus: surplus,
         debt: budgetYi, debtRatio: 100,
-        yearIncome: monthlyIncome * 6 },
-      fallback: true };
+        yearIncome: budgetYi },
+      /* 中央锚是定版口径不是兜底：有 state 也走锚，fallback
+       * 只记无 state 的中位兜底。 */
+      centralAnchor: central, fallback: !central };
   }
 
   /* ---- 人物/辖区/考核联动上下文（2026-12-29 联动审计） ----
@@ -1188,7 +1668,7 @@
     /* 财政占位先于 {数字} 填：金额由比例×真值算定，不进随机数字池。
      * 同槽位全文同值；slots 记槽位→金额（盘子系万元、财政系亿元/
      * 债务率%），used 标记本件是否用过财政占位。 */
-    var fctx = fiscalFillContext(core, profile, state);
+    var fctx = fiscalFillContext(core, profile, state, proto);
     var fiscalAbs = { poolWan: Math.round(fctx.poolWan),
       sectionWan: Math.round(fctx.sectionWan),
       portfolioWan: Math.round(fctx.portfolioWan),
@@ -1201,8 +1681,8 @@
        * （烟草裸盘=监管财政，经营须显式写经营盘子）。 */
       defaultKind: fctx.enterprise &&
         fctx.enterprise.line === 'power' ? 'enterprise' : 'fiscal',
-      fallback: fctx.fallback, fiscal: fctx.fiscal, slots: {},
-      used: false };
+      fallback: fctx.fallback, centralAnchor: !!fctx.centralAnchor,
+      fiscal: fctx.fiscal, slots: {}, used: false };
     var poolBaseWan = { '盘子': fctx.poolWan,
       '股室盘子': fctx.sectionWan, '分管盘子': fctx.portfolioWan,
       '监管盘子': fctx.fiscalPoolWan,
@@ -1216,15 +1696,342 @@
       fiscalAbs.basesWan[k] = poolBaseWan[k] == null ? null
         : Math.round(poolBaseWan[k]);
     });
+    /* ---- 硬混合齐次缩放（2026-12-29 wang 裁定：跟着变）----
+     * 件内「62户、每户3000元、共{盘子:p%}万元」一类计数×单价
+     * +总额占位三元组，以及首投占位+月投字面+总投占位、门槛
+     * 字面额与占位额同句的硬混合：总额随盘子缩放，计数/单价/
+     * 字面额写死在作者锚下，盘子偏离锚即算式破裂（全库约515
+     * 件）。裁定户数单价跟着盘子变：同句齐次缩放——计数与单价
+     * 各乘 sqrt(缩放比)、字面金额（小计/月投/门槛）乘全比，
+     * 乘积与加减式在缩放后仍闭合；计数取整的残差由单价吸收
+     * （单价按实际总额/缩放后计数反算，封顶修正±25%防误绑）。
+     * 缩放比=实际盘子/作者锚盘子（锚：乡镇街道2亿、县20亿、
+     * 市375亿、省6000亿、中央205000亿年收入×1%；企业营收锚
+     * ×1%），中央锚固定比=1不动。无占位句只套用本件已缩放的
+     * 同字面计数/金额（选项复述每户500元与正文同值），不新判。
+     * 未与单价配对的计数（结构数/时限/无关人数）不动；单价无
+     * 配对计数时乘全比（计数固定、单价独担缩放，乘积仍闭合）。 */
+    var AUTHOR_ANCHOR_YI = { town: 2, street: 2, county: 20,
+      city: 375, province: 6000, central: 205000 };
+    var anchorFiscalPoolWan = (AUTHOR_ANCHOR_YI[profile.band] || 20) * 100;
+    var anchorEntPoolWan = fctx.enterprise &&
+      fctx.enterprise.revenueAnchorYi
+      ? fctx.enterprise.revenueAnchorYi * 100 : null;
+    var hardScaleFiscal = anchorFiscalPoolWan > 0
+      ? (fctx.fiscalPoolWan || fctx.poolWan) / anchorFiscalPoolWan : 1;
+    var hardScaleEnt = anchorEntPoolWan && fctx.enterprisePoolWan
+      ? fctx.enterprisePoolWan / anchorEntPoolWan : hardScaleFiscal;
+    fiscalAbs.hardMixed = { fiscalScale: hardScaleFiscal,
+      enterpriseScale: hardScaleEnt, clauses: 0, counts: 0,
+      unitPrices: 0, literals: 0, residualFixed: 0 };
+    var hardCountMap = {}, hardMoneyMap = {};
+    var COUNT_UNIT_RE = '(人次|户次|平方米|乡镇|街道|车位|千瓦时|户|人|名|生|个|家|处|亩|件|项|台|辆|套|村|场|期|室|题|站|点|卷|部|张|册|所|栋|条|班|组|队|吨|单|晚|天|月|年)';
+    function fmtScaledCount(v, hadWan, unit, hadGe) {
+      var n = Math.max(1, Math.round(v));
+      if (hadWan && n >= 10000) {
+        var w = Math.round(n / 100) / 100;
+        return { text: (w % 1 === 0 ? String(w)
+          : String(w).replace(/0$/, '')) + '万' +
+          (hadGe ? '个' : '') + unit, value: Math.round(w * 10000) };
+      }
+      return { text: String(n) + (hadGe ? '个' : '') + unit, value: n };
+    }
+    function fmtScaledMoney(yuan, origUnit, countForStep, totalYuan) {
+      if (origUnit === '万元' || origUnit === '亿元') {
+        /* 万元金额至多两位小数（百元精度），不造假精度；
+         * 大计数乘积误差相对总额仍在千分级。 */
+        var wan = yuan / 10000, dec = wan >= 100 ? 0 : wan >= 10 ? 1 : 2;
+        var t = wan.toFixed(dec).replace(/\.?0+$/, '');
+        return { text: t + '万元', yuan: Number(t) * 10000 };
+      }
+      var step = 1;
+      if (countForStep && totalYuan) {
+        var bound = Math.max(50, Math.min(500, totalYuan * 0.0005));
+        [500, 200, 100, 50, 20, 10, 5, 2, 1].forEach(function (s) {
+          if (step === 1 && countForStep * s / 2 <= bound &&
+              s <= yuan / 20) step = s;
+        });
+      } else if (yuan >= 10000) step = 10;
+      var r = Math.max(step, Math.round(yuan / step) * step);
+      return { text: String(r) + '元', yuan: r };
+    }
+    function scaleHardMixed(text) {
+      var src = String(text || '');
+      if (!/\{[^}]*盘子/.test(src) &&
+          !Object.keys(hardMoneyMap).length &&
+          !Object.keys(hardCountMap).length) return src;
+      return src.split(/([。；\n])/).map(function (clause) {
+        if (/^[。；\n]$/.test(clause) || !clause) return clause;
+        var phs = [];
+        clause.replace(/\{(监管股室盘子|监管分管盘子|经营股室盘子|经营分管盘子|监管盘子|经营盘子|股室盘子|分管盘子|盘子)(?::(\d+(?:\.\d+)?)%)?\}/g,
+          function (whole, base, pct, offset) {
+            phs.push({ base: base, pct: pct == null ? 100 : Number(pct),
+              index: offset, whole: whole,
+              amountWan: (poolBaseWan[base] || 0) *
+                (pct == null ? 100 : Number(pct)) / 100,
+              ent: base.indexOf('经营') === 0 ||
+                (base.indexOf('监管') !== 0 &&
+                 fiscalAbs.defaultKind === 'enterprise') });
+            return whole;
+          });
+        if (!phs.length) {
+          var out0 = clause;
+          Object.keys(hardCountMap).forEach(function (k) {
+            out0 = out0.split(k).join(hardCountMap[k]);
+          });
+          Object.keys(hardMoneyMap).forEach(function (k) {
+            out0 = out0.split(k).join(hardMoneyMap[k]);
+          });
+          return out0;
+        }
+        var scale = phs[0].ent ? hardScaleEnt : hardScaleFiscal;
+        if (!isFinite(scale) || scale <= 0 ||
+            Math.abs(scale - 1) < 0.005) return clause;
+        var sqrtScale = Math.sqrt(scale);
+        /* 字面金额与计数 token（占位符内部数字不算）。 */
+        var masked = clause.replace(/\{[^}]*\}/g, function (m) {
+          return new Array(m.length + 1).join(' ');
+        });
+        var moneys = [], counts = [], m;
+        var moneyRe = /(\d+(?:\.\d+)?)(亿元|万元|元)/g;
+        while ((m = moneyRe.exec(masked))) {
+          moneys.push({ index: m.index, whole: m[0],
+            value: Number(m[1]), unit: m[2],
+            yuan: Number(m[1]) * (m[2] === '亿元' ? 100000000
+              : m[2] === '万元' ? 10000 : 1),
+            before: clause.slice(Math.max(0, m.index - 16), m.index),
+            after: clause.slice(m.index + m[0].length,
+              m.index + m[0].length + 8) });
+        }
+        if (!moneys.length) return clause;
+        var countRe = new RegExp('(\\d+(?:\\.\\d+)?)(万)?(个)?' +
+          COUNT_UNIT_RE, 'g');
+        while ((m = countRe.exec(masked))) {
+          counts.push({ index: m.index, whole: m[0],
+            value: Number(m[1]) * (m[2] ? 10000 : 1),
+            hadWan: !!m[2], hadGe: !!m[3], unit: m[4] });
+        }
+        /* 单价判定：每U/U均/平均每U/单价/均价/金额每U/金额/U，
+         * 或裸金额紧跟计数且与占位总额锚下乘积闭合（40人次
+         * 500元合计{盘子}）。 */
+        moneys.forEach(function (mo) {
+          var um = mo.before.match(new RegExp('(?:每|平均每)(' +
+            COUNT_UNIT_RE + ')(?:每月|每年|每天|每晚|每期|年|月)?[^0-9]{0,8}$')) ||
+            mo.before.match(/(户均|人均|场均|单均|处均|件均|台均|亩均|均价|单价)[^0-9]{0,8}$/) ||
+            mo.after.match(new RegExp('^每(' + COUNT_UNIT_RE + ')')) ||
+            mo.after.match(new RegExp('^/(' + COUNT_UNIT_RE + ')'));
+          if (um) {
+            mo.isUnit = true;
+            mo.countUnit = um[1] === '户均' ? '户' : um[1] === '人均' ? '人'
+              : um[1] === '场均' ? '场' : um[1] === '处均' ? '处'
+              : um[1] === '件均' ? '件' : um[1] === '台均' ? '台'
+              : um[1] === '亩均' ? '亩' : um[1] === '单均' ? '个'
+              : (um[1] === '均价' || um[1] === '单价') ? null : um[1];
+          }
+        });
+        /* 隐含单价：月卡180元/票价16.5元/户补助1.5万元一类
+         * 无「每U」字样但语义是单价，同句有计数与占位总额时
+         * 按单价处理（计数单价各 sqrt）；总投/月投/预算等
+         * 总量词后的金额是小计，不误判。 */
+        moneys.forEach(function (mo) {
+          if (mo.isUnit || !counts.length) return;
+          if (/(补助|补贴|月卡|票价|租金|餐费|券面|收费|价格|标准|上限|封顶|涨到|提至|提到|降到|多补|上浮)[^0-9]{0,6}$/.test(mo.before) &&
+              !/(总|合计|首投|月投|预算|经费|资金|缺口|余额|结余)/.test(mo.before)) {
+            mo.isUnit = true; mo.countUnit = null;
+          }
+        });
+        /* 配对计数：同单位最近者；单价单位不明时取最近计数。 */
+        moneys.forEach(function (mo) {
+          if (!mo.isUnit) return;
+          var cands = counts.filter(function (c) {
+            return !mo.countUnit || c.unit === mo.countUnit ||
+              (mo.countUnit === '生' && c.unit === '人') ||
+              (mo.countUnit === '个' && c.hadGe);
+          });
+          cands.sort(function (a, b) {
+            return Math.abs(a.index - mo.index) -
+              Math.abs(b.index - mo.index);
+          });
+          if (cands.length) { mo.paired = cands[0]; cands[0].paired = true; }
+          mo.duration = /每月|月标准/.test(mo.before) &&
+            /年需|全年|年总投|年支|年增|年补贴|年费用/.test(clause)
+            ? 12 : 1;
+        });
+        /* 裸单价：计数紧邻金额、其后有合计类占位、锚下乘积
+         * 与锚总额偏差≤30%。 */
+        moneys.forEach(function (mo) {
+          if (mo.isUnit) return;
+          var near = counts.filter(function (c) {
+            return Math.abs(c.index - mo.index) <= 12;
+          })[0];
+          var total = phs.filter(function (p) {
+            return p.index > mo.index;
+          })[0];
+          if (!near || !total) return;
+          var anchorTotalYuan = total.amountWan * 10000 / scale;
+          var prod = near.value * mo.yuan;
+          if (anchorTotalYuan > 0 &&
+              Math.abs(prod - anchorTotalYuan) / anchorTotalYuan <= 0.3) {
+            mo.isUnit = true; mo.countUnit = near.unit;
+            mo.paired = near; near.paired = true; mo.duration = 1;
+          }
+        });
+        /* 同单位计数全缩放（分档/复述同口径），映射保同值。 */
+        var pairedUnits = {};
+        moneys.forEach(function (mo) {
+          if (mo.isUnit && mo.countUnit) pairedUnits[mo.countUnit] = 1;
+        });
+        counts.forEach(function (c) {
+          if (!c.paired && !pairedUnits[c.unit]) return;
+          if (hardCountMap[c.whole]) {
+            c.newText = hardCountMap[c.whole];
+            c.newValue = parseFloat(c.newText) *
+              (/万/.test(c.newText) ? 10000 : 1);
+          } else {
+            var f = fmtScaledCount(c.value * sqrtScale, c.hadWan,
+              c.unit, c.hadGe);
+            c.newText = f.text; c.newValue = f.value;
+            hardCountMap[c.whole] = f.text;
+          }
+          fiscalAbs.hardMixed.counts++;
+        });
+        /* 单价初值与残差校正：找合计类占位总额，锚下乘积和
+         * 与锚总额偏差≤30% 才校正，修正封顶±25%。 */
+        var unitMoneys = moneys.filter(function (mo) {
+          return mo.isUnit && mo.paired;
+        });
+        unitMoneys.forEach(function (mo) {
+          mo.newYuan = mo.yuan * sqrtScale;
+        });
+        if (unitMoneys.length) {
+          var totalPh = phs.filter(function (p) {
+            return /合计|共|总投|总价|总额|年需|全年|总费用|预算/.test(
+              clause.slice(Math.max(0, p.index - 10), p.index));
+          })[0] || phs.filter(function (p) {
+            return p.index > unitMoneys[unitMoneys.length - 1].index;
+          })[0];
+          if (totalPh) {
+            var anchorProd = 0, scaledProd = 0;
+            unitMoneys.forEach(function (mo) {
+              anchorProd += mo.paired.value * mo.yuan *
+                (mo.duration || 1);
+              scaledProd += (mo.paired.newValue || mo.paired.value) *
+                mo.newYuan * (mo.duration || 1);
+            });
+            var anchorTotal = totalPh.amountWan * 10000 / scale;
+            if (anchorTotal > 0 && scaledProd > 0 &&
+                Math.abs(anchorProd - anchorTotal) / anchorTotal <= 0.3) {
+              /* 残差对齐上屏总额（万元整数/0.1万取整后），
+               * 玩家按上屏数验算闭合，不对齐未取整真值。 */
+              var dispWan = totalPh.amountWan < 5
+                ? Math.round(totalPh.amountWan * 10) / 10
+                : totalPh.amountWan < 10000
+                  ? Math.round(totalPh.amountWan)
+                  : Math.round(totalPh.amountWan / 100) * 100;
+              var corr = dispWan * 10000 / scaledProd;
+              if (corr >= 0.8 && corr <= 1.25 &&
+                  Math.abs(corr - 1) > 0.001) {
+                unitMoneys.forEach(function (mo) {
+                  mo.newYuan *= corr;
+                });
+                fiscalAbs.hardMixed.residualFixed++;
+              }
+            }
+            unitMoneys.forEach(function (mo) {
+              mo.totalYuan = totalPh.amountWan * 10000;
+            });
+          }
+        }
+        moneys.forEach(function (mo) {
+          if (hardMoneyMap[mo.whole] && !mo.isUnit) {
+            mo.newText = hardMoneyMap[mo.whole];
+          } else {
+            var y = mo.isUnit
+              ? (mo.paired ? mo.newYuan : mo.yuan * scale)
+              : mo.yuan * scale;
+            var f = fmtScaledMoney(y, mo.unit,
+              mo.isUnit && mo.paired
+                ? (mo.paired.newValue || mo.paired.value) : null,
+              mo.totalYuan || null);
+            mo.newText = f.text;
+            if (!hardMoneyMap[mo.whole])
+              hardMoneyMap[mo.whole] = f.text;
+          }
+          if (mo.isUnit) fiscalAbs.hardMixed.unitPrices++;
+          else fiscalAbs.hardMixed.literals++;
+        });
+        fiscalAbs.hardMixed.clauses++;
+        var reps = counts.filter(function (c) { return c.newText; })
+          .map(function (c) {
+            return { index: c.index, whole: c.whole, text: c.newText };
+          }).concat(moneys.map(function (mo) {
+            return { index: mo.index, whole: mo.whole, text: mo.newText };
+          })).sort(function (a, b) { return b.index - a.index; });
+        var out = clause;
+        reps.forEach(function (r) {
+          out = out.slice(0, r.index) + r.text +
+            out.slice(r.index + r.whole.length);
+        });
+        return out;
+      }).join('');
+    }
     function fillFiscal(text) {
-      return String(text || '')
-        .replace(/\{(监管股室盘子|监管分管盘子|经营股室盘子|经营分管盘子|监管盘子|经营盘子|股室盘子|分管盘子|盘子)(?::(\d+(?:\.\d+)?)%)?\}/g,
-          function (whole, base, pct) {
+      /* 占余额/占月结余百分比真值重算（2026-12-29）：字面
+       * 百分比是作者按假定余额算的，运行时余额真值不同即
+       * 对不上账。高置信模式才重算：盘子金额占位+万元紧跟
+       * 「占(可用)余额/占月结余」+可选{财政:…}的/约+X%
+       * （全库707处），金额与分母都取真值；裸「占结余」
+       * （净结余/单位结余语义不一）与无金额占位的百分比
+       * 不动，防误伤。分母≤0 时百分比无意义，保留原文并
+       * 记 ratioSkipped。重算账记 fiscalAbs.ratios。 */
+      var src = scaleHardMixed(text).replace(
+        /\{(监管股室盘子|监管分管盘子|经营股室盘子|经营分管盘子|监管盘子|经营盘子|股室盘子|分管盘子|盘子)(?::(\d+(?:\.\d+)?)%)?\}万元([、，（]?)(占(?:可用)?(余额|月结余))(\{财政:(?:余额|月结余)\})?(的)?(约)?(\d+(?:\.\d+)?)%/g,
+        function (whole, base, pct, sep, zhan, kind, fiscalPh, de,
+            yue, literalPct) {
+          var p = pct == null ? 100 : Number(pct);
+          var amountWan = (poolBaseWan[base] || 0) * p / 100;
+          var baseYi = kind === '余额' ? fctx.fiscal.balance
+            : fctx.fiscal.monthlySurplus;
+          var baseWan = (baseYi || 0) * 10000;
+          if (!(baseWan > 0)) {
+            fiscalAbs.ratioSkipped = (fiscalAbs.ratioSkipped || 0) + 1;
+            return whole;
+          }
+          var ratio = amountWan / baseWan * 100;
+          fiscalAbs.used = true;
+          fiscalAbs.slots[base + (pct == null ? '' : ':' + pct + '%')] =
+            amountWan >= 5 ? Math.round(amountWan)
+              : Math.round(amountWan * 10000) / 10000;
+          fiscalAbs.ratios = fiscalAbs.ratios || [];
+          fiscalAbs.ratios.push({ kind: kind,
+            amountWan: Math.round(amountWan * 100) / 100,
+            baseWan: Math.round(baseWan),
+            pct: Math.round(ratio * 100) / 100,
+            literalPct: Number(literalPct) });
+          var pctText;
+          if (ratio < 0.005) pctText = '不足0.01%';
+          else if (ratio >= 1) {
+            var r1 = Math.round(ratio * 10) / 10;
+            pctText = (r1 % 1 === 0 ? String(r1) : r1.toFixed(1)) + '%';
+          } else {
+            var r2 = Math.round(ratio * 100) / 100;
+            pctText = (r2 % 1 === 0 ? String(r2)
+              : r2.toFixed(2).replace(/0$/, '')) + '%';
+          }
+          return fmtWanAmount(amountWan, true) + sep + zhan +
+            (fiscalPh || '') +
+            (ratio < 0.005 ? '' : (de || '')) + (yue || '') + pctText;
+        });
+      return src
+        .replace(/\{(监管股室盘子|监管分管盘子|经营股室盘子|经营分管盘子|监管盘子|经营盘子|股室盘子|分管盘子|盘子)(?::(\d+(?:\.\d+)?)%)?\}(\s*万元)?/g,
+          function (whole, base, pct, unit) {
             var p = pct == null ? 100 : Number(pct);
-            var wan = Math.round((poolBaseWan[base] || 0) * p / 100);
+            var wanExact = (poolBaseWan[base] || 0) * p / 100;
             fiscalAbs.used = true;
-            fiscalAbs.slots[whole.slice(1, -1)] = wan;
-            return String(wan);
+            fiscalAbs.slots[base + (pct == null ? '' : ':' + pct + '%')] =
+              wanExact >= 5 ? Math.round(wanExact)
+                : Math.round(wanExact * 10000) / 10000;
+            return fmtWanAmount(wanExact, !!unit);
           })
         .replace(/\{财政:([^}]+)\}/g, function (whole, key) {
           var field = FISCAL_KEYS[key];
@@ -1254,7 +2061,14 @@
     }
     function fill(text, isOptionText) {
       var src = fillFiscal(text);
-      return src
+      /* 字面框架总额上屏收口：源稿写死的≥7位万元（≥100亿，
+       * 电力中央框架总额23999965万元一类）改记亿元/万亿元；
+       * 5–6位万元多在分项算式链里（13160+10340=2.35亿），
+       * 不动免打碎算式。占位金额已由 fmtWanAmount 同口径。 */
+      src = src.replace(/(\d{7,})万元/g, function (whole, num) {
+        return fmtWanAmount(Number(num), true);
+      });
+      return fmtPercentText(src
         .replace(/\{地名\}([^，。；]{0,2})、\{地名\}/g,
           stem0 + '$1、' + stem1)
         .replace(/(转到|分到|送到|调到|邻近|另一个)\{地名\}/g, '$1' + stem1)
@@ -1275,9 +2089,9 @@
             var before = full.slice(Math.max(0, offset - 8), offset);
             return String(numberValue(range, unit || '', isOptionText,
               before)) + (unit || '');
-          });
+          }));
     }
-    var filledTitle = fill(scene[0], false);
+    var filledTitle = stripSceneTitleMarker(fill(scene[0], false));
     var filledBody = fill(scene[1], false);
     var filledOptions = scene[2].map(function (o) {
       return { label: fill(o[0], true), receipt: fill(o[1], true) };
@@ -1333,7 +2147,7 @@
       try { return ST.svc.panel.endowmentTags(state) || []; }
       catch (e) { /* 落回画像派生 */ }
     }
-    var pp = MC.placeProfileFor(profile || {});
+    var pp = MC.placeProfileFor(profile || {}, null, core && core.seed);
     var tags = [];
     if (pp.fiscalStress >= 62 || pp.debtStress >= 65) tags.push('财政紧');
     if (pp.industryHeat >= 68) tags.push('产业热');
@@ -1803,6 +2617,26 @@
     return q.length;
   };
 
+  /* 抽件序 tie 哈希（2026-12-29 开局同件偏重修复）：旧 tie=
+   * FNV(seed|place|seedId)，seedId 只差尾号数字时 FNV 末步
+   * (h^digit)*prime 使 tie 成等差聚类——省厅长池月1恒抽
+   * 1–9 号一小撮、五局高度重叠。FNV 后加 murmur3 fmix32
+   * 雪崩终结，尾号差异全位打散；键带局种子+属地+轮次
+   * count：不同局不同序、同局平调换属地换序、每轮复演
+   * 重洗（同轮内 count 不变、序稳定）。 */
+  MC.sceneOrderTie = function (seed, place, seedId, count) {
+    var str = (seed || 20261218) + '|scene-order|' + place + '|' +
+      seedId + '|' + (count || 0);
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i); h = Math.imul(h, 16777619);
+    }
+    h ^= h >>> 16; h = Math.imul(h, 2246822507);
+    h ^= h >>> 13; h = Math.imul(h, 3266489909);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+
   /* ---- 抽件供给（替代 ensureSeedSupply 的新鲜预算口径） ---- */
   MC.ensureSceneSupply = function (core, profile, proto, state) {
     proto = proto || MC.scenePrototypeFor(profile);
@@ -1838,9 +2672,10 @@
       if (['closed', 'failed'].indexOf(m.status) < 0) openSeedIds[m.seedId] = true;
     });
     var used = I.careerUsed(core).seed;
-    var pp = MC.placeProfileFor(profile);
-    /* 排序：抽取次数少优先（未抽完不复用），同次数最近抽取早优先，
-     * 哈希 tiebreak 带属地（同座位不同属地顺序不同，平调不重洗）。 */
+    var pp = MC.placeProfileFor(profile, null, core && core.seed);
+    /* 排序：抽取次数少优先（未抽完不复用）；同次数内
+     * shared/联动/条件只作软偏置叠加局种子哈希 tie（见
+     * 下方 score），不再硬档位顶件。 */
     var tags = MC.endowmentTagsFor(core, profile, state);
     var order = proto.scenes.map(function (entry0, i) {
       /* 内设合并池/过滤池/双池 entry 为 {scene,srcKey,no,...}，
@@ -1868,36 +2703,35 @@
         condTags: condTags,
         condText: condText, effectText: scene[4] || '', linked: linked,
         count: usedEntry.count || 0, last: usedEntry.last || 0,
-        tie: I.hash((core.seed || 20261218) + '|scene-order|' + pp.place +
-          '|' + seedId) };
-    }).filter(function (x) { return !openSeedIds[x.seedId]; })
-      .sort(function (a, b) {
-        return a.count - b.count || a.last - b.last || a.tie - b.tie;
-      });
+        tie: MC.sceneOrderTie(core.seed, pp.place, seedId,
+          usedEntry.count || 0) };
+    }).filter(function (x) { return !openSeedIds[x.seedId]; });
     /* 严格轮转（2026-12-25 全座位验重复查出）：抽取次数是第一
      * 排序键，未抽完一轮绝不复演——旧有效次数算法让联动件
      * count1（0.5）排在未抽的带条件件（0.25）/共享件（0.75）
-     * 前面，池90件第8月就复演、旧线池120只抽到88件唯一。
-     * 联动/共享只作同次数内的 tiebreak：同轮联动件先出、
-     * 本线件先于共享件、状态不成立的带条件件靠后。 */
-    /* 动态权重（2026-12-29 分层降重复）：本线新鲜件（同轮未抽）
-     * 不足半箱时取消 shared 罚并放宽半箱上限，按池健康度路由
-     * 补源——薄池先出 shared 新鲜件，不逼本线复演；本线新鲜件
-     * 充足时维持罚与半箱，保条线身份构成。 */
-    var minCount = order.length ? Math.min.apply(null,
-      order.map(function (x) { return x.count; })) : 0;
-    var ownFresh = order.filter(function (x) {
-      return !x.shared && x.count === minCount;
-    }).length;
-    var sharedRelaxed = ownFresh < Math.ceil(freshBudget / 2);
-    var sharedPenalty = sharedRelaxed ? 0 : 0.5;
+     * 前面，池90件第8月就复演、旧线池120只抽到88件唯一。 */
+    /* pa 硬档位改软偏置（2026-12-29 开局同件偏重修复）：旧
+     * 档位（shared+10、联动0/无条件1/条件不成立2）把一小撮
+     * 件顶到所有局开头——省厅长池联动件仅 chief-60 一件，
+     * 五局月1全中且恒居首；shared 严格沉底使首年72件集合
+     * 恒为「主池60全+shared12」，五局前12月同件率0.85；
+     * 条件不成立件整轮沉底、前12月永不出现。现 score=
+     * tie+偏置（shared0.6、联动0/无条件0.25/条件不成立
+     * 0.5）：本线仍倾向先出（省厅长月均 shared 约1.6/6），
+     * 构成由下方 sharedCap 半箱上限硬守（残留2 主池0件/
+     * shared占2/3 已由 cap 堵死，不靠档位）；联动件月1
+     * 入选率约三成（无偏置一成），倾向先出但不保证。
+     * last 只作末位 tiebreak：轮次重洗已由 tie 带 count
+     * 实现，last 硬优先会把上一轮顺序原样复刻。shared 占比
+     * 上限见下方补位放宽顺序（2026-12-29：不再因本线新鲜
+     * 件不足半箱预先整箱放宽 shared 上限）。 */
+    order.forEach(function (x) {
+      x.score = (x.shared ? 0.6 : 0) + x.tie +
+        (x.linked ? 0 : x.condTags.length ? 0.5 : 0.25);
+    });
     order.sort(function (a, b) {
       if (a.count !== b.count) return a.count - b.count;
-      var pa = (a.linked ? 0 : a.condTags.length ? 2 : 1) +
-        (a.shared ? sharedPenalty : 0);
-      var pb = (b.linked ? 0 : b.condTags.length ? 2 : 1) +
-        (b.shared ? sharedPenalty : 0);
-      return pa - pb || a.last - b.last || a.tie - b.tie;
+      return a.score - b.score || a.last - b.last;
     });
     /* 量级：座位池按池层级（街道 profile.band=county 不能套县级
      * 部门口径），部门线按 band；双池逐件按来源池算。 */
@@ -1914,6 +2748,40 @@
         'teams-province': '省级财政统筹',
         'teams-central': '中央财政统筹' }[pproto.line];
     }
+    /* 场景件对手方按事件领域/来源池给具体承办主体（2026-12-29
+     * wang 截图：「铁野相关单位重新进村补并通报」是 placeStem+
+     * 相关单位机拼）。标题判得出领域先用领域承办方（局内采购件
+     * 对手是预算单位/供应商，不是地名相关单位），判不出按池：
+     * 属地池村（社区）承办人、班子池牵头部门、条线池本线下级
+     * 承办单位、共享池本单位承办科室。 */
+    function opponentOf(pproto, filled) {
+      var dom = I.matterDomainOf ? I.matterDomainOf({
+        title: filled.title, body: filled.body,
+        context: { object: filled.title } }) : null;
+      var byDom = { fin: '预算单位', pub: '基层所队', org: '推荐单位',
+        superv: '涉事单位', housing: '施工与物业单位', mca: '乡镇经办单位',
+        edu: '涉事学校', health: '涉事医疗机构', mem: '涉事企业',
+        mee: '涉事企业', agri: '乡镇与村集体', transport: '承运与养护单位',
+        justice: '涉事执法部门', audit: '被审计单位', tax: '涉税企业' };
+      if (dom && byDom[dom]) return byDom[dom];
+      if (pproto.line === 'township') return '村承办人';
+      if (pproto.line === 'street') return '社区承办人';
+      if (/^teams-/.test(pproto.line || '')) return '牵头部门';
+      if (pproto.shared || pproto.line === 'shared') return '本单位承办科室';
+      var byLine = { mca: '乡镇经办单位', fin: '预算单位',
+        housing: '施工与物业单位', edu: '涉事学校', health: '涉事医疗机构',
+        hrss: '经办机构与用人单位', dev: '项目建设单位', tech: '申报企业',
+        natres: '用地单位', transport: '承运与养护单位', agri: '乡镇与村集体',
+        water: '乡镇水利站', mee: '涉事企业', culture: '景区与演出单位',
+        mem: '涉事企业', justice: '涉事执法部门', govOffice: '承办部门',
+        data: '报送单位', fsr: '涉事金融机构', pub: '基层所队',
+        audit: '被审计单位', tax: '涉税企业', tobacco: '零售户与专卖所',
+        power: '供电所与用电户', org: '推荐单位', prop: '涉事媒体与平台',
+        united: '涉事企业与人士', polaff: '政法单位', office: '承办部门',
+        policy: '调研涉及部门', cyber: '涉事平台', superv: '涉事单位',
+        court: '涉案当事人', proc: '侦查机关', npc: '承办部门' };
+      return byLine[pproto.line] || '承办单位';
+    }
     /* 双池配额主多兼少：主池 2/3、兼职池 1/3（6 件=4+2，机制
      * 件占格后按剩余预算同比例）；某池件被未结件占满时另一池
      * 补位保满箱，不因配额空箱。 */
@@ -1923,29 +2791,60 @@
       partQuota = [mainQuota, Math.max(0, freshBudget - mainQuota)];
     }
     var picks = [], partUsed = [0, 0], sharedUsed = 0;
-    var sharedCap = sharedRelaxed ? freshBudget
-      : Math.ceil(freshBudget / 2);
-    /* 配额是软约束（2026-12-25 全座位验重复）：共享半箱/双池
-     * 主兼配比只调构成，不许逼出复演——被配额挡下的新鲜件
-     * 存在时，次数更高的复演件也不进第一轮，留到补位轮按
-     * 次数序先出新鲜件。旧口径审计科员池87第11月就复演
-     * 本线件、共享件还没抽完。 */
+    /* shared 半箱上限恒定（2026-12-29 shared 占比过高修复）：
+     * 旧口径本线新鲜件不足半箱即整箱放宽、补位轮又完全不守
+     * 上限，薄池箱内 shared 可占满。定额必须满，放宽顺序
+     * 定死：①守 sharedCap+主兼配比抽新鲜件（被上限挡下的
+     * 新鲜件存在时复演件不进第一轮）；②新鲜件放宽主兼配比
+     * （兼职侧过滤后不足由主池补，反之亦然），仍守 sharedCap；
+     * ③新鲜件放宽 sharedCap——本线池抽完而 shared 还有未抽
+     * 件时先出 shared 新鲜件，不复演本线旧件（县统战科员
+     * 本线27件第12月抽完、shared 96件未动，旧顺序②先放宽
+     * 重复冷却致 scene-united-county-staff-1 第12月复演）；
+     * ④全池无新鲜件才放宽重复冷却（守上限→放宽配比→放宽
+     * sharedCap）补满定额。shared 超半箱只发生在无本线新鲜
+     * 件可出时，座位身份不被稀释、种子不短期复演。 */
+    var sharedCap = Math.ceil(freshBudget / 2);
+    function capsOk(x, relaxPart, relaxShared) {
+      if (x.shared) return relaxShared || sharedUsed < sharedCap;
+      return relaxPart || !partQuota ||
+        partUsed[x.part] < partQuota[x.part];
+    }
+    function take(x) {
+      picks.push(x);
+      if (!x.shared) partUsed[x.part]++;
+      if (x.shared) sharedUsed++;
+    }
     var skippedMinCount = Infinity;
     order.forEach(function (x) {
       if (picks.length >= freshBudget) return;
-      if ((partQuota && partUsed[x.part] >= partQuota[x.part]) ||
-          (x.shared && sharedUsed >= sharedCap)) {
+      /* shared 件不占双池主/兼配额（残留2：领导层 shared
+       * part=0 曾挤占主池配额，组织部长箱内主池 0 件）——
+       * shared 构成由半箱上限单独管，主多兼少只算本座位双池。 */
+      if (!capsOk(x, false, false)) {
         if (x.count < skippedMinCount) skippedMinCount = x.count;
         return;
       }
       if (x.count > skippedMinCount) return;
-      picks.push(x); partUsed[x.part]++;
-      if (x.shared) sharedUsed++;
+      take(x);
     });
-    if (picks.length < freshBudget) order.forEach(function (x) {
-      if (picks.length >= freshBudget || picks.indexOf(x) >= 0) return;
-      picks.push(x);
-    });
+    /* ②新鲜件放宽主兼配比（守 sharedCap）→③新鲜件放宽
+     * sharedCap→④复演件守上限→放宽配比→放宽 sharedCap。
+     * stage=[放宽主兼, 放宽sharedCap, 只取新鲜件]；新鲜件=
+     * 抽取次数不高于第一轮被上限挡下的最小次数。 */
+    [[true, false, true], [true, true, true],
+     [false, false, false], [true, false, false],
+     [true, true, false]].forEach(
+      function (stage) {
+        if (picks.length >= freshBudget) return;
+        order.forEach(function (x) {
+          if (picks.length >= freshBudget ||
+              picks.indexOf(x) >= 0) return;
+          if (stage[2] && x.count > skippedMinCount) return;
+          if (!capsOk(x, stage[0], stage[1])) return;
+          take(x);
+        });
+      });
     var created = [];
     /* 名册联动上下文整箱共用一次构建（真人/辖区真源）。 */
     var linkCtx = MC.linkContextFor(core, profile, state);
@@ -1996,6 +2895,11 @@
           var fv = null;
           try { fv = ST.svc.panel.fiscalView(state); } catch (e) { fv = null; }
           if (fv && typeof fv.balance === 'number') {
+            /* 中央席投入基数同切全国锚（fiscalAbs.fiscal 为锚
+             * 派生余额/结余），不按本地面板余额缩放首投。 */
+            if (filled.fiscalAbs && filled.fiscalAbs.centralAnchor &&
+                filled.fiscalAbs.fiscal)
+              fv = filled.fiscalAbs.fiscal;
             var surplus = fv.monthlySurplus != null
               ? fv.monthlySurplus : fv.monthSurplus;
             /* 经营件投入基数=企业盘子（亿元），监管件按财政
@@ -2064,7 +2968,7 @@
           resource: poolResource ||
             (profile.resources && profile.resources[0]) ||
             (SCENE_LINES[pproto.line] || {}).resource || '专项资金',
-          opponent: filled.placeStem + '相关单位',
+          opponent: opponentOf(pproto, filled),
           decisionObject: filled.title, deadlineText: '本月内',
           form: 'scene-' + pproto.key, domain: pproto.line + '-scene' },
         conflictKey: pproto.line + '-scene|' + pproto.key + '|' + pick.no,
@@ -2245,7 +3149,7 @@
           role === 'exec' ? '常务副职' : '常委副职', '常委');
       if (String(role).indexOf('vice') === 0)
         return dualProto(govDeputyProtoFor(kind, lines),
-          lines.length ? lineChiefProto(lines[0], kind) : null,
+          lines.length ? viceConcurrentProto(lines, kind) : null,
           '政府副职', '分管条线');
       if (role === 'policeVice')
         return dualProto(lineChiefProto('pub', kind),
@@ -2363,9 +3267,19 @@
     I.openMatters(core).forEach(function (m) {
       if (m.seatProfileId !== profile.id &&
           m.createdMonth !== Math.max(1, core.month || 1)) return;
-      if (m.kind === 'project-node' || m.interrupt || m.sudden ||
-          m.required || m.channel === 'handover' ||
-          MC.isReturnMatter(m)) return;
+      /* 机制件不随供给接管清退：待授权件是玩家已定案的续办步
+       * （状态槽/场景件进授权后 agenda 重建曾被关掉，授权议程
+       * 凭空消失）；会议决定督办是会议后果链实体，清退等于
+       * 会议决定无人督办。但豁免只对本座位件成立：旧座位的
+       * 回报/必办/项目节点/待授权随交接移交继任者，不因豁免
+       * 留在新座位箱（同月换座位时科员股级回报件曾直进县长
+       * 议程）。交接回访绑履历、突发绑人，仍豁免。 */
+      var ownSeat = !m.seatProfileId || m.seatProfileId === profile.id;
+      if (m.interrupt || m.sudden || m.channel === 'handover') return;
+      if (ownSeat && (m.kind === 'project-node' || m.required ||
+          m.status === 'awaiting_authorization' ||
+          m.source === 'team-followup' ||
+          MC.isReturnMatter(m))) return;
       if (!shouldPurge(m)) return;
       MC.transition(core, m, 'closed', reason);
       purged.push(m.id);
@@ -2381,12 +3295,16 @@
       : [proto]).forEach(function (p) {
         allowed[p.line + '/' + p.key] = p.filter || null;
       });
-    /* 共享件 sceneLib 记 shared/<band>-<role>，是本座位供给，
-     * 未结不许被清退移交（2026-12-25 全座位验重复顺手查出）。 */
-    ['county', 'city', 'province', 'central'].forEach(function (b) {
-      ['staff', 'inner', 'innerVice', 'innerChief', 'deputy', 'chief'].forEach(function (r) {
-        allowed['shared/' + b + '-' + r] = null;
-      });
+    /* 共享件 sceneLib 记 shared/<band>-<role>：只认当前原型
+     * 实际含有的 shared 池，未结不许被清退移交（2026-12-25
+     * 全座位验重复顺手查出）；不在当前原型内的 shared（如
+     * 身份门剥离前旧档抽到的县局长口吻件、换座前部门正职
+     * 的 shared）清退移交，不留在非部门正职座位箱里。 */
+    entriesOf(proto).forEach(function (e) {
+      if (!e.shared) return;
+      var key = (e.proto && e.proto.key) ||
+        String(e.srcKey || '').replace(/^shared-/, '');
+      if (key) allowed['shared/' + key] = null;
     });
     return purgeSupply(core, profile, function (m) {
       /* 原型 key 跨线/跨池同名（county-chief、staff、secretary），

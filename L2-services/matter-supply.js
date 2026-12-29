@@ -460,7 +460,7 @@
     var month = Math.max(1, core.month || 1);
     /* 基层条线按生涯已用账选线/对象/形态/落点组合，平调换镇街
      * 不把同一组合原样再出一遍；画像积压高时投诉/积压形态加权。 */
-    var ppGrass = MC.placeProfileFor(profile);
+    var ppGrass = MC.placeProfileFor(profile, null, core && core.seed);
     var line = I.pickCareer(core, dual.lines, function (l) {
       return { kind: 'grass-line:' + l, topic: 'grass-line|' + l }; }, { record: true, placeSeed: ppGrass.place }) || dual.primaryLine;
     var spec = I.GRASSROOTS_LINE_OBJECTS[line] || I.GRASSROOTS_LINE_OBJECTS.mca;
@@ -620,6 +620,11 @@
   }
   MC.queueEscalation = function (core, origin, trigger, detail, dueIn) {
     if (!origin || !I.escalationEligible(origin)) return null;
+    /* 升级队列绑原座位：旧座位件不得在新座位排升级（积压
+     * 扫描在清退前跑、处置回报跨座位到期都曾绕过）。 */
+    if (origin.seatProfileId && core.seatProfileId &&
+        origin.seatProfileId !== core.seatProfileId &&
+        origin.channel !== 'handover') return null;
     core.escalationQueue = core.escalationQueue || [];
     var month = Math.max(1, core.month || 1);
     var dup = core.escalationQueue.some(function (e) {
@@ -633,6 +638,7 @@
     if (!originTitle || originTitle === '未命名事项')
       originTitle = (ctx.object && ctx.object !== '这件事' ? ctx.object : '分管口事项') + '处置';
     var entry = { id: 'esc-' + core.escalationSeq, originMatterId: origin.id,
+      originSeatProfileId: origin.seatProfileId || core.seatProfileId || null,
       originPlace: I.matterPlaceOf(origin),
       originTitle: originTitle,
       originObject: ctx.object, originLine: origin.seedLine || origin.portfolioLine || null,
@@ -655,6 +661,8 @@
     var best = null, bestScore = -Infinity;
     core.matters.forEach(function (m) {
       if (!I.escalationEligible(m)) return;
+      if (m.seatProfileId && m.seatProfileId !== profile.id &&
+          m.channel !== 'handover') return;
       if (profile.place && I.matterPlaceOf(m) && I.matterPlaceOf(m) !== profile.place) return;
       if (lines && lines.length && m.seedLine && lines.indexOf(m.seedLine) < 0 &&
           lines.indexOf(m.portfolioLine) < 0) return;
@@ -690,6 +698,12 @@
       if (e.consumedMonth || e.dueMonth > month || e.dueMonth < month - 6) return false;
       if (lines && lines.length && e.originLine && lines.indexOf(e.originLine) < 0) return false;
       var origin = MC.findMatter(core, e.originMatterId);
+      /* 原座位校验：条目记 originSeatProfileId，旧档无此字段
+       * 时从原事项座位章还原；座位对不上不消费、不进新箱。 */
+      var originSeat = e.originSeatProfileId ||
+        (origin && origin.seatProfileId) || null;
+      if (originSeat && originSeat !== profile.id &&
+          !(origin && origin.channel === 'handover')) return false;
       var originPlace = e.originPlace || I.matterPlaceOf(origin);
       if (profile.place && originPlace && originPlace !== profile.place)
         return false; /* 旧属地升级队列不带到新属地（旧档条目无 originPlace 时从 origin 还原） */
@@ -735,7 +749,7 @@
     var shortObj = I.shortNounText(obj, 14);
     var ref = '《' + entry.originTitle + '》第' + entry.handlingMonth + '月你' +
       entry.handlingLabel + '，' + entry.detail + '。';
-    var pp = MC.placeProfileFor(profile);
+    var pp = MC.placeProfileFor(profile, null, core && core.seed);
     var identityClass = opts.identityClass || (dual ? 'cross' : 'team');
     /* 形态按触发类型选，生涯账防同一形态连月复演。 */
     var formPool = identityClass === 'cross' ?
@@ -1103,7 +1117,7 @@
     }
     var f = I.pickCareer(core, forms, function (fm) {
       return { kind: 'demand-form:' + (fm.kind || fm.title), topic: 'demand|' + (fm.object || fm.title) };
-    }, { record: true, placeSeed: MC.placeProfileFor(profile).place });
+    }, { record: true, placeSeed: MC.placeProfileFor(profile, null, core && core.seed).place });
     var seedId = 'dual-team-' + dual.role + '-' + month + '-' + seq;
     if (core.matters.some(function (m) { return m.seedId === seedId; })) return null;
     var matter = MC.createMatter(core, {
@@ -1248,7 +1262,7 @@
       var topics = topicPool.filter(function (t) {
         return wantGov ? t.meeting === 'gov' :
           kind === 'central' ? t.meeting === 'bureau' : t.meeting === 'party'; });
-      var ppDual = MC.placeProfileFor(profile);
+      var ppDual = MC.placeProfileFor(profile, null, core && core.seed);
       var def = I.pickCareer(core, topics, function (t) {
         return { kind: 'meeting:' + t.domain + ':' + t.meeting, topic: '议题:' + t.title, seed: 'meeting-topic:' + t.key };
       }, { placeSeed: ppDual.place, affinityFn: function (t) {
@@ -1443,7 +1457,7 @@
   ];
   MC.placeMatterSeeds = I.PLACE_MATTER_SEEDS;
   MC.createPlaceMatter = function (core, profile, identityClass, memberRole) {
-    var pp = MC.placeProfileFor(profile);
+    var pp = MC.placeProfileFor(profile, null, core && core.seed);
     var seeds = I.PLACE_MATTER_SEEDS[pp.archetype] || [];
     if (!seeds.length || pp.band === 'central') return null;
     var month = Math.max(1, core.month || 1);
@@ -1495,8 +1509,8 @@
     return matter;
   };
   /* 画像专属会议议题：进会议议题候选池，与通用议题按生涯账竞争 */
-  MC.placeMeetingTopics = function (profile, meeting) {
-    var pp = MC.placeProfileFor(profile);
+  MC.placeMeetingTopics = function (profile, meeting, seed) {
+    var pp = MC.placeProfileFor(profile, null, seed);
     var seeds = I.PLACE_MATTER_SEEDS[pp.archetype] || [];
     if (!seeds.length || pp.band === 'central') return [];
     return seeds.slice(0, 4).map(function (sd, i) {
@@ -1555,7 +1569,7 @@
       var topicPool = I.meetingTopicsFor(kind);
       var meetingKind = (role === 'head' || role === 'exec' || role === 'viceSocial' ||
         role === 'premier') ? 'gov' : 'party';
-      topicPool = topicPool.concat(MC.placeMeetingTopics(profile, meetingKind));
+      topicPool = topicPool.concat(MC.placeMeetingTopics(profile, meetingKind, core && core.seed));
       var topics = topicPool.filter(function (t) {
         if (role === 'chairman') return t.meeting === 'party' || t.meeting === 'bureau';
         if (role === 'premier') return t.meeting === 'gov';
@@ -1565,7 +1579,7 @@
       });
       /* 会议议题按生涯已用账选：平调换属地不重洗议题池，
        * 属地画像亲和（债务重→财政议题、积压重→督查议题）加权。 */
-      var ppMeeting = MC.placeProfileFor(profile);
+      var ppMeeting = MC.placeProfileFor(profile, null, core && core.seed);
       var def = I.pickCareer(core, topics, function (t) {
         return { kind: 'meeting:' + t.domain + ':' + t.meeting, topic: '议题:' + t.title, seed: 'meeting-topic:' + t.key };
       }, { placeSeed: ppMeeting.place, affinityFn: function (t) {
@@ -1631,7 +1645,7 @@
       kind === 'central' && I.TEAM_MATTER_POOLS[role] ? role :
       I.TEAM_MATTER_POOLS[role] ? role : role === 'viceSocial' ? 'vice' : 'standing';
     var pool = I.TEAM_MATTER_POOLS[poolKey];
-    var ppPool = MC.placeProfileFor(profile);
+    var ppPool = MC.placeProfileFor(profile, null, core && core.seed);
     /* 中央选项尾巴（样本毛病1）：不再四条通用尾巴按 cycle 轮贴。
      * 尾巴池按策略扩到6条、带事项决策对象、主席/总理各有座位
      * 口径，同一尾巴月内限次（used 计数选最少用者）。 */

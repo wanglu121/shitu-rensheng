@@ -567,7 +567,11 @@
     if (kind === 'implicate' && ST.svc.people && ST.svc.people.peers) {
       var peers = ST.svc.people.peers(s);
       if (peers && peers.length) {
-        var pr = ST.svc.rng.at(s.seed, 'implicate-peer');
+        /* 键带年月+牵连次数：旧键恒定，每次牵连审查都抽中名单
+         * 同一序号的人（名单不变时永远同一人被带走）。 */
+        s._implicateSeq = (s._implicateSeq || 0) + 1;
+        var pr = ST.svc.rng.at(s.seed, 'implicate-peer|' +
+          (s.date ? s.date.y + '-' + s.date.m : '') + '|' + s._implicateSeq);
         var pick = peers[pr.int(peers.length)];
         s.implicatedPeer = { name: pick.name, post: pick.post || '' };
       }

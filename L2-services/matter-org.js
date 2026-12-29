@@ -420,10 +420,16 @@
     var org = MC.orgState(core);
     var month = Math.max(1, core.month || 1);
     if (org.agendaQueue &&
-        org.agendaQueue.place !== (profile.place || '')) {
-      /* 调离旧属地：排队中的人事议题移交继任者，不跟人走。 */
+        (org.agendaQueue.place !== (profile.place || '') ||
+         (org.agendaQueue.seatProfileId &&
+          org.agendaQueue.seatProfileId !== profile.id))) {
+      /* 调离旧属地或同属地换座位：排队中的人事议题移交
+       * 继任者，不跟人走、不借新座位会议上会。 */
       org.agendaQueue = null; org.pending = null;
     }
+    if (org.pending && org.pending.seatProfileId &&
+        org.pending.seatProfileId !== profile.id)
+      org.pending = null;
     if (org.nextDueMonth == null) {
       var lowTier = power.tier === 'staff' || power.tier === 'inner';
       org.nextDueMonth = month + (lowTier ? 8 : 3) +
@@ -434,8 +440,11 @@
     if (org.agendaQueue) return [];
     var openOrg = I.openMatters(core).some(function (m) { return m.org; });
     if (openOrg) return [];
-    var vacancy = org.pending && org.pending.place === (profile.place || '')
+    var vacancy = org.pending && org.pending.place === (profile.place || '') &&
+        !(org.pending.seatProfileId &&
+          org.pending.seatProfileId !== profile.id)
       ? org.pending : vacancyFor(core, profile, power, org.seq + 1);
+    vacancy.seatProfileId = vacancy.seatProfileId || profile.id;
     /* 人事链门控：空缺先酝酿、再考察，考察完成才入队上会；
      * 未走完上游阶段本月不出人事议题。 */
     if (isVotingTier(power.tier) && MC.personnelChainGate &&
@@ -508,6 +517,7 @@
     return { seq: q.seq, tier: q.tier, vacancy: q.vacancy,
       candidates: q.candidates, createdMonth: q.queuedMonth,
       queuedMonth: q.queuedMonth, attachedMonth: month,
+      seatProfileId: q.seatProfileId || null,
       attachedTo: attachedTo };
   }
 
@@ -524,7 +534,9 @@
     if (!q) return null;
     var power = MC.orgPowerFor(profile);
     if (!power || power.gaopei || !isVotingTier(power.tier)) return null;
-    if (q.place !== (profile.place || '')) {
+    if (q.place !== (profile.place || '') ||
+        (q.seatProfileId && q.seatProfileId !== profile.id)) {
+      /* 队列原座位与当前座位对不上：移交继任者，不挂新会。 */
       org.agendaQueue = null; org.pending = null; return null;
     }
     var month = Math.max(1, core.month || 1);
@@ -713,6 +725,9 @@
   function deferVacancy(core, matter, months) {
     var org = MC.orgState(core);
     org.pending = matter.org.vacancy;
+    if (org.pending && !org.pending.seatProfileId)
+      org.pending.seatProfileId = matter.seatProfileId ||
+        (matter.org && matter.org.seatProfileId) || null;
     if (org.agendaQueue && org.agendaQueue.seq === matter.org.seq)
       org.agendaQueue = null;
     org.nextDueMonth = Math.max(1, core.month || 1) + (months || 2);

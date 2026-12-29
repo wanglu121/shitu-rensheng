@@ -14,7 +14,7 @@
     if (MC.dualIdentityFor && MC.dualIdentityFor(profile) &&
         ['gaopeiStanding', 'gaopeiVice', 'linjiang'].indexOf(role) < 0)
       share = Math.round(share * 0.55 * 100) / 100;
-    var placeName = MC.placeProfileFor(profile).place;
+    var placeName = MC.placeProfileFor(profile, null, core && core.seed).place;
     var defs = band === 'town' ? [
       { id: 'leadership-town-industry', name: placeName + '特色产业与扶贫车间', impact: 24,
         owner: '镇政府、村集体与入驻企业', beneficiaries: '脱贫户、村集体与就业村民' },

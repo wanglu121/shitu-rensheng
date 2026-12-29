@@ -85,7 +85,7 @@ var SCENE = ['统筹盘子分配',
   '股室盘子{股室盘子}万元，分管盘子{分管盘子}万元。' +
   '县财政余额{财政:余额}，月收{财政:月收}，月支{财政:月支}，' +
   '月结余{财政:月结余}，债务{财政:债务}，债务率{财政:债务率}，' +
-  '年收入已完成{财政:年收入}。{人名}在{地名}镇等回复，还有{数字}件待办。',
+  '全年收入预算{财政:年收入}。{人名}在{地名}镇等回复，还有{数字}件待办。',
   [['按{盘子:20%}万元缺口压减各股室', '压减到位，省{盘子:20%}万元'],
    ['动用余额补{盘子:20%}万元', '补齐了'],
    ['协调分管口调剂{分管盘子:10%}万元', '调剂到位'],
@@ -150,6 +150,22 @@ var SCENE = ['统筹盘子分配',
   eq(fb.fiscalAbs.slots['股室盘子'], 500, '兜底股室500万元');
   eq(fb.fiscalAbs.slots['分管盘子'], 4800, '兜底分管4800万元');
   ok(!/\{[^}]*\}/.test(fb.body), '兜底渲染无残留');
+  /* {财政:年收入} 全年预算口径：真值=年初预算 budgetTarget
+   * （非当年累计 yearIncome，6月累计只有一半），兜底=中位
+   * 全年财力。文本73处全年预算/总盘/占比分母口径。 */
+  var ctx3 = mkState(20);
+  var fv3 = PN.fiscalView(ctx3.s);
+  ok(fv3.yearIncome < fv3.budgetTarget,
+    '夹具当年累计<全年预算（' + fv3.yearIncome + '<' +
+    fv3.budgetTarget + '）');
+  var fy = MC.fillScene(ctx3.core, ctx3.profile, null, SCENE,
+    'fiscal-test-year-income', ctx3.s);
+  eq(fy.fiscalAbs.slots['财政:年收入'], fv3.budgetTarget,
+    '年收入填充=全年预算 budgetTarget');
+  ok(fy.body.indexOf('全年收入预算20.0亿元') >= 0,
+    '年收入上屏全年口径：' + fy.body.slice(0, 120));
+  eq(fb.fiscalAbs.slots['财政:年收入'], 20,
+    '兜底年收入=中位全年财力20亿（非半年累计）');
 })();
 
 /* ---- 4. 扣盘标注与真扣 ---- */
@@ -315,6 +331,224 @@ var SCENE = ['统筹盘子分配',
     '企业扣盘不扣财政余额');
   eq(PN.deptPoolView(ctx2.s, prof).spentWan, 500,
     '企业盘存量账已用500万');
+})();
+
+/* ---- 7. 上屏百分比取整（2026-12-29 数字硬伤/假精度）----
+ * 转换残留「约占年收入6.99936%」等假精度在填充层收口：
+ * >2 位小数按量级取整、约占/约数取整到一位、极小记不足
+ * 0.01%；真值一位小数（完成率78.4%）与整数率不动。
+ * 全库上屏文本（标题/正文/选项/回执）格式化后不得再有
+ * >2 位小数百分比；三处截图硬伤字符串不得复现。 */
+(function () {
+  var f = MC.fmtPercentText;
+  eq(f('约占年收入6.99936%'), '约占年收入7%', '约占假精度取整');
+  eq(f('约占年收入9.49992%'), '约占年收入9.5%', '约占一位小数');
+  eq(f('约占年收入69.9989%的大盘数额'), '约占年收入70%的大盘数额',
+    '大盘数额取整');
+  eq(f('债务约占年收入111.994%'), '债务约占年收入112%', '超100取整');
+  eq(f('4200元占县支出28.6亿元约0.00015%'),
+    '4200元占县支出28.6亿元不足0.01%', '极小占比记不足0.01%');
+  eq(f('占县支出约0.007%'), '占县支出约0.01%', '小占比两位小数');
+  eq(f('约占1.43%'), '约占1.4%', '约占两位小数取整到一位');
+  eq(f('约占全县支出28.6亿元的0.19%'), '约占全县支出28.6亿元的0.19%',
+    '<1%约数保留两位有效精度');
+  eq(f('完成率78.4%'), '完成率78.4%', '真值一位小数不动');
+  eq(f('执行率42%'), '执行率42%', '整数率不动');
+  /* fillScene 集成：假精度字面量经填充后上屏已取整 */
+  var ctx = mkState(20);
+  var filled = MC.fillScene(ctx.core, ctx.profile, null,
+    ['债务到期', '一笔约占年收入6.99936%债务下月到期，占余额53.8%。',
+     [['续贷约占年收入6.99936%', '续贷完成'], ['缓', '缓办'],
+      ['报', '上报'], ['停', '停办']]],
+    'pct-fmt-test', ctx.s);
+  ok(filled.body.indexOf('约占年收入7%') >= 0 &&
+    filled.body.indexOf('6.99936') < 0,
+    'fillScene 上屏取整：' + filled.body);
+  ok(filled.options[0].label.indexOf('约占年收入7%') >= 0,
+    '选项上屏取整：' + filled.options[0].label);
+  /* 全库扫描：格式化后 >2 位小数百分比清零 */
+  var scenes = [];
+  (function walk(o) {
+    if (Array.isArray(o)) {
+      if (typeof o[0] === 'string' && typeof o[1] === 'string' &&
+          Array.isArray(o[2]) && o[2].length &&
+          Array.isArray(o[2][0])) { scenes.push(o); return; }
+      o.forEach(walk); return;
+    }
+    if (o && typeof o === 'object')
+      Object.keys(o).forEach(function (k) { walk(o[k]); });
+  })(ST.content);
+  var rawHits = 0, badAfter = 0, hardBad = 0;
+  scenes.forEach(function (s) {
+    var disp = [s[0], s[1]].concat(s[2].flat())
+      .filter(function (x) { return typeof x === 'string'; })
+      .join(' ');
+    if (/执行率升到45\.75%|62乘3000等于\{|260名工人共\{[^}]*\}万元，人均1\.8万元/
+      .test(disp)) hardBad++;
+    var stripped = disp.replace(/\{[^}]*\}/g, 'PH');
+    if (/\d+\.\d{3,}%/.test(stripped)) {
+      rawHits++;
+      if (/\d+\.\d{3,}%/.test(f(stripped))) badAfter++;
+    }
+  });
+  ok(scenes.length > 40000, '全库场景扫描覆盖 ' + scenes.length + ' 件');
+  ok(rawHits > 0, '源稿假精度样本在场（机制收口对象）' + rawHits + ' 件');
+  eq(badAfter, 0, '格式化后 >2 位小数百分比清零');
+  eq(hardBad, 0, '三处截图硬伤字符串不复现');
+  console.log('百分比取整全库扫描：' + scenes.length + ' 件，源稿含假精度 ' +
+    rawHits + ' 件，格式化后残留 ' + badAfter + ' 件');
+})();
+
+/* ---- 8. 中央席全国锚（2026-12-29 模拟发现）----
+ * 中央件金额是全国宏观框架数（研发3.6万亿/基础研究占6.5%
+ * =2340亿），百分比按作者锚205000亿/统筹1%/分管4920亿
+ * 写死；按面板缩放（本地盘子7961万、全国面板占比哈希
+ * 1.076%偏7.6%）打碎算式。中央席占位基数切全国锚固定值，
+ * 面板盘子同锚；≥1亿金额记亿元、字面≥7位万元同口径。 */
+(function () {
+  eq(MC.fmtWanAmount(23400000, true), '2340亿元', '2340亿记亿元');
+  eq(MC.fmtWanAmount(600000, true), '60亿元', '60亿记亿元');
+  eq(MC.fmtWanAmount(14400, true), '1.44亿元', '1.44亿两位小数');
+  eq(MC.fmtWanAmount(4800, true), '4800万元', '<1亿仍记万元');
+  eq(MC.fmtWanAmount(421260000, true), '4.21万亿元', '4.21万亿记万亿元');
+
+  function mkCentral(budgetYi) {
+    var core = MC.init({}); core.seed = 42; core.month = 3;
+    core.playerName = '测试玩家';
+    var profile = MC.seatProfileFor({ line: 'dev', band: 'central',
+      kind: 'deputy', scope: 'government', sys: 'gov', title: '副总理',
+      lv: 11, deptName: '政务院', seatNo: 1,
+      portfolioLines: ['dev', 'fin', 'tech'] });
+    core.seatProfile = profile; core.seatProfileId = profile.id;
+    var s = { seed: 42, name: '测试玩家', date: { y: 2, m: 6 }, lv: 11,
+      post: { band: 'central', place: '中央', deptName: '政务院',
+        title: '副总理', kind: 'deputy', seatNo: 1 },
+      core2: core,
+      panels: { gdp: 800, budget: budgetYi, pop: 400, env: 65,
+        debt: 60, land: 100000, income: 4, landPrice: 30,
+        finCost: 4.5 },
+      attrs: {} };
+    return { s: s, core: core, profile: profile };
+  }
+  var SCENE = ['基础研究投入配比',
+    '全社会研发投入约3.6万亿元，基础研究约{分管盘子:47.5621%}万元、占6.5%。' +
+    '财政投入基础研究约{分管盘子:18.2893%}万元，' +
+    '占比每提高一个百分点约需新增{分管盘子:7.31408%}万元。' +
+    '框架总额23999965万元另册登记。',
+    [['占比三年提到8%，增量约{分管盘子:10.9752%}万元', '批则增量投向自由探索'],
+     ['维持6.5%', '照旧'], ['缓', '缓办'], ['停', '停办']]];
+  /* 本地/省/全国三种面板下填充恒定锚下金额，算式闭合 */
+  [70, 6000, 205000, 170000].forEach(function (b) {
+    var ctx = mkCentral(b);
+    var proto = MC.scenePrototypeFor(ctx.profile);
+    var filled = MC.fillScene(ctx.core, ctx.profile, proto, SCENE,
+      'central-anchor-test', ctx.s);
+    ok(filled.body.indexOf('基础研究约2340亿元、占6.5%') >= 0,
+      '面板budget=' + b + '亿基础研究2340亿闭合：' + filled.body);
+    ok(filled.body.indexOf('财政投入基础研究约900亿元') >= 0,
+      '财政投入900亿：' + filled.body);
+    ok(filled.body.indexOf('新增360亿元') >= 0,
+      '每百分点360亿=3.6万亿×1%：' + filled.body);
+    ok(filled.body.indexOf('框架总额2400亿元') >= 0,
+      '字面23999965万元改记2400亿元：' + filled.body);
+    ok(filled.options[0].label.indexOf('增量约540亿元') >= 0,
+      '增量540亿=(8-6.5)%×3.6万亿：' + filled.options[0].label);
+    eq(filled.fiscalAbs.poolWan, 20500000, '中央统筹盘子2050亿');
+    eq(filled.fiscalAbs.portfolioWan, 49200000, '中央分管盘子4920亿');
+    eq(filled.fiscalAbs.sharePct, 1, '中央占比固定1%不哈希');
+    eq(filled.fiscalAbs.centralAnchor, true, 'centralAnchor标记');
+    eq(filled.fiscalAbs.fallback, false, '中央锚非兜底');
+    var pool = PN.deptPoolView(ctx.s, ctx.profile);
+    eq(pool.budgetYi, 205000, '面板盘子同锚budgetYi');
+    eq(pool.poolWan, 20500000, '面板统筹盘子与文本同数');
+    eq(pool.centralAnchor, true, 'deptPoolView centralAnchor');
+  });
+  /* 中央部委/企业中央锚：电力经营盘380亿、烟草监管2050亿/经营170亿 */
+  [['power', '总经理', '国家电网有限公司', 3800000, 3800000],
+   ['tobacco', '局长', '国家烟草专卖局', 20500000, 1700000],
+   ['fin', '部长', '财政部', 20500000, null]].forEach(function (row) {
+    var core = MC.init({}); core.seed = 7; core.month = 3;
+    var profile = MC.seatProfileFor({ line: row[0], band: 'central',
+      kind: 'chief', scope: 'department', sys: 'gov', title: row[1],
+      deptName: row[2] });
+    core.seatProfile = profile;
+    var s = { seed: 7, name: '测试', date: { y: 2, m: 6 }, lv: 10,
+      post: { band: 'central', place: '中央', deptName: row[2],
+        title: row[1], kind: 'chief', line: row[0] },
+      core2: core,
+      panels: { gdp: 800, budget: 70, pop: 400, env: 65, debt: 60,
+        land: 100000, income: 4, landPrice: 30, finCost: 4.5 },
+      attrs: {} };
+    var pool = PN.deptPoolView(s, profile);
+    eq(Math.round(pool.poolWan), row[3], row[0] + '中央统筹盘子锚');
+    eq(pool.enterprisePoolWan == null ? null
+      : Math.round(pool.enterprisePoolWan), row[4],
+      row[0] + '中央企业盘锚');
+    var filled = MC.fillScene(core, profile, null,
+      ['盘子', '统筹{盘子}万元，分管{分管盘子}万元，年收入{财政:年收入}。',
+       [['办', '办结'], ['缓', '缓办'], ['报', '上报'], ['停', '停办']]],
+      'central-pool-' + row[0], s);
+    ok(!/\d{6,}万元/.test(filled.body),
+      row[0] + '中央填充无六位万元：' + filled.body);
+    ok(filled.body.indexOf('年收入205000.0亿元') >= 0,
+      row[0] + '中央{财政:年收入}走锚：' + filled.body);
+  });
+  /* 非中央席不受影响：县盘子仍随面板缩放 */
+  var county = mkState(30);
+  eq(PN.deptPoolView(county.s, county.profile).budgetYi, 30,
+    '县席面板盘子仍读面板真值');
+  console.log('中央锚：四种面板下2340/900/360/540亿闭合，部委/企业锚一致');
+})();
+
+
+/* ---- 9. 硬混合齐次缩放（2026-12-29 wang 裁定跟着变）----
+ * 计数×单价+总额占位：计数与单价各乘 sqrt(缩放比)、字面
+ * 金额乘全比，残差单价吸收；三档财力下乘积闭合、选项复述
+ * 同值。锚：县盘子2000万，62户×3000元=18.6万={盘子:0.93%}。 */
+(function () {
+  var HARD = ['取暖补贴',
+    '全县62户每户3000元共{盘子:0.93%}万元，名单公示。' +
+    '特困30户每户800元、一般50户每户400元，合计{盘子:0.22%}万元。' +
+    '首投{盘子:10%}万元、月投5万元连投12个月，总投{盘子:13%}万元。',
+    [['按每户3000元发放62户', '发放完成'], ['缓', '缓办'],
+     ['报', '上报'], ['停', '停办']]];
+  [10, 20, 30].forEach(function (b) {
+    var ctx = mkState(b);
+    var filled = MC.fillScene(ctx.core, ctx.profile, null, HARD,
+      'hard-mixed-' + b, ctx.s);
+    var m1 = filled.body.match(/全县(\d+)户每户(\d+)元共([\d.]+)万元/);
+    ok(m1, '硬混合三元组上屏 budget=' + b + '：' + filled.body);
+    near(Number(m1[1]) * Number(m1[2]) / 10000, Number(m1[3]), 0.06,
+      '户数×单价=总额闭合 budget=' + b);
+    var m2 = filled.body.match(
+      /特困(\d+)户每户(\d+)元、一般(\d+)户每户(\d+)元，合计([\d.]+)万元/);
+    ok(m2, '分档三元组上屏 budget=' + b);
+    near((Number(m2[1]) * Number(m2[2]) +
+      Number(m2[3]) * Number(m2[4])) / 10000, Number(m2[5]), 0.06,
+      '分档Σ户数×单价=合计闭合 budget=' + b);
+    var m3 = filled.body.match(
+      /首投([\d.]+)万元、月投([\d.]+)万元连投12个月，总投([\d.]+)万元/);
+    ok(m3, '投资硬混合上屏 budget=' + b);
+    near(Number(m3[1]) + Number(m3[2]) * 12, Number(m3[3]), 0.6,
+      '首投+月投×12=总投闭合 budget=' + b);
+    ok(filled.options[0].label.indexOf('每户' + m1[2] + '元') >= 0 &&
+      filled.options[0].label.indexOf(m1[1] + '户') >= 0,
+      '选项复述与正文同值 budget=' + b + '：' +
+      filled.options[0].label);
+    ok(filled.fiscalAbs.hardMixed.clauses >= 3 &&
+      filled.fiscalAbs.hardMixed.counts >= 3,
+      'hardMixed账目 budget=' + b);
+  });
+  /* 财力越大户数单价越大（跟着变，非固定） */
+  var lo = MC.fillScene(mkState(10).core, mkState(10).profile, null,
+    HARD, 'hard-lo', mkState(10).s);
+  var hiCtx = mkState(30);
+  var hi = MC.fillScene(hiCtx.core, hiCtx.profile, null, HARD,
+    'hard-hi', hiCtx.s);
+  var loN = Number(lo.body.match(/全县(\d+)户/)[1]);
+  var hiN = Number(hi.body.match(/全县(\d+)户/)[1]);
+  ok(hiN > loN, '户数随盘子变：10亿' + loN + '户→30亿' + hiN + '户');
+  console.log('硬混合：三档户数×单价/分档/首投月投闭合，户数随盘变');
 })();
 
 console.log('fiscal-scene-test PASS（' + checks + ' 项断言）');

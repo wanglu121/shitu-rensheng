@@ -34,6 +34,11 @@
   };
   MC.init = function (s) {
     s.core2 = {
+      /* 局种子：全部供给派生（抽件序/人名/数字/选件 tie）读 core.seed，
+       * 必须与 s.seed 同源。此前 init/ensure/advanceMonth 都不写，
+       * core.seed 恒 undefined、各处回落固定兜底（20261218/1），
+       * 不同局同座位同月抽同一件、同一人名同一数字（跨局复读）。 */
+      seed: s && s.seed != null ? s.seed >>> 0 : null,
       schema: 3, month: 0, attention: 3, health: 90, healthSyncedValue: null, healthLog: [],
       agenda: null, matterSeq: 0, consequenceSeq: 0, consequences: [],
       ledgerSeq: 0, ledgerEntries: [],
@@ -69,12 +74,16 @@ matters: [], projects: []
         var entity = MC.createMatter(core, {
           seedId: m.id || 'legacy', title: m.title || '历史事项', body: '',
           source: 'legacy-history', status: 'closed', weight: 1,
+          seatProfileId: false,
           choice: m.choice ? { label: m.choice, month: m.month || core.month } : null
         });
         entity.history.push({ month: m.month || core.month, from: null, to: 'closed', reason: 'schema2历史记录迁入' });
       });
     }
     if (core.schema !== 3) return MC.init(s);
+    /* 旧档 core.seed 缺失/与局种子脱钩时回填 s.seed（见 init 注释）；
+     * 已认领人名在 entityUsed 账上不重抽，只影响此后供给派生。 */
+    if (s.seed != null) core.seed = s.seed >>> 0;
     core.matters = core.matters || []; core.consequences = core.consequences || []; core.routineLog = core.routineLog || [];
     core.resultLog = core.resultLog || [];
     (core.projects || []).forEach(function (p) { p.line = p.line || 'mca'; p.band = p.band || 'county'; });
@@ -144,6 +153,41 @@ matters: [], projects: []
         if (m.isPlayer) m.name = core.playerName;
       });
     core.healthLog = core.healthLog || [];
+    /* 无标记件迁移（座位门防绕）：未结且无 seatProfileId 的
+     * 旧件此前在所有座位门下永久豁免，换座位照样进新箱。
+     * 安全口径：能查到换座位月（现座位任期起点/最近交接月）
+     * 且件创建于换座位之前 → 旧座位件，关闭移交；查不到或
+     * 创建于现座位任内 → 盖当前座位章，此后受座位门约束。 */
+    if (core.seatProfileId) {
+      var seatChangeMonth = 0;
+      if (core.seatTenure && core.seatTenure.sinceMonth)
+        seatChangeMonth = Math.max(seatChangeMonth,
+          core.seatTenure.sinceMonth);
+      (core.handoverRecords || []).forEach(function (r) {
+        if (r && r.month) seatChangeMonth = Math.max(seatChangeMonth, r.month);
+      });
+      if (core.handoverRecordedFor && core.handoverRecordedFor.month)
+        seatChangeMonth = Math.max(seatChangeMonth,
+          core.handoverRecordedFor.month);
+      (core.matters || []).forEach(function (m) {
+        if (!m || m.seatProfileId) return;
+        if (['closed','failed'].indexOf(m.status) >= 0) return;
+        if (m.kind === 'project') return; /* 项目镜像无座位归属 */
+        if (seatChangeMonth > 1 && (m.createdMonth || 0) > 0 &&
+            m.createdMonth < seatChangeMonth &&
+            m.channel !== 'handover') {
+          var fromStatus = m.status;
+          m.status = 'closed';
+          m.updatedMonth = Math.max(1, core.month || 1);
+          m.history = m.history || [];
+          m.history.push({ month: m.updatedMonth, from: fromStatus,
+            to: 'closed',
+            reason: '无座位标记的旧座位未结件，迁移时移交继任者关闭' });
+        } else {
+          m.seatProfileId = core.seatProfileId;
+        }
+      });
+    }
     return core;
   };
   I.project = function project(core, id) {
@@ -596,6 +640,19 @@ matters: [], projects: []
       var idx2 = tail.indexOf('：');
       if (idx2 >= 4 && head.length + 1 + idx2 <= max)
         return head + '：' + tail.slice(0, idx2);
+      /* 会议标题超长时压议题尾巴、不丢议题：此前只返回会议名，
+       * 玩家满屏「政议局常委会会议」看不出议什么。 */
+      if (/会议$|办公会$/.test(head)) {
+        var meetTail = tail.replace(/[《》]/g, '');
+        var room = max - head.length - 1;
+        if (room >= 8) {
+          var cutTail = meetTail.slice(0, room);
+          var comma2 = Math.max(cutTail.lastIndexOf('，'),
+            cutTail.lastIndexOf('、'));
+          return head + '：' +
+            (comma2 >= 8 ? cutTail.slice(0, comma2) : cutTail);
+        }
+      }
       if (head.length >= (max <= 18 ? 6 : 8) && head.length <= max)
         return head;
       return head.length <= max ? head : head.slice(0, max);
@@ -748,7 +805,11 @@ matters: [], projects: []
       options: I.clone(spec.options || []),
       authorization: I.clone(spec.authorization || null),
       projectId: spec.projectId || null, projectMatterId: spec.projectMatterId || null,
-      seatProfileId: spec.seatProfileId || null, seatProfile: I.clone(spec.seatProfile || null), seedLine: spec.seedLine || null,
+      /* 默认盖当前座位章：调用方漏传 seatProfileId 不再产生
+       * 无标记豁免件；显式传原座位章的后果重生件以原章为准；
+       * 传 false 表示无座位归属（项目镜像/历史迁入）不盖章。 */
+      seatProfileId: spec.seatProfileId === false ? null
+        : spec.seatProfileId || core.seatProfileId || null, seatProfile: I.clone(spec.seatProfile || null), seedLine: spec.seedLine || null,
       topic: spec.topic || null, conflict: spec.conflict || null,
       disposition: spec.disposition || null, adapter: I.clone(spec.adapter || null),
       context: I.clone(spec.context || null),
@@ -1333,20 +1394,36 @@ matters: [], projects: []
 
   MC.projectMatchesProfile = function (p, profile) {
     if (!profile) return true;
-    if (p.leadership && (p.band || 'county') === profile.band &&
+    /* 链条项目按审批座位认领：书记/政府正职/总理批的是分管
+     * 条线项目，p.line 与座位 line 不同，不认领则项目建账后
+     * 无人推进核验、政绩恒零（县长一任只有班子项目入账）。
+     * 带原座位章的项目只认原座位：此前座位对不上仍可经
+     * line+band 兜底匹配，书记批的财政项目串进财政局长箱、
+     * 节点件按局长座位盖章重生。 */
+    if (p.seatProfileId) return p.seatProfileId === profile.id;
+    /* 班子项目认职务：只有班子职务（playerTeamRole）认领，
+     * 科员/内设 kind 即使标题带班子字样也不认。 */
+    var kindOk = ['staff','clerk','inner'].indexOf(profile.kind || '') < 0;
+    if (p.leadership && (p.band || 'county') === profile.band && kindOk &&
         MC.isLeadershipProfile && MC.isLeadershipProfile(profile)) return true;
     var gaopei = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
     /* 高配班子项目按上级 band 建账（ensureLeadershipProjects 走
      * teamKind，临江=central），座位 band 是下级（临江=province）：
      * 上下两级都认，否则临江项目账建了却匹配不到、状态件项目
      * 类恒断供（2026-12-29 重复率模拟 116/180 根因之一）。 */
-    if (gaopei && p.leadership &&
+    if (gaopei && p.leadership && kindOk &&
         ((p.band || 'county') === gaopei.lowerBand ||
          (p.band || 'county') === gaopei.upperBand)) return true;
     if (String(p.id).indexOf('grassroots-') === 0 && MC.dualIdentityFor) {
       var dual = MC.dualIdentityFor(profile);
       if (dual && dual.primaryLine === p.line) return true;
     }
+    /* 条线项目兜底认 line+band 之外再认属地：项目带属地名
+     * 且与座位属地不同（平调到另一县同线同级）不认领，旧
+     * 属地项目由继任者推进。班子项目在建随任职属地改名
+     * 显示（placeName 可能滞后），不在此按属地排除。 */
+    if (!p.leadership && p.placeName && profile.place &&
+        p.placeName !== profile.place) return false;
     return (p.line || 'mca') === profile.line && (p.band || 'county') === profile.band;
   };
   MC.projectsForProfile = function (core, profile) {
@@ -1366,6 +1443,7 @@ matters: [], projects: []
           id: 'project:' + p.id, seedId: 'project-' + p.id, title: p.name,
           body: '长周期项目事项：普通月份只进简报，关键节点、异常和验收才进入议程。',
           source: 'project', kind: 'project', projectId: p.id, seedLine: p.line || 'mca',
+          seatProfileId: p.seatProfileId || false,
           seat: { line: p.line || 'mca', band: p.band || 'county', kind: 'chief', scope: 'department' },
           actors: [{ role: 'project-owner', name: p.ownerName || '项目主责单位' }, { role: 'beneficiaries', name: p.beneficiaries || '服务对象' }],
           resources: { attention: 0 }, urgency: 40, impact: p.impact, weight: 2,
@@ -1404,8 +1482,21 @@ matters: [], projects: []
     return '建成攻坚';
   };
   MC.createProjectNode = function (core, p, nodeKind, reason) {
+    /* 原座位校验：项目带审批座位章且与当前座位对不上时不
+     * 生成节点件（此前无条件按 core.seatProfileId 盖新章，
+     * 旧座位项目节点重生进新座位箱）；无章项目走
+     * projectMatchesProfile 的 line/band/属地口径。 */
+    if (p.seatProfileId && core.seatProfileId &&
+        p.seatProfileId !== core.seatProfileId) return null;
+    var curProfile = core.seatProfile ||
+      (core.seatProfileId && MC.seatProfileFor
+        ? MC.seatProfileFor(core.seatProfileId) : null);
+    if (curProfile && MC.projectMatchesProfile &&
+        !MC.projectMatchesProfile(p, curProfile)) return null;
     var seedId = 'project-node-' + p.id + '-' + nodeKind + '-' + core.month;
     var existing = core.matters.filter(function (m) { return m.seedId === seedId; })[0];
+    if (existing && existing.seatProfileId && core.seatProfileId &&
+        existing.seatProfileId !== core.seatProfileId) return null;
     if (existing) {
       if (nodeKind === 'acceptance' && !existing.requiredDone) {
         existing.requiredCandidate = true;
@@ -1424,7 +1515,8 @@ matters: [], projects: []
       source: 'project-node', kind: 'project-node', inboxSourceKind: 'project-node', projectId: p.id, projectMatterId: p.projectMatterId,
       identityClass: p.leadership || String(p.id).indexOf('leadership-') === 0 ? 'team' : 'line',
       portfolioLine: p.line || null,
-      seedLine: p.line || 'mca', seatProfileId: core.seatProfileId || null,
+      seedLine: p.line || 'mca',
+      seatProfileId: p.seatProfileId || core.seatProfileId || null,
       seat: { line: p.line || 'mca', band: p.band || 'county', kind: 'chief', scope: 'department' },
       actors: [{ role: 'project-owner', name: p.ownerName || '项目主责单位' }, { role: 'beneficiaries', name: p.beneficiaries || '服务对象' }, { role: 'reviewer', name: p.line === 'fin' ? '审计与预算单位' : p.line === 'justice' ? '执法部门与当事人' : p.line === 'org' ? '推荐单位与干部群众' : p.line === 'prop' ? '媒体与群众' : p.line === 'polaff' ? '政法单位与信访群众' : p.line === 'superv' ? '上级纪委与举报群众' : (MC.LINE_PROFILES && MC.LINE_PROFILES[p.line] ? MC.LINE_PROFILES[p.line].toolbox.people[0] : '财政与审计') }],
       resources: { attention: nodeKind === 'acceptance' || nodeKind === 'anomaly' ? 2 : 1 }, urgency: nodeKind === 'anomaly' ? 94 : nodeKind === 'acceptance' ? 90 : 84, /* 项目节点是后果链，不被生成件挤出注意力 */
@@ -1457,7 +1549,7 @@ matters: [], projects: []
       nodes.push(MC.createProjectNode(core, p, 'acceptance', p.status === 'operating' ? '建成验收与影响核验' : '烂尾清算与责任核验'));
     }
     MC.syncProjectMatter(core, p.id);
-    return nodes;
+    return nodes.filter(Boolean);
   };
 
   /* 突发层入口（2026-12-21 wang 恢复原设计）：围猎/说情/突发
@@ -1684,12 +1776,124 @@ matters: [], projects: []
       object: I.cleanObjectText(ctx.object || matter.topic || matter.originalTitle || matter.title || '这件事'),
       sticking: ctx.sticking || '争议环节',
       resource: ctx.resource || '手头资源',
-      opponent: ctx.opponent || '承办单位',
+      opponent: I.cleanOpponentText ? I.cleanOpponentText(ctx.opponent, matter)
+        : (ctx.opponent || '承办单位'),
       deadlineText: ctx.deadlineText || '本月内',
       decisionObject: I.cleanObjectText(ctx.decisionObject || '下一步怎么办')
     };
   }
   MC.matterContext = I.matterContext;
+  /* 事项自身领域判定（2026-12-29 wang 截图：公安局科员办局内
+   * 财务/采购件，跟办回报缀了公安线「接警登记、挽损追回」——
+   * 回报话术此前只认 seedLine（座位条线），不认事件本身）。
+   * 专有词表显式映射，标题/决策对象权重最高、正文只作佐证；
+   * 钱口子强词（采购/预算/拨付…）出现在标题或对象里时压过
+   * 座位条线词（警务装备采购的决策对象是采购，不是警情）。
+   * 判定不出返回 null，调用方宁可不缀领域尾巴，不拿座位线凑。 */
+  I.MATTER_DOMAIN_WORDS = {
+    fin: ['采购', '预算', '拨付', '报销', '决算', '中标', '尾款', '库款',
+      '债务', '财政', '经费', '资金支付', '供应商', '账款', '指标追加',
+      '预备费', '转移支付', '绩效评价', '国有资产处置'],
+    pub: ['接警', '警情', '立案侦查', '案件侦破', '治安', '户籍', '交管',
+      '反诈', '派出所', '嫌疑人', '挽损', '追赃', '巡逻防控', '出入境',
+      '监所', '电诈', '盗抢', '警务'],
+    org: ['干部调整', '任免', '编制', '考察人选', '职数', '后备干部',
+      '干部交流', '选任', '公务员招录', '职称评聘'],
+    superv: ['巡视整改', '巡察', '纪检', '监察', '问责名单', '线索处置',
+      '处分决定', '廉政'],
+    housing: ['老旧小区', '楼盘交付', '保障房', '物业纠纷', '市政设施',
+      '棚户区', '加装电梯', '房屋征收'],
+    mca: ['低保', '特困', '救助名单', '养老床位', '殡葬', '婚姻登记',
+      '退役军人安置', '慈善捐赠'],
+    edu: ['学位', '学校布局', '教师编制', '校园安全', '招生', '校舍'],
+    health: ['医保基金', '医院', '疫情', '床位', '疾控', '疫苗', '诊疗'],
+    mem: ['安全生产', '消防隐患', '防汛', '应急物资', '停产整顿', '矿山'],
+    mee: ['污染', '环评', '生态补偿', '排污', '督察整改', '水质'],
+    agri: ['高标准农田', '宅基地', '村集体', '补贴到户', '粮食收购',
+      '土地流转', '养殖'],
+    transport: ['道路养护', '客运线路', '超限超载', '桥梁', '公交'],
+    justice: ['行政复议', '法律援助', '社区矫正', '公证', '律师'],
+    audit: ['审计整改', '审计问题', '审计线索', '经济责任审计'],
+    tax: ['税款', '退税', '稽查', '纳税人', '发票']
+  };
+  I.matterDomainOf = function matterDomainOf(matter) {
+    if (!matter) return null;
+    var ctx = matter.context || {};
+    var head = String(matter.originalTitle || matter.title || '') + '|' +
+      String(ctx.object || '') + '|' + String(ctx.decisionObject || '');
+    /* 钱口子决策对象优先：标题/对象是采购预算拨付，事件就是
+     * 财务件，哪怕发生在公安局、住建局内部。 */
+    if (/采购|预算|拨付|报销|决算|中标|尾款|库款|预备费/.test(head))
+      return 'fin';
+    var mid = String(ctx.sticking || '') + '|' + String(ctx.resource || '');
+    var body = String(matter.originalBody || matter.body || '').slice(0, 240);
+    var best = null, bestScore = 0;
+    Object.keys(I.MATTER_DOMAIN_WORDS).forEach(function (dom) {
+      var score = 0;
+      I.MATTER_DOMAIN_WORDS[dom].forEach(function (w) {
+        if (head.indexOf(w) >= 0) score += 3;
+        else if (mid.indexOf(w) >= 0) score += 2;
+        else if (body.indexOf(w) >= 0) score += 1;
+      });
+      if (score > bestScore) { bestScore = score; best = dom; }
+    });
+    return bestScore >= 3 ? best : null;
+  };
+  MC.matterDomainOf = I.matterDomainOf;
+  /* 回报「新情况」尾巴按事件领域选，不按座位条线选：领域判得出
+   * 就用该领域话术（财务件用财政话术，哪怕座位在公安局）；
+   * 判不出时只在条线领域件（带 returnInfo，seedLine 即事件线）
+   * 或场景池线与 seedLine 一致的非属地件上用座位线话术，
+   * 其余删尾巴——警情句只限公安类事件。 */
+  I.returnVocabFor = function returnVocabFor(matter, category) {
+    var dom = I.matterDomainOf(matter);
+    var text = String(matter.originalTitle || matter.title || '') +
+      String((matter.context || {}).object || '');
+    /* 子领域纠偏：公安窗口件不说接警侦破，采购件不说保工资。 */
+    if (dom === 'pub' && /户籍|证件|窗口|出入境|证明开具/.test(text))
+      return { delivered: '证件已核发、窗口积压已清，办事群众确认取证',
+        partial: '只办了受理登记，证件核发与群众取证仍未闭环',
+        bad: '窗口积压和违规办证投诉集中，办事群众堵在服务大厅',
+        resubmit: '当事人补齐材料后，争议集中到户籍真实性与办证时限',
+        deferred: '等待期间窗口积压加重，办事群众投诉继续增加' }[category] || null;
+    if (dom === 'fin' && /采购|中标|供应商/.test(text))
+      return { delivered: '采购评审已复核、合同与付款指标已对齐，供应商确认结果',
+        partial: '只定了无争议标段，中标争议与尾款支付仍卡在评审复核',
+        bad: '落标供应商质疑投诉升级，采购付款被迫暂停',
+        resubmit: '采购单位补齐评审记录后，争议集中到评审标准与中标结果',
+        deferred: '等待期间供应商催款与质疑投诉同时增加' }[category] || null;
+    if (dom && MC.LINE_PROFILES && MC.LINE_PROFILES[dom])
+      return MC.LINE_PROFILES[dom].toolbox.returnVocabulary[category] || null;
+    if (dom) return null;
+    var ctx = matter.context || {};
+    var sceneLineOk = matter.sceneLib && !matter.sceneLib.local &&
+      matter.sceneLib.line && matter.sceneLib.line === matter.seedLine;
+    /* 座位线有领域词表时还要正文真命中本线词：公安局科员池里
+     * 的值班排期件判不出领域，也不能缀警情句。 */
+    var seedWords = I.MATTER_DOMAIN_WORDS[matter.seedLine];
+    if (seedWords && !ctx.returnInfo) {
+      var allText = text + String(matter.originalBody || matter.body || '');
+      if (!seedWords.some(function (w) { return allText.indexOf(w) >= 0; }))
+        return null;
+    }
+    if (!ctx.returnInfo && !sceneLineOk) return null;
+    var lp = MC.LINE_PROFILES && MC.LINE_PROFILES[matter.seedLine];
+    return lp ? lp.toolbox.returnVocabulary[category] || null : null;
+  };
+  /* 对手方清洗：场景件旧 context.opponent 是「地名+相关单位」
+   * 机拼（铁野相关单位重新办），回访选项里换成承办主体说法；
+   * 新场景件已在 matter-scene 按条线给具体承办方。 */
+  I.cleanOpponentText = function cleanOpponentText(opponent, matter) {
+    var opp = String(opponent || '').trim();
+    if (!opp || /相关单位$/.test(opp) || opp === '相关单位') {
+      var dom = I.matterDomainOf(matter);
+      return { fin: '预算单位', pub: '基层所队', org: '推荐单位',
+        superv: '涉事单位', housing: '施工与物业单位', mca: '乡镇经办单位',
+        edu: '涉事学校', health: '涉事医疗机构', mem: '涉事企业',
+        mee: '涉事企业', agri: '乡镇与村集体' }[dom] || '承办单位';
+    }
+    return opp;
+  };
   /* 回访换决策对象（残留4）：认亲保留（原标题引用），但每次回访
    * 决策对象轮换——定方向→追责/验收/补资源/人事处理，不再同一
    * 骨架换对象。轮换序按类别定，序号取 returnCount+事项哈希，
@@ -1713,6 +1917,8 @@ matters: [], projects: []
     var ctx = I.matterContext(matter);
     ctx.object = I.shortNounText(ctx.object);
     ctx.resource = I.shortNounText(ctx.resource);
+    ctx.opponent = I.cleanOpponentText(ctx.opponent, matter);
+    var returnDom = I.matterDomainOf(matter);
     var decision = MC.returnDecisionFor(matter, category);
     var labels;
     /* resource 不全是钱（验收、辟谣协作、窗口都进过这里）：只有真
@@ -1730,11 +1936,37 @@ matters: [], projects: []
         harmonious: ctx.resource + '分两步定，先办最急部分',
         delay: ctx.resource + '暂不定，' + ctx.object + '维持现状等下月再议' };
     }
-    else if (decision === 'acceptance') labels = {
-      robust: '逐项验收' + ctx.object + '已办部分，合格的关闭、不合格的限期整改',
-      aggressive: '验收不过一律退回，' + ctx.opponent + '重新办并通报',
-      harmonious: '先验收无争议部分，争议部分请第三方核',
-      delay: '验收先缓，等' + ctx.opponent + '自查报告' };
+    else if (decision === 'acceptance') {
+      /* 验收句式按事件领域写处置对象，不再「验收不过一律退回，
+       * XX相关单位重新办并通报」一套套所有件。 */
+      var acceptByDom = {
+        fin: { robust: '逐项核' + ctx.object + '付款依据，合格的拨付、不合格的退回重报',
+          aggressive: '验收不过退回重报，' + ctx.opponent + '付款指标先冻结并通报',
+          harmonious: '先拨无争议款项，争议部分请审计口径核',
+          delay: '验收先缓，等' + ctx.opponent + '补齐合同与绩效依据' },
+        pub: { robust: '逐项核' + ctx.object + '办理结果，闭环的销号、未闭环的限期办结',
+          aggressive: '验收不过退回' + ctx.opponent + '重办，通报并扣考核',
+          harmonious: '先销已闭环部分，未闭环的逐件说明理由',
+          delay: '验收先缓，等' + ctx.opponent + '报办理台账' },
+        org: { robust: '逐项核' + ctx.object + '程序材料，齐全的进入下一环节',
+          aggressive: '材料验收不过退回' + ctx.opponent + '，程序瑕疵通报',
+          harmonious: '先过无争议人选，争议人选补充考察',
+          delay: '验收先缓，等' + ctx.opponent + '补考察材料' },
+        housing: { robust: '逐项验收' + ctx.object + '完成面，合格的交付、不合格的限期整改',
+          aggressive: '验收不过退回' + ctx.opponent + '整改，尾款先扣住并通报',
+          harmonious: '先交付无争议部分，争议部分请第三方检测',
+          delay: '验收先缓，等' + ctx.opponent + '自查整改报告' },
+        agri: { robust: '逐村验收' + ctx.object + '，合格的销号、不合格的限期补齐',
+          aggressive: '验收不过退回' + ctx.opponent + '补齐，补贴先停发并通报',
+          harmonious: '先验收无争议村，争议村入户复核',
+          delay: '验收先缓，等' + ctx.opponent + '自查台账' }
+      };
+      labels = acceptByDom[returnDom] || {
+        robust: '逐项验收' + ctx.object + '已办部分，合格的关闭、不合格的限期整改',
+        aggressive: '验收不过退回' + ctx.opponent + '重办并通报',
+        harmonious: '先验收无争议部分，争议部分请第三方核',
+        delay: '验收先缓，等' + ctx.opponent + '自查报告' };
+    }
     else if (decision === 'accountability') labels = {
       robust: '核清' + ctx.object + '拖延责任，责任人当面交账并限期办结',
       aggressive: '对' + ctx.opponent + '通报问责并扣考核，剩余部分限期办结',
@@ -1783,7 +2015,7 @@ matters: [], projects: []
       effects: { perf: 88, perfWeight: 0.5, trust: 0, team: 0, rep: 0, risk: 0 } },
     { label: '发现落实打折，限期整改', strategy: 'aggressive',
       effects: { perf: 74, perfWeight: 0.5, trust: 0, team: -1, rep: 0, risk: 1 } },
-    { label: '协调相关单位补齐短板后关闭', strategy: 'harmonious', excludePlayer: true,
+    { label: '协调承办单位补齐短板后关闭', strategy: 'harmonious', excludePlayer: true,
       effects: { perf: 80, perfWeight: 0.5, trust: 0, team: 0, rep: 0, risk: 0 } },
     { label: '暂缓核验，下月再看', strategy: 'delay',
       effects: { perf: 55, perfWeight: 0.5, trust: -1, team: 0, rep: -1, risk: 2 } }
@@ -1964,6 +2196,24 @@ matters: [], projects: []
   };
   MC.processDispositionReturn = function (core, matter, action) {
     if (!matter || ['closed','failed'].indexOf(matter.status) >= 0) return null;
+    /* 座位校验：处置在旧座位交办、回报到期时已换座位，
+     * 回报件移交继任者关闭，不回新座位收件箱（此前只查
+     * 属地，同属地换座位/中央无属地时回报照样回箱盖新章）。
+     * 交接回访绑履历、围猎说情绑人除外。 */
+    var returnCat = (matter.sudden && matter.sudden.category) ||
+      (matter.nonLine && matter.nonLine.category) || null;
+    if (matter.seatProfileId && core.seatProfileId &&
+        matter.seatProfileId !== core.seatProfileId &&
+        matter.channel !== 'handover' &&
+        returnCat !== 'temptation' && returnCat !== 'pleading') {
+      var fromSeat = matter.status;
+      matter.status = 'closed';
+      matter.updatedMonth = Math.max(1, core.month || 1);
+      matter.history = matter.history || [];
+      matter.history.push({ month: matter.updatedMonth, from: fromSeat,
+        to: 'closed', reason: '任职变动，处置回报移交继任者' });
+      return null;
+    }
     if (matter.place && core.seatProfile && core.seatProfile.place &&
         matter.place !== core.seatProfile.place) {
       matter.status = 'closed';
@@ -2006,18 +2256,70 @@ matters: [], projects: []
         'assign-handler': 'handler-overreach', 'delegate-community': 'community-out-of-control',
         'escalate-supervisor': 'supervisor-new-conflict', 'transfer-handler': 'transfer-bounced-back' }[action];
     }
+    /* 回报正文按事件领域×结果类别选句式（2026-12-29 wang：
+     * 跟办卡固定「剩余部分本月内定案，再拖前期成果会被拖回去」
+     * 万能尾巴件件同句）。变体按事项哈希轮换，句中带本件
+     * 对象/卡点/对手，不再一句套所有领域。 */
+    var returnDom = I.matterDomainOf(matter);
+    var variantPick = function (pool) {
+      return pool[Math.floor(I.hash(String(matter.id || '') + '|' +
+        category + '|' + month) * pool.length) % pool.length];
+    };
+    var partialClosers = {
+      fin: ['剩余的' + ctx.object + '卡在' + ctx.sticking + '，' + ctx.deadlineText +
+          '不定，付款和指标那边先停摆。',
+        '无争议的先付了，剩下的等' + ctx.sticking + '对清再拨，拖过' +
+          ctx.deadlineText + '供应商就要上门催款。',
+        ctx.object + '只办了一半，' + ctx.sticking + '没对清之前尾款拨不下去，' +
+          ctx.opponent + '等着结论。'],
+      pub: ['剩下的' + ctx.object + '卡在' + ctx.sticking + '，' + ctx.deadlineText +
+          '不闭环，群众那边还要来问进展。',
+        '程序走完了，' + ctx.sticking + '还没落地，' + ctx.opponent +
+          '报的台账和群众感受对不上。',
+        ctx.object + '只办了一半，' + ctx.sticking + '不定清，' +
+          ctx.deadlineText + '考核通报就要点名。'],
+      org: ['剩下的' + ctx.object + '卡在' + ctx.sticking + '，岗位空着、' +
+          ctx.opponent + '那边人心不稳。',
+        '程序材料齐了，' + ctx.sticking + '还没定，' + ctx.deadlineText +
+          '不定，考察对象就要来问结果。',
+        ctx.object + '只走了一半，' + ctx.sticking + '不定清，后面批次全堵住。'],
+      housing: ['剩下的' + ctx.object + '卡在' + ctx.sticking + '，' + ctx.deadlineText +
+          '不定，业主那边又要聚集反映。',
+        '无争议的先交付了，剩下的等' + ctx.sticking + '定清，' +
+          ctx.opponent + '的尾款还扣着。',
+        ctx.object + '只办了一半，' + ctx.sticking + '没解决，验收单签不下去。'],
+      mca: ['剩下的' + ctx.object + '卡在' + ctx.sticking + '，名单不定，' +
+          '排队等救助的家庭天天来问。',
+        '无争议的先落实了，剩下的等' + ctx.sticking + '复核完，' +
+          ctx.deadlineText + '要公示。',
+        ctx.object + '只办了一半，' + ctx.sticking + '不定清，错保漏保的举报还会来。']
+    };
+    var genericPartialClosers = [
+      '剩余的' + ctx.object + '卡在' + ctx.sticking + '，' + ctx.deadlineText +
+        '要定案，' + ctx.opponent + '等着结论推进。',
+      ctx.sticking + '还没解决，' + ctx.object + '剩下的部分' + ctx.deadlineText +
+        '不定，后面排队的事项全堵住。',
+      '已办部分先行销账，未办的' + ctx.object + '列了清单，卡点还是' +
+        ctx.sticking + '，等你定口径。',
+      ctx.object + '办了一半停在' + ctx.sticking + '上，' + ctx.opponent +
+        '说再拖就要把已办部分也拖黄。'];
     var detail, title;
     if (category === 'delivered') {
       title = matter.originalTitle || matter.title;
       detail = assignee + '已经办成：' + ctx.object + '的' + ctx.sticking + '已经定清，' +
         ctx.resource + '落实到责任人，' + ctx.opponent + '确认按新口径执行。事项结案，结果只进简报。';
     } else if (category === 'partial') {
-      title = ctx.object + '还没办结，剩余部分待定';
-      detail = assignee + '只办成无争议部分，' + ctx.sticking + '还没解决。剩余部分' + ctx.deadlineText + '定案，再拖前期成果会被拖回去。';
+      title = ctx.object + variantPick(['还没办结，剩余部分待定',
+        '还没办结，卡点待定案', '还没办结，未办部分列了清单']);
+      detail = assignee + '只办成无争议部分，' + ctx.sticking + '还没解决。' +
+        variantPick(partialClosers[returnDom] || genericPartialClosers);
       matter.urgency = I.clamp(matter.urgency + 8, 0, 100);
     } else if (category === 'bad') {
       title = ctx.object + (action === 'return-resubmit' ? '退回后争议扩大，待重新定案' : '处置后争议扩大，待重新定案');
-      detail = assignee + '处置失控：' + ctx.opponent + '把' + ctx.sticking + '扩大成新争议，受影响方要求重新定案。';
+      detail = assignee + '处置失控：' + ctx.opponent + '把' + ctx.sticking +
+        variantPick(['扩大成新争议，受影响方要求重新定案。',
+          '捅成新争议，原来没表态的几方也找上门，要求重新定案。',
+          '扩大成新争议，' + ctx.object + '的已办部分也被质疑，要重新定案。']);
       matter.urgency = I.clamp(matter.urgency + 16, 0, 100);
       matter.impact = I.clamp(matter.impact + 8, 0, 100);
       if (action === 'push-downward') {
@@ -2027,11 +2329,19 @@ matters: [], projects: []
       }
     } else if (category === 'resubmit') {
       title = ctx.object + '依据补齐，待定案';
-      detail = ctx.opponent + '补齐了主要依据，' + ctx.sticking + '有了核查结果，剩余责任等你定。';
+      detail = ctx.opponent + variantPick([
+        '补齐了主要依据，' + ctx.sticking + '有了核查结果，剩余责任等你定。',
+        '把缺的依据补上了，' + ctx.sticking + '的核查结果摆在桌上，等你定案。',
+        '补报了材料，' + ctx.object + '的争议收窄到' + ctx.sticking + '，等你拍板。']);
       matter.urgency = I.clamp(matter.urgency - 4, 0, 100);
     } else if (category === 'deferred') {
       title = '暂缓后矛盾升级：' + ctx.object;
-      detail = '暂缓期间' + ctx.opponent + '没有停手，' + ctx.sticking + '影响到更多人。这次必须定案。';
+      detail = variantPick([
+        '暂缓期间' + ctx.opponent + '没有停手，' + ctx.sticking + '影响到更多人。这次必须定案。',
+        '暂缓这一个月，' + ctx.sticking + '不但没平息，反而串联了更多人，' +
+          ctx.object + '这次必须定案。',
+        ctx.opponent + '趁暂缓把' + ctx.sticking + '闹大了，' + ctx.object +
+          '再不定，处置成本翻倍。']);
       matter.urgency = I.clamp(matter.urgency + 12, 0, 100);
     } else {
       title = matter.originalTitle || matter.title;
@@ -2072,9 +2382,10 @@ matters: [], projects: []
     if (matter.seat && matter.seat.band === 'central') {
       title = MC.centralCleanText(title); detail = MC.centralCleanText(detail);
     }
-    var lineProfile = MC.LINE_PROFILES && MC.LINE_PROFILES[matter.seedLine];
     var lineReturn = matter.context && matter.context.returnInfo;
-    var vocab = lineProfile && lineProfile.toolbox.returnVocabulary[category];
+    /* 新情况尾巴按事件领域选（returnVocabFor）：座位条线与事件
+     * 领域不一致时不缀座位线话术，判不出领域宁可不缀。 */
+    var vocab = I.returnVocabFor(matter, category);
     if (vocab) detail += '新情况：' + vocab + '。';
     if (lineReturn && category !== 'delivered') detail += '核对：' + lineReturn + '。';
     var effects = category === 'delivered' ? { trust: 0.5, team: 0.6, rep: 0.4, risk: -0.6 } :
@@ -2095,9 +2406,9 @@ matters: [], projects: []
     if (MC.queueEscalation && ['partial','bad','deferred'].indexOf(category) >= 0)
       MC.queueEscalation(core, matter,
         category === 'bad' ? 'return-bad' : category === 'deferred' ? 'deferred' : 'return-partial',
-        category === 'bad' ? assignee + '处置失控，争议扩大成新问题' :
-        category === 'deferred' ? '暂缓期间矛盾升级，影响到更多人' :
-        assignee + '只办成无争议部分，剩余部分待定', 1);
+        category === 'bad' ? assignee + '处置失控，' + ctx.object + '争议扩大成新问题' :
+        category === 'deferred' ? '暂缓期间' + ctx.sticking + '升级，影响到更多人' :
+        assignee + '只办成' + ctx.object + '无争议部分，' + ctx.sticking + '待定', 1);
     matter.handling.returnMonth = month;
     matter.handling.detail = detail;
     MC.applyLedger(core, { matterId: matter.id, source: 'disposition-return-' + action,
@@ -2221,10 +2532,15 @@ matters: [], projects: []
         p.postValueFactor = postValueFactor;
         p.postValueSignal = MC.postValueSignal(currentProfile);
       }
-      /* 政府主官的 gov 综合线项目与班子项目同一份工作，不双份认定。 */
+      /* 政府主官的 gov 综合线项目与班子项目同一份工作：有效
+       * 责任份额与班子项目同档（0.55），不按部门正职 0.7
+       * 双份认定，也不再清零——清零使县长/总理批的政府项目
+       * 永远不入账，一任政绩系统性垫底。 */
       if (currentProfile && currentProfile.line === 'gov' &&
           currentProfile.scope === 'government' && p.line === 'gov' &&
-          !p.leadership) responsibilityFactor = 0;
+          !p.leadership)
+        responsibilityFactor = Math.min(responsibilityFactor,
+          0.55 / (p.responsibility || 0.7));
       var successorSpeed = exactSeat ? 1 : sameLine ? 0.75 : 0.42;
       var beforeProgress = p.progress, beforeStatus = p.status;
       if (p.status === 'operating') {
@@ -2320,10 +2636,13 @@ matters: [], projects: []
         p.demand = I.clamp(p.demand + 0.25, 0, 100);
       }
       /* 分期核验：每季度按新增核验进度入账，质量/支持/合法性/风险
-       * 决定核验系数；节点只留痕与触发节点事项，不再悬崖式发政绩。 */
+       * 决定核验系数；节点只留痕与触发节点事项，不再悬崖式发政绩。
+       * 质量未达标（<60）的进度暂缓认定：verifiedProgress 不推进，
+       * 质量补上来后按累计进度补认——抢进度压质量的打法不能
+       * 先把政绩落袋、烂尾时只追回一部分（绩效≠政绩）。 */
       if (p.verifiedProgress == null) p.verifiedProgress = beforeProgress;
       if (sameLine && core.month % 3 === 0 && p.progress > p.verifiedProgress &&
-          p.risk < 82 && p.debt < 95) {
+          p.quality >= 60 && p.risk < 82 && p.debt < 95) {
         var delta = p.progress - p.verifiedProgress;
         var installment = Math.round(p.impact * (delta / 100) * p.responsibility *
           responsibilityFactor * postValueFactor *

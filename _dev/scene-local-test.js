@@ -321,9 +321,100 @@ POST_SEATS.forEach(function (row, i) {
   eq(r.key, 'teams-central/npcChair', '中央常委会主任单池npcChair');
 })();
 
+/* ---- 2c. 双池 shared 身份门（2026-12-29 残留1）：副县长/组织
+ * 部长等双池座位一侧经 lineChiefProto 预并整池部门正职
+ * shared（县级即县局长口吻：本局/股室/拟报分管副县长），
+ * 身份门必须剥离后只重并身份中性件；副职兼公安局长与部门
+ * 正职是真部门正职，整池 shared 保留。民大座位同门。 ---- */
+var SHARED_IDENTITY_WORDS = ['局长', '本局', '厅长', '本厅', '部长',
+  '司长', '股室', '股长', '科室', '科长', '处室', '处长', '窗口',
+  '分管副县长', '分管副市长', '部门正职', '部门副职', '省级部门',
+  '中央部门', '本部门', '{部门}'];
+function sharedEntriesOf(proto) {
+  return (proto.scenes || []).filter(function (e) { return e && e.shared; });
+}
+function okSharedIdentityFree(name, proto) {
+  sharedEntriesOf(proto).forEach(function (e) {
+    var text = String(e.scene[0] || '') + String(e.scene[1] || '') +
+      JSON.stringify(e.scene[2] || []) + String(e.scene[3] || '');
+    ok(!SHARED_IDENTITY_WORDS.some(function (w) {
+      return text.indexOf(w) >= 0;
+    }), name + ' shared 只出身份中性件，实得「' + e.scene[0] + '」');
+  });
+}
+/* 县/市/省双池与班子座位（POST_SEATS 下标）：shared 全中性。
+ * 残留2：部门 shared 县级中性件为零（county-chief 96 件无一
+ * 中性），改并身份中性领导层池 county-leader 60 件降重复。 */
+[12, 13, 14, 15, 16, 17, 18, 21, 22, 25, 26].forEach(function (i) {
+  var r = protoOf(landPost(POST_SEATS[i][2], POST_SEATS[i][3], 6400 + i));
+  okSharedIdentityFree(POST_SEATS[i][2].title + '（' + r.key + '）', r.proto);
+});
+[10, 11, 12, 13, 14, 15, 16, 17, 18].forEach(function (i) {
+  var r = protoOf(landPost(POST_SEATS[i][2], POST_SEATS[i][3], 6500 + i));
+  eq(sharedEntriesOf(r.proto).length, 60,
+    '县班子座位并身份中性领导层 shared 60 件 ' + r.key);
+  ok(sharedEntriesOf(r.proto).every(function (e) {
+    return e.srcKey === 'shared-local-county';
+  }), '县班子 shared 只出 county-leader 池 ' + r.key);
+});
+/* 领导层池深与层级映射（残留2）：乡镇60/县60/市48/省48；
+ * 镇长/街道主任并 town-leader，市长并 city-leader+市级中性件，
+ * 省长并 province-leader；科员/各办中心主任不并领导层件。 */
+eq(MC.localLeaderPoolSize('town'), 60, '乡镇领导层池60件');
+eq(MC.localLeaderPoolSize('county'), 60, '县领导层池60件');
+eq(MC.localLeaderPoolSize('city'), 48, '市领导层池48件');
+eq(MC.localLeaderPoolSize('province'), 48, '省领导层池48件');
+[[1, 'shared-local-town', 60], [20, 'shared-local-city', 48],
+ [24, 'shared-local-province', 48]].forEach(function (row) {
+  var r = protoOf(landPost(POST_SEATS[row[0]][2], POST_SEATS[row[0]][3],
+    6550 + row[0]));
+  eq(sharedEntriesOf(r.proto).filter(function (e) {
+    return e.srcKey === row[1];
+  }).length, row[2], POST_SEATS[row[0]][0] + ' 并 ' + row[1] + ' ' + row[2] + '件');
+});
+[7, 9].forEach(function (i) {
+  var r = protoOf(landPost(POST_SEATS[i][2], POST_SEATS[i][3], 6560 + i));
+  eq(sharedEntriesOf(r.proto).filter(function (e) {
+    return /^shared-local-/.test(e.srcKey || '');
+  }).length, 0, POST_SEATS[i][0] + ' 科员/内设不并领导层件');
+});
+/* 宣传/统战部长（POST_SEATS 未列）同门。 */
+[['县宣传部长', P('county', 'party', 'chief', '部长', '青山县委宣传部',
+    { standing: true }), 5],
+ ['县统战部长', P('county', 'party', 'chief', '部长', '青山县委统战部',
+    { standing: true }), 5],
+ ['市组织部长', P('city', 'party', 'chief', '部长', '临湖市委组织部',
+    { standing: true }), 7],
+ ['省组织部长', P('province', 'party', 'chief', '部长', '青山省委组织部',
+    { standing: true }), 9]].forEach(function (row, i) {
+  var r = protoOf(landPost(row[1], row[2], 6600 + i));
+  okSharedIdentityFree(row[0], r.proto);
+  if (/^县/.test(row[0]))
+    eq(sharedEntriesOf(r.proto).length, 60, row[0] + ' 并 county-leader 60件');
+});
+/* 真部门正职不破坏：副县长兼公安局长、县民政局长整池 96。 */
+[['副县长兼公安局长', P('county', 'police', 'chief', '局长',
+    '青山县公安局', { standing: true, hats: ['副县长'] }), 5],
+ ['县民政局长', P('county', 'gov', 'chief', '局长', '青山县民政局'), 4],
+ ['市民政局长', P('city', 'gov', 'chief', '局长', '临湖市民政局'), 6]]
+  .forEach(function (row, i) {
+    var r = protoOf(landPost(row[1], row[2], 6700 + i));
+    eq(sharedEntriesOf(r.proto).length, 96,
+      row[0] + ' 真部门正职整池 shared 保留');
+  });
+/* 民大座位 shared 同门：只出身份中性件。 */
+[['县常委会副主任', P('county', 'peoplecongress', 'deputy', '副主任',
+    '青山县民众代表大会常务委员会'), 5],
+ ['中央专委主任委员', P('central', 'peoplecongress', 'chief', '主任委员',
+    '全国民众代表大会专门委员会'), 10]].forEach(function (row, i) {
+  var r = protoOf(landPost(row[1], row[2], 6800 + i));
+  okSharedIdentityFree(row[0], r.proto);
+});
+
 /* ---- 3. 进箱：定额满箱 + 来源 ---- */
-var OLD_KINDS = /^(fresh-seed|state-(?!slot-)|nonline-|team-|territorial-|grassroots-cadre|linkage-chain|dual-line|central-dual-line|carryover)/;
-var MECH_KINDS = /^(project-node|org-|handover-|disposition-return|consequence|authorization|state-slot-)/;
+/* team-followup 是会议决定督办机制件（matter-team），非旧拼接。 */
+var OLD_KINDS = /^(fresh-seed|state-(?!slot-)|nonline-|team-(?!followup)|territorial-|grassroots-cadre|linkage-chain|dual-line|central-dual-line|carryover)/;
+var MECH_KINDS = /^(project-node|org-|handover-|disposition-return|consequence|authorization|state-slot-|team-followup)/;
 function agendaCheck(name, s, expectPoolKey, opts) {
   var expectKeys = Array.isArray(expectPoolKey) ? expectPoolKey : [expectPoolKey];
   ST.svc.gen.monthly(s);
@@ -387,7 +478,25 @@ function agendaCheck(name, s, expectPoolKey, opts) {
     }).length;
     ok(mainCount > concCount,
       name + ' 双池主多兼少（主' + mainCount + '/兼' + concCount + '）');
-    ok(concCount >= 1, name + ' 兼职池真出件（兼' + concCount + '）');
+    if (opts && opts.concEmpty) {
+      /* 兼职池整池局长口吻被身份门滤空（如副县长兼职侧县
+       * 应急局长池无一身份中性件）：正确口径不是硬凑兼职件，
+       * 而是兼职零进箱、主池+机制件补满定额、箱内无局长
+       * 自称口吻（本局/拟报分管副县长/股里）。定额满已由
+       * 上方 matters.length===quota.matters 断言。 */
+      eq(concCount, 0, name + ' 兼职池滤空零进箱（兼' + concCount + '）');
+      eq(matters.length, quota.matters,
+        name + ' 兼职滤空主池补满定额 ' + matters.length +
+        '/' + quota.matters);
+      matters.forEach(function (m) {
+        var text = m.title + m.body + m.options.map(function (o) {
+          return o.label + o.receipt; }).join('');
+        ok(!/本局|拟报分管副县长|报分管副县长|股里/.test(text),
+          name + ' 无局长口吻，实得「' + m.title + '」');
+      });
+    } else {
+      ok(concCount >= 1, name + ' 兼职池真出件（兼' + concCount + '）');
+    }
   }
   console.log(name, '进箱 事项' + matters.length + '（座位池' + sceneCount +
     '）+会议' + meetings.length);
@@ -439,9 +548,19 @@ agendaCheck('县工委主任', landPost(P('county', 'peoplecongress', 'inner', '
 agendaCheck('县常委会副主任', landPost(P('county', 'peoplecongress', 'deputy', '副主任',
   '青山县民众代表大会常务委员会'), 5, 7233),
   ['npc/county-deputy', 'shared/county-deputy'], { shared: true });
-agendaCheck('副县长', landPost(POST_SEATS[14][2], 5, 7204), ['teams-county/gov-deputy', 'mem/county-mem-chief', 'shared/county-chief']);
+var viceAgenda = agendaCheck('副县长', landPost(POST_SEATS[14][2], 5, 7204), ['teams-county/gov-deputy', 'mem/county-mem-chief'], { concEmpty: true });
 var orgAgenda = agendaCheck('县组织部长', landPost(POST_SEATS[15][2], 5, 7205),
-  ['org/county-chief', 'teams-county/standing', 'shared/county-chief']);
+  ['org/county-chief', 'teams-county/standing']);
+/* 身份门进箱实证（残留1+2）：县级双池箱内 shared 件只出
+ * 身份中性领导层池 shared/local-county，县局长口吻件不上屏。 */
+[['副县长', viceAgenda], ['县组织部长', orgAgenda]].forEach(function (row) {
+  row[1].filter(function (m) {
+    return m.channel === 'scene-lib' && m.sceneLib.line === 'shared';
+  }).forEach(function (m) {
+    eq(m.sceneLib.proto, 'local-county',
+      row[0] + ' 进箱 shared 只出领导层池，实得 ' + m.sceneLib.proto);
+  });
+});
 orgAgenda.filter(function (m) {
   return m.channel === 'scene-lib' && m.sceneLib.proto === 'standing';
 }).forEach(function (m) {
@@ -451,7 +570,7 @@ orgAgenda.filter(function (m) {
 var propAgenda = agendaCheck('县宣传部长',
   landPost(P('county', 'party', 'chief', '部长', '青山县委宣传部',
     { standing: true }), 5, 7211),
-  ['prop/county-chief', 'teams-county/standing', 'shared/county-chief']);
+  ['prop/county-chief', 'teams-county/standing']);
 propAgenda.filter(function (m) {
   return m.channel === 'scene-lib' && m.sceneLib.proto === 'standing';
 }).forEach(function (m) {
@@ -461,7 +580,7 @@ propAgenda.filter(function (m) {
 var agriViceAgenda = agendaCheck('分管农业副县长',
   landPost(P('county', 'gov', 'deputy', '副县长', '青山县人民政府',
     { areas: ['农业农村与水利'] }), 5, 7212),
-  ['teams-county/gov-deputy', 'agri/county-agri-chief', 'shared/county-chief']);
+  ['teams-county/gov-deputy', 'agri/county-agri-chief']);
 agriViceAgenda.filter(function (m) {
   return m.channel === 'scene-lib' && m.sceneLib.proto === 'gov-deputy';
 }).forEach(function (m) {

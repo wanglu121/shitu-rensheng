@@ -65,7 +65,7 @@
         failed: '烂尾清算与责任核验' }[trig] ||
         ('到达' + trig.replace('milestone-', '') + '%节点后的投入安排');
       stateTopics.push({ key: 'state-project-' + proj.id,
-        domain: 'project', meeting: 'gov',
+        domain: 'project', meeting: 'gov', subject: proj.name,
         title: proj.name + trigText,
         body: fiscalText + proj.name + '进度' +
           Math.round(proj.progress || 0) + '%、质量' +
@@ -79,17 +79,27 @@
     });
     var orgSt = MC.orgState ? MC.orgState(core) : (core.org || {});
     var vacQ = orgSt.agendaQueue && orgSt.agendaQueue.vacancy;
-    if (vacQ && vacQ.post && !topicSeen('vacancy|' + vacQ.post))
+    /* 空缺队列带原座位章：同属地换座位（局长升副县长）旧队列
+     * 不得借新座位会议上会，座位对不上就不出状态议题。 */
+    if (vacQ && vacQ.post &&
+        !(orgSt.agendaQueue.seatProfileId &&
+          orgSt.agendaQueue.seatProfileId !== profile.id) &&
+        !topicSeen('vacancy|' + vacQ.post))
       stateTopics.push({ key: 'state-vacancy', domain: 'personnel',
-        meeting: 'party', title: vacQ.post + '空缺补齐安排',
+        meeting: 'party', subject: vacQ.post + '空缺',
+        title: vacQ.post + '空缺补齐安排',
         body: vacQ.post + '空缺待补，考察与补齐顺序会上定；' +
           '具体人选表决走人事议题挂会，不在此件预定人选。',
         entityType: 'vacancy', entityId: vacQ.post, risk: 58 });
+    /* 冷却查账键须与记账键一致：记账是 entityType|entityId
+     * （fiscal|fiscal-stress），此前查裸键 fiscal-stress 永远
+     * 查不到，债务会议月月霸屏、3 月冷却形同虚设。 */
     if (fv && ((fv.debtRatio || 0) >= 90 ||
         (fvSurplus != null && fvSurplus < 0)) &&
-        !topicSeen('fiscal-stress'))
+        !topicSeen('fiscal|fiscal-stress'))
       stateTopics.push({ key: 'state-fiscal-stress', domain: 'fiscal',
-        meeting: 'gov', title: '债务与月结余压力处置',
+        meeting: 'gov', subject: '债务与月结余压力',
+        title: '债务与月结余压力处置',
         body: fiscalText + '债务率与月结余已到压力区，压支出、缓项目' +
           '还是置换债务，会上表决后按结果入财政账。',
         entityType: 'fiscal', entityId: 'fiscal-stress', risk: 78 });
@@ -112,6 +122,7 @@
       core.quotaMeetingTopicSeq[k] = seq + 1;
       return pool[seq % pool.length];
     }
+    var chainUsedThisRound = false;
     for (var i = 0; i < need; i++) {
       var isTeam = quota.tier === 'team';
       var slot = openMeetings.length + i;
@@ -130,10 +141,31 @@
         : slot % 2 ? 'gov' : 'party';
       /* 班子定额会议议题从该层级议题池轮换（议题真分化，不再
        * 四个通用议题打转）；党委/政府侧按议题本身。中央部委
-       * 负责人走中央部门会议议题池（本部办公会尺度）。 */
-      if (stateTopics.length) {
+       * 负责人走中央部门会议议题池（本部办公会尺度）。
+       * 状态议题与链条议题轮换、不长期堵死：单会议座位两类
+       * 都有时按座位账逐月交替（状态月/链条月）；多会议座位
+       * 最后一格留给链条（本轮还没排上链条时），免得项目/
+       * 债务状态议题把政策审议、立项验收长期挤出会议。 */
+      var chainFirst = false;
+      if (stateTopics.length && chainTopics.length) {
+        if (need === 1) {
+          core.meetingTopicRotation = core.meetingTopicRotation || {};
+          var rotSeq = core.meetingTopicRotation[profile.id] || 0;
+          core.meetingTopicRotation[profile.id] = rotSeq + 1;
+          chainFirst = rotSeq % 2 === 1;
+        } else if (i === need - 1 && !chainUsedThisRound) {
+          chainFirst = true;
+        }
+      }
+      if (chainFirst && chainTopics.length) {
+        topic = chainTopics.shift();
+        meetingSide = topic.meeting || meetingSide;
+        chainUsedThisRound = true;
+      }
+      if (!topic && stateTopics.length) {
         var st0 = stateTopics.shift();
         topic = { key: st0.key, domain: st0.domain, title: st0.title,
+          subject: st0.subject || null,
           body: st0.body, entityType: st0.entityType,
           entityId: st0.entityId, trigger: st0.trigger || null,
           risk: st0.risk, sourceKind: 'state-' + st0.entityType };
@@ -144,10 +176,58 @@
       if (!topic && chainTopics.length) {
         topic = chainTopics.shift();
         meetingSide = topic.meeting || meetingSide;
+        chainUsedThisRound = true;
       }
-      if (!topic) continue; /* 无上游就绪议题不开凭空会议 */
-      var name = gaopei ? (gaopeiUpper ? gaopei.upperMeeting
-          : gaopei.lowerMeeting) + '会议'
+      if (!topic) {
+        /* 定额会议是下限不是上限（负责人6+1/班子6+2/副国4+4，
+         * wang 定额全办）：链条管线吞吐（政策6月2会、项目建设期
+         * 长）供不满班子2场/月时不能缺会空箱。真状态/链条议题
+         * 优先，耗尽后以本座位在建项目真值调度兜底（进度/质量/
+         * 债务/风险/支持全真数，同项目3月内不重复调度），
+         * 不凭空编议题；无项目可调度时才轮转本层级议题池。 */
+        var dispatch = meetProjects.filter(function (proj) {
+          return !topicSeen('project|' + proj.id + '|dispatch');
+        })[0] || null;
+        if (dispatch) {
+          core.meetingTopicEntities['project|' + dispatch.id +
+            '|dispatch'] = month;
+          topic = { key: 'state-project-dispatch-' + dispatch.id,
+            domain: 'project', subject: dispatch.name,
+            title: dispatch.name + '推进调度',
+            body: fiscalText + dispatch.name + '进度' +
+              Math.round(dispatch.progress || 0) + '%、质量' +
+              Math.round(dispatch.quality || 0) + '、债务指数' +
+              Math.round(dispatch.debt || 0) + '、风险' +
+              Math.round(dispatch.risk || 0) + '、支持' +
+              Math.round(dispatch.support || 0) +
+              '。本月节点、续投排序与责任分工会上调度，' +
+              '表决后按结果落项目账。',
+            entityType: 'project', entityId: dispatch.id,
+            trigger: 'dispatch',
+            risk: Math.max(50, Math.min(90, dispatch.risk || 60)),
+            sourceKind: 'state-project' };
+        } else if (I.meetingTopicsFor) {
+          var poolKind = centralDept ? 'central-dept'
+            : quota.viceNational ? 'central'
+            : (I.teamKind ? I.teamKind(profile) : profile.band);
+          var pool = I.meetingTopicsFor(poolKind) || [];
+          var sidePool = pool.filter(function (t) {
+            return t.meeting === meetingSide;
+          });
+          var picked = pickTopic(sidePool.length ? sidePool : pool,
+            poolKind + '|' + meetingSide);
+          if (picked) topic = { key: picked.key, domain: picked.domain,
+            title: picked.title, subject: picked.title,
+            body: fiscalText + (I.fillText
+              ? I.fillText(picked.body, core, profile) : picked.body),
+            risk: picked.risk, sourceKind: 'quota-pool' };
+        }
+      }
+      if (!topic) continue;
+      var gaopeiName = gaopei ? (gaopeiUpper ? gaopei.upperMeeting
+          : gaopei.lowerMeeting) : null;
+      var name = gaopei ? gaopeiName +
+          (/会议$/.test(gaopeiName) ? '' : '会议')
         : isTeam && I.meetingNameFor
         ? I.meetingNameFor(profile, meetingSide)
         : (profile.deptName || profile.title || '本单位') +
@@ -170,6 +250,7 @@
             sourceKind: topic.sourceKind || null,
             chainId: topic.chainId || null,
             chainKind: topic.chainKind || null,
+            subject: topic.subject || null,
             chainStage: topic.chainStage || null } },
         projectId: topic.entityType === 'project' ? topic.entityId : null,
         seatProfileId: profile.id, seatProfile: I.clone(profile),
@@ -190,7 +271,10 @@
         resources: { attention: 1 }, attentionCost: 1,
         options: (function () {
           var baseOpts = I.teamOptions ? I.teamOptions('meeting',
-            { object: topic.title, domain: topic.domain, tier: quota.tier })
+            { object: topic.title, domain: topic.domain, tier: quota.tier,
+              subject: topic.subject || null,
+              chainKind: topic.chainKind || null,
+              chainStage: topic.chainStage || null })
             : null;
           if (baseOpts && topic.entityType === 'project') {
             var pfx = { robust: { progress: 3, quality: 4, support: 3, debt: 1, risk: -3 },
@@ -397,18 +481,38 @@
       }
     });
     I.openMatters(core).forEach(function (m) {
-      /* 月界后果按旧座位生成、createdMonth 已是当月：属地不一致时
-       * 同样移交继任者，不等下月（会议督办旧地名曾这样串进新属地）。 */
-      var oldPlace = profile.place && I.matterPlaceOf(m) &&
-        I.matterPlaceOf(m) !== profile.place;
+      /* 突发分型清退：crisis 是属地处置件，换座位移交继任者
+       * 关闭，不跟人进新座位弹窗；围猎/说情绑人（考坚守本心）
+       * 保留跟人走。无类别的旧突发按 crisis 属地型处理。 */
+      var suddenCat = (m.sudden && m.sudden.category) ||
+        (m.nonLine && m.nonLine.category) || null;
+      if ((m.interrupt || m.sudden) &&
+          suddenCat !== 'temptation' && suddenCat !== 'pleading' &&
+          ((m.seatProfileId && m.seatProfileId !== profile.id) ||
+           (m.place && profile.place && m.place !== profile.place))) {
+        MC.transition(core, m, 'closed',
+          '任职变动，属地突发移交继任者处置');
+      }
+      /* 旧座位未结件一律移交继任者，不分生成月份：同月换座位时
+       * 旧座位当月件（科员股级件/其回报件/必办）此前因
+       * createdMonth===month 且同属地漏过清退、purge 又豁免
+       * 回报/必办，科员视角卡直进县长议程（座位错配）。
+       * 交接回访件绑玩家履历、围猎说情绑人，不在此清退。 */
       if ((m.kind === 'matter' || m.kind === 'project-node') && m.seatProfileId &&
-          m.seatProfileId !== profile.id && (m.createdMonth < month || oldPlace)) {
+          m.seatProfileId !== profile.id && m.channel !== 'handover' &&
+          !m.interrupt && !m.sudden) {
         MC.transition(core, m, 'closed', '任职变动，事项移交继任者');
       }
       if (dual && m.dualRole && m.dualRole !== dual.role && m.createdMonth < month) {
         MC.transition(core, m, 'closed', '身份切换，事项移交继任者');
       }
+      /* 本座位项目节点不移交：班子/中央座位的链条与领导项目
+       * seedLine 是承办条线（办公厅/组织/宣传…），与座位 line
+       * 不同是常态；此前按 seedLine 清退，节点件先占满状态槽/
+       * 事项预算再被关掉，整月事项格空箱（主席第19月实测）。
+       * 只清退别的座位残留的项目节点。 */
       if (m.kind === 'project-node' && m.seedLine && m.seedLine !== profile.line &&
+          m.seatProfileId !== profile.id &&
           !(dual && dual.lines.indexOf(m.seedLine) >= 0) &&
           MC.identityClassOf(core, m) !== 'team' &&
           !(m.team && m.team.leadershipProject)) {
@@ -454,9 +558,14 @@
           to: reqCand.status, reason: '恶化派生必办：' + (reqCand.requiredReason || '') });
       }
     }
-    /* 突发层不进普通候选池：不占收件箱格、不挤普通事项。 */
+    /* 突发层不进普通候选池：不占收件箱格、不挤普通事项。
+     * 座位门（兜底）：带 seatProfileId 且非本座位的未结件不进
+     * 本座位议程——清退漏网（无 kind/渠道豁免/旧档残留）也不
+     * 许把股级科员件装进班子箱；交接回访绑履历除外。 */
     var candidates = I.openMatters(core).filter(function (m) {
       return !m.interrupt && !m.sudden &&
+        !(m.seatProfileId && m.seatProfileId !== profile.id &&
+          m.channel !== 'handover') &&
         !(profile.place && m.place && m.place !== profile.place &&
         m.channel === 'state-driven');
     }).slice().sort(function (a, b) {
@@ -476,7 +585,10 @@
      * 不让配比被 6 件箱截断。 */
     var quotaSpec = MC.quotaForProfile ? MC.quotaForProfile(profile)
       : MC.PICK_SPECS.leader;
-    if (gaopei) quotaSpec = MC.PICK_SPECS.team;
+    /* 高配装箱按班子6+2，但临江是副国4+4（wang 2026-12-29
+     * 定版），不许被高配覆盖降回班子定额——此前临江会议
+     * 定额生成4场、装箱封顶2场，靠兜底遍才进3场。 */
+    if (gaopei && !quotaSpec.viceNational) quotaSpec = MC.PICK_SPECS.team;
     var budget = quotaSpec.quota;
     core.attention = budget;
     var inboxSize = quotaSpec.inbox;
@@ -618,7 +730,7 @@
     });
     composition.state.briefingAuto = (core.stateDriven &&
       core.stateDriven.briefingAuto || []).filter(function (b) {
-        return b.month === month; }).length;
+        return b.month === month && b.profileId === profile.id; }).length;
     var freshThisMonth = (core.supplyLog || []).filter(function (x) {
       return x.month === month && x.profileId === profile.id;
     }).length;
@@ -645,29 +757,48 @@
           deferredFresh.map(function (m) { return m.title; }).join('、'),
         effects: { risk: Math.min(0.3, 0.1 * deferredFresh.length) } });
     }
+    /* 简报标题带机关名（审计5）：复合身份（高配/兼职）用规范化
+     * 全称，其余用真实机关名，不再裸标题「副总理运行简报」。
+     * 简报按月单件（seedId 不带座位）：同月换座位时旧座位简报
+     * （公安局运行简报）此前原样留在县长箱、第2月才换名——
+     * 现按当前座位同步标题/座位账，旧座位已阅知的重开未阅。 */
+    var briefingHead = (profile.gaopei || /兼/.test(profile.title || '')) ?
+      profile.title :
+      (profile.deptName && !/(秘书长|书记|主任|部长|院长|所长|检察长)$/.test(profile.deptName) ?
+        profile.deptName : (profile.dept || profile.title));
     var briefing = core.matters.filter(function (m) {
       return m.seedId === 'briefing-' + month;
     })[0];
     if (!briefing) {
-      /* 简报标题带机关名（审计5）：复合身份（高配/兼职）用规范化
-       * 全称，其余用真实机关名，不再裸标题「副总理运行简报」。 */
-      var briefingHead = (profile.gaopei || /兼/.test(profile.title || '')) ?
-        profile.title :
-        (profile.deptName && !/(秘书长|书记|主任|部长|院长|所长|检察长)$/.test(profile.deptName) ?
-          profile.deptName : (profile.dept || profile.title));
       briefing = MC.createMatter(core, {
         seedId: 'briefing-' + month, title: briefingHead + '运行简报', body: '',
         source: 'routine-briefing', status: 'monitoring', weight: 0.5,
+        seatProfileId: profile.id,
         actors: [{ role: 'routine-system', name: '日常运行监测' }],
         resources: { attention: 0 },
         options: [{ label: '阅知简报，按既定节奏推进', strategy: 'briefing', effects: { perf: 80, perfWeight: 0.5 } }]
       });
+    } else if (briefing.seatProfileId !== profile.id ||
+        briefing.title !== briefingHead + '运行简报') {
+      briefing.title = briefingHead + '运行简报';
+      if (briefing.status === 'closed') {
+        briefing.status = 'monitoring'; briefing.choice = null;
+        briefing.handledMonth = null; briefing.handling = null;
+      }
+      briefing.seatProfileId = profile.id;
+      briefing.updatedMonth = month;
     }
     /* 突发层生成在普通装箱之后：供给与几选几计数完全不受影响。 */
     MC.maybeGenerateSudden(core, profile);
     var incidentIds = core.matters.filter(function (m) {
-      return (m.interrupt || m.sudden) &&
-        ['inbox','active','escalated'].indexOf(m.status) >= 0;
+      if (!((m.interrupt || m.sudden) &&
+        ['inbox','active','escalated'].indexOf(m.status) >= 0)) return false;
+      /* 属地型突发（crisis）只弹本座位的；围猎/说情绑人保留。 */
+      var cat = (m.sudden && m.sudden.category) ||
+        (m.nonLine && m.nonLine.category) || null;
+      if (cat === 'temptation' || cat === 'pleading') return true;
+      return !(m.seatProfileId && m.seatProfileId !== profile.id) &&
+        !(m.place && profile.place && m.place !== profile.place);
     }).map(function (m) { return m.id; });
     /* 择岗当月预算沿用裁剪（外部测试 P2-1）：旧座位用量原样带入
      * 新座位会 used>budget、余量归零。按新预算裁剪 used；预算因
@@ -711,6 +842,17 @@
   };
   MC.processConsequences = function (core) {
     var fired = [];
+    /* 后果重生座位门：后果在旧座位排下、到期时已换座位，
+     * 不得按新座位盖章重生进新箱（移交/关闭）。交接回访绑
+     * 履历、围猎说情绑人除外；账本类 effects 绑人照常入账。 */
+    function seatMismatch(m) {
+      if (!m || !m.seatProfileId || !core.seatProfileId) return false;
+      if (m.seatProfileId === core.seatProfileId) return false;
+      if (m.channel === 'handover') return false;
+      var cat = (m.sudden && m.sudden.category) ||
+        (m.nonLine && m.nonLine.category) || null;
+      return cat !== 'temptation' && cat !== 'pleading';
+    }
     (core.consequences || []).filter(function (c) {
       return c.status === 'pending' && c.dueMonth <= core.month;
     }).sort(function (a, b) { return a.dueMonth - b.dueMonth || a.id.localeCompare(b.id); })
@@ -719,7 +861,8 @@
       var payload = c.payload || {}, origin = c.originMatterId && MC.findMatter(core, c.originMatterId);
       if (payload.effects) MC.applyEffects(core, origin || { title: c.kind, weight: 0.5 }, { label: '后果到期', effects: payload.effects }, { source: 'consequence-due', reason: (origin ? origin.title : MC.consequenceLabel(c.kind)) + '后果到期：' + MC.consequenceLabel(c.kind) });
       if (payload.linkageNext) {
-        c.createdMatterId = MC.createLinkageRing(core, payload.linkageNext).id;
+        var ringMatter = MC.createLinkageRing(core, payload.linkageNext);
+        c.createdMatterId = ringMatter ? ringMatter.id : null;
       }
       if (payload.dispositionReturn) {
         var dm = MC.findMatter(core, payload.dispositionReturn.matterId);
@@ -729,7 +872,7 @@
         c.dispositionResult = dispR ? { matterId: dm && dm.id,
           outcome: dispR.outcome || null, category: dispR.category || null } : null;
       }
-      if (payload.seedId) {
+      if (payload.seedId && !seatMismatch(origin)) {
         var allCurated = I.MCA_MATTERS.concat(MC.lineMatters('mca'), MC.lineMatters('justice'), MC.lineMatters('fin'));
         var seed = allCurated.filter(function (m) { return m.id === payload.seedId; })[0];
         if (seed) {
@@ -744,7 +887,13 @@
       }
       if (payload.activateMatterId) {
         var target = MC.findMatter(core, payload.activateMatterId);
-        if (target && payload.deferredReturn && ['closed','failed'].indexOf(target.status) < 0) {
+        if (target && seatMismatch(target) &&
+            ['closed','failed'].indexOf(target.status) < 0) {
+          /* 延期回箱是旧座位件：换座位后移交关闭，不激活进新箱。 */
+          target.status = 'closed'; target.updatedMonth = core.month;
+          target.history.push({ month: core.month, from: null,
+            to: 'closed', reason: '任职变动，延期事项移交继任者' });
+        } else if (target && payload.deferredReturn && ['closed','failed'].indexOf(target.status) < 0) {
           var dctx = I.matterContext(target);
           if (!target.originalTitle) { target.originalTitle = target.title; target.originalBody = target.body; }
           target.returnCount = (target.returnCount || 0) + 1;
@@ -766,7 +915,12 @@
       }
       if (payload.authorizationMatterId) {
         var am = MC.findMatter(core, payload.authorizationMatterId);
-        if (am && am.status === 'awaiting_authorization') {
+        if (am && seatMismatch(am) &&
+            ['closed','failed'].indexOf(am.status) < 0) {
+          am.status = 'closed'; am.updatedMonth = core.month;
+          am.history.push({ month: core.month, from: null,
+            to: 'closed', reason: '任职变动，授权事项移交继任者' });
+        } else if (am && am.status === 'awaiting_authorization') {
           var authR = MC.decideAuthorization(core, am);
           c.authorizationResult = { ok: !!(authR && authR.ok), matterId: am.id,
             result: authR && authR.authorization ? authR.authorization.result : null };
@@ -774,7 +928,12 @@
       }
       if (payload.reactivateAuthorizationId) {
         var rm = MC.findMatter(core, payload.reactivateAuthorizationId);
-        if (rm && rm.status === 'escalated') {
+        if (rm && seatMismatch(rm) &&
+            ['closed','failed'].indexOf(rm.status) < 0) {
+          rm.status = 'closed'; rm.updatedMonth = core.month;
+          rm.history.push({ month: core.month, from: null,
+            to: 'closed', reason: '任职变动，授权重议移交继任者' });
+        } else if (rm && rm.status === 'escalated') {
           MC.transition(core, rm, 'awaiting_authorization', '补齐条件后重新进入授权程序');
           rm.authorization = null; MC.prepareAuthorization(core, rm);
           MC.scheduleConsequence(core, { originMatterId: rm.id, kind: 'authorization',
@@ -866,7 +1025,13 @@
       }
       if (payload.orgVerify && MC.verifyOrgAppointment)
         MC.verifyOrgAppointment(core, payload.orgVerify);
-      if (payload.teamFollowup && MC.createTeamFollowup)
+      if (payload.teamFollowup && MC.createTeamFollowup &&
+          !seatMismatch(origin) &&
+          !(payload.teamFollowup.seatProfileId && core.seatProfileId &&
+            payload.teamFollowup.seatProfileId !== core.seatProfileId) &&
+          !(payload.teamFollowup.place && core.seatProfile &&
+            core.seatProfile.place &&
+            payload.teamFollowup.place !== core.seatProfile.place))
         c.createdMatterId = (MC.createTeamFollowup(core, payload.teamFollowup) || {}).id;
       if (payload.resultLog && origin) {
         core.resultLog = core.resultLog || [];
@@ -1171,6 +1336,9 @@
     });
   };
   MC.advanceMonth = function (core, seed) {
+    /* 局种子同步（engine 传 s.seed）：core.seed 是全部供给派生
+     * 的种子源，不写则各处回落固定兜底、跨局复读（见 MC.init）。 */
+    if (seed != null) core.seed = seed >>> 0;
     /* 必办堵门：恶化派生件未亲自定案，不进下月、不自动处置其余件。 */
     var blocking = MC.requiredBlocking(core);
     if (blocking.length) return { blocked: true, month: core.month,
@@ -1359,7 +1527,10 @@
           if (pe && pe.fiscalAbs && pe.fiscalAbs.amountWan) {
             text += '（' + (pe.fiscalAbs.amountWan > 0 ? '扣' : '入') +
               (pe.fiscalAbs.base || '盘子') +
-              Math.abs(pe.fiscalAbs.amountWan) + '万元）';
+              (MC.fmtWanAmount
+                ? MC.fmtWanAmount(Math.abs(pe.fiscalAbs.amountWan),
+                    true)
+                : Math.abs(pe.fiscalAbs.amountWan) + '万元') + '）';
           }
           if (pe && pe.household && pe.household.amountYuan) {
             text += '（家业' + (pe.household.kind === 'spend' ? '支出'
@@ -1453,8 +1624,11 @@
      * 不列标题，事件页已有）和日常办结（合并一句，不逐项播报）。
      * 刚办结不再单列标题，并入日常区报件数。 */
     var briefingCandidates = [];
+    /* 逾期区只报本座位件：旧座位逾期件已移交继任者，不得在
+     * 新座位简报里继续挂名（交接回访绑履历除外）。 */
     var riskMatters = I.openMatters(core).filter(function (m) {
-      return m.status === 'escalated' || m.deadlineMonth < core.month;
+      return (m.status === 'escalated' || m.deadlineMonth < core.month) &&
+        (m.seatProfileId === profile.id || m.channel === 'handover');
     });
     if (riskMatters.length) briefingCandidates.push({
       label: '逾期升级' + (riskMatters.length > 2 ? ' · ' + riskMatters.length + '件' : ''),
@@ -1485,8 +1659,12 @@
     var ordinaryAgenda = agenda.filter(function (m) { return !m.interrupt; });
     if (ordinaryAgenda.length) briefingCandidates.push({ label: '在办',
       lines: ['本月在办 ' + core.agenda.inboxCount + ' 件，见事件页'] });
+    /* autoDone 带生成座位 profileId：同月换座位后旧座位日常
+     * 办结句不得进新座位简报。 */
     var autoDone = (core.stateDriven && core.stateDriven.briefingAuto || [])
-      .filter(function (b) { return b.month === core.month; });
+      .filter(function (b) {
+        return b.month === core.month && b.profileId === profile.id;
+      });
     var recentResults = (core.resultLog || []).filter(function (r) {
       return r.month >= core.month - 1;
     });
@@ -1520,7 +1698,11 @@
       personalOpts: briefing.options.map(function (o) { return { tier: 'good', text: o.label, decide: o.strategy, d: {}, core2Option: o, personal: true, attentionCost: 0, available: true }; }),
       dispositionOpts: [],
       opts: briefing.options.map(function (o) { return { tier: 'good', text: o.label, decide: o.strategy, d: {}, core2Option: o, personal: true, attentionCost: 0, available: true }; }),
-      done: done.filter(function (d) { return d.uid === briefingUid; })[0] || null });
+      /* 同月换座位简报重开未阅后，旧座位阅知 done 记录同 uid
+       * 不得再标已办——以简报当前状态（closed=已阅知）为准。 */
+      done: briefing.status === 'closed'
+        ? done.filter(function (d) { return d.uid === briefingUid; })[0] || null
+        : null });
     I.instancesCache = { core: core, key: cacheKey, arr: arr };
     return arr;
   };

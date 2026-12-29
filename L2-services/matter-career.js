@@ -17,7 +17,7 @@
   }
   MC.recordHandover = function (core, prevProfile, nextProfile) {
     var month = Math.max(1, core.month || 1);
-    var pp = MC.placeProfileFor(prevProfile);
+    var pp = MC.placeProfileFor(prevProfile, null, core && core.seed);
     var ownedProjects = (core.projects || []).filter(function (p) {
       return (p.status === 'active' || p.status === 'operating') &&
         MC.projectMatchesProfile(p, prevProfile); });
@@ -26,9 +26,12 @@
     var leadershipProjects = ownedProjects.filter(function (p) { return p.leadership; });
     if (leadershipProjects.length) ownedProjects = leadershipProjects;
     var projects = ownedProjects.map(function (p) {
-      return { id: p.id, name: p.name, impact: p.impact, progress: Math.round(p.progress),
-        quality: Math.round(p.quality), debt: Math.round(p.debt), risk: Math.round(p.risk),
-        support: Math.round(p.support), status: p.status,
+      var ri = function (v) {
+        return Math.round(typeof v === 'number' && isFinite(v) ? v : 0);
+      };
+      return { id: p.id, name: p.name, impact: p.impact, progress: ri(p.progress),
+        quality: ri(p.quality), debt: ri(p.debt), risk: ri(p.risk),
+        support: ri(p.support), status: p.status,
         responsibility: p.responsibility,
         achievementCredited: Math.round((p.achievementCredited || 0) * 10) / 10 };
     });
@@ -67,7 +70,7 @@
       fromPlace: prevGaopei ? prevGaopei.place : pp.place, fromBand: prevProfile.band,
       toTitle: nextProfile ? nextProfile.title : null,
       toPlace: nextProfile ? (nextGaopei ? nextGaopei.place :
-        MC.placeProfileFor(nextProfile).place) : null,
+        MC.placeProfileFor(nextProfile, null, core && core.seed).place) : null,
       projects: projects, backlog: backlog, relations: relations,
       riskLevel: riskLevel, entitlement: entitlement, paid: 0, highRisk: highRisk,
       followups: [
@@ -169,27 +172,38 @@
     var installment = followup.kind === 'verify-1' ? Math.round(record.entitlement * 0.4 * 10) / 10 :
       followup.kind === 'verify-2' || followup.kind === 'accountability' ?
       Math.round((record.entitlement - record.paid) * 10) / 10 : 0;
+    /* 正文上屏一律取整：record 可能来自旧存档/其他路径，项目
+     * progress/quality/debt/risk 与风险账未必已在 recordHandover
+     * 取整，裸拼会把浮点原样印进交接正文。 */
+    var rInt = function (v) {
+      return Math.round(typeof v === 'number' && isFinite(v) ? v : 0);
+    };
+    var projProgress = rInt(proj.progress), projQuality = rInt(proj.quality),
+      projDebt = rInt(proj.debt), projRisk = rInt(proj.risk),
+      riskLevelText = rInt(record.riskLevel),
+      sharePct = rInt((proj.responsibility || 0) * 100),
+      installmentText = Math.round(installment * 10) / 10;
     var titles = { confirm: '离任交接：项目与积压清单确认',
       'verify-1': '离任回访：项目运营核验（一期认定）',
       'verify-2': '离任回访：项目运营核验（二期认定）',
       accountability: '离任回访：责任核查与二期认定' };
     var bodies = {
       confirm: '你已离开' + record.fromPlace + record.fromTitle + '岗位。交接清单报到新岗位：' +
-        record.projects.length + '个项目（' + proj.name + '进度' + proj.progress + '%、质量' +
-        proj.quality + '、债务' + proj.debt + '，你的责任份额' +
-        Math.round(proj.responsibility * 100) + '%）、积压' + record.backlog.length +
-        '件含' + backlogRef + '、风险账' + record.riskLevel +
+        record.projects.length + '个项目（' + proj.name + '进度' + projProgress + '%、质量' +
+        projQuality + '、债务' + projDebt + '，你的责任份额' +
+        sharePct + '%）、积压' + record.backlog.length +
+        '件含' + backlogRef + '、风险账' + riskLevelText +
         '。清单确认后责任份额落账，离任后分期核验认定。期限本月内。',
       'verify-1': record.fromPlace + '继任者与上级核验组来函：《' + proj.name + '》离任时进度' +
-        proj.progress + '%，现已运营核验一期，你的责任份额' +
-        Math.round(proj.responsibility * 100) + '%对应政绩认定' + installment +
+        projProgress + '%，现已运营核验一期，你的责任份额' +
+        sharePct + '%对应政绩认定' + installmentText +
         '。核验材料要你确认，积压' + backlogRef + '处置情况一并附后。期限本月内。',
       'verify-2': record.fromPlace + '项目运营核验二期：《' + proj.name + '》质量与群众支持已复核，' +
-        '你的责任份额对应剩余政绩认定' + installment +
+        '你的责任份额对应剩余政绩认定' + installmentText +
         '。确认后离任政绩结清，' + backlogRef + '等积压处置结果归档。期限本月内。',
-      accountability: record.fromPlace + '离任回访核查：《' + proj.name + '》债务' + proj.debt +
-        '、风险' + proj.risk + '，' + backlogRef + '等积压被上级点名。你的责任份额' +
-        Math.round(proj.responsibility * 100) + '%，二期认定' + installment +
+      accountability: record.fromPlace + '离任回访核查：《' + proj.name + '》债务' + projDebt +
+        '、风险' + projRisk + '，' + backlogRef + '等积压被上级点名。你的责任份额' +
+        sharePct + '%，二期认定' + installmentText +
         '与责任核查挂钩：认账整改可保留认定，推责要追扣。期限本月内。'
     };
     var matter = MC.createMatter(core, {
@@ -1229,7 +1243,7 @@
   MC.applyStateSeatLens = I.applyStateSeatLens;
   I.stateCandidates = function stateCandidates(core, profile, dual, gaopei) {
     var sd = I.stateDriven(core), month = Math.max(1, core.month || 1);
-    var pp = MC.placeProfileFor(profile);
+    var pp = MC.placeProfileFor(profile, null, core && core.seed);
     var kind = I.teamKind(profile);
     var leadership = MC.isLeadershipProfile(profile);
     var identity = leadership || dual || gaopei ? 'team' : 'line';
@@ -1986,11 +2000,29 @@
       });
     }
     /* 同人反复出场是县委书记重复率主因（4人各12件 grab）：
-     * 出场次数进罚分，轮换到其他成员/干部。 */
+     * 出场次数进罚分，轮换到其他成员/干部。同形态历史出场
+     * 也进罚分：避责任/揽活类成员多、压力恒高时形态被两类
+     * 占满，串联/放风等低压形态永远排不上。 */
+    var actionOf = function (a) {
+      if (a.relation <= -8) return 'complain';
+      if (a.trait === '抢政绩') return 'credit';
+      if (a.trait === '争资金') return 'grab';
+      if (a.cooperation != null && a.cooperation <= 52) return 'shirk';
+      if (a.trait === '护下属') return 'shield';
+      if (a.trait === '避责任') return 'dodge';
+      if (a.trait === '守程序') return 'procedure';
+      if (a.relation >= 14) return 'claim';
+      return 'alliance';
+    };
     actors.forEach(function (a) {
       a.pastCount = (sd.npcLog || []).filter(function (r) {
         return r.label === a.label; }).length;
-      a.pressure -= a.pastCount * 6;
+      var act = actionOf(a);
+      var sameForm = (sd.npcLog || []).filter(function (r) {
+        return r.action === act ||
+          (act === 'complain' && r.action === 'leak');
+      }).length;
+      a.pressure -= a.pastCount * 6 + Math.min(24, sameForm * 3);
     });
     actors = actors.filter(function (a) {
       return month - (sd.lastActorMonth[a.label] == null ? -99 : sd.lastActorMonth[a.label]) >= 5;
@@ -2274,13 +2306,13 @@
           form: 'state-' + c.trigger + (c.formVariant ? '-' + c.formVariant : '') },
         team: MC.isLeadershipProfile(profile) || dual || gaopei ?
           { kind: 'state-' + c.trigger, memberRole: c.npc && c.npc.role || null } : null,
-        place: MC.placeProfileFor(profile).place,
+        place: MC.placeProfileFor(profile, null, core && core.seed).place,
         stateDriven: { trigger: c.trigger, whyNow: c.whyNow,
           consequence: c.consequence, consequenceChain: !!c.consequenceChain,
           stateRef: c.stateRef || null, npc: c.npc || null },
         options: c.options
       });
-      I.applyPlaceEffects(matter, MC.placeProfileFor(profile));
+      I.applyPlaceEffects(matter, MC.placeProfileFor(profile, null, core && core.seed));
       I.recordRepetition(core, matter);
       core.supplyLog.push({ month: month, profileId: profile.id, seedId: seedId,
         seedLine: profile.line, supplyClass: 'state-driven',
@@ -2300,7 +2332,7 @@
     });
     /* 密度分层：日常事务自动结算进简报，不进收件箱抢注意力。
      * 简报日常段只写本座位运行状态，整句锚点，不带他线项目名。 */
-    var pp = MC.placeProfileFor(profile);
+    var pp = MC.placeProfileFor(profile, null, core && core.seed);
     var projects = I.stateProjectsFor(core, profile);
     var routine = [];
     if (projects[0]) routine.push(projects[0].name + '日常推进正常，节点未滑期');
@@ -2337,5 +2369,5 @@
     });
     return purged;
   };
-  MC.AGENDA_VERSION = 13; /* 4+4只副国及以上、部委回老规矩（旧议程缓存重建） */
+  MC.AGENDA_VERSION = 15; /* 座位门+简报按座位改名（旧座位股级件/旧机关简报不留新座位箱，旧议程缓存重建清退） */
 })(typeof window !== 'undefined' ? (window.ST = window.ST || {}) : (global.ST = global.ST || {}));

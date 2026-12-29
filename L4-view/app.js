@@ -4859,7 +4859,7 @@
     var place = region.place;
     var MC = ST.svc.matterCore;
     var pp = MC && MC.placeProfileFor ? MC.placeProfileFor(
-      { place: place, band: region.band }) : null;
+      { place: place, band: region.band }, null, S.seed) : null;
     if (place) {
       card.appendChild(h('div', 'estate-kicker', '你主政/任职的这一方'));
       card.appendChild(h('div', 'local-place-big', cleanVisible(place)));
@@ -5613,7 +5613,7 @@
   function placeFlavorEl(region) {
     var MC = ST.svc.matterCore;
     var pp = MC && MC.placeProfileFor ? MC.placeProfileFor(
-      { place: region.place, band: region.band }) : null;
+      { place: region.place, band: region.band }, null, S.seed) : null;
     if (!pp) return null;
     return h('p', 'ld-flavor', cleanVisible(pp.place + '以' + pp.industry +
       '立身，' + pp.fiscal + '；' + pp.weakness + '是短板，' + pp.baggage +

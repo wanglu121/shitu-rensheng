@@ -221,7 +221,8 @@
       deptName: p.deptName || (p.org && p.org.top) || ''
     }) : null;
     var org = PP.boardOrg(s);
-    var rng = ST.svc.rng.at((s.seed || 1) ^ 0x5bd1, 'board|' + band + '|' + Math.round(s.lv || 0) + '|' + (p.kind || ''));
+    var rng = ST.svc.rng.at(seedOf(s) ^ 0x5bd1, 'board|' + band + '|' + org + '|' +
+      Math.round(s.lv || 0) + '|' + (p.kind || ''));
     var mk = function () { return ST.content.personName(rng); };
     /* 组委会书记＝本机关一把手。一级政府（政务院/人民政府）的书记是总理/省长/
      * 市长/县长/镇长；政府秘书长/办公室主任虽进本级组委会（成员席位），但不是
@@ -456,6 +457,16 @@
     return C.GOV_NAME.central;
   };
 
+  /* 局种子：0 合法，!= null 判断不被 || 吞成兜底 1。 */
+  function seedOf(s) { return s && s.seed != null ? s.seed : 1; }
+  /* 属地键：分管/board 等确定性派生带属地，同职级同部门换个
+   * 县/市不再整套同分管同人名；同岗属地恒定，显示不漂。 */
+  function placeKeyOf(post) {
+    post = post || {};
+    return [post.prov || '', post.city || '', post.county || '',
+      post.town || ''].join('/');
+  }
+
   function stablePick(seed, mod) {
     var h = 2166136261, str = String(seed);
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
@@ -519,7 +530,11 @@
     for (var i = 0; i < clusters.length && picks.length < 2; i++) {
       var keys = DUTY_BY_CLUSTER[clusters[i]];
       if (!keys) continue;
-      var j = Math.floor(stablePick(String(s.seed) + ':' + line + ':' + i, keys.length) * keys.length);
+      var j = Math.floor(stablePick(String(s.seed) + ':' + line + ':' +
+        placeKeyOf(c || p) + ':' +
+        ((c && (c.deptName || (c.org && c.org.top))) ||
+          p.deptName || (p.org && p.org.top) || '') + ':' + i,
+        keys.length) * keys.length);
       if (picks.indexOf(keys[j]) < 0) picks.push(keys[j]);
     }
     return picks.length ? picks : ['机关事务'];
@@ -553,7 +568,8 @@
   PP.nationalAssist = function (s, c, n) {
     var band = (c && c.band) || (s.post && s.post.band) || 'central';
     var lvNow = (c && c.lv != null) ? c.lv : (s.lv || 0);
-    var seed = String(s.seed) + ':' + band + ':' + lvNow + ':assist';
+    var seed = String(s.seed) + ':' + band + ':' + lvNow + ':assist:' +
+      ((c && c.title) || '') + ':' + ((c && c.deptName) || '');
     var pool = NATIONAL_ASSIST.slice(), picks = [];
     n = n || 2;
     for (var i = 0; i < n && pool.length; i++) {
@@ -594,7 +610,8 @@
       for (var pi = 0; pi < PARTY_DUTY.length; pi++) {
         if (PARTY_DUTY[pi].re.test(dn)) {
           var pdd = PARTY_DUTY[pi].d;
-          var pr = ST.svc.rng.at((s.seed || 1) ^ 0x6a21, 'party-duty|' + dn + '|' + (s.lv || 0) + '|' + (p.title || ''));
+          var pr = ST.svc.rng.at(seedOf(s) ^ 0x6a21, 'party-duty|' + dn + '|' +
+            placeKeyOf(c || p) + '|' + (s.lv || 0) + '|' + (p.title || ''));
           var k1 = pr.int(pdd.length), k2 = (k1 + 1 + pr.int(pdd.length - 1)) % pdd.length;
           return pdd[k1] + '、' + pdd[k2];
         }
@@ -605,7 +622,8 @@
      * 否则会出现「副局长（分管商务流通）」这种明显不对的分工 */
     if ((p.sys || 'gov') === 'police') {
       var pd = ['治安管理', '刑事侦查', '交通管理', '法制监督'];
-      var rp = ST.svc.rng.at((s.seed || 1) ^ 0x77e1, 'police-duty|' + (s.lv || 0) + '|' + (p.title || ''));
+      var rp = ST.svc.rng.at(seedOf(s) ^ 0x77e1, 'police-duty|' +
+        placeKeyOf(c || p) + '|' + (s.lv || 0) + '|' + (p.title || ''));
       var i1 = rp.int(pd.length), i2 = (i1 + 1 + rp.int(pd.length - 1)) % pd.length;
       return pd[i1] + '、' + pd[i2];
     }
@@ -622,7 +640,8 @@
     };
     if (SYS_DUTY[sysD]) {
       var sd = SYS_DUTY[sysD];
-      var rd = ST.svc.rng.at((s.seed || 1) ^ 0x5a11, 'sys-duty|' + sysD + '|' + (s.lv || 0) + '|' + (p.title || ''));
+      var rd = ST.svc.rng.at(seedOf(s) ^ 0x5a11, 'sys-duty|' + sysD + '|' +
+        placeKeyOf(c || p) + '|' + (s.lv || 0) + '|' + (p.title || ''));
       var j1 = rd.int(sd.length), j2 = (j1 + 1 + rd.int(sd.length - 1)) % sd.length;
       return sd[j1] + '、' + sd[j2];
     }
@@ -631,7 +650,9 @@
     /* 国务院领导（副总理级）：写「协助总理分管××、××」（用户 m22031），
      * 不再空着，也不写司局粒度的小口径。副部长及以下照常写「分管」。 */
     if (band === 'central' && lvNow >= 10) {
-      var a = PP.nationalAssist(s, { band: band, lv: lvNow }, 2);
+      var a = PP.nationalAssist(s, { band: band, lv: lvNow,
+        title: (c && c.title) || p.title || '',
+        deptName: (c && c.deptName) || p.deptName || '' }, 2);
       return a.length ? ('协助总理分管' + a.join('、')) : '';
     }
     /* 政府领导班子副职（副县长/副市长/副省长/副镇长，2026-11-16 用户订正）：
@@ -645,7 +666,8 @@
       var LD = ['农业农村', '水利建设', '工业经济', '商务流通', '财政国资', '教育科技',
         '卫生健康', '城乡建设', '自然资源', '交通运输', '文化旅游', '生态环境',
         '应急管理', '民政人社', '统计发改', '市场监管'];
-      var ls = String(s.seed) + ':lead:' + band + ':' + lvNow + ':' + ((c && c.title) || p.title || '');
+      var ls = String(s.seed) + ':lead:' + band + ':' + lvNow + ':' +
+        placeKeyOf(c || p) + ':' + ((c && c.title) || p.title || '');
       var l1 = Math.floor(stablePick(ls + ':a', LD.length) * LD.length);
       var l2raw = Math.floor(stablePick(ls + ':b', LD.length - 1) * (LD.length - 1));
       var l2 = l2raw >= l1 ? l2raw + 1 : l2raw;   /* 与 l1 不同的第二个口子 */
@@ -680,7 +702,8 @@
       for (var di = 0; di < DEPT_DUTY.length; di++) {
         if (DEPT_DUTY[di].re.test(dnGov)) {
           var dd = DEPT_DUTY[di].d;
-          var rd = ST.svc.rng.at((s.seed || 1) ^ 0x3d17, 'dept-duty|' + dnGov + '|' + lvNow + '|' + ((c && c.title) || p.title || ''));
+          var rd = ST.svc.rng.at(seedOf(s) ^ 0x3d17, 'dept-duty|' + dnGov + '|' +
+            placeKeyOf(c || p) + '|' + lvNow + '|' + ((c && c.title) || p.title || ''));
           var d1 = rd.int(dd.length), d2 = (d1 + 1 + rd.int(dd.length - 1)) % dd.length;
           return '分管' + dd[d1] + '、' + dd[d2];
         }
@@ -792,7 +815,14 @@
        * 监察委员会因与纪律委员会合署，其正职按常委担任，故不在此列。 */
       if (!/^(police|court|procuratorate)$/.test(sysNow)) {
         var isGovChief = C.CHIEF.test(p.title);
-        var depTap = stablePick(s.seed + ':' + band + ':' + s.lv + (kind === 'deputy' ? ':dep' : ':chi'), 100);
+        /* 任期锚 lastMoveMonth 入键：旧键只有种子+层级+职级，
+         * 同层级每一任副职入常骰恒同（要么每任都入常要么永不）。
+         * 锚在任期内恒定，显示不漂；换岗新任期重掷。 */
+        var depTap = stablePick(s.seed + ':' + band + ':' + s.lv +
+          ':' + placeKeyOf(p) + ':' +
+          (p.deptName || (p.org && p.org.top) || '') +
+          ':term' + (s.lastMoveMonth || 0) +
+          (kind === 'deputy' ? ':dep' : ':chi'), 100);
         var want;
         /* 纪委书记由同级委员会常委兼任——不掷骰子；
          * 党委工作部门正职：只有「常委兼任」的部门（组织/宣传/统战/政法委员会）才是常委，
@@ -1344,7 +1374,7 @@
         C.govSecretaryOf && C.isGovSecretary) {
       var secRow = C.govSecretaryOf(band);
       if (secRow && lv === secRow.lv) {
-        var secRng = ST.svc.rng.at((s.seed || 1) ^ 0x9e37, 'govsec|' + band + '|' + lv + '|' + (o.vary || 0));
+        var secRng = ST.svc.rng.at(seedOf(s) ^ 0x9e37, 'govsec|' + band + '|' + lv + '|' + (o.vary || 0));
         if (secRng.next() < 0.12) govSec = secRow;
       }
       /* 省级中层复合岗：省政府副秘书长兼办公厅主任（2026-11-14 用户补题）。
@@ -1354,7 +1384,7 @@
       if (!govSec && band === 'province' && C.govDeputySecOf) {
         var dsRow = C.govDeputySecOf(band);
         if (dsRow && lv === dsRow.lv) {
-          var dsRng = ST.svc.rng.at((s.seed || 1) ^ 0x5bf0, 'depsec|' + band + '|' + lv + '|' + (o.vary || 0));
+          var dsRng = ST.svc.rng.at(seedOf(s) ^ 0x5bf0, 'depsec|' + band + '|' + lv + '|' + (o.vary || 0));
           if (dsRng.next() < 0.10) depSec = dsRow;
         }
       }
@@ -1635,7 +1665,7 @@
     if ((kind === 'deputy' || kind === 'exec') && sysI === 'gov' && C.GOV_DEPUTY && C.GOV_DEPUTY.test(title) &&
         (band === 'county' || band === 'city' || band === 'province')) {
       s._cmtSeq = (s._cmtSeq || 0) + 1;
-      var gcRng = ST.svc.rng.at((s.seed || 1) ^ 0x9e37, 'gov-cmt|' + band + '|' + (o.vary || '') + '|' + s._cmtSeq);
+      var gcRng = ST.svc.rng.at(seedOf(s) ^ 0x9e37, 'gov-cmt|' + band + '|' + (o.vary || '') + '|' + s._cmtSeq);
       /* cmtKeep（2026-12-09 用户：入常干部重用不掉帽子）：来源已入常时，政府副职
        * 候选强制带常委身份（市委常委→常委兼副市长、县委常委→常委兼副县长），
        * 不再按 20% 独立掷骰出「未入常的普通副职」——常委平级重用掉出常委会
@@ -1789,7 +1819,9 @@
        * 按经济档择向更发达（同 PP.candidate 的 rePlaces+developed 口径）。
        * 流动范围=管理权限（同 PP.candidate 口径，2026-12-12 用户）：科级锁管理域、
        * 处级锁市、厅级锁省，副省部以上（lv9+）才全国流动。 */
-      var pRng = ST.svc.rng.at((s.seed || 1) ^ 0x27d4, 'sys-place|' + band + '|' + e.dept + '|' + e.title + (o.placeSalt || ''));
+      var pRng = ST.svc.rng.at(seedOf(s) ^ 0x27d4, 'sys-place|' + band + '|' + e.dept +
+        '|' + e.title + '|' + placeKeyOf(base) + '|batch' + (s._offerSeq || 0) +
+        (o.placeSalt || ''));
       var curTierS = o.developed ? PP.placeTier(base.county || base.city || base.prov || '') : null;
       var lvS = o.lv || 0;
       var crossProvS = lvS >= 9;

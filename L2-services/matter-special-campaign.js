@@ -104,7 +104,7 @@
     try { names = MC.variantPlacesFor(core, profile) || []; }
     catch (e) { names = []; }
     if (!names.length) {
-      var pp = MC.placeProfileFor ? MC.placeProfileFor(profile) : {};
+      var pp = MC.placeProfileFor ? MC.placeProfileFor(profile, null, core && core.seed) : {};
       names = [pp.place || profile.place || '临湖县'];
     }
     var rot = Math.floor((I.hash ? I.hash((core.seed || 1) +
@@ -136,7 +136,7 @@
 
   function slotsFor(core, profile, camp) {
     var L = camp.ledger;
-    var pp = MC.placeProfileFor ? MC.placeProfileFor(profile) : {};
+    var pp = MC.placeProfileFor ? MC.placeProfileFor(profile, null, core && core.seed) : {};
     var place = profile.place || pp.place || '';
     var band = profile.band;
     var lower = { county: '乡镇', city: '县', province: '市',

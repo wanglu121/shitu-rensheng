@@ -160,6 +160,23 @@
       if (bodyText.indexOf(group[0]) >= 0)
         bodyText = bodyText.replace(group[0], group[tailHash % group.length]);
     });
+    /* 领域 robust 代价尾巴去机拼（2026-12-29 wang 子集B）：
+     * 数据里 161 处「，相关单位后续配合度会下降」、104 处
+     * 「，对方可能反弹施压/申诉或消极配合」是万能尾巴，拼装时
+     * 换成本领域对手方的具体代价说法并按领域哈希轮换，
+     * 不逐行改数据。 */
+    var robustLabel = String(domain.robust || '');
+    var oppShort = I.shortNounText ? I.shortNounText(domain.opponent, 10)
+      : domain.opponent;
+    var costTails = ['，' + oppShort + '后续配合会打折',
+      '，' + oppShort + '那边会有意见，下轮要多跑几趟',
+      '，得罪' + oppShort + '，后续对表更费劲',
+      '，' + oppShort + '可能消极配合'];
+    var costTail = costTails[tailHash % costTails.length];
+    robustLabel = robustLabel
+      .replace(/，相关单位后续配合度会下降$/, costTail)
+      .replace(/，对方可能(反弹施压|申诉或消极配合)$/, costTail)
+      .replace(/，与对方的关系会受损$/, '，与' + oppShort + '的关系会受损');
     return {
       id: line + '-' + domain.key + '-' + f.key + '-v' + variant,
       line: line, curated: true,
@@ -175,7 +192,7 @@
         evaluation: domain.evaluation, redline: domain.redline,
         returnInfo: domain.returnInfo, deadlineText: '本月底前' },
       options: [
-        { label: domain.robust + tails.robust + variantTails.robust, strategy: 'robust', effects: effects('robust', { perf: 88, trust: 2, team: -1, rep: 4, risk: -2 }) },
+        { label: robustLabel + tails.robust + variantTails.robust, strategy: 'robust', effects: effects('robust', { perf: 88, trust: 2, team: -1, rep: 4, risk: -2 }) },
         { label: domain.aggressive + tails.aggressive + variantTails.aggressive, strategy: 'aggressive', effects: effects('aggressive', { perf: 79, trust: 3, team: -3, rep: -3, risk: 5 }) },
         { label: domain.harmonious + tails.harmonious + variantTails.harmonious, strategy: 'harmonious', effects: effects('harmonious', { perf: 76, trust: 0, team: 4, rep: 2, risk: 1 }) },
         { label: domain.delay + tails.delay + variantTails.delay, strategy: 'delay', effects: effects('delay', { perf: 43, trust: -4, team: -1, rep: -5, risk: 7 }) }

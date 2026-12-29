@@ -101,7 +101,7 @@
       var rg = B[key] && (B[key][region] || B[key].T2);
       if (rg && rg.length === 2) {
         var idx = ((s.date && s.date.y) || 1) * 12 + ((s.date && s.date.m) || 1);
-        var g = ST.svc.rng.at(ST.svc.rng.hash('cw|' + (s.seed || 1) + '|' + idx + '|' + region), 'cw').next();
+        var g = ST.svc.rng.at(ST.svc.rng.hash('cw|' + (s.seed != null ? s.seed : 1) + '|' + idx + '|' + region), 'cw').next();
         return yuan((rg[0] + (rg[1] - rg[0]) * g) * f);
       }
     }
@@ -117,11 +117,21 @@
    * 引擎原本 canBuy / buyStock 就是 cash + illegal 口径，这里收成单一真源。 */
   A.totalCash = function (s) { return A.cash(s) + Math.max(0, A.init(s).illegal || 0); };
 
+  /* 局种子相位：行情只随年月走时每局同月同价、涨跌节奏全同；
+   * 相位由种子派生（0 是合法种子，!= null 判断），同局恒定、
+   * 读档重绘不漂。缺种子回落 1。 */
+  function seedPhase(s) {
+    var seed = (s && s.seed != null ? s.seed : 1) >>> 0;
+    return ((Math.imul(seed, 2654435761) >>> 0) / 4294967296) * 6.283185307;
+  }
+
   /* 违法资产的行情因子：随年月确定性波动，不消耗 RNG、读档重绘不漂。
    * 房/车/股票统一按它估值 → 收来的东西会增值，身家与审查口径同步变动。 */
   A.illicitFactor = function (s) {
     var t = s.date ? ((s.date.y || 1) * 12 + (s.date.m || 1)) : 12;
-    return 1 + 0.16 * Math.sin(t * 0.19) + 0.05 * Math.sin(t * 0.07 + 1.3);
+    var ph = seedPhase(s);
+    return 1 + 0.16 * Math.sin(t * 0.19 + ph) +
+      0.05 * Math.sin(t * 0.07 + 1.3 + ph * 1.7);
   };
   A.illicitStockValue = function (s) {
     return Math.round((A.init(s).illicitStock || 0) * A.illicitFactor(s));
@@ -176,7 +186,7 @@
     if (!v) return null;
     var t = (s.date ? (s.date.y || 1) * 12 + (s.date.m || 1) : 12);
     var g = (ST.svc.rng && ST.svc.rng.at && ST.svc.rng.hash)
-      ? ST.svc.rng.at(ST.svc.rng.hash('bribe|' + (s.seed || 1) + '|' + t + '|' + v), 'bribe').next()
+      ? ST.svc.rng.at(ST.svc.rng.hash('bribe|' + (s.seed != null ? s.seed : 1) + '|' + t + '|' + v), 'bribe').next()
       : 0.5;
     var out = { cash: 0, props: [], stock: 0, note: note || '事件结算' };
     var tag = note || '事件结算';
@@ -313,7 +323,8 @@
     var C = cfg().stock || {};
     var base = (C.base && C.base[code]) || 10;
     var idx = ((s.date.y || 1) - 1) * 12 + ((s.date.m || 1) - 1);
-    var ph = (code.charCodeAt(0) * 7 + (code.charCodeAt(code.length - 1) || 0) * 13) % 6.283;
+    var ph = ((code.charCodeAt(0) * 7 + (code.charCodeAt(code.length - 1) || 0) * 13) % 6.283) +
+      seedPhase(s);
     var amp = C.amp || 0.4;
     var v = 1 + amp * Math.sin(idx * 0.9 + ph) + amp * 0.45 * Math.sin(idx * 0.31 + ph * 1.7);
     if (v < 0.35) v = 0.35;
@@ -342,7 +353,8 @@
   A.prevPriceOf = function (s, code) {
     var m = (s.date.m || 1) - 1, y = s.date.y || 1;
     if (m < 1) { m = 12; y -= 1; }
-    return A.priceOf({ date: { y: y, m: m } }, code);
+    /* 种子必须透传：上月价与本月价同相位，涨跌才只反映月份差。 */
+    return A.priceOf({ date: { y: y, m: m }, seed: s.seed }, code);
   };
 
   /* 行情表：每只票的现价、涨跌、持有股数、市值 */
@@ -358,7 +370,10 @@
         price: price, prev: prev,
         chg: prev > 0 ? Math.round((price / prev - 1) * 1000) / 10 : 0,
         qty: h.qty || 0,
-        value: Math.round((h.qty || 0) * price),
+        /* 市值不取整：qty×price 原始乘积（取整在 A.value/detail
+         * 聚合处），否则 5000×10.87 这类浮点尘埃让市值与
+         * qty×price 对不上账。成交 gross/cost 仍各自取整。 */
+        value: (h.qty || 0) * price,
         cost: h.cost || 0,
         dirty: h.dirty || 0,
         lotCost: Math.round(price * lot)
@@ -375,7 +390,7 @@
     if (cd) v += A.propertyValue(s, 'car');
     A.market(s).forEach(function (m) { v += m.value; });
     v += A.illicitPropValue(s) + A.illicitStockValue(s);
-    return v;
+    return Math.round(v);
   };
 
   /* 全部身家（现金含违法所得 + 市值 + 专项账户 － 贷款余额）*/
@@ -397,7 +412,7 @@
       houseVal: hd ? A.propertyValue(s, 'house') : 0,
       carVal: cd ? A.propertyValue(s, 'car') : 0,
       providentFund: a.providentFund, annuity: a.annuity,
-      stockVal: stockVal,
+      stockVal: Math.round(stockVal),
       illicitProps: A.illicitList(s),
       illicitPropVal: A.illicitPropValue(s),
       illicitStock: A.illicitStockValue(s),

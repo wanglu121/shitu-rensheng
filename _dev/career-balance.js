@@ -100,7 +100,15 @@ function run(seed,mode) {
     for(let guard=0;!s.over&&guard<660;guard++) {
       pending();if(s.over)break;
       assert(!ST.svc.postpath.invalidGovOffice(s.post),'当前职务必须挂在真实机关');
-      assert.equal(G.instances(s).filter(x=>!x.incident).length,8,'每月八件正常事务');
+      /* 定额全办（2026-12-25 wang）：科员4、负责人6+1会议、
+       * 班子6+2会议、副国及以上（含临江）4+4会议；实例另含
+       * 1件运行简报，突发独立通道不计。旧「每月八件」断言
+       * 是几选几时代口径，已过期。 */
+      const quota=ST.svc.matterCore.quotaForProfile(
+        ST.svc.matterCore.profileForState(s));
+      assert.equal(G.instances(s).filter(x=>!x.incident).length,
+        quota.inbox+1,'每月定额事务+简报（'+quota.tier+' '+
+        quota.matters+'+'+quota.meetings+'）');
       const f=F.init(s);
       if(F.canMeet(s))F.startCourt(s,F.offers(s,4).sort((a,b)=>a.risk-b.risk)[0]);
       if((f.married||f.courting)&&F.actLeft(f,s)) F.act(s,f.married?(s.money>=1000?'feast':'cold'):s.money>=800?'date':'walk');
@@ -134,12 +142,16 @@ function run(seed,mode) {
         if(index<0)index=0;
         const rec=G.resolve(s,ev.uid,index);assert(rec,seed+'/'+mode+'/'+ev.tplId);
         row.events++;if(rec.startProject)row.projects++;
-        assert(++resolved<=12);
+        /* 防死循环上限按定额推导：定额件+简报+突发之外，重大事项
+         * 定案后同月还有授权续办件（同 tplId 二次 resolve），续办至多
+         * 与定额件同数。旧上限 12 在副国 4+4+简报+突发+3 续办=13
+         * 时误报（2026-12-29 种子631303 optimized）。 */
+        assert(++resolved<=quota.inbox*2+4,'单月 resolve 超出定额+续办上限');
       }
       if(!s.over&&G.slotsLeft(s)!==0){
         const file='/tmp/shitu-balance-failed-'+mode+'-'+seed+'.json';
         fs.writeFileSync(file,JSON.stringify({seed,mode,state:s,instances:G.instances(s)},null,2));
-        throw new Error('每月无法办满四件：'+seed+'/'+mode+'/'+E.monthLabel(s)+'，状态 '+file);
+        throw new Error('每月无法办满定额：'+seed+'/'+mode+'/'+E.monthLabel(s)+'，状态 '+file);
       }
       const ca=PR.canApply(s),current=snapshot(s);
       const rank=row.byRank[s.lv]||(row.byRank[s.lv]={months:0,eligible:0,blockers:{},avg:{},bestPol:0,firstAge:s.age,polSources:{}});

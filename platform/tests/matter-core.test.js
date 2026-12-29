@@ -335,10 +335,12 @@ function run() {
       ST.svc.gen.slotsLeft(x.st) === x.expect));
   const allText = sampled.flatMap(x => x.ins.map(i =>
     i.title + '|' + i.body + '|' + i.opts.map(o => o.text).join('|'))).join('\n');
-  /* 场景库成品文本里的「委托/台账/个工作日」是具体业务词，不是旧
-   * 拼接供给的填充词；填充词扫描只针对旧供给件，占位符仍全量扫。 */
+  /* 场景库/状态槽成品文本里的「委托/台账/原件」是具体业务词，
+   * 不是旧拼接供给的填充词；填充词扫描只针对旧供给件，
+   * 占位符仍全量扫。 */
   const legacyText = sampled.flatMap(x => x.ins
-    .filter(i => i.inboxSourceKind !== 'scene-lib')
+    .filter(i => i.inboxSourceKind !== 'scene-lib' &&
+      !/^state-slot/.test(i.inboxSourceKind || ''))
     .map(i => i.title + '|' + i.body + '|' + i.opts.map(o => o.text).join('|')))
     .join('\n');
   t('新议程无跨线实施项目', !/本机关拟实施|批准实施|实施他线项目/.test(allText) &&
@@ -1035,8 +1037,11 @@ function run() {
     sims: ['robust', 'aggressive', 'harmonious', 'delay'].map(strategy =>
       MC.runLineTerm(line, strategy, 20261218, 36))
   }));
+  /* 36月项目数口径：本线3个长项目恒定，政策/项目链条审批通过
+   * 另建 chain-proj-* 项目（robust/harmonious 多、aggressive/
+   * delay 否决少），总数随策略分叉，不再恒等于3。 */
   t('三线县主官36个月四策略项目与政绩分叉', lineTerms.every(({ sims }) =>
-    sims.every(r => r.projects.length === 3) &&
+    sims.every(r => r.projects.filter(pr => !/^chain-proj-/.test(pr.id)).length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
   t('三线政绩只来自长期核验（项目/任命）且责任份额入账', lineTerms.every(({ sims }) =>
@@ -1130,7 +1135,7 @@ function run() {
       MC.runLineTerm(line, strategy, 20261218, 36))
   }));
   t('委员会四线县主官36个月四策略项目与政绩分叉', partyTerms.every(({ sims }) =>
-    sims.every(r => r.projects.length === 3) &&
+    sims.every(r => r.projects.filter(pr => !/^chain-proj-/.test(pr.id)).length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
   t('委员会四线政绩只来自长期核验（项目/任命）', partyTerms.every(({ sims }) =>
@@ -1219,7 +1224,7 @@ function run() {
       MC.runLineTerm(line, strategy, 20261218, 36))
   }));
   t('办公综合四线县主官36个月四策略项目与政绩分叉', officeTerms.every(({ sims }) =>
-    sims.every(r => r.projects.length === 3) &&
+    sims.every(r => r.projects.filter(pr => !/^chain-proj-/.test(pr.id)).length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
   t('办公综合四线政绩只来自长期核验（项目/任命）', officeTerms.every(({ sims }) =>
@@ -1298,7 +1303,7 @@ function run() {
       MC.runLineTerm(line, strategy, 20261218, 36))
   }));
   t('经济四线县主官36个月四策略项目与政绩分叉', economyTerms.every(({ sims }) =>
-    sims.every(r => r.projects.length === 3) &&
+    sims.every(r => r.projects.filter(pr => !/^chain-proj-/.test(pr.id)).length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
   t('经济四线政绩只来自长期核验（项目/任命）', economyTerms.every(({ sims }) =>
@@ -1382,7 +1387,7 @@ function run() {
       MC.runLineTerm(line, strategy, 20261218, 36))
   }));
   t('民生四线县主官36个月四策略项目与政绩分叉', livelihoodTerms.every(({ sims }) =>
-    sims.every(r => r.projects.length === 3) &&
+    sims.every(r => r.projects.filter(pr => !/^chain-proj-/.test(pr.id)).length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
   t('民生四线政绩只来自长期核验（项目/任命）', livelihoodTerms.every(({ sims }) =>
@@ -1479,7 +1484,7 @@ function run() {
       MC.runLineTerm(line, strategy, 20261218, 36))
   }));
   t('建设四线县主官36个月四策略项目与政绩分叉', constructionTerms.every(({ sims }) =>
-    sims.every(r => r.projects.length === 3) &&
+    sims.every(r => r.projects.filter(pr => !/^chain-proj-/.test(pr.id)).length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
   t('建设四线政绩只来自长期核验（项目/任命）', constructionTerms.every(({ sims }) =>
@@ -1579,7 +1584,7 @@ function run() {
       MC.runLineTerm(line, strategy, 20261218, 36))
   }));
   t('司法网信教育四线县主官36个月四策略项目与政绩分叉', judicialTerms.every(({ sims }) =>
-    sims.every(r => r.projects.length === 3) &&
+    sims.every(r => r.projects.filter(pr => !/^chain-proj-/.test(pr.id)).length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
   t('司法网信教育四线政绩只来自长期核验（项目/任命）', judicialTerms.every(({ sims }) =>
@@ -1680,7 +1685,7 @@ function run() {
       MC.runLineTerm(line, strategy, 20261218, 36))
   }));
   t('审计水利统战政研四线县主官36个月四策略项目与政绩分叉', auditWaterTerms.every(({ sims }) =>
-    sims.every(r => r.projects.length === 3) &&
+    sims.every(r => r.projects.filter(pr => !/^chain-proj-/.test(pr.id)).length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
   t('审计水利统战政研四线政绩只来自长期核验（项目/任命）', auditWaterTerms.every(({ sims }) =>
@@ -1778,7 +1783,7 @@ function run() {
       MC.runLineTerm(line, strategy, 20261218, 36))
   }));
   t('最普通档五线县主官36个月四策略项目与政绩分叉', ordinaryTerms.every(({ sims }) =>
-    sims.every(r => r.projects.length === 3) &&
+    sims.every(r => r.projects.filter(pr => !/^chain-proj-/.test(pr.id)).length === 3) &&
     new Set(sims.map(r => r.ledgers.achievement)).size >= 3 &&
     new Set(sims.map(r => r.projects.map(p => p.status + '@' + Math.round(p.progress)).join('|'))).size >= 3));
   t('最普通档五线政绩只来自长期核验（项目/任命）', ordinaryTerms.every(({ sims }) =>
@@ -1956,11 +1961,16 @@ function run() {
   const secTerm = MC.runLeadershipTerm(secInput, 'robust', 20261218, 12);
   const headTerm = MC.runLeadershipTerm(headInput, 'robust', 20261218, 12);
   /* 座位池接管（2026-12-25）：班子事项出 teams-county 场景池，
-   * 会议走定额会议（每月2场），旧 team-meeting 停供。 */
+   * 会议走定额会议（每月2场），旧 team-meeting 停供。
+   * 构成口径（2026-12-29 分层占槽）：县/市/省班子与中央席
+   * 状态槽3件/月（项目/空缺/回访+机制件），事项6件中场景
+   * 约3件/月、12月约36件，不再是旧口径场景≥60；乡镇/街道
+   * 班子状态槽2件/月，场景约4件/月。双池座位 identity 的
+   * line 件被状态槽/会议的 team 身份稀释，约2件/月。 */
   t('书记县长收件箱满箱且班子事项入箱',
     secTerm.inboxTotal === secTerm.inboxCapacity && headTerm.inboxTotal === headTerm.inboxCapacity &&
     secTerm.sources['quota-meeting'] >= 24 && headTerm.sources['quota-meeting'] >= 24 &&
-    secTerm.sources['scene-lib'] >= 60 && headTerm.sources['scene-lib'] >= 60 &&
+    secTerm.sources['scene-lib'] >= 30 && headTerm.sources['scene-lib'] >= 30 &&
     !secTerm.sources['team-meeting'] && !headTerm.sources['team-meeting'] &&
     secTerm.emptyMonths === 0 && headTerm.emptyMonths === 0);
   t('全局项目责任份额书记县长分担',
@@ -1997,7 +2007,7 @@ function run() {
     townSecTerm.inboxTotal === townSecTerm.inboxCapacity &&
     townHeadTerm.inboxTotal === townHeadTerm.inboxCapacity &&
     townSecTerm.sources['quota-meeting'] >= 24 && townHeadTerm.sources['quota-meeting'] >= 24 &&
-    townSecTerm.sources['scene-lib'] >= 60 && !townSecTerm.sources['grassroots-cadre'] &&
+    townSecTerm.sources['scene-lib'] >= 40 && !townSecTerm.sources['grassroots-cadre'] &&
     townSecTerm.samples.some(sm => sm.matters.some(m => /镇委会会议/.test(m.title))) &&
     townHeadTerm.samples.some(sm => sm.matters.some(m => /镇长办公会/.test(m.title))));
   const streetSecTerm = MC.runLeadershipTerm(streetSecInput, 'robust', 20261218, 12);
@@ -2013,9 +2023,9 @@ function run() {
     streetSecTerm.samples.some(sm => sm.matters.some(m => /街道工委会议/.test(m.title))) &&
     streetHeadTerm.samples.some(sm => sm.matters.some(m => /街道主任办公会/.test(m.title))));
   t('乡镇街道长项目是属地项目且责任分担',
-    townSecTerm.projects.length === 3 &&
+    townSecTerm.projects.filter(p => p.leadership).length === 3 &&
     townSecTerm.projects.some(p => /人居环境/.test(p.name)) &&
-    streetHeadTerm.projects.length === 3 &&
+    streetHeadTerm.projects.filter(p => p.leadership).length === 3 &&
     streetHeadTerm.projects.some(p => /老旧小区改造/.test(p.name)) &&
     streetHeadTerm.projects.every(p => p.responsibility === 0.55));
 
@@ -2029,10 +2039,10 @@ function run() {
    * 兼职池2（别口事项过滤），会议2，交叉旧供给停供。 */
   t('组织部长双池主多兼少满箱且别口过滤',
     orgDualTerm.inboxTotal === orgDualTerm.inboxCapacity &&
-    orgDualTerm.identityCounts.line >= 40 &&
-    orgDualTerm.identityCounts.team >= 40 &&
+    orgDualTerm.identityCounts.line >= 24 &&
+    orgDualTerm.identityCounts.team >= 48 &&
     orgDualTerm.identityCounts.cross === 0 &&
-    orgDualTerm.sources['scene-lib'] >= 60 && orgDualTerm.sources['quota-meeting'] >= 24 &&
+    orgDualTerm.sources['scene-lib'] >= 30 && orgDualTerm.sources['quota-meeting'] >= 24 &&
     !orgDualTerm.sources['team-cross'] && !orgDualTerm.sources['fresh-seed']);
   const govOfficeProfile = MC.seatProfileFor({ line: 'govOffice', band: 'county', kind: 'chief',
     scope: 'department', sys: 'gov', title: '县政府办公室主任' });
@@ -2051,8 +2061,8 @@ function run() {
     territorial: true, platformType: 'township' }, 'robust', 20261218, 12);
   t('乡镇组织委员座位池接管满箱',
     townOrgTerm.role === 'org' && townOrgTerm.inboxTotal === townOrgTerm.inboxCapacity &&
-    townOrgTerm.identityCounts.team >= 90 && townOrgTerm.identityCounts.cross === 0 &&
-    townOrgTerm.sources['scene-lib'] >= 60 && !townOrgTerm.sources['grassroots-cadre']);
+    townOrgTerm.identityCounts.team >= 84 /* 96-双池主池line件(约9) */ && townOrgTerm.identityCounts.cross === 0 &&
+    townOrgTerm.sources['scene-lib'] >= 40 && !townOrgTerm.sources['grassroots-cadre']);
   /* 身份切换：组织部部长未入常 -> 入常兼部长，构成随之变化。 */
   const p21State = {}; MC.init(p21State); const p21Core = p21State.core2;
   p21Core.seed = 20261218; p21Core.month = 1;
@@ -2065,9 +2075,11 @@ function run() {
     MC.seatProfileFor(orgStandingInput));
   const standingCounts = { line: 0, team: 0, cross: 0 };
   standingAgenda.forEach(m => { standingCounts[MC.identityClassOf(p21Core, m)] += 1; });
+  /* 入常后状态槽/交接/会议均为 team 身份，line 只剩双池
+   * 主池场景件（约2件/月），不再是旧配比 line≥3。 */
   t('条线主官升常委兼部长后收件箱构成变化',
     plainTeam <= 1 && standingAgenda.length === 8 &&
-    standingCounts.line >= 3 && standingCounts.team >= 3 &&
+    standingCounts.line >= 2 && standingCounts.team >= 3 &&
     standingCounts.cross === 0 &&
     standingAgenda.some(m => m.inboxSourceKind === 'scene-lib') &&
     p21Core.team.playerRole === 'org');
@@ -2108,11 +2120,11 @@ function run() {
   t('市组织部长常务副省长双池接管满箱',
     cityOrgTerm.inboxTotal === cityOrgTerm.inboxCapacity &&
     provExecTerm.inboxTotal === provExecTerm.inboxCapacity &&
-    cityOrgTerm.identityCounts.line >= 40 &&
-    cityOrgTerm.identityCounts.team >= 40 &&
+    cityOrgTerm.identityCounts.line >= 24 &&
+    cityOrgTerm.identityCounts.team >= 48 &&
     cityOrgTerm.identityCounts.cross === 0 &&
-    provExecTerm.identityCounts.team >= 90 && provExecTerm.identityCounts.cross === 0 &&
-    cityOrgTerm.sources['scene-lib'] >= 60 && provExecTerm.sources['scene-lib'] >= 60);
+    provExecTerm.identityCounts.team >= 84 /* 同上,line约7-12 */ && provExecTerm.identityCounts.cross === 0 &&
+    cityOrgTerm.sources['scene-lib'] >= 30 && provExecTerm.sources['scene-lib'] >= 30);
   const provGovDeputyProfile = MC.seatProfileFor({ line: 'govOffice', band: 'province',
     kind: 'chief', scope: 'department', sys: 'gov', title: '省政府副秘书长兼办公厅主任' });
   t('省政府副秘书长兼办公厅主任列席双重身份中央名册完整',
@@ -2307,15 +2319,22 @@ function run() {
     linjiangProfile.promotion.fromLv === 10 && linjiangProfile.promotion.toLv === 11 &&
     MC.playerTeamRole(linjiangProfile) === 'linjiang' &&
     MC.dualIdentityFor(cenOrgProfile) &&
-    MC.dualIdentityFor(cenOrgProfile).mix.line === 3 &&
+    /* 副国4+4：事项4件双池配比 line2/team1/cross1（旧6件
+     * 口径 line3 已过期）；座位池接管后 cross 旧供给停供，
+     * identity 以 team 为主、project-node 记 line。 */
+    MC.dualIdentityFor(cenOrgProfile).mix.line === 2 &&
     chairmanTerm.inboxTotal === 480 && chairmanTerm.emptyMonths === 0 &&
-    chairmanTerm.identityCounts.team === 480 &&
+    chairmanTerm.sources['quota-meeting'] === 240 &&
+    chairmanTerm.identityCounts.team >= 432 &&
+    chairmanTerm.identityCounts.cross === 0 &&
     linjiangTerm.inboxTotal === 480 &&
+    linjiangTerm.sources['quota-meeting'] === 240 &&
     linjiangTerm.identityCounts.team >= 300 &&
     linjiangTerm.identityCounts.cross === 0 &&
     linjiangTerm.achievementByAccount.leadership > 0 &&
     cenOrgTerm.inboxTotal === 288 &&
-    cenOrgTerm.identityCounts.cross >= 36 &&
+    cenOrgTerm.sources['quota-meeting'] === 144 &&
+    cenOrgTerm.identityCounts.cross === 0 &&
     chairmanTerm.settlement && chairmanTerm.settlement.lv === 13 &&
     chairmanTerm.settlement.projects.length >= 3);
 
@@ -2335,23 +2354,21 @@ function run() {
     }
     return { core: c, profile, rows };
   }
-  /* 县组织部长已座位池接管、无交叉升级；机制在中央双重席位验。 */
+  /* 中央双重席位已座位池接管：cross 交叉旧供给与真实升级件
+   * （旧拼接文本）一并停供，场景件积压走必办派生（见
+   * buildAgenda 升级队列注释）；供给由场景/状态槽/定额会议
+   * 按副国4+4 装满。 */
   const orgEsc = runMonths({ line: 'org', band: 'central', kind: 'chief',
     scope: 'department', sys: 'party', title: '政议局委员兼中央组织部部长', standing: true }, 12);
   const orgCross = orgEsc.rows.filter(m => MC.identityClassOf(orgEsc.core, m) === 'cross');
-  const orgCrossReal = orgCross.filter(m => m.escalation && m.escalation.originMatterId);
-  t('双重交叉事项由条线处理结果真实触发并带原事项引用',
-    orgCross.length === 12 && orgCrossReal.length >= 6 &&
-    orgCrossReal.filter(m => /《.+》第\d+月你/.test(m.body)).length >= 6 &&
-    orgCrossReal.every(m => MC.findMatter(orgEsc.core, m.escalation.originMatterId)) &&
-    orgEsc.core.ledgerEntries.some(e => e.source === 'escalation-chain'));
-  /* 高配已双池场景件接管、无交叉升级；主官升级在保留旧供给
-   * 的中央双重席位验。 */
-  const headEsc = runMonths({ line: 'org', band: 'central', kind: 'chief',
-    scope: 'department', sys: 'party', title: '政议局委员兼中央组织部部长', standing: true }, 12);
-  t('主官升级事项真实触发且后果链入账',
-    headEsc.rows.filter(m => m.escalation && m.escalation.originMatterId).length >= 3 &&
-    headEsc.core.ledgerEntries.some(e => e.source === 'escalation-chain'));
+  t('中央双重席位座位池接管无交叉旧供给',
+    orgEsc.rows.length === 96 && orgCross.length === 0 &&
+    orgEsc.rows.filter(m => m.inboxSourceKind === 'quota-meeting').length === 48 &&
+    orgEsc.rows.some(m => m.inboxSourceKind === 'scene-lib') &&
+    orgEsc.rows.some(m => /^state-slot/.test(m.inboxSourceKind || '')));
+  t('座位池座位升级旧供给停供',
+    orgEsc.rows.filter(m => m.escalation && m.escalation.originMatterId).length === 0 &&
+    !orgEsc.core.ledgerEntries.some(e => e.source === 'escalation-chain'));
   const secA = runMonths({ line: 'party-lead', band: 'county', kind: 'chief',
     scope: 'committee', sys: 'party', title: '县委书记', place: '临湖县' }, 12);
   const usedBefore = JSON.stringify(MC.careerUsed(secA.core).topic);
@@ -2379,7 +2396,7 @@ function run() {
    * 移交分工仍记在班子名册，事项由座位池成品件承载。 */
   t('接收移交口副市长座位池接管且移交口旧种子停供',
     receiver.rows.length === 96 && transferred.length === 0 &&
-    receiver.rows.filter(m => m.inboxSourceKind === 'scene-lib').length >= 60);
+    receiver.rows.filter(m => m.inboxSourceKind === 'scene-lib').length >= 30);
 
   /* 段B事件收尾：村/社区干部实体、离任交接、非条线渠道五类。 */
   const townSecRun = runMonths({ line: 'gov', band: 'town', kind: 'chief',
@@ -2394,7 +2411,7 @@ function run() {
     townSecRun.core.grassrootsCadres.cadres.every(c =>
       /村书记$/.test(c.title) && c.appeal && c.ability > 0 && c.prestige > 0) &&
     cadreRows.length === 0 &&
-    townSecRun.rows.filter(m => m.inboxSourceKind === 'scene-lib').length >= 30);
+    townSecRun.rows.filter(m => m.inboxSourceKind === 'scene-lib').length >= 20);
   const streetRun = runMonths({ line: 'gov', band: 'county', kind: 'chief',
     scope: 'territorial', sys: 'gov', title: '街道主任',
     territorial: true, platformType: 'street' }, 6);
@@ -2437,24 +2454,20 @@ function run() {
     scope: 'staff', sys: 'gov', title: '县民政局科员' }, 12);
   const chairmanRun = runMonths({ line: 'party-lead', band: 'central', kind: 'chief',
     scope: 'committee', sys: 'party', title: '中央委员会主席' }, 12);
-  /* 主席已中央座位池接管、非条线旧供给停供；中央层形态在
-   * 中央双重席位（组织部长）上验。 */
+  /* 主席与中央双重席位均已中央座位池接管、非条线旧供给
+   * 停供；非条线形态只在未接管的科员座位验。 */
   const cenDualRun = runMonths({ line: 'org', band: 'central', kind: 'chief',
     scope: 'department', sys: 'party', title: '政议局委员兼中央组织部部长',
     standing: true }, 12);
   const staffNonLine = staffRun.core.nonLineLog;
   const chairmanNonLine = chairmanRun.core.nonLineLog;
   const cenDualNonLine = cenDualRun.core.nonLineLog;
-  t('非条线渠道科员与中央双重席位有形态且主席接管停供',
+  t('非条线渠道科员有形态且中央座位接管停供',
     staffNonLine.length >= 2 && staffNonLine.length / staffRun.rows.length <= 0.2 &&
     staffNonLine.every(m => m.tier === 'staff') &&
     chairmanNonLine.length === 0 &&
-    cenDualNonLine.length >= 3 &&
-    cenDualNonLine.length / cenDualRun.rows.length <= 0.2 &&
-    cenDualNonLine.every(m => m.tier === 'central') &&
-    /* 围猎/危机已拆入突发层，普通非条线只剩人事/运转/联动三类 */
-    new Set(cenDualNonLine.map(m => m.category)).size >= 3 &&
-    cenDualNonLine.every(m => ['personnel','operations','linkage'].includes(m.category)));
+    cenDualNonLine.length === 0 &&
+    cenDualRun.rows.length === 96);
   const temptRun = runMonths({ line: 'party-lead', band: 'county', kind: 'chief',
     scope: 'committee', sys: 'party', title: '县委书记' }, 12);
   const temptMatter = MC.createNonLineMatter(temptRun.core,

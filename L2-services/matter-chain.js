@@ -32,12 +32,18 @@
   MC.chainState = chains;
   function linesFor(profile) {
     var lines = (profile.portfolioLines || []).filter(function (l) { return l !== '*'; });
-    if (!lines.length && profile.teamRole) {
+    /* 合成座位（总理/主席/书记/政府正职）teamRole 常为空，角色
+     * 真源是 playerTeamRole；只认 teamRole 时总理管线全挤在 gov
+     * 一条线、主席挤在 party-lead，政策标题六个主题打转。 */
+    var role = profile.teamRole ||
+      (MC.playerTeamRole ? MC.playerTeamRole(profile) : null);
+    if (!lines.length && role) {
       var roleLines = { vp1: ['dev','fin','mee','natres'], vp2: ['fsr','dev','tax','audit'],
         vp3: ['agri','water','health','mca','hrss'], vp4: ['tech','mem','housing','transport'],
         premier: ['dev','fin','govOffice'], chairman: ['office','org','prop'],
+        secretary: ['office','org','prop'], head: ['dev','fin','govOffice'],
         npc: ['npc'], superv: ['superv'], office: ['office','policy'] };
-      lines = roleLines[profile.teamRole] || [];
+      lines = roleLines[role] || [];
     }
     if (!lines.length && profile.line) lines = [profile.line];
     if (!lines.length) lines = ['gov'];
@@ -53,7 +59,62 @@
       polaff: '政法', pub: '公安', justice: '司法', npc: '民大',
       superv: '纪检监察', office: '办公厅', policy: '政策研究',
       gov: '政府综合', govOffice: '政府办公厅', court: '法院',
-      proc: '检察院', cyber: '网信', power: '电网', tobacco: '烟草' }[l] || l;
+      proc: '检察院', cyber: '网信', power: '电网', tobacco: '烟草',
+      'party-lead': '委员会' }[l] || l;
+  }
+  /* 政策主题带决策领域：会议选项按领域×阶段分化，不再所有
+   * 政策件都走 reform 通用四选项（总理 60 月 183 件同选项根源）。
+   * 主题是决策对象（适用范围/资金考核/督查整改…），与条线
+   * 组合成具体文件，同一主题不在途重复。 */
+  var POLICY_THEMES = [
+    { theme: '适用范围与过渡期', domain: 'reform' },
+    { theme: '试点扩围与授权边界', domain: 'reform' },
+    { theme: '资金分配与考核权重', domain: 'fiscal' },
+    { theme: '预算执行与结转清理', domain: 'fiscal' },
+    { theme: '执行督查与整改时限', domain: 'discipline' },
+    { theme: '数据责任与口径统一', domain: 'evaluation' },
+    { theme: '政策效果评估与口径调整', domain: 'evaluation' },
+    { theme: '跨部门分工与逾期责任', domain: 'coordination' },
+    { theme: '基层报表清理与负担压减', domain: 'coordination' },
+    { theme: '群众诉求集中事项处置', domain: 'livelihood' },
+    { theme: '风险排查与隐患整改', domain: 'emergency' },
+    { theme: '干部培训与队伍建设', domain: 'personnel' }
+  ];
+  var PROJECT_THEMES = ['补短板', '服务提升', '更新改造', '监管平台',
+    '网点建设', '应急保障', '数据底座', '设施维修', '流程再造',
+    '风险防控', '队伍培训', '群众服务网点'];
+  /* 在途封顶：政策/项目实体从立项到关闭全程计数。此前只数
+   * 会议前阶段，审议/立项一过就补新实体，会议定额越大管线
+   * 周转越快——班子成员（6+2）一任链条项目是部门正职（6+1）
+   * 的两倍、政绩翻倍，总理（4+4）政策件月月同题。封顶后
+   * 周转速度由链条周期决定，不由会议格数决定。 */
+  function policyCap(quota) { return quota && quota.viceNational ? 10 : 3; }
+  function projectCap(core, quota) {
+    if (!quota && core && core.seatProfile && MC.quotaForProfile)
+      quota = MC.quotaForProfile(core.seatProfile);
+    return quota && quota.viceNational ? 8 : 3;
+  }
+  function activeOf(core, kind, profile) {
+    return chains(core)[kind].filter(function (e) {
+      if (e.status !== 'active') return false;
+      /* 封顶只数本座位在途实体：旧座位链实体停在会议阶段
+       * 等不到本座位表决，若计入封顶会把新座位管线长期堵死。 */
+      if (profile && e.seatProfileId && e.seatProfileId !== profile.id)
+        return false;
+      return true;
+    });
+  }
+  /* 生涯绝对月数（1-based）→ 真实年月文本：留痕此前印「57月」
+   * 这种生涯序号，玩家读不出是哪年哪月。走日历真源换算
+   * （局内第1月=2026年1月），无日历模块时同口径兜底。 */
+  function ymText(absMonth) {
+    var idx = Math.max(0, (Number(absMonth) || 1) - 1);
+    var cal = ST.cfg && ST.cfg.calendar;
+    if (cal && cal.ymFromIndex && cal.fmtReal) {
+      var ym = cal.ymFromIndex(idx);
+      return cal.fmtReal(ym.y, ym.m);
+    }
+    return (2026 + Math.floor(idx / 12)) + '年' + ((idx % 12) + 1) + '月';
   }
   function add(core, kind, fields) {
     var c = chains(core); c.seq += 1;
@@ -89,7 +150,8 @@
     if (fv && (fv.debtRatio >= 70 || fv.monthlySurplus < 0))
       signals.push({ line: 'fin', origin: '财政债务率' + Math.round(fv.debtRatio) +
         '%、月结余' + fv.monthlySurplus.toFixed(1) + '亿元，支出排序与化债口径须立规矩' });
-    (core.projects || []).filter(function (p) {
+    (MC.projectsForProfile ? MC.projectsForProfile(core, profile)
+      : (core.projects || [])).filter(function (p) {
       return p.status === 'active' && ((p.risk || 0) >= 55 || (p.quality || 100) <= 45);
     }).slice(0, 2).forEach(function (p) {
       signals.push({ line: p.line || lines[0], origin: p.name + '风险' +
@@ -99,17 +161,28 @@
     var env = state && state.panels && state.panels.env;
     if (typeof env === 'number' && env < 55)
       signals.push({ line: 'mee', origin: '环境指标' + Math.round(env) + '低于55，治理责任与考核口径须调整' });
-    var wantPolicy = quota && quota.viceNational ? 10 : 3;
-    var activePolicy = c.policy.filter(function (e) { return e.status === 'active' &&
-      ['research','draft','consult','review'].indexOf(e.stage) >= 0; });
+    var wantPolicy = policyCap(quota);
+    var activePolicy = activeOf(core, 'policy', profile);
     var guard = 0;
-    while (activePolicy.length < wantPolicy && guard++ < 8) {
+    while (activePolicy.length < wantPolicy && guard++ < 12) {
       var sig = signals[activePolicy.length] || null;
       var line = sig ? sig.line : lines[activePolicy.length % lines.length];
       if (!sig && !(quota && quota.viceNational) && activePolicy.length >= 1) break;
-      var themes = ['适用范围', '资金考核', '执行督查', '试点扩围', '数据责任', '整改时限'];
+      /* 主题轮转且不与在途文件重题：起点随生涯序号推进，
+       * 同条线同主题在途时顺延到下一个主题。 */
+      var themePick = null;
+      for (var ti = 0; ti < POLICY_THEMES.length; ti++) {
+        var cand = POLICY_THEMES[(c.policy.length + ti) % POLICY_THEMES.length];
+        var candTitle = lineCn(line) + cand.theme + '政策';
+        if (!activePolicy.some(function (x) { return x.title === candTitle; })) {
+          themePick = cand; break;
+        }
+      }
+      if (!themePick) break;
       var e = add(core, 'policy', { line: line,
-        title: lineCn(line) + themes[c.policy.length % themes.length] + '政策',
+        theme: themePick.theme, subject: themePick.theme,
+        domain: themePick.domain,
+        title: lineCn(line) + themePick.theme + '政策',
         origin: sig ? sig.origin : '分管' + lineCn(line) +
           '条线年度立法与政策计划到期，部门已报调研提纲',
         owner: lineCn(line) + '部门', place: profile.place || null,
@@ -133,18 +206,29 @@
 
     /* 项目管线：已发布政策派生谋划；无政策时由在建项目缺口/
      * 财政盘子派生。立项审批前不进 core.projects、不扣钱。 */
-    var wantProj = quota && quota.viceNational ? 8 : 3;
-    var activeProj = c.project.filter(function (e) { return e.status === 'active' &&
-      ['plan','feasibility','approval'].indexOf(e.stage) >= 0; });
+    /* 通用谋划播种留一槽：政策发布派生的落地项目是链条语义，
+     * 管线被通用项目占满时发布无处派生；总量封顶不变。 */
+    var wantProj = Math.max(1, projectCap(core, quota) - 1);
+    var activeProj = activeOf(core, 'project', profile);
     guard = 0;
-    while (activeProj.length < wantProj && guard++ < 6) {
+    while (activeProj.length < wantProj && guard++ < 10) {
       var pub = c.policy.filter(function (e) {
-        return e.stage === 'publish' || e.stage === 'inspect' || e.stage === 'done';
+        return (e.stage === 'publish' || e.stage === 'inspect' || e.stage === 'done') &&
+          !(e.seatProfileId && e.seatProfileId !== profile.id);
       })[activeProj.length];
       var pline = pub ? pub.line : lines[activeProj.length % lines.length];
-      var pthemes = ['补短板', '服务提升', '更新改造', '监管平台', '网点建设', '应急保障'];
+      var ptheme = null;
+      for (var pi = 0; pi < PROJECT_THEMES.length; pi++) {
+        var pcand = PROJECT_THEMES[(c.project.length + pi) % PROJECT_THEMES.length];
+        var pcandTitle = lineCn(pline) + pcand + '项目';
+        if (!activeProj.some(function (x) { return x.title === pcandTitle; })) {
+          ptheme = pcand; break;
+        }
+      }
+      if (!ptheme) break;
       var pe = add(core, 'project', { line: pline,
-        title: lineCn(pline) + pthemes[c.project.length % pthemes.length] + '项目',
+        theme: ptheme, subject: ptheme + '项目', domain: 'project',
+        title: lineCn(pline) + ptheme + '项目',
         origin: pub ? '依据已发布《' + pub.title + '》谋划，承办单位报来建设需求'
           : lineCn(pline) + '条线在建项目与年度投资计划缺口，承办单位报来谋划方案',
         owner: lineCn(pline) + '部门', place: profile.place || null,
@@ -177,6 +261,7 @@
     var ia = item.effect.investAbs;
     return add(core, 'project', {
       title: item.title || '新谋划项目',
+      subject: item.title || '新谋划项目', domain: 'project',
       line: item.seatLine || 'gov', band: item.seatBand || 'county',
       origin: '场景事项「' + (item.title || '') + '」定案提出谋划，' +
         '承办单位报建设需求与投入测算',
@@ -223,20 +308,25 @@
     ['policy', 'project'].forEach(function (kind) {
       c[kind].forEach(function (e) {
         if (e.status !== 'active' || !MEETING_STAGE[e.stage]) return;
-        if (e.seatProfileId && profile && e.seatProfileId !== profile.id &&
-            e.place && profile.place && e.place !== profile.place) return;
+        /* 议题门 OR：座位不同或属地不同任一成立即排除。此前
+         * AND 口径下同属地换座位、中央 place 为空时旧座位链
+         * 实体照样进新座位会议；中央靠座位比对拦截。 */
+        if (profile && ((e.seatProfileId && e.seatProfileId !== profile.id) ||
+            (e.place && profile.place && e.place !== profile.place))) return;
         var trail = e.history.map(function (h) {
-          return h.month + '月' + (STAGE_CN[h.stage] || h.stage);
+          return ymText(h.month) + (STAGE_CN[h.stage] || h.stage);
         }).join('→');
         var title, body;
         if (e.kind === 'policy' && e.stage === 'review') {
           title = '审议《' + e.title + '》';
           body = e.origin + '。文件经' + trail + '，' + e.owner +
-            '牵头起草，征求意见分歧集中在适用范围、过渡期与考核权重。' +
+            '牵头起草，征求意见分歧集中在' + (e.subject || e.title) +
+            '的范围、过渡期与考核权重。' +
             '审议通过后印发，附条件通过按收缩范围印发，缓议退回修改，否决终止。';
         } else if (e.kind === 'policy') {
           title = '《' + e.title + '》发布后督查';
-          body = '文件已发布实施，现督查下级执行、资金拨付与考核落实。' +
+          body = '文件已发布实施，现督查' + (e.subject || e.title) +
+            '在下级的执行、资金拨付与考核落实。' +
             '督查结论决定继续执行、调整口径还是问责整改。链条：' + trail + '。';
         } else if (e.stage === 'approval') {
           title = e.title + '立项审批';
@@ -251,7 +341,8 @@
             '验收通过转运营回收，附条件通过限期整改，缓议复验，否决清算追责。';
         }
         out.push({ key: 'chain-' + e.id + '-' + e.stage,
-          domain: e.kind === 'policy' ? 'reform' : 'project',
+          domain: e.domain || (e.kind === 'policy' ? 'reform' : 'project'),
+          subject: e.subject || e.theme || e.title,
           meeting: e.kind === 'policy' ? 'party' : 'gov',
           title: title, body: body, entityType: 'chain-' + e.kind,
           entityId: e.id, trigger: e.stage, sourceKind: 'chain-' + e.kind,
@@ -259,7 +350,16 @@
           risk: e.stage === 'approval' || e.stage === 'review' ? 66 : 58 });
       });
     });
-    return out;
+    /* 政策/项目议题交替：政策就绪件排前面时 4 场会议全是
+     * 审议/督查，项目立项/验收长期排不上会。 */
+    var pol = out.filter(function (t) { return t.chainKind === 'policy'; });
+    var proj = out.filter(function (t) { return t.chainKind === 'project'; });
+    var mixed = [];
+    for (var i = 0; i < Math.max(pol.length, proj.length); i++) {
+      if (pol[i]) mixed.push(pol[i]);
+      if (proj[i]) mixed.push(proj[i]);
+    }
+    return mixed;
   };
 
   /* 表决结算：推进/退回/终止链实体；项目批准才建账。 */
@@ -270,6 +370,10 @@
     var e = (c[topic.chainKind] || []).filter(function (x) {
       return x.id === topic.chainId; })[0];
     if (!e || e.status !== 'active') return null;
+    /* 表决结算同样认原座位：会议件座位与链实体座位对不上
+     * （换座位后旧会议残留）不结算、不建账。 */
+    if (e.seatProfileId && matter.seatProfileId &&
+        e.seatProfileId !== matter.seatProfileId) return null;
     var pass = outcome === 'adopted' || outcome === 'modified';
     if (outcome === 'deferred') {
       /* 退回上一非会议阶段补材料，下月重新走到会议阶段。 */
@@ -286,11 +390,27 @@
     if (e.kind === 'policy' && e.stage === 'review') {
       setStage(core, e, 'publish', outcome === 'modified'
         ? '附条件通过，收缩范围后印发' : '审议通过，印发实施');
-      /* 发布派生项目谋划：政策落地要有项目承接。 */
-      add(core, 'project', { line: e.line, title: lineCn(e.line) + '政策落地项目',
-        origin: '依据刚发布《' + e.title + '》谋划，承办单位报建设需求',
-        owner: e.owner, place: e.place, seatProfileId: e.seatProfileId,
-        policyId: e.id });
+      /* 发布派生项目谋划：政策落地要有项目承接，但受在途
+       * 封顶约束——管线满时不硬塞新项目，政策先靠督查闭环，
+       * 项目缺口由 seedPipelines 在有空位时补谋划。 */
+      if (activeOf(core, 'project', { id: e.seatProfileId }).length < projectCap(core)) {
+        var spawnTheme = null;
+        for (var si = 0; si < PROJECT_THEMES.length; si++) {
+          var scand = PROJECT_THEMES[(c.project.length + si) %
+            PROJECT_THEMES.length];
+          var scandTitle = lineCn(e.line) + scand + '项目';
+          if (!activeOf(core, 'project', { id: e.seatProfileId }).some(function (x) {
+            return x.title === scandTitle;
+          })) { spawnTheme = scand; break; }
+        }
+        if (spawnTheme) add(core, 'project', { line: e.line,
+          theme: spawnTheme, subject: spawnTheme + '项目',
+          domain: 'project',
+          title: lineCn(e.line) + spawnTheme + '项目',
+          origin: '依据刚发布《' + e.title + '》谋划，承办单位报建设需求',
+          owner: e.owner, place: e.place, seatProfileId: e.seatProfileId,
+          policyId: e.id });
+      }
     } else if (e.kind === 'policy' && e.stage === 'inspect') {
       setStage(core, e, 'done', '督查结论落定，政策链条关闭');
     } else if (e.kind === 'project' && e.stage === 'approval') {
@@ -303,6 +423,19 @@
           (core.seatProfile && core.seatProfile.band) || 'county');
         proj.chainId = e.id; proj.createdMonth = monthOf(core);
         proj.progress = 3; proj.placeName = e.place;
+        proj.seatProfileId = e.seatProfileId ||
+          (core.seatProfile && core.seatProfile.id) || null;
+        /* 责任份额按审批身份：本部门项目部门正职全责份额，
+         * 班子/政府/委员会主官批的是分管条线项目，份额与
+         * 班子项目同档，不与部门正职同额重复认定。 */
+        var approver = core.seatProfile || null;
+        var teamApprover = approver &&
+          (approver.scope === 'government' ||
+           approver.scope === 'committee' ||
+           (MC.quotaForProfile &&
+            MC.quotaForProfile(approver).tier === 'team' &&
+            e.line !== approver.line));
+        proj.responsibility = teamApprover ? 0.55 : 0.7;
         if (outcome === 'modified') proj.impact = Math.round((proj.impact || 40) * 0.6);
         /* 审批通过才扣首投建账：投入账真值从谋划实体带入项目账，
          * 附条件批准按六成收缩；首投经 panelQueue 在 flush 时真扣
@@ -351,8 +484,11 @@
   MC.personnelChainGate = function (core, profile, vacancy) {
     var c = chains(core), month = monthOf(core);
     var key = (vacancy.post || '') + '|' + (vacancy.place || profile.place || '');
+    /* 人事链认座位：同属地换座位后旧座位酝酿/考察进度不
+     * 继承给新座位同名空缺，新座位重新走上游阶段。 */
     var e = c.personnel.filter(function (x) {
-      return x.status === 'active' && x.key === key; })[0];
+      return x.status === 'active' && x.key === key &&
+        !(x.seatProfileId && x.seatProfileId !== profile.id); })[0];
     if (!e) {
       e = add(core, 'personnel', { key: key, title: vacancy.post + '人选',
         origin: vacancy.post + '空缺：' + (vacancy.reason || '岗位空出') +

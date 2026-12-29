@@ -118,10 +118,14 @@
   }
   OR.monthKey = monthKey;
 
+  /* 局种子：0 是合法种子，不得被 || 吞成兜底 1（种子 0 与种子 1
+   * 两局名册会整套相同）。 */
+  function seedOf(s) { return s.seed != null ? s.seed : 1; }
+
   function indicators(s, slotId, base) {
-    var h1 = hash((s.seed || 1) + '|orgRoster|ability|' + slotId);
-    var h2 = hash((s.seed || 1) + '|orgRoster|favor|' + slotId);
-    var h3 = hash((s.seed || 1) + '|orgRoster|faction|' + slotId);
+    var h1 = hash(seedOf(s) + '|orgRoster|ability|' + slotId);
+    var h2 = hash(seedOf(s) + '|orgRoster|favor|' + slotId);
+    var h3 = hash(seedOf(s) + '|orgRoster|faction|' + slotId);
     return {
       ability: Math.round(46 + h1 * 50),
       favor: base && typeof base.favor === 'number' ? base.favor
@@ -140,7 +144,12 @@
     var region = PN && PN.regionInfo ? PN.regionInfo(s)
       : { band: post.band || 'county', prefix: '', place: '' };
     var band = region.band, prefix = region.prefix || '';
-    var key = prefix + '|' + band;
+    /* 名册键带局种子：中央 prefix 恒空、旧键恒为「|central」，候选
+     * 能力/好感与空缺种子只哈希 key → 每局全同；地方同名属地跨局
+     * 也整套重复。种子一局恒定，同局多次 build 仍同键同结果。
+     * 种子放末段，applyAppointmentToRoster 按 parts[0]/[1] 对
+     * 属地/层级的解析不受影响。 */
+    var key = prefix + '|' + band + '|' + seedOf(s);
     var st = rosterState(s, key);
     var team = PN && PN.validTeam ? PN.validTeam(s) : [];
     var playerMember = team.filter(function (m) { return m.isPlayer; })[0] || null;
@@ -188,7 +197,7 @@
     function genName(tag) {
       var EG = ST.svc.entity;
       if (EG && EG.nameAt) {
-        try { return EG.nameAt(s.seed || 1, 'orgRoster|' + key + '|' + tag); }
+        try { return EG.nameAt(seedOf(s), 'orgRoster|' + key + '|' + tag); }
         catch (e) {}
       }
       return '待任命';
@@ -197,7 +206,7 @@
     function person(slotId, name, ptitle, unit, system, tier, slot, extra) {
       extra = extra || {};
       var ov = st.overrides[slotId];
-      var ind = indicators(s, slotId, extra);
+      var ind = indicators(s, key + '|' + slotId, extra);
       var p = {
         id: slotId, name: name, title: ptitle, unit: unit, system: system,
         tier: tier, slot: slot, role: extra.role || null,
@@ -521,7 +530,7 @@
         var level = type === 'district' ? 'county' : type;
         for (var attempt = 0; attempt < 60; attempt++) {
           var nm = EG && EG.placeAt
-            ? EG.placeAt(s.seed || 1, level,
+            ? EG.placeAt(seedOf(s), level,
                 'orgRoster|' + key + '|jur|' + idx, attempt)
             : '辖区' + (idx + 1) + '镇';
           if (type === 'district') nm = nm.replace(/县$/, '区');
@@ -894,7 +903,7 @@
         ['省纪委书记', '委员会'], ['省委组织部部长', '委员会']];
       for (var vmi = 0; vmi < 8; vmi++) {
         var prov = EG2 && EG2.placeAt
-          ? EG2.placeAt(s.seed || 1, 'province', 'orgRoster|localVM|' + vmi, 0)
+          ? EG2.placeAt(seedOf(s), 'province', 'orgRoster|localVM|' + vmi, 0)
           : '某省';
         for (var vmj = 0; vmj < 2; vmj++) {
           var vr = vmRoles[(vmi * 2 + vmj) % vmRoles.length];

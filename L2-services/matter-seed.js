@@ -2232,7 +2232,15 @@
   ];
   I.DEFAULT_PLACE = { town: '临湖镇', street: '临湖街道', county: '临湖县',
     city: '临湖市', province: '临湖省', central: '全国' };
-  MC.placeProfileFor = function (profileOrPlace, band) {
+  /* seed 可选第三参（或 profile.seed）：中央属地恒为「全国」（临江
+   * 除外），jitter 只哈希属地名会让中央画像每局全同，故中央 jitter
+   * 键带局种子；地方画像由属地名区分，不加种子（同名属地跨局同
+   * 画像是属地性格，不是重复）。旧调用方不传 seed 时中央回落旧
+   * 恒定值，签名兼容。种子 0 合法，用 != null 判断不吞。 */
+  MC.placeProfileFor = function (profileOrPlace, band, seed) {
+    var gameSeed = seed != null ? seed
+      : (profileOrPlace && typeof profileOrPlace === 'object' &&
+          profileOrPlace.seed != null ? profileOrPlace.seed : null);
     var place = null, b = band || 'county';
     if (profileOrPlace && typeof profileOrPlace === 'object') {
       place = profileOrPlace.place || null;
@@ -2263,7 +2271,11 @@
       arch = I.PLACE_ARCHETYPES[Math.floor(I.hash(place + '|' + b + '|place-arch') * I.PLACE_ARCHETYPES.length)];
     }
     function jitter(salt, base) {
-      return I.clamp(Math.round(base + (I.hash(place + '|' + salt) - 0.5) * 16), 5, 97);
+      /* 种子放键首：FNV 末位小差（seed:0 vs seed:1）哈希差极小，
+       * jitter 取整后五轴全同；放前面让后续字符充分混合。 */
+      var jitterKey = (b === 'central' && gameSeed != null
+        ? 'seed:' + gameSeed + '|' : '') + place + '|' + salt;
+      return I.clamp(Math.round(base + (I.hash(jitterKey) - 0.5) * 16), 5, 97);
     }
     return { place: place, band: b, archetype: arch.key, industry: arch.industry,
       fiscal: arch.fiscal, debt: arch.debt, backlog: arch.backlog,
@@ -2279,7 +2291,7 @@
    * 村/社区干部实体的单位名，人地对应。 */
   MC.variantPlacesFor = function (core, profile) {
     var kind = I.teamKind(profile);
-    var pp = MC.placeProfileFor(profile);
+    var pp = MC.placeProfileFor(profile, null, core && core.seed);
     if ((kind === 'town' || kind === 'street') && MC.grassrootsCadresFor) {
       var roster = MC.grassrootsCadresFor(core, profile);
       if (roster) return roster.cadres.map(function (c) { return c.unit; });
@@ -2446,7 +2458,7 @@
       if (opts.affinityFn) score -= opts.affinityFn(item);
       /* 属地种子进 tiebreak：同座位不同属地的新生涯抽取顺序不同，
        * 不是只换地名；生涯账罚分仍主导，平调不重洗已用池。 */
-      score += I.hash((core.seed || 20261218) + '|career-pick|' +
+      score += I.hash((core.seed != null ? core.seed : 20261218) + '|career-pick|' +
         (opts.placeSeed ? opts.placeSeed + '|' : '') +
         (keys.seed || keys.topic || keys.kind || idx)) * (opts.placeSeed ? 0.5 : 0.05);
       if (score < bestScore) { bestScore = score; best = item; bestKeys = keys; }
@@ -2565,7 +2577,7 @@
       var og = optionGroupKeyOf(MC.optionsForMatter(m));
       if (og) openOptionGroups[og] = true;
     });
-    var ppSeed = MC.placeProfileFor(profile);
+    var ppSeed = MC.placeProfileFor(profile, null, core && core.seed);
     function accept(matter, seed) {
       if (!matter) return false;
       if (opts.identityClass) {
@@ -2613,7 +2625,7 @@
           I.careerPenalty(core, 'form', form) -
           I.placeAffinity(ppSeed, form === 'scarcity' || form === 'deadline' ? 'fiscal' :
             form === 'public' ? 'petition' : form === 'audit-return' || form === 'capacity' ? 'supervision' : form) +
-          I.hash((core.seed || 20261218) + '|curated|' + ppSeed.place + '|' + c.id) * 0.3;
+          I.hash((core.seed != null ? core.seed : 20261218) + '|curated|' + ppSeed.place + '|' + c.id) * 0.3;
       }
       /* 评分先算后排：比较器里反复算罚分曾是供给热路径大头。 */
       var curatedPool = (fillLine === 'mca' ? I.MCA_MATTERS.concat(MC.lineMatters('mca')) :

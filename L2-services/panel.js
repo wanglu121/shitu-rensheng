@@ -184,7 +184,7 @@
     PANEL_KEYS.forEach(function (k) { beforeTick[k] = s.panels[k]; });
     var MC = ST.svc.matterCore;
     var pp = MC && MC.placeProfileFor
-      ? MC.placeProfileFor({ place: led.place, band: led.band }) : null;
+      ? MC.placeProfileFor({ place: led.place, band: led.band }, null, s.seed) : null;
     var heat = pp ? pp.industryHeat : 55;
     var fiscal = pp ? pp.fiscalStress : 55;
     /* 年增速：产业热度 38→3.5%，90→9.5%；财政压力拖累 0~1.5pt */
@@ -270,8 +270,14 @@
         ? cell.decisionDelta / baseVal * 100 : 0;
       return cell;
     }
+    /* L2 出口取整：value/delta 一位小数（内部账仍保全精度，
+     * 只在 statBand 派生出口收口，展示层不再裸拼长浮点）。 */
+    function r1(v) {
+      return (typeof v === 'number' && isFinite(v))
+        ? Math.round(v * 10) / 10 : v;
+    }
     var budgetCell = enrich(
-      { key: 'budget', name: '一般公共预算收入', value: s.panels.budget, unit: '亿元', delta: yoy(s.panels.budget, 'budget'), deltaLabel: deltaLabel, goodWhenUp: true },
+      { key: 'budget', name: '一般公共预算收入', value: r1(s.panels.budget), unit: '亿元', delta: r1(yoy(s.panels.budget, 'budget')), deltaLabel: deltaLabel, goodWhenUp: true },
       'budget', 1);
     if (fv) {
       budgetCell.budgetPct = fv.budgetPct;
@@ -281,11 +287,11 @@
       budgetCell.budgetGapPct = fv.budgetGapPct;
     }
     return [
-      enrich({ key: 'gdp', name: '地区生产总值', value: s.panels.gdp, unit: '亿元', delta: yoy(s.panels.gdp, 'gdp'), deltaLabel: deltaLabel, goodWhenUp: true }, 'gdp', 1),
+      enrich({ key: 'gdp', name: '地区生产总值', value: r1(s.panels.gdp), unit: '亿元', delta: r1(yoy(s.panels.gdp, 'gdp')), deltaLabel: deltaLabel, goodWhenUp: true }, 'gdp', 1),
       budgetCell,
-      enrich({ key: 'pop', name: '常住人口', value: s.panels.pop, unit: '万人', delta: yoy(s.panels.pop, 'pop'), deltaLabel: deltaLabel, goodWhenUp: true }, 'pop', 1),
+      enrich({ key: 'pop', name: '常住人口', value: r1(s.panels.pop), unit: '万人', delta: r1(yoy(s.panels.pop, 'pop')), deltaLabel: deltaLabel, goodWhenUp: true }, 'pop', 1),
       /* 债务账记亿元，债务率副显换算个百分点（÷当年预算收入）。 */
-      enrich({ key: 'debtRatio', name: '政府债务率', value: ratio, unit: '%', delta: ratio - prevRatio, deltaUnit: '个百分点', deltaLabel: deltaLabel, goodWhenUp: false },
+      enrich({ key: 'debtRatio', name: '政府债务率', value: r1(ratio), unit: '%', delta: r1(ratio - prevRatio), deltaUnit: '个百分点', deltaLabel: deltaLabel, goodWhenUp: false },
         'debt', s.panels.budget ? 100 / s.panels.budget : 0)
     ];
   };
@@ -344,7 +350,7 @@
     if (!MC || !MC.placeProfileFor) return null;
     try {
       return MC.placeProfileFor({ place: derivedPlace(s),
-        band: effectiveBand(s) });
+        band: effectiveBand(s) }, null, s.seed);
     } catch (e) { return null; }
   }
   /* 月支出占月收入比：债务率/财政压力越高越紧，夹 88%–98%。
@@ -665,10 +671,16 @@
       profile.deptName || profile.dept ||
       (s.post && s.post.deptName) || '';
     var place = derivedPlace(s), band = effectiveBand(s);
+    /* 中央席全国锚（2026-12-29，与 matter-scene 填充同口径）：
+     * 中央件金额按作者锚205000亿/统筹1%写死，面板盘子同锚，
+     * 不随 panels.budget 缩放、不哈希占比，免文本与面板对不上。 */
+    var central = band === 'central' ||
+      (profile && profile.band === 'central');
+    if (central) budgetYi = 205000;
     var h = hashStr(String(s.seed || '') + '|deptPool|' + place +
       '|' + band + '|' + line);
-    /* 0.800%–1.200%，步长 0.001%（401 档） */
-    var share = 0.008 + (h % 401) / 100000;
+    /* 0.800%–1.200%，步长 0.001%（401 档）；中央固定1% */
+    var share = central ? 0.01 : 0.008 + (h % 401) / 100000;
     var poolWan = budgetYi * 10000 * share;
     var entLine = PN.enterpriseLineOf(line,
       profile.deptName || profile.dept ||
@@ -676,10 +688,12 @@
     var fiscalPoolWan = poolWan, entPoolWan = null;
     var enterprise = null;
     if (entLine) {
-      var anchor = ENTERPRISE_REVENUE_YI[entLine][band] ||
+      var anchor = ENTERPRISE_REVENUE_YI[entLine]
+        [central ? 'central' : band] ||
         ENTERPRISE_REVENUE_YI[entLine].county;
       var median = bandMedian(s, 'budget') || budgetYi || 20;
-      var ratio = median > 0 ? budgetYi / median : 1;
+      var ratio = central ? 1
+        : median > 0 ? budgetYi / median : 1;
       ratio = Math.max(0.5, Math.min(2, ratio));
       var revenueYi = anchor * ratio;
       entPoolWan = revenueYi * 10000 * share;
@@ -728,7 +742,7 @@
       enterprisePoolWan: entPoolWan,
       spentWan: led.spentWan,
       remainingWan: poolWan - led.spentWan,
-      enterprise: enterprise, dual: dual,
+      enterprise: enterprise, dual: dual, centralAnchor: central,
       line: line, place: place, band: band };
   };
   function deptPoolLedgerOf(s, place, band, line, kind) {
@@ -928,6 +942,12 @@
   function rosterPrefix(s) {
     var post = (s && s.post) || {};
     var band = effectiveBand(s);
+    /* 中央 prefix 恒空是 panel 侧约定：中央部门名由 lineDept/
+     * systemRoster 的 central 分支显式给全称（中央委员会/政务院/
+     * 最高人民法院…），不靠 prefix 拼接；属地展示读
+     * regionInfo.place（='中央'）。org-roster 侧对空 prefix 的
+     * 种子键处理由种子组在该文件内修，panel 不改此约定，
+     * 免中央部门名拼成「中央中央…」。 */
     if (band === 'central') return '';
     if (band === 'street') return streetPrefix(s);
     var raw = band === 'province' ? (post.prov || post.place || '')

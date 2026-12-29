@@ -165,9 +165,14 @@
       if (a.committee && a.title === '副书记' &&
           !(b.committee && (b.title === '副书记' || b.kind === 'chief')))
         return { ok: false, reason: '专职副书记不能按重用或轮岗降为普通副职、常委或部门岗位' };
+      /* 地方主官转普通部门岗位只禁同级/下级机关（市长→本市局长是降序）；
+       * 转上级机关部门正职（市长→省厅长、县长→市局长）是常规平级上调，
+       * 路径表 chiefReuse 本就如此组池（pathSeat），assess 不得与之矛盾
+       * （2026-12-29 career-balance 多种子择岗候选被此条误拒）。 */
       if ((a.committee && a.kind === 'chief' || a.govHead && a.kind === 'chief') &&
+          BAND[b.band] <= BAND[a.band] &&
           !(b.committee && b.kind === 'chief' || b.govHead && b.kind === 'chief'))
-        return { ok: false, reason: '地方主官不能以重用或轮岗转为普通部门岗位' };
+        return { ok: false, reason: '地方主官不能以重用或轮岗转为同级普通部门岗位' };
       if (a.standing && !b.standing && BAND[b.band] <= BAND[a.band])
         return { ok: false, reason: '常委身份不能在重用或轮岗中无故丢失' };
       if (type === 'reuse') {

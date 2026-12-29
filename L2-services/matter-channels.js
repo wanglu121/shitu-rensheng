@@ -48,7 +48,7 @@
   MC.grassrootsCadresFor = function (core, profile) {
     var kind = I.teamKind(profile);
     if (kind !== 'town' && kind !== 'street') return null;
-    var pp = MC.placeProfileFor(profile);
+    var pp = MC.placeProfileFor(profile, null, core && core.seed);
     var key = pp.place + '|' + kind;
     if (core.grassrootsCadres && core.grassrootsCadres.key === key)
       return core.grassrootsCadres;
@@ -163,7 +163,7 @@
       return 0; } });
     var seedId = 'grassroots-cadre-' + roster.kind + '-' + form.kind + '-' + month;
     if (core.matters.some(function (m) { return m.seedId === seedId; })) return null;
-    var pp = MC.placeProfileFor(profile);
+    var pp = MC.placeProfileFor(profile, null, core && core.seed);
     var clause = I.placeClause(pp, form.kind === 'appeal' ? 'fiscal' :
       form.kind === 'mediation' ? 'petition' : form.kind, month);
     var matter = MC.createMatter(core, {
@@ -247,9 +247,9 @@
     return 'dept-chief';
   }
   MC.nonLineTier = I.nonLineTier;
-  I.nonLineContext = function nonLineContext(profile) {
+  I.nonLineContext = function nonLineContext(profile, seed) {
     var tier = I.nonLineTier(profile), b = I.bandInfo(I.teamKind(profile));
-    var pp = MC.placeProfileFor(profile);
+    var pp = MC.placeProfileFor(profile, null, seed);
     var upper = { staff: '科长', inner: '分管副职', deputy: '局长', 'dept-chief': '分管领导',
       territorial: b.upper, leader: b.upper, 'prov-leader': '中央', central: '主席' }[tier];
     /* 机关名用真实 deptName（审计5），不再局机关/中央机关泛称；
@@ -609,7 +609,7 @@
     opts = opts || {};
     var sudden = !!opts.sudden;
     var month = Math.max(1, core.month || 1);
-    var ctx = I.nonLineContext(profile);
+    var ctx = I.nonLineContext(profile, core && core.seed);
     var category = forceCategory || I.pickCareer(core, I.NONLINE_CATEGORIES, function (c) {
       return { kind: 'nonline-category:' + c, topic: 'nonline|' + c };
     }, { record: true, placeSeed: ctx.place });
@@ -697,7 +697,7 @@
           (category === 'temptation' || category === 'pleading' ||
            category === 'personnel') };
     });
-    var pp = MC.placeProfileFor(profile);
+    var pp = MC.placeProfileFor(profile, null, core && core.seed);
     /* 属地画像句只在相关时出现：人事事项且班子座位才提班子磨合，
      * 正文真涉及经费/财政才提财政压力，其余不硬塞。 */
     var clause = ctx.tier === 'central' ? null
@@ -861,7 +861,8 @@
       payload: { linkageNext: { chainId: chain.id, ring: chain.ring + 1,
         object: chain.object, tier: chain.tier, place: chain.place,
         prevStrategy: option.strategy || 'robust',
-        prevTitle: matter.title, seatProfileId: matter.seatProfileId,
+        prevTitle: matter.title,
+        seatProfileId: matter.seatProfileId || core.seatProfileId || null,
         seedLine: matter.seedLine, identityClass: matter.identityClass } } });
   };
   MC.createLinkageRing = function (core, spec) {
@@ -870,6 +871,14 @@
     var hard = spec.prevStrategy === 'delay' || spec.prevStrategy === 'aggressive';
     var profile = core.seatProfile || MC.seatProfileFor(core.seatProfileId) ||
       MC.SEAT_PROFILES['county-mca-chief'];
+    /* 联动链绑原座位：payload 带上一环座位章，到期时已换
+     * 座位则整链移交继任者关闭，不按新座位盖章重生进新箱
+     * （此前无条件用当前 profile 盖章，旧属地联动串新座位）。 */
+    if (spec.seatProfileId && profile && spec.seatProfileId !== profile.id)
+      return null;
+    if (spec.place && profile && profile.place &&
+        spec.place !== profile.place)
+      return null;
     var matter = MC.createMatter(core, {
       seedId: 'linkage-' + spec.chainId + '-ring' + spec.ring,
       title: spec.object + '：' + stage,
@@ -880,7 +889,8 @@
          '上一环拖了，这一环期限和争议都放大了。') + '期限本月内。',
       source: 'linkage-chain', kind: 'matter', weight: 2,
       urgency: hard ? 92 : 82, impact: 68,
-      seatProfileId: profile.id, seedLine: profile.line,
+      seatProfileId: spec.seatProfileId || profile.id,
+      seedLine: spec.seedLine || profile.line,
       identityClass: spec.identityClass || 'line', place: spec.place,
       inboxSourceKind: 'linkage-chain', attentionCost: 1,
       deadlineMonth: Math.max(1, core.month || 1) + 1,
