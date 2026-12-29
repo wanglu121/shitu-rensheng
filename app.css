@@ -672,7 +672,7 @@ body[data-tab="home"] .workspace-head, body[data-tab="events"] .workspace-head {
 .evc-head, .ev-meeting-head { cursor: pointer; }
 .ev-inline { border-top: 1px dashed var(--line); }
 .ev-inline .ev-question { margin-top: 0; font-weight: 400; }
-.ev-inline .ev-detail-body { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
+.ev-inline .ev-detail-body { white-space: pre-line; } /* 正文全显，抽屉内滚动，不截断（wang 2026-12-29） */
 .ev-inline .brief-list { line-height: 1.55; }
 .ev-votes-fold > summary { display: flex; align-items: center; font-weight: 600; cursor: pointer; list-style: none; }
 .ev-votes-fold > summary::-webkit-details-marker { display: none; }

@@ -1164,26 +1164,21 @@
       var personalBlocked = !!(personalGroup && !personalGroup.hasAvailable);
       function groupLabel(g) {
         if (g.key === 'personal') {
-          if (!g.hasAvailable) {
-            var need = Math.min.apply(null, g.rows.map(function (e) { return e.o.attentionCost || 0; }));
-            return '亲自办 · 亲办件数已满' + (attLeft != null ? '（还剩 ' + attLeft + ' 件）' : '');
-          }
-          return (ev.required && !ev.incident) ? '亲自定案（必办）' : '亲自办';
+          if (!g.hasAvailable) return '本月亲自处理的事已排满';
+          return (ev.required && !ev.incident) ? '亲自定案' : '处理办法';
         }
         if (g.key === 'meeting')
-          return '会议表态 · 沟通/圆融占亲办 1 件，硬推/暂缓不占' +
-            (attLeft != null ? '（亲办还剩 ' + attLeft + ' 件）' : '');
+          return '表态';
         if (g.key === 'disposition')
-          return '交办/暂缓（不占亲办）· 不选则进下月自动处置' + (personalBlocked && g.hasAvailable ? ' · 现在可直接选' : '');
-        if (g.key === 'authority') return '授权决定 · 不占亲办';
+          return '交办 / 暂缓' + (personalBlocked && g.hasAvailable ? ' · 现在可直接选' : ' · 不选则自动处置');
+        if (g.key === 'authority') return '授权决定';
         return '阅知';
       }
       if (personalBlocked) {
         var need0 = Math.min.apply(null, personalGroup.rows.map(function (e) { return e.o.attentionCost || 0; }));
         opts.appendChild(h('div', 'ev-energy-banner',
-          '本月亲办' + (attLeft != null && attLeft > 0 ? '只剩 ' + attLeft + ' 件' : '件数已用完') +
-          '。出路：选下面不占亲办的交办/暂缓/退回，' +
-          '或关掉这件、直接进入下月，余下的会自动交办或暂缓。'));
+          '本月亲自处理的事已经排满。可以交办、暂缓或退回，' +
+          '也可以关掉这件进入下月，余下的会自动交办或暂缓。'));
       }
       var shown = 0;
       /* 单个选项按钮：展示短句，完整标签进 aria-label/title；
@@ -1202,17 +1197,14 @@
         /* 禁用原因改由组标题 + 右侧徽章明说，正文尾巴上的「（注意力不足）/
          * （授权程序中不可用）」与之重复，展示时去掉（数据原文不动）。 */
         var label = String(o.text || '')
-          .replace(/（本月亲办件数已满）$/, '').replace(/（精力不足）$/, '').replace(/（注意力不足）$/, '')
+          .replace(/（本月已排满）$/, '').replace(/（本月亲办件数已满）$/, '').replace(/（精力不足）$/, '').replace(/（注意力不足）$/, '')
           .replace(/（授权程序中不可用）$/, '');
         var fullLabel = cleanVisible(label);
-        var shortLabel = shortOptLabel(label, siblings);
+        var shortLabel = fullLabel; /* 选项全显，不截短句（wang 2026-12-29 展示不全） */
         b.appendChild(h('span', 't', shortLabel));
         var chipText = null;
-        if (isMeeting)
-          chipText = meetingOptCost(o)
-            ? (availOf(entry) ? '占亲办 1 件' : '亲办已满') : '不占亲办';
-        else if (o.personal && o.attentionCost && o.available === false)
-          chipText = '亲办已满'; /* 可用亲办的代价组标题已说，不逐钮重复 */
+        if (!availOf(entry) && (isMeeting ? meetingOptCost(o) : (o.personal && o.attentionCost)))
+          chipText = '本月已排满';
         else if (o.core2Disposition && o.available === false)
           chipText = '授权程序中';
         if (chipText) {
@@ -1238,8 +1230,8 @@
           if (!availOf(entry)) {
             if (V.ui) V.ui.notice(o.core2Disposition ?
               '该处置当前不可用（授权程序中），请改选其他方式。' :
-              isMeeting ? '本月亲办件数已满。沟通/圆融占 1 件，可改选不占亲办的硬推/暂缓，或关掉进下月缺席委托投票。' :
-              '本月亲办件数已满。可以改选不占亲办的交办/暂缓/退回，或关掉直接进下月自动处置。');
+              isMeeting ? '本月亲自处理的事已经排满。可以改选硬推或暂缓，或关掉进下月缺席委托投票。' :
+              '本月亲自处理的事已经排满。可以改选交办、暂缓或退回，或关掉直接进下月自动处置。');
             return;
           }
           closeSheet();
@@ -1258,8 +1250,8 @@
           fold.style.cssText = 'display:grid;gap:8px;';
           if (personalBlocked && g.hasAvailable) fold.setAttribute('open', '');
           fold.appendChild(h('summary', null,
-            '交办/暂缓/退回 · 不占亲办' +
-            (personalBlocked && g.hasAvailable ? ' · 现在可直接选' : ' · 不选自动处置') + ' ›'));
+            '交办 / 暂缓 / 退回' +
+            (personalBlocked && g.hasAvailable ? ' · 现在可直接选' : ' · 不选则自动处置') + ' ›'));
           g.rows.forEach(function (entry) {
             fold.appendChild(renderEntry(entry, siblings));
           });
@@ -1299,9 +1291,9 @@
       level: 'L4', form: 'half', className: 'ev-drawer',
       title: cleanVisible((ev.isMeeting ? '会议 · ' : '') + ev.title),
       subtitle: ev.isMeeting ? '看清议题与倾向，再表态'
-        : ev.briefing ? '阅知不占亲办'
-        : (ev.required && !ev.incident) ? '必办须亲自定案 · 不占亲办 · 定案前不能进下月'
-        : '亲自办占 1 件，交办/暂缓不占'
+        : ev.briefing ? '阅知'
+        : (ev.required && !ev.incident) ? '须亲自定案，定案前不能进入下月'
+        : ''
     }, [{ key: 'detail', tab: '', build: function (pane) {
       pane.appendChild(buildInlinePanel(s, ev, onChanged));
     } }]);
@@ -1403,7 +1395,7 @@
     var usedN = Math.max(0, budget - Math.max(0, slotsLeft(s)));
     var msub = h('div', 'ev-month-sub',
       (pendN > 0 ? pendN + ' 件事等你定' : '本月的事都定了') +
-      ' · 亲办 ' + usedN + '/' + budget);
+      ' · 本月亲自处理 ' + usedN + '/' + budget + ' 件');
     var dots = h('span', 'quota-dots');
     for (var qi = 0; qi < budget; qi++) {
       var qd = h('i', qi < usedN ? 'used' : null);
@@ -1416,7 +1408,7 @@
     if (strip) wrap.appendChild(strip);
     if (s.core2 && s.core2.month === 1) {
       wrap.appendChild(h('div', 'ev-hint ev-firstmonth',
-        '点卡亲自办；普通事项右滑交办、左滑暂缓。'));
+        '点开事项亲自处理；普通事项右滑交办、左滑暂缓。'));
     }
     var blockers = h('div', 'ev-blockers');
     wrap.appendChild(blockers);
@@ -1479,7 +1471,7 @@
             (proposer ? '提出：' + proposer + ' · ' : '') +
             (lock.done ? '已表决 · 回执 ›'
               : lock.locked ? lock.lockText
-              : '待表决 · 沟通/圆融占 1 件 ›')));
+              : '待表决 ›')));
           function toggleMeeting() {
             if (lock.done) openReceipt(s, ev);
             else if (lock.locked) {
@@ -1530,7 +1522,7 @@
       bar.appendChild(h('span', 'inc-dot'));
       var txt = h('div', 'inc-bar-txt');
       txt.appendChild(h('b', null, incs[0].suddenLabel || '突发事件'));
-      txt.appendChild(h('div', 'muted', '共 ' + incs.length + ' 件 · 须先处置，不占本月亲办件数'));
+      txt.appendChild(h('div', 'muted', '共 ' + incs.length + ' 件 · 须先处置'));
       bar.appendChild(txt);
       var go = V.mkBtn('warn', '立即处理 ›', 'sm');
       go.addEventListener('click', function () {
@@ -1560,7 +1552,7 @@
     var reqN = requiredLeft(s);
     if (reqN > 0) {
       wrap.appendChild(h('div', 'ev-hint warn',
-        '有 ' + reqN + ' 件必办须亲自定案，不能交办暂缓，不占亲办件数；定案前不能进入下月。'));
+        '有 ' + reqN + ' 件须亲自定案，不能交办暂缓；定案前不能进入下月。'));
     }
     return wrap;
   };
@@ -1616,7 +1608,7 @@
       title: cleanVisible(ev.title),
       foot: function (foot) {
         /* 常驻文字：如实说明本窗为强制处置、未处置则阻断本月其余事务 */
-        foot.appendChild(h('span', 'muted', '须先处置，处置前本月其余事务暂停办理；不占本月亲办件数，不能交办暂缓'));
+        foot.appendChild(h('span', 'muted', '须先处置，处置前本月其余事务暂停办理；不能交办暂缓'));
       }
     }, [
       /* 与日常事务同构：上面事件来文、下面可选处置，一屏读完 */

@@ -549,7 +549,7 @@
           (rctx.sticking || '关键环节') + '仍未定，' +
           (rctx.deadlineText || '本月内') + '不定，' +
           (reqCand.requiredReason || '矛盾还会扩大') +
-          '。不占亲办件数，但须你亲自定。' +
+          '。这件须你亲自定。' +
           reqCand.body
             .replace(/^上次交办的「[^」]*」回报：[^。]*。/, '')
             .replace(/^[^。]*处置失控：[^。]*。/, '')
@@ -1552,7 +1552,7 @@
         /* 超额仅突发：一般事项（含会议沟通/圆融）亲办满额即不可选，
          * 突发可透支（结算扣健康）；不占额选法恒可选。 */
         o.available = o.attentionCost <= att.remaining; /* 突发成本0恒可选 */
-        if (!o.available) o.text += '（本月亲办件数已满）';
+        if (!o.available) o.text += '（本月已排满）';
       });
       var personalAvailable = personalOpts.some(function (o) { return o.available; });
       /* 会议无通用交办/暂缓处置：选法只有沟通/硬推/圆融/暂缓上会，
