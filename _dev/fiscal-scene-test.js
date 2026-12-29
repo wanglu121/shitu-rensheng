@@ -167,6 +167,20 @@ var SCENE = ['统筹盘子分配',
     '无字母标注不扣（防误扣）');
   eq(MC.fiscalDeductionFor('A扣盘子301%', 0, fa), null,
     '比例>300%不扣');
+  /* 同选项双标注（财政扩批11）：对冲入扣各一净额0、毛额双留；
+   * 双扣两笔全记；任一笔越界整组不认。 */
+  var hedge = MC.fiscalDeductionFor(
+    'D入盘子2.11%、D扣盘子2.11%', 3, fa);
+  eq(hedge.amountWan, 0, '对冲双标注净额0');
+  eq(hedge.entries.length, 2, '对冲双标注明细2笔');
+  eq(hedge.grossInWan, 42, '对冲入毛额42万');
+  eq(hedge.grossOutWan, 42, '对冲扣毛额42万');
+  var dbl = MC.fiscalDeductionFor(
+    'B扣盘子20.18%、B扣盘子5.26%', 1, fa);
+  eq(dbl.amountWan, 404 + 105, '双扣两笔全记509万');
+  eq(dbl.grossOutWan, 509, '双扣毛额509万');
+  eq(MC.fiscalDeductionFor('B扣盘子20%、B扣盘子301%', 1, fa),
+    null, '双标注一笔越界整组不认');
   /* flush 真扣：余额按 amountWan/10000 亿元减少 */
   var ctx = mkState(20);
   var bal0 = PN.fiscalView(ctx.s).balance;
@@ -209,6 +223,98 @@ var SCENE = ['统筹盘子分配',
   near(PN.fiscalView(ctx.s).balance,
     bal0 - peA.fiscalAbs.amountWan / 10000, 1e-9,
     '定案真扣余额 ' + peA.fiscalAbs.amountWan + '万元');
+})();
+
+/* ---- 6. 企业盘/烟草按事分盘（2026-12-29 wang 裁定）----
+ * 电力单独企业盘；烟草专卖监管走财政盘、经营走企业盘，
+ * 双盘真值/双账/标注分账；非企业座位 enterprise=null。 */
+(function () {
+  var ctx = mkState(20);
+  var prof = MC.seatProfileFor({ line: 'power', band: 'county',
+    kind: 'chief', scope: 'department', sys: 'gov', title: '总经理',
+    deptName: '青山县供电公司' });
+  var v = PN.deptPoolView(ctx.s, prof);
+  ok(v.enterprise && v.enterprise.line === 'power', '电力企业盘标记');
+  near(v.enterprise.revenueYi, 12, 1e-9, '县电力营收锚12亿（财力中位）');
+  near(v.poolWan, 12 * 10000 * v.share, 1e-9, '企业盘子=营收×占比');
+  ok(v.enterprise.profitYi > 0 &&
+    v.enterprise.marginPct >= 2 && v.enterprise.marginPct <= 5,
+    '电力利润率2%–5%');
+  var profT = MC.seatProfileFor({ line: 'tobacco', band: 'province',
+    kind: 'chief', scope: 'department', sys: 'gov', title: '局长',
+    deptName: '临江省烟草专卖局' });
+  ctx.s.post.band = 'province'; ctx.s.panels.budget = 6000;
+  var vt = PN.deptPoolView(ctx.s, profT);
+  near(vt.enterprise.revenueYi, 450, 1e-9, '省烟草营收锚450亿');
+  ok(vt.enterprise.marginPct >= 20 && vt.enterprise.marginPct <= 32,
+    '烟草利润率20%–32%');
+  eq(PN.deptPoolView(ctx.s, ctx.profile).enterprise, null,
+    '财政座位非企业盘');
+  /* 烟草双盘：poolWan 缺省=监管财政盘（省预算6000亿×占比），
+   * dual.enterprise=经营企业盘（营收450亿×占比），两账分开 */
+  near(vt.poolWan, 6000 * 10000 * vt.share, 1e-6,
+    '烟草缺省盘=监管财政盘');
+  ok(vt.dual && vt.dual.fiscal && vt.dual.enterprise,
+    '烟草双盘视图在场');
+  near(vt.dual.enterprise.poolWan, 450 * 10000 * vt.share, 1e-6,
+    '经营盘子=营收×占比');
+  near(vt.dual.fiscal.poolWan, vt.poolWan, 1e-9, '监管盘=缺省盘');
+  /* 标注分账：监管扣财政、经营扣企业，同选项双标分开记 */
+  var fa = { poolWan: 600000, sectionWan: 150000,
+    portfolioWan: 1440000, defaultKind: 'fiscal',
+    basesWan: { '盘子': 600000, '监管盘子': 600000,
+      '监管分管盘子': 1440000, '经营盘子': 45000,
+      '经营分管盘子': 108000 } };
+  var dReg = MC.fiscalDeductionFor('A扣监管盘子10%', 0, fa);
+  eq(dReg.fiscalAmountWan, 60000, '监管标注记财政账');
+  eq(dReg.enterpriseAmountWan, 0, '监管标注不记企业账');
+  var dEnt = MC.fiscalDeductionFor('B扣经营分管盘子10%', 1, fa);
+  eq(dEnt.enterpriseAmountWan, 10800, '经营标注记企业账');
+  eq(dEnt.fiscalAmountWan, 0, '经营标注不记财政账');
+  ok(dEnt.enterprise, '纯经营标注 enterprise 标记');
+  var dBoth = MC.fiscalDeductionFor(
+    'C扣监管盘子10%、C扣经营盘子10%', 2, fa);
+  eq(dBoth.fiscalAmountWan, 60000, '双标监管部分分账');
+  eq(dBoth.enterpriseAmountWan, 4500, '双标经营部分分账');
+  /* flush 分账：监管扣余额、经营不扣，两本存量账各记各的 */
+  var ctx3 = mkState(6000);
+  ctx3.s.post = { band: 'province', place: '临江省',
+    province: '临江省', deptName: '临江省烟草专卖局',
+    title: '局长', kind: 'chief', line: 'tobacco' };
+  var bal3 = PN.fiscalView(ctx3.s).balance;
+  ctx3.core.panelQueue = [{ title: '烟草分盘测试',
+    seatLine: 'tobacco',
+    effect: { fiscalAbs: { amountWan: 64500,
+      fiscalAmountWan: 60000, enterpriseAmountWan: 4500 } } }];
+  MC.flushPanelQueue(ctx3.s);
+  near(PN.fiscalView(ctx3.s).balance, bal3 - 6, 1e-9,
+    '监管部分真扣财政余额6亿、经营部分不扣');
+  var vt3 = PN.deptPoolView(ctx3.s, profT);
+  eq(vt3.dual.fiscal.spentWan, 60000, '监管账已用60000万');
+  eq(vt3.dual.enterprise.spentWan, 4500, '经营账已用4500万');
+  /* 占位填充：监管/经营占位各取各盘，零残留 */
+  var filled = MC.fillScene(ctx3.core, profT, { line: 'tobacco' },
+    ['分盘测试', '监管投入{监管盘子:10%}万元，经营投入' +
+     '{经营盘子:10%}万元，分管{经营分管盘子:10%}万元。',
+     [['办', '办完'], ['缓', '缓办'], ['报', '上报'],
+      ['停', '停办']]],
+    'tobacco-split-test', ctx3.s, null);
+  ok(filled.body.indexOf('{') < 0, '分盘占位零残留：' + filled.body);
+  eq(filled.fiscalAbs.slots['监管盘子:10%'],
+    Math.round(vt3.dual.fiscal.poolWan * 0.1), '监管占位取财政盘');
+  eq(filled.fiscalAbs.slots['经营盘子:10%'],
+    Math.round(vt3.dual.enterprise.poolWan * 0.1),
+    '经营占位取企业盘');
+  /* 扣盘隔离：企业标注 flush 后财政余额不动、企业账已用增加 */
+  var ctx2 = mkState(20);
+  var bal0 = PN.fiscalView(ctx2.s).balance;
+  ctx2.core.panelQueue = [{ title: '企业扣盘测试', seatLine: 'power',
+    effect: { fiscalAbs: { amountWan: 500, enterprise: true } } }];
+  MC.flushPanelQueue(ctx2.s);
+  near(PN.fiscalView(ctx2.s).balance, bal0, 1e-9,
+    '企业扣盘不扣财政余额');
+  eq(PN.deptPoolView(ctx2.s, prof).spentWan, 500,
+    '企业盘存量账已用500万');
 })();
 
 console.log('fiscal-scene-test PASS（' + checks + ' 项断言）');

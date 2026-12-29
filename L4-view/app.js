@@ -5658,22 +5658,11 @@
   /* 本单位统筹盘子卡：事件正文 {盘子}/{股室盘子}/{分管盘子} 与
    * 扣/入盘标注的真值出处，玩家能在面板上对数（此前盘子只在
    * 事件文本里出现，面板无此数）。读 panel.deptPoolView。 */
-  function deptPoolCard() {
-    var PN = ST.svc.panel;
-    if (!PN || !PN.deptPoolView || !S.panels) return null;
-    var pool = null;
-    try {
-      pool = PN.deptPoolView(S,
-        (S.core2 && S.core2.seatProfile) || null);
-    } catch (e) { pool = null; }
-    if (!pool || !isNum(pool.poolWan)) return null;
+  function poolCardEl(title, cells) {
     var card = h('div', 'local-fiscal');
-    card.appendChild(h('div', 'fiscal-hd', '本单位统筹盘子'));
+    card.appendChild(h('div', 'fiscal-hd', title));
     var grid = h('div', 'fiscal-grid');
-    [['统筹盘子', pool.poolWan], ['股室盘子', pool.sectionWan],
-     ['分管盘子', pool.portfolioWan],
-     ['本年已用', pool.spentWan], ['盘子剩余', pool.remainingWan]]
-      .filter(function (c) { return isNum(c[1]); })
+    cells.filter(function (c) { return isNum(c[1]); })
       .forEach(function (c) {
       var cell = h('div', 'fiscal-cell');
       cell.appendChild(h('div', 'fiscal-cell-k', c[0]));
@@ -5686,6 +5675,40 @@
     });
     card.appendChild(grid);
     return card;
+  }
+  function deptPoolCard() {
+    var PN = ST.svc.panel;
+    if (!PN || !PN.deptPoolView || !S.panels) return null;
+    var pool = null;
+    try {
+      pool = PN.deptPoolView(S,
+        (S.core2 && S.core2.seatProfile) || null);
+    } catch (e) { pool = null; }
+    if (!pool || !isNum(pool.poolWan)) return null;
+    var ent = pool.enterprise;
+    /* 烟草双卡：一套人马两块牌子，监管盘子走财政、
+     * 经营盘子走企业营收，两本账分开对数。 */
+    if (pool.dual) {
+      var f = pool.dual.fiscal, e = pool.dual.enterprise;
+      return [poolCardEl('专卖监管盘子（财政）', [
+        ['监管盘子', f.poolWan], ['监管分管盘子', f.portfolioWan],
+        ['本年已用', f.spentWan], ['盘子剩余', f.remainingWan]]),
+      poolCardEl('烟草经营盘子（企业）', [
+        ['企业营收', e.revenueYi * 10000],
+        ['企业利润', e.profitYi * 10000],
+        ['经营盘子', e.poolWan], ['经营分管盘子', e.portfolioWan],
+        ['本年已用', e.spentWan], ['盘子剩余', e.remainingWan]])];
+    }
+    /* 电力企业座位：营收/利润/企业盘子，不混财政。 */
+    return poolCardEl(ent ? '本企业经营盘子' : '本单位统筹盘子',
+      ent ? [['企业营收', ent.revenueYi * 10000],
+       ['企业利润', ent.profitYi * 10000],
+       ['企业盘子', pool.poolWan],
+       ['分管盘子', pool.portfolioWan],
+       ['本年已用', pool.spentWan], ['盘子剩余', pool.remainingWan]]
+      : [['统筹盘子', pool.poolWan], ['股室盘子', pool.sectionWan],
+       ['分管盘子', pool.portfolioWan],
+       ['本年已用', pool.spentWan], ['盘子剩余', pool.remainingWan]]);
   }
   function localPlaceCard(view, mode) {
     var card = h('div', 'local-inner-plain');
@@ -5735,7 +5758,8 @@
           '本条线暂无单独盘子数据，先看本单位简卡。'));
       }
       var poolCard = deptPoolCard();
-      if (poolCard) card.appendChild(poolCard);
+      (Array.isArray(poolCard) ? poolCard : [poolCard])
+        .forEach(function (pc) { if (pc) card.appendChild(pc); });
       card.appendChild(unitBriefEl(view));
       var sliceProj = projectsEl(f, false);
       if (sliceProj) card.appendChild(sliceProj);

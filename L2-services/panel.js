@@ -634,6 +634,29 @@
    * 返回 {share, sharePct, budgetYi, pool, section, portfolio,
    * poolWan, sectionWan, portfolioWan, line, place, band}，
    * 金额单位万元（未取整，取整在填充层）；无 panels 返回 null。 */
+  /* 企业盘（2026-12-29 wang 裁定）：电力是企业，单独企业盘；
+   * 烟草专卖局是行政监管、烟草公司是经营，一套人马两块牌子，
+   * 按事分盘——监管件走财政盘、经营件走企业盘（源稿逐件标
+   * 「盘类：监管/经营」，运行时只认显式标签与{监管盘子}/
+   * {经营盘子}占位，不猜）。营收锚分层（亿元，作者锚=属地
+   * 财力中位时营收；运行时按 budget/中位等比，夹 0.5–2 倍
+   * 保量级），盘子=营收×1%（占比哈希 0.8%–1.2% 同财政
+   * 口径），利润率电力 2%–5%、烟草 20%–32% 哈希派生。
+   * 企业扣/入盘只记企业存量账，不扣政府财政余额；监管
+   * 扣/入盘记财政账。两本账分开落（ledger kind 后缀）。 */
+  var ENTERPRISE_REVENUE_YI = {
+    power: { town: 12, county: 12, city: 110, province: 1100,
+      central: 38000 },
+    tobacco: { town: 5, county: 5, city: 45, province: 450,
+      central: 17000 }
+  };
+  PN.enterpriseLineOf = function (line, deptName) {
+    if (line === 'power' || line === 'tobacco') return line;
+    var d = String(deptName || line || '');
+    if (/供电|电网|电力公司/.test(d)) return 'power';
+    if (/烟草/.test(d)) return 'tobacco';
+    return null;
+  };
   PN.deptPoolView = function (s, profile) {
     if (!s || !s.panels) return null;
     profile = profile || (s.core2 && s.core2.seatProfile) || {};
@@ -647,23 +670,73 @@
     /* 0.800%–1.200%，步长 0.001%（401 档） */
     var share = 0.008 + (h % 401) / 100000;
     var poolWan = budgetYi * 10000 * share;
+    var entLine = PN.enterpriseLineOf(line,
+      profile.deptName || profile.dept ||
+      (s.post && s.post.deptName));
+    var fiscalPoolWan = poolWan, entPoolWan = null;
+    var enterprise = null;
+    if (entLine) {
+      var anchor = ENTERPRISE_REVENUE_YI[entLine][band] ||
+        ENTERPRISE_REVENUE_YI[entLine].county;
+      var median = bandMedian(s, 'budget') || budgetYi || 20;
+      var ratio = median > 0 ? budgetYi / median : 1;
+      ratio = Math.max(0.5, Math.min(2, ratio));
+      var revenueYi = anchor * ratio;
+      entPoolWan = revenueYi * 10000 * share;
+      var mh = hashStr(String(s.seed || '') + '|entMargin|' +
+        place + '|' + band + '|' + entLine);
+      var margin = entLine === 'power'
+        ? 0.02 + (mh % 301) / 10000
+        : 0.20 + (mh % 1201) / 10000;
+      enterprise = { line: entLine, revenueYi: revenueYi,
+        revenueAnchorYi: anchor, profitYi: revenueYi * margin,
+        marginPct: margin * 100 };
+      /* 电力全企业盘；烟草双盘，poolWan 缺省=监管财政盘，
+       * 经营盘在 dual.enterprise（{经营盘子}占位取之）。 */
+      poolWan = entLine === 'power' ? entPoolWan : fiscalPoolWan;
+    }
     /* 盘子存量账（2026-12-29 双向审计）：派生总量之外落一本
      * 年度已用账，扣/入盘标注定案时记入（recordDeptPoolUse），
      * 面板显已用/剩余；此前扣完下月盘子满血、文本与账对不上。
      * 文本 {盘子} 仍是全年总量口径，剩余只进面板与视图。 */
-    var led = deptPoolLedgerOf(s, place, band, line);
+    var led = deptPoolLedgerOf(s, place, band, line,
+      entLine === 'tobacco' ? 'fiscal' : null);
+    var dual = null;
+    if (entLine === 'tobacco') {
+      var ledE = deptPoolLedgerOf(s, place, band, line, 'enterprise');
+      dual = {
+        fiscal: { poolWan: fiscalPoolWan,
+          sectionWan: fiscalPoolWan * 0.25,
+          portfolioWan: fiscalPoolWan * 2.4,
+          spentWan: led.spentWan,
+          remainingWan: fiscalPoolWan - led.spentWan },
+        enterprise: { poolWan: entPoolWan,
+          sectionWan: entPoolWan * 0.25,
+          portfolioWan: entPoolWan * 2.4,
+          spentWan: ledE.spentWan,
+          remainingWan: entPoolWan - ledE.spentWan,
+          revenueYi: enterprise.revenueYi,
+          profitYi: enterprise.profitYi,
+          marginPct: enterprise.marginPct } };
+    }
     return { share: share, sharePct: share * 100, budgetYi: budgetYi,
       pool: poolWan, section: poolWan * 0.25,
       portfolio: poolWan * 2.4,
       poolWan: poolWan, sectionWan: poolWan * 0.25,
       portfolioWan: poolWan * 2.4,
+      fiscalPoolWan: fiscalPoolWan,
+      enterprisePoolWan: entPoolWan,
       spentWan: led.spentWan,
       remainingWan: poolWan - led.spentWan,
+      enterprise: enterprise, dual: dual,
       line: line, place: place, band: band };
   };
-  function deptPoolLedgerOf(s, place, band, line) {
+  function deptPoolLedgerOf(s, place, band, line, kind) {
     s.deptPoolLedger = s.deptPoolLedger || {};
-    var key = place + '|' + band + '|' + line;
+    /* 烟草双账分开：监管财政账 |fiscal、经营企业账
+     * |enterprise；其余座位沿用旧 key 不丢已用账。 */
+    var key = place + '|' + band + '|' + line +
+      (kind ? '|' + kind : '');
     var year = (s.date && s.date.y) || 1;
     var led = s.deptPoolLedger[key];
     if (!led || led.year !== year)
@@ -672,14 +745,19 @@
     return led;
   }
   /* 扣/入盘落存量账：amountWan 正=已用增加、负=入账回补。 */
-  PN.recordDeptPoolUse = function (s, profile, amountWan) {
+  PN.recordDeptPoolUse = function (s, profile, amountWan, kind) {
     if (!s || !s.panels || !amountWan) return null;
     profile = profile || (s.core2 && s.core2.seatProfile) || {};
     var line = profile.line || (s.post && s.post.line) ||
       profile.deptName || profile.dept ||
       (s.post && s.post.deptName) || '';
+    var isTobacco = PN.enterpriseLineOf(line,
+      profile.deptName || profile.dept ||
+      (s.post && s.post.deptName)) === 'tobacco';
     var led = deptPoolLedgerOf(s, derivedPlace(s),
-      effectiveBand(s), line);
+      effectiveBand(s), line,
+      isTobacco ? (kind === 'enterprise' ? 'enterprise' : 'fiscal')
+        : null);
     led.spentWan += amountWan;
     return led;
   };
