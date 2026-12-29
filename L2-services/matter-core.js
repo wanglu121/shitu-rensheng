@@ -1336,7 +1336,13 @@ matters: [], projects: []
     if (p.leadership && (p.band || 'county') === profile.band &&
         MC.isLeadershipProfile && MC.isLeadershipProfile(profile)) return true;
     var gaopei = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
-    if (gaopei && p.leadership && (p.band || 'county') === gaopei.lowerBand) return true;
+    /* 高配班子项目按上级 band 建账（ensureLeadershipProjects 走
+     * teamKind，临江=central），座位 band 是下级（临江=province）：
+     * 上下两级都认，否则临江项目账建了却匹配不到、状态件项目
+     * 类恒断供（2026-12-29 重复率模拟 116/180 根因之一）。 */
+    if (gaopei && p.leadership &&
+        ((p.band || 'county') === gaopei.lowerBand ||
+         (p.band || 'county') === gaopei.upperBand)) return true;
     if (String(p.id).indexOf('grassroots-') === 0 && MC.dualIdentityFor) {
       var dual = MC.dualIdentityFor(profile);
       if (dual && dual.primaryLine === p.line) return true;

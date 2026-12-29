@@ -185,7 +185,8 @@
       sourceMatterId: item.matterId || null,
       investAbs: { first: ia.first, monthly: ia.monthly,
         months: ia.months || 6, total: ia.total,
-        paybackYears: ia.paybackYears || 6 } });
+        paybackYears: ia.paybackYears || 6,
+        enterprise: !!ia.enterprise } });
   };
 
   /* 非会议阶段逐月推进；会议阶段停住等表决。建设阶段与
@@ -328,7 +329,8 @@
             matterId: e.sourceMatterId || e.id,
             title: e.title + '立项首投',
             label: '立项审批通过',
-            effect: { investApproval: { first: ia.first * f } },
+            effect: { investApproval: { first: ia.first * f,
+              enterprise: !!ia.enterprise } },
             seatLine: e.line, seatBand: proj.band, place: e.place });
         }
         core.projects.push(proj); e.projectId = proj.id;

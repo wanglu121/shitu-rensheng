@@ -93,19 +93,27 @@ const county = { band: 'county', place: '青山县' };
   const { meetings, matters } = agendaOf(ctx);
   eq(meetings.length, 2, '书记2会议 实得' + meetings.length);
   eq(matters.length, 6, '书记事项定额6 实得' + matters.length);
+  /* 民大516入源后npc无chief池（常委会主任书记兼任、无专池，
+   * deputy池是常委会副主任件不串给主任，scene-local-test同口径）：
+   * 书记只抽县班子书记主池，兼民大主任事项已在书记池内。 */
+  /* 2026-12-29 分层降重复：县班子状态槽3（项目/空缺/回访），
+   * 场景3件=书记主池+shared领导层通用件（词表过滤），不串
+   * 民大副主任池。 */
   ok(matters.every(m => m.channel !== 'scene-lib' ||
     (m.sceneLib && ((m.sceneLib.local &&
      m.sceneLib.line === 'teams-county' && m.sceneLib.proto === 'secretary') ||
-     (m.sceneLib.line === 'npc' && m.sceneLib.identity === 'concurrent')))),
-    '书记场景件主池出自县班子座位池书记原型、兼职池出自民大');
+     m.sceneLib.line === 'shared'))),
+    '书记场景件只出自县班子书记池+shared通用、不串抽民大副主任池');
   const secMain = matters.filter(m => m.channel === 'scene-lib' &&
     m.sceneLib.identity === 'main').length;
   const secConc = matters.filter(m => m.channel === 'scene-lib' &&
     m.sceneLib.identity === 'concurrent').length;
-  ok(secMain > secConc && secConc >= 1,
-    '书记兼民大主任双池主多兼少（主' + secMain + '/兼' + secConc + '）');
-  ok(matters.filter(m => m.channel === 'scene-lib').length >= 4,
+  ok(secMain >= 2 && secConc === 0,
+    '书记兼民大主任单池供给、无兼职池串件（主' + secMain + '/兼' + secConc + '）');
+  ok(matters.filter(m => m.channel === 'scene-lib').length >= 3,
     '书记座位池件为主供给');
+  ok(matters.filter(m => m.channel === 'state-slot').length <= 3,
+    '书记状态件占槽≤3');
 }
 /* 面板效应写回：构造带 panelEffect 选项定案后 flush 落账 */
 {

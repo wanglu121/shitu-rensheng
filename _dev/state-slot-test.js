@@ -1,5 +1,5 @@
 'use strict';
-/* 状态件占槽（2026-12-25 wang）：整段手写108件、真状态填槽、
+/* 状态件占槽（2026-12-25 wang）：整段手写684件、真状态填槽、
  * 科员占1/负责人班子占2、场景库按剩余定额补位、会议定额不变。 */
 const loaded = require(__dirname + '/_loadbrowser')({ skipBoot: true });
 const ST = loaded.ST, MC = ST.svc.matterCore;
@@ -11,7 +11,10 @@ const lib = ST.content.sceneState;
 ok(lib, '状态件库已挂载');
 ['project', 'vacancy', 'revisit'].forEach(k =>
   ['staff', 'leader', 'team'].forEach(t => {
-    eq(lib[k][t].length, t === 'staff' ? 24 : 48, k + '/' + t + ' 件数');
+    eq(lib[k][t].length, t === 'staff' ? 24 : t === 'team' ? 60 : 48,
+      k + '/' + t + ' 件数');
+    eq(lib[k].central[t].length, t === 'staff' ? 24 : 36,
+      k + '/central/' + t + ' 件数');
     lib[k][t].forEach(sc => {
       eq(sc[2].length, 4, k + '/' + t + ' 四选项 ' + sc[0]);
       ok(sc[3] && sc[4], '条件效应齐 ' + sc[0]);
@@ -79,7 +82,8 @@ function noSlots(matters, label) {
   ok(r.state.length <= 1, '科员状态件≤1 实得' + r.state.length);
   noSlots(r.state, '财政科员');
 }
-/* 县委书记（班子）：6件中状态件占2，2会议 */
+/* 县委书记（班子）：6件中状态件占3（2026-12-29分层：县以上
+ * 班子状态多占，乡镇街道维持2），2会议 */
 {
   const ctx = mkState('county-party-secretary',
     Object.assign({}, county, { deptName: '青山县委', title: '县委书记', kind: 'chief' }));
@@ -87,8 +91,8 @@ function noSlots(matters, label) {
   const r = run(ctx);
   eq(r.meetings.length, 2, '班子2会议');
   ok(r.matters.length <= 6, '班子事项≤6 实得' + r.matters.length);
-  ok(r.state.length >= 1 && r.state.length <= 2,
-    '班子状态件占槽 实得' + r.state.length);
+  ok(r.state.length >= 1 && r.state.length <= 3,
+    '班子状态件占槽≤3 实得' + r.state.length);
   noSlots(r.state, '县委书记');
 }
 /* 多月轮转：三类都出现过，同件不连月复演 */

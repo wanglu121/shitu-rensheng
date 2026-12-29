@@ -2,7 +2,7 @@
  * L2-services/matter-state-slot.js —— 状态件占槽（2026-12-25 wang 批准）
  * ----------------------------------------------------------------------------
  * 降观感重复不靠拼句子：项目节点/人事空缺/回访核验三类整段手写成品
- * （L5-content/scene-state.js，108件），运行时只换真状态槽位——项目名与
+ * （L5-content/scene-state.js，684件），运行时只换真状态槽位——项目名与
  * 进度/质量/债务/风险/支持、空缺岗位与候选人能力/好感/派系、原事项与
  * 上次决定/间隔/当前值。状态从 core.projects、组织议程/名册空缺与候选
  * 池、已办决定与任命记录取真值，无真状态的类型当月不出，不编数凑槽。
@@ -26,8 +26,26 @@
     if (q && q.tier === 'team') return 'team';
     return 'leader';
   }
+  /* 分层占槽（2026-12-29 wang：低级别哪来这么多项目和会议，
+   * 状态会议多占只对高层成立）：科员1（回访核验类真活）、
+   * 部门负责人2、乡镇/街道班子2（基层项目人事回访有限，
+   * 靠 shared 扩围降重复）；县/市/省班子与中央席3——项目
+   * 节点+人事空缺+回访核验三类每月各一，高层确实每月都有，
+   * 场景抽速随之降（班子6-3=3件/月、中央4-3=1件/月）。
+   * 省/中央部门正副职同理3（部厅项目人事回访不断），
+   * 县市部门负责人维持2。无真状态的类型当月不出、场景补位，
+   * 不编数凑槽（供给不足时重复率按区间报，不冒充保证）。 */
   MC.stateSlotTarget = function (profile) {
-    return tierOf(profile) === 'staff' ? 1 : 2;
+    profile = profile || {};
+    var tier = tierOf(profile);
+    if (tier === 'staff') return 1;
+    var kind = MC.teamKind ? MC.teamKind(profile) : profile.band;
+    if (tier === 'team')
+      return (kind === 'town' || kind === 'street') ? 2 : 3;
+    if ((profile.band === 'province' || profile.band === 'central') &&
+        ['chief', 'deputy', 'exec'].indexOf(profile.kind) >= 0)
+      return 3;
+    return 2;
   };
 
   function fiscalOf(state) {
@@ -64,13 +82,15 @@
   };
 
   /* ---- 三类真状态来源 ---- */
-  function projectSource(core, profile, state) {
+  function projectSource(core, profile, state, exclude) {
     if (MC.ensureLineProjects) {
       try { MC.ensureLineProjects(core, profile); } catch (e) {}
     }
     var list = (MC.projectsForProfile
       ? MC.projectsForProfile(core, profile) : (core.projects || []))
-      .filter(function (p) { return p && p.name; });
+      .filter(function (p) {
+        return p && p.name && !(exclude && exclude[p.id]);
+      });
     if (!list.length) return null;
     function urgency(p) {
       return (p.risk || 0) + (p.debt || 0) + Math.max(0, 60 - (p.support || 55)) +
@@ -156,7 +176,7 @@
     };
   }
 
-  function vacancySource(core, profile, state) {
+  function vacancySource(core, profile, state, exclude) {
     var month = Math.max(1, core.month || 1);
     var org = MC.orgState ? MC.orgState(core) : (core.org || {});
     var queue = org.agendaQueue, pending = org.pending;
@@ -166,6 +186,7 @@
     } else if (pending) {
       vac = pending; slotId = 'orgp:' + (pending.post || '');
     }
+    if (vac && exclude && exclude[slotId]) { vac = null; cands = null; }
     if (!vac && state && ST.svc.orgRoster && ST.svc.orgRoster.build) {
       try {
         var view = ST.svc.orgRoster.build(state);
@@ -197,8 +218,12 @@
           }
         }
         if (!vac && slots.length && view.candidates && view.candidates.length >= 2) {
-          var pick = slots[Math.floor(I.hash((core.seed || 1) +
-            '|stateVac|' + month) * slots.length) % slots.length];
+          var openSlots = slots.filter(function (sl) {
+            return !(exclude && exclude[sl.id]);
+          });
+          if (!openSlots.length) return null;
+          var pick = openSlots[Math.floor(I.hash((core.seed || 1) +
+            '|stateVac|' + month) * openSlots.length) % openSlots.length];
           vac = { post: pick.label.replace(/（.职空缺）$/, ''),
             dept: pick.unit, title: pick.title };
           slotId = pick.id;
@@ -248,14 +273,16 @@
     };
   }
 
-  function revisitSource(core, profile) {
+  function revisitSource(core, profile, state, exclude) {
     var month = Math.max(1, core.month || 1);
     var org = MC.orgState ? MC.orgState(core) : (core.org || {});
     var appts = (org.appointments || []).filter(function (a) {
-      return a && a.month && month - a.month >= 3;
+      return a && a.month && month - a.month >= 3 &&
+        !(exclude && exclude[a.id]);
     });
     var handled = (core.matters || []).filter(function (m) {
       return m.choice && m.choice.label && m.choice.month &&
+        !(exclude && exclude[m.id]) &&
         month - m.choice.month >= 2 && m.channel !== 'state-slot' &&
         m.kind !== 'project' && m.source !== 'routine-briefing' &&
         (!m.seatProfileId || m.seatProfileId === profile.id);
@@ -376,14 +403,21 @@
      * 中央池未建时不回落通用池凑数。 */
     var central = profile.band === 'central' ||
       profile.affairBand === 'central';
-    for (var ki = 0; ki < kinds.length && created.length < need; ki++) {
-      var kind = kinds[ki];
+    /* 高层占槽3供给保证：三类各一不够时同类出第二件（不同
+     * 项目/空缺/回访实体），不编新类型、不复演同实体。 */
+    var usedEntities = {};
+    var kindRounds = kinds.concat(kinds);
+    for (var ki = 0; ki < kindRounds.length && created.length < need; ki++) {
+      var kind = kindRounds[ki];
       var pool = central
         ? lib[kind] && lib[kind].central && lib[kind].central[tier]
         : lib[kind] && lib[kind][tier];
       if (!pool || !pool.length) continue;
       var src = null;
-      try { src = SOURCES[kind](core, profile, state); } catch (e) { src = null; }
+      try {
+        src = SOURCES[kind](core, profile, state, usedEntities);
+      } catch (e) { src = null; }
+      if (src && usedEntities[src.entityId]) continue;
       if (!src) continue;
       var last = (core.stateSlotLast || {})[kind];
       if (last && last.signature === src.signature &&
@@ -498,6 +532,7 @@
       core.supplyLog.push({ month: month, profileId: profile.id,
         seedId: pick.seedId, seedLine: profile.line,
         supplyClass: 'state-slot', proto: kind, fresh: true });
+      usedEntities[src.entityId] = true;
       created.push(matter);
     }
     return campaignCreated.concat(created);

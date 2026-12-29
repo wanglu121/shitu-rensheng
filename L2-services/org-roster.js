@@ -155,6 +155,12 @@
     }
     var five = band !== 'town' && band !== 'street' &&
       OR.fiveRoles(band).indexOf(playerRole) >= 0;
+    /* 临江书记 band=province、role=linjiang：中央层只是委员、不进
+     * 中央五人（人事发起权不变），但他是临江省委书记，省候选池
+     * 须可见，否则空缺状态件无候选恒断供（2026-12-29 重复率
+     * 模拟 116/180 根因之二）。只放候选池可见，不放大发起权。 */
+    var candidateVisible = five ||
+      (band === 'province' && playerRole === 'linjiang');
     var standing = !!(post.standing || profile.standing ||
       (playerMember && (playerMember.standing || playerMember.bureau)));
     var govMember = !!(playerMember && playerMember.govMember) ||
@@ -473,7 +479,7 @@
           faction: '改革派', origin: '外地调入' });
       }
     }
-    var candidates = !five ? [] : st.candidates.map(function (c) {
+    var candidates = !candidateVisible ? [] : st.candidates.map(function (c) {
       return { id: c.id, name: c.name, title: c.level + '候选人',
         unit: c.pool === 'local' ? '本地候选' : '外地候选',
         system: 'candidate', tier: c.tier, slot: 'candidate',
