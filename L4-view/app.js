@@ -5208,19 +5208,13 @@
     main.appendChild(h('span', 'org-person-unit',
       cleanVisible(p.unit + (p.current ? ' · 现任' + p.current : '') +
         (p.portfolio ? ' · ' + p.portfolio : ''))));
-    if (!p.isPlayer) {
-      var ind = h('span', 'org-indicators');
-      ind.appendChild(orgMeter('能力', p.ability));
-      ind.appendChild(orgMeter('好感', p.favor));
-      ind.appendChild(h('span', 'org-faction ' +
-        (p.faction === '本土派' ? 'local' : 'reform'),
-        cleanVisible(p.faction)));
-      main.appendChild(ind);
-    } else {
-      main.appendChild(h('span', 'org-faction ' +
-        (p.faction === '本土派' ? 'local' : 'reform'),
-        cleanVisible(p.faction)));
-    }
+    var ind = h('span', 'org-indicators');
+    ind.appendChild(orgMeter('能力', p.ability));
+    ind.appendChild(orgMeter('好感', p.favor));
+    ind.appendChild(h('span', 'org-faction ' +
+      (p.faction === '本土派' ? 'local' : 'reform'),
+      cleanVisible(p.faction)));
+    main.appendChild(ind);
     row.appendChild(main);
     row.appendChild(h('span', 'org-chev', '›'));
     row.addEventListener('click', function () { openOrgPerson(view, p); });
@@ -5285,7 +5279,7 @@
           (p.portfolio ? ' · ' + p.portfolio : '') +
           (p.origin ? ' · ' + p.origin : '') +
           (p.termFull ? ' · 任满' : ''))));
-      if (!p.isPlayer) {
+      {
         var ind = h('div', 'org-sheet-indicators');
         ind.appendChild(orgMeter('能力', p.ability));
         ind.appendChild(orgMeter('好感度', p.favor));
@@ -5297,15 +5291,23 @@
       var actions = OR ? OR.actionsFor(view, p) : [];
       if (!actions.length) return;
       var row = h('div', 'org-action-row');
-      var names = { transfer: '调换', dismiss: '免职', promote: '提拔' };
+      var names = { transfer: '调换', dismiss: '免职', promote: '提拔',
+        division: '调分工' };
       actions.forEach(function (act) {
-        var b = mkBtn(act === 'dismiss' ? 'warn' : 'primary', names[act]);
+        /* 跨自主分界的调换/免职按钮直接写明推荐，不冒充自主决定。 */
+        var rec = OR.isRecommend &&
+          OR.isRecommend(view, p, act, null);
+        var b = mkBtn(act === 'dismiss' ? 'warn' : 'primary',
+          (rec ? '推荐' : '') + names[act]);
         b.disabled = !!view.initiatedThisMonth;
         b.addEventListener('click', function () {
           if (act === 'dismiss') {
-            confirmSheet('免职' + p.name,
-              '免去' + p.name + '的' + p.unit + p.title +
-              '职务，会议多一个事项表决，通过才生效。确定发起？',
+            confirmSheet((rec ? '推荐免职' : '免职') + p.name,
+              (rec ? '推荐' + view.player.authority.superior + '免去'
+                : '免去') + p.name + '的' + p.unit + p.title +
+              '职务，会议多一个事项表决' +
+              (rec ? '推荐意见，通过后报上级审批，批复前不生效'
+                : '，通过才生效') + '。确定发起？',
               function () { doInitiate(p, act, null, sh); },
               { yesText: '会议加一个事项' });
           } else {
@@ -5326,19 +5328,29 @@
       var targets = OR2.targetsFor(view, p, act);
       sh.body.innerHTML = '';
       sh.body.appendChild(h('p', 'org-sheet-unit',
-        cleanVisible((act === 'transfer' ? '调换到同级空缺岗位'
-          : '提拔到高一级空缺岗位') + '，选岗位后会议多一个事项表决')));
+        cleanVisible((act === 'division' ? '与另一名其他常委互换分工'
+          : act === 'transfer' ? '调换到同级空缺岗位'
+          : '提拔到高一级空缺岗位') + '，选定后会议多一个事项表决')));
       if (!targets.length) {
         sh.body.appendChild(h('p', 'ui-empty',
-          act === 'transfer' ? '当前没有同级空缺岗位。'
+          act === 'division' ? '当前没有可互换分工的其他常委。'
+          : act === 'transfer' ? '当前没有同级空缺岗位。'
             : '当前没有高一级空缺岗位。'));
       }
       targets.forEach(function (t) {
         var b = mkBtn('ghost', cleanVisible(t.label), 'wide org-target');
         b.addEventListener('click', function () {
-          confirmSheet((act === 'transfer' ? '调换' : '提拔') + p.name,
-            '拟' + (act === 'transfer' ? '调换' : '提拔') + p.name +
-            '任' + t.unit + t.title + '，会议多一个事项表决，通过才生效。确定发起？',
+          var actName = act === 'division' ? '调整分工'
+            : (t.recommend ? '推荐' : '') +
+              (act === 'transfer' ? '调换' : '提拔');
+          confirmSheet(actName + p.name,
+            (act === 'division'
+              ? '拟让' + p.name + '与' + t.title + t.name + '互换分工'
+              : '拟' + actName + p.name + '任' + t.unit + t.title) +
+            '，会议多一个事项表决' +
+            (t.recommend ? '推荐意见，通过后报' +
+              view.player.authority.superior + '审批，批复前不生效'
+              : '，通过才生效') + '。确定发起？',
             function () { doInitiate(p, act, t.id, sh); },
             { yesText: '会议加一个事项' });
         });
@@ -5892,7 +5904,8 @@
     return wrap;
   }
   /* 辖区班子（2026-12-25 wang 批准）：地方页 5 个辖区列表，
-   * 点入详情六系统 tab；人物点开半屏，三按钮按权限显隐
+   * 点入详情班子（镇级只委员会/工委会一套、不显 tab 栏，
+   * 县区/地市六系统 tab）；人物点开半屏，三按钮按权限显隐
    * （actionsFor 把关，五人小组外与上级任命系统无按钮）。 */
   function jurChiefText(p) {
     return p.title + ' ' + (p.vacant ? '空缺' : p.name) +
@@ -5979,7 +5992,7 @@
     sh.body.appendChild(meta);
     var tabs = h('div', 'org-sys-tabs jur-sys-tabs');
     tabs.setAttribute('role', 'tablist');
-    tabs.setAttribute('aria-label', cleanVisible(j.name + '六系统班子'));
+    tabs.setAttribute('aria-label', cleanVisible(j.name + '班子'));
     var body = h('div', 'org-sys-body');
     var btns = {};
     function showSys(key) {
@@ -6008,15 +6021,16 @@
       btns[sys.key] = b;
       tabs.appendChild(b);
     });
-    sh.body.appendChild(tabs);
+    if (j.systems.length > 1) sh.body.appendChild(tabs);
     sh.body.appendChild(body);
     showSys('committee');
     return sh;
   }
   function orgSelfPerson(view) {
     return { id: 'player', name: S.name || '你', title: view.player.title,
-      unit: view.player.deptName, faction: view.player.faction,
-      isPlayer: true, vacant: false };
+      unit: view.player.unit || view.player.deptName,
+      ability: view.player.ability, favor: view.player.favor,
+      faction: view.player.faction, isPlayer: true, vacant: false };
   }
 
   /* 一方两页（2026-12-25 设计稿第八节）：地方 / 人事，按座位可见，
@@ -6068,53 +6082,17 @@
         secs.push(['候选人池', orgCandidateTab(view)]);
         return secs;
       }
-      if (P.isStaff || P.isInner) {
-        var innerName = view.band === 'central' ? '所在司'
-          : view.band === 'province' ? '所在处'
-          : view.band === 'city' ? '所在科' : '所在股';
-        var people = [];
-        var sec = view.innerUnits[0];
-        if (P.isStaff) {
-          if (sec) { people.push(sec.chief); people = people.concat(sec.deputies); }
-          people.push(orgSelfPerson(view));
-          people = people.concat(view.colleagues);
-        } else if (P.isInnerDeputy) {
-          if (sec) people.push(sec.chief);
-          people.push(orgSelfPerson(view));
-          people = people.concat(view.colleagues.slice(0, 3));
-        } else {
-          if (view.ownUnit && view.ownUnit.deputies[0])
-            people.push(view.ownUnit.deputies[0]);
-          people.push(orgSelfPerson(view));
-          if (sec) people = people.concat(sec.deputies);
-          people = people.concat(view.colleagues.slice(0, 3));
-        }
-        var wrap = h('div', 'local-inner-plain');
-        wrap.appendChild(h('p', 'people-seat',
-          cleanVisible(P.deptName + ' · ' + P.title)));
-        wrap.appendChild(orgPersonList(view, people));
-        secs.push([innerName, wrap]);
-        return secs;
-      }
-      if (territorial && P.role) {
-        secs.push([view.band === 'town' ? '乡镇班子' : '街道班子',
-          orgPersonList(view, sysTeam('committee'))]);
-        if (['secretary', 'head'].indexOf(P.role) >= 0)
-          secs.push([view.band === 'town' ? '全镇办公室' : '各办公室',
-            orgUnitList(view, sysUnits('gov'))]);
-        else if (view.managedUnits.length)
-          secs.push(['我分管的办公室',
-            orgUnitList(view, view.managedUnits)]);
-        return secs;
-      }
-      if (P.standing || P.govMember) {
-        /* 常委/政府正副职（非五人）：所在班子 + 分管/本部门。 */
-        if (P.standing)
-          secs.push([territorial
-            ? (view.band === 'town' ? '镇委员会' : '街道工委会')
-            : '常委会班子', orgPersonList(view, sysTeam('committee'))]);
-        if (P.govMember)
-          secs.push(['政府班子', orgPersonList(view, sysTeam('gov'))]);
+      /* 座位关系段（org-roster 按 wang 类比定版生成：分管上级 +
+       * 同级副职 + 下属，正职只看分管副职）；委员发起范围段另列。 */
+      if (view.seatSections && view.seatSections.length) {
+        view.seatSections.forEach(function (sec) {
+          var wrap = h('div', 'local-inner-plain');
+          if (sec === view.seatSections[0] && (P.isStaff || P.isInner))
+            wrap.appendChild(h('p', 'people-seat',
+              cleanVisible(P.deptName + ' · ' + P.title)));
+          wrap.appendChild(orgPersonList(view, sec.people));
+          secs.push([sec.title, wrap]);
+        });
         if (P.centralBureau && view.centralViceMinisters &&
             view.centralViceMinisters.length)
           secs.push(['中央副部级干部',
@@ -6123,40 +6101,14 @@
             view.localViceMinisters.length)
           secs.push(['地方副部级干部',
             orgPersonList(view, view.localViceMinisters)]);
-        if (view.managedUnits.length)
-          secs.push(['我分管的部门', orgUnitList(view, view.managedUnits)]);
-        else if (view.ownUnit && !P.govMember) {
-          var ownWrap = h('div', 'local-inner-plain');
-          ownWrap.appendChild(orgUnitCard(view, view.ownUnit));
-          secs.push(['本部门', ownWrap]);
-        }
-        if (secs.length) return secs;
+        return secs;
       }
-      /* 部门正副职 / 法检民大监察委员会正副职：单位班子 + 科室/内设。 */
-      var osk = ownSystemKey();
-      var isOrgan = ['court', 'proc', 'superv', 'npc'].indexOf(osk) >= 0 &&
-        view.ownUnit && sysUnits(osk).indexOf(view.ownUnit) < 0;
-      var teamPeople = [];
-      if (isOrgan) teamPeople = sysTeam(osk).slice();
-      else if (view.ownUnit)
-        teamPeople = [view.ownUnit.chief].concat(view.ownUnit.deputies);
+      /* 兜底（座位关系未生成，如临江省级视图）：单位班子。 */
+      var teamPeople = view.ownUnit
+        ? [view.ownUnit.chief].concat(view.ownUnit.deputies) : [];
       if (!teamPeople.some(function (p) { return p && p.isPlayer; }))
         teamPeople.push(orgSelfPerson(view));
-      if (view.dispatched) teamPeople.push(view.dispatched);
       secs.push(['单位班子', orgPersonList(view, teamPeople)]);
-      if (isOrgan) {
-        secs.push([osk === 'npc' ? '各工委专委会' : '本院内设',
-          orgUnitList(view, sysUnits(osk))]);
-      } else if (P.isChief) {
-        secs.push(['本单位科室',
-          orgUnitList(view, view.innerUnits.slice(0, 3))]);
-      } else if (view.managedUnits.length) {
-        secs.push(['我分管的科室',
-          orgUnitList(view, view.managedUnits.slice(0, 3))]);
-      } else if (view.innerUnits.length) {
-        secs.push(['本单位科室',
-          orgUnitList(view, view.innerUnits.slice(0, 3))]);
-      }
       return secs;
     }
     function peoplePage() {

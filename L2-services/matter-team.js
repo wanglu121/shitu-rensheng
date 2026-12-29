@@ -1606,7 +1606,11 @@
     if (matter.org && MC.afterOrgMeeting) {
       var orgAppt = MC.afterOrgMeeting(core, matter, option, outcome);
       MC.transition(core, matter, 'monitoring',
-        orgAppt ? orgAppt.name + '任命落定，进入监测'
+        orgAppt && orgAppt.recommended
+          ? '推荐意见已报' + (orgAppt.superior || '上级') +
+            '审批，批复前不生效'
+          : orgAppt && orgAppt.division ? '常委分工调整落定，进入监测'
+          : orgAppt ? orgAppt.name + '任命落定，进入监测'
           : '提名未过，空缺保留再考察');
       MC.scheduleConsequence(core, { originMatterId: matter.id,
         kind: 'org-matter-close', dueMonth: month + 1,
@@ -1649,7 +1653,11 @@
     core.resultLog = core.resultLog || [];
     core.resultLog.push({ month: month, matterId: matter.id, seedId: matter.seedId,
       title: topic.title, outcome: 'meeting-' + outcome,
-      label: matter.org && matter.org.outcome === 'dismissed'
+      label: matter.org && matter.org.outcome === 'recommended'
+        ? '推荐已上报' + (matter.org.superior || '上级') + '审批'
+        : matter.org && matter.org.outcome === 'division-adjusted'
+        ? matter.org.appointedName + '分工调整落定'
+        : matter.org && matter.org.outcome === 'dismissed'
         ? matter.org.appointedName + '免职，' + matter.org.vacancy.post + '空出'
         : matter.org && matter.org.appointedName
         ? matter.org.appointedName + '任' + matter.org.vacancy.post

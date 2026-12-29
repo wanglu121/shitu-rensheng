@@ -138,12 +138,13 @@
     var key = I.lineOf(name);
     if (band === 'town') return String(name || '').slice(-4) === '人民政府' ? I.town : [];
     if (String(name || '').indexOf('街道') >= 0) return String(name || '').slice(-3) === '办事处' ? I.streetUnits : [];
-    if (key === 'court') return ['立案庭','刑事审判庭','民生审判庭','审判监督庭','执行局',
+    if (key === 'court') return ['立案庭','刑事审判庭','民事审判庭','审判监督庭','执行局',
       band === 'county' || band === 'city' ? '办公室' : '办公厅'];
-    if (key === 'proc') return ['民事检察','刑事检察','侦察'].map(function (x) { return x + (band === 'central' ? '厅' : '局'); })
-      .concat(band === 'central' ? '办公厅' : '办公室');
+    if (key === 'proc') return (band === 'central'
+      ? ['第一检察厅','第四检察厅','第六检察厅','办公厅']
+      : ['第一检察部','第四检察部','第六检察部','办公室']);
     /* 监察委员会6室（F6.3）：派驻纪检监察组挂驻各部门，不是监察委员会内设。 */
-    if (key === 'superv') return ['综合办公室','案件监督管理室','信访室','监督检察室','案件审理室','审查调查室'];
+    if (key === 'superv') return [band === 'central' ? '办公厅' : '办公室','案件监督管理室','信访室','监督检查室','案件审理室','审查调查室'];
     /* 民大3工委会+6专委会县/市/省/中央各级一致（F6.3）；只到工委/专委会
      * 主任副主任层作退休落点，不补内设梯队（wang 2026-12-23）。 */
     if (key === 'npc') return ['代表工作委员会','法制工作委员会','预算工作委员会',

@@ -1025,6 +1025,10 @@
       }
       if (payload.orgVerify && MC.verifyOrgAppointment)
         MC.verifyOrgAppointment(core, payload.orgVerify);
+      if (payload.orgRecommend && ST.svc.orgRoster &&
+          ST.svc.orgRoster.decideRecommend)
+        ST.svc.orgRoster.decideRecommend(core,
+          payload.orgRecommend.matterId);
       if (payload.teamFollowup && MC.createTeamFollowup &&
           !seatMismatch(origin) &&
           !(payload.teamFollowup.seatProfileId && core.seatProfileId &&

@@ -1265,8 +1265,8 @@
         title: org.mid + '长', duty: '负责' + org.mid, unit: org.mid };
       var innerStaff = [
         { name: person('innerDeputy'), title: '副' + innerTitle, duty: '协助分管业务把关' },
-        { name: person('staff1'), title: '一级科员', duty: '承办业务台账' },
-        { name: person('staff2'), title: '二级科员', duty: '核查与材料整理' }
+        { name: person('staff1'), title: '四级主任科员', duty: '承办业务台账' },
+        { name: person('staff2'), title: '科员', duty: '核查与材料整理' }
       ];
       return { sections: sections, innerStaff: innerStaff };
     }
@@ -1351,7 +1351,7 @@
         old.sections.forEach(function (x, i) {
           x.title = sec.sections[i].title; x.unit = sec.sections[i].unit;
         });
-        if (old.innerStaff[0]) old.innerStaff[0].title = sec.innerStaff[0].title;
+        old.innerStaff.forEach(function (m, i) { if (sec.innerStaff[i]) m.title = sec.innerStaff[i].title; });
       }
       return syncChiefWithSystem(old);
     }

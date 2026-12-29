@@ -36,26 +36,21 @@
     var gaopei = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
     if (gaopei) return { tier: 'chief', role: role, gaopei: true,
       label: '下级辖区干部提名', verb: '提名' };
-    /* 中央分层（2026-12-29 wang 修正）：5常委全盘提名；政议局
-     * 委员发起调动中央和地方副部级干部、列席副国级按本系统、
-     * 正部级按本单位、副部级
-     * 按分管内设发起调动，一律上政议局常委会讨论表决。组织部长
-     * 本职考察酝酿做方案（面板发起权同委员）。司长以下只推荐。 */
-    if (profile.band === 'central' || role === 'linjiang') {
+    /* 中央人事权（2026-12-29 wang 定版）：5常委决定非常委调动；
+     * 普通副国级（政议局委员、列席）无人事发起权，空缺事项里
+     * 只有建议/表态。部长按本单位、副部长按分管内设发起，
+     * 上政议局常委会表决。司长以下只推荐。临江书记在省内按
+     * 省委书记行使省级人事权，不走中央口径。 */
+    if (profile.band === 'central') {
       if (['chairman','premier','npcChair','superv','office'].indexOf(role) >= 0)
         return { tier: 'chief', role: role, scope: 'all',
           label: '提名经政议局常委会审议', verb: '提名' };
-      if (role === 'org')
-        return { tier: 'org-minister', role: role, scope: 'vice-minister',
-          label: '考察酝酿做方案', verb: '做方案' };
-      if (['vp1','vp2','vp3','vp4','prop','united','polaff','npcVice',
-           'linjiang'].indexOf(role) >= 0)
-        return { tier: 'chief', role: role, scope: 'vice-minister',
-          label: '发起调动副部级干部经政议局常委会审议', verb: '发起' };
-      if (['supervVice','govSecGen','police','court','proc','npcVice2',
-           'npcVice3','npcVice4'].indexOf(role) >= 0)
-        return { tier: 'chief', role: role, scope: 'system',
-          label: '本系统发起调动经政议局常委会审议', verb: '发起' };
+      if (['vp1','vp2','vp3','vp4','org','prop','united','polaff',
+           'npcVice','supervVice','govSecGen','police','court','proc',
+           'npcVice2','npcVice3','npcVice4'].indexOf(role) >= 0)
+        return { tier: 'local-deputy', role: role, scope: null,
+          label: '普通副国级无人事发起权，非常委调动由五常委决定',
+          verb: '建议' };
       if (kind === 'staff' || kind === 'clerk')
         return { tier: 'staff', role: role, label: '被选的人', verb: '表态' };
       if (kind === 'inner' || seat === 'inner-chief' ||
@@ -70,11 +65,11 @@
       return { tier: 'local-deputy', role: role,
         label: '分管口考察建议', verb: '建议' };
     }
-    /* 地方逐级推广（2026-12-29 wang）：五人小组发起调动本级
-     * 正副职级干部，其他常委只发起调动副职级干部；乡镇/街道
-     * 书记、镇长/主任、副书记正副股级，其他委员只副股级。
-     * 都只发起，上本级常委会（镇委会/街道工委）表决。组织/
-     * 纪委本职（做方案/廉政意见）保留在发起权之上。 */
+    /* 地方人事权限（2026-12-29 wang 定版）：五人小组自主决定
+     * 正职级及以下（县正科/市正处/省正厅/乡镇街道正股），跨到
+     * 上一级副职只能推荐上报上级审批；三人小组（书记、政府
+     * 正职、专职副书记）额外调整其他常委分工；其他常委只调换/
+     * 免职副职级干部。组织/纪委本职（做方案/廉政意见）保留。 */
     var localBand = profile.band || '';
     var deputyRank = { province: '副厅', city: '副处', county: '副科',
       town: '副股', street: '副股' }[localBand] || null;
@@ -88,10 +83,15 @@
       return { tier: 'discipline', role: role, scope: 'all',
         label: '廉政意见卡任命', verb: '出具意见' };
     if (seat === 'party-chief' || seat === 'gov-chief' ||
-        ['secretary', 'head', 'chairman', 'premier', 'deputySec']
-          .indexOf(role) >= 0)
-      return { tier: 'chief', role: role, scope: 'all',
-        label: '发起调动经' + (localBand === 'town' ? '镇委会'
+        ['secretary', 'head', 'chairman', 'premier', 'deputySec',
+         'linjiang'].indexOf(role) >= 0)
+      return { tier: 'chief', role: role, scope: 'all', three: true,
+        ceilRank: { province: '正厅', city: '正处', county: '正科',
+          town: '正股', street: '正股' }[localBand] || null,
+        aboveRank: { province: '副部', city: '副厅', county: '副处',
+          town: '副科', street: '副科' }[localBand] || null,
+        label: '三人小组：自主决定正职级及以下、推荐上一级副职、' +
+          '调整其他常委分工，经' + (localBand === 'town' ? '镇委会'
           : localBand === 'street' ? '街道工委' : '常委会') + '审议',
         verb: '发起' };
     if (deputyRank && (profile.standing || seat === 'standing-member' ||
@@ -99,7 +99,7 @@
           .indexOf(role) >= 0)))
       return { tier: 'chief', role: role, scope: 'deputy-rank',
         rankLevel: deputyRank,
-        label: '发起调动' + deputyRank + '级干部经' +
+        label: '调换/免职' + deputyRank + '级干部经' +
           (localBand === 'town' ? '镇委会'
             : localBand === 'street' ? '街道工委' : '常委会') + '审议',
         verb: '发起' };
