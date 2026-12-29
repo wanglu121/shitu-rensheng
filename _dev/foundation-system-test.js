@@ -72,15 +72,16 @@ for (const [ix, band] of bands.entries()) {
 assert.equal(C.sysPosts('county',4).filter(e=>(e.hats||[]).includes('老干部股股长')).length,1);
 assert.equal(C.sysPosts('central',9).filter(e=>(e.hats||[]).includes('老干部局局长')).length,1);
 assert.equal(C.sysPosts('province',9).filter(e=>e.highConfig).length,2);
-/* 电网/烟草负责人＋副手两档（F6.4，2026-12-23 wang 裁定）：副手低正职一档
+/* 电网/烟草正职＋副手两档（F6.4，2026-12-23 wang 裁定）：副手低正职一档
  * 保连贯（县 lv3/lv4、市 lv5/lv6、省 lv7/lv8、中央 lv9/lv10），供电副职
- * 称副总经理；不设内设、入职池排除科员直入。 */
+ * 称副总经理；正职烟草称局长、电网称总经理（2026-12-29 wang 确认口径）；
+ * 不设内设、入职池排除科员直入。 */
 for (const [ix, band] of bands.entries()) {
   const dlv = ix * 2 + 3;
   const dep = C.sysPosts(band, dlv).filter(e=>I.leaderOnly(e.dept));
   const chief = C.sysPosts(band, dlv + 1).filter(e=>I.leaderOnly(e.dept));
   assert.deepEqual(dep.map(e=>e.title+'/'+e.kind).sort(), ['副局长/deputy','副总经理/deputy'], band+' 副手席');
-  assert.deepEqual(chief.map(e=>e.title+'/'+e.kind).sort(), ['局长/chief','负责人/chief'].sort(), band+' 正职席');
+  assert.deepEqual(chief.map(e=>e.title+'/'+e.kind).sort(), ['局长/chief','总经理/chief'].sort(), band+' 正职席');
   assert.ok(!I.pool(band, false).some(n=>I.leaderOnly(n)), band+' 入职池不含电网/烟草');
 }
 
