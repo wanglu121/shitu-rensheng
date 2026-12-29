@@ -18,7 +18,8 @@
     var month = Math.max(1, core.month || 1);
     var openMeetings = I.openMatters(core).filter(function (m) {
       return MC.isMeetingMatter(m) && m.seatProfileId === profile.id &&
-        m.createdMonth >= month - 0 && !m.required;
+        m.createdMonth >= month - 0 && !m.required &&
+        !(m.meeting && m.meeting.quotaExempt);
     });
     var need = quota.meetings - openMeetings.length;
     if (need <= 0) return [];
@@ -36,24 +37,67 @@
         (fvSurplus >= 0 ? '+' : '') + fvSurplus.toFixed(1) +
         '亿元、债务率' + Math.round(fv.debtRatio) + '%。'
       : '';
-    var topics = [
-      { key: 'quota-fiscal', domain: 'fiscal', title: '本月财政盘子与支出排序',
-        body: fiscalText + '各口子报来的支出排不下，先保工资运转还是先保项目进度，会上要定排序。' },
-      { key: 'quota-project', domain: 'project', title: '在建项目进度与投入安排',
-        body: fiscalText + '在建项目月投入与进度对不上，续投、缩规模还是分期，会上要定。' },
-      { key: 'quota-cadre', domain: 'personnel', title: '干部队伍与空缺补齐安排',
-        body: '空缺岗位与后备人选名单摆在桌上，补齐顺序与考察安排会上要定。' },
-      { key: 'quota-stability', domain: 'stability', title: '信访稳定与风险排查',
-        body: '积案与风险点逐项过，包案分工与化解时限会上要定。' },
-      { key: 'quota-inspect', domain: 'discipline', title: '督查整改与问责尺度',
-        body: '督查发现的问题逐项过，整改时限与问责尺度会上要定。' },
-      { key: 'quota-livelihood', domain: 'livelihood', title: '群众诉求集中事项办理',
-        body: '近期群众诉求集中的事项逐项过，办结时限与责任分工会上要定。' },
-      { key: 'quota-safety', domain: 'emergency', title: '安全生产与风险隐患排查',
-        body: '风险隐患清单逐项过，停产整改与督办分工会上要定。' },
-      { key: 'quota-reform', domain: 'reform', title: '重点改革任务推进节点',
-        body: '重点改革任务节点逐项过，牵头分工与验收口径会上要定。' }
-    ];
+    /* 会议议题真状态优先（此前定额会议全是静态议题轮转，项目
+     * 异常、空缺、债务压力摆在面板上，会议却议通用题）：项目
+     * 触发（新立项/异常/里程碑/验收）> 人事空缺 > 财政压力，
+     * 无真议题才轮转静态池。同实体议题记账不连月复演。 */
+    var stateTopics = [];
+    core.meetingTopicEntities = core.meetingTopicEntities || {};
+    function topicSeen(key) {
+      var m0 = core.meetingTopicEntities[key];
+      return m0 && month - m0 < 3;
+    }
+    var meetProjects = (MC.projectsForProfile
+      ? MC.projectsForProfile(core, profile) : (core.projects || []))
+      .filter(function (x) { return x && x.name; });
+    meetProjects.sort(function (a, b) {
+      var ta = MC.projectStateTrigger ? MC.projectStateTrigger(a, month) : null;
+      var tb = MC.projectStateTrigger ? MC.projectStateTrigger(b, month) : null;
+      return (tb ? 1 : 0) - (ta ? 1 : 0) ||
+        ((b.risk || 0) + (b.debt || 0)) - ((a.risk || 0) + (a.debt || 0));
+    });
+    meetProjects.forEach(function (proj) {
+      var trig = MC.projectStateTrigger
+        ? MC.projectStateTrigger(proj, month) : null;
+      if (!trig || topicSeen('project|' + proj.id + '|' + trig)) return;
+      var trigText = { 'new-project': '新立项投入与节点安排',
+        anomaly: '异常处置与续投安排', acceptance: '建成验收与运营安排',
+        failed: '烂尾清算与责任核验' }[trig] ||
+        ('到达' + trig.replace('milestone-', '') + '%节点后的投入安排');
+      stateTopics.push({ key: 'state-project-' + proj.id,
+        domain: 'project', meeting: 'gov',
+        title: proj.name + trigText,
+        body: fiscalText + proj.name + '进度' +
+          Math.round(proj.progress || 0) + '%、质量' +
+          Math.round(proj.quality || 0) + '、债务指数' +
+          Math.round(proj.debt || 0) + '、风险' +
+          Math.round(proj.risk || 0) + '、支持' +
+          Math.round(proj.support || 0) +
+          '。续投、缩规模还是停缓，会上表决后按结果落项目账。',
+        entityType: 'project', entityId: proj.id, trigger: trig,
+        risk: Math.max(50, Math.min(90, proj.risk || 60)) });
+    });
+    var orgSt = MC.orgState ? MC.orgState(core) : (core.org || {});
+    var vacQ = orgSt.agendaQueue && orgSt.agendaQueue.vacancy;
+    if (vacQ && vacQ.post && !topicSeen('vacancy|' + vacQ.post))
+      stateTopics.push({ key: 'state-vacancy', domain: 'personnel',
+        meeting: 'party', title: vacQ.post + '空缺补齐安排',
+        body: vacQ.post + '空缺待补，考察与补齐顺序会上定；' +
+          '具体人选表决走人事议题挂会，不在此件预定人选。',
+        entityType: 'vacancy', entityId: vacQ.post, risk: 58 });
+    if (fv && ((fv.debtRatio || 0) >= 90 ||
+        (fvSurplus != null && fvSurplus < 0)) &&
+        !topicSeen('fiscal-stress'))
+      stateTopics.push({ key: 'state-fiscal-stress', domain: 'fiscal',
+        meeting: 'gov', title: '债务与月结余压力处置',
+        body: fiscalText + '债务率与月结余已到压力区，压支出、缓项目' +
+          '还是置换债务，会上表决后按结果入财政账。',
+        entityType: 'fiscal', entityId: 'fiscal-stress', risk: 78 });
+    /* 会议议题只来自政策/项目链条上游就绪实体（调研起草征求
+     * 意见后审议、论证后立项、建成后验收、发布后督查），
+     * 不再按来文类型模板凭空生成。 */
+    if (MC.advanceChains) MC.advanceChains(core, profile, state, quota);
+    var chainTopics = MC.chainMeetingTopics ? MC.chainMeetingTopics(core, profile) : [];
     var created = [];
     /* 高配两场会议上下级各一场（兼职双重身份）：第一场上级
      * 班子会议（team），第二场下级班子会议（line）。 */
@@ -87,33 +131,21 @@
       /* 班子定额会议议题从该层级议题池轮换（议题真分化，不再
        * 四个通用议题打转）；党委/政府侧按议题本身。中央部委
        * 负责人走中央部门会议议题池（本部办公会尺度）。 */
-      if (I.meetingTopicsFor && I.teamKind &&
-          (isTeam || centralDept)) {
-        var pool = I.meetingTopicsFor(gaopei
-          ? (gaopeiUpper ? gaopei.upperBand : gaopei.lowerBand)
-          : centralDept ? 'central-dept'
-          : I.teamKind(profile));
-        var sidePool = centralDept ? pool
-          : pool.filter(function (t) {
-            return t.meeting === meetingSide;
-          });
-        var picked = pickTopic(sidePool,
-          centralDept ? 'dept' : meetingSide);
-        if (picked) {
-          /* 财政盘子数字只进财政/项目议题，人事督查等议题
-           * 前缀一串余额数字是套模板。 */
-          var withFiscal = picked.domain === 'fiscal' ||
-            picked.domain === 'project';
-          topic = { key: picked.key, domain: picked.domain,
-            title: picked.title,
-            body: (withFiscal ? fiscalText : '') +
-              picked.body.replace(/\{head\}/g,
-                profile.title || '主官') };
-        }
+      if (stateTopics.length) {
+        var st0 = stateTopics.shift();
+        topic = { key: st0.key, domain: st0.domain, title: st0.title,
+          body: st0.body, entityType: st0.entityType,
+          entityId: st0.entityId, trigger: st0.trigger || null,
+          risk: st0.risk, sourceKind: 'state-' + st0.entityType };
+        meetingSide = st0.meeting || meetingSide;
+        core.meetingTopicEntities[st0.entityType + '|' + st0.entityId +
+          (st0.trigger ? '|' + st0.trigger : '')] = month;
       }
-      if (!topic) {
-        topic = pickTopic(topics, 'generic');
+      if (!topic && chainTopics.length) {
+        topic = chainTopics.shift();
+        meetingSide = topic.meeting || meetingSide;
       }
+      if (!topic) continue; /* 无上游就绪议题不开凭空会议 */
       var name = gaopei ? (gaopeiUpper ? gaopei.upperMeeting
           : gaopei.lowerMeeting) + '会议'
         : isTeam && I.meetingNameFor
@@ -130,7 +162,16 @@
         meeting: { name: name, unit: !isTeam,
           topic: { key: topic.key + '-' + month, title: topic.title,
             domain: topic.domain, meeting: meetingSide,
-            risk: 55, quality: 0, proposerRole: 'org' } },
+            risk: topic.risk || 55, quality: 0,
+            proposerRole: topic.domain === 'personnel' ? 'org' : null,
+            entityType: topic.entityType || null,
+            entityId: topic.entityId || null,
+            trigger: topic.trigger || null,
+            sourceKind: topic.sourceKind || null,
+            chainId: topic.chainId || null,
+            chainKind: topic.chainKind || null,
+            chainStage: topic.chainStage || null } },
+        projectId: topic.entityType === 'project' ? topic.entityId : null,
         seatProfileId: profile.id, seatProfile: I.clone(profile),
         seedLine: profile.line, topic: topic.title,
         /* 班子定额会议是班子身份，负责人办公会与高配下级会议
@@ -147,8 +188,23 @@
         weight: 1, urgency: 70, impact: 60,
         deadlineMonth: month + 1,
         resources: { attention: 1 }, attentionCost: 1,
-        options: (I.teamOptions ? I.teamOptions('meeting',
-          { object: topic.title, domain: topic.domain, tier: quota.tier }) : [
+        options: (function () {
+          var baseOpts = I.teamOptions ? I.teamOptions('meeting',
+            { object: topic.title, domain: topic.domain, tier: quota.tier })
+            : null;
+          if (baseOpts && topic.entityType === 'project') {
+            var pfx = { robust: { progress: 3, quality: 4, support: 3, debt: 1, risk: -3 },
+              aggressive: { progress: 7, quality: -4, support: -5, debt: 6, risk: 6 },
+              harmonious: { progress: 1, quality: 3, support: 4, debt: -2, risk: -1 },
+              delay: null };
+            baseOpts.forEach(function (o) {
+              if (pfx[o.strategy])
+                o.projectVoteEffect = Object.assign(
+                  { id: topic.entityId }, pfx[o.strategy]);
+            });
+          }
+          return baseOpts;
+        })() || [
           { label: '会前沟通后上会', strategy: 'robust',
             effects: { perf: 86, trust: 1, team: 1, rep: 1, risk: -2 } },
           { label: '直接上会表决', strategy: 'aggressive',
@@ -157,7 +213,7 @@
             effects: { perf: 80, trust: 1, team: 2, rep: 0, risk: -1 } },
           { label: '暂缓上会补材料', strategy: 'delay',
             effects: { perf: 50, trust: -2, team: 0, rep: -2, risk: 4 } }
-        ])
+        ]
       });
       created.push(matter);
     }
@@ -442,6 +498,7 @@
       /* 会议定额封顶（负责人1/班子2/副国及以上4/科员0），必办与人事挂会豁免；
        * 最后一遍 allowCategoryOverflow 时放行保满箱。 */
       if (MC.isMeetingMatter(m) && !m.required && !allowCategoryOverflow &&
+          !(m.meeting && m.meeting.quotaExempt) &&
           selectedMeetings >= quotaSpec.meetings) return false;
       /* 同月选项组全同只进一件（2026-12-21 wang：点开几件选项
        * 一字不差）。供给侧已跳过同组续扫；只有候选池确实耗尽、
@@ -463,7 +520,7 @@
       if (isReturn && !allowReturn && selectedReturns >= returnCap) return false;
       if (isCross && !allowCross && selectedCross >= 1) return false;
       selected.push(m);
-      if (MC.isMeetingMatter(m)) selectedMeetings += 1;
+      if (MC.isMeetingMatter(m) && !(m.meeting && m.meeting.quotaExempt)) selectedMeetings += 1;
       selectedCategory[mCategory] = (selectedCategory[mCategory] || 0) + 1;
       if (ogKey) selectedOptionGroups[ogKey] = true;
       if (objKey) selectedObjectKeys[objKey] = true;
@@ -634,7 +691,8 @@
       handledMatterIds: preservedAgenda ? preservedAgenda.handledMatterIds : [],
       /* 会议分区计数真源：事件/会议子 tab 待处理数由此派生。 */
       meetingTotal: selected.filter(function (m) {
-        return MC.isMeetingMatter(m); }).length,
+        return MC.isMeetingMatter(m) &&
+          !(m.meeting && m.meeting.quotaExempt); }).length,
       meetingHandledIds: preservedAgenda ?
         preservedAgenda.meetingHandledIds.filter(function (id) {
           return selected.some(function (m) { return m.id === id; });
@@ -1295,6 +1353,18 @@
                 ? '，首投约' + (ia.first / ia.surplusAt).toFixed(1) +
                   '个月结余'
                 : '，月结余为负需举债或分期') + '）';
+          }
+          /* 扣/入盘标注与家业标注上屏金额与定案入账同数，
+           * 玩家选前能对上财政/家业面板。 */
+          if (pe && pe.fiscalAbs && pe.fiscalAbs.amountWan) {
+            text += '（' + (pe.fiscalAbs.amountWan > 0 ? '扣' : '入') +
+              (pe.fiscalAbs.base || '盘子') +
+              Math.abs(pe.fiscalAbs.amountWan) + '万元）';
+          }
+          if (pe && pe.household && pe.household.amountYuan) {
+            text += '（家业' + (pe.household.kind === 'spend' ? '支出'
+              : pe.household.kind === 'illegal' ? '礼金' : '收入') +
+              (pe.household.amountYuan / 10000) + '万元）';
           }
           return { tier: o.strategy === 'robust' ? 'great' : o.strategy === 'delay' ? 'poor' : 'good',
             text: text, decide: o.strategy, d: {}, core2Option: o };

@@ -1000,9 +1000,39 @@ matters: [], projects: []
       }
     }
     if (e.project && MC.syncProjectMatter) MC.syncProjectMatter(core, e.project.id);
-    if (result.ok && option && option.panelEffect && MC.queuePanelEffect)
+    /* 财政/家业入账延后口径（2026-12-29 双向审计）：会议事项与
+     * 待授权大事在定案时不先扣钱——表决缓议/否决、授权未过时钱
+     * 已扣是假账。会议由 resolveTeamMeeting/resolveUnitMeeting
+     * 按 outcome 缩放入队，授权由 decideAuthorization 按结果
+     * 入队；matter._panelDeferred 标记本次定案已延后。 */
+    var deferPanel = matter && ((matter.meeting && matter.meeting.topic) ||
+      matter._panelDeferred);
+    if (result.ok && option && option.panelEffect && MC.queuePanelEffect &&
+        !deferPanel)
       MC.queuePanelEffect(core, matter, option);
+    /* 人物好感/辖区增速写回与面板账同延后口径（会议/授权
+     * 未定不先动人动辖区）；场景件定案即写回名册真源。 */
+    if (result.ok && option && MC.applyLinkEffects && !deferPanel &&
+        (option.favorEffects || option.jurisdictionEffect))
+      MC.applyLinkEffects(core, matter, option);
     return result.ok ? option : null;
+  };
+  /* 会议项目议题回写：选项 projectVoteEffect 只在表决通过后按
+   * adopted 全额/modified 六成落项目账，缓议否决不动项目。 */
+  MC.applyProjectVoteEffect = function (core, matter, option, outcome) {
+    var fx = option && option.projectVoteEffect;
+    var factor = outcome === 'adopted' ? 1 : outcome === 'modified' ? 0.6 : 0;
+    if (!fx || !factor) return null;
+    var p = I.project(core, fx.id || (matter && matter.projectId));
+    if (!p) return null;
+    ['progress','quality','cost','debt','legitimacy','support','political','demand','risk','momentum']
+      .forEach(function (k) {
+        if (typeof fx[k] === 'number')
+          p[k] = I.clamp((p[k] || 0) + fx[k] * factor, 0,
+            k === 'cost' || k === 'debt' ? 200 : 100);
+      });
+    if (MC.syncProjectMatter) MC.syncProjectMatter(core, p.id);
+    return p;
   };
   MC.resolveMatter = function (core, matterOrId, option) {
     var matter = typeof matterOrId === 'string' ? MC.findMatter(core, matterOrId) : matterOrId;
@@ -1034,6 +1064,11 @@ matters: [], projects: []
         orgResult.foreshadow = MC.foreshadowSince(core, foreSnap, matter.id);
       return orgResult;
     }
+    /* 待授权大事财政/家业账延后到 decideAuthorization 按结果入账，
+     * 不在定案时先扣（授权否决/缓议不扣钱）。 */
+    matter._panelDeferred = !!(((option.effects &&
+      option.effects.requiresAuthorization) || matter.weight >= 3) &&
+      option.strategy !== 'delay' && !matter.followUpPending);
     MC.applyEffects(core, matter, option);
     if (option.teamEffects && MC.applyTeamEffects) MC.applyTeamEffects(core, matter, option);
     if (MC.afterChannelResolve) MC.afterChannelResolve(core, matter, option);
@@ -1108,6 +1143,17 @@ matters: [], projects: []
         payload: { transitionMatterId: matter.id, to: 'closed',
           resultLog: { outcome: 'personally-decided', label: '亲自定案后办结',
             detail: '承办单位按定案口径办结，结果转入简报备查。' } } });
+    }
+    /* 延后账兜底：未进授权程序的分支（核验/强推/普通）照常入账，
+     * 进了授权的等 decideAuthorization 按批准结果缩放入账。 */
+    if (matter._panelDeferred &&
+        matter.status !== 'awaiting_authorization') {
+      matter._panelDeferred = false;
+      if (option.panelEffect && MC.queuePanelEffect)
+        MC.queuePanelEffect(core, matter, option);
+      if (MC.applyLinkEffects &&
+          (option.favorEffects || option.jurisdictionEffect))
+        MC.applyLinkEffects(core, matter, option);
     }
     /* 必办轻版（2026-12-21）：恶化派生的必办只能亲自定案，
      * 定案后解除堵门；每件全生涯只派生一次。 */
@@ -1240,6 +1286,34 @@ matters: [], projects: []
     auth.decidedMonth = Math.max(1, core.month || 1);
     auth.scopeFactor = result === 'modified' ? 0.6 : result === 'adopted' ? 1 : 0;
     matter.scopeFactor = auth.scopeFactor;
+    /* 延后的财政/家业账按授权结果入账：批准全额、修改后六成、
+     * 缓议/否决不扣。选项按定案 label 从 matter.options 找回。 */
+    if (matter._panelDeferred) {
+      matter._panelDeferred = false;
+      var chosenOpt = (matter.options || []).filter(function (o) {
+        return matter.choice && o.label === matter.choice.label;
+      })[0];
+      if (chosenOpt && MC.queuePanelEffectScaled)
+        MC.queuePanelEffectScaled(core, matter, chosenOpt,
+          auth.scopeFactor);
+      /* 好感/辖区账同按授权结果缩放（缓议/否决不写）。 */
+      if (chosenOpt && MC.applyLinkEffects && auth.scopeFactor > 0 &&
+          (chosenOpt.favorEffects || chosenOpt.jurisdictionEffect)) {
+        var scaledOpt = { label: chosenOpt.label,
+          favorEffects: (chosenOpt.favorEffects || []).map(
+            function (fe) {
+              return { person: fe.person,
+                delta: Math.round(fe.delta * auth.scopeFactor) };
+            }).filter(function (fe) { return fe.delta; }),
+          jurisdictionEffect: chosenOpt.jurisdictionEffect ? {
+            jurId: chosenOpt.jurisdictionEffect.jurId,
+            jurName: chosenOpt.jurisdictionEffect.jurName,
+            rosterKey: chosenOpt.jurisdictionEffect.rosterKey,
+            deltaGrowth: chosenOpt.jurisdictionEffect.deltaGrowth *
+              auth.scopeFactor } : null };
+        MC.applyLinkEffects(core, matter, scaledOpt);
+      }
+    }
     if (result === 'adopted' || result === 'modified') {
       MC.transition(core, matter, 'implementing', result === 'modified' ? '会议修改通过，范围收缩后实施' : '会议批准实施');
       MC.scheduleConsequence(core, { originMatterId: matter.id, kind: 'verification',

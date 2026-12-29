@@ -3369,7 +3369,7 @@
       (isSupervOrgan && /(主任|书记)$/.test(title) && !/副主任$|副书记$/.test(title)));
     var isSystemChief = isSecretary || isGovChief || isNpcChief ||
       isCourtChief || isProcChief || isSupervChief || isTerritorialDisc;
-    var concurrentChief = /兼[^兼]*(局长|部长|厅长|主任|院长|检察长|审计长|负责人|书记)$/.test(title) &&
+    var concurrentChief = /兼[^兼]*(局长|部长|厅长|主任|院长|检察长|审计长|总经理|负责人|书记)$/.test(title) &&
       !isSystemChief;
     var isOwnChief = !!highConfig || (!isSystemChief && (concurrentChief ||
       ((post.kind === 'chief' || post.kind === 'chair') && !isSystemOrgan) ||
@@ -3566,7 +3566,7 @@
     /* 部门一把手副手：兼任部门（副市长兼公安局长等）按兼任单位称谓，
      * 不拿政府名册的副局长凑数。 */
     if ((isOwnChief || isCourtChief || isProcChief) && roster && roster.deputies) {
-      var conc = title.match(/兼(.+?)(局长|部长|厅长|主任|院长|检察长|审计长|负责人|书记)$/);
+      var conc = title.match(/兼(.+?)(局长|部长|厅长|主任|院长|检察长|审计长|总经理|负责人|书记)$/);
       var unit = !conc || dept.slice(-conc[1].length) === conc[1] ? dept
         : conc[1] === '政法委'
           ? (/政法委员会$/.test(dept) ? dept
@@ -3576,6 +3576,7 @@
         : /部长$/.test(title) ? '部长' : /厅长$/.test(title) ? '厅长'
         : /局长$/.test(title) ? '局长' : /院长$/.test(title) ? '院长'
         : /检察长$/.test(title) ? '检察长' : /审计长$/.test(title) ? '审计长'
+        : /总经理$/.test(title) ? '总经理'
         : /负责人$/.test(title) ? '负责人'
         : /书记$/.test(title) ? '书记'
         : /所长$/.test(title) ? '所长' : /队长$/.test(title) ? '队长'
@@ -3965,9 +3966,16 @@
     }
     kvRow(calYear(S.date.y) + ' 年（进行中）',
       pd.count ? Math.round(y.score) + ' · ' + bandTxt(y.band) : '尚未记账');
+    /* 考核名次（panel.assessmentView：绩效+辖区指标对同级排名，
+     * 事件定案与指标变化真挪名次；历年名次定档时落 perfLog）。 */
+    var assess = ST.svc.panel && ST.svc.panel.assessmentView
+      ? ST.svc.panel.assessmentView(S) : null;
+    if (assess && pd.count)
+      kvRow('同级考核名次', assess.label + ' · ' + assess.tier);
     var log = (S.perfLog || []).slice().reverse().slice(0, 2);
     if (log.length) log.forEach(function (x) {
-      kvRow(calYear(x.year) + ' 年', Math.round(x.score) + ' · ' + bandTxt(x.band));
+      kvRow(calYear(x.year) + ' 年', Math.round(x.score) + ' · ' + bandTxt(x.band) +
+        (x.rank ? ' · 第' + x.rank + '/' + (x.peers || '') + '名' : ''));
     });
     else kvRow('历年记录', '自第一个年度结算起沉淀');
     card.addEventListener('click', function () { perfModal(); });
@@ -4949,7 +4957,7 @@
       (highConfig && highConfig.seat === 'standing') ||
       (playerMember && (playerMember.standing || playerMember.bureau)));
     /* 兼任正职后缀：常务副市长这类兼任副职不在此列，不能误判主官。 */
-    var concurrent = title.match(/兼(.*?)(县委书记|市委书记|省委书记|政法委书记|纪委书记|局长|部长|厅长|主任|院长|检察长|审计长|负责人)$/);
+    var concurrent = title.match(/兼(.*?)(县委书记|市委书记|省委书记|政法委书记|纪委书记|局长|部长|厅长|主任|院长|检察长|审计长|总经理|负责人)$/);
     if (concurrent && /副$/.test(concurrent[1])) concurrent = null;
     var isChief = post.kind === 'chief' || post.kind === 'chair' || !!concurrent;
     var isInner = profile.seat === 'inner-chief' ||
@@ -5307,9 +5315,11 @@
         row.appendChild(b);
       });
       sh.body.appendChild(row);
-      if (view.initiatedThisMonth)
-        sh.body.appendChild(h('p', 'org-action-note',
-          '本月已发起 · 主动发起人事一个月只能一次，下月可再发起'));
+      sh.body.appendChild(h('p', 'org-action-note',
+        view.initiatedRemaining > 0
+          ? '本月还可主动发起人事 ' + view.initiatedRemaining + ' 次'
+          : '本月主动发起人事已达上限（每月 ' + view.initiateLimit +
+            ' 次），下月可再发起'));
     }
     function drawTargets(act) {
       var OR2 = ST.svc.orgRoster;
@@ -5569,6 +5579,12 @@
         (f && isNum(f.monthSurplus) && f.monthSurplus > 0
           ? '（月结余 ' + (monthly / f.monthSurplus).toFixed(1)
             .replace(/\.0$/, '') + ' 倍）' : ''));
+      if (isNum(pr.investedSoFar) && isNum(total) && total > 0)
+        meta.push('已投 ' + fmtYi(pr.investedSoFar) + ' 亿元');
+      if (isNum(pr.recoveredSoFar) && pr.recoveredSoFar > 0)
+        meta.push('已回收 ' + fmtYi(pr.recoveredSoFar) + ' 亿元');
+      if (isNum(pr.paybackYears) && pr.paybackYears > 0)
+        meta.push('回收期约 ' + pr.paybackYears + ' 年');
       if (isNum(pr.months) && pr.months > 0)
         meta.push('已建设 ' + Math.round(pr.months) + ' 个月');
       if (isNum(pr.responsibility))
@@ -5639,6 +5655,38 @@
   }
   /* 地方页三种口径：full 全盘（常委/政府正副职/五人小组）、
    * town 乡镇街道盘子、slice 部门正副职本条线切片。 */
+  /* 本单位统筹盘子卡：事件正文 {盘子}/{股室盘子}/{分管盘子} 与
+   * 扣/入盘标注的真值出处，玩家能在面板上对数（此前盘子只在
+   * 事件文本里出现，面板无此数）。读 panel.deptPoolView。 */
+  function deptPoolCard() {
+    var PN = ST.svc.panel;
+    if (!PN || !PN.deptPoolView || !S.panels) return null;
+    var pool = null;
+    try {
+      pool = PN.deptPoolView(S,
+        (S.core2 && S.core2.seatProfile) || null);
+    } catch (e) { pool = null; }
+    if (!pool || !isNum(pool.poolWan)) return null;
+    var card = h('div', 'local-fiscal');
+    card.appendChild(h('div', 'fiscal-hd', '本单位统筹盘子'));
+    var grid = h('div', 'fiscal-grid');
+    [['统筹盘子', pool.poolWan], ['股室盘子', pool.sectionWan],
+     ['分管盘子', pool.portfolioWan],
+     ['本年已用', pool.spentWan], ['盘子剩余', pool.remainingWan]]
+      .filter(function (c) { return isNum(c[1]); })
+      .forEach(function (c) {
+      var cell = h('div', 'fiscal-cell');
+      cell.appendChild(h('div', 'fiscal-cell-k', c[0]));
+      var v = h('div', 'fiscal-cell-v');
+      v.appendChild(document.createTextNode(
+        Math.round(c[1]).toLocaleString('zh-CN')));
+      v.appendChild(h('small', null, ' 万元'));
+      cell.appendChild(v);
+      grid.appendChild(cell);
+    });
+    card.appendChild(grid);
+    return card;
+  }
   function localPlaceCard(view, mode) {
     var card = h('div', 'local-inner-plain');
     var f = fiscalData();
@@ -5686,6 +5734,8 @@
         card.appendChild(h('p', 'local-note',
           '本条线暂无单独盘子数据，先看本单位简卡。'));
       }
+      var poolCard = deptPoolCard();
+      if (poolCard) card.appendChild(poolCard);
       card.appendChild(unitBriefEl(view));
       var sliceProj = projectsEl(f, false);
       if (sliceProj) card.appendChild(sliceProj);
@@ -5988,6 +6038,9 @@
       var secs = [];
       if (P.five) {
         secs.push(['全地区名册', orgRosterTab(view)]);
+        if (view.localViceMinisters && view.localViceMinisters.length)
+          secs.push(['地方副部级干部',
+            orgPersonList(view, view.localViceMinisters)]);
         secs.push(['候选人池', orgCandidateTab(view)]);
         return secs;
       }
@@ -6038,6 +6091,14 @@
             : '常委会班子', orgPersonList(view, sysTeam('committee'))]);
         if (P.govMember)
           secs.push(['政府班子', orgPersonList(view, sysTeam('gov'))]);
+        if (P.centralBureau && view.centralViceMinisters &&
+            view.centralViceMinisters.length)
+          secs.push(['中央副部级干部',
+            orgPersonList(view, view.centralViceMinisters)]);
+        if (P.centralBureau && view.localViceMinisters &&
+            view.localViceMinisters.length)
+          secs.push(['地方副部级干部',
+            orgPersonList(view, view.localViceMinisters)]);
         if (view.managedUnits.length)
           secs.push(['我分管的部门', orgUnitList(view, view.managedUnits)]);
         else if (view.ownUnit && !P.govMember) {

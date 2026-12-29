@@ -81,6 +81,27 @@
 
   function rng(s, stream) { return ST.svc.rng.stream(s, stream || 'family'); }
 
+  /* 家业付款与面板总现金同口径（干净+非法所得可支用，动黑钱进
+   * 未申报池）；此前只认 s.money，面板有钱家庭维护却判手头不够。
+   * 流水与累计支出在此一并记，家业面板能对上账。 */
+  function haveCash(s) {
+    return ST.svc.asset && ST.svc.asset.totalCash
+      ? ST.svc.asset.totalCash(s) : Math.max(0, s.money || 0);
+  }
+  function payFamily(s, cost, note) {
+    if (!(cost > 0)) return true;
+    if (ST.svc.asset && ST.svc.asset.payCash) {
+      if (!ST.svc.asset.payCash(s, cost)) return false;
+    } else {
+      if ((s.money || 0) < cost) return false;
+      s.money = (s.money || 0) - cost;
+    }
+    if (ST.svc.asset && ST.svc.asset.spend) ST.svc.asset.spend(s, cost);
+    if (ST.svc.asset && ST.svc.asset.log)
+      ST.svc.asset.log(s, 'family', -cost, note || '家庭支出');
+    return true;
+  }
+
   /* 每月只有一次维护（2026-11-16）：单槽记档，换月自动作废。
    * 要孩子（child）是独立的家庭决定，另记一格、不占这个槽。 */
   function monthTag(s) { return s.date.y + '-' + s.date.m; }
@@ -195,7 +216,7 @@
     if (!def) return { ok: false, msg: '没有这件事。' };
     if (!f.married && !f.courting) return { ok: false, msg: '还没有在接触的人。' };
     if (!maintLeft(f, s)) return { ok: false, msg: '这个月已经维护过一次家庭关系了，下月再选。' };
-    if ((s.money || 0) < def.cost) return { ok: false, msg: '手头不够（要 ' + (def.cost / 10000).toFixed(2) + ' 万元）。' };
+    if (haveCash(s) < def.cost) return { ok: false, msg: '手头不够（要 ' + (def.cost / 10000).toFixed(2) + ' 万元）。' };
     var r = rng(s, 'famact:' + key);
     var add = def.love[0] + Math.floor(r.next() * (def.love[1] - def.love[0] + 1));
     /* 性格只缓和正向的维护；「冷淡全家」是负向选择，不吃性格加成 */
@@ -204,8 +225,8 @@
       if (tr && tr.loveDrift > 0) add += 1;
       if (tr && tr.loveDrift < 0) add = Math.max(1, add - 1);
     }
-    s.money = (s.money || 0) - def.cost;
-    if (def.cost > 0 && ST.svc.asset && ST.svc.asset.spend) ST.svc.asset.spend(s, def.cost);
+    if (!payFamily(s, def.cost, '家庭维护·' + def.name))
+      return { ok: false, msg: '手头不够（要 ' + (def.cost / 10000).toFixed(2) + ' 万元）。' };
     f.love = Math.max(0, Math.min(100, Math.round((f.love || 0) + add)));
     maintUse(f, s);
     return { ok: true, add: add, love: f.love, cost: def.cost, name: def.name };
@@ -294,7 +315,7 @@
       return { key: 'gap', msg: '上次添丁后至少间隔一年再考虑下一个孩子，还需 ' +
         (F.CHILD_GAP_MONTHS - monthsBetween(f.childAt, s.date)) + ' 个月。' };
     var cost = F.childPreview(s).cost;
-    if ((s.money || 0) < cost)
+    if (haveCash(s) < cost)
       return { key: 'money', msg: '先准备好添丁的一次性开支（' + cost + ' 元），再一起商量。' };
     return null;
   };
@@ -306,13 +327,12 @@
     var preview = F.childPreview(s), birth = preview.birth;
     /* 养育是一笔长期开销：这里只记一次性，年度再有零星支出 */
     var cost = preview.cost;
-    if ((s.money || 0) < cost) return null;
+    if (haveCash(s) < cost) return null;
+    if (!payFamily(s, cost, '添丁一次性开支')) return null;
     f.kids = (f.kids || 0) + 1;
     f.childAt = { y: s.date.y, m: s.date.m };
     if (!Array.isArray(f.kidAt)) f.kidAt = [];
     f.kidAt.push(birth);
-    s.money = (s.money || 0) - cost;
-    if (ST.svc.asset && ST.svc.asset.spend) ST.svc.asset.spend(s, cost);
     f.love = Math.min(100, f.love + 6);
     ensureActs(f, s).used.child = 1;   /* 孩子的事单独记一次，不占每月维护槽 */
     return { kids: f.kids, cost: cost };

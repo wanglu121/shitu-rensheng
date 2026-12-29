@@ -94,6 +94,85 @@
     }
     return s.placeLedger[k];
   };
+  /* ---- 项目投入账（2026-12-29 双向联动审计）----
+   * 此前 core2.projects 只有进度/质量等抽象指数，面板「在建项目
+   * 投入账」读的 investTotal/monthInvest 全仓无人写入，月投不扣
+   * 财政、运营不回流，事件立项也不建账。口径：种子项目首次月结
+   * 按当属地年财政收入×影响权重定总投（县20亿/影响35≈0.18亿、
+   * 建设期18个月、回收期6年，三项在建月投合计约占月结余两成余），
+   * 已投按进度折算不追溯扣账；事件立项建账带真值不走派生。
+   * 月结只结本座位项目（离任项目继任者付），建设期月投扣余额、
+   * 运营期回收入余额，逐项记决策账带项目名，扣满总投停扣、
+   * 回收封顶总投1.2倍。余额扣成负数由下月财政月结转债务。 */
+  PN.projectInvestView = function (s, p) {
+    if (!s || !s.panels || !p) return null;
+    if (typeof p.investTotal !== 'number' || !(p.investTotal > 0)) {
+      var budget = Math.max(0, num(s.panels.budget, 0));
+      var impact = clampNum(num(p.impact, 30), 10, 60);
+      p.investTotal = budget * impact / 100 * 0.025;
+      p.buildMonths = 18;
+      p.monthInvest = p.investTotal / p.buildMonths;
+      p.firstInvest = p.monthInvest * 2;
+      p.paybackYears = 6;
+      p.investedSoFar = p.status === 'operating' ? p.investTotal
+        : p.investTotal * clampNum(num(p.progress, 0), 0, 100) / 100;
+      p.recoveredSoFar = 0;
+      p.investDerived = true;
+    }
+    if (typeof p.monthInvest !== 'number')
+      p.monthInvest = p.investTotal / (p.buildMonths || 18);
+    if (typeof p.investedSoFar !== 'number')
+      p.investedSoFar = p.status === 'operating' ? p.investTotal : 0;
+    if (typeof p.recoveredSoFar !== 'number') p.recoveredSoFar = 0;
+    if (typeof p.paybackYears !== 'number') p.paybackYears = 6;
+    return p;
+  };
+  function settleProjectsMonth(s, ym) {
+    var out = { balanceDelta: 0, entries: [] };
+    var core = s.core2;
+    if (!core || !Array.isArray(core.projects) || !core.projects.length)
+      return out;
+    var f = PN.fiscalView(s);
+    if (!f) return out;
+    var MC = ST.svc.matterCore;
+    var profile = core.seatProfile || null;
+    core.projects.forEach(function (p) {
+      if (!p || (p.status !== 'active' && p.status !== 'operating'))
+        return;
+      if (profile && MC && MC.projectMatchesProfile &&
+          !MC.projectMatchesProfile(p, profile)) return;
+      PN.projectInvestView(s, p);
+      var delta = 0, source = null;
+      if (p.status === 'active') {
+        var remain = Math.max(0, p.investTotal - p.investedSoFar);
+        var pay = Math.min(p.monthInvest, remain);
+        if (pay > 1e-9) {
+          p.investedSoFar += pay;
+          delta = -pay;
+          source = '项目月投·' + p.name;
+        }
+      } else {
+        var cap = Math.max(0, p.investTotal * 1.2 - p.recoveredSoFar);
+        var back = Math.min(
+          p.investTotal / (Math.max(1, p.paybackYears) * 12), cap);
+        if (back > 1e-9) {
+          p.recoveredSoFar += back;
+          delta = back;
+          source = '项目运营回收·' + p.name;
+        }
+      }
+      if (delta && source) {
+        f.balance += delta;
+        out.balanceDelta += delta;
+        out.entries.push({ key: 'balance', decision: delta,
+          source: source });
+        pushMonthLedger(s, ym, 'balance', 0, delta, source);
+      }
+    });
+    if (out.entries.length) syncFiscalDerived(s, f);
+    return out;
+  }
+  PN.settleProjectsMonth = settleProjectsMonth;
   PN.tickMonth = function (s) {
     if (!s.panels || s.over) return;
     var led = PN.placeLedger(s);
@@ -130,6 +209,9 @@
      * s.panelMonthLedger，进月清旧月（保留本月已记的决策账）。 */
     var settle = settleFiscalMonth(s, ym);
     pruneMonthLedger(s, ym);
+    /* 项目投入账月结：建设期月投扣余额、运营期回收入余额，
+     * 逐项记决策账（见 settleProjectsMonth）。 */
+    settleProjectsMonth(s, ym);
     PANEL_KEYS.forEach(function (k) {
       var d = (typeof s.panels[k] === 'number' &&
           typeof beforeTick[k] === 'number')
@@ -425,7 +507,7 @@
     pruneMonthLedger(s, month);
     var source = opt.source || '决策';
     var applied = { balance: 0, debt: 0, land: 0, budget: 0,
-      budgetPct: 0, capped: false };
+      budgetPct: 0, env: 0, gdp: 0, gdpPct: 0, capped: false };
     var dBalance = num(opt.deltaBalance, 0);
     if (dBalance) {
       f.balance += dBalance;
@@ -468,6 +550,36 @@
       applied.budgetPct = pctApplied;
       if (amount || pctApplied)
         pushMonthLedger(s, month, 'budget', 0, amount, source, pctApplied);
+    }
+    /* 辖区指标决策入账（2026-12-29 联动审计）：环境分直写
+     * panels.env（非派生格）；GDP 按百分比写 panels.gdp，
+     * 人口/居民收入/地价由 derive 跟随 GDP，不直写免被月结
+     * 派生覆盖。GDP 单月累计封顶 ±0.6%，与预算封顶同口径。 */
+    var dEnv = num(opt.deltaEnv, 0);
+    if (dEnv && typeof s.panels.env === 'number') {
+      var envBefore = s.panels.env;
+      s.panels.env = clampPanel('env', envBefore + dEnv);
+      applied.env = s.panels.env - envBefore;
+      if (applied.env)
+        pushMonthLedger(s, month, 'env', 0, applied.env, source);
+    }
+    var dGdpPct = num(opt.deltaGdpPct, 0);
+    if (dGdpPct && typeof s.panels.gdp === 'number' && s.panels.gdp > 0) {
+      var gdpUsed = 0;
+      s.panelMonthLedger.forEach(function (e) {
+        if (e.month === month && e.key === 'gdp' &&
+            typeof e.pct === 'number') gdpUsed += e.pct;
+      });
+      var gdpAllowed = clampNum(gdpUsed + dGdpPct, -0.6, 0.6) - gdpUsed;
+      if (gdpAllowed !== dGdpPct) applied.capped = true;
+      var gdpAmount = s.panels.gdp * gdpAllowed / 100;
+      s.panels.gdp += gdpAmount;
+      applied.gdp = gdpAmount;
+      applied.gdpPct = gdpAllowed;
+      if (gdpAmount)
+        pushMonthLedger(s, month, 'gdp', 0, gdpAmount, source,
+          gdpAllowed);
+      PN.derive(s);
     }
     syncFiscalDerived(s, f);
     applied.deficit = f.deficit;
@@ -535,12 +647,41 @@
     /* 0.800%–1.200%，步长 0.001%（401 档） */
     var share = 0.008 + (h % 401) / 100000;
     var poolWan = budgetYi * 10000 * share;
+    /* 盘子存量账（2026-12-29 双向审计）：派生总量之外落一本
+     * 年度已用账，扣/入盘标注定案时记入（recordDeptPoolUse），
+     * 面板显已用/剩余；此前扣完下月盘子满血、文本与账对不上。
+     * 文本 {盘子} 仍是全年总量口径，剩余只进面板与视图。 */
+    var led = deptPoolLedgerOf(s, place, band, line);
     return { share: share, sharePct: share * 100, budgetYi: budgetYi,
       pool: poolWan, section: poolWan * 0.25,
       portfolio: poolWan * 2.4,
       poolWan: poolWan, sectionWan: poolWan * 0.25,
       portfolioWan: poolWan * 2.4,
+      spentWan: led.spentWan,
+      remainingWan: poolWan - led.spentWan,
       line: line, place: place, band: band };
+  };
+  function deptPoolLedgerOf(s, place, band, line) {
+    s.deptPoolLedger = s.deptPoolLedger || {};
+    var key = place + '|' + band + '|' + line;
+    var year = (s.date && s.date.y) || 1;
+    var led = s.deptPoolLedger[key];
+    if (!led || led.year !== year)
+      led = s.deptPoolLedger[key] = { year: year, spentWan: 0 };
+    if (typeof led.spentWan !== 'number') led.spentWan = 0;
+    return led;
+  }
+  /* 扣/入盘落存量账：amountWan 正=已用增加、负=入账回补。 */
+  PN.recordDeptPoolUse = function (s, profile, amountWan) {
+    if (!s || !s.panels || !amountWan) return null;
+    profile = profile || (s.core2 && s.core2.seatProfile) || {};
+    var line = profile.line || (s.post && s.post.line) ||
+      profile.deptName || profile.dept ||
+      (s.post && s.post.deptName) || '';
+    var led = deptPoolLedgerOf(s, derivedPlace(s),
+      effectiveBand(s), line);
+    led.spentWan += amountWan;
+    return led;
   };
 
   /* ---- 禀赋标签（设计稿第三节）：地方状态派生，约 10 个封顶。
@@ -574,6 +715,53 @@
       return (Math.pow(cur / base, 12 / months) - 1) * 100;
     return null;
   }
+  /* ---- 考核名次真源（2026-12-29 联动审计） ----
+   * 此前只有绩效分+等次，事件里 818 件写考核排名/名次全是
+   * 写死 fiction，与面板无关、定案也不挪名次。名次现由当年
+   * 绩效（perfYear 加权分，事件定案真写回）70% + 辖区指标
+   * （环境/债务率/预算进度差）30% 合成百分位，对同级 peers
+   * 排名；同输入恒同名次，绩效或指标变好名次单调前进。
+   * scoreOverride 供年终定档时按结算分落 perfLog 名次。
+   * 无绩效账（未记账）返回 null，不编名次。 */
+  PN.assessmentView = function (s, scoreOverride) {
+    if (!s || !s.panels) return null;
+    var score = typeof scoreOverride === 'number' ? scoreOverride : null;
+    if (score === null) {
+      var py = s.core2 && s.core2.perfYear;
+      if (py && py.weight > 0) score = py.weighted / py.weight;
+      else if (s.perf && typeof s.perf.score === 'number')
+        score = s.perf.score;
+      else if (Array.isArray(s.perfLog) && s.perfLog.length)
+        score = s.perfLog[s.perfLog.length - 1].score;
+    }
+    if (typeof score !== 'number' || !isFinite(score)) return null;
+    var band = effectiveBand(s);
+    var peers = { town: 12, street: 12, county: 12, city: 10,
+      province: 12, central: 31 }[band] || 12;
+    var p = s.panels;
+    var budget = num(p.budget, 0);
+    var debtRatio = budget > 0 ? num(p.debt, 0) / budget * 100 : 70;
+    var env = typeof p.env === 'number' ? p.env : 65;
+    var fv = null;
+    try { fv = PN.fiscalView(s); } catch (e) { fv = null; }
+    var gap = fv && typeof fv.budgetGapPct === 'number'
+      ? fv.budgetGapPct : 0;
+    /* 指标指数 0-100：环境占半，债务率 40%→满分/140%→零，
+     * 预算进度差 ±10 个百分点映射 ±20 分。 */
+    var indicator = clampNum(env, 0, 100) * 0.5 +
+      clampNum(100 - (debtRatio - 40), 0, 100) * 0.3 +
+      clampNum(50 + gap * 2, 0, 100) * 0.2;
+    var composite = clampNum(score, 0, 100) * 0.7 + indicator * 0.3;
+    /* 百分位：综合分 45→末位、92→第一，线性夹取。 */
+    var pct = clampNum((composite - 45) / 47, 0, 1);
+    var rank = peers - Math.round(pct * (peers - 1));
+    return { rank: rank, peers: peers, score: Math.round(score * 10) / 10,
+      indicator: Math.round(indicator * 10) / 10,
+      composite: Math.round(composite * 10) / 10,
+      band: band, label: '第' + rank + '/' + peers + '名',
+      tier: rank <= Math.ceil(peers * 0.25) ? '靠前'
+        : rank > peers * 0.75 ? '靠后' : '中游' };
+  };
   PN.endowmentTags = function (s) {
     if (!s || !s.panels) return [];
     var p = s.panels, tags = [];
@@ -625,6 +813,11 @@
         p.land > landMedian * 1.4) tags.push('地块充裕');
     if (popYoy !== null && popYoy > 1) tags.push('人口流入');
     if (typeof p.env === 'number' && p.env >= 80) tags.push('环境优良');
+    /* 考核名次标签：选件加权与条件适配同源（名次真源见
+     * assessmentView；无绩效账不判）。 */
+    var assess = PN.assessmentView(s);
+    if (assess && assess.tier === '靠后') tags.push('考核靠后');
+    if (assess && assess.tier === '靠前') tags.push('考核靠前');
     return tags.slice(0, 10);
   };
 
@@ -714,14 +907,14 @@
    * 加委员会、政府两个系统本身即 36 线。机构名走 institutions 合并表，
    * 不再按旧条线别名猜后缀：发改委/卫健委正职是主任不是局长，
    * 教体县市局长、省/中央教工委主任，金融资产县局长、市以上
-   * 委员会主任，审计署审计长，电网负责人/副总经理，办公厅（室）主任。 */
+   * 委员会主任，审计署审计长，电网总经理/副总经理，办公厅（室）主任。 */
   var COMMITTEE_LINES = ['org', 'prop', 'united', 'polaff', 'office', 'policy', 'cyber'];
   var GOV_LINES = ['govOffice', 'dev', 'fin', 'tech', 'fsr', 'tax', 'tobacco',
     'pub', 'mca', 'justice', 'hrss', 'health', 'edu', 'culture', 'mem',
     'housing', 'transport', 'agri', 'water', 'natres', 'mee', 'audit',
     'data', 'power'];
   PN.deputyTitleOf = function (chief) {
-    return chief === '负责人' ? '副总经理' : '副' + chief;
+    return '副' + chief;
   };
   PN.lineDept = function (line, band, prefix) {
     band = band || 'county'; prefix = prefix || '';
@@ -755,7 +948,7 @@
     var alias = I && I.nameOf ? I.nameOf(line, band) : '';
     if (!alias) return null;
     var chief = line === 'audit' && band === 'central' ? '审计长'
-      : line === 'power' ? '负责人'
+      : line === 'power' ? '总经理'
       : /委员会$|办公室$|办公厅$/.test(alias) ? '主任'
       : /部$/.test(alias) ? '部长' : /厅$/.test(alias) ? '厅长' : '局长';
     return { lineId: line, system: 'gov',
@@ -835,7 +1028,7 @@
         : /法院$/.test(dept) ? '院长'
         : /纪律检查委员会$|政法委员会$|纪工委$/.test(dept) ? '书记'
         : /审计署$/.test(dept) ? '审计长'
-        : /(供电公司|电网公司|国家电网)$/.test(dept) ? '负责人'
+        : /(供电公司|电网公司|国家电网)$/.test(dept) ? '总经理'
         : /街道办事处$/.test(dept) ? '主任'
         : /(工委会|工委)$/.test(dept) && !/民大工委$/.test(dept) ? '书记'
         : /民大工委$/.test(dept) ? '主任'
@@ -981,7 +1174,7 @@
     }
     function playerIsChief() {
       var pTitle = String(post.title || '');
-      var conc = pTitle.match(/兼(.*?)(县委书记|市委书记|省委书记|政法委书记|纪委书记|局长|部长|厅长|主任|院长|检察长|审计长|负责人)$/);
+      var conc = pTitle.match(/兼(.*?)(县委书记|市委书记|省委书记|政法委书记|纪委书记|局长|部长|厅长|主任|院长|检察长|审计长|总经理|负责人)$/);
       return post.kind === 'chief' || post.kind === 'chair' ||
         !!(conc && !/副$/.test(conc[1]));
     }

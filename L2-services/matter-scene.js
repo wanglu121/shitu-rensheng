@@ -382,7 +382,7 @@
     province: { staff: 'staff',
       '副科长': 'innerVice', '科长': 'innerChief',
       '副处长': 'innerVice', '处长': 'innerChief',
-      '副厅长': 'deputy', '厅长': 'chief',
+      '副厅长': 'deputy', '厅长': 'chief', '副局长': 'deputy', '局长': 'chief',
       '副主任': 'deputy', '主任': 'chief' },
     central: { staff: 'staff',
       '副科长': 'innerVice', '科长': 'innerChief',
@@ -400,7 +400,7 @@
     t['副书记'] = 'deputy'; t['书记'] = 'chief';
     t['副总经理'] = 'deputy'; t['总经理'] = 'chief';
     t['副经理'] = 'deputy'; t['经理'] = 'chief';
-    t['副股长'] = 'innerVice';
+    t['副股长'] = 'innerVice'; t['负责人'] = 'chief';
     t['副部长'] = 'deputy'; t['部长'] = 'chief';
   });
   function protoKeyFor(line, band, role) {
@@ -414,7 +414,7 @@
     '副司长', '副局长', '副厅长', '副部长', '副主任', '副院长',
     '副书记', '副经理', '副股长', '总经理', '检察长', '审计长', '科长', '处长',
     '司长', '局长', '厅长', '部长', '院长', '书记', '经理', '股长',
-    '主任', '所长', '站长', '校长'];
+    '主任', '所长', '站长', '校长', '负责人'];
 
   function titleKeyOf(profile) {
     var title = String(profile.title || '');
@@ -561,7 +561,7 @@
         ['副局长','副厅长','副部长','副主任','副院长','副检察长','副审计长',
          '副书记','副总经理','副经理'].indexOf(tkey) >= 0 ? ['deputy', 'exec'] :
         ['局长','厅长','部长','院长','检察长','审计长','书记','总经理',
-         '经理'].indexOf(tkey) >= 0 ? ['chief', 'chair'] :
+         '经理', '负责人'].indexOf(tkey) >= 0 ? ['chief', 'chair'] :
         ['主任','所长','站长','校长'].indexOf(tkey) >= 0 ? ['chief', 'inner'] :
         ['inner'];
       if (want.indexOf(kind) < 0) return null;
@@ -666,7 +666,33 @@
     [/冻结|暂停|追回|处罚|问责|通报批评|停业|责令/,
       { perf: -1, team: -1, rep: -1, risk: 2 }],
     [/暂缓|推迟|维持现状|搁置|延期/,
-      { perf: -3, trust: -1, rep: -1, risk: 2 }]
+      { perf: -3, trust: -1, rep: -1, risk: 2 }],
+    /* 效应行审计（2026-12-29）：全库43839件中7776件四选项效应
+     * 元组完全相同、修正词表只命中33.9%选项——选项动作明明不同
+     * （当场办/电话转办/驳回/补偿/处罚性收费…）账却一模一样是
+     * 假效应。补动作类修正（方向按动作语义，不按位置/哈希造
+     * 差异）：同效应件降至4488，余下多为四选项同为程序性办理、
+     * 本就同档，靠回执与后果链区分，不硬凑数值差。 */
+    [/当场|立即|马上|今天就|连夜|第一时间/,
+      { perf: 2, risk: 1 }],
+    [/电话|联系|转介|转送|移交|转交|对接/,
+      { perf: -1, team: 1 }],
+    [/拒绝|驳回|不予|维持原|不批准|否决/,
+      { perf: -1, trust: -1, rep: -1, risk: -1 }],
+    [/补偿|赔偿|补发|兑现|发放|慰问/,
+      { perf: 1, trust: 1, rep: 1 }],
+    [/罚款|没收|收缴|收费|清退/,
+      { team: -1, rep: -1, risk: 1 }],
+    [/培训|演练|宣传|宣讲|走访/,
+      { perf: -1, team: 1, rep: 1 }],
+    [/上会|表决|会议决定|集体研究/,
+      { perf: -1, team: 1, risk: -1 }],
+    [/书面|留痕|签字|记录在案|拍照存档/,
+      { perf: 1, risk: -1 }],
+    [/自筹|自费|垫付|先行垫/,
+      { perf: 1, team: -1, risk: 1 }],
+    [/限期|截止|倒排|挂牌督办|督办/,
+      { perf: 1, team: -1, risk: 1 }]
   ];
   MC.sceneEffectsFor = function (label, strategy, scale, title, profile) {
     var effects = I.generatedEffects(strategy, scale, null,
@@ -827,10 +853,154 @@
       fallback: true };
   }
 
+  /* ---- 人物/辖区/考核联动上下文（2026-12-29 联动审计） ----
+   * 此前 {人名} 全件同一随机名：科员{人名}拟报科长{人名}是
+   * 同一个人，分管副局长{人名}每月换名且与一方名册无关，
+   * 定案好感无处写回；{地名} 是 variantPlaces 8 个变体名，
+   * 与一方 5 辖区两套地名互不相认，辖区指标从不取值/写回；
+   * 考核排名写死在文本里，面板无名次真源。现填充层接真源：
+   * 职务/候选人语境的 {人名} 取名册真人（班子/部门正副职/
+   * 内设/同事/候选人池，派系语境对齐候选人派系），不同职务
+   * 不同人、同职务同人；群众语境仍生成名但与职务人分开。
+   * {地名} 优先取一方辖区真名（后缀类型对齐，考核靠后/空缺
+   * 语境取对应辖区），指标快照挂 matter，定案写回增速。
+   * 考核语境挂 assessmentView 名次快照，定案绩效真挪名次。
+   * 无 state（测试/预览）回落生成名，但职务分人照样成立。 */
+  var PERSON_TITLES = ['副总经理', '副检察长', '副审计长', '副科长',
+    '副处长', '副司长', '副局长', '副厅长', '副部长', '副主任',
+    '副院长', '副书记', '副经理', '副股长', '副镇长', '副县长',
+    '副市长', '副省长', '总经理', '检察长', '审计长', '科长',
+    '处长', '司长', '局长', '厅长', '部长', '院长', '书记',
+    '经理', '股长', '主任', '所长', '站长', '校长', '镇长',
+    '县长', '市长', '省长', '科员'];
+  MC.linkContextFor = function (core, profile, state) {
+    if (!state || !ST.svc.orgRoster || !ST.svc.orgRoster.build)
+      return null;
+    try {
+      var view = ST.svc.orgRoster.build(state);
+      return { view: view, rosterKey: view.key,
+        peopleById: view.peopleById || {},
+        jurisdictions: view.jurisdictions || [],
+        candidates: view.candidates || [] };
+    } catch (e) { return null; }
+  };
+  function personSnapshot(p, rosterKey) {
+    return { id: p.id, name: p.name, title: p.title || '',
+      unit: p.unit || '', slot: p.slot || '', role: p.role || null,
+      favor: typeof p.favor === 'number' ? p.favor : null,
+      ability: typeof p.ability === 'number' ? p.ability : null,
+      faction: p.faction || null, origin: p.origin || null,
+      rosterKey: rosterKey || null };
+  }
+  /* 名册真人查找：职务精确匹配优先本单位/内设/班子，其次全
+   * 名册同职务确定性取一（seedId 哈希，同一件恒同人）；玩家
+   * 本人永不冒充下属/领导出现。候选人按派系语境取池中真人
+   * （非五人小组候选池不可见时回落生成名，不泄池）。 */
+  function rosterPersonFor(ctx, title, faction, seedId, profile) {
+    if (!ctx || !ctx.view) return null;
+    var view = ctx.view;
+    if (faction || title === '候选人') {
+      var pool = (view.candidates || []).filter(function (c) {
+        return !faction || c.faction === faction;
+      });
+      if (!pool.length) pool = view.candidates || [];
+      if (!pool.length) return null;
+      var ci = Math.floor(I.hash(seedId + '|cand|' + (faction || '')) *
+        pool.length) % pool.length;
+      return personSnapshot(pool[ci], ctx.rosterKey);
+    }
+    var pools = [];
+    if (view.ownUnit) pools.push([view.ownUnit.chief]
+      .concat(view.ownUnit.deputies || []));
+    (view.innerUnits || []).forEach(function (u) {
+      pools.push([u.chief].concat(u.deputies || []));
+    });
+    if (view.colleagues) pools.push(view.colleagues);
+    if (view.dispatched) pools.push([view.dispatched]);
+    (view.systems || []).forEach(function (sys) {
+      pools.push(sys.team || []);
+      (sys.units || []).forEach(function (u) {
+        pools.push([u.chief].concat(u.deputies || []));
+      });
+    });
+    (view.jurisdictions || []).forEach(function (j) {
+      pools.push([j.secretary, j.head]);
+    });
+    for (var pi = 0; pi < pools.length; pi++) {
+      var hits = (pools[pi] || []).filter(function (p) {
+        return p && !p.isPlayer && !p.vacant && p.name &&
+          p.title === title;
+      });
+      if (hits.length) {
+        var hi = Math.floor(I.hash(seedId + '|person|' + title) *
+          hits.length) % hits.length;
+        return personSnapshot(hits[hi], ctx.rosterKey);
+      }
+    }
+    return null;
+  }
+  /* 辖区真名选取：后缀类型对齐（{地名}镇不取街道辖区），
+   * 状态语境对齐真指标（考核靠后/垫底/招商弱→增速最低辖区，
+   * 空缺→正职空缺辖区，靠前/先进→增速最高），其余确定性取一。 */
+  function jurisdictionFor(ctx, sceneText, seedId) {
+    if (!ctx || !ctx.jurisdictions || !ctx.jurisdictions.length)
+      return null;
+    var suffix = null;
+    var m = String(sceneText || '').match(
+      /\{地名\}(街道|镇|县|区|市)/);
+    if (m) suffix = m[1];
+    var typeOf = { '镇': 'town', '街道': 'street', '县': 'county',
+      '区': 'district', '市': 'city' };
+    var pool = ctx.jurisdictions.filter(function (j) {
+      return !suffix || j.type === typeOf[suffix];
+    });
+    if (!pool.length) pool = ctx.jurisdictions;
+    var t = String(sceneText || '');
+    var pick = null;
+    if (/考核[^。]{0,10}(靠后|垫底|末位|倒数)|排名[^。]{0,6}(靠后|垫底|末位|倒数)|招商[^。]{0,6}垫底|增速[^。]{0,6}(靠后|垫底|最低)/.test(t))
+      pick = pool.slice().sort(function (a, b) {
+        return a.incomeGrowth - b.incomeGrowth;
+      })[0];
+    else if (/空缺|缺编|岗位空/.test(t))
+      pick = pool.filter(function (j) {
+        return j.vacantCount > 0;
+      })[0] || null;
+    else if (/考核[^。]{0,10}(靠前|第一|先进)|排名[^。]{0,6}(靠前|第一)/.test(t))
+      pick = pool.slice().sort(function (a, b) {
+        return b.incomeGrowth - a.incomeGrowth;
+      })[0];
+    if (!pick) {
+      var idx = Math.floor(I.hash(seedId + '|jur') * pool.length) %
+        pool.length;
+      pick = pool[idx];
+    }
+    var other = ctx.jurisdictions.filter(function (j) {
+      return j.id !== pick.id &&
+        (!suffix || j.type === typeOf[suffix]);
+    })[0] || ctx.jurisdictions.filter(function (j) {
+      return j.id !== pick.id;
+    })[0] || pick;
+    function stem(j) {
+      return String(j.name).replace(/(街道|镇|乡|县|区|市|省|村)$/, '');
+    }
+    return { id: pick.id, name: pick.name, type: pick.type,
+      stem: stem(pick), otherStem: stem(other),
+      pop: pick.pop, budget: pick.budget,
+      budgetShare: pick.budgetShare, income: pick.income,
+      incomeGrowth: pick.incomeGrowth,
+      vacantCount: pick.vacantCount,
+      secretary: pick.secretary && !pick.secretary.vacant
+        ? pick.secretary.name : null,
+      head: pick.head && !pick.head.vacant ? pick.head.name : null,
+      rosterKey: ctx.rosterKey };
+  }
+
   /* 一件场景的全部文本（标题/正文/选项/回执）共用同一套实体值。
    * state 可选：ensureSceneSupply 传已有 state 读财政真值；
-   * 不传按 band 中位财力兜底（县 20 亿）。 */
-  MC.fillScene = function (core, profile, proto, scene, seedId, state) {
+   * 不传按 band 中位财力兜底（县 20 亿）。linkCtx 可选：
+   * ensureSceneSupply 一次构建名册上下文供整箱共用。 */
+  MC.fillScene = function (core, profile, proto, scene, seedId, state,
+      linkCtx) {
     var month = Math.max(1, core.month || 1);
     var rng = ST.svc.rng.at(core.seed || 20261218,
       'scene|' + seedId + '|' + month);
@@ -849,9 +1019,75 @@
       ? ST.svc.entity.surnameAt(core.seed || 20261218,
           'scene|' + seedId + '|' + month, 1)
       : '李';
+    var sceneTextAll = [scene[0], scene[1]].concat(
+      (scene[2] || []).map(function (o) { return o[0] + o[1]; })
+    ).join(' ');
+    var ctx = linkCtx || MC.linkContextFor(core, profile, state);
+    var linkedJurisdiction = /\{地名\}/.test(sceneTextAll)
+      ? jurisdictionFor(ctx, sceneTextAll, seedId) : null;
     var stems = placeStems(core, profile);
-    var stem0 = stems[rng.int(stems.length)];
-    var stem1 = stems.filter(function (s) { return s !== stem0; })[0] || stem0;
+    var stem0 = linkedJurisdiction ? linkedJurisdiction.stem
+      : stems[rng.int(stems.length)];
+    var stem1 = linkedJurisdiction ? linkedJurisdiction.otherStem
+      : stems.filter(function (s) { return s !== stem0; })[0] || stem0;
+    /* 考核名次快照：考核排名语境才挂，取值 panel 真源。 */
+    var assessment = null;
+    if (state && ST.svc.panel && ST.svc.panel.assessmentView &&
+        /考核|排名|名次/.test(sceneTextAll)) {
+      try { assessment = ST.svc.panel.assessmentView(state); }
+      catch (e) { assessment = null; }
+    }
+    /* 人名分人账：roleKey→{name, linked}。main=群众主角（老姓
+     * 同源），title:X=职务人（名册真人或生成名），cand:派系=
+     * 候选人真人。同 roleKey 全文同人，不同 roleKey 不同人。 */
+    var personByRole = { main: { name: person, linked: null } };
+    var linkedPersons = [];
+    var usedNames = {};
+    usedNames[person] = 1;
+    if (profile && profile.title && core.playerName)
+      usedNames[core.playerName] = 1;
+    function generatedNameFor(roleKey) {
+      for (var attempt = 0; attempt < 24; attempt++) {
+        var nm = ST.svc.entity
+          ? ST.svc.entity.nameAt(core.seed || 20261218,
+              'scene|' + seedId + '|' + month + '|' + roleKey, attempt)
+          : '王秀英';
+        if (!usedNames[nm]) { usedNames[nm] = 1; return nm; }
+      }
+      return person;
+    }
+    function resolvePerson(before, after) {
+      var tail = String(before || '').slice(-16);
+      var faction = /本土派(候选人)?$/.test(tail) ? '本土派'
+        : /改革派(候选人)?$/.test(tail) ? '改革派' : null;
+      var title = null;
+      if (!faction) {
+        for (var ti = 0; ti < PERSON_TITLES.length; ti++) {
+          if (tail.slice(-PERSON_TITLES[ti].length) ===
+              PERSON_TITLES[ti]) { title = PERSON_TITLES[ti]; break; }
+        }
+      }
+      if (!faction && !title &&
+          /(候选人|提名人选|推荐人选)$/.test(tail)) title = '候选人';
+      if (!faction && !title) return personByRole.main.name;
+      var roleKey = faction ? 'cand:' + faction : 'title:' + title;
+      if (personByRole[roleKey]) return personByRole[roleKey].name;
+      var linked = rosterPersonFor(ctx, title, faction, seedId,
+        profile);
+      var name;
+      if (linked && !usedNames[linked.name]) {
+        name = linked.name;
+        usedNames[name] = 1;
+        linkedPersons.push(linked);
+      } else if (linked) {
+        /* 真人与主角/另一职务人重名：保留真人账但上屏生成名
+         * 防同名混淆，linked 仍记真人供好感写回。 */
+        name = generatedNameFor(roleKey);
+        linkedPersons.push(linked);
+      } else name = generatedNameFor(roleKey);
+      personByRole[roleKey] = { name: name, linked: linked };
+      return name;
+    }
     var rangeValues = {}, bodyUnitValues = {};
     /* 财政占位先于 {数字} 填：金额由比例×真值算定，不进随机数字池。
      * 同槽位全文同值；slots 记槽位→金额（盘子系万元、财政系亿元/
@@ -911,7 +1147,10 @@
         .replace(/老\{人名\}/g, '老' + surname)
         .replace(/小\{人名\}/g, '小' + surname2)
         .replace(/\{部门\}/g, profile.deptName || profile.dept || '本单位')
-        .replace(/\{人名\}/g, person)
+        .replace(/\{人名\}/g, function (whole, offset, full) {
+          return resolvePerson(full.slice(0, offset),
+            full.slice(offset + whole.length, offset + whole.length + 8));
+        })
         /* 单位只认明确量词表（长词优先），不能贪吃后文——
          * 「订旅馆{数字}间住{数字:3-5}晚」若按任意 4 字捕获，
          * 第一个数字会把「间住{数」吞掉，第二个占位符残留上屏。 */
@@ -923,13 +1162,24 @@
               before)) + (unit || '');
           });
     }
+    var filledTitle = fill(scene[0], false);
+    var filledBody = fill(scene[1], false);
+    var filledOptions = scene[2].map(function (o) {
+      return { label: fill(o[0], true), receipt: fill(o[1], true) };
+    });
     return {
-      title: fill(scene[0], false),
-      body: fill(scene[1], false),
-      options: scene[2].map(function (o) {
-        return { label: fill(o[0], true), receipt: fill(o[1], true) };
-      }),
-      person: person, placeStem: stem0, fiscalAbs: fiscalAbs
+      title: filledTitle,
+      body: filledBody,
+      options: filledOptions,
+      /* person=对口真人优先（actors 对手方），protagonist=群众
+       * 主角生成名；linkedPersons/linkedJurisdiction/assessment
+       * 为联动账，ensureSceneSupply 挂 matter 并算写回效应。 */
+      person: linkedPersons.length ? linkedPersons[0].name : person,
+      protagonist: person,
+      linkedPersons: linkedPersons,
+      linkedJurisdiction: linkedJurisdiction,
+      assessment: assessment,
+      placeStem: stem0, fiscalAbs: fiscalAbs
     };
   };
 
@@ -948,7 +1198,11 @@
     ['产业热', /招商|产业园|项目落地|企业入驻|订单|产能/],
     ['农业底子好', /农业|农产品|经济作物|粮食|养殖|种植|农户/],
     ['项目在建', /在建|施工|工期|建设进度|工程进度|投产/],
-    ['空缺待补', /空缺|缺编|人手不足|岗位空缺|补员|招录/]
+    ['空缺待补', /空缺|缺编|人手不足|岗位空缺|补员|招录/],
+    /* 考核名次标签（panel.endowmentTags 同名真源）：名次靠后
+     * 时考核整改类件加权先出，靠前时考核表彰/经验类件先出。 */
+    ['考核靠后', /考核[^。]{0,10}(靠后|垫底|末位|倒数|排名)|排名[^。]{0,6}(靠后|垫底|末位|倒数)/],
+    ['考核靠前', /考核[^。]{0,10}(靠前|第一|先进|表彰)|排名[^。]{0,6}(靠前|第一)/]
   ];
   MC.sceneTagsFor = function (text) {
     var tags = [];
@@ -983,11 +1237,17 @@
     if (/农产品|经济作物|农业|养殖|种植/.test(t)) return '农业底子好';
     return null;
   }
-  /* 面板效应：方向由选项动作定，量级档 1-3；staff 恒零。 */
+  /* 面板效应：方向由选项动作定，量级档 1-3；staff 恒零。
+   * delay 恒零（效应行审计2026-12-29）：选拖延事项只是升级回箱、
+   * 并未实施，压减/冻结/批地类面板账若照扣等于没办先落账，
+   * 回箱再选实施项还会双扣；全库352个delay选项曾带面板效应，
+   * 另469个「暂缓项目」零效应{balance:0,land:0}入队flush是
+   * 纯假账，一并取消。 */
   MC.panelEffectFor = function (label, strategy, profile) {
     var seat = (profile && profile.seat) || '';
     if (seat === 'staff' || (profile && profile.kind === 'staff'))
       return null;
+    if (strategy === 'delay') return null;
     var t = String(label || '');
     var team = MC.quotaForProfile &&
       MC.quotaForProfile(profile).tier === 'team';
@@ -1002,9 +1262,28 @@
       eff = { balance: -1 };
     else if (/批地|供地|出让/.test(t))
       eff = { land: -1, balance: 1 };
-    else if (/暂缓|推迟|搁置/.test(t) && /立项|项目|建设/.test(t))
-      eff = { balance: 0, land: 0 };
-    if (!eff) return null;
+    /* 辖区指标维度（2026-12-29 联动审计）：此前效应只有
+     * 余额/债务/地块，环境/GDP 面板格事件永远不动（选项含
+     * 环保动作 1283 件、招商产业 381 件全是假联动）。env 为
+     * 环境指数点，gdpPct 为 GDP 百分比（人口/收入随 GDP
+     * 派生跟随，不直写）。无财政效应但有指标效应的选项也
+     * 建账（如纯治污整改、关停污染企业）。 */
+    var envDelta = 0, gdpPct = 0;
+    if (/治污|污染治理|环保整改|生态修复|绿化|减排|污水处理|垃圾分类|河道整治/.test(t))
+      envDelta += team ? 1.2 : 0.8;
+    if (/化工|冶炼|造纸|印染/.test(t) && /立项|上马|扩建|新建|投产/.test(t))
+      envDelta -= team ? 1.5 : 1;
+    if (/关停|停产|取缔/.test(t) && /污染|排放|化工|小作坊|散乱污/.test(t)) {
+      envDelta += 0.8; gdpPct -= 0.08;
+    }
+    if (/招商|引进企业|项目落地|投产|产业园|扩产/.test(t))
+      gdpPct += team ? 0.18 : 0.1;
+    if (/停产|关停|外迁|停工/.test(t) && !/污染|排放|散乱污/.test(t))
+      gdpPct -= 0.08;
+    if (!eff && !envDelta && !gdpPct) return null;
+    eff = eff || {};
+    if (envDelta) eff.env = envDelta;
+    if (gdpPct) eff.gdpPct = gdpPct;
     eff.mag = mag;
     /* 投入账规格（2026-12-25 wang：旧16线投资类补投入账上屏）。
      * 旧库正文无投入数字，按财政盘子真值在抽件时换算绝对额
@@ -1046,26 +1325,182 @@
     if (!effectText || !fiscalAbs) return null;
     var letter = 'ABCD'[idx];
     if (!letter) return null;
+    /* 入盘子为入账侧（2026-12-29 双向审计：此前只有扣、没有入，
+     * 追回/增收/出让类选项只能走量级档，与正文金额对不上）：
+     * 「A入盘子20%」amountWan 记负，flush 的
+     * deltaBalance=-amountWan/10000 自然变入账。 */
     var re = new RegExp('(?:^|[，。；、\\s])' + letter +
-      '\\s*扣(股室盘子|分管盘子|盘子)?\\s*(\\d+(?:\\.\\d+)?)%');
+      '\\s*(扣|入)(股室盘子|分管盘子|盘子)?\\s*(\\d+(?:\\.\\d+)?)%');
     var m = String(effectText).match(re);
     if (!m) return null;
-    var base = m[1] || '盘子';
+    var base = m[2] || '盘子';
     var baseWan = base === '股室盘子' ? fiscalAbs.sectionWan
       : base === '分管盘子' ? fiscalAbs.portfolioWan
       : fiscalAbs.poolWan;
-    var pct = Number(m[2]);
+    var pct = Number(m[3]);
     if (!(pct > 0) || pct > 300) return null;
-    return { amountWan: Math.round(baseWan * pct / 100),
-      pct: pct, base: base };
+    var amountWan = Math.round(baseWan * pct / 100);
+    return { amountWan: m[1] === '入' ? -amountWan : amountWan,
+      pct: pct, base: base, credit: m[1] === '入' };
   };
-  /* 面板写回队列：applyEffects 只记账，flush 时落 state 真值。 */
+  /* 家业标注（2026-12-29 双向审计）：事件选项涉及玩家自家钱时
+   * 效应行标注「A家业支出3万元 / B家业收入2万元 / C家业礼金
+   * 5万元」，定案真扣/真入家业账（支出走 payCash 先干净后黑钱、
+   * 收入进干净现金、礼金进非法所得），与家业面板同一本账。
+   * 此前场景事件无家业写回通道，正文写花钱/收钱面板纹丝不动。
+   * 金额上限 500 万元防标注笔误打穿家业。 */
+  MC.householdEffectFor = function (effectText, idx) {
+    if (!effectText) return null;
+    var letter = 'ABCD'[idx];
+    if (!letter) return null;
+    var re = new RegExp('(?:^|[，。；、\\s])' + letter +
+      '\\s*家业(支出|收入|礼金)\\s*(\\d+(?:\\.\\d+)?)\\s*万元');
+    var m = String(effectText).match(re);
+    if (!m) return null;
+    var wan = Number(m[2]);
+    if (!(wan > 0) || wan > 500) return null;
+    return { kind: m[1] === '支出' ? 'spend'
+        : m[1] === '礼金' ? 'illegal' : 'income',
+      amountYuan: Math.round(wan * 10000), wan: wan };
+  };
+  /* 面板写回队列：applyEffects 只记账，flush 时落 state 真值。
+   * 同件同选项只入账一次（效应行审计2026-12-29）：事项回箱
+   * （拖延/回报/授权缓议）后重选同一选项会再次走 applyEffects，
+   * 绩效信任重记是拖延代价，但财政/地块/债务是同一笔实施账，
+   * 重复入队=双扣。已入账标记挂 matter.panelApplied（随存档），
+   * 改选不同选项是新决策、照常入账。 */
   MC.queuePanelEffect = function (core, matter, option) {
     if (!option || !option.panelEffect) return;
+    if (matter && matter.id) {
+      matter.panelApplied = matter.panelApplied || {};
+      if (matter.panelApplied[option.label]) return;
+      matter.panelApplied[option.label] =
+        Math.max(1, core.month || 1);
+    }
     core.panelQueue = core.panelQueue || [];
     core.panelQueue.push({ month: Math.max(1, core.month || 1),
       matterId: matter && matter.id, title: matter && matter.title,
-      label: option.label, effect: option.panelEffect });
+      label: option.label, effect: option.panelEffect,
+      seatLine: matter && matter.seat && matter.seat.line,
+      seatBand: matter && matter.seat && matter.seat.band,
+      seatProfileId: matter && matter.seat && matter.seat.profileId,
+      place: matter && matter.place });
+  };
+  /* 按表决结果缩放后入队（会议 modified 附条件通过、授权修改后
+   * 实施）：量级档/扣盘/投入账/家业同比例缩放，factor<=0 不入账。
+   * 会议与授权事项在定案时不直接入队（见 applyEffects 延后口径），
+   * 结果出来才按此入账，缓议/否决不扣钱。 */
+  MC.queuePanelEffectScaled = function (core, matter, option, factor) {
+    if (!option || !option.panelEffect || !(factor > 0)) return;
+    if (factor === 1) { MC.queuePanelEffect(core, matter, option); return; }
+    var e = I.clone ? I.clone(option.panelEffect)
+      : JSON.parse(JSON.stringify(option.panelEffect));
+    ['balance', 'debt', 'land', 'env', 'gdpPct'].forEach(function (k) {
+      if (typeof e[k] === 'number') e[k] = e[k] * factor;
+    });
+    if (e.fiscalAbs && typeof e.fiscalAbs.amountWan === 'number')
+      e.fiscalAbs.amountWan = Math.round(e.fiscalAbs.amountWan * factor);
+    if (e.household && typeof e.household.amountYuan === 'number')
+      e.household.amountYuan = Math.round(e.household.amountYuan * factor);
+    if (e.investAbs) {
+      e.investAbs.first *= factor;
+      e.investAbs.monthly *= factor;
+      e.investAbs.total = e.investAbs.first +
+        e.investAbs.monthly * (e.investAbs.months || 6);
+    }
+    MC.queuePanelEffect(core, matter,
+      { label: option.label, panelEffect: e });
+  };
+  /* 好感写回效应（2026-12-29 联动审计）：选项动作对具名真人
+   * 的好感增减。选项文案点名/点职务时只作用于该人，否则只
+   * 作用于首位联动真人（对口人），不全员同涨同跌。幅度
+   * ±2~6，delay 只小扣（拖着不办伤关系但未实施处置）。 */
+  MC.favorDeltaFor = function (label, strategy) {
+    var t = String(label || '');
+    if (/免职|撤换|停职|移交[^，。]{0,6}(纪|审查)|立案|否决|投反对|反对票/.test(t))
+      return -6;
+    if (/约谈|通报批评|问责|扣[^，。]{0,6}考核|批评|处罚|追回|责令|检讨/.test(t))
+      return strategy === 'aggressive' ? -5 : -4;
+    if (/推荐|提拔|力推|投赞成|赞成票|表扬|肯定|采纳|优先[^，。]{0,8}(候选|人选)|支持[^，。]{0,6}(候选|人选|提名)/.test(t))
+      return 5;
+    if (/退回|驳回|不予|压减|削减|砍掉|叫停/.test(t)) return -2;
+    if (/沟通|协调|协商|帮扶|协助|配[^，。]{0,8}(骨干|副手|协助)|听取[^，。]{0,6}意见/.test(t))
+      return 2;
+    if (/同意|批准|通过|支持|帮[^，。]{0,4}解决|落实|拨付|补助/.test(t))
+      return 2;
+    if (strategy === 'delay') return -2;
+    if (strategy === 'aggressive') return -2;
+    if (strategy === 'harmonious') return 1;
+    return 0;
+  };
+  MC.favorEffectsFor = function (label, strategy, linkedPersons) {
+    if (!linkedPersons || !linkedPersons.length) return null;
+    var delta = MC.favorDeltaFor(label, strategy);
+    if (!delta) return null;
+    var t = String(label || '');
+    var named = linkedPersons.filter(function (p) {
+      return (p.name && t.indexOf(p.name) >= 0) ||
+        (p.title && t.indexOf(p.title) >= 0);
+    });
+    var targets = named.length ? named : [linkedPersons[0]];
+    return targets.map(function (p) {
+      return { person: p, delta: delta };
+    });
+  };
+  /* 辖区增速写回效应：负责人/班子定案才挪辖区指标，科员
+   * 经办不直接改辖区增速（与 panelEffect staff 恒零同口径）。 */
+  MC.jurisdictionEffectFor = function (label, strategy, profile,
+      linkedJurisdiction) {
+    if (!linkedJurisdiction) return null;
+    var seat = (profile && profile.seat) || '';
+    if (seat === 'staff' || (profile && profile.kind === 'staff'))
+      return null;
+    var t = String(label || '');
+    var delta = 0;
+    if (strategy === 'delay') delta = -0.2;
+    else if (/招商|引进企业|项目落地|投产|扩产|产业园/.test(t))
+      delta = 0.4;
+    else if (/拨付|补助|补贴|帮扶|支持|整改|建设|扩建/.test(t))
+      delta = 0.2;
+    else if (/关停|停产|冻结|取缔|通报|问责|扣[^，。]{0,6}考核/.test(t))
+      delta = -0.2;
+    if (!delta) return null;
+    return { jurId: linkedJurisdiction.id,
+      jurName: linkedJurisdiction.name,
+      rosterKey: linkedJurisdiction.rosterKey,
+      deltaGrowth: delta };
+  };
+  /* 定案写回（applyEffects 调用，与 panelQueue 同入口）：
+   * 好感落名册/候选池/班子 relation，辖区增速落 jurAdjust。
+   * 同事项同选项只写一次（回箱重选同文案不重复刷好感）。 */
+  MC.applyLinkEffects = function (core, matter, option) {
+    if (!option || (!option.favorEffects &&
+        !option.jurisdictionEffect)) return null;
+    if (matter && matter.id) {
+      matter.linkApplied = matter.linkApplied || {};
+      if (matter.linkApplied[option.label]) return null;
+      matter.linkApplied[option.label] =
+        Math.max(1, core.month || 1);
+    }
+    var OR = ST.svc.orgRoster;
+    var out = { favor: [], jurisdiction: null };
+    if (OR && OR.adjustFavor) {
+      (option.favorEffects || []).forEach(function (fe) {
+        var r = OR.adjustFavor(core,
+          fe.person && fe.person.rosterKey, fe.person, fe.delta,
+          (matter && matter.title || '事项') + '：' + option.label,
+          matter);
+        if (r) out.favor.push(r);
+      });
+    }
+    if (OR && OR.adjustJurisdiction && option.jurisdictionEffect) {
+      var je = option.jurisdictionEffect;
+      out.jurisdiction = OR.adjustJurisdiction(core, je.rosterKey,
+        je.jurId, je.deltaGrowth,
+        (matter && matter.title || '事项') + '：' + option.label,
+        matter);
+    }
+    return out;
   };
   MC.flushPanelQueue = function (s) {
     if (!s || !s.core2 || !s.core2.panelQueue ||
@@ -1078,32 +1513,92 @@
        * 地块按可用地块比例（档1≈0.8%），封顶在 panel 侧。 */
       var budget = (s.panels && s.panels.budget) || 20;
       var land = (s.panels && s.panels.land) || 10000;
-      /* 投入账件按上屏首投真扣余额，建设期投入半数举债；
-       * 扣盘标注件按 fiscalAbs 金额真扣余额（万元→亿元），
+      /* 投入账件按上屏首投真扣余额并建项目账（见下方建账）；
+       * 建设期月投由 panel.tickMonth 逐月扣余额、运营回收逐月
+       * 入账，不再定案时预举债半数（与月投双扣，2026-12-29 修）；
+       * 余额扣成负数由财政月结转债务，债务账仍闭环。
+       * 扣/入盘标注件按 fiscalAbs 金额真扣/真入余额（万元→亿元），
        * 地块仍按量级档；两者都无的件按量级档换算。
        * 扣盘与 investAbs 不叠加：同件同选项两者都有时以
        * investAbs 为准（首投已含投入额，防双扣）。 */
-      var delta = e.investAbs ? {
+      /* month 不传 item.month：那是生涯月序（core.month），
+       * applyFiscal 的 month 是日历月，混传会把决策账记到错月、
+       * 被进月清账清掉且 statBand 决策副显永远对不上。落账月
+       * 即 flush 当月（applyFiscal 缺省口径）。 */
+      /* 场景项目投资选项定案不扣首投、不建账：只生成项目
+       * 谋划实体进链条（谋划→论证→立项审批会），审批表决
+       * 通过才由 resolveChainMeeting 排首投扣账并建项目账；
+       * 缓议退回论证、否决终止，全程不扣钱。地块/指标效应
+       * 同属建设后果，一并等审批。补贴类 invest 照旧定案扣。 */
+      var isSceneProject = !!(e.investAbs && e.invest &&
+        e.invest.kind === 'project');
+      var delta = e.investApproval ? {
+        deltaBalance: -e.investApproval.first,
+        deltaDebt: 0, deltaLand: 0,
+        source: item.title || '项目立项首投'
+      } : isSceneProject ? {
+        deltaBalance: 0, deltaDebt: 0, deltaLand: 0,
+        source: item.title || '项目谋划'
+      } : e.investAbs ? {
         deltaBalance: -e.investAbs.first,
-        deltaDebt: Math.max(0,
-          (e.investAbs.total - e.investAbs.first) * 0.5),
+        deltaDebt: 0,
         deltaLand: (e.land || 0) * land * 0.008,
-        source: item.title || '事项决策', month: item.month
+        source: item.title || '事项决策'
       } : e.fiscalAbs ? {
         deltaBalance: -(e.fiscalAbs.amountWan || 0) / 10000,
         deltaDebt: (e.debt || 0) * budget * 0.004,
         deltaLand: (e.land || 0) * land * 0.008,
-        source: item.title || '事项决策', month: item.month
+        source: item.title || '事项决策'
       } : {
         deltaBalance: (e.balance || 0) * budget * 0.004,
         deltaDebt: (e.debt || 0) * budget * 0.004,
         deltaLand: (e.land || 0) * land * 0.008,
-        source: item.title || '事项决策', month: item.month
+        source: item.title || '事项决策'
       };
+      /* 辖区指标维度同账入面板（env 点 / gdpPct %，封顶在
+       * panel.applyFiscal）；三条金额路径都带，不因扣盘/投入
+       * 标注丢指标效应。 */
+      if (e.env && !isSceneProject) delta.deltaEnv = e.env;
+      if (e.gdpPct && !isSceneProject) delta.deltaGdpPct = e.gdpPct;
       if (PN && PN.applyFiscal) PN.applyFiscal(s, delta);
-      else if (s.panels) {
+      /* 扣/入盘同步记统筹盘子存量账（年度已用/剩余进面板）。 */
+      if (e.fiscalAbs && e.fiscalAbs.amountWan && PN &&
+          PN.recordDeptPoolUse)
+        PN.recordDeptPoolUse(s, { line: item.seatLine },
+          e.fiscalAbs.amountWan);
+      if (!(PN && PN.applyFiscal) && s.panels) {
         s.panels.debt = Math.max(0, (s.panels.debt || 0) + delta.deltaDebt);
         s.panels.land = Math.max(0, (s.panels.land || 0) + delta.deltaLand);
+        if (delta.deltaEnv && typeof s.panels.env === 'number')
+          s.panels.env = Math.max(0, Math.min(100,
+            s.panels.env + delta.deltaEnv));
+        if (delta.deltaGdpPct && s.panels.gdp > 0)
+          s.panels.gdp *= 1 + delta.deltaGdpPct / 100;
+      }
+      /* 项目谋划实体（全链条）：场景投资选项定案只生成谋划
+       * 实体带投入账真值进链条，不进 core2.projects、不扣首投；
+       * 论证后立项审批会表决通过才建账扣首投（matter-chain
+       * resolveChainMeeting）。按 matterId 幂等。 */
+      if (isSceneProject && s.core2 && MC.proposeSceneProject)
+        MC.proposeSceneProject(s.core2, item);
+      /* 家业标注落账：支出真扣（先干净后黑钱）、收入真入干净
+       * 现金、礼金进非法所得，与家业面板同一本账。 */
+      if (e.household && ST.svc.asset) {
+        var hh = e.household, AS = ST.svc.asset;
+        var note = (item.title || '事项') + '·家业' +
+          (hh.kind === 'spend' ? '支出'
+            : hh.kind === 'illegal' ? '礼金' : '收入');
+        if (hh.kind === 'spend' && AS.payCash) {
+          var pr = AS.payCash(s, hh.amountYuan, true);
+          if (pr && pr.paid > 0) {
+            if (AS.spend) AS.spend(s, pr.paid);
+            if (AS.log) AS.log(s, 'family', -pr.paid, note);
+          }
+        } else if (hh.kind === 'illegal' && AS.addIllegal) {
+          AS.addIllegal(s, hh.amountYuan, note);
+        } else if (hh.kind === 'income' && AS.addCash) {
+          AS.addCash(s, hh.amountYuan, note);
+        }
       }
     });
     return q.length;
@@ -1241,13 +1736,15 @@
       picks.push(x);
     });
     var created = [];
+    /* 名册联动上下文整箱共用一次构建（真人/辖区真源）。 */
+    var linkCtx = MC.linkContextFor(core, profile, state);
     for (var i = 0; i < picks.length; i++) {
       var pick = picks[i];
       var pproto = pick.proto || proto;
       var scale = scaleOf(pproto);
       var poolResource = resourceOf(pproto);
       var filled = MC.fillScene(core, profile, pproto, pick.scene,
-        pick.seedId, state);
+        pick.seedId, state, linkCtx);
       var options = filled.options.map(function (o, idx) {
         var strategy = MC.sceneStrategyFor(o.label, idx);
         var effects = MC.sceneEffectsFor(o.label, strategy, scale,
@@ -1256,12 +1753,22 @@
           effects.perf + MC.conditionFitDelta(o.label, tags)));
         var pe = MC.panelEffectFor(o.label, strategy, profile);
         /* 扣盘标注：效应行标了比例的选项按抽件时盘子算定金额，
-         * panelEffect 为空（科员/无关键词）也建账，保证真扣。 */
-        var deduction = MC.fiscalDeductionFor(pick.effectText, idx,
-          filled.fiscalAbs);
+         * panelEffect 为空（科员/无关键词）也建账，保证真扣。
+         * delay 选项不扣：拖延未实施、回箱再定案时按新选选项扣，
+         * 否则没办先扣+再办双扣（审计时全库有1个此类选项）。 */
+        var deduction = strategy === 'delay' ? null
+          : MC.fiscalDeductionFor(pick.effectText, idx,
+            filled.fiscalAbs);
         if (deduction) {
           pe = pe || {};
           pe.fiscalAbs = deduction;
+        }
+        /* 家业标注同路：delay 未实施不扣不入，回箱再定案按新选入账。 */
+        var household = strategy === 'delay' ? null
+          : MC.householdEffectFor(pick.effectText, idx);
+        if (household) {
+          pe = pe || {};
+          pe.household = household;
         }
         if (pe && pe.invest && !pick.condText && state &&
             ST.svc.panel && ST.svc.panel.fiscalView) {
@@ -1283,7 +1790,13 @@
           }
         }
         return { label: o.label, receipt: o.receipt, strategy: strategy,
-          effects: effects, panelEffect: pe };
+          effects: effects, panelEffect: pe,
+          /* 人物好感/辖区增速写回效应（定案 applyLinkEffects
+           * 落名册真源；无联动真人/辖区为 null 不建账）。 */
+          favorEffects: MC.favorEffectsFor(o.label, strategy,
+            filled.linkedPersons),
+          jurisdictionEffect: MC.jurisdictionEffectFor(o.label,
+            strategy, profile, filled.linkedJurisdiction) };
       });
       var h = I.hash(pick.seedId + '|' + month);
       var matter = MC.createMatter(core, {
@@ -1342,6 +1855,14 @@
        * 对账与扣盘写回；未用财政占位的件不挂，存档不增负。 */
       if (filled.fiscalAbs && filled.fiscalAbs.used)
         matter.fiscalAbs = filled.fiscalAbs;
+      /* 人物/辖区/考核联动账挂 matter：真人快照（好感写回
+       * 目标）、辖区指标快照（人口/财政/增速取值）、考核名次
+       * 快照（定案绩效挪名次后可对账）。无联动不挂。 */
+      if (filled.linkedPersons && filled.linkedPersons.length)
+        matter.linkedPersons = filled.linkedPersons;
+      if (filled.linkedJurisdiction)
+        matter.linkedJurisdiction = filled.linkedJurisdiction;
+      if (filled.assessment) matter.assessment = filled.assessment;
       I.applyPlaceEffects(matter, pp);
       I.recordRepetition(core, matter);
       core.supplyLog = core.supplyLog || [];

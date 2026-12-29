@@ -43,6 +43,26 @@
     return '王秀英';
   }
 
+  /* 项目进状态件的触发口径（节点驱动，不靠月份轮转碰运气）：
+   * 新立项首月、异常（风险/债务高、支持/质量低）、里程碑
+   * 25/50/75、建成验收/烂尾清算。无触发时项目仍可按紧急度
+   * 轮转进槽，但触发件优先且同实体同触发不复演。 */
+  MC.projectStateTrigger = function (p, month) {
+    if (!p) return null;
+    if (p.status === 'operating') return 'acceptance';
+    if (p.status === 'failed') return 'failed';
+    if (p.createdMonth && month - p.createdMonth <= 1) return 'new-project';
+    if ((p.risk || 0) >= 60 || (p.debt || 0) >= 60 ||
+        (p.support != null && p.support <= 30) ||
+        (p.quality != null && p.quality <= 35)) return 'anomaly';
+    var marks = [75, 50, 25];
+    for (var i = 0; i < marks.length; i++)
+      if ((p.progress || 0) >= marks[i] &&
+          (p.lastStateMilestone || 0) < marks[i])
+        return 'milestone-' + marks[i];
+    return null;
+  };
+
   /* ---- 三类真状态来源 ---- */
   function projectSource(core, profile, state) {
     if (MC.ensureLineProjects) {
@@ -57,8 +77,18 @@
         Math.max(0, 55 - (p.quality || 55)) +
         (p.status === 'operating' || p.status === 'failed' ? 40 : 0);
     }
-    list.sort(function (a, b) { return urgency(b) - urgency(a); });
     var month = Math.max(1, core.month || 1);
+    var seenTrig = core.stateSlotProjectTriggers || {};
+    list.forEach(function (p) {
+      p._stateTrigger = MC.projectStateTrigger(p, month);
+      if (p._stateTrigger && seenTrig[p.id + '|' + p._stateTrigger] &&
+          month - seenTrig[p.id + '|' + p._stateTrigger] < 6)
+        p._stateTrigger = null;
+    });
+    list.sort(function (a, b) {
+      return (b._stateTrigger ? 1 : 0) - (a._stateTrigger ? 1 : 0) ||
+        urgency(b) - urgency(a);
+    });
     var last = (core.stateSlotLast || {}).project;
     var p = list.filter(function (x) {
       return !last || last.entityId !== x.id || month - last.month >= 3 ||
@@ -67,7 +97,15 @@
     var fv = fiscalOf(state);
     var bandScale = { town: 60, street: 60, county: 120, city: 400,
       province: 1200, central: 4000 }[profile.band] || 120;
-    var monthly = fv && typeof fv.monthlyExpense === 'number'
+    /* 月投槽读项目投入账真值（panel.projectInvestView 回填/立项
+     * 建账写入），与面板投入账、月结扣账同一数；无 state 时才按
+     * 层级量级兜底。月投由 tickMonth 统一扣，选项不重复扣。 */
+    if (state && ST.svc.panel && ST.svc.panel.projectInvestView) {
+      try { ST.svc.panel.projectInvestView(state, p); } catch (e) {}
+    }
+    var monthly = typeof p.monthInvest === 'number' && p.monthInvest > 0
+      ? Math.max(1, Math.round(p.monthInvest * 10000))
+      : fv && typeof fv.monthlyExpense === 'number'
       ? Math.max(10, Math.round(fv.monthlyExpense * 10000 *
           Math.min(0.2, (p.impact || 30) / 600)))
       : Math.round(bandScale * (0.5 + (p.progress || 0) / 100));
@@ -96,8 +134,9 @@
       if (!seenProv[pn]) { seenProv[pn] = 1; provs.push(pn); }
     }
     return {
-      entityId: p.id, project: p,
-      signature: [p.id, Math.floor((p.progress || 0) / 10),
+      entityId: p.id, project: p, trigger: p._stateTrigger || null,
+      signature: [p.id, p._stateTrigger || '',
+        Math.floor((p.progress || 0) / 10),
         Math.floor((p.risk || 0) / 20), p.status].join('|'),
       slots: {
         '项目': p.name,
@@ -151,8 +190,9 @@
               dept: innerVac[0].unit, title: innerVac[0].title };
             slotId = innerVac[0].id;
             cands = cols.slice(0, 2).map(function (c) {
-              return { name: c.name, fit: c.ability, favor: c.favor,
-                faction: c.faction };
+              return { id: c.id, name: c.name, fit: c.ability,
+                favor: c.favor, faction: c.faction, slot: c.slot,
+                title: c.title, unit: c.unit, rosterKey: view.key };
             });
           }
         }
@@ -165,8 +205,9 @@
           cands = view.candidates.slice().sort(function (a, b) {
             return (b.ability || 0) - (a.ability || 0);
           }).slice(0, 2).map(function (c) {
-            return { name: c.name, fit: c.ability, favor: c.favor,
-              faction: c.faction };
+            return { id: c.id, name: c.name, fit: c.ability,
+              favor: c.favor, faction: c.faction, slot: 'candidate',
+              title: c.title, unit: c.unit, rosterKey: view.key };
           });
         }
       } catch (e) { /* 名册不可用时不出空缺件 */ }
@@ -179,6 +220,17 @@
       core.stateSlotVacancySince[slotId] = month;
     return {
       entityId: slotId,
+      /* 候选人联动账：id/好感/派系与名册同源，定案选项点名
+       * 时好感真写回（此前只上屏好感甲乙，选谁都不动账）。 */
+      candidates: [a, b].map(function (c) {
+        return { id: c.id || null, name: c.name,
+          title: c.title || '候选人', unit: c.unit || '',
+          slot: c.slot || 'candidate', role: null,
+          favor: c.favor != null ? c.favor : null,
+          ability: c.fit != null ? c.fit : (c.ability || null),
+          faction: c.faction || null, origin: c.origin || null,
+          rosterKey: c.rosterKey || null };
+      }).filter(function (c) { return c.id; }),
       signature: slotId + '|' + a.name + '|' + b.name,
       slots: {
         '空缺': vac.post,
@@ -305,6 +357,17 @@
     var kinds = ['project', 'vacancy', 'revisit'];
     var rot = month % kinds.length;
     kinds = kinds.slice(rot).concat(kinds.slice(0, rot));
+    /* 项目节点触发当月优先占槽，不等轮转轮到 project。 */
+    var projTrig = (MC.projectsForProfile
+      ? MC.projectsForProfile(core, profile) : (core.projects || []))
+      .some(function (p) {
+        return p && MC.projectStateTrigger(p, month) &&
+          !((core.stateSlotProjectTriggers || {})[p.id + '|' +
+            MC.projectStateTrigger(p, month)]);
+      });
+    if (projTrig)
+      kinds = ['project'].concat(kinds.filter(function (k) {
+        return k !== 'project'; }));
     var used = I.careerUsed ? I.careerUsed(core).seed : {};
     var created = [];
     /* 中央座位走中央专属状态池（2026-12-25 wang：中央件质量
@@ -365,10 +428,22 @@
             delay: { progress: -2, quality: -3, support: -5, risk: 5 } }[strategy];
           effects.project = Object.assign({ id: src.project.id }, pf);
         }
+        var pe = MC.panelEffectFor
+          ? MC.panelEffectFor(label, strategy, profile) : null;
+        /* 家业标注（效应行 scene[4]）与场景库同口径落账。 */
+        var household = strategy === 'delay' || !MC.householdEffectFor
+          ? null : MC.householdEffectFor(scene[4], idx);
+        if (household) { pe = pe || {}; pe.household = household; }
         return { label: label, receipt: fill(o[1], src.slots, profile, core),
-          strategy: strategy, effects: effects,
-          panelEffect: MC.panelEffectFor
-            ? MC.panelEffectFor(label, strategy, profile) : null };
+          strategy: strategy, effects: effects, panelEffect: pe,
+          /* 候选人好感写回：选项点名候选甲/乙才作用于该人，
+           * 不点名的程序性选项不动好感（favorEffectsFor 点名
+           * 口径；此处过滤掉未点名时的首位兜底）。 */
+          favorEffects: (src.candidates && MC.favorEffectsFor &&
+            src.candidates.some(function (c) {
+              return label.indexOf(c.name) >= 0;
+            })) ? MC.favorEffectsFor(label, strategy, src.candidates)
+            : null };
       });
       var matter = MC.createMatter(core, {
         seedId: pick.seedId,
@@ -377,7 +452,8 @@
         source: 'state-slot', channel: 'state-slot',
         inboxSourceKind: 'state-slot-' + kind, kind: 'matter',
         stateSlot: { kind: kind, tier: tier, no: pick.no,
-          entityId: src.entityId, signature: src.signature },
+          entityId: src.entityId, signature: src.signature,
+          trigger: src.trigger || null },
         projectId: src.project ? src.project.id : null,
         seatProfileId: profile.id, seatProfile: I.clone ? I.clone(profile) : profile,
         seat: { profileId: profile.id, line: profile.line,
@@ -403,11 +479,21 @@
           effectText: scene[4], endowment: [] },
         options: options
       });
+      if (src.candidates && src.candidates.length)
+        matter.linkedPersons = src.candidates;
       if (I.recordRepetition) I.recordRepetition(core, matter);
       core.stateSlotLast = core.stateSlotLast || {};
       core.stateSlotLast[kind] = { entityId: src.entityId,
         signature: src.signature, month: month,
         progress: src.project ? (src.project.progress || 0) : null };
+      if (kind === 'project' && src.trigger && src.project) {
+        core.stateSlotProjectTriggers =
+          core.stateSlotProjectTriggers || {};
+        core.stateSlotProjectTriggers[src.project.id + '|' +
+          src.trigger] = month;
+        var mm = /^milestone-(\d+)$/.exec(src.trigger);
+        if (mm) src.project.lastStateMilestone = +mm[1];
+      }
       core.supplyLog = core.supplyLog || [];
       core.supplyLog.push({ month: month, profileId: profile.id,
         seedId: pick.seedId, seedLine: profile.line,

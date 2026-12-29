@@ -1342,9 +1342,27 @@
         { strategy: 'delay',
           effects: { perf: 50, trust: -2, team: 0, rep: -2, risk: 4,
             riskEntry: ctx.object + '议题暂缓' } }];
+      /* 财政/项目/民生议题选项带面板效应（2026-12-29 双向审计：
+       * 此前会议正文摆财政盘子真数字、选项定排序，定案财政账
+       * 纹丝不动）。量级档与场景件同口径，表决后按 outcome
+       * 缩放入账（adopted 全额/modified 六成/缓议否决不扣）。 */
+      var panelByDomain = {
+        fiscal: [{ balance: 1, debt: -1, mag: 3 },
+          { balance: -2, debt: 2, mag: 3 },
+          { balance: 1, mag: 3 }, null],
+        project: [{ balance: -1, mag: 3 },
+          { balance: -3, debt: 2, mag: 3 },
+          { balance: -1, mag: 3 }, null],
+        livelihood: [{ balance: -1, mag: 3 },
+          { balance: -2, debt: 1, mag: 3 },
+          { balance: -1, mag: 3 }, null]
+      };
+      var panelFx = ctx.tier === 'staff' ? null
+        : panelByDomain[ctx.domain] || null;
       var opts = labels.map(function (label, i) {
         return { label: label, strategy: strategies[i].strategy,
-          effects: strategies[i].effects };
+          effects: strategies[i].effects,
+          panelEffect: panelFx ? panelFx[i] : null };
       });
       var rot = I.hash ? I.hash(String(ctx.object || '')) % 4 : 0;
       return opts.slice(rot).concat(opts.slice(0, rot));
@@ -1397,6 +1415,14 @@
     var vote = MC.teamVote(core, profile, topic, option.strategy,
       { excludePlayer: !!(option && option.excludePlayer) });
     var outcome = vote.outcome;
+    /* 财政/家业账按表决结果入账（定案时 applyEffects 已延后）：
+     * 通过全额、附条件六成、缓议/否决不扣。 */
+    if (option.panelEffect && MC.queuePanelEffectScaled)
+      MC.queuePanelEffectScaled(core, matter, option,
+        outcome === 'adopted' ? 1 : outcome === 'modified' ? 0.6 : 0);
+    if (MC.applyProjectVoteEffect)
+      MC.applyProjectVoteEffect(core, matter, option, outcome);
+    if (MC.resolveChainMeeting) MC.resolveChainMeeting(core, matter, outcome);
     var month = Math.max(1, core.month || 1);
     matter.choice = { label: option.label, strategy: option.strategy || null, month: month };
     matter.meeting.result = outcome; matter.meeting.votes = vote.votes;

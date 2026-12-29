@@ -486,7 +486,7 @@
       return fixed !== String(o.title || '') ? fixed : null;
     }
     if (sys === 'gov' || sys === 'police') {
-      /* 政府特殊建制称谓：办公厅（室）主任、审计署审计长、电网负责人/
+      /* 政府特殊建制称谓：办公厅（室）主任、审计署审计长、电网总经理/
        * 副总经理、烟草局长/副局长（各级同名，不套厅长/部长阶梯）。 */
       var gt = String(o.title || '');
       var govFixed = /人民政府办公室$|人民政府办公厅$|政务院办公厅$/.test(d)
@@ -498,7 +498,7 @@
         : /(供电公司|电网公司|国家电网)$/.test(d)
           ? (/^(?:常务)?副/.test(gt.replace(/^.*?(常务副|副)(?:局长|厅长|部长|总经理)$/, '$1'))
               ? gt.replace(/^(.*?)(?:常务)?副(?:局长|厅长|部长|总经理)$/, '$1副总经理')
-              : gt.replace(/^(.*?)(?:局长|厅长|部长|总经理)$/, '$1负责人'))
+              : gt.replace(/^(.*?)(?:局长|厅长|部长|总经理)$/, '$1总经理'))
         : gt;
       return govFixed !== gt ? govFixed : null;
     }
@@ -1161,12 +1161,12 @@
             { seat:'high-' + localBand + '-' + seat, highConfig:{ localBand:localBand, seat:seat } });
         });
       }
-      /* 电网/烟草两档（F6.4，2026-12-23 wang 裁定）：不设内设，只负责人
+      /* 电网/烟草两档（F6.4，2026-12-23 wang 裁定）：不设内设，只总经理
        * （L-2）＋副手（L-3）——县供电副总经理/县烟草副局长 lv3、市 lv5、
        * 省 lv7、中央 lv9，副手低正职一档保晋升连贯。供电副职称副总经理。 */
       I.pool(band, true).filter(I.leaderOnly).forEach(function (dept) {
         var tobacco = /烟草/.test(dept);
-        add('gov', L - 2, tobacco ? '局长' : '负责人', 'chief', dept);
+        add('gov', L - 2, tobacco ? '局长' : '总经理', 'chief', dept);
         add('gov', L - 3, tobacco ? '副局长' : '副总经理', 'deputy', dept);
       });
       var pol = P.sysOrgan('police', band);

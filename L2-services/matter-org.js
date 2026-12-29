@@ -36,14 +36,73 @@
     var gaopei = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
     if (gaopei) return { tier: 'chief', role: role, gaopei: true,
       label: '下级辖区干部提名', verb: '提名' };
+    /* 中央分层（2026-12-29 wang 修正）：5常委全盘提名；政议局
+     * 委员发起调动中央和地方副部级干部、列席副国级按本系统、
+     * 正部级按本单位、副部级
+     * 按分管内设发起调动，一律上政议局常委会讨论表决。组织部长
+     * 本职考察酝酿做方案（面板发起权同委员）。司长以下只推荐。 */
+    if (profile.band === 'central' || role === 'linjiang') {
+      if (['chairman','premier','npcChair','superv','office'].indexOf(role) >= 0)
+        return { tier: 'chief', role: role, scope: 'all',
+          label: '提名经政议局常委会审议', verb: '提名' };
+      if (role === 'org')
+        return { tier: 'org-minister', role: role, scope: 'vice-minister',
+          label: '考察酝酿做方案', verb: '做方案' };
+      if (['vp1','vp2','vp3','vp4','prop','united','polaff','npcVice',
+           'linjiang'].indexOf(role) >= 0)
+        return { tier: 'chief', role: role, scope: 'vice-minister',
+          label: '发起调动副部级干部经政议局常委会审议', verb: '发起' };
+      if (['supervVice','govSecGen','police','court','proc','npcVice2',
+           'npcVice3','npcVice4'].indexOf(role) >= 0)
+        return { tier: 'chief', role: role, scope: 'system',
+          label: '本系统发起调动经政议局常委会审议', verb: '发起' };
+      if (kind === 'staff' || kind === 'clerk')
+        return { tier: 'staff', role: role, label: '被选的人', verb: '表态' };
+      if (kind === 'inner' || seat === 'inner-chief' ||
+          seat === 'inner-deputy' || /-inner$/.test(seat))
+        return { tier: 'inner', role: role, label: '推荐人选', verb: '推荐' };
+      if (kind === 'chief' || kind === 'chair' || /chief$/.test(seat))
+        return { tier: 'chief', role: role, scope: 'unit',
+          label: '本单位发起调动经政议局常委会审议', verb: '发起' };
+      if (kind === 'deputy' || kind === 'exec' || /deputy|exec/.test(seat))
+        return { tier: 'chief', role: role, scope: 'inner',
+          label: '分管内设发起调动经政议局常委会审议', verb: '发起' };
+      return { tier: 'local-deputy', role: role,
+        label: '分管口考察建议', verb: '建议' };
+    }
+    /* 地方逐级推广（2026-12-29 wang）：五人小组发起调动本级
+     * 正副职级干部，其他常委只发起调动副职级干部；乡镇/街道
+     * 书记、镇长/主任、副书记正副股级，其他委员只副股级。
+     * 都只发起，上本级常委会（镇委会/街道工委）表决。组织/
+     * 纪委本职（做方案/廉政意见）保留在发起权之上。 */
+    var localBand = profile.band || '';
+    var deputyRank = { province: '副厅', city: '副处', county: '副科',
+      town: '副股', street: '副股' }[localBand] || null;
+    var fiveLocal = ['secretary', 'head', 'deputySec', 'org', 'superv']
+      .indexOf(role) >= 0;
     if (line === 'org' && (kind === 'chief' || role === 'org'))
-      return { tier: 'org-minister', role: role, label: '考察酝酿做方案', verb: '做方案' };
+      return { tier: 'org-minister', role: role, scope: 'all',
+        label: '考察酝酿做方案', verb: '做方案' };
     if ((line === 'superv' && (kind === 'chief' || role === 'superv')) ||
         seat === 'discipline-chief')
-      return { tier: 'discipline', role: role, label: '廉政意见卡任命', verb: '出具意见' };
+      return { tier: 'discipline', role: role, scope: 'all',
+        label: '廉政意见卡任命', verb: '出具意见' };
     if (seat === 'party-chief' || seat === 'gov-chief' ||
-        ['secretary', 'head', 'chairman', 'premier'].indexOf(role) >= 0)
-      return { tier: 'chief', role: role, label: '提名经常委会审议', verb: '提名' };
+        ['secretary', 'head', 'chairman', 'premier', 'deputySec']
+          .indexOf(role) >= 0)
+      return { tier: 'chief', role: role, scope: 'all',
+        label: '发起调动经' + (localBand === 'town' ? '镇委会'
+          : localBand === 'street' ? '街道工委' : '常委会') + '审议',
+        verb: '发起' };
+    if (deputyRank && (profile.standing || seat === 'standing-member' ||
+        (role && ['prop', 'united', 'polaff', 'exec', 'viceStanding']
+          .indexOf(role) >= 0)))
+      return { tier: 'chief', role: role, scope: 'deputy-rank',
+        rankLevel: deputyRank,
+        label: '发起调动' + deputyRank + '级干部经' +
+          (localBand === 'town' ? '镇委会'
+            : localBand === 'street' ? '街道工委' : '常委会') + '审议',
+        verb: '发起' };
     if (role || ['gov-deputy', 'party-deputy', 'gov-exec',
         'standing-member'].indexOf(seat) >= 0)
       return { tier: 'local-deputy', role: role, label: '分管口考察建议', verb: '建议' };
@@ -108,7 +167,43 @@
     var h = I.hash((core.seed || 20261218) + '|org-vac|' + profile.id + '|' + seq);
     var reason = VACANCY_REASONS[Math.floor(h * VACANCY_REASONS.length)];
     if (power.tier === 'chief' && band !== 'town' && band !== 'street') {
-      var line = CHIEF_LINES[(Math.floor(h * CHIEF_LINES.length) + seq * 5) % CHIEF_LINES.length];
+      if (power.scope === 'unit' || power.scope === 'inner') {
+        var deptU = profile.deptName || profile.dept ||
+          deptNameOf(profile.line, band, '').dept;
+        var innerU = INNER_UNITS[(Math.floor(h * INNER_UNITS.length) +
+          seq * 2) % INNER_UNITS.length];
+        return { post: deptU + innerU + '司司长', dept: deptU,
+          title: '司长', lineId: null, band: band, place: place,
+          reason: reason,
+          need: '内设岗位是单位的中枢，要业务熟又带得动人' };
+      }
+      var scoped = (profile.lines || []).filter(function (l) {
+        return CHIEF_LINES.indexOf(l) >= 0;
+      });
+      if (!scoped.length && CHIEF_LINES.indexOf(profile.line) >= 0)
+        scoped = [profile.line];
+      if (power.scope === 'vice-minister') {
+        var vmLine = CHIEF_LINES[(Math.floor(h * CHIEF_LINES.length) +
+          seq * 5) % CHIEF_LINES.length];
+        var vmDept = deptNameOf(vmLine, 'central', '');
+        return { post: vmDept.dept + '副' + vmDept.chief,
+          dept: vmDept.dept, title: '副' + vmDept.chief,
+          lineId: vmLine, band: 'central', place: place,
+          reason: reason, need: LINE_NEED[vmLine] || '副部级岗位要能独当一面' };
+      }
+      if (power.scope === 'deputy-rank') {
+        var drLine = CHIEF_LINES[(Math.floor(h * CHIEF_LINES.length) +
+          seq * 5) % CHIEF_LINES.length];
+        var drDept = deptNameOf(drLine, band, place);
+        return { post: drDept.dept + '副' + drDept.chief,
+          dept: drDept.dept, title: '副' + drDept.chief,
+          lineId: drLine, band: band, place: place, reason: reason,
+          need: LINE_NEED[drLine] || '副职岗位要能独当一面' };
+      }
+      var line = (power.scope === 'system') &&
+          scoped.length
+        ? scoped[(Math.floor(h * scoped.length) + seq * 5) % scoped.length]
+        : CHIEF_LINES[(Math.floor(h * CHIEF_LINES.length) + seq * 5) % CHIEF_LINES.length];
       var d = deptNameOf(line, band, band === 'central' ? '' : place);
       return { post: d.dept + d.chief, dept: d.dept, title: d.chief,
         lineId: line, band: band, place: place, reason: reason,
@@ -127,8 +222,11 @@
            ['平安建设办公室', '主任', 'gen:streetPeaceOffice'],
            ['综合行政执法队', '队长', 'gen:streetLaw']];
       var u = units[(Math.floor(h * units.length) + seq * 2) % units.length];
-      return { post: (place || '') + u[0] + u[1], dept: (place || '') + u[0],
-        title: u[1], lineId: u[2], band: band, place: place, reason: reason,
+      var deputyRankPost = power.scope === 'deputy-rank';
+      return { post: (place || '') + u[0] + (deputyRankPost ? '副' : '') + u[1],
+        dept: (place || '') + u[0],
+        title: (deputyRankPost ? '副' : '') + u[1],
+        lineId: u[2], band: band, place: place, reason: reason,
         need: '基层岗位直接对群众，要能跑村社又压得住场面' };
     }
     var dept = profile.deptName || profile.dept ||
@@ -336,10 +434,17 @@
     if (org.agendaQueue) return [];
     var openOrg = I.openMatters(core).some(function (m) { return m.org; });
     if (openOrg) return [];
+    var vacancy = org.pending && org.pending.place === (profile.place || '')
+      ? org.pending : vacancyFor(core, profile, power, org.seq + 1);
+    /* 人事链门控：空缺先酝酿、再考察，考察完成才入队上会；
+     * 未走完上游阶段本月不出人事议题。 */
+    if (isVotingTier(power.tier) && MC.personnelChainGate &&
+        !MC.personnelChainGate(core, profile, vacancy)) {
+      org.pending = vacancy; org.nextDueMonth = month + 1;
+      return [];
+    }
     org.seq += 1;
     var seq = org.seq;
-    var vacancy = org.pending && org.pending.place === (profile.place || '')
-      ? org.pending : vacancyFor(core, profile, power, seq);
     var cands = candidatesFor(core, profile, vacancy, seq);
     if (isVotingTier(power.tier)) {
       org.pending = vacancy;
@@ -529,7 +634,17 @@
       fit: Math.max(30, Math.min(95, cand.fit + (fitAdjust || 0))),
       integrityRisk: cand.integrityRisk, verified: false };
     org.appointments.push(appt);
+    if (MC.personnelChainDone) MC.personnelChainDone(core, vacancy, 'appointed');
     if (org.appointments.length > 60) org.appointments.splice(0, 20);
+    /* 任命真写回一方名册（2026-12-29 联动审计）：此前只记
+     * appointments 日志，名册仍是旧人/空缺，与注释「任命后
+     * 一方地区段直接换人」不符。落槽 id 记 appt.rosterSlot。 */
+    if (ST.svc.orgRoster && ST.svc.orgRoster.applyAppointmentToRoster) {
+      try {
+        appt.rosterSlot = ST.svc.orgRoster
+          .applyAppointmentToRoster(core, vacancy, cand);
+      } catch (e) { appt.rosterSlot = null; }
+    }
     org.originCounts[cand.origin] = (org.originCounts[cand.origin] || 0) + 1;
     org.deptTendency[vacancy.dept] = cand.origin === '乡镇历练' ? '基层导向'
       : cand.origin === '上级机关下派' ? '向上对接'
@@ -796,6 +911,13 @@
       modified: '附条件通过，交接清单先定清',
       deferred: '缓议，补齐材料后重议',
       rejected: '表决未通过' }[outcome];
+    /* 财政/家业账按表决结果入账（与班子会议同口径）。 */
+    if (option.panelEffect && MC.queuePanelEffectScaled)
+      MC.queuePanelEffectScaled(core, matter, option,
+        outcome === 'adopted' ? 1 : outcome === 'modified' ? 0.6 : 0);
+    if (MC.applyProjectVoteEffect)
+      MC.applyProjectVoteEffect(core, matter, option, outcome);
+    if (MC.resolveChainMeeting) MC.resolveChainMeeting(core, matter, outcome);
     matter.choice = { label: option.label,
       strategy: option.strategy || null, month: month };
     matter.meeting.result = outcome; matter.meeting.votes = votes;

@@ -460,6 +460,40 @@
     a.laundered += Math.round(amount);
   }
 
+  /* 家业统一付款口（2026-12-29 双向联动审计）：面板总现金＝干净
+   * 现金+非法所得且可直接支用，生活支出/月供/家庭维护/休整此前
+   * 只认 s.money，账上有黑钱也判欠账/逾期/手头不够，与面板打架。
+   * 先干净后黑钱，动黑钱进未申报池；partial 时能付多少付多少
+   * （生活支出/月供的欠账语义），否则不够全额退回返回 null。
+   * 返回 {paid,cash,illegal,short}；流水/累计支出由调用方按名目记，
+   * 避免与既有 spend/log 双记。 */
+  A.payCash = function (s, amount, partial) {
+    var a = A.init(s);
+    var want = Math.max(0, Math.round(amount || 0));
+    if (!want) return { paid: 0, cash: 0, illegal: 0, short: 0 };
+    var have = A.totalCash(s);
+    if (!partial && have < want) return null;
+    var paid = Math.min(have, want);
+    var fromCash = Math.min(A.cash(s), paid);
+    var fromBad = paid - fromCash;
+    s.money = A.cash(s) - fromCash;
+    if (fromBad > 0) { a.illegal -= fromBad; markDirty(s, fromBad); }
+    return { paid: paid, cash: fromCash, illegal: fromBad,
+      short: want - paid };
+  };
+  /* 干净现金入账（事件家业收入/变现等）：进 s.money 与流水，
+   * 不冒充合法工资收入累计（a.income 只记 salary 口径）。 */
+  A.addCash = function (s, amount, note) {
+    A.init(s);
+    var v = Math.round(amount || 0);
+    if (!v) return A.cash(s);
+    s.money = A.cash(s) + v;
+    if (s.assetLog) s.assetLog.push({ y: s.date ? s.date.y : 0,
+      m: s.date ? s.date.m : 0, kind: 'cash', amount: v,
+      note: note || '' });
+    return s.money;
+  };
+
   /* ---------------------------------------------------------------- 贷款 */
   /* 口径（用户 m13901）：买房买车不必全款，首付三成、房最长十年、车最长三年。
    * 等额本息；月供在每月发薪后自动扣（engine 调 A.payMonth）；
@@ -528,10 +562,12 @@
       var interest = Math.round(l.owed * iRate);
       var due = Math.min(l.pay || 0, l.owed + interest);
       out.due += due;
-      var cash = A.cash(s);
+      /* 月供与面板总现金同口径：干净钱不够时动非法所得（进未申报池），
+       * 不再账上有钱还判逾期。 */
+      var cash = A.totalCash(s);
 
       if (cash >= due) {
-        s.money = cash - due;
+        A.payCash(s, due);
         l.owed = l.owed + interest - due;         /* 先息后本 */
         l.paidSum = (l.paidSum || 0) + due;
         l.interestSum = (l.interestSum || 0) + interest;
@@ -548,7 +584,7 @@
         }
       } else {
         /* 逾期：账上的钱先被划走（算利息和罚息），本金不动 */
-        s.money = 0;
+        A.payCash(s, cash, true);
         A.spend(s, cash);
         l.overdue = (l.overdue || 0) + 1;
         out.overdue++;

@@ -233,10 +233,18 @@
     var total = parts.concat(extras).reduce(function (n, p) { return n + p.amount; }, 0);
     if (total <= 0) return { total: 0, paid: 0, short: 0, parts: parts, extras: extras };
 
-    var have = Math.max(0, s.money || 0);
-    var paid = Math.min(have, total);
-    s.money = have - paid;
-    var short = total - paid;
+    /* 与面板总现金同口径：干净钱不够动非法所得（进未申报池），
+     * 不再账上有钱还欠生活费。asset 缺席时退回干净现金。 */
+    var paid, short;
+    if (ST.svc.asset && ST.svc.asset.payCash) {
+      var pr = ST.svc.asset.payCash(s, total, true);
+      paid = pr.paid; short = pr.short;
+    } else {
+      var have = Math.max(0, s.money || 0);
+      paid = Math.min(have, total);
+      s.money = have - paid;
+      short = total - paid;
+    }
 
     /* 记账：真实花掉的部分才算支出（欠着的那部分没花出去）*/
     if (paid > 0) {

@@ -4,7 +4,17 @@
  * 一方取消地方/部门/人物固定三段，按座位出段、tab 切换：
  *  - 地方盘子：只有常委与政府正副职（乡镇/街道只书记、镇长/主任、副书记）。
  *  - 全地区名册 + 候选人池：只有五人小组（书记、政府正职、专职副书记、
- *    组织部长、纪委书记；中央按功能对应核心圈）。名册按六系统 tab，
+ *    组织部长、纪委书记；中央不同：只有政议局5常委——主席、总理、
+ *    全国民大常委会主任、中央纪委书记、中央办公厅主任）。
+ *    中央发起权分层（2026-12-29 wang 修正）：5常委全名册+候选人池；
+ *    政议局委员按分管线、列席副国级按本系统、正部级按本单位、
+ *    副部级按分管内设，可发起调换/免职/提拔，一律挂政议局
+ *    常委会讨论表决，通过才生效。地方同理逐级推广（2026-12-29
+ *    wang）：省/市/县五人小组可发起调动本级正副职级干部
+ *    （正厅/副厅、正处/副处、正科/副科），其他常委只可发起
+ *    调动副职级干部（副厅/副处/副科）；乡镇/街道书记、镇长/
+ *    主任、副书记可发起正副股级，其他委员只副股级。都只发起，
+ *    一律上本级常委会（镇委会/街道工委）表决。名册按六系统 tab，
  *    每系统班子置顶、部门逐个列卡，点部门展开全部正副职。
  *  - 其余座位：所在班子 + 自己管理范围（分管展示 3 个，具名内设只挑 3 个；
  *    科员同事含自己处级及以下 4 人、厅/部级 6 人）。
@@ -15,7 +25,8 @@
  * 外地调入为改革；玩家同理）。空缺只在部门卡写明，不列空缺行。
  * 主动人事：人物（含候选人）点开只有调换、免职、提拔三按钮；
  * 调换拉同级空缺、提拔拉高一级空缺、免职直接生成会议事项，
- * 表决通过才生效；一个月主动发起只能一次。各系统班子成员只有
+ * 表决通过才生效；中央/省级每人每月可发起两次且不占会议名额，
+ * 市/县/乡镇/街道每人每月一次。各系统班子成员只有
  * 调换（免职/提拔是上级权限）；常委只有普通常委可调换，县长与
  * 专职副书记无调动按钮；五人小组只有书记、县长可调换常委，
  * 其余三人只能调动非常委。部门主官对本单位内设正副职三按钮，
@@ -24,7 +35,8 @@
  * 辖区班子（2026-12-25 wang 批准扩展，样本包第 17 件）：一个地方
  * 5 个辖区（县管乡镇街道、市管县区、省管地市），点入展示六系统
  * 班子；民大/法院/检察院/监察委员会为上级任命系统，只看不调。
- * 五人小组可调辖区书记与政府正职（调换/免职/提拔三按钮，月一次，
+ * 五人小组可调辖区书记与政府正职（调换/免职/提拔三按钮，
+ * 按本级月发起上限，
  * 走常委会表决，复用 initiate 同一通道）；五人小组外只看不调。
  * 辖区确定性生成（种子+本级属地），人物三指标同口径，空缺/任满
  * 落 rosterByKey 持久化；人口/财政收入按权重分摊本级 panels，
@@ -61,7 +73,13 @@
   }
 
   var FIVE_ROLES = ['secretary', 'head', 'deputySec', 'org', 'superv'];
-  var CENTRAL_FIVE = ['chairman', 'premier', 'office', 'org', 'superv'];
+  var CENTRAL_FIVE = ['chairman', 'premier', 'npcChair', 'superv', 'office'];
+  /* 政议局委员10席（常委5席之外）：发起范围=中央和地方副部级干部。 */
+  var CENTRAL_BUREAU = ['vp1', 'vp2', 'vp3', 'vp4', 'org', 'prop',
+    'united', 'polaff', 'npcVice', 'linjiang'];
+  /* 列席副国级8席：发起范围=本系统。 */
+  var CENTRAL_ATTENDEE = ['supervVice', 'govSecGen', 'police', 'court',
+    'proc', 'npcVice2', 'npcVice3', 'npcVice4'];
   OR.fiveRoles = function (band) {
     return band === 'central' ? CENTRAL_FIVE : FIVE_ROLES;
   };
@@ -82,6 +100,7 @@
         key: key, overrides: {}, vacant: {}, termFull: {},
         candidates: null,
         seeded: false, jurSeeded: false, initiatedKey: null,
+        initiatedCount: 0,
         playerFaction: arrivedFromElsewhere ? '改革派' : '本土派'
       };
     }
@@ -199,7 +218,12 @@
       if (ov) {
         if (ov.name) p.name = ov.name;
         if (typeof ov.ability === 'number') p.ability = ov.ability;
-        if (typeof ov.favor === 'number') p.favor = ov.favor;
+        /* 班子成员好感真源是 core.team relation（favor=52+relation，
+         * 见 teamPersons）；override 里的旧 favor 快照不得冻结它，
+         * 否则表决未过写一次 -8 后关系再怎么变面板都不动。 */
+        if (typeof ov.favor === 'number' &&
+            !(slot === 'team' && typeof extra.favor === 'number'))
+          p.favor = ov.favor;
         if (ov.faction) p.faction = ov.faction;
         if (ov.origin) p.origin = ov.origin;
         if (ov.note) p.note = ov.note;
@@ -248,9 +272,13 @@
         })];
       for (var i = 0; i < deputyCount; i++) {
         var isP = playerHere && i === 0;
-        out.push(person('sysdep:' + sys.key + ':' + i,
+        var sd = person('sysdep:' + sys.key + ':' + i,
           isP ? (s.name || '你') : genName(sys.key + 'Vice' + i),
-          deputyTitle, sys.name, sys.key, 85, 'team', { isPlayer: isP }));
+          deputyTitle, sys.name, sys.key, 85, 'team', { isPlayer: isP });
+        sd.rankLevel = { province: '副厅', city: '副处', county: '副科',
+          central: '副部' }[band] || null;
+        if (band === 'central') sd.tier = 60;
+        out.push(sd);
       }
       return out;
     }
@@ -277,11 +305,22 @@
           note: d.chief.note || null
         });
       if (d.chief.src === 'vacant') chief.vacant = true;
+      chief.rankLevel = territorial ? '正股' : inner ? null :
+        { province: '正厅', city: '正处', county: '正科',
+          central: '正部' }[band] || null;
+      chief.townInnerUnit = territorial &&
+        /(办公室|服务中心|中心)$/.test(d.dept);
       var deputies = [];
       for (var i = 0; i < quota; i++) {
-        deputies.push(person('unit:' + d.lineId + ':dep' + i,
+        var dep = person('unit:' + d.lineId + ':dep' + i,
           genName(d.lineId + '|dep' + i), depTitle, d.dept, system,
-          inner ? 40 : 60, 'deputy', { lineId: d.lineId }));
+          inner ? 40 : 60, 'deputy', { lineId: d.lineId });
+        dep.rankLevel = territorial ? '副股' : !inner ?
+          { province: '副厅', city: '副处', county: '副科',
+            central: '副部' }[band] || null : null;
+        dep.townInnerUnit = territorial &&
+          /(办公室|服务中心|中心)$/.test(d.dept);
+        deputies.push(dep);
       }
       return finishUnit({ id: 'unit:' + d.lineId, name: d.dept,
         system: system, lineId: d.lineId, inner: inner, quota: quota,
@@ -315,6 +354,7 @@
         /* 乡镇/街道系统行里混着班子席位行（副书记兼政法委员等），
          * 不是单位，不进部门列表（班子段已展示）。 */
         if (territorial && (d.dept === sys.name ||
+            /(村委会|居委会|村|社区)$/.test(d.dept) ||
             /委员|副镇长|副主任（分管/.test(d.chief.title || ''))) return false;
         return true;
       }).map(function (d) { return unitCard(d, sys.key); });
@@ -401,7 +441,7 @@
       }
     }
 
-    /* ---- 候选人池（只五人小组可见，数据先生成、展示层把关） ---- */
+    /* ---- 候选人池（只五人可见，视图层把关；中央即5常委） ---- */
     if (!st.candidates) {
       var levelNames = { county: ['正科', '副科'], city: ['正处', '副处'],
         province: ['正厅', '副厅'], central: ['正部', '副部'],
@@ -433,7 +473,7 @@
           faction: '改革派', origin: '外地调入' });
       }
     }
-    var candidates = st.candidates.map(function (c) {
+    var candidates = !five ? [] : st.candidates.map(function (c) {
       return { id: c.id, name: c.name, title: c.level + '候选人',
         unit: c.pool === 'local' ? '本地候选' : '外地候选',
         system: 'candidate', tier: c.tier, slot: 'candidate',
@@ -679,6 +719,18 @@
           (avgAbility - 65) * 0.07 -
           (secretary.vacant ? 1.6 : 0) - (head.vacant ? 1.6 : 0) -
           (secretary.termFull || head.termFull ? 0.3 : 0);
+        /* 事件决策写回的辖区增速调整（adjustJurisdiction 落账，
+         * 按月衰减 15%，封顶 ±3 个百分点）：辖区指标不再只是
+         * 能力/空缺的静态派生，玩家办的事真能挪动它。 */
+        var jurAdj = (st.jurAdjust || {})[jurId];
+        var jurAdjEff = 0;
+        if (jurAdj && typeof jurAdj.growth === 'number') {
+          var elapsed = Math.max(0,
+            Math.max(1, core.month || 1) - (jurAdj.month || 1));
+          jurAdjEff = Math.max(-3, Math.min(3,
+            jurAdj.growth * Math.pow(0.85, elapsed)));
+          growth += jurAdjEff;
+        }
         return {
           id: jurId, name: name, type: type, typeLabel: T.typeLabel,
           secretary: secretary, head: head, systems: jurSystems,
@@ -689,6 +741,7 @@
           income: round1(parentIncome *
             (0.72 + hash(key + '|jurIncome|' + idx) * 0.56)),
           incomeGrowth: round1(growth),
+          growthAdjust: round1(jurAdjEff),
           vacantCount: (secretary.vacant ? 1 : 0) + (head.vacant ? 1 : 0),
           termFullCount: (secretary.termFull ? 1 : 0) +
             (head.termFull ? 1 : 0)
@@ -759,6 +812,111 @@
       managedUnits = managedUnits.slice(0, 3);
     }
 
+    /* ---- 地方发起权分层：五人正副职级、其他常委只副职级 ---- */
+    var localRank = { province: ['正厅', '副厅'], city: ['正处', '副处'],
+      county: ['正科', '副科'], town: ['正股', '副股'],
+      street: ['正股', '副股'] }[band] || null;
+    var townCore = territorial &&
+      ['secretary', 'head', 'deputySec'].indexOf(playerRole) >= 0;
+    var localInitiator = !five && !!localRank &&
+      (territorial ? standing && !townCore : standing);
+    var localScope = five || townCore ? 'all'
+      : localInitiator ? 'deputy-rank' : null;
+
+    /* ---- 中央发起权分层 ---- */
+    var centralBureau = (band === 'central' || playerRole === 'linjiang') &&
+      CENTRAL_BUREAU.indexOf(playerRole) >= 0;
+    var centralAttendee = band === 'central' &&
+      CENTRAL_ATTENDEE.indexOf(playerRole) >= 0;
+    var viceMinister = band === 'central' && !playerRole &&
+      (isChief || isDeputy);
+    var initiatorScope = five ? 'all'
+      : centralBureau ? 'vice-minister'
+      : centralAttendee ? 'system'
+      : viceMinister ? (isChief ? 'unit' : 'inner') : null;
+    var playerLines = playerMember && playerMember.lines
+      ? playerMember.lines.filter(function (l) { return l && l !== 'gov'; })
+      : [];
+    var scopeUnits = [];
+    if (initiatorScope === 'vice-minister') {
+      systems.forEach(function (sys) {
+        sys.units.forEach(function (u) { if (!u.inner) scopeUnits.push(u); });
+      });
+    } else if (initiatorScope === 'system') {
+      systems.forEach(function (sys) {
+        sys.units.forEach(function (u) {
+          if (playerRole === 'linjiang' ||
+              playerLines.indexOf(u.lineId) >= 0 ||
+              playerLines.indexOf('*') >= 0) scopeUnits.push(u);
+        });
+      });
+      if (ownUnit && scopeUnits.indexOf(ownUnit) < 0) scopeUnits.push(ownUnit);
+    } else if (initiatorScope === 'unit') {
+      if (ownUnit) scopeUnits.push(ownUnit);
+      scopeUnits = scopeUnits.concat(innerUnits);
+    } else if (initiatorScope === 'inner') {
+      scopeUnits = innerUnits.slice();
+    }
+    var scopePersonIds = {};
+    if (initiatorScope === 'vice-minister') {
+      systems.forEach(function (sys) {
+        sys.team.forEach(function (pp) {
+          if (pp.rankLevel === '副部') scopePersonIds[pp.id] = 1;
+        });
+      });
+    }
+    scopeUnits.forEach(function (u) {
+      /* 正部级本单位：只动副职与内设，不动自己同级正职（本人即正职，
+       * ownUnit.chief 为玩家或同名正职时 actionsFor 已拦 isPlayer，
+       * 这里再排除 chief 槽位防动同单位正职）。 */
+      if (initiatorScope !== 'vice-minister' &&
+          !(initiatorScope === 'unit' && u === ownUnit) && u.chief)
+        scopePersonIds[u.chief.id] = 1;
+      u.deputies.forEach(function (pp) {
+        if (initiatorScope !== 'vice-minister' || pp.rankLevel === '副部')
+          scopePersonIds[pp.id] = 1;
+      });
+    });
+
+    /* 地方副部级干部：中央常委/委员名册补地方层（省委副书记、
+     * 常务副省长、纪委书记、组织部长等均为副部级）。确定性生成
+     * 8省×2岗，委员可发起、常委全员范围含之。 */
+    var localViceMinisters = [];
+    if (five && band === 'central' || centralBureau) {
+      var EG2 = ST.svc.entity;
+      var vmRoles = [['省委副书记', '委员会'], ['常务副省长', '人民政府'],
+        ['省纪委书记', '委员会'], ['省委组织部部长', '委员会']];
+      for (var vmi = 0; vmi < 8; vmi++) {
+        var prov = EG2 && EG2.placeAt
+          ? EG2.placeAt(s.seed || 1, 'province', 'orgRoster|localVM|' + vmi, 0)
+          : '某省';
+        for (var vmj = 0; vmj < 2; vmj++) {
+          var vr = vmRoles[(vmi * 2 + vmj) % vmRoles.length];
+          var vm = person('localvm:' + vmi + ':' + vmj,
+            genName('localVM|' + vmi + '|' + vmj), vr[0],
+            prov + vr[1], 'committee', 60, 'deputy', {});
+          vm.rankLevel = '副部'; vm.localViceMinister = true;
+          localViceMinisters.push(vm);
+          if (centralBureau) scopePersonIds[vm.id] = 1;
+        }
+      }
+    }
+
+    /* 临江书记在省级视图，中央副部级不在省名册内，补中央层
+     * 副部长名册供委员发起范围（其余委员在中央视图已有真名册）。 */
+    var centralViceMinisters = [];
+    if (centralBureau && band !== 'central') {
+      var cvmUnits = ['财政部','发展改革委员会','工业和信息化部','农业农村部',
+        '卫生健康委员会','教育和体育工作委员会','交通运输部','自然资源部'];
+      cvmUnits.forEach(function (un, i) {
+        var cp = person('centralvm:' + i, genName('centralVM|' + i),
+          '副部长', un, 'gov', 60, 'deputy', {});
+        cp.rankLevel = '副部'; cp.centralViceMinister = true;
+        centralViceMinisters.push(cp);
+        scopePersonIds[cp.id] = 1;
+      });
+    }
+
     /* 派系格局：名册正副职 + 班子，去重计数。 */
     var seen = {}, factionCounts = { '本土派': 0, '改革派': 0 };
     systems.forEach(function (sys) {
@@ -784,14 +942,30 @@
       state: st, systems: systems, ownUnit: ownUnit,
       innerUnits: innerUnits, dispatched: dispatched,
       colleagues: colleagues, candidates: candidates,
-      managedUnits: managedUnits, factionCounts: factionCounts,
+      managedUnits: managedUnits, scopeUnits: scopeUnits,
+      localViceMinisters: localViceMinisters,
+      centralViceMinisters: centralViceMinisters,
+      scopePersonIds: scopePersonIds, factionCounts: factionCounts,
       vacancyCount: vacancyCount, jurisdictions: jurisdictions,
       player: { role: playerRole, title: title, deptName: deptName,
         five: five, standing: standing, govMember: govMember,
+        centralBureau: centralBureau, centralAttendee: centralAttendee,
+        viceMinister: viceMinister, initiatorScope: initiatorScope,
+        centralInitiator: !five && !!initiatorScope,
+        localInitiator: localInitiator, localScope: localScope,
+        townCore: townCore, localRank: localRank,
         showPlace: showPlace, isStaff: isStaff, isInner: isInner,
         isInnerDeputy: isInnerDeputy, isChief: isChief, isDeputy: isDeputy,
         faction: st.playerFaction, member: playerMember },
-      initiatedThisMonth: st.initiatedKey === monthKey(s),
+      initiateLimit: (band === 'central' || band === 'province') ? 2 : 1,
+      initiatedCount: st.initiatedKey === monthKey(s)
+        ? (st.initiatedCount || 1) : 0,
+      initiatedRemaining: Math.max(0,
+        ((band === 'central' || band === 'province') ? 2 : 1) -
+        (st.initiatedKey === monthKey(s) ? (st.initiatedCount || 1) : 0)),
+      initiatedThisMonth: (st.initiatedKey === monthKey(s)
+        ? (st.initiatedCount || 1) : 0) >=
+        ((band === 'central' || band === 'province') ? 2 : 1),
       monthKey: monthKey(s)
     };
     view.peopleById = {};
@@ -810,6 +984,8 @@
     }
     colleagues.forEach(indexPerson);
     candidates.forEach(indexPerson);
+    localViceMinisters.forEach(indexPerson);
+    centralViceMinisters.forEach(indexPerson);
     if (dispatched) indexPerson(dispatched);
     jurisdictions.forEach(function (j) {
       j.systems.forEach(function (sys) { sys.team.forEach(indexPerson); });
@@ -818,16 +994,43 @@
   };
 
   /* ---- 主动人事权限 ---- */
-  var NO_BUTTON_ROLES = ['secretary', 'head', 'chairman', 'premier', 'deputySec'];
+  var NO_BUTTON_ROLES = ['secretary', 'head', 'chairman', 'premier', 'npcChair', 'superv', 'office', 'deputySec'];
   OR.actionsFor = function (view, p) {
     if (!p || p.isPlayer || p.vacant) return [];
     var player = view.player;
+    if (view.band === 'central' && player.five)
+      return ['transfer', 'dismiss', 'promote'];
     if (p.slot === 'dispatched' || p.slot === 'staff') return [];
     /* 辖区：只有书记与政府正职可调，且只有五人小组可调；
      * 六系统其余班子成员（含上级任命系统）只看不调。 */
     if (p.slot === 'jur-chief')
       return player.five ? ['transfer', 'dismiss', 'promote'] : [];
     if (p.slot === 'jur-team') return [];
+    /* 中央分层：5常委全盘；委员/列席/正副部级只在发起范围内
+     * 三按钮，统一上政议局常委会；范围外与内设/科员无按钮。 */
+    if ((view.band === 'central' || player.centralBureau) && !player.five) {
+      if (!player.centralInitiator) return [];
+      if (p.slot !== 'chief' && p.slot !== 'deputy' &&
+          !(player.centralBureau && p.slot === 'team')) return [];
+      return view.scopePersonIds && view.scopePersonIds[p.id]
+        ? ['transfer', 'dismiss', 'promote'] : [];
+    }
+    /* 乡镇/街道只可决定内设几办几中心正副职；纪委、派出所、
+     * 执法队、班子与村社区均不在主动人事决定范围。 */
+    if (view.band === 'town' || view.band === 'street') {
+      if (!p.townInnerUnit ||
+          (p.slot !== 'chief' && p.slot !== 'deputy')) return [];
+      if (player.townCore) return ['transfer', 'dismiss', 'promote'];
+      if (player.localInitiator && p.rankLevel === '副股')
+        return ['transfer', 'dismiss', 'promote'];
+      return [];
+    }
+    /* 其他常委：只发起调动副职级干部，上会表决。 */
+    if (player.localInitiator) {
+      if (!player.localRank || p.rankLevel !== player.localRank[1] ||
+          p.standing) return [];
+      return ['transfer', 'dismiss', 'promote'];
+    }
     if (player.five) {
       if (p.slot === 'team') {
         /* 班子只有调换；县长/专职副书记（及书记本人）无按钮；
@@ -854,12 +1057,6 @@
         (p.id.indexOf('inner:') === 0)) {
       return ['transfer', 'dismiss', 'promote'];
     }
-    /* 乡镇/街道书记、镇长/主任：全镇/街道办公室负责人三按钮。 */
-    if ((view.band === 'town' || view.band === 'street') &&
-        ['secretary', 'head'].indexOf(player.role) >= 0 &&
-        (p.slot === 'chief' || p.slot === 'deputy') && p.tier <= 70) {
-      return ['transfer', 'dismiss', 'promote'];
-    }
     return [];
   };
 
@@ -878,7 +1075,13 @@
       });
     }
     if (view.player.five || view.band === 'town' || view.band === 'street') {
-      view.systems.forEach(function (sys) { sys.units.forEach(addUnit); });
+      view.systems.forEach(function (sys) {
+        sys.units.forEach(function (u) {
+          if ((view.band === 'town' || view.band === 'street') &&
+              !/(办公室|服务中心|中心)$/.test(u.name)) return;
+          addUnit(u);
+        });
+      });
     }
     if (view.player.five) {
       /* 辖区书记/政府正职空缺进同一空缺池（调换/提拔落点）。 */
@@ -901,7 +1104,33 @@
         });
       });
     }
-    if (view.player.isChief && !view.player.role) {
+    if (view.player.localInitiator) {
+      /* 副职级空缺（调换落点）+ 正职级空缺（提拔落点）。 */
+      view.systems.forEach(function (sys) {
+        sys.units.forEach(function (u) {
+          if ((view.band === 'town' || view.band === 'street')
+              ? /(办公室|服务中心|中心)$/.test(u.name) : !u.inner)
+            addUnit(u);
+        });
+        sys.team.forEach(function (pp) {
+          if (pp.vacant && pp.rankLevel === view.player.localRank[1])
+            out.push({ id: pp.id, unit: pp.unit, title: pp.title,
+              tier: pp.tier, slot: 'team', lineId: null,
+              system: sys.key, label: pp.unit + pp.title + '（副职空缺）' });
+        });
+      });
+    }
+    if (view.player.centralInitiator) {
+      (view.scopeUnits || []).forEach(addUnit);
+      if (view.player.centralBureau)
+        (view.localViceMinisters || []).forEach(function (pp) {
+          if (pp.vacant) out.push({ id: pp.id, unit: pp.unit,
+            title: pp.title, tier: pp.tier, slot: 'deputy',
+            lineId: null, system: pp.system,
+            label: pp.unit + pp.title + '（副职空缺）' });
+        });
+    }
+    if (view.band !== 'central' && view.player.isChief && !view.player.role) {
       view.innerUnits.forEach(addUnit);
       if (view.ownUnit) addUnit(view.ownUnit);
     }
@@ -949,7 +1178,8 @@
   var ACTION_NAME = { transfer: '调换', dismiss: '免职', promote: '提拔' };
   OR.ACTION_NAME = ACTION_NAME;
 
-  /* 发起主动人事：生成会议事项（会议里多一个事项），月一次。
+  /* 发起主动人事：生成会议事项（会议里多一个事项）；中央/省级
+   * 每人每月两次且不占会议名额，市/县/乡镇/街道每月一次。
    * 表决在事件页会议里走既有姿态，afterOrgMeeting 写回图谱。 */
   OR.initiate = function (s, personId, action, targetId) {
     var view = OR.build(s);
@@ -957,8 +1187,9 @@
     if (!p) return { ok: false, msg: '这个人不在当前名册里。' };
     if (OR.actionsFor(view, p).indexOf(action) < 0)
       return { ok: false, msg: '这个人不在你的调动权限内。' };
-    if (view.initiatedThisMonth)
-      return { ok: false, msg: '本月已发起，主动发起人事一个月只能一次。' };
+    if (view.initiatedRemaining <= 0)
+      return { ok: false, msg: '本月主动发起人事已达上限（每月' +
+        view.initiateLimit + '次）。' };
     var target = null;
     if (action !== 'dismiss') {
       target = OR.targetsFor(view, p, action).filter(function (t) {
@@ -970,7 +1201,8 @@
     }
     var core = coreOf(s);
     var profile = core.seatProfile || {};
-    var unitMeeting = !view.player.five;
+    var unitMeeting = !view.player.five && !view.player.centralInitiator &&
+      !view.player.localInitiator && !view.player.townCore;
     var meetingName = unitMeeting
       ? (/部长$/.test(view.player.title) ? '部务会'
         : /厅长$/.test(view.player.title) ? '厅长办公会'
@@ -978,7 +1210,8 @@
         : /主任$/.test(view.player.title) ? '主任办公会' : '局长办公会')
       : view.band === 'town' ? '镇委会会议'
       : view.band === 'street' ? '街道工委会议'
-      : view.band === 'central' ? '政议局常委会会议'
+      : (view.band === 'central' || view.player.centralInitiator)
+        ? '政议局常委会会议'
       : (view.band === 'county' ? '县委' : view.band === 'city' ? '市委' : '省委') +
         '常委会会议';
     var fromPost = p.slot === 'candidate'
@@ -997,7 +1230,14 @@
       '议题挂' + meetingName + '表决，通过才生效，未过则维持原状。';
     var orgSpec = {
       seq: (core.org.seq = (core.org.seq || 0) + 1),
-      tier: view.player.five ? 'chief' : 'dept-chief',
+      tier: view.player.five || view.player.centralInitiator ||
+          view.player.localInitiator || view.player.townCore
+        ? 'chief' : 'dept-chief',
+      initiatorTier: view.player.five || view.player.townCore ? 'standing'
+        : view.player.localInitiator ? 'standing-deputy-rank'
+        : view.player.centralBureau ? 'bureau'
+        : view.player.centralAttendee ? 'attendee'
+        : view.player.viceMinister ? 'vice-minister' : 'local',
       action: action, rosterKey: view.key,
       person: { id: p.id, name: p.name, title: p.title, unit: p.unit,
         tier: p.tier, slot: p.slot, role: p.role || null,
@@ -1057,6 +1297,7 @@
         deadlineText: '本月内', decisionObject: '表决是否通过' },
       team: { kind: 'meeting', memberRole: unitMeeting ? null : 'org' },
       meeting: { name: meetingName, unit: unitMeeting,
+        quotaExempt: view.band === 'central' || view.band === 'province',
         topic: { key: 'org-active-' + orgSpec.seq, title: topicTitle,
           domain: 'personnel', meeting: unitMeeting ? 'unit' : 'party',
           risk: 58, quality: (p.ability - 65) / 35,
@@ -1064,6 +1305,7 @@
         result: null, votes: null, proposer: null },
       org: orgSpec, options: options
     });
+    view.state.initiatedCount = view.initiatedCount + 1;
     view.state.initiatedKey = view.monthKey;
     core.org.log = core.org.log || [];
     core.org.log.push({ month: Math.max(1, core.month || 1),
@@ -1071,7 +1313,8 @@
       outcome: '主动发起' + ACTION_NAME[action] + '，挂' + meetingName + '表决' });
     return { ok: true, matter: matter,
       msg: '会议多一个事项：' + topicTitle + '，挂' + meetingName +
-        '表决。本月主动发起已用完。' };
+        '表决。本月还可发起' +
+        Math.max(0, view.initiatedRemaining - 1) + '次。' };
   };
 
   /* 表决后写回（matter-org afterOrgMeeting 分支调用）。 */
@@ -1087,13 +1330,20 @@
     st.termFull = st.termFull || {};
     var month = Math.max(1, core.month || 1);
     if (outcome !== 'adopted' && outcome !== 'modified') {
-      /* 未过：维持原状，好感受损。 */
-      if (spec.fromSlot) {
+      /* 未过：维持原状，好感受损。班子成员走 relation 真源，
+       * 其余落 override（person() 对班子忽略 override favor）。 */
+      if (p.slot === 'team' && p.role && MC && MC.adjustRelation) {
+        MC.adjustRelation(core, p.role, -8,
+          '主动' + ACTION_NAME[spec.action] + '表决未过', matter);
+      } else if (spec.fromSlot) {
         var ov0 = st.overrides[spec.fromSlot] || {};
         ov0.name = p.name; ov0.ability = p.ability;
         ov0.favor = Math.max(0, p.favor - 8);
         ov0.faction = p.faction; ov0.origin = p.origin;
         st.overrides[spec.fromSlot] = ov0;
+      } else if (p.slot === 'candidate') {
+        OR.adjustFavor(core, spec.rosterKey, p, -8,
+          '主动' + ACTION_NAME[spec.action] + '表决未过', matter);
       }
       core.org.log.push({ month: month, post: spec.vacancy.post,
         name: p.name, outcome: '主动' + ACTION_NAME[spec.action] +
@@ -1173,6 +1423,162 @@
     matter.org.outcome = spec.action === 'dismiss' ? 'dismissed' : 'appointed';
     matter.org.appointedName = p.name;
     return appt;
+  };
+
+  /* ---- 事件联动写回（2026-12-29 人物/辖区/考核联动审计） ----
+   * 场景事件里具名的真人（班子/部门正副职/内设/候选人）定案后
+   * 好感真写回名册：班子走 core.team relation（面板 favor=
+   * 52+relation 同源），候选人写 st.candidates，其余写 override
+   * （保留姓名/能力/派系快照，基数取当前 override 优先于事件
+   * 生成时快照，防跨月旧件覆盖新账）。personRef 至少带
+   * {id,name,slot,role,favor,ability,faction,origin}。 */
+  OR.adjustFavor = function (core, rosterKey, personRef, delta,
+      reason, matter) {
+    if (!core || !personRef || !personRef.id || !delta) return null;
+    var month = Math.max(1, core.month || 1);
+    if (personRef.slot === 'team' && personRef.role &&
+        MC && MC.adjustRelation) {
+      var m = MC.adjustRelation(core, personRef.role, delta,
+        reason || '', matter || null);
+      return m ? { id: personRef.id, name: m.name,
+        favor: Math.max(5, Math.min(98, Math.round(52 + m.relation))),
+        delta: delta } : null;
+    }
+    core.org = core.org || {};
+    core.org.rosterByKey = core.org.rosterByKey || {};
+    var st = rosterKey ? core.org.rosterByKey[rosterKey] : null;
+    if (!st) {
+      var keys = Object.keys(core.org.rosterByKey);
+      if (keys.length === 1) st = core.org.rosterByKey[keys[0]];
+    }
+    if (!st) return null;
+    st.overrides = st.overrides || {};
+    var before, after;
+    if (personRef.slot === 'candidate' ||
+        /^cand[:\-]/.test(personRef.id)) {
+      var cand = (st.candidates || []).filter(function (c) {
+        return c.id === personRef.id;
+      })[0];
+      if (!cand) return null;
+      before = typeof cand.favor === 'number' ? cand.favor : 50;
+      after = Math.max(0, Math.min(100, Math.round(before + delta)));
+      cand.favor = after;
+    } else {
+      var ov = st.overrides[personRef.id] || {};
+      before = typeof ov.favor === 'number' ? ov.favor
+        : typeof personRef.favor === 'number' ? personRef.favor : 50;
+      after = Math.max(0, Math.min(100, Math.round(before + delta)));
+      ov.name = personRef.name || ov.name;
+      if (typeof personRef.ability === 'number')
+        ov.ability = personRef.ability;
+      if (personRef.faction) ov.faction = personRef.faction;
+      if (personRef.origin) ov.origin = personRef.origin;
+      ov.favor = after;
+      st.overrides[personRef.id] = ov;
+    }
+    st.favorLog = st.favorLog || [];
+    st.favorLog.push({ month: month, id: personRef.id,
+      name: personRef.name || '', delta: after - before,
+      favor: after, reason: reason || '',
+      matterId: matter && matter.id || null });
+    if (st.favorLog.length > 240) st.favorLog.splice(0, 60);
+    return { id: personRef.id, name: personRef.name,
+      favor: after, delta: after - before };
+  };
+
+  /* 辖区指标写回：事件决策调整该辖区收入增速（个百分点，
+   * 累计封顶 ±3、build 时按月衰减），一方辖区卡与后续事件
+   * 取值同源。 */
+  OR.adjustJurisdiction = function (core, rosterKey, jurId,
+      deltaGrowth, source, matter) {
+    if (!core || !jurId || !deltaGrowth) return null;
+    core.org = core.org || {};
+    core.org.rosterByKey = core.org.rosterByKey || {};
+    var st = rosterKey ? core.org.rosterByKey[rosterKey] : null;
+    if (!st) {
+      var keys = Object.keys(core.org.rosterByKey);
+      if (keys.length === 1) st = core.org.rosterByKey[keys[0]];
+    }
+    if (!st) return null;
+    st.jurAdjust = st.jurAdjust || {};
+    var month = Math.max(1, core.month || 1);
+    var cur = st.jurAdjust[jurId];
+    var base = 0;
+    if (cur && typeof cur.growth === 'number')
+      base = cur.growth *
+        Math.pow(0.85, Math.max(0, month - (cur.month || month)));
+    var next = Math.max(-3, Math.min(3, base + deltaGrowth));
+    st.jurAdjust[jurId] = { growth: Math.round(next * 100) / 100,
+      month: month, source: source || '',
+      matterId: matter && matter.id || null };
+    return st.jurAdjust[jurId];
+  };
+
+  /* 空缺任命写回名册槽位（matter-org appointmentWriteback 调用）：
+   * 此前任命只进 org.appointments 日志，一方名册仍显示旧人/
+   * 空缺。按 vacancy.lineId+title 映射 unit 槽位（副职优先落
+   * 已标空缺的 dep 槽），内设落 inner 槽（单位名对不上的内设
+   * 仍记 override，build 具名三科室命中时显示）。候选人若在
+   * 候选池中，任命后移出池子。返回落槽 id 或 null。 */
+  OR.applyAppointmentToRoster = function (core, vacancy, cand) {
+    if (!core || !vacancy || !cand || !cand.name) return null;
+    core.org = core.org || {};
+    core.org.rosterByKey = core.org.rosterByKey || {};
+    var keys = Object.keys(core.org.rosterByKey);
+    if (!keys.length) return null;
+    /* 属地键形如「青山县|county」：按 vacancy.place/band 对齐，
+     * 对不上且只有一账时用唯一账（同 adjustFavor 口径）。 */
+    var st = null;
+    keys.forEach(function (k) {
+      var parts = k.split('|');
+      if (vacancy.band && parts[1] === vacancy.band &&
+          (!vacancy.place || parts[0].indexOf(
+            String(vacancy.place).replace(/(省|市|县|区|镇|街道)$/, '')) >= 0))
+        st = core.org.rosterByKey[k];
+    });
+    if (!st && keys.length === 1) st = core.org.rosterByKey[keys[0]];
+    if (!st) return null;
+    st.overrides = st.overrides || {};
+    st.vacant = st.vacant || {};
+    st.termFull = st.termFull || {};
+    var title = String(vacancy.title || '');
+    var slotId = null;
+    if (vacancy.lineId && !/^gen:/.test(vacancy.lineId)) {
+      if (/^副/.test(title)) {
+        var vacantDeps = Object.keys(st.vacant).filter(function (id) {
+          return id.indexOf('unit:' + vacancy.lineId + ':dep') === 0;
+        }).sort();
+        slotId = vacantDeps[0] || ('unit:' + vacancy.lineId + ':dep0');
+      } else slotId = 'unit:' + vacancy.lineId + ':chief';
+    } else if (vacancy.lineId && /^gen:/.test(vacancy.lineId)) {
+      slotId = 'unit:' + vacancy.lineId + ':chief';
+    } else if (vacancy.post && title) {
+      var unitName = String(vacancy.post).slice(0,
+        String(vacancy.post).length - title.length);
+      /* post=部门+内设+职务，内设单位名取部门名之后一段；
+       * 对不上具名科室时 override 仍留账不丢。 */
+      var dept = String(vacancy.dept || '');
+      var innerUnit = dept && unitName.indexOf(dept) === 0
+        ? unitName.slice(dept.length) : unitName;
+      if (innerUnit) slotId = 'inner:' + innerUnit + ':chief';
+    }
+    if (!slotId) return null;
+    st.overrides[slotId] = { name: cand.name,
+      ability: typeof cand.fit === 'number' ? cand.fit
+        : typeof cand.ability === 'number' ? cand.ability : 65,
+      favor: typeof cand.favor === 'number' ? cand.favor : 55,
+      faction: cand.faction ||
+        (cand.origin === '上级机关下派' || cand.origin === '交流干部'
+          ? '改革派' : '本土派'),
+      origin: cand.origin || '',
+      note: '现任 · 任命到任' };
+    delete st.vacant[slotId];
+    delete st.termFull[slotId];
+    if (Array.isArray(st.candidates))
+      st.candidates = st.candidates.filter(function (c) {
+        return c.id !== cand.id && c.name !== cand.name;
+      });
+    return slotId;
   };
 })(typeof window !== 'undefined'
   ? (window.ST = window.ST || {})

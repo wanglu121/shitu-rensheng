@@ -69,7 +69,10 @@
         return { ok: false, reason: '付费休整每月只能一次（修养或疗养二选一）' };
       }
     }
-    if ((s.money || 0) < info.cost) return { ok: false, reason: '存款不够（需 ' + info.cost + ' 元）' };
+    /* 与面板总现金同口径（干净+非法所得可支用）。 */
+    var haveCash = ST.svc.asset && ST.svc.asset.totalCash
+      ? ST.svc.asset.totalCash(s) : Math.max(0, s.money || 0);
+    if (haveCash < info.cost) return { ok: false, reason: '存款不够（需 ' + info.cost + ' 元）' };
     return { ok: true, info: info };
   };
 
@@ -77,7 +80,9 @@
     var chk = R.can(s, key);
     if (!chk.ok) return chk;
     var info = chk.info;
-    s.money = Math.max(0, (s.money || 0) - info.cost);
+    if (info.cost > 0 && ST.svc.asset && ST.svc.asset.payCash)
+      ST.svc.asset.payCash(s, info.cost);
+    else s.money = Math.max(0, (s.money || 0) - info.cost);
     if (info.cost > 0 && ST.svc.asset && ST.svc.asset.spend) ST.svc.asset.spend(s, info.cost);
     if (info.cost > 0 && ST.svc.asset && ST.svc.asset.log)
       ST.svc.asset.log(s, 'rest', -info.cost, '休整·' + nameOf(key));

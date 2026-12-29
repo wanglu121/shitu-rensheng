@@ -1298,7 +1298,7 @@
       : profile.band === 'central' ? '部长' : '局长';
     if (profile.line === 'audit' && profile.band === 'central') return '审计长';
     if (['tax','tobacco','data'].indexOf(profile.line) >= 0) return '局长';
-    if (profile.line === 'power') return '负责人';
+    if (profile.line === 'power') return '总经理';
     if (profile.band === 'province') return '厅长';
     if (profile.band === 'central') return '部长';
     return '局长';
