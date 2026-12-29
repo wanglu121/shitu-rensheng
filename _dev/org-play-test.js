@@ -68,9 +68,15 @@ function runSeat(profile, months, strategy) {
   const prof = MC.seatProfileFor('county-party-secretary');
   const core = MC.init({}); core.seed = 9; core.playerName = '测试玩家';
   core.org.nextDueMonth = 1;
-  const agenda = MC.buildAgenda(core, prof);
-  const orgMatter = agenda.filter(x => x.org)[0];
-  ok(orgMatter && MC.isMeetingMatter(orgMatter), '主官人事议题挂在会议事项里');
+  /* 人事链门控（链条会议机制批）：空缺先酝酿、再考察，考察完成才
+   * 入队上会，当月不出议题属设计内。逐月推进直到议题出现（上限 6
+   * 个月安全阀），再断言挂接形态。 */
+  let orgMatter = null;
+  for (let m = 1; m <= 6 && !orgMatter; m++) {
+    core.month = m;
+    orgMatter = MC.buildAgenda(core, prof).filter(x => x.org)[0] || null;
+  }
+  ok(orgMatter && MC.isMeetingMatter(orgMatter), '主官人事议题酝酿考察后挂在会议事项里');
   eq(MC.categoryOf(orgMatter), 'meeting', '人事议题分类是会议不是组织事件');
   eq(orgMatter.org.attachedTo, 'existing-meeting',
     '人事议题挂进当月既有会议，不新增卡');
@@ -110,11 +116,16 @@ function runSeat(profile, months, strategy) {
     scope: 'department', sys: 'gov', title: '局长' });
   const core = MC.init({}); core.seed = 5; core.playerName = '测试玩家';
   core.org.nextDueMonth = 1;
-  const agenda = MC.buildAgenda(core, prof);
-  eq(agenda.length, prof.inboxSize, '部门主官人事议题占格不超箱');
-  const orgMatter = agenda.filter(x => x.org)[0];
+  /* 同主官闭环：人事链门控下议题在酝酿考察完成后才入会议，逐月推进等它出现。 */
+  let orgMatter = null;
+  for (let m = 1; m <= 6 && !orgMatter; m++) {
+    core.month = m;
+    const agenda = MC.buildAgenda(core, prof);
+    ok(agenda.length <= prof.inboxSize, '第' + m + '月收件箱不超格');
+    orgMatter = agenda.filter(x => x.org)[0] || null;
+  }
   ok(orgMatter && MC.isMeetingMatter(orgMatter),
-    '部门主官空缺走局长办公会，不是事件卡');
+    '部门主官空缺酝酿考察后走局长办公会，不是事件卡');
   eq(orgMatter.meeting.name, '局长办公会', '部门主官会议是局长办公会');
   eq(MC.categoryOf(orgMatter), 'meeting', '局长办公会分类是会议');
   eq(MC.attentionCostOf(orgMatter, orgMatter.options[0]), 1,
@@ -146,9 +157,13 @@ function runSeat(profile, months, strategy) {
     .test(r.core.org.appointments[0].via), '县长提名人选经常委会表决到任');
   const core = MC.init({}); core.seed = 11; core.playerName = '测试玩家';
   core.org.nextDueMonth = 1;
-  const agenda = MC.buildAgenda(core, prof);
-  const m = agenda.filter(x => x.org)[0];
-  ok(m && /常委会/.test(m.meeting.name), '县长人事议题上常委会');
+  /* 人事链门控：酝酿考察完成后议题才入会议，逐月推进等它出现。 */
+  let m = null;
+  for (let mo = 1; mo <= 6 && !m; mo++) {
+    core.month = mo;
+    m = MC.buildAgenda(core, prof).filter(x => x.org)[0] || null;
+  }
+  ok(m && /常委会/.test(m.meeting.name), '县长人事议题酝酿考察后上常委会');
   ok(/由你提名、先与书记通气、常委会审议/.test(m.body),
     '县长口径：提名先通气再审议');
   ok(!/书记定调/.test(m.title + m.body +
@@ -156,21 +171,24 @@ function runSeat(profile, months, strategy) {
 }
 
 /* 排队：主官当月无会议时空缺排队不生成卡，满 1 个月召开
- * 人事专题会，不永远等不到会议。 */
+ * 人事专题会，不永远等不到会议。人事链门控下先酝酿考察
+ * （约 2 个月），走完后空缺入队。 */
 {
   const prof = MC.seatProfileFor('county-party-secretary');
   const core = MC.init({}); core.seed = 3; core.playerName = '测试玩家';
   core.month = 1; core.org.nextDueMonth = 1;
-  eq(MC.ensureOrgSupply(core, prof).length, 0,
-    '表决档空缺到点只入队，不生成事件卡');
-  ok(core.org.agendaQueue, '空缺进入会议议程队列');
-  eq(MC.attachOrgMeetingAgenda(core, prof), null,
-    '当月无会议先排队等下次会议');
-  ok(core.org.agendaQueue, '排队期间空缺保留');
-  core.month = 2;
+  for (let m = 1; m <= 3; m++) {
+    core.month = m;
+    eq(MC.ensureOrgSupply(core, prof).length, 0,
+      '第' + m + '月表决档空缺只入队不生成事件卡');
+  }
+  ok(core.org.agendaQueue, '酝酿考察完成后空缺进入会议议程队列');
+  core.month = 4;
   const convened = MC.attachOrgMeetingAgenda(core, prof);
   ok(convened && MC.isMeetingMatter(convened) && convened.org,
-    '排队满1个月召开人事专题会');
+    '排队次月召开人事专题会');
+  eq(convened.org.attachedTo, 'personnel-meeting',
+    '无既有会议时召开人事专题会，不新增事件卡');
   eq(core.org.agendaQueue, null, '挂会后队列清空，同一空缺只走一条路');
 }
 
