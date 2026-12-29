@@ -40,19 +40,19 @@ const PROTOTYPES = [
   ['county-mca-inner', '县民政局股长', 'county'],
   ['county-mca-deputy', '县民政局副局长', 'county'],
   ['county-mca-chief', '县民政局局长', 'county'],
-  ['city-mca-staff', '市民政局经办', 'city'],
+  ['city-mca-staff', '市民政局科员', 'city'],
   ['city-mca-inner-deputy', '市民政局副科长', 'city'],
   ['city-mca-inner', '市民政局科长', 'city'],
   ['city-mca-deputy', '市民政局副局长', 'city'],
   ['city-mca-chief', '市民政局局长', 'city'],
-  ['province-mca-staff', '省民政厅经办', 'province'],
+  ['province-mca-staff', '省民政厅科员', 'province'],
   ['province-mca-inner-deputy', '省民政厅副科长', 'province'],
   ['province-mca-inner', '省民政厅科长', 'province'],
   ['province-mca-division-deputy', '省民政厅副处长', 'province'],
   ['province-mca-division', '省民政厅处长', 'province'],
   ['province-mca-deputy', '省民政厅副厅长', 'province'],
   ['province-mca-chief', '省民政厅厅长', 'province'],
-  ['central-mca-staff', '民政部经办', 'central'],
+  ['central-mca-staff', '民政部科员', 'central'],
   ['central-mca-inner-deputy', '民政部副科长', 'central'],
   ['central-mca-inner', '民政部科长', 'central'],
   ['central-mca-division-deputy', '民政部副处长', 'central'],
@@ -189,7 +189,8 @@ function main() {
       places += (all.match(/\{地名\}/g) || []).length;
       const badPh = all.match(/\{[^}]*\}/g) || [];
       badPh.forEach(ph => {
-        if (!/^\{(人名|地名|数字|数字:\d+-\d+)\}$/.test(ph))
+        /* 财政动态占位（2026-12-29）：盘子比例∈(0,300%]、财政键枚举，与 build-v2 同口径；分项和校验只在 build-v2 做。 */
+        if (!/^\{(人名|地名|部门|数字|数字:\d+-\d+|(?:股室盘子|分管盘子|盘子)(?::(?:0\.\d*[1-9]\d*|[1-9]\d?(?:\.\d+)?|[12]\d\d(?:\.\d+)?|300(?:\.0+)?)%)?|财政:(?:余额|月收|月支|月结余|债务|债务率|年收入))\}$/.test(ph))
           fail(at + ' 未知占位符 ' + ph);
       });
       if (/国务院|残联|(?<![财民行])政协|教育部(?!门)|人大代表|妇联|中国|中共|党委|党组|民政办/.test(all))

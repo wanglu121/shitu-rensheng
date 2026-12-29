@@ -3,7 +3,7 @@
 /* ============================================================================
  * _dev/scene-lib-test.js —— 民政场景库接线回归（2026-12-23）
  * ----------------------------------------------------------------------------
- * 1. 数据：27 原型 × 60 件、每件 4 选项带回执、占位符只有三类；
+ * 1. 数据：27 原型 × 60 件、每件 4 选项带回执、占位符仅白名单（人名/地名/部门/数字/财政动态）；
  * 2. 座位映射：民政条线原型真实落岗（postpath.candidate）逐一命中；
  *    乡镇座位 2026-12-25 起由乡镇座位池接管（科员/各办中心主任
  *    副主任原型，不再按民政对口内设抽件），分管副县长由县班子
@@ -42,7 +42,7 @@ lib.prototypes.forEach(function (p) {
     });
     var all = JSON.stringify(s);
     (all.match(/\{[^}]*\}/g) || []).forEach(function (ph) {
-      ok(/^\{(人名|地名|数字|数字:\d+-\d+)\}$/.test(ph),
+      ok(/^\{(人名|地名|部门|数字|数字:\d+-\d+|(?:股室盘子|分管盘子|盘子)(?::\d+(?:\.\d+)?%)?|财政:(?:余额|月收|月支|月结余|债务|债务率|年收入))\}$/.test(ph),
         p.name + ' #' + (i + 1) + ' 占位符合法 ' + ph);
     });
     ok(!/国务院|残联|(?<![财民行])政协|教育部(?!门)|人大代表|中国|中共|党委|党组/.test(all),
@@ -91,28 +91,29 @@ var SEATS = [
   ['staff', { band: 'town', lv: 0, sys: 'gov', kind: 'staff', dept: '人民政府', title: '科员', inner: '社会事务办公室' }],
   ['inner', { band: 'town', lv: 2, sys: 'gov', kind: 'inner', dept: '人民政府', title: '主任', inner: '社会事务办公室' }],
   ['county-mca-staff', { band: 'county', lv: 0, sys: 'gov', kind: 'staff', dept: '县民政局', title: '科员' }],
-  ['county-mca-inner', { band: 'county', lv: 2, sys: 'gov', kind: 'inner', dept: '县民政局', title: '股长' }],
+  ['county-mca-innerChief', { band: 'county', lv: 2, sys: 'gov', kind: 'inner', dept: '县民政局', title: '股长' }],
+  ['county-mca-innerVice', { band: 'county', lv: 1, sys: 'gov', kind: 'inner', dept: '县民政局', title: '副股长' }],
   ['county-mca-deputy', { band: 'county', lv: 3, sys: 'gov', kind: 'deputy', dept: '县民政局', title: '副局长' }],
   ['county-mca-chief', { band: 'county', lv: 4, sys: 'gov', kind: 'chief', dept: '县民政局', title: '局长' }],
   ['city-mca-staff', { band: 'city', lv: 1, sys: 'gov', kind: 'staff', dept: '市民政局', title: '四级主任科员' }],
-  ['city-mca-inner', { band: 'city', lv: 3, sys: 'gov', kind: 'inner', dept: '市民政局', title: '副科长' }],
-  ['city-mca-inner', { band: 'city', lv: 4, sys: 'gov', kind: 'inner', dept: '市民政局', title: '科长' }],
+  ['city-mca-innerVice', { band: 'city', lv: 3, sys: 'gov', kind: 'inner', dept: '市民政局', title: '副科长' }],
+  ['city-mca-innerChief', { band: 'city', lv: 4, sys: 'gov', kind: 'inner', dept: '市民政局', title: '科长' }],
   ['city-mca-deputy', { band: 'city', lv: 5, sys: 'gov', kind: 'deputy', dept: '市民政局', title: '副局长' }],
   ['city-mca-chief', { band: 'city', lv: 6, sys: 'gov', kind: 'chief', dept: '市民政局', title: '局长' }],
   ['province-mca-staff', { band: 'province', lv: 2, sys: 'gov', kind: 'staff', dept: '省民政厅', title: '二级主任科员' }],
-  ['province-mca-inner', { band: 'province', lv: 3, sys: 'gov', kind: 'inner', dept: '省民政厅', title: '副科长' }],
-  ['province-mca-inner', { band: 'province', lv: 4, sys: 'gov', kind: 'inner', dept: '省民政厅', title: '科长' }],
-  ['province-mca-inner', { band: 'province', lv: 5, sys: 'gov', kind: 'inner', dept: '省民政厅', title: '副处长' }],
-  ['province-mca-inner', { band: 'province', lv: 6, sys: 'gov', kind: 'inner', dept: '省民政厅', title: '处长' }],
+  ['province-mca-innerVice', { band: 'province', lv: 3, sys: 'gov', kind: 'inner', dept: '省民政厅', title: '副科长' }],
+  ['province-mca-innerChief', { band: 'province', lv: 4, sys: 'gov', kind: 'inner', dept: '省民政厅', title: '科长' }],
+  ['province-mca-innerVice', { band: 'province', lv: 5, sys: 'gov', kind: 'inner', dept: '省民政厅', title: '副处长' }],
+  ['province-mca-innerChief', { band: 'province', lv: 6, sys: 'gov', kind: 'inner', dept: '省民政厅', title: '处长' }],
   ['province-mca-deputy', { band: 'province', lv: 7, sys: 'gov', kind: 'deputy', dept: '省民政厅', title: '副厅长' }],
   ['province-mca-chief', { band: 'province', lv: 8, sys: 'gov', kind: 'chief', dept: '省民政厅', title: '厅长' }],
   ['central-mca-staff', { band: 'central', lv: 0, sys: 'gov', kind: 'staff', dept: '民政部', title: '科员' }],
-  ['central-mca-inner', { band: 'central', lv: 3, sys: 'gov', kind: 'inner', dept: '民政部', title: '副科长' }],
-  ['central-mca-inner', { band: 'central', lv: 4, sys: 'gov', kind: 'inner', dept: '民政部', title: '科长' }],
-  ['central-mca-inner', { band: 'central', lv: 5, sys: 'gov', kind: 'inner', dept: '民政部', title: '副处长' }],
-  ['central-mca-inner', { band: 'central', lv: 6, sys: 'gov', kind: 'inner', dept: '民政部', title: '处长' }],
-  ['central-mca-inner', { band: 'central', lv: 7, sys: 'gov', kind: 'inner', dept: '民政部', title: '副司长' }],
-  ['central-mca-inner', { band: 'central', lv: 8, sys: 'gov', kind: 'inner', dept: '民政部', title: '司长' }],
+  ['central-mca-innerVice', { band: 'central', lv: 3, sys: 'gov', kind: 'inner', dept: '民政部', title: '副科长' }],
+  ['central-mca-innerChief', { band: 'central', lv: 4, sys: 'gov', kind: 'inner', dept: '民政部', title: '科长' }],
+  ['central-mca-innerVice', { band: 'central', lv: 5, sys: 'gov', kind: 'inner', dept: '民政部', title: '副处长' }],
+  ['central-mca-innerChief', { band: 'central', lv: 6, sys: 'gov', kind: 'inner', dept: '民政部', title: '处长' }],
+  ['central-mca-innerVice', { band: 'central', lv: 7, sys: 'gov', kind: 'inner', dept: '民政部', title: '副司长' }],
+  ['central-mca-innerChief', { band: 'central', lv: 8, sys: 'gov', kind: 'inner', dept: '民政部', title: '司长' }],
   ['central-mca-deputy', { band: 'central', lv: 9, sys: 'gov', kind: 'deputy', dept: '民政部', title: '副部长' }],
   ['central-mca-chief', { band: 'central', lv: 10, sys: 'gov', kind: 'chief', dept: '民政部', title: '部长' }]
 ];
@@ -154,7 +155,7 @@ RUN_SEATS.forEach(function (pair, si) {
         '「' + x.title + '」');
       var text = x.title + x.body +
         (x.personalOpts || []).map(function (o) { return o.text; }).join('');
-      ok(!/\{(?:人名|地名|数字(?::\d+-\d+)?)\}/.test(text),
+      ok(!/\{(?:人名|地名|部门|数字(?::\d+-\d+)?|(?:股室盘子|分管盘子|盘子)(?::\d+(?:\.\d+)?%)?|财政:(?:余额|月收|月支|月结余|债务|债务率|年收入))\}/.test(text),
         pair[0] + ' 占位符零残留「' + x.title + '」');
       if (x.inboxSourceKind === 'scene-lib') {
         sceneSeen++;
@@ -170,7 +171,7 @@ RUN_SEATS.forEach(function (pair, si) {
       /* outcome 以库内回执开头，其后可接滞后后果伏笔句 */
       ok(rec && rec.outcome.indexOf(matter.options[0].receipt) === 0,
         pair[0] + ' 回执上屏为库内回执文本');
-      ok(!/\{(?:人名|地名|数字(?::\d+-\d+)?)\}/.test(rec.outcome),
+      ok(!/\{(?:人名|地名|部门|数字(?::\d+-\d+)?|(?:股室盘子|分管盘子|盘子)(?::\d+(?:\.\d+)?%)?|财政:(?:余额|月收|月支|月结余|债务|债务率|年收入))\}/.test(rec.outcome),
         pair[0] + ' 回执占位符零残留');
     }
     ST.view.events.autoPlay(s, 'good');
@@ -231,7 +232,7 @@ RUN_SEATS.forEach(function (pair, si) {
 
 /* ---- 4. 去重与循环 ---- */
 (function () {
-  var s = land(777, SEATS[5][1]);
+  var s = land(777, SEATS.filter(function(x){return x[0]==='county-mca-chief';})[0][1]);
   ST.svc.gen.monthly(s);
   for (var m = 0; m < 24 && !s.over; m++) {
     ST.view.events.autoPlay(s, 'good');
@@ -274,7 +275,7 @@ RUN_SEATS.forEach(function (pair, si) {
   ok(nums[2] >= 3 && nums[2] <= 12, '个省份量级 3-12：' + nums[2]);
   ok(nums[3] >= 300 && nums[3] <= 3000, '部委万元量级：' + nums[3]);
   ok(nums[4] >= 15 && nums[4] <= 45, '百分比量级：' + nums[4]);
-  ok(!/\{(?:人名|地名|数字(?::\d+-\d+)?)\}/.test(JSON.stringify(filled)),
+  ok(!/\{(?:人名|地名|部门|数字(?::\d+-\d+)?|(?:股室盘子|分管盘子|盘子)(?::\d+(?:\.\d+)?%)?|财政:(?:余额|月收|月支|月结余|债务|债务率|年收入))\}/.test(JSON.stringify(filled)),
     '填充后无占位符');
   /* 称呼只填姓：老{人名}/小{人名} 不得上屏成老+全名，且老小不同人 */
   var named = MC.fillScene(s.core2, profile, proto,

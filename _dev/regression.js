@@ -30,6 +30,8 @@ const suites = [
   'org-roster-test',
   'quota-link-test',
   'panel-link-test',
+  /* 财政动态写入：统筹盘子派生/财政占位三档渲染/扣盘真扣 */
+  'fiscal-scene-test',
   'career-iteration-test',
   'justice-review-test','promotion-metrics-test','promotionflow-test','senior-vacancy-test',
   'lifecycle-boundaries-test','foundation-alignment-test','foundation-system-test','global-system-test',

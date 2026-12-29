@@ -5,7 +5,7 @@
  * （2026-12-25 扩库接线；wang 纠正：乡镇街道不是部门条线，按座位池
  * 分原型补事件，不进条线注册）
  * 1. 数据：6 座位池 25 原型 2064 件（乡镇120/120/192、街道60/60/96、县市省
- *    班子各5×60、中央4×120），条件/效应齐、占位符仅三类；
+ *    班子各5×60、中央4×120），条件/效应齐、占位符仅白名单（人名/地名/部门/数字/财政动态）；
  * 2. 映射：真实落岗（candidate 乡镇座位 + 真实 post 构造街道/班子/
  *    中央座位走 office.describe）逐一命中对应座位池原型与定额档；
  *    高配/中央非四原型席位不命中（旧供给保留）；
@@ -40,8 +40,12 @@ var EXPECT = {
     ['deputy-secretary', 84], ['gov-chief', 102], ['secretary', 102]],
   'teams-province': [['standing', 96], ['gov-deputy', 96],
     ['deputy-secretary', 84], ['gov-chief', 102], ['secretary', 102]],
-  'teams-central': [['councilor', 228], ['vice-premier', 288],
-    ['premier', 192], ['secretary', 192]]
+  'teams-central': [['chairman', 60], ['premier', 60], ['npcChair', 60],
+    ['superv', 60], ['office', 60], ['vp1', 60], ['vp2', 60], ['vp3', 60],
+    ['vp4', 60], ['org', 60], ['prop', 60], ['united', 60], ['polaff', 60],
+    ['npcVice', 60], ['linjiang', 60], ['npcVice2', 60], ['npcVice3', 60],
+    ['npcVice4', 60], ['supervVice', 60], ['govSecGen', 60], ['police', 60],
+    ['court', 60], ['proc', 60]]
 };
 var total = 0;
 Object.keys(EXPECT).forEach(function (pool) {
@@ -61,17 +65,17 @@ Object.keys(EXPECT).forEach(function (pool) {
         ok(o[0] && o[1], pool + '/' + p.key + ' 选项/回执非空');
       });
       (JSON.stringify(s).match(/\{[^}]*\}/g) || []).forEach(function (ph) {
-        ok(/^\{(人名|地名|数字)\}$/.test(ph),
+        ok(/^\{(人名|地名|部门|数字|(?:股室盘子|分管盘子|盘子)(?::\d+(?:\.\d+)?%)?|财政:(?:余额|月收|月支|月结余|债务|债务率|年收入))\}$/.test(ph),
           pool + '/' + p.key + ' #' + (i + 1) + ' 占位符合法 ' + ph);
       });
     });
   });
 });
-eq(total, 3684, '座位池共 3684 件');
+eq(total, 4164, '座位池共 4164 件');
 /* 供给账：件数/月定额事项数 = 新鲜供给撑月数 */
 eq(120 / 4, 30, '乡镇科员撑30月'); eq(480 / 6, 80, '乡镇委员会池撑80月（角色主池+通用兼职池）');
 eq(120 / 4, 30, '街道科员撑30月'); eq(102 / 6, 17, '县市省班子正职池撑17月');
-eq(192 / 6, 32, '中央四原型撑32月');
+eq(60 / 4, 15, '中央23席单池60件/月4件撑15月');
 /* 薄池补齐：专属标题件数（乡镇各24、街道各12、秘书长36） */
 function titleCount(pool, key, re) {
   return ST.content.sceneV2[pool].prototypes
@@ -84,8 +88,9 @@ eq(titleCount('township', 'team', /^派出所所长/), 42, '乡镇派出所所�
 eq(titleCount('street', 'team', /^组织委员/), 24, '街道组织委员专属24件');
 eq(titleCount('street', 'team', /^统战委员/), 24, '街道统战委员专属24件');
 eq(titleCount('street', 'team', /^派出所所长/), 24, '街道派出所所长专属24件');
-eq(titleCount('teams-central', 'councilor', /^政务院秘书长/), 60,
-  '政务院秘书长专属60件');
+eq(ST.content.sceneV2['teams-central'].prototypes
+  .filter(function (p) { return p.key === 'govSecGen'; })[0].scenes.length, 60,
+  '政务院秘书长席60件');
 /* 新v2正职池扩：19线正职原型各48件（2026-12-25 扩库降重复）；
  * 金融15+审计22池入源（2026-12-27）后 fsr 市/中央正职、audit
  * 县/市/中央正职为60件定版池，其余正职仍48件旧池。 */
@@ -96,12 +101,18 @@ var CHIEF60 = { 'fsr/city-chief': 1, 'fsr/central-chief': 1,
   'prop/city-chief': 1, 'policy/county-chief': 1,
   'policy/central-chief': 1, 'superv/central-chief': 1,
   'court/city-chief': 1 };
+/* 承接补54件扩池入源（2026-12-29 wang批准整批）：组织四级正职
+ * 53/54/51/57、网信县/市正职51/51，逐原型实数不凑整。 */
+var CHIEF_N = { 'org/county-chief': 53, 'org/city-chief': 54,
+  'org/province-chief': 51, 'org/central-chief': 57,
+  'cyber/county-chief': 51, 'cyber/city-chief': 51 };
 ['govOffice','data','fsr','pub','audit','tax','tobacco','power','org',
  'prop','united','polaff','office','policy','cyber','superv','court',
  'proc','npc'].forEach(function (line) {
   ST.content.sceneV2[line].prototypes.forEach(function (p) {
     if (/-chief$/.test(p.key))
-      eq(p.scenes.length, CHIEF60[line + '/' + p.key] ? 60 : 48, line + '/' + p.key + ' 正职池件数');
+      eq(p.scenes.length, CHIEF_N[line + '/' + p.key] ||
+        (CHIEF60[line + '/' + p.key] ? 60 : 48), line + '/' + p.key + ' 正职池件数');
   });
 });
 /* 金融/审计五角色入源原型表：innerVice/innerChief 拆池，省/中央
@@ -234,11 +245,11 @@ var POST_SEATS = [
   ['teams-province/gov-chief', 'team', P('province', 'gov', 'chief', '省长', '青山省人民政府'), 10],
   ['teams-province/gov-deputy+province-edu-chief', 'team', P('province', 'gov', 'deputy', '副省长', '青山省人民政府'), 9],
   ['govOffice/province-chief+gov-deputy', 'team', P('province', 'gov', 'chief', '副秘书长兼办公厅主任', '青山省人民政府办公厅'), 8],
-  ['teams-central/secretary', 'team', P('central', 'party', 'chief', '中央委员会主席', '中央委员会', { standing: true }), 13],
+  ['teams-central/chairman', 'team', P('central', 'party', 'chief', '中央委员会主席', '中央委员会', { standing: true }), 13],
   ['teams-central/premier', 'team', P('central', 'gov', 'chief', '总理', '政务院', { standing: true, hats: ['政议局常委'] }), 12],
-  ['teams-central/vice-premier', 'team', P('central', 'gov', 'deputy', '副总理', '政务院', { standing: true, hats: ['政议局委员'] }), 11],
-  ['teams-central/councilor+central-chief', 'team', P('central', 'police', 'chief', '公安部部长', '公安部', { hats: ['政务委员', '公安部组委会书记'] }), 11],
-  ['teams-central/councilor+central-chief', 'team', P('central', 'gov', 'chief', '政务院秘书长', '政务院办公厅', { hats: ['政务委员'] }), 11]
+  ['teams-central/vp1', 'team', P('central', 'gov', 'deputy', '副总理', '政务院', { standing: true, hats: ['政议局委员'] }), 11],
+  ['teams-central/police', 'team', P('central', 'police', 'chief', '公安部部长', '公安部', { hats: ['政务委员', '公安部组委会书记'] }), 11],
+  ['teams-central/govSecGen', 'team', P('central', 'gov', 'chief', '政务院秘书长', '政务院办公厅', { hats: ['政务委员'] }), 11]
 ];
 POST_SEATS.forEach(function (row, i) {
   var r = protoOf(landPost(row[2], row[3], 5000 + i * 149));
@@ -252,20 +263,25 @@ POST_SEATS.forEach(function (row, i) {
     P('city', 'party', 'chief', '书记', '青山县委', { standing: true, highConfig: { localBand: 'county', seat: 'standing' } }), 7],
   ['高配副市长兼县委书记', 'teams-county/secretary+gov-deputy',
     P('city', 'gov', 'deputy', '副市长', '临湖市人民政府', { highConfig: { localBand: 'county', seat: 'deputy' } }), 7],
-  ['临江省委书记', 'teams-province/secretary+councilor',
-    P('province', 'party', 'chief', '书记', '临江省委', { prov: '临江省', standing: true, hats: ['政议局委员', '省民大常委会主任'] }), 11]
 ].forEach(function (row, i) {
   var r = protoOf(landPost(row[2], row[3], 6000 + i * 151));
   eq(r.key, row[1], row[0] + ' 双池映射');
   ok(r.proto.parts && r.proto.parts[0].share > r.proto.parts[1].share,
     row[0] + ' 主池份额大于兼职池');
 });
+/* 临江书记2026-12-29定版：单池linjiang+定额4+4 */
+(function () {
+  var r = protoOf(landPost(P('province', 'party', 'chief', '书记', '临江省委',
+    { prov: '临江省', standing: true, hats: ['政议局委员', '省民大常委会主任'] }), 11, 6301));
+  eq(r.key, 'teams-central/linjiang', '临江单池映射');
+  eq(r.quota.matters, 4, '临江事项4'); eq(r.quota.meetings, 4, '临江会议4');
+})();
 /* 中央部委正职接管（2026-12-25 wang 中央都验压重复：此前
  * 非四原型席位走旧拼接，种子唯一但文本模板；现按本线正职
  * 池+共享池接管）。 */
 [
-  ['中央组织部长', 'org/central-chief', P('central', 'party', 'chief', '部长', '中央组织部', { standing: true, hats: ['政议局委员'] }), 11],
-  ['最高人民法院院长', 'court/central-chief', P('central', 'court', 'chief', '院长', '最高人民法院'), 11]
+  ['中央组织部长', 'teams-central/org', P('central', 'party', 'chief', '部长', '中央组织部', { standing: true, hats: ['政议局委员'] }), 11],
+  ['最高人民法院院长', 'teams-central/court', P('central', 'court', 'chief', '院长', '最高人民法院'), 11]
 ].forEach(function (row, i) {
   var r = protoOf(landPost(row[2], row[3], 6100 + i * 151));
   eq(r.key, row[1], row[0] + ' 按本线正职池接管');
@@ -289,19 +305,19 @@ POST_SEATS.forEach(function (row, i) {
     P('central', 'peoplecongress', 'deputy', '副主任委员', '全国民众代表大会专门委员会'), 9],
   ['中央工委主任', 'npc/central-innerChief',
     P('central', 'peoplecongress', 'chief', '主任', '全国民众代表大会常务委员会工作委员会'), 9],
-  ['中央常委会副主任', 'npc/central-deputy',
+  ['中央常委会副主任', 'teams-central/npcVice2',
     P('central', 'peoplecongress', 'deputy', '副主任', '全国民众代表大会常务委员会',
       { seatNo: 2 }), 11]
 ].forEach(function (row, i) {
   var r = protoOf(landPost(row[2], row[3], 6200 + i * 151));
   eq(r.key, row[1], row[0] + ' 映射 ' + row[1] + '（实得 ' + r.key + '）');
-  ok(r.proto.sharedPool, row[0] + ' 并入共享池回退');
+  ok(r.proto.sharedPool || /^teams-central\//.test(row[1]), row[0] + ' 并入共享池回退/中央单池');
 });
 (function () {
   var r = protoOf(landPost(
     P('central', 'peoplecongress', 'chief', '主任', '全国民众代表大会常务委员会',
       { standing: true, hats: ['政议局常委'] }), 12, 6299));
-  eq(r.proto, null, '中央常委会主任无chief池返回null不串deputy池');
+  eq(r.key, 'teams-central/npcChair', '中央常委会主任单池npcChair');
 })();
 
 /* ---- 3. 进箱：定额满箱 + 来源 ---- */
@@ -352,7 +368,7 @@ function agendaCheck(name, s, expectPoolKey, opts) {
     }
     var text = m.title + m.body +
       m.options.map(function (o) { return o.label + o.receipt; }).join('');
-    ok(!/\{(?:人名|地名|数字)\}/.test(text),
+    ok(!/\{(?:人名|地名|部门|数字|(?:股室盘子|分管盘子|盘子)(?::\d+(?:\.\d+)?%)?|财政:(?:余额|月收|月支|月结余|债务|债务率|年收入))\}/.test(text),
       name + ' 占位符零残留「' + m.title + '」');
   });
   ok(sceneCount >= quota.matters - 2,
@@ -456,40 +472,19 @@ agendaCheck('高配市委常委兼县委书记',
     7, 7213),
   ['teams-county/secretary', 'teams-city/standing']);
 var secGenAgenda = agendaCheck('政务院秘书长', landPost(POST_SEATS[31][2], 11, 7214),
-  ['teams-central/councilor', 'govOffice/central-chief', 'shared/central-chief']);
+  ['teams-central/govSecGen']);
 secGenAgenda.filter(function (m) {
-  return m.channel === 'scene-lib' && m.sceneLib.proto === 'councilor';
+  return m.channel === 'scene-lib' && m.sceneLib.proto === 'govSecGen';
 }).forEach(function (m) {
   ok(!/公安|政法|司法|信访|反诈|命案|走私|禁毒|消防|治安|积案|包案/
     .test(m.title), '政务院秘书长不抽政法口件，实得「' + m.title + '」');
 });
 agendaCheck('市长', landPost(POST_SEATS[20][2], 8, 7206), 'teams-city/gov-chief');
 agendaCheck('省委书记', landPost(POST_SEATS[23][2], 10, 7207), 'teams-province/secretary');
-agendaCheck('副总理', landPost(POST_SEATS[29][2], 11, 7208), 'teams-central/vice-premier');
-/* 副总理四席按正文分口路由：改造前两批（源件13–48）每件只进一席，
- * 试点名单/人选意见/经济形势等通用标题不得四席通吃。 */
-(function () {
-  var vpProto = ST.content.sceneV2['teams-central'].prototypes
-    .filter(function (p) { return p.key === 'vice-premier'; })[0];
-  var vpLines = {
-    vp1: ['dev', 'fin', 'fsr', 'tax', 'mem', 'audit'],
-    vp2: ['tech', 'power', 'data', 'housing', 'transport'],
-    vp3: ['agri', 'water', 'natres', 'mee', 'tobacco'],
-    vp4: ['edu', 'culture', 'health', 'hrss', 'mca', 'justice']
-  };
-  vpProto.scenes.slice(0, 36).forEach(function (scene, i) {
-    var ls = MC.vicePremierSceneLinesOf(scene);
-    var seats = Object.keys(vpLines).filter(function (seat) {
-      return !ls || ls.some(function (line) {
-        return vpLines[seat].indexOf(line) >= 0;
-      });
-    });
-    eq(seats.length, 1, '副总理改造件' + (i + 13) + '「' + scene[0] +
-      '」只进一席，实得 ' + seats.join(','));
-  });
-})();
+agendaCheck('副总理', landPost(POST_SEATS[29][2], 11, 7208), 'teams-central/vp1');
+/* 副总理四席各60单池，不再标题过滤串口。 */
 agendaCheck('总理', landPost(POST_SEATS[28][2], 12, 7209), 'teams-central/premier');
-agendaCheck('中央主席', landPost(POST_SEATS[27][2], 13, 7210), 'teams-central/secretary');
+agendaCheck('中央主席', landPost(POST_SEATS[27][2], 13, 7210), 'teams-central/chairman');
 
 /* ---- 4. 多月：旧供给零上屏 + 抽件不重复 ---- */
 function runMonths(name, s, months) {
@@ -507,7 +502,7 @@ function runMonths(name, s, months) {
         '「' + x.title + '」');
       var text = x.title + x.body +
         (x.personalOpts || []).map(function (o) { return o.text; }).join('');
-      ok(!/\{(?:人名|地名|数字)\}/.test(text),
+      ok(!/\{(?:人名|地名|部门|数字|(?:股室盘子|分管盘子|盘子)(?::\d+(?:\.\d+)?%)?|财政:(?:余额|月收|月支|月结余|债务|债务率|年收入))\}/.test(text),
         name + ' 占位符零残留「' + x.title + '」');
       if (x.inboxSourceKind === 'scene-lib') sceneSeen++;
     });
