@@ -693,7 +693,7 @@
       }, { placeSeed: g.place });
       var proposerRole = g.upperBand === 'central' ?
         ({ personnel: 'org', discipline: 'superv', stability: 'polaff', propaganda: 'prop',
-           reform: 'office', project: 'vp2', fiscal: 'vp1', livelihood: 'vp4',
+           reform: 'office', project: 'vp4', fiscal: 'vp1', livelihood: 'vp3',
            emergency: 'vp3' }[def.domain] || 'office') :
         def.meeting === 'party' ?
         ({ personnel: 'org', discipline: 'superv', stability: 'deputySec', propaganda: 'prop',

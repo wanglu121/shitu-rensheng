@@ -507,6 +507,42 @@
   /* 任务口径别名：月结入口与既有 tickMonth 同一函数。 */
   PN.monthlyTick = PN.tickMonth;
 
+  /* ---- 部门统筹盘子（2026-12-29 wang 批准系数，财政动态写入方案）----
+   * 场景文本里的「可统筹盘子」不是县财政总盘、也不是部门总预算
+   * （lineShare 含人员工资，差两个量级），是部门能自己调度的
+   * 经费盘子。派生量不落存档：统筹盘子（万元）= panels.budget
+   * （亿元）×10000 × 统筹占比，占比由种子+属地+条线确定性哈希
+   * 落在 0.8%–1.2%（同县同部门恒定，换座位不跳数；财力涨盘子
+   * 等比涨）。座位缩放同源一盘：股室盘子=统筹盘子×0.25、
+   * 分管盘子=统筹盘子×2.4、内设/正职=统筹盘子全额——四座位
+   * 四盘子互相打架的问题由构造消失。以县收入 20 亿、占比 1%
+   * 计：统筹 2000 万、股室 500 万、分管 4800 万。
+   * profile 可缺省（回落 s.core2.seatProfile / s.post）；条线取
+   * profile.line，缺则部门名——同部门不同座位同条线同盘子。
+   * 返回 {share, sharePct, budgetYi, pool, section, portfolio,
+   * poolWan, sectionWan, portfolioWan, line, place, band}，
+   * 金额单位万元（未取整，取整在填充层）；无 panels 返回 null。 */
+  PN.deptPoolView = function (s, profile) {
+    if (!s || !s.panels) return null;
+    profile = profile || (s.core2 && s.core2.seatProfile) || {};
+    var budgetYi = Math.max(0, num(s.panels.budget, 0));
+    var line = profile.line || (s.post && s.post.line) ||
+      profile.deptName || profile.dept ||
+      (s.post && s.post.deptName) || '';
+    var place = derivedPlace(s), band = effectiveBand(s);
+    var h = hashStr(String(s.seed || '') + '|deptPool|' + place +
+      '|' + band + '|' + line);
+    /* 0.800%–1.200%，步长 0.001%（401 档） */
+    var share = 0.008 + (h % 401) / 100000;
+    var poolWan = budgetYi * 10000 * share;
+    return { share: share, sharePct: share * 100, budgetYi: budgetYi,
+      pool: poolWan, section: poolWan * 0.25,
+      portfolio: poolWan * 2.4,
+      poolWan: poolWan, sectionWan: poolWan * 0.25,
+      portfolioWan: poolWan * 2.4,
+      line: line, place: place, band: band };
+  };
+
   /* ---- 禀赋标签（设计稿第三节）：地方状态派生，约 10 个封顶。
    * 返回中文标签字符串数组；缺数据不误报（无同比账不判外流、
    * 无画像不判产业热、无项目/空缺数据不判在建/待补）。 ---- */

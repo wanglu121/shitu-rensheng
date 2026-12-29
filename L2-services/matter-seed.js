@@ -37,21 +37,24 @@
    * 中央席位角色（主席/总理/副总理/政务委员/委员部长/两高/
    * 民大正副主任/监察委员会主任等 centralRoleOf 枚举）、政议局常委/
    * 委员与政务委员帽子。部委正副职（部长正部 lv10、副部长
-   * lv9、司长及以下）一律不算。高配临江座位在省、兼中央身份
-   * 走双池会议上下级各场，不套 4+4（既有口径不变）。 */
+   * lv9、司长及以下）一律不算。临江书记2026-12-29 wang定版
+   * 套副国4+4（政议局委员席），不再排除。 */
   MC.isViceNationalProfile = function (profile) {
     profile = profile || {};
     if (profile.kind === 'staff' || profile.kind === 'clerk' ||
         profile.kind === 'inner' || profile.scope === 'staff' ||
         profile.scope === 'inner' || profile.seat === 'staff')
       return false;
-    if (profile.gaopei || profile.teamRole === 'linjiang') return false;
+    if (profile.teamRole === 'linjiang' ||
+        (profile.gaopei && profile.gaopei.key === 'centralLinjiang'))
+      return true;
+    if (profile.gaopei) return false;
     var role = profile.teamRole ||
       (MC.centralRoleOf ? MC.centralRoleOf(profile) : null);
     /* 只认中央席位角色枚举，地方 teamRole（secretary/secGen 等）
      * 不是副国。 */
     if ((profile.band === 'central' || profile.affairBand === 'central') &&
-        role && /^(chairman|premier|npcChair|superv|office|vp[1-4]|org|prop|united|polaff|npcVice[2-4]?|supervVice|govSecGen|police|court|proc)$/.test(role))
+        role && /^(chairman|premier|npcChair|superv|office|vp[1-4]|org|prop|united|polaff|npcVice[2-4]?|linjiang|supervVice|govSecGen|police|court|proc)$/.test(role))
       return true;
     var lv = Math.max(profile.lv || 0, profile.careerLv || 0,
       profile.baseLv || 0);

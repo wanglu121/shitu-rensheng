@@ -70,32 +70,34 @@
        * 委员口径：总理、副总理、政务委员为常务会成员表决
        * ——秘书长现实列席，但本作是政务委员兼秘书长，故以
        * 政务委员身份参会表决，不再列席。常委委员都有
-       * 分工。副总理4席按 wang 2026-12-20 裁定四分工并列
-       * （发改财政金融/工信科技/农业水利/教科文卫），不设常务
-       * 副总理、不分排名。无军队席位。 */
+       * 分工。副总理4席按2026-12-29 wang定版现实整口分工并列
+       * （发改财政生态/金融商务/农业水利民生/工业应急市场，
+       * 旧2026-12-20四分工作废），不设常务副总理、不分排名。
+       * 民大副主任四席分工同日定版：代表工作与监督议题协调/
+       * 法治监督/财政经济监督/民生生态社会。无军队席位。 */
       { role: 'chairman', title: '中央委员会主席', lv: 13, portfolio: '国家元首，全国方向、人事布局与最终决策', lines: ['*'], party: true, standing: true, bureau: true },
       { role: 'premier', title: '政议局常委兼总理', lv: 12, portfolio: '政务院全面工作：宏观调控、财政金融与重大工程排序', lines: ['gov','fin','dev'], party: true, gov: true, standing: true, bureau: true, govMember: true },
       { role: 'npcChair', title: '政议局常委兼全国民大常委会主任', lv: 12, portfolio: '民大常委会立法与监督议程', lines: ['npc'], party: true, standing: true, bureau: true },
       { role: 'superv', title: '政议局常委兼中央纪委书记', lv: 12, portfolio: '监督执纪、巡视与问责底线', lines: ['superv'], party: true, standing: true, bureau: true },
       { role: 'office', title: '政议局常委兼中央办公厅主任', lv: 12, portfolio: '委员会事务常务：日常协调、议程与督查', lines: ['office','policy'], party: true, standing: true, bureau: true },
-      { role: 'vp1', title: '政议局委员兼副总理', lv: 11, portfolio: '分管发展改革、财政金融、税务与国资', lines: ['dev','fin','fsr','tax'], party: true, gov: true, bureau: true, govMember: true },
-      { role: 'vp2', title: '政议局委员兼副总理', lv: 11, portfolio: '分管工业、科技、能源与数据', lines: ['tech','power','data'], party: true, gov: true, bureau: true, govMember: true },
-      { role: 'vp3', title: '政议局委员兼副总理', lv: 11, portfolio: '分管农业农村、水利、自然资源与生态环境', lines: ['agri','water','natres','mee'], party: true, gov: true, bureau: true, govMember: true },
-      { role: 'vp4', title: '政议局委员兼副总理', lv: 11, portfolio: '分管教体、文化旅游、卫生健康、人力资源与民政', lines: ['edu','culture','health','hrss','mca'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'vp1', title: '政议局委员兼副总理', lv: 11, portfolio: '分管发展改革、财政、生态、教育科技、税务统计', lines: ['dev','fin','tax','audit','edu','tech','data','mee'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'vp2', title: '政议局委员兼副总理', lv: 11, portfolio: '分管金融、商务、自然资源、住建交通与海关', lines: ['fsr','natres','housing','transport'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'vp3', title: '政议局委员兼副总理', lv: 11, portfolio: '分管农业水利、卫生健康与民生保障', lines: ['agri','water','health','mca','hrss','culture','tobacco'], party: true, gov: true, bureau: true, govMember: true },
+      { role: 'vp4', title: '政议局委员兼副总理', lv: 11, portfolio: '分管工业、应急、国资与市场监管', lines: ['tech','mem','power','data'], party: true, gov: true, bureau: true, govMember: true },
       { role: 'org', title: '政议局委员兼中央组织部部长', lv: 11, portfolio: '干部、编制与考核', lines: ['org','hrss'], party: true, bureau: true },
       { role: 'prop', title: '政议局委员兼中央宣传部部长', lv: 11, portfolio: '宣传、舆情与意识形态', lines: ['prop','culture','cyber'], party: true, bureau: true },
       { role: 'united', title: '政议局委员兼中央统战部部长', lv: 11, portfolio: '统战、民族宗教与民营经济', lines: ['united'], party: true, bureau: true },
       { role: 'polaff', title: '政议局委员兼中央政法委书记', lv: 11, portfolio: '政法、平安与信访稳定（中央政法委不设副职）', lines: ['polaff','pub','justice'], party: true, bureau: true },
-      { role: 'npcVice', title: '政议局委员兼全国民大常委会副主任', lv: 11, portfolio: '民大常委会组委会副书记：立法计划与代表工作', lines: ['npc'], party: true, bureau: true },
+      { role: 'npcVice', title: '政议局委员兼全国民大常委会副主任', lv: 11, portfolio: '代表工作与监督议题协调', lines: ['npc'], party: true, bureau: true },
       { role: 'linjiang', title: '政议局委员兼临江省委书记', lv: 11, portfolio: '经济大省高配入局：临江省全面工作兼省民大常委会主任', lines: ['*'], party: true, bureau: true },
       { role: 'supervVice', title: '中央纪委第一副书记兼国家监察委员会主任', lv: 11, portfolio: '监察调查与纪委日常（列席政议局）', lines: ['superv'], party: true, attendee: true },
       { role: 'govSecGen', title: '政务委员、政务院组委会成员兼政务院秘书长', lv: 11, baseLv: 10, mainIdentity: '政务委员、政务院组委会成员', concurrentPost: '政务院秘书长', govGroup: true, portfolio: '主身份政务委员（副国级）、政务院组委会成员，兼政务院秘书长（正部级）：政务院日常运转、常务会议程与部委协调', lines: ['govOffice'], gov: true, govMember: true },
       { role: 'police', title: '政务委员、政务院组委会成员兼公安部组委会书记、部长', lv: 11, baseLv: 10, mainIdentity: '政务委员、政务院组委会成员', concurrentPost: '公安部组委会书记、部长', govGroup: true, portfolio: '主身份政务委员（副国级）、政务院组委会成员，兼公安部组委会书记、部长（正部级）：公安部全面工作与政法口协调', lines: ['pub'], gov: true, govMember: true },
       { role: 'court', title: '最高人民法院院长', lv: 11, portfolio: '最高人民法院审判工作（列席）', lines: ['court'], attendee: true },
       { role: 'proc', title: '最高人民检察院检察长', lv: 11, portfolio: '最高人民检察院检察工作（列席）', lines: ['proc'], attendee: true },
-      { role: 'npcVice2', title: '全国民大常委会副主任', lv: 11, portfolio: '分管专门委员会与法制工作委员会：法规审议与备案审查', lines: ['npc'], attendee: true },
-      { role: 'npcVice3', title: '全国民大常委会副主任', lv: 11, portfolio: '分管预算工作委员会与监督工作：预决算审查与执法检查', lines: ['npc'], attendee: true },
-      { role: 'npcVice4', title: '全国民大常委会副主任', lv: 11, portfolio: '分管代表工作委员会：代表议案建议与选举联络', lines: ['npc'], attendee: true }
+      { role: 'npcVice2', title: '全国民大常委会副主任', lv: 11, portfolio: '法治监督：宪法法律、监察司法与备案审查', lines: ['npc'], attendee: true },
+      { role: 'npcVice3', title: '全国民大常委会副主任', lv: 11, portfolio: '财政经济监督：预决算、国资债务与审计整改', lines: ['npc'], attendee: true },
+      { role: 'npcVice4', title: '全国民大常委会副主任', lv: 11, portfolio: '民生生态社会：教科文卫、环资、农业农村与社会建设', lines: ['npc'], attendee: true }
     ].map(function (d) { d.termMonths = MC.CENTRAL_TERM_MONTHS; return d; });
     if (band === 'town') return [
       /* F7九职位包：书记兼民代会主席、副书记兼镇长、副书记兼政法委员、
@@ -582,9 +584,9 @@
       if (/中央委员会主席/.test(ct)) return 'chairman';
       if (/副总理/.test(ct)) {
         var areas0 = (profile.areas || []).join('、') + ' ' + String(profile.portfolio || '');
-        if (/工业|工信|科技|能源|数据/.test(areas0)) return 'vp2';
-        if (/农业|水利|自然资源|生态/.test(areas0)) return 'vp3';
-        if (/教科文卫|教育|文化|卫生|人力|民政/.test(areas0)) return 'vp4';
+        if (/金融|商务|自然资源|住建|交通|海关/.test(areas0)) return 'vp2';
+        if (/农业|水利|卫生|民生|民政|人力|文化|文旅/.test(areas0)) return 'vp3';
+        if (/工业|工信|应急|国资|市场/.test(areas0)) return 'vp4';
         return 'vp1';
       }
       if (/总理/.test(ct)) return 'premier';
@@ -888,10 +890,10 @@
   I.DOMAIN_STAKES = {
     personnel: { org: 2, deputySec: 1, secretary: 1, superv: -1, head: 0, office: 0, chairman: 1, premier: 0, npcVice: 1, linjiang: -1 },
     fiscal: { exec: 2, head: 1, viceAgri: -1, viceIndustry: -1, viceSocial: -1, viceUrban: -1, superv: 0, premier: 1, vp1: 2, vp2: -1, vp3: -1, vp4: -1, linjiang: -1 },
-    project: { head: 2, exec: 1, viceStanding: 2, viceIndustry: 2, viceUrban: 1, superv: -1, prop: 0, secretary: 1, govOffice: 0, premier: 1, vp2: 2, vp1: 1, linjiang: 2 },
+    project: { head: 2, exec: 1, viceStanding: 2, viceIndustry: 2, viceUrban: 1, superv: -1, prop: 0, secretary: 1, govOffice: 0, premier: 1, vp4: 2, vp1: 1, linjiang: 2 },
     discipline: { superv: 2, org: -1, deputySec: 0, secretary: 1, head: -1, supervVice: 2, chairman: 1, premier: -1 },
     stability: { deputySec: 2, polaff: 2, police: 2, policeVice: 2, prop: 1, secretary: 1, head: 0, superv: 0, chairman: 1 },
-    livelihood: { viceSocial: 2, head: 1, exec: -1, prop: 1, viceAgri: 1, vp4: 2, vp3: 1, premier: 1, vp1: -1 },
+    livelihood: { viceSocial: 2, head: 1, exec: -1, prop: 1, viceAgri: 1, vp3: 2, vp1: 1, premier: 1, vp4: -1 },
     propaganda: { prop: 2, secretary: 1, united: 1, head: 0, chairman: 1 },
     reform: { deputySec: 1, org: 1, exec: 1, head: 1, superv: -1, office: 0, chairman: 1, premier: 1, npcChair: 1, linjiang: -1 },
     emergency: { head: 2, deputySec: 1, police: 1, policeVice: 1, viceUrban: 1, exec: 0, secretary: 1, govOffice: 1, premier: 2, vp3: 1, govSecGen: 1 }

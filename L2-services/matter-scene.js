@@ -223,19 +223,21 @@
   MC.vicePremierSceneLinesOf = function (scene) {
     var body = String((scene && scene[1]) || '');
     var head = body.slice(0, 80);
-    if (/你分管(?:财政金融|财政|经济|金融)/.test(head) ||
-        /你分管的(?:发改|财政|金融|税务)/.test(head))
-      return ['dev', 'fin', 'fsr', 'tax', 'mem', 'audit'];
-    if (/你分管(?:工业科技|工业|科技|能源|数据|住建|交通)/.test(head) ||
-        /你分管的(?:工信|科技|能源|数据|住建|交通)/.test(head) ||
-        /压在你分管的(?:工业|科技|能源|数据)/.test(head))
-      return ['tech', 'power', 'data', 'housing', 'transport'];
-    if (/你分管(?:农业|水利|自然资源|生态)/.test(head) ||
-        /你分管的(?:农业|水利|自然资源|生态)/.test(head))
-      return ['agri', 'water', 'natres', 'mee', 'tobacco'];
-    if (/你分管(?:民生|教育|文化|卫生|人力资源|民政)/.test(head) ||
-        /你分管的(?:教育|文化|卫生|人力资源|民政)/.test(head))
-      return ['edu', 'culture', 'health', 'hrss', 'mca', 'justice'];
+    /* 新分口（2026-12-29定版）：vp1发改财政生态/vp2金融商务/
+     * vp3农业水利民生/vp4工业应急市场。旧池期过滤用。 */
+    if (/你分管(?:发改|财政|生态|教育|科技|税务|统计)/.test(head) ||
+        /你分管的(?:发改|财政|生态|教育|科技|税务|统计)/.test(head))
+      return ['dev', 'fin', 'tax', 'audit', 'edu', 'tech', 'data', 'mee'];
+    if (/你分管(?:金融|商务|自然资源|住建|交通|海关)/.test(head) ||
+        /你分管的(?:金融|商务|自然资源|住建|交通|海关)/.test(head))
+      return ['fsr', 'natres', 'housing', 'transport'];
+    if (/你分管(?:农业|水利|卫生|民生|民政|人力|文化)/.test(head) ||
+        /你分管的(?:农业|水利|卫生|民生|民政|人力|文化)/.test(head))
+      return ['agri', 'water', 'health', 'mca', 'hrss', 'culture', 'tobacco'];
+    if (/你分管(?:工业|应急|国资|市场)/.test(head) ||
+        /你分管的(?:工业|工信|应急|国资|市场)/.test(head) ||
+        /压在你分管的(?:工业|应急)/.test(head))
+      return ['tech', 'mem', 'power', 'data'];
     return MC.deputySceneLinesOf(scene);
   };
   function entriesOf(proto) {
@@ -750,8 +752,85 @@
     return names;
   }
 
-  /* 一件场景的全部文本（标题/正文/选项/回执）共用同一套实体值。 */
-  MC.fillScene = function (core, profile, proto, scene, seedId) {
+  /* ---- 财政动态占位（2026-12-29 wang 批准系数，财政动态写入方案）----
+   * 作者只写比例，运行时按当县财力算金额，百分比与缺口由构造
+   * 闭合，不再写死盘子：
+   *   {盘子} / {盘子:20%}       本座位统筹盘子全额/比例（万元整数，
+   *                              单位由作者在占位后写「万元」）
+   *   {股室盘子[:比例]}          统筹盘子×0.25
+   *   {分管盘子[:比例]}          统筹盘子×2.4
+   *   {财政:余额|月收|月支|月结余|债务|债务率|年收入}
+   *                              辖区真值，自带单位：≥1 亿记一位小数
+   *                              亿元、<1 亿记万元整数、债务率整数%
+   *                              （作者勿再在占位后加单位）
+   * 盘子真值 PN.deptPoolView（占比 0.8%–1.2% 种子+属地+条线哈希）；
+   * 财政真值 PN.fiscalView。无 state（测试/预览）按 band 中位财力
+   * 兜底（县 20 亿，取 L0-config budget initByLevel 中位），保证
+   * 占位零残留；兜底 fiscalAbs.fallback=true。
+   * 取整：万元四舍五入；同一槽位全文同值（标题/正文/选项/回执
+   * 共用），分项与合计的 ±1 万差由作者比例容差吸收（审稿口径）。
+   * 填充结果附 fiscalAbs（槽位→金额、盘子三档、财政真值），
+   * ensureSceneSupply 挂 matter.fiscalAbs（仅用过财政占位的件）。 */
+  var FISCAL_KEYS = { '余额': 'balance', '月收': 'monthlyIncome',
+    '月支': 'monthlyExpense', '月结余': 'monthlySurplus',
+    '债务': 'debt', '债务率': 'debtRatio', '年收入': 'yearIncome' };
+  MC.FISCAL_PLACEHOLDER_KEYS = Object.keys(FISCAL_KEYS);
+  function fmtFiscalYi(v) {
+    if (typeof v !== 'number' || !isFinite(v)) v = 0;
+    var sign = v < 0 ? '-' : '', a = Math.abs(v);
+    if (a >= 1) return sign + a.toFixed(1) + '亿元';
+    return sign + Math.round(a * 10000) + '万元';
+  }
+  MC.fmtFiscalYi = fmtFiscalYi;
+  function bandMedianBudget(band) {
+    var P = (ST.cfg.panel && ST.cfg.panel.panels) || [];
+    for (var i = 0; i < P.length; i++) {
+      if (P[i].key !== 'budget' || !P[i].initByLevel) continue;
+      var r = P[i].initByLevel[band] || P[i].initByLevel.county;
+      if (Array.isArray(r)) return (r[0] + r[1]) / 2;
+    }
+    return 20;
+  }
+  /* 财政填充上下文：有 state 读真值，无 state 中位兜底。
+   * 返回 {poolWan, sectionWan, portfolioWan, sharePct, budgetYi,
+   * fiscal:{balance,...亿元, debtRatio %}, fallback}。 */
+  function fiscalFillContext(core, profile, state) {
+    var PN = ST.svc.panel;
+    if (state && state.panels && PN && PN.deptPoolView) {
+      try {
+        var pool = PN.deptPoolView(state, profile);
+        var fv = PN.fiscalView ? PN.fiscalView(state) : null;
+        if (pool && fv) return { poolWan: pool.poolWan,
+          sectionWan: pool.sectionWan, portfolioWan: pool.portfolioWan,
+          sharePct: pool.sharePct, budgetYi: pool.budgetYi,
+          fiscal: { balance: fv.balance,
+            monthlyIncome: fv.monthlyIncome,
+            monthlyExpense: fv.monthlyExpense,
+            monthlySurplus: fv.monthlySurplus, debt: fv.debt,
+            debtRatio: fv.debtRatio, yearIncome: fv.yearIncome },
+          fallback: false };
+      } catch (e) { /* 落兜底，不让填充崩掉供给 */ }
+    }
+    var budgetYi = bandMedianBudget(profile && profile.band);
+    /* 兜底占比取区间中位 1%，财政派生与 initFiscal 同口径中位：
+     * 月支=月收×93%、余额=月结余×12、债务=年收入×1.0。 */
+    var poolWan = budgetYi * 10000 * 0.01;
+    var monthlyIncome = budgetYi / 12;
+    var monthlyExpense = monthlyIncome * 0.93;
+    var surplus = monthlyIncome - monthlyExpense;
+    return { poolWan: poolWan, sectionWan: poolWan * 0.25,
+      portfolioWan: poolWan * 2.4, sharePct: 1, budgetYi: budgetYi,
+      fiscal: { balance: surplus * 12, monthlyIncome: monthlyIncome,
+        monthlyExpense: monthlyExpense, monthlySurplus: surplus,
+        debt: budgetYi, debtRatio: 100,
+        yearIncome: monthlyIncome * 6 },
+      fallback: true };
+  }
+
+  /* 一件场景的全部文本（标题/正文/选项/回执）共用同一套实体值。
+   * state 可选：ensureSceneSupply 传已有 state 读财政真值；
+   * 不传按 band 中位财力兜底（县 20 亿）。 */
+  MC.fillScene = function (core, profile, proto, scene, seedId, state) {
     var month = Math.max(1, core.month || 1);
     var rng = ST.svc.rng.at(core.seed || 20261218,
       'scene|' + seedId + '|' + month);
@@ -774,6 +853,38 @@
     var stem0 = stems[rng.int(stems.length)];
     var stem1 = stems.filter(function (s) { return s !== stem0; })[0] || stem0;
     var rangeValues = {}, bodyUnitValues = {};
+    /* 财政占位先于 {数字} 填：金额由比例×真值算定，不进随机数字池。
+     * 同槽位全文同值；slots 记槽位→金额（盘子系万元、财政系亿元/
+     * 债务率%），used 标记本件是否用过财政占位。 */
+    var fctx = fiscalFillContext(core, profile, state);
+    var fiscalAbs = { poolWan: Math.round(fctx.poolWan),
+      sectionWan: Math.round(fctx.sectionWan),
+      portfolioWan: Math.round(fctx.portfolioWan),
+      sharePct: fctx.sharePct, budgetYi: fctx.budgetYi,
+      fallback: fctx.fallback, fiscal: fctx.fiscal, slots: {},
+      used: false };
+    var poolBaseWan = { '盘子': fctx.poolWan,
+      '股室盘子': fctx.sectionWan, '分管盘子': fctx.portfolioWan };
+    function fillFiscal(text) {
+      return String(text || '')
+        .replace(/\{(股室盘子|分管盘子|盘子)(?::(\d+(?:\.\d+)?)%)?\}/g,
+          function (whole, base, pct) {
+            var p = pct == null ? 100 : Number(pct);
+            var wan = Math.round(poolBaseWan[base] * p / 100);
+            fiscalAbs.used = true;
+            fiscalAbs.slots[whole.slice(1, -1)] = wan;
+            return String(wan);
+          })
+        .replace(/\{财政:([^}]+)\}/g, function (whole, key) {
+          var field = FISCAL_KEYS[key];
+          /* 未知键 build 侧已拦；运行时兜底填 0 不残留占位上屏。 */
+          var v = field ? fctx.fiscal[field] : 0;
+          fiscalAbs.used = true;
+          fiscalAbs.slots[whole.slice(1, -1)] = v;
+          return key === '债务率'
+            ? Math.round(v || 0) + '%' : fmtFiscalYi(v);
+        });
+    }
     function numberValue(range, unit, isOptionText, before) {
       if (range) {
         var k = range[0] + '-' + range[1];
@@ -791,7 +902,7 @@
       return v;
     }
     function fill(text, isOptionText) {
-      var src = String(text || '');
+      var src = fillFiscal(text);
       return src
         .replace(/\{地名\}([^，。；]{0,2})、\{地名\}/g,
           stem0 + '$1、' + stem1)
@@ -818,7 +929,7 @@
       options: scene[2].map(function (o) {
         return { label: fill(o[0], true), receipt: fill(o[1], true) };
       }),
-      person: person, placeStem: stem0
+      person: person, placeStem: stem0, fiscalAbs: fiscalAbs
     };
   };
 
@@ -923,6 +1034,31 @@
     if (need === '农业底子好' && tags.indexOf('产业热') >= 0) return -4;
     return 0;
   };
+  /* 扣盘标注（2026-12-29 财政动态写入）：选项效应行（scene[4]，
+   * 不上屏）标注扣盘比例的件，定案按 fiscalAbs 金额真扣余额，
+   * 与 investAbs 同路；未标注件维持量级档。标注语法（逐选项标
+   * 字母，基数缺省统筹盘子）：「A扣盘子20%、B扣股室盘子50%、
+   * C扣分管盘子10%」。金额在抽件时按当县盘子算定（万元取整），
+   * 挂 option.panelEffect.fiscalAbs={amountWan,pct,base}；
+   * flushPanelQueue 以 deltaBalance=-amountWan/10000 入账。
+   * 标注与座位无关（经办件扣股室盘子同样真扣，金额小但账真）。 */
+  MC.fiscalDeductionFor = function (effectText, idx, fiscalAbs) {
+    if (!effectText || !fiscalAbs) return null;
+    var letter = 'ABCD'[idx];
+    if (!letter) return null;
+    var re = new RegExp('(?:^|[，。；、\\s])' + letter +
+      '\\s*扣(股室盘子|分管盘子|盘子)?\\s*(\\d+(?:\\.\\d+)?)%');
+    var m = String(effectText).match(re);
+    if (!m) return null;
+    var base = m[1] || '盘子';
+    var baseWan = base === '股室盘子' ? fiscalAbs.sectionWan
+      : base === '分管盘子' ? fiscalAbs.portfolioWan
+      : fiscalAbs.poolWan;
+    var pct = Number(m[2]);
+    if (!(pct > 0) || pct > 300) return null;
+    return { amountWan: Math.round(baseWan * pct / 100),
+      pct: pct, base: base };
+  };
   /* 面板写回队列：applyEffects 只记账，flush 时落 state 真值。 */
   MC.queuePanelEffect = function (core, matter, option) {
     if (!option || !option.panelEffect) return;
@@ -943,11 +1079,19 @@
       var budget = (s.panels && s.panels.budget) || 20;
       var land = (s.panels && s.panels.land) || 10000;
       /* 投入账件按上屏首投真扣余额，建设期投入半数举债；
-       * 无 investAbs 的件仍按量级档换算。 */
+       * 扣盘标注件按 fiscalAbs 金额真扣余额（万元→亿元），
+       * 地块仍按量级档；两者都无的件按量级档换算。
+       * 扣盘与 investAbs 不叠加：同件同选项两者都有时以
+       * investAbs 为准（首投已含投入额，防双扣）。 */
       var delta = e.investAbs ? {
         deltaBalance: -e.investAbs.first,
         deltaDebt: Math.max(0,
           (e.investAbs.total - e.investAbs.first) * 0.5),
+        deltaLand: (e.land || 0) * land * 0.008,
+        source: item.title || '事项决策', month: item.month
+      } : e.fiscalAbs ? {
+        deltaBalance: -(e.fiscalAbs.amountWan || 0) / 10000,
+        deltaDebt: (e.debt || 0) * budget * 0.004,
         deltaLand: (e.land || 0) * land * 0.008,
         source: item.title || '事项决策', month: item.month
       } : {
@@ -1102,7 +1246,8 @@
       var pproto = pick.proto || proto;
       var scale = scaleOf(pproto);
       var poolResource = resourceOf(pproto);
-      var filled = MC.fillScene(core, profile, pproto, pick.scene, pick.seedId);
+      var filled = MC.fillScene(core, profile, pproto, pick.scene,
+        pick.seedId, state);
       var options = filled.options.map(function (o, idx) {
         var strategy = MC.sceneStrategyFor(o.label, idx);
         var effects = MC.sceneEffectsFor(o.label, strategy, scale,
@@ -1110,6 +1255,14 @@
         effects.perf = Math.max(30, Math.min(98,
           effects.perf + MC.conditionFitDelta(o.label, tags)));
         var pe = MC.panelEffectFor(o.label, strategy, profile);
+        /* 扣盘标注：效应行标了比例的选项按抽件时盘子算定金额，
+         * panelEffect 为空（科员/无关键词）也建账，保证真扣。 */
+        var deduction = MC.fiscalDeductionFor(pick.effectText, idx,
+          filled.fiscalAbs);
+        if (deduction) {
+          pe = pe || {};
+          pe.fiscalAbs = deduction;
+        }
         if (pe && pe.invest && !pick.condText && state &&
             ST.svc.panel && ST.svc.panel.fiscalView) {
           var fv = null;
@@ -1185,6 +1338,10 @@
           endowment: tags.slice() },
         options: options
       });
+      /* 财政动态件：填充金额账挂 matter（槽位→金额），供上屏
+       * 对账与扣盘写回；未用财政占位的件不挂，存档不增负。 */
+      if (filled.fiscalAbs && filled.fiscalAbs.used)
+        matter.fiscalAbs = filled.fiscalAbs;
       I.applyPlaceEffects(matter, pp);
       I.recordRepetition(core, matter);
       core.supplyLog = core.supplyLog || [];
@@ -1288,6 +1445,12 @@
     /* 高配纵向双重：下级主官是主身份（主池），上级班子席位
      * 是兼职（兼职池只抽通用件，不抽别口分管件）。 */
     var gaopei = MC.gaopeiFor ? MC.gaopeiFor(profile) : null;
+    /* 临江书记（2026-12-29 wang定版4+4）：新23席池入源后单池
+     * linjiang，不再省书记主池+政务委员兼职双池；旧池期回落双池。 */
+    if (gaopei && gaopei.key === 'centralLinjiang') {
+      var lj = localProto('teams-central', 'linjiang');
+      if (lj && lj.scenes && lj.scenes.length) return lj;
+    }
     if (gaopei) {
       var lower = localProto('teams-' + gaopei.lowerBand, 'secretary');
       var upper = gaopei.bureau
@@ -1363,13 +1526,31 @@
           return lineChiefProto(profile.line, 'central');
         return npcCentralInnerProto(profile);
       }
+      /* 新23席池优先（2026-12-29定版）：centralRole单池60件不串口；
+       * 民大专工委内设座位先走内设池，不被npcChair/npcVice席池吞。
+       * 旧900池无此key，回落下方旧映射。 */
+      var npcInnerFirst = npcCentralInnerProto(profile);
+      if (npcInnerFirst) return npcInnerFirst;
+      var central23First = localProto('teams-central', crole);
+      if (central23First && central23First.scenes &&
+          central23First.scenes.length) return central23First;
       if (crole === 'chairman') return localProto('teams-central', 'secretary');
       if (crole === 'premier') return localProto('teams-central', 'premier');
+      /* 新23席池入源后vp1-4/police/govSecGen单池接管（2026-12-29
+       * 定版单池60不串口），须在下方旧vice-premier/councilor
+       * 过滤分支之前认领，否则六席永远到不了新池；旧池期无此
+       * key回落旧分支。 */
+      var central23Early = localProto('teams-central', crole);
+      if (central23Early && central23Early.scenes &&
+          central23Early.scenes.length &&
+          (String(crole).indexOf('vp') === 0 ||
+           crole === 'police' || crole === 'govSecGen'))
+        return central23Early;
       if (String(crole).indexOf('vp') === 0) {
-        var vpLines = { vp1: ['dev', 'fin', 'fsr', 'tax', 'mem', 'audit'],
-          vp2: ['tech', 'power', 'data', 'housing', 'transport'],
-          vp3: ['agri', 'water', 'natres', 'mee', 'tobacco'],
-          vp4: ['edu', 'culture', 'health', 'hrss', 'mca', 'justice'] }[crole] || [];
+        var vpLines = { vp1: ['dev', 'fin', 'tax', 'audit', 'edu', 'tech', 'data', 'mee'],
+          vp2: ['fsr', 'natres', 'housing', 'transport'],
+          vp3: ['agri', 'water', 'health', 'mca', 'hrss', 'culture', 'tobacco'],
+          vp4: ['tech', 'mem', 'power', 'data'] }[crole] || [];
         return filterProto(localProto('teams-central', 'vice-premier'),
           function (scene) {
             var ls = MC.vicePremierSceneLinesOf(scene);
