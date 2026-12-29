@@ -1,7 +1,7 @@
 'use strict';
 /* 一方名册与主动组织（2026-12-25 wang 定稿）回归：
  * 按座位展示口径、副职配比、三指标、候选人池只五人小组、
- * 三按钮权限矩阵、月一次、会议表决写回。真实落岗 profile 构造。 */
+ * 三按钮权限矩阵、分级月发起上限、会议表决写回。真实落岗 profile 构造。 */
 const loaded = require(__dirname + '/_loadbrowser')({ skipBoot: true });
 const ST = loaded.ST, MC = ST.svc.matterCore, OR = ST.svc.orgRoster;
 let checks = 0;
@@ -171,7 +171,7 @@ function teamPerson(v, role) {
   ok(meeting, '会议多一个事项');
   ok(/县委常委会会议/.test(meeting.title), '事项挂常委会');
   const again = OR.initiate(s, fin.deputies[1].id, 'dismiss', null);
-  ok(!again.ok && /一个月只能一次/.test(again.msg), '月一次限制');
+  ok(!again.ok && /每月1次/.test(again.msg), '县级月一次限制');
   const res = resolveMeeting(s, meeting, 'robust');
   ok(res.ok && meeting.org.appointedName === dep.name, '表决通过任命落账');
   const v2 = OR.build(s);
@@ -372,7 +372,7 @@ function jurAllPeople(j) {
   ok(meeting && /县委常委会会议/.test(meeting.title),
     '辖区人事挂常委会表决');
   const again = OR.initiate(s, termJur.head.id, 'dismiss', null);
-  ok(!again.ok && /一个月只能一次/.test(again.msg), '辖区人事月一次');
+  ok(!again.ok && /每月1次/.test(again.msg), '辖区人事县级月一次');
   const res = resolveMeeting(s, meeting, 'robust');
   ok(res.ok && meeting.org.appointedName === head.name, '表决通过任命落账');
   const v2 = OR.build(s);
@@ -516,5 +516,269 @@ function jurAllPeople(j) {
     '辖区行主列 min-width:0 可收缩');
 }
 
+/* 中央人事分层（2026-12-29 wang 修正）：常委可发起调动所有人；
+ * 委员可发起调动中央和地方副部级干部；都只发起，成败看
+ * 政议局常委会表决。列席按本系统、正部本单位、副部级分管内设。 */
+{
+  const defs = MC.teamRoleDefs('central');
+  eq(defs.length, 23, '中央23席');
+  const standingRoles = ['chairman','premier','npcChair','superv','office'];
+  defs.forEach(d => {
+    const band = d.role === 'linjiang' ? 'province' : 'central';
+    const { v } = mkSeat({ line: (d.lines && d.lines[0]) || 'gov', band: band,
+      kind: 'chief', scope: 'committee', sys: 'party', title: d.title,
+      teamRole: d.role, standing: !!d.standing,
+      place: d.role === 'linjiang' ? '临江省' : undefined,
+      prov: d.role === 'linjiang' ? '临江省' : undefined },
+      { band: band, place: d.role === 'linjiang' ? '临江省' : '',
+        deptName: d.title, title: d.title, kind: 'chief',
+        standing: !!d.standing });
+    const can = standingRoles.indexOf(d.role) >= 0;
+    eq(v.player.role, d.role, '中央席角色识别 ' + d.role);
+    eq(v.player.five, can, '中央五常委口径 ' + d.role);
+    eq(v.player.centralInitiator, !can, '中央非五常委可发起 ' + d.role);
+    const acts = Object.values(v.peopleById)
+      .reduce((n, p) => n + OR.actionsFor(v, p).length, 0);
+    ok(acts > 0, '中央调动发起权限 ' + d.role + ' actions=' + acts);
+    /* 临江例外：band=province，看到的是省候选池（省委书记本职），
+     * 不是中央候选池；中央候选池仍只5常委。 */
+    eq(v.candidates.length > 0, can || d.role === 'linjiang',
+      '中央候选人池只5常委（临江见省池） ' + d.role);
+    if (can) {
+      /* 常委所有人：班子/部门正副职/候选人/地方副部均三按钮 */
+      const all = Object.values(v.peopleById)
+        .filter(p => !p.isPlayer && !p.vacant &&
+          ['team','chief','deputy','candidate'].indexOf(p.slot) >= 0);
+      ok(all.length > 0 && all.every(p =>
+        OR.actionsFor(v, p).length === 3),
+        '常委可发起调动所有人 ' + d.role);
+      ok(v.localViceMinisters.length === 16,
+        '常委名册含地方副部级 ' + d.role);
+    } else if (v.player.centralBureau) {
+      /* 委员只动副部级：有按钮者必 rankLevel 副部，含地方副部 */
+      const movable = Object.values(v.peopleById)
+        .filter(p => OR.actionsFor(v, p).length > 0);
+      ok(movable.length > 0 && movable.every(p =>
+        p.rankLevel === '副部'), '委员只动副部级干部 ' + d.role);
+      ok(movable.some(p => p.localViceMinister),
+        '委员可动地方副部级 ' + d.role);
+      ok(movable.some(p => !p.localViceMinister),
+        '委员可动中央副部级 ' + d.role);
+      eq(v.player.initiatorScope, 'vice-minister',
+        '委员发起范围副部级 ' + d.role);
+    } else {
+      const teamActs = Object.values(v.peopleById)
+        .filter(p => p.slot === 'candidate')
+        .reduce((n, p) => n + OR.actionsFor(v, p).length, 0);
+      eq(teamActs, 0, '中央列席不动候选人 ' + d.role);
+    }
+  });
+  /* 委员发起统一挂政议局常委会 */
+  const vp = mkSeat({ line: 'dev', band: 'central', kind: 'chief',
+      scope: 'committee', sys: 'party', title: '政议局委员兼副总理',
+      teamRole: 'vp1' },
+    { band: 'central', place: '', deptName: '政议局委员兼副总理',
+      title: '政议局委员兼副总理', kind: 'chief' });
+  const target = Object.values(vp.v.peopleById)
+    .filter(p => OR.actionsFor(vp.v, p).length === 3)[0];
+  ok(target && target.rankLevel === '副部', '副总理副部级可发起对象');
+  const r = OR.initiate(vp.s, target.id, 'dismiss', null);
+  ok(r.ok && /政议局常委会会议/.test(r.matter.title),
+    '委员发起挂政议局常委会：' + (r.matter && r.matter.title));
+  /* 正部级本单位、副部级分管内设可发起；司长/科员不可 */
+  const minister = mkSeat({ line: 'fin', band: 'central', kind: 'chief',
+      scope: 'department', sys: 'gov', title: '部长' },
+    { band: 'central', place: '中央', deptName: '财政部',
+      title: '部长', kind: 'chief' });
+  ok(minister.v.player.centralInitiator &&
+     minister.v.player.initiatorScope === 'unit', '部长本单位发起');
+  ok(OR.actionsFor(minister.v, minister.v.innerUnits[0].chief).length === 3,
+    '部长对内设司长三按钮');
+  eq(OR.actionsFor(minister.v, finUnit(minister.v).chief).length, 0,
+    '部长不动同级正职');
+  const vice = mkSeat({ line: 'fin', band: 'central', kind: 'deputy',
+      scope: 'department', sys: 'gov', title: '副部长' },
+    { band: 'central', place: '中央', deptName: '财政部',
+      title: '副部长', kind: 'deputy' });
+  ok(vice.v.player.centralInitiator &&
+     vice.v.player.initiatorScope === 'inner', '副部长分管内设发起');
+  ok(OR.actionsFor(vice.v, vice.v.innerUnits[0].chief).length === 3,
+    '副部长对分管司长三按钮');
+  eq(OR.actionsFor(vice.v, finUnit(vice.v).deputies[0]).length, 0,
+    '副部长不动同级副职');
+  const rv = OR.initiate(vice.s, vice.v.innerUnits[0].chief.id,
+    'dismiss', null);
+  ok(rv.ok && /政议局常委会会议/.test(rv.matter.title),
+    '副部级发起挂政议局常委会：' + (rv.matter && rv.matter.title));
+  const director = mkSeat({ line: 'fin', band: 'central', kind: 'inner',
+      scope: 'department', sys: 'gov', title: '司长' },
+    { band: 'central', place: '中央', deptName: '财政部',
+      title: '司长', kind: 'inner' });
+  ok(!director.v.player.centralInitiator, '司长不可发起中央人事');
+}
+
+/* 地方逐级推广：五人正副职级、其他常委只副职级，只发起上会 */
+{
+  const bands = [
+    ['province', '岳湾省', '正厅', '副厅', '省委常委会会议'],
+    ['city', '临川市', '正处', '副处', '市委常委会会议'],
+    ['county', '青山县', '正科', '副科', '县委常委会会议']];
+  bands.forEach(([band, place, chiefRank, depRank, meeting]) => {
+    const post = (dept, title) => ({ band: band, place: place,
+      deptName: dept, title: title, kind: 'chief', standing: true,
+      prov: place, city: place, county: place });
+    const five = mkSeat({ line: 'org', band: band, kind: 'chief',
+        scope: 'department', sys: 'party', title: '组织部部长',
+        standing: true }, post(place + '委组织部', '部长')).v;
+    ok(five.player.five, band + '组织部长属五人');
+    ok(OR.actionsFor(five, finUnit(five).chief).length === 3 &&
+       finUnit(five).chief.rankLevel === chiefRank,
+      band + '五人可发起' + chiefRank);
+    ok(OR.actionsFor(five, finUnit(five).deputies.filter(pp=>!pp.vacant)[0]).length === 3 &&
+       finUnit(five).deputies[0].rankLevel === depRank,
+      band + '五人可发起' + depRank);
+    const other = mkSeat({ line: 'prop', band: band, kind: 'chief',
+        scope: 'department', sys: 'party', title: '宣传部部长',
+        standing: true }, post(place + '委宣传部', '部长'));
+    ok(!other.v.player.five && other.v.player.localInitiator,
+      band + '其他常委副职级发起权');
+    eq(OR.actionsFor(other.v, finUnit(other.v).chief).length, 0,
+      band + '其他常委不可发起' + chiefRank);
+    ok(OR.actionsFor(other.v, finUnit(other.v).deputies.filter(pp=>!pp.vacant)[0]).length === 3,
+      band + '其他常委可发起' + depRank);
+    ok(Object.values(other.v.peopleById).every(pp =>
+      OR.actionsFor(other.v, pp).length === 0 ||
+      pp.rankLevel === depRank), band + '其他常委按钮对象必' + depRank);
+    eq(other.v.candidates.length, 0, band + '其他常委不看候选人池');
+    const dep = finUnit(other.v).deputies.filter(pp => !pp.vacant)[0];
+    const r = OR.initiate(other.s, dep.id, 'dismiss', null);
+    ok(r.ok && r.matter.title.indexOf(meeting) >= 0,
+      band + '其他常委发起上' + meeting + '：' +
+      (r.matter && r.matter.title));
+    const power = MC.orgPowerFor(other.s.core2.seatProfile);
+    ok(power.tier === 'chief' && power.scope === 'deputy-rank' &&
+       power.rankLevel === depRank, band + '事件层其他常委' + depRank);
+  });
+  /* 乡镇类推：副书记正副股级，其他委员只副股级 */
+  const townPost = (title) => ({ band: 'town', place: '河口镇',
+    town: '河口镇', deptName: '河口镇委员会', title: title,
+    kind: 'chief', standing: true });
+  const deputySec = mkSeat({ line: 'party-lead', band: 'town',
+      kind: 'deputy', scope: 'party', sys: 'party', title: '副书记',
+      standing: true, teamRole: 'deputySec' }, townPost('副书记')).v;
+  ok(deputySec.player.townCore, '乡镇副书记属核心');
+  const townOther = mkSeat({ line: 'prop', band: 'town', kind: 'chief',
+      scope: 'department', sys: 'party', title: '宣传委员',
+      standing: true }, townPost('宣传委员'));
+  ok(townOther.v.player.localInitiator, '乡镇其他委员副股级发起权');
+  ok(Object.values(townOther.v.peopleById).every(pp =>
+    OR.actionsFor(townOther.v, pp).length === 0 ||
+    pp.rankLevel === '副股'), '乡镇其他委员按钮对象必副股');
+}
+
+/* 发起频次：中央/省级每月2次且不占会议名额；市县乡镇每月1次。
+ * 乡镇/街道只决定内设几办几中心正副职，名册不展示村。 */
+{
+  function dismissTwice(seat, label) {
+    eq(seat.v.initiateLimit, 2, label + '每月可发起2次');
+    eq(seat.v.initiatedRemaining, 2, label + '初始剩余2次');
+    for (let i = 0; i < 2; i++) {
+      const v = OR.build(seat.s);
+      const target = Object.values(v.peopleById)
+        .filter(pp => OR.actionsFor(v, pp).length === 3)[0];
+      const r = OR.initiate(seat.s, target.id, 'dismiss', null);
+      ok(r.ok && r.matter.meeting.quotaExempt,
+        label + '第' + (i + 1) + '次发起且不占会议名额');
+    }
+    const v = OR.build(seat.s);
+    eq(v.initiatedCount, 2, label + '已发起2次');
+    eq(v.initiatedRemaining, 0, label + '剩余0次');
+    const target = Object.values(v.peopleById)
+      .filter(pp => OR.actionsFor(v, pp).length === 3)[0];
+    const third = OR.initiate(seat.s, target.id, 'dismiss', null);
+    ok(!third.ok && /每月2次/.test(third.msg), label + '第3次拦截');
+    const quota = MC.quotaForProfile(seat.s.core2.seatProfile);
+    const before = (seat.s.core2.matters || []).filter(m =>
+      MC.isMeetingMatter(m) && !(m.meeting && m.meeting.quotaExempt)).length;
+    MC.ensureQuotaMeetings(seat.s.core2, seat.s.core2.seatProfile, seat.s);
+    const after = (seat.s.core2.matters || []).filter(m =>
+      MC.isMeetingMatter(m) && !(m.meeting && m.meeting.quotaExempt)).length;
+    ok(after >= Math.min(quota.meetings, before + quota.meetings),
+      label + '人事发起不扣会议定额');
+  }
+  dismissTwice(mkSeat({ line: 'dev', band: 'central', kind: 'chief',
+      scope: 'committee', sys: 'party', title: '政议局委员兼副总理',
+      teamRole: 'vp1' },
+    { band: 'central', place: '', deptName: '政议局委员兼副总理',
+      title: '政议局委员兼副总理', kind: 'chief' }), '中央');
+  dismissTwice(mkSeat({ line: 'org', band: 'province', kind: 'chief',
+      scope: 'department', sys: 'party', title: '组织部部长',
+      standing: true },
+    { band: 'province', place: '岳湾省', prov: '岳湾省',
+      deptName: '岳湾省委组织部', title: '部长', kind: 'chief',
+      standing: true }), '省级');
+
+  [['city', '临川市'], ['county', '青山县']].forEach(([band, place]) => {
+    const seat = mkSeat({ line: 'org', band: band, kind: 'chief',
+        scope: 'department', sys: 'party', title: '组织部部长',
+        standing: true },
+      { band: band, place: place, city: place, county: place,
+        deptName: place + '委组织部', title: '部长', kind: 'chief',
+        standing: true });
+    eq(seat.v.initiateLimit, 1, band + '每月1次');
+    const dep = finUnit(seat.v).deputies.filter(pp => !pp.vacant)[0];
+    ok(OR.initiate(seat.s, dep.id, 'dismiss', null).ok,
+      band + '首次发起');
+    const dep2 = finUnit(OR.build(seat.s)).deputies
+      .filter(pp => !pp.vacant && pp.id !== dep.id)[0];
+    ok(!OR.initiate(seat.s, dep2.id, 'dismiss', null).ok,
+      band + '第二次拦截');
+  });
+
+  [['town', '河口镇', '镇委书记'], ['street', '河口街道', '工委书记']]
+  .forEach(([band, place, title]) => {
+    const seat = mkSeat({ line: 'party-lead', band: band, kind: 'chief',
+        scope: 'committee', sys: 'party', title: title,
+        teamRole: 'secretary', standing: true },
+      { band: band, place: place, town: place, deptName: place + '委员会',
+        title: title, kind: 'chief', standing: true });
+    eq(seat.v.initiateLimit, 1, band + '每月1次');
+    eq(seat.v.jurisdictions.length, 0, band + '不展示下级辖区/村');
+    const units = seat.v.systems.flatMap(sys => sys.units);
+    ok(!units.some(u => /(村委会|居委会|村|社区)$/.test(u.name)),
+      band + '人事名册不展示村社区单位');
+    const movable = Object.values(seat.v.peopleById)
+      .filter(pp => OR.actionsFor(seat.v, pp).length > 0);
+    ok(movable.length > 0 && movable.every(pp => pp.townInnerUnit &&
+      /(办公室|服务中心|中心)$/.test(pp.unit) &&
+      ['正股', '副股'].indexOf(pp.rankLevel) >= 0),
+      band + '只可决定几办几中心正副职');
+    ok(units.filter(u => !/(办公室|服务中心|中心)$/.test(u.name))
+      .every(u => OR.actionsFor(seat.v, u.chief).length === 0 &&
+        u.deputies.every(pp => OR.actionsFor(seat.v, pp).length === 0)),
+      band + '纪委派出所执法队等无决定按钮');
+    const chief = movable.filter(pp => pp.slot === 'chief')[0];
+    ok(OR.initiate(seat.s, chief.id, 'dismiss', null).ok,
+      band + '首次发起内设正职');
+    const dep = Object.values(OR.build(seat.s).peopleById)
+      .filter(pp => pp.slot === 'deputy' &&
+        OR.actionsFor(OR.build(seat.s), pp).length === 3)[0];
+    ok(!OR.initiate(seat.s, dep.id, 'dismiss', null).ok,
+      band + '第二次拦截');
+  });
+  /* 乡镇其他委员只可发起几办几中心副职。 */
+  const townOther2 = mkSeat({ line: 'prop', band: 'town', kind: 'chief',
+      scope: 'department', sys: 'party', title: '宣传委员',
+      standing: true },
+    { band: 'town', place: '河口镇', town: '河口镇',
+      deptName: '河口镇委员会', title: '宣传委员', kind: 'chief',
+      standing: true });
+  const otherMovable = Object.values(townOther2.v.peopleById)
+    .filter(pp => OR.actionsFor(townOther2.v, pp).length > 0);
+  ok(otherMovable.length > 0 && otherMovable.every(pp =>
+    pp.townInnerUnit && pp.rankLevel === '副股'),
+    '乡镇其他委员只发起几办几中心副职');
+}
+
 console.log(checks + '/' + checks +
-  ' PASS：一方名册与主动组织（座位口径/配比/三指标/权限/月一次/表决写回/辖区班子）');
+  ' PASS：一方名册与主动组织（座位口径/配比/三指标/权限/分级月上限/表决写回/辖区班子）');

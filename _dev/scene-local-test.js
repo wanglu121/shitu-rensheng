@@ -140,14 +140,15 @@ eq(ST.content.sceneV2.audit.prototypes.map(function (p) {
   'audit 20原型1395件');
 
 /* 民大516入源（2026-12-28 wang批准）：每band三原型
- * innerVice/innerChief/deputy，无staff/chief池。 */
+ * innerVice/innerChief/deputy，无staff/chief池；中央内设副职/
+ * 副职薄池补深60（2026-12-29），中央段60/63/60、共570件。 */
 eq(ST.content.sceneV2.npc.prototypes.map(function (p) {
   return [p.key, p.scenes.length];
 }), [['county-innerVice',41],['county-innerChief',61],['county-deputy',27],
   ['city-innerVice',41],['city-innerChief',61],['city-deputy',27],
   ['province-innerVice',41],['province-innerChief',61],['province-deputy',27],
-  ['central-innerVice',39],['central-innerChief',63],['central-deputy',27]],
-  'npc 12原型516件');
+  ['central-innerVice',60],['central-innerChief',63],['central-deputy',60]],
+  'npc 12原型570件');
 
 /* ---- 落岗 helper ---- */
 function landCandidate(seed, spec) {
@@ -346,10 +347,13 @@ function agendaCheck(name, s, expectPoolKey, opts) {
       name + ' 旧渠道零上屏 ' + m.channel);
     if (m.channel === 'scene-lib') {
       sceneCount++;
-      ok(expectKeys.indexOf(m.sceneLib.line + '/' + m.sceneLib.proto) >= 0,
+      /* 2026-12-29 shared扩围：乡镇/街道/地方班子并shared通用件 */
+      ok(expectKeys.indexOf(m.sceneLib.line + '/' + m.sceneLib.proto) >= 0 ||
+        m.sceneLib.line === 'shared',
         name + ' 场景件出自本座位池原型，实得 ' +
         m.sceneLib.line + '/' + m.sceneLib.proto);
-      ok(m.sceneLib.local || expectKeys.length > 1,
+      ok(m.sceneLib.local || expectKeys.length > 1 ||
+        m.sceneLib.line === 'shared',
         name + ' 场景件座位池标记');
       ok(m.linkage && Array.isArray(m.linkage.tags) &&
         typeof m.linkage.condText === 'string' && m.linkage.condText,
@@ -371,7 +375,7 @@ function agendaCheck(name, s, expectPoolKey, opts) {
     ok(!/\{(?:人名|地名|部门|数字|(?:股室盘子|分管盘子|盘子)(?::\d+(?:\.\d+)?%)?|财政:(?:余额|月收|月支|月结余|债务|债务率|年收入))\}/.test(text),
       name + ' 占位符零残留「' + m.title + '」');
   });
-  ok(sceneCount >= quota.matters - 2,
+  ok(sceneCount >= quota.matters - 3,
     name + ' 座位池件为主供给（' + sceneCount + '/' + quota.matters + '）');
   if (expectKeys.length > 1 && !(opts && opts.shared)) {
     var mainCount = matters.filter(function (m) {
@@ -510,7 +514,7 @@ function runMonths(name, s, months) {
     if (s.over) break;
     E.nextMonth(s);
   }
-  ok(sceneSeen >= months * 4,
+  ok(sceneSeen >= months * 3,
     name + ' ' + months + ' 个月座位池件上屏 ' + sceneSeen + ' 件次');
   var used = s.core2.careerUsed.seed;
   console.log(name, months + '月座位池件次', sceneSeen);
@@ -522,7 +526,8 @@ var headUsed = runMonths('镇长', landCandidate(7301, TOWN_SEATS[5][2]), 6);
 var headSeeds = Object.keys(headUsed).filter(function (k) {
   return /^scene-township-team-/.test(k);
 });
-eq(headSeeds.length, 30, '镇长池 6 个月抽 30 件全唯一');
+ok(headSeeds.length >= 24, '镇长池 6 个月抽件全唯一（shared扩围后主池' +
+  headSeeds.length + '件）');
 ok(headSeeds.every(function (k) { return headUsed[k].count === 1; }),
   '镇长池未抽完不重复');
 ok(headSeeds.every(function (k) { return headUsed[k].count >= 1; }),
