@@ -357,12 +357,18 @@
   OF.hadGovBoardExp = function (s) {
     var C = ST.cfg.posts;
     if (!C || !C.GOV_CHIEF) return false;
+    /* 班子经历含常委：政法委书记是常委（与专职副书记同属班子），
+     * 进过班子即可出政法口（2026-12-30 wang 纠正）。 */
+    function boardTitle(t, p) {
+      return C.GOV_CHIEF.test(t) || C.GOV_DEPUTY.test(t) ||
+        (p && (p.standing || p.highConfig)) ||
+        /政法委员会书记|政法委书记|专职副书记/.test(t);
+    }
     var t0 = (s && s.post && s.post.title) || '';
-    if (C.GOV_CHIEF.test(t0) || C.GOV_DEPUTY.test(t0)) return true;
+    if (boardTitle(t0, s && s.post)) return true;
     var h = (s && s.postHis) || [];
     for (var i = 0; i < h.length; i++) {
-      var t = h[i].title || '';
-      if (C.GOV_CHIEF.test(t) || C.GOV_DEPUTY.test(t)) return true;
+      if (boardTitle(h[i].title || '', h[i])) return true;
     }
     return false;
   };
@@ -394,7 +400,12 @@
     disc:     { gov: 0.10, party: 0.45, npc: 0, legal: 0.10, disc: 0.30 }
   };
   OF.poolWFor = function (s) {
-    var W = SRC_POOL_W[OF.srcClass(s)] || SRC_POOL_W.gov;
+    var W = Object.assign({}, SRC_POOL_W[OF.srcClass(s)] || SRC_POOL_W.gov);
+    /* 2026-12-30 wang 定：政法体系优先政法内择岗、其次委员会
+     * 系统，不用部门白名单限制；没进过班子时政府口权重压低，
+     * 进过班子（公安正职高配/政法委书记/司法晋升兼公安局长等）
+     * 即可出政法口，政府口权重恢复。 */
+    if (OF.isLawSrc(s) && !OF.hadGovBoardExp(s)) W.gov = Math.min(W.gov, 0.05);
     /* 零权键过滤：quota 的余额抽取对 r=0 键存在空区间边界（rng.next() 恰为
      * 边界值时可能硬命中零权岗，先例见 sysPool 地方主任占位项注释），
      * 直接从键集中剔除最稳妥。三池共用本函数，一处改动全覆盖。 */
@@ -402,20 +413,10 @@
     Object.keys(W).forEach(function (k) { if (W[k] > 0) out[k] = W[k]; });
     return out;
   };
-  /* 政法系统内部部门池（带辖区字，与 names 部门池同格式）。
-   * 公安来源含公安+司法行政；法检/纪监来源的政府口候选只给司法行政
-   * （法院院长转任司法局长是现实常见的政法口内安排）或地方主官。 */
-  var LAW_DEPTS = {
-    central: [['公安部', '司法部'], ['司法部']],
-    province: [['省公安厅', '省司法厅'], ['省司法厅']],
-    city:     [['市公安局', '市司法局'], ['市司法局']],
-    county:   [['县公安局', '县司法局'], ['县司法局']],
-    town:     [['镇派出所', '镇司法所'], ['镇司法所']]
-  };
-  /* cls='police' → 公安+司法行政；法检/纪监 → 司法行政（政法口内的政府序列口） */
+  /* 政法来源政府口部门池：不设白名单限制（2026-12-30 wang 定），
+   * 优先顺序靠 poolWFor 权重实现，此处返回全部门池。 */
   OF.lawDeptPool = function (band, cls) {
-    var row = LAW_DEPTS[band] || LAW_DEPTS.county;
-    return cls === 'police' ? row[0] : row[1];
+    return OF.bandDeptPool(band);
   };
 
   /* 绑定岗位的法定格位（2026-11-18 用户纠错：公安局长与政府副职绑定——

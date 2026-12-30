@@ -92,7 +92,7 @@ var SEATS = [
   ['inner', { band: 'town', lv: 2, sys: 'gov', kind: 'inner', dept: '人民政府', title: '主任', inner: '社会事务办公室' }],
   ['county-mca-staff', { band: 'county', lv: 0, sys: 'gov', kind: 'staff', dept: '县民政局', title: '科员' }],
   ['county-mca-innerChief', { band: 'county', lv: 2, sys: 'gov', kind: 'inner', dept: '县民政局', title: '股长' }],
-  ['county-mca-innerVice', { band: 'county', lv: 1, sys: 'gov', kind: 'inner', dept: '县民政局', title: '副股长' }],
+  
   ['county-mca-deputy', { band: 'county', lv: 3, sys: 'gov', kind: 'deputy', dept: '县民政局', title: '副局长' }],
   ['county-mca-chief', { band: 'county', lv: 4, sys: 'gov', kind: 'chief', dept: '县民政局', title: '局长' }],
   ['city-mca-staff', { band: 'city', lv: 1, sys: 'gov', kind: 'staff', dept: '市民政局', title: '四级主任科员' }],

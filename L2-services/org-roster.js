@@ -19,8 +19,10 @@
  *  - 其余座位：所在班子 + 自己管理范围（分管展示 3 个，具名内设只挑 3 个；
  *    科员同事含自己处级及以下 4 人、厅/部级 6 人）。
  * 副职配比（部门条线，系统班子按文档定员不在此列）：
- *  股级一正一副；科/处级单独部门一正四副、内设一正三副；
- *  厅/部级一正六副，内设厅级（司）一正四副。
+ *  股级单位不分单独/内设，一正零副（2026-12-30 wang 定：
+ *  股级不设副职）；科/处级独立单位一正四副、内设一正两副；
+ *  厅/部级独立单位一正六副，内设司级一正四副。
+ *  例外：监察室、派出所可设副职（一正一副）。
  * 每人展示能力、好感度、派系（本土派/改革派：本地成长为本土，
  * 外地调入为改革；玩家同理）。空缺只在部门卡写明，不列空缺行。
  * 主动人事（2026-12-29 wang 人事权限定版）：五人小组自主决定
@@ -67,15 +69,17 @@
   /* 副职配比：band 决定单位级别，inner 为内设单位。 */
   OR.deputyQuota = function (band, inner) {
     if (band === 'town' || band === 'street' || band === 'county')
-      return inner ? 1 : 4;              /* 股级内设一正一副；县级部门科级一正四副 */
-    if (band === 'city') return inner ? 3 : 4;   /* 科级内设三副；处级部门四副 */
-    if (band === 'province') return inner ? 3 : 6; /* 处级内设三副；厅级六副 */
+      return inner ? 0 : 4;              /* 股级不设副职；县级部门科级一正四副 */
+    if (band === 'city') return inner ? 2 : 4;   /* 科级内设两副；处级部门四副 */
+    if (band === 'province') return inner ? 2 : 6; /* 处级内设两副；厅级六副 */
     if (band === 'central') return inner ? 4 : 6;  /* 司四副；部级六副 */
-    return inner ? 1 : 4;
+    return inner ? 0 : 4;
   };
-  /* 民大工委/专委会是科级内设（县/市一正三副），不按股级。 */
+  /* 民大工委/专委会级别随层级：县内设科级、市内设处级、
+   * 省内设厅级、全国部级；民大内设单位统一一正四副
+   * （2026-12-30 wang 定）。 */
   function npcInnerQuota(band) {
-    return band === 'central' ? 4 : 3;
+    return 4;
   }
 
   var FIVE_ROLES = ['secretary', 'head', 'deputySec', 'org', 'superv'];
@@ -342,6 +346,8 @@
       var inner = /^inner:/.test(d.lineId || '') ||
         territorial;
       var quota = system === 'npc' && inner ? npcInnerQuota(band)
+        : /(监察室|派出所)$/.test(d.dept) ? 1
+        : territorial ? 0
         : OR.deputyQuota(band, inner);
       /* 电力/烟草：副职低一档、无内设，配比仍按部门条线（wang 未另定人数）。 */
       var depTitle = deputyTitleFor(d.dept, d.chief.title, system);
@@ -385,7 +391,7 @@
       var teamList;
       if (sys.key === 'committee' || sys.key === 'gov') teamList = teamPersons(sys.key);
       else if (sys.key === 'npc')
-        teamList = organTeam(sys, '主任', '副主任', band === 'central' ? 4 : 3,
+        teamList = organTeam(sys, '主任', '副主任', 4,
           /民大/.test(deptName) && isDeputy);
       else if (sys.key === 'court')
         teamList = organTeam(sys, '院长', '副院长', OR.deputyQuota(band, false),

@@ -108,9 +108,9 @@ function teamPerson(v, role) {
     countyPost('青山县财政局', '局长', 'chief'));
   ok(!v.player.showPlace, '部门主官不看地方盘子');
   eq(v.innerUnits.length, 3, '分管/内设具名挑 3');
-  eq(v.innerUnits[0].quota, 1, '县内设股级一正一副');
-  eq(OR.actionsFor(v, v.innerUnits[1].deputies[0]).length, 3,
-    '局长对内设副职三按钮');
+  eq(v.innerUnits[0].quota, 0, '县内设股级不设副职');
+  eq(OR.actionsFor(v, v.innerUnits[1].chief).length, 3,
+    '局长对内设正职三按钮（股级不设副职）');
   eq(OR.actionsFor(v, finUnit(v).deputies[0]).length, 0,
     '局长不对同级副局长发起（上级权限）');
 }
@@ -168,14 +168,14 @@ function teamPerson(v, role) {
     { band: 'city', city: '岳湾市', place: '岳湾市',
       deptName: '岳湾市财政局', title: '局长', kind: 'chief' }).v;
   eq(finUnit(city).quota, 4, '市部门处级单独一正四副');
-  eq(city.innerUnits[0].quota, 3, '市内设科级一正三副');
+  eq(city.innerUnits[0].quota, 2, '市内设科级一正两副');
   const prov = mkSeat(
     { line: 'fin', band: 'province', kind: 'chief', scope: 'department',
       sys: 'gov', title: '厅长' },
     { band: 'province', prov: '岳湾省', place: '岳湾省',
       deptName: '岳湾省财政厅', title: '厅长', kind: 'chief' }).v;
   eq(finUnit(prov).quota, 6, '省厅一正六副');
-  eq(prov.innerUnits[0].quota, 3, '省内设处级一正三副');
+  eq(prov.innerUnits[0].quota, 2, '省内设处级一正两副');
   const central = mkSeat(
     { line: 'fin', band: 'central', kind: 'chief', scope: 'department',
       sys: 'gov', title: '部长' },
@@ -779,7 +779,7 @@ function jurAllPeople(j) {
     ok(movable.length > 0 && movable.every(pp =>
       (pp.townInnerUnit &&
         /(办公室|服务中心|中心)$/.test(pp.unit) &&
-        ['正股', '副股'].indexOf(pp.rankLevel) >= 0) ||
+        pp.rankLevel === '正股') ||
       (pp.slot === 'team' && pp.standing)),
       band + '自主只决定几办几中心正副职，委员只推荐/调分工');
     ok(units.filter(u => !/(办公室|服务中心|中心)$/.test(u.name))
@@ -790,7 +790,7 @@ function jurAllPeople(j) {
     ok(OR.initiate(seat.s, chief.id, 'dismiss', null).ok,
       band + '首次发起内设正职');
     const dep = Object.values(OR.build(seat.s).peopleById)
-      .filter(pp => pp.slot === 'deputy' &&
+      .filter(pp => pp.slot === 'chief' && pp.id !== chief.id &&
         OR.actionsFor(OR.build(seat.s), pp).length === 3)[0];
     ok(!OR.initiate(seat.s, dep.id, 'dismiss', null).ok,
       band + '第二次拦截');
@@ -804,9 +804,8 @@ function jurAllPeople(j) {
       standing: true });
   const otherMovable = Object.values(townOther2.v.peopleById)
     .filter(pp => OR.actionsFor(townOther2.v, pp).length > 0);
-  ok(otherMovable.length > 0 && otherMovable.every(pp =>
-    pp.townInnerUnit && pp.rankLevel === '副股'),
-    '乡镇其他委员只发起几办几中心副职');
+  eq(otherMovable.length, 0,
+    '股级不设副职后乡镇其他委员无副股发起对象');
 }
 
 /* 一方座位关系类比（2026-12-29 wang）：分管上级+同级副职+下属，
@@ -1011,10 +1010,8 @@ function jurAllPeople(j) {
       band + '其他委员看委员无按钮');
     const movable = Object.values(other.v.peopleById).filter(pp =>
       OR.actionsFor(other.v, pp).length > 0);
-    ok(movable.length > 0 && movable.every(pp =>
-      JSON.stringify(OR.actionsFor(other.v, pp)) ===
-        '["transfer","dismiss"]' && pp.rankLevel === '副股'),
-      band + '其他委员对副股只有调换/免职');
+    eq(movable.length, 0,
+      band + '股级不设副职后其他委员无副股发起对象');
   });
 }
 

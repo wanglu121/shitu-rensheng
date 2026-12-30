@@ -240,6 +240,18 @@
       return { name: u.name, tier: u.w >= 0.7 ? 'major' : 'minor', sys: 'gov', cls: 'gov' };
     }
     if (!cls) cls = EN.pickClass(rng);
+    /* 县入职分配派出机构（2026-12-30 wang 定）：编制在县级机关、
+     * 人在乡镇。法庭/检察室正职正股级、股级不设副职；
+     * 监察室、派出所可设副职。 */
+    if (band === 'county' && rng.chance(0.12)) {
+      var disp = { legal: null, disc: { name: '监察室', sys: 'disc' },
+        gov: { name: '派出所', sys: 'police' } }[cls];
+      if (cls === 'legal')
+        disp = rng.chance(0.55) ? { name: '人民法庭', sys: 'court' }
+          : { name: '检察室', sys: 'procuratorate' };
+      if (disp) return { name: disp.name, tier: 'major', sys: disp.sys,
+        cls: cls, dispatch: true };
+    }
     /* 县直含街道办（m15063）：街道办是县的派出机关，仍属政府口 */
     if (band === 'county' && ['gov','party','disc','npc'].indexOf(cls) >= 0 && rng.chance(cls === 'gov' ? 0.22 : 0.10)) {
       var st = pickWeighted(rng, EN.STREET_UNITS);

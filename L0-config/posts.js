@@ -1115,7 +1115,7 @@
         add(sy, grade('exec', 'legal'), sy === 'supervisory' ? ('第一' + depN) : ('常务' + depN), 'exec', organ);
         add(sy, grade('deputy', 'legal'), depN, 'deputy', organ);
         if (I) I.units(organ, band).forEach(function (unit) {
-          var unitLv = { county:3, city:5, province:6, central:8 }[band];
+          var unitLv = { county:2, city:4, province:6, central:8 }[band]; /* 市法院审判庭庭长正科（2026-12-30 wang） */
           add(sy, unitLv, I.unitTitle(unit, false), 'inner', organ, false, { unit:unit });
           add(sy, unitLv - 1, I.unitTitle(unit, true), 'inner', organ, false, { unit:unit });
         });

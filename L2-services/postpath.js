@@ -1901,6 +1901,9 @@
    * 领导建制，不能借用政府职称或民大常委会领导格位。 */
   PP.idleCandidate = function (s, rng, o) {
     var C = CFG(), lv = o.lv, current = (s.post && s.post.band) || 'county';
+    /* 2026-12-30 wang 定：股级及以下（lv<=2）退休没能晋升就
+     * 到龄退休，没有退二线安置的说法，不生成闲职落点。 */
+    if (lv <= 2) return null;
     /* 2026-12-15 用户裁定：副国级（lv11）及以上不存在闲职——原 lv>=11 分支
      * （centralSeats 过滤 peoplecongress 作「退居二线」落点）已随 build/
      * directPromote 的 lv>=11 门槛成为死代码，一并移除。调用方保证 lv<=10。 */
@@ -1910,7 +1913,6 @@
     var npcDepts = {
       central: '政策研究室', province: '省民众代表大会法制工作委员会',
       city: '市民众代表大会法制工作委员会', county: '县民众代表大会法制工作委员会',
-      town: '镇民众代表大会主席团办公室'
     };
     /* 处级及以上优先民大常委会及内设工委的真实建制；低职级先找政策研究室。
      * 只有一个对应职位时，第二席使用异地同职，避免两项实际是同一岗位。 */
@@ -1946,8 +1948,6 @@
     }
     var band = !o.slot && bands[0] === 'town' && bands.length > 1 ? bands[1] : bands[0];
     var name = o.slot ? npcDepts[band] : C.partyDeptLabel(band, '政策研究室');
-    /* 乡镇不设党委政策研究室，非领导安置落民大主席团办公室。 */
-    if (band === 'town') name = npcDepts.town;
     return PP.sysCandidate(s, rng, { band: band, lv: lv, coreOverride: 0.20, circle: 0,
       entry: { dept: name, title: lv <= 1 ? ST.cfg.ranks.byLv(lv).name : '非领导干部',
         kind: 'staff', sys: o.slot || band === 'town' ? 'peoplecongress' : 'party' } });

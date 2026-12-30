@@ -130,18 +130,9 @@
   var TOWN_INNER_LINES = {
     '社会事务办公室': ['mca', 'health'],
     '经济发展办公室': ['fin', 'housing', 'dev', 'tech', 'transport'],
-    '村镇建设办公室': ['housing'], '建设办公室': ['housing'],
-    '中心校': ['edu'], '教育办公室': ['edu'],
-    '卫生院': ['health'], '卫生办公室': ['health'],
-    '人社所': ['hrss'], '劳动保障所': ['hrss'], '劳动保障服务中心': ['hrss'],
-    '自然资源所': ['natres'], '国土所': ['natres'],
-    '交通管理站': ['transport'], '交管站': ['transport'],
-    '农业农村服务中心': ['agri'], '农技站': ['agri'],
-    '水利站': ['water'],
-    '综合行政执法队': ['mee'], '环保站': ['mee'],
-    '文化站': ['culture'],
-    '平安建设办公室': ['mem'], '应急办公室': ['mem'],
-    '司法所': ['justice']
+    '农业农村服务中心': ['agri', 'water'],
+    '综合行政执法队': ['mee'],
+    '平安建设办公室': ['mem'],
   };
   /* 部门名 -> 条线：走 institutions 专有词表（line id 枚举 +
    * deptName 显式映射），座位 line 与词表判定不一致不接管。 */
@@ -544,7 +535,7 @@
     t['副书记'] = 'deputy'; t['书记'] = 'chief';
     t['副总经理'] = 'deputy'; t['总经理'] = 'chief';
     t['副经理'] = 'deputy'; t['经理'] = 'chief';
-    t['副股长'] = 'innerVice'; t['负责人'] = 'chief';
+    t['负责人'] = 'chief'; /* 股级不设副职，无副股长角色 */
     t['副部长'] = 'deputy'; t['部长'] = 'chief';
   });
   function protoKeyFor(line, band, role) {
@@ -977,7 +968,11 @@
     var proto = null;
     if (SCENE_LINES[line].v2) {
       /* v2 原型 key=<band>-<role>，内设正副已合并一池。 */
-      proto = lib.prototypes.filter(function (p) {
+      var isDispatch = /(人民法庭|检察室|监察室|派出所)$/
+        .test(String(profile.deptName || profile.dept || ''));
+      proto = (isDispatch ? lib.prototypes.filter(function (p) {
+        return p.key === 'county-dispatch-' + role;
+      })[0] : null) || lib.prototypes.filter(function (p) {
         return p.key === band + '-' + role;
       })[0] || ((role === 'innerChief' || role === 'innerVice') ? lib.prototypes.filter(function (p) {
         return p.key === band + '-inner';
@@ -2799,7 +2794,7 @@
         housing: '施工与物业单位', edu: '涉事学校', health: '涉事医疗机构',
         hrss: '经办机构与用人单位', dev: '项目建设单位', tech: '申报企业',
         natres: '用地单位', transport: '承运与养护单位', agri: '乡镇与村集体',
-        water: '乡镇水利站', mee: '涉事企业', culture: '景区与演出单位',
+        water: '乡镇农业农村服务中心', mee: '涉事企业', culture: '景区与演出单位',
         mem: '涉事企业', justice: '涉事执法部门', govOffice: '承办部门',
         data: '报送单位', fsr: '涉事金融机构', pub: '基层所队',
         audit: '被审计单位', tax: '涉税企业', tobacco: '零售户与专卖所',

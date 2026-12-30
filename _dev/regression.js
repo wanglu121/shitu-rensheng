@@ -31,6 +31,7 @@ const suites = [
   'org-play-test',
   /* 一方名册与主动组织：座位口径/配比/三指标/权限/月一次/表决写回 */
   'org-roster-test',
+  'foundation-rank-test',
   'quota-link-test',
   'panel-link-test',
   /* 财政动态写入：统筹盘子派生/财政占位三档渲染/扣盘真扣 */

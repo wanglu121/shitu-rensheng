@@ -223,9 +223,9 @@
            ['综合行政执法队', '队长', 'gen:streetLaw']];
       var u = units[(Math.floor(h * units.length) + seq * 2) % units.length];
       var deputyRankPost = power.scope === 'deputy-rank';
-      return { post: (place || '') + u[0] + (deputyRankPost ? '副' : '') + u[1],
+      return { post: (place || '') + u[0] + u[1], /* 股级不设副职 */
         dept: (place || '') + u[0],
-        title: (deputyRankPost ? '副' : '') + u[1],
+        title: u[1],
         lineId: u[2], band: band, place: place, reason: reason,
         need: '基层岗位直接对群众，要能跑村社又压得住场面' };
     }
@@ -233,7 +233,7 @@
       deptNameOf(profile.line, band, band === 'central' ? '' : place).dept;
     var innerTitle = { county: '股长', city: '科长', province: '处长',
       central: '司长' }[band] || '科长';
-    var subTitle = { county: '副股长', city: '副科长', province: '副处长',
+    var subTitle = { county: '股长', /* 股级不设副职 */ city: '副科长', province: '副处长',
       central: '副司长' }[band] || '副科长';
     var innerSuffix = { county: '股', city: '科', province: '处',
       central: '司' }[band] || '科';

@@ -154,7 +154,7 @@
       robust: '按安全隐患与人流排序并公示', aggressive: '集中资金保示范段',
       harmonious: '各段切分先保消防通道', delay: '等县里补助到账再改', member: 'exec', ally: 'viceSocial' },
     { kind: 'town-water', title: '农村供水管网维修', object: '供水维修',
-      body: '几个村供水管网老化停水，村民联名反映，水利站要维修资金，镇财政吃紧。镇长定维修排序。',
+      body: '几个村供水管网老化停水，村民联名反映，农业农村服务中心要维修资金，镇财政吃紧。镇长定维修排序。',
       robust: '按停水户数排序抢修，资金调剂保供水', aggressive: '全镇管网一次更换，举债也要办',
       harmonious: '先抢修停水村，余下分期', delay: '等县水利局项目落地', member: 'exec', ally: 'viceSocial' },
     { kind: 'town-enterprise', title: '乡镇企业用地诉求', object: '企业用地',
@@ -163,7 +163,7 @@
       harmonious: '先租后征，分期扩产', delay: '等土地政策明朗再谈', member: 'exec', ally: 'deputySec' },
     { kind: 'town-school', title: '乡村学校撤并争议', object: '学校撤并',
       body: '乡村学校生源不足要撤并，家长联名反对，{viceSocial}说不撤师资浪费。镇长定撤并与校车方案。',
-      robust: '撤并与校车接送一并定，家长代表参与', aggressive: '直接撤并，学生转镇中心校',
+      robust: '撤并与校车接送一并定，家长代表参与', aggressive: '直接撤并，学生转镇上学校',
       harmonious: '先保留低年级，高年级撤并', delay: '维持现状，明年再议', member: 'viceSocial', ally: 'exec' });
   I.TEAM_MATTER_POOLS.streetSecretary.push(
     { kind: 'street-cadre', title: '社区书记后备人选', object: '社区人选',
@@ -1425,7 +1425,7 @@
       { key: 'border-herd', object: '草场承包与牲畜疫病', actor: '牧民', opponent: '超载放牧的大户', resource: '草场补贴与防疫力量', sticking: '放牧收益与草场退化冲突', robust: '草畜平衡核定与防疫同步', aggressive: '查处超载放牧并扣补贴', harmonious: '先防疫保畜，减畜分期推进', delay: '维持放牧等补贴调整' },
       { key: 'border-school', object: '边境村小与双语教师', actor: '边境村家长', opponent: '要求撤并的学区', resource: '双语教师编制与补贴', sticking: '就近入学与师资供给冲突', robust: '双语教师倾斜配置，村小保留评估', aggressive: '叫停撤并并通报学区', harmonious: '先保低年级，高年级集中', delay: '维持现状等生源' },
       { key: 'border-road', object: '边境公路养护与巡逻通道', actor: '边境村民', opponent: '超载损路的运输车队', resource: '公路养护资金', sticking: '运输收益与道路完好冲突', robust: '养护与治超同步，通道保畅', aggressive: '超载车辆禁行并罚款', harmonious: '限载通行，养护分期', delay: '维持现状等养护资金' },
-      { key: 'border-clinic', object: '边境卫生院医生与急救转运', actor: '边境村民', opponent: '不愿驻边的医生', resource: '驻边补贴与救护车', sticking: '医疗可及与驻边意愿冲突', robust: '驻边补贴倾斜与转运排表同步', aggressive: '通报拒驻边医生并扣绩效', harmonious: '先保急救转运，医生轮换', delay: '维持现状等招聘' },
+      { key: 'border-clinic', object: '边境基层医疗机构医生与急救转运', actor: '边境村民', opponent: '不愿驻边的医生', resource: '驻边补贴与救护车', sticking: '医疗可及与驻边意愿冲突', robust: '驻边补贴倾斜与转运排表同步', aggressive: '通报拒驻边医生并扣绩效', harmonious: '先保急救转运，医生轮换', delay: '维持现状等招聘' },
       { key: 'border-water', object: '边境村寨饮水与季节性缺水', actor: '缺水村寨村民', opponent: '争水源的上游村寨', resource: '饮水工程资金', sticking: '水源分配与村寨关系冲突', robust: '水源调度排表与工程建设同步', aggressive: '查处抢水并通报村干部', harmonious: '先送水保供，工程分期建设', delay: '维持送水等工程立项' },
       { key: 'border-market', object: '边境集市秩序与假冒商品', actor: '赶集村民', opponent: '售假商户', resource: '市场监管力量', sticking: '集市繁荣与商品质量冲突', robust: '假冒查处与摊位规范同步', aggressive: '查封售假摊位并通报', harmonious: '先查食品药品，其余分期规范', delay: '维持集市等专项检查' },
       { key: 'border-power', object: '边境村寨电网与停电抢修', actor: '边境村民', opponent: '窃电的经营者', resource: '农网改造资金', sticking: '供电可靠与改造成本冲突', robust: '农网改造排序公示，窃电查处同步', aggressive: '查处窃电并停电整顿', harmonious: '先改造停电频发村寨', delay: '维持抢修等改造资金' }
