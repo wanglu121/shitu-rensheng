@@ -273,6 +273,28 @@
     kept.forEach(function (e) { if (!e.shared) e.proto = out; });
     return out;
   }
+  /* 绝对时间断言过滤（2026-12-30 wang 截图）：人社部科员池
+   * 「失业保险参保扩面进度分省参差」正文写死「本年已过8个月、
+   * 剩余4个月」，抽选不看日历月，五月就抽到。只认绝对断言：
+   * 「本年/今年已过X个月」指本年已过 X 个整月，当前日历月
+   * m = X+1（五月时已过4个整月；已过8个月即九月，剩余含当
+   * 月4个月与之自洽）；「本年/今年还剩/剩余Y个月」含当月，
+   * m = 13-Y。两式同现须同时成立。无日历信息（state/date
+   * 缺失）放行不误杀——core.month 是生涯绝对月数、起始月未
+   * 必一月，不能拿来推日历月。上半年/下半年/年底/季度等未来
+   * 指涉词不滤，全库此类多为合法前瞻，一刀切伤供给。内容文
+   * 件是生成物（勿手改），过滤放抽选层，被滤件当月不进候选、
+   * 抽取次数不涨，到对应月份仍可抽。 */
+  MC.sceneTimeAssertionPasses = function (scene, date) {
+    var m = date && date.m;
+    if (!scene || !(m >= 1 && m <= 12)) return true;
+    var text = String(scene[0] || '') + String(scene[1] || '');
+    var elapsed = /(?:本年|今年)已过(\d+)个月/.exec(text);
+    if (elapsed && m !== Number(elapsed[1]) + 1) return false;
+    var remain = /(?:本年|今年)(?:还剩|剩余)(\d+)个月/.exec(text);
+    if (remain && m !== 13 - Number(remain[1])) return false;
+    return true;
+  };
   function localProto(pool, role) {
     var lib = ST.content && ST.content.sceneV2 &&
       ST.content.sceneV2[pool];
@@ -2705,7 +2727,12 @@
         count: usedEntry.count || 0, last: usedEntry.last || 0,
         tie: MC.sceneOrderTie(core.seed, pp.place, seedId,
           usedEntry.count || 0) };
-    }).filter(function (x) { return !openSeedIds[x.seedId]; });
+    }).filter(function (x) {
+      /* 绝对时间断言与当前日历月不符的件当月不进候选
+       * （sceneTimeAssertionPasses，无 date 时放行）。 */
+      return !openSeedIds[x.seedId] &&
+        MC.sceneTimeAssertionPasses(x.scene, state && state.date);
+    });
     /* 严格轮转（2026-12-25 全座位验重复查出）：抽取次数是第一
      * 排序键，未抽完一轮绝不复演——旧有效次数算法让联动件
      * count1（0.5）排在未抽的带条件件（0.25）/共享件（0.75）

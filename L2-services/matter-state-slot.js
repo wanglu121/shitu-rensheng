@@ -85,13 +85,35 @@
    * 为空则该类当月不出、场景补位，不回落地方口径凑数。
    * 班子补深（2026-12-29 长程模拟复验）：project 班子新写真
    * 中央件24、revisit 班子新写12，过滤后剩池 project 班子36、
-   * revisit 班子48，副总理 state 复演不再靠模板硬撑。 */
+   * revisit 班子48，副总理 state 复演不再靠模板硬撑。
+   * 县级处置口径补漏（2026-12-30 wang 截图）：中央 project
+   * 科员池「沿线县地块申报加总超出总量」正文是逐县汇总、砍
+   * 每个县的申报，旧词表只有县委/县政府/县长等机构词，县级
+   * 处置短语漏网，全国项目上屏落到沿线县。词表追加处置类
+   * 短语（逐县/沿线县/县级汇总/各县申报/县域/县市区），不加
+   * 裸「县/市」，免误伤中央件正当提及下级执行层；追加后剩池
+   * project 9/25/36，其余不变（多滤的沿线回访样本、地块指
+   * 标核减两件同为县级处置口径，非误伤）。 */
   var CENTRAL_LOCAL_WORDS =
-    /五人小组|标段|县委|县政府|县长|市委|市政府|乡镇|街道办事处|村干部|村里|县里/;
+    /五人小组|标段|县委|县政府|县长|市委|市政府|乡镇|街道办事处|村干部|村里|县里|逐县|沿线县|县级汇总|各县申报|县域|县市区/;
   function centralLocalScene(scene) {
     return CENTRAL_LOCAL_WORDS.test(scene[0] + scene[1] +
       JSON.stringify(scene[2]));
   }
+  MC.centralLocalScene = centralLocalScene;
+
+  /* 人名槽机构名拦截（2026-12-30 wang 截图）：项目 ownerName
+   * 全是承办机构（县民政局/县委组织部/部委相关司局与各省…，
+   * 项目升层复用时还留着县级机构名），旧排斥词只挡单位/部门/
+   * 司局/各地/各省，「县人力资源和社会保障局」漏网填进{人名}
+   * 上屏成机构说话。机构后缀/机构词命中即判机构名，人名槽退
+   * 回生成人名；真人名不含这些词，不误伤。 */
+  var INSTITUTION_WORDS =
+    /局|厅|委|部|院|办|中心|政府|委员会|管委会|机构|单位|部门|司局|各地|各省|各市|各县|园区|街道|乡镇|村集体|社区|商户|企业|群众|网格员/;
+  function isInstitutionName(name) {
+    return !name || INSTITUTION_WORDS.test(String(name));
+  }
+  MC.isInstitutionName = isInstitutionName;
 
   /* 支持率随实体派生：项目初始 support 扎堆 54 上下（各线
    * initial 与兜底工程 54-i），状态件上屏件件 54% 像写死。
@@ -288,7 +310,7 @@
         '余额': fv && typeof fv.balance === 'number'
           ? Math.round(fv.balance * 10) / 10 : '—',
         '地块': p.stateLandMu,
-        '人名': p.ownerName && !/单位|部门|司局|各地|各省/.test(p.ownerName)
+        '人名': p.ownerName && !isInstitutionName(p.ownerName)
           ? p.ownerName : personName(core, 'project|' + p.id)
       }
     };
