@@ -99,6 +99,8 @@
       resource: '文旅专项资金' },
     mem: { content: 'sceneMem',
       resource: '应急专项资金' },
+    zongzhi: { content: 'sceneZongzhi',
+      resource: '基层治理工作经费' },
     justice: { content: 'sceneJustice',
       resource: '司法专项资金' },
     /* v2 新线（2026-12-25 wang 抽读过关）：政府剩余8+党委8+法检民大，
@@ -127,12 +129,17 @@
   /* 乡镇内设对口词表（专有词表，不用正则）：内设名 -> 对口条线。
    * 仅座位池库未加载时作部门线回落；共享内设名对应多线，
    * 无 line 时只认民政历史口径（见 scenePrototypeFor）。 */
+  /* 乡镇归口（2026-12-30 wang批准）：16条线题材池归7内设机构，
+   * 假座位（中心校/文化站/司法所/自然资源所/人社所/水利站）作废，
+   * 题材保留。综合治理办暂无题材池，待新写。 */
   var TOWN_INNER_LINES = {
-    '社会事务办公室': ['mca', 'health'],
-    '经济发展办公室': ['fin', 'housing', 'dev', 'tech', 'transport'],
+    '社会事务办公室': ['mca', 'health', 'edu', 'culture'],
+    '经济发展办公室': ['dev', 'fin', 'housing', 'tech', 'transport', 'natres'],
     '农业农村服务中心': ['agri', 'water'],
     '综合行政执法队': ['mee'],
-    '平安建设办公室': ['mem'],
+    '平安建设办公室': ['mem', 'justice'],
+    '便民服务中心': ['hrss'],
+    '综合治理办公室': ['zongzhi'],
   };
   /* 部门名 -> 条线：走 institutions 专有词表（line id 枚举 +
    * deptName 显式映射），座位 line 与词表判定不一致不接管。 */
