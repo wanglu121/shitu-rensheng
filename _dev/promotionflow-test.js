@@ -96,7 +96,7 @@ try {
   eq(rotated.pay.base, rotateBase, '同级同层级轮岗不涨基数');
   eq(rotated.pay.pendingPost, 0, '轮岗不误发重用加成');
 
-  const unfit = state(chosenSeed); unfit.attrs.health = 20;
+  const unfit = state(chosenSeed); unfit.lv = unfit.post.lv = 4; unfit.attrs.health = 20; /* lv4:股级及以下无安置(wang 2026-12-30),健康安置只验科级以上 */
   const idle = E.beginPromotion(unfit, { called: true, ok: true, skip: false });
   eq(idle.pending.type, 'idle', '两条通道统一健康安置');
   OF.apply(unfit, 0);

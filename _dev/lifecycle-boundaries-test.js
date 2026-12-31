@@ -326,6 +326,11 @@ for (let lv = 0; lv < ST.cfg.ranks.count; lv++) {
     const s = qualified(); s.lv = s.post.lv = lv;
     s._idleLvUp = up;
     const offers = OF.build(s, 'idle'), target = Math.min(12, lv + Number(up));
+    if (target <= 2) {
+      /* 2026-12-30 wang 裁定：股级及以下到龄退休无安置，idle 返回空池。 */
+      eq(offers.length,0,'股级及以下不存在闲职安置，idle 触发返回空池');
+      continue;
+    }
     if (target >= 11) {
       /* 2026-12-15 用户裁定：副国级（lv11）及以上不存在闲职——明升暗降与
        * 平级闲职均无落点，返回空池，到龄正常退休。 */
