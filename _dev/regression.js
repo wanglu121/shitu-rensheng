@@ -38,6 +38,8 @@ const suites = [
   /* 财政动态写入：统筹盘子派生/财政占位三档渲染/扣盘真扣 */
   'fiscal-scene-test',
   'line-panel-test',
+  /* 街道座位池面板结合624件（2027-01-01 同乡镇标准） */
+  'street-panel-test',
   'career-iteration-test',
   'justice-review-test','promotion-metrics-test','promotionflow-test','senior-vacancy-test',
   'lifecycle-boundaries-test','foundation-alignment-test','foundation-system-test','global-system-test',

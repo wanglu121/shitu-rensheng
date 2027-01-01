@@ -2730,15 +2730,35 @@
      * 主任）并入目标机构候选，seedId 仍按来源原型记账不撞号。 */
     var sceneEntries = proto.scenes;
     var annAll = ST.content && ST.content.panelAnnotations;
-    if (annAll && profile.band === 'town' && profile.inner &&
-        TOWN_INNER_LINES[profile.inner]) {
+    /* 街道座位池（2027-01-01 街道624件同乡镇标准）：原型 key 与
+     * 乡镇座位池同名（staff/inner/team），标注键加属地前缀
+     * street-staff/street-inner/street-team 防串池；移池扫描同
+     * 乡镇口径，座位层级对齐（科员移科员、主任移主任），单池
+     * 过滤下移入件与原池件同 seedId 时去重（通用件移池后原池
+     * 仍在目标机构候选里）。 */
+    var streetLocal = !!(proto.local && proto.line === 'street');
+    if (annAll && profile.inner &&
+        ((profile.band === 'town' && TOWN_INNER_LINES[profile.inner]) ||
+         (streetLocal && STREET_UNITS.indexOf(profile.inner) >= 0 &&
+          (proto.key === 'staff' || proto.key === 'inner')))) {
       var roleSuffix = /chief$/.test(proto.key || '') ? 'chief' : 'staff';
       var movedIn = [];
-      Object.keys(annAll).forEach(function (srcKey) {
-        if (!new RegExp(roleSuffix + '$').test(srcKey)) return;
-        Object.keys(annAll[srcKey]).forEach(function (idx) {
-          var a = annAll[srcKey][idx];
-          if (a.moveTo === profile.inner) {
+      var presentNo = {};
+      if (streetLocal) proto.scenes.forEach(function (e0) {
+        if (e0 && e0.srcKey === proto.key && e0.no)
+          presentNo[e0.no] = true;
+      });
+      Object.keys(annAll).forEach(function (annKey) {
+        var srcKey = annKey;
+        if (streetLocal) {
+          if (annKey !== 'street-' + proto.key) return;
+          srcKey = proto.key;
+        } else if (!new RegExp(roleSuffix + '$').test(annKey) ||
+            /^street-/.test(annKey)) return;
+        Object.keys(annAll[annKey]).forEach(function (idx) {
+          var a = annAll[annKey][idx];
+          if (a.moveTo === profile.inner &&
+              !presentNo[Number(idx) + 1]) {
             movedIn.push({ scene: [a.title || '', a.body || '',
               a.options || [], a.cond || '', ''],
               srcKey: srcKey, no: Number(idx) + 1, proto: proto });
@@ -2763,9 +2783,13 @@
       /* 条线池面板标注 sidecar（2027-01-01 试点）：cond 覆盖填充式
        * 条件行挂禀赋标签，anchor 拼正文末尾（占位填面板真值），
        * deduct 转扣盘标注进效应行。源 scene 不动，克隆后改。 */
+      /* 属地座位池标注键带前缀（street-staff 等，见上移池注），
+       * 条线池仍用原型 key。 */
+      var annKey = (pproto.local && pproto.line)
+        ? pproto.line + '-' + srcKey : srcKey;
       var ann = ST.content && ST.content.panelAnnotations &&
-        ST.content.panelAnnotations[srcKey] &&
-        ST.content.panelAnnotations[srcKey][no - 1];
+        ST.content.panelAnnotations[annKey] &&
+        ST.content.panelAnnotations[annKey][no - 1];
       var effectText = scene[4] || '';
       if (ann) {
         scene = scene.slice();
@@ -2776,9 +2800,16 @@
         if (ann.body) scene[1] = ann.body;
         if (ann.options) scene[2] = ann.options;
         if (ann.anchor) scene[1] = scene[1] + ann.anchor;
+        /* ann.effect 覆盖效应行（街道源件效应行自带扣盘标注，
+         * 选项整件改写后字母对不上，覆盖为去标注的写回说明，
+         * 扣盘只认 ann.deduct，防双扣）；ann.deductBase 定扣盘
+         * 基数（班子按事分：分管类分管盘子、集体拍板统筹盘子
+         * 即「盘子」，缺省股室盘子）。 */
+        if (ann.effect != null) effectText = ann.effect;
         if (ann.deduct) {
+          var dedBase = ann.deductBase || '股室盘子';
           var ded = Object.keys(ann.deduct).map(function (k) {
-            return k + '扣股室盘子' + ann.deduct[k] + '%';
+            return k + '扣' + dedBase + ann.deduct[k] + '%';
           }).join('、');
           effectText = effectText + '。' + ded;
         }
@@ -2789,7 +2820,7 @@
       condText = condText.replace(/\{面板:人口\}/g, '常住人口')
         .replace(/\{面板:[^}]+\}/g, '本地指标')
         .replace(/\{财政:[^}]+\}/g, '财政')
-        .replace(/\{股室盘子\}|\{分管盘子\}|\{盘子(:[^}]+)?\}/g, '盘子')
+        .replace(/\{(股室盘子|分管盘子|盘子)(:[^}]+)?\}/g, '盘子')
         .replace(/\{地名\}/g, '本地').replace(/\{人名\}/g, '当事人')
         .replace(/\{部门\}/g, '相关部门').replace(/\{数字\}/g, '若干');
       var condTags = MC.sceneTagsFor(condText);
