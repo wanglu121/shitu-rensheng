@@ -3070,6 +3070,98 @@
     united: /^统战委员/,
     police: /^派出所所长/
   };
+  /* 乡镇/街道内设串口过滤（2027-01-01 wang 批准）：主任池
+   * 120 件标题全带机构名、科员池正文自报所在机构，整池返回
+   * 时街道主任抽到本办件仅 16%~22%、乡镇主任仅 12.5%~15.8%
+   * （乡镇科员显性自报 47 件，串口约 28%~33%）。按 profile
+   * 所在机构过滤：主任认标题机构名（乡镇标题多为简称前缀，
+   * 执法队长/副队长归综合行政执法队），科员认正文自报
+   * （「我坐X的岗」「我手头在X管的」「我在X只能…」等），
+   * 无自报件为通用件保留，提及别机构作对手方/转交不算串口。
+   * 所在机构认不出（旧档/合成画像）或过滤后不足 12 件时
+   * 放宽回整池，不抽空。条线池仅座位池未加载时回落且已按
+   * TOWN_INNER_LINES 隔离，不在此过滤。 */
+  var STREET_UNITS = ['综合治理办公室', '社会事务办公室',
+    '平安建设办公室', '城市管理办公室', '综合行政执法队'];
+  var TOWN_UNITS = ['经济发展办公室', '社会事务办公室',
+    '综合治理办公室', '平安建设办公室', '便民服务中心',
+    '综合行政执法队', '农业农村服务中心'];
+  /* 乡镇主任池标题机构简称前缀 -> 全称（长名在前防误认）。 */
+  var TOWN_TITLE_ALIAS = [
+    ['农业农村服务中心', '农业农村服务中心'],
+    ['便民服务中心', '便民服务中心'],
+    ['综合治理', '综合治理办公室'],
+    ['经济发展', '经济发展办公室'],
+    ['社会事务', '社会事务办公室'],
+    ['平安建设', '平安建设办公室'],
+    ['农业中心', '农业农村服务中心'],
+    ['便民中心', '便民服务中心'],
+    ['执法副队长', '综合行政执法队'],
+    ['执法队', '综合行政执法队']
+  ];
+  function localUnitOf(profile, units) {
+    var text = [profile.inner, profile.unit,
+      (profile.areas || []).join('、')].filter(Boolean).join(' ');
+    for (var i = 0; i < units.length; i++)
+      if (text.indexOf(units[i]) >= 0) return units[i];
+    if (/^(副)?队长$/.test(String(profile.title || '')))
+      return '综合行政执法队';
+    return null;
+  }
+  function streetSceneUnitClaim(scene, role) {
+    var title = String(scene[0] || ''), body = String(scene[1] || '');
+    var i, u;
+    if (role === 'inner') {
+      if (/^执法队?(副)?队长/.test(title)) return '综合行政执法队';
+      for (i = 0; i < STREET_UNITS.length; i++) {
+        u = STREET_UNITS[i];
+        if (title.indexOf(u) === 0) return u;
+      }
+      return null;
+    }
+    for (i = 0; i < STREET_UNITS.length; i++) {
+      u = STREET_UNITS[i];
+      if (body.indexOf('我坐' + u + '的岗') >= 0 ||
+          body.indexOf(u + '这边') === 0 ||
+          body.indexOf('分到了' + u) >= 0) return u;
+    }
+    return null;
+  }
+  function townSceneUnitClaim(scene, role) {
+    var title = String(scene[0] || ''), body = String(scene[1] || '');
+    var i, u;
+    if (role === 'inner') {
+      for (i = 0; i < TOWN_TITLE_ALIAS.length; i++)
+        if (title.indexOf(TOWN_TITLE_ALIAS[i][0]) === 0)
+          return TOWN_TITLE_ALIAS[i][1];
+      return null;
+    }
+    for (i = 0; i < TOWN_UNITS.length; i++) {
+      u = TOWN_UNITS[i];
+      if (body.indexOf('我手头在' + u) >= 0 ||
+          body.indexOf('我在' + u) >= 0 ||
+          body.indexOf(u) === 0 ||
+          body.indexOf('来' + u) >= 0 ||
+          body.indexOf('堵在' + u + '门口') >= 0 ||
+          body.indexOf('在' + u + '失败') >= 0 ||
+          body.indexOf('处罚由' + u) >= 0) return u;
+    }
+    return null;
+  }
+  function localUnitProto(pool, role, profile) {
+    var proto = localProto(pool, role);
+    if (!proto) return null;
+    var isTown = pool === 'township';
+    var unit = localUnitOf(profile, isTown ? TOWN_UNITS : STREET_UNITS);
+    if (!unit) return proto;
+    var claimOf = isTown ? townSceneUnitClaim : streetSceneUnitClaim;
+    var filtered = filterProto(proto, function (scene) {
+      var claim = claimOf(scene, role);
+      return !claim || claim === unit;
+    }, pool + ':' + role + ':' + unit);
+    if (!filtered || filtered.scenes.length < 12) return proto;
+    return filtered;
+  }
   function townTeamProtoFor(kind, tr, profile) {
     var pool = kind === 'town' ? 'township' : 'street';
     var team = localProto(pool, 'team');
@@ -3149,15 +3241,17 @@
     if (kind === 'town' || kind === 'street') {
       var pool = kind === 'town' ? 'township' : 'street';
       if (profile.seat === 'staff' || profile.kind === 'staff' ||
-          profile.kind === 'clerk') return localProto(pool, 'staff');
-      if (profile.kind === 'inner') return localProto(pool, 'inner');
+          profile.kind === 'clerk')
+        return localUnitProto(pool, 'staff', profile);
+      if (profile.kind === 'inner')
+        return localUnitProto(pool, 'inner', profile);
       var tr = MC.playerTeamRole ? MC.playerTeamRole(profile) : null;
       if (tr) return townTeamProtoFor(kind, tr, profile);
       if (['chief', 'chair', 'deputy', 'exec'].indexOf(profile.kind) >= 0)
         return filterProto(localProto(pool, 'team'), function (scene) {
           return !/^(书记|街道书记|工委书记|镇长|街道主任)/.test(scene[0]);
         }, pool + ':team-generic');
-      return localProto(pool, 'inner');
+      return localUnitProto(pool, 'inner', profile);
     }
     if (['county', 'city', 'province'].indexOf(kind) >= 0) {
       var role = MC.playerTeamRole ? MC.playerTeamRole(profile) : null;
