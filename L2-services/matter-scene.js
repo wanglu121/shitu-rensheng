@@ -2057,6 +2057,29 @@
                 : Math.round(wanExact * 10000) / 10000;
             return fmtWanAmount(wanExact, !!unit);
           })
+        /* 面板量占位（条线池本地锚，2027-01-01 试点）：{面板:人口|环境|
+         * 居民收入|地块|GDP} 填辖区面板真值自带单位，无 state 按
+         * band 中位兜底不残留。作者勿再加单位。 */
+        .replace(/\{面板:([^}]+)\}/g, function (whole, key) {
+          var panels = (state && state.panels) || {};
+          var band = (profile && profile.band) || 'town';
+          var med = { town: { pop: 5.5, env: 75, income: 2, land: 3250, gdp: 26 },
+            county: { pop: 65, env: 72, income: 3.3, land: 34000, gdp: 250 },
+            city: { pop: 600, env: 67, income: 4.9, land: 340000, gdp: 5000 },
+            province: { pop: 6000, env: 70, income: 5.9, land: 500000, gdp: 75000 },
+            central: { pop: 140000, env: 70, income: 4.9, land: 800000, gdp: 1325000 } };
+          var m = med[band] || med.town;
+          function val(field) {
+            return typeof panels[field] === 'number' ? panels[field] : m[field];
+          }
+          fiscalAbs.used = true;
+          if (key === '人口') return (Math.round(val('pop') * 10) / 10) + '万人';
+          if (key === '环境') return Math.round(val('env')) + '分';
+          if (key === '居民收入') return (Math.round(val('income') * 100) / 100) + '万元';
+          if (key === '地块') return Math.round(val('land')) + '亩';
+          if (key === 'GDP') return fmtFiscalYi(val('gdp'));
+          return '0';
+        })
         .replace(/\{财政:([^}]+)\}/g, function (whole, key) {
           var field = FISCAL_KEYS[key];
           /* 未知键 build 侧已拦；运行时兜底填 0 不残留占位上屏。 */
@@ -2144,14 +2167,14 @@
    * 在有 state 的入口落账，带来源）。科员效应为零（只记绩效与
    * 回执），负责人动条线切片，班子动全盘，量级按层级缩放。 */
   var TAG_RULES = [
-    ['财政紧', /财政|预算|资金缺口|欠款|债务|融资|库款|保工资|经费紧张|钱紧/],
+    ['财政紧', /财政紧|财政|预算|资金缺口|欠款|债务|融资|库款|保工资|经费紧张|钱紧/],
     ['地块紧', /地块|用地|土地指标|征地|拆迁|工业用地|耕地/],
-    ['人口外流', /人口|外流|空心|留守|生源减少|老龄/],
-    ['环境承压', /环境|污染|排放|督察|水质|空气|生态|汛|旱|灾害/],
-    ['产业热', /招商|产业园|项目落地|企业入驻|订单|产能/],
-    ['农业底子好', /农业|农产品|经济作物|粮食|养殖|种植|农户/],
-    ['项目在建', /在建|施工|工期|建设进度|工程进度|投产/],
-    ['空缺待补', /空缺|缺编|人手不足|岗位空缺|补员|招录/],
+    ['人口外流', /人口外流|人口|外流|空心|留守|生源减少|老龄/],
+    ['环境承压', /环境承压|环境|污染|排放|督察|水质|空气|生态|汛|旱|灾害/],
+    ['产业热', /产业热|招商|产业园|项目落地|企业入驻|入驻|扩产|订单|产能/],
+    ['农业底子好', /农业底子好|农业|农产品|经济作物|粮食|养殖|种植|农户/],
+    ['项目在建', /项目在建|在建|施工|工期|建设进度|工程进度|投产/],
+    ['空缺待补', /空缺待补|空缺|缺编|人手不足|岗位空缺|补员|招录/],
     /* 考核名次标签（panel.endowmentTags 同名真源）：名次靠后
      * 时考核整改类件加权先出，靠前时考核表彰/经验类件先出。 */
     ['考核靠后', /考核[^。]{0,10}(靠后|垫底|末位|倒数|排名)|排名[^。]{0,6}(靠后|垫底|末位|倒数)/],
@@ -2701,7 +2724,30 @@
      * shared/联动/条件只作软偏置叠加局种子哈希 tie（见
      * 下方 score），不再硬档位顶件。 */
     var tags = MC.endowmentTagsFor(core, profile, state);
-    var order = proto.scenes.map(function (entry0, i) {
+    /* 归属移池（2027-01-01 wang：该移池就移池，不要登记转交）：
+     * sidecar 标注 ann.moveTo=目标机构。乡镇条线池供给时，移出件
+     * 不进原机构候选，移入件（座位层级对齐：科员移科员、主任移
+     * 主任）并入目标机构候选，seedId 仍按来源原型记账不撞号。 */
+    var sceneEntries = proto.scenes;
+    var annAll = ST.content && ST.content.panelAnnotations;
+    if (annAll && profile.band === 'town' && profile.inner &&
+        TOWN_INNER_LINES[profile.inner]) {
+      var roleSuffix = /chief$/.test(proto.key || '') ? 'chief' : 'staff';
+      var movedIn = [];
+      Object.keys(annAll).forEach(function (srcKey) {
+        if (!new RegExp(roleSuffix + '$').test(srcKey)) return;
+        Object.keys(annAll[srcKey]).forEach(function (idx) {
+          var a = annAll[srcKey][idx];
+          if (a.moveTo === profile.inner) {
+            movedIn.push({ scene: [a.title || '', a.body || '',
+              a.options || [], a.cond || '', ''],
+              srcKey: srcKey, no: Number(idx) + 1, proto: proto });
+          }
+        });
+      });
+      if (movedIn.length) sceneEntries = proto.scenes.concat(movedIn);
+    }
+    var order = sceneEntries.map(function (entry0, i) {
       /* 内设合并池/过滤池/双池 entry 为 {scene,srcKey,no,...}，
        * 其余为场景数组本身。双池件按来源池算 seedId（主池与
        * 兼职池件号不撞、生涯账各记各的）。 */
@@ -2714,25 +2760,58 @@
         (pproto.v2 ? pproto.line + '-' : '') + srcKey + '-' + no +
         (pproto.v2 ? '-v2' : '');
       var usedEntry = used[seedId] || { count: 0, last: 0 };
-      var condText = scene[3] || '';
+      /* 条线池面板标注 sidecar（2027-01-01 试点）：cond 覆盖填充式
+       * 条件行挂禀赋标签，anchor 拼正文末尾（占位填面板真值），
+       * deduct 转扣盘标注进效应行。源 scene 不动，克隆后改。 */
+      var ann = ST.content && ST.content.panelAnnotations &&
+        ST.content.panelAnnotations[srcKey] &&
+        ST.content.panelAnnotations[srcKey][no - 1];
+      var effectText = scene[4] || '';
+      if (ann) {
+        scene = scene.slice();
+        /* 全量深度档（2027-01-01 wang口径）：ann.body/options 整件
+         * 覆盖正文与选项回执（本地锚织入正文、选项带地方后果），
+         * ann.title 可改标题；anchor 为试点档旧字段，仍兼容拼接。 */
+        if (ann.title) scene[0] = ann.title;
+        if (ann.body) scene[1] = ann.body;
+        if (ann.options) scene[2] = ann.options;
+        if (ann.anchor) scene[1] = scene[1] + ann.anchor;
+        if (ann.deduct) {
+          var ded = Object.keys(ann.deduct).map(function (k) {
+            return k + '扣股室盘子' + ann.deduct[k] + '%';
+          }).join('、');
+          effectText = effectText + '。' + ded;
+        }
+      }
+      var condText = (ann && ann.cond) || scene[3] || '';
+      /* cond 上屏口径（linkage.condText）：标注 cond 里的占位符
+       * 不经 fillScene，清洗为泛称防花括号上屏。 */
+      condText = condText.replace(/\{面板:人口\}/g, '常住人口')
+        .replace(/\{面板:[^}]+\}/g, '本地指标')
+        .replace(/\{财政:[^}]+\}/g, '财政')
+        .replace(/\{股室盘子\}|\{分管盘子\}|\{盘子(:[^}]+)?\}/g, '盘子')
+        .replace(/\{地名\}/g, '本地').replace(/\{人名\}/g, '当事人')
+        .replace(/\{部门\}/g, '相关部门').replace(/\{数字\}/g, '若干');
       var condTags = MC.sceneTagsFor(condText);
       if (!condTags.length && !condText)
         condTags = MC.sceneTagsFor(scene[0] + scene[1]);
       var linked = condTags.some(function (t) {
         return tags.indexOf(t) >= 0; });
       return { scene: scene, no: no, seedId: seedId, proto: pproto,
+        movedOut: !!(ann && ann.moveTo && profile.inner &&
+          ann.moveTo !== profile.inner),
         shared: !!(entry0 && entry0.shared),
         part: entry0 && entry0.part != null ? entry0.part : 0,
         identity: (entry0 && entry0.identity) || 'main',
         condTags: condTags,
-        condText: condText, effectText: scene[4] || '', linked: linked,
+        condText: condText, effectText: effectText, linked: linked,
         count: usedEntry.count || 0, last: usedEntry.last || 0,
         tie: MC.sceneOrderTie(core.seed, pp.place, seedId,
           usedEntry.count || 0) };
     }).filter(function (x) {
       /* 绝对时间断言与当前日历月不符的件当月不进候选
        * （sceneTimeAssertionPasses，无 date 时放行）。 */
-      return !openSeedIds[x.seedId] &&
+      return !x.movedOut && !openSeedIds[x.seedId] &&
         MC.sceneTimeAssertionPasses(x.scene, state && state.date);
     });
     /* 严格轮转（2026-12-25 全座位验重复查出）：抽取次数是第一
