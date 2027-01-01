@@ -258,6 +258,114 @@ POST_SEATS.forEach(function (row, i) {
     '（实得 ' + r.key + '，profile=' + r.profile.title + '）');
   eq(r.quota.tier, row[1], '定额档 ' + row[2].title);
 });
+/* 街道串口过滤（2027-01-01 wang 批准）：四办一队主任/科员
+ * 只抽本办件+通用件，标题/正文自报别办的件零进池。 */
+(function () {
+  var UNITS = ['综合治理办公室', '社会事务办公室', '平安建设办公室',
+    '城市管理办公室', '综合行政执法队'];
+  var EXPECT_POOL = { '综合治理办公室': [94, 19], '社会事务办公室': [96, 26],
+    '平安建设办公室': [96, 24], '城市管理办公室': [107, 26],
+    '综合行政执法队': [91, 25] };
+  function claimOf(scene, role) {
+    var title = String(scene[0] || ''), body = String(scene[1] || '');
+    if (role === 'inner') {
+      if (/^执法队?(副)?队长/.test(title)) return '综合行政执法队';
+      for (var i = 0; i < UNITS.length; i++)
+        if (title.indexOf(UNITS[i]) === 0) return UNITS[i];
+      return null;
+    }
+    for (var j = 0; j < UNITS.length; j++) {
+      var u = UNITS[j];
+      if (body.indexOf('我坐' + u + '的岗') >= 0 ||
+          body.indexOf(u + '这边') === 0 ||
+          body.indexOf('分到了' + u) >= 0) return u;
+    }
+    return null;
+  }
+  UNITS.forEach(function (unit, ui) {
+    [['staff', '科员', 0], ['inner',
+      unit === '综合行政执法队' ? '队长' : '主任', 2]
+    ].forEach(function (row, ri) {
+      var s = landPost(P('county', 'gov', row[0], row[1],
+        '望岳街道办事处',
+        { org: { top: '望岳街道办事处', mid: unit, sec: '', sub: '' } }),
+        row[2], 7100 + ui * 37 + ri);
+      var proto = MC.sceneLocalPrototypeFor(MC.profileForState(s));
+      ok(proto && proto.scenes.length,
+        '街道' + unit + row[1] + ' 过滤池非空');
+      eq(proto.scenes.length, EXPECT_POOL[unit][ri],
+        '街道' + unit + row[1] + ' 过滤后池深');
+      proto.scenes.forEach(function (e) {
+        var scene = e.scene || e, claim = claimOf(scene, row[0]);
+        ok(!claim || claim === unit,
+          '街道' + unit + row[1] + ' 不串口「' + scene[0] + '」');
+      });
+    });
+  });
+  /* 所在办认不出时回落整池，不抽空（旧档/合成画像）。 */
+  var s0 = landPost(P('county', 'gov', 'inner', '主任',
+    '望岳街道办事处'), 2, 7199);
+  eq(MC.sceneLocalPrototypeFor(MC.profileForState(s0)).scenes.length,
+    120, '街道主任无办名回落整池');
+})();
+/* 乡镇串口过滤（2027-01-01 wang 批准）：7 内设主任/科员
+ * 只抽本机构件+通用件，标题/正文自报别机构的件零进池。
+ * 主任池 120 件标题全自报机构（本机构仅 12.5%~15.8%），
+ * 科员池显性自报 47 件（串口约 28%~33%）。 */
+(function () {
+  var UNITS = ['经济发展办公室', '社会事务办公室', '综合治理办公室',
+    '平安建设办公室', '便民服务中心', '综合行政执法队',
+    '农业农村服务中心'];
+  var EXPECT_POOL = { '经济发展办公室': [80, 19],
+    '社会事务办公室': [83, 18], '综合治理办公室': [80, 16],
+    '平安建设办公室': [81, 18], '便民服务中心': [80, 15],
+    '综合行政执法队': [78, 17], '农业农村服务中心': [76, 17] };
+  var ALIAS = [['农业农村服务中心', '农业农村服务中心'],
+    ['便民服务中心', '便民服务中心'],
+    ['综合治理', '综合治理办公室'], ['经济发展', '经济发展办公室'],
+    ['社会事务', '社会事务办公室'], ['平安建设', '平安建设办公室'],
+    ['农业中心', '农业农村服务中心'], ['便民中心', '便民服务中心'],
+    ['执法副队长', '综合行政执法队'], ['执法队', '综合行政执法队']];
+  function claimOf(scene, role) {
+    var title = String(scene[0] || ''), body = String(scene[1] || '');
+    var i, u;
+    if (role === 'inner') {
+      for (i = 0; i < ALIAS.length; i++)
+        if (title.indexOf(ALIAS[i][0]) === 0) return ALIAS[i][1];
+      return null;
+    }
+    for (i = 0; i < UNITS.length; i++) {
+      u = UNITS[i];
+      if (body.indexOf('我手头在' + u) >= 0 ||
+          body.indexOf('我在' + u) >= 0 ||
+          body.indexOf(u) === 0 ||
+          body.indexOf('来' + u) >= 0 ||
+          body.indexOf('堵在' + u + '门口') >= 0 ||
+          body.indexOf('在' + u + '失败') >= 0 ||
+          body.indexOf('处罚由' + u) >= 0) return u;
+    }
+    return null;
+  }
+  UNITS.forEach(function (unit, ui) {
+    [['staff', '科员', 0], ['inner',
+      unit === '综合行政执法队' ? '队长' : '主任', 2]
+    ].forEach(function (row, ri) {
+      var s = landCandidate(7300 + ui * 41 + ri * 7,
+        { band: 'town', lv: row[2], sys: 'gov', kind: row[0],
+          dept: '人民政府', title: row[1], inner: unit });
+      var proto = MC.sceneLocalPrototypeFor(MC.profileForState(s));
+      ok(proto && proto.scenes.length,
+        '乡镇' + unit + row[1] + ' 过滤池非空');
+      eq(proto.scenes.length, EXPECT_POOL[unit][ri],
+        '乡镇' + unit + row[1] + ' 过滤后池深');
+      proto.scenes.forEach(function (e) {
+        var scene = e.scene || e, claim = claimOf(scene, row[0]);
+        ok(!claim || claim === unit,
+          '乡镇' + unit + row[1] + ' 不串口「' + scene[0] + '」');
+      });
+    });
+  });
+})();
 /* 高配双池：下级主官主池+上级班子兼职池（主多兼少） */
 [
   ['高配市委常委兼县委书记', 'teams-county/secretary+standing',
