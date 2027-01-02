@@ -274,3 +274,13 @@ bash _dev/fullregress.sh           # 全绿约 81/0（约 20 分钟）；redarch
 - 新增切面纯度硬判据：除「零 `{subject}`、零跨线、全 ref 存在」外，探针统一加**跨线通用骨架黑名单**（标题不得含报销单/会签单/配合函/三个单位都伸手/上会材料/系统瘫了/联名信/投诉超期），杜绝 gen-* 通用件换皮充当业务主题；全切面逐一 `I.build` 检查全部通过。
 - 测试同步：`_probe_m4_line_guard.js` 扩至全部 **18 条带 `line` 主题**闭环；`_probe_multimatter.js` `LINE_DEPT` 补全政府序列九线。
 - 测试提交 `d79af49`（line 守卫探针扩至 18 线 + LINE_DEPT 补全）。验证：32 项守门全部 PASS；双端 275 文件同步 identical；全量回归 **81 项通过 0 失败**（EXIT=0）。未打包。至此 Matter 共 31 个主题，其中 18 个带 `line` 守卫的政府业务条线已覆盖主要政府序列条线。
+
+### B+C 序列条线：党委（组织）/ 法检（法院）/ 纪委（合署监督）/ 人大（民大）四线（2027-01-02）
+- 用户要求「先迁党委/法检/纪委/人大这 4 条线」，按 4 个 `sysCls` 序列各迁 1 条代表业务线（4 个独立提交、各 1 声明文件 + `index.html` 1 行，**零 L2 改动**，复用 `line` + `sysCls` 守卫）：
+  - `f508a37` `org-cycle`（党委序列代表·组织干部：`line:'org'`、`sysCls:'party'`，20 切面五角色，切面后缀 `@party`）：动议酝酿→推荐考察→档案审查→职数人才→部务讨论→公示任命→监督倒查。同党委池口的宣传部（line=prop）起项被拦（兄弟部门对照断言）。
+  - `b1b3bf2` `court-cycle`（法检序列代表·法院审判执行：`line:'court'`、`sysCls:'legal'`，18 切面五角色，`@legal`）：立案→送达→庭审→合议→执行查控→案款发放（暂存款/挪用 money 槽）→评查信访；与 `criminal-cycle`（刑案侦查批捕公诉链）错位；同池口兄弟部门检察院（line=proc）不起项。检察 `proc` 如需单开可后续补。
+  - `8c5fd3f` `superv-cycle`（纪委序列代表·纪检合署监督：`line:'superv'`、`sysCls:'disc'`，21 切面五角色，`@disc`）：线索受理（小官巨贪上会 money）→初核→谈话→审查调查（留置安全经费 money）→审理定性→处分执行→促改评查。**关键取证**：本作纪委与监察院合署，模板不在 `disc` 线下（`t.line==='disc'` 为 0 张），真源在 `superv` 线；「纪律检查委员会」的 `lineOf` 返回 `superv`、`sysClsOf` 返回 `disc`（`byDept` 简称「纪委」落 `dept` 失真，须用全称）。
+  - `1800283` `npc-cycle`（人大序列代表·民大议案监督：`line:'npc'`、`sysCls:'npc'`，19 切面五角色，`@npc`）：建议征集→分类交办→视察调研→预算审查→审议询问→督办答复→评议问效。**世界观设定名**：本作人大真名为**民众代表大会（民大）**（`DP._byId['npc']`），「人大常委会」的 `lineOf` 落 `dept`；「民众代表大会/民大」的 `lineOf='npc'`、`sysCls='npc'`。
+- 其他映射真源留档：党委各工作部门 `sysCls` 真源：`组织部`(org/party)、`宣传部`(prop/party)、`统战部`(united/party)、`网信办`(cyber/party)、`政法委员会`全称(polaff/party，简称「政法委」落 dept/gov)；`人民检察院/检察院` line=proc、sysCls=legal；法院法院 line=court、sysCls=legal。
+- 探针升级支持非 gov 池口：`sysCls` 参数化切面后缀与 actor，异池口泄露检查扩至其余全部 4 个池口（gov/party/legal/disc/npc 中除自身外全测 null）；D 段加「同池口外条线兄弟部门不起项 + 自检不空转」断言。守卫探针 `_probe_m4_line_guard.js` 扩至全部 **22 条守卫主题**（异池口对照按主题自适应选财政局或纪委）。
+- 测试提交 `cca181a`（守卫与 multimatter 探针支持非 gov 池口）。验证：36 项守门全部 PASS；双端 279 文件同步 identical；全量回归 **81 项通过 0 失败**（EXIT=0）。未打包。至此 Matter 共 **35 个主题**，其中 **22 个**带 `line`+`sysCls` 守卫（18 个 gov 业务条线 + 4 个非 gov 池口代表线）。
