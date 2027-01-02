@@ -284,3 +284,11 @@ bash _dev/fullregress.sh           # 全绿约 81/0（约 20 分钟）；redarch
 - 其他映射真源留档：党委各工作部门 `sysCls` 真源：`组织部`(org/party)、`宣传部`(prop/party)、`统战部`(united/party)、`网信办`(cyber/party)、`政法委员会`全称(polaff/party，简称「政法委」落 dept/gov)；`人民检察院/检察院` line=proc、sysCls=legal；法院法院 line=court、sysCls=legal。
 - 探针升级支持非 gov 池口：`sysCls` 参数化切面后缀与 actor，异池口泄露检查扩至其余全部 4 个池口（gov/party/legal/disc/npc 中除自身外全测 null）；D 段加「同池口外条线兄弟部门不起项 + 自检不空转」断言。守卫探针 `_probe_m4_line_guard.js` 扩至全部 **22 条守卫主题**（异池口对照按主题自适应选财政局或纪委）。
 - 测试提交 `cca181a`（守卫与 multimatter 探针支持非 gov 池口）。验证：36 项守门全部 PASS；双端 279 文件同步 identical；全量回归 **81 项通过 0 失败**（EXIT=0）。未打包。至此 Matter 共 **35 个主题**，其中 **22 个**带 `line`+`sysCls` 守卫（18 个 gov 业务条线 + 4 个非 gov 池口代表线）。
+
+### B+C 序列条线补充：检察院 proc / 宣传 prop / 政法委 polaff（2027-01-02）
+- 用户点名补开三条线，各 1 声明文件 + `index.html` 1 行 + 1 独立提交，零 L2 改动，均五角色 C/D/E/M/P、`line`+`sysCls` 双守卫：
+  - `e9b2129` `proc-cycle`（检察审查监督，`proc.js`）：`line:'proc'`、`sysCls:'legal'`（后缀 `@legal`），17 切面；受案审查→侦查监督（讯问录像缺失/涉案财物清点 money/两法衔接空转）→羁押审查→认罪具结（辩护人不在场/家属不认）→审查裁量（拟不起诉说情）→出庭监督（量刑建议分歧）→评查申诉（无罪倒查 P 视角）；与 `criminal-cycle` 刑案流程链错位，突出监督与说理。兄弟部门对照法院（同 legal 异 line）不起项。
+  - `8bdf1e4` `prop-cycle`（宣传思想与舆情，`prop.js`）：`line:'prop'`、`sysCls:'party'`（后缀 `@party`），19 切面；舆情监测→口径会商→新闻发布→主题宣传（融媒体升级 money）→阵地检查（设备更新 money/讲座场地审批）→文明创建→考核整改。兄弟部门对照组织部不起项。
+  - `0734c82` `polaff-cycle`（政法统筹与监督，`polaff.js`）：`line:'polaff'`、`sysCls:'party'`（后缀 `@party`），21 切面；风险研判→矛盾纠纷（欠薪群体清场与接访之争）→案件协调（顶包案三单位扯皮）→执法监督（案卷抽样护短/干预司法记而不报）→涉诉信访（司法救助资金 money/老人每月来）→队伍建设（违纪酒驾内部消化/人事议题突击上会）→平安考核（反诈经费争主抓 money）。部门名用全称「政法委员会」（`line=polaff`、`sysCls=party`）。
+- 测试同步：line 守卫探针扩至全部 **25 条带 `line` 守卫主题**（含 18 gov 线 + 组织/法院/纪委合署/民大/检察/宣传/政法委共 7 条非 gov 线）。
+- 测试提交 `2642357`。验证：39 项守门全部 PASS；双端 282 文件同步 identical；全量回归 80/1，失败项 `redarchtest.js` 为脚本内建 `TIMEOUT > 420s` 并发超时，单跑 **2m02s EXIT=0 全部通过**（并发误报，非代码回归）。未打包。至此 Matter 共 **38 个主题**，其中 **25 个**带 `line`+`sysCls` 守卫（18 个 gov 业务条线 + 7 个非 gov 池口条线：组织、宣传、政法委、法院、检察、纪委合署、民大）。
