@@ -20,7 +20,12 @@ var CASES = [
   { id: 'housing-cycle', line: 'housing', dept: '住建局' },
   { id: 'natres-cycle', line: 'natres', dept: '自然资源局' },
   { id: 'transport-cycle', line: 'transport', dept: '交通局' },
-  { id: 'agri-cycle', line: 'agri', dept: '农业农村局' }
+  { id: 'agri-cycle', line: 'agri', dept: '农业农村局' },
+  { id: 'mca-cycle', line: 'mca', dept: '民政局' },
+  { id: 'hrss-cycle', line: 'hrss', dept: '人社局' },
+  { id: 'edu-cycle', line: 'edu', dept: '教育局' },
+  { id: 'health-cycle', line: 'health', dept: '卫生健康局' },
+  { id: 'medins-cycle', line: 'medins', dept: '医保局' }
 ];
 
 function setPost(s, dept, kind, title, sys) {
@@ -75,10 +80,10 @@ CASES.forEach(function (c) {
   chk(h0 > 0, '① 本条线岗位 nextFor 正常出片（36 月命中 ' + h0 + ' 次）');
 
   /* 调离到另一 gov 部门（教育局） */
-  setPost(s, '教育局', 'staff', '科员', 'gov');
+  setPost(s, '财政局', 'staff', '科员', 'gov');
   /* ②a 先不调 onTransfer，直接扫 nextFor（模拟直改 post / 读档路径） */
   var hOutNoCb = nextForHits(s, c.id, 36);
-  chk(hOutNoCb === 0, '② 绕过 onTransfer 直改 post 到教育局：nextFor 双保险仍 0 出片');
+  chk(hOutNoCb === 0, '② 绕过 onTransfer 直改 post 到财政局：nextFor 双保险仍 0 出片');
   M.onTransfer(s);
   chk(s.matterState[c.id].background === true, '③ onTransfer 后 background=true 退居背景');
 
@@ -116,7 +121,7 @@ console.log('[C] 未声明 line 的既有 Matter 行为零回归');
 ['fin-cycle', 'land-cycle', 'budget-cycle'].forEach(function (oldId) {
   var d = M.matters[oldId];
   var s = E.newRun(555, {});
-  setPost(s, '教育局', 'staff', '科员', 'gov');
+  setPost(s, '财政局', 'staff', '科员', 'gov');
   M.begin(s, oldId);
   M.onTransfer(s);
   chk(d.line === undefined && s.matterState[oldId].background === false,
@@ -129,12 +134,12 @@ CASES.forEach(function (c) {
   setPost(s, c.dept, 'staff', '科员', 'gov');
   M.begin(s, c.id);
   /* 起项当月直接调到教育局并 onTransfer */
-  setPost(s, '教育局', 'staff', '科员', 'gov');
+  setPost(s, '财政局', 'staff', '科员', 'gov');
   M.onTransfer(s);
   var leaked = 0, monthsRun = 0;
   for (var m = 0; m < 12; m++) {
     E.nextMonth(s);
-    setPost(s, '教育局', 'staff', '科员', 'gov');
+    setPost(s, '财政局', 'staff', '科员', 'gov');
     var arr = G.instances(s);
     arr.forEach(function (card) {
       if (card && card.matter && card.matter.matterId === c.id) leaked++;
@@ -143,7 +148,7 @@ CASES.forEach(function (c) {
     s.matterState && s.matterState[c.id] && (s._matterShown = (s.date.y * 12 + s.date.m) + '|' + c.id);
   }
   chk(leaked === 0,
-      c.id + ' 真实跨月 ' + monthsRun + ' 个月在教育局岗位零出卡（leaked=' + leaked + '）');
+      c.id + ' 真实跨月 ' + monthsRun + ' 个月在财政局岗位零出卡（leaked=' + leaked + '）');
 });
 
 console.log(bad ? 'FAIL: ' + bad : 'ALL PASS');
