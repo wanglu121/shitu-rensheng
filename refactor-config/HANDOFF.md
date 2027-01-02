@@ -249,3 +249,13 @@ bash _dev/fullregress.sh           # 全绿约 81/0（约 20 分钟）；redarch
 - **味道选型纪律**：具名模板优先，不用 `{subject}` 泛化标题；实测剔除 `housing.E5.a`（`{amount}` 渲染出「6万元的深基坑」量级失真）与 `agri.E2.b`（渲染「播种面积5亩」尺度偏小）；切面探针统一断言无 `{...}` 残留、无「元亩/元户」金额串单位事故、正文含真实金额数字、非 gov 池口零泄露、真实 `G.monthly` 命中且非突发卡数恒为 `G.SLOTS=8`。
 - 验证：4 个新探针（`_dev/_probe_m4_housing.js` / `_natres.js` / `_transport.js` / `_agri.js`）全绿，Matter 全线探针与 lint/check/run-tests 共 17 项守门全 PASS，`_probe_generation.js` 360 月卡数 8/9 守门 PASS；整批一次全量回归 **81 项通过 0 失败**（14m51s）；双端 261 文件同步 identical。**未打包**。
 
+
+### B+C 条线族第七批~第十一批：民政 / 人社 / 教育 / 卫健 / 医保（民生线五主题，2027-01-02）
+- 五个主题各 1 文件 + `index.html` 各登记 1 行、各 1 独立提交；复用上一批已落地的 L2 `line` 守卫（声明 `line`/`sysCls` 即自动获得调离退背景、调回恢复与 `nextFor` 双保险），本批 **零 L2 改动**：
+  - `a49fbb2` `mca-cycle`（民政，`mca.js`）：21 切面全 ref `mca` 具名，C/D/E/M 四角色（具名无 P）；低保/救助/养老机构/款物捐赠/婚登殡葬/社会组织全链，6 个 money 槽。同 commit 把 `_probe_multimatter.js` 的条线部门映射升级为通用 `deptForLine`（查 LINE_DEPT + `DP._byId[line].depts` 并用 `DP.byDept` 核验）。
+  - `c559994` `hrss-cycle`（人社，`hrss.js`）：17 切面，C/D/E/M 四角色；扩面/就业培训/欠薪清欠/工伤仲裁/基金对账/稽核查处/问效，欠薪与社保基金 money 槽。
+  - `80d1400` `edu-cycle`（教育，`edu.js`）：20 切面，C/D/E/M/P 五角色全覆盖（学位/经费/师资/招生/均衡/安全/督导）；避开无顶层 `title` 的母模板（`edu.C4.a/C5.a/C5.c` 等）；3 个经费 money 槽。
+  - `e68b9d6` `health-cycle`（卫健，`health.js`）：19 切面，五角色全覆盖；基层医疗/公卫服务/医政药械/机构监管/纠纷行风/体系问效，与医保线分界清晰。
+  - `c006d3e` `medins-cycle`（医保，`medins.js`）：21 切面，五角色全覆盖；基金准入/预算集采/结算拨付/待遇报销/稽核/骗保查处/问效，6 处 money 槽硬约束。
+- 探针升级与踩坑：本批 5 个新探针 E 段升级为**全部切面逐一 `I.build` 实例化检查**（title/body 非空、零 `{...}` 残留、零「元亩/元户」单位串味、金额命中计数），全部一次通过（各线 moneyHit 3~6）。两处测试口径踩坑已修正：① 对照外部门不能写死「教育局」（教育主题自身即教育局），新探针统一用财政局/自然资源局；② `_probe_m4_line_guard.js` 的通用调离目标也统一改为 `财政局`（line=fin，对所有已迁条线都是外线），并把 9 条已迁 `line` 主题全部纳入守卫闭环回归（测试提交 `38cc52b`）。
+- 验证：23 项守门（Matter 全线 + 9 条带 line 主题探针 + 九线守卫探针 + generation + lint/check/run-tests）全部 PASS；双端 266 文件同步 identical；全量回归 **81 项通过 0 失败**（EXIT=0）。未打包。
