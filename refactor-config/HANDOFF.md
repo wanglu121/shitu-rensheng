@@ -240,7 +240,12 @@ bash _dev/fullregress.sh           # 全绿约 81/0（约 20 分钟）；redarch
 - **条线硬闸在 Matter 通道的纯声明落地（本批关键机制发现）**：`M.nextFor` 取片不经 `t.line===lineOf(s)`，且 `GEN.generate` 的 mechanism 分支不读规则 `when`。为守 12 锚点条线硬闸且不违反 C「不改内核」，采用组合纯声明方案：
   1. 切面键只写 `阶段|角色@gov`、**不写裸 `阶段|角色` 兜底键** → `disc/party/legal/npc` 非政府池口经 `sliceFor` 全部返回 null、零出片；
   2. 起项规则借 `threshold` 通道（只有 threshold 分支调用 `r.when(s)`），`when` 内纯读判定 `sysClsOf(s)==='gov' && lineOf(s)===本条线` 且既有信号 `examine>=4 或 project>=3`（不清零信号、不新增信号、不改权重/rng/卡数），`cooldown:36` 与活跃不重起由 `canStart` 执行。规则 id：`<line>-by-line` 依次追加在规则表末尾。
-- **已知边界（留待用户拍板是否动 L2）**：起项后若玩家在政府系统内跨部门调动（如住建局→教育局），已活跃事项剩余阶段仍可能按 `@gov` 键出片（根因：`M.sliceFor`/`M.onTransfer` 不感知 `lineOf`，且 `onTransfer` 中 `keep = domain.length` 恒 true）。彻底收口需在 L2 加通用 `def.line` 匹配守卫，属内核改动，需另行授权。
+- **跨部门调动线守卫（2027-01-02 用户授权动 L2，已彻底根治）**：
+  - `L2-services/matter.js` 新增内部纯读 `lineKeep(s, def)`：`!def.line` 直接返回 `true`（未声明 `line` 的既有 Matter 保持旧 `onTransfer`/`nextFor` 行为 100% 不变）；声明了 `def.line` 的事项要求 `lineOf(s)===def.line`，且若声明 `def.sysCls` 则 `sysClsOf(s)` 也须相等。
+  - 双保险落点：① `M.onTransfer` 中 `keep = domain.length && lineKeep(s, def)`——调离本条线（含调到非 gov 池口）置 `background=true` 退居背景，**仍由月度 tick 自主推进、已办 tier/watchers 事实不改写**，调回本条线 `onTransfer` 自动恢复 `background=false`；② `M.nextFor` 在 `inst.background` 判断后再加 `lineKeep` 检查，兜住「直改 post / 读档未触发 `onTransfer`」路径。
+  - 4 个声明文件补 `line: '<line>', sysCls: 'gov'` 绑定字段；新增专项探针 `_dev/_probe_m4_line_guard.js`（55 项全绿：本线出片→绕过 onTransfer 直改 post 也 0 泄露→onTransfer 置背景且事实保留→调回恢复出片→纪委 0 出片→旧 Matter 零回归→真实 G.monthly 跨 12 月零旧线卡）。
+  - 存量探针 `_dev/_probe_multimatter.js` C 段口径对齐：「单链可体验」对声明了 `def.line` 的主题改到其归属条线政府岗位测（附 `lineOf`/`sysClsOf` 自检防空转），未声明 `line` 的旧主题仍用原默认开局岗位；非本条线不出片由上述守卫探针专门断言。
+  - 验证：18 项守门（Matter 全线、4 新主题探针、line 守卫探针、generation、lint/check/run-tests）全 PASS；双端 261 文件同步 identical；全量回归 80/1，失败项 `redarchtest.js` 为脚本内建 `TIMEOUT > 420s` 并发超时，单跑 7m26s **EXIT=0 全部通过**（与既有并发误报一致）。未打包。
 - **味道选型纪律**：具名模板优先，不用 `{subject}` 泛化标题；实测剔除 `housing.E5.a`（`{amount}` 渲染出「6万元的深基坑」量级失真）与 `agri.E2.b`（渲染「播种面积5亩」尺度偏小）；切面探针统一断言无 `{...}` 残留、无「元亩/元户」金额串单位事故、正文含真实金额数字、非 gov 池口零泄露、真实 `G.monthly` 命中且非突发卡数恒为 `G.SLOTS=8`。
 - 验证：4 个新探针（`_dev/_probe_m4_housing.js` / `_natres.js` / `_transport.js` / `_agri.js`）全绿，Matter 全线探针与 lint/check/run-tests 共 17 项守门全 PASS，`_probe_generation.js` 360 月卡数 8/9 守门 PASS；整批一次全量回归 **81 项通过 0 失败**（14m51s）；双端 261 文件同步 identical。**未打包**。
 

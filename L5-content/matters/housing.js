@@ -16,9 +16,9 @@
  *      sysClsOf(s)==='gov' && lineOf(s)==='housing' 且既有机制信号
  *      examine>=4 或 project>=3。非本条线政府部门岗位不起项；不清零信号、
  *      不新增信号、不改抽卡权重/rng/卡数。
- *   已知边界（不改 L2 内核的前提下如实留档）：起项后若玩家在政府系统内跨部门
- *      调动（如住建局→教育局），已活跃事项剩余阶段仍可能按 `@gov` 键出片；
- *      彻底收口需在 L2 M.onTransfer/sliceFor 感知 lineOf，留待用户拍板。
+ *   跨部门调动（2027-01-02 用户授权 L2 落地 line 守卫）：调离本条线或非 gov 池口
+ *      → M.onTransfer 置 background=true 退居背景（tick 仍按月推进、事实不改写），
+ *      M.nextFor 另有 lineKeep 纯读双保险；调回本条线自动恢复出片。
  *
  * 七阶段：摸底申报 → 方案定盘 → 开工监管 → 资金拨付 → 验收交付 → 物业维保 → 整改问责
  * 切面：18 个全部 ref housing 条线具名模板（零 {subject} 泛化模板、零跨线模板；
@@ -32,6 +32,7 @@
   M.define('housing-cycle', {
     title: '一宗住房与城建项目的推进、资金监管与交付',
     domain: ['housing', 'urban', 'gov'],
+    line: 'housing', sysCls: 'gov',
     source: 'mechanism',
     initiator: 'upper',
     liability: '城建工程质量与资金监管责任',

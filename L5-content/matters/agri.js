@@ -18,7 +18,9 @@
  *   ① 切面键只写 `阶段|角色@gov`、零裸角色键 → 非 gov 池口 sliceFor 全 null；
  *   ② 起项规则借 threshold 通道 when：sysClsOf==='gov' && lineOf==='agri'
  *      且既有信号 examine>=4 或 project>=3；不清零信号、不改权重/rng/卡数。
- *   已知边界：政府系统内跨部门调动后已活跃事项仍可能出剩余阶段片（留档待拍板）。
+ *   跨部门调动（2027-01-02 用户授权 L2 落地 line 守卫）：调离本条线或非 gov 池口
+ *      → M.onTransfer 置 background=true 退居背景（tick 仍按月推进、事实不改写），
+ *      M.nextFor 另有 lineKeep 纯读双保险；调回本条线自动恢复出片。
  *
  * 七阶段：摸底申报 → 任务分解 → 施工建设 → 资金拨付 → 验收整改 → 资产管护 → 补贴问效
  * ========================================================================== */
@@ -30,6 +32,7 @@
   M.define('agri-cycle', {
     title: '一项高标准农田建设与惠农补贴的落实全链',
     domain: ['agri', 'rural', 'gov'],
+    line: 'agri', sysCls: 'gov',
     source: 'mechanism',
     initiator: 'upper',
     liability: '农田建设质量与涉农资金发放责任',

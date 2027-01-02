@@ -13,7 +13,9 @@
  *   ② 起项规则借 threshold 通道调用 when（mechanism 分支不读 when），纯读判定
  *      sysClsOf(s)==='gov' && lineOf(s)==='natres' 且既有信号 examine>=4 或
  *      project>=3；不清零信号、不改权重/rng/卡数。
- *   已知边界：政府系统内跨部门调动后已活跃事项仍可能出剩余阶段片（同 housing 留档）。
+ *   跨部门调动（2027-01-02 用户授权 L2 落地 line 守卫）：调离本条线或非 gov 池口
+ *      → M.onTransfer 置 background=true 退居背景（tick 仍按月推进、事实不改写），
+ *      M.nextFor 另有 lineKeep 纯读双保险；调回本条线自动恢复出片。
  *
  * 七阶段：图斑摸底 → 选址调规 → 占补征拆 → 供地出让 → 履约催缴 → 卫片执法 → 登记问效
  * ========================================================================== */
@@ -25,6 +27,7 @@
   M.define('natres-cycle', {
     title: '一宗地（含耕地与矿产）的占补、供应、执法与确权',
     domain: ['natres', 'land_use', 'gov'],
+    line: 'natres', sysCls: 'gov',
     source: 'mechanism',
     initiator: 'upper',
     liability: '耕地保护与土地供应监管责任',

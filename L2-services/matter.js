@@ -37,6 +37,20 @@
 
   function ym(s) { var d = (s && s.date) || { y: 1, m: 1 }; return (d.y || 1) * 12 + (d.m || 1); }
 
+  /* 条线专属 Matter 的岗位守卫（M4 2027-01-02 用户授权加 L2 line 守卫）：
+   * 未声明 def.line 的既有 Matter 一律 true（keep 与取片行为和旧版完全一致）；
+   * 声明 def.line 的事项只在 lineOf(s)===def.line（且声明 def.sysCls 时
+   * sysClsOf(s)===def.sysCls）继续出片。调离→background 退居背景（仍 tick 推进，
+   * 不改写已发生事实），调回本条线→onTransfer 自动恢复 background=false。 */
+  function lineKeep(s, def) {
+    if (!def || !def.line) return true;
+    var I = ST.svc && ST.svc.inst;
+    if (!I || typeof I.lineOf !== 'function') return true;
+    if (I.lineOf(s) !== def.line) return false;
+    if (def.sysCls && typeof I.sysClsOf === 'function' && I.sysClsOf(s) !== def.sysCls) return false;
+    return true;
+  }
+
   /* ---- 运行时实例：落在 s.matterState，随存档走 ---- */
   M.begin = function (s, id, opt) {
     var def = M.matters[id];
@@ -256,8 +270,9 @@
     Object.keys(s.matterState).forEach(function (id) {
       var inst = s.matterState[id], def = M.matters[id];
       if (!def || !inst) return;
-      /* 新格位若还在 cast 里 → 继续；否则退居背景（仍按月推进，只是不取片） */
-      var keep = !!(def.domain && def.domain.length);
+      /* 新格位若还在 cast 里且满足条线守卫（声明了 line 的事项）→ 继续；
+       * 否则退居背景（仍按月推进，只是不取片；调回后本函数重算可恢复） */
+      var keep = !!(def.domain && def.domain.length) && lineKeep(s, def);
       inst.background = !keep;
     });
   };
@@ -319,6 +334,8 @@
     for (var j = 0; j < ids.length; j++) {
       var id = ids[(start + j) % ids.length], inst = s.matterState[id];
       if (!inst || inst.background) continue;   /* 退居背景的不取片 */
+      /* 双保险：直改 post / 读档未触发 onTransfer 时也不向非本条线岗位投片 */
+      if (!lineKeep(s, M.matters[id])) continue;
       var got = M.sliceFor(s, id, actor);
       if (!got || !got.slice || !got.slice.ref) continue;
       var key = 'matter-roll|' + (s.seed || 1) + '|' + (s.date ? s.date.y : 1) + '|' + (s.date ? s.date.m : 1) + '|' + id;
