@@ -40,7 +40,19 @@ for (var i = 0; i < 36; i++) {
 chk(badCard === 0, '36 月卡数始终 8/9（Matter 不破坏 G.SLOTS）');
 
 console.log('[C] 每条链单独场景可体验');
-var LINE_DEPT = { housing: '住建局', natres: '自然资源局', transport: '交通局', agri: '农业农村局' };
+var LINE_DEPT = {
+  housing: '住建局', natres: '自然资源局', transport: '交通局', agri: '农业农村局',
+  mca: '民政局', hrss: '人社局', edu: '教育局', health: '卫生健康局', medins: '医保局'
+};
+function deptForLine(ln) {
+  var DP = ST.cfg.deptprofiles, cand = [];
+  if (LINE_DEPT[ln]) cand.push(LINE_DEPT[ln]);
+  if (DP && DP._byId && DP._byId[ln] && DP._byId[ln].depts) cand = cand.concat(DP._byId[ln].depts);
+  for (var i = 0; i < cand.length; i++) {
+    if (DP && DP.byDept(cand[i]) === ln) return cand[i];
+  }
+  return cand[0] || null;
+}
 IDS.forEach(function (id) {
   var hit = 0;
   [777, 1234, 42, 9999].forEach(function (seed) {
@@ -49,7 +61,7 @@ IDS.forEach(function (id) {
      * 非本条线/非 gov 岗位不出片的硬闸由 _probe_m4_line_guard.js 专项守卫。 */
     var defM = M.matters[id] || {};
     if (defM.line) {
-      sx.post.deptName = LINE_DEPT[defM.line] || sx.post.deptName;
+      sx.post.deptName = deptForLine(defM.line) || sx.post.deptName;
       sx.post.band = 'county';
       sx.post.kind = 'staff';
       sx.post.title = '科员';
