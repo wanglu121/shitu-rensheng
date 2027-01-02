@@ -38,7 +38,10 @@ var CASES = [
   { id: 'org-cycle', line: 'org', sysCls: 'party', dept: '组织部' },
   { id: 'court-cycle', line: 'court', sysCls: 'legal', dept: '法院' },
   { id: 'superv-cycle', line: 'superv', sysCls: 'disc', dept: '纪律检查委员会' },
-  { id: 'npc-cycle', line: 'npc', sysCls: 'npc', dept: '民众代表大会' }
+  { id: 'npc-cycle', line: 'npc', sysCls: 'npc', dept: '民众代表大会' },
+  { id: 'proc-cycle', line: 'proc', sysCls: 'legal', dept: '检察院' },
+  { id: 'prop-cycle', line: 'prop', sysCls: 'party', dept: '宣传部' },
+  { id: 'polaff-cycle', line: 'polaff', sysCls: 'party', dept: '政法委员会' }
 ];
 
 function setPost(s, dept, kind, title, sys) {

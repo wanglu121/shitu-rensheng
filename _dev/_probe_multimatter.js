@@ -45,7 +45,8 @@ var LINE_DEPT = {
   mca: '民政局', hrss: '人社局', edu: '教育局', health: '卫生健康局', medins: '医保局',
   mee: '生态环境局', mem: '应急管理局', miit: '工信局', commerce: '商务局', samr: '市场监管局',
   culture: '文旅局', tax: '税务局', audit: '审计局', justice: '司法局',
-  org: '组织部', court: '法院', superv: '纪律检查委员会', npc: '民众代表大会'
+  org: '组织部', court: '法院', superv: '纪律检查委员会', npc: '民众代表大会',
+  proc: '检察院', prop: '宣传部', polaff: '政法委员会'
 };
 function deptForLine(ln) {
   var DP = ST.cfg.deptprofiles, cand = [];
