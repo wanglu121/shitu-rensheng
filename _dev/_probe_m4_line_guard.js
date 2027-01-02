@@ -25,7 +25,16 @@ var CASES = [
   { id: 'hrss-cycle', line: 'hrss', dept: '人社局' },
   { id: 'edu-cycle', line: 'edu', dept: '教育局' },
   { id: 'health-cycle', line: 'health', dept: '卫生健康局' },
-  { id: 'medins-cycle', line: 'medins', dept: '医保局' }
+  { id: 'medins-cycle', line: 'medins', dept: '医保局' },
+  { id: 'mee-cycle', line: 'mee', dept: '生态环境局' },
+  { id: 'mem-cycle', line: 'mem', dept: '应急管理局' },
+  { id: 'miit-cycle', line: 'miit', dept: '工信局' },
+  { id: 'commerce-cycle', line: 'commerce', dept: '商务局' },
+  { id: 'samr-cycle', line: 'samr', dept: '市场监管局' },
+  { id: 'culture-cycle', line: 'culture', dept: '文旅局' },
+  { id: 'tax-cycle', line: 'tax', dept: '税务局' },
+  { id: 'audit-cycle', line: 'audit', dept: '审计局' },
+  { id: 'justice-cycle', line: 'justice', dept: '司法局' }
 ];
 
 function setPost(s, dept, kind, title, sys) {

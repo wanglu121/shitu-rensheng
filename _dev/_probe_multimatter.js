@@ -42,7 +42,9 @@ chk(badCard === 0, '36 月卡数始终 8/9（Matter 不破坏 G.SLOTS）');
 console.log('[C] 每条链单独场景可体验');
 var LINE_DEPT = {
   housing: '住建局', natres: '自然资源局', transport: '交通局', agri: '农业农村局',
-  mca: '民政局', hrss: '人社局', edu: '教育局', health: '卫生健康局', medins: '医保局'
+  mca: '民政局', hrss: '人社局', edu: '教育局', health: '卫生健康局', medins: '医保局',
+  mee: '生态环境局', mem: '应急管理局', miit: '工信局', commerce: '商务局', samr: '市场监管局',
+  culture: '文旅局', tax: '税务局', audit: '审计局', justice: '司法局'
 };
 function deptForLine(ln) {
   var DP = ST.cfg.deptprofiles, cand = [];
