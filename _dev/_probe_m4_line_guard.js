@@ -34,7 +34,11 @@ var CASES = [
   { id: 'culture-cycle', line: 'culture', dept: '文旅局' },
   { id: 'tax-cycle', line: 'tax', dept: '税务局' },
   { id: 'audit-cycle', line: 'audit', dept: '审计局' },
-  { id: 'justice-cycle', line: 'justice', dept: '司法局' }
+  { id: 'justice-cycle', line: 'justice', dept: '司法局' },
+  { id: 'org-cycle', line: 'org', sysCls: 'party', dept: '组织部' },
+  { id: 'court-cycle', line: 'court', sysCls: 'legal', dept: '法院' },
+  { id: 'superv-cycle', line: 'superv', sysCls: 'disc', dept: '纪律检查委员会' },
+  { id: 'npc-cycle', line: 'npc', sysCls: 'npc', dept: '民众代表大会' }
 ];
 
 function setPost(s, dept, kind, title, sys) {
@@ -62,7 +66,7 @@ function nextForHits(s, id, months) {
 function pickStageFor(s, def) {
   var role = I.roleOf(s);
   for (var i = 0; i < def.stages.length; i++) {
-    if (def.slices[def.stages[i] + '|' + role + '@gov']) return def.stages[i];
+    if (def.slices[def.stages[i] + '|' + role + '@' + (def.sysCls || 'gov')]) return def.stages[i];
   }
   return null;
 }
@@ -71,7 +75,7 @@ console.log('[A] 声明 line/sysCls 字段与注册校验');
 chk(M.check().length === 0, 'M.check() 0 错误');
 CASES.forEach(function (c) {
   var d = M.matters[c.id];
-  chk(!!d && d.line === c.line && d.sysCls === 'gov', c.id + ' 声明 line=' + c.line + ' sysCls=gov');
+  chk(!!d && d.line === c.line && d.sysCls === (c.sysCls || 'gov'), c.id + ' 声明 line=' + c.line + ' sysCls=' + d.sysCls);
 });
 
 console.log('[B] 四线逐条闭环：正常出片 → 调离阻断 → 背景推进 → 调回恢复');
@@ -79,7 +83,7 @@ CASES.forEach(function (c) {
   var def = M.matters[c.id];
   var s = E.newRun(2027, {});
   setPost(s, c.dept, 'staff', '科员', 'gov');
-  chk(I.lineOf(s) === c.line && I.sysClsOf(s) === 'gov', c.line + ' 岗位自检 line/sysCls 匹配');
+  chk(I.lineOf(s) === c.line && I.sysClsOf(s) === (c.sysCls || 'gov'), c.line + ' 岗位自检 line/sysCls 匹配');
   M.begin(s, c.id);
   var st0 = pickStageFor(s, def);
   chk(!!st0, c.id + ' 当前角色找到可投阶段：' + st0);
@@ -119,11 +123,13 @@ CASES.forEach(function (c) {
   chk(hBack > 0, '⑥ 调回后 nextFor 恢复出片（36 月命中 ' + hBack + ' 次）');
 
   /* 调到非 gov 池口（纪委） */
-  setPost(s, '纪委', 'staff', '科员', 'committee');
-  chk(I.sysClsOf(s) !== 'gov', c.id + ' 纪委岗位 sysCls=' + I.sysClsOf(s) + '（非 gov）');
+  var otherSc = (c.sysCls === 'disc') ? '财政局' : '纪委';
+  var otherSys = (c.sysCls === 'disc') ? 'gov' : 'committee';
+  setPost(s, otherSc, 'staff', '科员', otherSys);
+  chk(I.sysClsOf(s) !== (c.sysCls || 'gov'), c.id + ' 异池口对照岗位（' + otherSc + '）sysCls=' + I.sysClsOf(s));
   var hDisc = nextForHits(s, c.id, 24);
   M.onTransfer(s);
-  chk(hDisc === 0 && s.matterState[c.id].background === true, '⑦ 纪委岗位 0 出片且 onTransfer 退居背景');
+  chk(hDisc === 0 && s.matterState[c.id].background === true, '⑦ 异池口岗位 0 出片且 onTransfer 退居背景');
 });
 
 console.log('[C] 未声明 line 的既有 Matter 行为零回归');

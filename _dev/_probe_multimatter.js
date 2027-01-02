@@ -44,7 +44,8 @@ var LINE_DEPT = {
   housing: '住建局', natres: '自然资源局', transport: '交通局', agri: '农业农村局',
   mca: '民政局', hrss: '人社局', edu: '教育局', health: '卫生健康局', medins: '医保局',
   mee: '生态环境局', mem: '应急管理局', miit: '工信局', commerce: '商务局', samr: '市场监管局',
-  culture: '文旅局', tax: '税务局', audit: '审计局', justice: '司法局'
+  culture: '文旅局', tax: '税务局', audit: '审计局', justice: '司法局',
+  org: '组织部', court: '法院', superv: '纪律检查委员会', npc: '民众代表大会'
 };
 function deptForLine(ln) {
   var DP = ST.cfg.deptprofiles, cand = [];
@@ -70,7 +71,7 @@ IDS.forEach(function (id) {
       sx.post.sys = 'gov';
       delete sx.post.org;
       if (seed === 777) {
-        chk(ST.svc.inst.lineOf(sx) === defM.line && ST.svc.inst.sysClsOf(sx) === 'gov',
+        chk(ST.svc.inst.lineOf(sx) === defM.line && ST.svc.inst.sysClsOf(sx) === (defM.sysCls || 'gov'),
             id + ' 单链测试岗位自检 line/sysCls 匹配（不空转）');
       }
     }
