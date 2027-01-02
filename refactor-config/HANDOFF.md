@@ -231,3 +231,16 @@ bash _dev/fullregress.sh           # 全绿约 81/0（约 20 分钟）；redarch
 - **生成接入**：按「优先挂既有信号接力」直接挂 `examine`（`fin-by-examine`，cooldown 36 / minGap 4，追加末尾），不改权重/rng/卡数。**踩坑**：初版挂 `project` 信号（24/3 与 36/4 两档）均令 `_probe_generation.js` 在 seed 42 第 80 月掉到 7 张卡（既有来源配额兜底边界，对照移除后 3 seed 全绿），改挂 `examine` 守门恢复——后续条线族优先挂 `examine`，避开 `project`。
 - 探针 `_dev/_probe_m4_fin.js`（26 项全绿）：含「所有切面 ref 模板含 `{amount}`(kind:money) 槽」与「真实月度切面正文含具体金额数字」两条硬判据，以及零新数值对照实验、卡数不增。Matter 全线探针与 lint/check/run-tests 全绿；全量回归 **81 项通过 0 失败**；双端 257 文件同步 identical。
 
+### B+C 条线族第二批~第五批：住建 / 国土（自然资源）/ 交通 / 农业农村（2027-01-02）
+- 四个主题各 1 文件 + `index.html` 各登记 1 行、各 1 独立提交、**零 L0–L4 内核改动**：
+  - `29427de` `housing-cycle`（住建，`L5-content/matters/housing.js`）：18 切面全 ref `housing` 具名模板，覆盖 C/D/E/M/P；与 `land-cycle`（xsys 出让）/`fin-cycle` 错位，走摸底→定盘→开工→监管资金→交付→物业维保→问责。
+  - `b710f47` `natres-cycle`（国土/自然资源，`natres.js`）：20 切面全 ref `natres` 具名模板，覆盖 C/D/E/M/P；走占补图斑→调规→征地→供地→出让金履约→卫片执法→登记确权，与 `land-cycle` 明确分界。
+  - `166160c` `transport-cycle`（交通，`transport.js`）：20 切面全 ref `transport` 具名模板，覆盖 C/D/E/M/P；配套资金/危桥/里程补贴/票价听证多个 money 槽。
+  - `d771fc7` `agri-cycle`（农业农村，`agri.js`）：19 切面全 ref `agri` 具名模板；**P 角色只声明 C/D/E/M 四格位**（agri 具名无 P 模板、P3.a 为 `{subject}` 泛化且无 variants，不拿科员视角硬塞主官；P 岗 sliceFor 为 null 不投片，事项由 tick 自主推进）。
+- **条线硬闸在 Matter 通道的纯声明落地（本批关键机制发现）**：`M.nextFor` 取片不经 `t.line===lineOf(s)`，且 `GEN.generate` 的 mechanism 分支不读规则 `when`。为守 12 锚点条线硬闸且不违反 C「不改内核」，采用组合纯声明方案：
+  1. 切面键只写 `阶段|角色@gov`、**不写裸 `阶段|角色` 兜底键** → `disc/party/legal/npc` 非政府池口经 `sliceFor` 全部返回 null、零出片；
+  2. 起项规则借 `threshold` 通道（只有 threshold 分支调用 `r.when(s)`），`when` 内纯读判定 `sysClsOf(s)==='gov' && lineOf(s)===本条线` 且既有信号 `examine>=4 或 project>=3`（不清零信号、不新增信号、不改权重/rng/卡数），`cooldown:36` 与活跃不重起由 `canStart` 执行。规则 id：`<line>-by-line` 依次追加在规则表末尾。
+- **已知边界（留待用户拍板是否动 L2）**：起项后若玩家在政府系统内跨部门调动（如住建局→教育局），已活跃事项剩余阶段仍可能按 `@gov` 键出片（根因：`M.sliceFor`/`M.onTransfer` 不感知 `lineOf`，且 `onTransfer` 中 `keep = domain.length` 恒 true）。彻底收口需在 L2 加通用 `def.line` 匹配守卫，属内核改动，需另行授权。
+- **味道选型纪律**：具名模板优先，不用 `{subject}` 泛化标题；实测剔除 `housing.E5.a`（`{amount}` 渲染出「6万元的深基坑」量级失真）与 `agri.E2.b`（渲染「播种面积5亩」尺度偏小）；切面探针统一断言无 `{...}` 残留、无「元亩/元户」金额串单位事故、正文含真实金额数字、非 gov 池口零泄露、真实 `G.monthly` 命中且非突发卡数恒为 `G.SLOTS=8`。
+- 验证：4 个新探针（`_dev/_probe_m4_housing.js` / `_natres.js` / `_transport.js` / `_agri.js`）全绿，Matter 全线探针与 lint/check/run-tests 共 17 项守门全 PASS，`_probe_generation.js` 360 月卡数 8/9 守门 PASS；整批一次全量回归 **81 项通过 0 失败**（14m51s）；双端 261 文件同步 identical。**未打包**。
+
