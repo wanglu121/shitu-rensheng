@@ -217,8 +217,11 @@ var SCENE = ['统筹盘子分配',
     sc[0] = '统筹盘子分配' + (i + 1);
     scenes.push(sc);
   }
+  /* 合成原型不带 v2 标记：县级标注上线后 v2 线标注键为
+   * county-fin-chief，合成件会被真实标注整件覆盖，测不到
+   * 合成 effect 的扣盘解析。 */
   var proto = { key: 'county-chief', name: '县财政局长', band: 'county',
-    role: 'chief', line: 'fin', v2: true, scenes: scenes };
+    role: 'chief', line: 'fin', scenes: scenes };
   var bal0 = PN.fiscalView(ctx.s).balance;
   var created = MC.ensureSceneSupply(ctx.core, ctx.profile, proto, ctx.s);
   ok(created.length >= 1, '供给出件 ' + created.length);

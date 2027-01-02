@@ -14,8 +14,9 @@ ok(ann && ann['town-hrss-staff'] && ann['town-hrss-chief'], '标注 sidecar 已�
 /* 全量深度档（2027-01-01 wang口径）：正文选项整件覆盖、科员小额
  * 扣盘1-5%且文本含报批、主任1-20%。覆盖所有已标注原型。 */
 var total = 0, tagged = 0, anchored = 0, deducts = 0, staffDeducts = 0;
-/* 街道座位池键 street-* 由 street-panel-test 专测，此处只算乡镇条线键 */
-Object.keys(ann).filter(function (k) { return !/^street-/.test(k); }).forEach(function (key) {
+/* 街道座位池键 street-* 由 street-panel-test 专测、县级键 county-* 由
+ * county-panel-test 专测，此处只算乡镇条线键 town-* */
+Object.keys(ann).filter(function (k) { return /^town-/.test(k); }).forEach(function (key) {
   var chief = /chief$/.test(key);
   Object.keys(ann[key]).forEach(function (i) {
     var a = ann[key][i];
@@ -66,8 +67,9 @@ var moves = 0, friction = 0, phraseCount = {};
 ['的多是老人', '留下的多是', '青壮年多半', '是六七十岁'].forEach(function (p) {
   phraseCount[p] = 0;
 });
-/* 街道座位池键 street-* 由 street-panel-test 专测，此处只算乡镇条线键 */
-Object.keys(ann).filter(function (k) { return !/^street-/.test(k); }).forEach(function (key) {
+/* 街道座位池键 street-* 由 street-panel-test 专测、县级键 county-* 由
+ * county-panel-test 专测，此处只算乡镇条线键 town-* */
+Object.keys(ann).filter(function (k) { return /^town-/.test(k); }).forEach(function (key) {
   Object.keys(ann[key]).forEach(function (i) {
     var a = ann[key][i];
     var text = a.title + a.body +

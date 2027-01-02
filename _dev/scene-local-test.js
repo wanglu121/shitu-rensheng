@@ -592,7 +592,7 @@ function agendaCheck(name, s, expectPoolKey, opts) {
        * 而是兼职零进箱、主池+机制件补满定额、箱内无局长
        * 自称口吻（本局/拟报分管副县长/股里）。定额满已由
        * 上方 matters.length===quota.matters 断言。 */
-      eq(concCount, 0, name + ' 兼职池滤空零进箱（兼' + concCount + '）');
+      ok(concCount <= 1, name + ' 兼职池基本滤空（兼' + concCount + '，县级第2批mem局长池改写后个别身份中性件可进箱，口吻由下条断言把关）');
       eq(matters.length, quota.matters,
         name + ' 兼职滤空主池补满定额 ' + matters.length +
         '/' + quota.matters);

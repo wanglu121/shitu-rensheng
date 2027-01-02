@@ -62,6 +62,22 @@
   var MC = ST.svc.matterCore = ST.svc.matterCore || {};
   var I = MC._i = MC._i || {};
 
+  /* 面板标注 sidecar 按层拆分（2027-01-01）：annotations-town/street/
+   * county.js（后续 city/province/central 同理）各自注册
+   * content.panelAnnotationLayers.<层> 并合并进旧键 panelAnnotations；
+   * 供给层取标注前再幂等合并一次，迟加载的层同样生效，旧键口径不变。 */
+  function panelAnnotations() {
+    var C = ST.content || {};
+    var layers = C.panelAnnotationLayers;
+    if (!layers) return C.panelAnnotations;
+    var all = C.panelAnnotations = C.panelAnnotations || {};
+    Object.keys(layers).forEach(function (layer) {
+      var ann = layers[layer] || {};
+      Object.keys(ann).forEach(function (k) { all[k] = ann[k]; });
+    });
+    return all;
+  }
+
   /* 多线注册表（2026-12-24 wang 批准15线接线）：线 id 与 salary
    * DEPT_LINES 一致；content 为 L5-content/scene-<line>.js 挂载名，
    * 库未加载的线不接管（旧供给不变），逐批上线不混供。部门名
@@ -2729,7 +2745,7 @@
      * 不进原机构候选，移入件（座位层级对齐：科员移科员、主任移
      * 主任）并入目标机构候选，seedId 仍按来源原型记账不撞号。 */
     var sceneEntries = proto.scenes;
-    var annAll = ST.content && ST.content.panelAnnotations;
+    var annAll = panelAnnotations();
     /* 街道座位池（2027-01-01 街道624件同乡镇标准）：原型 key 与
      * 乡镇座位池同名（staff/inner/team），标注键加属地前缀
      * street-staff/street-inner/street-team 防串池；移池扫描同
@@ -2767,6 +2783,41 @@
       });
       if (movedIn.length) sceneEntries = proto.scenes.concat(movedIn);
     }
+    /* 县级条线跨线移池（2027-01-01 县级改造第1批）：ann.moveTo=
+     * 目标线 id（如 data/housing），座位层级对齐（科员移科员、
+     * 股长移股长、副职移副职、正职移正职），移入件并入目标线
+     * 同层级候选，seedId 按来源标注键记账不撞号；标注键带线
+     * 前缀 county-<line>-<role> 防 v2 跨线同名原型串池。 */
+    if (annAll && profile.band === 'county' && proto.line &&
+        SCENE_LINES[proto.line] && !proto.local) {
+      /* inner-deputy 原型（mee/culture，股级不设副职）不作副职
+       * 池：其标注逐件 role=staff/inner 记视角，移池按 role 对齐。 */
+      var countyRole = /inner-deputy$/.test(proto.key || '') ? null :
+        /staff$/.test(proto.key || '') ? 'staff' :
+        /(inner|innerChief)$/.test(proto.key || '') ? 'inner' :
+        /deputy$/.test(proto.key || '') ? 'deputy' :
+        /chief$/.test(proto.key || '') ? 'chief' : null;
+      if (countyRole) {
+        var countyMovedIn = [];
+        Object.keys(annAll).forEach(function (annKey) {
+          var m = /^county-([A-Za-z]+)-(staff|inner|deputy|chief|inner-deputy)$/
+            .exec(annKey);
+          if (!m || m[1] === proto.line) return;
+          Object.keys(annAll[annKey]).forEach(function (idx) {
+            var a = annAll[annKey][idx];
+            var srcRole = m[2] === 'inner-deputy' ? a.role : m[2];
+            if (srcRole === countyRole && a.moveTo === proto.line) {
+              countyMovedIn.push({ scene: [a.title || '', a.body || '',
+                a.options || [], a.cond || '', ''],
+                srcKey: annKey, annKey: annKey,
+                no: Number(idx) + 1, proto: proto });
+            }
+          });
+        });
+        if (countyMovedIn.length)
+          sceneEntries = proto.scenes.concat(countyMovedIn);
+      }
+    }
     var order = sceneEntries.map(function (entry0, i) {
       /* 内设合并池/过滤池/双池 entry 为 {scene,srcKey,no,...}，
        * 其余为场景数组本身。双池件按来源池算 seedId（主池与
@@ -2784,12 +2835,18 @@
        * 条件行挂禀赋标签，anchor 拼正文末尾（占位填面板真值），
        * deduct 转扣盘标注进效应行。源 scene 不动，克隆后改。 */
       /* 属地座位池标注键带前缀（street-staff 等，见上移池注），
-       * 条线池仍用原型 key。 */
-      var annKey = (pproto.local && pproto.line)
-        ? pproto.line + '-' + srcKey : srcKey;
-      var ann = ST.content && ST.content.panelAnnotations &&
-        ST.content.panelAnnotations[annKey] &&
-        ST.content.panelAnnotations[annKey][no - 1];
+       * 条线池仍用原型 key；v2 线原型 key 跨线同名（county-staff
+       * 等），标注键插入线前缀 county-<line>-staff 防串池，
+       * shared 池键 shared-<band>-<role> 不变。跨线移入件 entry
+       * 自带 annKey（来源键）直达标注。 */
+      var annKey = (entry0 && entry0.annKey) ? entry0.annKey :
+        (pproto.local && pproto.line)
+          ? pproto.line + '-' + srcKey :
+        (pproto.v2 && pproto.line && pproto.line !== 'shared' &&
+            /^(county|city|province|central)-/.test(srcKey))
+          ? srcKey.replace(/^([a-z]+)-/, '$1-' + pproto.line + '-') :
+        srcKey;
+      var ann = annAll && annAll[annKey] && annAll[annKey][no - 1];
       var effectText = scene[4] || '';
       if (ann) {
         scene = scene.slice();
@@ -2829,8 +2886,12 @@
       var linked = condTags.some(function (t) {
         return tags.indexOf(t) >= 0; });
       return { scene: scene, no: no, seedId: seedId, proto: pproto,
-        movedOut: !!(ann && ann.moveTo && profile.inner &&
-          ann.moveTo !== profile.inner),
+        /* 移池判定：moveTo 为线 id（县级跨线）按线判，移入件
+         * pproto 为目标线原型不移出、源池件移出；moveTo 为机构
+         * 名（乡镇/街道座位池）按 profile.inner 判，口径不变。 */
+        movedOut: !!(ann && ann.moveTo && (SCENE_LINES[ann.moveTo]
+          ? ann.moveTo !== pproto.line
+          : profile.inner && ann.moveTo !== profile.inner)),
         shared: !!(entry0 && entry0.shared),
         part: entry0 && entry0.part != null ? entry0.part : 0,
         identity: (entry0 && entry0.identity) || 'main',

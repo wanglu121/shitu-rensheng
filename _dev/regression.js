@@ -40,6 +40,8 @@ const suites = [
   'line-panel-test',
   /* 街道座位池面板结合624件（2027-01-01 同乡镇标准） */
   'street-panel-test',
+  /* 县级改造第1批 fin/fsr/dev/natres/housing 1089件面板结合 */
+  'county-panel-test',
   'career-iteration-test',
   'justice-review-test','promotion-metrics-test','promotionflow-test','senior-vacancy-test',
   'lifecycle-boundaries-test','foundation-alignment-test','foundation-system-test','global-system-test',
